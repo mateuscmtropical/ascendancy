@@ -20,6 +20,8 @@ const STRONG_PACE: float = 1.3
 const CHARGE_GRACE_SECONDS: float = 0.6
 const CHARGE_FADE_SECONDS: float = 0.3
 const CHARGE_TURNS: float = 1.5
+## Os círculos começam deste tanto do tamanho final e crescem com a carga.
+const CHARGE_START_SCALE: float = 0.35
 const CHARGE_GLOW_ENERGY: float = 4.0
 const FLASH_SECONDS: float = 0.2
 ## O clarão ofusca só o lugar da explosão, não a tela inteira.
@@ -37,8 +39,9 @@ const LIGHT_REACH: float = 5.0
 ## Vida da partícula mais demorada (a fumaça), no ritmo 1.
 const BLAST_SECONDS: float = 4.2
 
-## Raio do círculo de runas do chão, em metros.
-@export var charge_radius: float = 4.5
+## Raio do círculo de runas do chão, em metros: do tamanho da bola de fogo cheia. Dois círculos
+## menores ficam empilhados no ar acima do alvo.
+@export var charge_radius: float = 9.0
 
 var _charge_tween: Tween
 var _has_blasted: bool = false
@@ -83,12 +86,18 @@ func play_charge(seconds: float) -> void:
 		return
 
 	_charge.visible = true
-	_charge.scale = Vector3.ONE * charge_radius
+	_charge.scale = Vector3.ONE * charge_radius * CHARGE_START_SCALE
 	_charge_sparks.emitting = true
 	_set_charge_fade(1.0)
 
 	_charge_tween = create_tween()
 	_charge_tween.set_parallel(true)
+	(
+		_charge_tween
+		. tween_property(_charge, "scale", Vector3.ONE * charge_radius, seconds)
+		. set_trans(Tween.TRANS_SINE)
+		. set_ease(Tween.EASE_OUT)
+	)
 	_reveal_rune(_rune_ground, 0.0, seconds, CHARGE_TURNS)
 	_reveal_rune(_rune_middle, 0.3, seconds, -CHARGE_TURNS * 1.4)
 	_reveal_rune(_rune_top, 0.55, seconds, CHARGE_TURNS * 2.0)

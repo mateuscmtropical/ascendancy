@@ -324,11 +324,31 @@ def check_pieces(name: str, solid: Solid, pieces: list) -> None:
 
 # ---------- sections ----------
 
+def keep_slopes_smooth(data) -> None:
+    """Smooth faces shade from smooth neighbours only. Where a piece was cut, the flat wound shares its vertices with
+    the slope, and Blender would tilt the slope's normals toward it: a dark ring along the seam of the intact hill.
+    With the wound left out the cut leaves no trace on the surface. Meshes without smooth faces are left alone."""
+    polygons = data.polygons
+
+    if not any(polygon.use_smooth for polygon in polygons):
+        return
+
+    summed = {}
+
+    for polygon, vertex in ((polygon, vertex) for polygon in polygons if polygon.use_smooth for vertex in polygon.vertices):
+        summed[vertex] = summed.get(vertex, Vector()) + polygon.normal * polygon.area
+
+    owner = {loop: polygon for polygon in polygons for loop in polygon.loop_indices}
+    normals = [summed[loop.vertex_index].normalized() if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
+    data.normals_split_custom_set(normals)
+
+
 def mesh_object(name: str, mesh, origin: Vector, parent, parent_origin: Vector, materials: list):
     """Object with its origin at `origin` (model coords); the mesh is moved so it stays where it was built."""
     bmesh.ops.translate(mesh, vec=-origin, verts=mesh.verts)
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
+    keep_slopes_smooth(data)
 
     for material in materials:
         data.materials.append(material)

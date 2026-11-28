@@ -73,6 +73,10 @@ const MAX_LIGHT_ENERGY: float = 3.0
 ## 0 sorteia; outro valor repete o mesmo fogo (teste e rede).
 @export var random_seed: int = 0
 
+## Quem o fogo não chega perto (a conjuradora) e a folga em volta dela, em metros.
+var keep_clear_of: Node3D
+var keep_clear_radius: float = 0.0
+
 var _columns: int
 var _states: PackedByteArray
 var _seconds_left: PackedFloat32Array
@@ -192,7 +196,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> void:
 
 	center = _cell_center(cell)
 
-	if ground.burn_at(center) > FUEL_BURN_LIMIT:
+	if ground.burn_at(center) > FUEL_BURN_LIMIT or _is_near_protected(center):
 		return
 
 	_states[cell_index] = CellState.BURNING
@@ -203,6 +207,17 @@ func _light_cell(cell: Vector2i, vigor: float) -> void:
 	ground.heat(center, cell_size * 0.9, 1.0)
 	_serve_with_emitter(cell_index, center)
 	set_process(true)
+
+
+func _is_near_protected(world_point: Vector3) -> bool:
+	var offset: Vector3
+
+	if not is_instance_valid(keep_clear_of):
+		return false
+
+	offset = world_point - keep_clear_of.global_position
+
+	return Vector2(offset.x, offset.z).length() < keep_clear_radius
 
 
 func _burn_out(cell_index: int) -> void:

@@ -27,6 +27,11 @@ const CULL_HEIGHT: float = 16.0
 @export var size: float = 48.0
 @export var vertices_per_meter: int = 4
 
+## Quem fica de fora do queimado (a conjuradora) e a folga em volta dela, em metros; sem alvo,
+## nada é protegido. A forma da cratera não muda.
+var keep_clear_of: Node3D
+var keep_clear_radius: float = 0.0
+
 var _samples_per_side: int
 var _heights: PackedFloat32Array
 var _mask: PackedByteArray
@@ -67,6 +72,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	var center: Vector2 = _sample_position(world_center)
 	var reach: float = radius * RIM_REACH
 	var area: Rect2i = _sample_area(center, reach)
+	var clear: Vector3 = _clear_circle()
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
@@ -75,7 +81,9 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 		var roughness: float = _roughness_at(sample) * (1.0 - smoothstep(1.0, RIM_REACH, along))
 
 		_heights[index] += depth * (_crater_profile(along) + roughness * ROUGHNESS_SHARE)
-		_raise_mask(index, BURN_CHANNEL, _crater_burn(along))
+
+		if not _is_clear(sample, clear):
+			_raise_mask(index, BURN_CHANNEL, _crater_burn(along))
 
 	_height_texture.update(_height_image())
 	_sync_collision()
@@ -196,6 +204,7 @@ func _paint(
 ) -> void:
 	var center: Vector2 = _sample_position(world_center)
 	var area: Rect2i = _sample_area(center, radius)
+	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
@@ -203,12 +212,32 @@ func _paint(
 		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
 		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
 
+		if _is_clear(sample, clear):
+			continue
+
 		if is_added:
 			_add_to_mask(index, channel, strength)
 		else:
 			_raise_mask(index, channel, strength)
 
 	_mark_mask_dirty()
+
+
+## Centro (x, y, em amostras) e raio (z, em amostras) da folga em volta de keep_clear_of; raio 0
+## quando não há ninguém a proteger.
+func _clear_circle() -> Vector3:
+	var center: Vector2
+
+	if not is_instance_valid(keep_clear_of) or keep_clear_radius <= 0.0:
+		return Vector3.ZERO
+
+	center = _sample_position(keep_clear_of.global_position)
+
+	return Vector3(center.x, center.y, keep_clear_radius * vertices_per_meter)
+
+
+func _is_clear(sample: Vector2i, clear: Vector3) -> bool:
+	return Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
 
 
 ## Perfil da cratera em frações da fundura: bacia até o raio (along = 1), borda levantada em volta.

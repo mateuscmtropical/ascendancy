@@ -90,6 +90,32 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	assert_gt(ground.burn_at(aside), FireGrid.FUEL_BURN_LIMIT, "burnt grass left around the crater")
 
 
+func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
+	var spell: ExplosionSpell = _spell()
+	var ground: BlastGround = BlastGround.new()
+	var fire: FireGrid = FireGrid.new()
+	var near_caster: Vector3 = Vector3(0, 0, 2.0)
+
+	ground.add_to_group(&"blast_ground")
+	fire.add_to_group(&"fire_grid")
+	fire.ground = ground
+	fire.random_seed = 7
+	_stage.add_child(ground)
+	_stage.add_child(fire)
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.1)
+	fire.advance(120.0)
+
+	assert_lt(ground.burn_at(near_caster), 0.05, "no scorch within reach of the caster")
+	assert_false(fire.is_burning_at(near_caster), "no fire next to the caster")
+	assert_gt(
+		ground.burn_at(Vector3(0, 0, ExplosionSpell.CAST_DISTANCE)), 0.5, "the target did burn"
+	)
+
+
 func _spell() -> ExplosionSpell:
 	var floor_body: StaticBody3D = StaticBody3D.new()
 	var floor_shape: CollisionShape3D = CollisionShape3D.new()

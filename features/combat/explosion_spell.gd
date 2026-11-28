@@ -36,6 +36,8 @@ const FIRE_SHARE: float = 1.25
 ## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
 const SOOT_SHARE: float = 1.15
 const SOOT_STRENGTH: float = 1.1
+## Em volta de quem conjura nem o chão queima nem o fogo pega, mesmo na carga cheia.
+const CASTER_SAFE_RADIUS: float = 4.0
 ## O zumbido da carga é escrito com 3 s; o tom sobe com o próprio som, o volume com a carga.
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
@@ -154,10 +156,14 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	_scorch_pieces(target, fireball * SOOT_SHARE)
 
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
+		ground.keep_clear_of = self
+		ground.keep_clear_radius = CASTER_SAFE_RADIUS
 		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
 		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
 
 	for fire in get_tree().get_nodes_in_group(&"fire_grid"):
+		fire.keep_clear_of = self
+		fire.keep_clear_radius = CASTER_SAFE_RADIUS
 		fire.ignite(target, fireball * FIRE_SHARE)
 		_play_fire_sound(target, fire)
 
