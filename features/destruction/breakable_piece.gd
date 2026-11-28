@@ -39,8 +39,10 @@ const SUPPORT_PROBE_INSET: float = 0.04
 const HULL_SHRINK: float = 0.008
 
 const BLOCK_SHADER: Shader = preload("res://art/shaders/breakable_block.gdshader")
+const SOOT_SHADER: Shader = preload("res://art/shaders/soot_overlay.gdshader")
 
 static var _box_meshes: Dictionary[String, BoxMesh] = {}
+static var _soot_material: ShaderMaterial
 
 @export var substance: Destruction.Substance = Destruction.Substance.WOOD
 ## Mais firme que o material comum (porta de tábua grossa): multiplica a resistência.
@@ -53,6 +55,7 @@ var linked_pieces: Array[BreakablePiece] = []
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 var _knocks_left: int = KNOCKS_PER_PIECE
 var _is_fading: bool = false
+var _scorch: float = 0.0
 
 
 func _ready() -> void:
@@ -275,6 +278,31 @@ func _frozen_pieces_in_slab(world: World3D, height: float) -> Array[BreakablePie
 			found.append(piece)
 
 	return found
+
+
+## Material da fuligem, um só para todos os pedaços (a quantidade vai por instância).
+static func soot_material() -> ShaderMaterial:
+	if _soot_material == null:
+		_soot_material = ShaderMaterial.new()
+		_soot_material.shader = SOOT_SHADER
+
+	return _soot_material
+
+
+## Fuligem de quem estava perto de uma explosão (0 limpo, 1 preto), por cima do material do
+## pedaço, seja qual for; só escurece, nunca limpa.
+func scorch(amount: float) -> void:
+	if amount <= _scorch:
+		return
+
+	_scorch = minf(amount, 1.0)
+
+	for child in get_children():
+		var view: GeometryInstance3D = child as GeometryInstance3D
+
+		if view != null:
+			view.material_overlay = soot_material()
+			view.set_instance_shader_parameter(&"scorch", _scorch)
 
 
 ## Some encolhendo (sem colidir) e sai da cena.

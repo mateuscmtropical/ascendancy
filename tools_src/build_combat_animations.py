@@ -11,6 +11,10 @@ frames into the strike and a short hold on it (timing), the trunk and the head a
 hips (overlapping action, OVERLAP_LAG), and a dip that settles back into the guard (follow-through). Each kick
 also comes as a flying kick for the fighter on the move (FLYING_KICKS): the same poses with the body off the ground.
 
+The charged spells (CAST_CLIPS) come in three clips each: the charge (from the guard into the wound-up pose, coiling
+more as it goes), a loop that holds that pose trembling, and the release (from the wound-up pose through the blow back
+to the guard). The release reaches its blow at the instant the spell fires (features/player/spell_caster.gd).
+
 The player's run (STRIDE_CLIPS) is the library's jog with the feet reaching less far: the same cycle, shorter steps.
 
 Usage:
@@ -214,28 +218,36 @@ def V(x: float, y: float, z: float) -> Vector:
     return Vector((x, y, z))
 
 
-def clip_keys(rig: Rig, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None) -> dict:
+def clip_keys(rig: Rig, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None, end_base: dict | None = None) -> dict:
     """Per channel, the (time, value) keys of a clip. A pose names only the channels it sets, as offsets from
     the guard (positions in metres: x to the character's left, y backwards, z up; turns in degrees). Two kinds
     of channel are absolute instead: limb poles (the direction the elbow or knee points) and soles (toe heading
     to the left of straight ahead, toes-down pitch, roll with the instep to the left). Every channel starts and
     ends in the guard. A looping clip (riding) gives a base pose instead: it starts and ends there, and its key
-    poses are offsets from the base. `lag` delays the keys of the channels it names (seconds)."""
+    poses are offsets from the base. `lag` delays the keys of the channels it names (seconds). A clip that goes from
+    one pose to another (the charge and the release of a spell) gives `end_base` too: it starts in `base`, ends in
+    `end_base` and its key poses are offsets from the guard."""
     guard = rig.guard_channels()
     lag = lag or {}
     poles = set(POLE_OF_LIMB.values())
     soles = {"sole_l", "sole_r"}
     absolutes = poles | soles
     base = base or {}
-    rest = {channel: (base[channel].normalized() if channel in poles else base[channel]) if channel in absolutes and channel in base else value + base.get(channel, Vector((0.0, 0.0, 0.0))) for channel, value in guard.items()}
-    keys = {channel: [(0.0, value)] for channel, value in rest.items()}
+
+    def resting(pose: dict) -> dict:
+        return {channel: (pose[channel].normalized() if channel in poles else pose[channel]) if channel in absolutes and channel in pose else value + pose.get(channel, Vector((0.0, 0.0, 0.0))) for channel, value in guard.items()}
+
+    first = resting(base)
+    last = first if end_base is None else resting(end_base)
+    rest = first if end_base is None else guard
+    keys = {channel: [(0.0, value)] for channel, value in first.items()}
 
     for time, pose in poses:
         for channel, value in pose.items():
             absolute = value.normalized() if channel in poles else value
             keys[channel].append((time + lag.get(channel, 0.0), absolute if channel in absolutes else rest[channel] + value))
 
-    for channel, value in rest.items():
+    for channel, value in last.items():
         keys[channel].append((seconds, value))
 
     return keys
@@ -258,9 +270,9 @@ def close_clip(armature, name: str, action, seconds: float) -> None:
     print(f"CLIP {name} {seconds:.2f}s")
 
 
-def bake_clip(rig: Rig, name: str, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None) -> None:
+def bake_clip(rig: Rig, name: str, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None, end_base: dict | None = None) -> None:
     action = open_clip(rig.armature, name)
-    keys = clip_keys(rig, seconds, poses, base, lag)
+    keys = clip_keys(rig, seconds, poses, base, lag, end_base)
 
     for frame in range(round(seconds * FRAMES_PER_SECOND) + 1):
         time = frame / FRAMES_PER_SECOND
@@ -495,6 +507,79 @@ SEATED_CLIPS = {
 }
 
 
+# Charged spells (features/combat/explosion_spell.gd, cleave_spell.gd). Where the hands are in the guard, to write
+# a spell pose as places in space (reach) instead of offsets.
+GUARD_AT = {"hand_l": V(0.113, -0.27, 1.378), "hand_r": V(-0.231, -0.103, 1.283)}
+NO_BASE = {}
+
+
+def reach(hand: str, x: float, y: float, z: float) -> Vector:
+    """Offset from the guard that puts a hand at this place (x to the character's left, y backwards, z up)."""
+    return V(x, y, z) - GUARD_AT[hand]
+
+
+# Explosion, fully charged: feet planted wide, knees bent, the trunk curled over both hands, which hold the
+# gathered energy between the palms in front of the chest.
+EXPLOSION_COILED = {
+    "pelvis": V(0.0, 0.04, -0.15), "chest": V(0.0, 17.0, 0.0), "head": V(0.0, 6.0, 0.0),
+    "foot_l": V(0.13, -0.02, 0.0), "foot_r": V(-0.14, -0.08, 0.0), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 0.0, 0.0),
+    "hand_l": reach("hand_l", 0.17, -0.34, 1.17), "elbow_l": V(1.0, 0.4, -0.6),
+    "hand_r": reach("hand_r", -0.16, -0.32, 1.17), "elbow_r": V(-1.0, 0.4, -0.6),
+}
+# Cleave, fully charged: weight on the rear leg, the trunk wound to the rear side, the leading hand drawn back past
+# the opposite hip like a blade in its scabbard, the rear hand over it.
+CLEAVE_COILED = {
+    "pelvis": V(-0.04, 0.06, -0.13), "hips": V(-22.0, 4.0, 0.0), "chest": V(-40.0, 10.0, 0.0), "head": V(0.0, 4.0, 0.0),
+    "hand_l": reach("hand_l", -0.25, 0.02, 1.0), "elbow_l": V(0.5, -0.8, -0.3),
+    "hand_r": reach("hand_r", -0.27, -0.06, 1.08), "elbow_r": V(-0.8, 0.6, -0.2),
+}
+# name -> (seconds, pose it starts in, key poses as offsets from the guard, pose it ends in)
+CAST_CLIPS = {
+    # the feet step out wide, the hands meet low and rise to the chest while the body sinks and curls over them
+    "Cast_Explosion_Charge": (2.5, NO_BASE, [
+        (0.14, {"pelvis": V(0.02, 0.0, -0.03), "foot_r": V(-0.07, -0.04, 0.05), "hand_l": reach("hand_l", 0.16, -0.24, 1.2), "hand_r": reach("hand_r", -0.2, -0.16, 1.12)}),
+        (0.30, {"pelvis": V(-0.02, 0.01, -0.07), "foot_r": V(-0.14, -0.08, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "foot_l": V(0.07, -0.01, 0.05), "chest": V(0.0, 6.0, 0.0), "hand_l": reach("hand_l", 0.2, -0.32, 0.98), "elbow_l": V(1.0, 0.4, -0.6), "hand_r": reach("hand_r", -0.19, -0.3, 0.97), "elbow_r": V(-1.0, 0.4, -0.6)}),
+        (0.46, {"pelvis": V(0.0, 0.02, -0.09), "foot_l": V(0.13, -0.02, 0.0), "sole_l": V(8.0, 0.0, 0.0), "hand_l": reach("hand_l", 0.19, -0.33, 0.97), "hand_r": reach("hand_r", -0.18, -0.31, 0.97)}),
+        (1.40, {"pelvis": V(0.0, 0.03, -0.12), "chest": V(0.0, 11.0, 0.0), "head": V(0.0, 3.0, 0.0), "hand_l": reach("hand_l", 0.18, -0.34, 1.07), "hand_r": reach("hand_r", -0.17, -0.32, 1.07)}),
+    ], EXPLOSION_COILED),
+    # a last pull of the hands to the chest, then legs and trunk throw both palms at the target; the blast answers
+    # with a recoil that rocks the body back before it settles into the guard
+    "Cast_Explosion_Release": (1.15, EXPLOSION_COILED, [
+        (0.13, {"pelvis": V(0.0, 0.09, -0.17), "chest": V(0.0, 4.0, 0.0), "head": V(0.0, 0.0, 0.0), "foot_l": V(0.13, -0.02, 0.0), "foot_r": V(-0.14, -0.08, 0.0), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "hand_l": reach("hand_l", 0.15, -0.1, 1.26), "elbow_l": V(1.0, 0.5, -0.4), "hand_r": reach("hand_r", -0.14, -0.08, 1.26), "elbow_r": V(-1.0, 0.5, -0.4)}),
+        (0.26, {"pelvis": V(0.0, -0.17, -0.1), "chest": V(0.0, 20.0, 0.0), "head": V(0.0, 5.0, 0.0), "foot_l": V(0.13, -0.02, 0.0), "foot_r": V(-0.14, -0.08, 0.04), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 30.0, 0.0), "hand_l": reach("hand_l", 0.15, -0.82, 1.36), "elbow_l": V(0.7, 0.2, -0.7), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.13, -0.8, 1.36), "elbow_r": V(-0.7, 0.2, -0.7), "fist_r": V(0.0, -55.0, 0.0)}),
+        (0.34, {"pelvis": V(0.0, -0.18, -0.1), "chest": V(0.0, 21.0, 0.0), "foot_r": V(-0.14, -0.08, 0.04), "sole_r": V(-30.0, 32.0, 0.0), "hand_l": reach("hand_l", 0.15, -0.83, 1.37), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.13, -0.81, 1.37), "fist_r": V(0.0, -55.0, 0.0)}),
+        (0.52, {"pelvis": V(0.0, 0.05, -0.07), "chest": V(0.0, -9.0, 0.0), "head": V(0.0, -5.0, 0.0), "foot_l": V(0.13, -0.02, 0.0), "foot_r": V(-0.14, -0.08, 0.0), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "hand_l": reach("hand_l", 0.24, -0.42, 1.47), "elbow_l": V(1.0, 0.3, -0.5), "fist_l": V(0.0, -25.0, 0.0), "hand_r": reach("hand_r", -0.23, -0.4, 1.45), "elbow_r": V(-1.0, 0.3, -0.5), "fist_r": V(0.0, -25.0, 0.0)}),
+        (0.78, {"pelvis": V(0.0, 0.0, -0.06), "chest": V(0.0, 5.0, 0.0), "head": V(0.0, 0.0, 0.0), "foot_l": V(0.06, -0.01, 0.04), "foot_r": V(-0.14, -0.08, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "hand_l": V(0.03, 0.0, -0.05), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(-0.03, 0.0, -0.05), "fist_r": V(0.0, 0.0, 0.0)}),
+        (0.96, {"pelvis": V(0.0, 0.0, -0.035), "chest": V(0.0, 3.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(-0.06, -0.03, 0.04), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
+    ], NO_BASE),
+    # the weight goes back, the trunk winds to the rear side and the leading hand is drawn down past the far hip
+    "Cast_Cleave_Charge": (1.5, NO_BASE, [
+        (0.28, {"pelvis": V(-0.02, 0.03, -0.07), "hips": V(-12.0, 2.0, 0.0), "chest": V(-22.0, 5.0, 0.0), "hand_l": reach("hand_l", -0.12, -0.22, 1.16), "elbow_l": V(0.5, -0.8, -0.3), "hand_r": reach("hand_r", -0.26, -0.08, 1.16), "elbow_r": V(-0.8, 0.6, -0.2)}),
+        (0.75, {"pelvis": V(-0.03, 0.05, -0.1), "hips": V(-18.0, 3.0, 0.0), "chest": V(-33.0, 8.0, 0.0), "head": V(0.0, 3.0, 0.0), "hand_l": reach("hand_l", -0.22, -0.04, 1.04), "hand_r": reach("hand_r", -0.27, -0.07, 1.1)}),
+    ], CLEAVE_COILED),
+    # the hips open first and the leading hand cuts flat across at chest height with a step into it; the arm carries
+    # on past the shoulder line, the rear hand pulls back to the hip, and the body settles into the guard
+    "Cast_Cleave_Release": (0.95, CLEAVE_COILED, [
+        (0.06, {"pelvis": V(0.0, -0.04, -0.12), "hips": V(-4.0, 2.0, 0.0), "chest": V(-34.0, 8.0, 0.0), "foot_l": V(0.0, -0.1, 0.06), "hand_l": reach("hand_l", -0.32, -0.3, 1.3), "elbow_l": V(0.2, -0.3, -1.0), "hand_r": reach("hand_r", -0.26, 0.0, 1.06)}),
+        (0.12, {"pelvis": V(0.03, -0.17, -0.1), "hips": V(16.0, 0.0, 0.0), "chest": V(6.0, 6.0, 0.0), "head": V(0.0, 2.0, 0.0), "foot_l": V(0.0, -0.24, 0.0), "foot_r": V(0.0, -0.02, 0.03), "sole_r": V(-40.0, 26.0, 0.0), "hand_l": reach("hand_l", 0.1, -0.86, 1.4), "elbow_l": V(0.6, 0.0, -0.8), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.26, 0.1, 1.02), "elbow_r": V(-0.6, 0.8, -0.2)}),
+        (0.20, {"pelvis": V(0.04, -0.19, -0.1), "hips": V(30.0, 0.0, 0.0), "chest": V(42.0, 4.0, 0.0), "foot_l": V(0.0, -0.24, 0.0), "foot_r": V(0.0, -0.03, 0.03), "sole_r": V(-36.0, 30.0, 0.0), "hand_l": reach("hand_l", 0.66, -0.42, 1.38), "elbow_l": V(0.8, 0.5, -0.4), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.22, 0.16, 1.0)}),
+        (0.34, {"pelvis": V(0.04, -0.18, -0.09), "hips": V(34.0, 0.0, 0.0), "chest": V(52.0, 3.0, 0.0), "foot_l": V(0.0, -0.24, 0.0), "hand_l": reach("hand_l", 0.7, -0.2, 1.34), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.2, 0.17, 1.0)}),
+        (0.60, {"pelvis": V(0.02, -0.08, -0.06), "hips": V(10.0, 0.0, 0.0), "chest": V(14.0, 4.0, 0.0), "foot_l": V(0.0, -0.12, 0.05), "foot_r": V(0.0, 0.0, 0.0), "sole_r": V(-43.0, 4.0, 0.0), "hand_l": reach("hand_l", 0.32, -0.36, 1.36), "fist_l": V(-20.0, 0.0, 0.0), "hand_r": V(0.0, 0.04, -0.1), "elbow_r": V(-0.8, 0.6, -0.2)}),
+        (0.80, {"pelvis": V(0.0, 0.0, -0.035), "hips": V(-2.0, 0.0, 0.0), "chest": V(-2.0, 4.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(0.0, 0.0, -0.03)}),
+    ], NO_BASE),
+}
+# The charged pose held for as long as the player keeps charging: a tremble of the hands and a short breath.
+LOOP_CLIPS["Cast_Explosion_Hold_Loop"] = (0.5, EXPLOSION_COILED, [
+    (0.12, {"pelvis": V(0.004, 0.0, -0.006), "hand_l": V(0.006, 0.004, 0.008), "hand_r": V(-0.006, 0.0, 0.006), "chest": V(0.0, 1.0, 0.0)}),
+    (0.25, {"hand_l": V(-0.004, -0.004, -0.004), "hand_r": V(0.005, 0.004, -0.006)}),
+    (0.38, {"pelvis": V(-0.004, 0.0, -0.005), "hand_l": V(0.004, 0.0, 0.007), "hand_r": V(-0.004, -0.003, 0.008), "chest": V(0.0, 1.0, 0.0)}),
+])
+LOOP_CLIPS["Cast_Cleave_Hold_Loop"] = (0.5, CLEAVE_COILED, [
+    (0.12, {"pelvis": V(0.0, 0.003, -0.005), "hand_l": V(-0.005, 0.004, 0.004), "hand_r": V(0.003, 0.0, 0.005), "chest": V(-1.0, 0.5, 0.0)}),
+    (0.25, {"hand_l": V(0.004, -0.003, -0.004), "hand_r": V(-0.003, 0.003, -0.004)}),
+    (0.38, {"pelvis": V(0.0, -0.003, -0.005), "hand_l": V(-0.004, 0.0, 0.005), "hand_r": V(0.003, -0.003, 0.004), "chest": V(-1.0, 0.5, 0.0)}),
+])
+
 # Player's run: (library clip, share of its stride kept). The library's jog covers 2.9 m a step; at the game's run
 # speed that is under two steps a second, long bounds in slow motion. With the feet reaching this share as far the same
 # cycle plays faster for the same ground speed (PlayerController.ANIMATION_SPEED_BY_STANCE, measured on the planted
@@ -614,6 +699,9 @@ if __name__ == "__main__":
 
     for clip_name, (clip_seconds, clip_base, clip_poses) in LOOP_CLIPS.items():
         bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, clip_base)
+
+    for clip_name, (clip_seconds, clip_start, clip_poses, clip_end) in CAST_CLIPS.items():
+        bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, clip_start, OVERLAP_LAG, clip_end)
 
     for clip_name, (clip_seconds, clip_base, clip_poses) in SEATED_CLIPS.items():
         bake_clip(base_rigs[SEATED_ACTION], clip_name, clip_seconds, clip_poses, clip_base)

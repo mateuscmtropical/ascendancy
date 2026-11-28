@@ -85,10 +85,14 @@ STACK_HALF = 0.33  # chimney stack half width; the roof is notched around it
 # sliced hill measurements; the ridge runs along Y (Godot Z), the way the cut travels
 HILL_WIDTH, HILL_LENGTH, HILL_HEIGHT = 12.0, 24.0, 6.0
 CUT_HEIGHT = 1.4
-HILL_RING = 24  # points around each level of the mound
-HILL_LEVELS = [(0.0, 1.0), (0.18, 0.95), (0.38, 0.85), (0.58, 0.7), (0.76, 0.5), (0.9, 0.32), (0.97, 0.16)]  # height share, reach share
+HILL_RING = 36  # points around each level of the mound
+HILL_LEVELS = [(0.0, 1.0), (0.08, 0.95), (0.18, 0.89), (0.3, 0.82), (0.44, 0.73), (0.58, 0.62), (0.72, 0.5), (0.84, 0.37), (0.93, 0.24), (0.98, 0.12)]  # height share, reach share
+# Uneven outline: the reach swells and shrinks around the mound (waves per turn, share, phase) and the top leans off
+# centre (metres at full height). The hull keeps it convex, so the bulges stay and the hollows fill in.
+HILL_LOBES = [(2, 0.07, 1.3), (3, 0.06, 0.4), (5, 0.035, 2.1)]
+HILL_LEAN = (0.9, -1.4)
 HILL_RIDGE = [(-0.4, 0.6), (-0.22, 0.9), (0.02, 1.0), (0.2, 0.92), (0.38, 0.64)]  # along share, height share
-GRASS_SLOPE = 0.5  # faces with normal.z above this grow grass, steeper ones show earth
+GRASS_SLOPE = 0.34  # faces with normal.z above this grow grass, steeper ones show earth
 CAP_SLICES, BASE_SLICES = 9, 4
 SLICE_JITTER = 0.2  # fraction of a slice
 SLICE_YAW = 0.08
@@ -544,11 +548,12 @@ def hill_mound(rng: random.Random):
 
     for (height_share, reach_share), step in itertools.product(HILL_LEVELS, range(HILL_RING)):
         angle = math.tau * (step + rng.uniform(-0.25, 0.25)) / HILL_RING
-        reach = reach_share * rng.uniform(0.92, 1.0)
-        mesh.verts.new((HILL_WIDTH / 2.0 * reach * math.cos(angle), HILL_LENGTH / 2.0 * reach * math.sin(angle), HILL_HEIGHT * height_share * rng.uniform(0.93, 1.0)))
+        swell = 1.0 + sum(share * math.cos(waves * angle + phase) for waves, share, phase in HILL_LOBES)
+        reach = reach_share * swell * rng.uniform(0.95, 1.0)
+        mesh.verts.new((HILL_WIDTH / 2.0 * reach * math.cos(angle) + HILL_LEAN[0] * height_share, HILL_LENGTH / 2.0 * reach * math.sin(angle) + HILL_LEAN[1] * height_share, HILL_HEIGHT * height_share * rng.uniform(0.96, 1.0)))
 
     for along, height_share in HILL_RIDGE:
-        mesh.verts.new((rng.uniform(-0.5, 0.5), HILL_LENGTH * along, HILL_HEIGHT * height_share))
+        mesh.verts.new((rng.uniform(-0.5, 0.5) + HILL_LEAN[0] * height_share, HILL_LENGTH * along, HILL_HEIGHT * height_share))
 
     bmesh.ops.convex_hull(mesh, input=mesh.verts)
     bmesh.ops.delete(mesh, geom=[vert for vert in mesh.verts if not vert.link_faces], context="VERTS")

@@ -62,8 +62,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		active = false
 
 
-## Começa o clipe do zero; se outro ainda está tocando, parte da pose dele.
-func play(clip: Animation, speed: float, blend_seconds: float) -> void:
+## Começa o clipe (do zero, ou de from_seconds para quem já vinha nele com o corpo todo); se
+## outro ainda está tocando, parte da pose dele.
+func play(clip: Animation, speed: float, blend_seconds: float, from_seconds: float = 0.0) -> void:
 	var is_cutting_in: bool = active and influence > 0.0
 
 	if is_cutting_in:
@@ -71,7 +72,7 @@ func play(clip: Animation, speed: float, blend_seconds: float) -> void:
 
 	_clip = clip
 	_tracks = _tracks_of(clip)
-	_seconds = 0.0
+	_seconds = from_seconds
 	_speed = speed
 	_blend_seconds = blend_seconds
 	_blend_progress = 0.0 if is_cutting_in else 1.0

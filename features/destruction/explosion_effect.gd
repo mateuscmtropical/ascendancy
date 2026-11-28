@@ -1,8 +1,9 @@
 class_name ExplosionEffect
 extends Node3D
 ## Visual da magia de explosão, posto no ponto do chão onde ela cai. play_charge mostra os
-## círculos de runas crescendo e girando com faíscas convergindo; play_blast solta o clarão, a
-## bola de fogo, a onda de choque, a poeira e a coluna de fumaça, com tamanho e duração pela
+## círculos de runas crescendo e girando com faíscas convergindo; play_blast solta o clarão, o
+## miolo de luz, os novelos de fogo que esfriam em fumaça, faíscas riscadas, pedaços em brasa com
+## rastro, a onda de choque, o anel de poeira e a coluna de fumaça, com tamanho e duração pela
 ## energia (escala logarítmica de WEAK_ENERGY a STRONG_ENERGY). Só visual: cratera, fogo, som e
 ## quebra são de quem chama. O nó se apaga sozinho em qualquer caminho: carga sem explosão,
 ## explosão sem carga, explosão no meio da carga.
@@ -20,12 +21,16 @@ const CHARGE_GRACE_SECONDS: float = 0.6
 const CHARGE_FADE_SECONDS: float = 0.3
 const CHARGE_TURNS: float = 1.5
 const CHARGE_GLOW_ENERGY: float = 4.0
-const FLASH_SECONDS: float = 0.32
-const FLASH_LIGHT_ENERGY: float = 24.0
+const FLASH_SECONDS: float = 0.2
+## O clarão ofusca só o lugar da explosão, não a tela inteira.
+const FLASH_STRENGTH: float = 0.45
+const FLASH_LIGHT_ENERGY: float = 12.0
 const FIRE_LIGHT_ENERGY: float = 6.0
 const FIRE_LIGHT_COLOR: Color = Color(1.0, 0.5, 0.15)
-const FIREBALL_SECONDS: float = 1.5
-const FIREBALL_RISE: float = 0.45
+## O miolo de luz incha e apaga depressa; quem fica são os novelos de fogo.
+const FIREBALL_SECONDS: float = 0.7
+const FIREBALL_RISE: float = 0.3
+const FIRE_LIGHT_SECONDS: float = 1.5
 const SHOCKWAVE_SECONDS: float = 0.7
 const SHOCKWAVE_REACH: float = 3.2
 const LIGHT_REACH: float = 5.0
@@ -49,8 +54,14 @@ var _has_blasted: bool = false
 @onready var _shockwave: MeshInstance3D = $Blast/Shockwave
 @onready var _flash: MeshInstance3D = $Blast/Flash
 @onready var _blast_light: OmniLight3D = $Blast/Light
+@onready var _chunk_trail: GPUParticles3D = $Blast/ChunkTrail
 @onready var _bursts: Array[GPUParticles3D] = [
-	$Blast/FireBurst, $Blast/SmokeColumn, $Blast/Dust, $Blast/Embers
+	$Blast/FireBurst,
+	$Blast/SmokeColumn,
+	$Blast/SmokeStem,
+	$Blast/Dust,
+	$Blast/Embers,
+	$Blast/Chunks,
 ]
 
 
@@ -103,6 +114,8 @@ func play_blast(energy: float) -> void:
 	_blast.scale = Vector3.ONE * radius
 	_blast_light.omni_range = radius * LIGHT_REACH
 
+	_size_burst(_chunk_trail, radius)
+
 	for burst in _bursts:
 		_size_burst(burst, radius)
 		burst.speed_scale = 1.0 / pace
@@ -113,7 +126,7 @@ func play_blast(energy: float) -> void:
 	_flash_white(tween, pace)
 	_swell_fireball(tween, pace)
 	_spread_shockwave(tween, pace)
-	tween.chain().tween_interval(maxf(BLAST_SECONDS - FIREBALL_SECONDS, 0.0) * pace)
+	tween.chain().tween_interval(maxf(BLAST_SECONDS - FIRE_LIGHT_SECONDS, 0.0) * pace)
 	tween.chain().tween_callback(queue_free)
 
 
@@ -144,14 +157,17 @@ func _end_charge() -> void:
 	_charge_sparks.emitting = false
 
 
-## A escala do nó move o ponto de emissão mas não aumenta a partícula: cada explosão leva a sua
-## cópia do processo, com o tamanho (feito para a explosão fraca) crescendo junto com o raio.
+## A escala do nó leva junto o ponto de emissão e a velocidade, mas não o tamanho da partícula
+## nem o freio: cada explosão leva a sua cópia do processo, com o tamanho (feito para a explosão
+## fraca) e o freio (em raios por segundo) crescendo junto com o raio.
 func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 	var process: ParticleProcessMaterial = burst.process_material.duplicate()
 	var growth: float = radius / WEAK_RADIUS
 
 	process.scale_min *= growth
 	process.scale_max *= growth
+	process.damping_min *= radius
+	process.damping_max *= radius
 	burst.process_material = process
 
 
@@ -160,7 +176,9 @@ func _flash_white(tween: Tween, pace: float) -> void:
 
 	(
 		tween
-		. tween_method(_set_instance_parameter.bind(_flash, &"strength"), 1.0, 0.0, seconds)
+		. tween_method(
+			_set_instance_parameter.bind(_flash, &"strength"), FLASH_STRENGTH, 0.0, seconds
+		)
 		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_OUT)
 	)
@@ -168,23 +186,23 @@ func _flash_white(tween: Tween, pace: float) -> void:
 	_blast_light.light_energy = FLASH_LIGHT_ENERGY
 	tween.tween_property(_blast_light, "light_color", FIRE_LIGHT_COLOR, seconds)
 	tween.tween_property(_blast_light, "light_energy", FIRE_LIGHT_ENERGY, seconds)
-	tween.tween_property(_blast_light, "light_energy", 0.0, FIREBALL_SECONDS * pace).set_delay(
+	tween.tween_property(_blast_light, "light_energy", 0.0, FIRE_LIGHT_SECONDS * pace).set_delay(
 		seconds
 	)
 
 
-## A bola incha depressa, sobe devagar e vai sendo roída até virar fumaça.
+## O miolo de luz incha depressa, sobe um pouco e apaga, roído por dentro.
 func _swell_fireball(tween: Tween, pace: float) -> void:
 	var seconds: float = FIREBALL_SECONDS * pace
 
 	_fireball.scale = Vector3.ONE * 0.15
 	(
 		tween
-		. tween_property(_fireball, "scale", Vector3.ONE, seconds * 0.22)
+		. tween_property(_fireball, "scale", Vector3.ONE * 0.85, seconds * 0.22)
 		. set_trans(Tween.TRANS_CUBIC)
 		. set_ease(Tween.EASE_OUT)
 	)
-	tween.tween_property(_fireball, "scale", Vector3.ONE * 1.25, seconds * 0.78).set_delay(
+	tween.tween_property(_fireball, "scale", Vector3.ONE * 1.05, seconds * 0.78).set_delay(
 		seconds * 0.22
 	)
 	tween.tween_property(_fireball, "position:y", FIREBALL_RISE, seconds)

@@ -2,7 +2,7 @@ extends GutTest
 
 const AHEAD: float = 8.0
 const HILL: PackedScene = preload("res://art/destruction/sliced_hill.gltf")
-const SLASH_WAIT_SECONDS: float = 0.6
+const SLASH_WAIT_SECONDS: float = 0.9
 
 var _stage: Node3D
 

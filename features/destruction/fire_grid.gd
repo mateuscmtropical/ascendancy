@@ -13,6 +13,7 @@ enum CellState { FRESH, BURNING, BURNT }
 
 const FLAME_SHADER: Shader = preload("res://art/shaders/flame.gdshader")
 const SMOKE_SHADER: Shader = preload("res://art/shaders/smoke.gdshader")
+const SPARK_SHADER: Shader = preload("res://art/shaders/ember_spark.gdshader")
 const MAX_EMITTERS: int = 24
 const TICK_SECONDS: float = 0.2
 ## Acima disto o chão já não é grama: não tem o que queimar.
@@ -46,6 +47,16 @@ const SMOKE_FADE: PackedColorArray = [
 	Color(1, 1, 1, 0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)
 ]
 const FADE_OFFSETS: PackedFloat32Array = [0.0, 0.15, 0.65, 1.0]
+## Cada chama sorteia um tom entre estes: labaredas vermelhas, laranja e amarelas lado a lado.
+const FLAME_TINTS: PackedColorArray = [
+	Color(1.0, 0.55, 0.4), Color(1.0, 1.0, 1.0), Color(1.25, 1.1, 0.8)
+]
+const TINT_OFFSETS: PackedFloat32Array = [0.0, 0.5, 1.0]
+const SPARK_SIZE: float = 0.05
+## O primeiro emissor nasce na carga da fase e queima um instante enterrado, para os shaders de
+## chama e fumaça já estarem compilados quando o primeiro fogo pegar.
+const PREWARM_DEPTH: float = 6.0
+const PREWARM_SECONDS: float = 0.5
 const LIGHT_COLOR: Color = Color(1.0, 0.48, 0.14)
 const LIGHT_HEIGHT: float = 1.5
 const LIGHT_ENERGY_PER_CELL: float = 0.35
@@ -76,6 +87,8 @@ var _flame_mesh: QuadMesh
 var _smoke_mesh: QuadMesh
 var _flame_process: ParticleProcessMaterial
 var _smoke_process: ParticleProcessMaterial
+var _spark_mesh: QuadMesh
+var _spark_process: ParticleProcessMaterial
 
 
 func _ready() -> void:
@@ -90,6 +103,7 @@ func _ready() -> void:
 
 	_build_particle_resources()
 	_add_light()
+	_prewarm_emitter()
 	set_process(false)
 
 
@@ -227,6 +241,17 @@ func _serve_with_emitter(cell_index: int, center: Vector3) -> void:
 func _set_emitting(emitter: Node3D, is_emitting: bool) -> void:
 	(emitter.get_child(0) as GPUParticles3D).emitting = is_emitting
 	(emitter.get_child(1) as GPUParticles3D).emitting = is_emitting
+	(emitter.get_child(2) as GPUParticles3D).emitting = is_emitting
+
+
+func _prewarm_emitter() -> void:
+	var emitter: Node3D = _make_emitter()
+
+	emitter.position = ground.position + Vector3.DOWN * PREWARM_DEPTH
+	_set_emitting(emitter, true)
+	await get_tree().create_timer(PREWARM_SECONDS).timeout
+	_set_emitting(emitter, false)
+	_free_emitters.append(emitter)
 
 
 func _make_emitter() -> Node3D:
@@ -234,6 +259,7 @@ func _make_emitter() -> Node3D:
 
 	emitter.add_child(_make_particles(_flame_process, _flame_mesh, 10, 0.9))
 	emitter.add_child(_make_particles(_smoke_process, _smoke_mesh, 6, 3.2))
+	emitter.add_child(_make_particles(_spark_process, _spark_mesh, 5, 1.8))
 	add_child(emitter)
 
 	return emitter
@@ -269,6 +295,7 @@ func _build_particle_resources() -> void:
 	var heat_ramp: GradientTexture1D = _gradient_texture(HEAT_OFFSETS, HEAT_COLORS)
 	var flame_material: ShaderMaterial = ShaderMaterial.new()
 	var smoke_material: ShaderMaterial = ShaderMaterial.new()
+	var spark_material: ShaderMaterial = ShaderMaterial.new()
 
 	noise.frequency = 0.012
 	noise.fractal_octaves = 4
@@ -280,10 +307,13 @@ func _build_particle_resources() -> void:
 	flame_material.set_shader_parameter(&"noise_texture", noise_texture)
 	flame_material.set_shader_parameter(&"heat_ramp", heat_ramp)
 	flame_material.set_shader_parameter(&"energy", 0.8)
+	flame_material.set_shader_parameter(&"variety", 1.0)
 	smoke_material.shader = SMOKE_SHADER
 	smoke_material.set_shader_parameter(&"noise_texture", noise_texture)
 	smoke_material.set_shader_parameter(&"smoke_color", Color(0.09, 0.085, 0.09))
 	smoke_material.set_shader_parameter(&"density", 0.6)
+	smoke_material.set_shader_parameter(&"top_light", 0.5)
+	spark_material.shader = SPARK_SHADER
 
 	_flame_mesh = QuadMesh.new()
 	_flame_mesh.size = Vector2(1.0, 1.5)
@@ -291,7 +321,11 @@ func _build_particle_resources() -> void:
 	_flame_mesh.material = flame_material
 	_smoke_mesh = QuadMesh.new()
 	_smoke_mesh.material = smoke_material
-	_flame_process = _rising_process(Vector2(1.2, 2.1), Vector2(0.3, 1.1), 2.4)
+	_spark_mesh = QuadMesh.new()
+	_spark_mesh.size = Vector2(SPARK_SIZE, SPARK_SIZE)
+	_spark_mesh.material = spark_material
+	_flame_process = _rising_process(Vector2(0.7, 2.5), Vector2(0.3, 1.4), 2.4)
+	_flame_process.color_initial_ramp = _gradient_texture(TINT_OFFSETS, FLAME_TINTS)
 	_flame_process.scale_curve = _curve_texture(
 		[Vector2(0, 0.4), Vector2(0.3, 1), Vector2(1, 0.25)]
 	)
@@ -299,6 +333,12 @@ func _build_particle_resources() -> void:
 	_smoke_process = _rising_process(Vector2(1.8, 3.2), Vector2(0.8, 1.6), 0.9)
 	_smoke_process.scale_curve = _curve_texture([Vector2(0, 0.35), Vector2(1, 1)])
 	_smoke_process.color_ramp = _gradient_texture(FADE_OFFSETS, SMOKE_FADE)
+	_spark_process = _rising_process(Vector2(0.6, 1.6), Vector2(1.0, 2.6), 1.2)
+	_spark_process.color = LIGHT_COLOR
+	_spark_process.spread = 40.0
+	_spark_process.turbulence_enabled = true
+	_spark_process.turbulence_noise_strength = 0.8
+	_spark_process.color_ramp = _gradient_texture(FADE_OFFSETS, FLAME_FADE)
 
 
 ## Partícula que nasce espalhada pela célula e sobe; scale e speed são (mínimo, máximo).

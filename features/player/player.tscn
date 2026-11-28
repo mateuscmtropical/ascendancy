@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://features/combat/unarmed_fighter.gd" id="5_fighter"]
 [ext_resource type="Script" path="res://features/combat/explosion_spell.gd" id="6_spell"]
 [ext_resource type="Script" path="res://features/combat/cleave_spell.gd" id="7_cleave"]
+[ext_resource type="Script" path="res://features/player/spell_caster.gd" id="8_caster"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -89,3 +90,10 @@ aim_from = NodePath("../CharacterModel")
 [node name="CleaveSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from")]
 script = ExtResource("7_cleave")
 aim_from = NodePath("../CharacterModel")
+
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell")]
+script = ExtResource("8_caster")
+body = NodePath("..")
+model = NodePath("../CharacterModel")
+explosion_spell = NodePath("../ExplosionSpell")
+cleave_spell = NodePath("../CleaveSpell")

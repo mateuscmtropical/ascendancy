@@ -4,7 +4,8 @@ extends Node3D
 ## janela) e impactos de teste com energia crescente batem na ruína (a mesma chamada de
 ## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
 ## `--reel=spell`: a magia de explosão com carga curta, média e cheia.
-## Gravar com tools_src/record.sh; fecha sozinha.
+## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
+## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
 enum Cue { PLACE, ATTACK, MOVE, CAMERA, BLAST, CAPTION, CHARGE, RELEASE, QUIT }
 
@@ -27,6 +28,8 @@ const HOUSE_RUN_SPOT: Array = ["RuinsField/Cottage", Vector3(-1.0, 0, 6.9), Vect
 const HOUSE_WALL_SPOT: Array = ["RuinsField/Cottage", Vector3(1.2, 0, 2.75), Vector3(1.2, 0, 0)]
 const HOUSE_ASIDE_SPOT: Array = ["RuinsField/Cottage", Vector3(-7.0, 0, 9.0), Vector3(0, 0, 0)]
 const REEL_ARGUMENT: String = "--reel="
+const METER_ARGUMENT: String = "--meter"
+const METER_SECONDS: float = 0.5
 const GATE_CAST_SPOT: Array = ["RuinsField/Gate", Vector3(0, 0, 11.0), Vector3(0, 0, 0)]
 const TEMPLE_CAST_SPOT: Array = ["RuinsField/Temple", Vector3(0, 0, 12.0), Vector3(0, 0, 0)]
 const COTTAGE_CAST_SPOT: Array = ["RuinsField/Cottage", Vector3(0, 0, 11.5), Vector3(0, 0, 0)]
@@ -226,6 +229,9 @@ const CAMERA_PLACES: Dictionary[String, Vector3] = {
 var _seconds: float = -LEAD_IN_SECONDS
 var _timeline: Array = FIELD_TIMELINE
 var _next_cue: int = 0
+var _meter_frames: int = 0
+var _meter_seconds: float = 0.0
+var _meter_worst_seconds: float = 0.0
 var _cue_players: Dictionary[Cue, Callable] = {
 	Cue.PLACE: _place_player,
 	Cue.ATTACK: _request_attack,
@@ -247,6 +253,7 @@ var _cue_players: Dictionary[Cue, Callable] = {
 
 func _ready() -> void:
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	set_process(METER_ARGUMENT in OS.get_cmdline_user_args())
 
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(REEL_ARGUMENT):
@@ -260,6 +267,25 @@ func _ready() -> void:
 			camera.global_position = reference.global_transform * CAMERA_PLACES[camera_name]
 
 		camera.look_at(reference.global_transform * CAMERA_AIMS[camera_name])
+
+
+func _process(delta: float) -> void:
+	_meter_frames += 1
+	_meter_seconds += delta
+	_meter_worst_seconds = maxf(_meter_worst_seconds, delta)
+
+	if _meter_seconds < METER_SECONDS:
+		return
+
+	print(
+		(
+			"METER t=%.1f fps=%.0f worst_ms=%.1f"
+			% [_seconds, _meter_frames / _meter_seconds, _meter_worst_seconds * 1000.0]
+		)
+	)
+	_meter_frames = 0
+	_meter_seconds = 0.0
+	_meter_worst_seconds = 0.0
 
 
 func _physics_process(delta: float) -> void:

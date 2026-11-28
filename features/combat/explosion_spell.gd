@@ -7,6 +7,11 @@ extends Node3D
 ## pega onde houver um.
 
 signal blasted(impact: Impact)
+## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
+## anima o corpo (SpellCaster) ouve os três.
+signal charge_started
+signal released(energy: float)
+signal fizzled
 
 const CAST_ACTION: StringName = &"cast_explosion"
 const MIN_ENERGY: float = 300.0
@@ -28,6 +33,9 @@ const CRATER_SHARE: float = 0.75
 const CRATER_DEPTH_SHARE: float = 0.28
 const SCORCH_SHARE: float = 1.1
 const FIRE_SHARE: float = 1.25
+## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
+const SOOT_SHARE: float = 1.15
+const SOOT_STRENGTH: float = 1.1
 ## O zumbido da carga é escrito com 3 s; o tom sobe com o próprio som, o volume com a carga.
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
@@ -52,6 +60,7 @@ func _ready() -> void:
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 8.0
 	add_child(_charge_player)
+	_prewarm()
 
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +98,7 @@ func begin_charge() -> void:
 	_effect.play_charge(FULL_CHARGE_SECONDS)
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
+	charge_started.emit()
 
 
 ## Solta a carga: curta demais apaga; senão dispara no alvo depois do instante de silêncio.
@@ -106,9 +116,11 @@ func release() -> void:
 
 	if charge_seconds < MIN_CHARGE_SECONDS:
 		effect.queue_free()
+		fizzled.emit()
 
 		return
 
+	released.emit(energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
 
@@ -139,6 +151,7 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	effect.play_blast(energy)
 	Destruction.play_sound_at(BOOM_SOUND, target, energy, self)
 	Destruction.strike(impact, self)
+	_scorch_pieces(target, fireball * SOOT_SHARE)
 
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
 		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
@@ -149,6 +162,27 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 		_play_fire_sound(target, fire)
 
 	blasted.emit(impact)
+
+
+## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
+func _prewarm() -> void:
+	var effect: Node3D = EffectPrewarm.warm(EFFECT_SCENE, self)
+	var sooty: MeshInstance3D = MeshInstance3D.new()
+
+	sooty.mesh = BoxMesh.new()
+	sooty.material_overlay = BreakablePiece.soot_material()
+	sooty.set_instance_shader_parameter(&"scorch", 1.0)
+	effect.add_child(sooty)
+
+
+## Fuligem nos pedaços do cenário (presos ou já voando) em volta da explosão, mais preta perto.
+func _scorch_pieces(target: Vector3, radius: float) -> void:
+	var reach: Impact = Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, 0.0)
+
+	for piece in Destruction.find_pieces_in_reach(reach, get_world_3d()):
+		var distance: float = piece.closest_point_to(reach.origin).distance_to(reach.origin)
+
+		piece.scorch((1.0 - distance / radius) * SOOT_STRENGTH)
 
 
 ## Estalo do fogo no lugar da explosão, até a grade inteira apagar.
