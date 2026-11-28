@@ -277,6 +277,7 @@ def cut(piece, plane: tuple, inner: str) -> None:
 
     for face in caps:
         face.material_index = SLOT[inner]
+        face.smooth = False  # the fill copies the shading of the faces around it; a wound is always flat
         face.normal_update()
         map_face(face, uv_layer)
 
@@ -325,21 +326,23 @@ def check_pieces(name: str, solid: Solid, pieces: list) -> None:
 # ---------- sections ----------
 
 def keep_slopes_smooth(data) -> None:
-    """Smooth faces shade from smooth neighbours only. Where a piece was cut, the flat wound shares its vertices with
-    the slope, and Blender would tilt the slope's normals toward it: a dark ring along the seam of the intact hill.
-    With the wound left out the cut leaves no trace on the surface. Meshes without smooth faces are left alone."""
+    """Smooth faces shade from smooth neighbours only, each face direction counting once at a vertex. A cut splits a
+    slope face in two: weighted by area or angle the two sides of the cut would disagree at the seam and the intact
+    hill would show the cut as a line; counted once per direction both sides get the same normal, and the flat wound
+    stays out of it. Meshes without smooth faces are left alone."""
     polygons = data.polygons
 
     if not any(polygon.use_smooth for polygon in polygons):
         return
 
-    summed = {}
+    directions = {}
 
     for polygon, vertex in ((polygon, vertex) for polygon in polygons if polygon.use_smooth for vertex in polygon.vertices):
-        summed[vertex] = summed.get(vertex, Vector()) + polygon.normal * polygon.area
+        directions.setdefault(vertex, {})[tuple(round(axis, 4) for axis in polygon.normal)] = polygon.normal.copy()
 
+    blended = {vertex: sum(found.values(), Vector()).normalized() for vertex, found in directions.items()}
     owner = {loop: polygon for polygon in polygons for loop in polygon.loop_indices}
-    normals = [summed[loop.vertex_index].normalized() if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
+    normals = [blended[loop.vertex_index] if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
     data.normals_split_custom_set(normals)
 
 
