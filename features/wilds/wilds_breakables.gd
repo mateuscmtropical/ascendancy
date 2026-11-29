@@ -35,6 +35,8 @@ const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
 const FRUIT_SPREAD: float = 1.6
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const JOB_BUDGET_USEC: int = 3000
+## Fuligem do que o fogo lança (inteira, a copa vira uma mancha preta).
+const THROWN_SCORCH: float = 0.5
 const ORIGIN_X: int = 3
 const ORIGIN_Z: int = 11
 const HIDDEN: Transform3D = Transform3D(
@@ -306,7 +308,7 @@ func _throw(mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFl
 		piece.break_free()
 
 	if hit.burns(placed.origin):
-		piece.scorch(1.0)
+		piece.scorch(THROWN_SCORCH)
 
 
 ## A fruta da árvore ou moita que quebrou cai solta em volta da copa.
