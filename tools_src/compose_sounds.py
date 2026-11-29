@@ -324,11 +324,8 @@ DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood"
 
 
 BOOM_VARIANTS = 3
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840,
-                 "fireball_charge": 850, "fireball_throw": 860, "fireball_boom": 870}
+SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840}
 SLASH_VARIANTS = 3
-THROW_VARIANTS = 3
-FIREBALL_BOOM_VARIANTS = 3
 
 
 def explosion_charge() -> np.ndarray:
@@ -403,6 +400,13 @@ def cleave_slash(variant: int) -> np.ndarray:
     rubble = scattered(length, 14, 0.4, 2.0, stone_clack, generator)
 
     return normalized(fade_edges(0.55 * ring + 0.8 * whoosh + 0.6 * split + 0.7 * delayed(length, thud, int(0.25 * RATE)) + 0.3 * rubble, 0.001, 0.3))
+
+
+SEED_BY_SPELL["fireball_charge"] = 860
+SEED_BY_SPELL["fireball_throw"] = 870
+SEED_BY_SPELL["fireball_boom"] = 880
+THROW_VARIANTS = 3
+FIREBALL_BOOM_VARIANTS = 3
 
 
 def fireball_charge() -> np.ndarray:
@@ -591,9 +595,6 @@ SOUNDS = {
     "explosion_charge": explosion_charge,
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
     "cleave_charge": cleave_charge,
-    **{f"fireball_throw_{variant}": (lambda variant=variant: fireball_throw(variant)) for variant in range(1, THROW_VARIANTS + 1)},
-    **{f"fireball_boom_{variant}": (lambda variant=variant: fireball_boom(variant)) for variant in range(1, FIREBALL_BOOM_VARIANTS + 1)},
-    "fireball_charge": fireball_charge,
     "fire_loop": fire_loop,
     "church_bell": church_bell,
     "ui_click": interface_click,
@@ -601,6 +602,9 @@ SOUNDS = {
     "ui_close": lambda: interface_tone((880.0, 587.0), 0.07, 0.15),
     "fountain_loop": fountain_loop,
     "town_ambience_loop": town_ambience_loop,
+    **{f"fireball_throw_{variant}": (lambda variant=variant: fireball_throw(variant)) for variant in range(1, THROW_VARIANTS + 1)},
+    **{f"fireball_boom_{variant}": (lambda variant=variant: fireball_boom(variant)) for variant in range(1, FIREBALL_BOOM_VARIANTS + 1)},
+    "fireball_charge": fireball_charge,
 }
 
 
