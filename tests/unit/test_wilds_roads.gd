@@ -135,6 +135,27 @@ func test_neighbour_chunks_match_road_flag_at_seam() -> void:
 	assert_eq(mismatches, 0, "cor e marcação de estrada casam exatamente na emenda")
 
 
+func test_chunk_view_passes_road_mask_in_ground_uvs() -> void:
+	var chunk: WildsChunk = WildsChunkBuilder.build(_terrain, Vector2i(-3, -1))
+	var built_view: WildsChunkView = WildsChunkView.build(chunk)
+	var view: WildsChunkView = add_child_autofree(built_view)
+	var ground: MeshInstance3D = view.get_node("Ground") as MeshInstance3D
+	var arrays: Array = ground.mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var mismatches: int = 0
+	var road_uvs: int = 0
+
+	for vertex in chunk.roads.size():
+		var expected: float = float(chunk.roads[vertex])
+
+		road_uvs += int(expected > 0.0)
+		mismatches += int(not is_equal_approx(uvs[vertex].x, expected))
+
+	assert_eq(uvs.size(), chunk.roads.size(), "UV de estrada cobre todos os vértices do chão")
+	assert_gt(road_uvs, 20, "há vértices de estrada marcados na UV")
+	assert_eq(mismatches, 0, "UV.x repassa exatamente chunk.roads para o shader")
+
+
 func _count_groups_on_road(chunk: WildsChunk, groups: Dictionary[int, PackedFloat32Array]) -> int:
 	var hits: int = 0
 
