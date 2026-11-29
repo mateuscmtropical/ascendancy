@@ -13,12 +13,13 @@ const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_groun
 ## Uma grade só para todo chão de cratera do mundo gerado: dois chões vizinhos juntam o estrago
 ## sem reamostrar (BlastGround.adopt_damage).
 const VERTICES_PER_METER: int = 2
-const GRASS_SPACING: float = 0.35
-const GRASS_EDGE_FADE: float = 8.0
+const GRASS_SPACING: float = 0.7
+## Parte do lado do chão em que a relva rareia até sumir: só o miolo (onde o fogo anda) fica cheio.
+const GRASS_EDGE_FADE_SHARE: float = 0.3
 ## Os tufos do GrassCover são da grama da cidade, mais azulada: no campo aberto viram o verde-limão
 ## da relva dos pedaços (BLADE_TINT) e noutro bioma seguem a cor dele (relativa a REFERENCE_GRASS).
 const REFERENCE_GRASS: Color = WildsChunkBuilder.MEADOW_GRASS
-const BLADE_TINT: Color = Color(1.15, 1.1, 0.65)
+const BLADE_TINT: Color = Color(1.0, 1.08, 0.8)
 const CELL: float = WildsChunk.CELL
 
 var rect: Rect2
@@ -140,7 +141,7 @@ func _grass() -> GrassCover:
 	var biome: Color = _biome_color
 
 	grass.spacing = GRASS_SPACING
-	grass.edge_fade = GRASS_EDGE_FADE
+	grass.edge_fade = rect.size.x * GRASS_EDGE_FADE_SHARE
 	grass.tint = (
 		Color(biome.r / REFERENCE_GRASS.r, biome.g / REFERENCE_GRASS.g, biome.b / REFERENCE_GRASS.b)
 		* BLADE_TINT

@@ -26,8 +26,8 @@ const CULL_HEIGHT: float = 16.0
 
 ## Metros entre dois tufos.
 @export var spacing: float = 0.3
-## Faixa (m) junto da borda em que os tufos rareiam até sumir: o quadrado não fica marcado no chão
-## em volta. 0 cobre até a borda.
+## Faixa (m) em que os tufos rareiam até sumir no círculo inscrito no quadrado: a mancha fica
+## redonda e sem borda marcada no chão em volta. 0 cobre o quadrado até a borda.
 @export var edge_fade: float = 0.0
 ## Tom multiplicado nas folhas (a relva do bioma em volta).
 @export var tint: Color = Color.WHITE
@@ -117,9 +117,9 @@ func _tuft_buffer(size: float, sample_count: int) -> PackedFloat32Array:
 
 
 ## Chance de um tufo em spot (centro do quadrado em 0) nascer: 1 por dentro, caindo a 0 na faixa
-## edge_fade junto da borda.
+## edge_fade antes do círculo inscrito.
 func _edge_share(spot: Vector2, half: float) -> float:
-	var from_edge: float = half - maxf(absf(spot.x), absf(spot.y))
+	var from_edge: float = half - spot.length()
 
 	return smoothstep(0.0, edge_fade, from_edge)
 

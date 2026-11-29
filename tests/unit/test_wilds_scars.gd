@@ -186,6 +186,24 @@ func test_world_ray_lands_on_the_crater_floor() -> void:
 	assert_almost_eq(hit.get("position", Vector3.ZERO).y, floor_height, 0.6)
 
 
+func test_a_chunk_turning_solid_later_builds_the_sunk_collision() -> void:
+	var view: WildsChunkView = _view_at(WildsChunk.coords_of(_spawn.x, _spawn.z))
+	var sample: int = _collision_sample(view.chunk, _spawn)
+	var sunk: float
+	var shape: HeightMapShape3D
+
+	view.set_solid(false)
+
+	await wait_process_frames(1)
+
+	_blast_at(_spawn)
+	sunk = view.chunk.collision_heights[sample]
+	view.set_solid(true)
+	shape = view.get_node("Body").get_child(0).shape
+
+	assert_almost_eq(shape.map_data[sample], sunk, 0.001, "o corpo novo já nasce afundado")
+
+
 func _blast_at(center: Vector3) -> WildsScar:
 	var radius: float = FIREBALL * ExplosionSpell.CRATER_SHARE
 

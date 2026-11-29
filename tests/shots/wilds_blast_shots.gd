@@ -5,9 +5,10 @@ extends Node3D
 ## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto] [--pitch=graus] (auto: o rumo em
 ## que o alvo cai no campo mais aberto e plano)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
-## da carga); [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir
-## a emenda); [--view=player|side|edge,...] câmera de cada print (side: de lado e do alto, edge:
-## rente à borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
+## da carga); [--cleave=t,carga] o mesmo com o corte; [--scar=t,raio da bola de fogo] só abre
+## um chão de cratera intacto no alvo (conferir a emenda); [--view=player|side|edge,...] câmera
+## de cada print (side: de lado e do alto, edge: rente à borda do chão de cratera; o último vale
+## para os que sobrarem); [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
 ## [--hide-ui]; [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo
@@ -23,6 +24,11 @@ const YAW_STEPS: int = 24
 const WATER_PROBES: int = 12
 ## Rumo com rio ou lago entre o jogador e o alvo perde para qualquer outro.
 const WATER_PENALTY: float = 10.0
+## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
+const SPELL_NODES: Dictionary[String, String] = {
+	"--spell": "ExplosionSpell",
+	"--cleave": "CleaveSpell",
+}
 
 var _arguments: Dictionary[String, String] = {}
 var _target: Vector3
@@ -123,8 +129,11 @@ func _run() -> void:
 
 		return
 
-	if _arguments.has("--spell"):
-		_cast_later(_arguments["--spell"].split_floats(","))
+	for argument in SPELL_NODES:
+		if _arguments.has(argument):
+			_cast_later(
+				_player.get_node(SPELL_NODES[argument]), _arguments[argument].split_floats(",")
+			)
 
 	if _arguments.has("--scar"):
 		_open_scar_later(_arguments["--scar"].split_floats(","))
@@ -177,14 +186,14 @@ func _measure() -> void:
 	)
 
 
-func _cast_later(values: PackedFloat64Array) -> void:
+func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 	await get_tree().create_timer(values[0]).timeout
 
-	_spell.begin_charge()
+	spell.begin_charge()
 
 	await get_tree().create_timer(values[1]).timeout
 
-	_spell.release()
+	spell.release()
 
 
 func _open_scar_later(values: PackedFloat64Array) -> void:
