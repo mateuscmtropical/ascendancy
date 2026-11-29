@@ -258,16 +258,12 @@ func _add_collision() -> void:
 @warning_ignore("integer_division")
 func _sync_collision() -> void:
 	var cells_per_side: int = _collision_shape.map_width
-	var cell_heights: PackedFloat32Array = PackedFloat32Array()
-
-	cell_heights.resize(cells_per_side * cells_per_side)
+	var cell_heights: PackedFloat32Array = relief.cell_heights(cells_per_side).duplicate()
 
 	for cell_index in cell_heights.size():
 		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
 
-		cell_heights[cell_index] = (
-			_heights[_sample_index(cell * vertices_per_meter)] + relief.height_at(Vector2(cell))
-		)
+		cell_heights[cell_index] += _heights[_sample_index(cell * vertices_per_meter)]
 
 	_collision_shape.map_data = cell_heights
 

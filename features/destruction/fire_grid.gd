@@ -15,7 +15,15 @@ enum CellState { FRESH, BURNING, BURNT }
 
 const MAX_EMITTERS: int = 24
 ## Quantas células uma área grande acende por quadro (ignite).
-const KINDLE_PER_STEP: int = 48
+const KINDLE_PER_STEP: int = 24
+const KINDLE_TRIES: int = 400
+## Cantos dos anéis quadrados em volta de uma célula e o rumo de cada lado, na ordem da volta.
+const RING_CORNERS: Array[Vector2i] = [
+	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)
+]
+const RING_DIRECTIONS: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)
+]
 const TICK_SECONDS: float = 0.2
 ## Acima disto o chão já não é grama: não tem o que queimar.
 const FUEL_BURN_LIMIT: float = 0.4
@@ -65,9 +73,9 @@ var _states: PackedByteArray
 var _seconds_left: PackedFloat32Array
 var _vigor: PackedFloat32Array
 var _burning: Dictionary[int, bool] = {}
-## Células que ignite ainda vai acender, do meio para fora, e a próxima da vez.
-var _kindling: PackedInt32Array = PackedInt32Array()
-var _kindling_next: int = 0
+## Fogos que ignite ainda está abrindo: centro (x, y, em células), raio (z, em células) e a
+## próxima célula na ordem do meio para fora (w).
+var _kindling: Array[Vector4] = []
 var _emitter_by_cell: Dictionary[int, Node3D] = {}
 var _free_emitters: Array[Node3D] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -98,27 +106,12 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Acende a grama a até radius do ponto (terra e carvão ficam de fora). Área grande pega aos
-## poucos, do meio para fora: KINDLE_PER_STEP células agora e outro tanto a cada quadro.
+## Acende a grama a até radius do ponto (terra e carvão ficam de fora), do meio para fora:
+## KINDLE_PER_STEP células agora e outro tanto a cada quadro, para área grande não engasgar.
 func ignite(world_center: Vector3, radius: float) -> void:
 	var center: Vector2 = _cell_position(world_center)
-	var reach: Vector2 = Vector2(radius, radius) / cell_size
-	var first: Vector2i = Vector2i((center - reach).floor())
-	var area: Rect2i = Rect2i(first, Vector2i((center + reach).ceil()) - first + Vector2i.ONE)
-	var rings: Array[Array] = []
 
-	rings.resize(ceili(radius / cell_size) + 2)
-
-	for offset in area.size.x * area.size.y:
-		var cell: Vector2i = _cell_in_area(area, offset)
-		var distance: float = (Vector2(cell) + Vector2(0.5, 0.5)).distance_to(center) * cell_size
-
-		if distance <= radius and _has_cell(cell):
-			rings[floori(distance / cell_size)].append(_cell_index(cell))
-
-	for ring in rings:
-		_kindling.append_array(PackedInt32Array(ring))
-
+	_kindling.append(Vector4(center.x, center.y, radius / cell_size, 0.0))
 	_kindle()
 
 
@@ -149,8 +142,9 @@ func adopt_fire(other: FireGrid) -> void:
 	other.restore()
 
 
+## Células acesas, mais um por fogo que ignite ainda está abrindo.
 func burning_cell_count() -> int:
-	return _burning.size()
+	return _burning.size() + _kindling.size()
 
 
 func is_burning_at(world_point: Vector3) -> bool:
@@ -161,7 +155,7 @@ func is_burning_at(world_point: Vector3) -> bool:
 
 ## Apaga o fogo inteiro na hora e limpa o histórico das células queimadas.
 func restore() -> void:
-	var was_burning: bool = not _burning.is_empty()
+	var was_burning: bool = burning_cell_count() > 0
 
 	for cell_index in _emitter_by_cell:
 		var emitter: Node3D = _emitter_by_cell[cell_index]
@@ -172,7 +166,6 @@ func restore() -> void:
 	_emitter_by_cell.clear()
 	_burning.clear()
 	_kindling.clear()
-	_kindling_next = 0
 	_states.fill(CellState.FRESH)
 	_seconds_left.fill(0.0)
 	_vigor.fill(0.0)
@@ -192,9 +185,7 @@ func _burn_one_tick() -> void:
 		centroid += _burn_cell(cell_index)
 
 	if _burning.is_empty():
-		_light.visible = false
-		set_process(false)
-		fire_died.emit()
+		_die_out_if_done()
 
 		return
 
@@ -223,21 +214,67 @@ func _burn_cell(cell_index: int) -> Vector3:
 	return _cell_center(cell)
 
 
-## Acende da fila até KINDLE_PER_STEP células pegarem (as que não têm o que queimar só passam).
+## Acende das frentes até KINDLE_PER_STEP células pegarem (ou KINDLE_TRIES tentativas: as que
+## não têm o que queimar só passam).
 func _kindle() -> void:
 	var lit: int = 0
+	var tries: int = 0
 
-	while _kindling_next < _kindling.size() and lit < KINDLE_PER_STEP:
-		lit += 1 if _light_cell(_cell_from_index(_kindling[_kindling_next]), 1.0) else 0
-		_kindling_next += 1
+	while not _kindling.is_empty() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
+		lit += 1 if _kindle_next() else 0
+		tries += 1
 
-	if _kindling_next < _kindling.size():
+	if not _kindling.is_empty():
 		set_process(true)
 
+
+## Sem célula acesa nem fogo abrindo: apaga a luz, para e avisa.
+func _die_out_if_done() -> void:
+	if not _burning.is_empty() or not _kindling.is_empty():
 		return
 
-	_kindling.clear()
-	_kindling_next = 0
+	_light.visible = false
+	set_process(false)
+	fire_died.emit()
+
+
+## Tenta a próxima célula da primeira frente, anel quadrado por anel a partir da célula do meio
+## (a ordem w conta as células: o anel k ocupa de (2k - 1)² a (2k + 1)² - 1); devolve se pegou.
+func _kindle_next() -> bool:
+	var front: Vector4 = _kindling[0]
+	var order: int = int(front.w)
+	var ring: int = floori((sqrt(order) + 1.0) / 2.0)
+	var center: Vector2 = Vector2(front.x, front.y)
+	var cell: Vector2i = (
+		Vector2i(center.floor()) + _ring_offset(ring, order - (2 * ring - 1) * (2 * ring - 1))
+	)
+
+	front.w += 1.0
+	_kindling[0] = front
+
+	if ring > ceili(front.z) + 1:
+		_kindling.pop_front()
+		_die_out_if_done()
+
+		return false
+
+	if (Vector2(cell) + Vector2(0.5, 0.5)).distance_to(center) > front.z:
+		return false
+
+	return _light_cell(cell, 1.0)
+
+
+## Célula step do anel quadrado ring em volta da do meio: os quatro lados, cada um com 2 * ring.
+@warning_ignore("integer_division")
+static func _ring_offset(ring: int, step: int) -> Vector2i:
+	var side: int
+
+	if ring == 0:
+		return Vector2i.ZERO
+
+	side = step / (ring * 2)
+
+	return RING_CORNERS[side] * ring + RING_DIRECTIONS[side] * (step % (ring * 2))
 
 
 ## Acende a célula; devolve se pegou.

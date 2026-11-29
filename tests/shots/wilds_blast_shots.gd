@@ -187,41 +187,52 @@ func _print_slowest_frames() -> void:
 func _measure() -> void:
 	var fireball: float = ExplosionEffect.STRONG_RADIUS
 	var started: int = Time.get_ticks_usec()
-	var scar: WildsScar = _scars._scar_for(_target, fireball)
-	var opened: int = Time.get_ticks_usec()
+	var scar: WildsScar
 
-	scar.ground.dig_crater(
+	_scars.prepare_blast(_target, fireball)
+	scar = _scars._scar_at(_target)
+	print("MEASURE side=%.0f create=%.1f ms" % [scar.rect.size.x, _since_ms(started)])
+	_print_slowest_job("open")
+	_scars.dig_crater(
 		_target,
 		fireball * ExplosionSpell.CRATER_SHARE,
 		fireball * ExplosionSpell.CRATER_DEPTH_SHARE
 	)
-
-	var dug: int = Time.get_ticks_usec()
-
-	scar.ground.scorch(_target, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
-
-	var scorched: int = Time.get_ticks_usec()
-
-	scar._conform_flora()
-
-	var conformed: int = Time.get_ticks_usec()
-
+	_scars.scorch(_target, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+	_scars.ignite(_target, fireball * ExplosionSpell.FIRE_SHARE)
+	_print_slowest_job("blast")
+	started = Time.get_ticks_usec()
+	scar.fire.advance(0.0)
+	print("MEASURE kindle=%.1f ms" % _since_ms(started))
 	scar.ground._begin_heal()
+	started = Time.get_ticks_usec()
 	scar.ground._apply_heal_step(0.5)
+	print("MEASURE heal_step=%.1f ms" % _since_ms(started))
 
-	print(
-		(
-			"MEASURE side=%.0f open=%.1f dig=%.1f scorch=%.1f flora=%.1f heal_step=%.1f ms"
-			% [
-				scar.rect.size.x,
-				(opened - started) / 1000.0,
-				(dug - opened) / 1000.0,
-				(scorched - dug) / 1000.0,
-				(conformed - scorched) / 1000.0,
-				(Time.get_ticks_usec() - conformed) / 1000.0,
-			]
-		)
-	)
+
+## Faz a fila do WildsScars uma tarefa por vez e imprime a mais lenta e o total.
+func _print_slowest_job(label: String) -> void:
+	var slowest: float = 0.0
+	var total: float = 0.0
+	var count: int = 0
+
+	while not _scars._jobs.is_empty():
+		var job_name: String = _scars._jobs._jobs[0].get_method()
+		var started: int = Time.get_ticks_usec()
+		var elapsed: float
+
+		_scars._jobs.run(0)
+		elapsed = _since_ms(started)
+		slowest = maxf(slowest, elapsed)
+		total += elapsed
+		count += 1
+		print("MEASURE job %s %.1f ms" % [job_name, elapsed])
+
+	print("MEASURE %s jobs=%d slowest=%.1f total=%.1f ms" % [label, count, slowest, total])
+
+
+func _since_ms(started: int) -> float:
+	return (Time.get_ticks_usec() - started) / 1000.0
 
 
 func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
@@ -240,6 +251,7 @@ func _open_scar_later(values: PackedFloat64Array) -> void:
 	await get_tree().create_timer(values[0]).timeout
 
 	scar = _scars._scar_for(_target, values[1])
+	_scars.flush_jobs()
 	print("SCAR ", scar.rect if scar else Rect2())
 
 
