@@ -3,7 +3,7 @@ extends RefCounted
 ## Bichos do mundo gerado: quais nascem em cada pedaço (manadas sorteadas pela semente do pedaço,
 ## por bioma) e a regra do teto: nunca mais que CAP bichos vivos ao mesmo tempo.
 
-enum Species { COW, HORSE, PIG }
+enum Species { COW, HORSE, PIG, ZEBRA }
 
 ## Teto de bichos vivos no mundo carregado.
 const CAP: int = 36
@@ -13,9 +13,9 @@ const HERD_REACH: float = 9.0
 const HERD_MARGIN: float = 12.0
 const DRY_MARGIN: float = 0.3
 const SPECIES_BY_BIOME: Dictionary[WildsTerrain.Biome, Array] = {
-	WildsTerrain.Biome.MEADOW: [Species.COW, Species.HORSE, Species.COW],
+	WildsTerrain.Biome.MEADOW: [Species.COW, Species.HORSE, Species.ZEBRA, Species.ZEBRA],
 	WildsTerrain.Biome.FOREST: [Species.PIG, Species.PIG, Species.COW],
-	WildsTerrain.Biome.HIGHLAND: [Species.HORSE],
+	WildsTerrain.Biome.HIGHLAND: [Species.HORSE, Species.ZEBRA],
 }
 ## Chance de um pedaço ter manada, por bioma.
 const HERD_CHANCE_BY_BIOME: Dictionary[WildsTerrain.Biome, float] = {

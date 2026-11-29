@@ -132,7 +132,7 @@ func test_every_species_has_a_model() -> void:
 	assert_eq(missing, [] as Array[String])
 
 
-func test_content_draws_each_species_and_shades_only_when_near() -> void:
+func test_content_draws_each_species_and_shadows_can_turn_off() -> void:
 	var chunk: WildsChunk = _richest_chunk()
 	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
 	var instances: Array[Node] = content.find_children("*", "MultiMeshInstance3D", false, false)
@@ -144,16 +144,16 @@ func test_content_draws_each_species_and_shades_only_when_near() -> void:
 		drawn += instance.multimesh.instance_count
 		unbounded += int(instance.visibility_range_end <= 0.0)
 
+	assert_eq(_shadowless_reach(instances), ground_reach, "o chão não faz sombra e some cedo")
+	content.set_shadowed(false)
 	assert_eq(
 		_shadowless_reach(instances),
 		WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.TREE],
-		"longe nada faz sombra"
+		"sem sombra ligada, nada faz sombra"
 	)
-	content.set_solid(true)
 
 	assert_eq(drawn, _count_drawn_parts(chunk))
 	assert_eq(unbounded, 0, "todo grupo some com a distância")
-	assert_eq(_shadowless_reach(instances), ground_reach, "o chão não faz sombra e some cedo")
 
 
 func test_obstacles_collide_only_when_solid() -> void:
@@ -193,8 +193,65 @@ func test_keeper_holds_the_animal_cap() -> void:
 		keeper.add_chunk(_herd_chunk(Vector2i(chunk_index, 0), herd_size, NEAR_SPOT))
 
 	assert_eq(keeper.alive_count(), WildsFauna.CAP)
+	assert_false(keeper.waiting_herds().is_empty(), "quem não coube espera")
 	keeper.remove_chunk(Vector2i(0, 0))
-	assert_eq(keeper.alive_count(), WildsFauna.CAP - herd_size)
+	assert_eq(keeper.alive_count(), WildsFauna.CAP, "nunca passa do teto")
+
+
+func test_freed_room_goes_to_the_nearest_waiting_herd() -> void:
+	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
+	var herd_size: int = 6
+	@warning_ignore("integer_division")
+	var full_chunks: int = WildsFauna.CAP / herd_size
+	var far_chunk: WildsChunk = _herd_chunk(Vector2i(40, 40), herd_size, FAR_SPOT)
+	var near_chunk: WildsChunk = _herd_chunk(Vector2i(0, 1), herd_size, NEAR_SPOT)
+
+	for chunk_index in full_chunks:
+		keeper.add_chunk(_herd_chunk(Vector2i(chunk_index + 2, 0), herd_size, NEAR_SPOT))
+
+	keeper.add_chunk(far_chunk)
+	keeper.add_chunk(near_chunk)
+	keeper.remove_chunk(Vector2i(2, 0))
+
+	assert_eq(keeper.alive_count(), WildsFauna.CAP, "a vaga não fica parada")
+	assert_eq(keeper.waiting_herds(), [far_chunk.coords] as Array[Vector2i], "o de perto entra")
+
+
+func test_animals_stop_at_the_water() -> void:
+	var animal: WildAnimal = WildAnimal.new()
+	var shore: float = 2.0
+	var farthest: float = 0.0
+
+	animal.pen = Rect2(Vector2(6.0, -2.0), Vector2(6.0, 4.0))
+	animal.is_water = func(x: float, _z: float) -> bool: return x > shore
+	animal.wander_seed = 3
+	animal.sync_to_physics = false
+	add_child_autofree(animal)
+	Engine.time_scale = 20.0
+
+	for check in 60:
+		await wait_physics_frames(3)
+		farthest = maxf(farthest, animal.global_position.x)
+
+	Engine.time_scale = 1.0
+
+	assert_gt(farthest, 0.2, "o bicho saiu andando para o pasto")
+	assert_lt(farthest, shore, "e parou antes da água")
+
+
+func test_chunk_knows_its_water_without_the_terrain() -> void:
+	var water_points: int = 0
+	var wet_points: int = 0
+
+	for chunk in _survey:
+		var hits: Vector2i = _water_hits(chunk)
+
+		water_points += hits.x
+		wet_points += hits.y
+
+	assert_gt(water_points, 20, "a varredura acha rio ou lago")
+	assert_gt(float(wet_points) / water_points, 0.9, "o pedaço sabe onde é água")
+	assert_false(_survey.any(_has_wet_herd_spot), "bicho não nasce na água")
 
 
 func test_animals_hatch_one_per_frame() -> void:
@@ -344,3 +401,29 @@ func _count_strays(chunk: WildsChunk, key: int) -> int:
 		strays += int(density <= 0.0 or not is_in_climate or _terrain.is_water_at(x, z))
 
 	return strays
+
+
+## Vértices do pedaço no meio da água pelo WildsTerrain (x) e quantos deles o pedaço sabe que
+## são água (y).
+func _water_hits(chunk: WildsChunk) -> Vector2i:
+	var hits: Vector2i = Vector2i.ZERO
+	var samples: int = WildsChunk.SAMPLES_PER_SIDE
+
+	for sample in samples * samples:
+		@warning_ignore("integer_division")
+		var cell: Vector2 = Vector2(sample % samples, sample / samples)
+		var point: Vector2 = chunk.area().position + cell * WildsChunk.CELL
+		var depth: float = (
+			_terrain.water_level_at(point.x, point.y) - _terrain.height_at(point.x, point.y)
+		)
+		var is_deep: bool = depth > 0.3
+
+		hits += Vector2i(int(is_deep), int(is_deep and chunk.is_wet_at(point.x, point.y)))
+
+	return hits
+
+
+func _has_wet_herd_spot(chunk: WildsChunk) -> bool:
+	return Array(chunk.animal_spots).any(
+		func(spot: Vector3) -> bool: return chunk.is_wet_at(spot.x, spot.z)
+	)

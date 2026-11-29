@@ -12,6 +12,8 @@ const SAMPLES_PER_SIDE: int = CELLS_PER_SIDE + 1
 const COLLISION_SAMPLES: int = int(SIZE) + 1
 ## Números por planta ou fruta: uma Transform3D no formato do buffer do MultiMesh.
 const TRANSFORM_FLOATS: int = 12
+## Alfa da cor do chão (quanto é areia de margem) a partir do qual o ponto conta como água.
+const WET_SHORE: float = 0.95
 
 var coords: Vector2i
 ## Altura de cada vértice, linha por linha (z), SAMPLES_PER_SIDE por lado.
@@ -66,6 +68,15 @@ func height_at(x: float, z: float) -> float:
 	)
 
 	return lerpf(near_row, far_row, share.y)
+
+
+## Se o ponto (x, z) do mundo é água ou beira encharcada: o vértice mais perto está no nível da
+## água ou abaixo (alfa da cor do chão, que o worker já calcula).
+func is_wet_at(x: float, z: float) -> bool:
+	var local: Vector2 = (Vector2(x, z) - Vector2(coords) * SIZE) / CELL
+	var sample: Vector2i = Vector2i(local.round()).clampi(0, CELLS_PER_SIDE)
+
+	return colors[sample.y * SAMPLES_PER_SIDE + sample.x].a >= WET_SHORE
 
 
 ## Quanto o chão é plano no ponto: 1 deitado, 0 parede (componente y da normal).

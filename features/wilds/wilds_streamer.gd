@@ -12,6 +12,9 @@ signal chunk_unloaded(coords: Vector2i)
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
 @export var solid_radius: int = 1
+## Anéis em volta do jogador cujas árvores e pedras fazem sombra (2 anéis passam dos 140 m da
+## sombra do sol; além disso ela nem aparece e só custa).
+@export var shadow_radius: int = 2
 ## Folga, em pedaços, antes de soltar um pedaço que saiu do alcance (evita carregar e soltar
 ## o mesmo pedaço quando o foco anda na divisa).
 @export var unload_margin: int = 1
@@ -97,6 +100,14 @@ func loaded_chunk_count() -> int:
 	return _views.size()
 
 
+## Se o ponto é água ou beira molhada, pelos pedaços carregados (dado do worker; não toca o
+## WildsTerrain). Fora deles, falso.
+func is_water_at(x: float, z: float) -> bool:
+	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
+
+	return view != null and view.chunk.is_wet_at(x, z)
+
+
 ## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
 func height_at(x: float, z: float) -> float:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
@@ -148,6 +159,8 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 
 		return
 
+	_views[coords].set_shadowed(rings <= shadow_radius)
+
 	if _views[coords].is_solid() != (rings <= solid_radius):
 		_to_resolidify.append(coords)
 
@@ -195,4 +208,5 @@ func _show_chunk(chunk: WildsChunk) -> void:
 	_views[chunk.coords] = view
 	add_child(view)
 	view.set_solid(maxi(away.x, away.y) <= solid_radius)
+	view.set_shadowed(maxi(away.x, away.y) <= shadow_radius)
 	chunk_loaded.emit(chunk, view)
