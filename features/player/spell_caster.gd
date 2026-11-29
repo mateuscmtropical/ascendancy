@@ -24,6 +24,10 @@ const RELEASE_FACE_SECONDS: float = 0.45
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
+## O estrondo da explosão cheia segura o mundo um instante (alguns quadros quase parado). Vale para
+## o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
+const HIT_STOP_SECONDS: float = 0.08
+const HIT_STOP_TIME_SCALE: float = 0.05
 ## Clipes de cada magia, quanto duram a carga e o gesto de soltar e em que instante do gesto o
 ## golpe sai (o coice).
 const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
@@ -66,6 +70,8 @@ var _spell: Node
 ## Carga da magia no último quadro antes de soltar (depois de soltar ela já zerou).
 var _charge: float = 0.0
 var _has_struck: bool = false
+## Escala de tempo de antes da parada; NAN = o mundo não está parado.
+var _time_scale_before_stop: float = NAN
 var _seconds: float = 0.0
 ## O que o corpo tocava antes de entrar no gesto, para onde ele volta.
 var _resume_animation: StringName
@@ -79,6 +85,7 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
+	explosion_spell.blasted.connect(_on_explosion_blasted)
 
 
 func _physics_process(delta: float) -> void:
@@ -96,6 +103,12 @@ func _physics_process(delta: float) -> void:
 		_strike()
 
 	_keep_in_gesture(HOLD_BLEND_SECONDS)
+
+
+func _exit_tree() -> void:
+	if not is_nan(_time_scale_before_stop):
+		Engine.time_scale = _time_scale_before_stop
+		_time_scale_before_stop = NAN
 
 
 func is_casting() -> bool:
@@ -158,6 +171,19 @@ func _strike() -> void:
 
 	if camera != null:
 		camera.kick(strength)
+
+
+func _on_explosion_blasted(impact: Impact) -> void:
+	if impact.energy < ExplosionSpell.MAX_BOOM_ENERGY or not is_nan(_time_scale_before_stop):
+		return
+
+	_time_scale_before_stop = Engine.time_scale
+	Engine.time_scale = HIT_STOP_TIME_SCALE
+	await get_tree().create_timer(HIT_STOP_SECONDS, true, false, true).timeout
+
+	if not is_nan(_time_scale_before_stop):
+		Engine.time_scale = _time_scale_before_stop
+		_time_scale_before_stop = NAN
 
 
 ## Clipe em que o gesto está agora: a carga, o laço que segura a pose armada ou o soltar.

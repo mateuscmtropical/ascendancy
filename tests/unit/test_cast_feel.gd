@@ -102,6 +102,31 @@ func test_full_cleave_release_kicks_body_and_camera() -> void:
 	assert_gt(model.cast_tension().recoil_amount(), 0.0)
 
 
+func test_full_explosion_boom_holds_the_world_a_moment_and_lets_go() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_BOOM_ENERGY)
+	var weak: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, 300.0)
+
+	spell.blasted.emit(weak)
+	assert_eq(Engine.time_scale, 1.0, "a weak blast does not stop the world")
+	spell.blasted.emit(full)
+	assert_eq(Engine.time_scale, SpellCaster.HIT_STOP_TIME_SCALE)
+	await get_tree().create_timer(SpellCaster.HIT_STOP_SECONDS + 0.05, true, false, true).timeout
+	assert_eq(Engine.time_scale, 1.0)
+
+
+func test_leaving_mid_stop_gives_the_time_back() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+
+	spell.blasted.emit(Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_BOOM_ENERGY))
+	player.get_parent().remove_child(player)
+	player.free()
+
+	assert_eq(Engine.time_scale, 1.0)
+
+
 func _lit_glows(hand_charge: HandCharge) -> Array[HandGlow]:
 	return hand_charge._glows.filter(func(glow: HandGlow) -> bool: return glow.is_lit())
 
