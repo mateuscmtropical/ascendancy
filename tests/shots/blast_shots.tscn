@@ -117,3 +117,13 @@ fov = 50.0
 
 [node name="ShotCapture" type="Node" parent="."]
 script = ExtResource("2_capture")
+
+[node name="BlastFar" type="Camera3D" parent="."]
+position = Vector3(60, 6, 130)
+fov = 55.0
+far = 2000.0
+
+[node name="BlastCaster" type="Camera3D" parent="."]
+position = Vector3(1.2, 2.4, 49)
+fov = 70.0
+far = 2000.0

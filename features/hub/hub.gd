@@ -1,10 +1,14 @@
 class_name Hub
 extends Node3D
 ## Praça inicial: escolha de personagem, jogo em terceira pessoa ou tour de câmera (--cinematic).
-## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour.
+## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
+## --ruins começa no campo de ruínas destrutíveis (testar golpes e magias).
 
 const CHARACTER_ARGUMENT: String = "--character="
 const CINEMATIC_ARGUMENT: String = "--cinematic"
+const RUINS_ARGUMENT: String = "--ruins"
+## Onde o jogador aparece com --ruins: na borda sul do campo, olhando as ruínas.
+const RUINS_START_OFFSET: Vector3 = Vector3(0, 0.3, 20)
 const CHOICE_BY_NAME: Dictionary[String, CharacterSelect.Choice] = {
 	"male": CharacterSelect.Choice.MALE,
 	"female": CharacterSelect.Choice.FEMALE,
@@ -30,6 +34,7 @@ var _is_playing: bool = false
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
 @onready var _player: PlayerController = $Player
+@onready var _ruins_field: Node3D = $RuinsField
 @onready var _character_select: CharacterSelect = $CharacterSelect
 @onready var _select_camera: Camera3D = $SelectCamera
 @onready var _cinematic_tour: CinematicTour = $CinematicTour
@@ -101,6 +106,9 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.is_input_enabled = true
 	_player.make_camera_current()
 	_is_playing = true
+
+	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
+		_player.global_position = _ruins_field.global_position + RUINS_START_OFFSET
 
 
 ## Esconde a interface e trava o jogador; a câmera fica com quem chamou (tour, vídeo).

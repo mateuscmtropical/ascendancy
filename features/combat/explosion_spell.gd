@@ -1,33 +1,48 @@
 class_name ExplosionSpell
 extends Node3D
-## Magia de explosão do jogador. Segurar `cast_explosion` carrega: o zumbido sobe e o círculo de
-## runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um instante de quase
-## silêncio, o estrondo grave e um Impact grande no alvo. Energia, raio, volume e grave crescem com
-## a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo (grupo `fire_grid`)
-## pega onde houver um.
+## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
+## sobe e o círculo de runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um
+## instante de quase silêncio, o estrondo grave e um Impact grande no alvo. Energia, raio, volume e
+## grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo
+## (grupo `fire_grid`) pega onde houver um.
 
 signal blasted(impact: Impact)
+## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
+## anima o corpo (SpellCaster) ouve os três.
+signal charge_started
+signal released(energy: float)
+signal fizzled
 
-const CAST_ACTION: StringName = &"cast_explosion"
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
-## O alvo fica no chão, a esta distância à frente do corpo.
-const CAST_DISTANCE: float = 11.0
+## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando para baixo
+## (AIM_PITCH_NEAR) cai a CAST_DISTANCE, o mais perto, longe o bastante para quem conjura ficar
+## fora da cratera, do fogo e do estrago até na carga cheia; olhando para cima (AIM_PITCH_FAR) vai
+## até MAX_CAST_DISTANCE.
+const CAST_DISTANCE: float = 45.0
+const MAX_CAST_DISTANCE: float = 160.0
+const AIM_PITCH_NEAR: float = -0.45
+const AIM_PITCH_FAR: float = 0.35
 const AIM_PROBE_HEIGHT: float = 30.0
 ## O instante de quase silêncio entre soltar e o estrondo.
 const HUSH_SECONDS: float = 0.28
 const BASE_RADIUS: float = 1.6
-const RADIUS_PER_ROOT_ENERGY: float = 0.06
+const RADIUS_PER_ROOT_ENERGY: float = 0.25
 ## Altura do centro da explosão acima do chão.
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
 const CRATER_SHARE: float = 0.75
-const CRATER_DEPTH_SHARE: float = 0.28
+const CRATER_DEPTH_SHARE: float = 0.18
 const SCORCH_SHARE: float = 1.1
 const FIRE_SHARE: float = 1.25
+## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
+const SOOT_SHARE: float = 1.15
+const SOOT_STRENGTH: float = 1.1
+## Em volta de quem conjura nem o chão queima nem o fogo pega, mesmo na carga cheia.
+const CASTER_SAFE_RADIUS: float = 4.0
 ## O zumbido da carga é escrito com 3 s; o tom sobe com o próprio som, o volume com a carga.
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
@@ -37,8 +52,10 @@ const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 
-## De onde sai o "para frente" do alvo (o modelo do personagem).
+## De onde sai o "para frente" do alvo (o modelo do personagem) e a câmera que dá a distância pela
+## inclinação do olhar (sem câmera, o alvo fica no mais perto).
 @export var aim_from: Node3D
+@export var aim_camera: PlayerCamera
 
 var is_charging: bool = false
 var charge_seconds: float = 0.0
@@ -52,6 +69,7 @@ func _ready() -> void:
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 8.0
 	add_child(_charge_player)
+	_prewarm()
 
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +107,7 @@ func begin_charge() -> void:
 	_effect.play_charge(FULL_CHARGE_SECONDS)
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
+	charge_started.emit()
 
 
 ## Solta a carga: curta demais apaga; senão dispara no alvo depois do instante de silêncio.
@@ -106,18 +125,50 @@ func release() -> void:
 
 	if charge_seconds < MIN_CHARGE_SECONDS:
 		effect.queue_free()
+		fizzled.emit()
 
 		return
 
+	released.emit(energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
+
+
+## Desiste da carga (botão direito): os círculos apagam, nada dispara.
+func cancel() -> void:
+	if not is_charging:
+		return
+
+	is_charging = false
+	_charge_player.stop()
+	_effect.cancel()
+	_effect = null
+	fizzled.emit()
+
+
+## Distância do alvo pela inclinação do olhar (radianos, positivo para cima).
+static func distance_for_pitch(pitch: float) -> float:
+	var share: float = clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
+
+	return lerpf(CAST_DISTANCE, MAX_CAST_DISTANCE, share)
+
+
+func cast_distance() -> float:
+	var look: Vector3
+
+	if aim_camera == null:
+		return CAST_DISTANCE
+
+	look = -aim_camera.get_look_basis().z
+
+	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)))
 
 
 ## Ponto no chão à frente do corpo, onde a magia cai.
 func aim_point() -> Vector3:
 	var forward: Vector3 = aim_from.global_basis.z
 	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
-	var spot: Vector3 = global_position + flat * CAST_DISTANCE
+	var spot: Vector3 = global_position + flat * cast_distance()
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		spot + Vector3.UP * AIM_PROBE_HEIGHT,
 		spot + Vector3.DOWN * AIM_PROBE_HEIGHT,
@@ -138,17 +189,47 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	effect.global_position = target
 	effect.play_blast(energy)
 	Destruction.play_sound_at(BOOM_SOUND, target, energy, self)
+	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
+	_scorch_pieces(target, fireball * SOOT_SHARE)
 
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
+		ground.keep_clear_of = self
+		ground.keep_clear_radius = CASTER_SAFE_RADIUS
 		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
 		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
+		Destruction.release_unsupported(
+			target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self
+		)
 
 	for fire in get_tree().get_nodes_in_group(&"fire_grid"):
+		fire.keep_clear_of = self
+		fire.keep_clear_radius = CASTER_SAFE_RADIUS
 		fire.ignite(target, fireball * FIRE_SHARE)
 		_play_fire_sound(target, fire)
 
 	blasted.emit(impact)
+
+
+## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
+func _prewarm() -> void:
+	var effect: Node3D = EffectPrewarm.warm(EFFECT_SCENE, self)
+	var sooty: MeshInstance3D = MeshInstance3D.new()
+
+	sooty.mesh = BoxMesh.new()
+	sooty.material_overlay = BreakablePiece.soot_material()
+	sooty.set_instance_shader_parameter(&"scorch", 1.0)
+	effect.add_child(sooty)
+
+
+## Fuligem nos pedaços do cenário (presos ou já voando) em volta da explosão, mais preta perto.
+func _scorch_pieces(target: Vector3, radius: float) -> void:
+	var reach: Impact = Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, 0.0)
+
+	for piece in Destruction.find_pieces_in_reach(reach, get_world_3d()):
+		var distance: float = piece.closest_point_to(reach.origin).distance_to(reach.origin)
+
+		piece.scorch((1.0 - distance / radius) * SOOT_STRENGTH)
 
 
 ## Estalo do fogo no lugar da explosão, até a grade inteira apagar.

@@ -145,6 +145,10 @@ theme_override_constants/separation = 24
 unique_name_in_owner = true
 text = "Continuar"
 
+[node name="RestoreWorldButton" type="Button" parent="Panel/Layout/Buttons"]
+unique_name_in_owner = true
+text = "Restaurar mundo"
+
 [node name="QuitButton" type="Button" parent="Panel/Layout/Buttons"]
 unique_name_in_owner = true
 text = "Sair do jogo"

@@ -3,8 +3,11 @@ extends Node3D
 ## pedra, porta e cerca (pedidos de um roteiro, ações seguradas no InputMap, nada vai para a
 ## janela) e impactos de teste com energia crescente batem na ruína (a mesma chamada de
 ## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
-## `--reel=spell`: a magia de explosão com carga curta, média e cheia.
-## Gravar com tools_src/record.sh; fecha sozinha.
+## `--reel=spell`: a magia de explosão com carga curta, média e cheia; `--reel=cleave`: o corte no
+## muro, no morro e no chalé. Nas magias a carga e o disparo são vistos pela câmera do jogo, atrás
+## do ombro, e o estrago depois por uma câmera aberta.
+## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
+## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
 enum Cue { PLACE, ATTACK, MOVE, CAMERA, BLAST, CAPTION, CHARGE, RELEASE, QUIT }
 
@@ -27,6 +30,8 @@ const HOUSE_RUN_SPOT: Array = ["RuinsField/Cottage", Vector3(-1.0, 0, 6.9), Vect
 const HOUSE_WALL_SPOT: Array = ["RuinsField/Cottage", Vector3(1.2, 0, 2.75), Vector3(1.2, 0, 0)]
 const HOUSE_ASIDE_SPOT: Array = ["RuinsField/Cottage", Vector3(-7.0, 0, 9.0), Vector3(0, 0, 0)]
 const REEL_ARGUMENT: String = "--reel="
+const METER_ARGUMENT: String = "--meter"
+const METER_SECONDS: float = 0.5
 const GATE_CAST_SPOT: Array = ["RuinsField/Gate", Vector3(0, 0, 11.0), Vector3(0, 0, 0)]
 const TEMPLE_CAST_SPOT: Array = ["RuinsField/Temple", Vector3(0, 0, 12.0), Vector3(0, 0, 0)]
 const COTTAGE_CAST_SPOT: Array = ["RuinsField/Cottage", Vector3(0, 0, 11.5), Vector3(0, 0, 0)]
@@ -133,40 +138,49 @@ const HOUSE_TIMELINE: Array[Dictionary] = [
 	},
 	{"at": 25.0, "cue": Cue.QUIT, "value": null},
 ]
+## A câmera do próprio jogo, atrás do ombro de quem lança (o que o jogador vê).
+const PLAYER_CAMERA: String = "Player/CameraYaw/CameraPitch/ShoulderArm/SpringArm3D/Camera3D"
+
 const SPELL_TIMELINE: Array[Dictionary] = [
-	{"at": 0.0, "cue": Cue.CAMERA, "value": "GateSpellCam"},
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": GATE_CAST_SPOT},
 	{"at": 0.0, "cue": Cue.CAPTION, "value": "Explosão, carga curta (0,6 s)"},
 	{"at": 0.8, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 1.4, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
-	{"at": 6.0, "cue": Cue.CAMERA, "value": "TempleSpellCam"},
+	{"at": 3.2, "cue": Cue.CAMERA, "value": "GateSpellCam"},
+	{"at": 6.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 6.0, "cue": Cue.PLACE, "value": TEMPLE_CAST_SPOT},
 	{"at": 6.0, "cue": Cue.CAPTION, "value": "Carga média (1,5 s)"},
 	{"at": 6.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 8.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
-	{"at": 14.0, "cue": Cue.CAMERA, "value": "CottageSpellCam"},
+	{"at": 10.0, "cue": Cue.CAMERA, "value": "TempleSpellCam"},
+	{"at": 14.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 14.0, "cue": Cue.PLACE, "value": COTTAGE_CAST_SPOT},
 	{"at": 14.0, "cue": Cue.CAPTION, "value": "Carga cheia (2,5 s)"},
 	{"at": 14.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 17.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
+	{"at": 20.0, "cue": Cue.CAMERA, "value": "CottageSpellCam"},
 	{"at": 26.0, "cue": Cue.QUIT, "value": null},
 ]
 const CLEAVE_TIMELINE: Array[Dictionary] = [
-	{"at": 0.0, "cue": Cue.CAMERA, "value": "WallCleaveCam"},
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": WALL_CUT_SPOT},
 	{"at": 0.0, "cue": Cue.CAPTION, "value": "Corte, carga curta (0,4 s): muro de pedra"},
 	{"at": 0.8, "cue": Cue.CHARGE, "value": "CleaveSpell"},
 	{"at": 1.2, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 5.0, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 2.4, "cue": Cue.CAMERA, "value": "WallCleaveCam"},
+	{"at": 5.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 5.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
 	{"at": 5.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o morro"},
 	{"at": 5.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
 	{"at": 7.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 13.0, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
+	{"at": 8.6, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 13.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 13.0, "cue": Cue.PLACE, "value": COTTAGE_CUT_SPOT},
-	{"at": 13.0, "cue": Cue.CAPTION, "value": "Carga média (0,9 s): o chalé"},
+	{"at": 13.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o chalé"},
 	{"at": 13.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
-	{"at": 14.5, "cue": Cue.RELEASE, "value": "CleaveSpell"},
+	{"at": 15.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
+	{"at": 16.6, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
 	{"at": 21.0, "cue": Cue.QUIT, "value": null},
 ]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {
@@ -226,6 +240,9 @@ const CAMERA_PLACES: Dictionary[String, Vector3] = {
 var _seconds: float = -LEAD_IN_SECONDS
 var _timeline: Array = FIELD_TIMELINE
 var _next_cue: int = 0
+var _meter_frames: int = 0
+var _meter_seconds: float = 0.0
+var _meter_worst_seconds: float = 0.0
 var _cue_players: Dictionary[Cue, Callable] = {
 	Cue.PLACE: _place_player,
 	Cue.ATTACK: _request_attack,
@@ -247,6 +264,7 @@ var _cue_players: Dictionary[Cue, Callable] = {
 
 func _ready() -> void:
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	set_process(METER_ARGUMENT in OS.get_cmdline_user_args())
 
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(REEL_ARGUMENT):
@@ -260,6 +278,25 @@ func _ready() -> void:
 			camera.global_position = reference.global_transform * CAMERA_PLACES[camera_name]
 
 		camera.look_at(reference.global_transform * CAMERA_AIMS[camera_name])
+
+
+func _process(delta: float) -> void:
+	_meter_frames += 1
+	_meter_seconds += delta
+	_meter_worst_seconds = maxf(_meter_worst_seconds, delta)
+
+	if _meter_seconds < METER_SECONDS:
+		return
+
+	print(
+		(
+			"METER t=%.1f fps=%.0f worst_ms=%.1f"
+			% [_seconds, _meter_frames / _meter_seconds, _meter_worst_seconds * 1000.0]
+		)
+	)
+	_meter_frames = 0
+	_meter_seconds = 0.0
+	_meter_worst_seconds = 0.0
 
 
 func _physics_process(delta: float) -> void:

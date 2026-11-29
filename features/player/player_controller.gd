@@ -98,10 +98,7 @@ var _rider: MountRider
 @onready var _mount_collision: CollisionShape3D = $MountCollision
 @onready var _footsteps: FootstepPlayer = $Footsteps
 @onready var _swings: AudioStreamPlayer3D = $Swings
-## Magias de carga por ação: segurar carrega, soltar dispara.
-@onready var _spell_by_action: Dictionary = {
-	ExplosionSpell.CAST_ACTION: $ExplosionSpell, CleaveSpell.CAST_ACTION: $CleaveSpell
-}
+@onready var _caster: SpellCaster = $SpellCaster
 
 
 func _ready() -> void:
@@ -133,7 +130,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_summon_mount()
 
 	_request_attack_from(event)
-	_cast_from(event)
 
 	if event is InputEventMouseMotion and is_mouse_captured:
 		_camera_yaw.rotate_by_mouse(event.relative)
@@ -219,6 +215,10 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var move_direction: Vector3 = (
 		_camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 	)
+	# Lançando magia os pés ficam plantados e o corpo vira para onde a câmera olha (a mira).
+	var facing: Vector3 = (
+		_camera_yaw.global_basis * Vector3.FORWARD if _caster.is_casting() else move_direction
+	)
 	var travel_stance: Stance = _choose_travel_stance(input_vector)
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
@@ -252,7 +252,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_seconds_off_floor = 0.0 if is_on_floor() else _seconds_off_floor + delta
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
-	_turn_model_toward(move_direction, delta)
+	_turn_model_toward(facing, delta)
 	_apply_stance(stance)
 	_pace_stride(stance)
 	_sway_body(start_velocity, is_grounded, delta)
@@ -293,7 +293,7 @@ func _fly(input_vector: Vector2, delta: float) -> void:
 
 
 func _read_move_input() -> Vector2:
-	if not is_input_enabled:
+	if not is_input_enabled or _caster.is_casting():
 		return Vector2.ZERO
 
 	return Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
@@ -332,18 +332,6 @@ func _request_attack_from(event: InputEvent) -> void:
 	for action in ATTACK_BY_ACTION:
 		if event.is_action_pressed(action):
 			_fighter.request_attack(ATTACK_BY_ACTION[action])
-
-
-## Segurar a tecla da magia carrega, soltar dispara (montado ou voando não dá).
-func _cast_from(event: InputEvent) -> void:
-	var can_cast: bool = not is_flying and not is_riding()
-
-	for action in _spell_by_action:
-		if can_cast and event.is_action_pressed(action):
-			_spell_by_action[action].begin_charge()
-
-		if event.is_action_released(action):
-			_spell_by_action[action].release()
 
 
 ## O corpo entra no clipe do golpe em _apply_stance; o soco já arma o tronco aqui, por cima do

@@ -9,6 +9,8 @@ uniform sampler2D heat_ramp : repeat_disable, source_color;
 uniform float energy = 1.6;
 uniform float scroll_speed = 1.2;
 uniform float erosion = 1.0;
+// 0 = todas as chamas iguais; 1 = cada partícula sorteia largura e para que lado a ponta pende.
+uniform float variety = 0.0;
 
 varying float life;
 varying float seed;
@@ -37,6 +39,8 @@ void fragment() {
 	float fine = texture(noise_texture, noise_uv * 2.3 + vec2(0.4, TIME * scroll_speed * 0.6)).r;
 	vec2 centered = UV - 0.5;
 
+	centered.x *= mix(1.0, 0.7 + fract(seed * 7.31) * 1.1, variety);
+	centered.x += (fract(seed * 3.17) - 0.5) * (rise - 0.3) * 0.8 * variety;
 	centered.x += (coarse - 0.5) * 0.25 * (0.3 + rise);
 
 	float edge_distance = length(centered * vec2(2.6, 2.0));

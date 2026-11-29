@@ -1,80 +1,18 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/destruction/explosion_effect.gd" id="1_effect"]
-[ext_resource type="Shader" path="res://art/shaders/flame.gdshader" id="2_flame"]
+[ext_resource type="Script" path="res://features/destruction/magic_circle_stack.gd" id="2_circles"]
+[ext_resource type="Script" path="res://features/destruction/mushroom_cloud.gd" id="3_mushroom"]
 [ext_resource type="Shader" path="res://art/shaders/smoke.gdshader" id="3_smoke"]
 [ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="4_spark"]
-
-[sub_resource type="Shader" id="rune_shader"]
-code = "shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-// Círculo de runas da carga: anéis, uma faixa de glifos sorteados por célula e um polígono
-// estrelado no meio, revelados do centro para fora por progress.
-
-uniform vec3 rune_color : source_color = vec3(1.0, 0.42, 0.1);
-uniform vec3 core_color : source_color = vec3(1.0, 0.92, 0.62);
-uniform float energy = 2.2;
-uniform float glyph_count = 20.0;
-uniform float star_sides = 3.0;
-uniform float glyph_seed = 0.0;
-instance uniform float progress = 1.0;
-instance uniform float fade = 1.0;
-
-float hash(float value) {
-	return fract(sin(value * 127.1 + glyph_seed * 31.7) * 43758.5453);
-}
-
-float ring(float radius, float at, float width) {
-	return 1.0 - smoothstep(width * 0.4, width, abs(radius - at));
-}
-
-float stroke(vec2 point, vec2 from, vec2 to, float width) {
-	vec2 along = to - from;
-	float share = clamp(dot(point - from, along) / dot(along, along), 0.0, 1.0);
-	return 1.0 - smoothstep(width * 0.5, width, length(point - from - along * share));
-}
-
-float glyph(vec2 cell, float id) {
-	float pick = hash(id);
-	float width = 0.12;
-	float ink = stroke(cell, vec2(0.5, 0.12), vec2(0.5, 0.88), width);
-
-	ink = max(ink, step(0.5, fract(pick * 2.0)) * stroke(cell, vec2(0.5, 0.88), vec2(0.82, 0.6), width));
-	ink = max(ink, step(0.5, fract(pick * 4.0)) * stroke(cell, vec2(0.5, 0.5), vec2(0.18, 0.74), width));
-	ink = max(ink, step(0.5, fract(pick * 8.0)) * stroke(cell, vec2(0.5, 0.36), vec2(0.82, 0.12), width));
-	ink = max(ink, step(0.5, fract(pick * 16.0)) * stroke(cell, vec2(0.18, 0.3), vec2(0.5, 0.12), width));
-	return ink;
-}
-
-float polygon(vec2 point, float turn, float inner_radius, float width) {
-	float sector = TAU / star_sides;
-	float angle = atan(point.y, point.x) + turn;
-	float to_side = cos(floor(0.5 + angle / sector) * sector - angle) * length(point);
-	return ring(to_side, inner_radius, width);
-}
-
-void fragment() {
-	vec2 point = (UV - 0.5) * 2.0;
-	float radius = length(point);
-	float around = (atan(point.y, point.x) / TAU + 0.5) * glyph_count;
-	float band = step(0.75, radius) * step(radius, 0.87);
-	float ink = ring(radius, 0.96, 0.022) + ring(radius, 0.9, 0.012) + ring(radius, 0.72, 0.014);
-	float inside = step(radius, 0.72);
-	float reveal = smoothstep(radius - 0.2, radius, progress * 1.25);
-
-	ink += band * glyph(vec2(fract(around), (radius - 0.75) / 0.12), floor(around));
-	ink += inside * (polygon(point, 0.0, 0.36, 0.014) + polygon(point, PI / star_sides, 0.36, 0.014));
-	ink += ring(radius, 0.3, 0.012) + ring(radius, 0.08, 0.025);
-	ink = clamp(ink, 0.0, 1.0);
-	ALBEDO = mix(rune_color, core_color, ink * 0.25) * energy * (0.6 + 0.4 * progress);
-	ALPHA = ink * reveal * fade * step(radius, 1.0);
-}
-"
+[ext_resource type="Shader" path="res://art/shaders/fire_puff.gdshader" id="5_puff"]
+[ext_resource type="Shader" path="res://art/shaders/fire_core.gdshader" id="6_core"]
+[ext_resource type="Shader" path="res://art/shaders/spark_streak.gdshader" id="7_streak"]
 
 [sub_resource type="Shader" id="flash_shader"]
 code = "shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
-// Clarão da explosão: disco branco virado para a câmera com raios, por cima de tudo.
+// Clarão da explosão: disco quente virado para a câmera com raios curtos, por cima de tudo.
 
 uniform float ray_count = 7.0;
 instance uniform float strength = 0.0;
@@ -94,47 +32,12 @@ void fragment() {
 	vec2 point = (UV - 0.5) * 2.0;
 	float radius = length(point);
 	float angle = atan(point.y, point.x);
-	float core = 1.0 - smoothstep(0.0, 0.6, radius);
+	float core = 1.0 - smoothstep(0.0, 0.45, radius);
 	float rays = abs(sin(angle * ray_count + 1.0) * sin(angle * (ray_count * 2.0 - 1.0) + 2.3));
 
 	rays = smoothstep(0.2, 0.75, rays) * (1.0 - smoothstep(0.15, 1.0, radius));
-	ALBEDO = vec3(1.0, 0.98, 0.92) * 1.6;
-	ALPHA = clamp(core * 1.6 + rays * 0.9, 0.0, 1.0) * strength;
-}
-"
-
-[sub_resource type="Shader" id="fireball_shader"]
-code = "shader_type spatial;
-render_mode unshaded, cull_back, shadows_disabled;
-// Bola de fogo: esfera encaroçada por ruído, cor em faixas pela rampa de calor; life (0 a 1)
-// esfria as faixas, rói a casca e escurece o que sobra em fumaça.
-
-uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
-uniform sampler2D heat_ramp : repeat_disable, source_color;
-uniform vec3 smoke_color : source_color = vec3(0.1, 0.085, 0.09);
-uniform float energy = 1.25;
-uniform float bands = 5.0;
-instance uniform float life = 0.0;
-
-void vertex() {
-	float lump = textureLod(noise_texture, UV * vec2(2.0, 1.0) + vec2(0.0, -TIME * 0.12), 0.0).r;
-
-	VERTEX += NORMAL * (lump - 0.5) * 0.3;
-}
-
-void fragment() {
-	vec2 noise_uv = UV * vec2(3.0, 1.5) + vec2(TIME * 0.04, -TIME * 0.25);
-	float coarse = texture(noise_texture, noise_uv).r;
-	float fine = texture(noise_texture, noise_uv * 2.7 + vec2(0.3, -TIME * 0.2)).r;
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float heat = clamp(coarse * 0.8 + fine * 0.3 + facing * 0.45 - life * 1.15, 0.0, 1.0);
-	vec3 fire = texture(heat_ramp, vec2(floor(heat * bands) / bands + 0.5 / bands, 0.5)).rgb * energy;
-
-	if (coarse * 0.7 + fine * 0.3 + facing * 0.2 < smoothstep(0.3, 1.0, life) * 1.25) {
-		discard;
-	}
-
-	ALBEDO = mix(fire, smoke_color, smoothstep(0.45, 0.95, life) * (1.0 - heat));
+	ALBEDO = mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.96, 0.84), core) * 1.5;
+	ALPHA = clamp(core * 1.2 + rays * 0.45, 0.0, 1.0) * strength;
 }
 "
 
@@ -167,66 +70,66 @@ height = 256
 seamless = true
 noise = SubResource("fire_noise")
 
-[sub_resource type="Gradient" id="heat_gradient"]
-offsets = PackedFloat32Array(0, 0.22, 0.55, 0.85, 1)
-colors = PackedColorArray(0.1, 0.004, 0, 1, 0.6, 0.04, 0.004, 1, 1, 0.22, 0.015, 1, 1, 0.5, 0.07, 1, 1, 0.85, 0.42, 1)
+[sub_resource type="Gradient" id="puff_heat_gradient"]
+offsets = PackedFloat32Array(0, 0.2, 0.5, 0.8, 1)
+colors = PackedColorArray(0.25, 0.03, 0, 1, 0.9, 0.2, 0.02, 1, 1, 0.42, 0.05, 1, 1, 0.68, 0.2, 1, 1, 0.92, 0.6, 1)
 
-[sub_resource type="GradientTexture1D" id="heat_ramp"]
-gradient = SubResource("heat_gradient")
-
-[sub_resource type="ShaderMaterial" id="rune_material"]
-shader = SubResource("rune_shader")
-
-[sub_resource type="ShaderMaterial" id="rune_small_material"]
-shader = SubResource("rune_shader")
-shader_parameter/glyph_count = 12.0
-shader_parameter/star_sides = 4.0
-shader_parameter/glyph_seed = 3.0
+[sub_resource type="GradientTexture1D" id="puff_heat_ramp"]
+gradient = SubResource("puff_heat_gradient")
 
 [sub_resource type="ShaderMaterial" id="flash_material"]
 shader = SubResource("flash_shader")
 
 [sub_resource type="ShaderMaterial" id="fireball_material"]
-shader = SubResource("fireball_shader")
+shader = ExtResource("6_core")
 shader_parameter/noise_texture = SubResource("fire_noise_texture")
-shader_parameter/heat_ramp = SubResource("heat_ramp")
+
+[sub_resource type="ShaderMaterial" id="puff_material"]
+shader = ExtResource("5_puff")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+shader_parameter/heat_ramp = SubResource("puff_heat_ramp")
+shader_parameter/smoke_color = Color(0.26, 0.2, 0.17, 1)
+
+[sub_resource type="ShaderMaterial" id="trail_material"]
+shader = ExtResource("5_puff")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+shader_parameter/heat_ramp = SubResource("puff_heat_ramp")
+shader_parameter/smoke_color = Color(0.26, 0.2, 0.17, 1)
+shader_parameter/cooling = 1.4
+shader_parameter/density = 0.8
+
+[sub_resource type="ShaderMaterial" id="streak_material"]
+shader = ExtResource("7_streak")
+
+[sub_resource type="StandardMaterial3D" id="chunk_material"]
+shading_mode = 0
+albedo_color = Color(0.09, 0.05, 0.04, 1)
 
 [sub_resource type="ShaderMaterial" id="shockwave_material"]
 shader = SubResource("shockwave_shader")
 
-[sub_resource type="ShaderMaterial" id="flame_material"]
-shader = ExtResource("2_flame")
-shader_parameter/noise_texture = SubResource("fire_noise_texture")
-shader_parameter/heat_ramp = SubResource("heat_ramp")
-shader_parameter/energy = 1.0
-shader_parameter/erosion = 1.1
-
 [sub_resource type="ShaderMaterial" id="smoke_material"]
 shader = ExtResource("3_smoke")
 shader_parameter/noise_texture = SubResource("fire_noise_texture")
-shader_parameter/smoke_color = Color(0.08, 0.07, 0.075, 1)
-shader_parameter/ember_color = Color(0.3, 0.1, 0.04, 1)
+shader_parameter/smoke_color = Color(0.15, 0.125, 0.12, 1)
+shader_parameter/ember_color = Color(0.55, 0.2, 0.06, 1)
 shader_parameter/density = 0.85
+shader_parameter/top_light = 0.6
 
 [sub_resource type="ShaderMaterial" id="dust_material"]
 shader = ExtResource("3_smoke")
 shader_parameter/noise_texture = SubResource("fire_noise_texture")
 shader_parameter/smoke_color = Color(0.62, 0.55, 0.45, 1)
 shader_parameter/ember_color = Color(0.62, 0.55, 0.45, 1)
-shader_parameter/density = 0.45
+shader_parameter/density = 0.5
+shader_parameter/top_light = 0.4
 
 [sub_resource type="ShaderMaterial" id="spark_material"]
 shader = ExtResource("4_spark")
 
-[sub_resource type="PlaneMesh" id="rune_mesh"]
-material = SubResource("rune_material")
-
-[sub_resource type="PlaneMesh" id="rune_small_mesh"]
-material = SubResource("rune_small_material")
-
 [sub_resource type="QuadMesh" id="flash_mesh"]
 material = SubResource("flash_material")
-size = Vector2(7, 7)
+size = Vector2(4.4, 4.4)
 
 [sub_resource type="SphereMesh" id="fireball_mesh"]
 material = SubResource("fireball_material")
@@ -238,24 +141,42 @@ rings = 24
 [sub_resource type="PlaneMesh" id="shockwave_mesh"]
 material = SubResource("shockwave_material")
 
-[sub_resource type="QuadMesh" id="flame_quad"]
-material = SubResource("flame_material")
-size = Vector2(1, 1.5)
-center_offset = Vector3(0, 0.45, 0)
+[sub_resource type="QuadMesh" id="puff_quad"]
+material = SubResource("puff_material")
+
+[sub_resource type="QuadMesh" id="trail_quad"]
+material = SubResource("trail_material")
+size = Vector2(0.4, 0.4)
+
+[sub_resource type="QuadMesh" id="streak_quad"]
+material = SubResource("streak_material")
+size = Vector2(0.035, 0.6)
+
+[sub_resource type="BoxMesh" id="chunk_mesh"]
+material = SubResource("chunk_material")
+size = Vector3(0.07, 0.05, 0.06)
 
 [sub_resource type="QuadMesh" id="smoke_quad"]
 material = SubResource("smoke_material")
 
 [sub_resource type="QuadMesh" id="dust_quad"]
 material = SubResource("dust_material")
+center_offset = Vector3(0, 0.38, 0)
 
 [sub_resource type="QuadMesh" id="spark_quad"]
 material = SubResource("spark_material")
 size = Vector2(0.035, 0.035)
 
 [sub_resource type="Curve" id="flame_scale_curve"]
-_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.18, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 1.3), 0.0, 0.0, 0, 0]
 point_count = 3
+
+[sub_resource type="Curve" id="shrink_curve"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.7, 0.8), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="shrink"]
+curve = SubResource("shrink_curve")
 
 [sub_resource type="CurveTexture" id="flame_scale"]
 curve = SubResource("flame_scale_curve")
@@ -278,6 +199,19 @@ gradient = SubResource("fade_gradient")
 offsets = PackedFloat32Array(0, 0.1, 0.6, 1)
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.9, 1, 1, 1, 0.55, 1, 1, 1, 0)
 
+[sub_resource type="Gradient" id="lit_smoke_gradient"]
+offsets = PackedFloat32Array(0, 0.08, 0.3, 0.65, 1)
+colors = PackedColorArray(2.6, 1.1, 0.4, 0, 2.2, 1, 0.45, 0.9, 1.25, 1, 0.9, 0.85, 1, 1, 1, 0.55, 0.85, 0.85, 0.9, 0)
+
+[sub_resource type="GradientTexture1D" id="lit_smoke_fade"]
+gradient = SubResource("lit_smoke_gradient")
+
+[sub_resource type="Gradient" id="spark_colors_gradient"]
+colors = PackedColorArray(1, 0.3, 0.05, 1, 1, 0.75, 0.3, 1)
+
+[sub_resource type="GradientTexture1D" id="spark_colors"]
+gradient = SubResource("spark_colors_gradient")
+
 [sub_resource type="GradientTexture1D" id="smoke_fade"]
 gradient = SubResource("smoke_fade_gradient")
 
@@ -294,25 +228,25 @@ initial_velocity_max = 0.6
 radial_velocity_min = -1.3
 radial_velocity_max = -0.8
 gravity = Vector3(0, 0.3, 0)
-color = Color(1, 0.5, 0.12, 1)
+color = Color(1, 0.16, 0.28, 1)
 scale_min = 1.2
 scale_max = 2.6
 color_ramp = SubResource("fade")
 
 [sub_resource type="ParticleProcessMaterial" id="fire_burst_process"]
 emission_shape = 1
-emission_sphere_radius = 0.55
+emission_sphere_radius = 0.5
 angle_min = -180.0
 angle_max = 180.0
 direction = Vector3(0, 1, 0)
-spread = 180.0
-initial_velocity_min = 1.2
-initial_velocity_max = 3.2
-gravity = Vector3(0, 0.8, 0)
-damping_min = 1.5
-damping_max = 2.5
-scale_min = 0.7
-scale_max = 1.4
+spread = 105.0
+initial_velocity_min = 0.3
+initial_velocity_max = 4.6
+gravity = Vector3(0, 1.6, 0)
+damping_min = 3.0
+damping_max = 5.0
+scale_min = 2.0
+scale_max = 3.8
 scale_curve = SubResource("flame_scale")
 color_ramp = SubResource("fade")
 
@@ -325,49 +259,104 @@ direction = Vector3(0, 1, 0)
 spread = 40.0
 initial_velocity_min = 0.5
 initial_velocity_max = 1.7
-gravity = Vector3(0, 0.25, 0)
+gravity = Vector3(0, 0.6, 0)
 damping_min = 0.4
 damping_max = 0.8
 scale_min = 2.0
 scale_max = 3.4
 scale_curve = SubResource("smoke_scale")
-color_ramp = SubResource("smoke_fade")
+color_ramp = SubResource("lit_smoke_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="smoke_stem_process"]
+emission_shape = 1
+emission_sphere_radius = 0.3
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.7
+initial_velocity_max = 1.2
+gravity = Vector3(0, 0.8, 0)
+damping_min = 0.2
+damping_max = 0.4
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 4.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.08
+scale_min = 1.3
+scale_max = 2.2
+scale_curve = SubResource("smoke_scale")
+color_ramp = SubResource("lit_smoke_fade")
 
 [sub_resource type="ParticleProcessMaterial" id="dust_process"]
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
 emission_ring_height = 0.05
-emission_ring_radius = 0.7
-emission_ring_inner_radius = 0.4
+emission_ring_radius = 0.6
+emission_ring_inner_radius = 0.45
 angle_min = -180.0
 angle_max = 180.0
 direction = Vector3(0, 1, 0)
-spread = 20.0
-initial_velocity_min = 0.05
-initial_velocity_max = 0.3
-radial_velocity_min = 1.6
-radial_velocity_max = 3.2
-gravity = Vector3(0, 0.15, 0)
-damping_min = 1.4
-damping_max = 2.2
-scale_min = 1.3
-scale_max = 2.2
+spread = 12.0
+initial_velocity_min = 0.02
+initial_velocity_max = 0.12
+radial_velocity_min = 2.6
+radial_velocity_max = 3.6
+gravity = Vector3(0, 0.25, 0)
+damping_min = 2.6
+damping_max = 3.4
+scale_min = 1.0
+scale_max = 1.7
 scale_curve = SubResource("smoke_scale")
 color_ramp = SubResource("smoke_fade")
 
 [sub_resource type="ParticleProcessMaterial" id="ember_process"]
+particle_flag_align_y = true
 emission_shape = 1
 emission_sphere_radius = 0.3
 direction = Vector3(0, 1, 0)
-spread = 75.0
+spread = 85.0
 initial_velocity_min = 2.5
-initial_velocity_max = 6.0
-gravity = Vector3(0, -5, 0)
-damping_min = 0.3
-damping_max = 0.9
-color = Color(1, 0.45, 0.1, 1)
-scale_min = 0.6
+initial_velocity_max = 7.0
+gravity = Vector3(0, -7, 0)
+damping_min = 1.0
+damping_max = 2.5
+scale_min = 0.5
+scale_max = 1.5
+scale_curve = SubResource("shrink")
+color_ramp = SubResource("fade")
+color_initial_ramp = SubResource("spark_colors")
+
+[sub_resource type="ParticleProcessMaterial" id="chunk_process"]
+emission_shape = 1
+emission_sphere_radius = 0.3
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 1.6
+initial_velocity_max = 3.2
+angular_velocity_min = -400.0
+angular_velocity_max = 400.0
+gravity = Vector3(0, -9.8, 0)
+scale_min = 0.7
 scale_max = 1.6
+scale_curve = SubResource("shrink")
+sub_emitter_mode = 1
+sub_emitter_frequency = 26.0
+
+[sub_resource type="ParticleProcessMaterial" id="chunk_trail_process"]
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.4
+gravity = Vector3(0, 0.6, 0)
+scale_min = 0.7
+scale_max = 1.4
+scale_curve = SubResource("flame_scale")
 color_ramp = SubResource("fade")
 
 [node name="ExplosionEffect" type="Node3D"]
@@ -376,25 +365,13 @@ script = ExtResource("1_effect")
 [node name="Charge" type="Node3D" parent="."]
 visible = false
 
-[node name="RuneGround" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
-cast_shadow = 0
-mesh = SubResource("rune_mesh")
-
-[node name="RuneMiddle" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0.38, 0)
-cast_shadow = 0
-mesh = SubResource("rune_small_mesh")
-
-[node name="RuneTop" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(0.34, 0, 0, 0, 0.34, 0, 0, 0, 0.34, 0, 0.72, 0)
-cast_shadow = 0
-mesh = SubResource("rune_small_mesh")
+[node name="Circles" type="Node3D" parent="Charge"]
+script = ExtResource("2_circles")
 
 [node name="Sparks" type="GPUParticles3D" parent="Charge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 emitting = false
-amount = 70
+amount = 180
 lifetime = 0.9
 visibility_aabb = AABB(-2, -1, -2, 4, 4, 4)
 process_material = SubResource("charge_spark_process")
@@ -402,7 +379,7 @@ draw_pass_1 = SubResource("spark_quad")
 
 [node name="Glow" type="OmniLight3D" parent="Charge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-light_color = Color(1, 0.5, 0.15, 1)
+light_color = Color(1, 0.12, 0.22, 1)
 light_energy = 0.0
 omni_range = 9.0
 
@@ -424,20 +401,20 @@ cast_shadow = 0
 mesh = SubResource("flash_mesh")
 
 [node name="FireBurst" type="GPUParticles3D" parent="Blast"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 emitting = false
 amount = 40
-lifetime = 0.9
+lifetime = 1.7
 one_shot = true
-explosiveness = 0.85
+explosiveness = 0.92
 visibility_aabb = AABB(-6, -2, -6, 12, 12, 12)
 process_material = SubResource("fire_burst_process")
-draw_pass_1 = SubResource("flame_quad")
+draw_pass_1 = SubResource("puff_quad")
 
 [node name="SmokeColumn" type="GPUParticles3D" parent="Blast"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 emitting = false
-amount = 44
+amount = 30
 lifetime = 3.5
 one_shot = true
 explosiveness = 0.7
@@ -445,13 +422,24 @@ visibility_aabb = AABB(-6, -2, -6, 12, 14, 12)
 process_material = SubResource("smoke_column_process")
 draw_pass_1 = SubResource("smoke_quad")
 
-[node name="Dust" type="GPUParticles3D" parent="Blast"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+[node name="SmokeStem" type="GPUParticles3D" parent="Blast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 emitting = false
-amount = 48
-lifetime = 2.0
+amount = 26
+lifetime = 3.4
 one_shot = true
-explosiveness = 0.95
+explosiveness = 0.25
+visibility_aabb = AABB(-6, -2, -6, 12, 16, 12)
+process_material = SubResource("smoke_stem_process")
+draw_pass_1 = SubResource("smoke_quad")
+
+[node name="Dust" type="GPUParticles3D" parent="Blast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+emitting = false
+amount = 40
+lifetime = 2.2
+one_shot = true
+explosiveness = 0.97
 visibility_aabb = AABB(-6, -2, -6, 12, 6, 12)
 process_material = SubResource("dust_process")
 draw_pass_1 = SubResource("dust_quad")
@@ -459,15 +447,42 @@ draw_pass_1 = SubResource("dust_quad")
 [node name="Embers" type="GPUParticles3D" parent="Blast"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 emitting = false
-amount = 90
-lifetime = 1.6
+amount = 120
+lifetime = 1.3
 one_shot = true
 explosiveness = 1.0
 visibility_aabb = AABB(-8, -3, -8, 16, 14, 16)
 process_material = SubResource("ember_process")
-draw_pass_1 = SubResource("spark_quad")
+draw_pass_1 = SubResource("streak_quad")
+
+[node name="ChunkTrail" type="GPUParticles3D" parent="Blast"]
+emitting = false
+amount = 160
+lifetime = 0.7
+visibility_aabb = AABB(-10, -3, -10, 20, 16, 20)
+process_material = SubResource("chunk_trail_process")
+draw_pass_1 = SubResource("trail_quad")
+
+[node name="Chunks" type="GPUParticles3D" parent="Blast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+emitting = false
+amount = 14
+sub_emitter = NodePath("../ChunkTrail")
+lifetime = 1.6
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-10, -3, -10, 20, 16, 20)
+process_material = SubResource("chunk_process")
+draw_pass_1 = SubResource("chunk_mesh")
 
 [node name="Light" type="OmniLight3D" parent="Blast"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 light_energy = 0.0
 omni_range = 30.0
+
+[node name="Mushroom" type="Node3D" parent="."]
+script = ExtResource("3_mushroom")
+puff_mesh = SubResource("smoke_quad")
+dust_mesh = SubResource("dust_quad")
+puff_colors = SubResource("lit_smoke_fade")
+noise_texture = SubResource("fire_noise_texture")
