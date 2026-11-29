@@ -247,3 +247,13 @@ func test_a_full_fireball_stays_in_front_of_the_caster() -> void:
 	assert_lt(
 		fireball * 1.3, ExplosionSpell.FULL_CAST_DISTANCE, "the caster sees the fireball whole"
 	)
+
+
+func test_full_blast_debris_lands_before_the_caster() -> void:
+	var fireball: float = MushroomCloud.fireball_radius_for(1.0)
+
+	assert_lt(
+		BlastDebris.farthest_landing(fireball),
+		ExplosionSpell.FULL_CAST_DISTANCE,
+		"no rock falls on the caster"
+	)

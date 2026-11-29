@@ -2,8 +2,8 @@ class_name ExplosionEffect
 extends Node3D
 ## Visual da magia de explosão, posto no ponto do chão onde ela cai. play_charge desenha a pilha
 ## de círculos mágicos (MagicCircleStack) crescendo, com raios entre eles e faíscas convergindo;
-## play_blast solta o clarão, as faíscas riscadas e o cogumelo
-## (MushroomCloud: bola de fogo, chapéu, coluna, poeira, onda de choque e luz), tudo medido pela
+## play_blast solta o clarão, as faíscas riscadas e o cogumelo (MushroomCloud: bola de fogo,
+## chapéu, coluna, poeira, pedras em brasa, onda de choque e luz), tudo medido pela
 ## energia (escala logarítmica de WEAK_ENERGY a STRONG_ENERGY). O cogumelo é muito maior que o
 ## estrago: blast_radius_of segue sendo a medida de jogo (cratera, fogo, fuligem). Só visual:
 ## cratera, fogo, som e quebra são de quem chama. O nó se apaga sozinho em qualquer caminho:
