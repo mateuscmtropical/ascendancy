@@ -47,8 +47,8 @@ const DUST_PUFFS: int = 50
 ## alimentando o pé da coluna depois que a bola de fogo some. Tamanho e anel em raios da bola de
 ## fogo, subida em raios por segundo, tempos no ritmo 1.
 const BASE_FIRE_PUFFS: int = 24
-const BASE_FIRE_SIDE: Vector2 = Vector2(0.8, 1.4)
-const BASE_FIRE_RING: float = 0.9
+const BASE_FIRE_SIDE: Vector2 = Vector2(2.0, 3.2)
+const BASE_FIRE_RING: float = 0.7
 const BASE_FIRE_RISE: Vector2 = Vector2(0.15, 0.4)
 const BASE_FIRE_FROM_SECONDS: float = 1.2
 const BASE_FIRE_SECONDS: float = 15.0
