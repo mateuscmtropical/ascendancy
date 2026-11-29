@@ -1,16 +1,14 @@
 class_name WildsScars
 extends Node3D
-## Deixa o mundo gerado ser cavado e queimado como o campo de ruínas da cidade. Nos grupos
-## `blast_ground` e `fire_grid` faz as vezes de BlastGround e FireGrid para a magia: onde a
-## explosão cai abre um chão de cratera (WildsScar) no lugar do chão dos pedaços, que somem ali
-## por furos no material (cutout_rects) e têm a colisão afundada (WildsScarCollision). O trabalho
-## pesado vai numa fila feita aos poucos (FrameJobs): pôr o chão na cena, pegar a colisão e as
-## plantas de cada pedaço, cavar e queimar em faixas e só então acender o fogo; prepare_blast
-## (enquanto o raio de lava cai) já abre o chão antes do estrondo. Chões que se encostam juntam
-## o estrago num maior; sarado sai; no máximo MAX_SCARS vivos (sai o mais quieto). A grama alta
-## (grass) lê o estrago. Na pegada das cenas fixas (footprint_rects da WildsClearing) o chão de
-## cratera não aparece, não pega fogo nem afunda a colisão, e a cratera encolhe para não chegar
-## lá; explosão dentro da pegada não abre chão.
+## Deixa o mundo gerado ser cavado e queimado como o campo de ruínas. Nos grupos `blast_ground` e
+## `fire_grid` faz as vezes de BlastGround e FireGrid: onde a explosão cai abre um chão de cratera
+## (WildsScar) no lugar do chão dos pedaços, que somem ali por furos (cutout_rects), com a colisão
+## afundada (WildsScarCollision) e a água escondida nas crateras (WildsCraterWater). O trabalho
+## pesado vai aos poucos (FrameJobs): pôr o chão, colisão e plantas de cada pedaço, cavar e
+## queimar em faixas, depois o fogo; prepare_blast já abre o chão antes do estrondo. Chões que se
+## encostam se juntam; sarado sai; no máximo MAX_SCARS. Grama lê o estrago, fogo que corre queima
+## árvores (WildsBreakables.burn_at), bola de fogo e corte marcam o chão (WildsSpellMarks). Na
+## pegada da WildsClearing não aparece nem pega fogo, e a cratera encolhe para não chegar lá.
 
 ## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
 signal fire_died
@@ -50,6 +48,7 @@ var _jobs: FrameJobs = FrameJobs.new()
 ## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
 var _pending_fires: int = 0
 var _is_warm: bool = false
+var _marks: WildsSpellMarks = WildsSpellMarks.new()
 
 
 func _ready() -> void:
@@ -57,6 +56,8 @@ func _ready() -> void:
 	add_to_group(&"fire_grid")
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
+	_marks.scars = self
+	add_child(_marks)
 	_update_cutouts()
 	_show_town_rects()
 	set_process(false)
@@ -72,6 +73,7 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	GROUND_MATERIAL.set_shader_parameter(&"cutout_count", 0)
 	GROUND_MATERIAL.set_shader_parameter(&"town_rect_count", 0)
+	WildsCraterWater.clear()
 
 
 ## Quadrado (cantos na grade de 2 m dos pedaços) que cobre a cratera, o queimado e o fogo de uma
@@ -100,6 +102,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	if scar == null or fitted < MIN_CRATER_RADIUS:
 		return
 
+	WildsCraterWater.add(world_center, fitted * BlastGround.RIM_REACH)
 	_pass_keep_clear(scar)
 
 	for slice in slices:
@@ -257,6 +260,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar], relief_task: int) 
 
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
 	scar.fire.fire_died.connect(_report_if_fire_died)
+	scar.fire.cell_ignited.connect(streamer.breakables.burn_at)
 	_make_room(scar)
 	_update_cutouts()
 
@@ -305,6 +309,7 @@ func _close_scar(scar: WildsScar) -> void:
 
 	scar.restore_flora()
 	scar.fire.restore()
+	WildsCraterWater.remove_inside(scar.rect)
 	remove_child(scar)
 	scar.queue_free()
 	_update_cutouts()

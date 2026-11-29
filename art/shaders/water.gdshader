@@ -14,6 +14,10 @@ uniform float ripple_strength : hint_range(0.0, 1.0) = 0.45;
 uniform vec2 ripple_speed_a = vec2(0.03, 0.02);
 uniform vec2 ripple_speed_b = vec2(-0.025, 0.035);
 uniform sampler2D depth_texture : hint_depth_texture, filter_linear_mipmap;
+// Crateras do mundo gerado (WildsCraterWater): x, z e raio; a água some dentro delas.
+const int MAX_CRATERS = 16;
+uniform vec3 crater_circles[MAX_CRATERS];
+uniform int crater_count = 0;
 
 varying vec3 world_position;
 
@@ -30,6 +34,12 @@ float water_depth_below_surface(vec2 screen_uv, float fragment_depth, mat4 inver
 }
 
 void fragment() {
+	for (int index = 0; index < min(crater_count, MAX_CRATERS); index++) {
+		if (distance(world_position.xz, crater_circles[index].xy) < crater_circles[index].z) {
+			discard;
+		}
+	}
+
 	vec2 ripple_uv = world_position.xz * ripple_scale;
 	vec3 normal_a = texture(ripple_normal_a, ripple_uv + TIME * ripple_speed_a).rgb;
 	vec3 normal_b = texture(ripple_normal_b, ripple_uv * 1.7 + TIME * ripple_speed_b).rgb;

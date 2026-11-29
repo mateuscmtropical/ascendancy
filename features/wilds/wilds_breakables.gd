@@ -37,6 +37,13 @@ const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const JOB_BUDGET_USEC: int = 3000
 ## Fuligem do que o fogo lança (inteira, a copa vira uma mancha preta).
 const THROWN_SCORCH: float = 0.5
+## Giro (rad/s) com que o que quebrou tomba.
+const TOPPLE_SPIN: float = 1.6
+## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
+const SPREAD_BURN_REACH: float = 1.5
+## Árvores queimadas que seguem em chamas ao mesmo tempo e por quanto tempo (s, mínimo e máximo).
+const MAX_TREE_FIRES: int = 24
+const TREE_FIRE_SECONDS: Vector2 = Vector2(10.0, 22.0)
 const ORIGIN_X: int = 3
 const ORIGIN_Z: int = 11
 const HIDDEN: Transform3D = Transform3D(
@@ -50,6 +57,7 @@ var _damage_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _unprepared_kinds: Array = WildsFlora.Kind.values()
 var _jobs: FrameJobs = FrameJobs.new()
+var _tree_fires: int = 0
 var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.TREE: _hit_tree,
 	WildsFloraBreaker.Sort.SHRUB: _hit_shrub,
@@ -84,9 +92,20 @@ func _process(_delta: float) -> void:
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var fire_reach: float = _fire_reach_of(impact, context)
-	var reach: float = maxf(impact.radius, fire_reach)
-	var hit: WildsFloraHit = WildsFloraHit.new(impact, fire_reach)
-	var area: Rect2 = _reach_area(impact, reach)
+
+	_queue_hit(WildsFloraHit.new(impact, fire_reach), maxf(impact.radius, fire_reach))
+
+
+## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
+## pé em cima dela: a árvore vira tronco preto em chamas, a moita some (verde em chão preto, não).
+func burn_at(world_point: Vector3) -> void:
+	var flames: Impact = Impact.new(world_point, Vector3.DOWN, SPREAD_BURN_REACH, 0.0)
+
+	_queue_hit(WildsFloraHit.new(flames, SPREAD_BURN_REACH), SPREAD_BURN_REACH)
+
+
+func _queue_hit(hit: WildsFloraHit, reach: float) -> void:
+	var area: Rect2 = _reach_area(hit.impact, reach)
 
 	for view in streamer.views_in(area):
 		_jobs.push(_hit_chunk.bind(view, hit, reach, area))
@@ -178,17 +197,33 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
 	var energy: float = hit.energy_on(placed, _height_of(kind, placed))
 	var resistance: float = RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.TREE]
+	var is_uprooted: bool = energy > resistance * UPROOT_SHARE and not hit.impact.is_cut()
 
-	if energy > resistance * UPROOT_SHARE and not hit.impact.is_cut():
-		_set_damage(content, key, index, Damage.GONE)
-		_throw(WildsFloraBreaker.whole(kind), placed, kind, hit)
-		_drop_fruit(placed, kind)
-	elif energy > resistance:
-		_set_damage(content, key, index, Damage.STUMP)
-		_throw(WildsFloraBreaker.whole(kind), placed, kind, hit)
-		_drop_fruit(placed, kind)
-	elif hit.burns(placed.origin):
+	if energy <= resistance and not hit.burns(placed.origin):
+		return
+
+	if energy <= resistance:
 		_set_damage(content, key, index, Damage.CHARRED)
+		_keep_burning(self, placed, kind, hit)
+
+		return
+
+	_set_damage(content, key, index, Damage.GONE if is_uprooted else Damage.STUMP)
+	_throw_tree(placed, kind, hit)
+	_drop_fruit(placed, kind)
+
+
+## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
+## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
+func _throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
+	var is_burning: bool = hit.burns(placed.origin)
+	var mesh: Mesh = WildsFloraBreaker.bark(kind) if is_burning else WildsFloraBreaker.whole(kind)
+	var piece: BreakablePiece = _throw(mesh, placed, kind, hit)
+
+	if is_burning:
+		piece.scorch(1.0)
+
+	_keep_burning(piece, placed, kind, hit)
 
 
 func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
@@ -296,19 +331,47 @@ func _left_standing(damage: Damage, placed: Transform3D) -> Transform3D:
 
 
 ## Peça solta da planta (malha do modelo em placed, do mundo) jogada pelo golpe; fogo deixa preta.
-func _throw(mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
+func _throw(
+	mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> BreakablePiece:
 	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
 		WildsFloraBreaker.sort_of(kind)
 	]
 	var piece: BreakablePiece = WildsFloraBreaker.make_piece(mesh, placed, substance, self)
+	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
+	var velocity: Vector3 = hit.fling_velocity(
+		center, hit.energy_on(placed, _height_of(kind, placed))
+	)
 
-	piece.take_impact(hit.impact)
-
-	if not piece.is_loose:
-		piece.break_free()
+	piece.break_free()
+	piece.linear_velocity = velocity
+	# Tomba para onde voa: o topo vai na frente.
+	piece.angular_velocity = (
+		Vector3.UP.cross(Vector3(velocity.x, 0.0, velocity.z).normalized()) * (TOPPLE_SPIN)
+	)
 
 	if hit.burns(placed.origin):
 		piece.scorch(THROWN_SCORCH)
+
+	return piece
+
+
+## Árvore no fogo da magia (de pé, queimada, ou voando e caída) segue em chamas por um tempo,
+## presa a parent (este nó ou a peça solta); no máximo MAX_TREE_FIRES de uma vez.
+func _keep_burning(
+	parent: Node3D, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> void:
+	var seconds: float = 0.0
+	var fire: WildsTreeFire = null
+
+	if not hit.burns(placed.origin) or _tree_fires >= MAX_TREE_FIRES:
+		return
+
+	_random.seed = hash(placed.origin)
+	seconds = _random.randf_range(TREE_FIRE_SECONDS.x, TREE_FIRE_SECONDS.y)
+	fire = WildsTreeFire.light(parent, placed.origin, _height_of(kind, placed), seconds)
+	_tree_fires += 1
+	fire.tree_exited.connect(func() -> void: _tree_fires -= 1)
 
 
 ## A fruta da árvore ou moita que quebrou cai solta em volta da copa.
