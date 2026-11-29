@@ -121,3 +121,10 @@ func test_the_crosshair_shows_only_while_charging_an_aimed_spell() -> void:
 	_wheel.release_cast()
 
 	assert_false(crosshair.visible, "gone once the spell is out")
+
+
+func test_every_spell_in_the_wheel_has_its_own_symbol() -> void:
+	assert_eq(_wheel.spell_icons.size(), _wheel.spells.size())
+
+	for icon in _wheel.spell_icons:
+		assert_not_null(icon)
