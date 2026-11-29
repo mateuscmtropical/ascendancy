@@ -50,6 +50,8 @@ func test_explosion_charge_lights_both_hands_and_cancel_puts_them_out() -> void:
 
 	assert_true(hand_charge.is_glowing())
 	assert_eq(_lit_glows(hand_charge).size(), 2)
+	# Lido logo depois de o esqueleto assentar: a física pode mover o corpo antes do quadro seguinte.
+	await model.posed
 	assert_almost_eq(
 		hand_charge._glows[0].global_position.distance_to(model.hand_point(&"hand_l")), 0.0, 0.01
 	)
