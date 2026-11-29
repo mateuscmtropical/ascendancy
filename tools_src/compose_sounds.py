@@ -323,59 +323,129 @@ def debris_stone(generator: np.random.Generator) -> np.ndarray:
 DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood": break_wood, "break_stone": break_stone, "debris_wood": debris_wood, "debris_stone": debris_stone}
 
 
+# ---------- spells: weight comes from layers ----------
+# Every spell hit stacks a sub-bass drop (30-60 Hz, felt more than heard), a short mid crack that gives the attack,
+# a push of air, a tail of crackles or debris and an outdoor reverb, then a soft saturation that packs the layers
+# together so a hit sounds dense instead of thin. Casts and charges peak lower and end sooner than the hits.
+HIT_PEAK = PEAK
+CAST_PEAK = 0.71  # -3 dBFS
+CHARGE_PEAK = 0.6  # -4.4 dBFS
+
+
+def sub_drop(seconds: float, start_hz: float, end_hz: float, time_constant: float) -> np.ndarray:
+    """Sub-bass thump: a sine falling in pitch with a 3 ms attack, so the speaker pushes instead of clicking."""
+    return sweep(start_hz, end_hz, seconds) * decay(seconds, time_constant) * np.minimum(1.0, timeline(seconds) / 0.003)
+
+
+def snap(length: int, low: float, high: float, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
+    """Mid crack of the attack: a very short band of noise over an even shorter brighter tick."""
+    return burst(length, low, high, 0.012, generator, delay) + 0.7 * burst(length, high * 0.5, high * 2.0, 0.003, generator, delay)
+
+
+def air_push(length: int, low: float, high: float, rise: float, time_constant: float, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
+    """Whoosh of displaced air: filtered noise swelling for rise seconds and then dying out."""
+    time = np.arange(length - delay) / RATE
+    envelope = np.minimum(1.0, time / rise) * np.exp(-np.maximum(time - rise, 0.0) / time_constant)
+    sound = np.zeros(length)
+    sound[delay:] = shaped_noise(length - delay, band(low, high, 2.0), generator) * envelope
+
+    return sound
+
+
+def saturated(sound: np.ndarray, drive: float) -> np.ndarray:
+    """Soft tanh saturation: tames the peaks and lifts the body of the layers (denser, louder at the same peak)."""
+    level = np.abs(sound).max() + 1e-9
+
+    return np.tanh(drive * sound / level) / np.tanh(drive)
+
+
+def outdoor_reverb(sound: np.ndarray, seconds: float, brightness: float, mix: float, generator: np.random.Generator, loop: bool = False) -> np.ndarray:
+    """Open-air tail: convolution with filtered noise decaying 60 dB over seconds, after a short pre-delay (the
+    first reflection off the ground and the hills). The sound grows by the tail; a loop wraps it around instead."""
+    tail = int(seconds * RATE)
+    pre_delay = int(0.018 * RATE)
+    response = np.zeros(tail)
+    response[pre_delay:] = shaped_noise(tail - pre_delay, band(90.0, brightness, 1.5), generator) * decay((tail - pre_delay) / RATE, seconds / 6.9)
+    size = len(sound) if loop else len(sound) + tail
+    wet = np.fft.irfft(np.fft.rfft(sound, size) * np.fft.rfft(response, size), size)
+    dry = np.zeros(size)
+    dry[:len(sound)] = sound
+
+    return dry + mix * wet / (np.abs(wet).max() + 1e-9) * np.abs(sound).max()
+
+
 BOOM_VARIANTS = 3
 # Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
 STRIKE_FALL = 0.24
 SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850}
 SLASH_VARIANTS = 3
+STRIKE_VARIANTS = 3
 
 
 def explosion_charge() -> np.ndarray:
     """Power gathering for the explosion spell (3 s, stopped by the game at release): a hum rising an octave with
-    its fifth, a pulse speeding up and a bright shimmer swelling on top, louder all the way."""
+    its fifth over a sub drone and a rumble that grow, a pulse speeding up and a bright shimmer swelling on top."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_charge"])
     seconds = 3.0
     time = timeline(seconds)
+    length = len(time)
     progress = time / seconds
     hum = sweep(110.0, 220.0, seconds) + 0.5 * sweep(165.0, 330.0, seconds) + 0.25 * sweep(55.0, 110.0, seconds)
+    drone = sweep(38.0, 55.0, seconds)
+    rumble = shaped_noise(length, band(40.0, 220.0, 2.0), generator)
     pulse_rate = 3.0 + 13.0 * progress ** 1.5
     pulse = 0.65 + 0.35 * np.sin(2.0 * np.pi * np.cumsum(pulse_rate) / RATE)
-    shimmer = shaped_noise(len(time), band(3000.0, 9000.0, 3.0), generator) * progress ** 2.0
+    shimmer = shaped_noise(length, band(3000.0, 9000.0, 3.0), generator) * progress ** 2.0
     swell = 0.15 + 0.85 * progress ** 1.3
+    gathered = saturated((hum * pulse + 0.7 * drone + 0.5 * rumble * progress + 0.35 * shimmer) * swell, 1.6)
 
-    return normalized(fade_edges((hum * pulse + 0.35 * shimmer) * swell, 0.15, 0.01))
+    return normalized(fade_edges(gathered, 0.15, 0.01), CHARGE_PEAK)
 
 
 def explosion_boom(variant: int) -> np.ndarray:
-    """The blast: a sharp crack, a sub-bass punch dropping in pitch, a long rumble and debris raining down; the game
-    plays it louder and lower the stronger the spell."""
+    """The blast (~8 s): a sharp crack and a punch over a sub-bass drop, the pressure wave of air, a long rumble
+    and roar, then debris raining down and crackling, all in a wide outdoor reverb. The game plays it louder the
+    stronger the spell."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom"] + variant)
-    length = int(4.5 * RATE)
-    crack = burst(length, 400.0, 8000.0, 0.025, generator)
-    punch = sweep(generator.uniform(55.0, 65.0), 24.0, length / RATE) * decay(length / RATE, 0.7)
+    seconds = 5.0
+    length = int(seconds * RATE)
+    sub = sub_drop(seconds, generator.uniform(52.0, 60.0), 26.0, 0.9)
+    punch = sub_drop(seconds, 150.0, 45.0, 0.07)
+    crack = snap(length, 900.0, 7000.0, generator)
+    pressure = air_push(length, 300.0, 4500.0, 0.06, 0.45, generator)
     rumble = burst(length, 25.0, 260.0, 1.4, generator, int(0.02 * RATE))
-    roar = burst(length, 150.0, 1500.0, 0.5, generator, int(0.01 * RATE))
-    rain = scattered(length, 26, 0.5, 3.6, stone_clack, generator)
+    roar = burst(length, 150.0, 1500.0, 0.6, generator, int(0.01 * RATE))
+    rain = scattered(length, 40, 0.4, 4.4, stone_clack, generator)
+    sizzle = crackle(length, 120.0, 1.3, generator, int(0.15 * RATE))
+    blast = saturated(1.0 * sub + 0.8 * punch + 0.9 * crack + 0.5 * pressure + 0.8 * rumble + 0.45 * roar, 2.4)
+    layered = blast + 0.3 * rain + 0.15 * sizzle
 
-    return normalized(fade_edges(0.8 * crack + 1.0 * punch + 0.9 * rumble + 0.45 * roar + 0.35 * rain, 0.001, 0.4))
+    return normalized(fade_edges(outdoor_reverb(layered, 3.2, 3500.0, 0.5, generator), 0.001, 0.6), HIT_PEAK)
 
 
-def explosion_strike() -> np.ndarray:
-    """Lava bolt falling from the sky on release (1.6 s): a hiss and a whistle diving in pitch for STRIKE_FALL
-    seconds, then a sharp electric crack with a deep thump and molten sizzling crackles fading out."""
-    generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"])
-    seconds = 1.6
+def explosion_strike(variant: int) -> np.ndarray:
+    """Lava bolt falling from the sky on release (~4 s): a hiss and a whistle diving in pitch for STRIKE_FALL
+    seconds, then a thunder-like crack with an electric buzz over a sub thump, and molten sizzling fading out in
+    the reverb."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"] + variant)
+    seconds = 1.8
     length = int(seconds * RATE)
     fall = int(STRIKE_FALL * RATE)
+    after = seconds - STRIKE_FALL
     progress = np.clip(timeline(seconds) / STRIKE_FALL, 0.0, 1.0)
     dive = np.where(progress < 1.0, progress ** 2.0, 0.0)
     hiss = shaped_noise(length, band(2500.0, 9000.0, 2.0), generator) * dive
-    whistle = sweep(2400.0, 260.0, seconds) * dive
-    crack = burst(length, 1800.0, 12000.0, 0.035, generator, fall)
-    thump = delayed(length, thud(seconds, 48.0, 0.35), fall)
-    sizzle = crackle(length, 60.0, 0.5, generator, fall)
+    whistle = sweep(generator.uniform(2200.0, 2600.0), 260.0, seconds) * dive
+    crack = snap(length, 1500.0, 10000.0, generator, fall)
+    zap_hz = generator.uniform(90.0, 120.0)
+    zap = delayed(length, np.sign(sweep(zap_hz, zap_hz * 0.6, after)) * decay(after, 0.09), fall)
+    thump = delayed(length, sub_drop(after, generator.uniform(48.0, 56.0), 28.0, 0.5), fall)
+    punch = delayed(length, sub_drop(after, 180.0, 55.0, 0.05), fall)
+    sizzle = crackle(length, 80.0, 0.6, generator, fall)
+    hit = saturated(1.0 * crack + 0.25 * zap + 1.0 * thump + 0.6 * punch, 2.2)
+    layered = 0.45 * hiss + 0.3 * whistle + hit + 0.25 * sizzle
 
-    return normalized(fade_edges(0.45 * hiss + 0.3 * whistle + 1.0 * crack + 0.9 * thump + 0.4 * sizzle, 0.01, 0.2))
+    return normalized(fade_edges(outdoor_reverb(layered, 2.2, 5000.0, 0.4, generator), 0.01, 0.4), HIT_PEAK)
 
 
 def fire_loop() -> np.ndarray:
@@ -394,32 +464,40 @@ def fire_loop() -> np.ndarray:
 
 def cleave_charge() -> np.ndarray:
     """Blade of air gathering for the line cut (2 s, stopped by the game at release): a thin metallic whine rising
-    two octaves over a soft wind that tightens, louder all the way."""
+    two octaves over a low hum and a wind that tightens and flutters faster, louder all the way."""
     generator = np.random.default_rng(SEED_BY_SPELL["cleave_charge"])
     seconds = 2.0
     time = timeline(seconds)
     progress = time / seconds
     whine = sweep(440.0, 1760.0, seconds) + 0.4 * sweep(660.0, 2640.0, seconds)
+    hum = sweep(70.0, 140.0, seconds)
     wind = shaped_noise(len(time), band(600.0, 4000.0, 2.0), generator)
+    flutter = 0.7 + 0.3 * np.sin(2.0 * np.pi * np.cumsum(6.0 + 18.0 * progress) / RATE)
     swell = 0.1 + 0.9 * progress ** 1.5
+    gathered = saturated((0.5 * whine * progress + 0.6 * wind * flutter + 0.45 * hum) * swell, 1.5)
 
-    return normalized(fade_edges((0.5 * whine * progress + 0.6 * wind) * swell, 0.1, 0.01))
+    return normalized(fade_edges(gathered, 0.1, 0.01), CHARGE_PEAK)
 
 
 def cleave_slash(variant: int) -> np.ndarray:
-    """The cut: a ringing metallic shing over a fast tearing whoosh, then earth splitting and a low thud as the cut
-    side drops; the game plays it louder and lower the stronger the spell."""
+    """The cut (~4.5 s): a hard crack and a sub thump as the blade leaves, a ringing metallic shing over a tearing
+    whoosh of air, earth splitting and a low thud as the cut side drops, rubble, all in an outdoor reverb. The game
+    plays it louder the stronger the spell."""
     generator = np.random.default_rng(SEED_BY_SPELL["cleave_slash"] + variant)
-    length = int(2.6 * RATE)
-    seconds = length / RATE
+    seconds = 2.6
+    length = int(seconds * RATE)
     ring_hz = generator.uniform(2300.0, 2700.0)
     ring = (sweep(ring_hz, ring_hz * 0.92, seconds) + 0.5 * sweep(ring_hz * 1.51, ring_hz * 1.4, seconds)) * decay(seconds, 0.35)
-    whoosh = burst(length, 800.0, 7000.0, 0.12, generator)
+    crack = snap(length, 1200.0, 6000.0, generator)
+    sub = sub_drop(seconds, generator.uniform(55.0, 62.0), 32.0, 0.35)
+    whoosh = air_push(length, 800.0, 7000.0, 0.02, 0.14, generator)
     split = burst(length, 120.0, 1800.0, 0.3, generator, int(0.18 * RATE))
-    thud = sweep(70.0, 35.0, seconds) * decay(seconds, 0.4)
-    rubble = scattered(length, 14, 0.4, 2.0, stone_clack, generator)
+    drop = delayed(length, sub_drop(seconds, 70.0, 35.0, 0.4), int(0.25 * RATE))
+    rubble = scattered(length, 16, 0.4, 2.2, stone_clack, generator)
+    hit = saturated(0.8 * crack + 0.9 * sub + 0.8 * whoosh + 0.6 * split + 0.8 * drop, 2.0)
+    layered = hit + 0.45 * ring + 0.3 * rubble
 
-    return normalized(fade_edges(0.55 * ring + 0.8 * whoosh + 0.6 * split + 0.7 * delayed(length, thud, int(0.25 * RATE)) + 0.3 * rubble, 0.001, 0.3))
+    return normalized(fade_edges(outdoor_reverb(layered, 2.0, 5000.0, 0.35, generator), 0.001, 0.4), HIT_PEAK)
 
 
 SEED_BY_SPELL["fireball_charge"] = 860
@@ -431,35 +509,40 @@ FIREBALL_BOOM_VARIANTS = 3
 
 def fireball_charge() -> np.ndarray:
     """Fireball held in the hands (seamless 3 s loop, the game raises its volume with the charge): a low burning
-    roar with a slow breath, a soft hum in whole cycles of the loop and dry crackles of flame."""
+    roar with a slow breath over a sub hum, a soft hum and dry crackles of flame, in whole cycles of the loop."""
     generator = np.random.default_rng(SEED_BY_SPELL["fireball_charge"])
     seconds = 3.0
     length = int(seconds * RATE)
     phase = np.arange(length) / length * 2.0 * np.pi
     roar = shaped_noise(length, band(70.0, 700.0, 2.0), generator) * slow_swell(length, (3, 5, 7), 0.45, generator)
     hum = np.sin(phase * 330.0) + 0.5 * np.sin(phase * 495.0) + 0.3 * np.sin(phase * 165.0)
+    sub = np.sin(phase * 150.0) * slow_swell(length, (2, 3), 0.4, generator)
     flutter = slow_swell(length, (24, 31), 0.5, generator)
     crackles = np.zeros(length)
 
-    for index in range(90):
+    for index in range(110):
         pop = burst(int(0.04 * RATE), 1200.0, 6000.0, generator.uniform(0.002, 0.006), generator)
         add_wrapped(crackles, pop * generator.uniform(0.2, 1.0), int(generator.uniform(0, length)))
 
-    return normalized(0.7 * roar * flutter + 0.18 * hum + 0.45 * crackles, 0.8)
+    burning = saturated(0.7 * roar * flutter + 0.18 * hum + 0.4 * sub, 1.6) + 0.45 * crackles
+
+    return normalized(outdoor_reverb(burning, 0.8, 4000.0, 0.25, generator, loop=True), CHARGE_PEAK)
 
 
 def fireball_throw(variant: int) -> np.ndarray:
-    """The ball leaving the hands: a fast rising whoosh of burning air that flutters as it passes and trails off."""
+    """The ball leaving the hands (~1.8 s): a low ignition fwoomp and a pop, then a fast rising whoosh of burning
+    air that flutters as it passes and trails off into the reverb."""
     generator = np.random.default_rng(SEED_BY_SPELL["fireball_throw"] + variant)
     seconds = 0.9
     length = int(seconds * RATE)
-    time = timeline(seconds)
-    swell = np.minimum(1.0, time / 0.07) * np.exp(-np.maximum(time - 0.07, 0.0) / 0.22)
-    whoosh = shaped_noise(length, band(300.0, 3500.0, 2.0), generator) * swell
-    roar = shaped_noise(length, band(90.0, 600.0, 2.0), generator) * swell
+    whoosh = air_push(length, 300.0, 3500.0, 0.07, 0.22, generator)
+    roar = air_push(length, 90.0, 600.0, 0.05, 0.2, generator)
+    fwoomp = sub_drop(seconds, generator.uniform(85.0, 100.0), 50.0, 0.12)
+    pop = snap(length, 900.0, 5000.0, generator)
     flutter = 0.6 + 0.4 * np.sin(2.0 * np.pi * np.cumsum(np.linspace(38.0, 18.0, length)) / RATE)
+    thrown = saturated((0.8 * whoosh + 0.7 * roar) * flutter + 0.8 * fwoomp + 0.35 * pop, 1.8)
 
-    return normalized(fade_edges((0.8 * whoosh + 0.7 * roar) * flutter, 0.005, 0.2))
+    return normalized(fade_edges(outdoor_reverb(thrown, 0.9, 4000.0, 0.25, generator), 0.002, 0.3), CAST_PEAK)
 
 
 def flame_pop(length: int, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
@@ -468,18 +551,22 @@ def flame_pop(length: int, generator: np.random.Generator, delay: int = 0) -> np
 
 
 def fireball_boom(variant: int) -> np.ndarray:
-    """The fireball bursting: a sharp crack, a short punch dropping in pitch, a quick roar of flame and a few
-    crackles and bits falling; much shorter and tighter than the explosion spell."""
+    """The fireball bursting (~4 s): a sharp crack and a punch over a sub drop, a fwoosh of flame pushing the air,
+    a quick roar, crackles and bits falling, in an outdoor reverb; shorter and tighter than the explosion spell."""
     generator = np.random.default_rng(SEED_BY_SPELL["fireball_boom"] + variant)
-    length = int(1.8 * RATE)
-    seconds = length / RATE
-    crack = burst(length, 600.0, 9000.0, 0.012, generator)
-    punch = sweep(generator.uniform(95.0, 110.0), 38.0, seconds) * decay(seconds, 0.18)
-    roar = burst(length, 120.0, 2200.0, 0.35, generator, int(0.008 * RATE))
-    crackles = scattered(length, 18, 0.05, 1.2, flame_pop, generator)
-    rain = scattered(length, 6, 0.3, 1.4, stone_clack, generator)
+    seconds = 2.2
+    length = int(seconds * RATE)
+    crack = snap(length, 700.0, 8000.0, generator)
+    sub = sub_drop(seconds, generator.uniform(62.0, 72.0), 32.0, 0.35)
+    punch = sub_drop(seconds, generator.uniform(150.0, 170.0), 50.0, 0.06)
+    fwoosh = air_push(length, 250.0, 3000.0, 0.04, 0.3, generator)
+    roar = burst(length, 120.0, 2200.0, 0.4, generator, int(0.008 * RATE))
+    crackles = scattered(length, 28, 0.05, 1.6, flame_pop, generator)
+    rain = scattered(length, 8, 0.3, 1.6, stone_clack, generator)
+    hit = saturated(0.9 * crack + 1.0 * sub + 0.8 * punch + 0.6 * fwoosh + 0.7 * roar, 2.2)
+    layered = hit + 0.3 * crackles + 0.2 * rain
 
-    return normalized(fade_edges(0.9 * crack + 1.0 * punch + 0.75 * roar + 0.35 * crackles + 0.2 * rain, 0.001, 0.3))
+    return normalized(fade_edges(outdoor_reverb(layered, 1.8, 4500.0, 0.4, generator), 0.001, 0.4), HIT_PEAK)
 
 
 def church_bell() -> np.ndarray:
@@ -613,7 +700,7 @@ SOUNDS = {
     **{f"{kind}_{variant}": (lambda kind=kind, variant=variant: destruction(kind, variant)) for kind in SEED_BY_DESTRUCTION for variant in range(1, DESTRUCTION_VARIANTS + 1)},
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_charge": explosion_charge,
-    "explosion_strike": explosion_strike,
+    **{f"explosion_strike_{variant}": (lambda variant=variant: explosion_strike(variant)) for variant in range(1, STRIKE_VARIANTS + 1)},
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
     "cleave_charge": cleave_charge,
     "fire_loop": fire_loop,
@@ -638,6 +725,7 @@ RANDOMIZERS = {
     **{kind: (DESTRUCTION_VARIANTS, 1.08, 2.0) for kind in SEED_BY_DESTRUCTION},
     "explosion_boom": (BOOM_VARIANTS, 1.04, 1.0),
     "cleave_slash": (SLASH_VARIANTS, 1.05, 1.0),
+    "explosion_strike": (STRIKE_VARIANTS, 1.05, 1.0),
     "fireball_throw": (THROW_VARIANTS, 1.08, 1.5),
     "fireball_boom": (FIREBALL_BOOM_VARIANTS, 1.06, 1.0),
 }
