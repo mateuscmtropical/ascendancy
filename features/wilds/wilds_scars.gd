@@ -8,6 +8,8 @@ extends Node3D
 ## wilds_ground.gdshader) e a colisão dele afunda por baixo; pedaço que volta à cena recebe tudo de
 ## novo. Explosão que encosta num chão de cratera junta os dois num maior (com o estrago e o fogo
 ## de antes); chão sarado sai, e no máximo MAX_SCARS ficam vivos (falta lugar, sai o mais quieto).
+## A grama alta (grass) lê o estrago de cada chão. Perto de onde a cena fixa tem o próprio chão (a
+## cidade e o campo de ruínas do hub, recortes da WildsClearing) não abre chão de cratera.
 
 ## Quanto o chão de cratera passa do alcance do fogo da explosão: o fogo que se espalha morre
 ## antes de chegar na borda.
@@ -24,6 +26,8 @@ const CELL: float = WildsChunk.CELL
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 
 @export var streamer: WildsStreamer
+## Grama alta do mundo gerado (null sem ela).
+var grass: WildsGrass
 
 ## Quem fica de fora do queimado e do fogo (a conjuradora) e a folga em volta, como no BlastGround.
 var keep_clear_of: Node3D
@@ -111,7 +115,7 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	if touched.size() == 1 and touched[0].rect.encloses(_ignition_area(center, fireball)):
 		return touched[0]
 
-	if merged.size.x > MAX_SIDE:
+	if merged.size.x > MAX_SIDE or _touches_fixed_scene(merged):
 		return _scar_at(center)
 
 	scar = WildsScar.create(merged, _views)
@@ -153,6 +157,10 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 		_close_scar(old)
 
 	_scars.append(scar)
+
+	if grass:
+		grass.lay_on_ground(scar.rect, scar.ground)
+
 	scar.last_damage_msec = Time.get_ticks_msec()
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
 	_make_room(scar)
@@ -167,6 +175,10 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 ## e o chão dos pedaços voltam.
 func _close_scar(scar: WildsScar) -> void:
 	_scars.erase(scar)
+
+	if grass:
+		grass.lift_off_ground(scar.rect)
+
 	scar.restore_flora()
 	scar.fire.restore()
 	remove_child(scar)
@@ -205,6 +217,16 @@ func _scar_at(world_point: Vector3) -> WildsScar:
 			return scar
 
 	return null
+
+
+func _touches_fixed_scene(area: Rect2) -> bool:
+	var clearing: WildsClearing = streamer.terrain.clearing
+
+	for cutout in clearing.cutout_rects if clearing else []:
+		if cutout.intersects(area):
+			return true
+
+	return false
 
 
 func _is_fixed_ground_at(world_point: Vector3) -> bool:

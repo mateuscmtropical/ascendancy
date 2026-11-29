@@ -68,7 +68,13 @@ static func rules() -> Dictionary[Kind, WildsFloraRule]:
 
 
 static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
-	var planter: WildsFlora = WildsFlora.new(chunk, terrain)
+	var chunk_area: Rect2 = chunk.area()
+	var planter: WildsFlora
+
+	if terrain.is_area_cleared(chunk_area):
+		return
+
+	planter = WildsFlora.new(chunk, terrain)
 
 	for kind: Kind in rules():
 		planter.scatter_kind(kind)
@@ -263,6 +269,9 @@ func _plant(
 	var size: Vector3
 
 	if not Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE).has_point(spot):
+		return
+
+	if _terrain.is_cleared(world.x, world.y):
 		return
 
 	height = _chunk.height_at(world.x, world.y)

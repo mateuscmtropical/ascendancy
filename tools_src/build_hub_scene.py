@@ -428,7 +428,6 @@ def add_kit_collider(scene: SceneWriter, node_path: str, model_name: str) -> Non
 
 def add_materials(scene: SceneWriter) -> None:
     rock = scene.external_id("Texture2D", "res://art/town/textures/T_RockTrim_BaseColor.png")
-    lawn = scene.external_id("Texture2D", "res://art/town/textures/T_Lawn_BaseColor.png")
 
     scene.add_sub_resource(f'''
 [sub_resource type="StandardMaterial3D" id="wall_material"]
@@ -437,24 +436,15 @@ albedo_texture = ExtResource("{rock}")
 uv1_scale = Vector3(0.25, 0.25, 0.25)
 uv1_triplanar = true
 uv1_world_triplanar = true''')
-    scene.add_sub_resource(f'''
-[sub_resource type="StandardMaterial3D" id="countryside_material"]
-albedo_color = Color(0.9, 0.95, 0.85, 1)
-albedo_texture = ExtResource("{lawn}")
-roughness = 1.0
-uv1_scale = Vector3(0.05, 0.05, 0.05)
-uv1_triplanar = true
-uv1_world_triplanar = true''')
 
 
-COUNTRYSIDE_HALF = 250.0
-GROUND_COLLISION_HALF = 1000.0
-OCCLUDER_GROUND_HALF = 140.0  # a cidade e a fazenda; além disto só campo plano
 OCCLUDER_GROUND_THICKNESS = 0.1
 OCCLUDER_INSET = 0.35  # oclusor por dentro das paredes da casa (o contorno e os beirais ficam de fora)
 OCCLUDER_FRONT_SETBACK = 0.4  # atrás da fachada: varandas e portas recuadas
 OCCLUDER_WALL_SHARE = 0.55  # até o beiral; o telhado inclinado não tampa nada
+WALL_OCCLUDER_INSET = 0.15  # oclusor por dentro do muro de pedra da cidade
 GROUND_COLLISION_DEPTH = 1.0
+WILDS_SHADOW_RADIUS = 1  # sombra do sol da vila vai até 60 m; 1 anel (64–128 m) já cobre tudo
 
 
 def add_occluder(scene: SceneWriter, name: str, center: tuple, size: tuple, yaw: float = 0.0) -> None:
@@ -481,35 +471,36 @@ def add_house_occluder(scene: SceneWriter, index: int, lot: dict) -> None:
     add_occluder(scene, f"House{index:03d}", lot_to_world(lot, local_center), (width, height, depth), lot["rotation"])
 
 
-def rectangles_minus(holes: list, half: float) -> list:
-    """Rectangles ((x, z) min, max) covering the square of half size `half` around the origin minus the holes
+def rectangles_minus(holes: list, minimum: tuple, maximum: tuple) -> list:
+    """Rectangles ((x, z) min, max) covering minimum..maximum minus the holes
     (axis-aligned, not overlapping): strips cut at every hole edge along x, each split around the holes crossing it."""
-    edges = sorted({-half, half, *(hole[0][0] for hole in holes), *(hole[1][0] for hole in holes)})
+    edges = sorted({minimum[0], maximum[0], *(hole[0][0] for hole in holes), *(hole[1][0] for hole in holes)})
+    edges = [edge for edge in edges if minimum[0] <= edge <= maximum[0]]
     strips = list(zip(edges, edges[1:]))
     rectangles = []
 
     for left, right in strips:
-        crossing = sorted((hole[0][1], hole[1][1]) for hole in holes if hole[0][0] <= left and right <= hole[1][0])
-        starts = [-half] + [top for _, top in crossing]
-        ends = [bottom for bottom, _ in crossing] + [half]
+        crossing = sorted(
+            (max(hole[0][1], minimum[1]), min(hole[1][1], maximum[1]))
+            for hole in holes
+            if hole[0][0] <= left and right <= hole[1][0] and hole[1][1] > minimum[1] and hole[0][1] < maximum[1]
+        )
+        starts = [minimum[1]] + [top for _, top in crossing]
+        ends = [bottom for bottom, _ in crossing] + [maximum[1]]
         rectangles += [((left, start), (right, end)) for start, end in zip(starts, ends) if end > start]
 
     return rectangles
 
 
-def ground_holes() -> list:
-    """Where the flat ground stops: the crypt stair and the blast ground of the ruins field (it digs its own craters)."""
-    x, z = RUINS_FIELD
-
-    return [CRYPT_SHAFT_HOLE, ((x - RUINS_GROUND_HALF, z - RUINS_GROUND_HALF), (x + RUINS_GROUND_HALF, z + RUINS_GROUND_HALF))]
-
-
 def add_ground(scene: SceneWriter) -> None:
-    """Streets, curbed pavements and raised beds come modelled from build_ground.py; here the floor under them, out to
-    the horizon: countryside planes and collision slabs around the holes (ground_holes: crypt stair, ruins blast ground)."""
+    """Streets, curbed pavements and raised beds come modelled from build_ground.py; here the collision and ground
+    occluders cover only the walled city (minus the crypt stair hole). Outside the walls the generated wilds supply
+    the terrain and collision seamlessly (with cutouts in WildsClearing)."""
+    city_slabs = rectangles_minus([CRYPT_SHAFT_HOLE], CITY_MIN, CITY_MAX)
+
     scene.add_node("Ground", ".", "StaticBody3D", groups=[NAVIGATION_SOURCE_GROUP])
 
-    for index, (minimum, maximum) in enumerate(rectangles_minus(ground_holes(), GROUND_COLLISION_HALF)):
+    for index, (minimum, maximum) in enumerate(city_slabs):
         size = (maximum[0] - minimum[0], GROUND_COLLISION_DEPTH, maximum[1] - minimum[1])
         center = ((minimum[0] + maximum[0]) / 2.0, -STREET_DROP - GROUND_COLLISION_DEPTH / 2.0, (minimum[1] + maximum[1]) / 2.0)
         scene.add_sub_resource(f'''
@@ -517,19 +508,12 @@ def add_ground(scene: SceneWriter) -> None:
 size = {vector(*size)}''')
         scene.add_node(f"Collision{index}", "Ground", "CollisionShape3D", properties={"position": vector(*center), "shape": f'SubResource("ground_shape_{index}")'})
 
-    for index, (minimum, maximum) in enumerate(rectangles_minus(ground_holes(), COUNTRYSIDE_HALF)):
-        scene.add_sub_resource(f'''
-[sub_resource type="PlaneMesh" id="countryside_mesh_{index}"]
-material = SubResource("countryside_material")
-size = Vector2({maximum[0] - minimum[0]:.3f}, {maximum[1] - minimum[1]:.3f})''')
-        scene.add_node(f"Countryside{index}", "Ground", "MeshInstance3D", properties={"position": vector((minimum[0] + maximum[0]) / 2.0, -STREET_DROP - 0.03, (minimum[1] + maximum[1]) / 2.0), "mesh": f'SubResource("countryside_mesh_{index}")'})
-
     place(scene, "City", "Ground", "res://art/town/ground.gltf", (0, 0, 0))
 
-    # Chão como oclusor, com o furo da escada da cripta: de baixo a cidade não é desenhada, de cima a cripta.
+    # Chão como oclusor só sob a cidade murada (com o furo da escada da cripta): de baixo a cidade não é desenhada, de cima a cripta.
     scene.add_node("Occluders", ".", "Node3D")
 
-    for index, (minimum, maximum) in enumerate(rectangles_minus([CRYPT_SHAFT_HOLE], OCCLUDER_GROUND_HALF)):
+    for index, (minimum, maximum) in enumerate(city_slabs):
         size = (maximum[0] - minimum[0], OCCLUDER_GROUND_THICKNESS, maximum[1] - minimum[1])
         center = ((minimum[0] + maximum[0]) / 2.0, -STREET_DROP - OCCLUDER_GROUND_THICKNESS / 2.0 - 0.02, (minimum[1] + maximum[1]) / 2.0)
         add_occluder(scene, f"Ground{index}", center, size)
@@ -541,15 +525,20 @@ def grounded(x: float, z: float) -> tuple:
 
 
 def add_town_wall(scene: SceneWriter) -> None:
-    """Stone wall around the city: closes the street ends and keeps the player inside; the farm lane leaves through
-    a gap in the east wall into the fenced fields."""
+    """Stone wall around the city: open at both ends of the main avenue (AVENUE_Z) and at the farm lane gate
+    (FARM_GATE_Z), grounded at -STREET_DROP to meet the wilds terrain cleanly."""
     thickness = TOWN_WALL_THICKNESS
-    height = 4.5
+    wall_bottom = -STREET_DROP
+    wall_top = 4.5
+    height = wall_top - wall_bottom
+    center_y = (wall_top + wall_bottom) / 2.0
     walls = [
         ("North", ((CITY_MIN[0] + CITY_MAX[0]) / 2.0, CITY_MIN[1] - thickness / 2.0), (CITY_MAX[0] - CITY_MIN[0] + 2 * thickness, thickness)),
         ("South", ((CITY_MIN[0] + CITY_MAX[0]) / 2.0, CITY_MAX[1] + thickness / 2.0), (CITY_MAX[0] - CITY_MIN[0] + 2 * thickness, thickness)),
-        ("West", (CITY_MIN[0] - thickness / 2.0, (CITY_MIN[1] + CITY_MAX[1]) / 2.0), (thickness, CITY_MAX[1] - CITY_MIN[1])),
-        ("EastNorth", (CITY_MAX[0] + thickness / 2.0, (CITY_MIN[1] + FARM_GATE_Z[0]) / 2.0), (thickness, FARM_GATE_Z[0] - CITY_MIN[1])),
+        ("WestNorth", (CITY_MIN[0] - thickness / 2.0, (CITY_MIN[1] + AVENUE_Z[0]) / 2.0), (thickness, AVENUE_Z[0] - CITY_MIN[1])),
+        ("WestSouth", (CITY_MIN[0] - thickness / 2.0, (AVENUE_Z[1] + CITY_MAX[1]) / 2.0), (thickness, CITY_MAX[1] - AVENUE_Z[1])),
+        ("EastNorth", (CITY_MAX[0] + thickness / 2.0, (CITY_MIN[1] + AVENUE_Z[0]) / 2.0), (thickness, AVENUE_Z[0] - CITY_MIN[1])),
+        ("EastMiddle", (CITY_MAX[0] + thickness / 2.0, (AVENUE_Z[1] + FARM_GATE_Z[0]) / 2.0), (thickness, FARM_GATE_Z[0] - AVENUE_Z[1])),
         ("EastSouth", (CITY_MAX[0] + thickness / 2.0, (FARM_GATE_Z[1] + CITY_MAX[1]) / 2.0), (thickness, CITY_MAX[1] - FARM_GATE_Z[1])),
     ]
 
@@ -564,8 +553,10 @@ size = {vector(size_x, height, size_z)}''')
 [sub_resource type="BoxMesh" id="{shape_id}_mesh"]
 material = SubResource("wall_material")
 size = {vector(size_x, height, size_z)}''')
-        scene.add_node(f"{wall_name}Collision", "TownWall", "CollisionShape3D", properties={"position": vector(x, height / 2.0, z), "shape": f'SubResource("{shape_id}_shape")'})
-        scene.add_node(f"{wall_name}Mesh", "TownWall", "MeshInstance3D", properties={"position": vector(x, height / 2.0, z), "mesh": f'SubResource("{shape_id}_mesh")'})
+        scene.add_node(f"{wall_name}Collision", "TownWall", "CollisionShape3D", properties={"position": vector(x, center_y, z), "shape": f'SubResource("{shape_id}_shape")'})
+        scene.add_node(f"{wall_name}Mesh", "TownWall", "MeshInstance3D", properties={"position": vector(x, center_y, z), "mesh": f'SubResource("{shape_id}_mesh")'})
+        occluder_size = (size_x - 2.0 * WALL_OCCLUDER_INSET, height - 2.0 * WALL_OCCLUDER_INSET, size_z - 2.0 * WALL_OCCLUDER_INSET)
+        add_occluder(scene, f"TownWall{wall_name}", (x, center_y, z), occluder_size)
 
 
 # ---------- buildings ----------
@@ -1740,21 +1731,18 @@ def add_market(scene: SceneWriter) -> None:
         place(scene, f"{model_name}{index:02d}", "Market", f"res://art/props/{model_name}.gltf", position, rotation_y)
 
 
-def add_backdrop(scene: SceneWriter) -> None:
-    """Pine belt around the town wall and around the farm fields beyond it."""
-    margin = 14.0
-    far_east = FARM_FIELDS[1] + margin - 2.0
-    north_south = [(x, z) for x in range(int(CITY_MIN[0]) - 10, int(far_east) + 1, 14) for z in (CITY_MIN[1] - margin, CITY_MAX[1] + margin)]
-    west_east = [(x, z) for z in range(int(CITY_MIN[1]), int(CITY_MAX[1]) + 1, 14) for x in (CITY_MIN[0] - margin, CITY_MAX[0] + margin, far_east)]
-    fields_clearance = (FARM_FIELDS[0] - 4.0, FARM_FIELDS[1] + 6.0, FARM_FIELDS[2] - 6.0, FARM_FIELDS[3] + 6.0)
-    pines = [spot for spot in north_south + west_east if rectangle_distance(fields_clearance, spot) > 0.0]
-
-    shadowless_script = scene.external_id("Script", "res://features/hub/shadowless_group.gd")
-
-    scene.add_node("Backdrop", ".", "Node3D", properties={"script": f'ExtResource("{shadowless_script}")'})
-
-    for index, (x, z) in enumerate(pines):
-        place(scene, f"Pine{index:02d}", "Backdrop", f"res://art/nature/Pine_{index % 3 + 1}.gltf", (x, 0, z), rotation_y=index * 0.5, scale=1.6 + 0.2 * (index % 3))
+def add_wilds(scene: SceneWriter) -> None:
+    """Generated open world surrounding the town: chunks streamed around the player, far horizon and fauna."""
+    scene.add_node("WildsStreamer", ".", "Node3D", properties={
+        "script": f'ExtResource("{scene.external_id("Script", "res://features/wilds/wilds_streamer.gd")}")',
+        "shadow_radius": f"{WILDS_SHADOW_RADIUS}",
+    })
+    scene.add_node("WildsHorizon", ".", "MeshInstance3D", properties={
+        "script": f'ExtResource("{scene.external_id("Script", "res://features/wilds/wilds_horizon.gd")}")',
+    })
+    scene.add_node("WildsFauna", ".", "Node3D", properties={
+        "script": f'ExtResource("{scene.external_id("Script", "res://features/wilds/wilds_fauna_keeper.gd")}")',
+    })
 
 
 # ---------- farm ----------
@@ -2174,7 +2162,7 @@ def add_player_and_cameras(scene: SceneWriter) -> None:
     ]
 
     place(scene, "Player", ".", "res://features/player/player.tscn", (spawn_x, 0, spawn_z), -math.pi / 2.0)
-    scene.add_node("SelectCamera", ".", "Camera3D", properties={"position": vector(*select_eye), "rotation": look_rotation(select_eye, (spawn_x, 0.8, spawn_z)), "fov": "42.0"})
+    scene.add_node("SelectCamera", ".", "Camera3D", properties={"position": vector(*select_eye), "rotation": look_rotation(select_eye, (spawn_x, 0.8, spawn_z)), "fov": "42.0", "far": "7000.0"})
     scene.add_node("CinematicTour", ".", "Node3D", properties={"script": f'ExtResource("{scene.external_id("Script", "res://features/hub/cinematic_tour.gd")}")'})
 
     for index, (eye, target) in enumerate(tour):
@@ -2226,10 +2214,10 @@ glow_blend_mode = 1
 glow_hdr_threshold = 1.0
 fog_enabled = true
 fog_light_color = Color(0.78, 0.87, 0.95, 1)
-fog_density = 0.0016
+fog_density = 0.00042
 fog_sun_scatter = 0.25
-fog_aerial_perspective = 0.35
-fog_sky_affect = 0.2
+fog_aerial_perspective = 0.75
+fog_sky_affect = 0.15
 adjustment_enabled = true
 adjustment_saturation = 1.08''')
     scene.add_node("WorldEnvironment", ".", "WorldEnvironment", properties={"environment": 'SubResource("environment")'})
@@ -2290,7 +2278,7 @@ def build_hub_scene() -> str:
     add_trees(scene)
     benches = add_square_props(scene)
     add_market(scene)
-    add_backdrop(scene)
+    add_wilds(scene)
     add_townsfolk(scene, benches)
     add_farm(scene)
     add_mula(scene)
@@ -2304,7 +2292,7 @@ def build_hub_scene() -> str:
 
 
 # Chão que não faz sombra que se veja: piso, rua, gramado, meio-fio, flores e tufos de grama. A sebe continua fazendo.
-FLAT_GROUND_MESHES = ("GroundBrick", "GroundCurb", "GroundLawn", "GroundStone", "GroundStreet", "Countryside", "GroundFlowerAmarelo", "GroundFlowerBranco", "GroundFlowerLaranja", "GroundFlowerLeaf", "GroundFlowerLilas", "GroundFlowerRosa", "GroundFlowerVermelho")
+FLAT_GROUND_MESHES = ("GroundBrick", "GroundCurb", "GroundLawn", "GroundStone", "GroundStreet", "GroundFlowerAmarelo", "GroundFlowerBranco", "GroundFlowerLaranja", "GroundFlowerLeaf", "GroundFlowerLilas", "GroundFlowerRosa", "GroundFlowerVermelho")
 SHADOWLESS_SCENERY = {  # nó -> (alvo, nomes das malhas): o passe de sombra do sol pula essas malhas
     "FlatGroundShadowless": ("Ground", FLAT_GROUND_MESHES),
     "GrassTuftShadowless": ("Trees", ("Grass_Common_Short",)),

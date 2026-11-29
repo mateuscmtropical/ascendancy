@@ -1,7 +1,6 @@
 extends GutTest
 ## Relevo fixo por baixo do BlastGround (GroundRelief), estrago copiado de um chão para outro
-## (adopt_damage, adopt_fire), grama rareando na borda e fogo que não pega onde não há o que
-## queimar.
+## (adopt_damage, adopt_fire) e fogo que não pega onde não há o que queimar.
 
 const SIZE: float = 16.0
 const SPACING: float = 2.0
@@ -83,16 +82,6 @@ func test_fire_stays_off_ground_without_fuel() -> void:
 	assert_false(fire.is_burning_at(Vector3(-1.5, 0.0, 0.5)), "sem combustível não pega")
 
 
-func test_grass_thins_out_towards_the_edge() -> void:
-	var full: GrassCover = _grass(0.0)
-	var faded: GrassCover = _grass(4.0)
-	var full_count: float = full.multimesh.instance_count
-	var faded_count: float = faded.multimesh.instance_count
-
-	assert_lt(faded_count, full_count * 0.8)
-	assert_gt(faded_count, full_count * 0.3)
-
-
 func _ground_on_slope(at: Vector3) -> BlastGround:
 	var ground: BlastGround = BlastGround.new()
 	var per_side: int = roundi(SIZE / SPACING) + 1
@@ -116,16 +105,3 @@ func _relief_at(ground: BlastGround, world_point: Vector3) -> float:
 	var local: Vector3 = ground.to_local(world_point)
 
 	return ground.relief.height_at(Vector2(local.x, local.z) + Vector2.ONE * ground.size / 2.0)
-
-
-func _grass(edge_fade: float) -> GrassCover:
-	var grass: GrassCover = GrassCover.new()
-	var texture: ImageTexture = ImageTexture.create_from_image(
-		Image.create(4, 4, false, Image.FORMAT_RF)
-	)
-
-	grass.edge_fade = edge_fade
-	add_child_autoqfree(grass)
-	grass.cover(SIZE, texture, texture, 4)
-
-	return grass

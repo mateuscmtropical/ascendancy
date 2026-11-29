@@ -86,7 +86,7 @@ func _ready() -> void:
 	_add_collision()
 
 	if has_grass:
-		add_grass(GrassCover.new())
+		_add_grass()
 
 	set_process(false)
 
@@ -179,12 +179,12 @@ func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
 
 
-## Põe a grama (GrassCover já configurada por quem chama) sobre o chão.
-func add_grass(grass: GrassCover) -> void:
+func _add_grass() -> void:
+	var grass: GrassCover = GrassCover.new()
+
 	grass.name = "Grass"
 	add_child(grass)
 	grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
-	grass.lay_on(relief)
 
 
 ## Copia o estrago (cratera, queimado, brasa) de outro chão da mesma grade (mesmo

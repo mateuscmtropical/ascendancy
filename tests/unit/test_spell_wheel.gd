@@ -1,6 +1,10 @@
 extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo.
+const EXPLOSION_POINT: Vector2 = Vector2(0, -SpellWheel.AIM_REACH)
+const CLEAVE_POINT: Vector2 = Vector2(0.866, 0.5) * SpellWheel.AIM_REACH
+const FIREBALL_POINT: Vector2 = Vector2(-0.866, 0.5) * SpellWheel.AIM_REACH
 
 var _player: PlayerController
 var _wheel: SpellWheel
@@ -28,15 +32,19 @@ func test_a_tap_on_the_key_never_opens_the_wheel() -> void:
 
 func test_pointing_lights_the_spell_on_that_side() -> void:
 	_open_wheel()
-	_wheel.point(Vector2(0, -SpellWheel.AIM_REACH))
+	_wheel.point(EXPLOSION_POINT)
 
 	assert_eq(_wheel.selected_index, 0, "up is the first spell")
 
-	_wheel.point(Vector2(0, SpellWheel.AIM_REACH * 2.0))
+	_wheel.point(CLEAVE_POINT - EXPLOSION_POINT)
 
-	assert_eq(_wheel.selected_index, 1, "down is the second")
+	assert_eq(_wheel.selected_index, 1, "lower right is the second")
 
-	_wheel.point(Vector2(0, -SpellWheel.AIM_REACH))
+	_wheel.point(FIREBALL_POINT - CLEAVE_POINT)
+
+	assert_eq(_wheel.selected_index, 2, "lower left is the third")
+
+	_wheel.point(-FIREBALL_POINT)
 
 	assert_eq(_wheel.selected_index, -1, "back in the middle lights nothing")
 
@@ -46,7 +54,7 @@ func test_click_picks_and_charges_release_fires() -> void:
 
 	watch_signals(cleave)
 	_open_wheel()
-	_wheel.point(Vector2(0, SpellWheel.AIM_REACH))
+	_wheel.point(CLEAVE_POINT)
 	_wheel.press_cast()
 
 	assert_false(_wheel.is_open, "the wheel closes on the click")
@@ -68,7 +76,7 @@ func test_letting_go_of_the_key_without_a_click_cancels() -> void:
 
 	watch_signals(explosion)
 	_open_wheel()
-	_wheel.point(Vector2(0, -SpellWheel.AIM_REACH))
+	_wheel.point(EXPLOSION_POINT)
 	_wheel.release_wheel()
 
 	assert_false(_wheel.is_open)
@@ -85,10 +93,31 @@ func _open_wheel() -> void:
 
 func test_keeping_the_key_down_after_the_click_does_not_reopen_the_wheel() -> void:
 	_open_wheel()
-	_wheel.point(Vector2(0, -SpellWheel.AIM_REACH))
+	_wheel.point(EXPLOSION_POINT)
 	_wheel.press_cast()
 	await wait_process_frames(3)
 
 	assert_false(_wheel.is_open)
 	assert_not_null(_wheel.charging_spell)
 	_wheel.release_cast()
+
+
+func test_the_crosshair_shows_only_while_charging_an_aimed_spell() -> void:
+	var crosshair: Control = _wheel._crosshair
+
+	_open_wheel()
+	_wheel.point(EXPLOSION_POINT)
+	_wheel.press_cast()
+
+	assert_false(crosshair.visible, "the explosion aims by itself: no crosshair")
+
+	_wheel.cancel_cast()
+	_open_wheel()
+	_wheel.point(FIREBALL_POINT)
+	_wheel.press_cast()
+
+	assert_true(crosshair.visible, "the fireball goes to the middle of the screen")
+
+	_wheel.release_cast()
+
+	assert_false(crosshair.visible, "gone once the spell is out")

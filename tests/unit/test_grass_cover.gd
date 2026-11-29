@@ -35,7 +35,7 @@ func test_tufts_fill_the_square_and_only_some_flower() -> void:
 	for index in count:
 		var offset: int = index * FLOATS_PER_INSTANCE
 
-		flowers += int(buffer[offset + 15])
+		flowers += int(buffer[offset + 15] > 0.0)
 		bounds = bounds.expand(Vector2(buffer[offset + 3], buffer[offset + 11]))
 
 	assert_eq(count, int(pow(floorf(SIZE / grass.spacing), 2.0)))

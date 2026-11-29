@@ -1,7 +1,8 @@
 extends GutTest
 ## Chão de cratera no mundo gerado (features/wilds/wilds_scars.gd, wilds_scar.gd,
 ## wilds_scar_flora.gd): onde abre, emenda com o chão dos pedaços, furos no material, colisão
-## afundada, pedaço recarregado, junção de explosões vizinhas e teto de chões vivos.
+## afundada, pedaço recarregado, junção de explosões vizinhas, teto de chões vivos, grama alta
+## lendo o estrago e nada perto do chão de uma cena fixa (cidade do hub).
 
 const WORLD_SEED: int = 4242
 const FIREBALL: float = ExplosionEffect.WEAK_RADIUS
@@ -202,6 +203,49 @@ func test_a_chunk_turning_solid_later_builds_the_sunk_collision() -> void:
 	shape = view.get_node("Body").get_child(0).shape
 
 	assert_almost_eq(shape.map_data[sample], sunk, 0.001, "o corpo novo já nasce afundado")
+
+
+func test_wilds_grass_over_a_scar_reads_its_damage_and_goes_back_after() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var coords: Vector2i = WildsGrass.tile_of(_spawn.x, _spawn.z)
+	var scar: WildsScar
+	var material: ShaderMaterial
+
+	grass.streamer = _streamer
+	add_child_autoqfree(grass)
+	_scars.grass = grass
+	grass._build_tile(coords, true)
+	scar = _blast_at(_spawn)
+	material = grass.material_of(coords)
+
+	assert_true(material.get_shader_parameter(&"ground_by_position"), "lê o chão de cratera")
+	assert_eq(
+		material.get_shader_parameter(&"mask_texture"),
+		scar.ground.surface_material.get_shader_parameter(&"mask_texture")
+	)
+	grass._build_tile(coords, false)
+	assert_eq(grass.material_of(coords), material, "ladrilho remontado também lê")
+
+	scar.ground.restore()
+
+	await wait_process_frames(2)
+
+	assert_eq(grass.material_of(coords), grass._material, "a grama volta ao normal")
+
+
+func test_no_scar_next_to_the_ground_of_a_fixed_scene() -> void:
+	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
+	var scars: WildsScars = WildsScars.new()
+	var cutout: Rect2 = WildsClearing.HUB_CITY_CUTOUT
+	var outside: Vector3 = Vector3(cutout.position.x - 6.0, 0.0, cutout.get_center().y)
+
+	streamer.open_world(WORLD_SEED, 0, WildsClearing.hub_default())
+	scars.streamer = streamer
+	add_child_autoqfree(scars)
+	streamer.load_around(outside)
+	scars.dig_crater(outside, 2.0, 0.5)
+
+	assert_eq(scars.scars().size(), 0, "o chão da cidade fica com a cidade")
 
 
 func _blast_at(center: Vector3) -> WildsScar:

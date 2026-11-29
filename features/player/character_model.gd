@@ -8,6 +8,7 @@ const HAIR_MATERIAL_PREFIX: String = "MI_Hair"
 const HAIR_ROUGHNESS: float = 1.0
 const SKELETON_PATH: NodePath = ^"Armature/Skeleton3D"
 const BODY_NODE_NAME: StringName = &"Body"
+const HAND_BONES: Array[StringName] = [&"hand_l", &"hand_r"]
 const ANIMATION_BLEND_SECONDS: float = 0.2
 ## Tempo para o tronco e os braços voltarem à animação de baixo depois de um golpe em camada.
 const UPPER_BODY_RELEASE_SECONDS: float = 0.18
@@ -178,6 +179,15 @@ func animation_phase() -> float:
 	var length: float = _animation_player.current_animation_length
 
 	return _animation_player.current_animation_position / maxf(length, 0.001)
+
+
+## Ponto no meio das duas mãos, no mundo (onde a bola de fogo fica enquanto carrega).
+func point_between_hands() -> Vector3:
+	var skeleton: Skeleton3D = _body.get_node(SKELETON_PATH)
+	var left: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[0])).origin
+	var right: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[1])).origin
+
+	return skeleton.global_transform * ((left + right) / 2.0)
 
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.

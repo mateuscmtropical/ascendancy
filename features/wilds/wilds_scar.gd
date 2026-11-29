@@ -3,8 +3,8 @@ extends Node3D
 ## Um chão de cratera no mundo gerado, no lugar do chão dos pedaços dentro de rect: o BlastGround
 ## (com o relevo e a cor dos pedaços por baixo, para a emenda não aparecer), o fogo dele
 ## (FireGrid, no grupo `fire_grid` para a magia acender) e as plantas dos pedaços em cima, que
-## afundam e queimam com ele (WildsScarFlora, uma por pedaço). Quem cria, junta e solta é o
-## WildsScars.
+## afundam e queimam com ele (WildsScarFlora, uma por pedaço); a grama alta (WildsGrass) lê o
+## estrago dele direto das texturas. Quem cria, junta e solta é o WildsScars.
 
 signal healed(scar: WildsScar)
 
@@ -13,13 +13,6 @@ const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_groun
 ## Uma grade só para todo chão de cratera do mundo gerado: dois chões vizinhos juntam o estrago
 ## sem reamostrar (BlastGround.adopt_damage).
 const VERTICES_PER_METER: int = 2
-const GRASS_SPACING: float = 0.7
-## Parte do lado do chão em que a relva rareia até sumir: só o miolo (onde o fogo anda) fica cheio.
-const GRASS_EDGE_FADE_SHARE: float = 0.3
-## Os tufos do GrassCover são da grama da cidade, mais azulada: no campo aberto viram o verde-limão
-## da relva dos pedaços (BLADE_TINT) e noutro bioma seguem a cor dele (relativa a REFERENCE_GRASS).
-const REFERENCE_GRASS: Color = WildsChunkBuilder.MEADOW_GRASS
-const BLADE_TINT: Color = Color(1.0, 1.08, 0.8)
 const CELL: float = WildsChunk.CELL
 
 var rect: Rect2
@@ -31,8 +24,6 @@ var last_damage_msec: int = 0
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 var _views: Dictionary[Vector2i, WildsChunkView]
 var _is_flora_dirty: bool = false
-## Cor da relva no meio do chão, que tinge os tufos.
-var _biome_color: Color = REFERENCE_GRASS
 
 
 ## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
@@ -74,7 +65,6 @@ func _ready() -> void:
 	fire.add_to_group(&"fire_grid")
 	fire.cell_ignited.connect(_conform_flora_near)
 	ground.healed.connect(_on_ground_healed)
-	ground.add_grass(_grass())
 
 
 ## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar).
@@ -132,22 +122,6 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	material.set_shader_parameter(
 		&"detail_noise", GROUND_MATERIAL.get_shader_parameter(&"detail_noise")
 	)
-	@warning_ignore("integer_division")
-	_biome_color = colors.get_pixel(per_side / 2, per_side / 2)
-
-
-func _grass() -> GrassCover:
-	var grass: GrassCover = GrassCover.new()
-	var biome: Color = _biome_color
-
-	grass.spacing = GRASS_SPACING
-	grass.edge_fade = rect.size.x * GRASS_EDGE_FADE_SHARE
-	grass.tint = (
-		Color(biome.r / REFERENCE_GRASS.r, biome.g / REFERENCE_GRASS.g, biome.b / REFERENCE_GRASS.b)
-		* BLADE_TINT
-	)
-
-	return grass
 
 
 func _conform_flora() -> void:

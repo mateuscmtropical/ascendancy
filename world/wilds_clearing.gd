@@ -1,0 +1,155 @@
+class_name WildsClearing
+extends RefCounted
+## Clareira achatada no mundo gerado para encaixar uma vila fixa (ou outra área construída) sem
+## degrau: dentro dos retângulos da pegada (`footprint_rects`) o chão fica exatamente na altura
+## `ground_height`; em volta deles há um anel suave de `blend_width` metros que devolve o relevo
+## natural com inclinação zero nas duas bordas. Nenhuma planta, bicho, rio, lago ou vila gerada
+## nasce dentro da pegada + anel.
+##
+## Os retângulos de recorte (`cutout_rects`) marcam onde a cena fixa já fornece o próprio chão e
+## colisão (cidade murada e chão deformável das ruínas): pedaços 100% cobertos por um recorte nem
+## são carregados, e pedaços de borda não emitem triângulos ali.
+
+## Constantes derivadas do plano da vila inicial em tools_src/build_hub_scene.py:
+## CITY_MIN=(-102,-96), CITY_MAX=(102,88), TOWN_WALL_THICKNESS=1.2, STREET_DROP=0.12,
+## FARM_FIELDS=(103.2, 150, -46, 46), RUINS_FIELD=(200, 0), RUINS_GROUND_HALF=24.
+const HUB_GROUND_HEIGHT: float = -0.12
+const HUB_BLEND_WIDTH: float = 60.0
+const HUB_CITY_FOOTPRINT: Rect2 = Rect2(-108.0, -102.0, 216.0, 196.0)
+const HUB_FARM_FOOTPRINT: Rect2 = Rect2(102.0, -52.0, 54.0, 104.0)
+const HUB_RUINS_FOOTPRINT: Rect2 = Rect2(150.0, -28.0, 78.0, 56.0)
+## Recortes com bordas em múltiplos de WildsChunk.CELL (2 m): emenda sem fresta nem z-fighting.
+const HUB_CITY_CUTOUT: Rect2 = Rect2(-102.0, -96.0, 204.0, 184.0)
+const HUB_RUINS_CUTOUT: Rect2 = Rect2(176.0, -24.0, 48.0, 48.0)
+
+var footprint_rects: Array[Rect2] = []
+var cutout_rects: Array[Rect2] = []
+var ground_height: float = 0.0
+var blend_width: float = HUB_BLEND_WIDTH
+
+
+func _init(
+	footprints: Array[Rect2],
+	target_height: float,
+	ring_width: float = HUB_BLEND_WIDTH,
+	cutouts: Array[Rect2] = []
+) -> void:
+	footprint_rects = footprints
+	ground_height = target_height
+	blend_width = ring_width
+	cutout_rects = cutouts
+
+
+## Clareira padrão da vila inicial (muros, lavouras além do muro leste e campo de ruínas).
+static func hub_default() -> WildsClearing:
+	var footprints: Array[Rect2] = [HUB_CITY_FOOTPRINT, HUB_FARM_FOOTPRINT, HUB_RUINS_FOOTPRINT]
+	var cutouts: Array[Rect2] = [HUB_CITY_CUTOUT, HUB_RUINS_CUTOUT]
+
+	return WildsClearing.new(footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts)
+
+
+## Distância euclidiana do ponto (x, z) até a pegada (0 dentro de qualquer retângulo dela).
+func distance_to_footprint(x: float, z: float) -> float:
+	var point: Vector2 = Vector2(x, z)
+	var nearest: float = INF
+
+	for footprint in footprint_rects:
+		var distance: float = _distance_to_rect(point, footprint)
+
+		nearest = minf(nearest, distance)
+
+	return nearest
+
+
+## 0 dentro da pegada, 1 fora do anel de mistura, transição suave com inclinação zero nas bordas.
+func wilds_share(x: float, z: float) -> float:
+	var distance: float = distance_to_footprint(x, z)
+
+	if distance <= 0.0:
+		return 0.0
+
+	if blend_width <= 0.0:
+		return 1.0
+
+	return smoothstep(0.0, blend_width, distance)
+
+
+## Mistura a altura natural com `ground_height` conforme a distância até a pegada.
+func blend_height(x: float, z: float, natural_height: float) -> float:
+	var share: float = wilds_share(x, z)
+
+	return lerpf(ground_height, natural_height, share)
+
+
+## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).
+func is_excluded(x: float, z: float, extra_margin: float = 0.0) -> bool:
+	var limit: float = blend_width + extra_margin
+
+	return distance_to_footprint(x, z) < limit
+
+
+## Verdadeiro quando o retângulo inteiro está coberto por um mesmo retângulo da pegada + alcance.
+## A soma de Minkowski de um retângulo com um disco é convexa, então basta testar os 4 cantos.
+func is_area_excluded(area: Rect2, extra_margin: float = 0.0) -> bool:
+	var limit: float = blend_width + extra_margin
+
+	for footprint in footprint_rects:
+		if _is_area_within_rect_reach(area, footprint, limit):
+			return true
+
+	return false
+
+
+## Verdadeiro quando o ponto cai dentro de um recorte onde o hub fornece o próprio chão.
+func is_in_cutout(x: float, z: float) -> bool:
+	var point: Vector2 = Vector2(x, z)
+
+	for cutout in cutout_rects:
+		if cutout.has_point(point):
+			return true
+
+	return false
+
+
+## Verdadeiro no interior estrito de um recorte (a borda fica intacta para emendar colisão).
+func is_strictly_in_cutout(x: float, z: float) -> bool:
+	for cutout in cutout_rects:
+		var inside_x: bool = x > cutout.position.x and x < cutout.end.x
+		var inside_z: bool = z > cutout.position.y and z < cutout.end.y
+
+		if inside_x and inside_z:
+			return true
+
+	return false
+
+
+## Verdadeiro quando o retângulo inteiro fica escondido sob um recorte (pedaço nem é carregado).
+func is_area_hidden(area: Rect2) -> bool:
+	for cutout in cutout_rects:
+		if cutout.encloses(area):
+			return true
+
+	return false
+
+
+static func _distance_to_rect(point: Vector2, rectangle: Rect2) -> float:
+	var below_x: float = maxf(rectangle.position.x - point.x, 0.0)
+	var delta_x: float = maxf(below_x, point.x - rectangle.end.x)
+	var below_z: float = maxf(rectangle.position.y - point.y, 0.0)
+	var delta_z: float = maxf(below_z, point.y - rectangle.end.y)
+
+	return Vector2(delta_x, delta_z).length()
+
+
+static func _is_area_within_rect_reach(area: Rect2, footprint: Rect2, limit: float) -> bool:
+	var top_left: Vector2 = area.position
+	var top_right: Vector2 = Vector2(area.end.x, area.position.y)
+	var bottom_left: Vector2 = Vector2(area.position.x, area.end.y)
+	var bottom_right: Vector2 = area.end
+	var corners: Array[Vector2] = [top_left, top_right, bottom_left, bottom_right]
+
+	for corner in corners:
+		if _distance_to_rect(corner, footprint) >= limit:
+			return false
+
+	return true
