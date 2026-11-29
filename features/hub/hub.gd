@@ -39,6 +39,7 @@ var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
 var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
+var _air: AirMotes = AirMotes.new()
 ## Borboletas, revoadas e folhas caindo em volta do foco.
 var _life: WorldLife = WorldLife.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
@@ -60,6 +61,8 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _streamer: WildsStreamer = $WildsStreamer
 @onready var _horizon: WildsHorizon = $WildsHorizon
 @onready var _fauna: WildsFaunaKeeper = $WildsFauna
+@onready var _soundscape: Soundscape = $HubAudio/Soundscape
+@onready var _caster: SpellCaster = $Player/SpellCaster
 
 
 func _ready() -> void:
@@ -194,6 +197,13 @@ func _open_wilds() -> void:
 	_far_trees.horizon = _horizon
 	add_child(_far_trees)
 	_select_camera.far = Wilds.CAMERA_FAR
+	_air.name = "AirMotes"
+	_air.day_night = _day_night
+	add_child(_air)
+	_soundscape.listener = _player
+	_soundscape.clearing = clearing
+	_soundscape.day_night = _day_night
+	_soundscape.listen_to_spells(_caster)
 	_see_far(_player)
 
 
