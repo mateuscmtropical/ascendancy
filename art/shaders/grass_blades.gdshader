@@ -11,6 +11,7 @@ render_mode cull_disabled, specular_disabled;
 //   das texturas daquele BlastGround, achadas pela posição do tufo no quadrado ground_rect.
 // INSTANCE_CUSTOM = (u, v da amostra do chão, sorteio 0..1, flor: 0 nenhuma, k/4 a cor k de 1 a 4).
 // COLOR.r = 1 marca a flor no topo do tufo (some nos tufos sem flor) e COLOR.g = 1 o miolo dela.
+// Corte (WildsGrass.cut_along): o tufo cuja raiz cai numa faixa de cut_lines vira toco baixo.
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
@@ -42,6 +43,13 @@ uniform float head_scale = 0.95;
 // Lado do ladrilho do WildsGrass (o nó fica no canto de menor x e z) e a cor do bioma nos cantos,
 // já dividida pela relva de referência (1 = sem mudança).
 uniform float tile_size = 16.0;
+// Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
+const int MAX_CUTS = 16;
+const float CUT_STUBBLE = 0.18;
+const float CUT_EDGE = 0.35;
+uniform vec4 cut_lines[MAX_CUTS];
+uniform float cut_half_widths[MAX_CUTS];
+uniform int cut_count = 0;
 instance uniform vec3 tint_low_x_low_z = vec3(1.0);
 instance uniform vec3 tint_high_x_low_z = vec3(1.0);
 instance uniform vec3 tint_low_x_high_z = vec3(1.0);
@@ -69,6 +77,25 @@ float value_noise(vec2 point) {
 	float top = mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), smooth_local.x);
 
 	return mix(bottom, top, smooth_local.y);
+}
+
+
+// 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE).
+float cut_share(vec2 point) {
+	float share = 0.0;
+
+	for (int index = 0; index < min(cut_count, MAX_CUTS); index++) {
+		vec2 start = cut_lines[index].xy;
+		vec2 line = cut_lines[index].zw - start;
+		float along = clamp(dot(point - start, line) / max(dot(line, line), 0.0001), 0.0, 1.0);
+		float distance_to_line = length(point - start - line * along);
+
+		share = max(share, 1.0 - smoothstep(
+			cut_half_widths[index] - CUT_EDGE, cut_half_widths[index], distance_to_line
+		));
+	}
+
+	return share;
 }
 
 
@@ -120,6 +147,10 @@ void vertex() {
 	VERTEX *= shown * (0.65 + draw * 0.6);
 	VERTEX = mix(VERTEX, VERTEX * step(0.01, flower_kind), is_head);
 	VERTEX.xz += bend * tip * tip * shown;
+	// Tufo cortado: só o toco fica, sem flor.
+	float cut = cut_share(root_world.xz);
+	VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
+	VERTEX *= mix(1.0, 1.0 - cut, is_head);
 	VERTEX.y += ground_height;
 	// Luz de gramado: a folha acende como o chão, não pelo lado fino dela.
 	NORMAL = vec3(0.0, 1.0, 0.0);

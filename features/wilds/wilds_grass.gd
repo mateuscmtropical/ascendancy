@@ -35,6 +35,9 @@ const TILES_PER_FRAME: int = 1
 ## Folga em volta da pegada da vila sem grama (muro, cerca, beira das plantações).
 const TOWN_MARGIN: float = 3.0
 const CULL_MARGIN: float = 2.0
+## Faixas cortadas guardadas (as mais velhas saem) e quanto tempo a relva leva para voltar.
+const MAX_CUTS: int = 16
+const CUT_REGROW_SECONDS: float = 90.0
 
 var streamer: WildsStreamer
 ## Chão da vila no primeiro andar: sem grama na pegada (o hub tem o próprio chão, plantações e
@@ -48,6 +51,10 @@ var _material: ShaderMaterial = ShaderMaterial.new()
 ## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
+## Faixas cortadas (x, z do começo e do fim), meia largura e quando cada uma foi cortada (ms).
+var _cut_lines: PackedVector4Array = PackedVector4Array()
+var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
+var _cut_msecs: PackedInt64Array = PackedInt64Array()
 var _patch_noise: FastNoiseLite = FastNoiseLite.new()
 var _color_noise: FastNoiseLite = FastNoiseLite.new()
 
@@ -124,6 +131,7 @@ func lay_on_ground(area: Rect2, ground: BlastGround) -> void:
 		&"mask_texture", ground.surface_material.get_shader_parameter(&"mask_texture")
 	)
 	_ground_materials[area] = material
+	_show_cuts()
 	_refresh_materials()
 
 
@@ -133,8 +141,42 @@ func lift_off_ground(area: Rect2) -> void:
 	_refresh_materials()
 
 
+## A lâmina passou de start a end com half_width de cada lado: os tufos ali viram toco (voltam em
+## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes).
+func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
+	var now: int = Time.get_ticks_msec()
+
+	_cut_lines.append(Vector4(start.x, start.z, end.x, end.z))
+	_cut_half_widths.append(half_width)
+	_cut_msecs.append(now)
+
+	while _cut_lines.size() > MAX_CUTS or now - _cut_msecs[0] > CUT_REGROW_SECONDS * 1000.0:
+		_cut_lines.remove_at(0)
+		_cut_half_widths.remove_at(0)
+		_cut_msecs.remove_at(0)
+
+	_show_cuts()
+
+
+func cut_count() -> int:
+	return _cut_lines.size()
+
+
 func material_of(coords: Vector2i) -> ShaderMaterial:
 	return _tiles[coords].material_override
+
+
+func _show_cuts() -> void:
+	var lines: PackedVector4Array = _cut_lines.duplicate()
+	var half_widths: PackedFloat32Array = _cut_half_widths.duplicate()
+
+	lines.resize(MAX_CUTS)
+	half_widths.resize(MAX_CUTS)
+
+	for material: ShaderMaterial in [_material] + _ground_materials.values():
+		material.set_shader_parameter(&"cut_lines", lines)
+		material.set_shader_parameter(&"cut_half_widths", half_widths)
+		material.set_shader_parameter(&"cut_count", _cut_lines.size())
 
 
 func _refresh_materials() -> void:
