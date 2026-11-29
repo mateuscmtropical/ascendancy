@@ -1,6 +1,7 @@
 extends Node3D
 ## Prints, vídeo e medida de fps do mundo gerado (features/wilds), sem jogador no controle.
-## Argumentos (depois de --): [--seed=N] [--view=spawn|river|lake|forest|highland|horizon|animals]
+## Argumentos (depois de --): [--seed=N] [--max-quality]
+## [--view=spawn|river|lake|forest|highland|horizon|animals|aerial]
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
 ## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
@@ -23,6 +24,17 @@ const SEARCH_STEP: float = 22.0
 const SEARCH_TURN: float = 2.4
 const RIVER_REGIONS_SIDE: int = 3
 const PAN_TURN: float = 0.3
+const AERIAL_HEIGHT: float = 130.0
+const AERIAL_BACK: float = 150.0
+## Gráficos no máximo (--max-quality), como nas gravações de divulgação.
+const MAX_QUALITY: Dictionary[GameSettings.Setting, int] = {
+	GameSettings.Setting.MSAA: 3,
+	GameSettings.Setting.SCREEN_SPACE_AA: 2,
+	GameSettings.Setting.SHADOWS: 3,
+	GameSettings.Setting.AMBIENT_OCCLUSION: 1,
+	GameSettings.Setting.INDIRECT_LIGHT: 1,
+	GameSettings.Setting.GLOW: 1,
+}
 const HERD_ATTEMPTS: int = 60
 const HERD_MIN_SIZE: int = 3
 
@@ -58,6 +70,9 @@ func _ready() -> void:
 	if _arguments.has("--time-of-day"):
 		_wilds.set_time_of_day(_arguments["--time-of-day"].to_float())
 
+	if _arguments.has("--max-quality"):
+		_use_max_quality.call_deferred()
+
 	_run.call_deferred()
 
 
@@ -76,6 +91,11 @@ func _process(delta: float) -> void:
 
 	if not _arguments.has("--stand"):
 		_fly_to(_flown_seconds / _flight_seconds)
+
+
+func _use_max_quality() -> void:
+	for setting in MAX_QUALITY:
+		GameSettings.choose(setting, MAX_QUALITY[setting])
 
 
 func _read_arguments() -> void:
@@ -218,6 +238,10 @@ func _find_views(terrain: WildsTerrain) -> void:
 	_views["forest"] = _eye_at(terrain, forest, forest + (forest - spawn), EYE_HEIGHT)
 	_views["highland"] = _eye_at(terrain, highland, spawn, 14.0)
 	_views["horizon"] = _eye_at(terrain, spawn, highland, 40.0)
+	_views["aerial"] = (
+		Transform3D(Basis.IDENTITY, spawn + Vector3(AERIAL_BACK, AERIAL_HEIGHT, AERIAL_BACK))
+		. looking_at(spawn)
+	)
 	_views["animals"] = _eye_at(terrain, herd + Vector3(9.0, 0.0, 7.0), herd, 2.2)
 
 	for stop in stops:
