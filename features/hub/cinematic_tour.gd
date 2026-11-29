@@ -13,6 +13,7 @@ func start_tour() -> void:
 
 	_camera = Camera3D.new()
 	_camera.fov = 55.0
+	_camera.far = Wilds.CAMERA_FAR
 	add_child(_camera)
 	_camera.transform = markers[0].transform
 	_camera.make_current()

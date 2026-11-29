@@ -35,6 +35,7 @@ const NORMAL_PROBE: float = 1.0
 
 var world_seed: int
 var floor_index: int
+var clearing: WildsClearing
 var rivers: WildsRivers
 
 var _continent: FastNoiseLite
@@ -46,9 +47,12 @@ var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
 
 
-func _init(seed_of_world: int, floor_of_world: int = 0) -> void:
+func _init(
+	seed_of_world: int, floor_of_world: int = 0, world_clearing: WildsClearing = null
+) -> void:
 	world_seed = seed_of_world
 	floor_index = floor_of_world
+	clearing = world_clearing
 	_continent = _noise(WildsSeed.Layer.CONTINENT, CONTINENT_FREQUENCY, 3)
 	_hills = _noise(WildsSeed.Layer.HILLS, HILL_FREQUENCY, 3)
 	_hilliness = _noise(WildsSeed.Layer.HILLINESS, HILLINESS_FREQUENCY, 1)
@@ -56,27 +60,31 @@ func _init(seed_of_world: int, floor_of_world: int = 0) -> void:
 	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
 	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
-	rivers = WildsRivers.new(world_seed, floor_index, smooth_height)
+	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
 
 
-## Altura final do chão (com rio e lago escavados), em metros.
+## Altura final do chão (com rio, lago e clareira aplicados), em metros.
 func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var detail: float = detail_height(x, z) * rivers.detail_share(point)
+	var base: float = _raw_smooth_height(x, z) + detail
+	var natural: float = rivers.carve(point, base)
 
-	return rivers.carve(point, smooth_height(x, z) + detail)
+	return _apply_clearing(x, z, natural)
 
 
-## Altura sem rios: barata, para o relevo distante do horizonte.
+## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
 func raw_height(x: float, z: float) -> float:
-	return smooth_height(x, z) + detail_height(x, z)
+	var natural: float = _raw_smooth_height(x, z) + detail_height(x, z)
+
+	return _apply_clearing(x, z, natural)
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
 func smooth_height(x: float, z: float) -> float:
-	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
+	var natural: float = _raw_smooth_height(x, z)
 
-	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT
+	return _apply_clearing(x, z, natural)
 
 
 func detail_height(x: float, z: float) -> float:
@@ -122,15 +130,17 @@ func temperature_at(x: float, z: float) -> float:
 ## 0 campo aberto, 1 floresta fechada.
 func forest_share(x: float, z: float) -> float:
 	var humidity: float = _humidity.get_noise_2d(x, z)
+	var share: float = smoothstep(FOREST_HUMIDITY_RANGE.x, FOREST_HUMIDITY_RANGE.y, humidity)
 
-	return smoothstep(FOREST_HUMIDITY_RANGE.x, FOREST_HUMIDITY_RANGE.y, humidity)
+	return share * _wilds_share(x, z)
 
 
 ## 0 terra baixa, 1 planalto de pedra.
 func highland_share(x: float, z: float) -> float:
 	var mountain: float = mountain_share(x, z)
+	var share: float = smoothstep(HIGHLAND_MOUNTAIN_RANGE.x, HIGHLAND_MOUNTAIN_RANGE.y, mountain)
 
-	return smoothstep(HIGHLAND_MOUNTAIN_RANGE.x, HIGHLAND_MOUNTAIN_RANGE.y, mountain)
+	return share * _wilds_share(x, z)
 
 
 func biome_at(x: float, z: float) -> Biome:
@@ -138,6 +148,35 @@ func biome_at(x: float, z: float) -> Biome:
 		return Biome.HIGHLAND
 
 	return Biome.FOREST if forest_share(x, z) > 0.5 else Biome.MEADOW
+
+
+## Verdadeiro dentro da clareira + anel (+ folga): nenhuma planta, bicho, rio ou vila gerada nasce.
+func is_cleared(x: float, z: float, extra_margin: float = 0.0) -> bool:
+	return clearing != null and clearing.is_excluded(x, z, extra_margin)
+
+
+## Verdadeiro quando o retângulo inteiro cai dentro da clareira + anel (+ folga).
+func is_area_cleared(area: Rect2, extra_margin: float = 0.0) -> bool:
+	return clearing != null and clearing.is_area_excluded(area, extra_margin)
+
+
+## Verdadeiro quando o pedaço inteiro fica escondido sob um recorte da cena fixa.
+func is_area_hidden(area: Rect2) -> bool:
+	return clearing != null and clearing.is_area_hidden(area)
+
+
+func _raw_smooth_height(x: float, z: float) -> float:
+	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
+
+	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT
+
+
+func _wilds_share(x: float, z: float) -> float:
+	return 1.0 if clearing == null else clearing.wilds_share(x, z)
+
+
+func _apply_clearing(x: float, z: float, natural_height: float) -> float:
+	return natural_height if clearing == null else clearing.blend_height(x, z, natural_height)
 
 
 func _noise(layer: WildsSeed.Layer, frequency: float, octaves: int) -> FastNoiseLite:

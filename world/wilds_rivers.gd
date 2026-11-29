@@ -45,10 +45,13 @@ const LEVEE_SLOPE: float = 0.12
 const BUCKET_SIZE: float = 64.0
 const NO_WATER: float = -INF
 const STRIP_FLOATS: int = 12
+## Folga além da margem do rio ou lago para que a clareira não rebaixe o barranco abaixo da água.
+const CLEARING_BANK_MARGIN: float = 16.0
 
 var _smooth_height: Callable
 var _world_seed: int
 var _floor_index: int
+var _clearing: WildsClearing
 var _meander: FastNoiseLite = FastNoiseLite.new()
 var _traced_regions: Dictionary[Vector2i, bool] = {}
 var _ready_regions: Dictionary[Vector2i, bool] = {}
@@ -70,11 +73,14 @@ var _buckets: Dictionary[Vector2i, PackedInt32Array] = {}
 var _no_segments: PackedInt32Array = PackedInt32Array()
 
 
-## smooth_height(x, z) -> float é o relevo liso que os rios descem.
-func _init(world_seed: int, floor_index: int, smooth_height: Callable) -> void:
+## smooth_height(x, z) -> float é o relevo liso natural que os rios descem.
+func _init(
+	world_seed: int, floor_index: int, smooth_height: Callable, clearing: WildsClearing = null
+) -> void:
 	_world_seed = world_seed
 	_floor_index = floor_index
 	_smooth_height = smooth_height
+	_clearing = clearing
 	_meander.seed = WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.RIVER_MEANDER)
 	_meander.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_meander.frequency = MEANDER_FREQUENCY
@@ -261,11 +267,43 @@ func _trace_region(region: Vector2i) -> void:
 	for source_index in SOURCES_PER_REGION:
 		var spot: Vector2 = Vector2(generator.randf(), generator.randf())
 		var lake_share: float = generator.randf()
-		var river: PackedVector3Array = _trace_river((Vector2(region) + spot) * REGION_SIZE)
+		var origin: Vector2 = (Vector2(region) + spot) * REGION_SIZE
+		var river: PackedVector3Array = _trace_river(origin)
 
-		if river.size() >= MIN_RIVER_NODES:
-			rivers.append(river)
-			_add_river_segments(river, lake_share)
+		if river.size() < MIN_RIVER_NODES or _touches_clearing(river, lake_share):
+			continue
+
+		rivers.append(river)
+		_add_river_segments(river, lake_share)
+
+
+## Verdadeiro se algum trecho ou o lago do rio alcança a zona excluída da clareira (+ margem).
+func _touches_clearing(river: PackedVector3Array, lake_share: float) -> bool:
+	var last: int = river.size() - 1
+	var mouth: Vector2
+	var lake_center: Vector2
+	var lake_radius: float
+	var lake_clearance: float
+
+	if _clearing == null:
+		return false
+
+	mouth = Vector2(river[last].x, river[last].z)
+	lake_center = (mouth / LAKE_GRID).round() * LAKE_GRID
+	lake_radius = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
+	lake_clearance = lake_radius * BANK_REACH + CLEARING_BANK_MARGIN
+
+	if _clearing.is_excluded(lake_center.x, lake_center.y, lake_clearance):
+		return true
+
+	for step in river.size():
+		var node: Vector3 = river[step]
+		var node_clearance: float = half_width_at(step) * BANK_REACH + CLEARING_BANK_MARGIN
+
+		if _clearing.is_excluded(node.x, node.z, node_clearance):
+			return true
+
+	return false
 
 
 ## Desce do ponto pelo lado mais íngreme do relevo liso; devolve os nós (x, leito, z).

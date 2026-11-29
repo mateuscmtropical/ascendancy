@@ -22,7 +22,7 @@ enum Layer {
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
-const GENERATOR_VERSION: int = 1
+const GENERATOR_VERSION: int = 2
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

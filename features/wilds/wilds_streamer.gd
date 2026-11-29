@@ -55,8 +55,8 @@ func _exit_tree() -> void:
 
 
 ## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
-func open_world(world_seed: int, floor_index: int = 0) -> void:
-	terrain = WildsTerrain.new(world_seed, floor_index)
+func open_world(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
+	terrain = WildsTerrain.new(world_seed, floor_index, clearing)
 	WildsFlora.rules()
 
 
@@ -71,8 +71,14 @@ func load_around(spawn: Vector3) -> void:
 	for offset in side * side:
 		@warning_ignore("integer_division")
 		var step: Vector2i = Vector2i(offset % side, offset / side) - Vector2i.ONE * solid_radius
+		var coords: Vector2i = center + step
+		var built_chunk: WildsChunk
 
-		_show_chunk(WildsChunkBuilder.build(terrain, center + step))
+		if _is_hidden_chunk(coords):
+			continue
+
+		built_chunk = WildsChunkBuilder.build(terrain, coords)
+		_show_chunk(built_chunk)
 
 	_plan_around(center)
 
@@ -128,6 +134,9 @@ func _plan_around(center: Vector2i) -> void:
 		var coords: Vector2i = (
 			center + Vector2i(offset % side, offset / side) - Vector2i.ONE * view_radius
 		)
+
+		if _is_hidden_chunk(coords):
+			continue
 
 		if not _views.has(coords) and not (_task >= 0 and coords == _building_coords):
 			_pending.append(coords)
@@ -210,3 +219,10 @@ func _show_chunk(chunk: WildsChunk) -> void:
 	view.set_solid(maxi(away.x, away.y) <= solid_radius)
 	view.set_shadowed(maxi(away.x, away.y) <= shadow_radius)
 	chunk_loaded.emit(chunk, view)
+
+
+func _is_hidden_chunk(coords: Vector2i) -> bool:
+	var size: Vector2 = Vector2(WildsChunk.SIZE, WildsChunk.SIZE)
+	var area: Rect2 = Rect2(Vector2(coords) * WildsChunk.SIZE, size)
+
+	return terrain != null and terrain.is_area_hidden(area)

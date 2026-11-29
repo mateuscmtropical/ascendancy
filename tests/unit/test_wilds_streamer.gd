@@ -58,3 +58,41 @@ func test_chunks_left_behind_are_dropped() -> void:
 
 	assert_eq(_streamer.loaded_chunk_count(), side * side)
 	assert_true(is_nan(_streamer.height_at(_spawn.x, _spawn.z)), "o pedaço antigo foi solto")
+
+
+func test_chunks_fully_hidden_under_town_are_never_loaded() -> void:
+	var hub_streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
+	var hub_focus: Node3D = add_child_autoqfree(Node3D.new())
+	var clearing: WildsClearing = WildsClearing.hub_default()
+	var hub_spawn: Vector3 = Vector3(-38.4, 0.0, -13.0)
+	var side: int = VIEW_RADIUS * 2 + 1
+	var hidden_city_chunks: int = 4
+	var loaded_count: int
+	var rings: int
+	var center_height: float
+	var spawn_height: float
+	var outside_height: float
+
+	hub_streamer.view_radius = VIEW_RADIUS
+	hub_streamer.open_world(WORLD_SEED, 0, clearing)
+	hub_focus.global_position = hub_spawn
+	hub_streamer.focus = hub_focus
+	hub_streamer.load_around(hub_spawn)
+
+	await wait_until(hub_streamer.is_settled, SETTLE_SECONDS)
+
+	loaded_count = hub_streamer.loaded_chunk_count()
+	rings = hub_streamer.complete_rings()
+	center_height = hub_streamer.height_at(0.0, 0.0)
+	spawn_height = hub_streamer.height_at(-38.4, -13.0)
+	outside_height = hub_streamer.height_at(-120.0, 0.0)
+
+	assert_eq(
+		loaded_count,
+		side * side - hidden_city_chunks,
+		"os 4 pedaços inteiramente sob a vila murada não são carregados"
+	)
+	assert_eq(rings, VIEW_RADIUS, "horizonte abre furo normalmente")
+	assert_true(is_nan(center_height), "sem pedaço sob o calçadão")
+	assert_true(is_nan(spawn_height), "sem pedaço sob o nascimento")
+	assert_false(is_nan(outside_height), "fora do muro oeste carrega normal")

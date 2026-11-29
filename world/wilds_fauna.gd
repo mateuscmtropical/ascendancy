@@ -12,6 +12,8 @@ const HERD_REACH: float = 9.0
 ## A manada nasce a pelo menos isto da borda do pedaço.
 const HERD_MARGIN: float = 12.0
 const DRY_MARGIN: float = 0.3
+## Margem além da clareira para o pasto do bicho (18 m) não invadir o anel de mistura.
+const CLEARING_MARGIN: float = 10.0
 const SPECIES_BY_BIOME: Dictionary[WildsTerrain.Biome, Array] = {
 	WildsTerrain.Biome.MEADOW: [Species.COW, Species.HORSE, Species.ZEBRA, Species.ZEBRA],
 	WildsTerrain.Biome.FOREST: [Species.PIG, Species.PIG, Species.COW],
@@ -32,6 +34,7 @@ static func admitted_count(alive: int, wanted: int, cap: int = CAP) -> int:
 
 ## Sorteia a manada do pedaço (ou nenhuma) e grava nele a espécie e o ponto de cada bicho.
 static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
+	var chunk_area: Rect2 = chunk.area()
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
 	var inner: float = WildsChunk.SIZE - 2.0 * HERD_MARGIN
@@ -40,6 +43,9 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var biome: WildsTerrain.Biome
 	var species_pool: Array
 	var species: Species
+
+	if terrain.is_area_cleared(chunk_area, CLEARING_MARGIN):
+		return
 
 	generator.seed = WildsSeed.sub_seed(
 		terrain.world_seed,
@@ -61,7 +67,9 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		var away: Vector2 = Vector2.from_angle(generator.randf() * TAU) * HERD_REACH
 		var spot: Vector2 = center + away * generator.randf()
 		var height: float = chunk.height_at(spot.x, spot.y)
+		var is_dry: bool = height > terrain.water_level_at(spot.x, spot.y) + DRY_MARGIN
+		var is_cleared_spot: bool = terrain.is_cleared(spot.x, spot.y, CLEARING_MARGIN)
 
-		if height > terrain.water_level_at(spot.x, spot.y) + DRY_MARGIN:
+		if is_dry and not is_cleared_spot:
 			chunk.animal_species.append(species)
 			chunk.animal_spots.append(Vector3(spot.x, height, spot.y))

@@ -1,10 +1,13 @@
 class_name Hub
 extends Node3D
-## Praça inicial: escolha de personagem, jogo em terceira pessoa ou tour de câmera (--cinematic).
-## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour.
+## Primeiro andar: vila inicial no centro cercada pelo mundo gerado (WildsStreamer, WildsHorizon,
+## WildsFaunaKeeper), com escolha de personagem, jogo em terceira pessoa ou tour (--cinematic).
+## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
+## --seed=N escolhe a semente do mundo gerado em volta da vila.
 
 const CHARACTER_ARGUMENT: String = "--character="
 const CINEMATIC_ARGUMENT: String = "--cinematic"
+const SEED_ARGUMENT: String = "--seed="
 const CHOICE_BY_NAME: Dictionary[String, CharacterSelect.Choice] = {
 	"male": CharacterSelect.Choice.MALE,
 	"female": CharacterSelect.Choice.FEMALE,
@@ -23,6 +26,8 @@ const GLASS_MATERIAL_MARK: String = "Glass"
 ## Abaixo disso os feixes somem: escondidos não custam nada (somar alfa 0 ainda custa overdraw).
 const MIN_SHAFT_SUNLIGHT: float = 0.01
 
+var world_seed: int = Wilds.DEFAULT_SEED
+
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
@@ -39,12 +44,21 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _day_night: DayNightCycle = $DayNight
 @onready var _cathedral: Node3D = $Buildings/Cathedral
 @onready var _light_shafts: Node3D = _cathedral.find_child("LightShafts", true, false)
+@onready var _streamer: WildsStreamer = $WildsStreamer
+@onready var _horizon: WildsHorizon = $WildsHorizon
+@onready var _fauna: WildsFaunaKeeper = $WildsFauna
 
 
 func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
-	var character_name: String = _read_character_name(arguments)
+	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
+	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT)
 
+	if not seed_text.is_empty():
+		world_seed = seed_text.to_int()
+		_day_night.world_seed = world_seed
+
+	_open_wilds()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -69,6 +83,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var sun_direction: Vector3 = -_day_night.sun_direction_now
 	var sunlight: float = _day_night.sunlight
+
+	if not _is_playing:
+		_follow_active_camera()
 
 	if not sun_direction.is_equal_approx(_shader_sun_direction):
 		_shader_sun_direction = sun_direction
@@ -100,6 +117,7 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	preview_choice(choice)
 	_player.is_input_enabled = true
 	_player.make_camera_current()
+	_streamer.focus = _player
 	_is_playing = true
 
 
@@ -108,6 +126,12 @@ func show_scenery() -> void:
 	_character_select.hide()
 	_fps_counter.hide()
 	_player.is_input_enabled = false
+	_is_playing = false
+
+
+## O mundo gerado em volta do foco já está todo carregado na cena.
+func is_settled() -> bool:
+	return _streamer.is_settled() and _horizon.is_settled()
 
 
 ## Pula o céu para uma hora do dia (vídeo, tour); o relógio continua andando dali.
@@ -117,6 +141,43 @@ func set_time_of_day(day_time: float) -> void:
 
 func start_meteor_shower() -> void:
 	_day_night.start_meteor_shower()
+
+
+func _open_wilds() -> void:
+	var clearing: WildsClearing = WildsClearing.hub_default()
+
+	_streamer.open_world(world_seed, 0, clearing)
+	_fauna.ground = _streamer.height_at
+	_fauna.is_water = _streamer.is_water_at
+	_fauna.world_seed = world_seed
+	_fauna.floor_index = _streamer.terrain.floor_index
+	_streamer.chunk_loaded.connect(_on_wilds_chunk_loaded)
+	_streamer.chunk_unloaded.connect(_fauna.remove_chunk)
+	_streamer.focus = _player
+	_streamer.load_around(_player.global_position)
+	_horizon.streamer = _streamer
+	# TODO: criar e ligar WildsGrass aqui (como em features/wilds/wilds.gd) quando a branch da
+	# grama densa for mesclada.
+	_select_camera.far = Wilds.CAMERA_FAR
+	_see_far(_player)
+
+
+func _on_wilds_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
+	_fauna.add_chunk(chunk)
+
+
+func _follow_active_camera() -> void:
+	var active_camera: Camera3D = get_viewport().get_camera_3d()
+
+	if active_camera != null:
+		_streamer.focus = active_camera
+
+
+func _see_far(node: Node) -> void:
+	var cameras: Array[Node] = node.find_children("*", "Camera3D", true, false)
+
+	for camera: Camera3D in cameras:
+		camera.far = Wilds.CAMERA_FAR
 
 
 ## Menu aberto trava o personagem; ao fechar, quem estava jogando volta com o mouse preso.
@@ -131,10 +192,10 @@ func _follow_settings_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _read_character_name(arguments: PackedStringArray) -> String:
+func _read_argument(arguments: PackedStringArray, prefix: String) -> String:
 	for argument in arguments:
-		if argument.begins_with(CHARACTER_ARGUMENT):
-			return argument.trim_prefix(CHARACTER_ARGUMENT)
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
 
 	return ""
 
