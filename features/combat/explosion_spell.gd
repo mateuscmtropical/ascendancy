@@ -18,18 +18,24 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
-## O alvo fica no chão, a esta distância à frente do corpo.
-const CAST_DISTANCE: float = 11.0
+## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando para baixo
+## (AIM_PITCH_NEAR) cai a CAST_DISTANCE, o mais perto, longe o bastante para quem conjura ficar
+## fora da cratera, do fogo e do estrago até na carga cheia; olhando para cima (AIM_PITCH_FAR) vai
+## até MAX_CAST_DISTANCE.
+const CAST_DISTANCE: float = 45.0
+const MAX_CAST_DISTANCE: float = 160.0
+const AIM_PITCH_NEAR: float = -0.45
+const AIM_PITCH_FAR: float = 0.35
 const AIM_PROBE_HEIGHT: float = 30.0
 ## O instante de quase silêncio entre soltar e o estrondo.
 const HUSH_SECONDS: float = 0.28
 const BASE_RADIUS: float = 1.6
-const RADIUS_PER_ROOT_ENERGY: float = 0.06
+const RADIUS_PER_ROOT_ENERGY: float = 0.25
 ## Altura do centro da explosão acima do chão.
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
 const CRATER_SHARE: float = 0.75
-const CRATER_DEPTH_SHARE: float = 0.28
+const CRATER_DEPTH_SHARE: float = 0.18
 const SCORCH_SHARE: float = 1.1
 const FIRE_SHARE: float = 1.25
 ## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
@@ -46,8 +52,10 @@ const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 
-## De onde sai o "para frente" do alvo (o modelo do personagem).
+## De onde sai o "para frente" do alvo (o modelo do personagem) e a câmera que dá a distância pela
+## inclinação do olhar (sem câmera, o alvo fica no mais perto).
 @export var aim_from: Node3D
+@export var aim_camera: PlayerCamera
 
 var is_charging: bool = false
 var charge_seconds: float = 0.0
@@ -138,11 +146,29 @@ func cancel() -> void:
 	fizzled.emit()
 
 
+## Distância do alvo pela inclinação do olhar (radianos, positivo para cima).
+static func distance_for_pitch(pitch: float) -> float:
+	var share: float = clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
+
+	return lerpf(CAST_DISTANCE, MAX_CAST_DISTANCE, share)
+
+
+func cast_distance() -> float:
+	var look: Vector3
+
+	if aim_camera == null:
+		return CAST_DISTANCE
+
+	look = -aim_camera.get_look_basis().z
+
+	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)))
+
+
 ## Ponto no chão à frente do corpo, onde a magia cai.
 func aim_point() -> Vector3:
 	var forward: Vector3 = aim_from.global_basis.z
 	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
-	var spot: Vector3 = global_position + flat * CAST_DISTANCE
+	var spot: Vector3 = global_position + flat * cast_distance()
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		spot + Vector3.UP * AIM_PROBE_HEIGHT,
 		spot + Vector3.DOWN * AIM_PROBE_HEIGHT,
@@ -163,6 +189,7 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	effect.global_position = target
 	effect.play_blast(energy)
 	Destruction.play_sound_at(BOOM_SOUND, target, energy, self)
+	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
 	_scorch_pieces(target, fireball * SOOT_SHARE)
 

@@ -1,78 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/destruction/explosion_effect.gd" id="1_effect"]
+[ext_resource type="Script" path="res://features/destruction/magic_circle_stack.gd" id="2_circles"]
+[ext_resource type="Script" path="res://features/destruction/mushroom_cloud.gd" id="3_mushroom"]
 [ext_resource type="Shader" path="res://art/shaders/smoke.gdshader" id="3_smoke"]
 [ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="4_spark"]
 [ext_resource type="Shader" path="res://art/shaders/fire_puff.gdshader" id="5_puff"]
 [ext_resource type="Shader" path="res://art/shaders/fire_core.gdshader" id="6_core"]
 [ext_resource type="Shader" path="res://art/shaders/spark_streak.gdshader" id="7_streak"]
-
-[sub_resource type="Shader" id="rune_shader"]
-code = "shader_type spatial;
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-// Círculo de runas da carga: anéis, uma faixa de glifos sorteados por célula e um polígono
-// estrelado no meio, revelados do centro para fora por progress. Traço opaco (não soma com o
-// fundo), para aparecer também contra o céu claro.
-
-uniform vec3 rune_color : source_color = vec3(1.0, 0.3, 0.06);
-uniform vec3 core_color : source_color = vec3(1.0, 0.92, 0.62);
-uniform float energy = 1.0;
-uniform float glyph_count = 20.0;
-uniform float star_sides = 3.0;
-uniform float glyph_seed = 0.0;
-instance uniform float progress = 1.0;
-instance uniform float fade = 1.0;
-
-float hash(float value) {
-	return fract(sin(value * 127.1 + glyph_seed * 31.7) * 43758.5453);
-}
-
-float ring(float radius, float at, float width) {
-	return 1.0 - smoothstep(width * 0.4, width, abs(radius - at));
-}
-
-float stroke(vec2 point, vec2 from, vec2 to, float width) {
-	vec2 along = to - from;
-	float share = clamp(dot(point - from, along) / dot(along, along), 0.0, 1.0);
-	return 1.0 - smoothstep(width * 0.5, width, length(point - from - along * share));
-}
-
-float glyph(vec2 cell, float id) {
-	float pick = hash(id);
-	float width = 0.17;
-	float ink = stroke(cell, vec2(0.5, 0.12), vec2(0.5, 0.88), width);
-
-	ink = max(ink, step(0.5, fract(pick * 2.0)) * stroke(cell, vec2(0.5, 0.88), vec2(0.82, 0.6), width));
-	ink = max(ink, step(0.5, fract(pick * 4.0)) * stroke(cell, vec2(0.5, 0.5), vec2(0.18, 0.74), width));
-	ink = max(ink, step(0.5, fract(pick * 8.0)) * stroke(cell, vec2(0.5, 0.36), vec2(0.82, 0.12), width));
-	ink = max(ink, step(0.5, fract(pick * 16.0)) * stroke(cell, vec2(0.18, 0.3), vec2(0.5, 0.12), width));
-	return ink;
-}
-
-float polygon(vec2 point, float turn, float inner_radius, float width) {
-	float sector = TAU / star_sides;
-	float angle = atan(point.y, point.x) + turn;
-	float to_side = cos(floor(0.5 + angle / sector) * sector - angle) * length(point);
-	return ring(to_side, inner_radius, width);
-}
-
-void fragment() {
-	vec2 point = (UV - 0.5) * 2.0;
-	float radius = length(point);
-	float around = (atan(point.y, point.x) / TAU + 0.5) * glyph_count;
-	float band = step(0.75, radius) * step(radius, 0.87);
-	float ink = ring(radius, 0.96, 0.04) + ring(radius, 0.9, 0.022) + ring(radius, 0.72, 0.025);
-	float inside = step(radius, 0.72);
-	float reveal = smoothstep(radius - 0.2, radius, progress * 1.25);
-
-	ink += band * glyph(vec2(fract(around), (radius - 0.75) / 0.12), floor(around));
-	ink += inside * (polygon(point, 0.0, 0.36, 0.025) + polygon(point, PI / star_sides, 0.36, 0.025));
-	ink += ring(radius, 0.3, 0.022) + ring(radius, 0.08, 0.04);
-	ink = clamp(ink, 0.0, 1.0);
-	ALBEDO = mix(rune_color, core_color, ink * 0.25) * energy * (0.6 + 0.4 * progress);
-	ALPHA = ink * reveal * fade * step(radius, 1.0);
-}
-"
 
 [sub_resource type="Shader" id="flash_shader"]
 code = "shader_type spatial;
@@ -142,15 +77,6 @@ colors = PackedColorArray(0.25, 0.03, 0, 1, 0.9, 0.2, 0.02, 1, 1, 0.42, 0.05, 1,
 [sub_resource type="GradientTexture1D" id="puff_heat_ramp"]
 gradient = SubResource("puff_heat_gradient")
 
-[sub_resource type="ShaderMaterial" id="rune_material"]
-shader = SubResource("rune_shader")
-
-[sub_resource type="ShaderMaterial" id="rune_small_material"]
-shader = SubResource("rune_shader")
-shader_parameter/glyph_count = 12.0
-shader_parameter/star_sides = 4.0
-shader_parameter/glyph_seed = 3.0
-
 [sub_resource type="ShaderMaterial" id="flash_material"]
 shader = SubResource("flash_shader")
 
@@ -200,12 +126,6 @@ shader_parameter/top_light = 0.4
 
 [sub_resource type="ShaderMaterial" id="spark_material"]
 shader = ExtResource("4_spark")
-
-[sub_resource type="PlaneMesh" id="rune_mesh"]
-material = SubResource("rune_material")
-
-[sub_resource type="PlaneMesh" id="rune_small_mesh"]
-material = SubResource("rune_small_material")
 
 [sub_resource type="QuadMesh" id="flash_mesh"]
 material = SubResource("flash_material")
@@ -308,7 +228,7 @@ initial_velocity_max = 0.6
 radial_velocity_min = -1.3
 radial_velocity_max = -0.8
 gravity = Vector3(0, 0.3, 0)
-color = Color(1, 0.5, 0.12, 1)
+color = Color(1, 0.16, 0.28, 1)
 scale_min = 1.2
 scale_max = 2.6
 color_ramp = SubResource("fade")
@@ -445,25 +365,13 @@ script = ExtResource("1_effect")
 [node name="Charge" type="Node3D" parent="."]
 visible = false
 
-[node name="RuneGround" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0)
-cast_shadow = 0
-mesh = SubResource("rune_mesh")
-
-[node name="RuneMiddle" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0.4, 0)
-cast_shadow = 0
-mesh = SubResource("rune_small_mesh")
-
-[node name="RuneTop" type="MeshInstance3D" parent="Charge"]
-transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0.78, 0)
-cast_shadow = 0
-mesh = SubResource("rune_small_mesh")
+[node name="Circles" type="Node3D" parent="Charge"]
+script = ExtResource("2_circles")
 
 [node name="Sparks" type="GPUParticles3D" parent="Charge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 emitting = false
-amount = 70
+amount = 180
 lifetime = 0.9
 visibility_aabb = AABB(-2, -1, -2, 4, 4, 4)
 process_material = SubResource("charge_spark_process")
@@ -471,7 +379,7 @@ draw_pass_1 = SubResource("spark_quad")
 
 [node name="Glow" type="OmniLight3D" parent="Charge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-light_color = Color(1, 0.5, 0.15, 1)
+light_color = Color(1, 0.12, 0.22, 1)
 light_energy = 0.0
 omni_range = 9.0
 
@@ -571,3 +479,10 @@ draw_pass_1 = SubResource("chunk_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 light_energy = 0.0
 omni_range = 30.0
+
+[node name="Mushroom" type="Node3D" parent="."]
+script = ExtResource("3_mushroom")
+puff_mesh = SubResource("smoke_quad")
+dust_mesh = SubResource("dust_quad")
+puff_colors = SubResource("lit_smoke_fade")
+noise_texture = SubResource("fire_noise_texture")

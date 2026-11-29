@@ -26,6 +26,34 @@ func test_stronger_spell_reaches_farther() -> void:
 	assert_gt(strong, weak * 1.5)
 
 
+func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
+	var fireball: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
+	var reaches: PackedFloat64Array = [
+		ExplosionSpell.radius_for(ExplosionSpell.MAX_ENERGY),
+		fireball * ExplosionSpell.FIRE_SHARE,
+		fireball * ExplosionSpell.CRATER_SHARE * BlastGround.RIM_REACH,
+		fireball * ExplosionSpell.SOOT_SHARE,
+	]
+
+	for reach in reaches:
+		assert_gt(
+			ExplosionSpell.CAST_DISTANCE,
+			reach + ExplosionSpell.CASTER_SAFE_RADIUS,
+			"the caster stands outside the blast"
+		)
+
+
+func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
+	var down: float = ExplosionSpell.distance_for_pitch(-1.0)
+	var level: float = ExplosionSpell.distance_for_pitch(0.0)
+	var up: float = ExplosionSpell.distance_for_pitch(1.0)
+
+	assert_eq(down, ExplosionSpell.CAST_DISTANCE, "the nearest is still out of the blast")
+	assert_gt(level, down)
+	assert_gt(up, level)
+	assert_eq(up, ExplosionSpell.MAX_CAST_DISTANCE)
+
+
 func test_a_tap_fizzles_without_a_blast() -> void:
 	var spell: ExplosionSpell = _spell()
 	var blasts: Array[Impact] = []
@@ -73,6 +101,8 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
+	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
 	await wait_physics_frames(2)
@@ -100,6 +130,8 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
+	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
 	await wait_physics_frames(2)

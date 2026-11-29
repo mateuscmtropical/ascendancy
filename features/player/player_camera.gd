@@ -14,6 +14,10 @@ const LOOK_UP_CAMERA_HEIGHT: float = 0.5
 const STARGAZE_CAMERA_HEIGHT: float = 1.45
 const STARGAZE_PITCH: Vector2 = Vector2(0.9, 1.35)
 const PIVOT_HEIGHT: float = 1.55
+## Tremor (explosões): quanto some por segundo, quão rápido sacode e o deslocamento máximo.
+const SHAKE_DECAY: float = 1.4
+const SHAKE_FREQUENCY: float = 23.0
+const SHAKE_MAX_OFFSET: float = 0.45
 const LOOK_UP_PIVOT_HEIGHT: float = 1.75
 
 ## Altura somada ao pivô (montado na mula a câmera sobe junto com o cavaleiro).
@@ -23,6 +27,8 @@ var lift: float = 0.0:
 		_follow_pitch()
 
 var _collision_mask: int
+var _shake: float = 0.0
+var _shake_seconds: float = 0.0
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -32,7 +38,28 @@ var _collision_mask: int
 
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
+	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
+
+
+func _process(delta: float) -> void:
+	var strength: float
+
+	if _shake <= 0.0:
+		return
+
+	_shake_seconds += delta
+	_shake = maxf(_shake - SHAKE_DECAY * delta, 0.0)
+	strength = _shake * _shake * SHAKE_MAX_OFFSET
+	_camera.h_offset = (
+		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength
+	)
+	_camera.v_offset = (sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength
+
+
+## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho.
+func shake(amount: float) -> void:
+	_shake = minf(_shake + amount, 1.0)
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.

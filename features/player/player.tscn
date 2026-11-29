@@ -84,9 +84,10 @@ bus = &"Effects"
 [node name="UnarmedFighter" type="Node" parent="."]
 script = ExtResource("5_fighter")
 
-[node name="ExplosionSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from")]
+[node name="ExplosionSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "aim_camera")]
 script = ExtResource("6_spell")
 aim_from = NodePath("../CharacterModel")
+aim_camera = NodePath("../CameraYaw")
 
 [node name="CleaveSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from")]
 script = ExtResource("7_cleave")
