@@ -2,19 +2,19 @@ class_name ExplosionEffect
 extends Node3D
 ## Visual da magia de explosão, posto no ponto do chão onde ela cai. play_charge desenha a pilha
 ## de círculos mágicos (MagicCircleStack) crescendo, com raios entre eles e faíscas convergindo;
-## play_blast solta o clarão, o miolo de luz, os novelos de fogo que esfriam em fumaça, faíscas
-## riscadas, pedaços em brasa com rastro, a onda de choque, o anel de poeira, a coluna de fumaça e
-## o cogumelo (MushroomCloud: pilar de fogo, chapéu, tronco e saia de poeira), com tamanho e
-## duração pela energia (escala logarítmica de WEAK_ENERGY a STRONG_ENERGY). Só visual: cratera,
-## fogo, som e quebra são de quem chama. O nó se apaga sozinho em qualquer caminho: carga sem
-## explosão, explosão sem carga, explosão no meio da carga.
+## play_blast solta o clarão, as faíscas riscadas e o cogumelo
+## (MushroomCloud: bola de fogo, chapéu, coluna, poeira, onda de choque e luz), tudo medido pela
+## energia (escala logarítmica de WEAK_ENERGY a STRONG_ENERGY). O cogumelo é muito maior que o
+## estrago: blast_radius_of segue sendo a medida de jogo (cratera, fogo, fuligem). Só visual:
+## cratera, fogo, som e quebra são de quem chama. O nó se apaga sozinho em qualquer caminho:
+## carga sem explosão, explosão sem carga, explosão no meio da carga.
 
 const WEAK_ENERGY: float = 300.0
 const STRONG_ENERGY: float = 3000.0
-## Raio da bola de fogo cheia, em metros.
+## Raio de jogo da explosão (cratera, fogo e fuligem são frações dele), em metros.
 const WEAK_RADIUS: float = 3.0
 const STRONG_RADIUS: float = 22.0
-## Quanto a explosão forte dura a mais.
+## As faíscas da explosão forte duram este tanto a mais.
 const WEAK_PACE: float = 0.8
 const STRONG_PACE: float = 1.3
 ## Carga que ninguém explodiu some este tanto depois de completa.
@@ -22,21 +22,15 @@ const CHARGE_FADE_SECONDS: float = 0.3
 ## Os círculos começam deste tanto do tamanho final e crescem com a carga.
 const CHARGE_START_SCALE: float = 0.35
 const CHARGE_GLOW_ENERGY: float = 4.0
-const FLASH_SECONDS: float = 0.2
-## O clarão ofusca só o lugar da explosão, não a tela inteira.
-const FLASH_STRENGTH: float = 0.45
-const FLASH_LIGHT_ENERGY: float = 12.0
-const FIRE_LIGHT_ENERGY: float = 6.0
-const FIRE_LIGHT_COLOR: Color = Color(1.0, 0.5, 0.15)
-## O miolo de luz incha e apaga depressa; quem fica são os novelos de fogo.
-const FIREBALL_SECONDS: float = 0.7
-const FIREBALL_RISE: float = 0.3
-const FIRE_LIGHT_SECONDS: float = 1.5
-const SHOCKWAVE_SECONDS: float = 0.7
-const SHOCKWAVE_REACH: float = 3.2
-const LIGHT_REACH: float = 5.0
-## Vida da partícula mais demorada (a fumaça), no ritmo 1.
-const BLAST_SECONDS: float = 4.2
+## Clarão na tela: a explosão fraca ofusca só o lugar dela; a cheia cobre o céu por um instante.
+const WEAK_FLASH_SECONDS: float = 0.2
+const STRONG_FLASH_SECONDS: float = 0.7
+const WEAK_FLASH_STRENGTH: float = 0.45
+const STRONG_FLASH_STRENGTH: float = 1.0
+## Lado do disco do clarão, em raios da bola de fogo do cogumelo.
+const FLASH_SPREAD: float = 8.0
+## Vida das faíscas, no ritmo 1.
+const BLAST_SECONDS: float = 1.3
 
 ## Raio do círculo do chão, em metros: do tamanho da bola de fogo cheia. Os outros da pilha sobem
 ## no ar acima do alvo na mesma escala.
@@ -50,20 +44,9 @@ var _has_blasted: bool = false
 @onready var _charge_sparks: GPUParticles3D = $Charge/Sparks
 @onready var _charge_glow: OmniLight3D = $Charge/Glow
 @onready var _blast: Node3D = $Blast
-@onready var _fireball: MeshInstance3D = $Blast/Fireball
-@onready var _shockwave: MeshInstance3D = $Blast/Shockwave
 @onready var _flash: MeshInstance3D = $Blast/Flash
-@onready var _blast_light: OmniLight3D = $Blast/Light
 @onready var _mushroom: MushroomCloud = $Mushroom
-@onready var _chunk_trail: GPUParticles3D = $Blast/ChunkTrail
-@onready var _bursts: Array[GPUParticles3D] = [
-	$Blast/FireBurst,
-	$Blast/SmokeColumn,
-	$Blast/SmokeStem,
-	$Blast/Dust,
-	$Blast/Embers,
-	$Blast/Chunks,
-]
+@onready var _embers: GPUParticles3D = $Blast/Embers
 
 
 ## 0 a 1: onde a energia cai entre a explosão fraca e a cheia.
@@ -101,12 +84,12 @@ func play_charge(seconds: float) -> void:
 	_charge_tween.tween_property(_charge_glow, "light_energy", CHARGE_GLOW_ENERGY, seconds)
 
 
-## Clarão, bola de fogo, onda de choque, poeira e fumaça; o nó some quando a fumaça acaba.
+## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer.
 func play_blast(energy: float) -> void:
 	var strength: float = strength_of(energy)
 	var radius: float = blast_radius_of(energy)
 	var pace: float = lerpf(WEAK_PACE, STRONG_PACE, strength)
-	var tween: Tween
+	var lifetime: float = maxf(BLAST_SECONDS * pace, MushroomCloud.lifetime_for(strength))
 
 	if _has_blasted:
 		return
@@ -115,25 +98,14 @@ func play_blast(energy: float) -> void:
 	_end_charge()
 	_blast.visible = true
 	_blast.scale = Vector3.ONE * radius
-	_blast_light.omni_range = radius * LIGHT_REACH
 
-	_size_burst(_chunk_trail, radius)
+	_size_burst(_embers, radius)
+	_embers.speed_scale = 1.0 / pace
+	_embers.restart()
 
-	for burst in _bursts:
-		_size_burst(burst, radius)
-		burst.speed_scale = 1.0 / pace
-		burst.restart()
-
-	tween = create_tween()
-	tween.set_parallel(true)
-	_flash_white(tween, pace)
-	_swell_fireball(tween, pace)
-	_spread_shockwave(tween, pace)
-	_mushroom.play(radius, pace)
-	tween.chain().tween_interval(
-		maxf(BLAST_SECONDS * pace, MushroomCloud.lifetime_for(pace)) - FIRE_LIGHT_SECONDS * pace
-	)
-	tween.chain().tween_callback(queue_free)
+	_flash_white(strength)
+	_mushroom.play(strength)
+	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
 
 
 ## Um círculo aparece do centro para fora a partir de start_share da carga, girando cada vez mais
@@ -164,56 +136,20 @@ func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 	burst.process_material = process
 
 
-func _flash_white(tween: Tween, pace: float) -> void:
-	var seconds: float = FLASH_SECONDS * pace
+func _flash_white(strength: float) -> void:
+	var tween: Tween = create_tween()
+	var seconds: float = lerpf(WEAK_FLASH_SECONDS, STRONG_FLASH_SECONDS, strength)
+	var peak: float = lerpf(WEAK_FLASH_STRENGTH, STRONG_FLASH_STRENGTH, strength)
+	var side: float = MushroomCloud.fireball_radius_for(strength) * FLASH_SPREAD
 
+	# O disco é filho de Blast (escala do raio de jogo): a escala global é que vale.
+	_flash.global_basis = Basis.from_scale(Vector3.ONE * side / _flash.mesh.get_aabb().size.x)
 	(
 		tween
-		. tween_method(
-			_set_instance_parameter.bind(_flash, &"strength"), FLASH_STRENGTH, 0.0, seconds
-		)
+		. tween_method(_set_instance_parameter.bind(_flash, &"strength"), peak, 0.0, seconds)
 		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_OUT)
 	)
-	_blast_light.light_color = Color.WHITE
-	_blast_light.light_energy = FLASH_LIGHT_ENERGY
-	tween.tween_property(_blast_light, "light_color", FIRE_LIGHT_COLOR, seconds)
-	tween.tween_property(_blast_light, "light_energy", FIRE_LIGHT_ENERGY, seconds)
-	tween.tween_property(_blast_light, "light_energy", 0.0, FIRE_LIGHT_SECONDS * pace).set_delay(
-		seconds
-	)
-
-
-## O miolo de luz incha depressa, sobe um pouco e apaga, roído por dentro.
-func _swell_fireball(tween: Tween, pace: float) -> void:
-	var seconds: float = FIREBALL_SECONDS * pace
-
-	_fireball.scale = Vector3.ONE * 0.15
-	(
-		tween
-		. tween_property(_fireball, "scale", Vector3.ONE * 0.85, seconds * 0.22)
-		. set_trans(Tween.TRANS_CUBIC)
-		. set_ease(Tween.EASE_OUT)
-	)
-	tween.tween_property(_fireball, "scale", Vector3.ONE * 1.05, seconds * 0.78).set_delay(
-		seconds * 0.22
-	)
-	tween.tween_property(_fireball, "position:y", FIREBALL_RISE, seconds)
-	tween.tween_method(_set_instance_parameter.bind(_fireball, &"life"), 0.0, 1.0, seconds)
-	tween.tween_callback(_fireball.hide).set_delay(seconds)
-
-
-func _spread_shockwave(tween: Tween, pace: float) -> void:
-	var seconds: float = SHOCKWAVE_SECONDS * pace
-
-	_shockwave.scale = Vector3.ONE * 0.3
-	(
-		tween
-		. tween_property(_shockwave, "scale", Vector3.ONE * SHOCKWAVE_REACH, seconds)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_OUT)
-	)
-	tween.tween_method(_set_instance_parameter.bind(_shockwave, &"fade"), 1.0, 0.0, seconds)
 
 
 func _set_charge_fade(fade: float) -> void:
