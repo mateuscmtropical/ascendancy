@@ -53,6 +53,21 @@ Rodada 3 (rebake: o cogumelo inteiro simulado):
 - A luz laranja dura 11 s (o chapéu segue em brasa depois que a bola some).
 - Teste novo: o corpo fica de pé no chão e chega à altura do chapéu. Suíte: 242/242.
 
+Rodada 4 (local, GPU RTX 3060 Laptop, comparando com o vídeo de referência do dono):
+- Conferido no Forward+ com GPU: o chapéu em MultiMesh aparece e rola (COLOR/INSTANCE_CUSTOM em
+  ponto flutuante funcionam). `BlastFar` a carga cheia: 240-470 fps no palco de teste.
+- **Cel no fogo e na fumaça** (`flipbook_smoke.gdshader`): `light_bands` (3) quebra a luz da
+  fumaça em faixas de borda macia, `fire_bands` (4) quebra a cor do fogo; a sombra puxa para
+  `shadow_tint` (castanho-roxo), nunca cinza. A referência é fogo estilizado em manchas chapadas,
+  não fogo realista; os flipbooks ficam (silhueta e movimento simulados), só o tom mudou.
+- **Névoa própria**: a nuvem escreve `FOG` com `haze_density` (0,0003) no lugar da névoa da cena,
+  que a 400 m comia metade dela e deixava tudo lavado.
+- Rampas: fumaça castanho-avermelhada mais escura (`cloud_ramp`, `dust_ramp`), fogo sem o topo
+  branco (`fire_ramp`), menos energia (`fire_energy` 3 / 2 / 1,9) e calor do chapéu: a bola de
+  fogo e o chapéu quente ficam amarelo-laranja em vez de branco estourado.
+- Visto da câmera do conjurador (`BlastPlayer`, olho a 45 m) a nuvem fica toda acima do quadro:
+  em jogo é preciso olhar para cima. Decisão de escala é do dono.
+
 ## Como renderizar na nuvem (sem GPU)
 
 - Godot 4.7.2 Linux do GitHub (`godotengine/godot`, release `4.7.2-stable`), fora do repo.
