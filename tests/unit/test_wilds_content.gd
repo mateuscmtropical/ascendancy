@@ -1,0 +1,317 @@
+extends GutTest
+## Regras do que nasce sobre o mundo gerado: plantas (world/wilds_flora.gd), bichos
+## (world/wilds_fauna.gd) e quem desenha e cuida deles (features/wilds/).
+
+const SEED: int = 20261128
+const OTHER_SEED: int = 7
+## Pedaços varridos (de 3 em 3) à procura de floresta, campo e planalto.
+const SURVEY_SIDE: int = 12
+const FRUIT_BY_KIND: Dictionary[WildsFlora.Kind, WildsFlora.Fruit] = {
+	WildsFlora.Kind.APPLE_TREE: WildsFlora.Fruit.APPLE,
+	WildsFlora.Kind.ORANGE_TREE: WildsFlora.Fruit.ORANGE,
+	WildsFlora.Kind.BERRY_BUSH: WildsFlora.Fruit.BERRY,
+}
+const NEAR_SPOT: Vector3 = Vector3(6.0, 0.0, 4.0)
+const FAR_SPOT: Vector3 = Vector3(400.0, 0.0, 4.0)
+
+var _terrain: WildsTerrain
+var _survey: Array[WildsChunk] = []
+
+
+func before_all() -> void:
+	_terrain = WildsTerrain.new(SEED)
+
+	for chunk_index in SURVEY_SIDE * SURVEY_SIDE:
+		@warning_ignore("integer_division")
+		var coords: Vector2i = Vector2i(chunk_index % SURVEY_SIDE, chunk_index / SURVEY_SIDE)
+
+		_survey.append(WildsChunkBuilder.build(_terrain, coords * 3))
+
+
+func test_same_seed_places_the_same_flora_and_animals() -> void:
+	var first: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(SEED), Vector2i(-3, 5))
+	var again: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(SEED), Vector2i(-3, 5))
+	var other: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(OTHER_SEED), Vector2i(-3, 5))
+
+	assert_false(first.flora.is_empty())
+	assert_eq(first.flora, again.flora)
+	assert_eq(first.fruit, again.fruit)
+	assert_eq(first.obstacles, again.obstacles)
+	assert_eq(first.animal_species, again.animal_species)
+	assert_eq(first.animal_spots, again.animal_spots)
+	assert_ne(first.flora, other.flora, "outra semente, outro mato")
+
+
+func test_flora_respects_biome_and_stays_dry() -> void:
+	var strays: int = 0
+	var planted: int = 0
+
+	for chunk: WildsChunk in _survey:
+		strays += _count_chunk_strays(chunk)
+		planted += _count_all_plants(chunk)
+
+	assert_gt(planted, 1000)
+	assert_eq(strays, 0, "nada nasce fora do bioma, do clima ou dentro da água")
+
+
+func test_forest_grows_more_trees_than_meadow() -> void:
+	var trees_by_biome: Dictionary[WildsTerrain.Biome, int] = {
+		WildsTerrain.Biome.MEADOW: 0, WildsTerrain.Biome.FOREST: 0, WildsTerrain.Biome.HIGHLAND: 0
+	}
+	var chunks_by_biome: Dictionary[WildsTerrain.Biome, int] = trees_by_biome.duplicate()
+
+	for chunk: WildsChunk in _survey:
+		var middle: Vector2 = chunk.area().get_center()
+		var biome: WildsTerrain.Biome = _terrain.biome_at(middle.x, middle.y)
+
+		trees_by_biome[biome] += _count_plants(chunk, WildsFlora.Kind.BROADLEAF_ROUND)
+		trees_by_biome[biome] += _count_plants(chunk, WildsFlora.Kind.PINE_FULL)
+		chunks_by_biome[biome] += 1
+
+	assert_gt(chunks_by_biome[WildsTerrain.Biome.MEADOW], 0, "a varredura tem campo")
+	assert_gt(chunks_by_biome[WildsTerrain.Biome.FOREST], 0, "a varredura tem floresta")
+	assert_gt(
+		(
+			float(trees_by_biome[WildsTerrain.Biome.FOREST])
+			/ chunks_by_biome[WildsTerrain.Biome.FOREST]
+		),
+		4.0 * trees_by_biome[WildsTerrain.Biome.MEADOW] / chunks_by_biome[WildsTerrain.Biome.MEADOW]
+	)
+
+
+func test_spires_rise_in_the_meadow_not_in_the_forest() -> void:
+	var spires_by_biome: Dictionary[WildsTerrain.Biome, int] = {
+		WildsTerrain.Biome.MEADOW: 0, WildsTerrain.Biome.FOREST: 0, WildsTerrain.Biome.HIGHLAND: 0
+	}
+
+	for chunk: WildsChunk in _survey:
+		var middle: Vector2 = chunk.area().get_center()
+		var biome: WildsTerrain.Biome = _terrain.biome_at(middle.x, middle.y)
+
+		spires_by_biome[biome] += _count_plants(chunk, WildsFlora.Kind.SPIRE_TALL)
+
+	assert_gt(spires_by_biome[WildsTerrain.Biome.MEADOW], 0, "pináculo é a marca do campo")
+	assert_lt(
+		float(spires_by_biome[WildsTerrain.Biome.FOREST]),
+		spires_by_biome[WildsTerrain.Biome.MEADOW] / 4.0
+	)
+
+
+func test_only_fruit_species_bear_fruit() -> void:
+	var bearing: Dictionary[WildsFlora.Kind, WildsFlora.Fruit] = {}
+	var rules: Dictionary[WildsFlora.Kind, WildsFloraRule] = WildsFlora.rules()
+
+	for kind: WildsFlora.Kind in rules:
+		if rules[kind].fruit >= 0:
+			bearing[kind] = rules[kind].fruit as WildsFlora.Fruit
+
+	assert_eq(bearing, FRUIT_BY_KIND)
+
+
+func test_fruit_marks_sit_on_bearing_plants() -> void:
+	var mismatches: int = 0
+	var marked: int = 0
+
+	for chunk: WildsChunk in _survey:
+		mismatches += _count_fruit_mismatches(chunk)
+		marked += chunk.fruit.size()
+
+	assert_gt(marked, 0, "a varredura tem fruta")
+	assert_eq(mismatches, 0, "cada fruta marcada é uma planta que dá essa fruta, e só ela")
+
+
+func test_every_species_has_a_model() -> void:
+	var missing: Array[String] = []
+
+	for kind: int in WildsFlora.Kind.values():
+		var path: String = WildsChunkContent.MODEL_BY_KIND.get(kind, "")
+
+		if not ResourceLoader.exists(path):
+			missing.append(WildsFlora.Kind.keys()[kind])
+
+	assert_eq(missing, [] as Array[String])
+
+
+func test_content_draws_each_species_and_hides_ground_cover_early() -> void:
+	var chunk: WildsChunk = _richest_chunk()
+	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
+	var instances: Array[Node] = content.find_children("*", "MultiMeshInstance3D", false, false)
+	var drawn: int = 0
+	var unbounded: int = 0
+	var ground_reach: float = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.GROUND]
+
+	for instance: MultiMeshInstance3D in instances:
+		drawn += instance.multimesh.instance_count
+		unbounded += int(instance.visibility_range_end <= 0.0)
+
+	assert_eq(drawn, _count_drawn_parts(chunk))
+	assert_eq(unbounded, 0, "todo grupo some com a distância")
+	assert_eq(_shadowless_reach(instances), ground_reach, "o chão não faz sombra e some cedo")
+
+
+func test_obstacles_collide_only_when_solid() -> void:
+	var chunk: WildsChunk = _richest_chunk()
+	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
+	var shapes_when_solid: int
+
+	assert_eq(content.find_children("*", "CollisionShape3D", true, false).size(), 0)
+	content.set_solid(true)
+	shapes_when_solid = content.find_children("*", "CollisionShape3D", true, false).size()
+	content.set_solid(false)
+
+	assert_gt(chunk.obstacles.size(), 0)
+	assert_eq(shapes_when_solid, chunk.obstacles.size())
+	assert_false(content.is_solid())
+
+
+func test_animal_cap_holds() -> void:
+	var alive: int = 0
+
+	for chunk: WildsChunk in _survey:
+		alive += WildsFauna.admitted_count(alive, chunk.animal_species.size())
+
+	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP, 4), 0)
+	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP - 1, 4), 1)
+	assert_eq(WildsFauna.admitted_count(0, 4), 4)
+	assert_between(alive, 1, WildsFauna.CAP)
+
+
+func test_keeper_holds_the_animal_cap() -> void:
+	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
+	var herd_size: int = 5
+	@warning_ignore("integer_division")
+	var chunk_count: int = WildsFauna.CAP / herd_size + 3
+
+	for chunk_index in chunk_count:
+		keeper.add_chunk(_herd_chunk(Vector2i(chunk_index, 0), herd_size, NEAR_SPOT))
+
+	assert_eq(keeper.alive_count(), WildsFauna.CAP)
+	keeper.remove_chunk(Vector2i(0, 0))
+	assert_eq(keeper.alive_count(), WildsFauna.CAP - herd_size)
+
+
+func test_far_animals_freeze_and_near_ones_roam() -> void:
+	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	var chunk: WildsChunk = _herd_chunk(Vector2i.ZERO, 1, NEAR_SPOT)
+	var near: WildAnimal
+	var far: WildAnimal
+
+	camera.make_current()
+	chunk.animal_species.append(WildsFauna.Species.HORSE)
+	chunk.animal_spots.append(FAR_SPOT)
+	keeper.add_chunk(chunk)
+	await wait_physics_frames(3)
+	near = keeper.get_child(0) as WildAnimal
+	far = keeper.get_child(1) as WildAnimal
+
+	assert_false(near.is_frozen(), "perto passeia")
+	assert_true(near.is_physics_processing())
+	assert_true(far.is_frozen(), "longe congela")
+	assert_false(far.is_physics_processing(), "congelado não roda IA")
+	assert_false(far.visible, "bem longe nem desenha")
+
+
+## Pedaço da varredura com mais espécies diferentes.
+func _richest_chunk() -> WildsChunk:
+	var richest: WildsChunk = _survey[0]
+
+	for chunk: WildsChunk in _survey:
+		if chunk.flora.size() > richest.flora.size():
+			richest = chunk
+
+	return richest
+
+
+## Quantas instâncias o pedaço desenha: cada planta uma vez por peça do modelo dela.
+func _count_drawn_parts(chunk: WildsChunk) -> int:
+	var drawn: int = 0
+
+	for kind: WildsFlora.Kind in chunk.flora:
+		drawn += _count_plants(chunk, kind) * WildsChunkContent.meshes_of(kind).size()
+
+	return drawn
+
+
+## Maior alcance entre os grupos sem sombra (o chão).
+func _shadowless_reach(instances: Array[Node]) -> float:
+	var reach: float = 0.0
+
+	for instance: MultiMeshInstance3D in instances:
+		if instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			reach = maxf(reach, instance.visibility_range_end)
+
+	return reach
+
+
+## A marca de cada fruta tem de ser igual às plantas da espécie que a dá, sem sobra.
+func _count_fruit_mismatches(chunk: WildsChunk) -> int:
+	var mismatches: int = 0
+	var expected_keys: int = 0
+
+	for kind: WildsFlora.Kind in FRUIT_BY_KIND:
+		var plants: PackedFloat32Array = chunk.flora.get(kind, PackedFloat32Array())
+		var marks: PackedFloat32Array = chunk.fruit.get(FRUIT_BY_KIND[kind], PackedFloat32Array())
+
+		mismatches += int(plants != marks)
+		expected_keys += int(not plants.is_empty())
+
+	return mismatches + absi(chunk.fruit.size() - expected_keys)
+
+
+func _herd_chunk(coords: Vector2i, herd_size: int, spot: Vector3) -> WildsChunk:
+	var chunk: WildsChunk = WildsChunk.new(coords)
+
+	for member in herd_size:
+		chunk.animal_species.append(WildsFauna.Species.COW)
+		chunk.animal_spots.append(spot + Vector3(member * 3.0, 0.0, 0.0))
+
+	return chunk
+
+
+func _count_chunk_strays(chunk: WildsChunk) -> int:
+	var strays: int = 0
+
+	for kind: int in chunk.flora:
+		strays += _count_strays(chunk, kind)
+
+	return strays
+
+
+func _count_all_plants(chunk: WildsChunk) -> int:
+	var plants: int = 0
+
+	for kind: WildsFlora.Kind in chunk.flora:
+		plants += _count_plants(chunk, kind)
+
+	return plants
+
+
+func _count_plants(chunk: WildsChunk, kind: WildsFlora.Kind) -> int:
+	var plants: PackedFloat32Array = chunk.flora.get(kind, PackedFloat32Array())
+
+	@warning_ignore("integer_division")
+	return plants.size() / WildsChunk.TRANSFORM_FLOATS
+
+
+## Plantas da espécie fora do lugar: bioma em que ela não nasce, clima errado ou pé na água.
+func _count_strays(chunk: WildsChunk, kind: int) -> int:
+	var rule: WildsFloraRule = WildsFlora.rules()[kind]
+	var plants: PackedFloat32Array = chunk.flora[kind]
+	var corner: Vector3 = chunk.origin()
+	var strays: int = 0
+
+	for plant in _count_plants(chunk, kind):
+		var x: float = corner.x + plants[plant * WildsChunk.TRANSFORM_FLOATS + 3]
+		var z: float = corner.z + plants[plant * WildsChunk.TRANSFORM_FLOATS + 11]
+		var density: float = rule.density_at(
+			_terrain.forest_share(x, z), _terrain.highland_share(x, z)
+		)
+		var temperature: float = _terrain.temperature_at(x, z)
+		var is_in_climate: bool = (
+			temperature >= rule.temperature.x and temperature <= rule.temperature.y
+		)
+
+		strays += int(density <= 0.0 or not is_in_climate or _terrain.is_water_at(x, z))
+
+	return strays

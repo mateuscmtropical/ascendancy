@@ -17,11 +17,8 @@ var sink: float = 0.05
 ## Companheiras que nascem em volta (pináculos em grupo): até quantas e a que distância.
 var cluster_size: int = 0
 var cluster_reach: float = 0.0
-## WildsFlora.Fruit pendurada, ou -1; quantas por planta; centro e raios da copa na escala 1.
+## WildsFlora.Fruit que a planta dá, ou -1. A fruta vem no próprio modelo (art/wilds).
 var fruit: int = -1
-var fruit_count: int = 0
-var canopy_center: Vector3 = Vector3.ZERO
-var canopy_radius: Vector3 = Vector3.ONE
 
 
 func _init(per_hectare: Vector3, scale_range: Vector2 = Vector2.ONE) -> void:
@@ -55,11 +52,8 @@ func in_clusters(size: int, reach: float) -> WildsFloraRule:
 	return self
 
 
-func bearing(fruit_kind: int, count: int, center: Vector3, radius: Vector3) -> WildsFloraRule:
+func bearing(fruit_kind: int) -> WildsFloraRule:
 	fruit = fruit_kind
-	fruit_count = count
-	canopy_center = center
-	canopy_radius = radius
 
 	return self
 
