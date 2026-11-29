@@ -6,6 +6,8 @@ extends Node
 ## do corte, o empurrão da bola de fogo). O jogador não anda lançando (PlayerController planta os
 ## pés e vira para a mira), então o corpo todo entra no clipe; se ainda desliza ou cai, só o tronco
 ## (UpperBodyOverlay).
+## Por cima dos clipes, a força do corpo (CastTension: ombros e tremor crescendo com a carga, o
+## coice no golpe) e o coice da câmera (PlayerCamera.kick), os dois do tamanho da carga.
 ## Ouve os sinais das magias; não lê teclado. Repassa às magias miradas o ponto da mira (aim_at),
 ## que o controlador do jogador tira da câmera.
 
@@ -18,13 +20,19 @@ const HOLD_BLEND_SECONDS: float = 0.15
 ## Abaixo disto o corpo conta como parado e planta os pés.
 const STILL_SPEED: float = 0.2
 const RELEASE_FACE_SECONDS: float = 0.45
-## Clipes de cada magia e quanto duram a carga e o gesto de soltar.
+## O empurrão das mãos no gesto da explosão (Cast_Explosion_Release) e da bola de fogo.
+const PUSH_SECONDS: float = 0.28
+## Coice da carga mais fraca; a cheia dá 1.
+const WEAKEST_KICK: float = 0.25
+## Clipes de cada magia, quanto duram a carga e o gesto de soltar e em que instante do gesto o
+## golpe sai (o coice).
 const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Explosion_Charge",
 	&"hold": &"combat/Cast_Explosion_Hold",
 	&"release": &"combat/Cast_Explosion_Release",
 	&"charge_seconds": 2.5,
 	&"release_seconds": 1.15,
+	&"strike_seconds": PUSH_SECONDS,
 }
 const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Cleave_Charge",
@@ -32,6 +40,7 @@ const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"release": &"combat/Cast_Cleave_Release",
 	&"charge_seconds": 1.5,
 	&"release_seconds": 0.95,
+	&"strike_seconds": CleaveSpell.SWEEP_SECONDS,
 }
 ## Primeira versão da bola de fogo: o gesto da explosão (as mãos erguidas seguram a bola por cima
 ## da cabeça e o empurrão dos dois braços a arremessa), com a carga mais curta da bola.
@@ -41,6 +50,7 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 	&"release": &"combat/Cast_Explosion_Release",
 	&"charge_seconds": FireballSpell.FULL_CHARGE_SECONDS,
 	&"release_seconds": 1.15,
+	&"strike_seconds": FireballSpell.THROW_SECONDS,
 }
 
 @export var body: CharacterBody3D
@@ -48,9 +58,14 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 @export var explosion_spell: ExplosionSpell
 @export var cleave_spell: CleaveSpell
 @export var fireball_spell: FireballSpell
+@export var camera: PlayerCamera
 
 var _phase: Phase = Phase.IDLE
 var _gesture: Dictionary[StringName, Variant] = EXPLOSION_GESTURE
+var _spell: Node
+## Carga da magia no último quadro antes de soltar (depois de soltar ela já zerou).
+var _charge: float = 0.0
+var _has_struck: bool = false
 var _seconds: float = 0.0
 ## O que o corpo tocava antes de entrar no gesto, para onde ele volta.
 var _resume_animation: StringName
@@ -74,6 +89,12 @@ func _physics_process(delta: float) -> void:
 
 		return
 
+	if _phase == Phase.CHARGE:
+		_charge = _spell.charge_ratio()
+		model.cast_tension().charge = _charge
+	elif not _has_struck and _seconds >= _gesture.strike_seconds:
+		_strike()
+
 	_keep_in_gesture(HOLD_BLEND_SECONDS)
 
 
@@ -88,15 +109,17 @@ func aim_at(point: Vector3) -> void:
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
-	spell.charge_started.connect(_on_charge_started.bind(gesture))
+	spell.charge_started.connect(_on_charge_started.bind(spell, gesture))
 	spell.released.connect(_on_released.bind(gesture))
 	spell.fizzled.connect(_on_fizzled.bind(gesture))
 
 
-func _on_charge_started(gesture: Dictionary[StringName, Variant]) -> void:
+func _on_charge_started(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
 	if is_casting():
 		_leave_gesture()
 
+	_spell = spell
+	_charge = 0.0
 	_gesture = gesture
 	_phase = Phase.CHARGE
 	_seconds = 0.0
@@ -114,6 +137,7 @@ func _on_released(_energy: float, gesture: Dictionary[StringName, Variant]) -> v
 
 	_phase = Phase.RELEASE
 	_seconds = 0.0
+	_has_struck = false
 	model.show_expression(FaceAnimator.Mood.EFFORT, RELEASE_FACE_SECONDS)
 	_keep_in_gesture(RELEASE_BLEND_SECONDS)
 
@@ -121,6 +145,19 @@ func _on_released(_energy: float, gesture: Dictionary[StringName, Variant]) -> v
 func _on_fizzled(gesture: Dictionary[StringName, Variant]) -> void:
 	if _gesture == gesture and _phase == Phase.CHARGE:
 		_leave_gesture()
+
+
+## O golpe sai: o tronco leva o coice e a câmera abre, do tamanho da carga.
+func _strike() -> void:
+	var strength: float = lerpf(WEAKEST_KICK, 1.0, _charge)
+	var tension: CastTension = model.cast_tension()
+
+	_has_struck = true
+	tension.charge = 0.0
+	tension.recoil(strength)
+
+	if camera != null:
+		camera.kick(strength)
 
 
 ## Clipe em que o gesto está agora: a carga, o laço que segura a pose armada ou o soltar.
@@ -182,4 +219,5 @@ func _leave_gesture() -> void:
 
 	_is_on_upper_body = false
 	_phase = Phase.IDLE
+	model.cast_tension().charge = 0.0
 	set_physics_process(false)
