@@ -3,8 +3,9 @@ extends Node
 ## Põe o corpo do jogador nos gestos das magias de carga (tools_src/build_combat_animations.py,
 ## CAST_CLIPS): a carga leva da guarda à pose armada, um laço a segura tremendo, e soltar dispara
 ## o gesto, que chega ao golpe no instante em que a magia sai (o silêncio da explosão, a varrida
-## do corte). Parado, o corpo todo entra no clipe, pés plantados; andando, só o tronco
-## (UpperBodyOverlay) e as pernas seguem no passo. Ouve os sinais das magias; não lê teclado.
+## do corte). O jogador não anda lançando (PlayerController planta os pés e vira para a mira),
+## então o corpo todo entra no clipe; se ainda desliza ou cai, só o tronco (UpperBodyOverlay).
+## Ouve os sinais das magias; não lê teclado.
 
 enum Phase { IDLE, CHARGE, RELEASE }
 

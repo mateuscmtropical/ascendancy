@@ -1,9 +1,10 @@
 class_name CleaveSpell
 extends Node3D
-## Magia de corte em linha do jogador. Segurar `cast_cleave` carrega: o zunido afina e sobe.
-## Soltar corta: o braço varre (SWEEP_SECONDS) e uma lâmina de ar sai do corpo e corre reta para
-## a frente na altura do peito, partindo o que cruzar (paredes, encostas fatiadas). O golpe chega
-## em trechos, junto com a lâmina. Energia, alcance, volume e grave crescem com a carga.
+## Magia de corte em linha do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o
+## zunido afina e sobe. Soltar corta: o braço varre (SWEEP_SECONDS) e uma lâmina de ar sai do corpo
+## e corre reta para a frente na altura do peito, partindo o que cruzar (paredes, encostas
+## fatiadas). O golpe chega em trechos, junto com a lâmina. Energia, alcance, volume e grave crescem
+## com a carga.
 
 signal cut(impact: Impact)
 ## A carga começou, foi solta com força para cortar, ou foi solta cedo demais e apagou: quem
@@ -12,7 +13,6 @@ signal charge_started
 signal released(energy: float)
 signal fizzled
 
-const CAST_ACTION: StringName = &"cast_cleave"
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 1.5

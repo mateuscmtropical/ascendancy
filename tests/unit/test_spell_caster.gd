@@ -25,7 +25,7 @@ func test_every_gesture_clip_exists_under_its_imported_name() -> void:
 	)
 
 
-func test_walking_through_the_charge_the_trunk_moves_on_to_the_hold() -> void:
+func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
 	var player: PlayerController = _spawn_player()
 	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
 	var caster: SpellCaster = player.get_node("SpellCaster")
@@ -33,14 +33,12 @@ func test_walking_through_the_charge_the_trunk_moves_on_to_the_hold() -> void:
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(20)
 	spell.begin_charge()
-	await wait_physics_frames(10)
-
-	assert_eq(caster._upper_body_clip, SpellCaster.EXPLOSION_GESTURE.charge)
-
-	await wait_seconds(SpellCaster.EXPLOSION_GESTURE.charge_seconds)
+	await wait_physics_frames(30)
 	Input.action_release(&"move_forward")
 
-	assert_eq(caster._upper_body_clip, SpellCaster.EXPLOSION_GESTURE.hold)
+	assert_almost_eq(Vector2(player.velocity.x, player.velocity.z).length(), 0.0, 0.05)
+	assert_true(caster.is_casting())
+	assert_false(caster._is_on_upper_body, "standing still, the whole body plays the gesture")
 
 
 func _clips_of(gesture: Dictionary[StringName, Variant]) -> Array:

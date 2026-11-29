@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://features/combat/explosion_spell.gd" id="6_spell"]
 [ext_resource type="Script" path="res://features/combat/cleave_spell.gd" id="7_cleave"]
 [ext_resource type="Script" path="res://features/player/spell_caster.gd" id="8_caster"]
+[ext_resource type="Script" path="res://features/player/spell_wheel.gd" id="9_wheel"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -97,3 +98,10 @@ body = NodePath("..")
 model = NodePath("../CharacterModel")
 explosion_spell = NodePath("../ExplosionSpell")
 cleave_spell = NodePath("../CleaveSpell")
+
+[node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player")]
+script = ExtResource("9_wheel")
+spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell")]
+spell_names = PackedStringArray("Explosão", "Corte")
+spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1)
+player = NodePath("..")

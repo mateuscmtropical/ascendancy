@@ -1,10 +1,10 @@
 class_name ExplosionSpell
 extends Node3D
-## Magia de explosão do jogador. Segurar `cast_explosion` carrega: o zumbido sobe e o círculo de
-## runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um instante de quase
-## silêncio, o estrondo grave e um Impact grande no alvo. Energia, raio, volume e grave crescem com
-## a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo (grupo `fire_grid`)
-## pega onde houver um.
+## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
+## sobe e o círculo de runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um
+## instante de quase silêncio, o estrondo grave e um Impact grande no alvo. Energia, raio, volume e
+## grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo
+## (grupo `fire_grid`) pega onde houver um.
 
 signal blasted(impact: Impact)
 ## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
@@ -13,7 +13,6 @@ signal charge_started
 signal released(energy: float)
 signal fizzled
 
-const CAST_ACTION: StringName = &"cast_explosion"
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
