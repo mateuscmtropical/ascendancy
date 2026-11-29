@@ -1,0 +1,96 @@
+# Explosão lendária: progresso e passagem de bastão
+
+Branch `feat/explosao-lendaria` (base `feat/destruicao-polimento`), PR #89
+"Explosao lendaria: flipbooks e cogumelo nuclear". Pedido do dono: a explosão da magia lendária
+estava "muito pequena, feia e ruim" para uma explosão nuclear. A pilha de círculos da carga
+(`magic_circle_stack.gd`) não é para mexer.
+
+## Feito
+
+Rodada 1 (nuvem):
+- `tools_src/bake_explosion_flipbooks.py`: Mantaflow + Cycles, atlas de dados 8x8 em
+  `art/vfx/flipbooks/` (R luz de cima, B luz da direita, G calor, A opacidade).
+- `art/shaders/flipbook_smoke.gdshader` e um material por camada.
+- `MushroomCloud` reescrito em escala real (bola de fogo 60 m, chapéu a ~320 m, poeira a 300 m,
+  onda de choque a 450 m, ~27 s), medido pela força da magia. Raio de jogo intacto.
+- `ShotCapture --shot-times`, câmeras `BlastFar` e `BlastCaster`.
+
+Rodada 2 (nuvem, polimento contra descrições de testes reais):
+- **Chapéu novo** (`features/destruction/cap_puff_layout.gd`): um MultiMesh de 42 novelos, 32
+  num anel que rola (para fora por cima, para dentro por baixo, depressa no começo) e 10 numa
+  cúpula parada. Posição e rolar são calculados no shader (`rolls_as_cap`); nenhum script por
+  quadro. O chapéu é escuro e fica em brasa por mais tempo por baixo, clareia por cima.
+- **Miolo antigo removido**: o flipbook `cap` (jato batendo num teto) deixava um risco chato no
+  topo e um bojo rosado; saíram o atlas, o material e a receita dele no script de bake.
+- **Manchas de leopardo**: vinham de novelos girados até 180° (a luz assada virava de lado).
+  Agora giram pouco, metade sai espelhada, e o relevo pesa menos (`relief_depth`).
+- **Poeira**: novelos largos e baixos (rolo deitado), nascendo do pé da coluna até a frente, sem
+  o buraco no meio e sem a muralha alta e transparente.
+- **Coluna** mais grossa (1,5 raio), subindo até dentro do chapéu.
+- **Grão do render**: `tools_src/flipbook_denoise.py` (mediana + borrão por quadro, cor pesada
+  pela opacidade). Os quatro atlas foram refiltrados; somam 15 MB (eram 30 MB com o `cap`).
+  O script de bake já chama o filtro.
+- **Riscos horizontais** no quad achatado: o shader limita o mip a 3 e amplia a margem do
+  quadro, então um quadro do atlas não vaza mais no vizinho.
+- **Brasa**: a casca escura não nasce pronta (o novelo sai aceso e vai fechando) e o resto de
+  calor fraco some na fumaça em vez de tingir o novelo de vermelho fosco.
+- Cores: fumaça nova castanho-avermelhada, velha cinza-clara.
+- Testes novos do layout do chapéu. Suíte: 241/241.
+
+## Como renderizar na nuvem (sem GPU)
+
+- Godot 4.7.2 Linux do GitHub (`godotengine/godot`, release `4.7.2-stable`), fora do repo.
+- Vulkan por software: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`, `xvfb-run`,
+  `--rendering-driver vulkan --fixed-fps 10 --resolution 1920x1080`.
+- **Usar `--fixed-fps 10` ou mais.** Com 1 ou 2 quadros por segundo os tweens e as partículas
+  andam mais devagar que os temporizadores do `ShotCapture`, e o print sai de um instante
+  errado (o efeito parece atrasado).
+- Os tempos de `--shot-times` contam desde o começo da cena e incluem a carga (0,5 s em
+  `--spell=0,3000,0.5`).
+- Blender: `download.blender.org` e espelhos seguem bloqueados nesta rede; não houve rebake
+  nesta rodada.
+
+## Falta / ideias para a próxima rodada
+
+1. **Instante de ~4 a 7 s**: o meio da bola de fogo escurece antes das beiradas (lóbulos brancos
+   com miolo cinza poroso). O ideal é a bola escurecer por igual, com casca rachada. Caminhos:
+   rebake do `fireball` com resfriamento mais uniforme, ou segurar `dissolve_from` e deixar os
+   novelos do chapéu acesos cobrirem o meio.
+2. **Silhueta do chapéu**: ainda é um cacho de bolas com a mesma "língua" no alto de cada
+   novelo (o flipbook `smoke` tem uma labareda no topo). Um segundo flipbook de novelo, ou
+   recortar a língua no bake, tiraria a repetição.
+3. **Saia e sino** na coluna (condensação em cone) e alargamento no pé: não existem.
+4. **Ordem de desenho**: o MultiMesh não ordena os novelos por profundidade. Parado não se nota;
+   conferir em movimento se algum novelo "pula" para a frente enquanto rola.
+5. **Palco de teste lavado** (céu e névoa claros): os prints têm pouco contraste. Conferir na
+   praça e à noite.
+6. **FPS** nunca foi medido (só render por software). Atenção ao overdraw quando a poeira passa
+   pela câmera.
+7. A 45 m (distância mínima da magia) a bola de fogo de 60 m cobre quem conjura.
+8. Rebake em qualidade maior no Blender 5.2 do Windows (`QUALITY["final"]`).
+
+## Problemas conhecidos
+
+- `gdlint` acusa `tests/shots/fight_shots.gd:10` (linha longa): já vinha da base, não é deste PR.
+- `atlas_bola_de_fogo_canais.png` em `docs/shots/explosao_lendaria/` é de antes do filtro de grão.
+- O shader depende de o MultiMesh entregar COLOR e INSTANCE_CUSTOM em ponto flutuante (raio
+  negativo marca novelo parado). Funcionou no Vulkan por software; conferir no Forward+ com GPU.
+
+## Prints (`docs/shots/explosao_lendaria/`)
+
+- `antes_distante_antigo.png`: como era antes do PR.
+- `distante_serie_1s_3s_6s_9s_13s_19s.png`: `BlastFar`, carga cheia.
+- `distante_9s_chapeu_em_brasa.png`, `distante_13s_anel_rolando.png`,
+  `distante_19s_nuvem_fria.png`.
+- `conjurador_serie_0s_3s_7s_13s.png`, `conjurador_0s_clarao.png`,
+  `conjurador_13s_brasa_por_baixo.png`: `BlastCaster`.
+- `distante_carga_fraca_7s.png`: carga mínima (`--spell=0,300,0.5`), para comparar o tamanho.
+
+## Referência usada na crítica (só descrição, nada copiado)
+
+Bola de fogo branca que amarela, avermelha e perde o brilho; vira um vórtice em anel que rola e
+puxa a coluna de terra pelo meio; chapéu claro em cima (condensação), tons castanho-avermelhados,
+coluna marrom de poeira; anel de condensação breve.
+- https://en.wikipedia.org/wiki/Mushroom_cloud
+- https://www.lanl.gov/media/publications/national-security-science/1219-anatomy-of-a-mushroom-cloud
+- https://www.livescience.com/why-nuclear-bomb-mushroom-cloud.html
