@@ -7,6 +7,8 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform vec3 core_color : source_color = vec3(0.93, 1.0, 1.0);
 uniform vec3 halo_color : source_color = vec3(0.2, 0.7, 1.0);
+// Cor do fundo do rastro: mais escura e funda que o halo, dá volume à lâmina contra o céu claro.
+uniform vec3 deep_color : source_color = vec3(0.2, 0.7, 1.0);
 uniform float energy = 2.6;
 // Quanto as pontas ficam para trás do meio e a espessura da lâmina no meio (0 a 2, no quad).
 uniform float sweep = 0.9;
@@ -44,7 +46,9 @@ void fragment() {
 	float streaks = 0.7 + 0.3 * sin(point.x * 37.0 + depth * 9.0 - TIME * 18.0);
 	float tips = 1.0 - smoothstep(0.75, 1.0, abs(point.x));
 
-	ALBEDO = mix(halo_color, core_color, edge) * energy * glow;
+	vec3 body = mix(halo_color, deep_color, smoothstep(edge_share, 1.0, depth));
+
+	ALBEDO = mix(body, core_color, edge) * energy * glow;
 	ALPHA = clamp(edge + trail * trail_strength * streaks, 0.0, 1.0) * inside * tips * fade
 			* soft_depth_fade(SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX);
 }

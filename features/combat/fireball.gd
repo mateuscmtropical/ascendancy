@@ -28,7 +28,7 @@ const MAX_GLOW_RANGE: float = 5.0
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
 const BURST_SECONDS: float = 1.3
-const FLASH_SIZE_SHARE: float = 1.8
+const FLASH_SIZE_SHARE: float = 1.2
 const FLASH_SECONDS: float = 0.14
 ## Labaredas que saltam do estouro: espalhadas e do tamanho pelo raio do estrago.
 const BLOB_SPREAD_SHARE: float = 0.25

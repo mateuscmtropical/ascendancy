@@ -38,7 +38,7 @@ const SPARKLE_DEPTH: float = 0.25
 ## logo atrás dela) e altura da faixa pela espessura do fio.
 const SCAR_DEPTH: float = 3.0
 const SCAR_THICKNESS_SHARE: float = 0.7
-const SCAR_EMISSION_ENERGY: float = 4.0
+const SCAR_EMISSION_ENERGY: float = 2.6
 ## O que a lâmina cruza (mundo e quebráveis) solta poeira, lascas e faíscas, até MAX_HITS vezes.
 const HIT_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const MAX_HITS: int = 6
