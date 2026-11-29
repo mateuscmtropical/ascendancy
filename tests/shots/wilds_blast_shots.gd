@@ -10,7 +10,8 @@ extends Node3D
 ## rente à borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
-## [--hide-ui].
+## [--hide-ui]; [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo
+## do sarar de um chão de cratera da carga cheia, e fecha.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -19,6 +20,9 @@ const SIDE_DISTANCE: float = 70.0
 const SIDE_HEIGHT: float = 40.0
 const EDGE_HEIGHT: float = 1.7
 const YAW_STEPS: int = 24
+const WATER_PROBES: int = 12
+## Rumo com rio ou lago entre o jogador e o alvo perde para qualquer outro.
+const WATER_PENALTY: float = 10.0
 
 var _arguments: Dictionary[String, String] = {}
 var _target: Vector3
@@ -62,8 +66,8 @@ func _aim_player() -> void:
 		_hide_interface()
 
 
-## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata, chão mais plano e
-## fica mais abaixo do jogador (a cratera aparece por inteiro).
+## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata, chão mais plano,
+## fica mais abaixo do jogador e sem água no caminho (a cratera aparece por inteiro).
 func _open_yaw() -> float:
 	var terrain: WildsTerrain = _wilds.streamer.terrain
 	var best_yaw: float = 0.0
@@ -81,6 +85,7 @@ func _open_yaw() -> float:
 			terrain.normal_at(spot.x, spot.z).y
 			- terrain.forest_share(spot.x, spot.z) * 2.0
 			+ clampf(drop, -4.0, 4.0) * 0.25
+			- (WATER_PENALTY if _crosses_water(terrain, spot) else 0.0)
 		)
 
 		if score > best_score:
@@ -88,6 +93,16 @@ func _open_yaw() -> float:
 			best_yaw = yaw
 
 	return best_yaw
+
+
+func _crosses_water(terrain: WildsTerrain, spot: Vector3) -> bool:
+	for probe in WATER_PROBES + 1:
+		var point: Vector3 = _player.global_position.lerp(spot, float(probe) / WATER_PROBES)
+
+		if terrain.is_water_at(point.x, point.z):
+			return true
+
+	return false
 
 
 func _run() -> void:
@@ -102,6 +117,12 @@ func _run() -> void:
 	print("TARGET ", _target)
 	clock = get_tree().create_timer(3600.0)
 
+	if _arguments.has("--measure"):
+		_measure()
+		get_tree().quit()
+
+		return
+
 	if _arguments.has("--spell"):
 		_cast_later(_arguments["--spell"].split_floats(","))
 
@@ -114,6 +135,46 @@ func _run() -> void:
 		await get_tree().create_timer(_arguments["--record"].to_float()).timeout
 
 	get_tree().quit()
+
+
+func _measure() -> void:
+	var fireball: float = ExplosionEffect.STRONG_RADIUS
+	var started: int = Time.get_ticks_usec()
+	var scar: WildsScar = _scars._scar_for(_target, fireball)
+	var opened: int = Time.get_ticks_usec()
+
+	scar.ground.dig_crater(
+		_target,
+		fireball * ExplosionSpell.CRATER_SHARE,
+		fireball * ExplosionSpell.CRATER_DEPTH_SHARE
+	)
+
+	var dug: int = Time.get_ticks_usec()
+
+	scar.ground.scorch(_target, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+
+	var scorched: int = Time.get_ticks_usec()
+
+	scar._conform_flora()
+
+	var conformed: int = Time.get_ticks_usec()
+
+	scar.ground._begin_heal()
+	scar.ground._apply_heal_step(0.5)
+
+	print(
+		(
+			"MEASURE side=%.0f open=%.1f dig=%.1f scorch=%.1f flora=%.1f heal_step=%.1f ms"
+			% [
+				scar.rect.size.x,
+				(opened - started) / 1000.0,
+				(dug - opened) / 1000.0,
+				(scorched - dug) / 1000.0,
+				(conformed - scorched) / 1000.0,
+				(Time.get_ticks_usec() - conformed) / 1000.0,
+			]
+		)
+	)
 
 
 func _cast_later(values: PackedFloat64Array) -> void:

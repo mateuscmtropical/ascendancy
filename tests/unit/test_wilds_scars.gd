@@ -168,6 +168,24 @@ func test_the_scar_fire_is_ready_for_the_spell_and_spares_water() -> void:
 	assert_false(scar.fire.has_fuel_at.call(_spawn + Vector3(1.0e6, 0.0, 0.0)))
 
 
+## O raio do mundo (WORLD_LAYER, o mesmo do corte e de onde se pisa) bate no fundo da cratera.
+func test_world_ray_lands_on_the_crater_floor() -> void:
+	var scar: WildsScar = _blast_at(_spawn)
+	var floor_height: float = scar.ground.height_at(_spawn)
+	var query: PhysicsRayQueryParameters3D
+	var hit: Dictionary
+
+	await wait_physics_frames(2)
+
+	query = PhysicsRayQueryParameters3D.create(
+		_spawn + Vector3.UP * 30.0, _spawn + Vector3.DOWN * 30.0, Destruction.WORLD_LAYER
+	)
+	hit = _scars.get_world_3d().direct_space_state.intersect_ray(query)
+
+	assert_false(hit.is_empty(), "o raio acha chão")
+	assert_almost_eq(hit.get("position", Vector3.ZERO).y, floor_height, 0.6)
+
+
 func _blast_at(center: Vector3) -> WildsScar:
 	var radius: float = FIREBALL * ExplosionSpell.CRATER_SHARE
 
