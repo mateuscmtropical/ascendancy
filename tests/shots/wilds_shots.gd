@@ -3,9 +3,11 @@ extends Node3D
 ## Argumentos (depois de --): [--seed=N] [--view=spawn|river|lake|forest|highland|horizon|animals]
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
-## [--flight=segundos] voa pelos pontos de interesse e fecha (gravar com tools_src/record.sh);
+## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
+## (o vídeo é cortado ali); [--flight=segundos] voa pelos pontos de interesse e fecha
+## (gravar com tools_src/record.sh);
 ## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio, pior quadro,
-## quadros abaixo de 60 fps e a velocidade do voo (m/s).
+## quadros abaixo de 60 fps e a velocidade do voo (m/s); com --stand mede parado na --view.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -13,13 +15,14 @@ const SETTLE_SECONDS: float = 1.5
 ## Quadro abaixo de 60 fps conta como lento na medida.
 const SLOW_FRAME_SECONDS: float = 1.0 / 60.0
 const EYE_HEIGHT: float = 1.7
-const FLIGHT_HEIGHT: float = 16.0
+const FLIGHT_HEIGHT: float = 24.0
 const FLIGHT_LOOK_AHEAD: float = 30.0
-const FLIGHT_PITCH: float = -0.3
+const FLIGHT_PITCH: float = -0.4
 const SEARCH_ATTEMPTS: int = 900
 const SEARCH_STEP: float = 22.0
 const SEARCH_TURN: float = 2.4
 const RIVER_REGIONS_SIDE: int = 3
+const PAN_TURN: float = 0.3
 const HERD_ATTEMPTS: int = 60
 const HERD_MIN_SIZE: int = 3
 
@@ -31,6 +34,8 @@ var _flown_seconds: float = 0.0
 var _frames: int = 0
 var _worst_seconds: float = 0.0
 var _slow_frames: int = 0
+var _cpu_milliseconds: float = 0.0
+var _gpu_samples: PackedFloat64Array = PackedFloat64Array()
 var _is_flying: bool = false
 
 @onready var _wilds: Wilds = $Wilds
@@ -57,6 +62,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var viewport: RID = get_viewport().get_viewport_rid()
+
 	if not _is_flying:
 		return
 
@@ -64,7 +71,11 @@ func _process(delta: float) -> void:
 	_frames += 1
 	_worst_seconds = maxf(_worst_seconds, delta)
 	_slow_frames += int(delta > SLOW_FRAME_SECONDS)
-	_fly_to(_flown_seconds / _flight_seconds)
+	_cpu_milliseconds += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+	_gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
+
+	if not _arguments.has("--stand"):
+		_fly_to(_flown_seconds / _flight_seconds)
 
 
 func _read_arguments() -> void:
@@ -76,28 +87,56 @@ func _read_arguments() -> void:
 
 func _run() -> void:
 	await _wait_until_settled()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+	print("CUT ", Engine.get_process_frames())
+
+	if _arguments.has("--pan"):
+		await _pan(_arguments["--pan"].to_float())
 
 	if _arguments.has("--flight") or _arguments.has("--bench"):
 		await _fly(_arguments.get("--flight", _arguments.get("--bench", "30")).to_float())
 
 	if _arguments.has("--bench"):
-		print(
-			(
-				"BENCH wilds fps=%.1f worst_ms=%.1f slow_frames=%d speed_ms=%.1f chunks=%d"
-				% [
-					_frames / _flown_seconds,
-					_worst_seconds * 1000.0,
-					_slow_frames,
-					_route.get_baked_length() / _flown_seconds,
-					_wilds.streamer.loaded_chunk_count()
-				]
-			)
-		)
+		_print_bench()
 
 	if _arguments.has("--shot-out"):
 		await _save_shot(_arguments["--shot-out"])
 
 	get_tree().quit()
+
+
+func _print_bench() -> void:
+	var triangles: int = RenderingServer.get_rendering_info(
+		RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
+	)
+	var calls: int = RenderingServer.get_rendering_info(
+		RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
+	)
+
+	_gpu_samples.sort()
+	print(
+		(
+			"BENCH wilds %s fps=%.1f cpu_ms=%.2f gpu_med_ms=%.2f worst_ms=%.1f slow_frames=%d"
+			% [
+				_arguments.get("--view", "spawn") if _arguments.has("--stand") else "flight",
+				_frames / _flown_seconds,
+				_cpu_milliseconds / _frames,
+				_gpu_samples[_gpu_samples.size() / 2],
+				_worst_seconds * 1000.0,
+				_slow_frames,
+			]
+		),
+		(
+			" speed_ms=%.1f calls=%d tris_m=%.2f chunks=%d"
+			% [
+				0.0 if _arguments.has("--stand") else _route.get_baked_length() / _flown_seconds,
+				calls,
+				triangles / 1000000.0,
+				_wilds.streamer.loaded_chunk_count(),
+			]
+		)
+	)
 
 
 func _wait_until_settled() -> void:
@@ -114,6 +153,15 @@ func _fly(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 	_is_flying = false
+
+
+## Gira devagar a câmera parada na vista (cena de vídeo).
+func _pan(seconds: float) -> void:
+	var turn: Tween = create_tween()
+
+	turn.tween_property(_camera, "rotation:y", _camera.rotation.y + PAN_TURN, seconds)
+
+	await turn.finished
 
 
 func _fly_to(share: float) -> void:
@@ -160,7 +208,7 @@ func _find_views(terrain: WildsTerrain) -> void:
 	var forest: Vector3 = _search(terrain, spawn, _is_deep_forest)
 	var highland: Vector3 = _search(terrain, spawn, _is_highland)
 	var herd: Vector3 = _nearest_herd(terrain, spawn)
-	var stops: Array[Vector3] = [spawn, bend, mouth, forest, highland]
+	var stops: Array[Vector3] = [spawn, herd, bend, mouth, forest, highland]
 
 	_views["spawn"] = _eye_at(terrain, spawn + Vector3(6.0, 0.0, 6.0), spawn, 2.4)
 	_views["river"] = _eye_at(
