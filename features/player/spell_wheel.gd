@@ -122,6 +122,8 @@ func press_cast() -> void:
 	if index < 0:
 		return
 
+	# O E ainda apertado não reabre a roda: só um novo aperto abre.
+	_is_wheel_held = false
 	_close()
 	charging_spell = spells[index]
 	charging_spell.call(&"begin_charge")

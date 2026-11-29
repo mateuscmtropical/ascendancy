@@ -81,3 +81,14 @@ func _open_wheel() -> void:
 	_wheel.advance(SpellWheel.OPEN_HOLD_SECONDS)
 
 	assert_true(_wheel.is_open)
+
+
+func test_keeping_the_key_down_after_the_click_does_not_reopen_the_wheel() -> void:
+	_open_wheel()
+	_wheel.point(Vector2(0, -SpellWheel.AIM_REACH))
+	_wheel.press_cast()
+	await wait_process_frames(3)
+
+	assert_false(_wheel.is_open)
+	assert_not_null(_wheel.charging_spell)
+	_wheel.release_cast()
