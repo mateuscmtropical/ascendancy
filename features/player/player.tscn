@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://art/ui/spells/explosion.png" id="11_icon_explosion"]
 [ext_resource type="Texture2D" path="res://art/ui/spells/cleave.png" id="12_icon_cleave"]
 [ext_resource type="Texture2D" path="res://art/ui/spells/fireball.png" id="13_icon_fireball"]
+[ext_resource type="PackedScene" path="res://features/player/hand_charge.tscn" id="14_hand_charge"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -102,9 +103,16 @@ script = ExtResource("10_fireball")
 aim_from = NodePath("../CharacterModel")
 model = NodePath("../CharacterModel")
 
-[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell")]
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "camera")]
 script = ExtResource("8_caster")
 body = NodePath("..")
+model = NodePath("../CharacterModel")
+explosion_spell = NodePath("../ExplosionSpell")
+cleave_spell = NodePath("../CleaveSpell")
+fireball_spell = NodePath("../FireballSpell")
+camera = NodePath("../CameraYaw")
+
+[node name="HandCharge" parent="." node_paths=PackedStringArray("model", "explosion_spell", "cleave_spell", "fireball_spell") instance=ExtResource("14_hand_charge")]
 model = NodePath("../CharacterModel")
 explosion_spell = NodePath("../ExplosionSpell")
 cleave_spell = NodePath("../CleaveSpell")

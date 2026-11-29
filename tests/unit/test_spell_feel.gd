@@ -1,0 +1,162 @@
+extends GutTest
+## Gestos de magia: força no corpo (CastTension), poder aceso nas mãos (HandCharge) e coice da
+## câmera (PlayerCamera.kick).
+
+const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BODY_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
+
+
+func test_charge_lifts_the_hands() -> void:
+	var model: CharacterModel = await _spawn_model()
+	var resting: Vector3 = model.hand_point(&"hand_l")
+
+	model.cast_tension().charge = 1.0
+	await wait_process_frames(3)
+
+	assert_gt(model.hand_point(&"hand_l").y, resting.y + 0.015, "shoulders rise under the load")
+
+
+func test_recoil_throws_the_head_back_then_settles() -> void:
+	var model: CharacterModel = await _spawn_model()
+	var head: BoneAttachment3D = BoneAttachment3D.new()
+	var resting: Vector3
+	var furthest_back: float = 0.0
+
+	head.bone_name = &"Head"
+	model.get_node("Body/Armature/Skeleton3D").add_child(head)
+	await wait_process_frames(2)
+	resting = head.global_position
+	model.cast_tension().recoil(1.0)
+
+	for frame in 20:
+		await wait_process_frames(1)
+		furthest_back = minf(furthest_back, (head.global_position - resting).z)
+
+	assert_lt(furthest_back, -0.03, "the character faces +Z: the head goes to -Z")
+	await wait_seconds(1.5)
+	assert_false(model.cast_tension().active, "at rest the modifier switches off")
+
+
+func test_explosion_charge_lights_both_hands_and_cancel_puts_them_out() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var hand_charge: HandCharge = player.get_node("HandCharge")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var gaps: Array[float] = []
+	var measure_gap: Callable = func() -> void:
+		gaps.append(hand_charge._glows[0].global_position.distance_to(model.hand_point(&"hand_l")))
+
+	await wait_process_frames(3)
+	spell.begin_charge()
+	await wait_process_frames(5)
+
+	assert_true(hand_charge.is_glowing())
+	assert_eq(_lit_glows(hand_charge).size(), 2)
+	# Medido no próprio sinal, logo depois de o esqueleto assentar (a física pode mover o corpo antes
+	# do quadro seguinte); esperar o sinal com await faria o teste acabar no meio da emissão.
+	model.posed.connect(measure_gap)
+	await wait_process_frames(3)
+	model.posed.disconnect(measure_gap)
+
+	assert_false(gaps.is_empty())
+	assert_lt(gaps.max(), 0.01, "the glow sits on the hand")
+	spell.cancel()
+	assert_false(hand_charge.is_glowing())
+
+
+func test_cleave_lights_only_the_cutting_hand() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: CleaveSpell = player.get_node("CleaveSpell")
+	var hand_charge: HandCharge = player.get_node("HandCharge")
+
+	await wait_process_frames(3)
+	spell.begin_charge()
+	await wait_process_frames(5)
+
+	assert_eq(_lit_glows(hand_charge).size(), 1)
+	spell.cancel()
+
+
+func test_kicks_widen_the_view_without_piling_up_and_settle_back() -> void:
+	var player: PlayerController = _spawn_player()
+	var camera: PlayerCamera = player.get_node("CameraYaw")
+	var lens: Camera3D = camera.get_node("CameraPitch/ShoulderArm/SpringArm3D/Camera3D")
+	var base_fov: float = lens.fov
+	var aim_basis: Basis = lens.global_basis
+
+	camera.kick(1.0)
+	camera.kick(1.0)
+
+	assert_almost_eq(lens.fov, base_fov + PlayerCamera.KICK_FOV_DEGREES, 0.01)
+	assert_true(lens.global_basis.is_equal_approx(aim_basis), "the aim does not move")
+	await wait_seconds(PlayerCamera.KICK_SECONDS + 0.15)
+	assert_almost_eq(lens.fov, base_fov, 0.01)
+
+
+func test_full_cleave_release_kicks_body_and_camera() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: CleaveSpell = player.get_node("CleaveSpell")
+	var camera: PlayerCamera = player.get_node("CameraYaw")
+	var model: CharacterModel = player.get_node("CharacterModel")
+
+	await wait_process_frames(3)
+	spell.begin_charge()
+	await wait_seconds(CleaveSpell.FULL_CHARGE_SECONDS + 0.1)
+	spell.release()
+	await wait_seconds(CleaveSpell.SWEEP_SECONDS + 0.06)
+
+	assert_gt(camera._kick, 0.5, "full charge: big kick")
+	assert_gt(model.cast_tension().recoil_amount(), 0.0)
+
+
+func test_full_explosion_boom_holds_the_world_a_moment_and_lets_go() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_BOOM_ENERGY)
+	var weak: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, 300.0)
+
+	spell.blasted.emit(weak)
+	assert_eq(Engine.time_scale, 1.0, "a weak blast does not stop the world")
+	spell.blasted.emit(full)
+	assert_eq(Engine.time_scale, SpellCaster.HIT_STOP_TIME_SCALE)
+	await get_tree().create_timer(SpellCaster.HIT_STOP_SECONDS + 0.05, true, false, true).timeout
+	assert_eq(Engine.time_scale, 1.0)
+
+
+func test_leaving_mid_stop_gives_the_time_back() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+
+	spell.blasted.emit(Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_BOOM_ENERGY))
+	player.get_parent().remove_child(player)
+	player.free()
+
+	assert_eq(Engine.time_scale, 1.0)
+
+
+func _lit_glows(hand_charge: HandCharge) -> Array[HandGlow]:
+	return hand_charge._glows.filter(func(glow: HandGlow) -> bool: return glow.is_lit())
+
+
+func _spawn_model() -> CharacterModel:
+	var model: CharacterModel = MODEL_SCENE.instantiate()
+
+	model.body_scene = BODY_SCENE
+	add_child_autofree(model)
+	await wait_process_frames(5)
+
+	return model
+
+
+func _spawn_player() -> PlayerController:
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
+	add_child_autofree(player)
+
+	return player

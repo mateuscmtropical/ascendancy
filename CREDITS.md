@@ -18,7 +18,7 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 
 ## Sound recordings
 
-The explosion spell layers trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under its synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav` and `explosion_strike_*.wav`. CC0 checked on each OpenGameArt page on 2026-11-29.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`. CC0 checked on each OpenGameArt page on 2026-11-29.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
@@ -29,6 +29,10 @@ The explosion spell layers trimmed CC0 recordings (kept in `art/audio/src`, igno
 | `thunder_crack.wav` | 100 CC0 SFX #2 (thunder) | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |
 | `earthquake_rumble.wav` | Earthquake and Open Sesame (shake) | mieki256 | CC0 1.0 | https://opengameart.org/content/earthquake-and-open-sesame |
 | `rock_falling.wav`, `rock_breaking.wav` | 75 CC0 Breaking/Falling/Hit SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| `fireball_whoosh.wav` | Fireball (jm-fx-fireball-01, from freesound.org sound 105016) | Julien Matthey (posted on OpenGameArt by diligentcircle) | CC0 1.0 | https://opengameart.org/content/fireball-1 |
+| `fire_crackle.wav` | Fire Crackling (fire-1) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/fire-crackling |
+| `fireplace.wav` (2–10 s of the original) | Fireplace Sound loop | PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop |
+| `swish_1.wav`, `swish_5.wav` | Swishes Sound Pack (two of its swishes) | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
 
 ## Reference data
 
@@ -37,4 +41,10 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 ## Símbolos das magias (roda de magias)
 
 `art/ui/spells/explosion.png`, `cleave.png`, `fireball.png`: gerados pelo dono do projeto com o Google Gemini (2026-11-29) a partir de descrições originais, fundo preto convertido em alfa por script. Uso no projeto sob os termos do Gemini.
+
+## Música e ambiente do mundo (Soundscape)
+
+- `art/audio/music/tema_principal.ogg` ("Triumphant Realm"), `batalha_epica.ogg` ("Clash of Kingdoms"), `vila_dia.ogg` ("Sun-Dappled Haven") e `noite.ogg` ("Starlight Slumber"): gerados pelo dono do projeto no Google Flow Music (https://www.flowmusic.app/) em 2026-11-29, instrumentais, a partir de prompts originais (composição original pedida; nenhuma melodia de terceiros). Volume normalizado e convertido para Ogg. Uso no projeto sob os termos do Google Flow; jogo não comercial.
+- `art/audio/ambience/meadow_birds.ogg`: "Ambient Bird Sounds" de isaiah658, CC0, https://opengameart.org/content/ambient-bird-sounds (volume normalizado).
+- `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
