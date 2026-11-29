@@ -1,14 +1,15 @@
 class_name WildsFaunaKeeper
 extends Node3D
-## Cuida dos bichos do mundo gerado: faz nascer os de cada pedaço que chega (sem passar do teto
-## WildsFauna.CAP), some com eles quando o pedaço sai, e barateia os distantes: a cada quadro
-## confere a distância de alguns até a câmera; longe congela, mais longe ainda esconde.
+## Cuida dos bichos do mundo gerado: admite os de cada pedaço que chega (sem passar do teto
+## WildsFauna.CAP) e os faz nascer um por quadro, some com eles quando o pedaço sai, e barateia
+## os distantes: a cada quadro confere a distância de alguns até a câmera; longe congela, mais
+## longe ainda esconde.
 ## Fica na origem do mundo (as posições dos bichos são as do mundo).
 
-const MODEL_BY_SPECIES: Dictionary[WildsFauna.Species, String] = {
-	WildsFauna.Species.COW: "res://art/town/farm/animals/cow.gltf",
-	WildsFauna.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
-	WildsFauna.Species.PIG: "res://art/town/farm/animals/pig.gltf",
+const MODEL_BY_SPECIES: Dictionary[WildsFauna.Species, PackedScene] = {
+	WildsFauna.Species.COW: preload("res://art/town/farm/animals/cow.gltf"),
+	WildsFauna.Species.HORSE: preload("res://art/town/farm/animals/horse.gltf"),
+	WildsFauna.Species.PIG: preload("res://art/town/farm/animals/pig.gltf"),
 }
 ## Caixa de colisão (largura, altura, comprimento) de cada espécie.
 const BODY_BY_SPECIES: Dictionary[WildsFauna.Species, Vector3] = {
@@ -36,12 +37,16 @@ var ground: Callable
 
 var _herds: Dictionary[Vector2i, Array] = {}
 var _animals: Array[WildAnimal] = []
+## Bichos admitidos que ainda vão nascer: [pedaço, índice do bicho nele].
+var _pending: Array[Array] = []
 var _next_check: int = 0
 
 
 func _physics_process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var checks: int = mini(CHECKS_PER_FRAME, _animals.size())
+
+	_spawn_next()
 
 	if camera == null:
 		return
@@ -51,18 +56,18 @@ func _physics_process(_delta: float) -> void:
 		_apply_distance(_animals[_next_check], camera.global_position)
 
 
-## Faz nascer os bichos do pedaço que cabem no teto. Pedaço já carregado é ignorado.
+## Admite os bichos do pedaço que cabem no teto; nascem depois, um por quadro. Pedaço já
+## carregado é ignorado.
 func add_chunk(chunk: WildsChunk) -> void:
-	var admitted: int = WildsFauna.admitted_count(_animals.size(), chunk.animal_species.size())
-	var herd: Array[WildAnimal] = []
+	var admitted: int = WildsFauna.admitted_count(alive_count(), chunk.animal_species.size())
 
 	if _herds.has(chunk.coords):
 		return
 
-	for animal_index in admitted:
-		herd.append(_spawn(chunk, animal_index))
+	_herds[chunk.coords] = []
 
-	_herds[chunk.coords] = herd
+	for animal_index in admitted:
+		_pending.append([chunk, animal_index])
 
 
 func remove_chunk(coords: Vector2i) -> void:
@@ -73,14 +78,28 @@ func remove_chunk(coords: Vector2i) -> void:
 
 	_herds.erase(coords)
 	_animals.assign(_animals.filter(_is_kept))
+	_pending.assign(_pending.filter(_is_still_loaded))
 
 
+## Bichos admitidos: os que já andam e os que esperam a vez de nascer.
 func alive_count() -> int:
-	return _animals.size()
+	return _animals.size() + _pending.size()
 
 
 static func should_freeze(distance: float) -> bool:
 	return distance > FREEZE_DISTANCE
+
+
+func _spawn_next() -> void:
+	var next: Array
+	var chunk: WildsChunk
+
+	if _pending.is_empty():
+		return
+
+	next = _pending.pop_front()
+	chunk = next[0]
+	_herds[chunk.coords].append(_spawn(chunk, next[1]))
 
 
 func _spawn(chunk: WildsChunk, animal_index: int) -> WildAnimal:
@@ -92,7 +111,7 @@ func _spawn(chunk: WildsChunk, animal_index: int) -> WildAnimal:
 	var corner: Vector2 = Vector2(spot.x, spot.z) - Vector2.ONE * PASTURE_SIDE * 0.5
 
 	animal.name = "Animal_%d_%d_%d" % [chunk.coords.x, chunk.coords.y, animal_index]
-	animal.model_scene = load(MODEL_BY_SPECIES[species])
+	animal.model_scene = MODEL_BY_SPECIES[species]
 	animal.body_size = BODY_BY_SPECIES[species]
 	animal.walk_speed = speeds.x
 	animal.stride_speed = speeds.y
@@ -130,6 +149,12 @@ func _world_obstacles(chunk: WildsChunk) -> PackedVector3Array:
 		world.append(Vector3(corner.x + obstacle.x, corner.z + obstacle.z, obstacle.y))
 
 	return world
+
+
+func _is_still_loaded(pending: Array) -> bool:
+	var chunk: WildsChunk = pending[0]
+
+	return _herds.has(chunk.coords)
 
 
 func _is_kept(animal: WildAnimal) -> bool:

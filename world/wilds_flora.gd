@@ -5,6 +5,8 @@ extends RefCounted
 ## A chance de cada sorteio vingar é a densidade da espécie no bioma daquele ponto (rules); nada
 ## nasce dentro da água nem em ladeira íngreme demais para a espécie. A fruta vem no modelo da
 ## planta; chunk.fruit guarda onde está cada planta que dá fruta (para colher depois).
+## Espécie miúda de chão vem repartida em células (chave de chunk.flora = kind_key(espécie,
+## célula)); o resto fica com a chave = espécie. kind_of(chave) devolve a espécie.
 
 enum Kind {
 	GRASS,
@@ -33,9 +35,14 @@ enum Kind {
 }
 enum Fruit { APPLE, ORANGE, BERRY }
 
+## Células por lado do chão miúdo: grupos de 16 m.
+const GROUND_CELLS: int = 4
 const HECTARES_PER_CHUNK: float = WildsChunk.SIZE * WildsChunk.SIZE / 10000.0
 ## A planta precisa do pé pelo menos isto acima da água.
 const DRY_MARGIN: float = 0.25
+## Floats até a origem x e z da planta, dentro da transformação do MultiMesh.
+const ORIGIN_X: int = 3
+const ORIGIN_Z: int = 11
 const COMPANION_SCALE: Vector2 = Vector2(0.45, 0.85)
 const HEIGHT_STRETCH: Vector2 = Vector2(0.9, 1.15)
 
@@ -105,18 +112,29 @@ func scatter_kind(kind: Kind) -> void:
 	for draw in draws:
 		_try_plant(rule, generator, plants, fruits)
 
-	if not plants.is_empty():
+	if rule.cells > 1:
+		_store_in_cells(kind, plants, rule.cells)
+	elif not plants.is_empty():
 		_chunk.flora[kind] = plants
 
 	if not fruits.is_empty():
 		_chunk.fruit[rule.fruit] = fruits
 
 
+## Chave de chunk.flora para a espécie numa célula do pedaço.
+static func kind_key(kind: Kind, cell: int) -> int:
+	return kind + Kind.size() * (cell + 1)
+
+
+static func kind_of(key: int) -> Kind:
+	return (key % Kind.size()) as Kind
+
+
 static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	var tree_size: Vector2 = Vector2(0.9, 1.5)
 	var rules_by_kind: Dictionary[Kind, WildsFloraRule] = {}
 
-	rules_by_kind[Kind.GRASS] = _rule(Vector3(6000, 1500, 900), Vector2(0.3, 0.5))
+	rules_by_kind[Kind.GRASS] = _rule(Vector3(4000, 1200, 700), Vector2(0.8, 1.3))
 	rules_by_kind[Kind.GRASS_WISPY] = _rule(Vector3(900, 400, 300), Vector2(0.35, 0.6))
 	rules_by_kind[Kind.FLOWER_SMALL] = _rule(Vector3(170, 40, 12), Vector2(0.16, 0.26))
 	rules_by_kind[Kind.FLOWER_TALL] = _rule(Vector3(70, 20, 0), Vector2(0.13, 0.2))
@@ -140,8 +158,10 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.SPIRE_TWIN] = _rule(Vector3(4, 0, 2.5), Vector2(0.5, 1.5))
 	rules_by_kind[Kind.SPIRE_STUB] = _rule(Vector3(5, 0, 3), Vector2(0.7, 1.3))
 
-	rules_by_kind[Kind.GRASS].on_slopes(0.6, 0.0)
-	rules_by_kind[Kind.GRASS_WISPY].on_slopes(0.6, 0.0)
+	rules_by_kind[Kind.GRASS].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
+	rules_by_kind[Kind.GRASS_WISPY].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
+	rules_by_kind[Kind.FLOWER_SMALL].in_cells(GROUND_CELLS)
+	rules_by_kind[Kind.FLOWER_TALL].in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.BERRY_BUSH].bearing(Fruit.BERRY)
 	rules_by_kind[Kind.BROADLEAF_ROUND].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.BROADLEAF_TALL].in_climate(-0.2, 1.0).with_trunk(0.3)
@@ -157,7 +177,7 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.PINE_SLIM].in_climate(-1.0, 0.05).with_trunk(0.3)
 	rules_by_kind[Kind.PALM].in_climate(0.3, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.ROCK].on_slopes(0.35, 0.25).with_trunk(1.2)
-	rules_by_kind[Kind.PEBBLE].on_slopes(0.35, 0.02)
+	rules_by_kind[Kind.PEBBLE].on_slopes(0.35, 0.02).in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.SPIRE_TALL].on_slopes(0.7, 0.2).with_trunk(0.55).in_clusters(3, 3.5)
 	rules_by_kind[Kind.SPIRE_TWIN].on_slopes(0.7, 0.2).with_trunk(0.7).in_clusters(2, 3.0)
 	rules_by_kind[Kind.SPIRE_STUB].on_slopes(0.7, 0.2).with_trunk(0.5)
@@ -167,6 +187,23 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 
 static func _rule(per_hectare: Vector3, scale_range: Vector2) -> WildsFloraRule:
 	return WildsFloraRule.new(per_hectare, scale_range)
+
+
+## Reparte as plantas pela célula do pedaço em que caem (cells por lado).
+func _store_in_cells(kind: Kind, plants: PackedFloat32Array, cells: int) -> void:
+	var cell_size: float = WildsChunk.SIZE / cells
+	@warning_ignore("integer_division")
+	var plant_count: int = plants.size() / WildsChunk.TRANSFORM_FLOATS
+
+	for plant_index in plant_count:
+		var start: int = plant_index * WildsChunk.TRANSFORM_FLOATS
+		var column: int = clampi(floori(plants[start + ORIGIN_X] / cell_size), 0, cells - 1)
+		var row: int = clampi(floori(plants[start + ORIGIN_Z] / cell_size), 0, cells - 1)
+		var key: int = kind_key(kind, row * cells + column)
+		var group: PackedFloat32Array = _chunk.flora.get(key, PackedFloat32Array())
+
+		group.append_array(plants.slice(start, start + WildsChunk.TRANSFORM_FLOATS))
+		_chunk.flora[key] = group
 
 
 func _generator_of(layer: WildsSeed.Layer, kind: Kind) -> RandomNumberGenerator:

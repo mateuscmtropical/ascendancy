@@ -132,7 +132,7 @@ func test_every_species_has_a_model() -> void:
 	assert_eq(missing, [] as Array[String])
 
 
-func test_content_draws_each_species_and_hides_ground_cover_early() -> void:
+func test_content_draws_each_species_and_shades_only_when_near() -> void:
 	var chunk: WildsChunk = _richest_chunk()
 	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
 	var instances: Array[Node] = content.find_children("*", "MultiMeshInstance3D", false, false)
@@ -143,6 +143,13 @@ func test_content_draws_each_species_and_hides_ground_cover_early() -> void:
 	for instance: MultiMeshInstance3D in instances:
 		drawn += instance.multimesh.instance_count
 		unbounded += int(instance.visibility_range_end <= 0.0)
+
+	assert_eq(
+		_shadowless_reach(instances),
+		WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.TREE],
+		"longe nada faz sombra"
+	)
+	content.set_solid(true)
 
 	assert_eq(drawn, _count_drawn_parts(chunk))
 	assert_eq(unbounded, 0, "todo grupo some com a distância")
@@ -190,6 +197,17 @@ func test_keeper_holds_the_animal_cap() -> void:
 	assert_eq(keeper.alive_count(), WildsFauna.CAP - herd_size)
 
 
+func test_animals_hatch_one_per_frame() -> void:
+	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
+
+	keeper.add_chunk(_herd_chunk(Vector2i.ZERO, 3, NEAR_SPOT))
+	assert_eq(keeper.get_child_count(), 0, "nada nasce no quadro em que o pedaço chega")
+	await wait_physics_frames(1)
+	assert_eq(keeper.get_child_count(), 1)
+	await wait_physics_frames(2)
+	assert_eq(keeper.get_child_count(), 3)
+
+
 func test_far_animals_freeze_and_near_ones_roam() -> void:
 	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
 	var camera: Camera3D = add_child_autofree(Camera3D.new())
@@ -227,8 +245,12 @@ func _richest_chunk() -> WildsChunk:
 func _count_drawn_parts(chunk: WildsChunk) -> int:
 	var drawn: int = 0
 
-	for kind: WildsFlora.Kind in chunk.flora:
-		drawn += _count_plants(chunk, kind) * WildsChunkContent.meshes_of(kind).size()
+	for key: int in chunk.flora:
+		var parts: int = WildsChunkContent.meshes_of(WildsFlora.kind_of(key)).size()
+		@warning_ignore("integer_division")
+		var plants: int = chunk.flora[key].size() / WildsChunk.TRANSFORM_FLOATS
+
+		drawn += plants * parts
 
 	return drawn
 
@@ -272,8 +294,8 @@ func _herd_chunk(coords: Vector2i, herd_size: int, spot: Vector3) -> WildsChunk:
 func _count_chunk_strays(chunk: WildsChunk) -> int:
 	var strays: int = 0
 
-	for kind: int in chunk.flora:
-		strays += _count_strays(chunk, kind)
+	for key: int in chunk.flora:
+		strays += _count_strays(chunk, key)
 
 	return strays
 
@@ -281,27 +303,34 @@ func _count_chunk_strays(chunk: WildsChunk) -> int:
 func _count_all_plants(chunk: WildsChunk) -> int:
 	var plants: int = 0
 
-	for kind: WildsFlora.Kind in chunk.flora:
-		plants += _count_plants(chunk, kind)
+	for key: int in chunk.flora:
+		@warning_ignore("integer_division")
+		plants += chunk.flora[key].size() / WildsChunk.TRANSFORM_FLOATS
 
 	return plants
 
 
+## Plantas da espécie no pedaço, somando as células em que o chão miúdo vem repartido.
 func _count_plants(chunk: WildsChunk, kind: WildsFlora.Kind) -> int:
-	var plants: PackedFloat32Array = chunk.flora.get(kind, PackedFloat32Array())
+	var floats: int = 0
+
+	for key: int in chunk.flora:
+		floats += chunk.flora[key].size() * int(WildsFlora.kind_of(key) == kind)
 
 	@warning_ignore("integer_division")
-	return plants.size() / WildsChunk.TRANSFORM_FLOATS
+	return floats / WildsChunk.TRANSFORM_FLOATS
 
 
-## Plantas da espécie fora do lugar: bioma em que ela não nasce, clima errado ou pé na água.
-func _count_strays(chunk: WildsChunk, kind: int) -> int:
-	var rule: WildsFloraRule = WildsFlora.rules()[kind]
-	var plants: PackedFloat32Array = chunk.flora[kind]
+## Plantas do grupo fora do lugar: bioma em que a espécie não nasce, clima errado ou pé na água.
+func _count_strays(chunk: WildsChunk, key: int) -> int:
+	var rule: WildsFloraRule = WildsFlora.rules()[WildsFlora.kind_of(key)]
+	var plants: PackedFloat32Array = chunk.flora[key]
 	var corner: Vector3 = chunk.origin()
 	var strays: int = 0
+	@warning_ignore("integer_division")
+	var plant_count: int = plants.size() / WildsChunk.TRANSFORM_FLOATS
 
-	for plant in _count_plants(chunk, kind):
+	for plant in plant_count:
 		var x: float = corner.x + plants[plant * WildsChunk.TRANSFORM_FLOATS + 3]
 		var z: float = corner.z + plants[plant * WildsChunk.TRANSFORM_FLOATS + 11]
 		var density: float = rule.density_at(

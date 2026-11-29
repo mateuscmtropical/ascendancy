@@ -46,15 +46,15 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/wilds_fruit.tres",
 "use_external/path": "res://art/materials/wilds_fruit.tres"
 },
-"M_OldLeafCard": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/tree_leaf_card.tres",
-"use_external/path": "res://art/materials/tree_leaf_card.tres"
-},
 "M_OldLeaf": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/tree_leaf.tres",
 "use_external/path": "res://art/materials/tree_leaf.tres"
+},
+"M_OldLeafCard": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/tree_leaf_card.tres",
+"use_external/path": "res://art/materials/tree_leaf_card.tres"
 }
 }
 }

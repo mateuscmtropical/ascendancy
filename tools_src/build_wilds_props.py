@@ -7,6 +7,7 @@
   apple_tree        small orchard tree, green crown, red-yellow apples baked in  ~4.5 m
   orange_tree       rounder dark-green crown, oranges baked in                   ~5 m
   berry_bush        low leafy bush with clusters of red berries                  ~0.9 m
+  grass_patch       dense patch of bent blades, vertex-colored, no alpha         ~0.4 m
 
 Fruit is part of the model (no floating fruit, no extra draw call). The sidecar JSON keeps the fruit anchors
 (local metres) for a future harvest feature. The fruit trees reuse build_trees.py (same bark, leaves and cards as
@@ -68,10 +69,15 @@ FRUIT_LOOKS = {
     "orange_tree": dict(radius=0.12, squash=1.0, stops=("#C4561A", "#F08A24", "#FFB54A"), count=34, stem=False, band=(-0.75, 0.45)),
     "berry_bush": dict(radius=0.035, squash=1.0, stops=("#4A0B1E", "#A3192F", "#E04A55"), count=20, stem=False, band=(-0.35, 0.85), detail=1),
 }
+GRASS_STOPS = ("#2F6E36", "#4F9E3E", "#8BCB4E", "#C8E57A")  # blade root -> sunlit tip, bright meadow green
+GRASS_BLADES = 46
+GRASS_REACH = 0.42  # radius of the patch
+GRASS_HEIGHT = (0.22, 0.5)
 BUSH_BUILD_SCALE = 3.0  # bush leaves are built at 3x (the town card size) and shrunk, so the cards stay in proportion
 BUSH_CLUMPS = [((0.0, 0.0, 1.2), 1.15), ((0.9, 0.4, 0.95), 0.9), ((-0.8, 0.5, 0.9), 0.85), ((0.1, -0.9, 0.9), 0.85)]
 
 GODOT_MATERIALS = {
+    "M_GrassPatch": ("wilds_grass_patch", None, 1.0, False),
     "M_Spire": ("wilds_spire", "res://art/wilds/textures/T_SpireGrain.png", 1.0, True),
     "M_Fruit": ("wilds_fruit", None, 0.45, False),
 }
@@ -301,6 +307,39 @@ def hang_berry_clusters(objects: list, fruit_part: trees.Part, rng: random.Rando
     return anchors
 
 
+def build_grass_patch_model(name: str) -> dict:
+    """A dense patch of bent blades (one tapered triangle pair each), no texture and no alpha: cheap and thick.
+    Normals all point up so the blades light like the ground they grow from."""
+    rng = random.Random(211)
+    part = trees.Part("Grass", trees.make_material("M_GrassPatch", None, roughness=1.0))
+
+    for _ in range(GRASS_BLADES):
+        add_grass_blade(part, rng)
+
+    grass = part.to_object()
+    grass.data.normals_split_custom_set_from_vertices([(0.0, 0.0, 1.0)] * len(grass.data.vertices))
+
+    return {"objects": [grass], "fruit": []}
+
+
+def add_grass_blade(part: trees.Part, rng: random.Random) -> None:
+    distance = GRASS_REACH * math.sqrt(rng.random())
+    angle = rng.uniform(0, 2 * math.pi)
+    root = Vector((math.cos(angle) * distance, math.sin(angle) * distance, -0.02))
+    height = rng.uniform(*GRASS_HEIGHT) * (1.0 - 0.35 * distance / GRASS_REACH)
+    facing = rng.uniform(0, 2 * math.pi)
+    side = Vector((math.cos(facing), math.sin(facing), 0.0)) * rng.uniform(0.018, 0.03)
+    lean = Vector((math.cos(angle), math.sin(angle), 0.0)) * height * rng.uniform(0.15, 0.45)
+    middle = root + lean * 0.35 + Vector((0, 0, height * 0.55))
+    tip = root + lean + Vector((0, 0, height))
+    shade = rng.uniform(-0.08, 0.08)
+    low, mid, top = (trees.ramp_color(GRASS_STOPS, amount + shade) for amount in (0.05, 0.5, 0.95))
+    corners = [part.mesh.verts.new(point) for point in (root - side, root + side, middle + side * 0.7, middle - side * 0.7, tip)]
+
+    part.add_face(corners[:4], [low, low, mid, mid], [(0, 0)] * 4)
+    part.add_face([corners[3], corners[2], corners[4]], [mid, mid, top], [(0, 0)] * 3)
+
+
 def write_godot_material(material_name: str) -> str:
     if material_name in trees.GODOT_MATERIALS:
         return TOWN_MATERIAL_WRITER(material_name)
@@ -319,6 +358,9 @@ def write_godot_material(material_name: str) -> str:
     if triplanar:
         lines += ["uv1_scale = Vector3(0.8, 0.8, 0.8)", "uv1_triplanar = true", "uv1_world_triplanar = false"]
 
+    if material_name == "M_GrassPatch":
+        lines += ["cull_mode = 2"]
+
     (trees.PROJECT_DIR / "art" / "materials" / f"{file_name}.tres").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     return f"res://art/materials/{file_name}.tres"
@@ -328,6 +370,7 @@ BUILDERS = {
     **{name: build_spire_model for name in SPIRE_VARIANTS},
     **{name: build_fruit_tree_model for name in FRUIT_TREES},
     "berry_bush": build_berry_bush_model,
+    "grass_patch": build_grass_patch_model,
 }
 
 
