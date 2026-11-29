@@ -39,6 +39,8 @@ var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
 var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
+## Borboletas, revoadas e folhas caindo em volta do foco.
+var _life: WorldLife = WorldLife.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
 var _scars: WildsScars = WildsScars.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
@@ -70,6 +72,7 @@ func _ready() -> void:
 		_day_night.world_seed = world_seed
 
 	_open_wilds()
+	_open_life()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -167,6 +170,7 @@ func _open_wilds() -> void:
 	_fauna.floor_index = _streamer.terrain.floor_index
 	_streamer.chunk_loaded.connect(_on_wilds_chunk_loaded)
 	_streamer.chunk_unloaded.connect(_fauna.remove_chunk)
+	_streamer.chunk_unloaded.connect(_life.remove_chunk)
 	_streamer.focus = _player
 	_scars.name = "WildsScars"
 	_scars.streamer = _streamer
@@ -195,6 +199,15 @@ func _open_wilds() -> void:
 
 func _on_wilds_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
 	_fauna.add_chunk(chunk)
+	_life.add_chunk(chunk)
+
+
+func _open_life() -> void:
+	_life.name = "WorldLife"
+	_life.streamer = _streamer
+	_life.day_night = _day_night
+	_life.add_town_trees($Trees)
+	add_child(_life)
 
 
 func _follow_active_camera() -> void:
