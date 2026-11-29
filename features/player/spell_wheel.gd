@@ -20,13 +20,21 @@ const OPEN_HOLD_SECONDS: float = 0.15
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
 const AIM_DEAD_ZONE: float = 24.0
 const AIM_REACH: float = 140.0
-const DIAL_RADIUS: float = 170.0
-const DIAL_HOLE: float = 62.0
+const DIAL_RADIUS: float = 230.0
+const DIAL_HOLE: float = 78.0
 const ARC_POINTS: int = 24
 const SLICE_GAP: float = 0.04
 const DIM_COLOR: Color = Color(0.06, 0.05, 0.1, 0.55)
 const LABEL_COLOR: Color = Color(1.0, 0.97, 0.9)
-const LABEL_SIZE: int = 26
+const LABEL_SIZE: int = 20
+## Lado do símbolo da magia na fatia (px); a fatia acesa cresce junto com o raio.
+const ICON_SIZE: float = 116.0
+## Quanto o símbolo puxa a cor da magia (0 = o dourado do desenho, 1 = só a cor da fatia).
+const ICON_TINT: float = 0.12
+const ICON_DIM_ALPHA: float = 0.85
+## Símbolo um pouco para dentro do meio da fatia e o nome logo abaixo dele.
+const ICON_INWARD: float = 6.0
+const LABEL_BELOW_ICON: float = 0.64
 const POINTER_RADIUS: float = 7.0
 ## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
 const CROSSHAIR_GAP: float = 5.0
@@ -42,6 +50,8 @@ const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, 
 @export var spells: Array[Node3D] = []
 @export var spell_names: PackedStringArray = []
 @export var spell_colors: PackedColorArray = []
+## Símbolo de cada magia (PNG com alfa, desenho claro), na mesma ordem de `spells`.
+@export var spell_icons: Array[Texture2D] = []
 @export var player: PlayerController
 
 var is_open: bool = false
@@ -231,8 +241,14 @@ func _draw_slice(center: Vector2, index: int) -> void:
 	var label_width: float = (
 		font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 	)
+	var icon: Texture2D = spell_icons[index] if index < spell_icons.size() else null
+	var growth: float = reach / DIAL_RADIUS
+	var icon_side: float = ICON_SIZE * growth
+	var slice_middle: Vector2 = center + middle * ((DIAL_HOLE + reach) / 2.0 - ICON_INWARD)
+	var label_spot: Vector2 = slice_middle
+	var icon_color: Color = Color.WHITE.lerp(spell_colors[index], ICON_TINT)
 
-	color.a = 0.9 if is_lit else 0.35
+	color.a = 0.85 if is_lit else 0.3
 
 	for step in ARC_POINTS + 1:
 		outline.append(
@@ -245,9 +261,20 @@ func _draw_slice(center: Vector2, index: int) -> void:
 		outline.append(center + Vector2.from_angle(angle) * DIAL_HOLE)
 
 	_dial.draw_colored_polygon(outline, color)
+
+	if icon != null:
+		icon_color.a = 1.0 if is_lit else ICON_DIM_ALPHA
+		label_spot.y += icon_side * LABEL_BELOW_ICON
+		_dial.draw_texture_rect(
+			icon,
+			Rect2(slice_middle - Vector2.ONE * icon_side / 2.0, Vector2.ONE * icon_side),
+			false,
+			icon_color
+		)
+
 	_dial.draw_string(
 		font,
-		center + middle * (DIAL_HOLE + reach) / 2.0 + Vector2(-label_width / 2.0, LABEL_SIZE / 3.0),
+		label_spot + Vector2(-label_width / 2.0, LABEL_SIZE / 3.0),
 		label,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,

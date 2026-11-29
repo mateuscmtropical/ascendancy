@@ -6,7 +6,7 @@ extends Node3D
 ## GrassCover.FADE_TO metros sobra o chão pintado. Altura, cor e normal vêm dos vértices dos pedaços
 ## já carregados, então o ladrilho espera o pedaço dele; nada nasce na água, na areia da margem nem
 ## na rocha das ladeiras. Flores em manchas de uma cor só (azul, roxa ou vermelha) e margaridas
-## soltas.
+## soltas. Ladrilho sobre um chão de cratera (lay_on_ground) afunda e queima com ele.
 
 const SHADER: Shader = preload("res://art/shaders/grass_blades.gdshader")
 const TILE_SIZE: float = 16.0
@@ -45,6 +45,8 @@ var world_seed: int = 0
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _tile_is_near: Dictionary[Vector2i, bool] = {}
 var _material: ShaderMaterial = ShaderMaterial.new()
+## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
+var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
 var _patch_noise: FastNoiseLite = FastNoiseLite.new()
 var _color_noise: FastNoiseLite = FastNoiseLite.new()
@@ -104,6 +106,53 @@ func flower_at(x: float, z: float, draw: float) -> float:
 
 func tile_count() -> int:
 	return _tiles.size()
+
+
+## Os tufos dentro de area leem o estrago de ground (BlastGround que cobre area exatamente): afundam
+## com a cratera, secam e somem no queimado e voltam quando ele sara.
+func lay_on_ground(area: Rect2, ground: BlastGround) -> void:
+	var material: ShaderMaterial = _material.duplicate()
+
+	material.set_shader_parameter(&"ground_by_position", true)
+	material.set_shader_parameter(
+		&"ground_rect", Vector3(area.position.x, area.position.y, area.size.x)
+	)
+	material.set_shader_parameter(
+		&"height_texture", ground.surface_material.get_shader_parameter(&"height_texture")
+	)
+	material.set_shader_parameter(
+		&"mask_texture", ground.surface_material.get_shader_parameter(&"mask_texture")
+	)
+	_ground_materials[area] = material
+	_refresh_materials()
+
+
+## O chão de cratera em area saiu: os tufos voltam ao normal.
+func lift_off_ground(area: Rect2) -> void:
+	_ground_materials.erase(area)
+	_refresh_materials()
+
+
+func material_of(coords: Vector2i) -> ShaderMaterial:
+	return _tiles[coords].material_override
+
+
+func _refresh_materials() -> void:
+	for coords in _tiles:
+		_tiles[coords].material_override = _material_for(coords)
+
+
+## O material do primeiro chão de cratera que toca o ladrilho, ou o comum.
+# ponytail: um ladrilho entre dois chões de cratera (raro: eles se juntam quando se encostam) só lê
+# o primeiro; resolver passando dois retângulos ao shader se aparecer.
+func _material_for(coords: Vector2i) -> ShaderMaterial:
+	var tile_area: Rect2 = Rect2(Vector2(coords) * TILE_SIZE, Vector2.ONE * TILE_SIZE)
+
+	for area in _ground_materials:
+		if area.intersects(tile_area):
+			return _ground_materials[area]
+
+	return _material
 
 
 func _drop_far_tiles(center: Vector2) -> void:
@@ -226,7 +275,7 @@ func _tile_node(
 	tufts.instance_count = buffer.size() / GrassCover.FLOATS_PER_INSTANCE
 	tufts.buffer = buffer
 	tile.multimesh = tufts
-	tile.material_override = _material
+	tile.material_override = _material_for(coords)
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tile.position = Vector3(corner.x, 0.0, corner.y)
 	tile.custom_aabb = AABB(

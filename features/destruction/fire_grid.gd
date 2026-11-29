@@ -8,6 +8,8 @@ extends Node
 ## chamas). advance() move o fogo; o _process só o chama, então teste pode passar o tempo na mão.
 
 signal fire_died
+## Uma célula pegou fogo (centro dela no chão).
+signal cell_ignited(world_point: Vector3)
 
 enum CellState { FRESH, BURNING, BURNT }
 
@@ -76,6 +78,9 @@ const MAX_LIGHT_ENERGY: float = 3.0
 ## Quem o fogo não chega perto (a conjuradora) e a folga em volta dela, em metros.
 var keep_clear_of: Node3D
 var keep_clear_radius: float = 0.0
+## Diz se o ponto do mundo tem o que queimar (o mundo gerado tira água e areia de margem); sem
+## ela, todo chão que ainda é grama queima.
+var has_fuel_at: Callable
 
 var _columns: int
 var _states: PackedByteArray
@@ -138,6 +143,21 @@ func advance(seconds: float) -> void:
 	while _seconds_since_tick >= TICK_SECONDS:
 		_seconds_since_tick -= TICK_SECONDS
 		_burn_one_tick()
+
+
+## Continua aqui o fogo de outra grade (o chão dela foi trocado por este, maior): cada célula acesa
+## lá acende a deste mesmo lugar com o vigor e o tempo que tinha. A outra fica apagada.
+func adopt_fire(other: FireGrid) -> void:
+	for cell_index in other._burning:
+		var center: Vector3 = other._cell_center(other._cell_from_index(cell_index))
+		var cell: Vector2i = Vector2i(_cell_position(center).floor())
+
+		_light_cell(cell, other._vigor[cell_index])
+
+		if _has_cell(cell) and _states[_cell_index(cell)] == CellState.BURNING:
+			_seconds_left[_cell_index(cell)] = other._seconds_left[cell_index]
+
+	other.restore()
 
 
 func burning_cell_count() -> int:
@@ -224,6 +244,9 @@ func _light_cell(cell: Vector2i, vigor: float) -> void:
 	if ground.burn_at(center) > FUEL_BURN_LIMIT or _is_near_protected(center):
 		return
 
+	if has_fuel_at.is_valid() and not has_fuel_at.call(center):
+		return
+
 	_states[cell_index] = CellState.BURNING
 	_seconds_left[cell_index] = burn_seconds * _random.randf_range(0.7, 1.3)
 	_vigor[cell_index] = vigor
@@ -232,6 +255,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> void:
 	ground.heat(center, cell_size * 0.9, 1.0)
 	_serve_with_emitter(cell_index, center)
 	set_process(true)
+	cell_ignited.emit(center)
 
 
 func _is_near_protected(world_point: Vector3) -> bool:

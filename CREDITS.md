@@ -19,3 +19,8 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 ## Reference data
 
 Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0): https://www.openstreetmap.org/copyright. No map data is shipped; the layout is hand-built in `tools_src/build_hub_scene.py`.
+
+## Símbolos das magias (roda de magias)
+
+`art/ui/spells/explosion.png`, `cleave.png`, `fireball.png`: gerados pelo dono do projeto com o Google Gemini (2026-11-29) a partir de descrições originais, fundo preto convertido em alfa por script. Uso no projeto sob os termos do Gemini.
+

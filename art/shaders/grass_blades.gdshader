@@ -6,7 +6,9 @@ render_mode cull_disabled, specular_disabled;
 //   de queimado vêm das mesmas texturas do BlastGround, então a grama afunda com a cratera, seca e
 //   some onde o chão queima e volta quando ele sara;
 // - WildsGrass no mundo gerado: a altura já vem na posição da instância e o ladrilho leva a cor do
-//   bioma nos quatro cantos (tint_*), misturada pela posição do tufo dentro dele.
+//   bioma nos quatro cantos (tint_*), misturada pela posição do tufo dentro dele. Ladrilho sobre um
+//   chão de cratera (WildsScar, ground_by_position): o estrago (afundado da cratera e queimado) sai
+//   das texturas daquele BlastGround, achadas pela posição do tufo no quadrado ground_rect.
 // INSTANCE_CUSTOM = (u, v da amostra do chão, sorteio 0..1, flor: 0 nenhuma, k/4 a cor k de 1 a 4).
 // COLOR.r = 1 marca a flor no topo do tufo (some nos tufos sem flor) e COLOR.g = 1 o miolo dela.
 
@@ -30,6 +32,9 @@ uniform float wind_bend = 0.22;
 uniform float fade_from = 45.0;
 uniform float fade_to = 65.0;
 uniform bool ground_from_textures = true;
+uniform bool ground_by_position = false;
+// Quadrado do chão de cratera no mundo: x e z mínimos e o lado.
+uniform vec3 ground_rect = vec3(0.0, 0.0, 1.0);
 // Altura do miolo da flor no tufo (GrassCover: BLADE_HEIGHT * 1.02) e o quanto a cabeça cresce: ela
 // gira para a câmera (um disco deitado visto de lado vira um risco).
 uniform float head_height = 0.51;
@@ -70,9 +75,15 @@ float value_noise(vec2 point) {
 void vertex() {
 	vec2 ground_uv = INSTANCE_CUSTOM.xy;
 	float draw = INSTANCE_CUSTOM.z;
-	float burn = ground_from_textures ? textureLod(mask_texture, ground_uv, 0.0).r : 0.0;
-	float ground_height = ground_from_textures ? textureLod(height_texture, ground_uv, 0.0).r : 0.0;
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec2 in_ground = (root_world.xz - ground_rect.xy) / ground_rect.z;
+	float samples = float(textureSize(height_texture, 0).x);
+	bool is_on_ground = ground_by_position && all(greaterThanEqual(in_ground, vec2(0.0)))
+		&& all(lessThanEqual(in_ground, vec2(1.0)));
+	vec2 sample_uv = is_on_ground ? (in_ground * (samples - 1.0) + 0.5) / samples : ground_uv;
+	bool reads_ground = ground_from_textures || is_on_ground;
+	float burn = reads_ground ? textureLod(mask_texture, sample_uv, 0.0).r : 0.0;
+	float ground_height = reads_ground ? textureLod(height_texture, sample_uv, 0.0).r : 0.0;
 	vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
 	float camera_distance = length(root_world - CAMERA_POSITION_WORLD);
 	float alive = 1.0 - smoothstep(0.12, 0.3, burn);

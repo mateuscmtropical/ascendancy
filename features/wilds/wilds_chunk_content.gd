@@ -79,6 +79,17 @@ const CASTS_SHADOW_BY_REACH: Dictionary[Reach, bool] = {
 	Reach.SHRUB: true,
 	Reach.TREE: true,
 }
+## Espécies que o fogo consome (somem onde o chão queima); árvore, pedra e pináculo ficam.
+const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
+	WildsFlora.Kind.GRASS: true,
+	WildsFlora.Kind.GRASS_WISPY: true,
+	WildsFlora.Kind.FLOWER_SMALL: true,
+	WildsFlora.Kind.FLOWER_TALL: true,
+	WildsFlora.Kind.PEBBLE: true,
+	WildsFlora.Kind.BUSH: true,
+	WildsFlora.Kind.FLOWER_BUSH: true,
+	WildsFlora.Kind.BERRY_BUSH: true,
+}
 const OBSTACLE_HEIGHT: float = 4.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 
@@ -88,6 +99,7 @@ static var _meshes_by_kind: Dictionary[int, Array] = {}
 var _chunk: WildsChunk
 var _body: StaticBody3D
 var _shadow_casters: Array[MultiMeshInstance3D] = []
+var _burns_by_group: Dictionary[MultiMeshInstance3D, bool] = {}
 var _is_shadowed: bool = true
 
 
@@ -174,17 +186,24 @@ func is_solid() -> bool:
 	return _body != null
 
 
+## Cada grupo desenhado de plantas e se a espécie dele queima.
+func flora_groups() -> Dictionary[MultiMeshInstance3D, bool]:
+	return _burns_by_group
+
+
 func _add_group(kind: WildsFlora.Kind, transforms: PackedFloat32Array) -> void:
 	var reach: Reach = reach_of(kind)
 	var material: Material = MATERIAL_BY_KIND.get(kind)
 
 	for mesh: Mesh in meshes_of(kind):
-		_add_multimesh(mesh, reach, transforms, material)
+		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms, material)
+
+		_burns_by_group[group] = BURNS_BY_KIND.get(kind, false)
 
 
 func _add_multimesh(
 	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array, material: Material
-) -> void:
+) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -208,6 +227,8 @@ func _add_multimesh(
 
 	if CASTS_SHADOW_BY_REACH[reach]:
 		_shadow_casters.append(instance)
+
+	return instance
 
 
 ## obstacle: x e z no pedaço, raio em y.

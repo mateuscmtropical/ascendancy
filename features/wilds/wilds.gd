@@ -34,6 +34,7 @@ var _far_trees: WildsFarTrees = WildsFarTrees.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
+@onready var _scars: WildsScars = $Scars
 @onready var _fauna: WildsFaunaKeeper = $Fauna
 @onready var _player: PlayerController = $Player
 @onready var _fps_counter: FpsCounter = $FpsCounter
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_far_trees.streamer = streamer
 	_far_trees.horizon = _horizon
 	add_child(_far_trees)
+	_scars.grass = _grass
 	_fauna.ground = streamer.height_at
 	_fauna.is_water = streamer.is_water_at
 	_fauna.world_seed = world_seed
