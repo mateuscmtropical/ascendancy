@@ -29,7 +29,7 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `thunder_crack.wav` | 100 CC0 SFX #2 (thunder) | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |
 | `earthquake_rumble.wav` | Earthquake and Open Sesame (shake) | mieki256 | CC0 1.0 | https://opengameart.org/content/earthquake-and-open-sesame |
 | `rock_falling.wav`, `rock_breaking.wav` | 75 CC0 Breaking/Falling/Hit SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
-| `fireball_whoosh.wav` | Fireball (jm-fx-fireball-01) | Julien Matthey | CC0 1.0 | https://opengameart.org/content/fireball-1 |
+| `fireball_whoosh.wav` | Fireball (jm-fx-fireball-01, from freesound.org sound 105016) | Julien Matthey (posted on OpenGameArt by diligentcircle) | CC0 1.0 | https://opengameart.org/content/fireball-1 |
 | `fire_crackle.wav` | Fire Crackling (fire-1) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/fire-crackling |
 | `fireplace.wav` (2–10 s of the original) | Fireplace Sound loop | PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop |
 | `swish_1.wav`, `swish_5.wav` | Swishes Sound Pack (two of its swishes) | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |

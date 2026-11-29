@@ -61,7 +61,7 @@ func _ready() -> void:
 		_glows.append(glow)
 
 	_ring.visible = false
-	EffectPrewarm.warm(GLOW_SCENE, self)
+	_warm_glow()
 	model.posed.connect(_follow_hands)
 	_listen_to(explosion_spell, EXPLOSION_LOOK)
 	_listen_to(cleave_spell, CLEAVE_LOOK)
@@ -83,6 +83,14 @@ func _process(delta: float) -> void:
 
 func is_glowing() -> bool:
 	return _glows.any(func(glow: HandGlow) -> bool: return glow.is_lit())
+
+
+## A bola é top_level: o aquecimento a poria debaixo da origem do mundo, longe da câmera; vai
+## debaixo de quem conjura.
+func _warm_glow() -> void:
+	var warming: Node3D = EffectPrewarm.warm(GLOW_SCENE, self)
+
+	warming.global_position = global_position + Vector3.DOWN * EffectPrewarm.DEPTH
 
 
 func _listen_to(spell: Node, look: Dictionary[StringName, Variant]) -> void:
