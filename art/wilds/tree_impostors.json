@@ -1,0 +1,57 @@
+{
+	"APPLE_TREE": {
+		"base_offset": -0.224,
+		"slot": 3,
+		"span": 6.866
+	},
+	"BLOOM_TREE": {
+		"base_offset": -0.317,
+		"slot": 7,
+		"span": 9.841
+	},
+	"BROADLEAF_ROUND": {
+		"base_offset": -0.474,
+		"slot": 0,
+		"span": 7.701
+	},
+	"BROADLEAF_SLIM": {
+		"base_offset": -0.542,
+		"slot": 2,
+		"span": 9.991
+	},
+	"BROADLEAF_TALL": {
+		"base_offset": -0.486,
+		"slot": 1,
+		"span": 8.102
+	},
+	"OLD_TREE_TALL": {
+		"base_offset": -0.626,
+		"slot": 6,
+		"span": 16.872
+	},
+	"OLD_TREE_WIDE": {
+		"base_offset": -0.713,
+		"slot": 5,
+		"span": 19.774
+	},
+	"ORANGE_TREE": {
+		"base_offset": -0.204,
+		"slot": 4,
+		"span": 6.34
+	},
+	"PALM": {
+		"base_offset": -0.298,
+		"slot": 10,
+		"span": 9.526
+	},
+	"PINE_FULL": {
+		"base_offset": -0.468,
+		"slot": 8,
+		"span": 7.756
+	},
+	"PINE_SLIM": {
+		"base_offset": -0.47,
+		"slot": 9,
+		"span": 7.836
+	}
+}

@@ -6,6 +6,8 @@ extends MeshInstance3D
 ## se afasta do centro dela, sempre nos mesmos vértices do mundo (a serra não muda de forma).
 ## Onde os pedaços de perto já estão na cena o shader abre um furo redondo, que acompanha o foco.
 
+signal recentered(center: Vector2i)
+
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 const CELL: float = 96.0
 const CELLS_PER_SIDE: int = 96
@@ -58,16 +60,29 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_task)
 
 
+## Altura da superficie triangular do relevo distante em (x, z), ja com SINK descontado.
+static func surface_height(terrain: WildsTerrain, x: float, z: float) -> float:
+	return WildsImpostors.horizon_surface_height(terrain, x, z, CELL, SINK)
+
+
 ## A primeira malha já está na cena (prints e medidas esperam por isto).
 func is_settled() -> bool:
 	return mesh != null and _task < 0
 
 
+## Raio do furo redondo aberto onde os pedacos de perto ja estao desenhados.
+func hole_radius() -> float:
+	if streamer == null:
+		return 0.0
+
+	return maxf(streamer.complete_rings() * WildsChunk.SIZE - HOLE_MARGIN, 0.0)
+
+
 func _open_hole_at(focus: Vector3) -> void:
-	var radius: float = streamer.complete_rings() * WildsChunk.SIZE - HOLE_MARGIN
+	var radius: float = hole_radius()
 
 	_material.set_shader_parameter(&"hole_center", focus)
-	_material.set_shader_parameter(&"hole_radius", maxf(radius, 0.0))
+	_material.set_shader_parameter(&"hole_radius", radius)
 
 
 func _collect_built_mesh() -> void:
@@ -85,6 +100,7 @@ func _collect_built_mesh() -> void:
 	_center = _building_center
 	position = Vector3(_center.x * CELL, -SINK, _center.y * CELL)
 	_arrays = []
+	recentered.emit(_center)
 
 
 ## Roda fora da thread principal. Só lê os ruídos do relevo (raw_height não toca nos rios).

@@ -62,9 +62,21 @@ const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 }
 ## Distância (m) da câmera ao centro do grupo em que ele some.
 const RANGE_BY_REACH: Dictionary[Reach, float] = {
-	Reach.GROUND: 40.0,
-	Reach.SHRUB: 120.0,
+	Reach.GROUND: 90.0,
+	Reach.SHRUB: 220.0,
 	Reach.TREE: 320.0,
+}
+## Faixa (m) antes do alcance final em que o grupo desvanece suavemente (sem pop seco).
+const FADE_MARGIN_BY_REACH: Dictionary[Reach, float] = {
+	Reach.GROUND: 18.0,
+	Reach.SHRUB: 32.0,
+	Reach.TREE: 40.0,
+}
+## Viés de LOD de malha por grupo para manter bom desempenho com alcances maiores.
+const LOD_BIAS_BY_REACH: Dictionary[Reach, float] = {
+	Reach.GROUND: 0.65,
+	Reach.SHRUB: 0.8,
+	Reach.TREE: 0.9,
 }
 ## Grupos que fazem sombra (o chão nunca faz), enquanto o pedaço está com sombra ligada.
 const CASTS_SHADOW_BY_REACH: Dictionary[Reach, bool] = {
@@ -83,8 +95,6 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.FLOWER_BUSH: true,
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
-## Folga do fim do alcance em que o grupo ainda aparece (evita piscar na borda).
-const RANGE_MARGIN: float = 6.0
 const OBSTACLE_HEIGHT: float = 4.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 
@@ -302,7 +312,9 @@ func _add_multimesh(
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	)
 	instance.visibility_range_end = RANGE_BY_REACH[reach]
-	instance.visibility_range_end_margin = RANGE_MARGIN
+	instance.visibility_range_end_margin = FADE_MARGIN_BY_REACH[reach]
+	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	instance.material_override = material
 	add_child(instance)
 
