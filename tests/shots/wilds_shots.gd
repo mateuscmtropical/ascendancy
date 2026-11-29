@@ -156,9 +156,9 @@ func _find_views(terrain: WildsTerrain) -> void:
 	_views["river"] = _eye_at(
 		terrain, bend + (bend - downstream).normalized() * 12.0, downstream, 3.0
 	)
-	_views["lake"] = _eye_at(terrain, mouth + (bend - mouth).normalized() * 55.0, mouth, 6.0)
+	_views["lake"] = _eye_at(terrain, mouth + (bend - mouth).normalized() * 70.0, mouth, 16.0)
 	_views["forest"] = _eye_at(terrain, forest, forest + (forest - spawn), EYE_HEIGHT)
-	_views["highland"] = _eye_at(terrain, highland, highland + (highland - spawn), 3.0)
+	_views["highland"] = _eye_at(terrain, highland, spawn, 14.0)
 	_views["horizon"] = _eye_at(terrain, spawn, highland, 40.0)
 
 	for stop in stops:

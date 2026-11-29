@@ -25,6 +25,8 @@ const MOUNTAIN_RIDGE_FREQUENCY: float = 1.0 / 420.0
 const MOUNTAIN_RIDGE_HEIGHT: float = 110.0
 ## Crista abaixo disto (0 a 1) vira vale entre os picos em vez de pico.
 const RIDGE_VALLEY_SHARE: float = 0.35
+## Arredonda a crista (sem isto a dobra do ruído vira um serrilhado na malha de 2 m).
+const RIDGE_ROUNDING: float = 0.004
 const CLIMATE_FREQUENCY: float = 1.0 / 900.0
 ## Faixa da umidade em que o campo vira floresta, e da montanha em que vira planalto de pedra.
 const FOREST_HUMIDITY_RANGE: Vector2 = Vector2(-0.02, 0.14)
@@ -80,7 +82,8 @@ func smooth_height(x: float, z: float) -> float:
 func detail_height(x: float, z: float) -> float:
 	var hilliness: float = _hilliness.get_noise_2d(x, z) * 0.5 + 0.5
 	var hill_share: float = lerpf(FLAT_HILL_SHARE, 1.0, hilliness)
-	var ridge: float = 1.0 - absf(_mountain_ridges.get_noise_2d(x, z))
+	var fold: float = _mountain_ridges.get_noise_2d(x, z)
+	var ridge: float = 1.0 - sqrt(fold * fold + RIDGE_ROUNDING)
 	var peaks: float = (ridge * ridge - RIDGE_VALLEY_SHARE) * MOUNTAIN_RIDGE_HEIGHT
 
 	return _hills.get_noise_2d(x, z) * HILL_HEIGHT * hill_share + peaks * mountain_share(x, z)

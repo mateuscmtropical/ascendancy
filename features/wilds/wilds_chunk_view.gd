@@ -9,8 +9,6 @@ const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_groun
 const WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water.tres")
 const WORLD_LAYER: int = 1
 const COLLISION_SAMPLES: int = int(WildsChunk.SIZE) + 1
-## A água some além disto (metros): de longe o rio é só um vale.
-const WATER_VISIBILITY: float = 420.0
 
 var chunk: WildsChunk
 
@@ -100,7 +98,6 @@ func _water_mesh() -> MeshInstance3D:
 	instance.mesh = mesh
 	instance.name = "Water"
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.visibility_range_end = WATER_VISIBILITY
 
 	return instance
 
