@@ -9,6 +9,13 @@ render_mode cull_disabled, specular_disabled;
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
+// Relevo fixo por baixo do chão (GroundRelief) numa grade grossa; preto = plano. sample_count é o
+// lado das texturas de cratera, base_sample_count o da grade do relevo.
+uniform sampler2D base_height_texture : repeat_disable, filter_linear, hint_default_black;
+uniform float sample_count = 193.0;
+uniform float base_sample_count = 2.0;
+// Tom multiplicado nas folhas (a relva do bioma em volta).
+uniform vec3 blade_tint : source_color = vec3(1.0);
 uniform vec3 root_color : source_color = vec3(0.13, 0.33, 0.16);
 uniform vec3 tip_color : source_color = vec3(0.56, 0.8, 0.36);
 uniform vec3 sun_tip_color : source_color = vec3(0.86, 0.9, 0.45);
@@ -53,7 +60,10 @@ void vertex() {
 	vec2 ground_uv = INSTANCE_CUSTOM.xy;
 	float draw = INSTANCE_CUSTOM.z;
 	float burn = textureLod(mask_texture, ground_uv, 0.0).r;
-	float ground_height = textureLod(height_texture, ground_uv, 0.0).r;
+	vec2 square_uv = (ground_uv * sample_count - 0.5) / (sample_count - 1.0);
+	vec2 base_uv = square_uv * (base_sample_count - 1.0) / base_sample_count + 0.5 / base_sample_count;
+	float ground_height = textureLod(height_texture, ground_uv, 0.0).r
+		+ textureLod(base_height_texture, base_uv, 0.0).r;
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float camera_distance = length(root_world - CAMERA_POSITION_WORLD);
 	float alive = 1.0 - smoothstep(0.12, 0.3, burn);
@@ -83,6 +93,8 @@ void vertex() {
 
 void fragment() {
 	vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
+
+	blade *= blade_tint;
 	vec3 flower = mix(mix(flower_color_a, flower_color_b, step(0.4, tint)), flower_color_c, step(0.8, tint));
 
 	flower = mix(flower, flower_center_color, is_center);
