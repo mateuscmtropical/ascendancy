@@ -18,14 +18,14 @@ const RELEASE_FACE_SECONDS: float = 0.45
 ## Clipes de cada magia e quanto duram a carga e o gesto de soltar.
 const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Explosion_Charge",
-	&"hold": &"combat/Cast_Explosion_Hold_Loop",
+	&"hold": &"combat/Cast_Explosion_Hold",
 	&"release": &"combat/Cast_Explosion_Release",
 	&"charge_seconds": 2.5,
 	&"release_seconds": 1.15,
 }
 const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Cleave_Charge",
-	&"hold": &"combat/Cast_Cleave_Hold_Loop",
+	&"hold": &"combat/Cast_Cleave_Hold",
 	&"release": &"combat/Cast_Cleave_Release",
 	&"charge_seconds": 1.5,
 	&"release_seconds": 0.95,
