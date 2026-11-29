@@ -1,6 +1,8 @@
-"""Synthesise the game's sound effects and ambience loops (all original, no recordings): footsteps, jump take-offs and
-landings on stone, grass, wood and dirt (with a Godot AudioStreamRandomizer .tres per set), the air cut by a punch or a
-kick, the fountain's water, the town's breeze and birdsong, the cathedral bell and the menu sounds.
+"""Synthesise the game's sound effects and ambience loops: footsteps, jump take-offs and landings on stone, grass,
+wood and dirt (with a Godot AudioStreamRandomizer .tres per set), the air cut by a punch or a kick, the spells, the
+fountain's water, the town's breeze and birdsong, the cathedral bell and the menu sounds. Almost all of it is
+synthesised; the explosion spell also layers CC0 recordings (explosions, thunder, rumble, falling rock) trimmed into
+art/audio/src (credited in CREDITS.md, ignored by Godot), mixed with the synthesised sub-bass, crack and tail.
 
 Noise is shaped in the frequency domain (FFT of white noise times a spectral envelope), which makes every loop
 periodic: the end flows into the start with no seam. Events (droplets, chirps) are placed modulo the loop length.
@@ -17,6 +19,7 @@ import numpy as np
 RATE = 44100
 PEAK = 0.89  # -1 dBFS
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "art" / "audio"
+RECORDINGS_DIR = OUTPUT_DIR / "src"
 
 
 def timeline(seconds: float) -> np.ndarray:
@@ -374,10 +377,49 @@ def outdoor_reverb(sound: np.ndarray, seconds: float, brightness: float, mix: fl
     return dry + mix * wet / (np.abs(wet).max() + 1e-9) * np.abs(sound).max()
 
 
+def recording(name: str, start: float = 0.0, pace: float = 1.0) -> np.ndarray:
+    """A CC0 recording from art/audio/src (mono 44.1 kHz), from start seconds, at peak 1. pace < 1 plays it slower
+    and deeper (resampled, like a tape), pace > 1 faster and brighter."""
+    with wave.open(str(RECORDINGS_DIR / f"{name}.wav")) as wav_file:
+        samples = np.frombuffer(wav_file.readframes(wav_file.getnframes()), "<i2").astype(float)
+
+    samples = samples[int(start * RATE):]
+    resampled = np.interp(np.arange(0.0, len(samples) - 1, pace), np.arange(len(samples)), samples)
+
+    return resampled / (np.abs(resampled).max() + 1e-9)
+
+
+def filtered(sound: np.ndarray, low: float, high: float) -> np.ndarray:
+    """Sound through the smooth band-pass of band(): far away the highs fade first."""
+    frequencies = np.fft.rfftfreq(len(sound), 1.0 / RATE)
+
+    return np.fft.irfft(np.fft.rfft(sound) * band(low, high, 2.0)(frequencies), len(sound))
+
+
+def placed(sound: np.ndarray, length: int, delay: int) -> np.ndarray:
+    """sound starting at delay inside a buffer of length samples (cut at the end, silence where it is shorter)."""
+    buffer = np.zeros(length)
+    count = min(len(sound), length - delay)
+    buffer[delay:delay + count] = sound[:count]
+
+    return buffer
+
+
+def falling_rock(length: int, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
+    """One recorded chunk of rock landing (falling or breaking at random), a little off in pitch, muffled by distance."""
+    name = ("rock_falling", "rock_breaking")[int(generator.integers(0, 2))]
+
+    return placed(filtered(recording(name, 0.0, generator.uniform(0.8, 1.05)), 80.0, 4000.0), length, delay)
+
+
 BOOM_VARIANTS = 3
+# The body of each blast variant: a recorded explosion, played at a slightly different pace each time.
+BOOM_BODY_BY_VARIANT = {1: "cannon_blast", 2: "distant_explosion", 3: "synthetic_explosion"}
+# Pace of the recorded thunder crack in each lava-strike variant.
+STRIKE_THUNDER_PACE = {1: 1.0, 2: 0.9, 3: 1.1}
 # Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
 STRIKE_FALL = 0.24
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850}
+SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850, "explosion_boom_max": 890}
 SLASH_VARIANTS = 3
 STRIKE_VARIANTS = 3
 
@@ -403,9 +445,9 @@ def explosion_charge() -> np.ndarray:
 
 
 def explosion_boom(variant: int) -> np.ndarray:
-    """The blast (~8 s): a sharp crack and a punch over a sub-bass drop, the pressure wave of air, a long rumble
-    and roar, then debris raining down and crackling, all in a wide outdoor reverb. The game plays it louder the
-    stronger the spell."""
+    """The blast (~8 s): a sharp crack and a punch over a sub-bass drop, a recorded explosion as the body, the
+    pressure wave of air, a long rumble and roar, then recorded rock and debris raining down and crackling, all in a
+    wide outdoor reverb. The game plays it louder the stronger the spell; a full charge plays explosion_boom_max."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom"] + variant)
     seconds = 5.0
     length = int(seconds * RATE)
@@ -415,18 +457,20 @@ def explosion_boom(variant: int) -> np.ndarray:
     pressure = air_push(length, 300.0, 4500.0, 0.06, 0.45, generator)
     rumble = burst(length, 25.0, 260.0, 1.4, generator, int(0.02 * RATE))
     roar = burst(length, 150.0, 1500.0, 0.6, generator, int(0.01 * RATE))
+    body = placed(filtered(recording(BOOM_BODY_BY_VARIANT[variant], 0.0, generator.uniform(0.85, 1.0)), 30.0, 6000.0), length, 0)
     rain = scattered(length, 40, 0.4, 4.4, stone_clack, generator)
+    rocks = scattered(length, 6, 0.5, 3.0, falling_rock, generator)
     sizzle = crackle(length, 120.0, 1.3, generator, int(0.15 * RATE))
-    blast = saturated(1.0 * sub + 0.8 * punch + 0.9 * crack + 0.5 * pressure + 0.8 * rumble + 0.45 * roar, 2.4)
-    layered = blast + 0.3 * rain + 0.15 * sizzle
+    blast = saturated(1.0 * sub + 0.8 * punch + 0.7 * crack + 0.9 * body + 0.5 * pressure + 0.7 * rumble + 0.4 * roar, 2.4)
+    layered = blast + 0.25 * rain + 0.3 * rocks + 0.15 * sizzle
 
     return normalized(fade_edges(outdoor_reverb(layered, 3.2, 3500.0, 0.5, generator), 0.001, 0.6), HIT_PEAK)
 
 
 def explosion_strike(variant: int) -> np.ndarray:
     """Lava bolt falling from the sky on release (~4 s): a hiss and a whistle diving in pitch for STRIKE_FALL
-    seconds, then a thunder-like crack with an electric buzz over a sub thump, and molten sizzling fading out in
-    the reverb."""
+    seconds, then a recorded thunder crack rolling away over a synthesised crack, electric buzz and sub thump, and
+    molten sizzling fading out in the reverb."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"] + variant)
     seconds = 1.8
     length = int(seconds * RATE)
@@ -442,10 +486,36 @@ def explosion_strike(variant: int) -> np.ndarray:
     thump = delayed(length, sub_drop(after, generator.uniform(48.0, 56.0), 28.0, 0.5), fall)
     punch = delayed(length, sub_drop(after, 180.0, 55.0, 0.05), fall)
     sizzle = crackle(length, 80.0, 0.6, generator, fall)
-    hit = saturated(1.0 * crack + 0.25 * zap + 1.0 * thump + 0.6 * punch, 2.2)
+    thunder = placed(filtered(recording("thunder_crack", 0.32, STRIKE_THUNDER_PACE[variant]), 40.0, 9000.0), length, fall)
+    hit = saturated(0.8 * crack + 0.25 * zap + 1.0 * thump + 0.5 * punch + 1.1 * thunder, 2.2)
     layered = 0.45 * hiss + 0.3 * whistle + hit + 0.25 * sizzle
 
     return normalized(fade_edges(outdoor_reverb(layered, 2.2, 5000.0, 0.4, generator), 0.01, 0.4), HIT_PEAK)
+
+
+def explosion_boom_max() -> np.ndarray:
+    """The full-charge blast, 45-60 m away (~6.8 s, the loudest sound in the game): a deep sub-bass drop and punch
+    under three recorded explosions slowed down for size, the crack dulled by distance, a recorded thunder roll and
+    an earthquake rumble rolling on for seconds, recorded rock and stone raining down, a wide outdoor reverb, and the
+    whole mix pushed into a soft limiter so it stays dense right up to -1 dBFS."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom_max"])
+    seconds = 5.4
+    length = int(seconds * RATE)
+    sub = sub_drop(seconds, 46.0, 22.0, 1.6)
+    punch = sub_drop(seconds, 120.0, 36.0, 0.14)
+    crack = snap(length, 500.0, 4500.0, generator)
+    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.8), 25.0, 3500.0), length, 0)
+    distant = placed(recording("distant_explosion", 0.0, 0.85), length, int(0.012 * RATE))
+    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.6), 25.0, 3000.0), length, int(0.02 * RATE))
+    roll = placed(filtered(recording("thunder_roll"), 25.0, 2500.0), length, int(0.12 * RATE)) * decay(seconds, 2.2)
+    rumble = placed(filtered(recording("earthquake_rumble"), 20.0, 320.0), length, int(0.3 * RATE)) * decay(seconds, 1.8)
+    rocks = scattered(length, 14, 0.9, 4.2, falling_rock, generator)
+    rain = scattered(length, 50, 0.8, 4.4, stone_clack, generator)
+    blast = saturated(1.0 * sub + 0.7 * punch + 0.4 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
+    layered = fade_edges(blast + 0.8 * roll + 0.7 * rumble + 0.3 * rocks + 0.12 * rain, 0.001, 2.4)
+    spacious = fade_edges(outdoor_reverb(layered, 1.4, 2500.0, 0.55, generator), 0.001, 0.8)
+
+    return normalized(saturated(spacious, 1.8), HIT_PEAK)
 
 
 def fire_loop() -> np.ndarray:
@@ -699,6 +769,7 @@ SOUNDS = {
     **{f"swing_{attack}_{variant}": (lambda attack=attack, variant=variant: swing(attack, variant)) for attack in SWING_BY_ATTACK for variant in range(1, SWING_VARIANTS + 1)},
     **{f"{kind}_{variant}": (lambda kind=kind, variant=variant: destruction(kind, variant)) for kind in SEED_BY_DESTRUCTION for variant in range(1, DESTRUCTION_VARIANTS + 1)},
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
+    "explosion_boom_max": explosion_boom_max,
     "explosion_charge": explosion_charge,
     **{f"explosion_strike_{variant}": (lambda variant=variant: explosion_strike(variant)) for variant in range(1, STRIKE_VARIANTS + 1)},
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
