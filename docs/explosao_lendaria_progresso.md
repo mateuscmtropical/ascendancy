@@ -37,6 +37,22 @@ Rodada 2 (nuvem, polimento contra descrições de testes reais):
 - Cores: fumaça nova castanho-avermelhada, velha cinza-clara.
 - Testes novos do layout do chapéu. Suíte: 241/241.
 
+Rodada 3 (rebake: o cogumelo inteiro simulado):
+- **Flipbook novo `mushroom`** (`build_mushroom` no script de bake, atlas 4096 px, quadro de
+  512): uma bolha muito quente solta rente ao chão sobe, enrola-se num anel de vórtice e puxa
+  pelo meio a poeira fria que o chão continua soltando. É a silhueta de verdade do cogumelo
+  (chapéu, coluna alargada no pé, saia de poeira), num quad só em pé.
+- **`MushroomCloud`**: o corpo (`_body`) fica preso ao chão e toca o flipbook uma vez na nuvem
+  inteira, depressa no começo e quase parando no fim (`_growth`); alarga enquanto o chapéu abre
+  (`BODY_STRETCH`). Os novelos do chapéu (`CapPuffLayout`) seguem o topo do corpo
+  (`BODY_TOP_SHARE`, medido no atlas: 0,19 no primeiro quadro, 0,95 no último) e dão volume.
+- **Instante de 4 a 7 s resolvido**: a bola de fogo agora fica no lugar, dura 5,5 s e some por
+  opacidade; quem aparece por baixo é o corpo ainda em fogo, não mais o miolo cinza poroso.
+- **Coluna antiga removida**: flipbook `stem`, material e receita (`build_stem`) saíram, junto do
+  uniform `vertical_fade` do shader, que só ela usava.
+- A luz laranja dura 11 s (o chapéu segue em brasa depois que a bola some).
+- Teste novo: o corpo fica de pé no chão e chega à altura do chapéu. Suíte: 242/242.
+
 ## Como renderizar na nuvem (sem GPU)
 
 - Godot 4.7.2 Linux do GitHub (`godotengine/godot`, release `4.7.2-stable`), fora do repo.
@@ -47,41 +63,56 @@ Rodada 2 (nuvem, polimento contra descrições de testes reais):
   errado (o efeito parece atrasado).
 - Os tempos de `--shot-times` contam desde o começo da cena e incluem a carga (0,5 s em
   `--spell=0,3000,0.5`).
-- Blender: `download.blender.org` e espelhos seguem bloqueados nesta rede; não houve rebake
-  nesta rodada.
+
+## Como assar na nuvem (Blender sem download)
+
+`download.blender.org` e os espelhos seguem bloqueados, mas o Blender vem como módulo Python:
+`python3.13 -m venv venv && venv/bin/pip install bpy==5.2.5 numpy` (o 5.3.0 também serve).
+Rodar o script com `venv/bin/python` no lugar de `blender -b -P`.
+
+**Defeito do módulo `bpy` (5.0, 5.2 e 5.3)**: as classes Python do Mantaflow vêm sem herança
+(`LevelsetGrid` não herda de `Grid_Real`: "object has no attribute 'setConst'") e a simulação
+aborta. No Blender instalado isso não acontece. Contorno usado nesta rodada, fora do repo: um
+lançador que cria um domínio de fluido qualquer (para o módulo `manta` nascer), religa por
+`ctypes` o `tp_base`, `tp_bases` e `tp_mro` de cada classe à sua base (grades -> `GridBase` ->
+`PbClass`, `LevelsetGrid` -> `Grid_Real`, `MACGrid` -> `Grid_Vec3`, `FlagGrid` -> `Grid_int`,
+formas -> `Shape`, partículas -> `ParticleBase`), chama `PyType_Modified` e só então roda o
+script com `runpy.run_path`. O `mushroom` em `--quality=final` levou 12 minutos em 4 núcleos.
 
 ## Falta / ideias para a próxima rodada
 
-1. **Instante de ~4 a 7 s**: o meio da bola de fogo escurece antes das beiradas (lóbulos brancos
-   com miolo cinza poroso). O ideal é a bola escurecer por igual, com casca rachada. Caminhos:
-   rebake do `fireball` com resfriamento mais uniforme, ou segurar `dissolve_from` e deixar os
-   novelos do chapéu acesos cobrirem o meio.
-2. **Silhueta do chapéu**: ainda é um cacho de bolas com a mesma "língua" no alto de cada
-   novelo (o flipbook `smoke` tem uma labareda no topo). Um segundo flipbook de novelo, ou
-   recortar a língua no bake, tiraria a repetição.
-3. **Saia e sino** na coluna (condensação em cone) e alargamento no pé: não existem.
-4. **Ordem de desenho**: o MultiMesh não ordena os novelos por profundidade. Parado não se nota;
-   conferir em movimento se algum novelo "pula" para a frente enquanto rola.
-5. **Palco de teste lavado** (céu e névoa claros): os prints têm pouco contraste. Conferir na
-   praça e à noite.
-6. **FPS** nunca foi medido (só render por software). Atenção ao overdraw quando a poeira passa
-   pela câmera.
-7. A 45 m (distância mínima da magia) a bola de fogo de 60 m cobre quem conjura.
-8. Rebake em qualidade maior no Blender 5.2 do Windows (`QUALITY["final"]`).
+1. **Fim da nuvem (19 s em diante)**: o corpo fica claro e rosado enquanto os novelos do chapéu
+   ficam cinza-azulados, com manchas escuras; as duas camadas deveriam ter a mesma cor. O corpo
+   quase parado no fim também parece congelado: falta movimento (rebake com mais quadros no fim
+   ou um leve arrasto de UV).
+2. **Chapéu torto**: a simulação saiu com o chapéu um pouco inclinado para um lado e estreito
+   (o quad alarga 1,6x para compensar, o que achata os detalhes). Um rebake com a bolha mais
+   larga, ou um teto de inversão suave, daria um chapéu mais aberto.
+3. **Poeira no chão**: nos primeiros 6 s ainda são bolinhas separadas; só depois viram um
+   tapete. Falta a frente contínua da onda de base.
+4. **Sino de condensação** na coluna: não existe.
+5. **Ordem de desenho**: o MultiMesh não ordena os novelos por profundidade; conferir em
+   movimento.
+6. **Palco de teste lavado** (céu e névoa claros): conferir na praça e à noite.
+7. **FPS** nunca foi medido (só render por software). O corpo é um quad de ~340 x 550 m com
+   atlas de 4096 px (64 MB de VRAM sem compressão); atenção ao overdraw.
+8. A 45 m (distância mínima da magia) a bola de fogo de 60 m cobre quem conjura.
+9. De muito perto o corpo é um quad só: sem paralaxe. De baixo (`BlastCaster`) passa bem.
 
 ## Problemas conhecidos
 
 - `gdlint` acusa `tests/shots/fight_shots.gd:10` (linha longa): já vinha da base, não é deste PR.
-- `atlas_bola_de_fogo_canais.png` em `docs/shots/explosao_lendaria/` é de antes do filtro de grão.
 - O shader depende de o MultiMesh entregar COLOR e INSTANCE_CUSTOM em ponto flutuante (raio
   negativo marca novelo parado). Funcionou no Vulkan por software; conferir no Forward+ com GPU.
+- Os flipbooks `fireball`, `dust` e `smoke` não foram reassados nesta rodada; a receita deles
+  não mudou.
 
 ## Prints (`docs/shots/explosao_lendaria/`)
 
 - `antes_distante_antigo.png`: como era antes do PR.
 - `distante_serie_1s_3s_6s_9s_13s_19s.png`: `BlastFar`, carga cheia.
-- `distante_9s_chapeu_em_brasa.png`, `distante_13s_anel_rolando.png`,
-  `distante_19s_nuvem_fria.png`.
+- `distante_6s_cogumelo_em_fogo.png`, `distante_9s_chapeu_em_brasa.png`,
+  `distante_13s_anel_rolando.png`, `distante_19s_nuvem_fria.png`.
 - `conjurador_serie_0s_3s_7s_13s.png`, `conjurador_0s_clarao.png`,
   `conjurador_13s_brasa_por_baixo.png`: `BlastCaster`.
 - `distante_carga_fraca_7s.png`: carga mínima (`--spell=0,300,0.5`), para comparar o tamanho.

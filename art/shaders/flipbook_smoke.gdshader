@@ -26,7 +26,7 @@ uniform sampler2D smoke_ramp : source_color, repeat_disable;
 uniform sampler2D fire_ramp : source_color, repeat_disable;
 // Loop: o último quadro emenda no primeiro. Sem loop, o flipbook para no último quadro.
 uniform bool is_looping = false;
-// Em pé: o quad só gira em torno do eixo vertical (cogumelo, coluna). Senão encara a câmera.
+// Em pé: o quad só gira em torno do eixo vertical (corpo do cogumelo). Senão encara a câmera.
 uniform bool stays_upright = false;
 uniform float fire_energy = 6.0;
 uniform float heat_gain = 1.0;
@@ -49,8 +49,6 @@ uniform float back_light : hint_range(0.0, 1.0) = 0.25;
 // Metros em que a fumaça some ao encostar no chão e ao chegar perto da câmera.
 uniform float depth_fade_distance = 4.0;
 uniform float near_fade_distance = 6.0;
-// Fração do quadro que some em baixo e em cima (coluna que atravessa o quadro).
-uniform vec2 vertical_fade = vec2(0.0, 0.0);
 // Novelo do chapéu (MultiMesh de CapPuffLayout): a posição nasce aqui, em larguras do chapéu (a
 // escala do nó). COLOR = (raio da volta, lado do quad, distância da linha do anel ao eixo, ângulo
 // em torno do eixo de 0 a 1); INSTANCE_CUSTOM.w = fase da volta (0 a 1). Raio negativo: novelo
@@ -195,8 +193,6 @@ void fragment() {
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
-	float ends = smoothstep(0.0, max(vertical_fade.x, 0.0001), 1.0 - UV.y)
-			* smoothstep(0.0, max(vertical_fade.y, 0.0001), UV.y);
 	vec3 smoke = texture(smoke_ramp, vec2(life, 0.5)).rgb;
 	vec3 flame = texture(fire_ramp, vec2(fire, 0.5)).rgb;
 
@@ -207,7 +203,6 @@ void fragment() {
 	AO = mix(1.0, mix(0.3, 1.0, lit_from_top), relief_depth) * mix(underside_shade, 1.0, crown);
 	ALPHA = clamp(max(cover * density, fire * body), 0.0, 1.0)
 			* fade
-			* ends
 			* smoothstep(0.0, depth_fade_distance, behind)
 			* smoothstep(0.0, near_fade_distance, -VERTEX.z - 0.5);
 }

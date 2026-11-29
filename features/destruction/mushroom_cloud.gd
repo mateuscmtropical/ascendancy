@@ -3,10 +3,11 @@ extends Node3D
 ## Cogumelo da explosão lendária, do tamanho de uma detonação de verdade. Fogo e fumaça são
 ## flipbooks simulados (tools_src/bake_explosion_flipbooks.py, shader
 ## art/shaders/flipbook_smoke.gdshader) em poucos quads enormes, não novelos pequenos: a bola de
-## fogo estoura e esfria em fumaça; o chapéu (CapPuffLayout: anel de novelos grandes que rolam
-## para fora por cima e para dentro por baixo, em brasa por baixo e esfriando) sobe com a coluna
-## atrás; a poeira corre rente ao chão para longe; a onda de choque e o anel de condensação
-## abrem; e um clarão branco acende a cena inteira. O pilar de fogo
+## fogo estoura; o corpo do cogumelo (flipbook mushroom: a simulação inteira da bolha quente que
+## sobe, enrola o chapéu e puxa a coluna de poeira pelo meio) dá a silhueta num quad só, em pé;
+## por cima dele o chapéu ganha volume com CapPuffLayout (anel de novelos grandes que rolam para
+## fora por cima e para dentro por baixo); a poeira corre rente ao chão para longe; a onda de
+## choque e o anel de condensação abrem; e um clarão branco acende a cena inteira. O pilar de fogo
 ## (art/shaders/fire_pillar.gdshader) rasga o céu no disparo.
 ## play(força) mede tudo pela força da magia (0 a 1): a fraca é uma fração da cheia. Só visual.
 ## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
@@ -22,17 +23,16 @@ const CAP_TOP: float = 5.4
 const CAP_WIDTH: float = 3.2
 const CAP_START_TOP: float = 1.5
 const CAP_START_WIDTH: float = 1.5
-## Largura da coluna, alcance da poeira rente ao chão e da onda de choque.
-const STEM_WIDTH: float = 1.5
+## Corpo do cogumelo: fração da altura do quadro do flipbook em que o topo do chapéu está no
+## primeiro e no último quadro (medido no atlas), e quanto o quad alarga enquanto o chapéu abre.
+const BODY_TOP_SHARE: Vector2 = Vector2(0.19, 0.95)
+const BODY_STRETCH: Vector2 = Vector2(1.0, 1.6)
+## Alcance da poeira rente ao chão e da onda de choque.
 const DUST_REACH: float = 5.0
 const SHOCK_REACH: float = 7.5
 const CONDENSATION_HEIGHT: float = 2.4
 const CONDENSATION_REACH: float = 3.6
-## Quanto do quad cada flipbook ocupa: a coluna enche STEM_FILL da largura e sobe até
-## STEM_TOP_DROP larguras do chapéu abaixo do topo dele; o lado do quad da bola de fogo e do
-## novelo de poeira em raios.
-const STEM_TOP_DROP: float = 0.2
-const STEM_FILL: float = 0.34
+## Lado do quad da bola de fogo e do novelo de poeira, em raios.
 const FIREBALL_SIDE: float = 3.4
 const DUST_PUFF_SIDE: Vector2 = Vector2(1.0, 1.6)
 ## O novelo de poeira é mais largo que alto: um rolo deitado, não uma bola.
@@ -53,27 +53,28 @@ const PILLAR_HOLD_SECONDS: float = 0.9
 const PILLAR_FADE_SECONDS: float = 1.2
 ## Tempos da explosão cheia, em segundos.
 const FLASH_SECONDS: float = 0.6
-const FIREBALL_SECONDS: float = 9.0
+const FIREBALL_SECONDS: float = 5.5
+## Fração da vida da bola de fogo em que ela começa a dar lugar ao corpo do cogumelo.
+const FIREBALL_FADE_FROM: float = 0.45
 const CAP_APPEAR_DELAY: float = 0.7
 const CAP_APPEAR_SECONDS: float = 2.2
 const RISE_SECONDS: float = 16.0
-const COOL_SECONDS: float = 11.0
 const SHOCK_SECONDS: float = 2.4
 const CONDENSATION_SECONDS: float = 3.2
 const LINGER_SECONDS: float = 4.0
 const DISSOLVE_SECONDS: float = 7.0
 const CLOUD_SECONDS: float = RISE_SECONDS + LINGER_SECONDS + DISSOLVE_SECONDS
-## Quantas vezes o flipbook da coluna dá a volta enquanto a nuvem dura.
-const STEM_LOOPS: float = 5.0
 ## Clarão: luz do céu inteiro (sem sombra) e luz da bola de fogo, que fica laranja e apaga.
 const FLASH_SKY_ENERGY: float = 3.0
 const FLASH_LIGHT_ENERGY: float = 24.0
 const FIRE_LIGHT_ENERGY: float = 8.0
+## A luz laranja dura mais que a bola de fogo: o chapéu segue em brasa.
+const FIRE_LIGHT_SECONDS: float = 11.0
 const FIRE_LIGHT_COLOR: Color = Color(1.0, 0.55, 0.2)
 const LIGHT_REACH: float = 14.0
 const PILLAR_SHADER: Shader = preload("res://art/shaders/fire_pillar.gdshader")
 const FIREBALL_MATERIAL: Material = preload("res://art/vfx/flipbooks/fireball_material.tres")
-const STEM_MATERIAL: Material = preload("res://art/vfx/flipbooks/stem_material.tres")
+const BODY_MATERIAL: Material = preload("res://art/vfx/flipbooks/mushroom_material.tres")
 const DUST_MATERIAL: Material = preload("res://art/vfx/flipbooks/dust_material.tres")
 const CAP_PUFF_MATERIAL: Material = preload("res://art/vfx/flipbooks/cap_puff_material.tres")
 const SHOCK_MATERIAL: Material = preload("res://art/vfx/flipbooks/shock_ring_material.tres")
@@ -85,7 +86,7 @@ const CONDENSATION_MATERIAL: Material = preload(
 @export var noise_texture: Texture2D
 
 var _fireball: MeshInstance3D
-var _stem: MeshInstance3D
+var _body: MeshInstance3D
 var _pillar: MeshInstance3D
 var _shock: MeshInstance3D
 var _condensation: MeshInstance3D
@@ -95,8 +96,8 @@ var _dust: GPUParticles3D
 var _fire_light: OmniLight3D = OmniLight3D.new()
 var _sky_flash: DirectionalLight3D = DirectionalLight3D.new()
 var _radius: float = 1.0
-## 0 a 1: quanto o chapéu já subiu e quanto já abriu.
-var _rise: float = 0.0
+## 0 a 1: quanto do flipbook do corpo já tocou (o chapéu sobe com ele) e quanto o chapéu já abriu.
+var _growth: float = 0.0
 var _spread: float = 0.0
 
 
@@ -105,7 +106,7 @@ func _ready() -> void:
 
 	pillar.shader = PILLAR_SHADER
 	pillar.set_shader_parameter(&"noise_texture", noise_texture)
-	_stem = _add_billboard(STEM_MATERIAL)
+	_body = _add_billboard(BODY_MATERIAL)
 	_fireball = _add_billboard(FIREBALL_MATERIAL)
 	_pillar = _add_mesh(_tube(pillar))
 	_shock = _add_mesh(_ring(SHOCK_MATERIAL))
@@ -123,17 +124,18 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var cap_top: float = lerpf(CAP_START_TOP, CAP_TOP, _rise) * _radius
+	var body_side: float = CAP_TOP / BODY_TOP_SHARE.y * _radius
+	var top_share: float = lerpf(BODY_TOP_SHARE.x, BODY_TOP_SHARE.y, _growth)
+	var cap_top: float = body_side * top_share
 	var cap_width: float = lerpf(CAP_START_WIDTH, CAP_WIDTH, _spread) * _radius
-	var stem_top: float = cap_top - cap_width * STEM_TOP_DROP
-	var stem_side: float = lerpf(CAP_START_WIDTH, STEM_WIDTH, _spread) * _radius / STEM_FILL
+	var stretch: float = lerpf(BODY_STRETCH.x, BODY_STRETCH.y, _spread)
 
 	_cap_anchor.position.y = cap_top - cap_width * CAP_PUFF_DROP
 	_cap_anchor.scale = Vector3.ONE * cap_width
-	_fireball.position.y = _cap_anchor.position.y
 	_fire_light.position.y = _cap_anchor.position.y
-	_stem.position.y = stem_top * 0.5
-	_stem.scale = Vector3(stem_side, stem_top, stem_side)
+	_body.position.y = body_side * 0.5
+	_body.scale = Vector3(body_side * stretch, body_side, body_side * stretch)
+	_set_part(_growth, _body, &"frame_progress")
 
 
 ## Raio da bola de fogo dessa força (0 a 1), em metros: a fraca é dez vezes menor.
@@ -173,7 +175,7 @@ func play(strength: float) -> void:
 	var pace: float = pace_for(strength)
 
 	_radius = fireball_radius_for(strength)
-	_rise = 0.0
+	_growth = 0.0
 	_spread = 0.0
 	show()
 	set_process(true)
@@ -221,7 +223,7 @@ func _flash(tween: Tween, strength: float, pace: float) -> void:
 	(
 		tween
 		. tween_property(
-			_fire_light, "light_energy", 0.0, (FIREBALL_SECONDS - FLASH_SECONDS) * pace
+			_fire_light, "light_energy", 0.0, (FIRE_LIGHT_SECONDS - FLASH_SECONDS) * pace
 		)
 		. set_delay(seconds)
 	)
@@ -248,40 +250,49 @@ func _shoot_pillar(tween: Tween, pace: float) -> void:
 	)
 
 
-## A bola de fogo toca o flipbook uma vez: estoura, rola, esfria e se desfaz dentro do chapéu.
+## A bola de fogo toca o flipbook uma vez, no lugar: estoura, rola e se desfaz enquanto o corpo
+## do cogumelo, ainda em brasa, sai de dentro dela.
 func _burst_fireball(tween: Tween, pace: float) -> void:
 	var seconds: float = FIREBALL_SECONDS * pace
 
+	_fireball.position.y = _radius * CAP_START_TOP * 0.5
 	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE
 	_fireball.show()
 	tween.tween_method(_set_part.bind(_fireball, &"age"), 0.0, 1.0, seconds)
 	tween.tween_method(_set_part.bind(_fireball, &"frame_progress"), 0.0, 1.0, seconds)
+	_set_part(1.0, _fireball, &"opacity")
+	(
+		tween
+		. tween_method(
+			_set_part.bind(_fireball, &"opacity"), 1.0, 0.0, seconds * (1.0 - FIREBALL_FADE_FROM)
+		)
+		. set_delay(seconds * FIREBALL_FADE_FROM)
+	)
 	tween.tween_callback(_fireball.hide).set_delay(seconds)
 
 
-## O chapéu sobe freando e abre; a coluna aparece de dentro da bola de fogo, esfria e se desfaz.
+## O corpo toca o flipbook uma vez na nuvem inteira, depressa no começo e quase parando no fim:
+## o chapéu sobe freando e abre; a brasa esfria e no fim tudo se desfaz.
 func _raise_cloud(tween: Tween, pace: float) -> void:
-	var rise: float = RISE_SECONDS * pace
 	var total: float = CLOUD_SECONDS * pace
-	var appear: float = CAP_APPEAR_SECONDS * pace
-	var delay: float = CAP_APPEAR_DELAY * pace
-	var dissolve: float = DISSOLVE_SECONDS * pace
 
-	tween.tween_property(self, "_rise", 1.0, rise).set_trans(Tween.TRANS_SINE).set_ease(
-		Tween.EASE_IN_OUT
-	)
-	tween.tween_property(self, "_spread", 1.0, rise).set_trans(Tween.TRANS_CUBIC).set_ease(
+	tween.tween_property(self, "_growth", 1.0, total).set_trans(Tween.TRANS_QUAD).set_ease(
 		Tween.EASE_OUT
 	)
-	tween.tween_method(_set_part.bind(_stem, &"frame_progress"), 0.0, STEM_LOOPS, total)
-
-	_set_part(0.0, _stem, &"opacity")
-	_set_part(0.0, _stem, &"age")
-	tween.tween_method(_set_part.bind(_stem, &"opacity"), 0.0, 1.0, appear).set_delay(delay)
-	tween.tween_method(_set_part.bind(_stem, &"heat"), 1.0, 0.0, COOL_SECONDS * pace)
-	tween.tween_method(_set_part.bind(_stem, &"age"), 0.0, 1.0, dissolve).set_delay(
-		total - dissolve
+	(
+		tween
+		. tween_property(self, "_spread", 1.0, RISE_SECONDS * pace)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_OUT)
 	)
+
+	_set_part(0.0, _body, &"opacity")
+	(
+		tween
+		. tween_method(_set_part.bind(_body, &"opacity"), 0.0, 1.0, CAP_APPEAR_SECONDS * pace)
+		. set_delay(CAP_APPEAR_DELAY * pace)
+	)
+	tween.tween_method(_set_part.bind(_body, &"age"), 0.0, 1.0, total)
 
 
 ## Anel deitado que abre de dentro da bola de fogo até reach raios, a height raios do chão.

@@ -54,6 +54,22 @@ func test_one_detonation_stays_inside_the_particle_budget() -> void:
 	assert_between(particle_count + CapPuffLayout.PUFFS, 1, PARTICLE_BUDGET)
 
 
+func test_the_body_of_the_cloud_stands_on_the_ground_and_reaches_the_cap_height() -> void:
+	var cloud: MushroomCloud = MushroomCloud.new()
+	var body: MeshInstance3D
+
+	add_child_autofree(cloud)
+	cloud.play(FULL)
+	cloud._process(0.0)
+	body = cloud._body
+
+	assert_almost_eq(body.position.y - body.scale.y * 0.5, 0.0, 0.01)
+	assert_almost_eq(
+		body.scale.y * MushroomCloud.BODY_TOP_SHARE.y, MushroomCloud.cap_height_for(FULL), 0.01
+	)
+	assert_gte(body.scale.x, body.scale.y, "the body only ever widens")
+
+
 func test_the_cap_is_one_small_fixed_table_of_puffs() -> void:
 	var placements: PackedColorArray = CapPuffLayout.placements()
 

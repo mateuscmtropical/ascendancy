@@ -9,9 +9,13 @@ Uso (Blender 5.x):
 --preview=sim simula tudo e grava só uns oito quadros espalhados, inteiros e lado a lado, em
 <pasta do cache>/<nome>_previa.png (para afinar a simulação sem esperar o atlas).
 
-Sem nomes, assa todos: fireball (bola de fogo que esfria em fumaça), stem (coluna subindo, em
-loop), dust (novelo de poeira rente ao chão) e smoke (novelo de fumaça quente fervendo no lugar,
-em loop; é ele que veste o chapéu do cogumelo, ver features/destruction/cap_puff_layout.gd).
+Sem nomes, assa todos: fireball (bola de fogo que esfria em fumaça), dust (novelo de poeira rente
+ao chão), smoke (novelo de fumaça quente fervendo no lugar, em loop; veste o chapéu do cogumelo,
+ver features/destruction/cap_puff_layout.gd) e mushroom (o cogumelo inteiro subindo do chão: dá
+a silhueta do chapéu e da coluna num quad só).
+
+No Blender instalado roda como está. No módulo bpy do PyPI (pip install bpy) as classes Python do
+Mantaflow vêm sem herança e a simulação aborta; ver docs/explosao_lendaria_progresso.md.
 Saída em art/vfx/flipbooks/<nome>.png, já sem o grão do render (tools_src/flipbook_denoise.py).
 
 Cada atlas é um mapa de dados, não uma imagem pronta (a cor vem de gradiente no jogo, em
@@ -74,18 +78,6 @@ SPECS = {
         gravity=5.0,
         build="build_fireball",
     ),
-    "stem": dict(
-        domain=(5.0, 5.0, 10.0),
-        resolution=128,
-        cell=256,
-        first=60,
-        step=1.0,
-        loop=28,
-        heat=True,
-        density=8.0,
-        gravity=30.0,
-        build="build_stem",
-    ),
     "dust": dict(
         domain=(10.0, 10.0, 6.0),
         resolution=112,
@@ -109,6 +101,18 @@ SPECS = {
         density=7.0,
         gravity=8.0,
         build="build_smoke",
+    ),
+    "mushroom": dict(
+        domain=(9.0, 9.0, 12.0),
+        resolution=176,
+        cell=512,
+        first=3,
+        step=1.5,
+        loop=0,
+        heat=True,
+        density=9.0,
+        gravity=18.0,
+        build="build_mushroom",
     ),
 }
 
@@ -280,39 +284,6 @@ def build_fireball(spec, cache_folder, frame_end):
     return domain_object
 
 
-def build_stem(spec, cache_folder, frame_end):
-    """Coluna contínua de fumaça quente subindo do chão e saindo pelo topo aberto."""
-    domain_object = add_domain(
-        spec,
-        cache_folder,
-        frame_end,
-        alpha=0.05,
-        beta=0.9,
-        vorticity=0.4,
-        burning_rate=0.5,
-        flame_smoke=1.6,
-        flame_max_temp=2.0,
-        time_scale=1.0,
-    )
-
-    add_flow(
-        add_sphere(0.55, (0.0, 0.0, 0.5), (1.0, 1.0, 0.6)),
-        "BOTH",
-        density=1.0,
-        fuel_amount=0.8,
-        temperature=1.8,
-        use_initial_velocity=True,
-        velocity_coord=(0.0, 0.0, 2.0),
-        use_texture=True,
-        noise_texture=add_noise_texture("StemNoise", 0.35),
-        texture_size=1.0,
-        texture_offset=NOISE_SEED_OFFSET[2],
-    )
-    add_turbulence((0.0, 0.0, 5.0), 0.8, 1.0, 0.5)
-
-    return domain_object
-
-
 def build_dust(spec, cache_folder, frame_end):
     """Novelo de poeira fria soprado para os lados rente ao chão: nasce baixo e encorpa."""
     domain_object = add_domain(
@@ -374,6 +345,56 @@ def build_smoke(spec, cache_folder, frame_end):
         texture_offset=NOISE_SEED_OFFSET[1],
     )
     add_turbulence(center, 12.0, 0.9, 0.5)
+
+    return domain_object
+
+
+def build_mushroom(spec, cache_folder, frame_end):
+    """O cogumelo inteiro: uma bolha muito quente solta rente ao chão sobe, enrola-se num anel de
+    vórtice (o chapéu) e puxa pelo meio a poeira fria que o chão continua soltando (a coluna)."""
+    domain_object = add_domain(
+        spec,
+        cache_folder,
+        frame_end,
+        alpha=0.02,
+        beta=1.6,
+        vorticity=0.8,
+        burning_rate=0.22,
+        flame_smoke=1.8,
+        flame_vorticity=1.2,
+        flame_ignition=1.2,
+        flame_max_temp=2.8,
+        time_scale=0.56,
+        timesteps_min=2,
+    )
+    burst = add_flow(
+        add_sphere(1.35, (0.0, 0.0, 1.05), (1.0, 1.0, 0.72)),
+        "BOTH",
+        density=1.2,
+        fuel_amount=2.4,
+        temperature=3.0,
+        use_initial_velocity=True,
+        velocity_normal=1.5,
+        velocity_coord=(0.0, 0.0, 1.0),
+        use_texture=True,
+        noise_texture=add_noise_texture("MushroomNoise", 0.5),
+        texture_size=1.0,
+        texture_offset=NOISE_SEED_OFFSET[0],
+    )
+    dust = add_flow(
+        add_sphere(0.8, (0.0, 0.0, 0.2), (1.0, 1.0, 0.2)),
+        "SMOKE",
+        density=0.6,
+        temperature=0.5,
+        use_texture=True,
+        noise_texture=add_noise_texture("MushroomDustNoise", 0.3),
+        texture_size=1.0,
+        texture_offset=NOISE_SEED_OFFSET[1],
+    )
+
+    emit_between(burst, 1, 9)
+    emit_between(dust, 10, int(frame_end * 0.85))
+    add_turbulence((0.0, 0.0, 5.0), 0.6, 1.4, 0.3)
 
     return domain_object
 
@@ -576,15 +597,13 @@ def blend_premultiplied(first, second, share):
     return blended
 
 
-def fade_borders(frame, top_and_bottom):
+def fade_borders(frame):
     """Garante que nada encosta na borda do quadro (vizinho do atlas não vaza)."""
     size = frame.shape[0]
     ramp = np.clip(np.minimum(np.arange(size), size - 1 - np.arange(size)) / (size * 0.06), 0.0, 1.0)
 
     frame[..., 3] *= ramp[None, :]
-
-    if top_and_bottom:
-        frame[..., 3] *= ramp[:, None]
+    frame[..., 3] *= ramp[:, None]
 
     return frame
 
@@ -698,8 +717,7 @@ def bake_element(name, quality, work_root, keeps_cache, preview_frames):
         for frame in frames:
             frame[..., 1] = 0.0
 
-    # A coluna atravessa o quadro de baixo a cima: quem some nas pontas é o shader do jogo.
-    frames = [fade_borders(frame, name != "stem") for frame in frames]
+    frames = [fade_borders(frame) for frame in frames]
 
     normalizers = (percentile_of(frames, 0, 99.5), percentile_of(frames, 1, 99.8))
     # O Cycles sai com poucas amostras: o grão some aqui, quadro a quadro.
