@@ -13,7 +13,11 @@ em orquestra heroica épica.
 - [ ] Áudio vivo: vento, água 3D, coruja, cantos soltos (`bird_calls` vazio), passos por chão,
   estrondo orquestral na explosão máxima.
 - [ ] Magias: rastros, faíscas, brasas, clarão, chão queimado, tremor; cogumelo sem névoa pálida.
-- [ ] Vida no mundo: borboletas, bandos de pássaros, folhas caindo, capim que abre, fumaça de chaminé.
+- [x] Vida no mundo, parte 1 (`features/life/`, `WorldLife`): borboletas de dia, revoadas em V
+  cruzando o céu, folhas e pétalas caindo das copas mais perto (vila e mundo gerado).
+- [ ] Vida no mundo, parte 2: capim que abre em volta do jogador (esperar `feat/flores-detalhe`,
+  que mexe no `grass_blades.gdshader`) e fumaça de chaminé (precisa de marcador `Chimney` nas
+  casas: `draw_chimney` em `build_town_houses.py` + Blender no Windows para regerar).
 - [ ] Gestos: NPCs com ociosos variados, jogador com trejeitos, peso no pouso e na curva.
 - [ ] Polimento: fps, orçamento de partículas testado, CLAUDE.md.
 
@@ -21,3 +25,7 @@ em orquestra heroica épica.
 
 - 2026-11-29 (sessão local): trilha e ambiente, tema principal e luta épica do Flow Music,
   partículas no ar. 4 rotinas na nuvem agendadas (20:30, 23:30, 02:30, 05:30 UTC).
+- 2026-11-29 20:30 UTC (rotina na nuvem 1/4): os quatro ramos locais tinham menos de 2 h (não
+  mexi; PR #110 aberto). Itens 1 e 2 dependem do `soundscape.gd` (#110) e do
+  `mushroom_cloud.gd` (`feat/mundo-destrutivel-3`), então peguei o item 3: `feat/vida-no-mundo`
+  (borboletas, revoadas, folhas caindo; 11 testes). Ficou: capim que abre e fumaça de chaminé.
