@@ -21,6 +21,7 @@ func after_each() -> void:
 	Input.action_release(&"move_forward")
 	Input.action_release(&"sprint")
 	Input.action_release(&"jump")
+	Input.action_release(&"walk")
 
 
 func test_player_jogs_forward_away_from_camera() -> void:
@@ -90,7 +91,9 @@ func test_stride_follows_the_ground_speed() -> void:
 	Input.action_release(&"move_forward")
 	await wait_physics_frames(30)
 
-	assert_eq(animation_player.speed_scale, 1.0, "standing still plays at its own pace")
+	assert_almost_eq(
+		animation_player.get_playing_speed(), 1.0, 0.001, "standing still plays at its own pace"
+	)
 
 
 func test_steps_sound_with_the_stride_not_with_a_clock() -> void:
@@ -147,6 +150,16 @@ func test_body_leans_into_the_start_and_stands_up_again() -> void:
 
 	assert_gt(start_lean, 0.03, "head ahead of the feet while speeding up")
 	assert_almost_eq(body.global_basis.y.dot(forward), 0.0, 0.01, "upright at steady speed")
+
+
+func test_walking_off_and_stopping_never_rock_the_head_back() -> void:
+	Input.action_press(&"walk")
+
+	assert_lt(await _head_drawdown_over_a_start_and_stop(), 0.01, "no back-and-forth when walking")
+
+
+func test_jogging_off_and_stopping_never_rock_the_head_back() -> void:
+	assert_lt(await _head_drawdown_over_a_start_and_stop(), 0.01, "no back-and-forth when jogging")
 
 
 func test_landing_squashes_the_body_for_a_moment() -> void:
@@ -251,3 +264,28 @@ func _add_wall(center: Vector3, size: Vector3) -> void:
 	wall_body.position = center
 	add_child_autofree(wall_body)
 	_player.make_camera_current()
+
+
+## Anda para a frente e solta: o quanto a cabeça chega a voltar de onde já tinha ido mais à frente
+## (o corpo balançando como boneco na arrancada ou na freada volta a cabeça para trás).
+func _head_drawdown_over_a_start_and_stop() -> float:
+	var skeleton: Skeleton3D = _player.get_node("CharacterModel/Body/Armature/Skeleton3D")
+	var head: int = skeleton.find_bone(&"Head")
+	var farthest: float = -INF
+	var drawdown: float = 0.0
+
+	await wait_physics_frames(10)
+	Input.action_press(&"move_forward")
+
+	for sample in 110:
+		var head_forward: float
+
+		if sample == 90:
+			Input.action_release(&"move_forward")
+
+		await wait_physics_frames(1)
+		head_forward = -(skeleton.global_transform * skeleton.get_bone_global_pose(head).origin).z
+		farthest = maxf(farthest, head_forward)
+		drawdown = maxf(drawdown, farthest - head_forward)
+
+	return drawdown
