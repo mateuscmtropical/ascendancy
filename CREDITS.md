@@ -18,7 +18,7 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 
 ## Sound recordings
 
-The explosion spell layers trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under its synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav` and `explosion_strike_*.wav`. CC0 checked on each OpenGameArt page on 2026-11-29.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`. CC0 checked on each OpenGameArt page on 2026-11-29.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
@@ -29,6 +29,10 @@ The explosion spell layers trimmed CC0 recordings (kept in `art/audio/src`, igno
 | `thunder_crack.wav` | 100 CC0 SFX #2 (thunder) | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2 |
 | `earthquake_rumble.wav` | Earthquake and Open Sesame (shake) | mieki256 | CC0 1.0 | https://opengameart.org/content/earthquake-and-open-sesame |
 | `rock_falling.wav`, `rock_breaking.wav` | 75 CC0 Breaking/Falling/Hit SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| `fireball_whoosh.wav` | Fireball (jm-fx-fireball-01) | Julien Matthey | CC0 1.0 | https://opengameart.org/content/fireball-1 |
+| `fire_crackle.wav` | Fire Crackling (fire-1) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/fire-crackling |
+| `fireplace.wav` (2–10 s of the original) | Fireplace Sound loop | PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop |
+| `swish_1.wav`, `swish_5.wav` | Swishes Sound Pack (two of its swishes) | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
 
 ## Reference data
 
