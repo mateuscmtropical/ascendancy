@@ -11,16 +11,20 @@ shader_type sky;
 // aparece. Partes invisíveis no pixel (céu noturno de dia, lua longe, nuvem sem cobertura) pulam.
 
 const int METEOR_SLOTS = 8;
-const int CLOUD_OCTAVES = 5;
+const int CLOUD_OCTAVES = 4;
 
-uniform vec3 zenith_day_color : source_color = vec3(0.361, 0.561, 0.82);
+uniform vec3 zenith_day_color : source_color = vec3(0.32, 0.54, 0.85);
 uniform vec3 horizon_day_color : source_color = vec3(0.843, 0.933, 0.961);
 uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
 uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
-uniform vec3 sun_color : source_color = vec3(1.0, 0.886, 0.69);
+uniform vec3 sun_color : source_color = vec3(1.0, 0.91, 0.75);
+uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
-uniform vec3 cloud_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 cloud_color : source_color = vec3(1.0, 0.985, 0.95);
+uniform vec3 cloud_underside_color : source_color = vec3(0.84, 0.71, 0.8);
+uniform vec3 cloud_twilight_top_color : source_color = vec3(1.0, 0.74, 0.56);
+uniform vec3 cloud_twilight_underside_color : source_color = vec3(0.58, 0.42, 0.58);
 uniform vec3 moon_color : source_color = vec3(0.92, 0.94, 1.0);
 uniform vec3 warm_star_color : source_color = vec3(1.0, 0.82, 0.6);
 uniform vec3 cool_star_color : source_color = vec3(0.72, 0.84, 1.0);
@@ -40,11 +44,11 @@ uniform float lunar_eclipse : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 meteor_heads[METEOR_SLOTS];
 uniform vec4 meteor_tails[METEOR_SLOTS];
 
-uniform float sun_size : hint_range(0.0, 0.2) = 0.035;
+uniform float sun_size : hint_range(0.0, 0.2) = 0.052;
 uniform float moon_size : hint_range(0.0, 0.2) = 0.03;
-uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.42;
-uniform float cloud_scale = 1.6;
-uniform vec2 cloud_wind = vec2(0.012, 0.004);
+uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.48;
+uniform float cloud_scale = 1.35;
+uniform vec2 cloud_wind = vec2(0.009, 0.003);
 uniform float star_density : hint_range(0.0, 1.0) = 0.9;
 // Redemoinho de estrelas: centro (ao norte, ~54° de altura, longe do caminho da lua), quanto os
 // braços enrolam, achatamento, nitidez dos braços e até onde vão (ângulo em radianos do centro).
@@ -118,14 +122,16 @@ float fractal_noise(vec3 point, int octaves) {
 
 vec3 sky_gradient(vec3 direction, float sun_height) {
 	float height = clamp(direction.y, 0.0, 1.0);
-	float horizon_blend = pow(1.0 - height, 3.0);
+	float horizon_blend = pow(1.0 - height, 2.8);
 	vec3 day = mix(zenith_day_color, horizon_day_color, horizon_blend);
 	vec3 night = mix(zenith_night_color, horizon_night_color, horizon_blend);
 	float toward_sun = max(dot(normalize(direction.xz + 0.0001), normalize(sun_direction.xz + 0.0001)), 0.0);
-	float sunset_band = pow(1.0 - height, 7.0);
+	float sun_horizon = pow(1.0 - height, 4.5) * pow(toward_sun, 3.0) * day_amount * (1.0 - solar_eclipse);
+	float sunset_band = pow(1.0 - height, 6.5);
 	float sunset_glow = twilight_amount * sunset_band * (0.25 + 0.75 * toward_sun * toward_sun);
 	vec3 color = mix(night, day, day_amount);
 
+	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * 0.42, 0.0, 0.55));
 	color = mix(color, sunset_color * mix(0.45, 1.0, day_amount), clamp(sunset_glow, 0.0, 1.0));
 
 	return color * (1.0 - 0.8 * solar_eclipse);
@@ -134,13 +140,18 @@ vec3 sky_gradient(vec3 direction, float sun_height) {
 
 vec3 sun_disc(vec3 direction) {
 	float angle = acos(clamp(dot(direction, sun_direction), -1.0, 1.0));
-	float disc = 1.0 - smoothstep(sun_size * 0.9, sun_size, angle);
-	float halo = exp(-angle * 16.0) * 0.12 + exp(-angle * 60.0) * 0.45;
-	float corona = solar_eclipse * exp(-abs(angle - sun_size) * 60.0) * 2.2;
-	float covered = solar_eclipse * (1.0 - smoothstep(sun_size * 0.95, sun_size * 1.0, angle));
-	float above_horizon = smoothstep(-0.02, 0.02, sun_direction.y);
+	float soft_disc = 1.0 - smoothstep(sun_size * 0.58, sun_size * 1.18, angle);
+	float inner_bloom = exp(-angle * 22.0) * 0.75;
+	float mid_bloom = exp(-angle * 7.5) * 0.34;
+	float wide_bloom = exp(-angle * 2.8) * 0.14;
+	float corona = solar_eclipse * exp(-abs(angle - sun_size * 0.75) * 55.0) * 2.2;
+	float covered = solar_eclipse * (1.0 - smoothstep(sun_size * 0.72, sun_size * 0.82, angle));
+	float above_horizon = smoothstep(-0.02, 0.03, sun_direction.y);
+	vec3 core_tint = mix(sun_color, vec3(1.0, 0.99, 0.96), 0.6);
+	vec3 disc_part = core_tint * (soft_disc * 3.6 * (1.0 - covered) + inner_bloom * (1.0 - solar_eclipse));
+	vec3 halo_part = sun_color * ((mid_bloom + wide_bloom) * (1.0 - solar_eclipse) + corona);
 
-	return sun_color * above_horizon * (disc * 4.0 * (1.0 - covered) + halo * (1.0 - solar_eclipse) + corona);
+	return (disc_part + halo_part) * above_horizon;
 }
 
 
@@ -293,22 +304,51 @@ vec3 night_sky(vec3 direction, float night_amount) {
 
 
 vec4 cloud_layer(vec3 direction, float sun_height) {
-	if (cloud_coverage <= 0.0 || direction.y <= 0.02) {
+	if (cloud_coverage <= 0.0 || direction.y <= 0.015) {
 		return vec4(0.0);
 	}
 
-	vec2 plane = direction.xz / max(direction.y, 0.06) * cloud_scale + cloud_wind * sky_time;
-	float shape = fractal_noise(vec3(plane, sky_time * 0.01), CLOUD_OCTAVES);
-	float density = smoothstep(1.0 - cloud_coverage, 1.0 - cloud_coverage + 0.1, shape);
-	float thick = smoothstep(0.55, 0.85, shape);
-	float toward_sun = max(dot(direction, sun_direction), 0.0);
-	vec3 lit = mix(cloud_color, sunset_color * 1.1, twilight_amount * 0.75);
-	vec3 shaded = mix(vec3(0.62, 0.68, 0.8), vec3(0.45, 0.35, 0.42), twilight_amount);
-	vec3 day_cloud = mix(lit, shaded, thick * 0.6) + sun_color * pow(toward_sun, 12.0) * 0.4;
-	vec3 night_cloud = vec3(0.05, 0.06, 0.09) + moon_color * 0.04;
-	float horizon_fade = smoothstep(0.02, 0.2, direction.y);
+	// Domo suave para que as nuvens acompanhem o horizonte sem esticar demais.
+	vec2 plane = direction.xz / (direction.y + 0.22) * cloud_scale + cloud_wind * sky_time;
+	float drift_z = sky_time * 0.006;
+	vec2 warp = vec2(
+		value_noise_3d(vec3(plane * 0.55 + vec2(3.1, 1.7), drift_z)),
+		value_noise_3d(vec3(plane * 0.55 + vec2(8.4, 5.2), drift_z))
+	) - vec2(0.5);
+	vec2 billow_plane = plane + warp * 0.28;
+	float shape = fractal_noise(vec3(billow_plane, drift_z), CLOUD_OCTAVES);
+	float threshold = 1.0 - cloud_coverage;
+	float density = smoothstep(threshold, threshold + 0.13, shape);
 
-	return vec4(mix(night_cloud, day_cloud, day_amount) * (1.0 - 0.75 * solar_eclipse), density * horizon_fade);
+	if (density <= 0.001) {
+		return vec4(0.0);
+	}
+
+	// Amostra deslocada na direção do sol para separar topos iluminados de bases rosadas/lilases.
+	vec2 sun_axis = normalize(sun_direction.xz + vec2(0.0001));
+	float sun_sample = fractal_noise(vec3(billow_plane + sun_axis * 0.16, drift_z), 2);
+	float thickness = smoothstep(threshold + 0.04, threshold + 0.34, shape);
+	float sun_facing = clamp((shape - sun_sample) * 2.8 + 0.54, 0.0, 1.0);
+	float low_belly = 1.0 - smoothstep(0.06, 0.42, direction.y);
+	float underside_weight = clamp((1.0 - sun_facing) * 0.72 + thickness * 0.38 * (0.45 + 0.55 * low_belly), 0.0, 1.0);
+	float toward_sun = max(dot(direction, sun_direction), 0.0);
+	float rim_edge = smoothstep(0.0, 0.55, density) * (1.0 - smoothstep(0.32, 0.92, thickness));
+	float back_rim = (pow(toward_sun, 5.0) * 0.45 + pow(toward_sun, 16.0) * 0.85) * (0.28 + 0.85 * rim_edge);
+	vec3 top_col = mix(cloud_color, cloud_twilight_top_color, twilight_amount * 0.82);
+	vec3 belly_col = mix(cloud_underside_color, cloud_twilight_underside_color, twilight_amount * 0.85);
+	vec3 day_cloud = mix(top_col, belly_col, underside_weight);
+
+	day_cloud += mix(sun_color, vec3(1.0, 0.97, 0.92), 0.45) * back_rim * (1.0 - solar_eclipse);
+
+	vec3 night_cloud = vec3(0.045, 0.055, 0.095) + moon_color * 0.035;
+	float horizon_fade = smoothstep(0.015, 0.14, direction.y);
+	// Mantém o disco solar e seu halo brilhando através das bordas finas das nuvens.
+	float sun_cut = 1.0 - pow(toward_sun, 24.0) * (1.0 - thickness * 0.65) * 0.55 * day_amount;
+
+	return vec4(
+		mix(night_cloud, day_cloud, day_amount) * (1.0 - 0.75 * solar_eclipse),
+		density * horizon_fade * sun_cut
+	);
 }
 
 

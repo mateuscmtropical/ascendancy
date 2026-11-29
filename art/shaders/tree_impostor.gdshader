@@ -10,6 +10,7 @@ render_mode cull_disabled;
 // horizonte. Entra e sai em dither Bayer 4x4 e recebe luz do sol e nevoa atmosferica da cena.
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
+global uniform float night_glow;
 uniform float atlas_columns = 4.0;
 uniform float atlas_rows = 4.0;
 uniform float fade_in_start = 265.0;
@@ -23,11 +24,20 @@ uniform float alpha_cut = 0.48;
 uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
+// Névoa azul-lilás de altitude casada com wilds_ground_color.gdshaderinc.
+uniform vec3 haze_day_color : source_color = vec3(0.58, 0.67, 0.88);
+uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
+uniform float haze_start = 180.0;
+uniform float haze_full = 2200.0;
+uniform float haze_valley_height = 18.0;
+uniform float haze_peak_height = 140.0;
+uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
 
 varying vec2 atlas_uv;
 varying float distance_fade;
 varying float mip_alpha_boost;
 varying float tint_variation;
+varying float haze_amount;
 
 
 float bayer_4x4(vec2 pixel) {
@@ -73,11 +83,14 @@ void vertex() {
 	vec2 cell_uv = clamp(vec2(u_local, UV.y), vec2(0.002), vec2(0.998));
 	float fade_in = smoothstep(fade_in_start, fade_in_end, camera_distance);
 	float fade_out = 1.0 - smoothstep(fade_out_start, fade_out_end, camera_distance);
+	float dist_haze = smoothstep(haze_start, haze_full, camera_distance);
+	float valley_share = 1.0 - smoothstep(haze_valley_height, haze_peak_height, seated_foot.y);
 
 	atlas_uv = (vec2(column, row) + cell_uv) / vec2(atlas_columns, atlas_rows);
 	distance_fade = fade_in * fade_out;
 	mip_alpha_boost = mix(1.0, 1.38, smoothstep(600.0, 2200.0, camera_distance));
 	tint_variation = INSTANCE_CUSTOM.y;
+	haze_amount = clamp(dist_haze * mix(0.55, 1.15, valley_share) * haze_strength, 0.0, 0.76);
 	MODELVIEW_MATRIX = VIEW_MATRIX * billboard_world;
 	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX) * billboard_rotation;
 	// Normal em domo para a copa receber luz direcional do sol e luz ambiente do ceu.
@@ -89,12 +102,13 @@ void fragment() {
 	vec4 sample_color = texture(albedo_atlas, atlas_uv);
 	float alpha = sample_color.a * mip_alpha_boost;
 	vec3 shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), tint_variation);
+	vec3 haze_color = mix(haze_day_color, haze_night_color, night_glow);
 
 	if (distance_fade <= bayer_4x4(FRAGCOORD.xy)) {
 		discard;
 	}
 
-	ALBEDO = sample_color.rgb * shade_tint;
+	ALBEDO = mix(sample_color.rgb * shade_tint, haze_color, haze_amount);
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.88;

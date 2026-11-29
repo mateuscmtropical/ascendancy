@@ -6,6 +6,7 @@
 // (wilds_scar.gdshader), para os dois casarem na emenda.
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;
+global uniform float night_glow;
 uniform vec3 rock_color : source_color = vec3(0.66, 0.59, 0.46);
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
@@ -28,6 +29,14 @@ uniform float far_grass_strength : hint_range(0.0, 1.0) = 0.65;
 uniform float near_detail_from = 10.0;
 uniform float near_detail_to = 18.0;
 uniform float near_detail_strength : hint_range(0.0, 1.0) = 0.85;
+// Névoa atmosférica azul-lilás de altitude: mais espessa nos vales baixos, suave nos picos.
+uniform vec3 haze_day_color : source_color = vec3(0.58, 0.67, 0.88);
+uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
+uniform float haze_start = 180.0;
+uniform float haze_full = 2200.0;
+uniform float haze_valley_height = 18.0;
+uniform float haze_peak_height = 140.0;
+uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
 // y da normal: acima de rock_slope_start é relva, abaixo de rock_slope_full é rocha.
 uniform float rock_slope_start = 0.8;
 uniform float rock_slope_full = 0.62;
@@ -93,6 +102,18 @@ vec3 apply_near_detail(vec3 base_color, vec2 world_xz, float camera_distance, fl
 }
 
 
+// Névoa atmosférica azul-lilás por altura: mais espessa nos vales distantes, respeitando a noite.
+vec3 apply_distant_haze(vec3 base_color, vec3 point, float camera_distance) {
+	float distance_share = smoothstep(haze_start, haze_full, camera_distance);
+	float valley_share = 1.0 - smoothstep(haze_valley_height, haze_peak_height, point.y);
+	float height_factor = mix(0.55, 1.15, valley_share);
+	float haze_amount = clamp(distance_share * height_factor * haze_strength, 0.0, 0.76);
+	vec3 haze_color = mix(haze_day_color, haze_night_color, night_glow);
+
+	return mix(base_color, haze_color, haze_amount);
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
 // road_mask: 1 na estrada (UV.x do pedaço). camera_distance: metros até a câmera.
 vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask, float camera_distance) {
@@ -127,5 +148,6 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask
 	ground = mix(ground, road_ground, road_weight);
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
 	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
-	return apply_near_detail(ground, world_xz, camera_distance, grass_mask);
+	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);
+	return apply_distant_haze(ground, point, camera_distance);
 }

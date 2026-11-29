@@ -8,6 +8,10 @@ extends Node3D
 ## na rocha das ladeiras. Flores em manchas de uma cor só (azul, roxa ou vermelha) e margaridas
 ## soltas. Ladrilho sobre um chão de cratera (lay_on_ground) afunda e queima com ele.
 
+## Campos de flores silvestres: manchas grandes de papoulas vermelhas, centáureas azuis, violetas
+## e prados mistos (papoula + centáurea + margarida), além de margaridas esparsas.
+enum FieldKind { POPPY, CORNFLOWER, VIOLET, MIXED }
+
 const SHADER: Shader = preload("res://art/shaders/grass_blades.gdshader")
 const TILE_SIZE: float = 16.0
 const CELLS_PER_TILE: int = int(TILE_SIZE / WildsChunk.CELL)
@@ -23,14 +27,29 @@ const FAR_SCALE: float = 1.75
 ## Alfa da cor do chão (areia de margem) acima do qual não nasce grama, e normal mínima (rocha).
 const SHORE_LIMIT: float = 0.3
 const FLATNESS_LIMIT: float = 0.8
-const DAISY_SHARE: float = 0.02
-const PATCH_FREQUENCY: float = 1.0 / 22.0
-const PATCH_THRESHOLD: float = 0.25
-const PATCH_FLOWER_SHARE: float = 0.18
-const PATCH_COLOR_FREQUENCY: float = 1.0 / 70.0
-## Cores das manchas (GrassCover.flower_code): azul é a mais comum, depois roxa e vermelha.
-const PATCH_KINDS: PackedInt32Array = [2, 2, 3, 4]
+const DAISY_SHARE: float = 0.018
+## Manchas largas de campos de flores silvestres (~30 a 50 m), não ruído uniforme.
+const PATCH_FREQUENCY: float = 1.0 / 34.0
+const PATCH_THRESHOLD: float = 0.16
+const PATCH_CORE_THRESHOLD: float = 0.44
+const PATCH_MIN_SHARE: float = 0.14
+const PATCH_MAX_SHARE: float = 0.36
+const PATCH_COLOR_FREQUENCY: float = 1.0 / 95.0
+## Códigos de flor (GrassCover.flower_code): 1 margarida, 2 centáurea azul, 3 violeta, 4 papoula.
 const DAISY_KIND: int = 1
+const CORNFLOWER_KIND: int = 2
+const VIOLET_KIND: int = 3
+const POPPY_KIND: int = 4
+## Limiares do ruído de tipo de campo: papoula (~31%), centáurea (~32%), misto (~22%),
+## violeta (~15%).
+const POPPY_FIELD_MAX: float = -0.14
+const CORNFLOWER_FIELD_MAX: float = 0.1
+const MIXED_FIELD_MAX: float = 0.28
+const PURE_FIELD_KINDS: Dictionary[FieldKind, int] = {
+	FieldKind.POPPY: POPPY_KIND,
+	FieldKind.CORNFLOWER: CORNFLOWER_KIND,
+	FieldKind.VIOLET: VIOLET_KIND,
+}
 const TILES_PER_FRAME: int = 1
 ## Folga em volta da pegada da vila sem grama (muro, cerca, beira das plantações).
 const TOWN_MARGIN: float = 3.0
@@ -96,19 +115,68 @@ static func tile_distance(coords: Vector2i, center: Vector2) -> float:
 	return center.distance_to(closest)
 
 
+## Código de flor da papoula vermelha (GrassCover.flower_code).
+static func poppy_code() -> float:
+	return GrassCover.flower_code(POPPY_KIND)
+
+
+## Tipo de campo de flores silvestres na região (papoula, centáurea, violeta ou prado misto).
+func field_kind_at(x: float, z: float) -> FieldKind:
+	var pick: float = _color_noise.get_noise_2d(x, z)
+
+	if pick < POPPY_FIELD_MAX:
+		return FieldKind.POPPY
+
+	if pick < CORNFLOWER_FIELD_MAX:
+		return FieldKind.CORNFLOWER
+
+	if pick < MIXED_FIELD_MAX:
+		return FieldKind.MIXED
+
+	return FieldKind.VIOLET
+
+
 ## Cor de flor do tufo no ponto: 0 sem flor, senão o código do GrassCover.
 func flower_at(x: float, z: float, draw: float) -> float:
 	var patch: float = _patch_noise.get_noise_2d(x, z)
-	var color_pick: float = (_color_noise.get_noise_2d(x, z) + 1.0) * 0.5
-	var patch_kind: int = PATCH_KINDS[clampi(int(color_pick * PATCH_KINDS.size()), 0, 3)]
+	var strength: float
+	var share: float
+	var field_kind: FieldKind
+	var sub_draw: float
 
-	if patch > PATCH_THRESHOLD and draw < PATCH_FLOWER_SHARE:
-		return GrassCover.flower_code(patch_kind)
+	if patch > PATCH_THRESHOLD:
+		strength = smoothstep(PATCH_THRESHOLD, PATCH_CORE_THRESHOLD, patch)
+		share = lerpf(PATCH_MIN_SHARE, PATCH_MAX_SHARE, strength)
+
+		if draw < share:
+			var flower_kind: int
+
+			field_kind = field_kind_at(x, z)
+			sub_draw = draw / maxf(share, 0.001)
+			flower_kind = _flower_kind_in_field(field_kind, sub_draw)
+
+			return GrassCover.flower_code(flower_kind)
 
 	if draw > 1.0 - DAISY_SHARE:
 		return GrassCover.flower_code(DAISY_KIND)
 
 	return 0.0
+
+
+func _flower_kind_in_field(field_kind: FieldKind, sub_draw: float) -> int:
+	if field_kind == FieldKind.MIXED:
+		if sub_draw < 0.42:
+			return POPPY_KIND
+
+		if sub_draw < 0.8:
+			return CORNFLOWER_KIND
+
+		return DAISY_KIND
+
+	if sub_draw > 0.88:
+		return DAISY_KIND
+
+	return PURE_FIELD_KINDS[field_kind]
 
 
 func tile_count() -> int:
