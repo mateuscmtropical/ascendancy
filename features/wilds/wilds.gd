@@ -52,6 +52,9 @@ func _ready() -> void:
 	_day_night.world_seed = world_seed
 	streamer.open_world(world_seed)
 	_fauna.ground = streamer.height_at
+	_fauna.is_water = streamer.is_water_at
+	_fauna.world_seed = world_seed
+	_fauna.floor_index = streamer.terrain.floor_index
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_fauna.remove_chunk)
 	spawn = find_spawn(streamer.terrain)

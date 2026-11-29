@@ -43,7 +43,7 @@ const DRY_MARGIN: float = 0.25
 ## Floats até a origem x e z da planta, dentro da transformação do MultiMesh.
 const ORIGIN_X: int = 3
 const ORIGIN_Z: int = 11
-const COMPANION_SCALE: Vector2 = Vector2(0.45, 0.85)
+const COMPANION_SCALE: Vector2 = Vector2(0.6, 0.9)
 const HEIGHT_STRETCH: Vector2 = Vector2(0.9, 1.15)
 
 static var _rules: Dictionary[Kind, WildsFloraRule] = {}

@@ -1,0 +1,15 @@
+{
+ "source": "Zebra.fbx",
+ "height": 1.6,
+ "scale": 0.22618,
+ "animations": {
+  "Idle": "Armature|Armature|Idle",
+  "Run": "Armature|Armature|Run",
+  "WalkSlow": "Armature|Armature|WalkSlow"
+ },
+ "root_travel_in_pack": {
+  "Idle": 0.0,
+  "Run": 0.0,
+  "WalkSlow": 0.0
+ }
+}

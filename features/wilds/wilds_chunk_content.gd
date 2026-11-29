@@ -1,12 +1,12 @@
 class_name WildsChunkContent
 extends Node3D
 ## O que nasce em cima de um pedaço do mundo gerado: plantas, pedras e pináculos (um
-## MultiMeshInstance3D por espécie e por peça do modelo) e, só perto do jogador, a colisão dos
-## troncos e pedras e a sombra das plantas altas (longe a sombra nem chega, e custa caro: cada
-## grupo entra em todas as cascatas do sol). Fica no canto do pedaço (chunk.origin()); as plantas
-## vêm em coordenadas dele. O chão miúdo já vem repartido em células de 16 m (WildsFlora), cada
-## uma um grupo que some sozinho perto da câmera. A fruta vem no modelo da planta, por isso
-## chunk.fruit não é desenhado aqui.
+## MultiMeshInstance3D por espécie e por peça do modelo); só perto do jogador, a colisão dos
+## troncos e pedras (set_solid); e a sombra das plantas altas só nos anéis em que a sombra do sol
+## chega (set_shadowed; longe ela custa caro, cada grupo entra em todas as cascatas).
+## Fica no canto do pedaço (chunk.origin()); as plantas vêm em coordenadas dele. O chão miúdo já
+## vem repartido em células de 16 m (WildsFlora), cada uma um grupo que some sozinho perto da
+## câmera. A fruta vem no modelo da planta, por isso chunk.fruit não é desenhado aqui.
 
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
@@ -61,7 +61,7 @@ const RANGE_BY_REACH: Dictionary[Reach, float] = {
 	Reach.SHRUB: 120.0,
 	Reach.TREE: 320.0,
 }
-## Grupos que fazem sombra quando o pedaço está perto (o chão nunca faz).
+## Grupos que fazem sombra (o chão nunca faz), enquanto o pedaço está com sombra ligada.
 const CASTS_SHADOW_BY_REACH: Dictionary[Reach, bool] = {
 	Reach.GROUND: false,
 	Reach.SHRUB: true,
@@ -78,6 +78,7 @@ static var _meshes_by_kind: Dictionary[int, Array] = {}
 var _chunk: WildsChunk
 var _body: StaticBody3D
 var _shadow_casters: Array[MultiMeshInstance3D] = []
+var _is_shadowed: bool = true
 
 
 static func build(chunk: WildsChunk) -> WildsChunkContent:
@@ -117,20 +118,10 @@ static func reach_of(kind: WildsFlora.Kind) -> Reach:
 	return REACH_BY_KIND.get(kind, Reach.TREE)
 
 
-## Anel perto do jogador: liga a colisão dos troncos, pedras e pináculos e a sombra das plantas
-## altas; fora dele desliga as duas.
+## Anel perto do jogador: liga a colisão dos troncos, pedras e pináculos, ou desliga.
 func set_solid(is_solid: bool) -> void:
-	var shadow: GeometryInstance3D.ShadowCastingSetting = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if is_solid
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	)
-
 	if is_solid == (_body != null):
 		return
-
-	for caster in _shadow_casters:
-		caster.cast_shadow = shadow
 
 	if not is_solid:
 		_body.queue_free()
@@ -145,6 +136,28 @@ func set_solid(is_solid: bool) -> void:
 		_add_obstacle(obstacle)
 
 	add_child(_body)
+
+
+## Sombra das plantas altas (arbusto, pedra, árvore): ligada nos anéis até onde a sombra do sol
+## alcança. Começa ligada.
+func set_shadowed(is_shadowed: bool) -> void:
+	var shadow: GeometryInstance3D.ShadowCastingSetting = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if is_shadowed
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+
+	if is_shadowed == _is_shadowed:
+		return
+
+	_is_shadowed = is_shadowed
+
+	for caster in _shadow_casters:
+		caster.cast_shadow = shadow
+
+
+func is_shadowed() -> bool:
+	return _is_shadowed
 
 
 func is_solid() -> bool:
@@ -171,7 +184,11 @@ func _add_multimesh(
 	multimesh.instance_count = transforms.size() / FLOATS
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if CASTS_SHADOW_BY_REACH[reach]
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
 	instance.visibility_range_end = RANGE_BY_REACH[reach]
 	instance.visibility_range_end_margin = RANGE_MARGIN
 	instance.material_override = material
