@@ -42,6 +42,9 @@ const WALL_MATERIAL: Material = preload("res://art/vfx/light_wall.tres")
 const MOTE_MATERIAL: Material = preload("res://art/vfx/rune_mote.tres")
 const BOLT_MATERIAL: Material = preload("res://art/vfx/arc_bolt.tres")
 
+## Multiplica a distância entre os círculos (só a altura; o tamanho de cada um segue o LAYOUT).
+@export var height_stretch: float = 1.0
+
 var _circles: Array[Node3D] = []
 var _layers: Array[MeshInstance3D] = []
 var _walls: Array[MeshInstance3D] = []
@@ -150,7 +153,7 @@ func _add_circle(index: int, plane: PlaneMesh, wall_mesh: CylinderMesh) -> void:
 	var placement: Vector3 = LAYOUT[index]
 	var wall: MeshInstance3D = MeshInstance3D.new()
 
-	circle.position.y = maxf(placement.x, GROUND_LIFT)
+	circle.position.y = maxf(placement.x * height_stretch, GROUND_LIFT)
 	circle.scale = Vector3.ONE * placement.y
 	add_child(circle)
 	_circles.append(circle)

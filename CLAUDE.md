@@ -2,6 +2,8 @@
 
 Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime Sword Art Online + Monster Hunter). Personagens no design Quaternius Universal Base Characters, aprovado pelo usuário. Single-player e online no mesmo código. Repositório público (código MIT).
 
+**Jogo de referência (qualidade, sensação e efeitos de magia/destruição):** Small Magic, de blendi, jogável em https://patch.gg/play/blendi/small-magic. Comparar efeitos, destruição e visual com ele antes de dar por pronto, sempre como meta de qualidade e nunca como modelo para copiar (arte, nomes, mapas e visual continuam originais).
+
 ## Regras do usuário (obrigatórias)
 - Responda sempre em português do Brasil.
 - Nunca feche o jogo do usuário nem mate processos pelo nome; só por PID de processo que você mesmo abriu.

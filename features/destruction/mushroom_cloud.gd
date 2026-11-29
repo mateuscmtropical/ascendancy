@@ -42,7 +42,17 @@ const DUST_PUFF_SHAPE: Vector2 = Vector2(1.8, 1.0)
 const CAP_PUFF_DROP: float = 0.27
 const CAP_ROLL_TURNS: float = 1.7
 const CAP_PUFF_LOOPS: float = 3.0
-const DUST_PUFFS: int = 64
+const DUST_PUFFS: int = 50
+## Fogo do pé: novelos de fogo num anel rente ao chão que sobem devagar e esfriam em fumaça,
+## alimentando o pé da coluna depois que a bola de fogo some. Tamanho e anel em raios da bola de
+## fogo, subida em raios por segundo, tempos no ritmo 1.
+const BASE_FIRE_PUFFS: int = 24
+const BASE_FIRE_SIDE: Vector2 = Vector2(2.0, 3.2)
+const BASE_FIRE_RING: float = 0.7
+const BASE_FIRE_RISE: Vector2 = Vector2(0.15, 0.4)
+const BASE_FIRE_FROM_SECONDS: float = 1.2
+const BASE_FIRE_SECONDS: float = 15.0
+const BASE_FIRE_PUFF_SECONDS: float = 4.5
 ## Os novelos de poeira mais lentos ficam perto do pé da coluna: a saia do cogumelo.
 const DUST_SLOWEST_SHARE: float = 0.25
 ## Pilar de fogo: raio e altura em raios; acende, segura e apaga.
@@ -69,13 +79,14 @@ const FLASH_SKY_ENERGY: float = 3.0
 const FLASH_LIGHT_ENERGY: float = 24.0
 const FIRE_LIGHT_ENERGY: float = 8.0
 ## A luz laranja dura mais que a bola de fogo: o chapéu segue em brasa.
-const FIRE_LIGHT_SECONDS: float = 11.0
+const FIRE_LIGHT_SECONDS: float = 16.0
 const FIRE_LIGHT_COLOR: Color = Color(1.0, 0.55, 0.2)
 const LIGHT_REACH: float = 14.0
 const PILLAR_SHADER: Shader = preload("res://art/shaders/fire_pillar.gdshader")
 const FIREBALL_MATERIAL: Material = preload("res://art/vfx/flipbooks/fireball_material.tres")
 const BODY_MATERIAL: Material = preload("res://art/vfx/flipbooks/mushroom_material.tres")
 const DUST_MATERIAL: Material = preload("res://art/vfx/flipbooks/dust_material.tres")
+const BASE_FIRE_MATERIAL: Material = preload("res://art/vfx/flipbooks/base_fire_material.tres")
 const CAP_PUFF_MATERIAL: Material = preload("res://art/vfx/flipbooks/cap_puff_material.tres")
 const SHOCK_MATERIAL: Material = preload("res://art/vfx/flipbooks/shock_ring_material.tres")
 const CONDENSATION_MATERIAL: Material = preload(
@@ -93,6 +104,7 @@ var _condensation: MeshInstance3D
 var _cap_anchor: Node3D = Node3D.new()
 var _cap_puffs: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _dust: GPUParticles3D
+var _base_fire: GPUParticles3D
 var _fire_light: OmniLight3D = OmniLight3D.new()
 var _sky_flash: DirectionalLight3D = DirectionalLight3D.new()
 var _radius: float = 1.0
@@ -118,6 +130,9 @@ func _ready() -> void:
 	_cap_anchor.add_child(_cap_puffs)
 	_dust = FlipbookPuffs.add_emitter(self, DUST_MATERIAL, 0.3, DUST_PUFFS)
 	(_dust.draw_pass_1 as QuadMesh).size = DUST_PUFF_SHAPE
+	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
+	_base_fire.one_shot = false
+	_base_fire.explosiveness = 0.0
 	_add_lights()
 	hide()
 	set_process(false)
@@ -194,6 +209,7 @@ func play(strength: float) -> void:
 	)
 	_roll_cap(tween, pace)
 	_release_dust(pace)
+	_light_base_fire(tween, pace)
 	tween.chain().tween_callback(_finish)
 
 
@@ -337,24 +353,52 @@ func _roll_cap(tween: Tween, pace: float) -> void:
 ## Muro de poeira que corre rente ao chão para fora, freando até parar em DUST_REACH raios.
 func _release_dust(pace: float) -> void:
 	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, DUST_PUFF_SIDE, 6.0)
-	var lifetime: float = RISE_SECONDS * pace
+	var spreading: float = RISE_SECONDS * pace
+	var lifetime: float = CLOUD_SECONDS * pace
 	var reach: float = _radius * DUST_REACH
+	var slowing: CurveTexture = FlipbookPuffs.ramp(1.0, 0.0)
 
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	process.emission_ring_axis = Vector3.UP
 	process.emission_ring_radius = _radius * 0.9
 	process.emission_ring_inner_radius = 0.0
 	process.emission_ring_height = 0.0
-	# A velocidade para fora cai em linha reta até zero: anda metade do que andaria sem frear.
-	process.radial_velocity_min = reach * 2.0 / lifetime * DUST_SLOWEST_SHARE
-	process.radial_velocity_max = reach * 2.0 / lifetime
-	process.radial_velocity_curve = FlipbookPuffs.ramp(1.0, 0.0)
+	# A saia corre para fora enquanto o chapéu sobe (a velocidade cai em linha reta até zero: anda
+	# metade do que andaria sem frear) e depois fica assentada no chão até a nuvem se desfazer.
+	slowing.curve.set_point_offset(1, spreading / lifetime)
+	slowing.curve.add_point(Vector2(1.0, 0.0))
+	process.radial_velocity_min = reach * 2.0 / spreading * DUST_SLOWEST_SHARE
+	process.radial_velocity_max = reach * 2.0 / spreading
+	process.radial_velocity_curve = slowing
 	process.anim_speed_min = 0.9
 	process.anim_speed_max = 1.0
 	_dust.process_material = process
 	_dust.lifetime = lifetime
 	_dust.visibility_aabb = FlipbookPuffs.reach_box(reach + _radius * 2.0, _radius * 3.0)
 	_dust.restart()
+
+
+func _light_base_fire(tween: Tween, pace: float) -> void:
+	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, BASE_FIRE_SIDE, 12.0)
+
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	process.emission_ring_axis = Vector3.UP
+	process.emission_ring_radius = _radius * BASE_FIRE_RING
+	process.emission_ring_inner_radius = 0.0
+	process.emission_ring_height = 0.0
+	process.direction = Vector3.UP
+	process.initial_velocity_min = _radius * BASE_FIRE_RISE.x
+	process.initial_velocity_max = _radius * BASE_FIRE_RISE.y
+	process.anim_speed_min = 0.9
+	process.anim_speed_max = 1.0
+	_base_fire.process_material = process
+	_base_fire.lifetime = BASE_FIRE_PUFF_SECONDS * pace
+	_base_fire.visibility_aabb = FlipbookPuffs.reach_box(_radius * 3.0, _radius * 5.0)
+	_base_fire.emitting = false
+	tween.tween_callback(_base_fire.restart).set_delay(BASE_FIRE_FROM_SECONDS * pace)
+	tween.tween_callback(_base_fire.set_emitting.bind(false)).set_delay(
+		(BASE_FIRE_FROM_SECONDS + BASE_FIRE_SECONDS) * pace
+	)
 
 
 func _add_lights() -> void:

@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fireball.png" id="2_flipbook"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/cloud_ramp.tres" id="3_smoke"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="4_fire"]
+
+[resource]
+render_priority = 3
+shader = ExtResource("1_shader")
+shader_parameter/flipbook = ExtResource("2_flipbook")
+shader_parameter/smoke_ramp = ExtResource("3_smoke")
+shader_parameter/fire_ramp = ExtResource("4_fire")
+shader_parameter/fire_energy = 2.6
+shader_parameter/heat_gain = 1.7
+shader_parameter/cool_from = 0.3
+shader_parameter/cool_to = 0.9
+shader_parameter/appear_until = 0.12
+shader_parameter/dissolve_from = 0.6
+shader_parameter/crust = 0.3
+shader_parameter/depth_fade_distance = 8.0
+shader_parameter/near_fade_distance = 20.0
