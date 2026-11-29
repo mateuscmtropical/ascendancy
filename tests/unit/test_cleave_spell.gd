@@ -2,7 +2,8 @@ extends GutTest
 
 const AHEAD: float = 8.0
 const HILL: PackedScene = preload("res://art/destruction/sliced_hill.gltf")
-const SLASH_WAIT_SECONDS: float = 0.6
+const COTTAGE: PackedScene = preload("res://art/destruction/cottage.gltf")
+const SLASH_WAIT_SECONDS: float = 0.9
 
 var _stage: Node3D
 
@@ -63,11 +64,12 @@ func test_full_cut_slices_a_wall_at_chest_height_and_spares_the_bottom_course() 
 	)
 
 
-func test_the_blade_is_thin_and_misses_what_is_beside_it() -> void:
+func test_the_blade_misses_what_is_past_its_edge() -> void:
 	var spell: CleaveSpell = _spell()
 	var crate: WoodenCrate = WoodenCrate.new()
+	var edge: float = CleaveEffect.width_of(CleaveSpell.MAX_ENERGY) / 2.0 + CleaveSpell.CUT_RADIUS
 
-	crate.position = Vector3(2.5, 0, AHEAD)
+	crate.position = Vector3(edge + 1.0, 0, AHEAD)
 	_stage.add_child(crate)
 	await wait_physics_frames(2)
 	spell.begin_charge()
@@ -75,16 +77,17 @@ func test_the_blade_is_thin_and_misses_what_is_beside_it() -> void:
 	spell.release()
 	await wait_seconds(SLASH_WAIT_SECONDS)
 
-	assert_eq(_pieces(crate, true).size(), 0, "a crate off the line stays whole")
+	assert_eq(_pieces(crate, true).size(), 0, "a crate past the blade stays whole")
 
 
-func test_cutting_along_the_hill_frees_the_whole_top_and_keeps_the_base() -> void:
+func test_cutting_along_the_hill_slides_the_top_off_one_way_above_the_blade() -> void:
 	var spell: CleaveSpell = _spell()
 	var hill: FracturedBuilding = FracturedBuilding.new()
+	var loose: Array[Node]
 
 	hill.model = HILL
-	hill.toughness_by_section = {"Base": 50.0}
-	hill.linked_sections = ["Cap"]
+	hill.linked_sections = []
+	hill.sliced_sections = ["Hill"]
 	hill.rotation.y = PI
 	hill.position = Vector3(0, 0, 13.0)
 	_stage.add_child(hill)
@@ -93,12 +96,35 @@ func test_cutting_along_the_hill_frees_the_whole_top_and_keeps_the_base() -> voi
 	spell.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
 	spell.release()
 	await wait_seconds(SLASH_WAIT_SECONDS)
+	loose = _pieces(hill, true)
 
-	var cap: Node = hill.find_child("Section_EARTH_Cap*", true, false)
+	assert_gt(loose.size(), 5, "the top is cut loose")
+	assert_gt(_pieces(hill, false).size(), 0, "the foot of the hill stays")
+	assert_true(_slide_one_way(loose), "the top slides off to one side, not split both ways")
 
-	assert_gt(_pieces(cap, true).size(), 10, "the top is cut loose")
-	assert_eq(_pieces(cap, false).size(), 0, "all of it, slice by slice")
-	assert_eq(_pieces(hill.find_child("Section_EARTH_Base*", true, false), true).size(), 0)
+
+func test_a_full_cut_through_a_house_brings_the_roof_down() -> void:
+	var spell: CleaveSpell = _spell()
+	var cottage: FracturedBuilding = FracturedBuilding.new()
+	var roof: Array[Node]
+
+	cottage.model = COTTAGE
+	cottage.position = Vector3(0, 0, AHEAD)
+	_stage.add_child(cottage)
+	await wait_physics_frames(2)
+	roof = cottage.find_child("Section_WOOD_Roof", true, false).find_children(
+		"*", "BreakablePiece", true, false
+	)
+	spell.begin_charge()
+	spell.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(SLASH_WAIT_SECONDS)
+
+	assert_gt(roof.size(), 0)
+	assert_true(
+		roof.all(func(piece: BreakablePiece) -> bool: return piece.is_loose),
+		"the walls are cut across their whole breadth: nothing holds the roof"
+	)
 
 
 func _spell() -> CleaveSpell:
@@ -122,4 +148,13 @@ func _low_pieces(pieces: Array[Node]) -> Array[Node]:
 	return pieces.filter(
 		func(piece: BreakablePiece) -> bool:
 			return piece.global_position.y < BlockRuin.COURSE_HEIGHT
+	)
+
+
+func _slide_one_way(pieces: Array[Node]) -> bool:
+	var lead: Vector3 = (pieces[0] as BreakablePiece).linear_velocity * Vector3(1, 0, 1)
+
+	return pieces.all(
+		func(piece: BreakablePiece) -> bool:
+			return (piece.linear_velocity * Vector3(1, 0, 1)).dot(lead) >= 0.0
 	)

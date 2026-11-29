@@ -1,5 +1,5 @@
 class_name BlockRuin
-extends Node3D
+extends RestorableStructure
 ## Ruína de alvenaria seca montada bloco a bloco: cada bloco é um BreakablePiece de pedra, preso
 ## até um impacto forte; o que estava apoiado nele cai junto. Paredes em fiadas desencontradas com
 ## o topo desgastado, vãos com verga, colunas de tambores com viga por cima e porta de tábua.
@@ -89,11 +89,12 @@ var _stone_materials: Array[ShaderMaterial] = []
 var _door_material: ShaderMaterial
 
 
-func _ready() -> void:
+func _build_structure() -> void:
 	var layout: Dictionary = PLANS[plan]
 	var walls: Array = layout.walls
 
-	_make_materials()
+	if _stone_materials.is_empty():
+		_make_materials()
 
 	for wall_index in walls.size():
 		_lay_wall(wall_index, walls[wall_index])

@@ -15,16 +15,14 @@ const CAMERA_HEIGHTS: Dictionary[String, float] = {
 	"BlastPlayer": 1.4,
 	"BlastClose": 0.3,
 	"BlastTop": 0.0,
+	"BlastFar": 150.0,
+	"BlastCaster": 150.0,
 }
 const DEFAULT_CHARGE: PackedFloat64Array = [0.0, 1.6]
 const DEFAULT_BLAST: PackedFloat64Array = [0.0, 1500.0]
 const DEFAULT_CRATER: PackedFloat64Array = [0.0, 5.0, 1.8]
 const DEFAULT_FIRE: PackedFloat64Array = [0.0, 7.0]
 const DEFAULT_SPELL: PackedFloat64Array = [0.0, 1500.0, 1.6]
-## Cratera e fogo da magia inteira, em múltiplos do raio da bola de fogo.
-const CRATER_RADIUS_SHARE: float = 0.75
-const CRATER_DEPTH_SHARE: float = 0.28
-const FIRE_RADIUS_SHARE: float = 1.25
 const PROBE_HEIGHT: float = 20.0
 
 var _center: Vector3 = Vector3.ZERO
@@ -118,8 +116,10 @@ func _cast_spell(values: PackedFloat64Array) -> void:
 	await get_tree().create_timer(values[2]).timeout
 
 	_add_effect().play_blast(values[1])
-	_ground.dig_crater(_center, radius * CRATER_RADIUS_SHARE, radius * CRATER_DEPTH_SHARE)
-	_fire.ignite(_center, radius * FIRE_RADIUS_SHARE)
+	_ground.dig_crater(
+		_center, radius * ExplosionSpell.CRATER_SHARE, radius * ExplosionSpell.CRATER_DEPTH_SHARE
+	)
+	_fire.ignite(_center, radius * ExplosionSpell.FIRE_SHARE)
 
 
 ## O efeito do palco: o mesmo nó serve à carga e à explosão; depois que ele some, vem outro.

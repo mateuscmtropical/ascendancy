@@ -1,0 +1,127 @@
+extends GutTest
+## O morro é partido onde o golpe passa de verdade: a altura, o rumo e a largura da lâmina e o
+## lugar da explosão mudam o que sai.
+
+const HILL: PackedScene = preload("res://art/destruction/sliced_hill.gltf")
+const STRONG: float = 3000.0
+const BLADE_THICKNESS: float = 0.7
+const HILL_REACH: float = 14.0
+const TOLERANCE: float = 0.02
+
+var _stage: Node3D
+
+
+func before_each() -> void:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var ground_shape: CollisionShape3D = CollisionShape3D.new()
+
+	_stage = Node3D.new()
+	add_child_autofree(_stage)
+	ground_shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(ground_shape)
+	_stage.add_child(ground)
+
+
+func test_a_cut_leaves_stumps_at_the_height_the_blade_passed() -> void:
+	var low_hill: FracturedBuilding = await _hill(Vector3(-40.0, 0.0, 0.0))
+	var high_hill: FracturedBuilding = await _hill(Vector3(40.0, 0.0, 0.0))
+
+	Destruction.strike(_cut_along(Vector3(-40.0, 1.4, 0.0), 8.0), _stage)
+	Destruction.strike(_cut_along(Vector3(40.0, 3.0, 0.0), 8.0), _stage)
+
+	assert_gt(_pieces(low_hill, true).size(), 5, "the top comes off")
+	assert_almost_eq(_highest_stump(low_hill), 1.4, 0.3)
+	assert_almost_eq(_highest_stump(high_hill), 3.0, 0.3)
+	assert_true(
+		_pieces(high_hill, true).all(
+			func(piece: BreakablePiece) -> bool: return _box(piece).position.y > 3.0 - TOLERANCE
+		),
+		"what comes off starts at the blade"
+	)
+
+
+func test_a_narrow_cut_down_one_flank_spares_the_other() -> void:
+	var hill: FracturedBuilding = await _hill(Vector3.ZERO)
+	var far_flank: Array[BreakablePiece] = _pieces(hill, false).filter(
+		func(piece: BreakablePiece) -> bool: return _box(piece).end.x < -2.0
+	)
+	var far_tops: Array = far_flank.map(
+		func(piece: BreakablePiece) -> float: return _box(piece).end.y
+	)
+
+	Destruction.strike(_cut_along(Vector3(3.5, 1.4, 0.0), 1.0), _stage)
+
+	assert_gt(_pieces(hill, true).size(), 0, "the near flank is cut")
+	assert_gt(far_flank.size(), 0)
+	assert_eq(
+		far_flank.map(func(piece: BreakablePiece) -> float: return _box(piece).end.y),
+		far_tops,
+		"the far flank keeps its full height"
+	)
+
+
+func test_a_blast_at_one_end_takes_only_what_is_near_and_above_it() -> void:
+	var hill: FracturedBuilding = await _hill(Vector3.ZERO)
+	var far_end: Array[BreakablePiece] = _pieces(hill, false).filter(
+		func(piece: BreakablePiece) -> bool: return _box(piece).position.z > 4.0
+	)
+
+	Destruction.strike(Impact.new(Vector3(0.0, 0.0, -13.0), Vector3.BACK, 7.0, STRONG), _stage)
+
+	assert_gt(_pieces(hill, true).size(), 0, "the end near the blast is blown off")
+	assert_gt(far_end.size(), 0)
+	assert_false(far_end.any(func(piece: BreakablePiece) -> bool: return piece.is_loose))
+	assert_true(
+		_pieces(hill, false).all(
+			func(piece: BreakablePiece) -> bool: return _box(piece).position.y < TOLERANCE
+		),
+		"what stays is still standing on the ground"
+	)
+
+
+func _hill(at: Vector3) -> FracturedBuilding:
+	var hill: FracturedBuilding = FracturedBuilding.new()
+
+	hill.model = HILL
+	hill.linked_sections = []
+	hill.sliced_sections = ["Hill"]
+	hill.position = at
+	_stage.add_child(hill)
+	await wait_physics_frames(2)
+
+	return hill
+
+
+## Lâmina deitada correndo ao longo da crista (eixo Z) na altura de point.
+func _cut_along(point: Vector3, half_width: float) -> Impact:
+	var impact: Impact = Impact.new(
+		point - Vector3(0.0, 0.0, HILL_REACH),
+		Vector3.BACK,
+		BLADE_THICKNESS,
+		STRONG,
+		HILL_REACH * 2.0
+	)
+
+	impact.half_width = half_width
+
+	return impact
+
+
+func _highest_stump(hill: FracturedBuilding) -> float:
+	var tops: Array = _pieces(hill, false).map(
+		func(piece: BreakablePiece) -> float: return _box(piece).end.y
+	)
+
+	return tops.max()
+
+
+func _pieces(hill: FracturedBuilding, loose: bool) -> Array[BreakablePiece]:
+	var found: Array[BreakablePiece] = []
+
+	found.assign(hill.find_children("*", "BreakablePiece", true, false))
+
+	return found.filter(func(piece: BreakablePiece) -> bool: return piece.is_loose == loose)
+
+
+func _box(piece: BreakablePiece) -> AABB:
+	return piece.global_transform * piece.local_bounds()

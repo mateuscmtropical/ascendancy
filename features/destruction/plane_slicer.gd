@@ -1,0 +1,299 @@
+class_name PlaneSlicer
+extends RefCounted
+## Parte uma malha convexa em duas por um plano, na hora (o corte da lâmina no morro passa onde
+## ela passou de verdade, não numa fatia pronta). Cada triângulo é recortado nos dois lados do
+## plano, levando normal e UV junto; a ferida plana ganha uma tampa no material de terra crua com
+## UV pelo mundo, como `earth_inner` do gerador (tools_src/build_destructibles.py). Função pura:
+## a mesma malha e o mesmo plano dão sempre o mesmo resultado (rede manda só o Impact).
+
+## Lado mais fino que isto não vale o corte (lasca): a peça fica inteira.
+const MIN_SLIVER: float = 0.25
+## Metros por repetição da textura na tampa (`earth_inner`: modo "world", 1,6 m).
+const CAP_UV_METERS: float = 1.6
+const BELOW: int = 0
+const ABOVE: int = 1
+
+
+## Devolve [malha de baixo, malha de cima] (o "cima" é o lado para onde a normal do plano
+## aponta), ou [] se o plano não atravessa a peça com folga dos dois lados.
+static func split(mesh: Mesh, plane: Plane, cap_material: Material) -> Array[ArrayMesh]:
+	var builders: Array[Array] = [[], []]
+	var cap_points: PackedVector3Array = PackedVector3Array()
+	var reach: Vector2 = _reach_on_both_sides(mesh, plane)
+	var winding: float = _winding_of(mesh)
+
+	if reach.x < MIN_SLIVER or reach.y < MIN_SLIVER:
+		return []
+
+	for surface in mesh.get_surface_count():
+		_split_surface(mesh, surface, plane, builders, cap_points)
+
+	return [
+		_finish(builders[BELOW], cap_points, plane, plane.normal, winding, cap_material),
+		_finish(builders[ABOVE], cap_points, plane, -plane.normal, winding, cap_material),
+	]
+
+
+## Parte a peça no plano horizontal da altura height: ela fica com a parte de baixo (congelada no
+## lugar) e a de cima vira uma peça nova, ao lado dela no mesmo pai. Devolve a de cima, ou null se
+## o plano não atravessa a peça com folga dos dois lados.
+static func split_piece(piece: BreakablePiece, height: float) -> BreakablePiece:
+	var view: MeshInstance3D = piece.get_child(1)
+	var local_plane: Plane = piece.global_transform.affine_inverse() * Plane(Vector3.UP, height)
+	var halves: Array[ArrayMesh] = split(view.mesh, local_plane, wound_material(view.mesh))
+	var upper_view: MeshInstance3D = MeshInstance3D.new()
+	var upper: BreakablePiece
+
+	if halves.is_empty():
+		return null
+
+	upper_view.mesh = halves[ABOVE]
+	upper_view.visibility_range_end = view.visibility_range_end
+	upper_view.transform = piece.transform
+	piece.get_parent().add_child(upper_view)
+	upper = BreakablePiece.make_from_mesh(upper_view, piece.substance, piece.toughness)
+	upper.is_sliceable = true
+	piece.get_parent().add_child(upper)
+	piece.take_shape(halves[BELOW])
+	piece.sliced.emit(piece, upper)
+
+	return upper
+
+
+## Material da ferida: o de dentro da peça (o `*Inner` do gerador), ou o da última superfície.
+static func wound_material(mesh: Mesh) -> Material:
+	var last: int = mesh.get_surface_count() - 1
+
+	for surface in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(surface)
+
+		if material != null and material.resource_name.contains("Inner"):
+			return material
+
+	return mesh.surface_get_material(last)
+
+
+## Quanto a peça passa do plano para baixo (x) e para cima (y).
+static func _reach_on_both_sides(mesh: Mesh, plane: Plane) -> Vector2:
+	var reach: Vector2 = Vector2.ZERO
+
+	for point in mesh.get_faces():
+		var distance: float = plane.distance_to(point)
+
+		reach = Vector2(maxf(reach.x, -distance), maxf(reach.y, distance))
+
+	return reach
+
+
+## +1 se a ordem dos vértices de um triângulo, pela regra da mão direita, concorda com a normal
+## guardada; -1 se é o contrário. A tampa segue a mesma convenção da malha.
+static func _winding_of(mesh: Mesh) -> float:
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var triangle: PackedInt32Array = _triangle_indices(arrays, 0)
+	var face: Vector3 = (positions[triangle[1]] - positions[triangle[0]]).cross(
+		positions[triangle[2]] - positions[triangle[0]]
+	)
+
+	return signf(face.dot(normals[triangle[0]]))
+
+
+static func _split_surface(
+	mesh: Mesh, surface: int, plane: Plane, builders: Array[Array], cap_points: PackedVector3Array
+) -> void:
+	var arrays: Array = mesh.surface_get_arrays(surface)
+	var tool_below: SurfaceTool = _new_tool(mesh.surface_get_material(surface))
+	var tool_above: SurfaceTool = _new_tool(mesh.surface_get_material(surface))
+	var count: int = _triangle_count(arrays)
+
+	for triangle in count:
+		var corners: Array[Dictionary] = _corners(arrays, _triangle_indices(arrays, triangle))
+
+		_add_polygon(tool_below, _clip(corners, plane, -1.0, cap_points))
+		_add_polygon(tool_above, _clip(corners, plane, 1.0, PackedVector3Array()))
+
+	builders[BELOW].append(tool_below)
+	builders[ABOVE].append(tool_above)
+
+
+static func _new_tool(material: Material) -> SurfaceTool:
+	var tool: SurfaceTool = SurfaceTool.new()
+
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_material(material)
+
+	return tool
+
+
+static func _triangle_count(arrays: Array) -> int:
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else []
+
+	if indices.is_empty():
+		return (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+
+	return indices.size() / 3
+
+
+static func _triangle_indices(arrays: Array, triangle: int) -> PackedInt32Array:
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else []
+	var first: int = triangle * 3
+
+	if indices.is_empty():
+		return PackedInt32Array([first, first + 1, first + 2])
+
+	return indices.slice(first, first + 3)
+
+
+static func _corners(arrays: Array, indices: PackedInt32Array) -> Array[Dictionary]:
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] else []
+	var corners: Array[Dictionary] = []
+
+	for index in indices:
+		(
+			corners
+			. append(
+				{
+					&"position": positions[index],
+					&"normal": normals[index],
+					&"uv": uvs[index] if not uvs.is_empty() else Vector2.ZERO,
+				}
+			)
+		)
+
+	return corners
+
+
+## Sutherland-Hodgman de um triângulo contra um lado do plano (side -1 embaixo, +1 em cima). Os
+## pontos novos, em cima do plano, vão para cap_points (para a tampa).
+static func _clip(
+	corners: Array[Dictionary], plane: Plane, side: float, cap_points: PackedVector3Array
+) -> Array[Dictionary]:
+	var kept: Array[Dictionary] = []
+
+	for index in corners.size():
+		var current: Dictionary = corners[index]
+		var following: Dictionary = corners[(index + 1) % corners.size()]
+		var current_distance: float = plane.distance_to(current.position) * side
+		var following_distance: float = plane.distance_to(following.position) * side
+
+		if current_distance >= 0.0:
+			kept.append(current)
+
+		if (current_distance >= 0.0) != (following_distance >= 0.0):
+			var crossing: Dictionary = _between(
+				current, following, current_distance / (current_distance - following_distance)
+			)
+
+			kept.append(crossing)
+			cap_points.append(crossing.position)
+
+	return kept
+
+
+static func _between(from: Dictionary, to: Dictionary, weight: float) -> Dictionary:
+	return {
+		&"position": from.position.lerp(to.position, weight),
+		&"normal": from.normal.lerp(to.normal, weight).normalized(),
+		&"uv": from.uv.lerp(to.uv, weight),
+	}
+
+
+## Polígono convexo recortado (3 ou 4 cantos) vira leque de triângulos na ordem de origem.
+static func _add_polygon(tool: SurfaceTool, polygon: Array[Dictionary]) -> void:
+	for fan in range(1, polygon.size() - 1):
+		_add_vertex(tool, polygon[0])
+		_add_vertex(tool, polygon[fan])
+		_add_vertex(tool, polygon[fan + 1])
+
+
+static func _add_vertex(tool: SurfaceTool, corner: Dictionary) -> void:
+	tool.set_normal(corner.normal)
+	tool.set_uv(corner.uv)
+	tool.add_vertex(corner.position)
+
+
+## Junta as superfícies de um lado e fecha a ferida com a tampa virada para outward.
+static func _finish(
+	tools: Array,
+	cap_points: PackedVector3Array,
+	plane: Plane,
+	outward: Vector3,
+	winding: float,
+	cap_material: Material
+) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var cap: SurfaceTool = _cap(cap_points, plane, outward, winding, cap_material)
+
+	for tool in tools:
+		(tool as SurfaceTool).commit(mesh)
+
+	cap.commit(mesh)
+
+	return mesh
+
+
+## Tampa plana: o contorno convexo dos pontos do corte, em leque, com normal outward.
+static func _cap(
+	cap_points: PackedVector3Array,
+	plane: Plane,
+	outward: Vector3,
+	winding: float,
+	cap_material: Material
+) -> SurfaceTool:
+	var u_axis: Vector3 = plane.normal.cross(Vector3.RIGHT)
+	var v_axis: Vector3
+	var flat: PackedVector2Array = PackedVector2Array()
+	var outline: PackedVector2Array
+	var tool: SurfaceTool = _new_tool(cap_material)
+
+	if u_axis.length_squared() < 0.01:
+		u_axis = plane.normal.cross(Vector3.FORWARD)
+
+	u_axis = u_axis.normalized()
+	v_axis = plane.normal.cross(u_axis)
+
+	for point in cap_points:
+		flat.append(Vector2(point.dot(u_axis), point.dot(v_axis)))
+
+	outline = Geometry2D.convex_hull(flat)
+	outline.resize(maxi(outline.size() - 1, 0))
+
+	for fan in range(1, outline.size() - 1):
+		_add_cap_triangle(
+			tool, [outline[0], outline[fan], outline[fan + 1]], plane, u_axis, outward, winding
+		)
+
+	return tool
+
+
+## Um triângulo da tampa, de volta ao plano em 3D, com a frente para outward (na convenção de
+## ordem da malha, winding).
+static func _add_cap_triangle(
+	tool: SurfaceTool,
+	triangle: Array[Vector2],
+	plane: Plane,
+	u_axis: Vector3,
+	outward: Vector3,
+	winding: float
+) -> void:
+	var v_axis: Vector3 = plane.normal.cross(u_axis)
+	var corners: Array[Vector3] = [
+		_on_plane(triangle[0], plane, u_axis),
+		_on_plane(triangle[1], plane, u_axis),
+		_on_plane(triangle[2], plane, u_axis)
+	]
+
+	if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(outward) * winding < 0.0:
+		corners.reverse()
+
+	for corner in corners:
+		tool.set_normal(outward)
+		tool.set_uv(Vector2(corner.dot(u_axis), corner.dot(v_axis)) / CAP_UV_METERS)
+		tool.add_vertex(corner)
+
+
+static func _on_plane(point: Vector2, plane: Plane, u_axis: Vector3) -> Vector3:
+	return plane.project(u_axis * point.x + plane.normal.cross(u_axis) * point.y)

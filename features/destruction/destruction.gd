@@ -63,6 +63,14 @@ const MAX_KNOCK_VOICES: int = 6
 ## Pedaços soltos na cena; passou disso, os mais velhos somem primeiro.
 const MAX_LOOSE_PIECES: int = 260
 const MAX_QUERY_RESULTS: int = 512
+## Tempo sem novos golpes até o cenário fora da vila voltar ao normal.
+## Câmeras que tremem com as explosões (método shake(0 a 1)).
+const SHAKE_GROUP: StringName = &"camera_shake"
+## Até onde uma explosão cheia ainda treme a câmera, e a velocidade com que o tranco chega.
+const SHAKE_REACH: float = 160.0
+const SHAKE_SPEED: float = 340.0
+const REGROW_SECONDS: float = 60.0
+const RESTORABLE_GROUP: StringName = &"restorable"
 
 static var _knock_voices: int = 0
 static var _loose_pieces: Array[BreakablePiece] = []
@@ -111,6 +119,40 @@ static func find_pieces_in_reach(impact: Impact, world: World3D) -> Array[Breaka
 			found.append(piece)
 
 	return found
+
+
+## Treme as câmeras perto de origin: mais forte com a energia, mais fraco com a distância, e o
+## tranco chega atrasado pela distância como o som.
+static func shake_cameras(origin: Vector3, energy: float, context: Node) -> void:
+	var loudness: float = loudness_of(energy)
+	var reach: float = SHAKE_REACH * loudness
+
+	for camera in context.get_tree().get_nodes_in_group(SHAKE_GROUP):
+		var distance: float = (camera as Node3D).global_position.distance_to(origin)
+		var amount: float = loudness * (1.0 - clampf(distance / maxf(reach, 0.001), 0.0, 1.0))
+
+		if amount > 0.0:
+			_shake_later(camera, amount, distance / SHAKE_SPEED)
+
+
+static func _shake_later(camera: Node, amount: float, delay: float) -> void:
+	await camera.get_tree().create_timer(delay, false).timeout
+
+	if is_instance_valid(camera):
+		camera.call(&"shake", amount)
+
+
+## O chão afundou (cratera): o que estava preso em cima dele dentro de radius e perdeu todo o apoio
+## cai. Espera um quadro de física para a colisão nova do chão valer.
+static func release_unsupported(center: Vector3, radius: float, context: Node3D) -> void:
+	var world: World3D = context.get_world_3d()
+	var reach: Impact = Impact.new(center, Vector3.DOWN, radius, 0.0)
+
+	await context.get_tree().physics_frame
+
+	for piece in find_pieces_in_reach(reach, world):
+		if not piece.is_loose and not piece.rests_on_frozen_piece(world):
+			piece.break_free()
 
 
 ## 0 a 1: onde a energia cai entre um soco fraco e uma magia cheia (escala de ouvido, logarítmica).
@@ -173,6 +215,34 @@ static func loose_piece_count() -> int:
 	return _loose_pieces.size()
 
 
+## Restaura todo o cenário destrutível na hora: estruturas inteiras, chão liso, fogo apagado
+## e entulho solto removido.
+static func restore_world(tree: SceneTree) -> void:
+	var restorables: Array[Node]
+	var loose_snapshot: Array[BreakablePiece]
+
+	if tree == null:
+		return
+
+	restorables = tree.get_nodes_in_group(RESTORABLE_GROUP)
+	loose_snapshot = _loose_pieces.duplicate()
+
+	for restorable in restorables:
+		if is_instance_valid(restorable) and restorable.has_method(&"restore"):
+			restorable.call(&"restore")
+
+	for piece in loose_snapshot:
+		if not is_instance_valid(piece) or not piece.is_inside_tree():
+			continue
+
+		piece.queue_free()
+
+		if piece.get_parent() != null:
+			piece.get_parent().remove_child(piece)
+
+	_loose_pieces.clear()
+
+
 static func _free_knock_voice() -> void:
 	_knock_voices = maxi(_knock_voices - 1, 0)
 
@@ -207,11 +277,21 @@ static func _play_strike_sound(
 static func _reach_shape(impact: Impact) -> Shape3D:
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 	var sphere: SphereShape3D = SphereShape3D.new()
+	var slab: BoxShape3D = BoxShape3D.new()
 
 	if impact.length <= 0.0:
 		sphere.radius = impact.radius
 
 		return sphere
+
+	if impact.half_width > 0.0:
+		slab.size = Vector3(
+			(impact.half_width + impact.radius) * 2.0,
+			impact.length + impact.radius * 2.0,
+			impact.radius * 2.0
+		)
+
+		return slab
 
 	capsule.radius = impact.radius
 	capsule.height = impact.length + impact.radius * 2.0
@@ -219,7 +299,8 @@ static func _reach_shape(impact: Impact) -> Shape3D:
 	return capsule
 
 
-## A cápsula do Godot fica em pé (eixo Y): deita no comprimento do corte, centrada nele.
+## A cápsula do Godot fica em pé (eixo Y): deita no comprimento do corte, centrada nele (a
+## laje do corte largo também: x de lado, y ao longo, z para cima).
 static func _reach_transform(impact: Impact) -> Transform3D:
 	var center: Vector3 = impact.origin + impact.direction * impact.length / 2.0
 	var side: Vector3 = impact.direction.cross(Vector3.UP)

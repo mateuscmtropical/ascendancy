@@ -26,6 +26,34 @@ func test_stronger_spell_reaches_farther() -> void:
 	assert_gt(strong, weak * 1.5)
 
 
+func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
+	var fireball: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
+	var reaches: PackedFloat64Array = [
+		ExplosionSpell.radius_for(ExplosionSpell.MAX_ENERGY),
+		fireball * ExplosionSpell.FIRE_SHARE,
+		fireball * ExplosionSpell.CRATER_SHARE * BlastGround.RIM_REACH,
+		fireball * ExplosionSpell.SOOT_SHARE,
+	]
+
+	for reach in reaches:
+		assert_gt(
+			ExplosionSpell.CAST_DISTANCE,
+			reach + ExplosionSpell.CASTER_SAFE_RADIUS,
+			"the caster stands outside the blast"
+		)
+
+
+func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
+	var down: float = ExplosionSpell.distance_for_pitch(-1.0)
+	var level: float = ExplosionSpell.distance_for_pitch(0.0)
+	var up: float = ExplosionSpell.distance_for_pitch(1.0)
+
+	assert_eq(down, ExplosionSpell.CAST_DISTANCE, "the nearest is still out of the blast")
+	assert_gt(level, down)
+	assert_gt(up, level)
+	assert_eq(up, ExplosionSpell.MAX_CAST_DISTANCE)
+
+
 func test_a_tap_fizzles_without_a_blast() -> void:
 	var spell: ExplosionSpell = _spell()
 	var blasts: Array[Impact] = []
@@ -73,6 +101,8 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
+	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
 	await wait_physics_frames(2)
@@ -88,6 +118,89 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 
 	assert_eq(fire.burning_cell_count(), 0, "the fire dies on its own")
 	assert_gt(ground.burn_at(aside), FireGrid.FUEL_BURN_LIMIT, "burnt grass left around the crater")
+
+
+func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
+	var spell: ExplosionSpell = _spell()
+	var ground: BlastGround = BlastGround.new()
+	var fire: FireGrid = FireGrid.new()
+	var near_caster: Vector3 = Vector3(0, 0, 2.0)
+
+	ground.add_to_group(&"blast_ground")
+	fire.add_to_group(&"fire_grid")
+	fire.ground = ground
+	fire.random_seed = 7
+	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
+	_stage.add_child(ground)
+	_stage.add_child(fire)
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.1)
+	fire.advance(120.0)
+
+	assert_lt(ground.burn_at(near_caster), 0.05, "no scorch within reach of the caster")
+	assert_false(fire.is_burning_at(near_caster), "no fire next to the caster")
+	assert_gt(
+		ground.burn_at(Vector3(0, 0, ExplosionSpell.CAST_DISTANCE)), 0.5, "the target did burn"
+	)
+
+
+func test_a_full_charge_held_long_waits_and_still_fires_on_release() -> void:
+	var spell: ExplosionSpell = _spell()
+
+	watch_signals(spell)
+	spell.begin_charge()
+	await wait_seconds(ExplosionSpell.FULL_CHARGE_SECONDS + 1.5)
+
+	assert_true(spell.is_charging, "a full charge held stays lit")
+	assert_true(is_instance_valid(spell._effect), "the circles do not fade away")
+
+	spell.release()
+
+	assert_signal_emitted(spell, "released")
+
+
+func test_cancel_puts_the_circles_out_and_fires_nothing() -> void:
+	var spell: ExplosionSpell = _spell()
+	var effect: ExplosionEffect
+
+	watch_signals(spell)
+	spell.begin_charge()
+	effect = spell._effect
+	await wait_seconds(0.5)
+	spell.cancel()
+	await wait_seconds(ExplosionEffect.CHARGE_FADE_SECONDS + 0.2)
+
+	assert_false(spell.is_charging)
+	assert_signal_emitted(spell, "fizzled")
+	assert_signal_not_emitted(spell, "released")
+	assert_false(is_instance_valid(effect), "the circles are gone")
+
+
+func test_a_floor_left_over_a_crater_falls_and_one_beside_it_stays() -> void:
+	var ground: BlastGround = BlastGround.new()
+	var material: ShaderMaterial = BreakablePiece.make_material(Color.GRAY, Color.DIM_GRAY)
+	var over: BreakablePiece = BreakablePiece.make_box(
+		Vector3(2.0, 0.3, 2.0), Destruction.Substance.STONE, material
+	)
+	var beside: BreakablePiece = BreakablePiece.make_box(
+		Vector3(2.0, 0.3, 2.0), Destruction.Substance.STONE, material
+	)
+
+	_stage.add_child(ground)
+	over.position = Vector3(0.0, 0.15, 0.0)
+	beside.position = Vector3(16.0, 0.15, 0.0)
+	_stage.add_child(over)
+	_stage.add_child(beside)
+	await wait_physics_frames(2)
+	ground.dig_crater(Vector3.ZERO, 4.0, 1.5)
+	await Destruction.release_unsupported(Vector3.ZERO, 12.0 + 6.0, _stage)
+
+	assert_true(over.is_loose, "the floor over the hole drops in")
+	assert_false(beside.is_loose, "the floor on firm ground stays")
 
 
 func _spell() -> ExplosionSpell:

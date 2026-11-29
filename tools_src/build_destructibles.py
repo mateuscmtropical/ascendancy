@@ -3,7 +3,8 @@
 Outputs, each with a JSON sidecar beside it (sections, substance, piece count, bounds in Godot coords):
   art/destruction/cottage.gltf      half-timbered cottage, 5 x 4 m, gable roof, end chimney
   art/destruction/field_wall.gltf   old free-standing stone wall, 8 x 2.2 x 0.6 m
-  art/destruction/sliced_hill.gltf  grassy hill, 12 x 24 x 6 m, pre-cut flat at 1.4 m; the cap is sliced like bread
+  art/destruction/sliced_hill.gltf  grassy hill, 12 x 24 x 6 m, in uneven upright columns; the game slices a column
+                                    where a blade or a blast really goes (features/destruction/plane_slicer.gd)
 
 Node contract read by the game:
   (scene root made by the Godot importer; the sections are the top-level glTF nodes)
@@ -84,15 +85,17 @@ STACK_HALF = 0.33  # chimney stack half width; the roof is notched around it
 
 # sliced hill measurements; the ridge runs along Y (Godot Z), the way the cut travels
 HILL_WIDTH, HILL_LENGTH, HILL_HEIGHT = 12.0, 24.0, 6.0
-CUT_HEIGHT = 1.4
-HILL_RING = 24  # points around each level of the mound
-HILL_LEVELS = [(0.0, 1.0), (0.18, 0.95), (0.38, 0.85), (0.58, 0.7), (0.76, 0.5), (0.9, 0.32), (0.97, 0.16)]  # height share, reach share
+HILL_RING = 36  # points around each level of the mound
+HILL_LEVELS = [(0.0, 1.0), (0.08, 0.95), (0.18, 0.89), (0.3, 0.82), (0.44, 0.73), (0.58, 0.62), (0.72, 0.5), (0.84, 0.37), (0.93, 0.24), (0.98, 0.12)]  # height share, reach share
+# Uneven outline: the reach swells and shrinks around the mound (waves per turn, share, phase) and the top leans off
+# centre (metres at full height). The hull keeps it convex, so the bulges stay and the hollows fill in.
+HILL_LOBES = [(2, 0.07, 1.3), (3, 0.06, 0.4), (5, 0.035, 2.1)]
+HILL_LEAN = (0.9, -1.4)
 HILL_RIDGE = [(-0.4, 0.6), (-0.22, 0.9), (0.02, 1.0), (0.2, 0.92), (0.38, 0.64)]  # along share, height share
-GRASS_SLOPE = 0.5  # faces with normal.z above this grow grass, steeper ones show earth
-CAP_SLICES, BASE_SLICES = 9, 4
-SLICE_JITTER = 0.2  # fraction of a slice
-SLICE_YAW = 0.08
-RIDGE_SPLIT_REACH = 0.3  # the split of a slice stays this close to the centre line, where the cut runs
+GRASS_SLOPE = -0.9  # the whole skin is grass, even a near-vertical face at the foot; only the underside is earth
+COLUMNS_ACROSS, COLUMNS_ALONG = 4, 8  # upright columns, about 3 m a side
+COLUMN_JITTER = 0.22  # fraction of a column
+COLUMN_YAW = 0.12  # the walls between columns turn a little, so the grid does not read as one
 
 
 class Solid(NamedTuple):
@@ -273,6 +276,7 @@ def cut(piece, plane: tuple, inner: str) -> None:
 
     for face in caps:
         face.material_index = SLOT[inner]
+        face.smooth = False  # the fill copies the shading of the faces around it; a wound is always flat
         face.normal_update()
         map_face(face, uv_layer)
 
@@ -320,11 +324,33 @@ def check_pieces(name: str, solid: Solid, pieces: list) -> None:
 
 # ---------- sections ----------
 
+def keep_slopes_smooth(data) -> None:
+    """Smooth faces shade from smooth neighbours only, each face direction counting once at a vertex. A cut splits a
+    slope face in two: weighted by area or angle the two sides of the cut would disagree at the seam and the intact
+    hill would show the cut as a line; counted once per direction both sides get the same normal, and the flat wound
+    stays out of it. Meshes without smooth faces are left alone."""
+    polygons = data.polygons
+
+    if not any(polygon.use_smooth for polygon in polygons):
+        return
+
+    directions = {}
+
+    for polygon, vertex in ((polygon, vertex) for polygon in polygons if polygon.use_smooth for vertex in polygon.vertices):
+        directions.setdefault(vertex, {})[tuple(round(axis, 4) for axis in polygon.normal)] = polygon.normal.copy()
+
+    blended = {vertex: sum(found.values(), Vector()).normalized() for vertex, found in directions.items()}
+    owner = {loop: polygon for polygon in polygons for loop in polygon.loop_indices}
+    normals = [blended[loop.vertex_index] if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
+    data.normals_split_custom_set(normals)
+
+
 def mesh_object(name: str, mesh, origin: Vector, parent, parent_origin: Vector, materials: list):
     """Object with its origin at `origin` (model coords); the mesh is moved so it stays where it was built."""
     bmesh.ops.translate(mesh, vec=-origin, verts=mesh.verts)
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
+    keep_slopes_smooth(data)
 
     for material in materials:
         data.materials.append(material)
@@ -544,11 +570,12 @@ def hill_mound(rng: random.Random):
 
     for (height_share, reach_share), step in itertools.product(HILL_LEVELS, range(HILL_RING)):
         angle = math.tau * (step + rng.uniform(-0.25, 0.25)) / HILL_RING
-        reach = reach_share * rng.uniform(0.92, 1.0)
-        mesh.verts.new((HILL_WIDTH / 2.0 * reach * math.cos(angle), HILL_LENGTH / 2.0 * reach * math.sin(angle), HILL_HEIGHT * height_share * rng.uniform(0.93, 1.0)))
+        swell = 1.0 + sum(share * math.cos(waves * angle + phase) for waves, share, phase in HILL_LOBES)
+        reach = reach_share * swell * rng.uniform(0.95, 1.0)
+        mesh.verts.new((HILL_WIDTH / 2.0 * reach * math.cos(angle) + HILL_LEAN[0] * height_share, HILL_LENGTH / 2.0 * reach * math.sin(angle) + HILL_LEAN[1] * height_share, HILL_HEIGHT * height_share * rng.uniform(0.96, 1.0)))
 
     for along, height_share in HILL_RIDGE:
-        mesh.verts.new((rng.uniform(-0.5, 0.5), HILL_LENGTH * along, HILL_HEIGHT * height_share))
+        mesh.verts.new((rng.uniform(-0.5, 0.5) + HILL_LEAN[0] * height_share, HILL_LENGTH * along, HILL_HEIGHT * height_share))
 
     bmesh.ops.convex_hull(mesh, input=mesh.verts)
     bmesh.ops.delete(mesh, geom=[vert for vert in mesh.verts if not vert.link_faces], context="VERTS")
@@ -567,54 +594,45 @@ def is_convex(mesh) -> bool:
     return all((vert.co - face.verts[0].co).dot(face.normal) < 1e-3 for face, vert in itertools.product(mesh.faces, mesh.verts))
 
 
-def bread_slices(mesh, inner: str, count: int, split_reach: float, rng: random.Random) -> list:
-    """Vertical planes across the ridge, a little uneven and turned; split_reach >= 0 also halves each slice along it."""
+def column_walls(low: float, high: float, count: int, axis: Vector, across: Vector, rng: random.Random) -> list:
+    """Uneven upright planes between columns along one axis: (point, normal) pairs, inner ones only."""
+    step = (high - low) / count
+
+    return [(axis * (low + step * (index + rng.uniform(-COLUMN_JITTER, COLUMN_JITTER))), (axis + across * rng.uniform(-COLUMN_YAW, COLUMN_YAW)).normalized()) for index in range(1, count)]
+
+
+def hill_columns(mesh, inner: str, rng: random.Random) -> list:
+    """Upright columns, full height: the mound between two walls across and two walls along. Columns the outline
+    misses come back empty and are dropped."""
     low, high = bounds(mesh)
-    step = (high.y - low.y) / count
-    walls = [(Vector((0.0, low.y + step * (index + rng.uniform(-SLICE_JITTER, SLICE_JITTER)), 0.0)), Vector((rng.uniform(-SLICE_YAW, SLICE_YAW), 1.0, 0.0))) for index in range(1, count)]
+    x_walls = column_walls(low.x, high.x, COLUMNS_ACROSS, Vector((1.0, 0.0, 0.0)), Vector((0.0, 1.0, 0.0)), rng)
+    y_walls = column_walls(low.y, high.y, COLUMNS_ALONG, Vector((0.0, 1.0, 0.0)), Vector((1.0, 0.0, 0.0)), rng)
     pieces = []
 
-    for before, after in zip([None] + walls, walls + [None]):
-        slab = mesh.copy()
-        keep = ([after] if after else []) + ([(before[0], -before[1])] if before else [])
-        split = Vector((rng.uniform(-split_reach, split_reach), 0.0, 0.0)) if split_reach >= 0.0 else None
-        halves = [(split, Vector((side, 0.0, 0.0))) for side in (1.0, -1.0)] if split else [None]
+    for (x_before, x_after), (y_before, y_after) in itertools.product(zip([None] + x_walls, x_walls + [None]), zip([None] + y_walls, y_walls + [None])):
+        column = mesh.copy()
+        keep = [after for after in (x_after, y_after) if after] + [(before[0], -before[1]) for before in (x_before, y_before) if before]
 
         for plane in keep:
-            cut(slab, plane, inner)
+            cut(column, plane, inner)
 
-        for half in halves:
-            piece = slab.copy()
+        if len(column.faces) < 4 or column.calc_volume() < 0.5:
+            continue
 
-            if half:
-                cut(piece, half, inner)
+        bmesh.ops.recalc_face_normals(column, faces=column.faces)
+        column.normal_update()
+        pieces.append(column)
 
-            bmesh.ops.recalc_face_normals(piece, faces=piece.faces)
-            piece.normal_update()
-            pieces.append(piece)
-
-    assert all(is_convex(piece) for piece in pieces), "morro: fatia côncava"
-    assert min(piece.calc_volume() for piece in pieces) > 0.5, "morro: fatia fina demais"
+    assert all(is_convex(piece) for piece in pieces), "morro: coluna côncava"
 
     return pieces
 
 
 def sliced_hill_sections() -> list:
     rng = random.Random(11)
-    base = hill_mound(rng)
-    cap = base.copy()
-    level = Vector((0.0, 0.0, CUT_HEIGHT))
+    mound = hill_mound(rng)
 
-    cut(base, (level, Vector((0.0, 0.0, 1.0))), "earth_inner")
-    cut(cap, (level, Vector((0.0, 0.0, -1.0))), "earth_inner")
-
-    def slicer(count: int, split_reach: float) -> Callable:
-        return lambda mesh: bread_slices(mesh, "earth_inner", count, split_reach, rng)
-
-    return [
-        ("EARTH", "Base", [Solid(base, "earth_inner", slicer=slicer(BASE_SLICES, -1.0))]),
-        ("EARTH", "Cap", [Solid(cap, "earth_inner", slicer=slicer(CAP_SLICES, RIDGE_SPLIT_REACH))]),
-    ]
+    return [("EARTH", "Hill", [Solid(mound, "earth_inner", slicer=lambda mesh: hill_columns(mesh, "earth_inner", rng))])]
 
 
 # ---------- export and preview ----------

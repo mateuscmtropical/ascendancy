@@ -1,13 +1,18 @@
 class_name CleaveSpell
 extends Node3D
-## Magia de corte em linha do jogador. Segurar `cast_cleave` carrega: o zunido afina e sobe.
-## Soltar corta: uma lâmina de ar sai do corpo e corre reta para a frente na altura do peito,
-## partindo o que cruzar (paredes, encostas fatiadas). O golpe chega em trechos, junto com a
-## lâmina. Energia, alcance, volume e grave crescem com a carga.
+## Magia de corte em linha do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o
+## zunido afina e sobe. Soltar corta: o braço varre (SWEEP_SECONDS) e uma lâmina de ar sai do corpo
+## e corre reta para a frente na altura do peito, partindo o que cruzar (paredes, encostas
+## fatiadas). O golpe chega em trechos, junto com a lâmina. Energia, alcance, volume e grave crescem
+## com a carga.
 
 signal cut(impact: Impact)
+## A carga começou, foi solta com força para cortar, ou foi solta cedo demais e apagou: quem
+## anima o corpo (SpellCaster) ouve os três.
+signal charge_started
+signal released(energy: float)
+signal fizzled
 
-const CAST_ACTION: StringName = &"cast_cleave"
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 1.5
@@ -15,7 +20,8 @@ const FULL_CHARGE_SECONDS: float = 1.5
 const MIN_CHARGE_SECONDS: float = 0.2
 ## Altura do corte acima dos pés.
 const CUT_HEIGHT: float = 1.4
-## A lâmina é fina: só o que ela cruza recebe o golpe.
+## A lâmina é fina na vertical (só o que ela cruza na altura do peito recebe o golpe) e larga
+## deitada: corta a faixa da meia-lua do CleaveEffect, de 4 a 8 m conforme a energia.
 const CUT_RADIUS: float = 0.7
 const BASE_LENGTH: float = 12.0
 const LENGTH_PER_ROOT_ENERGY: float = 0.25
@@ -23,6 +29,8 @@ const LENGTH_PER_ROOT_ENERGY: float = 0.25
 const START_AHEAD: float = 0.8
 ## Em quantos trechos o golpe chega, cada um quando a lâmina (CleaveEffect.SLASH_SPEED) passa.
 const SEGMENTS: int = 5
+## Entre soltar e a lâmina sair: o tempo de o braço armado varrer até a frente do corpo.
+const SWEEP_SECONDS: float = 0.12
 const CHARGE_QUIET_DB: float = -16.0
 const CHARGE_LOUD_DB: float = -2.0
 const SLASH_SOUND: AudioStream = preload("res://art/audio/cleave_slash.tres")
@@ -43,6 +51,7 @@ func _ready() -> void:
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 8.0
 	add_child(_charge_player)
+	EffectPrewarm.warm(EFFECT_SCENE, self)
 
 
 func _physics_process(delta: float) -> void:
@@ -75,9 +84,20 @@ func begin_charge() -> void:
 	charge_seconds = 0.0
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
+	charge_started.emit()
 
 
-## Solta a carga: curta demais apaga; senão a lâmina sai e o golpe acompanha.
+## Desiste da carga (botão direito): nada corta.
+func cancel() -> void:
+	if not is_charging:
+		return
+
+	is_charging = false
+	_charge_player.stop()
+	fizzled.emit()
+
+
+## Solta a carga: curta demais apaga; senão o braço varre, a lâmina sai e o golpe acompanha.
 func release() -> void:
 	var energy: float = energy_for(charge_seconds)
 
@@ -88,8 +108,12 @@ func release() -> void:
 	_charge_player.stop()
 
 	if charge_seconds < MIN_CHARGE_SECONDS:
+		fizzled.emit()
+
 		return
 
+	released.emit(energy)
+	await get_tree().create_timer(SWEEP_SECONDS, false, true).timeout
 	_slash(energy)
 
 
@@ -124,6 +148,7 @@ func _slash(energy: float) -> void:
 			segment_length
 		)
 
+		impact.half_width = CleaveEffect.width_of(energy) / 2.0
 		await get_tree().create_timer(segment_seconds, false, true).timeout
 		Destruction.strike(impact, self)
 		cut.emit(impact)
