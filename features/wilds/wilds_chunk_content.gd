@@ -41,11 +41,6 @@ const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
 	WildsFlora.Kind.SPIRE_TWIN: "res://art/wilds/spire_twin.gltf",
 	WildsFlora.Kind.SPIRE_STUB: "res://art/wilds/spire_stub.gltf",
 }
-## Espécie que troca o material do modelo: a moita do kit vem com folha vermelha de outono; no
-## mato aberto ela é verde (a vermelha fica para a moita florida e as frutinhas).
-const MATERIAL_BY_KIND: Dictionary[WildsFlora.Kind, Material] = {
-	WildsFlora.Kind.BUSH: preload("res://art/materials/wilds_bush_leaves.tres"),
-}
 ## Grupo de cada espécie que não é árvore.
 const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 	WildsFlora.Kind.GRASS: Reach.GROUND,
@@ -121,21 +116,19 @@ static func build(chunk: WildsChunk) -> WildsChunkContent:
 	return content
 
 
-## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF.
+## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF, com shader pictórico
+## aplicado apenas às superfícies de folha.
 static func meshes_of(kind: WildsFlora.Kind) -> Array:
 	var model: PackedScene
 	var instance: Node
-	var meshes: Array = []
+	var meshes: Array
 
 	if _meshes_by_kind.has(kind):
 		return _meshes_by_kind[kind]
 
 	model = load(MODEL_BY_KIND[kind])
 	instance = model.instantiate()
-
-	for mesh_instance: MeshInstance3D in instance.find_children("*", "MeshInstance3D", true, false):
-		meshes.append(mesh_instance.mesh)
-
+	meshes = WildsFoliage.meshes_with_foliage(instance)
 	instance.free()
 	_meshes_by_kind[kind] = meshes
 
@@ -199,16 +192,16 @@ func flora_groups() -> Dictionary[MultiMeshInstance3D, bool]:
 
 func _add_group(kind: WildsFlora.Kind, transforms: PackedFloat32Array) -> void:
 	var reach: Reach = reach_of(kind)
-	var material: Material = MATERIAL_BY_KIND.get(kind)
+	var meshes: Array = meshes_of(kind)
 
-	for mesh: Mesh in meshes_of(kind):
-		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms, material)
+	for mesh: Mesh in meshes:
+		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
 
 		_burns_by_group[group] = BURNS_BY_KIND.get(kind, false)
 
 
 func _add_multimesh(
-	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array, material: Material
+	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
 ) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -228,7 +221,6 @@ func _add_multimesh(
 	instance.visibility_range_end_margin = FADE_MARGIN_BY_REACH[reach]
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
-	instance.material_override = material
 	add_child(instance)
 
 	if CASTS_SHADOW_BY_REACH[reach]:

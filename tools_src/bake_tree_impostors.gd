@@ -81,11 +81,11 @@ func _build_stage(cell_pixels: int) -> Dictionary:
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.95, 0.96, 0.98)
-	env.ambient_light_energy = 0.85
+	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	world_env.environment = env
 	sun.rotation_degrees = Vector3(-55.0, 20.0, 0.0)
-	sun.light_color = Color(1.0, 0.98, 0.94)
+	sun.light_color = Color(1.0, 0.99, 0.96)
 	sun.light_energy = 0.65
 	sun.shadow_enabled = false
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -113,6 +113,7 @@ func _bake_tree(stage: Dictionary, kind: WildsFlora.Kind) -> Dictionary:
 	var cell_image: Image
 
 	viewport.add_child(tree_node)
+	WildsFoliage.apply_to_node(tree_node, true)
 	bounds = _tree_bounds(tree_node)
 	span = _framing_span(bounds)
 	base_offset = bounds.position.y - span * BOTTOM_MARGIN
