@@ -122,6 +122,10 @@ func is_settled() -> bool:
 	return streamer.is_settled() and _horizon.is_settled() and _far_trees.is_settled()
 
 
+func grass() -> WildsGrass:
+	return _grass
+
+
 func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
 	_fauna.add_chunk(chunk)
 
