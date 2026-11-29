@@ -4,12 +4,28 @@ extends Node3D
 ## janela) e impactos de teste com energia crescente batem na ruína (a mesma chamada de
 ## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
 ## `--reel=spell`: a magia de explosão com carga curta, média e cheia; `--reel=cleave`: o corte no
-## muro, no morro e no chalé. Nas magias a carga e o disparo são vistos pela câmera do jogo, atrás
-## do ombro, e o estrago depois por uma câmera aberta.
+## muro, no morro e no chalé; `--reel=aim`: o corte e a bola de fogo pela roda de magias, com a
+## mira no meio da tela e a câmera do jogo virada para o alvo (o corpo vira junto). Nas magias a
+## carga e o disparo são vistos pela câmera do jogo, atrás do ombro, e o estrago depois por uma
+## câmera aberta. Com `--shot-out=` (tools_src/shot.sh) a cena ganha um ShotCapture: prints nos
+## instantes de `--shot-times`.
 ## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
 ## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
-enum Cue { PLACE, ATTACK, MOVE, CAMERA, BLAST, CAPTION, CHARGE, RELEASE, QUIT }
+enum Cue {
+	PLACE,
+	ATTACK,
+	MOVE,
+	CAMERA,
+	BLAST,
+	CAPTION,
+	CHARGE,
+	RELEASE,
+	AIM,
+	WHEEL_CHARGE,
+	WHEEL_RELEASE,
+	QUIT,
+}
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const PUNCH: UnarmedFighter.Attack = UnarmedFighter.Attack.PUNCH
@@ -32,6 +48,11 @@ const HOUSE_ASIDE_SPOT: Array = ["RuinsField/Cottage", Vector3(-7.0, 0, 9.0), Ve
 const REEL_ARGUMENT: String = "--reel="
 const METER_ARGUMENT: String = "--meter"
 const METER_SECONDS: float = 0.5
+const SHOT_ARGUMENT: String = "--shot-out="
+const SHOT_CAPTURE: Script = preload("res://tests/shots/shot_capture.gd")
+## Fatias da roda de magias do jogador.
+const CLEAVE_SLICE: int = 1
+const FIREBALL_SLICE: int = 2
 const GATE_CAST_SPOT: Array = ["RuinsField/Gate", Vector3(0, 0, 11.0), Vector3(0, 0, 0)]
 const TEMPLE_CAST_SPOT: Array = ["RuinsField/Temple", Vector3(0, 0, 12.0), Vector3(0, 0, 0)]
 const COTTAGE_CAST_SPOT: Array = ["RuinsField/Cottage", Vector3(0, 0, 11.5), Vector3(0, 0, 0)]
@@ -183,7 +204,40 @@ const CLEAVE_TIMELINE: Array[Dictionary] = [
 	{"at": 16.6, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
 	{"at": 21.0, "cue": Cue.QUIT, "value": null},
 ]
+## Mira: giro da câmera a partir do rumo do lugar (radianos, positivo para a esquerda) e inclinação
+## do olhar (negativo para baixo).
+const AIM_TIMELINE: Array[Dictionary] = [
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
+	{"at": 0.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
+	{"at": 0.0, "cue": Cue.AIM, "value": Vector2(0.0, -0.1)},
+	{"at": 0.0, "cue": Cue.CAPTION, "value": "Corte mirado, carga cheia: o morro"},
+	{"at": 0.6, "cue": Cue.WHEEL_CHARGE, "value": CLEAVE_SLICE},
+	{"at": 2.1, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 4.6, "cue": Cue.PLACE, "value": COTTAGE_CUT_SPOT},
+	{"at": 4.6, "cue": Cue.AIM, "value": Vector2(0.0, -0.1)},
+	{"at": 4.6, "cue": Cue.CAPTION, "value": "O corte vai para a mira (o corpo vira junto)"},
+	{"at": 5.0, "cue": Cue.AIM, "value": Vector2(0.5, -0.1)},
+	{"at": 5.2, "cue": Cue.WHEEL_CHARGE, "value": CLEAVE_SLICE},
+	{"at": 6.7, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 9.2, "cue": Cue.PLACE, "value": GATE_CAST_SPOT},
+	{"at": 9.2, "cue": Cue.AIM, "value": Vector2(0.0, -0.08)},
+	{"at": 9.2, "cue": Cue.CAPTION, "value": "Bola de fogo, carga curta: o portão"},
+	{"at": 9.7, "cue": Cue.WHEEL_CHARGE, "value": FIREBALL_SLICE},
+	{"at": 10.4, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 12.6, "cue": Cue.PLACE, "value": TEMPLE_CAST_SPOT},
+	{"at": 12.6, "cue": Cue.AIM, "value": Vector2(0.0, -0.06)},
+	{"at": 12.6, "cue": Cue.CAPTION, "value": "Carga cheia: o templo"},
+	{"at": 13.1, "cue": Cue.WHEEL_CHARGE, "value": FIREBALL_SLICE},
+	{"at": 15.0, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 17.6, "cue": Cue.PLACE, "value": ASIDE_SPOT},
+	{"at": 17.6, "cue": Cue.AIM, "value": Vector2(0.5, -0.18)},
+	{"at": 17.6, "cue": Cue.CAPTION, "value": "No chão: cova chamuscada"},
+	{"at": 18.1, "cue": Cue.WHEEL_CHARGE, "value": FIREBALL_SLICE},
+	{"at": 19.7, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 23.0, "cue": Cue.QUIT, "value": null},
+]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {
+	"aim": AIM_TIMELINE,
 	"cleave": CLEAVE_TIMELINE,
 	"spell": SPELL_TIMELINE,
 	"field": FIELD_TIMELINE,
@@ -252,13 +306,20 @@ var _cue_players: Dictionary[Cue, Callable] = {
 	Cue.CAPTION: _show_caption,
 	Cue.CHARGE: _charge_spell,
 	Cue.RELEASE: _release_spell,
+	Cue.AIM: _aim_camera,
+	Cue.WHEEL_CHARGE: _charge_from_wheel,
+	Cue.WHEEL_RELEASE: _release_from_wheel,
 	Cue.QUIT: _quit,
 }
+## Rumo da câmera dado pelo último lugar (PLACE), para a mira girar a partir dele.
+var _spot_yaw: float = 0.0
 
 @onready var _player: PlayerController = $Player
 @onready var _fighter: UnarmedFighter = $Player/UnarmedFighter
 @onready var _model: CharacterModel = $Player/CharacterModel
 @onready var _camera_yaw: Node3D = $Player/CameraYaw
+@onready var _camera_pitch: Node3D = $Player/CameraYaw/CameraPitch
+@onready var _wheel: SpellWheel = $Player/SpellWheel
 @onready var _caption: Label = $Interface/Caption
 
 
@@ -269,6 +330,9 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(REEL_ARGUMENT):
 			_timeline = TIMELINE_BY_REEL[argument.trim_prefix(REEL_ARGUMENT)]
+
+		if argument.begins_with(SHOT_ARGUMENT):
+			_add_shot_capture()
 
 	for camera_name in CAMERA_TARGETS:
 		var camera: Camera3D = get_node(camera_name) as Camera3D
@@ -322,7 +386,8 @@ func _place_player(spot: Array) -> void:
 	_player.global_position = Vector3(stand.x, 0.0, stand.z)
 	_player.velocity = Vector3.ZERO
 	_model.global_rotation.y = atan2(facing.x, facing.z)
-	_camera_yaw.global_rotation.y = atan2(-facing.x, -facing.z)
+	_spot_yaw = atan2(-facing.x, -facing.z)
+	_camera_yaw.global_rotation.y = _spot_yaw
 
 
 func _request_attack(attack: UnarmedFighter.Attack) -> void:
@@ -356,6 +421,30 @@ func _charge_spell(spell_name: String) -> void:
 
 func _release_spell(spell_name: String) -> void:
 	_player.get_node(spell_name).release()
+
+
+## Vira a câmera do jogador (o meio da tela é a mira): giro a partir do rumo do lugar e inclinação.
+func _aim_camera(aim: Vector2) -> void:
+	_camera_yaw.global_rotation.y = _spot_yaw + aim.x
+	_camera_pitch.rotation.x = aim.y
+
+
+## Escolhe a fatia da roda e começa a carregar, como o clique com a roda aberta.
+func _charge_from_wheel(slice: int) -> void:
+	_wheel.selected_index = slice
+	_wheel.press_cast()
+
+
+func _release_from_wheel(_value: Variant) -> void:
+	_wheel.release_cast()
+
+
+func _add_shot_capture() -> void:
+	var capture: Node = Node.new()
+
+	capture.name = "ShotCapture"
+	capture.set_script(SHOT_CAPTURE)
+	add_child(capture)
 
 
 func _show_caption(text: String) -> void:
