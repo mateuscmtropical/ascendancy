@@ -6,6 +6,10 @@ extends Node3D
 ## HeightMapShape3D de 1 m por célula na camada do mundo, refeito a cada cratera.
 ## Os pontos da API são do mundo; a altura (y) deles é ignorada.
 
+signal healed
+
+enum HealState { CLEAN, WAITING, HEALING }
+
 const GROUND_SHADER: Shader = preload("res://art/shaders/blast_ground.gdshader")
 const GRASS_TEXTURE: Texture2D = preload("res://art/town/textures/T_Lawn_BaseColor.png")
 const SOIL_TEXTURE: Texture2D = preload("res://art/town/textures/T_FarmSoil_BaseColor.png")
@@ -18,6 +22,10 @@ const RIM_HEIGHT_SHARE: float = 0.22
 const ROUGHNESS_SHARE: float = 0.07
 ## A máscara muda toda hora enquanto o fogo anda: sobe para a GPU no máximo a cada tanto.
 const MASK_UPLOAD_SECONDS: float = 0.1
+## Quanto tempo a cratera leva para subir e o queimado para sumir depois da espera.
+const HEAL_SECONDS: float = 8.0
+const HEAL_STEP_SECONDS: float = 0.05
+const HEAL_COLLISION_SECONDS: float = 0.25
 const MASK_CHANNELS: int = 2
 const BURN_CHANNEL: int = 0
 const HEAT_CHANNEL: int = 1
@@ -26,6 +34,8 @@ const CULL_HEIGHT: float = 16.0
 ## Lado do quadrado, em metros inteiros (a colisão tem uma célula por metro).
 @export var size: float = 48.0
 @export var vertices_per_meter: int = 4
+@export var regrow_seconds: float = Destruction.REGROW_SECONDS
+@export var heal_seconds: float = HEAL_SECONDS
 
 ## Quem fica de fora do queimado (a conjuradora) e a folga em volta dela, em metros; sem alvo,
 ## nada é protegido. A forma da cratera não muda.
@@ -40,9 +50,23 @@ var _mask_texture: ImageTexture
 var _collision_shape: HeightMapShape3D
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
+var _heal_state: HealState = HealState.CLEAN
+var _seconds_until_heal: float = 0.0
+var _heal_elapsed: float = 0.0
+var _seconds_since_heal_step: float = 0.0
+var _seconds_since_collision_sync: float = 0.0
+var _damaged_area: Rect2i = Rect2i()
+var _heal_start_heights: PackedFloat32Array = PackedFloat32Array()
+var _heal_start_mask: PackedByteArray = PackedByteArray()
+var _heal_handlers: Dictionary[HealState, Callable] = {
+	HealState.CLEAN: _tick_clean,
+	HealState.WAITING: _tick_wait,
+	HealState.HEALING: _tick_heal,
+}
 
 
 func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	_samples_per_side = roundi(size) * vertices_per_meter + 1
 	_heights.resize(_samples_per_side * _samples_per_side)
 	_mask.resize(_samples_per_side * _samples_per_side * MASK_CHANNELS)
@@ -55,15 +79,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_seconds_since_upload += delta
+	if _is_mask_dirty:
+		_upload_mask_if_due(delta)
 
-	if _seconds_since_upload < MASK_UPLOAD_SECONDS:
-		return
-
-	_mask_texture.update(_mask_image())
-	_seconds_since_upload = 0.0
-	_is_mask_dirty = false
-	set_process(false)
+	_heal_handlers[_heal_state].call(delta)
 
 
 ## Cava uma bacia de raio radius e fundura depth, com a borda levantada em volta, e deixa terra
@@ -88,6 +107,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	_height_texture.update(_height_image())
 	_sync_collision()
 	_mark_mask_dirty()
+	_record_damage(area)
 
 
 ## Queima o chão em volta do ponto até amount (0 grama, 0,5 terra, 1 carvão), mais fraco na borda;
@@ -121,6 +141,9 @@ func set_burn(world_point: Vector3, amount: float) -> void:
 	_mask[_sample_index(sample) * MASK_CHANNELS + BURN_CHANNEL] = _to_byte(amount)
 	_mark_mask_dirty()
 
+	if amount > 0.0:
+		_record_damage(Rect2i(sample, Vector2i.ONE))
+
 
 ## Altura do chão (y do mundo) embaixo do ponto.
 func height_at(world_point: Vector3) -> float:
@@ -140,6 +163,18 @@ func height_at(world_point: Vector3) -> float:
 ## O ponto cai dentro do quadrado?
 func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
+
+
+func is_damaged() -> bool:
+	return _heal_state != HealState.CLEAN
+
+
+## Devolve o chão liso e limpo na hora, com a colisão sincronizada.
+func restore() -> void:
+	if _heal_state == HealState.CLEAN and not _is_mask_dirty:
+		return
+
+	_finish_heal()
 
 
 func _add_mesh() -> void:
@@ -221,6 +256,7 @@ func _paint(
 			_raise_mask(index, channel, strength)
 
 	_mark_mask_dirty()
+	_record_damage(area)
 
 
 ## Centro (x, y, em amostras) e raio (z, em amostras) da folga em volta de keep_clear_of; raio 0
@@ -328,3 +364,117 @@ func _mask_image() -> Image:
 	return Image.create_from_data(
 		_samples_per_side, _samples_per_side, false, Image.FORMAT_RG8, _mask
 	)
+
+
+func _upload_mask_if_due(delta: float) -> void:
+	_seconds_since_upload += delta
+
+	if _seconds_since_upload < MASK_UPLOAD_SECONDS:
+		return
+
+	_mask_texture.update(_mask_image())
+	_seconds_since_upload = 0.0
+	_is_mask_dirty = false
+
+
+func _record_damage(area: Rect2i) -> void:
+	if area.size.x <= 0 or area.size.y <= 0:
+		return
+
+	if _damaged_area.size == Vector2i.ZERO:
+		_damaged_area = area
+	else:
+		_damaged_area = _damaged_area.merge(area)
+
+	_heal_state = HealState.WAITING
+	_seconds_until_heal = regrow_seconds
+	_heal_start_heights.clear()
+	_heal_start_mask.clear()
+	set_process(true)
+
+
+func _tick_clean(_delta: float) -> void:
+	if not _is_mask_dirty:
+		set_process(false)
+
+
+func _tick_wait(delta: float) -> void:
+	_seconds_until_heal -= delta
+
+	if _seconds_until_heal <= 0.0:
+		_begin_heal()
+
+
+func _begin_heal() -> void:
+	if heal_seconds <= 0.0 or _damaged_area.size == Vector2i.ZERO:
+		_finish_heal()
+
+		return
+
+	_heal_state = HealState.HEALING
+	_heal_elapsed = 0.0
+	_seconds_since_heal_step = 0.0
+	_seconds_since_collision_sync = 0.0
+	_heal_start_heights = _heights.duplicate()
+	_heal_start_mask = _mask.duplicate()
+	_is_mask_dirty = false
+
+
+func _tick_heal(delta: float) -> void:
+	var progress: float
+	var remaining: float
+
+	_heal_elapsed += delta
+	_seconds_since_heal_step += delta
+	_seconds_since_collision_sync += delta
+
+	if _heal_elapsed >= heal_seconds:
+		_finish_heal()
+
+		return
+
+	if _seconds_since_heal_step < HEAL_STEP_SECONDS:
+		return
+
+	_seconds_since_heal_step = 0.0
+	progress = clampf(_heal_elapsed / heal_seconds, 0.0, 1.0)
+	remaining = 1.0 - smoothstep(0.0, 1.0, progress)
+	_apply_heal_step(remaining)
+
+
+func _apply_heal_step(remaining: float) -> void:
+	for offset in _damaged_area.size.x * _damaged_area.size.y:
+		var sample: Vector2i = _sample_in_area(_damaged_area, offset)
+		var index: int = _sample_index(sample)
+		var byte_index: int = index * MASK_CHANNELS
+
+		_heights[index] = _heal_start_heights[index] * remaining
+		_mask[byte_index + BURN_CHANNEL] = roundi(
+			_heal_start_mask[byte_index + BURN_CHANNEL] * remaining
+		)
+		_mask[byte_index + HEAT_CHANNEL] = roundi(
+			_heal_start_mask[byte_index + HEAT_CHANNEL] * remaining
+		)
+
+	_height_texture.update(_height_image())
+	_mask_texture.update(_mask_image())
+
+	if _seconds_since_collision_sync >= HEAL_COLLISION_SECONDS:
+		_seconds_since_collision_sync = 0.0
+		_sync_collision()
+
+
+func _finish_heal() -> void:
+	_heights.fill(0.0)
+	_mask.fill(0)
+	_damaged_area = Rect2i()
+	_heal_start_heights.clear()
+	_heal_start_mask.clear()
+	_heal_state = HealState.CLEAN
+	_is_mask_dirty = false
+	_seconds_since_upload = 0.0
+	_height_texture.update(_height_image())
+	_mask_texture.update(_mask_image())
+	_sync_collision()
+	set_process(false)
+	healed.emit()

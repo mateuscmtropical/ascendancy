@@ -96,6 +96,7 @@ var _spark_process: ParticleProcessMaterial
 
 
 func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	_columns = ceili(ground.size / cell_size)
 	_states.resize(_columns * _columns)
 	_seconds_left.resize(_columns * _columns)
@@ -105,6 +106,7 @@ func _ready() -> void:
 	if random_seed == 0:
 		_random.randomize()
 
+	ground.healed.connect(_reset_burnt_cells)
 	_build_particle_resources()
 	_add_light()
 	_prewarm_emitter()
@@ -146,6 +148,29 @@ func is_burning_at(world_point: Vector3) -> bool:
 	var cell: Vector2i = Vector2i(_cell_position(world_point).floor())
 
 	return _has_cell(cell) and _states[_cell_index(cell)] == CellState.BURNING
+
+
+## Apaga o fogo inteiro na hora e limpa o histórico das células queimadas.
+func restore() -> void:
+	var was_burning: bool = not _burning.is_empty()
+
+	for cell_index in _emitter_by_cell:
+		var emitter: Node3D = _emitter_by_cell[cell_index]
+
+		_set_emitting(emitter, false)
+		_free_emitters.append(emitter)
+
+	_emitter_by_cell.clear()
+	_burning.clear()
+	_states.fill(CellState.FRESH)
+	_seconds_left.fill(0.0)
+	_vigor.fill(0.0)
+	_seconds_since_tick = 0.0
+	_light.visible = false
+	set_process(false)
+
+	if was_burning:
+		fire_died.emit()
 
 
 func _burn_one_tick() -> void:
@@ -433,3 +458,10 @@ func _cell_from_index(cell_index: int) -> Vector2i:
 @warning_ignore("integer_division")
 func _cell_in_area(area: Rect2i, offset: int) -> Vector2i:
 	return area.position + Vector2i(offset % area.size.x, offset / area.size.x)
+
+
+## Grama recuperada volta a poder pegar fogo numa próxima explosão.
+func _reset_burnt_cells() -> void:
+	for cell_index in _states.size():
+		if _states[cell_index] == CellState.BURNT:
+			_states[cell_index] = CellState.FRESH

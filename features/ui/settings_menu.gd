@@ -19,6 +19,7 @@ var _sliders_by_setting: Dictionary[GameSettings.Setting, HSlider] = {}
 @onready var _graphics_rows: GridContainer = %GraphicsRows
 @onready var _audio_rows: GridContainer = %AudioRows
 @onready var _resume_button: Button = %ResumeButton
+@onready var _restore_world_button: Button = %RestoreWorldButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _interface_sound: AudioStreamPlayer = %InterfaceSound
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 
 	hide()
 	_resume_button.pressed.connect(hide)
+	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_quit_button.pressed.connect(get_tree().quit)
 
 	for section in rows_by_section:
@@ -137,3 +139,9 @@ func _show_slider_value(slider: HSlider) -> void:
 func _play_interface_sound(sound: AudioStream) -> void:
 	_interface_sound.stream = sound
 	_interface_sound.play()
+
+
+func _on_restore_world_pressed() -> void:
+	_play_interface_sound(CLICK_SOUND)
+	Destruction.restore_world(get_tree())
+	hide()

@@ -63,6 +63,9 @@ const MAX_KNOCK_VOICES: int = 6
 ## Pedaços soltos na cena; passou disso, os mais velhos somem primeiro.
 const MAX_LOOSE_PIECES: int = 260
 const MAX_QUERY_RESULTS: int = 512
+## Tempo sem novos golpes até o cenário fora da vila voltar ao normal.
+const REGROW_SECONDS: float = 60.0
+const RESTORABLE_GROUP: StringName = &"restorable"
 
 static var _knock_voices: int = 0
 static var _loose_pieces: Array[BreakablePiece] = []
@@ -171,6 +174,34 @@ static func forget_loose(piece: BreakablePiece) -> void:
 
 static func loose_piece_count() -> int:
 	return _loose_pieces.size()
+
+
+## Restaura todo o cenário destrutível na hora: estruturas inteiras, chão liso, fogo apagado
+## e entulho solto removido.
+static func restore_world(tree: SceneTree) -> void:
+	var restorables: Array[Node]
+	var loose_snapshot: Array[BreakablePiece]
+
+	if tree == null:
+		return
+
+	restorables = tree.get_nodes_in_group(RESTORABLE_GROUP)
+	loose_snapshot = _loose_pieces.duplicate()
+
+	for restorable in restorables:
+		if is_instance_valid(restorable) and restorable.has_method(&"restore"):
+			restorable.call(&"restore")
+
+	for piece in loose_snapshot:
+		if not is_instance_valid(piece) or not piece.is_inside_tree():
+			continue
+
+		piece.queue_free()
+
+		if piece.get_parent() != null:
+			piece.get_parent().remove_child(piece)
+
+	_loose_pieces.clear()
 
 
 static func _free_knock_voice() -> void:
