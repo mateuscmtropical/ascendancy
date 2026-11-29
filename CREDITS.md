@@ -48,3 +48,4 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 - `art/audio/ambience/meadow_birds.ogg`: "Ambient Bird Sounds" de isaiah658, CC0, https://opengameart.org/content/ambient-bird-sounds (volume normalizado).
 - `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
+- `art/audio/ambience/wind_loop.wav`, `stream_loop.wav`, `lake_loop.wav`, `art/audio/calls/bird_call_*.wav`, `owl_call_*.wav` e `art/audio/explosion_stinger.wav`: sintetizados por `tools_src/compose_nature_sounds.py` (numpy; o acorde orquestral usa os instrumentos de `tools_src/compose_epic_music.py`). Trabalho original, MIT como o resto do código.

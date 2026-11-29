@@ -25,6 +25,8 @@ const SPAWN_STEP: float = 14.0
 const SPAWN_TURN: float = 2.4
 const SPAWN_MIN_FLATNESS: float = 0.96
 const SPAWN_LIFT: float = 0.3
+## Música, ambiente (vento, campo, grilos, cantos) e voz da água: a mesma trilha da vila.
+const WORLD_AUDIO: PackedScene = preload("res://features/audio/world_audio.tscn")
 
 var world_seed: int = DEFAULT_SEED
 
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_life.streamer = streamer
 	_life.day_night = _day_night
 	add_child(_life)
+	_open_audio()
 	start_playing()
 
 
@@ -131,6 +134,19 @@ func is_settled() -> bool:
 
 func grass() -> WildsGrass:
 	return _grass
+
+
+func _open_audio() -> void:
+	var audio: Node3D = WORLD_AUDIO.instantiate()
+	var soundscape: Soundscape = audio.get_node("Soundscape")
+	var water: WaterVoices = audio.get_node("WaterVoices")
+
+	add_child(audio)
+	soundscape.listener = _player
+	soundscape.day_night = _day_night
+	soundscape.listen_to_spells(_player.get_node("SpellCaster"))
+	water.listener = _player
+	water.rivers = streamer.terrain.rivers
 
 
 func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
