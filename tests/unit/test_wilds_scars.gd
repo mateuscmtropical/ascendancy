@@ -1,0 +1,211 @@
+extends GutTest
+## Chão de cratera no mundo gerado (features/wilds/wilds_scars.gd, wilds_scar.gd,
+## wilds_scar_flora.gd): onde abre, emenda com o chão dos pedaços, furos no material, colisão
+## afundada, pedaço recarregado, junção de explosões vizinhas e teto de chões vivos.
+
+const WORLD_SEED: int = 4242
+const FIREBALL: float = ExplosionEffect.WEAK_RADIUS
+const EDGE_TOLERANCE: float = 0.001
+const SLOT: float = 30.0
+const EDGE_SHARES: PackedFloat32Array = [0.0, 0.13, 0.5, 0.77, 1.0]
+
+var _streamer: WildsStreamer
+var _scars: WildsScars
+var _spawn: Vector3
+
+
+func before_each() -> void:
+	_streamer = add_child_autoqfree(WildsStreamer.new())
+	_streamer.open_world(WORLD_SEED)
+	_scars = WildsScars.new()
+	_scars.streamer = _streamer
+	add_child_autoqfree(_scars)
+	_spawn = Wilds.find_spawn(_streamer.terrain)
+	_streamer.load_around(_spawn)
+
+
+func test_area_covers_the_fire_reach_on_the_chunk_grid() -> void:
+	var center: Vector3 = Vector3(13.3, 0.0, -7.9)
+	var area: Rect2 = WildsScars.area_for(center, FIREBALL)
+	var reach: float = FIREBALL * ExplosionSpell.FIRE_SHARE + WildsScars.FIRE_MARGIN
+
+	assert_eq(area.size.x, area.size.y, "quadrado")
+	assert_eq(fmod(area.position.x, WildsChunk.CELL), 0.0, "canto na grade dos pedaços")
+	assert_eq(fmod(area.position.y, WildsChunk.CELL), 0.0)
+	assert_true(area.has_point(Vector2(center.x - reach, center.z - reach)))
+	assert_true(area.has_point(Vector2(center.x + reach - 0.01, center.z + reach - 0.01)))
+	assert_lt(area.size.x, reach * 2.0 + WildsChunk.CELL * 2.0, "sem sobra além de uma célula")
+
+
+func test_a_blast_opens_a_scar_whose_edge_matches_the_chunk_ground() -> void:
+	var scar: WildsScar = _blast_at(_spawn)
+
+	assert_eq(_scars.scars().size(), 1)
+
+	for index in EDGE_SHARES.size() * 4:
+		var spot: Vector2 = _edge_spot(scar.rect, index)
+		var expected: float = _streamer.height_at(spot.x, spot.y)
+
+		assert_almost_eq(
+			scar.ground.height_at(Vector3(spot.x, 0.0, spot.y)), expected, EDGE_TOLERANCE
+		)
+
+	assert_lt(
+		scar.ground.height_at(_spawn),
+		_streamer.height_at(_spawn.x, _spawn.z) - 0.1,
+		"a cratera afunda o chão no meio"
+	)
+
+
+func test_cutouts_follow_the_live_scars() -> void:
+	var material: ShaderMaterial = WildsScars.GROUND_MATERIAL
+	var scar: WildsScar = _blast_at(_spawn)
+	var cutout: Vector4 = _scars.cutouts()[0]
+
+	assert_eq(material.get_shader_parameter(&"cutout_count"), 1)
+	assert_gt(cutout.x, scar.rect.position.x, "o furo fica um tico para dentro do chão")
+	assert_lt(cutout.z, scar.rect.end.x)
+
+	scar.ground.restore()
+
+	await wait_process_frames(2)
+
+	assert_eq(_scars.scars().size(), 0, "chão sarado sai")
+	assert_eq(material.get_shader_parameter(&"cutout_count"), 0)
+
+
+func test_chunk_collision_sinks_under_a_scar_and_comes_back() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var chunk: WildsChunk = _view_at(coords).chunk
+	var sample: int = _collision_sample(chunk, _spawn)
+	var before: float = chunk.collision_heights[sample]
+	var scar: WildsScar = _blast_at(_spawn)
+
+	assert_almost_eq(chunk.collision_heights[sample], before - WildsScars.COLLISION_DROP, 0.001)
+
+	scar.ground.restore()
+
+	await wait_process_frames(2)
+
+	assert_almost_eq(chunk.collision_heights[sample], before, 0.001)
+
+
+func test_a_reloaded_chunk_gets_the_sunk_collision_and_burnt_plants_again() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _blast_at(_spawn)
+	var fresh: WildsChunkView = WildsChunkView.build(
+		WildsChunkBuilder.build(_streamer.terrain, coords)
+	)
+	var sample: int = _collision_sample(fresh.chunk, _spawn)
+	var original: float = fresh.chunk.collision_heights[sample]
+	var flora: WildsScarFlora
+	var burnable: int
+
+	_streamer.chunk_unloaded.emit(coords)
+	_streamer.add_child(fresh)
+	_streamer.chunk_loaded.emit(fresh.chunk, fresh)
+	flora = scar.flora_of(coords)
+	burnable = _burnt_plant(flora, scar.ground)
+
+	assert_almost_eq(
+		fresh.chunk.collision_heights[sample], original - WildsScars.COLLISION_DROP, 0.001
+	)
+	assert_gt(flora.plant_count(), 0, "as plantas do pedaço novo ficam com o chão")
+	assert_gt(burnable, -1, "há relva queimada embaixo")
+	assert_true(flora.is_hidden(burnable), "a relva queimada some no pedaço recarregado")
+
+
+func test_a_blast_next_to_a_scar_joins_both_keeping_the_old_crater() -> void:
+	var first: WildsScar = _blast_at(_spawn)
+	var crater_floor: float = first.ground.height_at(_spawn)
+	var nearby: Vector3 = _spawn + Vector3(first.rect.size.x * 0.6, 0.0, 0.0)
+	var joined: WildsScar = _blast_at(nearby)
+
+	assert_eq(_scars.scars().size(), 1, "um chão só")
+	assert_ne(joined, first)
+	assert_true(joined.rect.encloses(first.rect))
+	assert_almost_eq(joined.ground.height_at(_spawn), crater_floor, 0.05, "a cratera velha fica")
+
+
+func test_a_blast_inside_a_scar_reuses_it() -> void:
+	var first: WildsScar = _blast_at(_spawn)
+	var again: WildsScar = _blast_at(_spawn + Vector3(0.5, 0.0, 0.5))
+
+	assert_eq(again, first)
+
+
+func test_live_scars_are_capped_and_the_quietest_leaves() -> void:
+	var first: WildsScar
+
+	for slot in WildsScars.MAX_SCARS + 1:
+		var offset: Vector3 = Vector3((slot % 3 - 1) * SLOT, 0.0, (slot / 3 - 1) * SLOT)
+		var scar: WildsScar = _blast_at(_spawn + offset)
+
+		if slot == 0:
+			first = scar
+
+	assert_eq(_scars.scars().size(), WildsScars.MAX_SCARS)
+	assert_false(_scars.scars().has(first), "o mais antigo cedeu o lugar")
+
+
+func test_a_fixed_blast_ground_keeps_its_own_area() -> void:
+	var fixed: BlastGround = BlastGround.new()
+
+	fixed.size = 16.0
+	fixed.has_grass = false
+	fixed.position = _spawn
+	add_child_autoqfree(fixed)
+	fixed.add_to_group(&"blast_ground")
+	_scars.dig_crater(_spawn, 2.0, 0.5)
+
+	assert_eq(_scars.scars().size(), 0)
+
+
+func test_the_scar_fire_is_ready_for_the_spell_and_spares_water() -> void:
+	var scar: WildsScar = _blast_at(_spawn)
+
+	assert_true(scar.fire.is_in_group(&"fire_grid"), "a magia acende o fogo do chão novo")
+	assert_false(scar.fire.has_fuel_at.call(_spawn + Vector3(1.0e6, 0.0, 0.0)))
+
+
+func _blast_at(center: Vector3) -> WildsScar:
+	var radius: float = FIREBALL * ExplosionSpell.CRATER_SHARE
+
+	_scars.dig_crater(center, radius, FIREBALL * ExplosionSpell.CRATER_DEPTH_SHARE)
+	_scars.scorch(center, FIREBALL * ExplosionSpell.SCORCH_SHARE, 1.0)
+
+	return _scars._scar_at(center)
+
+
+## Ponto na borda do quadrado: index / 4 escolhe o quanto anda nela, index % 4 qual lado.
+func _edge_spot(area: Rect2, index: int) -> Vector2:
+	var along: float = EDGE_SHARES[index / 4] * area.size.x
+	var sides: Array[Vector2] = [
+		Vector2(along, 0.0),
+		Vector2(along, area.size.x),
+		Vector2(0.0, along),
+		Vector2(area.size.x, along),
+	]
+
+	return area.position + sides[index % 4]
+
+
+func _view_at(coords: Vector2i) -> WildsChunkView:
+	return _streamer.get_node("Chunk_%d_%d" % [coords.x, coords.y])
+
+
+func _collision_sample(chunk: WildsChunk, world: Vector3) -> int:
+	var local: Vector2i = Vector2i((Vector2(world.x, world.z) - chunk.area().position).round())
+
+	return local.y * WildsChunk.COLLISION_SAMPLES + local.x
+
+
+## Uma planta que queima e cujo chão queimou (-1 se nenhuma).
+func _burnt_plant(flora: WildsScarFlora, ground: BlastGround) -> int:
+	for entry in flora.plant_count():
+		var is_burnt: bool = ground.burn_at(flora.spot_of(entry)) > WildsScarFlora.HIDDEN_BURN
+
+		if is_burnt and flora.burns(entry):
+			return entry
+
+	return -1

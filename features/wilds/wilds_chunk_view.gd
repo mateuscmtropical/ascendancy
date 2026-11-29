@@ -58,6 +58,23 @@ func is_solid() -> bool:
 	return _body != null
 
 
+## Plantas, pedras e pináculos em cima deste pedaço.
+func content() -> WildsChunkContent:
+	return _content
+
+
+## Sobe para a colisão as alturas de chunk.collision_heights (mudadas por quem afunda o chão
+## debaixo de um chão de cratera).
+func refresh_collision() -> void:
+	var shape_node: CollisionShape3D
+
+	if _body == null:
+		return
+
+	shape_node = _body.get_child(0)
+	(shape_node.shape as HeightMapShape3D).map_data = chunk.collision_heights
+
+
 func _ground_mesh() -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	var mesh: ArrayMesh = ArrayMesh.new()

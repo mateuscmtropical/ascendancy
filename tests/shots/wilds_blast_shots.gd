@@ -1,0 +1,208 @@
+extends Node3D
+## Explosão no mundo gerado vista da câmera do jogador (atrás do ombro): prints e vídeo da cratera,
+## do queimado e do fogo no chão de cratera (WildsScars). O relógio começa quando o mundo em volta
+## termina de carregar.
+## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto] [--pitch=graus] (auto: o rumo em
+## que o alvo cai no campo mais aberto e plano)
+## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
+## da carga); [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir
+## a emenda); [--view=player|side|edge,...] câmera de cada print (side: de lado e do alto, edge:
+## rente à borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
+## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
+## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
+## [--hide-ui].
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const HEADLESS_DISPLAY: String = "headless"
+const SETTLE_SECONDS: float = 1.0
+const SIDE_DISTANCE: float = 70.0
+const SIDE_HEIGHT: float = 40.0
+const EDGE_HEIGHT: float = 1.7
+const YAW_STEPS: int = 24
+
+var _arguments: Dictionary[String, String] = {}
+var _target: Vector3
+
+@onready var _wilds: Wilds = $Wilds
+@onready var _player: PlayerController = $Wilds/Player
+@onready var _spell: ExplosionSpell = $Wilds/Player/ExplosionSpell
+@onready var _scars: WildsScars = $Wilds/Scars
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	_read_arguments()
+	_aim_player.call_deferred()
+	_run.call_deferred()
+
+
+func _read_arguments() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var parts: PackedStringArray = argument.split("=", true, 1)
+
+		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+
+
+func _aim_player() -> void:
+	var yaw_node: Node3D = _player.get_node("CameraYaw")
+	var pitch_node: Node3D = _player.get_node("CameraYaw/CameraPitch")
+	var model: Node3D = _player.get_node("CharacterModel")
+
+	yaw_node.rotation.y = (
+		_open_yaw()
+		if _arguments.get("--yaw") == "auto"
+		else deg_to_rad(_arguments.get("--yaw", "0").to_float())
+	)
+	# O modelo olha para +Z e a câmera para -Z: de costas para a câmera, a mira fica à frente dela.
+	model.rotation.y = yaw_node.rotation.y + PI
+	pitch_node.rotation.x = deg_to_rad(_arguments.get("--pitch", "-12").to_float())
+
+	if _arguments.has("--hide-ui"):
+		_hide_interface()
+
+
+## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata, chão mais plano e
+## fica mais abaixo do jogador (a cratera aparece por inteiro).
+func _open_yaw() -> float:
+	var terrain: WildsTerrain = _wilds.streamer.terrain
+	var best_yaw: float = 0.0
+	var best_score: float = -INF
+
+	for step in YAW_STEPS:
+		var yaw: float = TAU * step / YAW_STEPS
+		var ahead: Vector3 = Basis(Vector3.UP, yaw) * Vector3.FORWARD
+		var spot: Vector3 = _player.global_position + ahead * ExplosionSpell.CAST_DISTANCE
+		var drop: float = (
+			terrain.height_at(_player.global_position.x, _player.global_position.z)
+			- terrain.height_at(spot.x, spot.z)
+		)
+		var score: float = (
+			terrain.normal_at(spot.x, spot.z).y
+			- terrain.forest_share(spot.x, spot.z) * 2.0
+			+ clampf(drop, -4.0, 4.0) * 0.25
+		)
+
+		if score > best_score:
+			best_score = score
+			best_yaw = yaw
+
+	return best_yaw
+
+
+func _run() -> void:
+	var clock: SceneTreeTimer
+
+	while not _wilds.is_settled():
+		await get_tree().process_frame
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+
+	_target = _spell.aim_point()
+	print("TARGET ", _target)
+	clock = get_tree().create_timer(3600.0)
+
+	if _arguments.has("--spell"):
+		_cast_later(_arguments["--spell"].split_floats(","))
+
+	if _arguments.has("--scar"):
+		_open_scar_later(_arguments["--scar"].split_floats(","))
+
+	if _arguments.has("--shot-out"):
+		await _take_shots(clock)
+	elif _arguments.has("--record"):
+		await get_tree().create_timer(_arguments["--record"].to_float()).timeout
+
+	get_tree().quit()
+
+
+func _cast_later(values: PackedFloat64Array) -> void:
+	await get_tree().create_timer(values[0]).timeout
+
+	_spell.begin_charge()
+
+	await get_tree().create_timer(values[1]).timeout
+
+	_spell.release()
+
+
+func _open_scar_later(values: PackedFloat64Array) -> void:
+	var scar: WildsScar
+
+	await get_tree().create_timer(values[0]).timeout
+
+	scar = _scars._scar_for(_target, values[1])
+	print("SCAR ", scar.rect if scar else Rect2())
+
+
+func _take_shots(clock: SceneTreeTimer) -> void:
+	var times: PackedFloat64Array = _arguments.get("--shot-times", "1").split_floats(",")
+	var output: String = _arguments["--shot-out"]
+
+	if DisplayServer.get_name() == HEADLESS_DISPLAY:
+		await get_tree().create_timer(times[times.size() - 1]).timeout
+		print("SHOT skipped (headless)")
+
+		return
+
+	for index in times.size():
+		var elapsed: float = 3600.0 - clock.time_left
+
+		await get_tree().create_timer(maxf(times[index] - elapsed, 0.0)).timeout
+
+		_place_camera(index)
+		await RenderingServer.frame_post_draw
+
+		_save(output if times.size() == 1 else _indexed(output, index))
+
+
+func _place_camera(index: int) -> void:
+	var views: PackedStringArray = _arguments.get("--view", "player").split(",")
+	var view: String = views[mini(index, views.size() - 1)]
+	var player_camera: Camera3D = _player.get_node("CameraYaw").find_child("Camera3D")
+	var away: Vector3 = (_target - _player.global_position).normalized()
+	var side: Vector3 = away.cross(Vector3.UP)
+	var scar: WildsScar = _scars.scars()[0] if not _scars.scars().is_empty() else null
+
+	if view == "player":
+		_player.make_camera_current()
+
+		return
+
+	if view == "side":
+		_camera.global_position = _target + side * SIDE_DISTANCE + Vector3.UP * SIDE_HEIGHT
+
+	if view == "edge" and scar:
+		_camera.global_position = _edge_eye(scar, away)
+
+	_camera.far = player_camera.far
+	_camera.look_at(_target)
+	_camera.make_current()
+
+
+## Olho rente ao chão, do lado de fora da borda do chão de cratera mais perto do jogador.
+func _edge_eye(scar: WildsScar, away: Vector3) -> Vector3:
+	var half: float = scar.rect.size.x / 2.0
+	var outside: Vector3 = _target - away * (half + 6.0)
+
+	outside.y = _wilds.streamer.height_at(outside.x, outside.z) + EDGE_HEIGHT
+
+	return outside
+
+
+func _indexed(path: String, index: int) -> String:
+	return "%s_%d.%s" % [path.get_basename(), index, path.get_extension()]
+
+
+func _save(path: String) -> void:
+	var image: Image = get_viewport().get_texture().get_image()
+
+	image.save_png(path)
+	print("SHOT ", path, " fps=", Engine.get_frames_per_second())
+
+
+func _hide_interface() -> void:
+	var layers: Array[Node] = get_tree().root.find_children("*", "CanvasLayer", true, false)
+
+	for layer in layers:
+		(layer as CanvasLayer).hide()
