@@ -1,21 +1,26 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
-// Tufos de grama de um GrassCover sobre o BlastGround: cada instância é um tufo de folhas finas.
-// A altura do chão (cratera) e a máscara de queimado vêm das mesmas texturas do BlastGround, então
-// a grama afunda com a cratera, seca e some onde o chão queima e volta quando ele sara.
-// INSTANCE_CUSTOM = (u, v da amostra do chão, sorteio 0..1, flor 0/1). COLOR.r = 1 marca a
-// flor no topo do tufo (some nos tufos sem flor) e COLOR.g = 1 o miolo amarelo dela.
+// Tufos de grama: cada instância é um tufo de folhas finas. Dois usos:
+// - GrassCover sobre o BlastGround (ground_from_textures): a altura do chão (cratera) e a máscara
+//   de queimado vêm das mesmas texturas do BlastGround, então a grama afunda com a cratera, seca e
+//   some onde o chão queima e volta quando ele sara;
+// - WildsGrass no mundo gerado: a altura já vem na posição da instância e o ladrilho leva a cor do
+//   bioma nos quatro cantos (tint_*), misturada pela posição do tufo dentro dele.
+// INSTANCE_CUSTOM = (u, v da amostra do chão, sorteio 0..1, flor: 0 nenhuma, k/4 a cor k de 1 a 4).
+// COLOR.r = 1 marca a flor no topo do tufo (some nos tufos sem flor) e COLOR.g = 1 o miolo dela.
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
-uniform vec3 root_color : source_color = vec3(0.13, 0.33, 0.16);
-uniform vec3 tip_color : source_color = vec3(0.56, 0.8, 0.36);
-uniform vec3 sun_tip_color : source_color = vec3(0.86, 0.9, 0.45);
+uniform vec3 root_color : source_color = vec3(0.09, 0.3, 0.07);
+uniform vec3 tip_color : source_color = vec3(0.42, 0.78, 0.16);
+uniform vec3 sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
-uniform vec3 flower_color_a : source_color = vec3(0.98, 0.62, 0.78);
-uniform vec3 flower_color_b : source_color = vec3(1.0, 0.95, 0.82);
-uniform vec3 flower_color_c : source_color = vec3(0.7, 0.62, 1.0);
+// Flores 1 a 4: margarida, azul, roxa e vermelha.
+uniform vec3 flower_color_a : source_color = vec3(1.0, 0.97, 0.88);
+uniform vec3 flower_color_b : source_color = vec3(0.13, 0.22, 0.88);
+uniform vec3 flower_color_c : source_color = vec3(0.5, 0.3, 0.9);
+uniform vec3 flower_color_d : source_color = vec3(0.92, 0.2, 0.16);
 uniform vec3 flower_center_color : source_color = vec3(1.0, 0.78, 0.2);
 // Vento: direção no chão, metros por segundo das rajadas e quanto a ponta deita.
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -24,6 +29,18 @@ uniform float wind_bend = 0.22;
 // Metros em que o tufo começa a encolher e em que já sumiu (o gramado do chão segue por baixo).
 uniform float fade_from = 45.0;
 uniform float fade_to = 65.0;
+uniform bool ground_from_textures = true;
+// Altura do miolo da flor no tufo (GrassCover: BLADE_HEIGHT * 1.02) e o quanto a cabeça cresce: ela
+// gira para a câmera (um disco deitado visto de lado vira um risco).
+uniform float head_height = 0.51;
+uniform float head_scale = 0.95;
+// Lado do ladrilho do WildsGrass (o nó fica no canto de menor x e z) e a cor do bioma nos cantos,
+// já dividida pela relva de referência (1 = sem mudança).
+uniform float tile_size = 16.0;
+instance uniform vec3 tint_low_x_low_z = vec3(1.0);
+instance uniform vec3 tint_high_x_low_z = vec3(1.0);
+instance uniform vec3 tint_low_x_high_z = vec3(1.0);
+instance uniform vec3 tint_high_x_high_z = vec3(1.0);
 
 varying float tip;
 varying float dryness;
@@ -31,6 +48,7 @@ varying float tint;
 varying float flower_kind;
 varying float is_head;
 varying float is_center;
+varying vec3 tile_tint;
 
 
 float hash(vec2 point) {
@@ -52,9 +70,10 @@ float value_noise(vec2 point) {
 void vertex() {
 	vec2 ground_uv = INSTANCE_CUSTOM.xy;
 	float draw = INSTANCE_CUSTOM.z;
-	float burn = textureLod(mask_texture, ground_uv, 0.0).r;
-	float ground_height = textureLod(height_texture, ground_uv, 0.0).r;
+	float burn = ground_from_textures ? textureLod(mask_texture, ground_uv, 0.0).r : 0.0;
+	float ground_height = ground_from_textures ? textureLod(height_texture, ground_uv, 0.0).r : 0.0;
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
 	float camera_distance = length(root_world - CAMERA_POSITION_WORLD);
 	float alive = 1.0 - smoothstep(0.12, 0.3, burn);
 	float shown = alive * (1.0 - smoothstep(fade_from, fade_to, camera_distance));
@@ -66,14 +85,29 @@ void vertex() {
 
 	tip = UV.y;
 	is_head = COLOR.r;
+	// A cabeça da flor encara a câmera (a instância só tem posição e escala uniforme).
+	vec3 head_center = vec3(0.0, head_height, 0.0);
+	vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
+	vec3 to_camera = normalize(camera_local - head_center);
+	vec3 head_right = normalize(cross(vec3(0.0, 1.0, 0.0), to_camera));
+	vec3 head_up = cross(to_camera, head_right);
+	vec3 petal = (VERTEX - head_center) * head_scale;
+	vec3 facing = head_center + head_right * petal.x + head_up * petal.z + to_camera * petal.y;
+
 	is_center = COLOR.g;
 	flower_kind = INSTANCE_CUSTOM.w;
 	dryness = smoothstep(0.02, 0.16, burn);
-	tint = hash(ground_uv * 917.0);
+	tint = hash(root_world.xz * 0.917);
+	tile_tint = mix(
+		mix(tint_low_x_low_z, tint_high_x_low_z, in_tile.x),
+		mix(tint_low_x_high_z, tint_high_x_high_z, in_tile.x),
+		in_tile.y
+	);
 	VERTEX.xz = spin * VERTEX.xz;
+	VERTEX = mix(VERTEX, facing, is_head);
 	// Tufo sem flor: a cabeça encolhe até sumir dentro da ponta.
 	VERTEX *= shown * (0.65 + draw * 0.6);
-	VERTEX = mix(VERTEX, VERTEX * flower_kind, is_head);
+	VERTEX = mix(VERTEX, VERTEX * step(0.01, flower_kind), is_head);
 	VERTEX.xz += bend * tip * tip * shown;
 	VERTEX.y += ground_height;
 	// Luz de gramado: a folha acende como o chão, não pelo lado fino dela.
@@ -83,9 +117,12 @@ void vertex() {
 
 void fragment() {
 	vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
-	vec3 flower = mix(mix(flower_color_a, flower_color_b, step(0.4, tint)), flower_color_c, step(0.8, tint));
+	float kind = round(flower_kind * 4.0);
+	vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
 
-	flower = mix(flower, flower_center_color, is_center);
+	// Miolo amarelo só na margarida; nas outras, o centro é a própria cor mais escura.
+	flower = mix(flower, kind < 1.5 ? flower_center_color : flower * 0.45, is_center);
+	blade *= tile_tint;
 	blade = mix(blade, dry_color * (0.7 + tip * 0.5), dryness);
 	ALBEDO = mix(blade, flower, is_head);
 	BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip * (1.0 - is_head);

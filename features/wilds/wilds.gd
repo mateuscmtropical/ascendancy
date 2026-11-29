@@ -29,6 +29,7 @@ const SPAWN_LIFT: float = 0.3
 var world_seed: int = DEFAULT_SEED
 
 var _is_playing: bool = false
+var _grass: WildsGrass = WildsGrass.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
@@ -51,6 +52,10 @@ func _ready() -> void:
 	world_seed = seed_text.to_int()
 	_day_night.world_seed = world_seed
 	streamer.open_world(world_seed)
+	_grass.name = "Grass"
+	_grass.world_seed = world_seed
+	_grass.streamer = streamer
+	add_child(_grass)
 	_fauna.ground = streamer.height_at
 	_fauna.is_water = streamer.is_water_at
 	_fauna.world_seed = world_seed

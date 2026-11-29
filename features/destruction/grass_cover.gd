@@ -18,6 +18,8 @@ const HEAD_SIZE: float = 0.07
 const PETALS: int = 6
 const FLOWER_SHARE: float = 0.05
 const FLOATS_PER_INSTANCE: int = 16
+## Quantas cores de flor o shader conhece (dado extra w = cor / FLOWER_KINDS).
+const FLOWER_KINDS: int = 4
 const FADE_FROM: float = 45.0
 const FADE_TO: float = 65.0
 const SEED: int = 7331
@@ -44,7 +46,7 @@ func cover(
 	material.set_shader_parameter(&"fade_to", FADE_TO)
 	tufts.transform_format = MultiMesh.TRANSFORM_3D
 	tufts.use_custom_data = true
-	tufts.mesh = _tuft_mesh()
+	tufts.mesh = tuft_mesh()
 	tufts.instance_count = int(pow(floorf(size / spacing), 2.0))
 	tufts.buffer = _tuft_buffer(size, sample_count, tufts.instance_count)
 	multimesh = tufts
@@ -72,7 +74,8 @@ func _tuft_buffer(size: float, sample_count: int, count: int) -> PackedFloat32Ar
 		var sample_uv: Vector2 = (
 			((spot + Vector2(half, half)) / meters_per_sample + Vector2(0.5, 0.5)) / sample_count
 		)
-		var has_flower: float = 1.0 if random.randf() < FLOWER_SHARE else 0.0
+		var flower: float = flower_code(random.randi_range(1, FLOWER_KINDS))
+		var has_flower: float = flower if random.randf() < FLOWER_SHARE else 0.0
 		var offset: int = index * FLOATS_PER_INSTANCE
 
 		buffer[offset + 0] = 1.0
@@ -88,9 +91,14 @@ func _tuft_buffer(size: float, sample_count: int, count: int) -> PackedFloat32Ar
 	return buffer
 
 
+## Valor do dado extra w para a flor de cor kind (1 a FLOWER_KINDS; 0 = sem flor).
+static func flower_code(kind: int) -> float:
+	return float(kind) / FLOWER_KINDS
+
+
 ## Folhas afinando até a ponta, cada uma tombada para um lado, e a flor no alto (COLOR.r = 1).
 ## UV.y vai de 0 no pé a 1 na ponta.
-func _tuft_mesh() -> ArrayMesh:
+static func tuft_mesh() -> ArrayMesh:
 	var surface: SurfaceTool = SurfaceTool.new()
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var blade_vertices: int = BLADES_PER_TUFT * VERTICES_PER_BLADE
@@ -122,7 +130,7 @@ func _tuft_mesh() -> ArrayMesh:
 	return surface.commit()
 
 
-func _add_blade_vertex(
+static func _add_blade_vertex(
 	surface: SurfaceTool,
 	index: int,
 	bases: Array[Vector3],
@@ -148,7 +156,7 @@ func _add_blade_vertex(
 
 
 ## Cada trecho da folha é um quadrado (dois triângulos); o último fecha na ponta.
-func _add_blade_segment(surface: SurfaceTool, index: int) -> void:
+static func _add_blade_segment(surface: SurfaceTool, index: int) -> void:
 	var blade: int = index / SEGMENTS_PER_BLADE
 	var segment: int = index % SEGMENTS_PER_BLADE
 	var first: int = blade * VERTICES_PER_BLADE + segment * 2
@@ -165,7 +173,7 @@ func _add_blade_segment(surface: SurfaceTool, index: int) -> void:
 
 ## Flor: um disco de pétalas quase deitado no alto do tufo, aberto num leque em volta do miolo
 ## (COLOR.r = 1 na flor inteira, COLOR.g = 1 no miolo).
-func _add_flower_head(surface: SurfaceTool, first: int) -> void:
+static func _add_flower_head(surface: SurfaceTool, first: int) -> void:
 	var top: float = BLADE_HEIGHT * 1.02
 
 	surface.set_color(Color(1.0, 1.0, 0.0))
