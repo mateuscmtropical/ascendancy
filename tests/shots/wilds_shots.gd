@@ -1,7 +1,7 @@
 extends Node3D
 ## Prints, vídeo e medida de fps do mundo gerado (features/wilds), sem jogador no controle.
 ## Argumentos (depois de --): [--seed=N] [--max-quality]
-## [--view=spawn|river|lake|forest|highland|horizon|animals|aerial]
+## [--view=spawn|river|lake|forest|highland|horizon|sky|animals|aerial]
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
 ## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
@@ -238,6 +238,7 @@ func _find_views(terrain: WildsTerrain) -> void:
 	_views["forest"] = _eye_at(terrain, forest, forest + (forest - spawn), EYE_HEIGHT)
 	_views["highland"] = _eye_at(terrain, highland, spawn, 14.0)
 	_views["horizon"] = _eye_at(terrain, spawn, highland, 40.0)
+	_views["sky"] = _sky_view(terrain, spawn)
 	_views["aerial"] = (
 		Transform3D(Basis.IDENTITY, spawn + Vector3(AERIAL_BACK, AERIAL_HEIGHT, AERIAL_BACK))
 		. looking_at(spawn)
@@ -251,6 +252,20 @@ func _find_views(terrain: WildsTerrain) -> void:
 func _eye_at(terrain: WildsTerrain, from: Vector3, towards: Vector3, lift: float) -> Transform3D:
 	var eye: Vector3 = Vector3(from.x, terrain.height_at(from.x, from.z) + lift, from.z)
 	var target: Vector3 = Vector3(towards.x, eye.y - lift * 0.3, towards.z)
+
+	return Transform3D(Basis.IDENTITY, eye).looking_at(target)
+
+
+## Vista voltada para o sol e as nuvens, mostrando prado, serras na névoa e o céu em cima.
+func _sky_view(terrain: WildsTerrain, spawn: Vector3) -> Transform3D:
+	var day_time: float = _arguments.get("--time-of-day", "0.2").to_float()
+	var sun_dir: Vector3 = SkyClock.sun_direction(day_time)
+	var horizontal: Vector2 = Vector2(sun_dir.x, sun_dir.z)
+	var look_xz: Vector2 = (
+		horizontal.normalized() if horizontal.length() > 0.01 else Vector2(0.4, 0.9)
+	)
+	var eye: Vector3 = Vector3(spawn.x, terrain.height_at(spawn.x, spawn.z) + 2.4, spawn.z)
+	var target: Vector3 = eye + Vector3(look_xz.x, 0.32, look_xz.y) * 100.0
 
 	return Transform3D(Basis.IDENTITY, eye).looking_at(target)
 
