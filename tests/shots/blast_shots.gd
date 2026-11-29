@@ -16,7 +16,7 @@ const CAMERA_HEIGHTS: Dictionary[String, float] = {
 	"BlastClose": 0.3,
 	"BlastTop": 0.0,
 	"BlastFar": 150.0,
-	"BlastCaster": 110.0,
+	"BlastCaster": 150.0,
 }
 const DEFAULT_CHARGE: PackedFloat64Array = [0.0, 1.6]
 const DEFAULT_BLAST: PackedFloat64Array = [0.0, 1500.0]

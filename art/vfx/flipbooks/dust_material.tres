@@ -15,6 +15,6 @@ shader_parameter/stays_upright = true
 shader_parameter/heat_gain = 0.0
 shader_parameter/appear_until = 0.04
 shader_parameter/dissolve_from = 0.5
-shader_parameter/density = 0.85
+shader_parameter/density = 1.0
 shader_parameter/depth_fade_distance = 6.0
 shader_parameter/near_fade_distance = 25.0

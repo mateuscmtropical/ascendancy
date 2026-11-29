@@ -7,12 +7,18 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specul
 // quadrada. A cor nasce aqui: a fumaça pega a luz de verdade da cena (sol, céu, clarão) pesada
 // pelo relevo assado, o calor passa por um gradiente de fogo e esfria com a idade, e a nuvem se
 // desfaz das beiradas finas para dentro.
-// Serve a partícula (idade e quadro vêm de INSTANCE_CUSTOM, opacidade de COLOR) e a malha solta
-// (idade, quadro, opacidade e calor vêm dos uniforms de instância).
+// Serve a partícula (idade e quadro vêm de INSTANCE_CUSTOM, opacidade de COLOR), a malha solta
+// (idade, quadro, opacidade e calor vêm dos uniforms de instância) e o MultiMesh do chapéu do
+// cogumelo (features/destruction/cap_puff_layout.gd), cujos novelos rolam: cada um dá a volta num
+// círculo em pé (para fora por cima, para dentro por baixo), como o anel de vórtice de verdade.
 
 const float GRID = 8.0;
 const float FRAME_COUNT = 64.0;
 const float ALPHA_FLOOR = 0.04;
+// Mip mais grosso que o flipbook usa: além dele um quadro do atlas vaza no vizinho (riscos no
+// quad muito achatado). CELL_MARGIN é meio texel desse mip num quadro de 256 pixels.
+const float COARSEST_MIP = 3.0;
+const float CELL_MARGIN = 0.016;
 
 uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
 // Cor da fumaça pela idade (0 = recém-nascida, 1 = no fim) e do fogo pelo calor (0 = frio).
@@ -36,6 +42,8 @@ uniform float dissolve_from : hint_range(0.0, 1.0) = 0.7;
 uniform float dissolve_softness : hint_range(0.02, 0.5) = 0.3;
 uniform float density : hint_range(0.0, 2.0) = 1.0;
 uniform float light_gain = 1.0;
+// Quanto o relevo assado pesa na luz (1 = inteiro; menos = novelo mais liso, sem covas escuras).
+uniform float relief_depth : hint_range(0.0, 1.0) = 1.0;
 // Quanto da luz atravessa a fumaça fina vinda de trás.
 uniform float back_light : hint_range(0.0, 1.0) = 0.25;
 // Metros em que a fumaça some ao encostar no chão e ao chegar perto da câmera.
@@ -43,22 +51,35 @@ uniform float depth_fade_distance = 4.0;
 uniform float near_fade_distance = 6.0;
 // Fração do quadro que some em baixo e em cima (coluna que atravessa o quadro).
 uniform vec2 vertical_fade = vec2(0.0, 0.0);
+// Novelo do chapéu (MultiMesh de CapPuffLayout): a posição nasce aqui, em larguras do chapéu (a
+// escala do nó). COLOR = (raio da volta, lado do quad, distância da linha do anel ao eixo, ângulo
+// em torno do eixo de 0 a 1); INSTANCE_CUSTOM.w = fase da volta (0 a 1). Raio negativo: novelo
+// parado (cúpula). A volta é achatada na altura por orbit_flatness.
+uniform bool rolls_as_cap = false;
+uniform float orbit_flatness : hint_range(0.1, 1.5) = 0.85;
+// Cor de quem passa por baixo do chapéu (1 = igual à de cima) e quanto da vida a brasa dura a
+// mais lá embaixo, onde o chapéu engole a coluna quente.
+uniform float underside_shade : hint_range(0.0, 1.0) = 1.0;
+uniform float underside_heat : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 instance uniform float age = 0.0;
 instance uniform float frame_progress = 0.0;
 instance uniform float opacity = 1.0;
 instance uniform float heat = 1.0;
+// Voltas que o chapéu já rolou.
+instance uniform float roll = 0.0;
 
 varying float life;
 varying float progress;
 varying float fade;
 varying float mirror;
+// 1 = no alto do chapéu, 0 = por baixo dele.
+varying float crown;
 varying vec3 baked_light;
 
 
-mat4 face_camera(mat4 model, mat4 inverse_view) {
-	vec3 scale = vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz));
+mat4 face_camera(vec3 scale, vec3 center, mat4 inverse_view) {
 	vec3 right = normalize(inverse_view[0].xyz);
 	vec3 up = normalize(inverse_view[1].xyz);
 	vec3 forward = normalize(inverse_view[2].xyz);
@@ -73,7 +94,18 @@ mat4 face_camera(mat4 model, mat4 inverse_view) {
 			vec4(right * scale.x, 0.0),
 			vec4(up * scale.y, 0.0),
 			vec4(forward * scale.z, 0.0),
-			model[3]);
+			vec4(center, 1.0));
+}
+
+
+// Centro do novelo do chapéu, em larguras do chapéu: sai do eixo por cima e volta por baixo.
+vec3 cap_puff_center(vec4 placement, float phase) {
+	float around = placement.a * TAU;
+	float reach = abs(placement.r);
+	vec3 outward = vec3(cos(around), 0.0, sin(around));
+
+	return outward * (placement.b + reach * cos(phase))
+			+ vec3(0.0, reach * sin(phase) * orbit_flatness, 0.0);
 }
 
 
@@ -88,7 +120,11 @@ vec2 turn(vec2 point, float angle) {
 vec4 sample_frame(vec2 uv, float frame_index) {
 	vec2 cell = vec2(mod(frame_index, GRID), floor(frame_index / GRID));
 
-	return texture(flipbook, (cell + clamp(uv, 0.002, 0.998)) / GRID);
+	vec2 atlas_size = vec2(textureSize(flipbook, 0));
+	vec2 texels_per_pixel = max(abs(dFdx(uv)), abs(dFdy(uv))) * atlas_size / GRID;
+	float mip = clamp(log2(max(texels_per_pixel.x, texels_per_pixel.y)), 0.0, COARSEST_MIP);
+
+	return textureLod(flipbook, (cell + clamp(uv, CELL_MARGIN, 1.0 - CELL_MARGIN)) / GRID, mip);
 }
 
 
@@ -103,11 +139,24 @@ vec4 sample_flipbook(vec2 uv, float play) {
 
 
 void vertex() {
-	mat4 facing = face_camera(MODEL_MATRIX, INV_VIEW_MATRIX);
+	vec3 scale = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	vec3 center = MODEL_MATRIX[3].xyz;
+	float roll_phase = (INSTANCE_CUSTOM.w - (COLOR.r < 0.0 ? 0.0 : roll)) * TAU;
+
+	crown = 1.0;
+	fade = opacity * COLOR.a;
+
+	if (rolls_as_cap) {
+		center += mat3(MODEL_MATRIX) * cap_puff_center(COLOR, roll_phase);
+		scale *= COLOR.g;
+		crown = smoothstep(-0.75, 0.75, sin(roll_phase));
+		fade = opacity;
+	}
+
+	mat4 facing = face_camera(scale, center, INV_VIEW_MATRIX);
 
 	life = clamp(age + INSTANCE_CUSTOM.y, 0.0, 1.0);
 	progress = frame_progress + INSTANCE_CUSTOM.z;
-	fade = opacity * COLOR.a;
 
 	if (appear_until > 0.0) {
 		fade *= smoothstep(0.0, appear_until, INSTANCE_CUSTOM.y);
@@ -126,10 +175,15 @@ void fragment() {
 	vec4 packed = sample_flipbook(uv, progress);
 	float lit_from_top = packed.r * packed.r;
 	float lit_from_side = packed.b * packed.b;
-	float cooling = 1.0 - smoothstep(cool_from, cool_to, life);
-	// A casca iluminada da nuvem esconde a brasa; ela aparece nas reentrâncias em sombra.
-	float fire = clamp(
-			packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crust * lit_from_top), 0.0, 1.0);
+	float heat_life = life - (1.0 - crown) * underside_heat;
+	float cooling = 1.0 - smoothstep(cool_from, cool_to, heat_life);
+	// A casca iluminada da nuvem esconde a brasa, que fica nas reentrâncias em sombra; a casca
+	// não nasce pronta: o novelo sai aceso por inteiro e vai fechando.
+	float crusting = crust * lit_from_top * smoothstep(0.0, cool_to, heat_life);
+	float ember = clamp(
+			packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crusting), 0.0, 1.0);
+	// O resto de calor fraco some na fumaça em vez de tingir o novelo inteiro de vermelho fosco.
+	float fire = ember * smoothstep(0.05, 0.4, ember);
 	float erosion = smoothstep(dissolve_from, 1.0, life);
 	// Desfaz das beiradas finas para dentro, mas macio: a borda da erosão é larga e o miolo
 	// também vai ficando ralo.
@@ -148,9 +202,9 @@ void fragment() {
 
 	baked_light = vec3(lit_from_top, lit_from_side, packed.a);
 	// Onde o fogo ainda arde a fumaça não aparece: só brilha.
-	ALBEDO = smoke * (1.0 - fire);
+	ALBEDO = smoke * (1.0 - fire) * mix(underside_shade, 1.0, crown);
 	EMISSION = flame * fire * fire_energy;
-	AO = mix(0.3, 1.0, lit_from_top);
+	AO = mix(1.0, mix(0.3, 1.0, lit_from_top), relief_depth) * mix(underside_shade, 1.0, crown);
 	ALPHA = clamp(max(cover * density, fire * body), 0.0, 1.0)
 			* fade
 			* ends
@@ -169,5 +223,6 @@ void light() {
 	float through = (1.0 - baked_light.z) * clamp(-LIGHT.z, 0.0, 1.0) * back_light;
 
 	relief = mix(relief, other_side, from_other_side * 0.8);
+	relief = mix(0.7, relief, relief_depth);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (relief + through) * light_gain / PI;
 }
