@@ -32,9 +32,14 @@ const PATCH_COLOR_FREQUENCY: float = 1.0 / 70.0
 const PATCH_KINDS: PackedInt32Array = [2, 2, 3, 4]
 const DAISY_KIND: int = 1
 const TILES_PER_FRAME: int = 1
+## Folga em volta da pegada da vila sem grama (muro, cerca, beira das plantações).
+const TOWN_MARGIN: float = 3.0
 const CULL_MARGIN: float = 2.0
 
 var streamer: WildsStreamer
+## Chão da vila no primeiro andar: sem grama na pegada (o hub tem o próprio chão, plantações e
+## muros); null no modo só mundo gerado.
+var clearing: WildsClearing
 var world_seed: int = 0
 
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
@@ -146,11 +151,13 @@ func _build_tile(coords: Vector2i, is_near: bool) -> bool:
 	var samples: Dictionary
 	var tile: MultiMeshInstance3D
 
-	if chunk == null:
+	if _is_town_tile(corner):
+		tile = MultiMeshInstance3D.new()
+	elif chunk == null:
 		return false
-
-	samples = _tile_samples(chunk, corner)
-	tile = _tile_node(coords, corner, samples, is_near)
+	else:
+		samples = _tile_samples(chunk, corner)
+		tile = _tile_node(coords, corner, samples, is_near)
 
 	if _tiles.has(coords):
 		_tiles[coords].queue_free()
@@ -160,6 +167,20 @@ func _build_tile(coords: Vector2i, is_near: bool) -> bool:
 	add_child(tile)
 
 	return true
+
+
+## Ladrilho inteiro no chão da vila: fica vazio (marcado como montado, mesmo sem pedaço carregado).
+func _is_town_tile(corner: Vector2) -> bool:
+	var area: Rect2 = Rect2(corner, Vector2.ONE * TILE_SIZE)
+
+	return clearing != null and clearing.is_area_excluded(area, TOWN_MARGIN - clearing.blend_width)
+
+
+func _is_town_ground(point: Vector2) -> bool:
+	return (
+		clearing != null
+		and clearing.is_excluded(point.x, point.y, TOWN_MARGIN - clearing.blend_width)
+	)
 
 
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.
@@ -175,10 +196,12 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		var sample: Vector2i = first + Vector2i(index % SAMPLES_PER_TILE, index / SAMPLES_PER_TILE)
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
 		var color: Color = chunk.colors[vertex]
+		var world: Vector2 = corner + Vector2(sample - first) * WildsChunk.CELL
+		var is_grassland: bool = color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT
 
 		heights.append(chunk.heights[vertex])
 		colors.append(color)
-		accepts.append(int(color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT))
+		accepts.append(int(is_grassland and not _is_town_ground(world)))
 
 	return {"heights": heights, "accepts": accepts, "colors": colors}
 

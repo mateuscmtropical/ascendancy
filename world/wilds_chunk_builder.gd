@@ -7,6 +7,8 @@ extends RefCounted
 const MEADOW_GRASS: Color = Color(0.36, 0.66, 0.2)
 const FOREST_GRASS: Color = Color(0.17, 0.42, 0.17)
 const HIGHLAND_GRASS: Color = Color(0.5, 0.57, 0.34)
+## Cor média do gramado da vila (T_Lawn_BaseColor.png): emenda sem costura com fazenda e ruínas.
+const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 ## A relva fica mais amarelada no calor e mais azulada no frio.
 const WARM_TINT: Color = Color(1.1, 1.04, 0.78)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
@@ -15,16 +17,20 @@ const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
 const SHORE_HEIGHT: float = 0.7
 const LAKE_SIDES: int = 20
 const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
+## Quanto a colisão do pedaço afunda num recorte (abaixo de qualquer cratera do BlastGround).
+const CUTOUT_COLLISION_DROP: float = 12.0
 
 
 static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	var chunk: WildsChunk = WildsChunk.new(coords)
 	var padded: PackedFloat32Array = _padded_heights(terrain, coords)
+	var chunk_area: Rect2 = chunk.area()
+	var water_strips: PackedFloat32Array = terrain.rivers.water_strips_in(chunk_area)
 
 	_fill_ground(chunk, terrain, padded)
-	_fill_triangles(chunk)
-	_fill_collision(chunk)
-	_fill_water(chunk, terrain.rivers.water_strips_in(chunk.area()))
+	_fill_triangles(chunk, terrain)
+	_fill_collision(chunk, terrain)
+	_fill_water(chunk, water_strips)
 	WildsFlora.scatter(chunk, terrain)
 	WildsFauna.scatter(chunk, terrain)
 
@@ -91,7 +97,9 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var grass: Color = lowland.lerp(HIGHLAND_GRASS, terrain.highland_share(x, z))
 	var temperature: float = terrain.temperature_at(x, z)
 	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
-	var color: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
+	var natural: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
+	var share: float = 1.0 if terrain.clearing == null else terrain.clearing.wilds_share(x, z)
+	var color: Color = TOWN_LAWN_GRASS.lerp(natural, share)
 
 	color.a = 0.0
 
@@ -99,8 +107,10 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 
 
 ## Alturas da colisão, de metro em metro, tiradas da própria malha (o pé pisa no que se vê).
-static func _fill_collision(chunk: WildsChunk) -> void:
+## No interior estrito de um recorte a colisão afunda para não disputar com o chão fixo.
+static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var corner: Vector3 = chunk.origin()
+	var clearing: WildsClearing = terrain.clearing
 
 	chunk.collision_heights.resize(WildsChunk.COLLISION_SAMPLES * WildsChunk.COLLISION_SAMPLES)
 
@@ -109,14 +119,56 @@ static func _fill_collision(chunk: WildsChunk) -> void:
 		var cell: Vector2i = Vector2i(
 			sample % WildsChunk.COLLISION_SAMPLES, sample / WildsChunk.COLLISION_SAMPLES
 		)
+		var world_x: float = corner.x + cell.x
+		var world_z: float = corner.z + cell.y
+		var height: float = chunk.height_at(world_x, world_z)
 
-		chunk.collision_heights[sample] = chunk.height_at(corner.x + cell.x, corner.z + cell.y)
+		if clearing != null and clearing.is_strictly_in_cutout(world_x, world_z):
+			height -= CUTOUT_COLLISION_DROP
+
+		chunk.collision_heights[sample] = height
 
 
-static func _fill_triangles(chunk: WildsChunk) -> void:
+static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var cells: int = WildsChunk.CELLS_PER_SIDE
 	var samples: int = WildsChunk.SAMPLES_PER_SIDE
+	var clearing: WildsClearing = terrain.clearing
+	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
 
+	if clearing == null:
+		_fill_full_triangles(chunk, cells, samples)
+
+		return
+
+	for cell in cells * cells:
+		@warning_ignore("integer_division")
+		var column: int = cell % cells
+		@warning_ignore("integer_division")
+		var row: int = cell / cells
+		var cell_offset: Vector2 = (Vector2(column, row) + Vector2(0.5, 0.5)) * WildsChunk.CELL
+		var cell_center: Vector2 = corner + cell_offset
+		var vertex_corner: int = row * samples + column
+
+		if clearing.is_in_cutout(cell_center.x, cell_center.y):
+			continue
+
+		(
+			chunk
+			. indices
+			. append_array(
+				[
+					vertex_corner,
+					vertex_corner + 1,
+					vertex_corner + samples,
+					vertex_corner + 1,
+					vertex_corner + samples + 1,
+					vertex_corner + samples,
+				]
+			)
+		)
+
+
+static func _fill_full_triangles(chunk: WildsChunk, cells: int, samples: int) -> void:
 	chunk.indices.resize(cells * cells * 6)
 
 	for cell in cells * cells:

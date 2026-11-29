@@ -78,3 +78,16 @@ func _sloped_chunk() -> WildsChunk:
 	chunk.colors[0] = Color(WildsChunkBuilder.MEADOW_GRASS, 1.0)
 
 	return chunk
+
+
+func test_no_grass_on_town_ground_but_grass_in_the_blend_ring() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
+
+	grass.clearing = WildsClearing.hub_default()
+	add_child_autofree(grass)
+
+	assert_true(grass._is_town_tile(city.get_center()), "ladrilho no meio da vila fica vazio")
+	assert_true(grass._is_town_ground(Vector2(city.end.x + 1.0, city.get_center().y)))
+	assert_false(grass._is_town_ground(Vector2(city.position.x - 20.0, city.get_center().y)))
+	assert_false(grass._is_town_tile(Vector2(city.position.x - 40.0, city.get_center().y)))

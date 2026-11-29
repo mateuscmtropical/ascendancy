@@ -21,7 +21,9 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	view.chunk = chunk_data
 	view.position = chunk_data.origin()
 	view.name = "Chunk_%d_%d" % [chunk_data.coords.x, chunk_data.coords.y]
-	view.add_child(view._ground_mesh())
+
+	if not chunk_data.indices.is_empty():
+		view.add_child(view._ground_mesh())
 
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
