@@ -1,0 +1,229 @@
+extends Node3D
+## Prints, vídeo e medida de fps do mundo gerado (features/wilds), sem jogador no controle.
+## Argumentos (depois de --): [--seed=N] [--view=spawn|river|lake|forest|highland|horizon]
+## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
+## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
+## [--flight=segundos] voa pelos pontos de interesse e fecha (gravar com tools_src/record.sh);
+## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio e pior quadro.
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const HEADLESS_DISPLAY: String = "headless"
+const SETTLE_SECONDS: float = 1.5
+const EYE_HEIGHT: float = 1.7
+const FLIGHT_HEIGHT: float = 7.0
+const FLIGHT_LOOK_AHEAD: float = 30.0
+const FLIGHT_PITCH: float = -0.14
+const SEARCH_ATTEMPTS: int = 900
+const SEARCH_STEP: float = 22.0
+const SEARCH_TURN: float = 2.4
+const RIVER_REGIONS_SIDE: int = 3
+
+var _arguments: Dictionary[String, String] = {}
+var _views: Dictionary[String, Transform3D] = {}
+var _route: Curve3D = Curve3D.new()
+var _flight_seconds: float = 0.0
+var _flown_seconds: float = 0.0
+var _frames: int = 0
+var _worst_seconds: float = 0.0
+var _is_flying: bool = false
+
+@onready var _wilds: Wilds = $Wilds
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	_read_arguments()
+	_wilds.show_scenery()
+	_find_views(_wilds.streamer.terrain)
+	_camera.far = Wilds.CAMERA_FAR
+	_camera.global_transform = _views[_arguments.get("--view", "spawn")]
+	_camera.make_current()
+	_wilds.streamer.focus = _camera
+
+	if _arguments.has("--eye"):
+		_camera.global_transform = _eye_from_argument(_arguments["--eye"])
+
+	if _arguments.has("--time-of-day"):
+		_wilds.set_time_of_day(_arguments["--time-of-day"].to_float())
+
+	_run.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if not _is_flying:
+		return
+
+	_flown_seconds += delta
+	_frames += 1
+	_worst_seconds = maxf(_worst_seconds, delta)
+	_fly_to(_flown_seconds / _flight_seconds)
+
+
+func _read_arguments() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var parts: PackedStringArray = argument.split("=", true, 1)
+
+		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+
+
+func _run() -> void:
+	await _wait_until_settled()
+
+	if _arguments.has("--flight") or _arguments.has("--bench"):
+		await _fly(_arguments.get("--flight", _arguments.get("--bench", "30")).to_float())
+
+	if _arguments.has("--bench"):
+		print(
+			(
+				"BENCH wilds fps=%.1f worst_ms=%.1f chunks=%d"
+				% [
+					_frames / _flown_seconds,
+					_worst_seconds * 1000.0,
+					_wilds.streamer.loaded_chunk_count()
+				]
+			)
+		)
+
+	if _arguments.has("--shot-out"):
+		await _save_shot(_arguments["--shot-out"])
+
+	get_tree().quit()
+
+
+func _wait_until_settled() -> void:
+	while not _wilds.is_settled():
+		await get_tree().process_frame
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+
+
+func _fly(seconds: float) -> void:
+	_flight_seconds = seconds
+	_is_flying = true
+
+	await get_tree().create_timer(seconds).timeout
+
+	_is_flying = false
+
+
+func _fly_to(share: float) -> void:
+	var length: float = _route.get_baked_length()
+	var at: Vector3 = _route.sample_baked(clampf(share, 0.0, 1.0) * length)
+	var ahead: Vector3 = _route.sample_baked(minf(share * length + FLIGHT_LOOK_AHEAD, length))
+	var ground: float = _wilds.streamer.height_at(at.x, at.z)
+
+	if is_nan(ground):
+		ground = _wilds.streamer.terrain.raw_height(at.x, at.z)
+
+	at.y = maxf(at.y, ground + FLIGHT_HEIGHT * 0.5)
+	_camera.global_position = _camera.global_position.lerp(at, 0.2)
+
+	if ahead.distance_squared_to(at) > 1.0:
+		_camera.look_at(Vector3(ahead.x, _camera.global_position.y, ahead.z))
+		_camera.rotate_object_local(Vector3.RIGHT, FLIGHT_PITCH)
+
+
+func _save_shot(path: String) -> void:
+	var image: Image
+
+	if DisplayServer.get_name() == HEADLESS_DISPLAY:
+		print("SHOT skipped (headless)")
+
+		return
+
+	await RenderingServer.frame_post_draw
+
+	image = get_viewport().get_texture().get_image()
+	image.save_png(path)
+	print("SHOT ", path, " fps=", Engine.get_frames_per_second())
+
+
+## Acha no relevo os pontos de interesse (antes de qualquer pedaço ser calculado em outra
+## thread) e monta a rota do voo por eles.
+func _find_views(terrain: WildsTerrain) -> void:
+	var spawn: Vector3 = Wilds.find_spawn(terrain)
+	var river: PackedVector3Array = _nearest_river(terrain, spawn)
+	@warning_ignore("integer_division")
+	var bend: Vector3 = river[river.size() / 2]
+	var downstream: Vector3 = river[mini(river.size() / 2 + 6, river.size() - 1)]
+	var mouth: Vector3 = river[river.size() - 1]
+	var forest: Vector3 = _search(terrain, spawn, _is_deep_forest)
+	var highland: Vector3 = _search(terrain, spawn, _is_highland)
+	var stops: Array[Vector3] = [spawn, bend, mouth, forest, highland]
+
+	_views["spawn"] = _eye_at(terrain, spawn + Vector3(6.0, 0.0, 6.0), spawn, 2.4)
+	_views["river"] = _eye_at(
+		terrain, bend + (bend - downstream).normalized() * 12.0, downstream, 3.0
+	)
+	_views["lake"] = _eye_at(terrain, mouth + (bend - mouth).normalized() * 55.0, mouth, 6.0)
+	_views["forest"] = _eye_at(terrain, forest, forest + (forest - spawn), EYE_HEIGHT)
+	_views["highland"] = _eye_at(terrain, highland, highland + (highland - spawn), 3.0)
+	_views["horizon"] = _eye_at(terrain, spawn, highland, 40.0)
+
+	for stop in stops:
+		_route.add_point(Vector3(stop.x, terrain.height_at(stop.x, stop.z) + FLIGHT_HEIGHT, stop.z))
+
+
+func _eye_at(terrain: WildsTerrain, from: Vector3, towards: Vector3, lift: float) -> Transform3D:
+	var eye: Vector3 = Vector3(from.x, terrain.height_at(from.x, from.z) + lift, from.z)
+	var target: Vector3 = Vector3(towards.x, eye.y - lift * 0.3, towards.z)
+
+	return Transform3D(Basis.IDENTITY, eye).looking_at(target)
+
+
+func _eye_from_argument(text: String) -> Transform3D:
+	var numbers: PackedFloat64Array = text.split_floats(",")
+	var ground: float = _wilds.streamer.terrain.height_at(numbers[0], numbers[1])
+	var turn: Basis = Basis.from_euler(Vector3(deg_to_rad(numbers[4]), deg_to_rad(numbers[3]), 0.0))
+
+	return Transform3D(turn, Vector3(numbers[0], ground + numbers[2], numbers[1]))
+
+
+func _nearest_river(terrain: WildsTerrain, from: Vector3) -> PackedVector3Array:
+	var home: Vector2i = terrain.rivers.region_of(Vector2(from.x, from.z))
+	var rivers: Array = []
+	var nearest: PackedVector3Array = PackedVector3Array([from, from])
+	var nearest_distance: float = INF
+
+	for offset in RIVER_REGIONS_SIDE * RIVER_REGIONS_SIDE:
+		@warning_ignore("integer_division")
+		var step: Vector2i = Vector2i(offset % RIVER_REGIONS_SIDE, offset / RIVER_REGIONS_SIDE)
+
+		rivers.append_array(terrain.rivers.rivers_of_region(home + step - Vector2i.ONE))
+
+	for river: PackedVector3Array in rivers:
+		@warning_ignore("integer_division")
+		var distance: float = river[river.size() / 2].distance_to(from)
+
+		if distance < nearest_distance:
+			nearest = river
+			nearest_distance = distance
+
+	return nearest
+
+
+func _search(terrain: WildsTerrain, from: Vector3, is_wanted: Callable) -> Vector3:
+	var spot: Vector2 = Vector2(from.x, from.z)
+
+	for attempt in SEARCH_ATTEMPTS:
+		spot = (
+			Vector2(from.x, from.z)
+			+ Vector2.from_angle(attempt * SEARCH_TURN) * sqrt(attempt) * SEARCH_STEP
+		)
+
+		if is_wanted.call(terrain, spot):
+			break
+
+	return Vector3(spot.x, 0.0, spot.y)
+
+
+func _is_deep_forest(terrain: WildsTerrain, spot: Vector2) -> bool:
+	return (
+		terrain.forest_share(spot.x, spot.y) > 0.95
+		and terrain.highland_share(spot.x, spot.y) < 0.05
+	)
+
+
+func _is_highland(terrain: WildsTerrain, spot: Vector2) -> bool:
+	return terrain.highland_share(spot.x, spot.y) > 0.9

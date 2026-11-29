@@ -73,19 +73,26 @@ static func _fill_ground(
 		chunk.colors[sample] = ground_color(terrain, corner.x + local.x, corner.y + local.y, height)
 
 
-## Cor da relva no ponto pelo bioma e pelo clima; perto da água vira areia (alfa = terra nua).
+## Cor do chão no ponto: a relva do bioma e, perto da água, areia (alfa = quanto é terra nua).
 static func ground_color(terrain: WildsTerrain, x: float, z: float, height: float) -> Color:
+	var water: float = terrain.water_level_at(x, z)
+	var shore: float = 1.0 - smoothstep(0.0, SHORE_HEIGHT, height - water)
+	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
+
+	color.a = shore
+
+	return color
+
+
+## Cor da relva no ponto pelo bioma e pelo clima (não olha os rios: serve ao relevo distante).
+static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var lowland: Color = MEADOW_GRASS.lerp(FOREST_GRASS, terrain.forest_share(x, z))
 	var grass: Color = lowland.lerp(HIGHLAND_GRASS, terrain.highland_share(x, z))
 	var temperature: float = terrain.temperature_at(x, z)
-	var tint: Color = Color.WHITE.lerp(
-		WARM_TINT if temperature > 0.0 else COLD_TINT, absf(temperature)
-	)
-	var water: float = terrain.water_level_at(x, z)
-	var shore: float = 1.0 - smoothstep(0.0, SHORE_HEIGHT, height - water)
-	var color: Color = (grass * tint).lerp(SHORE_SAND, shore)
+	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
+	var color: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
 
-	color.a = shore
+	color.a = 0.0
 
 	return color
 

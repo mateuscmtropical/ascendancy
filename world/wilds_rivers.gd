@@ -32,6 +32,8 @@ const LAKE_RADIUS: Vector2 = Vector2(16.0, 30.0)
 const LAKE_GRID: float = 16.0
 const LAKE_DEPTH: float = 2.6
 const LAKE_WATER_BELOW_GROUND: float = 1.2
+## O rio começa a descer para o nível do lago a este múltiplo do alcance da bacia.
+const LAKE_APPROACH: float = 1.8
 ## Até onde o rio tira os morrinhos do terreno em volta (vale), em metros do eixo.
 const VALLEY_REACH: float = 42.0
 ## Margem: o terreno volta ao normal a este múltiplo da meia largura.
@@ -335,39 +337,63 @@ func _side_at(river: PackedVector3Array, step: int) -> Vector2:
 
 func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 	var last: int = river.size() - 1
-	var water: float = _water_at(river, 0)
 	var mouth: Vector2 = Vector2(river[last].x, river[last].z)
 	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
+	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
 	var lake_ground: float = _smooth_height.call(lake_center.x, lake_center.y)
-	var lake_water: float
-	var lake_bed: Vector3
+	var lake_water: float = minf(_water_at(river, last), lake_ground - LAKE_WATER_BELOW_GROUND)
+	var lake_bed: Vector3 = Vector3(lake_center.x, lake_water - LAKE_DEPTH, lake_center.y)
 	var mouth_side: Vector2 = _side_at(river, last)
+	var levels: PackedVector2Array = _levels_into_lake(
+		river, Vector3(lake_center.x, lake_water, lake_center.y), lake_radius
+	)
 
 	for step in last:
-		var next_water: float = minf(water, _water_at(river, step + 1))
-
 		_add_segment(
-			[river[step], river[step + 1]],
+			[_node_at(river, levels, step), _node_at(river, levels, step + 1)],
 			Vector2(half_width_at(step), half_width_at(step + 1)),
-			Vector2(water, next_water),
+			Vector2(levels[step].x, levels[step + 1].x),
 			[_side_at(river, step), _side_at(river, step + 1)]
 		)
-		water = next_water
 
-	lake_water = minf(water, lake_ground - LAKE_WATER_BELOW_GROUND)
-	lake_bed = Vector3(lake_center.x, lake_water - LAKE_DEPTH, lake_center.y)
 	_add_segment(
-		[river[last], lake_bed],
+		[_node_at(river, levels, last), lake_bed],
 		Vector2.ONE * half_width_at(last),
-		Vector2(water, lake_water),
+		Vector2(levels[last].x, lake_water),
 		[mouth_side, mouth_side]
 	)
 	_add_segment(
 		[lake_bed, lake_bed],
-		Vector2.ONE * lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share),
+		Vector2.ONE * lake_radius,
 		Vector2(lake_water, lake_water),
 		[Vector2.ZERO, Vector2.ZERO]
 	)
+
+
+func _node_at(river: PackedVector3Array, levels: PackedVector2Array, step: int) -> Vector3:
+	return Vector3(river[step].x, levels[step].y, river[step].z)
+
+
+## Água (x) e leito (y) de cada nó. A água nunca sobe rio abaixo e, ao chegar perto do lago
+## (lake: centro em x e z, nível da água em y), desce até o nível dele antes de entrar no espelho,
+## levando o leito junto: a fita do rio não fica pendurada acima da margem do lago.
+func _levels_into_lake(
+	river: PackedVector3Array, lake: Vector3, lake_radius: float
+) -> PackedVector2Array:
+	var levels: PackedVector2Array = PackedVector2Array()
+	var water: float = _water_at(river, 0)
+	var bed: float = river[0].y
+	var lake_reach: float = lake_radius * BANK_REACH
+
+	for step in river.size():
+		var distance: float = Vector2(river[step].x - lake.x, river[step].z - lake.z).length()
+		var arrival: float = 1.0 - smoothstep(lake_reach, lake_reach * LAKE_APPROACH, distance)
+
+		water = minf(water, lerpf(_water_at(river, step), lake.y, arrival))
+		bed = minf(minf(bed, river[step].y), water - _depth_at(step) * WATER_FILL)
+		levels.append(Vector2(water, bed))
+
+	return levels
 
 
 ## ends: os dois nós (x, leito, z); sides: o lado da margem em cada um.

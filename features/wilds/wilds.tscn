@@ -1,0 +1,81 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://features/wilds/wilds.gd" id="1_wilds"]
+[ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
+[ext_resource type="Script" path="res://features/sky/day_night_cycle.gd" id="3_day"]
+[ext_resource type="Script" path="res://features/wilds/wilds_streamer.gd" id="4_streamer"]
+[ext_resource type="Script" path="res://features/wilds/wilds_horizon.gd" id="5_horizon"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="6_player"]
+[ext_resource type="PackedScene" path="res://features/hub/fps_counter.tscn" id="7_fps"]
+[ext_resource type="PackedScene" path="res://features/ui/settings_menu.tscn" id="8_settings"]
+
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+process_mode = 2
+radiance_size = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.663, 0.784, 0.941, 1)
+ambient_light_sky_contribution = 0.75
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 1.4
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.05
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.78, 0.87, 0.95, 1)
+fog_density = 0.00042
+fog_sun_scatter = 0.2
+fog_aerial_perspective = 0.75
+fog_sky_affect = 0.15
+adjustment_enabled = true
+adjustment_saturation = 1.1
+
+[node name="Wilds" type="Node3D"]
+script = ExtResource("1_wilds")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.78, 1.248, 0)
+light_color = Color(1, 0.902, 0.769, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.22
+directional_shadow_split_3 = 0.5
+directional_shadow_max_distance = 140.0
+directional_shadow_fade_start = 0.85
+
+[node name="DayNight" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment")]
+script = ExtResource("3_day")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+cycle_minutes = 24.0
+start_time_of_day = 0.2
+
+[node name="Streamer" type="Node3D" parent="."]
+script = ExtResource("4_streamer")
+
+[node name="Horizon" type="MeshInstance3D" parent="."]
+script = ExtResource("5_horizon")
+
+[node name="Player" parent="." instance=ExtResource("6_player")]
+
+[node name="FpsCounter" parent="." instance=ExtResource("7_fps")]
+
+[node name="SettingsMenu" parent="." instance=ExtResource("8_settings")]

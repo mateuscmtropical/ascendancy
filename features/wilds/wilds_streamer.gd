@@ -1,0 +1,186 @@
+class_name WildsStreamer
+extends Node3D
+## Mantém carregados os pedaços do mundo gerado em volta de um nó (o jogador ou a câmera).
+## Os dados de cada pedaço são calculados fora da thread principal, um por vez (o relevo guarda
+## os rios já traçados e não é dividido entre threads); a thread principal só sobe para a cena no
+## máximo um pedaço pronto por quadro, então andar não engasga. Pedaço longe demais é solto.
+## Só os pedaços junto do foco têm colisão.
+
+signal chunk_loaded(chunk: WildsChunk, view: WildsChunkView)
+signal chunk_unloaded(coords: Vector2i)
+
+## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
+@export var view_radius: int = 6
+@export var solid_radius: int = 1
+## Folga, em pedaços, antes de soltar um pedaço que saiu do alcance (evita carregar e soltar
+## o mesmo pedaço quando o foco anda na divisa).
+@export var unload_margin: int = 1
+
+var terrain: WildsTerrain
+var focus: Node3D
+
+var _views: Dictionary[Vector2i, WildsChunkView] = {}
+var _pending: Array[Vector2i] = []
+var _focus_coords: Vector2i = Vector2i.MAX
+var _building_coords: Vector2i
+var _task: int = -1
+var _built: WildsChunk
+
+
+func _process(_delta: float) -> void:
+	var coords: Vector2i
+
+	if terrain == null or focus == null:
+		return
+
+	coords = WildsChunk.coords_of(focus.global_position.x, focus.global_position.z)
+
+	if coords != _focus_coords:
+		_focus_coords = coords
+		_plan_around(coords)
+
+	_collect_built_chunk()
+	_start_next_build()
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+
+
+## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
+func open_world(world_seed: int, floor_index: int = 0) -> void:
+	terrain = WildsTerrain.new(world_seed, floor_index)
+	WildsFlora.rules()
+
+
+## Carrega na hora, sem esperar, os pedaços em volta do ponto (os que têm colisão), para o
+## jogador já nascer com chão; o resto do alcance vem aos poucos.
+func load_around(spawn: Vector3) -> void:
+	var center: Vector2i = WildsChunk.coords_of(spawn.x, spawn.z)
+	var side: int = solid_radius * 2 + 1
+
+	_focus_coords = center
+
+	for offset in side * side:
+		@warning_ignore("integer_division")
+		var step: Vector2i = Vector2i(offset % side, offset / side) - Vector2i.ONE * solid_radius
+
+		_show_chunk(WildsChunkBuilder.build(terrain, center + step))
+
+	_plan_around(center)
+
+
+## Tudo o que cabe no alcance já está na cena (prints e medidas esperam por isto).
+func is_settled() -> bool:
+	return _pending.is_empty() and _task < 0
+
+
+## Quantos anéis de pedaços em volta do foco já estão inteiros na cena (o relevo distante abre o
+## furo dele só até aí).
+func complete_rings() -> int:
+	var rings: int = view_radius
+
+	for coords in _pending:
+		rings = mini(rings, _rings_from_focus(coords) - 1)
+
+	if _task >= 0:
+		rings = mini(rings, _rings_from_focus(_building_coords) - 1)
+
+	return maxi(rings, 0)
+
+
+func loaded_chunk_count() -> int:
+	return _views.size()
+
+
+## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
+func height_at(x: float, z: float) -> float:
+	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
+
+	return view.chunk.height_at(x, z) if view else NAN
+
+
+## Refaz a fila do que falta carregar (o mais perto primeiro), solta o que ficou longe e acerta
+## quem tem colisão.
+func _plan_around(center: Vector2i) -> void:
+	var side: int = view_radius * 2 + 1
+
+	_pending.clear()
+
+	for offset in side * side:
+		@warning_ignore("integer_division")
+		var coords: Vector2i = (
+			center + Vector2i(offset % side, offset / side) - Vector2i.ONE * view_radius
+		)
+
+		if not _views.has(coords) and not (_task >= 0 and coords == _building_coords):
+			_pending.append(coords)
+
+	_pending.sort_custom(_is_nearer_focus)
+
+	for coords: Vector2i in _views.keys():
+		_keep_or_drop(coords, center)
+
+
+func _rings_from_focus(coords: Vector2i) -> int:
+	var away: Vector2i = (coords - _focus_coords).abs()
+
+	return maxi(away.x, away.y)
+
+
+func _is_nearer_focus(first: Vector2i, second: Vector2i) -> bool:
+	return (first - _focus_coords).length_squared() > (second - _focus_coords).length_squared()
+
+
+func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
+	var away: Vector2i = (coords - center).abs()
+	var rings: int = maxi(away.x, away.y)
+
+	if rings > view_radius + unload_margin:
+		_views[coords].queue_free()
+		_views.erase(coords)
+		chunk_unloaded.emit(coords)
+
+		return
+
+	_views[coords].set_solid(rings <= solid_radius)
+
+
+func _start_next_build() -> void:
+	if _task >= 0 or _pending.is_empty():
+		return
+
+	_building_coords = _pending.pop_back()
+	_task = WorkerThreadPool.add_task(_build_in_background.bind(_building_coords))
+
+
+## Roda fora da thread principal: só toca no relevo e no pedaço novo.
+func _build_in_background(coords: Vector2i) -> void:
+	_built = WildsChunkBuilder.build(terrain, coords)
+
+
+func _collect_built_chunk() -> void:
+	var away: Vector2i
+
+	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+		return
+
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	away = (_built.coords - _focus_coords).abs()
+
+	if maxi(away.x, away.y) <= view_radius + unload_margin:
+		_show_chunk(_built)
+
+	_built = null
+
+
+func _show_chunk(chunk: WildsChunk) -> void:
+	var view: WildsChunkView = WildsChunkView.build(chunk)
+	var away: Vector2i = (chunk.coords - _focus_coords).abs()
+
+	_views[chunk.coords] = view
+	add_child(view)
+	view.set_solid(maxi(away.x, away.y) <= solid_radius)
+	chunk_loaded.emit(chunk, view)
