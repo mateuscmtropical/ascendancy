@@ -23,6 +23,9 @@ const EMBER_ENERGY: float = 0.12
 const NEAR_FADE: Vector2 = Vector2(6.0, 18.0)
 
 var _rocks: GPUParticles3D = GPUParticles3D.new()
+## Processo guardado da carga: mantém vivo o shader da partícula, que o play recompilava ao trocar
+## o processo e soltar o último material daquele jeito (MushroomCloud._shader_keepers).
+var _shader_keeper: ParticleProcessMaterial
 
 
 func _ready() -> void:
@@ -47,6 +50,8 @@ func _ready() -> void:
 	_rocks.emitting = false
 	_rocks.draw_pass_1 = rock
 	_rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shader_keeper = _process_for(1.0, 1.0)
+	_rocks.process_material = _shader_keeper
 	add_child(_rocks)
 
 
@@ -57,9 +62,16 @@ static func farthest_landing(radius: float) -> float:
 
 ## Arremessa os pedaços de uma bola de fogo de radius metros; pace estica o tempo todo.
 func play(radius: float, pace: float) -> void:
-	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
-	var flight: float = FLIGHT_SECONDS * pace
 	var reach: float = farthest_landing(radius)
+
+	_rocks.process_material = _process_for(radius, pace)
+	_rocks.lifetime = FLIGHT_SECONDS * pace
+	_rocks.visibility_aabb = FlipbookPuffs.reach_box(reach, reach)
+	_rocks.restart()
+
+
+func _process_for(radius: float, pace: float) -> ParticleProcessMaterial:
+	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
 
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	process.emission_sphere_radius = radius * LAUNCH_SHARE
@@ -79,7 +91,5 @@ func play(radius: float, pace: float) -> void:
 	process.particle_flag_rotate_y = true
 	process.angle_min = -180.0
 	process.angle_max = 180.0
-	_rocks.process_material = process
-	_rocks.lifetime = flight
-	_rocks.visibility_aabb = FlipbookPuffs.reach_box(reach, reach)
-	_rocks.restart()
+
+	return process
