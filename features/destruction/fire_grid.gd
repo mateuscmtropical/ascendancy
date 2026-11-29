@@ -122,8 +122,13 @@ func advance(seconds: float) -> void:
 	if not _kindling.is_empty():
 		_kindle()
 
+	# Um passo grande (teste, fogo adotado) também termina de acender: um lote por tique.
 	while _seconds_since_tick >= TICK_SECONDS:
 		_seconds_since_tick -= TICK_SECONDS
+
+		if not _kindling.is_empty():
+			_kindle()
+
 		_burn_one_tick()
 
 
