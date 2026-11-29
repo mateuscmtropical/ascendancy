@@ -324,7 +324,9 @@ DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood"
 
 
 BOOM_VARIANTS = 3
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840}
+# Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
+STRIKE_FALL = 0.24
+SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850}
 SLASH_VARIANTS = 3
 
 
@@ -356,6 +358,24 @@ def explosion_boom(variant: int) -> np.ndarray:
     rain = scattered(length, 26, 0.5, 3.6, stone_clack, generator)
 
     return normalized(fade_edges(0.8 * crack + 1.0 * punch + 0.9 * rumble + 0.45 * roar + 0.35 * rain, 0.001, 0.4))
+
+
+def explosion_strike() -> np.ndarray:
+    """Lava bolt falling from the sky on release (1.6 s): a hiss and a whistle diving in pitch for STRIKE_FALL
+    seconds, then a sharp electric crack with a deep thump and molten sizzling crackles fading out."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"])
+    seconds = 1.6
+    length = int(seconds * RATE)
+    fall = int(STRIKE_FALL * RATE)
+    progress = np.clip(timeline(seconds) / STRIKE_FALL, 0.0, 1.0)
+    dive = np.where(progress < 1.0, progress ** 2.0, 0.0)
+    hiss = shaped_noise(length, band(2500.0, 9000.0, 2.0), generator) * dive
+    whistle = sweep(2400.0, 260.0, seconds) * dive
+    crack = burst(length, 1800.0, 12000.0, 0.035, generator, fall)
+    thump = delayed(length, thud(seconds, 48.0, 0.35), fall)
+    sizzle = crackle(length, 60.0, 0.5, generator, fall)
+
+    return normalized(fade_edges(0.45 * hiss + 0.3 * whistle + 1.0 * crack + 0.9 * thump + 0.4 * sizzle, 0.01, 0.2))
 
 
 def fire_loop() -> np.ndarray:
@@ -593,6 +613,7 @@ SOUNDS = {
     **{f"{kind}_{variant}": (lambda kind=kind, variant=variant: destruction(kind, variant)) for kind in SEED_BY_DESTRUCTION for variant in range(1, DESTRUCTION_VARIANTS + 1)},
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_charge": explosion_charge,
+    "explosion_strike": explosion_strike,
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
     "cleave_charge": cleave_charge,
     "fire_loop": fire_loop,

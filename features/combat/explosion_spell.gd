@@ -27,8 +27,9 @@ const MAX_CAST_DISTANCE: float = 160.0
 const AIM_PITCH_NEAR: float = -0.45
 const AIM_PITCH_FAR: float = 0.35
 const AIM_PROBE_HEIGHT: float = 30.0
-## O instante de quase silêncio entre soltar e o estrondo.
-const HUSH_SECONDS: float = 0.28
+## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
+## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
+const HUSH_SECONDS: float = 0.4
 const BASE_RADIUS: float = 1.6
 const RADIUS_PER_ROOT_ENERGY: float = 0.25
 ## Altura do centro da explosão acima do chão.
@@ -47,6 +48,7 @@ const CASTER_SAFE_RADIUS: float = 4.0
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
+const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.wav")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
@@ -110,7 +112,7 @@ func begin_charge() -> void:
 	charge_started.emit()
 
 
-## Solta a carga: curta demais apaga; senão dispara no alvo depois do instante de silêncio.
+## Solta a carga: curta demais apaga; senão o raio de lava cai no alvo e dispara a explosão.
 func release() -> void:
 	var target: Vector3 = aim_point()
 	var energy: float = energy_for(charge_seconds)
@@ -130,6 +132,9 @@ func release() -> void:
 		return
 
 	released.emit(energy)
+	effect.global_position = target
+	effect.play_strike(energy, HUSH_SECONDS)
+	Destruction.play_sound_at(STRIKE_SOUND, target, energy, self)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
 
