@@ -1,8 +1,8 @@
 class_name Hub
 extends Node3D
 ## Primeiro andar: vila inicial no centro cercada pelo mundo gerado (WildsStreamer, WildsHorizon,
-## WildsFaunaKeeper, WildsGrass, WildsScars), com escolha de personagem, jogo em terceira pessoa
-## ou tour (--cinematic).
+## WildsFaunaKeeper, WildsGrass, WildsFarTrees, WildsScars), com escolha de personagem, jogo em
+## terceira pessoa ou tour (--cinematic).
 ## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
 ## --ruins começa no campo de ruínas destrutíveis (testar golpes e magias); --seed=N escolhe a
 ## semente do mundo gerado em volta da vila.
@@ -37,6 +37,7 @@ var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
+var _far_trees: WildsFarTrees = WildsFarTrees.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
 var _scars: WildsScars = WildsScars.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
@@ -143,7 +144,7 @@ func show_scenery() -> void:
 
 ## O mundo gerado em volta do foco já está todo carregado na cena.
 func is_settled() -> bool:
-	return _streamer.is_settled() and _horizon.is_settled()
+	return _streamer.is_settled() and _horizon.is_settled() and _far_trees.is_settled()
 
 
 ## Pula o céu para uma hora do dia (vídeo, tour); o relógio continua andando dali.
@@ -177,6 +178,10 @@ func _open_wilds() -> void:
 	_grass.streamer = _streamer
 	_grass.clearing = clearing
 	add_child(_grass)
+	_far_trees.name = "FarTrees"
+	_far_trees.streamer = _streamer
+	_far_trees.horizon = _horizon
+	add_child(_far_trees)
 	_select_camera.far = Wilds.CAMERA_FAR
 	_see_far(_player)
 
