@@ -2,8 +2,8 @@ extends Node3D
 ## Explosão no mundo gerado vista da câmera do jogador (atrás do ombro): prints e vídeo da cratera,
 ## do queimado e do fogo no chão de cratera (WildsScars). O relógio começa quando o mundo em volta
 ## termina de carregar.
-## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto] [--pitch=graus] (auto: o rumo em
-## que o alvo cai no campo mais aberto e plano)
+## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto|forest] [--pitch=graus] (auto: o
+## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] o mesmo com o corte; [--scar=t,raio da bola de fogo] só abre
 ## um chão de cratera intacto no alvo (conferir a emenda); [--view=player|side|edge,...] câmera
@@ -12,7 +12,8 @@ extends Node3D
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
 ## [--hide-ui]; [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo
-## do sarar de um chão de cratera da carga cheia, e fecha.
+## do sarar de um chão de cratera da carga cheia, e fecha; [--frames] imprime no fim os quadros
+## mais lentos (ms entre um quadro e outro) depois que o mundo assentou.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -32,6 +33,11 @@ const SPELL_NODES: Dictionary[String, String] = {
 
 var _arguments: Dictionary[String, String] = {}
 var _target: Vector3
+## Duração de cada quadro (ms) e o instante dele (s desde o mundo assentar), com --frames.
+var _frame_times: PackedFloat32Array = PackedFloat32Array()
+var _frame_moments: PackedFloat32Array = PackedFloat32Array()
+var _timing_since_usec: int = 0
+var _last_frame_usec: int = 0
 
 @onready var _wilds: Wilds = $Wilds
 @onready var _player: PlayerController = $Wilds/Player
@@ -47,6 +53,16 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_usec()
+
+	if _timing_since_usec > 0:
+		_frame_times.append((now - _last_frame_usec) / 1000.0)
+		_frame_moments.append((now - _timing_since_usec) / 1000000.0)
+
+	_last_frame_usec = now
+
+
 func _read_arguments() -> void:
 	for argument in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.split("=", true, 1)
@@ -60,8 +76,8 @@ func _aim_player() -> void:
 	var model: Node3D = _player.get_node("CharacterModel")
 
 	yaw_node.rotation.y = (
-		_open_yaw()
-		if _arguments.get("--yaw") == "auto"
+		_open_yaw(_arguments.get("--yaw") == "forest")
+		if _arguments.get("--yaw") in ["auto", "forest"]
 		else deg_to_rad(_arguments.get("--yaw", "0").to_float())
 	)
 	# O modelo olha para +Z e a câmera para -Z: de costas para a câmera, a mira fica à frente dela.
@@ -72,9 +88,9 @@ func _aim_player() -> void:
 		_hide_interface()
 
 
-## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata, chão mais plano,
-## fica mais abaixo do jogador e sem água no caminho (a cratera aparece por inteiro).
-func _open_yaw() -> float:
+## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata (ou mais, com
+## wants_forest), chão mais plano, fica mais abaixo do jogador e sem água no caminho.
+func _open_yaw(wants_forest: bool) -> float:
 	var terrain: WildsTerrain = _wilds.streamer.terrain
 	var best_yaw: float = 0.0
 	var best_score: float = -INF
@@ -89,7 +105,7 @@ func _open_yaw() -> float:
 		)
 		var score: float = (
 			terrain.normal_at(spot.x, spot.z).y
-			- terrain.forest_share(spot.x, spot.z) * 2.0
+			- terrain.forest_share(spot.x, spot.z) * (-4.0 if wants_forest else 2.0)
 			+ clampf(drop, -4.0, 4.0) * 0.25
 			- (WATER_PENALTY if _crosses_water(terrain, spot) else 0.0)
 		)
@@ -123,6 +139,9 @@ func _run() -> void:
 	print("TARGET ", _target)
 	clock = get_tree().create_timer(3600.0)
 
+	if _arguments.has("--frames"):
+		_timing_since_usec = Time.get_ticks_usec()
+
 	if _arguments.has("--measure"):
 		_measure()
 		get_tree().quit()
@@ -143,47 +162,77 @@ func _run() -> void:
 	elif _arguments.has("--record"):
 		await get_tree().create_timer(_arguments["--record"].to_float()).timeout
 
+	if _arguments.has("--frames"):
+		_print_slowest_frames()
+
 	get_tree().quit()
+
+
+## Os quadros mais lentos desde que o mundo assentou e quantos passaram de 20 ms.
+func _print_slowest_frames() -> void:
+	var order: Array = range(_frame_times.size())
+	var over_budget: int = (
+		Array(_frame_times).filter(func(ms: float) -> bool: return ms > 20.0).size()
+	)
+
+	order.sort_custom(
+		func(first: int, second: int) -> bool: return _frame_times[first] > _frame_times[second]
+	)
+	print("FRAMES count=%d over20=%d" % [_frame_times.size(), over_budget])
+
+	for index: int in order.slice(0, 8):
+		print("FRAME %.1f ms at %.2f s" % [_frame_times[index], _frame_moments[index]])
 
 
 func _measure() -> void:
 	var fireball: float = ExplosionEffect.STRONG_RADIUS
 	var started: int = Time.get_ticks_usec()
-	var scar: WildsScar = _scars._scar_for(_target, fireball)
-	var opened: int = Time.get_ticks_usec()
+	var scar: WildsScar
 
-	scar.ground.dig_crater(
+	_scars.prepare_blast(_target, fireball)
+	scar = _scars._scar_at(_target)
+	print("MEASURE side=%.0f create=%.1f ms" % [scar.rect.size.x, _since_ms(started)])
+	_print_slowest_job("open")
+	_scars.dig_crater(
 		_target,
 		fireball * ExplosionSpell.CRATER_SHARE,
 		fireball * ExplosionSpell.CRATER_DEPTH_SHARE
 	)
-
-	var dug: int = Time.get_ticks_usec()
-
-	scar.ground.scorch(_target, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
-
-	var scorched: int = Time.get_ticks_usec()
-
-	scar._conform_flora()
-
-	var conformed: int = Time.get_ticks_usec()
-
+	_scars.scorch(_target, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+	_scars.ignite(_target, fireball * ExplosionSpell.FIRE_SHARE)
+	_print_slowest_job("blast")
+	started = Time.get_ticks_usec()
+	scar.fire.advance(0.0)
+	print("MEASURE kindle=%.1f ms" % _since_ms(started))
 	scar.ground._begin_heal()
+	started = Time.get_ticks_usec()
 	scar.ground._apply_heal_step(0.5)
+	print("MEASURE heal_step=%.1f ms" % _since_ms(started))
 
-	print(
-		(
-			"MEASURE side=%.0f open=%.1f dig=%.1f scorch=%.1f flora=%.1f heal_step=%.1f ms"
-			% [
-				scar.rect.size.x,
-				(opened - started) / 1000.0,
-				(dug - opened) / 1000.0,
-				(scorched - dug) / 1000.0,
-				(conformed - scorched) / 1000.0,
-				(Time.get_ticks_usec() - conformed) / 1000.0,
-			]
-		)
-	)
+
+## Faz a fila do WildsScars uma tarefa por vez e imprime a mais lenta e o total.
+func _print_slowest_job(label: String) -> void:
+	var slowest: float = 0.0
+	var total: float = 0.0
+	var count: int = 0
+
+	while not _scars._jobs.is_empty():
+		var job_name: String = _scars._jobs._jobs[0].get_method()
+		var started: int = Time.get_ticks_usec()
+		var elapsed: float
+
+		_scars._jobs.run(0)
+		elapsed = _since_ms(started)
+		slowest = maxf(slowest, elapsed)
+		total += elapsed
+		count += 1
+		print("MEASURE job %s %.1f ms" % [job_name, elapsed])
+
+	print("MEASURE %s jobs=%d slowest=%.1f total=%.1f ms" % [label, count, slowest, total])
+
+
+func _since_ms(started: int) -> float:
+	return (Time.get_ticks_usec() - started) / 1000.0
 
 
 func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
@@ -202,6 +251,7 @@ func _open_scar_later(values: PackedFloat64Array) -> void:
 	await get_tree().create_timer(values[0]).timeout
 
 	scar = _scars._scar_for(_target, values[1])
+	_scars.flush_jobs()
 	print("SCAR ", scar.rect if scar else Rect2())
 
 

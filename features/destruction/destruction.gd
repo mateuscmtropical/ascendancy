@@ -72,6 +72,9 @@ const SHAKE_REACH: float = 160.0
 const SHAKE_SPEED: float = 340.0
 const REGROW_SECONDS: float = 60.0
 const RESTORABLE_GROUP: StringName = &"restorable"
+## Quem quebra por conta própria o que não é BreakablePiece (as plantas do mundo gerado): recebe
+## cada impacto em take_world_impact(impact, context).
+const WORLD_IMPACT_GROUP: StringName = &"world_impact"
 
 static var _knock_voices: int = 0
 static var _loose_pieces: Array[BreakablePiece] = []
@@ -84,6 +87,8 @@ static func strike(impact: Impact, context: Node3D) -> int:
 	var broken: Array[BreakablePiece] = []
 	var loudest_hit: BreakablePiece = null
 	var loudest_energy: float = 0.0
+
+	context.get_tree().call_group(WORLD_IMPACT_GROUP, &"take_world_impact", impact, context)
 
 	for piece in pieces:
 		var energy: float = piece.energy_from(impact)

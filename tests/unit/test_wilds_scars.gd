@@ -82,7 +82,9 @@ func test_chunk_collision_sinks_under_a_scar_and_comes_back() -> void:
 	var before: float = chunk.collision_heights[sample]
 	var scar: WildsScar = _blast_at(_spawn)
 
-	assert_almost_eq(chunk.collision_heights[sample], before - WildsScars.COLLISION_DROP, 0.001)
+	assert_almost_eq(
+		chunk.collision_heights[sample], before - WildsScarCollision.COLLISION_DROP, 0.001
+	)
 
 	scar.ground.restore()
 
@@ -105,11 +107,12 @@ func test_a_reloaded_chunk_gets_the_sunk_collision_and_burnt_plants_again() -> v
 	_streamer.chunk_unloaded.emit(coords)
 	_streamer.add_child(fresh)
 	_streamer.chunk_loaded.emit(fresh.chunk, fresh)
+	_scars.flush_jobs()
 	flora = scar.flora_of(coords)
 	burnable = _burnt_plant(flora, scar.ground)
 
 	assert_almost_eq(
-		fresh.chunk.collision_heights[sample], original - WildsScars.COLLISION_DROP, 0.001
+		fresh.chunk.collision_heights[sample], original - WildsScarCollision.COLLISION_DROP, 0.001
 	)
 	assert_gt(flora.plant_count(), 0, "as plantas do pedaço novo ficam com o chão")
 	assert_gt(burnable, -1, "há relva queimada embaixo")
@@ -165,8 +168,52 @@ func test_a_fixed_blast_ground_keeps_its_own_area() -> void:
 func test_the_scar_fire_is_ready_for_the_spell_and_spares_water() -> void:
 	var scar: WildsScar = _blast_at(_spawn)
 
-	assert_true(scar.fire.is_in_group(&"fire_grid"), "a magia acende o fogo do chão novo")
+	assert_true(_scars.is_in_group(&"fire_grid"), "a magia acende o fogo pelo WildsScars")
+	assert_false(scar.fire.is_in_group(&"fire_grid"), "e não direto, antes da cratera")
 	assert_false(scar.fire.has_fuel_at.call(_spawn + Vector3(1.0e6, 0.0, 0.0)))
+
+
+func test_the_fire_waits_for_the_crater_and_reports_when_it_dies() -> void:
+	var fireball: float = ExplosionEffect.STRONG_RADIUS
+	var scar: WildsScar
+	var watcher: Dictionary = {"died": false}
+
+	_scars.prepare_blast(_spawn, fireball)
+	scar = _scars._scar_at(_spawn)
+	_scars.dig_crater(_spawn, fireball * ExplosionSpell.CRATER_SHARE, 1.0)
+	_scars.scorch(_spawn, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+	_scars.ignite(_spawn, fireball * ExplosionSpell.FIRE_SHARE)
+	_scars.fire_died.connect(func() -> void: watcher["died"] = true)
+
+	assert_null(scar.get_parent(), "nada pesado no quadro da explosão")
+	assert_gt(_scars.burning_cell_count(), 0, "o fogo pedido conta como aceso para o som")
+
+	_scars.flush_jobs()
+
+	assert_false(scar.fire.is_burning_at(_spawn), "o meio da cratera já queimado não pega")
+	assert_gt(scar.fire.burning_cell_count(), 0, "a grama em volta pega")
+
+	scar.fire.restore()
+
+	assert_true(watcher["died"], "avisa quando o último fogo apaga")
+
+
+func test_the_open_and_the_blast_run_in_short_steps() -> void:
+	var fireball: float = ExplosionEffect.STRONG_RADIUS
+	var slowest_usec: int = 0
+
+	_scars.prepare_blast(_spawn, fireball)
+	_scars.dig_crater(_spawn, fireball * ExplosionSpell.CRATER_SHARE, 1.0)
+	_scars.scorch(_spawn, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+
+	while not _scars._jobs.is_empty():
+		var started: int = Time.get_ticks_usec()
+
+		_scars._jobs.run(0)
+		slowest_usec = maxi(slowest_usec, Time.get_ticks_usec() - started)
+
+	# Folga para máquina lenta e teste sem otimização: o quadro de verdade é medido no print.
+	assert_lt(slowest_usec, 30000, "nenhuma tarefa da fila passa de alguns ms")
 
 
 ## O raio do mundo (WORLD_LAYER, o mesmo do corte e de onde se pisa) bate no fundo da cratera.
@@ -243,6 +290,30 @@ func test_no_scar_next_to_the_ground_of_a_fixed_scene() -> void:
 	assert_eq(_hub_blast_at(in_the_fields).scars().size(), 0, "nem nas lavouras")
 
 
+func test_a_blast_near_town_opens_a_scar_that_stays_out_of_the_footprint() -> void:
+	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
+	var near_wall: Vector3 = Vector3(city.position.x - 6.0, 0.0, city.get_center().y)
+	var scars: WildsScars = _hub_blast_at(near_wall)
+	var scar: WildsScar = scars._scar_at(near_wall)
+	var inside: Vector3 = Vector3(city.position.x + 1.0, 0.0, near_wall.z)
+	var chunk: WildsChunk = scars.streamer.chunk_at(inside.x, inside.z)
+	var sample: int = _collision_sample(chunk, inside)
+	var original: float = (
+		WildsChunkBuilder.build(scars.streamer.terrain, chunk.coords).collision_heights[sample]
+	)
+
+	assert_eq(scars.scars().size(), 1, "abre chão mesmo encostando na pegada")
+	assert_true(scar.rect.has_point(Vector2(inside.x, inside.z)), "o chão entra na pegada")
+	assert_almost_eq(chunk.collision_heights[sample], original, 0.001, "lá a colisão não afunda")
+	assert_almost_eq(
+		scar.ground.height_at(inside) - scars.streamer.height_at(inside.x, inside.z),
+		0.0,
+		0.01,
+		"a cratera encolhe e não chega na pegada"
+	)
+	assert_false(scar.fire.has_fuel_at.call(inside), "nem o fogo")
+
+
 func test_a_blast_in_the_hub_ring_opens_a_scar_matching_the_ground() -> void:
 	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
 	var out_west: Vector3 = Vector3(city.position.x - 80.0, 0.0, city.get_center().y)
@@ -268,6 +339,7 @@ func _hub_blast_at(center: Vector3) -> WildsScars:
 	add_child_autoqfree(scars)
 	streamer.load_around(center)
 	scars.dig_crater(center, FIREBALL * ExplosionSpell.CRATER_SHARE, 0.5)
+	scars.flush_jobs()
 
 	return scars
 
@@ -277,6 +349,7 @@ func _blast_at(center: Vector3) -> WildsScar:
 
 	_scars.dig_crater(center, radius, FIREBALL * ExplosionSpell.CRATER_DEPTH_SHARE)
 	_scars.scorch(center, FIREBALL * ExplosionSpell.SCORCH_SHARE, 1.0)
+	_scars.flush_jobs()
 
 	return _scars._scar_at(center)
 

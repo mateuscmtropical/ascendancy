@@ -8,6 +8,9 @@ var heights: PackedFloat32Array
 var spacing: float
 var samples_per_side: int
 
+## Altura em cada metro inteiro (a grade da colisão do BlastGround), feita na primeira vez.
+var _cell_heights: PackedFloat32Array = PackedFloat32Array()
+
 
 func _init(grid_heights: PackedFloat32Array, grid_spacing: float, per_side: int) -> void:
 	heights = grid_heights
@@ -29,6 +32,23 @@ func height_at(meters: Vector2) -> float:
 		lerpf(heights[far], heights[far + 1], blend.x),
 		blend.y
 	)
+
+
+## Alturas nos metros inteiros de um quadrado de cells_per_side por lado (a colisão do
+## BlastGround), guardadas: refazer a colisão a cada cratera só soma o estrago por cima.
+@warning_ignore("integer_division")
+func cell_heights(cells_per_side: int) -> PackedFloat32Array:
+	if _cell_heights.size() == cells_per_side * cells_per_side:
+		return _cell_heights
+
+	_cell_heights.resize(cells_per_side * cells_per_side)
+
+	for cell_index in _cell_heights.size():
+		var cell: Vector2 = Vector2(cell_index % cells_per_side, cell_index / cells_per_side)
+
+		_cell_heights[cell_index] = height_at(cell)
+
+	return _cell_heights
 
 
 ## Altura mais baixa (x) e mais alta (y), contando o zero do nó.

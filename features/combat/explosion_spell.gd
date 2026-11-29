@@ -151,6 +151,7 @@ func release() -> void:
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS)
 	Destruction.play_sound_at(STRIKE_SOUND, target, energy, self)
+	_prepare_ground(target, energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
 
@@ -241,6 +242,14 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	blasted.emit(impact)
 
 
+## Avisa o chão que precisa se preparar (o do mundo gerado abre o chão de cratera aos poucos)
+## enquanto o raio de lava cai.
+func _prepare_ground(target: Vector3, energy: float) -> void:
+	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
+		if ground.has_method(&"prepare_blast"):
+			ground.prepare_blast(target, ExplosionEffect.blast_radius_of(energy))
+
+
 ## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
 func _prewarm() -> void:
 	var effect: Node3D = EffectPrewarm.warm(EFFECT_SCENE, self)
@@ -262,8 +271,9 @@ func _scorch_pieces(target: Vector3, radius: float) -> void:
 		piece.scorch((1.0 - distance / radius) * SOOT_STRENGTH)
 
 
-## Estalo do fogo no lugar da explosão, até a grade inteira apagar.
-func _play_fire_sound(target: Vector3, fire: FireGrid) -> void:
+## Estalo do fogo no lugar da explosão, até a grade (FireGrid ou quem faz as vezes dela, como o
+## WildsScars) avisar que apagou.
+func _play_fire_sound(target: Vector3, fire: Node) -> void:
 	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 	player.stream = FIRE_SOUND

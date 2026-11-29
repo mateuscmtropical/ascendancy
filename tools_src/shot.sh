@@ -39,4 +39,4 @@ CFG
 trap 'rm -f override.cfg' EXIT
 
 timeout 120 "$GODOT" --path . --screen 0 --audio-driver Dummy "$SCENE" \
-	-- --shot-out="$OUTPUT" $CAMERA_ARGUMENT "${EXTRA_ARGUMENTS[@]}" 2>&1 | grep -E "SHOT|ERROR" | grep -vE "$NOISE" || true
+	-- --shot-out="$OUTPUT" $CAMERA_ARGUMENT "${EXTRA_ARGUMENTS[@]}" 2>&1 | grep -E "SHOT|FRAME|MEASURE|ERROR" | grep -vE "$NOISE" || true
