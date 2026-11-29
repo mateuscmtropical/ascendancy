@@ -59,6 +59,15 @@ uniform float orbit_flatness : hint_range(0.1, 1.5) = 0.85;
 // mais lá embaixo, onde o chapéu engole a coluna quente.
 uniform float underside_shade : hint_range(0.0, 1.0) = 1.0;
 uniform float underside_heat : hint_range(0.0, 1.0) = 0.0;
+// Cel: em quantas faixas a luz da fumaça e a cor do fogo se quebram (0 = contínuo), como o resto do
+// jogo; a borda de cada faixa é macia. A sombra da fumaça puxa para shadow_tint, nunca para cinza.
+uniform float light_bands = 3.0;
+uniform float fire_bands = 4.0;
+uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
+// Névoa própria, mais rala que a da cena: a nuvem é enorme e a névoa normal comia metade dela a
+// 400 m, deixando tudo lavado.
+uniform float haze_density = 0.0003;
+uniform vec3 haze_color : source_color = vec3(0.8, 0.87, 0.95);
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 instance uniform float age = 0.0;
@@ -104,6 +113,18 @@ vec3 cap_puff_center(vec4 placement, float phase) {
 
 	return outward * (placement.b + reach * cos(phase))
 			+ vec3(0.0, reach * sin(phase) * orbit_flatness, 0.0);
+}
+
+
+// Quebra value (0..1) em bands faixas com a borda macia; bands < 1 deixa como está.
+float banded(float value, float bands) {
+	float scaled = value * bands;
+
+	if (bands < 1.0) {
+		return value;
+	}
+
+	return clamp((floor(scaled) + smoothstep(0.4, 0.6, fract(scaled))) / bands, 0.0, 1.0);
 }
 
 
@@ -194,13 +215,16 @@ void fragment() {
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
 	vec3 smoke = texture(smoke_ramp, vec2(life, 0.5)).rgb;
-	vec3 flame = texture(fire_ramp, vec2(fire, 0.5)).rgb;
+	vec3 flame = texture(fire_ramp, vec2(banded(fire, fire_bands), 0.5)).rgb;
+	float haze = 1.0 - exp(-length(VERTEX) * haze_density);
 
 	baked_light = vec3(lit_from_top, lit_from_side, packed.a);
 	// Onde o fogo ainda arde a fumaça não aparece: só brilha.
 	ALBEDO = smoke * (1.0 - fire) * mix(underside_shade, 1.0, crown);
 	EMISSION = flame * fire * fire_energy;
-	AO = mix(1.0, mix(0.3, 1.0, lit_from_top), relief_depth) * mix(underside_shade, 1.0, crown);
+	AO = mix(1.0, mix(0.3, 1.0, banded(lit_from_top, light_bands)), relief_depth)
+			* mix(underside_shade, 1.0, crown);
+	FOG = vec4(haze_color, haze);
 	ALPHA = clamp(max(cover * density, fire * body), 0.0, 1.0)
 			* fade
 			* smoothstep(0.0, depth_fade_distance, behind)
@@ -218,6 +242,7 @@ void light() {
 	float through = (1.0 - baked_light.z) * clamp(-LIGHT.z, 0.0, 1.0) * back_light;
 
 	relief = mix(relief, other_side, from_other_side * 0.8);
-	relief = mix(0.7, relief, relief_depth);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (relief + through) * light_gain / PI;
+	relief = banded(mix(0.7, relief, relief_depth), light_bands);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * mix(shadow_tint * 0.35, vec3(1.0), relief + through)
+			* light_gain / PI;
 }
