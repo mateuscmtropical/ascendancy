@@ -83,7 +83,7 @@ func test_mouse_motion_while_open_lights_slice_without_turning_camera() -> void:
 	_send_mouse_motion(Vector2(40.0, 240.0))
 	await get_tree().process_frame
 
-	assert_eq(_wheel.selected_index, 1, "pointing down lights the second slice")
+	assert_eq(_wheel.selected_index, 1, "pointing down and right lights the second slice")
 	assert_eq(
 		_camera_yaw.global_rotation,
 		rotation_before,
@@ -138,7 +138,7 @@ func test_full_charge_waits_for_click_release_on_explosion_and_cleave() -> void:
 
 	await _open_wheel_with_input()
 
-	_send_mouse_motion(Vector2(0.0, SpellWheel.AIM_REACH))
+	_send_mouse_motion(Vector2(0.866, 0.5) * SpellWheel.AIM_REACH)
 	await get_tree().process_frame
 	_send_left_click(true)
 	_send_wheel_action(false)
