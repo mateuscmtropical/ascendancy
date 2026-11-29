@@ -19,6 +19,9 @@ const float ALPHA_FLOOR = 0.04;
 // quad muito achatado). CELL_MARGIN é meio texel desse mip num quadro de 256 pixels.
 const float COARSEST_MIP = 3.0;
 const float CELL_MARGIN = 0.016;
+// Faixa da borda do quad em que a nuvem some: a simulação encosta na parede do domínio e, sem
+// isso, o recorte reto do quadro aparece como um cartão no céu.
+const float EDGE_FEATHER = 0.14;
 
 uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
 // Cor da fumaça pela idade (0 = recém-nascida, 1 = no fim) e do fogo pelo calor (0 = frio).
@@ -207,7 +210,10 @@ void fragment() {
 	// Desfaz das beiradas finas para dentro, mas macio: a borda da erosão é larga e o miolo
 	// também vai ficando ralo.
 	// O render deixa um resto de névoa quase invisível no quadro todo: abaixo do piso não há nuvem.
-	float body = packed.a * smoothstep(ALPHA_FLOOR, ALPHA_FLOOR * 4.0, packed.a);
+	vec2 edge_distance = min(UV, 1.0 - UV);
+	float edge = smoothstep(0.0, EDGE_FEATHER, edge_distance.x)
+			* smoothstep(0.0, EDGE_FEATHER, edge_distance.y);
+	float body = packed.a * smoothstep(ALPHA_FLOOR, ALPHA_FLOOR * 4.0, packed.a) * edge;
 	float cover = body
 			* smoothstep(erosion - dissolve_softness, erosion + dissolve_softness, packed.a + 0.001)
 			* (1.0 - erosion * erosion);

@@ -14,7 +14,7 @@ extends Node3D
 
 ## Raio da bola de fogo, em metros; todo o resto é medido em raios dela.
 const WEAK_FIREBALL_RADIUS: float = 6.0
-const STRONG_FIREBALL_RADIUS: float = 60.0
+const STRONG_FIREBALL_RADIUS: float = 70.0
 ## A explosão fraca passa depressa; a cheia dura CLOUD_SECONDS.
 const WEAK_PACE: float = 0.45
 const STRONG_PACE: float = 1.0
