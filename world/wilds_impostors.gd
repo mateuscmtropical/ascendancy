@@ -8,7 +8,7 @@ extends RefCounted
 const ATLAS_PATH: String = "res://art/wilds/tree_impostors.png"
 const METRICS_PATH: String = "res://art/wilds/tree_impostors.json"
 const ATLAS_COLUMNS: int = 4
-const ATLAS_ROWS: int = 3
+const ATLAS_ROWS: int = 4
 const CELL_PIXELS: int = 256
 ## Faixa em metros onde o impostor aparece (cruza com o sumiço da árvore real em 280..320 m).
 const FADE_IN_START: float = 265.0
@@ -26,7 +26,7 @@ const NEAR_RING_END: float = 800.0
 const MID_RING_END: float = 1600.0
 const RING_STRIDES: PackedInt32Array = [1, 2, 4]
 const RING_SCALE_BOOSTS: PackedFloat32Array = [1.0, 1.18, 1.35]
-## Ordem das espécies de árvore no atlas (índice = célula 0..10 em 4 colunas x 3 linhas).
+## Ordem das espécies de árvore no atlas (índice = célula 0..13 em 4 colunas x 4 linhas).
 const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_ROUND,
 	WildsFlora.Kind.BROADLEAF_TALL,
@@ -39,6 +39,9 @@ const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.PINE_FULL,
 	WildsFlora.Kind.PINE_SLIM,
 	WildsFlora.Kind.PALM,
+	WildsFlora.Kind.BROADLEAF_FULL,
+	WildsFlora.Kind.BROADLEAF_WIDE,
+	WildsFlora.Kind.PINE_MEDIUM,
 ]
 const SLOT_BY_KIND: Dictionary[WildsFlora.Kind, int] = {
 	WildsFlora.Kind.BROADLEAF_ROUND: 0,
@@ -52,6 +55,9 @@ const SLOT_BY_KIND: Dictionary[WildsFlora.Kind, int] = {
 	WildsFlora.Kind.PINE_FULL: 8,
 	WildsFlora.Kind.PINE_SLIM: 9,
 	WildsFlora.Kind.PALM: 10,
+	WildsFlora.Kind.BROADLEAF_FULL: 11,
+	WildsFlora.Kind.BROADLEAF_WIDE: 12,
+	WildsFlora.Kind.PINE_MEDIUM: 13,
 }
 ## Métricas padrão (x = lado em metros da célula quadrada, y = deslocamento da base em metros)
 ## caso o json gerado pelo baker ainda não exista.
@@ -67,6 +73,9 @@ const DEFAULT_METRICS_BY_KIND: Dictionary[WildsFlora.Kind, Vector2] = {
 	WildsFlora.Kind.PINE_FULL: Vector2(11.5, -0.2),
 	WildsFlora.Kind.PINE_SLIM: Vector2(11.5, -0.2),
 	WildsFlora.Kind.PALM: Vector2(10.5, -0.2),
+	WildsFlora.Kind.BROADLEAF_FULL: Vector2(9.5, -0.2),
+	WildsFlora.Kind.BROADLEAF_WIDE: Vector2(9.5, -0.2),
+	WildsFlora.Kind.PINE_MEDIUM: Vector2(11.0, -0.2),
 }
 
 static var _cached_metrics: Dictionary[WildsFlora.Kind, Vector2] = {}

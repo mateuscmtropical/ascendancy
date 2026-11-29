@@ -5,10 +5,11 @@ extends Node3D
 ## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
 ## `--reel=spell`: a magia de explosão com carga curta, média e cheia; `--reel=cleave`: o corte no
 ## muro, no morro e no chalé; `--reel=aim`: o corte e a bola de fogo pela roda de magias, com a
-## mira no meio da tela e a câmera do jogo virada para o alvo (o corpo vira junto). Nas magias a
-## carga e o disparo são vistos pela câmera do jogo, atrás do ombro, e o estrago depois por uma
-## câmera aberta. Com `--shot-out=` (tools_src/shot.sh) a cena ganha um ShotCapture: prints nos
-## instantes de `--shot-times`.
+## mira no meio da tela e a câmera do jogo virada para o alvo (o corpo vira junto);
+## `--reel=showcase`: arrancar e parar andando, trotando e correndo, e cada magia com som. Nas
+## magias a carga e o disparo são vistos pela câmera do jogo, atrás do ombro, e o estrago depois
+## por uma câmera aberta. Com `--shot-out=` (tools_src/shot.sh) a cena ganha um ShotCapture: prints
+## nos instantes de `--shot-times`.
 ## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
 ## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
@@ -31,6 +32,8 @@ const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const PUNCH: UnarmedFighter.Attack = UnarmedFighter.Attack.PUNCH
 const KICK: UnarmedFighter.Attack = UnarmedFighter.Attack.KICK
 const RUN_ON: Array[StringName] = [&"move_forward"]
+const WALK_ON: Array[StringName] = [&"move_forward", &"walk"]
+const SPRINT_ON: Array[StringName] = [&"move_forward", &"sprint"]
 const STAND: Array[StringName] = []
 const MOVE_ACTIONS: Array[StringName] = [&"move_forward", &"walk", &"sprint"]
 const LEAD_IN_SECONDS: float = 1.0
@@ -236,7 +239,46 @@ const AIM_TIMELINE: Array[Dictionary] = [
 	{"at": 19.7, "cue": Cue.WHEEL_RELEASE, "value": null},
 	{"at": 23.0, "cue": Cue.QUIT, "value": null},
 ]
+## De costas para o morro, campo livre à frente para arrancar e parar.
+const OPEN_FIELD_SPOT: Array = ["RuinsField/SlicedHill", Vector3(0, 0, 13.5), Vector3(0, 0, 40)]
+const SHOWCASE_TIMELINE: Array[Dictionary] = [
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
+	{"at": 0.0, "cue": Cue.PLACE, "value": OPEN_FIELD_SPOT},
+	{"at": 0.0, "cue": Cue.CAPTION, "value": "Andando: arranca e para"},
+	{"at": 0.8, "cue": Cue.MOVE, "value": WALK_ON},
+	{"at": 3.0, "cue": Cue.MOVE, "value": STAND},
+	{"at": 4.6, "cue": Cue.PLACE, "value": OPEN_FIELD_SPOT},
+	{"at": 4.6, "cue": Cue.CAPTION, "value": "Trotando"},
+	{"at": 5.2, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 6.8, "cue": Cue.MOVE, "value": STAND},
+	{"at": 8.6, "cue": Cue.PLACE, "value": OPEN_FIELD_SPOT},
+	{"at": 8.6, "cue": Cue.CAPTION, "value": "Correndo"},
+	{"at": 9.2, "cue": Cue.MOVE, "value": SPRINT_ON},
+	{"at": 10.4, "cue": Cue.MOVE, "value": STAND},
+	{"at": 12.4, "cue": Cue.PLACE, "value": COTTAGE_CAST_SPOT},
+	{
+		"at": 12.4,
+		"cue": Cue.CAPTION,
+		"value": "Explosão, carga cheia: raio de lava e estrondo a 45 m"
+	},
+	{"at": 13.0, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
+	{"at": 15.5, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
+	{"at": 22.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
+	{"at": 22.0, "cue": Cue.AIM, "value": Vector2(0.0, -0.1)},
+	{"at": 22.0, "cue": Cue.CAPTION, "value": "Corte, carga cheia"},
+	{"at": 22.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
+	{"at": 24.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
+	{"at": 25.6, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 29.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
+	{"at": 29.0, "cue": Cue.PLACE, "value": TEMPLE_CAST_SPOT},
+	{"at": 29.0, "cue": Cue.AIM, "value": Vector2(0.0, -0.06)},
+	{"at": 29.0, "cue": Cue.CAPTION, "value": "Bola de fogo, carga cheia"},
+	{"at": 29.5, "cue": Cue.WHEEL_CHARGE, "value": FIREBALL_SLICE},
+	{"at": 31.4, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 36.0, "cue": Cue.QUIT, "value": null},
+]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {
+	"showcase": SHOWCASE_TIMELINE,
 	"aim": AIM_TIMELINE,
 	"cleave": CLEAVE_TIMELINE,
 	"spell": SPELL_TIMELINE,

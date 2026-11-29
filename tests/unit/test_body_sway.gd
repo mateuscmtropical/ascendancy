@@ -22,17 +22,18 @@ func test_speeding_up_leans_forward_and_cruising_stands_back_up() -> void:
 	assert_almost_eq(_sway.lean.x, 0.0, 0.003, "upright again at steady speed")
 
 
-func test_braking_leans_back_and_settles_past_upright() -> void:
+func test_braking_leans_back_less_and_stands_up_without_rocking_forward() -> void:
 	var furthest_forward: float
 
 	_advance(-FORWARD, 0.25)
 
-	assert_lt(_sway.lean.x, -0.05, "leans back against the brake")
+	assert_lt(_sway.lean.x, -0.03, "leans back against the brake")
+	assert_gt(_sway.lean.x, -BodySway.MAX_LEAN * 0.6, "less than it leans into a start")
 
 	furthest_forward = _advance(Vector2.ZERO, 1.5)
 
-	assert_gt(furthest_forward, 0.002, "swings a little past upright before settling")
-	assert_lt(furthest_forward, BodySway.MAX_LEAN * 0.4, "but only a little")
+	assert_lt(furthest_forward, 0.001, "never swings past upright (no back-and-forth)")
+	assert_almost_eq(_sway.lean.x, 0.0, 0.003, "upright again")
 
 
 func test_swerving_left_leans_left() -> void:
