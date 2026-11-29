@@ -2,49 +2,66 @@ class_name WildsScarFlora
 extends RefCounted
 ## As plantas de um pedaço do mundo gerado que ficam em cima de um chão de cratera (WildsScar):
 ## acompanham a altura do chão (afundam na cratera, sobem na borda), as que queimam (relva, flor,
-## moita) somem onde o chão queimou, e restore() devolve todas como eram. Cada planta é uma
-## instância de um MultiMesh do WildsChunkContent; aqui só se guarda o índice e a original.
+## moita) somem onde o chão queimou, e restore() devolve todas como estão de verdade (a base do
+## WildsChunkContent: planta quebrada continua quebrada). Cada planta é uma instância de um
+## MultiMesh do WildsChunkContent; aqui só se guarda o grupo, o índice e a altura do chão embaixo.
 
 ## Queimado do chão (0..1) a partir do qual a planta que queima some.
 const HIDDEN_BURN: float = 0.08
 ## Lado das caixas em que as plantas ficam separadas, para o fogo achar só as de perto.
 const BIN_SIZE: float = 2.0
-const NEAR_REACH: float = 1.5
+## Alcance da queima de uma célula de fogo (FireGrid: 0,9 da célula de 1 m) mais a folga do ruído.
+const NEAR_REACH: float = 1.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+const ORIGIN_X: int = 3
+const ORIGIN_Z: int = 11
 const HIDDEN_BASIS: Basis = Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
+var _content: WildsChunkContent
 var _chunk_origin: Vector3
-var _multimeshes: Array[MultiMesh] = []
+var _groups: Array[MultiMeshInstance3D] = []
+var _keys: PackedInt32Array = PackedInt32Array()
 var _instance_indices: PackedInt32Array = PackedInt32Array()
-var _originals: Array[Transform3D] = []
-## Como cada planta está agora (o MultiMesh não devolve o que recebeu em todo renderizador).
-var _placed: Array[Transform3D] = []
 var _burns: Array[bool] = []
 ## Altura do chão do pedaço embaixo de cada planta, antes de qualquer cratera.
 var _resting_heights: PackedFloat32Array = PackedFloat32Array()
 var _bins: Dictionary[Vector2i, Array] = {}
 
 
-## Guarda as plantas dos grupos (MultiMeshInstance3D -> queima?) do pedaço que caem em area.
-func _init(groups: Dictionary[MultiMeshInstance3D, bool], chunk: WildsChunk, area: Rect2) -> void:
-	_chunk_origin = chunk.origin()
+## Guarda as plantas do conteúdo de um pedaço que caem em area (lê os dados do pedaço, não o
+## MultiMesh: ler o buffer de volta da placa de vídeo engasga).
+func _init(content: WildsChunkContent, area: Rect2) -> void:
+	var groups: Dictionary[MultiMeshInstance3D, bool] = content.flora_groups()
+
+	_content = content
+	_chunk_origin = content.chunk().origin()
 
 	for group in groups:
-		_track_group(group.multimesh, groups[group], chunk, area)
+		_track_group(group, groups[group], area)
 
 
 func plant_count() -> int:
-	return _originals.size()
+	return _groups.size()
 
 
 ## Põe cada planta na altura do chão e esconde as que queimaram.
 func conform(ground: BlastGround) -> void:
-	for entry in _originals.size():
+	conform_part(ground, Vector2i(0, 1))
+
+
+## O mesmo para a parte part.x de part.y partes iguais das plantas (o acerto em vários quadros).
+@warning_ignore("integer_division")
+func conform_part(ground: BlastGround, part: Vector2i) -> void:
+	var first: int = _groups.size() * part.x / part.y
+	var last: int = _groups.size() * (part.x + 1) / part.y
+
+	for entry in range(first, last):
 		_conform_entry(ground, entry)
 
 
-## O mesmo, só para as plantas perto do ponto (uma célula de fogo que pegou).
-func conform_near(ground: BlastGround, world_point: Vector3) -> void:
+## Esconde as plantas que queimam perto do ponto (uma célula de fogo que pegou) onde o chão
+## queimou; o fogo não mexe na altura, então as outras ficam como estão.
+func burn_near(ground: BlastGround, world_point: Vector3) -> void:
 	var first: Vector2i = _bin_of(world_point - Vector3.ONE * NEAR_REACH)
 	var last: Vector2i = _bin_of(world_point + Vector3.ONE * NEAR_REACH)
 	var span: Vector2i = last - first + Vector2i.ONE
@@ -53,21 +70,21 @@ func conform_near(ground: BlastGround, world_point: Vector3) -> void:
 		@warning_ignore("integer_division")
 		var bin: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
 
-		_conform_entries(ground, _bins.get(bin, []))
+		_burn_entries(ground, _bins.get(bin, []))
 
 
-## Todas as plantas de volta como o pedaço as fez.
+## Todas as plantas de volta como estão de verdade.
 func restore() -> void:
-	for entry in _originals.size():
-		_place(entry, _originals[entry])
+	for entry in _groups.size():
+		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
 
 
 func is_hidden(entry: int) -> bool:
-	return _placed[entry].basis == HIDDEN_BASIS
+	return _placed_of(entry).basis == HIDDEN_BASIS
 
 
 func height_of(entry: int) -> float:
-	return _placed[entry].origin.y
+	return _placed_of(entry).origin.y
 
 
 func burns(entry: int) -> bool:
@@ -75,77 +92,71 @@ func burns(entry: int) -> bool:
 
 
 func spot_of(entry: int) -> Vector3:
-	return _world_spot(entry)
+	return _chunk_origin + _base_of(entry).origin
 
 
-func _track_group(multimesh: MultiMesh, burns: bool, chunk: WildsChunk, area: Rect2) -> void:
-	var buffer: PackedFloat32Array = multimesh.buffer
+@warning_ignore("integer_division")
+func _track_group(group: MultiMeshInstance3D, burns: bool, area: Rect2) -> void:
+	var key: int = _content.key_of(group)
+	var buffer: PackedFloat32Array = _content.chunk().flora[key]
+	var corner: Vector2 = Vector2(_chunk_origin.x, _chunk_origin.z)
 
-	for instance_index in multimesh.instance_count:
-		var local: Transform3D = _transform_in(buffer, instance_index * FLOATS)
-		var world: Vector3 = _chunk_origin + local.origin
+	for instance_index in buffer.size() / FLOATS:
+		var offset: int = instance_index * FLOATS
+		var spot: Vector2 = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
 
-		if not area.has_point(Vector2(world.x, world.z)):
-			continue
-
-		_add_entry(multimesh, instance_index, local, burns, chunk)
+		if area.has_point(spot):
+			_add_entry(group, key, instance_index, burns, spot)
 
 
 func _add_entry(
-	multimesh: MultiMesh, instance_index: int, local: Transform3D, burns: bool, chunk: WildsChunk
+	group: MultiMeshInstance3D, key: int, instance_index: int, burns: bool, spot: Vector2
 ) -> void:
-	var world: Vector3 = _chunk_origin + local.origin
-	var bin: Vector2i = _bin_of(world)
+	var bin: Vector2i = _bin_of(Vector3(spot.x, 0.0, spot.y))
 
 	if not _bins.has(bin):
 		_bins[bin] = []
 
-	_bins[bin].append(_originals.size())
-	_multimeshes.append(multimesh)
+	_bins[bin].append(_groups.size())
+	_groups.append(group)
+	_keys.append(key)
 	_instance_indices.append(instance_index)
-	_originals.append(local)
-	_placed.append(local)
 	_burns.append(burns)
-	_resting_heights.append(chunk.height_at(world.x, world.z))
+	_resting_heights.append(_content.chunk().height_at(spot.x, spot.y))
 
 
-func _conform_entries(ground: BlastGround, entries: Array) -> void:
+func _burn_entries(ground: BlastGround, entries: Array) -> void:
 	for entry: int in entries:
-		_conform_entry(ground, entry)
+		var placed: Transform3D = _placed_of(entry)
+
+		if not _burns[entry] or placed.basis == HIDDEN_BASIS:
+			continue
+
+		if ground.burn_at(spot_of(entry)) > HIDDEN_BURN:
+			placed.basis = HIDDEN_BASIS
+			_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
 ## A planta é guardada nas coordenadas do pedaço; a altura (y) já é a do mundo e o pedaço fica no
 ## y zero, então o ponto do mundo só soma o canto do pedaço em x e z.
 func _conform_entry(ground: BlastGround, entry: int) -> void:
-	var placed: Transform3D = _originals[entry]
-	var world: Vector3 = _world_spot(entry)
+	var placed: Transform3D = _base_of(entry)
+	var world: Vector3 = _chunk_origin + placed.origin
 
 	if _burns[entry] and ground.burn_at(world) > HIDDEN_BURN:
 		placed.basis = HIDDEN_BASIS
 	else:
 		placed.origin.y += ground.height_at(world) - _resting_heights[entry]
 
-	_place(entry, placed)
+	_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
-func _place(entry: int, placed: Transform3D) -> void:
-	_placed[entry] = placed
-	_multimeshes[entry].set_instance_transform(_instance_indices[entry], placed)
+func _base_of(entry: int) -> Transform3D:
+	return _content.base_transform(_keys[entry], _instance_indices[entry])
 
 
-## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
-func _transform_in(buffer: PackedFloat32Array, offset: int) -> Transform3D:
-	var basis: Basis = Basis(
-		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
-		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
-		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
-	)
-
-	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
-
-
-func _world_spot(entry: int) -> Vector3:
-	return _chunk_origin + _originals[entry].origin
+func _placed_of(entry: int) -> Transform3D:
+	return _content.placed_transform(_groups[entry], _instance_indices[entry])
 
 
 func _bin_of(world_point: Vector3) -> Vector2i:

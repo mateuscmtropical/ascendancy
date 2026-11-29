@@ -2,9 +2,9 @@ class_name WildsScar
 extends Node3D
 ## Um chão de cratera no mundo gerado, no lugar do chão dos pedaços dentro de rect: o BlastGround
 ## (com o relevo e a cor dos pedaços por baixo, para a emenda não aparecer), o fogo dele
-## (FireGrid, no grupo `fire_grid` para a magia acender) e as plantas dos pedaços em cima, que
-## afundam e queimam com ele (WildsScarFlora, uma por pedaço); a grama alta (WildsGrass) lê o
-## estrago dele direto das texturas. Quem cria, junta e solta é o WildsScars.
+## (FireGrid; a magia acende pelo WildsScars, que espera a cratera ficar pronta) e as plantas dos
+## pedaços em cima, que afundam e queimam com ele (WildsScarFlora, uma por pedaço); a grama alta
+## (WildsGrass) lê o estrago dele direto das texturas. Quem cria, junta e solta é o WildsScars.
 
 signal healed(scar: WildsScar)
 
@@ -20,6 +20,8 @@ var ground: BlastGround = BlastGround.new()
 var fire: FireGrid = FireGrid.new()
 ## Último estrago (Time.get_ticks_msec): quando faltar lugar, sai o chão quieto há mais tempo.
 var last_damage_msec: int = 0
+## Clareira das cenas fixas (null sem ela): dentro da pegada o chão não aparece nem pega fogo.
+var town: WildsClearing
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 var _views: Dictionary[Vector2i, WildsChunkView]
@@ -57,22 +59,40 @@ static func create(area: Rect2, views: Dictionary[Vector2i, WildsChunkView]) -> 
 	return scar
 
 
+## Chão de cratera de uma célula só, para aquecer shaders e partículas na carga da fase.
+static func for_prewarm() -> WildsScar:
+	var scar: WildsScar = WildsScar.new()
+	var colors: Image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
+
+	scar._lay_out(Rect2(0.0, 0.0, CELL, CELL), PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), colors)
+
+	return scar
+
+
 func _ready() -> void:
 	add_child(ground)
 	fire.ground = ground
 	fire.has_fuel_at = _is_dry_at
 	add_child(fire)
-	fire.add_to_group(&"fire_grid")
-	fire.cell_ignited.connect(_conform_flora_near)
+	fire.cell_ignited.connect(_burn_flora_near)
 	ground.healed.connect(_on_ground_healed)
 
 
-## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar).
-func track_flora(view: WildsChunkView) -> void:
-	var flora: WildsScarFlora = WildsScarFlora.new(view.content().flora_groups(), view.chunk, rect)
+## Não aparece nem pega fogo na pegada das cenas fixas da clareira (WildsTownEdge).
+func stay_out_of(clearing: WildsClearing) -> void:
+	town = clearing
+	ground.surface_material.set_shader_parameter(
+		&"town_rects", WildsTownEdge.shader_rects(clearing)
+	)
+	ground.surface_material.set_shader_parameter(
+		&"town_rect_count", WildsTownEdge.shader_rect_count(clearing)
+	)
 
-	_flora_by_chunk[view.chunk.coords] = flora
-	flora.conform(ground)
+
+## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar); quem
+## chama acerta a altura delas depois (conform_chunk_flora).
+func track_flora(view: WildsChunkView) -> void:
+	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.new(view.content(), rect)
 
 
 ## O pedaço saiu da cena: as plantas dele vão junto.
@@ -84,15 +104,37 @@ func flora_of(coords: Vector2i) -> WildsScarFlora:
 	return _flora_by_chunk.get(coords)
 
 
-## Acerta as plantas com o chão no fim do quadro (cratera e queimado chegam juntos).
-func conform_flora_soon() -> void:
+## Marca as plantas para acertar com o chão; devolve se não estavam marcadas (quem chama põe o
+## acerto na fila uma vez só).
+func mark_flora_dirty() -> bool:
+	var was_dirty: bool = _is_flora_dirty
+
 	last_damage_msec = Time.get_ticks_msec()
-
-	if _is_flora_dirty:
-		return
-
 	_is_flora_dirty = true
-	_conform_flora.call_deferred()
+
+	return not was_dirty
+
+
+## Pedaços com plantas em cima deste chão; tira a marca de acerto (cada um vai ser acertado).
+func take_dirty_flora() -> Array[Vector2i]:
+	var chunks: Array[Vector2i] = []
+
+	_is_flora_dirty = false
+	chunks.assign(_flora_by_chunk.keys())
+
+	return chunks
+
+
+## Quantas plantas do pedaço este chão leva (0 se nenhuma).
+func plant_count_of(coords: Vector2i) -> int:
+	return _flora_by_chunk[coords].plant_count() if _flora_by_chunk.has(coords) else 0
+
+
+## Põe as plantas de um pedaço (a parte part.x de part.y) na altura do chão e esconde as
+## queimadas.
+func conform_chunk_flora(coords: Vector2i, part: Vector2i = Vector2i(0, 1)) -> void:
+	if is_inside_tree() and _flora_by_chunk.has(coords):
+		_flora_by_chunk[coords].conform_part(ground, part)
 
 
 ## Devolve as plantas como eram (o chão vai sair).
@@ -124,27 +166,19 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	)
 
 
-func _conform_flora() -> void:
-	_is_flora_dirty = false
-
-	# Juntado num chão maior ou recolhido antes do fim do quadro: as plantas já voltaram.
-	if not is_inside_tree():
-		return
-
+func _burn_flora_near(world_point: Vector3) -> void:
 	for coords in _flora_by_chunk:
-		_flora_by_chunk[coords].conform(ground)
+		_flora_by_chunk[coords].burn_near(ground, world_point)
 
 
-func _conform_flora_near(world_point: Vector3) -> void:
-	for coords in _flora_by_chunk:
-		_flora_by_chunk[coords].conform_near(ground, world_point)
-
-
-## Água e areia molhada da margem não pegam fogo.
+## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.
 func _is_dry_at(world_point: Vector3) -> bool:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(world_point.x, world_point.z))
+	var is_in_town: bool = WildsTownEdge.contains(town, Vector2(world_point.x, world_point.z))
 
-	return view != null and not view.chunk.is_wet_at(world_point.x, world_point.z)
+	return (
+		view != null and not is_in_town and not view.chunk.is_wet_at(world_point.x, world_point.z)
+	)
 
 
 func _on_ground_healed() -> void:

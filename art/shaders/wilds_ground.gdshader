@@ -11,6 +11,9 @@ uniform float hole_radius = 0.0;
 // Furos (x mínimo, z mínimo, x máximo, z máximo); só os cutout_count primeiros valem.
 uniform vec4 cutout_rects[8];
 uniform int cutout_count = 0;
+// Pegada das cenas fixas: lá dentro o chão dos pedaços nunca fura (o chão de cratera não aparece).
+uniform vec4 town_rects[4];
+uniform int town_rect_count = 0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -36,6 +39,19 @@ bool is_cut_out(vec2 point) {
 }
 
 
+// Pegada das cenas fixas (WildsScars._show_town_rects): só os town_rect_count primeiros valem.
+bool is_in_town(vec2 point) {
+	for (int index = 0; index < town_rect_count; index++) {
+		vec4 rect = town_rects[index];
+
+		if (all(greaterThan(point, rect.xy)) && all(lessThan(point, rect.zw))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+
 void fragment() {
 	float camera_distance = length(world_position - CAMERA_POSITION_WORLD);
 
@@ -43,7 +59,7 @@ void fragment() {
 		discard;
 	}
 
-	if (is_cut_out(world_position.xz)) {
+	if (is_cut_out(world_position.xz) && !is_in_town(world_position.xz)) {
 		discard;
 	}
 

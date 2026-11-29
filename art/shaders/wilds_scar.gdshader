@@ -2,11 +2,14 @@ shader_type spatial;
 // Chão de cratera no mundo gerado (WildsScars): o BlastGround com a cor do chão dos pedaços por
 // baixo do queimado, para a emenda com o chão em volta não aparecer. A cor do bioma vem de
 // base_color_texture, um texel por vértice dos pedaços (a mesma grade de base_height_texture).
+// Na pegada das cenas fixas (town_rects) ele não aparece: lá fica o chão da cena.
 
 #include "res://art/shaders/blast_ground_layers.gdshaderinc"
 #include "res://art/shaders/wilds_ground_color.gdshaderinc"
 
 uniform sampler2D base_color_texture : repeat_disable, filter_linear;
+uniform vec4 town_rects[4];
+uniform int town_rect_count = 0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -22,7 +25,23 @@ void vertex() {
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
+// Pegada das cenas fixas (WildsScars._show_town_rects): só os town_rect_count primeiros valem.
+bool is_in_town(vec2 point) {
+	for (int index = 0; index < town_rect_count; index++) {
+		vec4 rect = town_rects[index];
+
+		if (all(greaterThan(point, rect.xy)) && all(lessThan(point, rect.zw))) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void fragment() {
+	if (is_in_town(world_position.xz)) {
+		discard;
+	}
+
 	vec2 mask = texture(mask_texture, sample_uv).rg;
 	vec4 ground_color = texture(base_color_texture, base_uv);
 	vec3 grass = wilds_ground_albedo(
