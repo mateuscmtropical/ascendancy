@@ -24,6 +24,8 @@ var vertices: PackedVector3Array = PackedVector3Array()
 var normals: PackedVector3Array = PackedVector3Array()
 ## Cor do chão por vértice; o alfa é quanto ali é terra nua (margem de rio, areia) em vez de relva.
 var colors: PackedColorArray = PackedColorArray()
+## Marcação de estrada por vértice (1 = estrada de terra, sem grama; 0 = chão normal).
+var roads: PackedByteArray = PackedByteArray()
 var indices: PackedInt32Array = PackedInt32Array()
 var water_vertices: PackedVector3Array = PackedVector3Array()
 var water_indices: PackedInt32Array = PackedInt32Array()

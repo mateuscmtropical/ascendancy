@@ -165,6 +165,21 @@ func is_area_hidden(area: Rect2) -> bool:
 	return clearing != null and clearing.is_area_hidden(area)
 
 
+## Fração da densidade normal de flora no ponto (0 perto da vila, sobe até 1 no fim do anel).
+func flora_share(x: float, z: float, start_distance: float) -> float:
+	return 1.0 if clearing == null else clearing.flora_share(x, z, start_distance)
+
+
+## Participação de estrada de terra no ponto (0 fora, 1 no miolo da pista).
+func road_share_at(x: float, z: float) -> float:
+	return 0.0 if clearing == null else clearing.road_share(x, z)
+
+
+## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
+func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
+	return clearing != null and clearing.is_road(x, z, extra_margin)
+
+
 func _raw_smooth_height(x: float, z: float) -> float:
 	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
 

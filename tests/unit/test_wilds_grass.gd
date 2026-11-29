@@ -67,7 +67,6 @@ func _sloped_chunk() -> WildsChunk:
 	var chunk: WildsChunk = WildsChunk.new(Vector2i.ZERO)
 	var side: int = WildsChunk.SAMPLES_PER_SIDE
 
-
 	for index in side * side:
 		var x: float = (index % side) * WildsChunk.CELL
 
@@ -91,3 +90,54 @@ func test_no_grass_on_town_ground_but_grass_in_the_blend_ring() -> void:
 	assert_true(grass._is_town_ground(Vector2(city.end.x + 1.0, city.get_center().y)))
 	assert_false(grass._is_town_ground(Vector2(city.position.x - 20.0, city.get_center().y)))
 	assert_false(grass._is_town_tile(Vector2(city.position.x - 40.0, city.get_center().y)))
+
+
+func test_no_grass_tufts_spawn_on_road_vertices() -> void:
+	var clearing: WildsClearing = WildsClearing.hub_default()
+	var terrain: WildsTerrain = WildsTerrain.new(SEED, 0, clearing)
+	var chunk: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-3, -1))
+	var grass: WildsGrass = WildsGrass.new()
+	var tile_coords: Vector2i = Vector2i(-9, -4)
+	var corner: Vector2 = Vector2(tile_coords) * WildsGrass.TILE_SIZE
+	var samples: Dictionary
+	var accepts: PackedByteArray
+	var buffer: PackedFloat32Array
+	var road_vertices: int = 0
+	var road_accepted: int = 0
+	var tufts_on_road: int = 0
+	var first: Vector2i = Vector2i(
+		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
+	)
+
+	grass.world_seed = SEED
+	grass.clearing = clearing
+	add_child_autofree(grass)
+	samples = grass._tile_samples(chunk, corner)
+	accepts = samples["accepts"]
+	buffer = grass._tuft_buffer(tile_coords, corner, samples, true)
+
+	for index in WildsGrass.SAMPLES_PER_TILE * WildsGrass.SAMPLES_PER_TILE:
+		@warning_ignore("integer_division")
+		var local: Vector2i = Vector2i(
+			index % WildsGrass.SAMPLES_PER_TILE, index / WildsGrass.SAMPLES_PER_TILE
+		)
+		var sample: Vector2i = first + local
+		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
+
+		if chunk.roads[vertex] > 0:
+			road_vertices += 1
+			road_accepted += int(accepts[index] > 0)
+
+	for offset in range(0, buffer.size(), GrassCover.FLOATS_PER_INSTANCE):
+		var local_spot: Vector2 = Vector2(buffer[offset + 3], buffer[offset + 11])
+		var grid: Vector2 = local_spot / WildsChunk.CELL
+		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, WildsGrass.CELLS_PER_TILE)
+		var sample: Vector2i = first + nearest
+		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
+
+		tufts_on_road += int(chunk.roads[vertex] > 0)
+
+	assert_gt(road_vertices, 0, "o ladrilho cruza a estrada oeste")
+	assert_eq(road_accepted, 0, "nenhum vértice de estrada aceita grama")
+	assert_gt(buffer.size(), 0, "a grama continua nascendo dos lados da estrada")
+	assert_eq(tufts_on_road, 0, "nenhum tufo de grama nasce sobre vértice de estrada")
