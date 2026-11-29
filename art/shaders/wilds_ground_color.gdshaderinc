@@ -24,6 +24,10 @@ uniform vec2 grass_streak_direction = vec2(0.8, 0.6);
 uniform float far_grass_from = 44.0;
 uniform float far_grass_to = 66.0;
 uniform float far_grass_strength : hint_range(0.0, 1.0) = 0.65;
+// Faixa em metros do microdetalhe próximo (grãos de terra, pontinhos e micro-relevo).
+uniform float near_detail_from = 10.0;
+uniform float near_detail_to = 18.0;
+uniform float near_detail_strength : hint_range(0.0, 1.0) = 0.85;
 // y da normal: acima de rock_slope_start é relva, abaixo de rock_slope_full é rocha.
 uniform float rock_slope_start = 0.8;
 uniform float rock_slope_full = 0.62;
@@ -73,6 +77,22 @@ vec3 far_grass_color(
 }
 
 
+// Microdetalhe de perto (~15 m): grãos de solo entre tufos, pontinhos claros/escuros e leve
+// sombreamento direcional de micro-relevo; some com a distância para manter o fundo limpo.
+vec3 apply_near_detail(vec3 base_color, vec2 world_xz, float camera_distance, float grass_mask) {
+	float near_fade = (1.0 - smoothstep(near_detail_from, near_detail_to, camera_distance)) * near_detail_strength;
+	float micro_a = texture(detail_noise, world_xz * 1.15).r;
+	float micro_b = texture(detail_noise, rotate_plane(world_xz, 1.1) * 2.65 + vec2(0.41, 0.73)).r;
+	float micro_slope = texture(detail_noise, world_xz * 1.15 + vec2(0.06, 0.04)).r - micro_a;
+	float soil_speck = smoothstep(0.62, 0.84, micro_a * 0.6 + micro_b * 0.4) * near_fade * grass_mask;
+	float fleck = mix(1.0, mix(0.84, 1.16, smoothstep(0.2, 0.8, micro_b)), near_fade * 0.72);
+	float relief = clamp(1.0 + micro_slope * 0.85 * near_fade, 0.85, 1.15);
+	vec3 detailed = mix(base_color, bare_soil_color * 0.72, soil_speck * 0.42);
+
+	return detailed * fleck * relief;
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
 // road_mask: 1 na estrada (UV.x do pedaço). camera_distance: metros até a câmera.
 vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask, float camera_distance) {
@@ -102,8 +122,10 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask
 	vec3 meadow = mix(painted_meadow, distant_grass, far_grass_fade * far_grass_strength);
 	vec3 ground = mix(meadow, bare_soil_color * (0.85 + 0.3 * fine), bare_patch * (1.0 - far_grass_fade * 0.4));
 	vec3 road_ground = biome_color * mix(0.86, 1.12, fine * 0.65 + mid_mottle * 0.35);
+	float grass_mask = (1.0 - road_weight) * (1.0 - ground_color.a) * (1.0 - steepness);
 
 	ground = mix(ground, road_ground, road_weight);
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
-	return mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
+	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
+	return apply_near_detail(ground, world_xz, camera_distance, grass_mask);
 }

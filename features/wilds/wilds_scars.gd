@@ -28,6 +28,8 @@ const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_groun
 @export var streamer: WildsStreamer
 ## Grama alta do mundo gerado (null sem ela).
 var grass: WildsGrass
+## Detalhe miúdo próximo ao jogador (null sem ele).
+var clutter: WildsNearClutter
 
 ## Quem fica de fora do queimado e do fogo (a conjuradora) e a folga em volta, como no BlastGround.
 var keep_clear_of: Node3D
@@ -161,6 +163,9 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 	if grass:
 		grass.lay_on_ground(scar.rect, scar.ground)
 
+	if clutter:
+		clutter.exclude_scar(scar.rect)
+
 	scar.last_damage_msec = Time.get_ticks_msec()
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
 	_make_room(scar)
@@ -178,6 +183,9 @@ func _close_scar(scar: WildsScar) -> void:
 
 	if grass:
 		grass.lift_off_ground(scar.rect)
+
+	if clutter:
+		clutter.restore_scar(scar.rect)
 
 	scar.restore_flora()
 	scar.fire.restore()
