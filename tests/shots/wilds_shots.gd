@@ -1,7 +1,7 @@
 extends Node3D
 ## Prints, vídeo e medida de fps do mundo gerado (features/wilds), sem jogador no controle.
 ## Argumentos (depois de --): [--seed=N] [--max-quality]
-## [--view=spawn|river|lake|forest|highland|horizon|sky|animals|aerial]
+## [--view=spawn|river|lake|forest|highland|horizon|sky|closeup|animals|aerial]
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
 ## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
@@ -239,6 +239,7 @@ func _find_views(terrain: WildsTerrain) -> void:
 	_views["highland"] = _eye_at(terrain, highland, spawn, 14.0)
 	_views["horizon"] = _eye_at(terrain, spawn, highland, 40.0)
 	_views["sky"] = _sky_view(terrain, spawn)
+	_views["closeup"] = _closeup_view(terrain, spawn)
 	_views["aerial"] = (
 		Transform3D(Basis.IDENTITY, spawn + Vector3(AERIAL_BACK, AERIAL_HEIGHT, AERIAL_BACK))
 		. looking_at(spawn)
@@ -268,6 +269,43 @@ func _sky_view(terrain: WildsTerrain, spawn: Vector3) -> Transform3D:
 	var target: Vector3 = eye + Vector3(look_xz.x, 0.32, look_xz.y) * 100.0
 
 	return Transform3D(Basis.IDENTITY, eye).looking_at(target)
+
+
+## Vista de perto (~1,2 m de altura) olhando uma mancha de flores a 3 m de distância.
+func _closeup_view(terrain: WildsTerrain, spawn: Vector3) -> Transform3D:
+	var grass: WildsGrass = _wilds.grass()
+	var patch_spot: Vector3 = _find_flower_patch(terrain, grass, spawn)
+	var eye_offset: Vector3 = Vector3(2.1, 0.0, 2.1)
+	var eye_x: float = patch_spot.x + eye_offset.x
+	var eye_z: float = patch_spot.z + eye_offset.z
+	var eye: Vector3 = Vector3(eye_x, terrain.height_at(eye_x, eye_z) + 1.2, eye_z)
+	var target: Vector3 = Vector3(
+		patch_spot.x, terrain.height_at(patch_spot.x, patch_spot.z) + 0.42, patch_spot.z
+	)
+
+	return Transform3D(Basis.IDENTITY, eye).looking_at(target)
+
+
+func _find_flower_patch(terrain: WildsTerrain, grass: WildsGrass, origin: Vector3) -> Vector3:
+	var fallback: Vector3 = origin
+
+	for attempt in SEARCH_ATTEMPTS:
+		var step: Vector2 = Vector2.from_angle(attempt * SEARCH_TURN) * sqrt(attempt) * 5.0
+		var spot: Vector2 = Vector2(origin.x, origin.z) + step
+		var is_flat: bool = terrain.normal_at(spot.x, spot.y).y >= 0.9
+		var is_dry: bool = terrain.water_level_at(spot.x, spot.y) == WildsRivers.NO_WATER
+		var is_meadow: bool = terrain.biome_at(spot.x, spot.y) == WildsTerrain.Biome.MEADOW
+		var is_patch: bool = grass.is_in_flower_patch(spot.x, spot.y)
+
+		if not (is_flat and is_dry and is_meadow and is_patch):
+			continue
+
+		fallback = Vector3(spot.x, 0.0, spot.y)
+
+		if grass.field_kind_at(spot.x, spot.y) == WildsGrass.FieldKind.MIXED:
+			return fallback
+
+	return fallback
 
 
 func _eye_from_argument(text: String) -> Transform3D:

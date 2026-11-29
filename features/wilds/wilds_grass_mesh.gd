@@ -1,0 +1,176 @@
+class_name WildsGrassMesh
+extends RefCounted
+## Malha procedural dos tufos de grama e flores silvestres do mundo gerado (WildsGrass).
+## Mantém o mesmo tamanho base do GrassCover, mas acrescenta:
+## - índice da lâmina em COLOR.a (variação de cor e folhas secas amareladas dentro da moita);
+## - caule fino visível sob a flor (COLOR.b = 1);
+## - cabeça de flor levemente em taça com 20 segmentos de borda para o shader esculpir 5 pétalas
+##   (papoula/margarida/violeta) ou 10 pétalas (centáurea) e botões fechados sem recorte alfa.
+
+const BLADES_PER_TUFT: int = 6
+const SEGMENTS_PER_BLADE: int = 3
+const VERTICES_PER_BLADE: int = SEGMENTS_PER_BLADE * 2 + 1
+const BLADE_WIDTH: float = 0.055
+const BLADE_HEIGHT: float = 0.5
+const TUFT_SPREAD: float = 0.13
+const BLADE_LEAN: float = 0.12
+const HEAD_HEIGHT: float = BLADE_HEIGHT * 1.04
+const HEAD_RADIUS: float = 0.088
+const CUP_RIM_LIFT: float = 0.024
+const CUP_CENTER_DROP: float = 0.008
+## 20 segmentos: divisível por 5 (papoula/margarida com ombros arredondados) e por 10 (centáurea).
+const HEAD_SEGMENTS: int = 20
+const STEM_HALF_WIDTH: float = 0.008
+const SEED: int = 7331
+## Limites de variedade determinística por flor (tamanho, inclinação e chance de botão fechado).
+const SIZE_RANGE: Vector2 = Vector2(0.76, 1.32)
+const TILT_RANGE: Vector2 = Vector2(0.12, 0.62)
+const BUD_CHANCE: float = 0.14
+const BUD_SIZE_RANGE: Vector2 = Vector2(0.46, 0.62)
+
+
+## Empacota variedade da flor para INSTANCE_CUSTOM.xy:
+## x = escala positiva (flor aberta) ou negativa (botão fechado); y = inclinação em radianos.
+static func pack_flower_variety(size_roll: float, tilt_roll: float, bud_roll: float) -> Vector2:
+	var tilt: float = lerpf(TILT_RANGE.x, TILT_RANGE.y, clampf(tilt_roll, 0.0, 1.0))
+	var scale: float
+
+	if bud_roll < BUD_CHANCE:
+		scale = -lerpf(BUD_SIZE_RANGE.x, BUD_SIZE_RANGE.y, clampf(size_roll, 0.0, 1.0))
+	else:
+		scale = lerpf(SIZE_RANGE.x, SIZE_RANGE.y, clampf(size_roll, 0.0, 1.0))
+
+	return Vector2(scale, tilt)
+
+
+static func is_bud_code(packed_size: float) -> bool:
+	return packed_size < -0.01
+
+
+## Constrói a malha única do tufo (lâminas + caule + cabeça em taça).
+static func tuft_mesh() -> ArrayMesh:
+	var surface: SurfaceTool = SurfaceTool.new()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var blade_vertices: int = BLADES_PER_TUFT * VERTICES_PER_BLADE
+	var bases: Array[Vector3] = []
+	var leans: Array[Vector3] = []
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	var stem_first: int = blade_vertices
+	var head_first: int = stem_first + 4
+
+	random.seed = SEED
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for _blade in BLADES_PER_TUFT:
+		var around: float = random.randf() * TAU
+
+		bases.append(Vector3(cos(around), 0.0, sin(around)) * random.randf() * TUFT_SPREAD)
+		leans.append(
+			Vector3(cos(around), 0.0, sin(around)) * BLADE_LEAN * random.randf_range(0.4, 1.0)
+		)
+		heights.append(BLADE_HEIGHT * random.randf_range(0.62, 1.0))
+
+	for index in blade_vertices:
+		_add_blade_vertex(surface, index, bases, leans, heights)
+
+	for index in BLADES_PER_TUFT * SEGMENTS_PER_BLADE:
+		_add_blade_segment(surface, index)
+
+	_add_flower_stem(surface, stem_first)
+	_add_cupped_flower_head(surface, head_first)
+	surface.generate_normals()
+
+	return surface.commit()
+
+
+static func _add_blade_vertex(
+	surface: SurfaceTool,
+	index: int,
+	bases: Array[Vector3],
+	leans: Array[Vector3],
+	heights: PackedFloat32Array
+) -> void:
+	@warning_ignore("integer_division")
+	var blade: int = index / VERTICES_PER_BLADE
+	var step: int = index % VERTICES_PER_BLADE
+	@warning_ignore("integer_division")
+	var level: float = minf(float(step / 2) / float(SEGMENTS_PER_BLADE), 1.0)
+	var side: float = 0.0 if step == VERTICES_PER_BLADE - 1 else float(step % 2) * 2.0 - 1.0
+	var facing: Vector3 = leans[blade].normalized().cross(Vector3.UP)
+	var width: float = BLADE_WIDTH * (1.0 - level * 0.85) * 0.5
+	var point: Vector3 = (
+		bases[blade]
+		+ Vector3.UP * heights[blade] * level
+		+ leans[blade] * level * level
+		+ facing * side * width
+	)
+	var blade_id: float = float(blade) / float(maxi(BLADES_PER_TUFT - 1, 1))
+
+	surface.set_color(Color(0.0, 0.0, 0.0, blade_id))
+	surface.set_uv(Vector2(side * 0.5 + 0.5, level))
+	surface.add_vertex(point)
+
+
+static func _add_blade_segment(surface: SurfaceTool, index: int) -> void:
+	@warning_ignore("integer_division")
+	var blade: int = index / SEGMENTS_PER_BLADE
+	var segment: int = index % SEGMENTS_PER_BLADE
+	var first: int = blade * VERTICES_PER_BLADE + segment * 2
+
+	surface.add_index(first)
+	surface.add_index(first + 1)
+	surface.add_index(first + 2)
+
+	if segment < SEGMENTS_PER_BLADE - 1:
+		surface.add_index(first + 1)
+		surface.add_index(first + 3)
+		surface.add_index(first + 2)
+
+
+## Caule fino da base até a cabeça da flor (COLOR.b = 1); some nos tufos sem flor.
+static func _add_flower_stem(surface: SurfaceTool, first: int) -> void:
+	var stem_color: Color = Color(0.0, 0.0, 1.0, 1.0)
+	var top_y: float = HEAD_HEIGHT - CUP_CENTER_DROP
+
+	surface.set_color(stem_color)
+	surface.set_uv(Vector2(0.0, 0.0))
+	surface.add_vertex(Vector3(-STEM_HALF_WIDTH, 0.0, 0.0))
+	surface.set_color(stem_color)
+	surface.set_uv(Vector2(1.0, 0.0))
+	surface.add_vertex(Vector3(STEM_HALF_WIDTH, 0.0, 0.0))
+	surface.set_color(stem_color)
+	surface.set_uv(Vector2(0.0, 1.0))
+	surface.add_vertex(Vector3(-STEM_HALF_WIDTH * 0.75, top_y, 0.0))
+	surface.set_color(stem_color)
+	surface.set_uv(Vector2(1.0, 1.0))
+	surface.add_vertex(Vector3(STEM_HALF_WIDTH * 0.75, top_y, 0.0))
+	surface.add_index(first)
+	surface.add_index(first + 1)
+	surface.add_index(first + 2)
+	surface.add_index(first + 1)
+	surface.add_index(first + 3)
+	surface.add_index(first + 2)
+
+
+## Cabeça em taça (centro afundado e borda levantada). UV mapeia o disco polar [0..1]x[0..1]
+## centrado em (0.5, 0.5); COLOR.r = 1 marca a cabeça e COLOR.g = 1 o centro.
+static func _add_cupped_flower_head(surface: SurfaceTool, first: int) -> void:
+	surface.set_color(Color(1.0, 1.0, 0.0, 1.0))
+	surface.set_uv(Vector2(0.5, 0.5))
+	surface.add_vertex(Vector3(0.0, HEAD_HEIGHT - CUP_CENTER_DROP, 0.0))
+
+	for step in HEAD_SEGMENTS:
+		var around: float = TAU * float(step) / float(HEAD_SEGMENTS)
+		var dir_x: float = cos(around)
+		var dir_z: float = sin(around)
+
+		surface.set_color(Color(1.0, 0.0, 0.0, 1.0))
+		surface.set_uv(Vector2(dir_x * 0.5 + 0.5, dir_z * 0.5 + 0.5))
+		surface.add_vertex(
+			Vector3(dir_x * HEAD_RADIUS, HEAD_HEIGHT + CUP_RIM_LIFT, dir_z * HEAD_RADIUS)
+		)
+
+	for step in HEAD_SEGMENTS:
+		surface.add_index(first)
+		surface.add_index(first + 1 + step)
+		surface.add_index(first + 1 + (step + 1) % HEAD_SEGMENTS)

@@ -81,10 +81,12 @@ var _color_noise: FastNoiseLite = FastNoiseLite.new()
 func _ready() -> void:
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"ground_from_textures", false)
+	_material.set_shader_parameter(&"detailed_flowers", true)
+	_material.set_shader_parameter(&"head_height", WildsGrassMesh.HEAD_HEIGHT)
 	_material.set_shader_parameter(&"tile_size", TILE_SIZE)
 	_material.set_shader_parameter(&"fade_from", GrassCover.FADE_FROM)
 	_material.set_shader_parameter(&"fade_to", GrassCover.FADE_TO)
-	_tuft = GrassCover.tuft_mesh()
+	_tuft = WildsGrassMesh.tuft_mesh()
 	_patch_noise.seed = world_seed
 	_patch_noise.frequency = PATCH_FREQUENCY
 	_color_noise.seed = world_seed + 1
@@ -134,6 +136,11 @@ func field_kind_at(x: float, z: float) -> FieldKind:
 		return FieldKind.MIXED
 
 	return FieldKind.VIOLET
+
+
+## Verdadeiro dentro do miolo de uma mancha de flores silvestres (usado pela vista closeup).
+func is_in_flower_patch(x: float, z: float) -> bool:
+	return _patch_noise.get_noise_2d(x, z) > PATCH_THRESHOLD + 0.1
 
 
 ## Cor de flor do tufo no ponto: 0 sem flor, senão o código do GrassCover.
@@ -419,6 +426,10 @@ func _tuft_buffer(
 		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, CELLS_PER_TILE)
 		var draw: float = random.randf()
 		var flower: float = flower_at(corner.x + spot.x, corner.y + spot.y, random.randf())
+		var size_roll: float = random.randf()
+		var tilt_roll: float = random.randf()
+		var bud_roll: float = random.randf()
+		var variety: Vector2 = WildsGrassMesh.pack_flower_variety(size_roll, tilt_roll, bud_roll)
 
 		if accepts[nearest.y * SAMPLES_PER_TILE + nearest.x] == 0:
 			continue
@@ -439,8 +450,8 @@ func _tuft_buffer(
 					0.0,
 					tuft_scale,
 					spot.y,
-					0.0,
-					0.0,
+					variety.x,
+					variety.y,
 					draw,
 					flower,
 				]

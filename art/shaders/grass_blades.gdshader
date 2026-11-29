@@ -1,16 +1,18 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
-// Tufos de grama: cada instância é um tufo de folhas finas. Dois usos:
-// - GrassCover sobre o BlastGround (ground_from_textures): a altura do chão (cratera) e a máscara
-//   de queimado vêm das mesmas texturas do BlastGround, então a grama afunda com a cratera, seca e
-//   some onde o chão queima e volta quando ele sara;
-// - WildsGrass no mundo gerado: a altura já vem na posição da instância e o ladrilho leva a cor do
-//   bioma nos quatro cantos (tint_*), misturada pela posição do tufo dentro dele. Ladrilho sobre um
-//   chão de cratera (WildsScar, ground_by_position): o estrago (afundado da cratera e queimado) sai
+// Tufos de grama e flores silvestres: cada instância é um tufo de folhas finas com caule e flor.
+// Dois usos:
+// - GrassCover sobre o BlastGround (ground_from_textures = true, detailed_flowers = false): a altura
+//   do chão (cratera) e a máscara de queimado vêm das texturas do BlastGround em INSTANCE_CUSTOM.xy,
+//   então a grama afunda com a cratera, seca e some onde o chão queima e volta quando ele sara;
+// - WildsGrass no mundo gerado (ground_from_textures = false, detailed_flowers = true): a altura já
+//   vem na posição da instância e o ladrilho leva a cor do bioma nos quatro cantos (tint_*).
+//   INSTANCE_CUSTOM.x = tamanho da flor (negativo = botão fechado), y = inclinação natural da flor
+//   em radianos. Ladrilho sobre um chão de cratera (WildsScar, ground_by_position): o estrago sai
 //   das texturas daquele BlastGround, achadas pela posição do tufo no quadrado ground_rect.
-// INSTANCE_CUSTOM = (u, v da amostra do chão, sorteio 0..1, flor: 0 nenhuma, k/4 a cor k de 1 a 4).
-// COLOR.r = 1 marca a flor no topo do tufo (some nos tufos sem flor) e COLOR.g = 1 o miolo dela.
+// Nos dois: INSTANCE_CUSTOM.z = sorteio 0..1, w = flor (0 nenhuma, k/4 a cor k de 1 a 4).
+// COLOR.r = 1 marca a cabeça da flor, COLOR.g = 1 o miolo, COLOR.b = 1 o caule, COLOR.a = lâmina.
 // Corte (WildsGrass.cut_along): o tufo cuja raiz cai numa faixa de cut_lines vira toco baixo.
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
@@ -26,7 +28,7 @@ uniform vec3 flower_color_c : source_color = vec3(0.52, 0.3, 0.9);
 uniform vec3 flower_color_d : source_color = vec3(0.96, 0.14, 0.09);
 uniform vec3 flower_center_color : source_color = vec3(1.0, 0.78, 0.2);
 uniform vec3 poppy_center_color : source_color = vec3(0.08, 0.04, 0.04);
-uniform float poppy_head_scale = 1.32;
+uniform float poppy_head_scale = 1.28;
 // Vento: direção no chão, metros por segundo das rajadas e quanto a ponta deita.
 uniform vec2 wind_direction = vec2(0.8, 0.6);
 uniform float wind_speed = 1.6;
@@ -36,14 +38,13 @@ uniform float fade_from = 45.0;
 uniform float fade_to = 65.0;
 uniform bool ground_from_textures = true;
 uniform bool ground_by_position = false;
+uniform bool detailed_flowers = false;
 // Quadrado do chão de cratera no mundo: x e z mínimos e o lado.
 uniform vec3 ground_rect = vec3(0.0, 0.0, 1.0);
-// Altura do miolo da flor no tufo (GrassCover: BLADE_HEIGHT * 1.02) e o quanto a cabeça cresce: ela
-// gira para a câmera (um disco deitado visto de lado vira um risco).
+// Altura do miolo da flor no tufo e escala geral da cabeça.
 uniform float head_height = 0.51;
 uniform float head_scale = 0.95;
-// Lado do ladrilho do WildsGrass (o nó fica no canto de menor x e z) e a cor do bioma nos cantos,
-// já dividida pela relva de referência (1 = sem mudança).
+// Lado do ladrilho do WildsGrass e a cor do bioma nos quatro cantos (já dividida pela referência).
 uniform float tile_size = 16.0;
 // Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
 const int MAX_CUTS = 16;
@@ -58,11 +59,17 @@ instance uniform vec3 tint_low_x_high_z = vec3(1.0);
 instance uniform vec3 tint_high_x_high_z = vec3(1.0);
 
 varying float tip;
+varying float blade_u;
+varying float blade_id;
 varying float dryness;
 varying float tint;
 varying float flower_kind;
 varying float is_head;
 varying float is_center;
+varying float is_stem;
+varying float bud_flag;
+varying float cam_distance;
+varying vec2 head_disc;
 varying vec3 tile_tint;
 
 
@@ -79,6 +86,21 @@ float value_noise(vec2 point) {
 	float top = mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), smooth_local.x);
 
 	return mix(bottom, top, smooth_local.y);
+}
+
+
+// Contorno radial das pétalas em torno do centro (0..1): 5 para papoula/margarida/violeta,
+// 10 pontas estreladas para centáurea e contorno fechado para botão.
+float petal_profile(float theta, float kind, float is_bud) {
+	float lobe_five = 0.5 + 0.5 * cos(theta * 5.0);
+	float lobe_ten = 0.5 + 0.5 * cos(theta * 10.0);
+	float daisy = 0.44 + 0.56 * pow(lobe_five, 0.72);
+	float cornflower = 0.46 + 0.54 * lobe_ten;
+	float violet = 0.56 + 0.44 * pow(lobe_five, 0.8);
+	float poppy = 0.68 + 0.32 * pow(lobe_five, 0.55);
+	float open_shape = kind < 1.5 ? daisy : (kind < 2.5 ? cornflower : (kind < 3.5 ? violet : poppy));
+
+	return mix(open_shape, 0.52, is_bud);
 }
 
 
@@ -123,19 +145,54 @@ void vertex() {
 	float flutter = sin(TIME * 2.3 + draw * 17.0 + root_world.x * 0.7) * 0.25;
 	vec2 bend = normalize(wind_direction) * (gust * 1.2 + flutter) * wind_bend;
 
-	tip = UV.y;
-	is_head = COLOR.r;
-	// A cabeça da flor encara a câmera (a instância só tem posição e escala uniforme).
+	float kind = round(INSTANCE_CUSTOM.w * 4.0);
+	float has_flower = step(0.01, INSTANCE_CUSTOM.w);
+	float is_poppy = step(3.5, kind);
+	float packed_size = detailed_flowers ? INSTANCE_CUSTOM.x : 1.0;
+	float is_bud = detailed_flowers ? step(packed_size, -0.01) : 0.0;
+	float variety_scale = detailed_flowers ? max(abs(packed_size), 0.35) : 1.0;
+	float flower_tilt = detailed_flowers ? INSTANCE_CUSTOM.y : 0.0;
+
 	vec3 head_center = vec3(0.0, head_height, 0.0);
 	vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
 	vec3 to_camera = normalize(camera_local - head_center);
-	vec3 head_right = normalize(cross(vec3(0.0, 1.0, 0.0), to_camera));
-	vec3 head_up = cross(to_camera, head_right);
-	float is_poppy = step(3.5, round(INSTANCE_CUSTOM.w * 4.0));
-	vec3 petal = (VERTEX - head_center) * head_scale * mix(1.0, poppy_head_scale, is_poppy);
-	vec3 facing = head_center + head_right * petal.x + head_up * petal.z + to_camera * petal.y;
+	// De perto cada flor aponta para sua inclinação natural; de longe vira suavemente para a câmera.
+	vec3 natural_dir = normalize(vec3(
+		sin(flower_tilt) * cos(angle),
+		cos(flower_tilt),
+		sin(flower_tilt) * sin(angle)
+	));
+	float billboard_share = detailed_flowers ? smoothstep(6.0, 20.0, camera_distance) * 0.85 : 1.0;
+	vec3 head_normal = normalize(mix(natural_dir, to_camera, billboard_share));
+	vec3 ref_axis = abs(head_normal.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+	vec3 head_right = normalize(cross(ref_axis, head_normal));
+	vec3 head_forward = cross(head_normal, head_right);
 
+	vec2 disc = detailed_flowers ? (UV - vec2(0.5)) * 2.0 : vec2(0.0);
+	float petal_theta = atan(disc.y, disc.x);
+	float radial_shape = detailed_flowers ? petal_profile(petal_theta, kind, is_bud) : 1.0;
+	float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
+	vec3 raw_petal = VERTEX - head_center;
+	vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
+	float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
+	vec3 petal = vec3(spun_petal.x, cup_y, spun_petal.y) * head_mul;
+	vec3 facing = head_center + head_right * petal.x + head_forward * petal.z + head_normal * petal.y;
+
+	// Caule fino sempre visível horizontalmente voltado para a câmera.
+	vec2 flat_cam = camera_local.xz;
+	float flat_len = max(length(flat_cam), 0.001);
+	vec3 stem_right = vec3(flat_cam.y / flat_len, 0.0, -flat_cam.x / flat_len);
+	vec3 stem_vertex = vec3(0.0, VERTEX.y, 0.0) + stem_right * VERTEX.x;
+
+	tip = COLOR.r > 0.5 ? 1.0 : UV.y;
+	blade_u = UV.x;
+	blade_id = COLOR.a;
+	is_head = COLOR.r;
 	is_center = COLOR.g;
+	is_stem = COLOR.b;
+	bud_flag = is_bud;
+	cam_distance = camera_distance;
+	head_disc = disc;
 	flower_kind = INSTANCE_CUSTOM.w;
 	dryness = smoothstep(0.02, 0.16, burn);
 	tint = hash(root_world.xz * 0.917);
@@ -144,37 +201,69 @@ void vertex() {
 		mix(tint_low_x_high_z, tint_high_x_high_z, in_tile.x),
 		in_tile.y
 	);
+
 	VERTEX.xz = spin * VERTEX.xz;
+	VERTEX = mix(VERTEX, stem_vertex, is_stem);
 	VERTEX = mix(VERTEX, facing, is_head);
-	// Tufo sem flor: a cabeça encolhe até sumir dentro da ponta.
 	VERTEX *= shown * (0.65 + draw * 0.6);
-	VERTEX = mix(VERTEX, VERTEX * step(0.01, flower_kind), is_head);
+	// Tufo sem flor: cabeça e caule encolhem a zero (custo zero de preenchimento).
+	VERTEX = mix(VERTEX, VERTEX * has_flower, max(is_head, is_stem));
 	VERTEX.xz += bend * tip * tip * shown;
 	// Tufo cortado: só o toco fica, sem flor.
 	float cut = cut_share(root_world.xz);
 	VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
-	VERTEX *= mix(1.0, 1.0 - cut, is_head);
+	VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
 	VERTEX.y += ground_height;
-	// Luz de gramado: a folha acende como o chão, não pelo lado fino dela.
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, is_head * 0.45);
 }
 
 
 void fragment() {
+	float near_detail = 1.0 - smoothstep(8.0, 16.0, cam_distance);
+	float across = abs(blade_u - 0.5) * 2.0;
+	float mid_rib = (1.0 - smoothstep(0.0, 0.24, across)) * (1.0 - smoothstep(0.82, 1.0, tip));
+	float edge_groove = smoothstep(0.22, 0.48, across) * (1.0 - smoothstep(0.55, 0.95, across));
+	float blade_roll = fract(tint * 7.31 + blade_id * 3.77);
+	float dry_blade = smoothstep(0.76, 0.94, blade_roll) * (detailed_flowers ? 0.58 : 0.0);
+	float clump_shift = mix(0.88, 1.12, fract(tint * 3.17 + blade_id * 1.9));
+	float tip_light = smoothstep(0.66, 1.0, tip);
+
 	vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
+	blade = mix(blade, sun_tip_color * 1.12, tip_light * 0.28 * near_detail);
+	blade *= mix(1.0, clump_shift, detailed_flowers ? 0.85 : 0.0);
+	blade = mix(blade, dry_color * (0.82 + 0.36 * tip), dry_blade);
+	blade *= mix(1.0, 1.16, mid_rib * near_detail) * mix(1.0, 0.92, edge_groove * near_detail);
+
+	vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
+	vec3 foliage = mix(blade, stem, is_stem) * tile_tint;
+	foliage = mix(foliage, dry_color * (0.7 + tip * 0.5), dryness);
+
 	float kind = round(flower_kind * 4.0);
 	vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
-
-	// Miolo amarelo na margarida, miolo escuro na papoula e tom mais fundo nas demais.
 	vec3 center_tint = kind < 1.5
 		? flower_center_color
-		: (kind > 3.5 ? poppy_center_color : flower * 0.45);
+		: (kind > 3.5 ? poppy_center_color : flower * 0.4);
 
-	flower = mix(flower, center_tint, is_center);
-	blade *= tile_tint;
-	blade = mix(blade, dry_color * (0.7 + tip * 0.5), dryness);
-	ALBEDO = mix(blade, flower, is_head);
-	BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip * (1.0 - is_head);
+	if (detailed_flowers && is_head > 0.5) {
+		float radius = length(head_disc);
+		float theta = atan(head_disc.y, head_disc.x);
+		float petal_count = (kind > 1.5 && kind < 2.5) ? 10.0 : 5.0;
+		float crease = 0.5 + 0.5 * cos(theta * petal_count);
+		float radial_shade = mix(0.68, 1.14, smoothstep(0.22, 0.92, radius));
+		float petal_sep = mix(0.76, 1.06, smoothstep(0.0, 0.65, crease));
+		float center_rad = kind < 1.5 ? 0.3 : (kind > 3.5 ? 0.28 : 0.25);
+		float center_mask = 1.0 - smoothstep(center_rad - 0.05, center_rad + 0.04, radius);
+		vec3 shaded_center = center_tint * mix(0.72, 1.14, 1.0 - smoothstep(0.0, center_rad, radius));
+		vec3 open_flower = mix(flower * radial_shade * petal_sep, shaded_center, center_mask);
+		vec3 bud_flower = mix(root_color * 1.45, flower * 0.88, smoothstep(0.28, 0.74, radius));
+
+		flower = mix(open_flower, bud_flower, bud_flag);
+	} else {
+		flower = mix(flower, center_tint, is_center);
+	}
+
+	ALBEDO = mix(foliage, flower, is_head);
+	BACKLIGHT = mix(vec3(0.25, 0.35, 0.12) * tip, flower * 0.35, is_head);
 	ROUGHNESS = 0.85;
 	AO = mix(0.55, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;
