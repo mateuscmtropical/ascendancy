@@ -27,7 +27,7 @@ glow_blend_mode = 1
 glow_hdr_threshold = 1.0
 fog_enabled = true
 fog_light_color = Color(0.843, 0.933, 0.961, 1)
-fog_density = 0.002
+fog_density = 0.0003
 fog_sun_scatter = 0.2
 fog_aerial_perspective = 0.35
 
@@ -41,6 +41,10 @@ material = SubResource("surround_material")
 
 [sub_resource type="PlaneMesh" id="surround_short_mesh"]
 size = Vector2(176, 48)
+material = SubResource("surround_material")
+
+[sub_resource type="PlaneMesh" id="far_ground_mesh"]
+size = Vector2(6000, 6000)
 material = SubResource("surround_material")
 
 [sub_resource type="StandardMaterial3D" id="figure_material"]
@@ -94,6 +98,10 @@ script = ExtResource("3_ground")
 script = ExtResource("4_fire")
 ground = NodePath("../Ground")
 
+[node name="FarGround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("far_ground_mesh")
+
 [node name="Figure" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.875, 6)
 mesh = SubResource("figure_mesh")
@@ -119,11 +127,11 @@ fov = 50.0
 script = ExtResource("2_capture")
 
 [node name="BlastFar" type="Camera3D" parent="."]
-position = Vector3(60, 6, 130)
+position = Vector3(120, 12, 400)
 fov = 55.0
-far = 2000.0
+far = 4000.0
 
 [node name="BlastCaster" type="Camera3D" parent="."]
-position = Vector3(1.2, 2.4, 49)
-fov = 70.0
-far = 2000.0
+position = Vector3(1.2, 1.7, 110)
+fov = 75.0
+far = 4000.0
