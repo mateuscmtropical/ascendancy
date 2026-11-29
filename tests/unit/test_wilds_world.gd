@@ -1,12 +1,10 @@
 extends GutTest
 ## Regras do mundo gerado por semente (world/wilds_*.gd): mesma semente = mesmo mundo, pedaços
-## vizinhos casam na emenda, rio só desce, teto de bichos, planta só no bioma e no seco.
+## vizinhos casam na emenda, rio só desce (plantas e bichos: test_wilds_content.gd).
 
 const SEED: int = 20261128
 const OTHER_SEED: int = 7
 const SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE
-## Pedaços varridos à procura de rio, floresta e campo.
-const SURVEY_SIDE: int = 12
 
 var _terrain: WildsTerrain
 
@@ -109,84 +107,6 @@ func test_river_carves_the_ground() -> void:
 	assert_lt(node.y, _terrain.smooth_height(node.x, node.z))
 
 
-func test_animal_cap_holds() -> void:
-	var alive: int = 0
-
-	for chunk_index in SURVEY_SIDE * SURVEY_SIDE:
-		var chunk: WildsChunk = _surveyed_chunk(chunk_index)
-
-		alive += WildsFauna.admitted_count(alive, chunk.animal_species.size())
-
-	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP, 4), 0)
-	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP - 1, 4), 1)
-	assert_eq(WildsFauna.admitted_count(0, 4), 4)
-	assert_between(alive, 1, WildsFauna.CAP)
-
-
-func test_flora_respects_biome_and_stays_dry() -> void:
-	var strays: int = 0
-	var planted: int = 0
-
-	for chunk_index in SURVEY_SIDE * SURVEY_SIDE:
-		var chunk: WildsChunk = _surveyed_chunk(chunk_index)
-
-		strays += _count_chunk_strays(chunk)
-		planted += _count_all_plants(chunk)
-
-	assert_gt(planted, 1000)
-	assert_eq(strays, 0, "nada nasce fora do bioma, do clima ou dentro da água")
-
-
-func test_forest_grows_more_trees_than_meadow() -> void:
-	var trees_by_biome: Dictionary[WildsTerrain.Biome, int] = {
-		WildsTerrain.Biome.MEADOW: 0, WildsTerrain.Biome.FOREST: 0, WildsTerrain.Biome.HIGHLAND: 0
-	}
-	var chunks_by_biome: Dictionary[WildsTerrain.Biome, int] = trees_by_biome.duplicate()
-
-	for chunk_index in SURVEY_SIDE * SURVEY_SIDE:
-		var chunk: WildsChunk = _surveyed_chunk(chunk_index)
-		var middle: Vector2 = chunk.area().get_center()
-		var biome: WildsTerrain.Biome = _terrain.biome_at(middle.x, middle.y)
-
-		trees_by_biome[biome] += _count_plants(chunk, WildsFlora.Kind.BROADLEAF_ROUND)
-		trees_by_biome[biome] += _count_plants(chunk, WildsFlora.Kind.PINE_FULL)
-		chunks_by_biome[biome] += 1
-
-	assert_gt(chunks_by_biome[WildsTerrain.Biome.MEADOW], 0, "a varredura tem campo")
-	assert_gt(chunks_by_biome[WildsTerrain.Biome.FOREST], 0, "a varredura tem floresta")
-	assert_gt(
-		(
-			float(trees_by_biome[WildsTerrain.Biome.FOREST])
-			/ chunks_by_biome[WildsTerrain.Biome.FOREST]
-		),
-		4.0 * trees_by_biome[WildsTerrain.Biome.MEADOW] / chunks_by_biome[WildsTerrain.Biome.MEADOW]
-	)
-
-
-func test_fruit_hangs_on_fruit_trees() -> void:
-	var apples: int = 0
-	var apple_trees: int = 0
-
-	for chunk_index in SURVEY_SIDE * SURVEY_SIDE:
-		var chunk: WildsChunk = _surveyed_chunk(chunk_index)
-		var fruits: PackedFloat32Array = chunk.fruit.get(
-			WildsFlora.Fruit.APPLE, PackedFloat32Array()
-		)
-
-		apples += fruits.size() / WildsChunk.TRANSFORM_FLOATS
-		apple_trees += _count_plants(chunk, WildsFlora.Kind.APPLE_TREE)
-
-	assert_gt(apple_trees, 0)
-	assert_eq(apples, apple_trees * WildsFlora.rules()[WildsFlora.Kind.APPLE_TREE].fruit_count)
-
-
-func _surveyed_chunk(chunk_index: int) -> WildsChunk:
-	@warning_ignore("integer_division")
-	var coords: Vector2i = Vector2i(chunk_index % SURVEY_SIDE, chunk_index / SURVEY_SIDE)
-
-	return WildsChunkBuilder.build(_terrain, coords * 3)
-
-
 func _surveyed_rivers() -> Array:
 	var rivers: Array = []
 
@@ -236,51 +156,3 @@ func _is_flooded(bank: Vector2, water: float) -> bool:
 	var is_dry_ground: bool = _terrain.water_level_at(bank.x, bank.y) == WildsRivers.NO_WATER
 
 	return is_dry_ground and _terrain.height_at(bank.x, bank.y) <= water
-
-
-func _count_chunk_strays(chunk: WildsChunk) -> int:
-	var strays: int = 0
-
-	for kind: int in chunk.flora:
-		strays += _count_strays(chunk, kind)
-
-	return strays
-
-
-func _count_all_plants(chunk: WildsChunk) -> int:
-	var plants: int = 0
-
-	for kind: WildsFlora.Kind in chunk.flora:
-		plants += _count_plants(chunk, kind)
-
-	return plants
-
-
-func _count_plants(chunk: WildsChunk, kind: WildsFlora.Kind) -> int:
-	var plants: PackedFloat32Array = chunk.flora.get(kind, PackedFloat32Array())
-
-	@warning_ignore("integer_division")
-	return plants.size() / WildsChunk.TRANSFORM_FLOATS
-
-
-## Plantas da espécie fora do lugar: bioma em que ela não nasce, clima errado ou pé na água.
-func _count_strays(chunk: WildsChunk, kind: int) -> int:
-	var rule: WildsFloraRule = WildsFlora.rules()[kind]
-	var plants: PackedFloat32Array = chunk.flora[kind]
-	var corner: Vector3 = chunk.origin()
-	var strays: int = 0
-
-	for plant in _count_plants(chunk, kind):
-		var x: float = corner.x + plants[plant * WildsChunk.TRANSFORM_FLOATS + 3]
-		var z: float = corner.z + plants[plant * WildsChunk.TRANSFORM_FLOATS + 11]
-		var density: float = rule.density_at(
-			_terrain.forest_share(x, z), _terrain.highland_share(x, z)
-		)
-		var temperature: float = _terrain.temperature_at(x, z)
-		var is_in_climate: bool = (
-			temperature >= rule.temperature.x and temperature <= rule.temperature.y
-		)
-
-		strays += int(density <= 0.0 or not is_in_climate or _terrain.is_water_at(x, z))
-
-	return strays
