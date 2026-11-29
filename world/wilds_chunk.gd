@@ -1,0 +1,73 @@
+class_name WildsChunk
+extends RefCounted
+## Um pedaço quadrado do mundo gerado, já calculado: só dados (alturas, malha, água, plantas,
+## bichos), sem nó de cena. Quem desenha é features/wilds. Os vértices e as plantas ficam em
+## coordenadas do pedaço (x e z a partir do canto dele); a altura é a do mundo.
+
+## Lado do pedaço em metros, e de cada célula da malha.
+const SIZE: float = 64.0
+const CELL: float = 2.0
+const CELLS_PER_SIDE: int = 32
+const SAMPLES_PER_SIDE: int = CELLS_PER_SIDE + 1
+## Números por planta ou fruta: uma Transform3D no formato do buffer do MultiMesh.
+const TRANSFORM_FLOATS: int = 12
+
+var coords: Vector2i
+## Altura de cada vértice, linha por linha (z), SAMPLES_PER_SIDE por lado.
+var heights: PackedFloat32Array = PackedFloat32Array()
+var vertices: PackedVector3Array = PackedVector3Array()
+var normals: PackedVector3Array = PackedVector3Array()
+## Cor do chão por vértice; o alfa é quanto ali é terra nua (margem de rio, areia) em vez de relva.
+var colors: PackedColorArray = PackedColorArray()
+var indices: PackedInt32Array = PackedInt32Array()
+var water_vertices: PackedVector3Array = PackedVector3Array()
+var water_indices: PackedInt32Array = PackedInt32Array()
+## Espécie de planta (WildsFlora.Kind) -> transformações das plantas dela neste pedaço.
+var flora: Dictionary[int, PackedFloat32Array] = {}
+## Fruta (WildsFlora.Fruit) -> transformações de cada fruta pendurada.
+var fruit: Dictionary[int, PackedFloat32Array] = {}
+## Troncos e pedras em que se esbarra: x e z no pedaço, raio em y.
+var obstacles: PackedVector3Array = PackedVector3Array()
+## Bichos que nascem aqui: espécie (WildsFauna.Species) e ponto no mundo de cada um.
+var animal_species: PackedInt32Array = PackedInt32Array()
+var animal_spots: PackedVector3Array = PackedVector3Array()
+
+
+func _init(chunk_coords: Vector2i) -> void:
+	coords = chunk_coords
+
+
+## Pedaço que contém o ponto do mundo (x, z).
+static func coords_of(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / SIZE), floori(z / SIZE))
+
+
+## Canto do pedaço no mundo (x e z mínimos).
+func origin() -> Vector3:
+	return Vector3(coords.x * SIZE, 0.0, coords.y * SIZE)
+
+
+func area() -> Rect2:
+	return Rect2(Vector2(coords) * SIZE, Vector2(SIZE, SIZE))
+
+
+## Altura do chão no ponto do mundo (x, z), interpolada entre os vértices do pedaço.
+func height_at(x: float, z: float) -> float:
+	var local: Vector2 = (Vector2(x, z) - Vector2(coords) * SIZE) / CELL
+	var cell: Vector2i = Vector2i(local.floor()).clampi(0, CELLS_PER_SIDE - 1)
+	var share: Vector2 = (local - Vector2(cell)).clampf(0.0, 1.0)
+	var corner: int = cell.y * SAMPLES_PER_SIDE + cell.x
+	var near_row: float = lerpf(heights[corner], heights[corner + 1], share.x)
+	var far_row: float = lerpf(
+		heights[corner + SAMPLES_PER_SIDE], heights[corner + SAMPLES_PER_SIDE + 1], share.x
+	)
+
+	return lerpf(near_row, far_row, share.y)
+
+
+## Quanto o chão é plano no ponto: 1 deitado, 0 parede (componente y da normal).
+func flatness_at(x: float, z: float) -> float:
+	var rise_x: float = height_at(x + CELL, z) - height_at(x - CELL, z)
+	var rise_z: float = height_at(x, z + CELL) - height_at(x, z - CELL)
+
+	return Vector3(-rise_x, 2.0 * CELL, -rise_z).normalized().y

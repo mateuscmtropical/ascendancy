@@ -1,0 +1,55 @@
+class_name WildsSeed
+extends RefCounted
+## Sementes do mundo gerado fora da cidade. Cada etapa da geração (camada) de cada pedaço do
+## mundo tira a sua semente daqui, por hash; nenhuma etapa divide gerador de sorteio com outra,
+## então mudar uma não desloca o resultado das demais.
+
+## Etapas da geração. Os campos de ruído (CONTINENT a HUMIDITY) são globais: usam a semente da
+## camada com cx = cy = 0. As de sorteio por pedaço (FLORA em diante) usam as coordenadas dele.
+enum Layer {
+	CONTINENT,
+	HILLS,
+	HILLINESS,
+	MOUNTAIN_MASK,
+	MOUNTAIN_RIDGES,
+	TEMPERATURE,
+	HUMIDITY,
+	RIVERS,
+	RIVER_MEANDER,
+	FLORA,
+	FRUIT,
+	FAUNA,
+}
+
+## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
+const GENERATOR_VERSION: int = 1
+## Camadas de sorteio por espécie somam o índice dela a partir daqui.
+const KIND_LAYER_STEP: int = 100
+const MASK_32_BITS: int = 0xFFFFFFFF
+const FNV_OFFSET: int = 2166136261
+const FNV_PRIME: int = 16777619
+const AVALANCHE_FIRST: int = 0x2C1B3C6D
+const AVALANCHE_SECOND: int = 0x297A2D39
+
+
+## Semente de 32 bits de uma camada num pedaço (cx, cy) de um andar; estável entre máquinas.
+static func sub_seed(world_seed: int, floor_index: int, cx: int, cy: int, layer: int) -> int:
+	var mixed: int = FNV_OFFSET
+
+	for value: int in [world_seed, floor_index, cx, cy, layer]:
+		mixed = ((mixed ^ (value & MASK_32_BITS)) * FNV_PRIME) & MASK_32_BITS
+
+	mixed ^= mixed >> 15
+	mixed = (mixed * AVALANCHE_FIRST) & MASK_32_BITS
+	mixed ^= mixed >> 12
+	mixed = (mixed * AVALANCHE_SECOND) & MASK_32_BITS
+	mixed ^= mixed >> 15
+
+	return mixed
+
+
+## Semente da etapa de uma espécie (árvore, bicho) num pedaço: cada espécie sorteia sozinha.
+static func kind_seed(
+	world_seed: int, floor_index: int, chunk: Vector2i, layer: Layer, kind: int
+) -> int:
+	return sub_seed(world_seed, floor_index, chunk.x, chunk.y, layer * KIND_LAYER_STEP + kind)

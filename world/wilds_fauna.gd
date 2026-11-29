@@ -1,0 +1,67 @@
+class_name WildsFauna
+extends RefCounted
+## Bichos do mundo gerado: quais nascem em cada pedaço (manadas sorteadas pela semente do pedaço,
+## por bioma) e a regra do teto: nunca mais que CAP bichos vivos ao mesmo tempo.
+
+enum Species { COW, HORSE, PIG }
+
+## Teto de bichos vivos no mundo carregado.
+const CAP: int = 36
+const HERD_SIZE: Vector2i = Vector2i(2, 5)
+const HERD_REACH: float = 9.0
+## A manada nasce a pelo menos isto da borda do pedaço.
+const HERD_MARGIN: float = 12.0
+const DRY_MARGIN: float = 0.3
+const SPECIES_BY_BIOME: Dictionary[WildsTerrain.Biome, Array] = {
+	WildsTerrain.Biome.MEADOW: [Species.COW, Species.HORSE, Species.COW],
+	WildsTerrain.Biome.FOREST: [Species.PIG, Species.PIG, Species.COW],
+	WildsTerrain.Biome.HIGHLAND: [Species.HORSE],
+}
+## Chance de um pedaço ter manada, por bioma.
+const HERD_CHANCE_BY_BIOME: Dictionary[WildsTerrain.Biome, float] = {
+	WildsTerrain.Biome.MEADOW: 0.24,
+	WildsTerrain.Biome.FOREST: 0.16,
+	WildsTerrain.Biome.HIGHLAND: 0.05,
+}
+
+
+## Quantos dos bichos pedidos podem nascer sem passar do teto.
+static func admitted_count(alive: int, wanted: int, cap: int = CAP) -> int:
+	return clampi(cap - alive, 0, wanted)
+
+
+## Sorteia a manada do pedaço (ou nenhuma) e grava nele a espécie e o ponto de cada bicho.
+static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
+	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
+	var inner: float = WildsChunk.SIZE - 2.0 * HERD_MARGIN
+	var spot_in_chunk: Vector2
+	var center: Vector2
+	var biome: WildsTerrain.Biome
+	var species_pool: Array
+	var species: Species
+
+	generator.seed = WildsSeed.sub_seed(
+		terrain.world_seed,
+		terrain.floor_index,
+		chunk.coords.x,
+		chunk.coords.y,
+		WildsSeed.Layer.FAUNA
+	)
+	spot_in_chunk = Vector2(generator.randf(), generator.randf()) * inner
+	center = corner + Vector2.ONE * HERD_MARGIN + spot_in_chunk
+	biome = terrain.biome_at(center.x, center.y)
+	species_pool = SPECIES_BY_BIOME[biome]
+	species = species_pool[generator.randi() % species_pool.size()]
+
+	if generator.randf() >= HERD_CHANCE_BY_BIOME[biome]:
+		return
+
+	for member in generator.randi_range(HERD_SIZE.x, HERD_SIZE.y):
+		var away: Vector2 = Vector2.from_angle(generator.randf() * TAU) * HERD_REACH
+		var spot: Vector2 = center + away * generator.randf()
+		var height: float = chunk.height_at(spot.x, spot.y)
+
+		if height > terrain.water_level_at(spot.x, spot.y) + DRY_MARGIN:
+			chunk.animal_species.append(species)
+			chunk.animal_spots.append(Vector3(spot.x, height, spot.y))
