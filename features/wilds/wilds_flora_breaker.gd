@@ -59,10 +59,10 @@ static func prepare(kind: WildsFlora.Kind) -> void:
 	fruit(kind)
 
 
-## O modelo inteiro numa malha só (as peças viram superfícies, com o material que a planta usa).
+## O modelo inteiro numa malha só (as peças viram superfícies com o material que a planta usa no
+## pedaço, as folhas já com o shader pictórico de WildsFoliage).
 static func whole(kind: WildsFlora.Kind) -> ArrayMesh:
 	var mesh: ArrayMesh = _whole_by_kind.get(kind)
-	var override: Material = WildsChunkContent.MATERIAL_BY_KIND.get(kind)
 
 	if mesh != null:
 		return mesh
@@ -70,7 +70,7 @@ static func whole(kind: WildsFlora.Kind) -> ArrayMesh:
 	mesh = ArrayMesh.new()
 
 	for piece: Mesh in WildsChunkContent.meshes_of(kind):
-		_append_surfaces(mesh, piece, override)
+		_append_surfaces(mesh, piece)
 
 	_whole_by_kind[kind] = mesh
 
@@ -198,12 +198,11 @@ static func _fruit_ball(material: Material) -> SphereMesh:
 	return ball
 
 
-static func _append_surfaces(target: ArrayMesh, source: Mesh, override: Material) -> void:
+static func _append_surfaces(target: ArrayMesh, source: Mesh) -> void:
 	for surface in source.get_surface_count():
 		target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(surface))
 		target.surface_set_material(
-			target.get_surface_count() - 1,
-			override if override else source.surface_get_material(surface)
+			target.get_surface_count() - 1, source.surface_get_material(surface)
 		)
 
 
