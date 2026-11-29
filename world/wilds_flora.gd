@@ -34,6 +34,8 @@ enum Kind {
 	SPIRE_STUB,
 }
 enum Fruit { APPLE, ORANGE, BERRY }
+## Faixa no anel da clareira: NEAR (arbustos, flores, relva) nasce mais perto; FAR (árvores).
+enum ClearingBand { NEAR, FAR }
 
 ## Células por lado do chão miúdo: grupos de 16 m.
 const GROUND_CELLS: int = 4
@@ -45,6 +47,23 @@ const ORIGIN_X: int = 3
 const ORIGIN_Z: int = 11
 const COMPANION_SCALE: Vector2 = Vector2(0.6, 0.9)
 const HEIGHT_STRETCH: Vector2 = Vector2(0.9, 1.15)
+const CLEARING_START_BY_BAND: Dictionary[ClearingBand, float] = {
+	ClearingBand.NEAR: WildsClearing.FLORA_BUSH_START,
+	ClearingBand.FAR: WildsClearing.FLORA_TREE_START,
+}
+const NEAR_FLORA_KINDS: Dictionary[Kind, ClearingBand] = {
+	Kind.GRASS: ClearingBand.NEAR,
+	Kind.GRASS_WISPY: ClearingBand.NEAR,
+	Kind.FLOWER_SMALL: ClearingBand.NEAR,
+	Kind.FLOWER_TALL: ClearingBand.NEAR,
+	Kind.PEBBLE: ClearingBand.NEAR,
+	Kind.BUSH: ClearingBand.NEAR,
+	Kind.FLOWER_BUSH: ClearingBand.NEAR,
+	Kind.BERRY_BUSH: ClearingBand.NEAR,
+}
+## Folga além da borda da estrada: plantas baixas chegam na beira, troncos ficam um passo atrás.
+const ROAD_MARGIN_LOW: float = 1.2
+const ROAD_MARGIN_TALL: float = 3.0
 
 static var _rules: Dictionary[Kind, WildsFloraRule] = {}
 
@@ -71,13 +90,20 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var chunk_area: Rect2 = chunk.area()
 	var planter: WildsFlora
 
-	if terrain.is_area_cleared(chunk_area):
+	if terrain.clearing != null and terrain.clearing.is_area_without_flora(chunk_area):
 		return
 
 	planter = WildsFlora.new(chunk, terrain)
 
 	for kind: Kind in rules():
 		planter.scatter_kind(kind)
+
+
+## Distância fora da pegada da vila a partir da qual a espécie pode nascer no anel de mistura.
+static func clearing_start_of(kind: Kind) -> float:
+	var band: ClearingBand = NEAR_FLORA_KINDS.get(kind, ClearingBand.FAR)
+
+	return CLEARING_START_BY_BAND[band]
 
 
 ## Acrescenta uma Transform3D (giro em y, escala) no formato do buffer do MultiMesh.
@@ -116,7 +142,7 @@ func scatter_kind(kind: Kind) -> void:
 	var fruits: PackedFloat32Array = _chunk.fruit.get(rule.fruit, PackedFloat32Array())
 
 	for draw in draws:
-		_try_plant(rule, generator, plants, fruits)
+		_try_plant(kind, rule, generator, plants, fruits)
 
 	if rule.cells > 1:
 		_store_in_cells(kind, plants, rule.cells)
@@ -223,6 +249,7 @@ func _generator_of(layer: WildsSeed.Layer, kind: Kind) -> RandomNumberGenerator:
 
 
 func _try_plant(
+	kind: Kind,
 	rule: WildsFloraRule,
 	generator: RandomNumberGenerator,
 	plants: PackedFloat32Array,
@@ -236,27 +263,33 @@ func _try_plant(
 	var forest_share: float = _terrain.forest_share(world.x, world.y)
 	var highland_share: float = _terrain.highland_share(world.x, world.y)
 	var temperature: float = _terrain.temperature_at(world.x, world.y)
+	var clearing_start: float = clearing_start_of(kind)
+	var ring_share: float = _terrain.flora_share(world.x, world.y, clearing_start)
+	var density: float = rule.density_at(forest_share, highland_share) * ring_share
 
-	if chance * rule.peak_density() >= rule.density_at(forest_share, highland_share):
+	if chance * rule.peak_density() >= density:
 		return
 
 	if temperature < rule.temperature.x or temperature > rule.temperature.y:
 		return
 
-	_plant(rule, Vector3(spot.x, size, spot.y), generator, [plants, fruits])
+	_plant(rule, Vector3(spot.x, size, spot.y), clearing_start, generator, [plants, fruits])
 
 	for companion in companions:
 		var away: Vector2 = Vector2.from_angle(generator.randf() * TAU) * rule.cluster_reach
 		var near: Vector2 = spot + away * generator.randf_range(0.35, 1.0)
 		var near_size: float = size * generator.randf_range(COMPANION_SCALE.x, COMPANION_SCALE.y)
 
-		_plant(rule, Vector3(near.x, near_size, near.y), generator, [plants, fruits])
+		_plant(
+			rule, Vector3(near.x, near_size, near.y), clearing_start, generator, [plants, fruits]
+		)
 
 
 ## place: x e z no pedaço, tamanho em y. buffers = [plantas, frutas].
 func _plant(
 	rule: WildsFloraRule,
 	place: Vector3,
+	clearing_start: float,
 	generator: RandomNumberGenerator,
 	buffers: Array[PackedFloat32Array]
 ) -> void:
@@ -264,6 +297,9 @@ func _plant(
 	var stretch: float = generator.randf_range(HEIGHT_STRETCH.x, HEIGHT_STRETCH.y)
 	var spot: Vector2 = Vector2(place.x, place.z)
 	var world: Vector2 = _corner + spot
+	var road_margin: float = (
+		ROAD_MARGIN_TALL + rule.trunk_radius if rule.trunk_radius > 0.0 else ROAD_MARGIN_LOW
+	)
 	var height: float
 	var foot: Vector3
 	var size: Vector3
@@ -271,7 +307,10 @@ func _plant(
 	if not Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE).has_point(spot):
 		return
 
-	if _terrain.is_cleared(world.x, world.y):
+	if _terrain.flora_share(world.x, world.y, clearing_start) <= 0.0:
+		return
+
+	if _terrain.is_road_at(world.x, world.y, road_margin):
 		return
 
 	height = _chunk.height_at(world.x, world.y)

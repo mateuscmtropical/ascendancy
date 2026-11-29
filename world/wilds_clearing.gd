@@ -15,6 +15,9 @@ extends RefCounted
 ## FARM_FIELDS=(103.2, 150, -46, 46), RUINS_FIELD=(200, 0), RUINS_GROUND_HALF=24.
 const HUB_GROUND_HEIGHT: float = -0.12
 const HUB_BLEND_WIDTH: float = 60.0
+## Distâncias fora da pegada a partir das quais nascem arbustos/flores e árvores no anel.
+const FLORA_BUSH_START: float = 15.0
+const FLORA_TREE_START: float = 30.0
 const HUB_CITY_FOOTPRINT: Rect2 = Rect2(-108.0, -102.0, 216.0, 196.0)
 const HUB_FARM_FOOTPRINT: Rect2 = Rect2(102.0, -52.0, 54.0, 104.0)
 const HUB_RUINS_FOOTPRINT: Rect2 = Rect2(150.0, -28.0, 78.0, 56.0)
@@ -26,26 +29,30 @@ var footprint_rects: Array[Rect2] = []
 var cutout_rects: Array[Rect2] = []
 var ground_height: float = 0.0
 var blend_width: float = HUB_BLEND_WIDTH
+var roads: WildsRoads
 
 
 func _init(
 	footprints: Array[Rect2],
 	target_height: float,
 	ring_width: float = HUB_BLEND_WIDTH,
-	cutouts: Array[Rect2] = []
+	cutouts: Array[Rect2] = [],
+	clearing_roads: WildsRoads = null
 ) -> void:
 	footprint_rects = footprints
 	ground_height = target_height
 	blend_width = ring_width
 	cutout_rects = cutouts
+	roads = clearing_roads
 
 
-## Clareira padrão da vila inicial (muros, lavouras além do muro leste e campo de ruínas).
+## Clareira padrão da vila inicial (muros, lavouras além do muro leste, ruínas e estradas).
 static func hub_default() -> WildsClearing:
 	var footprints: Array[Rect2] = [HUB_CITY_FOOTPRINT, HUB_FARM_FOOTPRINT, HUB_RUINS_FOOTPRINT]
 	var cutouts: Array[Rect2] = [HUB_CITY_CUTOUT, HUB_RUINS_CUTOUT]
+	var hub_roads: WildsRoads = WildsRoads.hub_default()
 
-	return WildsClearing.new(footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts)
+	return WildsClearing.new(footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts, hub_roads)
 
 
 ## Distância euclidiana do ponto (x, z) até a pegada (0 dentro de qualquer retângulo dela).
@@ -79,6 +86,34 @@ func blend_height(x: float, z: float, natural_height: float) -> float:
 	var share: float = wilds_share(x, z)
 
 	return lerpf(ground_height, natural_height, share)
+
+
+## Fração da densidade normal de flora a partir de `start_distance` fora da pegada até o anel.
+func flora_share(x: float, z: float, start_distance: float) -> float:
+	var distance: float = distance_to_footprint(x, z)
+
+	if distance < start_distance:
+		return 0.0
+
+	if blend_width <= start_distance:
+		return 1.0
+
+	return smoothstep(start_distance, blend_width, distance)
+
+
+## Verdadeiro quando o retângulo inteiro fica antes do início da flora (nenhuma espécie nasce ali).
+func is_area_without_flora(area: Rect2) -> bool:
+	return is_area_excluded(area, FLORA_BUSH_START - blend_width)
+
+
+## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
+func road_share(x: float, z: float) -> float:
+	return 0.0 if roads == null else roads.share_at(x, z)
+
+
+## Verdadeiro quando o ponto cai sobre uma estrada da vila (+ folga opcional).
+func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
+	return roads != null and roads.is_on_road(x, z, extra_margin)
 
 
 ## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).

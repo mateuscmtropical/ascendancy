@@ -81,22 +81,46 @@ func test_blend_ring_transitions_smoothly_to_natural_terrain() -> void:
 		_assert_blend_ray(ray[0] as Vector2, ray[1] as Vector2)
 
 
-func test_no_flora_fruit_or_obstacles_inside_footprint_and_ring() -> void:
-	var intruding_flora: int = 0
-	var intruding_fruit: int = 0
-	var intruding_obstacles: int = 0
-	var outside_flora: int = 0
+func test_flora_ramps_gradually_across_outer_blend_ring() -> void:
+	var counts: Dictionary = _count_flora_by_band(_ring_chunks)
+	var edge: Vector2 = Vector2(-108.0, 0.0)
+	var west: Vector2 = Vector2(-1.0, 0.0)
+	var bush_at_10: float = _clearing.flora_share(
+		edge.x + west.x * 10.0, edge.y, WildsClearing.FLORA_BUSH_START
+	)
+	var bush_at_25: float = _clearing.flora_share(
+		edge.x + west.x * 25.0, edge.y, WildsClearing.FLORA_BUSH_START
+	)
+	var bush_at_50: float = _clearing.flora_share(
+		edge.x + west.x * 50.0, edge.y, WildsClearing.FLORA_BUSH_START
+	)
+	var bush_at_60: float = _clearing.flora_share(
+		edge.x + west.x * 60.0, edge.y, WildsClearing.FLORA_BUSH_START
+	)
+	var tree_at_25: float = _clearing.flora_share(
+		edge.x + west.x * 25.0, edge.y, WildsClearing.FLORA_TREE_START
+	)
+	var tree_at_45: float = _clearing.flora_share(
+		edge.x + west.x * 45.0, edge.y, WildsClearing.FLORA_TREE_START
+	)
+	var tree_at_60: float = _clearing.flora_share(
+		edge.x + west.x * 60.0, edge.y, WildsClearing.FLORA_TREE_START
+	)
 
-	for chunk in _ring_chunks:
-		intruding_flora += _count_intruding_transforms(chunk, chunk.flora)
-		intruding_fruit += _count_intruding_transforms(chunk, chunk.fruit)
-		intruding_obstacles += _count_intruding_obstacles(chunk)
-		outside_flora += _count_outside_transforms(chunk, chunk.flora)
-
-	assert_eq(intruding_flora, 0, "nenhuma planta nasce dentro da pegada + anel")
-	assert_eq(intruding_fruit, 0, "nenhuma fruta nasce dentro da pegada + anel")
-	assert_eq(intruding_obstacles, 0, "nenhum tronco ou pedra nasce dentro da pegada + anel")
-	assert_gt(outside_flora, 200, "fora do anel o mato continua nascendo normalmente")
+	assert_almost_eq(bush_at_10, 0.0, 0.0001, "sem arbustos antes de 15 m")
+	assert_gt(bush_at_25, 0.0, "arbustos já começam entre 15 e 30 m")
+	assert_gt(bush_at_50, bush_at_25, "densidade de arbustos sobe no anel")
+	assert_almost_eq(bush_at_60, 1.0, 0.0001, "densidade normal em 60 m")
+	assert_almost_eq(tree_at_25, 0.0, 0.0001, "sem árvores antes de 30 m")
+	assert_almost_eq(tree_at_45, 0.5, 0.0001, "árvores a meia força em 45 m")
+	assert_almost_eq(tree_at_60, 1.0, 0.0001, "árvores normais em 60 m")
+	assert_eq(counts["inner_flora"], 0, "nenhuma planta nasce antes de 15 m da pegada")
+	assert_eq(counts["inner_fruit"], 0, "nenhuma fruta nasce antes de 15 m da pegada")
+	assert_eq(counts["inner_trees"], 0, "nenhuma árvore nasce antes de 30 m da pegada")
+	assert_eq(counts["inner_obstacles"], 0, "nenhum tronco ou pedra nasce antes de 30 m")
+	assert_gt(counts["near_ring_low"], 0, "flores e arbustos nascem entre 15 e 30 m")
+	assert_gt(counts["outer_ring_trees"], 0, "árvores nascem entre 30 e 60 m")
+	assert_gt(counts["outside_flora"], 200, "fora do anel o mato continua nascendo normalmente")
 
 
 func test_no_fauna_inside_footprint_and_ring() -> void:
@@ -179,6 +203,7 @@ func test_neighbour_chunks_match_at_seam_across_blend_ring() -> void:
 		mismatches += int(west.heights[west_edge] != east.heights[east_edge])
 		mismatches += int(west.normals[west_edge] != east.normals[east_edge])
 		mismatches += int(west.colors[west_edge] != east.colors[east_edge])
+		mismatches += int(west.roads[west_edge] != east.roads[east_edge])
 
 	assert_eq(mismatches, 0, "emenda exata entre pedaços atravessando o anel de mistura")
 
@@ -238,31 +263,72 @@ func _build_ring_chunks(terrain: WildsTerrain) -> Array[WildsChunk]:
 	return chunks
 
 
-func _count_intruding_transforms(
-	chunk: WildsChunk, groups: Dictionary[int, PackedFloat32Array]
-) -> int:
-	var intruding: int = 0
+func _count_flora_by_band(chunks: Array[WildsChunk]) -> Dictionary:
+	var counts: Dictionary = {
+		"inner_flora": 0,
+		"inner_fruit": 0,
+		"inner_trees": 0,
+		"inner_obstacles": 0,
+		"near_ring_low": 0,
+		"outer_ring_trees": 0,
+		"outside_flora": 0,
+	}
 
-	for key: int in groups:
-		intruding += _count_group_transforms(chunk, groups[key], true)
+	for chunk in chunks:
+		_accumulate_chunk_flora(chunk, counts)
+		_accumulate_chunk_fruit(chunk, counts)
+		counts["inner_obstacles"] += _count_inner_obstacles(chunk)
 
-	return intruding
-
-
-func _count_outside_transforms(
-	chunk: WildsChunk, groups: Dictionary[int, PackedFloat32Array]
-) -> int:
-	var outside: int = 0
-
-	for key: int in groups:
-		outside += _count_group_transforms(chunk, groups[key], false)
-
-	return outside
+	return counts
 
 
-func _count_group_transforms(
-	chunk: WildsChunk, transforms: PackedFloat32Array, count_inside: bool
-) -> int:
+func _accumulate_chunk_flora(chunk: WildsChunk, counts: Dictionary) -> void:
+	for key: int in chunk.flora:
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
+		var start_distance: float = WildsFlora.clearing_start_of(kind)
+
+		_accumulate_group_flora(chunk, chunk.flora[key], start_distance, counts)
+
+
+func _accumulate_group_flora(
+	chunk: WildsChunk, transforms: PackedFloat32Array, start_distance: float, counts: Dictionary
+) -> void:
+	var corner: Vector3 = chunk.origin()
+	var is_tree_band: bool = start_distance >= WildsClearing.FLORA_TREE_START
+	@warning_ignore("integer_division")
+	var item_count: int = transforms.size() / WildsChunk.TRANSFORM_FLOATS
+
+	for item_index in item_count:
+		var base: int = item_index * WildsChunk.TRANSFORM_FLOATS
+		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
+		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
+		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
+
+		counts["inner_flora"] += int(distance < WildsClearing.FLORA_BUSH_START)
+		counts["inner_trees"] += int(is_tree_band and distance < WildsClearing.FLORA_TREE_START)
+		counts["near_ring_low"] += int(
+			(
+				not is_tree_band
+				and distance >= WildsClearing.FLORA_BUSH_START
+				and distance < WildsClearing.FLORA_TREE_START
+			)
+		)
+		counts["outer_ring_trees"] += int(
+			(
+				is_tree_band
+				and distance >= WildsClearing.FLORA_TREE_START
+				and distance < _clearing.blend_width
+			)
+		)
+		counts["outside_flora"] += int(distance >= _clearing.blend_width)
+
+
+func _accumulate_chunk_fruit(chunk: WildsChunk, counts: Dictionary) -> void:
+	for key: int in chunk.fruit:
+		counts["inner_fruit"] += _count_inner_transforms(chunk, chunk.fruit[key])
+
+
+func _count_inner_transforms(chunk: WildsChunk, transforms: PackedFloat32Array) -> int:
 	var corner: Vector3 = chunk.origin()
 	@warning_ignore("integer_division")
 	var item_count: int = transforms.size() / WildsChunk.TRANSFORM_FLOATS
@@ -272,22 +338,23 @@ func _count_group_transforms(
 		var base: int = item_index * WildsChunk.TRANSFORM_FLOATS
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
-		var is_inside: bool = _clearing.is_excluded(world_x, world_z)
+		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
 
-		matches += int(is_inside == count_inside)
+		matches += int(distance < WildsClearing.FLORA_BUSH_START)
 
 	return matches
 
 
-func _count_intruding_obstacles(chunk: WildsChunk) -> int:
+func _count_inner_obstacles(chunk: WildsChunk) -> int:
 	var corner: Vector3 = chunk.origin()
 	var intruding: int = 0
 
 	for obstacle in chunk.obstacles:
 		var world_x: float = corner.x + obstacle.x
 		var world_z: float = corner.z + obstacle.z
+		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
 
-		intruding += int(_clearing.is_excluded(world_x, world_z))
+		intruding += int(distance < WildsClearing.FLORA_TREE_START)
 
 	return intruding
 
