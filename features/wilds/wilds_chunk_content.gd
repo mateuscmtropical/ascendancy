@@ -96,6 +96,8 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
 const OBSTACLE_HEIGHT: float = 4.0
+## Distância (m) em que o obstáculo é o da planta que quebrou.
+const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
@@ -258,6 +260,37 @@ func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 		_upload_dirty_groups.call_deferred()
 
 	_dirty_groups[group] = true
+
+
+## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
+## sai junto com o pedaço. overlay escurece (fuligem), se vier.
+func add_remnant(mesh: Mesh, placed: Transform3D, overlay: Material) -> MeshInstance3D:
+	var remnant: MeshInstance3D = MeshInstance3D.new()
+
+	remnant.mesh = mesh
+	remnant.transform = placed
+	remnant.material_overlay = overlay
+	remnant.visibility_range_end = RANGE_BY_REACH[Reach.TREE]
+	add_child(remnant)
+
+	if overlay:
+		remnant.set_instance_shader_parameter(&"scorch", 1.0)
+
+	return remnant
+
+
+## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
+func remove_obstacle_at(spot: Vector2) -> void:
+	for index in _chunk.obstacles.size():
+		var obstacle: Vector3 = _chunk.obstacles[index]
+
+		if Vector2(obstacle.x, obstacle.z).distance_to(spot) < OBSTACLE_MATCH:
+			_chunk.obstacles.remove_at(index)
+
+			if _body:
+				_body.get_child(index).free()
+
+			return
 
 
 ## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela.

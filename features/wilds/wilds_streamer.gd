@@ -21,6 +21,8 @@ signal chunk_unloaded(coords: Vector2i)
 
 var terrain: WildsTerrain
 var focus: Node3D
+## Plantas e pedras que quebram (e o estrago delas, que dura enquanto o mundo existir).
+var breakables: WildsBreakables = WildsBreakables.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
@@ -30,6 +32,12 @@ var _focus_coords: Vector2i = Vector2i.MAX
 var _building_coords: Vector2i
 var _task: int = -1
 var _built: WildsChunk
+
+
+func _ready() -> void:
+	breakables.name = "Breakables"
+	breakables.streamer = self
+	add_child(breakables)
 
 
 func _process(_delta: float) -> void:
@@ -119,6 +127,23 @@ func chunk_at(x: float, z: float) -> WildsChunk:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
 
 	return view.chunk if view else null
+
+
+## Pedaços carregados que encostam em area (x, z do mundo).
+func views_in(area: Rect2) -> Array[WildsChunkView]:
+	var first: Vector2i = WildsChunk.coords_of(area.position.x, area.position.y)
+	var last: Vector2i = WildsChunk.coords_of(area.end.x, area.end.y)
+	var span: Vector2i = last - first + Vector2i.ONE
+	var found: Array[WildsChunkView] = []
+
+	for offset in span.x * span.y:
+		@warning_ignore("integer_division")
+		var view: WildsChunkView = _views.get(first + Vector2i(offset % span.x, offset / span.x))
+
+		if view:
+			found.append(view)
+
+	return found
 
 
 ## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
