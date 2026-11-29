@@ -19,6 +19,10 @@ uniform float fade_out_end = 2800.0;
 uniform vec3 hole_center = vec3(0.0);
 uniform float hole_radius = 0.0;
 uniform float alpha_cut = 0.48;
+// Mesma resposta de luz wrap + translucidez de foliage_canopy.gdshader (sem salto no crossfade).
+uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
+uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
+uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
 
 varying vec2 atlas_uv;
 varying float distance_fade;
@@ -93,7 +97,22 @@ void fragment() {
 	ALBEDO = sample_color.rgb * shade_tint;
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
-	BACKLIGHT = ALBEDO * 0.24;
-	ROUGHNESS = 0.92;
-	SPECULAR = 0.04;
+	ROUGHNESS = 0.88;
+	SPECULAR = 0.05;
+}
+
+
+void light() {
+	float ndotl = dot(NORMAL, LIGHT);
+	float wrap = clamp((ndotl + 0.48) / 1.48, 0.0, 1.0);
+	float lit = wrap * mix(0.34, 1.0, ATTENUATION);
+	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.4);
+	float edge_rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.7);
+	float sun_side = clamp(ndotl * 0.5 + 0.5, 0.0, 1.0);
+	float edge_glow = (back_sun * 0.65 + edge_rim * sun_side * 0.48) * ATTENUATION;
+	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, wrap * wrap * 0.48);
+	vec3 direct = ALBEDO * sun_warmth * lit;
+	vec3 translucent = ALBEDO * backlight_tint * edge_glow * translucency_strength;
+
+	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
 }
