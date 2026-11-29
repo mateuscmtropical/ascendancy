@@ -324,8 +324,8 @@ DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood"
 
 
 BOOM_VARIANTS = 3
-# Seconds the bolt takes to fall: matches ExplosionSpell.HUSH_SECONDS.
-STRIKE_FALL = 0.4
+# Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
+STRIKE_FALL = 0.24
 SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850}
 SLASH_VARIANTS = 3
 

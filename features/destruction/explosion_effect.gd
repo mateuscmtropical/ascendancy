@@ -39,6 +39,8 @@ const STRIKE_WIDTH: float = 4.5
 const STRIKE_LIGHT_ENERGY: float = 12.0
 const STRIKE_LIGHT_RANGE: float = 40.0
 const STRIKE_HOLD_SECONDS: float = 0.25
+## O raio chega ao chão nesta fração do tempo de queda e fica plantado até o estouro.
+const STRIKE_LAND_SHARE: float = 0.6
 const STRIKE_FADE_SECONDS: float = 0.6
 
 ## Raio do círculo do chão com a carga cheia, em metros: na medida do cogumelo (a bola de fogo
@@ -97,10 +99,12 @@ func play_charge(seconds: float) -> void:
 
 
 ## Raio de lava caindo do céu no alvo em seconds (o instante entre soltar a magia e o estouro):
-## a ponta acelera para baixo com uma luz laranja junto. play_blast apaga o raio depois.
+## a ponta desce reta com uma luz laranja junto, chega antes do fim e fica plantada no alvo;
+## play_blast apaga o raio depois.
 func play_strike(energy: float, seconds: float) -> void:
 	var width: float = lerpf(WEAK_STRIKE_WIDTH, STRIKE_WIDTH, strength_of(energy))
 	var tween: Tween
+	var fall: float = seconds * STRIKE_LAND_SHARE
 
 	if _has_blasted:
 		return
@@ -115,24 +119,9 @@ func play_strike(energy: float, seconds: float) -> void:
 	_strike_light.light_energy = STRIKE_LIGHT_ENERGY
 	_strike_light.position.y = STRIKE_HEIGHT
 	_strike_light.visible = true
-	(
-		tween
-		. tween_property(_strike, "scale:y", STRIKE_HEIGHT, seconds)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_IN)
-	)
-	(
-		tween
-		. tween_property(_strike, "position:y", STRIKE_HEIGHT * 0.5, seconds)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_IN)
-	)
-	(
-		tween
-		. tween_property(_strike_light, "position:y", 2.0, seconds)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_IN)
-	)
+	tween.tween_property(_strike, "scale:y", STRIKE_HEIGHT, fall)
+	tween.tween_property(_strike, "position:y", STRIKE_HEIGHT * 0.5, fall)
+	tween.tween_property(_strike_light, "position:y", 2.0, fall)
 
 
 ## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer.
