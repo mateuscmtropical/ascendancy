@@ -2,8 +2,8 @@ extends Node3D
 ## Explosão no mundo gerado vista da câmera do jogador (atrás do ombro): prints e vídeo da cratera,
 ## do queimado e do fogo no chão de cratera (WildsScars). O relógio começa quando o mundo em volta
 ## termina de carregar.
-## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto] [--pitch=graus] (auto: o rumo em
-## que o alvo cai no campo mais aberto e plano)
+## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto|forest] [--pitch=graus] (auto: o
+## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] o mesmo com o corte; [--scar=t,raio da bola de fogo] só abre
 ## um chão de cratera intacto no alvo (conferir a emenda); [--view=player|side|edge,...] câmera
@@ -76,8 +76,8 @@ func _aim_player() -> void:
 	var model: Node3D = _player.get_node("CharacterModel")
 
 	yaw_node.rotation.y = (
-		_open_yaw()
-		if _arguments.get("--yaw") == "auto"
+		_open_yaw(_arguments.get("--yaw") == "forest")
+		if _arguments.get("--yaw") in ["auto", "forest"]
 		else deg_to_rad(_arguments.get("--yaw", "0").to_float())
 	)
 	# O modelo olha para +Z e a câmera para -Z: de costas para a câmera, a mira fica à frente dela.
@@ -88,9 +88,9 @@ func _aim_player() -> void:
 		_hide_interface()
 
 
-## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata, chão mais plano,
-## fica mais abaixo do jogador e sem água no caminho (a cratera aparece por inteiro).
-func _open_yaw() -> float:
+## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata (ou mais, com
+## wants_forest), chão mais plano, fica mais abaixo do jogador e sem água no caminho.
+func _open_yaw(wants_forest: bool) -> float:
 	var terrain: WildsTerrain = _wilds.streamer.terrain
 	var best_yaw: float = 0.0
 	var best_score: float = -INF
@@ -105,7 +105,7 @@ func _open_yaw() -> float:
 		)
 		var score: float = (
 			terrain.normal_at(spot.x, spot.z).y
-			- terrain.forest_share(spot.x, spot.z) * 2.0
+			- terrain.forest_share(spot.x, spot.z) * (-4.0 if wants_forest else 2.0)
 			+ clampf(drop, -4.0, 4.0) * 0.25
 			- (WATER_PENALTY if _crosses_water(terrain, spot) else 0.0)
 		)
