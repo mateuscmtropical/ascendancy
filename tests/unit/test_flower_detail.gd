@@ -22,9 +22,7 @@ func test_tuft_mesh_builds_cupped_flower_head_stem_and_blade_ids() -> void:
 	assert_gt(stats["rim_min_y"], stats["center_y"] + 0.02, "cabeca tem formato levemente em taca")
 	assert_almost_eq(stats["blade_min_id"], 0.0, 0.001)
 	assert_almost_eq(stats["blade_max_id"], 1.0, 0.001, "laminas carregam indice para variacao")
-	assert_eq(
-		stats["bad_head_uv"], 0, "UVs da borda ficam no disco polar centrado em (0.5, 0.5)"
-	)
+	assert_eq(stats["bad_head_uv"], 0, "UVs da borda ficam no disco polar centrado em (0.5, 0.5)")
 
 
 func test_flower_variety_packing_is_deterministic_and_bounded() -> void:
@@ -144,8 +142,7 @@ func _audit_buffer_variety(buffer: PackedFloat32Array) -> Dictionary:
 		var is_bud: bool = WildsGrassMesh.is_bud_code(packed_size)
 
 		var bad_tilt: bool = (
-			tilt < WildsGrassMesh.TILT_RANGE.x - 0.001
-			or tilt > WildsGrassMesh.TILT_RANGE.y + 0.001
+			tilt < WildsGrassMesh.TILT_RANGE.x - 0.001 or tilt > WildsGrassMesh.TILT_RANGE.y + 0.001
 		)
 
 		min_tilt = minf(min_tilt, tilt)
@@ -157,16 +154,20 @@ func _audit_buffer_variety(buffer: PackedFloat32Array) -> Dictionary:
 
 			bud_count += 1
 			out_of_range += int(
-				bud_size < WildsGrassMesh.BUD_SIZE_RANGE.x - 0.001
-				or bud_size > WildsGrassMesh.BUD_SIZE_RANGE.y + 0.001
+				(
+					bud_size < WildsGrassMesh.BUD_SIZE_RANGE.x - 0.001
+					or bud_size > WildsGrassMesh.BUD_SIZE_RANGE.y + 0.001
+				)
 			)
 		else:
 			open_count += 1
 			min_size = minf(min_size, packed_size)
 			max_size = maxf(max_size, packed_size)
 			out_of_range += int(
-				packed_size < WildsGrassMesh.SIZE_RANGE.x - 0.001
-				or packed_size > WildsGrassMesh.SIZE_RANGE.y + 0.001
+				(
+					packed_size < WildsGrassMesh.SIZE_RANGE.x - 0.001
+					or packed_size > WildsGrassMesh.SIZE_RANGE.y + 0.001
+				)
 			)
 
 	return {
