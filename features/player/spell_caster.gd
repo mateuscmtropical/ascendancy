@@ -42,6 +42,8 @@ var _seconds: float = 0.0
 ## O que o corpo tocava antes de entrar no gesto, para onde ele volta.
 var _resume_animation: StringName
 var _is_on_upper_body: bool = false
+## Clipe que o tronco toca andando (passa da carga para o segurar sem parar o passo).
+var _upper_body_clip: StringName
 
 
 func _ready() -> void:
@@ -127,8 +129,9 @@ func _keep_in_gesture(blend_seconds: float) -> void:
 
 		return
 
-	if not is_still and not _is_on_upper_body:
+	if not is_still and (not _is_on_upper_body or _upper_body_clip != clip):
 		_is_on_upper_body = true
+		_upper_body_clip = clip
 		model.play_upper_body(clip, 1.0, blend_seconds, _clip_seconds_now())
 
 

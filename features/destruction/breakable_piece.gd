@@ -230,10 +230,18 @@ func break_free() -> void:
 
 
 ## Solta os pedaços ainda presos sentados neste que ficaram sem nenhum outro apoio e os devolve.
+## Sentado nele é quem encosta e tem o meio mais alto: numa rampa (telhado) a peça de cima da
+## água não fica toda acima do topo da de baixo, fica de lado e um pouco acima.
 func release_pieces_on_top(world: World3D) -> Array[BreakablePiece]:
 	var released: Array[BreakablePiece] = []
+	var touching: Array[BreakablePiece] = _frozen_pieces_in_box(
+		world, _local_bounds.get_center(), _local_bounds.size + Vector3.ONE * SUPPORT_PROBE_HEIGHT
+	)
+	var on_top: Array[BreakablePiece] = touching.filter(
+		func(piece: BreakablePiece) -> bool: return piece.center_height() > center_height()
+	)
 
-	for piece in _frozen_pieces_in_slab(world, _local_bounds.end.y + SUPPORT_PROBE_HEIGHT / 2.0):
+	for piece in on_top:
 		if not piece.rests_on_frozen_piece(world):
 			piece.break_free()
 			released.append(piece)
@@ -244,29 +252,34 @@ func release_pieces_on_top(world: World3D) -> Array[BreakablePiece]:
 ## Se ainda tem algum pedaço preso logo embaixo (verga apoiada na outra ponta, telhado na outra
 ## parede): aí fica; só cai o que perdeu todo o apoio.
 func rests_on_frozen_piece(world: World3D) -> bool:
-	var below: float = _local_bounds.position.y - SUPPORT_PROBE_HEIGHT / 2.0
-
-	return not _frozen_pieces_in_slab(world, below).is_empty()
-
-
-## Pedaços presos que tocam uma fatia fina na altura height (no espaço do pedaço), do tamanho da
-## base dele.
-func _frozen_pieces_in_slab(world: World3D, height: float) -> Array[BreakablePiece]:
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	var probe: BoxShape3D = BoxShape3D.new()
 	var center: Vector3 = _local_bounds.get_center()
-	var found: Array[BreakablePiece] = []
-	var hits: Array[Dictionary]
-
-	probe.size = Vector3(
+	var below: Vector3 = Vector3(
+		center.x, _local_bounds.position.y - SUPPORT_PROBE_HEIGHT / 2.0, center.z
+	)
+	var base: Vector3 = Vector3(
 		maxf(_local_bounds.size.x - SUPPORT_PROBE_INSET * 2.0, 0.01),
 		SUPPORT_PROBE_HEIGHT,
 		maxf(_local_bounds.size.z - SUPPORT_PROBE_INSET * 2.0, 0.01)
 	)
+
+	return not _frozen_pieces_in_box(world, below, base).is_empty()
+
+
+## Altura do meio do pedaço no mundo.
+func center_height() -> float:
+	return (global_transform * _local_bounds.get_center()).y
+
+
+## Pedaços presos que tocam uma caixa de size com o meio em center (no espaço do pedaço).
+func _frozen_pieces_in_box(world: World3D, center: Vector3, size: Vector3) -> Array[BreakablePiece]:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var probe: BoxShape3D = BoxShape3D.new()
+	var found: Array[BreakablePiece] = []
+	var hits: Array[Dictionary]
+
+	probe.size = size
 	query.shape = probe
-	query.transform = (
-		global_transform * Transform3D(Basis.IDENTITY, Vector3(center.x, height, center.z))
-	)
+	query.transform = global_transform * Transform3D(Basis.IDENTITY, center)
 	query.collision_mask = Destruction.BREAKABLE_LAYER
 	query.exclude = [get_rid()]
 	hits = world.direct_space_state.intersect_shape(query, Destruction.MAX_QUERY_RESULTS)

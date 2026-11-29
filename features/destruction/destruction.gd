@@ -207,11 +207,21 @@ static func _play_strike_sound(
 static func _reach_shape(impact: Impact) -> Shape3D:
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 	var sphere: SphereShape3D = SphereShape3D.new()
+	var slab: BoxShape3D = BoxShape3D.new()
 
 	if impact.length <= 0.0:
 		sphere.radius = impact.radius
 
 		return sphere
+
+	if impact.half_width > 0.0:
+		slab.size = Vector3(
+			(impact.half_width + impact.radius) * 2.0,
+			impact.length + impact.radius * 2.0,
+			impact.radius * 2.0
+		)
+
+		return slab
 
 	capsule.radius = impact.radius
 	capsule.height = impact.length + impact.radius * 2.0
@@ -219,7 +229,8 @@ static func _reach_shape(impact: Impact) -> Shape3D:
 	return capsule
 
 
-## A cápsula do Godot fica em pé (eixo Y): deita no comprimento do corte, centrada nele.
+## A cápsula do Godot fica em pé (eixo Y): deita no comprimento do corte, centrada nele (a
+## laje do corte largo também: x de lado, y ao longo, z para cima).
 static func _reach_transform(impact: Impact) -> Transform3D:
 	var center: Vector3 = impact.origin + impact.direction * impact.length / 2.0
 	var side: Vector3 = impact.direction.cross(Vector3.UP)

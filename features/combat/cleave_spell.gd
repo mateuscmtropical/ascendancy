@@ -20,7 +20,8 @@ const FULL_CHARGE_SECONDS: float = 1.5
 const MIN_CHARGE_SECONDS: float = 0.2
 ## Altura do corte acima dos pés.
 const CUT_HEIGHT: float = 1.4
-## A lâmina é fina: só o que ela cruza recebe o golpe.
+## A lâmina é fina na vertical (só o que ela cruza na altura do peito recebe o golpe) e larga
+## deitada: corta a faixa da meia-lua do CleaveEffect, de 4 a 8 m conforme a energia.
 const CUT_RADIUS: float = 0.7
 const BASE_LENGTH: float = 12.0
 const LENGTH_PER_ROOT_ENERGY: float = 0.25
@@ -137,6 +138,7 @@ func _slash(energy: float) -> void:
 			segment_length
 		)
 
+		impact.half_width = CleaveEffect.width_of(energy) / 2.0
 		await get_tree().create_timer(segment_seconds, false, true).timeout
 		Destruction.strike(impact, self)
 		cut.emit(impact)

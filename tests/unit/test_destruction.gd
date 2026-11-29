@@ -31,6 +31,16 @@ func test_a_cut_carries_its_energy_along_the_whole_line() -> void:
 	assert_almost_eq(cut.push_direction_at(Vector3(5, 1, 1)).z, 1.0, 0.01, "flat, out of the cut")
 
 
+func test_a_wide_cut_hits_its_whole_breadth_flat_and_thin_in_height() -> void:
+	var cut: Impact = Impact.new(Vector3(0, 1.4, 0), Vector3.FORWARD, 0.5, 100.0, 10.0)
+
+	cut.half_width = 3.0
+
+	assert_eq(cut.energy_at(Vector3(2.8, 1.4, -4.0)), 100.0, "full across the blade")
+	assert_eq(cut.energy_at(Vector3(-3.6, 1.4, -4.0)), 0.0, "nothing past its edge")
+	assert_eq(cut.energy_at(Vector3(1.0, 2.2, -4.0)), 0.0, "still thin above and below")
+
+
 func test_what_a_cut_frees_slides_off_flat_without_spinning() -> void:
 	var slice: BreakablePiece = _piece_at(Vector3(3, 1.6, 0.3), Destruction.Substance.EARTH)
 	var punch: BreakablePiece = _piece_at(Vector3(3, 1.6, 6.3), Destruction.Substance.EARTH)

@@ -105,7 +105,15 @@ func _clip_turn(index: int) -> Quaternion:
 	if track < 0:
 		return _rest_turns[index]
 
-	return _clip.rotation_track_interpolate(track, _seconds)
+	return _clip.rotation_track_interpolate(track, _clip_seconds())
+
+
+## Instante do clipe: um laço (o segurar de uma magia) volta ao começo; o resto para no fim.
+func _clip_seconds() -> float:
+	if _clip.loop_mode == Animation.LOOP_NONE:
+		return _seconds
+
+	return fposmod(_seconds, _clip.length)
 
 
 ## Ossos de spine_01 para cima (o primeiro da lista é ele: no esqueleto o pai sempre vem antes

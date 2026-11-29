@@ -53,12 +53,17 @@ var _has_played: bool = false
 @onready var _hit: Node3D = $Hit
 
 
+## Largura da lâmina em meia-lua com essa energia; o golpe (CleaveSpell) corta a mesma faixa.
+static func width_of(energy: float) -> float:
+	return lerpf(WEAK_WIDTH, STRONG_WIDTH, ExplosionEffect.strength_of(energy))
+
+
 ## Solta o corte de origin ao longo de direction (deitada, não vertical) por length metros.
 func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> void:
 	var strength: float = ExplosionEffect.strength_of(energy)
 	var travel_seconds: float = length / SLASH_SPEED
 	var linger_seconds: float = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
-	var width: float = lerpf(WEAK_WIDTH, STRONG_WIDTH, strength)
+	var width: float = width_of(energy)
 	var glow: float = lerpf(WEAK_GLOW, STRONG_GLOW, strength)
 	var thickness: float = lerpf(WEAK_LINE_THICKNESS, STRONG_LINE_THICKNESS, strength)
 	var tween: Tween
