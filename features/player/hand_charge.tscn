@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/player/hand_charge.gd" id="1_script"]
+[ext_resource type="Shader" path="res://art/shaders/magic_circle.gdshader" id="2_circle"]
+[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_runes.png" id="3_runes"]
+[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_star.png" id="4_star"]
+[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_seal.png" id="5_seal"]
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+resource_local_to_scene = true
+render_priority = 1
+shader = ExtResource("2_circle")
+shader_parameter/runes_mask = ExtResource("3_runes")
+shader_parameter/star_mask = ExtResource("4_star")
+shader_parameter/seal_mask = ExtResource("5_seal")
+shader_parameter/energy = 3.0
+shader_parameter/runes_spin = 0.08
+shader_parameter/star_spin = -0.14
+
+[sub_resource type="PlaneMesh" id="ring_mesh"]
+resource_local_to_scene = true
+material = SubResource("ring_material")
+size = Vector2(1, 1)
+
+[node name="HandCharge" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+top_level = true
+cast_shadow = 0
+instance_shader_parameters/layer = 0.0
+mesh = SubResource("ring_mesh")
+
+[node name="Star" type="MeshInstance3D" parent="Ring"]
+transform = Transform3D(0.72, 0, 0, 0, 1, 0, 0, 0, 0.72, 0, 0.01, 0)
+cast_shadow = 0
+instance_shader_parameters/layer = 1.0
+mesh = SubResource("ring_mesh")
