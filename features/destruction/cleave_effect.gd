@@ -1,9 +1,12 @@
 class_name CleaveEffect
 extends Node3D
-## Visual da magia de corte em linha: clarão curto na saída, uma lâmina em meia-lua que voa de
-## origin até origin + direction * length puxando um rastro largo, o risco de luz que ela deixa
-## e que some devagar, poeira levantada do chão por baixo dela e um estouro de poeira e lascas
-## em cada coisa que ela cruza. Largura, brilho e duração crescem com a energia (a mesma escala
+## Visual da magia de corte em linha: clarão curto na saída e uma lâmina em meia-lua que voa de
+## origin até origin + direction * length. De trás do ombro (a câmera do jogador) a lâmina é o arco
+## largo em pé (Wave), de frente para o rumo, com o fio aceso deitado de lado a lado; de cima e de
+## lado, a meia-lua deitada. Atrás dela ficam faíscas, uma luz que corre junto e poeira levantada do
+## chão. Em cada coisa que ela cruza: estouro de poeira, lascas e faíscas, e um risco de luz pintado
+## na superfície (decal) que some devagar. Nada fica deitado ao longo do rumo: visto de trás,
+## encurtaria num espeto. Largura, brilho e duração crescem com a energia (a mesma escala
 ## logarítmica 300..3000 de ExplosionEffect). Só visual: a quebra é o Impact de quem chama.
 ## O nó precisa estar na árvore antes de play e se apaga sozinho no fim.
 
@@ -14,21 +17,29 @@ const WEAK_WIDTH: float = 4.0
 const STRONG_WIDTH: float = 8.0
 const WEAK_GLOW: float = 0.75
 const STRONG_GLOW: float = 1.3
-## Espessura do risco que fica e do fio da lâmina, em metros (halo incluído).
+## Espessura do fio da lâmina, em metros (halo incluído).
 const WEAK_LINE_THICKNESS: float = 0.22
 const STRONG_LINE_THICKNESS: float = 0.42
-const EDGE_THICKNESS_SHARE: float = 3.2
-## O rastro atrás da lâmina é uma faixa larga e macia.
-const TRAIL_THICKNESS_SHARE: float = 7.0
-## Quanto o risco demora para sumir depois que a lâmina passou.
+const EDGE_THICKNESS_SHARE: float = 1.6
+## Quanto o risco de luz nas superfícies cortadas demora para sumir depois que a lâmina passou.
 const WEAK_LINGER_SECONDS: float = 1.2
 const STRONG_LINGER_SECONDS: float = 1.8
 ## Parte final do voo em que a lâmina se desfaz.
 const SLASH_FADE_SHARE: float = 0.3
 const FLASH_SECONDS: float = 0.16
 const FLASH_LIGHT_ENERGY: float = 8.0
+const GLOW_LIGHT_ENERGY: float = 3.0
 const WEAK_DUST_RATIO: float = 0.5
-## O que a lâmina cruza (mundo e quebráveis) solta poeira e lascas, até este tanto de vezes.
+## As faíscas nascem ao longo do fio da lâmina: meia largura dela e a folga em altura e no rumo.
+const SPARKLE_SPREAD_SHARE: float = 0.45
+const SPARKLE_HEIGHT: float = 0.08
+const SPARKLE_DEPTH: float = 0.25
+## O risco nas superfícies: fundura da projeção ao longo do rumo (pega a face cortada e o que fica
+## logo atrás dela) e altura da faixa pela espessura do fio.
+const SCAR_DEPTH: float = 3.0
+const SCAR_THICKNESS_SHARE: float = 0.7
+const SCAR_EMISSION_ENERGY: float = 2.6
+## O que a lâmina cruza (mundo e quebráveis) solta poeira, lascas e faíscas, até MAX_HITS vezes.
 const HIT_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const MAX_HITS: int = 6
 ## Depois de cruzar uma coisa, a próxima é procurada daqui para a frente.
@@ -41,16 +52,23 @@ const DUST_ABOVE_GROUND: float = 0.15
 const HIT_PROBE_LIFT: float = 0.12
 
 var _has_played: bool = false
+var _linger_seconds: float = WEAK_LINGER_SECONDS
+## O risco das superfícies olha ao longo do rumo: X de lado a lado, -Y para a frente (decal
+## projeta em -Y).
+var _scar_basis: Basis = Basis.IDENTITY
 
 @onready var _flash: MeshInstance3D = $Flash
 @onready var _light: OmniLight3D = $Light
-@onready var _cut_line: MeshInstance3D = $CutLine
 @onready var _slash: Node3D = $Slash
 @onready var _crescent: MeshInstance3D = $Slash/Crescent
+@onready var _wave: MeshInstance3D = $Slash/Wave
 @onready var _edge: MeshInstance3D = $Slash/Edge
-@onready var _trail: MeshInstance3D = $Slash/Trail
-@onready var _dust: GPUParticles3D = $Slash/Dust
+@onready var _wake: Node3D = $Wake
+@onready var _glow: OmniLight3D = $Wake/Glow
+@onready var _dust: GPUParticles3D = $Wake/Dust
+@onready var _sparkles: GPUParticles3D = $Wake/Sparkles
 @onready var _hit: Node3D = $Hit
+@onready var _scar: Decal = $Scar
 
 
 ## Largura da lâmina em meia-lua com essa energia; o golpe (CleaveSpell) corta a mesma faixa.
@@ -62,31 +80,34 @@ static func width_of(energy: float) -> float:
 func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> void:
 	var strength: float = ExplosionEffect.strength_of(energy)
 	var travel_seconds: float = length / SLASH_SPEED
-	var linger_seconds: float = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
 	var width: float = width_of(energy)
 	var glow: float = lerpf(WEAK_GLOW, STRONG_GLOW, strength)
 	var thickness: float = lerpf(WEAK_LINE_THICKNESS, STRONG_LINE_THICKNESS, strength)
+	var sparkle_process: ParticleProcessMaterial = _sparkles.process_material
+	var side: Vector3 = direction.cross(Vector3.UP).normalized()
 	var tween: Tween
 
 	if _has_played:
 		return
 
 	_has_played = true
+	_linger_seconds = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
+	_scar_basis = Basis(side, -direction, side.cross(-direction))
 	look_at_from_position(origin, origin + direction)
 	visible = true
 
-	_slash.scale = Vector3(width, 1.0, width)
-	_cut_line.scale.x = length
-	_cut_line.position.z = -length / 2.0
-	_cut_line.set_instance_shader_parameter(&"thickness", thickness)
+	_slash.scale = Vector3.ONE * width
 	_edge.set_instance_shader_parameter(&"thickness", thickness * EDGE_THICKNESS_SHARE)
-	_edge.set_instance_shader_parameter(&"reveal", 1.0)
-	_trail.set_instance_shader_parameter(&"thickness", thickness * TRAIL_THICKNESS_SHARE)
-	_trail.set_instance_shader_parameter(&"reveal", 1.0)
+	_scar.size = Vector3(width, SCAR_DEPTH, thickness * SCAR_THICKNESS_SHARE)
+	_scar.emission_energy = SCAR_EMISSION_ENERGY * glow
+	sparkle_process.emission_box_extents = Vector3(
+		width * SPARKLE_SPREAD_SHARE, SPARKLE_HEIGHT, SPARKLE_DEPTH
+	)
 	_lay_dust_on_ground(origin)
 	_set_glow(glow)
 	_dust.amount_ratio = lerpf(WEAK_DUST_RATIO, 1.0, strength)
 	_dust.emitting = true
+	_sparkles.emitting = true
 	_light.light_energy = FLASH_LIGHT_ENERGY * glow
 
 	tween = create_tween()
@@ -95,29 +116,22 @@ func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> 
 	tween.tween_method(_set_parameter.bind(_flash, &"strength"), 1.0, 0.0, FLASH_SECONDS)
 	tween.tween_property(_light, "light_energy", 0.0, FLASH_SECONDS * 2.0)
 	tween.tween_property(_slash, "position:z", -length, travel_seconds)
-	tween.tween_method(_set_parameter.bind(_cut_line, &"reveal"), 0.0, 1.0, travel_seconds)
-	_set_parameter(1.0, _cut_line, &"fade")
+	tween.tween_property(_wake, "position:z", -length, travel_seconds)
 	_set_slash_fade(1.0)
 	tween.tween_method(_set_slash_fade, 1.0, 0.0, travel_seconds * SLASH_FADE_SHARE).set_delay(
 		travel_seconds * (1.0 - SLASH_FADE_SHARE)
 	)
 	tween.tween_callback(_end_slash).set_delay(travel_seconds)
-	(
-		tween
-		. tween_method(_set_parameter.bind(_cut_line, &"fade"), 1.0, 0.0, linger_seconds)
-		. set_delay(travel_seconds)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_IN)
-	)
+	tween.tween_interval(travel_seconds + _linger_seconds)
 	tween.chain().tween_callback(queue_free)
 
 
-## A lâmina chegou ao fim: some, e a poeira para de nascer (a que já saiu termina sozinha).
+## A lâmina chegou ao fim: some, e poeira e faíscas param de nascer (as que já saíram terminam).
 func _end_slash() -> void:
-	_crescent.visible = false
-	_edge.visible = false
-	_trail.visible = false
+	_slash.visible = false
+	_glow.light_energy = 0.0
 	_dust.emitting = false
+	_sparkles.emitting = false
 
 
 ## A poeira do caminho desce para o chão que houver debaixo da saída do corte.
@@ -131,7 +145,7 @@ func _lay_dust_on_ground(origin: Vector3) -> void:
 		_dust.position.y = hit.position.y - origin.y + DUST_ABOVE_GROUND
 
 
-## Marca um estouro de poeira e lascas em cada superfície que a linha do corte cruza, para o
+## Marca um estouro e um risco de luz em cada superfície que a linha do corte cruza, para o
 ## instante em que a lâmina chega lá.
 func _burst_where_it_crosses(
 	tween: Tween, origin: Vector3, direction: Vector3, length: float
@@ -160,25 +174,39 @@ func _burst_where_it_crosses(
 
 func _burst_at(point: Vector3) -> void:
 	var burst: Node3D = _hit.duplicate()
+	var scar: Decal = _scar.duplicate()
+	var tween: Tween = create_tween().set_parallel(true)
 
 	add_child(burst)
 	burst.global_position = point
 	burst.visible = true
-	(burst.get_child(0) as GPUParticles3D).restart()
-	(burst.get_child(1) as GPUParticles3D).restart()
+
+	for particles: GPUParticles3D in burst.get_children():
+		particles.restart()
+
+	add_child(scar)
+	scar.global_transform = Transform3D(_scar_basis, point)
+	scar.visible = true
+	(
+		tween
+		. tween_property(scar, "emission_energy", 0.0, _linger_seconds)
+		. set_trans(Tween.TRANS_QUAD)
+		. set_ease(Tween.EASE_IN)
+	)
+	tween.tween_property(scar, "modulate:a", 0.0, _linger_seconds).set_ease(Tween.EASE_IN)
 
 
 func _set_glow(glow: float) -> void:
-	_cut_line.set_instance_shader_parameter(&"glow", glow)
 	_crescent.set_instance_shader_parameter(&"glow", glow)
+	_wave.set_instance_shader_parameter(&"glow", glow)
 	_edge.set_instance_shader_parameter(&"glow", glow)
-	_trail.set_instance_shader_parameter(&"glow", glow)
 
 
 func _set_slash_fade(fade: float) -> void:
 	_crescent.set_instance_shader_parameter(&"fade", fade)
+	_wave.set_instance_shader_parameter(&"fade", fade)
 	_edge.set_instance_shader_parameter(&"fade", fade)
-	_trail.set_instance_shader_parameter(&"fade", fade)
+	_glow.light_energy = GLOW_LIGHT_ENERGY * fade
 
 
 func _set_parameter(value: float, instance: GeometryInstance3D, parameter: StringName) -> void:
