@@ -114,6 +114,18 @@ func play_animation(
 		_animation_player.seek(from_seconds)
 
 
+## Entra em animation_name sem mexer no ritmo do clipe que sai: o passo que vinha freando não
+## acelera durante a mistura (balançaria a cabeça para trás no fim da freada). A nova toca no
+## próprio ritmo, a partir de from_seconds, e a mistura dura blend_seconds de verdade (o
+## AnimationPlayer conta a mistura no ritmo do speed_scale).
+func settle_into(animation_name: StringName, blend_seconds: float, from_seconds: float) -> void:
+	var pace: float = maxf(_animation_player.speed_scale, 0.01)
+
+	_current_animation = animation_name
+	_animation_player.play(animation_name, blend_seconds * pace, 1.0 / pace)
+	_animation_player.seek(from_seconds)
+
+
 ## Ritmo do ciclo que está tocando: a passada acompanha a velocidade real do corpo. Vale até a
 ## próxima troca de animação.
 func pace_animation(pace: float) -> void:
