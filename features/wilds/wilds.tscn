@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://features/wilds/wilds.gd" id="1_wilds"]
 [ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://features/hub/fps_counter.tscn" id="7_fps"]
 [ext_resource type="PackedScene" path="res://features/ui/settings_menu.tscn" id="8_settings"]
 [ext_resource type="Script" path="res://features/wilds/wilds_fauna_keeper.gd" id="9_fauna"]
+[ext_resource type="Script" path="res://features/wilds/wilds_scars.gd" id="10_scars"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("2_sky")
@@ -36,11 +37,11 @@ glow_bloom = 0.05
 glow_blend_mode = 1
 glow_hdr_threshold = 1.0
 fog_enabled = true
-fog_light_color = Color(0.78, 0.87, 0.95, 1)
-fog_density = 0.00042
+fog_light_color = Color(0.6, 0.73, 0.93, 1)
+fog_density = 0.0009
 fog_sun_scatter = 0.2
-fog_aerial_perspective = 0.75
-fog_sky_affect = 0.15
+fog_aerial_perspective = 0.85
+fog_sky_affect = 0.25
 adjustment_enabled = true
 adjustment_saturation = 1.1
 
@@ -71,6 +72,10 @@ start_time_of_day = 0.2
 
 [node name="Streamer" type="Node3D" parent="."]
 script = ExtResource("4_streamer")
+
+[node name="Scars" type="Node3D" parent="." node_paths=PackedStringArray("streamer")]
+script = ExtResource("10_scars")
+streamer = NodePath("../Streamer")
 
 [node name="Horizon" type="MeshInstance3D" parent="."]
 script = ExtResource("5_horizon")

@@ -1,0 +1,160 @@
+class_name WildsScar
+extends Node3D
+## Um chão de cratera no mundo gerado, no lugar do chão dos pedaços dentro de rect: o BlastGround
+## (com o relevo e a cor dos pedaços por baixo, para a emenda não aparecer), o fogo dele
+## (FireGrid, no grupo `fire_grid` para a magia acender) e as plantas dos pedaços em cima, que
+## afundam e queimam com ele (WildsScarFlora, uma por pedaço); a grama alta (WildsGrass) lê o
+## estrago dele direto das texturas. Quem cria, junta e solta é o WildsScars.
+
+signal healed(scar: WildsScar)
+
+const SURFACE_SHADER: Shader = preload("res://art/shaders/wilds_scar.gdshader")
+const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
+## Uma grade só para todo chão de cratera do mundo gerado: dois chões vizinhos juntam o estrago
+## sem reamostrar (BlastGround.adopt_damage).
+const VERTICES_PER_METER: int = 2
+const CELL: float = WildsChunk.CELL
+
+var rect: Rect2
+var ground: BlastGround = BlastGround.new()
+var fire: FireGrid = FireGrid.new()
+## Último estrago (Time.get_ticks_msec): quando faltar lugar, sai o chão quieto há mais tempo.
+var last_damage_msec: int = 0
+
+var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
+var _views: Dictionary[Vector2i, WildsChunkView]
+var _is_flora_dirty: bool = false
+
+
+## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
+## dos pedaços carregados; null se falta algum pedaço embaixo.
+static func create(area: Rect2, views: Dictionary[Vector2i, WildsChunkView]) -> WildsScar:
+	var per_side: int = roundi(area.size.x / CELL) + 1
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	var colors: Image = Image.create(per_side, per_side, false, Image.FORMAT_RGBA8)
+	var scar: WildsScar
+
+	heights.resize(per_side * per_side)
+
+	for sample in per_side * per_side:
+		@warning_ignore("integer_division")
+		var grid: Vector2i = Vector2i(sample % per_side, sample / per_side)
+		var world: Vector2 = area.position + Vector2(grid) * CELL
+		var view: WildsChunkView = views.get(WildsChunk.coords_of(world.x, world.y))
+		var vertex: int
+
+		if view == null:
+			return null
+
+		vertex = _vertex_index(view.chunk, world)
+		heights[sample] = view.chunk.heights[vertex]
+		colors.set_pixelv(grid, view.chunk.colors[vertex])
+
+	scar = WildsScar.new()
+	scar._views = views
+	scar._lay_out(area, heights, colors)
+
+	return scar
+
+
+func _ready() -> void:
+	add_child(ground)
+	fire.ground = ground
+	fire.has_fuel_at = _is_dry_at
+	add_child(fire)
+	fire.add_to_group(&"fire_grid")
+	fire.cell_ignited.connect(_conform_flora_near)
+	ground.healed.connect(_on_ground_healed)
+
+
+## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar).
+func track_flora(view: WildsChunkView) -> void:
+	var flora: WildsScarFlora = WildsScarFlora.new(view.content().flora_groups(), view.chunk, rect)
+
+	_flora_by_chunk[view.chunk.coords] = flora
+	flora.conform(ground)
+
+
+## O pedaço saiu da cena: as plantas dele vão junto.
+func forget_flora(coords: Vector2i) -> void:
+	_flora_by_chunk.erase(coords)
+
+
+func flora_of(coords: Vector2i) -> WildsScarFlora:
+	return _flora_by_chunk.get(coords)
+
+
+## Acerta as plantas com o chão no fim do quadro (cratera e queimado chegam juntos).
+func conform_flora_soon() -> void:
+	last_damage_msec = Time.get_ticks_msec()
+
+	if _is_flora_dirty:
+		return
+
+	_is_flora_dirty = true
+	_conform_flora.call_deferred()
+
+
+## Devolve as plantas como eram (o chão vai sair).
+func restore_flora() -> void:
+	for coords in _flora_by_chunk:
+		_flora_by_chunk[coords].restore()
+
+
+func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
+	var lowest: float = Array(heights).min()
+	var per_side: int = colors.get_width()
+	var center: Vector2 = area.get_center()
+	var material: ShaderMaterial = ground.surface_material
+
+	for sample in heights.size():
+		heights[sample] -= lowest
+
+	rect = area
+	name = "Scar_%d_%d" % [roundi(center.x), roundi(center.y)]
+	position = Vector3(center.x, lowest, center.y)
+	ground.size = area.size.x
+	ground.vertices_per_meter = VERTICES_PER_METER
+	ground.has_grass = false
+	ground.relief = GroundRelief.new(heights, CELL, per_side)
+	material.shader = SURFACE_SHADER
+	material.set_shader_parameter(&"base_color_texture", ImageTexture.create_from_image(colors))
+	material.set_shader_parameter(
+		&"detail_noise", GROUND_MATERIAL.get_shader_parameter(&"detail_noise")
+	)
+
+
+func _conform_flora() -> void:
+	_is_flora_dirty = false
+
+	# Juntado num chão maior ou recolhido antes do fim do quadro: as plantas já voltaram.
+	if not is_inside_tree():
+		return
+
+	for coords in _flora_by_chunk:
+		_flora_by_chunk[coords].conform(ground)
+
+
+func _conform_flora_near(world_point: Vector3) -> void:
+	for coords in _flora_by_chunk:
+		_flora_by_chunk[coords].conform_near(ground, world_point)
+
+
+## Água e areia molhada da margem não pegam fogo.
+func _is_dry_at(world_point: Vector3) -> bool:
+	var view: WildsChunkView = _views.get(WildsChunk.coords_of(world_point.x, world_point.z))
+
+	return view != null and not view.chunk.is_wet_at(world_point.x, world_point.z)
+
+
+func _on_ground_healed() -> void:
+	healed.emit(self)
+
+
+## Vértice do pedaço no ponto (x, z do mundo) da grade de 2 m.
+static func _vertex_index(chunk: WildsChunk, world: Vector2) -> int:
+	var local: Vector2i = Vector2i(
+		((world - Vector2(chunk.coords) * WildsChunk.SIZE) / CELL).round()
+	)
+
+	return local.y * WildsChunk.SAMPLES_PER_SIDE + local.x

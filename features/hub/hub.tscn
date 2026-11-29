@@ -183,11 +183,11 @@ glow_bloom = 0.05
 glow_blend_mode = 1
 glow_hdr_threshold = 1.0
 fog_enabled = true
-fog_light_color = Color(0.78, 0.87, 0.95, 1)
-fog_density = 0.00042
+fog_light_color = Color(0.6, 0.73, 0.93, 1)
+fog_density = 0.0009
 fog_sun_scatter = 0.25
-fog_aerial_perspective = 0.75
-fog_sky_affect = 0.15
+fog_aerial_perspective = 0.85
+fog_sky_affect = 0.25
 adjustment_enabled = true
 adjustment_saturation = 1.08
 
