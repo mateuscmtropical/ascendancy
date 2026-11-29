@@ -5,16 +5,16 @@ extends Node3D
 ## sozinhas depois de seconds; a fumaça termina de subir e o nó some.
 
 ## Lado da "célula" do FireLook usado na copa (as labaredas nascem espalhadas nele).
-const LOOK_CELL: float = 2.0
+const LOOK_CELL: float = 3.0
 ## Altura (fração da árvore) do fogo, e a árvore de referência: maior que isso, fogo maior.
 const FLAME_HEIGHT_SHARE: float = 0.55
-const REFERENCE_HEIGHT: float = 7.0
+const REFERENCE_HEIGHT: float = 5.0
 const SMOKE_SECONDS: float = 3.5
 ## Partículas e vida (s) de labareda, fumaça e faísca.
-const FLAME_AMOUNT: int = 18
-const SMOKE_AMOUNT: int = 8
-const SPARK_AMOUNT: int = 8
-const VISIBLE_BOX: AABB = AABB(Vector3(-5, -3, -5), Vector3(10, 16, 10))
+const FLAME_AMOUNT: int = 30
+const SMOKE_AMOUNT: int = 12
+const SPARK_AMOUNT: int = 12
+const VISIBLE_BOX: AABB = AABB(Vector3(-6, -4, -6), Vector3(12, 20, 12))
 
 
 ## Acende o fogo da árvore de altura height com o pé em foot (mundo), filho de parent.
