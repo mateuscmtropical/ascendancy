@@ -1,8 +1,8 @@
 class_name Hub
 extends Node3D
 ## Primeiro andar: vila inicial no centro cercada pelo mundo gerado (WildsStreamer, WildsHorizon,
-## WildsFaunaKeeper, WildsGrass), com escolha de personagem, jogo em terceira pessoa ou tour
-## (--cinematic).
+## WildsFaunaKeeper, WildsGrass, WildsScars), com escolha de personagem, jogo em terceira pessoa
+## ou tour (--cinematic).
 ## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
 ## --ruins começa no campo de ruínas destrutíveis (testar golpes e magias); --seed=N escolhe a
 ## semente do mundo gerado em volta da vila.
@@ -37,6 +37,8 @@ var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
+## Crateras e queimado da explosão no mundo gerado em volta dos muros.
+var _scars: WildsScars = WildsScars.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
@@ -164,6 +166,10 @@ func _open_wilds() -> void:
 	_streamer.chunk_loaded.connect(_on_wilds_chunk_loaded)
 	_streamer.chunk_unloaded.connect(_fauna.remove_chunk)
 	_streamer.focus = _player
+	_scars.name = "WildsScars"
+	_scars.streamer = _streamer
+	_scars.grass = _grass
+	add_child(_scars)
 	_streamer.load_around(_player.global_position)
 	_horizon.streamer = _streamer
 	_grass.name = "Grass"

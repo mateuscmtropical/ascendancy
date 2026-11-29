@@ -211,7 +211,10 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 		fire.keep_clear_of = self
 		fire.keep_clear_radius = CASTER_SAFE_RADIUS
 		fire.ignite(target, fireball * FIRE_SHARE)
-		_play_fire_sound(target, fire)
+
+		# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
+		if fire.burning_cell_count() > 0:
+			_play_fire_sound(target, fire)
 
 	blasted.emit(impact)
 

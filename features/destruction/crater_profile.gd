@@ -1,0 +1,32 @@
+class_name CraterProfile
+extends RefCounted
+## Forma da cratera que o BlastGround cava, medida em frações do raio (along = 1 na beira da
+## bacia): quanto afunda, quanto queima e os torrões que tiram a cara de tigela lisa.
+
+const RIM_HEIGHT_SHARE: float = 0.22
+const ROUGHNESS_SHARE: float = 0.07
+
+
+## Fração da fundura em along: bacia até o raio, borda levantada em volta, torrões no fundo e na
+## borda (roughness, -1 a 1) sumindo depois dela.
+static func height_share(along: float, roughness: float) -> float:
+	var bowl: float = -pow(maxf(1.0 - along * along, 0.0), 2.0)
+	var rim_along: float = clampf((along - 0.7) / (BlastGround.RIM_REACH - 0.7), 0.0, 1.0)
+	var rim: float = RIM_HEIGHT_SHARE * pow(sin(PI * rim_along), 2.0)
+	var clods: float = roughness * (1.0 - smoothstep(1.0, BlastGround.RIM_REACH, along))
+
+	return bowl + rim + clods * ROUGHNESS_SHARE
+
+
+## Queimado que a cratera deixa: chamuscado no meio, terra revolvida até passar a borda.
+static func burn(along: float) -> float:
+	var charred: float = lerpf(0.9, BlastGround.SOIL_BURN + 0.05, smoothstep(0.15, 0.9, along))
+
+	return charred * (1.0 - smoothstep(1.25, BlastGround.RIM_REACH, along))
+
+
+## -1 a 1, fixo por amostra (samples_per_meter amostras por metro).
+static func roughness(sample: Vector2i, samples_per_meter: int) -> float:
+	var coarse: Vector2 = Vector2(sample) / (samples_per_meter * 0.9)
+
+	return sin(coarse.x * 2.3 + sin(coarse.y * 1.7) * 2.0) * cos(coarse.y * 2.9 + coarse.x * 0.6)

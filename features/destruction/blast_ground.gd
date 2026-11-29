@@ -3,7 +3,8 @@ extends Node3D
 ## Pedaço quadrado de chão que explosão e fogo deformam e queimam: uma malha plana com a altura de
 ## cada vértice numa textura (cratera) e uma máscara de queimado (grama -> terra -> carvão) com a
 ## brasa acesa no segundo canal, desenhadas por art/shaders/blast_ground.gdshader. A colisão é um
-## HeightMapShape3D de 1 m por célula na camada do mundo, refeito a cada cratera.
+## HeightMapShape3D de 1 m por célula na camada do mundo, refeito a cada cratera. Por baixo da
+## cratera pode haver um relevo fixo (base_heights), para o quadrado casar com o chão em volta.
 ## Os pontos da API são do mundo; a altura (y) deles é ignorada.
 
 signal healed
@@ -18,8 +19,6 @@ const SOIL_BURN: float = 0.5
 const CHARCOAL_BURN: float = 1.0
 ## A borda levantada da cratera vai até este múltiplo do raio.
 const RIM_REACH: float = 1.6
-const RIM_HEIGHT_SHARE: float = 0.22
-const ROUGHNESS_SHARE: float = 0.07
 ## A máscara muda toda hora enquanto o fogo anda: sobe para a GPU no máximo a cada tanto.
 const MASK_UPLOAD_SECONDS: float = 0.1
 ## Quanto tempo a cratera leva para subir e o queimado para sumir depois da espera.
@@ -43,6 +42,11 @@ const CULL_HEIGHT: float = 16.0
 ## nada é protegido. A forma da cratera não muda.
 var keep_clear_of: Node3D
 var keep_clear_radius: float = 0.0
+## Relevo fixo por baixo da cratera, dado antes de entrar na cena; sem ele, chão plano.
+var relief: GroundRelief
+## Material da superfície: quem dá outro shader (com os uniforms de blast_ground.gdshader) o põe
+## aqui antes de entrar na cena e passa os uniforms extras dele.
+var surface_material: ShaderMaterial = ShaderMaterial.new()
 
 var _samples_per_side: int
 var _heights: PackedFloat32Array
@@ -75,6 +79,9 @@ func _ready() -> void:
 	_height_texture = ImageTexture.create_from_image(_height_image())
 	_mask_texture = ImageTexture.create_from_image(_mask_image())
 
+	if relief == null:
+		relief = GroundRelief.new(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), size, 2)
+
 	_add_mesh()
 	_add_collision()
 
@@ -103,12 +110,12 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 		var sample: Vector2i = _sample_in_area(area, offset)
 		var index: int = _sample_index(sample)
 		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
-		var roughness: float = _roughness_at(sample) * (1.0 - smoothstep(1.0, RIM_REACH, along))
+		var roughness: float = CraterProfile.roughness(sample, vertices_per_meter)
 
-		_heights[index] += depth * (_crater_profile(along) + roughness * ROUGHNESS_SHARE)
+		_heights[index] += depth * CraterProfile.height_share(along, roughness)
 
 		if not _is_clear(sample, clear):
-			_raise_mask(index, BURN_CHANNEL, _crater_burn(along))
+			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)
 
 	_height_texture.update(_height_image())
 	_sync_collision()
@@ -162,13 +169,42 @@ func height_at(world_point: Vector3) -> float:
 	var near: float = lerpf(_heights[index], _heights[index + 1], blend.x)
 	var far_index: int = index + _samples_per_side
 	var far: float = lerpf(_heights[far_index], _heights[far_index + 1], blend.x)
+	var base: float = relief.height_at(clamped / vertices_per_meter)
 
-	return global_position.y + lerpf(near, far, blend.y)
+	return global_position.y + lerpf(near, far, blend.y) + base
 
 
 ## O ponto cai dentro do quadrado?
 func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
+
+
+func _add_grass() -> void:
+	var grass: GrassCover = GrassCover.new()
+
+	grass.name = "Grass"
+	add_child(grass)
+	grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
+
+
+## Copia o estrago (cratera, queimado, brasa) de outro chão da mesma grade (mesmo
+## vertices_per_meter, cantos em metros inteiros) na parte que os dois cobrem.
+func adopt_damage(other: BlastGround) -> void:
+	var other_corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
+	var offset: Vector2i = Vector2i(_sample_position(other_corner).round())
+	var source: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * other._samples_per_side)
+	var everywhere: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * _samples_per_side)
+	var heights: Image = _height_image()
+	var mask: Image = _mask_image()
+
+	heights.blit_rect(other._height_image(), source, offset)
+	mask.blit_rect(other._mask_image(), source, offset)
+	_heights = heights.get_data().to_float32_array()
+	_mask = mask.get_data()
+	_height_texture.update(heights)
+	_sync_collision()
+	_mark_mask_dirty()
+	_record_damage(Rect2i(offset, source.size).intersection(everywhere))
 
 
 func is_damaged() -> bool:
@@ -185,17 +221,22 @@ func restore() -> void:
 
 func _add_mesh() -> void:
 	var mesh: PlaneMesh = PlaneMesh.new()
-	var material: ShaderMaterial = ShaderMaterial.new()
+	var material: ShaderMaterial = surface_material
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	var half: float = size / 2.0
+	var span: Vector2 = relief.span()
 
-	material.shader = GROUND_SHADER
+	if material.shader == null:
+		material.shader = GROUND_SHADER
+
 	material.set_shader_parameter(&"height_texture", _height_texture)
 	material.set_shader_parameter(&"mask_texture", _mask_texture)
 	material.set_shader_parameter(&"grass_texture", GRASS_TEXTURE)
 	material.set_shader_parameter(&"soil_texture", SOIL_TEXTURE)
 	material.set_shader_parameter(&"sample_count", float(_samples_per_side))
 	material.set_shader_parameter(&"meters_per_sample", 1.0 / vertices_per_meter)
+	material.set_shader_parameter(&"base_height_texture", relief.texture())
+	material.set_shader_parameter(&"base_sample_count", float(relief.samples_per_side))
 	mesh.size = Vector2(size, size)
 	mesh.subdivide_width = _samples_per_side - 2
 	mesh.subdivide_depth = _samples_per_side - 2
@@ -203,17 +244,10 @@ func _add_mesh() -> void:
 	instance.name = "Surface"
 	instance.mesh = mesh
 	instance.custom_aabb = AABB(
-		Vector3(-half, -CULL_HEIGHT / 2.0, -half), Vector3(size, CULL_HEIGHT, size)
+		Vector3(-half, span.x - CULL_HEIGHT / 2.0, -half),
+		Vector3(size, span.y - span.x + CULL_HEIGHT, size)
 	)
 	add_child(instance)
-
-
-func _add_grass() -> void:
-	var grass: GrassCover = GrassCover.new()
-
-	grass.name = "Grass"
-	add_child(grass)
-	grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 
 func _add_collision() -> void:
@@ -243,7 +277,9 @@ func _sync_collision() -> void:
 	for cell_index in cell_heights.size():
 		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
 
-		cell_heights[cell_index] = _heights[_sample_index(cell * vertices_per_meter)]
+		cell_heights[cell_index] = (
+			_heights[_sample_index(cell * vertices_per_meter)] + relief.height_at(Vector2(cell))
+		)
 
 	_collision_shape.map_data = cell_heights
 
@@ -264,10 +300,7 @@ func _paint(
 		if _is_clear(sample, clear):
 			continue
 
-		if is_added:
-			_add_to_mask(index, channel, strength)
-		else:
-			_raise_mask(index, channel, strength)
+		_write_mask(index, channel, strength, is_added)
 
 	_mark_mask_dirty()
 	_record_damage(area)
@@ -290,39 +323,12 @@ func _is_clear(sample: Vector2i, clear: Vector3) -> bool:
 	return Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
 
 
-## Perfil da cratera em frações da fundura: bacia até o raio (along = 1), borda levantada em volta.
-func _crater_profile(along: float) -> float:
-	var bowl: float = -pow(maxf(1.0 - along * along, 0.0), 2.0)
-	var rim_along: float = clampf((along - 0.7) / (RIM_REACH - 0.7), 0.0, 1.0)
-	var rim: float = RIM_HEIGHT_SHARE * pow(sin(PI * rim_along), 2.0)
-
-	return bowl + rim
-
-
-## Queimado que a cratera deixa: chamuscado no meio, terra revolvida até passar a borda.
-func _crater_burn(along: float) -> float:
-	var charred: float = lerpf(0.9, SOIL_BURN + 0.05, smoothstep(0.15, 0.9, along))
-
-	return charred * (1.0 - smoothstep(1.25, RIM_REACH, along))
-
-
-## -1 a 1, fixo por amostra: torrões no fundo e na borda em vez de uma tigela lisa.
-func _roughness_at(sample: Vector2i) -> float:
-	var coarse: Vector2 = Vector2(sample) / (vertices_per_meter * 0.9)
-
-	return sin(coarse.x * 2.3 + sin(coarse.y * 1.7) * 2.0) * cos(coarse.y * 2.9 + coarse.x * 0.6)
-
-
-func _raise_mask(index: int, channel: int, amount: float) -> void:
+## Soma amount ao canal (is_added) ou só sobe o canal até amount.
+func _write_mask(index: int, channel: int, amount: float, is_added: bool) -> void:
 	var byte_index: int = index * MASK_CHANNELS + channel
+	var added: int = clampi(_mask[byte_index] + roundi(amount * 255.0), 0, 255)
 
-	_mask[byte_index] = maxi(_mask[byte_index], _to_byte(amount))
-
-
-func _add_to_mask(index: int, channel: int, amount: float) -> void:
-	var byte_index: int = index * MASK_CHANNELS + channel
-
-	_mask[byte_index] = clampi(_mask[byte_index] + roundi(amount * 255.0), 0, 255)
+	_mask[byte_index] = added if is_added else maxi(_mask[byte_index], _to_byte(amount))
 
 
 func _mark_mask_dirty() -> void:
