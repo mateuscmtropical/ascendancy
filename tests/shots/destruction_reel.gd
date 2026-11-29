@@ -259,7 +259,7 @@ const SHOWCASE_TIMELINE: Array[Dictionary] = [
 	{
 		"at": 12.4,
 		"cue": Cue.CAPTION,
-		"value": "Explosão, carga cheia: raio de lava e estrondo a 45 m"
+		"value": "Explosão, carga cheia: raio de lava e estrondo ao longe"
 	},
 	{"at": 13.0, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 15.5, "cue": Cue.RELEASE, "value": "ExplosionSpell"},

@@ -32,6 +32,8 @@ var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
 var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
+## Borboletas, revoadas e folhas caindo em volta do jogador.
+var _life: WorldLife = WorldLife.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
@@ -75,6 +77,7 @@ func _ready() -> void:
 	_fauna.floor_index = streamer.terrain.floor_index
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_fauna.remove_chunk)
+	streamer.chunk_unloaded.connect(_life.remove_chunk)
 	spawn = find_spawn(streamer.terrain)
 	streamer.focus = _player
 	streamer.load_around(spawn)
@@ -83,6 +86,10 @@ func _ready() -> void:
 	_player.set_appearance(BODY_BY_NAME[character], HAIR_BY_NAME[character])
 	_see_far(_player)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
+	_life.name = "WorldLife"
+	_life.streamer = streamer
+	_life.day_night = _day_night
+	add_child(_life)
 	start_playing()
 
 
@@ -128,6 +135,7 @@ func grass() -> WildsGrass:
 
 func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
 	_fauna.add_chunk(chunk)
+	_life.add_chunk(chunk)
 
 
 static func _is_good_spawn(terrain: WildsTerrain, spot: Vector2) -> bool:

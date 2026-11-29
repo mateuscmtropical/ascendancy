@@ -3,12 +3,17 @@ render_mode cull_disabled, specular_disabled;
 
 // Tufos de grama e flores silvestres: cada instância é um tufo de folhas finas com caule e flor.
 // Dois usos:
-// - GrassCover sobre o BlastGround (ground_from_textures = true, detailed_flowers = false):
-//   altura e queimado vêm das texturas do BlastGround usando INSTANCE_CUSTOM.xy;
-// - WildsGrass no mundo gerado (ground_from_textures = false, detailed_flowers = true):
-//   INSTANCE_CUSTOM.x = tamanho da flor (negativo = botão fechado), INSTANCE_CUSTOM.y = inclinação
-//   natural da flor em radianos, z = sorteio 0..1, w = flor (0 nenhuma, k/4 a cor k de 1 a 4).
+// - GrassCover sobre o BlastGround (ground_from_textures = true, detailed_flowers = false): a altura
+//   do chão (cratera) e a máscara de queimado vêm das texturas do BlastGround em INSTANCE_CUSTOM.xy,
+//   então a grama afunda com a cratera, seca e some onde o chão queima e volta quando ele sara;
+// - WildsGrass no mundo gerado (ground_from_textures = false, detailed_flowers = true): a altura já
+//   vem na posição da instância e o ladrilho leva a cor do bioma nos quatro cantos (tint_*).
+//   INSTANCE_CUSTOM.x = tamanho da flor (negativo = botão fechado), y = inclinação natural da flor
+//   em radianos. Ladrilho sobre um chão de cratera (WildsScar, ground_by_position): o estrago sai
+//   das texturas daquele BlastGround, achadas pela posição do tufo no quadrado ground_rect.
+// Nos dois: INSTANCE_CUSTOM.z = sorteio 0..1, w = flor (0 nenhuma, k/4 a cor k de 1 a 4).
 // COLOR.r = 1 marca a cabeça da flor, COLOR.g = 1 o miolo, COLOR.b = 1 o caule, COLOR.a = lâmina.
+// Corte (WildsGrass.cut_along): o tufo cuja raiz cai numa faixa de cut_lines vira toco baixo.
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
@@ -41,6 +46,13 @@ uniform float head_height = 0.51;
 uniform float head_scale = 0.95;
 // Lado do ladrilho do WildsGrass e a cor do bioma nos quatro cantos (já dividida pela referência).
 uniform float tile_size = 16.0;
+// Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
+const int MAX_CUTS = 16;
+const float CUT_STUBBLE = 0.18;
+const float CUT_EDGE = 0.35;
+uniform vec4 cut_lines[MAX_CUTS];
+uniform float cut_half_widths[MAX_CUTS];
+uniform int cut_count = 0;
 instance uniform vec3 tint_low_x_low_z = vec3(1.0);
 instance uniform vec3 tint_high_x_low_z = vec3(1.0);
 instance uniform vec3 tint_low_x_high_z = vec3(1.0);
@@ -89,6 +101,25 @@ float petal_profile(float theta, float kind, float is_bud) {
 	float open_shape = kind < 1.5 ? daisy : (kind < 2.5 ? cornflower : (kind < 3.5 ? violet : poppy));
 
 	return mix(open_shape, 0.52, is_bud);
+}
+
+
+// 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE).
+float cut_share(vec2 point) {
+	float share = 0.0;
+
+	for (int index = 0; index < min(cut_count, MAX_CUTS); index++) {
+		vec2 start = cut_lines[index].xy;
+		vec2 line = cut_lines[index].zw - start;
+		float along = clamp(dot(point - start, line) / max(dot(line, line), 0.0001), 0.0, 1.0);
+		float distance_to_line = length(point - start - line * along);
+
+		share = max(share, 1.0 - smoothstep(
+			cut_half_widths[index] - CUT_EDGE, cut_half_widths[index], distance_to_line
+		));
+	}
+
+	return share;
 }
 
 
@@ -178,6 +209,10 @@ void vertex() {
 	// Tufo sem flor: cabeça e caule encolhem a zero (custo zero de preenchimento).
 	VERTEX = mix(VERTEX, VERTEX * has_flower, max(is_head, is_stem));
 	VERTEX.xz += bend * tip * tip * shown;
+	// Tufo cortado: só o toco fica, sem flor.
+	float cut = cut_share(root_world.xz);
+	VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
+	VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
 	VERTEX.y += ground_height;
 	NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, is_head * 0.45);
 }

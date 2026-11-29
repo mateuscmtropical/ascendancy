@@ -107,6 +107,10 @@ var _dust: GPUParticles3D
 var _base_fire: GPUParticles3D
 var _debris: BlastDebris = BlastDebris.new()
 var _fire_light: OmniLight3D = OmniLight3D.new()
+## Um processo de cada emissor feito na carga e guardado: o shader de um ParticleProcessMaterial
+## vive enquanto algum material daquele jeito existe, e o play, ao trocar o processo, soltava o
+## último e compilava tudo de novo (~25 ms por emissor, em todo estouro).
+var _shader_keepers: Array[ParticleProcessMaterial] = []
 var _sky_flash: DirectionalLight3D = DirectionalLight3D.new()
 var _radius: float = 1.0
 ## 0 a 1: quanto do flipbook do corpo já tocou (o chapéu sobe com ele) e quanto o chapéu já abriu.
@@ -134,6 +138,9 @@ func _ready() -> void:
 	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
 	_base_fire.one_shot = false
 	_base_fire.explosiveness = 0.0
+	_shader_keepers = [_dust_process(1.0), _base_fire_process()]
+	_dust.process_material = _shader_keepers[0]
+	_base_fire.process_material = _shader_keepers[1]
 	add_child(_debris)
 	_add_lights()
 	hide()
@@ -355,6 +362,15 @@ func _roll_cap(tween: Tween, pace: float) -> void:
 
 ## Muro de poeira que corre rente ao chão para fora, freando até parar em DUST_REACH raios.
 func _release_dust(pace: float) -> void:
+	var reach: float = _radius * DUST_REACH
+
+	_dust.process_material = _dust_process(pace)
+	_dust.lifetime = CLOUD_SECONDS * pace
+	_dust.visibility_aabb = FlipbookPuffs.reach_box(reach + _radius * 2.0, _radius * 3.0)
+	_dust.restart()
+
+
+func _dust_process(pace: float) -> ParticleProcessMaterial:
 	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, DUST_PUFF_SIDE, 6.0)
 	var spreading: float = RISE_SECONDS * pace
 	var lifetime: float = CLOUD_SECONDS * pace
@@ -375,13 +391,22 @@ func _release_dust(pace: float) -> void:
 	process.radial_velocity_curve = slowing
 	process.anim_speed_min = 0.9
 	process.anim_speed_max = 1.0
-	_dust.process_material = process
-	_dust.lifetime = lifetime
-	_dust.visibility_aabb = FlipbookPuffs.reach_box(reach + _radius * 2.0, _radius * 3.0)
-	_dust.restart()
+
+	return process
 
 
 func _light_base_fire(tween: Tween, pace: float) -> void:
+	_base_fire.process_material = _base_fire_process()
+	_base_fire.lifetime = BASE_FIRE_PUFF_SECONDS * pace
+	_base_fire.visibility_aabb = FlipbookPuffs.reach_box(_radius * 3.0, _radius * 5.0)
+	_base_fire.emitting = false
+	tween.tween_callback(_base_fire.restart).set_delay(BASE_FIRE_FROM_SECONDS * pace)
+	tween.tween_callback(_base_fire.set_emitting.bind(false)).set_delay(
+		(BASE_FIRE_FROM_SECONDS + BASE_FIRE_SECONDS) * pace
+	)
+
+
+func _base_fire_process() -> ParticleProcessMaterial:
 	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, BASE_FIRE_SIDE, 12.0)
 
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
@@ -394,14 +419,8 @@ func _light_base_fire(tween: Tween, pace: float) -> void:
 	process.initial_velocity_max = _radius * BASE_FIRE_RISE.y
 	process.anim_speed_min = 0.9
 	process.anim_speed_max = 1.0
-	_base_fire.process_material = process
-	_base_fire.lifetime = BASE_FIRE_PUFF_SECONDS * pace
-	_base_fire.visibility_aabb = FlipbookPuffs.reach_box(_radius * 3.0, _radius * 5.0)
-	_base_fire.emitting = false
-	tween.tween_callback(_base_fire.restart).set_delay(BASE_FIRE_FROM_SECONDS * pace)
-	tween.tween_callback(_base_fire.set_emitting.bind(false)).set_delay(
-		(BASE_FIRE_FROM_SECONDS + BASE_FIRE_SECONDS) * pace
-	)
+
+	return process
 
 
 func _add_lights() -> void:

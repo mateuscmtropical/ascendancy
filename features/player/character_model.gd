@@ -3,6 +3,10 @@ extends Node3D
 ## Visual de um personagem: corpo montado (art/characters) + animações no mesmo esqueleto
 ## (bibliotecas UAL e os golpes de tools_src/build_combat_animations.py) + rosto animado.
 
+## O esqueleto acabou de assentar a pose do quadro, com todas as camadas (só o jogador): quem segue
+## as mãos (hand_point) lê aqui, senão fica um quadro atrasado.
+signal posed
+
 const HAIR_MATERIAL_PREFIX: String = "MI_Hair"
 # Cartões de cabelo têm dupla face; rugosidade baixa reflete o céu como mechas cinza-azuladas.
 const HAIR_ROUGHNESS: float = 1.0
@@ -39,6 +43,11 @@ var _pending_animation_seconds: float = 0.0
 var _body: Node3D
 ## Só existe em quem já deu golpe andando (o jogador); nasce no primeiro uso.
 var _upper_body: UpperBodyOverlay
+## Força das magias por cima de tudo (o jogador); nasce no primeiro uso.
+var _tension: CastTension
+## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
+## dos modificadores: andando, o gesto no tronco não aparece nela).
+var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 @onready var _animation_player: AnimationPlayer = $AnimationPlayer
 @onready var _face: FaceAnimator = $FaceAnimator
@@ -88,8 +97,10 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 	body_scene = new_body_scene
 	hair_color = new_hair_color
 
-	# A camada do tronco mora no esqueleto antigo e vai embora com ele.
+	# As camadas e as âncoras das mãos moram no esqueleto antigo e vão embora com ele.
 	_upper_body = null
+	_tension = null
+	_hand_anchors.clear()
 
 	if old_body:
 		remove_child(old_body)
@@ -148,6 +159,7 @@ func play_upper_body(
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
 	_upper_body.play(clip, speed, blend_seconds, from_seconds)
+	_keep_tension_last()
 
 
 func stop_upper_body() -> void:
@@ -195,11 +207,28 @@ func animation_phase() -> float:
 
 ## Ponto no meio das duas mãos, no mundo (onde a bola de fogo fica enquanto carrega).
 func point_between_hands() -> Vector3:
-	var skeleton: Skeleton3D = _body.get_node(SKELETON_PATH)
-	var left: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[0])).origin
-	var right: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[1])).origin
+	return (hand_point(HAND_BONES[0]) + hand_point(HAND_BONES[1])) / 2.0
 
-	return skeleton.global_transform * ((left + right) / 2.0)
+
+## Onde a mão hand_bone está no mundo, com todas as camadas de animação (gesto no tronco andando).
+func hand_point(hand_bone: StringName) -> Vector3:
+	var anchor: BoneAttachment3D = _hand_anchors.get(hand_bone)
+
+	if anchor == null:
+		anchor = _add_hand_anchor(hand_bone)
+
+	return anchor.global_position
+
+
+## A força das magias no corpo (ombros, tremor, coice), sempre por cima das outras camadas.
+func cast_tension() -> CastTension:
+	if _tension == null:
+		_tension = CastTension.new()
+		_body.get_node(SKELETON_PATH).add_child(_tension)
+
+	_keep_tension_last()
+
+	return _tension
 
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
@@ -224,9 +253,37 @@ func _build_body() -> void:
 		_hide_from_afar(body)
 
 	_face.bind(body.get_node(SKELETON_PATH))
+
+	if not uses_distance_detail:
+		for hand_bone in HAND_BONES:
+			_add_hand_anchor(hand_bone)
+
+		# Depois das âncoras: elas se movem no mesmo sinal e chegam primeiro.
+		body.get_node(SKELETON_PATH).skeleton_updated.connect(posed.emit)
+
 	_animation_player.clear_caches()
 	_animation_player.play(_current_animation)
 	_animation_player.seek(start_offset_seconds, true)
+
+
+func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:
+	var skeleton: Skeleton3D = _body.get_node(SKELETON_PATH)
+	var anchor: BoneAttachment3D = BoneAttachment3D.new()
+
+	anchor.bone_name = hand_bone
+	skeleton.add_child(anchor)
+	anchor.global_transform = (
+		skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(hand_bone))
+	)
+	_hand_anchors[hand_bone] = anchor
+
+	return anchor
+
+
+## Os modificadores do esqueleto rodam na ordem dos filhos: a força vem depois do tronco em camada.
+func _keep_tension_last() -> void:
+	if _tension != null:
+		_tension.get_parent().move_child(_tension, -1)
 
 
 func _tint_hair(skeleton: Skeleton3D) -> void:
