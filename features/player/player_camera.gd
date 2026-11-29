@@ -19,6 +19,11 @@ const SHAKE_DECAY: float = 1.4
 const SHAKE_FREQUENCY: float = 23.0
 const SHAKE_MAX_OFFSET: float = 0.45
 const LOOK_UP_PIVOT_HEIGHT: float = 1.75
+## Coice do disparo de magia: quantos graus o campo de visão abre na carga cheia, quanto ele leva
+## para voltar e quanto tremor vem junto.
+const KICK_FOV_DEGREES: float = 9.0
+const KICK_SECONDS: float = 0.35
+const KICK_SHAKE: float = 0.35
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
@@ -33,6 +38,8 @@ var lift: float = 0.0:
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
+var _kick: float = 0.0
+var _base_fov: float
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -42,12 +49,17 @@ var _shake_seconds: float = 0.0
 
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
+	_base_fov = _camera.fov
 	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
 
 
 func _process(delta: float) -> void:
 	var strength: float
+
+	if _kick > 0.0:
+		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
+		_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
 
 	if _shake <= 0.0:
 		return
@@ -64,6 +76,14 @@ func _process(delta: float) -> void:
 ## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho.
 func shake(amount: float) -> void:
 	_shake = minf(_shake + amount, 1.0)
+
+
+## Coice de 0 a 1 de uma magia saindo: a visão abre de uma vez e volta, com um tremor. Coices
+## seguidos não somam além do cheio; a mira (aim_point) não muda, só o campo de visão.
+func kick(strength: float) -> void:
+	_kick = clampf(maxf(_kick, strength), 0.0, 1.0)
+	_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
+	shake(strength * KICK_SHAKE)
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.

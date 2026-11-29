@@ -1,0 +1,128 @@
+class_name HandGlow
+extends Node3D
+## O poder juntando na mão de quem conjura (HandCharge): uma bola acesa na cor do elemento que
+## cresce e pulsa com a carga, labaredas subindo dela, faíscas puxadas em espiral para dentro e uma
+## luz que acende a mão e o corpo. No disparo a bola estoura num clarão e as faíscas saem para fora;
+## apagando, some na hora.
+
+## Tamanho da bola (m) sem carga e cheia; a pulsação cresce com a carga.
+const ORB_SIZE: Vector2 = Vector2(0.1, 0.34)
+const HALO_SHARE: float = 2.4
+const PULSE_HZ: float = 6.0
+const PULSE_DEPTH: float = 0.12
+## Luz na mão sem carga e cheia.
+const LIGHT_ENERGY: Vector2 = Vector2(0.4, 3.2)
+## O estouro do disparo: quanto a bola cresce e em quanto tempo some.
+const DISCHARGE_GROWTH: float = 2.2
+const DISCHARGE_SECONDS: float = 0.2
+
+var _charge: float = 0.0
+var _seconds: float = 0.0
+var _discharge_left: float = 0.0
+var _shows_orb: bool = true
+
+@onready var _orb: MeshInstance3D = $Orb
+@onready var _halo: MeshInstance3D = $Halo
+@onready var _flames: GPUParticles3D = $Flames
+@onready var _motes: GPUParticles3D = $Motes
+@onready var _burst: GPUParticles3D = $Burst
+@onready var _light: OmniLight3D = $Light
+
+
+func _ready() -> void:
+	clear()
+
+
+func _process(delta: float) -> void:
+	var pulse: float = 1.0 + sin(_seconds * TAU * PULSE_HZ) * PULSE_DEPTH * _charge
+	var size: float = lerpf(ORB_SIZE.x, ORB_SIZE.y, _charge) * pulse
+
+	_seconds += delta
+
+	if _discharge_left > 0.0:
+		_discharge_left = maxf(_discharge_left - delta, 0.0)
+		_show_discharge(size)
+
+		return
+
+	_orb.scale = Vector3.ONE * size
+	_halo.scale = Vector3.ONE * size * HALO_SHARE
+	_light.light_energy = lerpf(LIGHT_ENERGY.x, LIGHT_ENERGY.y, _charge) * pulse
+
+
+## Cor do elemento: gradiente de fogo da bola (escuro -> quente -> quase branco) e cor das faíscas
+## e da luz. shows_orb = false deixa só luz e faíscas (a bola de fogo já é a bola dela).
+func set_element(ramp: Texture2D, color: Color, shows_orb: bool) -> void:
+	_shows_orb = shows_orb
+
+	for orb in [_orb, _halo, _flames, _burst]:
+		_material_of(orb).set_shader_parameter(&"fire_ramp", ramp)
+
+	_material_of(_motes).set_shader_parameter(&"core_color", color.lerp(Color.WHITE, 0.6))
+	(_motes.process_material as ParticleProcessMaterial).color = color
+	_light.light_color = color
+
+
+## Começa a juntar (carga 0): tudo aceso, as faíscas correndo para dentro.
+func ignite() -> void:
+	_discharge_left = 0.0
+	_seconds = 0.0
+	visible = true
+	_light.visible = true
+	_orb.visible = _shows_orb
+	_halo.visible = _shows_orb
+	_flames.emitting = _shows_orb
+	_motes.emitting = true
+	set_charge(0.0)
+
+
+func set_charge(ratio: float) -> void:
+	_charge = clampf(ratio, 0.0, 1.0)
+	_flames.amount_ratio = lerpf(0.2, 1.0, _charge)
+	_motes.amount_ratio = lerpf(0.25, 1.0, _charge)
+
+
+## O disparo: a bola estoura num clarão e some, as faíscas saem para fora (as que já estavam no
+## ar terminam o voo sozinhas).
+func discharge() -> void:
+	_discharge_left = DISCHARGE_SECONDS
+	_flames.emitting = false
+	_motes.emitting = false
+	_burst.restart()
+
+
+## Apaga na hora (carga desistida ou curta demais).
+func clear() -> void:
+	_discharge_left = 0.0
+	_flames.emitting = false
+	_motes.emitting = false
+	visible = false
+
+
+func is_lit() -> bool:
+	return visible and (_discharge_left > 0.0 or _motes.emitting)
+
+
+func _show_discharge(size: float) -> void:
+	var progress: float = 1.0 - _discharge_left / DISCHARGE_SECONDS
+	var fade: float = 1.0 - progress
+
+	_orb.scale = Vector3.ONE * size * lerpf(1.0, DISCHARGE_GROWTH, progress)
+	_halo.scale = _orb.scale * HALO_SHARE
+	_orb.set_instance_shader_parameter(&"opacity", fade)
+	_halo.set_instance_shader_parameter(&"opacity", fade * 0.5)
+	_light.light_energy = LIGHT_ENERGY.y * 2.0 * fade
+
+	if _discharge_left <= 0.0:
+		_orb.set_instance_shader_parameter(&"opacity", 1.0)
+		_halo.set_instance_shader_parameter(&"opacity", 0.5)
+		_orb.visible = false
+		_halo.visible = false
+		_light.visible = false
+
+
+func _material_of(node: GeometryInstance3D) -> ShaderMaterial:
+	if node is GPUParticles3D:
+		return (node as GPUParticles3D).draw_pass_1.surface_get_material(0) as ShaderMaterial
+
+	return (node as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
