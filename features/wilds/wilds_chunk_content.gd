@@ -7,6 +7,11 @@ extends Node3D
 ## Fica no canto do pedaço (chunk.origin()); as plantas vêm em coordenadas dele. O chão miúdo já
 ## vem repartido em células de 16 m (WildsFlora), cada uma um grupo que some sozinho perto da
 ## câmera. A fruta vem no modelo da planta, por isso chunk.fruit não é desenhado aqui.
+## Quem mexe numa planta (o chão de cratera afunda e queima, o golpe quebra) passa por place():
+## a transformação fica numa cópia do buffer de cada grupo, que sobe para o MultiMesh uma vez por
+## quadro (ler o buffer de volta da placa de vídeo, ou mexer instância por instância, engasga).
+## chunk.flora guarda as plantas como estão de verdade (sem as quebradas): é a base de quem
+## devolve uma planta ao normal.
 
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
@@ -40,11 +45,6 @@ const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
 	WildsFlora.Kind.SPIRE_TALL: "res://art/wilds/spire_tall.gltf",
 	WildsFlora.Kind.SPIRE_TWIN: "res://art/wilds/spire_twin.gltf",
 	WildsFlora.Kind.SPIRE_STUB: "res://art/wilds/spire_stub.gltf",
-}
-## Espécie que troca o material do modelo: a moita do kit vem com folha vermelha de outono; no
-## mato aberto ela é verde (a vermelha fica para a moita florida e as frutinhas).
-const MATERIAL_BY_KIND: Dictionary[WildsFlora.Kind, Material] = {
-	WildsFlora.Kind.BUSH: preload("res://art/materials/wilds_bush_leaves.tres"),
 }
 ## Grupo de cada espécie que não é árvore.
 const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
@@ -97,6 +97,8 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
 const OBSTACLE_HEIGHT: float = 4.0
+## Distância (m) em que o obstáculo é o da planta que quebrou.
+const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
@@ -107,6 +109,12 @@ var _body: StaticBody3D
 var _shadow_casters: Array[MultiMeshInstance3D] = []
 var _burns_by_group: Dictionary[MultiMeshInstance3D, bool] = {}
 var _is_shadowed: bool = true
+## Chave de chunk.flora de cada grupo e os grupos (peças do modelo) de cada chave.
+var _key_by_group: Dictionary[MultiMeshInstance3D, int] = {}
+var _groups_by_key: Dictionary[int, Array] = {}
+## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
+var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
+var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
 
 
 static func build(chunk: WildsChunk) -> WildsChunkContent:
@@ -116,26 +124,49 @@ static func build(chunk: WildsChunk) -> WildsChunkContent:
 	content._chunk = chunk
 
 	for key: int in chunk.flora:
-		content._add_group(WildsFlora.kind_of(key), chunk.flora[key])
+		content._add_group(key, chunk.flora[key])
 
 	return content
 
 
-## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF.
+## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
+static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform3D:
+	var basis: Basis = Basis(
+		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
+		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
+		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
+	)
+
+	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
+
+
+## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
+static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
+	var rows: Array[Vector3] = [placed.basis.x, placed.basis.y, placed.basis.z]
+
+	for column in 3:
+		buffer[offset + column] = rows[column].x
+		buffer[offset + 4 + column] = rows[column].y
+		buffer[offset + 8 + column] = rows[column].z
+
+	buffer[offset + 3] = placed.origin.x
+	buffer[offset + 7] = placed.origin.y
+	buffer[offset + 11] = placed.origin.z
+
+
+## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF, com shader pictórico
+## aplicado apenas às superfícies de folha.
 static func meshes_of(kind: WildsFlora.Kind) -> Array:
 	var model: PackedScene
 	var instance: Node
-	var meshes: Array = []
+	var meshes: Array
 
 	if _meshes_by_kind.has(kind):
 		return _meshes_by_kind[kind]
 
 	model = load(MODEL_BY_KIND[kind])
 	instance = model.instantiate()
-
-	for mesh_instance: MeshInstance3D in instance.find_children("*", "MeshInstance3D", true, false):
-		meshes.append(mesh_instance.mesh)
-
+	meshes = WildsFoliage.meshes_with_foliage(instance)
 	instance.free()
 	_meshes_by_kind[kind] = meshes
 
@@ -197,18 +228,106 @@ func flora_groups() -> Dictionary[MultiMeshInstance3D, bool]:
 	return _burns_by_group
 
 
-func _add_group(kind: WildsFlora.Kind, transforms: PackedFloat32Array) -> void:
-	var reach: Reach = reach_of(kind)
-	var material: Material = MATERIAL_BY_KIND.get(kind)
+func chunk() -> WildsChunk:
+	return _chunk
 
-	for mesh: Mesh in meshes_of(kind):
-		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms, material)
+
+func key_of(group: MultiMeshInstance3D) -> int:
+	return _key_by_group[group]
+
+
+## Grupos (um por peça do modelo) das plantas da chave de chunk.flora.
+func groups_of(key: int) -> Array:
+	return _groups_by_key.get(key, [])
+
+
+## Planta index do grupo como está desenhada agora (coordenadas do pedaço).
+func placed_transform(group: MultiMeshInstance3D, index: int) -> Transform3D:
+	return read_transform(_live_by_group[group], index * FLOATS)
+
+
+## Planta index da chave como ela está de verdade (chunk.flora; a quebrada já vem quebrada).
+func base_transform(key: int, index: int) -> Transform3D:
+	return read_transform(_chunk.flora[key], index * FLOATS)
+
+
+## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
+func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
+	write_transform(_live_by_group[group], index * FLOATS, placed)
+
+	if _dirty_groups.is_empty():
+		_upload_dirty_groups.call_deferred()
+
+	_dirty_groups[group] = true
+
+
+## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
+## sai junto com o pedaço. overlay escurece (fuligem), se vier.
+func add_remnant(mesh: Mesh, placed: Transform3D, overlay: Material) -> MeshInstance3D:
+	var remnant: MeshInstance3D = MeshInstance3D.new()
+
+	remnant.mesh = mesh
+	remnant.transform = placed
+	remnant.material_overlay = overlay
+	remnant.visibility_range_end = RANGE_BY_REACH[Reach.TREE]
+	add_child(remnant)
+
+	if overlay:
+		remnant.set_instance_shader_parameter(&"scorch", 1.0)
+
+	return remnant
+
+
+## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
+func remove_obstacle_at(spot: Vector2) -> void:
+	for index in _chunk.obstacles.size():
+		var obstacle: Vector3 = _chunk.obstacles[index]
+
+		if Vector2(obstacle.x, obstacle.z).distance_to(spot) < OBSTACLE_MATCH:
+			_chunk.obstacles.remove_at(index)
+
+			if _body:
+				_body.get_child(index).free()
+
+			return
+
+
+## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela.
+func set_base(key: int, index: int, placed: Transform3D) -> void:
+	var base: PackedFloat32Array = _chunk.flora[key]
+
+	write_transform(base, index * FLOATS, placed)
+	_chunk.flora[key] = base
+
+	for group: MultiMeshInstance3D in groups_of(key):
+		place(group, index, placed)
+
+
+func _add_group(key: int, transforms: PackedFloat32Array) -> void:
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
+	var reach: Reach = reach_of(kind)
+	var meshes: Array = meshes_of(kind)
+
+	_groups_by_key[key] = []
+
+	for mesh: Mesh in meshes:
+		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
 
 		_burns_by_group[group] = BURNS_BY_KIND.get(kind, false)
+		_key_by_group[group] = key
+		_groups_by_key[key].append(group)
+		_live_by_group[group] = transforms.duplicate()
+
+
+func _upload_dirty_groups() -> void:
+	for group in _dirty_groups:
+		group.multimesh.buffer = _live_by_group[group]
+
+	_dirty_groups.clear()
 
 
 func _add_multimesh(
-	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array, material: Material
+	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
 ) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -228,7 +347,6 @@ func _add_multimesh(
 	instance.visibility_range_end_margin = FADE_MARGIN_BY_REACH[reach]
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
-	instance.material_override = material
 	add_child(instance)
 
 	if CASTS_SHADOW_BY_REACH[reach]:

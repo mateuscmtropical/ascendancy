@@ -1,15 +1,19 @@
 class_name WildsScars
 extends Node3D
-## Deixa o mundo gerado ser cavado e queimado como o campo de ruínas da cidade. Fica no grupo
-## `blast_ground` com a mesma cara de um BlastGround para a magia (dig_crater, scorch,
-## keep_clear_of): onde a explosão cai, abre um chão de cratera (WildsScar) do tamanho do estrago e
-## do fogo daquela energia, no lugar do chão dos pedaços, e passa a cratera e o queimado para ele.
-## O chão dos pedaços some ali por furos no material compartilhado (cutout_rects de
-## wilds_ground.gdshader) e a colisão dele afunda por baixo; pedaço que volta à cena recebe tudo de
-## novo. Explosão que encosta num chão de cratera junta os dois num maior (com o estrago e o fogo
-## de antes); chão sarado sai, e no máximo MAX_SCARS ficam vivos (falta lugar, sai o mais quieto).
-## A grama alta (grass) lê o estrago de cada chão. Encostado na pegada de uma cena fixa (cidade,
-## lavouras e campo de ruínas do hub, footprint_rects da WildsClearing) não abre chão de cratera.
+## Deixa o mundo gerado ser cavado e queimado como o campo de ruínas da cidade. Nos grupos
+## `blast_ground` e `fire_grid` faz as vezes de BlastGround e FireGrid para a magia: onde a
+## explosão cai abre um chão de cratera (WildsScar) no lugar do chão dos pedaços, que somem ali
+## por furos no material (cutout_rects) e têm a colisão afundada (WildsScarCollision). O trabalho
+## pesado vai numa fila feita aos poucos (FrameJobs): pôr o chão na cena, pegar a colisão e as
+## plantas de cada pedaço, cavar e queimar em faixas e só então acender o fogo; prepare_blast
+## (enquanto o raio de lava cai) já abre o chão antes do estrondo. Chões que se encostam juntam
+## o estrago num maior; sarado sai; no máximo MAX_SCARS vivos (sai o mais quieto). A grama alta
+## (grass) lê o estrago. Na pegada das cenas fixas (footprint_rects da WildsClearing) o chão de
+## cratera não aparece, não pega fogo nem afunda a colisão, e a cratera encolhe para não chegar
+## lá; explosão dentro da pegada não abre chão.
+
+## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
+signal fire_died
 
 ## Quanto o chão de cratera passa do alcance do fogo da explosão: o fogo que se espalha morre
 ## antes de chegar na borda.
@@ -20,8 +24,12 @@ const MAX_SCARS: int = 6
 const SHADER_CUTOUTS: int = 8
 ## O furo no chão dos pedaços fica um tico para dentro do chão de cratera: sem fresta na emenda.
 const CUTOUT_INSET: float = 0.05
-## Quanto a colisão dos pedaços afunda debaixo de um chão de cratera (abaixo de qualquer cratera).
-const COLLISION_DROP: float = 12.0
+## Tempo da fila por quadro e quantas amostras do chão cada faixa de cratera ou queimado pega.
+const JOB_BUDGET_USEC: int = 3000
+const SAMPLES_PER_SLICE: int = 1000
+const PLANTS_PER_JOB: int = 300
+## Cratera menor que isto (encolhida pela pegada de uma cena fixa) nem é cavada.
+const MIN_CRATER_RADIUS: float = 0.5
 const CELL: float = WildsChunk.CELL
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 
@@ -37,19 +45,33 @@ var keep_clear_radius: float = 0.0
 
 var _scars: Array[WildsScar] = []
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
-## Alturas da colisão de cada pedaço como ele veio, antes de afundar debaixo de algum chão.
-var _original_collision: Dictionary[Vector2i, PackedFloat32Array] = {}
+var _collision: WildsScarCollision = WildsScarCollision.new()
+var _jobs: FrameJobs = FrameJobs.new()
+## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
+var _pending_fires: int = 0
+var _is_warm: bool = false
 
 
 func _ready() -> void:
 	add_to_group(&"blast_ground")
+	add_to_group(&"fire_grid")
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 	_update_cutouts()
+	_show_town_rects()
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	_jobs.run(JOB_BUDGET_USEC)
+
+	if _jobs.is_empty():
+		set_process(false)
 
 
 func _exit_tree() -> void:
 	GROUND_MATERIAL.set_shader_parameter(&"cutout_count", 0)
+	GROUND_MATERIAL.set_shader_parameter(&"town_rect_count", 0)
 
 
 ## Quadrado (cantos na grade de 2 m dos pedaços) que cobre a cratera, o queimado e o fogo de uma
@@ -64,38 +86,81 @@ static func area_for(center: Vector3, fireball: float) -> Rect2:
 	return Rect2(corner, Vector2.ONE * maxf(size.x, size.y))
 
 
-## A explosão cava aqui: acha ou abre o chão de cratera do tamanho dela e cava nele.
+## A explosão vai cair em center (o raio de lava está descendo): já abre o chão do tamanho dela.
+func prepare_blast(world_center: Vector3, fireball: float) -> void:
+	_scar_for(world_center, fireball)
+
+
+## A explosão cava aqui: acha ou abre o chão de cratera do tamanho dela e põe a cratera na fila.
 func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	var scar: WildsScar = _scar_for(world_center, radius / ExplosionSpell.CRATER_SHARE)
+	var fitted: float = WildsTownEdge.fit_crater(_town(), world_center, radius)
+	var slices: int = _slice_count(fitted * BlastGround.RIM_REACH)
+
+	if scar == null or fitted < MIN_CRATER_RADIUS:
+		return
+
+	_pass_keep_clear(scar)
+
+	for slice in slices:
+		_push(_dig_slice.bind(scar, world_center, Vector2(fitted, depth), Vector2i(slice, slices)))
+
+	_conform_soon(scar)
+
+
+func scorch(world_center: Vector3, radius: float, amount: float) -> void:
+	var scar: WildsScar = _scar_at(world_center)
+	var slices: int = _slice_count(radius)
 
 	if scar == null:
 		return
 
 	_pass_keep_clear(scar)
-	scar.ground.dig_crater(world_center, radius, depth)
-	scar.conform_flora_soon()
+
+	for slice in slices:
+		_push(
+			_scorch_slice.bind(scar, world_center, Vector2(radius, amount), Vector2i(slice, slices))
+		)
+
+	_conform_soon(scar)
 
 
-func scorch(world_center: Vector3, radius: float, amount: float) -> void:
+## Acende o fogo do chão de cratera em center depois da cratera e do queimado que estão na fila.
+func ignite(world_center: Vector3, radius: float) -> void:
 	var scar: WildsScar = _scar_at(world_center)
 
 	if scar == null:
 		return
 
 	_pass_keep_clear(scar)
-	scar.ground.scorch(world_center, radius, amount)
-	scar.conform_flora_soon()
+	_pending_fires += 1
+	_push(_light_fire.bind(scar, world_center, radius))
+
+
+func burning_cell_count() -> int:
+	var burning: int = _pending_fires
+
+	for scar in _scars:
+		burning += scar.fire.burning_cell_count()
+
+	return burning
+
+
+## Faz agora tudo o que está na fila (teste, medida).
+func flush_jobs() -> void:
+	_jobs.flush()
 
 
 func scars() -> Array[WildsScar]:
 	return _scars
 
 
-## Os furos que o chão dos pedaços tem agora (x mínimo, z mínimo, x máximo, z máximo).
+## Os furos que o chão dos pedaços tem agora (x mínimo, z mínimo, x máximo, z máximo): os chões
+## de cratera já postos na cena.
 func cutouts() -> PackedVector4Array:
 	var rects: PackedVector4Array = PackedVector4Array()
 
-	for scar in _scars:
+	for scar in _scars.filter(_is_placed):
 		var inner: Rect2 = scar.rect.grow(-CUTOUT_INSET)
 
 		rects.append(Vector4(inner.position.x, inner.position.y, inner.end.x, inner.end.y))
@@ -104,7 +169,8 @@ func cutouts() -> PackedVector4Array:
 
 
 ## Chão de cratera que já cobre a explosão inteira, um novo juntando os que ela encosta, ou null
-## (sem chão dos pedaços embaixo, ou um chão fixo como o do campo de ruínas já cuida dali).
+## (sem chão dos pedaços embaixo, dentro da pegada de uma cena fixa, ou um chão fixo como o do
+## campo de ruínas já cuida dali).
 func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	var needed: Rect2 = area_for(center, fireball)
 	var touched: Array[WildsScar] = _scars_touching(needed)
@@ -117,7 +183,7 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	if touched.size() == 1 and touched[0].rect.encloses(_ignition_area(center, fireball)):
 		return touched[0]
 
-	if merged.size.x > MAX_SIDE or _touches_fixed_scene(merged):
+	if merged.size.x > MAX_SIDE:
 		return _scar_at(center)
 
 	scar = WildsScar.create(merged, _views)
@@ -125,6 +191,7 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	if scar == null:
 		return _scar_at(center)
 
+	scar.stay_out_of(_town())
 	# ponytail: o quadrado juntado pode pegar só parte de um terceiro chão; o estrago dele fora
 	# do quadrado se perde. Raro (explosões fortes coladas); resolver crescendo até fechar.
 	_open_scar(scar, _scars_touching(merged))
@@ -150,15 +217,37 @@ func _square_around(touched: Array[WildsScar], needed: Rect2) -> Rect2:
 	return Rect2(bounds.position, Vector2.ONE * maxf(bounds.size.x, bounds.size.y))
 
 
+## O chão novo já vale para as ordens seguintes; pôr na cena e pegar cada pedaço vão na fila.
 func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
+	_scars.append(scar)
+	scar.last_damage_msec = Time.get_ticks_msec()
+	_push(
+		_place_scar.bind(
+			scar,
+			replaced,
+			WorkerThreadPool.add_task(
+				scar.ground.relief.cell_heights.bind(roundi(scar.rect.size.x) + 1)
+			)
+		)
+	)
+
+	for coords in _chunks_under(scar.rect):
+		_push(_settle_chunk.bind(scar, coords))
+
+
+## Põe o chão na cena; relief_task é o relevo da colisão dele, feito numa thread.
+func _place_scar(scar: WildsScar, replaced: Array[WildsScar], relief_task: int) -> void:
+	WorkerThreadPool.wait_for_task_completion(relief_task)
+
+	if not _scars.has(scar):
+		return
+
 	add_child(scar)
 
-	for old in replaced:
+	for old in replaced.filter(_is_placed):
 		scar.ground.adopt_damage(old.ground)
 		scar.fire.adopt_fire(old.fire)
 		_close_scar(old)
-
-	_scars.append(scar)
 
 	if grass:
 		grass.lay_on_ground(scar.rect, scar.ground)
@@ -166,20 +255,47 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 	if clutter:
 		clutter.exclude_scar(scar.rect)
 
-	scar.last_damage_msec = Time.get_ticks_msec()
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
+	scar.fire.fire_died.connect(_report_if_fire_died)
 	_make_room(scar)
 	_update_cutouts()
-	_sink_collision_under(scar.rect)
 
-	for coords in _chunks_under(scar.rect):
+
+## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão (a altura
+## delas se acerta numa tarefa depois).
+func _settle_chunk(scar: WildsScar, coords: Vector2i) -> void:
+	if not _is_placed(scar) or not _views.has(coords):
+		return
+
+	_resink_chunk(_views[coords])
+	_push(_track_chunk_flora.bind(scar, coords))
+
+
+func _track_chunk_flora(scar: WildsScar, coords: Vector2i) -> void:
+	if _is_placed(scar) and _views.has(coords):
 		scar.track_flora(_views[coords])
+		_push_conform(scar, coords)
+
+
+## Acerta as plantas do pedaço em partes de até PLANTS_PER_JOB.
+func _push_conform(scar: WildsScar, coords: Vector2i) -> void:
+	var parts: int = maxi(ceili(scar.plant_count_of(coords) / float(PLANTS_PER_JOB)), 1)
+
+	for part in parts:
+		_push(scar.conform_chunk_flora.bind(coords, Vector2i(part, parts)))
 
 
 ## Tira o chão de cratera (sarou, foi juntado num maior ou cedeu o lugar): as plantas, a colisão
 ## e o chão dos pedaços voltam.
 func _close_scar(scar: WildsScar) -> void:
+	var was_placed: bool = _is_placed(scar)
+
 	_scars.erase(scar)
+
+	if not was_placed:
+		scar.queue_free()
+
+		return
 
 	if grass:
 		grass.lift_off_ground(scar.rect)
@@ -197,16 +313,73 @@ func _close_scar(scar: WildsScar) -> void:
 
 ## Passou do teto: sai o chão que levou estrago há mais tempo (nunca o que acabou de abrir).
 func _make_room(opened: WildsScar) -> void:
-	var quietest: WildsScar = _scars[0]
+	var placed: Array[WildsScar] = []
+	var quietest: WildsScar = opened
 
-	if _scars.size() <= MAX_SCARS:
+	placed.assign(_scars.filter(_is_placed))
+
+	if placed.size() <= MAX_SCARS:
 		return
 
-	for scar in _scars:
-		if scar != opened and scar.last_damage_msec < quietest.last_damage_msec:
+	for scar in placed:
+		if scar == opened:
+			continue
+
+		if quietest == opened or scar.last_damage_msec < quietest.last_damage_msec:
 			quietest = scar
 
 	_close_scar(quietest)
+
+
+func _dig_slice(scar: WildsScar, center: Vector3, size: Vector2, slice: Vector2i) -> void:
+	if _is_placed(scar):
+		scar.ground.dig_crater(center, size.x, size.y, slice)
+
+
+func _scorch_slice(scar: WildsScar, center: Vector3, strength: Vector2, slice: Vector2i) -> void:
+	if _is_placed(scar):
+		scar.ground.scorch(center, strength.x, strength.y, slice)
+
+
+func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
+	_pending_fires -= 1
+
+	if _is_placed(scar):
+		scar.fire.ignite(center, radius)
+
+	_report_if_fire_died()
+
+
+func _report_if_fire_died() -> void:
+	if burning_cell_count() == 0:
+		fire_died.emit()
+
+
+## Acerta as plantas com o chão depois do que já está na fila (uma vez por leva de estrago).
+func _conform_soon(scar: WildsScar) -> void:
+	if scar.mark_flora_dirty():
+		_push(_conform_each_chunk.bind(scar))
+
+
+func _conform_each_chunk(scar: WildsScar) -> void:
+	for coords in scar.take_dirty_flora():
+		_push_conform(scar, coords)
+
+
+## Faixas em que se cava uma área de raio reach (metros) na grade dos chões de cratera.
+func _slice_count(reach: float) -> int:
+	var samples_per_side: float = reach * 2.0 * WildsScar.VERTICES_PER_METER
+
+	return maxi(ceili(samples_per_side * samples_per_side / SAMPLES_PER_SLICE), 1)
+
+
+func _push(job: Callable) -> void:
+	_jobs.push(job)
+	set_process(true)
+
+
+func _is_placed(scar: WildsScar) -> bool:
+	return is_instance_valid(scar) and scar.get_parent() == self
 
 
 func _scars_touching(area: Rect2) -> Array[WildsScar]:
@@ -219,30 +392,28 @@ func _scars_touching(area: Rect2) -> Array[WildsScar]:
 	return touching
 
 
+## O chão mais novo que tem o ponto (um chão juntado entra depois dos que ele vai substituir).
 func _scar_at(world_point: Vector3) -> WildsScar:
-	for scar in _scars:
-		if scar.rect.has_point(Vector2(world_point.x, world_point.z)):
-			return scar
+	for index in range(_scars.size() - 1, -1, -1):
+		if _scars[index].rect.has_point(Vector2(world_point.x, world_point.z)):
+			return _scars[index]
 
 	return null
 
 
-func _touches_fixed_scene(area: Rect2) -> bool:
-	var clearing: WildsClearing = streamer.terrain.clearing
-
-	for footprint in clearing.footprint_rects if clearing else []:
-		if footprint.intersects(area):
-			return true
-
-	return false
-
-
 func _is_fixed_ground_at(world_point: Vector3) -> bool:
+	if WildsTownEdge.contains(_town(), Vector2(world_point.x, world_point.z)):
+		return true
+
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
 		if ground is BlastGround and ground.covers(world_point):
 			return true
 
 	return false
+
+
+func _town() -> WildsClearing:
+	return streamer.terrain.clearing if streamer.terrain else null
 
 
 func _pass_keep_clear(scar: WildsScar) -> void:
@@ -260,49 +431,28 @@ func _update_cutouts() -> void:
 	GROUND_MATERIAL.set_shader_parameter(&"cutout_rects", rects)
 
 
+## A pegada das cenas fixas para o shader do chão dos pedaços: lá dentro ele não fura.
+func _show_town_rects() -> void:
+	GROUND_MATERIAL.set_shader_parameter(&"town_rects", WildsTownEdge.shader_rects(_town()))
+	GROUND_MATERIAL.set_shader_parameter(
+		&"town_rect_count", WildsTownEdge.shader_rect_count(_town())
+	)
+
+
 ## Refaz a colisão dos pedaços carregados que area toca: a original, afundada debaixo de cada
-## chão de cratera vivo.
+## chão de cratera posto na cena.
 func _sink_collision_under(area: Rect2) -> void:
 	for coords in _chunks_under(area):
 		_resink_chunk(_views[coords])
 
 
 func _resink_chunk(view: WildsChunkView) -> void:
-	var coords: Vector2i = view.chunk.coords
+	var rects: Array[Rect2] = []
 
-	if not _original_collision.has(coords):
-		_original_collision[coords] = view.chunk.collision_heights.duplicate()
+	for scar in _scars.filter(_is_placed):
+		rects.append(scar.rect)
 
-	view.chunk.collision_heights = _original_collision[coords].duplicate()
-
-	for scar in _scars:
-		_sink_samples(view.chunk, scar.rect)
-
-	view.refresh_collision()
-
-
-## Afunda as amostras da colisão do pedaço que ficam por dentro de area (a fileira da borda fica,
-## igual à borda do chão de cratera).
-func _sink_samples(chunk: WildsChunk, area: Rect2) -> void:
-	var samples: int = WildsChunk.COLLISION_SAMPLES
-	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
-	var first: Vector2i = Vector2i((area.position - corner).floor()).clampi(0, samples - 1)
-	var last: Vector2i = Vector2i((area.end - corner).ceil()).clampi(0, samples - 1)
-	var span: Vector2i = last - first + Vector2i.ONE
-
-	for offset in span.x * span.y:
-		@warning_ignore("integer_division")
-		var sample: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
-		var world: Vector2 = corner + Vector2(sample)
-		var is_inside: bool = (
-			world.x > area.position.x
-			and world.y > area.position.y
-			and world.x < area.end.x
-			and world.y < area.end.y
-		)
-
-		if is_inside:
-			chunk.collision_heights[sample.y * samples + sample.x] -= COLLISION_DROP
+	_collision.sink(view, rects, _town())
 
 
 func _chunks_under(area: Rect2) -> Array[Vector2i]:
@@ -315,24 +465,31 @@ func _chunks_under(area: Rect2) -> Array[Vector2i]:
 	return under
 
 
+## Um chão de cratera minúsculo vive um instante enterrado sob quem anda (EffectPrewarm): o
+## primeiro estrondo não compila o shader do chão de cratera nem o do fogo.
+func _prewarm_scar() -> void:
+	var warm: WildsScar = WildsScar.for_prewarm()
+
+	_is_warm = true
+	add_child(warm)
+	warm.global_position = streamer.focus.global_position + Vector3.DOWN * EffectPrewarm.DEPTH
+	get_tree().create_timer(EffectPrewarm.SECONDS).timeout.connect(warm.queue_free)
+
+
 func _on_chunk_loaded(chunk: WildsChunk, view: WildsChunkView) -> void:
-	var touching: Array[WildsScar] = _scars_touching(chunk.area())
+	if not _is_warm and is_instance_valid(streamer.focus):
+		_prewarm_scar()
 
 	_views[chunk.coords] = view
-	_original_collision.erase(chunk.coords)
+	_collision.forget(chunk.coords)
 
-	if touching.is_empty():
-		return
-
-	_resink_chunk(view)
-
-	for scar in touching:
-		scar.track_flora(view)
+	for scar in _scars_touching(chunk.area()):
+		_push(_settle_chunk.bind(scar, chunk.coords))
 
 
 func _on_chunk_unloaded(coords: Vector2i) -> void:
 	_views.erase(coords)
-	_original_collision.erase(coords)
+	_collision.forget(coords)
 
 	for scar in _scars:
 		scar.forget_flora(coords)

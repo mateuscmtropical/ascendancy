@@ -50,6 +50,15 @@ const CASTER_SAFE_RADIUS: float = 4.0
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
+## Da carga quase cheia para cima toca o estrondo gigante (explosões e trovão gravados por cima do
+## sub-grave sintetizado, cauda rolando por segundos), mais alto que qualquer outro som do jogo; o
+## limitador do Master segura o pico. Ouve-se de longe como uma detonação de verdade: a 45-60 m
+## quase não perde volume (unit_size grande) e o teto do player (max_db, 3 dB por padrão) sobe
+## junto.
+const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
+const MAX_BOOM_ENERGY: float = 2400.0
+const MAX_BOOM_VOLUME_DB: float = 6.0
+const MAX_BOOM_UNIT_SIZE: float = 120.0
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
@@ -88,6 +97,11 @@ static func energy_for(seconds: float) -> float:
 	var ratio: float = clampf(seconds / FULL_CHARGE_SECONDS, 0.0, 1.0)
 
 	return lerpf(MIN_ENERGY, MAX_ENERGY, ratio * ratio)
+
+
+## O estrondo da energia: o gigante na carga quase cheia, senão o comum (alto conforme a energia).
+static func boom_sound_for(energy: float) -> AudioStream:
+	return MAX_BOOM_SOUND if energy >= MAX_BOOM_ENERGY else BOOM_SOUND
 
 
 ## Raio do estrago, medido pela bola de fogo dessa energia.
@@ -137,6 +151,7 @@ func release() -> void:
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS)
 	Destruction.play_sound_at(STRIKE_SOUND, target, energy, self)
+	_prepare_ground(target, energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
 
@@ -201,7 +216,7 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 
 	effect.global_position = target
 	effect.play_blast(energy)
-	Destruction.play_sound_at(BOOM_SOUND, target, energy, self)
+	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
 	_scorch_pieces(target, fireball * SOOT_SHARE)
@@ -227,6 +242,14 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	blasted.emit(impact)
 
 
+## Avisa o chão que precisa se preparar (o do mundo gerado abre o chão de cratera aos poucos)
+## enquanto o raio de lava cai.
+func _prepare_ground(target: Vector3, energy: float) -> void:
+	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
+		if ground.has_method(&"prepare_blast"):
+			ground.prepare_blast(target, ExplosionEffect.blast_radius_of(energy))
+
+
 ## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
 func _prewarm() -> void:
 	var effect: Node3D = EffectPrewarm.warm(EFFECT_SCENE, self)
@@ -248,8 +271,9 @@ func _scorch_pieces(target: Vector3, radius: float) -> void:
 		piece.scorch((1.0 - distance / radius) * SOOT_STRENGTH)
 
 
-## Estalo do fogo no lugar da explosão, até a grade inteira apagar.
-func _play_fire_sound(target: Vector3, fire: FireGrid) -> void:
+## Estalo do fogo no lugar da explosão, até a grade (FireGrid ou quem faz as vezes dela, como o
+## WildsScars) avisar que apagou.
+func _play_fire_sound(target: Vector3, fire: Node) -> void:
 	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 	player.stream = FIRE_SOUND
@@ -259,3 +283,13 @@ func _play_fire_sound(target: Vector3, fire: FireGrid) -> void:
 	player.global_position = target
 	player.play()
 	fire.fire_died.connect(player.queue_free, CONNECT_ONE_SHOT)
+
+
+func _play_boom(target: Vector3, energy: float) -> void:
+	var sound: AudioStream = boom_sound_for(energy)
+	var player: AudioStreamPlayer3D = Destruction.play_sound_at(sound, target, energy, self)
+
+	if sound == MAX_BOOM_SOUND:
+		player.volume_db = MAX_BOOM_VOLUME_DB
+		player.max_db = MAX_BOOM_VOLUME_DB
+		player.unit_size = MAX_BOOM_UNIT_SIZE

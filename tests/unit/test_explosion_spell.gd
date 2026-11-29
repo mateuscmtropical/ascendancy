@@ -26,6 +26,14 @@ func test_stronger_spell_reaches_farther() -> void:
 	assert_gt(strong, weak * 1.5)
 
 
+func test_only_a_near_full_charge_plays_the_giant_boom() -> void:
+	var full: float = ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS)
+	var half: float = ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS * 0.5)
+
+	assert_eq(ExplosionSpell.boom_sound_for(full), ExplosionSpell.MAX_BOOM_SOUND)
+	assert_eq(ExplosionSpell.boom_sound_for(half), ExplosionSpell.BOOM_SOUND)
+
+
 func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
 	var fireball: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
 	var reaches: PackedFloat64Array = [

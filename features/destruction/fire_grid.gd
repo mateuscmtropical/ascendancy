@@ -13,10 +13,17 @@ signal cell_ignited(world_point: Vector3)
 
 enum CellState { FRESH, BURNING, BURNT }
 
-const FLAME_SHADER: Shader = preload("res://art/shaders/flame.gdshader")
-const SMOKE_SHADER: Shader = preload("res://art/shaders/smoke.gdshader")
-const SPARK_SHADER: Shader = preload("res://art/shaders/ember_spark.gdshader")
 const MAX_EMITTERS: int = 24
+## Quantas células uma área grande acende por quadro (ignite).
+const KINDLE_PER_STEP: int = 24
+const KINDLE_TRIES: int = 400
+## Cantos dos anéis quadrados em volta de uma célula e o rumo de cada lado, na ordem da volta.
+const RING_CORNERS: Array[Vector2i] = [
+	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)
+]
+const RING_DIRECTIONS: Array[Vector2i] = [
+	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)
+]
 const TICK_SECONDS: float = 0.2
 ## Acima disto o chão já não é grama: não tem o que queimar.
 const FUEL_BURN_LIMIT: float = 0.4
@@ -34,27 +41,6 @@ const NEIGHBOR_OFFSETS: Array[Vector2i] = [
 	Vector2i(1, -1),
 	Vector2i(-1, -1),
 ]
-const HEAT_COLORS: PackedColorArray = [
-	Color(0.1, 0.004, 0.0),
-	Color(0.6, 0.04, 0.004),
-	Color(1.0, 0.22, 0.015),
-	Color(1.0, 0.5, 0.07),
-	Color(1.0, 0.85, 0.42),
-]
-const HEAT_OFFSETS: PackedFloat32Array = [0.0, 0.22, 0.55, 0.85, 1.0]
-const FLAME_FADE: PackedColorArray = [
-	Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)
-]
-const SMOKE_FADE: PackedColorArray = [
-	Color(1, 1, 1, 0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)
-]
-const FADE_OFFSETS: PackedFloat32Array = [0.0, 0.15, 0.65, 1.0]
-## Cada chama sorteia um tom entre estes: labaredas vermelhas, laranja e amarelas lado a lado.
-const FLAME_TINTS: PackedColorArray = [
-	Color(1.0, 0.55, 0.4), Color(1.0, 1.0, 1.0), Color(1.25, 1.1, 0.8)
-]
-const TINT_OFFSETS: PackedFloat32Array = [0.0, 0.5, 1.0]
-const SPARK_SIZE: float = 0.05
 ## O primeiro emissor nasce na carga da fase e queima um instante enterrado, para os shaders de
 ## chama e fumaça já estarem compilados quando o primeiro fogo pegar.
 const PREWARM_DEPTH: float = 6.0
@@ -87,17 +73,15 @@ var _states: PackedByteArray
 var _seconds_left: PackedFloat32Array
 var _vigor: PackedFloat32Array
 var _burning: Dictionary[int, bool] = {}
+## Fogos que ignite ainda está abrindo: centro (x, y, em células), raio (z, em células) e a
+## próxima célula na ordem do meio para fora (w).
+var _kindling: Array[Vector4] = []
 var _emitter_by_cell: Dictionary[int, Node3D] = {}
 var _free_emitters: Array[Node3D] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _seconds_since_tick: float = 0.0
 var _light: OmniLight3D
-var _flame_mesh: QuadMesh
-var _smoke_mesh: QuadMesh
-var _flame_process: ParticleProcessMaterial
-var _smoke_process: ParticleProcessMaterial
-var _spark_mesh: QuadMesh
-var _spark_process: ParticleProcessMaterial
+var _look: FireLook
 
 
 func _ready() -> void:
@@ -112,7 +96,7 @@ func _ready() -> void:
 		_random.randomize()
 
 	ground.healed.connect(_reset_burnt_cells)
-	_build_particle_resources()
+	_look = FireLook.for_cell_size(cell_size)
 	_add_light()
 	_prewarm_emitter()
 	set_process(false)
@@ -122,26 +106,29 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Acende a grama a até radius do ponto (terra e carvão ficam de fora).
+## Acende a grama a até radius do ponto (terra e carvão ficam de fora), do meio para fora:
+## KINDLE_PER_STEP células agora e outro tanto a cada quadro, para área grande não engasgar.
 func ignite(world_center: Vector3, radius: float) -> void:
 	var center: Vector2 = _cell_position(world_center)
-	var reach: Vector2 = Vector2(radius, radius) / cell_size
-	var first: Vector2i = Vector2i((center - reach).floor())
-	var area: Rect2i = Rect2i(first, Vector2i((center + reach).ceil()) - first + Vector2i.ONE)
 
-	for offset in area.size.x * area.size.y:
-		var cell: Vector2i = _cell_in_area(area, offset)
-
-		if (Vector2(cell) + Vector2(0.5, 0.5)).distance_to(center) * cell_size <= radius:
-			_light_cell(cell, 1.0)
+	_kindling.append(Vector4(center.x, center.y, radius / cell_size, 0.0))
+	_kindle()
 
 
 ## Passa seconds de fogo: queima, espalha e apaga em passos de TICK_SECONDS.
 func advance(seconds: float) -> void:
 	_seconds_since_tick += seconds
 
+	if not _kindling.is_empty():
+		_kindle()
+
+	# Um passo grande (teste, fogo adotado) também termina de acender: um lote por tique.
 	while _seconds_since_tick >= TICK_SECONDS:
 		_seconds_since_tick -= TICK_SECONDS
+
+		if not _kindling.is_empty():
+			_kindle()
+
 		_burn_one_tick()
 
 
@@ -160,8 +147,9 @@ func adopt_fire(other: FireGrid) -> void:
 	other.restore()
 
 
+## Células acesas, mais um por fogo que ignite ainda está abrindo.
 func burning_cell_count() -> int:
-	return _burning.size()
+	return _burning.size() + _kindling.size()
 
 
 func is_burning_at(world_point: Vector3) -> bool:
@@ -172,7 +160,7 @@ func is_burning_at(world_point: Vector3) -> bool:
 
 ## Apaga o fogo inteiro na hora e limpa o histórico das células queimadas.
 func restore() -> void:
-	var was_burning: bool = not _burning.is_empty()
+	var was_burning: bool = burning_cell_count() > 0
 
 	for cell_index in _emitter_by_cell:
 		var emitter: Node3D = _emitter_by_cell[cell_index]
@@ -182,6 +170,7 @@ func restore() -> void:
 
 	_emitter_by_cell.clear()
 	_burning.clear()
+	_kindling.clear()
 	_states.fill(CellState.FRESH)
 	_seconds_left.fill(0.0)
 	_vigor.fill(0.0)
@@ -201,9 +190,7 @@ func _burn_one_tick() -> void:
 		centroid += _burn_cell(cell_index)
 
 	if _burning.is_empty():
-		_light.visible = false
-		set_process(false)
-		fire_died.emit()
+		_die_out_if_done()
 
 		return
 
@@ -232,20 +219,84 @@ func _burn_cell(cell_index: int) -> Vector3:
 	return _cell_center(cell)
 
 
-func _light_cell(cell: Vector2i, vigor: float) -> void:
+## Acende das frentes até KINDLE_PER_STEP células pegarem (ou KINDLE_TRIES tentativas: as que
+## não têm o que queimar só passam).
+func _kindle() -> void:
+	var lit: int = 0
+	var tries: int = 0
+
+	while not _kindling.is_empty() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
+		lit += 1 if _kindle_next() else 0
+		tries += 1
+
+	if not _kindling.is_empty():
+		set_process(true)
+
+
+## Sem célula acesa nem fogo abrindo: apaga a luz, para e avisa.
+func _die_out_if_done() -> void:
+	if not _burning.is_empty() or not _kindling.is_empty():
+		return
+
+	_light.visible = false
+	set_process(false)
+	fire_died.emit()
+
+
+## Tenta a próxima célula da primeira frente, anel quadrado por anel a partir da célula do meio
+## (a ordem w conta as células: o anel k ocupa de (2k - 1)² a (2k + 1)² - 1); devolve se pegou.
+func _kindle_next() -> bool:
+	var front: Vector4 = _kindling[0]
+	var order: int = int(front.w)
+	var ring: int = floori((sqrt(order) + 1.0) / 2.0)
+	var center: Vector2 = Vector2(front.x, front.y)
+	var cell: Vector2i = (
+		Vector2i(center.floor()) + _ring_offset(ring, order - (2 * ring - 1) * (2 * ring - 1))
+	)
+
+	front.w += 1.0
+	_kindling[0] = front
+
+	if ring > ceili(front.z) + 1:
+		_kindling.pop_front()
+		_die_out_if_done()
+
+		return false
+
+	if (Vector2(cell) + Vector2(0.5, 0.5)).distance_to(center) > front.z:
+		return false
+
+	return _light_cell(cell, 1.0)
+
+
+## Célula step do anel quadrado ring em volta da do meio: os quatro lados, cada um com 2 * ring.
+@warning_ignore("integer_division")
+static func _ring_offset(ring: int, step: int) -> Vector2i:
+	var side: int
+
+	if ring == 0:
+		return Vector2i.ZERO
+
+	side = step / (ring * 2)
+
+	return RING_CORNERS[side] * ring + RING_DIRECTIONS[side] * (step % (ring * 2))
+
+
+## Acende a célula; devolve se pegou.
+func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	var cell_index: int = _cell_index(cell)
 	var center: Vector3
 
 	if not _has_cell(cell) or _states[cell_index] != CellState.FRESH or vigor < DEAD_VIGOR:
-		return
+		return false
 
 	center = _cell_center(cell)
 
 	if ground.burn_at(center) > FUEL_BURN_LIMIT or _is_near_protected(center):
-		return
+		return false
 
 	if has_fuel_at.is_valid() and not has_fuel_at.call(center):
-		return
+		return false
 
 	_states[cell_index] = CellState.BURNING
 	_seconds_left[cell_index] = burn_seconds * _random.randf_range(0.7, 1.3)
@@ -256,6 +307,8 @@ func _light_cell(cell: Vector2i, vigor: float) -> void:
 	_serve_with_emitter(cell_index, center)
 	set_process(true)
 	cell_ignited.emit(center)
+
+	return true
 
 
 func _is_near_protected(world_point: Vector3) -> bool:
@@ -321,9 +374,9 @@ func _prewarm_emitter() -> void:
 func _make_emitter() -> Node3D:
 	var emitter: Node3D = Node3D.new()
 
-	emitter.add_child(_make_particles(_flame_process, _flame_mesh, 10, 0.9))
-	emitter.add_child(_make_particles(_smoke_process, _smoke_mesh, 6, 3.2))
-	emitter.add_child(_make_particles(_spark_process, _spark_mesh, 5, 1.8))
+	emitter.add_child(_make_particles(_look.flame_process, _look.flame_mesh, 10, 0.9))
+	emitter.add_child(_make_particles(_look.smoke_process, _look.smoke_mesh, 6, 3.2))
+	emitter.add_child(_make_particles(_look.spark_process, _look.spark_mesh, 5, 1.8))
 	add_child(emitter)
 
 	return emitter
@@ -351,100 +404,6 @@ func _add_light() -> void:
 	_light.shadow_enabled = false
 	_light.visible = false
 	add_child(_light)
-
-
-func _build_particle_resources() -> void:
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	var noise_texture: NoiseTexture2D = NoiseTexture2D.new()
-	var heat_ramp: GradientTexture1D = _gradient_texture(HEAT_OFFSETS, HEAT_COLORS)
-	var flame_material: ShaderMaterial = ShaderMaterial.new()
-	var smoke_material: ShaderMaterial = ShaderMaterial.new()
-	var spark_material: ShaderMaterial = ShaderMaterial.new()
-
-	noise.frequency = 0.012
-	noise.fractal_octaves = 4
-	noise_texture.width = 256
-	noise_texture.height = 256
-	noise_texture.seamless = true
-	noise_texture.noise = noise
-	flame_material.shader = FLAME_SHADER
-	flame_material.set_shader_parameter(&"noise_texture", noise_texture)
-	flame_material.set_shader_parameter(&"heat_ramp", heat_ramp)
-	flame_material.set_shader_parameter(&"energy", 0.8)
-	flame_material.set_shader_parameter(&"variety", 1.0)
-	smoke_material.shader = SMOKE_SHADER
-	smoke_material.set_shader_parameter(&"noise_texture", noise_texture)
-	smoke_material.set_shader_parameter(&"smoke_color", Color(0.09, 0.085, 0.09))
-	smoke_material.set_shader_parameter(&"density", 0.6)
-	smoke_material.set_shader_parameter(&"top_light", 0.5)
-	spark_material.shader = SPARK_SHADER
-
-	_flame_mesh = QuadMesh.new()
-	_flame_mesh.size = Vector2(1.0, 1.5)
-	_flame_mesh.center_offset = Vector3(0, 0.6, 0)
-	_flame_mesh.material = flame_material
-	_smoke_mesh = QuadMesh.new()
-	_smoke_mesh.material = smoke_material
-	_spark_mesh = QuadMesh.new()
-	_spark_mesh.size = Vector2(SPARK_SIZE, SPARK_SIZE)
-	_spark_mesh.material = spark_material
-	_flame_process = _rising_process(Vector2(0.7, 2.5), Vector2(0.3, 1.4), 2.4)
-	_flame_process.color_initial_ramp = _gradient_texture(TINT_OFFSETS, FLAME_TINTS)
-	_flame_process.scale_curve = _curve_texture(
-		[Vector2(0, 0.4), Vector2(0.3, 1), Vector2(1, 0.25)]
-	)
-	_flame_process.color_ramp = _gradient_texture(FADE_OFFSETS, FLAME_FADE)
-	_smoke_process = _rising_process(Vector2(1.8, 3.2), Vector2(0.8, 1.6), 0.9)
-	_smoke_process.scale_curve = _curve_texture([Vector2(0, 0.35), Vector2(1, 1)])
-	_smoke_process.color_ramp = _gradient_texture(FADE_OFFSETS, SMOKE_FADE)
-	_spark_process = _rising_process(Vector2(0.6, 1.6), Vector2(1.0, 2.6), 1.2)
-	_spark_process.color = LIGHT_COLOR
-	_spark_process.spread = 40.0
-	_spark_process.turbulence_enabled = true
-	_spark_process.turbulence_noise_strength = 0.8
-	_spark_process.color_ramp = _gradient_texture(FADE_OFFSETS, FLAME_FADE)
-
-
-## Partícula que nasce espalhada pela célula e sobe; scale e speed são (mínimo, máximo).
-func _rising_process(scale: Vector2, speed: Vector2, lift: float) -> ParticleProcessMaterial:
-	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
-
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(cell_size * 0.6, 0.05, cell_size * 0.6)
-	process.angle_min = -180.0
-	process.angle_max = 180.0
-	process.direction = Vector3.UP
-	process.spread = 25.0
-	process.initial_velocity_min = speed.x
-	process.initial_velocity_max = speed.y
-	process.gravity = Vector3(0, lift, 0)
-	process.scale_min = scale.x
-	process.scale_max = scale.y
-
-	return process
-
-
-func _gradient_texture(offsets: PackedFloat32Array, colors: PackedColorArray) -> GradientTexture1D:
-	var gradient: Gradient = Gradient.new()
-	var texture: GradientTexture1D = GradientTexture1D.new()
-
-	gradient.offsets = offsets
-	gradient.colors = colors
-	texture.gradient = gradient
-
-	return texture
-
-
-func _curve_texture(points: Array[Vector2]) -> CurveTexture:
-	var curve: Curve = Curve.new()
-	var texture: CurveTexture = CurveTexture.new()
-
-	for point in points:
-		curve.add_point(point)
-
-	texture.curve = curve
-
-	return texture
 
 
 ## Posição do ponto do mundo na grade (fração de célula, pode cair fora).
