@@ -1,5 +1,5 @@
 class_name FracturedBuilding
-extends Node3D
+extends RestorableStructure
 ## Prédio ou muro pré-fraturado (gerado por tools_src/build_destructibles.py): cada seção
 ## `Section_<SUBSTÂNCIA>_<Nome>` traz a malha inteira `Whole_<Nome>` e os pedaços
 ## `Pieces_<Nome>/Piece_*`. Inteira, a seção desenha só a malha única; os pedaços já existem
@@ -16,11 +16,17 @@ const VISIBLE_DISTANCE: float = 160.0
 @export var toughness_by_section: Dictionary[String, float] = {"Door": 4.7, "Plinth": 3.0}
 ## Seções pregadas inteiras (porta): quando um pedaço quebra, todos saem com ele.
 @export var linked_sections: PackedStringArray = ["Door"]
+## Seções partidas no plano do golpe em vez de soltar peças inteiras (colunas do morro).
+@export var sliced_sections: PackedStringArray = []
 
 
-func _ready() -> void:
-	var building: Node3D = model.instantiate()
+func _build_structure() -> void:
+	var building: Node3D
 
+	if model == null:
+		return
+
+	building = model.instantiate()
 	add_child(building)
 
 	for section in building.get_children():
@@ -46,6 +52,8 @@ func _prepare_section(section: Node3D) -> void:
 		view.visible = false
 		holder.add_child(piece)
 		piece.broke_free.connect(_on_piece_broke_free.bind(whole, pieces), CONNECT_ONE_SHOT)
+		piece.sliced.connect(_on_piece_sliced.bind(whole, pieces))
+		piece.is_sliceable = section_name in sliced_sections
 		pieces.append(piece)
 
 	if section_name in linked_sections:
@@ -64,3 +72,12 @@ func _on_piece_broke_free(
 
 	for piece in pieces:
 		piece.get_child(1).visible = true
+
+
+func _on_piece_sliced(
+	piece: BreakablePiece,
+	_upper: BreakablePiece,
+	whole: MeshInstance3D,
+	pieces: Array[BreakablePiece]
+) -> void:
+	_on_piece_broke_free(piece, whole, pieces)

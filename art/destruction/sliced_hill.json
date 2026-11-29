@@ -9,18 +9,18 @@
   6.0,
   11.403
  ],
- "pieces": 22,
- "triangles_whole": 440,
- "triangles_pieces": 1388,
+ "pieces": 28,
+ "triangles_whole": 216,
+ "triangles_pieces": 1690,
  "sections": [
   {
-   "node": "Section_EARTH_Base",
-   "name": "Base",
+   "node": "Section_EARTH_Hill",
+   "name": "Hill",
    "substance": "EARTH",
-   "pieces": 4,
+   "pieces": 28,
    "origin": [
     0.267,
-    0.7,
+    3.0,
     -0.383
    ],
    "aabb_min": [
@@ -30,34 +30,11 @@
    ],
    "aabb_max": [
     6.325,
-    1.4,
+    6.0,
     11.403
    ],
-   "triangles_whole": 202,
-   "triangles_pieces": 394
-  },
-  {
-   "node": "Section_EARTH_Cap",
-   "name": "Cap",
-   "substance": "EARTH",
-   "pieces": 18,
-   "origin": [
-    0.483,
-    3.7,
-    -0.119
-   ],
-   "aabb_min": [
-    -4.801,
-    1.4,
-    -11.057
-   ],
-   "aabb_max": [
-    5.766,
-    6.0,
-    10.819
-   ],
-   "triangles_whole": 238,
-   "triangles_pieces": 994
+   "triangles_whole": 216,
+   "triangles_pieces": 1690
   }
  ]
 }

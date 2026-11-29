@@ -7,7 +7,7 @@ extends Node3D
 ## [--strip=<quantos> --until=<instante final>] põe o clipe em fila, um corpo por instante de
 ## --seconds a --until, visto de lado por uma câmera sem perspectiva ([--strip-view=front]
 ## vê de frente).
-## Câmeras: FightSide, FightThree, FightFront, FaceClose (segue a cabeça).
+## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo), FaceClose (segue a cabeça).
 
 const BLINK_ARGUMENT: String = "--blink"
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
@@ -25,6 +25,7 @@ const CAMERA_TARGETS: Dictionary[String, Vector3] = {
 	"FightSide": Vector3(0.0, 1.0, 0.35),
 	"FightThree": Vector3(0.0, 1.0, 0.25),
 	"FightFront": Vector3(0.0, 1.0, 0.0),
+	"FightBehind": Vector3(0.0, 1.2, 2.0),
 }
 const HEAD_BONE: StringName = &"Head"
 ## O osso fica na base do crânio; os olhos estão este tanto acima e à frente.

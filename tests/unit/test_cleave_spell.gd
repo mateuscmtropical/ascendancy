@@ -80,13 +80,14 @@ func test_the_blade_misses_what_is_past_its_edge() -> void:
 	assert_eq(_pieces(crate, true).size(), 0, "a crate past the blade stays whole")
 
 
-func test_cutting_along_the_hill_frees_the_whole_top_and_keeps_the_base() -> void:
+func test_cutting_along_the_hill_slides_the_top_off_one_way_above_the_blade() -> void:
 	var spell: CleaveSpell = _spell()
 	var hill: FracturedBuilding = FracturedBuilding.new()
+	var loose: Array[Node]
 
 	hill.model = HILL
-	hill.toughness_by_section = {"Base": 50.0}
-	hill.linked_sections = ["Cap"]
+	hill.linked_sections = []
+	hill.sliced_sections = ["Hill"]
 	hill.rotation.y = PI
 	hill.position = Vector3(0, 0, 13.0)
 	_stage.add_child(hill)
@@ -95,16 +96,11 @@ func test_cutting_along_the_hill_frees_the_whole_top_and_keeps_the_base() -> voi
 	spell.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
 	spell.release()
 	await wait_seconds(SLASH_WAIT_SECONDS)
+	loose = _pieces(hill, true)
 
-	var cap: Node = hill.find_child("Section_EARTH_Cap*", true, false)
-
-	assert_gt(_pieces(cap, true).size(), 10, "the top is cut loose")
-	assert_eq(_pieces(cap, false).size(), 0, "all of it, slice by slice")
-	assert_eq(_pieces(hill.find_child("Section_EARTH_Base*", true, false), true).size(), 0)
-	assert_true(
-		_slide_one_way(_pieces(cap, true)),
-		"the top slides off to one side as a block, not split both ways"
-	)
+	assert_gt(loose.size(), 5, "the top is cut loose")
+	assert_gt(_pieces(hill, false).size(), 0, "the foot of the hill stays")
+	assert_true(_slide_one_way(loose), "the top slides off to one side, not split both ways")
 
 
 func test_a_full_cut_through_a_house_brings_the_roof_down() -> void:

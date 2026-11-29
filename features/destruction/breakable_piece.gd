@@ -5,6 +5,10 @@ extends RigidBody3D
 ## chão com som, dorme parado e some depois de um tempo. Solto, ainda pode ser chutado.
 
 signal broke_free(piece: BreakablePiece)
+signal scorched(piece: BreakablePiece)
+signal struck(piece: BreakablePiece)
+## Um golpe partiu a peça no plano dele: ela ficou com a parte de baixo e upper saiu solta.
+signal sliced(piece: BreakablePiece, upper: BreakablePiece)
 
 const FROZEN_LAYERS: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const LOOSE_LAYERS: int = Destruction.DEBRIS_LAYER | Destruction.BREAKABLE_LAYER
@@ -37,6 +41,10 @@ const SUPPORT_PROBE_HEIGHT: float = 0.06
 const SUPPORT_PROBE_INSET: float = 0.04
 ## Quanto o casco de um pedaço pré-fraturado encolhe em cada canto.
 const HULL_SHRINK: float = 0.008
+## Explosão parte as peças fatiáveis este tanto acima do centro dela (o corte, na altura da lâmina).
+const BLAST_SLICE_LIFT: float = 0.5
+## Massa por metro cúbico da caixa do pedaço.
+const DENSITY: float = 600.0
 
 const BLOCK_SHADER: Shader = preload("res://art/shaders/breakable_block.gdshader")
 const SOOT_SHADER: Shader = preload("res://art/shaders/soot_overlay.gdshader")
@@ -51,6 +59,9 @@ static var _soot_material: ShaderMaterial
 var is_loose: bool = false
 ## Peças pregadas juntas (tábuas de uma porta): quando uma quebra, todas saem com ela.
 var linked_pieces: Array[BreakablePiece] = []
+## Peça que o golpe parte no plano dele em vez de soltar inteira (colunas do morro): o corte passa
+## onde a lâmina passou, e a explosão leva só o que está acima dela.
+var is_sliceable: bool = false
 
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 var _knocks_left: int = KNOCKS_PER_PIECE
@@ -105,7 +116,7 @@ static func make_from_mesh(
 	piece.transform = view.transform
 	piece.substance = piece_substance
 	piece.toughness = firmness
-	piece.mass = maxf(bounds.size.x * bounds.size.y * bounds.size.z * 600.0, 1.0)
+	piece.mass = _mass_of(bounds)
 	piece.set_bounds(bounds)
 	view.get_parent().remove_child(view)
 	view.transform = Transform3D.IDENTITY
@@ -152,6 +163,10 @@ func set_bounds(bounds: AABB) -> void:
 	_local_bounds = bounds
 
 
+func local_bounds() -> AABB:
+	return _local_bounds
+
+
 func resistance() -> float:
 	return Destruction.RESISTANCE_BY_SUBSTANCE[substance] * toughness
 
@@ -179,6 +194,9 @@ func take_impact(impact: Impact) -> bool:
 	var center: Vector3 = global_transform * _local_bounds.get_center()
 	var push: Vector3 = impact.push_direction_at(center)
 
+	if energy > 0.0:
+		struck.emit(self)
+
 	# A lâmina de um corte atravessa o entulho já solto: empurrar de novo a cada trecho do
 	# corte somaria impulsos e o topo cortado voaria em vez de escorregar.
 	if is_loose and not impact.is_cut():
@@ -189,6 +207,9 @@ func take_impact(impact: Impact) -> bool:
 
 	if energy <= resistance():
 		return false
+
+	if is_sliceable:
+		return _slice_or_break(impact, energy, push)
 
 	break_free()
 	_launch(push, energy - resistance(), impact.is_cut())
@@ -250,8 +271,8 @@ func release_pieces_on_top(world: World3D) -> Array[BreakablePiece]:
 	return released
 
 
-## Se ainda tem algum pedaço preso logo embaixo (verga apoiada na outra ponta, telhado na outra
-## parede): aí fica; só cai o que perdeu todo o apoio.
+## Se ainda tem apoio logo embaixo, um pedaço preso (verga apoiada na outra ponta, telhado na
+## outra parede) ou o próprio chão: aí fica; só cai o que perdeu todo o apoio.
 func rests_on_frozen_piece(world: World3D) -> bool:
 	var center: Vector3 = _local_bounds.get_center()
 	var below: Vector3 = Vector3(
@@ -263,7 +284,29 @@ func rests_on_frozen_piece(world: World3D) -> bool:
 		maxf(_local_bounds.size.z - SUPPORT_PROBE_INSET * 2.0, 0.01)
 	)
 
-	return not _frozen_pieces_in_box(world, below, base).is_empty()
+	return _touches_world(world, below, base)
+
+
+## Se a caixa de size com o meio em center (no espaço do pedaço) toca algo firme: chão, parede ou
+## pedaço preso (os presos ficam na camada do mundo; o entulho solto, não).
+func _touches_world(world: World3D, center: Vector3, size: Vector3) -> bool:
+	var query: PhysicsShapeQueryParameters3D = _box_query(center, size, Destruction.WORLD_LAYER)
+
+	return not world.direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Consulta de uma caixa de size com o meio em center (no espaço do pedaço), sem ele mesmo.
+func _box_query(center: Vector3, size: Vector3, mask: int) -> PhysicsShapeQueryParameters3D:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var probe: BoxShape3D = BoxShape3D.new()
+
+	probe.size = size
+	query.shape = probe
+	query.transform = global_transform * Transform3D(Basis.IDENTITY, center)
+	query.collision_mask = mask
+	query.exclude = [get_rid()]
+
+	return query
 
 
 ## Altura do meio do pedaço no mundo.
@@ -273,17 +316,11 @@ func center_height() -> float:
 
 ## Pedaços presos que tocam uma caixa de size com o meio em center (no espaço do pedaço).
 func _frozen_pieces_in_box(world: World3D, center: Vector3, size: Vector3) -> Array[BreakablePiece]:
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	var probe: BoxShape3D = BoxShape3D.new()
+	var query: PhysicsShapeQueryParameters3D = _box_query(center, size, Destruction.BREAKABLE_LAYER)
 	var found: Array[BreakablePiece] = []
-	var hits: Array[Dictionary]
-
-	probe.size = size
-	query.shape = probe
-	query.transform = global_transform * Transform3D(Basis.IDENTITY, center)
-	query.collision_mask = Destruction.BREAKABLE_LAYER
-	query.exclude = [get_rid()]
-	hits = world.direct_space_state.intersect_shape(query, Destruction.MAX_QUERY_RESULTS)
+	var hits: Array[Dictionary] = world.direct_space_state.intersect_shape(
+		query, Destruction.MAX_QUERY_RESULTS
+	)
 
 	for hit in hits:
 		var piece: BreakablePiece = hit.collider as BreakablePiece
@@ -317,6 +354,8 @@ func scorch(amount: float) -> void:
 		if view != null:
 			view.material_overlay = soot_material()
 			view.set_instance_shader_parameter(&"scorch", _scorch)
+
+	scorched.emit(self)
 
 
 ## Some encolhendo (sem colidir) e sai da cena.
@@ -384,3 +423,39 @@ static func _shared_box_mesh(size: Vector3, material: Material) -> BoxMesh:
 	_box_meshes[key] = mesh
 
 	return mesh
+
+
+## Peça fatiável: o que fica todo abaixo do plano do golpe não sente nada, o que fica todo acima
+## sai inteiro, e o que o plano atravessa é partido e só a parte de cima sai.
+func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
+	var height: float = impact.origin.y + (0.0 if impact.is_cut() else BLAST_SLICE_LIFT)
+	var box: AABB = global_transform * _local_bounds
+	var loose: BreakablePiece = self
+
+	if box.end.y < height + PlaneSlicer.MIN_SLIVER:
+		return false
+
+	if box.position.y < height - PlaneSlicer.MIN_SLIVER:
+		loose = PlaneSlicer.split_piece(self, height)
+
+	if loose == null:
+		return false
+
+	loose.break_free()
+	loose._launch(push, energy - resistance(), impact.is_cut())
+
+	return true
+
+
+## Malha, casco e massa novos (a parte que ficou depois de um corte).
+func take_shape(mesh: ArrayMesh) -> void:
+	var bounds: AABB = mesh.get_aabb()
+
+	(get_child(1) as MeshInstance3D).mesh = mesh
+	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(mesh, bounds.get_center())
+	mass = _mass_of(bounds)
+	set_bounds(bounds)
+
+
+static func _mass_of(bounds: AABB) -> float:
+	return maxf(bounds.size.x * bounds.size.y * bounds.size.z * DENSITY, 1.0)
