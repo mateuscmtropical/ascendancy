@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/audio/soundscape.gd" id="1_soundscape"]
+[ext_resource type="Script" path="res://features/audio/water_voices.gd" id="2_water"]
+[ext_resource type="AudioStream" path="res://art/audio/music/vila_dia.ogg" id="3_town"]
+[ext_resource type="AudioStream" path="res://art/audio/music/tema_principal.ogg" id="4_wilds"]
+[ext_resource type="AudioStream" path="res://art/audio/music/noite.ogg" id="5_night"]
+[ext_resource type="AudioStream" path="res://art/audio/music/batalha_epica.ogg" id="6_battle"]
+[ext_resource type="AudioStream" path="res://art/audio/town_ambience_loop.wav" id="7_town_bed"]
+[ext_resource type="AudioStream" path="res://art/audio/ambience/meadow_birds.ogg" id="8_meadow"]
+[ext_resource type="AudioStream" path="res://art/audio/ambience/night_crickets.ogg" id="9_crickets"]
+[ext_resource type="AudioStream" path="res://art/audio/ambience/wind_loop.wav" id="10_wind"]
+[ext_resource type="AudioStream" path="res://art/audio/ambience/stream_loop.wav" id="11_stream"]
+[ext_resource type="AudioStream" path="res://art/audio/ambience/lake_loop.wav" id="12_lake"]
+[ext_resource type="AudioStream" path="res://art/audio/explosion_stinger.wav" id="13_stinger"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_1.wav" id="b1"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_2.wav" id="b2"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_3.wav" id="b3"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_4.wav" id="b4"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_5.wav" id="b5"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_6.wav" id="b6"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_7.wav" id="b7"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/bird_call_8.wav" id="b8"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/owl_call_1.wav" id="o1"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/owl_call_2.wav" id="o2"]
+[ext_resource type="AudioStream" path="res://art/audio/calls/owl_call_3.wav" id="o3"]
+
+[node name="WorldAudio" type="Node3D"]
+
+[node name="Soundscape" type="Node" parent="."]
+script = ExtResource("1_soundscape")
+music_by_mood = Dictionary[int, AudioStream]({
+0: ExtResource("3_town"),
+1: ExtResource("4_wilds"),
+2: ExtResource("5_night"),
+3: ExtResource("6_battle")
+})
+ambience_by_layer = Dictionary[int, AudioStream]({
+0: ExtResource("7_town_bed"),
+1: ExtResource("8_meadow"),
+2: ExtResource("9_crickets"),
+3: ExtResource("10_wind")
+})
+bird_calls = Array[AudioStream]([ExtResource("b1"), ExtResource("b2"), ExtResource("b3"), ExtResource("b4"), ExtResource("b5"), ExtResource("b6"), ExtResource("b7"), ExtResource("b8")])
+owl_calls = Array[AudioStream]([ExtResource("o1"), ExtResource("o2"), ExtResource("o3")])
+stinger = ExtResource("13_stinger")
+
+[node name="WaterVoices" type="Node3D" parent="."]
+script = ExtResource("2_water")
+sound_by_kind = Dictionary[int, AudioStream]({
+0: ExtResource("11_stream"),
+1: ExtResource("12_lake")
+})

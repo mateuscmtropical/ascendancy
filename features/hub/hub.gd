@@ -61,7 +61,8 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _streamer: WildsStreamer = $WildsStreamer
 @onready var _horizon: WildsHorizon = $WildsHorizon
 @onready var _fauna: WildsFaunaKeeper = $WildsFauna
-@onready var _soundscape: Soundscape = $HubAudio/Soundscape
+@onready var _soundscape: Soundscape = $HubAudio/WorldAudio/Soundscape
+@onready var _water: WaterVoices = $HubAudio/WorldAudio/WaterVoices
 @onready var _caster: SpellCaster = $Player/SpellCaster
 
 
@@ -204,6 +205,8 @@ func _open_wilds() -> void:
 	_soundscape.clearing = clearing
 	_soundscape.day_night = _day_night
 	_soundscape.listen_to_spells(_caster)
+	_water.listener = _player
+	_water.rivers = _streamer.terrain.rivers
 	_see_far(_player)
 
 

@@ -8,10 +8,13 @@ em orquestra heroica épica.
 
 - [x] Trilha por clima (`features/audio/soundscape.gd`): vila, mundo aberto (tema épico), noite,
   luta épica depois de magia; ambiente vila/campo/grilos; pólen e vaga-lumes (`air_motes.gd`).
-- [ ] Ramos locais ainda abertos: `feat/gestos-magia`, `feat/mundo-destrutivel-3`,
-  `feat/flores-detalhe` (ver regra das 2 horas no prompt da rotina).
-- [ ] Áudio vivo: vento, água 3D, coruja, cantos soltos (`bird_calls` vazio), passos por chão,
-  estrondo orquestral na explosão máxima.
+- [x] Ramos locais: `feat/gestos-magia` (#109), `feat/trilha-e-ambiente` (#110),
+  `feat/mundo-destrutivel-3` (#112), `feat/flores-detalhe` (#113) mesclados.
+- [x] Áudio vivo (`feat/som-vivo`): vento, água 3D (`WaterVoices`), coruja e cantos soltos
+  (`AmbientCalls`), acorde orquestral na explosão máxima; tudo sintetizado
+  (`compose_nature_sounds.py`, os sites CC0 estavam bloqueados na nuvem). Passos por chão já
+  existiam (chão do mundo gerado = grama). Trilha também no `--wilds` (`world_audio.tscn`).
+  Falta ouvir no Windows e ajustar volumes.
 - [ ] Magias: rastros, faíscas, brasas, clarão, chão queimado, tremor; cogumelo sem névoa pálida.
 - [x] Vida no mundo, parte 1 (`features/life/`, `WorldLife`): borboletas de dia, revoadas em V
   cruzando o céu, folhas e pétalas caindo das copas mais perto (vila e mundo gerado).
@@ -29,3 +32,8 @@ em orquestra heroica épica.
   mexi; PR #110 aberto). Itens 1 e 2 dependem do `soundscape.gd` (#110) e do
   `mushroom_cloud.gd` (`feat/mundo-destrutivel-3`), então peguei o item 3: `feat/vida-no-mundo`
   (borboletas, revoadas, folhas caindo; 11 testes). Ficou: capim que abre e fumaça de chaminé.
+- 2026-11-29 22:00 UTC (rotina na nuvem 2/4): mesclei #110 (trilha) e terminei e mesclei os ramos
+  `feat/mundo-destrutivel-3` (#112) e `feat/flores-detalhe` (#113; conflito no shader do capim
+  com o corte). Item 1 em `feat/som-vivo`: vento, riacho e lago 3D, 8 cantos de pássaro, 3 de
+  coruja, acorde orquestral na explosão máxima (406 testes). Prints no Linux (llvmpipe) levam
+  mais de 10 min no mundo gerado: flores sem conferência visual. Próximo: item 2 (magias).

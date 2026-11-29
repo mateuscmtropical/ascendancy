@@ -54,3 +54,50 @@ func test_a_cast_spell_switches_to_the_fight_music_and_it_fades_back() -> void:
 	soundscape._process(0.1)
 
 	assert_eq(soundscape.mood, Soundscape.Mood.TOWN, "no listener counts as being in town")
+
+
+func test_the_wind_blows_everywhere_but_softer_inside_the_walls() -> void:
+	var town: Dictionary = Soundscape.layer_weights_for(true, DAY)
+	var midnight: Dictionary = Soundscape.layer_weights_for(false, NIGHT)
+
+	assert_eq(midnight[Soundscape.Layer.WIND], 1.0)
+	assert_almost_eq(town[Soundscape.Layer.WIND], Soundscape.TOWN_WIND_SHARE, 0.001)
+
+
+func test_only_the_giant_explosion_brings_the_orchestral_stinger() -> void:
+	assert_true(Soundscape.plays_stinger_for(ExplosionSpell.MAX_BOOM_ENERGY))
+	assert_false(Soundscape.plays_stinger_for(ExplosionSpell.MAX_BOOM_ENERGY - 1.0))
+
+
+func test_the_giant_blast_plays_the_stinger_and_starts_the_fight_music() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var spell: ExplosionSpell = ExplosionSpell.new()
+	var caster: SpellCaster = SpellCaster.new()
+	var impact: Impact = Impact.new(
+		Vector3.ZERO, Vector3.DOWN, 10.0, ExplosionSpell.MAX_BOOM_ENERGY
+	)
+
+	soundscape.stinger = AudioStreamWAV.new()
+	caster.explosion_spell = spell
+	add_child_autofree(soundscape)
+	autofree(spell)
+	autofree(caster)
+	soundscape.listen_to_spells(caster)
+	spell.blasted.emit(impact)
+	soundscape._process(0.1)
+
+	assert_eq(soundscape.mood, Soundscape.Mood.BATTLE)
+
+
+func test_the_shipped_soundscape_has_calls_wind_water_and_stinger() -> void:
+	var audio: Node = load("res://features/audio/world_audio.tscn").instantiate()
+	var soundscape: Soundscape = audio.get_node("Soundscape")
+	var water: WaterVoices = audio.get_node("WaterVoices")
+
+	autofree(audio)
+
+	assert_gt(soundscape.bird_calls.size(), 3)
+	assert_gt(soundscape.owl_calls.size(), 0)
+	assert_not_null(soundscape.stinger)
+	assert_true(soundscape.ambience_by_layer.has(Soundscape.Layer.WIND))
+	assert_eq(water.sound_by_kind.size(), 2)

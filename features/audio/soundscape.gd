@@ -2,11 +2,13 @@ class_name Soundscape
 extends Node
 ## Trilha e ambiente do mundo, escolhidos por onde o jogador está e pela hora: dentro da vila toca a
 ## música e o burburinho dela; no mundo aberto, a música de exploração com vento, pássaros e cantos
-## soltos de dia, e grilos à noite; logo depois de uma magia, a música de luta. As músicas trocam
-## por um cruzamento lento entre dois tocadores; as camadas de ambiente sobem e descem sozinhas.
+## soltos de dia, grilos e coruja à noite, e vento sempre (fraco dentro dos muros); logo depois de
+## uma magia, a música de luta, e quando a explosão máxima cai, o acorde orquestral por cima dela.
+## As músicas trocam por um cruzamento lento entre dois tocadores; as camadas de ambiente sobem e
+## descem sozinhas.
 
 enum Mood { TOWN, WILDS, NIGHT, BATTLE }
-enum Layer { TOWN, MEADOW, NIGHT }
+enum Layer { TOWN, MEADOW, NIGHT, WIND }
 
 ## Quem ganha quando vale mais de um clima, do mais forte ao mais fraco (WILDS é o que sobra).
 const MOOD_PRIORITY: Array[Mood] = [Mood.BATTLE, Mood.NIGHT, Mood.TOWN]
@@ -20,18 +22,30 @@ const SILENT_DB: float = -60.0
 ## Quanto o volume das camadas de ambiente anda por segundo rumo ao alvo (0 a 1 da camada).
 const LAYER_FADE_PER_SECOND: float = 0.4
 const LAYER_DB: float = -14.0
-## Intervalo entre dois cantos de pássaro soltos, em segundos, e a volta em que soam (metros).
+## Quanto do vento passa por cima dos muros da vila.
+const TOWN_WIND_SHARE: float = 0.3
+## Cantos de pássaro (de dia, no campo) e de coruja (de noite, no campo): espera (s), anel (m) e
+## altura (m).
 const BIRD_GAP_SECONDS: Vector2 = Vector2(3.0, 10.0)
 const BIRD_REACH: Vector2 = Vector2(12.0, 40.0)
 const BIRD_HEIGHT: float = 6.0
+const OWL_GAP_SECONDS: Vector2 = Vector2(14.0, 34.0)
+const OWL_REACH: Vector2 = Vector2(25.0, 60.0)
+const OWL_HEIGHT: float = 9.0
+const OWL_UNIT_SIZE: float = 18.0
+const STINGER_DB: float = -3.0
 
 @export var music_by_mood: Dictionary[Mood, AudioStream] = {}
 @export var ambience_by_layer: Dictionary[Layer, AudioStream] = {}
 @export var bird_calls: Array[AudioStream] = []
+@export var owl_calls: Array[AudioStream] = []
+## Acorde orquestral que cai junto com a explosão máxima (ExplosionSpell.MAX_BOOM_ENERGY).
+@export var stinger: AudioStream
 @export var day_night: DayNightCycle
 
 ## Quem ouve (o jogador) e a vila (sem ela, tudo conta como mundo aberto).
-var listener: Node3D
+var listener: Node3D:
+	set = _set_listener
 var clearing: WildsClearing
 var mood: Mood = Mood.TOWN
 
@@ -41,9 +55,9 @@ var _music_tween: Tween
 var _layer_players: Dictionary[Layer, AudioStreamPlayer] = {}
 var _layer_weights: Dictionary[Layer, float] = {}
 var _battle_left: float = 0.0
-var _bird_wait: float = 0.0
-var _bird_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _birds: AmbientCalls = AmbientCalls.new()
+var _owls: AmbientCalls = AmbientCalls.new()
+var _stinger_player: AudioStreamPlayer = AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -55,18 +69,20 @@ func _ready() -> void:
 	for layer: Layer in ambience_by_layer:
 		_add_layer(layer, ambience_by_layer[layer])
 
-	_bird_player.bus = &"Ambient"
-	_bird_player.unit_size = 10.0
-	_bird_player.max_polyphony = 3
-	add_child(_bird_player)
-	_random.randomize()
-	_bird_wait = _random.randf_range(BIRD_GAP_SECONDS.x, BIRD_GAP_SECONDS.y)
+	_add_calls(_birds, bird_calls, BIRD_GAP_SECONDS, BIRD_REACH, BIRD_HEIGHT)
+	_owls.unit_size = OWL_UNIT_SIZE
+	_add_calls(_owls, owl_calls, OWL_GAP_SECONDS, OWL_REACH, OWL_HEIGHT)
+	_stinger_player.bus = &"Music"
+	_stinger_player.volume_db = STINGER_DB
+	_stinger_player.stream = stinger
+	add_child(_stinger_player)
 	_play_music(music_by_mood.get(mood))
 
 
 func _process(delta: float) -> void:
 	var day_amount: float = _day_amount()
 	var is_in_town: bool = _is_in_town()
+	var outside: float = float(not is_in_town)
 	var wanted: Mood
 
 	_battle_left = maxf(_battle_left - delta, 0.0)
@@ -77,7 +93,8 @@ func _process(delta: float) -> void:
 		_play_music(music_by_mood.get(mood))
 
 	_fade_layers(layer_weights_for(is_in_town, day_amount), delta)
-	_call_birds(delta, day_amount * float(not is_in_town))
+	_birds.advance(delta, day_amount * outside)
+	_owls.advance(delta, (1.0 - day_amount) * outside)
 
 
 ## Clima da música: luta se houve magia há pouco, noite, vila ou, se nada disso, mundo aberto.
@@ -96,7 +113,7 @@ static func mood_for(is_in_town: bool, day_amount: float, is_fighting: bool) -> 
 
 
 ## Peso (0 a 1) de cada camada de ambiente: a vila por dentro dela; fora, o campo de dia e os
-## grilos de noite, cruzando com a luz.
+## grilos de noite, cruzando com a luz; o vento cheio fora e TOWN_WIND_SHARE dentro dos muros.
 static func layer_weights_for(is_in_town: bool, day_amount: float) -> Dictionary[Layer, float]:
 	var outside: float = float(not is_in_town)
 
@@ -104,7 +121,13 @@ static func layer_weights_for(is_in_town: bool, day_amount: float) -> Dictionary
 		Layer.TOWN: float(is_in_town),
 		Layer.MEADOW: outside * day_amount,
 		Layer.NIGHT: outside * (1.0 - day_amount),
+		Layer.WIND: lerpf(TOWN_WIND_SHARE, 1.0, outside),
 	}
+
+
+## Só a explosão de carga quase cheia (a do estrondo gigante) ganha o acorde orquestral.
+static func plays_stinger_for(energy: float) -> bool:
+	return energy >= ExplosionSpell.MAX_BOOM_ENERGY
 
 
 ## Liga a música de luta às magias de quem conjura: cada disparo renova o tempo dela.
@@ -115,9 +138,26 @@ func listen_to_spells(caster: SpellCaster) -> void:
 		if spell != null:
 			spell.released.connect(_on_spell_released)
 
+	if caster.explosion_spell != null:
+		caster.explosion_spell.blasted.connect(_on_explosion_blasted)
+
 
 func _on_spell_released(_energy: float) -> void:
 	_battle_left = BATTLE_SECONDS
+
+
+func _on_explosion_blasted(impact: Impact) -> void:
+	if not plays_stinger_for(impact.energy) or stinger == null:
+		return
+
+	_battle_left = BATTLE_SECONDS
+	_stinger_player.play()
+
+
+func _set_listener(value: Node3D) -> void:
+	listener = value
+	_birds.listener = value
+	_owls.listener = value
 
 
 func _day_amount() -> float:
@@ -178,20 +218,11 @@ func _fade_layers(targets: Dictionary[Layer, float], delta: float) -> void:
 		_layer_players[layer].volume_db = lerpf(SILENT_DB, LAYER_DB, sqrt(weight))
 
 
-## Canto de pássaro solto em volta de quem ouve, mais frequente quanto mais claro e mais campo.
-func _call_birds(delta: float, chance: float) -> void:
-	var angle: float = _random.randf() * TAU
-	var reach: float = _random.randf_range(BIRD_REACH.x, BIRD_REACH.y)
-
-	_bird_wait -= delta * chance
-
-	if _bird_wait > 0.0 or bird_calls.is_empty() or listener == null:
-		return
-
-	_bird_wait = _random.randf_range(BIRD_GAP_SECONDS.x, BIRD_GAP_SECONDS.y)
-	_bird_player.global_position = (
-		listener.global_position + Vector3(cos(angle) * reach, BIRD_HEIGHT, sin(angle) * reach)
-	)
-	_bird_player.stream = bird_calls[_random.randi() % bird_calls.size()]
-	_bird_player.pitch_scale = _random.randf_range(0.92, 1.08)
-	_bird_player.play()
+func _add_calls(
+	calls: AmbientCalls, streams: Array[AudioStream], gap: Vector2, reach: Vector2, lift: float
+) -> void:
+	calls.calls = streams
+	calls.gap_seconds = gap
+	calls.reach = reach
+	calls.height = lift
+	add_child(calls)
