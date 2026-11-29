@@ -12,7 +12,8 @@ extends Node3D
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
 ## [--hide-ui]; [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo
-## do sarar de um chão de cratera da carga cheia, e fecha.
+## do sarar de um chão de cratera da carga cheia, e fecha; [--frames] imprime no fim os quadros
+## mais lentos (ms entre um quadro e outro) depois que o mundo assentou.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -32,6 +33,11 @@ const SPELL_NODES: Dictionary[String, String] = {
 
 var _arguments: Dictionary[String, String] = {}
 var _target: Vector3
+## Duração de cada quadro (ms) e o instante dele (s desde o mundo assentar), com --frames.
+var _frame_times: PackedFloat32Array = PackedFloat32Array()
+var _frame_moments: PackedFloat32Array = PackedFloat32Array()
+var _timing_since_usec: int = 0
+var _last_frame_usec: int = 0
 
 @onready var _wilds: Wilds = $Wilds
 @onready var _player: PlayerController = $Wilds/Player
@@ -45,6 +51,16 @@ func _ready() -> void:
 	_read_arguments()
 	_aim_player.call_deferred()
 	_run.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_usec()
+
+	if _timing_since_usec > 0:
+		_frame_times.append((now - _last_frame_usec) / 1000.0)
+		_frame_moments.append((now - _timing_since_usec) / 1000000.0)
+
+	_last_frame_usec = now
 
 
 func _read_arguments() -> void:
@@ -123,6 +139,9 @@ func _run() -> void:
 	print("TARGET ", _target)
 	clock = get_tree().create_timer(3600.0)
 
+	if _arguments.has("--frames"):
+		_timing_since_usec = Time.get_ticks_usec()
+
 	if _arguments.has("--measure"):
 		_measure()
 		get_tree().quit()
@@ -143,7 +162,26 @@ func _run() -> void:
 	elif _arguments.has("--record"):
 		await get_tree().create_timer(_arguments["--record"].to_float()).timeout
 
+	if _arguments.has("--frames"):
+		_print_slowest_frames()
+
 	get_tree().quit()
+
+
+## Os quadros mais lentos desde que o mundo assentou e quantos passaram de 20 ms.
+func _print_slowest_frames() -> void:
+	var order: Array = range(_frame_times.size())
+	var over_budget: int = (
+		Array(_frame_times).filter(func(ms: float) -> bool: return ms > 20.0).size()
+	)
+
+	order.sort_custom(
+		func(first: int, second: int) -> bool: return _frame_times[first] > _frame_times[second]
+	)
+	print("FRAMES count=%d over20=%d" % [_frame_times.size(), over_budget])
+
+	for index: int in order.slice(0, 8):
+		print("FRAME %.1f ms at %.2f s" % [_frame_times[index], _frame_moments[index]])
 
 
 func _measure() -> void:
