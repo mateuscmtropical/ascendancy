@@ -29,6 +29,8 @@ const MASK_CHANNELS: int = 2
 const BURN_CHANNEL: int = 0
 const HEAT_CHANNEL: int = 1
 const CULL_HEIGHT: float = 16.0
+## Fatia que é o estrago inteiro (dig_crater e scorch).
+const WHOLE: Vector2i = Vector2i(0, 1)
 
 ## Lado do quadrado, em metros inteiros (a colisão tem uma célula por metro).
 @export var size: float = 48.0
@@ -49,6 +51,7 @@ var relief: GroundRelief
 var surface_material: ShaderMaterial = ShaderMaterial.new()
 
 var _samples_per_side: int
+var _grass: GrassCover = GrassCover.new()
 var _heights: PackedFloat32Array
 var _mask: PackedByteArray
 var _height_texture: ImageTexture
@@ -86,7 +89,9 @@ func _ready() -> void:
 	_add_collision()
 
 	if has_grass:
-		_add_grass()
+		_grass.name = "Grass"
+		add_child(_grass)
+		_grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 	set_process(false)
 
@@ -99,11 +104,14 @@ func _process(delta: float) -> void:
 
 
 ## Cava uma bacia de raio radius e fundura depth, com a borda levantada em volta, e deixa terra
-## revolvida (chamuscada no meio) na máscara.
-func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
+## revolvida (chamuscada no meio) na máscara. Com slice (faixa x de y), só aquela faixa de
+## fileiras: a mesma cratera em vários quadros; a última faixa sobe a cratera à GPU e à colisão.
+func dig_crater(
+	world_center: Vector3, radius: float, depth: float, slice: Vector2i = WHOLE
+) -> void:
 	var center: Vector2 = _sample_position(world_center)
 	var reach: float = radius * RIM_REACH
-	var area: Rect2i = _sample_area(center, reach)
+	var area: Rect2i = _slice_of(_sample_area(center, reach), slice)
 	var clear: Vector3 = _clear_circle()
 
 	for offset in area.size.x * area.size.y:
@@ -117,16 +125,18 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 		if not _is_clear(sample, clear):
 			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)
 
-	_height_texture.update(_height_image())
-	_sync_collision()
 	_mark_mask_dirty()
 	_record_damage(area)
 
+	if slice.x == slice.y - 1:
+		_height_texture.update(_height_image())
+		_sync_collision()
+
 
 ## Queima o chão em volta do ponto até amount (0 grama, 0,5 terra, 1 carvão), mais fraco na borda;
-## nunca desfaz o que já estava mais queimado.
-func scorch(world_center: Vector3, radius: float, amount: float) -> void:
-	_paint(world_center, radius, BURN_CHANNEL, amount, false)
+## nunca desfaz o que já estava mais queimado. slice como em dig_crater.
+func scorch(world_center: Vector3, radius: float, amount: float, slice: Vector2i = WHOLE) -> void:
+	_paint(world_center, radius, BURN_CHANNEL, amount, false, slice)
 
 
 ## Acende (amount > 0) ou apaga (amount < 0) a brasa do chão em volta do ponto.
@@ -142,20 +152,6 @@ func burn_at(world_point: Vector3) -> float:
 		return 0.0
 
 	return _mask[_sample_index(sample) * MASK_CHANNELS + BURN_CHANNEL] / 255.0
-
-
-## Põe a amostra mais perto do ponto exatamente em amount.
-func set_burn(world_point: Vector3, amount: float) -> void:
-	var sample: Vector2i = Vector2i(_sample_position(world_point).round())
-
-	if not _has_sample(sample):
-		return
-
-	_mask[_sample_index(sample) * MASK_CHANNELS + BURN_CHANNEL] = _to_byte(amount)
-	_mark_mask_dirty()
-
-	if amount > 0.0:
-		_record_damage(Rect2i(sample, Vector2i.ONE))
 
 
 ## Altura do chão (y do mundo) embaixo do ponto.
@@ -177,14 +173,6 @@ func height_at(world_point: Vector3) -> float:
 ## O ponto cai dentro do quadrado?
 func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
-
-
-func _add_grass() -> void:
-	var grass: GrassCover = GrassCover.new()
-
-	grass.name = "Grass"
-	add_child(grass)
-	grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 
 ## Copia o estrago (cratera, queimado, brasa) de outro chão da mesma grade (mesmo
@@ -285,10 +273,15 @@ func _sync_collision() -> void:
 
 
 func _paint(
-	world_center: Vector3, radius: float, channel: int, amount: float, is_added: bool
+	world_center: Vector3,
+	radius: float,
+	channel: int,
+	amount: float,
+	is_added: bool,
+	slice: Vector2i = WHOLE
 ) -> void:
 	var center: Vector2 = _sample_position(world_center)
-	var area: Rect2i = _sample_area(center, radius)
+	var area: Rect2i = _slice_of(_sample_area(center, radius), slice)
 	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
 
 	for offset in area.size.x * area.size.y:
@@ -328,7 +321,9 @@ func _write_mask(index: int, channel: int, amount: float, is_added: bool) -> voi
 	var byte_index: int = index * MASK_CHANNELS + channel
 	var added: int = clampi(_mask[byte_index] + roundi(amount * 255.0), 0, 255)
 
-	_mask[byte_index] = added if is_added else maxi(_mask[byte_index], _to_byte(amount))
+	_mask[byte_index] = (
+		added if is_added else maxi(_mask[byte_index], clampi(roundi(amount * 255.0), 0, 255))
+	)
 
 
 func _mark_mask_dirty() -> void:
@@ -357,6 +352,15 @@ func _sample_area(center: Vector2, reach: float) -> Rect2i:
 	return Rect2i(first, last - first + Vector2i.ONE).intersection(inside)
 
 
+## A faixa slice.x de slice.y faixas iguais de fileiras de area.
+@warning_ignore("integer_division")
+func _slice_of(area: Rect2i, slice: Vector2i) -> Rect2i:
+	var first: int = area.size.y * slice.x / slice.y
+	var last: int = area.size.y * (slice.x + 1) / slice.y
+
+	return Rect2i(area.position.x, area.position.y + first, area.size.x, last - first)
+
+
 @warning_ignore("integer_division")
 func _sample_in_area(area: Rect2i, offset: int) -> Vector2i:
 	return area.position + Vector2i(offset % area.size.x, offset / area.size.x)
@@ -368,10 +372,6 @@ func _sample_index(sample: Vector2i) -> int:
 
 func _has_sample(sample: Vector2i) -> bool:
 	return Rect2i(0, 0, _samples_per_side, _samples_per_side).has_point(sample)
-
-
-func _to_byte(amount: float) -> int:
-	return clampi(roundi(amount * 255.0), 0, 255)
 
 
 func _height_image() -> Image:
