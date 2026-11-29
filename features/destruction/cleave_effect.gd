@@ -5,10 +5,11 @@ extends Node3D
 ## largo em pé (Wave), de frente para o rumo, com o fio aceso deitado de lado a lado; de cima e de
 ## lado, a meia-lua deitada. Atrás dela ficam faíscas, uma luz que corre junto e poeira levantada do
 ## chão. Em cada coisa que ela cruza: estouro de poeira, lascas e faíscas, e um risco de luz pintado
-## na superfície (decal) que some devagar. Nada fica deitado ao longo do rumo: visto de trás,
-## encurtaria num espeto. Largura, brilho e duração crescem com a energia (a mesma escala
-## logarítmica 300..3000 de ExplosionEffect). Só visual: a quebra é o Impact de quem chama.
-## O nó precisa estar na árvore antes de play e se apaga sozinho no fim.
+## na superfície (decal) que some devagar, e um tranco nas câmeras do tamanho da energia. Nada
+## fica deitado ao longo do rumo: visto de trás, encurtaria num espeto. Largura, brilho e duração
+## crescem com a energia (a mesma escala logarítmica 300..3000 de ExplosionEffect).
+## Só visual: a quebra é o Impact de quem chama. O nó precisa estar na árvore antes de play e se
+## apaga sozinho no fim.
 
 ## Metros por segundo da lâmina: 25 m em meio segundo, devagar o bastante para se ver passar.
 const SLASH_SPEED: float = 50.0
@@ -50,9 +51,13 @@ const DUST_ABOVE_GROUND: float = 0.15
 ## A linha que procura o que a lâmina cruza passa este tanto acima do corte: no plano exato do
 ## corte ela correria pela junta de um morro já fatiado sem tocar em nada.
 const HIT_PROBE_LIFT: float = 0.12
+## O tranco de cada coisa cruzada, em relação ao de uma explosão da mesma energia: a lâmina corta,
+## não estoura.
+const HIT_SHAKE_SHARE: float = 0.1
 
 var _has_played: bool = false
 var _linger_seconds: float = WEAK_LINGER_SECONDS
+var _energy: float = 0.0
 ## O risco das superfícies olha ao longo do rumo: X de lado a lado, -Y para a frente (decal
 ## projeta em -Y).
 var _scar_basis: Basis = Basis.IDENTITY
@@ -76,6 +81,11 @@ static func width_of(energy: float) -> float:
 	return lerpf(WEAK_WIDTH, STRONG_WIDTH, ExplosionEffect.strength_of(energy))
 
 
+## Energia do tranco nas câmeras em cada coisa que a lâmina dessa energia cruza.
+static func hit_shake_energy(energy: float) -> float:
+	return energy * HIT_SHAKE_SHARE
+
+
 ## Solta o corte de origin ao longo de direction (deitada, não vertical) por length metros.
 func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> void:
 	var strength: float = ExplosionEffect.strength_of(energy)
@@ -91,6 +101,7 @@ func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> 
 		return
 
 	_has_played = true
+	_energy = energy
 	_linger_seconds = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
 	_scar_basis = Basis(side, -direction, side.cross(-direction))
 	look_at_from_position(origin, origin + direction)
@@ -184,6 +195,7 @@ func _burst_at(point: Vector3) -> void:
 	for particles: GPUParticles3D in burst.get_children():
 		particles.restart()
 
+	Destruction.shake_cameras(point, hit_shake_energy(_energy), self)
 	add_child(scar)
 	scar.global_transform = Transform3D(_scar_basis, point)
 	scar.visible = true
