@@ -25,11 +25,14 @@ const MAX_GLOW_ENERGY: float = 2.5
 const MIN_GLOW_RANGE: float = 2.0
 const MAX_GLOW_RANGE: float = 5.0
 ## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
-const BURST_SIZE_SHARE: float = 2.0
+const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
 const BURST_SECONDS: float = 1.3
-const FLASH_SIZE_SHARE: float = 2.4
+const FLASH_SIZE_SHARE: float = 1.8
 const FLASH_SECONDS: float = 0.14
+## Labaredas que saltam do estouro: espalhadas e do tamanho pelo raio do estrago.
+const BLOB_SPREAD_SHARE: float = 0.25
+const BLOB_SIZE_SHARE: float = 0.45
 const LIGHT_ENERGY: float = 8.0
 const LIGHT_RANGE_SHARE: float = 4.0
 const LIGHT_SECONDS: float = 0.5
@@ -60,6 +63,7 @@ var _has_exploded: bool = false
 @onready var _burst: Node3D = $Burst
 @onready var _fire: MeshInstance3D = $Burst/Fire
 @onready var _flash: MeshInstance3D = $Burst/Flash
+@onready var _blobs: GPUParticles3D = $Burst/Blobs
 @onready var _sparks: GPUParticles3D = $Burst/Sparks
 @onready var _light: OmniLight3D = $Burst/Light
 
@@ -157,6 +161,7 @@ func _mark_ground(collider: Object, point: Vector3, radius: float) -> void:
 
 func _play_burst(radius: float, normal: Vector3) -> void:
 	var size: float = radius * BURST_SIZE_SHARE
+	var blob_process: ParticleProcessMaterial = _blobs.process_material
 	var tween: Tween = create_tween().set_parallel(true)
 
 	_orb.visible = false
@@ -168,6 +173,10 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	_flash.scale = Vector3.ONE * radius * FLASH_SIZE_SHARE
 	_light.omni_range = radius * LIGHT_RANGE_SHARE
 	_light.light_energy = LIGHT_ENERGY
+	blob_process.emission_sphere_radius = radius * BLOB_SPREAD_SHARE
+	blob_process.scale_min = radius * BLOB_SIZE_SHARE
+	blob_process.scale_max = radius * BLOB_SIZE_SHARE * 1.8
+	_blobs.restart()
 	_sparks.restart()
 
 	(
