@@ -21,6 +21,31 @@ const LAKE_SIDES: int = 20
 const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
 ## Quanto a colisão do pedaço afunda num recorte (abaixo de qualquer cratera do BlastGround).
 const CUTOUT_COLLISION_DROP: float = 12.0
+## Sombra de contato sob copas e moitas: escurece e puxa levemente para húmus sem virar estrada.
+const CANOPY_SHADE_COLOR: Color = Color(0.14, 0.23, 0.1)
+const CANOPY_MAX_SHADE: float = 0.48
+const CANOPY_SHORE_LIMIT: float = 0.3
+## Raio base (m) e força máxima da sombra de contato por espécie.
+const CANOPY_SHADE_BY_KIND: Dictionary[WildsFlora.Kind, Vector2] = {
+	WildsFlora.Kind.OLD_TREE_WIDE: Vector2(6.5, 0.44),
+	WildsFlora.Kind.OLD_TREE_TALL: Vector2(6.2, 0.42),
+	WildsFlora.Kind.BROADLEAF_ROUND: Vector2(4.8, 0.36),
+	WildsFlora.Kind.BROADLEAF_TALL: Vector2(4.8, 0.36),
+	WildsFlora.Kind.BROADLEAF_SLIM: Vector2(4.4, 0.34),
+	WildsFlora.Kind.BROADLEAF_FULL: Vector2(5.0, 0.38),
+	WildsFlora.Kind.BROADLEAF_WIDE: Vector2(5.2, 0.38),
+	WildsFlora.Kind.APPLE_TREE: Vector2(4.4, 0.34),
+	WildsFlora.Kind.ORANGE_TREE: Vector2(4.4, 0.34),
+	WildsFlora.Kind.BLOOM_TREE: Vector2(4.8, 0.36),
+	WildsFlora.Kind.PINE_FULL: Vector2(4.2, 0.34),
+	WildsFlora.Kind.PINE_MEDIUM: Vector2(4.2, 0.34),
+	WildsFlora.Kind.PINE_SLIM: Vector2(3.8, 0.32),
+	WildsFlora.Kind.PALM: Vector2(4.0, 0.3),
+	WildsFlora.Kind.BUSH: Vector2(2.4, 0.24),
+	WildsFlora.Kind.FLOWER_BUSH: Vector2(2.4, 0.24),
+	WildsFlora.Kind.BERRY_BUSH: Vector2(2.4, 0.24),
+	WildsFlora.Kind.ROCK: Vector2(2.2, 0.2),
+}
 
 
 static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
@@ -34,9 +59,104 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	_fill_collision(chunk, terrain)
 	_fill_water(chunk, water_strips)
 	WildsFlora.scatter(chunk, terrain)
+	apply_canopy_shade(chunk)
 	WildsFauna.scatter(chunk, terrain)
 
 	return chunk
+
+
+## Escurece suavemente os vértices internos sob árvores, arbustos e pedras (sombra de contato).
+## Mantém intactos os vértices da borda (emenda exata entre pedaços), estradas e areia de margem.
+static func apply_canopy_shade(chunk: WildsChunk) -> void:
+	var shade: PackedFloat32Array = canopy_shade_of(chunk)
+	var has_roads: bool = not chunk.roads.is_empty()
+
+	for vertex in shade.size():
+		var amount: float = shade[vertex]
+		var base: Color
+		var tinted: Color
+
+		if amount <= 0.0:
+			continue
+
+		if has_roads and chunk.roads[vertex] > 0:
+			continue
+
+		base = chunk.colors[vertex]
+
+		if base.a >= CANOPY_SHORE_LIMIT:
+			continue
+
+		tinted = base.lerp(CANOPY_SHADE_COLOR, amount)
+		tinted.a = base.a
+		chunk.colors[vertex] = tinted
+
+
+## Peso de sombra de contato (0..CANOPY_MAX_SHADE) por vértice interno do pedaço.
+static func canopy_shade_of(chunk: WildsChunk) -> PackedFloat32Array:
+	var samples: int = WildsChunk.SAMPLES_PER_SIDE
+	var shade: PackedFloat32Array = PackedFloat32Array()
+
+	shade.resize(samples * samples)
+	shade.fill(0.0)
+
+	for key: int in chunk.flora:
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
+		var spec: Vector2
+
+		if not CANOPY_SHADE_BY_KIND.has(kind):
+			continue
+
+		spec = CANOPY_SHADE_BY_KIND[kind]
+		_accumulate_species_shade(shade, chunk.flora[key], spec)
+
+	return shade
+
+
+static func _accumulate_species_shade(
+	shade: PackedFloat32Array, transforms: PackedFloat32Array, spec: Vector2
+) -> void:
+	@warning_ignore("integer_division")
+	var plant_count: int = transforms.size() / WildsChunk.TRANSFORM_FLOATS
+
+	for plant_index in plant_count:
+		var start: int = plant_index * WildsChunk.TRANSFORM_FLOATS
+		var origin_x: float = transforms[start + WildsFlora.ORIGIN_X]
+		var origin_z: float = transforms[start + WildsFlora.ORIGIN_Z]
+		var scale_x: float = Vector2(transforms[start], transforms[start + 8]).length()
+		var radius: float = spec.x * maxf(scale_x, 0.5)
+
+		_stamp_shade_ring(shade, Vector2(origin_x, origin_z), radius, spec.y)
+
+
+static func _stamp_shade_ring(
+	shade: PackedFloat32Array, center: Vector2, radius: float, strength: float
+) -> void:
+	var samples: int = WildsChunk.SAMPLES_PER_SIDE
+	var max_inner: int = samples - 2
+	var min_col: int = clampi(floori((center.x - radius) / WildsChunk.CELL), 1, max_inner)
+	var max_col: int = clampi(ceili((center.x + radius) / WildsChunk.CELL), 1, max_inner)
+	var min_row: int = clampi(floori((center.y - radius) / WildsChunk.CELL), 1, max_inner)
+	var max_row: int = clampi(ceili((center.y + radius) / WildsChunk.CELL), 1, max_inner)
+	var span_x: int = max_col - min_col + 1
+	var span_z: int = max_row - min_row + 1
+
+	for offset in span_x * span_z:
+		@warning_ignore("integer_division")
+		var col: int = min_col + offset % span_x
+		@warning_ignore("integer_division")
+		var row: int = min_row + offset / span_x
+		var point: Vector2 = Vector2(col, row) * WildsChunk.CELL
+		var distance: float = point.distance_to(center)
+		var vertex: int
+		var falloff: float
+
+		if distance >= radius:
+			continue
+
+		vertex = row * samples + col
+		falloff = 1.0 - smoothstep(0.0, radius, distance)
+		shade[vertex] = minf(CANOPY_MAX_SHADE, shade[vertex] + strength * falloff)
 
 
 ## Alturas do pedaço com uma fileira a mais em volta, amostradas pelo índice global do vértice:

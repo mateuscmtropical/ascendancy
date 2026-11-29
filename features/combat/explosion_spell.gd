@@ -19,19 +19,21 @@ const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
 ## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando para baixo
-## (AIM_PITCH_NEAR) cai a CAST_DISTANCE, o mais perto, longe o bastante para quem conjura ficar
-## fora da cratera, do fogo e do estrago até na carga cheia; olhando para cima (AIM_PITCH_FAR) vai
-## até MAX_CAST_DISTANCE.
+## (AIM_PITCH_NEAR) cai o mais perto: CAST_DISTANCE com a carga fraca, indo até FULL_CAST_DISTANCE
+## na cheia (a carga empurra o alvo para longe), sempre fora da cratera, do fogo, do estrago e da
+## bola de fogo inteira; olhando para cima (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE.
 const CAST_DISTANCE: float = 45.0
-const MAX_CAST_DISTANCE: float = 160.0
+const FULL_CAST_DISTANCE: float = 95.0
+const MAX_CAST_DISTANCE: float = 220.0
 const AIM_PITCH_NEAR: float = -0.45
 const AIM_PITCH_FAR: float = 0.35
 const AIM_PROBE_HEIGHT: float = 30.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
 const HUSH_SECONDS: float = 0.4
-const BASE_RADIUS: float = 1.6
-const RADIUS_PER_ROOT_ENERGY: float = 0.25
+## O estrago passa da bola de fogo: tudo que o fogo engole quebra, e a onda ainda derruba um
+## pouco além dela.
+const IMPACT_SHARE: float = 1.3
 ## Altura do centro da explosão acima do chão.
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
@@ -48,7 +50,7 @@ const CASTER_SAFE_RADIUS: float = 4.0
 const CHARGE_QUIET_DB: float = -14.0
 const CHARGE_LOUD_DB: float = 0.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
-const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.wav")
+const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
@@ -88,9 +90,9 @@ static func energy_for(seconds: float) -> float:
 	return lerpf(MIN_ENERGY, MAX_ENERGY, ratio * ratio)
 
 
-## Raio do estrago: a energia se espalha numa área, então o raio cresce com a raiz dela.
+## Raio do estrago, medido pela bola de fogo dessa energia.
 static func radius_for(energy: float) -> float:
-	return BASE_RADIUS + sqrt(energy) * RADIUS_PER_ROOT_ENERGY
+	return ExplosionEffect.blast_radius_of(energy) * IMPACT_SHARE
 
 
 func charge_ratio() -> float:
@@ -152,22 +154,28 @@ func cancel() -> void:
 	fizzled.emit()
 
 
-## Distância do alvo pela inclinação do olhar (radianos, positivo para cima).
-static func distance_for_pitch(pitch: float) -> float:
+## Distância mais perto do alvo com essa carga (0 a 1).
+static func nearest_for(ratio: float) -> float:
+	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
+
+
+## Distância do alvo pela inclinação do olhar (radianos, positivo para cima), a partir de nearest.
+static func distance_for_pitch(pitch: float, nearest: float = CAST_DISTANCE) -> float:
 	var share: float = clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
 
-	return lerpf(CAST_DISTANCE, MAX_CAST_DISTANCE, share)
+	return lerpf(nearest, MAX_CAST_DISTANCE, share)
 
 
 func cast_distance() -> float:
 	var look: Vector3
+	var nearest: float = nearest_for(charge_ratio())
 
 	if aim_camera == null:
-		return CAST_DISTANCE
+		return nearest
 
 	look = -aim_camera.get_look_basis().z
 
-	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)))
+	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)), nearest)
 
 
 ## Ponto no chão à frente do corpo, onde a magia cai.

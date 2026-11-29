@@ -19,6 +19,7 @@ const FRUIT_RADIUS: float = 0.12
 const SORT_BY_KIND: Dictionary[WildsFlora.Kind, Sort] = {
 	WildsFlora.Kind.GRASS: Sort.LOW,
 	WildsFlora.Kind.GRASS_WISPY: Sort.LOW,
+	WildsFlora.Kind.GRASS_SHORT: Sort.LOW,
 	WildsFlora.Kind.FLOWER_SMALL: Sort.LOW,
 	WildsFlora.Kind.FLOWER_TALL: Sort.LOW,
 	WildsFlora.Kind.PEBBLE: Sort.LOW,

@@ -11,7 +11,7 @@ render_mode cull_disabled;
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 uniform float atlas_columns = 4.0;
-uniform float atlas_rows = 3.0;
+uniform float atlas_rows = 4.0;
 uniform float fade_in_start = 265.0;
 uniform float fade_in_end = 310.0;
 uniform float fade_out_start = 2450.0;

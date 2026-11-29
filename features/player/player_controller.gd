@@ -36,9 +36,6 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.RUN: 1.24,
 	Stance.SPRINT: 0.86,
 }
-## Arrancando e freando, o ciclo segue a velocidade real dentro desta faixa do ritmo cheio.
-const MIN_STRIDE_PACE: float = 0.6
-const MAX_STRIDE_PACE: float = 1.15
 const JUMP_START_ANIMATION: StringName = &"ual1/Jump_Start"
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
 const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
@@ -59,7 +56,12 @@ const ATTACK_BLEND_SECONDS: float = 0.08
 const FIRST_ATTACK_BLEND_SECONDS: float = 0.16
 ## O esforço aparece no rosto no instante do acerto e some logo.
 const STRIKE_FACE_SECONDS: float = 0.22
-const GROUND_ACCELERATION: float = 22.0
+## Aceleração que deita o corpo na inclinação cheia (BodySway.MAX_LEAN).
+const FULL_LEAN_ACCELERATION: float = 22.0
+## Mistura do passo ao descanso, entrando no ual1/Idle (medido) com a cabeça no fim do respiro para
+## a frente: dali ela só vai para trás, junto com o endireitar, sem voltar no fim da mistura.
+const STOP_BLEND_SECONDS: float = 0.25
+const IDLE_SETTLE_SECONDS: float = 0.83
 const AIR_ACCELERATION: float = 6.0
 const FLY_ACCELERATION: float = 40.0
 const FLY_BOOST: float = 2.5
@@ -82,6 +84,7 @@ const OFF_FLOOR_GRACE_SECONDS: float = 0.12
 var is_flying: bool = false
 
 var _stance: Stance = Stance.IDLE
+var _gait: GroundGait = GroundGait.new()
 ## Um golpe acabou de começar e o corpo ainda não entrou no clipe dele.
 var _is_blow_fresh: bool = false
 var _sway: BodySway = BodySway.new()
@@ -217,19 +220,27 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
-	var travel_stance: Stance = _choose_travel_stance(input_vector)
+	var travel_stance: Stance = GroundGait.asked_by(input_vector)
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = 0.0 if _fighter.holds_feet() else SPEED_BY_STANCE[travel_stance]
 	var speed: float = ground_speed if is_grounded else _takeoff_speed
 	var target_velocity: Vector3 = move_direction.normalized() * speed
-	var acceleration: float = GROUND_ACCELERATION if is_grounded else AIR_ACCELERATION
 	var gravity: float = RISE_GRAVITY if velocity.y > 0.0 else FALL_GRAVITY
 	var start_velocity: Vector3 = velocity
 
-	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
-	velocity.y -= gravity * delta
+	var ground_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+
+	if is_grounded:
+		ground_velocity = _gait.smooth_velocity(ground_velocity, target_velocity, delta)
+	else:
+		_gait.leave_ground()
+		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
+
+	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
+
+	if stance == travel_stance:
+		stance = _gait.choose(travel_stance, ground_velocity.length())
 
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
@@ -396,24 +407,11 @@ func _choose_ground_stance(travel_stance: Stance) -> Stance:
 	return travel_stance
 
 
-## O passo que as teclas pedem, sem olhar para golpe nem para o chão.
-func _choose_travel_stance(input_vector: Vector2) -> Stance:
-	if input_vector.is_zero_approx():
-		return Stance.IDLE
-
-	if Input.is_action_pressed(&"sprint"):
-		return Stance.SPRINT
-
-	if Input.is_action_pressed(&"walk"):
-		return Stance.WALK
-
-	return Stance.RUN
-
-
 func _apply_stance(stance: Stance) -> void:
 	var was_airborne: bool = _stance == Stance.AIRBORNE
 	var was_guard_up: bool = _stance == Stance.GUARD or _stance == Stance.ATTACK
 	var is_new_blow: bool = stance == Stance.ATTACK and _is_blow_fresh
+	var previous_stance: Stance = _stance
 
 	_is_blow_fresh = false
 
@@ -440,6 +438,11 @@ func _apply_stance(stance: Stance) -> void:
 
 		return
 
+	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
+		_model.settle_into(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
+
+		return
+
 	_model.play_animation(ANIMATION_BY_STANCE[stance])
 
 
@@ -457,22 +460,20 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 ## A passada do ciclo de andar segue a velocidade do corpo (sem pé patinando na arrancada) e
 ## avisa o som dos passos de onde o ciclo está, para o passo soar quando o pé pisa.
 func _pace_stride(stance: Stance) -> void:
-	var full_pace: float = ANIMATION_SPEED_BY_STANCE.get(stance, 0.0)
-	var ground_speed: float = Vector2(velocity.x, velocity.z).length()
-	var speed_share: float = ground_speed / maxf(SPEED_BY_STANCE.get(stance, 0.0), 0.01)
+	var pace: float = GroundGait.stride_pace(stance, Vector2(velocity.x, velocity.z).length())
 
-	if full_pace == 0.0:
+	if pace == 0.0:
 		_footsteps.stride_phase = FootstepPlayer.NO_STRIDE
 
 		return
 
-	_model.pace_animation(full_pace * clampf(speed_share, MIN_STRIDE_PACE, MAX_STRIDE_PACE))
+	_model.pace_animation(pace)
 	_footsteps.stride_phase = _model.animation_phase()
 
 
 ## Inclina o corpo para onde ele acelerou neste passo e amassa no pouso.
 func _sway_body(start_velocity: Vector3, was_grounded: bool, delta: float) -> void:
-	var gained: Vector3 = (velocity - start_velocity) / (GROUND_ACCELERATION * delta)
+	var gained: Vector3 = (velocity - start_velocity) / (FULL_LEAN_ACCELERATION * delta)
 	var local_gain: Vector3 = _model.global_basis.inverse() * Vector3(gained.x, 0.0, gained.z)
 
 	if is_on_floor() and not was_grounded:

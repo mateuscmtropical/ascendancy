@@ -51,9 +51,10 @@ const QUIET_ENERGY: float = 20.0
 const LOUD_ENERGY: float = 3000.0
 const QUIET_VOLUME_DB: float = -16.0
 const LOUD_VOLUME_DB: float = -2.0
-## Quanto mais forte, mais grave.
-const QUIET_PITCH: float = 1.15
-const LOUD_PITCH: float = 0.6
+## Quanto mais forte, mais grave; pouco, porque o peso já está nos próprios sons (sub-grave,
+## cauda) e tocar devagar demais embota o estalo do ataque.
+const QUIET_PITCH: float = 1.1
+const LOUD_PITCH: float = 0.88
 ## Golpe forte se ouve de longe.
 const QUIET_UNIT_SIZE: float = 4.0
 const LOUD_UNIT_SIZE: float = 40.0

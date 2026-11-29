@@ -30,6 +30,7 @@ var world_seed: int = DEFAULT_SEED
 
 var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
+var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
 
 @onready var streamer: WildsStreamer = $Streamer
@@ -58,11 +59,16 @@ func _ready() -> void:
 	_grass.world_seed = world_seed
 	_grass.streamer = streamer
 	add_child(_grass)
+	_clutter.name = "NearClutter"
+	_clutter.world_seed = world_seed
+	_clutter.streamer = streamer
+	add_child(_clutter)
 	_far_trees.name = "FarTrees"
 	_far_trees.streamer = streamer
 	_far_trees.horizon = _horizon
 	add_child(_far_trees)
 	_scars.grass = _grass
+	_scars.clutter = _clutter
 	_fauna.ground = streamer.height_at
 	_fauna.is_water = streamer.is_water_at
 	_fauna.world_seed = world_seed

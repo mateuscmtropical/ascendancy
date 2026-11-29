@@ -33,7 +33,8 @@ func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(20)
 	spell.begin_charge()
-	await wait_physics_frames(30)
+	# A freada é uma mola (GroundGait): 0,18 s de suavização assenta o corpo em ~0,7 s.
+	await wait_physics_frames(40)
 	Input.action_release(&"move_forward")
 
 	assert_almost_eq(Vector2(player.velocity.x, player.velocity.z).length(), 0.0, 0.05)
