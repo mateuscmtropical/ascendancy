@@ -31,10 +31,22 @@ const STRONG_FLASH_STRENGTH: float = 1.0
 const FLASH_SPREAD: float = 8.0
 ## Vida das faíscas, no ritmo 1.
 const BLAST_SECONDS: float = 1.3
+## Raio de lava do play_strike: desce desta altura (metros), com meia largura de fraco a cheio;
+## depois do estouro fica aceso STRIKE_HOLD_SECONDS e apaga em STRIKE_FADE_SECONDS.
+const STRIKE_HEIGHT: float = 320.0
+const WEAK_STRIKE_WIDTH: float = 1.2
+const STRIKE_WIDTH: float = 4.5
+const STRIKE_LIGHT_ENERGY: float = 12.0
+const STRIKE_LIGHT_RANGE: float = 40.0
+const STRIKE_HOLD_SECONDS: float = 0.25
+## O raio chega ao chão nesta fração do tempo de queda e fica plantado até o estouro.
+const STRIKE_LAND_SHARE: float = 0.6
+const STRIKE_FADE_SECONDS: float = 0.6
 
-## Raio do círculo do chão, em metros: do tamanho da bola de fogo cheia. Os outros da pilha sobem
-## no ar acima do alvo na mesma escala.
-@export var charge_radius: float = 12.0
+## Raio do círculo do chão com a carga cheia, em metros: na medida do cogumelo (a bola de fogo
+## cheia tem 60 m). Os outros da pilha sobem no ar acima do alvo na mesma escala, mais espaçados
+## (height_stretch da pilha na cena).
+@export var charge_radius: float = 30.0
 
 var _charge_tween: Tween
 var _has_blasted: bool = false
@@ -47,6 +59,8 @@ var _has_blasted: bool = false
 @onready var _flash: MeshInstance3D = $Blast/Flash
 @onready var _mushroom: MushroomCloud = $Mushroom
 @onready var _embers: GPUParticles3D = $Blast/Embers
+@onready var _strike: MeshInstance3D = $Strike
+@onready var _strike_light: OmniLight3D = $StrikeLight
 
 
 ## 0 a 1: onde a energia cai entre a explosão fraca e a cheia.
@@ -84,6 +98,32 @@ func play_charge(seconds: float) -> void:
 	_charge_tween.tween_property(_charge_glow, "light_energy", CHARGE_GLOW_ENERGY, seconds)
 
 
+## Raio de lava caindo do céu no alvo em seconds (o instante entre soltar a magia e o estouro):
+## a ponta desce reta com uma luz laranja junto, chega antes do fim e fica plantada no alvo;
+## play_blast apaga o raio depois.
+func play_strike(energy: float, seconds: float) -> void:
+	var width: float = lerpf(WEAK_STRIKE_WIDTH, STRIKE_WIDTH, strength_of(energy))
+	var tween: Tween
+	var fall: float = seconds * STRIKE_LAND_SHARE
+
+	if _has_blasted:
+		return
+
+	tween = create_tween().set_parallel(true)
+
+	_strike.visible = true
+	_strike.scale = Vector3(width, 0.01, width)
+	_strike.position.y = STRIKE_HEIGHT
+	_strike.set_instance_shader_parameter(&"strength", 1.0)
+	_strike_light.omni_range = STRIKE_LIGHT_RANGE
+	_strike_light.light_energy = STRIKE_LIGHT_ENERGY
+	_strike_light.position.y = STRIKE_HEIGHT
+	_strike_light.visible = true
+	tween.tween_property(_strike, "scale:y", STRIKE_HEIGHT, fall)
+	tween.tween_property(_strike, "position:y", STRIKE_HEIGHT * 0.5, fall)
+	tween.tween_property(_strike_light, "position:y", 2.0, fall)
+
+
 ## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer.
 func play_blast(energy: float) -> void:
 	var strength: float = strength_of(energy)
@@ -104,6 +144,7 @@ func play_blast(energy: float) -> void:
 	_embers.restart()
 
 	_flash_white(strength)
+	_fade_strike()
 	_mushroom.play(strength)
 	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
 
@@ -134,6 +175,38 @@ func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 	process.damping_min *= radius
 	process.damping_max *= radius
 	burst.process_material = process
+
+
+## O raio que caiu fica aceso um instante no meio do clarão, engrossa e apaga.
+func _fade_strike() -> void:
+	var tween: Tween
+
+	if not _strike.visible:
+		return
+
+	tween = create_tween().set_parallel(true)
+
+	_strike.scale.y = STRIKE_HEIGHT
+	_strike.position.y = STRIKE_HEIGHT * 0.5
+	_strike_light.position.y = 2.0
+	(
+		tween
+		. tween_method(
+			_set_instance_parameter.bind(_strike, &"strength"), 1.0, 0.0, STRIKE_FADE_SECONDS
+		)
+		. set_delay(STRIKE_HOLD_SECONDS)
+	)
+	tween.tween_property(_strike, "scale:x", _strike.scale.x * 2.0, STRIKE_FADE_SECONDS).set_delay(
+		STRIKE_HOLD_SECONDS
+	)
+	tween.tween_property(_strike, "scale:z", _strike.scale.z * 2.0, STRIKE_FADE_SECONDS).set_delay(
+		STRIKE_HOLD_SECONDS
+	)
+	tween.tween_property(_strike_light, "light_energy", 0.0, STRIKE_FADE_SECONDS).set_delay(
+		STRIKE_HOLD_SECONDS
+	)
+	tween.chain().tween_callback(_strike.hide)
+	tween.tween_callback(_strike_light.hide)
 
 
 func _flash_white(strength: float) -> void:

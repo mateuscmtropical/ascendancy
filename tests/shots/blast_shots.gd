@@ -1,8 +1,10 @@
 extends Node3D
 ## Palco da magia de explosão: um BlastGround, câmeras miradas no _ready e um roteiro vindo dos
 ## argumentos (depois de --), cada um com o instante em segundos:
-## [--at=x,z] [--charge=t[,duração]] [--blast=t[,energia]] [--crater=t[,raio,fundura]]
+## [--at=x,z] [--charge=t[,duração]] [--strike=t[,energia]] [--blast=t[,energia]]
+## [--crater=t[,raio,fundura]]
 ## [--fire=t[,raio]] [--spell=t[,energia,carga]] [--fire-speed=k] [--probe=t] [--record=segundos]
+## --strike solta só o raio de lava, que fica parado no chão até um --blast (para o print dele).
 ## --spell é a magia inteira: carga, explosão, cratera e fogo na medida da energia. --fire-speed
 ## acelera só o fogo (para o print do carvão sem esperar). --probe compara a colisão com a altura
 ## do chão; --record tira o ShotCapture e fecha a cena sozinha (para tools_src/record.sh).
@@ -24,6 +26,7 @@ const DEFAULT_CRATER: PackedFloat64Array = [0.0, 5.0, 1.8]
 const DEFAULT_FIRE: PackedFloat64Array = [0.0, 7.0]
 const DEFAULT_SPELL: PackedFloat64Array = [0.0, 1500.0, 1.6]
 const PROBE_HEIGHT: float = 20.0
+const CAMERA_ARGUMENT: String = "--camera="
 
 var _center: Vector3 = Vector3.ZERO
 var _fire_speed: float = 1.0
@@ -31,6 +34,7 @@ var _effect: ExplosionEffect
 var _cue_by_argument: Dictionary[String, Callable] = {
 	"--at": _set_center,
 	"--charge": _schedule.bind(_play_charge, DEFAULT_CHARGE),
+	"--strike": _schedule.bind(_play_strike, DEFAULT_BLAST),
 	"--blast": _schedule.bind(_play_blast, DEFAULT_BLAST),
 	"--crater": _schedule.bind(_dig_crater, DEFAULT_CRATER),
 	"--fire": _schedule.bind(_ignite, DEFAULT_FIRE),
@@ -95,6 +99,10 @@ func _play_charge(values: PackedFloat64Array) -> void:
 	_add_effect().play_charge(values[1])
 
 
+func _play_strike(values: PackedFloat64Array) -> void:
+	_add_effect().play_strike(values[1], ExplosionSpell.HUSH_SECONDS)
+
+
 func _play_blast(values: PackedFloat64Array) -> void:
 	_add_effect().play_blast(values[1])
 
@@ -107,13 +115,18 @@ func _ignite(values: PackedFloat64Array) -> void:
 	_fire.ignite(_center, values[1])
 
 
-## A ordem que o jogo deve seguir: carga, explosão, cratera e só então o fogo na grama em volta.
+## A ordem que o jogo deve seguir: carga, raio de lava, explosão, cratera e só então o fogo na
+## grama em volta.
 func _cast_spell(values: PackedFloat64Array) -> void:
 	var radius: float = ExplosionEffect.blast_radius_of(values[1])
 
 	_add_effect().play_charge(values[2])
 
 	await get_tree().create_timer(values[2]).timeout
+
+	_add_effect().play_strike(values[1], ExplosionSpell.HUSH_SECONDS)
+
+	await get_tree().create_timer(ExplosionSpell.HUSH_SECONDS).timeout
 
 	_add_effect().play_blast(values[1])
 	_ground.dig_crater(
@@ -153,8 +166,18 @@ func _probe_collision(_values: PackedFloat64Array) -> void:
 		print("PROBE ", label, " colisao=", collision_height, " chao=", _ground.height_at(point))
 
 
+## O ShotCapture escolheria a câmera de --camera depois do _ready, mas sai antes: a gravação
+## escolhe aqui.
 func _record(values: PackedFloat64Array) -> void:
+	var chosen: PackedStringArray = Array(OS.get_cmdline_user_args()).filter(
+		func(argument: String) -> bool: return argument.begins_with(CAMERA_ARGUMENT)
+	)
+
 	$ShotCapture.free()
+
+	if not chosen.is_empty():
+		(get_node(chosen[0].trim_prefix(CAMERA_ARGUMENT)) as Camera3D).make_current()
+
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
 
 	await get_tree().create_timer(values[0]).timeout
