@@ -13,8 +13,8 @@ var _spawn: Vector3
 
 
 func before_each() -> void:
-	_streamer = add_child_autofree(WildsStreamer.new())
-	_focus = add_child_autofree(Node3D.new())
+	_streamer = add_child_autoqfree(WildsStreamer.new())
+	_focus = add_child_autoqfree(Node3D.new())
 	_streamer.view_radius = VIEW_RADIUS
 	_streamer.open_world(WORLD_SEED)
 	_spawn = Wilds.find_spawn(_streamer.terrain)
