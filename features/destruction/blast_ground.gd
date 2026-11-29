@@ -36,6 +36,8 @@ const CULL_HEIGHT: float = 16.0
 @export var vertices_per_meter: int = 4
 @export var regrow_seconds: float = Destruction.REGROW_SECONDS
 @export var heal_seconds: float = HEAL_SECONDS
+## Tufos de grama de verdade por cima (GrassCover), que afundam e queimam com o chão.
+@export var has_grass: bool = true
 
 ## Quem fica de fora do queimado (a conjuradora) e a folga em volta dela, em metros; sem alvo,
 ## nada é protegido. A forma da cratera não muda.
@@ -75,6 +77,10 @@ func _ready() -> void:
 
 	_add_mesh()
 	_add_collision()
+
+	if has_grass:
+		_add_grass()
+
 	set_process(false)
 
 
@@ -200,6 +206,14 @@ func _add_mesh() -> void:
 		Vector3(-half, -CULL_HEIGHT / 2.0, -half), Vector3(size, CULL_HEIGHT, size)
 	)
 	add_child(instance)
+
+
+func _add_grass() -> void:
+	var grass: GrassCover = GrassCover.new()
+
+	grass.name = "Grass"
+	add_child(grass)
+	grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 
 func _add_collision() -> void:
