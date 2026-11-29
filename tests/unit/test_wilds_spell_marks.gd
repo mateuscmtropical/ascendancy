@@ -139,3 +139,21 @@ func _tree_key(chunk: WildsChunk) -> int:
 			return key
 
 	return -1
+
+
+func test_fire_spreading_on_the_ground_sets_a_standing_tree_alight() -> void:
+	var breakables: WildsBreakables = _streamer.breakables
+	var tree: Vector3 = _first_tree()
+
+	breakables.burn_at(tree + Vector3.RIGHT * 0.5)
+	breakables.flush_jobs()
+
+	assert_gt(breakables.get_children().filter(_is_tree_fire).size(), 0, "o tronco pega fogo")
+	assert_true(
+		breakables.damage_of(_chunk_of(tree)).values().has(WildsBreakables.Damage.CHARRED),
+		"fica tronco preto"
+	)
+
+
+func _chunk_of(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / WildsChunk.SIZE), floori(point.z / WildsChunk.SIZE))

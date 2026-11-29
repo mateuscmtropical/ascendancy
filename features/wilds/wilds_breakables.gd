@@ -39,6 +39,8 @@ const JOB_BUDGET_USEC: int = 3000
 const THROWN_SCORCH: float = 0.5
 ## Giro (rad/s) com que o que quebrou tomba.
 const TOPPLE_SPIN: float = 1.6
+## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
+const SPREAD_BURN_REACH: float = 1.5
 ## Árvores queimadas que seguem em chamas ao mesmo tempo e por quanto tempo (s, mínimo e máximo).
 const MAX_TREE_FIRES: int = 24
 const TREE_FIRE_SECONDS: Vector2 = Vector2(10.0, 22.0)
@@ -90,9 +92,20 @@ func _process(_delta: float) -> void:
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var fire_reach: float = _fire_reach_of(impact, context)
-	var reach: float = maxf(impact.radius, fire_reach)
-	var hit: WildsFloraHit = WildsFloraHit.new(impact, fire_reach)
-	var area: Rect2 = _reach_area(impact, reach)
+
+	_queue_hit(WildsFloraHit.new(impact, fire_reach), maxf(impact.radius, fire_reach))
+
+
+## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
+## pé em cima dela: a árvore vira tronco preto em chamas, a moita some (verde em chão preto, não).
+func burn_at(world_point: Vector3) -> void:
+	var flames: Impact = Impact.new(world_point, Vector3.DOWN, SPREAD_BURN_REACH, 0.0)
+
+	_queue_hit(WildsFloraHit.new(flames, SPREAD_BURN_REACH), SPREAD_BURN_REACH)
+
+
+func _queue_hit(hit: WildsFloraHit, reach: float) -> void:
+	var area: Rect2 = _reach_area(hit.impact, reach)
 
 	for view in streamer.views_in(area):
 		_jobs.push(_hit_chunk.bind(view, hit, reach, area))

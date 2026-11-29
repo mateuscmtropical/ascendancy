@@ -6,9 +6,9 @@ extends Node3D
 ## afundada (WildsScarCollision) e a água escondida nas crateras (WildsCraterWater). O trabalho
 ## pesado vai aos poucos (FrameJobs): pôr o chão, colisão e plantas de cada pedaço, cavar e
 ## queimar em faixas, depois o fogo; prepare_blast já abre o chão antes do estrondo. Chões que se
-## encostam se juntam; sarado sai; no máximo MAX_SCARS. A grama (grass) lê o estrago e a bola de
-## fogo e o corte marcam o chão por WildsSpellMarks. Na pegada da WildsClearing o chão de cratera
-## não aparece nem pega fogo, e a cratera encolhe para não chegar lá.
+## encostam se juntam; sarado sai; no máximo MAX_SCARS. Grama lê o estrago, fogo que corre queima
+## árvores (WildsBreakables.burn_at), bola de fogo e corte marcam o chão (WildsSpellMarks). Na
+## pegada da WildsClearing não aparece nem pega fogo, e a cratera encolhe para não chegar lá.
 
 ## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
 signal fire_died
@@ -260,6 +260,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar], relief_task: int) 
 
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
 	scar.fire.fire_died.connect(_report_if_fire_died)
+	scar.fire.cell_ignited.connect(streamer.breakables.burn_at)
 	_make_room(scar)
 	_update_cutouts()
 
