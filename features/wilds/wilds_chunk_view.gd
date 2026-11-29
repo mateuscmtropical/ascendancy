@@ -1,6 +1,7 @@
 class_name WildsChunkView
 extends Node3D
-## Um pedaço do mundo gerado na cena: malha do chão, água de rio e lago e, só perto do jogador,
+## Um pedaço do mundo gerado na cena: malha do chão, água de rio e lago, plantas e pedras
+## (WildsChunkContent) e, só perto do jogador,
 ## a colisão (HeightMapShape3D de 1 m por célula, feita na hora em que o pedaço fica sólido).
 ## Os dados vêm prontos de um WildsChunk; aqui só se sobe para a placa de vídeo.
 
@@ -14,6 +15,7 @@ const WATER_VISIBILITY: float = 420.0
 var chunk: WildsChunk
 
 var _body: StaticBody3D
+var _content: WildsChunkContent
 
 
 static func build(chunk_data: WildsChunk) -> WildsChunkView:
@@ -27,13 +29,18 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
 
+	view._content = WildsChunkContent.build(chunk_data)
+	view.add_child(view._content)
+
 	return view
 
 
-## Liga ou desliga a colisão do chão deste pedaço.
+## Liga ou desliga a colisão do chão e dos troncos e pedras deste pedaço.
 func set_solid(is_solid: bool) -> void:
 	if is_solid == (_body != null):
 		return
+
+	_content.set_solid(is_solid)
 
 	if is_solid:
 		_body = _ground_body()

@@ -32,6 +32,7 @@ var _is_playing: bool = false
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
+@onready var _fauna: WildsFaunaKeeper = $Fauna
 @onready var _player: PlayerController = $Player
 @onready var _fps_counter: FpsCounter = $FpsCounter
 @onready var _settings_menu: SettingsMenu = $SettingsMenu
@@ -50,6 +51,9 @@ func _ready() -> void:
 	world_seed = seed_text.to_int()
 	_day_night.world_seed = world_seed
 	streamer.open_world(world_seed)
+	_fauna.ground = streamer.height_at
+	streamer.chunk_loaded.connect(_on_chunk_loaded)
+	streamer.chunk_unloaded.connect(_fauna.remove_chunk)
 	spawn = find_spawn(streamer.terrain)
 	streamer.focus = _player
 	streamer.load_around(spawn)
@@ -95,6 +99,10 @@ func set_time_of_day(day_time: float) -> void:
 ## O mundo em volta do foco já está todo na cena.
 func is_settled() -> bool:
 	return streamer.is_settled() and _horizon.is_settled()
+
+
+func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
+	_fauna.add_chunk(chunk)
 
 
 static func _is_good_spawn(terrain: WildsTerrain, spot: Vector2) -> bool:

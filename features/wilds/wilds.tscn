@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/wilds/wilds.gd" id="1_wilds"]
 [ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="6_player"]
 [ext_resource type="PackedScene" path="res://features/hub/fps_counter.tscn" id="7_fps"]
 [ext_resource type="PackedScene" path="res://features/ui/settings_menu.tscn" id="8_settings"]
+[ext_resource type="Script" path="res://features/wilds/wilds_fauna_keeper.gd" id="9_fauna"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("2_sky")
@@ -73,6 +74,9 @@ script = ExtResource("4_streamer")
 
 [node name="Horizon" type="MeshInstance3D" parent="."]
 script = ExtResource("5_horizon")
+
+[node name="Fauna" type="Node3D" parent="."]
+script = ExtResource("9_fauna")
 
 [node name="Player" parent="." instance=ExtResource("6_player")]
 
