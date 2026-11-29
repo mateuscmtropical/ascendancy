@@ -2,13 +2,12 @@ class_name WildsChunkView
 extends Node3D
 ## Um pedaço do mundo gerado na cena: malha do chão, água de rio e lago, plantas e pedras
 ## (WildsChunkContent) e, só perto do jogador,
-## a colisão (HeightMapShape3D de 1 m por célula, feita na hora em que o pedaço fica sólido).
+## a colisão (HeightMapShape3D de 1 m por célula, criada quando o pedaço fica sólido).
 ## Os dados vêm prontos de um WildsChunk; aqui só se sobe para a placa de vídeo.
 
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 const WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water.tres")
 const WORLD_LAYER: int = 1
-const COLLISION_SAMPLES: int = int(WildsChunk.SIZE) + 1
 
 var chunk: WildsChunk
 
@@ -106,20 +105,10 @@ func _ground_body() -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	var shape_node: CollisionShape3D = CollisionShape3D.new()
 	var shape: HeightMapShape3D = HeightMapShape3D.new()
-	var corner: Vector3 = chunk.origin()
-	var heights: PackedFloat32Array = PackedFloat32Array()
 
-	heights.resize(COLLISION_SAMPLES * COLLISION_SAMPLES)
-
-	for sample in heights.size():
-		@warning_ignore("integer_division")
-		var cell: Vector2i = Vector2i(sample % COLLISION_SAMPLES, sample / COLLISION_SAMPLES)
-
-		heights[sample] = chunk.height_at(corner.x + cell.x, corner.z + cell.y)
-
-	shape.map_width = COLLISION_SAMPLES
-	shape.map_depth = COLLISION_SAMPLES
-	shape.map_data = heights
+	shape.map_width = WildsChunk.COLLISION_SAMPLES
+	shape.map_depth = WildsChunk.COLLISION_SAMPLES
+	shape.map_data = chunk.collision_heights
 	shape_node.shape = shape
 	shape_node.position = Vector3(WildsChunk.SIZE / 2.0, 0.0, WildsChunk.SIZE / 2.0)
 	body.name = "Body"

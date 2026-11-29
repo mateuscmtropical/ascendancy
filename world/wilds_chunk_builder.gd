@@ -23,6 +23,7 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 
 	_fill_ground(chunk, terrain, padded)
 	_fill_triangles(chunk)
+	_fill_collision(chunk)
 	_fill_water(chunk, terrain.rivers.water_strips_in(chunk.area()))
 	WildsFlora.scatter(chunk, terrain)
 	WildsFauna.scatter(chunk, terrain)
@@ -95,6 +96,21 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	color.a = 0.0
 
 	return color
+
+
+## Alturas da colisão, de metro em metro, tiradas da própria malha (o pé pisa no que se vê).
+static func _fill_collision(chunk: WildsChunk) -> void:
+	var corner: Vector3 = chunk.origin()
+
+	chunk.collision_heights.resize(WildsChunk.COLLISION_SAMPLES * WildsChunk.COLLISION_SAMPLES)
+
+	for sample in chunk.collision_heights.size():
+		@warning_ignore("integer_division")
+		var cell: Vector2i = Vector2i(
+			sample % WildsChunk.COLLISION_SAMPLES, sample / WildsChunk.COLLISION_SAMPLES
+		)
+
+		chunk.collision_heights[sample] = chunk.height_at(corner.x + cell.x, corner.z + cell.y)
 
 
 static func _fill_triangles(chunk: WildsChunk) -> void:

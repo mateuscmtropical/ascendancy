@@ -4,11 +4,14 @@ extends Node3D
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
 ## [--flight=segundos] voa pelos pontos de interesse e fecha (gravar com tools_src/record.sh);
-## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio e pior quadro.
+## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio, pior quadro,
+## quadros abaixo de 60 fps e a velocidade do voo (m/s).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
 const SETTLE_SECONDS: float = 1.5
+## Quadro abaixo de 60 fps conta como lento na medida.
+const SLOW_FRAME_SECONDS: float = 1.0 / 60.0
 const EYE_HEIGHT: float = 1.7
 const FLIGHT_HEIGHT: float = 7.0
 const FLIGHT_LOOK_AHEAD: float = 30.0
@@ -25,6 +28,7 @@ var _flight_seconds: float = 0.0
 var _flown_seconds: float = 0.0
 var _frames: int = 0
 var _worst_seconds: float = 0.0
+var _slow_frames: int = 0
 var _is_flying: bool = false
 
 @onready var _wilds: Wilds = $Wilds
@@ -57,6 +61,7 @@ func _process(delta: float) -> void:
 	_flown_seconds += delta
 	_frames += 1
 	_worst_seconds = maxf(_worst_seconds, delta)
+	_slow_frames += int(delta > SLOW_FRAME_SECONDS)
 	_fly_to(_flown_seconds / _flight_seconds)
 
 
@@ -76,10 +81,12 @@ func _run() -> void:
 	if _arguments.has("--bench"):
 		print(
 			(
-				"BENCH wilds fps=%.1f worst_ms=%.1f chunks=%d"
+				"BENCH wilds fps=%.1f worst_ms=%.1f slow_frames=%d speed_ms=%.1f chunks=%d"
 				% [
 					_frames / _flown_seconds,
 					_worst_seconds * 1000.0,
+					_slow_frames,
+					_route.get_baked_length() / _flown_seconds,
 					_wilds.streamer.loaded_chunk_count()
 				]
 			)

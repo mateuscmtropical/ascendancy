@@ -9,12 +9,15 @@ const SIZE: float = 64.0
 const CELL: float = 2.0
 const CELLS_PER_SIDE: int = 32
 const SAMPLES_PER_SIDE: int = CELLS_PER_SIDE + 1
+const COLLISION_SAMPLES: int = int(SIZE) + 1
 ## Números por planta ou fruta: uma Transform3D no formato do buffer do MultiMesh.
 const TRANSFORM_FLOATS: int = 12
 
 var coords: Vector2i
 ## Altura de cada vértice, linha por linha (z), SAMPLES_PER_SIDE por lado.
 var heights: PackedFloat32Array = PackedFloat32Array()
+## Alturas para a colisão: uma por metro, COLLISION_SAMPLES por lado.
+var collision_heights: PackedFloat32Array = PackedFloat32Array()
 var vertices: PackedVector3Array = PackedVector3Array()
 var normals: PackedVector3Array = PackedVector3Array()
 ## Cor do chão por vértice; o alfa é quanto ali é terra nua (margem de rio, areia) em vez de relva.

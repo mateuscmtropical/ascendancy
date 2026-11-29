@@ -21,6 +21,8 @@ var focus: Node3D
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
+## Pedaços que precisam ganhar ou perder a colisão: um por quadro.
+var _to_resolidify: Array[Vector2i] = []
 var _focus_coords: Vector2i = Vector2i.MAX
 var _building_coords: Vector2i
 var _task: int = -1
@@ -39,6 +41,7 @@ func _process(_delta: float) -> void:
 		_focus_coords = coords
 		_plan_around(coords)
 
+	_resolidify_one()
 	_collect_built_chunk()
 	_start_next_build()
 
@@ -107,6 +110,7 @@ func _plan_around(center: Vector2i) -> void:
 	var side: int = view_radius * 2 + 1
 
 	_pending.clear()
+	_to_resolidify.clear()
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -144,7 +148,15 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 
 		return
 
-	_views[coords].set_solid(rings <= solid_radius)
+	if _views[coords].is_solid() != (rings <= solid_radius):
+		_to_resolidify.append(coords)
+
+
+func _resolidify_one() -> void:
+	var view: WildsChunkView = _views.get(_to_resolidify.pop_back()) if _to_resolidify else null
+
+	if view:
+		view.set_solid(_rings_from_focus(view.chunk.coords) <= solid_radius)
 
 
 func _start_next_build() -> void:
