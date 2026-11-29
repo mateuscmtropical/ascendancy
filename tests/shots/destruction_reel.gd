@@ -3,7 +3,9 @@ extends Node3D
 ## pedra, porta e cerca (pedidos de um roteiro, ações seguradas no InputMap, nada vai para a
 ## janela) e impactos de teste com energia crescente batem na ruína (a mesma chamada de
 ## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
-## `--reel=spell`: a magia de explosão com carga curta, média e cheia.
+## `--reel=spell`: a magia de explosão com carga curta, média e cheia; `--reel=cleave`: o corte no
+## muro, no morro e no chalé. Nas magias a carga e o disparo são vistos pela câmera do jogo, atrás
+## do ombro, e o estrago depois por uma câmera aberta.
 ## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
 ## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
@@ -136,40 +138,49 @@ const HOUSE_TIMELINE: Array[Dictionary] = [
 	},
 	{"at": 25.0, "cue": Cue.QUIT, "value": null},
 ]
+## A câmera do próprio jogo, atrás do ombro de quem lança (o que o jogador vê).
+const PLAYER_CAMERA: String = "Player/CameraYaw/CameraPitch/ShoulderArm/SpringArm3D/Camera3D"
+
 const SPELL_TIMELINE: Array[Dictionary] = [
-	{"at": 0.0, "cue": Cue.CAMERA, "value": "GateSpellCam"},
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": GATE_CAST_SPOT},
 	{"at": 0.0, "cue": Cue.CAPTION, "value": "Explosão, carga curta (0,6 s)"},
 	{"at": 0.8, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 1.4, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
-	{"at": 6.0, "cue": Cue.CAMERA, "value": "TempleSpellCam"},
+	{"at": 3.2, "cue": Cue.CAMERA, "value": "GateSpellCam"},
+	{"at": 6.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 6.0, "cue": Cue.PLACE, "value": TEMPLE_CAST_SPOT},
 	{"at": 6.0, "cue": Cue.CAPTION, "value": "Carga média (1,5 s)"},
 	{"at": 6.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 8.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
-	{"at": 14.0, "cue": Cue.CAMERA, "value": "CottageSpellCam"},
+	{"at": 10.0, "cue": Cue.CAMERA, "value": "TempleSpellCam"},
+	{"at": 14.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 14.0, "cue": Cue.PLACE, "value": COTTAGE_CAST_SPOT},
 	{"at": 14.0, "cue": Cue.CAPTION, "value": "Carga cheia (2,5 s)"},
 	{"at": 14.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 17.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
+	{"at": 20.0, "cue": Cue.CAMERA, "value": "CottageSpellCam"},
 	{"at": 26.0, "cue": Cue.QUIT, "value": null},
 ]
 const CLEAVE_TIMELINE: Array[Dictionary] = [
-	{"at": 0.0, "cue": Cue.CAMERA, "value": "WallCleaveCam"},
+	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": WALL_CUT_SPOT},
 	{"at": 0.0, "cue": Cue.CAPTION, "value": "Corte, carga curta (0,4 s): muro de pedra"},
 	{"at": 0.8, "cue": Cue.CHARGE, "value": "CleaveSpell"},
 	{"at": 1.2, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 5.0, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 2.4, "cue": Cue.CAMERA, "value": "WallCleaveCam"},
+	{"at": 5.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 5.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
 	{"at": 5.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o morro"},
 	{"at": 5.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
 	{"at": 7.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 13.0, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
+	{"at": 8.6, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 13.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 13.0, "cue": Cue.PLACE, "value": COTTAGE_CUT_SPOT},
-	{"at": 13.0, "cue": Cue.CAPTION, "value": "Carga média (0,9 s): o chalé"},
+	{"at": 13.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o chalé"},
 	{"at": 13.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
-	{"at": 14.5, "cue": Cue.RELEASE, "value": "CleaveSpell"},
+	{"at": 15.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
+	{"at": 16.6, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
 	{"at": 21.0, "cue": Cue.QUIT, "value": null},
 ]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {

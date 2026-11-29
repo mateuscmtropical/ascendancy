@@ -194,22 +194,23 @@ func take_impact(impact: Impact) -> bool:
 	_launch(push, energy - resistance(), impact.is_cut())
 
 	for piece in linked_pieces:
-		piece.burst_along(impact, energy - resistance())
+		piece.burst_along(impact, energy - resistance(), push)
 
 	return true
 
 
-## Sai junto de uma peça pregada nela que quebrou, com a mesma sobra de energia, empurrada
-## para fora do golpe a partir de onde ela está (as metades de um topo cortado vão cada uma
-## para o seu lado).
-func burst_along(impact: Impact, spare_energy: float) -> void:
+## Sai junto de uma peça pregada nela que quebrou, com a mesma sobra de energia. Num corte vai
+## no mesmo rumo dela (push): o topo cortado escorrega inteiro para um lado só, como um bloco;
+## num golpe redondo cada uma sai para fora dele a partir de onde está.
+func burst_along(impact: Impact, spare_energy: float, push: Vector3) -> void:
 	var center: Vector3 = global_transform * _local_bounds.get_center()
+	var own_push: Vector3 = push if impact.is_cut() else impact.push_direction_at(center)
 
 	if is_loose:
 		return
 
 	break_free()
-	_launch(impact.push_direction_at(center), spare_energy, impact.is_cut())
+	_launch(own_push, spare_energy, impact.is_cut())
 
 
 ## Desprende o pedaço sem empurrão: a física decide se cai ou fica equilibrado.

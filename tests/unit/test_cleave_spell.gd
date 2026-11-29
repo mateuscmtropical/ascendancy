@@ -101,6 +101,10 @@ func test_cutting_along_the_hill_frees_the_whole_top_and_keeps_the_base() -> voi
 	assert_gt(_pieces(cap, true).size(), 10, "the top is cut loose")
 	assert_eq(_pieces(cap, false).size(), 0, "all of it, slice by slice")
 	assert_eq(_pieces(hill.find_child("Section_EARTH_Base*", true, false), true).size(), 0)
+	assert_true(
+		_slide_one_way(_pieces(cap, true)),
+		"the top slides off to one side as a block, not split both ways"
+	)
 
 
 func test_a_full_cut_through_a_house_brings_the_roof_down() -> void:
@@ -148,4 +152,13 @@ func _low_pieces(pieces: Array[Node]) -> Array[Node]:
 	return pieces.filter(
 		func(piece: BreakablePiece) -> bool:
 			return piece.global_position.y < BlockRuin.COURSE_HEIGHT
+	)
+
+
+func _slide_one_way(pieces: Array[Node]) -> bool:
+	var lead: Vector3 = (pieces[0] as BreakablePiece).linear_velocity * Vector3(1, 0, 1)
+
+	return pieces.all(
+		func(piece: BreakablePiece) -> bool:
+			return (piece.linear_velocity * Vector3(1, 0, 1)).dot(lead) >= 0.0
 	)
