@@ -13,7 +13,7 @@ const WEAK_ENERGY: float = 300.0
 const STRONG_ENERGY: float = 3000.0
 ## Raio de jogo da explosão (cratera, fogo e fuligem são frações dele), em metros.
 const WEAK_RADIUS: float = 3.0
-const STRONG_RADIUS: float = 22.0
+const STRONG_RADIUS: float = 34.0
 ## As faíscas da explosão forte duram este tanto a mais.
 const WEAK_PACE: float = 0.8
 const STRONG_PACE: float = 1.3
@@ -44,9 +44,9 @@ const STRIKE_LAND_SHARE: float = 0.6
 const STRIKE_FADE_SECONDS: float = 0.6
 
 ## Raio do círculo do chão com a carga cheia, em metros: na medida do cogumelo (a bola de fogo
-## cheia tem 60 m). Os outros da pilha sobem no ar acima do alvo na mesma escala, mais espaçados
+## cheia tem 70 m). Os outros da pilha sobem no ar acima do alvo na mesma escala, mais espaçados
 ## (height_stretch da pilha na cena).
-@export var charge_radius: float = 30.0
+@export var charge_radius: float = 42.0
 
 var _charge_tween: Tween
 var _has_blasted: bool = false

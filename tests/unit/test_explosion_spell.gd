@@ -37,7 +37,7 @@ func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
 
 	for reach in reaches:
 		assert_gt(
-			ExplosionSpell.CAST_DISTANCE,
+			ExplosionSpell.FULL_CAST_DISTANCE,
 			reach + ExplosionSpell.CASTER_SAFE_RADIUS,
 			"the caster stands outside the blast"
 		)
@@ -52,6 +52,16 @@ func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
 	assert_gt(level, down)
 	assert_gt(up, level)
 	assert_eq(up, ExplosionSpell.MAX_CAST_DISTANCE)
+
+
+func test_a_fuller_charge_pushes_the_target_farther() -> void:
+	assert_eq(ExplosionSpell.nearest_for(0.0), ExplosionSpell.CAST_DISTANCE)
+	assert_eq(ExplosionSpell.nearest_for(1.0), ExplosionSpell.FULL_CAST_DISTANCE)
+	assert_gt(
+		ExplosionSpell.distance_for_pitch(0.0, ExplosionSpell.nearest_for(1.0)),
+		ExplosionSpell.distance_for_pitch(0.0),
+		"the full charge lands farther at the same aim"
+	)
 
 
 func test_a_tap_fizzles_without_a_blast() -> void:
@@ -73,7 +83,7 @@ func test_full_charge_blasts_after_a_hush_and_breaks_stone() -> void:
 	var ruin: BlockRuin = BlockRuin.new()
 	var blasts: Array[Impact] = []
 
-	ruin.position = Vector3(0, 0, ExplosionSpell.CAST_DISTANCE + 3.0)
+	ruin.position = Vector3(0, 0, ExplosionSpell.nearest_for(1.0) + 3.0)
 	_stage.add_child(ruin)
 	spell.blasted.connect(func(impact: Impact) -> void: blasts.append(impact))
 	await wait_physics_frames(2)
@@ -94,15 +104,17 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()
 	var fire: FireGrid = FireGrid.new()
-	var target: Vector3 = Vector3(0, 0, ExplosionSpell.CAST_DISTANCE)
+	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
 	var aside: Vector3 = target + Vector3(5.5, 0, 0)
 
 	ground.add_to_group(&"blast_ground")
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
-	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
-	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
+	# O chão cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.size = target.z + 12.0
+	ground.vertices_per_meter = 2
+	ground.position.z = ground.size / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
 	await wait_physics_frames(2)
@@ -130,8 +142,10 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
-	# O chão de 48 m cobre de quem conjura (na origem) até o alvo lá longe.
-	ground.position.z = ExplosionSpell.CAST_DISTANCE / 2.0
+	# O chão cobre de quem conjura (na origem) até o alvo lá longe.
+	ground.size = ExplosionSpell.FULL_CAST_DISTANCE + 12.0
+	ground.vertices_per_meter = 2
+	ground.position.z = ground.size / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
 	await wait_physics_frames(2)
@@ -144,7 +158,7 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	assert_lt(ground.burn_at(near_caster), 0.05, "no scorch within reach of the caster")
 	assert_false(fire.is_burning_at(near_caster), "no fire next to the caster")
 	assert_gt(
-		ground.burn_at(Vector3(0, 0, ExplosionSpell.CAST_DISTANCE)), 0.5, "the target did burn"
+		ground.burn_at(Vector3(0, 0, ExplosionSpell.FULL_CAST_DISTANCE)), 0.5, "the target did burn"
 	)
 
 
@@ -223,3 +237,13 @@ func _loose_count(holder: Node) -> int:
 	var pieces: Array[Node] = holder.find_children("*", "BreakablePiece", true, false)
 
 	return pieces.filter(func(piece: BreakablePiece) -> bool: return piece.is_loose).size()
+
+
+## A bola de fogo cheia vista de dentro vira uma parede chapada na tela: ela tem de caber entre o
+## alvo e quem conjura, com folga para o novelo inteiro aparecer.
+func test_a_full_fireball_stays_in_front_of_the_caster() -> void:
+	var fireball: float = MushroomCloud.fireball_radius_for(1.0)
+
+	assert_lt(
+		fireball * 1.3, ExplosionSpell.FULL_CAST_DISTANCE, "the caster sees the fireball whole"
+	)

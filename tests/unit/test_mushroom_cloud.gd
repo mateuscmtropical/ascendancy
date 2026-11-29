@@ -9,7 +9,7 @@ const ROLL_SAMPLES: int = 8
 
 
 func test_a_full_charge_is_the_size_of_a_real_detonation() -> void:
-	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 60.0, 5.0)
+	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 70.0, 5.0)
 	assert_between(MushroomCloud.cap_height_for(FULL), 250.0, 400.0)
 	assert_gt(MushroomCloud.cap_width_for(FULL), 150.0)
 	assert_gte(MushroomCloud.dust_reach_for(FULL), 300.0)
