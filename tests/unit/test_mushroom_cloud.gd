@@ -2,8 +2,10 @@ extends GutTest
 
 const FULL: float = 1.0
 const WEAK: float = 0.0
-## Teto de partículas de uma detonação inteira: poucos quads grandes, não centenas de novelos.
+## Teto de novelos de uma detonação inteira (quads transparentes, o que pesa): poucos quads grandes,
+## não centenas de novelos. As pedras arremessadas são malhas opacas e têm teto próprio.
 const PARTICLE_BUDGET: int = 120
+const DEBRIS_BUDGET: int = 120
 ## Em quantos instantes de uma volta o rolar do chapéu é conferido.
 const ROLL_SAMPLES: int = 8
 
@@ -48,10 +50,11 @@ func test_one_detonation_stays_inside_the_particle_budget() -> void:
 	cloud.play(FULL)
 
 	for emitter: GPUParticles3D in cloud.find_children("*", "GPUParticles3D", true, false):
-		particle_count += emitter.amount
+		particle_count += emitter.amount if emitter.draw_pass_1 is QuadMesh else 0
 
 	assert_true(cloud.visible)
 	assert_between(particle_count + CapPuffLayout.PUFFS, 1, PARTICLE_BUDGET)
+	assert_between(BlastDebris.CHUNKS, 1, DEBRIS_BUDGET)
 
 
 func test_the_body_of_the_cloud_stands_on_the_ground_and_reaches_the_cap_height() -> void:

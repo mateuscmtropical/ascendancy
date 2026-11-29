@@ -105,6 +105,7 @@ var _cap_anchor: Node3D = Node3D.new()
 var _cap_puffs: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _dust: GPUParticles3D
 var _base_fire: GPUParticles3D
+var _debris: BlastDebris = BlastDebris.new()
 var _fire_light: OmniLight3D = OmniLight3D.new()
 var _sky_flash: DirectionalLight3D = DirectionalLight3D.new()
 var _radius: float = 1.0
@@ -133,6 +134,7 @@ func _ready() -> void:
 	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
 	_base_fire.one_shot = false
 	_base_fire.explosiveness = 0.0
+	add_child(_debris)
 	_add_lights()
 	hide()
 	set_process(false)
@@ -209,6 +211,7 @@ func play(strength: float) -> void:
 	)
 	_roll_cap(tween, pace)
 	_release_dust(pace)
+	_debris.play(_radius, pace)
 	_light_base_fire(tween, pace)
 	tween.chain().tween_callback(_finish)
 
