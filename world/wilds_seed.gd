@@ -19,6 +19,7 @@ enum Layer {
 	FLORA,
 	FRUIT,
 	FAUNA,
+	CLUTTER,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).

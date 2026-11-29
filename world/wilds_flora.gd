@@ -32,6 +32,10 @@ enum Kind {
 	SPIRE_TALL,
 	SPIRE_TWIN,
 	SPIRE_STUB,
+	BROADLEAF_FULL,
+	BROADLEAF_WIDE,
+	PINE_MEDIUM,
+	GRASS_SHORT,
 }
 enum Fruit { APPLE, ORANGE, BERRY }
 ## Faixa no anel da clareira: NEAR (arbustos, flores, relva) nasce mais perto; FAR (árvores).
@@ -54,6 +58,7 @@ const CLEARING_START_BY_BAND: Dictionary[ClearingBand, float] = {
 const NEAR_FLORA_KINDS: Dictionary[Kind, ClearingBand] = {
 	Kind.GRASS: ClearingBand.NEAR,
 	Kind.GRASS_WISPY: ClearingBand.NEAR,
+	Kind.GRASS_SHORT: ClearingBand.NEAR,
 	Kind.FLOWER_SMALL: ClearingBand.NEAR,
 	Kind.FLOWER_TALL: ClearingBand.NEAR,
 	Kind.PEBBLE: ClearingBand.NEAR,
@@ -189,15 +194,22 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.SPIRE_TALL] = _rule(Vector3(5.5, 0, 3), Vector2(0.45, 1.45))
 	rules_by_kind[Kind.SPIRE_TWIN] = _rule(Vector3(4, 0, 2.5), Vector2(0.5, 1.5))
 	rules_by_kind[Kind.SPIRE_STUB] = _rule(Vector3(5, 0, 3), Vector2(0.7, 1.3))
+	rules_by_kind[Kind.BROADLEAF_FULL] = _rule(Vector3(0.8, 14, 0), tree_size)
+	rules_by_kind[Kind.BROADLEAF_WIDE] = _rule(Vector3(0.8, 12, 0), tree_size)
+	rules_by_kind[Kind.PINE_MEDIUM] = _rule(Vector3(0.4, 14, 4), tree_size)
+	rules_by_kind[Kind.GRASS_SHORT] = _rule(Vector3(650, 320, 220), Vector2(0.32, 0.58))
 
 	rules_by_kind[Kind.GRASS].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.GRASS_WISPY].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
+	rules_by_kind[Kind.GRASS_SHORT].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.FLOWER_SMALL].in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.FLOWER_TALL].in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.BERRY_BUSH].bearing(Fruit.BERRY)
 	rules_by_kind[Kind.BROADLEAF_ROUND].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.BROADLEAF_TALL].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.BROADLEAF_SLIM].in_climate(-0.2, 1.0).with_trunk(0.25)
+	rules_by_kind[Kind.BROADLEAF_FULL].in_climate(-0.2, 1.0).with_trunk(0.3)
+	rules_by_kind[Kind.BROADLEAF_WIDE].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.APPLE_TREE].in_climate(-0.6, 0.5).with_trunk(0.25)
 	rules_by_kind[Kind.APPLE_TREE].bearing(Fruit.APPLE)
 	rules_by_kind[Kind.ORANGE_TREE].in_climate(-0.1, 1.0).with_trunk(0.3)
@@ -207,6 +219,7 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.BLOOM_TREE].with_trunk(0.25)
 	rules_by_kind[Kind.PINE_FULL].in_climate(-1.0, 0.05).with_trunk(0.3)
 	rules_by_kind[Kind.PINE_SLIM].in_climate(-1.0, 0.05).with_trunk(0.3)
+	rules_by_kind[Kind.PINE_MEDIUM].in_climate(-1.0, 0.05).with_trunk(0.3)
 	rules_by_kind[Kind.PALM].in_climate(0.3, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.ROCK].on_slopes(0.35, 0.25).with_trunk(1.2)
 	rules_by_kind[Kind.PEBBLE].on_slopes(0.35, 0.02).in_cells(GROUND_CELLS)

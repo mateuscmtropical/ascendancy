@@ -37,6 +37,7 @@ var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _grass: WildsGrass = WildsGrass.new()
+var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
 var _scars: WildsScars = WildsScars.new()
@@ -170,6 +171,7 @@ func _open_wilds() -> void:
 	_scars.name = "WildsScars"
 	_scars.streamer = _streamer
 	_scars.grass = _grass
+	_scars.clutter = _clutter
 	add_child(_scars)
 	_streamer.load_around(_player.global_position)
 	_horizon.streamer = _streamer
@@ -178,6 +180,11 @@ func _open_wilds() -> void:
 	_grass.streamer = _streamer
 	_grass.clearing = clearing
 	add_child(_grass)
+	_clutter.name = "NearClutter"
+	_clutter.world_seed = world_seed
+	_clutter.streamer = _streamer
+	_clutter.clearing = clearing
+	add_child(_clutter)
 	_far_trees.name = "FarTrees"
 	_far_trees.streamer = _streamer
 	_far_trees.horizon = _horizon

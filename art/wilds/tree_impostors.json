@@ -9,6 +9,11 @@
 		"slot": 7,
 		"span": 9.841
 	},
+	"BROADLEAF_FULL": {
+		"base_offset": -0.543,
+		"slot": 11,
+		"span": 10.005
+	},
 	"BROADLEAF_ROUND": {
 		"base_offset": -0.474,
 		"slot": 0,
@@ -23,6 +28,11 @@
 		"base_offset": -0.486,
 		"slot": 1,
 		"span": 8.102
+	},
+	"BROADLEAF_WIDE": {
+		"base_offset": -0.466,
+		"slot": 12,
+		"span": 7.427
 	},
 	"OLD_TREE_TALL": {
 		"base_offset": -0.626,
@@ -48,6 +58,11 @@
 		"base_offset": -0.468,
 		"slot": 8,
 		"span": 7.756
+	},
+	"PINE_MEDIUM": {
+		"base_offset": -0.47,
+		"slot": 13,
+		"span": 7.819
 	},
 	"PINE_SLIM": {
 		"base_offset": -0.47,
