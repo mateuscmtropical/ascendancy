@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://features/combat/unarmed_fighter.gd" id="5_fighter"]
 [ext_resource type="Script" path="res://features/combat/explosion_spell.gd" id="6_spell"]
 [ext_resource type="Script" path="res://features/combat/cleave_spell.gd" id="7_cleave"]
+[ext_resource type="Script" path="res://features/player/spell_caster.gd" id="8_caster"]
+[ext_resource type="Script" path="res://features/player/spell_wheel.gd" id="9_wheel"]
+[ext_resource type="Script" path="res://features/combat/fireball_spell.gd" id="10_fireball"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -82,10 +85,31 @@ bus = &"Effects"
 [node name="UnarmedFighter" type="Node" parent="."]
 script = ExtResource("5_fighter")
 
-[node name="ExplosionSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from")]
+[node name="ExplosionSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "aim_camera")]
 script = ExtResource("6_spell")
 aim_from = NodePath("../CharacterModel")
+aim_camera = NodePath("../CameraYaw")
 
 [node name="CleaveSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from")]
 script = ExtResource("7_cleave")
 aim_from = NodePath("../CharacterModel")
+
+[node name="FireballSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "model")]
+script = ExtResource("10_fireball")
+aim_from = NodePath("../CharacterModel")
+model = NodePath("../CharacterModel")
+
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell")]
+script = ExtResource("8_caster")
+body = NodePath("..")
+model = NodePath("../CharacterModel")
+explosion_spell = NodePath("../ExplosionSpell")
+cleave_spell = NodePath("../CleaveSpell")
+fireball_spell = NodePath("../FireballSpell")
+
+[node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player")]
+script = ExtResource("9_wheel")
+spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell")]
+spell_names = PackedStringArray("Explosão", "Corte", "Bola de fogo")
+spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1)
+player = NodePath("..")

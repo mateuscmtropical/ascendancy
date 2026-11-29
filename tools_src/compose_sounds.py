@@ -324,7 +324,9 @@ DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood"
 
 
 BOOM_VARIANTS = 3
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840}
+# Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
+STRIKE_FALL = 0.24
+SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850}
 SLASH_VARIANTS = 3
 
 
@@ -356,6 +358,24 @@ def explosion_boom(variant: int) -> np.ndarray:
     rain = scattered(length, 26, 0.5, 3.6, stone_clack, generator)
 
     return normalized(fade_edges(0.8 * crack + 1.0 * punch + 0.9 * rumble + 0.45 * roar + 0.35 * rain, 0.001, 0.4))
+
+
+def explosion_strike() -> np.ndarray:
+    """Lava bolt falling from the sky on release (1.6 s): a hiss and a whistle diving in pitch for STRIKE_FALL
+    seconds, then a sharp electric crack with a deep thump and molten sizzling crackles fading out."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"])
+    seconds = 1.6
+    length = int(seconds * RATE)
+    fall = int(STRIKE_FALL * RATE)
+    progress = np.clip(timeline(seconds) / STRIKE_FALL, 0.0, 1.0)
+    dive = np.where(progress < 1.0, progress ** 2.0, 0.0)
+    hiss = shaped_noise(length, band(2500.0, 9000.0, 2.0), generator) * dive
+    whistle = sweep(2400.0, 260.0, seconds) * dive
+    crack = burst(length, 1800.0, 12000.0, 0.035, generator, fall)
+    thump = delayed(length, thud(seconds, 48.0, 0.35), fall)
+    sizzle = crackle(length, 60.0, 0.5, generator, fall)
+
+    return normalized(fade_edges(0.45 * hiss + 0.3 * whistle + 1.0 * crack + 0.9 * thump + 0.4 * sizzle, 0.01, 0.2))
 
 
 def fire_loop() -> np.ndarray:
@@ -400,6 +420,66 @@ def cleave_slash(variant: int) -> np.ndarray:
     rubble = scattered(length, 14, 0.4, 2.0, stone_clack, generator)
 
     return normalized(fade_edges(0.55 * ring + 0.8 * whoosh + 0.6 * split + 0.7 * delayed(length, thud, int(0.25 * RATE)) + 0.3 * rubble, 0.001, 0.3))
+
+
+SEED_BY_SPELL["fireball_charge"] = 860
+SEED_BY_SPELL["fireball_throw"] = 870
+SEED_BY_SPELL["fireball_boom"] = 880
+THROW_VARIANTS = 3
+FIREBALL_BOOM_VARIANTS = 3
+
+
+def fireball_charge() -> np.ndarray:
+    """Fireball held in the hands (seamless 3 s loop, the game raises its volume with the charge): a low burning
+    roar with a slow breath, a soft hum in whole cycles of the loop and dry crackles of flame."""
+    generator = np.random.default_rng(SEED_BY_SPELL["fireball_charge"])
+    seconds = 3.0
+    length = int(seconds * RATE)
+    phase = np.arange(length) / length * 2.0 * np.pi
+    roar = shaped_noise(length, band(70.0, 700.0, 2.0), generator) * slow_swell(length, (3, 5, 7), 0.45, generator)
+    hum = np.sin(phase * 330.0) + 0.5 * np.sin(phase * 495.0) + 0.3 * np.sin(phase * 165.0)
+    flutter = slow_swell(length, (24, 31), 0.5, generator)
+    crackles = np.zeros(length)
+
+    for index in range(90):
+        pop = burst(int(0.04 * RATE), 1200.0, 6000.0, generator.uniform(0.002, 0.006), generator)
+        add_wrapped(crackles, pop * generator.uniform(0.2, 1.0), int(generator.uniform(0, length)))
+
+    return normalized(0.7 * roar * flutter + 0.18 * hum + 0.45 * crackles, 0.8)
+
+
+def fireball_throw(variant: int) -> np.ndarray:
+    """The ball leaving the hands: a fast rising whoosh of burning air that flutters as it passes and trails off."""
+    generator = np.random.default_rng(SEED_BY_SPELL["fireball_throw"] + variant)
+    seconds = 0.9
+    length = int(seconds * RATE)
+    time = timeline(seconds)
+    swell = np.minimum(1.0, time / 0.07) * np.exp(-np.maximum(time - 0.07, 0.0) / 0.22)
+    whoosh = shaped_noise(length, band(300.0, 3500.0, 2.0), generator) * swell
+    roar = shaped_noise(length, band(90.0, 600.0, 2.0), generator) * swell
+    flutter = 0.6 + 0.4 * np.sin(2.0 * np.pi * np.cumsum(np.linspace(38.0, 18.0, length)) / RATE)
+
+    return normalized(fade_edges((0.8 * whoosh + 0.7 * roar) * flutter, 0.005, 0.2))
+
+
+def flame_pop(length: int, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
+    """A dry pop of burning gas: a tiny bright tick."""
+    return burst(length, 1500.0, 7000.0, 0.004, generator, delay)
+
+
+def fireball_boom(variant: int) -> np.ndarray:
+    """The fireball bursting: a sharp crack, a short punch dropping in pitch, a quick roar of flame and a few
+    crackles and bits falling; much shorter and tighter than the explosion spell."""
+    generator = np.random.default_rng(SEED_BY_SPELL["fireball_boom"] + variant)
+    length = int(1.8 * RATE)
+    seconds = length / RATE
+    crack = burst(length, 600.0, 9000.0, 0.012, generator)
+    punch = sweep(generator.uniform(95.0, 110.0), 38.0, seconds) * decay(seconds, 0.18)
+    roar = burst(length, 120.0, 2200.0, 0.35, generator, int(0.008 * RATE))
+    crackles = scattered(length, 18, 0.05, 1.2, flame_pop, generator)
+    rain = scattered(length, 6, 0.3, 1.4, stone_clack, generator)
+
+    return normalized(fade_edges(0.9 * crack + 1.0 * punch + 0.75 * roar + 0.35 * crackles + 0.2 * rain, 0.001, 0.3))
 
 
 def church_bell() -> np.ndarray:
@@ -533,6 +613,7 @@ SOUNDS = {
     **{f"{kind}_{variant}": (lambda kind=kind, variant=variant: destruction(kind, variant)) for kind in SEED_BY_DESTRUCTION for variant in range(1, DESTRUCTION_VARIANTS + 1)},
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_charge": explosion_charge,
+    "explosion_strike": explosion_strike,
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
     "cleave_charge": cleave_charge,
     "fire_loop": fire_loop,
@@ -542,6 +623,9 @@ SOUNDS = {
     "ui_close": lambda: interface_tone((880.0, 587.0), 0.07, 0.15),
     "fountain_loop": fountain_loop,
     "town_ambience_loop": town_ambience_loop,
+    **{f"fireball_throw_{variant}": (lambda variant=variant: fireball_throw(variant)) for variant in range(1, THROW_VARIANTS + 1)},
+    **{f"fireball_boom_{variant}": (lambda variant=variant: fireball_boom(variant)) for variant in range(1, FIREBALL_BOOM_VARIANTS + 1)},
+    "fireball_charge": fireball_charge,
 }
 
 
@@ -554,6 +638,8 @@ RANDOMIZERS = {
     **{kind: (DESTRUCTION_VARIANTS, 1.08, 2.0) for kind in SEED_BY_DESTRUCTION},
     "explosion_boom": (BOOM_VARIANTS, 1.04, 1.0),
     "cleave_slash": (SLASH_VARIANTS, 1.05, 1.0),
+    "fireball_throw": (THROW_VARIANTS, 1.08, 1.5),
+    "fireball_boom": (FIREBALL_BOOM_VARIANTS, 1.06, 1.0),
 }
 
 

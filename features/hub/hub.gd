@@ -1,13 +1,18 @@
 class_name Hub
 extends Node3D
 ## Primeiro andar: vila inicial no centro cercada pelo mundo gerado (WildsStreamer, WildsHorizon,
-## WildsFaunaKeeper), com escolha de personagem, jogo em terceira pessoa ou tour (--cinematic).
+## WildsFaunaKeeper, WildsGrass), com escolha de personagem, jogo em terceira pessoa ou tour
+## (--cinematic).
 ## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
-## --seed=N escolhe a semente do mundo gerado em volta da vila.
+## --ruins começa no campo de ruínas destrutíveis (testar golpes e magias); --seed=N escolhe a
+## semente do mundo gerado em volta da vila.
 
 const CHARACTER_ARGUMENT: String = "--character="
 const CINEMATIC_ARGUMENT: String = "--cinematic"
 const SEED_ARGUMENT: String = "--seed="
+const RUINS_ARGUMENT: String = "--ruins"
+## Onde o jogador aparece com --ruins: na borda sul do campo, olhando as ruínas.
+const RUINS_START_OFFSET: Vector3 = Vector3(0, 0.3, 20)
 const CHOICE_BY_NAME: Dictionary[String, CharacterSelect.Choice] = {
 	"male": CharacterSelect.Choice.MALE,
 	"female": CharacterSelect.Choice.FEMALE,
@@ -31,10 +36,12 @@ var world_seed: int = Wilds.DEFAULT_SEED
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
+var _grass: WildsGrass = WildsGrass.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
 @onready var _player: PlayerController = $Player
+@onready var _ruins_field: Node3D = $RuinsField
 @onready var _character_select: CharacterSelect = $CharacterSelect
 @onready var _select_camera: Camera3D = $SelectCamera
 @onready var _cinematic_tour: CinematicTour = $CinematicTour
@@ -120,6 +127,9 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_streamer.focus = _player
 	_is_playing = true
 
+	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
+		_player.global_position = _ruins_field.global_position + RUINS_START_OFFSET
+
 
 ## Esconde a interface e trava o jogador; a câmera fica com quem chamou (tour, vídeo).
 func show_scenery() -> void:
@@ -156,8 +166,11 @@ func _open_wilds() -> void:
 	_streamer.focus = _player
 	_streamer.load_around(_player.global_position)
 	_horizon.streamer = _streamer
-	# TODO: criar e ligar WildsGrass aqui (como em features/wilds/wilds.gd) quando a branch da
-	# grama densa for mesclada.
+	_grass.name = "Grass"
+	_grass.world_seed = world_seed
+	_grass.streamer = _streamer
+	_grass.clearing = clearing
+	add_child(_grass)
 	_select_camera.far = Wilds.CAMERA_FAR
 	_see_far(_player)
 

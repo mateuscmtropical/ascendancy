@@ -1,5 +1,5 @@
 class_name WoodenFence
-extends Node3D
+extends RestorableStructure
 ## Cerca de mourão e travessas ao longo de +X: cada peça é um BreakablePiece de madeira. Um chute
 ## arranca a travessa; o mourão, mais grosso, aguenta mais.
 
@@ -14,20 +14,24 @@ const EDGE: Color = Color("6b4a32")
 ## Quantos vãos de travessa a cerca tem.
 @export var bays: int = 4
 
+var _post_material: ShaderMaterial
+var _rail_material: ShaderMaterial
 
-func _ready() -> void:
-	var post_material: ShaderMaterial = BreakablePiece.make_material(TINT, EDGE, Vector3.UP)
-	var rail_material: ShaderMaterial = BreakablePiece.make_material(TINT, EDGE, Vector3.RIGHT)
+
+func _build_structure() -> void:
+	if _post_material == null:
+		_post_material = BreakablePiece.make_material(TINT, EDGE, Vector3.UP)
+		_rail_material = BreakablePiece.make_material(TINT, EDGE, Vector3.RIGHT)
 
 	for post_index in bays + 1:
-		var post: BreakablePiece = _make_piece(POST_SIZE, post_material)
+		var post: BreakablePiece = _make_piece(POST_SIZE, _post_material)
 
 		post.toughness = POST_TOUGHNESS
 		post.position = Vector3(post_index * RAIL_SIZE.x, POST_SIZE.y / 2.0, 0.0)
 
 	for rail_index in bays * RAIL_HEIGHTS.size():
 		var bay: int = rail_index / RAIL_HEIGHTS.size()
-		var rail: BreakablePiece = _make_piece(RAIL_SIZE, rail_material)
+		var rail: BreakablePiece = _make_piece(RAIL_SIZE, _rail_material)
 
 		rail.position = Vector3(
 			(bay + 0.5) * RAIL_SIZE.x,

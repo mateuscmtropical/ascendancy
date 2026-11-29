@@ -1,5 +1,5 @@
 class_name WoodenCrate
-extends Node3D
+extends RestorableStructure
 ## Caixote de tábuas pregadas: cada tábua é um BreakablePiece de madeira. Um soco racha a tábua
 ## que leva o golpe, um chute abre a caixa; a tampa cai para dentro quando perde o apoio.
 
@@ -21,17 +21,20 @@ const FACES: Array[Dictionary] = [
 	{"normal": Vector3.DOWN, "along": Vector3.RIGHT, "full": true},
 ]
 
+var _material_by_axis: Dictionary[Vector3, ShaderMaterial] = {}
 
-func _ready() -> void:
-	var material_by_axis: Dictionary[Vector3, ShaderMaterial] = {
-		Vector3.RIGHT: BreakablePiece.make_material(TINT, EDGE, Vector3.RIGHT),
-		Vector3.FORWARD: BreakablePiece.make_material(TINT, EDGE, Vector3.BACK),
-	}
+
+func _build_structure() -> void:
+	if _material_by_axis.is_empty():
+		_material_by_axis = {
+			Vector3.RIGHT: BreakablePiece.make_material(TINT, EDGE, Vector3.RIGHT),
+			Vector3.FORWARD: BreakablePiece.make_material(TINT, EDGE, Vector3.BACK),
+		}
 
 	for plank_index in FACES.size() * PLANKS_PER_FACE:
 		var face: Dictionary = FACES[plank_index / PLANKS_PER_FACE]
 
-		_nail_plank(face, plank_index % PLANKS_PER_FACE, material_by_axis[face.along])
+		_nail_plank(face, plank_index % PLANKS_PER_FACE, _material_by_axis[face.along])
 
 
 ## Uma tábua da face: deitada ao longo de along, lado a lado com as outras na terceira direção.

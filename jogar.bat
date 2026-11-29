@@ -1,6 +1,6 @@
 @echo off
 rem Abre o primeiro andar de Ascendancy (vila no centro, mundo gerado em volta). Usa o Godot portátil de tools\ se existir; senão, "godot" do PATH.
-rem Argumentos opcionais: --character=male|female (pula a escolha), --cinematic (tour de câmera) ou --seed=N (semente do mundo).
+rem Argumentos opcionais: --character=male|female (pula a escolha), --cinematic (tour de câmera), --ruins (começa no campo de ruínas) ou --seed=N (semente do mundo).
 rem --wilds abre o modo só mundo gerado (sem a vila); --seed=N escolhe a semente dele.
 cd /d "%~dp0"
 set GODOT=tools\Godot_v4.7.2-stable_win64.exe

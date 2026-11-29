@@ -1,0 +1,275 @@
+class_name SpellWheel
+extends CanvasLayer
+## Roda de magias. Segurar `spell_wheel` (E) abre a roda no meio da tela, sem cursor: mexer o
+## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
+## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
+## Carga cheia segurada fica esperando, só soltar dispara; botão direito carregando desiste. Soltar
+## o E sem clicar cancela. Um toque curto no E continua sendo `interact` (montar na Mula, passagem
+## secreta): a roda só abre depois de OPEN_HOLD_SECONDS segurando. Carregando uma magia mirada
+## (as que têm aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela.
+
+signal opened
+signal closed
+signal spell_chosen(index: int)
+
+const WHEEL_ACTION: StringName = &"spell_wheel"
+const CAST_ACTION: StringName = &"attack_punch"
+## Botão direito carregando desiste da magia.
+const CANCEL_ACTION: StringName = &"attack_kick"
+const OPEN_HOLD_SECONDS: float = 0.15
+## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
+const AIM_DEAD_ZONE: float = 24.0
+const AIM_REACH: float = 140.0
+const DIAL_RADIUS: float = 170.0
+const DIAL_HOLE: float = 62.0
+const ARC_POINTS: int = 24
+const SLICE_GAP: float = 0.04
+const DIM_COLOR: Color = Color(0.06, 0.05, 0.1, 0.55)
+const LABEL_COLOR: Color = Color(1.0, 0.97, 0.9)
+const LABEL_SIZE: int = 26
+const POINTER_RADIUS: float = 7.0
+## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
+const CROSSHAIR_GAP: float = 5.0
+const CROSSHAIR_ARM: float = 9.0
+const CROSSHAIR_WIDTH: float = 2.0
+const CROSSHAIR_OUTLINE: float = 2.0
+const CROSSHAIR_DOT: float = 1.6
+const CROSSHAIR_COLOR: Color = Color(1.0, 0.97, 0.9, 0.95)
+const CROSSHAIR_OUTLINE_COLOR: Color = Color(0.17, 0.13, 0.21, 0.6)
+const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
+
+## Magias da roda, na ordem em volta do relógio a partir do topo.
+@export var spells: Array[Node3D] = []
+@export var spell_names: PackedStringArray = []
+@export var spell_colors: PackedColorArray = []
+@export var player: PlayerController
+
+var is_open: bool = false
+var selected_index: int = -1
+var charging_spell: Node3D
+
+var _is_wheel_held: bool = false
+var _held_seconds: float = 0.0
+var _aim: Vector2 = Vector2.ZERO
+var _dial: Control = Control.new()
+var _crosshair: Control = Control.new()
+
+
+func _ready() -> void:
+	layer = 5
+	_dial.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dial.draw.connect(_draw_dial)
+	_dial.visible = false
+	add_child(_dial)
+	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair.draw.connect(_draw_crosshair)
+	_crosshair.visible = false
+	add_child(_crosshair)
+
+
+func _process(delta: float) -> void:
+	if not _is_wheel_held or is_open:
+		return
+
+	advance(delta)
+
+
+## O E entra pelo _unhandled_input (quem está perto da Mula ou da passagem fica com o toque); o
+## mouse e o clique entram antes de todos enquanto a roda está aberta ou a magia carrega.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(WHEEL_ACTION) and not event.is_echo():
+		press_wheel()
+
+	if event.is_action_released(WHEEL_ACTION):
+		release_wheel()
+
+
+func _input(event: InputEvent) -> void:
+	var is_busy: bool = is_open or charging_spell != null
+
+	if not is_busy:
+		return
+
+	if event is InputEventMouseMotion and is_open:
+		point((event as InputEventMouseMotion).relative)
+		get_viewport().set_input_as_handled()
+
+	if event.is_action_pressed(CAST_ACTION) and is_open:
+		press_cast()
+		get_viewport().set_input_as_handled()
+
+	if event.is_action_released(CAST_ACTION) and charging_spell != null:
+		release_cast()
+		get_viewport().set_input_as_handled()
+
+	if event.is_action_pressed(CANCEL_ACTION) and charging_spell != null:
+		cancel_cast()
+		get_viewport().set_input_as_handled()
+
+
+func press_wheel() -> void:
+	_is_wheel_held = true
+	_held_seconds = 0.0
+
+
+## Conta o tempo do E segurado e abre a roda passado OPEN_HOLD_SECONDS.
+func advance(delta: float) -> void:
+	_held_seconds += delta
+
+	if _held_seconds >= OPEN_HOLD_SECONDS and _can_cast():
+		_open()
+
+
+## Soltar o E: com a roda aberta e sem clique, cancela.
+func release_wheel() -> void:
+	_is_wheel_held = false
+
+	if is_open:
+		_close()
+
+
+## Movimento do mouse com a roda aberta: empurra o ponteiro e acende a magia daquele lado.
+func point(relative: Vector2) -> void:
+	_aim = (_aim + relative).limit_length(AIM_REACH)
+	selected_index = _index_at(_aim)
+	_dial.queue_redraw()
+
+
+## Clique com a roda aberta: escolhe a magia acesa, fecha a roda e começa a carregar.
+func press_cast() -> void:
+	var index: int = selected_index
+
+	if index < 0:
+		return
+
+	# O E ainda apertado não reabre a roda: só um novo aperto abre.
+	_is_wheel_held = false
+	_close()
+	charging_spell = spells[index]
+	charging_spell.call(&"begin_charge")
+	_crosshair.visible = charging_spell.has_method(&"aim_at")
+	spell_chosen.emit(index)
+
+
+## Soltar o clique dispara a magia que carregava (cheia ou não).
+func release_cast() -> void:
+	var spell: Node3D = charging_spell
+
+	charging_spell = null
+	_crosshair.visible = false
+	spell.call(&"release")
+
+
+## Botão direito carregando: a magia apaga sem disparar.
+func cancel_cast() -> void:
+	var spell: Node3D = charging_spell
+
+	charging_spell = null
+	_crosshair.visible = false
+	spell.call(&"cancel")
+
+
+func _can_cast() -> bool:
+	var is_free: bool = not player.is_riding() and not player.is_flying
+
+	return player.is_input_enabled and is_free and not spells.is_empty()
+
+
+func _open() -> void:
+	is_open = true
+	_aim = Vector2.ZERO
+	selected_index = -1
+	_dial.visible = true
+	_dial.queue_redraw()
+	opened.emit()
+
+
+func _close() -> void:
+	is_open = false
+	_dial.visible = false
+	closed.emit()
+
+
+## Fatia apontada pelo ponteiro (topo = 0, em volta do relógio), ou -1 perto do meio.
+func _index_at(aim: Vector2) -> int:
+	var slice: float = TAU / spells.size()
+	var clockwise_from_top: float = fposmod(aim.angle() + PI / 2.0 + slice / 2.0, TAU)
+
+	if aim.length() < AIM_DEAD_ZONE:
+		return -1
+
+	return int(clockwise_from_top / slice) % spells.size()
+
+
+func _draw_dial() -> void:
+	var center: Vector2 = _dial.size / 2.0
+
+	_dial.draw_circle(center, DIAL_RADIUS + 12.0, DIM_COLOR)
+
+	for index in spells.size():
+		_draw_slice(center, index)
+
+	if _aim.length() >= AIM_DEAD_ZONE:
+		_dial.draw_circle(
+			center + _aim.normalized() * (DIAL_HOLE - 14.0), POINTER_RADIUS, LABEL_COLOR
+		)
+
+
+func _draw_slice(center: Vector2, index: int) -> void:
+	var slice: float = TAU / spells.size()
+	var start: float = -PI / 2.0 - slice / 2.0 + slice * index + SLICE_GAP
+	var end: float = start + slice - SLICE_GAP * 2.0
+	var is_lit: bool = index == selected_index
+	var reach: float = DIAL_RADIUS * (1.08 if is_lit else 1.0)
+	var color: Color = spell_colors[index]
+	var outline: PackedVector2Array = PackedVector2Array()
+	var middle: Vector2 = Vector2.from_angle((start + end) / 2.0)
+	var font: Font = ThemeDB.fallback_font
+	var label: String = spell_names[index]
+	var label_width: float = (
+		font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+	)
+
+	color.a = 0.9 if is_lit else 0.35
+
+	for step in ARC_POINTS + 1:
+		outline.append(
+			center + Vector2.from_angle(lerpf(start, end, float(step) / ARC_POINTS)) * reach
+		)
+
+	for step in ARC_POINTS + 1:
+		var angle: float = lerpf(end, start, float(step) / ARC_POINTS)
+
+		outline.append(center + Vector2.from_angle(angle) * DIAL_HOLE)
+
+	_dial.draw_colored_polygon(outline, color)
+	_dial.draw_string(
+		font,
+		center + middle * (DIAL_HOLE + reach) / 2.0 + Vector2(-label_width / 2.0, LABEL_SIZE / 3.0),
+		label,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		LABEL_SIZE,
+		LABEL_COLOR
+	)
+
+
+func _draw_crosshair() -> void:
+	var center: Vector2 = (_crosshair.size / 2.0).round()
+
+	for arm in CROSSHAIR_ARMS:
+		var start: Vector2 = center + arm * CROSSHAIR_GAP
+		var end: Vector2 = center + arm * (CROSSHAIR_GAP + CROSSHAIR_ARM)
+
+		_crosshair.draw_line(
+			start - arm,
+			end + arm,
+			CROSSHAIR_OUTLINE_COLOR,
+			CROSSHAIR_WIDTH + CROSSHAIR_OUTLINE * 2.0
+		)
+		_crosshair.draw_line(start, end, CROSSHAIR_COLOR, CROSSHAIR_WIDTH)
+
+	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
+	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)

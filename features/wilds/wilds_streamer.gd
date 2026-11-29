@@ -114,6 +114,13 @@ func is_water_at(x: float, z: float) -> bool:
 	return view != null and view.chunk.is_wet_at(x, z)
 
 
+## Dados do pedaço carregado que contém o ponto; null onde ainda não há pedaço.
+func chunk_at(x: float, z: float) -> WildsChunk:
+	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
+
+	return view.chunk if view else null
+
+
 ## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
 func height_at(x: float, z: float) -> float:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))

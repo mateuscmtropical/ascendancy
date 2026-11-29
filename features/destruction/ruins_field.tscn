@@ -65,7 +65,5 @@ model = ExtResource("6_wall")
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -18)
 script = ExtResource("4_fractured")
 model = ExtResource("7_hill")
-toughness_by_section = Dictionary[String, float]({
-"Base": 50.0
-})
-linked_sections = PackedStringArray("Cap")
+linked_sections = PackedStringArray()
+sliced_sections = PackedStringArray("Hill")

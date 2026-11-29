@@ -14,7 +14,15 @@ const LOOK_UP_CAMERA_HEIGHT: float = 0.5
 const STARGAZE_CAMERA_HEIGHT: float = 1.45
 const STARGAZE_PITCH: Vector2 = Vector2(0.9, 1.35)
 const PIVOT_HEIGHT: float = 1.55
+## Tremor (explosões): quanto some por segundo, quão rápido sacode e o deslocamento máximo.
+const SHAKE_DECAY: float = 1.4
+const SHAKE_FREQUENCY: float = 23.0
+const SHAKE_MAX_OFFSET: float = 0.45
 const LOOK_UP_PIVOT_HEIGHT: float = 1.75
+## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
+## jogador, NPC e entulho solto não seguram a mira).
+const AIM_RANGE: float = 150.0
+const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 
 ## Altura somada ao pivô (montado na mula a câmera sobe junto com o cavaleiro).
 var lift: float = 0.0:
@@ -23,6 +31,8 @@ var lift: float = 0.0:
 		_follow_pitch()
 
 var _collision_mask: int
+var _shake: float = 0.0
+var _shake_seconds: float = 0.0
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -32,7 +42,28 @@ var _collision_mask: int
 
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
+	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
+
+
+func _process(delta: float) -> void:
+	var strength: float
+
+	if _shake <= 0.0:
+		return
+
+	_shake_seconds += delta
+	_shake = maxf(_shake - SHAKE_DECAY * delta, 0.0)
+	strength = _shake * _shake * SHAKE_MAX_OFFSET
+	_camera.h_offset = (
+		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength
+	)
+	_camera.v_offset = (sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength
+
+
+## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho.
+func shake(amount: float) -> void:
+	_shake = minf(_shake + amount, 1.0)
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.
@@ -80,6 +111,32 @@ func make_current() -> void:
 ## Base do olhar (com pitch): o voo vai para onde a câmera aponta.
 func get_look_basis() -> Basis:
 	return _pitch.global_basis
+
+
+## Ponto do mundo no meio da tela, onde as magias miradas vão: o raio do centro da câmera, contado
+## da altura do corpo para a frente (o que fica entre a câmera e o jogador não conta), ou o ponto a
+## AIM_RANGE se não bater em nada.
+func aim_point() -> Vector3:
+	var origin: Vector3 = _camera.global_position
+	var direction: Vector3 = -_camera.global_basis.z
+	var skipped: float = maxf((global_position - origin).dot(direction), 0.0)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+
+	return ray_aim_point(space, origin + direction * skipped, direction, AIM_RANGE - skipped)
+
+
+## Primeiro ponto que o raio de origin ao longo de direction toca em AIM_MASK, até reach metros;
+## sem nada no caminho, o fim do raio.
+static func ray_aim_point(
+	space: PhysicsDirectSpaceState3D, origin: Vector3, direction: Vector3, reach: float
+) -> Vector3:
+	var end: Vector3 = origin + direction * reach
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin, end, AIM_MASK
+	)
+	var hit: Dictionary = space.intersect_ray(query)
+
+	return hit.get("position", end)
 
 
 func distance_to_pivot() -> float:

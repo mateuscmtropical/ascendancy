@@ -14,6 +14,9 @@ var direction: Vector3
 var radius: float
 var energy: float
 var length: float
+## Corte largo: meia largura deitada da lâmina para cada lado da linha (0 = tubo redondo do raio).
+## Dentro dela a energia chega cheia; fora, cai como na borda do raio.
+var half_width: float = 0.0
 
 
 func _init(
@@ -37,12 +40,22 @@ func nearest_point_to(point: Vector3) -> Vector3:
 	return origin + direction * along
 
 
-## Energia que chega a point: quase cheia perto da linha do golpe, zero na borda do raio.
+## Energia que chega a point: quase cheia perto da linha do golpe (ou dentro da largura da
+## lâmina), zero na borda do raio.
 func energy_at(point: Vector3) -> float:
-	var distance: float = nearest_point_to(point).distance_to(point)
+	var offset: Vector3 = point - nearest_point_to(point)
+	var side: Vector3 = side_axis()
+	var across: float = offset.dot(side)
+	var beyond: float = maxf(absf(across) - half_width, 0.0)
+	var distance: float = sqrt((offset - side * across).length_squared() + beyond * beyond)
 	var share: float = 1.0 - pow(distance / radius, 2.0)
 
 	return energy * maxf(share, 0.0)
+
+
+## Lado deitado da linha do golpe (zero num golpe que cai na vertical).
+func side_axis() -> Vector3:
+	return direction.cross(Vector3.UP).normalized()
 
 
 ## Corte em linha: o que ele solta escorrega pelo plano do corte em vez de voar.

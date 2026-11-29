@@ -8,6 +8,7 @@ const HAIR_MATERIAL_PREFIX: String = "MI_Hair"
 const HAIR_ROUGHNESS: float = 1.0
 const SKELETON_PATH: NodePath = ^"Armature/Skeleton3D"
 const BODY_NODE_NAME: StringName = &"Body"
+const HAND_BONES: Array[StringName] = [&"hand_l", &"hand_r"]
 const ANIMATION_BLEND_SECONDS: float = 0.2
 ## Tempo para o tronco e os braços voltarem à animação de baixo depois de um golpe em camada.
 const UPPER_BODY_RELEASE_SECONDS: float = 0.18
@@ -119,15 +120,22 @@ func pace_animation(pace: float) -> void:
 	_animation_player.speed_scale = pace
 
 
+## A animação que o corpo todo toca agora (ou vai tocar, depois de um trecho único).
+func current_animation() -> StringName:
+	return _current_animation
+
+
 ## Toca um clipe só da cintura para cima, por cima da animação do corpo (soco andando).
-func play_upper_body(animation_name: StringName, speed: float, blend_seconds: float) -> void:
+func play_upper_body(
+	animation_name: StringName, speed: float, blend_seconds: float, from_seconds: float = 0.0
+) -> void:
 	var clip: Animation = _animation_player.get_animation(animation_name)
 
 	if _upper_body == null:
 		_upper_body = UpperBodyOverlay.new()
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
-	_upper_body.play(clip, speed, blend_seconds)
+	_upper_body.play(clip, speed, blend_seconds, from_seconds)
 
 
 func stop_upper_body() -> void:
@@ -171,6 +179,15 @@ func animation_phase() -> float:
 	var length: float = _animation_player.current_animation_length
 
 	return _animation_player.current_animation_position / maxf(length, 0.001)
+
+
+## Ponto no meio das duas mãos, no mundo (onde a bola de fogo fica enquanto carrega).
+func point_between_hands() -> Vector3:
+	var skeleton: Skeleton3D = _body.get_node(SKELETON_PATH)
+	var left: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[0])).origin
+	var right: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(HAND_BONES[1])).origin
+
+	return skeleton.global_transform * ((left + right) / 2.0)
 
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
