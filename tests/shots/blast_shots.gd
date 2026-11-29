@@ -26,6 +26,7 @@ const DEFAULT_CRATER: PackedFloat64Array = [0.0, 5.0, 1.8]
 const DEFAULT_FIRE: PackedFloat64Array = [0.0, 7.0]
 const DEFAULT_SPELL: PackedFloat64Array = [0.0, 1500.0, 1.6]
 const PROBE_HEIGHT: float = 20.0
+const CAMERA_ARGUMENT: String = "--camera="
 
 var _center: Vector3 = Vector3.ZERO
 var _fire_speed: float = 1.0
@@ -165,8 +166,18 @@ func _probe_collision(_values: PackedFloat64Array) -> void:
 		print("PROBE ", label, " colisao=", collision_height, " chao=", _ground.height_at(point))
 
 
+## O ShotCapture escolheria a câmera de --camera depois do _ready, mas sai antes: a gravação
+## escolhe aqui.
 func _record(values: PackedFloat64Array) -> void:
+	var chosen: PackedStringArray = Array(OS.get_cmdline_user_args()).filter(
+		func(argument: String) -> bool: return argument.begins_with(CAMERA_ARGUMENT)
+	)
+
 	$ShotCapture.free()
+
+	if not chosen.is_empty():
+		(get_node(chosen[0].trim_prefix(CAMERA_ARGUMENT)) as Camera3D).make_current()
+
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
 
 	await get_tree().create_timer(values[0]).timeout
