@@ -43,6 +43,9 @@ func test_explosion_charge_lights_both_hands_and_cancel_puts_them_out() -> void:
 	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
 	var hand_charge: HandCharge = player.get_node("HandCharge")
 	var model: CharacterModel = player.get_node("CharacterModel")
+	var gaps: Array[float] = []
+	var measure_gap: Callable = func() -> void:
+		gaps.append(hand_charge._glows[0].global_position.distance_to(model.hand_point(&"hand_l")))
 
 	await wait_process_frames(3)
 	spell.begin_charge()
@@ -50,11 +53,14 @@ func test_explosion_charge_lights_both_hands_and_cancel_puts_them_out() -> void:
 
 	assert_true(hand_charge.is_glowing())
 	assert_eq(_lit_glows(hand_charge).size(), 2)
-	# Lido logo depois de o esqueleto assentar: a física pode mover o corpo antes do quadro seguinte.
-	await model.posed
-	assert_almost_eq(
-		hand_charge._glows[0].global_position.distance_to(model.hand_point(&"hand_l")), 0.0, 0.01
-	)
+	# Medido no próprio sinal, logo depois de o esqueleto assentar (a física pode mover o corpo antes
+	# do quadro seguinte); esperar o sinal com await faria o teste acabar no meio da emissão.
+	model.posed.connect(measure_gap)
+	await wait_process_frames(3)
+	model.posed.disconnect(measure_gap)
+
+	assert_false(gaps.is_empty())
+	assert_lt(gaps.max(), 0.01, "the glow sits on the hand")
 	spell.cancel()
 	assert_false(hand_charge.is_glowing())
 
