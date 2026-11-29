@@ -8,8 +8,8 @@ extends Node3D
 ## wilds_ground.gdshader) e a colisão dele afunda por baixo; pedaço que volta à cena recebe tudo de
 ## novo. Explosão que encosta num chão de cratera junta os dois num maior (com o estrago e o fogo
 ## de antes); chão sarado sai, e no máximo MAX_SCARS ficam vivos (falta lugar, sai o mais quieto).
-## A grama alta (grass) lê o estrago de cada chão. Perto de onde a cena fixa tem o próprio chão (a
-## cidade e o campo de ruínas do hub, recortes da WildsClearing) não abre chão de cratera.
+## A grama alta (grass) lê o estrago de cada chão. Encostado na pegada de uma cena fixa (cidade,
+## lavouras e campo de ruínas do hub, footprint_rects da WildsClearing) não abre chão de cratera.
 
 ## Quanto o chão de cratera passa do alcance do fogo da explosão: o fogo que se espalha morre
 ## antes de chegar na borda.
@@ -222,8 +222,8 @@ func _scar_at(world_point: Vector3) -> WildsScar:
 func _touches_fixed_scene(area: Rect2) -> bool:
 	var clearing: WildsClearing = streamer.terrain.clearing
 
-	for cutout in clearing.cutout_rects if clearing else []:
-		if cutout.intersects(area):
+	for footprint in clearing.footprint_rects if clearing else []:
+		if footprint.intersects(area):
 			return true
 
 	return false

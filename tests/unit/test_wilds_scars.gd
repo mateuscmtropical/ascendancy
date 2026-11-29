@@ -234,18 +234,42 @@ func test_wilds_grass_over_a_scar_reads_its_damage_and_goes_back_after() -> void
 
 
 func test_no_scar_next_to_the_ground_of_a_fixed_scene() -> void:
+	var city: Rect2 = WildsClearing.HUB_CITY_CUTOUT
+	var farm: Rect2 = WildsClearing.HUB_FARM_FOOTPRINT
+	var by_the_wall: Vector3 = Vector3(city.position.x - 6.0, 0.0, city.get_center().y)
+	var in_the_fields: Vector3 = Vector3(farm.get_center().x, 0.0, farm.get_center().y)
+
+	assert_eq(_hub_blast_at(by_the_wall).scars().size(), 0, "o chão da cidade fica com a cidade")
+	assert_eq(_hub_blast_at(in_the_fields).scars().size(), 0, "nem nas lavouras")
+
+
+func test_a_blast_in_the_hub_ring_opens_a_scar_matching_the_ground() -> void:
+	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
+	var out_west: Vector3 = Vector3(city.position.x - 80.0, 0.0, city.get_center().y)
+	var scars: WildsScars = _hub_blast_at(out_west)
+	var scar: WildsScar = scars._scar_at(out_west)
+	var corner: Vector2 = scar.rect.position
+
+	assert_eq(scars.scars().size(), 1)
+	assert_almost_eq(
+		scar.ground.height_at(Vector3(corner.x, 0.0, corner.y)),
+		scars.streamer.height_at(corner.x, corner.y),
+		EDGE_TOLERANCE
+	)
+
+
+## Mundo do hub (com a clareira da vila) carregado em volta de center e uma explosão fraca ali.
+func _hub_blast_at(center: Vector3) -> WildsScars:
 	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
 	var scars: WildsScars = WildsScars.new()
-	var cutout: Rect2 = WildsClearing.HUB_CITY_CUTOUT
-	var outside: Vector3 = Vector3(cutout.position.x - 6.0, 0.0, cutout.get_center().y)
 
 	streamer.open_world(WORLD_SEED, 0, WildsClearing.hub_default())
 	scars.streamer = streamer
 	add_child_autoqfree(scars)
-	streamer.load_around(outside)
-	scars.dig_crater(outside, 2.0, 0.5)
+	streamer.load_around(center)
+	scars.dig_crater(center, FIREBALL * ExplosionSpell.CRATER_SHARE, 0.5)
 
-	assert_eq(scars.scars().size(), 0, "o chão da cidade fica com a cidade")
+	return scars
 
 
 func _blast_at(center: Vector3) -> WildsScar:
