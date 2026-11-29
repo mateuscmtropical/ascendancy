@@ -34,7 +34,7 @@ from mathutils.bvhtree import BVHTree
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 PACK_DIR = PROJECT_DIR / "tools" / "vendor" / "animals"
 OUTPUT_DIR = PROJECT_DIR / "art" / "town" / "farm" / "animals"
-ANIMALS = {"cow": 1.4, "pig": 0.7, "horse": 1.75}  # altura do modelo em repouso, metros
+ANIMALS = {"cow": 1.4, "pig": 0.7, "horse": 1.75, "zebra": 1.6}  # altura do modelo em repouso, metros
 HARNESS_NAME = "horse_harness"  # variante do cavalo para a carroça
 # último trecho do nome original ("Armature|Armature|Walk", minúsculo) -> nome no jogo, por bicho.
 # O "Walk" da vaca e do cavalo no pacote fica de fora: as pernas só andam na primeira metade do ciclo e congelam
@@ -43,6 +43,7 @@ ACTIONS = {
     "cow": {"idle": "Idle", "walkslow": "WalkSlow"},
     "pig": {"idle": "Idle"},
     "horse": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run"},
+    "zebra": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run"},  # bicho solto do mundo gerado (features/wilds)
 }
 PIG_WALK_DONOR_FOR = "pig"
 PIG_WALK_DONOR = ("cow", "walkslow")  # o porco do pacote só tem Idle: pega o andar da vaca (mesmo esqueleto)
@@ -57,14 +58,15 @@ COAT = {  # material original -> cor sRGB; os nomes do pacote não dizem nada, a
     "cow": {"White": "F6EEE2", "Black": "2B2733", "Pink": "EFA5A8"},  # pelagem clara, manchas, focinho
     "pig": {"Material.003": "F1AEA6", "Material": "7B4B3E"},  # pele, orelhas e bordas escuras
     "horse": {"Material.003": "8F4F2B", "Material.006": "2A1B15"},  # castanho, crina e focinho
+    "zebra": {"White": "F1ECE2", "Black": "231F26"},  # pelo claro e listras
 }
-HOOF_COLOR = {"cow": "2F2A2D", "pig": "3E2D2A", "horse": "2B2427"}
+HOOF_COLOR = {"cow": "2F2A2D", "pig": "3E2D2A", "horse": "2B2427", "zebra": "2B2427"}
 SNOUT_COLOR = "F08C9A"  # focinho do porco
 SNOUT_SHARE = 0.17  # fração do comprimento da cabeça, a partir da ponta, que é focinho
 EYE_COLORS = {"EyeIris": "3B2416", "EyePupil": "0B0A0D", "EyeShine": "F4F0E8"}  # olho de bicho: castanho escuro, sem branco à vista
 
 # Olho: (y, z) do centro no espaço do esqueleto (cabeça para -Y), raio. O x vem da superfície da cabeça.
-EYE_SPOTS = {"cow": (-4.38, 4.45, 0.135), "pig": (-4.42, 2.78, 0.115), "horse": (-4.15, 5.95, 0.13)}
+EYE_SPOTS = {"cow": (-4.38, 4.45, 0.135), "pig": (-4.42, 2.78, 0.115), "horse": (-4.15, 5.95, 0.13), "zebra": (-4.15, 5.95, 0.13)}  # zebra: mesma cabeça do cavalo
 EYE_RAY_START = 6.0  # de onde sai o raio que acha a pele do lado da cabeça (fora de qualquer malha)
 EYE_BULGE = 0.3  # fração do raio que o olho salta para fora da pele
 EYE_SHAPE = (0.42, 1.0, 0.72)  # raios do olho / raio: achatado para fora (não salta da cabeça), amendoado ao longo da cara

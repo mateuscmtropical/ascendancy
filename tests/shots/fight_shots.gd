@@ -7,7 +7,8 @@ extends Node3D
 ## [--strip=<quantos> --until=<instante final>] põe o clipe em fila, um corpo por instante de
 ## --seconds a --until, visto de lado por uma câmera sem perspectiva ([--strip-view=front]
 ## vê de frente).
-## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo), FaceClose (segue a cabeça).
+## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo),
+## FaceClose (segue a cabeça).
 
 const BLINK_ARGUMENT: String = "--blink"
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")

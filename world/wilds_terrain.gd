@@ -1,0 +1,152 @@
+class_name WildsTerrain
+extends RefCounted
+## Relevo do mundo gerado fora da cidade: uma função pura de (x, z) e da semente. Tudo o mais
+## (pedaços, rios, plantas, bichos) é uma vista dela, por isso pedaços vizinhos casam na emenda.
+##
+## Altura = relevo liso (continente + maciço das montanhas; é o que os rios descem) + detalhe
+## (morrinhos e cristas), e por fim o canal dos rios e a bacia dos lagos (WildsRivers), que tiram o
+## detalhe em volta de si e só rebaixam o terreno. Bioma vem de umidade, temperatura e montanha.
+
+enum Biome { MEADOW, FOREST, HIGHLAND }
+
+const CONTINENT_FREQUENCY: float = 1.0 / 1400.0
+const CONTINENT_HEIGHT: float = 34.0
+const CONTINENT_LIFT: float = 16.0
+const HILL_FREQUENCY: float = 1.0 / 190.0
+const HILL_HEIGHT: float = 8.0
+const HILLINESS_FREQUENCY: float = 1.0 / 700.0
+## Parte dos morrinhos que sobra onde o terreno é mais plano.
+const FLAT_HILL_SHARE: float = 0.25
+const MOUNTAIN_MASK_FREQUENCY: float = 1.0 / 1900.0
+## Faixa do ruído da máscara em que a planície vira montanha.
+const MOUNTAIN_MASK_RANGE: Vector2 = Vector2(0.12, 0.5)
+const MOUNTAIN_BASE_HEIGHT: float = 80.0
+const MOUNTAIN_RIDGE_FREQUENCY: float = 1.0 / 420.0
+const MOUNTAIN_RIDGE_HEIGHT: float = 110.0
+## Crista abaixo disto (0 a 1) vira vale entre os picos em vez de pico.
+const RIDGE_VALLEY_SHARE: float = 0.35
+## Arredonda a crista (sem isto a dobra do ruído vira um serrilhado na malha de 2 m).
+const RIDGE_ROUNDING: float = 0.004
+const CLIMATE_FREQUENCY: float = 1.0 / 900.0
+## Faixa da umidade em que o campo vira floresta, e da montanha em que vira planalto de pedra.
+const FOREST_HUMIDITY_RANGE: Vector2 = Vector2(-0.02, 0.14)
+const HIGHLAND_MOUNTAIN_RANGE: Vector2 = Vector2(0.3, 0.5)
+const NORMAL_PROBE: float = 1.0
+
+var world_seed: int
+var floor_index: int
+var rivers: WildsRivers
+
+var _continent: FastNoiseLite
+var _hills: FastNoiseLite
+var _hilliness: FastNoiseLite
+var _mountain_mask: FastNoiseLite
+var _mountain_ridges: FastNoiseLite
+var _temperature: FastNoiseLite
+var _humidity: FastNoiseLite
+
+
+func _init(seed_of_world: int, floor_of_world: int = 0) -> void:
+	world_seed = seed_of_world
+	floor_index = floor_of_world
+	_continent = _noise(WildsSeed.Layer.CONTINENT, CONTINENT_FREQUENCY, 3)
+	_hills = _noise(WildsSeed.Layer.HILLS, HILL_FREQUENCY, 3)
+	_hilliness = _noise(WildsSeed.Layer.HILLINESS, HILLINESS_FREQUENCY, 1)
+	_mountain_mask = _noise(WildsSeed.Layer.MOUNTAIN_MASK, MOUNTAIN_MASK_FREQUENCY, 2)
+	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
+	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
+	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
+	rivers = WildsRivers.new(world_seed, floor_index, smooth_height)
+
+
+## Altura final do chão (com rio e lago escavados), em metros.
+func height_at(x: float, z: float) -> float:
+	var point: Vector2 = Vector2(x, z)
+	var detail: float = detail_height(x, z) * rivers.detail_share(point)
+
+	return rivers.carve(point, smooth_height(x, z) + detail)
+
+
+## Altura sem rios: barata, para o relevo distante do horizonte.
+func raw_height(x: float, z: float) -> float:
+	return smooth_height(x, z) + detail_height(x, z)
+
+
+## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
+func smooth_height(x: float, z: float) -> float:
+	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
+
+	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT
+
+
+func detail_height(x: float, z: float) -> float:
+	var hilliness: float = _hilliness.get_noise_2d(x, z) * 0.5 + 0.5
+	var hill_share: float = lerpf(FLAT_HILL_SHARE, 1.0, hilliness)
+	var fold: float = _mountain_ridges.get_noise_2d(x, z)
+	var ridge: float = 1.0 - sqrt(fold * fold + RIDGE_ROUNDING)
+	var peaks: float = (ridge * ridge - RIDGE_VALLEY_SHARE) * MOUNTAIN_RIDGE_HEIGHT
+
+	return _hills.get_noise_2d(x, z) * HILL_HEIGHT * hill_share + peaks * mountain_share(x, z)
+
+
+## 0 na planície, 1 no meio das montanhas.
+func mountain_share(x: float, z: float) -> float:
+	var mask: float = _mountain_mask.get_noise_2d(x, z)
+
+	return smoothstep(MOUNTAIN_MASK_RANGE.x, MOUNTAIN_MASK_RANGE.y, mask)
+
+
+## Nível da água sobre o ponto, ou WildsRivers.NO_WATER.
+func water_level_at(x: float, z: float) -> float:
+	return rivers.water_level(Vector2(x, z))
+
+
+## Tem água (rio ou lago) cobrindo o chão neste ponto.
+func is_water_at(x: float, z: float) -> bool:
+	return height_at(x, z) < water_level_at(x, z)
+
+
+## Normal do chão no ponto (comprimento 1).
+func normal_at(x: float, z: float) -> Vector3:
+	var rise_x: float = height_at(x + NORMAL_PROBE, z) - height_at(x - NORMAL_PROBE, z)
+	var rise_z: float = height_at(x, z + NORMAL_PROBE) - height_at(x, z - NORMAL_PROBE)
+
+	return Vector3(-rise_x, 2.0 * NORMAL_PROBE, -rise_z).normalized()
+
+
+## -1 (frio) a 1 (quente).
+func temperature_at(x: float, z: float) -> float:
+	return _temperature.get_noise_2d(x, z)
+
+
+## 0 campo aberto, 1 floresta fechada.
+func forest_share(x: float, z: float) -> float:
+	var humidity: float = _humidity.get_noise_2d(x, z)
+
+	return smoothstep(FOREST_HUMIDITY_RANGE.x, FOREST_HUMIDITY_RANGE.y, humidity)
+
+
+## 0 terra baixa, 1 planalto de pedra.
+func highland_share(x: float, z: float) -> float:
+	var mountain: float = mountain_share(x, z)
+
+	return smoothstep(HIGHLAND_MOUNTAIN_RANGE.x, HIGHLAND_MOUNTAIN_RANGE.y, mountain)
+
+
+func biome_at(x: float, z: float) -> Biome:
+	if highland_share(x, z) > 0.5:
+		return Biome.HIGHLAND
+
+	return Biome.FOREST if forest_share(x, z) > 0.5 else Biome.MEADOW
+
+
+func _noise(layer: WildsSeed.Layer, frequency: float, octaves: int) -> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+
+	noise.seed = WildsSeed.sub_seed(world_seed, floor_index, 0, 0, layer)
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = frequency
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = octaves
+
+	return noise

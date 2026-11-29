@@ -16,7 +16,7 @@ MODELS = {
         [
             "CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5",
             "Pine_1", "Pine_2", "Pine_3", "Bush_Common", "Bush_Common_Flowers",
-            "Flower_3_Group", "Flower_4_Group", "Grass_Common_Short", "Grass_Wispy_Short", "Rock_Medium_1",
+            "Flower_3_Group", "Flower_4_Group", "Grass_Common_Short", "Grass_Wispy_Short", "Rock_Medium_1", "Pebble_Round_1",
         ],
     ),
     VENDOR_DIR / "props" / "Exports" / "glTF": (
