@@ -126,6 +126,18 @@ func release() -> void:
 	_blast(target, energy, effect)
 
 
+## Desiste da carga (botão direito): os círculos apagam, nada dispara.
+func cancel() -> void:
+	if not is_charging:
+		return
+
+	is_charging = false
+	_charge_player.stop()
+	_effect.cancel()
+	_effect = null
+	fizzled.emit()
+
+
 ## Ponto no chão à frente do corpo, onde a magia cai.
 func aim_point() -> Vector3:
 	var forward: Vector3 = aim_from.global_basis.z
@@ -159,6 +171,9 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 		ground.keep_clear_radius = CASTER_SAFE_RADIUS
 		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
 		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
+		Destruction.release_unsupported(
+			target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self
+		)
 
 	for fire in get_tree().get_nodes_in_group(&"fire_grid"):
 		fire.keep_clear_of = self

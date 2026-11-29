@@ -3,9 +3,9 @@ extends CanvasLayer
 ## Roda de magias. Segurar `spell_wheel` (E) abre a roda no meio da tela, sem cursor: mexer o
 ## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
-## Carga cheia segurada fica esperando, só soltar dispara. Soltar o E sem clicar cancela. Um
-## toque curto no E continua sendo `interact` (montar na Mula, passagem secreta): a roda só abre
-## depois de OPEN_HOLD_SECONDS segurando.
+## Carga cheia segurada fica esperando, só soltar dispara; botão direito carregando desiste. Soltar
+## o E sem clicar cancela. Um toque curto no E continua sendo `interact` (montar na Mula, passagem
+## secreta): a roda só abre depois de OPEN_HOLD_SECONDS segurando.
 
 signal opened
 signal closed
@@ -13,6 +13,8 @@ signal spell_chosen(index: int)
 
 const WHEEL_ACTION: StringName = &"spell_wheel"
 const CAST_ACTION: StringName = &"attack_punch"
+## Botão direito carregando desiste da magia.
+const CANCEL_ACTION: StringName = &"attack_kick"
 const OPEN_HOLD_SECONDS: float = 0.15
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
 const AIM_DEAD_ZONE: float = 24.0
@@ -86,6 +88,10 @@ func _input(event: InputEvent) -> void:
 		release_cast()
 		get_viewport().set_input_as_handled()
 
+	if event.is_action_pressed(CANCEL_ACTION) and charging_spell != null:
+		cancel_cast()
+		get_viewport().set_input_as_handled()
+
 
 func press_wheel() -> void:
 	_is_wheel_held = true
@@ -136,6 +142,14 @@ func release_cast() -> void:
 
 	charging_spell = null
 	spell.call(&"release")
+
+
+## Botão direito carregando: a magia apaga sem disparar.
+func cancel_cast() -> void:
+	var spell: Node3D = charging_spell
+
+	charging_spell = null
+	spell.call(&"cancel")
 
 
 func _can_cast() -> bool:

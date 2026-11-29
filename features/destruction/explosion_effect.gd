@@ -17,7 +17,6 @@ const STRONG_RADIUS: float = 9.0
 const WEAK_PACE: float = 0.8
 const STRONG_PACE: float = 1.3
 ## Carga que ninguém explodiu some este tanto depois de completa.
-const CHARGE_GRACE_SECONDS: float = 0.6
 const CHARGE_FADE_SECONDS: float = 0.3
 const CHARGE_TURNS: float = 1.5
 ## Os círculos começam deste tanto do tamanho final e crescem com a carga.
@@ -80,7 +79,8 @@ static func blast_radius_of(energy: float) -> float:
 	return lerpf(WEAK_RADIUS, STRONG_RADIUS, strength_of(energy))
 
 
-## Círculos de runas crescendo e girando por seconds, com faíscas convergindo para o centro.
+## Círculos de runas crescendo e girando por seconds, com faíscas convergindo para o centro. Cheios,
+## ficam acesos esperando o disparo (ou cancel) pelo tempo que for.
 func play_charge(seconds: float) -> void:
 	if _has_blasted:
 		return
@@ -102,9 +102,6 @@ func play_charge(seconds: float) -> void:
 	_reveal_rune(_rune_middle, 0.3, seconds, -CHARGE_TURNS * 1.4)
 	_reveal_rune(_rune_top, 0.55, seconds, CHARGE_TURNS * 2.0)
 	_charge_tween.tween_property(_charge_glow, "light_energy", CHARGE_GLOW_ENERGY, seconds)
-	_charge_tween.chain().tween_interval(CHARGE_GRACE_SECONDS)
-	_charge_tween.chain().tween_method(_set_charge_fade, 1.0, 0.0, CHARGE_FADE_SECONDS)
-	_charge_tween.chain().tween_callback(queue_free)
 
 
 ## Clarão, bola de fogo, onda de choque, poeira e fumaça; o nó some quando a fumaça acaba.
@@ -243,3 +240,15 @@ func _set_instance_parameter(
 	value: float, instance: GeometryInstance3D, parameter: StringName
 ) -> void:
 	instance.set_instance_shader_parameter(parameter, value)
+
+
+## Magia cancelada: os círculos apagam e o nó some.
+func cancel() -> void:
+	var tween: Tween = create_tween()
+
+	if _charge_tween != null:
+		_charge_tween.kill()
+
+	_charge_sparks.emitting = false
+	tween.tween_method(_set_charge_fade, 1.0, 0.0, CHARGE_FADE_SECONDS)
+	tween.tween_callback(queue_free)

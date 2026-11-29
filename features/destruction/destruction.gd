@@ -116,6 +116,19 @@ static func find_pieces_in_reach(impact: Impact, world: World3D) -> Array[Breaka
 	return found
 
 
+## O chão afundou (cratera): o que estava preso em cima dele dentro de radius e perdeu todo o apoio
+## cai. Espera um quadro de física para a colisão nova do chão valer.
+static func release_unsupported(center: Vector3, radius: float, context: Node3D) -> void:
+	var world: World3D = context.get_world_3d()
+	var reach: Impact = Impact.new(center, Vector3.DOWN, radius, 0.0)
+
+	await context.get_tree().physics_frame
+
+	for piece in find_pieces_in_reach(reach, world):
+		if not piece.is_loose and not piece.rests_on_frozen_piece(world):
+			piece.break_free()
+
+
 ## 0 a 1: onde a energia cai entre um soco fraco e uma magia cheia (escala de ouvido, logarítmica).
 static func loudness_of(energy: float) -> float:
 	var span: float = log(LOUD_ENERGY / QUIET_ENERGY)

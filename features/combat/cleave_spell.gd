@@ -87,6 +87,16 @@ func begin_charge() -> void:
 	charge_started.emit()
 
 
+## Desiste da carga (botão direito): nada corta.
+func cancel() -> void:
+	if not is_charging:
+		return
+
+	is_charging = false
+	_charge_player.stop()
+	fizzled.emit()
+
+
 ## Solta a carga: curta demais apaga; senão o braço varre, a lâmina sai e o golpe acompanha.
 func release() -> void:
 	var energy: float = energy_for(charge_seconds)

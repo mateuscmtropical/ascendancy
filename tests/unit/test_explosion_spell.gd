@@ -116,6 +116,61 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	)
 
 
+func test_a_full_charge_held_long_waits_and_still_fires_on_release() -> void:
+	var spell: ExplosionSpell = _spell()
+
+	watch_signals(spell)
+	spell.begin_charge()
+	await wait_seconds(ExplosionSpell.FULL_CHARGE_SECONDS + 1.5)
+
+	assert_true(spell.is_charging, "a full charge held stays lit")
+	assert_true(is_instance_valid(spell._effect), "the circles do not fade away")
+
+	spell.release()
+
+	assert_signal_emitted(spell, "released")
+
+
+func test_cancel_puts_the_circles_out_and_fires_nothing() -> void:
+	var spell: ExplosionSpell = _spell()
+	var effect: ExplosionEffect
+
+	watch_signals(spell)
+	spell.begin_charge()
+	effect = spell._effect
+	await wait_seconds(0.5)
+	spell.cancel()
+	await wait_seconds(ExplosionEffect.CHARGE_FADE_SECONDS + 0.2)
+
+	assert_false(spell.is_charging)
+	assert_signal_emitted(spell, "fizzled")
+	assert_signal_not_emitted(spell, "released")
+	assert_false(is_instance_valid(effect), "the circles are gone")
+
+
+func test_a_floor_left_over_a_crater_falls_and_one_beside_it_stays() -> void:
+	var ground: BlastGround = BlastGround.new()
+	var material: ShaderMaterial = BreakablePiece.make_material(Color.GRAY, Color.DIM_GRAY)
+	var over: BreakablePiece = BreakablePiece.make_box(
+		Vector3(2.0, 0.3, 2.0), Destruction.Substance.STONE, material
+	)
+	var beside: BreakablePiece = BreakablePiece.make_box(
+		Vector3(2.0, 0.3, 2.0), Destruction.Substance.STONE, material
+	)
+
+	_stage.add_child(ground)
+	over.position = Vector3(0.0, 0.15, 0.0)
+	beside.position = Vector3(16.0, 0.15, 0.0)
+	_stage.add_child(over)
+	_stage.add_child(beside)
+	await wait_physics_frames(2)
+	ground.dig_crater(Vector3.ZERO, 4.0, 1.5)
+	await Destruction.release_unsupported(Vector3.ZERO, 12.0 + 6.0, _stage)
+
+	assert_true(over.is_loose, "the floor over the hole drops in")
+	assert_false(beside.is_loose, "the floor on firm ground stays")
+
+
 func _spell() -> ExplosionSpell:
 	var floor_body: StaticBody3D = StaticBody3D.new()
 	var floor_shape: CollisionShape3D = CollisionShape3D.new()
