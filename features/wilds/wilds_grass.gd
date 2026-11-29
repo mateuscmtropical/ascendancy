@@ -240,16 +240,20 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	var first: Vector2i = Vector2i(
 		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
 	)
+	var has_roads: bool = not chunk.roads.is_empty()
 
 	for index in SAMPLES_PER_TILE * SAMPLES_PER_TILE:
 		var sample: Vector2i = first + Vector2i(index % SAMPLES_PER_TILE, index / SAMPLES_PER_TILE)
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
 		var color: Color = chunk.colors[vertex]
 		var world: Vector2 = corner + Vector2(sample - first) * WildsChunk.CELL
-		var is_grassland: bool = color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT
+		var is_road: bool = has_roads and chunk.roads[vertex] > 0
+		var is_grassland: bool = (
+			color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT and not is_road
+		)
 
 		heights.append(chunk.heights[vertex])
-		colors.append(color)
+		colors.append(WildsChunkBuilder.MEADOW_GRASS if is_road else color)
 		accepts.append(int(is_grassland and not _is_town_ground(world)))
 
 	return {"heights": heights, "accepts": accepts, "colors": colors}

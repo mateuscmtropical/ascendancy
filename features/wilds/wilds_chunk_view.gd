@@ -87,12 +87,28 @@ func _ground_mesh() -> MeshInstance3D:
 	arrays[Mesh.ARRAY_NORMAL] = chunk.normals
 	arrays[Mesh.ARRAY_COLOR] = chunk.colors
 	arrays[Mesh.ARRAY_INDEX] = chunk.indices
+
+	if not chunk.roads.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV] = _road_uvs()
+
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, GROUND_MATERIAL)
 	instance.mesh = mesh
 	instance.name = "Ground"
 
 	return instance
+
+
+func _road_uvs() -> PackedVector2Array:
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var count: int = chunk.roads.size()
+
+	uvs.resize(count)
+
+	for vertex in count:
+		uvs[vertex] = Vector2(float(chunk.roads[vertex]), 0.0)
+
+	return uvs
 
 
 func _water_mesh() -> MeshInstance3D:

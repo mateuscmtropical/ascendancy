@@ -1,8 +1,8 @@
 shader_type spatial;
 
-// Chão do mundo gerado (cor em wilds_ground_color.gdshaderinc, pela cor do vértice).
-// O relevo distante usa o mesmo shader com um furo redondo onde ficam os pedaços de perto, e os
-// pedaços abrem furos retangulares onde um chão de cratera (WildsScars) toma o lugar deles.
+// Chão do mundo gerado (cor em wilds_ground_color.gdshaderinc, pela cor do vértice; UV.x = máscara de
+// estrada). O relevo distante usa o mesmo shader com um furo redondo onde ficam os pedaços de perto,
+// e os pedaços abrem furos retangulares onde um chão de cratera (WildsScars) toma o lugar deles.
 
 #include "res://art/shaders/wilds_ground_color.gdshaderinc"
 
@@ -14,11 +14,13 @@ uniform int cutout_count = 0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
+varying float road_mask;
 
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	road_mask = UV.x;
 }
 
 
@@ -35,6 +37,8 @@ bool is_cut_out(vec2 point) {
 
 
 void fragment() {
+	float camera_distance = length(world_position - CAMERA_POSITION_WORLD);
+
 	if (hole_radius > 0.0 && distance(world_position.xz, hole_center.xz) < hole_radius) {
 		discard;
 	}
@@ -43,7 +47,7 @@ void fragment() {
 		discard;
 	}
 
-	ALBEDO = wilds_ground_albedo(world_position, world_normal, COLOR);
+	ALBEDO = wilds_ground_albedo(world_position, world_normal, COLOR, road_mask, camera_distance);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;
 }
