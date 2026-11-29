@@ -215,10 +215,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var move_direction: Vector3 = (
 		_camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 	)
-	# Lançando magia os pés ficam plantados e o corpo vira para onde a câmera olha (a mira).
-	var facing: Vector3 = (
-		_camera_yaw.global_basis * Vector3.FORWARD if _caster.is_casting() else move_direction
-	)
+	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
+	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
 	var travel_stance: Stance = _choose_travel_stance(input_vector)
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
@@ -256,6 +254,20 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_apply_stance(stance)
 	_pace_stride(stance)
 	_sway_body(start_velocity, is_grounded, delta)
+
+
+## Passa às magias o ponto do meio da tela e devolve o rumo deitado até ele, para o corpo virar;
+## mira colada nos pés não dá rumo e vale o da câmera.
+func _aim_spells() -> Vector3:
+	var aim: Vector3 = _camera_yaw.aim_point()
+	var to_aim: Vector3 = Vector3(aim.x - global_position.x, 0.0, aim.z - global_position.z)
+
+	_caster.aim_at(aim)
+
+	if to_aim.length() < CleaveSpell.MIN_AIM_DISTANCE:
+		return _camera_yaw.global_basis * Vector3.FORWARD
+
+	return to_aim
 
 
 ## Sobe o corpo até o topo do degrau à frente, se o deslocamento horizontal motion bate numa
