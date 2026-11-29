@@ -2,15 +2,18 @@ class_name WildsChunkContent
 extends Node3D
 ## O que nasce em cima de um pedaço do mundo gerado: plantas, pedras e pináculos (um
 ## MultiMeshInstance3D por espécie e por peça do modelo) e, só perto do jogador, a colisão dos
-## troncos e pedras. Fica no canto do pedaço (chunk.origin()); as plantas vêm em coordenadas dele.
-## A fruta vem no modelo da planta, por isso chunk.fruit não é desenhado aqui.
+## troncos e pedras e a sombra das plantas altas (longe a sombra nem chega, e custa caro: cada
+## grupo entra em todas as cascatas do sol). Fica no canto do pedaço (chunk.origin()); as plantas
+## vêm em coordenadas dele. O chão miúdo já vem repartido em células de 16 m (WildsFlora), cada
+## uma um grupo que some sozinho perto da câmera. A fruta vem no modelo da planta, por isso
+## chunk.fruit não é desenhado aqui.
 
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
 enum Reach { GROUND, SHRUB, TREE }
 
 const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
-	WildsFlora.Kind.GRASS: "res://art/nature/Grass_Common_Short.gltf",
+	WildsFlora.Kind.GRASS: "res://art/wilds/grass_patch.gltf",
 	WildsFlora.Kind.GRASS_WISPY: "res://art/nature/Grass_Wispy_Short.gltf",
 	WildsFlora.Kind.FLOWER_SMALL: "res://art/nature/Flower_3_Group.gltf",
 	WildsFlora.Kind.FLOWER_TALL: "res://art/nature/Flower_4_Group.gltf",
@@ -34,6 +37,11 @@ const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
 	WildsFlora.Kind.SPIRE_TWIN: "res://art/wilds/spire_twin.gltf",
 	WildsFlora.Kind.SPIRE_STUB: "res://art/wilds/spire_stub.gltf",
 }
+## Espécie que troca o material do modelo: a moita do kit vem com folha vermelha de outono; no
+## mato aberto ela é verde (a vermelha fica para a moita florida e as frutinhas).
+const MATERIAL_BY_KIND: Dictionary[WildsFlora.Kind, Material] = {
+	WildsFlora.Kind.BUSH: preload("res://art/materials/wilds_bush_leaves.tres"),
+}
 ## Grupo de cada espécie que não é árvore.
 const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 	WildsFlora.Kind.GRASS: Reach.GROUND,
@@ -49,35 +57,27 @@ const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 }
 ## Distância (m) da câmera ao centro do grupo em que ele some.
 const RANGE_BY_REACH: Dictionary[Reach, float] = {
-	Reach.GROUND: 46.0,
-	Reach.SHRUB: 170.0,
-	Reach.TREE: 520.0,
+	Reach.GROUND: 40.0,
+	Reach.SHRUB: 120.0,
+	Reach.TREE: 320.0,
 }
-const SHADOW_BY_REACH: Dictionary[Reach, GeometryInstance3D.ShadowCastingSetting] = {
-	Reach.GROUND: GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-	Reach.SHRUB: GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
-	Reach.TREE: GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
-}
-## Células por lado do pedaço: o chão é cortado em grupos de 16 m para sumir perto da câmera
-## (o alcance conta do centro do grupo, não da planta mais próxima).
-const CELLS_BY_REACH: Dictionary[Reach, int] = {
-	Reach.GROUND: 4,
-	Reach.SHRUB: 1,
-	Reach.TREE: 1,
+## Grupos que fazem sombra quando o pedaço está perto (o chão nunca faz).
+const CASTS_SHADOW_BY_REACH: Dictionary[Reach, bool] = {
+	Reach.GROUND: false,
+	Reach.SHRUB: true,
+	Reach.TREE: true,
 }
 ## Folga do fim do alcance em que o grupo ainda aparece (evita piscar na borda).
 const RANGE_MARGIN: float = 6.0
 const OBSTACLE_HEIGHT: float = 4.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
-## Índices x e z da origem da planta dentro dos 12 números da transformação.
-const ORIGIN_X: int = 3
-const ORIGIN_Z: int = 11
 
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
 static var _meshes_by_kind: Dictionary[int, Array] = {}
 
 var _chunk: WildsChunk
 var _body: StaticBody3D
+var _shadow_casters: Array[MultiMeshInstance3D] = []
 
 
 static func build(chunk: WildsChunk) -> WildsChunkContent:
@@ -86,8 +86,8 @@ static func build(chunk: WildsChunk) -> WildsChunkContent:
 	content.name = "Content"
 	content._chunk = chunk
 
-	for kind: int in chunk.flora:
-		content._add_kind(kind, chunk.flora[kind])
+	for key: int in chunk.flora:
+		content._add_group(WildsFlora.kind_of(key), chunk.flora[key])
 
 	return content
 
@@ -117,10 +117,20 @@ static func reach_of(kind: WildsFlora.Kind) -> Reach:
 	return REACH_BY_KIND.get(kind, Reach.TREE)
 
 
-## Liga a colisão dos troncos, pedras e pináculos (anel perto do jogador) ou desliga.
+## Anel perto do jogador: liga a colisão dos troncos, pedras e pináculos e a sombra das plantas
+## altas; fora dele desliga as duas.
 func set_solid(is_solid: bool) -> void:
+	var shadow: GeometryInstance3D.ShadowCastingSetting = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if is_solid
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+
 	if is_solid == (_body != null):
 		return
+
+	for caster in _shadow_casters:
+		caster.cast_shadow = shadow
 
 	if not is_solid:
 		_body.queue_free()
@@ -141,49 +151,17 @@ func is_solid() -> bool:
 	return _body != null
 
 
-func _add_kind(kind: WildsFlora.Kind, transforms: PackedFloat32Array) -> void:
+func _add_group(kind: WildsFlora.Kind, transforms: PackedFloat32Array) -> void:
 	var reach: Reach = reach_of(kind)
-	var groups: Dictionary[int, PackedFloat32Array] = _split_into_cells(
-		transforms, CELLS_BY_REACH[reach]
-	)
+	var material: Material = MATERIAL_BY_KIND.get(kind)
 
-	for cell: int in groups:
-		_add_group(kind, reach, groups[cell])
-
-
-## Separa as plantas pela célula do pedaço em que caem (cells por lado).
-func _split_into_cells(
-	transforms: PackedFloat32Array, cells: int
-) -> Dictionary[int, PackedFloat32Array]:
-	var groups: Dictionary[int, PackedFloat32Array] = {}
-	var cell_size: float = WildsChunk.SIZE / cells
-	@warning_ignore("integer_division")
-	var plant_count: int = transforms.size() / FLOATS
-
-	if cells == 1:
-		groups[0] = transforms
-
-		return groups
-
-	for plant_index in plant_count:
-		var start: int = plant_index * FLOATS
-		var column: int = clampi(floori(transforms[start + ORIGIN_X] / cell_size), 0, cells - 1)
-		var row: int = clampi(floori(transforms[start + ORIGIN_Z] / cell_size), 0, cells - 1)
-		var cell: int = row * cells + column
-		var group: PackedFloat32Array = groups.get(cell, PackedFloat32Array())
-
-		group.append_array(transforms.slice(start, start + FLOATS))
-		groups[cell] = group
-
-	return groups
-
-
-func _add_group(kind: WildsFlora.Kind, reach: Reach, transforms: PackedFloat32Array) -> void:
 	for mesh: Mesh in meshes_of(kind):
-		_add_multimesh(mesh, reach, transforms)
+		_add_multimesh(mesh, reach, transforms, material)
 
 
-func _add_multimesh(mesh: Mesh, reach: Reach, transforms: PackedFloat32Array) -> void:
+func _add_multimesh(
+	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array, material: Material
+) -> void:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -193,10 +171,14 @@ func _add_multimesh(mesh: Mesh, reach: Reach, transforms: PackedFloat32Array) ->
 	multimesh.instance_count = transforms.size() / FLOATS
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
-	instance.cast_shadow = SHADOW_BY_REACH[reach]
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.visibility_range_end = RANGE_BY_REACH[reach]
 	instance.visibility_range_end_margin = RANGE_MARGIN
+	instance.material_override = material
 	add_child(instance)
+
+	if CASTS_SHADOW_BY_REACH[reach]:
+		_shadow_casters.append(instance)
 
 
 ## obstacle: x e z no pedaço, raio em y.

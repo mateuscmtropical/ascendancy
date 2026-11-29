@@ -17,6 +17,8 @@ var sink: float = 0.05
 ## Companheiras que nascem em volta (pináculos em grupo): até quantas e a que distância.
 var cluster_size: int = 0
 var cluster_reach: float = 0.0
+## Células por lado em que o pedaço reparte a espécie (o chão some perto da câmera por célula).
+var cells: int = 1
 ## WildsFlora.Fruit que a planta dá, ou -1. A fruta vem no próprio modelo (art/wilds).
 var fruit: int = -1
 
@@ -48,6 +50,12 @@ func on_slopes(flatness: float, sunk: float) -> WildsFloraRule:
 func in_clusters(size: int, reach: float) -> WildsFloraRule:
 	cluster_size = size
 	cluster_reach = reach
+
+	return self
+
+
+func in_cells(per_side: int) -> WildsFloraRule:
+	cells = per_side
 
 	return self
 
