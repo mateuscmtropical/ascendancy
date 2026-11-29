@@ -18,12 +18,14 @@ uniform vec3 root_color : source_color = vec3(0.09, 0.3, 0.07);
 uniform vec3 tip_color : source_color = vec3(0.42, 0.78, 0.16);
 uniform vec3 sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
-// Flores 1 a 4: margarida, azul, roxa e vermelha.
+// Flores 1 a 4: margarida, centáurea azul, violeta e papoula vermelha.
 uniform vec3 flower_color_a : source_color = vec3(1.0, 0.97, 0.88);
-uniform vec3 flower_color_b : source_color = vec3(0.13, 0.22, 0.88);
-uniform vec3 flower_color_c : source_color = vec3(0.5, 0.3, 0.9);
-uniform vec3 flower_color_d : source_color = vec3(0.92, 0.2, 0.16);
+uniform vec3 flower_color_b : source_color = vec3(0.13, 0.24, 0.9);
+uniform vec3 flower_color_c : source_color = vec3(0.52, 0.3, 0.9);
+uniform vec3 flower_color_d : source_color = vec3(0.96, 0.14, 0.09);
 uniform vec3 flower_center_color : source_color = vec3(1.0, 0.78, 0.2);
+uniform vec3 poppy_center_color : source_color = vec3(0.08, 0.04, 0.04);
+uniform float poppy_head_scale = 1.32;
 // Vento: direção no chão, metros por segundo das rajadas e quanto a ponta deita.
 uniform vec2 wind_direction = vec2(0.8, 0.6);
 uniform float wind_speed = 1.6;
@@ -102,7 +104,8 @@ void vertex() {
 	vec3 to_camera = normalize(camera_local - head_center);
 	vec3 head_right = normalize(cross(vec3(0.0, 1.0, 0.0), to_camera));
 	vec3 head_up = cross(to_camera, head_right);
-	vec3 petal = (VERTEX - head_center) * head_scale;
+	float is_poppy = step(3.5, round(INSTANCE_CUSTOM.w * 4.0));
+	vec3 petal = (VERTEX - head_center) * head_scale * mix(1.0, poppy_head_scale, is_poppy);
 	vec3 facing = head_center + head_right * petal.x + head_up * petal.z + to_camera * petal.y;
 
 	is_center = COLOR.g;
@@ -131,8 +134,12 @@ void fragment() {
 	float kind = round(flower_kind * 4.0);
 	vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
 
-	// Miolo amarelo só na margarida; nas outras, o centro é a própria cor mais escura.
-	flower = mix(flower, kind < 1.5 ? flower_center_color : flower * 0.45, is_center);
+	// Miolo amarelo na margarida, miolo escuro na papoula e tom mais fundo nas demais.
+	vec3 center_tint = kind < 1.5
+		? flower_center_color
+		: (kind > 3.5 ? poppy_center_color : flower * 0.45);
+
+	flower = mix(flower, center_tint, is_center);
 	blade *= tile_tint;
 	blade = mix(blade, dry_color * (0.7 + tip * 0.5), dryness);
 	ALBEDO = mix(blade, flower, is_head);
