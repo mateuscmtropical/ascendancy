@@ -5,7 +5,8 @@ extends CanvasLayer
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
 ## Carga cheia segurada fica esperando, só soltar dispara; botão direito carregando desiste. Soltar
 ## o E sem clicar cancela. Um toque curto no E continua sendo `interact` (montar na Mula, passagem
-## secreta): a roda só abre depois de OPEN_HOLD_SECONDS segurando.
+## secreta): a roda só abre depois de OPEN_HOLD_SECONDS segurando. Carregando uma magia mirada
+## (as que têm aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela.
 
 signal opened
 signal closed
@@ -27,6 +28,15 @@ const DIM_COLOR: Color = Color(0.06, 0.05, 0.1, 0.55)
 const LABEL_COLOR: Color = Color(1.0, 0.97, 0.9)
 const LABEL_SIZE: int = 26
 const POINTER_RADIUS: float = 7.0
+## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
+const CROSSHAIR_GAP: float = 5.0
+const CROSSHAIR_ARM: float = 9.0
+const CROSSHAIR_WIDTH: float = 2.0
+const CROSSHAIR_OUTLINE: float = 2.0
+const CROSSHAIR_DOT: float = 1.6
+const CROSSHAIR_COLOR: Color = Color(1.0, 0.97, 0.9, 0.95)
+const CROSSHAIR_OUTLINE_COLOR: Color = Color(0.17, 0.13, 0.21, 0.6)
+const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
 
 ## Magias da roda, na ordem em volta do relógio a partir do topo.
 @export var spells: Array[Node3D] = []
@@ -42,6 +52,7 @@ var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
 var _aim: Vector2 = Vector2.ZERO
 var _dial: Control = Control.new()
+var _crosshair: Control = Control.new()
 
 
 func _ready() -> void:
@@ -51,6 +62,11 @@ func _ready() -> void:
 	_dial.draw.connect(_draw_dial)
 	_dial.visible = false
 	add_child(_dial)
+	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair.draw.connect(_draw_crosshair)
+	_crosshair.visible = false
+	add_child(_crosshair)
 
 
 func _process(delta: float) -> void:
@@ -133,6 +149,7 @@ func press_cast() -> void:
 	_close()
 	charging_spell = spells[index]
 	charging_spell.call(&"begin_charge")
+	_crosshair.visible = charging_spell.has_method(&"aim_at")
 	spell_chosen.emit(index)
 
 
@@ -141,6 +158,7 @@ func release_cast() -> void:
 	var spell: Node3D = charging_spell
 
 	charging_spell = null
+	_crosshair.visible = false
 	spell.call(&"release")
 
 
@@ -149,6 +167,7 @@ func cancel_cast() -> void:
 	var spell: Node3D = charging_spell
 
 	charging_spell = null
+	_crosshair.visible = false
 	spell.call(&"cancel")
 
 
@@ -235,3 +254,22 @@ func _draw_slice(center: Vector2, index: int) -> void:
 		LABEL_SIZE,
 		LABEL_COLOR
 	)
+
+
+func _draw_crosshair() -> void:
+	var center: Vector2 = (_crosshair.size / 2.0).round()
+
+	for arm in CROSSHAIR_ARMS:
+		var start: Vector2 = center + arm * CROSSHAIR_GAP
+		var end: Vector2 = center + arm * (CROSSHAIR_GAP + CROSSHAIR_ARM)
+
+		_crosshair.draw_line(
+			start - arm,
+			end + arm,
+			CROSSHAIR_OUTLINE_COLOR,
+			CROSSHAIR_WIDTH + CROSSHAIR_OUTLINE * 2.0
+		)
+		_crosshair.draw_line(start, end, CROSSHAIR_COLOR, CROSSHAIR_WIDTH)
+
+	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
+	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)

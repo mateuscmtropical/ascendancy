@@ -1,0 +1,196 @@
+class_name Fireball
+extends Node3D
+## A bola de fogo da FireballSpell. Na mão cresce com a carga (set_charge); arremessada (launch) voa
+## reta, movida por script com um raio por passo de física, e explode no que tocar (mundo ou
+## quebrável) ou no fim do alcance: Impact em Destruction com a energia da carga, estouro curto e
+## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
+## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia. Antes de launch não
+## anda nem bate em nada (EffectPrewarm pode acender tudo). Apaga-se sozinha depois do estouro.
+
+signal exploded(impact: Impact)
+
+const HIT_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
+## Metros por segundo e até onde voa antes de estourar no ar.
+const SPEED: float = 40.0
+const MAX_RANGE: float = 120.0
+## Raio do estrago: a energia se espalha, então cresce com a raiz dela.
+const BASE_RADIUS: float = 1.0
+const RADIUS_PER_ROOT_ENERGY: float = 0.08
+## Raio da bola, da carga mínima à cheia, e o quad do disco em relação a ele.
+const MIN_BALL_RADIUS: float = 0.12
+const MAX_BALL_RADIUS: float = 0.42
+const ORB_QUAD_SHARE: float = 2.2
+const MIN_GLOW_ENERGY: float = 0.6
+const MAX_GLOW_ENERGY: float = 2.5
+const MIN_GLOW_RANGE: float = 2.0
+const MAX_GLOW_RANGE: float = 5.0
+## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
+const BURST_SIZE_SHARE: float = 2.0
+const BURST_START_SHARE: float = 0.55
+const BURST_SECONDS: float = 1.3
+const FLASH_SIZE_SHARE: float = 2.4
+const FLASH_SECONDS: float = 0.14
+const LIGHT_ENERGY: float = 8.0
+const LIGHT_RANGE_SHARE: float = 4.0
+const LIGHT_SECONDS: float = 0.5
+## O estouro sai um pouco para fora da superfície atingida, para não nascer metade enterrado.
+const BURST_LIFT_SHARE: float = 0.25
+## Cova no BlastGround: raio e fundura pelo raio do estrago; o queimado vai um pouco além.
+const CRATER_SHARE: float = 0.45
+const CRATER_DEPTH_SHARE: float = 0.12
+const SCORCH_SHARE: float = 0.9
+const SCORCH_AMOUNT: float = 0.8
+## Folga sem queimado em volta de quem lançou.
+const CASTER_SAFE_RADIUS: float = 1.5
+## O tranco nas câmeras é menor que o de uma explosão da mesma energia: o estouro é pequeno.
+const SHAKE_SHARE: float = 0.3
+const BOOM_SOUND: AudioStream = preload("res://art/audio/fireball_boom.tres")
+
+var energy: float = 0.0
+## Quem arremessou: fica fora do queimado.
+var caster: Node3D
+
+var _direction: Vector3 = Vector3.FORWARD
+var _travelled: float = 0.0
+var _has_exploded: bool = false
+
+@onready var _orb: MeshInstance3D = $Orb
+@onready var _glow: OmniLight3D = $Glow
+@onready var _flames: GPUParticles3D = $Flames
+@onready var _burst: Node3D = $Burst
+@onready var _fire: MeshInstance3D = $Burst/Fire
+@onready var _flash: MeshInstance3D = $Burst/Flash
+@onready var _sparks: GPUParticles3D = $Burst/Sparks
+@onready var _light: OmniLight3D = $Burst/Light
+
+
+func _ready() -> void:
+	set_physics_process(false)
+	set_charge(0.0)
+
+
+## Anda um passo e testa o caminho dele com um raio: o que tocar explode a bola ali.
+func _physics_process(delta: float) -> void:
+	var step: float = SPEED * delta
+	var from: Vector3 = global_position
+	var to: Vector3 = from + _direction * step
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, HIT_MASK)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+
+	if not hit.is_empty():
+		explode(hit.position, hit.normal, hit.collider)
+
+		return
+
+	global_position = to
+	_travelled += step
+
+	if _travelled >= MAX_RANGE:
+		explode(to, -_direction, null)
+
+
+## Raio do estrago dessa energia.
+static func radius_for(blast_energy: float) -> float:
+	return BASE_RADIUS + sqrt(blast_energy) * RADIUS_PER_ROOT_ENERGY
+
+
+## Raio da bola na mão com a carga de 0 a 1.
+static func ball_radius_for(charge_ratio: float) -> float:
+	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, sqrt(clampf(charge_ratio, 0.0, 1.0)))
+
+
+## Tamanho e brilho da bola na mão pela carga (0 a 1).
+func set_charge(charge_ratio: float) -> void:
+	var radius: float = ball_radius_for(charge_ratio)
+	var flame_process: ParticleProcessMaterial = _flames.process_material
+
+	_orb.scale = Vector3.ONE * radius * ORB_QUAD_SHARE
+	_glow.light_energy = lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio)
+	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
+	flame_process.emission_sphere_radius = radius * 0.6
+	flame_process.scale_min = radius * 0.9
+	flame_process.scale_max = radius * 1.6
+
+
+## Solta a bola rumo a direction com a energia da carga; daí em diante ela voa sozinha.
+func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
+	_direction = direction.normalized()
+	energy = launch_energy
+	caster = thrower
+	set_physics_process(true)
+
+
+## Estoura em point (normal = para fora da superfície atingida; collider = o que foi atingido, ou
+## null no ar). Chamar no passo de física.
+func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
+	var radius: float = radius_for(energy)
+	var impact: Impact = Impact.new(point, _direction, radius, energy)
+
+	if _has_exploded:
+		return
+
+	_has_exploded = true
+	set_physics_process(false)
+	global_position = point
+	Destruction.strike(impact, self)
+	Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
+	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)
+	_mark_ground(collider, point, radius)
+	_play_burst(radius, normal)
+	exploded.emit(impact)
+
+
+## Cova chamuscada no chão de cratera, se foi nele que a bola bateu.
+func _mark_ground(collider: Object, point: Vector3, radius: float) -> void:
+	var body: Node = collider as Node
+	var ground: BlastGround = body.get_parent() as BlastGround if body != null else null
+
+	if ground == null:
+		return
+
+	ground.keep_clear_of = caster
+	ground.keep_clear_radius = CASTER_SAFE_RADIUS
+	ground.dig_crater(point, radius * CRATER_SHARE, radius * CRATER_DEPTH_SHARE)
+	ground.scorch(point, radius * SCORCH_SHARE, SCORCH_AMOUNT)
+	Destruction.release_unsupported(point, radius * CRATER_SHARE * BlastGround.RIM_REACH, self)
+
+
+func _play_burst(radius: float, normal: Vector3) -> void:
+	var size: float = radius * BURST_SIZE_SHARE
+	var tween: Tween = create_tween().set_parallel(true)
+
+	_orb.visible = false
+	_glow.visible = false
+	_flames.emitting = false
+	_burst.visible = true
+	_burst.global_position = global_position + normal * size * BURST_LIFT_SHARE
+	_fire.scale = Vector3.ONE * size * BURST_START_SHARE
+	_flash.scale = Vector3.ONE * radius * FLASH_SIZE_SHARE
+	_light.omni_range = radius * LIGHT_RANGE_SHARE
+	_light.light_energy = LIGHT_ENERGY
+	_sparks.restart()
+
+	(
+		tween
+		. tween_property(_fire, "scale", Vector3.ONE * size, BURST_SECONDS * 0.4)
+		. set_trans(Tween.TRANS_EXPO)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tween.tween_method(_set_fire.bind(&"age"), 0.0, 1.0, BURST_SECONDS)
+	(
+		tween
+		. tween_method(_set_fire.bind(&"frame_progress"), 0.0, 1.0, BURST_SECONDS)
+		. set_trans(Tween.TRANS_SINE)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
+	tween.tween_property(_light, "light_energy", 0.0, LIGHT_SECONDS)
+	tween.chain().tween_callback(queue_free)
+
+
+func _set_fire(value: float, parameter: StringName) -> void:
+	_fire.set_instance_shader_parameter(parameter, value)
+
+
+func _set_flash(strength: float) -> void:
+	_flash.set_instance_shader_parameter(&"strength", strength)

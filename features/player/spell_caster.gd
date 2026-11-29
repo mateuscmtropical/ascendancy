@@ -3,9 +3,11 @@ extends Node
 ## Põe o corpo do jogador nos gestos das magias de carga (tools_src/build_combat_animations.py,
 ## CAST_CLIPS): a carga leva da guarda à pose armada, um laço a segura tremendo, e soltar dispara
 ## o gesto, que chega ao golpe no instante em que a magia sai (o silêncio da explosão, a varrida
-## do corte). O jogador não anda lançando (PlayerController planta os pés e vira para a mira),
-## então o corpo todo entra no clipe; se ainda desliza ou cai, só o tronco (UpperBodyOverlay).
-## Ouve os sinais das magias; não lê teclado.
+## do corte, o empurrão da bola de fogo). O jogador não anda lançando (PlayerController planta os
+## pés e vira para a mira), então o corpo todo entra no clipe; se ainda desliza ou cai, só o tronco
+## (UpperBodyOverlay).
+## Ouve os sinais das magias; não lê teclado. Repassa às magias miradas o ponto da mira (aim_at),
+## que o controlador do jogador tira da câmera.
 
 enum Phase { IDLE, CHARGE, RELEASE }
 
@@ -31,11 +33,21 @@ const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge_seconds": 1.5,
 	&"release_seconds": 0.95,
 }
+## Primeira versão da bola de fogo: o gesto da explosão (as mãos erguidas seguram a bola por cima
+## da cabeça e o empurrão dos dois braços a arremessa), com a carga mais curta da bola.
+const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
+	&"charge": &"combat/Cast_Explosion_Charge",
+	&"hold": &"combat/Cast_Explosion_Hold",
+	&"release": &"combat/Cast_Explosion_Release",
+	&"charge_seconds": FireballSpell.FULL_CHARGE_SECONDS,
+	&"release_seconds": 1.15,
+}
 
 @export var body: CharacterBody3D
 @export var model: CharacterModel
 @export var explosion_spell: ExplosionSpell
 @export var cleave_spell: CleaveSpell
+@export var fireball_spell: FireballSpell
 
 var _phase: Phase = Phase.IDLE
 var _gesture: Dictionary[StringName, Variant] = EXPLOSION_GESTURE
@@ -51,6 +63,7 @@ func _ready() -> void:
 	set_physics_process(false)
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
+	_listen_to(fireball_spell, FIREBALL_GESTURE)
 
 
 func _physics_process(delta: float) -> void:
@@ -66,6 +79,12 @@ func _physics_process(delta: float) -> void:
 
 func is_casting() -> bool:
 	return _phase != Phase.IDLE
+
+
+## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão.
+func aim_at(point: Vector3) -> void:
+	cleave_spell.aim_at(point)
+	fireball_spell.aim_at(point)
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
