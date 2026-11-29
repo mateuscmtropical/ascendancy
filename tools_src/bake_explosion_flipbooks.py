@@ -9,9 +9,10 @@ Uso (Blender 5.x):
 --preview=sim simula tudo e grava só uns oito quadros espalhados, inteiros e lado a lado, em
 <pasta do cache>/<nome>_previa.png (para afinar a simulação sem esperar o atlas).
 
-Sem nomes, assa todos: fireball (bola de fogo que esfria em fumaça), cap (miolo do chapéu do
-cogumelo: coluna que espalha debaixo de um teto, em loop), stem (coluna subindo, em loop), dust
-(novelo de poeira rente ao chão) e smoke (novelo de fumaça quente fervendo no lugar, em loop). Saída em art/vfx/flipbooks/<nome>.png.
+Sem nomes, assa todos: fireball (bola de fogo que esfria em fumaça), stem (coluna subindo, em
+loop), dust (novelo de poeira rente ao chão) e smoke (novelo de fumaça quente fervendo no lugar,
+em loop; é ele que veste o chapéu do cogumelo, ver features/destruction/cap_puff_layout.gd).
+Saída em art/vfx/flipbooks/<nome>.png, já sem o grão do render (tools_src/flipbook_denoise.py).
 
 Cada atlas é um mapa de dados, não uma imagem pronta (a cor vem de gradiente no jogo, em
 art/shaders/flipbook_smoke.gdshader):
@@ -31,6 +32,10 @@ import time
 
 import bpy
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from flipbook_denoise import denoise_atlas  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_FOLDER = os.path.join(REPO, "art", "vfx", "flipbooks")
@@ -68,18 +73,6 @@ SPECS = {
         density=7.0,
         gravity=5.0,
         build="build_fireball",
-    ),
-    "cap": dict(
-        domain=(12.0, 12.0, 6.0),
-        resolution=176,
-        cell=384,
-        first=70,
-        step=1.0,
-        loop=28,
-        heat=True,
-        density=9.0,
-        gravity=30.0,
-        build="build_cap",
     ),
     "stem": dict(
         domain=(5.0, 5.0, 10.0),
@@ -283,45 +276,6 @@ def build_fireball(spec, cache_folder, frame_end):
         emit_between(burst, 1, 6)
 
     add_turbulence(center, 4.0, 0.7, 0.4)
-
-    return domain_object
-
-
-def build_cap(spec, cache_folder, frame_end):
-    """Chapéu do cogumelo parado no lugar, para tocar em loop: a mesma coluna quente de
-    build_stem, mas num domínio largo de teto fechado. O gás bate no teto, espalha para os lados
-    e enrola na beirada antes de sair pelas laterais abertas."""
-    domain_object = add_domain(
-        spec,
-        cache_folder,
-        frame_end,
-        alpha=0.05,
-        beta=0.9,
-        vorticity=0.4,
-        burning_rate=0.5,
-        flame_smoke=1.6,
-        flame_max_temp=2.0,
-        time_scale=1.0,
-        use_collision_border_top=True,
-        use_dissolve_smoke=True,
-        dissolve_speed=45,
-        use_dissolve_smoke_log=False,
-    )
-
-    add_flow(
-        add_sphere(0.8, (0.0, 0.0, 0.6), (1.0, 1.0, 0.6)),
-        "BOTH",
-        density=1.0,
-        fuel_amount=0.8,
-        temperature=1.8,
-        use_initial_velocity=True,
-        velocity_coord=(0.0, 0.0, 2.0),
-        use_texture=True,
-        noise_texture=add_noise_texture("JetNoise", 0.35),
-        texture_size=1.0,
-        texture_offset=NOISE_SEED_OFFSET[1],
-    )
-    add_turbulence((0.0, 0.0, 4.0), 0.8, 1.0, 0.5)
 
     return domain_object
 
@@ -748,7 +702,8 @@ def bake_element(name, quality, work_root, keeps_cache, preview_frames):
     frames = [fade_borders(frame, name != "stem") for frame in frames]
 
     normalizers = (percentile_of(frames, 0, 99.5), percentile_of(frames, 1, 99.8))
-    atlas = pack_atlas(frames, cell, normalizers)
+    # O Cycles sai com poucas amostras: o grão some aqui, quadro a quadro.
+    atlas = denoise_atlas(pack_atlas(frames, cell, normalizers))
     output = os.path.join(OUTPUT_FOLDER, name + ".png")
 
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
