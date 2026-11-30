@@ -13,6 +13,7 @@ EXTRA_ARGUMENTS=("${@:3}")
 FPS="${RECORD_FPS:-30}"  # 60 dá câmera lenta limpa na edição (tools_src/cut_marketing_trailer.py)
 NOISE='Unreferenced static|string_name.cpp|leaked|RID alloc|Pages in use|paged_allocator|instance_notify|ObjectDB|still in use|Thread object|wait_to_finish|thread.cpp|resource.cpp|object.cpp|utilities.cpp|user://'
 
+if [ -z "${RECORD_SKIP_CHECK:-}" ]; then
 timeout 300 "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
 
 # Sem sincronia com o relógio (--fixed-fps), o roteiro inteiro roda em segundos no headless.
@@ -22,6 +23,7 @@ if echo "$headless_log" | grep -vE "$NOISE" | grep -qE "ERROR|SCRIPT ERROR|Parse
 	echo "$headless_log" | grep -vE "$NOISE"
 	echo "headless check failed; not opening a window" >&2
 	exit 1
+fi
 fi
 
 cat > override.cfg <<'CFG'
@@ -43,5 +45,5 @@ movie_writer/mjpeg_quality=1.0
 CFG
 trap 'rm -f override.cfg' EXIT
 
-timeout 1800 "$GODOT" --path . --screen 0 --fixed-fps "$FPS" --write-movie "$OUTPUT" "$SCENE" -- "${EXTRA_ARGUMENTS[@]}" 2>&1 | grep -E "ERROR|Movie" | grep -vE "$NOISE" || true
+timeout "${RECORD_TIMEOUT:-1800}" "$GODOT" --path . --screen 0 --fixed-fps "$FPS" --write-movie "$OUTPUT" "$SCENE" -- "${EXTRA_ARGUMENTS[@]}" 2>&1 | grep -E "ERROR|Movie|^QA " | grep -vE "$NOISE" || true
 ls -la "$OUTPUT"
