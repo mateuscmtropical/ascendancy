@@ -69,8 +69,11 @@ uniform float fire_bands = 4.0;
 uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
 // Névoa própria, mais rala que a da cena: a nuvem é enorme e a névoa normal comia metade dela a
 // 400 m, deixando tudo lavado.
-uniform float haze_density = 0.0003;
+uniform float haze_density = 0.00015;
 uniform vec3 haze_color : source_color = vec3(0.8, 0.87, 0.95);
+// Quanto a luz do céu (ambiente, azul) clareia a fumaça: menos que 1 deixa o lado sem sol escuro
+// e quente contra o céu claro, em vez de lilás lavado; o sol direto não muda.
+uniform float sky_light_share : hint_range(0.0, 1.0) = 1.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 instance uniform float age = 0.0;
@@ -229,7 +232,8 @@ void fragment() {
 	ALBEDO = smoke * (1.0 - fire) * mix(underside_shade, 1.0, crown);
 	EMISSION = flame * fire * fire_energy;
 	AO = mix(1.0, mix(0.3, 1.0, banded(lit_from_top, light_bands)), relief_depth)
-			* mix(underside_shade, 1.0, crown);
+			* mix(underside_shade, 1.0, crown)
+			* sky_light_share;
 	FOG = vec4(haze_color, haze);
 	ALPHA = clamp(max(cover * density, fire * body), 0.0, 1.0)
 			* fade

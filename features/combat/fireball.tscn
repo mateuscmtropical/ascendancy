@@ -131,6 +131,121 @@ scale_max = 1.8
 scale_curve = SubResource("shrink")
 color_ramp = SubResource("fade")
 
+[sub_resource type="Gradient" id="smoke_puff_gradient"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="smoke_puff_texture"]
+gradient = SubResource("smoke_puff_gradient")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="smoke_material"]
+render_priority = 0
+transparency = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 1
+specular_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.3, 0.22, 0.26, 0.7)
+albedo_texture = SubResource("smoke_puff_texture")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+proximity_fade_enabled = true
+proximity_fade_distance = 0.8
+
+[sub_resource type="QuadMesh" id="smoke_mesh"]
+material = SubResource("smoke_material")
+
+[sub_resource type="Curve" id="grow_curve"]
+_data = [Vector2(0, 0.35), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="grow"]
+curve = SubResource("grow_curve")
+
+[sub_resource type="Gradient" id="smoke_fade_gradient"]
+offsets = PackedFloat32Array(0, 0.12, 0.5, 1)
+colors = PackedColorArray(0.55, 0.32, 0.22, 0, 0.42, 0.3, 0.3, 1, 0.34, 0.28, 0.32, 0.7, 0.4, 0.36, 0.42, 0)
+
+[sub_resource type="GradientTexture1D" id="smoke_fade"]
+gradient = SubResource("smoke_fade_gradient")
+
+[sub_resource type="Gradient" id="ember_fade_gradient"]
+offsets = PackedFloat32Array(0, 0.1, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 0.8, 0.6, 0.8, 1, 0.5, 0.3, 0)
+
+[sub_resource type="GradientTexture1D" id="ember_fade"]
+gradient = SubResource("ember_fade_gradient")
+
+[sub_resource type="ParticleProcessMaterial" id="trail_ember_process"]
+emission_shape = 1
+emission_sphere_radius = 0.08
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.6
+gravity = Vector3(0, -1.5, 0)
+damping_min = 0.5
+damping_max = 1.0
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+scale_min = 0.015
+scale_max = 0.04
+scale_curve = SubResource("shrink")
+color_ramp = SubResource("ember_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="burst_ember_process"]
+resource_local_to_scene = true
+emission_shape = 1
+emission_sphere_radius = 0.6
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 1.0
+initial_velocity_max = 4.5
+gravity = Vector3(0, 0.8, 0)
+damping_min = 0.8
+damping_max = 1.6
+turbulence_enabled = true
+turbulence_noise_strength = 1.2
+turbulence_noise_scale = 1.6
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.2
+scale_min = 0.03
+scale_max = 0.07
+scale_curve = SubResource("shrink")
+color_ramp = SubResource("ember_fade")
+
+[sub_resource type="ParticleProcessMaterial" id="smoke_process"]
+resource_local_to_scene = true
+emission_shape = 1
+emission_sphere_radius = 0.6
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+spread = 50.0
+initial_velocity_min = 0.6
+initial_velocity_max = 1.8
+angular_velocity_min = -25.0
+angular_velocity_max = 25.0
+gravity = Vector3(0, 0.9, 0)
+damping_min = 0.4
+damping_max = 0.8
+scale_min = 1.0
+scale_max = 1.8
+scale_curve = SubResource("grow")
+color_ramp = SubResource("smoke_fade")
+
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
 
@@ -151,6 +266,15 @@ visibility_aabb = AABB(-3, -3, -60, 6, 6, 120)
 local_coords = false
 process_material = SubResource("flame_process")
 draw_pass_1 = SubResource("flame_mesh")
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 32
+lifetime = 1.0
+visibility_aabb = AABB(-3, -3, -60, 6, 6, 120)
+local_coords = false
+process_material = SubResource("trail_ember_process")
+draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Burst" type="Node3D" parent="."]
 visible = false
@@ -184,6 +308,26 @@ explosiveness = 1.0
 visibility_aabb = AABB(-12, -8, -12, 24, 16, 24)
 process_material = SubResource("spark_process")
 draw_pass_1 = SubResource("spark_mesh")
+
+[node name="Embers" type="GPUParticles3D" parent="Burst"]
+emitting = false
+amount = 36
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.85
+visibility_aabb = AABB(-10, -4, -10, 20, 16, 20)
+process_material = SubResource("burst_ember_process")
+draw_pass_1 = SubResource("spark_mesh")
+
+[node name="Smoke" type="GPUParticles3D" parent="Burst"]
+emitting = false
+amount = 10
+lifetime = 3.2
+one_shot = true
+explosiveness = 0.7
+visibility_aabb = AABB(-10, -4, -10, 20, 18, 20)
+process_material = SubResource("smoke_process")
+draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Light" type="OmniLight3D" parent="Burst"]
 light_color = Color(1, 0.62, 0.3, 1)

@@ -15,7 +15,11 @@ em orquestra heroica épica.
   (`compose_nature_sounds.py`, os sites CC0 estavam bloqueados na nuvem). Passos por chão já
   existiam (chão do mundo gerado = grama). Trilha também no `--wilds` (`world_audio.tscn`).
   Falta ouvir no Windows e ajustar volumes.
-- [ ] Magias: rastros, faíscas, brasas, clarão, chão queimado, tremor; cogumelo sem névoa pálida.
+- [x] Magias (`feat/magias-detalhe`): bola de fogo com brasas no rastro, brasas e fumaça depois
+  do estouro e mancha de carvão com brasa em parede/calçada (`ScorchMark`); corte treme a câmera
+  em cada coisa que cruza; pedras da explosão puxam rastro de fumaça (sub-emissor); cogumelo menos
+  lavado (`sky_light_share`, mais denso, gradiente final mais quente). Clarão, faíscas e tremor
+  pela carga já existiam (#109).
 - [x] Vida no mundo, parte 1 (`features/life/`, `WorldLife`): borboletas de dia, revoadas em V
   cruzando o céu, folhas e pétalas caindo das copas mais perto (vila e mundo gerado).
 - [ ] Vida no mundo, parte 2: capim que abre em volta do jogador (esperar `feat/flores-detalhe`,
@@ -37,3 +41,7 @@ em orquestra heroica épica.
   com o corte). Item 1 em `feat/som-vivo`: vento, riacho e lago 3D, 8 cantos de pássaro, 3 de
   coruja, acorde orquestral na explosão máxima (406 testes). Prints no Linux (llvmpipe) levam
   mais de 10 min no mundo gerado: flores sem conferência visual. Próximo: item 2 (magias).
+- 2026-11-29 23:30 UTC (rotina na nuvem 3/4): nenhum ramo solto (todos com PR mesclado). Item 2 em
+  `feat/magias-detalhe` (ver fila). Prints no Linux com Xvfb + lavapipe funcionam para palcos
+  pequenos (`blast_shots` ~1 min): cogumelo conferido antes/depois aos 16 s. Próximo: gestos
+  (item 4) e vida no mundo parte 2.

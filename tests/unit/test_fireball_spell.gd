@@ -14,6 +14,12 @@ func before_each() -> void:
 	add_child_autofree(_stage)
 
 
+func after_each() -> void:
+	for mark in get_tree().get_nodes_in_group(ScorchMark.GROUP):
+		mark.remove_from_group(ScorchMark.GROUP)
+		mark.free()
+
+
 func test_longer_charge_burns_harder_up_to_the_full_charge() -> void:
 	var tap: float = FireballSpell.energy_for(0.0)
 	var half: float = FireballSpell.energy_for(FireballSpell.FULL_CHARGE_SECONDS / 2.0)

@@ -4,8 +4,10 @@ extends Node3D
 ## reta, movida por script com um raio por passo de física, e explode no que tocar (mundo ou
 ## quebrável) ou no fim do alcance: Impact em Destruction com a energia da carga, estouro curto e
 ## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
-## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia. Antes de launch não
-## anda nem bate em nada (EffectPrewarm pode acender tudo). Apaga-se sozinha depois do estouro.
+## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia; em qualquer outra
+## superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No voo solta brasas que ficam
+## no rastro; o estouro deixa brasas subindo e fumaça. Antes de launch não anda nem bate em nada
+## (EffectPrewarm pode acender tudo). Apaga-se sozinha quando a última brasa e a fumaça somem.
 
 signal exploded(impact: Impact)
 
@@ -47,6 +49,12 @@ const SCORCH_AMOUNT: float = 0.8
 const CASTER_SAFE_RADIUS: float = 1.5
 ## O tranco nas câmeras é menor que o de uma explosão da mesma energia: o estouro é pequeno.
 const SHAKE_SHARE: float = 0.3
+## Brasas e fumaça que ficam depois do estouro: onde nascem e o tamanho, pelo raio do estrago, e
+## quanto a bola ainda vive para elas terminarem.
+const EMBER_SPREAD_SHARE: float = 0.4
+const SMOKE_SPREAD_SHARE: float = 0.3
+const SMOKE_SIZE_SHARE: float = 0.7
+const LINGER_SECONDS: float = 3.4
 const BOOM_SOUND: AudioStream = preload("res://art/audio/fireball_boom.tres")
 
 var energy: float = 0.0
@@ -60,11 +68,14 @@ var _has_exploded: bool = false
 @onready var _orb: MeshInstance3D = $Orb
 @onready var _glow: OmniLight3D = $Glow
 @onready var _flames: GPUParticles3D = $Flames
+@onready var _trail_embers: GPUParticles3D = $Embers
 @onready var _burst: Node3D = $Burst
 @onready var _fire: MeshInstance3D = $Burst/Fire
 @onready var _flash: MeshInstance3D = $Burst/Flash
 @onready var _blobs: GPUParticles3D = $Burst/Blobs
 @onready var _sparks: GPUParticles3D = $Burst/Sparks
+@onready var _burst_embers: GPUParticles3D = $Burst/Embers
+@onready var _smoke: GPUParticles3D = $Burst/Smoke
 @onready var _light: OmniLight3D = $Burst/Light
 
 
@@ -121,6 +132,7 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	_direction = direction.normalized()
 	energy = launch_energy
 	caster = thrower
+	_trail_embers.emitting = true
 	set_physics_process(true)
 
 
@@ -139,17 +151,23 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	Destruction.strike(impact, self)
 	Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
 	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)
-	_mark_ground(collider, point, radius)
+	_mark_surface(collider, point, normal, radius)
 	_play_burst(radius, normal)
 	exploded.emit(impact)
 
 
-## Cova chamuscada no chão de cratera, se foi nele que a bola bateu.
-func _mark_ground(collider: Object, point: Vector3, radius: float) -> void:
+## Cova chamuscada no chão de cratera, se foi nele que a bola bateu; noutra superfície, mancha de
+## queimado. No ar não marca nada.
+func _mark_surface(collider: Object, point: Vector3, normal: Vector3, radius: float) -> void:
 	var body: Node = collider as Node
 	var ground: BlastGround = body.get_parent() as BlastGround if body != null else null
 
+	if body == null:
+		return
+
 	if ground == null:
+		ScorchMark.place(get_tree().root, point, normal, radius)
+
 		return
 
 	ground.keep_clear_of = caster
@@ -162,11 +180,14 @@ func _mark_ground(collider: Object, point: Vector3, radius: float) -> void:
 func _play_burst(radius: float, normal: Vector3) -> void:
 	var size: float = radius * BURST_SIZE_SHARE
 	var blob_process: ParticleProcessMaterial = _blobs.process_material
+	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
+	var smoke_process: ParticleProcessMaterial = _smoke.process_material
 	var tween: Tween = create_tween().set_parallel(true)
 
 	_orb.visible = false
 	_glow.visible = false
 	_flames.emitting = false
+	_trail_embers.emitting = false
 	_burst.visible = true
 	_burst.global_position = global_position + normal * size * BURST_LIFT_SHARE
 	_fire.scale = Vector3.ONE * size * BURST_START_SHARE
@@ -176,8 +197,14 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	blob_process.emission_sphere_radius = radius * BLOB_SPREAD_SHARE
 	blob_process.scale_min = radius * BLOB_SIZE_SHARE
 	blob_process.scale_max = radius * BLOB_SIZE_SHARE * 1.8
+	ember_process.emission_sphere_radius = radius * EMBER_SPREAD_SHARE
+	smoke_process.emission_sphere_radius = radius * SMOKE_SPREAD_SHARE
+	smoke_process.scale_min = radius * SMOKE_SIZE_SHARE
+	smoke_process.scale_max = radius * SMOKE_SIZE_SHARE * 1.8
 	_blobs.restart()
 	_sparks.restart()
+	_burst_embers.restart()
+	_smoke.restart()
 
 	(
 		tween
@@ -194,6 +221,7 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	)
 	tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
 	tween.tween_property(_light, "light_energy", 0.0, LIGHT_SECONDS)
+	tween.tween_interval(LINGER_SECONDS)
 	tween.chain().tween_callback(queue_free)
 
 

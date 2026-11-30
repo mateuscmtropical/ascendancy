@@ -49,8 +49,13 @@ func test_one_detonation_stays_inside_the_particle_budget() -> void:
 	add_child_autofree(cloud)
 	cloud.play(FULL)
 
+	# O rastro das pedras (novelos pequenos) tem teto próprio: BlastDebris.TRAIL_BUDGET.
 	for emitter: GPUParticles3D in cloud.find_children("*", "GPUParticles3D", true, false):
-		particle_count += emitter.amount if emitter.draw_pass_1 is QuadMesh else 0
+		var is_big_puff: bool = (
+			emitter.draw_pass_1 is QuadMesh and not emitter.get_parent() is BlastDebris
+		)
+
+		particle_count += emitter.amount if is_big_puff else 0
 
 	assert_true(cloud.visible)
 	assert_between(particle_count + CapPuffLayout.PUFFS, 1, PARTICLE_BUDGET)
