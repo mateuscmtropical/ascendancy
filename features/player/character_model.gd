@@ -30,6 +30,12 @@ const ANIMATION_STEP_BY_DISTANCE: Array[Vector2] = [
 	Vector2(35.0, 1.0 / 30.0),
 	Vector2(HIDE_DISTANCE + HIDE_FADE_MARGIN, 1.0 / 15.0),
 ]
+## Descansos de pé em que o corpo faz trejeitos (BodyAccents): conversa, banco e o Saci têm
+## gestos próprios no clipe.
+const FIDGET_ANIMATIONS: Dictionary[StringName, bool] = {
+	&"ual1/Idle": true,
+	&"ual2/Idle_FoldArms": true,
+}
 
 @export var body_scene: PackedScene
 @export var hair_color: Color = Color("4a3426")
@@ -37,6 +43,11 @@ const ANIMATION_STEP_BY_DISTANCE: Array[Vector2] = [
 @export var start_offset_seconds: float = 0.0
 ## Moradores: animação, rosto e corpo perdem detalhe com a distância. O jogador fica sempre cheio.
 @export var uses_distance_detail: bool = false
+## Trejeitos parado: semente (cada morador no seu ritmo), espera até o primeiro e entre um e
+## outro (mínimo, máximo).
+@export var fidget_seed: int = 0
+@export var fidget_first_seconds: float = 4.0
+@export var fidget_gap_seconds: Vector2 = Vector2(4.0, 8.0)
 
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
@@ -45,6 +56,10 @@ var _body: Node3D
 var _upper_body: UpperBodyOverlay
 ## Força das magias por cima de tudo (o jogador); nasce no primeiro uso.
 var _tension: CastTension
+## Trejeitos, cabeça na curva e joelho no pouso; nasce no primeiro uso (morador: só perto da
+## câmera e enquanto há trejeito).
+var _accents: BodyAccents
+var _gestures: IdleGestures
 ## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
 ## dos modificadores: andando, o gesto no tronco não aparece nela).
 var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
@@ -73,6 +88,7 @@ func _process(delta: float) -> void:
 	var step_seconds: float = animation_step_for(distance)
 
 	_face.set_detailed(distance < FACE_DETAIL_DISTANCE)
+	_update_idle_accents(step_seconds == 0.0)
 	_pending_animation_seconds += delta
 
 	if _pending_animation_seconds < step_seconds:
@@ -100,6 +116,7 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 	# As camadas e as âncoras das mãos moram no esqueleto antigo e vão embora com ele.
 	_upper_body = null
 	_tension = null
+	_accents = null
 	_hand_anchors.clear()
 
 	if old_body:
@@ -159,7 +176,7 @@ func play_upper_body(
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
 	_upper_body.play(clip, speed, blend_seconds, from_seconds)
-	_keep_tension_last()
+	_keep_layers_in_order()
 
 
 func stop_upper_body() -> void:
@@ -167,14 +184,35 @@ func stop_upper_body() -> void:
 		_upper_body.stop(UPPER_BODY_RELEASE_SECONDS)
 
 
-## Peso do corpo por cima da animação: lean inclina a partir dos pés (x = para a frente,
-## y = para a esquerda, em rad) e stretch estica (>0) ou amassa (<0) a altura mantendo o volume.
-func set_sway(lean: Vector2, stretch: float) -> void:
-	var height: float = 1.0 + stretch
+## Peso do corpo por cima da animação: a inclinação a partir dos pés (lean: x = para a frente,
+## y = para a esquerda, em rad), a altura esticada (>0) ou amassada (<0) mantendo o volume, os
+## joelhos no pouso e a cabeça na curva. Parado no descanso, os trejeitos podem tocar.
+func set_sway(sway: BodySway) -> void:
+	var height: float = 1.0 + sway.stretch
 	var width: float = 1.0 / sqrt(height)
-	var tilt: Basis = Basis.from_euler(Vector3(lean.x, 0.0, -lean.y))
+	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y))
+	var accents: BodyAccents = body_accents()
 
 	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
+	accents.knee_dip = sway.dip
+	accents.head_lead = sway.head_turn
+	accents.is_still = FIDGET_ANIMATIONS.has(_current_animation) and sway.is_settled()
+
+
+## Os trejeitos por cima das camadas de golpe, antes da força das magias.
+func body_accents() -> BodyAccents:
+	if _accents != null:
+		return _accents
+
+	if _gestures == null:
+		_gestures = IdleGestures.new(fidget_seed, fidget_first_seconds, fidget_gap_seconds)
+
+	_accents = BodyAccents.new()
+	_accents.gestures = _gestures
+	_body.get_node(SKELETON_PATH).add_child(_accents)
+	_keep_layers_in_order()
+
+	return _accents
 
 
 ## Expressão do rosto; com hold_seconds ela passa e o rosto volta à de descanso.
@@ -226,7 +264,7 @@ func cast_tension() -> CastTension:
 		_tension = CastTension.new()
 		_body.get_node(SKELETON_PATH).add_child(_tension)
 
-	_keep_tension_last()
+	_keep_layers_in_order()
 
 	return _tension
 
@@ -280,10 +318,37 @@ func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:
 	return anchor
 
 
-## Os modificadores do esqueleto rodam na ordem dos filhos: a força vem depois do tronco em camada.
-func _keep_tension_last() -> void:
+## Os modificadores do esqueleto rodam na ordem dos filhos: tronco em camada, trejeitos e por
+## último a força.
+func _keep_layers_in_order() -> void:
 	if _tension != null:
 		_tension.get_parent().move_child(_tension, -1)
+
+	# Logo antes da força (ou por último sem ela); já no lugar, move_child não faz nada.
+	if _accents != null:
+		_accents.get_parent().move_child(_accents, _tension.get_index() - 1 if _tension else -1)
+
+
+## Morador: o modificador faz o esqueleto refazer a pose todo quadro, então só existe perto da
+## câmera (onde a animação já anda a cada quadro) e enquanto há descanso ou trejeito saindo.
+func _update_idle_accents(is_near: bool) -> void:
+	var is_idling: bool = FIDGET_ANIMATIONS.has(_current_animation)
+	var is_needed: bool = (
+		is_near and (is_idling or (_accents != null and not _accents.is_at_rest()))
+	)
+
+	if is_needed and _accents == null:
+		body_accents()
+		_gestures.rest()
+
+	if is_needed:
+		_accents.is_still = is_idling
+
+		return
+
+	if _accents != null:
+		_accents.queue_free()
+		_accents = null
 
 
 func _tint_hair(skeleton: Skeleton3D) -> void:

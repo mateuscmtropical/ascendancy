@@ -2,6 +2,9 @@ class_name WalkingNpc
 extends CharacterBody3D
 ## Morador da praça: percorre uma rota em laço pela navmesh, desviando de objetos e de outras
 ## pessoas (avoidance), ou fica parado numa animação servindo de obstáculo para quem passa.
+## Parado, não fica congelado: cada um no seu ritmo (semente pelo nome) olha em volta, troca o
+## peso de perna, rola os ombros e se espreguiça (BodyAccents); parando ao lado de alguém que
+## está parado, vira para ele e conversa.
 
 enum Activity { PATROL, STAND }
 enum PatrolState { WALKING, PAUSED }
@@ -17,6 +20,16 @@ const TURN_SPEED: float = 6.0
 const ANIMATION_CULLING_BOUNDS: AABB = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5.0, 3.5, 5.0))
 ## Quanto dura cada sorriso de quem está conversando.
 const SMILE_HOLD_SECONDS: float = 2.4
+const GROUP: StringName = &"townsfolk"
+const CHAT_ANIMATION: StringName = &"ual1/Idle_Talking"
+## Parando a até tantos metros de alguém parado, conversa com ele.
+const CHAT_RADIUS: float = 2.6
+const STILL_SPEED: float = 0.1
+## Cada parada dura entre (1 - x) e (1 + x) vezes pause_seconds.
+const PAUSE_SPREAD: float = 0.3
+## Morador parado começa o primeiro trejeito logo e espera pouco entre um e outro.
+const FIRST_FIDGET_SECONDS: float = 0.6
+const FIDGET_GAP_SECONDS: Vector2 = Vector2(2.5, 6.0)
 
 @export var body_scene: PackedScene
 @export var hair_color: Color = Color("4a3426")
@@ -45,6 +58,10 @@ var _target_index: int = 0
 var _pause_left: float = 0.0
 ## Subida por metro andado até o próximo ponto do caminho (escadas e rampas da navmesh).
 var _climb_per_meter: float = 0.0
+## Para onde vira conversando nesta parada.
+var _chat_toward: Vector3 = Vector3.ZERO
+var _is_chatting: bool = false
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _patrol_steps: Dictionary[PatrolState, Callable] = {
 	PatrolState.WALKING: _walk_toward_target,
 	PatrolState.PAUSED: _wait_at_target,
@@ -57,7 +74,12 @@ var _patrol_steps: Dictionary[PatrolState, Callable] = {
 func _ready() -> void:
 	var is_walking: bool = activity == Activity.PATROL and route.size() > 1
 
+	add_to_group(GROUP)
+	_rng.seed = hash(name)
 	_model = CHARACTER_MODEL_SCENE.instantiate()
+	_model.fidget_seed = _rng.seed
+	_model.fidget_first_seconds = FIRST_FIDGET_SECONDS
+	_model.fidget_gap_seconds = FIDGET_GAP_SECONDS
 	_model.body_scene = body_scene
 	_model.hair_color = hair_color
 	_model.start_animation = walk_animation if is_walking else idle_animation
@@ -111,6 +133,27 @@ static func is_talk_turn(seconds: float, turn_seconds: float, is_first_speaker: 
 
 static func next_route_index(current_index: int, route_size: int) -> int:
 	return (current_index + 1) % route_size
+
+
+## O morador parado mais perto de npc dentro de radius, entre neighbors (null = ninguém).
+static func closest_still_neighbor(
+	npc: WalkingNpc, neighbors: Array[Node], radius: float
+) -> WalkingNpc:
+	var closest: WalkingNpc = null
+	var closest_distance: float = radius
+
+	for neighbor in neighbors:
+		var other: WalkingNpc = neighbor as WalkingNpc
+		var distance: float = INF
+
+		if other != null and other != npc and other.velocity.length() < STILL_SPEED:
+			distance = npc.global_position.distance_to(other.global_position)
+
+		if distance < closest_distance:
+			closest = other
+			closest_distance = distance
+
+	return closest
 
 
 ## Animação e skinning são o maior custo de CPU da praça; fora da câmera o modelo para de
@@ -171,23 +214,42 @@ func _move_with_safe_velocity(safe_velocity: Vector3) -> void:
 
 
 func _arrive_at_target() -> void:
+	var partner: WalkingNpc
+
 	_patrol_state = PatrolState.PAUSED
-	_pause_left = pause_seconds
+	_pause_left = pause_seconds * _rng.randf_range(1.0 - PAUSE_SPREAD, 1.0 + PAUSE_SPREAD)
 	_target_index = next_route_index(_target_index, route.size())
 	_navigation_agent.velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
 
-	if pause_seconds > 0.0:
-		_model.play_animation(idle_animation)
+	if pause_seconds <= 0.0:
+		return
+
+	partner = closest_still_neighbor(self, get_tree().get_nodes_in_group(GROUP), CHAT_RADIUS)
+	_is_chatting = partner != null
+
+	if _is_chatting:
+		_chat_toward = partner.global_position
+
+	_model.play_animation(CHAT_ANIMATION if _is_chatting else idle_animation)
+	_model.set_talking(_is_chatting)
 
 
 func _wait_at_target(delta: float) -> void:
+	var to_partner: Vector3 = _chat_toward - global_position
+
 	_pause_left -= delta
 	_navigation_agent.velocity = Vector3.ZERO
+
+	if _is_chatting:
+		rotation.y = lerp_angle(rotation.y, atan2(to_partner.x, to_partner.z), TURN_SPEED * delta)
 
 	if _pause_left > 0.0:
 		return
 
 	_patrol_state = PatrolState.WALKING
+	_is_chatting = false
+	_model.set_talking(false)
 	_navigation_agent.target_position = route[_target_index]
 	_model.play_animation(walk_animation)
 	_pace_walk()

@@ -98,6 +98,65 @@ func test_reset_stands_the_body_straight() -> void:
 
 	assert_eq(_sway.lean, Vector2.ZERO)
 	assert_eq(_sway.stretch, 0.0)
+	assert_eq(_sway.dip, 0.0)
+	assert_eq(_sway.head_turn, 0.0)
+
+
+func test_hard_landing_bends_the_knees_then_stands_back_up() -> void:
+	var deepest: float = 0.0
+
+	_sway.land(BodySway.HARD_LANDING_SPEED)
+
+	for step in 12:
+		_sway.advance(Vector2.ZERO, STEP_SECONDS)
+		deepest = maxf(deepest, _sway.dip)
+
+	assert_between(deepest, 0.6, 1.2, "a full dip within ~0.2 s")
+
+	_advance(Vector2.ZERO, 0.8)
+
+	assert_lt(_sway.dip, 0.03, "back on straight legs")
+	assert_gt(_sway.dip, -0.01, "never locks past straight")
+
+
+func test_stepping_off_a_kerb_keeps_the_knees_straight() -> void:
+	_sway.land(BodySway.SOFT_LANDING_SPEED)
+	_advance(Vector2.ZERO, 0.2)
+
+	assert_almost_eq(_sway.dip, 0.0, 0.0001)
+
+
+func test_head_turns_into_the_curve_before_the_body_and_centres_after() -> void:
+	var yaw: float = 0.0
+
+	for step in 10:
+		yaw += 4.0 * STEP_SECONDS
+		_sway.advance(Vector2.ZERO, STEP_SECONDS, yaw)
+
+	assert_gt(_sway.head_turn, 0.15, "turning left at 4 rad/s: the head leads to the left")
+	assert_lt(_sway.head_turn, BodySway.MAX_HEAD_LEAD + 0.001)
+
+	for step in 30:
+		_sway.advance(Vector2.ZERO, STEP_SECONDS, yaw)
+
+	assert_almost_eq(_sway.head_turn, 0.0, 0.01, "straight ahead once the turn ends")
+
+
+func test_head_lead_wraps_across_the_half_turn() -> void:
+	_sway.advance(Vector2.ZERO, STEP_SECONDS, PI - 0.01)
+	_sway.advance(Vector2.ZERO, STEP_SECONDS, -PI + 0.01)
+
+	assert_between(_sway.head_turn, 0.0, 0.2, "a small left turn, not a full spin to the right")
+
+
+func test_settled_only_without_acceleration() -> void:
+	_sway.advance(FORWARD * 0.5, STEP_SECONDS)
+
+	assert_false(_sway.is_settled())
+
+	_sway.advance(Vector2.ZERO, STEP_SECONDS)
+
+	assert_true(_sway.is_settled())
 
 
 ## Avança as molas e devolve o ponto mais para a frente a que a inclinação chegou.
