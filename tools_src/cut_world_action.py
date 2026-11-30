@@ -44,6 +44,12 @@ HEIGHT = 1080
 FPS = 60
 AUDIO_KBPS = 320
 SMALL_TARGET_MB = 90.0
+## Versão para WhatsApp (aceita até ~180 MB; mandar como documento para não recomprimir).
+WHATSAPP_TARGET_MB = 170.0
+## Leve a 30 qps: o mesmo tamanho com o dobro de bits por quadro (60 qps pixelava).
+SMALL_FPS = 30
+## Cenas de noite pixelavam: aq-mode 3 dá bits às áreas escuras.
+X264_TUNING = "aq-mode=3:aq-strength=0.9:deblock=-1,-1:psy-rd=1.0,0.15"
 
 TITLE_TEXT = "Ascendancy"
 TITLE_SONG_START = 173.9
@@ -528,10 +534,13 @@ def encode_full(picture: Path, music: Path, output: Path, work_dir: Path) -> Non
     )
 
 
-def encode_small(picture: Path, music: Path, output: Path, work_dir: Path) -> None:
-    """Two-pass 1080p60 delivery sized cleanly under 98 MB (~90 MB target, AAC 320k)."""
+def encode_small(
+    picture: Path, music: Path, output: Path, work_dir: Path, target_mb: float, fps: int
+) -> None:
+    """Two-pass 1080p delivery sized to target_mb (AAC 320k); fps 0 keeps the source rate."""
     duration = probe_duration(picture, work_dir)
-    video_kbps = max(1000, int(SMALL_TARGET_MB * 8192.0 / duration - AUDIO_KBPS))
+    video_kbps = max(1000, int(target_mb * 8192.0 / duration - AUDIO_KBPS))
+    rate = ["-r", str(fps)] if fps else []
     null_sink = "NUL" if os.name == "nt" else "/dev/null"
     common = [
         "-i",
@@ -548,6 +557,9 @@ def encode_small(picture: Path, music: Path, output: Path, work_dir: Path) -> No
         "slow",
         "-b:v",
         f"{video_kbps}k",
+        *rate,
+        "-x264-params",
+        X264_TUNING,
         "-pix_fmt",
         "yuv420p",
         "-shortest",
@@ -630,8 +642,11 @@ def main() -> None:
 
     print(f"Encoding full master (CRF 12) -> {out_full}")
     encode_full(picture, music, out_full, work_dir)
-    print(f"Encoding compressed (~{SMALL_TARGET_MB:.0f} MB, <98 MB) -> {out_small}")
-    encode_small(picture, music, out_small, work_dir)
+    print(f"Encoding compressed (~{SMALL_TARGET_MB:.0f} MB, <98 MB, {SMALL_FPS} fps) -> {out_small}")
+    encode_small(picture, music, out_small, work_dir, SMALL_TARGET_MB, SMALL_FPS)
+    out_whatsapp = out_small.with_name(out_small.stem.removesuffix("_leve") + "_whatsapp.mp4")
+    print(f"Encoding WhatsApp (~{WHATSAPP_TARGET_MB:.0f} MB, 60 fps) -> {out_whatsapp}")
+    encode_small(picture, music, out_whatsapp, work_dir, WHATSAPP_TARGET_MB, 0)
 
 
 if __name__ == "__main__":

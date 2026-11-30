@@ -22,6 +22,7 @@ Regra do dono: **cada vídeo é novo em história, estilo, música E técnica.**
 | trailer de marketing (`marketing_shots.gd`, `marketing_timeline.py`, `cut_marketing_trailer.py`) | lenda da mula em cold open, cidade, noite, luta | clipes 60 fps + edição ffmpeg no beat, cartelas Cinzel, grade por ato, letterbox, câmera lenta | `compose_marketing_music.py` |
 | "Uma noite em Ascendancy" v1/v2 (`night_take_director.gd`, `night_take_route.gd`) | heroína da praça à cripta e de volta, dia virando noite | plano-sequência sem corte; v2 com câmera em órbita, lanterna | `compose_night_take_music.py` |
 | "Every door opens somewhere" (`doors_director.gd`, `doors_route.gd`, `cut_doors_trailer.py`) | heroína jogada de verdade entrando em cada loja, depois casarão, Saci, catedral, cripta, céu, Mula; mosaico das 8 lojas e guilda por último | gameplay real (PlayerController/PlayerCamera do jogo com teclas injetadas, navmesh), cortes de porta dupla (xfade vertopen), mosaico 4x2, legendas e título em IM FELL English | Google Flow Music ("Cozy Town Trailer", 75 BPM) cortada nos compassos. v2: câmera atrás dela vendo o lugar e olhar em volta ao chegar ("sweep"), gráficos no máximo, título sem frase embaixo, entrega completa + comprimida |
+| "Hearth and Steel" v2 (`world_action_director.gd`, `world_action_shots_a..e.gd`, `cut_world_action.py`) | vida em paz na vila → ameaça → luta com magia e Mula → ópera com explosão máxima → calma, golpe final, estrelas e título | 54 tomadas de gameplay real em 5 atos, CineRig (órbita, ombro, grua), QA + prévia automática por tomada, diretores agy por ato, corte no compasso | `hearth_and_steel.ogg` (181 s) |
 
 Acrescente uma linha aqui a cada vídeo entregue.
 
@@ -78,6 +79,6 @@ Acrescente uma linha aqui a cada vídeo entregue.
 - Gravar com os gráficos no máximo (a cena de gravação não lê o settings.cfg do jogador; o diretor força pelo GameSettings).
 
 ## Entrega
-- Dois `.mp4` em `C:\Users\mateu\Downloads\jogo\`, 1080p, nome descritivo: um em qualidade total (`<nome>_full.mp4`, CRF ~12, sem limite de tamanho) e um comprimido < 98 MB (alvo ~85–90 MB, `-b:v` ~8–9 Mbps, preset slow).
+- Três `.mp4` em `C:\Users\mateu\Downloads\jogo\`, 1080p, nome descritivo: qualidade total (`<nome>_full.mp4`, CRF ~12), leve < 98 MB (`_leve`, 30 qps, 2 passes) e WhatsApp ≤ 180 MB (`_whatsapp`, ~170 MB, 60 qps, 2 passes). As duas comprimidas com `aq-mode=3`, senão a noite pixela; `cut_world_action.py` já gera as três. Avisar o dono de mandar no WhatsApp como documento, para não recomprimir.
 - Apagar o .avi bruto e as pastas de conferência depois.
 - Commitar só os scripts do vídeo (diretor, roteiro, música) na branch do vídeo; nunca o shader do céu emprestado.
