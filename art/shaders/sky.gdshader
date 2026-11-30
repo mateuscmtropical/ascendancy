@@ -13,7 +13,7 @@ shader_type sky;
 const int METEOR_SLOTS = 8;
 const int CLOUD_OCTAVES = 4;
 
-uniform vec3 zenith_day_color : source_color = vec3(0.32, 0.54, 0.85);
+uniform vec3 zenith_day_color : source_color = vec3(0.24, 0.46, 0.82);
 uniform vec3 horizon_day_color : source_color = vec3(0.843, 0.933, 0.961);
 uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
 uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
