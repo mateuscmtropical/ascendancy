@@ -245,11 +245,6 @@ func animation_phase() -> float:
 	return _animation_player.current_animation_position / maxf(length, 0.001)
 
 
-## Ponto no meio das duas mãos, no mundo (onde a bola de fogo fica enquanto carrega).
-func point_between_hands() -> Vector3:
-	return (hand_point(HAND_BONES[0]) + hand_point(HAND_BONES[1])) / 2.0
-
-
 ## Onde a mão hand_bone está no mundo, com todas as camadas de animação (gesto no tronco andando).
 func hand_point(hand_bone: StringName) -> Vector3:
 	var anchor: BoneAttachment3D = _hand_anchors.get(hand_bone)

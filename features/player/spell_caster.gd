@@ -20,7 +20,7 @@ const HOLD_BLEND_SECONDS: float = 0.15
 ## Abaixo disto o corpo conta como parado e planta os pés.
 const STILL_SPEED: float = 0.2
 const RELEASE_FACE_SECONDS: float = 0.45
-## O empurrão das mãos no gesto da explosão (Cast_Explosion_Release) e da bola de fogo.
+## O empurrão das mãos no gesto da explosão (Cast_Explosion_Release).
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
@@ -46,14 +46,14 @@ const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"release_seconds": 0.95,
 	&"strike_seconds": CleaveSpell.SWEEP_SECONDS,
 }
-## Primeira versão da bola de fogo: o gesto da explosão (as mãos erguidas seguram a bola por cima
-## da cabeça e o empurrão dos dois braços a arremessa), com a carga mais curta da bola.
+## A bola de fogo tem gesto próprio: guarda firme, uma mão espalmada à frente, a outra chega e as
+## duas empurram como contra uma parede; soltar empurra de novo e a bola sai no fim do empurrão.
 const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
-	&"charge": &"combat/Cast_Explosion_Charge",
-	&"hold": &"combat/Cast_Explosion_Hold",
-	&"release": &"combat/Cast_Explosion_Release",
+	&"charge": &"combat/Cast_Fireball_Charge",
+	&"hold": &"combat/Cast_Fireball_Hold",
+	&"release": &"combat/Cast_Fireball_Release",
 	&"charge_seconds": FireballSpell.FULL_CHARGE_SECONDS,
-	&"release_seconds": 1.15,
+	&"release_seconds": 0.9,
 	&"strike_seconds": FireballSpell.THROW_SECONDS,
 }
 
