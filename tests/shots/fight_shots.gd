@@ -7,6 +7,9 @@ extends Node3D
 ## [--strip=<quantos> --until=<instante final>] põe o clipe em fila, um corpo por instante de
 ## --seconds a --until, visto de lado por uma câmera sem perspectiva ([--strip-view=front]
 ## vê de frente).
+## [--gesture=look_around|shift_weight|roll_shoulders|stretch] põe o trejeito do BodyAccents no
+## instante --seconds dele (na fila, de --seconds a --until) por cima do descanso parado;
+## [--dip=<0..1>] dobra os joelhos do pouso e [--head-lead=<rad>] adianta a cabeça na curva.
 ## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo),
 ## FaceClose (segue a cabeça).
 
@@ -49,6 +52,12 @@ const STRIP_EYE_BY_VIEW: Dictionary[String, Vector3] = {
 	"side": Vector3(1.0, 0.0, 0.0),
 	"front": Vector3(0.0, 0.0, 1.0),
 }
+const GESTURE_BY_NAME: Dictionary[String, IdleGestures.Gesture] = {
+	"look_around": IdleGestures.Gesture.LOOK_AROUND,
+	"shift_weight": IdleGestures.Gesture.SHIFT_WEIGHT,
+	"roll_shoulders": IdleGestures.Gesture.ROLL_SHOULDERS,
+	"stretch": IdleGestures.Gesture.STRETCH,
+}
 
 var _animation_name: StringName = &"ual1/Idle"
 var _pose_seconds: float = 0.0
@@ -58,6 +67,11 @@ var _body_scene: PackedScene = BODY_BY_CHARACTER["male"]
 var _strip_count: int = 1
 var _strip_until_seconds: float = 0.0
 var _strip_view: String = "side"
+var _gesture: IdleGestures.Gesture = IdleGestures.Gesture.NONE
+var _knee_dip: float = 0.0
+var _head_lead: float = 0.0
+## Cada corpo da fila segura o trejeito no seu instante (o modificador avança o tempo sozinho).
+var _gesture_progress_by_body: Dictionary[BodyAccents, float] = {}
 var _argument_readers: Dictionary[String, Callable] = {
 	"--character": _read_character,
 	"--animation": _read_animation,
@@ -66,6 +80,9 @@ var _argument_readers: Dictionary[String, Callable] = {
 	"--strip": _read_strip_count,
 	"--until": _read_until_seconds,
 	"--strip-view": _read_strip_view,
+	"--gesture": _read_gesture,
+	"--dip": _read_knee_dip,
+	"--head-lead": _read_head_lead,
 }
 
 @onready var _fighter: CharacterModel = $Fighter
@@ -91,6 +108,12 @@ func _ready() -> void:
 
 	if _strip_count > 1:
 		_line_up_strip()
+
+
+func _process(_delta: float) -> void:
+	for accents in _gesture_progress_by_body:
+		accents.gestures.progress = _gesture_progress_by_body[accents]
+		accents.gestures.weight = 1.0
 
 
 func _read_character(character: String) -> void:
@@ -122,12 +145,46 @@ func _read_strip_view(view: String) -> void:
 	_strip_view = view
 
 
+func _read_gesture(gesture_name: String) -> void:
+	_gesture = GESTURE_BY_NAME[gesture_name]
+
+
+func _read_knee_dip(amount: String) -> void:
+	_knee_dip = amount.to_float()
+
+
+func _read_head_lead(angle: String) -> void:
+	_head_lead = angle.to_float()
+
+
 func _freeze_body(fighter: CharacterModel, seconds: float) -> void:
 	var player: AnimationPlayer = fighter.get_node("AnimationPlayer") as AnimationPlayer
+	var has_gesture: bool = _gesture != IdleGestures.Gesture.NONE
 
 	player.play(_animation_name, 0.0)
-	player.seek(seconds, true)
+	player.seek(0.0 if has_gesture else seconds, true)
 	player.speed_scale = 0.0
+	_pose_accents(fighter, seconds)
+
+
+func _pose_accents(fighter: CharacterModel, seconds: float) -> void:
+	var accents: BodyAccents
+	var gesture_seconds: float
+
+	if _gesture == IdleGestures.Gesture.NONE and _knee_dip == 0.0 and _head_lead == 0.0:
+		return
+
+	accents = fighter.body_accents()
+	accents.knee_dip = _knee_dip
+	accents.head_lead = _head_lead
+
+	if _gesture == IdleGestures.Gesture.NONE:
+		return
+
+	gesture_seconds = IdleGestures.SECONDS_BY_GESTURE[_gesture]
+	accents.is_still = true
+	accents.gestures.start(_gesture, 1.0)
+	_gesture_progress_by_body[accents] = minf(seconds / gesture_seconds, 0.999)
 
 
 ## O primeiro corpo da fila é o da cena; os outros nascem ao lado, cada um no seu instante.

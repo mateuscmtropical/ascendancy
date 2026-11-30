@@ -145,6 +145,85 @@ func test_townsfolk_body_is_cut_from_afar() -> void:
 		assert_eq((mesh as GeometryInstance3D).visibility_range_end, CharacterModel.HIDE_DISTANCE)
 
 
+func test_closest_still_neighbor_skips_itself_and_whoever_is_too_far() -> void:
+	var npc: WalkingNpc = _spawn_stander(Vector3.ZERO, &"ual1/Idle")
+	var near: WalkingNpc = _spawn_stander(Vector3(1.5, 0, 0), &"ual1/Idle")
+	var far: WalkingNpc = _spawn_stander(Vector3(0, 0, 4.0), &"ual1/Idle")
+	var everyone: Array[Node] = [npc, near, far]
+
+	assert_eq(WalkingNpc.closest_still_neighbor(npc, everyone, 2.6), near)
+	assert_null(WalkingNpc.closest_still_neighbor(far, everyone, 2.6))
+
+
+func test_walker_stopping_beside_someone_turns_to_them_and_chats() -> void:
+	var walker: WalkingNpc = _spawn_walker(
+		PackedVector3Array([Vector3.ZERO, Vector3(3, 0, 0)]), 2.0
+	)
+	var listener: WalkingNpc = _spawn_stander(Vector3(3.0, 0, 1.8), &"ual1/Idle")
+	var model: CharacterModel = walker.get_node("CharacterModel")
+	var to_listener: Vector3
+
+	await wait_physics_frames(150)
+	to_listener = listener.global_position - walker.global_position
+
+	assert_eq(model.current_animation(), WalkingNpc.CHAT_ANIMATION)
+	assert_almost_eq(
+		angle_difference(walker.rotation.y, atan2(to_listener.x, to_listener.z)), 0.0, 0.15
+	)
+
+
+func test_standing_townsfolk_fidget_and_sitters_keep_their_pose() -> void:
+	var stander: WalkingNpc = _spawn_stander(Vector3.ZERO, &"ual1/Idle")
+	var sitter: WalkingNpc = _spawn_stander(Vector3(3, 0, 0), &"ual1/Sitting_Idle")
+
+	# Sem tela o VisibleOnScreenEnabler3D desliga o modelo; aqui ele fica ligado.
+	await wait_process_frames(2)
+	stander.get_node("CharacterModel").process_mode = Node.PROCESS_MODE_ALWAYS
+	sitter.get_node("CharacterModel").process_mode = Node.PROCESS_MODE_ALWAYS
+	await wait_seconds(WalkingNpc.FIRST_FIDGET_SECONDS * 1.4)
+
+	assert_false(_accents_of(stander).gestures.is_resting(), "first gesture already playing")
+	assert_null(_accents_of(sitter), "sitting pose is left alone")
+
+
+func test_pauses_vary_around_the_asked_length() -> void:
+	var walker: WalkingNpc = _spawn_walker(
+		PackedVector3Array([Vector3.ZERO, Vector3(1, 0, 0)]), 2.0
+	)
+	var pauses: Dictionary[float, bool] = {}
+
+	await wait_physics_frames(2)
+
+	for arrival in 6:
+		walker._arrive_at_target()
+		pauses[walker._pause_left] = true
+		assert_between(walker._pause_left, 5.0 * 0.7, 5.0 * 1.3)
+
+	assert_gt(pauses.size(), 1, "not every pause is the same")
+
+
+func _accents_of(npc: WalkingNpc) -> BodyAccents:
+	var skeleton: Skeleton3D = npc.get_node("CharacterModel/Body/Armature/Skeleton3D")
+
+	for child in skeleton.get_children():
+		if child is BodyAccents:
+			return child
+
+	return null
+
+
+func _spawn_stander(at: Vector3, animation: StringName) -> WalkingNpc:
+	var npc: WalkingNpc = NPC_SCENE.instantiate()
+
+	npc.body_scene = BODY_SCENE
+	npc.activity = WalkingNpc.Activity.STAND
+	npc.idle_animation = animation
+	npc.position = at
+	add_child_autofree(npc)
+
+	return npc
+
+
 func _spawn_walker(route: PackedVector3Array, speed: float) -> WalkingNpc:
 	var npc: WalkingNpc = NPC_SCENE.instantiate()
 

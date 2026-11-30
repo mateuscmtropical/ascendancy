@@ -28,7 +28,9 @@ em orquestra heroica épica.
   marcador `chimney<n>` no sidecar, mais 7 arquétipos ganharam chaminé (18 na vila),
   `build_hub_scene.py` põe um Marker3D no grupo `chimney` e `ChimneySmoke` solta o fio de fumaça
   (escurece à noite).
-- [ ] Gestos: NPCs com ociosos variados, jogador com trejeitos, peso no pouso e na curva.
+- [x] Gestos (`feat/gestos-vivos`): NPCs com ociosos variados por semente e conversa ao parar
+  perto de alguém, jogador com trejeitos depois de ~4 s parado, joelho no pouso e cabeça na
+  frente da curva (`BodyAccents`, `IdleGestures`).
 - [ ] Polimento: fps, orçamento de partículas testado, CLAUDE.md.
 
 ## Diário
@@ -49,5 +51,10 @@ em orquestra heroica épica.
   pequenos (`blast_shots` ~1 min): cogumelo conferido antes/depois aos 16 s. Depois, `feat/capim-abre`:
   o capim deita em volta dos pés (conferido no print do rolo `aim`). Próximo: gestos (item 4) e
   fumaça de chaminé (precisa do Blender no Windows).
+- 2026-11-29 (sessão local): item Gestos em `feat/gestos-vivos`. Sem clipes de olhar em volta,
+  espreguiçar ou trocar o peso nos pacotes CC0: tudo procedural num modificador só
+  (`BodyAccents`), com IK de dois ossos para os pés não saírem do lugar; conversa usa o
+  `ual1/Idle_Talking`. Conferido em filas de prints do `fight_shots` (cada trejeito, pouso e
+  curva).
 - 2026-11-30 (sessão local): rodada 4 cancelada (dono em casa). Fumaça de chaminé; tema principal
   trocado por "Sword of the Sky Empire" (#117); gestos com agente local.

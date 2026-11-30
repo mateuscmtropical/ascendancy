@@ -479,14 +479,14 @@ func _sway_body(start_velocity: Vector3, was_grounded: bool, delta: float) -> vo
 	if is_on_floor() and not was_grounded:
 		_sway.land(-start_velocity.y)
 
-	_sway.advance(Vector2(local_gain.x, local_gain.z), delta)
-	_model.set_sway(_sway.lean, _sway.stretch)
+	_sway.advance(Vector2(local_gain.x, local_gain.z), delta, _model.global_rotation.y)
+	_model.set_sway(_sway)
 
 
 ## Voando ou montado o corpo não leva a inclinação do passo.
 func _stand_straight() -> void:
 	_sway.reset()
-	_model.set_sway(_sway.lean, _sway.stretch)
+	_model.set_sway(_sway)
 
 
 func _turn_model_toward(direction: Vector3, delta: float, turn_speed: float = TURN_SPEED) -> void:

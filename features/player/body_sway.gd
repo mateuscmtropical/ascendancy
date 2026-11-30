@@ -4,7 +4,8 @@ extends RefCounted
 ## para trás, deita na curva) e amassa no pouso, estica no pulo. A inclinação é uma mola
 ## criticamente amortecida: deita e volta de pé sem passar do ponto (passar fazia o corpo balançar
 ## para a frente e para trás ao arrancar e frear). A altura tem pouca folga, para o pouso assentar
-## em vez de parar seco. Só enfeite: não mexe na física.
+## em vez de parar seco. No pouso os joelhos também dobram (dip) e na curva a cabeça vira antes
+## do corpo (head_turn), os dois postos no BodyAccents. Só enfeite: não mexe na física.
 
 ## Inclinação (rad) com o corpo na aceleração cheia do chão.
 const MAX_LEAN: float = 0.17
@@ -21,6 +22,17 @@ const LAND_SQUASH_KICK: float = 5.6
 ## Queda mais lenta que a primeira (degrau, meio-fio) não amassa; da segunda em diante amassa tudo.
 const SOFT_LANDING_SPEED: float = 2.5
 const HARD_LANDING_SPEED: float = 8.0
+## Joelho no pouso (BodyAccents.knee_dip): mola criticamente amortecida empurrada para baixo,
+## chega ao fundo em ~0,1 s e volta de pé em ~0,45 s; pulo cheio dobra ~1.
+const DIP_STIFFNESS: float = 100.0
+const DIP_DAMPING: float = 20.0
+const LAND_DIP_KICK: float = 27.0
+## Cabeça na frente da curva: giro (rad) por rad/s de giro do corpo, teto e quão rápido segue.
+const HEAD_LEAD_SECONDS: float = 0.07
+const MAX_HEAD_LEAD: float = 0.5
+const HEAD_LEAD_FOLLOW: float = 18.0
+## Aceleração (fração da cheia) abaixo da qual o corpo conta como parado: os ociosos podem tocar.
+const SETTLED_ACCELERATION: float = 0.02
 ## Quadro mais longo que isto (engasgo) avança as molas só este tanto, senão elas estouram.
 const MAX_STEP_SECONDS: float = 1.0 / 30.0
 
@@ -28,15 +40,27 @@ const MAX_STEP_SECONDS: float = 1.0 / 30.0
 var lean: Vector2 = Vector2.ZERO
 ## Quanto a altura do corpo passa de 1 (negativo = amassado).
 var stretch: float = 0.0
+## Quanto os joelhos dobram no pouso (0 de pé).
+var dip: float = 0.0
+## Giro da cabeça à frente do corpo na curva (rad, positivo = mesmo sentido do giro em Y).
+var head_turn: float = 0.0
 
 var _lean_velocity: Vector2 = Vector2.ZERO
 var _stretch_velocity: float = 0.0
+var _dip_velocity: float = 0.0
+var _acceleration_share: float = 0.0
+var _last_yaw: float = NAN
 
 
 ## local_acceleration: aceleração horizontal no espaço do corpo (x = esquerda, y = frente), como
-## fração da aceleração cheia do chão.
-func advance(local_acceleration: Vector2, delta: float) -> void:
+## fração da aceleração cheia do chão. yaw: para onde o corpo olha (rad), para a cabeça
+## adiantar a curva.
+func advance(local_acceleration: Vector2, delta: float, yaw: float = 0.0) -> void:
 	var step: float = minf(delta, MAX_STEP_SECONDS)
+	var turned: float = 0.0 if is_nan(_last_yaw) else angle_difference(_last_yaw, yaw)
+	var yaw_rate: float = turned / maxf(delta, 0.0001)
+	var head_target: float = clampf(yaw_rate * HEAD_LEAD_SECONDS, -MAX_HEAD_LEAD, MAX_HEAD_LEAD)
+	var dip_pull: float = -dip * DIP_STIFFNESS - _dip_velocity * DIP_DAMPING
 	var lean_target: Vector2 = (
 		Vector2(local_acceleration.y, local_acceleration.x).limit_length(1.0) * MAX_LEAN
 	)
@@ -50,6 +74,16 @@ func advance(local_acceleration: Vector2, delta: float) -> void:
 	lean += _lean_velocity * step
 	_stretch_velocity += stretch_pull * step
 	stretch += _stretch_velocity * step
+	_dip_velocity += dip_pull * step
+	dip += _dip_velocity * step
+	head_turn = lerpf(head_turn, head_target, 1.0 - exp(-HEAD_LEAD_FOLLOW * step))
+	_last_yaw = yaw
+	_acceleration_share = local_acceleration.length()
+
+
+## Sem aceleração no último passo: o corpo está parado ou em velocidade constante.
+func is_settled() -> bool:
+	return _acceleration_share < SETTLED_ACCELERATION
 
 
 func push_off() -> void:
@@ -60,6 +94,7 @@ func land(fall_speed: float) -> void:
 	var impact: float = inverse_lerp(SOFT_LANDING_SPEED, HARD_LANDING_SPEED, fall_speed)
 
 	_stretch_velocity -= LAND_SQUASH_KICK * clampf(impact, 0.0, 1.0)
+	_dip_velocity += LAND_DIP_KICK * clampf(impact, 0.0, 1.0)
 
 
 func reset() -> void:
@@ -67,3 +102,8 @@ func reset() -> void:
 	stretch = 0.0
 	_lean_velocity = Vector2.ZERO
 	_stretch_velocity = 0.0
+	dip = 0.0
+	head_turn = 0.0
+	_dip_velocity = 0.0
+	_acceleration_share = 0.0
+	_last_yaw = NAN

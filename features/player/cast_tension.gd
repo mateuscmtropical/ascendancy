@@ -59,14 +59,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	_seconds += step
 	_recoil_speed += (-RECOIL_STIFFNESS * _recoil - damping * _recoil_speed) * step
 	_recoil += _recoil_speed * step
-	_turn_in_body(skeleton, SHOULDER_BONES[0], Vector3.BACK, SHOULDER_RISE * charge)
-	_turn_in_body(skeleton, SHOULDER_BONES[1], Vector3.BACK, -SHOULDER_RISE * charge)
+	turn_in_body(skeleton, SHOULDER_BONES[0], Vector3.BACK, SHOULDER_RISE * charge)
+	turn_in_body(skeleton, SHOULDER_BONES[1], Vector3.BACK, -SHOULDER_RISE * charge)
 
 	for bone_name in TRUNK_BONES:
-		_turn_in_body(skeleton, bone_name, Vector3.RIGHT, _recoil * RECOIL_BEND + wobble.x * shake)
-		_turn_in_body(skeleton, bone_name, Vector3.UP, wobble.y * shake)
+		turn_in_body(skeleton, bone_name, Vector3.RIGHT, _recoil * RECOIL_BEND + wobble.x * shake)
+		turn_in_body(skeleton, bone_name, Vector3.UP, wobble.y * shake)
 
-	_turn_in_body(skeleton, &"Head", Vector3.FORWARD, wobble.z * shake)
+	turn_in_body(skeleton, &"Head", Vector3.FORWARD, wobble.z * shake)
 
 	if charge <= REST and absf(_recoil) < REST and absf(_recoil_speed) < REST:
 		_recoil = 0.0
@@ -75,8 +75,8 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 ## Gira o osso angle radianos em volta de axis, eixo do espaço do esqueleto (o corpo: Y para
-## cima, o rosto para +Z), sobre a própria junta.
-func _turn_in_body(
+## cima, o rosto para +Z), sobre a própria junta (também usado pelo BodyAccents).
+static func turn_in_body(
 	skeleton: Skeleton3D, bone_name: StringName, axis: Vector3, angle: float
 ) -> void:
 	var bone: int = skeleton.find_bone(bone_name)
