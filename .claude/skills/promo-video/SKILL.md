@@ -57,6 +57,8 @@ Acrescente uma linha aqui a cada vídeo entregue.
 ## Conferência automática (antes de gravar a final)
 - QA headless por tomada (~25 s por arquivo de tabela): `QA <tomada> occluded= smallest= mean= still= pushing= stuck_at= low= by=` (`tests/promo/shot_qa.gd`, `cine_rig.gd`). Metas: occluded ≤ 0,2 s; tamanho médio 0,15–0,8 da altura da tela; still ≤ 0,3 s; **pushing = 0**; low ≥ 1,1 m no mato.
 - Número verde NÃO basta: várias tomadas verdes ficaram ruins no vídeo. Sempre prévia em vídeo (`--preview`, 3D em meia resolução) + folha de quadros 4 qps de cada tomada, olhada antes de aprovar.
+- Gravação final em lote pode dar diferente da prévia (estado da tomada anterior: montada, terreno carregando devagar com gráfico no máximo). Compare o QA final com o da prévia; qualquer `pushing`/`stuck_at` novo = olhar os quadros e regravar só aquela tomada sozinha (`--shots=nome`), e cortar com `bruto.avi=nome@cues` extra.
+- Dois lotes em paralelo: um voo sobre floresta trava o outro (CPU); ponha os voos no mesmo lote ou grave voos sozinhos.
 - Gravação final só depois disso, com marcas de início (`--cues=`) para o corte não depender de somar durações.
 
 ## Diretor agy (quando o dono pedir)
