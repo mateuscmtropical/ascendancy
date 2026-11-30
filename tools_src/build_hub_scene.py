@@ -22,6 +22,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = PROJECT_DIR / "features" / "hub" / "hub.tscn"
 NAVMESH_PATH = PROJECT_DIR / "features" / "hub" / "hub_navmesh.tres"
 NAVIGATION_SOURCE_GROUP = "navigation_source"  # nós cujas malhas/colisões entram na navmesh (bake_hub_navmesh.gd)
+CHIMNEY_GROUP = "chimney"  # boca das chaminés, de onde sai a fumaça (features/life/chimney_smoke.gd)
 
 CITY_MIN = (-102.0, -96.0)
 CITY_MAX = (102.0, 88.0)
@@ -1117,6 +1118,7 @@ def add_town_lots(scene: SceneWriter, lots: list) -> None:
     for index, lot in enumerate(houses):
         place(scene, f"House{index:03d}", "Buildings", lot["model"], lot["position"], lot["rotation"])
         add_house_occluder(scene, index, lot)
+        add_chimney_markers(scene, f"Buildings/House{index:03d}", lot["model"])
 
     for index, lot in enumerate(alleys):
         properties = {"position": vector(*lot["position"]), "rotation": vector(0.0, lot["rotation"], 0.0), "scale": vector(lot["width"], 1.0, 1.0)}
@@ -1126,6 +1128,15 @@ def add_town_lots(scene: SceneWriter, lots: list) -> None:
 
     for index, lot in enumerate(shops):
         add_shop_building(scene, index, lot)
+
+
+def add_chimney_markers(scene: SceneWriter, node_path: str, model: str) -> None:
+    """Boca de cada chaminé da casa (marcadores chimney<n> do sidecar), no grupo de onde
+    features/life/chimney_smoke.gd solta a fumaça."""
+    chimneys = {name: point for name, point in model_sidecar(model).get("markers", {}).items() if name.startswith("chimney")}
+
+    for name, point in chimneys.items():
+        scene.add_node(name.title(), node_path, "Marker3D", properties={"position": vector(*point)}, groups=[CHIMNEY_GROUP])
 
 
 def add_shop_building(scene: SceneWriter, index: int, lot: dict) -> None:

@@ -24,8 +24,10 @@ em orquestra heroica épica.
   cruzando o céu, folhas e pétalas caindo das copas mais perto (vila e mundo gerado).
 - [x] Capim que abre em volta do jogador (`feat/capim-abre`, `GrassPusher` + global
   `grass_pusher` no `grass_blades.gdshader`).
-- [ ] Vida no mundo, parte 2: fumaça de chaminé (precisa de marcador `Chimney` nas
-  casas: `draw_chimney` em `build_town_houses.py` + Blender no Windows para regerar).
+- [x] Vida no mundo, parte 2: fumaça de chaminé (`feat/fumaca-chamine`): `draw_chimney` grava o
+  marcador `chimney<n>` no sidecar, mais 7 arquétipos ganharam chaminé (18 na vila),
+  `build_hub_scene.py` põe um Marker3D no grupo `chimney` e `ChimneySmoke` solta o fio de fumaça
+  (escurece à noite).
 - [x] Gestos (`feat/gestos-vivos`): NPCs com ociosos variados por semente e conversa ao parar
   perto de alguém, jogador com trejeitos depois de ~4 s parado, joelho no pouso e cabeça na
   frente da curva (`BodyAccents`, `IdleGestures`).
@@ -54,3 +56,5 @@ em orquestra heroica épica.
   (`BodyAccents`), com IK de dois ossos para os pés não saírem do lugar; conversa usa o
   `ual1/Idle_Talking`. Conferido em filas de prints do `fight_shots` (cada trejeito, pouso e
   curva).
+- 2026-11-30 (sessão local): rodada 4 cancelada (dono em casa). Fumaça de chaminé; tema principal
+  trocado por "Sword of the Sky Empire" (#117); gestos com agente local.
