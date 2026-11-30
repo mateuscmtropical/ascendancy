@@ -44,6 +44,32 @@ Acrescente uma linha aqui a cada vídeo entregue.
 - Extrair quadros a cada 1–3 s (e a cada 0,2 s nas curvas e passagens estreitas), montar folha e olhar: câmera dentro de parede/laje, heroína tapada, morador na frente da lente, aviso de UI, objeto flutuando.
 - Corrigir e regravar; contar ao dono o que sobrou de defeito.
 
+## Movimento e caminho (erros que o dono já pegou — nunca repetir)
+- **Ela só anda onde gente anda**: rua, calçada, praça, trilha. Nunca contra parede, canteiro, sebe, banco. Na vila toda rota a pé passa pela navmesh do jogo (`HeroPilot.go_to` faz sozinho); nunca linha reta entre pontos escolhidos no olho.
+- Personagem e câmera com animação de verdade do jogo (entrada injetada), nada de deslizar, teleportar ou lerp de posição. Princípios da Disney (antecipação, arcos, slow-in/out, follow-through) também na câmera.
+- **Nada parado**: cada segundo com ação ou movimento dela; pose de carga também tem corpo e câmera se mexendo.
+- Nada na frente da lente: árvore/palmeira/poste da vila (sem colisão!), capim e flor com a lente baixa no mato, o corpo da mula, parede. Explosão e magia inteiras dentro do quadro (o cogumelo todo, sem corte na borda, sem quadro branco).
+- Mirante/clímax: lente baixa olhando um pouco para cima (ela contra o céu e o vale), nunca de cima para o chão cinza.
+- Noite: o diretor clareia (`CinemaLook`: piso de ambiente + luz de preenchimento azul nela); conferir que ela lê na folha.
+- Magia carregando no fim da tomada vaza para a próxima: o piloto cancela ao trocar (`HeroPilot.release_all`); o mundo é restaurado de novo durante o assentamento.
+- Tomada longe: esperar o chão carregar antes de contar (senão ela cai pelo terreno).
+
+## Conferência automática (antes de gravar a final)
+- QA headless por tomada (~25 s por arquivo de tabela): `QA <tomada> occluded= smallest= mean= still= pushing= stuck_at= low= by=` (`tests/promo/shot_qa.gd`, `cine_rig.gd`). Metas: occluded ≤ 0,2 s; tamanho médio 0,15–0,8 da altura da tela; still ≤ 0,3 s; **pushing = 0**; low ≥ 1,1 m no mato.
+- Número verde NÃO basta: várias tomadas verdes ficaram ruins no vídeo. Sempre prévia em vídeo (`--preview`, 3D em meia resolução) + folha de quadros 4 qps de cada tomada, olhada antes de aprovar.
+- Gravação final só depois disso, com marcas de início (`--cues=`) para o corte não depender de somar durações.
+
+## Diretor agy (quando o dono pedir)
+- Agy chefe dono do plano e da aprovação; assistentes agy por ato, cada um só no seu arquivo de tabela. Dar a eles o QA e um robô de prévia (pedem `PREVIEW: tomada,...` e recebem as folhas). Chefe pode não conseguir rodar programas: robô roda o QA para ele.
+- **Agy aprova só pela imagem** (ordem do dono): para cada tomada, uma linha por fileira da folha com o checklist (ela legível ~35–50% da altura, lente livre, ação todo segundo, caminho de gente, efeito inteiro e noite legível, nível de trailer); qualquer NÃO = refazer. Número verde não aprova.
+- Receitas que funcionam: câmera a 2,5–4 m, lente a 1,2–1,6 m; 3/4 de frente no impacto; montada só em chão plano; rota ao longo de cerca/margem, nunca contra; `stuck_at` mostra onde ela empurra; carregando magia ela se mexe; rota longa o bastante para não parar antes do fim.
+- Clímax em mirante/crista: a lente do lado do vale fica livre; a do lado do capim alto enche a lente. Se o efeito está do lado ruim, gire a tomada 180° (`facing_deg`) e mande o feitiço para o outro lado, com a câmera `over_shoulder` baixa (1,7 m, 3,4 m atrás) no lado limpo. Ela e os círculos/explosão cabem juntos.
+- Lente alta (3+ m) olhando longe deixa ela colada na borda de baixo. Para ela e o céu juntos, use lente baixa (1,6–2 m) num ponto sem capim.
+- Mula fora do quadro quando ela anda a pé: `"mula_at": Vector3(...)` na tomada (sem `start: mounted`), longe do eixo da lente.
+- Carregando magia ela não anda (o jogo trava o passo): `go` durante a carga vira `pushing`. A pose de carga com as mãos em fogo e a câmera andando já conta como ação.
+- Árvore e capim não têm colisão, então o QA não vê folha colada na lente. O robô de prévia reprova `FOLIAGE/OBJECT IN LENS` (`tools_src/lens_check.py`: quadro >85% verde). Prévia + vereditos: `python tools_src/preview_shots.py <tag> tomada1,tomada2`. Rota de corrida passa a 7+ m das árvores.
+- Eu reviso cada take final quadro a quadro antes de mostrar qualquer coisa ao dono; trecho de prévia ao dono só depois de conferir caminho, lente e parada.
+
 ## Câmera, título e gráficos (pedidos do dono)
 - Mostrando lugares, a câmera vai atrás dela vendo o que ela vê (não de lado nem de frente); dentro, o olhar passeia pelo lugar como quem contempla.
 - Título no fim só com o nome do jogo: nada de frase de efeito embaixo.

@@ -13,7 +13,9 @@ const TOWN_KEEP_OUT: float = 115.0
 const SPOTS_PER_KIND: int = 3
 const SPOT_SPACING: float = 90.0
 const STREAM_SECONDS: float = 3.5
-const KINDS: Array[String] = ["meadow", "forest_edge", "hilltop", "arena", "waterside"]
+const KINDS: Array[String] = [
+	"meadow", "forest_edge", "hilltop", "arena", "waterside", "overlook", "stargaze"
+]
 
 @export var hub: Hub
 
@@ -65,13 +67,17 @@ func _score_point(point: Vector2, scored: Dictionary[String, Array]) -> void:
 	var forest: float = _terrain.forest_share(point.x, point.y)
 	var rise: float = height - _ring_height(point, 40.0)
 	var water_near: float = float(_water_within(point, 25.0))
-	var flat: float = 1.0 - clampf(slope * 8.0, 0.0, 1.0) - _terrain.mountain_share(point.x, point.y)
+	var flat: float = (
+		1.0 - clampf(slope * 8.0, 0.0, 1.0) - _terrain.mountain_share(point.x, point.y)
+	)
 	var scores: Dictionary[String, float] = {
 		"meadow": flat * 1.5 - absf(forest - 0.15) * 3.0 + rise * 0.05,
 		"forest_edge": 1.0 - absf(forest - 0.45) * 3.0 + flat * 0.5,
 		"hilltop": rise * 0.15 + flat * 0.5 - forest,
 		"arena": flat * 2.0 - forest * 3.0,
 		"waterside": water_near * 2.0 + flat - forest,
+		"overlook": rise * 0.2 + flat - forest * 3.0 - _forest_ring(point, 70.0) * 4.0,
+		"stargaze": rise * 0.1 + flat - forest * 4.0 - _forest_ring(point, 30.0) * 4.0,
 	}
 
 	for kind in KINDS:
@@ -116,6 +122,18 @@ func _ring_height(point: Vector2, radius: float) -> float:
 		var around: Vector2 = point + Vector2.from_angle(step * TAU / 8.0) * radius
 
 		total += _terrain.height_at(around.x, around.y)
+
+	return total / 8.0
+
+
+## Mata média num anel em volta (o que entraria no quadro atrás ou na frente dela).
+func _forest_ring(point: Vector2, radius: float) -> float:
+	var total: float = 0.0
+
+	for step in 8:
+		var around: Vector2 = point + Vector2.from_angle(step * TAU / 8.0) * radius
+
+		total += _terrain.forest_share(around.x, around.y)
 
 	return total / 8.0
 
