@@ -27,6 +27,18 @@ const GRAZE_SECONDS: Vector2 = Vector2(4.0, 11.0)
 const MIN_WANDER_DISTANCE: float = 2.0
 const WANDER_ATTEMPTS: int = 8
 const MIN_ANIMATION_SPEED: float = 0.4
+## Voz e cascos de cada bicho pelo modelo: (chamado, espera entre chamados, tom, batidas por metro).
+const SOUNDS_BY_MODEL: Dictionary[String, Array] = {
+	"res://art/town/farm/animals/cow.gltf":
+	[preload("res://art/audio/creatures/cow_moo.tres"), Vector2(25.0, 60.0), 1.0, 2.2],
+	"res://art/town/farm/animals/pig.gltf":
+	[preload("res://art/audio/creatures/pig_grunt.tres"), Vector2(6.0, 18.0), 1.0, 4.0],
+	"res://art/town/farm/animals/horse.gltf":
+	[preload("res://art/audio/creatures/horse_calls.tres"), Vector2(30.0, 75.0), 1.0, 2.5],
+}
+const HOOVES_ON_DIRT: AudioStream = preload("res://art/audio/creatures/hoof_dirt.tres")
+## Bicho de pasto pisa leve: os cascos bem mais baixos que os de um cavalo de carroça.
+const HOOF_VOLUME_DB: float = -18.0
 ## Fora da câmera a animação para (o bicho segue passeando); a folga cobre a sombra.
 const ANIMATION_CULLING_BOUNDS: AABB = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5.0, 3.5, 5.0))
 
@@ -68,6 +80,7 @@ func _ready() -> void:
 
 	add_child(model)
 	_stop_animating_off_screen(model)
+	_give_voice()
 	_animation_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_pick_walk_animation()
 	_loop_animations()
@@ -209,6 +222,23 @@ func _start_grazing() -> void:
 	_speed = 0.0
 	_graze_left = _generator.randf_range(GRAZE_SECONDS.x, GRAZE_SECONDS.y)
 	_play(IDLE_ANIMATION)
+
+
+func _give_voice() -> void:
+	var settings: Array = SOUNDS_BY_MODEL.get(model_scene.resource_path, [])
+	var sounds: AnimalSounds = AnimalSounds.new()
+
+	if settings.is_empty():
+		return
+
+	sounds.calls = settings[0]
+	sounds.call_gap_seconds = settings[1]
+	sounds.voice_pitch = settings[2]
+	sounds.steps_per_meter = settings[3]
+	sounds.steps = HOOVES_ON_DIRT
+	sounds.steps_volume_db = HOOF_VOLUME_DB
+	sounds.position = Vector3.UP * body_size.y * 0.5
+	add_child(sounds)
 
 
 func _add_body_collision() -> void:

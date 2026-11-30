@@ -34,6 +34,20 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `fireplace.wav` (2–10 s of the original) | Fireplace Sound loop | PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop |
 | `swish_1.wav`, `swish_5.wav` | Swishes Sound Pack (two of its swishes) | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
 
+### Creature sounds
+
+`tools_src/compose_creature_sounds.py` cuts and layers these recordings into `art/audio/creatures/` (horse whinnies, hooves, the Mula sem cabeça's cry and chains, cow moos, pig grunts, the Boitatá's roar). Licenses checked on each source page on 2026-11-30. The moos derived from the CC BY-SA 3.0 recording (`cow_moo_*.wav` in `art/audio/creatures`) are shared under the same CC BY-SA 3.0 license.
+
+| File in `art/audio/src` | Recording | Author | License | Source |
+|---|---|---|---|---|
+| `horse_whinnies_a.wav`, `horse_whinnies_b.wav` | Segregation of information about emotional arousal and valence in horse whinnies (Sci. Rep. 5:9989, supplementary audio S2, S3) | Briefer E. F., Maigrot A.-L., Mandel R. et al. | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s2.oga |
+| `stallion_call_1.wav`, `stallion_call_3.wav`, `stallion_call_4.wav` | Mares Prefer the Voices of Highly Fertile Stallions (PLoS ONE 10(2):e0118468, supplementary audio S1, S3, S4) | Lemasson A., Remeuf K., Trabalon M. et al. | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Mares-Prefer-the-Voices-of-Highly-Fertile-Stallions-pone.0118468.s001.oga |
+| `horses_galloping.wav` | Six Horses Galloping By | Freesound Community | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg |
+| `cow_moo_mudchute.wav` | Mudchute cow 1 | Secretlondon (Wikimedia Commons) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg |
+| `pig_grunt_erdie.wav` | Pig grunt - Erdie | erdie (Freesound) | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg |
+| `alligator_bellow_1.wav` | 27alligator2bellow | Wikimedia Commons uploader | Public domain | https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg |
+| `rpg_*.wav` (chains, creature roars and snarl, fire spells, stone tap, metal) | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+
 ## Reference data
 
 Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0): https://www.openstreetmap.org/copyright. No map data is shipped; the layout is hand-built in `tools_src/build_hub_scene.py`.

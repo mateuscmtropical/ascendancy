@@ -19,6 +19,12 @@ const DRIVER_ANIMATION: StringName = &"ual1/Sitting_Idle"
 const LOOK_AHEAD_DISTANCE: float = 2.5
 ## A traseira da carroça fica 1,4 m atrás do eixo; a caixa começa ali.
 const WAGON_REAR: float = 1.4
+const HORSE_CALLS: AudioStream = preload("res://art/audio/creatures/horse_calls.tres")
+const HOOVES_ON_STONE: AudioStream = preload("res://art/audio/creatures/hoof_stone.tres")
+## No passo as quatro patas batem ~3,6 vezes por segundo a 1,4 m/s.
+const HOOF_BEATS_PER_METER: float = 2.5
+## Os cascos saem dos pés do cavalo, não da carroça.
+const HOOF_SOUND_HEIGHT: float = 0.2
 
 @export var wagon_scene: PackedScene
 @export var horse_scene: PackedScene
@@ -56,6 +62,7 @@ func _ready() -> void:
 		horse.position = Vector3(0.0, 0.0, horse_offset)
 		add_child(horse)
 		_animate_horse(horse)
+		_give_horse_a_voice(horse)
 
 	set_physics_process(route.size() > 1)
 
@@ -161,6 +168,18 @@ func _animate_horse(horse: Node3D) -> void:
 	animation_player.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
 	animation_player.speed_scale = speed / HORSE_STRIDE_SPEED if is_moving else 1.0
 	animation_player.play(animation_name)
+
+
+## Relincha de vez em quando e os cascos batem na pedra das ruas no passo da carroça.
+func _give_horse_a_voice(horse: Node3D) -> void:
+	var sounds: AnimalSounds = AnimalSounds.new()
+
+	sounds.calls = HORSE_CALLS
+	sounds.call_gap_seconds = Vector2(30.0, 75.0)
+	sounds.steps = HOOVES_ON_STONE
+	sounds.steps_per_meter = HOOF_BEATS_PER_METER if route.size() > 1 else 0.0
+	sounds.position = Vector3.UP * HOOF_SOUND_HEIGHT
+	horse.add_child(sounds)
 
 
 ## As rodas do modelo (WheelL, WheelR) têm a origem no eixo: girar em X as faz rolar sem sair

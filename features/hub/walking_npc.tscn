@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://features/hub/walking_npc.gd" id="1_script"]
+[ext_resource type="Script" path="res://features/audio/footstep_player.gd" id="2_footsteps"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.3
@@ -30,3 +31,15 @@ max_speed = 2.0
 [node name="NavigationObstacle3D" type="NavigationObstacle3D" parent="."]
 radius = 0.5
 avoidance_enabled = false
+
+[node name="Footsteps" type="AudioStreamPlayer3D" parent="."]
+volume_db = -14.0
+max_distance = 25.0
+max_polyphony = 2
+bus = &"Effects"
+script = ExtResource("2_footsteps")
+is_always_grounded = true
+
+[node name="GroundProbe" type="RayCast3D" parent="Footsteps"]
+position = Vector3(0, 0.3, 0)
+target_position = Vector3(0, -0.9, 0)
