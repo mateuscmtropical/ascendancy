@@ -22,8 +22,9 @@ em orquestra heroica épica.
   pela carga já existiam (#109).
 - [x] Vida no mundo, parte 1 (`features/life/`, `WorldLife`): borboletas de dia, revoadas em V
   cruzando o céu, folhas e pétalas caindo das copas mais perto (vila e mundo gerado).
-- [ ] Vida no mundo, parte 2: capim que abre em volta do jogador (esperar `feat/flores-detalhe`,
-  que mexe no `grass_blades.gdshader`) e fumaça de chaminé (precisa de marcador `Chimney` nas
+- [x] Capim que abre em volta do jogador (`feat/capim-abre`, `GrassPusher` + global
+  `grass_pusher` no `grass_blades.gdshader`).
+- [ ] Vida no mundo, parte 2: fumaça de chaminé (precisa de marcador `Chimney` nas
   casas: `draw_chimney` em `build_town_houses.py` + Blender no Windows para regerar).
 - [ ] Gestos: NPCs com ociosos variados, jogador com trejeitos, peso no pouso e na curva.
 - [ ] Polimento: fps, orçamento de partículas testado, CLAUDE.md.
@@ -43,5 +44,6 @@ em orquestra heroica épica.
   mais de 10 min no mundo gerado: flores sem conferência visual. Próximo: item 2 (magias).
 - 2026-11-29 23:30 UTC (rotina na nuvem 3/4): nenhum ramo solto (todos com PR mesclado). Item 2 em
   `feat/magias-detalhe` (ver fila). Prints no Linux com Xvfb + lavapipe funcionam para palcos
-  pequenos (`blast_shots` ~1 min): cogumelo conferido antes/depois aos 16 s. Próximo: gestos
-  (item 4) e vida no mundo parte 2.
+  pequenos (`blast_shots` ~1 min): cogumelo conferido antes/depois aos 16 s. Depois, `feat/capim-abre`:
+  o capim deita em volta dos pés (conferido no print do rolo `aim`). Próximo: gestos (item 4) e
+  fumaça de chaminé (precisa do Blender no Windows).

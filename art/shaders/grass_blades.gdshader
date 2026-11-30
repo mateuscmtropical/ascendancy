@@ -46,6 +46,12 @@ uniform float head_height = 0.51;
 uniform float head_scale = 0.95;
 // Lado do ladrilho do WildsGrass e a cor do bioma nos quatro cantos (já dividida pela referência).
 uniform float tile_size = 16.0;
+// Quem anda no capim (GrassPusher): xyz = pés, w = raio. As lâminas dentro do raio deitam para
+// fora e abaixam, só com os pés até PUSH_HEIGHT acima do chão.
+global uniform vec4 grass_pusher;
+const float PUSH_BEND = 0.55;
+const float PUSH_FLATTEN = 0.45;
+const float PUSH_HEIGHT = 1.2;
 // Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
 const int MAX_CUTS = 16;
 const float CUT_STUBBLE = 0.18;
@@ -120,6 +126,20 @@ float cut_share(vec2 point) {
 	}
 
 	return share;
+}
+
+
+// Quanto a lâmina deita para fora de quem pisa ali perto (deslocamento no espaço do tufo).
+vec3 pushed_aside(vec3 root_world, float ground_height, float blade_tip) {
+	vec2 away = root_world.xz - grass_pusher.xz;
+	float distance_to_feet = length(away);
+	float feet_above = grass_pusher.y - root_world.y - ground_height;
+	float push = (1.0 - smoothstep(grass_pusher.w * 0.35, grass_pusher.w, distance_to_feet))
+			* (1.0 - smoothstep(PUSH_HEIGHT * 0.5, PUSH_HEIGHT, abs(feet_above)));
+	vec2 outward = away / max(distance_to_feet, 0.001);
+
+	return vec3(outward.x * PUSH_BEND, -PUSH_FLATTEN * blade_tip, outward.y * PUSH_BEND)
+			* push * blade_tip;
 }
 
 
@@ -209,6 +229,7 @@ void vertex() {
 	// Tufo sem flor: cabeça e caule encolhem a zero (custo zero de preenchimento).
 	VERTEX = mix(VERTEX, VERTEX * has_flower, max(is_head, is_stem));
 	VERTEX.xz += bend * tip * tip * shown;
+	VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
 	// Tufo cortado: só o toco fica, sem flor.
 	float cut = cut_share(root_world.xz);
 	VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
