@@ -23,7 +23,7 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.WALK: &"ual1/Walk",
 	Stance.RUN: &"combat/Run",
 	Stance.SPRINT: &"ual1/Sprint",
-	Stance.AIRBORNE: &"ual1/Jump",
+	Stance.AIRBORNE: &"combat/Jump_Air",
 	Stance.HOVER: &"ual1/Swim_Idle",
 	Stance.FLY: &"ual1/Swim_Fwd",
 	Stance.GUARD: &"combat/Fight_Idle",
@@ -36,7 +36,8 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.RUN: 1.24,
 	Stance.SPRINT: 0.86,
 }
-const JUMP_START_ANIMATION: StringName = &"ual1/Jump_Start"
+## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
+const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
 const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
 	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
@@ -429,7 +430,7 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation_then(JUMP_START_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_model.play_animation(ANIMATION_BY_STANCE[stance], 1.0, JUMP_BLEND_SECONDS)
 
 		return
 
