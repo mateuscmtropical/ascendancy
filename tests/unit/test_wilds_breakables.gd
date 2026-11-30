@@ -38,6 +38,18 @@ func test_a_strong_hit_snaps_a_tree_leaving_a_stump_and_a_falling_top() -> void:
 	assert_true(_loose_pieces()[0].is_loose)
 
 
+func test_a_hit_with_every_kind_ready_and_nothing_in_reach_goes_idle() -> void:
+	var far_away: Vector3 = Vector3(100000.0, 0.0, 100000.0)
+
+	for frame in WildsFlora.Kind.size() + 1:
+		_breakables._process(0.0)
+
+	_breakables.burn_at(far_away)
+	_breakables._process(0.0)
+
+	assert_false(_breakables.is_processing(), "sem fila e sem espécie a preparar, para de rodar")
+
+
 func test_right_under_a_full_blast_the_tree_is_uprooted() -> void:
 	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
 

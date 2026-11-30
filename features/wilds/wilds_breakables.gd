@@ -81,10 +81,10 @@ func _ready() -> void:
 ## JOB_BUDGET_USEC por quadro; sem fila, uma espécie por quadro fica pronta para quebrar (a
 ## primeira quebra de cada uma não engasga).
 func _process(_delta: float) -> void:
-	if _jobs.is_empty():
-		WildsFloraBreaker.prepare(_unprepared_kinds.pop_back())
-	else:
+	if not _jobs.is_empty():
 		_jobs.run(JOB_BUDGET_USEC)
+	elif not _unprepared_kinds.is_empty():
+		WildsFloraBreaker.prepare(_unprepared_kinds.pop_back())
 
 	set_process(not _jobs.is_empty() or not _unprepared_kinds.is_empty())
 
