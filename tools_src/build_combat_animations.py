@@ -441,17 +441,17 @@ SACI_BASE = {
     "hand_l": V(0.20, 0.25, -0.58), "elbow_l": V(0.5, 0.8, -0.2),
     "hand_r": V(-0.12, 0.08, -0.48), "elbow_r": V(-0.5, 0.8, -0.2),
 }
-# In the air (PlayerController AIRBORNE, between ual1/Jump_Start and ual1/Jump_Land): a leap, not a star. The lead knee
-# drives up and forward, the rear leg trails bent behind with the toes pointed, the lead arm reaches ahead and up and
-# the rear arm swings back and low to balance it; the trunk leans into the leap and the eyes look ahead. Offsets
-# from the guard (hands: lead at (0.24, -0.42, 1.5), rear at (-0.34, 0.3, 1.02)); soles absolute.
+# In the air (PlayerController AIRBORNE): stretched up like the reference game's leap, not a lunge. The trunk stays
+# upright, the legs hang almost straight under the body with the toes pointed (the lead knee a little bent), both
+# arms hang out to the sides about 40 degrees for balance, hands relaxed, wrists straight; the eyes look a little up.
+# Offsets from the guard (hands: lead at (0.53, 0.0, 1.03), rear at (-0.53, 0.05, 1.0)); soles absolute.
 JUMP_BASE = {
-    "open_l": V(0.5, 0.0, 0.0), "open_r": V(0.5, 0.0, 0.0),
-    "pelvis": V(0.0, 0.02, 0.0), "hips": V(6.0, -4.0, 0.0), "chest": V(-10.0, 12.0, 0.0), "head": V(6.0, -12.0, 0.0),
-    "foot_l": V(0.02, -0.22, 0.36), "knee_l": V(0.3, -1.0, 0.5), "sole_l": V(-6.0, 30.0, 0.0),
-    "foot_r": V(-0.02, 0.34, 0.26), "knee_r": V(-0.3, -0.6, -0.2), "sole_r": V(-30.0, 55.0, 0.0),
-    "hand_l": V(0.127, -0.15, 0.122), "elbow_l": V(0.9, 0.2, -0.5), "fist_l": V(0.0, 20.0, 0.0),
-    "hand_r": V(-0.109, 0.403, -0.263), "elbow_r": V(-0.8, 0.6, -0.2),
+    "open_l": V(0.35, 0.0, 0.0), "open_r": V(0.35, 0.0, 0.0),
+    "pelvis": V(0.0, 0.0, 0.0), "hips": V(4.0, 0.0, 0.0), "chest": V(-4.0, -3.0, 0.0), "head": V(2.0, -10.0, 0.0),
+    "foot_l": V(0.0, -0.06, 0.14), "knee_l": V(0.3, -1.0, 0.2), "sole_l": V(-6.0, 40.0, 0.0),
+    "foot_r": V(0.0, 0.08, 0.05), "knee_r": V(-0.3, -1.0, 0.0), "sole_r": V(-30.0, 45.0, 0.0),
+    "hand_l": V(0.417, 0.27, -0.348), "elbow_l": V(0.2, 1.0, -0.3),
+    "hand_r": V(-0.299, 0.153, -0.283), "elbow_r": V(-0.2, 1.0, -0.3),
 }
 # Looping clips from a base pose: name -> (seconds, base, key poses as offsets from the base).
 LOOP_CLIPS = {
@@ -467,9 +467,9 @@ LOOP_CLIPS = {
         (0.25, {"pelvis": V(0.0, -0.02, 0.16), "foot_l": V(0.0, 0.03, 0.17), "sole_l": V(0.0, -35.0, 0.0), "chest": V(0.0, -2.0, 0.0), "hand_l": V(0.10, -0.06, 0.18), "hand_r": V(-0.10, -0.06, 0.18), "foot_r": V(0.0, 0.0, 0.10)}),
         (0.40, {"pelvis": V(0.0, -0.01, -0.07), "chest": V(0.0, 6.0, 0.0), "hand_l": V(0.03, 0.04, -0.02), "hand_r": V(-0.03, 0.04, -0.02)}),
     ]),
-    # hanging in the leap: the limbs drift a little (arms float up, the tuck eases), never a frozen pose
+    # hanging in the leap: the limbs drift a little (arms float up, the legs stretch), never a frozen pose
     "Jump_Air_Loop": (0.8, JUMP_BASE, [
-        (0.4, {"hand_l": V(0.0, 0.03, 0.04), "hand_r": V(0.0, 0.03, 0.05), "foot_l": V(0.0, 0.02, -0.03), "foot_r": V(0.0, -0.03, 0.02), "chest": V(0.0, -3.0, 0.0)}),
+        (0.4, {"hand_l": V(0.0, 0.0, 0.04), "hand_r": V(0.0, 0.0, 0.05), "foot_l": V(0.0, 0.0, -0.04), "foot_r": V(0.0, 0.0, -0.02), "chest": V(0.0, -2.0, 0.0)}),
     ]),
     # sitting still on the Mula: slow breathing
     "Ride_Idle_Loop": (2.4, RIDE_BASE, [
