@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "027e29fd4f400c8c9996f28ee3429701"
+   "buffer_md5": "11dd0123f377c80aee62d2d20331085a"
   }
  },
  "scene": 0,
@@ -126,6 +126,20 @@
     },
     "metallicFactor": 0,
     "roughnessFactor": 0.800000011920929
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "M_TownBrick",
+   "normalTexture": {
+    "index": 8
+   },
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 9
+    },
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8999999761581421
    }
   }
  ],
@@ -250,6 +264,16 @@
      },
      "indices": 43,
      "material": 6
+    },
+    {
+     "attributes": {
+      "POSITION": 44,
+      "NORMAL": 45,
+      "TEXCOORD_0": 46,
+      "COLOR_0": 47
+     },
+     "indices": 48,
+     "material": 7
     }
    ]
   }
@@ -286,6 +310,14 @@
   {
    "sampler": 0,
    "source": 7
+  },
+  {
+   "sampler": 0,
+   "source": 8
+  },
+  {
+   "sampler": 0,
+   "source": 9
   }
  ],
  "images": [
@@ -328,6 +360,16 @@
    "mimeType": "image/png",
    "name": "T_RoundTiles_BaseColor.png",
    "uri": "../textures/T_RoundTiles_BaseColor.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_Brick_Normal.png",
+   "uri": "../textures/T_Brick_Normal.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "T_TownBrick_BaseColor.png",
+   "uri": "../textures/T_TownBrick_BaseColor.png"
   }
  ],
  "accessors": [
@@ -551,42 +593,42 @@
   {
    "bufferView": 24,
    "componentType": 5126,
-   "count": 3738,
+   "count": 3762,
    "max": [
     4.850000381469727,
-    10.399999618530273,
+    13.601943016052246,
     0.550000011920929
    ],
    "min": [
     -4.850000381469727,
     -0.14000000059604645,
-    0
+    -5.849999904632568
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 25,
    "componentType": 5126,
-   "count": 3738,
+   "count": 3762,
    "type": "VEC3"
   },
   {
    "bufferView": 26,
    "componentType": 5126,
-   "count": 3738,
+   "count": 3762,
    "type": "VEC2"
   },
   {
    "bufferView": 27,
    "componentType": 5123,
-   "count": 3738,
+   "count": 3762,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 28,
    "componentType": 5123,
-   "count": 6132,
+   "count": 6168,
    "type": "SCALAR"
   },
   {
@@ -710,6 +752,47 @@
    "bufferView": 43,
    "componentType": 5123,
    "count": 24,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 44,
+   "componentType": 5126,
+   "count": 120,
+   "max": [
+    2.75,
+    13.951943397521973,
+    -5.199999809265137
+   ],
+   "min": [
+    2.0500001907348633,
+    9.899999618530273,
+    -5.800000190734863
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 45,
+   "componentType": 5126,
+   "count": 120,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 46,
+   "componentType": 5126,
+   "count": 120,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 47,
+   "componentType": 5123,
+   "count": 120,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 48,
+   "componentType": 5123,
+   "count": 204,
    "type": "SCALAR"
   }
  ],
@@ -860,122 +943,152 @@
   },
   {
    "buffer": 0,
-   "byteLength": 44856,
+   "byteLength": 45144,
    "byteOffset": 30192,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 44856,
-   "byteOffset": 75048,
+   "byteLength": 45144,
+   "byteOffset": 75336,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 29904,
-   "byteOffset": 119904,
+   "byteLength": 30096,
+   "byteOffset": 120480,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 29904,
-   "byteOffset": 149808,
+   "byteLength": 30096,
+   "byteOffset": 150576,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12264,
-   "byteOffset": 179712,
+   "byteLength": 12336,
+   "byteOffset": 180672,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 7776,
-   "byteOffset": 191976,
+   "byteOffset": 193008,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 7776,
-   "byteOffset": 199752,
+   "byteOffset": 200784,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 5184,
-   "byteOffset": 207528,
+   "byteOffset": 208560,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 5184,
-   "byteOffset": 212712,
+   "byteOffset": 213744,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 2160,
-   "byteOffset": 217896,
+   "byteOffset": 218928,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 2640,
-   "byteOffset": 220056,
+   "byteOffset": 221088,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 2640,
-   "byteOffset": 222696,
+   "byteOffset": 223728,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1760,
-   "byteOffset": 225336,
+   "byteOffset": 226368,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1760,
-   "byteOffset": 227096,
+   "byteOffset": 228128,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 600,
-   "byteOffset": 228856,
+   "byteOffset": 229888,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 240,
-   "byteOffset": 229456,
+   "byteOffset": 230488,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 240,
-   "byteOffset": 229696,
+   "byteOffset": 230728,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 160,
-   "byteOffset": 229936,
+   "byteOffset": 230968,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 160,
-   "byteOffset": 230096,
+   "byteOffset": 231128,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 48,
-   "byteOffset": 230256,
+   "byteOffset": 231288,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1440,
+   "byteOffset": 231336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1440,
+   "byteOffset": 232776,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 960,
+   "byteOffset": 234216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 960,
+   "byteOffset": 235176,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 408,
+   "byteOffset": 236136,
    "target": 34963
   }
  ],
@@ -987,7 +1100,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 230304,
+   "byteLength": 236544,
    "uri": "palacete_w10_0.bin"
   }
  ]
