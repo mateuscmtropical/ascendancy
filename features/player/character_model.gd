@@ -135,6 +135,7 @@ func play_animation(
 	from_seconds: float = 0.0
 ) -> void:
 	_current_animation = animation_name
+	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
 	_animation_player.play(animation_name, blend_seconds, speed)
 
@@ -150,6 +151,7 @@ func settle_into(animation_name: StringName, blend_seconds: float, from_seconds:
 	var pace: float = maxf(_animation_player.speed_scale, 0.01)
 
 	_current_animation = animation_name
+	_stop_fidgets_off_rest()
 	_animation_player.play(animation_name, blend_seconds * pace, 1.0 / pace)
 	_animation_player.seek(from_seconds)
 
@@ -196,7 +198,7 @@ func set_sway(sway: BodySway) -> void:
 	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
 	accents.knee_dip = sway.dip
 	accents.head_lead = sway.head_turn
-	accents.is_still = FIDGET_ANIMATIONS.has(_current_animation) and sway.is_settled()
+	accents.is_still = _is_resting() and sway.is_settled()
 
 
 ## Os trejeitos por cima das camadas de golpe, antes da força das magias.
@@ -272,6 +274,7 @@ func cast_tension() -> CastTension:
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
 func play_animation_then(first_animation: StringName, next_animation: StringName) -> void:
 	_current_animation = next_animation
+	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
 	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS)
 	_animation_player.queue(next_animation)
@@ -327,6 +330,22 @@ func _keep_layers_in_order() -> void:
 	# Logo antes da força (ou por último sem ela); já no lugar, move_child não faz nada.
 	if _accents != null:
 		_accents.get_parent().move_child(_accents, _tension.get_index() - 1 if _tension else -1)
+
+
+## Parado no descanso de pé, sem golpe nem magia por cima.
+func _is_resting() -> bool:
+	var is_layered: bool = (
+		(_upper_body != null and _upper_body.active) or (_tension != null and _tension.active)
+	)
+
+	return FIDGET_ANIMATIONS.has(_current_animation) and not is_layered
+
+
+## Saiu do descanso (montou, voou, lançou): o trejeito sai já, sem esperar o próximo set_sway,
+## que montado ou voando nem vem.
+func _stop_fidgets_off_rest() -> void:
+	if _accents != null and not FIDGET_ANIMATIONS.has(_current_animation):
+		_accents.is_still = false
 
 
 ## Morador: o modificador faz o esqueleto refazer a pose todo quadro, então só existe perto da
