@@ -42,6 +42,10 @@ const STEPS_PER_STRIDE: float = 2.0
 ## colados.
 const MIN_STEP_GAP_SECONDS: float = 0.15
 
+## Corpo flutuante (morador andando pela navmesh) nunca sente o chão: com isto ligado ele conta como
+## sempre pisando, sem pulo nem pouso.
+@export var is_always_grounded: bool = false
+
 ## Com isto ligado o passo segue stride_phase em vez da cadência estimada pela velocidade.
 var follows_stride: bool = false
 ## Fase do ciclo de andar que o corpo está mostrando (0..1), ou NO_STRIDE.
@@ -64,7 +68,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
-	var is_grounded: bool = _body.is_on_floor()
+	var is_grounded: bool = is_always_grounded or _body.is_on_floor()
 	var has_landed: bool = is_grounded and not _was_grounded
 	var has_jumped: bool = _was_grounded and not is_grounded and _body.velocity.y > 0.0
 	var steps_per_second: float = clampf(

@@ -5,7 +5,8 @@ extends Node3D
 ## material das veias pelo shader que pulsa e o das labaredas em fita (malha MulaFlames) pelo shader
 ## de chama, pendura brasas, fumaça e luz nos marcadores Fire* que o modelo traz presos aos ossos
 ## (cada um recebe a cópia do filho de FireTemplates do seu tipo), balança as pontas de corrente
-## partida, faz as luzes do fogo tremerem e apaga o fogo quando a mula morre.
+## partida, faz as luzes do fogo tremerem e apaga o fogo quando a mula morre. Os sons ficam no filho
+## MulaSounds: cada casco que toca o chão bate, o turbo ruge e o crepitar segue o fogo aceso.
 ## Longe da câmera ou fora da tela ela perde detalhe: a animação avança em passos mais espaçados
 ## (esqueleto parado poupa o skinning e o arrasto das ~40 partículas presas aos ossos) e o fogo
 ## preso ao corpo some (partícula escondida não é processada); a luz dele já esmaeceu antes disso.
@@ -105,6 +106,7 @@ var _pending_animation_seconds: float = 0.0
 var _screen_check: VisibleOnScreenNotifier3D
 var _fire_nodes: Array[Node3D] = []
 var _is_fire_shown: bool = true
+var _sounds: MulaSounds = MulaSounds.new()
 
 @onready var _model: Node3D = $Model
 @onready var _skeleton: Skeleton3D = $Model.find_child("Skeleton3D") as Skeleton3D
@@ -133,6 +135,7 @@ func _ready() -> void:
 	_attach_saddle_to_back()
 	_collect_lava_sources()
 	_watch_the_screen()
+	add_child(_sounds)
 	play_animation(start_animation)
 
 
@@ -184,6 +187,9 @@ func set_turbo(is_on: bool) -> void:
 	_turbo_flames.emitting = is_on
 	_turbo_smoke.emitting = is_on
 	_turbo_light.visible = is_on
+
+	if is_on:
+		_sounds.play_turbo()
 
 
 func is_turbo_on() -> bool:
@@ -289,6 +295,7 @@ func _set_burn(burn: float) -> void:
 	var vein_burn: float = lerpf(VEIN_BURN_WHEN_DEAD, 1.0, burn)
 
 	_burn = burn
+	_sounds.set_burn(burn)
 	_flames.set_instance_shader_parameter(BURN_PARAMETER, burn)
 	_veins.set_instance_shader_parameter(BURN_PARAMETER, vein_burn)
 
@@ -363,6 +370,7 @@ func _leave_footprints() -> void:
 
 		if has_landed:
 			_hoof_is_down[hoof_index] = 1
+			_sounds.hoof_down(hoof_position)
 			_lava_marks.stamp(
 				_ground_under(hoof_position),
 				FOOTPRINT_SIZE * _body_scale,
