@@ -44,7 +44,7 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 
 ## Música e ambiente do mundo (Soundscape)
 
-- `art/audio/music/tema_principal.ogg` ("Triumphant Realm"), `batalha_epica.ogg` ("Clash of Kingdoms"), `vila_dia.ogg` ("Sun-Dappled Haven") e `noite.ogg` ("Starlight Slumber"): gerados pelo dono do projeto no Google Flow Music (https://www.flowmusic.app/) em 2026-11-29, instrumentais, a partir de prompts originais (composição original pedida; nenhuma melodia de terceiros). Volume normalizado e convertido para Ogg. Uso no projeto sob os termos do Google Flow; jogo não comercial.
+- `art/audio/music/tema_principal.ogg` ("Sword of the Sky Empire", trocado em 2026-11-30), `batalha_epica.ogg` ("Clash of Kingdoms"), `vila_dia.ogg` ("Sun-Dappled Haven") e `noite.ogg` ("Starlight Slumber"): gerados pelo dono do projeto no Google Flow Music (https://www.flowmusic.app/) em 2026-11-29 e 2026-11-30, instrumentais, a partir de prompts originais (composição original pedida; nenhuma melodia de terceiros). Volume normalizado e convertido para Ogg. Uso no projeto sob os termos do Google Flow; jogo não comercial.
 - `art/audio/ambience/meadow_birds.ogg`: "Ambient Bird Sounds" de isaiah658, CC0, https://opengameart.org/content/ambient-bird-sounds (volume normalizado).
 - `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
