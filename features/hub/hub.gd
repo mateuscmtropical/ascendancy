@@ -42,6 +42,8 @@ var _far_trees: WildsFarTrees = WildsFarTrees.new()
 var _air: AirMotes = AirMotes.new()
 ## Borboletas, revoadas e folhas caindo em volta do foco.
 var _life: WorldLife = WorldLife.new()
+## Fumaça das chaminés da vila.
+var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
 var _scars: WildsScars = WildsScars.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
@@ -221,6 +223,9 @@ func _open_life() -> void:
 	_life.day_night = _day_night
 	_life.add_town_trees($Trees)
 	add_child(_life)
+	_chimney_smoke.name = "ChimneySmoke"
+	_chimney_smoke.day_night = _day_night
+	add_child(_chimney_smoke)
 
 
 func _follow_active_camera() -> void:
