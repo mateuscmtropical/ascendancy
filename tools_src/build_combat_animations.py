@@ -562,8 +562,54 @@ CLEAVE_COILED = {
     "hand_l": reach("hand_l", -0.36, 0.14, 0.96), "elbow_l": V(0.5, 0.9, -0.3),
     "hand_r": reach("hand_r", -0.12, -0.55, 1.3), "elbow_r": V(-0.8, -0.2, -0.4),
 }
+# Fireball: a fighter's stance with a firm base (left foot ahead, rear foot turned out and set back to brace, knees
+# bent over the toes), the trunk upright. One hand, then both, held out flat in front of the chest with the palms
+# facing the target, as if pushing against a wall; the ball grows in front of the palms (FireballSpell.hand_point).
+FIREBALL_STANCE = {
+    "foot_l": V(0.1, -0.18, 0.0), "foot_r": V(-0.14, 0.2, 0.0), "sole_l": V(5.0, 0.0, 0.0), "sole_r": V(-40.0, 0.0, 0.0),
+    "knee_l": V(0.7, -1.0, 0.0), "knee_r": V(-0.7, -1.0, 0.0),
+}
+# forearm twisted palm-down and the wrist bent back: the open palm faces the target with the fingers up
+PALM_TO_TARGET = {"l": V(-90.0, -60.0, 0.0), "r": V(90.0, -60.0, 0.0)}
+# The leading hand held out alone, the left shoulder turned a little toward the target, the rear hand cupped low at the
+# side of the chest, clear of the face; the head turns back so the eyes stay on the ball.
+FIREBALL_ONE_HAND = {
+    **FIREBALL_STANCE, "open_l": OPEN_HAND, "open_r": HALF_OPEN_HAND,
+    "pelvis": V(0.0, -0.02, -0.1), "chest": V(-14.0, 6.0, 0.0), "head": V(12.0, -2.0, 0.0),
+    "hand_l": reach("hand_l", 0.1, -0.6, 1.25), "elbow_l": V(0.9, 0.0, -0.6), "fist_l": PALM_TO_TARGET["l"],
+    "hand_r": reach("hand_r", -0.22, -0.08, 1.02), "elbow_r": V(-1.0, 0.5, -0.4),
+}
+# Fully charged: the rear hand has joined the leading one, both palms flat and side by side, the trunk squared and
+# leaning into the push, the rear leg braced long behind.
+FIREBALL_COILED = {
+    **FIREBALL_STANCE, **BOTH_HANDS_OPEN, "foot_r": V(-0.14, 0.27, 0.0),
+    "pelvis": V(0.0, -0.05, -0.11), "chest": V(15.0, 11.0, 0.0), "head": V(-12.0, -7.0, 0.0),
+    "hand_l": reach("hand_l", 0.2, -0.66, 1.24), "elbow_l": V(0.9, -0.1, -0.5), "fist_l": PALM_TO_TARGET["l"],
+    "hand_r": reach("hand_r", -0.2, -0.72, 1.22), "elbow_r": V(-0.9, -0.1, -0.5), "fist_r": PALM_TO_TARGET["r"],
+}
 # name -> (seconds, pose it starts in, key poses as offsets from the guard, pose it ends in)
 CAST_CLIPS = {
+    # the feet set into the stance and the leading hand draws in, then shoots out palm first (the ball lights in
+    # front of it); held out alone it presses a little further while the rear hand rises from the chest and joins it
+    # (~1.25 s), and both palms push on together as the ball grows to its full size
+    "Cast_Fireball_Charge": (2.0, NO_BASE, [
+        (0.12, {**FIREBALL_STANCE, "foot_l": V(0.06, -0.1, 0.0), "foot_r": V(-0.08, 0.1, 0.0), "open_l": HALF_OPEN_HAND, "pelvis": V(0.0, 0.02, -0.07), "chest": V(-8.0, 0.0, 0.0), "hand_l": reach("hand_l", 0.12, -0.2, 1.17), "elbow_l": V(1.0, 0.2, -0.5)}),
+        (0.3, {**FIREBALL_ONE_HAND, "pelvis": V(0.0, -0.04, -0.11), "hand_l": reach("hand_l", 0.1, -0.64, 1.26)}),
+        (0.5, FIREBALL_ONE_HAND),
+        (0.95, {**FIREBALL_ONE_HAND, "chest": V(-12.0, 8.0, 0.0), "hand_l": reach("hand_l", 0.12, -0.63, 1.25), "hand_r": reach("hand_r", -0.21, -0.36, 1.13), "elbow_r": V(-1.0, 0.1, -0.5), "open_r": OPEN_HAND}),
+        (1.25, {**FIREBALL_COILED, "chest": V(12.0, 9.0, 0.0), "head": V(-10.0, -5.0, 0.0), "hand_l": reach("hand_l", 0.19, -0.64, 1.24), "hand_r": reach("hand_r", -0.19, -0.7, 1.22)}),
+    ], FIREBALL_COILED),
+    # the palms give a little (the elbows bend and the weight rocks back), then both arms drive straight through with
+    # a slide of the front foot and the whole trunk behind them: the ball leaves at the end of the push (0.15 s,
+    # FireballSpell.THROW_SECONDS); the arms hold out, the body rocks back off the effort and settles into the guard
+    "Cast_Fireball_Release": (0.9, FIREBALL_COILED, [
+        (0.08, {**FIREBALL_COILED, "foot_r": V(-0.14, 0.3, 0.0), "pelvis": V(0.0, 0.07, -0.13), "chest": V(-5.0, -6.0, 0.0), "head": V(4.0, 2.0, 0.0), "hand_l": reach("hand_l", 0.22, -0.34, 1.2), "elbow_l": V(1.0, 0.2, -0.3), "hand_r": reach("hand_r", -0.22, -0.32, 1.18), "elbow_r": V(-1.0, 0.2, -0.3)}),
+        (0.15, {**FIREBALL_COILED, "foot_l": V(0.1, -0.36, 0.0), "foot_r": V(-0.14, 0.22, 0.0), "pelvis": V(0.0, -0.22, -0.13), "chest": V(15.0, 32.0, 0.0), "head": V(2.0, -20.0, 0.0), "hand_l": reach("hand_l", 0.15, -1.02, 1.22), "elbow_l": V(0.8, -0.2, -0.6), "hand_r": reach("hand_r", -0.15, -1.0, 1.2), "elbow_r": V(-0.8, -0.2, -0.6)}),
+        (0.27, {**FIREBALL_COILED, "foot_l": V(0.1, -0.37, 0.0), "foot_r": V(-0.14, 0.22, 0.0), "pelvis": V(0.0, -0.23, -0.13), "chest": V(15.0, 34.0, 0.0), "head": V(2.0, -21.0, 0.0), "hand_l": reach("hand_l", 0.15, -1.05, 1.21), "hand_r": reach("hand_r", -0.15, -1.03, 1.19)}),
+        (0.42, {**FIREBALL_STANCE, "foot_l": V(0.1, -0.28, 0.0), "open_l": HALF_OPEN_HAND, "open_r": HALF_OPEN_HAND, "pelvis": V(0.0, 0.0, -0.09), "chest": V(-4.0, 4.0, 0.0), "head": V(3.0, -2.0, 0.0), "hand_l": reach("hand_l", 0.19, -0.6, 1.23), "fist_l": V(-50.0, -35.0, 0.0), "elbow_l": V(0.9, 0.1, -0.5), "hand_r": reach("hand_r", -0.19, -0.52, 1.19), "fist_r": V(50.0, -35.0, 0.0), "elbow_r": V(-0.9, 0.1, -0.5)}),
+        (0.62, {**BOTH_HANDS_SHUT, "foot_l": V(0.05, -0.12, 0.0), "foot_r": V(-0.07, 0.1, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "knee_l": V(0.5, -1.0, 0.0), "knee_r": V(-0.5, -1.0, 0.0), "pelvis": V(0.0, 0.0, -0.06), "chest": V(-2.0, 2.0, 0.0), "hand_l": V(0.0, -0.06, 0.0), "hand_r": V(0.0, -0.04, -0.02)}),
+        (0.78, {"pelvis": V(0.0, 0.0, -0.035), "chest": V(0.0, 2.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(0.0, 0.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
+    ], NO_BASE),
     # the feet step out wide, then the hands open up from the sides and rise over the head as the body arches back
     "Cast_Explosion_Charge": (2.5, NO_BASE, [
         (0.14, {**EXPLOSION_STANCE, "foot_l": V(0.1, -0.02, 0.0), "foot_r": V(-0.11, -0.05, 0.0), "pelvis": V(0.0, 0.0, -0.05), "hand_l": reach("hand_l", 0.3, -0.3, 1.2), "hand_r": reach("hand_r", -0.3, -0.25, 1.15)}),
@@ -605,6 +651,12 @@ LOOP_CLIPS["Cast_Explosion_Hold_Loop"] = (0.5, EXPLOSION_COILED, [
     (0.12, {"pelvis": V(0.004, 0.0, -0.006), "hand_l": V(0.006, 0.004, 0.008), "hand_r": V(-0.006, 0.0, 0.006), "chest": V(0.0, 1.0, 0.0)}),
     (0.25, {"hand_l": V(-0.004, -0.004, -0.004), "hand_r": V(0.005, 0.004, -0.006)}),
     (0.38, {"pelvis": V(-0.004, 0.0, -0.005), "hand_l": V(0.004, 0.0, 0.007), "hand_r": V(-0.004, -0.003, 0.008), "chest": V(0.0, 1.0, 0.0)}),
+])
+# The push held against the swollen ball: palms leaning in and giving back, the trunk breathing into it.
+LOOP_CLIPS["Cast_Fireball_Hold_Loop"] = (0.6, FIREBALL_COILED, [
+    (0.15, {"pelvis": V(0.0, -0.006, -0.004), "hand_l": V(0.004, -0.018, 0.004), "hand_r": V(-0.004, -0.016, 0.006), "chest": V(0.0, 1.5, 0.0)}),
+    (0.3, {"hand_l": V(-0.003, 0.004, -0.004), "hand_r": V(0.004, 0.006, -0.003)}),
+    (0.45, {"pelvis": V(0.0, -0.004, -0.005), "hand_l": V(0.003, -0.012, 0.006), "hand_r": V(-0.003, -0.014, 0.004), "chest": V(0.0, 1.0, 0.0)}),
 ])
 LOOP_CLIPS["Cast_Cleave_Hold_Loop"] = (0.5, CLEAVE_COILED, [
     (0.12, {"pelvis": V(0.0, 0.003, -0.005), "hand_l": V(-0.005, 0.004, 0.004), "hand_r": V(0.003, 0.0, 0.005), "chest": V(-1.0, 0.5, 0.0)}),

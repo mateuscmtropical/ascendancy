@@ -19,8 +19,8 @@ const MAX_RANGE: float = 120.0
 const BASE_RADIUS: float = 1.0
 const RADIUS_PER_ROOT_ENERGY: float = 0.08
 ## Raio da bola, da carga mínima à cheia, e o quad do disco em relação a ele.
-const MIN_BALL_RADIUS: float = 0.12
-const MAX_BALL_RADIUS: float = 0.42
+const MIN_BALL_RADIUS: float = 0.07
+const MAX_BALL_RADIUS: float = 0.46
 const ORB_QUAD_SHARE: float = 2.2
 const MIN_GLOW_ENERGY: float = 0.6
 const MAX_GLOW_ENERGY: float = 2.5
@@ -109,9 +109,10 @@ static func radius_for(blast_energy: float) -> float:
 	return BASE_RADIUS + sqrt(blast_energy) * RADIUS_PER_ROOT_ENERGY
 
 
-## Raio da bola na mão com a carga de 0 a 1.
+## Raio da bola na mão com a carga de 0 a 1: nasce uma faísca na palma e cresce por igual enquanto
+## segura, até o tamanho máximo na carga cheia.
 static func ball_radius_for(charge_ratio: float) -> float:
-	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, sqrt(clampf(charge_ratio, 0.0, 1.0)))
+	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
 
 
 ## Tamanho e brilho da bola na mão pela carga (0 a 1).

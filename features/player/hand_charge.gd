@@ -13,8 +13,9 @@ const RING_START: float = 0.6
 const RING_SIZE: float = 2.6
 const RING_FADE_SECONDS: float = 0.5
 const RING_LIFT: float = 0.05
-## Cada magia: mãos que acendem (vazio = em volta do ponto entre as mãos), gradiente e cor do
-## elemento, se mostra a bola e quanto depois de soltar a magia sai.
+## Cada magia: mãos que acendem (vazio = em volta do ponto onde a própria magia segura o poder,
+## hand_point), gradiente e cor do elemento, se mostra a bola e quanto depois de soltar a magia
+## sai.
 const EXPLOSION_LOOK: Dictionary[StringName, Variant] = {
 	&"hands": [&"hand_l", &"hand_r"],
 	&"ramp": preload("res://art/vfx/charge_ramp_explosion.tres"),
@@ -151,7 +152,7 @@ func _follow_hands() -> void:
 	var hands: Array = _look.hands
 
 	if hands.is_empty():
-		_glows[0].global_position = model.point_between_hands()
+		_glows[0].global_position = _spell.hand_point()
 
 	for index in hands.size():
 		_glows[index].global_position = model.hand_point(hands[index])

@@ -139,6 +139,38 @@ func _lit_glows(hand_charge: HandCharge) -> Array[HandGlow]:
 	return hand_charge._glows.filter(func(glow: HandGlow) -> bool: return glow.is_lit())
 
 
+func test_the_fireball_grows_on_the_lead_palm_then_in_front_of_both() -> void:
+	var model: CharacterModel = await _spawn_model()
+	var spell: FireballSpell = FireballSpell.new()
+	var ball: Vector3
+	var to_left: float
+	var to_right: float
+
+	spell.aim_from = model
+	spell.model = model
+	add_child_autofree(spell)
+
+	model.play_animation(&"combat/Cast_Fireball_Charge", 0.0, 0.0, 0.7)
+	await wait_process_frames(3)
+	ball = spell.hand_point()
+	to_left = ball.distance_to(model.hand_point(&"hand_l"))
+	to_right = ball.distance_to(model.hand_point(&"hand_r"))
+
+	assert_lt(to_left, Fireball.ball_radius_for(0.0) + 0.15, "one hand out: on its palm")
+	assert_gt(to_right, to_left + 0.2, "the rear hand is still back at the chest")
+	assert_gt(ball.z, model.hand_point(&"hand_l").z, "in front of the palm, not in the hand")
+
+	model.play_animation(&"combat/Cast_Fireball_Hold", 0.0, 0.0, 0.1)
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	await wait_process_frames(3)
+	ball = spell.hand_point()
+	to_left = ball.distance_to(model.hand_point(&"hand_l"))
+	to_right = ball.distance_to(model.hand_point(&"hand_r"))
+
+	assert_almost_eq(to_left, to_right, 0.08, "both palms hold the full ball")
+	assert_lt(to_left, Fireball.MAX_BALL_RADIUS + 0.3, "and it sits right on them")
+
+
 func _spawn_model() -> CharacterModel:
 	var model: CharacterModel = MODEL_SCENE.instantiate()
 

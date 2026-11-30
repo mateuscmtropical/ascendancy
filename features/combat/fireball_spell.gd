@@ -1,8 +1,9 @@
 class_name FireballSpell
 extends Node3D
 ## Magia da bola de fogo do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: uma
-## bola de fogo (Fireball) nasce entre as mãos erguidas e cresce enquanto o mana junta, com um
-## crepitar grave em laço; cheia, fica esperando. Soltar arremessa: as mãos descem e empurram
+## bola de fogo (Fireball) nasce na frente da palma da mão que vai à frente e cresce enquanto o
+## mana junta, com um crepitar grave em laço; a outra mão chega e a bola passa para a frente das
+## duas palmas (hand_point); cheia, fica esperando. Soltar arremessa: as palmas empurram
 ## (THROW_SECONDS), a bola sai com um sopro e voa reta para o ponto mirado (aim_at, posto por quem
 ## controla o jogador; a magia não lê a câmera) ou, sem mira, para a frente do corpo. No que bater
 ## explode com a energia da carga (Fireball).
@@ -14,14 +15,22 @@ signal exploded(impact: Impact)
 
 const MIN_ENERGY: float = 200.0
 const MAX_ENERGY: float = 1600.0
-const FULL_CHARGE_SECONDS: float = 1.6
+const FULL_CHARGE_SECONDS: float = 2.0
 ## Soltar antes disso apaga a bola sem arremessar.
 const MIN_CHARGE_SECONDS: float = 0.2
-## Entre soltar e a bola sair: as mãos erguidas descem e empurram para a frente (o empurrão de
-## combat/Cast_Explosion_Release chega em 0,28 s).
-const THROW_SECONDS: float = 0.26
-## Sem modelo com mãos (testes), a bola fica aqui, no espaço de quem dá o "para frente".
-const HAND_FALLBACK: Vector3 = Vector3(0.0, 1.9, 0.35)
+## Entre soltar e a bola sair: as palmas cedem um pouco e empurram (o empurrão de
+## combat/Cast_Fireball_Release chega em 0,15 s).
+const THROW_SECONDS: float = 0.15
+## Uma mão até TOGETHER_GAP atrás da outra segura a bola junto (ela fica na frente das duas);
+## mais de APART_GAP atrás, só a da frente segura (na guarda a de trás já está 0,17 m atrás).
+const TOGETHER_GAP: float = 0.06
+const APART_GAP: float = 0.16
+## A bola encosta quase na palma: o osso da mão é o pulso, a palma fica um pouco acima e à frente.
+const PALM_LIFT: float = 0.05
+const PALM_GAP: float = 0.07
+## Sem modelo com mãos (testes), a bola fica aqui, na frente do peito, no espaço de quem dá o
+## "para frente".
+const HAND_FALLBACK: Vector3 = Vector3(0.0, 1.25, 0.8)
 ## Mira mais perto que isso da bola não dá rumo: vale a frente do corpo.
 const MIN_AIM_DISTANCE: float = 1.5
 const CHARGE_QUIET_DB: float = -18.0
@@ -32,7 +41,7 @@ const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
 ## De onde sai o "para frente" sem mira (o modelo do personagem).
 @export var aim_from: Node3D
-## Mãos de quem lança: a bola fica entre elas. Sem modelo, num ponto fixo acima da cabeça.
+## Mãos de quem lança: a bola fica na frente das palmas. Sem modelo, num ponto fixo.
 @export var model: CharacterModel
 
 var is_charging: bool = false
@@ -129,22 +138,41 @@ func release() -> void:
 	_throw(energy)
 
 
-## Onde a bola fica nas mãos.
+## Onde a bola fica: na frente da palma da mão que vai à frente e, quando a outra chega junto
+## dela, na frente das duas; a borda da bola quase encosta nas palmas em qualquer tamanho.
 func hand_point() -> Vector3:
+	var forward: Vector3
+	var left: Vector3
+	var right: Vector3
+	var is_left_ahead: bool
+	var lead: Vector3
+	var gap: float
+	var both_share: float
+	var palms: Vector3
+	var radius: float = Fireball.ball_radius_for(charge_ratio())
+
 	if model == null:
 		return aim_from.global_transform * HAND_FALLBACK
 
-	return model.point_between_hands()
+	forward = _flat_forward()
+	left = model.hand_point(&"hand_l")
+	right = model.hand_point(&"hand_r")
+	is_left_ahead = left.dot(forward) >= right.dot(forward)
+	lead = left if is_left_ahead else right
+	gap = absf(left.dot(forward) - right.dot(forward))
+	both_share = 1.0 - smoothstep(TOGETHER_GAP, APART_GAP, gap)
+	palms = lead.lerp((left + right) / 2.0, both_share)
+
+	return palms + Vector3.UP * PALM_LIFT + forward * (radius + PALM_GAP)
 
 
 ## Rumo do arremesso a partir de from: para o ponto mirado, se houver um longe o bastante; senão
 ## para a frente do corpo, deitado.
 func throw_direction(from: Vector3) -> Vector3:
-	var forward: Vector3 = aim_from.global_basis.z
 	var to_aim: Vector3 = aim_target - from
 
 	if not is_aimed or to_aim.length() < MIN_AIM_DISTANCE:
-		return Vector3(forward.x, 0.0, forward.z).normalized()
+		return _flat_forward()
 
 	return to_aim.normalized()
 
@@ -162,6 +190,13 @@ func _throw(energy: float) -> void:
 	ball.exploded.connect(exploded.emit)
 	ball.launch(throw_direction(start), energy, self)
 	Destruction.play_sound_at(THROW_SOUND, start, energy, self)
+
+
+## A frente do corpo, deitada.
+func _flat_forward() -> Vector3:
+	var forward: Vector3 = aim_from.global_basis.z
+
+	return Vector3(forward.x, 0.0, forward.z).normalized()
 
 
 func _drop_ball() -> void:
