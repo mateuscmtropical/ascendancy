@@ -436,24 +436,69 @@ SLASH_VARIANTS = 3
 STRIKE_VARIANTS = 3
 
 
-def explosion_charge() -> np.ndarray:
-    """Power gathering for the explosion spell (3 s, stopped by the game at release): a hum rising an octave with
-    its fifth over a sub drone and a rumble that grow, a pulse speeding up and a bright shimmer swelling on top."""
-    generator = np.random.default_rng(SEED_BY_SPELL["explosion_charge"])
-    seconds = 3.0
-    time = timeline(seconds)
-    length = len(time)
-    progress = time / seconds
-    hum = sweep(110.0, 220.0, seconds) + 0.5 * sweep(165.0, 330.0, seconds) + 0.25 * sweep(55.0, 110.0, seconds)
-    drone = sweep(38.0, 55.0, seconds)
-    rumble = shaped_noise(length, band(40.0, 220.0, 2.0), generator)
-    pulse_rate = 3.0 + 13.0 * progress ** 1.5
-    pulse = 0.65 + 0.35 * np.sin(2.0 * np.pi * np.cumsum(pulse_rate) / RATE)
-    shimmer = shaped_noise(length, band(3000.0, 9000.0, 3.0), generator) * progress ** 2.0
-    swell = 0.15 + 0.85 * progress ** 1.3
-    gathered = saturated((hum * pulse + 0.7 * drone + 0.5 * rumble * progress + 0.35 * shimmer) * swell, 1.6)
+# The explosion charge: CHARGE_RISE seconds of rise (ExplosionSpell.FULL_CHARGE_SECONDS), then CHARGE_HOLD seconds at
+# full power that the game loops while the full charge is held (loop points in explosion_charge.wav.import). Every
+# layer is periodic over the hold: whole-number frequencies, whole pulses per second and noise tiled from one
+# CHARGE_HOLD-long periodic buffer, so the loop has no seam.
+CHARGE_RISE = 2.5
+CHARGE_HOLD = 1.0
+# Chorus of the tonal riser: Hz added to each voice (the last one an octave below), ending on whole numbers.
+RISER_DETUNE_HZ = (0.0, 7.0, -6.0)
+RISER_START_HZ = 400.0
+RISER_END_HZ = 1800.0
+CHARGE_PULSES_PER_SECOND = (2.0, 6.0)
+# Extra saturation drive at the full charge.
+CHARGE_FULL_DRIVE = 2.0
 
-    return normalized(fade_edges(gathered, 0.15, 0.01), CHARGE_PEAK)
+
+def charge_progress(seconds: float) -> np.ndarray:
+    """0 to 1 over the rise of the charge, then 1 through the hold."""
+    return np.minimum(timeline(seconds) / CHARGE_RISE, 1.0)
+
+
+def glide_tone(start_hz: float, end_hz: float, progress: np.ndarray) -> np.ndarray:
+    """Sine gliding exponentially from start_hz to end_hz as progress goes 0 to 1, steady at end_hz after it."""
+    frequency = start_hz * (end_hz / start_hz) ** progress
+
+    return np.sin(2.0 * np.pi * np.cumsum(frequency) / RATE)
+
+
+def tiled_noise(length: int, envelope, generator: np.random.Generator) -> np.ndarray:
+    """Shaped noise repeating every CHARGE_HOLD seconds (seamless inside the held loop)."""
+    period = shaped_noise(int(CHARGE_HOLD * RATE), envelope, generator)
+
+    return np.tile(period, length // len(period) + 1)[:length]
+
+
+def explosion_charge() -> np.ndarray:
+    """Power gathering for the explosion spell (CHARGE_RISE s of rise and a CHARGE_HOLD s held loop; the game cuts it
+    at release): the low hum rising an octave over a sub drone, a chorus of three voices climbing from 400 Hz to
+    1.8 kHz, pulses speeding up from 2 to 6 a second, crystal shimmer above 4 kHz swelling hard in the last third
+    and a rumble under 120 Hz growing with it. The whole thing grows ~12 dB by itself, ending dense; the game adds a little more."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_charge"])
+    seconds = CHARGE_RISE + CHARGE_HOLD
+    length = int(seconds * RATE)
+    progress = charge_progress(seconds)
+    hum = glide_tone(110.0, 220.0, progress) + 0.5 * glide_tone(165.0, 330.0, progress)
+    drone = glide_tone(40.0, 55.0, progress)
+    voices = [glide_tone(RISER_START_HZ + detune * RISER_START_HZ / RISER_END_HZ, RISER_END_HZ + detune, progress) for detune in RISER_DETUNE_HZ]
+    riser = voices[0] + 0.8 * voices[1] + 0.8 * voices[2] + 0.5 * glide_tone(RISER_START_HZ / 2.0, RISER_END_HZ / 2.0, progress)
+    pulse_rate = CHARGE_PULSES_PER_SECOND[0] + (CHARGE_PULSES_PER_SECOND[1] - CHARGE_PULSES_PER_SECOND[0]) * progress
+    pulse_phase = 2.0 * np.pi * np.cumsum(pulse_rate) / RATE
+    pulse = 1.0 - (0.35 + 0.35 * progress) * (0.5 - 0.5 * np.cos(pulse_phase)) ** 2.0
+    rumble = tiled_noise(length, band(28.0, 120.0, 3.0), generator)
+    shimmer = tiled_noise(length, band(4500.0, 11000.0, 3.0), generator)
+    sparkle = tiled_noise(length, band(7000.0, 14000.0, 4.0), generator) * (0.6 + 0.4 * np.sin(pulse_phase * 2.0))
+    low = saturated(0.9 * hum + 0.9 * drone * (0.4 + 0.6 * progress) + 0.6 * rumble * progress ** 1.5, 1.4)
+    tonal = riser * progress ** 1.5
+    bright = (shimmer + 0.6 * sparkle) * (0.08 + 0.92 * np.clip((progress - 0.55) / 0.45, 0.0, 1.0) ** 1.5)
+    gathered = (0.55 * low + 0.22 * tonal + 0.28 * bright) * (0.45 + 0.55 * progress ** 1.3)
+    # Pushed harder into the saturation as it grows, before the pulses (they stay deep): the full charge comes out
+    # dense and loud (little headroom between its average and its peak), while the start stays clean and quiet.
+    drive = 1.0 + CHARGE_FULL_DRIVE * progress ** 2.0
+    dense = np.tanh(drive * gathered / (np.abs(gathered).max() + 1e-9)) / np.tanh(drive)
+
+    return normalized(fade_edges(dense * pulse, 0.15, 0.0), HIT_PEAK)
 
 
 def explosion_boom(variant: int) -> np.ndarray:
@@ -505,29 +550,85 @@ def explosion_strike(variant: int) -> np.ndarray:
     return normalized(fade_edges(outdoor_reverb(layered, 2.2, 5000.0, 0.4, generator), 0.01, 0.4), HIT_PEAK)
 
 
-def explosion_boom_max() -> np.ndarray:
-    """The full-charge blast, 45-60 m away (~6.8 s, the loudest sound in the game): a deep sub-bass drop and punch
-    under three recorded explosions slowed down for size, the crack dulled by distance, a recorded thunder roll and
-    an earthquake rumble rolling on for seconds, recorded rock and stone raining down, a wide outdoor reverb, and the
-    whole mix pushed into a soft limiter so it stays dense right up to -1 dBFS."""
-    generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom_max"])
-    seconds = 5.4
+# The full charge goes silent STRIKE_SILENCE seconds after release (ExplosionHearing.HUSH_START_SECONDS) until the
+# blast: its bolt only hisses and dives until then, with no crack or thunder of its own (the blast brings them).
+STRIKE_SILENCE = 0.2
+
+
+def explosion_strike_full() -> np.ndarray:
+    """Lava bolt of the full charge (STRIKE_SILENCE s): a hiss and a whistle diving in pitch and swelling, cut dry
+    (5 ms) at the instant the world goes silent before the blast."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_strike"])
+    seconds = STRIKE_SILENCE
     length = int(seconds * RATE)
+    dive = (timeline(seconds) / seconds) ** 1.5
+    hiss = shaped_noise(length, band(2500.0, 9000.0, 2.0), generator) * dive
+    whistle = sweep(2400.0, 700.0, seconds) * dive
+    rush = shaped_noise(length, band(150.0, 1200.0, 2.0), generator) * dive ** 2.0
+
+    return normalized(fade_edges(0.6 * hiss + 0.35 * whistle + 0.5 * rush, 0.01, 0.005), CAST_PEAK)
+
+
+# Seconds of the full-charge blast; its roar stays loud for ~BOOM_MAX_ROAR seconds before it dies down.
+BOOM_MAX_SECONDS = 9.5
+BOOM_MAX_ROAR = 8.0
+# Level of the settling grit that brings the highs back over the roar.
+BOOM_MAX_GRIT = 0.12
+
+
+def explosion_boom_max() -> np.ndarray:
+    """The full-charge blast, 30-60 m away (~9.5 s, the loudest sound in the game): a deep sub-bass drop and punch
+    under three recorded explosions slowed down for size, the crack dulled by distance (barely anything above 6 kHz:
+    the ears are stunned), a recorded thunder roll and an earthquake rumble slowed down into a roar that stays loud
+    for BOOM_MAX_ROAR seconds, recorded rock and stone raining down, a wide outdoor reverb, and the whole mix pushed
+    into a soft limiter so it stays dense right up to -1 dBFS."""
+    generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom_max"])
+    seconds = BOOM_MAX_SECONDS
+    length = int(seconds * RATE)
+    time = timeline(seconds)
+    roar_envelope = np.minimum(1.0, time / 0.25) * (1.0 - 0.15 * np.clip(time / BOOM_MAX_ROAR, 0.0, 1.0)) * np.exp(-np.maximum(time - BOOM_MAX_ROAR, 0.0) / 0.6)
     sub = sub_drop(seconds, 46.0, 22.0, 1.6)
     punch = sub_drop(seconds, 120.0, 36.0, 0.14)
-    crack = snap(length, 500.0, 4500.0, generator)
-    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.8), 25.0, 3500.0), length, 0)
-    distant = placed(recording("distant_explosion", 0.0, 0.85), length, int(0.012 * RATE))
-    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.6), 25.0, 3000.0), length, int(0.02 * RATE))
-    roll = placed(filtered(recording("thunder_roll"), 25.0, 2500.0), length, int(0.12 * RATE)) * decay(seconds, 2.2)
-    rumble = placed(filtered(recording("earthquake_rumble"), 20.0, 320.0), length, int(0.3 * RATE)) * decay(seconds, 1.8)
+    crack = filtered(snap(length, 400.0, 3000.0, generator), 20.0, 2500.0)
+    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.8), 25.0, 2200.0), length, 0)
+    distant = placed(filtered(recording("distant_explosion", 0.0, 0.85), 20.0, 3500.0), length, int(0.012 * RATE))
+    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.6), 25.0, 2000.0), length, int(0.02 * RATE))
+    roll = placed(filtered(recording("thunder_roll"), 25.0, 1500.0), length, int(0.12 * RATE)) * decay(seconds, 3.5)
+    quake = placed(filtered(recording("earthquake_rumble", 0.0, 0.6), 18.0, 200.0), length, int(0.25 * RATE))
+    roar = shaped_noise(length, band(22.0, 110.0, 3.0), generator) * slow_swell(length, (3, 5, 8), 0.35, generator)
     rocks = scattered(length, 14, 0.9, 4.2, falling_rock, generator)
     rain = scattered(length, 50, 0.8, 4.4, stone_clack, generator)
-    blast = saturated(1.0 * sub + 0.7 * punch + 0.4 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
-    layered = fade_edges(blast + 0.8 * roll + 0.7 * rumble + 0.3 * rocks + 0.12 * rain, 0.001, 2.4)
-    spacious = fade_edges(outdoor_reverb(layered, 1.4, 2500.0, 0.55, generator), 0.001, 0.8)
+    blast = saturated(1.0 * sub + 0.7 * punch + 0.3 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
+    rumbling = (1.2 * quake + 2.4 * roar) * roar_envelope
+    # Dust and grit settling, hissing back in as the stunned ears reopen (the game muffles the rest of the world the
+    # same way): almost nothing above 6 kHz at first, brighter second by second.
+    reopening = np.clip((time - 0.8) / (BOOM_MAX_ROAR - 0.8), 0.0, 1.0) ** 1.2 * np.exp(-np.maximum(time - BOOM_MAX_ROAR, 0.0) / 0.8)
+    grit = shaped_noise(length, band(3000.0, 12000.0, 2.0), generator) * reopening
+    layered = fade_edges(blast + 0.7 * roll + rumbling + 0.25 * filtered(rocks, 40.0, 5000.0) + 0.1 * rain + BOOM_MAX_GRIT * grit, 0.001, 1.2)
+    spacious = fade_edges(outdoor_reverb(layered, 1.4, 1800.0, 0.55, generator), 0.001, 0.8)
 
     return normalized(saturated(spacious, 1.8), HIT_PEAK)
+
+
+# Ringing ears after the full-charge blast: a pure tone near 5.9 kHz with a slow vibrato and a faint beating partner,
+# swelling in TINNITUS_RISE seconds and fading away by TINNITUS_FADE.
+TINNITUS_HZ = 5900.0
+TINNITUS_RISE = 0.35
+TINNITUS_FADE = 3.0
+
+
+def explosion_tinnitus() -> np.ndarray:
+    """Ringing in the ears (~3.5 s), played flat (not positional) 0.3 s after the full-charge blast, outside the
+    muffling: a near-pure sine at TINNITUS_HZ wavering a few hertz, peaking fast and dying out by TINNITUS_FADE."""
+    seconds = 3.5
+    time = timeline(seconds)
+    vibrato = 6.0 * np.sin(2.0 * np.pi * 4.5 * time)
+    tone = np.sin(2.0 * np.pi * np.cumsum(TINNITUS_HZ + vibrato) / RATE)
+    partner = np.sin(2.0 * np.pi * (TINNITUS_HZ - 11.0) * time)
+    fading = np.clip((TINNITUS_FADE - time) / (TINNITUS_FADE - TINNITUS_RISE), 0.0, 1.0) ** 2.0
+    envelope = np.minimum(1.0, time / TINNITUS_RISE) ** 2.0 * fading
+
+    return normalized(fade_edges((tone + 0.25 * partner) * envelope, 0.02, 0.05), 0.5)
 
 
 def fire_loop() -> np.ndarray:
@@ -792,6 +893,8 @@ SOUNDS = {
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_boom_max": explosion_boom_max,
     "explosion_charge": explosion_charge,
+    "explosion_strike_full": explosion_strike_full,
+    "explosion_tinnitus": explosion_tinnitus,
     **{f"explosion_strike_{variant}": (lambda variant=variant: explosion_strike(variant)) for variant in range(1, STRIKE_VARIANTS + 1)},
     **{f"cleave_slash_{variant}": (lambda variant=variant: cleave_slash(variant)) for variant in range(1, SLASH_VARIANTS + 1)},
     "cleave_charge": cleave_charge,

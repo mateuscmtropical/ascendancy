@@ -5,7 +5,9 @@ extends Node
 ## soltos de dia, grilos e coruja à noite, e vento sempre (fraco dentro dos muros); logo depois de
 ## uma magia, a música de luta, e quando a explosão máxima cai, o acorde orquestral por cima dela.
 ## As músicas trocam por um cruzamento lento entre dois tocadores; as camadas de ambiente sobem e
-## descem sozinhas.
+## descem sozinhas. Na carga da explosão a música e o ambiente somem e depois do estrondo o ouvido
+## fica abafado (ExplosionHearing, filho deste nó): a música abaixa aqui, nos tocadores, para o
+## acorde, no mesmo barramento, entrar inteiro quando ela volta.
 
 enum Mood { TOWN, WILDS, NIGHT, BATTLE }
 enum Layer { TOWN, MEADOW, NIGHT, WIND }
@@ -58,6 +60,11 @@ var _battle_left: float = 0.0
 var _birds: AmbientCalls = AmbientCalls.new()
 var _owls: AmbientCalls = AmbientCalls.new()
 var _stinger_player: AudioStreamPlayer = AudioStreamPlayer.new()
+## Volume de cada tocador de música no cruzamento (dB), antes do abaixar da explosão.
+var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
+## Segundos até o acorde (entra junto com a volta da música depois do estrondo); negativo, nenhum.
+var _stinger_left: float = -1.0
+var _hearing: ExplosionHearing = ExplosionHearing.new()
 
 
 func _ready() -> void:
@@ -76,6 +83,7 @@ func _ready() -> void:
 	_stinger_player.volume_db = STINGER_DB
 	_stinger_player.stream = stinger
 	add_child(_stinger_player)
+	add_child(_hearing)
 	_play_music(music_by_mood.get(mood))
 
 
@@ -93,6 +101,8 @@ func _process(delta: float) -> void:
 		_play_music(music_by_mood.get(mood))
 
 	_fade_layers(layer_weights_for(is_in_town, day_amount), delta)
+	_duck_music()
+	_count_down_stinger(delta / maxf(Engine.time_scale, ExplosionHearing.MIN_TIME_SCALE))
 	_birds.advance(delta, day_amount * outside)
 	_owls.advance(delta, (1.0 - day_amount) * outside)
 
@@ -140,6 +150,17 @@ func listen_to_spells(caster: SpellCaster) -> void:
 
 	if caster.explosion_spell != null:
 		caster.explosion_spell.blasted.connect(_on_explosion_blasted)
+		_hearing.listen_to(caster.explosion_spell)
+
+
+## Quem cuida do silêncio e do abafado da explosão.
+func hearing() -> ExplosionHearing:
+	return _hearing
+
+
+## Segundos até o acorde do estrondo entrar (negativo: nenhum esperando).
+func stinger_wait() -> float:
+	return _stinger_left
 
 
 func _on_spell_released(_energy: float) -> void:
@@ -151,7 +172,7 @@ func _on_explosion_blasted(impact: Impact) -> void:
 		return
 
 	_battle_left = BATTLE_SECONDS
-	_stinger_player.play()
+	_stinger_left = ExplosionHearing.MUSIC_RETURN_DELAY_SECONDS
 
 
 func _set_listener(value: Node3D) -> void:
@@ -183,7 +204,12 @@ func _play_music(stream: AudioStream) -> void:
 		_music_tween.kill()
 
 	_music_tween = create_tween().set_parallel(true)
-	_music_tween.tween_property(leaving, "volume_db", SILENT_DB, MUSIC_FADE_SECONDS)
+	_music_tween.tween_method(
+		_set_music_fade.bind(_playing_index),
+		_music_fade_db[_playing_index],
+		SILENT_DB,
+		MUSIC_FADE_SECONDS
+	)
 	_music_tween.chain().tween_callback(leaving.stop)
 
 	if stream == null:
@@ -191,9 +217,32 @@ func _play_music(stream: AudioStream) -> void:
 
 	_playing_index = 1 - _playing_index
 	entering.stream = stream
-	entering.volume_db = SILENT_DB
+	_set_music_fade(SILENT_DB, _playing_index)
 	entering.play()
-	_music_tween.tween_property(entering, "volume_db", MUSIC_DB, MUSIC_FADE_SECONDS)
+	_music_tween.tween_method(
+		_set_music_fade.bind(_playing_index), SILENT_DB, MUSIC_DB, MUSIC_FADE_SECONDS
+	)
+
+
+func _set_music_fade(volume_db: float, index: int) -> void:
+	_music_fade_db[index] = volume_db
+	_music_players[index].volume_db = maxf(volume_db + _hearing.music_duck_db(), SILENT_DB)
+
+
+## A música segue o abaixar da explosão a cada quadro (o cruzamento só mexe no próprio volume).
+func _duck_music() -> void:
+	for index in _music_players.size():
+		_set_music_fade(_music_fade_db[index], index)
+
+
+func _count_down_stinger(real_delta: float) -> void:
+	if _stinger_left < 0.0:
+		return
+
+	_stinger_left -= real_delta
+
+	if _stinger_left < 0.0:
+		_stinger_player.play()
 
 
 func _add_layer(layer: Layer, stream: AudioStream) -> void:
