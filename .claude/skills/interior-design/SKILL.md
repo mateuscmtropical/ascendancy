@@ -45,6 +45,11 @@ Regras de colocação:
 - Primeiro nivela as ruas, depois cava o rio; ao contrário, a rua represa o rio em cada cruzamento.
 - Tudo medido contra uma pessoa de 1,8 m; nenhuma peça dentro de outra; o que encosta de propósito (trecho de muro, pedaços de rua) é marcado como grupo.
 - O terreno manda na distribuição: vila num vale se junta nos terraços, num morro segue a crista.
+- Uma fonte de altura só para chão, pés, props, caminhos e água; colisão com a mesma posição e tamanho do visual.
+- Pulo e degrau: testar o alcance com o controle do jogador de verdade, não por conta.
+- Conferir de dois pontos: olho do jogador (o que tapa a vista) e visão de cima (o que sobrou ou bateu).
+- Separar frente, meio e fundo sem a névoa apagar as silhuetas de longe.
+- Água não é chão nem cava terreno: leito e margem são do terreno.
 
 ## 7. Verificação
 - Prints de cada cômodo (olho 1,6 m + recortes 2–3×, skill godot-run) lado a lado com as referências. Se não lembra a foto real, refazer antes de mostrar.

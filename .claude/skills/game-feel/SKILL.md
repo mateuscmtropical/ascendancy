@@ -111,6 +111,8 @@ Para cada ação do jogador, anotar:
 
 ## Rede
 Tremor, clarão, parada, partículas e som são cosméticos e locais. O servidor manda o **evento** (`Impact`, acerto); cada máquina dispara seus efeitos. Tremor só na câmera de quem levou ou deu o golpe; clarão e número de dano todos veem.
+- Efeito visual é retorno, nunca a detecção do acerto: o acerto vem do `Impact`/física, o efeito só mostra.
+- Faísca e poeira de impacto alinhadas à normal da superfície atingida.
 
 ## Conferência
 - Comparar antes e depois com a mesma cena, câmera e sequência de ações; mudar uma coisa por vez.

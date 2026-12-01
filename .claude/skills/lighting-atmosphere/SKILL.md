@@ -117,6 +117,13 @@ Clima no jogo é sistema do Godot: `GPUParticles3D` + `GPUParticlesCollisionHeig
 - Raio com tronco brilhante + brilho em volta, ramificando para baixo.
 - 1–3 clarões por cena. Piscar sem parar vira estrobo.
 
+## Materiais e luz (armadilhas)
+- Material emissivo não ilumina nada: janela acesa ou brasa que deve clarear o entorno precisa de luz de verdade (ou GI assado).
+- Textura de cor em sRGB; normal, rugosidade, máscara e altura em linear. Trocar isso lava ou escurece tudo.
+- Repetição de textura tirada do tamanho real da malha (metros por ladrilho), nunca número chutado.
+- Instanciar reduz chamadas de desenho, não triângulos: prop muito repetido ainda precisa de LOD/orçamento.
+- Personagem e cenário com a luz vindo do mesmo lado; sombra presente e na direção do sol.
+
 ## Lente e luz de print, vitrine e trailer
 - Godot `Camera3D.fov` é vertical. Equivalência (sensor 36×24): 24 mm ≈ 53°, 35 mm ≈ 38°, 50 mm ≈ 27°, 85 mm ≈ 16°, 135 mm ≈ 10°.
 - Ambiente e interior: 24–35 mm, câmera nivelada (linhas verticais retas). Natural: 50 mm. Personagem e objeto: 85–135 mm (sem distorção).

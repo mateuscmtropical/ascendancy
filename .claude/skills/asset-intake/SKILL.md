@@ -50,7 +50,20 @@ Folha com 5 vistas ortográficas (frente, trás, lados, cima) com culling de fac
 - Nos geradores, prender peça em peça por relação (encostar a face desta na face daquela, filha do osso/peça) em vez de coordenada solta, que fica errada quando o vizinho muda de tamanho.
 - Dois fracassos do gerador em algo que um script diz exatamente (escala, frente, peça móvel) = escrever o script em vez de gastar a terceira geração.
 
-## Scripts do Blender (`tools_src/*.py` e skills `blender-*` em `Games/.claude/skills`)
+## Animação e esqueleto (rig novo, retarget, bicho)
+- Depois de importar, conferir tocando no Godot, não só no Blender:
+  1. **Pose, não só a raiz**: braços e pernas balançam. Boneco deslizando em pose T = mapa de ossos perdeu as cadeias.
+  2. **Lados**: braço esquerdo não mexe o direito.
+  3. **Pés**: plantados no contato, sem patinar (riscas de 1 m do `fight_reel --reel=move`).
+  4. **Escala**: humano 1,6–2,0 m; animação de outra fonte pode vir em centímetros.
+  5. **Frente**: anda para onde olha; conferir de novo depois de cada retarget ou reimport, corrigindo no import, nunca no código do jogo.
+  6. **Licença** da animação e do modelo guardada junto (nada de Mixamo).
+- Pesos de pele: um osso não pode puxar vértice que só alcança "pelo ar" (pata puxando a barriga, braço puxando o quadril). Malha de várias partes fundidas: limitar quais ossos valem em cada região.
+- Mapa de ossos gerado por ferramenta vale só para aquele rig; o lado da fonte (nomes da UAL, do cavalo CC0) é o que se reaproveita.
+- Conferir interpenetração com a animação rodando, não só na pose de descanso.
+- Peça provisória (bloco, primitiva) para testar jogo fica anotada como pendente de troca, nunca contada como pronta.
+
+## Scripts do Blender (`tools_src/*.py` e skills `blender-*` em `.claude/skills`)
 - Rodar com `--background --factory-startup --python-exit-code 1` (sem addon/preferência do usuário; erro vira código de saída).
 - Nunca gravar na pasta de origem (`tools/vendor`, downloads): saída sempre em `art/` ou scratchpad.
 - Idempotente: rodar de novo troca só o que o próprio script criou (nomes com prefixo), nada duplica.

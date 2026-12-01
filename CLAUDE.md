@@ -30,6 +30,7 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 | Baixar/importar modelo, textura, animação, addon | `asset-intake` |
 | Planta de prédio, cômodo, móveis, decoração, cripta (referências reais antes) | `interior-design` |
 | Vídeo de divulgação, trailer, teaser (listar os já feitos, não repetir) | `promo-video` |
+| Desenhar mecânica, missão, capítulo/andar, história, diálogo, menu ou tela de inventário | `game-design` |
 | Voz, música, modelo 3D ou arte gerados por IA; qualquer vídeo ou áudio (lembrar dos recursos) | `creative-tools` |
 
 Depois de editar código: `gdformat` + `gdlint` (zero aviso) + testes headless.

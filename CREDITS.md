@@ -54,7 +54,7 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 |---|---|---|---|
 | `blender-*` skills (21, unmodified except a project note at the top of `blender-workflow-recipes`), commit e21818b | EL4CTEO | MIT (`LICENSE` in each skill folder) | https://github.com/EL4CTEO/blender-skills |
 
-The project skills `lighting-atmosphere` and `game-feel` are original text; some reference values and practices are adapted from EL4CTEO/blender-skills (MIT), Kelpekk/Juicee (MIT, https://github.com/Kelpekk/Juicee) and OpenDCAI/GameFactory-3A (Apache-2.0, https://github.com/OpenDCAI/GameFactory-3A). No code from Juicee or GameFactory-3A is included.
+The project skills `lighting-atmosphere`, `game-feel` and `game-design` are original text; some reference values and practices are adapted from EL4CTEO/blender-skills (MIT), Kelpekk/Juicee (MIT, https://github.com/Kelpekk/Juicee) and OpenDCAI/GameFactory-3A (Apache-2.0, https://github.com/OpenDCAI/GameFactory-3A). No code from Juicee or GameFactory-3A is included.
 
 ## Reference data
 
