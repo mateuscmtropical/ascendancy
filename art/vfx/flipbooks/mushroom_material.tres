@@ -34,3 +34,5 @@ shader_parameter/crust_window = Vector2(0.03, 0.2)
 shader_parameter/crust_scale = 2.4
 shader_parameter/outline_color = Color(0.16, 0.07, 0.08, 1)
 shader_parameter/point_light_share = 0.35
+shader_parameter/crust_color = Color(0.62, 0.17, 0.05, 1)
+shader_parameter/crust_glow = 0.45
