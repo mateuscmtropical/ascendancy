@@ -19,6 +19,21 @@ func test_a_full_charge_fills_the_view_from_up_close() -> void:
 	assert_gt(MushroomCloud.smoke_reach_for(FULL), MushroomCloud.fireball_radius_for(FULL) * 0.8)
 
 
+## Logo depois do quadro de impacto a bola de fogo é uma bola inteira (~40% da largura da tela da
+## câmera do ombro, como na referência), e incha até o tamanho cheio em ~1,6 s.
+func test_the_fireball_is_born_smaller_and_swells_to_full_size() -> void:
+	var pace: float = MushroomCloud.pace_for(FULL)
+
+	assert_almost_eq(MushroomCloud.fireball_share_at(0.0, pace), 0.45, 0.01, "born at 45%")
+	assert_between(MushroomCloud.fireball_share_at(0.5, pace), 0.6, 0.85, "swelling")
+	assert_almost_eq(
+		MushroomCloud.fireball_share_at(MushroomCloud.FIREBALL_GROW_SECONDS * pace, pace),
+		1.0,
+		0.001
+	)
+	assert_eq(MushroomCloud.fireball_share_at(10.0, pace), 1.0, "stays full")
+
+
 func test_a_weak_charge_is_much_smaller() -> void:
 	var weak: float = MushroomCloud.cap_height_for(WEAK)
 	var half: float = MushroomCloud.cap_height_for(0.5)
