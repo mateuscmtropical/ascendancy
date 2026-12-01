@@ -17,6 +17,7 @@ enum Setting {
 	VSYNC,
 	MAX_FPS,
 	RENDER_SCALE,
+	REDUCE_FLASHES,
 	MSAA,
 	SCREEN_SPACE_AA,
 	SHADOWS,
@@ -41,6 +42,7 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.VSYNC: Section.DISPLAY,
 	Setting.MAX_FPS: Section.DISPLAY,
 	Setting.RENDER_SCALE: Section.DISPLAY,
+	Setting.REDUCE_FLASHES: Section.DISPLAY,
 	Setting.MSAA: Section.GRAPHICS,
 	Setting.SCREEN_SPACE_AA: Section.GRAPHICS,
 	Setting.SHADOWS: Section.GRAPHICS,
@@ -59,6 +61,7 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.VSYNC: "V-Sync",
 	Setting.MAX_FPS: "Limite de FPS",
 	Setting.RENDER_SCALE: "Escala de renderização",
+	Setting.REDUCE_FLASHES: "Reduzir clarões",
 	Setting.MSAA: "Antisserrilhado (MSAA)",
 	Setting.SCREEN_SPACE_AA: "Suavizar bordas",
 	Setting.SHADOWS: "Qualidade das sombras",
@@ -105,6 +108,7 @@ const FIXED_OPTION_LABELS: Dictionary[Setting, PackedStringArray] = {
 	Setting.AMBIENT_OCCLUSION: OFF_ON,
 	Setting.INDIRECT_LIGHT: OFF_ON,
 	Setting.GLOW: OFF_ON,
+	Setting.REDUCE_FLASHES: OFF_ON,
 }
 ## Padrão = o que o projeto já usa (project.godot e o Environment da praça).
 const DEFAULT_OPTION: Dictionary[Setting, int] = {
@@ -114,6 +118,7 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.VSYNC: 0,
 	Setting.MAX_FPS: 0,
 	Setting.RENDER_SCALE: 100,
+	Setting.REDUCE_FLASHES: 0,
 	Setting.MSAA: 0,
 	Setting.SCREEN_SPACE_AA: 2,
 	Setting.SHADOWS: 2,
@@ -174,6 +179,7 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.VSYNC: _apply_vsync,
 	Setting.MAX_FPS: _apply_max_fps,
 	Setting.RENDER_SCALE: _apply_render_scale,
+	Setting.REDUCE_FLASHES: _keep_choice,
 	Setting.MSAA: _apply_msaa,
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
 	Setting.SHADOWS: _apply_shadows,
@@ -361,6 +367,11 @@ func _apply_render_scale(option: int) -> void:
 		Viewport.SCALING_3D_MODE_FSR if is_upscaled else Viewport.SCALING_3D_MODE_BILINEAR
 	)
 	get_viewport().scaling_3d_scale = scale
+
+
+## Escolha que o motor não aplica: quem usa lê na hora (ImpactFrame lê o reduzir clarões).
+func _keep_choice(_option: int) -> void:
+	pass
 
 
 func _apply_msaa(option: int) -> void:

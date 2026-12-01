@@ -51,6 +51,36 @@ func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
 		)
 
 
+## Em qualquer carga o alvo mais perto fica além do estrago, do fogo, das pedras e da bola de fogo
+## daquela carga: trazer o alvo para perto não pode pôr quem conjura dentro da explosão.
+func test_every_charge_lands_beyond_its_own_damage_and_fireball() -> void:
+	for step in 11:
+		var ratio: float = step / 10.0
+		var energy: float = ExplosionSpell.energy_for(ratio * ExplosionSpell.FULL_CHARGE_SECONDS)
+		var fireball: float = ExplosionEffect.blast_radius_of(energy)
+		var visual: float = MushroomCloud.fireball_radius_for(ExplosionEffect.strength_of(energy))
+		var damage: float = maxf(
+			ExplosionSpell.radius_for(energy), fireball * ExplosionSpell.FIRE_SHARE
+		)
+		var nearest: float = ExplosionSpell.nearest_for(ratio)
+
+		assert_gt(nearest, damage + ExplosionSpell.CASTER_SAFE_RADIUS, "no damage at %.1f" % ratio)
+		assert_gt(nearest, visual * 1.3, "the fireball stays ahead at %.1f" % ratio)
+		assert_gt(nearest, BlastDebris.farthest_landing(visual), "no rocks at %.1f" % ratio)
+
+
+## A câmera de trás do ombro olha a ~-8°: olhando reto, a carga cheia cai na distância cheia (perto,
+## a bola de fogo enche a tela), não longe no horizonte.
+func test_the_level_shoulder_view_lands_the_full_charge_up_close() -> void:
+	var shoulder_pitch: float = deg_to_rad(-8.0)
+	var full: float = ExplosionSpell.nearest_for(1.0)
+
+	assert_eq(ExplosionSpell.distance_for_pitch(shoulder_pitch, full), full)
+	assert_between(full, 50.0, 60.0)
+	assert_between(ExplosionSpell.CAST_DISTANCE, 25.0, 30.0)
+	assert_between(ExplosionSpell.MAX_CAST_DISTANCE, 110.0, 130.0)
+
+
 func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
 	var down: float = ExplosionSpell.distance_for_pitch(-1.0)
 	var level: float = ExplosionSpell.distance_for_pitch(0.0)

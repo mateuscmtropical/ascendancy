@@ -3,19 +3,37 @@
 [ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fireball.png" id="2_flipbook"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_ramp.tres" id="3_smoke"]
-[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="4_fire"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_cel_ramp.tres" id="5_cel"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/tongue_noise.tres" id="6_tongue"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/crust_cells.tres" id="7_crust"]
 
 [resource]
 render_priority = 3
 shader = ExtResource("1_shader")
 shader_parameter/flipbook = ExtResource("2_flipbook")
 shader_parameter/smoke_ramp = ExtResource("3_smoke")
-shader_parameter/fire_ramp = ExtResource("4_fire")
-shader_parameter/fire_energy = 3.0
-shader_parameter/heat_gain = 1.8
-shader_parameter/cool_from = 0.3
-shader_parameter/cool_to = 0.85
+shader_parameter/fire_ramp = ExtResource("5_cel")
+shader_parameter/heat_gain = 1.05
+shader_parameter/cool_from = 0.5
+shader_parameter/cool_to = 1.0
 shader_parameter/dissolve_from = 0.55
 shader_parameter/depth_fade_distance = 10.0
 shader_parameter/near_fade_distance = 20.0
 shader_parameter/crust = 0.25
+shader_parameter/crust_cells = ExtResource("7_crust")
+shader_parameter/tongue_noise = ExtResource("6_tongue")
+shader_parameter/fire_energy = 1.0
+shader_parameter/cel_cut = 1.0
+shader_parameter/cut_level = 0.22
+shader_parameter/band_softness = 0.02
+shader_parameter/fire_cut = 0.1
+shader_parameter/outline_color = Color(0.5, 0.09, 0.05, 1)
+shader_parameter/outline_glow = 1.0
+shader_parameter/outline_pixels = 2.0
+shader_parameter/tongue_reach = 0.5
+shader_parameter/lava_crust = 1.0
+shader_parameter/crust_window = Vector2(0.18, 0.55)
+shader_parameter/crust_scale = 1.3
+shader_parameter/point_light_share = 0.15
+shader_parameter/crust_color = Color(0.5, 0.1, 0.04, 1)
+shader_parameter/crust_glow = 1.3

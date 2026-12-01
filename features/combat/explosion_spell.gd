@@ -2,9 +2,9 @@ class_name ExplosionSpell
 extends Node3D
 ## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
 ## sobe e o círculo de runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um
-## instante de quase silêncio, o estrondo grave e um Impact grande no alvo. Energia, raio, volume e
-## grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo
-## (grupo `fire_grid`) pega onde houver um.
+## instante de silêncio (ExplosionHearing), o estrondo grave e um Impact grande no alvo. Energia,
+## raio, volume e grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e
+## queima, e o fogo (grupo `fire_grid`) pega onde houver um.
 
 signal blasted(impact: Impact)
 ## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
@@ -18,15 +18,19 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
-## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando para baixo
-## (AIM_PITCH_NEAR) cai o mais perto: CAST_DISTANCE com a carga fraca, indo até FULL_CAST_DISTANCE
-## na cheia (a carga empurra o alvo para longe), sempre fora da cratera, do fogo, do estrago e da
-## bola de fogo inteira; olhando para cima (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE.
-const CAST_DISTANCE: float = 45.0
-const FULL_CAST_DISTANCE: float = 95.0
-const MAX_CAST_DISTANCE: float = 220.0
-const AIM_PITCH_NEAR: float = -0.45
-const AIM_PITCH_FAR: float = 0.35
+## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando reto ou para baixo
+## (AIM_PITCH_NEAR, ~-6°; a câmera de trás do ombro olha a ~-8°) cai o mais perto: CAST_DISTANCE
+## com a carga fraca, indo até FULL_CAST_DISTANCE na cheia (a carga empurra o alvo para longe),
+## sempre fora da cratera, do fogo, do estrago e da bola de fogo inteira; olhando para cima
+## (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE. Perto assim a bola de fogo cheia enche a tela por
+## trás da silhueta de quem conjura, como uma detonação vista de perto, e não uma faixa no
+## horizonte. A carga cheia não cai mais perto que isso: a bola de fogo inteira e as pedras dela
+## precisam caber entre o alvo e quem conjura.
+const CAST_DISTANCE: float = 30.0
+const FULL_CAST_DISTANCE: float = 60.0
+const MAX_CAST_DISTANCE: float = 120.0
+const AIM_PITCH_NEAR: float = -0.1
+const AIM_PITCH_FAR: float = 0.5
 const AIM_PROBE_HEIGHT: float = 30.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
@@ -46,20 +50,31 @@ const SOOT_SHARE: float = 1.15
 const SOOT_STRENGTH: float = 1.1
 ## Em volta de quem conjura nem o chão queima nem o fogo pega, mesmo na carga cheia.
 const CASTER_SAFE_RADIUS: float = 4.0
-## O zumbido da carga é escrito com 3 s; o tom sobe com o próprio som, o volume com a carga.
-const CHARGE_QUIET_DB: float = -14.0
-const CHARGE_LOUD_DB: float = 0.0
+## Capim pegando fogo (só visual, ExplosionEffect.burn_grass): corre de GRASS_FIRE_FROM até
+## GRASS_FIRE_REACH vezes o raio do fogo de jogo, mas para GRASS_FIRE_CLEARANCE m antes de quem
+## conjura: na carga cheia a linha de labaredas chega perto dele na tela sem nunca encostar.
+const GRASS_FIRE_FROM: float = 0.6
+const GRASS_FIRE_REACH: float = 1.35
+const GRASS_FIRE_CLEARANCE: float = 10.0
+## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
+## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
+## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
+const CHARGE_QUIET_DB: float = -1.0
+const CHARGE_LOUD_DB: float = 1.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## Da carga quase cheia para cima toca o estrondo gigante (explosões e trovão gravados por cima do
-## sub-grave sintetizado, cauda rolando por segundos), mais alto que qualquer outro som do jogo; o
-## limitador do Master segura o pico. Ouve-se de longe como uma detonação de verdade: a 45-60 m
-## quase não perde volume (unit_size grande) e o teto do player (max_db, 3 dB por padrão) sobe
-## junto.
+## sub-grave sintetizado, ronco grave por ~8 s), mais alto que qualquer outro som do jogo; o
+## limitador do Master segura o pico. Os estrondos tocam no barramento próprio
+## (ExplosionHearing.boom_bus), fora do silêncio e do abafado que eles mesmos causam. Ouve-se de
+## longe como uma detonação de verdade: a 30-60 m quase não perde volume (unit_size grande) e o
+## teto do player (max_db, 3 dB por padrão) sobe junto.
 const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
 const MAX_BOOM_ENERGY: float = 2400.0
 const MAX_BOOM_VOLUME_DB: float = 6.0
 const MAX_BOOM_UNIT_SIZE: float = 120.0
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
+## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
+const FULL_STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike_full.wav")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
@@ -102,6 +117,23 @@ static func energy_for(seconds: float) -> float:
 ## O estrondo da energia: o gigante na carga quase cheia, senão o comum (alto conforme a energia).
 static func boom_sound_for(energy: float) -> AudioStream:
 	return MAX_BOOM_SOUND if energy >= MAX_BOOM_ENERGY else BOOM_SOUND
+
+
+## O raio de lava da energia: o mudo no fim na carga quase cheia, senão o com trovão.
+static func strike_sound_for(energy: float) -> AudioStream:
+	return FULL_STRIKE_SOUND if energy >= MAX_BOOM_ENERGY else STRIKE_SOUND
+
+
+## De onde a onde (metros do alvo) o capim pega fogo, com quem conjura a caster_distance metros do
+## alvo; (0, 0) quando não sobra lugar antes dele.
+static func grass_fire_span_for(energy: float, caster_distance: float) -> Vector2:
+	var fire: float = ExplosionEffect.blast_radius_of(energy) * FIRE_SHARE
+	var outer: float = minf(fire * GRASS_FIRE_REACH, caster_distance - GRASS_FIRE_CLEARANCE)
+
+	if outer <= 0.0:
+		return Vector2.ZERO
+
+	return Vector2(minf(fire * GRASS_FIRE_FROM, outer), outer)
 
 
 ## Raio do estrago, medido pela bola de fogo dessa energia.
@@ -149,8 +181,8 @@ func release() -> void:
 
 	released.emit(energy)
 	effect.global_position = target
-	effect.play_strike(energy, HUSH_SECONDS)
-	Destruction.play_sound_at(STRIKE_SOUND, target, energy, self)
+	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
+	Destruction.play_sound_at(strike_sound_for(energy), target, energy, self)
 	_prepare_ground(target, energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
@@ -213,9 +245,15 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	var impact: Impact = Impact.new(
 		target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, energy
 	)
+	var caster_distance: float = (
+		Vector2(global_position.x - target.x, global_position.z - target.z).length()
+	)
 
 	effect.global_position = target
 	effect.play_blast(energy)
+	effect.burn_grass(
+		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
+	)
 	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
@@ -288,6 +326,8 @@ func _play_fire_sound(target: Vector3, fire: Node) -> void:
 func _play_boom(target: Vector3, energy: float) -> void:
 	var sound: AudioStream = boom_sound_for(energy)
 	var player: AudioStreamPlayer3D = Destruction.play_sound_at(sound, target, energy, self)
+
+	player.bus = ExplosionHearing.boom_bus()
 
 	if sound == MAX_BOOM_SOUND:
 		player.volume_db = MAX_BOOM_VOLUME_DB

@@ -11,6 +11,10 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specul
 // (idade, quadro, opacidade e calor vêm dos uniforms de instância) e o MultiMesh do chapéu do
 // cogumelo (features/destruction/cap_puff_layout.gd), cujos novelos rolam: cada um dá a volta num
 // círculo em pé (para fora por cima, para dentro por baixo), como o anel de vórtice de verdade.
+// Cel (cel_cut 1, o padrão das camadas da explosão): a opacidade assada vira recorte duro com um
+// contorno fino escuro, o calor cai em faixas chapadas da rampa de fogo, a borda da bola de fogo
+// se rasga em línguas pontudas (tongue_*) e, esfriando, a brasa fecha em placas de crosta de lava
+// com fendas acesas (lava_crust, crust_*), tudo de uma amostra de textura cada, sem laço.
 
 const float GRID = 8.0;
 const float FRAME_COUNT = 64.0;
@@ -22,6 +26,8 @@ const float CELL_MARGIN = 0.016;
 // Faixa da borda do quad em que a nuvem some: a simulação encosta na parede do domínio e, sem
 // isso, o recorte reto do quadro aparece como um cartão no céu.
 const float EDGE_FEATHER = 0.14;
+// Calor das línguas da borda: cai na faixa laranja da rampa de fogo.
+const float TONGUE_HEAT = 0.3;
 
 uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
 // Cor da fumaça pela idade (0 = recém-nascida, 1 = no fim) e do fogo pelo calor (0 = frio).
@@ -74,6 +80,41 @@ uniform vec3 haze_color : source_color = vec3(0.8, 0.87, 0.95);
 // Quanto a luz do céu (ambiente, azul) clareia a fumaça: menos que 1 deixa o lado sem sol escuro
 // e quente contra o céu claro, em vez de lilás lavado; o sol direto não muda.
 uniform float sky_light_share : hint_range(0.0, 1.0) = 1.0;
+// Quanto as luzes pontuais (a luz da bola de fogo, logo ali dentro) clareiam a fumaça: inteira, a
+// luz de dentro lavava o chapéu de creme; o sol segue inteiro.
+uniform float point_light_share : hint_range(0.0, 1.0) = 1.0;
+// Largura da borda de cada faixa de luz e de fogo (0,1 = macia; perto de 0 = degrau de desenho).
+uniform float band_softness : hint_range(0.0, 0.25) = 0.1;
+// Recorte duro: 0 = nuvem translúcida de antes, 1 = forma chapada recortada em cut_level da
+// opacidade assada; desfazer e sumir sobem o recorte (a forma encolhe pelas beiradas finas, sem
+// ficar transparente). O contorno tem outline_pixels de largura na tela e acende com o fogo.
+uniform float cel_cut : hint_range(0.0, 1.0) = 0.0;
+uniform float cut_level : hint_range(0.01, 0.9) = 0.3;
+uniform float outline_pixels = 1.5;
+uniform vec3 outline_color : source_color = vec3(0.3, 0.07, 0.06);
+uniform float outline_glow = 1.2;
+// Calor abaixo de fire_cut é fumaça; acima, fogo chapado (só no recorte duro).
+uniform float fire_cut : hint_range(0.0, 1.0) = 0.12;
+// Línguas na borda: ruído sem emenda lido em volta do centro do quad (tongue_turns repetições por
+// volta), esticado para fora e correndo para fora com o tempo; tongue_reach é quanto ele empurra
+// a opacidade perto da borda (0 = borda lisa).
+uniform sampler2D tongue_noise : filter_linear_mipmap, repeat_enable;
+uniform float tongue_reach : hint_range(0.0, 1.0) = 0.0;
+uniform float tongue_turns = 5.0;
+uniform float tongue_stretch = 0.35;
+uniform float tongue_speed = 0.35;
+// Crosta de lava: ruído celular sem emenda (distância até a borda da célula: perto de 0 é fenda).
+// A crosta fecha entre crust_window.x e .y da vida do calor; as placas vão de crust_color (quentes,
+// ainda acesas) a cold_crust_color (pedra escura que só pega a luz da cena); as fendas ficam com
+// a cor do fogo e afinam até sumir.
+uniform sampler2D crust_cells : filter_linear_mipmap, repeat_enable;
+uniform float lava_crust : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 crust_window = vec2(0.15, 0.5);
+uniform float crust_scale = 2.5;
+uniform float crack_width : hint_range(0.0, 0.5) = 0.16;
+uniform vec3 crust_color : source_color = vec3(0.85, 0.3, 0.06);
+uniform vec3 cold_crust_color : source_color = vec3(0.24, 0.13, 0.12);
+uniform float crust_glow = 0.9;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 instance uniform float age = 0.0;
@@ -82,6 +123,8 @@ instance uniform float opacity = 1.0;
 instance uniform float heat = 1.0;
 // Voltas que o chapéu já rolou.
 instance uniform float roll = 0.0;
+// Quanto da crosta essa explosão ganha (MushroomCloud: nada na carga fraca).
+instance uniform float crust_strength = 1.0;
 
 varying float life;
 varying float progress;
@@ -130,7 +173,8 @@ float banded(float value, float bands) {
 		return value;
 	}
 
-	return clamp((floor(scaled) + smoothstep(0.4, 0.6, fract(scaled))) / bands, 0.0, 1.0);
+	return clamp((floor(scaled) + smoothstep(0.5 - band_softness, 0.5 + band_softness, fract(scaled)))
+			/ bands, 0.0, 1.0);
 }
 
 
@@ -160,6 +204,30 @@ vec4 sample_flipbook(vec2 uv, float play) {
 	float next = is_looping ? mod(current + 1.0, FRAME_COUNT) : min(current + 1.0, FRAME_COUNT - 1.0);
 
 	return mix(sample_frame(uv, current), sample_frame(uv, next), position - current);
+}
+
+
+// Quanto as línguas empurram a opacidade em uv: nada no miolo, cheio perto da borda do quad. O
+// ruído vira crista (1 - |2n - 1|, ao cubo): picos finos e pontudos para fora, vales largos.
+float rim_tongues(vec2 uv) {
+	vec2 from_center = uv - 0.5;
+	float around = atan(from_center.y, from_center.x) / TAU + 0.5;
+	float reach = length(from_center);
+	vec2 noise_uv = vec2(around * tongue_turns, reach * tongue_stretch - TIME * tongue_speed);
+	float ridge = 1.0 - abs(texture(tongue_noise, noise_uv).r * 2.0 - 1.0);
+
+	return (ridge * ridge * ridge - 0.3) * tongue_reach * smoothstep(0.08, 0.4, reach);
+}
+
+
+// 1 nas fendas da crosta, 0 nas placas; a fenda segue o relevo assado (a placa parece curva).
+float crust_crack(vec2 uv, vec2 relief, float closing) {
+	vec2 cell_uv = uv * crust_scale + (relief - 0.5) * 0.35;
+	float to_edge = texture(crust_cells, cell_uv).r;
+	float width = crack_width * mix(1.0, 0.35, closing);
+	float soft = max(fwidth(to_edge), 0.002);
+
+	return 1.0 - smoothstep(width - soft, width + soft, to_edge);
 }
 
 
@@ -205,38 +273,70 @@ void fragment() {
 	// A casca iluminada da nuvem esconde a brasa, que fica nas reentrâncias em sombra; a casca
 	// não nasce pronta: o novelo sai aceso por inteiro e vai fechando.
 	float crusting = crust * lit_from_top * smoothstep(0.0, cool_to, heat_life);
+	// As línguas da borda (onde a opacidade assada é rala) ardem como a casca laranja do fogo
+	// enquanto ele está quente, em vez de virar fumaça.
+	float tongue_fire = tongue_reach > 0.0
+			? (1.0 - smoothstep(cut_level * 0.5, cut_level * 2.0, packed.a)) * heat * cooling
+			: 0.0;
 	float ember = clamp(
-			packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crusting), 0.0, 1.0);
-	// O resto de calor fraco some na fumaça em vez de tingir o novelo inteiro de vermelho fosco.
-	float fire = ember * smoothstep(0.05, 0.4, ember);
+			max(packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crusting),
+					tongue_fire * TONGUE_HEAT),
+			0.0, 1.0);
 	float erosion = smoothstep(dissolve_from, 1.0, life);
-	// Desfaz das beiradas finas para dentro, mas macio: a borda da erosão é larga e o miolo
-	// também vai ficando ralo.
 	// O render deixa um resto de névoa quase invisível no quadro todo: abaixo do piso não há nuvem.
 	vec2 edge_distance = min(UV, 1.0 - UV);
 	float edge = smoothstep(0.0, EDGE_FEATHER, edge_distance.x)
 			* smoothstep(0.0, EDGE_FEATHER, edge_distance.y);
-	float body = packed.a * smoothstep(ALPHA_FLOOR, ALPHA_FLOOR * 4.0, packed.a) * edge;
-	float cover = body
-			* smoothstep(erosion - dissolve_softness, erosion + dissolve_softness, packed.a + 0.001)
+	// As línguas só saem de onde já há nuvem (a borda macia assada), nunca do vazio.
+	float shape = packed.a
+			+ (tongue_reach > 0.0 ? rim_tongues(uv) * smoothstep(0.01, cut_level, packed.a) : 0.0);
+	float body = shape * smoothstep(ALPHA_FLOOR, ALPHA_FLOOR * 4.0, shape) * edge;
+	// Desfaz das beiradas finas para dentro, mas macio: a borda da erosão é larga e o miolo
+	// também vai ficando ralo.
+	float soft_cover = body
+			* smoothstep(erosion - dissolve_softness, erosion + dissolve_softness, shape + 0.001)
 			* (1.0 - erosion * erosion);
+	// Recorte duro: sumir e desfazer sobem o nível do recorte em vez de deixar translúcido.
+	float vanish = 1.0 - (1.0 - erosion) * fade;
+	float level = mix(cut_level, 1.0, vanish);
+	float shape_edge = shape * edge;
+	float pixel = max(fwidth(shape_edge), 0.0005);
+	float hard_cover = smoothstep(level - pixel * 0.5, level + pixel * 0.5, shape_edge);
+	float outline = (1.0 - smoothstep(level, level + pixel * outline_pixels, shape_edge))
+			* hard_cover * cel_cut;
+	float ember_pixel = max(fwidth(ember), 0.002);
+	// O resto de calor fraco some na fumaça em vez de tingir o novelo inteiro de vermelho fosco.
+	float soft_fire = ember * smoothstep(0.05, 0.4, ember);
+	float hard_fire = smoothstep(fire_cut - ember_pixel, fire_cut + ember_pixel, ember);
+	float fire = mix(soft_fire, hard_fire, cel_cut);
+	float heat_band = banded(mix(soft_fire, ember, cel_cut), fire_bands);
+	float closing = lava_crust * crust_strength
+			* smoothstep(crust_window.x, crust_window.y, heat_life);
+	float crack = closing > 0.0 ? crust_crack(uv, packed.rb, closing) : 1.0;
+	float plate = (1.0 - crack) * closing * fire;
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
 	vec3 smoke = texture(smoke_ramp, vec2(life, 0.5)).rgb;
-	vec3 flame = texture(fire_ramp, vec2(banded(fire, fire_bands), 0.5)).rgb;
+	vec3 flame = texture(fire_ramp, vec2(heat_band, 0.5)).rgb;
+	vec3 plate_color = mix(cold_crust_color, crust_color, cooling);
 	float haze = 1.0 - exp(-length(VERTEX) * haze_density);
+	float cover = mix(clamp(max(soft_cover * density, fire * body), 0.0, 1.0), hard_cover,
+			cel_cut);
 
 	baked_light = vec3(lit_from_top, lit_from_side, packed.a);
-	// Onde o fogo ainda arde a fumaça não aparece: só brilha.
-	ALBEDO = smoke * (1.0 - fire) * mix(underside_shade, 1.0, crown);
-	EMISSION = flame * fire * fire_energy;
+	// Onde o fogo ainda arde a fumaça não aparece: só brilha. A placa de crosta é pedra quente:
+	// pega a luz da cena e só a brasa por dentro ainda brilha um pouco.
+	ALBEDO = mix(smoke * (1.0 - fire) * mix(underside_shade, 1.0, crown), plate_color, plate);
+	EMISSION = mix(flame * fire * fire_energy, plate_color * crust_glow * cooling, plate);
+	ALBEDO = mix(ALBEDO, outline_color * 0.5, outline);
+	EMISSION = mix(EMISSION, outline_color * outline_glow * fire, outline);
 	AO = mix(1.0, mix(0.3, 1.0, banded(lit_from_top, light_bands)), relief_depth)
 			* mix(underside_shade, 1.0, crown)
 			* sky_light_share;
 	FOG = vec4(haze_color, haze);
-	ALPHA = clamp(max(cover * density, fire * body), 0.0, 1.0)
-			* fade
+	ALPHA = cover
+			* mix(fade, 1.0, cel_cut)
 			* smoothstep(0.0, depth_fade_distance, behind)
 			* smoothstep(0.0, near_fade_distance, -VERTEX.z - 0.5);
 }
@@ -250,9 +350,10 @@ void light() {
 	float other_side = clamp(baked_light.x * 1.6 - baked_light.y * 0.8, 0.0, 1.0);
 	float relief = mix(baked_light.x, baked_light.y, from_baked_side * 0.8);
 	float through = (1.0 - baked_light.z) * clamp(-LIGHT.z, 0.0, 1.0) * back_light;
+	float share = LIGHT_IS_DIRECTIONAL ? 1.0 : point_light_share;
 
 	relief = mix(relief, other_side, from_other_side * 0.8);
 	relief = banded(mix(0.7, relief, relief_depth), light_bands);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * mix(shadow_tint * 0.35, vec3(1.0), relief + through)
-			* light_gain / PI;
+			* light_gain * share / PI;
 }

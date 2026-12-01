@@ -59,8 +59,10 @@ func _make_camera_current(camera_name: String) -> void:
 func _hide_interface() -> void:
 	var layers: Array[Node] = get_tree().root.find_children("*", "CanvasLayer", true, false)
 
+	# A cor da cena da explosão (SpellGrade) e o quadro de impacto são do mundo, não do HUD: ficam.
 	for layer in layers:
-		(layer as CanvasLayer).hide()
+		if not (layer is SpellGrade or layer is ImpactFrame):
+			(layer as CanvasLayer).hide()
 
 
 ## Evento interno do jogo (não vai para janela nenhuma): abre menus para o print.

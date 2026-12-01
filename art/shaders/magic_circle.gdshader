@@ -6,7 +6,8 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // carmesim tirado de um mip borrado da mesma máscara, cor HDR para o glow estourar.
 // progress revela em varredura: a faixa de fora primeiro, depois a estrela, por último o selo, com
 // a borda da varredura mais acesa. charge aviva o brilho; flare (clarão do disparo) leva tudo ao
-// branco. Mistura com alfa (não soma), para aparecer também contra o céu claro.
+// branco. beacon acende mais o círculo do céu. Mistura com alfa (não soma), para aparecer também
+// contra o céu claro.
 
 uniform sampler2D runes_mask : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform sampler2D star_mask : hint_default_black, filter_linear_mipmap, repeat_disable;
@@ -16,6 +17,10 @@ uniform vec3 line_color : source_color = vec3(1.0, 0.02, 0.1);
 uniform vec3 hot_color : source_color = vec3(1.0, 0.5, 0.55);
 uniform float energy = 2.6;
 uniform float halo_strength = 0.9;
+// Com beacon cheio: brilho a mais, halo a mais e opacidade do véu de dentro do disco.
+uniform float beacon_glow : hint_range(0.0, 4.0) = 1.6;
+uniform float beacon_halo : hint_range(0.0, 2.0) = 0.8;
+uniform float beacon_veil : hint_range(0.0, 1.0) = 0.22;
 // Voltas por segundo de cada camada (o sinal é o sentido).
 uniform float runes_spin = 0.05;
 uniform float star_spin = -0.09;
@@ -24,6 +29,9 @@ instance uniform float progress = 1.0;
 instance uniform float fade = 1.0;
 instance uniform float charge = 1.0;
 instance uniform float flare = 0.0;
+// 0 a 1: o círculo do céu acende mais com a carga (mais brilho, halo mais cheio e um véu carmesim
+// por dentro), para ler de longe contra o céu tingido.
+instance uniform float beacon = 0.0;
 // Fase e sentido próprios de cada círculo da pilha (sentido = sinal).
 instance uniform float phase = 0.0;
 instance uniform float direction = 1.0;
@@ -69,13 +77,17 @@ void fragment() {
 	}
 
 	float line = clamp(ink.x, 0.0, 1.0);
-	float halo = clamp(ink.y, 0.0, 1.5) * halo_strength;
-	float heat = mix(0.55, 1.0, charge) * flicker;
+	float halo = clamp(ink.y, 0.0, 1.5) * halo_strength * (1.0 + beacon * beacon_halo);
+	float heat = mix(0.55, 1.0, charge) * flicker * (1.0 + beacon * beacon_glow);
+	float radius = length(UV - 0.5);
 	// Fora do disco nada: o clamp da textura esticaria a borda até os cantos do plano.
-	float disc = 1.0 - smoothstep(0.49, 0.5, length(UV - 0.5));
-	vec3 color = halo_color * halo + mix(line_color, hot_color, line * line * 0.35) * line * 1.6;
+	float disc = 1.0 - smoothstep(0.49, 0.5, radius);
+	// Véu só na camada de baixo (runas), para as três não somarem.
+	float veil = beacon * beacon_veil * smoothstep(0.5, 0.2, radius) * step(layer, 0.5);
+	vec3 ink_color = mix(line_color, hot_color, line * line * 0.35) * line * 1.6;
+	vec3 color = halo_color * (halo + veil) + ink_color;
 
 	color = mix(color, hot_color * (line + halo), flare);
 	ALBEDO = color * energy * heat * (1.0 + flare * 2.0);
-	ALPHA = clamp(line + halo * 0.55, 0.0, 1.0) * fade * disc;
+	ALPHA = clamp(line + halo * 0.55 + veil, 0.0, 1.0) * fade * disc;
 }

@@ -9,14 +9,20 @@ extends Node3D
 ## na segunda metade; cheia, a pilha continua girando e estalando pelo tempo que for. flare() é o
 ## disparo: tudo fica branco e apaga.
 
-## Cada círculo: x altura, y tamanho, z sentido do giro. O primeiro fica rente ao chão.
+## Cada círculo: x altura, y tamanho, z sentido do giro. Dois rentes ao chão em volta do alvo, um
+## pequeno no meio, o do céu (SKY_CIRCLE), o maior, e a coroa menor por cima dele. Medida para a
+## câmera de trás do ombro olhando reto para um alvo a ~60 m: o do céu cabe inteiro no terço de
+## cima da tela e ocupa ~40% da largura dela.
 const LAYOUT: PackedVector3Array = [
-	Vector3(0.0, 1.0, 1.0),
-	Vector3(0.3, 0.62, -1.0),
-	Vector3(0.58, 0.86, 1.0),
-	Vector3(0.86, 0.66, -1.0),
-	Vector3(1.14, 1.08, 1.0),
+	Vector3(0.0, 0.8, 1.0),
+	Vector3(0.06, 0.5, -1.0),
+	Vector3(0.35, 0.3, 1.0),
+	Vector3(0.75, 1.25, -1.0),
+	Vector3(1.0, 0.6, 1.0),
 ]
+## O círculo do céu acende cada vez mais com a carga (beacon no shader): tem de ler de longe contra
+## o céu já tingido de magenta (SpellGrade).
+const SKY_CIRCLE: int = 3
 const GROUND_LIFT: float = 0.004
 ## Altura de cada camada sobre o círculo (runas, estrela, selo), em raios: o relevo.
 const LAYER_LIFTS: PackedFloat32Array = [0.0, 0.018, 0.036]
@@ -87,10 +93,11 @@ func set_charge(ratio: float) -> void:
 	var bolt_charge: float = clampf((ratio - BOLTS_FROM) / (1.0 - BOLTS_FROM), 0.0, 1.0)
 
 	for layer in _layers:
-		layer.set_instance_shader_parameter(
-			&"progress", _drawn_share(ratio, layer.get_meta(&"circle"))
-		)
+		var circle: int = layer.get_meta(&"circle")
+
+		layer.set_instance_shader_parameter(&"progress", _drawn_share(ratio, circle))
 		layer.set_instance_shader_parameter(&"charge", ratio)
+		layer.set_instance_shader_parameter(&"beacon", beacon_for(ratio, circle))
 
 	for index in _walls.size():
 		_walls[index].set_instance_shader_parameter(&"charge", _drawn_share(ratio, index))
@@ -98,6 +105,14 @@ func set_charge(ratio: float) -> void:
 
 	for bolt in _bolts:
 		bolt.set_instance_shader_parameter(&"charge", bolt_charge)
+
+
+## Quanto o círculo index acende a mais com a pilha em ratio: só o do céu, devagar no começo e
+## forte no fim da carga.
+static func beacon_for(ratio: float, index: int) -> float:
+	var share: float = clampf(ratio, 0.0, 1.0)
+
+	return share * share if index == SKY_CIRCLE else 0.0
 
 
 ## 1 aceso, 0 apagado (carga cancelada).
