@@ -101,3 +101,55 @@ func test_the_shipped_soundscape_has_calls_wind_water_and_stinger() -> void:
 	assert_not_null(soundscape.stinger)
 	assert_true(soundscape.ambience_by_layer.has(Soundscape.Layer.WIND))
 	assert_eq(water.sound_by_kind.size(), 2)
+
+
+func test_the_stinger_waits_for_the_music_to_come_back_after_the_giant_blast() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var spell: ExplosionSpell = ExplosionSpell.new()
+	var caster: SpellCaster = SpellCaster.new()
+	var impact: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 10.0, ExplosionSpell.MAX_ENERGY)
+
+	soundscape.stinger = AudioStreamWAV.new()
+	caster.explosion_spell = spell
+	add_child_autofree(soundscape)
+	autofree(spell)
+	autofree(caster)
+	soundscape.listen_to_spells(caster)
+	spell.blasted.emit(impact)
+	soundscape._process(0.1)
+
+	assert_almost_eq(
+		soundscape.stinger_wait(), ExplosionHearing.MUSIC_RETURN_DELAY_SECONDS - 0.1, 0.001
+	)
+
+	soundscape._process(ExplosionHearing.MUSIC_RETURN_DELAY_SECONDS)
+
+	assert_lt(soundscape.stinger_wait(), 0.0, "played with the music's return")
+
+
+func test_the_music_players_follow_the_explosion_duck_but_keep_their_crossfade() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var spell: ExplosionSpell = ExplosionSpell.new()
+	var caster: SpellCaster = SpellCaster.new()
+	var player: AudioStreamPlayer
+
+	caster.explosion_spell = spell
+	add_child_autofree(soundscape)
+	autofree(spell)
+	autofree(caster)
+	soundscape.listen_to_spells(caster)
+	soundscape._music_tween.kill()
+	soundscape._set_music_fade(Soundscape.MUSIC_DB, 0)
+	player = soundscape._music_players[0]
+
+	assert_eq(player.volume_db, Soundscape.MUSIC_DB)
+
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS * 0.5
+	spell.charge_started.emit()
+	soundscape.hearing()._process(0.016)
+	soundscape._process(0.016)
+
+	assert_almost_eq(
+		player.volume_db, Soundscape.MUSIC_DB + ExplosionHearing.duck_db_for(0.5), 0.01
+	)
+	assert_eq(soundscape._music_fade_db[0], Soundscape.MUSIC_DB)
