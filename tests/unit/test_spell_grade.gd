@@ -54,6 +54,16 @@ func test_the_blast_turns_the_reference_scene_hot_orange() -> void:
 	assert_gt(graded.s, 0.55, "saturated orange")
 
 
+## A bola de fogo (quase branca) continua mais clara e menos laranja que o céu tingido em volta.
+func test_the_fireball_stays_brighter_than_the_orange_sky() -> void:
+	var fireball: Color = SpellGrade.grade_color(Color(1.0, 0.97, 0.9), 0.0, 1.0)
+	var sky: Color = SpellGrade.grade_color(Color(0.62, 0.74, 0.88), 0.0, 1.0)
+
+	assert_gt(fireball.b, sky.b + 0.2, "the ball keeps its white heart")
+	assert_gt(fireball.get_luminance(), sky.get_luminance())
+	assert_gt(sky.r, sky.b * 1.6, "the sky turns orange")
+
+
 func test_no_spell_leaves_the_scene_untouched() -> void:
 	_assert_color(SpellGrade.grade_color(SCENE, 0.0, 0.0), SCENE)
 

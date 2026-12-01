@@ -13,13 +13,17 @@ uniform float charge_keep : hint_range(0.0, 1.0) = 0.25;
 uniform vec3 charge_tint = vec3(0.934, 0.189, 0.293);
 uniform float blast_keep : hint_range(0.0, 1.0) = 0.2;
 uniform vec3 blast_tint = vec3(1.795, 1.094, 0.586);
+// Realces recebem menos tinta: a bola de fogo e o brilho dos círculos continuam se destacando.
+uniform float highlight_from : hint_range(0.0, 1.0) = 0.8;
+uniform float highlight_keep : hint_range(0.0, 1.0) = 0.7;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
 vec3 tinted(vec3 scene, vec3 tint, float keep, float amount) {
 	float luminance = dot(scene, LUMA);
 	vec3 target = mix(tint * luminance, scene, keep);
-	return clamp(mix(scene, target, amount), 0.0, 1.0);
+	float highlight = smoothstep(highlight_from, 1.0, luminance) * highlight_keep;
+	return clamp(mix(scene, target, clamp(amount, 0.0, 1.0) * (1.0 - highlight)), 0.0, 1.0);
 }
 
 void fragment() {

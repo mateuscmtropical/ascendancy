@@ -23,6 +23,11 @@ const CHARGE_TINT: Vector3 = Vector3(0.934, 0.189, 0.293)
 ## Estouro cheio: a mesma cena vai a (0,87; 0,60; 0,36), laranja saturado.
 const BLAST_KEEP: float = 0.2
 const BLAST_TINT: Vector3 = Vector3(1.795, 1.094, 0.586)
+## Realces (luminância de HIGHLIGHT_FROM até 1) recebem até HIGHLIGHT_KEEP a menos de tinta: a bola
+## de fogo continua branco-amarela contra o céu laranja, e o brilho dos círculos lê contra o céu
+## magenta, em vez de tudo que é claro virar o mesmo tom chapado.
+const HIGHLIGHT_FROM: float = 0.8
+const HIGHLIGHT_KEEP: float = 0.7
 ## O laranja sobe em BLAST_RISE_SECONDS, fica cheio até BLAST_HOLD_SECONDS e cai como
 ## exp(-((t - hold) / BLAST_DECAY_SECONDS) ^ BLAST_DECAY_POWER): ajuste da curva de cor da
 ## referência (o vermelho a mais caindo de 0,13 s a 7,6 s depois do pico, erro < 0,03).
@@ -67,6 +72,8 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"charge_tint", CHARGE_TINT)
 	_material.set_shader_parameter(&"blast_keep", BLAST_KEEP)
 	_material.set_shader_parameter(&"blast_tint", BLAST_TINT)
+	_material.set_shader_parameter(&"highlight_from", HIGHLIGHT_FROM)
+	_material.set_shader_parameter(&"highlight_keep", HIGHLIGHT_KEEP)
 	_rect.name = "Grade"
 	_rect.material = _material
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -128,8 +135,10 @@ static func grade_color(color: Color, charge: float, blast: float) -> Color:
 static func _tinted(scene: Vector3, tint: Vector3, keep: float, amount: float) -> Vector3:
 	var luminance: float = scene.dot(LUMA)
 	var target: Vector3 = (tint * luminance).lerp(scene, keep)
+	var highlight: float = smoothstep(HIGHLIGHT_FROM, 1.0, luminance) * HIGHLIGHT_KEEP
+	var share: float = clampf(amount, 0.0, 1.0) * (1.0 - highlight)
 
-	return scene.lerp(target, clampf(amount, 0.0, 1.0)).clamp(Vector3.ZERO, Vector3.ONE)
+	return scene.lerp(target, share).clamp(Vector3.ZERO, Vector3.ONE)
 
 
 ## Liga a cor nos sinais da explosão: carga, carga apagada ou cancelada, e o estouro.
