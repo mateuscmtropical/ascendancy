@@ -17,10 +17,10 @@ const BALLS: int = BASE_BALLS + COLUMN_BALLS
 const BASE_SIZE: Vector2 = Vector2(0.07, 0.13)
 const BASE_REACH: Vector2 = Vector2(0.42, 0.72)
 const BASE_START_REACH: float = 0.25
-const BASE_LIFT: Vector2 = Vector2(0.0, 0.32)
+const BASE_LIFT: Vector2 = Vector2(0.0, 0.18)
 const MAX_EXTENT: float = 1.1
 ## Depois de rolar, a fumaça do pé sobe devagar (raios por segundo).
-const DRIFT_SPEED: float = 0.015
+const DRIFT_SPEED: float = 0.008
 ## A coluna afina para cima: raio da bola de baixo e da de cima; ela sobe do chão até a base do
 ## chapéu, mas no máximo COLUMN_HEIGHT raios (curta e grossa, com as bolas se encostando).
 const COLUMN_SIZE: Vector2 = Vector2(0.2, 0.14)
