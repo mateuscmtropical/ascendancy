@@ -26,6 +26,7 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 | Arte, cena, luz, shader, validação visual | `style-bible` |
 | Céu, sol/lua, noite, névoa, raios de luz, clima (chuva, neve, relâmpago), cor das luzes, lente de print | `lighting-atmosphere` |
 | Impacto de golpe/magia/pouso: tremor, coice, parada no golpe, câmera lenta, faísca, rastro, abafar som, acessibilidade | `game-feel` |
+| Blender: modelar, esculpir, UV, bake, rig, animação, roupa, cabelo, terreno, otimizar, exportar, revisar malha (scripts de terceiros, MIT; o estilo da `style-bible` manda sobre o realismo delas) | `blender-core` primeiro, depois a `blender-*` da tarefa |
 | Baixar/importar modelo, textura, animação, addon | `asset-intake` |
 | Planta de prédio, cômodo, móveis, decoração, cripta (referências reais antes) | `interior-design` |
 | Vídeo de divulgação, trailer, teaser (listar os já feitos, não repetir) | `promo-video` |

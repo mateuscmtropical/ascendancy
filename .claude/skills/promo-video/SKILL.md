@@ -80,6 +80,19 @@ Acrescente uma linha aqui a cada vídeo entregue.
 - Edição: mesma taxa de quadros em tudo antes de cortar (misturar fps desliza o áudio); trilha cortada no fim do vídeo com fade de saída; nenhuma conversão de cor escondida no caminho (grade só de propósito, por ato).
 - Render longo: guardar quadros/AVI bruto antes de codificar; codificar direto e travar no meio perde tudo.
 
+## Direção de tomada
+- Cada tomada tem uma tarefa só: mostrar o espaço, revelar alguém, seguir uma ação, mostrar reação ou segurar o resultado. Movimento de câmera serve à tarefa.
+- Um movimento dominante por tomada curta; diminuir no instante do contato ou da revelação. Precisa inverter lado ou atravessar parede: cortar.
+- Manter a linha de ação e o lado da tela entre cortes (quem vai para a direita continua indo para a direita). Cruzar só com uma tomada que mostre a nova geografia.
+- Enquadrar o caminho inteiro do movimento quando a ação depende do corpo, do alvo ou do objeto; fechar só depois da relação estabelecida.
+- Seguindo alguém: dizer quem, de que lado, e como termina o quadro. Toda tomada termina no resultado ou num ponto de referência que a próxima herda.
+- Corte só quando a próxima tomada traz informação nova; mudança pequena = mover a câmera.
+- Atuação: preparação → ação → reação → recuperação/resultado. Intenção pelo olhar, giro do corpo e troca de peso.
+- Vocabulário: zoom (lente) ≠ aproximar (câmera anda); pan/tilt giram parada; travelling desloca; pedestal sobe/desce; arco gira em volta; tremor leve/forte; rolagem.
+- **Trailer**: cada bloco prova uma promessa: preparação → ação dela → resposta do mundo/inimigo → recompensa. Aprofundar a mesma promessa (uso mais difícil, consequência maior) antes de pular para outra. Terminar com prova de escopo, não com frase.
+- **Magia/golpe especial**: antes do efeito crescer, mostrar quem lança, o alvo, de onde vem o poder e o caminho. Sinal → disparo → prova do poder → resultado ou pose final. Partículas não podem esconder o corpo, o contato nem a reação. Som: aviso antes, pico no disparo/impacto, recua para mostrar o estrago. Câmera lenta só no trecho destacado; a consequência em velocidade normal.
+- Som preso ao que se vê; música com um arco ligado aos blocos (apresenta, cresce, pico ou corte, resolve).
+
 ## Câmera, título e gráficos (pedidos do dono)
 - Mostrando lugares, a câmera vai atrás dela vendo o que ela vê (não de lado nem de frente); dentro, o olhar passeia pelo lugar como quem contempla.
 - Título no fim só com o nome do jogo: nada de frase de efeito embaixo.

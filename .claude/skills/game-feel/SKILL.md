@@ -21,7 +21,27 @@ Valores de referência adaptados do addon Juicee (Kelpekk/Juicee, MIT), que segu
 - Tween e efeito por laço na mesma propriedade: o tween ganha e o laço some calado. Nunca os dois na mesma propriedade.
 - Tempo de efeito durante parada e câmera lenta: contar em segundos reais (`Time.get_ticks_usec`, `create_timer(..., true, false, true)`), senão o efeito congela junto.
 
+## Ficha por ação (antes de implementar)
+Para cada ação do jogador, anotar:
+
+| Campo | Decisão |
+|---|---|
+| Gatilho | evento **confirmado** (acertou, quebrou, pousou), quem causou, quem recebeu. Golpe saindo não é acerto: tremor e parada só no acerto |
+| Sinais | animação, som, efeito, interface; tem de ler mesmo com movimento reduzido |
+| Movimento | deslocamento em metros, fov em graus, duração em segundos, teto |
+| Repetição | o que acontece se dispara 5× seguidas: soma com teto, substitui ou ignora; limite por segundo |
+| Câmera | alvo, distância, fov, troca de plano, quem manda na câmera |
+| Limpeza | pausa, perder o foco da janela, morrer, trocar de cena |
+| Prova | teste headless + gravação olhada |
+
 ## Câmera 3D
+- **Um só dono escreve a câmera**: pose-base + deslocamentos passageiros somados no fim. Nunca devolver o tremor do quadro anterior para a pose-base.
+- Mira e acerto usam a pose-base, nunca a imagem tremendo (o `aim_point` já faz assim; manter).
+- Seguir com amortecimento por tempo: `1 - exp(-resposta * delta)`, igual em 30, 60 e 120 qps. Corte seco ao renascer ou teleportar.
+- Colisão da câmera: um raio só no meio não garante que o volume da câmera passa; testar quinas, teto, rampa e o plano próximo cortando parede.
+- Pausar ou desligar efeitos zera os deslocamentos **na hora**; só parar de atualizar congela o tremor e o fov no meio.
+- Luta com chefe ou bicho grande: enquadrar os dois corpos inteiros, com arma e altura do pulo, não só o caminho no chão; ângulos no mesmo lado da linha de ação; depois de um lance, voltar a um plano estável de jogo. A câmera do lance nunca rouba o controle do movimento nem da mira.
+- Tremor sozinho não é sensação de golpe: coice, animação, efeito no contato, sinal de dano e som juntos.
 - **Tremor em 3D é rotação, não deslocamento.** Câmera escorregando lê mal. Referência: 1,6° de guinada e arfagem + 0,9° de rolagem, deslocamento só 0,06 m, 15 Hz, ~0,3 s, ruído suave em vez de aleatório.
   - O nosso `shake` hoje só desloca (`h_offset`/`v_offset`). Migrar para rotação é ganho direto.
 - Tremor com direção: a câmera é chutada para longe do impacto e volta, com ruído de lado por cima. Golpe que acerta, explosão de lado. Rolagem leve só no golpe grande.
@@ -50,6 +70,22 @@ Valores de referência adaptados do addon Juicee (Kelpekk/Juicee, MIT), que segu
 - Desfoque radial: 0,02 sutil, 0,06 forte, 8 amostras, 0,4 s.
 - Achatamento no pouso: 40% no pico (140% largo / 60% alto), 0,35 s, volta passando do ponto (estica antes de assentar).
 
+## Efeitos visuais (magia, fogo, fumaça, poeira)
+- Conferir primeiro em **tons de cinza**: silhueta, densidade e ritmo; cor depois. Print parado não prova cadência: gravar e ver em movimento.
+- Julgar na distância da câmera do jogo, não de perto no editor.
+- Efeito estilizado em camadas com papel fixo: corpo (forma principal, valores em 3–4 degraus), véu (mancha que flui devagar, distorcida) e gotas/faíscas/estilhaços; cor por paleta de 2–3 tons.
+- Fumaça translúcida em mistura alfa; miolo de fogo em aditivo/emissivo. Nunca esfera brilhando no lugar de fumaça ou fogo.
+- Efeito de uma vez se limpa sozinho; efeito em laço para quando mandar.
+- Campo denso (muito fogo, muita poeira) = um sistema feito para isso, não dezenas de cópias do efeito inteiro.
+- Efeito preso ao corpo (mão em chamas): prender no osso e conferir unidade e deslocamento antes de ajustar.
+
+## Animação com peso
+- Pouso e contato com o chão amortecem (joelho dobra e volta); corpo pairando no ar balança um pouco para cima e para baixo.
+- Soco e golpe de força: rápido e explosivo, o tronco gira junto com o membro que bate.
+- Voo: mergulhando, corpo paralelo ao chão; pairando, de frente e em pé (vale para a Mula voando).
+- Disparo com recuo leva o tremor do recuo.
+- Membro longo que sobe em espiral: desenhar primeiro o caminho para a linha do movimento sair lisa.
+
 ## Física
 - Empurrão do golpe: impulso na direção do acerto + um pouco para cima (sai do chão em vez de deslizar) + giro aleatório (tomba). Zerar a velocidade antes quando a distância tem de ser sempre igual.
 - Empurrão de explosão: força cai do centro até a borda (quadrático = centro mais forte, borda macia), corpos que só encostam na borda levam empurrão fraco, com lift e giro.
@@ -69,6 +105,7 @@ Valores de referência adaptados do addon Juicee (Kelpekk/Juicee, MIT), que segu
 - Salvar como Dictionary no `settings.cfg`; valor estranho volta ao padrão sem travar o carregamento.
 
 ## Interface
+- HUD de RPG de ação com câmera atrás: centro da tela livre; vida/itens embaixo à esquerda; magias embaixo à direita; barra do inimigo/chefe só durante o encontro.
 - Efeito de tela que distorce (distorção, desfoque, aberração) torna número ilegível: HUD que precisa ser lido fica numa `CanvasLayer` acima dos efeitos que deslocam pixel. Tingir, vinheta e grade de cor só mudam a cor e podem ficar por cima.
 - Número de dano e texto flutuante: sobem, espalham um pouco e somem; crítico maior e de outra cor.
 
@@ -76,6 +113,8 @@ Valores de referência adaptados do addon Juicee (Kelpekk/Juicee, MIT), que segu
 Tremor, clarão, parada, partículas e som são cosméticos e locais. O servidor manda o **evento** (`Impact`, acerto); cada máquina dispara seus efeitos. Tremor só na câmera de quem levou ou deu o golpe; clarão e número de dano todos veem.
 
 ## Conferência
+- Comparar antes e depois com a mesma cena, câmera e sequência de ações; mudar uma coisa por vez.
+- Testar: acerto × erro, repetição/sobreposição, volta à pose-base, 30/60/120 qps, pausa no meio do efeito, efeitos desligados, movimento reduzido trocado com o jogo rodando.
 - Gravar o momento (`record.sh` a 60 qps) e olhar quadro a quadro: antecipação, acerto, parada, assentada.
 - Disparar o mesmo efeito 5× seguidas rápido: câmera, fov, `time_scale` e volume voltam exatamente ao normal.
 - Pouco é mais: um golpe comum leva 2–3 camadas (faísca + tremor curto + som); só o golpe grande leva tudo.

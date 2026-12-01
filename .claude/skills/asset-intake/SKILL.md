@@ -26,6 +26,30 @@ description: Regras para trazer qualquer modelo, textura, animação, shader ou 
 6. Texturas: 2048 por personagem, 1024 por conjunto de prédios; albedo pintado, sem normal map no rosto.
 7. Clima no asset: máscara em cor de vértice (R poça, G neve, B parede) para o shader do Godot; neve espessa só como malha à parte. Nunca exportar gota/floco/partícula como malha (skill `lighting-atmosphere`).
 
+## Qual caminho para cada peça
+| Caminho | Quando |
+|---|---|
+| Script no Blender (`tools_src`) | peça montada de partes com medida exata: caixa, placa, roda, grade, arma, móvel, casa |
+| Kit pronto CC0 | o objeto já existe num pacote aprovado |
+| Gerar (Tripo) | a superfície é o objeto: rosto, criatura, árvore, tecido, estátua |
+- Personagem e criatura: gerar inteiro (ou usar base CC0); montar figura de primitivas gasta rodadas e sai pior.
+- Armadura sobre corpo: corpo primeiro (base ou gerado), peças por cima presas aos ossos.
+- Tudo que precisa mexer ou separar (roda, tampa, porta, alça) fica peça própria no script; malha gerada é um bloco só.
+- Gerar parte, não "objeto sem a parte": pedir "carro sem rodas" volta com rodas.
+
+## Revisão de modelo gerado ou baixado (antes de entrar)
+Folha com 5 vistas ortográficas (frente, trás, lados, cima) com culling de face de trás **ligado**:
+1. **É o objeto pedido?** Comparar com a imagem de origem; forma errada = refazer a imagem, não a malha.
+2. **As costas existem?** Imagem→3D inventa o lado escondido; costas chapadas só servem para peça vista de um lado só.
+3. **Em pé e inteiro?** Imagem cortada vira malha cortada (pé sem tornozelo, árvore sem copa): refazer.
+4. **Tem chão fantasma?** Placa cinza na base é comum em gerado: apagar.
+5. **Cabe no orçamento?** Referência por papel: personagem de destaque 40 mil triângulos/2048; objeto de uso 20 mil/1024; cenário repetido 8 mil/1024; marco visto de longe 20 mil/1024. Malha texturizada acima do orçamento: gerar de novo com menos triângulos; dizimar depois estraga as UVs.
+6. **Escala real?** Cadeira de 3 m ou porta de 1,6 m deixa a cena com cara de brinquedo; comparar com pessoa de 1,8 m.
+- **Frente:** Godot usa −Z como frente. Descobrir pela vista onde está o rosto/focinho/farol/abertura e gravar a correção no gerador ou no import, nunca girando no código do jogo. Modelo deitado (feito com Z para cima): corrigir a inclinação antes do giro.
+- Par esquerdo/direito espelhado: inverter só o eixo lateral (inverter dois eixos é giro de 180° e dá duas peças do mesmo lado).
+- Nos geradores, prender peça em peça por relação (encostar a face desta na face daquela, filha do osso/peça) em vez de coordenada solta, que fica errada quando o vizinho muda de tamanho.
+- Dois fracassos do gerador em algo que um script diz exatamente (escala, frente, peça móvel) = escrever o script em vez de gastar a terceira geração.
+
 ## Scripts do Blender (`tools_src/*.py` e skills `blender-*` em `Games/.claude/skills`)
 - Rodar com `--background --factory-startup --python-exit-code 1` (sem addon/preferência do usuário; erro vira código de saída).
 - Nunca gravar na pasta de origem (`tools/vendor`, downloads): saída sempre em `art/` ou scratchpad.
