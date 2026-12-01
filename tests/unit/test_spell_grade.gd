@@ -238,3 +238,14 @@ func _assert_color(actual: Color, expected: Color) -> void:
 ## Luz HLS, como a ferramenta de medida da curva de cor.
 func _lightness(color: Color) -> float:
 	return (maxf(color.r, maxf(color.g, color.b)) + minf(color.r, minf(color.g, color.b))) / 2.0
+
+
+## Fogo saturado (bola de fogo, crosta) continua laranja-vermelho vivo no estouro, sem virar o
+## pêssego lavado da cena em volta.
+func test_saturated_fire_keeps_its_colour_under_the_orange() -> void:
+	var fire: Color = Color(0.95, 0.4, 0.08)
+	var graded: Color = SpellGrade.grade_color(fire, 0.0, 1.0)
+	var grass: Color = SpellGrade.grade_color(Color(0.35, 0.6, 0.25), 0.0, 1.0)
+
+	assert_gt(graded.r - graded.b, 0.7, "still saturated")
+	assert_gt(grass.r, grass.g, "the green field still turns orange")

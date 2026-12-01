@@ -24,7 +24,8 @@ const CHARGE_START_SCALE: float = 0.35
 const CHARGE_GLOW_ENERGY: float = 4.0
 ## Clarão na tela: a explosão fraca ofusca só o lugar dela; a cheia cobre o céu por um instante.
 const WEAK_FLASH_SECONDS: float = 0.2
-const STRONG_FLASH_SECONDS: float = 0.7
+## Na carga cheia acaba junto com o quadro de impacto (ImpactFrame), que faz o papel dele.
+const STRONG_FLASH_SECONDS: float = 0.4
 const WEAK_FLASH_STRENGTH: float = 0.45
 const STRONG_FLASH_STRENGTH: float = 1.0
 ## Lado do disco do clarão, em raios da bola de fogo do cogumelo.
