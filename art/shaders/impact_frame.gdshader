@@ -142,7 +142,8 @@ void fragment() {
 	} else {
 		// B e o sumiço: o anel fraco segue abrindo de B até o fim.
 		color = faint_cream(offset, clamp((phase - 1.0) * 0.5, 0.0, 1.0));
-		alpha = stage < 2.0 ? 1.0 : 1.0 - smoothstep(0.0, 1.0, progress);
+		// O sumiço já começa mais claro: o primeiro quadro dele não repete o creme cheio de B.
+		alpha = stage < 2.0 ? 1.0 : 1.0 - smoothstep(-0.4, 1.0, progress);
 		COLOR = vec4(color, alpha * cover);
 	}
 }

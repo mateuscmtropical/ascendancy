@@ -38,12 +38,13 @@ const CONDENSATION_HEIGHT: float = 2.4
 const CONDENSATION_REACH: float = 3.6
 ## Lado do quad da bola de fogo, em raios.
 const FIREBALL_SIDE: float = 3.4
-## A bola de fogo nasce com FIREBALL_START_SHARE do tamanho e chega ao cheio em
-## FIREBALL_GROW_SECONDS (no ritmo 1), assentada no chão: logo depois do quadro de impacto ela é uma
-## bola inteira com borda, ~40% da largura da tela da câmera do ombro, e não uma parede creme que
-## sai pelo topo; depois incha até o tamanho do cogumelo.
-const FIREBALL_START_SHARE: float = 0.45
-const FIREBALL_GROW_SECONDS: float = 1.6
+## A bola de fogo nasce com FIREBALL_START_SHARE do tamanho e incha sem parar até o cheio em
+## FIREBALL_GROW_SECONDS (no ritmo 1), assentada no chão: no primeiro segundo depois do quadro de
+## impacto ela é uma bola inteira com borda, ~40% da largura da tela da câmera do ombro (como na
+## referência), e não uma parede creme cobrindo o céu; quando ela dá lugar ao corpo do cogumelo já
+## passou de dois terços do tamanho.
+const FIREBALL_START_SHARE: float = 0.3
+const FIREBALL_GROW_SECONDS: float = 5.0
 ## A crosta de lava só aparece da metade da força para cima e fica inteira perto da carga cheia.
 const CRUST_FROM_STRENGTH: float = 0.5
 const CRUST_FULL_STRENGTH: float = 0.75
@@ -203,13 +204,11 @@ static func pace_for(strength: float) -> float:
 	return lerpf(WEAK_PACE, STRONG_PACE, clampf(strength, 0.0, 1.0))
 
 
-## Fração do tamanho cheio da bola de fogo seconds segundos depois do estouro, no ritmo pace:
-## cresce depressa no começo e assenta no cheio.
+## Fração do tamanho cheio da bola de fogo seconds segundos depois do estouro, no ritmo pace.
 static func fireball_share_at(seconds: float, pace: float) -> float:
 	var progress: float = clampf(seconds / (FIREBALL_GROW_SECONDS * pace), 0.0, 1.0)
-	var eased: float = 1.0 - (1.0 - progress) * (1.0 - progress)
 
-	return lerpf(FIREBALL_START_SHARE, 1.0, eased)
+	return lerpf(FIREBALL_START_SHARE, 1.0, progress)
 
 
 ## Quanto tempo o cogumelo dura, do clarão até sumir.
