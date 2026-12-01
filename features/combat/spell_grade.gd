@@ -4,11 +4,12 @@ extends CanvasLayer
 ## abaixo do HUD. Na carga o verde morre e o mundo escurece para magenta (charge_amount_for, devagar
 ## no começo e forte no fim, como a energia); no estouro tudo fica laranja quente e volta ao normal
 ## em ~8 s (blast_amount_at). Curvas medidas na gravação de referência da explosão. Corre no tempo
-## real: a parada do estrondo (SpellCaster.HIT_STOP_*, Engine.time_scale) não congela a cor. Parado,
-## o retângulo some e não custa nada.
+## dos quadros sem a escala do Engine.time_scale: a parada do estrondo (SpellCaster.HIT_STOP_*) não
+## congela a cor, e uma gravação com quadro fixo (Movie Maker) segue o relógio do jogo, não o da
+## parede. Parado, o retângulo some e não custa nada.
 ## O quadro de impacto (por cima, numa camada acima desta) cobre o começo do laranja: o pico chega
 ## em BLAST_RISE_SECONDS e segura até BLAST_HOLD_SECONDS, e blast_seconds() diz há quanto tempo
-## real foi o estouro.
+## (sem a escala do tempo) foi o estouro.
 
 const SHADER: Shader = preload("res://art/shaders/spell_grade.gdshader")
 ## Abaixo da roda de magias (5), do contador de fps (10) e do menu (20): o HUD não é tingido.
@@ -38,7 +39,9 @@ const BLAST_STRENGTH_FULL: float = 1.0
 ## A carga solta cedo ou cancelada perde a cor nesse tempo; no estouro, a carga dá lugar ao laranja
 ## em BLAST_RISE_SECONDS.
 const FADE_SECONDS: float = 0.3
-const NO_TIME: int = -1
+const NO_TIME: float = -1.0
+## Engine.time_scale abaixo disso conta como este (a conta divide por ele).
+const MIN_TIME_SCALE: float = 0.001
 
 ## A explosão do jogador, de quem a cor depende.
 @export var explosion_spell: ExplosionSpell
@@ -47,12 +50,14 @@ var _rect: ColorRect = ColorRect.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _charge_amount: float = 0.0
 var _blast_amount: float = 0.0
-## A carga perdendo a cor: de quanto, desde quando (Time.get_ticks_usec) e em quanto tempo.
+## Segundos de quadros desde o começo, sem a escala do tempo: o relógio da cor.
+var _clock: float = 0.0
+## A carga perdendo a cor: de quanto, desde quando (no _clock) e em quanto tempo.
 var _charge_fade_from: float = 0.0
-var _charge_fade_since_usec: int = NO_TIME
+var _charge_fade_since: float = NO_TIME
 var _charge_fade_seconds: float = FADE_SECONDS
 var _blast_strength: float = 0.0
-var _blast_since_usec: int = NO_TIME
+var _blast_since: float = NO_TIME
 
 
 func _ready() -> void:
@@ -73,11 +78,10 @@ func _ready() -> void:
 		listen_to(explosion_spell)
 
 
-func _process(_delta: float) -> void:
-	var now: int = Time.get_ticks_usec()
-
-	_charge_amount = _charge_at(now)
-	_blast_amount = _blast_at(now)
+func _process(delta: float) -> void:
+	_clock += delta / maxf(Engine.time_scale, MIN_TIME_SCALE)
+	_charge_amount = _charge_at()
+	_blast_amount = _blast_at()
 	_rect.visible = _charge_amount > 0.0 or _blast_amount > 0.0
 
 	if _rect.visible:
@@ -146,14 +150,14 @@ func blast_amount() -> float:
 
 ## Segundos reais desde o último estouro; negativo se nenhum.
 func blast_seconds() -> float:
-	if _blast_since_usec == NO_TIME:
+	if _blast_since == NO_TIME:
 		return -1.0
 
-	return (Time.get_ticks_usec() - _blast_since_usec) / 1000000.0
+	return _clock - _blast_since
 
 
 func _on_charge_started() -> void:
-	_charge_fade_since_usec = NO_TIME
+	_charge_fade_since = NO_TIME
 
 
 func _on_fizzled() -> void:
@@ -162,33 +166,33 @@ func _on_fizzled() -> void:
 
 func _on_blasted(impact: Impact) -> void:
 	_blast_strength = ExplosionEffect.strength_of(impact.energy)
-	_blast_since_usec = Time.get_ticks_usec()
+	_blast_since = _clock
 	_fade_charge(BLAST_RISE_SECONDS)
 
 
 func _fade_charge(seconds: float) -> void:
 	_charge_fade_from = _charge_amount
-	_charge_fade_since_usec = Time.get_ticks_usec()
+	_charge_fade_since = _clock
 	_charge_fade_seconds = seconds
 
 
 ## Carregando, a cor da carga; solta, segura até o estouro (ou apagar); depois, some.
-func _charge_at(now: int) -> float:
+func _charge_at() -> float:
 	var faded: float
 
 	if explosion_spell != null and explosion_spell.is_charging:
 		return charge_amount_for(explosion_spell.charge_ratio())
 
-	if _charge_fade_since_usec == NO_TIME:
+	if _charge_fade_since == NO_TIME:
 		return _charge_amount
 
-	faded = (now - _charge_fade_since_usec) / 1000000.0 / _charge_fade_seconds
+	faded = (_clock - _charge_fade_since) / _charge_fade_seconds
 
 	return _charge_fade_from * (1.0 - clampf(faded, 0.0, 1.0))
 
 
-func _blast_at(now: int) -> float:
-	if _blast_since_usec == NO_TIME:
+func _blast_at() -> float:
+	if _blast_since == NO_TIME:
 		return 0.0
 
-	return blast_amount_at((now - _blast_since_usec) / 1000000.0, _blast_strength)
+	return blast_amount_at(_clock - _blast_since, _blast_strength)

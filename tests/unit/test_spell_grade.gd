@@ -160,24 +160,30 @@ func test_the_released_charge_holds_its_colour_until_the_blast() -> void:
 	assert_gt(grade.blast_amount(), 0.9, "and paints the world orange")
 
 
-## A parada do estrondo (Engine.time_scale baixo) não pode congelar a cor: ela corre no tempo real.
+## A parada do estrondo (Engine.time_scale baixo) não pode congelar a cor: ela corre sem a escala
+## do tempo.
 func test_the_orange_runs_on_real_time_during_the_hit_stop() -> void:
 	var spell: ExplosionSpell = _spell()
 	var grade: SpellGrade = _grade(spell)
 	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_ENERGY)
 	var started: int
+	var before: float
+	var real_seconds: float
 
 	await wait_process_frames(1)
 	spell.blasted.emit(full)
-	started = Time.get_ticks_usec()
 	Engine.time_scale = 0.05
+	await wait_process_frames(2)
+	before = grade.blast_seconds()
+	started = Time.get_ticks_usec()
 
 	while Time.get_ticks_usec() - started < 400000:
 		await get_tree().process_frame
 
+	real_seconds = (Time.get_ticks_usec() - started) / 1000000.0
 	Engine.time_scale = 1.0
 
-	assert_almost_eq(grade.blast_seconds(), 0.4, 0.1, "the clock is real time")
+	assert_almost_eq(grade.blast_seconds() - before, real_seconds, 0.15, "unscaled clock")
 	assert_gt(grade.blast_amount(), 0.95, "the orange already rose")
 
 
