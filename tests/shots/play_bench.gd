@@ -4,7 +4,16 @@ extends Node
 ## Janela fora da tela (tools_src/fps_bench.sh com BENCH_SCENE). Argumentos (depois de --):
 ## [--start=x,z] [--heading=graus] (0 = norte, -Z; 90 = oeste) [--seconds=20] [--warmup=4]
 ## [--sweep=graus] (meia abertura do giro da câmera) [--walk] (trote em vez de corrida)
-## [--time-of-day=0.25]. Imprime fps médio, 1% pior, mediana da GPU e da CPU de render.
+## [--time-of-day=0.25]. Imprime fps médio, 1% pior, mediana da GPU e da CPU de render e o fps de
+## cada segundo (BENCH timeline: o tranco das magias aparece ali).
+## Destruição: [--ruins=metros] começa a essa distância ao sul do campo de ruínas, virado para ele
+## (mira nele); [--stand] fica parado; [--spell=t,carga] [--cleave=t,carga] [--fireball=t,carga]
+## disparam a magia de verdade do jogador t segundos depois do começo da medida (várias com
+## t,carga/t,carga); sem --ruins a mira fica AIM_AHEAD metros à frente, no chão.
+## Gargalo: [--no-shadow-mesh=Ground,...] tira a sombra das malhas com esse nome (sem o número).
+## Rodada completa num lançamento só: [--scenarios=ruinas_magias,mundo_correndo,mundo_explosao]
+## (ou --scenarios=all) roda cada cenário de SCENARIOS em seguida, cada linha com o nome dele; os
+## outros argumentos valem para todos.
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -15,10 +24,43 @@ const MICROSECONDS_PER_MILLISECOND: float = 1000.0
 const WORST_SHARE: float = 0.01
 ## O mundo em volta tem esse tempo para assentar; depois mede assim mesmo (e avisa).
 const SETTLE_LIMIT_MSEC: int = 45000
+const AIM_AHEAD: float = 25.0
+## Cenários prontos (argumentos de cada um): destruição de perto com as três magias, correr no
+## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a 60 m, na mata).
+const SCENARIOS: Dictionary[String, Dictionary] = {
+	"ruinas_magias":
+	{
+		"--ruins": "25",
+		"--stand": "",
+		"--sweep": "0",
+		"--seconds": "18",
+		"--cleave": "2,1.5",
+		"--fireball": "6,2",
+		"--spell": "10,2.5",
+	},
+	"mundo_correndo": {"--start": "-130,-57", "--seconds": "15"},
+	"mundo_explosao":
+	{
+		"--start": "-130,-57",
+		"--heading": "180",
+		"--sweep": "0",
+		"--seconds": "16",
+		"--spell": "3,2.5"
+	},
+}
+## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
+const SPELL_NODES: Dictionary[String, String] = {
+	"--spell": "ExplosionSpell",
+	"--cleave": "CleaveSpell",
+	"--fireball": "FireballSpell",
+}
 
 var _arguments: Dictionary[String, String] = {}
 var _hub: Hub
 var _player: PlayerController
+var _aim: Vector3 = Vector3.INF
+var _label: String = "play"
+var _timeline: PackedInt32Array = []
 
 
 func _ready() -> void:
@@ -35,23 +77,54 @@ func _read_arguments() -> void:
 
 
 func _run() -> void:
-	var start: PackedStringArray = _arguments.get("--start", "-110,-57").split(",")
-	var heading: float = deg_to_rad(_arguments.get("--heading", "90").to_float())
-	var viewport_rid: RID = get_viewport().get_viewport_rid()
+	var common: Dictionary[String, String] = _arguments.duplicate()
+	var wanted: String = _arguments.get("--scenarios", "")
+	var names: PackedStringArray = (
+		PackedStringArray(SCENARIOS.keys()) if wanted == "all" else wanted.split(",", false)
+	)
 
 	_hub = HUB_SCENE.instantiate()
 	add_child(_hub)
 	_hub.start_playing(CharacterSelect.Choice.MALE)
 	_player = _hub.get_node("Player") as PlayerController
 
+	if names.is_empty():
+		await _run_scenario("play")
+
+	for scenario_name in names:
+		_arguments = common.merged(SCENARIOS[scenario_name], true)
+		await _run_scenario(scenario_name)
+
+	get_tree().quit()
+
+
+func _run_scenario(label: String) -> void:
+	var start: PackedStringArray = _arguments.get("--start", "-110,-57").split(",")
+	var heading: float = deg_to_rad(_arguments.get("--heading", "90").to_float())
+	var viewport_rid: RID = get_viewport().get_viewport_rid()
+	var spot: Vector2 = Vector2(start[0].to_float(), start[1].to_float())
+	var ruins: Vector3
+
+	_label = label
+	_aim = Vector3.INF
+	_timeline.clear()
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+
 	if _arguments.has("--time-of-day"):
 		_hub.set_time_of_day(_arguments["--time-of-day"].to_float())
 
+	if _arguments.has("--ruins"):
+		ruins = (_hub.get_node("RuinsField") as Node3D).global_position
+		spot = Vector2(ruins.x, ruins.z + _arguments["--ruins"].to_float())
+		heading = 0.0
+		_aim = ruins
+
 	# Parado no ar até o chão de lá carregar (a colisão só vem no anel do jogador).
 	_player.set_physics_process(false)
-	_player.global_position = Vector3(start[0].to_float(), PROBE_HEIGHT, start[1].to_float())
+	_player.global_position = Vector3(spot.x, PROBE_HEIGHT, spot.y)
 	await _wait_until_settled()
-	_place_player(Vector2(start[0].to_float(), start[1].to_float()))
+	_place_player(spot)
 	_player.set_physics_process(true)
 	await get_tree().create_timer(_arguments.get("--warmup", "4").to_float()).timeout
 	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
@@ -60,9 +133,11 @@ func _run() -> void:
 	if _arguments.has("--casters"):
 		_print_casters(_hub.get_node(_arguments["--casters"]))
 
-	_press_run()
+	if not _arguments.has("--stand"):
+		_press_run()
+
+	_cast_spells(heading)
 	await _measure(heading, viewport_rid)
-	get_tree().quit()
 
 
 func _place_player(spot: Vector2) -> void:
@@ -87,7 +162,18 @@ func _wait_until_settled() -> void:
 		await get_tree().process_frame
 
 	if not _hub.is_settled():
-		print("BENCH play not settled after %d s" % (SETTLE_LIMIT_MSEC / 1000))
+		print(
+			(
+				"BENCH %s not settled after %d s (streamer=%s horizon=%s far_trees=%s)"
+				% [
+					_label,
+					SETTLE_LIMIT_MSEC / 1000,
+					_hub._streamer.is_settled(),
+					_hub._horizon.is_settled(),
+					_hub._far_trees.is_settled(),
+				]
+			)
+		)
 
 
 ## Para achar o gargalo: --hide=Grass,FarTrees,... esconde filhos diretos da vila;
@@ -109,6 +195,46 @@ func _switch_off_costs() -> void:
 
 	for node_name in _arguments.get("--no-shadow", "").split(",", false):
 		_drop_shadows_under(_hub.get_node(node_name))
+
+	_drop_shadows_named(_arguments.get("--no-shadow-mesh", "").split(",", false))
+
+
+func _drop_shadows_named(names: PackedStringArray) -> void:
+	var meshes: Array[Node] = _hub.find_children("*", "GeometryInstance3D", true, false)
+
+	if names.is_empty():
+		return
+
+	for mesh in meshes:
+		if String(mesh.name).rstrip("0123456789_") in names:
+			(mesh as GeometryInstance3D).cast_shadow = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			)
+
+
+func _cast_spells(heading: float) -> void:
+	var ahead: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, heading)
+
+	if not _aim.is_finite():
+		_aim = _player.global_position + ahead * AIM_AHEAD
+
+	for argument in SPELL_NODES:
+		for timing in _arguments.get(argument, "").split("/", false):
+			_cast_later(_player.get_node(SPELL_NODES[argument]), timing.split_floats(","))
+
+
+func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
+	await get_tree().create_timer(values[0]).timeout
+
+	spell.begin_charge()
+
+	await get_tree().create_timer(values[1]).timeout
+
+	if spell.has_method(&"aim_at"):
+		spell.aim_at(_aim)
+
+	spell.release()
+	print("BENCH cast %s at %.1f s" % [spell.name, values[0]])
 
 
 ## --no-shadow=Grass,WildsStreamer,...: nada embaixo desses filhos da vila faz sombra do sol.
@@ -147,8 +273,10 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 		cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
+		_count_in_timeline(floori(elapsed))
 
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
+	print("BENCH %s timeline " % _label, _timeline)
 
 	if _arguments.has("--passes"):
 		_print_passes()
@@ -191,10 +319,11 @@ func _print_row(
 	print(
 		(
 			(
-				"BENCH play fps=%.1f low1=%.1f gpu_med_ms=%.2f cpu_med_ms=%.2f worst_ms=%.1f"
+				"BENCH %s fps=%.1f low1=%.1f gpu_med_ms=%.2f cpu_med_ms=%.2f worst_ms=%.1f"
 				+ " calls=%d tris_m=%.2f shadow_calls=%d shadow_tris_m=%.2f end=%.0f,%.0f"
 			)
 			% [
+				_label,
 				frame_samples.size() / elapsed,
 				MILLISECONDS_PER_SECOND / (worst_total / worst_count),
 				_median(gpu_samples),
@@ -285,3 +414,10 @@ static func _vertex_count(mesh: Mesh) -> int:
 		total += mesh.surface_get_array_len(surface)
 
 	return total
+
+
+func _count_in_timeline(second: int) -> void:
+	while _timeline.size() <= second:
+		_timeline.append(0)
+
+	_timeline[second] += 1
