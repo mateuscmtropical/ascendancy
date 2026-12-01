@@ -26,7 +26,8 @@ const WORST_SHARE: float = 0.01
 const SETTLE_LIMIT_MSEC: int = 45000
 const AIM_AHEAD: float = 25.0
 ## Cenários prontos (argumentos de cada um): destruição de perto com as três magias, correr no
-## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a AIM_AHEAD metros, na mata).
+## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a AIM_AHEAD metros,
+## na mata).
 const SCENARIOS: Dictionary[String, Dictionary] = {
 	"ruinas_magias":
 	{
@@ -47,6 +48,14 @@ const SCENARIOS: Dictionary[String, Dictionary] = {
 		"--seconds": "16",
 		"--spell": "3,2.5"
 	},
+}
+## Gargalo da sombra: [--shadow-filter=hard|low|medium|high] [--shadow-atlas=2048] (separa o
+## custo de filtrar a sombra em cada pixel do de desenhar o mapa).
+const SHADOW_FILTERS: Dictionary[String, RenderingServer.ShadowQuality] = {
+	"hard": RenderingServer.SHADOW_QUALITY_HARD,
+	"low": RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+	"medium": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
+	"high": RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
 }
 ## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
 const SPELL_NODES: Dictionary[String, String] = {
@@ -192,6 +201,16 @@ func _switch_off_costs() -> void:
 		environment.volumetric_fog_enabled and not "volumetric" in disabled
 	)
 	(_hub.get_node("Sun") as DirectionalLight3D).shadow_enabled = not "shadows" in disabled
+
+	if _arguments.has("--shadow-filter"):
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			SHADOW_FILTERS[_arguments["--shadow-filter"]]
+		)
+
+	if _arguments.has("--shadow-atlas"):
+		RenderingServer.directional_shadow_atlas_set_size(
+			_arguments["--shadow-atlas"].to_int(), true
+		)
 
 	for node_name in _arguments.get("--no-shadow", "").split(",", false):
 		_drop_shadows_under(_hub.get_node(node_name))

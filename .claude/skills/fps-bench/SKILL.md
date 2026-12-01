@@ -40,7 +40,9 @@ e `BENCH <cenário> timeline [...]` = fps de cada segundo (mostra onde cai).
 
 ## Regras
 - GPU sozinha: nada de outro Godot, Blender, vídeo ou jogo aberto. Dois benches juntos = número errado.
-- Nunca comparar com número de outra sessão: o estado da máquina muda (36 fps num dia, 65 no outro no mesmo código). Sempre base e mudança em seguida (`fps_compare.sh`).
+- GPU quente corta o clock: o mesmo código dá 65 fps fria e 36 quente. O `fps_bench.sh` espera a GPU chegar a `BENCH_COOL_C` (65 °C, no máximo 5 min) antes de medir e imprime `BENCH gpu temp_max= clock_min_mhz=`; com "QUENTE" o número não vale. Compare só rodadas com clock parecido.
+- Nunca comparar com número de outra sessão. Sempre base e mudança em seguida (`fps_compare.sh`).
+- Sem APPDATA o Godot desliga o cache de shader e aparecem travões falsos; o `fps_bench.sh` já acerta isso.
 - Não medir enquanto um ajudante (agy) ainda edita a worktree.
 - "not settled (horizon=false)" é normal: o relevo distante refaz em volta do jogador; mede assim mesmo.
 - Ganho só vale sem perda visual: print antes/depois na visão do jogador + recortes (skill godot-run).
