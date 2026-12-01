@@ -18,15 +18,19 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
-## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando para baixo
-## (AIM_PITCH_NEAR) cai o mais perto: CAST_DISTANCE com a carga fraca, indo até FULL_CAST_DISTANCE
-## na cheia (a carga empurra o alvo para longe), sempre fora da cratera, do fogo, do estrago e da
-## bola de fogo inteira; olhando para cima (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE.
-const CAST_DISTANCE: float = 45.0
-const FULL_CAST_DISTANCE: float = 95.0
-const MAX_CAST_DISTANCE: float = 220.0
-const AIM_PITCH_NEAR: float = -0.45
-const AIM_PITCH_FAR: float = 0.35
+## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando reto ou para baixo
+## (AIM_PITCH_NEAR, ~-6°; a câmera de trás do ombro olha a ~-8°) cai o mais perto: CAST_DISTANCE
+## com a carga fraca, indo até FULL_CAST_DISTANCE na cheia (a carga empurra o alvo para longe),
+## sempre fora da cratera, do fogo, do estrago e da bola de fogo inteira; olhando para cima
+## (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE. Perto assim a bola de fogo cheia enche a tela por
+## trás da silhueta de quem conjura, como uma detonação vista de perto, e não uma faixa no
+## horizonte. A carga cheia não cai mais perto que isso: a bola de fogo inteira e as pedras dela
+## precisam caber entre o alvo e quem conjura.
+const CAST_DISTANCE: float = 30.0
+const FULL_CAST_DISTANCE: float = 60.0
+const MAX_CAST_DISTANCE: float = 120.0
+const AIM_PITCH_NEAR: float = -0.1
+const AIM_PITCH_FAR: float = 0.5
 const AIM_PROBE_HEIGHT: float = 30.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).

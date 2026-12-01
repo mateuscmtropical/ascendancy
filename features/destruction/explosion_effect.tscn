@@ -141,7 +141,6 @@ visible = false
 
 [node name="Circles" type="Node3D" parent="Charge"]
 script = ExtResource("2_circles")
-height_stretch = 1.8
 
 [node name="Sparks" type="GPUParticles3D" parent="Charge"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)

@@ -11,9 +11,11 @@ extends Node3D
 ## borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
-## [--hide-ui]; [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo
-## do sarar de um chão de cratera da carga cheia, e fecha; [--frames] imprime no fim os quadros
-## mais lentos (ms entre um quadro e outro) depois que o mundo assentou.
+## [--hide-ui] (a cor da cena, SpellGrade, fica; [--no-grade] tira ela também, para medir o
+## tamanho do fogo na tela sem o tingido); [--measure] mede (ms de CPU) abrir, cavar, queimar,
+## acertar as plantas e um passo do sarar de um chão de cratera da carga cheia, e fecha;
+## [--frames] imprime no fim os quadros mais lentos (ms entre um quadro e outro) depois que o
+## mundo assentou.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -25,6 +27,11 @@ const YAW_STEPS: int = 24
 const WATER_PROBES: int = 12
 ## Rumo com rio ou lago entre o jogador e o alvo perde para qualquer outro.
 const WATER_PENALTY: float = 10.0
+## Rumo em que um morro esconde do olho do jogador a base da explosão (até BASE_HEIGHT acima do
+## chão do alvo) também perde: o print tem de mostrar a bola de fogo nascendo no chão.
+const HIDDEN_BASE_PENALTY: float = 5.0
+const BASE_HEIGHT: float = 3.0
+const EYE_HEIGHT: float = 2.0
 ## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
 const SPELL_NODES: Dictionary[String, String] = {
 	"--spell": "ExplosionSpell",
@@ -89,8 +96,9 @@ func _aim_player() -> void:
 		_hide_interface()
 
 
-## Rumo (giro da câmera) em que o ponto a CAST_DISTANCE à frente tem menos mata (ou mais, com
-## wants_forest), chão mais plano, fica mais abaixo do jogador e sem água no caminho.
+## Rumo (giro da câmera) em que o alvo da carga cheia (FULL_CAST_DISTANCE à frente) tem menos
+## mata (ou mais, com wants_forest), chão mais plano, fica mais abaixo do jogador, sem água no
+## caminho e com a base à vista.
 func _open_yaw(wants_forest: bool) -> float:
 	var terrain: WildsTerrain = _wilds.streamer.terrain
 	var best_yaw: float = 0.0
@@ -99,7 +107,7 @@ func _open_yaw(wants_forest: bool) -> float:
 	for step in YAW_STEPS:
 		var yaw: float = TAU * step / YAW_STEPS
 		var ahead: Vector3 = Basis(Vector3.UP, yaw) * Vector3.FORWARD
-		var spot: Vector3 = _player.global_position + ahead * ExplosionSpell.CAST_DISTANCE
+		var spot: Vector3 = _player.global_position + ahead * ExplosionSpell.FULL_CAST_DISTANCE
 		var drop: float = (
 			terrain.height_at(_player.global_position.x, _player.global_position.z)
 			- terrain.height_at(spot.x, spot.z)
@@ -109,6 +117,7 @@ func _open_yaw(wants_forest: bool) -> float:
 			- terrain.forest_share(spot.x, spot.z) * (-4.0 if wants_forest else 2.0)
 			+ clampf(drop, -4.0, 4.0) * 0.25
 			- (WATER_PENALTY if _crosses_water(terrain, spot) else 0.0)
+			- (HIDDEN_BASE_PENALTY if _hides_base(terrain, spot) else 0.0)
 		)
 
 		if score > best_score:
@@ -123,6 +132,21 @@ func _crosses_water(terrain: WildsTerrain, spot: Vector3) -> bool:
 		var point: Vector3 = _player.global_position.lerp(spot, float(probe) / WATER_PROBES)
 
 		if terrain.is_water_at(point.x, point.z):
+			return true
+
+	return false
+
+
+## Um morro entre o olho do jogador e a base da explosão em spot.
+func _hides_base(terrain: WildsTerrain, spot: Vector3) -> bool:
+	var feet: Vector3 = _player.global_position
+	var eye: Vector3 = Vector3(feet.x, terrain.height_at(feet.x, feet.z) + EYE_HEIGHT, feet.z)
+	var base: Vector3 = Vector3(spot.x, terrain.height_at(spot.x, spot.z) + BASE_HEIGHT, spot.z)
+
+	for probe in range(1, WATER_PROBES):
+		var point: Vector3 = eye.lerp(base, float(probe) / WATER_PROBES)
+
+		if terrain.height_at(point.x, point.z) > point.y:
 			return true
 
 	return false
@@ -330,4 +354,5 @@ func _hide_interface() -> void:
 	var layers: Array[Node] = get_tree().root.find_children("*", "CanvasLayer", true, false)
 
 	for layer in layers:
-		(layer as CanvasLayer).hide()
+		if not layer is SpellGrade or _arguments.has("--no-grade"):
+			(layer as CanvasLayer).hide()

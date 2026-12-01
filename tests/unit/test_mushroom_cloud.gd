@@ -10,11 +10,13 @@ const DEBRIS_BUDGET: int = 120
 const ROLL_SAMPLES: int = 8
 
 
-func test_a_full_charge_is_the_size_of_a_real_detonation() -> void:
-	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 70.0, 5.0)
-	assert_between(MushroomCloud.cap_height_for(FULL), 250.0, 400.0)
-	assert_gt(MushroomCloud.cap_width_for(FULL), 150.0)
-	assert_gte(MushroomCloud.dust_reach_for(FULL), 300.0)
+## A carga cheia cai a 60 m (ExplosionSpell.FULL_CAST_DISTANCE): a bola de fogo enche a tela da
+## câmera de trás do ombro e o chapéu sai pelo topo dela, sem a bola chegar em quem conjura.
+func test_a_full_charge_fills_the_view_from_up_close() -> void:
+	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 45.0, 3.0)
+	assert_between(MushroomCloud.cap_height_for(FULL), 200.0, 300.0)
+	assert_gt(MushroomCloud.cap_width_for(FULL), 120.0)
+	assert_gte(MushroomCloud.dust_reach_for(FULL), 200.0)
 
 
 func test_a_weak_charge_is_much_smaller() -> void:
@@ -34,11 +36,13 @@ func test_the_cloud_lasts_long_but_not_forever() -> void:
 	assert_gt(MushroomCloud.lifetime_for(WEAK), 5.0)
 
 
-func test_the_visual_grows_without_touching_the_damage() -> void:
+## Com o alvo perto a bola de fogo encolheu para caber na frente de quem conjura, mas segue maior
+## que o raio de jogo (cratera, fogo, fuligem), que não mudou.
+func test_the_closer_fireball_still_covers_the_gameplay_radius() -> void:
 	var visual: float = MushroomCloud.fireball_radius_for(FULL)
 	var gameplay: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
 
-	assert_gt(visual, gameplay * 2.0, "the cloud dwarfs the crater")
+	assert_gt(visual, gameplay * 1.25, "the fireball swallows the crater")
 	assert_eq(gameplay, ExplosionEffect.STRONG_RADIUS)
 
 

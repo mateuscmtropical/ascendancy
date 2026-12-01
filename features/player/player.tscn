@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://art/ui/spells/fireball.png" id="13_icon_fireball"]
 [ext_resource type="PackedScene" path="res://features/player/hand_charge.tscn" id="14_hand_charge"]
 [ext_resource type="Script" path="res://features/player/grass_pusher.gd" id="15_grass_pusher"]
+[ext_resource type="Script" path="res://features/combat/spell_grade.gd" id="16_spell_grade"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -126,6 +127,11 @@ spell_names = PackedStringArray("Explosão", "Corte", "Bola de fogo")
 spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1)
 spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball")])
 player = NodePath("..")
+
+[node name="SpellGrade" type="CanvasLayer" parent="." node_paths=PackedStringArray("explosion_spell")]
+layer = 4
+script = ExtResource("16_spell_grade")
+explosion_spell = NodePath("../ExplosionSpell")
 
 [node name="GrassPusher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("15_grass_pusher")

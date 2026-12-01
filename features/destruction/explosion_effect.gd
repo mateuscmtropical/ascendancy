@@ -43,10 +43,10 @@ const STRIKE_HOLD_SECONDS: float = 0.25
 const STRIKE_LAND_SHARE: float = 0.6
 const STRIKE_FADE_SECONDS: float = 0.6
 
-## Raio do círculo do chão com a carga cheia, em metros: na medida do cogumelo (a bola de fogo
-## cheia tem 70 m). Os outros da pilha sobem no ar acima do alvo na mesma escala, mais espaçados
-## (height_stretch da pilha na cena).
-@export var charge_radius: float = 42.0
+## Escala da pilha de círculos com a carga cheia, em metros (MagicCircleStack.LAYOUT é medido
+## nela): o círculo do chão fica com 16 m de raio em volta do alvo e o do céu, a 15 m de altura,
+## com 25 m, enquadrado pela câmera de trás do ombro com o alvo a ~60 m.
+@export var charge_radius: float = 20.0
 
 var _charge_tween: Tween
 var _has_blasted: bool = false

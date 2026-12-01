@@ -12,9 +12,11 @@ extends Node3D
 ## play(força) mede tudo pela força da magia (0 a 1): a fraca é uma fração da cheia. Só visual.
 ## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
 
-## Raio da bola de fogo, em metros; todo o resto é medido em raios dela.
+## Raio da bola de fogo, em metros; todo o resto é medido em raios dela. A cheia cai a 60 m de
+## quem conjura (ExplosionSpell.FULL_CAST_DISTANCE) e, da câmera de trás do ombro, enche mais da
+## metade da largura da tela no primeiro segundo, com o chapéu saindo pelo topo.
 const WEAK_FIREBALL_RADIUS: float = 6.0
-const STRONG_FIREBALL_RADIUS: float = 70.0
+const STRONG_FIREBALL_RADIUS: float = 45.0
 ## A explosão fraca passa depressa; a cheia dura CLOUD_SECONDS.
 const WEAK_PACE: float = 0.45
 const STRONG_PACE: float = 1.0
@@ -162,7 +164,7 @@ func _process(_delta: float) -> void:
 	_set_part(_growth, _body, &"frame_progress")
 
 
-## Raio da bola de fogo dessa força (0 a 1), em metros: a fraca é dez vezes menor.
+## Raio da bola de fogo dessa força (0 a 1), em metros: a fraca é sete vezes menor.
 static func fireball_radius_for(strength: float) -> float:
 	var share: float = clampf(strength, 0.0, 1.0)
 
@@ -285,7 +287,13 @@ func _burst_fireball(tween: Tween, pace: float) -> void:
 	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE
 	_fireball.show()
 	tween.tween_method(_set_part.bind(_fireball, &"age"), 0.0, 1.0, seconds)
-	tween.tween_method(_set_part.bind(_fireball, &"frame_progress"), 0.0, 1.0, seconds)
+	# O flipbook corre no começo: a bola já nasce grande e cresce devagar depois, como um estouro.
+	(
+		tween
+		. tween_method(_set_part.bind(_fireball, &"frame_progress"), 0.0, 1.0, seconds)
+		. set_trans(Tween.TRANS_QUAD)
+		. set_ease(Tween.EASE_OUT)
+	)
 	_set_part(1.0, _fireball, &"opacity")
 	(
 		tween
