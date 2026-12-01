@@ -110,7 +110,7 @@ func test_the_base_smoke_rolls_out_but_stays_inside_the_fireball() -> void:
 func test_the_dark_column_stands_under_the_cap_while_it_rises() -> void:
 	var layout: PackedColorArray = SmokeBalls.layout_table()
 	var radius: float = MushroomCloud.fireball_radius_for(FULL)
-	var top: float = 100.0
+	var top: float = 60.0
 	var highest: float = 0.0
 
 	for column_index in SmokeBalls.COLUMN_BALLS:
@@ -122,6 +122,11 @@ func test_the_dark_column_stands_under_the_cap_while_it_rises() -> void:
 		assert_eq(SmokeBalls.column_size_of(column_index, 1.0), 0.0, "not yet at 1 s")
 
 	assert_between(highest, top * 0.7, top)
+	assert_lt(
+		SmokeBalls.COLUMN_HEIGHT / SmokeBalls.COLUMN_BALLS,
+		SmokeBalls.COLUMN_SIZE.y * 2.0,
+		"the column balls touch: one dark column, not a string of beads"
+	)
 	assert_eq(SmokeBalls.heat_at(SmokeBalls.BASE_FROM_SECONDS), 1.0)
 	assert_eq(SmokeBalls.heat_at(SmokeBalls.BASE_FROM_SECONDS + SmokeBalls.COOL_SECONDS), 0.0)
 	assert_eq(SmokeBalls.dissolve_at(MushroomCloud.CLOUD_SECONDS), 1.0, "gone with the cloud")

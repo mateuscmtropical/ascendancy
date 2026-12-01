@@ -10,7 +10,7 @@ extends MultiMeshInstance3D
 const ROWS: int = 3
 const FLAMES: int = 144
 ## Largura e altura de uma labareda da carga cheia, em metros; a fraca encolhe até WEAK_SIZE.
-const FLAME_SIZE: Vector2 = Vector2(2.6, 4.2)
+const FLAME_SIZE: Vector2 = Vector2(2.4, 4.8)
 const WEAK_SIZE: float = 0.35
 ## Folga entre labaredas vizinhas no anel, em larguras.
 const SPACING: float = 1.15

@@ -13,11 +13,11 @@ uniform vec3 core_color : source_color = vec3(1.0, 0.96, 0.78);
 uniform vec3 inner_color : source_color = vec3(1.0, 0.8, 0.3);
 uniform vec3 outer_color : source_color = vec3(1.0, 0.5, 0.11);
 uniform vec3 outline_color : source_color = vec3(0.7, 0.16, 0.06);
-uniform vec3 smoke_color : source_color = vec3(0.13, 0.1, 0.1);
-uniform float flame_energy = 1.8;
-uniform float smoke_opacity : hint_range(0.0, 1.0) = 0.55;
+uniform vec3 smoke_color : source_color = vec3(0.1, 0.08, 0.08);
+uniform float flame_energy = 1.4;
+uniform float smoke_opacity : hint_range(0.0, 1.0) = 0.7;
 // Fração da altura do quad que a chama ocupa; o resto é da fumaça.
-uniform float flame_share : hint_range(0.2, 1.0) = 0.62;
+uniform float flame_share : hint_range(0.2, 1.0) = 0.72;
 uniform float flicker_speed = 1.7;
 uniform float outline_width = 0.045;
 
@@ -53,10 +53,15 @@ void fragment() {
 	float flame_top = flame_share * burning;
 	vec2 noise_uv = vec2(UV.x * 0.7 + seed, rise * 0.8 - TIME * flicker_speed * 0.4);
 	float noise = texture(flame_noise, noise_uv).r - 0.5;
+	// O alto da chama varia pela largura: duas ou três pontas de alturas diferentes, que dançam.
+	float tips = texture(flame_noise, vec2(UV.x * 1.4 + seed * 5.0, TIME * 0.25 + seed)).r;
+	float local_top = flame_top * (0.55 + 0.75 * tips);
 	// Língua: larga na base, fina e pontuda no alto, rasgada pelo ruído que sobe.
-	float height_share = clamp(rise / max(flame_top, 0.001), 0.0, 1.0);
-	float half_width = 0.42 * pow(1.0 - height_share, 0.65) * float(rise < flame_top);
-	float tongue = half_width - abs(across + noise * 0.25 * height_share) + noise * 0.12;
+	float height_share = clamp(rise / max(local_top, 0.001), 0.0, 1.0);
+	float half_width = 0.4 * pow(1.0 - height_share, 0.5) * float(rise < local_top);
+	// Fendas que sobem do meio para cima abrem a chama em duas ou três línguas.
+	float split = (0.5 + 0.5 * sin((UV.x * 2.5 + seed) * TAU)) * height_share * 0.22;
+	float tongue = half_width - abs(across + noise * 0.25 * height_share) + noise * 0.12 - split;
 	float pixel = max(fwidth(tongue), 0.002);
 	float flame = smoothstep(-pixel, pixel, tongue);
 	float inner = smoothstep(outline_width - pixel, outline_width + pixel, tongue);
@@ -68,7 +73,7 @@ void fragment() {
 	float smoke_width = 0.1 + 0.18 * rise;
 	float smoke_shape = smoke_width - abs(across + (wisp - 0.5) * 0.5 * rise);
 	float smoke = smoothstep(-pixel, pixel, smoke_shape)
-			* smoothstep(0.42, 0.5, wisp)
+			* smoothstep(0.4, 0.46, wisp)
 			* smoothstep(flame_top * 0.6, flame_top * 0.6 + 0.12, rise)
 			* (1.0 - smoothstep(0.75, 1.0, rise))
 			* smoking;

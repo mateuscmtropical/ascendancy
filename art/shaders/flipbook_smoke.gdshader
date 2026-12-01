@@ -26,6 +26,8 @@ const float CELL_MARGIN = 0.016;
 // Faixa da borda do quad em que a nuvem some: a simulação encosta na parede do domínio e, sem
 // isso, o recorte reto do quadro aparece como um cartão no céu.
 const float EDGE_FEATHER = 0.14;
+// Calor das línguas da borda: cai na faixa laranja da rampa de fogo.
+const float TONGUE_HEAT = 0.3;
 
 uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
 // Cor da fumaça pela idade (0 = recém-nascida, 1 = no fim) e do fogo pelo calor (0 = frio).
@@ -98,8 +100,8 @@ uniform float fire_cut : hint_range(0.0, 1.0) = 0.12;
 // a opacidade perto da borda (0 = borda lisa).
 uniform sampler2D tongue_noise : filter_linear_mipmap, repeat_enable;
 uniform float tongue_reach : hint_range(0.0, 1.0) = 0.0;
-uniform float tongue_turns = 3.0;
-uniform float tongue_stretch = 0.7;
+uniform float tongue_turns = 5.0;
+uniform float tongue_stretch = 0.35;
 uniform float tongue_speed = 0.35;
 // Crosta de lava: ruído celular sem emenda (distância até a borda da célula: perto de 0 é fenda).
 // A crosta fecha entre crust_window.x e .y da vida do calor; as placas vão de crust_color (quentes,
@@ -205,15 +207,16 @@ vec4 sample_flipbook(vec2 uv, float play) {
 }
 
 
-// Quanto as línguas empurram a opacidade em uv: nada no miolo, cheio perto da borda do quad.
+// Quanto as línguas empurram a opacidade em uv: nada no miolo, cheio perto da borda do quad. O
+// ruído vira crista (1 - |2n - 1|, ao cubo): picos finos e pontudos para fora, vales largos.
 float rim_tongues(vec2 uv) {
 	vec2 from_center = uv - 0.5;
 	float around = atan(from_center.y, from_center.x) / TAU + 0.5;
 	float reach = length(from_center);
 	vec2 noise_uv = vec2(around * tongue_turns, reach * tongue_stretch - TIME * tongue_speed);
-	float noise = texture(tongue_noise, noise_uv).r;
+	float ridge = 1.0 - abs(texture(tongue_noise, noise_uv).r * 2.0 - 1.0);
 
-	return (noise - 0.5) * 2.0 * tongue_reach * smoothstep(0.08, 0.4, reach);
+	return (ridge * ridge * ridge - 0.3) * tongue_reach * smoothstep(0.08, 0.4, reach);
 }
 
 
@@ -270,14 +273,23 @@ void fragment() {
 	// A casca iluminada da nuvem esconde a brasa, que fica nas reentrâncias em sombra; a casca
 	// não nasce pronta: o novelo sai aceso por inteiro e vai fechando.
 	float crusting = crust * lit_from_top * smoothstep(0.0, cool_to, heat_life);
+	// As línguas da borda (onde a opacidade assada é rala) ardem como a casca laranja do fogo
+	// enquanto ele está quente, em vez de virar fumaça.
+	float tongue_fire = tongue_reach > 0.0
+			? (1.0 - smoothstep(cut_level * 0.5, cut_level * 2.0, packed.a)) * heat * cooling
+			: 0.0;
 	float ember = clamp(
-			packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crusting), 0.0, 1.0);
+			max(packed.g * packed.g * heat_gain * heat * cooling * (1.0 - crusting),
+					tongue_fire * TONGUE_HEAT),
+			0.0, 1.0);
 	float erosion = smoothstep(dissolve_from, 1.0, life);
 	// O render deixa um resto de névoa quase invisível no quadro todo: abaixo do piso não há nuvem.
 	vec2 edge_distance = min(UV, 1.0 - UV);
 	float edge = smoothstep(0.0, EDGE_FEATHER, edge_distance.x)
 			* smoothstep(0.0, EDGE_FEATHER, edge_distance.y);
-	float shape = packed.a + (tongue_reach > 0.0 ? rim_tongues(uv) : 0.0);
+	// As línguas só saem de onde já há nuvem (a borda macia assada), nunca do vazio.
+	float shape = packed.a
+			+ (tongue_reach > 0.0 ? rim_tongues(uv) * smoothstep(0.01, cut_level, packed.a) : 0.0);
 	float body = shape * smoothstep(ALPHA_FLOOR, ALPHA_FLOOR * 4.0, shape) * edge;
 	// Desfaz das beiradas finas para dentro, mas macio: a borda da erosão é larga e o miolo
 	// também vai ficando ralo.

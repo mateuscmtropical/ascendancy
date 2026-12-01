@@ -8,29 +8,33 @@ extends MultiMeshInstance3D
 ## place_balls() põe cada uma no lugar a cada quadro (só BALLS transformações, sem alocar).
 ## Tamanhos e alcances em raios da bola de fogo; tempos em segundos depois do estouro, no ritmo 1.
 
-const BASE_BALLS: int = 10
-const COLUMN_BALLS: int = 5
+const BASE_BALLS: int = 14
+const COLUMN_BALLS: int = 6
 const BALLS: int = BASE_BALLS + COLUMN_BALLS
 ## Raio de cada bola do pé, distância final do eixo e quanto ela sobe rolando. O alcance mais o
 ## raio fica dentro de MAX_EXTENT: a fumaça do pé nunca passa da bola de fogo (que já cabe entre
 ## o alvo e quem conjura).
-const BASE_SIZE: Vector2 = Vector2(0.2, 0.3)
-const BASE_REACH: Vector2 = Vector2(0.55, 0.78)
-const BASE_START_REACH: float = 0.2
-const BASE_LIFT: Vector2 = Vector2(0.0, 0.3)
+const BASE_SIZE: Vector2 = Vector2(0.07, 0.13)
+const BASE_REACH: Vector2 = Vector2(0.42, 0.72)
+const BASE_START_REACH: float = 0.25
+const BASE_LIFT: Vector2 = Vector2(0.0, 0.32)
 const MAX_EXTENT: float = 1.1
-## A coluna afina para cima: raio da bola de baixo e da de cima, e o quanto ela entra no chapéu.
-const COLUMN_SIZE: Vector2 = Vector2(0.3, 0.22)
-const COLUMN_WANDER: float = 0.08
-const BASE_FROM_SECONDS: float = 0.6
+## Depois de rolar, a fumaça do pé sobe devagar (raios por segundo).
+const DRIFT_SPEED: float = 0.015
+## A coluna afina para cima: raio da bola de baixo e da de cima; ela sobe do chão até a base do
+## chapéu, mas no máximo COLUMN_HEIGHT raios (curta e grossa, com as bolas se encostando).
+const COLUMN_SIZE: Vector2 = Vector2(0.2, 0.14)
+const COLUMN_HEIGHT: float = 1.6
+const COLUMN_WANDER: float = 0.16
+const BASE_FROM_SECONDS: float = 1.4
 const GROW_SECONDS: float = 1.2
 const ROLL_SECONDS: float = 4.5
 const COLUMN_FROM_SECONDS: float = 2.0
 const COOL_SECONDS: float = 7.0
-const DISSOLVE_FROM_SECONDS: float = 12.0
+const DISSOLVE_FROM_SECONDS: float = 9.0
 const DISSOLVE_SECONDS: float = 6.0
 ## Escuridão (INSTANCE_CUSTOM.w): fumaça do pé e fuligem da coluna.
-const BASE_DARKNESS: float = 0.35
+const BASE_DARKNESS: float = 0.15
 const COLUMN_DARKNESS: float = 1.0
 const COLUMN_HEAT_SHARE: float = 0.5
 const LAYOUT_SEED: int = 20261201
@@ -51,8 +55,8 @@ func _init() -> void:
 
 	material.shader = SHADER
 	material.set_shader_parameter(&"patch_noise", PATCH_NOISE)
-	sphere.radial_segments = 14
-	sphere.rings = 7
+	sphere.radial_segments = 24
+	sphere.rings = 12
 	sphere.material = material
 	balls.transform_format = MultiMesh.TRANSFORM_3D
 	balls.use_custom_data = true
@@ -90,7 +94,9 @@ static func base_center_of(row: Color, seconds: float) -> Vector3:
 	var outward: Vector3 = Vector3(cos(around), 0.0, sin(around))
 	var reach: float = lerpf(BASE_START_REACH, row.g, rolled)
 
-	return outward * reach + Vector3.UP * (row.b * 0.6 + row.a * rolled)
+	var drift: float = maxf(seconds - BASE_FROM_SECONDS - ROLL_SECONDS, 0.0) * DRIFT_SPEED
+
+	return outward * reach + Vector3.UP * (row.b * 0.6 + row.a * rolled + drift)
 
 
 ## Raio de uma bola do pé seconds depois do estouro (cresce ao sair), em raios da bola de fogo.
@@ -181,7 +187,9 @@ static func column_center_of(
 	var size: float = column_size_of(column_index, seconds) * radius
 	var wander: Vector3 = Vector3(cos(row.r * TAU), 0.0, sin(row.r * TAU)) * COLUMN_WANDER * radius
 
-	return wander + Vector3.UP * maxf(column_top * share, size * 0.6)
+	var top: float = minf(column_top, COLUMN_HEIGHT * radius)
+
+	return wander + Vector3.UP * maxf(top * share, size * 0.6)
 
 
 static func _roll_share(seconds: float) -> float:

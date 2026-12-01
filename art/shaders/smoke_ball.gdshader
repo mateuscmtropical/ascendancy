@@ -8,8 +8,8 @@ render_mode blend_mix, cull_back, depth_draw_opaque, specular_disabled;
 // bola vêm de INSTANCE_CUSTOM: x = semente, y = calor (0 a 1), z = quanto já se desfez (0 a 1),
 // w = escuridão (0 = fumaça do pé, 1 = fuligem da coluna).
 
-uniform vec3 light_color : source_color = vec3(0.56, 0.47, 0.43);
-uniform vec3 dark_color : source_color = vec3(0.24, 0.19, 0.19);
+uniform vec3 light_color : source_color = vec3(0.58, 0.5, 0.47);
+uniform vec3 dark_color : source_color = vec3(0.3, 0.22, 0.2);
 uniform vec3 shadow_tint : source_color = vec3(0.42, 0.26, 0.38);
 uniform vec3 outline_color : source_color = vec3(0.12, 0.06, 0.07);
 uniform vec3 ember_color : source_color = vec3(1.0, 0.45, 0.1);
@@ -19,8 +19,8 @@ uniform float band_softness : hint_range(0.0, 0.25) = 0.03;
 // Fração da borda (1 - N·V) que vira contorno.
 uniform float outline_share : hint_range(0.0, 1.0) = 0.22;
 // Quanto os caroços empurram o vértice, em raios da bola, e quantos por volta.
-uniform float lump_depth : hint_range(0.0, 0.5) = 0.16;
-uniform float lump_frequency = 2.3;
+uniform float lump_depth : hint_range(0.0, 0.5) = 0.12;
+uniform float lump_frequency = 3.0;
 // Quanto da luz do céu (azul) clareia a fumaça: pouco, para o lado sem sol ficar quente e escuro.
 uniform float sky_light_share : hint_range(0.0, 1.0) = 0.4;
 uniform sampler2D patch_noise : filter_linear_mipmap, repeat_enable;
