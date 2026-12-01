@@ -24,6 +24,7 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 | Escrever/editar GDScript ou shader | `gdscript-code-style` |
 | Rodar Godot, testes, prints | `godot-run` |
 | Arte, cena, luz, shader, validação visual | `style-bible` |
+| Céu, sol/lua, noite, névoa, raios de luz, clima (chuva, neve, relâmpago), cor das luzes, lente de print | `lighting-atmosphere` |
 | Baixar/importar modelo, textura, animação, addon | `asset-intake` |
 | Planta de prédio, cômodo, móveis, decoração, cripta (referências reais antes) | `interior-design` |
 | Vídeo de divulgação, trailer, teaser (listar os já feitos, não repetir) | `promo-video` |

@@ -73,6 +73,13 @@ Acrescente uma linha aqui a cada vídeo entregue.
 - Árvore e capim não têm colisão, então o QA não vê folha colada na lente. O robô de prévia reprova `FOLIAGE/OBJECT IN LENS` (`tools_src/lens_check.py`: quadro >85% verde). Prévia + vereditos: `python tools_src/preview_shots.py <tag> tomada1,tomada2`. Rota de corrida passa a 7+ m das árvores.
 - Eu reviso cada take final quadro a quadro antes de mostrar qualquer coisa ao dono; trecho de prévia ao dono só depois de conferir caminho, lente e parada.
 
+## Luz, lente e edição (valores em `lighting-atmosphere`)
+- Luz da tomada: sol de lado ou por trás (~135° da direção da lente); de frente achata. Clímax e chegadas na hora dourada (contraluz + rim nela); noite com contraste e poças de luz quente, não só escura e azul.
+- Lente: lugar e interior 24–35 mm (fov ~53–38°), ela de perto 85 mm (fov ~16°), sem inclinar a câmera em prédio (vertical reta).
+- Chuva/neve/poeira só leem com luz atrás; brasa e poeira pedem feixe de luz e glow.
+- Edição: mesma taxa de quadros em tudo antes de cortar (misturar fps desliza o áudio); trilha cortada no fim do vídeo com fade de saída; nenhuma conversão de cor escondida no caminho (grade só de propósito, por ato).
+- Render longo: guardar quadros/AVI bruto antes de codificar; codificar direto e travar no meio perde tudo.
+
 ## Câmera, título e gráficos (pedidos do dono)
 - Mostrando lugares, a câmera vai atrás dela vendo o que ela vê (não de lado nem de frente); dentro, o olhar passeia pelo lugar como quem contempla.
 - Título no fim só com o nome do jogo: nada de frase de efeito embaixo.

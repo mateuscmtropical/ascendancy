@@ -24,3 +24,15 @@ description: Regras para trazer qualquer modelo, textura, animação, shader ou 
 4. Personagens: VRM 1.0 → godot-vrm → MToon. Esqueleto mapeado para `SkeletonProfileHumanoid` (BoneMap) para retarget das animações CC0.
 5. Normais suavizadas para o contorno (inverted hull) em peças com aresta dura.
 6. Texturas: 2048 por personagem, 1024 por conjunto de prédios; albedo pintado, sem normal map no rosto.
+7. Clima no asset: máscara em cor de vértice (R poça, G neve, B parede) para o shader do Godot; neve espessa só como malha à parte. Nunca exportar gota/floco/partícula como malha (skill `lighting-atmosphere`).
+
+## Scripts do Blender (`tools_src/*.py` e skills `blender-*` em `Games/.claude/skills`)
+- Rodar com `--background --factory-startup --python-exit-code 1` (sem addon/preferência do usuário; erro vira código de saída).
+- Nunca gravar na pasta de origem (`tools/vendor`, downloads): saída sempre em `art/` ou scratchpad.
+- Idempotente: rodar de novo troca só o que o próprio script criou (nomes com prefixo), nada duplica.
+- Um trabalho por processo em lote grande (o Blender acumula memória); caminhos absolutos em background (`//` é relativo ao .blend aberto).
+- Não guardar referência a objeto do Blender entre etapas que recarregam/desfazem: guardar o nome e buscar de novo.
+- Resultado em JSON de uma linha por arquivo, não texto solto: fácil de conferir e comparar.
+- Blender fixo em 5.2; as skills `blender-*` foram escritas para 5.3 (sem LoopTools embutido nem `primitive_quad_sphere_add` aqui).
+- Render/assado no Cycles (flipbooks, texturas): imagem que é dado vai com view transform `Standard` (AgX muda os valores); grão se resolve com denoise (OIDN com passes de albedo + normal) antes de subir amostras; vagalume com clamp indireto 5–10; fumaça densa e clara pede `volume_bounces` 1–2; névoa/fumaça numa camada separada denoisa melhor; `use_persistent_data` acelera sequência de quadros.
+- Conferir modelo sob a luz do jogo, não do Blender: o que vai para o Godot é malha, textura e animação; luz, céu, névoa e pós do Blender ficam para trás.
