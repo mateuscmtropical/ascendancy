@@ -48,6 +48,14 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `alligator_bellow_1.wav` | 27alligator2bellow | Wikimedia Commons uploader | Public domain | https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg |
 | `rpg_*.wav` (chains, creature roars and snarl, fire spells, stone tap, metal) | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
 
+## Agent skills (`.claude/skills/`)
+
+| Item | Author | License | Source |
+|---|---|---|---|
+| `blender-*` skills (21, unmodified except a project note at the top of `blender-workflow-recipes`), commit e21818b | EL4CTEO | MIT (`LICENSE` in each skill folder) | https://github.com/EL4CTEO/blender-skills |
+
+The project skills `lighting-atmosphere`, `game-feel` and `game-design` are original text; some reference values and practices are adapted from EL4CTEO/blender-skills (MIT), Kelpekk/Juicee (MIT, https://github.com/Kelpekk/Juicee) and OpenDCAI/GameFactory-3A (Apache-2.0, https://github.com/OpenDCAI/GameFactory-3A). No code from Juicee or GameFactory-3A is included.
+
 ## Reference data
 
 Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0): https://www.openstreetmap.org/copyright. No map data is shipped; the layout is hand-built in `tools_src/build_hub_scene.py`.
