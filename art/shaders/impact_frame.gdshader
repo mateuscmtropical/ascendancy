@@ -52,9 +52,11 @@ float runes_at(vec2 offset, float radius, float turn) {
 	return texture(runes_mask, turned / (radius * 2.0) + 0.5).r;
 }
 
-// Linha fina de espessura width pixels em volta de onde value cruza o zero, sem serrilhado.
-float thin_line(float value, float width) {
-	float pixels = abs(value) / max(fwidth(value), 0.00001);
+// Linha fina de espessura width pixels em volta de onde value cruza o zero, sem serrilhado; pixel é
+// quanto value anda por pixel, medido numa coordenada contínua (a derivada de um valor quebrado em
+// lascas pularia nas emendas e riscaria a tela).
+float thin_line(float value, float pixel, float width) {
+	float pixels = abs(value) / max(pixel, 0.00001);
 
 	return 1.0 - smoothstep(width - 0.75, width + 0.75, pixels);
 }
@@ -73,10 +75,12 @@ vec3 shattered_seal(vec2 offset, float progress) {
 	float arc = floor((angle / TAU_TURNS + hash_of(vec2(ring_index, 1.0))) * arcs);
 	float shard = hash_of(vec2(ring_index, arc));
 	float ring_width = mix(1.5, 7.0, smoothstep(seal, seal * 5.0, distance_to_center));
-	float ring = thin_line(fract(band + (shard - 0.5) * 0.22 + 0.5) - 0.5, ring_width);
+	float band_pixel = fwidth(band);
+	float radius_pixel = fwidth(distance_to_center);
+	float ring = thin_line(fract(band + (shard - 0.5) * 0.22 + 0.5) - 0.5, band_pixel, ring_width);
 	float outside = step(seal * 1.18, distance_to_center);
 	vec3 ring_color = mix(crimson, gold, mod(ring_index, 2.0));
-	float rim = thin_line(distance_to_center - shard_radius, 2.5);
+	float rim = thin_line(distance_to_center - shard_radius, radius_pixel, 2.5);
 	float runes = runes_at(offset, shard_radius * 0.98, shard_turn);
 	float core_glow = exp(-distance_to_center / (seal * 0.35));
 	vec3 color = mix(hot_white, pale_gold, core_glow * 0.25);
@@ -99,8 +103,8 @@ vec3 black_sun(vec2 offset, float progress) {
 	float in_corona = 1.0 - smoothstep(corona_edge - edge_width, corona_edge + edge_width, distance_to_center);
 	float in_disc = 1.0 - smoothstep(disc - edge_width, disc + edge_width, distance_to_center);
 	float corona_heat = smoothstep(corona_edge, disc, distance_to_center);
-	float halo_near = thin_line(distance_to_center - disc * (2.3 + progress * 0.6), 2.0);
-	float halo_far = thin_line(distance_to_center - disc * (3.4 + progress * 1.4), 1.5);
+	float halo_near = thin_line(distance_to_center - disc * (2.3 + progress * 0.6), edge_width, 2.0);
+	float halo_far = thin_line(distance_to_center - disc * (3.4 + progress * 1.4), edge_width, 1.5);
 	float runes = runes_at(offset, disc * 0.92, progress * -0.4);
 	vec3 color = hot_white;
 

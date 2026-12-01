@@ -28,6 +28,10 @@ const SOFT_SECONDS: float = 0.2
 const SOFT_PEAK: float = 0.55
 ## Fases do shader: de 0 a 1 o quadro A, de 1 a 2 o B, de 2 a 3 o sumiço; NO_PHASE é nada.
 const NO_PHASE: float = -1.0
+const NO_TIME: float = -1.0
+## O relógio do Tween corre um pouco além do quadro: ele termina pela fase, contada do primeiro
+## quadro desenhado.
+const CLOCK_MARGIN_SECONDS: float = 0.1
 ## O centro do desenho fica nesta margem em volta da tela quando o impacto cai fora dela.
 const CENTER_MARGIN: float = 0.2
 
@@ -39,6 +43,9 @@ const CENTER_MARGIN: float = 0.2
 var _rect: ColorRect = ColorRect.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _tween: Tween
+## O instante (no relógio do Tween) do primeiro quadro desenhado: o Tween já anda um passo no quadro
+## do estouro, e o quadro A tem de ter os 4 quadros inteiros.
+var _first_seconds: float = NO_TIME
 var _is_soft: bool = false
 var _impact_point: Vector3 = Vector3.ZERO
 
@@ -145,8 +152,11 @@ func play(point: Vector3, energy: float) -> void:
 	if _tween != null:
 		_tween.kill()
 
+	_first_seconds = NO_TIME
 	_tween = create_tween().set_ignore_time_scale(true)
-	_tween.tween_method(_show_at, 0.0, duration, duration)
+	_tween.tween_method(
+		_show_at, 0.0, duration + CLOCK_MARGIN_SECONDS, duration + CLOCK_MARGIN_SECONDS
+	)
 	_tween.tween_callback(_stop)
 
 
@@ -154,11 +164,23 @@ func _on_blasted(impact: Impact) -> void:
 	play(impact.origin, impact.energy)
 
 
-## O quadro seconds segundos (sem escala) depois do estouro.
-func _show_at(seconds: float) -> void:
-	var phase: float = soft_phase_at(seconds) if _is_soft else phase_at(seconds)
+## O quadro em clock_seconds no relógio do Tween (sem escala), contado do primeiro desenhado.
+func _show_at(clock_seconds: float) -> void:
+	var seconds: float
+	var phase: float
+
+	if not _rect.visible:
+		return
+
+	if _first_seconds == NO_TIME:
+		_first_seconds = clock_seconds
+
+	seconds = clock_seconds - _first_seconds
+	phase = soft_phase_at(seconds) if _is_soft else phase_at(seconds)
 
 	if phase == NO_PHASE:
+		_rect.visible = false
+
 		return
 
 	_material.set_shader_parameter(&"phase", phase)
