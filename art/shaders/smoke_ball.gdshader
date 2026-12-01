@@ -17,7 +17,7 @@ uniform float ember_energy = 2.2;
 uniform float light_bands = 3.0;
 uniform float band_softness : hint_range(0.0, 0.25) = 0.03;
 // Fração da borda (1 - N·V) que vira contorno.
-uniform float outline_share : hint_range(0.0, 1.0) = 0.22;
+uniform float outline_share : hint_range(0.0, 1.0) = 0.16;
 // Quanto os caroços empurram o vértice, em raios da bola, e quantos por volta.
 uniform float lump_depth : hint_range(0.0, 0.5) = 0.12;
 uniform float lump_frequency = 3.0;
