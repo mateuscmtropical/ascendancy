@@ -26,7 +26,7 @@ const WORST_SHARE: float = 0.01
 const SETTLE_LIMIT_MSEC: int = 45000
 const AIM_AHEAD: float = 25.0
 ## Cenários prontos (argumentos de cada um): destruição de perto com as três magias, correr no
-## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a 60 m, na mata).
+## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a AIM_AHEAD metros, na mata).
 const SCENARIOS: Dictionary[String, Dictionary] = {
 	"ruinas_magias":
 	{
