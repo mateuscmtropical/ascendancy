@@ -32,8 +32,8 @@ uniform float rings_per_octave = 2.2;
 uniform float ring_run = 0.9;
 uniform float seal_shards = 6.0;
 // Eclipse: raio do disco no começo e no fim de A.
-uniform float disc_radius_from = 0.085;
-uniform float disc_radius_to = 0.12;
+uniform float disc_radius_from = 0.11;
+uniform float disc_radius_to = 0.15;
 // O anel de runas fraco do quadro B, abrindo do primeiro ao segundo raio até o fim do sumiço.
 uniform float faint_ring_from = 0.28;
 uniform float faint_ring_to = 0.5;
@@ -97,8 +97,9 @@ vec3 black_sun(vec2 offset, float progress) {
 	float distance_to_center = length(offset);
 	float angle = atan(offset.y, offset.x);
 	float disc = mix(disc_radius_from, disc_radius_to, progress);
-	float tongues = sin(angle * 7.0 + progress * 3.0) * sin(angle * 11.0 - 1.7 + progress * 2.0);
-	float corona_edge = disc * (1.45 + 0.28 * tongues + 0.1 * sin(angle * 23.0));
+	float spikes = pow(abs(sin(angle * 6.0 + progress * 0.8)), 6.0);
+	float tongues = pow(abs(sin(angle * 11.0 - 1.7 - progress * 1.3)), 3.0);
+	float corona_edge = disc * (1.18 + 0.75 * spikes * (0.6 + 0.4 * progress) + 0.22 * tongues);
 	float edge_width = fwidth(distance_to_center);
 	float in_corona = 1.0 - smoothstep(corona_edge - edge_width, corona_edge + edge_width, distance_to_center);
 	float in_disc = 1.0 - smoothstep(disc - edge_width, disc + edge_width, distance_to_center);
@@ -108,8 +109,10 @@ vec3 black_sun(vec2 offset, float progress) {
 	float runes = runes_at(offset, disc * 0.92, progress * -0.4);
 	vec3 color = hot_white;
 
-	color = mix(color, mix(pale_gold, gold, corona_heat), in_corona);
+	color = mix(color, mix(gold, ember_red, step(0.62, corona_heat)), in_corona);
+	color = mix(color, crimson, thin_line(distance_to_center - corona_edge, edge_width, 1.5) * in_corona);
 	color = mix(color, crimson, max(halo_near, halo_far));
+	color = mix(color, hot_white, thin_line(distance_to_center - disc * 1.04, edge_width, 1.5));
 	color = mix(color, mix(crimson, gold, runes * 0.85), in_disc);
 
 	return color;
