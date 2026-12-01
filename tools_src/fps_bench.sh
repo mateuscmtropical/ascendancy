@@ -6,6 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GODOT=tools/Godot_v4.7.2-stable_win64_console.exe
+# Sem APPDATA (shell de fundo) o Godot não acha user:// e desliga o cache de shader: todo shader
+# compila no primeiro uso e aparecem travões que o jogo de verdade não tem.
+if [ -z "${APPDATA:-}" ]; then
+	APPDATA=$(powershell -NoProfile -Command "[Environment]::GetFolderPath('ApplicationData')" | tr -d '\r')
+	LOCALAPPDATA=$(powershell -NoProfile -Command "[Environment]::GetFolderPath('LocalApplicationData')" | tr -d '\r')
+	export APPDATA LOCALAPPDATA
+fi
 
 cat > override.cfg <<'CFG'
 [application]
