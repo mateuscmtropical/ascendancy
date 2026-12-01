@@ -12,8 +12,9 @@ extends CanvasLayer
 ## (sem a escala do tempo) foi o estouro.
 
 const SHADER: Shader = preload("res://art/shaders/spell_grade.gdshader")
-## Abaixo da roda de magias (5), do contador de fps (10) e do menu (20): o HUD não é tingido.
-const GRADE_LAYER: int = 4
+## Abaixo do quadro de impacto (ImpactFrame, 4), da roda de magias (5), do contador de fps (10) e do
+## menu (20): o HUD não é tingido e o quadro de impacto cobre a cor.
+const GRADE_LAYER: int = 3
 ## Pesos de luminância (Rec. 601), os mesmos do shader.
 const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 ## Carga cheia: quanto da cor da cena fica e o tom que multiplica a luminância. Leva a média da
@@ -28,6 +29,12 @@ const BLAST_TINT: Vector3 = Vector3(1.795, 1.094, 0.586)
 ## magenta, em vez de tudo que é claro virar o mesmo tom chapado.
 const HIGHLIGHT_FROM: float = 0.8
 const HIGHLIGHT_KEEP: float = 0.7
+## Cor quente saturada (vermelho menos azul de WARM_FROM até WARM_TO) recebe até WARM_KEEP a menos
+## de tinta: a bola de fogo e a crosta ficam laranja-vermelho vivo, como na referência, em vez de
+## virar o mesmo pêssego lavado da cena.
+const WARM_FROM: float = 0.35
+const WARM_TO: float = 0.7
+const WARM_KEEP: float = 0.8
 ## O laranja sobe em BLAST_RISE_SECONDS, fica cheio até BLAST_HOLD_SECONDS e cai como
 ## exp(-((t - hold) / BLAST_DECAY_SECONDS) ^ BLAST_DECAY_POWER): ajuste da curva de cor da
 ## referência (o vermelho a mais caindo de 0,13 s a 7,6 s depois do pico, erro < 0,03).
@@ -74,6 +81,9 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"blast_tint", BLAST_TINT)
 	_material.set_shader_parameter(&"highlight_from", HIGHLIGHT_FROM)
 	_material.set_shader_parameter(&"highlight_keep", HIGHLIGHT_KEEP)
+	_material.set_shader_parameter(&"warm_from", WARM_FROM)
+	_material.set_shader_parameter(&"warm_to", WARM_TO)
+	_material.set_shader_parameter(&"warm_keep", WARM_KEEP)
 	_rect.name = "Grade"
 	_rect.material = _material
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,7 +146,8 @@ static func _tinted(scene: Vector3, tint: Vector3, keep: float, amount: float) -
 	var luminance: float = scene.dot(LUMA)
 	var target: Vector3 = (tint * luminance).lerp(scene, keep)
 	var highlight: float = smoothstep(HIGHLIGHT_FROM, 1.0, luminance) * HIGHLIGHT_KEEP
-	var share: float = clampf(amount, 0.0, 1.0) * (1.0 - highlight)
+	var warm: float = smoothstep(WARM_FROM, WARM_TO, scene.x - scene.z) * WARM_KEEP
+	var share: float = clampf(amount, 0.0, 1.0) * (1.0 - highlight) * (1.0 - warm)
 
 	return scene.lerp(target, share).clamp(Vector3.ZERO, Vector3.ONE)
 

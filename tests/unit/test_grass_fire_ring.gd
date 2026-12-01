@@ -116,3 +116,27 @@ func _spell() -> ExplosionSpell:
 	_stage.add_child(spell)
 
 	return spell
+
+
+## Touceiras: o fogo sobe alto em uns pontos e fica baixo em outros, nunca uma fileira de cones
+## iguais.
+func test_the_flames_rise_in_clumps_not_a_row_of_equal_cones() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var lowest: float = INF
+	var highest: float = 0.0
+	var narrowest: float = INF
+	var widest: float = 0.0
+
+	random.seed = 7
+
+	for index in 60:
+		var around: float = index / 60.0 * TAU
+		var scale: Vector3 = GrassFireRing.flame_scale_for(around, GrassFireRing.FLAME_SIZE, random)
+
+		lowest = minf(lowest, scale.y)
+		highest = maxf(highest, scale.y)
+		narrowest = minf(narrowest, scale.x)
+		widest = maxf(widest, scale.x)
+
+	assert_gt(highest / lowest, 2.5, "tall clumps and low embers")
+	assert_gt(widest / narrowest, 1.5, "widths vary too")

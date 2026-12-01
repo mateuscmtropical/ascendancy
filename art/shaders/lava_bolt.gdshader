@@ -4,7 +4,9 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // meia largura, a y a altura) que gira no próprio eixo para encarar a câmera e desce do céu até o
 // alvo como um relâmpago. Dobra em zigue-zague só para o lado (um tubo torcido virava fita vista de
 // baixo) e troca de forma várias vezes por segundo; a lava escorre para baixo, miolo amarelo,
-// meio laranja e borda vermelha que some num halo. strength acende e apaga o raio todo.
+// meio laranja e borda vermelha que some num halo. strength acende e apaga o raio todo; white_hot
+// (carga cheia, nos últimos quadros da queda) leva o raio a branco-quente de halo curto e dobra
+// menor, um risco fino e brilhante que lê contra a cena magenta.
 
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
@@ -21,7 +23,10 @@ uniform float kink_size = 3.0;
 uniform float kink_rate = 14.0;
 // A faixa é halo vezes mais larga que o miolo, para o brilho em volta.
 uniform float halo = 3.0;
+uniform vec3 white_hot_color : source_color = vec3(1.0, 0.97, 0.9);
+uniform float white_hot_energy = 5.0;
 instance uniform float strength = 1.0;
+instance uniform float white_hot = 0.0;
 
 varying float height;
 
@@ -38,7 +43,7 @@ void vertex() {
 
 	height = VERTEX.y + 0.5;
 	// O pé fica no alvo; a dobra cresce para cima.
-	across = VERTEX.x * 2.0 * halo + (bend + jitter * 0.3) * kink_size * 2.0 * smoothstep(0.0, 0.12, height);
+	across = VERTEX.x * 2.0 * halo + (bend + jitter * 0.3) * kink_size * 2.0 * smoothstep(0.0, 0.12, height) * (1.0 - white_hot * 0.6);
 	world = origin + side * across + up * VERTEX.y;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	NORMAL = normalize((VIEW_MATRIX * vec4(toward_camera, 0.0)).xyz);
@@ -57,5 +62,6 @@ void fragment() {
 	float ground = smoothstep(0.0, ground_fade, VERTEX.z - scene.z / scene.w);
 
 	ALBEDO = mix(color, core_color, smoothstep(0.55, 0.9, heat)) * energy;
-	ALPHA = max(smoothstep(0.0, 0.25, core), glow) * ground * strength;
+	ALBEDO = mix(ALBEDO, white_hot_color * white_hot_energy, white_hot);
+	ALPHA = max(smoothstep(0.0, 0.25, core), glow * (1.0 - white_hot * 0.7)) * ground * strength;
 }

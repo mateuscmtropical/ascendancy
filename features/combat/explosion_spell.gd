@@ -181,7 +181,7 @@ func release() -> void:
 
 	released.emit(energy)
 	effect.global_position = target
-	effect.play_strike(energy, HUSH_SECONDS)
+	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
 	Destruction.play_sound_at(strike_sound_for(energy), target, energy, self)
 	_prepare_ground(target, energy)
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout

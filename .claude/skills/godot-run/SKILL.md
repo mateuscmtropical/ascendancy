@@ -33,3 +33,16 @@ Prints de trabalho: scratchpad. Imagem para o usuário ver: sempre em `C:\Users\
 
 ## Validação visual
 Todo print: ver inteiro + recortes ampliados (PIL, 2–3x) das áreas mudadas, na altura dos olhos do jogador (1.6 m). Ver skill `style-bible`.
+
+## Conferir jogando (vídeo de conferência)
+"Compila", "abre" ou "log sem erro" não é validação. Gravar curto e pequeno (`record.sh`) cobrindo parado, andar, virar, o verbo principal, montaria, um efeito, a interface e uma troca de cena; ver o vídeo inteiro. Anotar cada achado como sintoma → camada dona (asset, import, mecânica, interface, cena, luz, efeito) → correção → conferido em vídeo novo. Corrigir na camada dona (problema de asset não se remenda no código do jogo).
+
+| Área | Procurar |
+|---|---|
+| Imagem | silhueta, costura, textura borrada, troca de LOD saltando, buraco, chão sem colisão, distância de desenho |
+| Luz | exposição, sombra dura ou ausente, luz vazando por parede, superfície preta ou estourada, luz do personagem diferente da do cenário |
+| Estilo | paleta, contraste e clima da `style-bible`; quadro limpo no estilo errado é falha |
+| Efeitos | disparam no evento certo e param (sem laço preso, clarão de um quadro ou efeito depois da morte); escala plausível; nascem no osso/ponto certo e seguem o dono; som junto da animação |
+| Frente em movimento | personagem olha para onde anda; golpe e magia saem para a frente; montaria anda de frente; projétil voa para onde aponta |
+| Peças juntas | coisa na mão na empunhadura, não dentro do tronco; pés no chão; props apoiados; escala de pessoa × porta × cômodo; nada atravessando durante a animação |
+| Jogabilidade | não cai do chão, não prende, não treme; câmera sem entrar em parede; controle sem eixo invertido; interface legível e ligada ao estado real; sem travada |

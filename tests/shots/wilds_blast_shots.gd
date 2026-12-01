@@ -11,9 +11,11 @@ extends Node3D
 ## borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
-## [--hide-ui] (a cor da cena, SpellGrade, fica; [--no-grade] tira ela também, para medir o
-## tamanho do fogo na tela sem o tingido); [--measure] mede (ms de CPU) abrir, cavar, queimar,
-## acertar as plantas e um passo do sarar de um chão de cratera da carga cheia, e fecha;
+## [--hide-ui] (a cor da cena, SpellGrade, e o quadro de impacto, ImpactFrame, ficam; [--no-grade]
+## tira os dois também, para medir o tamanho do fogo na tela sem o tingido);
+## [--impact-design=seal|sun] escolhe o desenho do quadro de impacto (ImpactFrame.Design);
+## [--measure] mede (ms de CPU) abrir, cavar, queimar, acertar as plantas e um passo do sarar de
+## um chão de cratera da carga cheia, e fecha;
 ## [--frames] imprime no fim os quadros mais lentos (ms entre um quadro e outro) depois que o
 ## mundo assentou.
 
@@ -37,6 +39,10 @@ const SPELL_NODES: Dictionary[String, String] = {
 	"--spell": "ExplosionSpell",
 	"--cleave": "CleaveSpell",
 	"--fireball": "FireballSpell",
+}
+const IMPACT_DESIGNS: Dictionary[String, ImpactFrame.Design] = {
+	"seal": ImpactFrame.Design.SHATTERED_SEAL,
+	"sun": ImpactFrame.Design.BLACK_SUN,
 }
 
 var _arguments: Dictionary[String, String] = {}
@@ -91,6 +97,9 @@ func _aim_player() -> void:
 	# O modelo olha para +Z e a câmera para -Z: de costas para a câmera, a mira fica à frente dela.
 	model.rotation.y = yaw_node.rotation.y + PI
 	pitch_node.rotation.x = deg_to_rad(_arguments.get("--pitch", "-12").to_float())
+
+	if _arguments.has("--impact-design"):
+		_player.get_node("ImpactFrame").design = IMPACT_DESIGNS[_arguments["--impact-design"]]
 
 	if _arguments.has("--hide-ui"):
 		_hide_interface()
@@ -354,5 +363,5 @@ func _hide_interface() -> void:
 	var layers: Array[Node] = get_tree().root.find_children("*", "CanvasLayer", true, false)
 
 	for layer in layers:
-		if not layer is SpellGrade or _arguments.has("--no-grade"):
+		if not (layer is SpellGrade or layer is ImpactFrame) or _arguments.has("--no-grade"):
 			(layer as CanvasLayer).hide()

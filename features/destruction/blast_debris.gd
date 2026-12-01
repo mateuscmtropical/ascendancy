@@ -1,13 +1,14 @@
 class_name BlastDebris
 extends Node3D
-## Pedras que a explosão arremessa: pedaços escuros, ainda em brasa por dentro, voam em arco para
+## Pedras que a explosão arremessa: lascas pequenas em brasa (lidas como faíscas grossas, não
+## como pedregulhos tapando a bola de fogo) voam em arco para
 ## fora da bola de fogo girando e somem ao cair, cada uma puxando um rastro de fumaça escura
 ## (sub-emissor das partículas, sem script por pedra). Só visual, medido pelo raio da bola de fogo
 ## (MushroomCloud): quem chama dá o raio e o ritmo.
 
 const CHUNKS: int = 90
 ## Lado dos pedaços e velocidade de saída, em raios da bola de fogo (por segundo).
-const CHUNK_SIDE: Vector2 = Vector2(0.04, 0.11)
+const CHUNK_SIDE: Vector2 = Vector2(0.015, 0.045)
 const LAUNCH_SPEED: Vector2 = Vector2(0.5, 0.9)
 ## A gravidade também vem em raios: o arco tem a mesma forma em qualquer tamanho.
 const GRAVITY_SHARE: float = 1.0
@@ -17,16 +18,16 @@ const SPREAD_DEGREES: float = 60.0
 const FLIGHT_SECONDS: float = 4.5
 ## Giro dos pedaços, em graus por segundo.
 const SPIN: float = 360.0
-const ROCK_COLOR: Color = Color(0.11, 0.08, 0.07)
-const EMBER_COLOR: Color = Color(0.9, 0.28, 0.06)
-const EMBER_ENERGY: float = 0.12
+const ROCK_COLOR: Color = Color(0.22, 0.09, 0.05)
+const EMBER_COLOR: Color = Color(1.0, 0.42, 0.08)
+const EMBER_ENERGY: float = 1.6
 ## Pedaço que passa perto da câmera some antes de tapar a tela (metros).
 const NEAR_FADE: Vector2 = Vector2(6.0, 18.0)
 ## Rastro: novelos por segundo por pedra, quanto cada um vive, o lado dele em raios da bola de fogo
 ## (nasce e cresce até o dobro) e o teto de novelos vivos (CHUNKS * RATE * SECONDS cabe nele).
 const TRAIL_RATE: float = 3.0
 const TRAIL_SECONDS: float = 1.4
-const TRAIL_SIDE: Vector2 = Vector2(0.05, 0.1)
+const TRAIL_SIDE: Vector2 = Vector2(0.025, 0.05)
 const TRAIL_BUDGET: int = 400
 const TRAIL_RISE_SHARE: float = 0.05
 const TRAIL_COLOR: Color = Color(0.2, 0.15, 0.16, 0.55)

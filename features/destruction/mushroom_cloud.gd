@@ -38,6 +38,12 @@ const CONDENSATION_HEIGHT: float = 2.4
 const CONDENSATION_REACH: float = 3.6
 ## Lado do quad da bola de fogo, em raios.
 const FIREBALL_SIDE: float = 3.4
+## A bola de fogo nasce com FIREBALL_START_SHARE do tamanho e incha até FIREBALL_END_SHARE em
+## FIREBALL_GROW_SECONDS (no ritmo 1), assentada no chão: uma bola inteira com borda, ~40% da
+## largura da tela da câmera do ombro a 60 m (como na referência); maior saía pelo alto do quadro.
+const FIREBALL_START_SHARE: float = 0.3
+const FIREBALL_END_SHARE: float = 0.45
+const FIREBALL_GROW_SECONDS: float = 5.0
 ## A crosta de lava só aparece da metade da força para cima e fica inteira perto da carga cheia.
 const CRUST_FROM_STRENGTH: float = 0.5
 const CRUST_FULL_STRENGTH: float = 0.75
@@ -64,9 +70,12 @@ const PILLAR_HOLD_SECONDS: float = 0.9
 const PILLAR_FADE_SECONDS: float = 1.2
 ## Tempos da explosão cheia, em segundos.
 const FLASH_SECONDS: float = 0.6
-const FIREBALL_SECONDS: float = 5.5
-## Fração da vida da bola de fogo em que ela começa a dar lugar ao corpo do cogumelo.
-const FIREBALL_FADE_FROM: float = 0.45
+## O clarão da carga cheia acaba junto com o quadro de impacto (ImpactFrame, ~0,36 s), que já faz
+## o papel dele: mais longo, lavava a tela e sumia com o jogador por mais 6 quadros.
+const STRONG_FLASH_SECONDS: float = 0.42
+const FIREBALL_SECONDS: float = 7.0
+## Fração da vida da bola de fogo em que ela começa a dar lugar ao corpo do cogumelo (~5,6 s).
+const FIREBALL_FADE_FROM: float = 0.62
 const CAP_APPEAR_DELAY: float = 0.7
 const CAP_APPEAR_SECONDS: float = 2.2
 const RISE_SECONDS: float = 16.0
@@ -197,6 +206,13 @@ static func pace_for(strength: float) -> float:
 	return lerpf(WEAK_PACE, STRONG_PACE, clampf(strength, 0.0, 1.0))
 
 
+## Fração do tamanho cheio da bola de fogo seconds segundos depois do estouro, no ritmo pace.
+static func fireball_share_at(seconds: float, pace: float) -> float:
+	var progress: float = clampf(seconds / (FIREBALL_GROW_SECONDS * pace), 0.0, 1.0)
+
+	return lerpf(FIREBALL_START_SHARE, FIREBALL_END_SHARE, sqrt(progress))
+
+
 ## Quanto tempo o cogumelo dura, do clarão até sumir.
 static func lifetime_for(strength: float) -> float:
 	return CLOUD_SECONDS * pace_for(strength)
@@ -244,7 +260,7 @@ func _finish() -> void:
 
 ## Clarão branco na cena inteira; a luz da bola de fogo fica laranja e apaga com ela.
 func _flash(tween: Tween, strength: float, pace: float) -> void:
-	var seconds: float = FLASH_SECONDS * pace
+	var seconds: float = lerpf(FLASH_SECONDS * pace, STRONG_FLASH_SECONDS, strength * strength)
 
 	_sky_flash.visible = true
 	_sky_flash.light_energy = FLASH_SKY_ENERGY * lerpf(0.3, 1.0, strength)
@@ -294,10 +310,11 @@ func _shoot_pillar(tween: Tween, pace: float) -> void:
 ## do cogumelo, ainda em brasa, sai de dentro dela.
 func _burst_fireball(tween: Tween, pace: float) -> void:
 	var seconds: float = FIREBALL_SECONDS * pace
+	var grow_seconds: float = FIREBALL_GROW_SECONDS * pace
 
-	_fireball.position.y = _radius * CAP_START_TOP * 0.5
-	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE
+	_size_fireball(0.0, pace)
 	_fireball.show()
+	tween.tween_method(_size_fireball.bind(pace), 0.0, grow_seconds, grow_seconds)
 	tween.tween_method(_set_part.bind(_fireball, &"age"), 0.0, 1.0, seconds)
 	# O flipbook corre no começo: a bola já nasce grande e cresce devagar depois, como um estouro.
 	(
@@ -315,6 +332,14 @@ func _burst_fireball(tween: Tween, pace: float) -> void:
 		. set_delay(seconds * FIREBALL_FADE_FROM)
 	)
 	tween.tween_callback(_fireball.hide).set_delay(seconds)
+
+
+## A bola de fogo seconds depois do estouro: cresce em volta do pé, que fica no chão.
+func _size_fireball(seconds: float, pace: float) -> void:
+	var share: float = fireball_share_at(seconds, pace)
+
+	_fireball.position.y = _radius * CAP_START_TOP * 0.5 * share
+	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE * share
 
 
 ## O corpo toca o flipbook uma vez na nuvem inteira, depressa no começo e quase parando no fim:

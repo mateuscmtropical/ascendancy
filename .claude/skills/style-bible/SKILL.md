@@ -21,6 +21,7 @@ Alvo: fantasia anime cel-shaded, limpa, clara e fresca ("fresh, bright, clean, a
 - Tonemap Linear ou Filmic leve + LUT 3D. Glow com threshold ~1.0, Screen, intensidade baixa.
 - Névoa de altura leve, Sun Scatter, aerial perspective 0.3–0.4.
 - GI: LightmapGI assado na cidade; SSAO + SSIL meia resolução. Nada de SDFGI no mundo aberto.
+- Sol por horário, noite, névoa por visibilidade, raios de luz, temperatura de cor, clima e lente de print: skill `lighting-atmosphere`.
 
 ## Contorno
 Inverted hull (next_pass, cull_front, deslocamento pela normal). ~1.5 px em 1080p, escalado pela distância (0.8–2.5 px), some depois de ~40 m. Normais suavizadas em aresta dura.
