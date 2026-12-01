@@ -12,8 +12,9 @@ extends CanvasLayer
 ## (sem a escala do tempo) foi o estouro.
 
 const SHADER: Shader = preload("res://art/shaders/spell_grade.gdshader")
-## Abaixo da roda de magias (5), do contador de fps (10) e do menu (20): o HUD não é tingido.
-const GRADE_LAYER: int = 4
+## Abaixo do quadro de impacto (ImpactFrame, 4), da roda de magias (5), do contador de fps (10) e do
+## menu (20): o HUD não é tingido e o quadro de impacto cobre a cor.
+const GRADE_LAYER: int = 3
 ## Pesos de luminância (Rec. 601), os mesmos do shader.
 const LUMA: Vector3 = Vector3(0.299, 0.587, 0.114)
 ## Carga cheia: quanto da cor da cena fica e o tom que multiplica a luminância. Leva a média da

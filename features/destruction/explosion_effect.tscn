@@ -57,6 +57,18 @@ shader_parameter/noise_texture = SubResource("fire_noise_texture")
 material = SubResource("bolt_material")
 subdivide_depth = 160
 
+[sub_resource type="Gradient" id="strike_ring_gradient"]
+offsets = PackedFloat32Array(0, 0.78, 0.86, 0.92, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 0.98, 0.92, 1, 1, 0.97, 0.9, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="strike_ring_texture"]
+gradient = SubResource("strike_ring_gradient")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [sub_resource type="ShaderMaterial" id="flash_material"]
 shader = SubResource("flash_shader")
 
@@ -180,6 +192,15 @@ draw_pass_1 = SubResource("streak_quad")
 visible = false
 cast_shadow = 0
 mesh = SubResource("bolt_mesh")
+
+[node name="StrikeRing" type="Decal" parent="."]
+visible = false
+size = Vector3(1, 24, 1)
+texture_albedo = SubResource("strike_ring_texture")
+texture_emission = SubResource("strike_ring_texture")
+emission_energy = 6.0
+upper_fade = 0.1
+lower_fade = 0.1
 
 [node name="StrikeLight" type="OmniLight3D" parent="."]
 visible = false
