@@ -50,6 +50,8 @@ const STRIKE_FADE_SECONDS: float = 0.6
 
 var _charge_tween: Tween
 var _has_blasted: bool = false
+var _strength: float = 0.0
+var _grass_fire: GrassFireRing = GrassFireRing.new()
 
 @onready var _charge: Node3D = $Charge
 @onready var _circles: MagicCircleStack = $Charge/Circles
@@ -135,6 +137,7 @@ func play_blast(energy: float) -> void:
 		return
 
 	_has_blasted = true
+	_strength = strength
 	_end_charge()
 	_blast.visible = true
 	_blast.scale = Vector3.ONE * radius
@@ -147,6 +150,15 @@ func play_blast(energy: float) -> void:
 	_fade_strike()
 	_mushroom.play(strength)
 	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
+
+
+## Capim pegando fogo entre span.x e span.y metros do alvo (só visual; ExplosionSpell dá o
+## alcance, que para antes de quem conjura), sem labareda a menos de clearance m de keep_clear_of.
+func burn_grass(span: Vector2, keep_clear_of: Vector3, clearance: float) -> void:
+	if not _grass_fire.is_inside_tree():
+		add_child(_grass_fire)
+
+	_grass_fire.burn(global_position, span, _strength, keep_clear_of, clearance)
 
 
 ## Um círculo aparece do centro para fora a partir de start_share da carga, girando cada vez mais

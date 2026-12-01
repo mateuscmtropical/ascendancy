@@ -3,17 +3,17 @@
 [ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/mushroom.png" id="2_flipbook"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/cloud_ramp.tres" id="3_smoke"]
-[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="4_fire"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_cel_ramp.tres" id="5_cel"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/crust_cells.tres" id="7_crust"]
 
 [resource]
 render_priority = 1
 shader = ExtResource("1_shader")
 shader_parameter/flipbook = ExtResource("2_flipbook")
 shader_parameter/smoke_ramp = ExtResource("3_smoke")
-shader_parameter/fire_ramp = ExtResource("4_fire")
+shader_parameter/fire_ramp = ExtResource("5_cel")
 shader_parameter/is_looping = false
 shader_parameter/stays_upright = true
-shader_parameter/fire_energy = 2.0
 shader_parameter/heat_gain = 1.1
 shader_parameter/cool_from = 0.2
 shader_parameter/cool_to = 0.7
@@ -24,3 +24,12 @@ shader_parameter/relief_depth = 0.85
 shader_parameter/depth_fade_distance = 8.0
 shader_parameter/near_fade_distance = 20.0
 shader_parameter/sky_light_share = 0.35
+shader_parameter/crust_cells = ExtResource("7_crust")
+shader_parameter/fire_energy = 1.0
+shader_parameter/cel_cut = 1.0
+shader_parameter/cut_level = 0.3
+shader_parameter/band_softness = 0.03
+shader_parameter/lava_crust = 0.85
+shader_parameter/crust_window = Vector2(0.03, 0.2)
+shader_parameter/crust_scale = 2.4
+shader_parameter/outline_color = Color(0.16, 0.07, 0.08, 1)

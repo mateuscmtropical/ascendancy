@@ -1,0 +1,190 @@
+class_name SmokeBalls
+extends MultiMeshInstance3D
+## Fumaça desenhada do pé do cogumelo (MushroomCloud), no lugar da faixa contínua de poeira:
+## BASE_BALLS bolas grandes e separadas que saem do pé, rolam para fora e sobem um pouco, escuras e
+## com manchas de brasa enquanto quentes, e COLUMN_BALLS bolas de fuligem empilhadas do chão até
+## debaixo do chapéu (a coluna escura). Esferas baixas de polígonos num MultiMesh só, opacas, com
+## o shader art/shaders/smoke_ball.gdshader. play() mede tudo pelo raio da bola de fogo e
+## place_balls() põe cada uma no lugar a cada quadro (só BALLS transformações, sem alocar).
+## Tamanhos e alcances em raios da bola de fogo; tempos em segundos depois do estouro, no ritmo 1.
+
+const BASE_BALLS: int = 10
+const COLUMN_BALLS: int = 5
+const BALLS: int = BASE_BALLS + COLUMN_BALLS
+## Raio de cada bola do pé, distância final do eixo e quanto ela sobe rolando. O alcance mais o
+## raio fica dentro de MAX_EXTENT: a fumaça do pé nunca passa da bola de fogo (que já cabe entre
+## o alvo e quem conjura).
+const BASE_SIZE: Vector2 = Vector2(0.2, 0.3)
+const BASE_REACH: Vector2 = Vector2(0.55, 0.78)
+const BASE_START_REACH: float = 0.2
+const BASE_LIFT: Vector2 = Vector2(0.0, 0.3)
+const MAX_EXTENT: float = 1.1
+## A coluna afina para cima: raio da bola de baixo e da de cima, e o quanto ela entra no chapéu.
+const COLUMN_SIZE: Vector2 = Vector2(0.3, 0.22)
+const COLUMN_WANDER: float = 0.08
+const BASE_FROM_SECONDS: float = 0.6
+const GROW_SECONDS: float = 1.2
+const ROLL_SECONDS: float = 4.5
+const COLUMN_FROM_SECONDS: float = 2.0
+const COOL_SECONDS: float = 7.0
+const DISSOLVE_FROM_SECONDS: float = 12.0
+const DISSOLVE_SECONDS: float = 6.0
+## Escuridão (INSTANCE_CUSTOM.w): fumaça do pé e fuligem da coluna.
+const BASE_DARKNESS: float = 0.35
+const COLUMN_DARKNESS: float = 1.0
+const COLUMN_HEAT_SHARE: float = 0.5
+const LAYOUT_SEED: int = 20261201
+const SHADER: Shader = preload("res://art/shaders/smoke_ball.gdshader")
+const PATCH_NOISE: Texture2D = preload("res://art/vfx/flipbooks/tongue_noise.tres")
+
+## Uma linha por bola: (ângulo em volta do eixo em voltas, alcance, raio, subida), em raios.
+var layout: PackedColorArray = SmokeBalls.layout_table()
+
+var _radius: float = 1.0
+var _pace: float = 1.0
+
+
+func _init() -> void:
+	var sphere: SphereMesh = SphereMesh.new()
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var balls: MultiMesh = MultiMesh.new()
+
+	material.shader = SHADER
+	material.set_shader_parameter(&"patch_noise", PATCH_NOISE)
+	sphere.radial_segments = 14
+	sphere.rings = 7
+	sphere.material = material
+	balls.transform_format = MultiMesh.TRANSFORM_3D
+	balls.use_custom_data = true
+	balls.mesh = sphere
+	balls.instance_count = BALLS
+	multimesh = balls
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visible = false
+
+
+## A tabela de sempre (semente fixa): bolas do pé espalhadas por igual em volta, com folga
+## sorteada; as da coluna ficam no eixo.
+static func layout_table() -> PackedColorArray:
+	var table: PackedColorArray = PackedColorArray()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	random.seed = LAYOUT_SEED
+
+	for index in BALLS:
+		var around: float = (index + random.randf_range(-0.2, 0.2)) / BASE_BALLS
+		var reach: float = random.randf_range(BASE_REACH.x, BASE_REACH.y)
+		var size: float = random.randf_range(BASE_SIZE.x, BASE_SIZE.y)
+		var lift: float = random.randf_range(BASE_LIFT.x, BASE_LIFT.y)
+
+		table.append(Color(around, reach, size, lift))
+
+	return table
+
+
+## Centro de uma bola do pé (em raios da bola de fogo, a partir do pé) seconds depois do
+## estouro: sai de perto do eixo e rola para fora freando.
+static func base_center_of(row: Color, seconds: float) -> Vector3:
+	var rolled: float = _roll_share(seconds)
+	var around: float = row.r * TAU
+	var outward: Vector3 = Vector3(cos(around), 0.0, sin(around))
+	var reach: float = lerpf(BASE_START_REACH, row.g, rolled)
+
+	return outward * reach + Vector3.UP * (row.b * 0.6 + row.a * rolled)
+
+
+## Raio de uma bola do pé seconds depois do estouro (cresce ao sair), em raios da bola de fogo.
+static func base_size_of(row: Color, seconds: float) -> float:
+	var grown: float = clampf((seconds - BASE_FROM_SECONDS) / GROW_SECONDS, 0.0, 1.0)
+
+	return row.b * lerpf(0.3, 1.0, sqrt(grown)) * float(seconds >= BASE_FROM_SECONDS)
+
+
+## Calor da fumaça (0 a 1): sai em brasa e esfria em COOL_SECONDS.
+static func heat_at(seconds: float) -> float:
+	return clampf(1.0 - (seconds - BASE_FROM_SECONDS) / COOL_SECONDS, 0.0, 1.0)
+
+
+## Quanto já se desfez (0 a 1).
+static func dissolve_at(seconds: float) -> float:
+	return clampf((seconds - DISSOLVE_FROM_SECONDS) / DISSOLVE_SECONDS, 0.0, 1.0)
+
+
+## Começa de novo para uma bola de fogo de raio radius, no ritmo pace (a fraca passa depressa).
+func play(radius: float, pace: float) -> void:
+	_radius = radius
+	_pace = pace
+	custom_aabb = AABB(
+		Vector3(-radius * 1.5, -radius, -radius * 1.5),
+		Vector3(radius * 3.0, radius * 8.0, radius * 3.0)
+	)
+	place_balls(0.0, 0.0)
+	visible = true
+
+
+## Põe as bolas no lugar seconds depois do estouro; column_top é a altura (m) da base do chapéu.
+func place_balls(seconds: float, column_top: float) -> void:
+	var time: float = seconds / _pace
+
+	for index in BASE_BALLS:
+		_place_base_ball(index, time)
+
+	for column_index in COLUMN_BALLS:
+		_place_column_ball(column_index, time, column_top)
+
+
+func _place_base_ball(index: int, time: float) -> void:
+	var row: Color = layout[index]
+	var size: float = base_size_of(row, time) * _radius
+	var center: Vector3 = base_center_of(row, time) * _radius
+	var outward: Vector3 = Vector3(cos(row.r * TAU), 0.0, sin(row.r * TAU))
+	var rolled: float = (center.length() - BASE_START_REACH * _radius) / maxf(size, 0.01)
+	var spin: Basis = Basis(outward.cross(Vector3.DOWN).normalized(), rolled)
+	var heat: float = heat_at(time)
+
+	multimesh.set_instance_transform(index, Transform3D(spin.scaled(Vector3.ONE * size), center))
+	multimesh.set_instance_custom_data(
+		index, Color(row.r * 7.0, heat, dissolve_at(time), BASE_DARKNESS)
+	)
+
+
+## A coluna sobe com o chapéu: as bolas se repartem do chão até column_top, afinando para cima.
+func _place_column_ball(column_index: int, time: float, column_top: float) -> void:
+	var index: int = BASE_BALLS + column_index
+	var row: Color = layout[index]
+	var size: float = column_size_of(column_index, time) * _radius
+	var center: Vector3 = column_center_of(row, column_index, time, column_top, _radius)
+
+	multimesh.set_instance_transform(
+		index, Transform3D(Basis.from_scale(Vector3.ONE * size), center)
+	)
+	multimesh.set_instance_custom_data(
+		index,
+		Color(row.r * 7.0, heat_at(time) * COLUMN_HEAT_SHARE, dissolve_at(time), COLUMN_DARKNESS)
+	)
+
+
+## Raio de uma bola da coluna seconds depois do estouro, em raios da bola de fogo.
+static func column_size_of(column_index: int, seconds: float) -> float:
+	var share: float = (column_index + 0.5) / COLUMN_BALLS
+	var grown: float = clampf((seconds - COLUMN_FROM_SECONDS) / GROW_SECONDS, 0.0, 1.0)
+
+	return lerpf(COLUMN_SIZE.x, COLUMN_SIZE.y, share) * grown
+
+
+## Centro (m, a partir do pé) de uma bola da coluna, com a base do chapéu a column_top metros e a
+## bola de fogo de raio radius.
+static func column_center_of(
+	row: Color, column_index: int, seconds: float, column_top: float, radius: float
+) -> Vector3:
+	var share: float = (column_index + 0.5) / COLUMN_BALLS
+	var size: float = column_size_of(column_index, seconds) * radius
+	var wander: Vector3 = Vector3(cos(row.r * TAU), 0.0, sin(row.r * TAU)) * COLUMN_WANDER * radius
+
+	return wander + Vector3.UP * maxf(column_top * share, size * 0.6)
+
+
+static func _roll_share(seconds: float) -> float:
+	var share: float = clampf((seconds - BASE_FROM_SECONDS) / ROLL_SECONDS, 0.0, 1.0)
+
+	return 1.0 - (1.0 - share) * (1.0 - share)

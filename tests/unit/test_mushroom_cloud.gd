@@ -16,7 +16,7 @@ func test_a_full_charge_fills_the_view_from_up_close() -> void:
 	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 45.0, 3.0)
 	assert_between(MushroomCloud.cap_height_for(FULL), 200.0, 300.0)
 	assert_gt(MushroomCloud.cap_width_for(FULL), 120.0)
-	assert_gte(MushroomCloud.dust_reach_for(FULL), 200.0)
+	assert_gt(MushroomCloud.smoke_reach_for(FULL), MushroomCloud.fireball_radius_for(FULL) * 0.8)
 
 
 func test_a_weak_charge_is_much_smaller() -> void:
@@ -64,6 +64,74 @@ func test_one_detonation_stays_inside_the_particle_budget() -> void:
 	assert_true(cloud.visible)
 	assert_between(particle_count + CapPuffLayout.PUFFS, 1, PARTICLE_BUDGET)
 	assert_between(BlastDebris.CHUNKS, 1, DEBRIS_BUDGET)
+
+
+## A poeira virou bolas de fumaça desenhadas, poucas e separadas (não mais uma faixa contínua no
+## horizonte), opacas e com teto próprio.
+func test_the_base_smoke_is_a_few_separate_balls() -> void:
+	var layout: PackedColorArray = SmokeBalls.layout_table()
+	var settled: float = SmokeBalls.BASE_FROM_SECONDS + SmokeBalls.ROLL_SECONDS
+	var crowded_pairs: int = 0
+
+	assert_between(SmokeBalls.BASE_BALLS, 8, 16)
+	assert_eq(layout.size(), SmokeBalls.BALLS)
+
+	for index in SmokeBalls.BASE_BALLS:
+		var next: int = (index + 1) % SmokeBalls.BASE_BALLS
+		var here: Vector3 = SmokeBalls.base_center_of(layout[index], settled)
+		var there: Vector3 = SmokeBalls.base_center_of(layout[next], settled)
+		var sizes: float = layout[index].b + layout[next].b
+
+		crowded_pairs += int(here.distance_to(there) < sizes * 0.5)
+
+	assert_eq(crowded_pairs, 0, "neighbours overlap a little at most: they read as separate balls")
+
+
+func test_the_base_smoke_rolls_out_but_stays_inside_the_fireball() -> void:
+	var layout: PackedColorArray = SmokeBalls.layout_table()
+	var settled: float = SmokeBalls.BASE_FROM_SECONDS + SmokeBalls.ROLL_SECONDS
+
+	for index in SmokeBalls.BASE_BALLS:
+		var start: Vector3 = SmokeBalls.base_center_of(layout[index], SmokeBalls.BASE_FROM_SECONDS)
+		var end: Vector3 = SmokeBalls.base_center_of(layout[index], settled)
+		var flat_end: float = Vector2(end.x, end.z).length()
+
+		assert_gt(flat_end, Vector2(start.x, start.z).length(), "rolls outward")
+		assert_gte(end.y, start.y, "and a little up")
+		assert_lte(flat_end + layout[index].b, SmokeBalls.MAX_EXTENT)
+
+	assert_lt(
+		MushroomCloud.smoke_reach_for(FULL),
+		ExplosionSpell.FULL_CAST_DISTANCE - ExplosionSpell.GRASS_FIRE_CLEARANCE,
+		"never rolls over the caster"
+	)
+
+
+func test_the_dark_column_stands_under_the_cap_while_it_rises() -> void:
+	var layout: PackedColorArray = SmokeBalls.layout_table()
+	var radius: float = MushroomCloud.fireball_radius_for(FULL)
+	var top: float = 100.0
+	var highest: float = 0.0
+
+	for column_index in SmokeBalls.COLUMN_BALLS:
+		var row: Color = layout[SmokeBalls.BASE_BALLS + column_index]
+		var center: Vector3 = SmokeBalls.column_center_of(row, column_index, 5.0, top, radius)
+
+		highest = maxf(highest, center.y)
+		assert_gt(SmokeBalls.column_size_of(column_index, 5.0), 0.0, "the column is up by 5 s")
+		assert_eq(SmokeBalls.column_size_of(column_index, 1.0), 0.0, "not yet at 1 s")
+
+	assert_between(highest, top * 0.7, top)
+	assert_eq(SmokeBalls.heat_at(SmokeBalls.BASE_FROM_SECONDS), 1.0)
+	assert_eq(SmokeBalls.heat_at(SmokeBalls.BASE_FROM_SECONDS + SmokeBalls.COOL_SECONDS), 0.0)
+	assert_eq(SmokeBalls.dissolve_at(MushroomCloud.CLOUD_SECONDS), 1.0, "gone with the cloud")
+
+
+func test_only_a_strong_blast_cools_into_a_lava_crust() -> void:
+	assert_eq(MushroomCloud.crust_strength_for(0.0), 0.0)
+	assert_eq(MushroomCloud.crust_strength_for(0.45), 0.0, "no crust below half strength")
+	assert_eq(MushroomCloud.crust_strength_for(FULL), 1.0)
+	assert_between(MushroomCloud.crust_strength_for(0.6), 0.0, 1.0)
 
 
 func test_the_body_of_the_cloud_stands_on_the_ground_and_reaches_the_cap_height() -> void:

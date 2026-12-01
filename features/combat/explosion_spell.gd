@@ -50,6 +50,12 @@ const SOOT_SHARE: float = 1.15
 const SOOT_STRENGTH: float = 1.1
 ## Em volta de quem conjura nem o chão queima nem o fogo pega, mesmo na carga cheia.
 const CASTER_SAFE_RADIUS: float = 4.0
+## Capim pegando fogo (só visual, ExplosionEffect.burn_grass): corre de GRASS_FIRE_FROM até
+## GRASS_FIRE_REACH vezes o raio do fogo de jogo, mas para GRASS_FIRE_CLEARANCE m antes de quem
+## conjura: na carga cheia a linha de labaredas chega perto dele na tela sem nunca encostar.
+const GRASS_FIRE_FROM: float = 0.6
+const GRASS_FIRE_REACH: float = 1.35
+const GRASS_FIRE_CLEARANCE: float = 10.0
 ## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
 ## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
 ## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
@@ -116,6 +122,18 @@ static func boom_sound_for(energy: float) -> AudioStream:
 ## O raio de lava da energia: o mudo no fim na carga quase cheia, senão o com trovão.
 static func strike_sound_for(energy: float) -> AudioStream:
 	return FULL_STRIKE_SOUND if energy >= MAX_BOOM_ENERGY else STRIKE_SOUND
+
+
+## De onde a onde (metros do alvo) o capim pega fogo, com quem conjura a caster_distance metros do
+## alvo; (0, 0) quando não sobra lugar antes dele.
+static func grass_fire_span_for(energy: float, caster_distance: float) -> Vector2:
+	var fire: float = ExplosionEffect.blast_radius_of(energy) * FIRE_SHARE
+	var outer: float = minf(fire * GRASS_FIRE_REACH, caster_distance - GRASS_FIRE_CLEARANCE)
+
+	if outer <= 0.0:
+		return Vector2.ZERO
+
+	return Vector2(minf(fire * GRASS_FIRE_FROM, outer), outer)
 
 
 ## Raio do estrago, medido pela bola de fogo dessa energia.
@@ -227,9 +245,15 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	var impact: Impact = Impact.new(
 		target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, energy
 	)
+	var caster_distance: float = (
+		Vector2(global_position.x - target.x, global_position.z - target.z).length()
+	)
 
 	effect.global_position = target
 	effect.play_blast(energy)
+	effect.burn_grass(
+		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
+	)
 	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
