@@ -5,15 +5,21 @@ extends MultiMeshInstance3D
 ## do pé da explosão para fora em RUN_SECONDS (cada labareda acende quando ele chega nela), queima
 ## ~8 s e apaga deixando um fio de fumaça. Quem chama dá o alcance (ExplosionSpell para antes de
 ## quem conjura) e o lugar dele: nenhuma labareda nasce a menos de clearance metros dali. Cada
-## labareda assenta no chão por um raio na camada do mundo; sem chão embaixo ela não nasce.
+## labareda assenta no chão por um raio na camada do mundo; sem chão embaixo ela não nasce. As
+## alturas sobem e descem em CLUSTERS touceiras por anel (fogo alto aqui, brasa baixa ali) e as
+## larguras variam, para o anel ler como capim queimando e não como uma cerca de cones iguais.
 
 const ROWS: int = 3
-const FLAMES: int = 144
+const FLAMES: int = 360
 ## Largura e altura de uma labareda da carga cheia, em metros; a fraca encolhe até WEAK_SIZE.
 const FLAME_SIZE: Vector2 = Vector2(2.4, 4.8)
 const WEAK_SIZE: float = 0.35
 ## Folga entre labaredas vizinhas no anel, em larguras.
-const SPACING: float = 1.15
+const SPACING: float = 0.85
+const CLUSTERS: float = 7.0
+## Altura de uma labareda no fundo e no alto de uma touceira (em alturas de FLAME_SIZE).
+const CLUSTER_HEIGHT: Vector2 = Vector2(0.35, 1.3)
+const WIDTH_SPREAD: Vector2 = Vector2(0.7, 1.35)
 const RUN_SECONDS: float = 1.5
 const BURN_SECONDS: Vector2 = Vector2(6.5, 9.5)
 const SMOKE_SECONDS: float = 2.5
@@ -115,7 +121,7 @@ func burn(
 		var is_clear: bool = (
 			ground.is_finite() and _flat_distance(ground, keep_clear_of) >= clearance
 		)
-		var scale: Vector3 = Vector3(size.x, size.y * random.randf_range(0.75, 1.2), 1.0)
+		var scale: Vector3 = flame_scale_for(spot.x, size, random)
 		var offset: Vector3 = ground - center if is_clear else Vector3.ZERO
 
 		if is_clear:
@@ -142,6 +148,16 @@ func burn(
 	set_instance_shader_parameter(&"elapsed", 0.0)
 	visible = true
 	set_process(true)
+
+
+## Tamanho (largura, altura) de uma labareda no ângulo around (radianos) do anel: alta no meio de
+## uma touceira, baixa entre elas, com um sorteio por cima.
+static func flame_scale_for(around: float, size: Vector2, random: RandomNumberGenerator) -> Vector3:
+	var cluster: float = 0.5 + 0.5 * sin(around * CLUSTERS + random.randf_range(-0.6, 0.6))
+	var height: float = lerpf(CLUSTER_HEIGHT.x, CLUSTER_HEIGHT.y, cluster * cluster)
+	var width: float = random.randf_range(WIDTH_SPREAD.x, WIDTH_SPREAD.y)
+
+	return Vector3(size.x * width, size.y * height * random.randf_range(0.85, 1.15), 1.0)
 
 
 ## Chão embaixo de spot pela camada do mundo; sem chão, um ponto infinito.

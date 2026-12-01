@@ -3,10 +3,10 @@ render_mode blend_mix, cull_back, depth_draw_opaque, specular_disabled;
 
 // Bola de fumaça desenhada da explosão (features/destruction/smoke_balls.gd): esfera baixa de
 // polígonos, encaroçada no vértice, com luz em faixas duras, sombra colorida, contorno escuro na
-// borda, manchas de brasa enquanto quente e um desfazer em recorte (alpha scissor, sem
-// transparência: opaca é mais barata que quad translúcido e ordena sozinha). Os dados de cada
-// bola vêm de INSTANCE_CUSTOM: x = semente, y = calor (0 a 1), z = quanto já se desfez (0 a 1),
-// w = escuridão (0 = fumaça do pé, 1 = fuligem da coluna).
+// borda e manchas de brasa enquanto quente. Opaca (mais barata que quad translúcido e ordena
+// sozinha); no fim a bola encolhe e afunda (SmokeBalls.shrink_at), sem furos. Os dados de cada
+// bola vêm de INSTANCE_CUSTOM: x = semente, y = calor (0 a 1), z = quanto já se desfez (sem uso),
+// w = escuridão (0 = fumaça clara, 1 = fuligem).
 
 uniform vec3 light_color : source_color = vec3(0.58, 0.5, 0.47);
 uniform vec3 dark_color : source_color = vec3(0.3, 0.22, 0.2);
@@ -27,7 +27,6 @@ uniform sampler2D patch_noise : filter_linear_mipmap, repeat_enable;
 
 varying float seed;
 varying float heat;
-varying float dissolve;
 varying float darkness;
 varying vec3 sphere_point;
 
@@ -54,7 +53,6 @@ void vertex() {
 
 	seed = INSTANCE_CUSTOM.x;
 	heat = INSTANCE_CUSTOM.y;
-	dissolve = INSTANCE_CUSTOM.z;
 	darkness = INSTANCE_CUSTOM.w;
 	sphere_point = direction;
 	// Achatada embaixo: a bola assenta no chão em vez de rolar sobre um ponto.
@@ -80,9 +78,6 @@ void fragment() {
 	ALBEDO = mix(mix(body, outline_color, outline), ember_color * 0.4, ember);
 	EMISSION = ember_color * ember * ember_energy * heat;
 	AO = sky_light_share;
-	// Desfaz em recorte: os pedaços onde o ruído é mais alto somem primeiro.
-	ALPHA = step(dissolve, 1.0 - noise * 0.98);
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
 
 

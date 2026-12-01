@@ -195,12 +195,13 @@ mesh = SubResource("bolt_mesh")
 
 [node name="StrikeRing" type="Decal" parent="."]
 visible = false
-size = Vector3(1, 24, 1)
+size = Vector3(1, 6, 1)
 texture_albedo = SubResource("strike_ring_texture")
 texture_emission = SubResource("strike_ring_texture")
 emission_energy = 6.0
 upper_fade = 0.1
 lower_fade = 0.1
+normal_fade = 0.6
 
 [node name="StrikeLight" type="OmniLight3D" parent="."]
 visible = false
