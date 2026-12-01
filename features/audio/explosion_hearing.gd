@@ -52,7 +52,7 @@ const STRONG_MUFFLE_START_HZ: float = 2000.0
 const WEAK_MUFFLE_SECONDS: float = 0.8
 const STRONG_MUFFLE_SECONDS: float = 2.0
 const OPEN_HZ: float = 20000.0
-const MUFFLE_CURVE: float = 2.0
+const MUFFLE_CURVE: float = 1.5
 const MUFFLE_RESONANCE: float = 0.4
 ## Apito de ouvido, só na carga cheia: entra TINNITUS_DELAY_SECONDS depois do estrondo.
 const TINNITUS_SOUND: AudioStream = preload("res://art/audio/explosion_tinnitus.wav")
@@ -206,7 +206,7 @@ func music_duck_db() -> float:
 	return _music_duck_db
 
 
-## Volume (dB) somado agora aos barramentos de ambiente e de efeitos.
+## Volume (dB) somado agora ao barramento de ambiente (abaixar da carga e silêncio).
 func ambient_db() -> float:
 	return maxf(_ambient_duck_db + _hush_db, SILENT_DB)
 

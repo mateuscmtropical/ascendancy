@@ -447,6 +447,8 @@ RISER_DETUNE_HZ = (0.0, 7.0, -6.0)
 RISER_START_HZ = 400.0
 RISER_END_HZ = 1800.0
 CHARGE_PULSES_PER_SECOND = (2.0, 6.0)
+# Extra saturation drive at the full charge.
+CHARGE_FULL_DRIVE = 2.0
 
 
 def charge_progress(seconds: float) -> np.ndarray:
@@ -472,7 +474,7 @@ def explosion_charge() -> np.ndarray:
     """Power gathering for the explosion spell (CHARGE_RISE s of rise and a CHARGE_HOLD s held loop; the game cuts it
     at release): the low hum rising an octave over a sub drone, a chorus of three voices climbing from 400 Hz to
     1.8 kHz, pulses speeding up from 2 to 6 a second, crystal shimmer above 4 kHz swelling hard in the last third
-    and a rumble under 120 Hz growing with it. The whole thing grows ~9 dB by itself; the game adds the rest."""
+    and a rumble under 120 Hz growing with it. The whole thing grows ~12 dB by itself, ending dense; the game adds a little more."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_charge"])
     seconds = CHARGE_RISE + CHARGE_HOLD
     length = int(seconds * RATE)
@@ -490,9 +492,13 @@ def explosion_charge() -> np.ndarray:
     low = saturated(0.9 * hum + 0.9 * drone * (0.4 + 0.6 * progress) + 0.6 * rumble * progress ** 1.5, 1.4)
     tonal = riser * progress ** 1.5
     bright = (shimmer + 0.6 * sparkle) * (0.08 + 0.92 * np.clip((progress - 0.55) / 0.45, 0.0, 1.0) ** 1.5)
-    gathered = (0.55 * low + 0.22 * tonal + 0.28 * bright) * pulse * (0.45 + 0.55 * progress ** 1.3)
+    gathered = (0.55 * low + 0.22 * tonal + 0.28 * bright) * (0.45 + 0.55 * progress ** 1.3)
+    # Pushed harder into the saturation as it grows, before the pulses (they stay deep): the full charge comes out
+    # dense and loud (little headroom between its average and its peak), while the start stays clean and quiet.
+    drive = 1.0 + CHARGE_FULL_DRIVE * progress ** 2.0
+    dense = np.tanh(drive * gathered / (np.abs(gathered).max() + 1e-9)) / np.tanh(drive)
 
-    return normalized(fade_edges(gathered, 0.15, 0.0), HIT_PEAK)
+    return normalized(fade_edges(dense * pulse, 0.15, 0.0), HIT_PEAK)
 
 
 def explosion_boom(variant: int) -> np.ndarray:

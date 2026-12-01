@@ -52,8 +52,9 @@ const SOOT_STRENGTH: float = 1.1
 const CASTER_SAFE_RADIUS: float = 4.0
 ## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
 ## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
-const CHARGE_QUIET_DB: float = -5.0
-const CHARGE_LOUD_DB: float = 0.0
+## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
+const CHARGE_QUIET_DB: float = -1.0
+const CHARGE_LOUD_DB: float = 1.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## Da carga quase cheia para cima toca o estrondo gigante (explosões e trovão gravados por cima do
 ## sub-grave sintetizado, ronco grave por ~8 s), mais alto que qualquer outro som do jogo; o

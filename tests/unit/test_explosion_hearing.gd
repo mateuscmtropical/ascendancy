@@ -36,7 +36,7 @@ func test_the_full_blast_muffle_opens_from_600_hz_to_open_in_8_s_slow_first() ->
 
 	assert_almost_eq(at_start, ExplosionHearing.MUFFLE_START_HZ, 0.1)
 	assert_lt(at_two, 1000.0, "still dull two seconds later")
-	assert_lt(at_four, 2000.0)
+	assert_lt(at_four, 2500.0)
 	assert_between(at_six, at_four, at_end)
 	assert_almost_eq(at_end, ExplosionHearing.OPEN_HZ, 1.0)
 	assert_eq(ExplosionHearing.muffle_seconds_for(FULL), ExplosionHearing.MUFFLE_SECONDS)
