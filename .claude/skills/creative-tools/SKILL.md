@@ -27,9 +27,19 @@ Antes de qualquer vídeo, voz, música, modelo ou arte: passe por esta lista e u
 - Instrumental, sem voz. Estilo preferido do dono: pad ambiente quente, arpejo de sinos/celesta, batida leve (o do `ascendancy_trailer.mp4`); NÃO orquestral épico.
 - Baixar para `Downloads`, anotar o prompt e os termos de uso mostrados.
 
+## Sons do jogo
+- Som natural ou mecânico (passo, trovão, chuva, vento, impacto, porta, bicho): gravação real com licença livre. Gerar/sintetizar só o que é fantasia (magia).
+- Duração vem do código que toca: intervalo de repetição, tamanho da animação, período do laço.
+- Som curto: sem silêncio no começo; cauda menor que o intervalo entre disparos, senão vira papa.
+- Laço: emenda sem estalo nem salto de volume.
+- Cortar e dar fade na ferramenta de áudio, nunca cortando a reprodução no código do jogo.
+- O evento principal tem o pico mais claro da mixagem; camadas secundárias mais baixas.
+
 ## Modelos (Tripo)
 - Termos de uso: saída do plano grátis é pública e com direito autoral renunciado (sem crédito obrigatório); páginas de ajuda/preço se contradizem — vale o Termo. Plano pago = privado e comercial.
 - Comunidade: quase só dragões/anime; checar origem (modelo feito de imagem de terceiros ou franquia = não usar), licença e preço de export (~5 créditos).
+- Imagem de entrada para gerar 3D: um objeto só, inteiro no quadro, centralizado, fundo branco liso, sem sombra no chão, sem cenário, sem texto, sem folha de várias vistas. Personagem: de frente, em pé, braços abertos na altura dos ombros (pose T). Revisar a imagem antes de gastar créditos.
+- Depois de gerar: revisão de 5 vistas da skill `asset-intake` (costas, chão fantasma, orçamento, escala, frente).
 - Anime não combina com o guia de estilo (`style-bible`). Toda peça passa pelo Blender (malha, escala 1 u = 1 m, origem no chão) e entra em `CREDITS.md` (link, autor, data, prompt).
 
 ## Ajudantes
