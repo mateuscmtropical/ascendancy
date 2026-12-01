@@ -25,6 +25,7 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 | Rodar Godot, testes, prints | `godot-run` |
 | Arte, cena, luz, shader, validação visual | `style-bible` |
 | Céu, sol/lua, noite, névoa, raios de luz, clima (chuva, neve, relâmpago), cor das luzes, lente de print | `lighting-atmosphere` |
+| Impacto de golpe/magia/pouso: tremor, coice, parada no golpe, câmera lenta, faísca, rastro, abafar som, acessibilidade | `game-feel` |
 | Baixar/importar modelo, textura, animação, addon | `asset-intake` |
 | Planta de prédio, cômodo, móveis, decoração, cripta (referências reais antes) | `interior-design` |
 | Vídeo de divulgação, trailer, teaser (listar os já feitos, não repetir) | `promo-video` |
