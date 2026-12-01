@@ -6,8 +6,11 @@ extends Node3D
 ## fogo estoura; o corpo do cogumelo (flipbook mushroom: a simulação inteira da bolha quente que
 ## sobe, enrola o chapéu e puxa a coluna de poeira pelo meio) dá a silhueta num quad só, em pé;
 ## por cima dele o chapéu ganha volume com CapPuffLayout (anel de novelos grandes que rolam para
-## fora por cima e para dentro por baixo); a poeira corre rente ao chão para longe; a onda de
-## choque e o anel de condensação abrem; e um clarão branco acende a cena inteira. O pilar de fogo
+## fora por cima e para dentro por baixo); bolas de fumaça desenhadas (SmokeBalls) rolam para
+## fora do pé e empilham a coluna escura debaixo do chapéu; a onda de choque e o anel de
+## condensação abrem; e um clarão branco acende a cena inteira. Tudo em estilo desenhado: recorte
+## duro com contorno, faixas chapadas de fogo e de luz e, na carga forte, a bola de fogo e o
+## chapéu fecham em crosta de lava esfriando (crust_strength_for). O pilar de fogo
 ## (art/shaders/fire_pillar.gdshader) rasga o céu no disparo.
 ## play(força) mede tudo pela força da magia (0 a 1): a fraca é uma fração da cheia. Só visual.
 ## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
@@ -29,22 +32,26 @@ const CAP_START_WIDTH: float = 1.5
 ## primeiro e no último quadro (medido no atlas), e quanto o quad alarga enquanto o chapéu abre.
 const BODY_TOP_SHARE: Vector2 = Vector2(0.19, 0.95)
 const BODY_STRETCH: Vector2 = Vector2(1.0, 1.6)
-## Alcance da poeira rente ao chão e da onda de choque.
-const DUST_REACH: float = 5.0
+## Alcance da onda de choque.
 const SHOCK_REACH: float = 7.5
 const CONDENSATION_HEIGHT: float = 2.4
 const CONDENSATION_REACH: float = 3.6
-## Lado do quad da bola de fogo e do novelo de poeira, em raios.
+## Lado do quad da bola de fogo, em raios.
 const FIREBALL_SIDE: float = 3.4
-const DUST_PUFF_SIDE: Vector2 = Vector2(1.0, 1.6)
-## O novelo de poeira é mais largo que alto: um rolo deitado, não uma bola.
-const DUST_PUFF_SHAPE: Vector2 = Vector2(1.8, 1.0)
+## A bola de fogo nasce com FIREBALL_START_SHARE do tamanho e incha até FIREBALL_END_SHARE em
+## FIREBALL_GROW_SECONDS (no ritmo 1), assentada no chão: uma bola inteira com borda, ~40% da
+## largura da tela da câmera do ombro a 60 m (como na referência); maior saía pelo alto do quadro.
+const FIREBALL_START_SHARE: float = 0.3
+const FIREBALL_END_SHARE: float = 0.45
+const FIREBALL_GROW_SECONDS: float = 5.0
+## A crosta de lava só aparece da metade da força para cima e fica inteira perto da carga cheia.
+const CRUST_FROM_STRENGTH: float = 0.5
+const CRUST_FULL_STRENGTH: float = 0.75
 ## A linha do anel do chapéu fica CAP_PUFF_DROP larguras abaixo do topo; o anel dá CAP_ROLL_TURNS
 ## voltas enquanto a nuvem dura (depressa no começo) e o flipbook dos novelos CAP_PUFF_LOOPS.
 const CAP_PUFF_DROP: float = 0.27
 const CAP_ROLL_TURNS: float = 1.7
 const CAP_PUFF_LOOPS: float = 3.0
-const DUST_PUFFS: int = 50
 ## Fogo do pé: novelos de fogo num anel rente ao chão que sobem devagar e esfriam em fumaça,
 ## alimentando o pé da coluna depois que a bola de fogo some. Tamanho e anel em raios da bola de
 ## fogo, subida em raios por segundo, tempos no ritmo 1.
@@ -55,8 +62,6 @@ const BASE_FIRE_RISE: Vector2 = Vector2(0.15, 0.4)
 const BASE_FIRE_FROM_SECONDS: float = 1.2
 const BASE_FIRE_SECONDS: float = 15.0
 const BASE_FIRE_PUFF_SECONDS: float = 4.5
-## Os novelos de poeira mais lentos ficam perto do pé da coluna: a saia do cogumelo.
-const DUST_SLOWEST_SHARE: float = 0.25
 ## Pilar de fogo: raio e altura em raios; acende, segura e apaga.
 const PILLAR_WIDTH: float = 0.14
 const PILLAR_HEIGHT: float = 5.0
@@ -65,9 +70,12 @@ const PILLAR_HOLD_SECONDS: float = 0.9
 const PILLAR_FADE_SECONDS: float = 1.2
 ## Tempos da explosão cheia, em segundos.
 const FLASH_SECONDS: float = 0.6
-const FIREBALL_SECONDS: float = 5.5
-## Fração da vida da bola de fogo em que ela começa a dar lugar ao corpo do cogumelo.
-const FIREBALL_FADE_FROM: float = 0.45
+## O clarão da carga cheia acaba junto com o quadro de impacto (ImpactFrame, ~0,36 s), que já faz
+## o papel dele: mais longo, lavava a tela e sumia com o jogador por mais 6 quadros.
+const STRONG_FLASH_SECONDS: float = 0.42
+const FIREBALL_SECONDS: float = 7.0
+## Fração da vida da bola de fogo em que ela começa a dar lugar ao corpo do cogumelo (~5,6 s).
+const FIREBALL_FADE_FROM: float = 0.62
 const CAP_APPEAR_DELAY: float = 0.7
 const CAP_APPEAR_SECONDS: float = 2.2
 const RISE_SECONDS: float = 16.0
@@ -87,7 +95,6 @@ const LIGHT_REACH: float = 14.0
 const PILLAR_SHADER: Shader = preload("res://art/shaders/fire_pillar.gdshader")
 const FIREBALL_MATERIAL: Material = preload("res://art/vfx/flipbooks/fireball_material.tres")
 const BODY_MATERIAL: Material = preload("res://art/vfx/flipbooks/mushroom_material.tres")
-const DUST_MATERIAL: Material = preload("res://art/vfx/flipbooks/dust_material.tres")
 const BASE_FIRE_MATERIAL: Material = preload("res://art/vfx/flipbooks/base_fire_material.tres")
 const CAP_PUFF_MATERIAL: Material = preload("res://art/vfx/flipbooks/cap_puff_material.tres")
 const SHOCK_MATERIAL: Material = preload("res://art/vfx/flipbooks/shock_ring_material.tres")
@@ -105,7 +112,7 @@ var _shock: MeshInstance3D
 var _condensation: MeshInstance3D
 var _cap_anchor: Node3D = Node3D.new()
 var _cap_puffs: MultiMeshInstance3D = MultiMeshInstance3D.new()
-var _dust: GPUParticles3D
+var _smoke_balls: SmokeBalls = SmokeBalls.new()
 var _base_fire: GPUParticles3D
 var _debris: BlastDebris = BlastDebris.new()
 var _fire_light: OmniLight3D = OmniLight3D.new()
@@ -118,6 +125,8 @@ var _radius: float = 1.0
 ## 0 a 1: quanto do flipbook do corpo já tocou (o chapéu sobe com ele) e quanto o chapéu já abriu.
 var _growth: float = 0.0
 var _spread: float = 0.0
+## Segundos desde o estouro, no tempo da cena.
+var _elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -135,28 +144,30 @@ func _ready() -> void:
 	_cap_puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cap_puffs.custom_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0)
 	_cap_anchor.add_child(_cap_puffs)
-	_dust = FlipbookPuffs.add_emitter(self, DUST_MATERIAL, 0.3, DUST_PUFFS)
-	(_dust.draw_pass_1 as QuadMesh).size = DUST_PUFF_SHAPE
+	add_child(_smoke_balls)
 	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
 	_base_fire.one_shot = false
 	_base_fire.explosiveness = 0.0
-	_shader_keepers = [_dust_process(1.0), _base_fire_process()]
-	_dust.process_material = _shader_keepers[0]
-	_base_fire.process_material = _shader_keepers[1]
+	_shader_keepers = [_base_fire_process()]
+	_base_fire.process_material = _shader_keepers[0]
 	add_child(_debris)
 	_add_lights()
 	hide()
 	set_process(false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var body_side: float = CAP_TOP / BODY_TOP_SHARE.y * _radius
 	var top_share: float = lerpf(BODY_TOP_SHARE.x, BODY_TOP_SHARE.y, _growth)
 	var cap_top: float = body_side * top_share
 	var cap_width: float = lerpf(CAP_START_WIDTH, CAP_WIDTH, _spread) * _radius
 	var stretch: float = lerpf(BODY_STRETCH.x, BODY_STRETCH.y, _spread)
 
+	_elapsed += delta
 	_cap_anchor.position.y = cap_top - cap_width * CAP_PUFF_DROP
+	_smoke_balls.place_balls(
+		_elapsed, _cap_anchor.position.y - cap_width * CapPuffLayout.TUBE_RADIUS
+	)
 	_cap_anchor.scale = Vector3.ONE * cap_width
 	_fire_light.position.y = _cap_anchor.position.y
 	_body.position.y = body_side * 0.5
@@ -181,13 +192,25 @@ static func cap_width_for(strength: float) -> float:
 	return fireball_radius_for(strength) * CAP_WIDTH
 
 
-## Até onde a poeira corre rente ao chão, em metros.
-static func dust_reach_for(strength: float) -> float:
-	return fireball_radius_for(strength) * DUST_REACH
+## Até onde a fumaça do pé chega, em metros (bolas inteiras, do eixo até a borda mais longe).
+static func smoke_reach_for(strength: float) -> float:
+	return fireball_radius_for(strength) * SmokeBalls.MAX_EXTENT
+
+
+## Quanto da crosta de lava a explosão dessa força ganha (0 a 1): nada na carga fraca.
+static func crust_strength_for(strength: float) -> float:
+	return smoothstep(CRUST_FROM_STRENGTH, CRUST_FULL_STRENGTH, strength)
 
 
 static func pace_for(strength: float) -> float:
 	return lerpf(WEAK_PACE, STRONG_PACE, clampf(strength, 0.0, 1.0))
+
+
+## Fração do tamanho cheio da bola de fogo seconds segundos depois do estouro, no ritmo pace.
+static func fireball_share_at(seconds: float, pace: float) -> float:
+	var progress: float = clampf(seconds / (FIREBALL_GROW_SECONDS * pace), 0.0, 1.0)
+
+	return lerpf(FIREBALL_START_SHARE, FIREBALL_END_SHARE, sqrt(progress))
 
 
 ## Quanto tempo o cogumelo dura, do clarão até sumir.
@@ -199,10 +222,15 @@ static func lifetime_for(strength: float) -> float:
 func play(strength: float) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
 	var pace: float = pace_for(strength)
+	var crust: float = crust_strength_for(strength)
 
 	_radius = fireball_radius_for(strength)
 	_growth = 0.0
 	_spread = 0.0
+	_elapsed = 0.0
+	_set_part(crust, _fireball, &"crust_strength")
+	_set_part(crust, _body, &"crust_strength")
+	_set_part(crust, _cap_puffs, &"crust_strength")
 	show()
 	set_process(true)
 	_flash(tween, strength, pace)
@@ -219,7 +247,7 @@ func play(strength: float) -> void:
 		CAP_APPEAR_DELAY * pace
 	)
 	_roll_cap(tween, pace)
-	_release_dust(pace)
+	_smoke_balls.play(_radius, pace)
 	_debris.play(_radius, pace)
 	_light_base_fire(tween, pace)
 	tween.chain().tween_callback(_finish)
@@ -232,7 +260,7 @@ func _finish() -> void:
 
 ## Clarão branco na cena inteira; a luz da bola de fogo fica laranja e apaga com ela.
 func _flash(tween: Tween, strength: float, pace: float) -> void:
-	var seconds: float = FLASH_SECONDS * pace
+	var seconds: float = lerpf(FLASH_SECONDS * pace, STRONG_FLASH_SECONDS, strength * strength)
 
 	_sky_flash.visible = true
 	_sky_flash.light_energy = FLASH_SKY_ENERGY * lerpf(0.3, 1.0, strength)
@@ -282,10 +310,11 @@ func _shoot_pillar(tween: Tween, pace: float) -> void:
 ## do cogumelo, ainda em brasa, sai de dentro dela.
 func _burst_fireball(tween: Tween, pace: float) -> void:
 	var seconds: float = FIREBALL_SECONDS * pace
+	var grow_seconds: float = FIREBALL_GROW_SECONDS * pace
 
-	_fireball.position.y = _radius * CAP_START_TOP * 0.5
-	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE
+	_size_fireball(0.0, pace)
 	_fireball.show()
+	tween.tween_method(_size_fireball.bind(pace), 0.0, grow_seconds, grow_seconds)
 	tween.tween_method(_set_part.bind(_fireball, &"age"), 0.0, 1.0, seconds)
 	# O flipbook corre no começo: a bola já nasce grande e cresce devagar depois, como um estouro.
 	(
@@ -303,6 +332,14 @@ func _burst_fireball(tween: Tween, pace: float) -> void:
 		. set_delay(seconds * FIREBALL_FADE_FROM)
 	)
 	tween.tween_callback(_fireball.hide).set_delay(seconds)
+
+
+## A bola de fogo seconds depois do estouro: cresce em volta do pé, que fica no chão.
+func _size_fireball(seconds: float, pace: float) -> void:
+	var share: float = fireball_share_at(seconds, pace)
+
+	_fireball.position.y = _radius * CAP_START_TOP * 0.5 * share
+	_fireball.scale = Vector3.ONE * _radius * FIREBALL_SIDE * share
 
 
 ## O corpo toca o flipbook uma vez na nuvem inteira, depressa no começo e quase parando no fim:
@@ -366,41 +403,6 @@ func _roll_cap(tween: Tween, pace: float) -> void:
 		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_OUT)
 	)
-
-
-## Muro de poeira que corre rente ao chão para fora, freando até parar em DUST_REACH raios.
-func _release_dust(pace: float) -> void:
-	var reach: float = _radius * DUST_REACH
-
-	_dust.process_material = _dust_process(pace)
-	_dust.lifetime = CLOUD_SECONDS * pace
-	_dust.visibility_aabb = FlipbookPuffs.reach_box(reach + _radius * 2.0, _radius * 3.0)
-	_dust.restart()
-
-
-func _dust_process(pace: float) -> ParticleProcessMaterial:
-	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, DUST_PUFF_SIDE, 6.0)
-	var spreading: float = RISE_SECONDS * pace
-	var lifetime: float = CLOUD_SECONDS * pace
-	var reach: float = _radius * DUST_REACH
-	var slowing: CurveTexture = FlipbookPuffs.ramp(1.0, 0.0)
-
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	process.emission_ring_axis = Vector3.UP
-	process.emission_ring_radius = _radius * 0.9
-	process.emission_ring_inner_radius = 0.0
-	process.emission_ring_height = 0.0
-	# A saia corre para fora enquanto o chapéu sobe (a velocidade cai em linha reta até zero: anda
-	# metade do que andaria sem frear) e depois fica assentada no chão até a nuvem se desfazer.
-	slowing.curve.set_point_offset(1, spreading / lifetime)
-	slowing.curve.add_point(Vector2(1.0, 0.0))
-	process.radial_velocity_min = reach * 2.0 / spreading * DUST_SLOWEST_SHARE
-	process.radial_velocity_max = reach * 2.0 / spreading
-	process.radial_velocity_curve = slowing
-	process.anim_speed_min = 0.9
-	process.anim_speed_max = 1.0
-
-	return process
 
 
 func _light_base_fire(tween: Tween, pace: float) -> void:

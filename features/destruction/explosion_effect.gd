@@ -24,7 +24,8 @@ const CHARGE_START_SCALE: float = 0.35
 const CHARGE_GLOW_ENERGY: float = 4.0
 ## Clarão na tela: a explosão fraca ofusca só o lugar dela; a cheia cobre o céu por um instante.
 const WEAK_FLASH_SECONDS: float = 0.2
-const STRONG_FLASH_SECONDS: float = 0.7
+## Na carga cheia acaba junto com o quadro de impacto (ImpactFrame), que faz o papel dele.
+const STRONG_FLASH_SECONDS: float = 0.4
 const WEAK_FLASH_STRENGTH: float = 0.45
 const STRONG_FLASH_STRENGTH: float = 1.0
 ## Lado do disco do clarão, em raios da bola de fogo do cogumelo.
@@ -42,6 +43,15 @@ const STRIKE_HOLD_SECONDS: float = 0.25
 ## O raio chega ao chão nesta fração do tempo de queda e fica plantado até o estouro.
 const STRIKE_LAND_SHARE: float = 0.6
 const STRIKE_FADE_SECONDS: float = 0.6
+## Raio branco-quente (carga cheia): da fração WHITE_HOT_FROM da queda em diante o raio clareia até
+## o branco e afina até WHITE_HOT_WIDTH_SHARE da largura, um risco fino contra a cena magenta.
+const WHITE_HOT_FROM: float = 0.5
+const WHITE_HOT_WIDTH_SHARE: float = 0.3
+## Anel branco aceso no chão do alvo quando o raio branco toca: abre de STRIKE_RING_FROM a
+## STRIKE_RING_TO metros de raio até o estouro e apaga em STRIKE_RING_FADE_SECONDS depois dele.
+const STRIKE_RING_FROM: float = 6.0
+const STRIKE_RING_TO: float = 10.0
+const STRIKE_RING_FADE_SECONDS: float = 0.1
 
 ## Escala da pilha de círculos com a carga cheia, em metros (MagicCircleStack.LAYOUT é medido
 ## nela): o círculo do chão fica com 16 m de raio em volta do alvo e o do céu, a 15 m de altura,
@@ -50,6 +60,8 @@ const STRIKE_FADE_SECONDS: float = 0.6
 
 var _charge_tween: Tween
 var _has_blasted: bool = false
+var _strength: float = 0.0
+var _grass_fire: GrassFireRing = GrassFireRing.new()
 
 @onready var _charge: Node3D = $Charge
 @onready var _circles: MagicCircleStack = $Charge/Circles
@@ -61,6 +73,14 @@ var _has_blasted: bool = false
 @onready var _embers: GPUParticles3D = $Blast/Embers
 @onready var _strike: MeshInstance3D = $Strike
 @onready var _strike_light: OmniLight3D = $StrikeLight
+@onready var _strike_ring: Decal = $StrikeRing
+
+
+func _notification(what: int) -> void:
+	# O capim em chamas só entra na árvore quando queima: efeito que nunca explodiu (carga cancelada)
+	# leva ele junto, senão ele ficaria órfão na memória.
+	if what == NOTIFICATION_PREDELETE and not _grass_fire.is_inside_tree():
+		_grass_fire.free()
 
 
 ## 0 a 1: onde a energia cai entre a explosão fraca e a cheia.
@@ -100,8 +120,9 @@ func play_charge(seconds: float) -> void:
 
 ## Raio de lava caindo do céu no alvo em seconds (o instante entre soltar a magia e o estouro):
 ## a ponta desce reta com uma luz laranja junto, chega antes do fim e fica plantada no alvo;
-## play_blast apaga o raio depois.
-func play_strike(energy: float, seconds: float) -> void:
+## play_blast apaga o raio depois. white_hot (carga cheia): o raio fica branco-quente e fino no fim
+## da queda e acende um anel branco no chão do alvo quando toca.
+func play_strike(energy: float, seconds: float, white_hot: bool = false) -> void:
 	var width: float = lerpf(WEAK_STRIKE_WIDTH, STRIKE_WIDTH, strength_of(energy))
 	var tween: Tween
 	var fall: float = seconds * STRIKE_LAND_SHARE
@@ -115,6 +136,7 @@ func play_strike(energy: float, seconds: float) -> void:
 	_strike.scale = Vector3(width, 0.01, width)
 	_strike.position.y = STRIKE_HEIGHT
 	_strike.set_instance_shader_parameter(&"strength", 1.0)
+	_strike.set_instance_shader_parameter(&"white_hot", 0.0)
 	_strike_light.omni_range = STRIKE_LIGHT_RANGE
 	_strike_light.light_energy = STRIKE_LIGHT_ENERGY
 	_strike_light.position.y = STRIKE_HEIGHT
@@ -122,6 +144,9 @@ func play_strike(energy: float, seconds: float) -> void:
 	tween.tween_property(_strike, "scale:y", STRIKE_HEIGHT, fall)
 	tween.tween_property(_strike, "position:y", STRIKE_HEIGHT * 0.5, fall)
 	tween.tween_property(_strike_light, "position:y", 2.0, fall)
+
+	if white_hot:
+		_whiten_strike(tween, width, fall, seconds - fall)
 
 
 ## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer.
@@ -135,6 +160,7 @@ func play_blast(energy: float) -> void:
 		return
 
 	_has_blasted = true
+	_strength = strength
 	_end_charge()
 	_blast.visible = true
 	_blast.scale = Vector3.ONE * radius
@@ -145,8 +171,54 @@ func play_blast(energy: float) -> void:
 
 	_flash_white(strength)
 	_fade_strike()
+	_fade_strike_ring()
 	_mushroom.play(strength)
 	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
+
+
+## O fim da queda em branco-quente e fino, e o anel branco aceso no chão do pouso ao estouro
+## (planted segundos plantado).
+func _whiten_strike(tween: Tween, width: float, fall: float, planted: float) -> void:
+	var whiten_from: float = fall * WHITE_HOT_FROM
+	var thin: float = width * WHITE_HOT_WIDTH_SHARE
+
+	(
+		tween
+		. tween_method(
+			_set_instance_parameter.bind(_strike, &"white_hot"), 0.0, 1.0, fall - whiten_from
+		)
+		. set_delay(whiten_from)
+	)
+	tween.tween_property(_strike, "scale:x", thin, fall - whiten_from).set_delay(whiten_from)
+	tween.tween_property(_strike, "scale:z", thin, fall - whiten_from).set_delay(whiten_from)
+	tween.tween_callback(_light_strike_ring).set_delay(fall)
+	(
+		tween
+		. tween_property(_strike_ring, "size:x", STRIKE_RING_TO * 2.0, planted)
+		. set_delay(fall)
+		. set_ease(Tween.EASE_OUT)
+	)
+	(
+		tween
+		. tween_property(_strike_ring, "size:z", STRIKE_RING_TO * 2.0, planted)
+		. set_delay(fall)
+		. set_ease(Tween.EASE_OUT)
+	)
+
+
+func _light_strike_ring() -> void:
+	_strike_ring.size = Vector3(STRIKE_RING_FROM * 2.0, _strike_ring.size.y, STRIKE_RING_FROM * 2.0)
+	_strike_ring.modulate = Color.WHITE
+	_strike_ring.visible = true
+
+
+## Capim pegando fogo entre span.x e span.y metros do alvo (só visual; ExplosionSpell dá o
+## alcance, que para antes de quem conjura), sem labareda a menos de clearance m de keep_clear_of.
+func burn_grass(span: Vector2, keep_clear_of: Vector3, clearance: float) -> void:
+	if not _grass_fire.is_inside_tree():
+		add_child(_grass_fire)
+
+	_grass_fire.burn(global_position, span, _strength, keep_clear_of, clearance)
 
 
 ## Um círculo aparece do centro para fora a partir de start_share da carga, girando cada vez mais
@@ -207,6 +279,17 @@ func _fade_strike() -> void:
 	)
 	tween.chain().tween_callback(_strike.hide)
 	tween.tween_callback(_strike_light.hide)
+
+
+func _fade_strike_ring() -> void:
+	var tween: Tween
+
+	if not _strike_ring.visible:
+		return
+
+	tween = create_tween()
+	tween.tween_property(_strike_ring, "modulate:a", 0.0, STRIKE_RING_FADE_SECONDS)
+	tween.tween_callback(_strike_ring.hide)
 
 
 func _flash_white(strength: float) -> void:
