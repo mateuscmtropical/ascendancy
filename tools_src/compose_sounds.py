@@ -572,6 +572,8 @@ def explosion_strike_full() -> np.ndarray:
 # Seconds of the full-charge blast; its roar stays loud for ~BOOM_MAX_ROAR seconds before it dies down.
 BOOM_MAX_SECONDS = 9.5
 BOOM_MAX_ROAR = 8.0
+# Level of the settling grit that brings the highs back over the roar.
+BOOM_MAX_GRIT = 0.12
 
 
 def explosion_boom_max() -> np.ndarray:
@@ -598,7 +600,11 @@ def explosion_boom_max() -> np.ndarray:
     rain = scattered(length, 50, 0.8, 4.4, stone_clack, generator)
     blast = saturated(1.0 * sub + 0.7 * punch + 0.3 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
     rumbling = (1.2 * quake + 2.4 * roar) * roar_envelope
-    layered = fade_edges(blast + 0.7 * roll + rumbling + 0.25 * filtered(rocks, 40.0, 2500.0) + 0.08 * rain, 0.001, 1.2)
+    # Dust and grit settling, hissing back in as the stunned ears reopen (the game muffles the rest of the world the
+    # same way): almost nothing above 6 kHz at first, brighter second by second.
+    reopening = np.clip((time - 0.8) / (BOOM_MAX_ROAR - 0.8), 0.0, 1.0) ** 1.2 * np.exp(-np.maximum(time - BOOM_MAX_ROAR, 0.0) / 0.8)
+    grit = shaped_noise(length, band(3000.0, 12000.0, 2.0), generator) * reopening
+    layered = fade_edges(blast + 0.7 * roll + rumbling + 0.25 * filtered(rocks, 40.0, 5000.0) + 0.1 * rain + BOOM_MAX_GRIT * grit, 0.001, 1.2)
     spacious = fade_edges(outdoor_reverb(layered, 1.4, 1800.0, 0.55, generator), 0.001, 0.8)
 
     return normalized(saturated(spacious, 1.8), HIT_PEAK)
