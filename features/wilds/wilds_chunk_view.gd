@@ -17,6 +17,7 @@ var chunk: WildsChunk
 var _ground: MeshInstance3D
 var _body: StaticBody3D
 var _content: WildsChunkContent
+var _far_grass: WildsFarGrass
 
 
 static func build(chunk_data: WildsChunk) -> WildsChunkView:
@@ -29,6 +30,8 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	if not chunk_data.indices.is_empty():
 		view._ground = view._ground_mesh()
 		view.add_child(view._ground)
+		view._far_grass = WildsFarGrass.build(chunk_data)
+		view.add_child(view._far_grass)
 
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
@@ -77,6 +80,20 @@ func set_cutout_enabled(is_enabled: bool) -> void:
 		return
 
 	_ground.material_override = GROUND_MATERIAL if is_enabled else null
+
+
+## O chão de cratera que toma o lugar deste (null = nenhum): o chão fura e o capim de longe afunda e
+## queima com ele.
+func show_scar(scar: WildsScar) -> void:
+	set_cutout_enabled(scar != null)
+
+	if _far_grass == null:
+		return
+
+	if scar == null:
+		_far_grass.lay_on_ground(Rect2(), null)
+	else:
+		_far_grass.lay_on_ground(scar.rect, scar.ground)
 
 
 func is_cutout_enabled() -> bool:

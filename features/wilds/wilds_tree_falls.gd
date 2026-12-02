@@ -1,0 +1,116 @@
+class_name WildsTreeFalls
+extends Node
+## Árvores do mundo gerado que o vento de uma explosão derruba inteiras: giram no pé até deitar no
+## terreno, quicam um pouco e ficam ali. São a mesma instância do MultiMesh do pedaço (nenhum nó nem
+## corpo físico a mais), então cem árvores caindo custam quase nada e nenhuma fica no ar.
+# ponytail: o tronco deitado não barra quem anda; dar um obstáculo deitado ao pedaço se fizer falta.
+
+const FALL_SECONDS: float = 0.8
+const FALL_SECONDS_PER_METER: float = 0.08
+const BOUNCE_SECONDS: float = 0.7
+const BOUNCE_SHARE: float = 0.05
+## Onde, ao longo da árvore, ela é apoiada no chão, e quanto da copa amassa ao deitar.
+const REST_POINTS: PackedFloat32Array = [0.35, 0.7, 1.0]
+const CROWN_FROM: float = 0.5
+const CROWN_LIFT: float = 0.3
+const TRUNK_LIFT: float = 0.7
+const THUDS_AT_ONCE: int = 6
+const THUD_ENERGY: float = 220.0
+
+var _falls: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	for fall in _falls:
+		_advance(fall, delta)
+
+	_falls = _falls.filter(
+		func(fall: Dictionary) -> bool: return fall.age < fall.seconds + BOUNCE_SECONDS
+	)
+	set_process(not _falls.is_empty())
+
+
+## Como a árvore em standing (mundo) fica deitada para o lado away. size: grossura do tronco, raio
+## da copa e altura (m); ground: (x, z) -> altura do chão (NAN onde não há).
+static func lying(
+	standing: Transform3D, away: Vector2, size: Vector3, ground: Callable
+) -> Transform3D:
+	var foot: Vector3 = standing.origin + Vector3.UP * size.x * TRUNK_LIFT
+	var steepest: float = -1.0
+	var axis: Vector3
+
+	for share in REST_POINTS:
+		var reach: float = size.z * share
+		var height: float = ground.call(foot.x + away.x * reach, foot.z + away.y * reach)
+		var lift: float = size.y * CROWN_LIFT if share > CROWN_FROM else size.x * TRUNK_LIFT
+
+		if not is_nan(height):
+			steepest = maxf(steepest, (height + lift - foot.y) / reach)
+
+	axis = Vector3(away.x, steepest, away.y).normalized()
+
+	return Transform3D(Basis(Quaternion(Vector3.UP, axis)) * standing.basis, foot)
+
+
+## Derruba a planta index da chave: já está deitada em chunk.flora (to); aqui só se desenha a queda.
+func start(
+	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
+) -> void:
+	var fall: Dictionary = {
+		"content": content,
+		"plant": plant,
+		"from": from,
+		"to": to,
+		"age": 0.0,
+		"seconds": FALL_SECONDS + height * FALL_SECONDS_PER_METER,
+		"has_thud": _falls.size() < THUDS_AT_ONCE,
+	}
+
+	_falls.append(fall)
+	_draw(fall, 0.0)
+	set_process(true)
+
+
+func is_falling() -> bool:
+	return not _falls.is_empty()
+
+
+func _advance(fall: Dictionary, delta: float) -> void:
+	var was_up: bool = fall.age < fall.seconds
+
+	fall.age += delta
+
+	if not is_instance_valid(fall.content):
+		return
+
+	_draw(fall, _share_at(fall.age, fall.seconds))
+
+	if was_up and fall.age >= fall.seconds and fall.has_thud:
+		Destruction.play_knock(
+			Destruction.Substance.WOOD,
+			(fall.content as Node3D).global_transform * (fall.to as Transform3D).origin,
+			THUD_ENERGY,
+			self
+		)
+
+
+## 0 em pé, 1 deitada: o vento arranca, o peso acelera, o chão devolve um quique.
+func _share_at(age: float, seconds: float) -> float:
+	var progress: float = minf(age / seconds, 1.0)
+	var after: float = clampf((age - seconds) / BOUNCE_SECONDS, 0.0, 1.0)
+	var bounce: float = sin(after * PI) * (1.0 - after) * BOUNCE_SHARE
+
+	return progress * 0.2 + progress * progress * progress * 0.8 - bounce
+
+
+func _draw(fall: Dictionary, share: float) -> void:
+	var content: WildsChunkContent = fall.content
+	var plant: Vector2i = fall.plant
+	var placed: Transform3D = (fall.from as Transform3D).interpolate_with(fall.to, share)
+
+	for group: MultiMeshInstance3D in content.groups_of(plant.x):
+		content.place(group, plant.y, placed)

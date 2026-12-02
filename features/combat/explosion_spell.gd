@@ -41,12 +41,12 @@ const IMPACT_SHARE: float = 1.3
 ## Altura do centro da explosão acima do chão.
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
-const CRATER_SHARE: float = 0.75
+const CRATER_SHARE: float = BlastZones.VAPOR_SHARE
 const CRATER_DEPTH_SHARE: float = 0.18
 const SCORCH_SHARE: float = 1.1
 ## Em quantos quadros o quadrado de chão da vila é cavado, e em quantos é queimado.
 const GROUND_SLICES: int = 6
-const FIRE_SHARE: float = 1.25
+const FIRE_SHARE: float = BlastZones.BURN_SHARE
 ## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
 const SOOT_SHARE: float = 1.15
 const SOOT_STRENGTH: float = 1.1

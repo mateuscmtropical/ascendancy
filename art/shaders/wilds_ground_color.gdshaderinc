@@ -272,6 +272,19 @@ vec3 apply_road(vec3 ground, vec3 worn_meadow, vec4 road, vec4 detail, float wob
 }
 
 
+// A relva pintada do ponto, sem a textura de perto: o capim de longe (far_grass.gdshader) vira esta cor.
+vec3 wilds_meadow_color(vec2 world_xz, vec3 biome_color, float camera_distance) {
+	float macro_primary = textureLod(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29), 0.0).r;
+	float macro_secondary = textureLod(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19), 0.0).r;
+	float mid_mottle = textureLod(detail_noise, rotate_plane(world_xz, -0.45) * 0.024 + vec2(0.37, 0.61), 0.0).r;
+	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, 0.5);
+	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
+	vec3 distant_grass = far_grass_color(biome_color, variation, 0.5, 0.5, macro_primary, 0.0);
+
+	return mix(biome_color * variation, distant_grass, far_grass_fade * far_grass_strength);
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
 // camera_distance: metros até a câmera.
 vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_distance) {

@@ -1,0 +1,183 @@
+class_name WildsFarGrass
+extends Node3D
+## Capim de longe de um pedaço do mundo gerado: continua o WildsGrass (que encolhe entre 45 e 65 m)
+## até o fim dos pedaços carregados, em duas faixas cada vez mais simples. Cada lâmina é um
+## triângulo só, virado para a câmera e mais largo quanto mais longe (far_grass.gdshader). A malha é
+## a mesma para todos os pedaços; a altura e a cor do chão saem de duas texturas feitas dos vértices
+## do pedaço, então montar um pedaço não percorre lâmina nenhuma. Mora dentro do WildsChunkView:
+## carrega e some com ele.
+
+enum Band { MIDDLE, HORIZON }
+
+const MATERIAL: ShaderMaterial = preload("res://art/materials/far_grass.tres")
+## Lado do canteiro repetido pelo pedaço (cada repetição gira um quarto de volta ao acaso).
+const PATCH_SIZE: float = 16.0
+const PATCHES_PER_SIDE: int = int(WildsChunk.SIZE / PATCH_SIZE)
+const BLADES_PER_SQUARE_METER: Dictionary[Band, float] = {Band.MIDDLE: 5.0, Band.HORIZON: 0.9}
+## Distância da câmera em que a faixa nasce (x a y) e some (z a w). Cada uma já está cheia quando a
+## anterior (antes da primeira, o WildsGrass) começa a encolher: sem faixa pelada no meio.
+const SHOWN_FROM_TO: Dictionary[Band, Vector4] = {
+	Band.MIDDLE: Vector4(26.0, 44.0, 140.0, 190.0),
+	Band.HORIZON: Vector4(130.0, 180.0, 330.0, 385.0),
+}
+## Do meio do pedaço ao canto dele: folga do corte por distância do nó inteiro.
+const CHUNK_REACH: float = WildsChunk.SIZE * 0.75
+const CULL_MARGIN: float = 2.0
+const SEED: int = 9043
+
+## Amostras de flor por lado do pedaço (uma a cada 4 m).
+const FIELD_SAMPLES: int = 17
+
+static var _fields: WildsFlowerFields = WildsFlowerFields.new(0)
+static var _patch_by_band: Dictionary[Band, ArrayMesh] = {}
+
+var _material: ShaderMaterial = MATERIAL.duplicate()
+
+
+static func build(chunk: WildsChunk) -> WildsFarGrass:
+	var grass: WildsFarGrass = WildsFarGrass.new()
+	var heights: Array = Array(chunk.heights)
+	var low: float = heights.min() - CULL_MARGIN
+	var high: float = heights.max() + CULL_MARGIN
+	var bounds: AABB = AABB(
+		Vector3(0.0, low, 0.0), Vector3(WildsChunk.SIZE, high - low, WildsChunk.SIZE)
+	)
+
+	grass.name = "FarGrass"
+	grass._material.set_shader_parameter(
+		&"chunk_heights", _sample_texture(chunk.heights.to_byte_array(), Image.FORMAT_RF)
+	)
+	grass._material.set_shader_parameter(
+		&"chunk_colors", _sample_texture(chunk.colors.to_byte_array(), Image.FORMAT_RGBAF)
+	)
+	grass._material.set_shader_parameter(&"chunk_corner", chunk.area().position)
+	grass._material.set_shader_parameter(&"flower_fields", _field_texture(chunk.area()))
+
+	for band: Band in SHOWN_FROM_TO:
+		grass.add_child(grass._band_node(band, bounds, hash(chunk.coords)))
+
+	return grass
+
+
+## Os pedaços montados daqui em diante têm as flores desta semente e nenhum capim no chão da vila.
+static func open_world(world_seed: int, clearing: WildsClearing) -> void:
+	var rects: Array[Rect2] = []
+	var corners: PackedVector4Array = PackedVector4Array()
+
+	_fields = WildsFlowerFields.new(world_seed)
+
+	if clearing != null:
+		rects = clearing.built_rects()
+
+	for rect in rects:
+		corners.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
+
+	corners.resize(WildsTownEdge.SHADER_RECTS)
+	MATERIAL.set_shader_parameter(&"built_rects", corners)
+	MATERIAL.set_shader_parameter(&"built_rect_count", rects.size())
+
+
+## O capim afunda e queima com o chão de cratera de area; ground null = chão inteiro de novo.
+# ponytail: um pedaço sobre dois chões de cratera só lê um deles; pôr um segundo par de texturas no
+# shader se aparecer capim dentro de uma cratera vista de longe.
+func lay_on_ground(area: Rect2, ground: BlastGround) -> void:
+	_material.set_shader_parameter(&"has_crater", ground != null)
+
+	if ground == null:
+		return
+
+	_material.set_shader_parameter(
+		&"crater_rect", Vector3(area.position.x, area.position.y, area.size.x)
+	)
+
+	for parameter: StringName in [&"height_texture", &"mask_texture"]:
+		_material.set_shader_parameter(
+			parameter, ground.surface_material.get_shader_parameter(parameter)
+		)
+
+
+## Vermelho = tipo de campo (WildsFlowerFields.FieldKind), verde = que parte dos tufos tem flor.
+static func _field_texture(area: Rect2) -> ImageTexture:
+	var bytes: PackedByteArray = PackedByteArray()
+	var spacing: float = area.size.x / (FIELD_SAMPLES - 1)
+
+	for index in FIELD_SAMPLES * FIELD_SAMPLES:
+		@warning_ignore("integer_division")
+		var cell: Vector2 = Vector2(index % FIELD_SAMPLES, index / FIELD_SAMPLES)
+		var spot: Vector2 = area.position + cell * spacing
+
+		bytes.append(_fields.field_kind_at(spot.x, spot.y))
+		bytes.append(roundi(_fields.patch_share_at(spot.x, spot.y) * 255.0))
+
+	return ImageTexture.create_from_image(
+		Image.create_from_data(FIELD_SAMPLES, FIELD_SAMPLES, false, Image.FORMAT_RG8, bytes)
+	)
+
+
+static func _sample_texture(bytes: PackedByteArray, format: Image.Format) -> ImageTexture:
+	var side: int = WildsChunk.SAMPLES_PER_SIDE
+	var image: Image = Image.create_from_data(side, side, false, format, bytes)
+
+	return ImageTexture.create_from_image(image)
+
+
+func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var patches: MultiMesh = MultiMesh.new()
+	var shown: Vector4 = SHOWN_FROM_TO[band]
+
+	patches.transform_format = MultiMesh.TRANSFORM_3D
+	patches.mesh = _patch_mesh(band)
+	patches.instance_count = PATCHES_PER_SIDE * PATCHES_PER_SIDE
+
+	for index in patches.instance_count:
+		@warning_ignore("integer_division")
+		var cell: Vector3 = Vector3(index % PATCHES_PER_SIDE, 0.0, index / PATCHES_PER_SIDE)
+		var quarter: float = float((turns >> (index * 2)) & 3) * PI / 2.0
+		var middle: Vector3 = (cell + Vector3(0.5, 0.0, 0.5)) * PATCH_SIZE
+
+		patches.set_instance_transform(index, Transform3D(Basis(Vector3.UP, quarter), middle))
+
+	node.name = Band.find_key(band)
+	node.multimesh = patches
+	node.material_override = _material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = bounds
+	node.visibility_range_begin = maxf(shown.x - CHUNK_REACH, 0.0)
+	node.visibility_range_end = shown.w + CHUNK_REACH
+	node.set_instance_shader_parameter(&"shown_from_to", shown)
+
+	return node
+
+
+## Canteiro de lâminas espalhadas por igual, centrado no nó: três vértices no pé da lâmina; UV.x é o
+## lado (0 e 1; 0,5 na ponta), UV.y vai do pé à ponta e COLOR.rg é o sorteio dela.
+static func _patch_mesh(band: Band) -> ArrayMesh:
+	var surface: SurfaceTool = SurfaceTool.new()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var per_side: int = roundi(PATCH_SIZE * sqrt(BLADES_PER_SQUARE_METER[band]))
+	var spacing: float = PATCH_SIZE / per_side
+
+	if _patch_by_band.has(band):
+		return _patch_by_band[band]
+
+	random.seed = SEED + band
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for index in per_side * per_side:
+		@warning_ignore("integer_division")
+		var cell: Vector2 = Vector2(index % per_side, index / per_side)
+		var jitter: Vector2 = Vector2(random.randf(), random.randf())
+		var foot: Vector2 = (cell + jitter) * spacing - Vector2.ONE * PATCH_SIZE / 2.0
+
+		surface.set_color(Color(random.randf(), random.randf(), 0.0))
+		surface.set_uv(Vector2(0.0, 0.0))
+		surface.add_vertex(Vector3(foot.x, 0.0, foot.y))
+		surface.set_uv(Vector2(0.5, 1.0))
+		surface.add_vertex(Vector3(foot.x, 0.0, foot.y))
+		surface.set_uv(Vector2(1.0, 0.0))
+		surface.add_vertex(Vector3(foot.x, 0.0, foot.y))
+
+	_patch_by_band[band] = surface.commit()
+
+	return _patch_by_band[band]

@@ -26,7 +26,7 @@ func test_flowers_are_known_colours_and_only_a_few() -> void:
 	random.seed = SEED
 
 	for index in samples:
-		var code: float = grass.flower_at(
+		var code: float = grass.fields.flower_at(
 			random.randf_range(-500.0, 500.0), random.randf_range(-500.0, 500.0), random.randf()
 		)
 

@@ -15,6 +15,8 @@ render_mode cull_disabled, specular_disabled;
 // COLOR.r = 1 marca a cabeça da flor, COLOR.g = 1 o miolo, COLOR.b = 1 o caule, COLOR.a = lâmina.
 // Corte (WildsGrass.cut_along): o tufo cuja raiz cai numa faixa de cut_lines vira toco baixo.
 
+#include "res://art/shaders/blast_wind.gdshaderinc"
+
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
 uniform vec3 root_color : source_color = vec3(0.09, 0.3, 0.07);
@@ -52,6 +54,9 @@ global uniform vec4 grass_pusher;
 const float PUSH_BEND = 0.55;
 const float PUSH_FLATTEN = 0.45;
 const float PUSH_HEIGHT = 1.2;
+// Vento de explosão cheio: quanto a ponta vai para o lado e quanto abaixa.
+const float BLAST_BEND = 0.8;
+const float BLAST_FLATTEN = 0.5;
 // Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
 const int MAX_CUTS = 16;
 const float CUT_STUBBLE = 0.18;
@@ -266,6 +271,10 @@ void vertex() {
 		VERTEX *= shown * (0.65 + draw * 0.6);
 		VERTEX.xz += bend * tip * tip * shown;
 		VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
+
+		vec2 blast = blast_push(root_world.xz);
+
+		VERTEX += vec3(blast.x * BLAST_BEND, -length(blast) * BLAST_FLATTEN, blast.y * BLAST_BEND) * tip * tip * shown;
 
 		if (cut_count > 0) {
 			// Tufo cortado: só o toco fica, sem flor.

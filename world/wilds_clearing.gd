@@ -158,6 +158,15 @@ func is_built(x: float, z: float) -> bool:
 	return _nearest_of(_built_rects, x, z) < WALL_FOOT
 
 
+## Os retângulos sem grama do mundo: o chão das cenas fixas e o pé do muro delas.
+func built_rects() -> Array[Rect2]:
+	var grown: Array[Rect2] = []
+
+	grown.assign(_built_rects.map(func(rect: Rect2) -> Rect2: return rect.grow(WALL_FOOT)))
+
+	return grown
+
+
 func is_area_built(area: Rect2) -> bool:
 	return _is_area_covered(area, _built_rects, WALL_FOOT)
 

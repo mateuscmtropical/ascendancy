@@ -257,7 +257,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar], relief_task: int) 
 	_update_cutouts()
 
 	for coords in _chunks_under(scar.rect):
-		_views[coords].set_cutout_enabled(true)
+		_views[coords].show_scar(scar)
 
 
 ## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão (a altura
@@ -448,14 +448,14 @@ func _sink_collision_under(area: Rect2) -> void:
 func _resink_chunk(view: WildsChunkView) -> void:
 	var rects: Array[Rect2] = []
 	var area: Rect2 = view.chunk.area()
-	var has_cutout: bool = false
+	var over: WildsScar = null
 
 	for scar in _scars.filter(_is_placed):
 		rects.append(scar.rect)
-		has_cutout = has_cutout or area.intersects(scar.rect)
+		over = scar if over == null and area.intersects(scar.rect) else over
 
 	_collision.sink(view, rects, _town())
-	view.set_cutout_enabled(has_cutout)
+	view.show_scar(over)
 
 
 func _chunks_under(area: Rect2) -> Array[Vector2i]:

@@ -15,6 +15,8 @@ var by_name: Dictionary[String, Callable] = {
 	"ground_shadow": _toggle_ground_shadow,
 	"flora_shadow": _toggle_flora_shadow,
 	"flora_shadow_whole": _toggle_flora_shadow_whole,
+	"far_grass": _toggle_far_grass.bind("*"),
+	"far_grass_horizon": _toggle_far_grass.bind("HORIZON"),
 	"flora_view": _toggle_flora_view.bind(0.0),
 	"flora_view_far": _toggle_flora_view.bind(70.0),
 	"mipmap_half": _toggle_mipmap_bias.bind(-0.5),
@@ -142,6 +144,13 @@ func _toggle_flora_shadow(is_on: bool) -> void:
 
 	for caster: MultiMeshInstance3D in thin:
 		caster.visible = not is_on
+
+
+## Tira o capim de longe (WildsFarGrass): todas as faixas ou só a de nome band.
+func _toggle_far_grass(is_on: bool, band: String) -> void:
+	for grass: Node in _streamer.find_children("FarGrass", "", true, false):
+		for view: Node3D in grass.find_children(band, "MultiMeshInstance3D", false, false):
+			view.visible = not is_on
 
 
 ## Plantas de pedaços que começam a mais de from metros do jogador, fora da tela.

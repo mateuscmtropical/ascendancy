@@ -96,7 +96,7 @@ static func _append_tuft(
 	var variety: Vector2 = WildsGrassMesh.pack_flower_variety(
 		random.randf(), random.randf(), random.randf()
 	)
-	var flower: float = GrassCover.flower_code(WildsGrass.DAISY_KIND)
+	var flower: float = GrassCover.flower_code(WildsFlowerFields.DAISY_KIND)
 	var has_flower: float = flower if random.randf() < FLOWER_SHARE else 0.0
 
 	buffer.append_array([size, 0.0, 0.0, spot.x, 0.0, size, 0.0, spot.y, 0.0, 0.0, size, spot.z])

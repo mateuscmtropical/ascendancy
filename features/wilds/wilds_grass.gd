@@ -8,10 +8,6 @@ extends Node3D
 ## na rocha das ladeiras. Flores em manchas de uma cor só (azul, roxa ou vermelha) e margaridas
 ## soltas. Ladrilho sobre um chão de cratera (lay_on_ground) afunda e queima com ele.
 
-## Campos de flores silvestres: manchas grandes de papoulas vermelhas, centáureas azuis, violetas
-## e prados mistos (papoula + centáurea + margarida), além de margaridas esparsas.
-enum FieldKind { POPPY, CORNFLOWER, VIOLET, MIXED }
-
 const SHADER: Shader = preload("res://art/shaders/grass_blades.gdshader")
 const TILE_SIZE: float = 16.0
 const CELLS_PER_TILE: int = int(TILE_SIZE / WildsChunk.CELL)
@@ -27,29 +23,6 @@ const FAR_SCALE: float = 1.75
 ## Alfa da cor do chão (areia de margem) acima do qual não nasce grama, e normal mínima (rocha).
 const SHORE_LIMIT: float = 0.3
 const FLATNESS_LIMIT: float = 0.8
-const DAISY_SHARE: float = 0.018
-## Manchas largas de campos de flores silvestres (~30 a 50 m), não ruído uniforme.
-const PATCH_FREQUENCY: float = 1.0 / 34.0
-const PATCH_THRESHOLD: float = 0.16
-const PATCH_CORE_THRESHOLD: float = 0.44
-const PATCH_MIN_SHARE: float = 0.14
-const PATCH_MAX_SHARE: float = 0.36
-const PATCH_COLOR_FREQUENCY: float = 1.0 / 95.0
-## Códigos de flor (GrassCover.flower_code): 1 margarida, 2 centáurea azul, 3 violeta, 4 papoula.
-const DAISY_KIND: int = 1
-const CORNFLOWER_KIND: int = 2
-const VIOLET_KIND: int = 3
-const POPPY_KIND: int = 4
-## Limiares do ruído de tipo de campo: papoula (~31%), centáurea (~32%), misto (~22%),
-## violeta (~15%).
-const POPPY_FIELD_MAX: float = -0.14
-const CORNFLOWER_FIELD_MAX: float = 0.1
-const MIXED_FIELD_MAX: float = 0.28
-const PURE_FIELD_KINDS: Dictionary[FieldKind, int] = {
-	FieldKind.POPPY: POPPY_KIND,
-	FieldKind.CORNFLOWER: CORNFLOWER_KIND,
-	FieldKind.VIOLET: VIOLET_KIND,
-}
 const TILES_PER_FRAME: int = 1
 const CULL_MARGIN: float = 2.0
 ## Faixas cortadas guardadas (as mais velhas saem) e quanto tempo a relva leva para voltar.
@@ -64,6 +37,8 @@ var streamer: WildsStreamer
 ## muros); null no modo só mundo gerado.
 var clearing: WildsClearing
 var world_seed: int = 0
+## Onde cada flor nasce (feito no _ready com a semente).
+var fields: WildsFlowerFields
 
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _tile_is_near: Dictionary[Vector2i, bool] = {}
@@ -76,8 +51,6 @@ var _blades: ArrayMesh
 var _cut_lines: PackedVector4Array = PackedVector4Array()
 var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
 var _cut_msecs: PackedInt64Array = PackedInt64Array()
-var _patch_noise: FastNoiseLite = FastNoiseLite.new()
-var _color_noise: FastNoiseLite = FastNoiseLite.new()
 var _last_center: Vector2 = Vector2.INF
 var _has_pending: bool = true
 
@@ -92,10 +65,7 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"fade_to", GrassCover.FADE_TO)
 	_tuft = WildsGrassMesh.tuft_mesh()
 	_blades = WildsGrassMesh.blades_mesh()
-	_patch_noise.seed = world_seed
-	_patch_noise.frequency = PATCH_FREQUENCY
-	_color_noise.seed = world_seed + 1
-	_color_noise.frequency = PATCH_COLOR_FREQUENCY
+	fields = WildsFlowerFields.new(world_seed)
 
 
 func _process(_delta: float) -> void:
@@ -129,71 +99,7 @@ static func tile_distance(coords: Vector2i, center: Vector2) -> float:
 
 ## Código de flor da papoula vermelha (GrassCover.flower_code).
 static func poppy_code() -> float:
-	return GrassCover.flower_code(POPPY_KIND)
-
-
-## Tipo de campo de flores silvestres na região (papoula, centáurea, violeta ou prado misto).
-func field_kind_at(x: float, z: float) -> FieldKind:
-	var pick: float = _color_noise.get_noise_2d(x, z)
-
-	if pick < POPPY_FIELD_MAX:
-		return FieldKind.POPPY
-
-	if pick < CORNFLOWER_FIELD_MAX:
-		return FieldKind.CORNFLOWER
-
-	if pick < MIXED_FIELD_MAX:
-		return FieldKind.MIXED
-
-	return FieldKind.VIOLET
-
-
-## Verdadeiro dentro do miolo de uma mancha de flores silvestres (usado pela vista closeup).
-func is_in_flower_patch(x: float, z: float) -> bool:
-	return _patch_noise.get_noise_2d(x, z) > PATCH_THRESHOLD + 0.1
-
-
-## Cor de flor do tufo no ponto: 0 sem flor, senão o código do GrassCover.
-func flower_at(x: float, z: float, draw: float) -> float:
-	var patch: float = _patch_noise.get_noise_2d(x, z)
-	var strength: float
-	var share: float
-	var field_kind: FieldKind
-	var sub_draw: float
-
-	if patch > PATCH_THRESHOLD:
-		strength = smoothstep(PATCH_THRESHOLD, PATCH_CORE_THRESHOLD, patch)
-		share = lerpf(PATCH_MIN_SHARE, PATCH_MAX_SHARE, strength)
-
-		if draw < share:
-			var flower_kind: int
-
-			field_kind = field_kind_at(x, z)
-			sub_draw = draw / maxf(share, 0.001)
-			flower_kind = _flower_kind_in_field(field_kind, sub_draw)
-
-			return GrassCover.flower_code(flower_kind)
-
-	if draw > 1.0 - DAISY_SHARE:
-		return GrassCover.flower_code(DAISY_KIND)
-
-	return 0.0
-
-
-func _flower_kind_in_field(field_kind: FieldKind, sub_draw: float) -> int:
-	if field_kind == FieldKind.MIXED:
-		if sub_draw < 0.42:
-			return POPPY_KIND
-
-		if sub_draw < 0.8:
-			return CORNFLOWER_KIND
-
-		return DAISY_KIND
-
-	if sub_draw > 0.88:
-		return DAISY_KIND
-
-	return PURE_FIELD_KINDS[field_kind]
+	return GrassCover.flower_code(WildsFlowerFields.POPPY_KIND)
 
 
 func tile_count() -> int:
@@ -457,7 +363,7 @@ func _tuft_buffer(
 		if accepts[nearest.y * SAMPLES_PER_TILE + nearest.x] == 0:
 			continue
 
-		var flower: float = flower_at(corner.x + spot.x, corner.y + spot.y, flower_roll)
+		var flower: float = fields.flower_at(corner.x + spot.x, corner.y + spot.y, flower_roll)
 		var offset: int = written * stride
 		var height: float = tuft_scale
 

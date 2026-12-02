@@ -113,7 +113,7 @@ func test_a_tree_charred_by_the_blast_keeps_burning() -> void:
 	breakables.flush_jobs()
 
 	assert_gt(
-		breakables.get_children().filter(_is_tree_fire).size(),
+		breakables.find_children("*", "", true, false).filter(_is_tree_fire).size(),
 		0,
 		"a árvore queimada segue em chamas"
 	)
