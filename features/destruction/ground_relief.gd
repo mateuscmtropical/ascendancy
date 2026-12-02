@@ -8,8 +8,10 @@ var heights: PackedFloat32Array
 var spacing: float
 var samples_per_side: int
 
-## Altura em cada metro inteiro (a grade da colisão do BlastGround), feita na primeira vez.
+## Altura em cada célula da colisão do BlastGround e a mais baixa e a mais alta: feitas na primeira
+## vez.
 var _cell_heights: PackedFloat32Array = PackedFloat32Array()
+var _span: Vector2 = Vector2.INF
 
 
 func _init(grid_heights: PackedFloat32Array, grid_spacing: float, per_side: int) -> void:
@@ -34,10 +36,11 @@ func height_at(meters: Vector2) -> float:
 	)
 
 
-## Alturas nos metros inteiros de um quadrado de cells_per_side por lado (a colisão do
-## BlastGround), guardadas: refazer a colisão a cada cratera só soma o estrago por cima.
+## Alturas a cada cell_size metros de um quadrado de cells_per_side por lado, medidas em cell_size
+## (a colisão do BlastGround é esticada por igual), guardadas: refazer a colisão a cada cratera só
+## soma o estrago por cima.
 @warning_ignore("integer_division")
-func cell_heights(cells_per_side: int) -> PackedFloat32Array:
+func cell_heights(cells_per_side: int, cell_size: float = 1.0) -> PackedFloat32Array:
 	if _cell_heights.size() == cells_per_side * cells_per_side:
 		return _cell_heights
 
@@ -46,7 +49,7 @@ func cell_heights(cells_per_side: int) -> PackedFloat32Array:
 	for cell_index in _cell_heights.size():
 		var cell: Vector2 = Vector2(cell_index % cells_per_side, cell_index / cells_per_side)
 
-		_cell_heights[cell_index] = height_at(cell)
+		_cell_heights[cell_index] = height_at(cell * cell_size) / cell_size
 
 	return _cell_heights
 
@@ -55,12 +58,17 @@ func cell_heights(cells_per_side: int) -> PackedFloat32Array:
 func span() -> Vector2:
 	var lowest_and_highest: Vector2 = Vector2.ZERO
 
+	if _span.is_finite():
+		return _span
+
 	for height in heights:
 		lowest_and_highest = Vector2(
 			minf(lowest_and_highest.x, height), maxf(lowest_and_highest.y, height)
 		)
 
-	return lowest_and_highest
+	_span = lowest_and_highest
+
+	return _span
 
 
 func texture() -> ImageTexture:

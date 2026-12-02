@@ -17,7 +17,7 @@ const HOLD_SECONDS: float = 14.0
 ## Com as nuvens fechadas até aqui começa a chover e, depois, a relampejar.
 const RAIN_FROM: float = 0.3
 const BOLTS_FROM: float = 0.45
-const BOLT_GAP_SECONDS: Vector2 = Vector2(0.5, 2.6)
+const BOLT_GAP_SECONDS: Vector2 = Vector2(0.3, 1.5)
 const FLASH_SECONDS: float = 0.5
 ## Som do raio: estala até NEAR_THUNDER metros; mais longe só o ronco, atrasado pela distância.
 const SOUND_SPEED: float = 340.0
@@ -39,6 +39,8 @@ const NEAR_THUNDER_SOUND: AudioStream = preload("res://art/audio/storm/thunder_n
 const FAR_THUNDER_SOUND: AudioStream = preload("res://art/audio/storm/thunder_far.tres")
 
 var day_night: DayNightCycle
+## Os raios que caem no chão e nas árvores perto de quem joga; sem eles todos ficam ao longe.
+var strikes: LightningStrikes
 ## 0 céu aberto, 1 temporal fechado.
 var amount: float = 0.0
 
@@ -79,7 +81,7 @@ func _process(delta: float) -> void:
 	if camera != null:
 		_shelter(camera, delta)
 		_rain.fall(rain_share(amount) * _openness)
-		_count_down_bolt(camera.global_position, delta)
+		_count_down_bolt(camera, delta)
 
 	_fade_loops()
 	_send()
@@ -185,19 +187,25 @@ func _has_roof_over(spot: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _count_down_bolt(viewer: Vector3, delta: float) -> void:
+func _count_down_bolt(camera: Camera3D, delta: float) -> void:
 	_bolt_wait -= delta * inverse_lerp(BOLTS_FROM, 1.0, amount)
 
 	if amount < BOLTS_FROM or _bolt_wait > 0.0:
 		return
 
 	_bolt_wait = _random.randf_range(BOLT_GAP_SECONDS.x, BOLT_GAP_SECONDS.y)
-	_strike(viewer)
+	_strike(camera.global_position, atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
 
 
-func _strike(viewer: Vector3) -> void:
-	var foot: Vector3 = _bolts.strike(viewer)
+func _strike(viewer: Vector3, heading: float) -> void:
+	var landing: Vector3 = strikes.pick(viewer, heading) if strikes != null else Vector3.INF
+	var foot: Vector3 = landing if landing.is_finite() else _bolts.far_spot(viewer, heading)
 	var distance: float = Vector2(foot.x - viewer.x, foot.z - viewer.z).length()
+
+	_bolts.strike(foot)
+
+	if landing.is_finite():
+		strikes.land(landing)
 
 	_flash = 1.0
 	_flash_direction = (foot + Vector3.UP * StormBolts.CLOUD_HEIGHT - viewer).normalized()

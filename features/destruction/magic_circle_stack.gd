@@ -17,8 +17,8 @@ const LAYOUT: PackedVector3Array = [
 	Vector3(0.0, 0.8, 1.0),
 	Vector3(0.06, 0.5, -1.0),
 	Vector3(0.35, 0.3, 1.0),
-	Vector3(0.75, 1.25, -1.0),
-	Vector3(1.0, 0.6, 1.0),
+	Vector3(0.5, 1.25, -1.0),
+	Vector3(0.72, 0.6, 1.0),
 ]
 ## O círculo do céu acende cada vez mais com a carga (beacon no shader): tem de ler de longe contra
 ## o céu já tingido de magenta (SpellGrade).

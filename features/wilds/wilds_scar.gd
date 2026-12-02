@@ -10,9 +10,16 @@ signal healed(scar: WildsScar)
 
 const SURFACE_SHADER: Shader = preload("res://art/shaders/wilds_scar.gdshader")
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
-## Uma grade só para todo chão de cratera do mundo gerado: dois chões vizinhos juntam o estrago
-## sem reamostrar (BlastGround.adopt_damage).
-const VERTICES_PER_METER: int = 2
+## Duas grades, uma múltipla da outra (dois chões vizinhos juntam o estrago, adopt_damage): a fina
+## até FINE_SIDE metros de lado e a larga nas crateras enormes, com a célula do fogo maior também. O
+## trabalho por explosão fica o mesmo.
+# ponytail: golpe pequeno dentro de uma cratera enorme sai nessa grade larga; pôr um chão fino por
+# cima do largo se isso aparecer.
+const VERTICES_PER_METER: float = 2.0
+const WIDE_VERTICES_PER_METER: float = 0.5
+const FIRE_CELL: float = 1.0
+const WIDE_FIRE_CELL: float = 4.0
+const FINE_SIDE: float = 128.0
 const CELL: float = WildsChunk.CELL
 
 var rect: Rect2
@@ -32,29 +39,41 @@ var _is_flora_dirty: bool = false
 ## dos pedaços carregados; null se falta algum pedaço embaixo.
 static func create(area: Rect2, views: Dictionary[Vector2i, WildsChunkView]) -> WildsScar:
 	var per_side: int = roundi(area.size.x / CELL) + 1
+	var first: Vector2i = WildsChunk.coords_of(area.position.x, area.position.y)
+	var last: Vector2i = WildsChunk.coords_of(area.end.x, area.end.y)
+	var chunks: Array[WildsChunk] = _chunks_between(first, last, views)
+	var corner: Vector2 = (area.position - Vector2(first) * WildsChunk.SIZE) / CELL
 	var heights: PackedFloat32Array = PackedFloat32Array()
-	var colors: Image = Image.create(per_side, per_side, false, Image.FORMAT_RGBA8)
+	var colors: PackedColorArray = PackedColorArray()
+	var columns: int = last.x - first.x + 1
+	var base_colors: Image
 	var scar: WildsScar
 
-	heights.resize(per_side * per_side)
+	if chunks.is_empty():
+		return null
 
-	for sample in per_side * per_side:
+	# Uma fatia de linha de cada pedaço por vez: numa cratera cheia são 33 mil amostras.
+	for strip in per_side * columns:
 		@warning_ignore("integer_division")
-		var grid: Vector2i = Vector2i(sample % per_side, sample / per_side)
-		var world: Vector2 = area.position + Vector2(grid) * CELL
-		var view: WildsChunkView = views.get(WildsChunk.coords_of(world.x, world.y))
-		var vertex: int
+		var row: int = roundi(corner.y) + strip / columns
+		var column: int = strip % columns
+		@warning_ignore("integer_division")
+		var chunk: WildsChunk = chunks[row / WildsChunk.CELLS_PER_SIDE * columns + column]
+		var line: int = row % WildsChunk.CELLS_PER_SIDE * WildsChunk.SAMPLES_PER_SIDE
+		var start: int = roundi(corner.x) - column * WildsChunk.CELLS_PER_SIDE
+		var from: int = line + maxi(start, 0)
+		var to: int = line + mini(start + per_side, WildsChunk.CELLS_PER_SIDE)
 
-		if view == null:
-			return null
+		heights.append_array(chunk.heights.slice(from, to))
+		colors.append_array(chunk.colors.slice(from, to))
 
-		vertex = _vertex_index(view.chunk, world)
-		heights[sample] = view.chunk.heights[vertex]
-		colors.set_pixelv(grid, view.chunk.colors[vertex])
-
+	base_colors = Image.create_from_data(
+		per_side, per_side, false, Image.FORMAT_RGBAF, colors.to_byte_array()
+	)
+	base_colors.convert(Image.FORMAT_RGBA8)
 	scar = WildsScar.new()
 	scar._views = views
-	scar._lay_out(area, heights, colors)
+	scar._lay_out(area, heights, base_colors)
 
 	return scar
 
@@ -64,6 +83,7 @@ static func for_prewarm() -> WildsScar:
 	var scar: WildsScar = WildsScar.new()
 	var colors: Image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
 
+	FireLook.for_cell_size(WIDE_FIRE_CELL)
 	scar._lay_out(Rect2(0.0, 0.0, CELL, CELL), PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), colors)
 
 	return scar
@@ -148,6 +168,7 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	var per_side: int = colors.get_width()
 	var center: Vector2 = area.get_center()
 	var material: ShaderMaterial = ground.surface_material
+	var is_fine: bool = area.size.x <= FINE_SIDE
 
 	for sample in heights.size():
 		heights[sample] -= lowest
@@ -156,7 +177,8 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	name = "Scar_%d_%d" % [roundi(center.x), roundi(center.y)]
 	position = Vector3(center.x, lowest, center.y)
 	ground.size = area.size.x
-	ground.vertices_per_meter = VERTICES_PER_METER
+	ground.vertices_per_meter = VERTICES_PER_METER if is_fine else WIDE_VERTICES_PER_METER
+	fire.cell_size = FIRE_CELL if is_fine else WIDE_FIRE_CELL
 	ground.has_grass = false
 	ground.relief = GroundRelief.new(heights, CELL, per_side)
 	material.shader = SURFACE_SHADER
@@ -168,7 +190,7 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 
 func _burn_flora_near(world_point: Vector3) -> void:
 	for coords in _flora_by_chunk:
-		_flora_by_chunk[coords].burn_near(ground, world_point)
+		_flora_by_chunk[coords].burn_near(ground, world_point, fire.cell_size)
 
 
 ## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.
@@ -185,10 +207,20 @@ func _on_ground_healed() -> void:
 	healed.emit(self)
 
 
-## Vértice do pedaço no ponto (x, z do mundo) da grade de 2 m.
-static func _vertex_index(chunk: WildsChunk, world: Vector2) -> int:
-	var local: Vector2i = Vector2i(
-		((world - Vector2(chunk.coords) * WildsChunk.SIZE) / CELL).round()
-	)
+## Os pedaços de first a last, linha por linha; vazio se falta algum.
+static func _chunks_between(
+	first: Vector2i, last: Vector2i, views: Dictionary[Vector2i, WildsChunkView]
+) -> Array[WildsChunk]:
+	var span: Vector2i = last - first + Vector2i.ONE
+	var chunks: Array[WildsChunk] = []
 
-	return local.y * WildsChunk.SAMPLES_PER_SIDE + local.x
+	for offset in span.x * span.y:
+		@warning_ignore("integer_division")
+		var step: Vector2i = Vector2i(offset % span.x, offset / span.x)
+
+		if not views.has(first + step):
+			return []
+
+		chunks.append(views[first + step].chunk)
+
+	return chunks

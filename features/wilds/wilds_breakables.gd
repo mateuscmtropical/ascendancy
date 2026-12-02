@@ -103,11 +103,11 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
 ## pé em cima dela: a árvore vira tronco preto em chamas, a moita some (verde em chão preto, não).
-func burn_at(world_point: Vector3) -> void:
-	var flames: Impact = Impact.new(world_point, Vector3.DOWN, SPREAD_BURN_REACH, 0.0)
-
-	var hit: WildsFloraHit = WildsFloraHit.new(flames, SPREAD_BURN_REACH)
-	var area: Rect2 = _reach_area(flames, SPREAD_BURN_REACH)
+func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
+	var reach: float = SPREAD_BURN_REACH * fire_cell
+	var flames: Impact = Impact.new(world_point, Vector3.DOWN, reach, 0.0)
+	var hit: WildsFloraHit = WildsFloraHit.new(flames, reach)
+	var area: Rect2 = _reach_area(flames, reach)
 
 	for view in streamer.views_in(area):
 		_jobs.push(_burn_plants.bind(view, hit, area))
@@ -124,6 +124,21 @@ func _queue_hit(hit: WildsFloraHit, reach: float) -> void:
 	# Vai duas vezes para o fim da fila: depois dos pedaços e depois das espécies que eles puserem.
 	_jobs.push(_jobs.push.bind(_break_outward.bind(hit)))
 	set_process(true)
+
+
+## O pé da árvore em pé mais alta até uns reach metros de point; Vector3.INF se não há nenhuma.
+func tallest_tree_near(point: Vector3, reach: float) -> Vector3:
+	var area: Rect2 = Rect2(point.x, point.z, 0.0, 0.0).grow(reach)
+	var trees: Array[Vector4] = []
+	var tallest: Vector4 = Vector4(INF, INF, INF, 0.0)
+
+	for view in streamer.views_in(area):
+		trees.append_array(_standing_trees(view.content(), area))
+
+	for tree in trees:
+		tallest = tree if tree.w > tallest.w else tallest
+
+	return Vector3(tallest.x, tallest.y, tallest.z)
 
 
 ## Faz agora o estrago que ainda estava na fila (teste e medida).
@@ -183,14 +198,42 @@ func _burn_plants(view: WildsChunkView, hit: WildsFloraHit, area: Rect2) -> void
 	if chunk == null:
 		return
 
+	for plant in _index_of(chunk).plants_near(area):
+		var placed: Vector3 = _world_transform(content, plant.x, plant.y).origin
+
+		if hit.reaches(Vector2(placed.x, placed.z), hit.impact.radius):
+			_hit_plant(content, plant.x, plant.y, hit)
+
+
+func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
 	if not _index_by_chunk.has(chunk.coords):
 		_index_by_chunk[chunk.coords] = WildsFloraIndex.new(chunk)
 
-	for plant in _index_by_chunk[chunk.coords].plants_near(area):
-		var placed: Vector3 = _world_transform(content, plant.x, plant.y).origin
+	return _index_by_chunk[chunk.coords]
 
-		if hit.reaches(Vector2(placed.x, placed.z), SPREAD_BURN_REACH):
-			_hit_plant(content, plant.x, plant.y, hit)
+
+## Pé (x, y, z do mundo) e altura (w) de cada árvore inteira do pedaço dentro de area.
+func _standing_trees(content: WildsChunkContent, area: Rect2) -> Array[Vector4]:
+	var chunk: WildsChunk = content.chunk() if content else null
+	var plants: Array[Vector2i] = []
+	var trees: Array[Vector4] = []
+
+	if chunk != null:
+		plants = _index_of(chunk).plants_near(area)
+
+	for plant in plants:
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(plant.x)
+		var is_tree: bool = WildsFloraBreaker.sort_of(kind) == WildsFloraBreaker.Sort.TREE
+		var placed: Transform3D = _world_transform(content, plant.x, plant.y)
+		var foot: Vector3 = placed.origin
+
+		if not is_tree or not area.has_point(Vector2(foot.x, foot.z)):
+			continue
+
+		if not damage_of(chunk.coords).has(plant):
+			trees.append(Vector4(foot.x, foot.y, foot.z, WildsFloraDebris.height_of(kind, placed)))
+
+	return trees
 
 
 ## Junta em hit o que ele alcança desta espécie, por anel (o miúdo do anel vai numa tarefa só).
@@ -219,7 +262,7 @@ func _hit_group(view: WildsChunkView, key: int, hit: WildsFloraHit, reach: float
 			hit.add_job(hit.ring_of(spot), _hit_plants.bind(view, key, [index], hit))
 
 	for ring in low_by_ring:
-		hit.add_job(ring, _hit_plants.bind(view, key, low_by_ring[ring], hit))
+		hit.add_low_job(ring, _hit_plants.bind(view, key, low_by_ring[ring], hit))
 
 
 func _hit_plants(view: WildsChunkView, key: int, indices: Array, hit: WildsFloraHit) -> void:

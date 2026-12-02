@@ -5,7 +5,9 @@ extends GutTest
 ## lendo o estrago e nada perto do chão de uma cena fixa (cidade do hub).
 
 const WORLD_SEED: int = 4242
-const FIREBALL: float = ExplosionEffect.WEAK_RADIUS
+const FIREBALL: float = 3.0
+## A maior que cabe nos pedaços que load_around põe na hora, e ainda na grade fina.
+const BIG_FIREBALL: float = 34.0
 const EDGE_TOLERANCE: float = 0.001
 const SLOT: float = 30.0
 const EDGE_SHARES: PackedFloat32Array = [0.0, 0.13, 0.5, 0.77, 1.0]
@@ -27,8 +29,8 @@ func before_each() -> void:
 
 func test_area_covers_the_fire_reach_on_the_chunk_grid() -> void:
 	var center: Vector3 = Vector3(13.3, 0.0, -7.9)
-	var area: Rect2 = WildsScars.area_for(center, FIREBALL)
-	var reach: float = FIREBALL * ExplosionSpell.FIRE_SHARE + WildsScars.FIRE_MARGIN
+	var area: Rect2 = WildsScarArea.covering(center, FIREBALL)
+	var reach: float = FIREBALL * ExplosionSpell.FIRE_SHARE + WildsScarArea.FIRE_MARGIN
 
 	assert_eq(area.size.x, area.size.y, "quadrado")
 	assert_eq(fmod(area.position.x, WildsChunk.CELL), 0.0, "canto na grade dos pedaços")
@@ -174,7 +176,7 @@ func test_the_scar_fire_is_ready_for_the_spell_and_spares_water() -> void:
 
 
 func test_the_fire_waits_for_the_crater_and_reports_when_it_dies() -> void:
-	var fireball: float = ExplosionEffect.STRONG_RADIUS
+	var fireball: float = BIG_FIREBALL
 	var scar: WildsScar
 	var watcher: Dictionary = {"died": false}
 
@@ -199,21 +201,14 @@ func test_the_fire_waits_for_the_crater_and_reports_when_it_dies() -> void:
 
 
 func test_the_open_and_the_blast_run_in_short_steps() -> void:
-	var fireball: float = ExplosionEffect.STRONG_RADIUS
-	var slowest_usec: int = 0
+	var fireball: float = BIG_FIREBALL
 
 	_scars.prepare_blast(_spawn, fireball)
 	_scars.dig_crater(_spawn, fireball * ExplosionSpell.CRATER_SHARE, 1.0)
 	_scars.scorch(_spawn, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
 
-	while not _scars._jobs.is_empty():
-		var started: int = Time.get_ticks_usec()
-
-		_scars._jobs.run(0)
-		slowest_usec = maxi(slowest_usec, Time.get_ticks_usec() - started)
-
 	# Folga para máquina lenta e teste sem otimização: o quadro de verdade é medido no print.
-	assert_lt(slowest_usec, 30000, "nenhuma tarefa da fila passa de alguns ms")
+	assert_lt(_flush_slowest_usec(), 30000, "nenhuma tarefa da fila passa de alguns ms")
 
 
 ## O raio do mundo (WORLD_LAYER, o mesmo do corte e de onde se pisa) bate no fundo da cratera.
@@ -355,6 +350,19 @@ func _hub_blast_at(center: Vector3) -> WildsScars:
 	scars.flush_jobs()
 
 	return scars
+
+
+## Faz a fila inteira, uma tarefa por vez; devolve a mais demorada.
+func _flush_slowest_usec() -> int:
+	var slowest: int = 0
+
+	while not _scars._jobs.is_empty():
+		var started: int = Time.get_ticks_usec()
+
+		_scars._jobs.run(0)
+		slowest = maxi(slowest, Time.get_ticks_usec() - started)
+
+	return slowest
 
 
 func _blast_at(center: Vector3) -> WildsScar:

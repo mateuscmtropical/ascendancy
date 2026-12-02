@@ -8,15 +8,17 @@ uniform vec3 halo_color : source_color = vec3(0.42, 0.55, 1.0);
 uniform float energy = 5.0;
 // O halo é tantas vezes mais largo que o miolo.
 uniform float halo = 7.0;
-// De longe o raio nunca fica mais fino que isto, em fração da distância.
-uniform float thinnest = 0.0016;
+// O raio nunca fica mais fino nem mais grosso que isto, em fração da distância.
+uniform float thinnest = 0.0024;
+uniform float thickest = 0.0055;
 instance uniform float strength = 1.0;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 along = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vec3 toward_camera = CAMERA_POSITION_WORLD - world;
-	float width = max(UV2.x * (1.0 - 0.75 * UV.y), length(toward_camera) * thinnest);
+	float away = length(toward_camera);
+	float width = clamp(UV2.x * (1.0 - 0.75 * UV.y), away * thinnest, away * thickest);
 
 	world += normalize(cross(along, toward_camera)) * (UV.x - 0.5) * width * halo;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;

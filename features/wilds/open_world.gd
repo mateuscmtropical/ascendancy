@@ -25,6 +25,8 @@ var scars: WildsScars = WildsScars.new()
 var life: WorldLife = WorldLife.new()
 var air: AirMotes = AirMotes.new()
 var storm: Storm = Storm.new()
+## Raios da tempestade que caem no chão e nas árvores.
+var strikes: LightningStrikes = LightningStrikes.new()
 
 var _clearing: WildsClearing
 
@@ -45,10 +47,14 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	life.streamer = streamer
 	life.day_night = day_night
 	air.day_night = day_night
+	strikes.streamer = streamer
+	strikes.scars = scars
 	storm.day_night = day_night
+	storm.strikes = strikes
 	_add(scars, "Scars")
 	_add(life, "WorldLife")
 	_add(air, "AirMotes")
+	_add(strikes, "LightningStrikes")
 	_add(storm, "Storm")
 	storm.listen_to(_caster().explosion_spell)
 	see_far(player)

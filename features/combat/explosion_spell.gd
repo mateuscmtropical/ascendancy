@@ -27,11 +27,12 @@ const MIN_CHARGE_SECONDS: float = 0.35
 ## horizonte. A carga cheia não cai mais perto que isso: a bola de fogo inteira e as pedras dela
 ## precisam caber entre o alvo e quem conjura.
 const CAST_DISTANCE: float = 30.0
-const FULL_CAST_DISTANCE: float = 60.0
-const MAX_CAST_DISTANCE: float = 120.0
+const FULL_CAST_DISTANCE: float = 200.0
+## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
+const MAX_CAST_DISTANCE: float = 200.0
 const AIM_PITCH_NEAR: float = -0.1
 const AIM_PITCH_FAR: float = 0.5
-const AIM_PROBE_HEIGHT: float = 30.0
+const AIM_PROBE_HEIGHT: float = 120.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
 const HUSH_SECONDS: float = 0.4
@@ -57,7 +58,7 @@ const CASTER_SAFE_RADIUS: float = 4.0
 ## conjura: na carga cheia a linha de labaredas chega perto dele na tela sem nunca encostar.
 const GRASS_FIRE_FROM: float = 0.6
 const GRASS_FIRE_REACH: float = 1.35
-const GRASS_FIRE_CLEARANCE: float = 10.0
+const GRASS_FIRE_CLEARANCE: float = 26.0
 ## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
 ## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
 ## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
@@ -73,7 +74,7 @@ const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
 const MAX_BOOM_ENERGY: float = 2400.0
 const MAX_BOOM_VOLUME_DB: float = 6.0
-const MAX_BOOM_UNIT_SIZE: float = 120.0
+const MAX_BOOM_UNIT_SIZE: float = 400.0
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
 const FULL_STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike_full.wav")
@@ -231,14 +232,9 @@ func aim_point() -> Vector3:
 	var forward: Vector3 = aim_from.global_basis.z
 	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
 	var spot: Vector3 = global_position + flat * cast_distance()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		spot + Vector3.UP * AIM_PROBE_HEIGHT,
-		spot + Vector3.DOWN * AIM_PROBE_HEIGHT,
-		Destruction.WORLD_LAYER
-	)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
 
-	return hit.get("position", spot)
+	return ground if ground.is_finite() else spot
 
 
 func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:

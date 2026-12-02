@@ -8,16 +8,16 @@ extends Node3D
 const CLOUD_HEIGHT: float = 420.0
 const REACH: Vector2 = Vector2(170.0, 850.0)
 ## O raio cai sobretudo à frente da câmera (abertura em radianos): atrás dela só se vê o clarão.
-const FRONT_SPREAD: float = 1.1
-const FRONT_CHANCE: float = 0.7
+const FRONT_SPREAD: float = 0.7
+const FRONT_CHANCE: float = 0.8
 const VARIANTS: int = 5
-const JOINTS: int = 18
-const SWAY: float = 26.0
-const BRANCHES: int = 5
-const BRANCH_JOINTS: int = 6
-const TRUNK_WIDTH: float = 3.4
-const BRANCH_WIDTH: float = 1.5
-const SECONDS: float = 0.42
+const JOINTS: int = 110
+const SWAY: float = 4.2
+const BRANCHES: int = 8
+const BRANCH_JOINTS: int = 26
+const TRUNK_WIDTH: float = 5.5
+const BRANCH_WIDTH: float = 2.4
+const SECONDS: float = 0.6
 const MATERIAL: ShaderMaterial = preload("res://art/materials/storm_bolt.tres")
 const SEED: int = 31
 
@@ -32,21 +32,21 @@ func _ready() -> void:
 		_meshes.append(_bolt_mesh())
 
 
-## Um raio cai em volta de viewer; devolve o pé dele (na altura de viewer).
-func strike(viewer: Vector3) -> Vector3:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var heading: float = _random.randf_range(-PI, PI)
+## Onde cai um raio ao longe, em volta de viewer olhando para heading (radianos), na altura dele.
+func far_spot(viewer: Vector3, heading: float) -> Vector3:
+	var turn: float = _random.randf_range(-PI, PI)
 	var distance: float = sqrt(_random.randf()) * (REACH.y - REACH.x) + REACH.x
+
+	if _random.randf() < FRONT_CHANCE:
+		turn = heading + _random.randf_range(-FRONT_SPREAD, FRONT_SPREAD)
+
+	return viewer + Vector3(sin(turn), 0.0, cos(turn)) * distance
+
+
+## Acende um raio da nuvem até foot.
+func strike(foot: Vector3) -> void:
 	var bolt: MeshInstance3D = MeshInstance3D.new()
-	var foot: Vector3
 
-	if camera != null and _random.randf() < FRONT_CHANCE:
-		heading = (
-			atan2(-camera.global_basis.z.x, -camera.global_basis.z.z)
-			+ _random.randf_range(-FRONT_SPREAD, FRONT_SPREAD)
-		)
-
-	foot = viewer + Vector3(sin(heading), 0.0, cos(heading)) * distance
 	bolt.mesh = _meshes[_random.randi() % VARIANTS]
 	bolt.material_override = MATERIAL
 	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -54,8 +54,6 @@ func strike(viewer: Vector3) -> Vector3:
 	bolt.global_position = foot
 	bolt.rotation.y = _random.randf_range(-PI, PI)
 	_flicker(bolt)
-
-	return foot
 
 
 ## Acende, pisca e apaga; o nó some no fim.
@@ -81,7 +79,7 @@ func _bolt_mesh() -> ArrayMesh:
 	_add_ribbon(surface, trunk, TRUNK_WIDTH)
 
 	for branch in BRANCHES:
-		var start: Vector3 = trunk[_random.randi_range(3, JOINTS - 5)]
+		var start: Vector3 = trunk[_random.randi_range(JOINTS / 6, JOINTS * 3 / 4)]
 		var away: Vector3 = Vector3(
 			_random.randf_range(-1.0, 1.0),
 			_random.randf_range(-1.2, -0.5),
@@ -91,25 +89,27 @@ func _bolt_mesh() -> ArrayMesh:
 
 		_add_ribbon(
 			surface,
-			_zigzag(start, away.normalized() * length, BRANCH_JOINTS, SWAY * 0.4),
+			_zigzag(start, away.normalized() * length, BRANCH_JOINTS, SWAY * 0.7),
 			BRANCH_WIDTH
 		)
 
 	return surface.commit()
 
 
-## Pontos de start até start + span, cada um desviado para o lado; as duas pontas ficam no lugar.
+## Pontos de start até start + span num passeio ao acaso preso nas duas pontas: treme de perto e
+## serpenteia de longe. sway é o tamanho de cada passo para o lado.
 func _zigzag(start: Vector3, span: Vector3, joints: int, sway: float) -> PackedVector3Array:
 	var points: PackedVector3Array = PackedVector3Array()
+	var drift: Vector3 = Vector3.ZERO
 
 	for joint in joints:
-		var share: float = float(joint) / (joints - 1)
-		var loose: float = sin(share * PI) * 0.7 + 0.3 * float(joint > 0 and joint < joints - 1)
-		var shift: Vector3 = Vector3(
-			_random.randf_range(-sway, sway), 0.0, _random.randf_range(-sway, sway)
-		)
+		points.append(start + span * joint / (joints - 1) + drift)
+		drift += Vector3(_random.randf_range(-sway, sway), 0.0, _random.randf_range(-sway, sway))
 
-		points.append(start + span * share + shift * loose)
+	drift = points[-1] - (start + span)
+
+	for joint in joints:
+		points[joint] -= drift * joint / (joints - 1)
 
 	return points
 

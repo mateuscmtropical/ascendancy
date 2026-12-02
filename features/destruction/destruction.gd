@@ -68,7 +68,7 @@ const MAX_QUERY_RESULTS: int = 512
 ## Câmeras que tremem com as explosões (método shake(0 a 1)).
 const SHAKE_GROUP: StringName = &"camera_shake"
 ## Até onde uma explosão cheia ainda treme a câmera, e a velocidade com que o tranco chega.
-const SHAKE_REACH: float = 160.0
+const SHAKE_REACH: float = 620.0
 const SHAKE_SPEED: float = 340.0
 const REGROW_SECONDS: float = 60.0
 const RESTORABLE_GROUP: StringName = &"restorable"
@@ -131,7 +131,7 @@ static func find_pieces_in_reach(impact: Impact, world: World3D) -> Array[Breaka
 ## tranco chega atrasado pela distância como o som.
 static func shake_cameras(origin: Vector3, energy: float, context: Node) -> void:
 	var loudness: float = loudness_of(energy)
-	var reach: float = SHAKE_REACH * loudness
+	var reach: float = SHAKE_REACH * loudness ** 3.0
 
 	for camera in context.get_tree().get_nodes_in_group(SHAKE_GROUP):
 		var distance: float = (camera as Node3D).global_position.distance_to(origin)
@@ -159,6 +159,25 @@ static func release_unsupported(center: Vector3, radius: float, context: Node3D)
 	for piece in find_pieces_in_reach(reach, world):
 		if not piece.is_loose and not piece.rests_on_frozen_piece(world):
 			piece.break_free()
+
+
+## Chão embaixo de spot (até probe metros acima e abaixo): o que tem colisão ali ou, longe de quem
+## joga, onde os pedaços do mundo não têm, a altura dada pelo chão do grupo `blast_ground`. Sem
+## chão, um ponto infinito.
+static func ground_under(spot: Vector3, probe: float, context: Node3D) -> Vector3:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		spot + Vector3.UP * probe, spot + Vector3.DOWN * probe, WORLD_LAYER
+	)
+	var hit: Dictionary = context.get_world_3d().direct_space_state.intersect_ray(query)
+
+	if not hit.is_empty():
+		return hit.position
+
+	for ground in context.get_tree().get_nodes_in_group(&"blast_ground"):
+		if ground.covers(spot):
+			return Vector3(spot.x, ground.height_at(spot), spot.z)
+
+	return Vector3.INF
 
 
 ## 0 a 1: onde a energia cai entre um soco fraco e uma magia cheia (escala de ouvido, logarítmica).

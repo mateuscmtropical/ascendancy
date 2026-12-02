@@ -12,8 +12,10 @@ extends Node3D
 const WEAK_ENERGY: float = 300.0
 const STRONG_ENERGY: float = 3000.0
 ## Raio de jogo da explosão (cratera, fogo e fuligem são frações dele), em metros.
-const WEAK_RADIUS: float = 3.0
-const STRONG_RADIUS: float = 34.0
+const WEAK_RADIUS: float = 12.0
+const STRONG_RADIUS: float = 136.0
+## Raio da explosão para o qual o tamanho das faíscas da cena foi feito.
+const EMBERS_RADIUS: float = 3.0
 ## As faíscas da explosão forte duram este tanto a mais.
 const WEAK_PACE: float = 0.8
 const STRONG_PACE: float = 1.3
@@ -36,11 +38,11 @@ const FLASH_SPREAD: float = 8.0
 const BLAST_SECONDS: float = 1.3
 ## Raio de lava do play_strike: desce desta altura (metros), com meia largura de fraco a cheio;
 ## depois do estouro fica aceso STRIKE_HOLD_SECONDS e apaga em STRIKE_FADE_SECONDS.
-const STRIKE_HEIGHT: float = 320.0
-const WEAK_STRIKE_WIDTH: float = 1.2
-const STRIKE_WIDTH: float = 4.5
+const STRIKE_HEIGHT: float = 900.0
+const WEAK_STRIKE_WIDTH: float = 3.0
+const STRIKE_WIDTH: float = 16.0
 const STRIKE_LIGHT_ENERGY: float = 12.0
-const STRIKE_LIGHT_RANGE: float = 40.0
+const STRIKE_LIGHT_RANGE: float = 160.0
 const STRIKE_HOLD_SECONDS: float = 0.25
 ## O raio chega ao chão nesta fração do tempo de queda e fica plantado até o estouro.
 const STRIKE_LAND_SHARE: float = 0.6
@@ -51,14 +53,14 @@ const WHITE_HOT_FROM: float = 0.5
 const WHITE_HOT_WIDTH_SHARE: float = 0.3
 ## Anel branco aceso no chão do alvo quando o raio branco toca: abre de STRIKE_RING_FROM a
 ## STRIKE_RING_TO metros de raio até o estouro e apaga em STRIKE_RING_FADE_SECONDS depois dele.
-const STRIKE_RING_FROM: float = 6.0
-const STRIKE_RING_TO: float = 10.0
+const STRIKE_RING_FROM: float = 22.0
+const STRIKE_RING_TO: float = 38.0
 const STRIKE_RING_FADE_SECONDS: float = 0.1
 
 ## Escala da pilha de círculos com a carga cheia, em metros (MagicCircleStack.LAYOUT é medido
-## nela): o círculo do chão fica com 16 m de raio em volta do alvo e o do céu, a 15 m de altura,
-## com 25 m, enquadrado pela câmera de trás do ombro com o alvo a ~60 m.
-@export var charge_radius: float = 20.0
+## nela): o círculo do chão fica com 64 m de raio em volta do alvo e o do céu, a 40 m de altura,
+## com 100 m, tomando metade da largura da câmera de trás do ombro com o alvo a 200 m.
+@export var charge_radius: float = 80.0
 
 var _charge_tween: Tween
 var _has_blasted: bool = false
@@ -247,11 +249,11 @@ func _end_charge() -> void:
 
 
 ## A escala do nó leva junto o ponto de emissão e a velocidade, mas não o tamanho da partícula
-## nem o freio: cada explosão leva a sua cópia do processo, com o tamanho (feito para a explosão
-## fraca) e o freio (em raios por segundo) crescendo junto com o raio.
+## nem o freio: cada explosão leva a sua cópia do processo, com o tamanho (feito para
+## EMBERS_RADIUS) e o freio (em raios por segundo) crescendo junto com o raio.
 func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 	var process: ParticleProcessMaterial = burst.process_material.duplicate()
-	var growth: float = radius / WEAK_RADIUS
+	var growth: float = radius / EMBERS_RADIUS
 
 	process.scale_min *= growth
 	process.scale_max *= growth

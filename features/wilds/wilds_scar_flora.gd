@@ -10,7 +10,7 @@ extends RefCounted
 const HIDDEN_BURN: float = 0.08
 ## Lado das caixas em que as plantas ficam separadas, para o fogo achar só as de perto.
 const BIN_SIZE: float = 2.0
-## Alcance da queima de uma célula de fogo (FireGrid: 0,9 da célula de 1 m) mais a folga do ruído.
+## Alcance da queima de uma célula de fogo (FireGrid: 0,9 dela) com a folga do ruído, em células.
 const NEAR_REACH: float = 1.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const ORIGIN_X: int = 3
@@ -61,9 +61,10 @@ func conform_part(ground: BlastGround, part: Vector2i) -> void:
 
 ## Esconde as plantas que queimam perto do ponto (uma célula de fogo que pegou) onde o chão
 ## queimou; o fogo não mexe na altura, então as outras ficam como estão.
-func burn_near(ground: BlastGround, world_point: Vector3) -> void:
-	var first: Vector2i = _bin_of(world_point - Vector3.ONE * NEAR_REACH)
-	var last: Vector2i = _bin_of(world_point + Vector3.ONE * NEAR_REACH)
+func burn_near(ground: BlastGround, world_point: Vector3, fire_cell: float) -> void:
+	var reach: Vector3 = Vector3.ONE * NEAR_REACH * fire_cell
+	var first: Vector2i = _bin_of(world_point - reach)
+	var last: Vector2i = _bin_of(world_point + reach)
 	var span: Vector2i = last - first + Vector2i.ONE
 
 	for offset in span.x * span.y:

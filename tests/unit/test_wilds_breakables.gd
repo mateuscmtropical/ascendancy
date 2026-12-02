@@ -41,6 +41,38 @@ func test_a_strong_hit_snaps_a_tree_leaving_a_stump_and_a_falling_top() -> void:
 	assert_true(_loose_pieces()[0].is_loose)
 
 
+## Na explosão cheia 38 mil plantinhas na frente da fila deixavam as árvores caindo 8 s depois.
+func test_what_stands_breaks_before_the_grass() -> void:
+	var hit: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(Vector3.ZERO, Vector3.DOWN, 4.0, 900.0), 0.0
+	)
+	var order: Array[String] = []
+
+	hit.add_low_job(0, order.append.bind("relva"))
+	hit.add_job(9, order.append.bind("longe"))
+	hit.add_job(1, order.append.bind("perto"))
+
+	for job in hit.jobs_outward():
+		job.call()
+
+	assert_eq(order, ["perto", "longe", "relva"] as Array[String])
+
+
+func test_the_job_queue_keeps_its_order_and_takes_jobs_from_jobs() -> void:
+	var jobs: FrameJobs = FrameJobs.new()
+	var done: Array[int] = []
+
+	jobs.push(done.append.bind(1))
+	jobs.push(jobs.push.bind(done.append.bind(3)))
+	jobs.push(done.append.bind(2))
+	jobs.run(0)
+	assert_eq(done, [1] as Array[int], "sem orçamento faz só uma")
+
+	jobs.flush()
+	assert_eq(done, [1, 2, 3] as Array[int])
+	assert_true(jobs.is_empty())
+
+
 func test_a_hit_with_every_kind_ready_and_nothing_in_reach_goes_idle() -> void:
 	var far_away: Vector3 = Vector3(100000.0, 0.0, 100000.0)
 
@@ -203,7 +235,8 @@ func test_a_blast_breaks_at_most_one_standing_plant_per_job() -> void:
 	assert_eq(most_at_once, 1)
 
 
-## Como a onda de um estouro de verdade: o que está perto do centro quebra antes do que está longe.
+## Como a onda de um estouro de verdade: o que está em pé perto do centro quebra antes do que está
+## longe (a relva vem depois, na mesma ordem).
 func test_a_blast_breaks_from_its_center_outward() -> void:
 	var center: Vector3 = _spot(_plant_of(WildsFloraBreaker.Sort.TREE))
 	var blast: Impact = Impact.new(center, Vector3.DOWN, 40.0, STRONG * 4.0)
@@ -213,10 +246,10 @@ func test_a_blast_breaks_from_its_center_outward() -> void:
 
 	_breakables._queue_hit(hit, blast.radius)
 
-	while _breakables._jobs._jobs[0].get_method() != &"_hit_plants":
+	while _breakables._jobs._jobs[_breakables._jobs._next].get_method() != &"_hit_plants":
 		_breakables._jobs.run(0)
 
-	for job in _breakables._jobs._jobs:
+	for job in _breakables._jobs._jobs.slice(_breakables._jobs._next).filter(_is_standing_job):
 		rings.append(_ring_of_job(job, hit))
 
 	for index in range(1, rings.size()):
@@ -397,3 +430,9 @@ func _plant_count(chunk: WildsChunk) -> int:
 		floats += chunk.flora[key].size()
 
 	return floats / WildsChunk.TRANSFORM_FLOATS
+
+
+func _is_standing_job(job: Callable) -> bool:
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(job.get_bound_arguments()[1])
+
+	return WildsFloraBreaker.sort_of(kind) != WildsFloraBreaker.Sort.LOW

@@ -83,10 +83,24 @@ func test_a_closed_storm_throws_bolts_and_they_go_away() -> void:
 		most_bolts = maxi(most_bolts, _storm._bolts.get_child_count())
 
 	assert_gt(most_bolts, 2)
+	_storm.set_process(false)
 
 	await wait_seconds(StormBolts.SECONDS + 0.3)
 
 	assert_eq(_storm._bolts.get_child_count(), 0, "raio nenhum fica aceso")
+
+
+## De perto o raio era uma barra branca de 5 m de largura feita de três retas.
+func test_a_bolt_is_jagged_up_close_and_ends_where_it_strikes() -> void:
+	var start: Vector3 = Vector3.UP * StormBolts.CLOUD_HEIGHT
+	var points: PackedVector3Array = _storm._bolts._zigzag(
+		start, -start, StormBolts.JOINTS, StormBolts.SWAY
+	)
+
+	assert_almost_eq(points[0], start, Vector3.ONE * 0.01)
+	assert_almost_eq(points[-1], Vector3.ZERO, Vector3.ONE * 0.01)
+	assert_lt(points[0].distance_to(points[1]), 8.0, "pedaços curtos")
+	assert_true("away * thickest" in StormBolts.MATERIAL.shader.code)
 
 
 func test_the_thunder_arrives_after_the_flash() -> void:

@@ -5,9 +5,9 @@ extends Node3D
 ## cada um desce no próprio ritmo e reaparece em cima quando passa do fundo, sem nada por quadro na
 ## CPU.
 
-const STREAKS: int = 5200
+const STREAKS: int = 12000
 ## Caixa em volta da câmera, em metros (largura, altura, largura).
-const BOX: Vector3 = Vector3(44.0, 24.0, 44.0)
+const BOX: Vector3 = Vector3(40.0, 22.0, 40.0)
 const MATERIAL: ShaderMaterial = preload("res://art/materials/rain.tres")
 const SEED: int = 7
 ## O shader leva os riscos para onde a câmera estiver: o conjunto nunca sai de vista.

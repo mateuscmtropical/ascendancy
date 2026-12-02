@@ -24,7 +24,7 @@ func test_the_sky_circle_is_the_widest() -> void:
 
 
 ## Carga cheia, alvo na distância cheia, câmera olhando reto: o círculo do céu inteiro no terço de
-## cima da tela e com ~40% da largura dela, como um disco no céu acima do alvo.
+## cima da tela e com metade da largura dela, como um disco no céu acima do alvo.
 func test_the_sky_circle_fills_the_top_third_of_the_shoulder_view() -> void:
 	var scale: float = _full_charge_scale()
 	var sky: Vector3 = MagicCircleStack.LAYOUT[MagicCircleStack.SKY_CIRCLE]
@@ -34,7 +34,7 @@ func test_the_sky_circle_fills_the_top_third_of_the_shoulder_view() -> void:
 
 	assert_between(_screen_height(height, distance - radius), TOP_THIRD, 1.0, "near rim on screen")
 	assert_between(_screen_height(height, distance + radius), TOP_THIRD, 1.0, "far rim up high")
-	assert_between(radius / (distance * _half_width_slope()), 0.35, 0.45, "as wide as a disc")
+	assert_between(radius / (distance * _half_width_slope()), 0.4, 0.55, "half the screen")
 
 
 func test_the_crown_and_the_ground_circles_stay_on_screen() -> void:

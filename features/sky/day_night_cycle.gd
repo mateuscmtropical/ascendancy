@@ -67,7 +67,7 @@ const SLOT_LOOKBACK: int = 1
 ## Tempestade (Storm) fechada: quanto sobra do sol e da lua, quanto a luz ambiente cai, as cores
 ## frias dela e da névoa, quantas vezes a névoa engrossa e quanto o clarão de um raio acende a cena.
 const STORM_SUN_LOSS: float = 0.9
-const STORM_AMBIENT_LOSS: float = 0.5
+const STORM_AMBIENT_LOSS: float = 0.62
 const STORM_AMBIENT: Color = Color(0.42, 0.5, 0.64)
 const STORM_FOG: Color = Color(0.2, 0.23, 0.29)
 const STORM_FOG_DENSITY: float = 3.2

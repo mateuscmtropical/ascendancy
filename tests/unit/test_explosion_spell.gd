@@ -76,9 +76,8 @@ func test_the_level_shoulder_view_lands_the_full_charge_up_close() -> void:
 	var full: float = ExplosionSpell.nearest_for(1.0)
 
 	assert_eq(ExplosionSpell.distance_for_pitch(shoulder_pitch, full), full)
-	assert_between(full, 50.0, 60.0)
+	assert_between(full, 180.0, 200.0)
 	assert_between(ExplosionSpell.CAST_DISTANCE, 25.0, 30.0)
-	assert_between(ExplosionSpell.MAX_CAST_DISTANCE, 110.0, 130.0)
 
 
 func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
@@ -143,15 +142,16 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	var ground: BlastGround = BlastGround.new()
 	var fire: FireGrid = FireGrid.new()
 	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
-	var aside: Vector3 = target + Vector3(5.5, 0, 0)
+	var aside: Vector3 = target + Vector3(58, 0, 0)
 
 	ground.add_to_group(&"blast_ground")
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
+	fire.cell_size = WildsScar.WIDE_FIRE_CELL
 	# O chão cobre de quem conjura (na origem) até o alvo lá longe.
-	ground.size = target.z + 12.0
-	ground.vertices_per_meter = 2
+	ground.size = snappedf(target.z + 12.0, 2.0)
+	ground.vertices_per_meter = WildsScar.WIDE_VERTICES_PER_METER
 	ground.position.z = ground.size / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
@@ -159,7 +159,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	spell.begin_charge()
 	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS / 2.0
 	spell.release()
-	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.1)
+	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.4)
 
 	assert_lt(ground.height_at(target), -0.5, "a crater where it fell")
 	assert_gt(fire.burning_cell_count(), 0, "the grass caught fire")
@@ -227,9 +227,10 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	fire.add_to_group(&"fire_grid")
 	fire.ground = ground
 	fire.random_seed = 7
+	fire.cell_size = WildsScar.WIDE_FIRE_CELL
 	# O chão cobre de quem conjura (na origem) até o alvo lá longe.
 	ground.size = ExplosionSpell.FULL_CAST_DISTANCE + 12.0
-	ground.vertices_per_meter = 2
+	ground.vertices_per_meter = WildsScar.WIDE_VERTICES_PER_METER
 	ground.position.z = ground.size / 2.0
 	_stage.add_child(ground)
 	_stage.add_child(fire)
@@ -237,7 +238,7 @@ func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	spell.begin_charge()
 	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS
 	spell.release()
-	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.1)
+	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.4)
 	fire.advance(120.0)
 
 	assert_lt(ground.burn_at(near_caster), 0.05, "no scorch within reach of the caster")

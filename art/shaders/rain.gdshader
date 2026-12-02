@@ -8,8 +8,8 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 box = vec3(44.0, 24.0, 44.0);
 // Velocidade da água (m/s): o vento do temporal a inclina.
 uniform vec3 velocity = vec3(6.5, -27.0, 3.0);
-uniform vec2 streak_size = vec2(0.012, 0.85);
-uniform vec4 rain_color : source_color = vec4(0.78, 0.86, 0.96, 0.34);
+uniform vec2 streak_size = vec2(0.016, 1.15);
+uniform vec4 rain_color : source_color = vec4(0.8, 0.87, 0.97, 0.5);
 uniform vec2 near_fade = vec2(0.8, 3.0);
 
 varying float shown;
@@ -24,7 +24,7 @@ void vertex() {
 	vec3 toward_camera = CAMERA_POSITION_WORLD - world;
 	float from_camera = length(toward_camera);
 	vec3 side = normalize(cross(along, toward_camera));
-	float width = max(streak_size.x, from_camera * 0.0011);
+	float width = max(streak_size.x, from_camera * 0.0016);
 
 	shown = smoothstep(near_fade.x, near_fade.y, from_camera);
 	shown *= 1.0 - smoothstep(0.38, 0.5, max(abs(offset.x) / box.x, abs(offset.z) / box.z));

@@ -28,13 +28,14 @@ const HEAL_COLLISION_SECONDS: float = 0.25
 const MASK_CHANNELS: int = 2
 const BURN_CHANNEL: int = 0
 const HEAT_CHANNEL: int = 1
-const CULL_HEIGHT: float = 16.0
+const CULL_HEIGHT: float = 70.0
 ## Fatia que é o estrago inteiro (dig_crater e scorch).
 const WHOLE: Vector2i = Vector2i(0, 1)
 
-## Lado do quadrado, em metros inteiros (a colisão tem uma célula por metro).
+## Lado do quadrado, em metros inteiros. A colisão tem uma célula por metro ou, com a grade mais
+## larga que isso, uma por amostra.
 @export var size: float = 48.0
-@export var vertices_per_meter: int = 4
+@export var vertices_per_meter: float = 4.0
 @export var regrow_seconds: float = Destruction.REGROW_SECONDS
 @export var heal_seconds: float = HEAL_SECONDS
 ## Tufos de grama de verdade por cima (GrassCover), que afundam e queimam com o chão.
@@ -56,9 +57,8 @@ var _heights: PackedFloat32Array
 var _mask: PackedByteArray
 var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
-var _collision_shape: HeightMapShape3D
-## Amostra do chão em cada metro inteiro (cada altura da colisão).
-var _collision_samples: PackedInt32Array = PackedInt32Array()
+var _body: BlastGroundBody
+var _surface_mesh: PlaneMesh
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
 var _heal_state: HealState = HealState.CLEAN
@@ -78,17 +78,15 @@ var _heal_handlers: Dictionary[HealState, Callable] = {
 
 func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
-	_samples_per_side = roundi(size) * vertices_per_meter + 1
+	prepare()
 	_heights.resize(_samples_per_side * _samples_per_side)
 	_mask.resize(_samples_per_side * _samples_per_side * MASK_CHANNELS)
 	_height_texture = ImageTexture.create_from_image(_height_image())
 	_mask_texture = ImageTexture.create_from_image(_mask_image())
 
-	if relief == null:
-		relief = GroundRelief.new(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), size, 2)
-
 	_add_mesh()
-	_add_collision()
+	_body = BlastGroundBody.new(size, vertices_per_meter, relief)
+	add_child(_body)
 
 	if has_grass:
 		_grass.name = "Grass"
@@ -96,6 +94,26 @@ func _ready() -> void:
 		_grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 	set_process(false)
+
+
+## As contas pesadas do chão (relevo, colisão e malha), uma vez só: numa thread antes de ele entrar
+## na cena, ou ao entrar.
+func prepare() -> void:
+	if _surface_mesh != null:
+		return
+
+	_samples_per_side = roundi(size * vertices_per_meter) + 1
+
+	if relief == null:
+		relief = GroundRelief.new(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), size, 2)
+
+	BlastGroundBody.warm_relief(relief, size, vertices_per_meter)
+	_surface_mesh = PlaneMesh.new()
+	_surface_mesh.size = Vector2(size, size)
+	_surface_mesh.subdivide_width = _samples_per_side - 2
+	_surface_mesh.subdivide_depth = _samples_per_side - 2
+	# Pedir o RID faz a malha agora, e não quando ela for desenhada.
+	_surface_mesh.get_rid()
 
 
 func _process(delta: float) -> void:
@@ -136,7 +154,7 @@ func dig_crater(
 
 	if slice.x == slice.y - 1:
 		_height_texture.update(_height_image())
-		_sync_collision()
+		_body.follow(_heights)
 
 
 ## Queima o chão em volta do ponto até amount (0 grama, 0,5 terra, 1 carvão), mais fraco na borda;
@@ -181,22 +199,24 @@ func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
 
 
-## Copia o estrago (cratera, queimado, brasa) de outro chão da mesma grade (mesmo
-## vertices_per_meter, cantos em metros inteiros) na parte que os dois cobrem.
+## Copia o estrago (cratera, queimado, brasa) de outro chão (cantos na mesma grade, de amostras
+## iguais ou mais juntas) na parte que os dois cobrem.
 func adopt_damage(other: BlastGround) -> void:
 	var other_corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
 	var offset: Vector2i = Vector2i(_sample_position(other_corner).round())
-	var source: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * other._samples_per_side)
+	var step: int = roundi(other.vertices_per_meter / vertices_per_meter)
+	var old_heights: Image = _thinned(other._height_image(), step)
+	var source: Rect2i = Rect2i(Vector2i.ZERO, old_heights.get_size())
 	var everywhere: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * _samples_per_side)
 	var heights: Image = _height_image()
 	var mask: Image = _mask_image()
 
-	heights.blit_rect(other._height_image(), source, offset)
-	mask.blit_rect(other._mask_image(), source, offset)
+	heights.blit_rect(old_heights, source, offset)
+	mask.blit_rect(_thinned(other._mask_image(), step), source, offset)
 	_heights = heights.get_data().to_float32_array()
 	_mask = mask.get_data()
 	_height_texture.update(heights)
-	_sync_collision()
+	_body.follow(_heights)
 	_mark_mask_dirty()
 	_record_damage(Rect2i(offset, source.size).intersection(everywhere))
 
@@ -213,8 +233,24 @@ func restore() -> void:
 	_finish_heal()
 
 
+## A imagem com uma amostra a cada step (a da quina fica): o resize do motor lê o meio de cada
+## bloco, então ela entra deslocada de meio bloco.
+@warning_ignore("integer_division")
+static func _thinned(image: Image, step: int) -> Image:
+	var side: int = (image.get_width() - 1) / step + 1
+	var blocks: Image
+
+	if step == 1:
+		return image
+
+	blocks = Image.create(side * step, side * step, false, image.get_format())
+	blocks.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ONE * (step / 2))
+	blocks.resize(side, side, Image.INTERPOLATE_NEAREST)
+
+	return blocks
+
+
 func _add_mesh() -> void:
-	var mesh: PlaneMesh = PlaneMesh.new()
 	var material: ShaderMaterial = surface_material
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	var half: float = size / 2.0
@@ -231,53 +267,14 @@ func _add_mesh() -> void:
 	material.set_shader_parameter(&"meters_per_sample", 1.0 / vertices_per_meter)
 	material.set_shader_parameter(&"base_height_texture", relief.texture())
 	material.set_shader_parameter(&"base_sample_count", float(relief.samples_per_side))
-	mesh.size = Vector2(size, size)
-	mesh.subdivide_width = _samples_per_side - 2
-	mesh.subdivide_depth = _samples_per_side - 2
-	mesh.material = material
 	instance.name = "Surface"
-	instance.mesh = mesh
+	instance.mesh = _surface_mesh
+	instance.material_override = material
 	instance.custom_aabb = AABB(
 		Vector3(-half, span.x - CULL_HEIGHT / 2.0, -half),
 		Vector3(size, span.y - span.x + CULL_HEIGHT, size)
 	)
 	add_child(instance)
-
-
-func _add_collision() -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	var shape_node: CollisionShape3D = CollisionShape3D.new()
-	var cells_per_side: int = roundi(size) + 1
-
-	_collision_shape = HeightMapShape3D.new()
-	_collision_shape.map_width = cells_per_side
-	_collision_shape.map_depth = cells_per_side
-	_collision_samples.resize(cells_per_side * cells_per_side)
-
-	for cell_index in _collision_samples.size():
-		@warning_ignore("integer_division")
-		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
-
-		_collision_samples[cell_index] = _sample_index(cell * vertices_per_meter)
-
-	shape_node.shape = _collision_shape
-	body.name = "Body"
-	body.collision_layer = Destruction.WORLD_LAYER
-	body.collision_mask = 0
-	body.add_child(shape_node)
-	add_child(body)
-	_sync_collision()
-
-
-func _sync_collision() -> void:
-	var cell_heights: PackedFloat32Array = (
-		relief.cell_heights(_collision_shape.map_width).duplicate()
-	)
-
-	for cell_index in cell_heights.size():
-		cell_heights[cell_index] += _heights[_collision_samples[cell_index]]
-
-	_collision_shape.map_data = cell_heights
 
 
 func _paint(
@@ -478,7 +475,7 @@ func _apply_heal_step(remaining: float) -> void:
 
 	if _seconds_since_collision_sync >= HEAL_COLLISION_SECONDS:
 		_seconds_since_collision_sync = 0.0
-		_sync_collision()
+		_body.follow(_heights)
 
 
 func _finish_heal() -> void:
@@ -491,6 +488,6 @@ func _finish_heal() -> void:
 	_seconds_since_upload = 0.0
 	_height_texture.update(_height_image())
 	_mask_texture.update(_mask_image())
-	_sync_collision()
+	_body.follow(_heights)
 	set_process(false)
 	healed.emit()

@@ -1,0 +1,94 @@
+extends GutTest
+## Raios da tempestade que caem no mundo gerado (features/wilds/lightning_strikes.gd): acertam a
+## árvore mais alta, abrem buraco, põem fogo e respeitam quem joga, a água, a vila e as crateras.
+
+const WORLD_SEED: int = 4242
+
+var _streamer: WildsStreamer
+var _scars: WildsScars
+var _strikes: LightningStrikes
+var _spawn: Vector3
+
+
+func before_each() -> void:
+	_streamer = add_child_autoqfree(WildsStreamer.new())
+	_streamer.open_world(WORLD_SEED)
+	_scars = WildsScars.new()
+	_scars.streamer = _streamer
+	add_child_autoqfree(_scars)
+	_strikes = LightningStrikes.new()
+	_strikes.streamer = _streamer
+	_strikes.scars = _scars
+	add_child_autoqfree(_strikes)
+	_spawn = Wilds.find_spawn(_streamer.terrain)
+	_streamer.load_around(_spawn)
+
+
+func test_a_bolt_breaks_the_tallest_tree_and_sets_the_ground_on_fire() -> void:
+	var foot: Vector3 = _tree_spot()
+	var before: float = _streamer.height_at(foot.x, foot.z)
+
+	assert_true(_streamer.breakables.tallest_tree_near(foot, 0.1).is_finite(), "tem árvore")
+
+	_strikes.land(foot)
+	_streamer.breakables.flush_jobs()
+	_scars.flush_jobs()
+
+	assert_false(_streamer.breakables.tallest_tree_near(foot, 0.1).is_finite(), "quebrou")
+	assert_lt(_scars.height_at(foot), before - 0.2, "abriu buraco")
+	assert_gt(_scars.burning_cell_count(), 0, "a relva em volta pega fogo")
+
+
+func test_no_bolt_on_the_player_nor_outside_the_loaded_world() -> void:
+	var nowhere: Vector3 = Vector3(1.0e6, 0.0, 0.0)
+
+	assert_false(_strikes.aim_near(_spawn, _spawn).is_finite(), "longe de quem joga")
+	assert_false(_strikes.aim_near(nowhere, _spawn).is_finite())
+
+
+func test_bolts_leave_room_for_the_craters_of_the_spells() -> void:
+	for index in LightningStrikes.MAX_HOLES + 2:
+		_strikes.land(_ground(_spawn + Vector3(index * 30.0 - 60.0, 0.0, 0.0)))
+		_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), LightningStrikes.MAX_HOLES)
+	assert_lt(LightningStrikes.MAX_HOLES, WildsScars.MAX_SCARS - 1)
+
+
+## Na beira de uma cratera grande, abrir outra refaria o chão inteiro dela (raio e bola de fogo).
+func test_a_bolt_beside_a_big_crater_does_not_rebuild_it() -> void:
+	var crater: WildsScar
+
+	_scars.prepare_blast(_spawn, 42.0)
+	_scars.flush_jobs()
+	crater = _scars.scars()[0]
+	_strikes.land(_ground(Vector3(crater.rect.end.x + 2.0, 0.0, _spawn.z)))
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1)
+	assert_same(_scars.scars()[0], crater)
+
+
+func test_the_open_world_gives_its_storm_the_strikes() -> void:
+	var code: String = FileAccess.get_file_as_string("res://features/wilds/open_world.gd")
+
+	assert_true("storm.strikes = strikes" in code)
+
+
+func _ground(spot: Vector3) -> Vector3:
+	return Vector3(spot.x, _streamer.height_at(spot.x, spot.z), spot.z)
+
+
+## Um lugar de raio com árvore, para quem está em _spawn.
+func _tree_spot() -> Vector3:
+	for index in 60:
+		var turn: Vector2 = Vector2.from_angle(index * 2.4) * (40.0 + index % 4 * 8.0)
+		var spot: Vector3 = _spawn + Vector3(turn.x, 0.0, turn.y)
+		var tree: Vector3 = _streamer.breakables.tallest_tree_near(spot, 16.0)
+
+		if tree.is_finite() and _strikes.aim_near(spot, _spawn).is_finite():
+			return _strikes.aim_near(spot, _spawn)
+
+	fail_test("nenhuma árvore em volta")
+
+	return _spawn

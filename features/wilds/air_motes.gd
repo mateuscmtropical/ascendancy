@@ -3,7 +3,7 @@ extends Node3D
 ## O ar em volta da câmera: de dia, pólen e sementes de dente-de-leão boiando devagar com o
 ## vento; de noite, vaga-lumes piscando rente ao chão. Uma caixa de partículas segue a câmera
 ## ativa e as partículas ficam no mundo (passam por ela, não andam junto). A luz do dia
-## (DayNightCycle) decide quanto de cada um aparece.
+## (DayNightCycle) decide quanto de cada um aparece; no temporal a chuva leva os dois.
 
 ## Caixa em volta da câmera onde nascem, em metros (meia largura, meia altura, meia largura).
 const POLLEN_BOX: Vector3 = Vector3(22.0, 6.0, 22.0)
@@ -23,6 +23,8 @@ const FIREFLY_COLOR: Color = Color(0.85, 1.0, 0.35)
 const FIREFLY_GLOW: float = 8.0
 ## Vaga-lume voa um pouco acima do chão, não no meio dele.
 const FIREFLY_LIFT: float = 1.2
+## Tempo fechado a partir do qual nada boia no ar.
+const STORM_LIMIT: float = 0.3
 
 @export var day_night: DayNightCycle
 
@@ -51,6 +53,7 @@ func _process(_delta: float) -> void:
 
 	if day_night != null:
 		day_amount = DayNightCycle.day_amount_for(SkyClock.sun_direction(day_night.time_of_day()).y)
+		visible = day_night.storm_amount < STORM_LIMIT
 
 	_pollen.amount_ratio = day_amount
 	_fireflies.amount_ratio = 1.0 - day_amount
