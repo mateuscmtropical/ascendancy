@@ -36,7 +36,8 @@ uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
 varying vec2 atlas_uv;
 varying float distance_fade;
 varying float mip_alpha_boost;
-varying float tint_variation;
+varying vec3 shade_tint;
+varying vec3 haze_color;
 varying float haze_amount;
 
 
@@ -89,7 +90,8 @@ void vertex() {
 	atlas_uv = (vec2(column, row) + cell_uv) / vec2(atlas_columns, atlas_rows);
 	distance_fade = fade_in * fade_out;
 	mip_alpha_boost = mix(1.0, 1.38, smoothstep(600.0, 2200.0, camera_distance));
-	tint_variation = INSTANCE_CUSTOM.y;
+	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
+	haze_color = mix(haze_day_color, haze_night_color, night_glow);
 	haze_amount = clamp(dist_haze * mix(0.55, 1.15, valley_share) * haze_strength, 0.0, 0.76);
 	MODELVIEW_MATRIX = VIEW_MATRIX * billboard_world;
 	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX) * billboard_rotation;
@@ -99,14 +101,12 @@ void vertex() {
 
 
 void fragment() {
-	vec4 sample_color = texture(albedo_atlas, atlas_uv);
-	float alpha = sample_color.a * mip_alpha_boost;
-	vec3 shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), tint_variation);
-	vec3 haze_color = mix(haze_day_color, haze_night_color, night_glow);
-
-	if (distance_fade <= bayer_4x4(FRAGCOORD.xy)) {
+	if (distance_fade < 0.999 && distance_fade <= bayer_4x4(FRAGCOORD.xy)) {
 		discard;
 	}
+
+	vec4 sample_color = texture(albedo_atlas, atlas_uv);
+	float alpha = sample_color.a * mip_alpha_boost;
 
 	ALBEDO = mix(sample_color.rgb * shade_tint, haze_color, haze_amount);
 	ALPHA = alpha;

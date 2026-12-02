@@ -48,6 +48,12 @@ void fragment() {
 
 	heat *= 1.0 - life * 0.55;
 
+	float alpha = smoothstep(0.03, 0.3, heat) * tint.a;
+
+	if (alpha <= 0.001) {
+		discard;
+	}
+
 	ALBEDO = texture(heat_ramp, vec2(clamp(heat * 1.25, 0.0, 1.0), 0.5)).rgb * tint.rgb * energy;
-	ALPHA = smoothstep(0.03, 0.3, heat) * tint.a;
+	ALPHA = alpha;
 }

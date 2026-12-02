@@ -50,6 +50,7 @@ static func _particles(
 	particles.draw_pass_1 = mesh
 	particles.amount = amount
 	particles.lifetime = lifetime
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	particles.visibility_aabb = VISIBLE_BOX
 
 	return particles

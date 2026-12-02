@@ -33,17 +33,26 @@ void vertex() {
 	vec3 center = MODEL_MATRIX[3].xyz;
 	vec3 up = vec3(0.0, 1.0, 0.0);
 	vec3 right = normalize(cross(up, INV_VIEW_MATRIX[2].xyz));
+	vec3 forward = cross(right, up);
 	float width = length(MODEL_MATRIX[0].xyz);
 	float height = length(MODEL_MATRIX[1].xyz);
 	float lit = INSTANCE_CUSTOM.x;
 	float burn = INSTANCE_CUSTOM.y;
 	float since = elapsed - lit;
-	vec3 world_vertex = center + right * VERTEX.x * width + up * VERTEX.y * height;
 
 	seed = INSTANCE_CUSTOM.z;
 	burning = smoothstep(0.0, 0.35, since) * (1.0 - smoothstep(burn - 1.8, burn, since));
 	smoking = smoothstep(0.2, 1.2, since) * (1.0 - smoothstep(burn, burn + 2.5, since));
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(world_vertex, 1.0)).xyz;
+
+	float active = float(burning > 0.001 || smoking > 0.001);
+	mat4 billboard = mat4(
+			vec4(right * width * active, 0.0),
+			vec4(up * height * active, 0.0),
+			vec4(forward * active, 0.0),
+			vec4(center, 1.0));
+
+	MODELVIEW_MATRIX = VIEW_MATRIX * billboard;
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 }
 
 
@@ -64,22 +73,34 @@ void fragment() {
 	float tongue = half_width - abs(across + noise * 0.25 * height_share) + noise * 0.12 - split;
 	float pixel = max(fwidth(tongue), 0.002);
 	float flame = smoothstep(-pixel, pixel, tongue);
+	float smoke = 0.0;
+
+	if (smoking > 0.001 && flame < 0.999 && rise >= flame_top * 0.6 && rise < 1.0) {
+		// Fio de fumaça: sobe do alto da chama, ondula e se rasga em fiapos.
+		vec2 smoke_uv = vec2(UV.x * 0.5 + seed * 2.0, rise * 0.6 - TIME * 0.12);
+		float wisp = texture(flame_noise, smoke_uv).r;
+		float smoke_width = 0.1 + 0.18 * rise;
+		float smoke_shape = smoke_width - abs(across + (wisp - 0.5) * 0.5 * rise);
+
+		smoke = smoothstep(-pixel, pixel, smoke_shape)
+				* smoothstep(0.4, 0.46, wisp)
+				* smoothstep(flame_top * 0.6, flame_top * 0.6 + 0.12, rise)
+				* (1.0 - smoothstep(0.75, 1.0, rise))
+				* smoking;
+	}
+
+	float alpha = max(flame, smoke * smoke_opacity);
+
+	if (alpha <= 0.001) {
+		discard;
+	}
+
 	float inner = smoothstep(outline_width - pixel, outline_width + pixel, tongue);
 	float middle = smoothstep(0.12 - pixel, 0.12 + pixel, tongue);
 	float core = smoothstep(0.2 - pixel, 0.2 + pixel, tongue);
-	// Fio de fumaça: sobe do alto da chama, ondula e se rasga em fiapos.
-	vec2 smoke_uv = vec2(UV.x * 0.5 + seed * 2.0, rise * 0.6 - TIME * 0.12);
-	float wisp = texture(flame_noise, smoke_uv).r;
-	float smoke_width = 0.1 + 0.18 * rise;
-	float smoke_shape = smoke_width - abs(across + (wisp - 0.5) * 0.5 * rise);
-	float smoke = smoothstep(-pixel, pixel, smoke_shape)
-			* smoothstep(0.4, 0.46, wisp)
-			* smoothstep(flame_top * 0.6, flame_top * 0.6 + 0.12, rise)
-			* (1.0 - smoothstep(0.75, 1.0, rise))
-			* smoking;
 	vec3 flame_color = mix(mix(mix(outline_color, outer_color, inner), inner_color, middle), core_color,
 			core);
 
 	ALBEDO = mix(smoke_color, flame_color * flame_energy, flame);
-	ALPHA = max(flame, smoke * smoke_opacity);
+	ALPHA = alpha;
 }

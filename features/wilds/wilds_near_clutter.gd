@@ -6,6 +6,8 @@ extends Node3D
 
 const TILES_PER_FRAME: int = 2
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+## Deslocamento mínimo (1 m ao quadrado) para reavaliar os ladrilhos de detalhe já completos.
+const REPLAN_DISTANCE_SQ: float = 1.0
 
 var streamer: WildsStreamer
 var clearing: WildsClearing
@@ -13,6 +15,8 @@ var world_seed: int = 0
 
 var _tiles: Dictionary[Vector2i, Node3D] = {}
 var _scar_rects: Array[Rect2] = []
+var _last_scan_center: Vector2 = Vector2.INF
+var _has_pending: bool = true
 
 
 func _process(_delta: float) -> void:
@@ -22,20 +26,31 @@ func _process(_delta: float) -> void:
 		return
 
 	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
+
+	if (
+		not _has_pending
+		and _last_scan_center.is_finite()
+		and center.distance_squared_to(_last_scan_center) < REPLAN_DISTANCE_SQ
+	):
+		return
+
+	_last_scan_center = center
 	_drop_far_tiles(center)
-	_build_missing_tiles(center)
+	_has_pending = not _build_missing_tiles(center)
 
 
 ## Um chão de cratera (WildsScars) abriu em area: limpa e impede detalhe miúdo ali.
 func exclude_scar(area: Rect2) -> void:
 	_scar_rects.append(area)
 	_invalidate_tiles_touching(area)
+	_has_pending = true
 
 
 ## O chão de cratera em area sarou: libera os ladrilhos para refazerem o detalhe miúdo.
 func restore_scar(area: Rect2) -> void:
 	_scar_rects.erase(area)
 	_invalidate_tiles_touching(area)
+	_has_pending = true
 
 
 func tile_count() -> int:
@@ -70,12 +85,13 @@ func _drop_far_tiles(center: Vector2) -> void:
 			_tiles.erase(coords)
 
 
-func _build_missing_tiles(center: Vector2) -> void:
+func _build_missing_tiles(center: Vector2) -> bool:
 	var reach_tiles: int = ceili(WildsClutter.REACH / WildsClutter.TILE_SIZE) + 1
 	var side: int = reach_tiles * 2 + 1
 	var middle: Vector2i = WildsClutter.tile_of(center.x, center.y)
 	var wanted: Array[Vector2i] = []
 	var built: int = 0
+	var missing_left: int
 
 	for index in side * side:
 		@warning_ignore("integer_division")
@@ -86,6 +102,9 @@ func _build_missing_tiles(center: Vector2) -> void:
 		if distance <= WildsClutter.REACH and not _tiles.has(coords):
 			wanted.append(coords)
 
+	if wanted.is_empty():
+		return true
+
 	wanted.sort_custom(
 		func(first: Vector2i, second: Vector2i) -> bool:
 			return (
@@ -93,12 +112,17 @@ func _build_missing_tiles(center: Vector2) -> void:
 				< WildsClutter.tile_distance(second, center)
 			)
 	)
+	missing_left = wanted.size()
 
 	for coords: Vector2i in wanted:
 		if built >= TILES_PER_FRAME:
-			return
+			return false
 
-		built += int(_build_tile(coords))
+		if _build_tile(coords):
+			built += 1
+			missing_left -= 1
+
+	return missing_left == 0
 
 
 func _build_tile(coords: Vector2i) -> bool:
