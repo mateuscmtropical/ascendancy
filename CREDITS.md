@@ -18,10 +18,14 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 
 ## Sound recordings
 
-The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`. CC0 checked on each OpenGameArt page on 2026-11-29.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
+| `heavy_rain.wav` | Light rain and heavy rain (heavy rain) | haruta | CC0 1.0 | https://opengameart.org/content/light-rain-and-heavy-rain |
+| `long_thunder.wav` | Rain Long Thunder | WuxiaScrub | CC0 1.0 | https://opengameart.org/content/rain-long-thunder |
+| `tree_fall.wav` | tree chop fall thud | kheetor | CC0 1.0 | https://opengameart.org/content/tree-chop-fall-thud |
+| `tree_creak.wav` | Tree Creaking | Department64 (posted on OpenGameArt by AntumDeluge) | CC0 1.0 | https://opengameart.org/content/tree-creaking |
 | `distant_explosion.wav` | Muffled Distant Explosion | NenadSimic | CC0 1.0 | https://opengameart.org/content/muffled-distant-explosion |
 | `cannon_blast.wav` | Battle at Sea (cannon sound) | Thimras | CC0 1.0 | https://opengameart.org/content/battle-at-sea |
 | `synthetic_explosion.wav` | Synthesized Explosion | qubodup | CC0 1.0 | https://opengameart.org/content/synthesized-explosion |

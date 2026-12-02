@@ -25,6 +25,10 @@ uniform vec3 cloud_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_underside_color : source_color = vec3(0.84, 0.71, 0.8);
 uniform vec3 cloud_twilight_top_color : source_color = vec3(1.0, 0.74, 0.56);
 uniform vec3 cloud_twilight_underside_color : source_color = vec3(0.58, 0.42, 0.58);
+uniform vec3 storm_belly_color : source_color = vec3(0.07, 0.075, 0.1);
+uniform vec3 storm_ridge_color : source_color = vec3(0.23, 0.24, 0.3);
+uniform vec3 storm_horizon_color : source_color = vec3(0.33, 0.36, 0.43);
+uniform vec3 storm_flash_color : source_color = vec3(0.78, 0.84, 1.0);
 uniform vec3 moon_color : source_color = vec3(0.92, 0.94, 1.0);
 uniform vec3 warm_star_color : source_color = vec3(1.0, 0.82, 0.6);
 uniform vec3 cool_star_color : source_color = vec3(0.72, 0.84, 1.0);
@@ -32,6 +36,10 @@ uniform vec3 orb_color : source_color = vec3(1.0, 0.78, 0.5);
 
 // Tempo de jogo em segundos (global de project.godot, day_night_cycle.gd escreve a cada quadro).
 global uniform float sky_time;
+// Tempestade (Storm): 0 céu aberto, 1 nuvem preta fechada; clarão do raio (xyz rumo, w força). São
+// globais para não refazer a radiância a cada quadro: quem escurece a luz ambiente é o script.
+global uniform float storm_amount;
+global uniform vec4 storm_flash;
 
 // Estado do céu (day_night_cycle.gd escreve quando muda o bastante para aparecer).
 uniform vec3 sun_direction = vec3(0.0, 0.7, 0.7);
@@ -360,6 +368,32 @@ vec4 cloud_layer(vec3 direction, float sun_height) {
 }
 
 
+// Teto de nuvem do temporal: rolos escuros que correm depressa, mais claros rente ao horizonte, e
+// acesos por dentro no rumo do raio. a = quanto tapa o céu.
+vec4 storm_ceiling(vec3 direction) {
+	if (storm_amount <= 0.0) {
+		return vec4(0.0);
+	}
+
+	vec2 plane = direction.xz / (max(direction.y, 0.0) + 0.16) * 1.1 + vec2(0.05, 0.02) * sky_time;
+	float churn = sky_time * 0.04;
+	float warp = value_noise_3d(vec3(plane * 0.7, churn));
+	float rolls = fractal_noise(vec3(plane + warp * 0.9, churn), CLOUD_OCTAVES);
+	float billow = smoothstep(0.25, 0.72, rolls);
+	float low = pow(1.0 - clamp(direction.y, 0.0, 1.0), 5.0);
+	vec3 color = mix(storm_belly_color, storm_ridge_color, billow);
+	float toward_bolt = max(dot(direction, storm_flash.xyz), 0.0);
+	float lit = storm_flash.w * (0.12 + pow(toward_bolt, 6.0) * 1.5) * mix(0.35, 1.0, billow);
+	// Fecha de baixo para cima e pelos rolos mais grossos primeiro.
+	float closing = smoothstep(0.0, 0.35, storm_amount * 1.5 - 0.5 + rolls * 0.5 + low * 0.2);
+
+	color = mix(color, storm_horizon_color, low * 0.8) * mix(0.16, 1.0, day_amount);
+	color += storm_flash_color * lit;
+
+	return vec4(color, closing * smoothstep(0.0, 0.12, storm_amount));
+}
+
+
 float meteor_streak(vec3 direction, vec4 head, vec4 tail) {
 	vec3 head_direction = normalize(head.xyz);
 	vec3 tail_direction = normalize(tail.xyz);
@@ -402,7 +436,10 @@ void sky() {
 		}
 
 		color += heavens + moon_disc(direction, max(night_amount, 0.35)) + sun_disc(direction);
+		vec4 storm = storm_ceiling(direction);
+
 		color += vec3(1.0, 0.95, 0.85) * meteors;
-		COLOR = mix(color, clouds.rgb, clouds.a * (1.0 - 0.9 * night_amount));
+		color = mix(color, clouds.rgb, clouds.a * (1.0 - 0.9 * night_amount));
+		COLOR = mix(color, storm.rgb, storm.a);
 	}
 }

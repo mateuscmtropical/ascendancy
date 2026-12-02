@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/wilds/wilds.gd" id="1_wilds"]
 [ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://features/hub/fps_counter.tscn" id="7_fps"]
 [ext_resource type="PackedScene" path="res://features/ui/settings_menu.tscn" id="8_settings"]
 [ext_resource type="Script" path="res://features/wilds/wilds_fauna_keeper.gd" id="9_fauna"]
-[ext_resource type="Script" path="res://features/wilds/wilds_scars.gd" id="10_scars"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("2_sky")
@@ -72,10 +71,6 @@ start_time_of_day = 0.2
 
 [node name="Streamer" type="Node3D" parent="."]
 script = ExtResource("4_streamer")
-
-[node name="Scars" type="Node3D" parent="." node_paths=PackedStringArray("streamer")]
-script = ExtResource("10_scars")
-streamer = NodePath("../Streamer")
 
 [node name="Horizon" type="MeshInstance3D" parent="."]
 script = ExtResource("5_horizon")

@@ -59,7 +59,7 @@ func _ready() -> void:
 	_read_arguments()
 	_wilds.show_scenery()
 	_find_views(_wilds.streamer.terrain)
-	_camera.far = Wilds.CAMERA_FAR
+	_camera.far = OpenWorld.CAMERA_FAR
 	_camera.global_transform = _views[_arguments.get("--view", "spawn")]
 	_camera.make_current()
 	_wilds.streamer.focus = _camera
@@ -273,7 +273,7 @@ func _sky_view(terrain: WildsTerrain, spawn: Vector3) -> Transform3D:
 
 ## Vista de perto (~1,2 m de altura) olhando uma mancha de flores a 3 m de distância.
 func _closeup_view(terrain: WildsTerrain, spawn: Vector3) -> Transform3D:
-	var grass: WildsGrass = _wilds.grass()
+	var grass: WildsGrass = _wilds.open_world().grass
 	var patch_spot: Vector3 = _find_flower_patch(terrain, grass, spawn)
 	var eye_offset: Vector3 = Vector3(2.1, 0.0, 2.1)
 	var eye_x: float = patch_spot.x + eye_offset.x

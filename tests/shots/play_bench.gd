@@ -183,7 +183,7 @@ func _wait_until_settled() -> void:
 					SETTLE_LIMIT_MSEC / 1000,
 					_hub._streamer.is_settled(),
 					_hub._horizon.is_settled(),
-					_hub._far_trees.is_settled(),
+					_hub._world.far_trees.is_settled(),
 				]
 			)
 		)

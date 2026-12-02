@@ -58,7 +58,7 @@ var _last_frame_usec: int = 0
 @onready var _wilds: Wilds = $Wilds
 @onready var _player: PlayerController = $Wilds/Player
 @onready var _spell: ExplosionSpell = $Wilds/Player/ExplosionSpell
-@onready var _scars: WildsScars = $Wilds/Scars
+@onready var _scars: WildsScars = _wilds.open_world().scars
 @onready var _camera: Camera3D = $Camera
 
 
