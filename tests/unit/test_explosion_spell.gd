@@ -188,12 +188,12 @@ func test_the_crater_is_spread_over_several_frames_after_the_blast() -> void:
 	spell.release()
 	await wait_for_signal(spell.blasted, ExplosionSpell.HUSH_SECONDS + 1.0)
 
-	for frame in ExplosionSpell.GROUND_SLICES * 4:
+	for frame in 24:
 		shapes[hash(ground._heights)] = true
 		await get_tree().process_frame
 
 	# O sinal pode chegar um ou dois quadros depois da primeira faixa.
-	assert_gt(shapes.size(), ExplosionSpell.GROUND_SLICES - 2, "one slice a frame, not all at once")
+	assert_gt(shapes.size(), 4, "one slice a frame, not all at once")
 	assert_lt(ground.height_at(target), -0.5)
 
 
