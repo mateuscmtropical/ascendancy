@@ -57,6 +57,8 @@ var _mask: PackedByteArray
 var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
 var _collision_shape: HeightMapShape3D
+## Amostra do chão em cada metro inteiro (cada altura da colisão).
+var _collision_samples: PackedInt32Array = PackedInt32Array()
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
 var _heal_state: HealState = HealState.CLEAN
@@ -250,6 +252,14 @@ func _add_collision() -> void:
 	_collision_shape = HeightMapShape3D.new()
 	_collision_shape.map_width = cells_per_side
 	_collision_shape.map_depth = cells_per_side
+	_collision_samples.resize(cells_per_side * cells_per_side)
+
+	for cell_index in _collision_samples.size():
+		@warning_ignore("integer_division")
+		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
+
+		_collision_samples[cell_index] = _sample_index(cell * vertices_per_meter)
+
 	shape_node.shape = _collision_shape
 	body.name = "Body"
 	body.collision_layer = Destruction.WORLD_LAYER
@@ -259,20 +269,13 @@ func _add_collision() -> void:
 	_sync_collision()
 
 
-## A amostra de cada metro inteiro sai da imagem encolhida pelo vizinho mais perto (no motor).
 func _sync_collision() -> void:
-	var cells_per_side: int = _collision_shape.map_width
-	var padded_side: int = cells_per_side * vertices_per_meter
-	var cell_heights: PackedFloat32Array = relief.cell_heights(cells_per_side).duplicate()
-	var dug_image: Image = _height_image()
-	var dug: PackedFloat32Array
-
-	dug_image.crop(padded_side, padded_side)
-	dug_image.resize(cells_per_side, cells_per_side, Image.INTERPOLATE_NEAREST)
-	dug = dug_image.get_data().to_float32_array()
+	var cell_heights: PackedFloat32Array = (
+		relief.cell_heights(_collision_shape.map_width).duplicate()
+	)
 
 	for cell_index in cell_heights.size():
-		cell_heights[cell_index] += dug[cell_index]
+		cell_heights[cell_index] += _heights[_collision_samples[cell_index]]
 
 	_collision_shape.map_data = cell_heights
 

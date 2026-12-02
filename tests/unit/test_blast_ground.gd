@@ -12,7 +12,7 @@ func before_each() -> void:
 	_ground.vertices_per_meter = 2
 	_ground.has_grass = false
 	add_child_autofree(_ground)
-	_ground.dig_crater(Vector3(1.5, 0.0, -2.0), 5.0, -2.0)
+	_ground.dig_crater(Vector3(1.5, 0.0, -2.0), 5.0, 2.0)
 	_ground.scorch(Vector3(1.5, 0.0, -2.0), 8.0, 1.0)
 
 
