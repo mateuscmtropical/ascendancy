@@ -8,10 +8,8 @@
 [ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="6_spark"]
 [ext_resource type="Shader" path="res://art/shaders/flame_ribbon.gdshader" id="7_ribbon"]
 
-[ext_resource type="Shader" path="res://art/shaders/lava_mark.gdshader" id="8_lava_mark"]
-[ext_resource type="Shader" path="res://art/shaders/lava_mark_flame.gdshader" id="9_lava_flame"]
-[ext_resource type="Script" path="res://features/mobs/lava_marks.gd" id="10_lava_marks"]
 [ext_resource type="Script" path="res://features/mobs/mula_mount.gd" id="11_mount"]
+[ext_resource type="PackedScene" path="res://features/mobs/lava_marks.tscn" id="12_lava_marks"]
 
 [sub_resource type="SphereShape3D" id="mount_reach"]
 radius = 2.6
@@ -241,35 +239,6 @@ turbulence_noise_scale = 3.0
 turbulence_influence_min = 0.1
 turbulence_influence_max = 0.3
 
-[sub_resource type="ShaderMaterial" id="lava_stain_material"]
-shader = ExtResource("8_lava_mark")
-shader_parameter/noise_texture = SubResource("fire_noise_texture")
-
-[sub_resource type="ShaderMaterial" id="lava_flame_material"]
-shader = ExtResource("9_lava_flame")
-shader_parameter/noise_texture = SubResource("fire_noise_texture")
-
-[sub_resource type="PlaneMesh" id="lava_stain_mesh"]
-material = SubResource("lava_stain_material")
-size = Vector2(1, 1)
-
-[sub_resource type="QuadMesh" id="lava_flame_mesh"]
-material = SubResource("lava_flame_material")
-size = Vector2(0.9, 1)
-center_offset = Vector3(0, 0.5, 0)
-
-[sub_resource type="MultiMesh" id="lava_stains"]
-transform_format = 1
-use_custom_data = true
-instance_count = 48
-mesh = SubResource("lava_stain_mesh")
-
-[sub_resource type="MultiMesh" id="lava_flames"]
-transform_format = 1
-use_custom_data = true
-instance_count = 48
-mesh = SubResource("lava_flame_mesh")
-
 [sub_resource type="QuadMesh" id="drip_quad"]
 material = SubResource("spark_material")
 size = Vector2(0.018, 0.045)
@@ -445,18 +414,7 @@ distance_fade_enabled = true
 distance_fade_begin = 25.0
 distance_fade_length = 8.0
 
-[node name="LavaMarks" type="Node3D" parent="."]
-script = ExtResource("10_lava_marks")
-stain_material = SubResource("lava_stain_material")
-flame_material = SubResource("lava_flame_material")
-
-[node name="Stains" type="MultiMeshInstance3D" parent="LavaMarks"]
-cast_shadow = 0
-multimesh = SubResource("lava_stains")
-
-[node name="Flames" type="MultiMeshInstance3D" parent="LavaMarks"]
-cast_shadow = 0
-multimesh = SubResource("lava_flames")
+[node name="LavaMarks" parent="." instance=ExtResource("12_lava_marks")]
 
 [node name="Saddle" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -0.05)
