@@ -3,6 +3,9 @@ extends RefCounted
 ## Aquece um efeito visual antes do primeiro uso: a cena dele vive por um instante com tudo
 ## visível e emitindo, debaixo do chão, minúscula, para o renderizador compilar os shaders e as
 ## partículas já na carga da fase. Sem isso o primeiro disparo de uma magia engasga.
+## Depois a cena fica guardada, escondida e parada: o shader de um material feito em código só vive
+## enquanto algum material daquele jeito existe, e apagar a cena fazia cada disparo compilar tudo de
+## novo (a explosão travava 75 ms ao começar a carregar).
 
 ## Fundo o bastante para nenhum chão do jogo deixar ver, perto o bastante para a câmera que
 ## olha para o corpo ainda ter o ponto no campo de visão (fora dele nada é desenhado nem compila).
@@ -11,10 +14,11 @@ const SCALE: float = 0.002
 const SECONDS: float = 0.5
 
 
-## Instancia scene como filha de host, enterrada sob ele, e a tira de cena logo depois. Devolve
+## Instancia scene como filha de host, enterrada sob ele, e a esconde logo depois. Devolve
 ## a instância, para quem quiser aquecer mais alguma coisa junto dela.
 static func warm(scene: PackedScene, host: Node3D) -> Node3D:
 	var effect: Node3D = scene.instantiate()
+	var warmed: SceneTreeTimer = host.get_tree().create_timer(SECONDS)
 
 	host.add_child(effect)
 	effect.position = Vector3.DOWN * DEPTH
@@ -27,6 +31,7 @@ static func warm(scene: PackedScene, host: Node3D) -> Node3D:
 	for particles in effect.find_children("*", "GPUParticles3D", true, false):
 		(particles as GPUParticles3D).emitting = true
 
-	host.get_tree().create_timer(SECONDS).timeout.connect(effect.queue_free)
+	warmed.timeout.connect(effect.hide)
+	warmed.timeout.connect(effect.set_process_mode.bind(Node.PROCESS_MODE_DISABLED))
 
 	return effect
