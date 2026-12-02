@@ -4,6 +4,8 @@ const AHEAD: float = 8.0
 const HILL: PackedScene = preload("res://art/destruction/sliced_hill.gltf")
 const COTTAGE: PackedScene = preload("res://art/destruction/cottage.gltf")
 const SLASH_WAIT_SECONDS: float = 0.9
+## Um pedaço que esbarra no vizinho volta até essa velocidade (m/s) sem deixar de escorregar junto.
+const JOSTLE_SPEED: float = 0.4
 
 var _stage: Node3D
 
@@ -101,6 +103,11 @@ func test_cutting_along_the_hill_slides_the_top_off_one_way_above_the_blade() ->
 	assert_gt(loose.size(), 5, "the top is cut loose")
 	assert_gt(_pieces(hill, false).size(), 0, "the foot of the hill stays")
 	assert_true(_slide_one_way(loose), "the top slides off to one side, not split both ways")
+	assert_eq(
+		_pieces(hill, false).filter(_stands_beside_the_blade).size(),
+		0,
+		"no column is left standing at the sides of the blade to hold the top"
+	)
 
 
 func test_a_full_cut_through_a_house_brings_the_roof_down() -> void:
@@ -144,6 +151,15 @@ func _pieces(holder: Node, loose: bool) -> Array[Node]:
 	return pieces.filter(func(piece: BreakablePiece) -> bool: return piece.is_loose == loose)
 
 
+## Passa da altura da lâmina (com folga) na parte do morro que ela percorre inteira.
+func _stands_beside_the_blade(piece: BreakablePiece) -> bool:
+	var heights: Array = Array(piece.surfaces().positions()).map(
+		func(point: Vector3) -> float: return (piece.global_transform * point).y
+	)
+
+	return piece.global_position.z < AHEAD * 2.0 and heights.max() > CleaveSpell.CUT_HEIGHT + 0.3
+
+
 func _low_pieces(pieces: Array[Node]) -> Array[Node]:
 	return pieces.filter(
 		func(piece: BreakablePiece) -> bool:
@@ -152,9 +168,13 @@ func _low_pieces(pieces: Array[Node]) -> Array[Node]:
 
 
 func _slide_one_way(pieces: Array[Node]) -> bool:
-	var lead: Vector3 = (pieces[0] as BreakablePiece).linear_velocity * Vector3(1, 0, 1)
+	var lead: Vector3 = (
+		pieces
+		. map(func(piece: BreakablePiece) -> Vector3: return piece.linear_velocity)
+		. reduce(func(sum: Vector3, velocity: Vector3) -> Vector3: return sum + velocity)
+	)
+	var way: Vector3 = (lead * Vector3(1, 0, 1)).normalized()
 
 	return pieces.all(
-		func(piece: BreakablePiece) -> bool:
-			return (piece.linear_velocity * Vector3(1, 0, 1)).dot(lead) >= 0.0
+		func(piece: BreakablePiece) -> bool: return piece.linear_velocity.dot(way) > -JOSTLE_SPEED
 	)

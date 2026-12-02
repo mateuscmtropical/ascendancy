@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://features/hub/hub.tscn" id="1_hub"]
+[ext_resource type="Script" path="res://tests/shots/shot_capture.gd" id="2_capture"]
+
+[node name="GateShots" type="Node3D"]
+
+[node name="Hub" parent="." instance=ExtResource("1_hub")]
+
+[node name="GateInside" type="Camera3D" parent="."]
+position = Vector3(-84.000, 1.800, -61.900)
+rotation = Vector3(0.070, 1.500, 0.000)
+fov = 60.0
+
+[node name="GateOutside" type="Camera3D" parent="."]
+position = Vector3(-118.500, 2.900, -57.500)
+rotation = Vector3(0.060, -1.571, 0.000)
+fov = 60.0
+
+[node name="WallEye" type="Camera3D" parent="."]
+position = Vector3(-113.000, 1.800, -18.000)
+rotation = Vector3(0.040, -0.560, 0.000)
+fov = 60.0
+
+[node name="ShotCapture" type="Node" parent="."]
+script = ExtResource("2_capture")

@@ -14,6 +14,8 @@ const TILES_PER_BATCH: int = 4
 const CULL_HEIGHT_MARGIN: float = 40.0
 const ORIGIN_Y_OFFSET: int = 7
 const CUSTOM_W_OFFSET: int = 15
+## Deslocamento mínimo (16 m ao quadrado) para reavaliar ladrilhos de 512 m já assentados.
+const REPLAN_DISTANCE_SQ: float = 256.0
 
 var streamer: WildsStreamer
 var horizon: WildsHorizon
@@ -29,6 +31,9 @@ var _tile_rings: Dictionary[Vector2i, int] = {}
 var _task: int = -1
 var _built_batch: Array[Dictionary] = []
 var _has_settled_once: bool = false
+var _last_hole_focus: Vector3 = Vector3.INF
+var _last_hole_radius: float = -1.0
+var _last_scan_center: Vector2 = Vector2.INF
 
 
 func _ready() -> void:
@@ -47,11 +52,22 @@ func _process(_delta: float) -> void:
 	_ensure_horizon_connection()
 	_sync_horizon_hole()
 	_collect_finished_batch()
-	center = _focus_center()
-	_drop_far_tiles(center)
 
-	if _task < 0:
-		_start_next_batch(center)
+	if _task >= 0:
+		return
+
+	center = _focus_center()
+
+	if (
+		_has_settled_once
+		and _last_scan_center.is_finite()
+		and center.distance_squared_to(_last_scan_center) < REPLAN_DISTANCE_SQ
+	):
+		return
+
+	_last_scan_center = center
+	_drop_far_tiles(center)
+	_start_next_batch(center)
 
 
 func _exit_tree() -> void:
@@ -174,6 +190,16 @@ func _sync_horizon_hole() -> void:
 
 	focus = streamer.focus.global_position
 	radius = _current_hole_radius()
+
+	if (
+		_last_hole_radius >= 0.0
+		and focus.is_equal_approx(_last_hole_focus)
+		and is_equal_approx(radius, _last_hole_radius)
+	):
+		return
+
+	_last_hole_focus = focus
+	_last_hole_radius = radius
 	_material.set_shader_parameter(&"hole_center", focus)
 	_material.set_shader_parameter(&"hole_radius", radius)
 
@@ -263,6 +289,7 @@ func _collect_finished_batch() -> void:
 		_install_tile(tile_data)
 
 	_built_batch = []
+	_last_scan_center = Vector2.INF
 
 
 ## Roda fora da thread principal: le apenas _terrain proprio e _metrics imutavel.

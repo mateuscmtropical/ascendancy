@@ -14,6 +14,10 @@ const STUMP_HEIGHT: float = 0.9
 const STUMP_TOP_SHARE: float = 0.85
 ## Material do modelo que é casca (o resto é folha, flor ou fruta).
 const BARK_NAMES: PackedStringArray = ["Bark", "Trunk"]
+## Casco da árvore solta: raio da copa que bate no chão (o resto são folhas, que amassam) e onde.
+const CROWN_HULL_SHARE: float = 0.3
+const CROWN_HULL_HEIGHT: float = 0.65
+const HULL_SIDES: int = 6
 const FRUIT_NAME: String = "Fruit"
 const FRUIT_RADIUS: float = 0.12
 const SORT_BY_KIND: Dictionary[WildsFlora.Kind, Sort] = {
@@ -161,9 +165,13 @@ static func fruit(kind: WildsFlora.Kind) -> Mesh:
 
 
 ## Pedaço quebrável com a malha (do modelo) posta em placed (com a escala da planta), filho de
-## parent; a escala vai na malha e no casco, o corpo só gira e anda.
+## parent; a escala vai na malha e no casco (hull; sem ele, a caixa), o corpo só gira e anda.
 static func make_piece(
-	mesh: Mesh, placed: Transform3D, substance: Destruction.Substance, parent: Node3D
+	mesh: Mesh,
+	placed: Transform3D,
+	substance: Destruction.Substance,
+	parent: Node3D,
+	hull: ConvexPolygonShape3D = null
 ) -> BreakablePiece:
 	var piece: BreakablePiece = BreakablePiece.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
@@ -172,7 +180,7 @@ static func make_piece(
 	var bounds: AABB = mesh.get_aabb()
 	var scaled: AABB = AABB(bounds.position * scale, bounds.size * scale)
 
-	collision.shape = _box_hull(scaled)
+	collision.shape = hull if hull != null else _box_hull(scaled)
 	view.mesh = mesh
 	view.scale = scale
 	piece.substance = substance
@@ -184,6 +192,44 @@ static func make_piece(
 	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
 
 	return piece
+
+
+## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava
+## apoiada na largura da copa e o tronco ficava no ar. null para o que não é árvore.
+static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> ConvexPolygonShape3D:
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	var size: Vector3 = size_of(kind, placed)
+	var bounds: AABB = mesh.get_aabb()
+	var center: Vector3 = bounds.get_center() * placed.basis.get_scale()
+	var crown: float = maxf(size.y * CROWN_HULL_SHARE, size.x)
+	var crown_middle: Vector3 = Vector3(center.x, size.z * CROWN_HULL_HEIGHT, center.z)
+	var points: PackedVector3Array = PackedVector3Array()
+
+	if sort_of(kind) != Sort.TREE:
+		return null
+
+	for side in HULL_SIDES:
+		var outward: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * side / HULL_SIDES)
+
+		points.append(outward * size.x)
+		points.append(crown_middle + outward * crown)
+		points.append(Vector3(center.x, size.z * 0.95, center.z) + outward * size.x * 0.5)
+
+	hull.points = points
+
+	return hull
+
+
+## Da árvore em placed, em metros: x grossura (raio) do tronco, y raio da copa, z altura.
+static func size_of(kind: WildsFlora.Kind, placed: Transform3D) -> Vector3:
+	var scale: Vector3 = placed.basis.get_scale()
+	var bounds: AABB = whole(kind).get_aabb()
+
+	return Vector3(
+		WildsFlora.rules()[kind].trunk_radius * scale.x,
+		minf(bounds.size.x, bounds.size.z) * 0.5 * scale.x,
+		bounds.end.y * scale.y
+	)
 
 
 static func _fruit_ball(material: Material) -> SphereMesh:

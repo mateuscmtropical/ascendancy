@@ -150,3 +150,23 @@ grass_pusher={
 "type": "vec4",
 "value": Vector4(0, -10000, 0, 0)
 }
+blast_wind={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+blast_wind_timing={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+road_map={
+"type": "sampler2D",
+"value": ""
+}
+road_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ground_detail={
+"type": "sampler2D",
+"value": "res://art/wilds/T_GroundDetail.png"
+}

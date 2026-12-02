@@ -16,8 +16,8 @@ const GROUND_LIFT: float = 0.012
 var _now_seconds: float = 0.0
 var _pool: LavaMarkPool
 
-@onready var _stains: MultiMesh = ($Stains as MultiMeshInstance3D).multimesh
-@onready var _flames: MultiMesh = ($Flames as MultiMeshInstance3D).multimesh
+@onready var _stains: MultiMesh = _own_multimesh($Stains)
+@onready var _flames: MultiMesh = _own_multimesh($Flames)
 
 
 func _ready() -> void:
@@ -61,3 +61,18 @@ func stamp(
 	_stains.set_instance_custom_data(slot, birth)
 	_flames.set_instance_transform(slot, Transform3D(standing, lifted_position))
 	_flames.set_instance_custom_data(slot, birth)
+
+
+## Troca o MultiMesh da cena (um só, dividido por todos os bichos) por um só desta instância, do
+## mesmo formato; a malha e o material já são desta instância (locais à cena).
+static func _own_multimesh(holder: MultiMeshInstance3D) -> MultiMesh:
+	var shared: MultiMesh = holder.multimesh
+	var own: MultiMesh = MultiMesh.new()
+
+	own.transform_format = shared.transform_format
+	own.use_custom_data = shared.use_custom_data
+	own.mesh = shared.mesh
+	own.instance_count = shared.instance_count
+	holder.multimesh = own
+
+	return own

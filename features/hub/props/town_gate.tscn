@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://art/town/town_gate.gltf" id="1_model"]
+[ext_resource type="PackedScene" path="res://art/props/Banner_1.gltf" id="2_banner"]
+
+[node name="TownGate" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="BannerLeft" parent="." instance=ExtResource("2_banner")]
+position = Vector3(-9.9, 5.1, 1.0)
+rotation = Vector3(0, -1.5708, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="BannerRight" parent="." instance=ExtResource("2_banner")]
+position = Vector3(9.9, 5.1, 1.0)
+rotation = Vector3(0, -1.5708, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="LightOutside" type="OmniLight3D" parent="." groups=["night_lights"]]
+position = Vector3(0, 3.2, 3.4)
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 1.6
+omni_range = 13.0
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+
+[node name="LightInside" type="OmniLight3D" parent="." groups=["night_lights"]]
+position = Vector3(0, 3.2, -3.4)
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 1.4
+omni_range = 12.0
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0

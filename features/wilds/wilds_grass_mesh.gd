@@ -47,19 +47,103 @@ static func is_bud_code(packed_size: float) -> bool:
 	return packed_size < -0.01
 
 
+## Separa o buffer de tufos em [sem flor, com flor] (16 floats por instância; código da flor no 15).
+static func split_by_flower(buffer: PackedFloat32Array) -> Array[PackedFloat32Array]:
+	var stride: int = GrassCover.FLOATS_PER_INSTANCE
+	@warning_ignore("integer_division")
+	var count: int = buffer.size() / stride
+	var plain: PackedFloat32Array = PackedFloat32Array()
+	var flowered: PackedFloat32Array = PackedFloat32Array()
+
+	for index in count:
+		var start: int = index * stride
+		var entry: PackedFloat32Array = buffer.slice(start, start + stride)
+
+		if buffer[start + stride - 1] > 0.0:
+			flowered.append_array(entry)
+		else:
+			plain.append_array(entry)
+
+	return [plain, flowered]
+
+
+## Monta um MultiMeshInstance3D de tufos com o buffer dado, sem sombra e com a caixa de corte.
+static func make_tile_mesh(
+	mesh: ArrayMesh, buffer: PackedFloat32Array, material: ShaderMaterial, bounds: AABB
+) -> MultiMeshInstance3D:
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var tufts: MultiMesh = MultiMesh.new()
+
+	tufts.transform_format = MultiMesh.TRANSFORM_3D
+	tufts.use_custom_data = true
+	tufts.mesh = mesh
+	@warning_ignore("integer_division")
+	tufts.instance_count = buffer.size() / GrassCover.FLOATS_PER_INSTANCE
+	tufts.buffer = buffer
+	instance.multimesh = tufts
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.custom_aabb = bounds
+
+	return instance
+
+
+## A cor do bioma nos quatro cantos do ladrilho, relativa à relva de referência da grama.
+static func tint_tile(
+	tile: MultiMeshInstance3D, colors: PackedColorArray, samples_per_tile: int
+) -> void:
+	var last: int = samples_per_tile - 1
+	var reference: Color = WildsChunkBuilder.MEADOW_GRASS.srgb_to_linear()
+	var corners: Dictionary[StringName, int] = {
+		&"tint_low_x_low_z": 0,
+		&"tint_high_x_low_z": last,
+		&"tint_low_x_high_z": last * samples_per_tile,
+		&"tint_high_x_high_z": last * samples_per_tile + last,
+	}
+
+	for parameter in corners:
+		var color: Color = colors[corners[parameter]].srgb_to_linear()
+		var tint: Vector3 = Vector3(
+			color.r / reference.r, color.g / reference.g, color.b / reference.b
+		)
+
+		tile.set_instance_shader_parameter(parameter, tint)
+
+
+## Constrói a malha só de lâminas (tufos sem flor: 30 triângulos em vez de 52).
+static func blades_mesh() -> ArrayMesh:
+	var surface: SurfaceTool = SurfaceTool.new()
+
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_blades(surface)
+	surface.generate_normals()
+
+	return surface.commit()
+
+
 ## Constrói a malha única do tufo (lâminas + caule + cabeça em taça).
 static func tuft_mesh() -> ArrayMesh:
 	var surface: SurfaceTool = SurfaceTool.new()
+	var stem_first: int = BLADES_PER_TUFT * VERTICES_PER_BLADE
+	var head_first: int = stem_first + 4
+
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_blades(surface)
+	_add_flower_stem(surface, stem_first)
+	_add_cupped_flower_head(surface, head_first)
+	surface.generate_normals()
+
+	return surface.commit()
+
+
+static func _add_blades(surface: SurfaceTool) -> void:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var blade_vertices: int = BLADES_PER_TUFT * VERTICES_PER_BLADE
 	var bases: Array[Vector3] = []
 	var leans: Array[Vector3] = []
 	var heights: PackedFloat32Array = PackedFloat32Array()
-	var stem_first: int = blade_vertices
-	var head_first: int = stem_first + 4
 
 	random.seed = SEED
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for _blade in BLADES_PER_TUFT:
 		var around: float = random.randf() * TAU
@@ -75,12 +159,6 @@ static func tuft_mesh() -> ArrayMesh:
 
 	for index in BLADES_PER_TUFT * SEGMENTS_PER_BLADE:
 		_add_blade_segment(surface, index)
-
-	_add_flower_stem(surface, stem_first)
-	_add_cupped_flower_head(surface, head_first)
-	surface.generate_normals()
-
-	return surface.commit()
 
 
 static func _add_blade_vertex(

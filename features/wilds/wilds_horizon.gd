@@ -5,16 +5,18 @@ extends MeshInstance3D
 ## carregados. Não tem rio, planta nem colisão. É refeita fora da thread principal quando o foco
 ## se afasta do centro dela, sempre nos mesmos vértices do mundo (a serra não muda de forma).
 ## Onde os pedaços de perto já estão na cena o shader abre um furo redondo, que acompanha o foco.
+## Célula de 32 m: com 96 m as cristas viravam rampas lisas e as árvores distantes (que sentam na
+## mesma superfície, WildsImpostors.HORIZON_CELL) flutuavam onde o relevo de verdade dobra.
 
 signal recentered(center: Vector2i)
 
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
-const CELL: float = 96.0
-const CELLS_PER_SIDE: int = 96
+const CELL: float = 32.0
+const CELLS_PER_SIDE: int = 288
 const SAMPLES_PER_SIDE: int = CELLS_PER_SIDE + 1
 const PADDED_SAMPLES: int = SAMPLES_PER_SIDE + 2
 ## Refaz a malha quando o foco passa disto (em células) do centro dela.
-const RECENTER_CELLS: int = 6
+const RECENTER_CELLS: int = 18
 ## A malha fica um pouco abaixo do relevo de verdade para não furar os pedaços de perto na borda.
 const SINK: float = 2.5
 ## Folga do furo para dentro dos anéis de pedaços já carregados.

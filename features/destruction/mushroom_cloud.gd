@@ -92,6 +92,9 @@ const FIRE_LIGHT_ENERGY: float = 8.0
 const FIRE_LIGHT_SECONDS: float = 16.0
 const FIRE_LIGHT_COLOR: Color = Color(1.0, 0.55, 0.2)
 const LIGHT_REACH: float = 14.0
+## A luz alcança quase o mundo todo e, quando anda, o motor refaz a ligação dela com tudo que está
+## no alcance (3 a 6 ms): sobe em degraus desta altura, em raios.
+const LIGHT_STEP: float = 0.28
 const PILLAR_SHADER: Shader = preload("res://art/shaders/fire_pillar.gdshader")
 const FIREBALL_MATERIAL: Material = preload("res://art/vfx/flipbooks/fireball_material.tres")
 const BODY_MATERIAL: Material = preload("res://art/vfx/flipbooks/mushroom_material.tres")
@@ -169,10 +172,12 @@ func _process(delta: float) -> void:
 		_elapsed, _cap_anchor.position.y - cap_width * CapPuffLayout.TUBE_RADIUS
 	)
 	_cap_anchor.scale = Vector3.ONE * cap_width
-	_fire_light.position.y = _cap_anchor.position.y
 	_body.position.y = body_side * 0.5
 	_body.scale = Vector3(body_side * stretch, body_side, body_side * stretch)
 	_set_part(_growth, _body, &"frame_progress")
+
+	if absf(_cap_anchor.position.y - _fire_light.position.y) >= _radius * LIGHT_STEP:
+		_fire_light.position.y = _cap_anchor.position.y
 
 
 ## Raio da bola de fogo dessa força (0 a 1), em metros: a fraca é sete vezes menor.
@@ -261,9 +266,11 @@ func _finish() -> void:
 ## Clarão branco na cena inteira; a luz da bola de fogo fica laranja e apaga com ela.
 func _flash(tween: Tween, strength: float, pace: float) -> void:
 	var seconds: float = lerpf(FLASH_SECONDS * pace, STRONG_FLASH_SECONDS, strength * strength)
+	var fire_fade: float = (FIRE_LIGHT_SECONDS - FLASH_SECONDS) * pace
 
 	_sky_flash.visible = true
 	_sky_flash.light_energy = FLASH_SKY_ENERGY * lerpf(0.3, 1.0, strength)
+	_fire_light.visible = true
 	_fire_light.omni_range = _radius * LIGHT_REACH
 	_fire_light.light_color = Color.WHITE
 	_fire_light.light_energy = FLASH_LIGHT_ENERGY
@@ -276,20 +283,18 @@ func _flash(tween: Tween, strength: float, pace: float) -> void:
 	tween.tween_callback(_sky_flash.hide).set_delay(seconds)
 	tween.tween_property(_fire_light, "light_color", FIRE_LIGHT_COLOR, seconds)
 	tween.tween_property(_fire_light, "light_energy", FIRE_LIGHT_ENERGY, seconds)
-	(
-		tween
-		. tween_property(
-			_fire_light, "light_energy", 0.0, (FIRE_LIGHT_SECONDS - FLASH_SECONDS) * pace
-		)
-		. set_delay(seconds)
-	)
+	tween.tween_property(_fire_light, "light_energy", 0.0, fire_fade).set_delay(seconds)
+	tween.tween_callback(_fire_light.hide).set_delay(seconds + fire_fade)
 
 
 func _shoot_pillar(tween: Tween, pace: float) -> void:
 	var height: float = _radius * PILLAR_HEIGHT
 	var width: float = _radius * PILLAR_WIDTH
 	var rise: float = PILLAR_RISE_SECONDS * pace
+	var fade: float = PILLAR_FADE_SECONDS * pace
+	var lit: float = rise + PILLAR_HOLD_SECONDS * pace
 
+	_pillar.show()
 	_pillar.scale = Vector3(width, 0.01, width)
 	_pillar.position.y = 0.0
 	(
@@ -299,11 +304,8 @@ func _shoot_pillar(tween: Tween, pace: float) -> void:
 		. set_ease(Tween.EASE_OUT)
 	)
 	tween.tween_property(_pillar, "position:y", height * 0.5, rise)
-	(
-		tween
-		. tween_method(_set_part.bind(_pillar, &"strength"), 1.0, 0.0, PILLAR_FADE_SECONDS * pace)
-		. set_delay(rise + PILLAR_HOLD_SECONDS * pace)
-	)
+	tween.tween_method(_set_part.bind(_pillar, &"strength"), 1.0, 0.0, fade).set_delay(lit)
+	tween.tween_callback(_pillar.hide).set_delay(lit + fade)
 
 
 ## A bola de fogo toca o flipbook uma vez, no lugar: estoura, rola e se desfaz enquanto o corpo
@@ -357,12 +359,7 @@ func _raise_cloud(tween: Tween, pace: float) -> void:
 		. set_ease(Tween.EASE_OUT)
 	)
 
-	_set_part(0.0, _body, &"opacity")
-	(
-		tween
-		. tween_method(_set_part.bind(_body, &"opacity"), 0.0, 1.0, CAP_APPEAR_SECONDS * pace)
-		. set_delay(CAP_APPEAR_DELAY * pace)
-	)
+	_reveal_part(tween, _body, CAP_APPEAR_DELAY * pace, CAP_APPEAR_SECONDS * pace)
 	tween.tween_method(_set_part.bind(_body, &"age"), 0.0, 1.0, total)
 
 
@@ -373,6 +370,8 @@ func _open_ring(
 	ring.position.y = maxf(height * _radius, 0.1)
 	ring.scale = Vector3.ONE * _radius * 0.6
 	_set_part(0.0, ring, &"fade")
+	ring.hide()
+	tween.tween_callback(ring.show).set_delay(delay)
 	(
 		tween
 		. tween_property(ring, "scale", Vector3.ONE * _radius * reach, seconds)
@@ -381,6 +380,7 @@ func _open_ring(
 		. set_ease(Tween.EASE_OUT)
 	)
 	tween.tween_method(_set_part.bind(ring, &"fade"), 1.0, 0.0, seconds).set_delay(delay)
+	tween.tween_callback(ring.hide).set_delay(delay + seconds)
 
 
 ## Novelos do chapéu: aparecem de dentro da bola de fogo e rolam (depressa no começo, freando)
@@ -389,12 +389,7 @@ func _open_ring(
 func _roll_cap(tween: Tween, pace: float) -> void:
 	var total: float = CLOUD_SECONDS * pace
 
-	_set_part(0.0, _cap_puffs, &"opacity")
-	(
-		tween
-		. tween_method(_set_part.bind(_cap_puffs, &"opacity"), 0.0, 1.0, CAP_APPEAR_SECONDS * pace)
-		. set_delay(CAP_APPEAR_DELAY * pace)
-	)
+	_reveal_part(tween, _cap_puffs, CAP_APPEAR_DELAY * pace, CAP_APPEAR_SECONDS * pace)
 	tween.tween_method(_set_part.bind(_cap_puffs, &"age"), 0.0, 1.0, total)
 	tween.tween_method(_set_part.bind(_cap_puffs, &"frame_progress"), 0.0, CAP_PUFF_LOOPS, total)
 	(
@@ -491,6 +486,13 @@ func _tube(material: Material) -> CylinderMesh:
 	tube.material = material
 
 	return tube
+
+
+func _reveal_part(tween: Tween, part: GeometryInstance3D, delay: float, seconds: float) -> void:
+	_set_part(0.0, part, &"opacity")
+	part.hide()
+	tween.tween_callback(part.show).set_delay(delay)
+	tween.tween_method(_set_part.bind(part, &"opacity"), 0.0, 1.0, seconds).set_delay(delay)
 
 
 func _set_part(value: float, part: GeometryInstance3D, parameter: StringName) -> void:

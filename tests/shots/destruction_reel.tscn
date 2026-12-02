@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://tests/shots/destruction_reel.gd" id="2_reel"]
-[ext_resource type="PackedScene" path="res://features/destruction/ruins_field.tscn" id="3_field"]
+[ext_resource type="PackedScene" path="res://tests/shots/breakage_yard.tscn" id="3_field"]
 
 [ext_resource type="Script" path="res://features/destruction/blast_ground.gd" id="90_blast_ground"]
 [ext_resource type="Script" path="res://features/destruction/fire_grid.gd" id="91_fire_grid"]

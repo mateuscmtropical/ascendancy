@@ -1,8 +1,9 @@
 class_name MulaMount
 extends Area3D
 ## Montaria da Mula: com o jogador perto, E monta (ele passa a guiar a mula pelo chão e pelo ar)
-## e E de novo apeia. Montado, o aviso some: a mula vai junto e a área também. Chamada de longe
-## (summon_to), ela voa num arco por cima de tudo e pousa ao lado de quem chamou.
+## e E de novo apeia (no ar, a mula desce sozinha até o chão). Montado, o aviso some: a mula vai
+## junto e a área também. Chamada de longe (summon_to), ela voa num arco por cima de tudo e pousa
+## ao lado de quem chamou.
 
 const PROMPT_TEXT: String = "E: montar na mula"
 const GROUP: StringName = &"mounts"
@@ -13,6 +14,8 @@ const SUMMON_ARC_LIMITS: Vector2 = Vector2(6.0, 40.0)
 ## Pousa a este tanto de quem chamou, ao lado e um pouco à frente.
 const SUMMON_LANDING_OFFSET: Vector3 = Vector3(1.8, 0.0, 1.2)
 const SUMMON_TURN_SPEED: float = 6.0
+## Até onde ela procura o chão para descer quando o cavaleiro apeia no ar.
+const GROUND_PROBE: float = 400.0
 
 var _player_near: PlayerController
 var _rider: PlayerController
@@ -50,10 +53,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Monta o jogador na mula ou, se ele já está montado, apeia.
 func toggle_ride(player: PlayerController) -> void:
+	var was_airborne: bool = _mula.is_airborne
+
 	if _rider != null:
 		_rider.dismount()
 		_rider = null
 		_refresh_prompt()
+
+		if was_airborne:
+			_descend_to_ground()
 
 		return
 
@@ -69,16 +77,33 @@ func is_ridden() -> bool:
 ## Chamada: de onde estiver, a mula voa até ao lado de quem chamou.
 func summon_to(caller: Node3D) -> void:
 	var side: Vector3 = caller.global_basis * SUMMON_LANDING_OFFSET
+	var target: Vector3 = caller.global_position + Vector3(side.x, 0.0, side.z)
+	var distance: float = _mula.global_position.distance_to(target)
 
 	if _rider != null:
 		return
 
-	_flight_start = _mula.global_position
-	_flight_target = caller.global_position + Vector3(side.x, 0.0, side.z)
-	_flight_length = maxf(_flight_start.distance_to(_flight_target), 0.01)
-	_flight_arc = clampf(
-		_flight_length * SUMMON_ARC_PER_METER, SUMMON_ARC_LIMITS.x, SUMMON_ARC_LIMITS.y
+	_fly_to(
+		target, clampf(distance * SUMMON_ARC_PER_METER, SUMMON_ARC_LIMITS.x, SUMMON_ARC_LIMITS.y)
 	)
+
+
+func _descend_to_ground() -> void:
+	var start: Vector3 = _mula.global_position
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		start + Vector3.UP, start + Vector3.DOWN * GROUND_PROBE, Destruction.WORLD_LAYER
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+
+	if not hit.is_empty():
+		_fly_to(hit.position, 0.0)
+
+
+func _fly_to(target: Vector3, arc: float) -> void:
+	_flight_start = _mula.global_position
+	_flight_target = target
+	_flight_length = maxf(_flight_start.distance_to(_flight_target), 0.01)
+	_flight_arc = arc
 	_flight_progress = 0.0
 	_mula.is_airborne = true
 	_mula.play_animation(MulaSemCabeca.RUN_ANIMATION)

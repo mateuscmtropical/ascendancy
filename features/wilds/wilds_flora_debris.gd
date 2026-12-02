@@ -1,0 +1,108 @@
+class_name WildsFloraDebris
+extends Node3D
+## O que voa das plantas quebradas do mundo gerado (WildsBreakables): a árvore inteira ou só o
+## tronco em chamas, o topo da moita, cacos de pedra e as frutas. As peças soltas são filhas deste
+## nó.
+
+const FRUIT_COUNT: int = 5
+const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
+const FRUIT_SPREAD: float = 1.6
+## Fuligem do que o fogo lança (inteira, a copa vira uma mancha preta).
+const THROWN_SCORCH: float = 0.5
+## Giro (rad/s) com que o que quebrou tomba.
+const TOPPLE_SPIN: float = 1.6
+## Árvores queimadas que seguem em chamas ao mesmo tempo e por quanto tempo (s, mínimo e máximo).
+const MAX_TREE_FIRES: int = 24
+const TREE_FIRE_SECONDS: Vector2 = Vector2(10.0, 22.0)
+
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _tree_fires: int = 0
+
+
+## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
+## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
+func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
+	var is_burning: bool = hit.burns(placed.origin)
+	var mesh: Mesh = WildsFloraBreaker.bark(kind) if is_burning else WildsFloraBreaker.whole(kind)
+	var piece: BreakablePiece = throw(mesh, placed, kind, hit)
+
+	if is_burning:
+		piece.scorch(1.0)
+
+	keep_burning(piece, placed, kind, hit)
+
+
+## Peça solta da planta (malha do modelo em placed, do mundo) jogada pelo golpe; fogo deixa preta.
+func throw(
+	mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> BreakablePiece:
+	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
+		WildsFloraBreaker.sort_of(kind)
+	]
+	var piece: BreakablePiece = WildsFloraBreaker.make_piece(
+		mesh, placed, substance, self, WildsFloraBreaker.hull_of(kind, mesh, placed)
+	)
+	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
+	var velocity: Vector3 = hit.fling_velocity(
+		center, hit.energy_on(placed, height_of(kind, placed))
+	)
+
+	piece.break_free()
+	piece.linear_velocity = velocity
+	# Tomba para onde voa: o topo vai na frente.
+	piece.angular_velocity = (
+		Vector3.UP.cross(Vector3(velocity.x, 0.0, velocity.z).normalized()) * (TOPPLE_SPIN)
+	)
+
+	if hit.burns(placed.origin):
+		piece.scorch(THROWN_SCORCH)
+
+	return piece
+
+
+## Árvore no fogo da magia (de pé, queimada, ou voando e caída) segue em chamas por um tempo,
+## presa a parent (quem a guarda de pé ou a peça solta); no máximo MAX_TREE_FIRES de uma vez.
+func keep_burning(
+	parent: Node3D, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> void:
+	var seconds: float = 0.0
+	var fire: WildsTreeFire = null
+
+	if not hit.burns(placed.origin) or _tree_fires >= MAX_TREE_FIRES:
+		return
+
+	_random.seed = hash(placed.origin)
+	seconds = _random.randf_range(TREE_FIRE_SECONDS.x, TREE_FIRE_SECONDS.y)
+	fire = WildsTreeFire.light(parent, placed.origin, height_of(kind, placed), seconds)
+	_tree_fires += 1
+	fire.tree_exited.connect(func() -> void: _tree_fires -= 1)
+
+
+## A fruta da árvore ou moita que quebrou cai solta em volta da copa.
+func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind) -> void:
+	var fruit_mesh: Mesh = WildsFloraBreaker.fruit(kind)
+	var height: Vector2 = FRUIT_HEIGHT * placed.basis.get_scale().y
+
+	if fruit_mesh == null:
+		return
+
+	_random.seed = hash(placed.origin)
+
+	for fruit in FRUIT_COUNT:
+		var offset: Vector3 = Vector3(
+			_random.randf_range(-FRUIT_SPREAD, FRUIT_SPREAD),
+			_random.randf_range(height.x, height.y),
+			_random.randf_range(-FRUIT_SPREAD, FRUIT_SPREAD)
+		)
+		var spot: Transform3D = Transform3D(Basis.IDENTITY, placed.origin + offset)
+
+		(
+			WildsFloraBreaker
+			. make_piece(fruit_mesh, spot, Destruction.Substance.WOOD, self)
+			. break_free()
+		)
+
+
+## Altura da planta em placed (o modelo inteiro, com a escala dela).
+static func height_of(kind: WildsFlora.Kind, placed: Transform3D) -> float:
+	return WildsFloraBreaker.whole(kind).get_aabb().end.y * placed.basis.get_scale().y

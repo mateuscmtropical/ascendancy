@@ -41,10 +41,12 @@ const IMPACT_SHARE: float = 1.3
 ## Altura do centro da explosão acima do chão.
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
-const CRATER_SHARE: float = 0.75
+const CRATER_SHARE: float = BlastZones.VAPOR_SHARE
 const CRATER_DEPTH_SHARE: float = 0.18
 const SCORCH_SHARE: float = 1.1
-const FIRE_SHARE: float = 1.25
+## Em quantos quadros o quadrado de chão da vila é cavado, e em quantos é queimado.
+const GROUND_SLICES: int = 6
+const FIRE_SHARE: float = BlastZones.BURN_SHARE
 ## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
 const SOOT_SHARE: float = 1.15
 const SOOT_STRENGTH: float = 1.1
@@ -251,33 +253,67 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 
 	effect.global_position = target
 	effect.play_blast(energy)
-	effect.burn_grass(
-		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
-	)
 	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
-	_scorch_pieces(target, fireball * SOOT_SHARE)
+	blasted.emit(impact)
 
-	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
+	# O resto do estrago espera: junto com o cenário quebrando, travava o quadro do estrondo.
+	await get_tree().physics_frame
+	effect.burn_grass(
+		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
+	)
+	_scorch_pieces(target, fireball * SOOT_SHARE)
+	_scar_grounds(target, fireball)
+
+
+## Cratera e queimado de cada chão, e o fogo por cima deles depois. O chão do mundo gerado
+## (WildsScars) já tem uma fila que espalha o trabalho.
+func _scar_grounds(target: Vector3, fireball: float) -> void:
+	var crater: Vector2 = Vector2(fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
+	var tree: SceneTree = get_tree()
+
+	for ground in tree.get_nodes_in_group(&"blast_ground"):
 		ground.keep_clear_of = self
 		ground.keep_clear_radius = CASTER_SAFE_RADIUS
-		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
-		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
-		Destruction.release_unsupported(
-			target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self
-		)
 
-	for fire in get_tree().get_nodes_in_group(&"fire_grid"):
-		fire.keep_clear_of = self
-		fire.keep_clear_radius = CASTER_SAFE_RADIUS
-		fire.ignite(target, fireball * FIRE_SHARE)
+		if ground is BlastGround:
+			await _blast_in_slices(ground, target, crater, fireball * SCORCH_SHARE)
+		else:
+			ground.dig_crater(target, crater.x, crater.y)
+			ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
 
-		# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
-		if fire.burning_cell_count() > 0:
-			_play_fire_sound(target, fire)
+		Destruction.release_unsupported(target, crater.x * BlastGround.RIM_REACH, self)
 
-	blasted.emit(impact)
+	for fire in tree.get_nodes_in_group(&"fire_grid"):
+		await tree.process_frame
+		_ignite_grid(fire, target, fireball)
+
+
+## Uma faixa do quadrado por quadro: a explosão cheia mexe nele todo, e num quadro só isso travava o
+## estrondo. O clarão cobre a demora.
+func _blast_in_slices(
+	ground: BlastGround, target: Vector3, crater: Vector2, scorch_radius: float
+) -> void:
+	var tree: SceneTree = get_tree()
+
+	for slice in GROUND_SLICES:
+		await tree.process_frame
+		ground.dig_crater(target, crater.x, crater.y, Vector2i(slice, GROUND_SLICES))
+
+	for slice in GROUND_SLICES:
+		await tree.process_frame
+		ground.scorch(target, scorch_radius, 1.0, Vector2i(slice, GROUND_SLICES))
+
+
+func _ignite_grid(fire: Node, target: Vector3, fireball: float) -> void:
+	fire.keep_clear_of = self
+	fire.keep_clear_radius = CASTER_SAFE_RADIUS
+	fire.ignite(target, fireball * FIRE_SHARE)
+
+	# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
+	if fire.burning_cell_count() > 0:
+		_play_fire_sound(target, fire)
 
 
 ## Avisa o chão que precisa se preparar (o do mundo gerado abre o chão de cratera aos poucos)

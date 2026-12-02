@@ -1,0 +1,37 @@
+class_name WildsRoadside
+extends RefCounted
+## A relva na beira da estrada: rasteira onde se pisa, com a borda desfiada, e subindo até a altura
+## dela em VERGE_WIDTH metros. Longe da vila sobra um fio baixo entre os dois sulcos das rodas.
+
+const VERGE_WIDTH: float = 2.2
+const VERGE_HEIGHT: float = 0.3
+const VERGE_RAGGEDNESS: float = 0.7
+const STRIP_FROM: float = 40.0
+const STRIP_HALF_WIDTH: float = 0.4
+const STRIP_HEIGHT: float = 0.32
+## Do meio do ladrilho de relva até onde a beira de uma estrada ainda o alcança.
+const TILE_REACH: float = WildsGrass.TILE_SIZE * 0.71 + VERGE_WIDTH + VERGE_RAGGEDNESS
+
+
+## O mapa das estradas, se alguma passa perto do ladrilho de relva com esse canto.
+static func map_near(clearing: WildsClearing, corner: Vector2) -> WildsRoadMap:
+	var middle: Vector2 = corner + Vector2.ONE * WildsGrass.TILE_SIZE / 2.0
+
+	if clearing == null or not clearing.is_road(middle.x, middle.y, TILE_REACH):
+		return null
+
+	return clearing.road_map
+
+
+## Quanto da altura o tufo tem (0 = não nasce). road_spot: WildsRoadMap.spot_at; draw: o sorteio
+## dele.
+static func tuft_height(road_spot: Vector3, draw: float) -> float:
+	var edge: float = road_spot.x + (draw - 0.5) * VERGE_RAGGEDNESS
+	var is_between_ruts: bool = (
+		road_spot.z > STRIP_FROM and absf(road_spot.y) < STRIP_HALF_WIDTH * (0.5 + draw)
+	)
+
+	if edge <= 0.0:
+		return STRIP_HEIGHT if is_between_ruts and road_spot.x < -1.0 else 0.0
+
+	return lerpf(VERGE_HEIGHT, 1.0, smoothstep(0.0, VERGE_WIDTH, edge))

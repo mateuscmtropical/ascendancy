@@ -7,8 +7,9 @@ extends RigidBody3D
 signal broke_free(piece: BreakablePiece)
 signal scorched(piece: BreakablePiece)
 signal struck(piece: BreakablePiece)
-## Um golpe partiu a peça no plano dele: ela ficou com a parte de baixo e upper saiu solta.
-signal sliced(piece: BreakablePiece, upper: BreakablePiece)
+## Um golpe partiu a peça em plane (no espaço dela): ela ficou com a parte de baixo e upper saiu
+## solta.
+signal sliced(piece: BreakablePiece, upper: BreakablePiece, plane: Plane)
 
 const FROZEN_LAYERS: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const LOOSE_LAYERS: int = Destruction.DEBRIS_LAYER | Destruction.BREAKABLE_LAYER
@@ -57,13 +58,15 @@ static var _soot_material: ShaderMaterial
 @export var toughness: float = 1.0
 
 var is_loose: bool = false
-## Peças pregadas juntas (tábuas de uma porta): quando uma quebra, todas saem com ela.
+## Peças pregadas juntas (tábuas de uma porta): quando uma quebra, todas saem com ela. Nas
+## fatiáveis (colunas do morro), o corte que parte uma corre pelas outras do mesmo trecho.
 var linked_pieces: Array[BreakablePiece] = []
 ## Peça que o golpe parte no plano dele em vez de soltar inteira (colunas do morro): o corte passa
 ## onde a lâmina passou, e a explosão leva só o que está acima dela.
 var is_sliceable: bool = false
 
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+var _surfaces: MeshSurfaces
 var _knocks_left: int = KNOCKS_PER_PIECE
 var _is_fading: bool = false
 var _scorch: float = 0.0
@@ -105,14 +108,19 @@ static func make_box(
 
 ## Peça de um modelo pré-fraturado: a malha vira filha do corpo, no mesmo lugar, e a colisão é o
 ## casco convexo dela (os pedaços do corte de Voronoi já são convexos).
+## known: cópia na CPU das superfícies da malha, se já existe (metade de um corte).
 static func make_from_mesh(
-	view: MeshInstance3D, piece_substance: Destruction.Substance, firmness: float = 1.0
+	view: MeshInstance3D,
+	piece_substance: Destruction.Substance,
+	firmness: float = 1.0,
+	known: MeshSurfaces = null
 ) -> BreakablePiece:
 	var piece: BreakablePiece = BreakablePiece.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var bounds: AABB = view.mesh.get_aabb()
 
 	collision.shape = _shrunk_hull(view.mesh, bounds.get_center())
+	piece._surfaces = known
 	piece.transform = view.transform
 	piece.substance = piece_substance
 	piece.toughness = firmness
@@ -208,6 +216,9 @@ func take_impact(impact: Impact) -> bool:
 	if energy <= resistance():
 		return false
 
+	if is_sliceable and impact.is_cut():
+		return _slice_hill(impact, energy)
+
 	if is_sliceable:
 		return _slice_or_break(impact, energy, push)
 
@@ -256,10 +267,17 @@ func break_free() -> void:
 ## água não fica toda acima do topo da de baixo, fica de lado e um pouco acima.
 func release_pieces_on_top(world: World3D) -> Array[BreakablePiece]:
 	var released: Array[BreakablePiece] = []
-	var touching: Array[BreakablePiece] = _frozen_pieces_in_box(
+	var touching: Array[BreakablePiece]
+	var on_top: Array[BreakablePiece]
+
+	# O toco de uma peça fatiada segue preso e segura o que tem em volta.
+	if not is_loose:
+		return released
+
+	touching = _frozen_pieces_in_box(
 		world, _local_bounds.get_center(), _local_bounds.size + Vector3.ONE * SUPPORT_PROBE_HEIGHT
 	)
-	var on_top: Array[BreakablePiece] = touching.filter(
+	on_top = touching.filter(
 		func(piece: BreakablePiece) -> bool: return piece.center_height() > center_height()
 	)
 
@@ -425,18 +443,11 @@ static func _shared_box_mesh(size: Vector3, material: Material) -> BoxMesh:
 	return mesh
 
 
-## Peça fatiável: o que fica todo abaixo do plano do golpe não sente nada, o que fica todo acima
-## sai inteiro, e o que o plano atravessa é partido e só a parte de cima sai.
+## Peça fatiável: só sai o que o golpe solta acima do plano dele (PlaneSlicer.cut_loose).
 func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
-	var height: float = impact.origin.y + (0.0 if impact.is_cut() else BLAST_SLICE_LIFT)
-	var box: AABB = global_transform * _local_bounds
-	var loose: BreakablePiece = self
-
-	if box.end.y < height + PlaneSlicer.MIN_SLIVER:
-		return false
-
-	if box.position.y < height - PlaneSlicer.MIN_SLIVER:
-		loose = PlaneSlicer.split_piece(self, height)
+	var blast_plane: Plane = Plane(Vector3.UP, impact.origin.y + BLAST_SLICE_LIFT)
+	var plane: Plane = impact.blade_plane() if impact.is_cut() else blast_plane
+	var loose: BreakablePiece = PlaneSlicer.cut_loose(self, plane)
 
 	if loose == null:
 		return false
@@ -447,10 +458,37 @@ func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
 	return true
 
 
+## Lâmina numa coluna do morro. Pelo meio dele, o topo é um bloco só: o corte corre até as bordas
+## (senão o topo solto bateria nas colunas de pé dos lados da lâmina) e tudo escorrega para o mesmo
+## lado. Só num flanco, sai só o flanco, para fora do morro (ou pela ladeira da lâmina inclinada).
+func _slice_hill(impact: Impact, energy: float) -> bool:
+	var middle: Vector3 = (get_parent() as Node3D).global_position
+	var push: Vector3 = impact.push_direction_at(middle)
+
+	if not impact.covers(middle):
+		return _slice_or_break(impact, energy, push if impact.is_sloped() else -push)
+
+	for piece in linked_pieces:
+		if piece != self and not piece.is_loose and impact.passes(piece.global_position):
+			piece._slice_or_break(impact, energy, push)
+
+	return _slice_or_break(impact, energy, push)
+
+
+## Cópia na CPU das superfícies da malha desta peça (lida da placa só na primeira vez).
+func surfaces() -> MeshSurfaces:
+	if _surfaces == null:
+		_surfaces = MeshSurfaces.read((get_child(1) as MeshInstance3D).mesh)
+
+	return _surfaces
+
+
 ## Malha, casco e massa novos (a parte que ficou depois de um corte).
-func take_shape(mesh: ArrayMesh) -> void:
+func take_shape(shape_surfaces: MeshSurfaces) -> void:
+	var mesh: ArrayMesh = shape_surfaces.to_mesh()
 	var bounds: AABB = mesh.get_aabb()
 
+	_surfaces = shape_surfaces
 	(get_child(1) as MeshInstance3D).mesh = mesh
 	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(mesh, bounds.get_center())
 	mass = _mass_of(bounds)

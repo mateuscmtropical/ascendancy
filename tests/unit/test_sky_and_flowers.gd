@@ -11,8 +11,8 @@ func test_poppy_cornflower_and_mixed_fields_appear_as_coherent_patches() -> void
 	var grass_node: WildsGrass = WildsGrass.new()
 	var grass: WildsGrass
 	var poppy_code: float = WildsGrass.poppy_code()
-	var cornflower_code: float = GrassCover.flower_code(WildsGrass.CORNFLOWER_KIND)
-	var daisy_code: float = GrassCover.flower_code(WildsGrass.DAISY_KIND)
+	var cornflower_code: float = GrassCover.flower_code(WildsFlowerFields.CORNFLOWER_KIND)
+	var daisy_code: float = GrassCover.flower_code(WildsFlowerFields.DAISY_KIND)
 	var stats: Dictionary
 
 	grass_node.world_seed = SEED
@@ -131,18 +131,20 @@ func _survey_flower_fields(
 		var x: float = random.randf_range(-600.0, 600.0)
 		var z: float = random.randf_range(-600.0, 600.0)
 		var draw: float = random.randf()
-		var field: WildsGrass.FieldKind = grass.field_kind_at(x, z)
-		var neighbor_field: WildsGrass.FieldKind = grass.field_kind_at(x + 1.0, z)
-		var code: float = grass.flower_at(x, z, draw)
+		var field: WildsFlowerFields.FieldKind = grass.fields.field_kind_at(x, z)
+		var neighbor_field: WildsFlowerFields.FieldKind = grass.fields.field_kind_at(x + 1.0, z)
+		var code: float = grass.fields.flower_at(x, z, draw)
 
 		coherent_pairs += int(field == neighbor_field)
-		poppy_in_poppy_field += int(field == WildsGrass.FieldKind.POPPY and code == poppy_code)
-		blue_in_cornflower_field += int(
-			field == WildsGrass.FieldKind.CORNFLOWER and code == cornflower_code
+		poppy_in_poppy_field += int(
+			field == WildsFlowerFields.FieldKind.POPPY and code == poppy_code
 		)
-		mixed_poppies += int(field == WildsGrass.FieldKind.MIXED and code == poppy_code)
-		mixed_blues += int(field == WildsGrass.FieldKind.MIXED and code == cornflower_code)
-		mixed_daisies += int(field == WildsGrass.FieldKind.MIXED and code == daisy_code)
+		blue_in_cornflower_field += int(
+			field == WildsFlowerFields.FieldKind.CORNFLOWER and code == cornflower_code
+		)
+		mixed_poppies += int(field == WildsFlowerFields.FieldKind.MIXED and code == poppy_code)
+		mixed_blues += int(field == WildsFlowerFields.FieldKind.MIXED and code == cornflower_code)
+		mixed_daisies += int(field == WildsFlowerFields.FieldKind.MIXED and code == daisy_code)
 
 	return {
 		"poppy_in_poppy_field": poppy_in_poppy_field,
@@ -172,10 +174,8 @@ func _count_forbidden_flower_tufts(
 		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, WildsGrass.CELLS_PER_TILE)
 		var sample: Vector2i = first + nearest
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
-		var in_town: bool = clearing.is_excluded(
-			world_x, world_z, WildsGrass.TOWN_MARGIN - clearing.blend_width
-		)
-		var on_road: bool = chunk.roads[vertex] > 0
+		var in_town: bool = clearing.is_built(world_x, world_z)
+		var on_road: bool = clearing.road_map.spot_at(world_x, world_z).x < -1.0
 		var on_shore: bool = chunk.colors[vertex].a >= WildsGrass.SHORE_LIMIT
 
 		if flower > 0.0 and (in_town or on_road or on_shore):

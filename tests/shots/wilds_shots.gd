@@ -295,14 +295,14 @@ func _find_flower_patch(terrain: WildsTerrain, grass: WildsGrass, origin: Vector
 		var is_flat: bool = terrain.normal_at(spot.x, spot.y).y >= 0.9
 		var is_dry: bool = terrain.water_level_at(spot.x, spot.y) == WildsRivers.NO_WATER
 		var is_meadow: bool = terrain.biome_at(spot.x, spot.y) == WildsTerrain.Biome.MEADOW
-		var is_patch: bool = grass.is_in_flower_patch(spot.x, spot.y)
+		var is_patch: bool = grass.fields.is_in_flower_patch(spot.x, spot.y)
 
 		if not (is_flat and is_dry and is_meadow and is_patch):
 			continue
 
 		fallback = Vector3(spot.x, 0.0, spot.y)
 
-		if grass.field_kind_at(spot.x, spot.y) == WildsGrass.FieldKind.MIXED:
+		if grass.fields.field_kind_at(spot.x, spot.y) == WildsFlowerFields.FieldKind.MIXED:
 			return fallback
 
 	return fallback

@@ -90,6 +90,7 @@ var _sky_material: ShaderMaterial
 var _meteors_by_slot: Dictionary[int, Array] = {}
 var _eclipses_by_day: Dictionary[int, SkyEclipse] = {}
 var _forced_meteors: Array[SkyMeteor] = []
+var _visible_meteors: Array[SkyMeteor] = []
 var _meteor_heads: PackedVector4Array = PackedVector4Array()
 var _meteor_tails: PackedVector4Array = PackedVector4Array()
 var _lamp_amount: float = -1.0
@@ -98,6 +99,7 @@ var _sunless_zones: Array[SunlessZone] = []
 var _sent_sun_direction: Vector3 = Vector3.ZERO
 var _sent_sky_amounts: Vector4 = -Vector4.ONE
 var _sent_meteor_count: int = 0
+var _last_meteor_slot: int = -1
 
 
 func _ready() -> void:
@@ -193,6 +195,7 @@ func apply_sky() -> void:
 		_send_sky_state(sun_direction, moon_direction, sky_amounts)
 
 	if meteor_count > 0 or _sent_meteor_count > 0:
+		_sky_material.set_shader_parameter(&"meteor_count", meteor_count)
 		_sky_material.set_shader_parameter(&"meteor_heads", _meteor_heads)
 		_sky_material.set_shader_parameter(&"meteor_tails", _meteor_tails)
 		_sent_meteor_count = meteor_count
@@ -362,43 +365,55 @@ func _light_interiors(lamp_amount: float) -> void:
 ## Até METEOR_SLOTS estrelas cadentes no céu agora, das fatias atual e anterior; devolve quantas.
 func _fill_meteor_slots() -> int:
 	var slot: int = SkyEvents.slot_of(game_seconds)
-	var visible_meteors: Array[SkyMeteor] = _forced_meteors.filter(
-		func(meteor: SkyMeteor) -> bool: return meteor.is_visible_at(game_seconds)
-	)
+	var count: int
+
+	_visible_meteors.clear()
+	_append_visible_meteors(_forced_meteors)
 
 	for recent_slot in range(slot - SLOT_LOOKBACK, slot + 1):
-		visible_meteors.append_array(
-			_meteors_of_slot(recent_slot).filter(
-				func(meteor: SkyMeteor) -> bool: return meteor.is_visible_at(game_seconds)
-			)
-		)
+		_append_visible_meteors(_meteors_of_slot(recent_slot))
 
+	count = mini(_visible_meteors.size(), METEOR_SLOTS)
+
+	if count > 0 or _sent_meteor_count > 0:
+		_write_meteor_buffers(count)
+
+	if slot != _last_meteor_slot:
+		_last_meteor_slot = slot
+		_forget_old_slots(slot)
+
+	return count
+
+
+func _append_visible_meteors(meteors: Array) -> void:
+	for meteor: SkyMeteor in meteors:
+		if _visible_meteors.size() >= METEOR_SLOTS:
+			return
+
+		if meteor.is_visible_at(game_seconds):
+			_visible_meteors.append(meteor)
+
+
+func _write_meteor_buffers(count: int) -> void:
 	for slot_index in METEOR_SLOTS:
-		var meteor: SkyMeteor = (
-			visible_meteors[slot_index] if slot_index < visible_meteors.size() else null
-		)
+		var meteor: SkyMeteor = _visible_meteors[slot_index] if slot_index < count else null
 
 		_meteor_heads[slot_index] = _meteor_vector(meteor, true)
 		_meteor_tails[slot_index] = _meteor_vector(meteor, false)
 
-	_forget_old_slots(slot)
 
-	return mini(visible_meteors.size(), METEOR_SLOTS)
-
-
-func _meteors_of_slot(slot: int) -> Array[SkyMeteor]:
-	var slot_time: float = slot * SkyEvents.SLOT_SECONDS
-	var is_day: bool = SkyClock.is_daytime(
-		SkyClock.time_of_day(slot_time, cycle_seconds(), start_time_of_day)
-	)
-	var meteors: Array[SkyMeteor] = []
+func _meteors_of_slot(slot: int) -> Array:
+	var slot_time: float
+	var is_day: bool
 
 	if not _meteors_by_slot.has(slot):
+		slot_time = slot * SkyEvents.SLOT_SECONDS
+		is_day = SkyClock.is_daytime(
+			SkyClock.time_of_day(slot_time, cycle_seconds(), start_time_of_day)
+		)
 		_meteors_by_slot[slot] = SkyEvents.meteors_in_slot(world_seed, slot, is_day)
 
-	meteors.assign(_meteors_by_slot[slot])
-
-	return meteors
+	return _meteors_by_slot[slot]
 
 
 func _forget_old_slots(slot: int) -> void:

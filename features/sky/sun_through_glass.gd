@@ -14,6 +14,9 @@ const NEAR_VERTICAL: float = 0.99
 @export var inward_normal: Vector3 = Vector3.FORWARD
 @export var base_energy: float = 2.0
 
+var _last_sun_direction: Vector3 = Vector3.ZERO
+var _last_sunlight: float = -1.0
+
 
 func _ready() -> void:
 	set_process(day_night != null)
@@ -21,15 +24,33 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var light_travel: Vector3 = -day_night.sun_direction_now
-	var strength: float = day_night.sunlight * entry_strength(light_travel, inward_normal)
-	var up: Vector3 = Vector3.FORWARD if absf(light_travel.y) > NEAR_VERTICAL else Vector3.UP
+	var light_travel: Vector3
+	var strength: float
+	var up: Vector3
 
+	if day_night.sunlight <= MIN_VISIBLE_ENERGY:
+		visible = false
+		_last_sunlight = day_night.sunlight
+
+		return
+
+	if (
+		_last_sunlight >= 0.0
+		and day_night.sun_direction_now.is_equal_approx(_last_sun_direction)
+		and is_equal_approx(day_night.sunlight, _last_sunlight)
+	):
+		return
+
+	_last_sun_direction = day_night.sun_direction_now
+	_last_sunlight = day_night.sunlight
+	light_travel = -day_night.sun_direction_now
+	strength = day_night.sunlight * entry_strength(light_travel, inward_normal)
 	visible = strength > MIN_VISIBLE_ENERGY
 
 	if not visible:
 		return
 
+	up = Vector3.FORWARD if absf(light_travel.y) > NEAR_VERTICAL else Vector3.UP
 	light_energy = base_energy * strength
 	look_at(global_position + light_travel, up)
 

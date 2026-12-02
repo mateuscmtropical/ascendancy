@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/mobs/boitata.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://art/mobs/boitata/boitata.gltf" id="2_model"]
+[ext_resource type="Shader" path="res://art/shaders/boitata_body.gdshader" id="3_body"]
+[ext_resource type="Shader" path="res://art/shaders/boitata_crest.gdshader" id="4_crest"]
+[ext_resource type="Texture2D" path="res://art/mobs/boitata/textures/boitata_albedo.png" id="5_albedo"]
+[ext_resource type="Texture2D" path="res://art/mobs/boitata/textures/boitata_normal.png" id="6_normal"]
+[ext_resource type="Shader" path="res://art/shaders/flame.gdshader" id="7_flame"]
+[ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="8_spark"]
+[ext_resource type="Script" path="res://features/mobs/boitata_fire.gd" id="9_fire"]
+[ext_resource type="Script" path="res://features/mobs/boitata_hide.gd" id="10_hide"]
+[ext_resource type="PackedScene" path="res://features/mobs/lava_marks.tscn" id="11_lava_marks"]
+
+[sub_resource type="FastNoiseLite" id="fire_noise"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="fire_noise_texture"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("fire_noise")
+
+[sub_resource type="Gradient" id="heat_gradient"]
+offsets = PackedFloat32Array(0, 0.2, 0.5, 0.8, 1)
+colors = PackedColorArray(0.32, 0.015, 0, 1, 0.85, 0.07, 0.006, 1, 1, 0.3, 0.02, 1, 1, 0.62, 0.1, 1, 1, 0.9, 0.5, 1)
+
+[sub_resource type="GradientTexture1D" id="heat_ramp"]
+gradient = SubResource("heat_gradient")
+
+[sub_resource type="ShaderMaterial" id="body_material"]
+shader = ExtResource("3_body")
+shader_parameter/albedo_texture = ExtResource("5_albedo")
+shader_parameter/normal_texture = ExtResource("6_normal")
+
+[sub_resource type="ShaderMaterial" id="crest_material"]
+shader = ExtResource("4_crest")
+shader_parameter/albedo_texture = ExtResource("5_albedo")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+shader_parameter/heat_ramp = SubResource("heat_ramp")
+
+[sub_resource type="ShaderMaterial" id="flame_material"]
+shader = ExtResource("7_flame")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+shader_parameter/heat_ramp = SubResource("heat_ramp")
+shader_parameter/energy = 0.9
+shader_parameter/erosion = 1.1
+shader_parameter/variety = 1.0
+
+[sub_resource type="ShaderMaterial" id="spark_material"]
+shader = ExtResource("8_spark")
+
+[sub_resource type="QuadMesh" id="flame_quad"]
+material = SubResource("flame_material")
+size = Vector2(1, 1.3)
+
+[sub_resource type="QuadMesh" id="spark_quad"]
+material = SubResource("spark_material")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="fade_gradient"]
+offsets = PackedFloat32Array(0, 0.12, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="fade"]
+gradient = SubResource("fade_gradient")
+
+[sub_resource type="Curve" id="breath_scale_curve"]
+_data = [Vector2(0, 0.25), 0.0, 0.0, 0, 0, Vector2(0.6, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.8), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="breath_scale"]
+curve = SubResource("breath_scale_curve")
+
+[sub_resource type="ParticleProcessMaterial" id="ember_process"]
+emission_shape = 3
+emission_box_extents = Vector3(0.2, 0.3, 1.6)
+direction = Vector3(0, 1, 0)
+spread = 55.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.8
+gravity = Vector3(0, 0.9, 0)
+color = Color(1, 0.45, 0.1, 1)
+damping_min = 0.3
+damping_max = 0.8
+scale_min = 0.6
+scale_max = 1.5
+color_ramp = SubResource("fade")
+
+[sub_resource type="ParticleProcessMaterial" id="breath_flame_process"]
+emission_shape = 1
+emission_sphere_radius = 0.18
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 0, -1)
+spread = 7.0
+initial_velocity_min = 11.0
+initial_velocity_max = 15.0
+gravity = Vector3(0, 1.2, 0)
+damping_min = 3.0
+damping_max = 5.0
+scale_min = 1.1
+scale_max = 2.0
+scale_curve = SubResource("breath_scale")
+color_ramp = SubResource("fade")
+
+[sub_resource type="ParticleProcessMaterial" id="breath_spark_process"]
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(0, 0, -1)
+spread = 14.0
+initial_velocity_min = 9.0
+initial_velocity_max = 18.0
+gravity = Vector3(0, -2.5, 0)
+color = Color(1, 0.5, 0.12, 1)
+damping_min = 1.0
+damping_max = 2.5
+scale_min = 0.7
+scale_max = 1.6
+color_ramp = SubResource("fade")
+
+[node name="Boitata" type="Node3D"]
+script = ExtResource("1_script")
+body_material = SubResource("body_material")
+crest_material = SubResource("crest_material")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Fire" type="Node3D" parent="."]
+top_level = true
+script = ExtResource("9_fire")
+
+[node name="HeadLight" type="OmniLight3D" parent="Fire"]
+light_color = Color(1, 0.5, 0.16, 1)
+light_energy = 1.6
+omni_range = 8.0
+omni_attenuation = 1.4
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 15.0
+
+[node name="BackLight" type="OmniLight3D" parent="Fire"]
+light_color = Color(1, 0.45, 0.12, 1)
+light_energy = 1.3
+omni_range = 8.0
+omni_attenuation = 1.4
+distance_fade_enabled = true
+distance_fade_begin = 70.0
+distance_fade_length = 15.0
+
+[node name="NeckEmbers" type="GPUParticles3D" parent="Fire"]
+amount = 10
+lifetime = 2.2
+preprocess = 2.0
+visibility_aabb = AABB(-6, -4, -6, 12, 12, 12)
+process_material = SubResource("ember_process")
+draw_pass_1 = SubResource("spark_quad")
+
+[node name="BackEmbers" type="GPUParticles3D" parent="Fire"]
+amount = 10
+lifetime = 2.2
+preprocess = 2.0
+visibility_aabb = AABB(-6, -4, -6, 12, 12, 12)
+process_material = SubResource("ember_process")
+draw_pass_1 = SubResource("spark_quad")
+
+[node name="TailEmbers" type="GPUParticles3D" parent="Fire"]
+amount = 8
+lifetime = 2.2
+preprocess = 2.0
+visibility_aabb = AABB(-6, -4, -6, 12, 12, 12)
+process_material = SubResource("ember_process")
+draw_pass_1 = SubResource("spark_quad")
+
+[node name="Breath" type="Node3D" parent="Fire"]
+
+[node name="Flames" type="GPUParticles3D" parent="Fire/Breath"]
+emitting = false
+amount = 32
+lifetime = 0.8
+visibility_aabb = AABB(-8, -6, -16, 16, 12, 20)
+process_material = SubResource("breath_flame_process")
+draw_pass_1 = SubResource("flame_quad")
+
+[node name="Sparks" type="GPUParticles3D" parent="Fire/Breath"]
+emitting = false
+amount = 30
+lifetime = 1.1
+visibility_aabb = AABB(-8, -6, -18, 16, 12, 22)
+process_material = SubResource("breath_spark_process")
+draw_pass_1 = SubResource("spark_quad")
+
+[node name="Light" type="OmniLight3D" parent="Fire/Breath"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
+visible = false
+light_color = Color(1, 0.55, 0.18, 1)
+light_energy = 2.4
+omni_range = 11.0
+omni_attenuation = 1.3
+
+[node name="LavaMarks" parent="Fire" instance=ExtResource("11_lava_marks")]
+cooling_seconds = 9.0
+
+[node name="Hide" type="StaticBody3D" parent="."]
+script = ExtResource("10_hide")

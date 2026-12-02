@@ -5,14 +5,19 @@ extends Node3D
 ## a colisão (HeightMapShape3D de 1 m por célula, criada quando o pedaço fica sólido).
 ## Os dados vêm prontos de um WildsChunk; aqui só se sobe para a placa de vídeo.
 
+const GROUND_OPAQUE_MATERIAL: ShaderMaterial = preload(
+	"res://art/materials/wilds_ground_opaque.tres"
+)
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 const WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water.tres")
 const WORLD_LAYER: int = 1
 
 var chunk: WildsChunk
 
+var _ground: MeshInstance3D
 var _body: StaticBody3D
 var _content: WildsChunkContent
+var _far_grass: WildsFarGrass
 
 
 static func build(chunk_data: WildsChunk) -> WildsChunkView:
@@ -23,7 +28,10 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	view.name = "Chunk_%d_%d" % [chunk_data.coords.x, chunk_data.coords.y]
 
 	if not chunk_data.indices.is_empty():
-		view.add_child(view._ground_mesh())
+		view._ground = view._ground_mesh()
+		view.add_child(view._ground)
+		view._far_grass = WildsFarGrass.build(chunk_data)
+		view.add_child(view._far_grass)
 
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
@@ -65,6 +73,33 @@ func content() -> WildsChunkContent:
 	return _content
 
 
+## Liga ou desliga o shader com furos (discard): só pedaços sob um chão de cratera precisam dele;
+## os demais ficam no shader opaco puro, preservando o Early-Z de hardware.
+func set_cutout_enabled(is_enabled: bool) -> void:
+	if _ground == null:
+		return
+
+	_ground.material_override = GROUND_MATERIAL if is_enabled else null
+
+
+## O chão de cratera que toma o lugar deste (null = nenhum): o chão fura e o capim de longe afunda e
+## queima com ele.
+func show_scar(scar: WildsScar) -> void:
+	set_cutout_enabled(scar != null)
+
+	if _far_grass == null:
+		return
+
+	if scar == null:
+		_far_grass.lay_on_ground(Rect2(), null)
+	else:
+		_far_grass.lay_on_ground(scar.rect, scar.ground)
+
+
+func is_cutout_enabled() -> bool:
+	return _ground != null and _ground.material_override == GROUND_MATERIAL
+
+
 ## Sobe para a colisão as alturas de chunk.collision_heights (mudadas por quem afunda o chão
 ## debaixo de um chão de cratera).
 func refresh_collision() -> void:
@@ -88,27 +123,12 @@ func _ground_mesh() -> MeshInstance3D:
 	arrays[Mesh.ARRAY_COLOR] = chunk.colors
 	arrays[Mesh.ARRAY_INDEX] = chunk.indices
 
-	if not chunk.roads.is_empty():
-		arrays[Mesh.ARRAY_TEX_UV] = _road_uvs()
-
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, GROUND_MATERIAL)
+	mesh.surface_set_material(0, GROUND_OPAQUE_MATERIAL)
 	instance.mesh = mesh
 	instance.name = "Ground"
 
 	return instance
-
-
-func _road_uvs() -> PackedVector2Array:
-	var uvs: PackedVector2Array = PackedVector2Array()
-	var count: int = chunk.roads.size()
-
-	uvs.resize(count)
-
-	for vertex in count:
-		uvs[vertex] = Vector2(float(chunk.roads[vertex]), 0.0)
-
-	return uvs
 
 
 func _water_mesh() -> MeshInstance3D:

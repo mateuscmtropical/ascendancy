@@ -77,6 +77,7 @@ from build_town_houses import (  # noqa: E402
     WOOD_LIGHT_BAND,
     WORLD_TILE,
     Builder,
+    box_bmesh,
     load_image,
     plain_material,
     srgb,
@@ -285,6 +286,21 @@ def ground_patch(b: Builder, rectangle: tuple, top: float, material: str, tint: 
 
     if collider:
         b.collider(low, high, name=collider)
+
+
+def grass_bed(b: Builder, rectangle: tuple, top: float) -> None:
+    """Field of turf that slopes down to the ground around it, so its edge does not read as a dark line."""
+    min_x, max_x, min_z, max_z = rectangle
+    low, high = world(min_x, max_z, top - BED_THICKNESS), world(max_x, min_z, top)
+    bed = box_bmesh(low, high)
+    middle = (Vector(low) + Vector(high)) / 2.0
+
+    for vertex in [vertex for vertex in bed.verts if vertex.co.z < middle.z]:
+        vertex.co.x += math.copysign(BED_SLOPE, vertex.co.x - middle.x)
+        vertex.co.y += math.copysign(BED_SLOPE, vertex.co.y - middle.y)
+
+    b._link(bed, "lawn", srgb("FFFFFF"), None, Matrix.Identity(4))
+    b.collider(low, high, name="Bed")
 
 
 def rounded_blob(b: Builder, center: tuple, radii: tuple, top: float, tint: str, seed: int, material: str = "soil", points_count: int = 14) -> None:
@@ -1080,7 +1096,7 @@ def meadow_field(b: Builder, plot: tuple, ground: float, seed: int) -> None:
     mill_frame, monjolo_frame = mill_frames(ground + 0.03)
     clearings = (footprint_rectangle(mill_frame, MILL_FOOTPRINT), footprint_rectangle(monjolo_frame, MONJOLO_FOOTPRINT))
 
-    ground_patch(b, (min_x, max_x, min_z, max_z), ground + 0.03, "lawn", "FFFFFF", collider="Bed", thickness=0.05)
+    grass_bed(b, (min_x, max_x, min_z, max_z), ground + 0.03)
     grass_tufts(b, plot, ground + 0.03, 520, generator, clearings)
     build_mill_corner(b, mill_frame, monjolo_frame)
 
@@ -1120,7 +1136,7 @@ def hay_field(b: Builder, plot: tuple, ground: float, seed: int) -> None:
     _crop, min_x, max_x, min_z, max_z = plot
     heaps = itertools.product(numpy.arange(min_z + 2.2, max_z - 1.5, 3.1), numpy.arange(min_x + 2.6, max_x - 2.0, 3.3))
 
-    ground_patch(b, (min_x, max_x, min_z, max_z), ground + 0.03, "lawn", "FFFFFF", collider="Bed", thickness=0.05)
+    grass_bed(b, (min_x, max_x, min_z, max_z), ground + 0.03)
     grass_tufts(b, plot, ground + 0.03, 160, generator)
 
     for index, (z, x) in enumerate(heaps):
@@ -1166,6 +1182,8 @@ def build_barn() -> dict:
 # ---------- the yard (block 5) ----------
 
 YARD_LANE = [(75.0, 0.3), (80.0, -0.5), (86.0, 0.6), (92.0, -0.4), (97.0, 0.4), (102.0, 0.0)]  # da rua ao portão do muro
+BED_THICKNESS = 0.05  # gramado dos campos: espessura e quanto a beirada se estende até o chão em volta
+BED_SLOPE = 0.4
 YARD_VERGE = 5.0  # a terra batida vai da pista até aqui; ao norte é gramado
 YARD_GRASS_PATCHES = (  # (x, z, raio x, raio z): grama que resiste nas beiradas da terra batida do sul
     (80.5, 43.4, 3.0, 1.2),

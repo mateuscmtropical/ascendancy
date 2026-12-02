@@ -57,6 +57,8 @@ var _mask: PackedByteArray
 var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
 var _collision_shape: HeightMapShape3D
+## Amostra do chão em cada metro inteiro (cada altura da colisão).
+var _collision_samples: PackedInt32Array = PackedInt32Array()
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
 var _heal_state: HealState = HealState.CLEAN
@@ -64,9 +66,9 @@ var _seconds_until_heal: float = 0.0
 var _heal_elapsed: float = 0.0
 var _seconds_since_heal_step: float = 0.0
 var _seconds_since_collision_sync: float = 0.0
-var _damaged_area: Rect2i = Rect2i()
-var _heal_start_heights: PackedFloat32Array = PackedFloat32Array()
-var _heal_start_mask: PackedByteArray = PackedByteArray()
+## Cratera e máscara de quando o chão começou a sarar (null fora disso).
+var _heal_start_heights: Image
+var _heal_start_mask: Image
 var _heal_handlers: Dictionary[HealState, Callable] = {
 	HealState.CLEAN: _tick_clean,
 	HealState.WAITING: _tick_wait,
@@ -110,17 +112,21 @@ func dig_crater(
 	world_center: Vector3, radius: float, depth: float, slice: Vector2i = WHOLE
 ) -> void:
 	var center: Vector2 = _sample_position(world_center)
-	var reach: float = radius * RIM_REACH
-	var area: Rect2i = _slice_of(_sample_area(center, reach), slice)
+	var area: Rect2i = _slice_of(_sample_area(center, radius * RIM_REACH), slice)
 	var clear: Vector3 = _clear_circle()
+	var scale: float = 1.0 / (radius * vertices_per_meter)
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
-		var index: int = _sample_index(sample)
-		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
-		var roughness: float = CraterProfile.roughness(sample, vertices_per_meter)
+		var along: float = Vector2(sample).distance_to(center) * scale
 
-		_heights[index] += depth * CraterProfile.height_share(along, roughness)
+		if along >= RIM_REACH:
+			continue
+
+		var index: int = _sample_index(sample)
+		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
+
+		_heights[index] += depth * CraterProfile.height_share(along, rough)
 
 		if not _is_clear(sample, clear):
 			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)
@@ -246,6 +252,14 @@ func _add_collision() -> void:
 	_collision_shape = HeightMapShape3D.new()
 	_collision_shape.map_width = cells_per_side
 	_collision_shape.map_depth = cells_per_side
+	_collision_samples.resize(cells_per_side * cells_per_side)
+
+	for cell_index in _collision_samples.size():
+		@warning_ignore("integer_division")
+		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
+
+		_collision_samples[cell_index] = _sample_index(cell * vertices_per_meter)
+
 	shape_node.shape = _collision_shape
 	body.name = "Body"
 	body.collision_layer = Destruction.WORLD_LAYER
@@ -255,15 +269,13 @@ func _add_collision() -> void:
 	_sync_collision()
 
 
-@warning_ignore("integer_division")
 func _sync_collision() -> void:
-	var cells_per_side: int = _collision_shape.map_width
-	var cell_heights: PackedFloat32Array = relief.cell_heights(cells_per_side).duplicate()
+	var cell_heights: PackedFloat32Array = (
+		relief.cell_heights(_collision_shape.map_width).duplicate()
+	)
 
 	for cell_index in cell_heights.size():
-		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
-
-		cell_heights[cell_index] += _heights[_sample_index(cell * vertices_per_meter)]
+		cell_heights[cell_index] += _heights[_collision_samples[cell_index]]
 
 	_collision_shape.map_data = cell_heights
 
@@ -279,17 +291,17 @@ func _paint(
 	var center: Vector2 = _sample_position(world_center)
 	var area: Rect2i = _slice_of(_sample_area(center, radius), slice)
 	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
+	var scale: float = 1.0 / (radius * vertices_per_meter)
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
-		var index: int = _sample_index(sample)
-		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
-		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
+		var along: float = Vector2(sample).distance_to(center) * scale
 
-		if _is_clear(sample, clear):
+		if along >= 1.0 or _is_clear(sample, clear):
 			continue
 
-		_write_mask(index, channel, strength, is_added)
+		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
+		_write_mask(_sample_index(sample), channel, strength, is_added)
 
 	_mark_mask_dirty()
 	_record_damage(area)
@@ -309,7 +321,7 @@ func _clear_circle() -> Vector3:
 
 
 func _is_clear(sample: Vector2i, clear: Vector3) -> bool:
-	return Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
+	return clear.z > 0.0 and Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
 
 
 ## Soma amount ao canal (is_added) ou só sobe o canal até amount.
@@ -397,15 +409,8 @@ func _record_damage(area: Rect2i) -> void:
 	if area.size.x <= 0 or area.size.y <= 0:
 		return
 
-	if _damaged_area.size == Vector2i.ZERO:
-		_damaged_area = area
-	else:
-		_damaged_area = _damaged_area.merge(area)
-
 	_heal_state = HealState.WAITING
 	_seconds_until_heal = regrow_seconds
-	_heal_start_heights.clear()
-	_heal_start_mask.clear()
 	set_process(true)
 
 
@@ -422,7 +427,7 @@ func _tick_wait(delta: float) -> void:
 
 
 func _begin_heal() -> void:
-	if heal_seconds <= 0.0 or _damaged_area.size == Vector2i.ZERO:
+	if heal_seconds <= 0.0:
 		_finish_heal()
 
 		return
@@ -431,8 +436,8 @@ func _begin_heal() -> void:
 	_heal_elapsed = 0.0
 	_seconds_since_heal_step = 0.0
 	_seconds_since_collision_sync = 0.0
-	_heal_start_heights = _heights.duplicate()
-	_heal_start_mask = _mask.duplicate()
+	_heal_start_heights = _height_image()
+	_heal_start_mask = _mask_image()
 	_is_mask_dirty = false
 
 
@@ -458,22 +463,18 @@ func _tick_heal(delta: float) -> void:
 	_apply_heal_step(remaining)
 
 
+## Deixa remaining (1 a 0) do estrago. O motor multiplica as imagens inteiras (o brilho de
+## adjust_bcs): amostra por amostra em script, um chão de 128 m gastava dezenas de ms por passo.
 func _apply_heal_step(remaining: float) -> void:
-	for offset in _damaged_area.size.x * _damaged_area.size.y:
-		var sample: Vector2i = _sample_in_area(_damaged_area, offset)
-		var index: int = _sample_index(sample)
-		var byte_index: int = index * MASK_CHANNELS
+	var heights: Image = _heal_start_heights.duplicate()
+	var mask: Image = _heal_start_mask.duplicate()
 
-		_heights[index] = _heal_start_heights[index] * remaining
-		_mask[byte_index + BURN_CHANNEL] = roundi(
-			_heal_start_mask[byte_index + BURN_CHANNEL] * remaining
-		)
-		_mask[byte_index + HEAT_CHANNEL] = roundi(
-			_heal_start_mask[byte_index + HEAT_CHANNEL] * remaining
-		)
-
-	_height_texture.update(_height_image())
-	_mask_texture.update(_mask_image())
+	heights.adjust_bcs(remaining, 1.0, 1.0)
+	mask.adjust_bcs(remaining, 1.0, 1.0)
+	_heights = heights.get_data().to_float32_array()
+	_mask = mask.get_data()
+	_height_texture.update(heights)
+	_mask_texture.update(mask)
 
 	if _seconds_since_collision_sync >= HEAL_COLLISION_SECONDS:
 		_seconds_since_collision_sync = 0.0
@@ -483,9 +484,8 @@ func _apply_heal_step(remaining: float) -> void:
 func _finish_heal() -> void:
 	_heights.fill(0.0)
 	_mask.fill(0)
-	_damaged_area = Rect2i()
-	_heal_start_heights.clear()
-	_heal_start_mask.clear()
+	_heal_start_heights = null
+	_heal_start_mask = null
 	_heal_state = HealState.CLEAN
 	_is_mask_dirty = false
 	_seconds_since_upload = 0.0

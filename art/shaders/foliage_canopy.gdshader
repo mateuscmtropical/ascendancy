@@ -8,6 +8,8 @@ render_mode cull_disabled;
 // - balanço suave no vento na mesma direção do grass_blades.gdshader;
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
+#include "res://art/shaders/blast_wind.gdshaderinc"
+
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool use_albedo_texture = true;
 uniform bool use_vertex_color = true;
@@ -35,6 +37,9 @@ uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 uniform vec2 wind_direction = vec2(0.8, 0.6);
 uniform float wind_speed = 1.6;
 uniform float wind_strength = 0.12;
+// Vento de explosão cheio: a copa vai para o lado esta fração da altura dela, até o máximo em metros.
+const float BLAST_BEND = 0.42;
+const float BLAST_BEND_MOST = 3.0;
 
 varying float canopy_height_share;
 varying float crown_edge_share;
@@ -65,6 +70,11 @@ void vertex() {
 		+ vec2(-wind_axis.y, wind_axis.x) * sin(flutter_phase) * 0.28;
 	vec3 sway_offset = vec3(sway_world.x, sin(flutter_phase) * 0.18, sway_world.y)
 		* wind_strength * sway_weight;
+	vec2 blast = blast_push(root_world.xz) * min(span * length(MODEL_MATRIX[1].xyz) * BLAST_BEND, BLAST_BEND_MOST);
+
+	// As folhas tremem enquanto o vento empurra.
+	blast *= 1.0 + 0.25 * sin(flutter_phase * 3.0 + TIME * 14.0);
+	sway_offset += vec3(blast.x, -0.3 * length(blast), blast.y) * smoothstep(0.0, 1.0, height_share);
 	// Aplica o vento no espaço local da instância (mantendo compatibilidade com rotação do MultiMesh).
 	mat3 inv_basis = mat3(
 		normalize(MODEL_MATRIX[0].xyz),

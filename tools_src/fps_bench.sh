@@ -6,6 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GODOT=tools/Godot_v4.7.2-stable_win64_console.exe
+# Sem APPDATA (shell de fundo) o Godot não acha user:// e desliga o cache de shader: todo shader
+# compila no primeiro uso e aparecem travões que o jogo de verdade não tem.
+if [ -z "${APPDATA:-}" ]; then
+	APPDATA=$(powershell -NoProfile -Command "[Environment]::GetFolderPath('ApplicationData')" | tr -d '\r')
+	LOCALAPPDATA=$(powershell -NoProfile -Command "[Environment]::GetFolderPath('LocalApplicationData')" | tr -d '\r')
+	export APPDATA LOCALAPPDATA
+fi
 
 cat > override.cfg <<'CFG'
 [application]
@@ -20,7 +27,22 @@ window/size/window_width_override=64
 window/size/window_height_override=64
 window/stretch/mode="viewport"
 CFG
-trap 'rm -f override.cfg' EXIT
 
-timeout ${BENCH_TIMEOUT:-900} "$GODOT" --path . --screen 0 --audio-driver Dummy res://tests/shots/fps_bench.tscn \
-	-- "$@" 2>&1 | grep -E "BENCH|ERROR" || true
+# Registra temperatura e clock da GPU durante a medida (fps caindo pela metade = clock cortado).
+gpu_log=$(mktemp)
+trap 'rm -f override.cfg "$gpu_log"; kill ${gpu_watch:-} 2>/dev/null || true' EXIT
+
+if command -v nvidia-smi >/dev/null; then
+	while sleep 2; do
+		nvidia-smi --query-gpu=temperature.gpu,clocks.gr --format=csv,noheader,nounits 2>/dev/null | grep -E '^[0-9]+, [0-9]+' >>"$gpu_log" || true
+	done &
+	gpu_watch=$!
+fi
+
+timeout ${BENCH_TIMEOUT:-900} "$GODOT" --path . --screen 0 --audio-driver Dummy "${BENCH_SCENE:-res://tests/shots/fps_bench.tscn}" \
+	-- "$@" 2>&1 | grep -E "BENCH|PASS|ERROR" || true
+
+if [ -s "$gpu_log" ]; then
+	awk -F', ' '{ if ($1 > hot) hot = $1; if (low == "" || ($2 > 300 && $2 < low)) low = $2 }
+		END { printf "BENCH gpu temp_max=%d clock_min_mhz=%d%s\n", hot, low, (hot >= 85 ? " QUENTE" : "") }' "$gpu_log"
+fi

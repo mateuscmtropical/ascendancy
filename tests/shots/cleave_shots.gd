@@ -4,8 +4,9 @@ extends Node3D
 ## (depois de --), os instantes em segundos:
 ## [--caster=x,z] [--aim=x,z] [--cleave=t[,energia,comprimento]] [--effect=t[,energia,comprimento]]
 ## [--strike=t[,energia,comprimento]] [--slide=t[,velocidade,graus]] [--linked] [--camera=Nome]
-## [--record=segundos]
+## [--record=segundos] [--roll=graus]
 ## --cleave é a magia inteira (efeito + Impact em linha); --effect e --strike são as metades.
+## --roll inclina a lâmina (o lado direito sobe), como no risco desenhado.
 ## --linked prega as fatias do topo umas nas outras (sai tudo junto de qualquer lado). --slide é
 ## experiência só do palco: solta o topo e empurra cada fatia de lado (para fora da linha; com
 ## graus, todas para o mesmo lado, girado a partir da direção do corte), para medir o empurrão
@@ -27,6 +28,7 @@ const CAMERA_TARGET: Vector3 = Vector3(0, 2.2, 0)
 
 var _caster: Vector3 = Vector3(0, 0, 13.5)
 var _aim: Vector3 = Vector3.ZERO
+var _roll: float = 0.0
 var _hill: FracturedBuilding = FracturedBuilding.new()
 var _cue_by_argument: Dictionary[String, Callable] = {
 	"--caster": _set_caster,
@@ -36,6 +38,7 @@ var _cue_by_argument: Dictionary[String, Callable] = {
 	"--strike": _schedule.bind(_strike, DEFAULT_CLEAVE),
 	"--slide": _schedule.bind(_slide_cap, DEFAULT_SLIDE),
 	"--linked": _link_cap,
+	"--roll": _set_roll,
 	"--camera": _pick_camera,
 	"--record": _record,
 }
@@ -95,6 +98,10 @@ func _set_aim(text: String) -> void:
 	_aim = Vector3(values[0], 0.0, values[1])
 
 
+func _set_roll(text: String) -> void:
+	_roll = deg_to_rad(text.to_float())
+
+
 func _link_cap(_text: String) -> void:
 	_hill.linked_sections = PackedStringArray(["Cap"])
 
@@ -123,16 +130,24 @@ func _play_effect(values: PackedFloat64Array) -> void:
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
 
 	add_child(effect)
-	effect.play(_cut_origin(), _cut_direction(), values[2], values[1])
+	effect.play(_blade(values))
 
 
 func _strike(values: PackedFloat64Array) -> void:
-	var impact: Impact = Impact.new(
-		_cut_origin(), _cut_direction(), CUT_RADIUS, values[1], values[2]
-	)
-	var broken: int = Destruction.strike(impact, self)
+	var broken: int = Destruction.strike(_blade(values), self)
 
 	print("CLEAVE soltou ", broken, " pedaços; soltos na cena: ", Destruction.loose_piece_count())
+
+
+func _blade(values: PackedFloat64Array) -> Impact:
+	var blade: Impact = Impact.new(
+		_cut_origin(), _cut_direction(), CUT_RADIUS, values[1], values[2]
+	)
+
+	blade.half_width = CleaveEffect.width_of(values[1]) / 2.0
+	blade.roll = _roll
+
+	return blade
 
 
 ## Experiência: solta todas as fatias do topo sem o Impact e dá a cada uma só um empurrão

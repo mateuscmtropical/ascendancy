@@ -17,6 +17,8 @@ const STRONG_RADIUS: float = 34.0
 ## As faíscas da explosão forte duram este tanto a mais.
 const WEAK_PACE: float = 0.8
 const STRONG_PACE: float = 1.3
+## Força do vento da explosão fraca (a cheia é 1).
+const WEAK_WIND: float = 0.55
 ## Carga que ninguém explodiu some este tanto depois de completa.
 const CHARGE_FADE_SECONDS: float = 0.3
 ## Os círculos começam deste tanto do tamanho final e crescem com a carga.
@@ -173,6 +175,14 @@ func play_blast(energy: float) -> void:
 	_fade_strike()
 	_fade_strike_ring()
 	_mushroom.play(strength)
+	add_child(
+		BlastWind.new(
+			global_position,
+			MushroomCloud.fireball_radius_for(strength) * MushroomCloud.SHOCK_REACH,
+			MushroomCloud.SHOCK_SECONDS * MushroomCloud.pace_for(strength),
+			lerpf(WEAK_WIND, 1.0, strength)
+		)
+	)
 	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
 
 
@@ -230,6 +240,7 @@ func _end_charge() -> void:
 
 	_charge_sparks.emitting = false
 	_charge_glow.light_energy = 0.0
+	_charge_glow.visible = false
 
 	if _charge.visible:
 		_circles.flare()
@@ -299,6 +310,7 @@ func _flash_white(strength: float) -> void:
 	var side: float = MushroomCloud.fireball_radius_for(strength) * FLASH_SPREAD
 
 	# O disco é filho de Blast (escala do raio de jogo): a escala global é que vale.
+	_flash.show()
 	_flash.global_basis = Basis.from_scale(Vector3.ONE * side / _flash.mesh.get_aabb().size.x)
 	(
 		tween
@@ -306,6 +318,7 @@ func _flash_white(strength: float) -> void:
 		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_OUT)
 	)
+	tween.tween_callback(_flash.hide)
 
 
 func _set_charge_fade(fade: float) -> void:

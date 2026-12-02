@@ -20,10 +20,13 @@ const GROWTH: float = 5.0
 const DAY_COLOR: Color = Color(0.62, 0.62, 0.64)
 const NIGHT_COLOR: Color = Color(0.1, 0.11, 0.14)
 const VISIBLE_METERS: float = 180.0
+## Mudança mínima de claridade para reescrever a cor da fumaça no shader.
+const COLOR_REFRESH_STEP: float = 0.002
 
 @export var day_night: DayNightCycle
 
 var _material: ShaderMaterial = ShaderMaterial.new()
+var _last_day_amount: float = -1.0
 
 
 func _ready() -> void:
@@ -35,8 +38,14 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var color: Color = smoke_color_for(_day_amount())
+	var day_amount: float = _day_amount()
+	var color: Color
 
+	if _last_day_amount >= 0.0 and absf(day_amount - _last_day_amount) < COLOR_REFRESH_STEP:
+		return
+
+	_last_day_amount = day_amount
+	color = smoke_color_for(day_amount)
 	_material.set_shader_parameter(&"smoke_color", color)
 	_material.set_shader_parameter(&"ember_color", color)
 

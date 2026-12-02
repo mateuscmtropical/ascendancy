@@ -79,6 +79,33 @@ func test_a_blast_at_one_end_takes_only_what_is_near_and_above_it() -> void:
 	)
 
 
+func test_the_grass_goes_with_the_half_it_grows_on() -> void:
+	var hill: GrassyHill = GrassyHill.new()
+	var sown: int
+	var tops: Array[BreakablePiece]
+	var stumps: Array[BreakablePiece]
+
+	hill.model = HILL
+	hill.sliced_sections = PackedStringArray(["Hill"])
+	_stage.add_child(hill)
+	sown = _tufts_of(_pieces(hill, false)).size()
+	await wait_physics_frames(2)
+	Destruction.strike(_cut_along(Vector3(0.0, 2.0, 0.0), 12.0), _stage)
+	tops = _pieces(hill, true)
+	stumps = _pieces(hill, false)
+
+	assert_gt(sown, 1500, "the hill is covered in grass")
+	assert_gt(_tufts_of(tops).size(), 50, "the top leaves with its grass")
+	assert_between(
+		_tufts_of(tops).size() + _tufts_of(stumps).size(),
+		int(sown * 0.99),
+		sown,
+		"no tuft is doubled, and only the ones on trimmed slivers are lost"
+	)
+	assert_gt(_tufts_of(tops).min(), 2.0 - TOLERANCE, "grass above the blade leaves")
+	assert_lt(_tufts_of(stumps).max(), 2.0 + PlaneSlicer.MIN_SLIVER, "the rest stays")
+
+
 func _hill(at: Vector3) -> FracturedBuilding:
 	var hill: FracturedBuilding = FracturedBuilding.new()
 
@@ -125,3 +152,28 @@ func _pieces(hill: FracturedBuilding, loose: bool) -> Array[BreakablePiece]:
 
 func _box(piece: BreakablePiece) -> AABB:
 	return piece.global_transform * piece.local_bounds()
+
+
+## Altura de cada tufo dos pedaços, no mundo.
+func _tufts_of(pieces: Array[BreakablePiece]) -> Array[float]:
+	var heights: Array[float] = []
+
+	for piece in pieces:
+		var view: MultiMeshInstance3D = piece.get_node_or_null(GrassyHill.TUFTS_NAME)
+
+		if view != null:
+			heights.append_array(_tuft_heights(view))
+
+	return heights
+
+
+func _tuft_heights(view: MultiMeshInstance3D) -> Array[float]:
+	var buffer: PackedFloat32Array = view.get_meta(GrassyHill.TUFTS_META)
+	var heights: Array[float] = []
+
+	for first in range(0, buffer.size(), GrassCover.FLOATS_PER_INSTANCE):
+		var spot: Vector3 = Vector3(buffer[first + 3], buffer[first + 7], buffer[first + 11])
+
+		heights.append((view.global_transform * spot).y)
+
+	return heights

@@ -5,9 +5,12 @@ extends Node3D
 ## e corre reta, deitada, na altura do peito, partindo o que cruzar (paredes, encostas fatiadas).
 ## Vai para o ponto mirado (aim_at, posto por quem controla o jogador; a magia não lê a câmera) ou,
 ## sem mira, para onde o corpo olha. O golpe chega em trechos, junto com a lâmina. Energia,
-## alcance, volume e grave crescem com a carga.
+## alcance, volume e grave crescem com a carga. Enquanto carrega, o jogador risca o corte na tela
+## (draw_stroke): o ângulo do risco inclina a lâmina e o comprimento dele a alarga.
 
 signal cut(impact: Impact)
+## A lâmina saiu (uma vez por corte, antes dos trechos).
+signal slashed(impact: Impact)
 ## A carga começou, foi solta com força para cortar, ou foi solta cedo demais e apagou: quem
 ## anima o corpo (SpellCaster) ouve os três.
 signal charge_started
@@ -32,6 +35,10 @@ const START_AHEAD: float = 0.8
 const MIN_AIM_DISTANCE: float = 1.5
 ## Em quantos trechos o golpe chega, cada um quando a lâmina (CleaveEffect.SLASH_SPEED) passa.
 const SEGMENTS: int = 5
+## Quantas vezes mais larga a lâmina sai com um risco de ponta a ponta da tela.
+const WIDEST_STROKE: float = 2.0
+## Um corte riscado com esta energia (uns 0,75 s de carga) para o mundo quando sai.
+const DECISIVE_ENERGY: float = 900.0
 ## Entre soltar e a lâmina sair: o tempo de o braço armado varrer até a frente do corpo.
 const SWEEP_SECONDS: float = 0.12
 const CHARGE_QUIET_DB: float = -16.0
@@ -47,6 +54,7 @@ var is_charging: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
+var stroke: CleaveStroke = CleaveStroke.new()
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
@@ -77,6 +85,11 @@ static func length_for(energy: float) -> float:
 	return BASE_LENGTH + sqrt(energy) * LENGTH_PER_ROOT_ENERGY
 
 
+## Corte que o jogador riscou e carregou: ganha o quadro de impacto e a parada do tempo.
+func is_decisive(energy: float) -> bool:
+	return stroke.is_drawn() and energy >= DECISIVE_ENERGY
+
+
 func charge_ratio() -> float:
 	return clampf(charge_seconds / FULL_CHARGE_SECONDS, 0.0, 1.0)
 
@@ -87,9 +100,16 @@ func begin_charge() -> void:
 
 	is_charging = true
 	charge_seconds = 0.0
+	stroke.clear()
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
 	charge_started.emit()
+
+
+## O mouse andou relative pixels com a carga na mão: o risco cresce.
+func draw_stroke(relative: Vector2) -> void:
+	if is_charging:
+		stroke.extend(relative, get_viewport().get_visible_rect().size.y)
 
 
 ## Desiste da carga (botão direito): nada corta.
@@ -150,28 +170,35 @@ func cut_direction() -> Vector3:
 
 
 func _slash(energy: float) -> void:
-	var line: Array[Vector3] = cut_line()
-	var start: Vector3 = line[0]
-	var direction: Vector3 = line[1]
+	var direction: Vector3 = cut_direction()
 	var length: float = length_for(energy)
-	var segment_length: float = length / SEGMENTS
-	var segment_seconds: float = segment_length / CleaveEffect.SLASH_SPEED
+	var whole: Impact = _blade(0.0, length, direction, energy)
+	var step: float = length / SEGMENTS
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
-
-	get_tree().root.add_child(effect)
-	effect.play(start, direction, length, energy)
-	Destruction.play_sound_at(SLASH_SOUND, global_position, energy, self)
+	var segments: Array[Impact] = []
 
 	for segment in SEGMENTS:
-		var impact: Impact = Impact.new(
-			start + direction * segment_length * segment,
-			direction,
-			CUT_RADIUS,
-			energy,
-			segment_length
-		)
+		segments.append(_blade(step * segment, step, direction, energy))
 
-		impact.half_width = CleaveEffect.width_of(energy) / 2.0
-		await get_tree().create_timer(segment_seconds, false, true).timeout
+	get_tree().root.add_child(effect)
+	effect.play(whole)
+	Destruction.play_sound_at(SLASH_SOUND, global_position, energy, self)
+	slashed.emit(whole)
+
+	for impact in segments:
+		await get_tree().create_timer(step / CleaveEffect.SLASH_SPEED, false, true).timeout
 		Destruction.strike(impact, self)
 		cut.emit(impact)
+
+
+## O trecho da lâmina que começa a along metros da saída e tem length metros, com a inclinação e a
+## largura que o risco pediu.
+func _blade(along: float, length: float, direction: Vector3, energy: float) -> Impact:
+	var start: Vector3 = cut_line()[0] + direction * along
+	var impact: Impact = Impact.new(start, direction, CUT_RADIUS, energy, length)
+	var widening: float = lerpf(1.0, WIDEST_STROKE, stroke.width_share())
+
+	impact.half_width = CleaveEffect.width_of(energy) * widening / 2.0
+	impact.roll = stroke.roll()
+
+	return impact

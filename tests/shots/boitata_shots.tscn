@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/shot_capture.gd" id="1_capture"]
+[ext_resource type="Script" path="res://tests/shots/boitata_shots.gd" id="2_shots"]
+[ext_resource type="PackedScene" path="res://features/player/character_model.tscn" id="3_model"]
+[ext_resource type="PackedScene" path="res://art/characters/adventurer_male.gltf" id="4_adventurer"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.36, 0.56, 0.82, 1)
+sky_horizon_color = Color(0.84, 0.93, 0.96, 1)
+ground_bottom_color = Color(0.25, 0.35, 0.25, 1)
+ground_horizon_color = Color(0.84, 0.93, 0.96, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.03
+glow_hdr_threshold = 1.0
+
+[sub_resource type="Shader" id="stripes_shader"]
+code = "shader_type spatial;
+
+// Chão do palco: grama chapada com riscas a cada metro (para ver corpo patinando).
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 cell = abs(fract(world_position.xz) - 0.5);
+	float line = step(0.47, max(cell.x, cell.y));
+
+	ALBEDO = mix(vec3(0.3, 0.52, 0.27), vec3(0.2, 0.38, 0.2), line);
+	ROUGHNESS = 0.95;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="stripes_material"]
+shader = SubResource("stripes_shader")
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+material = SubResource("stripes_material")
+size = Vector2(400, 400)
+
+[node name="BoitataShots" type="Node3D"]
+script = ExtResource("2_shots")
+
+[node name="Stage" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Stage"]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="Stage"]
+transform = Transform3D(-0.74, 0.5, -0.45, 0, 0.67, 0.74, 0.67, 0.55, -0.5, 0, 0, 0)
+light_color = Color(1, 0.9, 0.77, 1)
+light_energy = 1.2
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+
+[node name="Ground" type="MeshInstance3D" parent="Stage"]
+mesh = SubResource("ground_mesh")
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 70.0
+
+[node name="Prey" type="Node3D" parent="."]
+
+[node name="Adventurer" parent="Prey" instance=ExtResource("3_model")]
+body_scene = ExtResource("4_adventurer")
+
+[node name="ShotCapture" type="Node" parent="."]
+script = ExtResource("1_capture")

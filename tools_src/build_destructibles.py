@@ -2,9 +2,12 @@
 
 Outputs, each with a JSON sidecar beside it (sections, substance, piece count, bounds in Godot coords):
   art/destruction/cottage.gltf      half-timbered cottage, 5 x 4 m, gable roof, end chimney
+  art/destruction/cottage_ruin.gltf the same cottage abandoned: daub fallen out of the frame, half the roof gone
+  art/destruction/stone_ruin.gltf   roofless stone house, 7 x 4.6 m: gable ends and chimney stand, long walls crumbled
   art/destruction/field_wall.gltf   old free-standing stone wall, 8 x 2.2 x 0.6 m
-  art/destruction/sliced_hill.gltf  grassy hill, 12 x 24 x 6 m, in uneven upright columns; the game slices a column
-                                    where a blade or a blast really goes (features/destruction/plane_slicer.gd)
+  art/destruction/sliced_hill.gltf  smooth grassy mound, 20 x 32 x 6 m, in uneven upright columns; the game slices a
+                                    column where a blade or a blast really goes (features/destruction/plane_slicer.gd)
+                                    and dresses the skin with the ground and the grass of the world (grassy_hill.gd)
 
 Node contract read by the game:
   (scene root made by the Godot importer; the sections are the top-level glTF nodes)
@@ -18,11 +21,8 @@ Blender coords: origin on the ground at the footprint centre, front toward -Y (G
 Every section is a list of convex solids (boxes and prisms). Each solid is cut on its own into Voronoi cells:
 a copy of the solid per seed, bisected by the planes halfway to every other seed, each cut capped with the
 "inner" material of the substance. Seeds sit on a jittered grid, which keeps slivers away. UVs are set on the
-solid before the cuts, so the pieces together look exactly like the whole. The hill is the exception: one convex
-mound cut by planes only (Solid.slicer), so the cut faces are flat and every piece stays convex.
-
-Usage:
-  blender -b --factory-startup -P tools_src/build_destructibles.py [-- [model...] [--preview <folder>]]
+solid before the cuts, so the pieces together look exactly like the whole. The hill is the
+exception: one mound cut by upright planes only (Solid.slicer), so any level cut of a column is a convex outline.
 """
 
 import itertools
@@ -36,7 +36,7 @@ from typing import Callable, NamedTuple
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -64,7 +64,7 @@ AXES = {"xz": (0, 2, 1), "yz": (1, 2, 0), "xy": (0, 1, 2)}  # plane -> axis of a
 
 SEED_JITTER = 0.28  # fraction of a grid cell
 FRACTURE_ATTEMPTS = 8  # the try whose smallest piece is biggest wins
-PIECE_GUIDE = {"cottage": 220, "field_wall": 50, "sliced_hill": 60}
+PIECE_GUIDE = {"cottage": 220, "cottage_ruin": 220, "stone_ruin": 200, "field_wall": 50, "sliced_hill": 60}
 
 # cottage measurements
 HALF_WIDTH, HALF_DEPTH = 2.5, 2.0
@@ -83,17 +83,29 @@ PANEL_AREA = 0.45  # plaster m2 per piece
 BRACE = 0.16
 STACK_HALF = 0.33  # chimney stack half width; the roof is notched around it
 
+# abandoned cottage: daub pieces are small, so the holes left in the frame look bitten out
+DECAY_SEED = 23
+RAFTER = 0.11
+RAFTER_STEP = 0.72
+DAUB_LOSS = 0.16  # share of the daub that fell out even where the wall still stands
+
+# stone ruin measurements; the gable ends face X
+RUIN_HALF_LENGTH, RUIN_HALF_DEPTH = 3.5, 2.3
+RUIN_WALL = 0.5
+RUIN_EAVE = 2.3
+RUIN_SLOPE = 0.85
+RUIN_PIECE_AREA = 0.42  # m2 of wall per piece
+RUIN_DOOR = (-0.5, 0.5, 2.0)  # from, to, height
+RUIN_WINDOW = (0.35, 1.15, 1.85)  # half width, sill, head
+
 # sliced hill measurements; the ridge runs along Y (Godot Z), the way the cut travels
-HILL_WIDTH, HILL_LENGTH, HILL_HEIGHT = 12.0, 24.0, 6.0
-HILL_RING = 36  # points around each level of the mound
-HILL_LEVELS = [(0.0, 1.0), (0.08, 0.95), (0.18, 0.89), (0.3, 0.82), (0.44, 0.73), (0.58, 0.62), (0.72, 0.5), (0.84, 0.37), (0.93, 0.24), (0.98, 0.12)]  # height share, reach share
-# Uneven outline: the reach swells and shrinks around the mound (waves per turn, share, phase) and the top leans off
-# centre (metres at full height). The hull keeps it convex, so the bulges stay and the hollows fill in.
-HILL_LOBES = [(2, 0.07, 1.3), (3, 0.06, 0.4), (5, 0.035, 2.1)]
-HILL_LEAN = (0.9, -1.4)
-HILL_RIDGE = [(-0.4, 0.6), (-0.22, 0.9), (0.02, 1.0), (0.2, 0.92), (0.38, 0.64)]  # along share, height share
-GRASS_SLOPE = -0.9  # the whole skin is grass, even a near-vertical face at the foot; only the underside is earth
-COLUMNS_ACROSS, COLUMNS_ALONG = 4, 8  # upright columns, about 3 m a side
+HILL_WIDTH, HILL_LENGTH, HILL_HEIGHT = 20.0, 32.0, 6.0
+HILL_RINGS, HILL_STEPS = 18, 56  # points from the top out, points around
+HILL_POWER = 2.0  # bell: round at the top, and the foot runs out level into the field
+HILL_LOBES = [(2, 0.05, 1.3), (3, 0.045, 0.4), (5, 0.02, 2.1)]  # uneven outline: waves per turn, share, phase
+HILL_LEAN = (0.9, -1.8)  # metres the top leans off centre
+HILL_SINK, HILL_BOTTOM = 0.06, -0.6  # the foot dips under the field, the soil goes on below it
+COLUMNS_ACROSS, COLUMNS_ALONG = 6, 10  # upright columns, about 3 m a side
 COLUMN_JITTER = 0.22  # fraction of a column
 COLUMN_YAW = 0.12  # the walls between columns turn a little, so the grid does not read as one
 
@@ -550,6 +562,159 @@ def cottage_sections() -> list:
     ]
 
 
+# ---------- ruins ----------
+
+def decay(solids: list, keeps: Callable, rng: random.Random) -> list:
+    """What time left of a section: each solid is fractured as usual and the pieces that fell are taken out, so the
+    broken edges follow the same cracks the spells open. keeps(piece centre, solid) decides."""
+    pieces = [(piece, solid) for solid in solids for piece in fracture(solid, rng)]
+
+    return [Solid(piece, solid.inner) for piece, solid in pieces if keeps(sum(bounds(piece), Vector()) / 2.0, solid)]
+
+
+def tumbled(size: tuple, position: tuple, angles: tuple, skin: str, inner: str) -> Solid:
+    """A loose block or beam lying around: a box turned by the angles (X, Y, Z), its lowest corner set on the ground."""
+    mesh = box(tuple(-side / 2.0 for side in size), tuple(side / 2.0 for side in size), skin)
+
+    bmesh.ops.rotate(mesh, verts=mesh.verts, matrix=Euler(angles).to_matrix())
+    bmesh.ops.translate(mesh, verts=mesh.verts, vec=Vector((position[0], position[1], position[2] - bounds(mesh)[0].z)))
+    mesh.normal_update()
+
+    return Solid(mesh, inner)
+
+
+def rubble(heaps: list, skin: str, inner: str, rng: random.Random) -> list:
+    """Fallen blocks around each heap (x, y, reach, count): bigger and closer together in the middle."""
+    blocks = []
+
+    for x, y, reach, count in heaps:
+        for index in range(count):
+            angle, along = rng.uniform(0.0, math.tau), math.sqrt((index + 0.5) / count)
+            side = rng.uniform(0.2, 0.42) * (1.15 - 0.5 * along)
+            size = (side * rng.uniform(1.0, 1.5), side, side * rng.uniform(0.6, 0.9))
+            turn = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), angle)
+            blocks.append(tumbled(size, (x + math.cos(angle) * along * reach, y + math.sin(angle) * along * reach, -0.05), turn, skin, inner))
+
+    return blocks
+
+
+def rafters(rng: random.Random) -> list:
+    """Bare rafters in pairs under the tiles; past the hole in the roof some broke off halfway."""
+    beams = []
+    count = int((2.0 * HALF_WIDTH - RAFTER) / RAFTER_STEP)
+
+    for index, side in itertools.product(range(count + 1), (-1, 1)):
+        x = -HALF_WIDTH + RAFTER + index * RAFTER_STEP
+        is_broken = x > 0.2 and rng.random() < 0.55
+        low = rng.uniform(0.9, 1.5) if is_broken and side > 0 else 0.06
+        high = rng.uniform(1.0, 1.7) if is_broken and side < 0 else HALF_DEPTH + EAVE_OVERHANG
+        across = (side * low, side * high)
+        outline = [(y, roof_underside(y) - drop) for y, drop in zip(across + across[::-1], (0.0, 0.0, RAFTER, RAFTER))]
+        beams.append(Solid(prism("yz", outline, x - RAFTER / 2.0, x + RAFTER / 2.0, "timber"), "wood_inner", 2, 2))
+
+    return beams
+
+
+def cottage_ruin_sections() -> list:
+    rng = random.Random(DECAY_SEED)
+    intact = {name: (substance, solids) for substance, name, solids in cottage_sections()}
+
+    def wall_top(center: Vector) -> float:
+        """The corner by the window came down with the roof over it; the rest of the walls stands."""
+        return 3.9 - 1.15 * max(0.0, center.x + 0.2) if center.y < 0.4 else 4.6
+
+    def keeps_wall(center: Vector, solid: Solid) -> bool:
+        is_frame = solid.inner == "wood_inner"
+        is_up = center.z < wall_top(center) + (0.75 if is_frame else rng.uniform(-0.25, 0.25))
+
+        return is_up and (is_frame or rng.random() > DAUB_LOSS)
+
+    def keeps_tiles(center: Vector, _solid: Solid) -> bool:
+        edge = 0.9 if center.y > 0.0 else -0.7
+
+        return center.x < edge + rng.uniform(-0.5, 0.5) and rng.random() > 0.08
+
+    walls = [(*intact[name][:1], name, decay(intact[name][1], keeps_wall, rng)) for name in ("FrontWall", "BackWall", "LeftWall", "RightWall")]
+    tiles = [roof_slab(side, -HALF_WIDTH - GABLE_OVERHANG, HALF_WIDTH + GABLE_OVERHANG, 0.0, 34) for side in (-1, 1)]
+    fallen_beams = [
+        tumbled((2.6, 0.14, 0.14), (1.5, -2.9, 0.0), (0.0, 0.1, 0.5), "timber", "wood_inner"),
+        tumbled((2.1, 0.12, 0.12), (2.5, -2.5, 0.0), (0.0, -0.5, 1.9), "timber", "wood_inner"),
+        tumbled((1.7, 0.12, 0.12), (0.9, -0.3, 0.45), (0.0, 0.35, 2.6), "timber", "wood_inner"),
+        tumbled((0.95, 0.9, 0.06), (-2.1, -2.9, 0.0), (0.05, 0.02, 0.4), "plank", "wood_inner"),  # the door, fallen out
+    ]
+    chunks = rubble([(1.9, -2.6, 0.9, 13), (1.6, -0.9, 0.7, 7)], "plaster", "plaster_inner", rng)
+
+    return [
+        ("STONE", "Plinth", intact["Plinth"][1]), *walls,
+        ("WOOD", "Rafters", rafters(rng)), ("WOOD", "Roof", decay(tiles, keeps_tiles, rng)),
+        ("WOOD", "FallenBeams", fallen_beams), ("PLASTER", "Rubble", chunks), ("STONE", "Chimney", intact["Chimney"][1]),
+    ]
+
+
+def ruin_wall(plane: str, outline: list, outer: float, inward: int) -> Solid:
+    depth = sorted((outer, outer + inward * RUIN_WALL))
+
+    return Solid(prism(plane, outline, *depth, "stone"), "stone_inner", max(1, round(outline_area(outline) / RUIN_PIECE_AREA)))
+
+
+def ruin_gable(outer: float, inward: int, has_window: bool) -> list:
+    """Gable end up to the old ridge, whole or around a small window; every part is convex."""
+    def slope(u: float) -> float:
+        return RUIN_EAVE + RUIN_SLOPE * (RUIN_HALF_DEPTH - abs(u))
+
+    half, (window, sill, head) = RUIN_HALF_DEPTH, RUIN_WINDOW
+    whole = [[(-half, 0.0), (half, 0.0), (half, RUIN_EAVE), (0.0, slope(0.0)), (-half, RUIN_EAVE)]]
+    around = [
+        [(-half, 0.0), (-window, 0.0), (-window, slope(window)), (-half, RUIN_EAVE)],
+        [(window, 0.0), (half, 0.0), (half, RUIN_EAVE), (window, slope(window))],
+        [(-window, 0.0), (window, 0.0), (window, sill), (-window, sill)],
+        [(-window, head), (window, head), (window, slope(window)), (0.0, slope(0.0)), (-window, slope(window))],
+    ]
+
+    return [ruin_wall("yz", outline, outer, inward) for outline in (around if has_window else whole)]
+
+
+def stone_ruin_sections() -> list:
+    rng = random.Random(DECAY_SEED + 1)
+    inner = RUIN_HALF_LENGTH - RUIN_WALL
+    door_from, door_to, door_head = RUIN_DOOR
+    front = [
+        ruin_wall("xz", rectangle(-inner, door_from, 0.0, RUIN_EAVE), -RUIN_HALF_DEPTH, 1),
+        ruin_wall("xz", rectangle(door_to, inner, 0.0, RUIN_EAVE), -RUIN_HALF_DEPTH, 1),
+        ruin_wall("xz", rectangle(door_from, door_to, door_head, RUIN_EAVE), -RUIN_HALF_DEPTH, 1),
+    ]
+    back = [ruin_wall("xz", rectangle(-inner, inner, 0.0, RUIN_EAVE), RUIN_HALF_DEPTH, -1)]
+    hearth_from = RUIN_HALF_LENGTH - RUIN_WALL - 0.55
+    chimney = [
+        Solid(box((hearth_from, -0.75, 1.25), (hearth_from + 0.55, 0.75, 1.55), "stone"), "stone_inner", 2),
+        Solid(box((hearth_from, -0.75, 0.0), (hearth_from + 0.55, -0.45, 1.25), "stone"), "stone_inner", 2),
+        Solid(box((hearth_from, 0.45, 0.0), (hearth_from + 0.55, 0.75, 1.25), "stone"), "stone_inner", 2),
+        Solid(box((hearth_from + 0.1, -0.5, 1.55), (hearth_from + 0.55, 0.5, 4.3), "stone"), "stone_inner", 6),
+        Solid(box((hearth_from + 0.05, -0.42, 4.3), (hearth_from + 0.75, 0.42, 5.0), "stone"), "stone_inner", 3),
+    ]
+
+    def crumbled(lowest_x: float, lowest: float, rise: float) -> Callable:
+        """Crest of a long wall: lowest at lowest_x and climbing to both sides."""
+        return lambda center, _solid: center.z < lowest + rise * abs(center.x - lowest_x) + rng.uniform(-0.22, 0.22)
+
+    def keeps_far_gable(center: Vector, _solid: Solid) -> bool:
+        return center.z < 3.5 + 0.5 * center.y + rng.uniform(-0.2, 0.2)
+
+    beams = [
+        tumbled((3.4, 0.17, 0.17), (0.4, 0.4, 0.0), (0.0, -0.42, 0.75), "timber", "wood_inner"),
+        tumbled((2.6, 0.15, 0.15), (-1.4, 0.9, 0.0), (0.0, 0.08, 0.2), "timber", "wood_inner"),
+    ]
+    heaps = [(1.9, -2.9, 1.0, 14), (-1.2, 2.8, 1.1, 13), (-1.0, 1.1, 0.8, 8)]
+
+    return [
+        ("STONE", "FrontWall", decay(front, crumbled(2.2, 0.75, 0.62), rng)),
+        ("STONE", "BackWall", decay(back, crumbled(-1.1, 0.55, 0.6), rng)),
+        ("STONE", "HearthGable", ruin_gable(RUIN_HALF_LENGTH, -1, False)),
+        ("STONE", "WindowGable", decay(ruin_gable(-RUIN_HALF_LENGTH, 1, True), keeps_far_gable, rng)),
+        ("STONE", "Chimney", chimney), ("WOOD", "FallenBeams", beams), ("STONE", "Rubble", rubble(heaps, "stone", "stone_inner", rng)),
+    ]
+
+
 # ---------- field wall ----------
 
 def field_wall_sections() -> list:
@@ -563,35 +728,41 @@ def field_wall_sections() -> list:
 
 # ---------- sliced hill ----------
 
-def hill_mound(rng: random.Random):
-    """Convex mound: the hull of jittered rings of points. Convex, so any plane cut leaves convex pieces."""
+def hill_point(ring: int, step: int) -> tuple:
+    """Point of the skin: ring 0 is the top, the last one the foot."""
+    share, angle = ring / HILL_RINGS, math.tau * step / HILL_STEPS
+    reach = share * (1.0 + sum(lobe * math.cos(waves * angle + phase) for waves, lobe, phase in HILL_LOBES))
+    rise = (1.0 - share ** 2) ** HILL_POWER
+
+    return (HILL_WIDTH / 2.0 * reach * math.cos(angle) + HILL_LEAN[0] * rise, HILL_LENGTH / 2.0 * reach * math.sin(angle) + HILL_LEAN[1] * rise, HILL_HEIGHT * rise - HILL_SINK)
+
+
+def hill_mound():
+    """Smooth mound: rings of points over a bell, closed by a skirt and a flat bottom under the field."""
     mesh = bmesh.new()
     uv_layer = mesh.loops.layers.uv.verify()
+    top = mesh.verts.new(hill_point(0, 0))
+    rings = [[mesh.verts.new(hill_point(ring, step)) for step in range(HILL_STEPS)] for ring in range(1, HILL_RINGS + 1)]
+    rings.append([mesh.verts.new((vert.co.x, vert.co.y, HILL_BOTTOM)) for vert in rings[-1]])
 
-    for (height_share, reach_share), step in itertools.product(HILL_LEVELS, range(HILL_RING)):
-        angle = math.tau * (step + rng.uniform(-0.25, 0.25)) / HILL_RING
-        swell = 1.0 + sum(share * math.cos(waves * angle + phase) for waves, share, phase in HILL_LOBES)
-        reach = reach_share * swell * rng.uniform(0.95, 1.0)
-        mesh.verts.new((HILL_WIDTH / 2.0 * reach * math.cos(angle) + HILL_LEAN[0] * height_share, HILL_LENGTH / 2.0 * reach * math.sin(angle) + HILL_LEAN[1] * height_share, HILL_HEIGHT * height_share * rng.uniform(0.96, 1.0)))
+    for step in range(HILL_STEPS):
+        mesh.faces.new((top, rings[0][step], rings[0][(step + 1) % HILL_STEPS]))
 
-    for along, height_share in HILL_RIDGE:
-        mesh.verts.new((rng.uniform(-0.5, 0.5) + HILL_LEAN[0] * height_share, HILL_LENGTH * along, HILL_HEIGHT * height_share))
+    for (inner, outer), step in itertools.product(zip(rings, rings[1:]), range(HILL_STEPS)):
+        after = (step + 1) % HILL_STEPS
+        mesh.faces.new((inner[step], outer[step], outer[after], inner[after]))
 
-    bmesh.ops.convex_hull(mesh, input=mesh.verts)
-    bmesh.ops.delete(mesh, geom=[vert for vert in mesh.verts if not vert.link_faces], context="VERTS")
+    mesh.faces.new(list(reversed(rings[-1])))
+    bmesh.ops.triangulate(mesh, faces=[face for face in mesh.faces if face.normal.length == 0.0 or len(face.verts) == 4])
     bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
     mesh.normal_update()
 
     for face in mesh.faces:
-        face.material_index = SLOT["grass"] if face.normal.z > GRASS_SLOPE else SLOT["earth"]
-        face.smooth = face.normal.z > -0.9  # the slopes shade as one surface; the underside and the cuts stay flat
+        face.smooth = face.normal.z > 0.3
+        face.material_index = SLOT["grass"] if face.smooth else SLOT["earth"]
         map_face(face, uv_layer)
 
     return mesh
-
-
-def is_convex(mesh) -> bool:
-    return all((vert.co - face.verts[0].co).dot(face.normal) < 1e-3 for face, vert in itertools.product(mesh.faces, mesh.verts))
 
 
 def column_walls(low: float, high: float, count: int, axis: Vector, across: Vector, rng: random.Random) -> list:
@@ -623,16 +794,13 @@ def hill_columns(mesh, inner: str, rng: random.Random) -> list:
         column.normal_update()
         pieces.append(column)
 
-    assert all(is_convex(piece) for piece in pieces), "morro: coluna côncava"
-
     return pieces
 
 
 def sliced_hill_sections() -> list:
     rng = random.Random(11)
-    mound = hill_mound(rng)
 
-    return [("EARTH", "Hill", [Solid(mound, "earth_inner", slicer=lambda mesh: hill_columns(mesh, "earth_inner", rng))])]
+    return [("EARTH", "Hill", [Solid(hill_mound(), "earth_inner", slicer=lambda mesh: hill_columns(mesh, "earth_inner", rng))])]
 
 
 # ---------- export and preview ----------
@@ -725,7 +893,7 @@ if __name__ == "__main__":
     arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     preview_folder = Path(arguments[arguments.index("--preview") + 1]) if "--preview" in arguments else None
 
-    builders = {"cottage": cottage_sections, "field_wall": field_wall_sections, "sliced_hill": sliced_hill_sections}
+    builders = {"cottage": cottage_sections, "cottage_ruin": cottage_ruin_sections, "stone_ruin": stone_ruin_sections, "field_wall": field_wall_sections, "sliced_hill": sliced_hill_sections}
     wanted = [argument for argument in arguments if argument in builders] or list(builders)
 
     for model in wanted:
