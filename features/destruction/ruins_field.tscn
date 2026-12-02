@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://features/destruction/wooden_fence.gd" id="3_fence"]
 [ext_resource type="Script" path="res://features/destruction/fractured_building.gd" id="4_fractured"]
+[ext_resource type="Script" path="res://features/destruction/grassy_hill.gd" id="5_hill"]
 [ext_resource type="PackedScene" path="res://art/destruction/field_wall.gltf" id="6_wall"]
 [ext_resource type="PackedScene" path="res://art/destruction/sliced_hill.gltf" id="7_hill"]
 [ext_resource type="PackedScene" path="res://art/destruction/cottage_ruin.gltf" id="8_cottage_ruin"]
@@ -66,7 +67,7 @@ bays = 2
 
 [node name="SlicedHill" type="Node3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -18)
-script = ExtResource("4_fractured")
+script = ExtResource("5_hill")
 model = ExtResource("7_hill")
 linked_sections = PackedStringArray()
 sliced_sections = PackedStringArray("Hill")

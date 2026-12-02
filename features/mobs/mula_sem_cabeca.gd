@@ -166,6 +166,11 @@ func play_animation(animation_name: StringName) -> void:
 	_fade_fire_to(BURN_BY_ANIMATION.get(animation_name, 1.0))
 
 
+## Ritmo do passo (1 = o normal).
+func set_pace(pace: float) -> void:
+	_animation_player.speed_scale = pace
+
+
 ## Intervalo entre passos da animação a esta distância da câmera; INF = fora da tela, parada.
 static func animation_step_for(distance: float, is_on_screen: bool) -> float:
 	if not is_on_screen:

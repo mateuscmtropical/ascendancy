@@ -5,9 +5,9 @@ Outputs, each with a JSON sidecar beside it (sections, substance, piece count, b
   art/destruction/cottage_ruin.gltf the same cottage abandoned: daub fallen out of the frame, half the roof gone
   art/destruction/stone_ruin.gltf   roofless stone house, 7 x 4.6 m: gable ends and chimney stand, long walls crumbled
   art/destruction/field_wall.gltf   old free-standing stone wall, 8 x 2.2 x 0.6 m
-  art/destruction/sliced_hill.gltf  rocky crag, 12 x 24 x 6 m: a grass back slope that ends in stepped cliffs of layered
-                                    rock, in upright columns; the game slices a column where a blade or a blast really
-                                    goes (features/destruction/plane_slicer.gd)
+  art/destruction/sliced_hill.gltf  smooth grassy mound, 20 x 32 x 6 m, in uneven upright columns; the game slices a
+                                    column where a blade or a blast really goes (features/destruction/plane_slicer.gd)
+                                    and dresses the skin with the ground and the grass of the world (grassy_hill.gd)
 
 Node contract read by the game:
   (scene root made by the Godot importer; the sections are the top-level glTF nodes)
@@ -21,11 +21,8 @@ Blender coords: origin on the ground at the footprint centre, front toward -Y (G
 Every section is a list of convex solids (boxes and prisms). Each solid is cut on its own into Voronoi cells:
 a copy of the solid per seed, bisected by the planes halfway to every other seed, each cut capped with the
 "inner" material of the substance. Seeds sit on a jittered grid, which keeps slivers away. UVs are set on the
-solid before the cuts, so the pieces together look exactly like the whole. The crag is the exception: each column is
-a solid and a piece of its own, flat faced and convex, so the game can slice it by any plane.
-
-Usage:
-  blender -b --factory-startup -P tools_src/build_destructibles.py [-- [model...] [--preview <folder>]]
+solid before the cuts, so the pieces together look exactly like the whole. The hill is the
+exception: one mound cut by upright planes only (Solid.slicer), so any level cut of a column is a convex outline.
 """
 
 import itertools
@@ -58,8 +55,8 @@ MATERIALS = {
     "plaster_inner": ("T_FarmHay_BaseColor", None, "B79C80", 1.0, ("world", 0.7)),  # daub and straw core
     "wood_inner": ("T_WoodTrim_BaseColor", None, "FFF0D8", 0.9, ("band", *WOOD_LIGHT_BAND, 0.6)),  # pale splinters
     "grass": ("T_Lawn_BaseColor", None, "FFFFFF", 0.9, ("top", 7.0)),  # the town lawn, as BlastGround lays it
-    "crag": ("T_Crag_BaseColor", None, "FFFFFF", 0.95, ("world", 3.2)),  # layered rock, tools_src/make_crag_texture.py
-    "crag_inner": ("T_Crag_BaseColor", None, "C9C3D2", 1.0, ("world", 1.6)),  # fresh rock
+    "earth": ("T_FarmSoil_BaseColor", None, "A8825E", 0.95, ("world", 3.0)),
+    "earth_inner": ("T_FarmSoil_BaseColor", None, "7A5236", 1.0, ("world", 1.6)),  # fresh damp soil
 }
 SLOT = {name: index for index, name in enumerate(MATERIALS)}
 UV_MODES = [entry[4] for entry in MATERIALS.values()]
@@ -101,16 +98,16 @@ RUIN_PIECE_AREA = 0.42  # m2 of wall per piece
 RUIN_DOOR = (-0.5, 0.5, 2.0)  # from, to, height
 RUIN_WINDOW = (0.35, 1.15, 1.85)  # half width, sill, head
 
-# crag measurements; the cliff looks toward -X, the ridge runs along Y (Godot Z)
-CRAG_HALF_WIDTH, CRAG_HALF_LENGTH, CRAG_HEIGHT = 6.0, 12.0, 5.9
-CRAG_CLIFF = -2.4  # x where the grass slope ends in the cliff
-CRAG_TERRACES = [(-2.4, 1.0), (-3.5, 0.62), (-4.6, 0.3), (-9.0, 0.12)]  # cliff steps: down to x, share of the ridge height
-CRAG_GRID = (7, 12)  # columns across and along, before the ones outside the outline are dropped
-CRAG_JITTER = 0.3  # fraction of a column
-CRAG_STEP = 0.16  # metres a column of the grass slope sits off it: broken turf
-CRAG_LOWEST = 0.35
-CRAG_LIP = 0.35  # a neighbour this much lower leaves a bare, worn edge of rock
-CRAG_SEED = 17
+# sliced hill measurements; the ridge runs along Y (Godot Z), the way the cut travels
+HILL_WIDTH, HILL_LENGTH, HILL_HEIGHT = 20.0, 32.0, 6.0
+HILL_RINGS, HILL_STEPS = 18, 56  # points from the top out, points around
+HILL_POWER = 2.0  # bell: round at the top, and the foot runs out level into the field
+HILL_LOBES = [(2, 0.05, 1.3), (3, 0.045, 0.4), (5, 0.02, 2.1)]  # uneven outline: waves per turn, share, phase
+HILL_LEAN = (0.9, -1.8)  # metres the top leans off centre
+HILL_SINK, HILL_BOTTOM = 0.06, -0.6  # the foot dips under the field, the soil goes on below it
+COLUMNS_ACROSS, COLUMNS_ALONG = 6, 10  # upright columns, about 3 m a side
+COLUMN_JITTER = 0.22  # fraction of a column
+COLUMN_YAW = 0.12  # the walls between columns turn a little, so the grid does not read as one
 
 
 class Solid(NamedTuple):
@@ -120,6 +117,7 @@ class Solid(NamedTuple):
     flat: int = -1  # axis that gets a single row of seeds
     settle: Callable = None  # moves a seed onto the solid (sloped slabs)
     convex: bool = True
+    slicer: Callable = None  # cuts the mesh into the pieces itself, instead of the Voronoi cells
 
 
 class Opening(NamedTuple):
@@ -315,6 +313,9 @@ def shatter(solid: Solid, rng: random.Random) -> list:
 
 
 def fracture(solid: Solid, rng: random.Random) -> list:
+    if solid.slicer:
+        return solid.slicer(solid.mesh)
+
     if solid.count <= 1:
         return [solid.mesh.copy()]
 
@@ -335,11 +336,33 @@ def check_pieces(name: str, solid: Solid, pieces: list) -> None:
 
 # ---------- sections ----------
 
+def keep_slopes_smooth(data) -> None:
+    """Smooth faces shade from smooth neighbours only, each face direction counting once at a vertex. A cut splits a
+    slope face in two: weighted by area or angle the two sides of the cut would disagree at the seam and the intact
+    hill would show the cut as a line; counted once per direction both sides get the same normal, and the flat wound
+    stays out of it. Meshes without smooth faces are left alone."""
+    polygons = data.polygons
+
+    if not any(polygon.use_smooth for polygon in polygons):
+        return
+
+    directions = {}
+
+    for polygon, vertex in ((polygon, vertex) for polygon in polygons if polygon.use_smooth for vertex in polygon.vertices):
+        directions.setdefault(vertex, {})[tuple(round(axis, 4) for axis in polygon.normal)] = polygon.normal.copy()
+
+    blended = {vertex: sum(found.values(), Vector()).normalized() for vertex, found in directions.items()}
+    owner = {loop: polygon for polygon in polygons for loop in polygon.loop_indices}
+    normals = [blended[loop.vertex_index] if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
+    data.normals_split_custom_set(normals)
+
+
 def mesh_object(name: str, mesh, origin: Vector, parent, parent_origin: Vector, materials: list):
     """Object with its origin at `origin` (model coords); the mesh is moved so it stays where it was built."""
     bmesh.ops.translate(mesh, vec=-origin, verts=mesh.verts)
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
+    keep_slopes_smooth(data)
 
     for material in materials:
         data.materials.append(material)
@@ -703,103 +726,81 @@ def field_wall_sections() -> list:
     return [("STONE", "Wall", [Solid(body, "stone_inner", 36, convex=False)])]
 
 
-# ---------- sliced hill (the crag) ----------
+# ---------- sliced hill ----------
 
-def crag_height(x: float, y: float) -> float:
-    """Ground of the crag at a point: the grass slope climbs to the cliff edge, then the rock steps down."""
-    length_share = max(0.0, 1.0 - (y / CRAG_HALF_LENGTH) ** 2) ** 0.6 * (1.0 + 0.09 * math.sin(y * 0.9 + 0.6))
+def hill_point(ring: int, step: int) -> tuple:
+    """Point of the skin: ring 0 is the top, the last one the foot."""
+    share, angle = ring / HILL_RINGS, math.tau * step / HILL_STEPS
+    reach = share * (1.0 + sum(lobe * math.cos(waves * angle + phase) for waves, lobe, phase in HILL_LOBES))
+    rise = (1.0 - share ** 2) ** HILL_POWER
 
-    if x < CRAG_CLIFF:
-        return CRAG_HEIGHT * length_share * min(share for step, share in CRAG_TERRACES if x < step)
-
-    return CRAG_HEIGHT * length_share * max(0.0, 1.0 - ((x - CRAG_CLIFF) / (CRAG_HALF_WIDTH - CRAG_CLIFF)) ** 1.7)
-
-
-def crag_top(seed: Vector, rng: random.Random) -> tuple:
-    """Plane of the top of a column (point, normal): along the slope behind the cliff, a worn ledge in front of it."""
-    reach = 0.6
-    is_slope = seed.x > CRAG_CLIFF + reach
-    leans = [
-        (crag_height(*(seed.xy + step)) - crag_height(*(seed.xy - step))) / (2.0 * reach) if is_slope else rng.uniform(-0.12, 0.12)
-        for step in (Vector((reach, 0.0)), Vector((0.0, reach)))
-    ]
-    offset = rng.uniform(-CRAG_STEP, CRAG_STEP) * (1.0 if is_slope else 2.5)
-    height = max(CRAG_LOWEST, crag_height(seed.x, seed.y) + offset)
-
-    return Vector((seed.x, seed.y, height)), Vector((-leans[0], -leans[1], 1.0)).normalized()
+    return (HILL_WIDTH / 2.0 * reach * math.cos(angle) + HILL_LEAN[0] * rise, HILL_LENGTH / 2.0 * reach * math.sin(angle) + HILL_LEAN[1] * rise, HILL_HEIGHT * rise - HILL_SINK)
 
 
-def crag_seeds(rng: random.Random) -> list:
-    """Jittered grid over the crag and one row more all around it: the outer seeds only shape the rim."""
-    columns, rows = CRAG_GRID
-    size = Vector((2.0 * CRAG_HALF_WIDTH / columns, 2.0 * CRAG_HALF_LENGTH / rows))
+def hill_mound():
+    """Smooth mound: rings of points over a bell, closed by a skirt and a flat bottom under the field."""
+    mesh = bmesh.new()
+    uv_layer = mesh.loops.layers.uv.verify()
+    top = mesh.verts.new(hill_point(0, 0))
+    rings = [[mesh.verts.new(hill_point(ring, step)) for step in range(HILL_STEPS)] for ring in range(1, HILL_RINGS + 1)]
+    rings.append([mesh.verts.new((vert.co.x, vert.co.y, HILL_BOTTOM)) for vert in rings[-1]])
 
-    return [
-        Vector(((column + 0.5 + rng.uniform(-CRAG_JITTER, CRAG_JITTER)) * size.x - CRAG_HALF_WIDTH, (row + 0.5 + rng.uniform(-CRAG_JITTER, CRAG_JITTER)) * size.y - CRAG_HALF_LENGTH, 0.0))
-        for column, row in itertools.product(range(-1, columns + 1), range(-1, rows + 1))
-    ]
+    for step in range(HILL_STEPS):
+        mesh.faces.new((top, rings[0][step], rings[0][(step + 1) % HILL_STEPS]))
+
+    for (inner, outer), step in itertools.product(zip(rings, rings[1:]), range(HILL_STEPS)):
+        after = (step + 1) % HILL_STEPS
+        mesh.faces.new((inner[step], outer[step], outer[after], inner[after]))
+
+    mesh.faces.new(list(reversed(rings[-1])))
+    bmesh.ops.triangulate(mesh, faces=[face for face in mesh.faces if face.normal.length == 0.0 or len(face.verts) == 4])
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    mesh.normal_update()
+
+    for face in mesh.faces:
+        face.smooth = face.normal.z > 0.3
+        face.material_index = SLOT["grass"] if face.smooth else SLOT["earth"]
+        map_face(face, uv_layer)
+
+    return mesh
 
 
-def is_on_crag(seed: Vector) -> bool:
-    return (seed.x / CRAG_HALF_WIDTH) ** 2 + (seed.y / CRAG_HALF_LENGTH) ** 2 < 0.92
+def column_walls(low: float, high: float, count: int, axis: Vector, across: Vector, rng: random.Random) -> list:
+    """Uneven upright planes between columns along one axis: (point, normal) pairs, inner ones only."""
+    step = (high - low) / count
+
+    return [(axis * (low + step * (index + rng.uniform(-COLUMN_JITTER, COLUMN_JITTER))), (axis + across * rng.uniform(-COLUMN_YAW, COLUMN_YAW)).normalized()) for index in range(1, count)]
 
 
-def crag_column(seed: Vector, tops: dict) -> Solid:
-    """Upright column: the space nearer to its seed than to any other, under its top. A side that stands free above a
-    lower neighbour is weathered rock with a worn lip; a hidden one is fresh rock (it shows when the column falls)."""
-    point, normal = tops[seed]
-    reach = max(CRAG_HALF_WIDTH, CRAG_HALF_LENGTH)
-    column = box((seed.x - reach, seed.y - reach, 0.0), (seed.x + reach, seed.y + reach, CRAG_HEIGHT * 1.5), "crag")
-    others = [other for other in tops if other != seed and (other - seed).length < 7.0]
+def hill_columns(mesh, inner: str, rng: random.Random) -> list:
+    """Upright columns, full height: the mound between two walls across and two walls along. Columns the outline
+    misses come back empty and are dropped."""
+    low, high = bounds(mesh)
+    x_walls = column_walls(low.x, high.x, COLUMNS_ACROSS, Vector((1.0, 0.0, 0.0)), Vector((0.0, 1.0, 0.0)), rng)
+    y_walls = column_walls(low.y, high.y, COLUMNS_ALONG, Vector((0.0, 1.0, 0.0)), Vector((1.0, 0.0, 0.0)), rng)
+    pieces = []
 
-    for other in others:
-        cut(column, ((seed + other) / 2.0, other - seed), "crag")
+    for (x_before, x_after), (y_before, y_after) in itertools.product(zip([None] + x_walls, x_walls + [None]), zip([None] + y_walls, y_walls + [None])):
+        column = mesh.copy()
+        keep = [after for after in (x_after, y_after) if after] + [(before[0], -before[1]) for before in (x_before, y_before) if before]
 
-    cut(column, (point, normal), "grass")
+        for plane in keep:
+            cut(column, plane, inner)
 
-    for other in others:
-        side = (other - seed).normalized()
-        middle = (seed + other) / 2.0
-        edge = Vector((middle.x, middle.y, point.z - (normal.x * (middle.x - point.x) + normal.y * (middle.y - point.y)) / normal.z))
-        drop = edge.z - (tops[other][0].z if is_on_crag(other) else 0.0)
+        if len(column.faces) < 4 or column.calc_volume() < 0.5:
+            continue
 
-        if drop > CRAG_LIP:
-            cut(column, (edge - Vector((0.0, 0.0, min(0.3, drop * 0.25))), (side + Vector((0.0, 0.0, 1.1))).normalized()), "crag")
+        bmesh.ops.recalc_face_normals(column, faces=column.faces)
+        column.normal_update()
+        pieces.append(column)
 
-    bmesh.ops.recalc_face_normals(column, faces=column.faces)
-    column.normal_update()
-
-    return Solid(column, "crag_inner")
+    return pieces
 
 
 def sliced_hill_sections() -> list:
-    rng = random.Random(CRAG_SEED)
-    seeds = [seed.freeze() for seed in crag_seeds(rng)]
-    tops = {seed: crag_top(seed, rng) for seed in seeds}
-    columns = [crag_column(seed, tops) for seed in seeds if is_on_crag(seed)]
-    hide_joints([column.mesh for column in columns], tops)
+    rng = random.Random(11)
 
-    assert all(is_convex(column.mesh) for column in columns), "lajedo: coluna côncava"
-
-    return [("EARTH", "Hill", columns)]
-
-
-def is_convex(mesh) -> bool:
-    return all((vert.co - face.verts[0].co).dot(face.normal) < 1e-3 for face, vert in itertools.product(mesh.faces, mesh.verts))
-
-
-def hide_joints(columns: list, tops: dict) -> None:
-    """Fresh rock on the sides that stay behind a neighbour; the rest of the rock is weathered."""
-    for column in columns:
-        uv_layer = column.loops.layers.uv.verify()
-
-        for face in [face for face in column.faces if abs(face.normal.z) < 0.01]:
-            outside = face.calc_center_median() + face.normal * 0.4
-            beyond = min(tops, key=lambda seed: (seed.xy - outside.xy).length)
-
-            if is_on_crag(beyond) and tops[beyond][0].z > max(vert.co.z for vert in face.verts) - CRAG_LIP:
-                face.material_index = SLOT["crag_inner"]
-                map_face(face, uv_layer)
+    return [("EARTH", "Hill", [Solid(hill_mound(), "earth_inner", slicer=lambda mesh: hill_columns(mesh, "earth_inner", rng))])]
 
 
 # ---------- export and preview ----------

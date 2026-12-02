@@ -8,6 +8,9 @@ extends RefCounted
 
 ## Lado mais fino que isto não vale o corte (lasca): a peça fica inteira.
 const MIN_SLIVER: float = 0.25
+## Crista mais baixa que isto não é aparada: de MIN_CREST a MIN_SLIVER o corte apara a peça e joga
+## fora a lasca, senão ela ficaria de meio-fio na frente do topo que escorrega.
+const MIN_CREST: float = 0.04
 ## Metros por repetição da textura na tampa (`earth_inner`: modo "world", 1,6 m).
 const CAP_UV_METERS: float = 1.6
 const BELOW: int = 0
@@ -36,7 +39,7 @@ static func split_surfaces(
 	var below: MeshSurfaces
 	var above: MeshSurfaces
 
-	if reach.x < MIN_SLIVER or reach.y < MIN_SLIVER:
+	if reach.x < MIN_SLIVER or reach.y < MIN_CREST:
 		return []
 
 	for surface in source.arrays.size():
@@ -50,12 +53,35 @@ static func split_surfaces(
 	return [below, above]
 
 
-## Parte a peça no plano horizontal da altura height: ela fica com a parte de baixo (congelada no
-## lugar) e a de cima vira uma peça nova, ao lado dela no mesmo pai. Devolve a de cima, ou null se
-## o plano não atravessa a peça com folga dos dois lados.
-static func split_piece(piece: BreakablePiece, height: float) -> BreakablePiece:
+## O que um corte no plano (do mundo) solta da peça: ela mesma se está toda acima dele, a metade de
+## cima se ele a atravessa, null se ela fica toda (menos uma lasca aparada) abaixo.
+static func cut_loose(piece: BreakablePiece, plane: Plane) -> BreakablePiece:
+	var local_plane: Plane = piece.global_transform.affine_inverse() * plane
+	var reach: Vector2 = _reach_on_both_sides(piece.surfaces().positions(), local_plane)
+	var upper: BreakablePiece
+
+	if reach.y < MIN_CREST:
+		return null
+
+	if reach.x < MIN_SLIVER:
+		return piece
+
+	upper = split_piece(piece, plane)
+
+	if reach.y >= MIN_SLIVER:
+		return upper
+
+	upper.free()
+
+	return null
+
+
+## Parte a peça no plano (do mundo): ela fica com a parte de baixo (congelada no lugar) e a de cima,
+## para onde a normal aponta, vira uma peça nova, ao lado dela no mesmo pai. Devolve a de cima, ou
+## null se o plano não atravessa a peça.
+static func split_piece(piece: BreakablePiece, plane: Plane) -> BreakablePiece:
 	var view: MeshInstance3D = piece.get_child(1)
-	var local_plane: Plane = piece.global_transform.affine_inverse() * Plane(Vector3.UP, height)
+	var local_plane: Plane = piece.global_transform.affine_inverse() * plane
 	var halves: Array[MeshSurfaces] = split_surfaces(
 		piece.surfaces(), local_plane, wound_material(view.mesh)
 	)
@@ -75,7 +101,7 @@ static func split_piece(piece: BreakablePiece, height: float) -> BreakablePiece:
 	upper.is_sliceable = true
 	piece.get_parent().add_child(upper)
 	piece.take_shape(halves[BELOW])
-	piece.sliced.emit(piece, upper)
+	piece.sliced.emit(piece, upper, local_plane)
 
 	return upper
 
