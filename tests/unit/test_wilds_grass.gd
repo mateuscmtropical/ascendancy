@@ -90,6 +90,9 @@ func test_no_grass_on_town_ground_but_grass_in_the_blend_ring() -> void:
 	assert_true(grass._is_town_ground(Vector2(city.end.x + 1.0, city.get_center().y)))
 	assert_false(grass._is_town_ground(Vector2(city.position.x - 20.0, city.get_center().y)))
 	assert_false(grass._is_town_tile(Vector2(city.position.x - 40.0, city.get_center().y)))
+	assert_false(
+		grass._is_town_tile(WildsClearing.HUB_RUINS_FIELD.get_center()), "as ruínas têm grama"
+	)
 
 
 func test_no_grass_tufts_spawn_on_road_vertices() -> void:

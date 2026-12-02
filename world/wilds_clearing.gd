@@ -6,26 +6,31 @@ extends RefCounted
 ## natural com inclinação zero nas duas bordas. Nenhuma planta, bicho, rio, lago ou vila gerada
 ## nasce dentro da pegada + anel.
 ##
+## Campo aberto (`open_rects`) é achatado igual, mas o chão continua sendo o do mundo: tem grama e
+## miudeza, abre cratera e pega fogo, e as árvores chegam perto dele (campo de ruínas).
+##
 ## Os retângulos de recorte (`cutout_rects`) marcam onde a cena fixa já fornece o próprio chão e
-## colisão (cidade murada e chão deformável das ruínas): pedaços 100% cobertos por um recorte nem
-## são carregados, e pedaços de borda não emitem triângulos ali.
+## colisão (cidade murada): pedaços 100% cobertos por um recorte nem são carregados, e pedaços de
+## borda não emitem triângulos ali.
 
 ## Constantes derivadas do plano da vila inicial em tools_src/build_hub_scene.py:
 ## CITY_MIN=(-102,-96), CITY_MAX=(102,88), TOWN_WALL_THICKNESS=1.2, STREET_DROP=0.12,
-## FARM_FIELDS=(103.2, 150, -46, 46), RUINS_FIELD=(200, 0), RUINS_GROUND_HALF=24.
+## FARM_FIELDS=(103.2, 150, -46, 46), RUINS_FIELD=(200, 0).
 const HUB_GROUND_HEIGHT: float = -0.12
 const HUB_BLEND_WIDTH: float = 60.0
 ## Distâncias fora da pegada a partir das quais nascem arbustos/flores e árvores no anel.
 const FLORA_BUSH_START: float = 15.0
 const FLORA_TREE_START: float = 30.0
+## Em volta do campo aberto a flora começa este tanto mais perto que em volta da vila.
+const OPEN_FLORA_ADVANCE: float = 26.0
 const HUB_CITY_FOOTPRINT: Rect2 = Rect2(-108.0, -102.0, 216.0, 196.0)
 const HUB_FARM_FOOTPRINT: Rect2 = Rect2(102.0, -52.0, 54.0, 104.0)
-const HUB_RUINS_FOOTPRINT: Rect2 = Rect2(150.0, -28.0, 78.0, 56.0)
+const HUB_RUINS_FIELD: Rect2 = Rect2(150.0, -28.0, 78.0, 56.0)
 ## Recortes com bordas em múltiplos de WildsChunk.CELL (2 m): emenda sem fresta nem z-fighting.
 const HUB_CITY_CUTOUT: Rect2 = Rect2(-102.0, -96.0, 204.0, 184.0)
-const HUB_RUINS_CUTOUT: Rect2 = Rect2(176.0, -24.0, 48.0, 48.0)
 
 var footprint_rects: Array[Rect2] = []
+var open_rects: Array[Rect2] = []
 var cutout_rects: Array[Rect2] = []
 var ground_height: float = 0.0
 var blend_width: float = HUB_BLEND_WIDTH
@@ -37,48 +42,47 @@ func _init(
 	target_height: float,
 	ring_width: float = HUB_BLEND_WIDTH,
 	cutouts: Array[Rect2] = [],
-	clearing_roads: WildsRoads = null
+	clearing_roads: WildsRoads = null,
+	open_fields: Array[Rect2] = []
 ) -> void:
 	footprint_rects = footprints
 	ground_height = target_height
 	blend_width = ring_width
 	cutout_rects = cutouts
 	roads = clearing_roads
+	open_rects = open_fields
 
 
 ## Clareira padrão da vila inicial (muros, lavouras além do muro leste, ruínas e estradas).
 static func hub_default() -> WildsClearing:
-	var footprints: Array[Rect2] = [HUB_CITY_FOOTPRINT, HUB_FARM_FOOTPRINT, HUB_RUINS_FOOTPRINT]
-	var cutouts: Array[Rect2] = [HUB_CITY_CUTOUT, HUB_RUINS_CUTOUT]
+	var footprints: Array[Rect2] = [HUB_CITY_FOOTPRINT, HUB_FARM_FOOTPRINT]
+	var open_fields: Array[Rect2] = [HUB_RUINS_FIELD]
+	var cutouts: Array[Rect2] = [HUB_CITY_CUTOUT]
 	var hub_roads: WildsRoads = WildsRoads.hub_default()
 
-	return WildsClearing.new(footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts, hub_roads)
+	return WildsClearing.new(
+		footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts, hub_roads, open_fields
+	)
 
 
-## Distância euclidiana do ponto (x, z) até a pegada (0 dentro de qualquer retângulo dela).
+## Distância euclidiana do ponto (x, z) até o chão achatado (0 dentro da vila ou do campo aberto).
 func distance_to_footprint(x: float, z: float) -> float:
-	var point: Vector2 = Vector2(x, z)
-	var nearest: float = INF
+	return minf(distance_to_town(x, z), _nearest_of(open_rects, x, z))
 
-	for footprint in footprint_rects:
-		var distance: float = _distance_to_rect(point, footprint)
 
-		nearest = minf(nearest, distance)
-
-	return nearest
+## Distância até a vila e as lavouras, sem contar o campo aberto.
+func distance_to_town(x: float, z: float) -> float:
+	return _nearest_of(footprint_rects, x, z)
 
 
 ## 0 dentro da pegada, 1 fora do anel de mistura, transição suave com inclinação zero nas bordas.
 func wilds_share(x: float, z: float) -> float:
-	var distance: float = distance_to_footprint(x, z)
+	return _ring_share(distance_to_footprint(x, z))
 
-	if distance <= 0.0:
-		return 0.0
 
-	if blend_width <= 0.0:
-		return 1.0
-
-	return smoothstep(0.0, blend_width, distance)
+## Como wilds_share, mas o campo aberto já é mundo (cor da relva).
+func share_beyond_town(x: float, z: float) -> float:
+	return _ring_share(distance_to_town(x, z))
 
 
 ## Mistura a altura natural com `ground_height` conforme a distância até a pegada.
@@ -90,7 +94,7 @@ func blend_height(x: float, z: float, natural_height: float) -> float:
 
 ## Fração da densidade normal de flora a partir de `start_distance` fora da pegada até o anel.
 func flora_share(x: float, z: float, start_distance: float) -> float:
-	var distance: float = distance_to_footprint(x, z)
+	var distance: float = _flora_distance(x, z)
 
 	if distance < start_distance:
 		return 0.0
@@ -103,7 +107,7 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Verdadeiro quando o retângulo inteiro fica antes do início da flora (nenhuma espécie nasce ali).
 func is_area_without_flora(area: Rect2) -> bool:
-	return is_area_excluded(area, FLORA_BUSH_START - blend_width)
+	return is_area_in_town(area, FLORA_BUSH_START)
 
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
@@ -123,16 +127,19 @@ func is_excluded(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	return distance_to_footprint(x, z) < limit
 
 
+## Verdadeiro quando o ponto está a menos de margin da vila (o campo aberto não conta).
+func is_in_town(x: float, z: float, margin: float = 0.0) -> bool:
+	return distance_to_town(x, z) < margin
+
+
 ## Verdadeiro quando o retângulo inteiro está coberto por um mesmo retângulo da pegada + alcance.
-## A soma de Minkowski de um retângulo com um disco é convexa, então basta testar os 4 cantos.
 func is_area_excluded(area: Rect2, extra_margin: float = 0.0) -> bool:
-	var limit: float = blend_width + extra_margin
+	return _is_area_covered(area, footprint_rects + open_rects, blend_width + extra_margin)
 
-	for footprint in footprint_rects:
-		if _is_area_within_rect_reach(area, footprint, limit):
-			return true
 
-	return false
+## O mesmo para a vila + margin, sem o campo aberto.
+func is_area_in_town(area: Rect2, margin: float) -> bool:
+	return _is_area_covered(area, footprint_rects, margin)
 
 
 ## Verdadeiro quando o ponto cai dentro de um recorte onde o hub fornece o próprio chão.
@@ -167,6 +174,44 @@ func is_area_hidden(area: Rect2) -> bool:
 	return false
 
 
+func _ring_share(distance: float) -> float:
+	if distance <= 0.0:
+		return 0.0
+
+	if blend_width <= 0.0:
+		return 1.0
+
+	return smoothstep(0.0, blend_width, distance)
+
+
+## Distância que vale para a flora: nada nasce dentro do campo aberto, mas perto dele já nasce.
+func _flora_distance(x: float, z: float) -> float:
+	var to_open: float = _nearest_of(open_rects, x, z)
+
+	if to_open <= 0.0:
+		return 0.0
+
+	return minf(distance_to_town(x, z), to_open + OPEN_FLORA_ADVANCE)
+
+
+static func _nearest_of(rects: Array[Rect2], x: float, z: float) -> float:
+	var point: Vector2 = Vector2(x, z)
+	var nearest: float = INF
+
+	for rectangle in rects:
+		nearest = minf(nearest, _distance_to_rect(point, rectangle))
+
+	return nearest
+
+
+static func _is_area_covered(area: Rect2, rects: Array[Rect2], limit: float) -> bool:
+	for rectangle in rects:
+		if _is_area_within_rect_reach(area, rectangle, limit):
+			return true
+
+	return false
+
+
 static func _distance_to_rect(point: Vector2, rectangle: Rect2) -> float:
 	var below_x: float = maxf(rectangle.position.x - point.x, 0.0)
 	var delta_x: float = maxf(below_x, point.x - rectangle.end.x)
@@ -176,6 +221,7 @@ static func _distance_to_rect(point: Vector2, rectangle: Rect2) -> float:
 	return Vector2(delta_x, delta_z).length()
 
 
+## A soma de Minkowski de um retângulo com um disco é convexa, então basta testar os 4 cantos.
 static func _is_area_within_rect_reach(area: Rect2, footprint: Rect2, limit: float) -> bool:
 	var top_left: Vector2 = area.position
 	var top_right: Vector2 = Vector2(area.end.x, area.position.y)

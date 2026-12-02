@@ -314,6 +314,19 @@ func test_a_blast_near_town_opens_a_scar_that_stays_out_of_the_footprint() -> vo
 	assert_false(scar.fire.has_fuel_at.call(inside), "nem o fogo")
 
 
+func test_a_blast_in_the_ruins_field_digs_the_ground_of_the_world() -> void:
+	var field: Vector2 = WildsClearing.HUB_RUINS_FIELD.get_center() + Vector2(11.0, 0.0)
+	var target: Vector3 = Vector3(field.x, 0.0, field.y)
+	var scars: WildsScars = _hub_blast_at(target)
+
+	assert_eq(scars.scars().size(), 1)
+	assert_lt(
+		scars._scar_at(target).ground.height_at(target),
+		scars.streamer.height_at(target.x, target.z) - 0.2,
+		"a cratera aparece"
+	)
+
+
 func test_a_blast_in_the_hub_ring_opens_a_scar_matching_the_ground() -> void:
 	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
 	var out_west: Vector3 = Vector3(city.position.x - 80.0, 0.0, city.get_center().y)

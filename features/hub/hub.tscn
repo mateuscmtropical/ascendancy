@@ -134,8 +134,6 @@
 [ext_resource type="Script" path="res://features/hub/monjolo.gd" id="132_ext"]
 [ext_resource type="PackedScene" path="res://features/mobs/mula_sem_cabeca.tscn" id="133_ext"]
 [ext_resource type="PackedScene" path="res://features/destruction/ruins_field.tscn" id="134_ext"]
-[ext_resource type="Script" path="res://features/destruction/blast_ground.gd" id="135_ext"]
-[ext_resource type="Script" path="res://features/destruction/fire_grid.gd" id="136_ext"]
 [ext_resource type="Script" path="res://features/hub/carriage.gd" id="137_ext"]
 [ext_resource type="PackedScene" path="res://art/town/farm/farm_wagon.gltf" id="138_ext"]
 [ext_resource type="PackedScene" path="res://art/town/farm/animals/horse_harness.gltf" id="139_ext"]
@@ -7448,15 +7446,6 @@ rotation = Vector3(0.000, 3.142, 0.000)
 
 [node name="RuinsField" parent="." instance=ExtResource("134_ext")]
 position = Vector3(200.000, -0.120, 0.000)
-
-[node name="BlastGround" type="Node3D" parent="." groups=["blast_ground"]]
-position = Vector3(200.000, -0.120, 0.000)
-script = ExtResource("135_ext")
-size = 48.0
-
-[node name="FireGrid" type="Node" parent="." groups=["fire_grid"] node_paths=PackedStringArray("ground")]
-script = ExtResource("136_ext")
-ground = NodePath("../BlastGround")
 
 [node name="Carriages" type="Node3D" parent="."]
 
