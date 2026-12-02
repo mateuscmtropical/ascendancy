@@ -9,6 +9,8 @@ const BODY_HEIGHT: float = 0.45
 const NECK_BONES: int = 8
 const FRAME: float = 1.0 / 60.0
 const TRAIL_TOLERANCE: float = 0.02
+const MAX_BEND_DEGREES: float = 48.0
+const MAX_BEND_ANYWHERE_DEGREES: float = 75.0
 
 var _trail: BoitataTrail
 var _gait: BoitataGait
@@ -221,3 +223,48 @@ func _distance_to_path(point: Vector3, path: PackedVector3Array) -> float:
 		nearest = minf(nearest, point.distance_to(path[index - 1] + along * share))
 
 	return nearest
+
+
+## Regressão: com a cabeça perto do peito o pescoço sobrava, dobrava em quina e a pele achatava.
+func test_no_pose_folds_the_neck_into_a_corner() -> void:
+	var chest: Vector3 = _body.chest_of(_trail)
+
+	for state: BoitataBrain.State in Boitata.POSE_BY_STATE:
+		var pose: Vector4 = Boitata.POSE_BY_STATE[state]
+		var head: Vector3 = chest + Vector3.FORWARD * pose.x + Vector3.UP * pose.y
+		var name: String = BoitataBrain.State.find_key(state)
+
+		_solve_for_a_while(_body.reachable_head(_trail, head))
+
+		assert_lt(_body.worst_bend_degrees(), MAX_BEND_DEGREES, name)
+		assert_lt(_body.worst_spacing_error(), 0.05, name)
+
+
+## Onde quer que a cabeça passe a caminho de uma pose (à frente, atrás, de lado, no alto), o
+## pescoço continua uma curva só, com os elos no tamanho deles.
+func test_the_neck_stays_one_smooth_curve_wherever_the_head_goes() -> void:
+	var chest: Vector3 = _body.chest_of(_trail)
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var worst_bend: float = 0.0
+	var worst_spacing: float = 0.0
+
+	random.seed = 7
+
+	for attempt in 300:
+		var offset: Vector3 = Vector3(
+			random.randf_range(-2.5, 2.5),
+			random.randf_range(-0.2, 4.2),
+			random.randf_range(-4.5, 1.5)
+		)
+
+		_body.solve(_trail, _body.reachable_head(_trail, chest + offset), Vector3.FORWARD, 0.0)
+		worst_bend = maxf(worst_bend, _body.worst_bend_degrees())
+		worst_spacing = maxf(worst_spacing, _body.worst_spacing_error())
+
+	assert_lt(worst_bend, MAX_BEND_ANYWHERE_DEGREES)
+	assert_lt(worst_spacing, 0.08)
+
+
+func _solve_for_a_while(head: Vector3) -> void:
+	for frame in 120:
+		_body.solve(_trail, head, Vector3.FORWARD, 0.0)

@@ -51,6 +51,7 @@ TUBE_STRIPS = 2  # the body tube takes this many strips of the texture...
 TUBE_SHARE = 0.6  # ...over this share of its width; head and crest take the rest
 TUBE_GUTTER = 0.04  # share of a strip left free at its ends and (twice) after its seam, where faces spill over
 CREST_REACH = 1.0  # metres above the back; body flames standing higher came from another coil
+HEAD_FIRE_AHEAD = 0.6  # flame-coloured paint farther ahead on the head is skin (nostrils, lips), not crest
 CREST_HEIGHT = 1.1  # metres above the back where the fire shader reaches full sway
 GREY_SATURATION = 0.22
 GREY_VALUE = (0.38, 0.68)
@@ -59,7 +60,25 @@ FILL_NEIGHBOURS = 6
 BAKE_CAGE = 0.03
 BAKE_MARGIN = 16  # pixels around every island at 2K (texture-baking skill)
 SHARD_FACES = 60  # a floating piece of the decimated mesh with fewer faces is a shard, not a part
-BAKE_REACH = 0.12
+BAKE_REACH = 0.2
+FILL_REACH = 300  # texels a missed patch of the bake is filled inwards from its rim
+# The body behind the head is rebuilt as one closed tube lofted through the skin of the source (which is torn and
+# fused where the coils of the S touched): rings this far apart, this many sides, starting NECK_CUT behind the
+# head joint. The head ahead of the cut keeps the sculpted mesh and tapers onto the tube over NECK_BLEND.
+RING_SPACING = 0.06
+RING_SIDES = 28
+NECK_CUT = 0.3
+NECK_BLEND = 0.25
+TUBE_INSIDE_HEAD = 0.8  # share of its radius the tube keeps where it runs hidden inside the neck of the head mesh
+RADIUS_SLACK = (0.75, 1.3)  # a skin point this far from the middle radius of its ring is a shred, not skin
+RING_COVER = 0.6  # a ring with skin on a smaller share of its sides sat where two coils fused: rebuilt from its neighbours
+PROFILE_RINGS = 25  # rings over which the middle radius of the body is smoothed
+LIFT_RAMP = 0.6  # metres behind the start of the tube over which its belly comes down to the ground
+FLAT_CREST = 0.07  # a crest face with every corner this close to the tube is flame painted on the skin, not a tongue
+ROOT_REACH = 0.12  # crest vertices this close to the tube are roots: they sink ROOT_SINK into it
+ROOT_SINK = 0.03
+CREST_ISLAND_FACES = 30
+CREST_HOLE_SIDES = 8
 # Lower jaw: head vertices ahead of the hinge and under the plane through it (metres ahead of the head joint,
 # metres above the ground, slope of the plane towards the snout). Read off the --preview head render.
 JAW_HINGE_AHEAD = 0.42
@@ -352,7 +371,7 @@ def unroll(source) -> dict:
     behind = (head_joint - places) * scale
     is_bright = value > GREY_VALUE[0]
     sticks_out = (radial > CREST_START * radius[frames]) & (back > 0.3 * radius[frames]) & is_bright
-    on_head_top = is_flame & (back > 0.55 * radius[frames]) & (behind > -1.0)
+    on_head_top = is_flame & (back > 0.55 * radius[frames]) & (behind > -HEAD_FIRE_AHEAD)
     is_crest = np.where(behind > 0.0, sticks_out, on_head_top)
     height = np.clip((radial - radius[frames]) * scale / CREST_HEIGHT, 0.0, 1.0)
     floor = np.interp(spine.where, np.arange(SPINE_FRAMES), belly)
@@ -499,6 +518,13 @@ def build_game_mesh(source, surface: dict):
     for polygon in game.data.polygons:
         polygon.material_index = int(sum(is_crest[vertex] for vertex in polygon.vertices) * 2 > len(polygon.vertices))
 
+    surface["loft"] = loft_body(game.data, surface)
+    on_crest = np.zeros(len(game.data.vertices), dtype=bool)
+
+    for polygon in game.data.polygons:
+        on_crest[list(polygon.vertices)] |= polygon.material_index == 1
+
+    height = np.where(on_crest, surface["height"][[tree.find(vertex.co)[1] for vertex in game.data.vertices]], 0.0)
     unwrap(game, surface)
 
     flame_layer = game.data.uv_layers.new(name="flame")
@@ -517,9 +543,205 @@ def build_game_mesh(source, surface: dict):
     return game
 
 
-def islands_of(edit) -> list:
+class Tube:
+    """Radius of the body skin by place along the spine and angle around it (0 = back, half a turn = belly),
+    measured on the straightened source and cleaned: the middle value of each cell, shreds clamped to the ring,
+    empty cells (holes in the source) filled from their neighbours, then smoothed."""
+
+    def __init__(self, surface: dict) -> None:
+        positions = surface["positions"]
+        is_skin = ~surface["is_crest"] & ~surface["is_flame"] & (positions[:, 1] > NECK_CUT - NECK_BLEND - 0.3)
+        skin = positions[is_skin]
+
+        self.behind, self.heights = surface["tube_behind"], surface["tube_height"]
+        self.start = NECK_CUT - NECK_BLEND
+        self.rings = int(math.ceil((surface["body_length"] - self.start) / RING_SPACING)) + 1
+        self.end = self.start + (self.rings - 1) * RING_SPACING
+
+        radius, turn = self.around(skin)
+        ring = np.clip(np.rint((skin[:, 1] - self.start) / RING_SPACING).astype(int), 0, self.rings - 1)
+        side = np.floor(turn * RING_SIDES).astype(int) % RING_SIDES
+        cell = ring * RING_SIDES + side
+        order = np.argsort(cell, kind="stable")
+        starts = np.searchsorted(cell[order], np.arange(self.rings * RING_SIDES + 1))
+        field = np.full(self.rings * RING_SIDES, np.nan)
+
+        for index in np.flatnonzero(starts[1:] > starts[:-1]):
+            field[index] = np.median(radius[order[starts[index]:starts[index + 1]]])
+
+        field = field.reshape(self.rings, RING_SIDES)
+        covered = (~np.isnan(field)).mean(axis=1) >= RING_COVER
+        places = np.arange(self.rings)
+        middle = np.interp(places, places[covered], np.nanmedian(field[covered], axis=1))
+        middle = smoothed(self._running_median(middle, PROFILE_RINGS), PROFILE_RINGS // 2)[:self.rings]
+        field[~covered] = np.nan
+        field = np.clip(field, middle[:, None] * RADIUS_SLACK[0], middle[:, None] * RADIUS_SLACK[1])
+        self.holes_filled = int(np.isnan(field).sum())
+        self.rings_rebuilt = int((~covered).sum())
+        self.field = self._smoothed(self._filled(field))
+
+        ring_behind = self.start + places * RING_SPACING
+        belly = (self.field[:, 0] + self.field[:, -1]) * 0.5
+        ramp = np.clip((ring_behind - self.start) / LIFT_RAMP, 0.0, 1.0)
+        self.lift_behind = ring_behind
+        self.lift = (smoothed(belly, 9)[:self.rings] - np.interp(ring_behind, self.behind, self.heights)) * ramp * ramp * (3.0 - 2.0 * ramp)
+
+    def lift_at(self, behind: np.ndarray) -> np.ndarray:
+        """How far up the tube (and what stands on it) moves at each place so that its belly lies on the ground."""
+        return np.interp(behind, self.lift_behind, self.lift, left=0.0)
+
+    def around(self, points: np.ndarray) -> tuple:
+        """Distance from the spine and turn around it (0..1, 0.5 = straight up) of each point."""
+        centre = np.interp(points[:, 1], self.behind, self.heights)
+        radius = np.hypot(points[:, 0], points[:, 2] - centre)
+        turn = np.arctan2(points[:, 0], points[:, 2] - centre) / math.tau + 0.5
+
+        return radius, turn
+
+    def radius_at(self, points: np.ndarray) -> np.ndarray:
+        """Radius of the tube surface on the ray from the spine through each point."""
+        _, turn = self.around(points)
+        along = np.clip((points[:, 1] - self.start) / RING_SPACING, 0.0, self.rings - 1.001)
+        across = turn * RING_SIDES - 0.5
+        ring, side = np.floor(along).astype(int), np.floor(across).astype(int)
+        ring_share, side_share = along - ring, across - side
+        near, far = side % RING_SIDES, (side + 1) % RING_SIDES
+        low = self.field[ring, near] * (1.0 - side_share) + self.field[ring, far] * side_share
+        high = self.field[ring + 1, near] * (1.0 - side_share) + self.field[ring + 1, far] * side_share
+
+        return (low * (1.0 - ring_share) + high * ring_share) * self.hidden_share(points[:, 1])
+
+    @staticmethod
+    def hidden_share(behind: np.ndarray) -> np.ndarray:
+        """1 from the neck cut back; TUBE_INSIDE_HEAD ahead of the blend, where the head mesh covers the tube."""
+        share = np.clip((behind - (NECK_CUT - NECK_BLEND)) / NECK_BLEND, 0.0, 1.0)
+
+        return TUBE_INSIDE_HEAD + (1.0 - TUBE_INSIDE_HEAD) * share * share * (3.0 - 2.0 * share)
+
+    @staticmethod
+    def _running_median(values: np.ndarray, window: int) -> np.ndarray:
+        padded = np.pad(values, window // 2, mode="edge")
+
+        return np.median(np.lib.stride_tricks.sliding_window_view(padded, window), axis=1)
+
+    @staticmethod
+    def _neighbours(field: np.ndarray) -> list:
+        ahead = np.vstack([field[:1], field[:-1]])
+        behind = np.vstack([field[1:], field[-1:]])
+
+        return [ahead, behind, np.roll(field, 1, axis=1), np.roll(field, -1, axis=1)]
+
+    def _filled(self, field: np.ndarray) -> np.ndarray:
+        while np.isnan(field).any():
+            around = np.stack(self._neighbours(field))
+            known = ~np.isnan(around)
+            mean = np.where(known, around, 0.0).sum(axis=0) / np.maximum(known.sum(axis=0), 1)
+            field = np.where(np.isnan(field) & known.any(axis=0), mean, field)
+
+        return field
+
+    def _smoothed(self, field: np.ndarray) -> np.ndarray:
+        for _ in range(2):
+            field = (field * 2.0 + sum(self._neighbours(field))) / 6.0
+
+        return field
+
+    def ring_points(self) -> np.ndarray:
+        """Vertices of the tube: rings x sides x 3, the first side on the belly seam."""
+        behind = self.start + np.arange(self.rings) * RING_SPACING
+        turn = (np.arange(RING_SIDES) + 0.5) / RING_SIDES
+        angle = (turn - 0.5) * math.tau
+        radius = self.field * self.hidden_share(behind)[:, None]
+        centre = np.interp(behind, self.behind, self.heights)
+
+        return np.stack([
+            radius * np.sin(angle)[None, :],
+            np.repeat(behind[:, None], RING_SIDES, axis=1),
+            (centre + self.lift)[:, None] + radius * np.cos(angle)[None, :],
+        ], axis=2)
+
+
+def loft_body(mesh, surface: dict) -> dict:
+    """Swaps the torn body skin behind the neck cut for the closed Tube, tapers the neck of the head mesh onto it,
+    sinks the roots of the crest into it and drops the crest pieces left attached to nothing."""
+    tube = Tube(surface)
+    edit = bmesh.new()
+    edit.from_mesh(mesh)
+
+    body = [face for face in edit.faces if face.material_index == 0 and any(vertex.co.y > NECK_CUT for vertex in face.verts)]
+    bmesh.ops.delete(edit, geom=body, context="FACES")
+    edit.verts.ensure_lookup_table()
+    edit.verts.index_update()
+
+    places = np.array([vertex.co[:] for vertex in edit.verts])
+    radius, _ = tube.around(places)
+    wanted = tube.radius_at(places)
+    is_low = (radius - wanted < FLAT_CREST) & (places[:, 1] > NECK_CUT)
+    painted = [face for face in edit.faces if face.material_index == 1 and all(is_low[vertex.index] for vertex in face.verts)]
+    bmesh.ops.delete(edit, geom=painted, context="FACES_ONLY")
+    on_crest = np.array([any(face.material_index == 1 for face in vertex.link_faces) for vertex in edit.verts])
+    behind_blend = np.clip((places[:, 1] - (NECK_CUT - NECK_BLEND)) / NECK_BLEND, 0.0, 1.0)
+    neck_pull = np.where(on_crest, 0.0, behind_blend * behind_blend * (3.0 - 2.0 * behind_blend))
+    is_root = on_crest & (places[:, 1] > NECK_CUT - NECK_BLEND) & (radius - wanted < ROOT_REACH)
+    target = np.where(is_root, wanted - ROOT_SINK, radius + (wanted - radius) * neck_pull)
+    centre = np.interp(places[:, 1], tube.behind, tube.heights)
+    grow = target / np.maximum(radius, 1.0e-6)
+
+    lift = tube.lift_at(places[:, 1])
+
+    for vertex, share, middle, rise in zip(edit.verts, grow.tolist(), centre.tolist(), lift.tolist()):
+        vertex.co.x *= share
+        vertex.co.z = middle + (vertex.co.z - middle) * share + rise
+
+    crest = [face for face in edit.faces if face.material_index == 1]
+    rooted = set(np.flatnonzero(is_root | (places[:, 1] <= NECK_CUT)).tolist())
+    adrift = [face for island in islands_of(edit, crest)
+              if len(island) < CREST_ISLAND_FACES or not any(vertex.index in rooted for face in island for vertex in face.verts)
+              for face in island]
+    bmesh.ops.delete(edit, geom=adrift, context="FACES")
+
+    open_edges = [edge for edge in edit.edges if len(edge.link_faces) == 1 and edge.link_faces[0].material_index == 1]
+    patched = bmesh.ops.holes_fill(edit, edges=open_edges, sides=CREST_HOLE_SIDES)["faces"]
+
+    for face in patched:
+        face.material_index = 1
+        face.smooth = True
+
+    rings = tube.ring_points()
+    grid = [[edit.verts.new(point) for point in ring] for ring in rings.tolist()]
+    front = edit.verts.new(np.mean(rings[0], axis=0).tolist())
+    tip = edit.verts.new((np.mean(rings[-1], axis=0) + np.array([0.0, RING_SPACING, 0.0])).tolist())
+    skin = []
+
+    for ring in range(tube.rings - 1):
+        for side in range(RING_SIDES):
+            after = (side + 1) % RING_SIDES
+            skin.append(edit.faces.new((grid[ring][side], grid[ring][after], grid[ring + 1][after], grid[ring + 1][side])))
+
+    for side in range(RING_SIDES):
+        after = (side + 1) % RING_SIDES
+        skin.append(edit.faces.new((front, grid[0][after], grid[0][side])))
+        skin.append(edit.faces.new((tip, grid[-1][side], grid[-1][after])))
+
+    for face in skin:
+        face.material_index = 0
+        face.smooth = True
+
+    bmesh.ops.recalc_face_normals(edit, faces=skin)
+    bmesh.ops.triangulate(edit, faces=[face for face in edit.faces if len(face.verts) > 3])
+    bmesh.ops.delete(edit, geom=[vertex for vertex in edit.verts if not vertex.link_faces], context="VERTS")
+    edit.to_mesh(mesh)
+    edit.free()
+
+    surface["tube_height"] = surface["tube_height"] + tube.lift_at(surface["tube_behind"])
+
+    return {"rings": tube.rings, "sides": RING_SIDES, "holes_filled": tube.holes_filled, "rings_rebuilt": tube.rings_rebuilt,
+            "crest_faces_painted_on_skin": len(painted), "crest_faces_adrift": len(adrift), "crest_holes_patched": len(patched)}
+
+
+def islands_of(edit, faces=None) -> list:
     """Groups of faces joined by edges."""
-    unseen = set(edit.faces)
+    unseen = set(edit.faces if faces is None else faces)
     islands = []
 
     while unseen:
@@ -636,6 +858,27 @@ def principled_of(material):
     return shader
 
 
+def fill_missed(image, fill: tuple) -> None:
+    """Texels whose ray found no source surface (the holes the Tube closed) take the colour around them."""
+    size = image.size[0]
+    pixels = np.array(image.pixels[:], dtype=np.float32).reshape(size, size, 4)
+    colour = pixels[:, :, :3]
+    known = (np.abs(colour - np.array(fill[:3], dtype=np.float32)).max(axis=2) > 0.004) & (colour.max(axis=2) > 0.002)
+
+    for _ in range(FILL_REACH):
+        if known.all():
+            break
+
+        shifted = [(np.roll(colour, step, axis=axis), np.roll(known, step, axis=axis)) for axis in (0, 1) for step in (1, -1)]
+        total = sum(pixel * seen[:, :, None] for pixel, seen in shifted)
+        count = sum(seen.astype(np.float32) for _, seen in shifted)
+        fresh = ~known & (count > 0)
+        colour[fresh] = (total / np.maximum(count, 1.0)[:, :, None])[fresh]
+        known |= fresh
+
+    image.pixels.foreach_set(pixels.ravel())
+
+
 def bake_textures(source, game, paint_material) -> dict:
     """Colour (with the repaint) and relief of the full mesh onto the game mesh."""
     scene = bpy.context.scene
@@ -673,6 +916,10 @@ def bake_textures(source, game, paint_material) -> dict:
             targets.append((material, target))
 
         bpy.ops.object.bake(type=bake_type, margin=BAKE_MARGIN)
+
+        if bake_type == "EMIT":
+            fill_missed(image, fill)
+
         image.pack()
         images[name] = image
 
@@ -843,7 +1090,7 @@ def build(preview: Path | None) -> dict:
         "source": SOURCE.name, "length": round(surface["length"], 3), "body_length": round(surface["body_length"], 3),
         "head_length": round(surface["head_length"], 3), "scale": round(surface["scale"], 4), "triangles": surface["triangles"],
         "bones": surface["bones"], "jaw_vertices": surface["jaw_vertices"], "jaw_open_degrees": JAW_OPEN_DEGREES,
-        "grey_share_repainted": round(surface["grey_share"], 3), "bridge_edges_removed": surface["bridge_edges"], "shards_removed": surface["shards_removed"], "quality": quality,
+        "grey_share_repainted": round(surface["grey_share"], 3), "bridge_edges_removed": surface["bridge_edges"], "shards_removed": surface["shards_removed"], "loft": surface["loft"], "quality": quality,
     }
     OUTPUT.with_suffix(".json").write_text(json.dumps(sidecar, indent=1), encoding="utf-8", newline="\n")
 

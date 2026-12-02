@@ -1,23 +1,27 @@
 class_name BoitataBody
 extends RefCounted
 ## Onde fica cada osso da espinha do Boitatá: do peito para trás o corpo deita no caminho que o
-## peito já percorreu (BoitataTrail), e do peito até a cabeça o pescoço é uma corrente de elos de
-## tamanho fixo que relaxa a cada quadro a partir de onde estava (sobra em arco quando a cabeça
-## recolhe, estica no bote, e chega atrasada como coisa viva), sem arrastar o corpo.
+## peito já percorreu (BoitataTrail), e do peito até a cabeça o pescoço é uma curva só, do tamanho
+## exato dele: sai do peito para a frente e chega na cabeça pelo eixo dela, e o que sobra de
+## comprimento vira arco (S de cobra armada) em vez de quina. Não guarda nada de um quadro para o
+## outro: a mesma cabeça dá sempre o mesmo pescoço.
 ## Só conta posições e orientações no mundo; quem escreve no esqueleto é o Boitata.
 
-## Vezes por quadro que a corrente do pescoço, depois de alisada, é puxada de volta ao tamanho.
-const NECK_PASSES: int = 5
-## Quanto cada elo vai para o meio dos vizinhos por quadro (0 corrente mole, 1 vara).
-const NECK_STIFFNESS: float = 0.5
-## A sobra do pescoço arqueia para cima (m por quadro), nunca para o chão.
-const NECK_LIFT: float = 0.012
-## Cabeça virada para trás com o pescoço esticado: se os elos soltos não alcançam mais que esta
-## fração do tamanho deles, o primeiro elo sai do crânio direto para o peito.
-const TAUT_SHARE: float = 0.97
+## Trechos retos em que a curva do pescoço é medida.
+const NECK_SAMPLES: int = 16
+## Vezes que o tamanho dos braços da curva é cortado ao meio até ela ter o comprimento do pescoço.
+const NECK_SEARCHES: int = 8
+## A sobra do pescoço vira uma barriga só, para um lado da reta peito-cabeça: para cima com a
+## cabeça baixa (reta até esta inclinação, em seno), para a frente com ela no alto (a
+## partir desta: o pescoço sai rente ao chão, sem quina no peito, e sobe até a cabeça como cobra
+## armada) e, entre as duas, de lado, como cobra faz.
+const LOW_REACH_SLOPE: float = 0.3
+const HIGH_REACH_SLOPE: float = 0.8
 ## A cabeça fica entre estas frações do comprimento do pescoço longe do peito.
-const NEAREST_HEAD_SHARE: float = 0.3
-const FARTHEST_HEAD_SHARE: float = 0.93
+const NEAREST_HEAD_SHARE: float = 0.8
+const FARTHEST_HEAD_SHARE: float = 0.975
+## A cabeça não passa para trás do peito: fica pelo menos esta fração do pescoço à frente dele.
+const LEAST_AHEAD_SHARE: float = 0.45
 ## O pescoço não desce abaixo desta fração da altura do osso sobre a linha do chão.
 const NECK_CLEARANCE_SHARE: float = 0.8
 
@@ -32,8 +36,9 @@ var positions: PackedVector3Array = PackedVector3Array()
 var bases: Array[Basis] = []
 
 var _neck_bones: int = 0
-## A corrente do pescoço ainda não foi posta (primeira pose, ou o bicho mudou de lugar).
-var _is_neck_laid: bool = false
+## A curva do pescoço em trechos retos, do peito à cabeça, e o comprimento andado até cada ponto.
+var _neck_curve: PackedVector3Array = PackedVector3Array()
+var _neck_walked: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(
@@ -46,6 +51,8 @@ func _init(
 	positions.resize(bone_distances.size())
 	bases.resize(bone_distances.size())
 	bases.fill(Basis.IDENTITY)
+	_neck_curve.resize(NECK_SAMPLES + 1)
+	_neck_walked.resize(NECK_SAMPLES + 1)
 
 
 ## Comprimento do corpo que deita no caminho (do peito à ponta do rabo).
@@ -61,30 +68,24 @@ func chest_of(trail: BoitataTrail) -> Vector3:
 ## A junta da cabeça mais perto de `wanted` que o pescoço alcança sem esticar nem embolar.
 func reachable_head(trail: BoitataTrail, wanted: Vector3) -> Vector3:
 	var chest: Vector3 = chest_of(trail)
+	var heading: Vector3 = trail.heading_at(0.0)
 	var offset: Vector3 = wanted - chest
-	var span: float = offset.length()
+	var ahead: float = maxf(offset.dot(heading), neck_length * LEAST_AHEAD_SHARE)
+	var kept: Vector3 = offset + heading * (ahead - offset.dot(heading))
+	var span: float = kept.length()
 	var allowed: float = clampf(
 		span, neck_length * NEAREST_HEAD_SHARE, neck_length * FARTHEST_HEAD_SHARE
 	)
 
-	if span < 0.001:
-		return chest + Vector3.UP * allowed
-
-	return chest + offset * (allowed / span)
+	return chest + kept * (allowed / span)
 
 
 ## Põe todos os ossos: `head` é o meio da junta da cabeça, `head_forward` para onde ela aponta e
 ## `head_ground` a altura do chão embaixo dela.
 func solve(trail: BoitataTrail, head: Vector3, head_forward: Vector3, head_ground: float) -> void:
 	_lay_body_on(trail)
-	_pin_neck_ends(head, head_forward, chest_of(trail), trail.heading_at(0.0))
-
-	_smooth_neck(lerpf(head_ground, trail.front().y, 0.5))
-
-	for neck_pass in NECK_PASSES:
-		_pull_neck_from_head()
-		_pull_neck_from_chest()
-
+	_bend_neck(chest_of(trail), trail.heading_at(0.0), head)
+	_keep_neck_above(lerpf(head_ground, trail.front().y, 0.5))
 	_orient_bones(head_forward)
 
 
@@ -102,6 +103,19 @@ func worst_spacing_error() -> float:
 	return worst
 
 
+## Maior dobra, em graus, entre dois elos vizinhos da cabeça até o primeiro elo deitado no chão.
+func worst_bend_degrees() -> float:
+	var worst: float = 0.0
+
+	for bone in range(1, _neck_bones + 1):
+		var before: Vector3 = positions[bone - 1] - positions[bone]
+		var after: Vector3 = positions[bone] - positions[bone + 1]
+
+		worst = maxf(worst, rad_to_deg(before.angle_to(after)))
+
+	return worst
+
+
 func _lay_body_on(trail: BoitataTrail) -> void:
 	for bone in range(_neck_bones, positions.size()):
 		var ground_point: Vector3 = trail.point_at(distances[bone] - neck_length)
@@ -109,64 +123,67 @@ func _lay_body_on(trail: BoitataTrail) -> void:
 		positions[bone] = ground_point + Vector3.UP * heights[bone]
 
 
-## Esquece onde o pescoço estava: a próxima pose o deita reto da cabeça ao peito.
-func reset_neck() -> void:
-	_is_neck_laid = false
+## Acha a curva do tamanho do pescoço entre o peito e a cabeça e põe os ossos nela: os dois pontos
+## de controle ficam um terço do caminho à frente do peito (o pescoço sai na direção do corpo, sem
+## quina) e um terço antes da cabeça, afastados da reta a mesma distância para o mesmo lado.
+## Quanto maior o afastamento, mais comprida a curva; a busca acha o do comprimento do pescoço.
+func _bend_neck(chest: Vector3, chest_forward: Vector3, head: Vector3) -> void:
+	var third: Vector3 = (head - chest) / 3.0
+	var along: Vector3 = third.normalized()
+	var level: Vector3 = along if absf(along.y) < 0.99 else chest_forward
+	var side: Vector3 = level.cross(Vector3.UP).normalized()
+	var over: Vector3 = side.cross(along)
+	var turn: float = PI * smoothstep(LOW_REACH_SLOPE, HIGH_REACH_SLOPE, along.y)
+	var upward: Vector3 = over * maxf(cos(turn), 0.0)
+	var onward: Vector3 = chest_forward * maxf(-cos(turn), 0.0)
+	var bulge: Vector3 = (upward + side * sin(turn) + onward).normalized()
+	var nearest: float = 0.0
+	var farthest: float = neck_length
+	var apart: Vector3 = Vector3.ZERO
+	var leaving: Vector3 = chest_forward * third.length()
+
+	for search in NECK_SEARCHES:
+		apart = bulge * (nearest + farthest) * 0.5
+		_measure_neck(chest, chest + leaving + apart, head - third + apart, head)
+
+		if _neck_walked[NECK_SAMPLES] < neck_length:
+			nearest = apart.length()
+		else:
+			farthest = apart.length()
+
+	for bone in _neck_bones:
+		positions[bone] = _neck_point(1.0 - distances[bone] / neck_length)
 
 
-## Prende as pontas da corrente: a cabeça e o primeiro elo saem do crânio pelo eixo dele; o último
-## elo sai do peito para a frente, já virando para a cabeça.
-func _pin_neck_ends(
-	head: Vector3, head_forward: Vector3, chest: Vector3, chest_forward: Vector3
-) -> void:
-	var last: int = _neck_bones - 1
-	var rising: Vector3 = (chest_forward + (head - chest).normalized()).normalized()
+## Mede a curva de Bézier destes quatro pontos em NECK_SAMPLES trechos retos.
+func _measure_neck(start: Vector3, leave: Vector3, arrive: Vector3, end: Vector3) -> void:
+	_neck_curve[0] = start
+	_neck_walked[0] = 0.0
 
-	positions[0] = head
-	positions[1] = head - head_forward * _gap(1)
-	positions[last] = chest + rising * _gap(_neck_bones)
+	for sample in range(1, NECK_SAMPLES + 1):
+		var share: float = float(sample) / NECK_SAMPLES
+		var point: Vector3 = start.bezier_interpolate(leave, arrive, end, share)
 
-	if positions[1].distance_to(positions[last]) > (distances[last] - distances[1]) * TAUT_SHARE:
-		positions[1] = head + (chest - head).normalized() * _gap(1)
-
-	if _is_neck_laid:
-		return
-
-	_is_neck_laid = true
-
-	for bone in range(2, last):
-		positions[bone] = positions[1].lerp(positions[last], float(bone - 1) / (last - 1))
+		_neck_curve[sample] = point
+		_neck_walked[sample] = _neck_walked[sample - 1] + point.distance_to(_neck_curve[sample - 1])
 
 
-## Cada elo solto vai um pouco para o meio dos vizinhos (tira quinas), sobe um nada (a sobra vira
-## arco para cima) e não desce do chão.
-func _smooth_neck(ground_height: float) -> void:
+## Ponto da curva medida a esta fração do comprimento dela (0 peito, 1 cabeça).
+func _neck_point(share: float) -> Vector3:
+	var walked: float = share * _neck_walked[NECK_SAMPLES]
+	var sample: int = clampi(_neck_walked.bsearch(walked), 1, NECK_SAMPLES)
+	var stretch: float = _neck_walked[sample] - _neck_walked[sample - 1]
+	var along: float = (walked - _neck_walked[sample - 1]) / maxf(stretch, 0.0001)
+
+	return _neck_curve[sample - 1].lerp(_neck_curve[sample], along)
+
+
+## O pescoço não entra no chão: cada elo fica pelo menos a uma fração da altura do corpo dele.
+func _keep_neck_above(ground_height: float) -> void:
 	var floor_height: float = ground_height + heights[_neck_bones] * NECK_CLEARANCE_SHARE
 
-	for bone in range(2, _neck_bones - 1):
-		var middle: Vector3 = (positions[bone - 1] + positions[bone + 1]) * 0.5
-		var eased: Vector3 = positions[bone].lerp(middle, NECK_STIFFNESS) + Vector3.UP * NECK_LIFT
-
-		positions[bone] = Vector3(eased.x, maxf(eased.y, floor_height), eased.z)
-
-
-func _pull_neck_from_head() -> void:
-	for bone in range(2, _neck_bones - 1):
-		var away: Vector3 = (positions[bone] - positions[bone - 1]).normalized()
-
-		positions[bone] = positions[bone - 1] + away * _gap(bone)
-
-
-func _pull_neck_from_chest() -> void:
-	for bone in range(_neck_bones - 2, 1, -1):
-		var away: Vector3 = (positions[bone] - positions[bone + 1]).normalized()
-
-		positions[bone] = positions[bone + 1] + away * _gap(bone + 1)
-
-
-## Tamanho do elo entre o osso `bone` e o anterior (mais perto da cabeça).
-func _gap(bone: int) -> float:
-	return distances[bone] - distances[bone - 1]
+	for bone in range(1, _neck_bones):
+		positions[bone].y = maxf(positions[bone].y, floor_height)
 
 
 ## Do rabo para a cabeça: no chão as costas ficam para cima; no pescoço o lado do osso é levado

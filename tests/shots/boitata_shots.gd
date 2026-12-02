@@ -13,8 +13,8 @@ extends Node3D
 ## deitado (m/s; perto de 0 = não patina).
 ## --bench=<s>: custo do bicho no mesmo lançamento; alterna com ele / sem ele (fora da cena) em
 ## trechos de <s> segundos e imprime "BENCH boitata with|without gpu_ms= render_cpu_ms=
-## process_ms=" (medianas; process_ms = scripts de um quadro) e o custo = diferença. Com --view=Far
-## a câmera fica a 180 m.
+## script_ms=" (medianas; script_ms = o _process do bicho, cronometrado à mão) e o custo =
+## diferença. Com --view=Far a câmera fica a 180 m.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const WILDS_SCENE: PackedScene = preload("res://features/wilds/wilds.tscn")
@@ -76,8 +76,10 @@ func _ready() -> void:
 	_camera.make_current()
 	_prey.global_position = FAR_AWAY
 
-	if _arguments.has("--record"):
+	if _arguments.has("--record") or _arguments.has("--bench"):
 		$ShotCapture.free()
+
+	if _arguments.has("--record"):
 		_close_after(_arguments["--record"].to_float())
 
 	if _arguments.has("--world"):
@@ -98,7 +100,7 @@ func _process(delta: float) -> void:
 	_camera.global_transform = _eye_by_camera[_arguments.get("--view", "Eye")].call()
 	_hit_once()
 	_measure(delta)
-	_sample_cost()
+	_sample_cost(delta)
 
 
 func _open_world() -> void:
@@ -268,9 +270,10 @@ func _bench(seconds: float) -> void:
 	var without_it: Array[PackedFloat64Array] = [
 		PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()
 	]
-	var names: PackedStringArray = ["gpu_ms", "render_cpu_ms", "process_ms"]
+	var names: PackedStringArray = ["gpu_ms", "render_cpu_ms", "script_ms"]
 
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_boitata.set_process(false)
 	await get_tree().create_timer(BENCH_WARMUP_SECONDS).timeout
 
 	for stretch in BENCH_ROUNDS:
@@ -321,15 +324,22 @@ func _sample_for(seconds: float, into: Array[PackedFloat64Array]) -> void:
 	into[2].append_array(_process_samples)
 
 
-func _sample_cost() -> void:
+func _sample_cost(delta: float) -> void:
 	var viewport: RID = get_viewport().get_viewport_rid()
+	var started: int = Time.get_ticks_usec()
+
+	if not _arguments.has("--bench"):
+		return
+
+	if _boitata.is_inside_tree():
+		_boitata._process(delta)
 
 	if not _is_sampling:
 		return
 
 	_gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
 	_render_cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
-	_process_samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	_process_samples.append((Time.get_ticks_usec() - started) / 1000.0)
 
 
 static func _median(samples: PackedFloat64Array) -> float:

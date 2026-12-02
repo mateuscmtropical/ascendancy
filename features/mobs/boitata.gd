@@ -24,18 +24,18 @@ const NECK_BONES: int = 8
 ## Postura por estado: x = quanto a cabeça avança do peito (m), y = altura dela sobre o chão (m),
 ## z = queixo (0 fechado, 1 escancarado), w = pressa da cabeça em chegar lá (1/s).
 const POSE_BY_STATE: Dictionary[BoitataBrain.State, Vector4] = {
-	BoitataBrain.State.REST: Vector4(2.7, 1.15, 0.0, 2.0),
-	BoitataBrain.State.WANDER: Vector4(3.4, 0.95, 0.0, 3.0),
-	BoitataBrain.State.ALERT: Vector4(1.5, 3.3, 0.3, 4.0),
+	BoitataBrain.State.REST: Vector4(4.0, 0.85, 0.0, 2.0),
+	BoitataBrain.State.WANDER: Vector4(4.0, 0.95, 0.0, 3.0),
+	BoitataBrain.State.ALERT: Vector4(1.6, 3.3, 0.3, 4.0),
 	BoitataBrain.State.ROAR: Vector4(2.3, 3.0, 1.0, 7.0),
-	BoitataBrain.State.CHASE: Vector4(3.0, 1.8, 0.3, 5.0),
-	BoitataBrain.State.COIL: Vector4(0.8, 2.8, 0.75, 7.0),
-	BoitataBrain.State.STRIKE: Vector4(4.0, 1.0, 1.0, 34.0),
-	BoitataBrain.State.INHALE: Vector4(1.1, 3.3, 0.5, 5.0),
-	BoitataBrain.State.BREATH: Vector4(2.6, 2.3, 1.0, 6.0),
-	BoitataBrain.State.RECOVER: Vector4(2.4, 2.0, 0.2, 4.0),
-	BoitataBrain.State.STAGGER: Vector4(1.3, 2.3, 0.85, 9.0),
-	BoitataBrain.State.RETURN: Vector4(3.4, 1.0, 0.0, 3.0),
+	BoitataBrain.State.CHASE: Vector4(3.8, 1.6, 0.3, 5.0),
+	BoitataBrain.State.COIL: Vector4(1.5, 3.7, 0.75, 7.0),
+	BoitataBrain.State.STRIKE: Vector4(4.2, 1.0, 1.0, 34.0),
+	BoitataBrain.State.INHALE: Vector4(1.5, 3.6, 0.5, 5.0),
+	BoitataBrain.State.BREATH: Vector4(3.0, 2.6, 1.0, 6.0),
+	BoitataBrain.State.RECOVER: Vector4(3.5, 2.0, 0.2, 4.0),
+	BoitataBrain.State.STAGGER: Vector4(2.6, 2.9, 0.85, 9.0),
+	BoitataBrain.State.RETURN: Vector4(4.0, 1.0, 0.0, 3.0),
 }
 ## Estados em que a cabeça olha para o alvo (nos outros passeia o olhar à frente).
 const WATCHFUL_STATES: Array[BoitataBrain.State] = [
@@ -92,12 +92,13 @@ const BITE_ENERGY: float = 130.0
 const BITE_RADIUS: float = 1.3
 const STAGGER_SHAKE_ENERGY: float = 160.0
 const ROAR_SHAKE_ENERGY: float = 260.0
-## Detalhe pela distância à câmera: até x metros a pose é refeita a cada y segundos.
-const POSE_STEP_BY_DISTANCE: Array[Vector2] = [
+## Detalhe pela distância à câmera: até x metros o bicho inteiro (pensar, andar, pose) roda a
+## cada y segundos, com o tempo acumulado.
+const STEP_BY_DISTANCE: Array[Vector2] = [
 	Vector2(45.0, 0.0),
 	Vector2(90.0, 1.0 / 30.0),
 ]
-const FAR_POSE_STEP_SECONDS: float = 1.0 / 12.0
+const FAR_STEP_SECONDS: float = 1.0 / 12.0
 const FIRE_DETAIL_DISTANCE: float = 110.0
 const SOLID_DISTANCE: float = 45.0
 const SCREEN_CHECK_BOUNDS: AABB = AABB(Vector3(-16.0, -3.0, -16.0), Vector3(32.0, 10.0, 32.0))
@@ -131,7 +132,7 @@ var _ground_height: float = 0.0
 var _head_ground: float = 0.0
 var _burn: float = 1.0
 var _seconds_alive: float = 0.0
-var _pending_pose_seconds: float = 0.0
+var _pending_seconds: float = 0.0
 var _has_bitten: bool = false
 var _pending_bite: bool = false
 var _screen_check: VisibleOnScreenNotifier3D
@@ -172,20 +173,24 @@ func _process(delta: float) -> void:
 	var distance: float = _distance_to_camera()
 	var is_on_screen: bool = _screen_check.is_on_screen()
 	var prey_position: Vector3 = prey.global_position if prey != null else Vector3.ZERO
+	var elapsed: float
 
-	_seconds_alive += delta
-	_pending_pose_seconds += delta
-	brain.think(delta, _gait.position, prey_position, prey != null)
-	_slither(delta)
-	_aim_head(delta, prey_position)
-	_burn = lerpf(_burn, BURN_BY_STATE.get(brain.state, 1.0), 1.0 - exp(-BURN_RESPONSE * delta))
+	_pending_seconds += delta
+
+	if _pending_seconds < step_for(distance, is_on_screen):
+		return
+
+	elapsed = _pending_seconds
+	_pending_seconds = 0.0
+	_seconds_alive += elapsed
+	brain.think(elapsed, _gait.position, prey_position, prey != null)
+	_slither(elapsed)
+	_aim_head(elapsed, prey_position)
+	_burn = lerpf(_burn, BURN_BY_STATE.get(brain.state, 1.0), 1.0 - exp(-BURN_RESPONSE * elapsed))
 	_sounds.follow_speed(_gait.speed)
 	_fire.show_detail(is_on_screen and distance < FIRE_DETAIL_DISTANCE)
 	_hide.set_solid(distance < SOLID_DISTANCE)
-
-	if _pending_pose_seconds >= pose_step_for(distance, is_on_screen):
-		_pose(_pending_pose_seconds)
-		_pending_pose_seconds = 0.0
+	_pose(elapsed)
 
 	if brain.state == BoitataBrain.State.STRIKE:
 		_close_bite()
@@ -210,7 +215,6 @@ func settle_at(chest: Vector3, facing: Vector3) -> void:
 		chest_ground,
 		func(behind: float) -> Vector3: return _on_ground(chest_ground - heading * behind)
 	)
-	body.reset_neck()
 	_head = chest_ground + heading * POSE_BY_STATE[brain.state].x + Vector3.UP
 	_head_forward = heading
 	_gaze = _head + heading * IDLE_GAZE_DISTANCE
@@ -219,16 +223,16 @@ func settle_at(chest: Vector3, facing: Vector3) -> void:
 	_pose(0.0)
 
 
-## Intervalo entre duas poses a esta distância da câmera; fora da tela, o mais espaçado.
-static func pose_step_for(distance: float, is_on_screen: bool) -> float:
+## Intervalo entre duas atualizações a esta distância da câmera; fora da tela, o mais espaçado.
+static func step_for(distance: float, is_on_screen: bool) -> float:
 	if not is_on_screen:
-		return FAR_POSE_STEP_SECONDS
+		return FAR_STEP_SECONDS
 
-	for reach in POSE_STEP_BY_DISTANCE:
+	for reach in STEP_BY_DISTANCE:
 		if distance < reach.x:
 			return reach.y
 
-	return FAR_POSE_STEP_SECONDS
+	return FAR_STEP_SECONDS
 
 
 func mouth_point() -> Vector3:

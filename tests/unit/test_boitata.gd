@@ -137,3 +137,14 @@ func test_each_creature_owns_its_lava_marks() -> void:
 		(hers.get_parent() as LavaMarks).stain_material,
 		(other.get_parent() as LavaMarks).stain_material
 	)
+
+
+## Regressão: a pose ignorava a orientação de repouso dos ossos e a malha saía torcida de lado.
+func test_lying_straight_ahead_it_keeps_the_shape_it_was_modelled_in() -> void:
+	var skeleton: Skeleton3D = _boitata.find_child("Skeleton3D") as Skeleton3D
+	var bone: int = skeleton.find_bone("Spine20")
+	var rest: Basis = skeleton.get_bone_rest(bone).basis
+	var posed: Basis = skeleton.get_bone_pose(bone).basis.orthonormalized()
+
+	assert_gt(posed.y.dot(rest.y), 0.99, "back of the bone where the model has it")
+	assert_gt(posed.z.dot(rest.z), 0.99, "length of the bone where the model has it")
