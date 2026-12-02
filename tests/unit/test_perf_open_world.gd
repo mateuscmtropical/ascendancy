@@ -61,6 +61,7 @@ func test_wilds_grass_tile_uses_blades_mesh_and_syncs_flower_child_material() ->
 	var grass: WildsGrass = WildsGrass.new()
 	var chunk: WildsChunk = _flat_grass_chunk()
 	var samples: Dictionary
+	var grown: Dictionary
 	var tile: MultiMeshInstance3D
 	var flowers: MultiMeshInstance3D
 	var ground: BlastGround = BlastGround.new()
@@ -69,7 +70,9 @@ func test_wilds_grass_tile_uses_blades_mesh_and_syncs_flower_child_material() ->
 	grass.world_seed = WORLD_SEED
 	add_child_autofree(grass)
 	samples = grass._tile_samples(chunk, Vector2.ZERO)
-	tile = grass._tile_node(Vector2i.ZERO, Vector2.ZERO, samples, true)
+	grown = {"coords": Vector2i.ZERO, "is_near": true, "samples": samples}
+	grass._grow_tufts(grown)
+	tile = grass._tile_node(grown)
 	grass._tiles[Vector2i.ZERO] = tile
 	grass.add_child(tile)
 	flowers = tile.get_node_or_null(NodePath(WildsGrass.FLOWERS_NODE)) as MultiMeshInstance3D

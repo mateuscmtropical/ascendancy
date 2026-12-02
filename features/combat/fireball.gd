@@ -15,12 +15,13 @@ const HIT_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Metros por segundo e até onde voa antes de estourar no ar.
 const SPEED: float = 40.0
 const MAX_RANGE: float = 120.0
-## Raio do estrago: a energia se espalha, então cresce com a raiz dela.
-const BASE_RADIUS: float = 1.0
-const RADIUS_PER_ROOT_ENERGY: float = 0.08
-## Raio da bola, da carga mínima à cheia, e o quad do disco em relação a ele.
+## Raio do estrago (metros) da carga mais fraca e da cheia: cresce com a carga igual à bola na mão.
+const WEAK_RADIUS: float = 1.2
+const STRONG_RADIUS: float = 8.0
+## Raio da bola, da carga mínima à cheia (a bola inteira tem 80% da altura do personagem masculino),
+## e o quad do disco em relação a ele.
 const MIN_BALL_RADIUS: float = 0.07
-const MAX_BALL_RADIUS: float = 0.46
+const MAX_BALL_RADIUS: float = 0.72
 const ORB_QUAD_SHARE: float = 2.2
 const MIN_GLOW_ENERGY: float = 0.6
 const MAX_GLOW_ENERGY: float = 2.5
@@ -106,7 +107,7 @@ func _physics_process(delta: float) -> void:
 
 ## Raio do estrago dessa energia.
 static func radius_for(blast_energy: float) -> float:
-	return BASE_RADIUS + sqrt(blast_energy) * RADIUS_PER_ROOT_ENERGY
+	return lerpf(WEAK_RADIUS, STRONG_RADIUS, FireballSpell.charge_for(blast_energy))
 
 
 ## Raio da bola na mão com a carga de 0 a 1: nasce uma faísca na palma e cresce por igual enquanto

@@ -160,6 +160,17 @@ static func ray_aim_point(
 	return hit.get("position", end)
 
 
+## O risco do corte (pontas em alturas de tela a partir do meio) visto daqui.
+func sight_of(ends: Array[Vector2]) -> CleaveSight:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+
+	return CleaveSight.new(
+		_camera.global_position,
+		_camera.project_ray_normal(screen / 2.0 + ends[0] * screen.y),
+		_camera.project_ray_normal(screen / 2.0 + ends[1] * screen.y)
+	)
+
+
 func distance_to_pivot() -> float:
 	return _camera.global_position.distance_to(global_position)
 

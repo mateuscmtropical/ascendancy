@@ -79,6 +79,10 @@ func start(
 	set_process(true)
 
 
+func clear() -> void:
+	_falls.clear()
+
+
 func is_falling() -> bool:
 	return not _falls.is_empty()
 

@@ -40,6 +40,7 @@ func _init() -> void:
 	texture_emission = _emission_texture
 	emission_energy = 0.0
 	add_to_group(GROUP)
+	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
 ## Lado da mancha para um estouro desse raio.
@@ -95,6 +96,10 @@ func burn() -> void:
 	tween.tween_interval(LINGER_SECONDS - GLOW_SECONDS)
 	tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
 	tween.tween_callback(queue_free)
+
+
+func restore() -> void:
+	queue_free()
 
 
 func _cool(age_seconds: float) -> void:

@@ -19,6 +19,12 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tree_fires: int = 0
 
 
+## Some com tudo o que voou, também o que já ia sumindo (Destruction só lembra dos soltos recentes).
+func clear() -> void:
+	for piece in get_children():
+		piece.queue_free()
+
+
 ## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
 ## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
 func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
@@ -32,16 +38,27 @@ func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) 
 	keep_burning(piece, placed, kind, hit)
 
 
+## O que o corte soltou da árvore escorrega da metade que ficou em pé.
+func slide_off(
+	cut: WildsTreeCut, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> void:
+	var whole_hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, cut.loose, placed)
+
+	throw(cut.loose, placed, kind, hit, cut.trim(whole_hull, placed.basis.get_scale()))
+
+
 ## Peça solta da planta (malha do modelo em placed, do mundo) jogada pelo golpe; fogo deixa preta.
 func throw(
-	mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+	mesh: Mesh,
+	placed: Transform3D,
+	kind: WildsFlora.Kind,
+	hit: WildsFloraHit,
+	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed)
 ) -> BreakablePiece:
 	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
 		WildsFloraBreaker.sort_of(kind)
 	]
-	var piece: BreakablePiece = WildsFloraBreaker.make_piece(
-		mesh, placed, substance, self, WildsFloraBreaker.hull_of(kind, mesh, placed)
-	)
+	var piece: BreakablePiece = WildsFloraBreaker.make_piece(mesh, placed, substance, self, hull)
 	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
 	var velocity: Vector3 = hit.fling_velocity(
 		center, hit.energy_on(placed, height_of(kind, placed))

@@ -18,20 +18,16 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = 2.5
 ## Soltar antes disso apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = 0.35
-## O alvo fica no chão à frente do corpo, mirado pela câmera: olhando reto ou para baixo
-## (AIM_PITCH_NEAR, ~-6°; a câmera de trás do ombro olha a ~-8°) cai o mais perto: CAST_DISTANCE
-## com a carga fraca, indo até FULL_CAST_DISTANCE na cheia (a carga empurra o alvo para longe),
-## sempre fora da cratera, do fogo, do estrago e da bola de fogo inteira; olhando para cima
-## (AIM_PITCH_FAR) vai até MAX_CAST_DISTANCE. Perto assim a bola de fogo cheia enche a tela por
-## trás da silhueta de quem conjura, como uma detonação vista de perto, e não uma faixa no
-## horizonte. A carga cheia não cai mais perto que isso: a bola de fogo inteira e as pedras dela
-## precisam caber entre o alvo e quem conjura.
+## O alvo fica no chão à frente do corpo e o mouse o leva: para os lados com o corpo, para perto
+## (AIM_PITCH_NEAR, olhando para baixo) e para longe (AIM_PITCH_FAR, um pouco acima do horizonte).
+## A câmera parada atrás do ombro (~-8°) fica no meio. O mais perto cresce com a carga, de
+## CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre embaixo de quem conjura.
 const CAST_DISTANCE: float = 30.0
-const FULL_CAST_DISTANCE: float = 200.0
+const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
-const AIM_PITCH_NEAR: float = -0.1
-const AIM_PITCH_FAR: float = 0.5
+const AIM_PITCH_NEAR: float = -0.45
+const AIM_PITCH_FAR: float = 0.2
 const AIM_PROBE_HEIGHT: float = 120.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
@@ -208,11 +204,12 @@ static func nearest_for(ratio: float) -> float:
 	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
 
 
-## Distância do alvo pela inclinação do olhar (radianos, positivo para cima), a partir de nearest.
+## Distância do alvo pela inclinação do olhar (radianos, positivo para cima), a partir de nearest;
+## perto o mesmo gesto anda menos metros, como se o dedo apontasse o chão.
 static func distance_for_pitch(pitch: float, nearest: float = CAST_DISTANCE) -> float:
 	var share: float = clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
 
-	return lerpf(nearest, MAX_CAST_DISTANCE, share)
+	return lerpf(nearest, MAX_CAST_DISTANCE, share * share)
 
 
 func cast_distance() -> float:

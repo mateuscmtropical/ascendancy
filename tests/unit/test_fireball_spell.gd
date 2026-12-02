@@ -1,5 +1,6 @@
 extends GutTest
 
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 const WALL_DISTANCE: float = 10.0
 const HAND_HEIGHT: float = 1.5
@@ -29,8 +30,25 @@ func test_longer_charge_burns_harder_up_to_the_full_charge() -> void:
 	assert_eq(full, FireballSpell.MAX_ENERGY)
 	assert_between(half, tap, full)
 	assert_eq(FireballSpell.energy_for(10.0), full, "holding longer adds nothing")
-	assert_gt(Fireball.radius_for(full), Fireball.radius_for(tap) * 1.5, "more energy, wider blast")
-	assert_gt(Fireball.ball_radius_for(1.0), Fireball.ball_radius_for(0.0) * 2.0, "the ball grows")
+
+
+## Pedido do dono: nasce pequena, cheia tem 80% da altura do personagem masculino, e o estouro é do
+## tamanho da bola que bateu.
+func test_the_ball_grows_to_most_of_a_man_and_the_burst_grows_with_it() -> void:
+	var player: PlayerController = autofree(PLAYER_SCENE.instantiate())
+	var body: CapsuleShape3D = player.get_node("Collision").shape
+	var full: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
+
+	assert_lt(Fireball.ball_radius_for(0.0) * 2.0, 0.2, "a spark")
+	assert_almost_eq(Fireball.ball_radius_for(1.0) * 2.0, body.height * 0.8, 0.01)
+	assert_gt(full, Fireball.radius_for(FireballSpell.MIN_ENERGY) * 6.0)
+
+	for step in 5:
+		var ratio: float = step / 4.0
+		var energy: float = FireballSpell.energy_for(ratio * FireballSpell.FULL_CHARGE_SECONDS)
+		var grown: float = inverse_lerp(Fireball.WEAK_RADIUS, full, Fireball.radius_for(energy))
+
+		assert_almost_eq(grown, ratio, 0.001, "the burst follows the charge at %.2f" % ratio)
 
 
 func test_the_ball_explodes_on_the_first_wall_in_its_path() -> void:

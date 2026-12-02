@@ -62,6 +62,7 @@ var _wind_player: AudioStreamPlayer = AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	_rain.name = "Rain"
 	add_child(_rain)
 	_bolts.name = "Bolts"
@@ -103,6 +104,12 @@ func gather(strength: float = 1.0) -> void:
 
 func clear() -> void:
 	_weather = 0.0
+
+
+## A tempestade que o estouro deixou acaba agora (os raios dela quebrariam o mundo refeito).
+func restore() -> void:
+	_hold_left = 0.0
+	amount = _weather
 
 
 ## O tempo fecha com a carga da explosão, segue fechado depois do estouro e abre devagar.

@@ -36,6 +36,22 @@ func plants_near(area: Rect2) -> Array[Vector2i]:
 	return plants
 
 
+## Pé (x, y, z do mundo) e altura (w) de cada árvore do pedaço dentro de area, fora as de damage.
+func whole_trees(content: WildsChunkContent, damage: Dictionary, area: Rect2) -> Array[Vector4]:
+	var trees: Array[Vector4] = []
+
+	for plant in plants_near(area):
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(plant.x)
+		var placed: Transform3D = content.base_transform(plant.x, plant.y)
+		var foot: Vector3 = placed.origin + content.chunk().origin()
+		var is_tree: bool = WildsFloraBreaker.sort_of(kind) == WildsFloraBreaker.Sort.TREE
+
+		if is_tree and area.has_point(Vector2(foot.x, foot.z)) and not damage.has(plant):
+			trees.append(Vector4(foot.x, foot.y, foot.z, WildsFloraDebris.height_of(kind, placed)))
+
+	return trees
+
+
 @warning_ignore("integer_division")
 func _add_group(key: int, buffer: PackedFloat32Array, corner: Vector2) -> void:
 	for index in buffer.size() / FLOATS:

@@ -51,6 +51,34 @@ func test_the_collision_stands_on_the_height_of_every_whole_meter() -> void:
 	assert_lt(worst, 0.01)
 
 
+## A borda da cratera sobe metros num quadro, e a cova que sara também: quem está em cima ia parar
+## embaixo do mundo e caía para sempre. Quem já está embaixo (uma cripta) fica onde está.
+func test_rising_ground_carries_who_stands_on_it() -> void:
+	var on_the_rim: Node3D = _rider(Vector3(1.5, 0.0, 4.0))
+	var below_the_ground: Node3D = _rider(Vector3(1.5, -6.0, 4.0))
+	var in_the_hole: Node3D
+
+	_ground.dig_crater(Vector3(1.5, 0.0, -2.0), 5.0, 8.0)
+	assert_gte(on_the_rim.position.y, _ground.height_at(on_the_rim.position), "subiu com a borda")
+	assert_gt(on_the_rim.position.y, 0.5)
+	assert_eq(below_the_ground.position.y, -6.0)
+
+	in_the_hole = _rider(Vector3(1.5, _ground.height_at(Vector3(1.5, 0.0, -2.0)), -2.0))
+	assert_lt(in_the_hole.position.y, -5.0)
+	_ground.restore()
+	assert_gte(in_the_hole.position.y, 0.0, "a cova fechou embaixo dele")
+
+
+func _rider(spot: Vector3) -> Node3D:
+	var rider: Node3D = Node3D.new()
+
+	rider.position = spot
+	rider.add_to_group(BlastGroundBody.RIDER_GROUP)
+	add_child_autofree(rider)
+
+	return rider
+
+
 ## Debaixo de uma cratera enorme a grade é larga (uma amostra a cada 2 m): quem anda nela tem de
 ## pisar na altura que se vê.
 func test_a_wide_grid_collides_where_it_is_drawn() -> void:

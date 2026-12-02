@@ -124,6 +124,10 @@ func aim_offset() -> Vector2:
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão.
 func aim_at(point: Vector3) -> void:
 	cleave_spell.aim_at(point)
+
+	if camera != null and cleave_spell.is_charging and cleave_spell.stroke.is_drawn():
+		cleave_spell.sight = camera.sight_of(cleave_spell.stroke.ends())
+
 	fireball_spell.aim_at(point)
 
 

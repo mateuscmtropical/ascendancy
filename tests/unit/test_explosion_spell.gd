@@ -34,50 +34,34 @@ func test_only_a_near_full_charge_plays_the_giant_boom() -> void:
 	assert_eq(ExplosionSpell.boom_sound_for(half), ExplosionSpell.BOOM_SOUND)
 
 
-func test_a_full_blast_lands_beyond_every_reach_of_its_own_damage() -> void:
-	var fireball: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
-	var reaches: PackedFloat64Array = [
-		ExplosionSpell.radius_for(ExplosionSpell.MAX_ENERGY),
-		fireball * ExplosionSpell.FIRE_SHARE,
-		fireball * ExplosionSpell.CRATER_SHARE * BlastGround.RIM_REACH,
-		fireball * ExplosionSpell.SOOT_SHARE,
-	]
-
-	for reach in reaches:
-		assert_gt(
-			ExplosionSpell.FULL_CAST_DISTANCE,
-			reach + ExplosionSpell.CASTER_SAFE_RADIUS,
-			"the caster stands outside the blast"
-		)
-
-
-## Em qualquer carga o alvo mais perto fica além do estrago, do fogo, das pedras e da bola de fogo
-## daquela carga: trazer o alvo para perto não pode pôr quem conjura dentro da explosão.
-func test_every_charge_lands_beyond_its_own_damage_and_fireball() -> void:
+## Trazer o alvo para perto não pode abrir o buraco embaixo de quem conjura; na borda levantada em
+## volta dele o chão sobe com quem está em cima (BlastGroundBody).
+func test_every_charge_digs_its_hole_ahead_of_the_caster() -> void:
 	for step in 11:
 		var ratio: float = step / 10.0
 		var energy: float = ExplosionSpell.energy_for(ratio * ExplosionSpell.FULL_CHARGE_SECONDS)
-		var fireball: float = ExplosionEffect.blast_radius_of(energy)
-		var visual: float = MushroomCloud.fireball_radius_for(ExplosionEffect.strength_of(energy))
-		var damage: float = maxf(
-			ExplosionSpell.radius_for(energy), fireball * ExplosionSpell.FIRE_SHARE
+		var hole: float = ExplosionEffect.blast_radius_of(energy) * ExplosionSpell.CRATER_SHARE
+
+		assert_gt(
+			ExplosionSpell.nearest_for(ratio),
+			hole + ExplosionSpell.CASTER_SAFE_RADIUS,
+			"no hole under the caster at %.1f" % ratio
 		)
-		var nearest: float = ExplosionSpell.nearest_for(ratio)
-
-		assert_gt(nearest, damage + ExplosionSpell.CASTER_SAFE_RADIUS, "no damage at %.1f" % ratio)
-		assert_gt(nearest, visual * 1.3, "the fireball stays ahead at %.1f" % ratio)
-		assert_gt(nearest, BlastDebris.farthest_landing(visual), "no rocks at %.1f" % ratio)
 
 
-## A câmera de trás do ombro olha a ~-8°: olhando reto, a carga cheia cai na distância cheia (perto,
-## a bola de fogo enche a tela), não longe no horizonte.
-func test_the_level_shoulder_view_lands_the_full_charge_up_close() -> void:
-	var shoulder_pitch: float = deg_to_rad(-8.0)
-	var full: float = ExplosionSpell.nearest_for(1.0)
+## Com a explosão 4 vezes maior o mais perto da carga cheia virou igual ao mais longe: o mouse só
+## mirava para os lados.
+func test_the_mouse_moves_the_target_near_and_far_at_every_charge() -> void:
+	var resting_view: float = deg_to_rad(-8.0)
 
-	assert_eq(ExplosionSpell.distance_for_pitch(shoulder_pitch, full), full)
-	assert_between(full, 180.0, 200.0)
-	assert_between(ExplosionSpell.CAST_DISTANCE, 25.0, 30.0)
+	for step in 11:
+		var nearest: float = ExplosionSpell.nearest_for(step / 10.0)
+		var down: float = ExplosionSpell.distance_for_pitch(resting_view - 0.2, nearest)
+		var resting: float = ExplosionSpell.distance_for_pitch(resting_view, nearest)
+		var up: float = ExplosionSpell.distance_for_pitch(resting_view + 0.2, nearest)
+
+		assert_gt(resting, down + 15.0, "down brings it closer at step %d" % step)
+		assert_gt(up, resting + 25.0, "up sends it away at step %d" % step)
 
 
 func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
@@ -150,7 +134,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	fire.random_seed = 7
 	fire.cell_size = WildsScar.WIDE_FIRE_CELL
 	# O chão cobre de quem conjura (na origem) até o alvo lá longe.
-	ground.size = snappedf(target.z + 12.0, 2.0)
+	ground.size = snappedf(maxf(target.z + 12.0, 130.0), 2.0)
 	ground.vertices_per_meter = WildsScar.WIDE_VERTICES_PER_METER
 	ground.position.z = ground.size / 2.0
 	_stage.add_child(ground)
@@ -325,13 +309,13 @@ func _loose_count(holder: Node) -> int:
 	return pieces.filter(func(piece: BreakablePiece) -> bool: return piece.is_loose).size()
 
 
-## A bola de fogo cheia vista de dentro vira uma parede chapada na tela: ela tem de caber entre o
-## alvo e quem conjura, com folga para o novelo inteiro aparecer.
+## A bola de fogo cheia vista de dentro vira uma parede chapada na tela: mirada longe, ela tem de
+## caber entre o alvo e quem conjura, com folga para o novelo inteiro aparecer.
 func test_a_full_fireball_stays_in_front_of_the_caster() -> void:
 	var fireball: float = MushroomCloud.fireball_radius_for(1.0)
 
 	assert_lt(
-		fireball * 1.3, ExplosionSpell.FULL_CAST_DISTANCE, "the caster sees the fireball whole"
+		fireball * 1.3, ExplosionSpell.MAX_CAST_DISTANCE, "the caster sees the fireball whole"
 	)
 
 
@@ -340,6 +324,6 @@ func test_full_blast_debris_lands_before_the_caster() -> void:
 
 	assert_lt(
 		BlastDebris.farthest_landing(fireball),
-		ExplosionSpell.FULL_CAST_DISTANCE,
+		ExplosionSpell.MAX_CAST_DISTANCE,
 		"no rock falls on the caster"
 	)

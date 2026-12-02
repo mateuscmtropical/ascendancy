@@ -246,7 +246,7 @@ func test_a_blast_breaks_from_its_center_outward() -> void:
 
 	_breakables._queue_hit(hit, blast.radius)
 
-	while _breakables._jobs._jobs[_breakables._jobs._next].get_method() != &"_hit_plants":
+	while _breakables._jobs._jobs[_breakables._jobs._next].get_method() != &"_hit_standing":
 		_breakables._jobs.run(0)
 
 	for job in _breakables._jobs._jobs.slice(_breakables._jobs._next).filter(_is_standing_job):
@@ -299,6 +299,52 @@ func test_a_scar_over_a_broken_tree_does_not_bring_it_back() -> void:
 	assert_true(_is_hidden(plant), "o chão de cratera sai e a árvore continua quebrada")
 
 
+## O botão "restaurar mundo" devolvia o chão, e as árvores da explosão continuavam quebradas.
+func test_restore_world_brings_every_plant_back() -> void:
+	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
+	var view: WildsChunkView = plant["view"]
+	var chunk: WildsChunk = view.chunk
+	var flora: Dictionary = chunk.flora.duplicate(true)
+	var obstacle_count: int = chunk.obstacles.size()
+
+	_strike(Impact.new(_spot(plant) + Vector3.LEFT * 2.0, Vector3.RIGHT, 4.0, 900.0))
+	_explode(_plant_of(WildsFloraBreaker.Sort.TREE), 12.0)
+	assert_ne(chunk.flora, flora, "quebrou")
+	assert_lt(chunk.obstacles.size(), obstacle_count)
+
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+
+	assert_eq(chunk.flora, flora, "toda planta como nasceu")
+	assert_false(_is_hidden(plant), "e desenhada")
+	assert_eq(chunk.obstacles.size(), obstacle_count)
+	assert_eq(view.content().get_node("Obstacles").get_child_count(), obstacle_count)
+	assert_eq(_remnants(view).size(), 0, "nenhum toco")
+	assert_eq(_loose_pieces().size(), 0)
+	assert_eq(_damage_of(plant), -1, "nem guardado para quando o pedaço voltar")
+	assert_eq(get_tree().get_nodes_in_group(Destruction.RESTORABLE_GROUP).filter(_is_tree_fire), [])
+
+
+## Com a explosão ainda quebrando o mundo (a fila leva segundos), nada mais quebra depois do botão.
+func test_restore_world_in_the_middle_of_a_blast_stops_it() -> void:
+	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
+	var chunk: WildsChunk = plant["view"].chunk
+	var flora: Dictionary = chunk.flora.duplicate(true)
+
+	_breakables.take_world_impact(
+		Impact.new(_spot(plant), Vector3.DOWN, 40.0, STRONG * 4.0), _context
+	)
+
+	while _standing_broken() < 3:
+		_breakables._jobs.run(0)
+
+	Destruction.restore_world(get_tree())
+	_breakables.flush_jobs()
+
+	assert_eq(chunk.flora, flora)
+	assert_eq(_standing_broken(), 0)
+
+
 ## Pelo caminho de verdade: Destruction.strike passa o impacto para as plantas.
 func _strike(impact: Impact) -> void:
 	Destruction.strike(impact, _context)
@@ -343,9 +389,9 @@ func _first_in(view: WildsChunkView, sort: WildsFloraBreaker.Sort, accepts: Call
 func _ring_of_job(job: Callable, hit: WildsFloraHit) -> int:
 	var arguments: Array = job.get_bound_arguments()
 	var view: WildsChunkView = arguments[0]
-	var first: int = arguments[2][0]
+	var index: int = arguments[2]
 	var foot: Vector3 = (
-		view.chunk.origin() + view.content().base_transform(arguments[1], first).origin
+		view.chunk.origin() + view.content().base_transform(arguments[1], index).origin
 	)
 
 	return hit.ring_of(Vector2(foot.x, foot.z))
@@ -396,7 +442,7 @@ func _is_hidden(plant: Dictionary) -> bool:
 	var content: WildsChunkContent = view.content()
 	var group: MultiMeshInstance3D = content.groups_of(plant["key"])[0]
 
-	return content.placed_transform(group, plant["index"]).basis == WildsBreakables.HIDDEN.basis
+	return content.placed_transform(group, plant["index"]).basis == WildsChunkContent.NOTHING.basis
 
 
 func _remnants(view: WildsChunkView) -> Array[Node]:
@@ -415,6 +461,10 @@ func _at_foot(nodes: Array[Node]) -> Array[Node]:
 
 			return foot.distance_to(Vector2(spot.x, spot.z)) < FOOT_RADIUS
 	)
+
+
+func _is_tree_fire(node: Node) -> bool:
+	return node is WildsTreeFire and not node.is_queued_for_deletion()
 
 
 func _loose_pieces() -> Array[Node]:

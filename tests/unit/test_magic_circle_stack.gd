@@ -61,7 +61,7 @@ func _full_charge_scale() -> float:
 
 
 func _camera_distance() -> float:
-	return ExplosionSpell.FULL_CAST_DISTANCE + PlayerCamera.ARM_LENGTH
+	return ExplosionSpell.MAX_CAST_DISTANCE + PlayerCamera.ARM_LENGTH
 
 
 func _eye_height() -> float:

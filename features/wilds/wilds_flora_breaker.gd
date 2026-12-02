@@ -92,7 +92,7 @@ static func bark(kind: WildsFlora.Kind) -> ArrayMesh:
 	mesh = ArrayMesh.new()
 
 	for surface in source.get_surface_count():
-		if _is_bark(source.surface_get_material(surface)):
+		if is_bark(source.surface_get_material(surface)):
 			mesh.add_surface_from_arrays(
 				Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(surface)
 			)
@@ -254,13 +254,13 @@ static func _append_surfaces(target: ArrayMesh, source: Mesh) -> void:
 
 static func _bark_material(mesh: Mesh) -> Material:
 	for surface in mesh.get_surface_count():
-		if _is_bark(mesh.surface_get_material(surface)):
+		if is_bark(mesh.surface_get_material(surface)):
 			return mesh.surface_get_material(surface)
 
 	return mesh.surface_get_material(0)
 
 
-static func _is_bark(material: Material) -> bool:
+static func is_bark(material: Material) -> bool:
 	return (
 		material != null
 		and Array(BARK_NAMES).any(

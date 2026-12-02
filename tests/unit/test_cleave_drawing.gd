@@ -33,20 +33,59 @@ func test_a_tap_without_a_stroke_cuts_flat_through_the_middle() -> void:
 	stroke.extend(Vector2(20.0, -20.0), SCREEN_HEIGHT)
 
 	assert_false(stroke.is_drawn())
-	assert_eq(stroke.roll(), 0.0)
-	assert_eq(stroke.width_share(), 0.0)
 	assert_eq(stroke.middle(), Vector2.ZERO)
 
 
-func test_the_stroke_tilts_the_blade_the_same_drawn_from_either_end() -> void:
+func test_the_stroke_gives_the_same_blade_drawn_from_either_end() -> void:
 	var rising: CleaveStroke = _stroke(Vector2(-150.0, 150.0), Vector2(150.0, -150.0))
 	var falling_back: CleaveStroke = _stroke(Vector2(150.0, -150.0), Vector2(-150.0, 150.0))
-	var falling: CleaveStroke = _stroke(Vector2(-150.0, -150.0), Vector2(150.0, 150.0))
 
-	assert_almost_eq(rising.roll(), PI / 4.0, 0.02, "the right side goes up")
-	assert_almost_eq(falling_back.roll(), PI / 4.0, 0.02, "the same cut, drawn backwards")
-	assert_almost_eq(falling.roll(), -PI / 4.0, 0.02, "the right side goes down")
+	assert_almost_eq(rising.ends()[0], Vector2(-0.15, 0.15), Vector2.ONE * 0.02)
+	assert_almost_eq(falling_back.ends()[0], rising.ends()[0], Vector2.ONE * 0.02)
+	assert_almost_eq(falling_back.ends()[1], rising.ends()[1], Vector2.ONE * 0.02)
 	assert_almost_eq(rising.middle().length(), 0.0, 0.02)
+
+
+## A lâmina saía do peito, deitada no rumo: só a inclinação era a do risco, e o corte caía longe.
+## Agora o que a câmera vê embaixo do risco, perto ou longe, está no plano do corte.
+func test_the_blade_cuts_what_is_under_the_line_on_the_screen() -> void:
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var cleave: CleaveSpell
+	var camera: Camera3D
+	var blades: Array[Impact] = []
+	var plane: Plane
+	var ends: Array[Vector2]
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+
+	_stage.add_child(player)
+	cleave = player.get_node("CleaveSpell")
+	camera = player.find_children("*", "Camera3D", true, false)[0]
+	cleave.slashed.connect(blades.append)
+	await wait_physics_frames(10)
+	cleave.begin_charge()
+	cleave.draw_stroke(Vector2(-0.3, -0.25) * screen.y)
+	_draw_on(cleave)
+	await wait_physics_frames(3)
+	ends = cleave.stroke.ends()
+	cleave.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
+	cleave.release()
+	await wait_seconds(CleaveSpell.SWEEP_SECONDS + 0.05)
+
+	assert_eq(blades.size(), 1)
+	plane = blades[0].blade_plane()
+
+	for share in [0.0, 0.5, 1.0]:
+		var spot: Vector2 = screen / 2.0 + ends[0].lerp(ends[1], share) * screen.y
+		var ray: Vector3 = cleave.sight.left.lerp(cleave.sight.right, share).normalized()
+
+		assert_almost_eq(plane.distance_to(cleave.sight.eye + ray * 5.0), 0.0, 0.01)
+		assert_almost_eq(plane.distance_to(cleave.sight.eye + ray * 60.0), 0.0, 0.05)
+		assert_almost_eq(
+			camera.unproject_position(cleave.sight.eye + ray * 20.0).distance_to(spot),
+			0.0,
+			screen.y * 0.06,
+			"on the drawn line at %.1f" % share
+		)
 
 
 func test_the_stroke_stays_on_the_screen_and_never_grows_without_end() -> void:

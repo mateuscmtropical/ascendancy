@@ -53,9 +53,13 @@ var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
 var _cut_msecs: PackedInt64Array = PackedInt64Array()
 var _last_center: Vector2 = Vector2.INF
 var _has_pending: bool = true
+## O ladrilho que uma thread está enchendo de tufos (_start_tile) e a tarefa dela (-1 sem nenhuma).
+var _growing: Dictionary = {}
+var _task: int = -1
 
 
 func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"ground_from_textures", false)
 	_material.set_shader_parameter(&"detailed_flowers", true)
@@ -71,9 +75,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var center: Vector2
 
-	if streamer == null or streamer.focus == null:
+	if streamer == null or streamer.focus == null or not _is_task_done():
 		return
 
+	_plant_grown_tile()
 	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
 
 	if not _has_pending and center.distance_squared_to(_last_center) < REPLAN_DISTANCE_SQ:
@@ -82,6 +87,10 @@ func _process(_delta: float) -> void:
 	_last_center = center
 	_drop_far_tiles(center)
 	_build_missing_tiles(center)
+
+
+func _exit_tree() -> void:
+	_plant_grown_tile()
 
 
 ## Ladrilho que contém o ponto (x, z) do mundo.
@@ -146,6 +155,13 @@ func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
 		_cut_half_widths.remove_at(0)
 		_cut_msecs.remove_at(0)
 
+	_show_cuts()
+
+
+func restore() -> void:
+	_cut_lines.clear()
+	_cut_half_widths.clear()
+	_cut_msecs.clear()
 	_show_cuts()
 
 
@@ -231,34 +247,61 @@ func _build_missing_tiles(center: Vector2) -> void:
 			_has_pending = true
 			return
 
-		built += int(_build_tile(coords, tile_distance(coords, center) <= NEAR_REACH))
+		built += int(_start_tile(coords, tile_distance(coords, center) <= NEAR_REACH))
 
 	_has_pending = built < wanted.size()
 
 
-## Troca o ladrilho pelo novo; falso se o pedaço do chão dele ainda não carregou.
-func _build_tile(coords: Vector2i, is_near: bool) -> bool:
+## Começa a trocar o ladrilho pelo novo: os tufos (~15 ms de conta) saem de uma thread e entram na
+## cena num quadro seguinte. Falso se o pedaço do chão dele ainda não carregou.
+func _start_tile(coords: Vector2i, is_near: bool) -> bool:
 	var corner: Vector2 = Vector2(coords) * TILE_SIZE
 	var chunk: WildsChunk = streamer.chunk_at(corner.x + 1.0, corner.y + 1.0)
-	var samples: Dictionary
-	var tile: MultiMeshInstance3D
 
 	if _is_town_tile(corner):
-		tile = MultiMeshInstance3D.new()
-	elif chunk == null:
-		return false
-	else:
-		samples = _tile_samples(chunk, corner)
-		tile = _tile_node(coords, corner, samples, is_near)
+		_put_tile(coords, is_near, MultiMeshInstance3D.new())
 
+		return true
+
+	if chunk == null:
+		return false
+
+	_growing = {"coords": coords, "is_near": is_near, "samples": _tile_samples(chunk, corner)}
+	_task = WorkerThreadPool.add_task(_grow_tufts.bind(_growing))
+
+	return true
+
+
+func _grow_tufts(tile: Dictionary) -> void:
+	tile["tufts"] = WildsGrassMesh.split_by_flower(
+		_tuft_buffer(
+			tile["coords"], Vector2(tile["coords"]) * TILE_SIZE, tile["samples"], tile["is_near"]
+		)
+	)
+
+
+func _is_task_done() -> bool:
+	return _task < 0 or WorkerThreadPool.is_task_completed(_task)
+
+
+## Põe na cena o ladrilho que a thread encheu (espera por ela se ainda não acabou).
+func _plant_grown_tile() -> void:
+	if _task < 0:
+		return
+
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_put_tile(_growing["coords"], _growing["is_near"], _tile_node(_growing))
+	_growing = {}
+
+
+func _put_tile(coords: Vector2i, is_near: bool, tile: MultiMeshInstance3D) -> void:
 	if _tiles.has(coords):
 		_tiles[coords].queue_free()
 
 	_tiles[coords] = tile
 	_tile_is_near[coords] = is_near
 	add_child(tile)
-
-	return true
 
 
 ## Ladrilho inteiro no chão da vila: fica vazio (marcado como montado, mesmo sem pedaço carregado).
@@ -295,24 +338,21 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	return {"heights": heights, "accepts": accepts, "colors": colors}
 
 
-func _tile_node(
-	coords: Vector2i, corner: Vector2, samples: Dictionary, is_near: bool
-) -> MultiMeshInstance3D:
-	var heights: PackedFloat32Array = samples["heights"]
+func _tile_node(grown: Dictionary) -> MultiMeshInstance3D:
+	var corner: Vector2 = Vector2(grown["coords"]) * TILE_SIZE
+	var heights: PackedFloat32Array = grown["samples"]["heights"]
 	var low: float = Array(heights).min()
 	var high: float = Array(heights).max()
 	var bounds: AABB = AABB(
 		Vector3(0.0, low - CULL_MARGIN, 0.0),
 		Vector3(TILE_SIZE, high - low + CULL_MARGIN * 2.0, TILE_SIZE)
 	)
-	var material: ShaderMaterial = _material_for(coords)
-	var split: Array[PackedFloat32Array] = WildsGrassMesh.split_by_flower(
-		_tuft_buffer(coords, corner, samples, is_near)
-	)
+	var material: ShaderMaterial = _material_for(grown["coords"])
+	var split: Array[PackedFloat32Array] = grown["tufts"]
 	var tile: MultiMeshInstance3D = WildsGrassMesh.make_tile_mesh(
 		_blades, split[0], material, bounds
 	)
-	var colors: PackedColorArray = samples["colors"]
+	var colors: PackedColorArray = grown["samples"]["colors"]
 
 	tile.position = Vector3(corner.x, 0.0, corner.y)
 	WildsGrassMesh.tint_tile(tile, colors, SAMPLES_PER_TILE)

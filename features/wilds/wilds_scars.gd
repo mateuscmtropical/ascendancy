@@ -45,6 +45,7 @@ var _marks: WildsSpellMarks = WildsSpellMarks.new()
 func _ready() -> void:
 	add_to_group(&"blast_ground")
 	add_to_group(&"fire_grid")
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 	_marks.scars = self
@@ -162,6 +163,18 @@ func flush_jobs() -> void:
 	_jobs.flush()
 
 
+## Fecha todos os chões de cratera agora e esquece o que ainda ia ser cavado e aceso.
+func restore() -> void:
+	_jobs.clear()
+	_pending_fires = 0
+
+	for scar in _scars.duplicate():
+		_close_scar(scar)
+
+	WildsCraterWater.clear()
+	_report_if_fire_died()
+
+
 func scars() -> Array[WildsScar]:
 	return _scars
 
@@ -180,8 +193,7 @@ func cutouts() -> PackedVector4Array:
 
 
 ## Chão de cratera que já cobre a explosão inteira, um novo juntando os que ela encosta, ou null
-## (sem chão dos pedaços embaixo, dentro da pegada de uma cena fixa, ou um chão fixo como o do
-## campo de ruínas já cuida dali).
+## (sem pedaço embaixo, na pegada de uma cena fixa ou num chão fixo, como o do campo de ruínas).
 func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	var needed: Rect2 = WildsScarArea.covering(center, fireball)
 	var touched: Array[WildsScar] = _scars_touching(needed)
@@ -250,8 +262,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 		_views[coords].show_scar(scar)
 
 
-## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão (a altura
-## delas se acerta numa tarefa depois).
+## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão.
 func _settle_chunk(scar: WildsScar, coords: Vector2i) -> void:
 	if not _is_placed(scar) or not _views.has(coords):
 		return
@@ -274,8 +285,7 @@ func _push_conform(scar: WildsScar, coords: Vector2i) -> void:
 		_push(scar.conform_chunk_flora.bind(coords, Vector2i(part, parts)))
 
 
-## Tira o chão de cratera (sarou, foi juntado num maior ou cedeu o lugar): as plantas, a colisão
-## e o chão dos pedaços voltam.
+## Tira o chão de cratera (sarou, foi juntado ou cedeu o lugar): plantas, colisão e chão voltam.
 func _close_scar(scar: WildsScar) -> void:
 	var was_placed: bool = _is_placed(scar)
 
@@ -300,7 +310,7 @@ func _close_scar(scar: WildsScar) -> void:
 	_sink_collision_under(scar.rect)
 
 
-## Passou do teto: sai o chão que levou estrago há mais tempo (nunca o que acabou de abrir).
+## Passou do teto: sai o chão quieto há mais tempo (nunca o que acabou de abrir).
 func _make_room(opened: WildsScar) -> void:
 	var placed: Array[WildsScar] = []
 	var quietest: WildsScar = opened

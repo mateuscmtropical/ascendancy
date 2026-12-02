@@ -22,6 +22,7 @@ static func light(parent: Node3D, foot: Vector3, height: float, seconds: float) 
 	var fire: WildsTreeFire = WildsTreeFire.new()
 	var look: FireLook = FireLook.for_cell_size(LOOK_CELL)
 
+	fire.add_to_group(Destruction.RESTORABLE_GROUP)
 	fire.add_child(_particles(look.flame_process, look.flame_mesh, FLAME_AMOUNT, 0.9))
 	fire.add_child(_particles(look.smoke_process, look.smoke_mesh, SMOKE_AMOUNT, 3.2))
 	fire.add_child(_particles(look.spark_process, look.spark_mesh, SPARK_AMOUNT, 1.8))
@@ -39,6 +40,10 @@ func die_down() -> void:
 		particles.emitting = false
 
 	get_tree().create_timer(SMOKE_SECONDS).timeout.connect(queue_free)
+
+
+func restore() -> void:
+	queue_free()
 
 
 static func _particles(
