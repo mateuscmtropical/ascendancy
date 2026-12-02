@@ -55,6 +55,7 @@ const HIDDEN: Transform3D = Transform3D(
 ## Pedaço -> Vector2i(chave de chunk.flora, índice da planta) -> Damage.
 var _damage_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _index_by_chunk: Dictionary[Vector2i, WildsFloraIndex] = {}
 var _unprepared_kinds: Array = WildsFlora.Kind.values()
 var _jobs: FrameJobs = FrameJobs.new()
 var _tree_fires: int = 0
@@ -75,6 +76,7 @@ var _shows_by_damage: Dictionary[Damage, Callable] = {
 func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
+	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 
 
 ## O estrago de um golpe vai um pedaço por vez (centenas de plantas num estouro), no orçamento de
@@ -101,7 +103,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 func burn_at(world_point: Vector3) -> void:
 	var flames: Impact = Impact.new(world_point, Vector3.DOWN, SPREAD_BURN_REACH, 0.0)
 
-	_queue_hit(WildsFloraHit.new(flames, SPREAD_BURN_REACH), SPREAD_BURN_REACH)
+	var hit: WildsFloraHit = WildsFloraHit.new(flames, SPREAD_BURN_REACH)
+	var area: Rect2 = _reach_area(flames, SPREAD_BURN_REACH)
+
+	for view in streamer.views_in(area):
+		_jobs.push(_burn_plants.bind(view, hit, area))
+
+	set_process(true)
 
 
 func _queue_hit(hit: WildsFloraHit, reach: float) -> void:
@@ -154,6 +162,24 @@ func _hit_chunk(view: WildsChunkView, hit: WildsFloraHit, reach: float, area: Re
 	for key: int in chunk.flora.keys():
 		if _cell_is_near(key, corner, area):
 			_hit_group(content, key, hit, reach)
+
+
+## As plantas do pedaço encostadas numa célula de fogo que acendeu.
+func _burn_plants(view: WildsChunkView, hit: WildsFloraHit, area: Rect2) -> void:
+	var content: WildsChunkContent = view.content() if is_instance_valid(view) else null
+	var chunk: WildsChunk = content.chunk() if content else null
+
+	if chunk == null:
+		return
+
+	if not _index_by_chunk.has(chunk.coords):
+		_index_by_chunk[chunk.coords] = WildsFloraIndex.new(chunk)
+
+	for plant in _index_by_chunk[chunk.coords].plants_near(area):
+		var placed: Vector3 = _world_transform(content, plant.x, plant.y).origin
+
+		if hit.reaches(Vector2(placed.x, placed.z), SPREAD_BURN_REACH):
+			_hit_plant(content, plant.x, plant.y, hit)
 
 
 @warning_ignore("integer_division")
@@ -414,6 +440,10 @@ func _world_transform(content: WildsChunkContent, key: int, index: int) -> Trans
 	placed.origin += content.chunk().origin()
 
 	return placed
+
+
+func _on_chunk_unloaded(coords: Vector2i) -> void:
+	_index_by_chunk.erase(coords)
 
 
 ## Pedaço que volta à cena (refeito da semente, com todas as plantas): o estrago guardado de novo.

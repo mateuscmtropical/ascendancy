@@ -17,6 +17,10 @@ var by_name: Dictionary[String, Callable] = {
 	"flora_shadow_whole": _toggle_flora_shadow_whole,
 	"flora_view": _toggle_flora_view.bind(0.0),
 	"flora_view_far": _toggle_flora_view.bind(70.0),
+	"mipmap_half": _toggle_mipmap_bias.bind(-0.5),
+	"mipmap_zero": _toggle_mipmap_bias.bind(0.0),
+	"occlusion": _toggle_occlusion,
+	"smaa": _toggle_smaa,
 }
 
 var _player: Node3D
@@ -57,6 +61,24 @@ func _toggle_grass(is_on: bool) -> void:
 func _toggle_post(is_on: bool) -> void:
 	for property in _post_normal:
 		_environment.set(property, _post_normal[property] and not is_on)
+
+
+func _toggle_mipmap_bias(is_on: bool, bias: float) -> void:
+	var project_bias: float = ProjectSettings.get_setting(
+		"rendering/textures/default_filters/texture_mipmap_bias"
+	)
+
+	_player.get_viewport().texture_mipmap_bias = bias if is_on else project_bias
+
+
+func _toggle_occlusion(is_on: bool) -> void:
+	_player.get_viewport().use_occlusion_culling = not is_on
+
+
+func _toggle_smaa(is_on: bool) -> void:
+	_player.get_viewport().screen_space_aa = (
+		Viewport.SCREEN_SPACE_AA_DISABLED if is_on else Viewport.SCREEN_SPACE_AA_SMAA
+	)
 
 
 func _toggle_shadow_hard(is_on: bool) -> void:
