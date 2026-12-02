@@ -1,10 +1,10 @@
 class_name BoitataLair
 extends Node3D
-## Toca do Boitatá no mundo gerado: acha a casa dele pela semente (WildsLair) e só põe o bicho na
-## cena quando o jogador chega perto e o chão dali já carregou; quando o jogador vai embora, tira
-## (longe ele não custa nada e, na volta, está em casa de novo). Dá ao bicho o chão por onde
-## rasteja (os pedaços do WildsStreamer, ou o chão de cratera onde uma explosão cavou) e queima as
-## plantas onde o sopro de fogo cai.
+## Toca do Boitatá no mundo gerado: a casa sai da semente (WildsLair) ou é dada (settle_at); só põe
+## o bicho na cena quando o jogador chega perto e o chão dali já carregou; quando o jogador vai
+## embora, tira (longe ele não custa nada e, na volta, está em casa de novo). Dá ao bicho o chão
+## por onde rasteja (os pedaços do WildsStreamer, ou o chão de cratera onde uma explosão cavou) e
+## queima as plantas onde o sopro de fogo cai.
 
 const BOITATA_SCENE: PackedScene = preload("res://features/mobs/boitata.tscn")
 const WAKE_DISTANCE: float = 240.0
@@ -17,6 +17,8 @@ var scars: WildsScars
 ## Quem o Boitatá caça e quem o acorda chegando perto: o jogador.
 var prey: Node3D
 var home: Vector3 = Vector3.ZERO
+var wander_reach: float = BoitataBrain.DEFAULT_WANDER_REACH
+var leash: float = BoitataBrain.DEFAULT_LEASH
 
 var _boitata: Boitata
 var _seconds_to_check: float = 0.0
@@ -39,6 +41,14 @@ func settle(terrain: WildsTerrain) -> void:
 	_wander_seed = WildsSeed.sub_seed(
 		terrain.world_seed, terrain.floor_index, 1, 0, WildsSeed.Layer.LAIR
 	)
+
+
+## Casa num lugar escolhido: ele ronda até `reach` metros dali e persegue até `chase` metros.
+func settle_at(terrain: WildsTerrain, spot: Vector2, reach: float, chase: float) -> void:
+	settle(terrain)
+	home = Vector3(spot.x, terrain.height_at(spot.x, spot.y), spot.y)
+	wander_reach = reach
+	leash = chase
 
 
 func boitata() -> Boitata:
@@ -85,6 +95,8 @@ func _wake() -> void:
 	_boitata.ground = ground_at
 	_boitata.prey = prey
 	_boitata.wander_seed = _wander_seed
+	_boitata.wander_reach = wander_reach
+	_boitata.leash = leash
 	_boitata.position = home
 	add_child(_boitata)
 	_boitata.ground_burned.connect(streamer.breakables.burn_at)

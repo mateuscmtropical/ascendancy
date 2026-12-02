@@ -60,12 +60,45 @@ func test_the_default_world_puts_it_by_the_water() -> void:
 	assert_true(is_by_water or is_at_forest_edge, "river bank or forest edge")
 
 
+## O dono do jogo pediu o Boitatá nas casas abandonadas da saída da vila, onde dá para vê-lo.
+func test_in_the_hub_it_lives_at_the_abandoned_houses_and_never_enters_the_village() -> void:
+	var hub: Node = load("res://features/hub/hub.tscn").instantiate()
+	var ruins: Node3D = hub.get_node("RuinsField")
+	var yard: Vector3 = ruins.position + Hub.BOITATA_YARD
+	var spot: Vector2 = Vector2(yard.x, yard.z)
+	var lair: BoitataLair = autofree(BoitataLair.new())
+	var nearest_village: float = INF
+	var nearest_building: float = INF
+
+	lair.settle_at(_hub_terrain, spot, Hub.BOITATA_ROAM, Hub.BOITATA_CHASE)
+
+	for rect in WildsClearing.hub_default().built_rects():
+		nearest_village = minf(
+			nearest_village, spot.distance_to(spot.clamp(rect.position, rect.end))
+		)
+
+	for building: Node3D in ruins.get_children():
+		var offset: Vector3 = building.position - Hub.BOITATA_YARD
+
+		nearest_building = minf(nearest_building, Vector2(offset.x, offset.z).length())
+
+	hub.free()
+
+	assert_almost_eq(
+		lair.home,
+		Vector3(spot.x, _hub_terrain.height_at(spot.x, spot.y), spot.y),
+		Vector3.ONE * 0.01
+	)
+	assert_gt(nearest_village, Hub.BOITATA_CHASE, "não persegue para dentro da vila")
+	assert_gt(nearest_building, Hub.BOITATA_ROAM, "ronda sem atravessar parede")
+
+
 func test_it_wakes_near_and_sleeps_far_with_slack_between() -> void:
 	assert_true(BoitataLair.should_wake(BoitataLair.WAKE_DISTANCE - 1.0))
 	assert_false(BoitataLair.should_wake(BoitataLair.WAKE_DISTANCE + 1.0))
 	assert_false(BoitataLair.should_sleep(BoitataLair.WAKE_DISTANCE + 1.0))
 	assert_true(BoitataLair.should_sleep(BoitataLair.SLEEP_DISTANCE + 1.0))
-	assert_gt(BoitataLair.WAKE_DISTANCE, BoitataBrain.LEASH_DISTANCE + BoitataBrain.FORGET_DISTANCE)
+	assert_gt(BoitataLair.WAKE_DISTANCE, BoitataBrain.DEFAULT_LEASH + BoitataBrain.FORGET_DISTANCE)
 
 
 func test_no_boitata_exists_until_the_player_comes() -> void:

@@ -16,7 +16,7 @@ uniform float pulse_per_meter = 0.55;
 uniform float pulse_share = 0.3;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.38, 0.1);
 uniform float rim_energy = 0.35;
-uniform float gloss_energy = 0.5;
+uniform float gloss_energy = 0.16;
 // 1 = fogo normal; sobe no rugido e cai quando ele é atordoado (por instância: cada bicho tem o seu).
 instance uniform float burn = 1.0;
 

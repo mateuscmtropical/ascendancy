@@ -65,10 +65,9 @@ const RENOTICE_DISTANCE: float = 20.0
 const FORGET_DISTANCE: float = 62.0
 ## Ferido por magia, persegue quem lançou de bem mais longe.
 const ENRAGED_FORGET_DISTANCE: float = 150.0
-## Corda: perseguindo além disto de casa, desiste e volta.
-const LEASH_DISTANCE: float = 110.0
+const DEFAULT_LEASH: float = 110.0
 const HOME_REACH: float = 6.0
-const WANDER_REACH: float = 28.0
+const DEFAULT_WANDER_REACH: float = 28.0
 const WANDER_ARRIVE: float = 3.0
 const REST_SECONDS: Vector2 = Vector2(3.0, 7.0)
 ## Distância do peito ao jogador para o bote (o pescoço e a cabeça alcançam ~5,5 m).
@@ -85,6 +84,10 @@ const STAGGER_SECONDS: Vector2 = Vector2(0.7, 3.0)
 var state: State = State.REST
 var seconds_in_state: float = 0.0
 var home: Vector3 = Vector3.ZERO
+## Até onde de casa ele ronda sem ninguém por perto (m).
+var wander_reach: float = DEFAULT_WANDER_REACH
+## Corda: perseguindo além disto de casa, desiste e volta (m).
+var leash: float = DEFAULT_LEASH
 ## Para onde o peito quer ir e a que velocidade (0 = parado).
 var travel_target: Vector3 = Vector3.ZERO
 var travel_speed: float = 0.0
@@ -173,7 +176,7 @@ func _think_timed(_chest: Vector3, _prey: Vector3, _prey_distance: float) -> voi
 
 
 func _think_rest(_chest: Vector3, _prey: Vector3, prey_distance: float) -> void:
-	var away: Vector2 = Vector2.from_angle(_random.randf() * TAU) * WANDER_REACH
+	var away: Vector2 = Vector2.from_angle(_random.randf() * TAU) * wander_reach
 
 	if prey_distance < NOTICE_DISTANCE:
 		_enter(State.ALERT)
@@ -199,7 +202,7 @@ func _think_wander(chest: Vector3, _prey: Vector3, prey_distance: float) -> void
 
 
 func _think_chase(chest: Vector3, prey: Vector3, prey_distance: float) -> void:
-	var is_too_far_from_home: bool = _flat_distance(chest, home) > LEASH_DISTANCE
+	var is_too_far_from_home: bool = _flat_distance(chest, home) > leash
 	var is_in_breath_range: bool = (
 		prey_distance > BREATH_DISTANCE.x and prey_distance < BREATH_DISTANCE.y
 	)
@@ -245,7 +248,7 @@ func _think_strike(chest: Vector3, prey: Vector3, prey_distance: float) -> void:
 func _think_return(chest: Vector3, _prey: Vector3, prey_distance: float) -> void:
 	travel_target = home
 
-	if prey_distance < RENOTICE_DISTANCE and _flat_distance(chest, home) < LEASH_DISTANCE * 0.5:
+	if prey_distance < RENOTICE_DISTANCE and _flat_distance(chest, home) < leash * 0.5:
 		_enter(State.ALERT)
 
 		return

@@ -26,7 +26,7 @@ func test_alone_it_rests_then_wanders_near_home() -> void:
 	_think(_brain, 8.0, HOME, Vector3.ZERO, false)
 
 	assert_eq(_brain.state, STATE.WANDER)
-	assert_lt(_brain.travel_target.distance_to(HOME), BoitataBrain.WANDER_REACH + 0.01)
+	assert_lt(_brain.travel_target.distance_to(HOME), BoitataBrain.DEFAULT_WANDER_REACH + 0.01)
 	assert_gt(_brain.travel_speed, 0.0)
 
 	_think(_brain, 0.2, _brain.travel_target, Vector3.ZERO, false)
@@ -136,7 +136,7 @@ func test_it_goes_home_when_the_player_gets_away() -> void:
 
 
 func test_it_gives_up_when_led_too_far_from_home() -> void:
-	var far: Vector3 = HOME + Vector3(BoitataBrain.LEASH_DISTANCE + 5.0, 0.0, 0.0)
+	var far: Vector3 = HOME + Vector3(BoitataBrain.DEFAULT_LEASH + 5.0, 0.0, 0.0)
 
 	_start_chasing(HOME + Vector3(30.0, 0.0, 0.0))
 	_think(_brain, 0.2, far, far + Vector3(20.0, 0.0, 0.0), true)

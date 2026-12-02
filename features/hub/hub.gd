@@ -13,6 +13,11 @@ const SEED_ARGUMENT: String = "--seed="
 const RUINS_ARGUMENT: String = "--ruins"
 ## Onde o jogador aparece com --ruins: na borda sul do campo, olhando as ruínas.
 const RUINS_START_OFFSET: Vector3 = Vector3(0, 0.3, 20)
+## O Boitatá mora no terreiro das casas abandonadas, na saída da vila: ronda o chão livre entre elas
+## e persegue só até perto do portão.
+const BOITATA_YARD: Vector3 = Vector3(2.0, 0.0, 3.0)
+const BOITATA_ROAM: float = 9.0
+const BOITATA_CHASE: float = 42.0
 const CHOICE_BY_NAME: Dictionary[String, CharacterSelect.Choice] = {
 	"male": CharacterSelect.Choice.MALE,
 	"female": CharacterSelect.Choice.FEMALE,
@@ -169,13 +174,14 @@ func start_meteor_shower() -> void:
 
 func _open_wilds() -> void:
 	var clearing: WildsClearing = WildsClearing.hub_default()
+	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
 
 	_streamer.open_world(world_seed, 0, clearing)
 	_lair.name = "BoitataLair"
 	_lair.streamer = _streamer
 	_lair.scars = _scars
 	_lair.prey = _player
-	_lair.settle(_streamer.terrain)
+	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
 	add_child(_lair)
 	_fauna.ground = _streamer.height_at
 	_fauna.is_water = _streamer.is_water_at

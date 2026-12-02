@@ -94,6 +94,28 @@ func test_a_spell_far_away_does_not() -> void:
 	assert_eq(_boitata.brain.state, BoitataBrain.State.REST)
 
 
+## Ele só conhece o chão: sem arrombar, atravessava a parede das casas como fantasma.
+func test_fighting_it_smashes_the_wall_in_its_way() -> void:
+	var wall: BlockRuin = BlockRuin.new()
+	var brick: BreakablePiece
+
+	add_child_autofree(wall)
+	brick = wall.find_children("*", "BreakablePiece", true, false)[0]
+	wall.global_position += _boitata.chest_point() + Vector3.UP - brick.global_position
+	await wait_physics_frames(2)
+	_boitata.brain.state = BoitataBrain.State.CHASE
+	_boitata._physics_process(FRAME)
+	await wait_physics_frames(2)
+
+	assert_gt(_loose_in(wall), 0)
+
+
+func _loose_in(wall: Node) -> int:
+	var pieces: Array[Node] = wall.find_children("*", "BreakablePiece", true, false)
+
+	return pieces.filter(func(piece: BreakablePiece) -> bool: return piece.is_loose).size()
+
+
 func test_spells_can_aim_at_its_hide() -> void:
 	var hide: BoitataHide = _boitata.get_node("Hide")
 

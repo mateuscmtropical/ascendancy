@@ -90,6 +90,11 @@ const BITE_SECONDS: float = 0.12
 const BITE_SHAKE_ENERGY: float = 420.0
 const BITE_ENERGY: float = 130.0
 const BITE_RADIUS: float = 1.3
+## Brigando ele arromba: a cada passo destes o peito bate no que é quebrável (parede, cerca).
+const RAM_STEP: float = 1.0
+const RAM_HEIGHT: float = 1.0
+const RAM_RADIUS: float = 1.8
+const RAM_ENERGY: float = 900.0
 const STAGGER_SHAKE_ENERGY: float = 160.0
 const ROAR_SHAKE_ENERGY: float = 260.0
 ## Detalhe pela distância à câmera: até x metros o bicho inteiro (pensar, andar, pose) roda a
@@ -113,6 +118,9 @@ var ground: Callable
 var prey: Node3D
 ## Semente da ronda (para onde vai e quanto descansa).
 var wander_seed: int = 0
+## Até onde de casa ele ronda e até onde persegue (m).
+var wander_reach: float = BoitataBrain.DEFAULT_WANDER_REACH
+var leash: float = BoitataBrain.DEFAULT_LEASH
 var brain: BoitataBrain
 var body: BoitataBody
 
@@ -129,6 +137,7 @@ var _head: Vector3 = Vector3.ZERO
 var _head_forward: Vector3 = Vector3.FORWARD
 var _gaze: Vector3 = Vector3.ZERO
 var _ground_height: float = 0.0
+var _last_ram: Vector3 = Vector3.INF
 var _head_ground: float = 0.0
 var _burn: float = 1.0
 var _seconds_alive: float = 0.0
@@ -201,6 +210,21 @@ func _physics_process(_delta: float) -> void:
 		_pending_bite = false
 		Destruction.strike(Impact.new(mouth_point(), _head_forward, BITE_RADIUS, BITE_ENERGY), self)
 
+	if brain.is_fighting() and chest_point().distance_to(_last_ram) > RAM_STEP:
+		_ram()
+
+
+func _ram() -> void:
+	var chest: Vector3 = chest_point()
+	var blow: Impact = Impact.new(
+		chest + Vector3.UP * RAM_HEIGHT, _gait.heading, RAM_RADIUS, RAM_ENERGY
+	)
+
+	_last_ram = chest
+
+	if not Destruction.find_pieces_in_reach(blow, get_world_3d()).is_empty():
+		Destruction.strike(blow, self)
+
 
 ## Põe o bicho deitado em linha reta com o peito em `chest`, olhando para `facing`, em casa ali.
 func settle_at(chest: Vector3, facing: Vector3) -> void:
@@ -208,6 +232,8 @@ func settle_at(chest: Vector3, facing: Vector3) -> void:
 	var chest_ground: Vector3 = _on_ground(chest)
 
 	brain = BoitataBrain.new(chest_ground, wander_seed)
+	brain.wander_reach = wander_reach
+	brain.leash = leash
 	brain.state_changed.connect(_on_state_changed)
 	_gait = BoitataGait.new(chest_ground, heading)
 	_trail = BoitataTrail.new(body.ground_length() + 1.0)
