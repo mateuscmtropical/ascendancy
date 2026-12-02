@@ -46,6 +46,7 @@ var _life: WorldLife = WorldLife.new()
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 ## Crateras e queimado da explosão no mundo gerado em volta dos muros.
 var _scars: WildsScars = WildsScars.new()
+var _lair: BoitataLair = BoitataLair.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
@@ -170,6 +171,12 @@ func _open_wilds() -> void:
 	var clearing: WildsClearing = WildsClearing.hub_default()
 
 	_streamer.open_world(world_seed, 0, clearing)
+	_lair.name = "BoitataLair"
+	_lair.streamer = _streamer
+	_lair.scars = _scars
+	_lair.prey = _player
+	_lair.settle(_streamer.terrain)
+	add_child(_lair)
 	_fauna.ground = _streamer.height_at
 	_fauna.is_water = _streamer.is_water_at
 	_fauna.world_seed = world_seed

@@ -36,6 +36,7 @@ var _clutter: WildsNearClutter = WildsNearClutter.new()
 var _far_trees: WildsFarTrees = WildsFarTrees.new()
 ## Borboletas, revoadas e folhas caindo em volta do jogador.
 var _life: WorldLife = WorldLife.new()
+var _lair: BoitataLair = BoitataLair.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
@@ -59,6 +60,12 @@ func _ready() -> void:
 	world_seed = seed_text.to_int()
 	_day_night.world_seed = world_seed
 	streamer.open_world(world_seed)
+	_lair.name = "BoitataLair"
+	_lair.streamer = streamer
+	_lair.scars = _scars
+	_lair.prey = _player
+	_lair.settle(streamer.terrain)
+	add_child(_lair)
 	_grass.name = "Grass"
 	_grass.world_seed = world_seed
 	_grass.streamer = streamer
@@ -134,6 +141,10 @@ func is_settled() -> bool:
 
 func grass() -> WildsGrass:
 	return _grass
+
+
+func lair() -> BoitataLair:
+	return _lair
 
 
 func _open_audio() -> void:
