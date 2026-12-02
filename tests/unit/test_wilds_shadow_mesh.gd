@@ -5,6 +5,7 @@ const TREE: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_ROUND
 const PINE: WildsFlora.Kind = WildsFlora.Kind.PINE_FULL
 const BARK_SURFACE: int = 0
 const LEAF_SURFACE: int = 1
+const RIM: float = 0.05
 
 
 func test_a_dense_crown_casts_its_shadow_with_fewer_cards() -> void:
@@ -46,6 +47,26 @@ func test_bark_is_never_alpha_tested() -> void:
 
 	assert_gt(barks.size(), 0)
 	assert_eq(barks.filter(_is_alpha_tested).size(), 0)
+
+
+## A borda vazia do cartão custa em cada camada da copa; tools_src/trim_leaf_cards.py apara.
+func test_leaf_cards_have_no_empty_border() -> void:
+	var leaf_uvs: PackedVector2Array = PackedVector2Array()
+
+	for kind: WildsFlora.Kind in [TREE, WildsFlora.Kind.FLOWER_BUSH]:
+		var mesh: Mesh = WildsChunkContent.meshes_of(kind)[0]
+		var leaf: int = LEAF_SURFACE if kind == TREE else 0
+
+		leaf_uvs.append_array(mesh.surface_get_arrays(leaf)[Mesh.ARRAY_TEX_UV])
+
+	assert_gt(leaf_uvs.size(), 0)
+	assert_eq(Array(leaf_uvs).filter(_is_on_the_card_rim).size(), 0)
+
+
+func _is_on_the_card_rim(uv: Vector2) -> bool:
+	var inside: Vector2 = uv.posmod(1.0)
+
+	return minf(inside.x, inside.y) < RIM or maxf(inside.x, inside.y) > 1.0 - RIM
 
 
 func _is_alpha_tested(material: BaseMaterial3D) -> bool:
