@@ -89,10 +89,6 @@ vec3 far_grass_color(
 // Microdetalhe de perto (~15 m): grãos de solo entre tufos, pontinhos claros/escuros e leve
 // sombreamento direcional de micro-relevo; some com a distância para manter o fundo limpo.
 vec3 apply_near_detail(vec3 base_color, vec2 world_xz, float camera_distance, float grass_mask) {
-	if (camera_distance >= near_detail_to || near_detail_strength <= 0.0) {
-		return base_color;
-	}
-
 	float near_fade = (1.0 - smoothstep(near_detail_from, near_detail_to, camera_distance)) * near_detail_strength;
 
 	// Longe o detalhe vale zero: sem as três leituras de textura (o chão de longe é meia tela).
