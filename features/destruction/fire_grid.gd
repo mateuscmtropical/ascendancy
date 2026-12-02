@@ -6,6 +6,7 @@ extends Node
 ## Visual: brasa na máscara do chão em toda célula acesa e um número fixo de emissores de chama e
 ## fumaça; faltou emissor, a célula nova toma o da mais antiga (a frente do fogo fica com as
 ## chamas). advance() move o fogo; o _process só o chama, então teste pode passar o tempo na mão.
+## As células de um tique queimam divididas pelos quadros dele: fogo grande não dá soluço.
 
 signal fire_died
 ## Uma célula pegou fogo (centro dela no chão).
@@ -80,6 +81,10 @@ var _emitter_by_cell: Dictionary[int, Node3D] = {}
 var _free_emitters: Array[Node3D] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _seconds_since_tick: float = 0.0
+## As células acesas no começo do tique de agora, quantas já queimaram e a soma dos centros delas.
+var _tick_cells: Array[int] = []
+var _tick_done: int = 0
+var _tick_center: Vector3 = Vector3.ZERO
 var _light: OmniLight3D
 var _look: FireLook
 
@@ -129,7 +134,9 @@ func advance(seconds: float) -> void:
 		if not _kindling.is_empty():
 			_kindle()
 
-		_burn_one_tick()
+		_burn_until(1.0)
+
+	_burn_until(_seconds_since_tick / TICK_SECONDS)
 
 
 ## Continua aqui o fogo de outra grade (o chão dela foi trocado por este, maior): cada célula acesa
@@ -175,6 +182,7 @@ func restore() -> void:
 	_seconds_left.fill(0.0)
 	_vigor.fill(0.0)
 	_seconds_since_tick = 0.0
+	_begin_tick([])
 	_light.visible = false
 	set_process(false)
 
@@ -182,12 +190,34 @@ func restore() -> void:
 		fire_died.emit()
 
 
-func _burn_one_tick() -> void:
-	var centroid: Vector3 = Vector3.ZERO
-	var cells: Array = _burning.keys()
+## Queima as células do tique até a fração share delas; inteiro (1), acerta a luz e fecha o tique.
+func _burn_until(share: float) -> void:
+	var due: int
 
-	for cell_index: int in cells:
-		centroid += _burn_cell(cell_index)
+	if _tick_cells.is_empty():
+		_begin_tick(_burning.keys())
+
+	due = ceili(_tick_cells.size() * share)
+
+	for position in range(_tick_done, due):
+		_tick_center += _burn_cell(_tick_cells[position])
+
+	_tick_done = maxi(_tick_done, due)
+
+	if share >= 1.0:
+		_end_tick()
+
+
+func _begin_tick(cells: Array) -> void:
+	_tick_cells.assign(cells)
+	_tick_done = 0
+	_tick_center = Vector3.ZERO
+
+
+func _end_tick() -> void:
+	var centroid: Vector3 = _tick_center / maxi(_tick_cells.size(), 1)
+
+	_begin_tick([])
 
 	if _burning.is_empty():
 		_die_out_if_done()
@@ -199,7 +229,7 @@ func _burn_one_tick() -> void:
 		minf(_burning.size() * LIGHT_ENERGY_PER_CELL, MAX_LIGHT_ENERGY)
 		* _random.randf_range(0.8, 1.0)
 	)
-	_light.global_position = centroid / cells.size() + Vector3.UP * LIGHT_HEIGHT
+	_light.global_position = centroid + Vector3.UP * LIGHT_HEIGHT
 
 
 ## Um passo de uma célula acesa; devolve o centro dela (para a luz ficar no meio do fogo).

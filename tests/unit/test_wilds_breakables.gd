@@ -50,6 +50,21 @@ func test_a_hit_with_every_kind_ready_and_nothing_in_reach_goes_idle() -> void:
 	assert_false(_breakables.is_processing(), "sem fila e sem espécie a preparar, para de rodar")
 
 
+## Cada célula de fogo percorria todas as plantas do pedaço: a explosão derrubava o fps por 10 s.
+func test_a_burning_cell_only_looks_at_the_plants_beside_it() -> void:
+	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
+	var view: WildsChunkView = plant["view"]
+	var spot: Vector3 = _spot(plant)
+	var area: Rect2 = Rect2(spot.x, spot.z, 0.0, 0.0).grow(WildsBreakables.SPREAD_BURN_REACH)
+	var index: WildsFloraIndex = WildsFloraIndex.new(view.chunk)
+	var beside: Array[Vector2i] = index.plants_near(area)
+	var everywhere: Array[Vector2i] = index.plants_near(view.chunk.area())
+
+	assert_has(beside, Vector2i(plant["key"], plant["index"]), "acha a planta")
+	assert_eq(everywhere.size(), _plant_count(view.chunk), "nenhuma fica de fora do índice")
+	assert_lt(beside.size() * 20, everywhere.size(), "sem percorrer o pedaço inteiro")
+
+
 func test_right_under_a_full_blast_the_tree_is_uprooted() -> void:
 	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
 
@@ -234,3 +249,12 @@ func _loose_pieces() -> Array[Node]:
 	return _breakables.get_children().filter(
 		func(child: Node) -> bool: return child is BreakablePiece
 	)
+
+
+func _plant_count(chunk: WildsChunk) -> int:
+	var floats: int = 0
+
+	for key: int in chunk.flora:
+		floats += chunk.flora[key].size()
+
+	return floats / WildsChunk.TRANSFORM_FLOATS

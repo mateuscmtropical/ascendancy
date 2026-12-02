@@ -64,9 +64,9 @@ var _seconds_until_heal: float = 0.0
 var _heal_elapsed: float = 0.0
 var _seconds_since_heal_step: float = 0.0
 var _seconds_since_collision_sync: float = 0.0
-var _damaged_area: Rect2i = Rect2i()
-var _heal_start_heights: PackedFloat32Array = PackedFloat32Array()
-var _heal_start_mask: PackedByteArray = PackedByteArray()
+## Cratera e máscara de quando o chão começou a sarar (null fora disso).
+var _heal_start_heights: Image
+var _heal_start_mask: Image
 var _heal_handlers: Dictionary[HealState, Callable] = {
 	HealState.CLEAN: _tick_clean,
 	HealState.WAITING: _tick_wait,
@@ -259,15 +259,20 @@ func _add_collision() -> void:
 	_sync_collision()
 
 
-@warning_ignore("integer_division")
+## A amostra de cada metro inteiro sai da imagem encolhida pelo vizinho mais perto (no motor).
 func _sync_collision() -> void:
 	var cells_per_side: int = _collision_shape.map_width
+	var padded_side: int = cells_per_side * vertices_per_meter
 	var cell_heights: PackedFloat32Array = relief.cell_heights(cells_per_side).duplicate()
+	var dug_image: Image = _height_image()
+	var dug: PackedFloat32Array
+
+	dug_image.crop(padded_side, padded_side)
+	dug_image.resize(cells_per_side, cells_per_side, Image.INTERPOLATE_NEAREST)
+	dug = dug_image.get_data().to_float32_array()
 
 	for cell_index in cell_heights.size():
-		var cell: Vector2i = Vector2i(cell_index % cells_per_side, cell_index / cells_per_side)
-
-		cell_heights[cell_index] += _heights[_sample_index(cell * vertices_per_meter)]
+		cell_heights[cell_index] += dug[cell_index]
 
 	_collision_shape.map_data = cell_heights
 
@@ -401,15 +406,8 @@ func _record_damage(area: Rect2i) -> void:
 	if area.size.x <= 0 or area.size.y <= 0:
 		return
 
-	if _damaged_area.size == Vector2i.ZERO:
-		_damaged_area = area
-	else:
-		_damaged_area = _damaged_area.merge(area)
-
 	_heal_state = HealState.WAITING
 	_seconds_until_heal = regrow_seconds
-	_heal_start_heights.clear()
-	_heal_start_mask.clear()
 	set_process(true)
 
 
@@ -426,7 +424,7 @@ func _tick_wait(delta: float) -> void:
 
 
 func _begin_heal() -> void:
-	if heal_seconds <= 0.0 or _damaged_area.size == Vector2i.ZERO:
+	if heal_seconds <= 0.0:
 		_finish_heal()
 
 		return
@@ -435,8 +433,8 @@ func _begin_heal() -> void:
 	_heal_elapsed = 0.0
 	_seconds_since_heal_step = 0.0
 	_seconds_since_collision_sync = 0.0
-	_heal_start_heights = _heights.duplicate()
-	_heal_start_mask = _mask.duplicate()
+	_heal_start_heights = _height_image()
+	_heal_start_mask = _mask_image()
 	_is_mask_dirty = false
 
 
@@ -462,22 +460,18 @@ func _tick_heal(delta: float) -> void:
 	_apply_heal_step(remaining)
 
 
+## Deixa remaining (1 a 0) do estrago. O motor multiplica as imagens inteiras (o brilho de
+## adjust_bcs): amostra por amostra em script, um chão de 128 m gastava dezenas de ms por passo.
 func _apply_heal_step(remaining: float) -> void:
-	for offset in _damaged_area.size.x * _damaged_area.size.y:
-		var sample: Vector2i = _sample_in_area(_damaged_area, offset)
-		var index: int = _sample_index(sample)
-		var byte_index: int = index * MASK_CHANNELS
+	var heights: Image = _heal_start_heights.duplicate()
+	var mask: Image = _heal_start_mask.duplicate()
 
-		_heights[index] = _heal_start_heights[index] * remaining
-		_mask[byte_index + BURN_CHANNEL] = roundi(
-			_heal_start_mask[byte_index + BURN_CHANNEL] * remaining
-		)
-		_mask[byte_index + HEAT_CHANNEL] = roundi(
-			_heal_start_mask[byte_index + HEAT_CHANNEL] * remaining
-		)
-
-	_height_texture.update(_height_image())
-	_mask_texture.update(_mask_image())
+	heights.adjust_bcs(remaining, 1.0, 1.0)
+	mask.adjust_bcs(remaining, 1.0, 1.0)
+	_heights = heights.get_data().to_float32_array()
+	_mask = mask.get_data()
+	_height_texture.update(heights)
+	_mask_texture.update(mask)
 
 	if _seconds_since_collision_sync >= HEAL_COLLISION_SECONDS:
 		_seconds_since_collision_sync = 0.0
@@ -487,9 +481,8 @@ func _apply_heal_step(remaining: float) -> void:
 func _finish_heal() -> void:
 	_heights.fill(0.0)
 	_mask.fill(0)
-	_damaged_area = Rect2i()
-	_heal_start_heights.clear()
-	_heal_start_mask.clear()
+	_heal_start_heights = null
+	_heal_start_mask = null
 	_heal_state = HealState.CLEAN
 	_is_mask_dirty = false
 	_seconds_since_upload = 0.0
