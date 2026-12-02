@@ -228,7 +228,7 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var temperature: float = terrain.temperature_at(x, z)
 	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
 	var natural: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
-	var share: float = 1.0 if terrain.clearing == null else terrain.clearing.wilds_share(x, z)
+	var share: float = 1.0 if terrain.clearing == null else terrain.clearing.share_beyond_town(x, z)
 	var color: Color = TOWN_LAWN_GRASS.lerp(natural, share)
 
 	color.a = 0.0

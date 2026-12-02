@@ -73,6 +73,23 @@ func is_cut() -> bool:
 	return length > 0.0
 
 
+## A lâmina passa na altura do caminho em que point está (por mais para o lado que ele fique).
+func passes(point: Vector3) -> bool:
+	var along: float = (point - origin).dot(direction)
+
+	return along >= 0.0 and along <= length
+
+
+## A linha da lâmina passa por cima de point, dentro da largura dela.
+func covers(point: Vector3) -> bool:
+	return absf((point - origin).dot(direction.cross(Vector3.UP).normalized())) <= half_width
+
+
+## A lâmina está inclinada o bastante para o que ela solta descer a ladeira.
+func is_sloped() -> bool:
+	return is_cut() and absf(sin(roll)) >= SLOPED_BLADE
+
+
 ## Para onde um pedaço em point voa: para fora do golpe, puxado na direção dele e um pouco
 ## para cima. No corte, deitado para fora da linha: o topo cortado desliza de lado, e com
 ## a lâmina inclinada desce a ladeira que ela abriu.
@@ -80,17 +97,16 @@ func push_direction_at(point: Vector3) -> Vector3:
 	var outward: Vector3 = point - nearest_point_to(point)
 	var push: Vector3
 
-	if is_cut() and absf(sin(roll)) >= SLOPED_BLADE:
+	if is_sloped():
 		outward = blade_plane().normal
 
 	if is_cut():
-		outward.y = 0.0
+		outward = outward.slide(direction) * Vector3(1.0, 0.0, 1.0)
+
+		return side_axis() if outward.length_squared() < 0.0001 else outward.normalized()
 
 	if outward.length_squared() < 0.0001:
 		outward = direction
-
-	if is_cut():
-		return outward.normalized()
 
 	push = outward.normalized() * OUTWARD_SHARE + direction * (1.0 - OUTWARD_SHARE)
 

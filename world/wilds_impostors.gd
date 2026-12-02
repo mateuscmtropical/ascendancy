@@ -17,7 +17,7 @@ const FADE_IN_END: float = 310.0
 const FADE_OUT_START: float = 2450.0
 const FADE_OUT_END: float = 2800.0
 ## Grade e afundamento do relevo distante (espelham WildsHorizon.CELL e WildsHorizon.SINK).
-const HORIZON_CELL: float = 96.0
+const HORIZON_CELL: float = 32.0
 const HORIZON_SINK: float = 2.5
 ## 12 floats do Transform3D + 4 floats do INSTANCE_CUSTOM no buffer do MultiMesh.
 const FLOATS_PER_INSTANCE: int = 16

@@ -2254,7 +2254,6 @@ adjustment_saturation = 1.08''')
 
 
 RUINS_FIELD = (200.0, 0.0)  # campo de ruínas destrutíveis no campo aberto além da fazenda (vão na cerca leste)
-RUINS_GROUND_HALF = 24.0  # metade do BlastGround do campo (ruins_field.tscn): o chão plano tem um furo ali
 
 
 def add_ruins_field(scene: SceneWriter) -> None:
@@ -2262,11 +2261,6 @@ def add_ruins_field(scene: SceneWriter) -> None:
     country, far from the town, which stays intact."""
     x, z = RUINS_FIELD
     place(scene, "RuinsField", ".", "res://features/destruction/ruins_field.tscn", (x, -STREET_DROP, z))
-    # Chão que afunda e queima no lugar do campo plano (furo em ground_holes) e o fogo que anda nele.
-    scene.add_node("BlastGround", ".", "Node3D", groups=["blast_ground"], properties={
-        "position": vector(x, -STREET_DROP, z), "script": f'ExtResource("{scene.external_id("Script", "res://features/destruction/blast_ground.gd")}")', "size": f"{2.0 * RUINS_GROUND_HALF:.1f}"})
-    scene.add_node("FireGrid", ".", "Node", groups=["fire_grid"], properties={
-        "script": f'ExtResource("{scene.external_id("Script", "res://features/destruction/fire_grid.gd")}")', "ground": 'NodePath("../BlastGround")'})
 
 
 def add_mula(scene: SceneWriter) -> None:

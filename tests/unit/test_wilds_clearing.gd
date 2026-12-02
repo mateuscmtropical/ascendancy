@@ -1,7 +1,7 @@
 extends GutTest
 ## Regras da clareira da vila no mundo gerado (world/wilds_clearing.gd): achatamento na altura da
 ## vila, transição suave no anel de 60 m, ausência de plantas, bichos, rios e lagos dentro da
-## pegada + anel, e recortes de malha/colisão para a cidade murada e o campo de ruínas.
+## pegada + anel, recorte de malha/colisão para a cidade murada e campo de ruínas no chão do mundo.
 
 const SEED: int = 20261128
 const EXTRA_SEEDS: Array[int] = [7, 42, 101, 5150]
@@ -155,39 +155,38 @@ func test_no_rivers_or_lakes_inside_footprint_and_ring() -> void:
 
 func test_cutouts_hide_city_chunks_and_open_ground_holes() -> void:
 	var west_border: WildsChunk = WildsChunkBuilder.build(_cleared, Vector2i(-2, 0))
-	var ruins_chunk: WildsChunk = WildsChunkBuilder.build(_cleared, Vector2i(3, 0))
 	var full_index_count: int = WildsChunk.CELLS_PER_SIDE * WildsChunk.CELLS_PER_SIDE * 6
-	var inside_ruins_sample: int = 8 + 0 * WildsChunk.COLLISION_SAMPLES
-	var rim_ruins_sample: int = 32 + 0 * WildsChunk.COLLISION_SAMPLES
-	var west_cutout_tris: int = _count_cutout_triangles(west_border)
-	var ruins_cutout_tris: int = _count_cutout_triangles(ruins_chunk)
 
 	for coords in HIDDEN_CITY_CHUNKS:
 		var area: Rect2 = WildsChunk.new(coords).area()
-		var is_hidden: bool = _cleared.is_area_hidden(area)
 
-		assert_true(is_hidden, "pedaço %s fica escondido sob a vila" % [coords])
+		assert_true(_cleared.is_area_hidden(area), "pedaço %s fica escondido sob a vila" % [coords])
 
 	for coords in VISIBLE_BORDER_CHUNKS:
 		var area: Rect2 = WildsChunk.new(coords).area()
-		var is_hidden: bool = _cleared.is_area_hidden(area)
 
-		assert_false(is_hidden, "pedaço %s tem chão fora do recorte" % [coords])
+		assert_false(_cleared.is_area_hidden(area), "pedaço %s tem chão fora do recorte" % [coords])
 
 	assert_lt(west_border.indices.size(), full_index_count, "borda oeste abre furo da cidade")
-	assert_lt(ruins_chunk.indices.size(), full_index_count, "pedaço das ruínas abre furo do chão")
-	assert_eq(west_cutout_tris, 0, "nenhum triângulo dentro do recorte urbano")
-	assert_eq(ruins_cutout_tris, 0, "nenhum triângulo dentro do BlastGround")
-	assert_lt(
-		ruins_chunk.collision_heights[inside_ruins_sample],
-		WildsClearing.HUB_GROUND_HEIGHT - 10.0,
-		"colisão dentro do BlastGround afunda para não tampar crateras"
-	)
-	assert_almost_eq(
-		ruins_chunk.collision_heights[rim_ruins_sample],
-		WildsClearing.HUB_GROUND_HEIGHT,
-		0.001,
-		"borda externa do BlastGround mantém a altura da vila"
+	assert_eq(_count_cutout_triangles(west_border), 0, "nenhum triângulo dentro do recorte urbano")
+
+
+## O campo de ruínas tinha um quadrado de chão próprio, que destoava do mundo em volta.
+func test_the_ruins_field_stands_on_the_ground_of_the_world() -> void:
+	var chunk: WildsChunk = WildsChunkBuilder.build(_cleared, Vector2i(3, 0))
+	var whole: int = WildsChunk.CELLS_PER_SIDE * WildsChunk.CELLS_PER_SIDE * 6
+	var field: Rect2 = WildsClearing.HUB_RUINS_FIELD
+	var middle: Vector2 = field.get_center()
+	var lowest: float = Array(chunk.collision_heights).min()
+
+	assert_eq(chunk.indices.size(), whole, "sem furo na malha")
+	assert_almost_eq(lowest, WildsClearing.HUB_GROUND_HEIGHT, 0.5, "nem na colisão")
+	assert_false(_clearing.is_in_town(middle.x, middle.y), "tem grama, cratera e fogo do mundo")
+	assert_eq(_clearing.flora_share(middle.x, middle.y, 0.0), 0.0, "sem árvore dentro das ruínas")
+	assert_gt(
+		_clearing.flora_share(field.end.x + 10.0, middle.y, WildsClearing.FLORA_TREE_START),
+		0.0,
+		"mas a mata chega perto delas"
 	)
 
 
@@ -302,7 +301,7 @@ func _accumulate_group_flora(
 		var base: int = item_index * WildsChunk.TRANSFORM_FLOATS
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
-		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
+		var distance: float = _clearing.distance_to_town(world_x, world_z)
 
 		counts["inner_flora"] += int(distance < WildsClearing.FLORA_BUSH_START)
 		counts["inner_trees"] += int(is_tree_band and distance < WildsClearing.FLORA_TREE_START)
@@ -338,7 +337,7 @@ func _count_inner_transforms(chunk: WildsChunk, transforms: PackedFloat32Array) 
 		var base: int = item_index * WildsChunk.TRANSFORM_FLOATS
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
-		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
+		var distance: float = _clearing.distance_to_town(world_x, world_z)
 
 		matches += int(distance < WildsClearing.FLORA_BUSH_START)
 
@@ -352,7 +351,7 @@ func _count_inner_obstacles(chunk: WildsChunk) -> int:
 	for obstacle in chunk.obstacles:
 		var world_x: float = corner.x + obstacle.x
 		var world_z: float = corner.z + obstacle.z
-		var distance: float = _clearing.distance_to_footprint(world_x, world_z)
+		var distance: float = _clearing.distance_to_town(world_x, world_z)
 
 		intruding += int(distance < WildsClearing.FLORA_TREE_START)
 

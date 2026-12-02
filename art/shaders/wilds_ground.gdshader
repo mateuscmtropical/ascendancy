@@ -63,7 +63,15 @@ void fragment() {
 		discard;
 	}
 
+	float mountain_share = mountain_detail_share(camera_distance);
+
 	ALBEDO = wilds_ground_albedo(world_position, world_normal, COLOR, road_mask, camera_distance);
+
+	if (mountain_share > 0.0) {
+		vec3 relief = mountain_relief_normal(world_position, world_normal, mountain_share);
+
+		NORMAL = normalize((VIEW_MATRIX * vec4(relief, 0.0)).xyz);
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;
 }

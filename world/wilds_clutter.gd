@@ -98,7 +98,7 @@ static func is_town_tile(coords: Vector2i, clearing: WildsClearing) -> bool:
 	if clearing == null:
 		return false
 
-	return clearing.is_area_excluded(area, TOWN_MARGIN - clearing.blend_width)
+	return clearing.is_area_in_town(area, TOWN_MARGIN)
 
 
 ## Âncoras (árvores, pedras e arbustos) dentro do ladrilho ou na borda dele.
@@ -300,7 +300,7 @@ static func _is_excluded_by_clearing(world: Vector2, clearing: WildsClearing) ->
 	if clearing == null:
 		return false
 
-	if clearing.is_excluded(world.x, world.y, TOWN_MARGIN - clearing.blend_width):
+	if clearing.is_in_town(world.x, world.y, TOWN_MARGIN):
 		return true
 
 	return clearing.is_road(world.x, world.y, ROAD_MARGIN)

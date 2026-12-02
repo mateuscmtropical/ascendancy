@@ -46,6 +46,7 @@ func stop() -> void:
 	mount.is_airborne = false
 	mount.has_rider = false
 	mount.set_turbo(false)
+	mount.set_pace(1.0)
 	mount.play_animation(MulaSemCabeca.IDLE_ANIMATION)
 	mount = null
 	is_flying = false
@@ -212,6 +213,7 @@ func _apply_ride_stance(next_stance: PlayerController.Stance) -> void:
 
 	stance = next_stance
 	mount.play_animation(RideTuning.MULA_ANIMATION_BY_STANCE[next_stance])
+	mount.set_pace(RideTuning.HOVER_PACE if next_stance == PlayerController.Stance.HOVER else 1.0)
 	_model.play_animation(rider_animation)
 
 

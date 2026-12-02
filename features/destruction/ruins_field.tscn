@@ -1,69 +1,73 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://features/destruction/block_ruin.gd" id="1_ruin"]
-[ext_resource type="Script" path="res://features/destruction/wooden_crate.gd" id="2_crate"]
 [ext_resource type="Script" path="res://features/destruction/wooden_fence.gd" id="3_fence"]
 [ext_resource type="Script" path="res://features/destruction/fractured_building.gd" id="4_fractured"]
-[ext_resource type="PackedScene" path="res://art/destruction/cottage.gltf" id="5_cottage"]
+[ext_resource type="Script" path="res://features/destruction/grassy_hill.gd" id="5_hill"]
 [ext_resource type="PackedScene" path="res://art/destruction/field_wall.gltf" id="6_wall"]
 [ext_resource type="PackedScene" path="res://art/destruction/sliced_hill.gltf" id="7_hill"]
+[ext_resource type="PackedScene" path="res://art/destruction/cottage_ruin.gltf" id="8_cottage_ruin"]
+[ext_resource type="PackedScene" path="res://art/destruction/stone_ruin.gltf" id="9_stone_ruin"]
 
 [node name="RuinsField" type="Node3D"]
-
-[node name="Temple" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8)
-script = ExtResource("1_ruin")
-
-[node name="Gate" type="Node3D" parent="."]
-transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -12, 0, 5)
-script = ExtResource("1_ruin")
-plan = 1
-
-[node name="Crates" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 5)
-
-[node name="Crate1" type="Node3D" parent="Crates"]
-script = ExtResource("2_crate")
-
-[node name="Crate2" type="Node3D" parent="Crates"]
-transform = Transform3D(0.985, 0, -0.174, 0, 1, 0, 0.174, 0, 0.985, 1.05, 0, 0.1)
-script = ExtResource("2_crate")
-
-[node name="Crate3" type="Node3D" parent="Crates"]
-transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0.4, 0, 1.15)
-script = ExtResource("2_crate")
-
-[node name="Crate4" type="Node3D" parent="Crates"]
-transform = Transform3D(0.996, 0, 0.087, 0, 1, 0, -0.087, 0, 0.996, 0.05, 0.905, 0.02)
-script = ExtResource("2_crate")
-
-[node name="Crate5" type="Node3D" parent="Crates"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -1.4)
-script = ExtResource("2_crate")
-
-[node name="Fence" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 12)
-script = ExtResource("3_fence")
-bays = 5
-
-[node name="FenceSide" type="Node3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6, 0, 12)
-script = ExtResource("3_fence")
-bays = 2
-
-[node name="Cottage" type="Node3D" parent="."]
-transform = Transform3D(0.94, 0, -0.342, 0, 1, 0, 0.342, 0, 0.94, 13, 0, -6)
-script = ExtResource("4_fractured")
-model = ExtResource("5_cottage")
 
 [node name="FieldWall" type="Node3D" parent="."]
 transform = Transform3D(0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, 0.5, -13, 0, -5)
 script = ExtResource("4_fractured")
 model = ExtResource("6_wall")
 
+[node name="CottageRuin" type="Node3D" parent="."]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, -24, 0, -8)
+script = ExtResource("4_fractured")
+model = ExtResource("8_cottage_ruin")
+
+[node name="StoneRuin" type="Node3D" parent="."]
+transform = Transform3D(-0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, -0.99027, -33, 0, 11)
+script = ExtResource("4_fractured")
+model = ExtResource("9_stone_ruin")
+
+[node name="StoneRuinEast" type="Node3D" parent="."]
+transform = Transform3D(0.37461, 0, -0.92718, 0, 1, 0, 0.92718, 0, 0.37461, 20, 0, 13)
+script = ExtResource("4_fractured")
+model = ExtResource("9_stone_ruin")
+
+[node name="LaneWallNorth" type="Node3D" parent="."]
+transform = Transform3D(0.99452, 0, 0.10453, 0, 1, 0, -0.10453, 0, 0.99452, -34.5, 0, -5.5)
+script = ExtResource("4_fractured")
+model = ExtResource("6_wall")
+
+[node name="LaneWallSouth" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, -0.13917, 0, 1, 0, 0.13917, 0, 0.99027, -23.5, 0, 8.5)
+script = ExtResource("4_fractured")
+model = ExtResource("6_wall")
+
+[node name="YardWall" type="Node3D" parent="."]
+transform = Transform3D(0.0349, 0, 0.99939, 0, 1, 0, -0.99939, 0, 0.0349, -30.5, 0, -14)
+script = ExtResource("4_fractured")
+model = ExtResource("6_wall")
+
+[node name="EastWall" type="Node3D" parent="."]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, 17, 0, 5)
+script = ExtResource("4_fractured")
+model = ExtResource("6_wall")
+
+[node name="LaneFence" type="Node3D" parent="."]
+transform = Transform3D(0.99756, 0, 0.06976, 0, 1, 0, -0.06976, 0, 0.99756, -44, 0, -4)
+script = ExtResource("3_fence")
+bays = 3
+
+[node name="YardFence" type="Node3D" parent="."]
+transform = Transform3D(0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, 0.99452, -27.5, 0, 18.5)
+script = ExtResource("3_fence")
+bays = 4
+
+[node name="EastFence" type="Node3D" parent="."]
+transform = Transform3D(0.90631, 0, 0.42262, 0, 1, 0, -0.42262, 0, 0.90631, 24, 0, 20)
+script = ExtResource("3_fence")
+bays = 2
+
 [node name="SlicedHill" type="Node3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -18)
-script = ExtResource("4_fractured")
+script = ExtResource("5_hill")
 model = ExtResource("7_hill")
 linked_sections = PackedStringArray()
 sliced_sections = PackedStringArray("Hill")

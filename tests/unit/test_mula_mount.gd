@@ -72,6 +72,33 @@ func test_two_jump_taps_take_the_mula_into_the_air() -> void:
 	assert_true(_mula.is_airborne)
 
 
+func test_hovering_mula_keeps_galloping_in_the_air() -> void:
+	var gait: AnimationPlayer = _mula.find_child("AnimationPlayer", true, false)
+
+	await _fly_up()
+
+	assert_true(_mula.is_airborne)
+	assert_eq(gait.current_animation, String(MulaSemCabeca.RUN_ANIMATION), "legs never stand still")
+	assert_lt(gait.speed_scale, 1.0, "slower than a real gallop")
+
+
+func test_mula_left_in_the_air_gallops_down_to_the_ground() -> void:
+	var gait: AnimationPlayer = _mula.find_child("AnimationPlayer", true, false)
+
+	await _fly_up()
+	_mount.toggle_ride(_player)
+	await wait_physics_frames(2)
+
+	assert_gt(_mula.global_position.y, 1.0, "still up there")
+	assert_eq(gait.current_animation, String(MulaSemCabeca.RUN_ANIMATION), "not frozen in the air")
+	assert_almost_eq(gait.speed_scale, 1.0, 0.01)
+
+	await wait_physics_frames(90)
+
+	assert_almost_eq(_mula.global_position.y, 0.0, 0.1, "landed")
+	assert_eq(gait.current_animation, String(MulaSemCabeca.IDLE_ANIMATION))
+
+
 func test_two_sprint_taps_fire_the_turbo() -> void:
 	var start: Vector3
 
@@ -148,6 +175,17 @@ func test_dismount_leaves_the_mula_and_frees_the_player() -> void:
 	assert_false(_player.is_riding())
 	assert_false(_mount.is_ridden())
 	assert_gt(_player.global_position.distance_to(_mula.global_position), 1.0, "stepped off")
+
+
+## Monta, levanta voo com dois toques no pulo e fica pairando.
+func _fly_up() -> void:
+	_mount.toggle_ride(_player)
+	await wait_physics_frames(2)
+	await _tap(&"jump")
+	Input.action_press(&"jump")
+	await wait_physics_frames(40)
+	Input.action_release(&"jump")
+	await wait_physics_frames(10)
 
 
 func _tap(action: StringName) -> void:

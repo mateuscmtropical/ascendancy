@@ -1,9 +1,9 @@
 class_name WildsTownEdge
 extends RefCounted
-## Onde o estrago do mundo gerado para: a pegada das cenas fixas (cidade, lavouras e campo de
-## ruínas do hub, footprint_rects da WildsClearing). Lá dentro o chão de cratera não aparece, não
-## pega fogo nem afunda a colisão, e a cratera encolhe para a borda dela não chegar. Sem clareira
-## (null), nada é cena fixa.
+## Onde o estrago do mundo gerado para: a pegada das cenas fixas (cidade e lavouras do hub,
+## footprint_rects da WildsClearing; o campo aberto não conta). Lá dentro o chão de cratera não
+## aparece, não pega fogo nem afunda a colisão, e a cratera encolhe para a borda dela não chegar.
+## Sem clareira (null), nada é cena fixa.
 
 ## Tamanho do vetor town_rects nos shaders do chão (wilds_ground e wilds_scar).
 const SHADER_RECTS: int = 4
@@ -11,7 +11,7 @@ const SHADER_RECTS: int = 4
 
 ## O ponto (x, z do mundo) cai na pegada?
 static func contains(town: WildsClearing, point: Vector2) -> bool:
-	return town != null and town.distance_to_footprint(point.x, point.y) <= 0.0
+	return town != null and town.distance_to_town(point.x, point.y) <= 0.0
 
 
 ## A área encosta na pegada?
@@ -29,7 +29,7 @@ static func fit_crater(town: WildsClearing, center: Vector3, radius: float) -> f
 	if town == null:
 		return radius
 
-	return minf(radius, town.distance_to_footprint(center.x, center.z) / BlastGround.RIM_REACH)
+	return minf(radius, town.distance_to_town(center.x, center.z) / BlastGround.RIM_REACH)
 
 
 ## A pegada no formato dos shaders (x mínimo, z mínimo, x máximo, z máximo), SHADER_RECTS

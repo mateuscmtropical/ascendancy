@@ -339,14 +339,11 @@ func _build_tile(coords: Vector2i, is_near: bool) -> bool:
 func _is_town_tile(corner: Vector2) -> bool:
 	var area: Rect2 = Rect2(corner, Vector2.ONE * TILE_SIZE)
 
-	return clearing != null and clearing.is_area_excluded(area, TOWN_MARGIN - clearing.blend_width)
+	return clearing != null and clearing.is_area_in_town(area, TOWN_MARGIN)
 
 
 func _is_town_ground(point: Vector2) -> bool:
-	return (
-		clearing != null
-		and clearing.is_excluded(point.x, point.y, TOWN_MARGIN - clearing.blend_width)
-	)
+	return clearing != null and clearing.is_in_town(point.x, point.y, TOWN_MARGIN)
 
 
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.

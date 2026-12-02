@@ -61,7 +61,7 @@ func _prepare_section(section: Node3D) -> void:
 
 		pieces.append(piece)
 
-	if section_name in linked_sections:
+	if section_name in linked_sections or section_name in sliced_sections:
 		for piece in pieces:
 			piece.linked_pieces = pieces
 
@@ -82,6 +82,7 @@ func _on_piece_broke_free(
 func _on_piece_sliced(
 	piece: BreakablePiece,
 	_upper: BreakablePiece,
+	_plane: Plane,
 	whole: MeshInstance3D,
 	pieces: Array[BreakablePiece]
 ) -> void:
