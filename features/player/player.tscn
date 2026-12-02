@@ -19,6 +19,9 @@
 [ext_resource type="Script" path="res://features/combat/spell_grade.gd" id="16_spell_grade"]
 [ext_resource type="Script" path="res://features/combat/impact_frame.gd" id="17_impact_frame"]
 
+[ext_resource type="Script" path="res://features/combat/cleave_drawing.gd" id="18_cleave_drawing"]
+[ext_resource type="Script" path="res://features/combat/cleave_frame.gd" id="19_cleave_frame"]
+
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
 
@@ -138,6 +141,16 @@ explosion_spell = NodePath("../ExplosionSpell")
 layer = 4
 script = ExtResource("17_impact_frame")
 explosion_spell = NodePath("../ExplosionSpell")
+
+[node name="CleaveDrawing" type="CanvasLayer" parent="." node_paths=PackedStringArray("cleave_spell")]
+layer = 3
+script = ExtResource("18_cleave_drawing")
+cleave_spell = NodePath("../CleaveSpell")
+
+[node name="CleaveFrame" type="CanvasLayer" parent="." node_paths=PackedStringArray("cleave_spell")]
+layer = 4
+script = ExtResource("19_cleave_frame")
+cleave_spell = NodePath("../CleaveSpell")
 
 [node name="GrassPusher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("15_grass_pusher")

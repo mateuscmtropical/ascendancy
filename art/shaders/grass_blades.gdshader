@@ -110,19 +110,22 @@ float petal_profile(float theta, float kind, float is_bud) {
 }
 
 
-// 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE).
+// 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE). As pontas da faixa são retas:
+// a lâmina larga não corta a grama atrás de quem a soltou.
 float cut_share(vec2 point) {
 	float share = 0.0;
 
 	for (int index = 0; index < min(cut_count, MAX_CUTS); index++) {
 		vec2 start = cut_lines[index].xy;
 		vec2 line = cut_lines[index].zw - start;
-		float along = clamp(dot(point - start, line) / max(dot(line, line), 0.0001), 0.0, 1.0);
-		float distance_to_line = length(point - start - line * along);
+		float reach = max(length(line), 0.001);
+		vec2 heading = line / reach;
+		float along = dot(point - start, heading);
+		float across = abs(dot(point - start, vec2(-heading.y, heading.x)));
+		float past_ends = max(-along, along - reach);
+		float beside = smoothstep(cut_half_widths[index] - CUT_EDGE, cut_half_widths[index], across);
 
-		share = max(share, 1.0 - smoothstep(
-			cut_half_widths[index] - CUT_EDGE, cut_half_widths[index], distance_to_line
-		));
+		share = max(share, (1.0 - beside) * (1.0 - smoothstep(0.0, CUT_EDGE, past_ends)));
 	}
 
 	return share;

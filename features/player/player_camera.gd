@@ -135,10 +135,11 @@ func get_look_basis() -> Basis:
 
 ## Ponto do mundo no meio da tela, onde as magias miradas vão: o raio do centro da câmera, contado
 ## da altura do corpo para a frente (o que fica entre a câmera e o jogador não conta), ou o ponto a
-## AIM_RANGE se não bater em nada.
-func aim_point() -> Vector3:
+## AIM_RANGE se não bater em nada. offset desvia o raio do meio, em alturas de tela.
+func aim_point(offset: Vector2 = Vector2.ZERO) -> Vector3:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var origin: Vector3 = _camera.global_position
-	var direction: Vector3 = -_camera.global_basis.z
+	var direction: Vector3 = _camera.project_ray_normal(screen / 2.0 + offset * screen.y)
 	var skipped: float = maxf((global_position - origin).dot(direction), 0.0)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 

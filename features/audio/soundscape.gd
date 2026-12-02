@@ -65,6 +65,7 @@ var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
 ## Segundos até o acorde (entra junto com a volta da música depois do estrondo); negativo, nenhum.
 var _stinger_left: float = -1.0
 var _hearing: ExplosionHearing = ExplosionHearing.new()
+var _cleave_hearing: CleaveHearing = CleaveHearing.new()
 
 
 func _ready() -> void:
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_stinger_player.stream = stinger
 	add_child(_stinger_player)
 	add_child(_hearing)
+	add_child(_cleave_hearing)
 	_play_music(music_by_mood.get(mood))
 
 
@@ -151,6 +153,9 @@ func listen_to_spells(caster: SpellCaster) -> void:
 	if caster.explosion_spell != null:
 		caster.explosion_spell.blasted.connect(_on_explosion_blasted)
 		_hearing.listen_to(caster.explosion_spell)
+
+	if caster.cleave_spell != null:
+		_cleave_hearing.listen_to(caster.cleave_spell)
 
 
 ## Quem cuida do silêncio e do abafado da explosão.

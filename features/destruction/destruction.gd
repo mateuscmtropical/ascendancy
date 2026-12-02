@@ -309,7 +309,7 @@ static func _reach_shape(impact: Impact) -> Shape3D:
 ## laje do corte largo também: x de lado, y ao longo, z para cima).
 static func _reach_transform(impact: Impact) -> Transform3D:
 	var center: Vector3 = impact.origin + impact.direction * impact.length / 2.0
-	var side: Vector3 = impact.direction.cross(Vector3.UP)
+	var side: Vector3 = impact.side_axis()
 	var basis: Basis
 
 	if impact.length <= 0.0:

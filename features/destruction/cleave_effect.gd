@@ -8,8 +8,9 @@ extends Node3D
 ## na superfície (decal) que some devagar, e um tranco nas câmeras do tamanho da energia. Nada
 ## fica deitado ao longo do rumo: visto de trás, encurtaria num espeto. Largura, brilho e duração
 ## crescem com a energia (a mesma escala logarítmica 300..3000 de ExplosionEffect).
-## Só visual: a quebra é o Impact de quem chama. O nó precisa estar na árvore antes de play e se
-## apaga sozinho no fim.
+## Com o golpe inclinado (Impact.roll) a lâmina, as faíscas e o risco inclinam junto; a poeira segue
+## no chão. Só visual: a quebra é o Impact de quem chama. O nó precisa estar na árvore antes de
+## play e se apaga sozinho no fim.
 
 ## Metros por segundo da lâmina: 25 m em meio segundo, devagar o bastante para se ver passar.
 const SLASH_SPEED: float = 50.0
@@ -86,15 +87,20 @@ static func hit_shake_energy(energy: float) -> float:
 	return energy * HIT_SHAKE_SHARE
 
 
-## Solta o corte de origin ao longo de direction (deitada, não vertical) por length metros.
-func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> void:
+## Solta a lâmina de impact: da saída dela ao longo do rumo (deitado, não vertical) até o fim.
+func play(impact: Impact) -> void:
+	var origin: Vector3 = impact.origin
+	var direction: Vector3 = impact.direction
+	var length: float = impact.length
+	var energy: float = impact.energy
 	var strength: float = ExplosionEffect.strength_of(energy)
 	var travel_seconds: float = length / SLASH_SPEED
-	var width: float = width_of(energy)
+	var width: float = impact.half_width * 2.0
 	var glow: float = lerpf(WEAK_GLOW, STRONG_GLOW, strength)
 	var thickness: float = lerpf(WEAK_LINE_THICKNESS, STRONG_LINE_THICKNESS, strength)
 	var sparkle_process: ParticleProcessMaterial = _sparkles.process_material
-	var side: Vector3 = direction.cross(Vector3.UP).normalized()
+	var side: Vector3 = impact.side_axis()
+	var up: Vector3 = impact.blade_plane().normal
 	var tween: Tween
 
 	if _has_played:
@@ -104,7 +110,7 @@ func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> 
 	_energy = energy
 	_linger_seconds = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
 	_scar_basis = Basis(side, -direction, side.cross(-direction))
-	look_at_from_position(origin, origin + direction)
+	look_at_from_position(origin, origin + direction, up)
 	visible = true
 
 	_slash.scale = Vector3.ONE * width
@@ -114,7 +120,7 @@ func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> 
 	sparkle_process.emission_box_extents = Vector3(
 		width * SPARKLE_SPREAD_SHARE, SPARKLE_HEIGHT, SPARKLE_DEPTH
 	)
-	_lay_dust_on_ground(origin)
+	_lay_dust_on_ground(origin, direction)
 	_set_glow(glow)
 	_dust.amount_ratio = lerpf(WEAK_DUST_RATIO, 1.0, strength)
 	_dust.emitting = true
@@ -123,7 +129,7 @@ func play(origin: Vector3, direction: Vector3, length: float, energy: float) -> 
 
 	tween = create_tween()
 	tween.set_parallel(true)
-	_burst_where_it_crosses(tween, origin, direction, length)
+	_burst_where_it_crosses(tween, origin + up * HIT_PROBE_LIFT, direction, length)
 	tween.tween_method(_set_parameter.bind(_flash, &"strength"), 1.0, 0.0, FLASH_SECONDS)
 	tween.tween_property(_light, "light_energy", 0.0, FLASH_SECONDS * 2.0)
 	tween.tween_property(_slash, "position:z", -length, travel_seconds)
@@ -145,24 +151,27 @@ func _end_slash() -> void:
 	_sparkles.emitting = false
 
 
-## A poeira do caminho desce para o chão que houver debaixo da saída do corte.
-func _lay_dust_on_ground(origin: Vector3) -> void:
+## A poeira do caminho fica em pé e desce para o chão que houver debaixo da saída do corte.
+func _lay_dust_on_ground(origin: Vector3, direction: Vector3) -> void:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		origin, origin + Vector3.DOWN * GROUND_PROBE, Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
+	var at: Vector3 = origin
+
 	if not hit.is_empty():
-		_dust.position.y = hit.position.y - origin.y + DUST_ABOVE_GROUND
+		at = hit.position + Vector3.UP * DUST_ABOVE_GROUND
+
+	_dust.global_transform = Transform3D(Basis.looking_at(direction), at)
 
 
 ## Marca um estouro e um risco de luz em cada superfície que a linha do corte cruza, para o
 ## instante em que a lâmina chega lá.
 func _burst_where_it_crosses(
-	tween: Tween, origin: Vector3, direction: Vector3, length: float
+	tween: Tween, start: Vector3, direction: Vector3, length: float
 ) -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var start: Vector3 = origin + Vector3.UP * HIT_PROBE_LIFT
 	var end: Vector3 = start + direction * length
 	var travelled: float = 0.0
 

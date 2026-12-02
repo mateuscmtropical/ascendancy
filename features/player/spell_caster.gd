@@ -24,8 +24,8 @@ const RELEASE_FACE_SECONDS: float = 0.45
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
-## O estrondo da explosão cheia segura o mundo um instante (alguns quadros quase parado). Vale para
-## o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
+## A explosão cheia e o corte riscado seguram o mundo um instante (alguns quadros quase parado).
+## Vale para o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
 const HIT_STOP_SECONDS: float = 0.08
 const HIT_STOP_TIME_SCALE: float = 0.05
 ## Clipes de cada magia, quanto duram a carga e o gesto de soltar e em que instante do gesto o
@@ -86,6 +86,7 @@ func _ready() -> void:
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
 	explosion_spell.blasted.connect(_on_explosion_blasted)
+	cleave_spell.slashed.connect(_on_cleave_slashed)
 
 
 func _physics_process(delta: float) -> void:
@@ -113,6 +114,11 @@ func _exit_tree() -> void:
 
 func is_casting() -> bool:
 	return _phase != Phase.IDLE
+
+
+## O ponto da tela por onde a mira passa, em alturas de tela a partir do meio: o do risco do corte.
+func aim_offset() -> Vector2:
+	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
 
 
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão.
@@ -174,12 +180,23 @@ func _strike() -> void:
 
 
 func _on_explosion_blasted(impact: Impact) -> void:
-	if impact.energy < ExplosionSpell.MAX_BOOM_ENERGY or not is_nan(_time_scale_before_stop):
+	if impact.energy >= ExplosionSpell.MAX_BOOM_ENERGY:
+		_stop_the_world(HIT_STOP_SECONDS)
+
+
+## O mundo fica parado enquanto o quadro de impacto do corte cobre a tela: a lâmina corre depois.
+func _on_cleave_slashed(blade: Impact) -> void:
+	if cleave_spell.is_decisive(blade.energy):
+		_stop_the_world(ImpactFrame.A_SECONDS + ImpactFrame.B_SECONDS)
+
+
+func _stop_the_world(seconds: float) -> void:
+	if not is_nan(_time_scale_before_stop):
 		return
 
 	_time_scale_before_stop = Engine.time_scale
 	Engine.time_scale = HIT_STOP_TIME_SCALE
-	await get_tree().create_timer(HIT_STOP_SECONDS, true, false, true).timeout
+	await get_tree().create_timer(seconds, true, false, true).timeout
 
 	if not is_nan(_time_scale_before_stop):
 		Engine.time_scale = _time_scale_before_stop
