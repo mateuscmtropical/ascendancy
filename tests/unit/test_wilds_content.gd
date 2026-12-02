@@ -136,21 +136,25 @@ func test_content_draws_each_species_and_shadows_can_turn_off() -> void:
 	var chunk: WildsChunk = _richest_chunk()
 	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
 	var instances: Array[Node] = content.find_children("*", "MultiMeshInstance3D", false, false)
+	var shadow_only: Array[Node] = instances.filter(_is_shadow_only)
+	var shown: Array[Node] = instances.filter(
+		func(instance: Node) -> bool: return not _is_shadow_only(instance)
+	)
 	var drawn: int = 0
 	var unbounded: int = 0
-	var ground_reach: float = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.GROUND]
 
-	for instance: MultiMeshInstance3D in instances:
+	for instance: MultiMeshInstance3D in shown:
 		drawn += instance.multimesh.instance_count
 		unbounded += int(instance.visibility_range_end <= 0.0)
 
-	assert_eq(_shadowless_reach(instances), ground_reach, "o chão não faz sombra e some cedo")
-	content.set_shadowed(false)
+	assert_gt(shadow_only.size(), 0, "a copa faz sombra pela malha rala")
 	assert_eq(
-		_shadowless_reach(instances),
-		WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.TREE],
-		"sem sombra ligada, nada faz sombra"
+		shadow_only.size() + shown.filter(_casts_shadow).size(),
+		shown.filter(_is_tall).size(),
+		"toda planta alta faz sombra uma vez só, e o chão nenhuma"
 	)
+	content.set_shadowed(false)
+	assert_eq(instances.filter(_is_visible_caster).size(), 0, "sem sombra ligada, nada faz sombra")
 
 	assert_eq(drawn, _count_drawn_parts(chunk))
 	assert_eq(unbounded, 0, "todo grupo some com a distância")
@@ -312,15 +316,22 @@ func _count_drawn_parts(chunk: WildsChunk) -> int:
 	return drawn
 
 
-## Maior alcance entre os grupos sem sombra (o chão).
-func _shadowless_reach(instances: Array[Node]) -> float:
-	var reach: float = 0.0
+func _is_shadow_only(instance: MultiMeshInstance3D) -> bool:
+	return instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
-	for instance: MultiMeshInstance3D in instances:
-		if instance.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			reach = maxf(reach, instance.visibility_range_end)
 
-	return reach
+func _casts_shadow(instance: MultiMeshInstance3D) -> bool:
+	return instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _is_visible_caster(instance: MultiMeshInstance3D) -> bool:
+	return instance.visible and _casts_shadow(instance)
+
+
+func _is_tall(instance: MultiMeshInstance3D) -> bool:
+	var ground_reach: float = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.GROUND]
+
+	return instance.visibility_range_end > ground_reach
 
 
 ## A marca de cada fruta tem de ser igual às plantas da espécie que a dá, sem sobra.

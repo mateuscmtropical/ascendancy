@@ -170,6 +170,53 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	assert_gt(ground.burn_at(aside), FireGrid.FUEL_BURN_LIMIT, "burnt grass left around the crater")
 
 
+## Cavar, queimar e quebrar o cenário no mesmo quadro travava a tela quase 0,3 s.
+func test_the_crater_is_spread_over_several_frames_after_the_blast() -> void:
+	var spell: ExplosionSpell = _spell()
+	var ground: BlastGround = BlastGround.new()
+	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
+	var shapes: Dictionary[int, bool] = {}
+
+	ground.add_to_group(&"blast_ground")
+	ground.size = target.z + 12.0
+	ground.vertices_per_meter = 2
+	ground.position.z = ground.size / 2.0
+	_stage.add_child(ground)
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS / 2.0
+	spell.release()
+	await wait_for_signal(spell.blasted, ExplosionSpell.HUSH_SECONDS + 1.0)
+
+	for frame in ExplosionSpell.GROUND_SLICES * 4:
+		shapes[hash(ground._heights)] = true
+		await get_tree().process_frame
+
+	# O sinal pode chegar um ou dois quadros depois da primeira faixa.
+	assert_gt(shapes.size(), ExplosionSpell.GROUND_SLICES - 2, "one slice a frame, not all at once")
+	assert_lt(ground.height_at(target), -0.5)
+
+
+func test_a_crater_dug_in_slices_is_the_same_as_one_dug_at_once() -> void:
+	var whole: BlastGround = BlastGround.new()
+	var sliced: BlastGround = BlastGround.new()
+	var slices: int = ExplosionSpell.GROUND_SLICES
+
+	_stage.add_child(whole)
+	_stage.add_child(sliced)
+	whole.dig_crater(Vector3.ZERO, 8.0, 3.0)
+	whole.scorch(Vector3.ZERO, 12.0, 1.0)
+
+	for slice in slices:
+		sliced.dig_crater(Vector3.ZERO, 8.0, 3.0, Vector2i(slice, slices))
+
+	for slice in slices:
+		sliced.scorch(Vector3.ZERO, 12.0, 1.0, Vector2i(slice, slices))
+
+	assert_true(sliced._heights == whole._heights, "same shape")
+	assert_true(sliced._mask == whole._mask, "same burn")
+
+
 func test_a_full_blast_leaves_the_ground_around_the_caster_unburnt() -> void:
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()

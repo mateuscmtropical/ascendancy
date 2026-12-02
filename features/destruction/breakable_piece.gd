@@ -64,6 +64,7 @@ var linked_pieces: Array[BreakablePiece] = []
 var is_sliceable: bool = false
 
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+var _surfaces: MeshSurfaces
 var _knocks_left: int = KNOCKS_PER_PIECE
 var _is_fading: bool = false
 var _scorch: float = 0.0
@@ -105,14 +106,19 @@ static func make_box(
 
 ## Peça de um modelo pré-fraturado: a malha vira filha do corpo, no mesmo lugar, e a colisão é o
 ## casco convexo dela (os pedaços do corte de Voronoi já são convexos).
+## known: cópia na CPU das superfícies da malha, se já existe (metade de um corte).
 static func make_from_mesh(
-	view: MeshInstance3D, piece_substance: Destruction.Substance, firmness: float = 1.0
+	view: MeshInstance3D,
+	piece_substance: Destruction.Substance,
+	firmness: float = 1.0,
+	known: MeshSurfaces = null
 ) -> BreakablePiece:
 	var piece: BreakablePiece = BreakablePiece.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var bounds: AABB = view.mesh.get_aabb()
 
 	collision.shape = _shrunk_hull(view.mesh, bounds.get_center())
+	piece._surfaces = known
 	piece.transform = view.transform
 	piece.substance = piece_substance
 	piece.toughness = firmness
@@ -447,10 +453,20 @@ func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
 	return true
 
 
+## Cópia na CPU das superfícies da malha desta peça (lida da placa só na primeira vez).
+func surfaces() -> MeshSurfaces:
+	if _surfaces == null:
+		_surfaces = MeshSurfaces.read((get_child(1) as MeshInstance3D).mesh)
+
+	return _surfaces
+
+
 ## Malha, casco e massa novos (a parte que ficou depois de um corte).
-func take_shape(mesh: ArrayMesh) -> void:
+func take_shape(shape_surfaces: MeshSurfaces) -> void:
+	var mesh: ArrayMesh = shape_surfaces.to_mesh()
 	var bounds: AABB = mesh.get_aabb()
 
+	_surfaces = shape_surfaces
 	(get_child(1) as MeshInstance3D).mesh = mesh
 	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(mesh, bounds.get_center())
 	mass = _mass_of(bounds)

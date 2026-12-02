@@ -17,21 +17,37 @@ const ABOVE: int = 1
 ## Devolve [malha de baixo, malha de cima] (o "cima" é o lado para onde a normal do plano
 ## aponta), ou [] se o plano não atravessa a peça com folga dos dois lados.
 static func split(mesh: Mesh, plane: Plane, cap_material: Material) -> Array[ArrayMesh]:
+	var halves: Array[MeshSurfaces] = split_surfaces(MeshSurfaces.read(mesh), plane, cap_material)
+
+	if halves.is_empty():
+		return []
+
+	return [halves[BELOW].to_mesh(), halves[ABOVE].to_mesh()]
+
+
+## O mesmo corte sobre a cópia na CPU das superfícies (sem ler a malha da placa).
+static func split_surfaces(
+	source: MeshSurfaces, plane: Plane, cap_material: Material
+) -> Array[MeshSurfaces]:
 	var builders: Array[Array] = [[], []]
 	var cap_points: PackedVector3Array = PackedVector3Array()
-	var reach: Vector2 = _reach_on_both_sides(mesh, plane)
-	var winding: float = _winding_of(mesh)
+	var reach: Vector2 = _reach_on_both_sides(source.positions(), plane)
+	var winding: float = _winding_of(source.arrays[0])
+	var below: MeshSurfaces
+	var above: MeshSurfaces
 
 	if reach.x < MIN_SLIVER or reach.y < MIN_SLIVER:
 		return []
 
-	for surface in mesh.get_surface_count():
-		_split_surface(mesh, surface, plane, builders, cap_points)
+	for surface in source.arrays.size():
+		_split_surface(source.arrays[surface], plane, builders, cap_points)
 
-	return [
-		_finish(builders[BELOW], cap_points, plane, plane.normal, winding, cap_material),
-		_finish(builders[ABOVE], cap_points, plane, -plane.normal, winding, cap_material),
-	]
+	below = _finish(builders[BELOW], source.materials)
+	above = _finish(builders[ABOVE], source.materials)
+	below.add(_cap(cap_points, plane, plane.normal, winding).commit_to_arrays(), cap_material)
+	above.add(_cap(cap_points, plane, -plane.normal, winding).commit_to_arrays(), cap_material)
+
+	return [below, above]
 
 
 ## Parte a peça no plano horizontal da altura height: ela fica com a parte de baixo (congelada no
@@ -40,18 +56,22 @@ static func split(mesh: Mesh, plane: Plane, cap_material: Material) -> Array[Arr
 static func split_piece(piece: BreakablePiece, height: float) -> BreakablePiece:
 	var view: MeshInstance3D = piece.get_child(1)
 	var local_plane: Plane = piece.global_transform.affine_inverse() * Plane(Vector3.UP, height)
-	var halves: Array[ArrayMesh] = split(view.mesh, local_plane, wound_material(view.mesh))
+	var halves: Array[MeshSurfaces] = split_surfaces(
+		piece.surfaces(), local_plane, wound_material(view.mesh)
+	)
 	var upper_view: MeshInstance3D = MeshInstance3D.new()
 	var upper: BreakablePiece
 
 	if halves.is_empty():
 		return null
 
-	upper_view.mesh = halves[ABOVE]
+	upper_view.mesh = halves[ABOVE].to_mesh()
 	upper_view.visibility_range_end = view.visibility_range_end
 	upper_view.transform = piece.transform
 	piece.get_parent().add_child(upper_view)
-	upper = BreakablePiece.make_from_mesh(upper_view, piece.substance, piece.toughness)
+	upper = BreakablePiece.make_from_mesh(
+		upper_view, piece.substance, piece.toughness, halves[ABOVE]
+	)
 	upper.is_sliceable = true
 	piece.get_parent().add_child(upper)
 	piece.take_shape(halves[BELOW])
@@ -74,10 +94,10 @@ static func wound_material(mesh: Mesh) -> Material:
 
 
 ## Quanto a peça passa do plano para baixo (x) e para cima (y).
-static func _reach_on_both_sides(mesh: Mesh, plane: Plane) -> Vector2:
+static func _reach_on_both_sides(points: PackedVector3Array, plane: Plane) -> Vector2:
 	var reach: Vector2 = Vector2.ZERO
 
-	for point in mesh.get_faces():
+	for point in points:
 		var distance: float = plane.distance_to(point)
 
 		reach = Vector2(maxf(reach.x, -distance), maxf(reach.y, distance))
@@ -87,8 +107,7 @@ static func _reach_on_both_sides(mesh: Mesh, plane: Plane) -> Vector2:
 
 ## +1 se a ordem dos vértices de um triângulo, pela regra da mão direita, concorda com a normal
 ## guardada; -1 se é o contrário. A tampa segue a mesma convenção da malha.
-static func _winding_of(mesh: Mesh) -> float:
-	var arrays: Array = mesh.surface_get_arrays(0)
+static func _winding_of(arrays: Array) -> float:
 	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var triangle: PackedInt32Array = _triangle_indices(arrays, 0)
@@ -100,11 +119,10 @@ static func _winding_of(mesh: Mesh) -> float:
 
 
 static func _split_surface(
-	mesh: Mesh, surface: int, plane: Plane, builders: Array[Array], cap_points: PackedVector3Array
+	arrays: Array, plane: Plane, builders: Array[Array], cap_points: PackedVector3Array
 ) -> void:
-	var arrays: Array = mesh.surface_get_arrays(surface)
-	var tool_below: SurfaceTool = _new_tool(mesh.surface_get_material(surface))
-	var tool_above: SurfaceTool = _new_tool(mesh.surface_get_material(surface))
+	var tool_below: SurfaceTool = _new_tool()
+	var tool_above: SurfaceTool = _new_tool()
 	var count: int = _triangle_count(arrays)
 
 	for triangle in count:
@@ -117,11 +135,10 @@ static func _split_surface(
 	builders[ABOVE].append(tool_above)
 
 
-static func _new_tool(material: Material) -> SurfaceTool:
+static func _new_tool() -> SurfaceTool:
 	var tool: SurfaceTool = SurfaceTool.new()
 
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_material(material)
 
 	return tool
 
@@ -215,39 +232,25 @@ static func _add_vertex(tool: SurfaceTool, corner: Dictionary) -> void:
 	tool.add_vertex(corner.position)
 
 
-## Junta as superfícies de um lado e fecha a ferida com a tampa virada para outward.
-static func _finish(
-	tools: Array,
-	cap_points: PackedVector3Array,
-	plane: Plane,
-	outward: Vector3,
-	winding: float,
-	cap_material: Material
-) -> ArrayMesh:
-	var mesh: ArrayMesh = ArrayMesh.new()
-	var cap: SurfaceTool = _cap(cap_points, plane, outward, winding, cap_material)
+## Junta as superfícies recortadas de um lado, cada uma no material da de origem.
+static func _finish(tools: Array, materials: Array[Material]) -> MeshSurfaces:
+	var surfaces: MeshSurfaces = MeshSurfaces.new()
 
-	for tool in tools:
-		(tool as SurfaceTool).commit(mesh)
+	for surface in tools.size():
+		surfaces.add((tools[surface] as SurfaceTool).commit_to_arrays(), materials[surface])
 
-	cap.commit(mesh)
-
-	return mesh
+	return surfaces
 
 
 ## Tampa plana: o contorno convexo dos pontos do corte, em leque, com normal outward.
 static func _cap(
-	cap_points: PackedVector3Array,
-	plane: Plane,
-	outward: Vector3,
-	winding: float,
-	cap_material: Material
+	cap_points: PackedVector3Array, plane: Plane, outward: Vector3, winding: float
 ) -> SurfaceTool:
 	var u_axis: Vector3 = plane.normal.cross(Vector3.RIGHT)
 	var v_axis: Vector3
 	var flat: PackedVector2Array = PackedVector2Array()
 	var outline: PackedVector2Array
-	var tool: SurfaceTool = _new_tool(cap_material)
+	var tool: SurfaceTool = _new_tool()
 
 	if u_axis.length_squared() < 0.01:
 		u_axis = plane.normal.cross(Vector3.FORWARD)

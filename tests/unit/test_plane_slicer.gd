@@ -57,6 +57,49 @@ func test_a_slanted_cut_slices_slanted_and_the_same_way_every_time() -> void:
 	)
 
 
+func test_a_surface_wholly_on_one_side_is_left_out_of_the_other_part() -> void:
+	var two_tone: MeshSurfaces = MeshSurfaces.read(_box)
+	var hat: BoxMesh = BoxMesh.new()
+	var hat_arrays: Array
+	var hat_points: PackedVector3Array
+	var halves: Array[MeshSurfaces]
+
+	hat.size = Vector3(1.0, 0.2, 1.0)
+	hat_arrays = hat.get_mesh_arrays()
+	hat_points = hat_arrays[Mesh.ARRAY_VERTEX]
+	hat_arrays[Mesh.ARRAY_VERTEX] = Transform3D(Basis.IDENTITY, Vector3.UP * 0.8) * hat_points
+	two_tone.add(hat_arrays, StandardMaterial3D.new())
+	halves = PlaneSlicer.split_surfaces(two_tone, _flat_cut(), _cap_material)
+
+	assert_eq(halves[PlaneSlicer.BELOW].arrays.size(), 2, "the box and the cap, no empty hat")
+	assert_eq(halves[PlaneSlicer.ABOVE].arrays.size(), 3, "the box, the hat and the cap")
+	assert_gt(halves[PlaneSlicer.BELOW].positions().size(), 0)
+	assert_eq(halves[PlaneSlicer.BELOW].materials.back(), _cap_material)
+
+
+## Casco feito dos vértices crus da malha fazia o topo do morro rachar para os dois lados.
+func test_both_parts_of_a_cut_piece_collide_with_the_hull_the_engine_cleans() -> void:
+	var holder: Node3D = add_child_autofree(Node3D.new())
+	var view: MeshInstance3D = MeshInstance3D.new()
+	var lower: BreakablePiece
+	var upper: BreakablePiece
+
+	view.mesh = _box
+	holder.add_child(view)
+	lower = BreakablePiece.make_from_mesh(view, Destruction.Substance.STONE)
+	holder.add_child(lower)
+	upper = PlaneSlicer.split_piece(lower, CUT_HEIGHT)
+
+	assert_eq(_hull_points(lower), 8, "a cut box is still a box of 8 corners")
+	assert_eq(_hull_points(upper), 8)
+
+
+func _hull_points(piece: BreakablePiece) -> int:
+	var shape: ConvexPolygonShape3D = (piece.get_child(0) as CollisionShape3D).shape
+
+	return shape.points.size()
+
+
 func _flat_cut() -> Plane:
 	return Plane(Vector3.UP, CUT_HEIGHT)
 
