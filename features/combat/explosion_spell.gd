@@ -44,6 +44,8 @@ const BLAST_HEIGHT: float = 0.6
 const CRATER_SHARE: float = 0.75
 const CRATER_DEPTH_SHARE: float = 0.18
 const SCORCH_SHARE: float = 1.1
+## Em quantos quadros o quadrado de chão da vila é cavado, e em quantos é queimado.
+const GROUND_SLICES: int = 6
 const FIRE_SHARE: float = 1.25
 ## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
 const SOOT_SHARE: float = 1.15
@@ -251,53 +253,60 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 
 	effect.global_position = target
 	effect.play_blast(energy)
-	effect.burn_grass(
-		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
-	)
 	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
-	_scorch_pieces(target, fireball * SOOT_SHARE)
-
 	blasted.emit(impact)
+
+	# O resto do estrago espera: junto com o cenário quebrando, travava o quadro do estrondo.
+	await get_tree().physics_frame
+	effect.burn_grass(
+		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
+	)
+	_scorch_pieces(target, fireball * SOOT_SHARE)
 	_scar_grounds(target, fireball)
 
 
-## Cratera, queimado e fogo, um por quadro de tela: juntos com o estrago do cenário travavam o
-## quadro do estrondo, e nesses primeiros quadros o clarão cobre o chão.
+## Cratera e queimado de cada chão, e o fogo por cima deles depois. O chão do mundo gerado
+## (WildsScars) já tem uma fila que espalha o trabalho.
 func _scar_grounds(target: Vector3, fireball: float) -> void:
+	var crater: Vector2 = Vector2(fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
 	var tree: SceneTree = get_tree()
 
 	for ground in tree.get_nodes_in_group(&"blast_ground"):
-		await tree.process_frame
-		_dig_ground(ground, target, fireball)
-		await tree.process_frame
-		_scorch_ground(ground, target, fireball)
+		ground.keep_clear_of = self
+		ground.keep_clear_radius = CASTER_SAFE_RADIUS
+
+		if ground is BlastGround:
+			await _blast_in_slices(ground, target, crater, fireball * SCORCH_SHARE)
+		else:
+			ground.dig_crater(target, crater.x, crater.y)
+			ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
+
+		Destruction.release_unsupported(target, crater.x * BlastGround.RIM_REACH, self)
 
 	for fire in tree.get_nodes_in_group(&"fire_grid"):
 		await tree.process_frame
 		_ignite_grid(fire, target, fireball)
 
 
-func _dig_ground(ground: Node, target: Vector3, fireball: float) -> void:
-	if not is_inside_tree() or not is_instance_valid(ground):
-		return
+## Uma faixa do quadrado por quadro: a explosão cheia mexe nele todo, e num quadro só isso travava o
+## estrondo. O clarão cobre a demora.
+func _blast_in_slices(
+	ground: BlastGround, target: Vector3, crater: Vector2, scorch_radius: float
+) -> void:
+	var tree: SceneTree = get_tree()
 
-	ground.keep_clear_of = self
-	ground.keep_clear_radius = CASTER_SAFE_RADIUS
-	ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
-	Destruction.release_unsupported(target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self)
+	for slice in GROUND_SLICES:
+		await tree.process_frame
+		ground.dig_crater(target, crater.x, crater.y, Vector2i(slice, GROUND_SLICES))
 
-
-func _scorch_ground(ground: Node, target: Vector3, fireball: float) -> void:
-	if is_inside_tree() and is_instance_valid(ground):
-		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
+	for slice in GROUND_SLICES:
+		await tree.process_frame
+		ground.scorch(target, scorch_radius, 1.0, Vector2i(slice, GROUND_SLICES))
 
 
 func _ignite_grid(fire: Node, target: Vector3, fireball: float) -> void:
-	if not is_inside_tree() or not is_instance_valid(fire):
-		return
-
 	fire.keep_clear_of = self
 	fire.keep_clear_radius = CASTER_SAFE_RADIUS
 	fire.ignite(target, fireball * FIRE_SHARE)

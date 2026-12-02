@@ -116,11 +116,8 @@ static func make_from_mesh(
 	var piece: BreakablePiece = BreakablePiece.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var bounds: AABB = view.mesh.get_aabb()
-	var corners: PackedVector3Array = (
-		known.positions() if known else view.mesh.create_convex_shape(true, false).points
-	)
 
-	collision.shape = _shrunk_hull(corners, bounds.get_center())
+	collision.shape = _shrunk_hull(view.mesh, bounds.get_center())
 	piece._surfaces = known
 	piece.transform = view.transform
 	piece.substance = piece_substance
@@ -137,15 +134,14 @@ static func make_from_mesh(
 
 ## Casco convexo da malha com cada canto puxado HULL_SHRINK para o centro: pedaços cortados
 ## encostam exatamente no vizinho, e sem folga o atrito prende quem se solta (tábua no batente).
-static func _shrunk_hull(corners: PackedVector3Array, center: Vector3) -> ConvexPolygonShape3D:
-	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
-	var points: Dictionary[Vector3, bool] = {}
+static func _shrunk_hull(mesh: Mesh, center: Vector3) -> ConvexPolygonShape3D:
+	var hull: ConvexPolygonShape3D = mesh.create_convex_shape(true, false)
+	var points: PackedVector3Array = hull.points
 
-	# Cada canto aparece uma vez por face na malha; repetido, só pesaria na física.
-	for corner in corners:
-		points[corner.move_toward(center, HULL_SHRINK)] = true
+	for index in points.size():
+		points[index] = points[index].move_toward(center, HULL_SHRINK)
 
-	hull.points = PackedVector3Array(points.keys())
+	hull.points = points
 
 	return hull
 
@@ -472,9 +468,7 @@ func take_shape(shape_surfaces: MeshSurfaces) -> void:
 
 	_surfaces = shape_surfaces
 	(get_child(1) as MeshInstance3D).mesh = mesh
-	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(
-		shape_surfaces.positions(), bounds.get_center()
-	)
+	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(mesh, bounds.get_center())
 	mass = _mass_of(bounds)
 	set_bounds(bounds)
 
