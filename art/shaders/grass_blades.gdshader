@@ -187,91 +187,93 @@ void vertex() {
 	tint = 0.0;
 	tile_tint = vec3(1.0);
 
-	// Tufo fora do alcance, queimado ou parte de flor num tufo sem flor encolhe a zero cedo.
-	if (shown <= 0.001 || ((COLOR.r > 0.5 || COLOR.b > 0.5) && INSTANCE_CUSTOM.w < 0.01)) {
+	bool is_flower_part = COLOR.r > 0.5 || COLOR.b > 0.5;
+
+	// Tufo fora do alcance, queimado ou parte de flor num tufo sem flor encolhe a zero sem a conta
+	// toda (vertex() não aceita return).
+	if (shown <= 0.001 || (is_flower_part && INSTANCE_CUSTOM.w < 0.01)) {
 		VERTEX = vec3(0.0);
 		NORMAL = vec3(0.0, 1.0, 0.0);
-		return;
-	}
-
-	float ground_height = reads_ground ? textureLod(height_texture, sample_uv, 0.0).r : 0.0;
-	vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
-	float angle = draw * TAU;
-	float cos_angle = cos(angle);
-	float sin_angle = sin(angle);
-	mat2 spin = mat2(vec2(cos_angle, sin_angle), vec2(-sin_angle, cos_angle));
-	float gust = value_noise(root_world.xz * 0.12 - wind_direction * TIME * wind_speed * 0.12);
-	float flutter = sin(TIME * 2.3 + draw * 17.0 + root_world.x * 0.7) * 0.25;
-	vec2 bend = normalize(wind_direction) * (gust * 1.2 + flutter) * wind_bend;
-
-	tint = hash(root_world.xz * 0.917);
-	tile_tint = mix(
-		mix(tint_low_x_low_z, tint_high_x_low_z, in_tile.x),
-		mix(tint_low_x_high_z, tint_high_x_high_z, in_tile.x),
-		in_tile.y
-	);
-
-	if (COLOR.r > 0.5) {
-		float kind = round(INSTANCE_CUSTOM.w * 4.0);
-		float is_poppy = step(3.5, kind);
-		float packed_size = detailed_flowers ? INSTANCE_CUSTOM.x : 1.0;
-		float is_bud = detailed_flowers ? step(packed_size, -0.01) : 0.0;
-		float variety_scale = detailed_flowers ? max(abs(packed_size), 0.35) : 1.0;
-		float flower_tilt = detailed_flowers ? INSTANCE_CUSTOM.y : 0.0;
-		vec3 head_center = vec3(0.0, head_height, 0.0);
-		vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
-		vec3 to_camera = normalize(camera_local - head_center);
-		// De perto cada flor aponta para sua inclinação natural; de longe vira suavemente para a câmera.
-		vec3 natural_dir = normalize(vec3(
-			sin(flower_tilt) * cos_angle,
-			cos(flower_tilt),
-			sin(flower_tilt) * sin_angle
-		));
-		float billboard_share = detailed_flowers ? smoothstep(6.0, 20.0, camera_distance) * 0.85 : 1.0;
-		vec3 head_normal = normalize(mix(natural_dir, to_camera, billboard_share));
-		vec3 ref_axis = abs(head_normal.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
-		vec3 head_right = normalize(cross(ref_axis, head_normal));
-		vec3 head_forward = cross(head_normal, head_right);
-		vec2 disc = detailed_flowers ? (UV - vec2(0.5)) * 2.0 : vec2(0.0);
-		float radial_shape = detailed_flowers
-				? petal_profile(atan(disc.y, disc.x), kind, is_bud)
-				: 1.0;
-		float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
-		vec3 raw_petal = VERTEX - head_center;
-		vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
-		float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
-		vec3 petal = vec3(spun_petal.x, cup_y, spun_petal.y) * head_mul;
-
-		bud_flag = is_bud;
-		head_disc = disc;
-		VERTEX = head_center + head_right * petal.x + head_forward * petal.z + head_normal * petal.y;
-		NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, 0.45);
-	} else if (COLOR.b > 0.5) {
-		// Caule fino sempre visível horizontalmente voltado para a câmera.
-		vec2 flat_cam = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz).xz;
-		float flat_len = max(length(flat_cam), 0.001);
-		vec3 stem_right = vec3(flat_cam.y / flat_len, 0.0, -flat_cam.x / flat_len);
-
-		VERTEX = vec3(0.0, VERTEX.y, 0.0) + stem_right * VERTEX.x;
-		NORMAL = vec3(0.0, 1.0, 0.0);
 	} else {
-		VERTEX.xz = spin * VERTEX.xz;
-		NORMAL = vec3(0.0, 1.0, 0.0);
+		float ground_height = reads_ground ? textureLod(height_texture, sample_uv, 0.0).r : 0.0;
+		vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
+		float angle = draw * TAU;
+		float cos_angle = cos(angle);
+		float sin_angle = sin(angle);
+		mat2 spin = mat2(vec2(cos_angle, sin_angle), vec2(-sin_angle, cos_angle));
+		float gust = value_noise(root_world.xz * 0.12 - wind_direction * TIME * wind_speed * 0.12);
+		float flutter = sin(TIME * 2.3 + draw * 17.0 + root_world.x * 0.7) * 0.25;
+		vec2 bend = normalize(wind_direction) * (gust * 1.2 + flutter) * wind_bend;
+
+		tint = hash(root_world.xz * 0.917);
+		tile_tint = mix(
+			mix(tint_low_x_low_z, tint_high_x_low_z, in_tile.x),
+			mix(tint_low_x_high_z, tint_high_x_high_z, in_tile.x),
+			in_tile.y
+		);
+
+		if (COLOR.r > 0.5) {
+			float kind = round(INSTANCE_CUSTOM.w * 4.0);
+			float is_poppy = step(3.5, kind);
+			float packed_size = detailed_flowers ? INSTANCE_CUSTOM.x : 1.0;
+			float is_bud = detailed_flowers ? step(packed_size, -0.01) : 0.0;
+			float variety_scale = detailed_flowers ? max(abs(packed_size), 0.35) : 1.0;
+			float flower_tilt = detailed_flowers ? INSTANCE_CUSTOM.y : 0.0;
+			vec3 head_center = vec3(0.0, head_height, 0.0);
+			vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
+			vec3 to_camera = normalize(camera_local - head_center);
+			// De perto cada flor aponta para sua inclinação natural; de longe vira suavemente para a câmera.
+			vec3 natural_dir = normalize(vec3(
+				sin(flower_tilt) * cos_angle,
+				cos(flower_tilt),
+				sin(flower_tilt) * sin_angle
+			));
+			float billboard_share = detailed_flowers ? smoothstep(6.0, 20.0, camera_distance) * 0.85 : 1.0;
+			vec3 head_normal = normalize(mix(natural_dir, to_camera, billboard_share));
+			vec3 ref_axis = abs(head_normal.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+			vec3 head_right = normalize(cross(ref_axis, head_normal));
+			vec3 head_forward = cross(head_normal, head_right);
+			vec2 disc = detailed_flowers ? (UV - vec2(0.5)) * 2.0 : vec2(0.0);
+			float radial_shape = detailed_flowers
+					? petal_profile(atan(disc.y, disc.x), kind, is_bud)
+					: 1.0;
+			float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
+			vec3 raw_petal = VERTEX - head_center;
+			vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
+			float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
+			vec3 petal = vec3(spun_petal.x, cup_y, spun_petal.y) * head_mul;
+
+			bud_flag = is_bud;
+			head_disc = disc;
+			VERTEX = head_center + head_right * petal.x + head_forward * petal.z + head_normal * petal.y;
+			NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, 0.45);
+		} else if (COLOR.b > 0.5) {
+			// Caule fino sempre visível horizontalmente voltado para a câmera.
+			vec2 flat_cam = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz).xz;
+			float flat_len = max(length(flat_cam), 0.001);
+			vec3 stem_right = vec3(flat_cam.y / flat_len, 0.0, -flat_cam.x / flat_len);
+
+			VERTEX = vec3(0.0, VERTEX.y, 0.0) + stem_right * VERTEX.x;
+			NORMAL = vec3(0.0, 1.0, 0.0);
+		} else {
+			VERTEX.xz = spin * VERTEX.xz;
+			NORMAL = vec3(0.0, 1.0, 0.0);
+		}
+
+		VERTEX *= shown * (0.65 + draw * 0.6);
+		VERTEX.xz += bend * tip * tip * shown;
+		VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
+
+		if (cut_count > 0) {
+			// Tufo cortado: só o toco fica, sem flor.
+			float cut = cut_share(root_world.xz);
+
+			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
+			VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
+		}
+
+		VERTEX.y += ground_height;
 	}
-
-	VERTEX *= shown * (0.65 + draw * 0.6);
-	VERTEX.xz += bend * tip * tip * shown;
-	VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
-
-	if (cut_count > 0) {
-		// Tufo cortado: só o toco fica, sem flor.
-		float cut = cut_share(root_world.xz);
-
-		VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
-		VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
-	}
-
-	VERTEX.y += ground_height;
 }
 
 

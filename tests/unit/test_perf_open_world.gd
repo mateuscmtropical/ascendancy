@@ -6,6 +6,26 @@ const WORLD_SEED: int = 4242
 const SKY_SHADER: Shader = preload("res://art/shaders/sky.gdshader")
 
 
+## O headless não compila shader: return em vertex(), fragment() ou light() só apareceria como a
+## grama sumindo na placa.
+func test_no_shader_returns_from_its_entry_functions() -> void:
+	var entry: RegEx = RegEx.create_from_string("(?s)void (vertex|fragment|light)\(\) \{.*?\n\}")
+	var paths: PackedStringArray = DirAccess.get_files_at("res://art/shaders")
+	var broken: PackedStringArray = PackedStringArray()
+
+	for path in paths:
+		var code: String = FileAccess.get_file_as_string("res://art/shaders/" + path)
+		var bodies: Array = entry.search_all(code).map(
+			func(found: RegExMatch) -> String: return found.get_string()
+		)
+
+		if "return" in "".join(bodies):
+			broken.append(path)
+
+	assert_gt(paths.size(), 10)
+	assert_eq(broken, PackedStringArray())
+
+
 func test_grass_blades_mesh_has_fewer_triangles_than_flowered_tuft() -> void:
 	var blades: ArrayMesh = WildsGrassMesh.blades_mesh()
 	var tuft: ArrayMesh = WildsGrassMesh.tuft_mesh()
