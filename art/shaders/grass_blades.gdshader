@@ -131,8 +131,18 @@ float cut_share(vec2 point) {
 
 // Quanto a lâmina deita para fora de quem pisa ali perto (deslocamento no espaço do tufo).
 vec3 pushed_aside(vec3 root_world, float ground_height, float blade_tip) {
+	if (grass_pusher.w <= 0.0) {
+		return vec3(0.0);
+	}
+
 	vec2 away = root_world.xz - grass_pusher.xz;
-	float distance_to_feet = length(away);
+	float dist_sq = dot(away, away);
+
+	if (dist_sq >= grass_pusher.w * grass_pusher.w) {
+		return vec3(0.0);
+	}
+
+	float distance_to_feet = sqrt(dist_sq);
 	float feet_above = grass_pusher.y - root_world.y - ground_height;
 	float push = (1.0 - smoothstep(grass_pusher.w * 0.35, grass_pusher.w, distance_to_feet))
 			* (1.0 - smoothstep(PUSH_HEIGHT * 0.5, PUSH_HEIGHT, abs(feet_above)));
@@ -148,61 +158,20 @@ void vertex() {
 	float draw = INSTANCE_CUSTOM.z;
 	vec3 root_world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec2 in_ground = (root_world.xz - ground_rect.xy) / ground_rect.z;
-	float samples = float(textureSize(height_texture, 0).x);
 	bool is_on_ground = ground_by_position && all(greaterThanEqual(in_ground, vec2(0.0)))
 		&& all(lessThanEqual(in_ground, vec2(1.0)));
-	vec2 sample_uv = is_on_ground ? (in_ground * (samples - 1.0) + 0.5) / samples : ground_uv;
+	vec2 sample_uv = ground_uv;
+
+	if (is_on_ground) {
+		float samples = float(textureSize(height_texture, 0).x);
+		sample_uv = (in_ground * (samples - 1.0) + 0.5) / samples;
+	}
+
 	bool reads_ground = ground_from_textures || is_on_ground;
 	float burn = reads_ground ? textureLod(mask_texture, sample_uv, 0.0).r : 0.0;
-	float ground_height = reads_ground ? textureLod(height_texture, sample_uv, 0.0).r : 0.0;
-	vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
 	float camera_distance = length(root_world - CAMERA_POSITION_WORLD);
 	float alive = 1.0 - smoothstep(0.12, 0.3, burn);
 	float shown = alive * (1.0 - smoothstep(fade_from, fade_to, camera_distance));
-	float angle = draw * TAU;
-	mat2 spin = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
-	float gust = value_noise(root_world.xz * 0.12 - wind_direction * TIME * wind_speed * 0.12);
-	float flutter = sin(TIME * 2.3 + draw * 17.0 + root_world.x * 0.7) * 0.25;
-	vec2 bend = normalize(wind_direction) * (gust * 1.2 + flutter) * wind_bend;
-
-	float kind = round(INSTANCE_CUSTOM.w * 4.0);
-	float has_flower = step(0.01, INSTANCE_CUSTOM.w);
-	float is_poppy = step(3.5, kind);
-	float packed_size = detailed_flowers ? INSTANCE_CUSTOM.x : 1.0;
-	float is_bud = detailed_flowers ? step(packed_size, -0.01) : 0.0;
-	float variety_scale = detailed_flowers ? max(abs(packed_size), 0.35) : 1.0;
-	float flower_tilt = detailed_flowers ? INSTANCE_CUSTOM.y : 0.0;
-
-	vec3 head_center = vec3(0.0, head_height, 0.0);
-	vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
-	vec3 to_camera = normalize(camera_local - head_center);
-	// De perto cada flor aponta para sua inclinação natural; de longe vira suavemente para a câmera.
-	vec3 natural_dir = normalize(vec3(
-		sin(flower_tilt) * cos(angle),
-		cos(flower_tilt),
-		sin(flower_tilt) * sin(angle)
-	));
-	float billboard_share = detailed_flowers ? smoothstep(6.0, 20.0, camera_distance) * 0.85 : 1.0;
-	vec3 head_normal = normalize(mix(natural_dir, to_camera, billboard_share));
-	vec3 ref_axis = abs(head_normal.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
-	vec3 head_right = normalize(cross(ref_axis, head_normal));
-	vec3 head_forward = cross(head_normal, head_right);
-
-	vec2 disc = detailed_flowers ? (UV - vec2(0.5)) * 2.0 : vec2(0.0);
-	float petal_theta = atan(disc.y, disc.x);
-	float radial_shape = detailed_flowers ? petal_profile(petal_theta, kind, is_bud) : 1.0;
-	float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
-	vec3 raw_petal = VERTEX - head_center;
-	vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
-	float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
-	vec3 petal = vec3(spun_petal.x, cup_y, spun_petal.y) * head_mul;
-	vec3 facing = head_center + head_right * petal.x + head_forward * petal.z + head_normal * petal.y;
-
-	// Caule fino sempre visível horizontalmente voltado para a câmera.
-	vec2 flat_cam = camera_local.xz;
-	float flat_len = max(length(flat_cam), 0.001);
-	vec3 stem_right = vec3(flat_cam.y / flat_len, 0.0, -flat_cam.x / flat_len);
-	vec3 stem_vertex = vec3(0.0, VERTEX.y, 0.0) + stem_right * VERTEX.x;
 
 	tip = COLOR.r > 0.5 ? 1.0 : UV.y;
 	blade_u = UV.x;
@@ -210,11 +179,31 @@ void vertex() {
 	is_head = COLOR.r;
 	is_center = COLOR.g;
 	is_stem = COLOR.b;
-	bud_flag = is_bud;
+	bud_flag = 0.0;
 	cam_distance = camera_distance;
-	head_disc = disc;
+	head_disc = vec2(0.0);
 	flower_kind = INSTANCE_CUSTOM.w;
 	dryness = smoothstep(0.02, 0.16, burn);
+	tint = 0.0;
+	tile_tint = vec3(1.0);
+
+	// Tufo fora do alcance, queimado ou parte de flor num tufo sem flor encolhe a zero cedo.
+	if (shown <= 0.001 || ((COLOR.r > 0.5 || COLOR.b > 0.5) && INSTANCE_CUSTOM.w < 0.01)) {
+		VERTEX = vec3(0.0);
+		NORMAL = vec3(0.0, 1.0, 0.0);
+		return;
+	}
+
+	float ground_height = reads_ground ? textureLod(height_texture, sample_uv, 0.0).r : 0.0;
+	vec2 in_tile = clamp((root_world.xz - NODE_POSITION_WORLD.xz) / tile_size, 0.0, 1.0);
+	float angle = draw * TAU;
+	float cos_angle = cos(angle);
+	float sin_angle = sin(angle);
+	mat2 spin = mat2(vec2(cos_angle, sin_angle), vec2(-sin_angle, cos_angle));
+	float gust = value_noise(root_world.xz * 0.12 - wind_direction * TIME * wind_speed * 0.12);
+	float flutter = sin(TIME * 2.3 + draw * 17.0 + root_world.x * 0.7) * 0.25;
+	vec2 bend = normalize(wind_direction) * (gust * 1.2 + flutter) * wind_bend;
+
 	tint = hash(root_world.xz * 0.917);
 	tile_tint = mix(
 		mix(tint_low_x_low_z, tint_high_x_low_z, in_tile.x),
@@ -222,69 +211,126 @@ void vertex() {
 		in_tile.y
 	);
 
-	VERTEX.xz = spin * VERTEX.xz;
-	VERTEX = mix(VERTEX, stem_vertex, is_stem);
-	VERTEX = mix(VERTEX, facing, is_head);
+	if (COLOR.r > 0.5) {
+		float kind = round(INSTANCE_CUSTOM.w * 4.0);
+		float is_poppy = step(3.5, kind);
+		float packed_size = detailed_flowers ? INSTANCE_CUSTOM.x : 1.0;
+		float is_bud = detailed_flowers ? step(packed_size, -0.01) : 0.0;
+		float variety_scale = detailed_flowers ? max(abs(packed_size), 0.35) : 1.0;
+		float flower_tilt = detailed_flowers ? INSTANCE_CUSTOM.y : 0.0;
+		vec3 head_center = vec3(0.0, head_height, 0.0);
+		vec3 camera_local = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) / length(MODEL_MATRIX[0].xyz);
+		vec3 to_camera = normalize(camera_local - head_center);
+		// De perto cada flor aponta para sua inclinação natural; de longe vira suavemente para a câmera.
+		vec3 natural_dir = normalize(vec3(
+			sin(flower_tilt) * cos_angle,
+			cos(flower_tilt),
+			sin(flower_tilt) * sin_angle
+		));
+		float billboard_share = detailed_flowers ? smoothstep(6.0, 20.0, camera_distance) * 0.85 : 1.0;
+		vec3 head_normal = normalize(mix(natural_dir, to_camera, billboard_share));
+		vec3 ref_axis = abs(head_normal.y) > 0.92 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+		vec3 head_right = normalize(cross(ref_axis, head_normal));
+		vec3 head_forward = cross(head_normal, head_right);
+		vec2 disc = detailed_flowers ? (UV - vec2(0.5)) * 2.0 : vec2(0.0);
+		float radial_shape = detailed_flowers
+				? petal_profile(atan(disc.y, disc.x), kind, is_bud)
+				: 1.0;
+		float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
+		vec3 raw_petal = VERTEX - head_center;
+		vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
+		float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
+		vec3 petal = vec3(spun_petal.x, cup_y, spun_petal.y) * head_mul;
+
+		bud_flag = is_bud;
+		head_disc = disc;
+		VERTEX = head_center + head_right * petal.x + head_forward * petal.z + head_normal * petal.y;
+		NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, 0.45);
+	} else if (COLOR.b > 0.5) {
+		// Caule fino sempre visível horizontalmente voltado para a câmera.
+		vec2 flat_cam = (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz).xz;
+		float flat_len = max(length(flat_cam), 0.001);
+		vec3 stem_right = vec3(flat_cam.y / flat_len, 0.0, -flat_cam.x / flat_len);
+
+		VERTEX = vec3(0.0, VERTEX.y, 0.0) + stem_right * VERTEX.x;
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	} else {
+		VERTEX.xz = spin * VERTEX.xz;
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	}
+
 	VERTEX *= shown * (0.65 + draw * 0.6);
-	// Tufo sem flor: cabeça e caule encolhem a zero (custo zero de preenchimento).
-	VERTEX = mix(VERTEX, VERTEX * has_flower, max(is_head, is_stem));
 	VERTEX.xz += bend * tip * tip * shown;
 	VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
-	// Tufo cortado: só o toco fica, sem flor.
-	float cut = cut_share(root_world.xz);
-	VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
-	VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
+
+	if (cut_count > 0) {
+		// Tufo cortado: só o toco fica, sem flor.
+		float cut = cut_share(root_world.xz);
+
+		VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
+		VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
+	}
+
 	VERTEX.y += ground_height;
-	NORMAL = mix(vec3(0.0, 1.0, 0.0), head_normal, is_head * 0.45);
 }
 
 
 void fragment() {
-	float near_detail = 1.0 - smoothstep(8.0, 16.0, cam_distance);
-	float across = abs(blade_u - 0.5) * 2.0;
-	float mid_rib = (1.0 - smoothstep(0.0, 0.24, across)) * (1.0 - smoothstep(0.82, 1.0, tip));
-	float edge_groove = smoothstep(0.22, 0.48, across) * (1.0 - smoothstep(0.55, 0.95, across));
-	float blade_roll = fract(tint * 7.31 + blade_id * 3.77);
-	float dry_blade = smoothstep(0.76, 0.94, blade_roll) * (detailed_flowers ? 0.58 : 0.0);
-	float clump_shift = mix(0.88, 1.12, fract(tint * 3.17 + blade_id * 1.9));
-	float tip_light = smoothstep(0.66, 1.0, tip);
+	if (is_head > 0.5) {
+		float kind = round(flower_kind * 4.0);
+		vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
+		vec3 center_tint = kind < 1.5
+			? flower_center_color
+			: (kind > 3.5 ? poppy_center_color : flower * 0.4);
 
-	vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
-	blade = mix(blade, sun_tip_color * 1.12, tip_light * 0.28 * near_detail);
-	blade *= mix(1.0, clump_shift, detailed_flowers ? 0.85 : 0.0);
-	blade = mix(blade, dry_color * (0.82 + 0.36 * tip), dry_blade);
-	blade *= mix(1.0, 1.16, mid_rib * near_detail) * mix(1.0, 0.92, edge_groove * near_detail);
+		if (detailed_flowers) {
+			float radius = length(head_disc);
+			float theta = atan(head_disc.y, head_disc.x);
+			float petal_count = (kind > 1.5 && kind < 2.5) ? 10.0 : 5.0;
+			float crease = 0.5 + 0.5 * cos(theta * petal_count);
+			float radial_shade = mix(0.68, 1.14, smoothstep(0.22, 0.92, radius));
+			float petal_sep = mix(0.76, 1.06, smoothstep(0.0, 0.65, crease));
+			float center_rad = kind < 1.5 ? 0.3 : (kind > 3.5 ? 0.28 : 0.25);
+			float center_mask = 1.0 - smoothstep(center_rad - 0.05, center_rad + 0.04, radius);
+			vec3 shaded_center = center_tint * mix(0.72, 1.14, 1.0 - smoothstep(0.0, center_rad, radius));
+			vec3 open_flower = mix(flower * radial_shade * petal_sep, shaded_center, center_mask);
+			vec3 bud_flower = mix(root_color * 1.45, flower * 0.88, smoothstep(0.28, 0.74, radius));
 
-	vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
-	vec3 foliage = mix(blade, stem, is_stem) * tile_tint;
-	foliage = mix(foliage, dry_color * (0.7 + tip * 0.5), dryness);
+			flower = mix(open_flower, bud_flower, bud_flag);
+		} else {
+			flower = mix(flower, center_tint, is_center);
+		}
 
-	float kind = round(flower_kind * 4.0);
-	vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
-	vec3 center_tint = kind < 1.5
-		? flower_center_color
-		: (kind > 3.5 ? poppy_center_color : flower * 0.4);
-
-	if (detailed_flowers && is_head > 0.5) {
-		float radius = length(head_disc);
-		float theta = atan(head_disc.y, head_disc.x);
-		float petal_count = (kind > 1.5 && kind < 2.5) ? 10.0 : 5.0;
-		float crease = 0.5 + 0.5 * cos(theta * petal_count);
-		float radial_shade = mix(0.68, 1.14, smoothstep(0.22, 0.92, radius));
-		float petal_sep = mix(0.76, 1.06, smoothstep(0.0, 0.65, crease));
-		float center_rad = kind < 1.5 ? 0.3 : (kind > 3.5 ? 0.28 : 0.25);
-		float center_mask = 1.0 - smoothstep(center_rad - 0.05, center_rad + 0.04, radius);
-		vec3 shaded_center = center_tint * mix(0.72, 1.14, 1.0 - smoothstep(0.0, center_rad, radius));
-		vec3 open_flower = mix(flower * radial_shade * petal_sep, shaded_center, center_mask);
-		vec3 bud_flower = mix(root_color * 1.45, flower * 0.88, smoothstep(0.28, 0.74, radius));
-
-		flower = mix(open_flower, bud_flower, bud_flag);
+		ALBEDO = flower;
+		BACKLIGHT = flower * 0.35;
 	} else {
-		flower = mix(flower, center_tint, is_center);
+		float near_detail = 1.0 - smoothstep(8.0, 16.0, cam_distance);
+		float blade_roll = fract(tint * 7.31 + blade_id * 3.77);
+		float dry_blade = smoothstep(0.76, 0.94, blade_roll) * (detailed_flowers ? 0.58 : 0.0);
+		float clump_shift = mix(0.88, 1.12, fract(tint * 3.17 + blade_id * 1.9));
+		float tip_light = smoothstep(0.66, 1.0, tip);
+		vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
+
+		blade = mix(blade, sun_tip_color * 1.12, tip_light * 0.28 * near_detail);
+		blade *= mix(1.0, clump_shift, detailed_flowers ? 0.85 : 0.0);
+		blade = mix(blade, dry_color * (0.82 + 0.36 * tip), dry_blade);
+
+		if (near_detail > 0.0) {
+			float across = abs(blade_u - 0.5) * 2.0;
+			float mid_rib = (1.0 - smoothstep(0.0, 0.24, across)) * (1.0 - smoothstep(0.82, 1.0, tip));
+			float edge_groove = smoothstep(0.22, 0.48, across) * (1.0 - smoothstep(0.55, 0.95, across));
+
+			blade *= mix(1.0, 1.16, mid_rib * near_detail) * mix(1.0, 0.92, edge_groove * near_detail);
+		}
+
+		vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
+		vec3 foliage = mix(blade, stem, is_stem) * tile_tint;
+
+		foliage = mix(foliage, dry_color * (0.7 + tip * 0.5), dryness);
+		ALBEDO = foliage;
+		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
 	}
 
-	ALBEDO = mix(foliage, flower, is_head);
-	BACKLIGHT = mix(vec3(0.25, 0.35, 0.12) * tip, flower * 0.35, is_head);
 	ROUGHNESS = 0.85;
 	AO = mix(0.55, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;

@@ -422,6 +422,7 @@ func _make_particles(
 	particles.amount = amount
 	particles.lifetime = lifetime
 	particles.emitting = false
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	particles.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 12, 8))
 
 	return particles
