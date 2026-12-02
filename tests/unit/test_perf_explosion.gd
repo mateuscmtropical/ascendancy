@@ -116,7 +116,8 @@ func test_the_light_that_reaches_the_whole_world_climbs_in_steps() -> void:
 	cloud.play(1.0)
 	cloud.set_process(false)
 
-	for _frame in 600:
+	for frame in 600:
+		cloud._growth = frame / 600.0
 		cloud._process(1.0 / 60.0)
 		heights[cloud._fire_light.position.y] = true
 

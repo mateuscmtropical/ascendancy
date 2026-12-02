@@ -445,8 +445,8 @@ static func _shared_box_mesh(size: Vector3, material: Material) -> BoxMesh:
 
 ## Peça fatiável: só sai o que o golpe solta acima do plano dele (PlaneSlicer.cut_loose).
 func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
-	var lift: float = 0.0 if impact.is_cut() else BLAST_SLICE_LIFT
-	var plane: Plane = Plane(Vector3.UP, impact.origin.y + lift)
+	var blast_plane: Plane = Plane(Vector3.UP, impact.origin.y + BLAST_SLICE_LIFT)
+	var plane: Plane = impact.blade_plane() if impact.is_cut() else blast_plane
 	var loose: BreakablePiece = PlaneSlicer.cut_loose(self, plane)
 
 	if loose == null:
@@ -460,13 +460,13 @@ func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
 
 ## Lâmina numa coluna do morro. Pelo meio dele, o topo é um bloco só: o corte corre até as bordas
 ## (senão o topo solto bateria nas colunas de pé dos lados da lâmina) e tudo escorrega para o mesmo
-## lado. Só num flanco, sai só o flanco, para fora do morro.
+## lado. Só num flanco, sai só o flanco, para fora do morro (ou pela ladeira da lâmina inclinada).
 func _slice_hill(impact: Impact, energy: float) -> bool:
 	var middle: Vector3 = (get_parent() as Node3D).global_position
 	var push: Vector3 = impact.push_direction_at(middle)
 
 	if not impact.covers(middle):
-		return _slice_or_break(impact, energy, -push)
+		return _slice_or_break(impact, energy, push if impact.is_sloped() else -push)
 
 	for piece in linked_pieces:
 		if piece != self and not piece.is_loose and impact.passes(piece.global_position):

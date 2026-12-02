@@ -1,17 +1,11 @@
 extends Node3D
-## Vídeo de conferência da destruição no campo de ruínas: o jogador de verdade soca e chuta caixa,
-## pedra, porta e cerca (pedidos de um roteiro, ações seguradas no InputMap, nada vai para a
-## janela) e impactos de teste com energia crescente batem na ruína (a mesma chamada de
-## Destruction que golpes e magias usam). `--reel=house`: a casa e o muro pré-fraturados;
-## `--reel=spell`: a magia de explosão com carga curta, média e cheia; `--reel=cleave`: o corte no
-## muro, no morro e no chalé; `--reel=aim`: o corte e a bola de fogo pela roda de magias, com a
-## mira no meio da tela e a câmera do jogo virada para o alvo (o corpo vira junto);
-## `--reel=showcase`: arrancar e parar andando, trotando e correndo, e cada magia com som. Nas
-## magias a carga e o disparo são vistos pela câmera do jogo, atrás do ombro, e o estrago depois
-## por uma câmera aberta. Com `--shot-out=` (tools_src/shot.sh) a cena ganha um ShotCapture: prints
-## nos instantes de `--shot-times`.
-## Gravar com tools_src/record.sh; fecha sozinha. `--meter` (rodando em tempo real, sem gravar)
-## imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
+## Vídeo de conferência da destruição no campo de ruínas: o jogador de verdade luta e solta magias
+## por um roteiro (nada vai para a janela) e impactos de teste batem na ruína. `--reel=house`: a
+## casa e o muro; `--reel=spell`: a explosão com três cargas; `--reel=cleave`: o corte riscado no
+## morro e no chalé e o toque no muro; `--reel=aim`: corte e bola de fogo pela mira da roda;
+## `--reel=showcase`: arrancar e parar, e cada magia com som. Com `--shot-out=` (tools_src/shot.sh)
+## a cena ganha um ShotCapture. Gravar com tools_src/record.sh; fecha sozinha. `--meter` (sem
+## gravar) imprime a cada METER_SECONDS os quadros por segundo e o pior quadro do intervalo.
 
 enum Cue {
 	PLACE,
@@ -25,6 +19,7 @@ enum Cue {
 	AIM,
 	WHEEL_CHARGE,
 	WHEEL_RELEASE,
+	DRAW,
 	QUIT,
 }
 
@@ -60,7 +55,7 @@ const GATE_CAST_SPOT: Array = ["RuinsField/Gate", Vector3(0, 0, 11.0), Vector3(0
 const TEMPLE_CAST_SPOT: Array = ["RuinsField/Temple", Vector3(0, 0, 12.0), Vector3(0, 0, 0)]
 const COTTAGE_CAST_SPOT: Array = ["RuinsField/Cottage", Vector3(0, 0, 11.5), Vector3(0, 0, 0)]
 const WALL_CUT_SPOT: Array = ["RuinsField/FieldWall", Vector3(1.5, 0, 5.0), Vector3(1.5, 0, 0)]
-const HILL_CUT_SPOT: Array = ["RuinsField/SlicedHill", Vector3(0, 0, 13.5), Vector3(0, 0, 0)]
+const HILL_CUT_SPOT: Array = ["RuinsField/SlicedHill", Vector3(0, 0, 17.5), Vector3(0, 0, 0)]
 const COTTAGE_CUT_SPOT: Array = ["RuinsField/Cottage", Vector3(0, 0, 9.0), Vector3(0, 0, 0)]
 ## Impactos de teste: nó de referência, ponto (no espaço dele), energia e raio.
 const FIELD_TIMELINE: Array[Dictionary] = [
@@ -189,23 +184,24 @@ const SPELL_TIMELINE: Array[Dictionary] = [
 const CLEAVE_TIMELINE: Array[Dictionary] = [
 	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": WALL_CUT_SPOT},
-	{"at": 0.0, "cue": Cue.CAPTION, "value": "Corte, carga curta (0,4 s): muro de pedra"},
-	{"at": 0.8, "cue": Cue.CHARGE, "value": "CleaveSpell"},
-	{"at": 1.2, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 2.4, "cue": Cue.CAMERA, "value": "WallCleaveCam"},
-	{"at": 5.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
-	{"at": 5.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
-	{"at": 5.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o morro"},
-	{"at": 5.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
-	{"at": 7.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 8.6, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
-	{"at": 13.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
-	{"at": 13.0, "cue": Cue.PLACE, "value": COTTAGE_CUT_SPOT},
-	{"at": 13.0, "cue": Cue.CAPTION, "value": "Carga cheia (1,5 s): o chalé"},
-	{"at": 13.6, "cue": Cue.CHARGE, "value": "CleaveSpell"},
-	{"at": 15.1, "cue": Cue.RELEASE, "value": "CleaveSpell"},
-	{"at": 16.6, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
-	{"at": 21.0, "cue": Cue.QUIT, "value": null},
+	{"at": 0.0, "cue": Cue.CAPTION, "value": "Toque curto, sem risco: o muro"},
+	{"at": 0.6, "cue": Cue.WHEEL_CHARGE, "value": CLEAVE_SLICE},
+	{"at": 1.1, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 4.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
+	{"at": 4.0, "cue": Cue.PLACE, "value": HILL_CUT_SPOT},
+	{"at": 4.0, "cue": Cue.CAPTION, "value": "Corte riscado subindo: o morro"},
+	{"at": 4.8, "cue": Cue.WHEEL_CHARGE, "value": CLEAVE_SLICE},
+	{"at": 4.8, "cue": Cue.DRAW, "value": Vector4(-0.45, 0.16, 0.45, -0.12)},
+	{"at": 6.6, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 8.2, "cue": Cue.CAMERA, "value": "HillCleaveCam"},
+	{"at": 12.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
+	{"at": 12.0, "cue": Cue.PLACE, "value": COTTAGE_CUT_SPOT},
+	{"at": 12.0, "cue": Cue.CAPTION, "value": "Riscado descendo: o chalé"},
+	{"at": 12.8, "cue": Cue.WHEEL_CHARGE, "value": CLEAVE_SLICE},
+	{"at": 12.8, "cue": Cue.DRAW, "value": Vector4(-0.4, -0.25, 0.4, 0.2)},
+	{"at": 14.6, "cue": Cue.WHEEL_RELEASE, "value": null},
+	{"at": 16.2, "cue": Cue.CAMERA, "value": "CottageCleaveCam"},
+	{"at": 20.0, "cue": Cue.QUIT, "value": null},
 ]
 ## Mira: giro da câmera a partir do rumo do lugar (radianos, positivo para a esquerda) e inclinação
 ## do olhar (negativo para baixo).
@@ -351,6 +347,7 @@ var _cue_players: Dictionary[Cue, Callable] = {
 	Cue.AIM: _aim_camera,
 	Cue.WHEEL_CHARGE: _charge_from_wheel,
 	Cue.WHEEL_RELEASE: _release_from_wheel,
+	Cue.DRAW: _draw_stroke,
 	Cue.QUIT: _quit,
 }
 ## Rumo da câmera dado pelo último lugar (PLACE), para a mira girar a partir dele.
@@ -479,6 +476,11 @@ func _charge_from_wheel(slice: int) -> void:
 
 func _release_from_wheel(_value: Variant) -> void:
 	_wheel.release_cast()
+
+
+## Risca o corte de (x, y) a (z, w) na tela enquanto ele carrega.
+func _draw_stroke(ends: Vector4) -> void:
+	StrokeHand.draw(_wheel.charging_spell, Vector2(ends.x, ends.y), Vector2(ends.z, ends.w))
 
 
 func _add_shot_capture() -> void:

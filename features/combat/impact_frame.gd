@@ -52,7 +52,7 @@ var _impact_point: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	layer = FRAME_LAYER
-	_material.shader = SHADER
+	_material.shader = _frame_shader()
 	_material.set_shader_parameter(&"runes_mask", RUNES_MASK)
 	_rect.name = "Frame"
 	_rect.material = _material
@@ -134,10 +134,13 @@ func current_phase() -> float:
 
 ## Começa o quadro agora no ponto do mundo point, se a energia pede.
 func play(point: Vector3, energy: float) -> void:
-	var duration: float
+	if shows_for(energy):
+		start(point)
 
-	if not shows_for(energy):
-		return
+
+## Começa o quadro agora no ponto do mundo point.
+func start(point: Vector3) -> void:
+	var duration: float
 
 	_impact_point = point
 	_is_soft = _reduces_flashes()
@@ -158,6 +161,10 @@ func play(point: Vector3, energy: float) -> void:
 		_show_at, 0.0, duration + CLOCK_MARGIN_SECONDS, duration + CLOCK_MARGIN_SECONDS
 	)
 	_tween.tween_callback(_stop)
+
+
+func _frame_shader() -> Shader:
+	return SHADER
 
 
 func _on_blasted(impact: Impact) -> void:

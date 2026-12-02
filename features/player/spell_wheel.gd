@@ -106,6 +106,10 @@ func _input(event: InputEvent) -> void:
 		point((event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
+	if event is InputEventMouseMotion and draws_stroke():
+		charging_spell.call(&"draw_stroke", (event as InputEventMouseMotion).relative)
+		get_viewport().set_input_as_handled()
+
 	if event.is_action_pressed(CAST_ACTION) and is_open:
 		press_cast()
 		get_viewport().set_input_as_handled()
@@ -147,6 +151,11 @@ func point(relative: Vector2) -> void:
 	_dial.queue_redraw()
 
 
+## A magia que carrega agora é desenhada: o mouse risca a tela em vez de girar a câmera.
+func draws_stroke() -> bool:
+	return charging_spell != null and charging_spell.has_method(&"draw_stroke")
+
+
 ## Clique com a roda aberta: escolhe a magia acesa, fecha a roda e começa a carregar.
 func press_cast() -> void:
 	var index: int = selected_index
@@ -159,7 +168,7 @@ func press_cast() -> void:
 	_close()
 	charging_spell = spells[index]
 	charging_spell.call(&"begin_charge")
-	_crosshair.visible = charging_spell.has_method(&"aim_at")
+	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
 	spell_chosen.emit(index)
 
 
