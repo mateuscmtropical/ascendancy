@@ -6,7 +6,7 @@ extends RefCounted
 ## pegada das cenas fixas também (lá o chão de cratera não aparece).
 
 ## Quanto afunda (abaixo de qualquer cratera).
-const COLLISION_DROP: float = 12.0
+const COLLISION_DROP: float = 40.0
 
 ## Alturas da colisão de cada pedaço como ele veio, antes de afundar debaixo de algum chão.
 var _original: Dictionary[Vector2i, PackedFloat32Array] = {}

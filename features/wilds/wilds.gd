@@ -17,8 +17,6 @@ const HAIR_BY_NAME: Dictionary[String, Color] = {
 	"female": Color(0.62, 0.36, 0.2),
 }
 const DEFAULT_CHARACTER: String = "male"
-## As serras ficam a quilômetros: a câmera precisa enxergar até lá.
-const CAMERA_FAR: float = 7000.0
 ## Procura do ponto de nascer: espiral a partir da origem, até achar campo plano e seco.
 const SPAWN_ATTEMPTS: int = 400
 const SPAWN_STEP: float = 14.0
@@ -31,16 +29,11 @@ const WORLD_AUDIO: PackedScene = preload("res://features/audio/world_audio.tscn"
 var world_seed: int = DEFAULT_SEED
 
 var _is_playing: bool = false
-var _grass: WildsGrass = WildsGrass.new()
-var _clutter: WildsNearClutter = WildsNearClutter.new()
-var _far_trees: WildsFarTrees = WildsFarTrees.new()
-## Borboletas, revoadas e folhas caindo em volta do jogador.
-var _life: WorldLife = WorldLife.new()
+var _world: OpenWorld = OpenWorld.new()
 var _lair: BoitataLair = BoitataLair.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
-@onready var _scars: WildsScars = $Scars
 @onready var _fauna: WildsFaunaKeeper = $Fauna
 @onready var _player: PlayerController = $Player
 @onready var _fps_counter: FpsCounter = $FpsCounter
@@ -59,46 +52,21 @@ func _ready() -> void:
 
 	world_seed = seed_text.to_int()
 	_day_night.world_seed = world_seed
-	streamer.open_world(world_seed)
-	_lair.name = "BoitataLair"
-	_lair.streamer = streamer
-	_lair.scars = _scars
-	_lair.prey = _player
+	_world.name = "OpenWorld"
+	_world.streamer = streamer
+	_world.horizon = _horizon
+	_world.fauna = _fauna
+	_world.player = _player
+	_world.day_night = _day_night
+	add_child(_world)
+	_world.open(world_seed)
 	_lair.settle(streamer.terrain)
-	add_child(_lair)
-	_grass.name = "Grass"
-	_grass.world_seed = world_seed
-	_grass.streamer = streamer
-	add_child(_grass)
-	_clutter.name = "NearClutter"
-	_clutter.world_seed = world_seed
-	_clutter.streamer = streamer
-	add_child(_clutter)
-	_far_trees.name = "FarTrees"
-	_far_trees.streamer = streamer
-	_far_trees.horizon = _horizon
-	add_child(_far_trees)
-	_scars.grass = _grass
-	_scars.clutter = _clutter
-	_fauna.ground = streamer.height_at
-	_fauna.is_water = streamer.is_water_at
-	_fauna.world_seed = world_seed
-	_fauna.floor_index = streamer.terrain.floor_index
-	streamer.chunk_loaded.connect(_on_chunk_loaded)
-	streamer.chunk_unloaded.connect(_fauna.remove_chunk)
-	streamer.chunk_unloaded.connect(_life.remove_chunk)
+	_world.add_lair(_lair, "BoitataLair")
 	spawn = find_spawn(streamer.terrain)
-	streamer.focus = _player
-	streamer.load_around(spawn)
-	_horizon.streamer = streamer
+	_world.start_at(spawn)
 	_player.global_position = spawn + Vector3.UP * SPAWN_LIFT
 	_player.set_appearance(BODY_BY_NAME[character], HAIR_BY_NAME[character])
-	_see_far(_player)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
-	_life.name = "WorldLife"
-	_life.streamer = streamer
-	_life.day_night = _day_night
-	add_child(_life)
 	_open_audio()
 	start_playing()
 
@@ -136,11 +104,11 @@ func set_time_of_day(day_time: float) -> void:
 
 ## O mundo em volta do foco já está todo na cena.
 func is_settled() -> bool:
-	return streamer.is_settled() and _horizon.is_settled() and _far_trees.is_settled()
+	return _world.is_settled()
 
 
-func grass() -> WildsGrass:
-	return _grass
+func open_world() -> OpenWorld:
+	return _world
 
 
 func lair() -> BoitataLair:
@@ -149,20 +117,9 @@ func lair() -> BoitataLair:
 
 func _open_audio() -> void:
 	var audio: Node3D = WORLD_AUDIO.instantiate()
-	var soundscape: Soundscape = audio.get_node("Soundscape")
-	var water: WaterVoices = audio.get_node("WaterVoices")
 
 	add_child(audio)
-	soundscape.listener = _player
-	soundscape.day_night = _day_night
-	soundscape.listen_to_spells(_player.get_node("SpellCaster"))
-	water.listener = _player
-	water.rivers = streamer.terrain.rivers
-
-
-func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
-	_fauna.add_chunk(chunk)
-	_life.add_chunk(chunk)
+	_world.open_audio(audio)
 
 
 static func _is_good_spawn(terrain: WildsTerrain, spot: Vector2) -> bool:
@@ -181,13 +138,6 @@ func _read_argument(arguments: PackedStringArray, prefix: String, fallback: Stri
 			value = argument.trim_prefix(prefix)
 
 	return value
-
-
-func _see_far(player: Node) -> void:
-	var cameras: Array[Node] = player.find_children("*", "Camera3D", true, false)
-
-	for camera: Camera3D in cameras:
-		camera.far = CAMERA_FAR
 
 
 func _follow_settings_menu() -> void:

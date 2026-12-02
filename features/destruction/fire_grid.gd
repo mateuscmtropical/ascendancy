@@ -48,6 +48,7 @@ const PREWARM_DEPTH: float = 6.0
 const PREWARM_SECONDS: float = 0.5
 const LIGHT_COLOR: Color = Color(1.0, 0.48, 0.14)
 const LIGHT_HEIGHT: float = 1.5
+const LIGHT_RANGE_PER_CELL: float = 12.0
 const LIGHT_ENERGY_PER_CELL: float = 0.35
 const MAX_LIGHT_ENERGY: float = 3.0
 
@@ -423,7 +424,9 @@ func _make_particles(
 	particles.lifetime = lifetime
 	particles.emitting = false
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 12, 8))
+	particles.visibility_aabb = AABB(
+		Vector3(-4.0, -2.0, -4.0) * cell_size, Vector3(8.0, 12.0, 8.0) * cell_size
+	)
 
 	return particles
 
@@ -431,7 +434,7 @@ func _make_particles(
 func _add_light() -> void:
 	_light = OmniLight3D.new()
 	_light.light_color = LIGHT_COLOR
-	_light.omni_range = 12.0
+	_light.omni_range = LIGHT_RANGE_PER_CELL * cell_size
 	_light.shadow_enabled = false
 	_light.visible = false
 	add_child(_light)

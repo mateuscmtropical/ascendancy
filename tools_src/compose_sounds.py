@@ -480,7 +480,7 @@ def explosion_charge() -> np.ndarray:
     length = int(seconds * RATE)
     progress = charge_progress(seconds)
     hum = glide_tone(110.0, 220.0, progress) + 0.5 * glide_tone(165.0, 330.0, progress)
-    drone = glide_tone(40.0, 55.0, progress)
+    drone = glide_tone(32.0, 46.0, progress) + 0.6 * glide_tone(64.0, 92.0, progress)
     voices = [glide_tone(RISER_START_HZ + detune * RISER_START_HZ / RISER_END_HZ, RISER_END_HZ + detune, progress) for detune in RISER_DETUNE_HZ]
     riser = voices[0] + 0.8 * voices[1] + 0.8 * voices[2] + 0.5 * glide_tone(RISER_START_HZ / 2.0, RISER_END_HZ / 2.0, progress)
     pulse_rate = CHARGE_PULSES_PER_SECOND[0] + (CHARGE_PULSES_PER_SECOND[1] - CHARGE_PULSES_PER_SECOND[0]) * progress
@@ -489,10 +489,10 @@ def explosion_charge() -> np.ndarray:
     rumble = tiled_noise(length, band(28.0, 120.0, 3.0), generator)
     shimmer = tiled_noise(length, band(4500.0, 11000.0, 3.0), generator)
     sparkle = tiled_noise(length, band(7000.0, 14000.0, 4.0), generator) * (0.6 + 0.4 * np.sin(pulse_phase * 2.0))
-    low = saturated(0.9 * hum + 0.9 * drone * (0.4 + 0.6 * progress) + 0.6 * rumble * progress ** 1.5, 1.4)
+    low = saturated(0.7 * hum + 1.2 * drone * (0.4 + 0.6 * progress) + 1.0 * rumble * progress ** 1.3, 1.6)
     tonal = riser * progress ** 1.5
     bright = (shimmer + 0.6 * sparkle) * (0.08 + 0.92 * np.clip((progress - 0.55) / 0.45, 0.0, 1.0) ** 1.5)
-    gathered = (0.55 * low + 0.22 * tonal + 0.28 * bright) * (0.45 + 0.55 * progress ** 1.3)
+    gathered = (0.68 * low + 0.2 * tonal + 0.22 * bright) * (0.45 + 0.55 * progress ** 1.3)
     # Pushed harder into the saturation as it grows, before the pulses (they stay deep): the full charge comes out
     # dense and loud (little headroom between its average and its peak), while the start stays clean and quiet.
     drive = 1.0 + CHARGE_FULL_DRIVE * progress ** 2.0
@@ -570,15 +570,17 @@ def explosion_strike_full() -> np.ndarray:
 
 
 # Seconds of the full-charge blast; its roar stays loud for ~BOOM_MAX_ROAR seconds before it dies down.
-BOOM_MAX_SECONDS = 9.5
-BOOM_MAX_ROAR = 8.0
+BOOM_MAX_SECONDS = 13.5
+BOOM_MAX_ROAR = 10.5
+# The blast coming back from the mountains: seconds after it, loudness and the highest pitch left in each echo.
+BOOM_MAX_ECHOES = ((1.9, 0.34, 420.0), (3.4, 0.22, 300.0), (5.6, 0.14, 220.0))
 # Level of the settling grit that brings the highs back over the roar.
 BOOM_MAX_GRIT = 0.12
 
 
 def explosion_boom_max() -> np.ndarray:
-    """The full-charge blast, 30-60 m away (~9.5 s, the loudest sound in the game): a deep sub-bass drop and punch
-    under three recorded explosions slowed down for size, the crack dulled by distance (barely anything above 6 kHz:
+    """The full-charge blast, a fireball as wide as a hill 200 m away (~13.5 s, the loudest sound in the game): a deep
+    sub-bass drop and punch under three recorded explosions slowed down for size and echoed by the mountains, the crack dulled by distance (barely anything above 6 kHz:
     the ears are stunned), a recorded thunder roll and an earthquake rumble slowed down into a roar that stays loud
     for BOOM_MAX_ROAR seconds, recorded rock and stone raining down, a wide outdoor reverb, and the whole mix pushed
     into a soft limiter so it stays dense right up to -1 dBFS."""
@@ -587,18 +589,19 @@ def explosion_boom_max() -> np.ndarray:
     length = int(seconds * RATE)
     time = timeline(seconds)
     roar_envelope = np.minimum(1.0, time / 0.25) * (1.0 - 0.15 * np.clip(time / BOOM_MAX_ROAR, 0.0, 1.0)) * np.exp(-np.maximum(time - BOOM_MAX_ROAR, 0.0) / 0.6)
-    sub = sub_drop(seconds, 46.0, 22.0, 1.6)
-    punch = sub_drop(seconds, 120.0, 36.0, 0.14)
+    sub = sub_drop(seconds, 42.0, 18.0, 2.8)
+    punch = sub_drop(seconds, 95.0, 30.0, 0.24)
     crack = filtered(snap(length, 400.0, 3000.0, generator), 20.0, 2500.0)
-    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.8), 25.0, 2200.0), length, 0)
-    distant = placed(filtered(recording("distant_explosion", 0.0, 0.85), 20.0, 3500.0), length, int(0.012 * RATE))
-    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.6), 25.0, 2000.0), length, int(0.02 * RATE))
-    roll = placed(filtered(recording("thunder_roll"), 25.0, 1500.0), length, int(0.12 * RATE)) * decay(seconds, 3.5)
+    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.58), 22.0, 1700.0), length, 0)
+    distant = placed(filtered(recording("distant_explosion", 0.0, 0.62), 18.0, 2600.0), length, int(0.012 * RATE))
+    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.45), 22.0, 1500.0), length, int(0.02 * RATE))
+    roll = placed(filtered(recording("thunder_roll", 0.0, 0.75), 25.0, 1200.0), length, int(0.12 * RATE)) * decay(seconds, 5.0)
     quake = placed(filtered(recording("earthquake_rumble", 0.0, 0.6), 18.0, 200.0), length, int(0.25 * RATE))
     roar = shaped_noise(length, band(22.0, 110.0, 3.0), generator) * slow_swell(length, (3, 5, 8), 0.35, generator)
-    rocks = scattered(length, 14, 0.9, 4.2, falling_rock, generator)
-    rain = scattered(length, 50, 0.8, 4.4, stone_clack, generator)
+    rocks = scattered(length, 22, 1.4, 7.0, falling_rock, generator)
+    rain = scattered(length, 70, 1.2, 7.5, stone_clack, generator)
     blast = saturated(1.0 * sub + 0.7 * punch + 0.3 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
+    blast = blast + sum(gain * placed(filtered(blast, 25.0, high), length, int(delay * RATE)) for delay, gain, high in BOOM_MAX_ECHOES)
     rumbling = (1.2 * quake + 2.4 * roar) * roar_envelope
     # Dust and grit settling, hissing back in as the stunned ears reopen (the game muffles the rest of the world the
     # same way): almost nothing above 6 kHz at first, brighter second by second.

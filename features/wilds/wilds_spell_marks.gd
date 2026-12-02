@@ -71,6 +71,9 @@ func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 	if is_on_scar or absf(point.y - ground_height) > GROUND_REACH:
 		return
 
+	if not scars.opens_small(point, radius):
+		return
+
 	scars.keep_clear_of = fireball.caster
 	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
 	scars.prepare_blast(point, radius)

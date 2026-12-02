@@ -111,7 +111,7 @@ func _ready() -> void:
 	_player.is_input_enabled = true
 	_camera_yaw.set_collides(false)
 	_camera.fov = DEFAULT_FOV
-	_camera.far = Wilds.CAMERA_FAR
+	_camera.far = OpenWorld.CAMERA_FAR
 	hub.add_child(_camera)
 	_camera.make_current()
 

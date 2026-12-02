@@ -37,7 +37,7 @@ func test_half_healed_ground_keeps_half_of_the_damage() -> void:
 
 
 func test_the_collision_stands_on_the_height_of_every_whole_meter() -> void:
-	var shape: HeightMapShape3D = _ground._collision_shape
+	var shape: HeightMapShape3D = _ground._body.shape
 	var corner: Vector3 = Vector3(-SIZE, 0.0, -SIZE) / 2.0
 	var worst: float = 0.0
 
@@ -49,3 +49,54 @@ func test_the_collision_stands_on_the_height_of_every_whole_meter() -> void:
 
 	assert_lt(Array(shape.map_data).min(), -1.0, "a cratera chegou à colisão")
 	assert_lt(worst, 0.01)
+
+
+## Debaixo de uma cratera enorme a grade é larga (uma amostra a cada 2 m): quem anda nela tem de
+## pisar na altura que se vê.
+func test_a_wide_grid_collides_where_it_is_drawn() -> void:
+	var wide: BlastGround = _wide_ground()
+	var space: PhysicsDirectSpaceState3D = wide.get_world_3d().direct_space_state
+	var spots: Array[Vector3] = [Vector3(500, 0, 0), Vector3(520, 0, 8), Vector3(470, 0, -32)]
+
+	wide.dig_crater(Vector3(500, 0, 0), 50.0, 12.0)
+	await wait_physics_frames(2)
+
+	for spot in spots:
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			spot + Vector3.UP * 60.0, spot + Vector3.DOWN * 60.0, Destruction.WORLD_LAYER
+		)
+		var hit: Dictionary = space.intersect_ray(query)
+
+		assert_almost_eq(hit.get("position", Vector3.INF).y, wide.height_at(spot), 0.1)
+
+	assert_lt(wide.height_at(spots[0]), -10.0, "cavou de verdade")
+
+
+func test_a_wide_grid_keeps_the_crater_of_a_fine_one() -> void:
+	var fine: BlastGround = BlastGround.new()
+	var wide: BlastGround = _wide_ground()
+	var center: Vector3 = Vector3(510.0, 0.0, -20.0)
+
+	fine.size = 64.0
+	fine.vertices_per_meter = 2.0
+	fine.has_grass = false
+	fine.position = center
+	add_child_autofree(fine)
+	fine.dig_crater(center, 20.0, 6.0)
+	wide.adopt_damage(fine)
+
+	for offset: Vector3 in [Vector3.ZERO, Vector3(10, 0, 0), Vector3(-4, 0, 14)]:
+		assert_almost_eq(wide.height_at(center + offset), fine.height_at(center + offset), 0.05)
+		assert_almost_eq(wide.burn_at(center + offset), fine.burn_at(center + offset), 0.05)
+
+
+func _wide_ground() -> BlastGround:
+	var wide: BlastGround = BlastGround.new()
+
+	wide.size = 160.0
+	wide.vertices_per_meter = 0.5
+	wide.has_grass = false
+	wide.position = Vector3(500, 0, 0)
+	add_child_autofree(wide)
+
+	return wide

@@ -25,8 +25,9 @@ static func burn(along: float) -> float:
 	return charred * (1.0 - smoothstep(1.25, BlastGround.RIM_REACH, along))
 
 
-## -1 a 1, fixo por amostra (samples_per_meter amostras por metro).
-static func roughness(sample: Vector2i, samples_per_meter: int) -> float:
-	var coarse: Vector2 = Vector2(sample) / (samples_per_meter * 0.9)
+## -1 a 1, fixo por amostra (samples_per_meter amostras por metro). Na grade larga das crateras
+## enormes o torrão cresce com ela: menor que a amostra ele viraria espinho.
+static func roughness(sample: Vector2i, samples_per_meter: float) -> float:
+	var coarse: Vector2 = Vector2(sample) / maxf(samples_per_meter * 0.9, 1.8)
 
 	return sin(coarse.x * 2.3 + sin(coarse.y * 1.7) * 2.0) * cos(coarse.y * 2.9 + coarse.x * 0.6)

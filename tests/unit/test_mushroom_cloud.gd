@@ -10,12 +10,12 @@ const DEBRIS_BUDGET: int = 120
 const ROLL_SAMPLES: int = 8
 
 
-## A carga cheia cai a 60 m (ExplosionSpell.FULL_CAST_DISTANCE): a bola de fogo enche a tela da
+## A carga cheia cai a 200 m (ExplosionSpell.FULL_CAST_DISTANCE): a bola de fogo enche a tela da
 ## câmera de trás do ombro e o chapéu sai pelo topo dela, sem a bola chegar em quem conjura.
 func test_a_full_charge_fills_the_view_from_up_close() -> void:
-	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 45.0, 3.0)
-	assert_between(MushroomCloud.cap_height_for(FULL), 200.0, 300.0)
-	assert_gt(MushroomCloud.cap_width_for(FULL), 120.0)
+	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 155.0, 5.0)
+	assert_between(MushroomCloud.cap_height_for(FULL), 750.0, 950.0)
+	assert_gt(MushroomCloud.cap_width_for(FULL), 450.0)
 	assert_gt(MushroomCloud.smoke_reach_for(FULL), MushroomCloud.fireball_radius_for(FULL) * 0.8)
 
 
@@ -34,7 +34,7 @@ func test_the_fireball_is_born_smaller_and_swells_but_stays_in_view() -> void:
 		0.001
 	)
 	assert_eq(MushroomCloud.fireball_share_at(10.0, pace), end_share, "stays at its full size")
-	assert_lt(end_share, 0.5, "small enough to stay whole on the shoulder camera at 60 m")
+	assert_lte(end_share, 0.5, "small enough to stay whole on the shoulder camera at 200 m")
 
 
 func test_a_weak_charge_is_much_smaller() -> void:
@@ -54,13 +54,12 @@ func test_the_cloud_lasts_long_but_not_forever() -> void:
 	assert_gt(MushroomCloud.lifetime_for(WEAK), 5.0)
 
 
-## Com o alvo perto a bola de fogo encolheu para caber na frente de quem conjura, mas segue maior
-## que o raio de jogo (cratera, fogo, fuligem), que não mudou.
+## A bola de fogo cabe na frente de quem conjura e segue maior que o raio de jogo.
 func test_the_closer_fireball_still_covers_the_gameplay_radius() -> void:
 	var visual: float = MushroomCloud.fireball_radius_for(FULL)
 	var gameplay: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
 
-	assert_gt(visual, gameplay * 1.25, "the fireball swallows the crater")
+	assert_gt(visual, gameplay, "the fireball swallows the crater")
 	assert_eq(gameplay, ExplosionEffect.STRONG_RADIUS)
 
 

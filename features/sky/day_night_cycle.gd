@@ -64,6 +64,16 @@ const INTERIOR_NIGHT_AMBIENT_ENERGY: float = 0.36
 const LAMPS_ON_DAY_AMOUNT: Vector2 = Vector2(0.15, 0.45)
 ## Estrela que começou na fatia anterior ainda pode estar riscando o céu.
 const SLOT_LOOKBACK: int = 1
+## Tempestade (Storm) fechada: quanto sobra do sol e da lua, quanto a luz ambiente cai, as cores
+## frias dela e da névoa, quantas vezes a névoa engrossa e quanto o clarão de um raio acende a cena.
+const STORM_SUN_LOSS: float = 0.9
+const STORM_AMBIENT_LOSS: float = 0.62
+const STORM_AMBIENT: Color = Color(0.42, 0.5, 0.64)
+const STORM_FOG: Color = Color(0.2, 0.23, 0.29)
+const STORM_FOG_DENSITY: float = 3.2
+const STORM_FLASH_AMBIENT: float = 1.6
+## Com as nuvens pretas os postes acendem como no fim da tarde.
+const STORM_LAMPS: float = 0.75
 const SKY_TIME_GLOBAL: StringName = &"sky_time"
 ## O céu é reescrito quando o sol anda mais que isso (radianos; ~0,46 s de jogo) ou uma quantidade
 ## (dia, crepúsculo, eclipses) muda mais que SKY_REFRESH_AMOUNT.
@@ -86,6 +96,11 @@ var game_seconds: float = 0.0
 var sun_direction_now: Vector3 = Vector3.UP
 var sunlight: float = 1.0
 
+## Escritos pela tempestade: 0 a 1, o quanto o tempo fechou e a força do clarão do raio agora.
+var storm_amount: float = 0.0
+var storm_flash: float = 0.0
+
+var _clear_fog_density: float = 0.0
 var _sky_material: ShaderMaterial
 var _meteors_by_slot: Dictionary[int, Array] = {}
 var _eclipses_by_day: Dictionary[int, SkyEclipse] = {}
@@ -110,6 +125,9 @@ func _ready() -> void:
 	_interior_probes.assign(get_tree().get_nodes_in_group(INTERIOR_AMBIENCE_GROUP))
 	_sunless_zones.assign(get_tree().get_nodes_in_group(SunlessZone.GROUP))
 	_read_arguments(arguments)
+
+	if world_environment:
+		_clear_fog_density = world_environment.environment.fog_density
 
 	if world_environment and world_environment.environment.sky:
 		_sky_material = world_environment.environment.sky.sky_material as ShaderMaterial
@@ -184,7 +202,7 @@ func apply_sky() -> void:
 
 	_light_with_sun_or_moon(sun_direction, moon_direction, eclipse)
 	_tint_environment(day_amount, twilight_amount, eclipse.x)
-	_switch_night_lights(day_amount * (1.0 - 0.8 * eclipse.x))
+	_switch_night_lights(day_amount * (1.0 - 0.8 * eclipse.x) * (1.0 - STORM_LAMPS * storm_amount))
 	meteor_count = _fill_meteor_slots()
 	RenderingServer.global_shader_parameter_set(SKY_TIME_GLOBAL, game_seconds)
 
@@ -269,14 +287,17 @@ func _light_with_sun_or_moon(
 	var sun_tint: Color = LOW_SUN_COLOR.lerp(NOON_SUN_COLOR, smoothstep(0.02, 0.4, sun_direction.y))
 	var moon_tint: Color = MOON_LIGHT_COLOR.lerp(BLOOD_MOON_COLOR, eclipse.y)
 
+	var storm_cover: float = 1.0 - STORM_SUN_LOSS * storm_amount
+
 	sun_direction_now = sun_direction
-	sunlight = sun_strength
+	sunlight = sun_strength * storm_cover
 
 	if sun == null:
 		return
 
 	sun.light_color = sun_tint if is_sun_up else moon_tint
 	sun.light_energy = SUN_ENERGY * sun_strength if is_sun_up else MOON_ENERGY * moon_strength
+	sun.light_energy *= storm_cover
 	sun.visible = sun.light_energy > 0.001 and not _is_camera_sunless()
 
 	if source_direction.y <= 0.0:
@@ -302,14 +323,20 @@ func _tint_environment(day_amount: float, twilight_amount: float, solar_eclipse:
 	var environment: Environment = world_environment.environment if world_environment else null
 	var ambient: Color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, day_amount)
 	var fog: Color = NIGHT_FOG.lerp(DAY_FOG, day_amount)
-	var darkening: float = 1.0 - 0.6 * solar_eclipse
+	var darkening: float = (1.0 - 0.6 * solar_eclipse) * (1.0 - STORM_AMBIENT_LOSS * storm_amount)
+	var storm_light: float = lerpf(0.25, 1.0, day_amount)
 
 	if environment == null:
 		return
 
-	environment.ambient_light_color = ambient.lerp(TWILIGHT_AMBIENT, twilight_amount * 0.45)
-	environment.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY, 1.0, day_amount) * darkening
-	environment.fog_light_color = fog.lerp(TWILIGHT_FOG, twilight_amount * 0.6) * darkening
+	ambient = ambient.lerp(TWILIGHT_AMBIENT, twilight_amount * 0.45)
+	fog = fog.lerp(TWILIGHT_FOG, twilight_amount * 0.6)
+	environment.ambient_light_color = ambient.lerp(STORM_AMBIENT * storm_light, storm_amount)
+	environment.ambient_light_energy = (
+		lerpf(NIGHT_AMBIENT_ENERGY, 1.0, day_amount) * darkening + STORM_FLASH_AMBIENT * storm_flash
+	)
+	environment.fog_light_color = (fog * darkening).lerp(STORM_FOG * storm_light, storm_amount)
+	environment.fog_density = _clear_fog_density * lerpf(1.0, STORM_FOG_DENSITY, storm_amount)
 	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, DAY_EXPOSURE, day_amount)
 
 

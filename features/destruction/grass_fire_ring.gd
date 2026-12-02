@@ -5,15 +5,15 @@ extends MultiMeshInstance3D
 ## do pé da explosão para fora em RUN_SECONDS (cada labareda acende quando ele chega nela), queima
 ## ~8 s e apaga deixando um fio de fumaça. Quem chama dá o alcance (ExplosionSpell para antes de
 ## quem conjura) e o lugar dele: nenhuma labareda nasce a menos de clearance metros dali. Cada
-## labareda assenta no chão por um raio na camada do mundo; sem chão embaixo ela não nasce. As
+## labareda assenta no chão (Destruction.ground_under); sem chão embaixo ela não nasce. As
 ## alturas sobem e descem em CLUSTERS touceiras por anel (fogo alto aqui, brasa baixa ali) e as
 ## larguras variam, para o anel ler como capim queimando e não como uma cerca de cones iguais.
 
 const ROWS: int = 3
-const FLAMES: int = 360
+const FLAMES: int = 480
 ## Largura e altura de uma labareda da carga cheia, em metros; a fraca encolhe até WEAK_SIZE.
-const FLAME_SIZE: Vector2 = Vector2(2.4, 4.8)
-const WEAK_SIZE: float = 0.35
+const FLAME_SIZE: Vector2 = Vector2(6.4, 10.0)
+const WEAK_SIZE: float = 0.25
 ## Folga entre labaredas vizinhas no anel, em larguras.
 const SPACING: float = 0.85
 const CLUSTERS: float = 7.0
@@ -23,7 +23,7 @@ const WIDTH_SPREAD: Vector2 = Vector2(0.7, 1.35)
 const RUN_SECONDS: float = 1.5
 const BURN_SECONDS: Vector2 = Vector2(6.5, 9.5)
 const SMOKE_SECONDS: float = 2.5
-const PROBE_HEIGHT: float = 40.0
+const PROBE_HEIGHT: float = 120.0
 const LAYOUT_SEED: int = 20261202
 const SHADER: Shader = preload("res://art/shaders/grass_flame.gdshader")
 const FLAME_NOISE: Texture2D = preload("res://art/vfx/flipbooks/tongue_noise.tres")
@@ -103,7 +103,6 @@ func burn(
 	var size: Vector2 = FLAME_SIZE * lerpf(WEAK_SIZE, 1.0, clampf(strength, 0.0, 1.0))
 	var count: int = flame_count_for(span.y, size.x)
 	var table: PackedVector2Array = layout_for(span.x, span.y, count)
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 	if span.y <= 0.0:
@@ -117,7 +116,7 @@ func burn(
 	for index in table.size():
 		var spot: Vector2 = table[index]
 		var flat: Vector3 = Vector3(cos(spot.x), 0.0, sin(spot.x)) * spot.y
-		var ground: Vector3 = _ground_under(space, center + flat)
+		var ground: Vector3 = Destruction.ground_under(center + flat, PROBE_HEIGHT, self)
 		var is_clear: bool = (
 			ground.is_finite() and _flat_distance(ground, keep_clear_of) >= clearance
 		)
@@ -158,18 +157,6 @@ static func flame_scale_for(around: float, size: Vector2, random: RandomNumberGe
 	var width: float = random.randf_range(WIDTH_SPREAD.x, WIDTH_SPREAD.y)
 
 	return Vector3(size.x * width, size.y * height * random.randf_range(0.85, 1.15), 1.0)
-
-
-## Chão embaixo de spot pela camada do mundo; sem chão, um ponto infinito.
-func _ground_under(space: PhysicsDirectSpaceState3D, spot: Vector3) -> Vector3:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		spot + Vector3.UP * PROBE_HEIGHT,
-		spot + Vector3.DOWN * PROBE_HEIGHT,
-		Destruction.WORLD_LAYER
-	)
-	var hit: Dictionary = space.intersect_ray(query)
-
-	return hit.get("position", Vector3.INF)
 
 
 static func _flat_distance(from: Vector3, to: Vector3) -> float:

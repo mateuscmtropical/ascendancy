@@ -14,10 +14,14 @@ const REST_POINTS: PackedFloat32Array = [0.35, 0.7, 1.0]
 const CROWN_FROM: float = 0.5
 const CROWN_LIFT: float = 0.3
 const TRUNK_LIFT: float = 0.7
-const THUDS_AT_ONCE: int = 6
-const THUD_ENERGY: float = 220.0
+## Estalo do tronco, queda e baque numa gravação só, do tamanho da queda; numa mata inteira caindo
+## bastam algumas vozes.
+const FALL_SOUND: AudioStream = preload("res://art/audio/storm/tree_fall.tres")
+const VOICES: int = 6
+const FALL_ENERGY: float = 900.0
 
 var _falls: Array[Dictionary] = []
+var _voices: int = 0
 
 
 func _ready() -> void:
@@ -67,11 +71,11 @@ func start(
 		"to": to,
 		"age": 0.0,
 		"seconds": FALL_SECONDS + height * FALL_SECONDS_PER_METER,
-		"has_thud": _falls.size() < THUDS_AT_ONCE,
 	}
 
 	_falls.append(fall)
 	_draw(fall, 0.0)
+	_play_fall(content.global_transform * from.origin)
 	set_process(true)
 
 
@@ -80,22 +84,21 @@ func is_falling() -> bool:
 
 
 func _advance(fall: Dictionary, delta: float) -> void:
-	var was_up: bool = fall.age < fall.seconds
-
 	fall.age += delta
 
-	if not is_instance_valid(fall.content):
+	if is_instance_valid(fall.content):
+		_draw(fall, _share_at(fall.age, fall.seconds))
+
+
+func _play_fall(spot: Vector3) -> void:
+	var player: AudioStreamPlayer3D
+
+	if _voices >= VOICES:
 		return
 
-	_draw(fall, _share_at(fall.age, fall.seconds))
-
-	if was_up and fall.age >= fall.seconds and fall.has_thud:
-		Destruction.play_knock(
-			Destruction.Substance.WOOD,
-			(fall.content as Node3D).global_transform * (fall.to as Transform3D).origin,
-			THUD_ENERGY,
-			self
-		)
+	_voices += 1
+	player = Destruction.play_sound_at(FALL_SOUND, spot, FALL_ENERGY, self)
+	player.tree_exited.connect(func() -> void: _voices -= 1)
 
 
 ## 0 em pé, 1 deitada: o vento arranca, o peso acelera, o chão devolve um quique.

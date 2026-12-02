@@ -33,7 +33,7 @@ func _ready() -> void:
 	_streamer.focus = _player
 	_pilot.setup(_player)
 	add_child(_pilot)
-	_rig.far = Wilds.CAMERA_FAR
+	_rig.far = OpenWorld.CAMERA_FAR
 	hub.add_child(_rig)
 	_rig.make_current()
 	_rig.exclude_from_occlusion([_player.get_rid()])

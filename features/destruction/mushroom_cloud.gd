@@ -15,11 +15,11 @@ extends Node3D
 ## play(força) mede tudo pela força da magia (0 a 1): a fraca é uma fração da cheia. Só visual.
 ## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
 
-## Raio da bola de fogo, em metros; todo o resto é medido em raios dela. A cheia cai a 60 m de
+## Raio da bola de fogo, em metros; todo o resto é medido em raios dela. A cheia cai a 200 m de
 ## quem conjura (ExplosionSpell.FULL_CAST_DISTANCE) e, da câmera de trás do ombro, enche mais da
 ## metade da largura da tela no primeiro segundo, com o chapéu saindo pelo topo.
-const WEAK_FIREBALL_RADIUS: float = 6.0
-const STRONG_FIREBALL_RADIUS: float = 45.0
+const WEAK_FIREBALL_RADIUS: float = 22.0
+const STRONG_FIREBALL_RADIUS: float = 150.0
 ## A explosão fraca passa depressa; a cheia dura CLOUD_SECONDS.
 const WEAK_PACE: float = 0.45
 const STRONG_PACE: float = 1.0
@@ -40,9 +40,9 @@ const CONDENSATION_REACH: float = 3.6
 const FIREBALL_SIDE: float = 3.4
 ## A bola de fogo nasce com FIREBALL_START_SHARE do tamanho e incha até FIREBALL_END_SHARE em
 ## FIREBALL_GROW_SECONDS (no ritmo 1), assentada no chão: uma bola inteira com borda, ~40% da
-## largura da tela da câmera do ombro a 60 m (como na referência); maior saía pelo alto do quadro.
+## largura da tela da câmera do ombro a 200 m (como na referência); maior saía pelo alto do quadro.
 const FIREBALL_START_SHARE: float = 0.3
-const FIREBALL_END_SHARE: float = 0.45
+const FIREBALL_END_SHARE: float = 0.5
 const FIREBALL_GROW_SECONDS: float = 5.0
 ## A crosta de lava só aparece da metade da força para cima e fica inteira perto da carga cheia.
 const CRUST_FROM_STRENGTH: float = 0.5
@@ -79,7 +79,7 @@ const FIREBALL_FADE_FROM: float = 0.62
 const CAP_APPEAR_DELAY: float = 0.7
 const CAP_APPEAR_SECONDS: float = 2.2
 const RISE_SECONDS: float = 16.0
-const SHOCK_SECONDS: float = 2.4
+const SHOCK_SECONDS: float = 4.2
 const CONDENSATION_SECONDS: float = 3.2
 const LINGER_SECONDS: float = 4.0
 const DISSOLVE_SECONDS: float = 7.0

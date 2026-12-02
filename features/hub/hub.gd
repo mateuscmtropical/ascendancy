@@ -1,8 +1,7 @@
 class_name Hub
 extends Node3D
-## Primeiro andar: vila inicial no centro cercada pelo mundo gerado (WildsStreamer, WildsHorizon,
-## WildsFaunaKeeper, WildsGrass, WildsFarTrees, WildsScars), com escolha de personagem, jogo em
-## terceira pessoa ou tour (--cinematic).
+## Primeiro andar: vila inicial no centro cercada pelo mundo aberto (OpenWorld), com escolha de
+## personagem, jogo em terceira pessoa ou tour (--cinematic).
 ## Argumentos (depois de --): --character=male|female pula a escolha; --cinematic roda o tour;
 ## --ruins começa no campo de ruínas destrutíveis (testar golpes e magias); --seed=N escolhe a
 ## semente do mundo gerado em volta da vila.
@@ -41,16 +40,9 @@ var world_seed: int = Wilds.DEFAULT_SEED
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
-var _grass: WildsGrass = WildsGrass.new()
-var _clutter: WildsNearClutter = WildsNearClutter.new()
-var _far_trees: WildsFarTrees = WildsFarTrees.new()
-var _air: AirMotes = AirMotes.new()
-## Borboletas, revoadas e folhas caindo em volta do foco.
-var _life: WorldLife = WorldLife.new()
+var _world: OpenWorld = OpenWorld.new()
 ## Fumaça das chaminés da vila.
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
-## Crateras e queimado da explosão no mundo gerado em volta dos muros.
-var _scars: WildsScars = WildsScars.new()
 var _lair: BoitataLair = BoitataLair.new()
 ## Material de vidro da catedral -> brilho (emissão) dele em pleno sol.
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
@@ -69,9 +61,7 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _streamer: WildsStreamer = $WildsStreamer
 @onready var _horizon: WildsHorizon = $WildsHorizon
 @onready var _fauna: WildsFaunaKeeper = $WildsFauna
-@onready var _soundscape: Soundscape = $HubAudio/WorldAudio/Soundscape
-@onready var _water: WaterVoices = $HubAudio/WorldAudio/WaterVoices
-@onready var _caster: SpellCaster = $Player/SpellCaster
+@onready var _world_audio: Node = $HubAudio/WorldAudio
 
 
 func _ready() -> void:
@@ -84,7 +74,7 @@ func _ready() -> void:
 		_day_night.world_seed = world_seed
 
 	_open_wilds()
-	_open_life()
+	_open_chimneys()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -160,7 +150,7 @@ func show_scenery() -> void:
 
 ## O mundo gerado em volta do foco já está todo carregado na cena.
 func is_settled() -> bool:
-	return _streamer.is_settled() and _horizon.is_settled() and _far_trees.is_settled()
+	return _world.is_settled()
 
 
 ## Pula o céu para uma hora do dia (vídeo, tour); o relógio continua andando dali.
@@ -173,69 +163,25 @@ func start_meteor_shower() -> void:
 
 
 func _open_wilds() -> void:
-	var clearing: WildsClearing = WildsClearing.hub_default()
 	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
 
-	_streamer.open_world(world_seed, 0, clearing)
-	_lair.name = "BoitataLair"
-	_lair.streamer = _streamer
-	_lair.scars = _scars
-	_lair.prey = _player
+	_world.name = "OpenWorld"
+	_world.streamer = _streamer
+	_world.horizon = _horizon
+	_world.fauna = _fauna
+	_world.player = _player
+	_world.day_night = _day_night
+	_world.life.add_town_trees($Trees)
+	add_child(_world)
+	_world.open(world_seed, 0, WildsClearing.hub_default())
 	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
-	add_child(_lair)
-	_fauna.ground = _streamer.height_at
-	_fauna.is_water = _streamer.is_water_at
-	_fauna.world_seed = world_seed
-	_fauna.floor_index = _streamer.terrain.floor_index
-	_streamer.chunk_loaded.connect(_on_wilds_chunk_loaded)
-	_streamer.chunk_unloaded.connect(_fauna.remove_chunk)
-	_streamer.chunk_unloaded.connect(_life.remove_chunk)
-	_streamer.focus = _player
-	_scars.name = "WildsScars"
-	_scars.streamer = _streamer
-	_scars.grass = _grass
-	_scars.clutter = _clutter
-	add_child(_scars)
-	_streamer.load_around(_player.global_position)
-	_horizon.streamer = _streamer
-	_grass.name = "Grass"
-	_grass.world_seed = world_seed
-	_grass.streamer = _streamer
-	_grass.clearing = clearing
-	add_child(_grass)
-	_clutter.name = "NearClutter"
-	_clutter.world_seed = world_seed
-	_clutter.streamer = _streamer
-	_clutter.clearing = clearing
-	add_child(_clutter)
-	_far_trees.name = "FarTrees"
-	_far_trees.streamer = _streamer
-	_far_trees.horizon = _horizon
-	add_child(_far_trees)
-	_select_camera.far = Wilds.CAMERA_FAR
-	_air.name = "AirMotes"
-	_air.day_night = _day_night
-	add_child(_air)
-	_soundscape.listener = _player
-	_soundscape.clearing = clearing
-	_soundscape.day_night = _day_night
-	_soundscape.listen_to_spells(_caster)
-	_water.listener = _player
-	_water.rivers = _streamer.terrain.rivers
-	_see_far(_player)
+	_world.add_lair(_lair, "BoitataLair")
+	_world.start_at(_player.global_position)
+	_world.open_audio(_world_audio)
+	_select_camera.far = OpenWorld.CAMERA_FAR
 
 
-func _on_wilds_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
-	_fauna.add_chunk(chunk)
-	_life.add_chunk(chunk)
-
-
-func _open_life() -> void:
-	_life.name = "WorldLife"
-	_life.streamer = _streamer
-	_life.day_night = _day_night
-	_life.add_town_trees($Trees)
-	add_child(_life)
+func _open_chimneys() -> void:
 	_chimney_smoke.name = "ChimneySmoke"
 	_chimney_smoke.day_night = _day_night
 	add_child(_chimney_smoke)
@@ -246,13 +192,6 @@ func _follow_active_camera() -> void:
 
 	if active_camera != null:
 		_streamer.focus = active_camera
-
-
-func _see_far(node: Node) -> void:
-	var cameras: Array[Node] = node.find_children("*", "Camera3D", true, false)
-
-	for camera: Camera3D in cameras:
-		camera.far = Wilds.CAMERA_FAR
 
 
 ## Menu aberto trava o personagem; ao fechar, quem estava jogando volta com o mouse preso.

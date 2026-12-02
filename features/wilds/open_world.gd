@@ -1,0 +1,132 @@
+class_name OpenWorld
+extends Node3D
+## O mundo aberto de um andar, montado num lugar só: relva, miudezas, árvores ao longe, marcas das
+## magias, bichos, vida no ar, tempestade e som em volta do pedaço gerado (WildsStreamer). Cada
+## andar (Hub, Wilds e os próximos) dá as peças da cena, a semente, o número do andar e, se tiver, a
+## clareira da vila, chama open e depois start_at; mecânica nova do mundo entra aqui e vale para
+## todos.
+
+## As serras ficam a quilômetros: a câmera precisa enxergar até lá.
+const CAMERA_FAR: float = 7000.0
+
+## Peças da cena do andar, dadas antes de open.
+var streamer: WildsStreamer
+var horizon: WildsHorizon
+var fauna: WildsFaunaKeeper
+var player: PlayerController
+var day_night: DayNightCycle
+
+var grass: WildsGrass = WildsGrass.new()
+var clutter: WildsNearClutter = WildsNearClutter.new()
+var far_trees: WildsFarTrees = WildsFarTrees.new()
+## Crateras e queimado das magias no chão gerado.
+var scars: WildsScars = WildsScars.new()
+## Borboletas, revoadas e folhas caindo em volta do foco.
+var life: WorldLife = WorldLife.new()
+var air: AirMotes = AirMotes.new()
+var storm: Storm = Storm.new()
+## Raios da tempestade que caem no chão e nas árvores.
+var strikes: LightningStrikes = LightningStrikes.new()
+
+var _clearing: WildsClearing
+
+
+func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
+	_clearing = clearing
+	streamer.open_world(world_seed, floor_index, clearing)
+	streamer.focus = player
+	horizon.streamer = streamer
+	_open_fauna(world_seed, floor_index)
+	streamer.chunk_loaded.connect(_on_chunk_loaded)
+	streamer.chunk_unloaded.connect(fauna.remove_chunk)
+	streamer.chunk_unloaded.connect(life.remove_chunk)
+	_open_plants(world_seed)
+	scars.streamer = streamer
+	scars.grass = grass
+	scars.clutter = clutter
+	life.streamer = streamer
+	life.day_night = day_night
+	air.day_night = day_night
+	strikes.streamer = streamer
+	strikes.scars = scars
+	storm.day_night = day_night
+	storm.strikes = strikes
+	_add(scars, "Scars")
+	_add(life, "WorldLife")
+	_add(air, "AirMotes")
+	_add(strikes, "LightningStrikes")
+	_add(storm, "Storm")
+	storm.listen_to(_caster().explosion_spell)
+	see_far(player)
+
+
+## Carrega o mundo em volta de spot, de uma vez (o jogador nasce ali).
+func start_at(spot: Vector3) -> void:
+	streamer.load_around(spot)
+
+
+## O covil de uma criatura do andar: sabe do chão, das marcas e de quem perseguir; onde ela mora é
+## do andar (settle ou settle_at, antes).
+func add_lair(lair: BoitataLair, lair_name: String) -> void:
+	lair.streamer = streamer
+	lair.scars = scars
+	lair.prey = player
+	_add(lair, lair_name)
+
+
+## Liga música, ambiente e voz da água (world_audio.tscn) a quem ouve e a este mundo.
+func open_audio(world_audio: Node) -> void:
+	var soundscape: Soundscape = world_audio.get_node("Soundscape")
+	var water: WaterVoices = world_audio.get_node("WaterVoices")
+
+	soundscape.listener = player
+	soundscape.clearing = _clearing
+	soundscape.day_night = day_night
+	soundscape.listen_to_spells(_caster())
+	water.listener = player
+	water.rivers = streamer.terrain.rivers
+
+
+## O mundo em volta do foco já está todo na cena.
+func is_settled() -> bool:
+	return streamer.is_settled() and horizon.is_settled() and far_trees.is_settled()
+
+
+static func see_far(node: Node) -> void:
+	for camera: Camera3D in node.find_children("*", "Camera3D", true, false):
+		camera.far = CAMERA_FAR
+
+
+func _open_fauna(world_seed: int, floor_index: int) -> void:
+	fauna.ground = streamer.height_at
+	fauna.is_water = streamer.is_water_at
+	fauna.world_seed = world_seed
+	fauna.floor_index = floor_index
+
+
+func _open_plants(world_seed: int) -> void:
+	grass.world_seed = world_seed
+	grass.streamer = streamer
+	grass.clearing = _clearing
+	clutter.world_seed = world_seed
+	clutter.streamer = streamer
+	clutter.clearing = _clearing
+	far_trees.streamer = streamer
+	far_trees.horizon = horizon
+	_add(grass, "Grass")
+	_add(clutter, "NearClutter")
+	_add(far_trees, "FarTrees")
+
+
+func _add(part: Node, part_name: String) -> void:
+	part.name = part_name
+	add_child(part)
+
+
+func _caster() -> SpellCaster:
+	return player.get_node("SpellCaster")
+
+
+func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
+	fauna.add_chunk(chunk)
+	life.add_chunk(chunk)

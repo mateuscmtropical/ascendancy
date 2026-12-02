@@ -100,7 +100,7 @@ func _ready() -> void:
 	_streamer.focus = _player
 	_pilot.setup(_player)
 	add_child(_pilot)
-	_rig.far = Wilds.CAMERA_FAR
+	_rig.far = OpenWorld.CAMERA_FAR
 	_rig.ground_height = ground_height_at
 	_rig.add_to_group(Destruction.SHAKE_GROUP)
 	hub.add_child(_rig)

@@ -20,7 +20,9 @@ var fire_reach: float
 ## Raio da bola de fogo da magia de explosão, que tem anéis (BlastZones); 0 nos outros golpes.
 var blast_radius: float = 0.0
 
+## O que está em pé e, depois de tudo isso, o miúdo de chão (dezenas de milhares numa explosão).
 var _jobs_by_ring: Dictionary[int, Array] = {}
+var _low_jobs_by_ring: Dictionary[int, Array] = {}
 
 
 func _init(strike: Impact, fire_reach_meters: float) -> void:
@@ -80,23 +82,17 @@ func ring_of(spot: Vector2) -> int:
 
 
 func add_job(ring: int, job: Callable) -> void:
-	if not _jobs_by_ring.has(ring):
-		_jobs_by_ring[ring] = []
-
-	_jobs_by_ring[ring].append(job)
+	_jobs_by_ring.get_or_add(ring, []).append(job)
 
 
-## Tudo o que add_job juntou, do anel de dentro para o de fora.
+func add_low_job(ring: int, job: Callable) -> void:
+	_low_jobs_by_ring.get_or_add(ring, []).append(job)
+
+
+## Tudo o que add_job juntou, do anel de dentro para o de fora, e então o que add_low_job juntou: as
+## árvores caem com a onda de choque, sem esperar a relva.
 func jobs_outward() -> Array[Callable]:
-	var rings: Array = _jobs_by_ring.keys()
-	var jobs: Array[Callable] = []
-
-	rings.sort()
-
-	for ring: int in rings:
-		jobs.append_array(_jobs_by_ring[ring])
-
-	return jobs
+	return _outward(_jobs_by_ring) + _outward(_low_jobs_by_ring)
 
 
 ## Energia que chega na planta em placed (pé no mundo) de altura height: no corte, na altura da
@@ -139,3 +135,15 @@ func fling_velocity(point: Vector3, energy: float) -> Vector3:
 		away = Vector3.FORWARD
 
 	return away.normalized() * speed + Vector3.UP * speed * FLING_LIFT
+
+
+static func _outward(jobs_by_ring: Dictionary[int, Array]) -> Array[Callable]:
+	var rings: Array = jobs_by_ring.keys()
+	var jobs: Array[Callable] = []
+
+	rings.sort()
+
+	for ring: int in rings:
+		jobs.append_array(jobs_by_ring[ring])
+
+	return jobs

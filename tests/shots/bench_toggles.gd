@@ -47,7 +47,7 @@ var _thin: Array[Node] = []
 func _init(hub: Node3D) -> void:
 	_player = hub.get_node("Player")
 	_sun = hub.get_node("Sun")
-	_grass = hub.get_node("Grass")
+	_grass = hub.get_node("OpenWorld/Grass")
 	_environment = (hub.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_horizon = hub.get_node("WildsHorizon")
 	_streamer = hub.get_node("WildsStreamer")
