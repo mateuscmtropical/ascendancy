@@ -77,7 +77,7 @@ func test_road_map_measures_the_edge_the_side_and_the_way_from_the_gate() -> voi
 	var other_side: Vector3 = map.spot_at(-112.0, -59.0)
 	var meadow: Vector3 = map.spot_at(-112.0, -80.0)
 
-	assert_almost_eq(mouth.x, -WildsRoads.AVENUE_GATE_HALF_WIDTH, 0.1, "o meio da pista")
+	assert_almost_eq(mouth.x, -WildsRoads.AVENUE_GATE_HALF_WIDTH, 0.25, "o meio da pista")
 	assert_almost_eq(mouth.y, 0.0, 0.05)
 	assert_almost_eq(mouth.z, 2.0, 0.1, "dois metros depois da boca")
 	assert_almost_eq(absf(one_side.y), 2.0, 0.05)

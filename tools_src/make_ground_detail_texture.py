@@ -1,6 +1,6 @@
 """Paint the close-up detail of the generated world's ground: one seamless square, one subject per channel.
 
-R = turf (layered blade strokes), G = packed earth (soft blotches, cracks and grains),
+R = turf (layered blade strokes), G = packed earth (soft blotches and grains),
 B = pebbles (0.5 = none, below = their shadow, above = the stone), A = flagstones (0 = joint, above = the stone's tone).
 Used by art/shaders/wilds_ground_color.gdshaderinc. Everything wraps around the borders.
 
@@ -72,12 +72,10 @@ def paint_earth() -> numpy.ndarray:
     broad = blotches(60.0)
     middle = blotches(14.0)
     grain = blotches(1.6)
-    ridges = 1.0 - numpy.abs(blotches(26.0) - 0.5) * 2.0
-    cracks = numpy.clip((ridges - 0.965) / 0.03, 0.0, 1.0) * (blotches(50.0) > 0.45)
     tone = 0.45 * broad + 0.35 * middle
     banded = numpy.floor(tone * 6.0) / 6.0 * 0.6 + tone * 0.4
 
-    return numpy.clip(0.3 + banded * 0.6 + (grain - 0.5) * 0.16 - wrapped_blur(cracks, 1.2) * 0.28, 0.0, 1.0)
+    return numpy.clip(0.3 + banded * 0.6 + (grain - 0.5) * 0.16, 0.0, 1.0)
 
 
 def paint_pebbles() -> numpy.ndarray:

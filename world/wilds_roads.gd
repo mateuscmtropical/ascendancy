@@ -7,7 +7,7 @@ extends RefCounted
 ## `chunk.roads` e impedem o nascimento de flora sobre ela.
 
 const ROAD_HALF_WIDTH: float = 3.0
-const AVENUE_GATE_HALF_WIDTH: float = 4.5
+const AVENUE_GATE_HALF_WIDTH: float = 8.6
 const FARM_GATE_HALF_WIDTH: float = 2.4
 const GATE_TAPER_LENGTH: float = 24.0
 const END_FADE_LENGTH: float = 20.0

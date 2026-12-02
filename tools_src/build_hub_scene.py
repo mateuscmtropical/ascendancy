@@ -428,13 +428,13 @@ def add_kit_collider(scene: SceneWriter, node_path: str, model_name: str) -> Non
 # ---------- ground ----------
 
 def add_materials(scene: SceneWriter) -> None:
-    rock = scene.external_id("Texture2D", "res://art/town/textures/T_RockTrim_BaseColor.png")
+    stone = scene.external_id("Texture2D", "res://art/town/textures/T_TownStone_BaseColor.png")
 
     scene.add_sub_resource(f'''
 [sub_resource type="StandardMaterial3D" id="wall_material"]
-albedo_color = Color(0.85, 0.82, 0.76, 1)
-albedo_texture = ExtResource("{rock}")
-uv1_scale = Vector3(0.25, 0.25, 0.25)
+albedo_color = Color(0.92, 0.87, 0.78, 1)
+albedo_texture = ExtResource("{stone}")
+uv1_scale = Vector3(0.417, 0.417, 0.417)
 uv1_triplanar = true
 uv1_world_triplanar = true''')
 
@@ -2256,6 +2256,38 @@ adjustment_saturation = 1.08''')
 RUINS_FIELD = (200.0, 0.0)  # campo de ruínas destrutíveis no campo aberto além da fazenda (vão na cerca leste)
 
 
+# Pé de cada ala do portão (x, z) e para onde ela abre; a leste a cerca da lavoura toma o lado sul.
+GATE_WINGS = [((-103.5, -67.4), (-0.85, -0.53)), ((-103.5, -46.6), (-0.85, 0.53)), ((103.5, -67.4), (0.85, -0.53))]
+GATE_ROADSIDE = [  # o que fica na beira da estrada, do lado de fora dos dois portões
+    ("SignpostWest", "res://art/town/signpost.gltf", (-113.5, -49.4), 1.9),
+    ("CartWest", "res://art/town/farm/hay_cart.gltf", (-113.0, -71.6), 1.9),
+    ("BarrelWest", "res://art/props/Barrel.gltf", (-106.2, -67.6), 0.0),
+    ("ApplesWest", "res://art/props/Barrel_Apples.gltf", (-107.1, -67.9), 0.7),
+    ("CrateWest", "res://art/props/Crate_Wooden.gltf", (-105.2, -67.3), 0.2),
+    ("BenchWest", "res://art/town/park_bench.gltf", (-107.2, -46.9), 2.6),
+    ("SignpostEast", "res://art/town/signpost.gltf", (113.5, -65.0), 1.9),
+    ("CratesEast", "res://art/props/Crate_Wooden.gltf", (105.4, -67.3), 0.4),
+    ("BarrelEast", "res://art/props/Barrel.gltf", (106.5, -67.6), 0.0),
+]
+
+
+def add_town_gates(scene: SceneWriter) -> None:
+    """Portals of the main avenue (tools_src/build_town_gate.py) with lanterns, the dressing of the whole wall and what
+    waits by the road outside them."""
+    avenue = sum(AVENUE_Z) / 2.0
+
+    scene.add_node("TownGates", ".", "Node3D")
+    place(scene, "WallDressing", "TownGates", "res://art/town/town_wall.gltf", (0, 0, 0))
+    place(scene, "WestGate", "TownGates", "res://features/hub/props/town_gate.tscn", (CITY_MIN[0] - TOWN_WALL_THICKNESS / 2.0, -STREET_DROP, avenue), -math.pi / 2.0)
+    place(scene, "EastGate", "TownGates", "res://features/hub/props/town_gate.tscn", (CITY_MAX[0] + TOWN_WALL_THICKNESS / 2.0, -STREET_DROP, avenue), math.pi / 2.0)
+
+    for index, ((x, z), (out_x, out_z)) in enumerate(GATE_WINGS):
+        place(scene, f"Wing{index}", "TownGates", "res://art/town/gate_wing.gltf", (x, -STREET_DROP, z), math.atan2(-out_z, out_x))
+
+    for name, model, (x, z), rotation_y in GATE_ROADSIDE:
+        place(scene, name, "TownGates", model, (x, -STREET_DROP, z), rotation_y)
+
+
 def add_ruins_field(scene: SceneWriter) -> None:
     """Ruins, crates and fences that punches, kicks and spells break (features/destruction): out in the open
     country, far from the town, which stays intact."""
@@ -2277,6 +2309,7 @@ def build_hub_scene() -> str:
     add_environment(scene)
     add_ground(scene)
     add_town_wall(scene)
+    add_town_gates(scene)
     add_buildings(scene)
     add_cathedral_lights(scene)
     add_lamps(scene)

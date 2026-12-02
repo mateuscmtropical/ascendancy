@@ -812,11 +812,13 @@ def map_uvs_per_face(mesh_object: bpy.types.Object, meters_per_tile) -> None:
     uv_bmesh = bmesh.new()
     uv_bmesh.from_mesh(mesh_object.data)
     uv_layer = uv_bmesh.loops.layers.uv.verify()
+    to_world = mesh_object.matrix_world.to_3x3().inverted().transposed()
 
     for face in uv_bmesh.faces:
-        horizontal = face.normal.cross(Vector((0, 0, 1)))
+        normal = (to_world @ face.normal).normalized()
+        horizontal = normal.cross(Vector((0, 0, 1)))
         u_axis = horizontal.normalized() if horizontal.length > 0.01 else Vector((1, 0, 0))
-        v_axis = face.normal.cross(u_axis).normalized() if horizontal.length > 0.01 else Vector((0, 1, 0))
+        v_axis = normal.cross(u_axis).normalized() if horizontal.length > 0.01 else Vector((0, 1, 0))
 
         for loop in face.loops:
             world = mesh_object.matrix_world @ loop.vert.co

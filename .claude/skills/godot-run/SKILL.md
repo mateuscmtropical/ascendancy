@@ -13,6 +13,7 @@ G=tools/Godot_v4.7.2-stable_win64_console.exe (sempre a versão _console para ve
 - Godot abre ALERTA MODAL (OS.alert) em erro fatal (ex.: projeto sem cena principal, project.godot quebrado). Isso aparece na tela do usuário. Prevenção: antes de qualquer execução com janela, rode a mesma coisa com `--headless` (alerta vira só texto no console) e confira que não há erro.
 - Sempre passar a cena explícita na linha de comando.
 - Usar `timeout` em toda execução.
+- Modelo refeito no Blender em que só o `.bin` mudou (UV, normal) NÃO reimporta: o Godot compara o `.gltf`. Apagar `.godot/imported/<modelo>.gltf-*` antes do `--import`, senão foto e teste mostram o modelo velho.
 
 ## Testes de lógica (sem janela nenhuma)
 ```
