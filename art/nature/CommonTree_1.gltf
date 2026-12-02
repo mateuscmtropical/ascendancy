@@ -21,7 +21,7 @@
 	"materials":[
 		{
 			"alphaCutoff":0.20000000298023224,
-			"alphaMode":"MASK",
+			"alphaMode":"OPAQUE",
 			"doubleSided":true,
 			"name":"Bark_NormalTree",
 			"normalTexture":{

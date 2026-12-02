@@ -107,6 +107,8 @@ static var _meshes_by_kind: Dictionary[int, Array] = {}
 var _chunk: WildsChunk
 var _body: StaticBody3D
 var _shadow_casters: Array[MultiMeshInstance3D] = []
+## Grupos que só existem no mapa de sombra (ver WildsShadowMesh): sem sombra, somem.
+var _shadow_only: Array[MultiMeshInstance3D] = []
 var _burns_by_group: Dictionary[MultiMeshInstance3D, bool] = {}
 var _is_shadowed: bool = true
 ## Chave de chunk.flora de cada grupo e os grupos (peças do modelo) de cada chave.
@@ -214,6 +216,9 @@ func set_shadowed(is_shadowed: bool) -> void:
 	for caster in _shadow_casters:
 		caster.cast_shadow = shadow
 
+	for caster in _shadow_only:
+		caster.visible = is_shadowed
+
 
 func is_shadowed() -> bool:
 	return _is_shadowed
@@ -312,11 +317,38 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 
 	for mesh: Mesh in meshes:
 		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
+		var shadow_mesh: Mesh = WildsShadowMesh.of(mesh) if CASTS_SHADOW_BY_REACH[reach] else mesh
 
-		_burns_by_group[group] = BURNS_BY_KIND.get(kind, false)
-		_key_by_group[group] = key
-		_groups_by_key[key].append(group)
-		_live_by_group[group] = transforms.duplicate()
+		_register_group(group, key, transforms)
+
+		if not CASTS_SHADOW_BY_REACH[reach]:
+			continue
+
+		if shadow_mesh == mesh:
+			_shadow_casters.append(group)
+			continue
+
+		_register_group(_add_shadow_only(group, shadow_mesh, reach, transforms), key, transforms)
+
+
+func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFloat32Array) -> void:
+	_burns_by_group[group] = BURNS_BY_KIND.get(WildsFlora.kind_of(key), false)
+	_key_by_group[group] = key
+	_groups_by_key[key].append(group)
+	_live_by_group[group] = transforms.duplicate()
+
+
+## A copa de group passa a fazer sombra pela malha rala shadow_mesh, que só o mapa de sombra vê.
+func _add_shadow_only(
+	group: MultiMeshInstance3D, shadow_mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
+) -> MultiMeshInstance3D:
+	var caster: MultiMeshInstance3D = _add_multimesh(shadow_mesh, reach, transforms)
+
+	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_shadow_only.append(caster)
+
+	return caster
 
 
 func _upload_dirty_groups() -> void:
@@ -348,9 +380,6 @@ func _add_multimesh(
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	add_child(instance)
-
-	if CASTS_SHADOW_BY_REACH[reach]:
-		_shadow_casters.append(instance)
 
 	return instance
 
