@@ -51,8 +51,6 @@ const PURE_FIELD_KINDS: Dictionary[FieldKind, int] = {
 	FieldKind.VIOLET: VIOLET_KIND,
 }
 const TILES_PER_FRAME: int = 1
-## Folga em volta da pegada da vila sem grama (muro, cerca, beira das plantações).
-const TOWN_MARGIN: float = 3.0
 const CULL_MARGIN: float = 2.0
 ## Faixas cortadas guardadas (as mais velhas saem) e quanto tempo a relva leva para voltar.
 const MAX_CUTS: int = 16
@@ -361,11 +359,11 @@ func _build_tile(coords: Vector2i, is_near: bool) -> bool:
 func _is_town_tile(corner: Vector2) -> bool:
 	var area: Rect2 = Rect2(corner, Vector2.ONE * TILE_SIZE)
 
-	return clearing != null and clearing.is_area_in_town(area, TOWN_MARGIN)
+	return clearing != null and clearing.is_area_built(area)
 
 
 func _is_town_ground(point: Vector2) -> bool:
-	return clearing != null and clearing.is_in_town(point.x, point.y, TOWN_MARGIN)
+	return clearing != null and clearing.is_built(point.x, point.y)
 
 
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.
@@ -376,20 +374,16 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	var first: Vector2i = Vector2i(
 		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
 	)
-	var has_roads: bool = not chunk.roads.is_empty()
 
 	for index in SAMPLES_PER_TILE * SAMPLES_PER_TILE:
 		var sample: Vector2i = first + Vector2i(index % SAMPLES_PER_TILE, index / SAMPLES_PER_TILE)
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
 		var color: Color = chunk.colors[vertex]
 		var world: Vector2 = corner + Vector2(sample - first) * WildsChunk.CELL
-		var is_road: bool = has_roads and chunk.roads[vertex] > 0
-		var is_grassland: bool = (
-			color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT and not is_road
-		)
+		var is_grassland: bool = color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT
 
 		heights.append(chunk.heights[vertex])
-		colors.append(WildsChunkBuilder.MEADOW_GRASS if is_road else color)
+		colors.append(color)
 		accepts.append(int(is_grassland and not _is_town_ground(world)))
 
 	return {"heights": heights, "accepts": accepts, "colors": colors}
@@ -442,6 +436,7 @@ func _tuft_buffer(
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var heights: PackedFloat32Array = samples["heights"]
 	var accepts: PackedByteArray = samples["accepts"]
+	var road_map: WildsRoadMap = WildsRoadside.map_near(clearing, corner)
 	var written: int = 0
 
 	buffer.resize(per_side * per_side * stride)
@@ -464,10 +459,19 @@ func _tuft_buffer(
 
 		var flower: float = flower_at(corner.x + spot.x, corner.y + spot.y, flower_roll)
 		var offset: int = written * stride
+		var height: float = tuft_scale
+
+		if road_map != null:
+			var road_spot: Vector3 = road_map.spot_at(corner.x + spot.x, corner.y + spot.y)
+
+			height *= WildsRoadside.tuft_height(road_spot, draw)
+
+		if height <= 0.0:
+			continue
 
 		buffer[offset + 0] = tuft_scale
 		buffer[offset + 3] = spot.x
-		buffer[offset + 5] = tuft_scale
+		buffer[offset + 5] = height
 		buffer[offset + 7] = _height_in_tile(heights, grid)
 		buffer[offset + 10] = tuft_scale
 		buffer[offset + 11] = spot.y

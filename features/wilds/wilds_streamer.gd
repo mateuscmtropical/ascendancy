@@ -65,6 +65,7 @@ func _exit_tree() -> void:
 ## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
 func open_world(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
 	terrain = WildsTerrain.new(world_seed, floor_index, clearing)
+	WildsRoadMap.show_on_ground(clearing.road_map if clearing != null else null)
 	WildsFlora.rules()
 
 

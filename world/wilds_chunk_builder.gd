@@ -14,7 +14,6 @@ const WARM_TINT: Color = Color(1.1, 1.04, 0.78)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
 const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
 ## Cor de terra batida das estradas que saem da vila para o mundo gerado.
-const ROAD_DIRT: Color = Color(0.66, 0.53, 0.37)
 ## A margem vira areia até esta altura acima da água.
 const SHORE_HEIGHT: float = 0.7
 const LAKE_SIDES: int = 20
@@ -207,14 +206,12 @@ static func _fill_ground(
 		chunk.roads[sample] = int(road_share >= WildsRoads.GRASS_THRESHOLD)
 
 
-## Cor do chão no ponto: relva do bioma, estrada de terra e, perto da água, areia (alfa = margem).
+## Cor do chão no ponto: relva do bioma e, perto da água, areia (alfa = margem). A estrada quem
+## pinta é o shader do chão (WildsRoadMap).
 static func ground_color(terrain: WildsTerrain, x: float, z: float, height: float) -> Color:
 	var water: float = terrain.water_level_at(x, z)
 	var shore: float = 1.0 - smoothstep(0.0, SHORE_HEIGHT, height - water)
-	var road: float = terrain.road_share_at(x, z)
-	var base_grass: Color = grass_color(terrain, x, z)
-	var dry_ground: Color = base_grass.lerp(ROAD_DIRT, road)
-	var color: Color = dry_ground.lerp(SHORE_SAND, shore)
+	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
 
 	color.a = shore
 

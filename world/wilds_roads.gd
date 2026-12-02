@@ -3,8 +3,8 @@ extends RefCounted
 ## Estradas de terra que saem das aberturas dos muros da vila e serpenteiam pelo mundo gerado.
 ## Cada estrada é uma polilinha suavizada por corte de quinas, com largura maior na boca da avenida
 ## (para casar com a pista da cidade), largura constante no campo e ponta distal esfumada na relva.
-## Os pedaços pintam a cor de terra nos vértices, marcam `chunk.roads` (para o WildsGrass pular) e
-## impedem o nascimento de flora sobre a pista.
+## Quem pinta a pista é o shader do chão, pela grade do WildsRoadMap; os pedaços marcam
+## `chunk.roads` e impedem o nascimento de flora sobre ela.
 
 const ROAD_HALF_WIDTH: float = 3.0
 const AVENUE_GATE_HALF_WIDTH: float = 4.5
@@ -59,6 +59,7 @@ var _half_from: PackedFloat32Array = PackedFloat32Array()
 var _half_to: PackedFloat32Array = PackedFloat32Array()
 var _fade_from: PackedFloat32Array = PackedFloat32Array()
 var _fade_to: PackedFloat32Array = PackedFloat32Array()
+var _along_from: PackedFloat32Array = PackedFloat32Array()
 var _road_ranges: Array[Vector2i] = []
 var _road_bounds: Array[Rect2] = []
 var _bounds: Rect2 = Rect2()
@@ -98,6 +99,7 @@ func add_road(
 		_half_to.append(_width_at(end_along, start_half_width))
 		_fade_from.append(_end_fade_at(start_along, total_length))
 		_fade_to.append(_end_fade_at(end_along, total_length))
+		_along_from.append(start_along)
 
 	_road_ranges.append(Vector2i(first_segment, segment_count))
 	_road_bounds.append(road_box)
@@ -144,6 +146,37 @@ func is_on_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
 
 func road_count() -> int:
 	return _road_ranges.size()
+
+
+func segment_count() -> int:
+	return _from.size()
+
+
+func bounds() -> Rect2:
+	return _bounds
+
+
+## A pista inteira do trecho.
+func segment_bounds(segment: int) -> Rect2:
+	var middle: Rect2 = Rect2(_from[segment], Vector2.ZERO).expand(_to[segment])
+
+	return middle.grow(maxf(_half_from[segment], _half_to[segment]))
+
+
+## Do ponto ao trecho: metros até a borda da pista (negativo dentro), metros do meio para o lado
+## direito de quem sai da vila e metros corridos desde a boca. A pista some estreitando na ponta.
+func measure(point: Vector2, segment: int) -> Vector3:
+	var spot: Vector2 = _spot_on_segment(point, segment)
+	var along: Vector2 = _to[segment] - _from[segment]
+	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+	var end_fade: float = lerpf(_fade_from[segment], _fade_to[segment], spot.y)
+	var side: float = signf(along.cross(point - _from[segment]))
+
+	return Vector3(
+		spot.x - half_width * end_fade,
+		spot.x * side,
+		_along_from[segment] + along.length() * spot.y
+	)
 
 
 func _road_share(point: Vector2, road_index: int) -> float:

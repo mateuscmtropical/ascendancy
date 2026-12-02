@@ -1,12 +1,33 @@
 // Cor do chão do mundo gerado, pintada: relva na cor do bioma (cor do vértice) quebrada por manchas
 // largas em pinceladas (verde-amarelado, verde fundo e tons quentes de sol), mosqueado médio,
 // sugestão direcional de folhas de grama que entra onde o WildsGrass some (45 a 65 m), clareiras de
-// terra, estradas de terra batida, areia na margem e rocha nas ladeiras íngremes. Usada pelo chão
+// terra, areia na margem e rocha nas ladeiras íngremes. De perto, o capim, a terra, as pedrinhas e as
+// lajes saem da textura pintada ground_detail (tools_src/make_ground_detail_texture.py). As estradas
+// vêm da grade road_map (WildsRoadMap): lajes na boca da vila, depois terra batida com dois sulcos de
+// roda, pedrinhas soltas, a beira pisada e um fio de capim no meio. Usada pelo chão
 // dos pedaços (wilds_ground.gdshader) e pelo chão de cratera que toma o lugar dele
 // (wilds_scar.gdshader), para os dois casarem na emenda.
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;
 global uniform float night_glow;
+global uniform sampler2D ground_detail : repeat_enable, filter_linear_mipmap_anisotropic;
+// r = metros até a borda da pista (negativo dentro), g = metros do meio para o lado, b = metros desde
+// a boca da estrada; um texel por metro a partir do canto road_rect.xy, road_rect.zw texels.
+global uniform sampler2D road_map : repeat_disable, filter_linear;
+global uniform vec4 road_rect;
+// Textura pintada do chão: repetições por metro, média do capim nela e quanto ela pesa.
+uniform float detail_scale = 0.27;
+uniform float turf_mean = 0.54;
+uniform float turf_strength = 0.85;
+uniform vec3 road_shadow_color : source_color = vec3(0.45, 0.33, 0.21);
+uniform vec3 road_light_color : source_color = vec3(0.8, 0.65, 0.44);
+uniform vec3 paving_color : source_color = vec3(0.83, 0.77, 0.66);
+uniform vec3 pebble_color : source_color = vec3(0.86, 0.82, 0.74);
+// Lajes da boca da vila até paving_until metros, desmanchando na terra.
+uniform float paving_until = 13.0;
+// Meia distância entre os sulcos das rodas e onde começa o fio de capim entre eles (m).
+uniform float rut_offset = 0.85;
+uniform float strip_from = 40.0;
 uniform vec3 rock_color : source_color = vec3(0.66, 0.59, 0.46);
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
@@ -208,9 +229,52 @@ vec3 apply_distant_haze(vec3 base_color, vec3 point, float camera_distance) {
 }
 
 
+// O ponto na grade das estradas; longe de todas, só a distância (o resto não importa).
+vec4 road_at(vec2 world_xz) {
+	vec2 texel = world_xz - road_rect.xy;
+	bool is_inside = all(greaterThan(texel, vec2(0.0))) && all(lessThan(texel, road_rect.zw - vec2(1.0)));
+
+	return is_inside ? textureLod(road_map, (texel + 0.5) / road_rect.zw, 0.0) : vec4(4.0, 0.0, 0.0, 0.0);
+}
+
+
+// Pista de uma estrada por cima da relva. road: road_at; detail: ground_detail; wobble e fine: ruídos
+// do chão (0 a 1); worn_meadow: a relva pisada da beira e do meio dos sulcos.
+vec3 apply_road(vec3 ground, vec3 worn_meadow, vec4 road, vec4 detail, float wobble, float fine) {
+	float ragged_edge = road.r + (fine - 0.5) * 1.1 + (detail.g - 0.5) * 0.4;
+	float softness = max(0.06, fwidth(road.r));
+	float inside = 1.0 - smoothstep(-softness, softness, ragged_edge);
+	float verge = 1.0 - smoothstep(0.2, 1.9, ragged_edge);
+	float offset = abs(road.g + (wobble - 0.5) * 1.4);
+	float from_rut = abs(offset - rut_offset) + (detail.g - 0.5) * 0.14;
+	float has_ruts = smoothstep(paving_until - 2.0, paving_until + 6.0, road.b);
+	float rut = (1.0 - smoothstep(0.1, 0.26, from_rut)) * has_ruts;
+	float rut_lip = smoothstep(0.2, 0.3, from_rut) * (1.0 - smoothstep(0.34, 0.52, from_rut)) * has_ruts;
+	float strip = 1.0 - smoothstep(0.1, 0.34, offset - 0.18 + (fine - 0.5) * 0.9 + (detail.r - 0.5) * 0.5);
+	float tone = cel_bands(detail.g * 0.75 + wobble * 0.35 - 0.05, 4.0);
+	float stone = smoothstep(0.56, 0.6, detail.b) * smoothstep(-2.4, -0.6, road.r + has_ruts - 1.0 + fine);
+	float stone_shadow = (1.0 - smoothstep(0.3, 0.44, detail.b)) * smoothstep(-2.4, -0.6, road.r + fine);
+	float paving = 1.0 - smoothstep(-1.0, 1.0, road.b - paving_until + (fine - 0.5) * 9.0 + (wobble - 0.5) * 6.0);
+	float slab = smoothstep(0.25, 0.5, detail.a) * paving;
+	vec3 dirt = mix(road_shadow_color, road_light_color, tone);
+
+	dirt *= 1.0 - 0.34 * rut;
+	dirt *= 1.0 + 0.12 * rut_lip;
+	dirt *= 1.0 - 0.45 * stone_shadow;
+	dirt = mix(dirt, pebble_color * detail.b, stone);
+	dirt = mix(dirt, paving_color * (detail.a * 1.15 - 0.1), slab);
+	dirt = mix(dirt, worn_meadow, strip * smoothstep(strip_from - 8.0, strip_from + 8.0, road.b) * (1.0 - rut));
+	ground = mix(ground, worn_meadow, verge * 0.85);
+	// Degrau da relva para a pista: a borda dela faz uma sombra fina na terra.
+	dirt *= mix(0.72, 1.0, smoothstep(0.0, 0.22, -ragged_edge));
+
+	return mix(ground, dirt, inside);
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
-// road_mask: 1 na estrada (UV.x do pedaço). camera_distance: metros até a câmera.
-vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask, float camera_distance) {
+// camera_distance: metros até a câmera.
+vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_distance) {
 	vec2 world_xz = point.xz;
 	float macro_primary = texture(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29)).r;
 	float macro_secondary = texture(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19)).r;
@@ -219,12 +283,14 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	float bare_patch = smoothstep(0.68, 0.8, mid_mottle * (0.8 + 0.4 * fine)) * bare_patch_share;
 	float steepness = 1.0 - smoothstep(rock_slope_full, rock_slope_start, up.y + (fine - 0.5) * 0.1);
-	// Estradas: máscara da UV + proteção por matiz quente para jamais esverdear terra batida.
-	float earth_hue = smoothstep(0.03, -0.04, ground_color.g - ground_color.r);
-	float road_weight = max(clamp(road_mask, 0.0, 1.0), earth_hue * (1.0 - ground_color.a));
+	vec4 detail = texture(ground_detail, world_xz * detail_scale);
+	float turf = (detail.r - turf_mean) * turf_strength * (1.0 - smoothstep(30.0, 70.0, camera_distance));
+	vec4 road = road_at(world_xz);
 	vec3 biome_color = pow(ground_color.rgb, vec3(2.2));
 	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);
 	vec3 meadow = biome_color * variation;
+
+	meadow *= (1.0 + turf * 1.4) * mix(vec3(1.0), vec3(1.2, 1.06, 0.7), max(turf, 0.0));
 
 	if (far_grass_fade > 0.0 && far_grass_strength > 0.0) {
 		vec2 wind_axis = normalize(grass_streak_direction);
@@ -241,10 +307,13 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float road_mask
 	}
 
 	vec3 ground = mix(meadow, bare_soil_color * (0.85 + 0.3 * fine), bare_patch * (1.0 - far_grass_fade * 0.4));
-	vec3 road_ground = biome_color * mix(0.86, 1.12, fine * 0.65 + mid_mottle * 0.35);
-	float grass_mask = (1.0 - road_weight) * (1.0 - ground_color.a) * (1.0 - steepness);
+	vec3 worn_meadow = mix(meadow, bare_soil_color * (0.9 + detail.g * 0.7), 0.3 + 0.3 * mid_mottle);
+	float grass_mask = smoothstep(0.0, 0.5, road.r) * (1.0 - ground_color.a) * (1.0 - steepness);
 
-	ground = mix(ground, road_ground, road_weight);
+	if (road.r < 3.0) {
+		ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
+	}
+
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
 	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
 	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);

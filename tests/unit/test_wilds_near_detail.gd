@@ -301,7 +301,7 @@ func _audit_prop_transforms(
 		var start: int = index * WildsChunk.TRANSFORM_FLOATS
 		var world_x: float = corner.x + transforms[start + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.y + transforms[start + WildsFlora.ORIGIN_Z]
-		var in_town: bool = clearing.is_in_town(world_x, world_z, WildsClutter.TOWN_MARGIN)
+		var in_town: bool = clearing.is_built(world_x, world_z)
 		var on_road: bool = terrain.is_road_at(world_x, world_z)
 		var in_water: bool = (
 			terrain.is_water_at(world_x, world_z) or chunk.is_wet_at(world_x, world_z)

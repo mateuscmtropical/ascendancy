@@ -95,52 +95,53 @@ func test_no_grass_on_town_ground_but_grass_in_the_blend_ring() -> void:
 	)
 
 
-func test_no_grass_tufts_spawn_on_road_vertices() -> void:
+func test_grass_stops_at_the_road_and_is_low_on_its_verge() -> void:
 	var clearing: WildsClearing = WildsClearing.hub_default()
 	var terrain: WildsTerrain = WildsTerrain.new(SEED, 0, clearing)
-	var chunk: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-3, -1))
+	var chunk: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-2, -1))
 	var grass: WildsGrass = WildsGrass.new()
-	var tile_coords: Vector2i = Vector2i(-9, -4)
+	var tile_coords: Vector2i = Vector2i(-8, -4)
 	var corner: Vector2 = Vector2(tile_coords) * WildsGrass.TILE_SIZE
-	var samples: Dictionary
-	var accepts: PackedByteArray
 	var buffer: PackedFloat32Array
-	var road_vertices: int = 0
-	var road_accepted: int = 0
-	var tufts_on_road: int = 0
-	var first: Vector2i = Vector2i(
-		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
-	)
+	var on_road: int = 0
+	var tallest_on_verge: float = 0.0
+	var tallest: float = 0.0
 
 	grass.world_seed = SEED
 	grass.clearing = clearing
 	add_child_autofree(grass)
-	samples = grass._tile_samples(chunk, corner)
-	accepts = samples["accepts"]
-	buffer = grass._tuft_buffer(tile_coords, corner, samples, true)
-
-	for index in WildsGrass.SAMPLES_PER_TILE * WildsGrass.SAMPLES_PER_TILE:
-		@warning_ignore("integer_division")
-		var local: Vector2i = Vector2i(
-			index % WildsGrass.SAMPLES_PER_TILE, index / WildsGrass.SAMPLES_PER_TILE
-		)
-		var sample: Vector2i = first + local
-		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
-
-		if chunk.roads[vertex] > 0:
-			road_vertices += 1
-			road_accepted += int(accepts[index] > 0)
+	buffer = grass._tuft_buffer(tile_coords, corner, grass._tile_samples(chunk, corner), true)
 
 	for offset in range(0, buffer.size(), GrassCover.FLOATS_PER_INSTANCE):
-		var local_spot: Vector2 = Vector2(buffer[offset + 3], buffer[offset + 11])
-		var grid: Vector2 = local_spot / WildsChunk.CELL
-		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, WildsGrass.CELLS_PER_TILE)
-		var sample: Vector2i = first + nearest
-		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
+		var spot: Vector2 = corner + Vector2(buffer[offset + 3], buffer[offset + 11])
+		var road_spot: Vector3 = clearing.road_map.spot_at(spot.x, spot.y)
+		var height: float = buffer[offset + 5]
 
-		tufts_on_road += int(chunk.roads[vertex] > 0)
+		on_road += int(road_spot.x < -WildsRoadside.VERGE_RAGGEDNESS)
+		tallest = maxf(tallest, height)
 
-	assert_gt(road_vertices, 0, "o ladrilho cruza a estrada oeste")
-	assert_eq(road_accepted, 0, "nenhum vértice de estrada aceita grama")
-	assert_gt(buffer.size(), 0, "a grama continua nascendo dos lados da estrada")
-	assert_eq(tufts_on_road, 0, "nenhum tufo de grama nasce sobre vértice de estrada")
+		if road_spot.x < 0.2:
+			tallest_on_verge = maxf(tallest_on_verge, height)
+
+	assert_eq(on_road, 0, "nenhum tufo nasce na pista perto da vila")
+	assert_gt(tallest_on_verge, 0.0, "a relva encosta na pista")
+	assert_almost_eq(tallest, WildsGrass.NEAR_SCALE, 0.01, "longe dela tem a altura toda")
+	assert_lt(tallest_on_verge, WildsGrass.NEAR_SCALE * 0.6, "na beira pisada é rasteira")
+
+
+func test_a_low_strip_of_grass_grows_between_the_ruts_far_from_the_village() -> void:
+	var on_strip: Vector3 = Vector3(-3.0, 0.1, WildsRoadside.STRIP_FROM + 5.0)
+	var near_gate: Vector3 = Vector3(-3.0, 0.1, 10.0)
+	var on_rut: Vector3 = Vector3(-2.2, 0.85, WildsRoadside.STRIP_FROM + 5.0)
+
+	assert_eq(WildsRoadside.tuft_height(on_strip, 0.5), WildsRoadside.STRIP_HEIGHT)
+	assert_eq(WildsRoadside.tuft_height(near_gate, 0.5), 0.0)
+	assert_eq(WildsRoadside.tuft_height(on_rut, 0.5), 0.0)
+
+
+func test_grass_reaches_the_foot_of_the_city_wall() -> void:
+	var clearing: WildsClearing = WildsClearing.hub_default()
+	var wall_side: float = WildsClearing.HUB_CITY_CUTOUT.position.x
+
+	assert_true(clearing.is_built(wall_side - 1.0, 10.0), "o muro")
+	assert_false(clearing.is_built(wall_side - 2.0, 10.0), "logo depois dele já é campo")

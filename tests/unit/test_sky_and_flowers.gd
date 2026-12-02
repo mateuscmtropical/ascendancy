@@ -172,8 +172,8 @@ func _count_forbidden_flower_tufts(
 		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, WildsGrass.CELLS_PER_TILE)
 		var sample: Vector2i = first + nearest
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
-		var in_town: bool = clearing.is_in_town(world_x, world_z, WildsGrass.TOWN_MARGIN)
-		var on_road: bool = chunk.roads[vertex] > 0
+		var in_town: bool = clearing.is_built(world_x, world_z)
+		var on_road: bool = clearing.road_map.spot_at(world_x, world_z).x < -1.0
 		var on_shore: bool = chunk.colors[vertex].a >= WildsGrass.SHORE_LIMIT
 
 		if flower > 0.0 and (in_town or on_road or on_shore):

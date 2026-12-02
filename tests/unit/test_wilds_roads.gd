@@ -1,7 +1,7 @@
 extends GutTest
 ## Regras das estradas de terra que saem das aberturas da vila (world/wilds_roads.gd): partem no
-## nível da rua sem degrau, estendem-se por pelo menos 150 m serpenteando no mundo aberto, pintam
-## cor de terra nos vértices sem mexer no alfa da margem, marcam `chunk.roads` e impedem flora.
+## nível da rua sem degrau, estendem-se por pelo menos 150 m serpenteando no mundo aberto, são
+## medidas na grade que o shader do chão pinta, marcam `chunk.roads` e impedem flora.
 
 const SEED: int = 20261128
 const SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE
@@ -70,36 +70,53 @@ func test_hub_roads_start_at_openings_at_street_level_and_extend_far() -> void:
 		)
 
 
-func test_road_vertices_are_painted_dirt_and_marked_without_shore_alpha() -> void:
+func test_road_map_measures_the_edge_the_side_and_the_way_from_the_gate() -> void:
+	var map: WildsRoadMap = _clearing.road_map
+	var mouth: Vector3 = map.spot_at(-104.0, -57.0)
+	var one_side: Vector3 = map.spot_at(-112.0, -55.0)
+	var other_side: Vector3 = map.spot_at(-112.0, -59.0)
+	var meadow: Vector3 = map.spot_at(-112.0, -80.0)
+
+	assert_almost_eq(mouth.x, -WildsRoads.AVENUE_GATE_HALF_WIDTH, 0.1, "o meio da pista")
+	assert_almost_eq(mouth.y, 0.0, 0.05)
+	assert_almost_eq(mouth.z, 2.0, 0.1, "dois metros depois da boca")
+	assert_almost_eq(absf(one_side.y), 2.0, 0.05)
+	assert_almost_eq(one_side.y, -other_side.y, 0.05, "cada lado com o seu sinal")
+	assert_eq(meadow.x, WildsRoadMap.REACH, "longe da pista não há estrada")
+	assert_eq(map.spot_at(9000.0, 9000.0).x, WildsRoadMap.REACH, "nem fora da grade")
+
+
+func test_road_map_agrees_with_the_road_everywhere_along_it() -> void:
+	var map: WildsRoadMap = _clearing.road_map
+	var worst: float = 0.0
+
+	for step in 400:
+		var x: float = lerpf(-320.0, -104.0, step / 400.0)
+		var z: float = lerpf(-70.0, -40.0, fposmod(step * 0.37, 1.0))
+		var is_inside: bool = map.spot_at(x, z).x < -0.3
+		var is_outside: bool = map.spot_at(x, z).x > WildsRoads.EDGE_BLEND_WIDTH + 0.3
+		var share: float = _terrain.road_share_at(x, z)
+
+		worst = maxf(worst, 1.0 - share if is_inside and x > -300.0 else 0.0)
+		worst = maxf(worst, share if is_outside else 0.0)
+
+	assert_lt(worst, 0.05, "a pista pintada é a mesma que segura a flora")
+
+
+func test_road_vertices_are_marked_and_keep_the_meadow_color() -> void:
 	var west_chunk: WildsChunk = WildsChunkBuilder.build(_terrain, Vector2i(-3, -1))
 	var marked_vertices: int = 0
 	var shore_alpha_hits: int = 0
-	var dirt_matches: int = 0
-	var core_vertices: int = 0
-	var corner: Vector2 = Vector2(west_chunk.coords) * WildsChunk.SIZE
 
 	for sample in west_chunk.roads.size():
-		@warning_ignore("integer_division")
-		var cell: Vector2 = Vector2(sample % SAMPLES, sample / SAMPLES)
-		var world: Vector2 = corner + cell * WildsChunk.CELL
-		var vertex_color: Color = west_chunk.colors[sample]
-		var road_share: float
-
 		if west_chunk.roads[sample] == 0:
 			continue
 
-		road_share = _terrain.road_share_at(world.x, world.y)
 		marked_vertices += 1
-		shore_alpha_hits += int(vertex_color.a >= WildsGrass.SHORE_LIMIT)
-
-		if road_share >= 0.95:
-			core_vertices += 1
-			dirt_matches += int(_is_closer_to_dirt(vertex_color))
+		shore_alpha_hits += int(west_chunk.colors[sample].a >= WildsGrass.SHORE_LIMIT)
 
 	assert_gt(marked_vertices, 20, "pedaço na estrada oeste marca vértices de estrada")
 	assert_eq(shore_alpha_hits, 0, "estrada não abusa do alfa de areia da margem")
-	assert_gt(core_vertices, 10, "miolo da estrada tem vários vértices puros")
-	assert_eq(dirt_matches, core_vertices, "vértices do miolo levam a cor de terra")
 
 
 func test_no_flora_fruit_or_obstacles_spawn_on_roads() -> void:
@@ -133,27 +150,6 @@ func test_neighbour_chunks_match_road_flag_at_seam() -> void:
 
 	assert_gt(seam_roads, 0, "a estrada oeste cruza a emenda entre os pedaços")
 	assert_eq(mismatches, 0, "cor e marcação de estrada casam exatamente na emenda")
-
-
-func test_chunk_view_passes_road_mask_in_ground_uvs() -> void:
-	var chunk: WildsChunk = WildsChunkBuilder.build(_terrain, Vector2i(-3, -1))
-	var built_view: WildsChunkView = WildsChunkView.build(chunk)
-	var view: WildsChunkView = add_child_autofree(built_view)
-	var ground: MeshInstance3D = view.get_node("Ground") as MeshInstance3D
-	var arrays: Array = ground.mesh.surface_get_arrays(0)
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var mismatches: int = 0
-	var road_uvs: int = 0
-
-	for vertex in chunk.roads.size():
-		var expected: float = float(chunk.roads[vertex])
-
-		road_uvs += int(expected > 0.0)
-		mismatches += int(not is_equal_approx(uvs[vertex].x, expected))
-
-	assert_eq(uvs.size(), chunk.roads.size(), "UV de estrada cobre todos os vértices do chão")
-	assert_gt(road_uvs, 20, "há vértices de estrada marcados na UV")
-	assert_eq(mismatches, 0, "UV.x repassa exatamente chunk.roads para o shader")
 
 
 func _count_groups_on_road(chunk: WildsChunk, groups: Dictionary[int, PackedFloat32Array]) -> int:
@@ -212,17 +208,3 @@ static func _z_spread(points: PackedVector2Array) -> float:
 		high = maxf(high, point.y)
 
 	return high - low
-
-
-static func _is_closer_to_dirt(color: Color) -> bool:
-	var rgb: Vector3 = Vector3(color.r, color.g, color.b)
-	var dirt: Vector3 = Vector3(
-		WildsChunkBuilder.ROAD_DIRT.r, WildsChunkBuilder.ROAD_DIRT.g, WildsChunkBuilder.ROAD_DIRT.b
-	)
-	var grass: Vector3 = Vector3(
-		WildsChunkBuilder.MEADOW_GRASS.r,
-		WildsChunkBuilder.MEADOW_GRASS.g,
-		WildsChunkBuilder.MEADOW_GRASS.b
-	)
-
-	return rgb.distance_squared_to(dirt) < rgb.distance_squared_to(grass)

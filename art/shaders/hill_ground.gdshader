@@ -19,7 +19,7 @@ void vertex() {
 void fragment() {
 	float camera_distance = length(world_position - CAMERA_POSITION_WORLD);
 
-	ALBEDO = wilds_ground_albedo(world_position, vec3(0.0, 1.0, 0.0), biome_color_code, 0.0, camera_distance);
+	ALBEDO = wilds_ground_albedo(world_position, vec3(0.0, 1.0, 0.0), biome_color_code, camera_distance);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;
 }

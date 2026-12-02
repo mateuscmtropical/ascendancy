@@ -11,7 +11,6 @@ const TILE_SIZE: float = 16.0
 const REACH: float = 32.0
 const FADE_END: float = 32.0
 const FADE_MARGIN: float = 8.0
-const TOWN_MARGIN: float = 3.0
 const ROAD_MARGIN: float = 1.0
 const SHORE_LIMIT: float = 0.3
 const ANCHOR_MARGIN: float = 5.5
@@ -98,7 +97,7 @@ static func is_town_tile(coords: Vector2i, clearing: WildsClearing) -> bool:
 	if clearing == null:
 		return false
 
-	return clearing.is_area_in_town(area, TOWN_MARGIN)
+	return clearing.is_area_built(area)
 
 
 ## Âncoras (árvores, pedras e arbustos) dentro do ladrilho ou na borda dele.
@@ -300,7 +299,7 @@ static func _is_excluded_by_clearing(world: Vector2, clearing: WildsClearing) ->
 	if clearing == null:
 		return false
 
-	if clearing.is_in_town(world.x, world.y, TOWN_MARGIN):
+	if clearing.is_built(world.x, world.y):
 		return true
 
 	return clearing.is_road(world.x, world.y, ROAD_MARGIN)

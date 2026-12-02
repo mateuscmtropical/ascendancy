@@ -26,6 +26,8 @@ const OPEN_FLORA_ADVANCE: float = 26.0
 const HUB_CITY_FOOTPRINT: Rect2 = Rect2(-108.0, -102.0, 216.0, 196.0)
 const HUB_FARM_FOOTPRINT: Rect2 = Rect2(102.0, -52.0, 54.0, 104.0)
 const HUB_RUINS_FIELD: Rect2 = Rect2(150.0, -28.0, 78.0, 56.0)
+## O muro fica do lado de fora do recorte; a relva começa a esta distância dele.
+const WALL_FOOT: float = 1.5
 ## Recortes com bordas em múltiplos de WildsChunk.CELL (2 m): emenda sem fresta nem z-fighting.
 const HUB_CITY_CUTOUT: Rect2 = Rect2(-102.0, -96.0, 204.0, 184.0)
 
@@ -35,6 +37,11 @@ var cutout_rects: Array[Rect2] = []
 var ground_height: float = 0.0
 var blend_width: float = HUB_BLEND_WIDTH
 var roads: WildsRoads
+## As estradas na grade que o shader do chão e a relva leem (null sem estradas).
+var road_map: WildsRoadMap
+
+## O que é construído de verdade na pegada: o recorte murado ou, sem recorte, o retângulo inteiro.
+var _built_rects: Array[Rect2] = []
 
 
 func _init(
@@ -51,6 +58,10 @@ func _init(
 	cutout_rects = cutouts
 	roads = clearing_roads
 	open_rects = open_fields
+	_built_rects.assign(footprint_rects.map(_built_part_of))
+
+	if roads != null and roads.road_count() > 0:
+		road_map = WildsRoadMap.measure(roads)
 
 
 ## Clareira padrão da vila inicial (muros, lavouras além do muro leste, ruínas e estradas).
@@ -142,6 +153,15 @@ func is_area_in_town(area: Rect2, margin: float) -> bool:
 	return _is_area_covered(area, footprint_rects, margin)
 
 
+## Verdadeiro sobre as construções e o pé do muro: a relva do mundo encosta até ali.
+func is_built(x: float, z: float) -> bool:
+	return _nearest_of(_built_rects, x, z) < WALL_FOOT
+
+
+func is_area_built(area: Rect2) -> bool:
+	return _is_area_covered(area, _built_rects, WALL_FOOT)
+
+
 ## Verdadeiro quando o ponto cai dentro de um recorte onde o hub fornece o próprio chão.
 func is_in_cutout(x: float, z: float) -> bool:
 	var point: Vector2 = Vector2(x, z)
@@ -172,6 +192,14 @@ func is_area_hidden(area: Rect2) -> bool:
 			return true
 
 	return false
+
+
+func _built_part_of(footprint: Rect2) -> Rect2:
+	for cutout in cutout_rects:
+		if footprint.encloses(cutout):
+			return cutout
+
+	return footprint
 
 
 func _ring_share(distance: float) -> float:
