@@ -32,12 +32,22 @@ void vertex() {
 
 
 void fragment() {
+	float edge_distance = length((UV - 0.5) * 2.0);
+
+	if (edge_distance >= 1.0 || tint.a <= 0.001) {
+		discard;
+	}
+
 	vec2 noise_uv = UV * 0.8 + vec2(seed * 0.61, seed * 0.23 + TIME * 0.12);
 	float billow = texture(noise_texture, noise_uv).r * 0.7 + texture(noise_texture, noise_uv * 2.7).r * 0.3;
-	float edge_distance = length((UV - 0.5) * 2.0);
 	float puff = smoothstep(0.0, 0.45, 1.0 - edge_distance - billow * 0.6);
+	float alpha = puff * density * tint.a;
+
+	if (alpha <= 0.001) {
+		discard;
+	}
 
 	ALBEDO = mix(smoke_color, ember_color, pow(1.0 - life, 4.0) * 0.6) * tint.rgb
 			* (1.0 + top_light * (0.5 - UV.y + (billow - 0.5)));
-	ALPHA = puff * density * tint.a;
+	ALPHA = alpha;
 }

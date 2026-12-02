@@ -18,9 +18,11 @@ const MULA_ANIMATION_BY_STANCE: Dictionary[PlayerController.Stance, StringName] 
 	PlayerController.Stance.RUN: MulaSemCabeca.RUN_ANIMATION,
 	PlayerController.Stance.SPRINT: MulaSemCabeca.RUN_ANIMATION,
 	PlayerController.Stance.AIRBORNE: MulaSemCabeca.RUN_ANIMATION,
-	PlayerController.Stance.HOVER: MulaSemCabeca.WALK_ANIMATION,
+	PlayerController.Stance.HOVER: MulaSemCabeca.RUN_ANIMATION,
 	PlayerController.Stance.FLY: MulaSemCabeca.RUN_ANIMATION,
 }
+## Pairando, ela galopa devagar sem sair do lugar, como quem pedala no ar.
+const HOVER_PACE: float = 0.5
 const IDLE_ANIMATION: StringName = &"combat/Ride_Idle"
 const GALLOP_ANIMATION: StringName = &"combat/Ride_Gallop"
 const RIDER_ANIMATION_BY_STANCE: Dictionary[PlayerController.Stance, StringName] = {

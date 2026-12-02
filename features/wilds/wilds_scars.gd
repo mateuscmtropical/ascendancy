@@ -1,14 +1,9 @@
 class_name WildsScars
 extends Node3D
-## Deixa o mundo gerado ser cavado e queimado como o campo de ruínas. Nos grupos `blast_ground` e
-## `fire_grid` faz as vezes de BlastGround e FireGrid: onde a explosão cai abre um chão de cratera
-## (WildsScar) no lugar do chão dos pedaços, que somem ali por furos (cutout_rects), com a colisão
-## afundada (WildsScarCollision) e a água escondida nas crateras (WildsCraterWater). O trabalho
-## pesado vai aos poucos (FrameJobs): pôr o chão, colisão e plantas de cada pedaço, cavar e
-## queimar em faixas, depois o fogo; prepare_blast já abre o chão antes do estrondo. Chões que se
-## encostam se juntam; sarado sai; no máximo MAX_SCARS. Grama lê o estrago, fogo que corre queima
-## árvores (WildsBreakables.burn_at), bola de fogo e corte marcam o chão (WildsSpellMarks). Na
-## pegada da WildsClearing não aparece nem pega fogo, e a cratera encolhe para não chegar lá.
+## Deixa o mundo gerado ser cavado e queimado: abre um chão de cratera (WildsScar), fura só os
+## pedaços embaixo (wilds_ground.tres com cutout_rects; os demais seguem opacos), afunda a colisão
+## (WildsScarCollision), esconde a água (WildsCraterWater) e executa o trabalho em fatias
+## (FrameJobs). Chões vizinhos se juntam; sarado sai; respeita WildsClearing.
 
 ## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
 signal fire_died
@@ -121,9 +116,11 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 	_pass_keep_clear(scar)
 
 	for slice in slices:
-		_push(
-			_scorch_slice.bind(scar, world_center, Vector2(radius, amount), Vector2i(slice, slices))
+		var job: Callable = _scorch_slice.bind(
+			scar, world_center, Vector2(radius, amount), Vector2i(slice, slices)
 		)
+
+		_push(job)
 
 	_conform_soon(scar)
 
@@ -222,17 +219,12 @@ func _square_around(touched: Array[WildsScar], needed: Rect2) -> Rect2:
 
 ## O chão novo já vale para as ordens seguintes; pôr na cena e pegar cada pedaço vão na fila.
 func _open_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
+	var task_job: Callable = scar.ground.relief.cell_heights.bind(roundi(scar.rect.size.x) + 1)
+	var relief_task: int = WorkerThreadPool.add_task(task_job)
+
 	_scars.append(scar)
 	scar.last_damage_msec = Time.get_ticks_msec()
-	_push(
-		_place_scar.bind(
-			scar,
-			replaced,
-			WorkerThreadPool.add_task(
-				scar.ground.relief.cell_heights.bind(roundi(scar.rect.size.x) + 1)
-			)
-		)
-	)
+	_push(_place_scar.bind(scar, replaced, relief_task))
 
 	for coords in _chunks_under(scar.rect):
 		_push(_settle_chunk.bind(scar, coords))
@@ -263,6 +255,9 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar], relief_task: int) 
 	scar.fire.cell_ignited.connect(streamer.breakables.burn_at)
 	_make_room(scar)
 	_update_cutouts()
+
+	for coords in _chunks_under(scar.rect):
+		_views[coords].set_cutout_enabled(true)
 
 
 ## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão (a altura
@@ -298,7 +293,6 @@ func _close_scar(scar: WildsScar) -> void:
 
 	if not was_placed:
 		scar.queue_free()
-
 		return
 
 	if grass:
@@ -438,10 +432,10 @@ func _update_cutouts() -> void:
 
 ## A pegada das cenas fixas para o shader do chão dos pedaços: lá dentro ele não fura.
 func _show_town_rects() -> void:
+	var count: int = WildsTownEdge.shader_rect_count(_town())
+
 	GROUND_MATERIAL.set_shader_parameter(&"town_rects", WildsTownEdge.shader_rects(_town()))
-	GROUND_MATERIAL.set_shader_parameter(
-		&"town_rect_count", WildsTownEdge.shader_rect_count(_town())
-	)
+	GROUND_MATERIAL.set_shader_parameter(&"town_rect_count", count)
 
 
 ## Refaz a colisão dos pedaços carregados que area toca: a original, afundada debaixo de cada
@@ -453,11 +447,15 @@ func _sink_collision_under(area: Rect2) -> void:
 
 func _resink_chunk(view: WildsChunkView) -> void:
 	var rects: Array[Rect2] = []
+	var area: Rect2 = view.chunk.area()
+	var has_cutout: bool = false
 
 	for scar in _scars.filter(_is_placed):
 		rects.append(scar.rect)
+		has_cutout = has_cutout or area.intersects(scar.rect)
 
 	_collision.sink(view, rects, _town())
+	view.set_cutout_enabled(has_cutout)
 
 
 func _chunks_under(area: Rect2) -> Array[Vector2i]:

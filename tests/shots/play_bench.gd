@@ -4,16 +4,14 @@ extends Node
 ## Janela fora da tela (tools_src/fps_bench.sh com BENCH_SCENE). Argumentos (depois de --):
 ## [--start=x,z] [--heading=graus] (0 = norte, -Z; 90 = oeste) [--seconds=20] [--warmup=4]
 ## [--sweep=graus] (meia abertura do giro da câmera) [--walk] (trote em vez de corrida)
-## [--time-of-day=0.25]. Imprime fps médio, 1% pior, mediana da GPU e da CPU de render e o fps de
-## cada segundo (BENCH timeline: o tranco das magias aparece ali).
-## Destruição: [--ruins=metros] começa a essa distância ao sul do campo de ruínas, virado para ele
+## [--time-of-day=0.25]. Imprime fps médio, 1% pior, medianas de GPU e CPU, fps e GPU por segundo.
+## Destruição: [--ruins=metros] começa a essa distância ao sul de uma casa em ruína, virado a ela
 ## (mira nele); [--stand] fica parado; [--spell=t,carga] [--cleave=t,carga] [--fireball=t,carga]
 ## disparam a magia de verdade do jogador t segundos depois do começo da medida (várias com
 ## t,carga/t,carga); sem --ruins a mira fica AIM_AHEAD metros à frente, no chão.
 ## Gargalo: [--no-shadow-mesh=Ground,...] tira a sombra das malhas com esse nome (sem o número).
 ## Rodada completa num lançamento só: [--scenarios=ruinas_magias,mundo_correndo,mundo_explosao]
-## (ou --scenarios=all) roda cada cenário de SCENARIOS em seguida, cada linha com o nome dele; os
-## outros argumentos valem para todos.
+## (ou --scenarios=all) roda cada cenário de SCENARIOS em seguida, cada linha com o nome dele.
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -125,7 +123,7 @@ func _run_scenario(label: String) -> void:
 		_hub.set_time_of_day(_arguments["--time-of-day"].to_float())
 
 	if _arguments.has("--ruins"):
-		ruins = (_hub.get_node("RuinsField") as Node3D).global_position
+		ruins = (_hub.get_node("RuinsField/StoneRuinEast") as Node3D).global_position
 		spot = Vector2(ruins.x, ruins.z + _arguments["--ruins"].to_float())
 		heading = 0.0
 		_aim = ruins
@@ -294,6 +292,7 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
 	_print_worst_frames(frame_samples)
 	print("BENCH %s timeline " % _label, _timeline)
+	_print_seconds(gpu_samples)
 
 	if _arguments.has("--passes"):
 		_print_passes()
@@ -362,7 +361,7 @@ static func _median(samples: PackedFloat64Array) -> float:
 
 	sorted.sort()
 
-	return sorted[sorted.size() / 2]
+	return sorted[sorted.size() / 2] if sorted else 0.0
 
 
 ## Tempo de GPU de cada passe do último quadro capturado (timestamps do renderizador).
@@ -383,9 +382,6 @@ func _print_passes() -> void:
 			)
 		)
 		previous = gpu_time
-
-
-## --casters=WildsStreamer: malhas que fazem sombra embaixo desse nó, somadas por malha.
 
 
 func _count_in_timeline(second: int) -> void:
@@ -479,6 +475,18 @@ func _frame_note(frame_ms: float, gpu_ms: float, elapsed: float) -> String:
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		]
 	)
+
+
+## GPU de cada segundo (ms, mediana): com o fps dele separa GPU lenta de script lento.
+func _print_seconds(gpu_samples: PackedFloat64Array) -> void:
+	var medians: PackedStringArray = []
+	var first: int = 0
+
+	for frames in _timeline:
+		medians.append("%.1f" % _median(gpu_samples.slice(first, first + maxi(frames, 1))))
+		first += frames
+
+	print("BENCH %s timeline_gpu_ms [%s]" % [_label, ", ".join(medians)])
 
 
 func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:

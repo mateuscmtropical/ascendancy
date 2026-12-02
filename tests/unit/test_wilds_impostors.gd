@@ -264,8 +264,10 @@ func _count_invalid_impostors(
 		var world: Vector2 = entry["world"]
 		var ground_y: float = entry["ground_y"]
 		var water: float = terrain.water_level_at(world.x, world.y)
-		var town_distance: float = clearing.distance_to_footprint(world.x, world.y)
-		var in_town: bool = town_distance < WildsClearing.FLORA_TREE_START
+		var in_town: bool = (
+			clearing.is_in_town(world.x, world.y, WildsClearing.FLORA_TREE_START)
+			or clearing.distance_to_footprint(world.x, world.y) <= 0.0
+		)
 		var on_road: bool = terrain.is_road_at(world.x, world.y)
 		var in_water: bool = (
 			terrain.is_water_at(world.x, world.y)

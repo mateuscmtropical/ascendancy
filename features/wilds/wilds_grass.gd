@@ -57,6 +57,9 @@ const CULL_MARGIN: float = 2.0
 ## Faixas cortadas guardadas (as mais velhas saem) e quanto tempo a relva leva para voltar.
 const MAX_CUTS: int = 16
 const CUT_REGROW_SECONDS: float = 90.0
+const FLOWERS_NODE: StringName = &"Flowers"
+## Distância ao quadrado (0,5 m) que o foco precisa andar para refazer a varredura de ladrilhos.
+const REPLAN_DISTANCE_SQ: float = 0.25
 
 var streamer: WildsStreamer
 ## Chão da vila no primeiro andar: sem grama na pegada (o hub tem o próprio chão, plantações e
@@ -70,12 +73,15 @@ var _material: ShaderMaterial = ShaderMaterial.new()
 ## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
+var _blades: ArrayMesh
 ## Faixas cortadas (x, z do começo e do fim), meia largura e quando cada uma foi cortada (ms).
 var _cut_lines: PackedVector4Array = PackedVector4Array()
 var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
 var _cut_msecs: PackedInt64Array = PackedInt64Array()
 var _patch_noise: FastNoiseLite = FastNoiseLite.new()
 var _color_noise: FastNoiseLite = FastNoiseLite.new()
+var _last_center: Vector2 = Vector2.INF
+var _has_pending: bool = true
 
 
 func _ready() -> void:
@@ -87,6 +93,7 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"fade_from", GrassCover.FADE_FROM)
 	_material.set_shader_parameter(&"fade_to", GrassCover.FADE_TO)
 	_tuft = WildsGrassMesh.tuft_mesh()
+	_blades = WildsGrassMesh.blades_mesh()
 	_patch_noise.seed = world_seed
 	_patch_noise.frequency = PATCH_FREQUENCY
 	_color_noise.seed = world_seed + 1
@@ -100,6 +107,11 @@ func _process(_delta: float) -> void:
 		return
 
 	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
+
+	if not _has_pending and center.distance_squared_to(_last_center) < REPLAN_DISTANCE_SQ:
+		return
+
+	_last_center = center
 	_drop_far_tiles(center)
 	_build_missing_tiles(center)
 
@@ -256,7 +268,14 @@ func _show_cuts() -> void:
 
 func _refresh_materials() -> void:
 	for coords in _tiles:
-		_tiles[coords].material_override = _material_for(coords)
+		var material: ShaderMaterial = _material_for(coords)
+		var tile: MultiMeshInstance3D = _tiles[coords]
+		var flowers: MultiMeshInstance3D = tile.get_node_or_null(NodePath(FLOWERS_NODE))
+
+		tile.material_override = material
+
+		if flowers != null:
+			flowers.material_override = material
 
 
 ## O material do primeiro chão de cratera que toca o ladrilho, ou o comum.
@@ -305,9 +324,12 @@ func _build_missing_tiles(center: Vector2) -> void:
 
 	for coords in wanted:
 		if built >= TILES_PER_FRAME:
+			_has_pending = true
 			return
 
 		built += int(_build_tile(coords, tile_distance(coords, center) <= NEAR_REACH))
+
+	_has_pending = built < wanted.size()
 
 
 ## Troca o ladrilho pelo novo; falso se o pedaço do chão dele ainda não carregou.
@@ -339,14 +361,11 @@ func _build_tile(coords: Vector2i, is_near: bool) -> bool:
 func _is_town_tile(corner: Vector2) -> bool:
 	var area: Rect2 = Rect2(corner, Vector2.ONE * TILE_SIZE)
 
-	return clearing != null and clearing.is_area_excluded(area, TOWN_MARGIN - clearing.blend_width)
+	return clearing != null and clearing.is_area_in_town(area, TOWN_MARGIN)
 
 
 func _is_town_ground(point: Vector2) -> bool:
-	return (
-		clearing != null
-		and clearing.is_excluded(point.x, point.y, TOWN_MARGIN - clearing.blend_width)
-	)
+	return clearing != null and clearing.is_in_town(point.x, point.y, TOWN_MARGIN)
 
 
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.
@@ -379,27 +398,33 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 func _tile_node(
 	coords: Vector2i, corner: Vector2, samples: Dictionary, is_near: bool
 ) -> MultiMeshInstance3D:
-	var tile: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	var tufts: MultiMesh = MultiMesh.new()
 	var heights: PackedFloat32Array = samples["heights"]
 	var low: float = Array(heights).min()
 	var high: float = Array(heights).max()
-	var buffer: PackedFloat32Array = _tuft_buffer(coords, corner, samples, is_near)
-
-	tufts.transform_format = MultiMesh.TRANSFORM_3D
-	tufts.use_custom_data = true
-	tufts.mesh = _tuft
-	tufts.instance_count = buffer.size() / GrassCover.FLOATS_PER_INSTANCE
-	tufts.buffer = buffer
-	tile.multimesh = tufts
-	tile.material_override = _material_for(coords)
-	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tile.position = Vector3(corner.x, 0.0, corner.y)
-	tile.custom_aabb = AABB(
+	var bounds: AABB = AABB(
 		Vector3(0.0, low - CULL_MARGIN, 0.0),
 		Vector3(TILE_SIZE, high - low + CULL_MARGIN * 2.0, TILE_SIZE)
 	)
-	_tint_tile(tile, samples["colors"])
+	var material: ShaderMaterial = _material_for(coords)
+	var split: Array[PackedFloat32Array] = WildsGrassMesh.split_by_flower(
+		_tuft_buffer(coords, corner, samples, is_near)
+	)
+	var tile: MultiMeshInstance3D = WildsGrassMesh.make_tile_mesh(
+		_blades, split[0], material, bounds
+	)
+	var colors: PackedColorArray = samples["colors"]
+
+	tile.position = Vector3(corner.x, 0.0, corner.y)
+	WildsGrassMesh.tint_tile(tile, colors, SAMPLES_PER_TILE)
+
+	if not split[1].is_empty():
+		var flowers: MultiMeshInstance3D = WildsGrassMesh.make_tile_mesh(
+			_tuft, split[1], material, bounds
+		)
+
+		flowers.name = FLOWERS_NODE
+		WildsGrassMesh.tint_tile(flowers, colors, SAMPLES_PER_TILE)
+		tile.add_child(flowers)
 
 	return tile
 
@@ -409,54 +434,50 @@ func _tile_node(
 func _tuft_buffer(
 	coords: Vector2i, corner: Vector2, samples: Dictionary, is_near: bool
 ) -> PackedFloat32Array:
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var spacing: float = NEAR_SPACING if is_near else FAR_SPACING
 	var tuft_scale: float = NEAR_SCALE if is_near else FAR_SCALE
 	var per_side: int = int(TILE_SIZE / spacing)
+	var stride: int = GrassCover.FLOATS_PER_INSTANCE
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var heights: PackedFloat32Array = samples["heights"]
 	var accepts: PackedByteArray = samples["accepts"]
+	var written: int = 0
 
+	buffer.resize(per_side * per_side * stride)
 	random.seed = hash(Vector3i(coords.x, coords.y, world_seed))
 
 	for index in per_side * per_side:
+		@warning_ignore("integer_division")
 		var cell: Vector2 = Vector2(index % per_side, index / per_side)
 		var spot: Vector2 = (cell + Vector2(random.randf(), random.randf())) * spacing
 		var grid: Vector2 = spot / WildsChunk.CELL
 		var nearest: Vector2i = Vector2i(grid.round()).clampi(0, CELLS_PER_TILE)
 		var draw: float = random.randf()
-		var flower: float = flower_at(corner.x + spot.x, corner.y + spot.y, random.randf())
-		var size_roll: float = random.randf()
-		var tilt_roll: float = random.randf()
-		var bud_roll: float = random.randf()
-		var variety: Vector2 = WildsGrassMesh.pack_flower_variety(size_roll, tilt_roll, bud_roll)
+		var flower_roll: float = random.randf()
+		var variety: Vector2 = WildsGrassMesh.pack_flower_variety(
+			random.randf(), random.randf(), random.randf()
+		)
 
 		if accepts[nearest.y * SAMPLES_PER_TILE + nearest.x] == 0:
 			continue
 
-		(
-			buffer
-			. append_array(
-				[
-					tuft_scale,
-					0.0,
-					0.0,
-					spot.x,
-					0.0,
-					tuft_scale,
-					0.0,
-					_height_in_tile(heights, grid),
-					0.0,
-					0.0,
-					tuft_scale,
-					spot.y,
-					variety.x,
-					variety.y,
-					draw,
-					flower,
-				]
-			)
-		)
+		var flower: float = flower_at(corner.x + spot.x, corner.y + spot.y, flower_roll)
+		var offset: int = written * stride
+
+		buffer[offset + 0] = tuft_scale
+		buffer[offset + 3] = spot.x
+		buffer[offset + 5] = tuft_scale
+		buffer[offset + 7] = _height_in_tile(heights, grid)
+		buffer[offset + 10] = tuft_scale
+		buffer[offset + 11] = spot.y
+		buffer[offset + 12] = variety.x
+		buffer[offset + 13] = variety.y
+		buffer[offset + 14] = draw
+		buffer[offset + 15] = flower
+		written += 1
+
+	buffer.resize(written * stride)
 
 	return buffer
 
@@ -471,24 +492,3 @@ func _height_in_tile(heights: PackedFloat32Array, grid: Vector2) -> float:
 	)
 
 	return lerpf(near_row, far_row, share.y)
-
-
-## A cor do bioma nos quatro cantos do ladrilho, relativa à relva de referência da grama (em cor
-## linear, que é como o shader mistura).
-func _tint_tile(tile: MultiMeshInstance3D, colors: PackedColorArray) -> void:
-	var last: int = SAMPLES_PER_TILE - 1
-	var corners: Dictionary[StringName, int] = {
-		&"tint_low_x_low_z": 0,
-		&"tint_high_x_low_z": last,
-		&"tint_low_x_high_z": last * SAMPLES_PER_TILE,
-		&"tint_high_x_high_z": last * SAMPLES_PER_TILE + last,
-	}
-
-	for parameter in corners:
-		var color: Color = colors[corners[parameter]].srgb_to_linear()
-		var reference: Color = WildsChunkBuilder.MEADOW_GRASS.srgb_to_linear()
-		var tint: Vector3 = Vector3(
-			color.r / reference.r, color.g / reference.g, color.b / reference.b
-		)
-
-		tile.set_instance_shader_parameter(parameter, tint)

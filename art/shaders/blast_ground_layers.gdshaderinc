@@ -60,18 +60,36 @@ float ragged_burn(float burn, vec2 position) {
 // Cor do chão em position (metros no mundo) com a máscara por cima da grama; a brasa sai em
 // emission.
 vec3 burnt_ground(vec3 grass, vec2 position, vec2 mask, out vec3 emission) {
+	emission = vec3(0.0);
+
+	if (mask.r <= 0.001 && mask.g <= 0.001) {
+		return grass;
+	}
+
 	float burn = ragged_burn(mask.r, position);
-	float soil_grain = texture(soil_texture, position / soil_meters_per_tile).r;
-	float clods = value_noise(position * 2.6);
-	vec3 soil = soil_color * (0.55 + soil_grain * 0.5 + step(0.62, clods) * 0.12);
-	float ash = step(0.7, value_noise(position * 7.0)) * 0.35;
-	vec3 charcoal = mix(charcoal_color, ash_color, ash) * (0.7 + soil_grain * 0.5);
-	float flicker = 0.6 + 0.4 * value_noise(position * 3.0 + vec2(TIME * 1.7, -TIME * 1.1));
-	float ember = mask.g * flicker * smoothstep(0.68, 0.84, value_noise(position * 9.0));
 	vec3 color = mix(grass, dry_grass_color * (0.7 + grass.g * 0.8), smoothstep(0.04, 0.2, burn));
 
-	color = mix(color, soil, smoothstep(0.24, 0.42, burn));
-	color = mix(color, charcoal, max(smoothstep(0.62, 0.84, burn), mask.g * 0.7));
-	emission = ember_color * ember * ember_energy;
+	if (burn > 0.24 || mask.g > 0.001) {
+		float soil_grain = texture(soil_texture, position / soil_meters_per_tile).r;
+		float clods = value_noise(position * 2.6);
+		vec3 soil = soil_color * (0.55 + soil_grain * 0.5 + step(0.62, clods) * 0.12);
+
+		color = mix(color, soil, smoothstep(0.24, 0.42, burn));
+
+		if (burn > 0.62 || mask.g > 0.001) {
+			float ash = step(0.7, value_noise(position * 7.0)) * 0.35;
+			vec3 charcoal = mix(charcoal_color, ash_color, ash) * (0.7 + soil_grain * 0.5);
+
+			color = mix(color, charcoal, max(smoothstep(0.62, 0.84, burn), mask.g * 0.7));
+		}
+	}
+
+	if (mask.g > 0.001) {
+		float flicker = 0.6 + 0.4 * value_noise(position * 3.0 + vec2(TIME * 1.7, -TIME * 1.1));
+		float ember = mask.g * flicker * smoothstep(0.68, 0.84, value_noise(position * 9.0));
+
+		emission = ember_color * ember * ember_energy;
+	}
+
 	return color;
 }

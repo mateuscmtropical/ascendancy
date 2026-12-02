@@ -1,0 +1,247 @@
+{
+ "aabb_min": [
+  -2.8,
+  -0.05,
+  -2.35
+ ],
+ "aabb_max": [
+  3.17,
+  5.02,
+  3.585
+ ],
+ "pieces": 169,
+ "triangles_whole": 1872,
+ "triangles_pieces": 2284,
+ "sections": [
+  {
+   "node": "Section_STONE_Plinth",
+   "name": "Plinth",
+   "substance": "STONE",
+   "pieces": 21,
+   "origin": [
+    0.0,
+    0.225,
+    0.215
+   ],
+   "aabb_min": [
+    -2.52,
+    0.0,
+    -2.02
+   ],
+   "aabb_max": [
+    2.52,
+    0.45,
+    2.45
+   ],
+   "triangles_whole": 24,
+   "triangles_pieces": 348
+  },
+  {
+   "node": "Section_PLASTER_FrontWall",
+   "name": "FrontWall",
+   "substance": "PLASTER",
+   "pieces": 22,
+   "origin": [
+    0.0,
+    1.55,
+    1.9
+   ],
+   "aabb_min": [
+    -2.28,
+    0.45,
+    1.78
+   ],
+   "aabb_max": [
+    2.28,
+    2.65,
+    2.02
+   ],
+   "triangles_whole": 264,
+   "triangles_pieces": 264
+  },
+  {
+   "node": "Section_PLASTER_BackWall",
+   "name": "BackWall",
+   "substance": "PLASTER",
+   "pieces": 14,
+   "origin": [
+    0.0,
+    1.55,
+    -1.9
+   ],
+   "aabb_min": [
+    -2.28,
+    0.45,
+    -2.02
+   ],
+   "aabb_max": [
+    2.28,
+    2.65,
+    -1.78
+   ],
+   "triangles_whole": 168,
+   "triangles_pieces": 168
+  },
+  {
+   "node": "Section_PLASTER_LeftWall",
+   "name": "LeftWall",
+   "substance": "PLASTER",
+   "pieces": 22,
+   "origin": [
+    -2.4,
+    2.35,
+    -0.0
+   ],
+   "aabb_min": [
+    -2.52,
+    0.45,
+    -2.0
+   ],
+   "aabb_max": [
+    -2.28,
+    4.25,
+    2.0
+   ],
+   "triangles_whole": 244,
+   "triangles_pieces": 244
+  },
+  {
+   "node": "Section_PLASTER_RightWall",
+   "name": "RightWall",
+   "substance": "PLASTER",
+   "pieces": 11,
+   "origin": [
+    2.4,
+    2.322,
+    -0.0
+   ],
+   "aabb_min": [
+    2.28,
+    0.45,
+    -2.0
+   ],
+   "aabb_max": [
+    2.52,
+    4.194,
+    2.0
+   ],
+   "triangles_whole": 120,
+   "triangles_pieces": 120
+  },
+  {
+   "node": "Section_WOOD_Rafters",
+   "name": "Rafters",
+   "substance": "WOOD",
+   "pieces": 14,
+   "origin": [
+    -0.23,
+    3.231,
+    -0.0
+   ],
+   "aabb_min": [
+    -2.445,
+    2.26,
+    -2.35
+   ],
+   "aabb_max": [
+    1.985,
+    4.202,
+    2.35
+   ],
+   "triangles_whole": 168,
+   "triangles_pieces": 168
+  },
+  {
+   "node": "Section_WOOD_Roof",
+   "name": "Roof",
+   "substance": "WOOD",
+   "pieces": 32,
+   "origin": [
+    -0.831,
+    3.39,
+    -0.0
+   ],
+   "aabb_min": [
+    -2.8,
+    2.37,
+    -2.35
+   ],
+   "aabb_max": [
+    1.138,
+    4.41,
+    2.35
+   ],
+   "triangles_whole": 560,
+   "triangles_pieces": 560
+  },
+  {
+   "node": "Section_WOOD_FallenBeams",
+   "name": "FallenBeams",
+   "substance": "WOOD",
+   "pieces": 4,
+   "origin": [
+    0.075,
+    0.573,
+    1.706
+   ],
+   "aabb_min": [
+    -2.713,
+    0.0,
+    -0.174
+   ],
+   "aabb_max": [
+    2.864,
+    1.146,
+    3.585
+   ],
+   "triangles_whole": 48,
+   "triangles_pieces": 48
+  },
+  {
+   "node": "Section_PLASTER_Rubble",
+   "name": "Rubble",
+   "substance": "PLASTER",
+   "pieces": 20,
+   "origin": [
+    1.908,
+    0.163,
+    1.804
+   ],
+   "aabb_min": [
+    0.991,
+    -0.05,
+    0.073
+   ],
+   "aabb_max": [
+    2.826,
+    0.377,
+    3.535
+   ],
+   "triangles_whole": 240,
+   "triangles_pieces": 240
+  },
+  {
+   "node": "Section_STONE_Chimney",
+   "name": "Chimney",
+   "substance": "STONE",
+   "pieces": 9,
+   "origin": [
+    2.82,
+    2.51,
+    -0.0
+   ],
+   "aabb_min": [
+    2.47,
+    0.0,
+    -0.5
+   ],
+   "aabb_max": [
+    3.17,
+    5.02,
+    0.5
+   ],
+   "triangles_whole": 36,
+   "triangles_pieces": 124
+  }
+ ]
+}

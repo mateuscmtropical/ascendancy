@@ -1,0 +1,178 @@
+{
+ "aabb_min": [
+  -3.5,
+  -0.05,
+  -4.004
+ ],
+ "aabb_max": [
+  3.5,
+  5.0,
+  4.064
+ ],
+ "pieces": 160,
+ "triangles_whole": 1832,
+ "triangles_pieces": 2616,
+ "sections": [
+  {
+   "node": "Section_STONE_FrontWall",
+   "name": "FrontWall",
+   "substance": "STONE",
+   "pieces": 25,
+   "origin": [
+    0.0,
+    1.15,
+    2.05
+   ],
+   "aabb_min": [
+    -3.0,
+    0.0,
+    1.8
+   ],
+   "aabb_max": [
+    3.0,
+    2.3,
+    2.3
+   ],
+   "triangles_whole": 468,
+   "triangles_pieces": 468
+  },
+  {
+   "node": "Section_STONE_BackWall",
+   "name": "BackWall",
+   "substance": "STONE",
+   "pieces": 23,
+   "origin": [
+    0.0,
+    1.15,
+    -2.05
+   ],
+   "aabb_min": [
+    -3.0,
+    0.0,
+    -2.3
+   ],
+   "aabb_max": [
+    3.0,
+    2.3,
+    -1.8
+   ],
+   "triangles_whole": 404,
+   "triangles_pieces": 404
+  },
+  {
+   "node": "Section_STONE_HearthGable",
+   "name": "HearthGable",
+   "substance": "STONE",
+   "pieces": 27,
+   "origin": [
+    3.25,
+    2.128,
+    -0.0
+   ],
+   "aabb_min": [
+    3.0,
+    0.0,
+    -2.3
+   ],
+   "aabb_max": [
+    3.5,
+    4.255,
+    2.3
+   ],
+   "triangles_whole": 16,
+   "triangles_pieces": 492
+  },
+  {
+   "node": "Section_STONE_WindowGable",
+   "name": "WindowGable",
+   "substance": "STONE",
+   "pieces": 26,
+   "origin": [
+    -3.25,
+    1.979,
+    -0.0
+   ],
+   "aabb_min": [
+    -3.5,
+    0.0,
+    -2.3
+   ],
+   "aabb_max": [
+    -3.0,
+    3.957,
+    2.3
+   ],
+   "triangles_whole": 440,
+   "triangles_pieces": 440
+  },
+  {
+   "node": "Section_STONE_Chimney",
+   "name": "Chimney",
+   "substance": "STONE",
+   "pieces": 22,
+   "origin": [
+    2.825,
+    2.5,
+    -0.0
+   ],
+   "aabb_min": [
+    2.45,
+    0.0,
+    -0.75
+   ],
+   "aabb_max": [
+    3.2,
+    5.0,
+    0.75
+   ],
+   "triangles_whole": 60,
+   "triangles_pieces": 368
+  },
+  {
+   "node": "Section_WOOD_FallenBeams",
+   "name": "FallenBeams",
+   "substance": "WOOD",
+   "pieces": 2,
+   "origin": [
+    -0.536,
+    0.771,
+    -0.4
+   ],
+   "aabb_min": [
+    -2.691,
+    0.0,
+    -1.544
+   ],
+   "aabb_max": [
+    1.619,
+    1.542,
+    0.744
+   ],
+   "triangles_whole": 24,
+   "triangles_pieces": 24
+  },
+  {
+   "node": "Section_STONE_Rubble",
+   "name": "Rubble",
+   "substance": "STONE",
+   "pieces": 35,
+   "origin": [
+    0.394,
+    0.163,
+    0.03
+   ],
+   "aabb_min": [
+    -2.239,
+    -0.05,
+    -4.004
+   ],
+   "aabb_max": [
+    3.027,
+    0.376,
+    4.064
+   ],
+   "triangles_whole": 420,
+   "triangles_pieces": 420
+  }
+ ]
+}

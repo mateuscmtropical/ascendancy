@@ -36,7 +36,13 @@ vec3 tinted(vec3 scene, vec3 tint, float keep, float amount) {
 void fragment() {
 	vec3 scene = texture(screen_texture, SCREEN_UV).rgb;
 
-	scene = tinted(scene, charge_tint, charge_keep, charge_amount);
-	scene = tinted(scene, blast_tint, blast_keep, blast_amount);
+	if (charge_amount > 0.0) {
+		scene = tinted(scene, charge_tint, charge_keep, charge_amount);
+	}
+
+	if (blast_amount > 0.0) {
+		scene = tinted(scene, blast_tint, blast_keep, blast_amount);
+	}
+
 	COLOR = vec4(scene, 1.0);
 }

@@ -38,7 +38,7 @@ func test_each_part_gets_a_cap_of_raw_earth_facing_out_of_the_wound() -> void:
 
 
 func test_a_cut_that_only_shaves_a_sliver_leaves_the_piece_whole() -> void:
-	var shave: Plane = Plane(Vector3.UP, 1.0 - PlaneSlicer.MIN_SLIVER / 2.0)
+	var shave: Plane = Plane(Vector3.UP, 1.0 - PlaneSlicer.MIN_CREST / 2.0)
 
 	assert_eq(PlaneSlicer.split(_box, shave, _cap_material).size(), 0)
 	assert_eq(PlaneSlicer.split(_box, Plane(Vector3.UP, 5.0), _cap_material).size(), 0)
@@ -88,7 +88,7 @@ func test_both_parts_of_a_cut_piece_collide_with_the_hull_the_engine_cleans() ->
 	holder.add_child(view)
 	lower = BreakablePiece.make_from_mesh(view, Destruction.Substance.STONE)
 	holder.add_child(lower)
-	upper = PlaneSlicer.split_piece(lower, CUT_HEIGHT)
+	upper = PlaneSlicer.split_piece(lower, Plane(Vector3.UP, CUT_HEIGHT))
 
 	assert_eq(_hull_points(lower), 8, "a cut box is still a box of 8 corners")
 	assert_eq(_hull_points(upper), 8)
