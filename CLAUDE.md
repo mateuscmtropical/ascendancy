@@ -13,6 +13,8 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 - Nunca recriar mapas, personagens ou visual de jogos/animes existentes. Referência é só de clima; tudo original (nada de Aincrad, Kirito, Genshin, Monster Hunter).
 - Só assets com licença que permita repo público (CC0, CC-BY, MIT, VRM com redistribuição liberada). Nada de Mixamo no repo. Ver skill `asset-intake`.
 - Subagentes: no máximo 3 Haiku em paralelo, reaproveitar os mesmos via SendMessage. Personagem e animação: sessão principal faz.
+- Tudo que passa de ~20 s (import, suíte, bench, prints, Blender, vídeo, agy) roda em segundo plano, com os passos dependentes num script só. Nunca prender o chat esperando: logo depois pegar a próxima tarefa que não usa os mesmos arquivos nem a mesma GPU.
+- Toda regressão achada ganha um teste que falha sem a correção, na mesma entrega.
 - Commit local; push só quando pedido. Identidade git: mateuscmtropical (noreply). Nunca usar email pessoal.
 - Guardar só resultado final; apagar temporários.
 - Imagem para o usuário ver: sempre em `C:\Users\mateu\Downloads\jogo\` com nome descritivo.
