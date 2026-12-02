@@ -41,6 +41,7 @@ uniform float twilight_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float solar_eclipse : hint_range(0.0, 1.0) = 0.0;
 uniform float lunar_eclipse : hint_range(0.0, 1.0) = 0.0;
 // Estrela cadente: xyz = direção da cabeça / da ponta da cauda, w = brilho (0 = vaga livre).
+uniform int meteor_count = 0;
 uniform vec4 meteor_heads[METEOR_SLOTS];
 uniform vec4 meteor_tails[METEOR_SLOTS];
 
@@ -80,27 +81,30 @@ uint hash_cell(uvec3 cell) {
 }
 
 
-float hash_3d(vec3 point) {
-	uvec3 cell = uvec3(ivec3(floor(point)));
-
+float hash_uvec3(uvec3 cell) {
 	return float(hash_cell(cell) >> 8u) / 16777216.0;
 }
 
 
+float hash_3d(vec3 point) {
+	return hash_uvec3(uvec3(ivec3(floor(point))));
+}
+
+
 float value_noise_3d(vec3 point) {
-	vec3 cell = floor(point);
+	uvec3 base = uvec3(ivec3(floor(point)));
 	vec3 blend = fract(point);
 
 	blend = blend * blend * (3.0 - 2.0 * blend);
 
 	return mix(
 		mix(
-			mix(hash_3d(cell), hash_3d(cell + vec3(1.0, 0.0, 0.0)), blend.x),
-			mix(hash_3d(cell + vec3(0.0, 1.0, 0.0)), hash_3d(cell + vec3(1.0, 1.0, 0.0)), blend.x),
+			mix(hash_uvec3(base), hash_uvec3(base + uvec3(1u, 0u, 0u)), blend.x),
+			mix(hash_uvec3(base + uvec3(0u, 1u, 0u)), hash_uvec3(base + uvec3(1u, 1u, 0u)), blend.x),
 			blend.y),
 		mix(
-			mix(hash_3d(cell + vec3(0.0, 0.0, 1.0)), hash_3d(cell + vec3(1.0, 0.0, 1.0)), blend.x),
-			mix(hash_3d(cell + vec3(0.0, 1.0, 1.0)), hash_3d(cell + vec3(1.0, 1.0, 1.0)), blend.x),
+			mix(hash_uvec3(base + uvec3(0u, 0u, 1u)), hash_uvec3(base + uvec3(1u, 0u, 1u)), blend.x),
+			mix(hash_uvec3(base + uvec3(0u, 1u, 1u)), hash_uvec3(base + uvec3(1u, 1u, 1u)), blend.x),
 			blend.y),
 		blend.z);
 }
@@ -139,6 +143,10 @@ vec3 sky_gradient(vec3 direction, float sun_height) {
 
 
 vec3 sun_disc(vec3 direction) {
+	if (sun_direction.y <= -0.02) {
+		return vec3(0.0);
+	}
+
 	float angle = acos(clamp(dot(direction, sun_direction), -1.0, 1.0));
 	float soft_disc = 1.0 - smoothstep(sun_size * 0.58, sun_size * 1.18, angle);
 	float inner_bloom = exp(-angle * 22.0) * 0.75;
@@ -156,7 +164,7 @@ vec3 sun_disc(vec3 direction) {
 
 
 vec3 moon_disc(vec3 direction, float night_amount) {
-	if (dot(direction, moon_direction) < cos(moon_reach)) {
+	if (moon_direction.y <= -0.02 || dot(direction, moon_direction) < cos(moon_reach)) {
 		return vec3(0.0);
 	}
 
@@ -385,8 +393,9 @@ void sky() {
 		vec4 clouds = cloud_layer(direction, sun_height);
 		vec3 heavens = night_sky(direction, night_amount + solar_eclipse * 0.6);
 		float meteors = 0.0;
+		int active_meteors = min(meteor_count, METEOR_SLOTS);
 
-		for (int slot = 0; slot < METEOR_SLOTS; slot++) {
+		for (int slot = 0; slot < active_meteors; slot++) {
 			if (meteor_heads[slot].w > 0.0) {
 				meteors += meteor_streak(direction, meteor_heads[slot], meteor_tails[slot]);
 			}

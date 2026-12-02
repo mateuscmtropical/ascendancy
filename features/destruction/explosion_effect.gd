@@ -230,6 +230,7 @@ func _end_charge() -> void:
 
 	_charge_sparks.emitting = false
 	_charge_glow.light_energy = 0.0
+	_charge_glow.visible = false
 
 	if _charge.visible:
 		_circles.flare()
@@ -299,6 +300,7 @@ func _flash_white(strength: float) -> void:
 	var side: float = MushroomCloud.fireball_radius_for(strength) * FLASH_SPREAD
 
 	# O disco é filho de Blast (escala do raio de jogo): a escala global é que vale.
+	_flash.show()
 	_flash.global_basis = Basis.from_scale(Vector3.ONE * side / _flash.mesh.get_aabb().size.x)
 	(
 		tween
@@ -306,6 +308,7 @@ func _flash_white(strength: float) -> void:
 		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_OUT)
 	)
+	tween.tween_callback(_flash.hide)
 
 
 func _set_charge_fade(fade: float) -> void:

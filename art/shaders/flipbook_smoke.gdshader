@@ -186,12 +186,8 @@ vec2 turn(vec2 point, float angle) {
 
 
 // Quadro do atlas: frame_index inteiro, da esquerda para a direita e de cima para baixo.
-vec4 sample_frame(vec2 uv, float frame_index) {
+vec4 sample_frame(vec2 uv, float frame_index, float mip) {
 	vec2 cell = vec2(mod(frame_index, GRID), floor(frame_index / GRID));
-
-	vec2 atlas_size = vec2(textureSize(flipbook, 0));
-	vec2 texels_per_pixel = max(abs(dFdx(uv)), abs(dFdy(uv))) * atlas_size / GRID;
-	float mip = clamp(log2(max(texels_per_pixel.x, texels_per_pixel.y)), 0.0, COARSEST_MIP);
 
 	return textureLod(flipbook, (cell + clamp(uv, CELL_MARGIN, 1.0 - CELL_MARGIN)) / GRID, mip);
 }
@@ -202,8 +198,17 @@ vec4 sample_flipbook(vec2 uv, float play) {
 	float position = is_looping ? fract(play) * FRAME_COUNT : clamp(play, 0.0, 1.0) * (FRAME_COUNT - 1.0);
 	float current = floor(position);
 	float next = is_looping ? mod(current + 1.0, FRAME_COUNT) : min(current + 1.0, FRAME_COUNT - 1.0);
+	float blend = position - current;
+	vec2 atlas_size = vec2(textureSize(flipbook, 0));
+	vec2 texels_per_pixel = max(abs(dFdx(uv)), abs(dFdy(uv))) * atlas_size / GRID;
+	float mip = clamp(log2(max(texels_per_pixel.x, texels_per_pixel.y)), 0.0, COARSEST_MIP);
+	vec4 current_sample = sample_frame(uv, current, mip);
 
-	return mix(sample_frame(uv, current), sample_frame(uv, next), position - current);
+	if (blend <= 0.001 || current == next) {
+		return current_sample;
+	}
+
+	return mix(current_sample, sample_frame(uv, next, mip), blend);
 }
 
 
@@ -246,14 +251,19 @@ void vertex() {
 		fade = opacity;
 	}
 
-	mat4 facing = face_camera(scale, center, INV_VIEW_MATRIX);
-
 	life = clamp(age + INSTANCE_CUSTOM.y, 0.0, 1.0);
 	progress = frame_progress + INSTANCE_CUSTOM.z;
 
 	if (appear_until > 0.0) {
 		fade *= smoothstep(0.0, appear_until, INSTANCE_CUSTOM.y);
 	}
+
+	// Quad apagado encolhe a zero no vértice: custo zero de preenchimento.
+	if (fade <= 0.001) {
+		scale = vec3(0.0);
+	}
+
+	mat4 facing = face_camera(scale, center, INV_VIEW_MATRIX);
 
 	// Metade das partículas sai espelhada (o ângulo sorteado decide), para não repetir.
 	mirror = fract(INSTANCE_CUSTOM.x * 7.31) > 0.5 ? -1.0 : 1.0;
@@ -302,27 +312,42 @@ void fragment() {
 	float shape_edge = shape * edge;
 	float pixel = max(fwidth(shape_edge), 0.0005);
 	float hard_cover = smoothstep(level - pixel * 0.5, level + pixel * 0.5, shape_edge);
-	float outline = (1.0 - smoothstep(level, level + pixel * outline_pixels, shape_edge))
-			* hard_cover * cel_cut;
 	float ember_pixel = max(fwidth(ember), 0.002);
 	// O resto de calor fraco some na fumaça em vez de tingir o novelo inteiro de vermelho fosco.
 	float soft_fire = ember * smoothstep(0.05, 0.4, ember);
 	float hard_fire = smoothstep(fire_cut - ember_pixel, fire_cut + ember_pixel, ember);
 	float fire = mix(soft_fire, hard_fire, cel_cut);
-	float heat_band = banded(mix(soft_fire, ember, cel_cut), fire_bands);
-	float closing = lava_crust * crust_strength
-			* smoothstep(crust_window.x, crust_window.y, heat_life);
-	float crack = closing > 0.0 ? crust_crack(uv, packed.rb, closing) : 1.0;
-	float plate = (1.0 - crack) * closing * fire;
+	float cover = mix(clamp(max(soft_cover * density, fire * body), 0.0, 1.0), hard_cover,
+			cel_cut);
+	float base_alpha = cover * mix(fade, 1.0, cel_cut);
+
+	// Pixel fora da nuvem sai antes da profundidade, rampas, crosta e luz (evita overdraw).
+	if (base_alpha <= 0.001) {
+		discard;
+	}
+
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
+	float final_alpha = base_alpha
+			* smoothstep(0.0, depth_fade_distance, behind)
+			* smoothstep(0.0, near_fade_distance, -VERTEX.z - 0.5);
+
+	if (final_alpha <= 0.001) {
+		discard;
+	}
+
+	float outline = (1.0 - smoothstep(level, level + pixel * outline_pixels, shape_edge))
+			* hard_cover * cel_cut;
+	float heat_band = banded(mix(soft_fire, ember, cel_cut), fire_bands);
+	float closing = lava_crust * crust_strength
+			* smoothstep(crust_window.x, crust_window.y, heat_life);
+	float crack = (closing > 0.0 && fire > 0.001) ? crust_crack(uv, packed.rb, closing) : 1.0;
+	float plate = (1.0 - crack) * closing * fire;
 	vec3 smoke = texture(smoke_ramp, vec2(life, 0.5)).rgb;
 	vec3 flame = texture(fire_ramp, vec2(heat_band, 0.5)).rgb;
 	vec3 plate_color = mix(cold_crust_color, crust_color, cooling);
 	float haze = 1.0 - exp(-length(VERTEX) * haze_density);
-	float cover = mix(clamp(max(soft_cover * density, fire * body), 0.0, 1.0), hard_cover,
-			cel_cut);
 
 	baked_light = vec3(lit_from_top, lit_from_side, packed.a);
 	// Onde o fogo ainda arde a fumaça não aparece: só brilha. A placa de crosta é pedra quente:
@@ -335,10 +360,7 @@ void fragment() {
 			* mix(underside_shade, 1.0, crown)
 			* sky_light_share;
 	FOG = vec4(haze_color, haze);
-	ALPHA = cover
-			* mix(fade, 1.0, cel_cut)
-			* smoothstep(0.0, depth_fade_distance, behind)
-			* smoothstep(0.0, near_fade_distance, -VERTEX.z - 0.5);
+	ALPHA = final_alpha;
 }
 
 

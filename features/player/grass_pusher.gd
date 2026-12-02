@@ -12,13 +12,18 @@ const RIDING_RADIUS: float = 1.6
 ## Quem anda: o raio cresce enquanto ele estiver montado (is_riding).
 @export var player: PlayerController
 
+var _last_sent: Vector4 = Vector4(INF, INF, INF, -1.0)
+
 
 func _process(_delta: float) -> void:
 	var is_riding: bool = player != null and player.is_riding()
+	var value: Vector4 = pusher_value(global_position, is_riding)
 
-	RenderingServer.global_shader_parameter_set(
-		GLOBAL_NAME, pusher_value(global_position, is_riding)
-	)
+	if _last_sent.w >= 0.0 and value.is_equal_approx(_last_sent):
+		return
+
+	_last_sent = value
+	RenderingServer.global_shader_parameter_set(GLOBAL_NAME, value)
 
 
 ## Valor do global para pés em feet: xyz = pés, w = raio.
