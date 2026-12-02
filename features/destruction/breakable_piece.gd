@@ -434,15 +434,18 @@ static func _shared_box_mesh(size: Vector3, material: Material) -> BoxMesh:
 ## Peça fatiável: o que fica todo abaixo do plano do golpe não sente nada, o que fica todo acima
 ## sai inteiro, e o que o plano atravessa é partido e só a parte de cima sai.
 func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
-	var height: float = impact.origin.y + (0.0 if impact.is_cut() else BLAST_SLICE_LIFT)
+	var plane: Plane = Plane(Vector3.UP, impact.origin.y + BLAST_SLICE_LIFT)
 	var box: AABB = global_transform * _local_bounds
 	var loose: BreakablePiece = self
 
-	if box.end.y < height + PlaneSlicer.MIN_SLIVER:
+	if impact.is_cut():
+		plane = impact.blade_plane()
+
+	if plane.distance_to(box.get_support(plane.normal)) < PlaneSlicer.MIN_SLIVER:
 		return false
 
-	if box.position.y < height - PlaneSlicer.MIN_SLIVER:
-		loose = PlaneSlicer.split_piece(self, height)
+	if plane.distance_to(box.get_support(-plane.normal)) < -PlaneSlicer.MIN_SLIVER:
+		loose = PlaneSlicer.split_piece(self, plane)
 
 	if loose == null:
 		return false

@@ -50,12 +50,12 @@ static func split_surfaces(
 	return [below, above]
 
 
-## Parte a peça no plano horizontal da altura height: ela fica com a parte de baixo (congelada no
-## lugar) e a de cima vira uma peça nova, ao lado dela no mesmo pai. Devolve a de cima, ou null se
-## o plano não atravessa a peça com folga dos dois lados.
-static func split_piece(piece: BreakablePiece, height: float) -> BreakablePiece:
+## Parte a peça no plano (do mundo): ela fica com a parte de baixo (congelada no lugar) e a de cima,
+## para onde a normal aponta, vira uma peça nova, ao lado dela no mesmo pai. Devolve a de cima, ou
+## null se o plano não atravessa a peça com folga dos dois lados.
+static func split_piece(piece: BreakablePiece, plane: Plane) -> BreakablePiece:
 	var view: MeshInstance3D = piece.get_child(1)
-	var local_plane: Plane = piece.global_transform.affine_inverse() * Plane(Vector3.UP, height)
+	var local_plane: Plane = piece.global_transform.affine_inverse() * plane
 	var halves: Array[MeshSurfaces] = split_surfaces(
 		piece.surfaces(), local_plane, wound_material(view.mesh)
 	)

@@ -6,6 +6,8 @@ extends Node3D
 ## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] e [--fireball=t,carga] o mesmo com o corte e a bola de fogo;
+## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
+## tela a partir do meio, y para baixo: StrokeHand);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
 ## [--view=player|side|edge,...] câmera de cada print (side: de lado e do alto, edge: rente à
 ## borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
@@ -274,6 +276,11 @@ func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 
 	spell.begin_charge()
 
+	if spell is CleaveSpell and _arguments.has("--stroke"):
+		var ends: PackedFloat64Array = _arguments["--stroke"].split_floats(",")
+
+		StrokeHand.draw(spell, Vector2(ends[0], ends[1]), Vector2(ends[2], ends[3]))
+
 	await get_tree().create_timer(values[1]).timeout
 
 	# Corte e bola de fogo vão para a mira (o alvo da explosão), como pela roda no jogo.
@@ -363,5 +370,7 @@ func _hide_interface() -> void:
 	var layers: Array[Node] = get_tree().root.find_children("*", "CanvasLayer", true, false)
 
 	for layer in layers:
-		if not (layer is SpellGrade or layer is ImpactFrame) or _arguments.has("--no-grade"):
+		var is_effect: bool = layer is SpellGrade or layer is ImpactFrame or layer is CleaveDrawing
+
+		if not is_effect or _arguments.has("--no-grade"):
 			(layer as CanvasLayer).hide()

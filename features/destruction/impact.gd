@@ -8,6 +8,8 @@ extends RefCounted
 const OUTWARD_SHARE: float = 0.6
 ## Um pouco para cima: entulho que sai rente ao chão parece arrastado, não arremessado.
 const LIFT: float = 0.35
+## Seno da inclinação da lâmina a partir do qual o que ela solta escorrega ladeira abaixo.
+const SLOPED_BLADE: float = 0.15
 
 var origin: Vector3
 var direction: Vector3
@@ -17,6 +19,9 @@ var length: float
 ## Corte largo: meia largura deitada da lâmina para cada lado da linha (0 = tubo redondo do raio).
 ## Dentro dela a energia chega cheia; fora, cai como na borda do raio.
 var half_width: float = 0.0
+## Inclinação da lâmina em volta do rumo, em radianos: 0 deitada, positiva com o lado direito (de
+## quem corta) para cima.
+var roll: float = 0.0
 
 
 func _init(
@@ -53,9 +58,14 @@ func energy_at(point: Vector3) -> float:
 	return energy * maxf(share, 0.0)
 
 
-## Lado deitado da linha do golpe (zero num golpe que cai na vertical).
+## Lado da linha do golpe, ao longo da lâmina (zero num golpe que cai na vertical).
 func side_axis() -> Vector3:
-	return direction.cross(Vector3.UP).normalized()
+	return direction.cross(Vector3.UP).normalized().rotated(direction, -roll)
+
+
+## O plano que a lâmina corta, com a normal para o lado de cima dela.
+func blade_plane() -> Plane:
+	return Plane(side_axis().cross(direction).normalized(), origin)
 
 
 ## Corte em linha: o que ele solta escorrega pelo plano do corte em vez de voar.
@@ -64,10 +74,14 @@ func is_cut() -> bool:
 
 
 ## Para onde um pedaço em point voa: para fora do golpe, puxado na direção dele e um pouco
-## para cima. No corte, deitado para fora da linha: o topo cortado desliza de lado.
+## para cima. No corte, deitado para fora da linha: o topo cortado desliza de lado, e com
+## a lâmina inclinada desce a ladeira que ela abriu.
 func push_direction_at(point: Vector3) -> Vector3:
 	var outward: Vector3 = point - nearest_point_to(point)
 	var push: Vector3
+
+	if is_cut() and absf(sin(roll)) >= SLOPED_BLADE:
+		outward = blade_plane().normal
 
 	if is_cut():
 		outward.y = 0.0

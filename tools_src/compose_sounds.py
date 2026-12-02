@@ -647,21 +647,38 @@ def fire_loop() -> np.ndarray:
     return normalized(0.9 * fireplace + 0.35 * roar + 0.5 * crackles, 0.7)
 
 
+def heartbeat(length: int, first_gap: float, last_gap: float, settle: float) -> np.ndarray:
+    """Low double thumps (lub-dub) whose gap shrinks from first_gap to last_gap seconds over settle seconds, then stays."""
+    lub = sub_drop(0.3, 62.0, 38.0, 0.07)
+    dub = 0.65 * sub_drop(0.3, 54.0, 36.0, 0.06)
+    beats = np.zeros(length)
+    moment = 0.25
+
+    while moment < length / RATE - 0.6:
+        beats += placed(lub, length, int(moment * RATE)) + placed(dub, length, int((moment + 0.17) * RATE))
+        moment += np.interp(moment, [0.0, settle], [first_gap, last_gap])
+
+    return beats
+
+
 def cleave_charge() -> np.ndarray:
-    """Blade of air gathering for the line cut (2 s, stopped by the game at release): a thin metallic whine rising
-    two octaves over a low hum and a wind that tightens and flutters faster, louder all the way."""
+    """Blade of air gathering for the line cut (stopped by the game at release): in 2 s a thin metallic whine rises two
+    octaves over a low hum and a wind that tightens and flutters faster, louder all the way; then it holds, thinner, for
+    6 s more while the player finishes drawing. Under it a heartbeat that quickens: the music is gone by then."""
     generator = np.random.default_rng(SEED_BY_SPELL["cleave_charge"])
-    seconds = 2.0
-    time = timeline(seconds)
-    progress = time / seconds
-    whine = sweep(440.0, 1760.0, seconds) + 0.4 * sweep(660.0, 2640.0, seconds)
-    hum = sweep(70.0, 140.0, seconds)
+    rise = 2.0
+    time = timeline(rise + 6.0)
+    progress = np.minimum(time / rise, 1.0)
+    whine = np.sin(2.0 * np.pi * np.cumsum(440.0 * 4.0 ** progress) / RATE)
+    whine += 0.4 * np.sin(2.0 * np.pi * np.cumsum(660.0 * 4.0 ** progress) / RATE)
+    hum = np.sin(2.0 * np.pi * np.cumsum(70.0 * 2.0 ** progress) / RATE)
     wind = shaped_noise(len(time), band(600.0, 4000.0, 2.0), generator)
     flutter = 0.7 + 0.3 * np.sin(2.0 * np.pi * np.cumsum(6.0 + 18.0 * progress) / RATE)
-    swell = 0.1 + 0.9 * progress ** 1.5
-    gathered = saturated((0.5 * whine * progress + 0.6 * wind * flutter + 0.45 * hum) * swell, 1.5)
+    swell = (0.1 + 0.9 * progress ** 1.5) * np.interp(time, [rise, rise + 1.5], [1.0, 0.6])
+    gathered = saturated((0.4 * whine * progress + 0.5 * wind * flutter + 0.45 * hum) * swell, 1.5)
+    beats = heartbeat(len(time), 0.85, 0.5, rise)
 
-    return normalized(fade_edges(gathered, 0.1, 0.01), CHARGE_PEAK)
+    return normalized(fade_edges(0.7 * gathered + 0.9 * beats, 0.1, 0.3), CHARGE_PEAK)
 
 
 def cleave_slash(variant: int) -> np.ndarray:

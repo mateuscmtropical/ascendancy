@@ -10,6 +10,10 @@ const GROUND_REACH: float = 1.5
 ## Até onde o fogo da bola pega, pelo raio do estouro dela.
 const FIRE_SHARE: float = 1.1
 
+## A lâmina deita a relva por onde passa até esta altura do chão (o vento dela). Inclinada, só o
+## lado baixo dela chega lá.
+const BLADE_WIND_HEIGHT: float = 1.6
+
 var scars: WildsScars
 
 
@@ -26,12 +30,32 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 func _cut_grass(impact: Impact) -> void:
-	if scars.grass:
-		scars.grass.cut_along(
-			impact.origin,
-			impact.origin + impact.direction * impact.length,
-			maxf(impact.half_width, impact.radius)
-		)
+	var ground: float = scars.streamer.height_at(impact.origin.x, impact.origin.z)
+	var reach: Vector2 = grass_reach(impact, impact.origin.y - ground)
+	var start: Vector3 = impact.origin
+	var half_width: float = (reach.y - reach.x) / 2.0
+
+	if scars.grass == null or half_width <= 0.0:
+		return
+
+	start += impact.direction.cross(Vector3.UP).normalized() * (reach.x + reach.y) / 2.0
+	scars.grass.cut_along(start, start + impact.direction * impact.length, half_width)
+
+
+## De onde a onde, em metros para o lado direito da linha, a lâmina que corre a clearance metros do
+## chão passa baixo o bastante para deitar a relva.
+static func grass_reach(impact: Impact, clearance: float) -> Vector2:
+	var half_width: float = maxf(impact.half_width * cos(impact.roll), impact.radius)
+	var slope: float = tan(impact.roll)
+	var spare: float = BLADE_WIND_HEIGHT - clearance
+
+	if absf(slope) < Impact.SLOPED_BLADE:
+		return Vector2(-half_width, half_width) if spare >= 0.0 else Vector2.ZERO
+
+	if slope > 0.0:
+		return Vector2(-half_width, clampf(spare / slope, -half_width, half_width))
+
+	return Vector2(clampf(spare / slope, -half_width, half_width), half_width)
 
 
 ## No chão de cratera que já existe quem cava é a própria bola (Fireball._mark_ground).
