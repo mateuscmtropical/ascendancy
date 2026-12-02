@@ -9,12 +9,14 @@ const SKY_SHADER: Shader = preload("res://art/shaders/sky.gdshader")
 ## O headless não compila shader: return em vertex(), fragment() ou light() só apareceria como a
 ## grama sumindo na placa.
 func test_no_shader_returns_from_its_entry_functions() -> void:
-	var entry: RegEx = RegEx.create_from_string("(?s)void (vertex|fragment|light)\(\) \{.*?\n\}")
+	var entry: RegEx = RegEx.create_from_string(r"(?s)void (vertex|fragment|light)\(\) \{.*?\n\}")
 	var paths: PackedStringArray = DirAccess.get_files_at("res://art/shaders")
 	var broken: PackedStringArray = PackedStringArray()
 
 	for path in paths:
-		var code: String = FileAccess.get_file_as_string("res://art/shaders/" + path)
+		var code: String = _without_comments(
+			FileAccess.get_file_as_string("res://art/shaders/" + path)
+		)
 		var bodies: Array = entry.search_all(code).map(
 			func(found: RegExMatch) -> String: return found.get_string()
 		)
@@ -106,7 +108,10 @@ func test_chunk_view_defaults_to_opaque_ground_without_discard() -> void:
 	var view: WildsChunkView
 	var scar: WildsScar
 
-	assert_false(opaque_material.shader.code.contains("discard"), "shader opaco preserva Early-Z")
+	assert_false(
+		_without_comments(opaque_material.shader.code).contains("discard"),
+		"shader opaco preserva Early-Z"
+	)
 
 	streamer.open_world(WORLD_SEED)
 	scars.streamer = streamer
@@ -267,3 +272,7 @@ func _flat_grass_chunk() -> WildsChunk:
 		chunk.colors.append(Color(WildsChunkBuilder.MEADOW_GRASS, 0.0))
 
 	return chunk
+
+
+func _without_comments(code: String) -> String:
+	return RegEx.create_from_string("//.*").sub(code, "", true)
