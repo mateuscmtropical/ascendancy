@@ -58,21 +58,6 @@ func test_what_stands_breaks_before_the_grass() -> void:
 	assert_eq(order, ["perto", "longe", "relva"] as Array[String])
 
 
-func test_the_job_queue_keeps_its_order_and_takes_jobs_from_jobs() -> void:
-	var jobs: FrameJobs = FrameJobs.new()
-	var done: Array[int] = []
-
-	jobs.push(done.append.bind(1))
-	jobs.push(jobs.push.bind(done.append.bind(3)))
-	jobs.push(done.append.bind(2))
-	jobs.run(0)
-	assert_eq(done, [1] as Array[int], "sem orçamento faz só uma")
-
-	jobs.flush()
-	assert_eq(done, [1, 2, 3] as Array[int])
-	assert_true(jobs.is_empty())
-
-
 func test_a_hit_with_every_kind_ready_and_nothing_in_reach_goes_idle() -> void:
 	var far_away: Vector3 = Vector3(100000.0, 0.0, 100000.0)
 

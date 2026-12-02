@@ -66,7 +66,7 @@ func _release() -> void:
 	_held_for.clear()
 
 
-## Solta a tarefa feita: ela segura o que leva amarrado.
+## Solta a tarefa feita: ela segura o que leva amarrado. A de quem já saiu da cena não é feita.
 func _run_next() -> void:
 	var job: Callable = _jobs[_next]
 
@@ -76,4 +76,5 @@ func _run_next() -> void:
 	if is_empty():
 		clear()
 
-	job.call()
+	if job.is_valid():
+		job.call()

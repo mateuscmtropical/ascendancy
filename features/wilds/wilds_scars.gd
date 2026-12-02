@@ -15,7 +15,7 @@ const SHADER_CUTOUTS: int = 8
 ## O furo no chão dos pedaços fica um tico para dentro do chão de cratera: sem fresta na emenda.
 const CUTOUT_INSET: float = 0.05
 ## Tempo da fila por quadro e quantas amostras do chão cada faixa de cratera ou queimado pega.
-const JOB_BUDGET_USEC: int = 3000
+const JOB_BUDGET_USEC: int = 2000
 const SAMPLES_PER_SLICE: int = 1000
 const PLANTS_PER_JOB: int = 300
 ## Cratera menor que isto (encolhida pela pegada de uma cena fixa) nem é cavada.

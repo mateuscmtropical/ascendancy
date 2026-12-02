@@ -18,6 +18,8 @@ const TRUNK_LIFT: float = 0.7
 ## bastam algumas vozes.
 const FALL_SOUND: AudioStream = preload("res://art/audio/storm/tree_fall.tres")
 const VOICES: int = 6
+## Com mais árvores caindo do que isto, as de cada pedaço são desenhadas um quadro sim, outro não.
+const SMOOTH_FALLS: int = 24
 const FALL_ENERGY: float = 900.0
 
 var _falls: Array[Dictionary] = []
@@ -90,8 +92,16 @@ func is_falling() -> bool:
 func _advance(fall: Dictionary, delta: float) -> void:
 	fall.age += delta
 
-	if is_instance_valid(fall.content):
+	if is_instance_valid(fall.content) and _is_drawn_now(fall):
 		_draw(fall, _share_at(fall.age, fall.seconds))
+
+
+## O último quadro da queda é sempre desenhado: é nele que a árvore fica.
+func _is_drawn_now(fall: Dictionary) -> bool:
+	var turn: int = Engine.get_process_frames() + fall.content.get_instance_id()
+	var is_over: bool = fall.age >= fall.seconds + BOUNCE_SECONDS
+
+	return is_over or _falls.size() <= SMOOTH_FALLS or turn % 2 == 0
 
 
 func _play_fall(spot: Vector3) -> void:

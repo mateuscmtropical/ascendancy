@@ -5,6 +5,8 @@ extends RefCounted
 
 const RIM_HEIGHT_SHARE: float = 0.22
 const ROUGHNESS_SHARE: float = 0.07
+## Subida do paredão (metros por metro) que a explosão deixa numa montanha.
+const CLIFF_SLOPE: float = 3.0
 
 
 ## Fração da fundura em along: bacia até o raio, borda levantada em volta, torrões no fundo e na
@@ -16,6 +18,14 @@ static func height_share(along: float, roughness: float) -> float:
 	var clods: float = roughness * (1.0 - smoothstep(1.0, BlastGround.RIM_REACH, along))
 
 	return bowl + rim + clods * ROUGHNESS_SHARE
+
+
+## Na encosta a explosão arranca o que fica acima de uma concha: quanto o chão pode subir em along,
+## em raios acima do centro. Fora da concha sobra um paredão.
+static func cliff_share(along: float) -> float:
+	var shell: float = 1.0 - sqrt(maxf(1.0 - along * along, 0.0))
+
+	return shell + maxf(along - 1.0, 0.0) * CLIFF_SLOPE
 
 
 ## Queimado que a cratera deixa: chamuscado no meio, terra revolvida até passar a borda.

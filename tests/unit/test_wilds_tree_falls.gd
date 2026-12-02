@@ -57,6 +57,19 @@ func test_a_fall_starts_standing_and_ends_lying() -> void:
 	assert_lt(falls._share_at(0.5, 1.5), 0.2, "devagar no começo")
 
 
+## Uma explosão na mata soltava cinco frutas com física por árvore que já tinha virado carvão.
+func test_fruit_burns_with_its_tree() -> void:
+	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var kind: WildsFlora.Kind = WildsFlora.Kind.APPLE_TREE
+	var blow: Impact = Impact.new(Vector3.ZERO, Vector3.RIGHT, 3.0, 2000.0)
+
+	debris.drop_fruit(Transform3D.IDENTITY, kind, WildsFloraHit.new(blow, 10.0))
+	assert_eq(debris.get_child_count(), 0)
+
+	debris.drop_fruit(Transform3D.IDENTITY, kind, WildsFloraHit.new(blow, 0.0))
+	assert_eq(debris.get_child_count(), WildsFloraDebris.FRUIT_COUNT)
+
+
 func _tipping_tree(kind: WildsFlora.Kind, spot: Vector3) -> BreakablePiece:
 	var mesh: Mesh = WildsFloraBreaker.whole(kind)
 	var placed: Transform3D = Transform3D(Basis.IDENTITY, spot)

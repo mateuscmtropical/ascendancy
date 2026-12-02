@@ -34,7 +34,7 @@ const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 ## O topo cortado da moita: o modelo achatado assim, posto no alto dela.
 const SHRUB_TOP_SCALE: Vector3 = Vector3(1.0, 0.55, 1.0)
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
-const JOB_BUDGET_USEC: int = 3000
+const JOB_BUDGET_USEC: int = 2000
 ## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
 const SPREAD_BURN_REACH: float = 1.5
 const ORIGIN_X: int = 3
@@ -301,7 +301,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 
 	_set_damage(content, key, index, Damage.GONE if is_uprooted else Damage.STUMP)
 	_debris.throw_tree(placed, kind, hit)
-	_debris.drop_fruit(placed, kind)
+	_debris.drop_fruit(placed, kind, hit)
 
 
 ## Uma thread parte a árvore no plano da lâmina; a fila espera por ela.
@@ -336,7 +336,7 @@ func _part_tree(
 	_cuts_by_chunk.get_or_add(content.chunk().coords, {})[plant] = cut
 	_set_damage(content, plant.x, plant.y, Damage.CUT)
 	_debris.slide_off(cut, placed, kind, hit)
-	_debris.drop_fruit(placed, kind)
+	_debris.drop_fruit(placed, kind, hit)
 
 
 ## O vento derruba a árvore inteira para longe do centro; ela fica deitada no terreno.
@@ -384,7 +384,7 @@ func _cut_top_off(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
 		return
 
 	_debris.throw(WildsFloraBreaker.whole(kind), top, kind, hit)
-	_debris.drop_fruit(placed, kind)
+	_debris.drop_fruit(placed, kind, hit)
 
 
 func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:

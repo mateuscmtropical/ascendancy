@@ -95,12 +95,12 @@ func keep_burning(
 	fire.tree_exited.connect(func() -> void: _tree_fires -= 1)
 
 
-## A fruta da árvore ou moita que quebrou cai solta em volta da copa.
-func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind) -> void:
+## A fruta da árvore ou moita que quebrou cai solta em volta da copa; no fogo queima com ela.
+func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
 	var fruit_mesh: Mesh = WildsFloraBreaker.fruit(kind)
 	var height: Vector2 = FRUIT_HEIGHT * placed.basis.get_scale().y
 
-	if fruit_mesh == null:
+	if fruit_mesh == null or hit.burns(placed.origin):
 		return
 
 	_random.seed = hash(placed.origin)
