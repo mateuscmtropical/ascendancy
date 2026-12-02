@@ -21,6 +21,12 @@ var by_name: Dictionary[String, Callable] = {
 	"mipmap_zero": _toggle_mipmap_bias.bind(0.0),
 	"occlusion": _toggle_occlusion,
 	"smaa": _toggle_smaa,
+	"ssao": _toggle_environment.bind(&"ssao_enabled"),
+	"glow": _toggle_environment.bind(&"glow_enabled"),
+	"fog": _toggle_environment.bind(&"fog_enabled"),
+	"ssao_low": _toggle_ssao_low,
+	"anisotropy_4": _toggle_anisotropy_4,
+	"sky": _toggle_sky,
 }
 
 var _player: Node3D
@@ -61,6 +67,33 @@ func _toggle_grass(is_on: bool) -> void:
 func _toggle_post(is_on: bool) -> void:
 	for property in _post_normal:
 		_environment.set(property, _post_normal[property] and not is_on)
+
+
+func _toggle_environment(is_on: bool, property: StringName) -> void:
+	_environment.set(property, not is_on)
+
+
+## Sombra de contato com menos amostras (qualidade baixa do motor), no mesmo meio tamanho.
+func _toggle_ssao_low(is_on: bool) -> void:
+	RenderingServer.environment_set_ssao_quality(
+		RenderingServer.ENV_SSAO_QUALITY_LOW if is_on else RenderingServer.ENV_SSAO_QUALITY_MEDIUM,
+		true,
+		0.5,
+		2,
+		50.0,
+		300.0
+	)
+
+
+func _toggle_anisotropy_4(is_on: bool) -> void:
+	_player.get_viewport().anisotropic_filtering_level = (
+		Viewport.ANISOTROPY_4X if is_on else Viewport.ANISOTROPY_8X
+	)
+
+
+## Fundo de cor lisa no lugar do céu desenhado.
+func _toggle_sky(is_on: bool) -> void:
+	_environment.background_mode = Environment.BG_COLOR if is_on else Environment.BG_SKY
 
 
 func _toggle_mipmap_bias(is_on: bool, bias: float) -> void:

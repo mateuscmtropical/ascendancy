@@ -90,6 +90,12 @@ vec3 far_grass_color(
 // sombreamento direcional de micro-relevo; some com a distância para manter o fundo limpo.
 vec3 apply_near_detail(vec3 base_color, vec2 world_xz, float camera_distance, float grass_mask) {
 	float near_fade = (1.0 - smoothstep(near_detail_from, near_detail_to, camera_distance)) * near_detail_strength;
+
+	// Longe o detalhe vale zero: sem as três leituras de textura (o chão de longe é meia tela).
+	if (near_fade <= 0.0) {
+		return base_color;
+	}
+
 	float micro_a = texture(detail_noise, world_xz * 1.15).r;
 	float micro_b = texture(detail_noise, rotate_plane(world_xz, 1.1) * 2.65 + vec2(0.41, 0.73)).r;
 	float micro_slope = texture(detail_noise, world_xz * 1.15 + vec2(0.06, 0.04)).r - micro_a;
