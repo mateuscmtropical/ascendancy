@@ -5,7 +5,7 @@ extends Node
 ## [--start=x,z] [--heading=graus] (0 = norte, -Z; 90 = oeste) [--seconds=20] [--warmup=4]
 ## [--sweep=graus] (meia abertura do giro da câmera) [--walk] (trote em vez de corrida)
 ## [--time-of-day=0.25]. Imprime fps médio, 1% pior, medianas de GPU e CPU, fps e GPU por segundo.
-## Destruição: [--ruins=metros] começa a essa distância ao sul do campo de ruínas, virado para ele
+## Destruição: [--ruins=metros] começa a essa distância ao sul de uma casa em ruínas, virado para ela
 ## (mira nele); [--stand] fica parado; [--spell=t,carga] [--cleave=t,carga] [--fireball=t,carga]
 ## disparam a magia de verdade do jogador t segundos depois do começo da medida (várias com
 ## t,carga/t,carga); sem --ruins a mira fica AIM_AHEAD metros à frente, no chão.
@@ -123,7 +123,7 @@ func _run_scenario(label: String) -> void:
 		_hub.set_time_of_day(_arguments["--time-of-day"].to_float())
 
 	if _arguments.has("--ruins"):
-		ruins = (_hub.get_node("RuinsField") as Node3D).global_position
+		ruins = (_hub.get_node("RuinsField/StoneRuinEast") as Node3D).global_position
 		spot = Vector2(ruins.x, ruins.z + _arguments["--ruins"].to_float())
 		heading = 0.0
 		_aim = ruins

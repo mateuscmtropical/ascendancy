@@ -120,7 +120,6 @@ class Solid(NamedTuple):
     flat: int = -1  # axis that gets a single row of seeds
     settle: Callable = None  # moves a seed onto the solid (sloped slabs)
     convex: bool = True
-    slicer: Callable = None  # cuts the mesh into the pieces itself, instead of the Voronoi cells
 
 
 class Opening(NamedTuple):
@@ -316,9 +315,6 @@ def shatter(solid: Solid, rng: random.Random) -> list:
 
 
 def fracture(solid: Solid, rng: random.Random) -> list:
-    if solid.slicer:
-        return solid.slicer(solid.mesh)
-
     if solid.count <= 1:
         return [solid.mesh.copy()]
 
@@ -339,33 +335,11 @@ def check_pieces(name: str, solid: Solid, pieces: list) -> None:
 
 # ---------- sections ----------
 
-def keep_slopes_smooth(data) -> None:
-    """Smooth faces shade from smooth neighbours only, each face direction counting once at a vertex. A cut splits a
-    slope face in two: weighted by area or angle the two sides of the cut would disagree at the seam and the intact
-    hill would show the cut as a line; counted once per direction both sides get the same normal, and the flat wound
-    stays out of it. Meshes without smooth faces are left alone."""
-    polygons = data.polygons
-
-    if not any(polygon.use_smooth for polygon in polygons):
-        return
-
-    directions = {}
-
-    for polygon, vertex in ((polygon, vertex) for polygon in polygons if polygon.use_smooth for vertex in polygon.vertices):
-        directions.setdefault(vertex, {})[tuple(round(axis, 4) for axis in polygon.normal)] = polygon.normal.copy()
-
-    blended = {vertex: sum(found.values(), Vector()).normalized() for vertex, found in directions.items()}
-    owner = {loop: polygon for polygon in polygons for loop in polygon.loop_indices}
-    normals = [blended[loop.vertex_index] if owner[loop.index].use_smooth else owner[loop.index].normal for loop in data.loops]
-    data.normals_split_custom_set(normals)
-
-
 def mesh_object(name: str, mesh, origin: Vector, parent, parent_origin: Vector, materials: list):
     """Object with its origin at `origin` (model coords); the mesh is moved so it stays where it was built."""
     bmesh.ops.translate(mesh, vec=-origin, verts=mesh.verts)
     data = bpy.data.meshes.new(name)
     mesh.to_mesh(data)
-    keep_slopes_smooth(data)
 
     for material in materials:
         data.materials.append(material)
@@ -773,7 +747,7 @@ def is_on_crag(seed: Vector) -> bool:
 def crag_column(seed: Vector, tops: dict) -> Solid:
     """Upright column: the space nearer to its seed than to any other, under its top. A side that stands free above a
     lower neighbour is weathered rock with a worn lip; a hidden one is fresh rock (it shows when the column falls)."""
-    point, normal = tops[seed.freeze()]
+    point, normal = tops[seed]
     reach = max(CRAG_HALF_WIDTH, CRAG_HALF_LENGTH)
     column = box((seed.x - reach, seed.y - reach, 0.0), (seed.x + reach, seed.y + reach, CRAG_HEIGHT * 1.5), "crag")
     others = [other for other in tops if other != seed and (other - seed).length < 7.0]
@@ -787,8 +761,7 @@ def crag_column(seed: Vector, tops: dict) -> Solid:
         side = (other - seed).normalized()
         middle = (seed + other) / 2.0
         edge = Vector((middle.x, middle.y, point.z - (normal.x * (middle.x - point.x) + normal.y * (middle.y - point.y)) / normal.z))
-        far_point, far_normal = tops[other.copy().freeze()]
-        drop = edge.z - (far_point.z if is_on_crag(other) else 0.0)
+        drop = edge.z - (tops[other][0].z if is_on_crag(other) else 0.0)
 
         if drop > CRAG_LIP:
             cut(column, (edge - Vector((0.0, 0.0, min(0.3, drop * 0.25))), (side + Vector((0.0, 0.0, 1.1))).normalized()), "crag")
@@ -820,9 +793,9 @@ def hide_joints(columns: list, tops: dict) -> None:
     for column in columns:
         uv_layer = column.loops.layers.uv.verify()
 
-        for face in [face for face in column.faces if abs(face.normal.z) < 0.01 and face.calc_center_median().z < 0.6 * max(vert.co.z for vert in face.verts)]:
-            center = face.calc_center_median()
-            beyond = min(tops, key=lambda seed: (seed.xy - (center + face.normal * 0.4).xy).length)
+        for face in [face for face in column.faces if abs(face.normal.z) < 0.01]:
+            outside = face.calc_center_median() + face.normal * 0.4
+            beyond = min(tops, key=lambda seed: (seed.xy - outside.xy).length)
 
             if is_on_crag(beyond) and tops[beyond][0].z > max(vert.co.z for vert in face.verts) - CRAG_LIP:
                 face.material_index = SLOT["crag_inner"]

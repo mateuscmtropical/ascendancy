@@ -24,7 +24,7 @@ godot-run / regra de limpeza: desfazer a junction antes do `git worktree remove`
 ## Cenários (`SCENARIOS` em tests/shots/play_bench.gd)
 | Nome | O que faz | Olhar |
 |---|---|---|
-| `ruinas_magias` | parado a 25 m do campo de ruínas: corte (2 s), bola de fogo (6 s), explosão cheia (10 s) | fps antes da explosão; `worst_ms` = travão do estrondo |
+| `ruinas_magias` | parado a 25 m de uma casa em ruínas: corte (2 s), bola de fogo (6 s), explosão cheia (10 s) | fps antes da explosão; `worst_ms` = travão do estrondo |
 | `mundo_correndo` | corre a oeste fora da vila, câmera girando 35° | fps médio e `low1`; meta >80 |
 | `mundo_explosao` | corre ao sul e solta a explosão de longe (cai a 25 m, na mata) | travão e fps do fogo/fumaça depois |
 
