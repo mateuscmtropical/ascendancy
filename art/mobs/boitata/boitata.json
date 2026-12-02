@@ -6,7 +6,7 @@
  "scale": 7.2094,
  "triangles": {
   "body": 15831,
-  "crest": 6496
+  "crest": 9283
  },
  "bones": {
   "spine": 24,
@@ -50,21 +50,22 @@
   "holes_filled": 645,
   "rings_rebuilt": 5,
   "crest_faces_painted_on_skin": 758,
-  "crest_faces_adrift": 248,
-  "crest_holes_patched": 36
+  "crest_faces_adrift": 3136,
+  "crest_holes_patched": 19
  },
+ "tube_mended_share": 0.444,
  "quality": {
-  "vertices": 11946,
-  "triangles": 22327,
-  "islands": 12,
+  "vertices": 13217,
+  "triangles": 25114,
+  "islands": 8,
   "degenerate_faces": 0,
   "nonmanifold_edges": 2,
-  "boundary_edges": 1711,
+  "boundary_edges": 1476,
   "flipped_neighbour_edges": 0,
-  "zero_area_uv_faces": 29,
+  "zero_area_uv_faces": 26,
   "uv_range": [
    0.005,
-   0.997
+   0.998
   ],
   "max_influences": 2,
   "unweighted_vertices": 0,

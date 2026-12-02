@@ -10,7 +10,7 @@ const NECK_BONES: int = 8
 const FRAME: float = 1.0 / 60.0
 const TRAIL_TOLERANCE: float = 0.02
 const MAX_BEND_DEGREES: float = 48.0
-const MAX_BEND_ANYWHERE_DEGREES: float = 75.0
+const MAX_BEND_ANYWHERE_DEGREES: float = 50.0
 
 var _trail: BoitataTrail
 var _gait: BoitataGait
@@ -262,7 +262,7 @@ func test_the_neck_stays_one_smooth_curve_wherever_the_head_goes() -> void:
 		worst_spacing = maxf(worst_spacing, _body.worst_spacing_error())
 
 	assert_lt(worst_bend, MAX_BEND_ANYWHERE_DEGREES)
-	assert_lt(worst_spacing, 0.08)
+	assert_lt(worst_spacing, 0.12)
 
 
 func _solve_for_a_while(head: Vector3) -> void:

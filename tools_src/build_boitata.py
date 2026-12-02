@@ -62,6 +62,13 @@ BAKE_MARGIN = 16  # pixels around every island at 2K (texture-baking skill)
 SHARD_FACES = 60  # a floating piece of the decimated mesh with fewer faces is a shard, not a part
 BAKE_REACH = 0.2
 FILL_REACH = 300  # texels a missed patch of the bake is filled inwards from its rim
+THROAT_FADE = (0.15, 0.6)  # metres behind the skull over which the glowing throat of the head turns into scales
+ROOT_GLOW = (1.0, 0.6, 0.14)  # ember line painted along the back, under the roots of the crest
+ROOT_GLOW_HALF_TURN = 0.022
+SKIN_TOLERANCE = 0.13  # paint farther than this from the usual scale colour, in a patch wider than PATCH_TEXELS, is not skin
+PATCH_TEXELS = 9
+MEND_FEATHER = 7  # texels over which a mended patch blends into the paint around it
+MEND_SHIFTS = (0.0, 0.8, -0.8, 1.7, -1.7, 2.9, -2.9, 4.3, -4.3, 6.1, -6.1)  # metres along the body where replacement scales are looked for
 # The body behind the head is rebuilt as one closed tube lofted through the skin of the source (which is torn and
 # fused where the coils of the S touched): rings this far apart, this many sides, starting NECK_CUT behind the
 # head joint. The head ahead of the cut keeps the sculpted mesh and tapers onto the tube over NECK_BLEND.
@@ -78,6 +85,9 @@ FLAT_CREST = 0.07  # a crest face with every corner this close to the tube is fl
 ROOT_REACH = 0.12  # crest vertices this close to the tube are roots: they sink ROOT_SINK into it
 ROOT_SINK = 0.03
 CREST_ISLAND_FACES = 30
+HEAD_CREST_END = 1.05  # the crest of the head is kept as it came; behind it only its best stretch is, see spread_crest
+# Copies of that stretch along the back: where each one starts and ends (metres behind the skull) and its height share.
+CREST_COPIES = ((0.7, 3.25, 0.92), (5.9, 8.7, 0.8), (8.45, 11.5, 0.48))
 CREST_HOLE_SIDES = 8
 # Lower jaw: head vertices ahead of the hinge and under the plane through it (metres ahead of the head joint,
 # metres above the ground, slope of the plane towards the snout). Read off the --preview head render.
@@ -695,8 +705,11 @@ def loft_body(mesh, surface: dict) -> dict:
 
     crest = [face for face in edit.faces if face.material_index == 1]
     rooted = set(np.flatnonzero(is_root | (places[:, 1] <= NECK_CUT)).tolist())
-    adrift = [face for island in islands_of(edit, crest)
+    islands = islands_of(edit, crest)
+    best = max((island for island in islands if min(vertex.co.y for face in island for vertex in face.verts) > HEAD_CREST_END), key=len)
+    adrift = [face for island in islands
               if len(island) < CREST_ISLAND_FACES or not any(vertex.index in rooted for face in island for vertex in face.verts)
+              or (island is not best and max(vertex.co.y for face in island for vertex in face.verts) > HEAD_CREST_END)
               for face in island]
     bmesh.ops.delete(edit, geom=adrift, context="FACES")
 
@@ -734,6 +747,7 @@ def loft_body(mesh, surface: dict) -> dict:
     edit.free()
 
     surface["tube_height"] = surface["tube_height"] + tube.lift_at(surface["tube_behind"])
+    surface["back"] = (rings[:, RING_SIDES // 2, 1], rings[:, RING_SIDES // 2, 2])
 
     return {"rings": tube.rings, "sides": RING_SIDES, "holes_filled": tube.holes_filled, "rings_rebuilt": tube.rings_rebuilt,
             "crest_faces_painted_on_skin": len(painted), "crest_faces_adrift": len(adrift), "crest_holes_patched": len(patched)}
@@ -802,6 +816,31 @@ def quality_of(game, body_length: float) -> dict:
     edit.free()
 
     return report
+
+
+def spread_crest(game, surface: dict) -> None:
+    """The crest of the source is whole on one stretch of the back and torn on the rest: that stretch, already painted,
+    is repeated along the back (every other copy mirrored), following its height and shrinking towards the tail."""
+    edit = bmesh.new()
+    edit.from_mesh(game.data)
+    flame = edit.loops.layers.uv["flame"]
+    back_at = lambda behind: float(np.interp(behind, *surface["back"]))
+    best = [face for face in edit.faces if face.material_index == 1 and min(vertex.co.y for vertex in face.verts) > HEAD_CREST_END]
+    first, last = (pick(vertex.co.y for face in best for vertex in face.verts) for pick in (min, max))
+
+    for index, (start, end, share) in enumerate(CREST_COPIES):
+        parts = bmesh.ops.duplicate(edit, geom=best)["geom"]
+
+        for vertex in (part for part in parts if isinstance(part, bmesh.types.BMVert)):
+            behind = start + (vertex.co.y - first) / (last - first) * (end - start)
+            vertex.co = (vertex.co.x * share * (-1.0) ** (index + 1), behind, back_at(behind) + (vertex.co.z - back_at(vertex.co.y)) * share)
+
+        for loop in (loop for part in parts if isinstance(part, bmesh.types.BMFace) for loop in part.loops):
+            loop[flame].uv = (loop[flame].uv[0] * share, 1.0 - loop.vert.co.y / surface["body_length"])
+
+    edit.to_mesh(game.data)
+    edit.free()
+    surface["triangles"]["crest"] = sum(1 for polygon in game.data.polygons if polygon.material_index == 1)
 
 
 def unwrap(game, surface: dict) -> None:
@@ -879,7 +918,96 @@ def fill_missed(image, fill: tuple) -> None:
     image.pixels.foreach_set(pixels.ravel())
 
 
-def bake_textures(source, game, paint_material) -> dict:
+def box_mean(field: np.ndarray, reach: int) -> np.ndarray:
+    """Mean of each cell and its neighbours up to reach away; the columns wrap (they go around the body)."""
+    window = reach * 2 + 1
+
+    for axis, mode in ((0, "edge"), (1, "wrap")):
+        widths = [(0, 0), (0, 0)]
+        widths[axis] = (reach + 1, reach)
+        total = np.cumsum(np.pad(field.astype(np.float64), widths, mode=mode), axis=axis)
+        ahead, behind = [slice(None)] * 2, [slice(None)] * 2
+        ahead[axis], behind[axis] = slice(window, None), slice(None, -window)
+        field = (total[tuple(ahead)] - total[tuple(behind)]) / window
+
+    return field
+
+
+def tube_lookup(body_length: float) -> tuple:
+    """The unrolled skin as one grid (rows along the body, columns around it): the texel each cell comes from, and
+    the cell each texel of the strips shows. Writing back through it makes both sides of the belly seam agree."""
+    size = TEXTURE_SIZE
+    strip_texels = size * TUBE_SHARE / TUBE_STRIPS
+    columns, rows = int(strip_texels * (1.0 - 3.0 * TUBE_GUTTER)), int(size * (1.0 - 2.0 * TUBE_GUTTER)) * TUBE_STRIPS
+    turn, along = (np.arange(columns) + 0.5) / columns, (np.arange(rows) + 0.5) / rows * TUBE_STRIPS
+    strip = np.minimum(along.astype(int), TUBE_STRIPS - 1)
+    from_x = (strip[:, None] + TUBE_GUTTER + turn[None, :] * (1.0 - 3.0 * TUBE_GUTTER)) * strip_texels
+    from_y = np.broadcast_to(((TUBE_GUTTER + (along - strip) * (1.0 - 2.0 * TUBE_GUTTER)) * size)[:, None], from_x.shape)
+
+    across = (np.arange(int(size * TUBE_SHARE)) + 0.5) / strip_texels
+    to_strip = np.minimum(across.astype(int), TUBE_STRIPS - 1)
+    to_turn = ((across - to_strip - TUBE_GUTTER) / (1.0 - 3.0 * TUBE_GUTTER)) % 1.0
+    to_along = ((np.arange(size) + 0.5) / size - TUBE_GUTTER) / (1.0 - 2.0 * TUBE_GUTTER)
+    to_row = (to_along[:, None] + to_strip[None, :]) / TUBE_STRIPS * rows
+
+    return (from_y.astype(int), from_x.astype(int), np.clip(to_row.astype(int), 0, rows - 1),
+            np.broadcast_to((to_turn * columns).astype(int), to_row.shape), rows / body_length)
+
+
+def mend_tube(albedo, normal, hit: np.ndarray, body_length: float) -> float:
+    """Where the source had no skin (two coils fused, holes) or wore the paint of another coil, the tube takes real
+    scales from the other side of the body or from a little farther along it. Returns the share mended."""
+    from_y, from_x, to_row, to_column, rows_per_metre = tube_lookup(body_length)
+    size = TEXTURE_SIZE
+    sheets = [np.array(image.pixels[:], dtype=np.float32).reshape(size, size, 4) for image in (albedo, normal)]
+    paint, relief = (sheet[from_y, from_x, :3] for sheet in sheets)
+    is_hit = hit[from_y, from_x]
+    rows, columns = is_hit.shape
+    from_back = np.abs((np.arange(columns) + 0.5) / columns - 0.5)[None, :]
+    usual = np.median(paint[is_hit & (np.broadcast_to(from_back, is_hit.shape) > 0.2)], axis=0)
+    is_odd = np.abs(paint - usual).max(axis=2) > SKIN_TOLERANCE
+    is_patch = box_mean(box_mean(is_odd | ~is_hit, PATCH_TEXELS // 2) > 0.98, PATCH_TEXELS) > 0.001
+    is_good = ~(is_patch | (box_mean(~is_hit, 2) > 0.001))
+    mended, mended_relief, is_done = paint.copy(), relief.copy(), is_good.copy()
+
+    for shift in MEND_SHIFTS:
+        source_rows = np.clip(np.arange(rows) + int(shift * rows_per_metre), 0, rows - 1)
+
+        for step in (-1, 1):  # the other side of the body first
+            fits = ~is_done & is_good[source_rows][:, ::step]
+            turned = relief[source_rows][:, ::step] * np.array([step, 1.0, 1.0]) + np.array([float(step < 0), 0.0, 0.0])
+            mended[fits] = paint[source_rows][:, ::step][fits]
+            mended_relief[fits] = turned[fits]
+            is_done |= fits
+
+    mended[~is_done], mended_relief[~is_done] = usual, (0.5, 0.5, 1.0)
+    keep = np.clip(box_mean(is_good, MEND_FEATHER) * 2.0 - 1.0, 0.0, 1.0) * is_good
+    behind = (np.arange(rows) / rows_per_metre)[:, None]
+    throat = np.clip((THROAT_FADE[1] - behind) / (THROAT_FADE[1] - THROAT_FADE[0]), 0.0, 1.0) * is_hit
+    keep = np.maximum(keep, throat * throat * (3.0 - 2.0 * throat))[:, :, None]
+    wobble = 1.0 + 0.35 * np.sin(behind * 5.3) + 0.25 * np.sin(behind * 13.7 + 1.0)
+    ember = (np.exp(-np.square(from_back / (ROOT_GLOW_HALF_TURN * wobble))) * np.clip(behind - THROAT_FADE[1], 0.0, 1.0))[:, :, None]
+    mended = mended * (1.0 - ember) + np.array(ROOT_GLOW) * ember
+    paint = paint * (1.0 - ember) + np.array(ROOT_GLOW) * ember
+
+    for image, sheet, old, new in zip((albedo, normal), sheets, (paint, relief), (mended, mended_relief)):
+        sheet[:, :to_row.shape[1], :3] = (old * keep + new * (1.0 - keep))[to_row, to_column]
+        image.pixels.foreach_set(sheet.astype(np.float32).ravel())
+
+    return float(1.0 - is_good.mean())
+
+
+def emission_material(name: str):
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    nodes.clear()
+    links.new(nodes.new("ShaderNodeEmission").outputs[0], nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+
+    return material
+
+
+def bake_textures(source, game, paint_material, surface: dict) -> dict:
     """Colour (with the repaint) and relief of the full mesh onto the game mesh."""
     scene = bpy.context.scene
     original_material = source.data.materials[0]
@@ -898,7 +1026,10 @@ def bake_textures(source, game, paint_material) -> dict:
     for polygon in source.data.polygons:
         polygon.use_smooth = True
 
+    hit_material = emission_material("M_Hit")
+
     for name, bake_type, colour_space, fill, high_material in (
+        ("boitata_hit", "EMIT", "Non-Color", (0.0, 0.0, 0.0, 1.0), hit_material),
         ("boitata_albedo", "EMIT", "sRGB", (0.05, 0.03, 0.03, 1.0), paint_material),
         ("boitata_normal", "NORMAL", "Non-Color", (0.5, 0.5, 1.0, 1.0), original_material),
     ):
@@ -915,16 +1046,20 @@ def bake_textures(source, game, paint_material) -> dict:
             material.node_tree.nodes.active = target
             targets.append((material, target))
 
-        bpy.ops.object.bake(type=bake_type, margin=BAKE_MARGIN)
-
-        if bake_type == "EMIT":
-            fill_missed(image, fill)
-
-        image.pack()
+        bpy.ops.object.bake(type=bake_type, margin=0 if high_material == hit_material else BAKE_MARGIN)
         images[name] = image
+
+        if high_material == paint_material:
+            fill_missed(image, fill)
 
         for material, target in targets:
             material.node_tree.nodes.remove(target)
+
+    hit = np.array(images.pop("boitata_hit").pixels[:], dtype=np.float32).reshape(TEXTURE_SIZE, TEXTURE_SIZE, 4)[:, :, 0] > 0.5
+    surface["tube_mended_share"] = round(mend_tube(images["boitata_albedo"], images["boitata_normal"], hit, surface["body_length"]), 3)
+
+    for image in images.values():
+        image.pack()
 
     for material in game.data.materials:
         nodes, links = material.node_tree.nodes, material.node_tree.links
@@ -1070,8 +1205,9 @@ def build(preview: Path | None) -> dict:
         render_previews(preview, source, "source", surface["length"])
 
     game = build_game_mesh(source, surface)
-    images = bake_textures(source, game, paint_material)
+    images = bake_textures(source, game, paint_material, surface)
     bpy.data.objects.remove(source)
+    spread_crest(game, surface)
     rig(game, surface)
     quality = quality_of(game, surface["body_length"])
 
@@ -1090,7 +1226,8 @@ def build(preview: Path | None) -> dict:
         "source": SOURCE.name, "length": round(surface["length"], 3), "body_length": round(surface["body_length"], 3),
         "head_length": round(surface["head_length"], 3), "scale": round(surface["scale"], 4), "triangles": surface["triangles"],
         "bones": surface["bones"], "jaw_vertices": surface["jaw_vertices"], "jaw_open_degrees": JAW_OPEN_DEGREES,
-        "grey_share_repainted": round(surface["grey_share"], 3), "bridge_edges_removed": surface["bridge_edges"], "shards_removed": surface["shards_removed"], "loft": surface["loft"], "quality": quality,
+        "grey_share_repainted": round(surface["grey_share"], 3), "bridge_edges_removed": surface["bridge_edges"], "shards_removed": surface["shards_removed"], "loft": surface["loft"], "tube_mended_share": surface["tube_mended_share"],
+        "quality": quality,
     }
     OUTPUT.with_suffix(".json").write_text(json.dumps(sidecar, indent=1), encoding="utf-8", newline="\n")
 

@@ -3,7 +3,7 @@
 		"generator": "Khronos glTF Blender I/O v5.2.41",
 		"version": "2.0",
 		"extras": {
-			"buffer_md5": "c84f5d0d24105f7f9b943a964a81ae48"
+			"buffer_md5": "f9eeb1ae4570419746b17c8adf6ceffc"
 		}
 	},
 	"scene": 0,
@@ -603,7 +603,7 @@
 		{
 			"bufferView": 0,
 			"componentType": 5126,
-			"count": 10086,
+			"count": 10010,
 			"max": [
 				0.8820971846580505,
 				1.5722659826278687,
@@ -619,31 +619,31 @@
 		{
 			"bufferView": 1,
 			"componentType": 5126,
-			"count": 10086,
+			"count": 10010,
 			"type": "VEC3"
 		},
 		{
 			"bufferView": 2,
 			"componentType": 5126,
-			"count": 10086,
+			"count": 10010,
 			"type": "VEC2"
 		},
 		{
 			"bufferView": 3,
 			"componentType": 5126,
-			"count": 10086,
+			"count": 10010,
 			"type": "VEC2"
 		},
 		{
 			"bufferView": 4,
 			"componentType": 5121,
-			"count": 10086,
+			"count": 10010,
 			"type": "VEC4"
 		},
 		{
 			"bufferView": 5,
 			"componentType": 5126,
-			"count": 10086,
+			"count": 10010,
 			"type": "VEC4"
 		},
 		{
@@ -655,53 +655,53 @@
 		{
 			"bufferView": 7,
 			"componentType": 5126,
-			"count": 9140,
+			"count": 12771,
 			"max": [
-				0.9804191589355469,
-				1.9383909702301025,
+				0.302766352891922,
+				1.6753820180892944,
 				0.6452744603157043
 			],
 			"min": [
-				-0.7176440358161926,
-				0.3091052770614624,
-				-11.118128776550293
+				-0.25432682037353516,
+				0.29689767956733704,
+				-11.5
 			],
 			"type": "VEC3"
 		},
 		{
 			"bufferView": 8,
 			"componentType": 5126,
-			"count": 9140,
+			"count": 12771,
 			"type": "VEC3"
 		},
 		{
 			"bufferView": 9,
 			"componentType": 5126,
-			"count": 9140,
+			"count": 12771,
 			"type": "VEC2"
 		},
 		{
 			"bufferView": 10,
 			"componentType": 5126,
-			"count": 9140,
+			"count": 12771,
 			"type": "VEC2"
 		},
 		{
 			"bufferView": 11,
 			"componentType": 5121,
-			"count": 9140,
+			"count": 12771,
 			"type": "VEC4"
 		},
 		{
 			"bufferView": 12,
 			"componentType": 5126,
-			"count": 9140,
+			"count": 12771,
 			"type": "VEC4"
 		},
 		{
 			"bufferView": 13,
 			"componentType": 5123,
-			"count": 19482,
+			"count": 27843,
 			"type": "SCALAR"
 		},
 		{
@@ -714,92 +714,92 @@
 	"bufferViews": [
 		{
 			"buffer": 0,
-			"byteLength": 121032,
+			"byteLength": 120120,
 			"byteOffset": 0,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 121032,
-			"byteOffset": 121032,
+			"byteLength": 120120,
+			"byteOffset": 120120,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 80688,
-			"byteOffset": 242064,
+			"byteLength": 80080,
+			"byteOffset": 240240,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 80688,
-			"byteOffset": 322752,
+			"byteLength": 80080,
+			"byteOffset": 320320,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 40344,
-			"byteOffset": 403440,
+			"byteLength": 40040,
+			"byteOffset": 400400,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 161376,
-			"byteOffset": 443784,
+			"byteLength": 160160,
+			"byteOffset": 440440,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
 			"byteLength": 94986,
-			"byteOffset": 605160,
+			"byteOffset": 600600,
 			"target": 34963
 		},
 		{
 			"buffer": 0,
-			"byteLength": 109680,
-			"byteOffset": 700148,
+			"byteLength": 153252,
+			"byteOffset": 695588,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 109680,
-			"byteOffset": 809828,
+			"byteLength": 153252,
+			"byteOffset": 848840,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 73120,
-			"byteOffset": 919508,
+			"byteLength": 102168,
+			"byteOffset": 1002092,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 73120,
-			"byteOffset": 992628,
+			"byteLength": 102168,
+			"byteOffset": 1104260,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 36560,
-			"byteOffset": 1065748,
+			"byteLength": 51084,
+			"byteOffset": 1206428,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 146240,
-			"byteOffset": 1102308,
+			"byteLength": 204336,
+			"byteOffset": 1257512,
 			"target": 34962
 		},
 		{
 			"buffer": 0,
-			"byteLength": 38964,
-			"byteOffset": 1248548,
+			"byteLength": 55686,
+			"byteOffset": 1461848,
 			"target": 34963
 		},
 		{
 			"buffer": 0,
 			"byteLength": 1664,
-			"byteOffset": 1287512
+			"byteOffset": 1517536
 		}
 	],
 	"samplers": [
@@ -810,7 +810,7 @@
 	],
 	"buffers": [
 		{
-			"byteLength": 1289176,
+			"byteLength": 1519200,
 			"uri": "boitata.bin"
 		}
 	]

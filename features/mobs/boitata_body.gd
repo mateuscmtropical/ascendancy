@@ -11,12 +11,13 @@ extends RefCounted
 const NECK_SAMPLES: int = 16
 ## Vezes que o tamanho dos braços da curva é cortado ao meio até ela ter o comprimento do pescoço.
 const NECK_SEARCHES: int = 8
-## A sobra do pescoço vira uma barriga só, para um lado da reta peito-cabeça: para cima com a
-## cabeça baixa (reta até esta inclinação, em seno), para a frente com ela no alto (a
-## partir desta: o pescoço sai rente ao chão, sem quina no peito, e sobe até a cabeça como cobra
-## armada) e, entre as duas, de lado, como cobra faz.
-const LOW_REACH_SLOPE: float = 0.3
-const HIGH_REACH_SLOPE: float = 0.8
+## A sobra do pescoço vira uma barriga só, para a frente do peito (a cabeça alta ou de lado: o
+## pescoço sai rente ao chão e sobe, como cobra armada), com este tanto para cima (a cabeça baixa à
+## frente: o pescoço arqueia) e este tanto de lado, que evita a virada brusca entre as duas.
+const BULGE_UP: float = 0.35
+const BULGE_ASIDE: float = 0.15
+## Quanto da barriga vale no peito: pouco, para o pescoço sair na direção do corpo.
+const CHEST_BULGE_SHARE: float = 0.25
 ## A cabeça fica entre estas frações do comprimento do pescoço longe do peito.
 const NEAREST_HEAD_SHARE: float = 0.8
 const FARTHEST_HEAD_SHARE: float = 0.975
@@ -123,33 +124,32 @@ func _lay_body_on(trail: BoitataTrail) -> void:
 		positions[bone] = ground_point + Vector3.UP * heights[bone]
 
 
-## Acha a curva do tamanho do pescoço entre o peito e a cabeça e põe os ossos nela: os dois pontos
-## de controle ficam um terço do caminho à frente do peito (o pescoço sai na direção do corpo, sem
-## quina) e um terço antes da cabeça, afastados da reta a mesma distância para o mesmo lado.
-## Quanto maior o afastamento, mais comprida a curva; a busca acha o do comprimento do pescoço.
+## Acha a curva do tamanho do pescoço entre o peito e a cabeça e põe os ossos nela. O braço do peito
+## sai na direção do corpo (sem quina) e o da cabeça chega pela reta entre os dois; a barriga afasta
+## ambos para o mesmo lado, e a busca acha o afastamento que dá o comprimento do pescoço.
 func _bend_neck(chest: Vector3, chest_forward: Vector3, head: Vector3) -> void:
 	var third: Vector3 = (head - chest) / 3.0
 	var along: Vector3 = third.normalized()
 	var level: Vector3 = along if absf(along.y) < 0.99 else chest_forward
-	var side: Vector3 = level.cross(Vector3.UP).normalized()
-	var over: Vector3 = side.cross(along)
-	var turn: float = PI * smoothstep(LOW_REACH_SLOPE, HIGH_REACH_SLOPE, along.y)
-	var upward: Vector3 = over * maxf(cos(turn), 0.0)
-	var onward: Vector3 = chest_forward * maxf(-cos(turn), 0.0)
-	var bulge: Vector3 = (upward + side * sin(turn) + onward).normalized()
-	var nearest: float = 0.0
-	var farthest: float = neck_length
-	var apart: Vector3 = Vector3.ZERO
-	var leaving: Vector3 = chest_forward * third.length()
+	var aside: Vector3 = level.cross(Vector3.UP).normalized() * BULGE_ASIDE
+	var bulge: Vector3 = (
+		((chest_forward + Vector3.UP * BULGE_UP).slide(along) + aside).normalized() * neck_length
+	)
+	var leave: Vector3 = chest + chest_forward * third.length()
+	var least: float = 0.0
+	var most: float = 1.5
+	var share: float
 
 	for search in NECK_SEARCHES:
-		apart = bulge * (nearest + farthest) * 0.5
-		_measure_neck(chest, chest + leaving + apart, head - third + apart, head)
+		share = (least + most) * 0.5
+		_measure_neck(
+			chest, leave + bulge * share * CHEST_BULGE_SHARE, head - third + bulge * share, head
+		)
 
 		if _neck_walked[NECK_SAMPLES] < neck_length:
-			nearest = apart.length()
+			least = share
 		else:
-			farthest = apart.length()
+			most = share
 
 	for bone in _neck_bones:
 		positions[bone] = _neck_point(1.0 - distances[bone] / neck_length)
