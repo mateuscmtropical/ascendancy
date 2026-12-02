@@ -10,8 +10,9 @@ extends Node3D
 ## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
 ## tela a partir do meio, y para baixo: StrokeHand);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
-## [--view=player|side|edge,...] câmera de cada print (side: de lado e do alto, edge: rente à
-## borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
+## [--view=player|side|far|edge,...] câmera de cada print (side: de lado e do alto, far: de longe,
+## atrás do jogador, edge: rente à borda do chão de cratera; o último vale para os que sobrarem);
+## [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
 ## [--hide-ui] (a cor da cena, SpellGrade, e o quadro de impacto, ImpactFrame, ficam; [--no-grade]
@@ -26,6 +27,8 @@ const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
 const SETTLE_SECONDS: float = 1.0
 const SIDE_DISTANCE: float = 70.0
+const FAR_DISTANCE: float = 240.0
+const FAR_HEIGHT: float = 45.0
 const SIDE_HEIGHT: float = 40.0
 const EDGE_HEIGHT: float = 1.7
 const YAW_STEPS: int = 24
@@ -378,12 +381,24 @@ func _place_camera(index: int) -> void:
 	if view == "side":
 		_camera.global_position = _target + side * SIDE_DISTANCE + Vector3.UP * SIDE_HEIGHT
 
+	if view == "far":
+		_camera.global_position = _far_eye(away)
+
 	if view == "edge" and scar:
 		_camera.global_position = _edge_eye(scar, away)
 
 	_camera.far = player_camera.far
 	_camera.look_at(_target)
 	_camera.make_current()
+
+
+## Olho de longe, atrás do jogador, acima do chão de lá.
+func _far_eye(away: Vector3) -> Vector3:
+	var eye: Vector3 = _target - away * FAR_DISTANCE
+
+	eye.y = maxf(_wilds.streamer.height_at(eye.x, eye.z), _target.y) + FAR_HEIGHT
+
+	return eye
 
 
 ## Olho rente ao chão, do lado de fora da borda do chão de cratera mais perto do jogador.
