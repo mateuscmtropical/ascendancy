@@ -259,25 +259,52 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	Destruction.strike(impact, self)
 	_scorch_pieces(target, fireball * SOOT_SHARE)
 
-	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
-		ground.keep_clear_of = self
-		ground.keep_clear_radius = CASTER_SAFE_RADIUS
-		ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
-		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
-		Destruction.release_unsupported(
-			target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self
-		)
-
-	for fire in get_tree().get_nodes_in_group(&"fire_grid"):
-		fire.keep_clear_of = self
-		fire.keep_clear_radius = CASTER_SAFE_RADIUS
-		fire.ignite(target, fireball * FIRE_SHARE)
-
-		# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
-		if fire.burning_cell_count() > 0:
-			_play_fire_sound(target, fire)
-
 	blasted.emit(impact)
+	_scar_grounds(target, fireball)
+
+
+## Cratera, queimado e fogo, um por quadro de tela: juntos com o estrago do cenário travavam o
+## quadro do estrondo, e nesses primeiros quadros o clarão cobre o chão.
+func _scar_grounds(target: Vector3, fireball: float) -> void:
+	var tree: SceneTree = get_tree()
+
+	for ground in tree.get_nodes_in_group(&"blast_ground"):
+		await tree.process_frame
+		_dig_ground(ground, target, fireball)
+		await tree.process_frame
+		_scorch_ground(ground, target, fireball)
+
+	for fire in tree.get_nodes_in_group(&"fire_grid"):
+		await tree.process_frame
+		_ignite_grid(fire, target, fireball)
+
+
+func _dig_ground(ground: Node, target: Vector3, fireball: float) -> void:
+	if not is_inside_tree() or not is_instance_valid(ground):
+		return
+
+	ground.keep_clear_of = self
+	ground.keep_clear_radius = CASTER_SAFE_RADIUS
+	ground.dig_crater(target, fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
+	Destruction.release_unsupported(target, fireball * CRATER_SHARE * BlastGround.RIM_REACH, self)
+
+
+func _scorch_ground(ground: Node, target: Vector3, fireball: float) -> void:
+	if is_inside_tree() and is_instance_valid(ground):
+		ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
+
+
+func _ignite_grid(fire: Node, target: Vector3, fireball: float) -> void:
+	if not is_inside_tree() or not is_instance_valid(fire):
+		return
+
+	fire.keep_clear_of = self
+	fire.keep_clear_radius = CASTER_SAFE_RADIUS
+	fire.ignite(target, fireball * FIRE_SHARE)
+
+	# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
+	if fire.burning_cell_count() > 0:
+		_play_fire_sound(target, fire)
 
 
 ## Avisa o chão que precisa se preparar (o do mundo gerado abre o chão de cratera aos poucos)

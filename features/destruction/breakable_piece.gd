@@ -64,6 +64,7 @@ var linked_pieces: Array[BreakablePiece] = []
 var is_sliceable: bool = false
 
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+var _surfaces: MeshSurfaces
 var _knocks_left: int = KNOCKS_PER_PIECE
 var _is_fading: bool = false
 var _scorch: float = 0.0
@@ -105,14 +106,22 @@ static func make_box(
 
 ## Peça de um modelo pré-fraturado: a malha vira filha do corpo, no mesmo lugar, e a colisão é o
 ## casco convexo dela (os pedaços do corte de Voronoi já são convexos).
+## known: cópia na CPU das superfícies da malha, se já existe (metade de um corte).
 static func make_from_mesh(
-	view: MeshInstance3D, piece_substance: Destruction.Substance, firmness: float = 1.0
+	view: MeshInstance3D,
+	piece_substance: Destruction.Substance,
+	firmness: float = 1.0,
+	known: MeshSurfaces = null
 ) -> BreakablePiece:
 	var piece: BreakablePiece = BreakablePiece.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var bounds: AABB = view.mesh.get_aabb()
+	var corners: PackedVector3Array = (
+		known.positions() if known else view.mesh.create_convex_shape(true, false).points
+	)
 
-	collision.shape = _shrunk_hull(view.mesh, bounds.get_center())
+	collision.shape = _shrunk_hull(corners, bounds.get_center())
+	piece._surfaces = known
 	piece.transform = view.transform
 	piece.substance = piece_substance
 	piece.toughness = firmness
@@ -128,14 +137,15 @@ static func make_from_mesh(
 
 ## Casco convexo da malha com cada canto puxado HULL_SHRINK para o centro: pedaços cortados
 ## encostam exatamente no vizinho, e sem folga o atrito prende quem se solta (tábua no batente).
-static func _shrunk_hull(mesh: Mesh, center: Vector3) -> ConvexPolygonShape3D:
-	var hull: ConvexPolygonShape3D = mesh.create_convex_shape(true, false)
-	var points: PackedVector3Array = hull.points
+static func _shrunk_hull(corners: PackedVector3Array, center: Vector3) -> ConvexPolygonShape3D:
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	var points: Dictionary[Vector3, bool] = {}
 
-	for index in points.size():
-		points[index] = points[index].move_toward(center, HULL_SHRINK)
+	# Cada canto aparece uma vez por face na malha; repetido, só pesaria na física.
+	for corner in corners:
+		points[corner.move_toward(center, HULL_SHRINK)] = true
 
-	hull.points = points
+	hull.points = PackedVector3Array(points.keys())
 
 	return hull
 
@@ -447,12 +457,24 @@ func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
 	return true
 
 
+## Cópia na CPU das superfícies da malha desta peça (lida da placa só na primeira vez).
+func surfaces() -> MeshSurfaces:
+	if _surfaces == null:
+		_surfaces = MeshSurfaces.read((get_child(1) as MeshInstance3D).mesh)
+
+	return _surfaces
+
+
 ## Malha, casco e massa novos (a parte que ficou depois de um corte).
-func take_shape(mesh: ArrayMesh) -> void:
+func take_shape(shape_surfaces: MeshSurfaces) -> void:
+	var mesh: ArrayMesh = shape_surfaces.to_mesh()
 	var bounds: AABB = mesh.get_aabb()
 
+	_surfaces = shape_surfaces
 	(get_child(1) as MeshInstance3D).mesh = mesh
-	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(mesh, bounds.get_center())
+	(get_child(0) as CollisionShape3D).shape = _shrunk_hull(
+		shape_surfaces.positions(), bounds.get_center()
+	)
 	mass = _mass_of(bounds)
 	set_bounds(bounds)
 

@@ -110,17 +110,21 @@ func dig_crater(
 	world_center: Vector3, radius: float, depth: float, slice: Vector2i = WHOLE
 ) -> void:
 	var center: Vector2 = _sample_position(world_center)
-	var reach: float = radius * RIM_REACH
-	var area: Rect2i = _slice_of(_sample_area(center, reach), slice)
+	var area: Rect2i = _slice_of(_sample_area(center, radius * RIM_REACH), slice)
 	var clear: Vector3 = _clear_circle()
+	var scale: float = 1.0 / (radius * vertices_per_meter)
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
-		var index: int = _sample_index(sample)
-		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
-		var roughness: float = CraterProfile.roughness(sample, vertices_per_meter)
+		var along: float = Vector2(sample).distance_to(center) * scale
 
-		_heights[index] += depth * CraterProfile.height_share(along, roughness)
+		if along >= RIM_REACH:
+			continue
+
+		var index: int = _sample_index(sample)
+		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
+
+		_heights[index] += depth * CraterProfile.height_share(along, rough)
 
 		if not _is_clear(sample, clear):
 			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)
@@ -279,17 +283,17 @@ func _paint(
 	var center: Vector2 = _sample_position(world_center)
 	var area: Rect2i = _slice_of(_sample_area(center, radius), slice)
 	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
+	var scale: float = 1.0 / (radius * vertices_per_meter)
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
-		var index: int = _sample_index(sample)
-		var along: float = Vector2(sample).distance_to(center) / (radius * vertices_per_meter)
-		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
+		var along: float = Vector2(sample).distance_to(center) * scale
 
-		if _is_clear(sample, clear):
+		if along >= 1.0 or _is_clear(sample, clear):
 			continue
 
-		_write_mask(index, channel, strength, is_added)
+		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
+		_write_mask(_sample_index(sample), channel, strength, is_added)
 
 	_mark_mask_dirty()
 	_record_damage(area)
@@ -309,7 +313,7 @@ func _clear_circle() -> Vector3:
 
 
 func _is_clear(sample: Vector2i, clear: Vector3) -> bool:
-	return Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
+	return clear.z > 0.0 and Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
 
 
 ## Soma amount ao canal (is_added) ou só sobe o canal até amount.
