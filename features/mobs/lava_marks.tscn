@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/mobs/lava_marks.gd" id="1_script"]
+[ext_resource type="Shader" path="res://art/shaders/lava_mark.gdshader" id="2_stain"]
+[ext_resource type="Shader" path="res://art/shaders/lava_mark_flame.gdshader" id="3_flame"]
+
+[sub_resource type="FastNoiseLite" id="fire_noise"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="fire_noise_texture"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("fire_noise")
+
+[sub_resource type="ShaderMaterial" id="lava_stain_material"]
+resource_local_to_scene = true
+shader = ExtResource("2_stain")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+
+[sub_resource type="ShaderMaterial" id="lava_flame_material"]
+resource_local_to_scene = true
+shader = ExtResource("3_flame")
+shader_parameter/noise_texture = SubResource("fire_noise_texture")
+
+[sub_resource type="PlaneMesh" id="lava_stain_mesh"]
+resource_local_to_scene = true
+material = SubResource("lava_stain_material")
+size = Vector2(1, 1)
+
+[sub_resource type="QuadMesh" id="lava_flame_mesh"]
+resource_local_to_scene = true
+material = SubResource("lava_flame_material")
+size = Vector2(0.9, 1)
+center_offset = Vector3(0, 0.5, 0)
+
+[sub_resource type="MultiMesh" id="lava_stains"]
+transform_format = 1
+use_custom_data = true
+instance_count = 48
+mesh = SubResource("lava_stain_mesh")
+
+[sub_resource type="MultiMesh" id="lava_flames"]
+transform_format = 1
+use_custom_data = true
+instance_count = 48
+mesh = SubResource("lava_flame_mesh")
+
+[node name="LavaMarks" type="Node3D"]
+script = ExtResource("1_script")
+stain_material = SubResource("lava_stain_material")
+flame_material = SubResource("lava_flame_material")
+
+[node name="Stains" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("lava_stains")
+
+[node name="Flames" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("lava_flames")
