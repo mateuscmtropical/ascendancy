@@ -1,0 +1,71 @@
+{
+ "source": "boitata_h25.glb",
+ "length": 14.0,
+ "body_length": 12.561,
+ "head_length": 1.439,
+ "scale": 7.2094,
+ "triangles": {
+  "body": 18363,
+  "crest": 7541
+ },
+ "bones": {
+  "spine": 24,
+  "spacing": 0.5234,
+  "heights": [
+   0.3562,
+   0.3012,
+   0.5131,
+   0.5852,
+   0.4213,
+   0.4243,
+   0.4225,
+   0.4347,
+   0.3927,
+   0.4323,
+   0.483,
+   0.6224,
+   0.7349,
+   0.6039,
+   0.3715,
+   0.3174,
+   0.2998,
+   0.2607,
+   0.2157,
+   0.1929,
+   0.1634,
+   0.1713,
+   0.1749,
+   0.1215,
+   0.0567
+  ]
+ },
+ "jaw_vertices": 516,
+ "jaw_open_degrees": 24.0,
+ "grey_share_repainted": 0.244,
+ "bridge_edges_removed": 3411,
+ "shards_removed": 90,
+ "quality": {
+  "vertices": 14485,
+  "triangles": 25907,
+  "islands": 2,
+  "degenerate_faces": 0,
+  "nonmanifold_edges": 0,
+  "boundary_edges": 3509,
+  "flipped_neighbour_edges": 0,
+  "zero_area_uv_faces": 4,
+  "uv_range": [
+   0.005,
+   0.997
+  ],
+  "max_influences": 2,
+  "unweighted_vertices": 0,
+  "weight_sum_range": [
+   1.0,
+   1.0
+  ],
+  "materials": 2,
+  "uv_maps": 2,
+  "tube_texels_per_metre_along": 300,
+  "scale_applied": true
+ }
+}

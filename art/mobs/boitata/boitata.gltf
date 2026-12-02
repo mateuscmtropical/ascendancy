@@ -1,0 +1,817 @@
+{
+	"asset": {
+		"generator": "Khronos glTF Blender I/O v5.2.41",
+		"version": "2.0",
+		"extras": {
+			"buffer_md5": "662bdb9a0c83bb76cdb78ac60358db6c"
+		}
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"name": "Scene",
+			"nodes": [
+				27
+			]
+		}
+	],
+	"nodes": [
+		{
+			"name": "Jaw",
+			"translation": [
+				0,
+				-0.42000001668930054,
+				0.16384214162826538
+			]
+		},
+		{
+			"children": [
+				0
+			],
+			"name": "Head",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.3561578392982483,
+				0
+			]
+		},
+		{
+			"name": "Spine01",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.30119356513023376,
+				-0.5233761072158813
+			]
+		},
+		{
+			"name": "Spine02",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.5131094455718994,
+				-1.0467522144317627
+			]
+		},
+		{
+			"name": "Spine03",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.5851504802703857,
+				-1.5701282024383545
+			]
+		},
+		{
+			"name": "Spine04",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.4213348627090454,
+				-2.0935044288635254
+			]
+		},
+		{
+			"name": "Spine05",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.4242737591266632,
+				-2.616880416870117
+			]
+		},
+		{
+			"name": "Spine06",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.4224759638309479,
+				-3.140256404876709
+			]
+		},
+		{
+			"name": "Spine07",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.4347136914730072,
+				-3.66363263130188
+			]
+		},
+		{
+			"name": "Spine08",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.39274659752845764,
+				-4.187008857727051
+			]
+		},
+		{
+			"name": "Spine09",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.4322606027126312,
+				-4.710384845733643
+			]
+		},
+		{
+			"name": "Spine10",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.4829879403114319,
+				-5.233760833740234
+			]
+		},
+		{
+			"name": "Spine11",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.6223951578140259,
+				-5.757136821746826
+			]
+		},
+		{
+			"name": "Spine12",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.7349275946617126,
+				-6.280512809753418
+			]
+		},
+		{
+			"name": "Spine13",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.6039462685585022,
+				-6.803889274597168
+			]
+		},
+		{
+			"name": "Spine14",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.3714856207370758,
+				-7.32726526260376
+			]
+		},
+		{
+			"name": "Spine15",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.3174370229244232,
+				-7.850641250610352
+			]
+		},
+		{
+			"name": "Spine16",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.29983842372894287,
+				-8.374017715454102
+			]
+		},
+		{
+			"name": "Spine17",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.26066914200782776,
+				-8.897393226623535
+			]
+		},
+		{
+			"name": "Spine18",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.21570102870464325,
+				-9.420769691467285
+			]
+		},
+		{
+			"name": "Spine19",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.19285528361797333,
+				-9.944145202636719
+			]
+		},
+		{
+			"name": "Spine20",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.16338202357292175,
+				-10.467521667480469
+			]
+		},
+		{
+			"name": "Spine21",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"translation": [
+				0,
+				0.17130175232887268,
+				-10.990898132324219
+			]
+		},
+		{
+			"name": "Spine22",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.17493948340415955,
+				-11.514273643493652
+			]
+		},
+		{
+			"name": "Spine23",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.1215437799692154,
+				-12.037650108337402
+			]
+		},
+		{
+			"name": "Spine24",
+			"rotation": [
+				-0.7071067690849304,
+				0,
+				0,
+				0.7071067690849304
+			],
+			"scale": [
+				1,
+				0.9999999403953552,
+				1
+			],
+			"translation": [
+				0,
+				0.05672057345509529,
+				-12.561025619506836
+			]
+		},
+		{
+			"mesh": 0,
+			"name": "Boitata",
+			"skin": 0
+		},
+		{
+			"children": [
+				26,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				19,
+				20,
+				21,
+				22,
+				23,
+				24,
+				25
+			],
+			"name": "BoitataRig"
+		}
+	],
+	"materials": [
+		{
+			"doubleSided": true,
+			"name": "M_BoitataBody",
+			"normalTexture": {
+				"index": 0
+			},
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 1
+				},
+				"metallicFactor": 0,
+				"roughnessFactor": 0.550000011920929
+			}
+		},
+		{
+			"doubleSided": true,
+			"name": "M_BoitataCrest",
+			"normalTexture": {
+				"index": 2
+			},
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 3
+				},
+				"metallicFactor": 0,
+				"roughnessFactor": 0.550000011920929
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "Boitata",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2,
+						"TEXCOORD_1": 3,
+						"JOINTS_0": 4,
+						"WEIGHTS_0": 5
+					},
+					"indices": 6,
+					"material": 0
+				},
+				{
+					"attributes": {
+						"POSITION": 7,
+						"NORMAL": 8,
+						"TEXCOORD_0": 9,
+						"TEXCOORD_1": 10,
+						"JOINTS_0": 11,
+						"WEIGHTS_0": 12
+					},
+					"indices": 13,
+					"material": 1
+				}
+			]
+		}
+	],
+	"textures": [
+		{
+			"sampler": 0,
+			"source": 0
+		},
+		{
+			"sampler": 0,
+			"source": 1
+		},
+		{
+			"sampler": 0,
+			"source": 0
+		},
+		{
+			"sampler": 0,
+			"source": 1
+		}
+	],
+	"images": [
+		{
+			"mimeType": "image/png",
+			"name": "boitata_normal",
+			"uri": "textures/boitata_normal.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "boitata_albedo",
+			"uri": "textures/boitata_albedo.png"
+		}
+	],
+	"skins": [
+		{
+			"inverseBindMatrices": 14,
+			"joints": [
+				1,
+				0,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				19,
+				20,
+				21,
+				22,
+				23,
+				24,
+				25
+			],
+			"name": "BoitataRig"
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 12539,
+			"max": [
+				0.8820971846580505,
+				1.5722659826278687,
+				1.4755332469940186
+			],
+			"min": [
+				-0.5600788593292236,
+				-0.2701994776725769,
+				-12.68233585357666
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 12539,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 12539,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5126,
+			"count": 12539,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5121,
+			"count": 12539,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 5,
+			"componentType": 5126,
+			"count": 12539,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 6,
+			"componentType": 5123,
+			"count": 55092,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 7,
+			"componentType": 5126,
+			"count": 10556,
+			"max": [
+				1.101890206336975,
+				1.953470230102539,
+				0.9066585898399353
+			],
+			"min": [
+				-0.7176440358161926,
+				0.04804188385605812,
+				-12.68233585357666
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 8,
+			"componentType": 5126,
+			"count": 10556,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 9,
+			"componentType": 5126,
+			"count": 10556,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 10,
+			"componentType": 5126,
+			"count": 10556,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 11,
+			"componentType": 5121,
+			"count": 10556,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 12,
+			"componentType": 5126,
+			"count": 10556,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 13,
+			"componentType": 5123,
+			"count": 22629,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 14,
+			"componentType": 5126,
+			"count": 26,
+			"type": "MAT4"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 150468,
+			"byteOffset": 0,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 150468,
+			"byteOffset": 150468,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 100312,
+			"byteOffset": 300936,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 100312,
+			"byteOffset": 401248,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 50156,
+			"byteOffset": 501560,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 200624,
+			"byteOffset": 551716,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 110184,
+			"byteOffset": 752340,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 126672,
+			"byteOffset": 862524,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 126672,
+			"byteOffset": 989196,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 84448,
+			"byteOffset": 1115868,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 84448,
+			"byteOffset": 1200316,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 42224,
+			"byteOffset": 1284764,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 168896,
+			"byteOffset": 1326988,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 45258,
+			"byteOffset": 1495884,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1664,
+			"byteOffset": 1541144
+		}
+	],
+	"samplers": [
+		{
+			"magFilter": 9729,
+			"minFilter": 9987
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 1542808,
+			"uri": "boitata.bin"
+		}
+	]
+}
