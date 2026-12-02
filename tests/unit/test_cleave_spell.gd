@@ -4,6 +4,8 @@ const AHEAD: float = 8.0
 const HILL: PackedScene = preload("res://art/destruction/sliced_hill.gltf")
 const COTTAGE: PackedScene = preload("res://art/destruction/cottage.gltf")
 const SLASH_WAIT_SECONDS: float = 0.9
+## Um pedaço que esbarra no vizinho volta até essa velocidade (m/s) sem deixar de escorregar junto.
+const JOSTLE_SPEED: float = 0.4
 
 var _stage: Node3D
 
@@ -166,9 +168,13 @@ func _low_pieces(pieces: Array[Node]) -> Array[Node]:
 
 
 func _slide_one_way(pieces: Array[Node]) -> bool:
-	var lead: Vector3 = (pieces[0] as BreakablePiece).linear_velocity * Vector3(1, 0, 1)
+	var lead: Vector3 = (
+		pieces
+		. map(func(piece: BreakablePiece) -> Vector3: return piece.linear_velocity)
+		. reduce(func(sum: Vector3, velocity: Vector3) -> Vector3: return sum + velocity)
+	)
+	var way: Vector3 = (lead * Vector3(1, 0, 1)).normalized()
 
 	return pieces.all(
-		func(piece: BreakablePiece) -> bool:
-			return (piece.linear_velocity * Vector3(1, 0, 1)).dot(lead) >= 0.0
+		func(piece: BreakablePiece) -> bool: return piece.linear_velocity.dot(way) > -JOSTLE_SPEED
 	)
