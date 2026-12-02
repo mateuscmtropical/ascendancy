@@ -49,14 +49,13 @@ const SCENARIOS: Dictionary[String, Dictionary] = {
 		"--spell": "3,2.5"
 	},
 }
-## Gargalo da sombra: [--shadow-filter=hard|low|medium|high] [--shadow-atlas=2048] (separa o
-## custo de filtrar a sombra em cada pixel do de desenhar o mapa).
-const SHADOW_FILTERS: Dictionary[String, RenderingServer.ShadowQuality] = {
-	"hard": RenderingServer.SHADOW_QUALITY_HARD,
-	"low": RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-	"medium": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-	"high": RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
-}
+## Custo de uma opção sem ruído da placa: [--toggle=<nome>,...] (BenchToggles)
+## liga e desliga cada uma a cada TOGGLE_SECONDS no mesmo lançamento (a GPU de notebook muda de
+## velocidade entre lançamentos; aqui as duas metades veem a mesma placa) e imprime a mediana da GPU
+## com e sem; use com --stand e --seconds (por opção).
+const TOGGLE_SECONDS: float = 2.0
+## Quadros descartados depois de cada troca (a GPU medida é a de quadros anteriores).
+const TOGGLE_SETTLE_FRAMES: int = 4
 ## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
 const SPELL_NODES: Dictionary[String, String] = {
 	"--spell": "ExplosionSpell",
@@ -70,6 +69,7 @@ var _player: PlayerController
 var _aim: Vector3 = Vector3.INF
 var _label: String = "play"
 var _timeline: PackedInt32Array = []
+var _frame_notes: PackedStringArray = []
 
 
 func _ready() -> void:
@@ -115,6 +115,7 @@ func _run_scenario(label: String) -> void:
 	var ruins: Vector3
 
 	_label = label
+	_frame_notes.clear()
 	_aim = Vector3.INF
 	_timeline.clear()
 	Input.action_release(&"move_forward")
@@ -140,12 +141,17 @@ func _run_scenario(label: String) -> void:
 	_switch_off_costs()
 
 	if _arguments.has("--casters"):
-		_print_casters(_hub.get_node(_arguments["--casters"]))
+		BenchToggles.print_casters(_hub.get_node(_arguments["--casters"]))
 
 	if not _arguments.has("--stand"):
 		_press_run()
 
 	_cast_spells(heading)
+
+	if _arguments.has("--toggle"):
+		await _measure_toggles(heading, viewport_rid)
+		return
+
 	await _measure(heading, viewport_rid)
 
 
@@ -201,16 +207,6 @@ func _switch_off_costs() -> void:
 		environment.volumetric_fog_enabled and not "volumetric" in disabled
 	)
 	(_hub.get_node("Sun") as DirectionalLight3D).shadow_enabled = not "shadows" in disabled
-
-	if _arguments.has("--shadow-filter"):
-		RenderingServer.directional_soft_shadow_filter_set_quality(
-			SHADOW_FILTERS[_arguments["--shadow-filter"]]
-		)
-
-	if _arguments.has("--shadow-atlas"):
-		RenderingServer.directional_shadow_atlas_set_size(
-			_arguments["--shadow-atlas"].to_int(), true
-		)
 
 	for node_name in _arguments.get("--no-shadow", "").split(",", false):
 		_drop_shadows_under(_hub.get_node(node_name))
@@ -290,11 +286,13 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 		frame_samples.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
 		gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
 		cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
+		_frame_notes.append(_frame_note(frame_samples[-1], gpu_samples[-1], elapsed))
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
 		_count_in_timeline(floori(elapsed))
 
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
+	_print_worst_frames(frame_samples)
 	print("BENCH %s timeline " % _label, _timeline)
 
 	if _arguments.has("--passes"):
@@ -388,51 +386,6 @@ func _print_passes() -> void:
 
 
 ## --casters=WildsStreamer: malhas que fazem sombra embaixo desse nó, somadas por malha.
-func _print_casters(root: Node) -> void:
-	var totals: Dictionary[String, Vector2i] = {}
-
-	for node in root.find_children("*", "GeometryInstance3D", true, false):
-		var geometry: GeometryInstance3D = node as GeometryInstance3D
-		var key: String = _caster_key(geometry)
-		var instances: int = 1
-
-		if geometry.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			continue
-
-		if geometry is MultiMeshInstance3D:
-			instances = (geometry as MultiMeshInstance3D).multimesh.instance_count
-
-		totals[key] = totals.get(key, Vector2i.ZERO) + Vector2i(1, instances)
-
-	for key in totals:
-		print("PASS caster %s nodes=%d instances=%d" % [key, totals[key].x, totals[key].y])
-
-
-func _caster_key(geometry: GeometryInstance3D) -> String:
-	var mesh: Mesh = null
-
-	if geometry is MeshInstance3D:
-		mesh = (geometry as MeshInstance3D).mesh
-
-	if geometry is MultiMeshInstance3D:
-		mesh = (geometry as MultiMeshInstance3D).multimesh.mesh
-
-	if mesh == null:
-		return geometry.get_class()
-
-	return (
-		"%s %s verts=%d"
-		% [geometry.get_class(), mesh.resource_path.get_file(), _vertex_count(mesh)]
-	)
-
-
-static func _vertex_count(mesh: Mesh) -> int:
-	var total: int = 0
-
-	for surface in mesh.get_surface_count():
-		total += mesh.surface_get_array_len(surface)
-
-	return total
 
 
 func _count_in_timeline(second: int) -> void:
@@ -440,3 +393,100 @@ func _count_in_timeline(second: int) -> void:
 		_timeline.append(0)
 
 	_timeline[second] += 1
+
+
+func _measure_toggles(heading: float, viewport_rid: RID) -> void:
+	var toggles: BenchToggles = BenchToggles.new(_hub)
+
+	for toggle_name in _arguments["--toggle"].split(",", false):
+		await _measure_toggle(toggle_name, toggles.by_name[toggle_name], heading, viewport_rid)
+
+
+## Mediana da GPU com a opção normal (off) e com o custo tirado (on), alternando no mesmo trecho.
+func _measure_toggle(
+	toggle_name: String, toggle: Callable, heading: float, viewport_rid: RID
+) -> void:
+	var camera_yaw: Node3D = _player.get_node("CameraYaw")
+	var seconds: float = _arguments.get("--seconds", "20").to_float()
+	var sweep: float = deg_to_rad(_arguments.get("--sweep", "35").to_float())
+	var samples_by_state: Dictionary[bool, PackedFloat64Array] = {false: [], true: []}
+	var started_usec: int = Time.get_ticks_usec()
+	var elapsed: float = 0.0
+	var is_on: bool = false
+	var frames_since_flip: int = 0
+
+	while elapsed < seconds:
+		var wanted: bool = int(elapsed / TOGGLE_SECONDS) % 2 == 1
+
+		if wanted != is_on:
+			is_on = wanted
+			toggle.call(is_on)
+			frames_since_flip = 0
+
+		camera_yaw.global_rotation.y = heading + sin(elapsed / SWEEP_PERIOD_SECONDS * TAU) * sweep
+		await RenderingServer.frame_post_draw
+		frames_since_flip += 1
+
+		if frames_since_flip > TOGGLE_SETTLE_FRAMES:
+			samples_by_state[is_on].append(
+				RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
+			)
+
+		elapsed = (Time.get_ticks_usec() - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
+
+	toggle.call(false)
+
+	if _arguments.has("--shots"):
+		camera_yaw.global_rotation.y = heading
+		await _save_toggle_shot(toggle_name + "_normal")
+		toggle.call(true)
+		await _save_toggle_shot(toggle_name + "_without")
+		toggle.call(false)
+
+	print(
+		(
+			"BENCH toggle %s gpu_normal_ms=%.2f gpu_without_ms=%.2f saves_ms=%.2f"
+			% [
+				toggle_name,
+				_median(samples_by_state[false]),
+				_median(samples_by_state[true]),
+				_median(samples_by_state[false]) - _median(samples_by_state[true]),
+			]
+		)
+	)
+
+
+## Imagem do mesmo lugar em cada estado do toggle (--shots=pasta), para provar que nada mudou.
+func _save_toggle_shot(shot_name: String) -> void:
+	for frame in TOGGLE_SETTLE_FRAMES:
+		await RenderingServer.frame_post_draw
+
+	get_viewport().get_texture().get_image().save_png(
+		_arguments["--shots"].path_join(shot_name + ".png")
+	)
+
+
+## Monitores de cada quadro (os do Godot chegam um quadro atrasado: o pior sai com os vizinhos).
+func _frame_note(frame_ms: float, gpu_ms: float, elapsed: float) -> String:
+	return (
+		"at=%.2fs frame_ms=%.0f gpu_ms=%.1f process_ms=%.1f physics_ms=%.1f nodes=%d"
+		% [
+			elapsed,
+			frame_ms,
+			gpu_ms,
+			Performance.get_monitor(Performance.TIME_PROCESS) * MILLISECONDS_PER_SECOND,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * MILLISECONDS_PER_SECOND,
+			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		]
+	)
+
+
+func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:
+	var worst: int = 0
+
+	for index in frame_samples.size():
+		if frame_samples[index] > frame_samples[worst]:
+			worst = index
+
+	for index in range(maxi(worst - 2, 0), mini(worst + 3, _frame_notes.size())):
+		print("BENCH %s around_worst %s" % [_label, _frame_notes[index]])
