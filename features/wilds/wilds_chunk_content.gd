@@ -96,7 +96,6 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.FLOWER_BUSH: true,
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
-const OBSTACLE_HEIGHT: float = 4.0
 ## Distância (m) em que o obstáculo é o da planta que quebrou.
 const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
@@ -109,7 +108,7 @@ const NOTHING: Transform3D = Transform3D(
 static var _meshes_by_kind: Dictionary[int, Array] = {}
 
 var _chunk: WildsChunk
-var _body: StaticBody3D
+var _body: WildsObstacles
 var _shadow_casters: Array[MultiMeshInstance3D] = []
 ## Grupos que só existem no mapa de sombra (ver WildsShadowMesh): sem sombra, somem.
 var _shadow_only: Array[MultiMeshInstance3D] = []
@@ -121,6 +120,8 @@ var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
+## Grupos com alguma árvore caindo agora.
+var _falling_by_group: Dictionary[MultiMeshInstance3D, WildsFallingGroup] = {}
 ## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram), e
 ## os restos parados que ele deixou.
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
@@ -204,12 +205,7 @@ func set_solid(is_solid: bool) -> void:
 
 		return
 
-	_body = StaticBody3D.new()
-	_body.name = "Obstacles"
-
-	for obstacle in _chunk.obstacles:
-		_add_obstacle(obstacle)
-
+	_body = WildsObstacles.of(_chunk)
 	add_child(_body)
 
 
@@ -276,6 +272,28 @@ func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	_mark_dirty(group)
 
 
+## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.
+func drop(plant: Vector2i, path: Vector4) -> void:
+	for group: MultiMeshInstance3D in groups_of(plant.x):
+		if not _falling_by_group.has(group):
+			_falling_by_group[group] = WildsFallingGroup.new(group, WildsFlora.kind_of(plant.x))
+
+		_falling_by_group[group].drop(plant.y, path)
+		_mark_dirty(group)
+
+
+## Todas as que caíam já deitaram.
+func finish_falls() -> void:
+	for group in _falling_by_group:
+		_falling_by_group[group].finish(_live_by_group[group])
+
+	_falling_by_group.clear()
+
+
+func is_falling() -> bool:
+	return not _falling_by_group.is_empty()
+
+
 ## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
 ## sai junto com o pedaço. overlay escurece (fuligem), se vier.
 func add_remnant(mesh: Mesh, placed: Transform3D, overlay: Material) -> MeshInstance3D:
@@ -319,7 +337,7 @@ func remove_obstacle_at(spot: Vector2) -> void:
 			_chunk.obstacles.remove_at(index)
 
 			if _body:
-				_body.get_child(index).free()
+				_body.remove(index)
 
 			return
 
@@ -334,6 +352,9 @@ func set_base(key: int, index: int, placed: Transform3D) -> void:
 
 	for group: MultiMeshInstance3D in groups_of(key):
 		place(group, index, placed)
+
+		if _falling_by_group.has(group):
+			_falling_by_group[group].land(index)
 
 
 ## Tira de verdade as plantas indices da chave de uma vez (a relva de uma explosão são milhares). A
@@ -351,6 +372,8 @@ func take_out(key: int, indices: PackedInt32Array) -> void:
 
 ## Tudo o que o estrago mudou volta a ser como nasceu: plantas, troncos que barram, nenhum resto.
 func restore() -> void:
+	finish_falls()
+
 	for key in _whole_by_key:
 		_chunk.flora[key] = _whole_by_key[key]
 		_redraw(key)
@@ -359,7 +382,7 @@ func restore() -> void:
 		_chunk.obstacles.append(obstacle)
 
 		if _body:
-			_add_obstacle(obstacle)
+			_body.add(_chunk, obstacle)
 
 	for remnant in _remnants:
 		remnant.queue_free()
@@ -443,7 +466,10 @@ func _add_shadow_only(
 
 func _upload_dirty_groups() -> void:
 	for group in _dirty_groups:
-		group.multimesh.buffer = _live_by_group[group]
+		if _falling_by_group.has(group):
+			_falling_by_group[group].upload(_live_by_group[group])
+		else:
+			group.multimesh.buffer = _live_by_group[group]
 
 	_dirty_groups.clear()
 
@@ -472,17 +498,3 @@ func _add_multimesh(
 	add_child(instance)
 
 	return instance
-
-
-## obstacle: x e z no pedaço, raio em y.
-func _add_obstacle(obstacle: Vector3) -> void:
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var cylinder: CylinderShape3D = CylinderShape3D.new()
-	var world: Vector3 = _chunk.origin() + Vector3(obstacle.x, 0.0, obstacle.z)
-	var ground: float = _chunk.height_at(world.x, world.z)
-
-	cylinder.radius = obstacle.y
-	cylinder.height = OBSTACLE_HEIGHT
-	collision.shape = cylinder
-	collision.position = Vector3(obstacle.x, ground + OBSTACLE_HEIGHT * 0.5 - 0.5, obstacle.z)
-	_body.add_child(collision)
