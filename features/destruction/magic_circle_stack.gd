@@ -16,17 +16,17 @@ extends Node3D
 ## do céu cabe inteiro no terço de cima da tela e ocupa ~40% da largura dela.
 const LAYOUT: PackedVector3Array = [
 	Vector3(0.0, 0.8, 1.0),
-	Vector3(0.06, 0.5, -1.0),
-	Vector3(0.13, 0.3, 1.0),
-	Vector3(0.2, 0.62, -1.0),
-	Vector3(0.27, 0.36, 1.0),
-	Vector3(0.34, 0.78, -1.0),
-	Vector3(0.41, 0.46, 1.0),
-	Vector3(0.5, 1.25, -1.0),
-	Vector3(0.56, 0.86, 1.0),
-	Vector3(0.62, 0.52, -1.0),
-	Vector3(0.67, 0.7, 1.0),
-	Vector3(0.72, 0.34, -1.0),
+	Vector3(0.12, 0.5, -1.0),
+	Vector3(0.26, 0.3, 1.0),
+	Vector3(0.4, 0.62, -1.0),
+	Vector3(0.54, 0.36, 1.0),
+	Vector3(0.68, 0.78, -1.0),
+	Vector3(0.82, 0.46, 1.0),
+	Vector3(1.0, 1.25, -1.0),
+	Vector3(1.12, 0.86, 1.0),
+	Vector3(1.24, 0.52, -1.0),
+	Vector3(1.34, 0.7, 1.0),
+	Vector3(1.44, 0.34, -1.0),
 ]
 ## O círculo do céu acende cada vez mais com a carga (beacon no shader): tem de ler de longe contra
 ## o céu já tingido de magenta (SpellGrade).
@@ -47,16 +47,13 @@ const BOLT_WIDTH: float = 0.5
 const BOLT_RIM_SHARE: float = 0.82
 const FLARE_SECONDS: float = 0.1
 ## O círculo clareia quando fecha, até SEAL_FLARE do clarão do disparo, e volta em SEAL_SECONDS; no
-## que trava a mira (ChargeCircles.AIM_CIRCLES) os de baixo clareiam junto.
+## que trava a mira (ChargeCircles.AIM_CIRCLES) e no último os de baixo clareiam junto.
 const SEAL_FLARE: float = 0.7
 const SEAL_SECONDS: float = 0.6
 const FADE_SECONDS: float = 1.1
 const WALL_MATERIAL: Material = preload("res://art/vfx/light_wall.tres")
 const MOTE_MATERIAL: Material = preload("res://art/vfx/rune_mote.tres")
 const BOLT_MATERIAL: Material = preload("res://art/vfx/arc_bolt.tres")
-
-## Multiplica a distância entre os círculos (só a altura; o tamanho de cada um segue o LAYOUT).
-@export var height_stretch: float = 1.0
 
 var _circles: Array[Node3D] = []
 var _layers: Array[MeshInstance3D] = []
@@ -133,11 +130,16 @@ static func beacon_for(ratio: float, index: int) -> float:
 
 ## Quanto o círculo index ainda está claro de ter fechado, depois de seconds de carga.
 static func seal_flare(seconds: float, index: int) -> float:
-	var lock: int = ChargeCircles.AIM_CIRCLES - 1
-	var is_lock_past: bool = seconds >= ChargeCircles.closes_at(lock)
-	var flashes_at: int = lock if index < lock and is_lock_past else index
-	var since: float = seconds - ChargeCircles.closes_at(flashes_at)
+	var flashes_at: int = index
 
+	for together: int in [ChargeCircles.AIM_CIRCLES - 1, ChargeCircles.COUNT - 1]:
+		if index < together and seconds >= ChargeCircles.closes_at(together):
+			flashes_at = together
+
+	return _fading_flare(seconds - ChargeCircles.closes_at(flashes_at))
+
+
+static func _fading_flare(since: float) -> float:
 	return SEAL_FLARE * clampf(1.0 - since / SEAL_SECONDS, 0.0, 1.0) if since >= 0.0 else 0.0
 
 
@@ -187,7 +189,7 @@ func _add_circle(index: int, plane: PlaneMesh, wall_mesh: CylinderMesh) -> void:
 	var placement: Vector3 = LAYOUT[index]
 	var wall: MeshInstance3D = MeshInstance3D.new()
 
-	circle.position.y = maxf(placement.x * height_stretch, GROUND_LIFT)
+	circle.position.y = maxf(placement.x, GROUND_LIFT)
 	circle.scale = Vector3.ONE * placement.y
 	add_child(circle)
 	_circles.append(circle)

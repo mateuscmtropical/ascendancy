@@ -12,6 +12,7 @@ signal blasted(impact: Impact)
 ## anima o corpo (SpellCaster) ouve os três.
 signal charge_started
 signal aim_locked
+signal all_circles_closed
 signal released(energy: float)
 signal fizzled
 
@@ -20,16 +21,19 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = ChargeCircles.FULL_SECONDS
 ## Soltar antes de o primeiro círculo fechar apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = ChargeCircles.FIRST_SECONDS
-## O alvo fica no chão à frente do corpo e o mouse o leva: para os lados com o corpo, para perto
-## (AIM_PITCH_NEAR, olhando para baixo) e para longe (AIM_PITCH_FAR, um pouco acima do horizonte).
-## A câmera parada atrás do ombro (~-8°) fica no meio. O mais perto cresce com a carga, de
-## CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre embaixo de quem conjura.
+## O alvo fica no chão à frente do corpo e o mouse o leva: para os lados com o corpo e a câmera,
+## para perto e para longe sozinho (push_target; a câmera fica em PlayerCamera.frame_cast). Começa
+## onde quem joga olhava: o mais perto em AIM_PITCH_NEAR, o mais longe em AIM_PITCH_FAR. O mais
+## perto cresce com a carga, de CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre
+## embaixo de quem conjura.
 const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
 const AIM_PITCH_NEAR: float = -0.45
 const AIM_PITCH_FAR: float = 0.2
+## Quanto do caminho do mais perto ao mais longe um pixel do mouse anda.
+const AIM_SHARE_PER_PIXEL: float = 1.0 / 450.0
 const AIM_PROBE_HEIGHT: float = 120.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
@@ -77,12 +81,33 @@ const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
 const FULL_STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike_full.wav")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
-## Cada círculo que fecha bate um sino, meio tom acima do anterior.
-const SEAL_SOUND: AudioStream = preload("res://art/audio/circle_sealed.wav")
-const SEAL_PITCH_STEP: float = 1.0595
-const SEAL_QUIET_DB: float = -10.0
-const SEAL_LOUD_DB: float = 2.0
-## A mira travou: o mesmo sino, grave, no lugar do alvo.
+## Cada círculo que fecha bate o som dele (tools_src/compose_sounds.py): uma nota acima do anterior
+## e mais cheio; o último é o acorde inteiro, a carga completa. O zumbido baixa para ele passar.
+const SEAL_SOUNDS: Array[AudioStream] = [
+	preload("res://art/audio/circle_sealed_1.wav"),
+	preload("res://art/audio/circle_sealed_2.wav"),
+	preload("res://art/audio/circle_sealed_3.wav"),
+	preload("res://art/audio/circle_sealed_4.wav"),
+	preload("res://art/audio/circle_sealed_5.wav"),
+	preload("res://art/audio/circle_sealed_6.wav"),
+	preload("res://art/audio/circle_sealed_7.wav"),
+	preload("res://art/audio/circle_sealed_8.wav"),
+	preload("res://art/audio/circle_sealed_9.wav"),
+	preload("res://art/audio/circle_sealed_10.wav"),
+	preload("res://art/audio/circle_sealed_11.wav"),
+	preload("res://art/audio/circle_sealed_12.wav"),
+]
+const SEAL_QUIET_DB: float = -8.0
+const SEAL_LOUD_DB: float = 4.0
+const SEAL_DUCK_DB: Vector2 = Vector2(-5.0, -12.0)
+const SEAL_DUCK_SECONDS: float = 0.9
+## No último o zumbido prende o fôlego um instante antes, some e volta mais baixo: está pronto.
+const BREATH_SECONDS: float = 0.25
+const BREATH_DB: float = -12.0
+const COMPLETE_DUCK_DB: float = -24.0
+const COMPLETE_DUCK_SECONDS: float = 3.0
+const HELD_DB: float = -10.0
+## A mira travou: o sino do primeiro círculo, grave, no lugar do alvo.
 const LOCK_PITCH: float = 0.5
 const LOCK_DB: float = 4.0
 const LOCK_UNIT_SIZE: float = 60.0
@@ -90,8 +115,8 @@ const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 
-## De onde sai o "para frente" do alvo (o modelo do personagem) e a câmera que dá a distância pela
-## inclinação do olhar (sem câmera, o alvo fica no mais perto).
+## De onde sai o "para frente" do alvo (o modelo do personagem) e a câmera de onde a mira parte (sem
+## câmera, o alvo começa no mais perto).
 @export var aim_from: Node3D
 @export var aim_camera: PlayerCamera
 
@@ -99,6 +124,8 @@ var is_charging: bool = false
 var charge_seconds: float = 0.0
 ## Onde a explosão vai cair depois que a mira travou (ChargeCircles.AIM_CIRCLES); Vector3.INF antes.
 var locked_target: Vector3 = Vector3.INF
+## Onde o alvo está (0 a 1) entre o mais perto e o mais longe.
+var aim_share: float = 0.0
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
@@ -117,7 +144,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_charging:
 		charge_seconds += delta
-		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
+		_charge_player.volume_db = (
+			lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio()) + duck_at(charge_seconds)
+		)
 		_effect.global_position = _target_after(charge_seconds)
 		_seal_circles()
 		_foresee(delta)
@@ -169,6 +198,7 @@ func begin_charge() -> void:
 	charge_seconds = 0.0
 	_closed_circles = 0
 	locked_target = Vector3.INF
+	aim_share = share_for_pitch(aim_camera.look_pitch()) if aim_camera != null else 0.0
 	_forecast = BlastForecast.new()
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
@@ -219,7 +249,36 @@ func cancel() -> void:
 	fizzled.emit()
 
 
-## O sino do círculo que acabou de fechar, cada vez mais agudo e mais alto.
+## O mouse andou pixels para cima: o alvo vai para longe (para baixo, volta). Travado, fica.
+func push_target(pixels: float) -> void:
+	if can_move_target():
+		aim_share = clampf(aim_share + pixels * AIM_SHARE_PER_PIXEL, 0.0, 1.0)
+
+
+func can_move_target() -> bool:
+	return is_charging and not locked_target.is_finite()
+
+
+## Quanto o zumbido baixa (dB) com seconds de carga, para os sinos dos círculos passarem.
+static func duck_at(seconds: float) -> float:
+	var closed: int = ChargeCircles.closed_after(seconds)
+	var until_full: float = ChargeCircles.FULL_SECONDS - seconds
+	var since: float = seconds - ChargeCircles.closes_at(closed - 1)
+	var depth: float = lerpf(SEAL_DUCK_DB.x, SEAL_DUCK_DB.y, ChargeCircles.strength_of(closed))
+
+	if closed == 0:
+		return 0.0
+
+	if closed == ChargeCircles.COUNT:
+		return lerpf(COMPLETE_DUCK_DB, HELD_DB, clampf(since / COMPLETE_DUCK_SECONDS, 0.0, 1.0))
+
+	if until_full < BREATH_SECONDS:
+		return BREATH_DB
+
+	return depth * clampf(1.0 - since / SEAL_DUCK_SECONDS, 0.0, 1.0)
+
+
+## O som do círculo que acabou de fechar, cada vez mais agudo, cheio e alto.
 func _seal_circles() -> void:
 	var closed: int = ChargeCircles.closed_after(charge_seconds)
 	var bell: AudioStreamPlayer3D
@@ -228,12 +287,16 @@ func _seal_circles() -> void:
 		return
 
 	_closed_circles = closed
-	bell = Destruction.play_sound_at(SEAL_SOUND, global_position, MIN_ENERGY, self)
-	bell.pitch_scale = pow(SEAL_PITCH_STEP, closed - 1)
+	bell = Destruction.play_sound_at(SEAL_SOUNDS[closed - 1], global_position, MIN_ENERGY, self)
+	bell.pitch_scale = 1.0
+	bell.max_db = SEAL_LOUD_DB
 	bell.volume_db = lerpf(SEAL_QUIET_DB, SEAL_LOUD_DB, ChargeCircles.strength_of(closed))
 
 	if closed >= ChargeCircles.AIM_CIRCLES and not locked_target.is_finite():
 		_lock_aim()
+
+	if closed == ChargeCircles.COUNT:
+		all_circles_closed.emit()
 
 
 ## Daqui em diante a câmera olha em volta à vontade e o alvo não sai do lugar.
@@ -241,7 +304,7 @@ func _lock_aim() -> void:
 	var thud: AudioStreamPlayer3D
 
 	locked_target = _effect.global_position
-	thud = Destruction.play_sound_at(SEAL_SOUND, locked_target, MIN_ENERGY, self)
+	thud = Destruction.play_sound_at(SEAL_SOUNDS[0], locked_target, MIN_ENERGY, self)
 	thud.pitch_scale = LOCK_PITCH
 	thud.volume_db = LOCK_DB
 	thud.unit_size = LOCK_UNIT_SIZE
@@ -253,24 +316,19 @@ static func nearest_for(ratio: float) -> float:
 	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
 
 
-## Distância do alvo pela inclinação do olhar (radianos, positivo para cima), a partir de nearest;
-## perto o mesmo gesto anda menos metros, como se o dedo apontasse o chão.
-static func distance_for_pitch(pitch: float, nearest: float = CAST_DISTANCE) -> float:
-	var share: float = clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
+## Onde a mira começa (0 a 1) com o olhar inclinado pitch (radianos, positivo para cima).
+static func share_for_pitch(pitch: float) -> float:
+	return clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
 
+
+## Distância do alvo com a mira em share (0 a 1), a partir de nearest; perto o mesmo gesto anda
+## menos metros, como se o dedo apontasse o chão.
+static func distance_for(share: float, nearest: float = CAST_DISTANCE) -> float:
 	return lerpf(nearest, MAX_CAST_DISTANCE, share * share)
 
 
 func cast_distance(strength: float = ChargeCircles.reach_after(charge_seconds)) -> float:
-	var look: Vector3
-	var nearest: float = nearest_for(strength)
-
-	if aim_camera == null:
-		return nearest
-
-	look = -aim_camera.get_look_basis().z
-
-	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)), nearest)
+	return distance_for(aim_share, nearest_for(strength))
 
 
 ## Ponto no chão à frente do corpo, onde a magia cai com essa força (0 a 1).

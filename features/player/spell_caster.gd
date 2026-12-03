@@ -24,6 +24,8 @@ const RELEASE_FACE_SECONDS: float = 0.45
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
+## Coice do último círculo fechando.
+const COMPLETE_KICK: float = 0.6
 ## A explosão cheia e o corte riscado seguram o mundo um instante (alguns quadros quase parado).
 ## Vale para o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
 const HIT_STOP_SECONDS: float = 0.08
@@ -85,7 +87,11 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
-	explosion_spell.aim_locked.connect(_on_aim_locked)
+	explosion_spell.charge_started.connect(_frame_explosion)
+	explosion_spell.released.connect(_leave_explosion_frame.unbind(1))
+	explosion_spell.fizzled.connect(_leave_explosion_frame)
+	explosion_spell.aim_locked.connect(_kick_camera.bind(WEAKEST_KICK))
+	explosion_spell.all_circles_closed.connect(_kick_camera.bind(COMPLETE_KICK))
 	explosion_spell.blasted.connect(_on_explosion_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
@@ -120,6 +126,17 @@ func is_casting() -> bool:
 ## O ponto da tela por onde a mira passa, em alturas de tela a partir do meio: o do risco do corte.
 func aim_offset() -> Vector2:
 	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
+
+
+## O mouse andou motion: enquanto a mira da explosão está solta, para cima e para baixo quem anda é
+## o alvo dela. Devolve o que sobra para a câmera.
+func take_mouse(motion: Vector2) -> Vector2:
+	if not explosion_spell.can_move_target():
+		return motion
+
+	explosion_spell.push_target(-motion.y)
+
+	return Vector2(motion.x, 0.0)
 
 
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão. Devolve para onde o corpo
@@ -190,10 +207,20 @@ func _strike() -> void:
 		camera.kick(strength)
 
 
-## A mira da explosão travou: quem joga sente, mesmo com o alvo atrás das árvores.
-func _on_aim_locked() -> void:
+func _frame_explosion() -> void:
 	if camera != null:
-		camera.kick(WEAKEST_KICK)
+		camera.frame_cast()
+
+
+func _leave_explosion_frame() -> void:
+	if camera != null:
+		camera.leave_cast_frame()
+
+
+## A mira travou ou a carga encheu: quem joga sente, mesmo com o alvo atrás das árvores.
+func _kick_camera(strength: float) -> void:
+	if camera != null:
+		camera.kick(strength)
 
 
 func _on_explosion_blasted(impact: Impact) -> void:

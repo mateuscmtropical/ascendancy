@@ -81,10 +81,12 @@ Para cada ação do jogador, anotar:
 
 ## Carga longa (magia que se segura por muitos segundos)
 Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), relógio único que quem desenha, dá energia e compõe o som seguem.
-- **Em degraus, não em rampa.** Cada degrau fecha com sino (meio tom acima do anterior), clarão de 0,6 s e mais força; o meio do degrau não conta. Quem joga sabe sempre o que ganhou.
+- **Em degraus, não em rampa.** Cada degrau fecha com som, clarão de 0,6 s e mais força; o meio do degrau não conta. Quem joga sabe sempre o que ganhou.
+- **O som do degrau cresce em peso, não só em nota, e o último conclui.** O mesmo sino subindo meio tom não dizia que a carga encheu. Cada degrau tem o seu arquivo (nota de uma escala + oitava de baixo, tambor e coro crescendo); o penúltimo para na nota que pede resolução e o último é o acorde inteiro com baque duplo, mais todos os círculos acesos e coice. O zumbido da carga abaixa em cada um (−5 a −12 dB, `ExplosionSpell.duck_at`), senão engole os últimos.
 - **Cada degrau significa algo**: uma força da física, desenho e cor próprios, reutilizável por outra magia (`MagicCircles`).
 - Soltar antes do primeiro degrau apaga a magia; o último é o máximo e se segura à vontade.
-- **A mira trava no meio da carga** (5º círculo, ~10 s) com os círculos já fechados acendendo juntos, coice leve de câmera e sino grave (decal no chão não serve: o clarão gruda nas copas). Câmera continua livre. Dá peso à decisão e deixa a máquina adiantar as contas do resto (skill `performance`).
+- **A mira trava no meio da carga** (5º círculo, ~10 s) com os círculos já fechados acendendo juntos, coice leve de câmera e sino grave (decal no chão não serve: o clarão gruda nas copas). Dá peso à decisão e deixa a máquina adiantar as contas do resto (skill `performance`).
+- **Enquanto mira longe, a câmera vai para um ângulo vertical fixo e o mouse se divide**: para cima e para baixo só o alvo, para os lados a vista e o alvo (`PlayerCamera.frame_cast`, `SpellCaster.take_mouse`). Alvo tirado da inclinação da câmera tem zona morta: passou do ângulo do mais longe, a vista mexe e o alvo não. Travou a mira, a câmera volta a ser livre.
 - O alvo anda em passos, parado quase o degrau inteiro: andando sem parar cansa a vista e joga a previsão fora.
 - O mundo responde junto: som, clima e cor sobem com a carga.
 
@@ -101,6 +103,7 @@ Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), reló
 - Em rede: só quem tem autoridade sobre o corpo aplica o impulso; a replicação leva o resultado. Dois clientes aplicando = dessincronia.
 
 ## Som
+- "Som chocho": medir por faixa antes de aumentar o volume. O estrondo cheio estava no teto, mas quase só abaixo de 200 Hz (800–2500 Hz a −40 dB no primeiro segundo); estalo, trovão e fogo rasgando no médio (−24 dB) resolveram com o mesmo pico. Conferir também o volume que o jogador usa no menu.
 - Abafar no acerto pesado: passa-baixas a ~500 Hz ("atrás da parede"), entra rápido (15% do tempo) e abre devagar (35%), ~0,6 s. Combina com a parada no golpe.
 - Abaixar a música: −15 dB perceptível, −30 quase some; desce em 0,15 s, segura, volta em 0,5 s. Usar no estrondo cheio e em fala.
 - Câmera lenta: baixar o tom do barramento junto, senão a música corre por cima.

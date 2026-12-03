@@ -108,9 +108,20 @@ func test_the_circles_below_flash_together_when_the_aim_locks() -> void:
 	assert_eq(MagicCircleStack.seal_flare(locks_at, ChargeCircles.AIM_CIRCLES), 0.0)
 
 
-func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:
+func test_every_circle_flashes_again_when_the_charge_is_complete() -> void:
+	for index in ChargeCircles.COUNT:
+		assert_eq(
+			MagicCircleStack.seal_flare(ChargeCircles.FULL_SECONDS, index),
+			MagicCircleStack.SEAL_FLARE
+		)
+
+
+## Todo círculo fechava com o mesmo sino: quem jogava não sabia se a carga tinha enchido.
+func test_each_circle_has_its_own_sound_louder_than_the_last() -> void:
 	var spell: ExplosionSpell = ExplosionSpell.new()
-	var pitches: Array[float] = []
+	var volumes: Array[float] = []
+	var sounds: Dictionary[AudioStream, bool] = {}
+	var endings: Array[int] = []
 
 	spell.aim_from = spell
 	add_child_autofree(spell)
@@ -118,17 +129,27 @@ func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:
 	spell.set_physics_process(false)
 	# A trava da mira tem o sino dela.
 	spell.locked_target = Vector3.ZERO
+	spell.all_circles_closed.connect(func() -> void: endings.append(volumes.size()))
 
 	for index in ChargeCircles.COUNT:
 		spell.charge_seconds = ChargeCircles.closes_at(index)
 		spell._seal_circles()
 		spell._seal_circles()
-		pitches.append(_newest_bell().pitch_scale)
+		volumes.append(_newest_bell().volume_db)
+		sounds[_newest_bell().stream] = true
+		assert_lte(volumes[-1], _newest_bell().max_db, "the ceiling does not flatten it")
 
 	assert_eq(_bells().size(), ChargeCircles.COUNT, "one each")
+	assert_eq(sounds.size(), ChargeCircles.COUNT)
+	assert_eq(endings, [ChargeCircles.COUNT - 1], "only the last one ends the charge")
+	assert_gt(
+		ExplosionSpell.SEAL_SOUNDS[-1].get_length(),
+		ExplosionSpell.SEAL_SOUNDS[-2].get_length() * 1.5,
+		"the ending rings on"
+	)
 
-	for index in range(1, pitches.size()):
-		assert_gt(pitches[index], pitches[index - 1])
+	for index in range(1, volumes.size()):
+		assert_gt(volumes[index], volumes[index - 1])
 
 	for bell in _bells():
 		bell.queue_free()
@@ -136,10 +157,21 @@ func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:
 	spell.cancel()
 
 
+func test_the_hum_gives_way_to_each_circle_and_settles_lower_when_complete() -> void:
+	var sixth: float = ChargeCircles.closes_at(5)
+	var full: float = ChargeCircles.FULL_SECONDS
+
+	assert_eq(ExplosionSpell.duck_at(1.0), 0.0)
+	assert_lt(ExplosionSpell.duck_at(sixth), -6.0)
+	assert_eq(ExplosionSpell.duck_at(sixth + ExplosionSpell.SEAL_DUCK_SECONDS), 0.0)
+	assert_lt(ExplosionSpell.duck_at(full), ExplosionSpell.duck_at(full - 0.1))
+	assert_eq(ExplosionSpell.duck_at(full + 60.0), ExplosionSpell.HELD_DB)
+
+
 func _bells() -> Array[Node]:
 	return get_tree().root.get_children().filter(
 		func(node: Node) -> bool:
-			return node is AudioStreamPlayer3D and node.stream == ExplosionSpell.SEAL_SOUND
+			return node is AudioStreamPlayer3D and node.stream in ExplosionSpell.SEAL_SOUNDS
 	)
 
 

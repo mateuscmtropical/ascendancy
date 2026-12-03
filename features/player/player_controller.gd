@@ -136,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	_request_attack_from(event)
 
 	if event is InputEventMouseMotion and is_mouse_captured:
-		_camera_yaw.rotate_by_mouse(event.relative)
+		_camera_yaw.rotate_by_mouse(_caster.take_mouse(event.relative))
 
 
 func _process(_delta: float) -> void:
