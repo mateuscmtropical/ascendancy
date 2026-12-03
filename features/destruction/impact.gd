@@ -41,6 +41,18 @@ func _init(
 	length = reach_length
 
 
+## O mesmo golpe que other, a menos de slack metros de diferença na origem?
+func is_like(other: Impact, slack: float) -> bool:
+	return (
+		origin.distance_to(other.origin) <= slack
+		and direction.is_equal_approx(other.direction)
+		and Vector4(radius, energy, length, half_width).is_equal_approx(
+			Vector4(other.radius, other.energy, other.length, other.half_width)
+		)
+		and is_equal_approx(roll, other.roll)
+	)
+
+
 ## Ponto da linha do golpe mais perto de point (o próprio origin num golpe redondo).
 func nearest_point_to(point: Vector3) -> Vector3:
 	var along: float = clampf((point - origin).dot(direction), 0.0, length)

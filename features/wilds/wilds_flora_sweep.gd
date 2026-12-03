@@ -1,0 +1,105 @@
+class_name WildsFloraSweep
+extends RefCounted
+## Tudo o que um golpe alcança nas plantas do mundo gerado, contado numa thread: numa explosão são
+## dezenas de milhares, e contá-las no quadro derrubava o jogo. Trabalha em cima de uma cópia das
+## plantas tirada na hora (a do Godot é de graça enquanto ninguém mexe). Pode começar antes do golpe
+## (WildsBreakables.foresee_world_impact): quem carrega uma magia já sabe onde ela vai cair.
+
+## Até onde (m) o golpe de verdade pode cair do que foi previsto.
+const ORIGIN_SLACK: float = 0.3
+
+var hit: WildsFloraHit
+## A conta, para quem espera por ela (FrameJobs.hold_for). Uma conta só se espera uma vez.
+var task: int
+
+var _contents: Array[WildsChunkContent]
+var _flora: Array[Dictionary] = []
+var _corners: PackedVector3Array = PackedVector3Array()
+var _reach: float
+var _on_breaking: Callable
+var _on_gone: Callable
+var _is_cancelled: bool = false
+
+
+## on_breaking(content, chave, índice, hit): uma planta que quebra; on_gone(WildsSweptGroup): as que
+## somem de uma vez.
+func _init(
+	strike: WildsFloraHit,
+	contents: Array[WildsChunkContent],
+	on_breaking: Callable,
+	on_gone: Callable
+) -> void:
+	hit = strike
+	_contents = contents
+	_reach = hit.standing_reach()
+	_on_breaking = on_breaking
+	_on_gone = on_gone
+
+	for content in contents:
+		_flora.append(content.chunk().flora.duplicate(true))
+		_corners.append(content.chunk().origin())
+
+	task = WorkerThreadPool.add_task(_run)
+
+
+## Serve para o golpe strike nos pedaços contents, ou o mundo já é outro?
+func foresees(strike: WildsFloraHit, contents: Array[WildsChunkContent]) -> bool:
+	return (
+		hit.impact.is_like(strike.impact, ORIGIN_SLACK)
+		and hit.blast_radius == strike.blast_radius
+		and _contents == contents
+	)
+
+
+## Ninguém vai usar: a thread larga a conta no meio.
+func cancel() -> void:
+	_is_cancelled = true
+	WorkerThreadPool.wait_for_task_completion(task)
+
+
+func _run() -> void:
+	for index in _contents.size():
+		_sweep_chunk(index)
+
+
+func _sweep_chunk(index: int) -> void:
+	var low_area: Rect2 = hit.area(hit.low_reach())
+	var corner: Vector3 = _corners[index]
+
+	for key: int in _flora[index]:
+		if _is_cancelled:
+			return
+
+		if _cell_is_near(key, Vector2(corner.x, corner.z), low_area):
+			_sweep_group(WildsSweptGroup.new(_contents[index], corner, key, _flora[index][key]))
+
+
+func _sweep_group(group: WildsSweptGroup) -> void:
+	var is_low: bool = group.is_low()
+	var breaking: Dictionary[int, int] = group.sweep(
+		hit, minf(_reach, hit.low_reach()) if is_low else _reach
+	)
+
+	for index in breaking:
+		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
+
+	if group.gone.is_empty():
+		return
+
+	if is_low:
+		hit.add_low_job(group.first_ring, _on_gone.bind(group))
+	else:
+		hit.add_job(group.first_ring, _on_gone.bind(group))
+
+
+## Miúdo de chão vem em células de 16 m: só as que o alcance encosta.
+@warning_ignore("integer_division")
+static func _cell_is_near(key: int, corner: Vector2, reach_area: Rect2) -> bool:
+	var cells: int = WildsFlora.GROUND_CELLS
+	var cell_size: float = WildsChunk.SIZE / cells
+	var cell: int = key / WildsFlora.Kind.size() - 1
+	var area: Rect2 = Rect2(
+		corner + Vector2(cell % cells, cell / cells) * cell_size, Vector2.ONE * cell_size
+	)
+
+	return cell < 0 or area.intersects(reach_area)
