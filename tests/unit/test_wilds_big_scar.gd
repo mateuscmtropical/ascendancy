@@ -57,6 +57,43 @@ func test_a_full_charge_opens_a_huge_crater_on_the_wide_grid() -> void:
 		)
 
 
+## Na carga cheia o chão cobre dezenas de pedaços e o estouro vem 0,4 s depois de soltar: nessa hora
+## as plantas de todos já têm de estar com as threads, contadas para a explosão prevista. Entregues
+## depois da colisão (um pedaço por quadro), iam todas planta por planta no estouro.
+func test_at_the_blast_every_chunk_has_its_plants_counted_for_it() -> void:
+	var fireball: float = ExplosionEffect.STRONG_RADIUS
+	var caster: ExplosionSpell = add_child_autoqfree(ExplosionSpell.new())
+	var scar: WildsScar
+	var under: Array[Vector2i]
+
+	autofree(WildsScar.for_prewarm())
+	_streamer.solid_radius = 3
+	_streamer.load_around(_spawn)
+	caster.global_position = _spawn + Vector3(0.0, 0.0, ExplosionSpell.MAX_CAST_DISTANCE)
+	_scars.foresee_blast(_spawn, fireball, caster)
+	_scars.flush_jobs()
+	_scars.prepare_blast(_spawn, fireball)
+	scar = _scars._scar_at(_spawn)
+	under = _scars._chunks_under(scar.rect)
+	_scars._jobs._release()
+
+	# O silêncio antes do estouro: o chão entra na cena e a fila anda uma tarefa por pedaço.
+	for job in under.size() + 1:
+		_scars._jobs.run(0)
+
+	_scars.dig_crater(
+		_spawn, fireball * ExplosionSpell.CRATER_SHARE, fireball * ExplosionSpell.CRATER_DEPTH_SHARE
+	)
+	_scars.scorch(_spawn, fireball * ExplosionSpell.SCORCH_SHARE, 1.0)
+
+	while not under.all(scar.is_flora_ready):
+		OS.delay_msec(1)
+
+	assert_gt(under.size(), 20)
+	assert_eq(under.filter(scar.has_foreseen_flora).size(), under.size())
+	_scars.flush_jobs()
+
+
 ## Faz a fila inteira, uma tarefa por vez, com o relevo já feito na thread; devolve a mais demorada.
 func _flush_slowest_usec() -> int:
 	var slowest: int = 0

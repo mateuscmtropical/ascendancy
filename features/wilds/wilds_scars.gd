@@ -280,13 +280,20 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 ## O chão novo já vale para as ordens seguintes; pôr na cena e pegar cada pedaço vão na fila, depois
 ## que a thread task fizer as contas dele.
 func _open_scar(scar: WildsScar, replaced: Array[WildsScar], task: int) -> void:
+	var under: Array[Vector2i] = _chunks_under(scar.rect)
+
 	_jobs.hold_for(task)
 	_scars.append(scar)
 	scar.last_damage_msec = Time.get_ticks_msec()
 	push(_place_scar.bind(scar, replaced))
 
-	for coords in _chunks_under(scar.rect):
-		push(_settle_chunk.bind(scar, coords))
+	# As plantas antes da colisão, que afunda um pedaço por quadro: as threads contam enquanto
+	# isso, e o estouro (0,4 s depois de soltar) já acha todas contadas para ele.
+	for coords in under:
+		push(_plants.track.bind(scar, coords))
+
+	for coords in under:
+		push(_sink_chunk.bind(scar, coords))
 
 
 func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
@@ -316,13 +323,15 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 		_views[coords].show_scar(scar)
 
 
-## Afunda a colisão do pedaço debaixo do chão novo e entrega as plantas dele ao chão.
+## Afunda a colisão do pedaço que acabou de entrar debaixo do chão e entrega as plantas dele.
 func _settle_chunk(scar: WildsScar, coords: Vector2i) -> void:
-	if not _is_placed(scar) or not _views.has(coords):
-		return
-
-	_resink_chunk(_views[coords])
+	_sink_chunk(scar, coords)
 	push(_plants.track.bind(scar, coords))
+
+
+func _sink_chunk(scar: WildsScar, coords: Vector2i) -> void:
+	if _is_placed(scar) and _views.has(coords):
+		_resink_chunk(_views[coords])
 
 
 ## Tira o chão de cratera (sarou, foi juntado ou cedeu o lugar): plantas, colisão e chão voltam.
