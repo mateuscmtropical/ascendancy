@@ -96,7 +96,6 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.FLOWER_BUSH: true,
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
-const OBSTACLE_HEIGHT: float = 4.0
 ## Distância (m) em que o obstáculo é o da planta que quebrou.
 const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
@@ -109,7 +108,7 @@ const NOTHING: Transform3D = Transform3D(
 static var _meshes_by_kind: Dictionary[int, Array] = {}
 
 var _chunk: WildsChunk
-var _body: StaticBody3D
+var _body: WildsObstacles
 var _shadow_casters: Array[MultiMeshInstance3D] = []
 ## Grupos que só existem no mapa de sombra (ver WildsShadowMesh): sem sombra, somem.
 var _shadow_only: Array[MultiMeshInstance3D] = []
@@ -121,6 +120,8 @@ var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
+## Plantas (chave, índice) que outro desenha por enquanto: a árvore que está caindo.
+var _held_back: Dictionary[Vector2i, bool] = {}
 ## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram), e
 ## os restos parados que ele deixou.
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
@@ -204,12 +205,7 @@ func set_solid(is_solid: bool) -> void:
 
 		return
 
-	_body = StaticBody3D.new()
-	_body.name = "Obstacles"
-
-	for obstacle in _chunk.obstacles:
-		_add_obstacle(obstacle)
-
+	_body = WildsObstacles.of(_chunk)
 	add_child(_body)
 
 
@@ -272,8 +268,30 @@ func base_transform(key: int, index: int) -> Transform3D:
 
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
+	if _held_back and _held_back.has(Vector2i(_key_by_group[group], index)):
+		return
+
 	write_transform(_live_by_group[group], index * FLOATS, placed)
 	_mark_dirty(group)
+
+
+## Some com a planta daqui (quem a derruba a desenha) até let_go, que a mostra como ela está de
+## verdade. Mudar a planta de verdade (set_base, restore) também a devolve.
+func hold_back(plant: Vector2i) -> void:
+	for group: MultiMeshInstance3D in groups_of(plant.x):
+		place(group, plant.y, NOTHING)
+
+	_held_back[plant] = true
+
+
+func is_held_back(plant: Vector2i) -> bool:
+	return _held_back.has(plant)
+
+
+func let_go(plant: Vector2i) -> void:
+	if _held_back.erase(plant):
+		for group: MultiMeshInstance3D in groups_of(plant.x):
+			place(group, plant.y, base_transform(plant.x, plant.y))
 
 
 ## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
@@ -319,7 +337,7 @@ func remove_obstacle_at(spot: Vector2) -> void:
 			_chunk.obstacles.remove_at(index)
 
 			if _body:
-				_body.get_child(index).free()
+				_body.remove(index)
 
 			return
 
@@ -329,6 +347,7 @@ func set_base(key: int, index: int, placed: Transform3D) -> void:
 	var base: PackedFloat32Array = _chunk.flora[key]
 
 	_remember_whole(key)
+	_held_back.erase(Vector2i(key, index))
 	write_transform(base, index * FLOATS, placed)
 	_chunk.flora[key] = base
 
@@ -359,12 +378,13 @@ func restore() -> void:
 		_chunk.obstacles.append(obstacle)
 
 		if _body:
-			_add_obstacle(obstacle)
+			_body.add(_chunk, obstacle)
 
 	for remnant in _remnants:
 		remnant.queue_free()
 
 	_whole_by_key.clear()
+	_held_back.clear()
 	_removed_obstacles.clear()
 	_remnants.clear()
 	remove_from_group(Destruction.RESTORABLE_GROUP)
@@ -472,17 +492,3 @@ func _add_multimesh(
 	add_child(instance)
 
 	return instance
-
-
-## obstacle: x e z no pedaço, raio em y.
-func _add_obstacle(obstacle: Vector3) -> void:
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var cylinder: CylinderShape3D = CylinderShape3D.new()
-	var world: Vector3 = _chunk.origin() + Vector3(obstacle.x, 0.0, obstacle.z)
-	var ground: float = _chunk.height_at(world.x, world.z)
-
-	cylinder.radius = obstacle.y
-	cylinder.height = OBSTACLE_HEIGHT
-	collision.shape = cylinder
-	collision.position = Vector3(obstacle.x, ground + OBSTACLE_HEIGHT * 0.5 - 0.5, obstacle.z)
-	_body.add_child(collision)

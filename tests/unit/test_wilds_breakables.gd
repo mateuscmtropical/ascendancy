@@ -303,7 +303,7 @@ func test_restore_world_brings_every_plant_back() -> void:
 	assert_eq(chunk.flora, flora, "toda planta como nasceu")
 	assert_false(_is_hidden(plant), "e desenhada")
 	assert_eq(chunk.obstacles.size(), obstacle_count)
-	assert_eq(view.content().get_node("Obstacles").get_child_count(), obstacle_count)
+	assert_eq(_shape_count(view.content()), obstacle_count)
 	assert_eq(_remnants(view).size(), 0, "nenhum toco")
 	assert_eq(_loose_pieces().size(), 0)
 	assert_eq(_damage_of(plant), -1, "nem guardado para quando o pedaço voltar")
@@ -396,6 +396,10 @@ func _is_standing_kind(plant: Vector2i) -> bool:
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(plant.x)
 
 	return WildsFloraBreaker.sort_of(kind) != WildsFloraBreaker.Sort.LOW
+
+
+func _shape_count(content: WildsChunkContent) -> int:
+	return (content.get_node("Obstacles") as StaticBody3D).get_shape_owners().size()
 
 
 func _has_obstacle(plant: Dictionary) -> bool:

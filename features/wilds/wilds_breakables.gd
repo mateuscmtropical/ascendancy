@@ -85,7 +85,7 @@ func _process(_delta: float) -> void:
 	if not _jobs.is_empty():
 		_jobs.run(JOB_BUDGET_USEC)
 	elif not _unprepared_kinds.is_empty():
-		WildsFloraBreaker.prepare(_unprepared_kinds.pop_back())
+		_falls.prepare(_unprepared_kinds.pop_back())
 
 	set_process(not _jobs.is_empty() or not _unprepared_kinds.is_empty())
 

@@ -48,42 +48,28 @@ func test_a_felled_tree_follows_flat_ground_and_slopes() -> void:
 		assert_gt(tip.x, SIZE.z * 0.8, "cai para longe do centro")
 
 
-func test_a_fall_starts_standing_and_ends_lying() -> void:
-	var falls: WildsTreeFalls = autofree(WildsTreeFalls.new())
-
-	assert_almost_eq(falls._share_at(0.0, 1.5), 0.0, 0.001)
-	assert_almost_eq(falls._share_at(1.5, 1.5), 1.0, 0.001)
-	assert_almost_eq(falls._share_at(9.0, 1.5), 1.0, 0.001)
-	assert_lt(falls._share_at(0.5, 1.5), 0.2, "devagar no começo")
-
-
 ## Com o giro guardado pelo lado comprido, árvores de certos rumos davam a volta antes de deitar.
-func test_the_fall_pose_matches_turning_from_standing_to_lying_whatever_way_it_faces() -> void:
+func test_the_fall_turns_the_short_way_around_a_level_axis() -> void:
 	var ways: int = 12
 
 	for pair in ways * ways:
 		@warning_ignore("integer_division")
-		var fall: Vector2 = Vector2.from_angle((pair / ways) * TAU / ways)
+		var away: Vector2 = Vector2.from_angle((pair / ways) * TAU / ways)
 
-		_check_fall_pose((pair % ways) * TAU / ways, fall)
+		_check_turn((pair % ways) * TAU / ways, away)
 
 
-func _check_fall_pose(yaw: float, away: Vector2) -> void:
+func _check_turn(yaw: float, away: Vector2) -> void:
 	var standing: Transform3D = Transform3D(
 		Basis.from_scale(Vector3.ONE * 1.3).rotated(Vector3.UP, yaw), Vector3(10.0, 2.0, 5.0)
 	)
 	var ground: Callable = func(x: float, _z: float) -> float: return x * 0.2
 	var lying: Transform3D = WildsTreeFalls.lying(standing, away, SIZE, ground)
 	var turn: Quaternion = WildsTreeFalls.turn_between(standing, lying)
-	var fall: Dictionary = {
-		"from": standing, "to": lying, "axis": turn.get_axis(), "angle": turn.get_angle()
-	}
 
-	for share: float in [0.0, 0.3, 0.7, 1.0]:
-		var pose: Transform3D = WildsTreeFalls.pose_at(fall, share)
-		var expected: Transform3D = standing.interpolate_with(lying, share)
-
-		assert_true(pose.is_equal_approx(expected), "a %.1f da queda: %s" % [share, pose])
+	assert_lt(turn.get_angle(), PI, "rumo %.1f, queda %s" % [yaw, away])
+	assert_almost_eq(turn.get_axis().y, 0.0, 0.001, "o shader só recebe o x e o z do eixo")
+	assert_true((Basis(turn) * standing.basis).is_equal_approx(lying.basis))
 
 
 ## Uma explosão na mata soltava cinco frutas com física por árvore que já tinha virado carvão.

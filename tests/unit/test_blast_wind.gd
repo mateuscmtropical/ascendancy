@@ -4,17 +4,19 @@ extends GutTest
 
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 const INCLUDE_PATH: String = "res://art/shaders/blast_wind.gdshaderinc"
-const PLANT_SHADERS: Array[Shader] = [
-	preload("res://art/shaders/grass_blades.gdshader"),
-	preload("res://art/shaders/far_grass.gdshader"),
-	preload("res://art/shaders/foliage_canopy.gdshader"),
+const PLANT_CODE: PackedStringArray = [
+	"res://art/shaders/grass_blades.gdshader",
+	"res://art/shaders/far_grass.gdshader",
+	"res://art/shaders/foliage_canopy.gdshaderinc",
 ]
 
 
 func test_every_plant_shader_bends_with_the_blast() -> void:
-	for shader in PLANT_SHADERS:
-		assert_string_contains(shader.code, INCLUDE_PATH)
-		assert_string_contains(shader.code, "blast_push(")
+	for path in PLANT_CODE:
+		var code: String = FileAccess.get_file_as_string(path)
+
+		assert_string_contains(code, INCLUDE_PATH)
+		assert_string_contains(code, "blast_push(")
 
 
 func test_the_globals_are_registered() -> void:

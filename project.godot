@@ -158,6 +158,10 @@ blast_wind_timing={
 "type": "vec4",
 "value": Vector4(0, 1, 0, 0)
 }
+tree_fall_clock={
+"type": "float",
+"value": 0.0
+}
 storm_amount={
 "type": "float",
 "value": 0.0

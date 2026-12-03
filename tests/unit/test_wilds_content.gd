@@ -163,15 +163,17 @@ func test_content_draws_each_species_and_shadows_can_turn_off() -> void:
 func test_obstacles_collide_only_when_solid() -> void:
 	var chunk: WildsChunk = _richest_chunk()
 	var content: WildsChunkContent = add_child_autofree(WildsChunkContent.build(chunk))
-	var shapes_when_solid: int
+	var nodes_before: int = content.get_child_count()
+	var body: StaticBody3D
 
-	assert_eq(content.find_children("*", "CollisionShape3D", true, false).size(), 0)
 	content.set_solid(true)
-	shapes_when_solid = content.find_children("*", "CollisionShape3D", true, false).size()
-	content.set_solid(false)
+	body = content.get_node("Obstacles")
 
 	assert_gt(chunk.obstacles.size(), 0)
-	assert_eq(shapes_when_solid, chunk.obstacles.size())
+	assert_eq(body.get_shape_owners().size(), chunk.obstacles.size())
+	assert_eq(content.get_child_count(), nodes_before + 1)
+	assert_eq(body.get_child_count(), 0, "um nó por tronco engasgava a explosão")
+	content.set_solid(false)
 	assert_false(content.is_solid())
 
 
