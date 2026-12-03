@@ -4,7 +4,7 @@ extends Node3D
 ## termina de carregar.
 ## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto|forest|mountain] [--pitch=graus] (auto: o
 ## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata; mountain: o jogador
-## vai para o pé da encosta mais alta por perto)
+## vai para o pé da encosta mais alta por perto; [--approach=metros] anda isso em direção a ela)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] e [--fireball=t,carga] o mesmo com o corte e a bola de fogo;
 ## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
@@ -125,6 +125,7 @@ func _go_to_mountain() -> float:
 	var best_rise: float = 0.0
 	var best_yaw: float = 0.0
 	var best_foot: Vector3 = _player.global_position
+	var approach: float = _arguments.get("--approach", "0").to_float()
 
 	random.seed = 1
 
@@ -144,6 +145,8 @@ func _go_to_mountain() -> float:
 			best_yaw = yaw
 			best_foot = foot
 
+	best_foot += Basis(Vector3.UP, best_yaw) * Vector3.FORWARD * approach
+	best_foot.y = terrain.height_at(best_foot.x, best_foot.z)
 	print("MOUNTAIN ", best_foot, " rise ", best_rise)
 	_player.global_position = best_foot + Vector3.UP * 2.0
 	_wilds.open_world().start_at(best_foot)
