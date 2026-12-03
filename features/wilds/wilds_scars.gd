@@ -385,8 +385,7 @@ func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
 ## A cratera já está cavada: aparece na hora do estouro, sem esperar as plantas na fila.
 func _show_draft(scar: WildsScar) -> void:
 	if _is_placed(scar):
-		scar.ground.show_blast(scar.draft)
-		scar.shown = scar.draft.ground_after()
+		scar.show_draft()
 	else:
 		push(_on_placed.bind(scar, scar.ground.show_blast.bind(scar.draft)))
 

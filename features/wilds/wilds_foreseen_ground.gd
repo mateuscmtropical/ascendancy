@@ -58,5 +58,10 @@ func burn_at(world_point: Vector3) -> float:
 	return _mask[index * BlastGround.MASK_CHANNELS + BlastGround.BURN_CHANNEL] / 255.0
 
 
+## O chão cavado é o mesmo de heights (o chão de agora, para saber se ainda é o previsto)?
+func is_dug_as(heights: PackedFloat32Array) -> bool:
+	return _heights == heights
+
+
 func _sample_position(world_point: Vector3) -> Vector2:
 	return (Vector2(world_point.x, world_point.z) - _corner) * _samples_per_meter

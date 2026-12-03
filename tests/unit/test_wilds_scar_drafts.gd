@@ -122,6 +122,71 @@ func test_a_group_changed_after_the_count_is_settled_plant_by_plant() -> void:
 	_assert_same_ground(foreseen, plain)
 
 
+## Sem ninguém mexer nos grupos entre a conta e o estouro, nada fica para pôr planta por planta.
+func test_untouched_groups_are_swapped_whole() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _scar_with_the_crater_shown(Callable())
+
+	assert_true(scar.has_foreseen_flora(coords))
+	assert_eq(scar.settle_foreseen_flora(coords), 0, "todos os grupos trocados inteiros")
+	assert_gt(Array(scar.flora_of(coords)._hidden).count(1), 0, "e a relva do meio já sumiu")
+	assert_false(scar.has_foreseen_flora(coords), "o previsto entra uma vez só")
+	_scars.flush_jobs()
+
+
+## Pôr um pedaço inteiro planta por planta numa tarefa só segurava o quadro do estouro: o que não
+## deu para trocar vai em partes, como o acerto comum.
+func test_the_plant_by_plant_fallback_goes_in_parts() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _scar_with_the_crater_shown(_nudge_every_group)
+	var flora: WildsScarFlora = scar.flora_of(coords)
+	var queued: int = _scars._jobs._jobs.size()
+	var plants: int = WildsScarPlants.PLANTS_PER_JOB * 2 + 1
+
+	_scars._plants._push_parts(scar.settle_chunk_flora, coords, plants)
+	assert_eq(_scars._jobs._jobs.size() - queued, 3, "300 plantas por tarefa")
+
+	assert_gt(scar.settle_foreseen_flora(coords), 0, "os grupos mexidos não foram trocados")
+	scar.settle_chunk_flora(coords, Vector2i(0, 2))
+	assert_not_null(flora._seen, "a primeira parte não fecha o acerto")
+	assert_false(scar.has_foreseen_flora(coords), "e ele não entra de novo no meio das partes")
+	scar.settle_chunk_flora(coords, Vector2i(1, 2))
+	assert_null(flora._seen)
+	_scars.flush_jobs()
+
+
+## O fogo que alcança as plantas antes de o previsto entrar não mexe nelas (o grupo não poderia mais
+## ser trocado inteiro): a caixa espera e é vista assim que ele entra.
+func test_fire_before_the_settle_waits_for_it() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _scar_with_the_crater_shown(Callable())
+	var flora: WildsScarFlora = scar.flora_of(coords)
+	var spared: int = _first_grass_the_blast_spares(flora)
+
+	scar.ground.scorch(flora.spot_of(spared), 3.0, 1.0)
+	scar._burn_flora_near(flora.spot_of(spared))
+	scar._burn_jobs.flush()
+
+	assert_false(flora.is_hidden(spared), "espera o previsto")
+	assert_eq(scar.settle_foreseen_flora(coords), 0, "que ainda entra grupo por grupo")
+	assert_true(flora.is_hidden(spared), "e some com ele")
+	_scars.flush_jobs()
+
+
+## A bola de fogo cava direto no chão de cratera, sem passar por WildsScars: as plantas de um pedaço
+## que chega depois já não podem entrar como a explosão as deixou.
+func test_a_hole_dug_straight_into_the_ground_drops_the_foreseen_plants() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _scar_with_the_crater_shown(Callable())
+
+	assert_not_null(scar._ground_to_foresee())
+	scar.ground.dig_crater(_spawn + Vector3(6.0, 0.0, 0.0), 2.0, 1.0)
+
+	assert_false(scar.has_foreseen_flora(coords))
+	assert_null(scar._ground_to_foresee())
+	_scars.flush_jobs()
+
+
 func test_foreseeing_changes_nothing_in_the_world() -> void:
 	var chunk: WildsChunk = _streamer.chunk_at(_spawn.x, _spawn.z)
 	var before: PackedFloat32Array = chunk.collision_heights.duplicate()
@@ -177,6 +242,35 @@ func _ground_after(before: Callable, during: Callable, prepared: Callable = Call
 func _foresee() -> void:
 	_scars.foresee_blast(_spawn, FIREBALL, _caster)
 	_scars.flush_jobs()
+
+
+## O chão com a cratera prevista já à mostra e as plantas ainda por acertar (na fila); prepared
+## roda entre a conta das plantas e o estouro.
+func _scar_with_the_crater_shown(prepared: Callable) -> WildsScar:
+	_foresee()
+	_scars.prepare_blast(_spawn, FIREBALL)
+	_scars.flush_jobs()
+
+	if prepared.is_valid():
+		prepared.call()
+
+	# A thread acaba de contar as plantas do pedaço do meio antes do estouro, como na carga longa.
+	_scars._scar_at(_spawn).flora_of(WildsChunk.coords_of(_spawn.x, _spawn.z)).finish()
+	_scars.dig_crater(
+		_spawn, FIREBALL * ExplosionSpell.CRATER_SHARE, FIREBALL * ExplosionSpell.CRATER_DEPTH_SHARE
+	)
+	_scars.scorch(_spawn, FIREBALL * ExplosionSpell.SCORCH_SHARE, 1.0)
+
+	return _scars._scar_at(_spawn)
+
+
+## Uma planta que queima e que a explosão prevista deixa em pé.
+func _first_grass_the_blast_spares(flora: WildsScarFlora) -> int:
+	for entry in flora.plant_count():
+		if flora.burns(entry) and flora._seen_hidden[entry] == 0 and not flora.is_hidden(entry):
+			return entry
+
+	return -1
 
 
 ## Desenha a primeira planta de cada grupo do pedaço do meio um pouco fora do lugar.

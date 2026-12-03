@@ -94,16 +94,22 @@ func foresee_blast(draft: WildsScarDraft) -> void:
 
 
 ## O chão como draft o deixa, em números que uma thread pode ler (com o chão já na cena e a conta
-## de draft acabada).
+## de draft acabada). As alturas vão copiadas: show_blast passa as de draft a valer para o chão, que
+## depois cava nelas.
 func foreseen(draft: WildsScarDraft) -> WildsForeseenGround:
 	return WildsForeseenGround.new(
-		draft.heights,
+		draft.heights.duplicate(),
 		draft.mask.get_data(),
 		relief,
 		world_corner,
 		global_position.y,
 		vertices_per_meter
 	)
+
+
+## O chão ainda está cavado como seen o previu?
+func is_dug_as(seen: WildsForeseenGround) -> bool:
+	return seen.is_dug_as(_heights)
 
 
 ## Troca o chão pelo que foresee_blast cavou. O fogo que andou desde então fica.
