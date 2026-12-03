@@ -37,10 +37,6 @@ const HUSH_SECONDS: float = 0.4
 ## pouco além dela.
 const IMPACT_SHARE: float = 1.3
 ## Altura do centro da explosão acima do chão.
-## Com a mira e a força paradas por este tempo, o mundo já vai fazendo as contas do estouro
-## (Destruction.foresee); mexendo mais que FORESEE_SLACK metros, recomeça.
-const FORESEE_REST_SECONDS: float = 0.2
-const FORESEE_SLACK: float = 0.2
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
 const CRATER_SHARE: float = BlastZones.VAPOR_SHARE
@@ -100,9 +96,7 @@ var charge_seconds: float = 0.0
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
 var _effect: ExplosionEffect
-## O estouro se soltasse agora, e há quanto tempo ele é o mesmo.
-var _expected: Impact
-var _rested_seconds: float = 0.0
+var _forecast: BlastForecast
 
 
 func _ready() -> void:
@@ -167,7 +161,7 @@ func begin_charge() -> void:
 	is_charging = true
 	charge_seconds = 0.0
 	_closed_circles = 0
-	_expected = null
+	_forecast = BlastForecast.new()
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
 	_effect.global_position = aim_point()
@@ -194,6 +188,7 @@ func release() -> void:
 	is_charging = false
 	_effect = null
 	_charge_player.stop()
+	target = _settled(target, energy)
 	released.emit(energy)
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
@@ -243,9 +238,9 @@ static func distance_for_pitch(pitch: float, nearest: float = CAST_DISTANCE) -> 
 	return lerpf(nearest, MAX_CAST_DISTANCE, share * share)
 
 
-func cast_distance() -> float:
+func cast_distance(strength: float = ChargeCircles.reach_after(charge_seconds)) -> float:
 	var look: Vector3
-	var nearest: float = nearest_for(ChargeCircles.reach_after(charge_seconds))
+	var nearest: float = nearest_for(strength)
 
 	if aim_camera == null:
 		return nearest
@@ -255,11 +250,11 @@ func cast_distance() -> float:
 	return distance_for_pitch(asin(clampf(look.y, -1.0, 1.0)), nearest)
 
 
-## Ponto no chão à frente do corpo, onde a magia cai.
-func aim_point() -> Vector3:
+## Ponto no chão à frente do corpo, onde a magia cai com essa força (0 a 1).
+func aim_point(strength: float = ChargeCircles.reach_after(charge_seconds)) -> Vector3:
 	var forward: Vector3 = aim_from.global_basis.z
 	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
-	var spot: Vector3 = global_position + flat * cast_distance()
+	var spot: Vector3 = global_position + flat * cast_distance(strength)
 	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
 
 	return ground if ground.is_finite() else spot
@@ -270,19 +265,22 @@ static func _impact_at(target: Vector3, energy: float) -> Impact:
 
 
 func _foresee(delta: float) -> void:
-	var impact: Impact = _impact_at(_effect.global_position, energy_for(charge_seconds))
-	var rested_before: float = _rested_seconds
+	var target: Vector3 = _effect.global_position
+	var next_close: float = ChargeCircles.closes_at(ChargeCircles.closed_after(charge_seconds))
+	var next_target: Vector3 = aim_point(ChargeCircles.reach_after(next_close))
+	var now: Impact = _impact_at(target, energy_for(charge_seconds))
+	var next: Impact = _impact_at(next_target, energy_for(next_close))
 
-	if _expected == null or not impact.is_like(_expected, FORESEE_SLACK):
-		_expected = impact
-		_rested_seconds = 0.0
+	for impact in _forecast.watch(now, next, global_position.distance_to(target), delta):
+		Destruction.foresee(impact, self)
 
-		return
 
-	_rested_seconds += delta
+## Onde o estouro cai: no lugar já previsto, se a mira só tremeu desde então.
+func _settled(target: Vector3, energy: float) -> Vector3:
+	var distance: float = global_position.distance_to(target)
+	var impact: Impact = _forecast.settle(_impact_at(target, energy), distance)
 
-	if rested_before < FORESEE_REST_SECONDS and _rested_seconds >= FORESEE_REST_SECONDS:
-		Destruction.foresee(_expected, self)
+	return impact.origin + Vector3.DOWN * BLAST_HEIGHT
 
 
 func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:

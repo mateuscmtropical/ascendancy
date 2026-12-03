@@ -47,9 +47,9 @@ func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 	var sweep: WildsFloraSweep
 
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	sweep = _breakables._foreseen[_spell.get_instance_id()]
+	sweep = _sweeps()[0]
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	assert_eq(_breakables._foreseen.size(), 1, "a mesma previsão não é feita duas vezes")
+	assert_eq(_sweeps().size(), 1, "a mesma previsão não é feita duas vezes")
 
 	_breakables.take_world_impact(_blast_at(Vector3(0.1, 0.0, 0.0), ALMOST_STRONG), _spell)
 	assert_true(_breakables._jobs._held_for.has(sweep.task))
@@ -60,7 +60,7 @@ func test_a_bolt_during_the_charge_leaves_the_forecast_alone() -> void:
 	var sweep: WildsFloraSweep
 
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	sweep = _breakables._foreseen[_spell.get_instance_id()]
+	sweep = _sweeps()[0]
 	_breakables.take_world_impact(_blast_at(Vector3(5.0, 0.0, 0.0), 500.0), null)
 	_breakables.take_world_impact(_blast_at(Vector3.ZERO), _spell)
 
@@ -71,7 +71,7 @@ func test_a_blast_somewhere_else_is_swept_again() -> void:
 	var sweep: WildsFloraSweep
 
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	sweep = _breakables._foreseen[_spell.get_instance_id()]
+	sweep = _sweeps()[0]
 	_breakables.take_world_impact(_blast_at(Vector3(5.0, 0.0, 0.0)), _spell)
 
 	assert_false(_breakables._jobs._held_for.has(sweep.task))
@@ -107,16 +107,73 @@ func test_the_charging_spell_warns_the_world_once_the_aim_rests() -> void:
 	for step in 10:
 		_spell._foresee(0.1)
 
-	assert_eq(listener.impacts.size(), 1, "avisa uma vez só")
+	assert_eq(listener.impacts.size(), 2, "avisa uma vez só, o de agora e o próximo")
 	assert_eq(listener.impacts[0].energy, ExplosionSpell.MAX_ENERGY)
 
-	_spell._effect.global_position += Vector3.RIGHT * 3.0
+	_spell._effect.global_position += Vector3.RIGHT * 0.5
 
 	for step in 10:
 		_spell._foresee(0.1)
 
-	assert_eq(listener.impacts.size(), 2, "a mira mudou: avisa de novo")
+	assert_eq(listener.impacts.size(), 2, "a mira só tremeu")
+
+	_spell._effect.global_position += Vector3.RIGHT * 5.0
+
+	for step in 10:
+		_spell._foresee(0.1)
+
+	assert_eq(listener.impacts.size(), 4, "a mira mudou: avisa de novo")
 	_spell.cancel()
+
+
+func test_letting_go_on_the_bell_of_a_circle_uses_a_blast_already_foreseen() -> void:
+	var listener: Node = add_child_autoqfree(ForeseeListener.new())
+
+	_spell.aim_from = _spell
+	_spell.set_physics_process(false)
+	_spell.begin_charge()
+
+	for closed in range(1, ChargeCircles.COUNT):
+		_charge_to(ChargeCircles.closes_at(closed - 1) + ChargeCircles.NEXT_SECONDS * 0.5)
+		_charge_to(ChargeCircles.closes_at(closed))
+		_spell._effect.global_position = _spell.aim_point()
+
+		var impact: Impact = ExplosionSpell._impact_at(
+			_spell._effect.global_position, ExplosionSpell.energy_for(_spell.charge_seconds)
+		)
+
+		assert_true(listener.foresaw(impact), "círculo %d" % (closed + 1))
+
+	_spell.cancel()
+
+
+func test_the_world_keeps_the_forecast_of_now_and_of_the_next_circle() -> void:
+	var first: WildsFloraSweep
+
+	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO, 1000.0), _spell)
+	first = _sweeps()[0]
+	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO, 1200.0), _spell)
+	assert_eq(_sweeps().size(), 2)
+	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO, 1400.0), _spell)
+	assert_eq(_sweeps().size(), 2, "a mais velha sai")
+	assert_false(_sweeps().has(first))
+
+	_breakables.take_world_impact(_blast_at(Vector3.ZERO, 1200.0), _spell)
+	assert_eq(_breakables._foreseen.size(), 0, "a usada e a que sobrou")
+
+
+## Anda a carga até seconds, com a previsão olhando no meio do caminho.
+func _charge_to(seconds: float) -> void:
+	var step: float = (seconds - _spell.charge_seconds) / 20.0
+
+	for tick in 20:
+		_spell.charge_seconds += step
+		_spell._effect.global_position = _spell.aim_point()
+		_spell._foresee(step)
+
+
+func _sweeps() -> Array:
+	return _breakables._foreseen.get(_spell.get_instance_id(), [])
 
 
 func _blast_at(spot: Vector3, energy: float = STRONG) -> Impact:
@@ -171,6 +228,13 @@ class ForeseeListener:
 
 	func foresee_world_impact(impact: Impact, _context: Node3D) -> void:
 		impacts.append(impact)
+
+	func foresaw(impact: Impact) -> bool:
+		for foreseen in impacts:
+			if impact.is_like(foreseen, WildsFloraSweep.ORIGIN_SLACK):
+				return true
+
+		return false
 
 	func take_world_impact(_impact: Impact, _context: Node3D) -> void:
 		pass

@@ -159,7 +159,8 @@ static func _prof_add(label: String, started: int) -> void:
 '''
 seen = {}
 
-for path, name in TARGETS:
+# Measuring the same function twice would declare its wrapper twice.
+for path, name in dict.fromkeys(TARGETS):
     try:
         text = seen.get(path) or io.open(R + path, encoding="utf-8", newline="").read().replace("\r\n", "\n")
     except FileNotFoundError:

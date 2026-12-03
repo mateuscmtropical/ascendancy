@@ -34,6 +34,8 @@ const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 ## O topo cortado da moita: o modelo achatado assim, posto no alto dela.
 const SHRUB_TOP_SCALE: Vector3 = Vector3(1.0, 0.55, 1.0)
 const JOB_BUDGET_USEC: int = 2000
+## O estouro de agora e o do próximo círculo (BlastForecast).
+const FORESEEN_PER_CASTER: int = 2
 ## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
 const SPREAD_BURN_REACH: float = 1.5
 
@@ -47,8 +49,8 @@ var _unprepared_kinds: Array = WildsFlora.Kind.values()
 var _lying_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 ## Pedaço -> Vector2i(chave, índice) -> WildsTreeCut da árvore que a lâmina partiu (Damage.CUT).
 var _cuts_by_chunk: Dictionary[Vector2i, Dictionary] = {}
-## Quem conjura (id da instância) -> a conta do golpe que deve vir dele.
-var _foreseen: Dictionary[int, WildsFloraSweep] = {}
+## Quem conjura (id da instância) -> as contas (WildsFloraSweep) dos golpes que devem vir dele.
+var _foreseen: Dictionary[int, Array] = {}
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
@@ -105,14 +107,15 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var contents: Array[WildsChunkContent] = _contents_near(hit)
+	var sweeps: Array = _foreseen.get_or_add(_id_of(context), [])
 
-	var caster: int = _id_of(context)
-
-	if _foreseen.has(caster) and _foreseen[caster].foresees(hit, contents):
+	if sweeps.any(func(sweep: WildsFloraSweep) -> bool: return sweep.foresees(hit, contents)):
 		return
 
-	_forget_foreseen(caster)
-	_foreseen[caster] = _sweep(hit, contents)
+	if sweeps.size() == FORESEEN_PER_CASTER:
+		sweeps.pop_front().cancel()
+
+	sweeps.append(_sweep(hit, contents))
 
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
@@ -141,16 +144,17 @@ func _queue(sweep: WildsFloraSweep) -> void:
 func _sweep_for(
 	hit: WildsFloraHit, contents: Array[WildsChunkContent], caster: int
 ) -> WildsFloraSweep:
-	var foreseen: WildsFloraSweep = _foreseen.get(caster)
+	var found: WildsFloraSweep = null
 
-	if foreseen != null and foreseen.foresees(hit, contents):
-		_foreseen.erase(caster)
+	for sweep: WildsFloraSweep in _foreseen.get(caster, []):
+		if found == null and sweep.foresees(hit, contents):
+			found = sweep
+		else:
+			sweep.cancel()
 
-		return foreseen
+	_foreseen.erase(caster)
 
-	_forget_foreseen(caster)
-
-	return _sweep(hit, contents)
+	return found if found != null else _sweep(hit, contents)
 
 
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
@@ -161,9 +165,10 @@ func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFlor
 
 
 func _forget_foreseen(caster: int) -> void:
-	if _foreseen.has(caster):
-		_foreseen[caster].cancel()
-		_foreseen.erase(caster)
+	for sweep: WildsFloraSweep in _foreseen.get(caster, []):
+		sweep.cancel()
+
+	_foreseen.erase(caster)
 
 
 static func _id_of(context: Node3D) -> int:

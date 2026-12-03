@@ -40,7 +40,7 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 - **Adiantou e não usou.** A previsão era jogada fora calada: comparação exata de `float` (usar `is_equal_approx`) e um raio da tempestade que tomava o lugar dela. Todo cálculo adiantado precisa de teste que prove que foi **usado**, e de um dono por quem lança.
 - **Nó solto com a fila ainda apontando para ele.** Tarefa com argumento tipado já solto dá erro de script e custou cerca de 30 ms. Tirar da cena na hora e só soltar quando a fila esvaziar.
 - **Um lote único para o mundo todo** piorou: perde o corte por distância e o LOD. Lote por pedaço do mundo.
-- **Aquecer shader que lê a tela** (`hint_screen_texture`): desenhado uma vez, seguiu custando 0,2 ms de GPU por quadro até o fim da fase (cerca de 3 fps). Ficou fora do aquecimento.
+- **Aquecer shader que lê a tela** (`hint_screen_texture`): com ele no aquecimento, parado, o jogo ficou 3 a 4 fps mais lento em duas de três rodadas (cerca de 0,2 ms de GPU). Ficou fora do aquecimento. Suspeita ainda não medida: o primeiro corte de verdade cobrar o mesmo.
 - **Adiar tudo** também falha: a árvore caía 8 s depois da explosão. O que o jogador olha vai na frente da fila.
 
 ## Medir direito
