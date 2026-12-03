@@ -13,6 +13,15 @@ tools/pyenv/Scripts/python.exe -m gdtoolkit.formatter core net world features da
 tools/pyenv/Scripts/python.exe -m gdtoolkit.linter core net world features data tests
 ```
 Configuração em `gdlintrc` (raiz). Zero aviso antes de commit. Tipagem estática sempre (`var speed: float = 4.0`, `func walk_to(target: Vector3) -> void`). Ligar `debug/gdscript/warnings/untyped_declaration` como aviso.
+Limites do `gdlintrc`, que valem também para os testes: 500 linhas por arquivo, 100 colunas, 20 funções públicas por arquivo. Chegou perto: separar uma responsabilidade em outro arquivo, não espremer linhas.
+
+## Armadilhas do GDScript
+- `float` calculado por dois caminhos quase nunca é igual: comparar com `is_equal_approx`, e no teste com folga. Uma conta adiantada inteira foi jogada fora por um `==`.
+- `Callable` guardado com um nó ou recurso nos argumentos: se ele for solto antes da chamada, dá erro de script na hora do golpe. Soltar só depois que a fila esvaziar, ou guardar o identificador e conferir.
+- Constante que muda de arquivo quebra quem a usa, inclusive testes: `grep` pelo nome antes de mover.
+
+## Teste de regressão
+Todo defeito achado ganha, na mesma entrega, um teste que **falha sem a correção** (desfazer a correção e ver falhar). Melhoria de velocidade também: contar chamadas, fatias ou quadros, nunca milissegundos.
 
 ## Nomes
 - Arquivos e pastas snake_case; `class_name` e nós PascalCase; funções e variáveis snake_case; constantes e membros de enum UPPER_SNAKE_CASE.
