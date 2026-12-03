@@ -4,7 +4,6 @@ extends GutTest
 
 const WORLD_SEED: int = 4242
 const CHUNKS_PER_SIDE: int = 3
-const NO_LIMIT: int = 1000000
 
 
 class FloraSpy:
@@ -24,11 +23,11 @@ func test_a_fire_cell_searches_only_the_chunks_it_touches() -> void:
 
 	scar._flora_by_chunk.assign(spies)
 	scar._burn_flora_near(middle)
-	scar._burn_scorched(NO_LIMIT)
+	scar._burn_jobs.flush()
 	assert_eq(_searched(spies), [Vector2i.ZERO])
 
 	scar._burn_flora_near(Vector3.ZERO)
-	scar._burn_scorched(NO_LIMIT)
+	scar._burn_jobs.flush()
 	assert_eq(_searched(spies).size(), 4, "num canto, os quatro em volta")
 
 
@@ -52,7 +51,7 @@ func test_cells_side_by_side_search_each_bin_once() -> void:
 	searched = spies[Vector2i.ZERO].searched
 	assert_eq(searched, [] as Array[Vector2i], "acender não procura nada")
 
-	scar._burn_scorched(NO_LIMIT)
+	scar._burn_jobs.flush()
 	assert_eq(searched.size(), bins.size())
 
 
@@ -63,11 +62,11 @@ func test_what_does_not_fit_in_the_frame_waits_for_the_next() -> void:
 
 	scar._flora_by_chunk.assign(spies)
 	scar._burn_flora_near(Vector3(20.0, 0.0, 20.0))
-	scar._burn_scorched(0)
+	scar._burn_jobs.run(0)
 	assert_eq(spies[Vector2i.ZERO].searched.size(), 1)
 
 	for frame in wanted:
-		scar._burn_scorched(0)
+		scar._process(0.0)
 
 	assert_eq(spies[Vector2i.ZERO].searched.size(), wanted)
 	assert_false(scar.is_processing())
