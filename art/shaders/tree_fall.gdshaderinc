@@ -1,5 +1,5 @@
 // Queda da árvore que o vento de uma explosão derruba (WildsTreeFalls), feita na placa: a instância
-// guarda a árvore em pé, e o INSTANCE_CUSTOM, para onde e quando ela cai. Sem TREE_FALLS definido, a
+// guarda a árvore já deitada, e o INSTANCE_CUSTOM, como ela caiu até ali. Sem TREE_FALLS definido, a
 // árvore fica como está e nada disto custa.
 
 #ifdef TREE_FALLS
@@ -36,30 +36,33 @@ mat3 turn_around(vec3 axis, float angle) {
 
 
 // A matriz da árvore agora. fall: x e z do eixo deitado (o comprimento é o ângulo até deitar), o
-// instante em que começa a cair e quanto leva.
-mat4 fallen_matrix(mat4 standing, vec4 fall) {
+// instante em que começa a cair e quanto leva (0 na que não cai).
+mat4 fallen_matrix(mat4 lying, vec4 fall) {
 #ifdef TREE_FALLS
-	float share = fall_share(max(tree_fall_clock - fall.z, 0.0), max(fall.w, 0.01));
+	float left = fall.w > 0.0 ? 1.0 - fall_share(max(tree_fall_clock - fall.z, 0.0), fall.w) : 0.0;
 	float angle = length(fall.xy);
 	vec3 axis = angle > 0.0001 ? vec3(fall.x, 0.0, fall.y) / angle : vec3(1.0, 0.0, 0.0);
-	mat3 basis = turn_around(axis, angle * share) * mat3(standing);
-	vec3 foot = standing[3].xyz;
+	mat3 basis = turn_around(axis, -angle * left) * mat3(lying);
+	vec3 foot = lying[3].xyz;
 
-	foot.y += fall_lift * length(standing[1].xyz) * share;
+	foot.y -= fall_lift * length(lying[1].xyz) * left;
 
 	return mat4(vec4(basis[0], 0.0), vec4(basis[1], 0.0), vec4(basis[2], 0.0), vec4(foot, 1.0));
 #else
-	return standing;
+	return lying;
 #endif
 }
 
 
-// Leva o vértice (no modelo) da árvore em pé para onde ela está caindo.
-void fall_with_tree(mat4 standing, mat4 placed, inout vec3 vertex, inout vec3 normal) {
+// Leva o vértice (no modelo) da árvore deitada para onde ela está caindo.
+void fall_with_tree(mat4 lying, mat4 placed, inout vec3 vertex, inout vec3 normal) {
 #ifdef TREE_FALLS
-	mat3 to_model = inverse(mat3(standing));
+	// A que já quebrou está encolhida a nada, e essa matriz não tem inversa.
+	if (determinant(mat3(lying)) > 0.0) {
+		mat3 to_model = inverse(mat3(lying));
 
-	vertex = to_model * (mat3(placed) * vertex + placed[3].xyz - standing[3].xyz);
-	normal = normalize(to_model * (mat3(placed) * normal));
+		vertex = to_model * (mat3(placed) * vertex + placed[3].xyz - lying[3].xyz);
+		normal = normalize(to_model * (mat3(placed) * normal));
+	}
 #endif
 }

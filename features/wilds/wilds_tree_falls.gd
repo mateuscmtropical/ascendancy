@@ -1,9 +1,9 @@
 class_name WildsTreeFalls
 extends Node3D
 ## Árvores do mundo gerado que o vento de uma explosão derruba inteiras: giram no pé até deitar no
-## terreno, quicam um pouco e ficam ali. Enquanto cai, a árvore sai do MultiMesh do pedaço e vai
-## para o lote das que caem (WildsFallingBatch), onde quem gira é a placa; aqui só se anda o relógio
-## e, no fim, ela volta ao pedaço, já deitada. Nenhum nó nem corpo físico a mais por árvore.
+## terreno, quicam um pouco e ficam ali. A árvore já fica gravada deitada no pedaço; quem a mostra
+## em pé e caindo é a placa (WildsFallingGroup), e aqui só se anda o relógio. Nenhum nó nem corpo
+## físico a mais por árvore.
 # ponytail: o tronco deitado não barra quem anda; dar um obstáculo deitado ao pedaço se fizer falta.
 
 const CLOCK_NAME: StringName = &"tree_fall_clock"
@@ -22,8 +22,8 @@ const FALL_SOUND: AudioStream = preload("res://art/audio/storm/tree_fall.tres")
 const VOICES: int = 6
 const FALL_ENERGY: float = 900.0
 
-var _falls: Array[Dictionary] = []
-var _batches_by_kind: Dictionary[WildsFlora.Kind, Array] = {}
+## Quando (no relógio) a última árvore de cada pedaço acaba de cair.
+var _ends_by_content: Dictionary[WildsChunkContent, float] = {}
 ## Segundos desde que a primeira das que estão caindo caiu.
 var _clock: float = 0.0
 var _voices: int = 0
@@ -36,16 +36,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_set_clock(_clock + delta)
 
-	for fall in _falls:
-		if _is_over(fall):
-			_land(fall)
-
-	_falls = _falls.filter(func(fall: Dictionary) -> bool: return not fall.has_landed)
-
-	if _falls.is_empty():
-		_set_clock(0.0)
-		_show_batches()
-		set_process(false)
+	for content: WildsChunkContent in _ends_by_content.keys():
+		if _clock >= _ends_by_content[content]:
+			content.finish_falls()
+			_forget(content)
 
 
 ## Como a árvore em standing (mundo) fica deitada para o lado away. size: grossura do tronco, raio
@@ -70,13 +64,16 @@ static func lying(
 	return Transform3D(Basis(Quaternion(Vector3.UP, axis)) * standing.basis, foot)
 
 
-## Deixa pronto o que a espécie usa ao quebrar e os lotes em que ela cai (malhas, materiais e
-## shaders), antes da primeira queda.
+## Deixa pronto o que a espécie usa ao quebrar e ao cair, antes da primeira queda.
 func prepare(kind: WildsFlora.Kind) -> void:
 	WildsFloraBreaker.prepare(kind)
 
-	if WildsFloraBreaker.sort_of(kind) == WildsFloraBreaker.Sort.TREE:
-		_batches_of(kind)
+	if WildsFloraBreaker.sort_of(kind) != WildsFloraBreaker.Sort.TREE:
+		return
+
+	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+		_warm_up(WildsFallingGroup.falling_mesh(mesh, kind))
+		_warm_up(WildsFallingGroup.falling_mesh(WildsShadowMesh.of(mesh), kind))
 
 
 ## Derruba a planta da chave e índice plant, que já está deitada em chunk.flora (to): aqui só se vê
@@ -85,83 +82,56 @@ func start(
 	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
 ) -> void:
 	var turn: Quaternion = turn_between(from, to)
-	var axis: Vector3 = turn.get_axis() if turn.get_angle() > 0.0001 else Vector3.ZERO
+	var angle: float = turn.get_angle()
+	var axis: Vector3 = turn.get_axis() if angle > 0.0001 else Vector3.ZERO
 	var seconds: float = FALL_SECONDS + height * FALL_SECONDS_PER_METER
-	var batches: Array = _batches_of(WildsFlora.kind_of(plant.x))
-	var standing: Transform3D = Transform3D(from.basis, from.origin + content.chunk().origin())
-	var path: Vector4 = Vector4(
-		axis.x * turn.get_angle(), axis.z * turn.get_angle(), _clock, seconds
-	)
 
-	content.hold_back(plant)
-	_falls.append(
-		{
-			"content": content,
-			"plant": plant,
-			"batches": batches,
-			"slots":
-			batches.map(func(batch: WildsFallingBatch) -> int: return batch.add(standing, path)),
-			"ends": _clock + seconds + BOUNCE_SECONDS,
-			"has_landed": false,
-		}
+	if not _ends_by_content.has(content):
+		content.tree_exiting.connect(_forget.bind(content), CONNECT_ONE_SHOT)
+
+	_ends_by_content[content] = maxf(
+		_ends_by_content.get(content, 0.0), _clock + seconds + BOUNCE_SECONDS
 	)
-	_play_fall(standing.origin)
-	_show_batches()
+	content.drop(plant, Vector4(axis.x * angle, axis.z * angle, _clock, seconds))
+	_play_fall(content.chunk().origin() + from.origin)
 	set_process(true)
 
 
 ## Esquece as quedas (o mundo foi restaurado: o pedaço já redesenha as plantas dele).
 func clear() -> void:
-	for fall in _falls:
-		_leave_batches(fall)
-
-	_falls.clear()
+	for content: WildsChunkContent in _ends_by_content.keys():
+		_forget(content)
 
 
 func is_falling() -> bool:
-	return not _falls.is_empty()
+	return not _ends_by_content.is_empty()
 
 
-## Acabou de cair, saiu da cena com o pedaço, ou outro golpe a pegou no ar.
-func _is_over(fall: Dictionary) -> bool:
-	return (
-		_clock >= fall.ends
-		or not is_instance_valid(fall.content)
-		or not fall.content.is_held_back(fall.plant)
-	)
+func _forget(content: WildsChunkContent) -> void:
+	var forget: Callable = _forget.bind(content)
+
+	_ends_by_content.erase(content)
+
+	if content.tree_exiting.is_connected(forget):
+		content.tree_exiting.disconnect(forget)
+
+	if _ends_by_content.is_empty():
+		_set_clock(0.0)
+		set_process(false)
 
 
-func _land(fall: Dictionary) -> void:
-	fall.has_landed = true
-	_leave_batches(fall)
+## Um quadro na cena, encolhida a nada, é quando o motor compila os shaders da malha.
+func _warm_up(mesh: Mesh) -> void:
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
-	if is_instance_valid(fall.content):
-		fall.content.let_go(fall.plant)
-
-
-func _leave_batches(fall: Dictionary) -> void:
-	for index in fall.batches.size():
-		fall.batches[index].remove(fall.slots[index])
-
-
-func _batches_of(kind: WildsFlora.Kind) -> Array:
-	if not _batches_by_kind.has(kind):
-		_batches_by_kind[kind] = WildsFallingBatch.of_kind(kind)
-
-		for batch: WildsFallingBatch in _batches_by_kind[kind]:
-			add_child(batch)
-
-		# Fica visível um quadro: é quando o motor compila os shaders do lote.
-		if not get_tree().process_frame.is_connected(_show_batches):
-			get_tree().process_frame.connect(_show_batches, CONNECT_ONE_SHOT)
-
-	return _batches_by_kind[kind]
-
-
-## Lote vazio não se desenha.
-func _show_batches() -> void:
-	for batch: WildsFallingBatch in get_children():
-		batch.visible = batch.count() > 0
+	instance.multimesh = MultiMesh.new()
+	instance.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	instance.multimesh.use_custom_data = true
+	instance.multimesh.mesh = mesh
+	instance.multimesh.instance_count = 1
+	instance.multimesh.set_instance_transform(0, WildsChunkContent.NOTHING)
+	add_child(instance)
+	get_tree().process_frame.connect(instance.queue_free, CONNECT_ONE_SHOT)
 
 
 func _set_clock(seconds: float) -> void:

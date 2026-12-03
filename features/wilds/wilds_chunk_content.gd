@@ -120,8 +120,8 @@ var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
-## Plantas (chave, índice) que outro desenha por enquanto: a árvore que está caindo.
-var _held_back: Dictionary[Vector2i, bool] = {}
+## Grupos com alguma árvore caindo agora.
+var _falling_by_group: Dictionary[MultiMeshInstance3D, WildsFallingGroup] = {}
 ## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram), e
 ## os restos parados que ele deixou.
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
@@ -268,30 +268,30 @@ func base_transform(key: int, index: int) -> Transform3D:
 
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
-	if _held_back and _held_back.has(Vector2i(_key_by_group[group], index)):
-		return
-
 	write_transform(_live_by_group[group], index * FLOATS, placed)
 	_mark_dirty(group)
 
 
-## Some com a planta daqui (quem a derruba a desenha) até let_go, que a mostra como ela está de
-## verdade. Mudar a planta de verdade (set_base, restore) também a devolve.
-func hold_back(plant: Vector2i) -> void:
+## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.
+func drop(plant: Vector2i, path: Vector4) -> void:
 	for group: MultiMeshInstance3D in groups_of(plant.x):
-		place(group, plant.y, NOTHING)
+		if not _falling_by_group.has(group):
+			_falling_by_group[group] = WildsFallingGroup.new(group, WildsFlora.kind_of(plant.x))
 
-	_held_back[plant] = true
-
-
-func is_held_back(plant: Vector2i) -> bool:
-	return _held_back.has(plant)
+		_falling_by_group[group].drop(plant.y, path)
+		_mark_dirty(group)
 
 
-func let_go(plant: Vector2i) -> void:
-	if _held_back.erase(plant):
-		for group: MultiMeshInstance3D in groups_of(plant.x):
-			place(group, plant.y, base_transform(plant.x, plant.y))
+## Todas as que caíam já deitaram.
+func finish_falls() -> void:
+	for group in _falling_by_group:
+		_falling_by_group[group].finish(_live_by_group[group])
+
+	_falling_by_group.clear()
+
+
+func is_falling() -> bool:
+	return not _falling_by_group.is_empty()
 
 
 ## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
@@ -347,12 +347,14 @@ func set_base(key: int, index: int, placed: Transform3D) -> void:
 	var base: PackedFloat32Array = _chunk.flora[key]
 
 	_remember_whole(key)
-	_held_back.erase(Vector2i(key, index))
 	write_transform(base, index * FLOATS, placed)
 	_chunk.flora[key] = base
 
 	for group: MultiMeshInstance3D in groups_of(key):
 		place(group, index, placed)
+
+		if _falling_by_group.has(group):
+			_falling_by_group[group].land(index)
 
 
 ## Tira de verdade as plantas indices da chave de uma vez (a relva de uma explosão são milhares). A
@@ -370,6 +372,8 @@ func take_out(key: int, indices: PackedInt32Array) -> void:
 
 ## Tudo o que o estrago mudou volta a ser como nasceu: plantas, troncos que barram, nenhum resto.
 func restore() -> void:
+	finish_falls()
+
 	for key in _whole_by_key:
 		_chunk.flora[key] = _whole_by_key[key]
 		_redraw(key)
@@ -384,7 +388,6 @@ func restore() -> void:
 		remnant.queue_free()
 
 	_whole_by_key.clear()
-	_held_back.clear()
 	_removed_obstacles.clear()
 	_remnants.clear()
 	remove_from_group(Destruction.RESTORABLE_GROUP)
@@ -463,7 +466,10 @@ func _add_shadow_only(
 
 func _upload_dirty_groups() -> void:
 	for group in _dirty_groups:
-		group.multimesh.buffer = _live_by_group[group]
+		if _falling_by_group.has(group):
+			_falling_by_group[group].upload(_live_by_group[group])
+		else:
+			group.multimesh.buffer = _live_by_group[group]
 
 	_dirty_groups.clear()
 

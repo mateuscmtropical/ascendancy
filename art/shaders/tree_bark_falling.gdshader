@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-// Tronco, fruta e miolo da copa de uma árvore caindo (WildsFallingBatch): a mesma conta do material
+// Tronco, fruta e miolo da copa de uma árvore caindo (WildsFallingGroup): a mesma conta do material
 // padrão do motor que a árvore em pé usa, mais a queda.
 #define TREE_FALLS
 #include "res://art/shaders/tree_fall.gdshaderinc"

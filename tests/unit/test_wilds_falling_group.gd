@@ -1,6 +1,6 @@
 extends GutTest
-## A árvore que o vento derruba (WildsTreeFalls) cai na placa de vídeo: sai do MultiMesh do pedaço,
-## entra no lote das que caem (WildsFallingBatch) e volta deitada. Nunca some nem aparece em dobro.
+## A árvore que o vento derruba (WildsTreeFalls) cai na placa de vídeo: o pedaço já a guarda
+## deitada, e o grupo dela só muda de malha enquanto alguma cai (WildsFallingGroup).
 
 const KIND: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_ROUND
 const PLANT: Vector2i = Vector2i(KIND, 0)
@@ -27,36 +27,48 @@ func before_each() -> void:
 	_falls = add_child_autofree(WildsTreeFalls.new())
 
 
-func test_a_falling_tree_is_drawn_by_the_batch_and_comes_back_lying() -> void:
-	_fell()
+func test_a_group_falls_and_then_is_drawn_as_before() -> void:
+	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
+	var mesh: Mesh = group.multimesh.mesh
 
-	assert_eq(_drawn(), WildsChunkContent.NOTHING, "saiu do pedaço")
-	assert_eq(_falling_counts(), [1], "um lugar em cada lote da espécie")
+	_fell()
+	await wait_process_frames(1)
+
+	assert_true(_content.is_falling())
+	assert_ne(group.multimesh.mesh, mesh, "a malha que sabe cair")
+	assert_gt(_fall_seconds(group), 0.0)
+	assert_almost_eq(_drawn().basis.y, _lying.basis.y, Vector3.ONE * 0.01, "já deitada no pedaço")
 
 	_falls._process(LONG_ENOUGH)
 
-	assert_true(_drawn().is_equal_approx(_lying), "voltou deitada")
-	assert_eq(_falling_counts(), [0])
+	assert_false(_content.is_falling())
 	assert_false(_falls.is_falling())
+	assert_eq(group.multimesh.mesh, mesh)
+	assert_false(group.multimesh.use_custom_data)
+	assert_eq(group.multimesh.buffer, _content.chunk().flora[int(KIND)], "deitada")
 
 
-## O chão de cratera acerta a altura de todas as plantas enquanto as árvores ainda caem.
-func test_nothing_draws_the_tree_in_the_chunk_while_it_falls() -> void:
+## Com um lote único no mundo, a placa desenhava a árvore longe com todo o detalhe, sem corte por
+## distância: a explosão ficava mais lenta do que com a conta no processador.
+func test_a_falling_tree_keeps_the_reach_and_detail_of_its_group() -> void:
+	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
+	var reach: float = group.visibility_range_end
+	var nodes: int = _content.get_child_count()
+
 	_fell()
 
-	for group: MultiMeshInstance3D in _content.groups_of(KIND):
-		_content.place(group, 0, _lying)
-
-	assert_eq(_drawn(), WildsChunkContent.NOTHING, "duas árvores: uma caindo e outra já deitada")
+	assert_gt(reach, 0.0)
+	assert_eq(group.visibility_range_end, reach)
+	assert_eq(_content.get_child_count(), nodes, "nenhum nó a mais")
 
 
 func test_a_tree_struck_in_the_air_stops_falling() -> void:
+	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
+
 	_fell()
 	_content.set_base(KIND, 0, WildsChunkContent.NOTHING)
-	_falls._process(0.01)
 
-	assert_eq(_falling_counts(), [0])
-	assert_eq(_drawn(), WildsChunkContent.NOTHING)
+	assert_eq(_fall_seconds(group), 0.0)
 
 
 func test_restoring_the_world_stops_the_fall_and_stands_the_tree() -> void:
@@ -64,20 +76,16 @@ func test_restoring_the_world_stops_the_fall_and_stands_the_tree() -> void:
 	_content.restore()
 	_falls.clear()
 
-	assert_eq(_falling_counts(), [0])
+	assert_false(_content.is_falling())
 	assert_true(_drawn().is_equal_approx(_standing))
 
 
-func test_a_batch_grows_and_reuses_its_places() -> void:
-	var batch: WildsFallingBatch = WildsFallingBatch.of_kind(KIND)[0]
-	var slots: Array = range(WildsFallingBatch.FIRST_CAPACITY + 4).map(
-		func(_tree: int) -> int: return batch.add(_standing, Vector4.ONE)
-	)
+func test_a_chunk_that_leaves_takes_its_falls_along() -> void:
+	_fell()
+	remove_child(_content)
 
-	autofree(batch)
-	assert_eq(slots.filter(func(slot: int) -> bool: return slots.count(slot) > 1), [])
-	batch.remove(slots[3])
-	assert_eq(batch.add(_standing, Vector4.ONE), slots[3])
+	assert_false(_falls.is_falling())
+	add_child(_content)
 
 
 func test_a_falling_tree_looks_like_the_standing_one() -> void:
@@ -96,7 +104,7 @@ func test_script_and_shader_agree_on_the_fall() -> void:
 
 
 func _check_material(standing: Material) -> void:
-	var falling: ShaderMaterial = WildsFallingBatch.falling_material(standing)
+	var falling: ShaderMaterial = WildsFallingGroup.falling_material(standing)
 	var base: BaseMaterial3D = standing as BaseMaterial3D
 
 	if base == null:
@@ -120,15 +128,10 @@ func _fell() -> void:
 	_falls.start(_content, PLANT, _standing, _lying, HEIGHT)
 
 
+## Quanto a árvore leva para cair (0 na que não cai).
+func _fall_seconds(group: MultiMeshInstance3D) -> float:
+	return _content._falling_by_group[group]._falls[3]
+
+
 func _drawn() -> Transform3D:
 	return _content.placed_transform(_content.groups_of(KIND)[0], 0)
-
-
-## Quantas árvores há em cada lote, sem repetir (todos os da espécie têm de concordar).
-func _falling_counts() -> Array:
-	var counts: Dictionary[int, bool] = {}
-
-	for batch: WildsFallingBatch in _falls.get_children():
-		counts[batch.count()] = true
-
-	return counts.keys()
