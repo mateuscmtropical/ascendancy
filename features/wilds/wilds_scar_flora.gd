@@ -78,14 +78,14 @@ static func track_on_thread(
 ) -> WildsScarFlora:
 	var flora: WildsScarFlora = WildsScarFlora.new(content, area, false)
 
-	flora._task = WorkerThreadPool.add_task(flora._track.bind(seen))
+	flora._task = OwnThreads.start(flora._track.bind(seen))
 
 	return flora
 
 
 ## A conta da thread já acabou (ou não há nenhuma)?
 func is_ready() -> bool:
-	return _task == -1 or WorkerThreadPool.is_task_completed(_task)
+	return _task == -1 or OwnThreads.is_done(_task)
 
 
 func plant_count() -> int:
@@ -208,7 +208,7 @@ func finish() -> void:
 	if _task == -1:
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 
 
