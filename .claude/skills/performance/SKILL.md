@@ -47,6 +47,8 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 - **Nó solto com a fila ainda apontando para ele.** Tarefa com argumento tipado já solto dá erro de script e custou cerca de 30 ms. Tirar da cena na hora e só soltar quando a fila esvaziar.
 - **Um lote único para o mundo todo** piorou: perde o corte por distância e o LOD. Lote por pedaço do mundo.
 - **Aquecer shader que lê a tela** (`hint_screen_texture`): com ele no aquecimento, parado, o jogo ficou 3 a 4 fps mais lento em duas de três rodadas (cerca de 0,2 ms de GPU). Ficou fora do aquecimento. Suspeita ainda não medida: o primeiro corte de verdade cobrar o mesmo.
+- **Desenho numa thread separada** (`--render-thread separate`): parado ficou um pouco mais rápido, mas o estouro da explosão caiu de ~25 para ~10 fps por 12 segundos, nas duas rodadas. Causa não procurada.
+- **Cortes pequenos na mata densa que não pagam o código** (medidos com `--toggle`): lâmina de um triângulo nos tufos de 36 a 64 m 0,12 ms; sombra das frutas nada; o horizonte inteiro 0,23 ms. O peso está nas árvores (3,2 ms), no capim (1,8) e no SSAO (1,3).
 - **Adiar tudo** também falha: a árvore caía 8 s depois da explosão. O que o jogador olha vai na frente da fila.
 
 ## Medir direito
