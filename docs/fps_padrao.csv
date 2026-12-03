@@ -9,3 +9,13 @@ data,rodada,etapa,fps,pior_segundo,low1,gpu_ms,cpu_ms
 2026-12-03 16:05,inicio,explosao_carga,54,51,38,17.6,4.1
 2026-12-03 16:05,inicio,explosao_estouro,49,35,22,8.7,4.5
 2026-12-03 16:05,inicio,explosao_depois,73,46,34,8.5,4.8
+2026-12-03 16:50,folhas,vila,120,86,53,6.3,3.2
+2026-12-03 16:50,folhas,morro,138,91,66,5.2,2.5
+2026-12-03 16:50,folhas,mata_parado,86,84,64,10.9,4.3
+2026-12-03 16:50,folhas,mata_correndo,81,69,28,10.4,4.6
+2026-12-03 16:50,folhas,soco_e_chute,79,77,60,11.8,4.7
+2026-12-03 16:50,folhas,corte,76,74,51,12.4,4.4
+2026-12-03 16:50,folhas,bola_de_fogo,72,65,29,13.0,4.6
+2026-12-03 16:50,folhas,explosao_carga,71,56,37,12.0,4.2
+2026-12-03 16:50,folhas,explosao_estouro,51,34,25,7.5,4.6
+2026-12-03 16:50,folhas,explosao_depois,95,82,53,7.2,3.8
