@@ -87,6 +87,16 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 
 	content.set_crown(WildsThinCrown.Use.WHOLE)
 	assert_eq(tree.multimesh.mesh, whole)
+	assert_eq(tree.multimesh.buffer, plants, "a planta continua no lugar")
+
+	content = add_child_autofree(WildsChunkContent.build(chunk, WildsThinCrown.Use.FAR))
+	tree = content.groups_of(TREE)[0]
+	assert_eq(
+		tree.multimesh.mesh, WildsThinCrown.of(whole, WildsThinCrown.Use.FAR), "já nasce rala"
+	)
+
+	content.set_crown(WildsThinCrown.Use.WHOLE)
+	assert_eq(tree.multimesh.mesh, whole)
 
 
 ## O vazio em volta da folha custa em cada camada da copa; tools_src/trim_leaf_cards.py apara.

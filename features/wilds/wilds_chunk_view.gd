@@ -20,7 +20,9 @@ var _content: WildsChunkContent
 var _far_grass: WildsFarGrass
 
 
-static func build(chunk_data: WildsChunk) -> WildsChunkView:
+static func build(
+	chunk_data: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+) -> WildsChunkView:
 	var view: WildsChunkView = WildsChunkView.new()
 
 	view.chunk = chunk_data
@@ -36,7 +38,7 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
 
-	view._content = WildsChunkContent.build(chunk_data)
+	view._content = WildsChunkContent.build(chunk_data, crown)
 	view.add_child(view._content)
 
 	return view

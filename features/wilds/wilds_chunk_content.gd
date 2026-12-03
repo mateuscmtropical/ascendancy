@@ -133,11 +133,14 @@ var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
 var _removed_obstacles: Array[Vector3] = []
 
 
-static func build(chunk: WildsChunk) -> WildsChunkContent:
+static func build(
+	chunk: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+) -> WildsChunkContent:
 	var content: WildsChunkContent = WildsChunkContent.new()
 
 	content.name = "Content"
 	content._chunk = chunk
+	content._crown = crown
 	content.remnants.name = "Remnants"
 	content.add_child(content.remnants)
 
@@ -409,7 +412,9 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 	_groups_by_key[key] = []
 
 	for mesh: Mesh in meshes:
-		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
+		var is_crown: bool = reach != Reach.GROUND
+		var shown: Mesh = WildsThinCrown.of(mesh, _crown) if is_crown else mesh
+		var group: MultiMeshInstance3D = _add_multimesh(shown, reach, transforms)
 		var shadow_mesh: Mesh = (
 			WildsThinCrown.of(mesh, WildsThinCrown.Use.SHADOW)
 			if CASTS_SHADOW_BY_REACH[reach]
@@ -418,7 +423,7 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 
 		_register_group(group, key, transforms)
 
-		if reach != Reach.GROUND:
+		if is_crown:
 			_whole_mesh_by_group[group] = mesh
 
 		if not CASTS_SHADOW_BY_REACH[reach]:
@@ -456,7 +461,7 @@ func _show_mesh(group: MultiMeshInstance3D, mesh: Mesh) -> void:
 	if _falling_by_group.has(group):
 		_falling_by_group[group].standing_mesh = mesh
 	else:
-		group.multimesh.mesh = mesh
+		WildsThinCrown.swap(group.multimesh, mesh, _live_by_group[group])
 
 
 func _upload_dirty_groups() -> void:

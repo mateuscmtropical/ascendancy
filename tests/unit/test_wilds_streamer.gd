@@ -60,6 +60,25 @@ func test_chunks_left_behind_are_dropped() -> void:
 	assert_true(is_nan(_streamer.height_at(_spawn.x, _spawn.z)), "o pedaço antigo foi solto")
 
 
+## Trocar as copas de dezenas de pedaços no quadro em que o jogador cruza a divisa dava uma travada.
+func test_crowns_follow_the_focus_a_few_chunks_per_frame() -> void:
+	var next: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z) + Vector2i.RIGHT * VIEW_RADIUS
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+	_streamer._plan_around(next)
+
+	assert_false(_streamer._crown_jobs.is_empty(), "esperam a vez")
+
+	_streamer._focus_coords = next
+	_streamer._crown_jobs.flush()
+
+	for view: WildsChunkView in _streamer._views.values():
+		var away: Vector2i = (view.chunk.coords - next).abs()
+		var use: WildsThinCrown.Use = WildsThinCrown.use_at(maxi(away.x, away.y))
+
+		assert_eq(view.content()._crown, use, str(away))
+
+
 func test_chunks_fully_hidden_under_town_are_never_loaded() -> void:
 	var hub_streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
 	var hub_focus: Node3D = add_child_autoqfree(Node3D.new())

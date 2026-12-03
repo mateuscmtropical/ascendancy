@@ -9,6 +9,9 @@ extends Node3D
 signal chunk_loaded(chunk: WildsChunk, view: WildsChunkView)
 signal chunk_unloaded(coords: Vector2i)
 
+## Tempo por quadro para trocar as copas quando o foco muda de pedaço (são dezenas de pedaços).
+const CROWN_BUDGET_USEC: int = 500
+
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
 @export var solid_radius: int = 1
@@ -28,6 +31,7 @@ var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
+var _crown_jobs: FrameJobs = FrameJobs.new()
 var _focus_coords: Vector2i = Vector2i.MAX
 var _building_coords: Vector2i
 var _task: int = -1
@@ -53,6 +57,7 @@ func _process(_delta: float) -> void:
 		_plan_around(coords)
 
 	_resolidify_one()
+	_crown_jobs.run(CROWN_BUDGET_USEC)
 	_collect_built_chunk()
 	_start_next_build()
 
@@ -162,6 +167,7 @@ func _plan_around(center: Vector2i) -> void:
 
 	_pending.clear()
 	solid_chunks.clear_queue()
+	_crown_jobs.clear()
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -203,10 +209,16 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 		return
 
 	_views[coords].set_shadowed(rings <= shadow_radius)
-	_views[coords].set_crown(WildsThinCrown.use_at(rings))
+	_crown_jobs.push(_dress.bind(coords))
 
 	if _views[coords].is_solid() != solid_chunks.wants(coords, _focus_coords, solid_radius):
 		solid_chunks.queue(coords)
+
+
+## As copas do pedaço pelas que bastam à distância dele.
+func _dress(coords: Vector2i) -> void:
+	if _views.has(coords):
+		_views[coords].set_crown(WildsThinCrown.use_at(_rings_from_focus(coords)))
 
 
 func _resolidify_one() -> void:
@@ -246,15 +258,13 @@ func _collect_built_chunk() -> void:
 
 
 func _show_chunk(chunk: WildsChunk) -> void:
-	var view: WildsChunkView = WildsChunkView.build(chunk)
-	var away: Vector2i = (chunk.coords - _focus_coords).abs()
-	var rings: int = maxi(away.x, away.y)
+	var rings: int = _rings_from_focus(chunk.coords)
+	var view: WildsChunkView = WildsChunkView.build(chunk, WildsThinCrown.use_at(rings))
 
 	_views[chunk.coords] = view
 	add_child(view)
 	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
 	view.set_shadowed(rings <= shadow_radius)
-	view.set_crown(WildsThinCrown.use_at(rings))
 	chunk_loaded.emit(chunk, view)
 
 

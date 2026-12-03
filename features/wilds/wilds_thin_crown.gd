@@ -45,6 +45,20 @@ static func of(mesh: Mesh, use: Use) -> Mesh:
 	return thin_by_mesh[mesh]
 
 
+## Troca a malha de plants, que estão em transforms. Com elas dentro o motor as lê de volta da placa
+## de vídeo a cada troca, e o quadro espera por ela.
+static func swap(plants: MultiMesh, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+	var count: int = plants.instance_count
+
+	if plants.mesh == mesh:
+		return
+
+	plants.instance_count = 0
+	plants.mesh = mesh
+	plants.instance_count = count
+	plants.buffer = transforms
+
+
 static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 	var thin: ArrayMesh = ArrayMesh.new()
 	var has_thinned: bool = false
