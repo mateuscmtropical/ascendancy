@@ -39,7 +39,7 @@ func _init(
 		_flora.append(content.chunk().flora.duplicate(true))
 		_corners.append(content.chunk().origin())
 
-	task = WorkerThreadPool.add_task(_run)
+	task = OwnThreads.start(_run)
 
 
 ## Serve para o golpe strike nos pedaços contents, ou o mundo já é outro?
@@ -54,7 +54,7 @@ func foresees(strike: WildsFloraHit, contents: Array[WildsChunkContent]) -> bool
 ## Ninguém vai usar: a thread larga a conta no meio.
 func cancel() -> void:
 	_is_cancelled = true
-	WorkerThreadPool.wait_for_task_completion(task)
+	OwnThreads.wait_for(task)
 
 
 func _run() -> void:

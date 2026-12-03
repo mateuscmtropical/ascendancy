@@ -20,7 +20,7 @@ func is_empty() -> bool:
 	return _next >= _jobs.size()
 
 
-## A fila só anda depois que a tarefa task (WorkerThreadPool) acabar.
+## A fila só anda depois que a tarefa task (OwnThreads) acabar.
 func hold_for(task: int) -> void:
 	_held_for.append(task)
 
@@ -49,7 +49,7 @@ func flush() -> void:
 
 
 func is_held() -> bool:
-	return not _held_for.all(WorkerThreadPool.is_task_completed)
+	return not _held_for.all(OwnThreads.is_done)
 
 
 ## Esquece a fila, depois das contas de thread em que ela esperava.
@@ -61,7 +61,7 @@ func clear() -> void:
 
 func _release() -> void:
 	for task in _held_for:
-		WorkerThreadPool.wait_for_task_completion(task)
+		OwnThreads.wait_for(task)
 
 	_held_for.clear()
 

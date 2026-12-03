@@ -307,7 +307,7 @@ func _cut_tree(content: WildsChunkContent, plant: Vector2i, hit: WildsFloraHit) 
 	var blade: Plane = placed.affine_inverse() * hit.impact.blade_plane()
 	var cut: WildsTreeCut = WildsTreeCut.new(WildsFlora.kind_of(plant.x), blade)
 
-	_jobs.hold_for(WorkerThreadPool.add_task(cut.slice, true))
+	_jobs.hold_for(OwnThreads.start(cut.slice))
 	_jobs.push(_part_tree.bind(weakref(content), plant, hit, cut))
 
 

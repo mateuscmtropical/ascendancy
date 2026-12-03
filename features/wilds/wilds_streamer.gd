@@ -64,7 +64,7 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		OwnThreads.wait_for(_task)
 
 
 ## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
@@ -233,7 +233,7 @@ func _start_next_build() -> void:
 		return
 
 	_building_coords = _pending.pop_back()
-	_task = WorkerThreadPool.add_task(_build_in_background.bind(_building_coords))
+	_task = OwnThreads.start(_build_in_background.bind(_building_coords))
 
 
 ## Roda fora da thread principal: só toca no relevo e no pedaço novo.
@@ -244,10 +244,10 @@ func _build_in_background(coords: Vector2i) -> void:
 func _collect_built_chunk() -> void:
 	var away: Vector2i
 
-	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+	if _task < 0 or not OwnThreads.is_done(_task):
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 	away = (_built.coords - _focus_coords).abs()
 
