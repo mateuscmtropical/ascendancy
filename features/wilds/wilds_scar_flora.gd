@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Queimado do chão (0..1) a partir do qual a planta que queima some.
 const HIDDEN_BURN: float = 0.08
-## Lado das caixas em que as plantas ficam separadas, para o fogo achar só as de perto.
+## Lado das caixas em que as plantas que queimam ficam separadas, para o fogo achar só as de perto.
 const BIN_SIZE: float = 2.0
 ## Alcance da queima de uma célula de fogo (FireGrid: 0,9 dela) com a folga do ruído, em células.
 const NEAR_REACH: float = 1.0
@@ -26,7 +26,10 @@ var _instance_indices: PackedInt32Array = PackedInt32Array()
 var _burns: Array[bool] = []
 ## Altura do chão do pedaço embaixo de cada planta, antes de qualquer cratera.
 var _resting_heights: PackedFloat32Array = PackedFloat32Array()
-var _bins: Dictionary[Vector2i, Array] = {}
+var _spots: PackedVector3Array = PackedVector3Array()
+## 1 = some, por cima do queimado: o fogo passa várias vezes pela mesma planta.
+var _hidden: PackedByteArray = PackedByteArray()
+var _bins: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
 ## Guarda as plantas do conteúdo de um pedaço que caem em area (lê os dados do pedaço, não o
@@ -76,12 +79,15 @@ func burn_near(ground: BlastGround, world_point: Vector3, fire_cell: float) -> v
 		@warning_ignore("integer_division")
 		var bin: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
 
-		_burn_entries(ground, _bins.get(bin, []))
+		if _bins.has(bin):
+			_burn_entries(ground, _bins[bin])
 
 
 ## Todas as plantas de volta como estão de verdade.
 func restore() -> void:
 	_content.remnants.settle(_area, func(_point: Vector3) -> float: return 0.0)
+
+	_hidden.fill(0)
 
 	for entry in _groups.size():
 		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
@@ -122,10 +128,14 @@ func _add_entry(
 ) -> void:
 	var bin: Vector2i = _bin_of(Vector3(spot.x, 0.0, spot.y))
 
-	if not _bins.has(bin):
-		_bins[bin] = []
+	if burns and not _bins.has(bin):
+		_bins[bin] = PackedInt32Array()
 
-	_bins[bin].append(_groups.size())
+	if burns:
+		_bins[bin].append(_groups.size())
+
+	_spots.append(Vector3(spot.x, 0.0, spot.y))
+	_hidden.append(0)
 	_groups.append(group)
 	_keys.append(key)
 	_instance_indices.append(instance_index)
@@ -133,18 +143,18 @@ func _add_entry(
 	_resting_heights.append(_content.chunk().height_at(spot.x, spot.y))
 
 
-func _burn_entries(ground: BlastGround, entries: Array) -> void:
-	for entry: int in entries:
-		var placed: Transform3D
+func _burn_entries(ground: BlastGround, entries: PackedInt32Array) -> void:
+	for entry in entries:
+		if _hidden[entry] == 0 and ground.burn_at(_spots[entry]) > HIDDEN_BURN:
+			_hide(entry)
 
-		if not _burns[entry] or ground.burn_at(spot_of(entry)) <= HIDDEN_BURN:
-			continue
 
-		placed = _placed_of(entry)
+func _hide(entry: int) -> void:
+	var placed: Transform3D = _placed_of(entry)
 
-		if placed.basis != HIDDEN_BASIS:
-			placed.basis = HIDDEN_BASIS
-			_content.place(_groups[entry], _instance_indices[entry], placed)
+	placed.basis = HIDDEN_BASIS
+	_hidden[entry] = 1
+	_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
 ## A planta é guardada nas coordenadas do pedaço; a altura (y) já é a do mundo e o pedaço fica no
@@ -153,7 +163,9 @@ func _conform_entry(ground: BlastGround, entry: int) -> void:
 	var placed: Transform3D = _base_of(entry)
 	var world: Vector3 = _chunk_origin + placed.origin
 
-	if _burns[entry] and ground.burn_at(world) > HIDDEN_BURN:
+	_hidden[entry] = int(_burns[entry] and ground.burn_at(world) > HIDDEN_BURN)
+
+	if _hidden[entry] == 1:
 		placed.basis = HIDDEN_BASIS
 	else:
 		placed.origin.y += ground.height_at(world) - _resting_heights[entry]
