@@ -53,7 +53,7 @@ func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 
 	_breakables.take_world_impact(_blast_at(Vector3(0.1, 0.0, 0.0), ALMOST_STRONG), _spell)
 	assert_true(_breakables._jobs._held_for.has(sweep.task))
-	assert_eq(_breakables._foreseen.size(), 0)
+	assert_true(_breakables._foresight.is_empty())
 
 
 func test_a_bolt_during_the_charge_leaves_the_forecast_alone() -> void:
@@ -75,7 +75,7 @@ func test_a_blast_somewhere_else_is_swept_again() -> void:
 	_breakables.take_world_impact(_blast_at(Vector3(5.0, 0.0, 0.0)), _spell)
 
 	assert_false(_breakables._jobs._held_for.has(sweep.task))
-	assert_eq(_breakables._foreseen.size(), 0, "a previsão errada é largada")
+	assert_true(_breakables._foresight.is_empty(), "a previsão errada é largada")
 
 
 func test_what_broke_after_the_forecast_stays_broken() -> void:
@@ -159,7 +159,7 @@ func test_the_world_keeps_the_forecast_of_now_and_of_the_next_circle() -> void:
 	assert_false(_sweeps().has(first))
 
 	_breakables.take_world_impact(_blast_at(Vector3.ZERO, 1200.0), _spell)
-	assert_eq(_breakables._foreseen.size(), 0, "a usada e a que sobrou")
+	assert_true(_breakables._foresight.is_empty(), "a usada e a que sobrou")
 
 
 ## Anda a carga até seconds, com a previsão olhando no meio do caminho.
@@ -173,7 +173,7 @@ func _charge_to(seconds: float) -> void:
 
 
 func _sweeps() -> Array:
-	return _breakables._foreseen.get(_spell.get_instance_id(), [])
+	return _breakables._foresight.foreseen_by(_spell.get_instance_id())
 
 
 func _blast_at(spot: Vector3, energy: float = STRONG) -> Impact:

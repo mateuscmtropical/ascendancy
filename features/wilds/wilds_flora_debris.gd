@@ -95,6 +95,13 @@ func keep_burning(
 	fire.tree_exited.connect(func() -> void: _tree_fires -= 1)
 
 
+## As árvores em chamas presas a parent que o golpe evaporou apagam com ele.
+func put_out(hit: WildsFloraHit, parent: Node3D) -> void:
+	for node in parent.get_children():
+		if node is WildsTreeFire and hit.vaporizes(node.global_position):
+			node.queue_free()
+
+
 ## A fruta da árvore ou moita que quebrou cai solta em volta da copa; no fogo queima com ela.
 func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
 	var fruit_mesh: Mesh = WildsFloraBreaker.fruit(kind)
