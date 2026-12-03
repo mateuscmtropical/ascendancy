@@ -82,6 +82,35 @@ func test_the_blast_brings_the_plant_index_of_each_chunk_ready() -> void:
 			assert_has(_breakables._index_by_chunk[coords].plants_near(chunk.area()), plant)
 
 
+## O chão de cratera move a planta desenhada e não a de verdade: a deitada fica no chão movido.
+func test_a_plant_on_moved_ground_is_laid_on_it() -> void:
+	var view: WildsChunkView = (
+		_streamer.views_in(Rect2(_spawn.x + 60.0, _spawn.z, 0.0, 0.0).grow(1.0))[0]
+	)
+	var shift: Vector3 = Vector3.DOWN * 0.5
+	var laid: int = 0
+
+	for key: int in view.chunk.flora:
+		_move_drawn(view.content(), key, shift)
+
+	_breakables.take_world_impact(_blast_at(Vector3(200.0, 0.0, 0.0)), _spell)
+	_breakables.flush_jobs()
+
+	for plant: Vector2i in _breakables.damage_of(view.chunk.coords):
+		var base: Transform3D = view.content().base_transform(plant.x, plant.y)
+		var group: MultiMeshInstance3D = view.content().groups_of(plant.x)[0]
+
+		if base.basis != WildsChunkContent.NOTHING.basis:
+			laid += 1
+			assert_almost_eq(
+				view.content().placed_transform(group, plant.y).origin,
+				base.origin + shift,
+				Vector3.ONE * 0.001
+			)
+
+	assert_gt(laid, 3)
+
+
 func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
 	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
 	var starts: Array[Vector2] = []
@@ -239,6 +268,14 @@ func _make_stale(jobs: FrameJobs) -> void:
 	for job in jobs._jobs.slice(jobs._next):
 		if job.get_method() == &"_sweep_away":
 			(job.get_bound_arguments()[0] as WildsSweptGroup).before = PackedFloat32Array([0.0])
+
+
+func _move_drawn(content: WildsChunkContent, key: int, shift: Vector3) -> void:
+	var count: int = content.chunk().flora[key].size() / WildsChunk.TRANSFORM_FLOATS
+
+	for group: MultiMeshInstance3D in content.groups_of(key):
+		for index in count:
+			content.place(group, index, content.base_transform(key, index).translated(shift))
 
 
 func _count_damage(damage: WildsBreakables.Damage) -> int:
