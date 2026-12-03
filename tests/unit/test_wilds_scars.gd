@@ -61,7 +61,7 @@ func test_a_blast_opens_a_scar_whose_edge_matches_the_chunk_ground() -> void:
 
 
 func test_cutouts_follow_the_live_scars() -> void:
-	var material: ShaderMaterial = WildsScars.GROUND_MATERIAL
+	var material: ShaderMaterial = WildsGroundCutouts.GROUND_MATERIAL
 	var scar: WildsScar = _blast_at(_spawn)
 	var cutout: Vector4 = _scars.cutouts()[0]
 
