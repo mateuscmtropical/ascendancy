@@ -229,7 +229,7 @@ func test_a_blast_breaks_from_its_center_outward() -> void:
 	var rings: Array[int] = []
 	var steps_back: int = 0
 
-	_breakables._queue_hit(hit, blast.radius)
+	_breakables._queue(_breakables._sweep(hit, _breakables._contents_near(hit)))
 
 	while _breakables._jobs._jobs[_breakables._jobs._next].get_method() != &"_hit_standing":
 		_breakables._jobs.run(0)
@@ -373,10 +373,10 @@ func _first_in(view: WildsChunkView, sort: WildsFloraBreaker.Sort, accepts: Call
 ## Anel da primeira planta de uma tarefa de _hit_plants.
 func _ring_of_job(job: Callable, hit: WildsFloraHit) -> int:
 	var arguments: Array = job.get_bound_arguments()
-	var view: WildsChunkView = arguments[0]
+	var content: WildsChunkContent = arguments[0]
 	var index: int = arguments[2]
 	var foot: Vector3 = (
-		view.chunk.origin() + view.content().base_transform(arguments[1], index).origin
+		content.chunk().origin() + content.base_transform(arguments[1], index).origin
 	)
 
 	return hit.ring_of(Vector2(foot.x, foot.z))
@@ -472,6 +472,4 @@ func _plant_count(chunk: WildsChunk) -> int:
 
 
 func _is_standing_job(job: Callable) -> bool:
-	var kind: WildsFlora.Kind = WildsFlora.kind_of(job.get_bound_arguments()[1])
-
-	return WildsFloraBreaker.sort_of(kind) != WildsFloraBreaker.Sort.LOW
+	return job.get_method() == &"_hit_standing"

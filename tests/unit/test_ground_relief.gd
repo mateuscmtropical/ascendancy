@@ -69,6 +69,31 @@ func test_adopted_fire_keeps_burning_and_the_old_one_goes_out() -> void:
 	assert_true(new_fire.is_burning_at(Vector3(0.2, 0.0, 0.2)))
 
 
+func test_a_big_adopted_fire_is_lit_a_few_cells_at_a_time() -> void:
+	var old: BlastGround = _ground_on_slope(Vector3.ZERO)
+	var old_fire: FireGrid = FireGrid.new()
+	var new_fire: FireGrid = FireGrid.new()
+	var burning: int
+
+	old_fire.ground = old
+	new_fire.ground = _ground_on_slope(Vector3.ZERO)
+	add_child_autoqfree(old_fire)
+	add_child_autoqfree(new_fire)
+	old_fire.ignite(Vector3.ZERO, 4.0)
+	old_fire.advance(0.01)
+	burning = old_fire.burning_cell_count()
+	new_fire.adopt_fire(old_fire)
+
+	assert_gt(burning, FireGrid.KINDLE_PER_STEP)
+	assert_lte(new_fire._burning.size(), FireGrid.KINDLE_PER_STEP, "o resto fica para depois")
+
+	for step in 5:
+		new_fire.advance(0.0)
+
+	assert_gt(new_fire._burning.size(), FireGrid.KINDLE_PER_STEP, "todas acabam acesas")
+	assert_true(new_fire._adopted.is_empty())
+
+
 func test_fire_stays_off_ground_without_fuel() -> void:
 	var ground: BlastGround = _ground_on_slope(Vector3.ZERO)
 	var fire: FireGrid = FireGrid.new()

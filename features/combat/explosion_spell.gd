@@ -36,6 +36,10 @@ const HUSH_SECONDS: float = 0.4
 ## pouco além dela.
 const IMPACT_SHARE: float = 1.3
 ## Altura do centro da explosão acima do chão.
+## Com a mira e a força paradas por este tempo, o mundo já vai fazendo as contas do estouro
+## (Destruction.foresee); mexendo mais que FORESEE_SLACK metros, recomeça.
+const FORESEE_REST_SECONDS: float = 0.2
+const FORESEE_SLACK: float = 0.2
 const BLAST_HEIGHT: float = 0.6
 ## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
 const CRATER_SHARE: float = BlastZones.VAPOR_SHARE
@@ -89,6 +93,9 @@ var charge_seconds: float = 0.0
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _effect: ExplosionEffect
+## O estouro se soltasse agora, e há quanto tempo ele é o mesmo.
+var _expected: Impact
+var _rested_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -104,6 +111,7 @@ func _physics_process(delta: float) -> void:
 		charge_seconds += delta
 		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
 		_effect.global_position = aim_point()
+		_foresee(delta)
 
 
 ## Energia da magia depois de carregar seconds (cresce até a carga cheia).
@@ -150,6 +158,7 @@ func begin_charge() -> void:
 
 	is_charging = true
 	charge_seconds = 0.0
+	_expected = null
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
 	_effect.global_position = aim_point()
@@ -234,12 +243,29 @@ func aim_point() -> Vector3:
 	return ground if ground.is_finite() else spot
 
 
+static func _impact_at(target: Vector3, energy: float) -> Impact:
+	return Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius_for(energy), energy)
+
+
+func _foresee(delta: float) -> void:
+	var impact: Impact = _impact_at(_effect.global_position, energy_for(charge_seconds))
+	var rested_before: float = _rested_seconds
+
+	if _expected == null or not impact.is_like(_expected, FORESEE_SLACK):
+		_expected = impact
+		_rested_seconds = 0.0
+
+		return
+
+	_rested_seconds += delta
+
+	if rested_before < FORESEE_REST_SECONDS and _rested_seconds >= FORESEE_REST_SECONDS:
+		Destruction.foresee(_expected, self)
+
+
 func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
-	var radius: float = radius_for(energy)
 	var fireball: float = ExplosionEffect.blast_radius_of(energy)
-	var impact: Impact = Impact.new(
-		target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, energy
-	)
+	var impact: Impact = _impact_at(target, energy)
 	var caster_distance: float = (
 		Vector2(global_position.x - target.x, global_position.z - target.z).length()
 	)
