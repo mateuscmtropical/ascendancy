@@ -269,7 +269,8 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
 	_print_worst_frames(frame_samples)
 	print("BENCH play timeline ", _timeline)
-	_print_seconds(gpu_samples)
+	_print_seconds(gpu_samples, "gpu")
+	_print_seconds(cpu_samples, "draw_cpu")
 	_print_wreckage()
 
 	if _arguments.has("--passes"):
@@ -471,7 +472,7 @@ func _frame_note(frame_ms: float, gpu_ms: float, elapsed: float) -> String:
 
 
 ## GPU de cada segundo (ms, mediana): com o fps dele separa GPU lenta de script lento.
-func _print_seconds(gpu_samples: PackedFloat64Array) -> void:
+func _print_seconds(gpu_samples: PackedFloat64Array, label: String) -> void:
 	var medians: PackedStringArray = []
 	var first: int = 0
 
@@ -479,7 +480,7 @@ func _print_seconds(gpu_samples: PackedFloat64Array) -> void:
 		medians.append("%.1f" % _median(gpu_samples.slice(first, first + maxi(frames, 1))))
 		first += frames
 
-	print("BENCH play timeline_gpu_ms [%s]" % ", ".join(medians))
+	print("BENCH play timeline_%s_ms [%s]" % [label, ", ".join(medians)])
 
 
 func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:

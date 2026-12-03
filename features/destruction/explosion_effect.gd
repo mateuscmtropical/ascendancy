@@ -180,10 +180,16 @@ func play_blast(energy: float) -> void:
 	_embers.speed_scale = 1.0 / pace
 	_embers.restart()
 
-	_flash_white(strength)
+	if not OS.get_environment("SEM") == "clarao":
+		_flash_white(strength)
 	_fade_strike()
 	_fade_strike_ring()
-	_mushroom.play(strength)
+	if not OS.get_environment("SEM") == "cogumelo":
+		_mushroom.play(strength)
+	if OS.get_environment("SEM") == "vento":
+		get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
+		return
+
 	add_child(
 		BlastWind.new(
 			global_position,

@@ -393,7 +393,7 @@ func _scar_grounds(target: Vector3, fireball: float) -> void:
 	var crater: Vector2 = Vector2(fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
 	var tree: SceneTree = get_tree()
 
-	for ground in tree.get_nodes_in_group(&"blast_ground"):
+	for ground in tree.get_nodes_in_group(&"blast_ground") if not OS.get_environment("SEM") == "cratera" else []:
 		ground.keep_clear_of = self
 		ground.keep_clear_radius = CASTER_SAFE_RADIUS
 
@@ -405,7 +405,7 @@ func _scar_grounds(target: Vector3, fireball: float) -> void:
 
 		Destruction.release_unsupported(target, crater.x * BlastGround.RIM_REACH, self)
 
-	for fire in tree.get_nodes_in_group(&"fire_grid"):
+	for fire in tree.get_nodes_in_group(&"fire_grid") if not OS.get_environment("SEM") == "fogo" else []:
 		await tree.process_frame
 		_ignite_grid(fire, target, fireball)
 

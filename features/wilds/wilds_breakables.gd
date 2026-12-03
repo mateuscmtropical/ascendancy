@@ -96,6 +96,9 @@ func _process(_delta: float) -> void:
 
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
+	if context is ExplosionSpell and OS.get_environment("SEM") == "plantas":
+		return
+
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var contents: Array[WildsChunkContent] = _contents_near(hit)
 	var sweep: WildsFloraSweep = _foresight.take(hit, contents, _id_of(context))
@@ -321,8 +324,9 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 		return
 
 	_set_damage(content, key, index, Damage.GONE if is_uprooted else Damage.STUMP)
-	_debris.throw_tree(placed, kind, hit)
-	_debris.drop_fruit(placed, kind, hit)
+	if not (hit.has_zones() and OS.get_environment("SEM") == "pecas"):
+		_debris.throw_tree(placed, kind, hit)
+		_debris.drop_fruit(placed, kind, hit)
 
 
 ## Uma thread parte a árvore no plano da lâmina; a fila espera por ela.

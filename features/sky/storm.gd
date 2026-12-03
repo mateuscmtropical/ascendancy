@@ -129,6 +129,9 @@ func restore() -> void:
 
 ## O tempo fecha com a carga da explosão, segue fechado depois do estouro e abre devagar.
 func listen_to(spell: ExplosionSpell) -> void:
+	if OS.get_environment("SEM") == "tempestade":
+		return
+
 	_spell = spell
 	spell.charge_started.connect(_wake)
 	spell.blasted.connect(_on_blasted)
