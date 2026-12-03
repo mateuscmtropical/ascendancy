@@ -82,7 +82,7 @@ func _rider(spot: Vector3) -> Node3D:
 ## Debaixo de uma cratera enorme a grade é larga (uma amostra a cada 2 m): quem anda nela tem de
 ## pisar na altura que se vê.
 func test_a_wide_grid_collides_where_it_is_drawn() -> void:
-	var wide: BlastGround = _wide_ground()
+	var wide: WildsScarGround = _wide_ground()
 	var space: PhysicsDirectSpaceState3D = wide.get_world_3d().direct_space_state
 	var spots: Array[Vector3] = [Vector3(500, 0, 0), Vector3(520, 0, 8), Vector3(470, 0, -32)]
 
@@ -119,7 +119,7 @@ func test_a_wide_grid_keeps_the_crater_of_a_fine_one() -> void:
 
 
 func _wide_ground() -> WildsScarGround:
-	var wide: WildsScarGround = BlastGround.new()
+	var wide: WildsScarGround = WildsScarGround.new()
 
 	wide.size = 160.0
 	wide.vertices_per_meter = 0.5

@@ -43,7 +43,7 @@ func test_each_closed_circle_makes_the_blast_stronger_and_the_gaps_do_not() -> v
 
 ## O cálculo adiantado da explosão (ExplosionSpell._foresee) só serve com o alvo parado.
 func test_the_target_rests_while_a_circle_is_drawn_and_arrives_before_it_closes() -> void:
-	for index in range(1, ChargeCircles.COUNT):
+	for index in range(1, ChargeCircles.AIM_CIRCLES):
 		var opens: float = ChargeCircles.closes_at(index - 1)
 		var closes: float = ChargeCircles.closes_at(index)
 
@@ -51,8 +51,16 @@ func test_the_target_rests_while_a_circle_is_drawn_and_arrives_before_it_closes(
 			ChargeCircles.reach_after(opens + ChargeCircles.NEXT_SECONDS * 0.6),
 			ChargeCircles.reach_after(opens + 0.01)
 		)
+		assert_gt(ChargeCircles.reach_after(closes), ChargeCircles.reach_after(opens))
 		assert_almost_eq(
-			ChargeCircles.reach_after(closes - 0.001), ChargeCircles.strength_of(index + 1), 0.001
+			ChargeCircles.reach_after(closes - 0.001), ChargeCircles.reach_after(closes), 0.001
+		)
+
+	for index in range(ChargeCircles.AIM_CIRCLES - 1, ChargeCircles.COUNT):
+		assert_eq(
+			ChargeCircles.reach_after(ChargeCircles.closes_at(index)),
+			1.0,
+			"the aim locks where the full blast falls"
 		)
 
 
@@ -91,6 +99,15 @@ func test_a_circle_flashes_when_it_closes() -> void:
 	)
 
 
+func test_the_circles_below_flash_together_when_the_aim_locks() -> void:
+	var locks_at: float = ChargeCircles.closes_at(ChargeCircles.AIM_CIRCLES - 1)
+
+	for index in ChargeCircles.AIM_CIRCLES:
+		assert_eq(MagicCircleStack.seal_flare(locks_at, index), MagicCircleStack.SEAL_FLARE)
+
+	assert_eq(MagicCircleStack.seal_flare(locks_at, ChargeCircles.AIM_CIRCLES), 0.0)
+
+
 func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:
 	var spell: ExplosionSpell = ExplosionSpell.new()
 	var pitches: Array[float] = []
@@ -99,6 +116,8 @@ func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:
 	add_child_autofree(spell)
 	spell.begin_charge()
 	spell.set_physics_process(false)
+	# A trava da mira tem o sino dela.
+	spell.locked_target = Vector3.ZERO
 
 	for index in ChargeCircles.COUNT:
 		spell.charge_seconds = ChargeCircles.closes_at(index)

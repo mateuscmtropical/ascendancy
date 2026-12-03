@@ -2,15 +2,16 @@ class_name ExplosionSpell
 extends Node3D
 ## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
 ## sobe e os círculos de runas (ChargeCircles) se desenham um sobre o outro no alvo, à frente do
-## corpo. Soltar dispara: o zumbido corta, um
-## instante de silêncio (ExplosionHearing), o estrondo grave e um Impact grande no alvo. Energia,
-## raio, volume e grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e
-## queima, e o fogo (grupo `fire_grid`) pega onde houver um.
+## corpo, que no quinto trava no lugar. Soltar dispara: o zumbido corta, um instante de silêncio
+## (ExplosionHearing), o estrondo grave e um Impact grande no alvo. Energia, raio, volume e grave
+## crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo (grupo
+## `fire_grid`) pega onde houver um.
 
 signal blasted(impact: Impact)
 ## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
 ## anima o corpo (SpellCaster) ouve os três.
 signal charge_started
+signal aim_locked
 signal released(energy: float)
 signal fizzled
 
@@ -81,6 +82,10 @@ const SEAL_SOUND: AudioStream = preload("res://art/audio/circle_sealed.wav")
 const SEAL_PITCH_STEP: float = 1.0595
 const SEAL_QUIET_DB: float = -10.0
 const SEAL_LOUD_DB: float = 2.0
+## A mira travou: o mesmo sino, grave, no lugar do alvo.
+const LOCK_PITCH: float = 0.5
+const LOCK_DB: float = 4.0
+const LOCK_UNIT_SIZE: float = 60.0
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
@@ -92,6 +97,8 @@ const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_
 
 var is_charging: bool = false
 var charge_seconds: float = 0.0
+## Onde a explosão vai cair depois que a mira travou (ChargeCircles.AIM_CIRCLES); Vector3.INF antes.
+var locked_target: Vector3 = Vector3.INF
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
@@ -111,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	if is_charging:
 		charge_seconds += delta
 		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
-		_effect.global_position = aim_point()
+		_effect.global_position = _target_after(charge_seconds)
 		_seal_circles()
 		_foresee(delta)
 
@@ -161,6 +168,7 @@ func begin_charge() -> void:
 	is_charging = true
 	charge_seconds = 0.0
 	_closed_circles = 0
+	locked_target = Vector3.INF
 	_forecast = BlastForecast.new()
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
@@ -173,7 +181,7 @@ func begin_charge() -> void:
 
 ## Solta a carga: curta demais apaga; senão o raio de lava cai no alvo e dispara a explosão.
 func release() -> void:
-	var target: Vector3 = aim_point()
+	var target: Vector3 = _target_after(charge_seconds)
 	var energy: float = energy_for(charge_seconds)
 	var effect: ExplosionEffect = _effect
 
@@ -224,6 +232,21 @@ func _seal_circles() -> void:
 	bell.pitch_scale = pow(SEAL_PITCH_STEP, closed - 1)
 	bell.volume_db = lerpf(SEAL_QUIET_DB, SEAL_LOUD_DB, ChargeCircles.strength_of(closed))
 
+	if closed >= ChargeCircles.AIM_CIRCLES and not locked_target.is_finite():
+		_lock_aim()
+
+
+## Daqui em diante a câmera olha em volta à vontade e o alvo não sai do lugar.
+func _lock_aim() -> void:
+	var thud: AudioStreamPlayer3D
+
+	locked_target = _effect.global_position
+	thud = Destruction.play_sound_at(SEAL_SOUND, locked_target, MIN_ENERGY, self)
+	thud.pitch_scale = LOCK_PITCH
+	thud.volume_db = LOCK_DB
+	thud.unit_size = LOCK_UNIT_SIZE
+	aim_locked.emit()
+
 
 ## Distância mais perto do alvo com essa força (0 a 1).
 static func nearest_for(ratio: float) -> float:
@@ -260,6 +283,14 @@ func aim_point(strength: float = ChargeCircles.reach_after(charge_seconds)) -> V
 	return ground if ground.is_finite() else spot
 
 
+## Onde a explosão cai soltando com seconds de carga: onde travou ou, antes, onde a mira está.
+func _target_after(seconds: float) -> Vector3:
+	if locked_target.is_finite():
+		return locked_target
+
+	return aim_point(ChargeCircles.reach_after(seconds))
+
+
 static func _impact_at(target: Vector3, energy: float) -> Impact:
 	return Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius_for(energy), energy)
 
@@ -267,9 +298,8 @@ static func _impact_at(target: Vector3, energy: float) -> Impact:
 func _foresee(delta: float) -> void:
 	var target: Vector3 = _effect.global_position
 	var next_close: float = ChargeCircles.closes_at(ChargeCircles.closed_after(charge_seconds))
-	var next_target: Vector3 = aim_point(ChargeCircles.reach_after(next_close))
 	var now: Impact = _impact_at(target, energy_for(charge_seconds))
-	var next: Impact = _impact_at(next_target, energy_for(next_close))
+	var next: Impact = _impact_at(_target_after(next_close), energy_for(next_close))
 
 	for impact in _forecast.watch(now, next, global_position.distance_to(target), delta):
 		Destruction.foresee(impact, self)

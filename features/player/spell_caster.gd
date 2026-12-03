@@ -85,6 +85,7 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
+	explosion_spell.aim_locked.connect(_on_aim_locked)
 	explosion_spell.blasted.connect(_on_explosion_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
@@ -121,14 +122,20 @@ func aim_offset() -> Vector2:
 	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
 
 
-## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão.
-func aim_at(point: Vector3) -> void:
+## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão. Devolve para onde o corpo
+## vira: ele, ou o alvo da explosão que já travou.
+func aim_at(point: Vector3) -> Vector3:
 	cleave_spell.aim_at(point)
 
 	if camera != null and cleave_spell.is_charging and cleave_spell.stroke.is_drawn():
 		cleave_spell.sight = camera.sight_of(cleave_spell.stroke.ends())
 
 	fireball_spell.aim_at(point)
+
+	if _gesture == EXPLOSION_GESTURE and explosion_spell.locked_target.is_finite():
+		return explosion_spell.locked_target
+
+	return point
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
@@ -181,6 +188,12 @@ func _strike() -> void:
 
 	if camera != null:
 		camera.kick(strength)
+
+
+## A mira da explosão travou: quem joga sente, mesmo com o alvo atrás das árvores.
+func _on_aim_locked() -> void:
+	if camera != null:
+		camera.kick(WEAKEST_KICK)
 
 
 func _on_explosion_blasted(impact: Impact) -> void:

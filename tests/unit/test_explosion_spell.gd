@@ -95,6 +95,34 @@ func test_a_fuller_charge_pushes_the_target_farther() -> void:
 	)
 
 
+## Com a mira livre até o fim o jogo não sabia onde a explosão ia cair e não adiantava as contas.
+func test_the_aim_locks_at_the_fifth_circle_until_the_next_charge() -> void:
+	var spell: ExplosionSpell = _spell()
+	var lock_at: float = ChargeCircles.closes_at(ChargeCircles.AIM_CIRCLES - 1)
+	var locked: Vector3
+
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = lock_at - 0.5
+	await wait_physics_frames(3)
+	assert_false(spell.locked_target.is_finite(), "still free")
+
+	spell.aim_from.rotate_y(0.3)
+	spell.charge_seconds = lock_at
+	await wait_physics_frames(3)
+	locked = spell.locked_target
+	assert_true(locked.is_finite())
+	assert_almost_eq(locked, spell.aim_point(), Vector3.ONE * 0.01, "where the caster last aimed")
+
+	spell.aim_from.rotate_y(1.0)
+	await wait_physics_frames(3)
+	assert_eq(spell._effect.global_position, locked, "the look no longer moves it")
+	spell.cancel()
+	spell.begin_charge()
+	assert_false(spell.locked_target.is_finite(), "the next charge aims again")
+	spell.cancel()
+
+
 func test_a_tap_fizzles_without_a_blast() -> void:
 	var spell: ExplosionSpell = _spell()
 	var blasts: Array[Impact] = []

@@ -46,7 +46,8 @@ const BOLTS_PER_GAP: int = 2
 const BOLT_WIDTH: float = 0.5
 const BOLT_RIM_SHARE: float = 0.82
 const FLARE_SECONDS: float = 0.1
-## O círculo clareia quando fecha, até SEAL_FLARE do clarão do disparo, e volta em SEAL_SECONDS.
+## O círculo clareia quando fecha, até SEAL_FLARE do clarão do disparo, e volta em SEAL_SECONDS; no
+## que trava a mira (ChargeCircles.AIM_CIRCLES) os de baixo clareiam junto.
 const SEAL_FLARE: float = 0.7
 const SEAL_SECONDS: float = 0.6
 const FADE_SECONDS: float = 1.1
@@ -132,7 +133,10 @@ static func beacon_for(ratio: float, index: int) -> float:
 
 ## Quanto o círculo index ainda está claro de ter fechado, depois de seconds de carga.
 static func seal_flare(seconds: float, index: int) -> float:
-	var since: float = seconds - ChargeCircles.closes_at(index)
+	var lock: int = ChargeCircles.AIM_CIRCLES - 1
+	var is_lock_past: bool = seconds >= ChargeCircles.closes_at(lock)
+	var flashes_at: int = lock if index < lock and is_lock_past else index
+	var since: float = seconds - ChargeCircles.closes_at(flashes_at)
 
 	return SEAL_FLARE * clampf(1.0 - since / SEAL_SECONDS, 0.0, 1.0) if since >= 0.0 else 0.0
 

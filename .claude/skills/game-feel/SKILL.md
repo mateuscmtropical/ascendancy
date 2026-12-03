@@ -79,6 +79,15 @@ Para cada ação do jogador, anotar:
 - Campo denso (muito fogo, muita poeira) = um sistema feito para isso, não dezenas de cópias do efeito inteiro.
 - Efeito preso ao corpo (mão em chamas): prender no osso e conferir unidade e deslocamento antes de ajustar.
 
+## Carga longa (magia que se segura por muitos segundos)
+Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), relógio único que quem desenha, dá energia e compõe o som seguem.
+- **Em degraus, não em rampa.** Cada degrau fecha com sino (meio tom acima do anterior), clarão de 0,6 s e mais força; o meio do degrau não conta. Quem joga sabe sempre o que ganhou.
+- **Cada degrau significa algo**: uma força da física, desenho e cor próprios, reutilizável por outra magia (`MagicCircles`).
+- Soltar antes do primeiro degrau apaga a magia; o último é o máximo e se segura à vontade.
+- **A mira trava no meio da carga** (5º círculo, ~10 s) com os círculos já fechados acendendo juntos, coice leve de câmera e sino grave (decal no chão não serve: o clarão gruda nas copas). Câmera continua livre. Dá peso à decisão e deixa a máquina adiantar as contas do resto (skill `performance`).
+- O alvo anda em passos, parado quase o degrau inteiro: andando sem parar cansa a vista e joga a previsão fora.
+- O mundo responde junto: som, clima e cor sobem com a carga.
+
 ## Animação com peso
 - Pouso e contato com o chão amortecem (joelho dobra e volta); corpo pairando no ar balança um pouco para cima e para baixo.
 - Soco e golpe de força: rápido e explosivo, o tronco gira junto com o membro que bate.
