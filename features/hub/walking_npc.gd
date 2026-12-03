@@ -112,6 +112,14 @@ func _ready() -> void:
 	_navigation_agent.velocity_computed.connect(_move_with_safe_velocity)
 
 
+## Parado longe de todos (DistantRest), o desvio da navegação ainda o moveria.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED and is_node_ready():
+		_navigation_agent.avoidance_enabled = false
+	elif what == NOTIFICATION_ENABLED and is_node_ready():
+		_navigation_agent.avoidance_enabled = is_physics_processing()
+
+
 func _process(_delta: float) -> void:
 	var animation_seconds: float = _model.animation_seconds()
 	var is_my_turn: bool = is_talk_turn(animation_seconds, talk_turn_seconds, talks_first)

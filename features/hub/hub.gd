@@ -75,6 +75,7 @@ func _ready() -> void:
 
 	_open_wilds()
 	_open_chimneys()
+	_let_the_distant_rest()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -160,6 +161,14 @@ func set_time_of_day(day_time: float) -> void:
 
 func start_meteor_shower() -> void:
 	_day_night.start_meteor_shower()
+
+
+func _let_the_distant_rest() -> void:
+	var rest: DistantRest = DistantRest.new()
+
+	rest.name = "DistantRest"
+	rest.groups = [$Townsfolk, $FarmAnimals, $FarmMachines, $Carriages]
+	add_child(rest)
 
 
 func _open_wilds() -> void:
