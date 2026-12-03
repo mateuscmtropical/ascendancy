@@ -3,7 +3,8 @@ extends Node3D
 ## Tempestade: o tempo fecha (gather), chove forte com vento, raio e trovão, e abre de novo (clear).
 ## Serve para o clima de qualquer andar e para a magia de explosão (listen_to), que fecha o tempo
 ## enquanto carrega. Escurece o dia pelo DayNightCycle, fecha as nuvens pelos globais `storm_amount`
-## e `storm_flash` (sky.gdshader) e leva junto da câmera a chuva (RainFall) e os raios (StormBolts).
+## e `storm_flash` (sky.gdshader) e leva junto da câmera a chuva (RainFall), o granizo
+## (HailFall) e os raios (StormBolts).
 ## Com o céu aberto nada disso roda.
 ## Os sons tocam em Efeitos, não em Ambiente: o ambiente some na carga da explosão, e é justo aí que
 ## o temporal tem de ser ouvido; o silêncio antes do estrondo e o abafado valem para ele também.
@@ -14,11 +15,17 @@ const GATHER_SECONDS: float = 2.2
 const CLEAR_SECONDS: float = 18.0
 ## Depois do estouro cheio o temporal ainda cai inteiro por este tempo.
 const HOLD_SECONDS: float = 14.0
-## Com as nuvens fechadas até aqui começa a chover e, depois, a relampejar.
+## O temporal em degraus, pelo quanto as nuvens fecharam: chove, relampeja dentro das nuvens, o raio
+## cai no chão e, no limite, granizo.
 const RAIN_FROM: float = 0.3
-const BOLTS_FROM: float = 0.45
+const FLASHES_FROM: float = 0.36
+const BOLTS_FROM: float = 0.58
+const HAIL_FROM: float = 0.8
 const BOLT_GAP_SECONDS: Vector2 = Vector2(0.3, 1.5)
 const FLASH_SECONDS: float = 0.5
+## Clarão dentro das nuvens: a que distância, e quão mais fraco que o do raio que cai.
+const CLOUD_FLASH_METERS: Vector2 = Vector2(400.0, 1400.0)
+const CLOUD_FLASH_STRENGTH: float = 0.6
 ## Som do raio: estala até NEAR_THUNDER metros; mais longe só o ronco, atrasado pela distância.
 const SOUND_SPEED: float = 340.0
 const NEAR_THUNDER: float = 320.0
@@ -30,11 +37,13 @@ const ROOF_FADE_PER_SECOND: float = 4.0
 const SILENT_DB: float = -60.0
 const RAIN_DB: float = -8.0
 const WIND_DB: float = -13.0
+const HAIL_DB: float = -9.0
 ## Debaixo de um teto a chuva cai só lá fora e chega abafada.
 const UNDER_ROOF_DB: float = -10.0
 const SOUND_BUS: StringName = &"Effects"
 const RAIN_SOUND: AudioStream = preload("res://art/audio/storm/rain_loop.ogg")
 const WIND_SOUND: AudioStream = preload("res://art/audio/storm/storm_wind_loop.ogg")
+const HAIL_SOUND: AudioStream = preload("res://art/audio/storm/hail_loop.ogg")
 const NEAR_THUNDER_SOUND: AudioStream = preload("res://art/audio/storm/thunder_near.tres")
 const FAR_THUNDER_SOUND: AudioStream = preload("res://art/audio/storm/thunder_far.tres")
 
@@ -56,19 +65,24 @@ var _is_under_roof: bool = false
 var _openness: float = 1.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _rain: RainFall = RainFall.new()
+var _hail: HailFall = HailFall.new()
 var _bolts: StormBolts = StormBolts.new()
 var _rain_player: AudioStreamPlayer = AudioStreamPlayer.new()
 var _wind_player: AudioStreamPlayer = AudioStreamPlayer.new()
+var _hail_player: AudioStreamPlayer = AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
 	_rain.name = "Rain"
 	add_child(_rain)
+	_hail.name = "Hail"
+	add_child(_hail)
 	_bolts.name = "Bolts"
 	add_child(_bolts)
 	_add_loop(_rain_player, RAIN_SOUND)
 	_add_loop(_wind_player, WIND_SOUND)
+	_add_loop(_hail_player, HAIL_SOUND)
 	_rest()
 
 
@@ -82,6 +96,7 @@ func _process(delta: float) -> void:
 	if camera != null:
 		_shelter(camera, delta)
 		_rain.fall(rain_share(amount) * _openness)
+		_hail.fall(hail_share(amount) * _openness)
 		_count_down_bolt(camera, delta)
 
 	_fade_loops()
@@ -138,6 +153,10 @@ static func rain_share(storm: float) -> float:
 	return smoothstep(RAIN_FROM, 1.0, storm)
 
 
+static func hail_share(storm: float) -> float:
+	return smoothstep(HAIL_FROM, 1.0, storm)
+
+
 ## Segundos entre o clarão de um raio a distance metros e o trovão dele.
 static func thunder_delay(distance: float) -> float:
 	return distance / SOUND_SPEED
@@ -154,13 +173,16 @@ func _wake() -> void:
 	_bolt_wait = BOLT_GAP_SECONDS.x
 	_rain_player.play()
 	_wind_player.play()
+	_hail_player.play()
 	set_process(true)
 
 
 func _rest() -> void:
 	_rain_player.stop()
 	_wind_player.stop()
+	_hail_player.stop()
 	_rain.fall(0.0)
+	_hail.fall(0.0)
 	_send()
 	set_process(false)
 
@@ -195,26 +217,47 @@ func _has_roof_over(spot: Vector3) -> bool:
 
 
 func _count_down_bolt(camera: Camera3D, delta: float) -> void:
-	_bolt_wait -= delta * inverse_lerp(BOLTS_FROM, 1.0, amount)
+	var heading: float = atan2(-camera.global_basis.z.x, -camera.global_basis.z.z)
 
-	if amount < BOLTS_FROM or _bolt_wait > 0.0:
+	_bolt_wait -= delta * inverse_lerp(FLASHES_FROM, 1.0, amount)
+
+	if amount < FLASHES_FROM or _bolt_wait > 0.0:
 		return
 
 	_bolt_wait = _random.randf_range(BOLT_GAP_SECONDS.x, BOLT_GAP_SECONDS.y)
-	_strike(camera.global_position, atan2(-camera.global_basis.z.x, -camera.global_basis.z.z))
+
+	if amount < BOLTS_FROM:
+		_flash_inside_clouds(camera.global_position, heading)
+	else:
+		_strike(camera.global_position, heading)
+
+
+## O clarão acende as nuvens em volta de quem olha, sem raio nenhum descer, e o trovão vem de longe.
+func _flash_inside_clouds(viewer: Vector3, heading: float) -> void:
+	var distance: float = _random.randf_range(CLOUD_FLASH_METERS.x, CLOUD_FLASH_METERS.y)
+	var side: float = heading + _random.randf_range(-PI, PI) * 0.5
+	var flat: Vector3 = Vector3(sin(side), 0.0, cos(side)) * distance
+
+	_light_up(viewer + flat, viewer, CLOUD_FLASH_STRENGTH)
 
 
 func _strike(viewer: Vector3, heading: float) -> void:
 	var landing: Vector3 = strikes.pick(viewer, heading) if strikes != null else Vector3.INF
 	var foot: Vector3 = landing if landing.is_finite() else _bolts.far_spot(viewer, heading)
-	var distance: float = Vector2(foot.x - viewer.x, foot.z - viewer.z).length()
 
 	_bolts.strike(foot)
 
 	if landing.is_finite():
 		strikes.land(landing)
 
-	_flash = 1.0
+	_light_up(foot, viewer, 1.0)
+
+
+## O clarão do raio que está por cima de foot e, depois, o trovão dele.
+func _light_up(foot: Vector3, viewer: Vector3, strength: float) -> void:
+	var distance: float = Vector2(foot.x - viewer.x, foot.z - viewer.z).length()
+
+	_flash = strength
 	_flash_direction = (foot + Vector3.UP * StormBolts.CLOUD_HEIGHT - viewer).normalized()
 	get_tree().create_timer(thunder_delay(distance), false).timeout.connect(
 		_thunder.bind(distance < NEAR_THUNDER)
@@ -244,6 +287,7 @@ func _fade_loops() -> void:
 
 	_rain_player.volume_db = _loop_db(rain_share(amount), RAIN_DB + shelter_db)
 	_wind_player.volume_db = _loop_db(amount, WIND_DB + shelter_db)
+	_hail_player.volume_db = _loop_db(hail_share(amount), HAIL_DB + shelter_db)
 
 
 func _loop_db(share: float, loud_db: float) -> float:

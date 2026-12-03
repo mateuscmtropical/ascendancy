@@ -103,6 +103,45 @@ func test_a_closed_storm_throws_bolts_and_they_go_away() -> void:
 	assert_eq(_storm._bolts.get_child_count(), 0, "raio nenhum fica aceso")
 
 
+## O tempo piora junto com os círculos: nuvens, chuva, clarão dentro das nuvens, raio no chão, granizo.
+func test_the_storm_gets_worse_in_stages() -> void:
+	_storm.amount = Storm.BOLTS_FROM - 0.02
+	assert_gt(Storm.rain_share(_storm.amount), 0.0, "já chove")
+	assert_eq(Storm.hail_share(_storm.amount), 0.0)
+	_thunder_for(20.0)
+	assert_gt(_storm._flash, 0.0, "as nuvens acendem")
+	assert_eq(_storm._bolts.get_child_count(), 0, "e raio nenhum desce ainda")
+
+	_storm.amount = Storm.BOLTS_FROM + 0.1
+	_thunder_for(20.0)
+	assert_gt(_storm._bolts.get_child_count(), 0, "agora descem")
+	assert_eq(Storm.hail_share(_storm.amount), 0.0)
+	assert_eq(Storm.hail_share(1.0), 1.0, "o granizo é o último")
+
+
+func test_the_hail_falls_and_hops_on_the_ground_under_the_camera() -> void:
+	var ground: StaticBody3D = add_child_autofree(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	ground.position.y = -2.0
+	_storm.set_process(false)
+	_storm._hail.fall(1.0)
+	await wait_physics_frames(3)
+
+	assert_true(_storm._hail._stones._streaks.visible)
+	assert_true(_storm._hail._hops._streaks.visible)
+	assert_almost_eq(
+		HailFall.HOP_MATERIAL.get_shader_parameter(&"ground_point").y, -2.0, 0.01, "no chão"
+	)
+
+	_storm._hail.fall(0.0)
+	assert_false(_storm._hail._stones._streaks.visible)
+	assert_false(_storm._hail._hops._streaks.visible)
+	assert_false(_storm._hail.is_physics_processing(), "parado, não custa nada")
+
+
 ## De perto o raio era uma barra branca de 5 m de largura feita de três retas.
 func test_a_bolt_is_jagged_up_close_and_ends_where_it_strikes() -> void:
 	var start: Vector3 = Vector3.UP * StormBolts.CLOUD_HEIGHT
@@ -131,7 +170,7 @@ func test_the_storm_globals_exist() -> void:
 ## No MultiMesh, NODE_POSITION_WORLD é a posição de cada risco: com ele a chuva ficava espalhada
 ## pela origem do mundo em vez de em volta de quem vê.
 func test_the_rain_follows_the_camera() -> void:
-	var code: String = RainFall.MATERIAL.shader.code
+	var code: String = RainFall.RAIN_MATERIAL.shader.code
 
 	assert_false("= NODE_POSITION_WORLD" in code)
 	assert_true("center = CAMERA_POSITION_WORLD" in code)
@@ -146,7 +185,7 @@ func test_both_worlds_are_built_by_the_same_module() -> void:
 
 
 func test_the_storm_loops_never_run_out() -> void:
-	for loop: AudioStreamOggVorbis in [Storm.RAIN_SOUND, Storm.WIND_SOUND]:
+	for loop: AudioStreamOggVorbis in [Storm.RAIN_SOUND, Storm.WIND_SOUND, Storm.HAIL_SOUND]:
 		assert_true(loop.loop, loop.resource_path)
 
 
@@ -166,6 +205,11 @@ func test_the_shock_wave_is_heard_when_it_arrives() -> void:
 func _run(seconds: float) -> void:
 	for step in ceili(seconds / STEP):
 		_storm._process(STEP)
+
+
+func _thunder_for(seconds: float) -> void:
+	for step in ceili(seconds / STEP):
+		_storm._count_down_bolt(get_viewport().get_camera_3d(), STEP)
 
 
 ## Sol, luz ambiente e névoa agora.

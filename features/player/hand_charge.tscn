@@ -2,20 +2,16 @@
 
 [ext_resource type="Script" path="res://features/player/hand_charge.gd" id="1_script"]
 [ext_resource type="Shader" path="res://art/shaders/magic_circle.gdshader" id="2_circle"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_runes.png" id="3_runes"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_star.png" id="4_star"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_seal.png" id="5_seal"]
+[ext_resource type="Texture2D" path="res://art/vfx/circles/plain.png" id="3_mask"]
 
 [sub_resource type="ShaderMaterial" id="ring_material"]
 resource_local_to_scene = true
 render_priority = 1
 shader = ExtResource("2_circle")
-shader_parameter/runes_mask = ExtResource("3_runes")
-shader_parameter/star_mask = ExtResource("4_star")
-shader_parameter/seal_mask = ExtResource("5_seal")
+shader_parameter/mask = ExtResource("3_mask")
 shader_parameter/energy = 3.0
 shader_parameter/runes_spin = 0.08
-shader_parameter/star_spin = -0.14
+shader_parameter/figure_spin = -0.14
 
 [sub_resource type="PlaneMesh" id="ring_mesh"]
 resource_local_to_scene = true

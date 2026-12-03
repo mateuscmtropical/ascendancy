@@ -163,19 +163,19 @@ const PLAYER_CAMERA: String = "Player/CameraYaw/CameraPitch/ShoulderArm/SpringAr
 const SPELL_TIMELINE: Array[Dictionary] = [
 	{"at": 0.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 0.0, "cue": Cue.PLACE, "value": GATE_CAST_SPOT},
-	{"at": 0.0, "cue": Cue.CAPTION, "value": "Explosão, carga curta (0,6 s)"},
+	{"at": 0.0, "cue": Cue.CAPTION, "value": "Explosão, a 2 s da carga cheia"},
 	{"at": 0.8, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 1.4, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
 	{"at": 3.2, "cue": Cue.CAMERA, "value": "GateSpellCam"},
 	{"at": 6.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 6.0, "cue": Cue.PLACE, "value": TEMPLE_CAST_SPOT},
-	{"at": 6.0, "cue": Cue.CAPTION, "value": "Carga média (1,5 s)"},
+	{"at": 6.0, "cue": Cue.CAPTION, "value": "A 1 s da carga cheia"},
 	{"at": 6.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 8.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
 	{"at": 10.0, "cue": Cue.CAMERA, "value": "TempleSpellCam"},
 	{"at": 14.0, "cue": Cue.CAMERA, "value": PLAYER_CAMERA},
 	{"at": 14.0, "cue": Cue.PLACE, "value": COTTAGE_CAST_SPOT},
-	{"at": 14.0, "cue": Cue.CAPTION, "value": "Carga cheia (2,5 s)"},
+	{"at": 14.0, "cue": Cue.CAPTION, "value": "Carga cheia"},
 	{"at": 14.6, "cue": Cue.CHARGE, "value": "ExplosionSpell"},
 	{"at": 17.1, "cue": Cue.RELEASE, "value": "ExplosionSpell"},
 	{"at": 20.0, "cue": Cue.CAMERA, "value": "CottageSpellCam"},
@@ -455,7 +455,7 @@ func _blast(blast: Array) -> void:
 
 ## Começa a carregar a magia do nó spell_name do jogador (ExplosionSpell, CleaveSpell).
 func _charge_spell(spell_name: String) -> void:
-	_player.get_node(spell_name).begin_charge()
+	QuickCharge.begin(_player.get_node(spell_name))
 
 
 func _release_spell(spell_name: String) -> void:

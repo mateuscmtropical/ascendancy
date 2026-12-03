@@ -1,8 +1,8 @@
 """Storm and shock wave sounds: heavy rain loop, storm wind loop, thunder near and far, trees falling and the gust of a
 blast's shock wave passing by. Writes the files and an AudioStreamRandomizer .tres per set into art/audio/storm.
 
-Rain, thunder and trees are CC0 recordings from art/audio/src (credited in CREDITS.md); only the storm wind and the gust
-are shaped noise.
+Rain, thunder and trees are CC0 recordings from art/audio/src (credited in CREDITS.md); only the storm wind, the hail and
+the gust are shaped noise.
 
 Usage: python tools_src/compose_storm_sounds.py [output_dir]   (default art/audio/storm; needs numpy and ffmpeg)
 """
@@ -34,6 +34,9 @@ OUTPUT_DIR = AUDIO_DIR / "storm"
 RAIN_SECONDS = 20.0
 WIND_SECONDS = 17.0
 LOOP_FADE_SECONDS = 1.5
+HAIL_SECONDS = 11.0
+# Hail stones per second on soft ground and leaves, on stone and wood, and right next to the listener.
+HAIL_LAYERS = [(420.0, 700.0, 2600.0, 0.006, 0.5), (150.0, 2200.0, 8000.0, 0.0025, 0.45), (14.0, 900.0, 5200.0, 0.012, 1.0)]
 LOOP_PEAK = 0.7
 HIT_PEAK = 0.89
 # (pace of the crack, pace of the roll, where the roll starts in its recording) per variant.
@@ -66,6 +69,23 @@ def storm_wind_side(side: int) -> np.ndarray:
     whistle = shaped_noise(length, band(700.0, 820.0, 9.0), generator)
 
     return 0.7 * low * gust + 0.6 * body * gust**2 + 0.35 * whistle * howl
+
+
+def hail_side(side: int) -> np.ndarray:
+    """One ear of the hail: thousands of small knocks at random moments and strengths, periodic over the loop."""
+    length = round(HAIL_SECONDS * RATE)
+    generator = np.random.default_rng(940 + side)
+    total = 0.12 * shaped_noise(length, band(1800.0, 7000.0, 2.0), generator)
+
+    for per_second, low, high, ring, level in HAIL_LAYERS:
+        hits = np.zeros(length)
+        moments = generator.integers(0, length, round(per_second * HAIL_SECONDS))
+        np.add.at(hits, moments, generator.lognormal(0.0, 0.8, len(moments)) * generator.choice([-1.0, 1.0], len(moments)))
+        knock = shaped_noise(length, band(low, high, 4.0), generator) * np.exp(-np.arange(length) / RATE / ring)
+        layer = np.fft.irfft(np.fft.rfft(hits) * np.fft.rfft(knock), length)
+        total += level * layer / (np.abs(layer).max() + 1e-9)
+
+    return saturated(total, 1.4)
 
 
 def thunder_near(variant: int) -> np.ndarray:
@@ -143,6 +163,7 @@ def main() -> None:
 
     write_loop(directory / "rain_loop.ogg", wide_rain())
     write_loop(directory / "storm_wind_loop.ogg", np.stack([storm_wind_side(0), storm_wind_side(1)], axis=1))
+    write_loop(directory / "hail_loop.ogg", np.stack([hail_side(0), hail_side(1)], axis=1))
     write_set(directory, "thunder_near", [thunder_near(variant) for variant in range(len(NEAR_THUNDER))])
     write_set(directory, "thunder_far", [thunder_far(variant) for variant in range(len(FAR_THUNDER))])
     write_set(directory, "tree_fall", [tree_fall(variant) for variant in range(len(TREE_FALLS))])

@@ -1,13 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://art/shaders/magic_circle.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_runes.png" id="2_runes"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_star.png" id="3_star"]
-[ext_resource type="Texture2D" path="res://art/vfx/magic_circle_seal.png" id="4_seal"]
+[ext_resource type="Texture2D" path="res://art/vfx/circles/plain.png" id="2_mask"]
 
 [resource]
 render_priority = 1
 shader = ExtResource("1_shader")
-shader_parameter/runes_mask = ExtResource("2_runes")
-shader_parameter/star_mask = ExtResource("3_star")
-shader_parameter/seal_mask = ExtResource("4_seal")
+shader_parameter/mask = ExtResource("2_mask")

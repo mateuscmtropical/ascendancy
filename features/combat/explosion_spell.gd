@@ -1,7 +1,8 @@
 class_name ExplosionSpell
 extends Node3D
 ## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
-## sobe e o círculo de runas cresce no alvo, à frente do corpo. Soltar dispara: o zumbido corta, um
+## sobe e os círculos de runas (ChargeCircles) se desenham um sobre o outro no alvo, à frente do
+## corpo. Soltar dispara: o zumbido corta, um
 ## instante de silêncio (ExplosionHearing), o estrondo grave e um Impact grande no alvo. Energia,
 ## raio, volume e grave crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e
 ## queima, e o fogo (grupo `fire_grid`) pega onde houver um.
@@ -15,9 +16,9 @@ signal fizzled
 
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
-const FULL_CHARGE_SECONDS: float = 2.5
-## Soltar antes disso apaga a magia sem disparar.
-const MIN_CHARGE_SECONDS: float = 0.35
+const FULL_CHARGE_SECONDS: float = ChargeCircles.FULL_SECONDS
+## Soltar antes de o primeiro círculo fechar apaga a magia sem disparar.
+const MIN_CHARGE_SECONDS: float = ChargeCircles.FIRST_SECONDS
 ## O alvo fica no chão à frente do corpo e o mouse o leva: para os lados com o corpo, para perto
 ## (AIM_PITCH_NEAR, olhando para baixo) e para longe (AIM_PITCH_FAR, um pouco acima do horizonte).
 ## A câmera parada atrás do ombro (~-8°) fica no meio. O mais perto cresce com a carga, de
@@ -75,6 +76,11 @@ const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
 const FULL_STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike_full.wav")
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/explosion_charge.wav")
+## Cada círculo que fecha bate um sino, meio tom acima do anterior.
+const SEAL_SOUND: AudioStream = preload("res://art/audio/circle_sealed.wav")
+const SEAL_PITCH_STEP: float = 1.0595
+const SEAL_QUIET_DB: float = -10.0
+const SEAL_LOUD_DB: float = 2.0
 const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
@@ -88,6 +94,7 @@ var is_charging: bool = false
 var charge_seconds: float = 0.0
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+var _closed_circles: int = 0
 var _effect: ExplosionEffect
 
 
@@ -104,13 +111,14 @@ func _physics_process(delta: float) -> void:
 		charge_seconds += delta
 		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
 		_effect.global_position = aim_point()
+		_seal_circles()
 
 
-## Energia da magia depois de carregar seconds (cresce até a carga cheia).
+## Energia da magia depois de carregar seconds: um degrau por círculo fechado.
 static func energy_for(seconds: float) -> float:
-	var ratio: float = clampf(seconds / FULL_CHARGE_SECONDS, 0.0, 1.0)
+	var strength: float = ChargeCircles.strength_of(ChargeCircles.closed_after(seconds))
 
-	return lerpf(MIN_ENERGY, MAX_ENERGY, ratio * ratio)
+	return lerpf(MIN_ENERGY, MAX_ENERGY, strength * strength)
 
 
 ## O estrondo da energia: o gigante na carga quase cheia, senão o comum (alto conforme a energia).
@@ -150,6 +158,7 @@ func begin_charge() -> void:
 
 	is_charging = true
 	charge_seconds = 0.0
+	_closed_circles = 0
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
 	_effect.global_position = aim_point()
@@ -168,16 +177,14 @@ func release() -> void:
 	if not is_charging:
 		return
 
-	is_charging = false
-	_effect = null
-	_charge_player.stop()
-
 	if charge_seconds < MIN_CHARGE_SECONDS:
-		effect.queue_free()
-		fizzled.emit()
+		cancel()
 
 		return
 
+	is_charging = false
+	_effect = null
+	_charge_player.stop()
 	released.emit(energy)
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
@@ -187,7 +194,7 @@ func release() -> void:
 	_blast(target, energy, effect)
 
 
-## Desiste da carga (botão direito): os círculos apagam, nada dispara.
+## Desiste da carga (botão direito, ou soltar antes do primeiro círculo): os círculos apagam, nada dispara.
 func cancel() -> void:
 	if not is_charging:
 		return
@@ -197,6 +204,20 @@ func cancel() -> void:
 	_effect.cancel()
 	_effect = null
 	fizzled.emit()
+
+
+## O sino do círculo que acabou de fechar, cada vez mais agudo e mais alto.
+func _seal_circles() -> void:
+	var closed: int = ChargeCircles.closed_after(charge_seconds)
+	var bell: AudioStreamPlayer3D
+
+	if closed == _closed_circles:
+		return
+
+	_closed_circles = closed
+	bell = Destruction.play_sound_at(SEAL_SOUND, global_position, MIN_ENERGY, self)
+	bell.pitch_scale = pow(SEAL_PITCH_STEP, closed - 1)
+	bell.volume_db = lerpf(SEAL_QUIET_DB, SEAL_LOUD_DB, ChargeCircles.strength_of(closed))
 
 
 ## Distância mais perto do alvo com essa carga (0 a 1).

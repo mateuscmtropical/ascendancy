@@ -16,7 +16,11 @@ func test_longer_charge_means_more_energy_up_to_the_cap() -> void:
 	assert_eq(tap, ExplosionSpell.MIN_ENERGY)
 	assert_between(half, tap, full)
 	assert_eq(full, ExplosionSpell.MAX_ENERGY)
-	assert_eq(ExplosionSpell.energy_for(10.0), full, "holding longer adds nothing")
+	assert_eq(
+		ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS * 3.0),
+		full,
+		"holding longer adds nothing"
+	)
 
 
 func test_stronger_spell_reaches_farther() -> void:
@@ -237,7 +241,9 @@ func test_a_full_charge_held_long_waits_and_still_fires_on_release() -> void:
 
 	watch_signals(spell)
 	spell.begin_charge()
-	await wait_seconds(ExplosionSpell.FULL_CHARGE_SECONDS + 1.5)
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS
+	spell._effect._charge_tween.custom_step(ExplosionSpell.FULL_CHARGE_SECONDS)
+	await wait_seconds(1.5)
 
 	assert_true(spell.is_charging, "a full charge held stays lit")
 	assert_true(is_instance_valid(spell._effect), "the circles do not fade away")

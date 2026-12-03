@@ -431,7 +431,7 @@ SWISH_BY_VARIANT = {1: "swish_1", 2: "swish_5", 3: "swish_1"}
 STRIKE_THUNDER_PACE = {1: 1.0, 2: 0.9, 3: 1.1}
 # Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
 STRIKE_FALL = 0.24
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850, "explosion_boom_max": 890}
+SEED_BY_SPELL = {"explosion_charge": 800, "circle_sealed": 805, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850, "explosion_boom_max": 890}
 SLASH_VARIANTS = 3
 STRIKE_VARIANTS = 3
 
@@ -439,8 +439,8 @@ STRIKE_VARIANTS = 3
 # The explosion charge: CHARGE_RISE seconds of rise (ExplosionSpell.FULL_CHARGE_SECONDS), then CHARGE_HOLD seconds at
 # full power that the game loops while the full charge is held (loop points in explosion_charge.wav.import). Every
 # layer is periodic over the hold: whole-number frequencies, whole pulses per second and noise tiled from one
-# CHARGE_HOLD-long periodic buffer, so the loop has no seam.
-CHARGE_RISE = 2.5
+# CHARGE_HOLD-long periodic buffer, so the loop has no seam. CHARGE_RISE is ChargeCircles.FULL_SECONDS.
+CHARGE_RISE = 22.0
 CHARGE_HOLD = 1.0
 # Chorus of the tonal riser: Hz added to each voice (the last one an octave below), ending on whole numbers.
 RISER_DETUNE_HZ = (0.0, 7.0, -6.0)
@@ -499,6 +499,22 @@ def explosion_charge() -> np.ndarray:
     dense = np.tanh(drive * gathered / (np.abs(gathered).max() + 1e-9)) / np.tanh(drive)
 
     return normalized(fade_edges(dense * pulse, 0.15, 0.0), HIT_PEAK)
+
+
+def circle_sealed() -> np.ndarray:
+    """A circle of the explosion charge closing (~2.6 s): a struck bronze bell over a soft sub hit, with a bright ring of
+    glass on top. The game plays it higher for each circle of the stack."""
+    generator = np.random.default_rng(SEED_BY_SPELL["circle_sealed"])
+    seconds = 2.6
+    time = timeline(seconds)
+    partials = [(1.0, 1.0, 1.1), (2.0, 0.6, 0.8), (2.4, 0.5, 0.6), (3.0, 0.35, 0.5), (4.5, 0.22, 0.3), (6.7, 0.14, 0.2)]
+    bell = sum(level * np.sin(2.0 * np.pi * 110.0 * ratio * time) * np.exp(-time / fall) for ratio, level, fall in partials)
+    glass = sum(np.sin(2.0 * np.pi * hz * time) * np.exp(-time / 0.45) for hz in (1760.0, 2637.0, 3520.0)) / 3.0
+    strike = burst(len(time), 1500.0, 7000.0, 0.012, generator)
+    sub = np.sin(2.0 * np.pi * 46.0 * time) * np.exp(-time / 0.3)
+    dry = saturated(0.8 * bell + 0.9 * sub + 0.1 * glass + 0.25 * strike, 1.3)
+
+    return normalized(fade_edges(outdoor_reverb(dry, 1.8, 0.5, 0.35, generator), 0.002, 0.5), HIT_PEAK)
 
 
 def explosion_boom(variant: int) -> np.ndarray:
@@ -913,6 +929,7 @@ SOUNDS = {
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_boom_max": explosion_boom_max,
     "explosion_charge": explosion_charge,
+    "circle_sealed": circle_sealed,
     "explosion_strike_full": explosion_strike_full,
     "explosion_tinnitus": explosion_tinnitus,
     **{f"explosion_strike_{variant}": (lambda variant=variant: explosion_strike(variant)) for variant in range(1, STRIKE_VARIANTS + 1)},

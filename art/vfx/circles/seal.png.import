@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo5px15m6sih2"
-path.s3tc="res://.godot/imported/magic_circle_seal.png-ac38e92e294a972a8580883129607f42.s3tc.ctex"
+uid="uid://n3uwqx77ayj7"
+path.s3tc="res://.godot/imported/seal.png-5ef2c578ddfadc5c1fcc76d2636409e4.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/vfx/magic_circle_seal.png"
-dest_files=["res://.godot/imported/magic_circle_seal.png-ac38e92e294a972a8580883129607f42.s3tc.ctex"]
+source_file="res://art/vfx/circles/seal.png"
+dest_files=["res://.godot/imported/seal.png-5ef2c578ddfadc5c1fcc76d2636409e4.s3tc.ctex"]
 
 [params]
 

@@ -38,7 +38,10 @@ func test_only_the_full_charge_stops_the_world() -> void:
 	assert_true(ImpactFrame.shows_for(ExplosionSpell.MAX_ENERGY), "full charge")
 	assert_true(ImpactFrame.shows_for(ExplosionSpell.MAX_BOOM_ENERGY), "from the giant boom up")
 	assert_false(ImpactFrame.shows_for(ExplosionSpell.MAX_BOOM_ENERGY - 1.0), "just below")
-	assert_false(ImpactFrame.shows_for(ExplosionSpell.energy_for(1.25)), "half charge")
+	assert_false(
+		ImpactFrame.shows_for(ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS / 2.0)),
+		"half charge"
+	)
 	assert_false(ImpactFrame.shows_for(ExplosionSpell.MIN_ENERGY), "short tap")
 
 
@@ -59,7 +62,9 @@ func test_a_full_blast_shows_a_then_hides_and_stops_processing() -> void:
 func test_weaker_blasts_show_nothing() -> void:
 	var frame: ImpactFrame = _frame(_spell())
 
-	frame.explosion_spell.blasted.emit(_impact(ExplosionSpell.energy_for(1.25)))
+	frame.explosion_spell.blasted.emit(
+		_impact(ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS / 2.0))
+	)
 	await wait_process_frames(2)
 
 	assert_false(frame.is_showing())
@@ -185,7 +190,10 @@ func test_a_weaker_strike_stays_lava_without_a_ring() -> void:
 	var effect: ExplosionEffect = _effect()
 	var fall: float = ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE
 
-	effect.play_strike(ExplosionSpell.energy_for(1.25), ExplosionSpell.HUSH_SECONDS)
+	effect.play_strike(
+		ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS / 2.0),
+		ExplosionSpell.HUSH_SECONDS
+	)
 	await wait_seconds(fall + 0.06)
 
 	assert_false((effect.get_node("StrikeRing") as Decal).visible)

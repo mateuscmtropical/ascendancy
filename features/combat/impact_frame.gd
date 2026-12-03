@@ -16,7 +16,7 @@ extends CanvasLayer
 enum Design { SHATTERED_SEAL, BLACK_SUN }
 
 const SHADER: Shader = preload("res://art/shaders/impact_frame.gdshader")
-const RUNES_MASK: Texture2D = preload("res://art/vfx/magic_circle_runes.png")
+const RUNES_MASK: Texture2D = preload("res://art/vfx/circles/plain.png")
 ## Acima da cor da cena (SpellGrade, 3) e abaixo da roda de magias (5), do fps (10) e do menu (20).
 const FRAME_LAYER: int = 4
 ## 4 quadros a 30 fps cada, como o ritmo medido na referência; depois o creme some em ~3 quadros.

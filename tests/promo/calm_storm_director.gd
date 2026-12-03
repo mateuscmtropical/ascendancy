@@ -399,7 +399,7 @@ func _charge(arguments: Array) -> void:
 		spell.aim_at(target)
 
 	(_player.get_node("SpellCaster") as SpellCaster).aim_at(target)
-	spell.begin_charge()
+	QuickCharge.begin(spell)
 
 
 func _release(arguments: Array) -> void:

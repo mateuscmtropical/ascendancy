@@ -14,12 +14,13 @@ const RING_SIZE: float = 2.6
 const RING_FADE_SECONDS: float = 0.5
 const RING_LIFT: float = 0.05
 ## Cada magia: mãos que acendem (vazio = em volta do ponto onde a própria magia segura o poder,
-## hand_point), gradiente e cor do elemento, se mostra a bola e quanto depois de soltar a magia
-## sai.
+## hand_point), gradiente e cor do elemento, o círculo que se abre nos pés, se mostra a bola e
+## quanto depois de soltar a magia sai.
 const EXPLOSION_LOOK: Dictionary[StringName, Variant] = {
 	&"hands": [&"hand_l", &"hand_r"],
 	&"ramp": preload("res://art/vfx/charge_ramp_explosion.tres"),
 	&"color": Color(1.0, 0.28, 0.1),
+	&"circle": MagicCircles.Kind.FIRE,
 	&"orb": true,
 	&"fire_seconds": SpellCaster.PUSH_SECONDS,
 }
@@ -27,6 +28,7 @@ const CLEAVE_LOOK: Dictionary[StringName, Variant] = {
 	&"hands": [&"hand_l"],
 	&"ramp": preload("res://art/vfx/charge_ramp_cleave.tres"),
 	&"color": Color(0.6, 0.85, 1.0),
+	&"circle": MagicCircles.Kind.AIR,
 	&"orb": true,
 	&"fire_seconds": CleaveSpell.SWEEP_SECONDS,
 }
@@ -34,6 +36,7 @@ const FIREBALL_LOOK: Dictionary[StringName, Variant] = {
 	&"hands": [],
 	&"ramp": preload("res://art/vfx/flipbooks/fire_ramp.tres"),
 	&"color": Color(1.0, 0.55, 0.15),
+	&"circle": MagicCircles.Kind.FIRE,
 	&"orb": false,
 	&"fire_seconds": FireballSpell.THROW_SECONDS,
 }
@@ -107,7 +110,7 @@ func _on_charge_started(spell: Node, look: Dictionary[StringName, Variant]) -> v
 	_look = look
 	_is_charging = true
 	_ring.visible = true
-	_set_ring_color(look.color)
+	_draw_ring(look.circle, look.color)
 
 	for index in _glows.size():
 		_glows[index].set_element(look.ramp, look.color, look.orb)
@@ -170,9 +173,10 @@ func _show_ring(progress: float, flare: float) -> void:
 		layer.set_instance_shader_parameter(&"flare", flare)
 
 
-func _set_ring_color(color: Color) -> void:
+func _draw_ring(circle: MagicCircles.Kind, color: Color) -> void:
 	var material: ShaderMaterial = _ring.mesh.surface_get_material(0) as ShaderMaterial
 
+	material.set_shader_parameter(&"mask", MagicCircles.MASKS[circle])
 	material.set_shader_parameter(&"line_color", color)
 	material.set_shader_parameter(&"halo_color", color.darkened(0.5))
 	material.set_shader_parameter(&"hot_color", color.lerp(Color.WHITE, 0.6))

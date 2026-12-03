@@ -32,10 +32,10 @@ const SCENARIOS: Dictionary[String, Dictionary] = {
 		"--ruins": "25",
 		"--stand": "",
 		"--sweep": "0",
-		"--seconds": "18",
+		"--seconds": "38",
 		"--cleave": "2,1.5",
 		"--fireball": "6,2",
-		"--spell": "10,2.5",
+		"--spell": "10,22",
 	},
 	"mundo_correndo": {"--start": "-130,-57", "--seconds": "15"},
 	"mundo_explosao":
@@ -43,8 +43,8 @@ const SCENARIOS: Dictionary[String, Dictionary] = {
 		"--start": "-130,-57",
 		"--heading": "180",
 		"--sweep": "0",
-		"--seconds": "16",
-		"--spell": "3,2.5"
+		"--seconds": "36",
+		"--spell": "3,22"
 	},
 }
 ## Custo de uma opção sem ruído da placa: [--toggle=<nome>,...] (BenchToggles)
