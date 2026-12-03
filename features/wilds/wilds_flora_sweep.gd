@@ -97,13 +97,16 @@ func _sweep_group(group: WildsSweptGroup) -> PackedFloat32Array:
 		hit, minf(_reach, hit.low_reach()) if is_low else _reach
 	)
 
-	for index in breaking:
-		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
-
+	# O grupo vai antes do que quebra nele: depois, o resultado pronto já não valeria.
 	if not group.is_empty() and is_low:
 		hit.add_low_job(group.first_ring, _on_swept.bind(group, hit))
 	elif not group.is_empty():
-		hit.add_job(group.first_ring, _on_swept.bind(group, hit))
+		hit.add_job(
+			breaking.values().reduce(mini, group.first_ring) as int, _on_swept.bind(group, hit)
+		)
+
+	for index in breaking:
+		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
 
 	return group.after
 

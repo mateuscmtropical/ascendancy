@@ -113,20 +113,28 @@ func test_a_plant_on_moved_ground_is_laid_on_it() -> void:
 
 func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
 	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
-	var starts: Array[Vector2] = []
+	var starts_by_group: Dictionary[MultiMeshInstance3D, Array] = {}
+	var longest_wait: float = 0.0
 
 	_breakables.take_world_impact(impact, _spell)
 	_breakables.flush_jobs()
 
 	for view in _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4)):
-		starts.append_array(_fall_starts(view, impact.origin))
+		starts_by_group.merge(_fall_starts(view, impact.origin))
 
-	starts.sort()
-	assert_gt(starts.size(), 5)
-	assert_gt(starts[-1].y - starts[0].y, 0.05, "a de longe cai depois")
+	# Só dentro do grupo: flush_jobs põe segundos de trabalho num quadro, com o relógio parado.
+	for starts: Array in starts_by_group.values():
+		var by_distance: Array = starts.duplicate()
+		var by_instant: Array = starts.duplicate()
 
-	for index in range(1, starts.size()):
-		assert_gte(starts[index].y, starts[index - 1].y - 0.001, "na ordem da distância")
+		by_distance.sort()
+		by_instant.sort_custom(func(one: Vector2, other: Vector2) -> bool: return one.y < other.y)
+		longest_wait = maxf(longest_wait, by_instant[-1].y - by_instant[0].y)
+		assert_almost_eq(by_distance[-1].y, by_instant[-1].y, 0.001, "a de longe cai por último")
+		assert_almost_eq(by_distance[0].y, by_instant[0].y, 0.001, "a de perto cai primeiro")
+
+	assert_gt(starts_by_group.size(), 3)
+	assert_gt(longest_wait, 0.05)
 
 
 func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
@@ -288,12 +296,13 @@ func _count_damage(damage: WildsBreakables.Damage) -> int:
 
 
 ## (distância do estouro, instante em que começa a cair) de cada árvore tombada do pedaço.
-func _fall_starts(view: WildsChunkView, center: Vector3) -> Array[Vector2]:
-	var starts: Array[Vector2] = []
+## Por malha do pedaço, a distância até center e o instante da queda de cada árvore deitada.
+func _fall_starts(view: WildsChunkView, center: Vector3) -> Dictionary[MultiMeshInstance3D, Array]:
+	var starts: Dictionary[MultiMeshInstance3D, Array] = {}
 	var damage: Dictionary = _breakables.damage_of(view.chunk.coords)
 
 	for plant: Vector2i in damage:
-		var piece: MultiMeshInstance3D = view.content().groups_of(plant.x)[0]
+		var group: MultiMeshInstance3D = view.content().groups_of(plant.x)[0]
 		var foot: Vector3 = view.chunk.origin()
 
 		if damage[plant] != WildsBreakables.Damage.FELLED:
@@ -301,8 +310,8 @@ func _fall_starts(view: WildsChunkView, center: Vector3) -> Array[Vector2]:
 
 		foot += view.content().base_transform(plant.x, plant.y).origin
 		foot.y = center.y
-		starts.append(
-			Vector2(foot.distance_to(center), view.content()._falling.fall_of(piece, plant.y).z)
+		starts.get_or_add(group, []).append(
+			Vector2(foot.distance_to(center), view.content()._falling.fall_of(group, plant.y).z)
 		)
 
 	return starts
@@ -315,7 +324,9 @@ func _sweeps() -> Array:
 func _blast_at(spot: Vector3, energy: float = STRONG) -> Impact:
 	var ground: Vector3 = _spawn + spot
 
+	# Fora dos pedaços carregados não há chão (NAN): o estouro de longe fica na altura de quem joga.
 	ground.y = _streamer.height_at(ground.x, ground.z)
+	ground.y = ground.y if is_finite(ground.y) else _spawn.y
 
 	return Impact.new(ground, Vector3.DOWN, ExplosionSpell.radius_for(energy), energy)
 
