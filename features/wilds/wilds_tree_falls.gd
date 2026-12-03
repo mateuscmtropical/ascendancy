@@ -21,6 +21,8 @@ const TRUNK_LIFT: float = 0.7
 const FALL_SOUND: AudioStream = preload("res://art/audio/storm/tree_fall.tres")
 const VOICES: int = 6
 const FALL_ENERGY: float = 900.0
+## Folga (m) com que a câmera nunca descarta a malha de _warm_up.
+const SEEN_FROM_ANYWHERE: float = 16384.0
 
 ## Quando (no relógio) a última árvore de cada pedaço acaba de cair.
 var _ends_by_content: Dictionary[WildsChunkContent, float] = {}
@@ -120,7 +122,8 @@ func _forget(content: WildsChunkContent) -> void:
 		set_process(false)
 
 
-## Um quadro na cena, encolhida a nada, é quando o motor compila os shaders da malha.
+## Desenha a malha por um quadro, encolhida a nada: o motor só compila o shader de vez quando ela
+## passa pela câmera, e na primeira queda isso parava o jogo por mais de um segundo.
 func _warm_up(mesh: Mesh) -> void:
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -130,6 +133,7 @@ func _warm_up(mesh: Mesh) -> void:
 	instance.multimesh.mesh = mesh
 	instance.multimesh.instance_count = 1
 	instance.multimesh.set_instance_transform(0, WildsChunkContent.NOTHING)
+	instance.extra_cull_margin = SEEN_FROM_ANYWHERE
 	add_child(instance)
 	get_tree().process_frame.connect(instance.queue_free, CONNECT_ONE_SHOT)
 

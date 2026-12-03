@@ -62,6 +62,23 @@ func test_a_falling_tree_keeps_the_reach_and_detail_of_its_group() -> void:
 	assert_eq(_content.get_child_count(), nodes, "nenhum nó a mais")
 
 
+## Compilado só na primeira queda, o shader parava o jogo por mais de um segundo.
+func test_the_falling_shaders_are_drawn_once_before_any_fall() -> void:
+	var warmed: Array[Node]
+
+	_falls.prepare(KIND)
+	warmed = _falls.get_children()
+
+	assert_gt(warmed.size(), 0)
+
+	for instance: MultiMeshInstance3D in warmed:
+		assert_true(instance.visible)
+		assert_gt(instance.extra_cull_margin, 10000.0, "a câmera nunca a descarta")
+
+	await wait_process_frames(3)
+	assert_eq(_falls.get_child_count(), 0, "e some")
+
+
 func test_a_tree_struck_in_the_air_stops_falling() -> void:
 	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
 
