@@ -8,6 +8,11 @@ var _done: Array[int] = []
 var _pool_ids: Array[int] = []
 
 
+func before_each() -> void:
+	_done.clear()
+	_pool_ids.clear()
+
+
 func test_every_job_runs_once_and_no_thread_is_left() -> void:
 	var tasks: Array[int] = []
 
