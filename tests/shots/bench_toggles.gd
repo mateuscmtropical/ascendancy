@@ -29,6 +29,7 @@ var by_name: Dictionary[String, Callable] = {
 	"ssao_low": _toggle_ssao_low,
 	"anisotropy_4": _toggle_anisotropy_4,
 	"sky": _toggle_sky,
+	"half_size": _toggle_half_size,
 }
 
 var _player: Node3D
@@ -96,6 +97,11 @@ func _toggle_anisotropy_4(is_on: bool) -> void:
 ## Fundo de cor lisa no lugar do céu desenhado.
 func _toggle_sky(is_on: bool) -> void:
 	_environment.background_mode = Environment.BG_COLOR if is_on else Environment.BG_SKY
+
+
+## Metade da largura e da altura: o que cai é o peso de pintar pontos, o que fica é o dos vértices.
+func _toggle_half_size(is_on: bool) -> void:
+	_player.get_viewport().scaling_3d_scale = 0.5 if is_on else 1.0
 
 
 func _toggle_mipmap_bias(is_on: bool, bias: float) -> void:
