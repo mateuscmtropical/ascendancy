@@ -354,6 +354,8 @@ func _measure_toggle(
 	var seconds: float = _arguments.get("--seconds", "20").to_float()
 	var sweep: float = deg_to_rad(_arguments.get("--sweep", "35").to_float())
 	var samples_by_state: Dictionary[bool, PackedFloat64Array] = {false: [], true: []}
+	var cpu_by_state: Dictionary[bool, PackedFloat64Array] = {false: [], true: []}
+	var calls_by_state: Dictionary[bool, int] = {}
 	var started_usec: int = Time.get_ticks_usec()
 	var elapsed: float = 0.0
 	var is_on: bool = false
@@ -375,6 +377,15 @@ func _measure_toggle(
 			samples_by_state[is_on].append(
 				RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
 			)
+			cpu_by_state[is_on].append(
+				(
+					RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
+					+ RenderingServer.get_frame_setup_time_cpu()
+				)
+			)
+			calls_by_state[is_on] = roundi(
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			)
 
 		elapsed = (Time.get_ticks_usec() - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
 
@@ -389,13 +400,23 @@ func _measure_toggle(
 
 	print(
 		(
-			"BENCH toggle %s gpu_normal_ms=%.2f gpu_without_ms=%.2f saves_ms=%.2f"
-			% [
-				toggle_name,
-				_median(samples_by_state[false]),
-				_median(samples_by_state[true]),
-				_median(samples_by_state[false]) - _median(samples_by_state[true]),
-			]
+			(
+				"BENCH toggle %s gpu_normal_ms=%.2f gpu_without_ms=%.2f saves_ms=%.2f"
+				% [
+					toggle_name,
+					_median(samples_by_state[false]),
+					_median(samples_by_state[true]),
+					_median(samples_by_state[false]) - _median(samples_by_state[true]),
+				]
+			)
+			+ (
+				" cpu_normal_ms=%.2f cpu_saves_ms=%.2f calls_saved=%d"
+				% [
+					_median(cpu_by_state[false]),
+					_median(cpu_by_state[false]) - _median(cpu_by_state[true]),
+					calls_by_state.get(false, 0) - calls_by_state.get(true, 0),
+				]
+			)
 		)
 	)
 
