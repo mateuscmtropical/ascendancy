@@ -34,8 +34,6 @@ const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 ## O topo cortado da moita: o modelo achatado assim, posto no alto dela.
 const SHRUB_TOP_SCALE: Vector3 = Vector3(1.0, 0.55, 1.0)
 const JOB_BUDGET_USEC: int = 2000
-## Golpes previstos guardados ao mesmo tempo; o mais velho dá lugar.
-const MAX_FORESEEN: int = 2
 ## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
 const SPREAD_BURN_REACH: float = 1.5
 
@@ -49,7 +47,8 @@ var _unprepared_kinds: Array = WildsFlora.Kind.values()
 var _lying_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 ## Pedaço -> Vector2i(chave, índice) -> WildsTreeCut da árvore que a lâmina partiu (Damage.CUT).
 var _cuts_by_chunk: Dictionary[Vector2i, Dictionary] = {}
-var _foreseen: Array[WildsFloraSweep] = []
+## Quem conjura (id da instância) -> a conta do golpe que deve vir dele.
+var _foreseen: Dictionary[int, WildsFloraSweep] = {}
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
@@ -79,7 +78,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_forget_foreseen()
+	_foreseen.keys().map(_forget_foreseen)
 	_jobs.clear()
 
 
@@ -97,7 +96,9 @@ func _process(_delta: float) -> void:
 
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
-	_queue_hit(WildsFloraHit.of_spell(impact, context))
+	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
+
+	_queue(_sweep_for(hit, _contents_near(hit), _id_of(context)))
 
 
 ## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita.
@@ -105,13 +106,13 @@ func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var contents: Array[WildsChunkContent] = _contents_near(hit)
 
-	if _foreseen.any(func(sweep: WildsFloraSweep) -> bool: return sweep.foresees(hit, contents)):
+	var caster: int = _id_of(context)
+
+	if _foreseen.has(caster) and _foreseen[caster].foresees(hit, contents):
 		return
 
-	if _foreseen.size() >= MAX_FORESEEN:
-		_foreseen.pop_front().cancel()
-
-	_foreseen.append(_sweep(hit, contents))
+	_forget_foreseen(caster)
+	_foreseen[caster] = _sweep(hit, contents)
 
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
@@ -128,27 +129,28 @@ func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
 	set_process(true)
 
 
-func _queue_hit(hit: WildsFloraHit) -> void:
-	var sweep: WildsFloraSweep = _sweep_for(hit, _contents_near(hit))
-
+func _queue(sweep: WildsFloraSweep) -> void:
 	_jobs.hold_for(sweep.task)
 	# Só com a conta pronta as tarefas dela vão para a fila.
 	_jobs.push(_break_outward.bind(sweep))
 	set_process(true)
 
 
-## A conta do golpe: a que já vinha sendo feita, se ele foi previsto.
-func _sweep_for(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
-	var foreseen: WildsFloraSweep = null
+## A conta do golpe: a que já vinha sendo feita, se caster o previu. A dos outros fica (o raio que
+## cai na carga da explosão não larga a dela).
+func _sweep_for(
+	hit: WildsFloraHit, contents: Array[WildsChunkContent], caster: int
+) -> WildsFloraSweep:
+	var foreseen: WildsFloraSweep = _foreseen.get(caster)
 
-	for sweep in _foreseen:
-		if sweep.foresees(hit, contents):
-			foreseen = sweep
+	if foreseen != null and foreseen.foresees(hit, contents):
+		_foreseen.erase(caster)
 
-	_foreseen.erase(foreseen)
-	_forget_foreseen()
+		return foreseen
 
-	return foreseen if foreseen != null else _sweep(hit, contents)
+	_forget_foreseen(caster)
+
+	return _sweep(hit, contents)
 
 
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
@@ -158,11 +160,14 @@ func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFlor
 	return WildsFloraSweep.new(hit, contents, _hit_standing, _clear_away)
 
 
-func _forget_foreseen() -> void:
-	for sweep in _foreseen:
-		sweep.cancel()
+func _forget_foreseen(caster: int) -> void:
+	if _foreseen.has(caster):
+		_foreseen[caster].cancel()
+		_foreseen.erase(caster)
 
-	_foreseen.clear()
+
+static func _id_of(context: Node3D) -> int:
+	return context.get_instance_id() if context != null else 0
 
 
 func _contents_near(hit: WildsFloraHit) -> Array[WildsChunkContent]:
@@ -202,7 +207,7 @@ func flush_jobs() -> void:
 
 ## Esquece o estrago e o que ainda ia quebrar (cada WildsChunkContent refaz as plantas dele).
 func restore() -> void:
-	_forget_foreseen()
+	_foreseen.keys().map(_forget_foreseen)
 	_jobs.clear()
 	_falls.clear()
 	_debris.clear()

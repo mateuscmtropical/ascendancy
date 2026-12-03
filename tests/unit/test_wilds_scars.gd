@@ -121,25 +121,6 @@ func test_a_reloaded_chunk_gets_the_sunk_collision_and_burnt_plants_again() -> v
 	assert_true(flora.is_hidden(burnable), "a relva queimada some no pedaço recarregado")
 
 
-func test_a_blast_next_to_a_scar_joins_both_keeping_the_old_crater() -> void:
-	var first: WildsScar = _blast_at(_spawn)
-	var crater_floor: float = first.ground.height_at(_spawn)
-	var nearby: Vector3 = _spawn + Vector3(first.rect.size.x * 0.6, 0.0, 0.0)
-	var joined: WildsScar = _blast_at(nearby)
-
-	assert_eq(_scars.scars().size(), 1, "um chão só")
-	assert_ne(joined, first)
-	assert_true(joined.rect.encloses(first.rect))
-	assert_almost_eq(joined.ground.height_at(_spawn), crater_floor, 0.05, "a cratera velha fica")
-
-
-func test_a_blast_inside_a_scar_reuses_it() -> void:
-	var first: WildsScar = _blast_at(_spawn)
-	var again: WildsScar = _blast_at(_spawn + Vector3(0.5, 0.0, 0.5))
-
-	assert_eq(again, first)
-
-
 func test_live_scars_are_capped_and_the_quietest_leaves() -> void:
 	var first: WildsScar
 

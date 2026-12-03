@@ -31,6 +31,8 @@ var _scars: Array[WildsScar] = []
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _collision: WildsScarCollision = WildsScarCollision.new()
 var _jobs: FrameJobs = FrameJobs.new()
+## Chões que já saíram da cena: só são apagados com a fila vazia, porque ela ainda pode falar deles.
+var _closed: Array[WildsScar] = []
 ## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
 var _pending_fires: int = 0
 var _is_warm: bool = false
@@ -54,10 +56,12 @@ func _process(_delta: float) -> void:
 	_jobs.run(JOB_BUDGET_USEC)
 
 	if _jobs.is_empty():
+		_free_closed()
 		set_process(false)
 
 
 func _exit_tree() -> void:
+	_free_closed()
 	WildsGroundCutouts.clear()
 	WildsCraterWater.clear()
 
@@ -290,15 +294,15 @@ func _push_conform(scar: WildsScar, coords: Vector2i) -> void:
 
 
 ## Tira o chão de cratera (sarou, foi juntado ou cedeu o lugar): plantas, colisão e chão voltam.
-## Juntado em cover, a colisão debaixo dele fica para _settle_chunk, um pedaço por vez: refeita
-## também aqui, a explosão em cima das marcas de raio travava.
+## Juntado em cover, a colisão debaixo dele fica para _settle_chunk, um pedaço por vez.
 func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 	var was_placed: bool = _is_placed(scar)
 
 	_scars.erase(scar)
+	_closed.append(scar)
+	set_process(true)
 
 	if not was_placed:
-		scar.queue_free()
 		return
 
 	if grass:
@@ -311,12 +315,16 @@ func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 	scar.fire.restore()
 	WildsCraterWater.remove_inside(scar.rect)
 	remove_child(scar)
-	scar.queue_free()
 	_update_cutouts()
 
 	for coords in _chunks_under(scar.rect):
 		if cover == null or not _views[coords].chunk.area().intersects(cover.rect):
 			_resink_chunk(_views[coords])
+
+
+func _free_closed() -> void:
+	while not _closed.is_empty():
+		_closed.pop_back().queue_free()
 
 
 ## Passou do teto: sai o chão quieto há mais tempo (nunca o que acabou de abrir).

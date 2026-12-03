@@ -60,6 +60,7 @@ func _ready() -> void:
 	_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rect.visible = false
 	add_child(_rect)
+	_prewarm()
 
 	if explosion_spell != null:
 		listen_to(explosion_spell)
@@ -165,6 +166,16 @@ func start(point: Vector3) -> void:
 
 func _frame_shader() -> Shader:
 	return SHADER
+
+
+## Um retângulo transparente desenhado na carga da fase: sem ele o shader compilava no estouro.
+func _prewarm() -> void:
+	var warm: ColorRect = _rect.duplicate()
+
+	_material.set_shader_parameter(&"cover", 0.0)
+	warm.visible = true
+	add_child(warm)
+	get_tree().create_timer(EffectPrewarm.SECONDS).timeout.connect(warm.queue_free)
 
 
 func _on_blasted(impact: Impact) -> void:

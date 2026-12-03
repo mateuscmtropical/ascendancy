@@ -47,7 +47,7 @@ func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 	var sweep: WildsFloraSweep
 
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	sweep = _breakables._foreseen[0]
+	sweep = _breakables._foreseen[_spell.get_instance_id()]
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
 	assert_eq(_breakables._foreseen.size(), 1, "a mesma previsão não é feita duas vezes")
 
@@ -56,11 +56,22 @@ func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 	assert_eq(_breakables._foreseen.size(), 0)
 
 
+func test_a_bolt_during_the_charge_leaves_the_forecast_alone() -> void:
+	var sweep: WildsFloraSweep
+
+	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
+	sweep = _breakables._foreseen[_spell.get_instance_id()]
+	_breakables.take_world_impact(_blast_at(Vector3(5.0, 0.0, 0.0), 500.0), null)
+	_breakables.take_world_impact(_blast_at(Vector3.ZERO), _spell)
+
+	assert_true(_breakables._jobs._held_for.has(sweep.task))
+
+
 func test_a_blast_somewhere_else_is_swept_again() -> void:
 	var sweep: WildsFloraSweep
 
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
-	sweep = _breakables._foreseen[0]
+	sweep = _breakables._foreseen[_spell.get_instance_id()]
 	_breakables.take_world_impact(_blast_at(Vector3(5.0, 0.0, 0.0)), _spell)
 
 	assert_false(_breakables._jobs._held_for.has(sweep.task))
