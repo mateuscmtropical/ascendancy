@@ -3,8 +3,9 @@
 Uma folhagem é feita de quadrados com o desenho das folhas recortado por alfa. A placa pinta o
 quadrado inteiro, o vazio também, três vezes (sombra, profundidade e cor). Aqui cada quadrado vira um
 hexágono rente ao desenho (CORNERS cantos, CORNERS - 2 triângulos) e some o cartão que não aparece de
-ângulo nenhum (miolo da copa). Reescreve o .gltf e o .bin no lugar; rodar depois de build_trees.py,
-build_wilds_props.py ou fetch_assets.py. Modelo já aparado é pulado.
+ângulo nenhum (miolo da copa). Os que ficam vão para o arquivo do mais visto para o menos visto: de
+longe o jogo desenha só o começo da lista (WildsThinCrown). Reescreve o .gltf e o .bin no lugar; rodar
+depois de build_trees.py, build_wilds_props.py ou fetch_assets.py. Modelo já pronto é pulado.
 
 Uso: python tools_src/trim_leaf_cards.py            (todos de MODELS)
      python tools_src/trim_leaf_cards.py <gltf>...
@@ -25,9 +26,11 @@ MODELS = [
     *(ROOT / "art/wilds" / name for name in ("apple_tree.gltf", "orange_tree.gltf", "berry_bush.gltf")),
 ]
 LEAF_MATERIALS = {"Leaves_NormalTree", "Leaves_TwistedTree", "M_OldLeafCard"}
-MARK = "trimmed_leaf_cards"
-CARD_INDICES = 6
+TRIMMED_MARK = "trimmed_leaf_cards"
+SORTED_MARK = "leaf_cards_sorted_by_sight"
+SQUARE_INDICES = 6
 CORNERS = 6
+TRIMMED_INDICES = (CORNERS - 2) * 3
 # De longe a placa lê a textura reduzida, em que a folha borra para fora do desenho.
 BLURRED_SIZE = 32
 VIEW_COUNT = 48
@@ -134,12 +137,12 @@ def draw_triangle(depth, owners, owner, corners, uvs, alpha, cut):
     owners[top:bottom, left:right][seen] = owner
 
 
-def hidden_cards(surfaces, target):
-    """Cartões de target que não aparecem em nenhuma das vistas em volta do modelo inteiro."""
+def points_seen(surfaces, target, card_indices):
+    """Quantos pontos de cada cartão de target aparecem, somando as vistas em volta do modelo inteiro."""
     everything = np.concatenate([surface["POSITION"] for surface in surfaces])
     middle = (everything.min(0) + everything.max(0)) / 2
     radius = np.linalg.norm(everything - middle, axis=1).max() * 1.01
-    seen = np.zeros(len(target["indices"]) // CARD_INDICES, bool)
+    seen = np.zeros(len(target["indices"]) // card_indices, int)
 
     for direction in view_directions():
         side = np.cross([1.0, 0, 0] if abs(direction[1]) > 0.95 else [0, 1.0, 0], direction)
@@ -151,12 +154,12 @@ def hidden_cards(surfaces, target):
             placed = (surface["POSITION"] - middle) / radius @ axes
             placed[:, :2] = (placed[:, :2] / 2 + 0.5) * (VIEW_SIZE - 2)
             for number, triangle in enumerate(surface["indices"].reshape(-1, 3)):
-                owner = number * 3 // CARD_INDICES if surface is target else -1
+                owner = number * 3 // card_indices if surface is target else -1
                 uvs = surface["TEXCOORD_0"][triangle] if surface["alpha"] is not None else None
                 draw_triangle(depth, owners, owner, placed[triangle], uvs, surface["alpha"], surface["cut"])
-        seen[owners[owners >= 0]] = True
+        seen += np.bincount(owners[owners >= 0], minlength=len(seen))
 
-    return ~seen
+    return seen
 
 
 def trim_surface(surface, hidden):
@@ -169,7 +172,7 @@ def trim_surface(surface, hidden):
     trimmed = {name: [] for name in names}
     indices = []
 
-    for card in surface["indices"].reshape(-1, CARD_INDICES)[~hidden]:
+    for card in surface["indices"].reshape(-1, SQUARE_INDICES)[~hidden]:
         corners = np.unique(card)
         assert len(corners) == 4, "cartão que não é um quadrado solto"
         uvs = surface["TEXCOORD_0"][corners].astype(float)
@@ -249,25 +252,38 @@ def write_surfaces(gltf, surfaces):
 
 def trim_model(path):
     gltf = json.loads(path.read_text(encoding="utf-8"))
-    if gltf["asset"].get("extras", {}).get(MARK):
-        return f"{path.name}: já aparado"
+    marks = gltf["asset"].setdefault("extras", {})
+    if marks.get(SORTED_MARK):
+        return f"{path.name}: já pronto"
     bin_path = path.parent / gltf["buffers"][0]["uri"]
     surfaces = load_surfaces(gltf, bin_path.read_bytes(), path.parent)
-    hidden = [(surface, hidden_cards(surfaces, surface)) for surface in surfaces if surface["is_leaf"]]
+    leaves = [surface for surface in surfaces if surface["is_leaf"]]
+    report = [] if marks.get(TRIMMED_MARK) else trim_leaves(surfaces, leaves)
+
+    for surface in leaves:
+        most_seen_first = np.argsort(-points_seen(surfaces, surface, TRIMMED_INDICES), kind="stable")
+        surface["indices"] = surface["indices"].reshape(-1, TRIMMED_INDICES)[most_seen_first].ravel()
+        report.append(f"{len(most_seen_first)} cartões em ordem")
+
+    blob = write_surfaces(gltf, surfaces)
+    marks |= {TRIMMED_MARK: True, SORTED_MARK: True}
+    bin_path.write_bytes(blob)
+    path.write_text(json.dumps(gltf, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+    return f"{path.name}: {'; '.join(report)}"
+
+
+def trim_leaves(surfaces, leaves):
+    hidden = [points_seen(surfaces, surface, SQUARE_INDICES) == 0 for surface in leaves]
     report = []
 
-    for surface, is_hidden in hidden:
+    for surface, is_hidden in zip(leaves, hidden):
         before = card_area(surface)
         surface |= trim_surface(surface, is_hidden)
         share = card_area(surface) / before
         report.append(f"{len(is_hidden)} -> {(~is_hidden).sum()} cartões, {share:.0%} dos {before:.0f} m2")
 
-    blob = write_surfaces(gltf, surfaces)
-    gltf["asset"].setdefault("extras", {})[MARK] = True
-    bin_path.write_bytes(blob)
-    path.write_text(json.dumps(gltf, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-
-    return f"{path.name}: {'; '.join(report)}"
+    return report
 
 
 def card_area(surface):

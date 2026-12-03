@@ -3,17 +3,22 @@ extends RefCounted
 ## Malha de uma planta com só parte dos cartões de folha, para onde a copa inteira não se vê: no
 ## mapa de sombra e de longe. Uma copa tem de 8 a 20 camadas de cartões recortados por alfa, uma em
 ## cima da outra, e a placa repinta os mesmos pontos a cada uma; algumas já fecham a mesma copa.
+## Os cartões vêm do mais visto para o menos visto (tools_src/trim_leaf_cards.py): de longe ficam os
+## primeiros, do jeito que são, e saem os que quase só aparecem por trás deles.
 ## Tronco, fruta e miolo da copa vão inteiros, com os níveis de detalhe da importação: o motor
 ## escolhe o nível pela distância.
 
-enum Use { WHOLE, MIDDLE, FAR, SHADOW }
+enum Use { WHOLE, FAR, SHADOW }
 
-## Camadas de folha que ainda fecham a copa. Com menos que o dobro disso (pinheiro, palmeira) ela
-## fica como está.
-const LAYERS: Dictionary[Use, float] = {Use.MIDDLE: 5.4, Use.FAR: 3.9, Use.SHADOW: 3.0}
-## Os cartões que ficam crescem em volta do próprio centro e cobrem as frestas dos que saíram.
-const CARD_GROWTH: Dictionary[Use, float] = {Use.MIDDLE: 1.12, Use.FAR: 1.18, Use.SHADOW: 1.2}
-## Até este anel de pedaços em volta do jogador a copa vai inteira; no seguinte, MIDDLE.
+## Camadas de folha que ainda fecham a copa na sombra. Com menos que o dobro disso (pinheiro,
+## palmeira) ela fica como está, de longe também.
+const SHADOW_LAYERS: float = 3.0
+## Os cartões que ficam na sombra crescem em volta do próprio centro e cobrem as frestas dos que
+## saíram.
+const SHADOW_GROWTH: float = 1.2
+## Parte dos cartões que de longe dá a mesma imagem.
+const FAR_SHARE: float = 0.5
+## Até este anel de pedaços em volta do jogador a copa vai inteira.
 const WHOLE_RINGS: int = 1
 ## Cada cartão é um hexágono solto, em leque (tools_src/trim_leaf_cards.py): quatro triângulos.
 const CARD_INDICES: int = 12
@@ -26,10 +31,7 @@ static var _thin_by_use: Dictionary[Use, Dictionary] = {}
 
 
 static func use_at(rings: int) -> Use:
-	if rings <= WHOLE_RINGS:
-		return Use.WHOLE
-
-	return Use.MIDDLE if rings == WHOLE_RINGS + 1 else Use.FAR
+	return Use.WHOLE if rings <= WHOLE_RINGS else Use.FAR
 
 
 ## Malha de mesh para use (a própria, se ela não tem copa de cartões para ralear).
@@ -66,11 +68,15 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 	for surface in mesh.get_surface_count():
 		var arrays: Array = mesh.surface_get_arrays(surface)
 		var material: Material = mesh.surface_get_material(surface)
-		var keep_one_in: int = _keep_one_in(material, arrays, LAYERS.get(use))
+		var keep_one_in: int = _keep_one_in(material, arrays)
 		var lods: Dictionary = {}
 
 		if keep_one_in > 1:
-			_thin_cards(arrays, keep_one_in, CARD_GROWTH.get(use))
+			if use == Use.FAR:
+				arrays[Mesh.ARRAY_INDEX] = _most_seen(arrays[Mesh.ARRAY_INDEX])
+			else:
+				_thin_cards(arrays, keep_one_in)
+
 			has_thinned = true
 		else:
 			lods = _lods_of(mesh, surface)
@@ -109,15 +115,15 @@ static func _decode_indices(bytes: PackedByteArray, index_bytes: int) -> PackedI
 	return indices
 
 
-## De quantos em quantos cartões a superfície fica com um (1 = não é copa de cartões ou já é rala).
-static func _keep_one_in(material: Material, arrays: Array, layers: float) -> int:
+## De quantos em quantos cartões a sombra fica com um (1 = não é copa de cartões ou já é rala).
+static func _keep_one_in(material: Material, arrays: Array) -> int:
 	if not WildsFoliage.is_foliage_material(material):
 		return 1
 
 	if not (material as ShaderMaterial).get_shader_parameter(&"use_alpha_scissor"):
 		return 1
 
-	return maxi(floori(_layers_of(arrays) / layers), 1)
+	return maxi(floori(_layers_of(arrays) / SHADOW_LAYERS), 1)
 
 
 ## Quantos cartões um raio atravessa, em média, ao cruzar a copa.
@@ -144,7 +150,14 @@ static func _layers_of(arrays: Array) -> float:
 	return area * FACING_SHARE / crown_area
 
 
-static func _thin_cards(arrays: Array, keep_one_in: int, growth: float) -> void:
+static func _most_seen(indices: PackedInt32Array) -> PackedInt32Array:
+	@warning_ignore("integer_division")
+	var cards: int = indices.size() / CARD_INDICES
+
+	return indices.slice(0, ceili(cards * FAR_SHARE) * CARD_INDICES)
+
+
+static func _thin_cards(arrays: Array, keep_one_in: int) -> void:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var kept: PackedInt32Array = PackedInt32Array()
@@ -152,16 +165,14 @@ static func _thin_cards(arrays: Array, keep_one_in: int, growth: float) -> void:
 	for first in range(0, indices.size(), CARD_INDICES * keep_one_in):
 		var card: PackedInt32Array = indices.slice(first, first + CARD_INDICES)
 
-		_grow_card(positions, card, growth)
+		_grow_card(positions, card)
 		kept.append_array(card)
 
 	arrays[Mesh.ARRAY_VERTEX] = positions
 	arrays[Mesh.ARRAY_INDEX] = kept
 
 
-static func _grow_card(
-	positions: PackedVector3Array, card: PackedInt32Array, growth: float
-) -> void:
+static func _grow_card(positions: PackedVector3Array, card: PackedInt32Array) -> void:
 	var corners: Dictionary[int, Vector3] = {}
 	var center: Vector3 = Vector3.ZERO
 
@@ -172,4 +183,4 @@ static func _grow_card(
 		center += corners[index] / corners.size()
 
 	for index in corners:
-		positions[index] = center + (corners[index] - center) * growth
+		positions[index] = center + (corners[index] - center) * SHADOW_GROWTH

@@ -59,14 +59,20 @@ func test_bark_is_never_alpha_tested() -> void:
 	assert_eq(barks.filter(_is_alpha_tested).size(), 0)
 
 
-func test_a_crown_gets_thinner_with_the_distance() -> void:
+## De longe só fica o começo da lista: os cartões têm de vir do mais visto para o menos visto
+## (tools_src/trim_leaf_cards.py), senão a copa abre e mostra galho e miolo.
+func test_leaf_cards_come_most_seen_first() -> void:
+	for kind: WildsFlora.Kind in CARD_PLANTS:
+		for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+			_assert_outer_cards_first(mesh, WildsFlora.Kind.find_key(kind))
+
+
+func test_a_crown_is_thinner_only_far_away() -> void:
 	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
-	var middle: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
-	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(3))
+	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
 
 	assert_eq(WildsThinCrown.of(tree, WildsThinCrown.use_at(1)), tree, "whole around the player")
-	assert_lt(_index_count(middle, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
-	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(middle, LEAF_SURFACE))
+	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
 
 
 func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() -> void:
@@ -109,6 +115,37 @@ func test_leaf_cards_are_cut_close_to_the_drawing() -> void:
 
 		assert_gt(shares.size(), 0)
 		assert_lt(shares.max(), LARGEST_CARD, WildsFlora.Kind.find_key(kind))
+
+
+## O cartão mais visto fica por fora da copa.
+func _assert_outer_cards_first(mesh: Mesh, plant: String) -> void:
+	for surface in mesh.get_surface_count():
+		var arrays: Array
+		var indices: PackedInt32Array
+		var half: int
+
+		if not WildsFoliage.is_foliage_material(mesh.surface_get_material(surface)):
+			continue
+
+		arrays = mesh.surface_get_arrays(surface)
+		indices = arrays[Mesh.ARRAY_INDEX]
+		@warning_ignore("integer_division")
+		half = indices.size() / 2
+		assert_gt(
+			_mean_distance(arrays, indices.slice(0, half), mesh.get_aabb().get_center()),
+			_mean_distance(arrays, indices.slice(half), mesh.get_aabb().get_center()),
+			plant
+		)
+
+
+func _mean_distance(arrays: Array, indices: PackedInt32Array, center: Vector3) -> float:
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var total: float = 0.0
+
+	for index in indices:
+		total += positions[index].distance_to(center)
+
+	return total / indices.size()
 
 
 ## Parte da textura que cada cartão de folha da planta cobre (1 = o quadrado inteiro).
