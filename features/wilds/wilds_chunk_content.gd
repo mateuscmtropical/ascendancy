@@ -11,7 +11,7 @@ extends Node3D
 ## a transformação fica numa cópia do buffer de cada grupo, que sobe para o MultiMesh uma vez por
 ## quadro (ler o buffer de volta da placa de vídeo, ou mexer instância por instância, engasga).
 ## chunk.flora guarda as plantas como estão de verdade (sem as quebradas): é a base de quem
-## devolve uma planta ao normal.
+## devolve uma planta ao normal. restore() (Destruction.restore_world) refaz as quebradas também.
 
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
@@ -100,6 +100,10 @@ const OBSTACLE_HEIGHT: float = 4.0
 ## Distância (m) em que o obstáculo é o da planta que quebrou.
 const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+## Da planta que saiu.
+const NOTHING: Transform3D = Transform3D(
+	Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO
+)
 
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
 static var _meshes_by_kind: Dictionary[int, Array] = {}
@@ -117,6 +121,11 @@ var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
+## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram), e
+## os restos parados que ele deixou.
+var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
+var _removed_obstacles: Array[Vector3] = []
+var _remnants: Array[Node3D] = []
 
 
 static func build(chunk: WildsChunk) -> WildsChunkContent:
@@ -144,16 +153,21 @@ static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform
 
 ## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
 static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
-	var rows: Array[Vector3] = [placed.basis.x, placed.basis.y, placed.basis.z]
+	var basis: Basis = placed.basis
+	var origin: Vector3 = placed.origin
 
-	for column in 3:
-		buffer[offset + column] = rows[column].x
-		buffer[offset + 4 + column] = rows[column].y
-		buffer[offset + 8 + column] = rows[column].z
-
-	buffer[offset + 3] = placed.origin.x
-	buffer[offset + 7] = placed.origin.y
-	buffer[offset + 11] = placed.origin.z
+	buffer[offset] = basis.x.x
+	buffer[offset + 1] = basis.y.x
+	buffer[offset + 2] = basis.z.x
+	buffer[offset + 3] = origin.x
+	buffer[offset + 4] = basis.x.y
+	buffer[offset + 5] = basis.y.y
+	buffer[offset + 6] = basis.z.y
+	buffer[offset + 7] = origin.y
+	buffer[offset + 8] = basis.x.z
+	buffer[offset + 9] = basis.y.z
+	buffer[offset + 10] = basis.z.z
+	buffer[offset + 11] = origin.z
 
 
 ## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF, com shader pictórico
@@ -259,11 +273,7 @@ func base_transform(key: int, index: int) -> Transform3D:
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	write_transform(_live_by_group[group], index * FLOATS, placed)
-
-	if _dirty_groups.is_empty():
-		_upload_dirty_groups.call_deferred()
-
-	_dirty_groups[group] = true
+	_mark_dirty(group)
 
 
 ## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
@@ -276,11 +286,27 @@ func add_remnant(mesh: Mesh, placed: Transform3D, overlay: Material) -> MeshInst
 	remnant.material_overlay = overlay
 	remnant.visibility_range_end = RANGE_BY_REACH[Reach.TREE]
 	add_child(remnant)
+	_remnants.append(remnant)
 
 	if overlay:
 		remnant.set_instance_shader_parameter(&"scorch", 1.0)
 
 	return remnant
+
+
+## Poste que barra quem anda no pé spot (do mundo), para o que um corte deixou do tronco.
+func add_post(spot: Vector3, radius: float, height: float) -> void:
+	var post: StaticBody3D = StaticBody3D.new()
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	var cylinder: CylinderShape3D = CylinderShape3D.new()
+
+	cylinder.radius = radius
+	cylinder.height = height
+	collision.shape = cylinder
+	post.add_child(collision)
+	post.position = spot + Vector3.UP * height / 2.0
+	add_child(post)
+	_remnants.append(post)
 
 
 ## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
@@ -289,6 +315,7 @@ func remove_obstacle_at(spot: Vector2) -> void:
 		var obstacle: Vector3 = _chunk.obstacles[index]
 
 		if Vector2(obstacle.x, obstacle.z).distance_to(spot) < OBSTACLE_MATCH:
+			_removed_obstacles.append(obstacle)
 			_chunk.obstacles.remove_at(index)
 
 			if _body:
@@ -301,11 +328,74 @@ func remove_obstacle_at(spot: Vector2) -> void:
 func set_base(key: int, index: int, placed: Transform3D) -> void:
 	var base: PackedFloat32Array = _chunk.flora[key]
 
+	_remember_whole(key)
 	write_transform(base, index * FLOATS, placed)
 	_chunk.flora[key] = base
 
 	for group: MultiMeshInstance3D in groups_of(key):
 		place(group, index, placed)
+
+
+## Tira de verdade as plantas indices da chave de uma vez (a relva de uma explosão são milhares). A
+## tirada tem a transformação toda zero.
+func take_out(key: int, indices: PackedInt32Array) -> void:
+	var groups: Array = groups_of(key)
+
+	_remember_whole(key)
+	_chunk.flora[key] = _without(_chunk.flora[key], indices)
+
+	for group: MultiMeshInstance3D in groups:
+		_live_by_group[group] = _without(_live_by_group[group], indices)
+		_mark_dirty(group)
+
+
+## Tudo o que o estrago mudou volta a ser como nasceu: plantas, troncos que barram, nenhum resto.
+func restore() -> void:
+	for key in _whole_by_key:
+		_chunk.flora[key] = _whole_by_key[key]
+		_redraw(key)
+
+	for obstacle in _removed_obstacles:
+		_chunk.obstacles.append(obstacle)
+
+		if _body:
+			_add_obstacle(obstacle)
+
+	for remnant in _remnants:
+		remnant.queue_free()
+
+	_whole_by_key.clear()
+	_removed_obstacles.clear()
+	_remnants.clear()
+	remove_from_group(Destruction.RESTORABLE_GROUP)
+
+
+static func _without(buffer: PackedFloat32Array, indices: PackedInt32Array) -> PackedFloat32Array:
+	for index in indices:
+		write_transform(buffer, index * FLOATS, NOTHING)
+
+	return buffer
+
+
+func _remember_whole(key: int) -> void:
+	if _whole_by_key.has(key):
+		return
+
+	_whole_by_key[key] = _chunk.flora[key].duplicate()
+	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
+func _mark_dirty(group: MultiMeshInstance3D) -> void:
+	if _dirty_groups.is_empty():
+		_upload_dirty_groups.call_deferred()
+
+	_dirty_groups[group] = true
+
+
+func _redraw(key: int) -> void:
+	for group: MultiMeshInstance3D in groups_of(key):
+		_live_by_group[group] = _chunk.flora[key].duplicate()
+		group.multimesh.buffer = _live_by_group[group]
 
 
 func _add_group(key: int, transforms: PackedFloat32Array) -> void:

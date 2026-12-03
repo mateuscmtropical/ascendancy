@@ -18,6 +18,8 @@ const TRUNK_LIFT: float = 0.7
 ## bastam algumas vozes.
 const FALL_SOUND: AudioStream = preload("res://art/audio/storm/tree_fall.tres")
 const VOICES: int = 6
+## Com mais árvores caindo do que isto, as de cada pedaço são desenhadas um quadro sim, outro não.
+const SMOOTH_FALLS: int = 24
 const FALL_ENERGY: float = 900.0
 
 var _falls: Array[Dictionary] = []
@@ -64,11 +66,15 @@ static func lying(
 func start(
 	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
 ) -> void:
+	var turn: Quaternion = turn_between(from, to)
 	var fall: Dictionary = {
 		"content": content,
-		"plant": plant,
+		"groups": content.groups_of(plant.x),
+		"index": plant.y,
 		"from": from,
 		"to": to,
+		"axis": turn.get_axis() if turn.get_angle() > 0.0001 else Vector3.UP,
+		"angle": turn.get_angle(),
 		"age": 0.0,
 		"seconds": FALL_SECONDS + height * FALL_SECONDS_PER_METER,
 	}
@@ -79,6 +85,10 @@ func start(
 	set_process(true)
 
 
+func clear() -> void:
+	_falls.clear()
+
+
 func is_falling() -> bool:
 	return not _falls.is_empty()
 
@@ -86,8 +96,16 @@ func is_falling() -> bool:
 func _advance(fall: Dictionary, delta: float) -> void:
 	fall.age += delta
 
-	if is_instance_valid(fall.content):
+	if is_instance_valid(fall.content) and _is_drawn_now(fall):
 		_draw(fall, _share_at(fall.age, fall.seconds))
+
+
+## O último quadro da queda é sempre desenhado: é nele que a árvore fica.
+func _is_drawn_now(fall: Dictionary) -> bool:
+	var turn: int = Engine.get_process_frames() + fall.content.get_instance_id()
+	var is_over: bool = fall.age >= fall.seconds + BOUNCE_SECONDS
+
+	return is_over or _falls.size() <= SMOOTH_FALLS or turn % 2 == 0
 
 
 func _play_fall(spot: Vector3) -> void:
@@ -110,10 +128,30 @@ func _share_at(age: float, seconds: float) -> float:
 	return progress * 0.2 + progress * progress * progress * 0.8 - bounce
 
 
+## O giro de from para to pelo lado curto: um quatérnio com w negativo é o mesmo giro dando a volta
+## por trás (a árvore varreria mais de 180 graus até deitar).
+static func turn_between(from: Transform3D, to: Transform3D) -> Quaternion:
+	var turn: Quaternion = (
+		to.basis.get_rotation_quaternion() * from.basis.get_rotation_quaternion().inverse()
+	)
+
+	return -turn if turn.w < 0.0 else turn
+
+
+## A árvore a share (0 em pé, 1 deitada) da queda: o giro em volta do eixo dela, guardado no
+## começo (o mesmo que interpolar as transformações, sem refazer os quatérnios a cada quadro).
+static func pose_at(fall: Dictionary, share: float) -> Transform3D:
+	var from: Transform3D = fall.from
+	var to: Transform3D = fall.to
+
+	return Transform3D(
+		Basis(fall.axis, fall.angle * share) * from.basis, from.origin.lerp(to.origin, share)
+	)
+
+
 func _draw(fall: Dictionary, share: float) -> void:
 	var content: WildsChunkContent = fall.content
-	var plant: Vector2i = fall.plant
-	var placed: Transform3D = (fall.from as Transform3D).interpolate_with(fall.to, share)
+	var placed: Transform3D = pose_at(fall, share)
 
-	for group: MultiMeshInstance3D in content.groups_of(plant.x):
-		content.place(group, plant.y, placed)
+	for group: MultiMeshInstance3D in fall.groups:
+		content.place(group, fall.index, placed)

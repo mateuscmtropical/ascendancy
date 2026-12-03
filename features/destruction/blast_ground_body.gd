@@ -1,7 +1,13 @@
 class_name BlastGroundBody
 extends StaticBody3D
 ## Colisão de um BlastGround: o relevo fixo mais a cratera, numa célula por metro ou, com as
-## amostras mais separadas que isso, numa célula por amostra.
+## amostras mais separadas que isso, numa célula por amostra. Quem está em cima (RIDER_GROUP) sobe
+## com o chão que se levanta: a borda da cratera ou a cova que sara o deixariam embaixo do mundo.
+
+const RIDER_GROUP: StringName = &"rides_the_ground"
+## Quem está até isto abaixo da quina mais alta da célula ainda está em cima do chão.
+const STANDING_SLACK: float = 2.0
+const CORNERS: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
 
 var shape: HeightMapShape3D = HeightMapShape3D.new()
 
@@ -57,4 +63,38 @@ func follow(crater: PackedFloat32Array) -> void:
 
 		heights[index] += crater[sample] / _cell
 
+	_lift_riders(shape.map_data, heights)
 	shape.map_data = heights
+
+
+func _lift_riders(before: PackedFloat32Array, after: PackedFloat32Array) -> void:
+	if not is_inside_tree():
+		return
+
+	for rider: Node3D in get_tree().get_nodes_in_group(RIDER_GROUP):
+		var old_top: float = _top_under(rider, before)
+		var new_top: float = _top_under(rider, after)
+		var height: float = rider.global_position.y
+
+		if height > old_top - STANDING_SLACK and height < new_top and new_top > old_top:
+			rider.global_position.y = new_top
+
+
+## A quina mais alta (y do mundo) da célula embaixo de rider; -INF fora do chão.
+func _top_under(rider: Node3D, heights: PackedFloat32Array) -> float:
+	var cells_per_side: int = shape.map_width
+	var local: Vector3 = to_local(rider.global_position) / _cell
+	var middle: float = (cells_per_side - 1) / 2.0
+	var cell: Vector2i = Vector2i((Vector2(local.x, local.z) + Vector2.ONE * middle).floor())
+	var inside: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * (cells_per_side - 1))
+	var top: float = -INF
+
+	if not inside.has_point(cell):
+		return top
+
+	for corner in CORNERS:
+		var spot: Vector2i = cell + corner
+
+		top = maxf(top, heights[spot.y * cells_per_side + spot.x])
+
+	return global_position.y + top * _cell

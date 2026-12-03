@@ -81,6 +81,11 @@ static func energy_for(seconds: float) -> float:
 	return lerpf(MIN_ENERGY, MAX_ENERGY, ratio * ratio)
 
 
+## A carga (0 a 1) que dá essa energia: o contrário de energy_for.
+static func charge_for(energy: float) -> float:
+	return sqrt(clampf(inverse_lerp(MIN_ENERGY, MAX_ENERGY, energy), 0.0, 1.0))
+
+
 func charge_ratio() -> float:
 	return clampf(charge_seconds / FULL_CHARGE_SECONDS, 0.0, 1.0)
 

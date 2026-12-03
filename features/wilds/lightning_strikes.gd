@@ -10,7 +10,7 @@ const DISTANCE: Vector2 = Vector2(28.0, 110.0)
 const FRONT_SPREAD: float = 0.65
 ## O raio é puxado para a árvore mais alta até esta distância (m).
 const TREE_PULL: float = 16.0
-const ENERGY: float = 900.0
+const ENERGY: float = 500.0
 ## Altura do estouro: no chão ele cava; alto (WildsSpellMarks.GROUND_REACH) só pega na árvore.
 const DIG_LIFT: float = 0.2
 const CROWN_LIFT: float = 2.0

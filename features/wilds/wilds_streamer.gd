@@ -23,11 +23,11 @@ var terrain: WildsTerrain
 var focus: Node3D
 ## Plantas e pedras que quebram (e o estrago delas, que dura enquanto o mundo existir).
 var breakables: WildsBreakables = WildsBreakables.new()
+## Quem tem colisão: o anel do foco e os pedaços que seguram entulho solto (WildsDebrisGround).
+var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
-## Pedaços que precisam ganhar ou perder a colisão: um por quadro.
-var _to_resolidify: Array[Vector2i] = []
 var _focus_coords: Vector2i = Vector2i.MAX
 var _building_coords: Vector2i
 var _task: int = -1
@@ -161,7 +161,7 @@ func _plan_around(center: Vector2i) -> void:
 	var side: int = view_radius * 2 + 1
 
 	_pending.clear()
-	_to_resolidify.clear()
+	solid_chunks.clear_queue()
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -204,15 +204,15 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 
 	_views[coords].set_shadowed(rings <= shadow_radius)
 
-	if _views[coords].is_solid() != (rings <= solid_radius):
-		_to_resolidify.append(coords)
+	if _views[coords].is_solid() != solid_chunks.wants(coords, _focus_coords, solid_radius):
+		solid_chunks.queue(coords)
 
 
 func _resolidify_one() -> void:
-	var view: WildsChunkView = _views.get(_to_resolidify.pop_back()) if _to_resolidify else null
+	var view: WildsChunkView = _views.get(solid_chunks.take_next())
 
 	if view:
-		view.set_solid(_rings_from_focus(view.chunk.coords) <= solid_radius)
+		view.set_solid(solid_chunks.wants(view.chunk.coords, _focus_coords, solid_radius))
 
 
 func _start_next_build() -> void:
@@ -250,7 +250,7 @@ func _show_chunk(chunk: WildsChunk) -> void:
 
 	_views[chunk.coords] = view
 	add_child(view)
-	view.set_solid(maxi(away.x, away.y) <= solid_radius)
+	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
 	view.set_shadowed(maxi(away.x, away.y) <= shadow_radius)
 	chunk_loaded.emit(chunk, view)
 

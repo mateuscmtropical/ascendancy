@@ -43,9 +43,8 @@ func run(budget_usec: int) -> void:
 
 ## Faz a fila inteira agora (teste, medida e saída da cena).
 func flush() -> void:
-	_release()
-
 	while not is_empty():
+		_release()
 		_run_next()
 
 
@@ -53,7 +52,9 @@ func is_held() -> bool:
 	return not _held_for.all(WorkerThreadPool.is_task_completed)
 
 
+## Esquece a fila, depois das contas de thread em que ela esperava.
 func clear() -> void:
+	_release()
 	_jobs.clear()
 	_next = 0
 
@@ -65,7 +66,7 @@ func _release() -> void:
 	_held_for.clear()
 
 
-## Solta a tarefa feita: ela segura o que leva amarrado.
+## Solta a tarefa feita: ela segura o que leva amarrado. A de quem já saiu da cena não é feita.
 func _run_next() -> void:
 	var job: Callable = _jobs[_next]
 
@@ -75,4 +76,5 @@ func _run_next() -> void:
 	if is_empty():
 		clear()
 
-	job.call()
+	if job.is_valid():
+		job.call()

@@ -124,8 +124,8 @@ func _process(delta: float) -> void:
 
 
 ## Cava uma bacia de raio radius e fundura depth, com a borda levantada em volta, e deixa terra
-## revolvida (chamuscada no meio) na máscara. Com slice (faixa x de y), só aquela faixa de
-## fileiras: a mesma cratera em vários quadros; a última faixa sobe a cratera à GPU e à colisão.
+## revolvida (chamuscada no meio) na máscara; numa encosta, arranca o que fica acima. Com slice
+## (faixa x de y), só aquela faixa de fileiras: a última sobe a cratera à GPU e à colisão.
 func dig_crater(
 	world_center: Vector3, radius: float, depth: float, slice: Vector2i = WHOLE
 ) -> void:
@@ -133,6 +133,7 @@ func dig_crater(
 	var area: Rect2i = _slice_of(_sample_area(center, radius * RIM_REACH), slice)
 	var clear: Vector3 = _clear_circle()
 	var scale: float = 1.0 / (radius * vertices_per_meter)
+	var foot: float = relief.height_at(center / vertices_per_meter)
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
@@ -143,8 +144,12 @@ func dig_crater(
 
 		var index: int = _sample_index(sample)
 		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
+		var dug: float = depth * CraterProfile.height_share(along, rough)
+		var uphill: float = relief.height_at(Vector2(sample) / vertices_per_meter) - foot
 
-		_heights[index] += depth * CraterProfile.height_share(along, rough)
+		_heights[index] = (
+			dug + minf(_heights[index], radius * CraterProfile.cliff_share(along) - uphill)
+		)
 
 		if not _is_clear(sample, clear):
 			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)

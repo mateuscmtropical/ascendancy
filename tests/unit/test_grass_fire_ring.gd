@@ -63,7 +63,7 @@ func test_the_grass_fire_never_reaches_the_caster() -> void:
 
 
 func test_a_full_charge_runs_the_grass_fire_up_close_to_the_caster() -> void:
-	var distance: float = ExplosionSpell.FULL_CAST_DISTANCE
+	var distance: float = ExplosionSpell.MAX_CAST_DISTANCE
 	var span: Vector2 = ExplosionSpell.grass_fire_span_for(ExplosionSpell.MAX_ENERGY, distance)
 	var game_fire: float = (
 		ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY) * ExplosionSpell.FIRE_SHARE

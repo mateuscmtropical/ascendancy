@@ -284,7 +284,8 @@ void vertex() {
 			VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
 		}
 
-		VERTEX.y += ground_height;
+		// Metros do mundo: a escala do tufo não pode esticar a altura da cratera (ele boiava na borda).
+		VERTEX.y += ground_height / length(MODEL_MATRIX[1].xyz);
 	}
 }
 

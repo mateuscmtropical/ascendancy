@@ -73,6 +73,19 @@ func test_the_blast_charge_closes_the_sky_and_it_stays_closed_after_the_blast() 
 	assert_eq(_storm.amount, 0.0, "e o céu abre")
 
 
+## Depois do botão "restaurar mundo" os raios do temporal quebrariam o mundo refeito.
+func test_restore_world_ends_the_storm_of_a_blast() -> void:
+	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 10.0, ExplosionSpell.MAX_ENERGY)
+
+	_storm._on_blasted(full)
+	_run(Storm.GATHER_SECONDS + 0.2)
+	assert_eq(_storm.amount, 1.0)
+
+	Destruction.restore_world(get_tree())
+	_run(1.0)
+	assert_eq(_storm.amount, 0.0)
+
+
 func test_a_closed_storm_throws_bolts_and_they_go_away() -> void:
 	var most_bolts: int = 0
 

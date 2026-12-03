@@ -2,8 +2,9 @@ class_name WildsSpellMarks
 extends Node
 ## Marcas no chão do mundo gerado das magias que não são a explosão (ela chama WildsScars direto):
 ## a bola de fogo que bate no chão comum abre ali um chão de cratera pequeno com cova chamuscada e
-## fogo, e o corte deita a relva alta (WildsGrass.cut_along) na linha da lâmina. Fica no grupo
-## Destruction.WORLD_IMPACT_GROUP; criado pelo WildsScars, que é quem cava.
+## fogo, e o corte deita a relva alta (WildsGrass.cut_along) na linha da lâmina e, onde ela entra
+## numa encosta, abre um talho (CutTrench) num chão de cratera que cobre o corte inteiro. Fica no
+## grupo Destruction.WORLD_IMPACT_GROUP; criado pelo WildsScars, que é quem cava.
 
 ## A bola de fogo só marca o chão se bateu até isso acima ou abaixo dele (não num tronco no alto).
 const GROUND_REACH: float = 1.5
@@ -24,6 +25,7 @@ func _ready() -> void:
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if impact.is_cut():
 		_cut_grass(impact)
+		_cut_slope(impact)
 
 	if context is Fireball:
 		_mark_fireball(impact, context)
@@ -40,6 +42,21 @@ func _cut_grass(impact: Impact) -> void:
 
 	start += impact.direction.cross(Vector3.UP).normalized() * (reach.x + reach.y) / 2.0
 	scars.grass.cut_along(start, start + impact.direction * impact.length, half_width)
+
+
+## O trecho que entra na encosta abre o talho; o primeiro abre o chão de cratera do corte inteiro
+## (whole), e os seguintes usam o mesmo.
+func _cut_slope(impact: Impact) -> void:
+	var whole: Impact = impact.whole if impact.whole != null else impact
+	var area: Rect2 = CutTrench.footprint(whole)
+	var center: Vector2 = area.get_center()
+	var reach: float = maxf(area.size.x, area.size.y) / 2.0
+
+	if not CutTrench.bites(whole, scars.height_at):
+		return
+
+	scars.prepare_blast(Vector3(center.x, 0.0, center.y), reach / ExplosionSpell.FIRE_SHARE)
+	scars.cut_trench(impact, whole)
 
 
 ## De onde a onde, em metros para o lado direito da linha, a lâmina que corre a clearance metros do

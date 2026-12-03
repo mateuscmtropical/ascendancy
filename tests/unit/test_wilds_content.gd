@@ -258,15 +258,27 @@ func test_chunk_knows_its_water_without_the_terrain() -> void:
 	assert_false(_survey.any(_has_wet_herd_spot), "bicho não nasce na água")
 
 
-func test_animals_hatch_one_per_frame() -> void:
+## Pelo passo da física, num quadro lento da explosão (três passos por quadro) nasciam três bichos
+## de uma vez: um quadro de 43 ms no PC do dono.
+func test_animals_hatch_one_per_drawn_frame_at_a_steady_pace() -> void:
 	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
+	var spacing: float = 1.0 / WildsFaunaKeeper.SPAWNS_PER_SECOND
 
+	keeper.set_process(false)
+	keeper.set_physics_process(false)
 	keeper.add_chunk(_herd_chunk(Vector2i.ZERO, 3, NEAR_SPOT))
 	assert_eq(keeper.get_child_count(), 0, "nada nasce no quadro em que o pedaço chega")
-	await wait_physics_frames(1)
-	assert_eq(keeper.get_child_count(), 1)
-	await wait_physics_frames(2)
-	assert_eq(keeper.get_child_count(), 3)
+
+	for physics_step in 3:
+		keeper._physics_process(1.0 / 60.0)
+
+	assert_eq(keeper.get_child_count(), 0, "o passo da física não faz nascer")
+	keeper._process(spacing * 3.0)
+	assert_eq(keeper.get_child_count(), 1, "um só, mesmo num quadro longo")
+	keeper._process(spacing * 0.5)
+	assert_eq(keeper.get_child_count(), 1, "o próximo espera a vez")
+	keeper._process(spacing * 0.5)
+	assert_eq(keeper.get_child_count(), 2)
 
 
 func test_far_animals_freeze_and_near_ones_roam() -> void:
@@ -280,7 +292,8 @@ func test_far_animals_freeze_and_near_ones_roam() -> void:
 	chunk.animal_species.append(WildsFauna.Species.HORSE)
 	chunk.animal_spots.append(FAR_SPOT)
 	keeper.add_chunk(chunk)
-	await wait_physics_frames(3)
+	await wait_seconds(3.0 / WildsFaunaKeeper.SPAWNS_PER_SECOND)
+	await wait_physics_frames(2)
 	near = keeper.get_child(0) as WildAnimal
 	far = keeper.get_child(1) as WildAnimal
 

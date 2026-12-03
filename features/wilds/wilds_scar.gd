@@ -23,7 +23,7 @@ const FINE_SIDE: float = 128.0
 const CELL: float = WildsChunk.CELL
 
 var rect: Rect2
-var ground: BlastGround = BlastGround.new()
+var ground: WildsScarGround = WildsScarGround.new()
 var fire: FireGrid = FireGrid.new()
 ## Último estrago (Time.get_ticks_msec): quando faltar lugar, sai o chão quieto há mais tempo.
 var last_damage_msec: int = 0

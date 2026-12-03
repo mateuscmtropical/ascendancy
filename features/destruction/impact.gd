@@ -22,6 +22,9 @@ var half_width: float = 0.0
 ## Inclinação da lâmina em volta do rumo, em radianos: 0 deitada, positiva com o lado direito (de
 ## quem corta) para cima.
 var roll: float = 0.0
+## O golpe inteiro de que este é um trecho (o corte chega em trechos, CleaveSpell); null = ele
+## mesmo.
+var whole: Impact
 
 
 func _init(

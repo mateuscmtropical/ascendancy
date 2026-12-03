@@ -240,6 +240,11 @@ static func loose_piece_count() -> int:
 	return _loose_pieces.size()
 
 
+## Os pedaços soltos na cena agora (não mexer na lista).
+static func loose_pieces() -> Array[BreakablePiece]:
+	return _loose_pieces
+
+
 ## Restaura todo o cenário destrutível na hora: estruturas inteiras, chão liso, fogo apagado
 ## e entulho solto removido.
 static func restore_world(tree: SceneTree) -> void:
@@ -253,7 +258,8 @@ static func restore_world(tree: SceneTree) -> void:
 	loose_snapshot = _loose_pieces.duplicate()
 
 	for restorable in restorables:
-		if is_instance_valid(restorable) and restorable.has_method(&"restore"):
+		# Quem já saiu da cena nesta mesma volta (chão de cratera que o dono fechou) não volta.
+		if is_instance_valid(restorable) and restorable.is_inside_tree():
 			restorable.call(&"restore")
 
 	for piece in loose_snapshot:

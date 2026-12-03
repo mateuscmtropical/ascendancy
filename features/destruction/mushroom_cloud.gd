@@ -16,7 +16,7 @@ extends Node3D
 ## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
 
 ## Raio da bola de fogo, em metros; todo o resto é medido em raios dela. A cheia cai a 200 m de
-## quem conjura (ExplosionSpell.FULL_CAST_DISTANCE) e, da câmera de trás do ombro, enche mais da
+## quem conjura (ExplosionSpell.MAX_CAST_DISTANCE) e, da câmera de trás do ombro, enche mais da
 ## metade da largura da tela no primeiro segundo, com o chapéu saindo pelo topo.
 const WEAK_FIREBALL_RADIUS: float = 22.0
 const STRONG_FIREBALL_RADIUS: float = 150.0

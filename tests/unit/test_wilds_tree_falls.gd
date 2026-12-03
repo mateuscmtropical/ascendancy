@@ -57,6 +57,48 @@ func test_a_fall_starts_standing_and_ends_lying() -> void:
 	assert_lt(falls._share_at(0.5, 1.5), 0.2, "devagar no começo")
 
 
+## Com o giro guardado pelo lado comprido, árvores de certos rumos davam a volta antes de deitar.
+func test_the_fall_pose_matches_turning_from_standing_to_lying_whatever_way_it_faces() -> void:
+	var ways: int = 12
+
+	for pair in ways * ways:
+		@warning_ignore("integer_division")
+		var fall: Vector2 = Vector2.from_angle((pair / ways) * TAU / ways)
+
+		_check_fall_pose((pair % ways) * TAU / ways, fall)
+
+
+func _check_fall_pose(yaw: float, away: Vector2) -> void:
+	var standing: Transform3D = Transform3D(
+		Basis.from_scale(Vector3.ONE * 1.3).rotated(Vector3.UP, yaw), Vector3(10.0, 2.0, 5.0)
+	)
+	var ground: Callable = func(x: float, _z: float) -> float: return x * 0.2
+	var lying: Transform3D = WildsTreeFalls.lying(standing, away, SIZE, ground)
+	var turn: Quaternion = WildsTreeFalls.turn_between(standing, lying)
+	var fall: Dictionary = {
+		"from": standing, "to": lying, "axis": turn.get_axis(), "angle": turn.get_angle()
+	}
+
+	for share: float in [0.0, 0.3, 0.7, 1.0]:
+		var pose: Transform3D = WildsTreeFalls.pose_at(fall, share)
+		var expected: Transform3D = standing.interpolate_with(lying, share)
+
+		assert_true(pose.is_equal_approx(expected), "a %.1f da queda: %s" % [share, pose])
+
+
+## Uma explosão na mata soltava cinco frutas com física por árvore que já tinha virado carvão.
+func test_fruit_burns_with_its_tree() -> void:
+	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var kind: WildsFlora.Kind = WildsFlora.Kind.APPLE_TREE
+	var blow: Impact = Impact.new(Vector3.ZERO, Vector3.RIGHT, 3.0, 2000.0)
+
+	debris.drop_fruit(Transform3D.IDENTITY, kind, WildsFloraHit.new(blow, 10.0))
+	assert_eq(debris.get_child_count(), 0)
+
+	debris.drop_fruit(Transform3D.IDENTITY, kind, WildsFloraHit.new(blow, 0.0))
+	assert_eq(debris.get_child_count(), WildsFloraDebris.FRUIT_COUNT)
+
+
 func _tipping_tree(kind: WildsFlora.Kind, spot: Vector3) -> BreakablePiece:
 	var mesh: Mesh = WildsFloraBreaker.whole(kind)
 	var placed: Transform3D = Transform3D(Basis.IDENTITY, spot)

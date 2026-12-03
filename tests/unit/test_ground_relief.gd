@@ -82,6 +82,32 @@ func test_fire_stays_off_ground_without_fuel() -> void:
 	assert_false(fire.is_burning_at(Vector3(-1.5, 0.0, 0.5)), "sem combustível não pega")
 
 
+## As montanhas não quebravam: na encosta a cratera só afundava uns metros. A explosão leva o que
+## fica acima dela morro acima, e morro abaixo segue a cratera de sempre.
+func test_a_blast_on_a_slope_tears_off_what_rises_above_it() -> void:
+	var ground: BlastGround = _ground_on_slope(Vector3.ZERO)
+	var flat: BlastGround = BlastGround.new()
+	var radius: float = SIZE * 0.25
+	var uphill: Vector3 = Vector3(radius * 0.7, 0.0, 0.0)
+	var depth: float = 0.5
+	var before: float = ground.height_at(uphill)
+
+	for sample in ground.relief.heights.size():
+		ground.relief.heights[sample] *= 6.0
+
+	before = ground.height_at(uphill)
+	flat.size = SIZE
+	flat.has_grass = false
+	add_child_autoqfree(flat)
+	flat.dig_crater(Vector3.ZERO, radius, depth)
+	ground.dig_crater(Vector3.ZERO, radius, depth)
+
+	assert_lt(ground.height_at(uphill) - before, -radius * 0.5, "o morro acima dela some")
+	assert_almost_eq(
+		ground.height_at(-uphill) - _relief_at(ground, -uphill), flat.height_at(-uphill), 0.01
+	)
+
+
 func _ground_on_slope(at: Vector3) -> BlastGround:
 	var ground: BlastGround = BlastGround.new()
 	var per_side: int = roundi(SIZE / SPACING) + 1

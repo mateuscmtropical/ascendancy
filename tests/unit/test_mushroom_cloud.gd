@@ -10,7 +10,7 @@ const DEBRIS_BUDGET: int = 120
 const ROLL_SAMPLES: int = 8
 
 
-## A carga cheia cai a 200 m (ExplosionSpell.FULL_CAST_DISTANCE): a bola de fogo enche a tela da
+## A carga cheia cai a 200 m (ExplosionSpell.MAX_CAST_DISTANCE): a bola de fogo enche a tela da
 ## câmera de trás do ombro e o chapéu sai pelo topo dela, sem a bola chegar em quem conjura.
 func test_a_full_charge_fills_the_view_from_up_close() -> void:
 	assert_almost_eq(MushroomCloud.fireball_radius_for(FULL), 155.0, 5.0)
@@ -146,7 +146,7 @@ func test_the_base_smoke_rolls_out_but_stays_inside_the_fireball() -> void:
 
 	assert_lt(
 		MushroomCloud.smoke_reach_for(FULL),
-		ExplosionSpell.FULL_CAST_DISTANCE - ExplosionSpell.GRASS_FIRE_CLEARANCE,
+		ExplosionSpell.MAX_CAST_DISTANCE - ExplosionSpell.GRASS_FIRE_CLEARANCE,
 		"never rolls over the caster"
 	)
 

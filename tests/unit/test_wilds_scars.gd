@@ -61,7 +61,7 @@ func test_a_blast_opens_a_scar_whose_edge_matches_the_chunk_ground() -> void:
 
 
 func test_cutouts_follow_the_live_scars() -> void:
-	var material: ShaderMaterial = WildsScars.GROUND_MATERIAL
+	var material: ShaderMaterial = WildsGroundCutouts.GROUND_MATERIAL
 	var scar: WildsScar = _blast_at(_spawn)
 	var cutout: Vector4 = _scars.cutouts()[0]
 
@@ -256,7 +256,8 @@ func test_wilds_grass_over_a_scar_reads_its_damage_and_goes_back_after() -> void
 	grass.streamer = _streamer
 	add_child_autoqfree(grass)
 	_scars.grass = grass
-	grass._build_tile(coords, true)
+	grass._start_tile(coords, true)
+	grass._plant_grown_tile()
 	scar = _blast_at(_spawn)
 	material = grass.material_of(coords)
 
@@ -265,7 +266,8 @@ func test_wilds_grass_over_a_scar_reads_its_damage_and_goes_back_after() -> void
 		material.get_shader_parameter(&"mask_texture"),
 		scar.ground.surface_material.get_shader_parameter(&"mask_texture")
 	)
-	grass._build_tile(coords, false)
+	grass._start_tile(coords, false)
+	grass._plant_grown_tile()
 	assert_eq(grass.material_of(coords), material, "ladrilho remontado também lê")
 
 	scar.ground.restore()

@@ -8,6 +8,8 @@ const FLING_BASE: float = 2.5
 const FLING_PER_ROOT_ENERGY: float = 0.25
 const FLING_MAX: float = 12.0
 const FLING_LIFT: float = 0.35
+## O que a lâmina solta escorrega nela (m/s) e tomba com o próprio peso.
+const CUT_SLIDE_SPEED: float = 3.0
 ## O estrago corre do centro para fora em anéis desta largura (m).
 const RING_WIDTH: float = 3.0
 const LUCK_STEPS: int = 1000
@@ -30,12 +32,36 @@ func _init(strike: Impact, fire_reach_meters: float) -> void:
 	fire_reach = fire_reach_meters
 
 
+## O golpe da magia context (o fogo da explosão vai além do estouro dela) ou de outra coisa.
+static func of_spell(strike: Impact, context: Node3D) -> WildsFloraHit:
+	var hit: WildsFloraHit = WildsFloraHit.new(
+		strike, strike.radius if context is Fireball else 0.0
+	)
+
+	if context is ExplosionSpell:
+		hit.blast_radius = ExplosionEffect.blast_radius_of(strike.energy)
+		hit.fire_reach = hit.blast_radius * ExplosionSpell.FIRE_SHARE
+
+	return hit
+
+
+## O que fica a até reach metros da linha do golpe cabe neste retângulo (x, z do mundo).
+func area(reach: float) -> Rect2:
+	var start: Vector2 = Vector2(impact.origin.x, impact.origin.z)
+	var finish: Vector3 = impact.origin + impact.direction * impact.length
+
+	return Rect2(start, Vector2.ZERO).expand(Vector2(finish.x, finish.z)).grow(reach)
+
+
 ## O pé da planta (x, z do mundo) está a até reach metros da linha do golpe?
 func reaches(spot: Vector2, reach: float) -> bool:
-	var ground: Vector3 = Vector3(spot.x, impact.origin.y, spot.y)
-	var nearest: Vector3 = impact.nearest_point_to(ground)
+	var start: Vector2 = Vector2(impact.origin.x, impact.origin.z)
+	var finish: Vector3 = impact.origin + impact.direction * impact.length
+	var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(
+		spot, start, Vector2(finish.x, finish.z)
+	)
 
-	return Vector2(nearest.x, nearest.z).distance_squared_to(spot) <= reach * reach
+	return nearest.distance_squared_to(spot) <= reach * reach
 
 
 ## Até onde o golpe alcança o que está em pé e, mais curto, o miúdo de chão.
@@ -44,7 +70,7 @@ func standing_reach() -> float:
 
 
 func low_reach() -> float:
-	return maxf(impact.radius, fire_reach)
+	return maxf(impact.radius + impact.half_width, fire_reach)
 
 
 func has_zones() -> bool:
@@ -95,17 +121,65 @@ func jobs_outward() -> Array[Callable]:
 	return _outward(_jobs_by_ring) + _outward(_low_jobs_by_ring)
 
 
-## Energia que chega na planta em placed (pé no mundo) de altura height: no corte, na altura da
-## lâmina (só se ela passa pela planta); no golpe redondo, no tronco.
+## Energia que chega na planta em placed (pé no mundo) de altura height: no corte, onde a lâmina
+## cruza o tronco (só se ela passa por ele); no golpe redondo, no tronco.
 func energy_on(placed: Transform3D, height: float) -> float:
-	var base: float = placed.origin.y
-	var strike_height: float = (
-		clampf(impact.origin.y, base, base + height)
-		if impact.is_cut()
-		else base + minf(WildsBreakables.STRIKE_HEIGHT, height * 0.5)
-	)
+	var foot: Vector3 = placed.origin
+	var strike_height: float = minf(WildsBreakables.STRIKE_HEIGHT, height * 0.5)
 
-	return impact.energy_at(Vector3(placed.origin.x, strike_height, placed.origin.z))
+	if undermines(foot):
+		return impact.energy
+
+	if impact.is_cut():
+		strike_height = clampf(_blade_height_over(foot), 0.0, height)
+
+	return impact.energy_at(foot + Vector3.UP * strike_height)
+
+
+## O corte abre o talho (CutTrench) debaixo da planta com o pé em foot: ela vai embora com a terra.
+func undermines(foot: Vector3) -> bool:
+	return impact.is_cut() and CutTrench.undermines(impact, foot)
+
+
+## A lâmina parte o tronco da árvore com o pé em foot (em vez de arrancar a árvore)?
+func slices(foot: Vector3) -> bool:
+	return impact.is_cut() and not undermines(foot)
+
+
+## Quais das plantas miúdas indices da chave, ainda em pé, o golpe tira.
+func low_broken(
+	content: WildsChunkContent, key: int, indices: PackedInt32Array
+) -> PackedInt32Array:
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
+	var corner: Vector3 = content.chunk().origin()
+	var gone: PackedInt32Array = PackedInt32Array()
+
+	for index in indices:
+		var placed: Transform3D = content.base_transform(key, index)
+		var is_standing: bool = placed != WildsChunkContent.NOTHING
+
+		placed.origin += corner
+
+		if is_standing and (burns(placed.origin) or _breaks_low(placed, kind)):
+			gone.append(index)
+
+	return gone
+
+
+func _breaks_low(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+	var energy: float = energy_on(placed, WildsFloraDebris.height_of(kind, placed))
+
+	return energy > WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.LOW]
+
+
+## Quanto acima de foot a lâmina passa; com ela em pé, a altura da linha dela ali.
+func _blade_height_over(foot: Vector3) -> float:
+	var blade: Plane = impact.blade_plane()
+
+	if absf(blade.normal.y) < Impact.SLOPED_BLADE:
+		return impact.nearest_point_to(foot).y - foot.y
+
+	return -blade.distance_to(foot) / blade.normal.y
 
 
 ## A magia de fogo queima o ponto?
@@ -124,6 +198,9 @@ func _distance_to(point: Vector3) -> float:
 ## Velocidade da planta quebrada em point: deitada para fora da linha do golpe (o estouro vem de
 ## cima, e empurrar para baixo deixaria a árvore arrancada de pé), com um pouco de subida.
 func fling_velocity(point: Vector3, energy: float) -> Vector3:
+	if impact.is_cut():
+		return impact.push_direction_at(point) * CUT_SLIDE_SPEED
+
 	var away: Vector3 = point - impact.nearest_point_to(point)
 	var speed: float = clampf(
 		FLING_BASE + sqrt(maxf(energy, 0.0)) * FLING_PER_ROOT_ENERGY, FLING_BASE, FLING_MAX

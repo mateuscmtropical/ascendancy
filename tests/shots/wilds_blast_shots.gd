@@ -2,15 +2,17 @@ extends Node3D
 ## Explosão no mundo gerado vista da câmera do jogador (atrás do ombro): prints e vídeo da cratera,
 ## do queimado e do fogo no chão de cratera (WildsScars). O relógio começa quando o mundo em volta
 ## termina de carregar.
-## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto|forest] [--pitch=graus] (auto: o
-## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata)
+## Argumentos (depois de --): [--seed=N] [--yaw=graus|auto|forest|mountain] [--pitch=graus] (auto: o
+## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata; mountain: o jogador
+## vai para o pé da encosta mais alta por perto; [--approach=metros] anda isso em direção a ela)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] e [--fireball=t,carga] o mesmo com o corte e a bola de fogo;
 ## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
 ## tela a partir do meio, y para baixo: StrokeHand);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
-## [--view=player|side|edge,...] câmera de cada print (side: de lado e do alto, edge: rente à
-## borda do chão de cratera; o último vale para os que sobrarem); [--shot-out=<png>]
+## [--view=player|side|far|edge,...] câmera de cada print (side: de lado e do alto, far: de longe,
+## atrás do jogador, edge: rente à borda do chão de cratera; o último vale para os que sobrarem);
+## [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
 ## da extensão); [--record=segundos] fecha depois disso (gravar com tools_src/record.sh);
 ## [--hide-ui] (a cor da cena, SpellGrade, e o quadro de impacto, ImpactFrame, ficam; [--no-grade]
@@ -25,6 +27,8 @@ const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
 const SETTLE_SECONDS: float = 1.0
 const SIDE_DISTANCE: float = 70.0
+const FAR_DISTANCE: float = 240.0
+const FAR_HEIGHT: float = 45.0
 const SIDE_HEIGHT: float = 40.0
 const EDGE_HEIGHT: float = 1.7
 const YAW_STEPS: int = 24
@@ -36,6 +40,10 @@ const WATER_PENALTY: float = 10.0
 const HIDDEN_BASE_PENALTY: float = 5.0
 const BASE_HEIGHT: float = 3.0
 const EYE_HEIGHT: float = 2.0
+## Procura da montanha: lugares sorteados até tão longe, e a que distância dela o jogador fica.
+const MOUNTAIN_PROBES: int = 1500
+const MOUNTAIN_SEARCH: float = 2500.0
+const MOUNTAIN_DISTANCE: float = 170.0
 ## Argumento -> magia do jogador que ele dispara (carrega em t, solta depois da carga).
 const SPELL_NODES: Dictionary[String, String] = {
 	"--spell": "ExplosionSpell",
@@ -91,6 +99,9 @@ func _aim_player() -> void:
 	var pitch_node: Node3D = _player.get_node("CameraYaw/CameraPitch")
 	var model: Node3D = _player.get_node("CharacterModel")
 
+	if _arguments.get("--yaw") == "mountain":
+		_arguments["--yaw"] = str(rad_to_deg(_go_to_mountain()))
+
 	yaw_node.rotation.y = (
 		_open_yaw(_arguments.get("--yaw") == "forest")
 		if _arguments.get("--yaw") in ["auto", "forest"]
@@ -105,6 +116,42 @@ func _aim_player() -> void:
 
 	if _arguments.has("--hide-ui"):
 		_hide_interface()
+
+
+## Leva o jogador ao pé da encosta que mais sobe até MOUNTAIN_DISTANCE dele; devolve o rumo dela.
+func _go_to_mountain() -> float:
+	var terrain: WildsTerrain = _wilds.streamer.terrain
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var best_rise: float = 0.0
+	var best_yaw: float = 0.0
+	var best_foot: Vector3 = _player.global_position
+	var approach: float = _arguments.get("--approach", "0").to_float()
+
+	random.seed = 1
+
+	for probe in MOUNTAIN_PROBES:
+		var yaw: float = random.randf() * TAU
+		var away: Vector3 = Basis(Vector3.UP, random.randf() * TAU) * Vector3.FORWARD
+		var foot: Vector3 = away * random.randf() * MOUNTAIN_SEARCH
+		var top: Vector3 = foot + Basis(Vector3.UP, yaw) * Vector3.FORWARD * MOUNTAIN_DISTANCE
+
+		foot.y = terrain.height_at(foot.x, foot.z)
+
+		if (
+			terrain.height_at(top.x, top.z) - foot.y > best_rise
+			and not _crosses_water(terrain, top)
+		):
+			best_rise = terrain.height_at(top.x, top.z) - foot.y
+			best_yaw = yaw
+			best_foot = foot
+
+	best_foot += Basis(Vector3.UP, best_yaw) * Vector3.FORWARD * approach
+	best_foot.y = terrain.height_at(best_foot.x, best_foot.z)
+	print("MOUNTAIN ", best_foot, " rise ", best_rise)
+	_player.global_position = best_foot + Vector3.UP * 2.0
+	_wilds.open_world().start_at(best_foot)
+
+	return best_yaw
 
 
 ## Rumo (giro da câmera) em que o alvo da carga cheia (FULL_CAST_DISTANCE à frente) tem menos
@@ -337,12 +384,24 @@ func _place_camera(index: int) -> void:
 	if view == "side":
 		_camera.global_position = _target + side * SIDE_DISTANCE + Vector3.UP * SIDE_HEIGHT
 
+	if view == "far":
+		_camera.global_position = _far_eye(away)
+
 	if view == "edge" and scar:
 		_camera.global_position = _edge_eye(scar, away)
 
 	_camera.far = player_camera.far
 	_camera.look_at(_target)
 	_camera.make_current()
+
+
+## Olho de longe, atrás do jogador, acima do chão de lá.
+func _far_eye(away: Vector3) -> Vector3:
+	var eye: Vector3 = _target - away * FAR_DISTANCE
+
+	eye.y = maxf(_wilds.streamer.height_at(eye.x, eye.z), _target.y) + FAR_HEIGHT
+
+	return eye
 
 
 ## Olho rente ao chão, do lado de fora da borda do chão de cratera mais perto do jogador.
