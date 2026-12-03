@@ -80,6 +80,12 @@ static var _knock_voices: int = 0
 static var _loose_pieces: Array[BreakablePiece] = []
 
 
+## Um impacto assim deve vir daqui a pouco (a magia que carrega já sabe onde cai): quem faz muita
+## conta por golpe (WildsBreakables) já vai fazendo em foresee_world_impact(impact, context).
+static func foresee(impact: Impact, context: Node3D) -> void:
+	context.get_tree().call_group(WORLD_IMPACT_GROUP, &"foresee_world_impact", impact, context)
+
+
 ## Aplica o impacto ao cenário em volta e toca o som dele. Devolve quantos pedaços soltou.
 ## Chamar no passo de física (consulta o espaço físico).
 static func strike(impact: Impact, context: Node3D) -> int:

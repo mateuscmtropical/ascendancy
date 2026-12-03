@@ -49,10 +49,9 @@ func test_the_grass_fire_never_reaches_the_caster() -> void:
 	var clearance: float = ExplosionSpell.GRASS_FIRE_CLEARANCE
 
 	for step in 11:
-		var energy: float = ExplosionSpell.energy_for(
-			ExplosionSpell.FULL_CHARGE_SECONDS * step / 10.0
-		)
-		var distance: float = ExplosionSpell.nearest_for(step / 10.0)
+		var seconds: float = ExplosionSpell.FULL_CHARGE_SECONDS * step / 10.0
+		var energy: float = ExplosionSpell.energy_for(seconds)
+		var distance: float = ExplosionSpell.nearest_for(ChargeCircles.reach_after(seconds))
 		var span: Vector2 = ExplosionSpell.grass_fire_span_for(energy, distance)
 
 		assert_lte(span.y, distance - clearance, "stops short of the caster at step %d" % step)

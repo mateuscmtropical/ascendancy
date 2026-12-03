@@ -11,6 +11,8 @@ const FIRST_SECONDS: float = 3.0
 const FULL_SECONDS: float = 22.0
 ## Segundos de cada círculo depois do primeiro.
 const NEXT_SECONDS: float = (FULL_SECONDS - FIRST_SECONDS) / (COUNT - 1)
+## Fração final do desenho de um círculo em que o alvo já anda para o lugar da força dele.
+const REACH_SHARE: float = 0.35
 
 
 ## Quantos círculos já fecharam depois de seconds segurando.
@@ -37,3 +39,12 @@ static func drawn_share(seconds: float, index: int) -> float:
 ## cheia.
 static func strength_of(closed: int) -> float:
 	return clampf(float(closed - 1) / (COUNT - 1), 0.0, 1.0)
+
+
+## A força que o lugar do alvo já espera depois de seconds: parada quase o círculo inteiro (a
+## explosão é calculada enquanto isso) e, no fim dele, anda até a força que ele vai dar ao fechar.
+static func reach_after(seconds: float) -> float:
+	var closed: int = closed_after(seconds)
+	var step: float = smoothstep(1.0 - REACH_SHARE, 1.0, drawn_share(seconds, closed))
+
+	return lerpf(strength_of(closed), strength_of(closed + 1), step)

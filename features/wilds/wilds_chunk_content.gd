@@ -357,17 +357,21 @@ func set_base(key: int, index: int, placed: Transform3D) -> void:
 			_falling_by_group[group].land(index)
 
 
-## Tira de verdade as plantas indices da chave de uma vez (a relva de uma explosão são milhares). A
-## tirada tem a transformação toda zero.
-func take_out(key: int, indices: PackedInt32Array) -> void:
-	var groups: Array = groups_of(key)
+## Tira de verdade as plantas de group de uma vez (a relva de uma explosão são milhares). A tirada
+## tem a transformação toda zero.
+func take_out(group: WildsSweptGroup) -> void:
+	_remember_whole(group.key)
+	_chunk.flora[group.key] = group.taken_from(_chunk.flora[group.key])
 
-	_remember_whole(key)
-	_chunk.flora[key] = _without(_chunk.flora[key], indices)
+	for piece: MultiMeshInstance3D in groups_of(group.key):
+		_live_by_group[piece] = group.taken_from(_live_by_group[piece])
+		_mark_dirty(piece)
 
-	for group: MultiMeshInstance3D in groups:
-		_live_by_group[group] = _without(_live_by_group[group], indices)
-		_mark_dirty(group)
+		if _falling_by_group.has(piece):
+			Array(group.gone).map(_falling_by_group[piece].land)
+
+	for post in group.posts:
+		remove_obstacle_at(post)
 
 
 ## Tudo o que o estrago mudou volta a ser como nasceu: plantas, troncos que barram, nenhum resto.
@@ -391,13 +395,6 @@ func restore() -> void:
 	_removed_obstacles.clear()
 	_remnants.clear()
 	remove_from_group(Destruction.RESTORABLE_GROUP)
-
-
-static func _without(buffer: PackedFloat32Array, indices: PackedInt32Array) -> PackedFloat32Array:
-	for index in indices:
-		write_transform(buffer, index * FLOATS, NOTHING)
-
-	return buffer
 
 
 func _remember_whole(key: int) -> void:

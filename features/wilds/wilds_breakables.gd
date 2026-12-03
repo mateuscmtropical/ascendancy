@@ -33,12 +33,11 @@ const STRIKE_HEIGHT: float = 1.0
 const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 ## O topo cortado da moita: o modelo achatado assim, posto no alto dela.
 const SHRUB_TOP_SCALE: Vector3 = Vector3(1.0, 0.55, 1.0)
-const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const JOB_BUDGET_USEC: int = 2000
+## Golpes previstos guardados ao mesmo tempo; o mais velho dá lugar.
+const MAX_FORESEEN: int = 2
 ## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
 const SPREAD_BURN_REACH: float = 1.5
-const ORIGIN_X: int = 3
-const ORIGIN_Z: int = 11
 
 @export var streamer: WildsStreamer
 
@@ -50,6 +49,7 @@ var _unprepared_kinds: Array = WildsFlora.Kind.values()
 var _lying_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 ## Pedaço -> Vector2i(chave, índice) -> WildsTreeCut da árvore que a lâmina partiu (Damage.CUT).
 var _cuts_by_chunk: Dictionary[Vector2i, Dictionary] = {}
+var _foreseen: Array[WildsFloraSweep] = []
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
@@ -78,8 +78,13 @@ func _ready() -> void:
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 
 
-## O estrago de um golpe vai em tarefas curtas no orçamento de JOB_BUDGET_USEC por quadro: primeiro
-## acha o que ele alcança e depois quebra do centro para fora, uma árvore, moita ou pedra por vez.
+func _exit_tree() -> void:
+	_forget_foreseen()
+	_jobs.clear()
+
+
+## Uma thread acha o que o golpe alcança (WildsFloraSweep) e o estrago vai depois em tarefas curtas
+## no orçamento de JOB_BUDGET_USEC por quadro, do centro para fora, uma planta em pé por vez.
 ## Sem fila, uma espécie por quadro fica pronta para quebrar (a primeira de cada não engasga).
 func _process(_delta: float) -> void:
 	if not _jobs.is_empty():
@@ -92,9 +97,21 @@ func _process(_delta: float) -> void:
 
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
-	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
+	_queue_hit(WildsFloraHit.of_spell(impact, context))
 
-	_queue_hit(hit, hit.standing_reach())
+
+## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita.
+func foresee_world_impact(impact: Impact, context: Node3D) -> void:
+	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
+	var contents: Array[WildsChunkContent] = _contents_near(hit)
+
+	if _foreseen.any(func(sweep: WildsFloraSweep) -> bool: return sweep.foresees(hit, contents)):
+		return
+
+	if _foreseen.size() >= MAX_FORESEEN:
+		_foreseen.pop_front().cancel()
+
+	_foreseen.append(_sweep(hit, contents))
 
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
@@ -111,15 +128,51 @@ func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
 	set_process(true)
 
 
-func _queue_hit(hit: WildsFloraHit, reach: float) -> void:
-	var area: Rect2 = hit.area(reach)
+func _queue_hit(hit: WildsFloraHit) -> void:
+	var sweep: WildsFloraSweep = _sweep_for(hit, _contents_near(hit))
 
-	for view in streamer.views_in(area):
-		_jobs.push(_hit_chunk.bind(view, hit, reach))
-
-	# Vai duas vezes para o fim da fila: depois dos pedaços e depois das espécies que eles puserem.
-	_jobs.push(_jobs.push.bind(_break_outward.bind(hit)))
+	_jobs.hold_for(sweep.task)
+	# Só com a conta pronta as tarefas dela vão para a fila.
+	_jobs.push(_break_outward.bind(sweep))
 	set_process(true)
+
+
+## A conta do golpe: a que já vinha sendo feita, se ele foi previsto.
+func _sweep_for(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
+	var foreseen: WildsFloraSweep = null
+
+	for sweep in _foreseen:
+		if sweep.foresees(hit, contents):
+			foreseen = sweep
+
+	_foreseen.erase(foreseen)
+	_forget_foreseen()
+
+	return foreseen if foreseen != null else _sweep(hit, contents)
+
+
+func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
+	# A thread só lê as malhas das espécies: têm de estar prontas.
+	_unprepared_kinds.map(WildsFloraBreaker.whole)
+
+	return WildsFloraSweep.new(hit, contents, _hit_standing, _clear_away)
+
+
+func _forget_foreseen() -> void:
+	for sweep in _foreseen:
+		sweep.cancel()
+
+	_foreseen.clear()
+
+
+func _contents_near(hit: WildsFloraHit) -> Array[WildsChunkContent]:
+	var contents: Array[WildsChunkContent] = []
+
+	for view in streamer.views_in(hit.area(hit.standing_reach())):
+		if view.content() != null and view.content().chunk() != null:
+			contents.append(view.content())
+
+	return contents
 
 
 ## O pé da árvore em pé mais alta até uns reach metros de point; Vector3.INF se não há nenhuma.
@@ -149,6 +202,7 @@ func flush_jobs() -> void:
 
 ## Esquece o estrago e o que ainda ia quebrar (cada WildsChunkContent refaz as plantas dele).
 func restore() -> void:
+	_forget_foreseen()
 	_jobs.clear()
 	_falls.clear()
 	_debris.clear()
@@ -163,23 +217,8 @@ func damage_of(coords: Vector2i) -> Dictionary:
 	return _damage_by_chunk.get(coords, {})
 
 
-## Uma tarefa por espécie do pedaço (se ele ainda está na cena) que o golpe pode alcançar.
-func _hit_chunk(view: WildsChunkView, hit: WildsFloraHit, reach: float) -> void:
-	var low_area: Rect2 = hit.area(hit.low_reach())
-	var content: WildsChunkContent = view.content() if is_instance_valid(view) else null
-	var chunk: WildsChunk = content.chunk() if content else null
-	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE if chunk else Vector2.ZERO
-
-	if chunk == null:
-		return
-
-	for key: int in chunk.flora.keys():
-		if _cell_is_near(key, corner, low_area):
-			_jobs.push(_hit_group.bind(view, key, hit, reach))
-
-
-func _break_outward(hit: WildsFloraHit) -> void:
-	for job in hit.jobs_outward():
+func _break_outward(sweep: WildsFloraSweep) -> void:
+	for job in sweep.hit.jobs_outward():
 		_jobs.push(job)
 
 
@@ -205,56 +244,18 @@ func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
 	return _index_by_chunk[chunk.coords]
 
 
-## Junta em hit o que ele alcança desta espécie, por anel (o miúdo do anel vai numa tarefa só).
-@warning_ignore("integer_division")
-func _hit_group(view: WildsChunkView, key: int, hit: WildsFloraHit, reach: float) -> void:
-	var content: WildsChunkContent = view.content() if is_instance_valid(view) else null
-	var chunk: WildsChunk = content.chunk() if content else null
-	var buffer: PackedFloat32Array = chunk.flora[key] if chunk else PackedFloat32Array()
-	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE if chunk else Vector2.ZERO
-	var is_low: bool = (
-		WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) == WildsFloraBreaker.Sort.LOW
-	)
-	var low_by_ring: Dictionary[int, Array] = {}
-	var group_reach: float = minf(reach, hit.low_reach()) if is_low else reach
-
-	for index in buffer.size() / FLOATS:
-		var offset: int = index * FLOATS
-		var spot: Vector2 = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
-
-		if not hit.reaches(spot, group_reach):
-			continue
-
-		if is_low:
-			low_by_ring.get_or_add(hit.ring_of(spot), []).append(index)
-		else:
-			hit.add_job(hit.ring_of(spot), _hit_standing.bind(view, key, index, hit))
-
-	for ring in low_by_ring:
-		hit.add_low_job(ring, _hit_low_ring.bind(view, key, low_by_ring[ring], hit))
+func _hit_standing(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
+	if is_instance_valid(content):
+		_hit_plant(content, key, index, hit)
 
 
-func _hit_standing(view: WildsChunkView, key: int, index: int, hit: WildsFloraHit) -> void:
-	if is_instance_valid(view):
-		_hit_plant(view.content(), key, index, hit)
+## O que some de uma vez: nada voa nem deixa resto.
+func _clear_away(group: WildsSweptGroup) -> void:
+	if not is_instance_valid(group.content):
+		return
 
-
-func _hit_low_ring(view: WildsChunkView, key: int, indices: Array, hit: WildsFloraHit) -> void:
-	if is_instance_valid(view):
-		_hit_low(view.content(), key, PackedInt32Array(indices), hit)
-
-
-## Miúdo de chão vem em células de 16 m: só as que o alcance encosta.
-@warning_ignore("integer_division")
-func _cell_is_near(key: int, corner: Vector2, reach_area: Rect2) -> bool:
-	var cells: int = WildsFlora.GROUND_CELLS
-	var cell_size: float = WildsChunk.SIZE / cells
-	var cell: int = key / WildsFlora.Kind.size() - 1
-	var area: Rect2 = Rect2(
-		corner + Vector2(cell % cells, cell / cells) * cell_size, Vector2.ONE * cell_size
-	)
-
-	return cell < 0 or area.intersects(reach_area)
+	_damage_by_chunk.get_or_add(group.content.chunk().coords, {}).merge(group.damage, true)
+	group.content.take_out(group)
 
 
 func _hit_plant(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
@@ -401,22 +402,10 @@ func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 		_debris.throw(WildsFloraBreaker.whole(kind), placed * shard, kind, hit)
 
 
-## O miúdo de chão some de uma vez: nada dele voa, barra quem anda ou deixa resto.
-func _hit_low(
-	content: WildsChunkContent, key: int, indices: PackedInt32Array, hit: WildsFloraHit
-) -> void:
-	var gone: PackedInt32Array = hit.low_broken(content, key, indices)
-	var damage: Dictionary = _damage_by_chunk.get_or_add(content.chunk().coords, {})
-
-	for index in gone:
-		damage[Vector2i(key, index)] = Damage.GONE
-
-	if not gone.is_empty():
-		content.take_out(key, gone)
-
-
+## O miúdo de chão some: nada dele voa, barra quem anda ou deixa resto.
 func _hit_low_plant(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
-	_hit_low(content, key, [index], hit)
+	if hit.takes_low(_world_transform(content, key, index), WildsFlora.kind_of(key)):
+		_set_damage(content, key, index, Damage.GONE)
 
 
 ## Guarda o estrago e mostra (sem peça solta: quem chama joga as que quebraram).

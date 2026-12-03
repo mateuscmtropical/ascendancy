@@ -41,6 +41,21 @@ func test_each_closed_circle_makes_the_blast_stronger_and_the_gaps_do_not() -> v
 	assert_eq(ExplosionSpell.energy_for(ChargeCircles.FULL_SECONDS), ExplosionSpell.MAX_ENERGY)
 
 
+## O cálculo adiantado da explosão (ExplosionSpell._foresee) só serve com o alvo parado.
+func test_the_target_rests_while_a_circle_is_drawn_and_arrives_before_it_closes() -> void:
+	for index in range(1, ChargeCircles.COUNT):
+		var opens: float = ChargeCircles.closes_at(index - 1)
+		var closes: float = ChargeCircles.closes_at(index)
+
+		assert_eq(
+			ChargeCircles.reach_after(opens + ChargeCircles.NEXT_SECONDS * 0.6),
+			ChargeCircles.reach_after(opens + 0.01)
+		)
+		assert_almost_eq(
+			ChargeCircles.reach_after(closes - 0.001), ChargeCircles.strength_of(index + 1), 0.001
+		)
+
+
 func test_every_circle_is_a_different_force_with_its_own_drawing() -> void:
 	var masks: Dictionary[String, bool] = {}
 

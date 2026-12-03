@@ -42,14 +42,14 @@ func test_only_a_near_full_charge_plays_the_giant_boom() -> void:
 ## volta dele o chão sobe com quem está em cima (BlastGroundBody).
 func test_every_charge_digs_its_hole_ahead_of_the_caster() -> void:
 	for step in 11:
-		var ratio: float = step / 10.0
-		var energy: float = ExplosionSpell.energy_for(ratio * ExplosionSpell.FULL_CHARGE_SECONDS)
+		var seconds: float = ExplosionSpell.FULL_CHARGE_SECONDS * step / 10.0
+		var energy: float = ExplosionSpell.energy_for(seconds)
 		var hole: float = ExplosionEffect.blast_radius_of(energy) * ExplosionSpell.CRATER_SHARE
 
 		assert_gt(
-			ExplosionSpell.nearest_for(ratio),
+			ExplosionSpell.nearest_for(ChargeCircles.reach_after(seconds)),
 			hole + ExplosionSpell.CASTER_SAFE_RADIUS,
-			"no hole under the caster at %.1f" % ratio
+			"no hole under the caster at %.1f s" % seconds
 		)
 
 
@@ -66,6 +66,12 @@ func test_the_mouse_moves_the_target_near_and_far_at_every_charge() -> void:
 
 		assert_gt(resting, down + 15.0, "down brings it closer at step %d" % step)
 		assert_gt(up, resting + 25.0, "up sends it away at step %d" % step)
+
+
+func _half_charge_distance() -> float:
+	return ExplosionSpell.nearest_for(
+		ChargeCircles.reach_after(ExplosionSpell.FULL_CHARGE_SECONDS / 2.0)
+	)
 
 
 func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
@@ -129,7 +135,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()
 	var fire: FireGrid = FireGrid.new()
-	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
+	var target: Vector3 = Vector3(0, 0, _half_charge_distance())
 	var aside: Vector3 = target + Vector3(58, 0, 0)
 
 	ground.add_to_group(&"blast_ground")
@@ -162,7 +168,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 func test_the_crater_is_spread_over_several_frames_after_the_blast() -> void:
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()
-	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
+	var target: Vector3 = Vector3(0, 0, _half_charge_distance())
 	var shapes: Dictionary[int, bool] = {}
 
 	ground.add_to_group(&"blast_ground")

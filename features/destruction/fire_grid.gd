@@ -14,7 +14,6 @@ signal cell_ignited(world_point: Vector3)
 
 enum CellState { FRESH, BURNING, BURNT }
 
-const MAX_EMITTERS: int = 24
 ## Quantas células uma área grande acende por quadro (ignite).
 const KINDLE_PER_STEP: int = 24
 const KINDLE_TRIES: int = 400
@@ -42,10 +41,6 @@ const NEIGHBOR_OFFSETS: Array[Vector2i] = [
 	Vector2i(1, -1),
 	Vector2i(-1, -1),
 ]
-## O primeiro emissor nasce na carga da fase e queima um instante enterrado, para os shaders de
-## chama e fumaça já estarem compilados quando o primeiro fogo pegar.
-const PREWARM_DEPTH: float = 6.0
-const PREWARM_SECONDS: float = 0.5
 const LIGHT_COLOR: Color = Color(1.0, 0.48, 0.14)
 const LIGHT_HEIGHT: float = 1.5
 const LIGHT_RANGE_PER_CELL: float = 12.0
@@ -78,8 +73,9 @@ var _burning: Dictionary[int, bool] = {}
 ## Fogos que ignite ainda está abrindo: centro (x, y, em células), raio (z, em células) e a
 ## próxima célula na ordem do meio para fora (w).
 var _kindling: Array[Vector4] = []
-var _emitter_by_cell: Dictionary[int, Node3D] = {}
-var _free_emitters: Array[Node3D] = []
+## Células que outra grade deixou acesas (adopt_fire) e esta ainda vai acender: vigor e segundos
+## que restavam em cada uma.
+var _adopted: Dictionary[Vector2i, Vector2] = {}
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _seconds_since_tick: float = 0.0
 ## As células acesas no começo do tique de agora, quantas já queimaram e a soma dos centros delas.
@@ -87,7 +83,7 @@ var _tick_cells: Array[int] = []
 var _tick_done: int = 0
 var _tick_center: Vector3 = Vector3.ZERO
 var _light: OmniLight3D
-var _look: FireLook
+var _emitters: FireEmitters
 
 
 func _ready() -> void:
@@ -102,9 +98,10 @@ func _ready() -> void:
 		_random.randomize()
 
 	ground.healed.connect(_reset_burnt_cells)
-	_look = FireLook.for_cell_size(cell_size)
+	_emitters = FireEmitters.new(cell_size)
+	add_child(_emitters)
+	_emitters.prewarm(ground.global_position)
 	_add_light()
-	_prewarm_emitter()
 	set_process(false)
 
 
@@ -125,14 +122,14 @@ func ignite(world_center: Vector3, radius: float) -> void:
 func advance(seconds: float) -> void:
 	_seconds_since_tick += seconds
 
-	if not _kindling.is_empty():
+	if _is_kindling():
 		_kindle()
 
 	# Um passo grande (teste, fogo adotado) também termina de acender: um lote por tique.
 	while _seconds_since_tick >= TICK_SECONDS:
 		_seconds_since_tick -= TICK_SECONDS
 
-		if not _kindling.is_empty():
+		if _is_kindling():
 			_kindle()
 
 		_burn_until(1.0)
@@ -141,23 +138,22 @@ func advance(seconds: float) -> void:
 
 
 ## Continua aqui o fogo de outra grade (o chão dela foi trocado por este, maior): cada célula acesa
-## lá acende a deste mesmo lugar com o vigor e o tempo que tinha. A outra fica apagada.
+## lá acende a deste mesmo lugar com o vigor e o tempo que tinha, aos poucos como em ignite. A outra
+## fica apagada.
 func adopt_fire(other: FireGrid) -> void:
 	for cell_index in other._burning:
 		var center: Vector3 = other._cell_center(other._cell_from_index(cell_index))
 		var cell: Vector2i = Vector2i(_cell_position(center).floor())
 
-		_light_cell(cell, other._vigor[cell_index])
-
-		if _has_cell(cell) and _states[_cell_index(cell)] == CellState.BURNING:
-			_seconds_left[_cell_index(cell)] = other._seconds_left[cell_index]
+		_adopted[cell] = Vector2(other._vigor[cell_index], other._seconds_left[cell_index])
 
 	other.restore()
+	_kindle()
 
 
 ## Células acesas, mais um por fogo que ignite ainda está abrindo.
 func burning_cell_count() -> int:
-	return _burning.size() + _kindling.size()
+	return _burning.size() + _kindling.size() + _adopted.size()
 
 
 func is_burning_at(world_point: Vector3) -> bool:
@@ -170,15 +166,10 @@ func is_burning_at(world_point: Vector3) -> bool:
 func restore() -> void:
 	var was_burning: bool = burning_cell_count() > 0
 
-	for cell_index in _emitter_by_cell:
-		var emitter: Node3D = _emitter_by_cell[cell_index]
-
-		_set_emitting(emitter, false)
-		_free_emitters.append(emitter)
-
-	_emitter_by_cell.clear()
+	_emitters.release_all()
 	_burning.clear()
 	_kindling.clear()
+	_adopted.clear()
 	_states.fill(CellState.FRESH)
 	_seconds_left.fill(0.0)
 	_vigor.fill(0.0)
@@ -256,17 +247,21 @@ func _kindle() -> void:
 	var lit: int = 0
 	var tries: int = 0
 
-	while not _kindling.is_empty() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
+	while _is_kindling() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
 		lit += 1 if _kindle_next() else 0
 		tries += 1
 
-	if not _kindling.is_empty():
+	if _is_kindling():
 		set_process(true)
+
+
+func _is_kindling() -> bool:
+	return not _kindling.is_empty() or not _adopted.is_empty()
 
 
 ## Sem célula acesa nem fogo abrindo: apaga a luz, para e avisa.
 func _die_out_if_done() -> void:
-	if not _burning.is_empty() or not _kindling.is_empty():
+	if not _burning.is_empty() or _is_kindling():
 		return
 
 	_light.visible = false
@@ -274,9 +269,30 @@ func _die_out_if_done() -> void:
 	fire_died.emit()
 
 
+func _kindle_next() -> bool:
+	return _kindle_adopted() if _kindling.is_empty() else _kindle_front()
+
+
+## Acende a próxima célula herdada; devolve se pegou.
+func _kindle_adopted() -> bool:
+	var cell: Vector2i = _adopted.keys()[0]
+	var left: Vector2 = _adopted[cell]
+	var is_lit: bool
+
+	_adopted.erase(cell)
+	is_lit = _light_cell(cell, left.x)
+
+	if is_lit:
+		_seconds_left[_cell_index(cell)] = left.y
+
+	_die_out_if_done()
+
+	return is_lit
+
+
 ## Tenta a próxima célula da primeira frente, anel quadrado por anel a partir da célula do meio
 ## (a ordem w conta as células: o anel k ocupa de (2k - 1)² a (2k + 1)² - 1); devolve se pegou.
-func _kindle_next() -> bool:
+func _kindle_front() -> bool:
 	var front: Vector4 = _kindling[0]
 	var order: int = int(front.w)
 	var ring: int = floori((sqrt(order) + 1.0) / 2.0)
@@ -335,7 +351,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	_burning[cell_index] = true
 	ground.scorch(center, cell_size * 0.9, FRESH_SCORCH)
 	ground.heat(center, cell_size * 0.9, 1.0)
-	_serve_with_emitter(cell_index, center)
+	_emitters.serve(cell_index, center)
 	set_process(true)
 	cell_ignited.emit(center)
 
@@ -360,75 +376,7 @@ func _burn_out(cell_index: int) -> void:
 	_burning.erase(cell_index)
 	ground.scorch(center, cell_size * 1.2, CHARRED_BURN)
 	ground.heat(center, cell_size * 0.9, -1.0)
-
-	if _emitter_by_cell.has(cell_index):
-		_set_emitting(_emitter_by_cell[cell_index], false)
-		_free_emitters.append(_emitter_by_cell[cell_index])
-		_emitter_by_cell.erase(cell_index)
-
-
-## Emissor livre ou, se acabaram, o da célula acesa há mais tempo (a primeira do dicionário).
-func _serve_with_emitter(cell_index: int, center: Vector3) -> void:
-	var emitter: Node3D
-	var oldest_cell: int
-
-	if _free_emitters.is_empty() and _emitter_by_cell.size() < MAX_EMITTERS:
-		_free_emitters.append(_make_emitter())
-
-	if _free_emitters.is_empty():
-		oldest_cell = _emitter_by_cell.keys()[0]
-		_free_emitters.append(_emitter_by_cell[oldest_cell])
-		_emitter_by_cell.erase(oldest_cell)
-
-	emitter = _free_emitters.pop_back()
-	emitter.global_position = center
-	_emitter_by_cell[cell_index] = emitter
-	_set_emitting(emitter, true)
-
-
-func _set_emitting(emitter: Node3D, is_emitting: bool) -> void:
-	(emitter.get_child(0) as GPUParticles3D).emitting = is_emitting
-	(emitter.get_child(1) as GPUParticles3D).emitting = is_emitting
-	(emitter.get_child(2) as GPUParticles3D).emitting = is_emitting
-
-
-func _prewarm_emitter() -> void:
-	var emitter: Node3D = _make_emitter()
-
-	emitter.position = ground.position + Vector3.DOWN * PREWARM_DEPTH
-	_set_emitting(emitter, true)
-	await get_tree().create_timer(PREWARM_SECONDS).timeout
-	_set_emitting(emitter, false)
-	_free_emitters.append(emitter)
-
-
-func _make_emitter() -> Node3D:
-	var emitter: Node3D = Node3D.new()
-
-	emitter.add_child(_make_particles(_look.flame_process, _look.flame_mesh, 10, 0.9))
-	emitter.add_child(_make_particles(_look.smoke_process, _look.smoke_mesh, 6, 3.2))
-	emitter.add_child(_make_particles(_look.spark_process, _look.spark_mesh, 5, 1.8))
-	add_child(emitter)
-
-	return emitter
-
-
-func _make_particles(
-	process: ParticleProcessMaterial, mesh: QuadMesh, amount: int, lifetime: float
-) -> GPUParticles3D:
-	var particles: GPUParticles3D = GPUParticles3D.new()
-
-	particles.process_material = process
-	particles.draw_pass_1 = mesh
-	particles.amount = amount
-	particles.lifetime = lifetime
-	particles.emitting = false
-	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	particles.visibility_aabb = AABB(
-		Vector3(-4.0, -2.0, -4.0) * cell_size, Vector3(8.0, 12.0, 8.0) * cell_size
-	)
-
-	return particles
+	_emitters.release(cell_index)
 
 
 func _add_light() -> void:

@@ -118,7 +118,13 @@ func add_low_job(ring: int, job: Callable) -> void:
 ## Tudo o que add_job juntou, do anel de dentro para o de fora, e então o que add_low_job juntou: as
 ## árvores caem com a onda de choque, sem esperar a relva.
 func jobs_outward() -> Array[Callable]:
-	return _outward(_jobs_by_ring) + _outward(_low_jobs_by_ring)
+	var jobs: Array[Callable] = _outward(_jobs_by_ring) + _outward(_low_jobs_by_ring)
+
+	# As tarefas seguram este golpe: guardadas aqui, ele nunca seria solto.
+	_jobs_by_ring.clear()
+	_low_jobs_by_ring.clear()
+
+	return jobs
 
 
 ## Energia que chega na planta em placed (pé no mundo) de altura height: no corte, onde a lâmina
@@ -146,30 +152,24 @@ func slices(foot: Vector3) -> bool:
 	return impact.is_cut() and not undermines(foot)
 
 
-## Quais das plantas miúdas indices da chave, ainda em pé, o golpe tira.
-func low_broken(
-	content: WildsChunkContent, key: int, indices: PackedInt32Array
-) -> PackedInt32Array:
-	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
-	var corner: Vector3 = content.chunk().origin()
-	var gone: PackedInt32Array = PackedInt32Array()
-
-	for index in indices:
-		var placed: Transform3D = content.base_transform(key, index)
-		var is_standing: bool = placed != WildsChunkContent.NOTHING
-
-		placed.origin += corner
-
-		if is_standing and (burns(placed.origin) or _breaks_low(placed, kind)):
-			gone.append(index)
-
-	return gone
+## O golpe tira a planta miúda de chão em placed (do mundo)?
+func takes_low(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+	return (
+		burns(placed.origin)
+		or (
+			energy_on(placed, WildsFloraDebris.height_of(kind, placed))
+			> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.LOW]
+		)
+	)
 
 
-func _breaks_low(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
-	var energy: float = energy_on(placed, WildsFloraDebris.height_of(kind, placed))
-
-	return energy > WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.LOW]
+## Algo do golpe chega na planta em pé em placed (do mundo), quebre ela ou não?
+func touches(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+	return (
+		burns(placed.origin)
+		or fells(placed.origin)
+		or energy_on(placed, WildsFloraDebris.height_of(kind, placed)) > 0.0
+	)
 
 
 ## Quanto acima de foot a lâmina passa; com ela em pé, a altura da linha dela ali.
