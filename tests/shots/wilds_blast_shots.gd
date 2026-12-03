@@ -57,6 +57,7 @@ const IMPACT_DESIGNS: Dictionary[String, ImpactFrame.Design] = {
 }
 
 var _arguments: Dictionary[String, String] = {}
+var _ring_spot: Vector3 = Vector3.INF
 var _target: Vector3
 ## Duração de cada quadro (ms) e o instante dele (s desde o mundo assentar), com --frames.
 var _frame_times: PackedFloat32Array = PackedFloat32Array()
@@ -388,6 +389,16 @@ func _place_camera(index: int) -> void:
 	if view == "side":
 		_camera.global_position = _target + side * SIDE_DISTANCE + Vector3.UP * SIDE_HEIGHT
 
+	if view == "queda":
+		if not _ring_spot.is_finite():
+			_ring_spot = _densest_ring_spot()
+		var out: Vector3 = (_ring_spot - _target).normalized()
+		_camera.global_position = _ring_spot + out.cross(Vector3.UP) * 55.0 + Vector3.UP * 22.0
+		_camera.far = player_camera.far
+		_camera.look_at(_ring_spot)
+		_camera.make_current()
+		return
+
 	if view == "far":
 		_camera.global_position = _far_eye(away)
 
@@ -397,6 +408,29 @@ func _place_camera(index: int) -> void:
 	_camera.far = player_camera.far
 	_camera.look_at(_target)
 	_camera.make_current()
+
+
+func _densest_ring_spot() -> Vector3:
+	var feet: Array[Vector3] = []
+	var best: Vector3 = _target
+	var most: int = -1
+	for view in _wilds.streamer.views_in(Rect2(_target.x - 260.0, _target.z - 260.0, 520.0, 520.0)):
+		for key: int in view.chunk.flora:
+			if WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) != WildsFloraBreaker.Sort.TREE:
+				continue
+			var buffer: PackedFloat32Array = view.chunk.flora[key]
+			for index in buffer.size() / 12:
+				feet.append(view.chunk.origin() + WildsChunkContent.read_transform(buffer, index * 12).origin)
+	for foot in feet:
+		var distance: float = Vector2(foot.x - _target.x, foot.z - _target.z).length()
+		if distance < 160.0 or distance > 230.0:
+			continue
+		var near: int = feet.filter(func(other: Vector3) -> bool: return other.distance_to(foot) < 25.0).size()
+		if near > most:
+			most = near
+			best = foot
+	print("SHOT ring spot ", best, " trees ", most, " distance ", best.distance_to(_target))
+	return best
 
 
 ## Olho de longe, atrás do jogador, acima do chão de lá.
