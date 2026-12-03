@@ -33,6 +33,7 @@ e `BENCH <cenário> timeline [...]` = fps de cada segundo (mostra onde cai).
 `gpu_med_ms` > `cpu_med_ms` = gargalo na GPU.
 
 ## Achar o gargalo
+Técnicas, armadilhas e perfilador por função: skill `performance`.
 - `--disable=shadows,ssao,glow,fog,volumetric` desliga um custo da luz.
 - `--hide=Grass,FarTrees,...` esconde filhos diretos da vila.
 - `--no-shadow=WildsStreamer` tira a sombra de tudo embaixo de um filho; `--no-shadow-mesh=FloraTree,Ground` tira pelo nome da malha.

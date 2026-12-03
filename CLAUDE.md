@@ -33,6 +33,9 @@ Action RPG em terceira pessoa, fantasia estilizada (referências de clima: anime
 | Planta de prédio, cômodo, móveis, decoração, cripta (referências reais antes) | `interior-design` |
 | Vídeo de divulgação, trailer, teaser (listar os já feitos, não repetir) | `promo-video` |
 | Desenhar mecânica, missão, capítulo/andar, história, diálogo, menu ou tela de inventário | `game-design` |
+| Deixar mais rápido: travada, fps baixo, trabalho pesado novo (muitas peças, partículas, plantas, sombra) | `performance` |
+| Medir fps e comparar base com mudança | `fps-bench` |
+| Antes de todo PR; causa achada, técnica medida, correção do usuário; criar ou atualizar skill | `skill-learning` |
 | Voz, música, modelo 3D ou arte gerados por IA; qualquer vídeo ou áudio (lembrar dos recursos) | `creative-tools` |
 
 Depois de editar código: `gdformat` + `gdlint` (zero aviso) + testes headless.
