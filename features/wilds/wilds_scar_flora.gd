@@ -163,10 +163,18 @@ func restore() -> void:
 	finish()
 	_forget_seen()
 	_content.remnants.settle(_area, func(_point: Vector3) -> float: return 0.0)
+
+	for entry in _groups.size():
+		_put_back(entry)
+
 	_hidden.fill(0)
 	_shifts.fill(0.0)
 
-	for entry in _groups.size():
+
+## Desenha como é de verdade a planta que o chão escondeu ou subiu. As outras (quase todas) nunca
+## saíram do lugar: pôr cada uma de novo mandava todos os grupos do pedaço outra vez para a placa.
+func _put_back(entry: int) -> void:
+	if _hidden[entry] == 1 or _shifts[entry] != 0.0:
 		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
 
 

@@ -168,6 +168,37 @@ func test_an_older_crater_that_changes_meanwhile_is_counted_when_the_ground_ente
 	_scars.flush_jobs()
 
 
+## O chão que sai (o mais novo o cobre, ou sarou) punha de volta todas as plantas dele, uma a uma, e
+## todos os grupos de todos os pedaços subiam de novo para a placa no mesmo quadro. Só a planta que
+## ele escondeu ou subiu saiu do lugar.
+func test_a_scar_that_closes_redraws_only_the_plants_it_moved() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var view: WildsChunkView = _streamer.views_in(Rect2(_spawn.x, _spawn.z, 1.0, 1.0))[0]
+	var content: WildsChunkContent = view.content()
+	var scar: WildsScar
+	var flora: WildsScarFlora
+	var burnt: int
+
+	_scars.prepare_blast(_spawn, FIREBALL)
+	_scars.flush_jobs()
+	scar = _scars._scar_at(_spawn)
+	flora = scar.flora_of(coords)
+	flora.finish()
+	content._dirty_groups.clear()
+	scar.restore_flora()
+
+	assert_gt(flora.plant_count(), 100)
+	assert_eq(content._dirty_groups.size(), 0, "no chão liso nenhuma planta saiu do lugar")
+
+	burnt = range(flora.plant_count()).filter(flora.burns)[0]
+	flora._hide(burnt)
+	content._dirty_groups.clear()
+	scar.restore_flora()
+
+	assert_eq(content._dirty_groups.size(), 1, "só o grupo da que ele escondeu")
+	assert_false(flora.is_hidden(burnt), "e ela volta")
+
+
 ## Sem ninguém mexer nos grupos entre a conta e o estouro, nada fica para pôr planta por planta.
 func test_untouched_groups_are_swapped_whole() -> void:
 	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
