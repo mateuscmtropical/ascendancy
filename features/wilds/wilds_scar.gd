@@ -39,7 +39,10 @@ var _views: Dictionary[Vector2i, WildsChunkView]
 var _is_flora_dirty: bool = false
 ## Caixas de plantas (WildsScarFlora) que o fogo alcançou e esperam a vez. Células vizinhas alcançam
 ## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
-var _scorched_bins: Dictionary[Vector2i, bool] = {}
+var _scorched_bins: Dictionary[Vector2i, int] = {}
+var _worst_wait: int = 0
+var _told: int = 0
+var _done: int = 0
 var _burn_jobs: FrameJobs = FrameJobs.new()
 
 
@@ -109,6 +112,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_burn_jobs.run(BURN_BUDGET_USEC)
+
+	if Time.get_ticks_msec() - _told > 500:
+		_told = Time.get_ticks_msec()
+		print("FILA t=%d espera_max_ms=%d na_fila=%d feitas=%d" % [_told, _worst_wait, _scorched_bins.size(), _done])
+		_worst_wait = 0
+
 	set_process(not _burn_jobs.is_empty())
 
 
@@ -241,7 +250,7 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 func _burn_flora_near(world_point: Vector3) -> void:
 	for bin in WildsScarFlora.bins_near(world_point, fire.cell_size):
 		if not _scorched_bins.has(bin):
-			_scorched_bins[bin] = true
+			_scorched_bins[bin] = Time.get_ticks_msec()
 			_burn_jobs.push(_burn_bin.bind(bin))
 
 	set_process(true)
@@ -250,6 +259,8 @@ func _burn_flora_near(world_point: Vector3) -> void:
 func _burn_bin(bin: Vector2i) -> void:
 	var flora: WildsScarFlora = flora_of(WildsScarFlora.chunk_of_bin(bin))
 
+	_worst_wait = maxi(_worst_wait, Time.get_ticks_msec() - _scorched_bins[bin])
+	_done += 1
 	_scorched_bins.erase(bin)
 
 	if flora != null:
