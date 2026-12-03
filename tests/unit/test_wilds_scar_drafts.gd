@@ -90,6 +90,38 @@ func test_a_bolt_between_the_release_and_the_blast_is_not_lost() -> void:
 	_assert_same_ground([true] + foreseen, [false] + plain)
 
 
+## Achar as plantas e acertar uma a uma com a cratera custava 5 ms por quadro por 6 s depois do
+## estouro: uma thread conta antes onde cada uma fica, e o estouro só troca os grupos prontos.
+func test_the_plants_of_a_foreseen_blast_are_settled_before_it() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar
+	var flora: WildsScarFlora
+
+	_foresee()
+	_scars.prepare_blast(_spawn, FIREBALL)
+	_scars.flush_jobs()
+	scar = _scars._scar_at(_spawn)
+	flora = scar.flora_of(coords)
+
+	assert_true(flora.foresaw(scar.draft.ground_after()), "contadas para o chão que vem")
+	assert_gt(flora._seen_after_by_key.size(), 0, "com os grupos que mudam já prontos")
+	assert_eq(Array(flora._hidden).count(1), 0, "e nada mexido antes do estouro")
+
+	_blast()
+	assert_gt(Array(flora._hidden).count(1), 0)
+	assert_false(flora.foresaw(scar.shown), "o previsto entra uma vez só")
+
+
+## O grupo em que alguém mexeu entre a conta e o estouro (um golpe, o fogo) não pode ser trocado
+## inteiro: ali vai planta por planta, e o resultado é o mesmo.
+func test_a_group_changed_after_the_count_is_settled_plant_by_plant() -> void:
+	var foreseen: Array = _ground_after(_foresee, Callable(), _nudge_every_group)
+	var plain: Array = _ground_after(Callable(), Callable(), _nudge_every_group)
+
+	assert_true(foreseen[0], "usou o chão pronto")
+	_assert_same_ground(foreseen, plain)
+
+
 func test_foreseeing_changes_nothing_in_the_world() -> void:
 	var chunk: WildsChunk = _streamer.chunk_at(_spawn.x, _spawn.z)
 	var before: PackedFloat32Array = chunk.collision_heights.duplicate()
@@ -116,7 +148,7 @@ func test_only_the_blasts_of_now_and_of_the_next_circle_are_kept() -> void:
 
 
 ## Se a explosão usou o chão pronto, e como ficou o chão dela.
-func _ground_after(before: Callable, during: Callable) -> Array:
+func _ground_after(before: Callable, during: Callable, prepared: Callable = Callable()) -> Array:
 	var uses_draft: bool = false
 
 	if before.is_valid():
@@ -127,6 +159,11 @@ func _ground_after(before: Callable, during: Callable) -> Array:
 
 	_scars.prepare_blast(_spawn, FIREBALL)
 	uses_draft = _scars._scar_at(_spawn).draft != null
+
+	if prepared.is_valid():
+		_scars.flush_jobs()
+		prepared.call()
+
 	_blast()
 
 	var damage: Array = _damage_at_spawn()
@@ -140,6 +177,15 @@ func _ground_after(before: Callable, during: Callable) -> Array:
 func _foresee() -> void:
 	_scars.foresee_blast(_spawn, FIREBALL, _caster)
 	_scars.flush_jobs()
+
+
+## Desenha a primeira planta de cada grupo do pedaço do meio um pouco fora do lugar.
+func _nudge_every_group() -> void:
+	var view: WildsChunkView = _streamer.views_in(Rect2(_spawn.x, _spawn.z, 1.0, 1.0))[0]
+	var content: WildsChunkContent = view.content()
+
+	for group: MultiMeshInstance3D in content.flora_groups():
+		content.place(group, 0, content.placed_transform(group, 0).translated(Vector3.UP))
 
 
 func _call_both(first: Callable, second: Callable) -> void:
@@ -170,10 +216,12 @@ func _blast() -> void:
 func _damage_at_spawn() -> Array:
 	var scar: WildsScar = _scars._scar_at(_spawn)
 	var plants: PackedFloat32Array = PackedFloat32Array()
+	var hidden: PackedByteArray = PackedByteArray()
 	var flora: WildsScarFlora = scar.flora_of(WildsChunk.coords_of(_spawn.x, _spawn.z))
 
 	for entry in flora.plant_count():
 		plants.append(flora.height_of(entry))
+		hidden.append(int(flora.is_hidden(entry)))
 
 	return [
 		scar.rect,
@@ -181,6 +229,7 @@ func _damage_at_spawn() -> Array:
 		scar.ground._mask.duplicate(),
 		scar.ground._body.shape.map_data,
 		plants,
+		hidden,
 	]
 
 
@@ -191,6 +240,8 @@ func _assert_same_ground(foreseen: Array, plain: Array) -> void:
 	assert_true(foreseen[3] == plain[3], "o mesmo queimado")
 	assert_lt(_largest_gap(foreseen[4], plain[4]), TOLERANCE, "a mesma colisão")
 	assert_lt(_largest_gap(foreseen[5], plain[5]), TOLERANCE, "as plantas na mesma altura")
+	assert_gt(Array(plain[6]).count(1), 0, "a relva do meio queimou")
+	assert_true(foreseen[6] == plain[6], "as mesmas plantas somem")
 
 
 func _largest_gap(some: PackedFloat32Array, others: PackedFloat32Array) -> float:

@@ -93,6 +93,19 @@ func foresee_blast(draft: WildsScarDraft) -> void:
 	_is_mask_dirty = false
 
 
+## O chão como draft o deixa, em números que uma thread pode ler (com o chão já na cena e a conta
+## de draft acabada).
+func foreseen(draft: WildsScarDraft) -> WildsForeseenGround:
+	return WildsForeseenGround.new(
+		draft.heights,
+		draft.mask.get_data(),
+		relief,
+		world_corner,
+		global_position.y,
+		vertices_per_meter
+	)
+
+
 ## Troca o chão pelo que foresee_blast cavou. O fogo que andou desde então fica.
 func show_blast(draft: WildsScarDraft) -> void:
 	var mask: Image = _mask_image()

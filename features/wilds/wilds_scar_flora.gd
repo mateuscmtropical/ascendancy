@@ -5,6 +5,9 @@ extends RefCounted
 ## moita) somem onde o chão queimou, e restore() devolve todas como estão de verdade (a base do
 ## WildsChunkContent: planta quebrada continua quebrada). Cada planta é uma instância de um
 ## MultiMesh do WildsChunkContent; aqui só se guarda o grupo, o índice e a altura do chão embaixo.
+## Achar as plantas (milhares por pedaço) e contar onde a explosão prevista deixa cada uma é
+## trabalho de uma thread (track_on_thread), em cima de cópias: o estouro só troca os grupos prontos
+## (settle_as_foreseen). Quem precisa das plantas antes de a conta acabar espera por ela.
 
 ## Queimado do chão (0..1) a partir do qual a planta que queima some.
 const HIDDEN_BURN: float = 0.08
@@ -34,23 +37,68 @@ var _hidden: PackedByteArray = PackedByteArray()
 ## Quanto cada planta está desenhada acima (ou abaixo) de onde nasceu.
 var _shifts: PackedFloat32Array = PackedFloat32Array()
 var _bins: Dictionary[Vector2i, PackedInt32Array] = {}
+var _chunk: WildsChunk
+## Cada grupo com a chave dele e se queima, e uma cópia das plantas de cada chave ao guardar.
+var _sources: Array[Array] = []
+var _before_by_key: Dictionary[int, PackedFloat32Array] = {}
+## A conta numa thread (-1 sem nenhuma, ou já esperada).
+var _task: int = -1
+## O que a explosão prevista faz: o chão que valeu para a conta (null sem nenhuma), as plantas de
+## cada chave que muda já no lugar, e o sumiço e a subida de cada planta.
+var _seen: WildsForeseenGround
+var _seen_after_by_key: Dictionary[int, PackedFloat32Array] = {}
+var _seen_hidden: PackedByteArray = PackedByteArray()
+var _seen_shifts: PackedFloat32Array = PackedFloat32Array()
+## Alguma planta já foi mexida aqui (fogo, acerto): o previsto entra planta por planta.
+var _is_touched: bool = false
 
 
 ## Guarda as plantas do conteúdo de um pedaço que caem em area (lê os dados do pedaço, não o
-## MultiMesh: ler o buffer de volta da placa de vídeo engasga).
-func _init(content: WildsChunkContent, area: Rect2) -> void:
+## MultiMesh: ler o buffer de volta da placa de vídeo engasga). Sem is_tracked, quem chama faz a
+## conta depois (track_on_thread).
+func _init(content: WildsChunkContent, area: Rect2, is_tracked: bool = true) -> void:
 	var groups: Dictionary[MultiMeshInstance3D, bool] = content.flora_groups()
 
 	_content = content
-	_chunk_origin = content.chunk().origin()
+	_chunk = content.chunk()
+	_chunk_origin = _chunk.origin()
 	_area = area
 
 	for group in groups:
-		_track_group(group, groups[group], area)
+		_copy_source(group, groups[group])
+
+	if is_tracked:
+		_track(null)
+
+
+## O mesmo, com a conta numa thread; com seen (o chão que a explosão prevista deixa), ela também
+## conta onde cada planta fica nele.
+static func track_on_thread(
+	content: WildsChunkContent, area: Rect2, seen: WildsForeseenGround
+) -> WildsScarFlora:
+	var flora: WildsScarFlora = WildsScarFlora.new(content, area, false)
+
+	flora._task = WorkerThreadPool.add_task(flora._track.bind(seen))
+
+	return flora
+
+
+## A conta da thread já acabou (ou não há nenhuma)?
+func is_ready() -> bool:
+	return _task == -1 or WorkerThreadPool.is_task_completed(_task)
 
 
 func plant_count() -> int:
+	finish()
+
 	return _groups.size()
+
+
+## As plantas vieram contadas para o chão seen, e nenhum acerto passou por elas desde então?
+func foresaw(seen: WildsForeseenGround) -> bool:
+	finish()
+
+	return seen != null and _seen == seen
 
 
 ## Põe cada planta na altura do chão e esconde as que queimaram.
@@ -61,8 +109,10 @@ func conform(ground: BlastGround) -> void:
 ## O mesmo para a parte part.x de part.y partes iguais das plantas (o acerto em vários quadros).
 @warning_ignore("integer_division")
 func conform_part(ground: BlastGround, part: Vector2i) -> void:
-	var first: int = _groups.size() * part.x / part.y
+	var first: int = plant_count() * part.x / part.y
 	var last: int = _groups.size() * (part.x + 1) / part.y
+
+	_forget_seen()
 
 	if part.x == 0:
 		_content.remnants.settle(_area, _shift_at.bind(ground))
@@ -93,6 +143,8 @@ static func chunk_of_bin(bin: Vector2i) -> Vector2i:
 ## Esconde as plantas da caixa que queimam onde o chão queimou; o fogo não mexe na altura, então as
 ## outras ficam como estão.
 func burn_bin(ground: BlastGround, bin: Vector2i) -> void:
+	finish()
+
 	for entry: int in _bins.get(bin, PackedInt32Array()):
 		if _hidden[entry] == 0 and ground.burn_at(_spots[entry]) > HIDDEN_BURN:
 			_hide(entry)
@@ -100,8 +152,9 @@ func burn_bin(ground: BlastGround, bin: Vector2i) -> void:
 
 ## Todas as plantas de volta como estão de verdade.
 func restore() -> void:
+	finish()
+	_forget_seen()
 	_content.remnants.settle(_area, func(_point: Vector3) -> float: return 0.0)
-
 	_hidden.fill(0)
 	_shifts.fill(0.0)
 
@@ -125,18 +178,163 @@ func spot_of(entry: int) -> Vector3:
 	return _chunk_origin + _base_of(entry).origin
 
 
-@warning_ignore("integer_division")
-func _track_group(group: MultiMeshInstance3D, burns: bool, area: Rect2) -> void:
+## Põe as plantas onde a explosão prevista as deixa (o chão já é o de foresaw): cada grupo troca
+## de uma vez; o grupo em que alguém mexeu desde a conta vai planta por planta. Com fogo aceso
+## desde o estouro (has_fire), as que ele já alcançou somem também.
+func settle_as_foreseen(ground: BlastGround, has_fire: bool) -> void:
+	var by_plant: Dictionary[MultiMeshInstance3D, bool] = {}
+
+	finish()
+	_content.remnants.settle(_area, _shift_at.bind(ground))
+
+	for source in _sources:
+		_swap_group(source[0], source[1], by_plant)
+
+	if by_plant.is_empty() and not _is_touched:
+		_hidden = _seen_hidden
+		_shifts = _seen_shifts
+	else:
+		_settle_each(by_plant)
+
+	_forget_seen()
+
+	if has_fire:
+		_bins.keys().map(burn_bin.bind(ground))
+
+
+## Espera a conta da thread, se ainda houver uma (quem solta as plantas antes de usá-las chama: a
+## thread guarda os grupos do pedaço, que vai sair da cena).
+func finish() -> void:
+	if _task == -1:
+		return
+
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+
+func _forget_seen() -> void:
+	_is_touched = true
+	_seen = null
+	_seen_after_by_key = {}
+	_seen_hidden = PackedByteArray()
+	_seen_shifts = PackedFloat32Array()
+
+
+## Na thread principal: a thread não lê o conteúdo do pedaço, que muda enquanto ela conta.
+func _copy_source(group: MultiMeshInstance3D, burns: bool) -> void:
 	var key: int = _content.key_of(group)
-	var buffer: PackedFloat32Array = _content.chunk().flora[key]
+
+	_sources.append([group, key, burns])
+
+	if not _before_by_key.has(key):
+		_before_by_key[key] = _chunk.flora[key].duplicate()
+
+
+## Acha as plantas e, com seen, conta onde a explosão prevista deixa cada uma. Só lê as cópias:
+## roda numa thread.
+func _track(seen: WildsForeseenGround) -> void:
+	for source in _sources:
+		_track_group(source[0], source[1], source[2], seen)
+
+	_seen = seen
+
+
+@warning_ignore("integer_division")
+func _track_group(
+	group: MultiMeshInstance3D, key: int, burns: bool, seen: WildsForeseenGround
+) -> void:
+	var before: PackedFloat32Array = _before_by_key[key]
+	var after: PackedFloat32Array = _seen_after_by_key.get(key, PackedFloat32Array())
 	var corner: Vector2 = Vector2(_chunk_origin.x, _chunk_origin.z)
+	var first_entry: int = _groups.size()
 
-	for instance_index in buffer.size() / FLOATS:
+	for instance_index in before.size() / FLOATS:
 		var offset: int = instance_index * FLOATS
-		var spot: Vector2 = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
+		var spot: Vector2 = corner + Vector2(before[offset + ORIGIN_X], before[offset + ORIGIN_Z])
 
-		if area.has_point(spot):
+		if _area.has_point(spot):
 			_add_entry(group, key, instance_index, burns, spot)
+
+	if seen == null:
+		return
+
+	for entry in range(first_entry, _groups.size()):
+		after = _foresee_entry(seen, entry, before, after)
+
+	if not after.is_empty():
+		_seen_after_by_key[key] = after
+
+
+## Onde a planta fica no chão seen: o sumiço e a subida dela e, se ela muda, a transformação nova
+## em after (as plantas da chave dela, copiadas de before na primeira que muda); devolve after. As
+## peças de uma planta (casca, copa) escrevem a mesma coisa.
+func _foresee_entry(
+	seen: WildsForeseenGround, entry: int, before: PackedFloat32Array, after: PackedFloat32Array
+) -> PackedFloat32Array:
+	var offset: int = _instance_indices[entry] * FLOATS
+	var placed: Transform3D = WildsChunkContent.read_transform(before, offset)
+	var is_burnt: bool = _burns[entry] and seen.burn_at(_spots[entry]) > HIDDEN_BURN
+	var shift: float = 0.0 if is_burnt else seen.height_at(_spots[entry]) - _resting_heights[entry]
+	var changes: bool = placed.basis != HIDDEN_BASIS and (is_burnt or absf(shift) >= SHIFT_STEP)
+	var written: PackedFloat32Array = after
+
+	_seen_hidden.append(int(changes and is_burnt))
+	_seen_shifts.append(shift if changes else 0.0)
+
+	if not changes:
+		return after
+
+	if written.is_empty():
+		written = before.duplicate()
+
+	if is_burnt:
+		placed.basis = HIDDEN_BASIS
+	else:
+		placed.origin.y += shift
+
+	WildsChunkContent.write_transform(written, offset, placed)
+
+	return written
+
+
+## Troca o grupo pelo previsto; o que alguém mexeu desde a conta entra em by_plant.
+func _swap_group(
+	group: MultiMeshInstance3D, key: int, by_plant: Dictionary[MultiMeshInstance3D, bool]
+) -> void:
+	if not _seen_after_by_key.has(key):
+		return
+
+	if not _content.swap(group, _before_by_key[key], _seen_after_by_key[key]):
+		by_plant[group] = true
+
+
+func _settle_each(by_plant: Dictionary[MultiMeshInstance3D, bool]) -> void:
+	for entry in _groups.size():
+		_settle_entry(entry, by_plant.has(_groups[entry]))
+
+
+## O previsto de uma planta: no grupo já trocado só se anota; no outro (is_placed), ela é posta.
+func _settle_entry(entry: int, is_placed: bool) -> void:
+	var is_burnt: bool = _seen_hidden[entry] == 1
+	var shift: float = _seen_shifts[entry]
+	var placed: Transform3D = _base_of(entry) if is_placed else Transform3D.IDENTITY
+
+	# A que o fogo ou o golpe já tirou fica escondida; a que a explosão não mexe fica como está.
+	if _hidden[entry] == 1 or placed.basis == HIDDEN_BASIS or not (is_burnt or shift != 0.0):
+		return
+
+	_hidden[entry] = int(is_burnt)
+	_shifts[entry] = shift
+
+	if not is_placed:
+		return
+
+	if is_burnt:
+		placed.basis = HIDDEN_BASIS
+	else:
+		placed.origin.y += shift
+
+	_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
 func _add_entry(
@@ -157,7 +355,7 @@ func _add_entry(
 	_keys.append(key)
 	_instance_indices.append(instance_index)
 	_burns.append(burns)
-	_resting_heights.append(_content.chunk().height_at(spot.x, spot.y))
+	_resting_heights.append(_chunk.height_at(spot.x, spot.y))
 
 
 func _hide(entry: int) -> void:
@@ -165,6 +363,7 @@ func _hide(entry: int) -> void:
 
 	placed.basis = HIDDEN_BASIS
 	_hidden[entry] = 1
+	_is_touched = true
 	_content.place(_groups[entry], _instance_indices[entry], placed)
 
 

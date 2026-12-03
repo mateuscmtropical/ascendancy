@@ -33,6 +33,9 @@ var last_damage_msec: int = 0
 var town: WildsClearing
 ## A explosão que já está pronta para este chão, enquanto nada mais mexe nele (null sem nenhuma).
 var draft: WildsScarDraft
+## O chão que essa explosão deixou, enquanto ele ainda é só o que ela fez (null fora disso): as
+## plantas contadas para ele entram prontas (WildsScarFlora.settle_as_foreseen).
+var shown: WildsForeseenGround
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 var _views: Dictionary[Vector2i, WildsChunkView]
@@ -41,6 +44,8 @@ var _is_flora_dirty: bool = false
 ## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
 var _scorched_bins: Dictionary[Vector2i, bool] = {}
 var _burn_jobs: FrameJobs = FrameJobs.new()
+## Alguma célula de fogo já acendeu neste chão.
+var _has_fire: bool = false
 
 
 ## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
@@ -158,12 +163,42 @@ func stay_out_of(clearing: WildsClearing) -> void:
 ## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar); quem
 ## chama acerta a altura delas depois (conform_chunk_flora).
 func track_flora(view: WildsChunkView) -> void:
-	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.new(view.content(), rect)
+	forget_flora(view.chunk.coords)
+	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.track_on_thread(
+		view.content(), rect, _ground_to_foresee()
+	)
 
 
 ## O pedaço saiu da cena: as plantas dele vão junto.
 func forget_flora(coords: Vector2i) -> void:
+	if _flora_by_chunk.has(coords):
+		_flora_by_chunk[coords].finish()
+
 	_flora_by_chunk.erase(coords)
+
+
+## A conta das plantas do pedaço já acabou (ou ele não tem plantas aqui)?
+func is_flora_ready(coords: Vector2i) -> bool:
+	return not _flora_by_chunk.has(coords) or _flora_by_chunk[coords].is_ready()
+
+
+## Se as plantas do pedaço vieram contadas para o chão que a explosão prevista deixou, põe cada
+## uma onde ela as deixa, grupo por grupo; devolve se foi assim.
+func takes_foreseen_flora(coords: Vector2i) -> bool:
+	var flora: WildsScarFlora = _flora_by_chunk.get(coords)
+
+	if flora == null or shown == null or not flora.is_ready() or not flora.foresaw(shown):
+		return false
+
+	flora.settle_as_foreseen(ground, _has_fire)
+
+	return true
+
+
+## Outro estrago vai mexer no chão: ele já não é só o que a explosão prevista fez.
+func forget_draft() -> void:
+	draft = null
+	shown = null
 
 
 func flora_of(coords: Vector2i) -> WildsScarFlora:
@@ -238,7 +273,18 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	)
 
 
+## O chão em que as plantas de um pedaço novo vão ficar, se já se sabe: o da explosão que vem ou
+## o da que acabou de vir (sarando, o chão já é outro).
+func _ground_to_foresee() -> WildsForeseenGround:
+	if draft != null:
+		return draft.ground_after()
+
+	return null if ground.is_healing() else shown
+
+
 func _burn_flora_near(world_point: Vector3) -> void:
+	_has_fire = true
+
 	for bin in WildsScarFlora.bins_near(world_point, fire.cell_size):
 		if not _scorched_bins.has(bin):
 			_scorched_bins[bin] = true

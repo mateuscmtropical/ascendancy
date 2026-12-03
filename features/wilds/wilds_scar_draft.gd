@@ -26,6 +26,7 @@ var mask_area: Rect2i
 ## Os chões que este vai juntar e o último estrago de cada um quando a conta começou.
 var _replaced: Array[WildsScar]
 var _damage_times: Array
+var _ground_after: WildsForeseenGround
 
 
 ## Começa a conta do chão new_scar, fora da cena, que vai juntar os replaced.
@@ -64,6 +65,15 @@ func serves(
 		and replaced.map(_damage_time) == _damage_times
 		and not replaced.any(func(old: WildsScar) -> bool: return old.ground.is_healing())
 	)
+
+
+## O chão depois da explosão, para quem conta fora da cena (com o chão já na cena e task acabada);
+## null se ele junta outros chões: o queimado deles ainda muda até o estouro.
+func ground_after() -> WildsForeseenGround:
+	if _ground_after == null and _replaced.is_empty():
+		_ground_after = scar.ground.foreseen(self)
+
+	return _ground_after
 
 
 func digs(radius: float, depth: float) -> bool:
