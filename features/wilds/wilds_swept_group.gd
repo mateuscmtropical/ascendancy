@@ -82,9 +82,11 @@ func sweep(hit: WildsFloraHit, reach: float) -> Dictionary[int, int]:
 	return breaking
 
 
-## As plantas do pedaço seguem como a conta as viu? Senão laid tem de ser contado de novo.
+## As que o vento deita seguem como a conta as viu? Senão laid tem de ser contado de novo.
 func is_current(chunk: WildsChunk) -> bool:
-	return chunk.flora[key] == before
+	var flora: PackedFloat32Array = chunk.flora[key]
+
+	return flora == before or Array(laid).all(_is_as_before.bind(flora))
 
 
 ## buffer (o de verdade ou o desenhado) depois do golpe. O resultado já vem pronto; só se alguém
@@ -186,7 +188,12 @@ func _is_swept_away(index: int, placed: Transform3D, hit: WildsFloraHit, ring: i
 	if is_shrub and hit.burns(placed.origin):
 		_take(index, ring)
 	elif is_shrub and damage < 0 and (hit.fells(placed.origin) or hit.beats(placed, _kind)):
-		_lay(index, ring, WildsBreakables.Damage.FLAT, WildsFloraBreaker.flattened(placed))
+		_lay(
+			index,
+			ring,
+			WildsBreakables.Damage.FLAT,
+			WildsFloraBreaker.flattened(WildsChunkContent.read_transform(before, index * FLOATS))
+		)
 	elif is_tree_in_wind and not is_fallen_tree and hit.fells(placed.origin):
 		_fell(index, ring, placed, hit)
 
@@ -203,12 +210,18 @@ func _take(index: int, ring: int) -> void:
 		gone_posts.append(_foot_of(index))
 
 
-func _lay(index: int, ring: int, damage: WildsBreakables.Damage, world: Transform3D) -> void:
-	world.origin -= _corner
+func _is_as_before(index: int, flora: PackedFloat32Array) -> bool:
+	var first: int = index * FLOATS
+
+	return flora.slice(first, first + FLOATS) == before.slice(first, first + FLOATS)
+
+
+## placed: onde a planta fica deitada, no pedaço.
+func _lay(index: int, ring: int, damage: WildsBreakables.Damage, placed: Transform3D) -> void:
 	_note_ring(ring)
 	laid.append(index)
 	laid_damage[Vector2i(key, index)] = damage
-	WildsChunkContent.write_transform(after, index * FLOATS, world)
+	WildsChunkContent.write_transform(after, index * FLOATS, placed)
 
 
 func _fell(index: int, ring: int, placed: Transform3D, hit: WildsFloraHit) -> void:
@@ -220,8 +233,9 @@ func _fell(index: int, ring: int, placed: Transform3D, hit: WildsFloraHit) -> vo
 	falls[index] = WildsTreeFalls.path_of(
 		placed, fallen, size.z, WildsTreeFalls.wind_arrival(hit, placed.origin)
 	)
+	fallen.origin -= _corner
 	_lay(index, ring, WildsBreakables.Damage.FELLED, fallen)
-	lying[Vector2i(key, index)] = Transform3D(fallen.basis, fallen.origin - _corner)
+	lying[Vector2i(key, index)] = fallen
 	laid_posts.append(_foot_of(index))
 
 
