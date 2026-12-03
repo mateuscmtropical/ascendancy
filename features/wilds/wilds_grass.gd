@@ -267,7 +267,7 @@ func _start_tile(coords: Vector2i, is_near: bool) -> bool:
 		return false
 
 	_growing = {"coords": coords, "is_near": is_near, "samples": _tile_samples(chunk, corner)}
-	_task = WorkerThreadPool.add_task(_grow_tufts.bind(_growing))
+	_task = OwnThreads.start(_grow_tufts.bind(_growing))
 
 	return true
 
@@ -281,7 +281,7 @@ func _grow_tufts(tile: Dictionary) -> void:
 
 
 func _is_task_done() -> bool:
-	return _task < 0 or WorkerThreadPool.is_task_completed(_task)
+	return _task < 0 or OwnThreads.is_done(_task)
 
 
 ## Põe na cena o ladrilho que a thread encheu (espera por ela se ainda não acabou).
@@ -289,7 +289,7 @@ func _plant_grown_tile() -> void:
 	if _task < 0:
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 	_put_tile(_growing["coords"], _growing["is_near"], _tile_node(_growing))
 	_growing = {}

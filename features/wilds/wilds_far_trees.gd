@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		OwnThreads.wait_for(_task)
 		_task = -1
 
 
@@ -275,14 +275,14 @@ func _start_next_batch(center: Vector2) -> void:
 		batch.append(wanted[index])
 
 	job = _build_batch_in_background.bind(batch)
-	_task = WorkerThreadPool.add_task(job)
+	_task = OwnThreads.start(job)
 
 
 func _collect_finished_batch() -> void:
-	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+	if _task < 0 or not OwnThreads.is_done(_task):
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 
 	for tile_data: Dictionary in _built_batch:

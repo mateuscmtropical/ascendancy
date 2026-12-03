@@ -263,9 +263,7 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 	# ponytail: o quadrado juntado pode pegar só parte de um terceiro chão; o estrago dele fora
 	# do quadrado se perde. Raro (explosões fortes coladas); resolver crescendo até fechar.
 	_open_scar(
-		scar,
-		replaced,
-		draft.task if draft != null else WorkerThreadPool.add_task(scar.ground.prepare, true)
+		scar, replaced, draft.task if draft != null else OwnThreads.start(scar.ground.prepare)
 	)
 
 	return scar

@@ -46,7 +46,7 @@ func _init(
 	scar.ground.keep_clear_of = caster
 	scar.ground.keep_clear_radius = ExplosionSpell.CASTER_SAFE_RADIUS
 	scar.ground.copy_before_entering(replaced)
-	task = WorkerThreadPool.add_task(scar.ground.foresee_blast.bind(self))
+	task = OwnThreads.start(scar.ground.foresee_blast.bind(self))
 
 
 ## Serve para a explosão de raio blast_fireball em blast_center, num chão em area no lugar dos
