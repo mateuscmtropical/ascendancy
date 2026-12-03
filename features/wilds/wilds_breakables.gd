@@ -123,7 +123,7 @@ func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
 	var area: Rect2 = hit.area(reach)
 
 	for view in streamer.views_in(area):
-		_jobs.push(_burn_plants.bind(view, hit, area))
+		_jobs.push(_burn_plants.bind(view, hit))
 
 	set_process(true)
 
@@ -203,19 +203,20 @@ func _break_outward(sweep: WildsFloraSweep) -> void:
 		_jobs.push(job)
 
 
-## As plantas do pedaço encostadas numa célula de fogo que acendeu.
-func _burn_plants(view: WildsChunkView, hit: WildsFloraHit, area: Rect2) -> void:
+## As plantas do pedaço encostadas numa célula de fogo que acendeu (as vizinhas dela alcançam as
+## mesmas: a que sumiu não é olhada de novo).
+func _burn_plants(view: WildsChunkView, hit: WildsFloraHit) -> void:
+	var center: Vector2 = Vector2(hit.impact.origin.x, hit.impact.origin.z)
 	var content: WildsChunkContent = view.content() if is_instance_valid(view) else null
 	var chunk: WildsChunk = content.chunk() if content else null
+	var plants: Array[Vector2i]
 
 	if chunk == null:
 		return
 
-	for plant in _index_of(chunk).plants_near(area):
-		var placed: Vector3 = _world_transform(content, plant.x, plant.y).origin
-
-		if hit.reaches(Vector2(placed.x, placed.z), hit.impact.radius):
-			_hit_plant(content, plant.x, plant.y, hit)
+	plants = _index_of(chunk).plants_within(center, hit.impact.radius)
+	plants.map(func(id: Vector2i) -> void: _hit_plant(content, id.x, id.y, hit))
+	_index_of(chunk).forget_gone(content, plants, center, hit.impact.radius)
 
 
 func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
