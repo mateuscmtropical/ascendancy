@@ -46,7 +46,7 @@ func _init(
 func foresees(strike: WildsFloraHit, contents: Array[WildsChunkContent]) -> bool:
 	return (
 		hit.impact.is_like(strike.impact, ORIGIN_SLACK)
-		and hit.blast_radius == strike.blast_radius
+		and is_equal_approx(hit.blast_radius, strike.blast_radius)
 		and _contents == contents
 	)
 

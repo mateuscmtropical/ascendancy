@@ -4,6 +4,8 @@ extends GutTest
 
 const WORLD_SEED: int = 20260716
 const STRONG: float = 3000.0
+## A carga cheia não fecha sempre na mesma energia até a última casa.
+const ALMOST_STRONG: float = STRONG - 1.0e-8
 
 var _spawn: Vector3
 var _streamer: WildsStreamer
@@ -49,7 +51,7 @@ func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 	_breakables.foresee_world_impact(_blast_at(Vector3.ZERO), _spell)
 	assert_eq(_breakables._foreseen.size(), 1, "a mesma previsão não é feita duas vezes")
 
-	_breakables.take_world_impact(_blast_at(Vector3(0.1, 0.0, 0.0)), _spell)
+	_breakables.take_world_impact(_blast_at(Vector3(0.1, 0.0, 0.0), ALMOST_STRONG), _spell)
 	assert_true(_breakables._jobs._held_for.has(sweep.task))
 	assert_eq(_breakables._foreseen.size(), 0)
 

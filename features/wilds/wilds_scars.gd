@@ -248,7 +248,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 	for old in replaced.filter(_is_placed):
 		scar.ground.adopt_damage(old.ground)
 		scar.fire.adopt_fire(old.fire)
-		_close_scar(old)
+		_close_scar(old, scar)
 
 	if grass:
 		grass.lay_on_ground(scar.rect, scar.ground)
@@ -290,7 +290,9 @@ func _push_conform(scar: WildsScar, coords: Vector2i) -> void:
 
 
 ## Tira o chão de cratera (sarou, foi juntado ou cedeu o lugar): plantas, colisão e chão voltam.
-func _close_scar(scar: WildsScar) -> void:
+## Juntado em cover, a colisão debaixo dele fica para _settle_chunk, um pedaço por vez: refeita
+## também aqui, a explosão em cima das marcas de raio travava.
+func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 	var was_placed: bool = _is_placed(scar)
 
 	_scars.erase(scar)
@@ -311,7 +313,10 @@ func _close_scar(scar: WildsScar) -> void:
 	remove_child(scar)
 	scar.queue_free()
 	_update_cutouts()
-	_sink_collision_under(scar.rect)
+
+	for coords in _chunks_under(scar.rect):
+		if cover == null or not _views[coords].chunk.area().intersects(cover.rect):
+			_resink_chunk(_views[coords])
 
 
 ## Passou do teto: sai o chão quieto há mais tempo (nunca o que acabou de abrir).
@@ -433,13 +438,7 @@ func _placed_scars() -> Array[WildsScar]:
 	return placed
 
 
-## Refaz a colisão dos pedaços carregados que area toca: a original, afundada debaixo de cada
-## chão de cratera posto na cena.
-func _sink_collision_under(area: Rect2) -> void:
-	for coords in _chunks_under(area):
-		_resink_chunk(_views[coords])
-
-
+## Refaz a colisão do pedaço: a original, afundada debaixo de cada chão de cratera posto na cena.
 func _resink_chunk(view: WildsChunkView) -> void:
 	var rects: Array[Rect2] = []
 	var area: Rect2 = view.chunk.area()
