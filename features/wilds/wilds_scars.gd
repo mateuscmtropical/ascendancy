@@ -10,17 +10,12 @@ signal fire_died
 
 const MAX_SIDE: float = 512.0
 const MAX_SCARS: int = 6
-## Tamanho do vetor cutout_rects em wilds_ground.gdshader.
-const SHADER_CUTOUTS: int = 8
-## O furo no chão dos pedaços fica um tico para dentro do chão de cratera: sem fresta na emenda.
-const CUTOUT_INSET: float = 0.05
 ## Tempo da fila por quadro e quantas amostras do chão cada faixa de cratera ou queimado pega.
 const JOB_BUDGET_USEC: int = 2000
 const SAMPLES_PER_SLICE: int = 1000
 const PLANTS_PER_JOB: int = 300
 ## Cratera menor que isto (encolhida pela pegada de uma cena fixa) nem é cavada.
 const MIN_CRATER_RADIUS: float = 0.5
-const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 
 @export var streamer: WildsStreamer
 ## Grama alta do mundo gerado (null sem ela).
@@ -51,7 +46,7 @@ func _ready() -> void:
 	_marks.scars = self
 	add_child(_marks)
 	_update_cutouts()
-	_show_town_rects()
+	WildsGroundCutouts.show_town(_town())
 	set_process(false)
 
 
@@ -63,8 +58,7 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	GROUND_MATERIAL.set_shader_parameter(&"cutout_count", 0)
-	GROUND_MATERIAL.set_shader_parameter(&"town_rect_count", 0)
+	WildsGroundCutouts.clear()
 	WildsCraterWater.clear()
 
 
@@ -86,7 +80,9 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	_pass_keep_clear(scar)
 
 	for slice in slices:
-		_push(_dig_slice.bind(scar, world_center, Vector2(fitted, depth), Vector2i(slice, slices)))
+		var part: Vector2i = Vector2i(slice, slices)
+
+		_push(_on_placed.bind(scar, scar.ground.dig_crater.bind(world_center, fitted, depth, part)))
 
 	_conform_soon(scar)
 
@@ -101,11 +97,26 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 	_pass_keep_clear(scar)
 
 	for slice in slices:
-		var job: Callable = _scorch_slice.bind(
-			scar, world_center, Vector2(radius, amount), Vector2i(slice, slices)
-		)
+		var part: Vector2i = Vector2i(slice, slices)
 
-		_push(job)
+		_push(_on_placed.bind(scar, scar.ground.scorch.bind(world_center, radius, amount, part)))
+
+	_conform_soon(scar)
+
+
+## O trecho impact do corte whole abre o talho dele na encosta (WildsScarGround.cut_trench), no
+## chão de cratera que já cobre a lâmina (aberto antes com prepare_blast).
+func cut_trench(impact: Impact, whole: Impact) -> void:
+	var scar: WildsScar = _scar_at(impact.origin)
+	var slices: int = _slice_count(scar, CutTrench.footprint(impact).size.length() / 2.0)
+
+	if scar == null:
+		return
+
+	for slice in slices:
+		var part: Vector2i = Vector2i(slice, slices)
+
+		_push(_on_placed.bind(scar, scar.ground.cut_trench.bind(impact, whole, part)))
 
 	_conform_soon(scar)
 
@@ -182,14 +193,7 @@ func scars() -> Array[WildsScar]:
 ## Os furos que o chão dos pedaços tem agora (x mínimo, z mínimo, x máximo, z máximo): os chões
 ## de cratera já postos na cena.
 func cutouts() -> PackedVector4Array:
-	var rects: PackedVector4Array = PackedVector4Array()
-
-	for scar in _scars.filter(_is_placed):
-		var inner: Rect2 = scar.rect.grow(-CUTOUT_INSET)
-
-		rects.append(Vector4(inner.position.x, inner.position.y, inner.end.x, inner.end.y))
-
-	return rects
+	return WildsGroundCutouts.of(_placed_scars())
 
 
 ## Chão de cratera que já cobre a explosão inteira, um novo juntando os que ela encosta, ou null
@@ -312,10 +316,8 @@ func _close_scar(scar: WildsScar) -> void:
 
 ## Passou do teto: sai o chão quieto há mais tempo (nunca o que acabou de abrir).
 func _make_room(opened: WildsScar) -> void:
-	var placed: Array[WildsScar] = []
+	var placed: Array[WildsScar] = _placed_scars()
 	var quietest: WildsScar = opened
-
-	placed.assign(_scars.filter(_is_placed))
 
 	if placed.size() <= MAX_SCARS:
 		return
@@ -330,14 +332,10 @@ func _make_room(opened: WildsScar) -> void:
 	_close_scar(quietest)
 
 
-func _dig_slice(scar: WildsScar, center: Vector3, size: Vector2, slice: Vector2i) -> void:
+## Uma parte do estrago (job) no chão de cratera, se ele ainda estiver na cena.
+func _on_placed(scar: WildsScar, job: Callable) -> void:
 	if _is_placed(scar):
-		scar.ground.dig_crater(center, size.x, size.y, slice)
-
-
-func _scorch_slice(scar: WildsScar, center: Vector3, strength: Vector2, slice: Vector2i) -> void:
-	if _is_placed(scar):
-		scar.ground.scorch(center, strength.x, strength.y, slice)
+		job.call()
 
 
 func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
@@ -424,19 +422,15 @@ func _pass_keep_clear(scar: WildsScar) -> void:
 
 
 func _update_cutouts() -> void:
-	var rects: PackedVector4Array = cutouts()
-
-	GROUND_MATERIAL.set_shader_parameter(&"cutout_count", rects.size())
-	rects.resize(SHADER_CUTOUTS)
-	GROUND_MATERIAL.set_shader_parameter(&"cutout_rects", rects)
+	WildsGroundCutouts.show(_placed_scars())
 
 
-## A pegada das cenas fixas para o shader do chão dos pedaços: lá dentro ele não fura.
-func _show_town_rects() -> void:
-	var count: int = WildsTownEdge.shader_rect_count(_town())
+func _placed_scars() -> Array[WildsScar]:
+	var placed: Array[WildsScar] = []
 
-	GROUND_MATERIAL.set_shader_parameter(&"town_rects", WildsTownEdge.shader_rects(_town()))
-	GROUND_MATERIAL.set_shader_parameter(&"town_rect_count", count)
+	placed.assign(_scars.filter(_is_placed))
+
+	return placed
 
 
 ## Refaz a colisão dos pedaços carregados que area toca: a original, afundada debaixo de cada

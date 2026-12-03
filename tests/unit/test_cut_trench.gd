@@ -1,0 +1,188 @@
+extends GutTest
+## O corte que entra numa encosta abre um talho (features/destruction/cut_trench.gd,
+## features/wilds/wilds_scar_ground.gd, WildsSpellMarks): dentro da faixa da lâmina o chão acima do
+## fio desce até o fundo do talho, fora dela e no chão reto nada muda, e o talho sara e volta com o
+## resto.
+
+const SIZE: float = 48.0
+## Encosta que sobe para +Z: do pé (z = -24) ao alto (z = +24).
+const SLOPE_RISE: float = 20.0
+const BLADE_HEIGHT: float = 2.0
+const HALF_WIDTH: float = 3.0
+const BLADE_LENGTH: float = 30.0
+const WORLD_SEED: int = 4242
+const PROBE_DISTANCE: float = 24.0
+
+
+func test_the_blade_floor_is_under_the_strip_and_nowhere_else() -> void:
+	var blade: Impact = _level_blade()
+	var middle: float = CutTrench.floor_at(blade, Vector2(0.0, 0.0))
+	var edge: float = CutTrench.floor_at(blade, Vector2(HALF_WIDTH * 0.99, 0.0))
+
+	assert_almost_eq(middle, BLADE_HEIGHT - CutTrench.CENTER_DEPTH, 0.01, "fundo no meio da faixa")
+	assert_gt(edge, middle, "nas beiradas o fundo é mais raso")
+	assert_eq(CutTrench.floor_at(blade, Vector2(HALF_WIDTH + 0.5, 0.0)), INF, "fora da faixa")
+	assert_eq(CutTrench.floor_at(blade, Vector2(0.0, -24.0)), INF, "atrás de onde sai")
+	assert_eq(CutTrench.floor_at(blade, Vector2(0.0, 7.5)), INF, "depois de onde acaba")
+
+
+func test_a_tilted_blade_cuts_lower_on_its_low_side() -> void:
+	var blade: Impact = _level_blade()
+
+	blade.roll = deg_to_rad(30.0)
+
+	assert_lt(
+		CutTrench.floor_at(blade, Vector2(1.5, 0.0)),
+		CutTrench.floor_at(blade, Vector2(-1.5, 0.0)),
+		"indo para +Z a direita é -X, e ela sobe com a inclinação"
+	)
+
+
+func test_the_cut_bites_a_slope_only_inside_the_strip() -> void:
+	var ground: WildsScarGround = _ground(_slope())
+	var blade: Impact = _level_blade()
+	var inside: Vector3 = Vector3(0.0, 0.0, 0.0)
+	var beside: Vector3 = Vector3(HALF_WIDTH + 3.0, 0.0, 0.0)
+	var foot: Vector3 = Vector3(0.0, 0.0, -21.0)
+	var before: Array[float] = [
+		ground.height_at(inside), ground.height_at(beside), ground.height_at(foot)
+	]
+
+	ground.cut_trench(blade, blade)
+
+	assert_almost_eq(ground.height_at(inside), BLADE_HEIGHT - CutTrench.CENTER_DEPTH, 0.05)
+	assert_lt(ground.height_at(inside), before[0] - 5.0, "a encosta afunda dentro da faixa")
+	assert_almost_eq(ground.height_at(beside), before[1], 0.001, "ao lado da faixa fica igual")
+	assert_almost_eq(ground.height_at(foot), before[2], 0.001, "abaixo do fio fica igual")
+	assert_true(ground.is_damaged(), "o talho sara com o resto")
+
+
+func test_a_level_cut_over_flat_ground_leaves_it_alone() -> void:
+	var ground: WildsScarGround = _ground(null)
+	var blade: Impact = _level_blade()
+
+	ground.cut_trench(blade, blade)
+
+	assert_almost_eq(ground.height_at(Vector3.ZERO), 0.0, 0.001)
+	assert_false(ground.is_damaged())
+
+
+func test_a_cut_aimed_down_into_flat_ground_leaves_it_alone() -> void:
+	var ground: WildsScarGround = _ground(null)
+	var blade: Impact = Impact.new(
+		Vector3(0.0, BLADE_HEIGHT, -20.0), Vector3(0.0, -0.3, 1.0), 0.7, 3000.0, BLADE_LENGTH
+	)
+
+	blade.half_width = HALF_WIDTH
+	ground.cut_trench(blade, blade)
+
+	assert_false(ground.is_damaged(), "só a encosta que sobe acima de onde o corte sai é talhada")
+
+
+func test_the_trench_closes_when_the_world_is_restored() -> void:
+	var ground: WildsScarGround = _ground(_slope())
+	var blade: Impact = _level_blade()
+	var before: float = ground.height_at(Vector3.ZERO)
+
+	ground.cut_trench(blade, blade)
+	ground.restore()
+
+	assert_almost_eq(ground.height_at(Vector3.ZERO), before, 0.001)
+
+
+func test_only_a_stroke_into_rising_ground_bites() -> void:
+	var blade: Impact = _level_blade()
+	var slope: Callable = func(point: Vector3) -> float: return (point.z + 24.0) / SIZE * SLOPE_RISE
+	var flat: Callable = func(_point: Vector3) -> float: return 0.0
+
+	assert_true(CutTrench.bites(blade, slope))
+	assert_false(CutTrench.bites(blade, flat))
+
+
+func test_a_cut_into_the_generated_hillside_opens_a_trench_and_one_on_level_ground_does_not(
+) -> void:
+	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
+	var scars: WildsScars = WildsScars.new()
+	var spawn: Vector3
+	var uphill: Vector3
+	var downhill: Vector3
+	var probe: Vector3
+	var before: float
+
+	streamer.open_world(WORLD_SEED)
+	scars.streamer = streamer
+	add_child_autoqfree(scars)
+	spawn = Wilds.find_spawn(streamer.terrain)
+	streamer.load_around(spawn)
+	spawn.y = streamer.height_at(spawn.x, spawn.z)
+	uphill = _steepest(streamer, spawn, 1.0)
+	downhill = _steepest(streamer, spawn, -1.0)
+
+	scars._marks.take_world_impact(_cut_from(spawn, downhill), scars)
+	assert_eq(scars.scars().size(), 0, "descendo, a lâmina passa por cima do chão")
+
+	probe = spawn + uphill * PROBE_DISTANCE
+	before = scars.height_at(probe)
+	assert_gt(before, spawn.y + CleaveSpell.CUT_HEIGHT + 0.5, "a semente tem encosta perto")
+	scars._marks.take_world_impact(_cut_from(spawn, uphill), scars)
+	scars.flush_jobs()
+	await wait_process_frames(2)
+	scars.flush_jobs()
+
+	assert_eq(scars.scars().size(), 1, "um chão de cratera para o corte")
+	assert_lt(scars.height_at(probe), before - 0.5, "a encosta ganha o talho")
+	Destruction.restore_world(get_tree())
+	scars.flush_jobs()
+	await wait_process_frames(2)
+	assert_almost_eq(scars.height_at(probe), before, 0.05, "e ele volta com o resto")
+
+
+func _cut_from(spawn: Vector3, direction: Vector3) -> Impact:
+	var origin: Vector3 = spawn + Vector3.UP * CleaveSpell.CUT_HEIGHT
+	var blade: Impact = Impact.new(origin, direction, CleaveSpell.CUT_RADIUS, 3000.0, BLADE_LENGTH)
+
+	blade.half_width = HALF_WIDTH
+
+	return blade
+
+
+## Rumo deitado (de oito) em que o chão mais sobe (sign 1) ou mais desce (sign -1) a partir de spot.
+func _steepest(streamer: WildsStreamer, spot: Vector3, sign: float) -> Vector3:
+	var best: Vector3 = Vector3.FORWARD
+	var best_rise: float = -INF
+
+	for step in 8:
+		var direction: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, step * TAU / 8.0)
+		var probe: Vector3 = spot + direction * PROBE_DISTANCE
+		var rise: float = (streamer.height_at(probe.x, probe.z) - spot.y) * sign
+
+		if rise > best_rise:
+			best_rise = rise
+			best = direction
+
+	return best
+
+
+func _level_blade() -> Impact:
+	var blade: Impact = Impact.new(
+		Vector3(0.0, BLADE_HEIGHT, -23.0), Vector3.BACK, 0.7, 3000.0, BLADE_LENGTH
+	)
+
+	blade.half_width = HALF_WIDTH
+
+	return blade
+
+
+func _slope() -> GroundRelief:
+	return GroundRelief.new(PackedFloat32Array([0.0, 0.0, SLOPE_RISE, SLOPE_RISE]), SIZE, 2)
+
+
+func _ground(relief: GroundRelief) -> WildsScarGround:
+	var ground: WildsScarGround = WildsScarGround.new()
+
+	ground.size = SIZE
+	ground.vertices_per_meter = 2.0
+	ground.has_grass = false
+	ground.relief = relief
+
+	return add_child_autofree(ground)

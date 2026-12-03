@@ -188,7 +188,10 @@ func _slash(energy: float) -> void:
 	var segments: Array[Impact] = []
 
 	for segment in segment_count:
-		segments.append(_blade(line, energy, Vector2(step * segment, step)))
+		var part: Impact = _blade(line, energy, Vector2(step * segment, step))
+
+		part.whole = whole
+		segments.append(part)
 
 	get_tree().root.add_child(effect)
 	effect.play(whole)
