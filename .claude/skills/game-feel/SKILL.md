@@ -86,7 +86,7 @@ Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), reló
 - **Cada degrau significa algo**: uma força da física, desenho e cor próprios, reutilizável por outra magia (`MagicCircles`).
 - Soltar antes do primeiro degrau apaga a magia; o último é o máximo e se segura à vontade.
 - **A mira trava no meio da carga** (5º círculo, ~10 s) com os círculos já fechados acendendo juntos, coice leve de câmera e sino grave (decal no chão não serve: o clarão gruda nas copas). Dá peso à decisão e deixa a máquina adiantar as contas do resto (skill `performance`).
-- **Enquanto mira longe, a câmera vai para um ângulo vertical fixo e o mouse se divide**: para cima e para baixo só o alvo, para os lados a vista e o alvo (`PlayerCamera.frame_cast`, `SpellCaster.take_mouse`). Alvo tirado da inclinação da câmera tem zona morta: passou do ângulo do mais longe, a vista mexe e o alvo não. Travou a mira, a câmera volta a ser livre.
+- **Mirar longe é de cima** (`AimDrone`): a vista sai do ombro e voa em diagonal sobre o alvo, o mouse e as teclas de andar levam o alvo por todo o alcance, um anel mostra o tamanho da magia e outro, de outra cor, até onde ela vai, e uma barra conta o tempo até travar. Pela câmera do ombro o chão do alvo some no plano e do alto do morro. Na volta a vista sobe acima do capim e já olha para o alvo; o som fica nos ouvidos do corpo. Emissão de `Decal` ignora o alfa: fora do anel tem de ser preto.
 - O alvo anda em passos, parado quase o degrau inteiro: andando sem parar cansa a vista e joga a previsão fora.
 - O mundo responde junto: som, clima e cor sobem com a carga.
 
