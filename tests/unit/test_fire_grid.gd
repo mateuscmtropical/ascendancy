@@ -176,6 +176,38 @@ func _big_fire(is_listed: bool) -> FireGrid:
 	return fire
 
 
+## O fogo de explosão acende 24 células no primeiro quadro: fazer ali os 24 emissores (três nós de
+## partículas cada) era um soluço. Avisado antes, o fogo faz uns poucos por quadro na espera.
+func test_a_fire_told_ahead_has_its_emitters_made_before_it_lights() -> void:
+	var ground: BlastGround = BlastGround.new()
+	var fire: FireGrid = FireGrid.new()
+	var emitters: FireEmitters
+	var made: int
+
+	ground.size = 48.0
+	ground.vertices_per_meter = 2
+	ground.has_grass = false
+	fire.ground = ground
+	fire.random_seed = 7
+	add_child_autofree(ground)
+	add_child_autofree(fire)
+	emitters = fire._emitters
+	assert_false(emitters.is_processing(), "sem aviso, nenhum emissor é feito antes da hora")
+	fire.expect_fire()
+	emitters._process(0.0)
+	assert_eq(emitters._free.size(), FireEmitters.FILLED_PER_FRAME, "uns poucos por quadro")
+
+	for _frame in FireEmitters.MAX_EMITTERS:
+		emitters._process(0.0)
+
+	made = emitters.get_child_count()
+	assert_eq(emitters._free.size(), FireEmitters.MAX_EMITTERS)
+	assert_false(emitters.is_processing(), "feitos todos, para")
+	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
+	assert_gt(fire.burning_cell_count(), 0)
+	assert_eq(emitters.get_child_count(), made, "o primeiro quadro do fogo não faz emissor")
+
+
 ## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
 func _burnt_since(before: PackedFloat32Array) -> int:
 	var burnt: int = 0
