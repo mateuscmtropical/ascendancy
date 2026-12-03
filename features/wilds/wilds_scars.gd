@@ -286,6 +286,7 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar], task: int) -> void:
 	var under: Array[Vector2i] = _chunks_under(scar.rect)
 
 	_jobs.hold_for(task)
+	_jobs.hold_for(scar.ground.adopt_ahead(replaced.filter(_is_placed), task))
 	_scars.append(scar)
 	scar.last_damage_msec = Time.get_ticks_msec()
 	push(_place_scar.bind(scar, replaced))
@@ -300,6 +301,8 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar], task: int) -> void:
 
 
 func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
+	var placed: Array[WildsScar] = replaced.filter(_is_placed)
+
 	if not _scars.has(scar):
 		return
 
@@ -309,8 +312,9 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 	if scar.draft != null:
 		scar.fire.expect_fire()
 
-	for old in replaced.filter(_is_placed):
-		scar.ground.adopt_damage(old.ground)
+	scar.ground.adopt_damage_of(placed)
+
+	for old in placed:
 		scar.fire.adopt_fire(old.fire)
 		_close_scar(old, scar)
 

@@ -146,6 +146,28 @@ func test_the_plants_are_handed_over_before_the_collision_sinks() -> void:
 	_scars.flush_jobs()
 
 
+## A colisão do chão novo por cima do estrago do antigo é uma conta por célula (32 mil no chão
+## largo), feita no quadro em que ele entra: agora vem pronta de uma thread.
+func test_the_collision_over_an_older_crater_comes_counted_from_a_thread() -> void:
+	var ground: WildsScarGround = _ground_placed_over_an_older_crater(Callable())
+
+	assert_gt(ground._ahead_cells.size(), 0)
+	assert_true(ground._ahead_heights == ground._heights, "o antigo não mudou: a conta vale")
+	assert_true(ground._body.shape.map_data == ground._ahead_cells, "e é ela a colisão")
+	assert_true(ground._body.shape.map_data == _cells_of(ground), "igual à contada na hora")
+	_scars.flush_jobs()
+
+
+## O chão antigo que muda entre a cópia e a entrada do novo (um raio, a cura) não fica com a
+## colisão de antes.
+func test_an_older_crater_that_changes_meanwhile_is_counted_when_the_ground_enters() -> void:
+	var ground: WildsScarGround = _ground_placed_over_an_older_crater(_dig_the_older_crater)
+
+	assert_false(ground._ahead_heights == ground._heights, "a conta da thread já não vale")
+	assert_true(ground._body.shape.map_data == _cells_of(ground))
+	_scars.flush_jobs()
+
+
 ## Sem ninguém mexer nos grupos entre a conta e o estouro, nada fica para pôr planta por planta.
 func test_untouched_groups_are_swapped_whole() -> void:
 	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
@@ -286,6 +308,33 @@ func _scar_with_the_crater_shown(prepared: Callable) -> WildsScar:
 	_scars.scorch(_spawn, FIREBALL * ExplosionSpell.SCORCH_SHARE, 1.0)
 
 	return _scars._scar_at(_spawn)
+
+
+## O chão da explosão prevista, já na cena por cima de uma cratera antiga; meanwhile roda entre a
+## abertura dele (soltar a magia) e a entrada na cena.
+func _ground_placed_over_an_older_crater(meanwhile: Callable) -> WildsScarGround:
+	var scar: WildsScar
+
+	_small_blast(Vector3(14.0, 0.0, 6.0))
+	_foresee()
+	_scars.prepare_blast(_spawn, FIREBALL)
+	scar = _scars._scars[-1]
+
+	if meanwhile.is_valid():
+		meanwhile.call()
+
+	_scars._jobs._release()
+	_scars._jobs.run(0)
+
+	return scar.ground
+
+
+func _dig_the_older_crater() -> void:
+	_scars._scars[0].ground.dig_crater(_spawn + Vector3(14.0, 0.0, 6.0), 2.0, 3.0)
+
+
+func _cells_of(ground: WildsScarGround) -> PackedFloat32Array:
+	return BlastGroundBody.cells_over(ground.relief, ground._heights, ground.vertices_per_meter)
 
 
 ## Uma planta que queima e que a explosão prevista deixa em pé.
