@@ -57,6 +57,34 @@ func test_the_cut_bites_a_slope_only_inside_the_strip() -> void:
 	assert_true(ground.is_damaged(), "o talho sara com o resto")
 
 
+## Parede a pino na grade de um metro virava uma caixa com dentes de serra.
+func test_the_trench_walls_lean_instead_of_dropping_like_a_box() -> void:
+	var blade: Impact = _level_blade()
+	var top: float = BLADE_HEIGHT + 6.0
+	var rim: float = CutTrench.dug_height(blade, blade, Vector2(HALF_WIDTH - 0.1, 0.0), top)
+	var wall: float = CutTrench.dug_height(blade, blade, Vector2(HALF_WIDTH - 0.9, 0.0), top)
+	var middle: float = CutTrench.dug_height(blade, blade, Vector2.ZERO, top)
+
+	assert_gt(rim, top - 1.0, "na beirada o chão mal desce")
+	assert_between(wall, middle + 1.0, rim - 1.0, "no meio da parede, meio caminho")
+	assert_almost_eq(middle, BLADE_HEIGHT - CutTrench.CENTER_DEPTH, 0.01, "e o fundo continua")
+
+
+## Uma arvorezinha dentro do talho ficava de pé no fundo, descida com o chão.
+func test_a_plant_whose_ground_is_cut_away_goes_with_it() -> void:
+	var hit: WildsFloraHit = WildsFloraHit.of_spell(_level_blade(), null)
+	var on_slope: Vector3 = Vector3(1.0, BLADE_HEIGHT + 5.0, 0.0)
+	var on_flat: Vector3 = Vector3(1.0, BLADE_HEIGHT - 1.5, 0.0)
+	var beside: Vector3 = Vector3(HALF_WIDTH + 2.0, BLADE_HEIGHT + 5.0, 0.0)
+
+	assert_true(hit.undermines(on_slope))
+	assert_false(hit.slices(on_slope), "a lâmina passou por baixo: arranca, não parte")
+	assert_gt(hit.energy_on(Transform3D(Basis.IDENTITY, on_slope), 4.0), 1000.0)
+	assert_false(hit.undermines(on_flat), "lâmina no tronco: parte")
+	assert_true(hit.slices(on_flat))
+	assert_false(hit.undermines(beside), "fora da faixa fica")
+
+
 func test_a_level_cut_over_flat_ground_leaves_it_alone() -> void:
 	var ground: WildsScarGround = _ground(null)
 	var blade: Impact = _level_blade()

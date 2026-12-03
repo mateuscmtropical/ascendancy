@@ -57,15 +57,24 @@ func test_a_fall_starts_standing_and_ends_lying() -> void:
 	assert_lt(falls._share_at(0.5, 1.5), 0.2, "devagar no começo")
 
 
-func test_the_fall_pose_matches_turning_from_standing_to_lying() -> void:
+## Com o giro guardado pelo lado comprido, árvores de certos rumos davam a volta antes de deitar.
+func test_the_fall_pose_matches_turning_from_standing_to_lying_whatever_way_it_faces() -> void:
+	var ways: int = 12
+
+	for pair in ways * ways:
+		@warning_ignore("integer_division")
+		var fall: Vector2 = Vector2.from_angle((pair / ways) * TAU / ways)
+
+		_check_fall_pose((pair % ways) * TAU / ways, fall)
+
+
+func _check_fall_pose(yaw: float, away: Vector2) -> void:
 	var standing: Transform3D = Transform3D(
-		Basis.from_scale(Vector3.ONE * 1.3).rotated(Vector3.UP, 0.7), Vector3(10.0, 2.0, 5.0)
+		Basis.from_scale(Vector3.ONE * 1.3).rotated(Vector3.UP, yaw), Vector3(10.0, 2.0, 5.0)
 	)
 	var ground: Callable = func(x: float, _z: float) -> float: return x * 0.2
-	var lying: Transform3D = WildsTreeFalls.lying(standing, Vector2(0.6, 0.8), SIZE, ground)
-	var turn: Quaternion = (
-		lying.basis.get_rotation_quaternion() * standing.basis.get_rotation_quaternion().inverse()
-	)
+	var lying: Transform3D = WildsTreeFalls.lying(standing, away, SIZE, ground)
+	var turn: Quaternion = WildsTreeFalls.turn_between(standing, lying)
 	var fall: Dictionary = {
 		"from": standing, "to": lying, "axis": turn.get_axis(), "angle": turn.get_angle()
 	}

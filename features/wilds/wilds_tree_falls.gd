@@ -66,9 +66,7 @@ static func lying(
 func start(
 	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
 ) -> void:
-	var turn: Quaternion = (
-		to.basis.get_rotation_quaternion() * from.basis.get_rotation_quaternion().inverse()
-	)
+	var turn: Quaternion = turn_between(from, to)
 	var fall: Dictionary = {
 		"content": content,
 		"groups": content.groups_of(plant.x),
@@ -128,6 +126,16 @@ func _share_at(age: float, seconds: float) -> float:
 	var bounce: float = sin(after * PI) * (1.0 - after) * BOUNCE_SHARE
 
 	return progress * 0.2 + progress * progress * progress * 0.8 - bounce
+
+
+## O giro de from para to pelo lado curto: um quatérnio com w negativo é o mesmo giro dando a volta
+## por trás (a árvore varreria mais de 180 graus até deitar).
+static func turn_between(from: Transform3D, to: Transform3D) -> Quaternion:
+	var turn: Quaternion = (
+		to.basis.get_rotation_quaternion() * from.basis.get_rotation_quaternion().inverse()
+	)
+
+	return -turn if turn.w < 0.0 else turn
 
 
 ## A árvore a share (0 em pé, 1 deitada) da queda: o giro em volta do eixo dela, guardado no

@@ -127,10 +127,23 @@ func energy_on(placed: Transform3D, height: float) -> float:
 	var foot: Vector3 = placed.origin
 	var strike_height: float = minf(WildsBreakables.STRIKE_HEIGHT, height * 0.5)
 
+	if undermines(foot):
+		return impact.energy
+
 	if impact.is_cut():
 		strike_height = clampf(_blade_height_over(foot), 0.0, height)
 
 	return impact.energy_at(foot + Vector3.UP * strike_height)
+
+
+## O corte abre o talho (CutTrench) debaixo da planta com o pé em foot: ela vai embora com a terra.
+func undermines(foot: Vector3) -> bool:
+	return impact.is_cut() and CutTrench.undermines(impact, foot)
+
+
+## A lâmina parte o tronco da árvore com o pé em foot (em vez de arrancar a árvore)?
+func slices(foot: Vector3) -> bool:
+	return impact.is_cut() and not undermines(foot)
 
 
 ## Quais das plantas miúdas indices da chave, ainda em pé, o golpe tira.

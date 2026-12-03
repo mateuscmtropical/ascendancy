@@ -3,8 +3,8 @@ extends RefCounted
 ## O talho que o corte (Impact em linha) abre num chão de mapa de alturas: só onde a lâmina entra no
 ## chão, e só no chão que sobe acima de onde ela saiu (encosta). Lá dentro tudo o que fica acima do
 ## fio vai embora, e o fundo desce mais no meio da faixa do que nas beiradas (um vinco, não um
-## degrau). Fora da faixa e no chão que fica abaixo do fio, nada muda. Só conta: quem cava é o
-## WildsScarGround.
+## degrau). As paredes são de rocha quebrada, inclinadas. Fora da faixa e no chão que fica abaixo do
+## fio, nada muda. Só conta: quem cava é o WildsScarGround.
 
 ## Quanto o fundo do talho fica abaixo do fio da lâmina: no meio da faixa e nas beiradas.
 const CENTER_DEPTH: float = 1.8
@@ -12,6 +12,10 @@ const EDGE_DEPTH: float = 0.4
 ## Lâmina mais em pé que isto (cosseno entre o rumo e o lado, na horizontal) corta numa faixa da
 ## grossura dela.
 const UPRIGHT_LIMIT: float = 0.05
+## As paredes ocupam no máximo esta parte da meia largura (o resto é fundo) e entortam até esta
+## fração para lá e para cá.
+const WALL_SHARE: float = 0.6
+const WALL_ROUGHNESS: float = 0.35
 ## Passo (m) com que se procura, ao longo da lâmina, chão acima do fio.
 const PROBE_STEP: float = 2.0
 
@@ -69,15 +73,29 @@ static func blade_at(impact: Impact, point: Vector2) -> Vector2:
 
 ## Onde o chão ground_height (y do mundo) em point vira talho: a lâmina passa abaixo dele e ele sobe
 ## acima de onde o golpe inteiro (whole) saiu. Devolve a altura nova (a mesma fora do talho).
+## roughness (-1 a 1) entorta a parede.
 static func dug_height(
-	impact: Impact, whole: Impact, point: Vector2, ground_height: float
+	impact: Impact, whole: Impact, point: Vector2, ground_height: float, roughness: float = 0.0
 ) -> float:
 	var blade: Vector2 = blade_at(impact, point)
+	var depth: float = ground_height - blade.x + blade.y
+	var wall: float
 
 	if ground_height <= whole.origin.y or blade.x >= ground_height:
 		return ground_height
 
-	return blade.x - blade.y
+	wall = minf(depth / CraterProfile.CLIFF_SLOPE, _half_strip(whole) * WALL_SHARE)
+	wall *= 1.0 + roughness * WALL_ROUGHNESS
+
+	return ground_height - depth * clampf(_edge_distance(whole, point) / wall, 0.0, 1.0)
+
+
+## O corte leva embora o chão debaixo de foot (o pé de uma planta, no mundo)?
+static func undermines(impact: Impact, foot: Vector3) -> bool:
+	var whole: Impact = impact.whole if impact.whole != null else impact
+	var blade: Vector2 = blade_at(impact, Vector2(foot.x, foot.z))
+
+	return foot.y > whole.origin.y and blade.x < foot.y
 
 
 ## Se, em algum ponto da linha da lâmina, o chão (ground: Vector3 -> y do mundo) fica acima do fio
@@ -94,6 +112,24 @@ static func bites(impact: Impact, ground: Callable) -> bool:
 			return true
 
 	return false
+
+
+## Meia largura da faixa, vista de cima.
+static func _half_strip(impact: Impact) -> float:
+	var side_axis: Vector3 = impact.side_axis()
+	var flat: float = Vector2(side_axis.x, side_axis.z).length()
+
+	return maxf(impact.half_width * flat, impact.radius)
+
+
+## Quanto point, dentro da faixa, está longe da beirada dela (os lados e o fim da lâmina).
+static func _edge_distance(impact: Impact, point: Vector2) -> float:
+	var reach: Vector2 = Vector2(impact.direction.x, impact.direction.z)
+	var offset: Vector2 = point - Vector2(impact.origin.x, impact.origin.z)
+	var across: float = absf(offset.cross(reach.normalized()))
+	var ahead: float = reach.length() * impact.length - offset.dot(reach.normalized())
+
+	return maxf(minf(_half_strip(impact) - across, ahead), 0.0)
 
 
 ## Lâmina em pé: a faixa é a grossura dela em volta da linha, e o fio é a ponta de baixo.

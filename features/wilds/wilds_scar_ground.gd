@@ -24,7 +24,8 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 		var meters: Vector2 = Vector2(sample) / vertices_per_meter
 		var base: float = global_position.y + relief.height_at(meters)
 		var ground_height: float = base + _heights[index]
-		var dug: float = CutTrench.dug_height(impact, whole, corner + meters, ground_height)
+		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
+		var dug: float = CutTrench.dug_height(impact, whole, corner + meters, ground_height, rough)
 
 		if dug >= ground_height:
 			continue

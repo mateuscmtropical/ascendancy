@@ -294,7 +294,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 
 		return
 
-	if hit.impact.is_cut() and not is_lying:
+	if hit.slices(placed.origin) and not is_lying:
 		_cut_tree(content, Vector2i(key, index), hit)
 
 		return
@@ -365,7 +365,7 @@ func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 	)
 	var is_untouched: bool = _damage(content, key, index) < 0
 
-	if hit.burns(placed.origin):
+	if hit.burns(placed.origin) or hit.undermines(placed.origin):
 		_set_damage(content, key, index, Damage.GONE)
 	elif is_strong and is_untouched:
 		_set_damage(content, key, index, Damage.FLAT)
