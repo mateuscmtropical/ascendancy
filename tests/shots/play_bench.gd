@@ -24,6 +24,9 @@ const WORST_SHARE: float = 0.01
 ## O mundo em volta tem esse tempo para assentar; depois mede assim mesmo (e avisa).
 const SETTLE_LIMIT_MSEC: int = 45000
 const AIM_AHEAD: float = 25.0
+## Ler o tempo da placa espera a thread de desenho acabar o quadro, o que o jogo nunca faz: só de
+## tantos em tantos quadros.
+const GPU_EVERY_FRAMES: int = 15
 ## Custo de uma opção sem ruído da placa: [--toggle=<nome>,...] (BenchToggles)
 ## liga e desliga cada uma a cada TOGGLE_SECONDS no mesmo lançamento (a GPU de notebook muda de
 ## velocidade entre lançamentos; aqui as duas metades veem a mesma placa) e imprime a mediana da GPU
@@ -251,8 +254,13 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 		camera_yaw.global_rotation.y = heading + sin(phase) * sweep
 		await RenderingServer.frame_post_draw
 		frame_samples.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
-		gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
-		cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
+		gpu_samples.append(gpu_samples[-1] if gpu_samples else 0.0)
+		cpu_samples.append(cpu_samples[-1] if cpu_samples else 0.0)
+
+		if frame_samples.size() % GPU_EVERY_FRAMES == 1:
+			gpu_samples[-1] = RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
+			cpu_samples[-1] = RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
+
 		_frame_notes.append(_frame_note(frame_samples[-1], gpu_samples[-1], elapsed))
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
@@ -262,9 +270,25 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 	_print_worst_frames(frame_samples)
 	print("BENCH play timeline ", _timeline)
 	_print_seconds(gpu_samples)
+	_print_wreckage()
 
 	if _arguments.has("--passes"):
 		await BenchCosts.print_passes()
+
+
+## Quanto a magia quebrou: um fps bom demais pode ser um estouro que não aconteceu inteiro.
+func _print_wreckage() -> void:
+	var breakables: WildsBreakables = _hub._streamer.breakables
+	var counts: Dictionary[String, int] = {}
+
+	for coords in breakables._damage_by_chunk:
+		for damage: WildsBreakables.Damage in breakables.damage_of(coords).values():
+			var title: String = WildsBreakables.Damage.find_key(damage)
+
+			counts[title] = counts.get(title, 0) + 1
+
+	counts.sort()
+	print("BENCH play wreckage plants=%s loose=%d" % [counts, Destruction.loose_piece_count()])
 
 
 func _print_row(
