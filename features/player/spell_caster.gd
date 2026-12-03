@@ -65,6 +65,7 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 @export var cleave_spell: CleaveSpell
 @export var fireball_spell: FireballSpell
 @export var camera: PlayerCamera
+@export var drone: AimDrone
 
 var _phase: Phase = Phase.IDLE
 var _gesture: Dictionary[StringName, Variant] = EXPLOSION_GESTURE
@@ -87,9 +88,6 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
-	explosion_spell.charge_started.connect(_frame_explosion)
-	explosion_spell.released.connect(_leave_explosion_frame.unbind(1))
-	explosion_spell.fizzled.connect(_leave_explosion_frame)
 	explosion_spell.aim_locked.connect(_kick_camera.bind(WEAKEST_KICK))
 	explosion_spell.all_circles_closed.connect(_kick_camera.bind(COMPLETE_KICK))
 	explosion_spell.blasted.connect(_on_explosion_blasted)
@@ -128,19 +126,19 @@ func aim_offset() -> Vector2:
 	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
 
 
-## O mouse andou motion: enquanto a mira da explosão está solta, para cima e para baixo quem anda é
-## o alvo dela. Devolve o que sobra para a câmera.
+## O mouse andou motion: enquanto a mira da explosão está solta, quem anda é o alvo dela. Devolve o
+## que sobra para a câmera.
 func take_mouse(motion: Vector2) -> Vector2:
-	if not explosion_spell.can_move_target():
+	if drone == null or not explosion_spell.can_move_target():
 		return motion
 
-	explosion_spell.push_target(-motion.y)
+	drone.drag(motion)
 
-	return Vector2(motion.x, 0.0)
+	return Vector2.ZERO
 
 
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão. Devolve para onde o corpo
-## vira: ele, ou o alvo da explosão que já travou.
+## vira: ele, ou o alvo da explosão.
 func aim_at(point: Vector3) -> Vector3:
 	cleave_spell.aim_at(point)
 
@@ -149,10 +147,7 @@ func aim_at(point: Vector3) -> Vector3:
 
 	fireball_spell.aim_at(point)
 
-	if _gesture == EXPLOSION_GESTURE and explosion_spell.locked_target.is_finite():
-		return explosion_spell.locked_target
-
-	return point
+	return explosion_spell.target_now() if _gesture == EXPLOSION_GESTURE else point
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
@@ -205,16 +200,6 @@ func _strike() -> void:
 
 	if camera != null:
 		camera.kick(strength)
-
-
-func _frame_explosion() -> void:
-	if camera != null:
-		camera.frame_cast()
-
-
-func _leave_explosion_frame() -> void:
-	if camera != null:
-		camera.leave_cast_frame()
 
 
 ## A mira travou ou a carga encheu: quem joga sente, mesmo com o alvo atrás das árvores.

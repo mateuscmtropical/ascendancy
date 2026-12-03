@@ -42,48 +42,36 @@ func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
 	assert_false(caster._is_on_upper_body, "standing still, the whole body plays the gesture")
 
 
-## Para cima o mouse só levantava a câmera, e o alvo não saía do lugar.
-func test_the_mouse_up_moves_the_explosion_and_sideways_turns_the_view() -> void:
+## O mouse leva o alvo em vez de girar a câmera, até a mira travar.
+func test_the_mouse_moves_the_explosion_until_it_locks() -> void:
 	var player: PlayerController = _spawn_player()
 	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
 	var caster: SpellCaster = player.get_node("SpellCaster")
-	var camera: PlayerCamera = caster.camera
-	var share: float
+	var before: Vector2
 
-	camera.rotate_by_mouse(Vector2(0.0, 300.0))
 	spell.begin_charge()
-	await wait_seconds(PlayerCamera.CAST_FRAME_SECONDS + 0.2)
-	assert_almost_eq(camera.look_pitch(), PlayerCamera.CAST_PITCH, 0.001, "always the same view")
-
-	share = spell.aim_share
-	assert_eq(caster.take_mouse(Vector2(40.0, -100.0)), Vector2(40.0, 0.0))
-	assert_gt(spell.aim_share, share)
+	before = spell.aim_offset
+	assert_eq(caster.take_mouse(Vector2(40.0, -100.0)), Vector2.ZERO)
+	assert_gt(spell.aim_offset.x, before.x, "right")
+	assert_lt(spell.aim_offset.y, before.y, "away, north")
 
 	spell.locked_target = Vector3.ONE
-	assert_eq(
-		caster.take_mouse(Vector2(40.0, -100.0)), Vector2(40.0, -100.0), "locked: look around"
-	)
+	assert_eq(caster.take_mouse(Vector2(40.0, -100.0)), Vector2(40.0, -100.0), "look around")
 	spell.cancel()
 	assert_eq(caster.take_mouse(Vector2(0.0, -100.0)), Vector2(0.0, -100.0))
 
 
-func test_the_explosion_view_does_not_rise_through_a_ceiling() -> void:
+func test_the_body_faces_where_the_explosion_will_land() -> void:
 	var player: PlayerController = _spawn_player()
-	var camera: PlayerCamera = (player.get_node("SpellCaster") as SpellCaster).camera
-	var ceiling: StaticBody3D = StaticBody3D.new()
-	var shape: CollisionShape3D = CollisionShape3D.new()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var caster: SpellCaster = player.get_node("SpellCaster")
 
-	shape.shape = BoxShape3D.new()
-	(shape.shape as BoxShape3D).size = Vector3(20.0, 0.2, 20.0)
-	ceiling.add_child(shape)
-	ceiling.collision_layer = Destruction.WORLD_LAYER
-	add_child_autofree(ceiling)
-	ceiling.global_position = Vector3.UP * 2.6
 	await wait_physics_frames(2)
-	camera.frame_cast()
-	await wait_seconds(PlayerCamera.CAST_FRAME_SECONDS + 0.2)
-
-	assert_between(camera.global_position.y, PlayerCamera.PIVOT_HEIGHT, 2.3)
+	spell.begin_charge()
+	spell.aim_offset = Vector2(120.0, 0.0)
+	assert_almost_eq(caster.aim_at(Vector3.FORWARD), spell.aim_point(), Vector3.ONE * 0.01)
+	assert_gt(caster.aim_at(Vector3.FORWARD).x, 100.0)
+	spell.cancel()
 
 
 func _clips_of(gesture: Dictionary[StringName, Variant]) -> Array:

@@ -1,6 +1,6 @@
 extends GutTest
-## Pilha de círculos da explosão no enquadramento da mira (PlayerCamera.frame_cast): o círculo do
-## céu largo e acendendo com a carga; os do chão à vista em volta do alvo.
+## Pilha de círculos da explosão vista do ombro depois que a mira trava (AimDrone._go_back): o
+## círculo do céu largo e acendendo com a carga; os do chão à vista em volta do alvo.
 
 const ASPECT: float = 16.0 / 9.0
 const TOP_THIRD: float = 1.0 / 3.0
@@ -72,8 +72,8 @@ func _camera_distance() -> float:
 func _eye_height() -> float:
 	return (
 		PlayerCamera.PIVOT_HEIGHT
-		+ PlayerCamera.CAST_LIFT
-		- PlayerCamera.ARM_LENGTH * sin(PlayerCamera.CAST_PITCH)
+		+ AimDrone.BACK_LIFT
+		- PlayerCamera.arm_length_for(AimDrone.BACK_PITCH_MAX) * sin(AimDrone.BACK_PITCH_MAX)
 	)
 
 
@@ -96,6 +96,6 @@ func _half_width_slope() -> float:
 ## frente da câmera.
 func _screen_height(height: float, distance: float) -> float:
 	var angle: float = atan2(height - _eye_height(), distance)
-	var view_angle: float = angle - PlayerCamera.CAST_PITCH
+	var view_angle: float = angle - AimDrone.BACK_PITCH_MAX
 
 	return tan(view_angle) / _half_height_slope()

@@ -21,19 +21,13 @@ const MAX_ENERGY: float = 3000.0
 const FULL_CHARGE_SECONDS: float = ChargeCircles.FULL_SECONDS
 ## Soltar antes de o primeiro círculo fechar apaga a magia sem disparar.
 const MIN_CHARGE_SECONDS: float = ChargeCircles.FIRST_SECONDS
-## O alvo fica no chão à frente do corpo e o mouse o leva: para os lados com o corpo e a câmera,
-## para perto e para longe sozinho (push_target; a câmera fica em PlayerCamera.frame_cast). Começa
-## onde quem joga olhava: o mais perto em AIM_PITCH_NEAR, o mais longe em AIM_PITCH_FAR. O mais
-## perto cresce com a carga, de CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre
-## embaixo de quem conjura.
+## O alvo começa no chão à frente do olhar, a FULL_CAST_DISTANCE, e quem joga o leva pelo mapa
+## (move_aim, com a vista do AimDrone), para qualquer lado. O mais perto cresce com a carga, de
+## CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre embaixo de quem conjura.
 const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
-const AIM_PITCH_NEAR: float = -0.45
-const AIM_PITCH_FAR: float = 0.2
-## Quanto do caminho do mais perto ao mais longe um pixel do mouse anda.
-const AIM_SHARE_PER_PIXEL: float = 1.0 / 450.0
 const AIM_PROBE_HEIGHT: float = 120.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
@@ -115,8 +109,7 @@ const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
 const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 
-## De onde sai o "para frente" do alvo (o modelo do personagem) e a câmera de onde a mira parte (sem
-## câmera, o alvo começa no mais perto).
+## De onde sai o "para frente" em que a mira começa: a câmera ou, sem ela, o modelo do personagem.
 @export var aim_from: Node3D
 @export var aim_camera: PlayerCamera
 
@@ -124,8 +117,8 @@ var is_charging: bool = false
 var charge_seconds: float = 0.0
 ## Onde a explosão vai cair depois que a mira travou (ChargeCircles.AIM_CIRCLES); Vector3.INF antes.
 var locked_target: Vector3 = Vector3.INF
-## Onde o alvo está (0 a 1) entre o mais perto e o mais longe.
-var aim_share: float = 0.0
+## Onde a mira está, em metros (x, z) a partir de quem conjura.
+var aim_offset: Vector2 = Vector2.ZERO
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
@@ -198,7 +191,7 @@ func begin_charge() -> void:
 	charge_seconds = 0.0
 	_closed_circles = 0
 	locked_target = Vector3.INF
-	aim_share = share_for_pitch(aim_camera.look_pitch()) if aim_camera != null else 0.0
+	aim_offset = _ahead() * FULL_CAST_DISTANCE
 	_forecast = BlastForecast.new()
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
@@ -227,6 +220,7 @@ func release() -> void:
 	_effect = null
 	_charge_player.stop()
 	target = _settled(target, energy)
+	locked_target = target
 	released.emit(energy)
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
@@ -249,10 +243,10 @@ func cancel() -> void:
 	fizzled.emit()
 
 
-## O mouse andou pixels para cima: o alvo vai para longe (para baixo, volta). Travado, fica.
-func push_target(pixels: float) -> void:
+## Leva a mira por step metros (x, z). Travada, fica.
+func move_aim(step: Vector2) -> void:
 	if can_move_target():
-		aim_share = clampf(aim_share + pixels * AIM_SHARE_PER_PIXEL, 0.0, 1.0)
+		aim_offset = (aim_offset + step).limit_length(MAX_CAST_DISTANCE)
 
 
 func can_move_target() -> bool:
@@ -316,29 +310,28 @@ static func nearest_for(ratio: float) -> float:
 	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
 
 
-## Onde a mira começa (0 a 1) com o olhar inclinado pitch (radianos, positivo para cima).
-static func share_for_pitch(pitch: float) -> float:
-	return clampf(inverse_lerp(AIM_PITCH_NEAR, AIM_PITCH_FAR, pitch), 0.0, 1.0)
+## Rumo deitado do olhar.
+func _ahead() -> Vector2:
+	var forward: Vector3 = (
+		-aim_camera.global_basis.z if aim_camera != null else aim_from.global_basis.z
+	)
+
+	return Vector2(forward.x, forward.z).normalized()
 
 
-## Distância do alvo com a mira em share (0 a 1), a partir de nearest; perto o mesmo gesto anda
-## menos metros, como se o dedo apontasse o chão.
-static func distance_for(share: float, nearest: float = CAST_DISTANCE) -> float:
-	return lerpf(nearest, MAX_CAST_DISTANCE, share * share)
-
-
-func cast_distance(strength: float = ChargeCircles.reach_after(charge_seconds)) -> float:
-	return distance_for(aim_share, nearest_for(strength))
-
-
-## Ponto no chão à frente do corpo, onde a magia cai com essa força (0 a 1).
+## Ponto no chão onde a magia cai com essa força (0 a 1): a mira, sem chegar perto demais.
 func aim_point(strength: float = ChargeCircles.reach_after(charge_seconds)) -> Vector3:
-	var forward: Vector3 = aim_from.global_basis.z
-	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
-	var spot: Vector3 = global_position + flat * cast_distance(strength)
+	var away: Vector2 = aim_offset if aim_offset.length() > 1.0 else _ahead()
+	var reach: Vector2 = away.normalized() * maxf(away.length(), nearest_for(strength))
+	var spot: Vector3 = global_position + Vector3(reach.x, 0.0, reach.y)
 	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
 
 	return ground if ground.is_finite() else spot
+
+
+## Onde a explosão cai agora: no lugar travado ou, antes, na mira.
+func target_now() -> Vector3:
+	return _target_after(charge_seconds)
 
 
 ## Onde a explosão cai soltando com seconds de carga: onde travou ou, antes, onde a mira está.

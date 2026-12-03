@@ -24,13 +24,9 @@ const LOOK_UP_PIVOT_HEIGHT: float = 1.75
 const KICK_FOV_DEGREES: float = 9.0
 const KICK_SECONDS: float = 0.35
 const KICK_SHAKE: float = 0.35
-## Enquadramento da mira da explosão: o olhar um pouco acima do horizonte e a câmera mais alta, para
-## caberem na tela o chão lá na frente e os círculos em cima dele.
-const CAST_PITCH: float = 0.12
-const CAST_LIFT: float = 1.6
-const CAST_FRAME_SECONDS: float = 0.5
-## Folga que a subida deixa até o teto.
-const CAST_HEADROOM: float = 0.4
+## Quanto a câmera leva para subir (rise) e a folga que deixa até o teto.
+const RISE_SECONDS: float = 0.5
+const HEADROOM: float = 0.4
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
@@ -42,12 +38,7 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
-var _cast_lift: float = 0.0:
-	set(value):
-		_cast_lift = value
-		_follow_pitch()
-
-var _frame_tween: Tween
+var _rise_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
@@ -125,25 +116,34 @@ func rotate_by_mouse(mouse_delta: Vector2) -> void:
 	_follow_pitch()
 
 
-## A câmera sobe e vai para o olhar de CAST_PITCH: dali quem joga põe a explosão no lugar.
-func frame_cast() -> void:
-	var pivot: Vector3 = global_position
+## Vira o olhar para point, sem levantar além de highest_pitch.
+func look_toward(point: Vector3, highest_pitch: float = PITCH_MAX) -> void:
+	var away: Vector3 = point - global_position
+	var pitch: float = atan2(away.y, Vector2(away.x, away.z).length())
+
+	global_rotation.y = atan2(-away.x, -away.z)
+	_pitch.rotation.x = clampf(pitch, PITCH_MIN, highest_pitch)
+	_follow_pitch()
+
+
+## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre.
+func rise(height: float) -> void:
+	var rest: Vector3 = global_position + Vector3.DOWN * lift
 	var room: Vector3 = ray_aim_point(
-		get_world_3d().direct_space_state, pivot, Vector3.UP, CAST_LIFT + CAST_HEADROOM
+		get_world_3d().direct_space_state, rest, Vector3.UP, height + HEADROOM
 	)
+	var target: float = maxf(room.y - rest.y - HEADROOM, 0.0)
 
-	_start_framing(maxf(room.y - pivot.y - CAST_HEADROOM, 0.0))
-	_frame_tween.tween_method(_set_pitch, _pitch.rotation.x, CAST_PITCH, CAST_FRAME_SECONDS)
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	_rise_tween = create_tween()
+	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
 
 
-## Volta à altura de sempre; o olhar fica onde está.
-func leave_cast_frame() -> void:
-	_start_framing(0.0)
-
-
-## Para onde o olhar se inclina (radianos, positivo para cima).
-func look_pitch() -> float:
-	return _pitch.rotation.x
+## A câmera de verdade, na ponta dos braços.
+func lens() -> Camera3D:
+	return _camera
 
 
 ## Os braços não batem no próprio corpo do jogador.
@@ -209,20 +209,6 @@ func distance_to_pivot() -> float:
 	return _camera.global_position.distance_to(global_position)
 
 
-func _start_framing(cast_lift: float) -> void:
-	if _frame_tween != null:
-		_frame_tween.kill()
-
-	_frame_tween = create_tween().set_parallel(true)
-	_frame_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_frame_tween.tween_property(self, "_cast_lift", cast_lift, CAST_FRAME_SECONDS)
-
-
-func _set_pitch(pitch: float) -> void:
-	_pitch.rotation.x = pitch
-	_follow_pitch()
-
-
 func _follow_pitch() -> void:
 	var pitch: float = _pitch.rotation.x
 
@@ -230,4 +216,4 @@ func _follow_pitch() -> void:
 		return
 
 	_spring_arm.spring_length = arm_length_for(pitch)
-	position.y = pivot_height_for(pitch) + lift + _cast_lift
+	position.y = pivot_height_for(pitch) + lift

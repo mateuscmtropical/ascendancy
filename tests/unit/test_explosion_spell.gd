@@ -53,28 +53,34 @@ func test_every_charge_digs_its_hole_ahead_of_the_caster() -> void:
 		)
 
 
-## A mira seguia a câmera e parava de andar com ela olhando para cima; agora o mouse leva o alvo do
-## mais perto ao mais longe inteiro, de onde quer que a mira comece.
-func test_the_mouse_moves_the_target_near_and_far_at_every_charge() -> void:
+## A mira anda pelo mapa inteiro do alcance, para qualquer lado, sem entrar no buraco da cratera.
+func test_the_aim_moves_any_way_within_reach() -> void:
 	var spell: ExplosionSpell = _spell()
-	var swipe: float = 0.2 / ExplosionSpell.AIM_SHARE_PER_PIXEL
 
+	await wait_physics_frames(2)
 	spell.begin_charge()
+	assert_almost_eq(
+		spell.aim_point(1.0),
+		Vector3(0.0, 0.0, ExplosionSpell.FULL_CAST_DISTANCE),
+		Vector3.ONE * 0.01
+	)
 
-	for step in 11:
-		spell.aim_share = 0.5
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		spell.move_aim(way * 1.0e5)
+		assert_almost_eq(
+			spell.aim_point(1.0),
+			Vector3(way.x, 0.0, way.y) * ExplosionSpell.MAX_CAST_DISTANCE,
+			Vector3.ONE * 0.1
+		)
+		spell.aim_offset = way * 40.0
+		assert_almost_eq(spell.aim_point(0.0).length(), 40.0, 0.01, "weak, near")
+		assert_almost_eq(
+			spell.aim_point(1.0).length(),
+			ExplosionSpell.FULL_CAST_DISTANCE,
+			0.01,
+			"full, no nearer"
+		)
 
-		var resting: float = spell.cast_distance(step / 10.0)
-
-		spell.push_target(-swipe)
-		assert_gt(resting, spell.cast_distance(step / 10.0) + 10.0, "down is near, step %d" % step)
-		spell.push_target(swipe * 2.0)
-		assert_gt(spell.cast_distance(step / 10.0), resting + 15.0, "up is far, step %d" % step)
-
-	spell.push_target(1.0e5)
-	assert_eq(spell.cast_distance(1.0), ExplosionSpell.MAX_CAST_DISTANCE)
-	spell.push_target(-1.0e5)
-	assert_eq(spell.cast_distance(1.0), ExplosionSpell.FULL_CAST_DISTANCE)
 	spell.cancel()
 
 
@@ -84,20 +90,9 @@ func _half_charge_distance() -> float:
 	)
 
 
-func test_the_aim_starts_where_the_player_looked() -> void:
-	assert_eq(ExplosionSpell.share_for_pitch(-1.0), 0.0)
-	assert_between(ExplosionSpell.share_for_pitch(deg_to_rad(-8.0)), 0.2, 0.8)
-	assert_eq(ExplosionSpell.share_for_pitch(1.0), 1.0)
-
-
-func test_a_fuller_charge_pushes_the_target_farther() -> void:
+func test_a_fuller_charge_keeps_the_hole_farther() -> void:
 	assert_eq(ExplosionSpell.nearest_for(0.0), ExplosionSpell.CAST_DISTANCE)
 	assert_eq(ExplosionSpell.nearest_for(1.0), ExplosionSpell.FULL_CAST_DISTANCE)
-	assert_gt(
-		ExplosionSpell.distance_for(0.5, ExplosionSpell.nearest_for(1.0)),
-		ExplosionSpell.distance_for(0.5),
-		"the full charge lands farther at the same aim"
-	)
 
 
 ## Com a mira livre até o fim o jogo não sabia onde a explosão ia cair e não adiantava as contas.
@@ -112,16 +107,15 @@ func test_the_aim_locks_at_the_fifth_circle_until_the_next_charge() -> void:
 	await wait_physics_frames(3)
 	assert_false(spell.locked_target.is_finite(), "still free")
 
-	spell.aim_from.rotate_y(0.3)
+	spell.move_aim(Vector2(30.0, 10.0))
 	spell.charge_seconds = lock_at
 	await wait_physics_frames(3)
 	locked = spell.locked_target
 	assert_true(locked.is_finite())
 	assert_almost_eq(locked, spell.aim_point(), Vector3.ONE * 0.01, "where the caster last aimed")
-	spell.push_target(100.0)
 	assert_false(spell.can_move_target(), "the mouse goes back to the camera")
 
-	spell.aim_from.rotate_y(1.0)
+	spell.move_aim(Vector2(50.0, 0.0))
 	await wait_physics_frames(3)
 	assert_eq(spell._effect.global_position, locked, "the look no longer moves it")
 	spell.cancel()
