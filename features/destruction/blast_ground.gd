@@ -185,6 +185,12 @@ func burn_at(world_point: Vector3) -> float:
 	return _mask[_sample_index(sample) * MASK_CHANNELS + BURN_CHANNEL] / 255.0
 
 
+## A máscara do chão (queimado e brasa de cada amostra), a mesma enquanto o chão não sara nem
+## recebe a de outro: quem lê de uma thread copia.
+func mask() -> PackedByteArray:
+	return _mask
+
+
 ## Altura do chão (y do mundo) embaixo do ponto.
 func height_at(world_point: Vector3) -> float:
 	var position_in_samples: Vector2 = _sample_position(world_point)

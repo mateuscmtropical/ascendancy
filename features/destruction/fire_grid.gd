@@ -18,12 +18,6 @@ enum CellState { FRESH, BURNING, BURNT }
 const KINDLE_PER_STEP: int = 24
 const KINDLE_TRIES: int = 400
 ## Cantos dos anéis quadrados em volta de uma célula e o rumo de cada lado, na ordem da volta.
-const RING_CORNERS: Array[Vector2i] = [
-	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)
-]
-const RING_DIRECTIONS: Array[Vector2i] = [
-	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)
-]
 const TICK_SECONDS: float = 0.2
 ## Acima disto o chão já não é grama: não tem o que queimar.
 const FUEL_BURN_LIMIT: float = 0.4
@@ -78,6 +72,8 @@ var _kindling: Array[Vector4] = []
 ## Células que outra grade deixou acesas (adopt_fire) e esta ainda vai acender: vigor e segundos
 ## que restavam em cada uma.
 var _adopted: Dictionary[Vector2i, Vector2] = {}
+## A lista da frente grande de agora (null sem nenhuma).
+var _plan: FireFrontPlan
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _seconds_since_tick: float = 0.0
 ## As células acesas no começo do tique de agora, quantas já queimaram e a soma dos centros delas.
@@ -101,11 +97,16 @@ func _ready() -> void:
 		_random.randomize()
 
 	ground.healed.connect(_reset_burnt_cells)
+	ground.healed.connect(_drop_plan)
 	_emitters = FireEmitters.new(cell_size)
 	add_child(_emitters)
 	_emitters.prewarm(ground.global_position)
 	_add_light()
 	set_process(false)
+
+
+func _exit_tree() -> void:
+	_drop_plan()
 
 
 func _process(delta: float) -> void:
@@ -118,6 +119,10 @@ func ignite(world_center: Vector3, radius: float) -> void:
 	var center: Vector2 = _cell_position(world_center)
 
 	_kindling.append(Vector4(center.x, center.y, radius / cell_size, 0.0))
+	_drop_plan()
+	_plan = FireFrontPlan.listed(
+		Vector3(center.x, center.y, radius / cell_size), _columns, ground, cell_size
+	)
 	_kindle()
 
 
@@ -170,6 +175,7 @@ func restore() -> void:
 	var was_burning: bool = burning_cell_count() > 0
 
 	_emitters.release_all()
+	_drop_plan()
 	_burning.clear()
 	_kindling.clear()
 	_adopted.clear()
@@ -251,8 +257,8 @@ func _kindle() -> void:
 	var tries: int = 0
 
 	while _is_kindling() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
+		tries += _skip_refused(KINDLE_TRIES - tries - 1) + 1
 		lit += 1 if _kindle_next() else 0
-		tries += 1
 
 	if _is_kindling():
 		set_process(true)
@@ -293,21 +299,43 @@ func _kindle_adopted() -> bool:
 	return is_lit
 
 
-## Tenta a próxima célula da primeira frente, anel quadrado por anel a partir da célula do meio
-## (a ordem w conta as células: o anel k ocupa de (2k - 1)² a (2k + 1)² - 1); devolve se pegou.
+## Larga a lista da frente, depois da thread dela.
+func _drop_plan() -> void:
+	if _plan != null:
+		_plan.finish()
+
+	_plan = null
+
+
+## Passa por até most posições da primeira frente que a lista dá como recusadas (fora da grade ou
+## do raio, chão sem grama); devolve quantas. Cada uma conta como tentativa, como se fosse feita.
+func _skip_refused(most: int) -> int:
+	var front: Vector4
+	var skipped: int
+
+	if _plan == null or _kindling.is_empty() or not _plan.holds_for(_kindling[0], ground):
+		return 0
+
+	front = _kindling[0]
+	skipped = _plan.refused_from(int(front.w), most)
+	front.w += skipped
+	_kindling[0] = front
+
+	return skipped
+
+
+## Tenta a próxima célula da primeira frente, na ordem de FireFrontPlan (w conta as posições);
+## devolve se pegou.
 func _kindle_front() -> bool:
 	var front: Vector4 = _kindling[0]
 	var order: int = int(front.w)
-	var ring: int = floori((sqrt(order) + 1.0) / 2.0)
 	var center: Vector2 = Vector2(front.x, front.y)
-	var cell: Vector2i = (
-		Vector2i(center.floor()) + _ring_offset(ring, order - (2 * ring - 1) * (2 * ring - 1))
-	)
+	var cell: Vector2i = FireFrontPlan.cell_at(center, order)
 
 	front.w += 1.0
 	_kindling[0] = front
 
-	if ring > ceili(front.z) + 1:
+	if FireFrontPlan.ring_of(order) > ceili(front.z) + 1:
 		_kindling.pop_front()
 		_die_out_if_done()
 
@@ -317,19 +345,6 @@ func _kindle_front() -> bool:
 		return false
 
 	return _light_cell(cell, 1.0)
-
-
-## Célula step do anel quadrado ring em volta da do meio: os quatro lados, cada um com 2 * ring.
-@warning_ignore("integer_division")
-static func _ring_offset(ring: int, step: int) -> Vector2i:
-	var side: int
-
-	if ring == 0:
-		return Vector2i.ZERO
-
-	side = step / (ring * 2)
-
-	return RING_CORNERS[side] * ring + RING_DIRECTIONS[side] * (step % (ring * 2))
 
 
 ## Acende a célula; devolve se pegou. Quase toda tentativa é recusada (no estouro cheio, as milhares
