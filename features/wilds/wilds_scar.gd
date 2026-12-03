@@ -223,9 +223,20 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	)
 
 
+## Só os pedaços em que a célula encosta: a explosão cheia acende dezenas por quadro em cima de
+## dezenas de pedaços.
 func _burn_flora_near(world_point: Vector3) -> void:
-	for coords in _flora_by_chunk:
-		_flora_by_chunk[coords].burn_near(ground, world_point, fire.cell_size)
+	var reach: float = WildsScarFlora.NEAR_REACH * fire.cell_size
+	var first: Vector2i = WildsChunk.coords_of(world_point.x - reach, world_point.z - reach)
+	var last: Vector2i = WildsChunk.coords_of(world_point.x + reach, world_point.z + reach)
+	var span: Vector2i = last - first + Vector2i.ONE
+
+	for offset in span.x * span.y:
+		@warning_ignore("integer_division")
+		var flora: WildsScarFlora = flora_of(first + Vector2i(offset % span.x, offset / span.x))
+
+		if flora != null:
+			flora.burn_near(ground, world_point, fire.cell_size)
 
 
 ## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.

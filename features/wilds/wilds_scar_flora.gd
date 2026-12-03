@@ -135,12 +135,14 @@ func _add_entry(
 
 func _burn_entries(ground: BlastGround, entries: Array) -> void:
 	for entry: int in entries:
-		var placed: Transform3D = _placed_of(entry)
+		var placed: Transform3D
 
-		if not _burns[entry] or placed.basis == HIDDEN_BASIS:
+		if not _burns[entry] or ground.burn_at(spot_of(entry)) <= HIDDEN_BURN:
 			continue
 
-		if ground.burn_at(spot_of(entry)) > HIDDEN_BURN:
+		placed = _placed_of(entry)
+
+		if placed.basis != HIDDEN_BASIS:
 			placed.basis = HIDDEN_BASIS
 			_content.place(_groups[entry], _instance_indices[entry], placed)
 
