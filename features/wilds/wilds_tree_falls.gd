@@ -66,11 +66,17 @@ static func lying(
 func start(
 	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
 ) -> void:
+	var turn: Quaternion = (
+		to.basis.get_rotation_quaternion() * from.basis.get_rotation_quaternion().inverse()
+	)
 	var fall: Dictionary = {
 		"content": content,
-		"plant": plant,
+		"groups": content.groups_of(plant.x),
+		"index": plant.y,
 		"from": from,
 		"to": to,
+		"axis": turn.get_axis() if turn.get_angle() > 0.0001 else Vector3.UP,
+		"angle": turn.get_angle(),
 		"age": 0.0,
 		"seconds": FALL_SECONDS + height * FALL_SECONDS_PER_METER,
 	}
@@ -124,10 +130,20 @@ func _share_at(age: float, seconds: float) -> float:
 	return progress * 0.2 + progress * progress * progress * 0.8 - bounce
 
 
+## A árvore a share (0 em pé, 1 deitada) da queda: o giro em volta do eixo dela, guardado no
+## começo (o mesmo que interpolar as transformações, sem refazer os quatérnios a cada quadro).
+static func pose_at(fall: Dictionary, share: float) -> Transform3D:
+	var from: Transform3D = fall.from
+	var to: Transform3D = fall.to
+
+	return Transform3D(
+		Basis(fall.axis, fall.angle * share) * from.basis, from.origin.lerp(to.origin, share)
+	)
+
+
 func _draw(fall: Dictionary, share: float) -> void:
 	var content: WildsChunkContent = fall.content
-	var plant: Vector2i = fall.plant
-	var placed: Transform3D = (fall.from as Transform3D).interpolate_with(fall.to, share)
+	var placed: Transform3D = pose_at(fall, share)
 
-	for group: MultiMeshInstance3D in content.groups_of(plant.x):
-		content.place(group, plant.y, placed)
+	for group: MultiMeshInstance3D in fall.groups:
+		content.place(group, fall.index, placed)

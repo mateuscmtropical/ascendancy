@@ -27,6 +27,8 @@ var air: AirMotes = AirMotes.new()
 var storm: Storm = Storm.new()
 ## Raios da tempestade que caem no chão e nas árvores.
 var strikes: LightningStrikes = LightningStrikes.new()
+## Colisão do chão onde há entulho solto, também longe do jogador.
+var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
 
 var _clearing: WildsClearing
 
@@ -49,6 +51,8 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	air.day_night = day_night
 	strikes.streamer = streamer
 	strikes.scars = scars
+	debris_ground.streamer = streamer
+	debris_ground.ground = scars.height_at
 	storm.day_night = day_night
 	storm.strikes = strikes
 	_add(scars, "Scars")
@@ -56,6 +60,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_add(air, "AirMotes")
 	_add(strikes, "LightningStrikes")
 	_add(storm, "Storm")
+	_add(debris_ground, "DebrisGround")
 	storm.listen_to(_caster().explosion_spell)
 	see_far(player)
 

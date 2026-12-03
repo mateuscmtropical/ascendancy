@@ -1,7 +1,7 @@
 class_name WildsFaunaKeeper
 extends Node3D
 ## Cuida dos bichos do mundo gerado: admite os de cada pedaço que chega (sem passar do teto
-## WildsFauna.CAP) e os faz nascer um por quadro, some com eles quando o pedaço sai (a vaga vai
+## WildsFauna.CAP) e os faz nascer aos poucos, some com eles quando o pedaço sai (a vaga vai
 ## para o rebanho que esperava mais perto da câmera), e barateia
 ## os distantes: a cada quadro confere a distância de alguns até a câmera; longe congela, mais
 ## longe ainda esconde.
@@ -33,6 +33,10 @@ const PASTURE_SIDE: float = 18.0
 const FREEZE_DISTANCE: float = 70.0
 const HIDE_DISTANCE: float = 220.0
 const CHECKS_PER_FRAME: int = 6
+## Nascer custa (modelo, malha com ossos, animação): no máximo um por quadro desenhado e nunca mais
+## que isto por segundo. Pelo passo da física, num quadro lento (explosão) nasciam dois ou três
+## juntos. O pedaço novo chega longe, onde o bicho nem aparece: a espera não se vê.
+const SPAWNS_PER_SECOND: float = 8.0
 ## Camada 3 (NPC), como os bichos da fazenda: o jogador esbarra, a câmera não.
 const ANIMAL_LAYER: int = 4
 
@@ -52,13 +56,22 @@ var _next_check: int = 0
 ## Pedaços carregados com bicho que não coube no teto, e quantos de cada pedaço já entraram.
 var _waiting: Dictionary[Vector2i, WildsChunk] = {}
 var _admitted_by_chunk: Dictionary[Vector2i, int] = {}
+var _seconds_until_spawn: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_seconds_until_spawn -= delta
+
+	if _seconds_until_spawn > 0.0 or _pending.is_empty():
+		return
+
+	_seconds_until_spawn = 1.0 / SPAWNS_PER_SECOND
+	_spawn_next()
 
 
 func _physics_process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var checks: int = mini(CHECKS_PER_FRAME, _animals.size())
-
-	_spawn_next()
 
 	if camera == null:
 		return
@@ -68,7 +81,7 @@ func _physics_process(_delta: float) -> void:
 		_apply_distance(_animals[_next_check], camera.global_position)
 
 
-## Admite os bichos do pedaço que cabem no teto; nascem depois, um por quadro. Pedaço já
+## Admite os bichos do pedaço que cabem no teto; nascem depois, aos poucos. Pedaço já
 ## carregado é ignorado.
 func add_chunk(chunk: WildsChunk) -> void:
 	if _herds.has(chunk.coords):

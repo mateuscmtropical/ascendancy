@@ -57,6 +57,26 @@ func test_a_fall_starts_standing_and_ends_lying() -> void:
 	assert_lt(falls._share_at(0.5, 1.5), 0.2, "devagar no começo")
 
 
+func test_the_fall_pose_matches_turning_from_standing_to_lying() -> void:
+	var standing: Transform3D = Transform3D(
+		Basis.from_scale(Vector3.ONE * 1.3).rotated(Vector3.UP, 0.7), Vector3(10.0, 2.0, 5.0)
+	)
+	var ground: Callable = func(x: float, _z: float) -> float: return x * 0.2
+	var lying: Transform3D = WildsTreeFalls.lying(standing, Vector2(0.6, 0.8), SIZE, ground)
+	var turn: Quaternion = (
+		lying.basis.get_rotation_quaternion() * standing.basis.get_rotation_quaternion().inverse()
+	)
+	var fall: Dictionary = {
+		"from": standing, "to": lying, "axis": turn.get_axis(), "angle": turn.get_angle()
+	}
+
+	for share: float in [0.0, 0.3, 0.7, 1.0]:
+		var pose: Transform3D = WildsTreeFalls.pose_at(fall, share)
+		var expected: Transform3D = standing.interpolate_with(lying, share)
+
+		assert_true(pose.is_equal_approx(expected), "a %.1f da queda: %s" % [share, pose])
+
+
 ## Uma explosão na mata soltava cinco frutas com física por árvore que já tinha virado carvão.
 func test_fruit_burns_with_its_tree() -> void:
 	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())

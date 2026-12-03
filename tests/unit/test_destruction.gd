@@ -141,6 +141,24 @@ func test_standing_kick_bounces_off_the_door_and_flying_kick_bursts_it() -> void
 	assert_eq(_loose_count(door), door.size(), "the weakest flying kick bursts the whole door")
 
 
+## Cada pedaço solto juntava contatos para sempre só para tocar duas batidas.
+func test_loose_debris_stops_listening_for_contacts_after_its_last_knock() -> void:
+	var piece: BreakablePiece = BreakablePiece.make_box(
+		BLOCK_SIZE, Destruction.Substance.STONE, _material
+	)
+
+	_stage.add_child(piece)
+	piece.break_free()
+	assert_true(piece.contact_monitor, "solto, ouve as batidas")
+
+	for knock in BreakablePiece.KNOCKS_PER_PIECE:
+		piece.linear_velocity = Vector3.DOWN * BreakablePiece.KNOCK_SPEED * 2.0
+		piece._on_body_entered(_stage)
+		await get_tree().process_frame
+
+	assert_false(piece.contact_monitor, "depois da última batida para de juntar contatos")
+
+
 func test_no_two_blocks_of_a_ruin_overlap() -> void:
 	var temple: BlockRuin = BlockRuin.new()
 	var gate: BlockRuin = BlockRuin.new()

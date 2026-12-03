@@ -425,6 +425,7 @@ func _on_body_entered(_body: Node) -> void:
 		return
 
 	_knocks_left -= 1
+	set_deferred(&"contact_monitor", _knocks_left > 0)
 	Destruction.play_knock(substance, global_position, speed * KNOCK_ENERGY_PER_SPEED, self)
 
 
