@@ -15,6 +15,10 @@ var world_corner: Vector2
 ## de quem conjura.
 var _copies: Array[Callable] = []
 var _caster_spot: Vector3
+## As alturas que os chãos substituídos davam a este quando ele foi aberto, e a colisão delas, já
+## contadas numa thread (adopt_ahead): valem se, ao entrar na cena, o estrago ainda for esse.
+var _ahead_heights: PackedFloat32Array
+var _ahead_cells: PackedFloat32Array
 ## Algum trecho mudou o chão desde a última subida para a GPU e a colisão.
 var _is_trench_dirty: bool = false
 
@@ -56,9 +60,23 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 ## Copia o estrago (cratera, queimado, brasa) de outro chão (cantos na mesma grade, de amostras
 ## iguais ou mais juntas) na parte que os dois cobrem.
 func adopt_damage(other: BlastGround) -> void:
-	_damage_copy_of(other).call()
-	_height_texture.update(_height_image())
-	_body.follow(_heights)
+	_adopt([other])
+
+
+## adopt_damage do chão de cada um de replaced, com a colisão acertada uma vez só.
+func adopt_damage_of(replaced: Array[WildsScar]) -> void:
+	_adopt(replaced.map(func(old: WildsScar) -> BlastGround: return old.ground))
+
+
+## Antes de entrar na cena, na thread principal: copia as alturas dos chãos de replaced como estão
+## agora e põe uma thread a contar a colisão deste com elas (uma conta por célula, que no quadro em
+## que ele entra era um soluço). Devolve a tarefa (OwnThreads) ou -1: sem nada para juntar, ou com
+## a thread prepared, a das contas deste chão, ainda no meio (aí a colisão é contada ao entrar).
+func adopt_ahead(replaced: Array[WildsScar], prepared: int) -> int:
+	if replaced.is_empty() or not OwnThreads.is_done(prepared):
+		return -1
+
+	return OwnThreads.start(_count_ahead.bind(replaced.map(_height_copy_of)))
 
 
 ## Guarda o que foresee_blast precisa da cena. Na thread principal, antes dela.
@@ -133,18 +151,62 @@ func _damage_copy_of(other: BlastGround) -> Callable:
 	)
 
 
+func _adopt(grounds: Array) -> void:
+	for other: BlastGround in grounds:
+		_damage_copy_of(other).call()
+
+	if grounds.is_empty():
+		return
+
+	_height_texture.update(_height_image())
+	_body.settle(
+		(
+			_ahead_cells
+			if _ahead_heights == _heights
+			else BlastGroundBody.cells_over(relief, _heights, vertices_per_meter)
+		)
+	)
+
+
+## O que _lay_heights precisa do chão do outro, copiado agora.
+func _height_copy_of(old: WildsScar) -> Callable:
+	var other: BlastGround = old.ground
+	var corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
+
+	return _lay_heights.bind(other._height_image(), corner, other.vertices_per_meter)
+
+
+## Roda numa thread, com o chão ainda liso e fora da cena.
+func _count_ahead(copies: Array) -> void:
+	var heights: Image = _height_image()
+
+	for copy: Callable in copies:
+		copy.call(heights)
+
+	_ahead_heights = heights.get_data().to_float32_array()
+	_ahead_cells = BlastGroundBody.cells_over(relief, _ahead_heights, vertices_per_meter)
+
+
+## Põe em heights (a imagem das alturas deste chão) as de outro (imagem, canto no mundo e amostras
+## por metro).
+func _lay_heights(heights: Image, old_heights: Image, corner: Vector3, density: float) -> void:
+	var thin: Image = _thinned(old_heights, roundi(density / vertices_per_meter))
+	var offset: Vector2i = Vector2i(_sample_position(corner).round())
+
+	heights.blit_rect(thin, Rect2i(Vector2i.ZERO, thin.get_size()), offset)
+
+
 ## Põe o estrago de outro chão (alturas, máscara, canto no mundo e amostras por metro) neste.
 func _lay_damage(old_heights: Image, old_mask: Image, corner: Vector3, density: float) -> void:
 	var offset: Vector2i = Vector2i(_sample_position(corner).round())
-	var step: int = roundi(density / vertices_per_meter)
-	var thin_heights: Image = _thinned(old_heights, step)
-	var source: Rect2i = Rect2i(Vector2i.ZERO, thin_heights.get_size())
+	var thin_mask: Image = _thinned(old_mask, roundi(density / vertices_per_meter))
+	var source: Rect2i = Rect2i(Vector2i.ZERO, thin_mask.get_size())
 	var everywhere: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * _samples_per_side)
 	var heights: Image = _height_image()
 	var mask: Image = _mask_image()
 
-	heights.blit_rect(thin_heights, source, offset)
-	mask.blit_rect(_thinned(old_mask, step), source, offset)
+	_lay_heights(heights, old_heights, corner, density)
+	mask.blit_rect(thin_mask, source, offset)
 	_heights = heights.get_data().to_float32_array()
 	_mask = mask.get_data()
 	_mark_mask_dirty()
