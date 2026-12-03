@@ -1,0 +1,102 @@
+diff --git a/tests/shots/play_bench.gd b/tests/shots/play_bench.gd
+index 65a3223..75f42c2 100644
+--- a/tests/shots/play_bench.gd
++++ b/tests/shots/play_bench.gd
+@@ -83,7 +83,89 @@ func _read_arguments() -> void:
+ 		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+ 
+ 
++func _init() -> void:
++	Engine.set_meta(&"prof_log", [])
++
++
++var _ph: Dictionary = {}
++var _t_mark: int = 0
++var _t_kind: String = ""
++
++
++var _fr: Dictionary = {}
++var _fr_at: int = 0
++var _fr_last: Dictionary = {}
++
++
++func _frame_report(now: int) -> void:
++	var counts: Dictionary = {
++		"pipe_canvas": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS),
++		"pipe_mesh": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH),
++		"pipe_surface": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
++		"pipe_draw": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW),
++		"pipe_spec": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION),
++		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
++		"objects": Performance.get_monitor(Performance.OBJECT_COUNT),
++		"resources": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
++		"vram": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1024),
++	}
++	if now - _fr_at > 18000 and _fr_at > 0:
++		var text: String = ""
++		for key: String in _fr:
++			text += " %s=%.1f" % [key, _fr[key] / 1000.0]
++		for key: String in counts:
++			if counts[key] != _fr_last.get(key, 0):
++				text += " %s%+d" % [key, counts[key] - _fr_last.get(key, 0)]
++		Engine.get_meta(&"prof_log").append(str("BENCH FRAME %.2f ms=%.1f setup=%.1f render=%.1f" % [now / 1000000.0, (now - _fr_at) / 1000.0, RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())], text))
++	_fr = {}
++	_fr_at = now
++	_fr_last = counts
++
++
++class LateTick:
++	extends Node
++	var bench: Node
++
++	func _physics_process(_delta: float) -> void:
++		var now: int = Time.get_ticks_usec()
++		bench._fr["scripts"] = bench._fr.get("scripts", 0) + now - bench._t_mark
++		bench._ph["scripts"] = bench._ph.get("scripts", 0) + now - bench._t_mark
++
++
++func _awake() -> int:
++	return Destruction._loose_pieces.filter(func(piece: BreakablePiece) -> bool: return not piece.sleeping).size()
++
++
++func _phase(kind: String) -> void:
++	var now: int = Time.get_ticks_usec()
++	if _t_kind != "":
++		_ph[_t_kind] = _ph.get(_t_kind, 0) + now - _t_mark
++	_ph["n_" + kind] = _ph.get("n_" + kind, 0) + 1
++	_fr[_t_kind] = _fr.get(_t_kind, 0) + now - _t_mark
++	if kind == "physics":
++		_fr["ticks"] = _fr.get("ticks", 0) + 1000
++	if kind == "after":
++		_frame_report(now)
++		_ph["setup"] = _ph.get("setup", 0.0) + RenderingServer.get_frame_setup_time_cpu() * 1000.0
++		_ph["render"] = _ph.get("render", 0.0) + RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) * 1000.0
++		_ph["gpu"] = _ph.get("gpu", 0.0) + RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) * 1000.0
++	_t_mark = now
++	_t_kind = kind
++	var second: int = now / 1000000
++	if second != _ph.get("second", -1):
++		Engine.get_meta(&"prof_log").append(str("BENCH PHASE ", _ph, " loose ", Destruction.loose_piece_count(), " awake ", _awake()))
++		_ph = {"second": second}
++
++
+ func _run() -> void:
++	var late: LateTick = LateTick.new()
++	late.bench = self
++	late.process_physics_priority = 1000000
++	add_child(late)
++	get_tree().physics_frame.connect(_phase.bind("physics"))
++	get_tree().process_frame.connect(_phase.bind("process"))
++	RenderingServer.frame_pre_draw.connect(_phase.bind("draw"))
++	RenderingServer.frame_post_draw.connect(_phase.bind("after"))
+ 	var common: Dictionary[String, String] = _arguments.duplicate()
+ 	var wanted: String = _arguments.get("--scenarios", "")
+ 	var names: PackedStringArray = (
+@@ -292,6 +374,7 @@ func _measure(heading: float, viewport_rid: RID) -> void:
+ 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
+ 	_print_worst_frames(frame_samples)
+ 	print("BENCH %s timeline " % _label, _timeline)
++	print(String.chr(10).join(Engine.get_meta(&"prof_log")))
+ 	_print_seconds(gpu_samples)
+ 
+ 	if _arguments.has("--passes"):

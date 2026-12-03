@@ -1,0 +1,59 @@
+---
+name: performance
+description: Técnicas para deixar o jogo mais rápido sem tirar conteúdo (thread, adiantar cálculo, espalhar por quadros, GPU, lote, sombra, overdraw, compilação de shader), o que já foi tentado e piorou, e o perfilador por função. Use ao caçar travada ou fps baixo e ao escrever qualquer coisa pesada (muitas peças, plantas, partículas, magia grande). Para só medir, `fps-bench`.
+---
+
+# Otimizar sem perder qualidade
+
+**Regra do usuário:** nunca com menos peças, menos destroços ou efeito mais pobre. Muda-se *como* o trabalho é feito, não quanto se vê. Ganho visual perdido = não é ganho.
+
+## Ordem de trabalho
+1. **Medir primeiro** (`fps-bench`), nunca otimizar por palpite: `timeline` diz em que segundo cai, `gpu_med_ms` contra `cpu_med_ms` diz de que lado está o peso, `worst_ms` e `low1` são a travada que o jogador sente (a média esconde).
+2. **Achar a função** com o perfilador (abaixo). Se a soma das nossas funções é pequena e o quadro é longo, o custo está no motor: física, envio de malha, compilação de shader.
+3. Escolher a técnica, mudar **uma coisa por vez**, medir de novo na mesma pasta, alternando commits.
+4. Teste que falha sem a melhoria (contar chamadas, quadros ou fatias, não milissegundos) e print antes/depois.
+
+## Técnicas para a CPU
+| Sintoma | O que fazer | Exemplo |
+|---|---|---|
+| Conta pesada no instante do golpe | **Adiantar** enquanto a magia carrega: numa thread, sobre uma cópia dos dados, sem tocar em nó. O golpe só aplica o resultado | `features/wilds/wilds_flora_sweep.gd`, `foresee_world_impact` em `features/wilds/wilds_breakables.gd` |
+| Muitas tarefas curtas num quadro só | **Fila com orçamento** por quadro (cerca de 2 ms), de perto para longe, para o jogador ver acontecer na ordem certa | `features/wilds/frame_jobs.gd` |
+| Grade, relevo ou imagem varrida ponto a ponto em GDScript | Deixar o **motor** fazer em bloco: copiar fileira inteira (`slice` + `append_array`), escalar a imagem toda. Relevo da cratera: 43 → 3 ms | `features/wilds/wilds_scar.gd` |
+| Procurar vizinho percorrendo tudo | **Índice por célula** | `features/wilds/wilds_flora_index.gd` |
+| `MultiMesh` mudado instância por instância | Montar o **buffer do grupo** inteiro (na thread) e trocar uma vez | `features/wilds/wilds_swept_group.gd` |
+| Ligar/desligar colisão criando e soltando centenas de nós | Várias formas num corpo só (**shape owners**) | `features/wilds/wilds_obstacles.gd` |
+| Ler malha de volta da GPU | Guardar uma **cópia na CPU**. Corte e cratera nas ruínas, com a cratera espalhada em quadros: 277 → 122 ms | `features/destruction/mesh_surfaces.gd` |
+| O mesmo trabalho feito duas vezes | Procurar quem chama: a colisão sob uma cratera que se junta a outra era refeita inteira e depois pedaço a pedaço | `features/wilds/wilds_scars.gd` |
+
+C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até agora não precisou.
+
+## Técnicas para a GPU
+| Sintoma | O que fazer | Exemplo |
+|---|---|---|
+| Animar centenas de coisas pela CPU | O **shader** anima a partir do instante de início; nada é reescrito por quadro | `features/wilds/wilds_tree_falls.gd` |
+| Copa, capim ou fumaça com dezenas de camadas | Cortar a **borda vazia** do cartão: vista da mata 14,3 → 12,2 ms, imagem igual | `tools_src/trim_leaf_cards.py` |
+| Sombra de copa cara | Malha **só para a sombra**, com menos camadas, mais tronco sem teste de alfa: correndo, 62 → 79 fps | `features/wilds/wilds_shadow_mesh.gd` |
+| Material opaco com teste de alfa | Tirar o teste; ele impede o descarte antecipado | troncos |
+| Travada só na **primeira** vez do efeito | É shader compilando: desenhar uma vez no carregamento e **manter vivo**, escondido. Se o material é solto, o shader vai junto e compila de novo | `features/destruction/effect_prewarm.gd` |
+
+## Armadilhas que já custaram tempo
+- **Adiantou e não usou.** A previsão era jogada fora calada: comparação exata de `float` (usar `is_equal_approx`) e um raio da tempestade que tomava o lugar dela. Todo cálculo adiantado precisa de teste que prove que foi **usado**, e de um dono por quem lança.
+- **Nó solto com a fila ainda apontando para ele.** Tarefa com argumento tipado já solto dá erro de script e custou cerca de 30 ms. Tirar da cena na hora e só soltar quando a fila esvaziar.
+- **Um lote único para o mundo todo** piorou: perde o corte por distância e o LOD. Lote por pedaço do mundo.
+- **Aquecer shader que lê a tela** (`hint_screen_texture`): desenhado uma vez, seguiu custando 0,2 ms de GPU por quadro até o fim da fase (cerca de 3 fps). Ficou fora do aquecimento.
+- **Adiar tudo** também falha: a árvore caía 8 s depois da explosão. O que o jogador olha vai na frente da fila.
+
+## Medir direito
+- Comparar na **mesma pasta**: o mesmo commit em duas pastas deu números diferentes.
+- Fixar o sorteio (raios da tempestade) nos dois lados; senão um raio a mais decide o resultado.
+- Três ou mais rodadas, alternando os commits, com a GPU sozinha. Diferença menor que a variação entre rodadas não é resultado.
+- Medir também **parado**: melhoria no estouro pode custar fps no resto do jogo.
+
+```
+# fps limpo, alternando dois commits numa worktree descartável (com a junction tools)
+bash .claude/skills/performance/scripts/bench_ab.sh <worktree> 3 <base> <mudança>
+# tempo por função e por fase do quadro
+env PROFILE=1 OUT=<pasta> bash .claude/skills/performance/scripts/bench_ab.sh <worktree> 1 <commit>
+python .claude/skills/performance/scripts/phases.py <pasta>/*.txt
+```
+No registro com `PROFILE=1`: `BENCH PROF` = ms por função em cada segundo (`MAX` = pior chamada), `BENCH SLOW` e `BENCH FRAME` = o que havia em cada quadro lento, com shaders compilados (`pipe_*`) e nós criados, `BENCH PHASE` = física, processo e desenho. As funções medidas ficam em `TARGETS`, no começo de `scripts/profile_functions.py`: acrescentar ali as da mudança nova (linha `no <arquivo> <função>` na saída = nome que mudou). O perfilador pesa; serve para achar, não para comparar.
