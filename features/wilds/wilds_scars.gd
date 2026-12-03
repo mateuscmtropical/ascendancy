@@ -245,7 +245,8 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 
 	add_child(scar)
 
-	for old in replaced.filter(_is_placed):
+	# Um já pode ter saído, juntado pelo chão que entrou antes deste.
+	for old in replaced.filter(is_instance_valid).filter(_is_placed):
 		scar.ground.adopt_damage(old.ground)
 		scar.fire.adopt_fire(old.fire)
 		_close_scar(old, scar)

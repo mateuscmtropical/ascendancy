@@ -229,7 +229,7 @@ func test_a_blast_breaks_from_its_center_outward() -> void:
 	var rings: Array[int] = []
 	var steps_back: int = 0
 
-	_breakables._queue_hit(hit)
+	_breakables._queue(_breakables._sweep(hit, _breakables._contents_near(hit)))
 
 	while _breakables._jobs._jobs[_breakables._jobs._next].get_method() != &"_hit_standing":
 		_breakables._jobs.run(0)

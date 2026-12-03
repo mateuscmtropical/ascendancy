@@ -133,6 +133,24 @@ func test_a_blast_next_to_a_scar_joins_both_keeping_the_old_crater() -> void:
 	assert_almost_eq(joined.ground.height_at(_spawn), crater_floor, 0.05, "a cratera velha fica")
 
 
+func test_scars_joined_again_before_the_first_join_is_placed_keep_every_crater() -> void:
+	var first: WildsScar = _blast_at(_spawn)
+	var crater_floor: float = first.ground.height_at(_spawn)
+	var step: Vector3 = Vector3(first.rect.size.x * 0.6, 0.0, 0.0)
+
+	_scars.prepare_blast(_spawn + step, FIREBALL)
+	_scars.prepare_blast(_spawn + step * 2.0, FIREBALL)
+	_scars.set_process(false)
+	_scars._jobs._release()
+	_scars._jobs.run(0)
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(first), "já saiu quando o segundo chão entra")
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1, "um chão só")
+	assert_almost_eq(_scars.height_at(_spawn), crater_floor, 0.05, "a cratera velha fica")
+
+
 func test_a_blast_inside_a_scar_reuses_it() -> void:
 	var first: WildsScar = _blast_at(_spawn)
 	var again: WildsScar = _blast_at(_spawn + Vector3(0.5, 0.0, 0.5))
