@@ -1,10 +1,9 @@
 class_name RainFall
 extends Node3D
-## O que cai do céu em volta da câmera: a chuva, riscos finos inclinados pelo vento, ou o que material
-## desenhar (o granizo, HailFall). São um MultiMesh só, parado na
-## origem, e quem os faz cair e os mantém em volta da câmera é o shader (art/shaders/rain.gdshader):
-## cada um desce no próprio ritmo e reaparece em cima quando passa do fundo, sem nada por quadro na
-## CPU.
+## O que cai do céu em volta da câmera: a chuva, riscos finos inclinados pelo vento, ou o que
+## material desenhar (o granizo, HailFall). São um MultiMesh só, parado na origem, e quem os faz
+## cair e os mantém em volta da câmera é o shader (art/shaders/rain.gdshader): cada um desce no
+## próprio ritmo e reaparece em cima quando passa do fundo, sem nada por quadro na CPU.
 
 const RAIN_STREAKS: int = 12000
 ## Caixa em volta da câmera, em metros (largura, altura, largura).

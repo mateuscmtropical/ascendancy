@@ -103,7 +103,8 @@ func test_a_closed_storm_throws_bolts_and_they_go_away() -> void:
 	assert_eq(_storm._bolts.get_child_count(), 0, "raio nenhum fica aceso")
 
 
-## O tempo piora junto com os círculos: nuvens, chuva, clarão dentro das nuvens, raio no chão, granizo.
+## O tempo piora junto com os círculos: nuvens, chuva, clarão dentro das nuvens, raio no chão,
+## granizo.
 func test_the_storm_gets_worse_in_stages() -> void:
 	_storm.amount = Storm.BOLTS_FROM - 0.02
 	assert_gt(Storm.rain_share(_storm.amount), 0.0, "já chove")

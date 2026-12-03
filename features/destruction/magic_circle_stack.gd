@@ -1,13 +1,14 @@
 class_name MagicCircleStack
 extends Node3D
 ## Pilha de círculos mágicos empilhados no ar sobre o alvo, cada um com a sua força da natureza
-## (MagicCircles.EXPLOSION). Cada círculo tem relevo: a faixa de runas, a figura e o selo ficam em planos de alturas um pouco
-## diferentes, uma parede de luz (art/vfx/light_wall.tres) sobe da borda e pontos de luz
-## (art/vfx/rune_mote.tres) se soltam dos anéis e sobem. Raios (art/vfx/arc_bolt.tres) saltam de um
-## círculo para o de cima. Tudo medido na escala do nó: um círculo de tamanho 1 tem raio 1.
-## set_charge(0 a 1) desenha os círculos um depois do outro, de baixo para cima, no ritmo de
-## ChargeCircles, e acende os raios entre os que já fecharam; cheia, a pilha continua girando e
-## estalando pelo tempo que for. flare() é o disparo: tudo fica branco e apaga.
+## (MagicCircles.EXPLOSION). Cada círculo tem relevo: a faixa de runas, a figura e o selo ficam em
+## planos de alturas um pouco diferentes, uma parede de luz (art/vfx/light_wall.tres) sobe da borda
+## e pontos de luz (art/vfx/rune_mote.tres) se soltam dos anéis e sobem. Raios
+## (art/vfx/arc_bolt.tres) saltam de um círculo para o de cima. Tudo medido na escala do nó: um
+## círculo de tamanho 1 tem raio 1. set_charge(0 a 1) desenha os círculos um depois do outro, de
+## baixo para cima, no ritmo de ChargeCircles, e acende os raios entre os que já fecharam; cheia, a
+## pilha continua girando e estalando pelo tempo que for. flare() é o disparo: tudo fica branco e
+## apaga.
 
 ## Cada círculo: x altura, y tamanho, z sentido do giro. Os primeiros rentes ao chão em volta do
 ## alvo, os do meio alternando largos e estreitos, o do céu (SKY_CIRCLE), o maior, e a coroa que

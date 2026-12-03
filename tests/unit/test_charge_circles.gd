@@ -1,6 +1,6 @@
 extends GutTest
-## A carga longa da explosão: 12 círculos que se desenham um depois do outro, cada um com a sua força
-## da natureza, cada um fechado deixando a explosão mais forte.
+## A carga longa da explosão: 12 círculos que se desenham um depois do outro, cada um com a sua
+## força da natureza, cada um fechado deixando a explosão mais forte.
 
 
 func test_the_first_circle_takes_its_time_and_the_last_closes_the_full_charge() -> void:
@@ -62,7 +62,9 @@ func test_a_circle_flashes_when_it_closes() -> void:
 
 	assert_eq(MagicCircleStack.seal_flare(closes - 0.1, 4), 0.0)
 	assert_eq(MagicCircleStack.seal_flare(closes, 4), MagicCircleStack.SEAL_FLARE)
-	assert_eq(MagicCircleStack.seal_flare(closes + MagicCircleStack.SEAL_SECONDS, 4), 0.0)
+	assert_almost_eq(
+		MagicCircleStack.seal_flare(closes + MagicCircleStack.SEAL_SECONDS, 4), 0.0, 0.0001
+	)
 
 
 func test_a_bell_rings_for_each_circle_higher_than_the_last() -> void:

@@ -1,9 +1,9 @@
 class_name MagicCircles
 extends RefCounted
-## Os círculos mágicos do jogo, um por força da natureza, para qualquer magia usar: material_of(FIRE)
-## é o mesmo fogo na explosão, na bola de fogo e no que vier. Cada máscara (art/vfx/circles, desenhada
-## por tools_src/build_magic_circles.py a partir do diagrama real da coisa) traz as runas, a figura e
-## o selo nos três canais.
+## Os círculos mágicos do jogo, um por força da natureza, para qualquer magia usar:
+## material_of(FIRE) é o mesmo fogo na explosão, na bola de fogo e no que vier. Cada máscara
+## (art/vfx/circles, desenhada por tools_src/build_magic_circles.py a partir do diagrama real da
+## coisa) traz as runas, a figura e o selo nos três canais.
 ##
 ## Na explosão cada círculo soma uma coisa que deixa uma explosão de verdade mais forte, na ordem em
 ## que ela acontece (EXPLOSION).

@@ -194,7 +194,8 @@ func release() -> void:
 	_blast(target, energy, effect)
 
 
-## Desiste da carga (botão direito, ou soltar antes do primeiro círculo): os círculos apagam, nada dispara.
+## Desiste da carga (botão direito, ou soltar antes do primeiro círculo): os círculos apagam, nada
+## dispara.
 func cancel() -> void:
 	if not is_charging:
 		return

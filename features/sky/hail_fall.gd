@@ -1,8 +1,8 @@
 class_name HailFall
 extends Node3D
-## Granizo em volta da câmera: as pedras que caem (um RainFall com a pedra no lugar do risco) e as que
-## quicam no chão perto dela (art/shaders/hail_hop.gdshader). Quem anima é a placa; aqui só se mede, de
-## vez em quando, o chão debaixo da câmera para a quicada acontecer em cima dele.
+## Granizo em volta da câmera: as pedras que caem (um RainFall com a pedra no lugar do risco) e as
+## que quicam no chão perto dela (art/shaders/hail_hop.gdshader). Quem anima é a placa; aqui só se
+## mede, de vez em quando, o chão debaixo da câmera para a quicada acontecer em cima dele.
 
 const STONES: int = 5000
 const HOPS: int = 900
