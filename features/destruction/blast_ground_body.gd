@@ -12,10 +12,9 @@ const CORNERS: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, 
 var shape: HeightMapShape3D = HeightMapShape3D.new()
 
 var _relief: GroundRelief
-## Lado de uma célula, em metros e em amostras do chão.
+## Lado de uma célula, em metros.
 var _cell: float
-var _step: int
-var _samples_per_side: int
+var _vertices_per_meter: float
 
 
 func _init(size: float, vertices_per_meter: float, relief: GroundRelief) -> void:
@@ -24,8 +23,7 @@ func _init(size: float, vertices_per_meter: float, relief: GroundRelief) -> void
 
 	_relief = relief
 	_cell = cell_for(vertices_per_meter)
-	_step = roundi(_cell * vertices_per_meter)
-	_samples_per_side = roundi(size * vertices_per_meter) + 1
+	_vertices_per_meter = vertices_per_meter
 	shape.map_width = cells_per_side
 	shape.map_depth = cells_per_side
 	shape.map_data = relief.cell_heights(cells_per_side, _cell)
@@ -53,18 +51,35 @@ static func warm_relief(relief: GroundRelief, size: float, vertices_per_meter: f
 
 ## Põe na colisão a cratera de agora (uma altura por amostra do chão).
 func follow(crater: PackedFloat32Array) -> void:
-	var cells_per_side: int = shape.map_width
-	var heights: PackedFloat32Array = _relief.cell_heights(cells_per_side, _cell).duplicate()
+	settle(cells_over(_relief, crater, _vertices_per_meter))
+
+
+## Põe na colisão as alturas já contadas por cells_over.
+func settle(heights: PackedFloat32Array) -> void:
+	_lift_riders(shape.map_data, heights)
+	shape.map_data = heights
+
+
+## Altura de cada célula com a cratera (uma altura por amostra) por cima do relevo. Só conta: pode
+## rodar numa thread.
+static func cells_over(
+	relief: GroundRelief, crater: PackedFloat32Array, vertices_per_meter: float
+) -> PackedFloat32Array:
+	var cell: float = cell_for(vertices_per_meter)
+	var step: int = roundi(cell * vertices_per_meter)
+	var samples_per_side: int = roundi(sqrt(crater.size()))
+	@warning_ignore("integer_division")
+	var cells_per_side: int = (samples_per_side - 1) / step + 1
+	var heights: PackedFloat32Array = relief.cell_heights(cells_per_side, cell).duplicate()
 
 	for index in heights.size():
 		@warning_ignore("integer_division")
 		var row: int = index / cells_per_side
-		var sample: int = (row * _samples_per_side + index % cells_per_side) * _step
+		var sample: int = (row * samples_per_side + index % cells_per_side) * step
 
-		heights[index] += crater[sample] / _cell
+		heights[index] += crater[sample] / cell
 
-	_lift_riders(shape.map_data, heights)
-	shape.map_data = heights
+	return heights
 
 
 func _lift_riders(before: PackedFloat32Array, after: PackedFloat32Array) -> void:

@@ -31,6 +31,12 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_mark_fireball(impact, context)
 
 
+## A explosão que a magia carrega vai cair aqui: o chão dela já vai ficando pronto.
+func foresee_world_impact(impact: Impact, context: Node3D) -> void:
+	if context is ExplosionSpell:
+		scars.foresee_blast(impact.origin, ExplosionEffect.blast_radius_of(impact.energy), context)
+
+
 func _cut_grass(impact: Impact) -> void:
 	var ground: float = scars.streamer.height_at(impact.origin.x, impact.origin.z)
 	var reach: Vector2 = grass_reach(impact, impact.origin.y - ground)

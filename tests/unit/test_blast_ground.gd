@@ -102,7 +102,7 @@ func test_a_wide_grid_collides_where_it_is_drawn() -> void:
 
 func test_a_wide_grid_keeps_the_crater_of_a_fine_one() -> void:
 	var fine: BlastGround = BlastGround.new()
-	var wide: BlastGround = _wide_ground()
+	var wide: WildsScarGround = _wide_ground()
 	var center: Vector3 = Vector3(510.0, 0.0, -20.0)
 
 	fine.size = 64.0
@@ -118,8 +118,8 @@ func test_a_wide_grid_keeps_the_crater_of_a_fine_one() -> void:
 		assert_almost_eq(wide.burn_at(center + offset), fine.burn_at(center + offset), 0.05)
 
 
-func _wide_ground() -> BlastGround:
-	var wide: BlastGround = BlastGround.new()
+func _wide_ground() -> WildsScarGround:
+	var wide: WildsScarGround = BlastGround.new()
 
 	wide.size = 160.0
 	wide.vertices_per_meter = 0.5

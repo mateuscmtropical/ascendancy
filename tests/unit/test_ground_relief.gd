@@ -28,7 +28,7 @@ func test_relief_interpolates_between_grid_samples() -> void:
 
 func test_adopted_damage_lands_in_the_same_world_spot() -> void:
 	var old: BlastGround = _ground_on_slope(Vector3.ZERO)
-	var bigger: BlastGround = BlastGround.new()
+	var bigger: WildsScarGround = WildsScarGround.new()
 	var spot: Vector3 = Vector3(2.0, 0.0, 1.0)
 	var old_damage: float
 

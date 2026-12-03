@@ -1,11 +1,20 @@
 class_name WildsScarGround
 extends BlastGround
 ## O chão de cratera do mundo gerado (WildsScar): o BlastGround mais o talho que o corte abre na
-## encosta (CutTrench). Sara e volta com o resto (restore, cura do BlastGround).
+## encosta (CutTrench) e o estrago dos chões que ele junta (adopt_damage). Sara e volta com o resto
+## (restore, cura do BlastGround). Antes de entrar na cena já pode ser cavado numa thread
+## (foresee_blast), e a explosão só troca o chão liso pelo pronto (show_blast).
 
 ## Terra revolvida no fundo e nas paredes do talho (as paredes íngremes mostram a rocha no shader).
 const TRENCH_BURN: float = BlastGround.SOIL_BURN
 
+## Canto do quadrado no mundo (x, z), para as contas de antes de entrar na cena.
+var world_corner: Vector2
+
+## O que foresee_blast lê da cena, copiado antes: o estrago dos chões que este vai juntar e o lugar
+## de quem conjura.
+var _copies: Array[Callable] = []
+var _caster_spot: Vector3
 ## Algum trecho mudou o chão desde a última subida para a GPU e a colisão.
 var _is_trench_dirty: bool = false
 
@@ -42,6 +51,120 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	_record_damage(area)
 	_height_texture.update(_height_image())
 	_body.follow(_heights)
+
+
+## Copia o estrago (cratera, queimado, brasa) de outro chão (cantos na mesma grade, de amostras
+## iguais ou mais juntas) na parte que os dois cobrem.
+func adopt_damage(other: BlastGround) -> void:
+	_damage_copy_of(other).call()
+	_height_texture.update(_height_image())
+	_body.follow(_heights)
+
+
+## Guarda o que foresee_blast precisa da cena. Na thread principal, antes dela.
+func copy_before_entering(replaced: Array[WildsScar]) -> void:
+	for old in replaced:
+		_copies.append(_damage_copy_of(old.ground))
+
+	_caster_spot = keep_clear_of.global_position
+
+
+## Cava e queima neste chão a explosão de draft, guarda nele o resultado e volta a ser liso. Roda
+## numa thread, antes de entrar na cena.
+func foresee_blast(draft: WildsScarDraft) -> void:
+	var reach: float = maxf(draft.crater.x * RIM_REACH, draft.scorch_radius())
+
+	prepare()
+
+	for copy in _copies:
+		copy.call()
+
+	_copies.clear()
+	dig_crater(draft.center, draft.crater.x, draft.crater.y)
+	scorch(draft.center, draft.scorch_radius(), 1.0)
+	draft.heights = _heights
+	draft.cells = BlastGroundBody.cells_over(relief, _heights, vertices_per_meter)
+	draft.mask = _mask_image()
+	draft.mask_area = _sample_area(_sample_position(draft.center), reach)
+	_heights = PackedFloat32Array()
+	_heights.resize(draft.heights.size())
+	_mask.fill(0)
+	_heal_state = HealState.CLEAN
+	_is_mask_dirty = false
+
+
+## Troca o chão pelo que foresee_blast cavou. O fogo que andou desde então fica.
+func show_blast(draft: WildsScarDraft) -> void:
+	var mask: Image = _mask_image()
+
+	mask.blit_rect(draft.mask, draft.mask_area, draft.mask_area.position)
+	_heights = draft.heights
+	_mask = mask.get_data()
+	_height_texture.update(_height_image())
+	_body.settle(draft.cells)
+	_mark_mask_dirty()
+	_record_damage(draft.mask_area)
+
+
+func _damage_copy_of(other: BlastGround) -> Callable:
+	var corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
+
+	return _lay_damage.bind(
+		other._height_image(), other._mask_image(), corner, other.vertices_per_meter
+	)
+
+
+## Põe o estrago de outro chão (alturas, máscara, canto no mundo e amostras por metro) neste.
+func _lay_damage(old_heights: Image, old_mask: Image, corner: Vector3, density: float) -> void:
+	var offset: Vector2i = Vector2i(_sample_position(corner).round())
+	var step: int = roundi(density / vertices_per_meter)
+	var thin_heights: Image = _thinned(old_heights, step)
+	var source: Rect2i = Rect2i(Vector2i.ZERO, thin_heights.get_size())
+	var everywhere: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * _samples_per_side)
+	var heights: Image = _height_image()
+	var mask: Image = _mask_image()
+
+	heights.blit_rect(thin_heights, source, offset)
+	mask.blit_rect(_thinned(old_mask, step), source, offset)
+	_heights = heights.get_data().to_float32_array()
+	_mask = mask.get_data()
+	_mark_mask_dirty()
+	_record_damage(Rect2i(offset, source.size).intersection(everywhere))
+
+
+## A imagem com uma amostra a cada step (a da quina fica): o resize do motor lê o meio de cada
+## bloco, então ela entra deslocada de meio bloco.
+@warning_ignore("integer_division")
+static func _thinned(image: Image, step: int) -> Image:
+	var side: int = (image.get_width() - 1) / step + 1
+	var blocks: Image
+
+	if step == 1:
+		return image
+
+	blocks = Image.create(side * step, side * step, false, image.get_format())
+	blocks.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ONE * (step / 2))
+	blocks.resize(side, side, Image.INTERPOLATE_NEAREST)
+
+	return blocks
+
+
+func _sample_position(world_point: Vector3) -> Vector2:
+	if is_inside_tree():
+		return super(world_point)
+
+	return (Vector2(world_point.x, world_point.z) - world_corner) * vertices_per_meter
+
+
+func _clear_circle() -> Vector3:
+	var center: Vector2
+
+	if is_inside_tree():
+		return super()
+
+	center = _sample_position(_caster_spot)
+
+	return Vector3(center.x, center.y, keep_clear_radius * vertices_per_meter)
 
 
 func _world_point(point: Vector2) -> Vector3:
