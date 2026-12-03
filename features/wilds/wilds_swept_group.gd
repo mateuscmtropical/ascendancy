@@ -159,7 +159,10 @@ func _sort_plant(index: int, hit: WildsFloraHit, breaking: Dictionary[int, int])
 	placed.origin += _corner
 	ring = hit.ring_of(Vector2(placed.origin.x, placed.origin.z))
 
-	if hit.vaporizes(placed.origin) or (is_low() and hit.takes_low(placed, _kind)):
+	if (
+		hit.vaporizes(placed.origin)
+		or (is_low() and (hit.burns(placed.origin) or hit.beats(placed, _kind)))
+	):
 		_take(index, ring)
 	elif (
 		not is_low() and hit.touches(placed, _kind) and not _is_swept_away(index, placed, hit, ring)
@@ -182,7 +185,7 @@ func _is_swept_away(index: int, placed: Transform3D, hit: WildsFloraHit, ring: i
 
 	if is_shrub and hit.burns(placed.origin):
 		_take(index, ring)
-	elif is_shrub and damage < 0 and hit.flattens(placed, _kind):
+	elif is_shrub and damage < 0 and (hit.fells(placed.origin) or hit.beats(placed, _kind)):
 		_lay(index, ring, WildsBreakables.Damage.FLAT, WildsFloraBreaker.flattened(placed))
 	elif is_tree_in_wind and not is_fallen_tree and hit.fells(placed.origin):
 		_fell(index, ring, placed, hit)

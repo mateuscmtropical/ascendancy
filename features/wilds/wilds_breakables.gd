@@ -384,7 +384,7 @@ func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 
 	if hit.burns(placed.origin) or hit.undermines(placed.origin):
 		_set_damage(content, key, index, Damage.GONE)
-	elif is_untouched and hit.flattens(placed, kind):
+	elif is_untouched and (hit.fells(placed.origin) or hit.beats(placed, kind)):
 		_set_damage(content, key, index, Damage.FLAT)
 		_debris.cut_top_off(placed, kind, hit)
 
@@ -392,9 +392,8 @@ func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
 	var placed: Transform3D = _world_transform(content, key, index)
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
-	var energy: float = hit.energy_on(placed, WildsFloraDebris.height_of(kind, placed))
 
-	if energy <= RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.STONE]:
+	if not hit.beats(placed, kind):
 		return
 
 	_set_damage(content, key, index, Damage.GONE)
@@ -405,7 +404,9 @@ func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 
 ## O miúdo de chão some: nada dele voa, barra quem anda ou deixa resto.
 func _hit_low_plant(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
-	if hit.takes_low(_world_transform(content, key, index), WildsFlora.kind_of(key)):
+	var placed: Transform3D = _world_transform(content, key, index)
+
+	if hit.burns(placed.origin) or hit.beats(placed, WildsFlora.kind_of(key)):
 		_set_damage(content, key, index, Damage.GONE)
 
 

@@ -98,17 +98,6 @@ func is_beyond_fire(point: Vector3) -> bool:
 	return has_zones() and _zone_at(point) > BlastZones.Zone.BURN
 
 
-## O golpe amassa a moita em placed (do mundo)?
-func flattens(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
-	return (
-		fells(placed.origin)
-		or (
-			energy_on(placed, WildsFloraDebris.height_of(kind, placed))
-			> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.SHRUB]
-		)
-	)
-
-
 ## Para longe do centro, com um desvio próprio de cada árvore.
 func fall_direction(point: Vector3) -> Vector2:
 	var away: Vector2 = Vector2(point.x - impact.origin.x, point.z - impact.origin.z)
@@ -167,14 +156,11 @@ func slices(foot: Vector3) -> bool:
 	return impact.is_cut() and not undermines(foot)
 
 
-## O golpe tira a planta miúda de chão em placed (do mundo)?
-func takes_low(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+## Chega na planta em placed (do mundo) mais energia do que ela aguenta?
+func beats(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
 	return (
-		burns(placed.origin)
-		or (
-			energy_on(placed, WildsFloraDebris.height_of(kind, placed))
-			> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.LOW]
-		)
+		energy_on(placed, WildsFloraDebris.height_of(kind, placed))
+		> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.sort_of(kind)]
 	)
 
 
