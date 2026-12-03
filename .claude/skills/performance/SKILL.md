@@ -17,6 +17,8 @@ description: Técnicas para deixar o jogo mais rápido sem tirar conteúdo (thre
 | Sintoma | O que fazer | Exemplo |
 |---|---|---|
 | Conta pesada no instante do golpe | **Adiantar** enquanto a magia carrega: numa thread, sobre uma cópia dos dados, sem tocar em nó. O golpe só aplica o resultado | `features/wilds/wilds_flora_sweep.gd`, `foresee_world_impact` em `features/wilds/wilds_breakables.gd` |
+| Nó pesado que nasce no golpe (chão de cratera) | **Rascunho fora da cena**: montar o nó e fazer a conta final dele numa thread, guardar o resultado, pôr liso na cena e só trocar os vetores no estouro. Cancelar é jogar fora; nada no mundo muda antes | `features/wilds/wilds_scar_draft.gd`, `WildsScarGround.foresee_blast` / `show_blast` |
+| A previsão é refeita o tempo todo porque quem joga ainda decide | **Fixar a decisão no desenho do jogo**: a mira trava no meio da carga; o alvo anda em passos; a folga perdoa o tremido do mouse. Prever o degrau de agora **e o próximo** (quem joga solta no sino) | `features/combat/blast_forecast.gd`, `ChargeCircles.AIM_CIRCLES` |
 | Muitas tarefas curtas num quadro só | **Fila com orçamento** por quadro (cerca de 2 ms), de perto para longe, para o jogador ver acontecer na ordem certa | `features/wilds/frame_jobs.gd` |
 | Grade, relevo ou imagem varrida ponto a ponto em GDScript | Deixar o **motor** fazer em bloco: copiar fileira inteira (`slice` + `append_array`), escalar a imagem toda. Relevo da cratera: 43 → 3 ms | `features/wilds/wilds_scar.gd` |
 | Procurar vizinho percorrendo tudo | **Índice por célula** | `features/wilds/wilds_flora_index.gd` |
@@ -38,6 +40,8 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 
 ## Armadilhas que já custaram tempo
 - **Adiantou e não usou.** A previsão era jogada fora calada: comparação exata de `float` (usar `is_equal_approx`) e um raio da tempestade que tomava o lugar dela. Todo cálculo adiantado precisa de teste que prove que foi **usado**, e de um dono por quem lança.
+- **Rascunho com dado velho.** O que a thread usa muda enquanto ela trabalha: copiar na thread principal o que vem da cena, entrar na **mesma fila** do estrago (senão copia um buraco meio cavado), guardar a hora do último estrago e refazer quando ela muda. O teste compara o chão previsto com o não previsto, amostra por amostra, também com um raio caindo no meio.
+- **Nó fora da árvore não tem transformação global**: `to_local` e `global_position` devolvem zero com erro. Guardar o canto no mundo e contar a partir dele.
 - **Nó solto com a fila ainda apontando para ele.** Tarefa com argumento tipado já solto dá erro de script e custou cerca de 30 ms. Tirar da cena na hora e só soltar quando a fila esvaziar.
 - **Um lote único para o mundo todo** piorou: perde o corte por distância e o LOD. Lote por pedaço do mundo.
 - **Aquecer shader que lê a tela** (`hint_screen_texture`): com ele no aquecimento, parado, o jogo ficou 3 a 4 fps mais lento em duas de três rodadas (cerca de 0,2 ms de GPU). Ficou fora do aquecimento. Suspeita ainda não medida: o primeiro corte de verdade cobrar o mesmo.
