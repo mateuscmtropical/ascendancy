@@ -8,6 +8,8 @@ extends RefCounted
 
 ## Queimado do chão (0..1) a partir do qual a planta que queima some.
 const HIDDEN_BURN: float = 0.08
+## O chão mexeu menos que isto (metros) desde o último acerto: a planta já está no lugar.
+const SHIFT_STEP: float = 0.001
 ## Lado das caixas em que as plantas que queimam ficam separadas, para o fogo achar só as de perto.
 const BIN_SIZE: float = 2.0
 ## Alcance da queima de uma célula de fogo (FireGrid: 0,9 dela) com a folga do ruído, em células.
@@ -29,6 +31,8 @@ var _resting_heights: PackedFloat32Array = PackedFloat32Array()
 var _spots: PackedVector3Array = PackedVector3Array()
 ## 1 = some, por cima do queimado: o fogo passa várias vezes pela mesma planta.
 var _hidden: PackedByteArray = PackedByteArray()
+## Quanto cada planta está desenhada acima (ou abaixo) de onde nasceu.
+var _shifts: PackedFloat32Array = PackedFloat32Array()
 var _bins: Dictionary[Vector2i, PackedInt32Array] = {}
 
 
@@ -67,20 +71,31 @@ func conform_part(ground: BlastGround, part: Vector2i) -> void:
 		_conform_entry(ground, entry)
 
 
-## Esconde as plantas que queimam perto do ponto (uma célula de fogo que pegou) onde o chão
-## queimou; o fogo não mexe na altura, então as outras ficam como estão.
-func burn_near(ground: BlastGround, world_point: Vector3, fire_cell: float) -> void:
+## As caixas que uma célula de fogo em world_point alcança.
+static func bins_near(world_point: Vector3, fire_cell: float) -> Array[Vector2i]:
 	var reach: Vector3 = Vector3.ONE * NEAR_REACH * fire_cell
 	var first: Vector2i = _bin_of(world_point - reach)
-	var last: Vector2i = _bin_of(world_point + reach)
-	var span: Vector2i = last - first + Vector2i.ONE
+	var span: Vector2i = _bin_of(world_point + reach) - first + Vector2i.ONE
+	var bins: Array[Vector2i] = []
 
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
-		var bin: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
+		bins.append(first + Vector2i(offset % span.x, offset / span.x))
 
-		if _bins.has(bin):
-			_burn_entries(ground, _bins[bin])
+	return bins
+
+
+## O pedaço do mundo que tem a caixa.
+static func chunk_of_bin(bin: Vector2i) -> Vector2i:
+	return WildsChunk.coords_of(bin.x * BIN_SIZE, bin.y * BIN_SIZE)
+
+
+## Esconde as plantas da caixa que queimam onde o chão queimou; o fogo não mexe na altura, então as
+## outras ficam como estão.
+func burn_bin(ground: BlastGround, bin: Vector2i) -> void:
+	for entry: int in _bins.get(bin, PackedInt32Array()):
+		if _hidden[entry] == 0 and ground.burn_at(_spots[entry]) > HIDDEN_BURN:
+			_hide(entry)
 
 
 ## Todas as plantas de volta como estão de verdade.
@@ -88,6 +103,7 @@ func restore() -> void:
 	_content.remnants.settle(_area, func(_point: Vector3) -> float: return 0.0)
 
 	_hidden.fill(0)
+	_shifts.fill(0.0)
 
 	for entry in _groups.size():
 		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
@@ -136,17 +152,12 @@ func _add_entry(
 
 	_spots.append(Vector3(spot.x, 0.0, spot.y))
 	_hidden.append(0)
+	_shifts.append(0.0)
 	_groups.append(group)
 	_keys.append(key)
 	_instance_indices.append(instance_index)
 	_burns.append(burns)
 	_resting_heights.append(_content.chunk().height_at(spot.x, spot.y))
-
-
-func _burn_entries(ground: BlastGround, entries: PackedInt32Array) -> void:
-	for entry in entries:
-		if _hidden[entry] == 0 and ground.burn_at(_spots[entry]) > HIDDEN_BURN:
-			_hide(entry)
 
 
 func _hide(entry: int) -> void:
@@ -162,13 +173,21 @@ func _hide(entry: int) -> void:
 func _conform_entry(ground: BlastGround, entry: int) -> void:
 	var placed: Transform3D = _base_of(entry)
 	var world: Vector3 = _chunk_origin + placed.origin
+	var is_burnt: bool = _burns[entry] and ground.burn_at(world) > HIDDEN_BURN
+	var shift: float = 0.0 if is_burnt else ground.height_at(world) - _resting_heights[entry]
+	var is_in_place: bool = is_burnt or absf(shift - _shifts[entry]) < SHIFT_STEP
 
-	_hidden[entry] = int(_burns[entry] and ground.burn_at(world) > HIDDEN_BURN)
+	# A que o golpe tirou já está escondida; a que o chão não mudou fica como está.
+	if placed.basis == HIDDEN_BASIS or (int(is_burnt) == _hidden[entry] and is_in_place):
+		return
 
-	if _hidden[entry] == 1:
+	_hidden[entry] = int(is_burnt)
+	_shifts[entry] = shift
+
+	if is_burnt:
 		placed.basis = HIDDEN_BASIS
 	else:
-		placed.origin.y += ground.height_at(world) - _resting_heights[entry]
+		placed.origin.y += shift
 
 	_content.place(_groups[entry], _instance_indices[entry], placed)
 
@@ -186,5 +205,5 @@ func _placed_of(entry: int) -> Transform3D:
 	return _content.placed_transform(_groups[entry], _instance_indices[entry])
 
 
-func _bin_of(world_point: Vector3) -> Vector2i:
+static func _bin_of(world_point: Vector3) -> Vector2i:
 	return Vector2i(floori(world_point.x / BIN_SIZE), floori(world_point.z / BIN_SIZE))

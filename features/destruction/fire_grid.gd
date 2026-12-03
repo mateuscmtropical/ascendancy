@@ -69,6 +69,8 @@ var _columns: int
 var _states: PackedByteArray
 var _seconds_left: PackedFloat32Array
 var _vigor: PackedFloat32Array
+## Centro de cada célula que já pegou fogo: milhares queimam ao mesmo tempo, a conta é uma vez só.
+var _centers: PackedVector3Array
 var _burning: Dictionary[int, bool] = {}
 ## Fogos que ignite ainda está abrindo: centro (x, y, em células), raio (z, em células) e a
 ## próxima célula na ordem do meio para fora (w).
@@ -92,6 +94,7 @@ func _ready() -> void:
 	_states.resize(_columns * _columns)
 	_seconds_left.resize(_columns * _columns)
 	_vigor.resize(_columns * _columns)
+	_centers.resize(_columns * _columns)
 	_random.seed = random_seed
 
 	if random_seed == 0:
@@ -238,7 +241,7 @@ func _burn_cell(cell_index: int) -> Vector3:
 	if _seconds_left[cell_index] <= 0.0:
 		_burn_out(cell_index)
 
-	return _cell_center(cell)
+	return _centers[cell_index]
 
 
 ## Acende das frentes até KINDLE_PER_STEP células pegarem (ou KINDLE_TRIES tentativas: as que
@@ -348,6 +351,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	_states[cell_index] = CellState.BURNING
 	_seconds_left[cell_index] = burn_seconds * _random.randf_range(0.7, 1.3)
 	_vigor[cell_index] = vigor
+	_centers[cell_index] = center
 	_burning[cell_index] = true
 	ground.scorch(center, cell_size * 0.9, FRESH_SCORCH)
 	ground.heat(center, cell_size * 0.9, 1.0)
@@ -370,7 +374,7 @@ func _is_near_protected(world_point: Vector3) -> bool:
 
 
 func _burn_out(cell_index: int) -> void:
-	var center: Vector3 = _cell_center(_cell_from_index(cell_index))
+	var center: Vector3 = _centers[cell_index]
 
 	_states[cell_index] = CellState.BURNT
 	_burning.erase(cell_index)

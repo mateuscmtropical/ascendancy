@@ -121,6 +121,24 @@ func test_a_reloaded_chunk_gets_the_sunk_collision_and_burnt_plants_again() -> v
 	assert_true(flora.is_hidden(burnable), "a relva queimada some no pedaço recarregado")
 
 
+## Regravar dezenas de milhares de plantas paradas custava 3 a 5 ms por quadro depois do estouro.
+func test_settling_again_touches_no_plant_the_ground_did_not_move() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var content: WildsChunkContent = _view_at(coords).content()
+	var scar: WildsScar = _blast_at(_spawn)
+	var flora: WildsScarFlora = scar.flora_of(coords)
+
+	await wait_process_frames(2)
+
+	assert_true(content._dirty_groups.is_empty())
+	flora.conform(scar.ground)
+	assert_true(content._dirty_groups.is_empty(), "tudo já estava no lugar")
+
+	scar.ground.dig_crater(_spawn, FIREBALL, 1.0)
+	flora.conform(scar.ground)
+	assert_false(content._dirty_groups.is_empty(), "o chão desceu de novo")
+
+
 func test_live_scars_are_capped_and_the_quietest_leaves() -> void:
 	var first: WildsScar
 

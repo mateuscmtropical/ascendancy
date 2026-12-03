@@ -1,21 +1,22 @@
 extends GutTest
 ## O fogo da explosão cheia acende dezenas de células por quadro em cima de dezenas de pedaços do
-## mundo: cada célula procura plantas só nos pedaços em que encosta.
+## mundo: as caixas de plantas que elas alcançam esperam a vez e são vistas uma vez só.
 
 const WORLD_SEED: int = 4242
-const CHUNKS_PER_SIDE: int = 7
+const CHUNKS_PER_SIDE: int = 3
+const NO_LIMIT: int = 1000000
 
 
 class FloraSpy:
 	extends WildsScarFlora
 
-	var searches: int = 0
+	var searched: Array[Vector2i] = []
 
-	func burn_near(_ground: BlastGround, _world_point: Vector3, _fire_cell: float) -> void:
-		searches += 1
+	func burn_bin(_ground: BlastGround, bin: Vector2i) -> void:
+		searched.append(bin)
 
 
-## Procurar em todos custava 60 ms por quadro no estouro.
+## Procurar em todos os pedaços custava 60 ms por quadro no estouro.
 func test_a_fire_cell_searches_only_the_chunks_it_touches() -> void:
 	var scar: WildsScar = autofree(WildsScar.for_prewarm())
 	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
@@ -23,11 +24,53 @@ func test_a_fire_cell_searches_only_the_chunks_it_touches() -> void:
 
 	scar._flora_by_chunk.assign(spies)
 	scar._burn_flora_near(middle)
+	scar._burn_scorched(NO_LIMIT)
 	assert_eq(_searched(spies), [Vector2i.ZERO])
 
 	scar._burn_flora_near(Vector3.ZERO)
-	assert_eq(_searched(spies).size(), 4, "in a corner, the four around it")
-	assert_eq(spies[Vector2i.ZERO].searches, 2)
+	scar._burn_scorched(NO_LIMIT)
+	assert_eq(_searched(spies).size(), 4, "num canto, os quatro em volta")
+
+
+## Cada célula procurar sozinha nas caixas das vizinhas custava 7 ms por quadro no estouro.
+func test_cells_side_by_side_search_each_bin_once() -> void:
+	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
+	var bins: Dictionary[Vector2i, bool] = {}
+	var searched: Array[Vector2i]
+
+	scar._flora_by_chunk.assign(spies)
+
+	for step in 4:
+		var cell: Vector3 = Vector3(20.0 + step * scar.fire.cell_size, 0.0, 20.0)
+
+		scar._burn_flora_near(cell)
+
+		for bin in WildsScarFlora.bins_near(cell, scar.fire.cell_size):
+			bins[bin] = true
+
+	searched = spies[Vector2i.ZERO].searched
+	assert_eq(searched, [] as Array[Vector2i], "acender não procura nada")
+
+	scar._burn_scorched(NO_LIMIT)
+	assert_eq(searched.size(), bins.size())
+
+
+func test_what_does_not_fit_in_the_frame_waits_for_the_next() -> void:
+	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
+	var wanted: int = WildsScarFlora.bins_near(Vector3(20.0, 0.0, 20.0), scar.fire.cell_size).size()
+
+	scar._flora_by_chunk.assign(spies)
+	scar._burn_flora_near(Vector3(20.0, 0.0, 20.0))
+	scar._burn_scorched(0)
+	assert_eq(spies[Vector2i.ZERO].searched.size(), 1)
+
+	for frame in wanted:
+		scar._burn_scorched(0)
+
+	assert_eq(spies[Vector2i.ZERO].searched.size(), wanted)
+	assert_false(scar.is_processing())
 
 
 func _spies() -> Dictionary[Vector2i, FloraSpy]:
@@ -45,7 +88,7 @@ func _spies() -> Dictionary[Vector2i, FloraSpy]:
 		@warning_ignore("integer_division")
 		var cell: Vector2i = Vector2i(index % CHUNKS_PER_SIDE, index / CHUNKS_PER_SIDE)
 
-		spies[cell - Vector2i.ONE * 3] = FloraSpy.new(content, Rect2())
+		spies[cell - Vector2i.ONE] = FloraSpy.new(content, Rect2())
 
 	return spies
 
@@ -54,7 +97,7 @@ func _searched(spies: Dictionary[Vector2i, FloraSpy]) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
 
 	for coords in spies:
-		if spies[coords].searches > 0:
+		if not spies[coords].searched.is_empty():
 			found.append(coords)
 
 	return found

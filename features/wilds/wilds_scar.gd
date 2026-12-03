@@ -21,6 +21,8 @@ const FIRE_CELL: float = 1.0
 const WIDE_FIRE_CELL: float = 4.0
 const FINE_SIDE: float = 128.0
 const CELL: float = WildsChunk.CELL
+## Tempo por quadro para esconder as plantas que o fogo alcançou.
+const BURN_BUDGET_USEC: int = 1000
 
 var rect: Rect2
 var ground: WildsScarGround = WildsScarGround.new()
@@ -35,6 +37,9 @@ var draft: WildsScarDraft
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 var _views: Dictionary[Vector2i, WildsChunkView]
 var _is_flora_dirty: bool = false
+## Caixas de plantas (WildsScarFlora) que o fogo alcançou e esperam a vez. Células vizinhas alcançam
+## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
+var _scorched_bins: Dictionary[Vector2i, bool] = {}
 
 
 ## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
@@ -98,6 +103,11 @@ func _ready() -> void:
 	add_child(fire)
 	fire.cell_ignited.connect(_burn_flora_near)
 	ground.healed.connect(_on_ground_healed)
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	_burn_scorched(BURN_BUDGET_USEC)
 
 
 ## Vive um instante enterrado sob focus, em parent (EffectPrewarm): o primeiro estrondo não compila
@@ -193,6 +203,8 @@ func conform_chunk_flora(coords: Vector2i, part: Vector2i = Vector2i(0, 1)) -> v
 
 ## Devolve as plantas como eram (o chão vai sair).
 func restore_flora() -> void:
+	_scorched_bins.clear()
+
 	for coords in _flora_by_chunk:
 		_flora_by_chunk[coords].restore()
 
@@ -223,20 +235,29 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	)
 
 
-## Só os pedaços em que a célula encosta: a explosão cheia acende dezenas por quadro em cima de
-## dezenas de pedaços.
 func _burn_flora_near(world_point: Vector3) -> void:
-	var reach: float = WildsScarFlora.NEAR_REACH * fire.cell_size
-	var first: Vector2i = WildsChunk.coords_of(world_point.x - reach, world_point.z - reach)
-	var last: Vector2i = WildsChunk.coords_of(world_point.x + reach, world_point.z + reach)
-	var span: Vector2i = last - first + Vector2i.ONE
+	for bin in WildsScarFlora.bins_near(world_point, fire.cell_size):
+		_scorched_bins[bin] = true
 
-	for offset in span.x * span.y:
-		@warning_ignore("integer_division")
-		var flora: WildsScarFlora = flora_of(first + Vector2i(offset % span.x, offset / span.x))
+	set_process(true)
+
+
+## Esconde o que queimou nas caixas que esperam, as mais velhas primeiro, até passar de budget_usec.
+func _burn_scorched(budget_usec: int) -> void:
+	var started: int = Time.get_ticks_usec()
+
+	for bin: Vector2i in _scorched_bins.keys():
+		var flora: WildsScarFlora = flora_of(WildsScarFlora.chunk_of_bin(bin))
+
+		_scorched_bins.erase(bin)
 
 		if flora != null:
-			flora.burn_near(ground, world_point, fire.cell_size)
+			flora.burn_bin(ground, bin)
+
+		if Time.get_ticks_usec() - started >= budget_usec:
+			break
+
+	set_process(not _scorched_bins.is_empty())
 
 
 ## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.
