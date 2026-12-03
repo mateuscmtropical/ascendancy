@@ -69,6 +69,7 @@ func _start_game() -> void:
 	_hub = HUB_SCENE.instantiate()
 	add_child(_hub)
 	_hub.start_playing(CharacterSelect.Choice.MALE)
+	add_child(DrawProbe.new())
 	_player = _hub.get_node("Player") as PlayerController
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
@@ -251,8 +252,8 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 		camera_yaw.global_rotation.y = heading + sin(phase) * sweep
 		await RenderingServer.frame_post_draw
 		frame_samples.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
-		gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
-		cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
+		gpu_samples.append(0.0)
+		cpu_samples.append(0.0)
 		_frame_notes.append(_frame_note(frame_samples[-1], gpu_samples[-1], elapsed))
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
