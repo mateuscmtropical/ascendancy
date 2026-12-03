@@ -55,6 +55,8 @@ var _samples_per_side: int
 var _grass: GrassCover = GrassCover.new()
 var _heights: PackedFloat32Array
 var _mask: PackedByteArray
+## Raio (em amostras) e força -> pincelada pronta.
+var _brushes: Dictionary[Vector2, MaskBrush] = {}
 var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
 var _body: BlastGroundBody
@@ -258,20 +260,46 @@ func _paint(
 	var center: Vector2 = _sample_position(world_center)
 	var area: Rect2i = _slice_of(_sample_area(center, radius), slice)
 	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
-	var scale: float = 1.0 / (radius * vertices_per_meter)
+	var reach: float = radius * vertices_per_meter
+
+	_mark_mask_dirty()
+	_record_damage(area)
+
+	if slice == WHOLE and MaskBrush.fits(center, reach, _samples_per_side, clear):
+		_stamp(Vector2i(center.round()), _brush_of(reach, amount), channel, is_added)
+
+		return
 
 	for offset in area.size.x * area.size.y:
 		var sample: Vector2i = _sample_in_area(area, offset)
-		var along: float = Vector2(sample).distance_to(center) * scale
+		var along: float = Vector2(sample).distance_to(center) / reach
 
 		if along >= 1.0 or _is_clear(sample, clear):
 			continue
 
-		var strength: float = amount * (1.0 - smoothstep(0.55, 1.0, along))
-		_write_mask(_sample_index(sample), channel, strength, is_added)
+		_write_mask(_sample_index(sample), channel, amount * MaskBrush.strength_at(along), is_added)
 
-	_mark_mask_dirty()
-	_record_damage(area)
+
+func _brush_of(reach: float, amount: float) -> MaskBrush:
+	var key: Vector2 = Vector2(reach, amount)
+
+	if not _brushes.has(key):
+		_brushes[key] = MaskBrush.new(
+			reach, amount, _samples_per_side * MASK_CHANNELS, MASK_CHANNELS
+		)
+
+	return _brushes[key]
+
+
+func _stamp(sample: Vector2i, brush: MaskBrush, channel: int, is_added: bool) -> void:
+	var middle: int = _sample_index(sample) * MASK_CHANNELS + channel
+
+	for entry in brush.offsets.size():
+		var byte_index: int = middle + brush.offsets[entry]
+		var value: int = brush.values[entry]
+		var before: int = _mask[byte_index]
+
+		_mask[byte_index] = clampi(before + value if is_added else maxi(before, value), 0, 255)
 
 
 ## Centro (x, y, em amostras) e raio (z, em amostras) da folga em volta de keep_clear_of; raio 0
