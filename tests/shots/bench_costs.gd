@@ -11,7 +11,10 @@ const SAMPLE_FRAMES: int = 45
 const OPEN_INSIDE: Array[StringName] = [&"WildsStreamer"]
 ## Destes, cada filho é uma parte.
 const OPEN_CHILDREN: Array[StringName] = [&"OpenWorld"]
-const COLUMNS: PackedStringArray = ["frame_ms", "render_cpu_ms", "gpu_ms", "draws", "triangles"]
+## A física só roda em parte dos quadros: aparece na média (frame_mean_ms), não na mediana.
+const COLUMNS: PackedStringArray = [
+	"frame_ms", "render_cpu_ms", "gpu_ms", "draws", "triangles", "frame_mean_ms"
+]
 const MICROSECONDS_PER_MILLISECOND: float = 1000.0
 
 var _hub: Node
@@ -193,4 +196,10 @@ func _sample() -> PackedFloat64Array:
 		values.sort()
 		medians.append(values[values.size() / 2])
 
+	medians.append(Array(samples[0]).reduce(_add, 0.0) / samples[0].size())
+
 	return medians
+
+
+static func _add(total: float, value: float) -> float:
+	return total + value
