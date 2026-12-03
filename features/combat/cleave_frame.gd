@@ -18,6 +18,11 @@ func _frame_shader() -> Shader:
 	return CLEAVE_SHADER
 
 
+## Este lê a tela pronta, e um único quadro disso já custa 0,2 ms de placa pelo resto da fase.
+func _prewarm() -> void:
+	pass
+
+
 func _on_slashed(blade: Impact) -> void:
 	if not cleave_spell.is_decisive(blade.energy):
 		return
