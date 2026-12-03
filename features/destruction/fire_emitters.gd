@@ -7,6 +7,8 @@ const MAX_EMITTERS: int = 24
 ## chama e fumaça já estarem compilados quando o primeiro fogo pegar.
 const PREWARM_DEPTH: float = 6.0
 const PREWARM_SECONDS: float = 0.5
+## Quantos emissores fill_ahead faz por quadro.
+const FILLED_PER_FRAME: int = 2
 
 var _cell_size: float
 var _look: FireLook
@@ -19,6 +21,19 @@ func _init(cell_size: float) -> void:
 	_look = FireLook.for_cell_size(cell_size)
 
 
+func _ready() -> void:
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	var missing: int = MAX_EMITTERS - _free.size() - _by_cell.size()
+
+	for _emitter in mini(missing, FILLED_PER_FRAME):
+		_free.append(_make_emitter())
+
+	set_process(missing > FILLED_PER_FRAME)
+
+
 func prewarm(ground_center: Vector3) -> void:
 	var emitter: Node3D = _make_emitter()
 
@@ -27,6 +42,12 @@ func prewarm(ground_center: Vector3) -> void:
 	await get_tree().create_timer(PREWARM_SECONDS).timeout
 	_set_emitting(emitter, false)
 	_free.append(emitter)
+
+
+## Faz desde já os emissores que faltam, uns poucos por quadro: o fogo de uma explosão acende no
+## primeiro quadro tantas células quantos emissores há, e fazer todos ali era um soluço.
+func fill_ahead() -> void:
+	set_process(true)
 
 
 ## Emissor livre ou, se acabaram, o da célula acesa há mais tempo (a primeira do dicionário).

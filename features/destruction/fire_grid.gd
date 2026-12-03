@@ -159,6 +159,11 @@ func adopt_fire(other: FireGrid) -> void:
 	_kindle()
 
 
+## Vem aí um fogo grande (o de uma explosão): os emissores ficam prontos antes dele.
+func expect_fire() -> void:
+	_emitters.fill_ahead()
+
+
 ## Células acesas, mais um por fogo que ignite ainda está abrindo.
 func burning_cell_count() -> int:
 	return _burning.size() + _kindling.size() + _adopted.size()

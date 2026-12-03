@@ -75,7 +75,10 @@ func foresee_blast(center: Vector3, fireball: float, caster: Node3D) -> void:
 
 ## A explosão vai cair em center (o raio de lava está descendo): já abre o chão do tamanho dela.
 func prepare_blast(world_center: Vector3, fireball: float) -> void:
-	_scar_for(world_center, fireball)
+	var scar: WildsScar = _scar_for(world_center, fireball)
+
+	if scar != null and _is_placed(scar):
+		scar.fire.expect_fire()
 
 
 ## A explosão cava aqui: acha ou abre o chão de cratera do tamanho dela e põe a cratera na fila.
@@ -301,6 +304,10 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 		return
 
 	add_child(scar)
+
+	# Chão de explosão prevista: o fogo dela vem no estouro, daqui a um instante.
+	if scar.draft != null:
+		scar.fire.expect_fire()
 
 	for old in replaced.filter(_is_placed):
 		scar.ground.adopt_damage(old.ground)
