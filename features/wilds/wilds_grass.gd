@@ -42,7 +42,7 @@ var fields: WildsFlowerFields
 
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _tile_is_near: Dictionary[Vector2i, bool] = {}
-var _material: ShaderMaterial = ShaderMaterial.new()
+var _material: ShaderMaterial = _make_material()
 ## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
@@ -60,13 +60,6 @@ var _task: int = -1
 
 func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
-	_material.shader = SHADER
-	_material.set_shader_parameter(&"ground_from_textures", false)
-	_material.set_shader_parameter(&"detailed_flowers", true)
-	_material.set_shader_parameter(&"head_height", WildsGrassMesh.HEAD_HEIGHT)
-	_material.set_shader_parameter(&"tile_size", TILE_SIZE)
-	_material.set_shader_parameter(&"fade_from", GrassCover.FADE_FROM)
-	_material.set_shader_parameter(&"fade_to", GrassCover.FADE_TO)
 	_tuft = WildsGrassMesh.tuft_mesh()
 	_blades = WildsGrassMesh.blades_mesh()
 	fields = WildsFlowerFields.new(world_seed)
@@ -118,7 +111,7 @@ func tile_count() -> int:
 ## Os tufos dentro de area leem o estrago de ground (BlastGround que cobre area exatamente): afundam
 ## com a cratera, secam e somem no queimado e voltam quando ele sara.
 func lay_on_ground(area: Rect2, ground: BlastGround) -> void:
-	var material: ShaderMaterial = _material.duplicate()
+	var material: ShaderMaterial = _make_material()
 
 	material.set_shader_parameter(&"ground_by_position", true)
 	material.set_shader_parameter(
@@ -171,6 +164,22 @@ func cut_count() -> int:
 
 func material_of(coords: Vector2i) -> ShaderMaterial:
 	return _tiles[coords].material_override
+
+
+## Feito do zero: duplicate() lê a lista de parâmetros do shader, e isso espera a thread de desenho
+## acabar o quadro (a cratera da explosão abre um material destes).
+static func _make_material() -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+
+	material.shader = SHADER
+	material.set_shader_parameter(&"ground_from_textures", false)
+	material.set_shader_parameter(&"detailed_flowers", true)
+	material.set_shader_parameter(&"head_height", WildsGrassMesh.HEAD_HEIGHT)
+	material.set_shader_parameter(&"tile_size", TILE_SIZE)
+	material.set_shader_parameter(&"fade_from", GrassCover.FADE_FROM)
+	material.set_shader_parameter(&"fade_to", GrassCover.FADE_TO)
+
+	return material
 
 
 func _show_cuts() -> void:
