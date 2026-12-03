@@ -87,13 +87,13 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	WildsCraterWater.add(world_center, fitted * BlastGround.RIM_REACH)
 
 	if scar.draft != null and scar.draft.digs(fitted, depth):
-		_push(_on_placed.bind(scar, scar.ground.show_blast.bind(scar.draft)))
+		_show_draft(scar)
 		_conform_soon(scar)
 
 		return
 
 	scar.draft = null
-	_pass_keep_clear(scar)
+	scar.keep_clear(keep_clear_of, keep_clear_radius)
 
 	for slice in WildsScarArea.slices_for(scar, fitted * BlastGround.RIM_REACH):
 		_push(
@@ -116,7 +116,7 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 		return
 
 	scar.draft = null
-	_pass_keep_clear(scar)
+	scar.keep_clear(keep_clear_of, keep_clear_radius)
 
 	for slice in WildsScarArea.slices_for(scar, radius):
 		_push(_on_placed.bind(scar, scar.ground.scorch.bind(world_center, radius, amount, slice)))
@@ -149,7 +149,7 @@ func ignite(world_center: Vector3, radius: float) -> void:
 	if scar == null:
 		return
 
-	_pass_keep_clear(scar)
+	scar.keep_clear(keep_clear_of, keep_clear_radius)
 	_pending_fires += 1
 	_push(_light_fire.bind(scar, world_center, radius))
 
@@ -324,8 +324,8 @@ func _track_chunk_flora(scar: WildsScar, coords: Vector2i) -> void:
 
 	scar.track_flora(_views[coords])
 
-	# No chão ainda liso elas já estão na altura certa.
-	if scar.ground.is_damaged():
+	# No chão ainda liso elas já estão na altura certa; no da explosão prevista, o estouro as acerta.
+	if scar.ground.is_damaged() and scar.draft == null:
 		_push_conform(scar, coords)
 
 
@@ -394,6 +394,14 @@ func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
 	_report_if_fire_died()
 
 
+## A cratera já está cavada: aparece na hora do estouro, sem esperar as plantas na fila.
+func _show_draft(scar: WildsScar) -> void:
+	if _is_placed(scar):
+		scar.ground.show_blast(scar.draft)
+	else:
+		_push(_on_placed.bind(scar, scar.ground.show_blast.bind(scar.draft)))
+
+
 func _report_if_fire_died() -> void:
 	if burning_cell_count() == 0:
 		fire_died.emit()
@@ -437,13 +445,6 @@ func _is_fixed_ground_at(world_point: Vector3) -> bool:
 			return true
 
 	return false
-
-
-func _pass_keep_clear(scar: WildsScar) -> void:
-	scar.ground.keep_clear_of = keep_clear_of
-	scar.ground.keep_clear_radius = keep_clear_radius
-	scar.fire.keep_clear_of = keep_clear_of
-	scar.fire.keep_clear_radius = keep_clear_radius
 
 
 func _update_cutouts() -> void:

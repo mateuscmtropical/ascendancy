@@ -41,6 +41,8 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 ## Armadilhas que já custaram tempo
 - **Adiantou e não usou.** A previsão era jogada fora calada: comparação exata de `float` (usar `is_equal_approx`) e um raio da tempestade que tomava o lugar dela. Todo cálculo adiantado precisa de teste que prove que foi **usado**, e de um dono por quem lança.
 - **Rascunho com dado velho.** O que a thread usa muda enquanto ela trabalha: copiar na thread principal o que vem da cena, entrar na **mesma fila** do estrago (senão copia um buraco meio cavado), guardar a hora do último estrago e refazer quando ela muda. O teste compara o chão previsto com o não previsto, amostra por amostra, também com um raio caindo no meio.
+- **Rascunho pronto atrás da fila.** O que já está calculado aparece **direto no golpe**; se for para o fim da fila, espera o trabalho miúdo (na explosão cheia, 137 tarefas: a cratera aparecia segundos depois). E o que o golpe vai refazer (acertar as plantas) não se faz também ao abrir.
+- **Adiantar não é baratear.** Medir o pior segundo por função antes de adiantar mais: no da explosão, criar as peças é ~2 ms de um quadro de 24 ms (com o perfil ligado); o resto é a física e o desenho delas voando, que é o efeito.
 - **Nó fora da árvore não tem transformação global**: `to_local` e `global_position` devolvem zero com erro. Guardar o canto no mundo e contar a partir dele.
 - **Nó solto com a fila ainda apontando para ele.** Tarefa com argumento tipado já solto dá erro de script e custou cerca de 30 ms. Tirar da cena na hora e só soltar quando a fila esvaziar.
 - **Um lote único para o mundo todo** piorou: perde o corte por distância e o LOD. Lote por pedaço do mundo.

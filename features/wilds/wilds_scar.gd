@@ -124,6 +124,14 @@ static func quietest_of(scars: Array[WildsScar], opened: WildsScar) -> WildsScar
 	return quietest
 
 
+## O queimado e o fogo não chegam a radius de caster.
+func keep_clear(caster: Node3D, radius: float) -> void:
+	ground.keep_clear_of = caster
+	ground.keep_clear_radius = radius
+	fire.keep_clear_of = caster
+	fire.keep_clear_radius = radius
+
+
 ## Não aparece nem pega fogo na pegada das cenas fixas da clareira (WildsTownEdge).
 func stay_out_of(clearing: WildsClearing) -> void:
 	town = clearing

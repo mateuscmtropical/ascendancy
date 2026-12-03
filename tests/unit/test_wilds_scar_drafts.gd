@@ -36,6 +36,23 @@ func test_a_foreseen_blast_digs_the_same_ground() -> void:
 	_assert_same_ground(foreseen, plain)
 
 
+func test_the_foreseen_crater_shows_at_the_blast_without_waiting_for_the_queue() -> void:
+	_small_blast(Vector3(14.0, 0.0, 6.0))
+	_foresee()
+	_scars.prepare_blast(_spawn, FIREBALL)
+	# Só a primeira tarefa: o chão entra na cena, e as plantas dele ainda estão na fila.
+	_scars._jobs._release()
+	_scars._jobs.run(0)
+	_scars.keep_clear_of = _caster
+	_scars.keep_clear_radius = ExplosionSpell.CASTER_SAFE_RADIUS
+	_scars.dig_crater(
+		_spawn, FIREBALL * ExplosionSpell.CRATER_SHARE, FIREBALL * ExplosionSpell.CRATER_DEPTH_SHARE
+	)
+
+	assert_false(_scars._jobs.is_empty())
+	assert_lt(_scars.height_at(_spawn), _streamer.height_at(_spawn.x, _spawn.z) - 1.0)
+
+
 func test_the_foreseen_blast_joins_an_older_crater() -> void:
 	var older: Callable = _small_blast.bind(Vector3(14.0, 0.0, 6.0))
 	var foreseen: Array = _ground_after(_call_both.bind(older, _foresee), Callable())
