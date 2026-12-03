@@ -44,6 +44,7 @@ var _player: PlayerController
 var _aim: Vector3 = Vector3.INF
 var _timeline: PackedInt32Array = []
 var _frame_notes: PackedStringArray = []
+var _alternatives: BenchAlternatives
 
 
 func _ready() -> void:
@@ -109,6 +110,8 @@ func _run_play() -> void:
 	if _arguments.has("--toggle"):
 		await _measure_toggles(heading, viewport_rid)
 		return
+
+	_hold_toggles()
 
 	await _measure(heading, viewport_rid)
 
@@ -339,8 +342,27 @@ func _count_in_timeline(second: int) -> void:
 	_timeline[second] += 1
 
 
-func _measure_toggles(heading: float, viewport_rid: RID) -> void:
+## [--hold=<nome>,...]: essas opções ficam com o custo tirado a medida inteira (com --passes, diz
+## em que passe o custo estava).
+func _hold_toggles() -> void:
+	var toggles: BenchToggles = _all_toggles()
+
+	for toggle_name in _arguments.get("--hold", "").split(",", false):
+		toggles.by_name[toggle_name].call(true)
+
+
+## As opções de BenchToggles mais as de BenchAlternatives (que fica viva enquanto são usadas).
+func _all_toggles() -> BenchToggles:
 	var toggles: BenchToggles = BenchToggles.new(_hub)
+
+	_alternatives = BenchAlternatives.new(_hub, toggles)
+	toggles.by_name.merge(_alternatives.by_name)
+
+	return toggles
+
+
+func _measure_toggles(heading: float, viewport_rid: RID) -> void:
+	var toggles: BenchToggles = _all_toggles()
 
 	for toggle_name in _arguments["--toggle"].split(",", false):
 		await _measure_toggle(toggle_name, toggles.by_name[toggle_name], heading, viewport_rid)
