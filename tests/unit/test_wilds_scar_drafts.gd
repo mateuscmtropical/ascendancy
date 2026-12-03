@@ -122,6 +122,30 @@ func test_a_group_changed_after_the_count_is_settled_plant_by_plant() -> void:
 	_assert_same_ground(foreseen, plain)
 
 
+## A colisão afunda um pedaço por quadro, e as plantas de cada um só eram entregues depois de todos:
+## o estouro, 0,4 s depois de soltar, pegava pedaços ainda sem conta, que iam planta por planta.
+func test_the_plants_are_handed_over_before_the_collision_sinks() -> void:
+	var chunk: WildsChunk = _streamer.chunk_at(_spawn.x, _spawn.z)
+	var before: PackedFloat32Array = chunk.collision_heights.duplicate()
+	var scar: WildsScar
+	var under: Array[Vector2i]
+
+	_foresee()
+	_scars.prepare_blast(_spawn, FIREBALL)
+	scar = _scars._scars[0]
+	under = _scars._chunks_under(scar.rect)
+	_scars._jobs._release()
+
+	# O chão entra na cena e, logo atrás, as plantas de cada pedaço.
+	for job in under.size() + 1:
+		_scars._jobs.run(0)
+
+	assert_gt(under.size(), 1)
+	assert_eq(under.map(scar.flora_of).count(null), 0, "todas as plantas já estão com a thread")
+	assert_eq(chunk.collision_heights, before, "e a colisão ainda espera a vez")
+	_scars.flush_jobs()
+
+
 ## Sem ninguém mexer nos grupos entre a conta e o estouro, nada fica para pôr planta por planta.
 func test_untouched_groups_are_swapped_whole() -> void:
 	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
