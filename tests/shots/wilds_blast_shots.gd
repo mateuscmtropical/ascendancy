@@ -393,7 +393,7 @@ func _place_camera(index: int) -> void:
 		if not _ring_spot.is_finite():
 			_ring_spot = _densest_ring_spot()
 		var out: Vector3 = (_ring_spot - _target).normalized()
-		_camera.global_position = _ring_spot + out.cross(Vector3.UP) * 55.0 + Vector3.UP * 22.0
+		_camera.global_position = _ring_spot + out.cross(Vector3.UP) * 35.0 + out * 25.0 + Vector3.UP * 38.0
 		_camera.far = player_camera.far
 		_camera.look_at(_ring_spot)
 		_camera.make_current()
@@ -414,6 +414,8 @@ func _densest_ring_spot() -> Vector3:
 	var feet: Array[Vector3] = []
 	var best: Vector3 = _target
 	var most: int = -1
+	var ring: Vector2 = Vector2(1.3, 1.6) * ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
+	print("SHOT ring ", ring)
 	for view in _wilds.streamer.views_in(Rect2(_target.x - 260.0, _target.z - 260.0, 520.0, 520.0)):
 		for key: int in view.chunk.flora:
 			if WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) != WildsFloraBreaker.Sort.TREE:
@@ -423,7 +425,7 @@ func _densest_ring_spot() -> Vector3:
 				feet.append(view.chunk.origin() + WildsChunkContent.read_transform(buffer, index * 12).origin)
 	for foot in feet:
 		var distance: float = Vector2(foot.x - _target.x, foot.z - _target.z).length()
-		if distance < 160.0 or distance > 230.0:
+		if distance < ring.x or distance > ring.y:
 			continue
 		var near: int = feet.filter(func(other: Vector3) -> bool: return other.distance_to(foot) < 25.0).size()
 		if near > most:
