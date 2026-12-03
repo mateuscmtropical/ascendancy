@@ -14,12 +14,25 @@ G=tools/Godot_v4.7.2-stable_win64_console.exe (sempre a versão _console para ve
 - Sempre passar a cena explícita na linha de comando.
 - Usar `timeout` em toda execução.
 - Modelo refeito no Blender em que só o `.bin` mudou (UV, normal) NÃO reimporta: o Godot compara o `.gltf`. Apagar `.godot/imported/<modelo>.gltf-*` antes do `--import`, senão foto e teste mostram o modelo velho.
+- `class_name`, shader ou arquivo novo só existe para o Godot depois de um `--import`: sem ele o teste falha com "tipo não encontrado". Commitar junto o `.uid` que nasce.
+- O `--import` costuma mexer em `.import` de música: `git checkout -q -- art/audio/music` antes do commit (menos se a mudança for sua ou do usuário).
+- Não editar a worktree enquanto um Godot (teste, print, bench) roda nela: ele lê metade do arquivo velho e metade do novo.
+
+## Trabalhar em outra worktree
+`git worktree add <pasta> -b <ramo> origin/main`, junction `tools` → `tools` do checkout principal, `--import` uma vez. Uma worktree por entrega, uma só para bench (descartável).
+Para apagar: **primeiro** desfazer a junction (`[System.IO.Directory]::Delete("<pasta>/tools", $false)` no PowerShell), **depois** `git worktree remove`. Na ordem inversa apaga-se o `tools` de verdade.
 
 ## Testes de lógica (sem janela nenhuma)
 ```
 timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 ```
 `--headless` = renderer dummy: não gera imagem. Serve para rede, seed, combate, NPC.
+- Um arquivo só: somar `-gselect=test_x.gd`. A suíte inteira passa de 4 min: segundo plano.
+- O GUT **pula calado** o arquivo de teste que não compila. `tests/unit/test_every_test_loads.gd` reprova nesse caso; rodando um arquivo só, conferir que a contagem de testes não veio zerada.
+- "Passou" não basta: procurar também `SCRIPT ERROR` na saída.
+
+## Magia no mundo aberto
+`tests/shots/wilds_blast_shots.tscn` lança a magia de verdade do jogador e tira vários prints numa rodada: `--spell=1,8 --shot-times=2,5,9 --view=player,side,far` (argumentos no começo de `tests/shots/wilds_blast_shots.gd`). O mundo é sorteado por `--seed`; para comparar duas versões, usar a mesma semente e os mesmos instantes.
 
 ## Prints (precisa de render real)
 Sempre por `tools_src/shot.sh <cena.tscn> <saida.png> [NomeDaCamera3D]` (a cena precisa do nó `tests/shots/shot_capture.gd`). O script:
