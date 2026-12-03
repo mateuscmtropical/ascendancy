@@ -99,6 +99,13 @@ static func blast_radius_of(energy: float) -> float:
 	return lerpf(WEAK_RADIUS, STRONG_RADIUS, strength_of(energy))
 
 
+## Segundos do estouro dessa energia até o vento dele chegar a distance metros.
+static func wind_arrival_for(energy: float, distance: float) -> float:
+	var strength: float = strength_of(energy)
+
+	return BlastWind.arrival_for(distance, _wind_reach(strength), _wind_seconds(strength))
+
+
 ## Pilha de círculos crescendo e se desenhando por seconds, com faíscas convergindo para o centro.
 ## Cheios, ficam acesos esperando o disparo (ou cancel) pelo tempo que for.
 func play_charge(seconds: float) -> void:
@@ -180,8 +187,8 @@ func play_blast(energy: float) -> void:
 	add_child(
 		BlastWind.new(
 			global_position,
-			MushroomCloud.fireball_radius_for(strength) * MushroomCloud.SHOCK_REACH,
-			MushroomCloud.SHOCK_SECONDS * MushroomCloud.pace_for(strength),
+			_wind_reach(strength),
+			_wind_seconds(strength),
 			lerpf(WEAK_WIND, 1.0, strength)
 		)
 	)
@@ -344,3 +351,11 @@ func cancel() -> void:
 	_charge_sparks.emitting = false
 	tween.tween_method(_set_charge_fade, 1.0, 0.0, CHARGE_FADE_SECONDS)
 	tween.tween_callback(queue_free)
+
+
+static func _wind_reach(strength: float) -> float:
+	return MushroomCloud.fireball_radius_for(strength) * MushroomCloud.SHOCK_REACH
+
+
+static func _wind_seconds(strength: float) -> float:
+	return MushroomCloud.SHOCK_SECONDS * MushroomCloud.pace_for(strength)

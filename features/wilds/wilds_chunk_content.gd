@@ -126,8 +126,7 @@ var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
-## Grupos com alguma árvore caindo agora.
-var _falling_by_group: Dictionary[MultiMeshInstance3D, WildsFallingGroup] = {}
+var _falling: WildsFallingPieces = WildsFallingPieces.new()
 ## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram).
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
 var _removed_obstacles: Array[Vector3] = []
@@ -289,29 +288,24 @@ func base_transform(key: int, index: int) -> Transform3D:
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	write_transform(_live_by_group[group], index * FLOATS, placed)
+	_falling.place(group, index, placed)
 	_mark_dirty(group)
 
 
 ## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.
 func drop(plant: Vector2i, path: Vector4) -> void:
 	for group: MultiMeshInstance3D in groups_of(plant.x):
-		if not _falling_by_group.has(group):
-			_falling_by_group[group] = WildsFallingGroup.new(group, WildsFlora.kind_of(plant.x))
-
-		_falling_by_group[group].drop(plant.y, path)
+		_falling.drop(group, WildsFlora.kind_of(plant.x), plant.y, path, _live_by_group[group])
 		_mark_dirty(group)
 
 
 ## Todas as que caíam já deitaram.
 func finish_falls() -> void:
-	for group in _falling_by_group:
-		_falling_by_group[group].finish(_live_by_group[group])
-
-	_falling_by_group.clear()
+	_falling.finish(_live_by_group)
 
 
 func is_falling() -> bool:
-	return not _falling_by_group.is_empty()
+	return not _falling.is_empty()
 
 
 ## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
@@ -341,25 +335,21 @@ func set_base(key: int, index: int, placed: Transform3D, shift: float = 0.0) -> 
 
 	for group: MultiMeshInstance3D in groups_of(key):
 		place(group, index, drawn)
-
-		if _falling_by_group.has(group):
-			_falling_by_group[group].land(index)
+		_falling.land(group, index)
 
 
-## Tira de verdade as plantas de group de uma vez (a relva de uma explosão são milhares). A tirada
-## tem a transformação toda zero.
-func take_out(group: WildsSweptGroup) -> void:
-	_remember_whole(group.key)
-	_chunk.flora[group.key] = group.taken_from(_chunk.flora[group.key])
+## Muda de verdade e de uma vez as plantas que um golpe leva (numa explosão são milhares) e, com
+## lays, também as que ele deita. A que some tem a transformação toda zero.
+func take_out(swept: WildsSweptGroup, lays: bool) -> void:
+	_remember_whole(swept.key)
+	_chunk.flora[swept.key] = swept.changed_from(_chunk.flora[swept.key], lays)
 
-	for piece: MultiMeshInstance3D in groups_of(group.key):
-		_live_by_group[piece] = group.taken_from(_live_by_group[piece])
+	for piece: MultiMeshInstance3D in groups_of(swept.key):
+		_live_by_group[piece] = swept.changed_from(_live_by_group[piece], lays)
+		_falling.follow(piece, swept, _live_by_group[piece], lays)
 		_mark_dirty(piece)
 
-		if _falling_by_group.has(piece):
-			Array(group.gone).map(_falling_by_group[piece].land)
-
-	for post in group.posts:
+	for post in swept.gone_posts + (swept.laid_posts if lays else PackedVector2Array()):
 		remove_obstacle_at(post)
 
 
@@ -458,16 +448,16 @@ func _add_shadow_only(
 
 ## Grupo com árvore caindo só troca quando ela termina.
 func _show_mesh(group: MultiMeshInstance3D, mesh: Mesh) -> void:
-	if _falling_by_group.has(group):
-		_falling_by_group[group].standing_mesh = mesh
+	if _falling.has(group):
+		_falling.stand_as(group, mesh)
 	else:
 		WildsThinCrown.swap(group.multimesh, mesh, _live_by_group[group])
 
 
 func _upload_dirty_groups() -> void:
 	for group in _dirty_groups:
-		if _falling_by_group.has(group):
-			_falling_by_group[group].upload(_live_by_group[group])
+		if _falling.has(group):
+			_falling.upload(group)
 		else:
 			group.multimesh.buffer = _live_by_group[group]
 

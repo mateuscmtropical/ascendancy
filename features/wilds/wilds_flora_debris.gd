@@ -9,6 +9,8 @@ const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
 const FRUIT_SPREAD: float = 1.6
 ## Fuligem do que o fogo lança (inteira, a copa vira uma mancha preta).
 const THROWN_SCORCH: float = 0.5
+## O topo cortado da moita: o modelo achatado assim, posto no alto dela.
+const SHRUB_TOP_SCALE: Vector3 = Vector3(1.0, 0.55, 1.0)
 ## Giro (rad/s) com que o que quebrou tomba.
 const TOPPLE_SPIN: float = 1.6
 ## Árvores queimadas que seguem em chamas ao mesmo tempo e por quanto tempo (s, mínimo e máximo).
@@ -36,6 +38,21 @@ func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) 
 		piece.scorch(1.0)
 
 	keep_burning(piece, placed, kind, hit)
+
+
+## No corte o topo da moita voa (o resto fica amassado): o modelo achatado, na altura do corte.
+func cut_top_off(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
+	var height: float = height_of(kind, placed)
+	var top: Transform3D = Transform3D(
+		placed.basis * Basis.from_scale(SHRUB_TOP_SCALE),
+		placed.origin + Vector3.UP * height * (1.0 - SHRUB_TOP_SCALE.y)
+	)
+
+	if not hit.impact.is_cut():
+		return
+
+	throw(WildsFloraBreaker.whole(kind), top, kind, hit)
+	drop_fruit(placed, kind, hit)
 
 
 ## O que o corte soltou da árvore escorrega da metade que ficou em pé.

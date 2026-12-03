@@ -21,6 +21,10 @@ var impact: Impact
 var fire_reach: float
 ## Raio da bola de fogo da magia de explosão, que tem anéis (BlastZones); 0 nos outros golpes.
 var blast_radius: float = 0.0
+## (x, z) -> altura do chão do mundo como nasceu (NAN onde não há), para quem conta numa thread.
+var ground: Callable
+## Quando o golpe caiu (Time.get_ticks_msec); a conta pode vir antes dele.
+var struck_msec: int = 0
 
 ## O que está em pé e, depois de tudo isso, o miúdo de chão (dezenas de milhares numa explosão).
 var _jobs_by_ring: Dictionary[int, Array] = {}
@@ -92,6 +96,17 @@ func fells(point: Vector3) -> bool:
 
 func is_beyond_fire(point: Vector3) -> bool:
 	return has_zones() and _zone_at(point) > BlastZones.Zone.BURN
+
+
+## O golpe amassa a moita em placed (do mundo)?
+func flattens(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+	return (
+		fells(placed.origin)
+		or (
+			energy_on(placed, WildsFloraDebris.height_of(kind, placed))
+			> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.SHRUB]
+		)
+	)
 
 
 ## Para longe do centro, com um desvio próprio de cada árvore.

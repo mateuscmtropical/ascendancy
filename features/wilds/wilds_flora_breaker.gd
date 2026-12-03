@@ -18,6 +18,7 @@ const BARK_NAMES: PackedStringArray = ["Bark", "Trunk"]
 const CROWN_HULL_SHARE: float = 0.3
 const CROWN_HULL_HEIGHT: float = 0.65
 const HULL_SIDES: int = 6
+const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 const FRUIT_NAME: String = "Fruit"
 const FRUIT_RADIUS: float = 0.12
 const SORT_BY_KIND: Dictionary[WildsFlora.Kind, Sort] = {
@@ -218,6 +219,11 @@ static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> C
 	hull.points = points
 
 	return hull
+
+
+## A moita em placed depois de amassada: deitada e espalhada.
+static func flattened(placed: Transform3D) -> Transform3D:
+	return Transform3D(placed.basis * Basis.from_scale(FLAT_SCALE), placed.origin)
 
 
 ## Da árvore em placed, em metros: x grossura (raio) do tronco, y raio da copa, z altura.

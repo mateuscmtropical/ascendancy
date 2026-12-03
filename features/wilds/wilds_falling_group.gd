@@ -9,6 +9,8 @@ const FOLIAGE_SHADER: Shader = preload("res://art/shaders/foliage_canopy_falling
 const BARK_SHADER: Shader = preload("res://art/shaders/tree_bark_falling.gdshader")
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const FALL_FLOATS: int = 4
+## Transformação e queda de uma instância, juntas, como o MultiMesh as recebe.
+const STRIDE: int = FLOATS + FALL_FLOATS
 
 static var _falling_by_mesh: Dictionary[Mesh, Mesh] = {}
 
@@ -16,17 +18,45 @@ static var _falling_by_mesh: Dictionary[Mesh, Mesh] = {}
 var standing_mesh: Mesh
 
 var _group: MultiMeshInstance3D
-## A queda de cada instância (ver fallen_matrix no shader); zero na que não cai.
-var _falls: PackedFloat32Array = []
+## Cada instância e a queda dela (ver fallen_matrix no shader); queda zero na que não cai.
+var _buffer: PackedFloat32Array
 
 
-func _init(group: MultiMeshInstance3D, kind: WildsFlora.Kind) -> void:
+## buffer: as instâncias do grupo como interleaved as junta.
+func _init(group: MultiMeshInstance3D, kind: WildsFlora.Kind, buffer: PackedFloat32Array) -> void:
 	_group = group
+	_buffer = buffer
 	standing_mesh = group.multimesh.mesh
-	_falls.resize(group.multimesh.instance_count * FALL_FLOATS)
 	_reshape(falling_mesh(standing_mesh, kind), true)
 	# A árvore em pé fica fora da caixa dela deitada.
 	group.extra_cull_margin = standing_mesh.get_aabb().size.length() * 2.0
+
+
+## As transformações de um grupo com a queda (falls: índice -> queda) de cada uma no meio.
+@warning_ignore("integer_division")
+static func interleaved(
+	transforms: PackedFloat32Array, falls: Dictionary[int, Vector4] = {}
+) -> PackedFloat32Array:
+	var still: PackedFloat32Array = PackedFloat32Array()
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+
+	still.resize(FALL_FLOATS)
+
+	for index in transforms.size() / FLOATS:
+		buffer.append_array(transforms.slice(index * FLOATS, (index + 1) * FLOATS))
+		buffer.append_array(still)
+
+	return delayed(buffer, falls)
+
+
+## buffer (de interleaved) com as quedas de agora.
+static func delayed(
+	buffer: PackedFloat32Array, falls: Dictionary[int, Vector4]
+) -> PackedFloat32Array:
+	for index in falls:
+		_write_fall(buffer, index, falls[index])
+
+	return buffer
 
 
 ## A malha da árvore com os materiais na versão que cai.
@@ -85,26 +115,32 @@ static func falling_material(standing: Material) -> ShaderMaterial:
 
 ## A instância index cai como fall diz (ver fallen_matrix no shader).
 func drop(index: int, fall: Vector4) -> void:
-	for axis in FALL_FLOATS:
-		_falls[index * FALL_FLOATS + axis] = fall[axis]
+	_write_fall(_buffer, index, fall)
 
 
-func land(index: int) -> void:
-	drop(index, Vector4.ZERO)
+## A queda da instância index agora (zero na que não cai).
+func fall_of(index: int) -> Vector4:
+	var offset: int = index * STRIDE + FLOATS
+
+	return Vector4(_buffer[offset], _buffer[offset + 1], _buffer[offset + 2], _buffer[offset + 3])
 
 
-## Manda para a placa as transformações do grupo (sem a queda, como WildsChunkContent as guarda).
-func upload(transforms: PackedFloat32Array) -> void:
-	var buffer: PackedFloat32Array = PackedFloat32Array()
+func place(index: int, placed: Transform3D) -> void:
+	WildsChunkContent.write_transform(_buffer, index * STRIDE, placed)
 
-	for index in _group.multimesh.instance_count:
-		var offset: int = index * FLOATS
-		var fall_offset: int = index * FALL_FLOATS
 
-		buffer.append_array(transforms.slice(offset, offset + FLOATS))
-		buffer.append_array(_falls.slice(fall_offset, fall_offset + FALL_FLOATS))
+## As instâncias de indices mudaram para o que está em transforms, caindo como falls diz ou paradas.
+func change(
+	indices: PackedInt32Array, falls: Dictionary[int, Vector4], transforms: PackedFloat32Array
+) -> void:
+	for index in indices:
+		place(index, WildsChunkContent.read_transform(transforms, index * FLOATS))
+		drop(index, falls.get(index, Vector4.ZERO))
 
-	_group.multimesh.buffer = buffer
+
+## Manda o grupo para a placa.
+func upload() -> void:
+	_group.multimesh.buffer = _buffer
 
 
 ## Ninguém mais cai: o grupo volta a ser como antes da queda.
@@ -112,6 +148,13 @@ func finish(transforms: PackedFloat32Array) -> void:
 	_reshape(standing_mesh, false)
 	_group.extra_cull_margin = 0.0
 	_group.multimesh.buffer = transforms
+
+
+static func _write_fall(buffer: PackedFloat32Array, index: int, fall: Vector4) -> void:
+	var offset: int = index * STRIDE + FLOATS
+
+	for axis in FALL_FLOATS:
+		buffer[offset + axis] = fall[axis]
 
 
 func _reshape(mesh: Mesh, has_falls: bool) -> void:

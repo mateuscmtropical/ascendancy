@@ -4,7 +4,6 @@ extends GutTest
 
 const KIND: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_ROUND
 const PLANT: Vector2i = Vector2i(KIND, 0)
-const HEIGHT: float = 8.0
 const LONG_ENOUGH: float = 10.0
 const FALL_INCLUDE: String = "res://art/shaders/tree_fall.gdshaderinc"
 
@@ -142,12 +141,12 @@ func _check_material(standing: Material) -> void:
 
 func _fell() -> void:
 	_content.set_base(KIND, 0, _lying)
-	_falls.start(_content, PLANT, _standing, _lying, HEIGHT)
+	_falls.start(_content, PLANT, _standing, _lying)
 
 
 ## Quanto a árvore leva para cair (0 na que não cai).
 func _fall_seconds(group: MultiMeshInstance3D) -> float:
-	return _content._falling_by_group[group]._falls[3]
+	return _content._falling.fall_of(group, 0).w
 
 
 func _drawn() -> Transform3D:

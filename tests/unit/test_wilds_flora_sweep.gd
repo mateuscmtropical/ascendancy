@@ -43,6 +43,45 @@ func test_a_foreseen_blast_does_exactly_what_an_unforeseen_one_does() -> void:
 	assert_eq(_world(), unforeseen)
 
 
+## A troca em bloco feita na thread e a conta planta por planta (de quando alguém mexeu no grupo
+## depois) têm de dar o mesmo mundo.
+func test_the_finished_result_equals_breaking_plant_by_plant() -> void:
+	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
+	var swept: Dictionary
+
+	_breakables.take_world_impact(impact, _spell)
+	_breakables.flush_jobs()
+	swept = _world()
+	assert_gt(_count_damage(WildsBreakables.Damage.FELLED), 5, "árvores tombadas")
+	assert_gt(_count_damage(WildsBreakables.Damage.FLAT), 5, "moitas amassadas")
+
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+	_breakables.take_world_impact(impact, _spell)
+	_make_stale(_breakables._jobs)
+	_breakables.flush_jobs()
+
+	assert_eq(_world(), swept)
+
+
+func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
+	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
+	var starts: Array[Vector2] = []
+
+	_breakables.take_world_impact(impact, _spell)
+	_breakables.flush_jobs()
+
+	for view in _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4)):
+		starts.append_array(_fall_starts(view, impact.origin))
+
+	starts.sort()
+	assert_gt(starts.size(), 5)
+	assert_gt(starts[-1].y - starts[0].y, 0.05, "a de longe cai depois")
+
+	for index in range(1, starts.size()):
+		assert_gte(starts[index].y, starts[index - 1].y - 0.001, "na ordem da distância")
+
+
 func test_the_blast_uses_the_sweep_that_foresaw_it() -> void:
 	var sweep: WildsFloraSweep
 
@@ -170,6 +209,48 @@ func _charge_to(seconds: float) -> void:
 		_spell.charge_seconds += step
 		_spell._effect.global_position = _spell.aim_point()
 		_spell._foresee(step)
+
+
+## As contas prontas deixam de valer, como se alguém tivesse mexido nos grupos depois delas.
+func _make_stale(jobs: FrameJobs) -> void:
+	while jobs.is_held():
+		OS.delay_msec(1)
+
+	jobs.run(0)
+
+	for job in jobs._jobs.slice(jobs._next):
+		if job.get_method() == &"_sweep_away":
+			(job.get_bound_arguments()[0] as WildsSweptGroup).before = PackedFloat32Array([0.0])
+
+
+func _count_damage(damage: WildsBreakables.Damage) -> int:
+	var count: int = 0
+
+	for coords in _breakables._damage_by_chunk:
+		count += _breakables.damage_of(coords).values().count(damage)
+
+	return count
+
+
+## (distância do estouro, instante em que começa a cair) de cada árvore tombada do pedaço.
+func _fall_starts(view: WildsChunkView, center: Vector3) -> Array[Vector2]:
+	var starts: Array[Vector2] = []
+	var damage: Dictionary = _breakables.damage_of(view.chunk.coords)
+
+	for plant: Vector2i in damage:
+		var piece: MultiMeshInstance3D = view.content().groups_of(plant.x)[0]
+		var foot: Vector3 = view.chunk.origin()
+
+		if damage[plant] != WildsBreakables.Damage.FELLED:
+			continue
+
+		foot += view.content().base_transform(plant.x, plant.y).origin
+		foot.y = center.y
+		starts.append(
+			Vector2(foot.distance_to(center), view.content()._falling.fall_of(piece, plant.y).z)
+		)
+
+	return starts
 
 
 func _sweeps() -> Array:

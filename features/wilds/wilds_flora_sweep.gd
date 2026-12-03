@@ -14,30 +14,35 @@ var task: int
 
 var _contents: Array[WildsChunkContent]
 var _flora: Array[Dictionary] = []
+var _damages: Array[Dictionary] = []
 var _corners: PackedVector3Array = PackedVector3Array()
 var _reach: float
 var _on_breaking: Callable
-var _on_gone: Callable
+var _on_swept: Callable
 var _is_cancelled: bool = false
 
 
-## on_breaking(content, chave, índice, hit): uma planta que quebra; on_gone(WildsSweptGroup): as que
-## somem de uma vez.
+## damages: o estrago que cada um de contents já tem. on_breaking(content, chave, índice, hit): uma
+## planta que quebra; on_swept(WildsSweptGroup, hit): as que somem ou deitam de uma vez.
 func _init(
 	strike: WildsFloraHit,
 	contents: Array[WildsChunkContent],
+	damages: Array[Dictionary],
 	on_breaking: Callable,
-	on_gone: Callable
+	on_swept: Callable
 ) -> void:
 	hit = strike
 	_contents = contents
 	_reach = hit.standing_reach()
 	_on_breaking = on_breaking
-	_on_gone = on_gone
+	_on_swept = on_swept
 
 	for content in contents:
 		_flora.append(content.chunk().flora.duplicate(true))
 		_corners.append(content.chunk().origin())
+
+	for damage in damages:
+		_damages.append(damage.duplicate())
 
 	task = WorkerThreadPool.add_task(_run)
 
@@ -71,7 +76,11 @@ func _sweep_chunk(index: int) -> void:
 			return
 
 		if _cell_is_near(key, Vector2(corner.x, corner.z), low_area):
-			_sweep_group(WildsSweptGroup.new(_contents[index], corner, key, _flora[index][key]))
+			_sweep_group(
+				WildsSweptGroup.new(
+					_contents[index], corner, key, _flora[index][key], _damages[index]
+				)
+			)
 
 
 func _sweep_group(group: WildsSweptGroup) -> void:
@@ -83,13 +92,13 @@ func _sweep_group(group: WildsSweptGroup) -> void:
 	for index in breaking:
 		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
 
-	if group.gone.is_empty():
+	if group.is_empty():
 		return
 
 	if is_low:
-		hit.add_low_job(group.first_ring, _on_gone.bind(group))
+		hit.add_low_job(group.first_ring, _on_swept.bind(group, hit))
 	else:
-		hit.add_job(group.first_ring, _on_gone.bind(group))
+		hit.add_job(group.first_ring, _on_swept.bind(group, hit))
 
 
 ## Miúdo de chão vem em células de 16 m: só as que o alcance encosta.

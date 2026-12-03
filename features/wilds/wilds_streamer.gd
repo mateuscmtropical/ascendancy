@@ -160,6 +160,23 @@ func height_at(x: float, z: float) -> float:
 	return view.chunk.height_at(x, z) if view else NAN
 
 
+## (x, z) -> altura do chão pelos pedaços que encostam em area agora (NAN fora deles): pode ser
+## chamada de uma thread, mesmo depois de eles saírem.
+func ground_of(area: Rect2) -> Callable:
+	var chunks: Dictionary[Vector2i, WildsChunk] = {}
+
+	for view in views_in(area):
+		chunks[view.chunk.coords] = view.chunk
+
+	return _height_in.bind(chunks)
+
+
+static func _height_in(x: float, z: float, chunks: Dictionary[Vector2i, WildsChunk]) -> float:
+	var chunk: WildsChunk = chunks.get(WildsChunk.coords_of(x, z))
+
+	return chunk.height_at(x, z) if chunk else NAN
+
+
 ## Refaz a fila do que falta carregar (o mais perto primeiro), solta o que ficou longe e acerta
 ## quem tem colisão.
 func _plan_around(center: Vector2i) -> void:
