@@ -269,6 +269,7 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
 	_print_worst_frames(frame_samples)
 	print("BENCH play timeline ", _timeline)
+	_print_slow_seconds(frame_samples)
 	_print_seconds(gpu_samples, "gpu")
 	_print_seconds(cpu_samples, "draw_cpu")
 	_print_wreckage()
@@ -481,6 +482,22 @@ func _print_seconds(gpu_samples: PackedFloat64Array, label: String) -> void:
 		first += frames
 
 	print("BENCH play timeline_%s_ms [%s]" % [label, ", ".join(medians)])
+
+
+## Quadro a quadro (ms) dos segundos abaixo de 85 fps, fora os três primeiros: peso constante ou
+## poucos quadros travados.
+func _print_slow_seconds(frame_samples: PackedFloat64Array) -> void:
+	var first: int = 0
+
+	for second in _timeline.size() - 1:
+		var last: int = first + _timeline[second]
+
+		if second > 2 and _timeline[second] < 85:
+			var frames: Array = Array(frame_samples.slice(first, last))
+
+			print("BENCH frames second=%d %s" % [second, " ".join(frames.map(func(ms: float) -> String: return "%.0f" % ms))])
+
+		first = last
 
 
 func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:
