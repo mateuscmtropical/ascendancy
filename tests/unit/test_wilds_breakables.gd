@@ -76,7 +76,7 @@ func test_a_burning_cell_only_looks_at_the_plants_beside_it() -> void:
 	var view: WildsChunkView = plant["view"]
 	var spot: Vector3 = _spot(plant)
 	var area: Rect2 = Rect2(spot.x, spot.z, 0.0, 0.0).grow(WildsBreakables.SPREAD_BURN_REACH)
-	var index: WildsFloraIndex = WildsFloraIndex.new(view.chunk)
+	var index: WildsFloraIndex = WildsFloraIndex.new(view.chunk.flora, view.chunk.origin())
 	var beside: Array[Vector2i] = index.plants_near(area)
 	var everywhere: Array[Vector2i] = index.plants_near(view.chunk.area())
 

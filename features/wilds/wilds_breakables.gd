@@ -207,8 +207,8 @@ func damage_of(coords: Vector2i) -> Dictionary:
 
 
 func _break_outward(sweep: WildsFloraSweep) -> void:
-	for job in sweep.hit.jobs_outward():
-		_jobs.push(job)
+	_index_by_chunk.merge(sweep.indexes)
+	sweep.hit.jobs_outward().map(_jobs.push)
 
 
 ## As plantas do pedaço encostadas numa célula de fogo que acendeu (as vizinhas dela alcançam as
@@ -229,7 +229,7 @@ func _burn_plants(view: WildsChunkView, hit: WildsFloraHit) -> void:
 
 func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
 	if not _index_by_chunk.has(chunk.coords):
-		_index_by_chunk[chunk.coords] = WildsFloraIndex.new(chunk)
+		_index_by_chunk[chunk.coords] = WildsFloraIndex.new(chunk.flora, chunk.origin())
 
 	return _index_by_chunk[chunk.coords]
 

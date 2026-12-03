@@ -7,6 +7,8 @@ extends RefCounted
 
 const BIN_SIZE: float = 4.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+const BASIS_Y: int = 4
+const HIDDEN: PackedFloat32Array = [0.0, 0.0, 0.0]
 const ORIGIN_X: int = 3
 const ORIGIN_Z: int = 11
 
@@ -16,11 +18,10 @@ var _bins: Dictionary[Vector2i, Array] = {}
 var _spots: Dictionary[Vector2i, PackedVector2Array] = {}
 
 
-func _init(chunk: WildsChunk) -> void:
-	var corner: Vector2 = Vector2(chunk.origin().x, chunk.origin().z)
-
-	for key: int in chunk.flora:
-		_add_group(key, chunk.flora[key], corner)
+## flora: as plantas (WildsChunk.flora) de um pedaço com o canto em origin. Pode vir de uma thread.
+func _init(flora: Dictionary, origin: Vector3) -> void:
+	for key: int in flora:
+		_add_group(key, flora[key], Vector2(origin.x, origin.z))
 
 
 ## Plantas das caixas que area (metros do mundo) encosta: todas as que estão nela e umas vizinhas.
@@ -76,6 +77,10 @@ func _add_group(key: int, buffer: PackedFloat32Array, corner: Vector2) -> void:
 		var offset: int = index * FLOATS
 		var spot: Vector2 = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
 		var bin: Vector2i = _bin_of(spot)
+
+		# Escondida (WildsChunkContent.NOTHING): não há o que achar.
+		if buffer.slice(offset + BASIS_Y, offset + BASIS_Y + 3) == HIDDEN:
+			continue
 
 		if not _bins.has(bin):
 			_bins[bin] = []

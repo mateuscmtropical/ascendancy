@@ -292,6 +292,17 @@ func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	_mark_dirty(group)
 
 
+## Troca de uma vez o desenho de group, de was para now; false se já não é was ou tem árvore caindo.
+func swap(group: MultiMeshInstance3D, was: PackedFloat32Array, now: PackedFloat32Array) -> bool:
+	if _falling.has(group) or _live_by_group[group] != was:
+		return false
+
+	_live_by_group[group] = now.duplicate()
+	_mark_dirty(group)
+
+	return true
+
+
 ## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.
 func drop(plant: Vector2i, path: Vector4) -> void:
 	for group: MultiMeshInstance3D in groups_of(plant.x):
@@ -338,8 +349,7 @@ func set_base(key: int, index: int, placed: Transform3D, shift: float = 0.0) -> 
 		_falling.land(group, index)
 
 
-## Muda de verdade e de uma vez as plantas que um golpe leva (numa explosão são milhares) e, com
-## lays, também as que ele deita. A que some tem a transformação toda zero.
+## Muda de verdade e de uma vez as plantas que um golpe leva e, com lays, também as que ele deita.
 func take_out(swept: WildsSweptGroup, lays: bool) -> void:
 	_remember_whole(swept.key)
 	_chunk.flora[swept.key] = swept.changed_from(_chunk.flora[swept.key], lays)

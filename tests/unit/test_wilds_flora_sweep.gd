@@ -64,6 +64,24 @@ func test_the_finished_result_equals_breaking_plant_by_plant() -> void:
 	assert_eq(_world(), swept)
 
 
+## Feito no quadro, o índice de cada pedaço custava até 12 ms quando o fogo chegava nele.
+func test_the_blast_brings_the_plant_index_of_each_chunk_ready() -> void:
+	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
+	var chunk: WildsChunk
+	var lazy: WildsFloraIndex
+
+	_breakables.take_world_impact(impact, _spell)
+	_breakables.flush_jobs()
+	assert_gt(_breakables._index_by_chunk.size(), 3)
+
+	for coords in _breakables._index_by_chunk:
+		chunk = _streamer._views[coords].chunk
+		lazy = WildsFloraIndex.new(chunk.flora, chunk.origin())
+
+		for plant in lazy.plants_near(chunk.area()):
+			assert_has(_breakables._index_by_chunk[coords].plants_near(chunk.area()), plant)
+
+
 func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
 	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
 	var starts: Array[Vector2] = []

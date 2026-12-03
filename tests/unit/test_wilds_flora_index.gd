@@ -23,7 +23,7 @@ func before_each() -> void:
 
 func test_it_finds_exactly_the_plants_within_reach() -> void:
 	var foot: Vector2 = _foot_of(_low_plant())
-	var index: WildsFloraIndex = WildsFloraIndex.new(_view.chunk)
+	var index: WildsFloraIndex = WildsFloraIndex.new(_view.chunk.flora, _view.chunk.origin())
 	var expected: Array[Vector2i] = index.plants_near(_view.chunk.area()).filter(
 		func(plant: Vector2i) -> bool: return _foot_of(plant).distance_to(foot) <= WIDE_REACH
 	)

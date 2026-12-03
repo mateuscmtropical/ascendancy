@@ -11,6 +11,8 @@ const ORIGIN_SLACK: float = 0.3
 var hit: WildsFloraHit
 ## A conta, para quem espera por ela (FrameJobs.hold_for). Uma conta só se espera uma vez.
 var task: int
+## Pedaço -> índice das plantas que sobram nele: o fogo de uma explosão vai procurar em todos.
+var indexes: Dictionary[Vector2i, WildsFloraIndex] = {}
 
 var _contents: Array[WildsChunkContent]
 var _flora: Array[Dictionary] = []
@@ -66,6 +68,11 @@ func _run() -> void:
 	for index in _contents.size():
 		_sweep_chunk(index)
 
+		if hit.has_zones() and not _is_cancelled:
+			indexes[WildsChunk.coords_of(_corners[index].x, _corners[index].z)] = (
+				WildsFloraIndex.new(_flora[index], _corners[index])
+			)
+
 
 func _sweep_chunk(index: int) -> void:
 	var low_area: Rect2 = hit.area(hit.low_reach())
@@ -76,14 +83,15 @@ func _sweep_chunk(index: int) -> void:
 			return
 
 		if _cell_is_near(key, Vector2(corner.x, corner.z), low_area):
-			_sweep_group(
+			_flora[index][key] = _sweep_group(
 				WildsSweptGroup.new(
 					_contents[index], corner, key, _flora[index][key], _damages[index]
 				)
 			)
 
 
-func _sweep_group(group: WildsSweptGroup) -> void:
+## As plantas do grupo como ficam depois do golpe.
+func _sweep_group(group: WildsSweptGroup) -> PackedFloat32Array:
 	var is_low: bool = group.is_low()
 	var breaking: Dictionary[int, int] = group.sweep(
 		hit, minf(_reach, hit.low_reach()) if is_low else _reach
@@ -92,13 +100,12 @@ func _sweep_group(group: WildsSweptGroup) -> void:
 	for index in breaking:
 		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
 
-	if group.is_empty():
-		return
-
-	if is_low:
+	if not group.is_empty() and is_low:
 		hit.add_low_job(group.first_ring, _on_swept.bind(group, hit))
-	else:
+	elif not group.is_empty():
 		hit.add_job(group.first_ring, _on_swept.bind(group, hit))
+
+	return group.after
 
 
 ## Miúdo de chão vem em células de 16 m: só as que o alcance encosta.
