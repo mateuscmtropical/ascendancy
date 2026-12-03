@@ -2,6 +2,7 @@ extends GutTest
 
 const FRAMES_PER_TICK: int = 10
 const FIRE_RADIUS: float = 12.0
+const BIG_RADIUS: float = 20.0
 
 var _ground: BlastGround
 var _fire: FireGrid
@@ -11,6 +12,12 @@ class MeasuredGround:
 	extends BlastGround
 
 	var heights_asked: int = 0
+	var burns_asked: int = 0
+
+	func burn_at(world_point: Vector3) -> float:
+		burns_asked += 1
+
+		return super(world_point)
 
 	func height_at(world_point: Vector3) -> float:
 		heights_asked += 1
@@ -102,6 +109,71 @@ func test_a_cell_that_does_not_light_never_asks_the_height() -> void:
 	lit = fire.burning_cell_count()
 	assert_between(lit, 50, 400, "só a borda ainda verde acende")
 	assert_eq(ground.heights_asked, lit)
+
+
+## No estouro cheio a frente passa 14 quadros só recusando as milhares de células do meio já
+## queimado: com a lista feita na thread, ela conta essas sem perguntar ao chão, e o fogo sai igual,
+## célula por célula e quadro por quadro.
+func test_a_big_front_asks_the_ground_only_where_it_can_light() -> void:
+	var plain: FireGrid = _big_fire(false)
+	var listed: FireGrid = _big_fire(true)
+
+	while not plain._kindling.is_empty():
+		plain._kindle()
+		listed._kindle()
+		assert_eq(listed._kindling, plain._kindling)
+
+	assert_eq(listed._states, plain._states)
+	assert_eq(listed._seconds_left, plain._seconds_left)
+	assert_gt(plain.burning_cell_count(), 100)
+	assert_not_null(listed._plan, "o fogo que queima o chão não desfaz a lista")
+	assert_gt(
+		(
+			(plain.ground as MeasuredGround).burns_asked
+			- (listed.ground as MeasuredGround).burns_asked
+		),
+		200,
+		"as do meio queimado a frente só conta"
+	)
+
+
+## O chão que sara troca de máscara e volta a ter grama: a lista de antes não vale mais.
+func test_the_list_is_dropped_when_the_ground_heals() -> void:
+	var plain: FireGrid = _big_fire(false)
+	var listed: FireGrid = _big_fire(true)
+
+	plain.ground.restore()
+	listed.ground.restore()
+
+	while not plain._kindling.is_empty():
+		plain._kindle()
+		listed._kindle()
+
+	assert_null(listed._plan)
+	assert_eq(listed._states, plain._states)
+
+
+## Um fogo grande num chão com o meio queimado, com a primeira leva já acesa; com is_listed a
+## lista das posições que podem acender já está pronta, sem ela o fogo fica sem lista.
+func _big_fire(is_listed: bool) -> FireGrid:
+	var ground: MeasuredGround = MeasuredGround.new()
+	var fire: FireGrid = FireGrid.new()
+
+	ground.size = 48.0
+	ground.vertices_per_meter = 2
+	ground.has_grass = false
+	fire.ground = ground
+	fire.random_seed = 7
+	add_child_autofree(ground)
+	add_child_autofree(fire)
+	ground.scorch(Vector3.ZERO, BIG_RADIUS * 0.8, 1.0)
+	fire.ignite(Vector3.ZERO, BIG_RADIUS)
+	fire._plan.finish()
+
+	if not is_listed:
+		fire._drop_plan()
+
+	return fire
 
 
 ## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
