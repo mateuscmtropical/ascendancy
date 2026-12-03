@@ -7,6 +7,17 @@ var _ground: BlastGround
 var _fire: FireGrid
 
 
+class MeasuredGround:
+	extends BlastGround
+
+	var heights_asked: int = 0
+
+	func height_at(world_point: Vector3) -> float:
+		heights_asked += 1
+
+		return super(world_point)
+
+
 func before_each() -> void:
 	_ground = BlastGround.new()
 	_ground.size = 48.0
@@ -65,6 +76,32 @@ func test_restoring_in_the_middle_of_a_tick_forgets_its_cells() -> void:
 
 	assert_eq(_fire.burning_cell_count(), 0)
 	assert_eq(Array(_fire._seconds_left).min(), 0.0, "nenhuma célula apagada continua queimando")
+
+
+## O fogo do estouro cheio tenta 400 células por quadro e quase todas já estão queimadas pela
+## explosão: a altura do chão (a conta cara) é só de quem acende.
+func test_a_cell_that_does_not_light_never_asks_the_height() -> void:
+	var ground: MeasuredGround = MeasuredGround.new()
+	var fire: FireGrid = FireGrid.new()
+	var lit: int
+
+	ground.size = 48.0
+	ground.vertices_per_meter = 2
+	ground.has_grass = false
+	fire.ground = ground
+	fire.random_seed = 7
+	add_child_autofree(ground)
+	add_child_autofree(fire)
+	ground.scorch(Vector3.ZERO, FIRE_RADIUS * 0.8, 1.0)
+	ground.heights_asked = 0
+	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
+
+	while not fire._kindling.is_empty():
+		fire._kindle()
+
+	lit = fire.burning_cell_count()
+	assert_between(lit, 50, 400, "só a borda ainda verde acende")
+	assert_eq(ground.heights_asked, lit)
 
 
 ## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).

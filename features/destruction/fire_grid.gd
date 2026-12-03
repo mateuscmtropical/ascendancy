@@ -332,7 +332,8 @@ static func _ring_offset(ring: int, step: int) -> Vector2i:
 	return RING_CORNERS[side] * ring + RING_DIRECTIONS[side] * (step % (ring * 2))
 
 
-## Acende a célula; devolve se pegou.
+## Acende a célula; devolve se pegou. Quase toda tentativa é recusada (no estouro cheio, as milhares
+## de células do meio já queimado), e recusar só olha o chão de cima: a altura fica para a que pega.
 func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	var cell_index: int = _cell_index(cell)
 	var center: Vector3
@@ -340,7 +341,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	if not _has_cell(cell) or _states[cell_index] != CellState.FRESH or vigor < DEAD_VIGOR:
 		return false
 
-	center = _cell_center(cell)
+	center = _cell_spot(cell)
 
 	if ground.burn_at(center) > FUEL_BURN_LIMIT or _is_near_protected(center):
 		return false
@@ -348,6 +349,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	if has_fuel_at.is_valid() and not has_fuel_at.call(center):
 		return false
 
+	center.y = ground.height_at(center)
 	_states[cell_index] = CellState.BURNING
 	_seconds_left[cell_index] = burn_seconds * _random.randf_range(0.7, 1.3)
 	_vigor[cell_index] = vigor
@@ -401,14 +403,20 @@ func _cell_position(world_point: Vector3) -> Vector2:
 
 ## Centro da célula no mundo, na altura do chão.
 func _cell_center(cell: Vector2i) -> Vector3:
-	var flat: Vector2 = (
-		(Vector2(cell) + Vector2(0.5, 0.5)) * cell_size - Vector2(ground.size, ground.size) / 2.0
-	)
-	var center: Vector3 = ground.to_global(Vector3(flat.x, 0.0, flat.y))
+	var center: Vector3 = _cell_spot(cell)
 
 	center.y = ground.height_at(center)
 
 	return center
+
+
+## O mesmo ponto visto de cima, sem a conta da altura (y é o do nó do chão).
+func _cell_spot(cell: Vector2i) -> Vector3:
+	var flat: Vector2 = (
+		(Vector2(cell) + Vector2(0.5, 0.5)) * cell_size - Vector2(ground.size, ground.size) / 2.0
+	)
+
+	return ground.to_global(Vector3(flat.x, 0.0, flat.y))
 
 
 func _has_cell(cell: Vector2i) -> bool:
