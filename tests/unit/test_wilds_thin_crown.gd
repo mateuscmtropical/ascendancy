@@ -1,0 +1,151 @@
+extends GutTest
+## Na sombra e de longe as árvores usam a malha de verdade com menos cartões de folha
+## (WildsThinCrown).
+
+const TREE: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_ROUND
+const PINE: WildsFlora.Kind = WildsFlora.Kind.PINE_FULL
+const BARK_SURFACE: int = 0
+const LEAF_SURFACE: int = 1
+const CARD_PLANTS: Array[WildsFlora.Kind] = [
+	TREE,
+	WildsFlora.Kind.BUSH,
+	WildsFlora.Kind.BERRY_BUSH,
+	WildsFlora.Kind.APPLE_TREE,
+	WildsFlora.Kind.OLD_TREE_WIDE,
+]
+## Parte da textura que o maior cartão aparado cobre.
+const LARGEST_CARD: float = 0.65
+
+
+func test_a_dense_crown_casts_its_shadow_with_fewer_cards() -> void:
+	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
+	var shadow: Mesh = WildsThinCrown.of(tree, WildsThinCrown.Use.SHADOW)
+	var full: int = _index_count(tree, LEAF_SURFACE)
+	var kept: int = _index_count(shadow, LEAF_SURFACE)
+
+	assert_lt(float(kept), full / 3.0, "most of the layers never show in the shadow")
+	assert_gt(float(kept), full / 10.0, "enough cards stay to close the shadow")
+	assert_almost_eq(
+		shadow.get_aabb().size, tree.get_aabb().size, Vector3.ONE, "the crown keeps its size"
+	)
+
+
+func test_a_sparse_crown_keeps_its_own_mesh() -> void:
+	var pine: Mesh = WildsChunkContent.meshes_of(PINE)[0]
+
+	for use: WildsThinCrown.Use in WildsThinCrown.Use.values():
+		assert_eq(WildsThinCrown.of(pine, use), pine)
+
+
+## Sem os níveis de detalhe o tronco inteiro ia para a sombra: triplicou os triângulos dela.
+func test_the_trunk_goes_whole_into_the_shadow_with_its_detail_levels() -> void:
+	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
+	var shadow: Mesh = WildsThinCrown.of(tree, WildsThinCrown.Use.SHADOW)
+	var levels: Dictionary = WildsThinCrown._lods_of(tree, BARK_SURFACE)
+
+	assert_eq(_index_count(shadow, BARK_SURFACE), _index_count(tree, BARK_SURFACE))
+	assert_gt(levels.size(), 0, "the import made some")
+	assert_eq(WildsThinCrown._lods_of(shadow, BARK_SURFACE), levels)
+
+
+## Casca é opaca: com recorte por alfa ela custava como folha na tela e na sombra.
+func test_bark_is_never_alpha_tested() -> void:
+	var barks: Array[BaseMaterial3D] = []
+
+	for kind: WildsFlora.Kind in WildsFlora.Kind.values():
+		barks.append_array(_barks_of(kind))
+
+	assert_gt(barks.size(), 0)
+	assert_eq(barks.filter(_is_alpha_tested).size(), 0)
+
+
+func test_a_crown_gets_thinner_with_the_distance() -> void:
+	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
+	var middle: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
+	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(3))
+
+	assert_eq(WildsThinCrown.of(tree, WildsThinCrown.use_at(1)), tree, "whole around the player")
+	assert_lt(_index_count(middle, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
+	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(middle, LEAF_SURFACE))
+
+
+func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() -> void:
+	var chunk: WildsChunk = WildsChunk.new(Vector2i.ZERO)
+	var plants: PackedFloat32Array = PackedFloat32Array()
+	var content: WildsChunkContent
+	var tree: MultiMeshInstance3D
+	var whole: Mesh
+
+	WildsFlora.append_transform(plants, Vector3(16.0, 0.0, 16.0), 0.0, Vector3.ONE)
+	chunk.flora[TREE] = plants
+	content = add_child_autofree(WildsChunkContent.build(chunk))
+	tree = content.groups_of(TREE)[0]
+	whole = tree.multimesh.mesh
+
+	content.set_crown(WildsThinCrown.Use.FAR)
+	assert_eq(tree.multimesh.mesh, WildsThinCrown.of(whole, WildsThinCrown.Use.FAR))
+
+	content.set_crown(WildsThinCrown.Use.WHOLE)
+	assert_eq(tree.multimesh.mesh, whole)
+
+
+## O vazio em volta da folha custa em cada camada da copa; tools_src/trim_leaf_cards.py apara.
+func test_leaf_cards_are_cut_close_to_the_drawing() -> void:
+	for kind: WildsFlora.Kind in CARD_PLANTS:
+		var shares: Array[float] = []
+
+		for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+			shares.append_array(_card_shares(mesh))
+
+		assert_gt(shares.size(), 0)
+		assert_lt(shares.max(), LARGEST_CARD, WildsFlora.Kind.find_key(kind))
+
+
+## Parte da textura que cada cartão de folha da planta cobre (1 = o quadrado inteiro).
+func _card_shares(mesh: Mesh) -> Array[float]:
+	var shares: Array[float] = []
+
+	for surface in mesh.get_surface_count():
+		if WildsFoliage.is_foliage_material(mesh.surface_get_material(surface)):
+			shares.append_array(_card_shares_of(mesh.surface_get_arrays(surface)))
+
+	return shares
+
+
+func _card_shares_of(arrays: Array) -> Array[float]:
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var shares: Array[float] = []
+
+	shares.resize(ceili(float(indices.size()) / WildsThinCrown.CARD_INDICES))
+	shares.fill(0.0)
+
+	for first in range(0, indices.size(), 3):
+		var corner: Vector2 = uvs[indices[first]]
+		var side: Vector2 = uvs[indices[first + 1]] - corner
+		var other: Vector2 = uvs[indices[first + 2]] - corner
+
+		@warning_ignore("integer_division")
+		shares[first / WildsThinCrown.CARD_INDICES] += absf(side.cross(other)) / 2.0
+
+	return shares
+
+
+func _is_alpha_tested(material: BaseMaterial3D) -> bool:
+	return material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+
+
+func _barks_of(kind: WildsFlora.Kind) -> Array[BaseMaterial3D]:
+	var barks: Array[BaseMaterial3D] = []
+
+	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+		var bark: BaseMaterial3D = mesh.surface_get_material(BARK_SURFACE) as BaseMaterial3D
+
+		if bark != null and bark.resource_name.contains("Bark"):
+			barks.append(bark)
+
+	return barks
+
+
+func _index_count(mesh: Mesh, surface: int) -> int:
+	return mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX].size()

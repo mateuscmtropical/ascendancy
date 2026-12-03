@@ -113,10 +113,13 @@ var remnants: WildsRemnants = WildsRemnants.new()
 var _chunk: WildsChunk
 var _body: WildsObstacles
 var _shadow_casters: Array[MultiMeshInstance3D] = []
-## Grupos que só existem no mapa de sombra (ver WildsShadowMesh): sem sombra, somem.
+## Grupos que só existem no mapa de sombra (ver WildsThinCrown): sem sombra, somem.
 var _shadow_only: Array[MultiMeshInstance3D] = []
 var _burns_by_group: Dictionary[MultiMeshInstance3D, bool] = {}
 var _is_shadowed: bool = true
+var _crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+## Malha inteira de cada grupo de árvore e arbusto, que de longe dá lugar à de copa rala.
+var _whole_mesh_by_group: Dictionary[MultiMeshInstance3D, Mesh] = {}
 ## Chave de chunk.flora de cada grupo e os grupos (peças do modelo) de cada chave.
 var _key_by_group: Dictionary[MultiMeshInstance3D, int] = {}
 var _groups_by_key: Dictionary[int, Array] = {}
@@ -231,6 +234,17 @@ func set_shadowed(is_shadowed: bool) -> void:
 
 	for caster in _shadow_only:
 		caster.visible = is_shadowed
+
+
+## Troca as copas pelas que bastam à distância do pedaço.
+func set_crown(use: WildsThinCrown.Use) -> void:
+	if use == _crown:
+		return
+
+	_crown = use
+
+	for group in _whole_mesh_by_group:
+		_show_mesh(group, WildsThinCrown.of(_whole_mesh_by_group[group], use))
 
 
 func is_shadowed() -> bool:
@@ -396,9 +410,16 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 
 	for mesh: Mesh in meshes:
 		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
-		var shadow_mesh: Mesh = WildsShadowMesh.of(mesh) if CASTS_SHADOW_BY_REACH[reach] else mesh
+		var shadow_mesh: Mesh = (
+			WildsThinCrown.of(mesh, WildsThinCrown.Use.SHADOW)
+			if CASTS_SHADOW_BY_REACH[reach]
+			else mesh
+		)
 
 		_register_group(group, key, transforms)
+
+		if reach != Reach.GROUND:
+			_whole_mesh_by_group[group] = mesh
 
 		if not CASTS_SHADOW_BY_REACH[reach]:
 			continue
@@ -428,6 +449,14 @@ func _add_shadow_only(
 	_shadow_only.append(caster)
 
 	return caster
+
+
+## Grupo com árvore caindo só troca quando ela termina.
+func _show_mesh(group: MultiMeshInstance3D, mesh: Mesh) -> void:
+	if _falling_by_group.has(group):
+		_falling_by_group[group].standing_mesh = mesh
+	else:
+		group.multimesh.mesh = mesh
 
 
 func _upload_dirty_groups() -> void:

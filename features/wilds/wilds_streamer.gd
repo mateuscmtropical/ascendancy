@@ -203,6 +203,7 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 		return
 
 	_views[coords].set_shadowed(rings <= shadow_radius)
+	_views[coords].set_crown(WildsThinCrown.use_at(rings))
 
 	if _views[coords].is_solid() != solid_chunks.wants(coords, _focus_coords, solid_radius):
 		solid_chunks.queue(coords)
@@ -247,11 +248,13 @@ func _collect_built_chunk() -> void:
 func _show_chunk(chunk: WildsChunk) -> void:
 	var view: WildsChunkView = WildsChunkView.build(chunk)
 	var away: Vector2i = (chunk.coords - _focus_coords).abs()
+	var rings: int = maxi(away.x, away.y)
 
 	_views[chunk.coords] = view
 	add_child(view)
 	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
-	view.set_shadowed(maxi(away.x, away.y) <= shadow_radius)
+	view.set_shadowed(rings <= shadow_radius)
+	view.set_crown(WildsThinCrown.use_at(rings))
 	chunk_loaded.emit(chunk, view)
 
 

@@ -74,8 +74,8 @@ func prepare(kind: WildsFlora.Kind) -> void:
 		return
 
 	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
-		_warm_up(WildsFallingGroup.falling_mesh(mesh, kind))
-		_warm_up(WildsFallingGroup.falling_mesh(WildsShadowMesh.of(mesh), kind))
+		for use: WildsThinCrown.Use in WildsThinCrown.Use.values():
+			_warm_up(WildsFallingGroup.falling_mesh(WildsThinCrown.of(mesh, use), kind))
 
 
 ## Derruba a planta da chave e índice plant, que já está deitada em chunk.flora (to): aqui só se vê

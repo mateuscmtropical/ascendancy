@@ -33,8 +33,8 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 | Sintoma | O que fazer | Exemplo |
 |---|---|---|
 | Animar centenas de coisas pela CPU | O **shader** anima a partir do instante de início; nada é reescrito por quadro | `features/wilds/wilds_tree_falls.gd` |
-| Copa, capim ou fumaça com dezenas de camadas | Cortar a **borda vazia** do cartão: vista da mata 14,3 → 12,2 ms, imagem igual | `tools_src/trim_leaf_cards.py` |
-| Sombra de copa cara | Malha **só para a sombra**, com menos camadas, mais tronco sem teste de alfa: correndo, 62 → 79 fps | `features/wilds/wilds_shadow_mesh.gd` |
+| Copa, capim ou fumaça com dezenas de camadas | Cortar o **vazio** do cartão (hexágono rente ao desenho) e os cartões que nenhum ângulo vê, com a imagem igual | `tools_src/trim_leaf_cards.py` |
+| Sombra de copa cara | Malha **só para a sombra**, com menos camadas, mais tronco sem teste de alfa: correndo, 62 → 79 fps | `features/wilds/wilds_thin_crown.gd` |
 | Material opaco com teste de alfa | Tirar o teste; ele impede o descarte antecipado | troncos |
 | Travada só na **primeira** vez do efeito | É shader compilando: desenhar uma vez no carregamento e **manter vivo**, escondido. Se o material é solto, o shader vai junto e compila de novo | `features/destruction/effect_prewarm.gd` |
 

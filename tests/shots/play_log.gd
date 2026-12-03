@@ -48,6 +48,7 @@ func _ready() -> void:
 		if argument.begins_with("--log="):
 			path = argument.trim_prefix("--log=")
 
+	GameSettings.use_saved()
 	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 	_player = _hub.get_node("Player")
 	_spell = _player.get_node("ExplosionSpell")

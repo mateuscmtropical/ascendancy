@@ -255,6 +255,12 @@ func _use_saved_settings_in_main_scene() -> void:
 	if current_scene == null or current_scene.scene_file_path != main_scene_path:
 		return
 
+	use_saved()
+
+
+## Aplica o que está gravado e passa a gravar cada escolha. A cena principal chama sozinha; outra
+## cena jogada por uma pessoa precisa chamar, ou o menu mostra um modo de janela que não é o real.
+func use_saved() -> void:
 	_is_saving_enabled = true
 	_load()
 	_apply_all()

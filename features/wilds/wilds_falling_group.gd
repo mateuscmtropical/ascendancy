@@ -12,19 +12,21 @@ const FALL_FLOATS: int = 4
 
 static var _falling_by_mesh: Dictionary[Mesh, Mesh] = {}
 
+## A malha que volta quando ninguém mais cai.
+var standing_mesh: Mesh
+
 var _group: MultiMeshInstance3D
-var _standing_mesh: Mesh
 ## A queda de cada instância (ver fallen_matrix no shader); zero na que não cai.
 var _falls: PackedFloat32Array = []
 
 
 func _init(group: MultiMeshInstance3D, kind: WildsFlora.Kind) -> void:
 	_group = group
-	_standing_mesh = group.multimesh.mesh
+	standing_mesh = group.multimesh.mesh
 	_falls.resize(group.multimesh.instance_count * FALL_FLOATS)
-	_reshape(falling_mesh(_standing_mesh, kind), true)
+	_reshape(falling_mesh(standing_mesh, kind), true)
 	# A árvore em pé fica fora da caixa dela deitada.
-	group.extra_cull_margin = _standing_mesh.get_aabb().size.length() * 2.0
+	group.extra_cull_margin = standing_mesh.get_aabb().size.length() * 2.0
 
 
 ## A malha da árvore com os materiais na versão que cai.
@@ -107,7 +109,7 @@ func upload(transforms: PackedFloat32Array) -> void:
 
 ## Ninguém mais cai: o grupo volta a ser como antes da queda.
 func finish(transforms: PackedFloat32Array) -> void:
-	_reshape(_standing_mesh, false)
+	_reshape(standing_mesh, false)
 	_group.extra_cull_margin = 0.0
 	_group.multimesh.buffer = transforms
 

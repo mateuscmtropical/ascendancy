@@ -47,6 +47,10 @@ func set_shadowed(is_shadowed: bool) -> void:
 	_content.set_shadowed(is_shadowed)
 
 
+func set_crown(use: WildsThinCrown.Use) -> void:
+	_content.set_crown(use)
+
+
 ## Liga ou desliga a colisão do chão e dos troncos e pedras deste pedaço.
 func set_solid(is_solid: bool) -> void:
 	if is_solid == (_body != null):

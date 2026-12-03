@@ -175,7 +175,7 @@ func _toggle_flora_view(is_on: bool, from: float) -> void:
 
 
 ## Ao contrário dos outros, liga o caro: a copa inteira na sombra no lugar da malha rala
-## (WildsShadowMesh), para comparar custo e imagem.
+## (WildsThinCrown), para comparar custo e imagem.
 func _toggle_flora_shadow_whole(is_on: bool) -> void:
 	for caster: MultiMeshInstance3D in _thin_casters():
 		var group: MultiMeshInstance3D = caster.get_parent().get_child(caster.get_index() - 1)
