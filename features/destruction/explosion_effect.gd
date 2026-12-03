@@ -178,7 +178,8 @@ func play_blast(energy: float) -> void:
 
 	_size_burst(_embers, radius)
 	_embers.speed_scale = 1.0 / pace
-	_embers.restart()
+	if not OS.get_environment("SEM") == "brasas":
+		_embers.restart()
 
 	if not OS.get_environment("SEM") == "clarao":
 		_flash_white(strength)
@@ -240,6 +241,9 @@ func _light_strike_ring() -> void:
 ## Capim pegando fogo entre span.x e span.y metros do alvo (só visual; ExplosionSpell dá o
 ## alcance, que para antes de quem conjura), sem labareda a menos de clearance m de keep_clear_of.
 func burn_grass(span: Vector2, keep_clear_of: Vector3, clearance: float) -> void:
+	if OS.get_environment("SEM") == "capim":
+		return
+
 	if not _grass_fire.is_inside_tree():
 		add_child(_grass_fire)
 
@@ -257,7 +261,9 @@ func _end_charge() -> void:
 	_charge_glow.light_energy = 0.0
 	_charge_glow.visible = false
 
-	if _charge.visible:
+	if _charge.visible and OS.get_environment("SEM") == "circulos":
+		_charge.hide()
+	elif _charge.visible:
 		_circles.flare()
 
 
@@ -278,6 +284,10 @@ func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 ## O raio que caiu fica aceso um instante no meio do clarão, engrossa e apaga.
 func _fade_strike() -> void:
 	var tween: Tween
+
+	if OS.get_environment("SEM") == "raio":
+		_strike.hide()
+		_strike_light.hide()
 
 	if not _strike.visible:
 		return

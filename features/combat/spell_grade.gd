@@ -185,6 +185,10 @@ func _on_fizzled() -> void:
 
 
 func _on_blasted(impact: Impact) -> void:
+	if OS.get_environment("SEM") == "tinta":
+		_fade_charge(BLAST_RISE_SECONDS)
+		return
+
 	_blast_strength = ExplosionEffect.strength_of(impact.energy)
 	_blast_since = _clock
 	_fade_charge(BLAST_RISE_SECONDS)

@@ -373,8 +373,10 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 
 	effect.global_position = target
 	effect.play_blast(energy)
-	_play_boom(target, energy)
-	Destruction.shake_cameras(target, energy, self)
+	if not OS.get_environment("SEM") == "som":
+		_play_boom(target, energy)
+	if not OS.get_environment("SEM") == "tremor":
+		Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
 	blasted.emit(impact)
 
