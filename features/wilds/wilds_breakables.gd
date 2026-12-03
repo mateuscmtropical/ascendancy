@@ -119,15 +119,17 @@ func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
 ## pé em cima dela: a árvore vira tronco preto em chamas, a moita some (verde em chão preto, não).
 func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
-	var reach: float = SPREAD_BURN_REACH * fire_cell
-	var flames: Impact = Impact.new(world_point, Vector3.DOWN, reach, 0.0)
-	var hit: WildsFloraHit = WildsFloraHit.new(flames, reach)
-	var area: Rect2 = hit.area(reach)
-
-	for view in streamer.views_in(area):
-		_jobs.push(_burn_plants.bind(view, hit))
-
+	_jobs.push(_burn_around.bind(world_point, SPREAD_BURN_REACH * fire_cell))
 	set_process(true)
+
+
+func _burn_around(world_point: Vector3, reach: float) -> void:
+	var hit: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(world_point, Vector3.DOWN, reach, 0.0), reach
+	)
+
+	for content in _contents_near(hit):
+		_burn_plants(content, hit)
 
 
 func _queue(sweep: WildsFloraSweep) -> void:
@@ -213,18 +215,13 @@ func _break_outward(sweep: WildsFloraSweep) -> void:
 
 ## As plantas do pedaço encostadas numa célula de fogo que acendeu (as vizinhas dela alcançam as
 ## mesmas: a que sumiu não é olhada de novo).
-func _burn_plants(view: WildsChunkView, hit: WildsFloraHit) -> void:
+func _burn_plants(content: WildsChunkContent, hit: WildsFloraHit) -> void:
 	var center: Vector2 = Vector2(hit.impact.origin.x, hit.impact.origin.z)
-	var content: WildsChunkContent = view.content() if is_instance_valid(view) else null
-	var chunk: WildsChunk = content.chunk() if content else null
-	var plants: Array[Vector2i]
+	var index: WildsFloraIndex = _index_of(content.chunk())
+	var plants: Array[Vector2i] = index.plants_within(center, hit.impact.radius)
 
-	if chunk == null:
-		return
-
-	plants = _index_of(chunk).plants_within(center, hit.impact.radius)
 	plants.map(func(id: Vector2i) -> void: _hit_plant(content, id.x, id.y, hit))
-	_index_of(chunk).forget_gone(content, plants, center, hit.impact.radius)
+	index.forget_gone(content, plants, center, hit.impact.radius)
 
 
 func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
