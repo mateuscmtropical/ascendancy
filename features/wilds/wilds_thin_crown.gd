@@ -6,14 +6,14 @@ extends RefCounted
 ## Tronco, fruta e miolo da copa vão inteiros, com os níveis de detalhe da importação: o motor
 ## escolhe o nível pela distância.
 
-enum Use { WHOLE, MIDDLE, FAR, SHADOW }
+enum Use { WHOLE, FAR, SHADOW }
 
 ## Camadas de folha que ainda fecham a copa. Com menos que o dobro disso (pinheiro, palmeira) ela
 ## fica como está.
-const LAYERS: Dictionary[Use, float] = {Use.MIDDLE: 5.4, Use.FAR: 3.9, Use.SHADOW: 3.0}
+const LAYERS: Dictionary[Use, float] = {Use.FAR: 5.4, Use.SHADOW: 3.0}
 ## Os cartões que ficam crescem em volta do próprio centro e cobrem as frestas dos que saíram.
-const CARD_GROWTH: Dictionary[Use, float] = {Use.MIDDLE: 1.12, Use.FAR: 1.18, Use.SHADOW: 1.2}
-## Até este anel de pedaços em volta do jogador a copa vai inteira; no seguinte, MIDDLE.
+const CARD_GROWTH: Dictionary[Use, float] = {Use.FAR: 1.12, Use.SHADOW: 1.2}
+## Até este anel de pedaços em volta do jogador a copa vai inteira.
 const WHOLE_RINGS: int = 1
 ## Cada cartão é um hexágono solto, em leque (tools_src/trim_leaf_cards.py): quatro triângulos.
 const CARD_INDICES: int = 12
@@ -26,10 +26,7 @@ static var _thin_by_use: Dictionary[Use, Dictionary] = {}
 
 
 static func use_at(rings: int) -> Use:
-	if rings <= WHOLE_RINGS:
-		return Use.WHOLE
-
-	return Use.MIDDLE if rings == WHOLE_RINGS + 1 else Use.FAR
+	return Use.WHOLE if rings <= WHOLE_RINGS else Use.FAR
 
 
 ## Malha de mesh para use (a própria, se ela não tem copa de cartões para ralear).

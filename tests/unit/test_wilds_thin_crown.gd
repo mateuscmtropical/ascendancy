@@ -59,14 +59,12 @@ func test_bark_is_never_alpha_tested() -> void:
 	assert_eq(barks.filter(_is_alpha_tested).size(), 0)
 
 
-func test_a_crown_gets_thinner_with_the_distance() -> void:
+func test_a_crown_is_thinner_only_far_away() -> void:
 	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
-	var middle: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
-	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(3))
+	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
 
 	assert_eq(WildsThinCrown.of(tree, WildsThinCrown.use_at(1)), tree, "whole around the player")
-	assert_lt(_index_count(middle, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
-	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(middle, LEAF_SURFACE))
+	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
 
 
 func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() -> void:
