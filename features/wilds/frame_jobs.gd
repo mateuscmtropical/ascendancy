@@ -4,6 +4,13 @@ extends RefCounted
 ## orçamento (sempre pelo menos uma), para um trabalho pesado não engasgar um quadro só. Tarefa
 ## pode pôr outras no fim da fila.
 
+## Quanto todas as filas juntas gastam num quadro: numa explosão as das plantas, da cratera, do
+## queimado e das copas andam ao mesmo tempo. Com ele gasto, cada fila ainda faz uma tarefa.
+const SHARED_BUDGET_USEC: int = 2000
+
+static var _shared_frame: int = -1
+static var _shared_spent_usec: int = 0
+
 ## Tirar da frente empurra o vetor inteiro: numa explosão são dezenas de milhares de tarefas. A
 ## fila anda por _next e só se limpa quando acaba.
 var _jobs: Array[Callable] = []
@@ -17,7 +24,12 @@ func push(job: Callable) -> void:
 
 
 func is_empty() -> bool:
-	return _next >= _jobs.size()
+	return left() == 0
+
+
+## Quantas tarefas faltam.
+func left() -> int:
+	return _jobs.size() - _next
 
 
 ## A fila só anda depois que a tarefa task (OwnThreads) acabar.
@@ -28,6 +40,8 @@ func hold_for(task: int) -> void:
 ## Faz tarefas da frente até gastar budget_usec microssegundos (pelo menos uma; 0 faz só uma).
 func run(budget_usec: int) -> void:
 	var started: int = Time.get_ticks_usec()
+	var budget: int = mini(budget_usec, shared_left())
+	var spent: int = 0
 
 	if is_held():
 		return
@@ -36,9 +50,21 @@ func run(budget_usec: int) -> void:
 
 	while not is_empty():
 		_run_next()
+		spent = Time.get_ticks_usec() - started
 
-		if Time.get_ticks_usec() - started >= budget_usec:
-			return
+		if spent >= budget:
+			break
+
+	_shared_spent_usec += spent
+
+
+## Quanto ainda sobra neste quadro para todas as filas.
+static func shared_left() -> int:
+	if _shared_frame != Engine.get_process_frames():
+		_shared_frame = Engine.get_process_frames()
+		_shared_spent_usec = 0
+
+	return maxi(SHARED_BUDGET_USEC - _shared_spent_usec, 0)
 
 
 ## Faz a fila inteira agora (teste, medida e saída da cena).
