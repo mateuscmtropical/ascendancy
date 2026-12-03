@@ -44,8 +44,10 @@ var _is_flora_dirty: bool = false
 ## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
 var _scorched_bins: Dictionary[Vector2i, bool] = {}
 var _burn_jobs: FrameJobs = FrameJobs.new()
-## Alguma célula de fogo já acendeu neste chão.
-var _has_fire: bool = false
+## Caixas de um pedaço cujas plantas a thread ainda conta: voltam para a fila no quadro que vem.
+var _late_bins: Array[Vector2i] = []
+## O fogo já queimou o chão depois da explosão prevista: shown não vale para plantas novas.
+var _is_shown_burnt: bool = false
 
 
 ## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
@@ -112,9 +114,23 @@ func _ready() -> void:
 	set_process(false)
 
 
+## A thread que conta as plantas de um pedaço escreve nelas até acabar, e nada mais as segura
+## depois que o chão sai: quem sai espera por ela.
+func _exit_tree() -> void:
+	for coords in _flora_by_chunk:
+		_flora_by_chunk[coords].finish()
+
+
 func _process(_delta: float) -> void:
+	var late: Array[Vector2i] = _late_bins
+
+	_late_bins = []
+
+	for bin in late:
+		_burn_jobs.push(_burn_bin.bind(bin))
+
 	_burn_jobs.run(BURN_BUDGET_USEC)
-	set_process(not _burn_jobs.is_empty())
+	set_process(not _burn_jobs.is_empty() or not _late_bins.is_empty())
 
 
 ## Vive um instante enterrado sob focus, em parent (EffectPrewarm): o primeiro estrondo não compila
@@ -182,17 +198,31 @@ func is_flora_ready(coords: Vector2i) -> bool:
 	return not _flora_by_chunk.has(coords) or _flora_by_chunk[coords].is_ready()
 
 
-## Se as plantas do pedaço vieram contadas para o chão que a explosão prevista deixou, põe cada
-## uma onde ela as deixa, grupo por grupo; devolve se foi assim.
-func takes_foreseen_flora(coords: Vector2i) -> bool:
+## As plantas do pedaço vieram contadas (a conta já acabou) para o chão que a explosão prevista
+## deixou?
+func has_foreseen_flora(coords: Vector2i) -> bool:
 	var flora: WildsScarFlora = _flora_by_chunk.get(coords)
 
-	if flora == null or shown == null or not flora.is_ready() or not flora.foresaw(shown):
-		return false
+	return flora != null and flora.is_ready() and flora.foresaw(_ground_shown())
 
-	flora.settle_as_foreseen(ground, _has_fire)
 
-	return true
+## Põe essas plantas onde a explosão as deixa, grupo por grupo; devolve quantas ficam para pôr uma
+## a uma (settle_chunk_flora), 0 se nenhuma.
+func settle_foreseen_flora(coords: Vector2i) -> int:
+	return _flora_by_chunk[coords].settle_as_foreseen(ground)
+
+
+## A parte part.x de part.y das plantas que settle_foreseen_flora deixou para pôr uma a uma.
+func settle_chunk_flora(coords: Vector2i, part: Vector2i) -> void:
+	if is_inside_tree() and _flora_by_chunk.has(coords):
+		_flora_by_chunk[coords].settle_part(ground, part)
+
+
+## A explosão prevista aparece agora: o chão passa a ser só o que ela deixa.
+func show_draft() -> void:
+	ground.show_blast(draft)
+	shown = draft.ground_after()
+	_is_shown_burnt = false
 
 
 ## Outro estrago vai mexer no chão: ele já não é só o que a explosão prevista fez.
@@ -241,6 +271,7 @@ func conform_chunk_flora(coords: Vector2i, part: Vector2i = Vector2i(0, 1)) -> v
 ## Devolve as plantas como eram (o chão vai sair).
 func restore_flora() -> void:
 	_scorched_bins.clear()
+	_late_bins.clear()
 	_burn_jobs.clear()
 
 	for coords in _flora_by_chunk:
@@ -274,16 +305,25 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 
 
 ## O chão em que as plantas de um pedaço novo vão ficar, se já se sabe: o da explosão que vem ou
-## o da que acabou de vir (sarando, o chão já é outro).
+## o da que acabou de vir (com fogo depois dela, o chão já é outro).
 func _ground_to_foresee() -> WildsForeseenGround:
 	if draft != null:
 		return draft.ground_after()
 
-	return null if ground.is_healing() else shown
+	return null if _is_shown_burnt else _ground_shown()
+
+
+## shown, enquanto o chão ainda é o que a explosão prevista cavou: sarando ele muda, e uma bola de
+## fogo cava direto nele, sem passar por WildsScars.
+func _ground_shown() -> WildsForeseenGround:
+	if shown != null and (ground.is_healing() or not ground.is_dug_as(shown)):
+		shown = null
+
+	return shown
 
 
 func _burn_flora_near(world_point: Vector3) -> void:
-	_has_fire = true
+	_is_shown_burnt = true
 
 	for bin in WildsScarFlora.bins_near(world_point, fire.cell_size):
 		if not _scorched_bins.has(bin):
@@ -295,6 +335,12 @@ func _burn_flora_near(world_point: Vector3) -> void:
 
 func _burn_bin(bin: Vector2i) -> void:
 	var flora: WildsScarFlora = flora_of(WildsScarFlora.chunk_of_bin(bin))
+
+	# O quadro não espera a thread: a caixa fica marcada e volta no quadro que vem.
+	if flora != null and not flora.is_ready():
+		_late_bins.append(bin)
+
+		return
 
 	_scorched_bins.erase(bin)
 

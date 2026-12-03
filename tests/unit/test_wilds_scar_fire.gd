@@ -10,9 +10,22 @@ class FloraSpy:
 	extends WildsScarFlora
 
 	var searched: Array[Vector2i] = []
+	var is_waited_for: bool = false
 
 	func burn_bin(_ground: BlastGround, bin: Vector2i) -> void:
 		searched.append(bin)
+
+	func finish() -> void:
+		is_waited_for = true
+
+
+class CountingFlora:
+	extends FloraSpy
+
+	var is_counted: bool = false
+
+	func is_ready() -> bool:
+		return is_counted
 
 
 ## Procurar em todos os pedaços custava 60 ms por quadro no estouro.
@@ -70,6 +83,44 @@ func test_what_does_not_fit_in_the_frame_waits_for_the_next() -> void:
 
 	assert_eq(spies[Vector2i.ZERO].searched.size(), wanted)
 	assert_false(scar.is_processing())
+
+
+## As plantas de um pedaço são contadas numa thread; esperar por ela no meio do estouro segurava o
+## quadro. A caixa volta para a fila no quadro seguinte até a conta acabar.
+func test_a_bin_whose_plants_are_still_being_counted_waits_without_holding_the_frame() -> void:
+	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
+	var counting: CountingFlora = CountingFlora.new(spies[Vector2i.ZERO]._content, Rect2())
+	var wanted: int = WildsScarFlora.bins_near(Vector3(20.0, 0.0, 20.0), scar.fire.cell_size).size()
+
+	spies[Vector2i.ZERO] = counting
+	scar._flora_by_chunk.assign(spies)
+	scar._burn_flora_near(Vector3(20.0, 0.0, 20.0))
+	scar._process(0.0)
+	scar._process(0.0)
+
+	assert_eq(counting.searched.size(), 0)
+	assert_true(scar.is_processing(), "e não esquece as caixas")
+
+	counting.is_counted = true
+
+	for frame in wanted + 1:
+		scar._process(0.0)
+
+	assert_eq(counting.searched.size(), wanted)
+	assert_false(scar.is_processing())
+
+
+## A thread que conta as plantas escreve nelas até acabar, e só o chão as segura: ao sair da cena
+## ele espera por ela.
+func test_a_scar_that_leaves_the_scene_waits_for_the_plant_count() -> void:
+	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
+
+	scar._flora_by_chunk.assign(spies)
+	scar._exit_tree()
+
+	assert_true(spies.values().all(func(spy: FloraSpy) -> bool: return spy.is_waited_for))
 
 
 func _spies() -> Dictionary[Vector2i, FloraSpy]:

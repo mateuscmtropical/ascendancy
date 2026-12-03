@@ -24,8 +24,9 @@ func track(scar: WildsScar, coords: Vector2i) -> void:
 
 	scar.track_flora(view)
 
-	# No chão ainda liso elas já estão na altura certa; no da explosão prevista, o estouro as acerta.
-	if scar.ground.is_damaged() and scar.draft == null:
+	# No chão ainda liso elas já estão na altura certa; no da explosão prevista que ainda vem, o
+	# estouro as acerta.
+	if scar.ground.is_damaged() and (scar.draft == null or scar.shown != null):
 		_scars.push(_conform_chunk.bind(scar, coords))
 
 
@@ -55,11 +56,10 @@ func _conform_each_chunk(scar: WildsScar) -> void:
 
 
 ## Acerta as plantas do pedaço quando a thread acabar de contá-las: as que vieram contadas para a
-## explosão entram prontas, as outras em partes de até PLANTS_PER_JOB.
+## explosão entram prontas, grupo por grupo (só as do grupo em que alguém mexeu vão uma a uma); as
+## outras, todas uma a uma. Uma a uma é sempre em partes de até PLANTS_PER_JOB.
 func _conform_chunk(scar: WildsScar, coords: Vector2i) -> void:
-	var parts: int
-
-	if not _is_placed(scar) or scar.takes_foreseen_flora(coords):
+	if not _is_placed(scar):
 		return
 
 	if not scar.is_flora_ready(coords):
@@ -67,10 +67,20 @@ func _conform_chunk(scar: WildsScar, coords: Vector2i) -> void:
 
 		return
 
-	parts = maxi(ceili(scar.plant_count_of(coords) / float(PLANTS_PER_JOB)), 1)
+	if scar.has_foreseen_flora(coords):
+		_push_parts(scar.settle_chunk_flora, coords, scar.settle_foreseen_flora(coords))
+
+		return
+
+	_push_parts(scar.conform_chunk_flora, coords, maxi(scar.plant_count_of(coords), 1))
+
+
+## Põe na fila job (recebe o pedaço e a parte x de y) em partes de até PLANTS_PER_JOB plantas.
+func _push_parts(job: Callable, coords: Vector2i, plants: int) -> void:
+	var parts: int = ceili(plants / float(PLANTS_PER_JOB))
 
 	for part in parts:
-		_scars.push(scar.conform_chunk_flora.bind(coords, Vector2i(part, parts)))
+		_scars.push(job.bind(coords, Vector2i(part, parts)))
 
 
 func _is_placed(scar: WildsScar) -> bool:
