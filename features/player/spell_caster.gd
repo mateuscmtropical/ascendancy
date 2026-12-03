@@ -24,6 +24,8 @@ const RELEASE_FACE_SECONDS: float = 0.45
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
+## Coice do último círculo fechando.
+const COMPLETE_KICK: float = 0.6
 ## A explosão cheia e o corte riscado seguram o mundo um instante (alguns quadros quase parado).
 ## Vale para o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
 const HIT_STOP_SECONDS: float = 0.08
@@ -63,6 +65,7 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 @export var cleave_spell: CleaveSpell
 @export var fireball_spell: FireballSpell
 @export var camera: PlayerCamera
+@export var drone: AimDrone
 
 var _phase: Phase = Phase.IDLE
 var _gesture: Dictionary[StringName, Variant] = EXPLOSION_GESTURE
@@ -85,6 +88,8 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
+	explosion_spell.aim_locked.connect(_kick_camera.bind(WEAKEST_KICK))
+	explosion_spell.all_circles_closed.connect(_kick_camera.bind(COMPLETE_KICK))
 	explosion_spell.blasted.connect(_on_explosion_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
@@ -121,14 +126,28 @@ func aim_offset() -> Vector2:
 	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
 
 
-## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão.
-func aim_at(point: Vector3) -> void:
+## O mouse andou motion: enquanto a mira da explosão está solta, quem anda é o alvo dela. Devolve o
+## que sobra para a câmera.
+func take_mouse(motion: Vector2) -> Vector2:
+	if drone == null or not explosion_spell.can_move_target():
+		return motion
+
+	drone.drag(motion)
+
+	return Vector2.ZERO
+
+
+## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão. Devolve para onde o corpo
+## vira: ele, ou o alvo da explosão.
+func aim_at(point: Vector3) -> Vector3:
 	cleave_spell.aim_at(point)
 
 	if camera != null and cleave_spell.is_charging and cleave_spell.stroke.is_drawn():
 		cleave_spell.sight = camera.sight_of(cleave_spell.stroke.ends())
 
 	fireball_spell.aim_at(point)
+
+	return explosion_spell.target_now() if _gesture == EXPLOSION_GESTURE else point
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
@@ -179,6 +198,12 @@ func _strike() -> void:
 	tension.charge = 0.0
 	tension.recoil(strength)
 
+	if camera != null:
+		camera.kick(strength)
+
+
+## A mira travou ou a carga encheu: quem joga sente, mesmo com o alvo atrás das árvores.
+func _kick_camera(strength: float) -> void:
 	if camera != null:
 		camera.kick(strength)
 

@@ -21,6 +21,7 @@
 
 [ext_resource type="Script" path="res://features/combat/cleave_drawing.gd" id="18_cleave_drawing"]
 [ext_resource type="Script" path="res://features/combat/cleave_frame.gd" id="19_cleave_frame"]
+[ext_resource type="Script" path="res://features/player/aim_drone.gd" id="20_aim_drone"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -109,7 +110,7 @@ script = ExtResource("10_fireball")
 aim_from = NodePath("../CharacterModel")
 model = NodePath("../CharacterModel")
 
-[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "camera")]
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "camera", "drone")]
 script = ExtResource("8_caster")
 body = NodePath("..")
 model = NodePath("../CharacterModel")
@@ -117,6 +118,7 @@ explosion_spell = NodePath("../ExplosionSpell")
 cleave_spell = NodePath("../CleaveSpell")
 fireball_spell = NodePath("../FireballSpell")
 camera = NodePath("../CameraYaw")
+drone = NodePath("../AimDrone")
 
 [node name="HandCharge" parent="." node_paths=PackedStringArray("model", "explosion_spell", "cleave_spell", "fireball_spell") instance=ExtResource("14_hand_charge")]
 model = NodePath("../CharacterModel")
@@ -151,6 +153,11 @@ cleave_spell = NodePath("../CleaveSpell")
 layer = 4
 script = ExtResource("19_cleave_frame")
 cleave_spell = NodePath("../CleaveSpell")
+
+[node name="AimDrone" type="Camera3D" parent="." node_paths=PackedStringArray("explosion_spell", "player_camera")]
+script = ExtResource("20_aim_drone")
+explosion_spell = NodePath("../ExplosionSpell")
+player_camera = NodePath("../CameraYaw")
 
 [node name="GrassPusher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("15_grass_pusher")

@@ -107,6 +107,9 @@ const NOTHING: Transform3D = Transform3D(
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
 static var _meshes_by_kind: Dictionary[int, Array] = {}
 
+## Os tocos e troncos que o estrago deixou.
+var remnants: WildsRemnants = WildsRemnants.new()
+
 var _chunk: WildsChunk
 var _body: WildsObstacles
 var _shadow_casters: Array[MultiMeshInstance3D] = []
@@ -122,11 +125,9 @@ var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
 ## Grupos com alguma árvore caindo agora.
 var _falling_by_group: Dictionary[MultiMeshInstance3D, WildsFallingGroup] = {}
-## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram), e
-## os restos parados que ele deixou.
+## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram).
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
 var _removed_obstacles: Array[Vector3] = []
-var _remnants: Array[Node3D] = []
 
 
 static func build(chunk: WildsChunk) -> WildsChunkContent:
@@ -134,6 +135,8 @@ static func build(chunk: WildsChunk) -> WildsChunkContent:
 
 	content.name = "Content"
 	content._chunk = chunk
+	content.remnants.name = "Remnants"
+	content.add_child(content.remnants)
 
 	for key: int in chunk.flora:
 		content._add_group(key, chunk.flora[key])
@@ -294,39 +297,6 @@ func is_falling() -> bool:
 	return not _falling_by_group.is_empty()
 
 
-## Resto parado de uma planta quebrada (toco, tronco queimado) em placed, coordenadas do pedaço;
-## sai junto com o pedaço. overlay escurece (fuligem), se vier.
-func add_remnant(mesh: Mesh, placed: Transform3D, overlay: Material) -> MeshInstance3D:
-	var remnant: MeshInstance3D = MeshInstance3D.new()
-
-	remnant.mesh = mesh
-	remnant.transform = placed
-	remnant.material_overlay = overlay
-	remnant.visibility_range_end = RANGE_BY_REACH[Reach.TREE]
-	add_child(remnant)
-	_remnants.append(remnant)
-
-	if overlay:
-		remnant.set_instance_shader_parameter(&"scorch", 1.0)
-
-	return remnant
-
-
-## Poste que barra quem anda no pé spot (do mundo), para o que um corte deixou do tronco.
-func add_post(spot: Vector3, radius: float, height: float) -> void:
-	var post: StaticBody3D = StaticBody3D.new()
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var cylinder: CylinderShape3D = CylinderShape3D.new()
-
-	cylinder.radius = radius
-	cylinder.height = height
-	collision.shape = cylinder
-	post.add_child(collision)
-	post.position = spot + Vector3.UP * height / 2.0
-	add_child(post)
-	_remnants.append(post)
-
-
 ## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
 func remove_obstacle_at(spot: Vector2) -> void:
 	for index in _chunk.obstacles.size():
@@ -342,8 +312,10 @@ func remove_obstacle_at(spot: Vector2) -> void:
 			return
 
 
-## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela.
-func set_base(key: int, index: int, placed: Transform3D) -> void:
+## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela, desenhadas no
+## chão que subiu shift metros (negativo, desceu).
+func set_base(key: int, index: int, placed: Transform3D, shift: float = 0.0) -> void:
+	var drawn: Transform3D = placed.translated(Vector3.UP * shift)
 	var base: PackedFloat32Array = _chunk.flora[key]
 
 	_remember_whole(key)
@@ -351,7 +323,7 @@ func set_base(key: int, index: int, placed: Transform3D) -> void:
 	_chunk.flora[key] = base
 
 	for group: MultiMeshInstance3D in groups_of(key):
-		place(group, index, placed)
+		place(group, index, drawn)
 
 		if _falling_by_group.has(group):
 			_falling_by_group[group].land(index)
@@ -388,12 +360,9 @@ func restore() -> void:
 		if _body:
 			_body.add(_chunk, obstacle)
 
-	for remnant in _remnants:
-		remnant.queue_free()
-
+	remnants.clear()
 	_whole_by_key.clear()
 	_removed_obstacles.clear()
-	_remnants.clear()
 	remove_from_group(Destruction.RESTORABLE_GROUP)
 
 

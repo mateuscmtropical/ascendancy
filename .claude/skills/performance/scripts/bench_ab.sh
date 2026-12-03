@@ -2,7 +2,8 @@
 # Fps da explosão no mundo aberto, alternando commits na MESMA pasta e com os mesmos raios.
 # Uso: bench_ab.sh <worktree descartável> <rodadas> <commit> [commit...]
 # Ambiente: HOLD segundos de carga (8), SECS duração (22), SEED dos raios, PROFILE=1 mede por função,
-# COLD=1 apaga o cache de shaders antes da primeira rodada. Saídas em $OUT (padrão: pasta temporária).
+# EXTRA=<script python> muda os arquivos da rodada (log de depuração), COLD=1 apaga o cache de
+# shaders antes da primeira rodada. Saídas em $OUT (padrão: pasta temporária).
 # A worktree é limpa a cada rodada: nunca apontar para uma com trabalho dentro.
 set -euo pipefail
 
@@ -37,6 +38,10 @@ for round in $(seq "$rounds"); do
 		git clean -fdq features art tests
 		git checkout -q "$commit"
 
+		if [ -n "${EXTRA:-}" ]; then
+			python "$(cygpath -w "$EXTRA")"
+		fi
+
 		if [ -n "${PROFILE:-}" ]; then
 			python "$(cygpath -w "$tools/profile_functions.py")" "$(cygpath -m "$PWD")" | tail -3
 			git apply --ignore-whitespace "$tools/play_bench_phases.patch"
@@ -48,7 +53,12 @@ for round in $(seq "$rounds"); do
 			printf '\n\nfunc _init() -> void:\n\t_random.seed = %s\n' "${SEED:-$((100 + round))}" >>"$file"
 		done
 
-		timeout 560 $godot --headless --audio-driver Dummy --path . --import 2>&1 | grep -aE "SCRIPT ERROR|Parse" | head -5 || true
+		# Com erro de script o jogo abriria parado (ou com alerta na tela): a rodada é pulada.
+		if timeout 560 $godot --headless --audio-driver Dummy --path . --import 2>&1 | grep -aE "SCRIPT ERROR|Parse Error" | head -5 | tee "$log" | grep -q .; then
+			echo "## $commit $round não compila:"
+			cat "$log"
+			continue
+		fi
 
 		if [ -n "${COLD:-}" ] && [ "$round" = 1 ]; then
 			rm -f Godot/app_userdata/Ascendancy/vulkan/pipelines.*.cache

@@ -24,6 +24,9 @@ const LOOK_UP_PIVOT_HEIGHT: float = 1.75
 const KICK_FOV_DEGREES: float = 9.0
 const KICK_SECONDS: float = 0.35
 const KICK_SHAKE: float = 0.35
+## Quanto a câmera leva para subir (rise) e a folga que deixa até o teto.
+const RISE_SECONDS: float = 0.5
+const HEADROOM: float = 0.4
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
@@ -35,6 +38,7 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
+var _rise_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
@@ -110,6 +114,36 @@ func rotate_by_mouse(mouse_delta: Vector2) -> void:
 	rotation.y -= mouse_delta.x * MOUSE_SENSITIVITY
 	_pitch.rotation.x = clampf(pitch, PITCH_MIN, PITCH_MAX)
 	_follow_pitch()
+
+
+## Vira o olhar para point, sem levantar além de highest_pitch.
+func look_toward(point: Vector3, highest_pitch: float = PITCH_MAX) -> void:
+	var away: Vector3 = point - global_position
+	var pitch: float = atan2(away.y, Vector2(away.x, away.z).length())
+
+	global_rotation.y = atan2(-away.x, -away.z)
+	_pitch.rotation.x = clampf(pitch, PITCH_MIN, highest_pitch)
+	_follow_pitch()
+
+
+## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre.
+func rise(height: float) -> void:
+	var rest: Vector3 = global_position + Vector3.DOWN * lift
+	var room: Vector3 = ray_aim_point(
+		get_world_3d().direct_space_state, rest, Vector3.UP, height + HEADROOM
+	)
+	var target: float = maxf(room.y - rest.y - HEADROOM, 0.0)
+
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	_rise_tween = create_tween()
+	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
+
+
+## A câmera de verdade, na ponta dos braços.
+func lens() -> Camera3D:
+	return _camera
 
 
 ## Os braços não batem no próprio corpo do jogador.

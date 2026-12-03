@@ -5,6 +5,8 @@ extends RefCounted
 ## aparece, não pega fogo nem afunda a colisão, e a cratera encolhe para a borda dela não chegar.
 ## Sem clareira (null), nada é cena fixa.
 
+## Cratera menor que isto (encolhida pela pegada de uma cena fixa) nem é cavada.
+const MIN_CRATER_RADIUS: float = 0.5
 ## Tamanho do vetor town_rects nos shaders do chão (wilds_ground e wilds_scar).
 const SHADER_RECTS: int = 4
 
@@ -24,12 +26,13 @@ static func touches(town: WildsClearing, area: Rect2) -> bool:
 	)
 
 
-## Raio de cratera em center encolhido para a borda levantada não entrar na pegada.
+## Raio de cratera em center encolhido para a borda levantada não entrar na pegada; 0 se sobra
+## pequena demais para cavar.
 static func fit_crater(town: WildsClearing, center: Vector3, radius: float) -> float:
-	if town == null:
-		return radius
+	var room: float = town.distance_to_town(center.x, center.z) if town != null else INF
+	var fitted: float = minf(radius, room / BlastGround.RIM_REACH)
 
-	return minf(radius, town.distance_to_town(center.x, center.z) / BlastGround.RIM_REACH)
+	return fitted if fitted >= MIN_CRATER_RADIUS else 0.0
 
 
 ## A pegada no formato dos shaders (x mínimo, z mínimo, x máximo, z máximo), SHADER_RECTS

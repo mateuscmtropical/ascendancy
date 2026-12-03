@@ -16,7 +16,11 @@ func test_longer_charge_means_more_energy_up_to_the_cap() -> void:
 	assert_eq(tap, ExplosionSpell.MIN_ENERGY)
 	assert_between(half, tap, full)
 	assert_eq(full, ExplosionSpell.MAX_ENERGY)
-	assert_eq(ExplosionSpell.energy_for(10.0), full, "holding longer adds nothing")
+	assert_eq(
+		ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS * 3.0),
+		full,
+		"holding longer adds nothing"
+	)
 
 
 func test_stronger_spell_reaches_farther() -> void:
@@ -38,51 +42,86 @@ func test_only_a_near_full_charge_plays_the_giant_boom() -> void:
 ## volta dele o chão sobe com quem está em cima (BlastGroundBody).
 func test_every_charge_digs_its_hole_ahead_of_the_caster() -> void:
 	for step in 11:
-		var ratio: float = step / 10.0
-		var energy: float = ExplosionSpell.energy_for(ratio * ExplosionSpell.FULL_CHARGE_SECONDS)
+		var seconds: float = ExplosionSpell.FULL_CHARGE_SECONDS * step / 10.0
+		var energy: float = ExplosionSpell.energy_for(seconds)
 		var hole: float = ExplosionEffect.blast_radius_of(energy) * ExplosionSpell.CRATER_SHARE
 
 		assert_gt(
-			ExplosionSpell.nearest_for(ratio),
+			ExplosionSpell.nearest_for(ChargeCircles.reach_after(seconds)),
 			hole + ExplosionSpell.CASTER_SAFE_RADIUS,
-			"no hole under the caster at %.1f" % ratio
+			"no hole under the caster at %.1f s" % seconds
 		)
 
 
-## Com a explosão 4 vezes maior o mais perto da carga cheia virou igual ao mais longe: o mouse só
-## mirava para os lados.
-func test_the_mouse_moves_the_target_near_and_far_at_every_charge() -> void:
-	var resting_view: float = deg_to_rad(-8.0)
+## A mira anda pelo mapa inteiro do alcance, para qualquer lado, sem entrar no buraco da cratera.
+func test_the_aim_moves_any_way_within_reach() -> void:
+	var spell: ExplosionSpell = _spell()
 
-	for step in 11:
-		var nearest: float = ExplosionSpell.nearest_for(step / 10.0)
-		var down: float = ExplosionSpell.distance_for_pitch(resting_view - 0.2, nearest)
-		var resting: float = ExplosionSpell.distance_for_pitch(resting_view, nearest)
-		var up: float = ExplosionSpell.distance_for_pitch(resting_view + 0.2, nearest)
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	assert_almost_eq(
+		spell.aim_point(1.0),
+		Vector3(0.0, 0.0, ExplosionSpell.FULL_CAST_DISTANCE),
+		Vector3.ONE * 0.01
+	)
 
-		assert_gt(resting, down + 15.0, "down brings it closer at step %d" % step)
-		assert_gt(up, resting + 25.0, "up sends it away at step %d" % step)
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		spell.move_aim(way * 1.0e5)
+		assert_almost_eq(
+			spell.aim_point(1.0),
+			Vector3(way.x, 0.0, way.y) * ExplosionSpell.MAX_CAST_DISTANCE,
+			Vector3.ONE * 0.1
+		)
+		spell.aim_offset = way * 40.0
+		assert_almost_eq(spell.aim_point(0.0).length(), 40.0, 0.01, "weak, near")
+		assert_almost_eq(
+			spell.aim_point(1.0).length(),
+			ExplosionSpell.FULL_CAST_DISTANCE,
+			0.01,
+			"full, no nearer"
+		)
+
+	spell.cancel()
 
 
-func test_looking_down_aims_near_and_looking_up_aims_far() -> void:
-	var down: float = ExplosionSpell.distance_for_pitch(-1.0)
-	var level: float = ExplosionSpell.distance_for_pitch(0.0)
-	var up: float = ExplosionSpell.distance_for_pitch(1.0)
-
-	assert_eq(down, ExplosionSpell.CAST_DISTANCE, "the nearest is still out of the blast")
-	assert_gt(level, down)
-	assert_gt(up, level)
-	assert_eq(up, ExplosionSpell.MAX_CAST_DISTANCE)
+func _half_charge_distance() -> float:
+	return ExplosionSpell.nearest_for(
+		ChargeCircles.reach_after(ExplosionSpell.FULL_CHARGE_SECONDS / 2.0)
+	)
 
 
-func test_a_fuller_charge_pushes_the_target_farther() -> void:
+func test_a_fuller_charge_keeps_the_hole_farther() -> void:
 	assert_eq(ExplosionSpell.nearest_for(0.0), ExplosionSpell.CAST_DISTANCE)
 	assert_eq(ExplosionSpell.nearest_for(1.0), ExplosionSpell.FULL_CAST_DISTANCE)
-	assert_gt(
-		ExplosionSpell.distance_for_pitch(0.0, ExplosionSpell.nearest_for(1.0)),
-		ExplosionSpell.distance_for_pitch(0.0),
-		"the full charge lands farther at the same aim"
-	)
+
+
+## Com a mira livre até o fim o jogo não sabia onde a explosão ia cair e não adiantava as contas.
+func test_the_aim_locks_at_the_fifth_circle_until_the_next_charge() -> void:
+	var spell: ExplosionSpell = _spell()
+	var lock_at: float = ChargeCircles.closes_at(ChargeCircles.AIM_CIRCLES - 1)
+	var locked: Vector3
+
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = lock_at - 0.5
+	await wait_physics_frames(3)
+	assert_false(spell.locked_target.is_finite(), "still free")
+
+	spell.move_aim(Vector2(30.0, 10.0))
+	spell.charge_seconds = lock_at
+	await wait_physics_frames(3)
+	locked = spell.locked_target
+	assert_true(locked.is_finite())
+	assert_almost_eq(locked, spell.aim_point(), Vector3.ONE * 0.01, "where the caster last aimed")
+	assert_false(spell.can_move_target(), "the mouse goes back to the camera")
+
+	spell.move_aim(Vector2(50.0, 0.0))
+	await wait_physics_frames(3)
+	assert_eq(spell._effect.global_position, locked, "the look no longer moves it")
+	spell.cancel()
+	spell.begin_charge()
+	assert_false(spell.locked_target.is_finite(), "the next charge aims again")
+	spell.cancel()
 
 
 func test_a_tap_fizzles_without_a_blast() -> void:
@@ -125,7 +164,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()
 	var fire: FireGrid = FireGrid.new()
-	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
+	var target: Vector3 = Vector3(0, 0, _half_charge_distance())
 	var aside: Vector3 = target + Vector3(58, 0, 0)
 
 	ground.add_to_group(&"blast_ground")
@@ -158,7 +197,7 @@ func test_blast_digs_a_crater_and_lights_a_fire_that_burns_out_to_charcoal() -> 
 func test_the_crater_is_spread_over_several_frames_after_the_blast() -> void:
 	var spell: ExplosionSpell = _spell()
 	var ground: BlastGround = BlastGround.new()
-	var target: Vector3 = Vector3(0, 0, ExplosionSpell.nearest_for(0.5))
+	var target: Vector3 = Vector3(0, 0, _half_charge_distance())
 	var shapes: Dictionary[int, bool] = {}
 
 	ground.add_to_group(&"blast_ground")
@@ -237,7 +276,9 @@ func test_a_full_charge_held_long_waits_and_still_fires_on_release() -> void:
 
 	watch_signals(spell)
 	spell.begin_charge()
-	await wait_seconds(ExplosionSpell.FULL_CHARGE_SECONDS + 1.5)
+	spell.charge_seconds = ExplosionSpell.FULL_CHARGE_SECONDS
+	spell._effect._charge_tween.custom_step(ExplosionSpell.FULL_CHARGE_SECONDS)
+	await wait_seconds(1.5)
 
 	assert_true(spell.is_charging, "a full charge held stays lit")
 	assert_true(is_instance_valid(spell._effect), "the circles do not fade away")

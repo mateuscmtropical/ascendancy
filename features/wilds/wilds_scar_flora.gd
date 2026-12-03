@@ -19,6 +19,7 @@ const HIDDEN_BASIS: Basis = Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 var _content: WildsChunkContent
 var _chunk_origin: Vector3
+var _area: Rect2
 var _groups: Array[MultiMeshInstance3D] = []
 var _keys: PackedInt32Array = PackedInt32Array()
 var _instance_indices: PackedInt32Array = PackedInt32Array()
@@ -35,6 +36,7 @@ func _init(content: WildsChunkContent, area: Rect2) -> void:
 
 	_content = content
 	_chunk_origin = content.chunk().origin()
+	_area = area
 
 	for group in groups:
 		_track_group(group, groups[group], area)
@@ -54,6 +56,9 @@ func conform(ground: BlastGround) -> void:
 func conform_part(ground: BlastGround, part: Vector2i) -> void:
 	var first: int = _groups.size() * part.x / part.y
 	var last: int = _groups.size() * (part.x + 1) / part.y
+
+	if part.x == 0:
+		_content.remnants.settle(_area, _shift_at.bind(ground))
 
 	for entry in range(first, last):
 		_conform_entry(ground, entry)
@@ -76,6 +81,8 @@ func burn_near(ground: BlastGround, world_point: Vector3, fire_cell: float) -> v
 
 ## Todas as plantas de volta como estão de verdade.
 func restore() -> void:
+	_content.remnants.settle(_area, func(_point: Vector3) -> float: return 0.0)
+
 	for entry in _groups.size():
 		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
 
@@ -128,12 +135,14 @@ func _add_entry(
 
 func _burn_entries(ground: BlastGround, entries: Array) -> void:
 	for entry: int in entries:
-		var placed: Transform3D = _placed_of(entry)
+		var placed: Transform3D
 
-		if not _burns[entry] or placed.basis == HIDDEN_BASIS:
+		if not _burns[entry] or ground.burn_at(spot_of(entry)) <= HIDDEN_BURN:
 			continue
 
-		if ground.burn_at(spot_of(entry)) > HIDDEN_BURN:
+		placed = _placed_of(entry)
+
+		if placed.basis != HIDDEN_BASIS:
 			placed.basis = HIDDEN_BASIS
 			_content.place(_groups[entry], _instance_indices[entry], placed)
 
@@ -150,6 +159,11 @@ func _conform_entry(ground: BlastGround, entry: int) -> void:
 		placed.origin.y += ground.height_at(world) - _resting_heights[entry]
 
 	_content.place(_groups[entry], _instance_indices[entry], placed)
+
+
+## Quanto o chão em world está acima de onde o pedaço nasceu.
+func _shift_at(world: Vector3, ground: BlastGround) -> float:
+	return ground.height_at(world) - _content.chunk().height_at(world.x, world.z)
 
 
 func _base_of(entry: int) -> Transform3D:

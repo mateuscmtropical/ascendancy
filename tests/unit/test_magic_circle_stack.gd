@@ -1,8 +1,7 @@
 extends GutTest
-## Pilha de círculos da explosão vista da câmera de trás do ombro: o círculo do céu enquadrado,
-## largo e acendendo com a carga; os do chão à vista em volta do alvo.
+## Pilha de círculos da explosão vista do ombro depois que a mira trava (AimDrone._go_back): o
+## círculo do céu largo e acendendo com a carga; os do chão à vista em volta do alvo.
 
-const SHOULDER_PITCH_DEGREES: float = -8.0
 const ASPECT: float = 16.0 / 9.0
 const TOP_THIRD: float = 1.0 / 3.0
 
@@ -23,9 +22,9 @@ func test_the_sky_circle_is_the_widest() -> void:
 		assert_lte(placement.y, sky_size)
 
 
-## Carga cheia, alvo na distância cheia, câmera olhando reto: o círculo do céu inteiro no terço de
+## Carga cheia, alvo na distância cheia: o círculo do céu inteiro na metade de
 ## cima da tela e com metade da largura dela, como um disco no céu acima do alvo.
-func test_the_sky_circle_fills_the_top_third_of_the_shoulder_view() -> void:
+func test_the_sky_circle_fills_the_upper_half_of_the_view() -> void:
 	var scale: float = _full_charge_scale()
 	var sky: Vector3 = MagicCircleStack.LAYOUT[MagicCircleStack.SKY_CIRCLE]
 	var height: float = sky.x * scale
@@ -33,7 +32,7 @@ func test_the_sky_circle_fills_the_top_third_of_the_shoulder_view() -> void:
 	var distance: float = _camera_distance()
 
 	assert_between(_screen_height(height, distance - radius), TOP_THIRD, 1.0, "near rim on screen")
-	assert_between(_screen_height(height, distance + radius), TOP_THIRD, 1.0, "far rim up high")
+	assert_between(_screen_height(height, distance + radius), 0.1, 1.0, "far rim up high")
 	assert_between(radius / (distance * _half_width_slope()), 0.4, 0.55, "half the screen")
 
 
@@ -47,6 +46,12 @@ func test_the_crown_and_the_ground_circles_stay_on_screen() -> void:
 	assert_between(
 		_screen_height(0.0, distance - ground.y * scale), -1.0, TOP_THIRD, "ground circle low"
 	)
+
+
+## Juntos demais, os círculos liam como um bolo só.
+func test_the_circles_stay_apart() -> void:
+	for index in range(1, MagicCircleStack.LAYOUT.size()):
+		assert_gte(MagicCircleStack.LAYOUT[index].x - MagicCircleStack.LAYOUT[index - 1].x, 0.0999)
 
 
 func _full_charge_scale() -> float:
@@ -65,9 +70,11 @@ func _camera_distance() -> float:
 
 
 func _eye_height() -> float:
-	var pitch: float = deg_to_rad(SHOULDER_PITCH_DEGREES)
-
-	return PlayerCamera.PIVOT_HEIGHT - PlayerCamera.ARM_LENGTH * sin(pitch)
+	return (
+		PlayerCamera.PIVOT_HEIGHT
+		+ AimDrone.BACK_LIFT
+		- PlayerCamera.arm_length_for(AimDrone.BACK_PITCH_MAX) * sin(AimDrone.BACK_PITCH_MAX)
+	)
 
 
 func _half_height_slope() -> float:
@@ -89,6 +96,6 @@ func _half_width_slope() -> float:
 ## frente da câmera.
 func _screen_height(height: float, distance: float) -> float:
 	var angle: float = atan2(height - _eye_height(), distance)
-	var view_angle: float = angle - deg_to_rad(SHOULDER_PITCH_DEGREES)
+	var view_angle: float = angle - AimDrone.BACK_PITCH_MAX
 
 	return tan(view_angle) / _half_height_slope()

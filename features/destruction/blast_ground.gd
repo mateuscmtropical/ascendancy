@@ -79,8 +79,6 @@ var _heal_handlers: Dictionary[HealState, Callable] = {
 func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
 	prepare()
-	_heights.resize(_samples_per_side * _samples_per_side)
-	_mask.resize(_samples_per_side * _samples_per_side * MASK_CHANNELS)
 	_height_texture = ImageTexture.create_from_image(_height_image())
 	_mask_texture = ImageTexture.create_from_image(_mask_image())
 
@@ -103,6 +101,8 @@ func prepare() -> void:
 		return
 
 	_samples_per_side = roundi(size * vertices_per_meter) + 1
+	_heights.resize(_samples_per_side * _samples_per_side)
+	_mask.resize(_samples_per_side * _samples_per_side * MASK_CHANNELS)
 
 	if relief == null:
 		relief = GroundRelief.new(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), size, 2)
@@ -157,7 +157,7 @@ func dig_crater(
 	_mark_mask_dirty()
 	_record_damage(area)
 
-	if slice.x == slice.y - 1:
+	if slice.x == slice.y - 1 and is_inside_tree():
 		_height_texture.update(_height_image())
 		_body.follow(_heights)
 
@@ -204,30 +204,12 @@ func covers(world_point: Vector3) -> bool:
 	return _has_sample(Vector2i(_sample_position(world_point).round()))
 
 
-## Copia o estrago (cratera, queimado, brasa) de outro chão (cantos na mesma grade, de amostras
-## iguais ou mais juntas) na parte que os dois cobrem.
-func adopt_damage(other: BlastGround) -> void:
-	var other_corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
-	var offset: Vector2i = Vector2i(_sample_position(other_corner).round())
-	var step: int = roundi(other.vertices_per_meter / vertices_per_meter)
-	var old_heights: Image = _thinned(other._height_image(), step)
-	var source: Rect2i = Rect2i(Vector2i.ZERO, old_heights.get_size())
-	var everywhere: Rect2i = Rect2i(Vector2i.ZERO, Vector2i.ONE * _samples_per_side)
-	var heights: Image = _height_image()
-	var mask: Image = _mask_image()
-
-	heights.blit_rect(old_heights, source, offset)
-	mask.blit_rect(_thinned(other._mask_image(), step), source, offset)
-	_heights = heights.get_data().to_float32_array()
-	_mask = mask.get_data()
-	_height_texture.update(heights)
-	_body.follow(_heights)
-	_mark_mask_dirty()
-	_record_damage(Rect2i(offset, source.size).intersection(everywhere))
-
-
 func is_damaged() -> bool:
 	return _heal_state != HealState.CLEAN
+
+
+func is_healing() -> bool:
+	return _heal_state == HealState.HEALING
 
 
 ## Devolve o chão liso e limpo na hora, com a colisão sincronizada.
@@ -236,23 +218,6 @@ func restore() -> void:
 		return
 
 	_finish_heal()
-
-
-## A imagem com uma amostra a cada step (a da quina fica): o resize do motor lê o meio de cada
-## bloco, então ela entra deslocada de meio bloco.
-@warning_ignore("integer_division")
-static func _thinned(image: Image, step: int) -> Image:
-	var side: int = (image.get_width() - 1) / step + 1
-	var blocks: Image
-
-	if step == 1:
-		return image
-
-	blocks = Image.create(side * step, side * step, false, image.get_format())
-	blocks.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ONE * (step / 2))
-	blocks.resize(side, side, Image.INTERPOLATE_NEAREST)
-
-	return blocks
 
 
 func _add_mesh() -> void:

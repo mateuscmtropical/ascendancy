@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm5s41cb2bloj"
-path.s3tc="res://.godot/imported/magic_circle_star.png-9a10df258cd27f7f403ef7fc72eee2a6.s3tc.ctex"
+uid="uid://ndflnnaos5ko"
+path.s3tc="res://.godot/imported/lightning.png-bcfad03f0415886284c7abfcaebcffdb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/vfx/magic_circle_star.png"
-dest_files=["res://.godot/imported/magic_circle_star.png-9a10df258cd27f7f403ef7fc72eee2a6.s3tc.ctex"]
+source_file="res://art/vfx/circles/lightning.png"
+dest_files=["res://.godot/imported/lightning.png-bcfad03f0415886284c7abfcaebcffdb.s3tc.ctex"]
 
 [params]
 

@@ -29,6 +29,8 @@ var fire: FireGrid = FireGrid.new()
 var last_damage_msec: int = 0
 ## Clareira das cenas fixas (null sem ela): dentro da pegada o chão não aparece nem pega fogo.
 var town: WildsClearing
+## A explosão que já está pronta para este chão, enquanto nada mais mexe nele (null sem nenhuma).
+var draft: WildsScarDraft
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 var _views: Dictionary[Vector2i, WildsChunkView]
@@ -96,6 +98,38 @@ func _ready() -> void:
 	add_child(fire)
 	fire.cell_ignited.connect(_burn_flora_near)
 	ground.healed.connect(_on_ground_healed)
+
+
+## Vive um instante enterrado sob focus, em parent (EffectPrewarm): o primeiro estrondo não compila
+## o shader do chão de cratera nem o do fogo.
+static func prewarm_under(focus: Node3D, parent: Node) -> void:
+	var warm: WildsScar = for_prewarm()
+
+	parent.add_child(warm)
+	warm.global_position = focus.global_position + Vector3.DOWN * EffectPrewarm.DEPTH
+	warm.get_tree().create_timer(EffectPrewarm.SECONDS).timeout.connect(warm.queue_free)
+
+
+## O chão quieto há mais tempo entre scars, tirando opened.
+static func quietest_of(scars: Array[WildsScar], opened: WildsScar) -> WildsScar:
+	var quietest: WildsScar = null
+
+	for scar in scars:
+		if scar == opened:
+			continue
+
+		if quietest == null or scar.last_damage_msec < quietest.last_damage_msec:
+			quietest = scar
+
+	return quietest
+
+
+## O queimado e o fogo não chegam a radius de caster.
+func keep_clear(caster: Node3D, radius: float) -> void:
+	ground.keep_clear_of = caster
+	ground.keep_clear_radius = radius
+	fire.keep_clear_of = caster
+	fire.keep_clear_radius = radius
 
 
 ## Não aparece nem pega fogo na pegada das cenas fixas da clareira (WildsTownEdge).
@@ -176,6 +210,7 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	rect = area
 	name = "Scar_%d_%d" % [roundi(center.x), roundi(center.y)]
 	position = Vector3(center.x, lowest, center.y)
+	ground.world_corner = area.position
 	ground.size = area.size.x
 	ground.vertices_per_meter = VERTICES_PER_METER if is_fine else WIDE_VERTICES_PER_METER
 	fire.cell_size = FIRE_CELL if is_fine else WIDE_FIRE_CELL
@@ -188,9 +223,20 @@ func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
 	)
 
 
+## Só os pedaços em que a célula encosta: a explosão cheia acende dezenas por quadro em cima de
+## dezenas de pedaços.
 func _burn_flora_near(world_point: Vector3) -> void:
-	for coords in _flora_by_chunk:
-		_flora_by_chunk[coords].burn_near(ground, world_point, fire.cell_size)
+	var reach: float = WildsScarFlora.NEAR_REACH * fire.cell_size
+	var first: Vector2i = WildsChunk.coords_of(world_point.x - reach, world_point.z - reach)
+	var last: Vector2i = WildsChunk.coords_of(world_point.x + reach, world_point.z + reach)
+	var span: Vector2i = last - first + Vector2i.ONE
+
+	for offset in span.x * span.y:
+		@warning_ignore("integer_division")
+		var flora: WildsScarFlora = flora_of(first + Vector2i(offset % span.x, offset / span.x))
+
+		if flora != null:
+			flora.burn_near(ground, world_point, fire.cell_size)
 
 
 ## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.

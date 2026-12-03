@@ -18,7 +18,7 @@ func _frame_shader() -> Shader:
 	return CLEAVE_SHADER
 
 
-## Este lê a tela pronta, e um único quadro disso já custa 0,2 ms de placa pelo resto da fase.
+## Este lê a tela pronta: aquecido na carga da fase, o jogo parado ficou 0,2 ms de placa mais lento.
 func _prewarm() -> void:
 	pass
 

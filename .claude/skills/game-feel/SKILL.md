@@ -79,6 +79,17 @@ Para cada ação do jogador, anotar:
 - Campo denso (muito fogo, muita poeira) = um sistema feito para isso, não dezenas de cópias do efeito inteiro.
 - Efeito preso ao corpo (mão em chamas): prender no osso e conferir unidade e deslocamento antes de ajustar.
 
+## Carga longa (magia que se segura por muitos segundos)
+Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), relógio único que quem desenha, dá energia e compõe o som seguem.
+- **Em degraus, não em rampa.** Cada degrau fecha com som, clarão de 0,6 s e mais força; o meio do degrau não conta. Quem joga sabe sempre o que ganhou.
+- **O som do degrau cresce em peso, não só em nota, e o último conclui.** O mesmo sino subindo meio tom não dizia que a carga encheu. Cada degrau tem o seu arquivo (nota de uma escala + oitava de baixo, tambor e coro crescendo); o penúltimo para na nota que pede resolução e o último é o acorde inteiro com baque duplo, mais todos os círculos acesos e coice. O zumbido da carga abaixa em cada um (−5 a −12 dB, `ExplosionSpell.duck_at`), senão engole os últimos.
+- **Cada degrau significa algo**: uma força da física, desenho e cor próprios, reutilizável por outra magia (`MagicCircles`).
+- Soltar antes do primeiro degrau apaga a magia; o último é o máximo e se segura à vontade.
+- **A mira trava no meio da carga** (5º círculo, ~10 s) com os círculos já fechados acendendo juntos, coice leve de câmera e sino grave (decal no chão não serve: o clarão gruda nas copas). Dá peso à decisão e deixa a máquina adiantar as contas do resto (skill `performance`).
+- **Mirar longe é de cima** (`AimDrone`): a vista sai do ombro e voa em diagonal sobre o alvo, o mouse e as teclas de andar levam o alvo por todo o alcance, um anel mostra o tamanho da magia e outro, de outra cor, até onde ela vai, e uma barra conta o tempo até travar. Pela câmera do ombro o chão do alvo some no plano e do alto do morro. Na volta a vista sobe acima do capim e já olha para o alvo; o som fica nos ouvidos do corpo. Emissão de `Decal` ignora o alfa: fora do anel tem de ser preto.
+- O alvo anda em passos, parado quase o degrau inteiro: andando sem parar cansa a vista e joga a previsão fora.
+- O mundo responde junto: som, clima e cor sobem com a carga.
+
 ## Animação com peso
 - Pouso e contato com o chão amortecem (joelho dobra e volta); corpo pairando no ar balança um pouco para cima e para baixo.
 - Soco e golpe de força: rápido e explosivo, o tronco gira junto com o membro que bate.
@@ -92,6 +103,7 @@ Para cada ação do jogador, anotar:
 - Em rede: só quem tem autoridade sobre o corpo aplica o impulso; a replicação leva o resultado. Dois clientes aplicando = dessincronia.
 
 ## Som
+- "Som chocho": medir por faixa antes de aumentar o volume. O estrondo cheio estava no teto, mas quase só abaixo de 200 Hz (800–2500 Hz a −40 dB no primeiro segundo); estalo, trovão e fogo rasgando no médio (−24 dB) resolveram com o mesmo pico. Conferir também o volume que o jogador usa no menu.
 - Abafar no acerto pesado: passa-baixas a ~500 Hz ("atrás da parede"), entra rápido (15% do tempo) e abre devagar (35%), ~0,6 s. Combina com a parada no golpe.
 - Abaixar a música: −15 dB perceptível, −30 quase some; desce em 0,15 s, segura, volta em 0,5 s. Usar no estrondo cheio e em fala.
 - Câmera lenta: baixar o tom do barramento junto, senão a música corre por cima.

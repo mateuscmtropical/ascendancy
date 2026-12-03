@@ -431,7 +431,7 @@ SWISH_BY_VARIANT = {1: "swish_1", 2: "swish_5", 3: "swish_1"}
 STRIKE_THUNDER_PACE = {1: 1.0, 2: 0.9, 3: 1.1}
 # Seconds the bolt takes to land: ExplosionSpell.HUSH_SECONDS * ExplosionEffect.STRIKE_LAND_SHARE.
 STRIKE_FALL = 0.24
-SEED_BY_SPELL = {"explosion_charge": 800, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850, "explosion_boom_max": 890}
+SEED_BY_SPELL = {"explosion_charge": 800, "circle_sealed": 805, "explosion_boom": 810, "fire_loop": 820, "cleave_slash": 830, "cleave_charge": 840, "explosion_strike": 850, "explosion_boom_max": 890}
 SLASH_VARIANTS = 3
 STRIKE_VARIANTS = 3
 
@@ -439,8 +439,8 @@ STRIKE_VARIANTS = 3
 # The explosion charge: CHARGE_RISE seconds of rise (ExplosionSpell.FULL_CHARGE_SECONDS), then CHARGE_HOLD seconds at
 # full power that the game loops while the full charge is held (loop points in explosion_charge.wav.import). Every
 # layer is periodic over the hold: whole-number frequencies, whole pulses per second and noise tiled from one
-# CHARGE_HOLD-long periodic buffer, so the loop has no seam.
-CHARGE_RISE = 2.5
+# CHARGE_HOLD-long periodic buffer, so the loop has no seam. CHARGE_RISE is ChargeCircles.FULL_SECONDS.
+CHARGE_RISE = 22.0
 CHARGE_HOLD = 1.0
 # Chorus of the tonal riser: Hz added to each voice (the last one an octave below), ending on whole numbers.
 RISER_DETUNE_HZ = (0.0, 7.0, -6.0)
@@ -499,6 +499,63 @@ def explosion_charge() -> np.ndarray:
     dense = np.tanh(drive * gathered / (np.abs(gathered).max() + 1e-9)) / np.tanh(drive)
 
     return normalized(fade_edges(dense * pulse, 0.15, 0.0), HIT_PEAK)
+
+
+# One sound per circle of the explosion charge (ChargeCircles.COUNT): semitones over SEAL_ROOT_HZ. The steps climb a major
+# pentatonic, the one before last stops on the leading note, and the last one lands on the octave, the "arrived" of it.
+SEAL_SEMITONES = (0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 23, 24)
+SEAL_ROOT_HZ = 110.0
+BELL_PARTIALS = ((0.5, 0.7, 1.3), (1.0, 1.0, 1.1), (2.0, 0.6, 0.8), (2.4, 0.4, 0.6), (3.0, 0.35, 0.5), (4.5, 0.22, 0.3), (6.7, 0.14, 0.2))
+# The closing chord, in ratios of the last note: the tonic in three octaves with its third and fifth.
+SEALED_CHORD = ((0.25, 0.9), (0.5, 1.0), (0.75, 0.6), (1.0, 0.9), (1.25, 0.6), (1.5, 0.6), (2.0, 0.45), (3.0, 0.2))
+
+
+def struck_bell(hz: float, time: np.ndarray, ring: float) -> np.ndarray:
+    """A bronze bell, each partial paired with a slightly off one that beats against it."""
+    return sum(level * (np.sin(2.0 * np.pi * hz * ratio * time) + 0.5 * np.sin(2.0 * np.pi * hz * ratio * 1.0017 * time)) * np.exp(-time / (fall * ring)) for ratio, level, fall in BELL_PARTIALS)
+
+
+def circle_sealed(step: int) -> np.ndarray:
+    """Circle step (1 to 12) of the explosion charge closing: a struck bell one note higher than the last, over a drum
+    hit that grows from a tap to a blow, with a choir-like chord swelling behind it in the second half. The last one
+    is the whole chord, a deep boom and a long shimmer: the charge is complete."""
+    if step == len(SEAL_SEMITONES):
+        return all_circles_sealed()
+
+    generator = np.random.default_rng(SEED_BY_SPELL["circle_sealed"] + step)
+    strength = (step - 1) / (len(SEAL_SEMITONES) - 1)
+    hz = SEAL_ROOT_HZ * 2.0 ** (SEAL_SEMITONES[step - 1] / 12.0)
+    seconds = 1.5 + 0.9 * strength
+    time = timeline(seconds)
+    # The octave below and the fifth thicken with each step, so a higher note does not read as a thinner one.
+    bell = struck_bell(hz, time, 0.7 + 0.5 * strength) + strength * (0.9 * struck_bell(hz / 2.0, time, 1.2) + 0.5 * struck_bell(hz * 0.75, time, 0.9))
+    drum = sub_drop(seconds, 210.0, 62.0, 0.09 + 0.2 * strength)
+    skin = burst(len(time), 250.0, 2600.0, 0.02 + 0.05 * strength, generator)
+    strike = burst(len(time), 2500.0, 9000.0, 0.012 + 0.015 * strength, generator)
+    glass = sum(np.sin(2.0 * np.pi * hz * ratio * time) for ratio in (8.0, 12.0, 16.0)) / 3.0 * np.exp(-time / 0.35)
+    swell = np.minimum(1.0, time / 0.06) * np.exp(-time / (0.4 + 0.5 * strength))
+    choir = sum(np.sin(2.0 * np.pi * hz * ratio * (1.0 + off) * time) for ratio in (0.5, 1.0, 1.5, 2.0, 3.0) for off in (-0.004, 0.0, 0.004)) / 9.0 * swell
+    dry = 0.5 * bell + (0.5 + 2.2 * strength) * drum + (0.1 + 1.3 * strength) * skin + (0.25 + 0.5 * strength) * strike + 0.1 * glass + 1.6 * strength * choir
+
+    return normalized(fade_edges(outdoor_reverb(saturated(dry, 1.2 + 2.0 * strength), 1.0 + 1.0 * strength, 5000.0, 0.25 + 0.15 * strength, generator), 0.002, 0.4), HIT_PEAK)
+
+
+def all_circles_sealed() -> np.ndarray:
+    """The last circle: every note of the stair at once, resolved, on a double blow and a hard metallic lock (~6 s)."""
+    generator = np.random.default_rng(SEED_BY_SPELL["circle_sealed"] + len(SEAL_SEMITONES))
+    seconds = 4.0
+    time = timeline(seconds)
+    hz = SEAL_ROOT_HZ * 2.0 ** (SEAL_SEMITONES[-1] / 12.0)
+    bells = struck_bell(hz, time, 2.2) + struck_bell(hz / 2.0, time, 2.6) + 0.8 * struck_bell(hz / 4.0, time, 2.6) + 0.6 * struck_bell(hz * 1.5, time, 1.6)
+    swell = np.minimum(1.0, time / 0.03) * np.exp(-np.maximum(time - 0.6, 0.0) / 1.3)
+    chord = sum(level * np.sin(2.0 * np.pi * hz * ratio * harmonic * (1.0 + off) * time) / harmonic for ratio, level in SEALED_CHORD for harmonic in (1, 2, 3, 4) for off in (-0.005, 0.0, 0.005)) / 6.0 * swell
+    boom = sub_drop(seconds, 190.0, 45.0, 0.7) + delayed(len(time), sub_drop(seconds, 150.0, 45.0, 0.45), int(0.17 * RATE))
+    lock = burst(len(time), 250.0, 3500.0, 0.11, generator) + burst(len(time), 3000.0, 9000.0, 0.035, generator)
+    metal = placed(recording("rpg_metal_02", 0.0, 0.5), len(time), 0)
+    shimmer = burst(len(time), 4500.0, 13000.0, 1.1, generator)
+    dry = 0.5 * bells + 1.8 * chord + 1.7 * boom + 1.6 * lock + 0.8 * metal + 0.5 * shimmer
+
+    return normalized(fade_edges(outdoor_reverb(saturated(dry, 2.8), 2.8, 7000.0, 0.4, generator), 0.002, 0.8), HIT_PEAK)
 
 
 def explosion_boom(variant: int) -> np.ndarray:
@@ -575,13 +632,14 @@ BOOM_MAX_ROAR = 10.5
 # The blast coming back from the mountains: seconds after it, loudness and the highest pitch left in each echo.
 BOOM_MAX_ECHOES = ((1.9, 0.34, 420.0), (3.4, 0.22, 300.0), (5.6, 0.14, 220.0))
 # Level of the settling grit that brings the highs back over the roar.
-BOOM_MAX_GRIT = 0.12
+BOOM_MAX_GRIT = 0.06
 
 
 def explosion_boom_max() -> np.ndarray:
     """The full-charge blast, a fireball as wide as a hill 200 m away (~13.5 s, the loudest sound in the game): a deep
-    sub-bass drop and punch under three recorded explosions slowed down for size and echoed by the mountains, the crack dulled by distance (barely anything above 6 kHz:
-    the ears are stunned), a recorded thunder roll and an earthquake rumble slowed down into a roar that stays loud
+    sub-bass drop and punch under three recorded explosions slowed down for size and echoed by the mountains, a sharp
+    crack on top of them and a wall of fire tearing through the middle (they carry the blast: the sub alone sounds
+    like a far-off thump), then the ears go dull, a recorded thunder roll and an earthquake rumble slowed down into a roar that stays loud
     for BOOM_MAX_ROAR seconds, recorded rock and stone raining down, a wide outdoor reverb, and the whole mix pushed
     into a soft limiter so it stays dense right up to -1 dBFS."""
     generator = np.random.default_rng(SEED_BY_SPELL["explosion_boom_max"])
@@ -591,16 +649,19 @@ def explosion_boom_max() -> np.ndarray:
     roar_envelope = np.minimum(1.0, time / 0.25) * (1.0 - 0.15 * np.clip(time / BOOM_MAX_ROAR, 0.0, 1.0)) * np.exp(-np.maximum(time - BOOM_MAX_ROAR, 0.0) / 0.6)
     sub = sub_drop(seconds, 42.0, 18.0, 2.8)
     punch = sub_drop(seconds, 95.0, 30.0, 0.24)
-    crack = filtered(snap(length, 400.0, 3000.0, generator), 20.0, 2500.0)
-    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.58), 22.0, 1700.0), length, 0)
-    distant = placed(filtered(recording("distant_explosion", 0.0, 0.62), 18.0, 2600.0), length, int(0.012 * RATE))
-    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.45), 22.0, 1500.0), length, int(0.02 * RATE))
+    crack = saturated(burst(length, 700.0, 4500.0, 0.06, generator) + 0.35 * burst(length, 2000.0, 9000.0, 0.12, generator), 1.6)
+    bolt = placed(filtered(recording("thunder_crack", 0.0, 0.8), 250.0, 9000.0), length, 0) * decay(seconds, 0.9)
+    cannon = placed(filtered(recording("cannon_blast", 0.0, 0.58), 60.0, 6000.0), length, 0)
+    distant = placed(filtered(recording("distant_explosion", 0.0, 0.62), 40.0, 6000.0), length, int(0.012 * RATE))
+    synthetic = placed(filtered(recording("synthetic_explosion", 0.0, 0.45), 60.0, 5000.0), length, int(0.02 * RATE))
+    tearing = slow_swell(length, (47, 83, 131), 0.5, generator) * np.minimum(1.0, time / 0.02)
+    fire = (shaped_noise(length, band(180.0, 900.0, 2.0), generator) * decay(seconds, 1.5) + 0.6 * shaped_noise(length, band(800.0, 2600.0, 2.5), generator) * decay(seconds, 0.45)) * tearing
     roll = placed(filtered(recording("thunder_roll", 0.0, 0.75), 25.0, 1200.0), length, int(0.12 * RATE)) * decay(seconds, 5.0)
     quake = placed(filtered(recording("earthquake_rumble", 0.0, 0.6), 18.0, 200.0), length, int(0.25 * RATE))
     roar = shaped_noise(length, band(22.0, 110.0, 3.0), generator) * slow_swell(length, (3, 5, 8), 0.35, generator)
     rocks = scattered(length, 22, 1.4, 7.0, falling_rock, generator)
     rain = scattered(length, 70, 1.2, 7.5, stone_clack, generator)
-    blast = saturated(1.0 * sub + 0.7 * punch + 0.3 * crack + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6)
+    blast = saturated(0.6 * sub + 1.2 * punch + 0.9 * cannon + 1.0 * distant + 0.6 * synthetic, 2.6) + 0.9 * crack + 0.8 * bolt + 1.5 * fire
     blast = blast + sum(gain * placed(filtered(blast, 25.0, high), length, int(delay * RATE)) for delay, gain, high in BOOM_MAX_ECHOES)
     rumbling = (1.2 * quake + 2.4 * roar) * roar_envelope
     # Dust and grit settling, hissing back in as the stunned ears reopen (the game muffles the rest of the world the
@@ -913,6 +974,7 @@ SOUNDS = {
     **{f"explosion_boom_{variant}": (lambda variant=variant: explosion_boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "explosion_boom_max": explosion_boom_max,
     "explosion_charge": explosion_charge,
+    **{f"circle_sealed_{step}": (lambda step=step: circle_sealed(step)) for step in range(1, len(SEAL_SEMITONES) + 1)},
     "explosion_strike_full": explosion_strike_full,
     "explosion_tinnitus": explosion_tinnitus,
     **{f"explosion_strike_{variant}": (lambda variant=variant: explosion_strike(variant)) for variant in range(1, STRIKE_VARIANTS + 1)},

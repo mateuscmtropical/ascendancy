@@ -4,10 +4,12 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // rente ao círculo e sumindo para cima, cortada em fios verticais que sobem devagar, como o calor
 // subindo da borda. charge aviva; fade apaga.
 
-uniform vec3 wall_color : source_color = vec3(0.9, 0.0, 0.08);
-uniform vec3 base_color : source_color = vec3(1.0, 0.18, 0.28);
+// Quanto a base puxa para o branco.
+uniform float base_whiten : hint_range(0.0, 1.0) = 0.2;
 uniform float energy = 1.6;
 uniform float strands = 70.0;
+// A cor do círculo (MagicCircles.COLORS).
+instance uniform vec3 wall_color : source_color = vec3(1.0, 0.02, 0.1);
 instance uniform float charge = 1.0;
 instance uniform float fade = 1.0;
 
@@ -37,5 +39,5 @@ void fragment() {
 	float base = exp(-height * 16.0);
 	float strength = rise * (0.3 + 0.7 * column * mix(0.5, 1.0, fine) * flow) + base * 0.6;
 
-	ALBEDO = mix(wall_color, base_color, base) * strength * energy * charge * fade;
+	ALBEDO = mix(wall_color, vec3(1.0), base * base_whiten) * strength * energy * charge * fade;
 }

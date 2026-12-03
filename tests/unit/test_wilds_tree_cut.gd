@@ -66,7 +66,7 @@ func test_a_tilted_blade_parts_a_tree_far_to_its_side_and_the_world_comes_back()
 	assert_eq(_breakables.damage_of(view.chunk.coords).get(plant), WildsBreakables.Damage.CUT)
 
 	piece = _nearest(_breakables.get_node("Debris"), "BreakablePiece", foot)
-	remnant = _nearest(view.content(), "MeshInstance3D", foot)
+	remnant = _nearest(view.content().remnants, "MeshInstance3D", foot)
 
 	assert_gt(_world_distances(piece.get_child(1), blade.blade_plane()).min(), -0.1)
 	assert_lt(_world_distances(remnant, blade.blade_plane()).max(), 0.1)

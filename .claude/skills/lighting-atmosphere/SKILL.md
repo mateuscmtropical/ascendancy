@@ -117,6 +117,13 @@ Clima no jogo é sistema do Godot: `GPUParticles3D` + `GPUParticlesCollisionHeig
 - Raio com tronco brilhante + brilho em volta, ramificando para baixo.
 - 1–3 clarões por cena. Piscar sem parar vira estrobo.
 
+### Temporal que se forma (`features/sky/storm.gd`)
+- Um número só (`amount`, 0 céu aberto a 1 fechado) manda em nuvem, luz, chuva, raio e som; serve para o clima de um andar e para a magia que fecha o tempo.
+- Em degraus, cada um com o seu som, para quem joga ler a piora: chuva 0,30, clarão dentro da nuvem 0,36, raio no chão 0,58, granizo 0,80. Com todos juntos desde o começo não há para onde crescer.
+- Clarão dentro da nuvem a 0,6 do raio que cai. Trovão atrasa pela distância (340 m/s); estalo até ~320 m, mais longe só ronco.
+- Debaixo de teto a chuva cai só lá fora e o som baixa ~10 dB.
+- Céu aberto: nada disso roda (nem partícula, nem som, nem conta por quadro).
+
 ## Materiais e luz (armadilhas)
 - Material emissivo não ilumina nada: janela acesa ou brasa que deve clarear o entorno precisa de luz de verdade (ou GI assado).
 - Textura de cor em sRGB; normal, rugosidade, máscara e altura em linear. Trocar isso lava ou escurece tudo.

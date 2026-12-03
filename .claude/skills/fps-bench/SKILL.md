@@ -42,6 +42,9 @@ Técnicas, armadilhas e perfilador por função: skill `performance`.
 ## Regras
 - GPU sozinha: nada de outro Godot, Blender, vídeo ou jogo aberto. Dois benches juntos = número errado.
 - O `fps_bench.sh` imprime `BENCH gpu temp_max= clock_min_mhz=` da rodada: fps caindo pela metade no mesmo código com clock baixo = GPU limitada (energia/temperatura), não a mudança. Compare rodadas com clock parecido; sem espera de esfriar.
+- **Rodada suja se vê antes da magia.** Se os primeiros segundos (parado, sem efeito) já estão longe dos de sempre, a máquina estava ocupada, quente ou na bateria: a rodada vai fora, das duas versões. Na dúvida, rodar junto `performance/scripts/machine_noise.ps1 -log <txt> -stop <arquivo>` (quem usa o processador, relógio e temperatura da placa, tomada; para quando o arquivo aparece).
+- **Inverter a ordem** quando a segunda versão sai sempre pior: o notebook esquenta ao longo da medida (87 °C) e quem roda por último perde. Só vale a diferença que se repete nas duas ordens. Esperar uns 4 min depois de rodar a suíte.
+- 2 rodadas bastam para mudança pequena; mais só com resultado apertado.
 - Nunca comparar com número de outra sessão. Sempre base e mudança em seguida (`fps_compare.sh`).
 - Sem APPDATA o Godot desliga o cache de shader e aparecem travões falsos; o `fps_bench.sh` já acerta isso.
 - Não medir enquanto um ajudante (agy) ainda edita a worktree.

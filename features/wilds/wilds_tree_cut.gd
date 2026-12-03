@@ -76,16 +76,16 @@ func finish() -> void:
 
 
 ## Põe o que sobrou em pé no pedaço: a malha e, no tronco, um poste da altura do corte.
-func stand_in(content: WildsChunkContent, placed: Transform3D) -> void:
+func stand_in(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
 	var size: Vector3 = WildsFloraBreaker.size_of(_kind, placed)
 	var height: float = _height_on_trunk() * placed.basis.get_scale().y
 
-	content.add_remnant(standing, placed, null)
+	content.remnants.add(plant, standing, placed, null)
 	content.remove_obstacle_at(Vector2(placed.origin.x, placed.origin.z))
 
 	# ponytail: a metade de pé de um corte na vertical barra como o tronco inteiro.
 	if height >= MIN_POST:
-		content.add_post(placed.origin, size.x, minf(height, size.z))
+		content.remnants.add_post(plant, placed.origin, size.x, minf(height, size.z))
 
 
 ## O casco da árvore inteira sem o que ficou abaixo da lâmina. scale: a escala da planta.

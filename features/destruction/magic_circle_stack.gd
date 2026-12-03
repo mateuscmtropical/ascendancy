@@ -1,30 +1,38 @@
 class_name MagicCircleStack
 extends Node3D
-## Pilha de círculos mágicos empilhados no ar sobre o alvo. Cada círculo tem relevo: a faixa de
-## runas, a estrela e o selo (art/vfx/magic_circle.tres) ficam em planos de alturas um pouco
-## diferentes, uma parede de luz (art/vfx/light_wall.tres) sobe da borda e pontos de luz
-## (art/vfx/rune_mote.tres) se soltam dos anéis e sobem. Raios (art/vfx/arc_bolt.tres) saltam de um
-## círculo para o de cima. Tudo medido na escala do nó: um círculo de tamanho 1 tem raio 1.
-## set_charge(0 a 1) desenha os círculos um depois do outro, de baixo para cima, e acende os raios
-## na segunda metade; cheia, a pilha continua girando e estalando pelo tempo que for. flare() é o
-## disparo: tudo fica branco e apaga.
+## Pilha de círculos mágicos empilhados no ar sobre o alvo, cada um com a sua força da natureza
+## (MagicCircles.EXPLOSION). Cada círculo tem relevo: a faixa de runas, a figura e o selo ficam em
+## planos de alturas um pouco diferentes, uma parede de luz (art/vfx/light_wall.tres) sobe da borda
+## e pontos de luz (art/vfx/rune_mote.tres) se soltam dos anéis e sobem. Raios
+## (art/vfx/arc_bolt.tres) saltam de um círculo para o de cima. Tudo medido na escala do nó: um
+## círculo de tamanho 1 tem raio 1. set_charge(0 a 1) desenha os círculos um depois do outro, de
+## baixo para cima, no ritmo de ChargeCircles, e acende os raios entre os que já fecharam; cheia, a
+## pilha continua girando e estalando pelo tempo que for. flare() é o disparo: tudo fica branco e
+## apaga.
 
-## Cada círculo: x altura, y tamanho, z sentido do giro. Dois rentes ao chão em volta do alvo, um
-## pequeno no meio, o do céu (SKY_CIRCLE), o maior, e a coroa menor por cima dele. Medida para a
-## câmera de trás do ombro olhando reto para um alvo a ~60 m: o do céu cabe inteiro no terço de
-## cima da tela e ocupa ~40% da largura dela.
+## Cada círculo: x altura, y tamanho, z sentido do giro. Os primeiros rentes ao chão em volta do
+## alvo, os do meio alternando largos e estreitos, o do céu (SKY_CIRCLE), o maior, e a coroa que
+## fecha por cima dele. Medida para a câmera de trás do ombro olhando reto para um alvo a ~60 m: o
+## do céu cabe inteiro no terço de cima da tela e ocupa ~40% da largura dela.
 const LAYOUT: PackedVector3Array = [
 	Vector3(0.0, 0.8, 1.0),
-	Vector3(0.06, 0.5, -1.0),
-	Vector3(0.35, 0.3, 1.0),
-	Vector3(0.5, 1.25, -1.0),
-	Vector3(0.72, 0.6, 1.0),
+	Vector3(0.12, 0.5, -1.0),
+	Vector3(0.26, 0.3, 1.0),
+	Vector3(0.4, 0.62, -1.0),
+	Vector3(0.54, 0.36, 1.0),
+	Vector3(0.68, 0.78, -1.0),
+	Vector3(0.82, 0.46, 1.0),
+	Vector3(1.0, 1.25, -1.0),
+	Vector3(1.12, 0.86, 1.0),
+	Vector3(1.24, 0.52, -1.0),
+	Vector3(1.34, 0.7, 1.0),
+	Vector3(1.44, 0.34, -1.0),
 ]
 ## O círculo do céu acende cada vez mais com a carga (beacon no shader): tem de ler de longe contra
 ## o céu já tingido de magenta (SpellGrade).
-const SKY_CIRCLE: int = 3
+const SKY_CIRCLE: int = 7
 const GROUND_LIFT: float = 0.004
-## Altura de cada camada sobre o círculo (runas, estrela, selo), em raios: o relevo.
+## Altura de cada camada sobre o círculo (runas, figura, selo), em raios: o relevo.
 const LAYER_LIFTS: PackedFloat32Array = [0.0, 0.018, 0.036]
 ## Parede de luz da borda: altura e raio, em raios do círculo.
 const WALL_HEIGHT: float = 0.12
@@ -33,23 +41,19 @@ const WALL_RADIUS: float = 0.94
 const MOTES_PER_CIRCLE: int = 70
 const MOTE_RING: float = 0.86
 const MOTE_COLOR: Color = Color(1.0, 0.1, 0.22)
-## Parte da carga em que cada círculo começa a ser desenhado (o último começa nesta fração).
-const LAST_CIRCLE_START: float = 0.55
-## Os raios só aparecem depois desta fração da carga.
-const BOLTS_FROM: float = 0.35
 const BOLTS_PER_GAP: int = 2
 ## Largura do quad do raio e quanto para dentro da borda do círculo menor ele nasce.
 const BOLT_WIDTH: float = 0.5
 const BOLT_RIM_SHARE: float = 0.82
 const FLARE_SECONDS: float = 0.1
+## O círculo clareia quando fecha, até SEAL_FLARE do clarão do disparo, e volta em SEAL_SECONDS; no
+## que trava a mira (ChargeCircles.AIM_CIRCLES) e no último os de baixo clareiam junto.
+const SEAL_FLARE: float = 0.7
+const SEAL_SECONDS: float = 0.6
 const FADE_SECONDS: float = 1.1
-const CIRCLE_MATERIAL: Material = preload("res://art/vfx/magic_circle.tres")
 const WALL_MATERIAL: Material = preload("res://art/vfx/light_wall.tres")
 const MOTE_MATERIAL: Material = preload("res://art/vfx/rune_mote.tres")
 const BOLT_MATERIAL: Material = preload("res://art/vfx/arc_bolt.tres")
-
-## Multiplica a distância entre os círculos (só a altura; o tamanho de cada um segue o LAYOUT).
-@export var height_stretch: float = 1.0
 
 var _circles: Array[Node3D] = []
 var _layers: Array[MeshInstance3D] = []
@@ -65,7 +69,6 @@ func _ready() -> void:
 	var mote: QuadMesh = QuadMesh.new()
 	var mote_process: ParticleProcessMaterial = _mote_process()
 
-	plane.material = CIRCLE_MATERIAL
 	wall.material = WALL_MATERIAL
 	wall.top_radius = WALL_RADIUS
 	wall.bottom_radius = WALL_RADIUS
@@ -90,21 +93,31 @@ func _ready() -> void:
 
 ## 0 a 1: quanto da pilha já está desenhado e quanto os raios estalam.
 func set_charge(ratio: float) -> void:
-	var bolt_charge: float = clampf((ratio - BOLTS_FROM) / (1.0 - BOLTS_FROM), 0.0, 1.0)
+	var seconds: float = ratio * ChargeCircles.FULL_SECONDS
 
 	for layer in _layers:
 		var circle: int = layer.get_meta(&"circle")
 
-		layer.set_instance_shader_parameter(&"progress", _drawn_share(ratio, circle))
+		layer.set_instance_shader_parameter(&"progress", ChargeCircles.drawn_share(seconds, circle))
 		layer.set_instance_shader_parameter(&"charge", ratio)
 		layer.set_instance_shader_parameter(&"beacon", beacon_for(ratio, circle))
+		layer.set_instance_shader_parameter(&"flare", seal_flare(seconds, circle))
 
 	for index in _walls.size():
-		_walls[index].set_instance_shader_parameter(&"charge", _drawn_share(ratio, index))
-		_motes[index].emitting = _drawn_share(ratio, index) > 0.3
+		var drawn: float = ChargeCircles.drawn_share(seconds, index)
 
-	for bolt in _bolts:
-		bolt.set_instance_shader_parameter(&"charge", bolt_charge)
+		_circles[index].visible = drawn > 0.0
+		_walls[index].set_instance_shader_parameter(&"charge", drawn)
+		_motes[index].emitting = drawn > 0.3
+
+	# O raio do vão estala com o desenho do círculo de cima.
+	for index in _bolts.size():
+		@warning_ignore("integer_division")
+		var above: int = index / BOLTS_PER_GAP + 1
+
+		_bolts[index].set_instance_shader_parameter(
+			&"charge", ChargeCircles.drawn_share(seconds, above)
+		)
 
 
 ## Quanto o círculo index acende a mais com a pilha em ratio: só o do céu, devagar no começo e
@@ -113,6 +126,21 @@ static func beacon_for(ratio: float, index: int) -> float:
 	var share: float = clampf(ratio, 0.0, 1.0)
 
 	return share * share if index == SKY_CIRCLE else 0.0
+
+
+## Quanto o círculo index ainda está claro de ter fechado, depois de seconds de carga.
+static func seal_flare(seconds: float, index: int) -> float:
+	var flashes_at: int = index
+
+	for together: int in [ChargeCircles.AIM_CIRCLES - 1, ChargeCircles.COUNT - 1]:
+		if index < together and seconds >= ChargeCircles.closes_at(together):
+			flashes_at = together
+
+	return _fading_flare(seconds - ChargeCircles.closes_at(flashes_at))
+
+
+static func _fading_flare(since: float) -> float:
+	return SEAL_FLARE * clampf(1.0 - since / SEAL_SECONDS, 0.0, 1.0) if since >= 0.0 else 0.0
 
 
 ## 1 aceso, 0 apagado (carga cancelada).
@@ -156,19 +184,12 @@ func flare() -> void:
 	tween.chain().tween_callback(hide)
 
 
-## Quanto do círculo index já foi desenhado com a pilha em ratio.
-func _drawn_share(ratio: float, index: int) -> float:
-	var start: float = LAST_CIRCLE_START * index / maxf(LAYOUT.size() - 1, 1)
-
-	return clampf((ratio - start) / (1.0 - start), 0.0, 1.0)
-
-
 func _add_circle(index: int, plane: PlaneMesh, wall_mesh: CylinderMesh) -> void:
 	var circle: Node3D = Node3D.new()
 	var placement: Vector3 = LAYOUT[index]
 	var wall: MeshInstance3D = MeshInstance3D.new()
 
-	circle.position.y = maxf(placement.x * height_stretch, GROUND_LIFT)
+	circle.position.y = maxf(placement.x, GROUND_LIFT)
 	circle.scale = Vector3.ONE * placement.y
 	add_child(circle)
 	_circles.append(circle)
@@ -181,6 +202,9 @@ func _add_circle(index: int, plane: PlaneMesh, wall_mesh: CylinderMesh) -> void:
 	wall.scale = Vector3(1.0, WALL_HEIGHT, 1.0)
 	wall.position.y = WALL_HEIGHT * 0.5
 	circle.add_child(wall)
+	wall.set_instance_shader_parameter(
+		&"wall_color", MagicCircles.COLORS[MagicCircles.EXPLOSION[index]]
+	)
 	_walls.append(wall)
 
 
@@ -188,6 +212,7 @@ func _add_layer(circle: Node3D, plane: PlaneMesh, index: int, layer_index: int) 
 	var layer: MeshInstance3D = MeshInstance3D.new()
 
 	layer.mesh = plane
+	layer.material_override = MagicCircles.material_of(MagicCircles.EXPLOSION[index])
 	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layer.position.y = LAYER_LIFTS[layer_index]
 	layer.set_meta(&"circle", index)

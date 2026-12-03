@@ -57,7 +57,7 @@ const MUFFLE_RESONANCE: float = 0.4
 ## Apito de ouvido, só na carga cheia: entra TINNITUS_DELAY_SECONDS depois do estrondo.
 const TINNITUS_SOUND: AudioStream = preload("res://art/audio/explosion_tinnitus.wav")
 const TINNITUS_DELAY_SECONDS: float = 0.3
-const TINNITUS_VOLUME_DB: float = -11.0
+const TINNITUS_VOLUME_DB: float = -6.0
 ## Engine.time_scale abaixo disso conta como este (a conta divide por ele).
 const MIN_TIME_SCALE: float = 0.001
 

@@ -1,0 +1,222 @@
+class_name AimDrone
+extends Camera3D
+## A vista de cima em que quem joga escolhe onde a explosão cai: carregou, a câmera sai do ombro e
+## voa para o alto, em diagonal sobre o alvo; o mouse e as teclas de andar levam o alvo pelo mapa e
+## ela o segue. Um anel no chão mostra até onde dá para ir e uma barra conta o tempo até a mira
+## travar (ChargeCircles.AIM_CIRCLES). Travou, soltou ou desistiu: volta ao ombro, já olhando para o
+## alvo. Ouve-se sempre de onde o corpo está.
+
+const PITCH: float = -0.9
+const DISTANCE: float = 190.0
+## O alvo fica um pouco abaixo do meio da tela: os círculos sobem dele.
+const LOOK_HEIGHT: float = 22.0
+const METERS_PER_PIXEL: float = 0.2
+const METERS_PER_SECOND: float = 90.0
+## Quão depressa a vista alcança o alvo (fração que falta, por segundo, na base e).
+const FOLLOW_SPEED: float = 7.0
+const PROBE_HEIGHT: float = 400.0
+const GROUND_CLEARANCE: float = 25.0
+const OUT_SECONDS: float = 0.8
+const LOCKED_BACK_SECONDS: float = 1.1
+## Solta ou apagada antes de travar, a vista volta a tempo do estrondo.
+const BACK_SECONDS: float = ExplosionSpell.HUSH_SECONDS
+## De volta ao ombro, com a mira travada, a câmera fica mais alta que o capim e olha para o meio da
+## pilha de círculos, sem passar deste tanto para cima.
+const STACK_LOOK_HEIGHT: float = 38.0
+const BACK_PITCH_MAX: float = 0.12
+const BACK_LIFT: float = 1.6
+## Anéis pintados no chão: o limite do alcance e o lugar do alvo (do tamanho do primeiro círculo).
+const RANGE_COLOR: Color = Color(0.45, 0.75, 1.0)
+const TARGET_COLOR: Color = Color(1.0, 0.45, 0.15)
+const RING_ENERGY: float = 3.0
+const RING_HEIGHT: float = 400.0
+const RING_TEXTURE_SIZE: int = 1024
+const RANGE_LINE_METERS: float = 2.0
+const TARGET_RADIUS: float = 64.0
+const TARGET_LINE_METERS: float = 1.6
+const BAR_SIZE: Vector2 = Vector2(460.0, 12.0)
+const BAR_TOP: float = 56.0
+const BAR_GAP: float = 4.0
+const BAR_BACK: Color = Color(0.06, 0.05, 0.1, 0.6)
+const BAR_COLOR: Color = Color(1.0, 0.72, 0.35)
+const BAR_EDGE: float = 2.0
+
+@export var explosion_spell: ExplosionSpell
+@export var player_camera: PlayerCamera
+
+var _yaw: float = 0.0
+var _focus: Vector3
+## 0 no ombro, 1 lá em cima.
+var _share: float = 0.0
+var _is_out: bool = false
+var _flight_seconds: float = OUT_SECONDS
+var _ears: AudioListener3D = AudioListener3D.new()
+var _range: Decal = _ring(ExplosionSpell.MAX_CAST_DISTANCE, RANGE_LINE_METERS, RANGE_COLOR)
+var _mark: Decal = _ring(TARGET_RADIUS, TARGET_LINE_METERS, TARGET_COLOR)
+var _layer: CanvasLayer = CanvasLayer.new()
+var _bar: Control = Control.new()
+
+
+func _ready() -> void:
+	top_level = true
+	set_process(false)
+	add_child(_range)
+	add_child(_mark)
+	_build_bar()
+	player_camera.lens().add_child(_ears)
+	explosion_spell.charge_started.connect(_take_off)
+	explosion_spell.aim_locked.connect(_go_back.bind(LOCKED_BACK_SECONDS, BACK_LIFT))
+	explosion_spell.released.connect(_finish.unbind(1))
+	explosion_spell.fizzled.connect(_finish)
+
+
+func _process(delta: float) -> void:
+	var lens: Camera3D = player_camera.lens()
+
+	_share = move_toward(_share, 1.0 if _is_out else 0.0, delta / _flight_seconds)
+
+	if _is_out:
+		_steer(delta)
+
+	global_transform = lens.global_transform.interpolate_with(
+		view_of(_focus), smoothstep(0.0, 1.0, _share)
+	)
+	_bar.modulate.a = _share
+	_bar.queue_redraw()
+
+	if _share <= 0.0:
+		_land()
+
+
+## O mouse andou motion (pixels): o alvo anda igual na tela.
+func drag(motion: Vector2) -> void:
+	explosion_spell.move_aim(_on_map(motion * METERS_PER_PIXEL))
+
+
+## De onde a vista de cima olha para focus, acima de qualquer morro que esteja ali.
+func view_of(focus: Vector3) -> Transform3D:
+	var look: Vector3 = focus + Vector3.UP * LOOK_HEIGHT
+	var spot: Vector3 = look + Basis.from_euler(Vector3(PITCH, _yaw, 0.0)).z * DISTANCE
+	var ground: Vector3 = Destruction.ground_under(spot, PROBE_HEIGHT, self)
+
+	if ground.is_finite():
+		spot.y = maxf(spot.y, ground.y + GROUND_CLEARANCE)
+
+	return Transform3D(Basis.looking_at(look - spot), spot)
+
+
+func _steer(delta: float) -> void:
+	var keys: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	var reached: float = 1.0 - exp(-FOLLOW_SPEED * delta)
+
+	explosion_spell.move_aim(_on_map(keys * METERS_PER_SECOND * delta))
+	_focus = _focus.lerp(explosion_spell.target_now(), reached)
+	_mark.global_position = explosion_spell.target_now()
+
+
+## Um passo na tela (x para a direita, y para baixo) em metros no mapa (x, z).
+func _on_map(step: Vector2) -> Vector2:
+	return step.rotated(-_yaw)
+
+
+func _take_off() -> void:
+	var lens: Camera3D = player_camera.lens()
+
+	_yaw = player_camera.global_rotation.y
+	_focus = explosion_spell.target_now()
+	_is_out = true
+	_flight_seconds = OUT_SECONDS
+	far = lens.far
+	near = lens.near
+	fov = lens.fov
+	global_transform = lens.global_transform
+	_range.global_position = explosion_spell.global_position
+	_mark.global_position = _focus
+	_range.visible = true
+	_mark.visible = true
+	_layer.visible = true
+	_ears.make_current()
+	make_current()
+	set_process(true)
+
+
+## Soltou ou desistiu.
+func _finish() -> void:
+	if _is_out:
+		_go_back(BACK_SECONDS, 0.0)
+	else:
+		player_camera.rise(0.0)
+
+
+func _go_back(seconds: float, lift: float) -> void:
+	_is_out = false
+	_flight_seconds = seconds
+	_range.visible = false
+	_mark.visible = false
+	player_camera.rise(lift)
+	player_camera.look_toward(
+		explosion_spell.target_now() + Vector3.UP * STACK_LOOK_HEIGHT, BACK_PITCH_MAX
+	)
+
+
+func _land() -> void:
+	set_process(false)
+	_layer.visible = false
+	_ears.clear_current()
+
+	if current:
+		player_camera.make_current()
+
+
+func _build_bar() -> void:
+	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.draw.connect(_draw_bar)
+	_layer.layer = 5
+	_layer.visible = false
+	_layer.add_child(_bar)
+	add_child(_layer)
+
+
+## Um trecho da barra por círculo até a mira travar, do tamanho do tempo dele.
+func _draw_bar() -> void:
+	var corner: Vector2 = Vector2((_bar.size.x - BAR_SIZE.x) / 2.0, BAR_TOP)
+	var frame: Rect2 = Rect2(corner, BAR_SIZE).grow(BAR_EDGE)
+	var lock_seconds: float = ChargeCircles.closes_at(ChargeCircles.AIM_CIRCLES - 1)
+	var scale_x: float = BAR_SIZE.x / lock_seconds
+
+	_bar.draw_rect(frame, BAR_BACK)
+
+	for index in ChargeCircles.AIM_CIRCLES:
+		var starts: float = ChargeCircles.closes_at(index - 1) if index > 0 else 0.0
+		var width: float = (ChargeCircles.closes_at(index) - starts) * scale_x - BAR_GAP
+		var drawn: float = ChargeCircles.drawn_share(explosion_spell.charge_seconds, index)
+		var left: Vector2 = corner + Vector2(starts * scale_x, 0.0)
+
+		_bar.draw_rect(Rect2(left, Vector2(width * drawn, BAR_SIZE.y)), BAR_COLOR)
+
+
+## Um anel de radius metros pintado no que estiver embaixo (chão, pedra, copa).
+static func _ring(radius: float, line_meters: float, color: Color) -> Decal:
+	var gradient: Gradient = Gradient.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	var decal: Decal = Decal.new()
+	var line: float = line_meters / radius
+
+	# A emissão do Decal não olha o alfa: fora do anel é preto.
+	gradient.offsets = [0.0, 1.0 - line * 2.0, 1.0 - line, 1.0]
+	gradient.colors = [Color(0, 0, 0, 0), Color(0, 0, 0, 0), color, Color(0, 0, 0, 0)]
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = RING_TEXTURE_SIZE
+	texture.height = RING_TEXTURE_SIZE
+	decal.texture_albedo = texture
+	decal.texture_emission = texture
+	decal.emission_energy = RING_ENERGY
+	decal.size = Vector3(radius * 2.0, RING_HEIGHT, radius * 2.0)
+	decal.top_level = true
+	decal.visible = false
+
+	return decal

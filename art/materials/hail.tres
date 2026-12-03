@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/rain.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/velocity = Vector3(5, -21, 2.5)
+shader_parameter/streak_size = Vector2(0.045, 0.16)
+shader_parameter/rain_color = Color(0.94, 0.97, 1, 1)
+shader_parameter/near_fade = Vector2(0.6, 1.6)

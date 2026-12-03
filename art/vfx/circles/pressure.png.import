@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://si17hfql43xa"
-path.s3tc="res://.godot/imported/magic_circle_runes.png-2cf123e31ee4556a592ee2ec53b18c83.s3tc.ctex"
+uid="uid://dawjlu62neyjd"
+path.s3tc="res://.godot/imported/pressure.png-79b937095902df44a7086d372e530765.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/vfx/magic_circle_runes.png"
-dest_files=["res://.godot/imported/magic_circle_runes.png-2cf123e31ee4556a592ee2ec53b18c83.s3tc.ctex"]
+source_file="res://art/vfx/circles/pressure.png"
+dest_files=["res://.godot/imported/pressure.png-79b937095902df44a7086d372e530765.s3tc.ctex"]
 
 [params]
 

@@ -10,7 +10,8 @@ extends Node3D
 ## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
 ## tela a partir do meio, y para baixo: StrokeHand);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
-## [--view=player|side|far|edge,...] câmera de cada print (side: de lado e do alto, far: de longe,
+## [--view=player|current|side|far|edge,...] câmera de cada print (current: a que o jogo mostra,
+## também a vista de cima da mira; side: de lado e do alto, far: de longe,
 ## atrás do jogador, edge: rente à borda do chão de cratera; o último vale para os que sobrarem);
 ## [--shot-out=<png>]
 ## [--shot-times=s,s,...] prints nos instantes (um só: o caminho pedido; vários: _<índice> antes
@@ -375,6 +376,9 @@ func _place_camera(index: int) -> void:
 	var away: Vector3 = (_target - _player.global_position).normalized()
 	var side: Vector3 = away.cross(Vector3.UP)
 	var scar: WildsScar = _scars.scars()[0] if not _scars.scars().is_empty() else null
+
+	if view == "current":
+		return
 
 	if view == "player":
 		_player.make_camera_current()

@@ -435,7 +435,7 @@ func _is_hidden(plant: Dictionary) -> bool:
 
 
 func _remnants(view: WildsChunkView) -> Array[Node]:
-	return view.content().get_children().filter(
+	return view.content().remnants.get_children().filter(
 		func(child: Node) -> bool: return child is MeshInstance3D
 	)
 

@@ -10,7 +10,7 @@ func test_the_farthest_full_blast_fits_in_the_loaded_world() -> void:
 	var reach: float = ExplosionSpell.MAX_CAST_DISTANCE + fire + WildsScarArea.FIRE_MARGIN
 
 	assert_lt(reach + WildsScarArea.CELL, streamer.view_radius * WildsChunk.SIZE)
-	assert_lt((fire + WildsScarArea.FIRE_MARGIN) * 2.0, WildsScars.MAX_SIDE)
+	assert_lt((fire + WildsScarArea.FIRE_MARGIN) * 2.0, WildsScarArea.MAX_SIDE)
 
 
 ## O alvo fica longe da colisão do mundo (só há perto de quem joga): a altura vem do chão gerado.
