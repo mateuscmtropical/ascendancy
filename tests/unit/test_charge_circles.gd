@@ -72,6 +72,15 @@ func test_every_circle_is_a_different_force_with_its_own_drawing() -> void:
 	assert_eq(MagicCircles.MASKS.size(), MagicCircles.Kind.size())
 
 
+func test_each_force_of_the_explosion_has_its_own_colour() -> void:
+	var seen: Dictionary[Color, bool] = {}
+
+	for kind in MagicCircles.EXPLOSION:
+		seen[MagicCircles.material_of(kind).get_shader_parameter(&"line_color")] = true
+
+	assert_eq(seen.size(), MagicCircles.EXPLOSION.size())
+
+
 func test_a_circle_flashes_when_it_closes() -> void:
 	var closes: float = ChargeCircles.closes_at(4)
 

@@ -196,6 +196,9 @@ func _add_circle(index: int, plane: PlaneMesh, wall_mesh: CylinderMesh) -> void:
 	wall.scale = Vector3(1.0, WALL_HEIGHT, 1.0)
 	wall.position.y = WALL_HEIGHT * 0.5
 	circle.add_child(wall)
+	wall.set_instance_shader_parameter(
+		&"wall_color", MagicCircles.COLORS[MagicCircles.EXPLOSION[index]]
+	)
 	_walls.append(wall)
 
 
