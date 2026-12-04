@@ -9,21 +9,21 @@ var _ground: BlastGround
 var _fire: FireGrid
 
 
-class MeasuredGround:
-	extends BlastGround
+class CountedCells:
+	extends FireCells
 
 	var heights_asked: int = 0
 	var burns_asked: int = 0
 
-	func burn_at(world_point: Vector3) -> float:
+	func _burn_at(sample: Vector2) -> float:
 		burns_asked += 1
 
-		return super(world_point)
+		return super(sample)
 
-	func height_at(world_point: Vector3) -> float:
+	func _height_at(sample: Vector2) -> float:
 		heights_asked += 1
 
-		return super(world_point)
+		return super(sample)
 
 
 class PaintCountingGround:
@@ -48,7 +48,7 @@ func before_each() -> void:
 	add_child_autofree(_fire)
 	_fire.ignite(Vector3.ZERO, FIRE_RADIUS)
 
-	while not _fire._kindling.is_empty():
+	while not _fire._cells.kindling.is_empty():
 		_fire._kindle()
 
 
@@ -59,7 +59,7 @@ func test_a_big_fire_burns_a_share_of_its_cells_each_frame() -> void:
 	var most_in_a_frame: int = 0
 
 	for frame in FRAMES_PER_TICK - 1:
-		var before: PackedFloat32Array = _fire._seconds_left.duplicate()
+		var before: PackedFloat32Array = _fire._cells.seconds_left.duplicate()
 
 		_fire.advance(FireGrid.TICK_SECONDS / FRAMES_PER_TICK)
 		most_in_a_frame = maxi(most_in_a_frame, _burnt_since(before))
@@ -69,15 +69,15 @@ func test_a_big_fire_burns_a_share_of_its_cells_each_frame() -> void:
 
 
 func test_frames_or_one_step_burn_every_cell_once_per_tick() -> void:
-	var before: PackedFloat32Array = _fire._seconds_left.duplicate()
-	var cells: Array = _fire._burning.keys()
+	var before: PackedFloat32Array = _fire._cells.seconds_left.duplicate()
+	var cells: Array = _fire._cells.burning.keys()
 
 	for frame in FRAMES_PER_TICK + 1:
 		_fire.advance(FireGrid.TICK_SECONDS / FRAMES_PER_TICK)
 
 	for cell_index: int in cells:
 		assert_between(
-			before[cell_index] - _fire._seconds_left[cell_index],
+			before[cell_index] - _fire._cells.seconds_left[cell_index],
 			FireGrid.TICK_SECONDS * 0.9,
 			FireGrid.TICK_SECONDS * 2.1
 		)
@@ -93,33 +93,26 @@ func test_restoring_in_the_middle_of_a_tick_forgets_its_cells() -> void:
 	_fire.advance(FireGrid.TICK_SECONDS)
 
 	assert_eq(_fire.burning_cell_count(), 0)
-	assert_eq(Array(_fire._seconds_left).min(), 0.0, "nenhuma célula apagada continua queimando")
+	assert_eq(
+		Array(_fire._cells.seconds_left).min(), 0.0, "nenhuma célula apagada continua queimando"
+	)
 
 
 ## O fogo do estouro cheio tenta 400 células por quadro e quase todas já estão queimadas pela
 ## explosão: a altura do chão (a conta cara) é só de quem acende.
 func test_a_cell_that_does_not_light_never_asks_the_height() -> void:
-	var ground: MeasuredGround = MeasuredGround.new()
-	var fire: FireGrid = FireGrid.new()
+	var fire: FireGrid = _fire_on(_plain_ground())
 	var lit: int
 
-	ground.size = 48.0
-	ground.vertices_per_meter = 2
-	ground.has_grass = false
-	fire.ground = ground
-	fire.random_seed = 7
-	add_child_autofree(ground)
-	add_child_autofree(fire)
-	ground.scorch(Vector3.ZERO, FIRE_RADIUS * 0.8, 1.0)
-	ground.heights_asked = 0
+	fire.ground.scorch(Vector3.ZERO, FIRE_RADIUS * 0.8, 1.0)
 	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
 
-	while not fire._kindling.is_empty():
+	while not fire._cells.kindling.is_empty():
 		fire._kindle()
 
 	lit = fire.burning_cell_count()
 	assert_between(lit, 50, 400, "só a borda ainda verde acende")
-	assert_eq(ground.heights_asked, lit)
+	assert_eq((fire._cells as CountedCells).heights_asked, lit)
 
 
 ## No estouro cheio a frente passa 14 quadros só recusando as milhares de células do meio já
@@ -129,20 +122,17 @@ func test_a_big_front_asks_the_ground_only_where_it_can_light() -> void:
 	var plain: FireGrid = _big_fire(false)
 	var listed: FireGrid = _big_fire(true)
 
-	while not plain._kindling.is_empty():
+	while not plain._cells.kindling.is_empty():
 		plain._kindle()
 		listed._kindle()
-		assert_eq(listed._kindling, plain._kindling)
+		assert_eq(listed._cells.kindling, plain._cells.kindling)
 
-	assert_eq(listed._states, plain._states)
-	assert_eq(listed._seconds_left, plain._seconds_left)
+	assert_eq(listed._cells.states, plain._cells.states)
+	assert_eq(listed._cells.seconds_left, plain._cells.seconds_left)
 	assert_gt(plain.burning_cell_count(), 100)
 	assert_not_null(listed._plan, "o fogo que queima o chão não desfaz a lista")
 	assert_gt(
-		(
-			(plain.ground as MeasuredGround).burns_asked
-			- (listed.ground as MeasuredGround).burns_asked
-		),
+		(plain._cells as CountedCells).burns_asked - (listed._cells as CountedCells).burns_asked,
 		200,
 		"as do meio queimado a frente só conta"
 	)
@@ -156,38 +146,87 @@ func test_the_list_is_dropped_when_the_ground_heals() -> void:
 	plain.ground.restore()
 	listed.ground.restore()
 
-	while not plain._kindling.is_empty():
+	while not plain._cells.kindling.is_empty():
 		plain._kindle()
 		listed._kindle()
 
 	assert_null(listed._plan)
-	assert_eq(listed._states, plain._states)
+	assert_eq(listed._cells.states, plain._cells.states)
 
 
 ## Um fogo grande num chão com o meio queimado, com a primeira leva já acesa; com is_listed a
 ## lista das posições que podem acender já está pronta, sem ela o fogo fica sem lista.
 func _big_fire(is_listed: bool) -> FireGrid:
-	var ground: MeasuredGround = MeasuredGround.new()
-	var fire: FireGrid = FireGrid.new()
+	var fire: FireGrid = _fire_on(_plain_ground())
 
-	ground.size = 48.0
-	ground.vertices_per_meter = 2
-	ground.has_grass = false
-	fire.ground = ground
-	fire.random_seed = 7
-	add_child_autofree(ground)
-	add_child_autofree(fire)
 	# Queimado cheio até perto da borda da pincelada, como o meio de uma explosão.
-	ground.scorch(Vector3.ZERO, BIG_RADIUS * 0.8, BURNT_MIDDLE)
+	fire.ground.scorch(Vector3.ZERO, BIG_RADIUS * 0.8, BURNT_MIDDLE)
 	fire.ignite(Vector3.ZERO, BIG_RADIUS)
 	fire._plan.finish()
 	# A primeira leva sai antes ou depois da lista ficar pronta, conforme a thread: só conta daqui.
-	ground.burns_asked = 0
+	(fire._cells as CountedCells).burns_asked = 0
 
 	if not is_listed:
 		fire._drop_plan()
 
 	return fire
+
+
+## Em jogo o passo do fogo corre numa thread e o quadro só mostra o que ela acabou: com a mesma
+## semente, o fogo tem de sair igual ao do passo feito na hora (na thread principal ele gastava
+## 2,6 ms por quadro no pico do estouro).
+func test_the_fire_made_in_its_thread_is_the_one_made_in_the_frame() -> void:
+	var in_frame: FireGrid = _fire_on(_plain_ground())
+	var in_thread: FireGrid = _fire_on(_plain_ground())
+	var lit: Dictionary[FireGrid, PackedVector3Array] = {}
+
+	for fire: FireGrid in [in_frame, in_thread]:
+		lit[fire] = PackedVector3Array()
+		fire.cells_ignited.connect(
+			func(points: PackedVector3Array) -> void: lit[fire].append_array(points)
+		)
+		fire.set_process(false)
+		fire.ignite(Vector3.ZERO, FIRE_RADIUS)
+		fire._drop_plan()
+
+	for _frame in 400:
+		in_frame.advance(1.0 / 60.0)
+		in_thread._process(1.0 / 60.0)
+		in_thread._thread.wait()
+
+	in_thread._finish_step()
+	assert_gt(lit[in_thread].size(), 300)
+	assert_eq(lit[in_thread], lit[in_frame], "as mesmas células, na mesma ordem")
+	assert_eq(in_thread._cells.states, in_frame._cells.states)
+	assert_true(in_thread.ground.mask() == in_frame.ground.mask(), "o chão pintado igual")
+
+
+## Uma cratera aberta enquanto a thread conta não pode sumir quando a máscara do fogo chega.
+func test_the_ground_dug_while_the_thread_counts_keeps_both_marks() -> void:
+	var fire: FireGrid = _fire_on(_plain_ground())
+	var crater: Vector3 = Vector3(-18.0, 0.0, -18.0)
+	var burning: Vector3
+
+	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
+	fire._process(1.0 / 60.0)
+	fire.ground.scorch(crater, 3.0, 1.0)
+	fire.cells_ignited.connect(
+		func(points: PackedVector3Array) -> void: burning = points[-1], CONNECT_ONE_SHOT
+	)
+	fire._finish_step()
+
+	assert_almost_eq(fire.ground.burn_at(crater), 1.0, 0.01, "a cratera fica")
+	assert_gt(fire.ground.burn_at(burning), 0.0, "e a célula que pegou também")
+
+
+func test_a_fire_that_leaves_the_scene_ends_its_thread() -> void:
+	var fire: FireGrid = _fire_on(_plain_ground())
+
+	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
+	fire._process(1.0 / 60.0)
+	assert_true(fire._thread._thread.is_started())
+	remove_child(fire)
+	assert_false(fire._thread._thread.is_started())
 
 
 ## O fogo de explosão acende 24 células no primeiro quadro: fazer ali os 24 emissores (três nós de
@@ -253,22 +292,18 @@ func test_with_every_emitter_in_use_a_new_cell_takes_the_oldest_still_lit() -> v
 	assert_true((oldest.get_child(0) as GPUParticles3D).emitting, "e acende de novo")
 
 
-## A célula que pega queimava e acendia a brasa em duas pinceladas (duas passadas na máscara, cada
-## uma achando de novo o ponto e a folga de quem conjura): agora é uma só, com os mesmos bytes.
-func test_a_lit_cell_paints_the_ground_once() -> void:
+## O passo de fogo pinta o chão numa cópia, e o chão recebe tudo de uma vez.
+func test_a_step_paints_the_ground_once() -> void:
 	var ground: PaintCountingGround = PaintCountingGround.new()
-	var fire: FireGrid = FireGrid.new()
+	var fire: FireGrid
 
-	ground.size = 48.0
-	ground.vertices_per_meter = 2
-	ground.has_grass = false
-	fire.ground = ground
-	add_child_autofree(ground)
-	add_child_autofree(fire)
+	add_child_autofree(_sized(ground))
+	fire = _fire_on(ground)
 	ground.paints = 0
+	fire.ignite(Vector3.ZERO, FIRE_RADIUS)
 
-	assert_true(fire._light_cell(Vector2i(10, 30), 1.0))
-	assert_eq(ground.paints, 1, "uma pincelada por célula que pega")
+	assert_eq(fire._cells.burning.size(), FireGrid.KINDLE_PER_STEP)
+	assert_eq(ground.paints, 1)
 
 
 func test_kindle_paints_the_same_bytes_as_scorch_then_heat() -> void:
@@ -287,8 +322,8 @@ func test_kindle_paints_the_same_bytes_as_scorch_then_heat() -> void:
 		ground.scorch(Vector3(3.0, 0.0, -5.0), 1.0, 0.6)
 
 	for spot in spots:
-		kindled.kindle(spot, 0.9, FireGrid.FRESH_SCORCH, 1.0)
-		painted.scorch(spot, 0.9, FireGrid.FRESH_SCORCH)
+		kindled.kindle(spot, 0.9, FireCells.FRESH_SCORCH, 1.0)
+		painted.scorch(spot, 0.9, FireCells.FRESH_SCORCH)
 		painted.heat(spot, 0.9, 1.0)
 
 	assert_gt(Array(kindled._mask).max(), 0)
@@ -311,21 +346,34 @@ func test_the_front_opens_at_the_same_pace_with_any_fps() -> void:
 		fire.ignite(Vector3.ZERO, BIG_RADIUS)
 		# Menos que um TICK_SECONDS: nada se espalha, só a frente anda.
 		range(fps / 6).map(func(_frame: int) -> void: fire.advance(1.0 / fps))
-		lit_by_fps[fps] = fire._burning.size()
+		lit_by_fps[fps] = fire._cells.burning.size()
 
 	assert_eq(lit_by_fps[60], FireGrid.KINDLE_PER_STEP * 11, "um lote ao acender e um por quadro")
 	assert_eq(lit_by_fps[120], lit_by_fps[60])
 
 
 func _plain_ground() -> BlastGround:
-	var ground: BlastGround = BlastGround.new()
+	return add_child_autofree(_sized(BlastGround.new()))
 
+
+func _sized(ground: BlastGround) -> BlastGround:
 	ground.size = 48.0
 	ground.vertices_per_meter = 2
 	ground.has_grass = false
-	add_child_autofree(ground)
 
 	return ground
+
+
+## Um fogo com contas que se contam, sempre o mesmo.
+func _fire_on(ground: BlastGround) -> FireGrid:
+	var fire: FireGrid = FireGrid.new()
+
+	fire.ground = ground
+	add_child_autofree(fire)
+	fire._cells = CountedCells.new(ground.size, fire.cell_size, ground.vertices_per_meter)
+	fire._cells.random.seed = 7
+
+	return fire
 
 
 ## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
@@ -333,6 +381,6 @@ func _burnt_since(before: PackedFloat32Array) -> int:
 	var burnt: int = 0
 
 	for cell_index in before.size():
-		burnt += 1 if _fire._seconds_left[cell_index] < before[cell_index] else 0
+		burnt += 1 if _fire._cells.seconds_left[cell_index] < before[cell_index] else 0
 
 	return burnt

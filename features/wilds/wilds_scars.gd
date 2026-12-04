@@ -326,7 +326,9 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
 	scar.fire.fire_died.connect(_report_if_fire_died)
-	scar.fire.cell_ignited.connect(streamer.breakables.burn_at.bind(scar.fire.cell_size))
+	scar.fire.cells_ignited.connect(
+		WildsFloraFire.burn_cells.bind(streamer.breakables, scar.fire.cell_size)
+	)
 	_make_room(scar)
 	_update_cutouts()
 

@@ -16,6 +16,14 @@ func _init(streamer: WildsStreamer, index_of: Callable, hit_plant: Callable) -> 
 	_hit_plant = hit_plant
 
 
+## As células que o fogo do chão acendeu neste passo queimam as plantas de breakables.
+static func burn_cells(
+	world_points: PackedVector3Array, breakables: WildsBreakables, fire_cell: float
+) -> void:
+	for world_point in world_points:
+		breakables.burn_at(world_point, fire_cell)
+
+
 ## As plantas a até reach metros de world_point queimam (as vizinhas da célula alcançam as mesmas:
 ## a que sumiu não é olhada de novo).
 func burn_around(world_point: Vector3, reach: float) -> void:

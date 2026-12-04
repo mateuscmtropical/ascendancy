@@ -22,8 +22,7 @@ var front: Vector3
 var orders: PackedInt32Array = PackedInt32Array()
 
 var _columns: int
-## A máscara do chão de quando a lista foi pedida, e a cópia dela que a thread lê.
-var _source: PackedByteArray
+## Cópia da máscara do chão de quando a lista foi pedida.
 var _mask: PackedByteArray
 var _samples_per_side: int
 ## Amostras do chão por célula de fogo.
@@ -46,8 +45,7 @@ static func listed(
 	plan = FireFrontPlan.new()
 	plan.front = planned
 	plan._columns = columns
-	plan._source = ground.mask()
-	plan._mask = plan._source.duplicate()
+	plan._mask = ground.mask().duplicate()
 	plan._samples_per_side = roundi(sqrt(float(plan._mask.size()) / BlastGround.MASK_CHANNELS))
 	plan._samples_per_cell = samples_per_cell
 	plan._task = OwnThreads.start(plan._list)
@@ -87,14 +85,19 @@ static func cell_at(center: Vector2, order: int) -> Vector2i:
 	)
 
 
-## A lista está pronta e vale para kindling (a frente como o FireGrid a guarda), no chão de agora?
-func holds_for(kindling: Vector4, ground: BlastGround) -> bool:
+## A thread da lista já acabou? Na thread principal.
+func is_ready() -> bool:
 	if not OwnThreads.is_done(_task):
 		return false
 
 	finish()
 
-	return is_same(_source, ground.mask()) and Vector3(kindling.x, kindling.y, kindling.z) == front
+	return true
+
+
+## A lista é da frente kindling (como o FireCells a guarda)?
+func holds_for(kindling: Vector4) -> bool:
+	return Vector3(kindling.x, kindling.y, kindling.z) == front
 
 
 ## Quantas posições a partir de order a lista dá como recusadas, sem passar de most.

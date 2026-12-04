@@ -44,7 +44,7 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 			continue
 
 		_heights[index] = dug - base
-		_write_mask(index, BURN_CHANNEL, TRENCH_BURN, false)
+		_burn_sample(index, TRENCH_BURN)
 		_is_trench_dirty = true
 
 	if not _is_trench_dirty or slice.x != slice.y - 1:
@@ -137,6 +137,7 @@ func show_blast(draft: WildsScarDraft) -> void:
 	mask.blit_rect(draft.mask, draft.mask_area, draft.mask_area.position)
 	_heights = draft.heights
 	_mask = mask.get_data()
+	mask_version += 1
 	_height_texture.update(_height_image())
 	_body.settle(draft.cells)
 	_mark_mask_dirty()
@@ -209,6 +210,7 @@ func _lay_damage(old_heights: Image, old_mask: Image, corner: Vector3, density: 
 	mask.blit_rect(thin_mask, source, offset)
 	_heights = heights.get_data().to_float32_array()
 	_mask = mask.get_data()
+	mask_version += 1
 	_mark_mask_dirty()
 	_record_damage(Rect2i(offset, source.size).intersection(everywhere))
 

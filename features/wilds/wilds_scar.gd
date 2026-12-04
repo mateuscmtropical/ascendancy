@@ -38,7 +38,8 @@ var draft: WildsScarDraft
 var shown: WildsForeseenGround
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
-var _views: Dictionary[Vector2i, WildsChunkView]
+## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
+var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
 ## Caixas de plantas (WildsScarFlora) que o fogo alcançou e esperam a vez. Células vizinhas alcançam
 ## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
@@ -87,7 +88,7 @@ static func create(area: Rect2, views: Dictionary[Vector2i, WildsChunkView]) -> 
 	)
 	base_colors.convert(Image.FORMAT_RGBA8)
 	scar = WildsScar.new()
-	scar._views = views
+	scar._colors = colors
 	scar._lay_out(area, heights, base_colors)
 
 	return scar
@@ -109,7 +110,7 @@ func _ready() -> void:
 	fire.ground = ground
 	fire.has_fuel_at = _is_dry_at
 	add_child(fire)
-	fire.cell_ignited.connect(_burn_flora_near)
+	fire.cells_ignited.connect(_burn_flora)
 	ground.healed.connect(_on_ground_healed)
 	set_process(false)
 
@@ -326,6 +327,11 @@ func _ground_shown() -> WildsForeseenGround:
 	return shown
 
 
+func _burn_flora(world_points: PackedVector3Array) -> void:
+	for world_point in world_points:
+		_burn_flora_near(world_point)
+
+
 func _burn_flora_near(world_point: Vector3) -> void:
 	_is_shown_burnt = true
 
@@ -352,13 +358,19 @@ func _burn_bin(bin: Vector2i) -> void:
 		flora.burn_bin(ground, bin)
 
 
-## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas.
+## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas. Quem pergunta é a
+## thread do fogo (FireCells): só lê o que não muda com o chão na cena.
 func _is_dry_at(world_point: Vector3) -> bool:
-	var view: WildsChunkView = _views.get(WildsChunk.coords_of(world_point.x, world_point.z))
-	var is_in_town: bool = WildsTownEdge.contains(town, Vector2(world_point.x, world_point.z))
+	var spot: Vector2 = Vector2(world_point.x, world_point.z)
+	var per_side: int = roundi(rect.size.x / CELL) + 1
+	var sample: Vector2i = Vector2i(((spot - rect.position) / CELL).round())
+
+	if _colors.is_empty() or not Rect2i(0, 0, per_side, per_side).has_point(sample):
+		return false
 
 	return (
-		view != null and not is_in_town and not view.chunk.is_wet_at(world_point.x, world_point.z)
+		_colors[sample.y * per_side + sample.x].a < WildsChunk.WET_SHORE
+		and not WildsTownEdge.contains(town, spot)
 	)
 
 

@@ -51,6 +51,9 @@ var relief: GroundRelief
 ## aqui antes de entrar na cena e passa os uniforms extras dele.
 var surface_material: ShaderMaterial = ShaderMaterial.new()
 
+## Muda a cada vez que alguém que não o fogo mexe na máscara (take_fire).
+var mask_version: int = 0
+
 var _samples_per_side: int
 var _grass: GrassCover = GrassCover.new()
 var _heights: PackedFloat32Array
@@ -154,7 +157,7 @@ func dig_crater(
 		)
 
 		if not _is_clear(sample, clear):
-			_write_mask(index, BURN_CHANNEL, CraterProfile.burn(along), false)
+			_burn_sample(index, CraterProfile.burn(along))
 
 	_mark_mask_dirty()
 	_record_damage(area)
@@ -167,12 +170,12 @@ func dig_crater(
 ## Queima o chão em volta do ponto até amount (0 grama, 0,5 terra, 1 carvão), mais fraco na borda;
 ## nunca desfaz o que já estava mais queimado. slice como em dig_crater.
 func scorch(world_center: Vector3, radius: float, amount: float, slice: Vector2i = WHOLE) -> void:
-	_paint(world_center, radius, BURN_CHANNEL, amount, false, slice)
+	_paint(world_center, radius, BURN_CHANNEL, amount, slice)
 
 
 ## Acende (amount > 0) ou apaga (amount < 0) a brasa do chão em volta do ponto.
 func heat(world_center: Vector3, radius: float, amount: float) -> void:
-	_paint(world_center, radius, HEAT_CHANNEL, amount, true)
+	_paint(world_center, radius, HEAT_CHANNEL, amount)
 
 
 ## scorch(burn) e heat(heat_amount) no mesmo raio, numa pincelada só (a célula de fogo que pega).
@@ -187,6 +190,7 @@ func kindle(world_center: Vector3, radius: float, burn: float, heat_amount: floa
 
 		return
 
+	mask_version += 1
 	_mark_mask_dirty()
 	_record_damage(_sample_area(center, radius))
 	_brush_of(reach, burn).stamp_with_heat(_mask, _byte_of(center, BURN_CHANNEL), heat_brush)
@@ -202,26 +206,30 @@ func burn_at(world_point: Vector3) -> float:
 	return _mask[_sample_index(sample) * MASK_CHANNELS + BURN_CHANNEL] / 255.0
 
 
-## A máscara do chão (queimado e brasa de cada amostra), a mesma enquanto o chão não sara nem
-## recebe a de outro: quem lê de uma thread copia.
+## A máscara do chão (queimado e brasa de cada amostra): quem lê de uma thread copia.
 func mask() -> PackedByteArray:
 	return _mask
 
 
+## O chão de agora para um fogo contar noutra thread: só cópias.
+func show_to(fire: FireCells) -> void:
+	fire.see(_heights.duplicate(), _mask.duplicate(), relief, global_transform, _clear_circle())
+
+
+## A máscara com o que o fogo pintou desde show_to; só vale se mask_version ainda é a de então.
+func take_fire(burnt: PackedByteArray) -> void:
+	_mask = burnt
+	_mark_mask_dirty()
+	_record_damage(Rect2i(Vector2i.ZERO, Vector2i.ONE))
+
+
 ## Altura do chão (y do mundo) embaixo do ponto.
 func height_at(world_point: Vector3) -> float:
-	var position_in_samples: Vector2 = _sample_position(world_point)
-	var limit: float = _samples_per_side - 1.001
-	var clamped: Vector2 = position_in_samples.clamp(Vector2.ZERO, Vector2(limit, limit))
-	var corner: Vector2i = Vector2i(clamped.floor())
-	var blend: Vector2 = clamped - Vector2(corner)
-	var index: int = _sample_index(corner)
-	var near: float = lerpf(_heights[index], _heights[index + 1], blend.x)
-	var far_index: int = index + _samples_per_side
-	var far: float = lerpf(_heights[far_index], _heights[far_index + 1], blend.x)
-	var base: float = relief.height_at(clamped / vertices_per_meter)
+	var sample: Vector2 = _sample_position(world_point)
 
-	return global_position.y + lerpf(near, far, blend.y) + base
+	return (
+		global_position.y + GroundRelief.height_over(relief, _heights, sample, vertices_per_meter)
+	)
 
 
 ## O ponto cai dentro do quadrado?
@@ -273,34 +281,21 @@ func _add_mesh() -> void:
 
 
 func _paint(
-	world_center: Vector3,
-	radius: float,
-	channel: int,
-	amount: float,
-	is_added: bool,
-	slice: Vector2i = WHOLE
+	world_center: Vector3, radius: float, channel: int, amount: float, slice: Vector2i = WHOLE
 ) -> void:
 	var center: Vector2 = _sample_position(world_center)
 	var area: Rect2i = _slice_of(_sample_area(center, radius), slice)
 	var clear: Vector3 = _clear_circle() if channel == BURN_CHANNEL else Vector3.ZERO
 	var reach: float = radius * vertices_per_meter
 
+	mask_version += 1
 	_mark_mask_dirty()
 	_record_damage(area)
 
 	if slice == WHOLE and MaskBrush.fits(center, reach, _samples_per_side, clear):
-		_brush_of(reach, amount).stamp(_mask, _byte_of(center, channel), is_added)
-
-		return
-
-	for offset in area.size.x * area.size.y:
-		var sample: Vector2i = _sample_in_area(area, offset)
-		var along: float = Vector2(sample).distance_to(center) / reach
-
-		if along >= 1.0 or _is_clear(sample, clear):
-			continue
-
-		_write_mask(_sample_index(sample), channel, amount * MaskBrush.strength_at(along), is_added)
+		_brush_of(reach, amount).stamp(_mask, _byte_of(center, channel), channel == HEAT_CHANNEL)
+	else:
+		MaskBrush.paint_loose(_mask, _samples_per_side, area, center, reach, channel, amount, clear)
 
 
 func _brush_of(reach: float, amount: float) -> MaskBrush:
@@ -308,7 +303,7 @@ func _brush_of(reach: float, amount: float) -> MaskBrush:
 
 
 func _byte_of(center: Vector2, channel: int) -> int:
-	return _sample_index(Vector2i(center.round())) * MASK_CHANNELS + channel
+	return MaskBrush.byte_of(center, _samples_per_side, channel)
 
 
 ## Centro (x, y, em amostras) e raio (z, em amostras) da folga em volta de keep_clear_of; raio 0
@@ -328,14 +323,12 @@ func _is_clear(sample: Vector2i, clear: Vector3) -> bool:
 	return clear.z > 0.0 and Vector2(sample).distance_to(Vector2(clear.x, clear.y)) < clear.z
 
 
-## Soma amount ao canal (is_added) ou só sobe o canal até amount.
-func _write_mask(index: int, channel: int, amount: float, is_added: bool) -> void:
-	var byte_index: int = index * MASK_CHANNELS + channel
-	var added: int = clampi(_mask[byte_index] + roundi(amount * 255.0), 0, 255)
+## Sobe o queimado da amostra até amount.
+func _burn_sample(index: int, amount: float) -> void:
+	var byte_index: int = index * MASK_CHANNELS + BURN_CHANNEL
 
-	_mask[byte_index] = (
-		added if is_added else maxi(_mask[byte_index], clampi(roundi(amount * 255.0), 0, 255))
-	)
+	_mask[byte_index] = maxi(_mask[byte_index], clampi(roundi(amount * 255.0), 0, 255))
+	mask_version += 1
 
 
 func _mark_mask_dirty() -> void:
@@ -353,15 +346,9 @@ func _sample_position(world_point: Vector3) -> Vector2:
 	return (Vector2(local.x, local.z) + Vector2(size, size) / 2.0) * vertices_per_meter
 
 
-## Amostras a até reach metros do centro, sem a fileira da borda (que fica na altura zero para
-## emendar com o chão em volta).
+## Amostras a até reach metros do centro, sem a fileira da borda.
 func _sample_area(center: Vector2, reach: float) -> Rect2i:
-	var reach_in_samples: Vector2 = Vector2(reach, reach) * vertices_per_meter
-	var first: Vector2i = Vector2i((center - reach_in_samples).floor())
-	var last: Vector2i = Vector2i((center + reach_in_samples).ceil())
-	var inside: Rect2i = Rect2i(1, 1, _samples_per_side - 2, _samples_per_side - 2)
-
-	return Rect2i(first, last - first + Vector2i.ONE).intersection(inside)
+	return MaskBrush.area_of(center, reach * vertices_per_meter, _samples_per_side)
 
 
 ## A faixa slice.x de slice.y faixas iguais de fileiras de area.
@@ -477,6 +464,7 @@ func _apply_heal_step(remaining: float) -> void:
 	mask.adjust_bcs(remaining, 1.0, 1.0)
 	_heights = heights.get_data().to_float32_array()
 	_mask = mask.get_data()
+	mask_version += 1
 	_height_texture.update(heights)
 	_mask_texture.update(mask)
 
@@ -488,6 +476,7 @@ func _apply_heal_step(remaining: float) -> void:
 func _finish_heal() -> void:
 	_heights.fill(0.0)
 	_mask.fill(0)
+	mask_version += 1
 	_heal_start_heights = null
 	_heal_start_mask = null
 	_heal_state = HealState.CLEAN

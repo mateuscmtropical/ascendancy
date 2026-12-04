@@ -66,6 +66,52 @@ func stamp_with_heat(mask: PackedByteArray, middle: int, heat: MaskBrush) -> voi
 		mask[heat_index] = clampi(mask[heat_index] + heat.values[entry], 0, 255)
 
 
+## A pincelada que não cabe inteira (fits): amostra por amostra de area, sem as da folga clear. O
+## queimado só sobe e a brasa soma.
+static func paint_loose(
+	mask: PackedByteArray,
+	per_side: int,
+	area: Rect2i,
+	center: Vector2,
+	reach: float,
+	channel: int,
+	amount: float,
+	clear: Vector3
+) -> void:
+	for offset in area.size.x * area.size.y:
+		@warning_ignore("integer_division")
+		var step: Vector2i = Vector2i(offset % area.size.x, offset / area.size.x)
+		var sample: Vector2 = Vector2(area.position + step)
+		var along: float = sample.distance_to(center) / reach
+		var byte_index: int = byte_of(sample, per_side, channel)
+		var value: int = roundi(amount * strength_at(along) * 255.0)
+
+		if along >= 1.0 or sample.distance_to(Vector2(clear.x, clear.y)) < clear.z:
+			continue
+
+		if channel == BlastGround.HEAT_CHANNEL:
+			mask[byte_index] = clampi(mask[byte_index] + value, 0, 255)
+		else:
+			mask[byte_index] = maxi(mask[byte_index], clampi(value, 0, 255))
+
+
+## O byte do canal na amostra mais perto de center, numa máscara de per_side amostras por lado.
+static func byte_of(center: Vector2, per_side: int, channel: int) -> int:
+	var sample: Vector2i = Vector2i(center.round())
+
+	return (sample.y * per_side + sample.x) * BlastGround.MASK_CHANNELS + channel
+
+
+## Amostras a até reach de center (em amostras), sem a fileira da borda (que fica na altura zero
+## para emendar com o chão em volta).
+static func area_of(center: Vector2, reach: float, per_side: int) -> Rect2i:
+	var first: Vector2i = Vector2i((center - Vector2.ONE * reach).floor())
+	var last: Vector2i = Vector2i((center + Vector2.ONE * reach).ceil())
+	var inside: Rect2i = Rect2i(1, 1, per_side - 2, per_side - 2)
+
+	return Rect2i(first, last - first + Vector2i.ONE).intersection(inside)
+
+
 ## Força da pincelada a along raios do meio (0 a 1).
 static func strength_at(along: float) -> float:
 	return 1.0 - smoothstep(FULL_SHARE, 1.0, along)

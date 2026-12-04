@@ -36,6 +36,23 @@ func height_at(meters: Vector2) -> float:
 	)
 
 
+## Altura de uma cratera (heights, samples_per_meter por metro) por cima do relevo, em sample
+## (amostras a partir do canto, pode cair fora).
+static func height_over(
+	relief: GroundRelief, heights: PackedFloat32Array, sample: Vector2, samples_per_meter: float
+) -> float:
+	var per_side: int = roundi(sqrt(heights.size()))
+	var limit: float = per_side - 1.001
+	var clamped: Vector2 = sample.clamp(Vector2.ZERO, Vector2(limit, limit))
+	var corner: Vector2i = Vector2i(clamped.floor())
+	var blend: Vector2 = clamped - Vector2(corner)
+	var index: int = corner.y * per_side + corner.x
+	var near: float = lerpf(heights[index], heights[index + 1], blend.x)
+	var far: float = lerpf(heights[index + per_side], heights[index + per_side + 1], blend.x)
+
+	return lerpf(near, far, blend.y) + relief.height_at(clamped / samples_per_meter)
+
+
 ## Alturas a cada cell_size metros de um quadrado de cells_per_side por lado, medidas em cell_size
 ## (a colisão do BlastGround é esticada por igual), guardadas: refazer a colisão a cada cratera só
 ## soma o estrago por cima.
