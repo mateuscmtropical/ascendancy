@@ -106,6 +106,10 @@ static func falling_material(standing: Material) -> ShaderMaterial:
 	if base.albedo_texture != null:
 		falling.set_shader_parameter(&"albedo_texture", base.albedo_texture)
 
+	if base.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		falling.set_shader_parameter(&"fade_start", base.distance_fade_max_distance)
+		falling.set_shader_parameter(&"fade_end", base.distance_fade_min_distance)
+
 	if base.normal_enabled:
 		falling.set_shader_parameter(&"normal_texture", base.normal_texture)
 		falling.set_shader_parameter(&"normal_depth", base.normal_scale)

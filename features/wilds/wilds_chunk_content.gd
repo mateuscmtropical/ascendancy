@@ -60,13 +60,13 @@ const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 	WildsFlora.Kind.ROCK: Reach.SHRUB,
 	WildsFlora.Kind.SPIRE_STUB: Reach.SHRUB,
 }
-## Distância (m) da câmera ao centro do grupo em que ele some.
+## Distância (m) da câmera no meio do sumiço de cada planta (WildsPlantFade).
 const RANGE_BY_REACH: Dictionary[Reach, float] = {
 	Reach.GROUND: 90.0,
 	Reach.SHRUB: 220.0,
 	Reach.TREE: 320.0,
 }
-## Faixa (m) antes do alcance final em que o grupo desvanece suavemente (sem pop seco).
+## Metros para cada lado dessa distância em que ela some aos poucos (sem pop seco).
 const FADE_MARGIN_BY_REACH: Dictionary[Reach, float] = {
 	Reach.GROUND: 18.0,
 	Reach.SHRUB: 32.0,
@@ -233,6 +233,7 @@ func set_shadowed(is_shadowed: bool) -> void:
 
 	for caster in _shadow_casters:
 		caster.cast_shadow = shadow
+		_show_crown(caster)
 
 	for caster in _shadow_only:
 		caster.visible = is_shadowed
@@ -240,14 +241,11 @@ func set_shadowed(is_shadowed: bool) -> void:
 
 ## Troca as copas pelas que bastam à distância do pedaço, e o detalhe dos troncos.
 func set_crown(use: WildsThinCrown.Use) -> void:
-	if use == _crown:
-		return
+	if use != _crown:
+		_crown = use
 
-	_crown = use
-
-	for group in _whole_mesh_by_group:
-		_show_mesh(group, WildsThinCrown.of(_whole_mesh_by_group[group], use))
-		group.lod_bias = _lod_bias_of(group)
+		for group in _whole_mesh_by_group:
+			_show_crown(group)
 
 
 func is_shadowed() -> bool:
@@ -414,15 +412,16 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 
 	for mesh: Mesh in meshes:
 		var is_crown: bool = reach != Reach.GROUND
-		var shown: Mesh = WildsThinCrown.of(mesh, _crown) if is_crown else mesh
-		var group: MultiMeshInstance3D = _add_multimesh(shown, reach, transforms)
+		var thin: Mesh = WildsThinCrown.of(mesh, _crown) if is_crown else mesh
+		var worn: Mesh = WildsPlantFade.worn_at(thin, kind, _crown)
+		var group: MultiMeshInstance3D = _add_multimesh(worn, kind, transforms)
 
 		_register_group(group, key, transforms)
 
 		if is_crown:
 			_whole_mesh_by_group[group] = mesh
-			group.lod_bias = _lod_bias_of(group)
 			_add_shadow(group, mesh, transforms)
+			_show_crown(group)
 
 
 func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFloat32Array) -> void:
@@ -442,26 +441,27 @@ func _add_shadow(group: MultiMeshInstance3D, mesh: Mesh, transforms: PackedFloat
 		_shadow_casters.append(group)
 		return
 
-	caster = _add_multimesh(shadow_mesh, reach_of(WildsFlora.kind_of(key)), transforms)
+	caster = _add_multimesh(shadow_mesh, WildsFlora.kind_of(key), transforms)
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow_only.append(caster)
 	_register_group(caster, key, transforms)
 
 
-## O viés do alcance da planta com o detalhe que o tronco perde neste anel.
-func _lod_bias_of(group: MultiMeshInstance3D) -> float:
-	var reach: Reach = reach_of(WildsFlora.kind_of(_key_by_group[group]))
+## A malha e o detalhe do grupo neste anel. Com árvore caindo, a malha só troca quando ela termina.
+func _show_crown(group: MultiMeshInstance3D) -> void:
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(_key_by_group[group])
+	var whole: Mesh = _whole_mesh_by_group[group]
+	var casts: bool = group.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var thin: Mesh = WildsThinCrown.of(whole, _crown)
+	var worn: Mesh = WildsPlantFade.worn_at(thin, kind, _crown, casts)
 
-	return LOD_BIAS_BY_REACH[reach] * WildsThinCrown.detail_of(_whole_mesh_by_group[group], _crown)
+	group.lod_bias = LOD_BIAS_BY_REACH[reach_of(kind)] * WildsThinCrown.detail_of(whole, _crown)
 
-
-## Grupo com árvore caindo só troca quando ela termina.
-func _show_mesh(group: MultiMeshInstance3D, mesh: Mesh) -> void:
 	if _falling.has(group):
-		_falling.stand_as(group, mesh)
+		_falling.stand_as(group, worn)
 	else:
-		WildsThinCrown.swap(group.multimesh, mesh, _live_by_group[group])
+		WildsThinCrown.swap(group.multimesh, worn, _live_by_group[group])
 
 
 func _upload_dirty_groups() -> void:
@@ -475,8 +475,9 @@ func _upload_dirty_groups() -> void:
 
 
 func _add_multimesh(
-	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
+	mesh: Mesh, kind: WildsFlora.Kind, transforms: PackedFloat32Array
 ) -> MultiMeshInstance3D:
+	var reach: Reach = reach_of(kind)
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -491,9 +492,7 @@ func _add_multimesh(
 		if CASTS_SHADOW_BY_REACH[reach]
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	)
-	instance.visibility_range_end = RANGE_BY_REACH[reach]
-	instance.visibility_range_end_margin = FADE_MARGIN_BY_REACH[reach]
-	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	WildsPlantFade.set_range(instance, kind)
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	add_child(instance)
 

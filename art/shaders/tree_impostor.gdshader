@@ -9,6 +9,8 @@ render_mode cull_disabled;
 // furo dos pedacos carregados usa a altura exata; fora dele assenta exatamente na malha do
 // horizonte. Entra e sai em dither Bayer 4x4 e recebe luz do sol e nevoa atmosferica da cena.
 
+#include "res://art/shaders/dither.gdshaderinc"
+
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 global uniform float night_glow;
 uniform float atlas_columns = 4.0;
@@ -39,21 +41,6 @@ varying float mip_alpha_boost;
 varying vec3 shade_tint;
 varying vec3 haze_color;
 varying float haze_amount;
-
-
-float bayer_4x4(vec2 pixel) {
-	int x = int(pixel.x) & 3;
-	int y = int(pixel.y) & 3;
-	int xor_xy = x ^ y;
-	int pattern = (
-		((xor_xy & 1) << 3)
-		| ((y & 1) << 2)
-		| (xor_xy & 2)
-		| ((y & 2) >> 1)
-	);
-
-	return (float(pattern) + 0.5) / 16.0;
-}
 
 
 void vertex() {

@@ -75,6 +75,7 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 	var content: WildsChunkContent
 	var tree: MultiMeshInstance3D
 	var whole: Mesh
+	var far: Mesh
 
 	WildsFlora.append_transform(plants, Vector3(16.0, 0.0, 16.0), 0.0, Vector3.ONE)
 	chunk.flora[TREE] = plants
@@ -82,8 +83,11 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 	tree = content.groups_of(TREE)[0]
 	whole = tree.multimesh.mesh
 
+	far = WildsThinCrown.of(whole, WildsThinCrown.Use.FAR)
+	far = WildsPlantFade.worn_at(far, TREE, WildsThinCrown.Use.FAR)
+
 	content.set_crown(WildsThinCrown.Use.FAR)
-	assert_eq(tree.multimesh.mesh, WildsThinCrown.of(whole, WildsThinCrown.Use.FAR))
+	assert_eq(tree.multimesh.mesh, far)
 
 	content.set_crown(WildsThinCrown.Use.WHOLE)
 	assert_eq(tree.multimesh.mesh, whole)
@@ -91,9 +95,7 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 
 	content = add_child_autofree(WildsChunkContent.build(chunk, WildsThinCrown.Use.FAR))
 	tree = content.groups_of(TREE)[0]
-	assert_eq(
-		tree.multimesh.mesh, WildsThinCrown.of(whole, WildsThinCrown.Use.FAR), "já nasce rala"
-	)
+	assert_eq(tree.multimesh.mesh, far, "já nasce rala")
 
 	content.set_crown(WildsThinCrown.Use.WHOLE)
 	assert_eq(tree.multimesh.mesh, whole)

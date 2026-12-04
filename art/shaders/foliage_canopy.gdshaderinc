@@ -5,10 +5,12 @@
 // - balanço suave no vento na mesma direção do grass_blades.gdshader;
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
-// Incluído por foliage_canopy.gdshader (de pé) e por foliage_canopy_falling.gdshader (caindo).
+// Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_fading.gdshader (onde some com a
+// distância) e foliage_canopy_falling.gdshader (caindo).
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
+#include "res://art/shaders/distance_fade.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool use_albedo_texture = true;
@@ -89,10 +91,22 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
+
+#ifdef DISTANCE_FADE
+	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);
+	// A que já sumiu encolhe a nada: a placa não chega a pintar ponto nenhum dela.
+	VERTEX *= sign(distance_fade);
+#endif
 }
 
 
 void fragment() {
+#ifdef DISTANCE_FADE
+	if (is_faded(distance_fade, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
+
 	vec4 tex = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
 	vec3 vertex_tint = use_vertex_color ? COLOR.rgb : vec3(1.0);
 	vec3 base = tex.rgb * vertex_tint * base_albedo_color;

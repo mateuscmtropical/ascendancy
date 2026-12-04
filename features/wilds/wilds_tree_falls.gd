@@ -86,7 +86,9 @@ func prepare(kind: WildsFlora.Kind) -> void:
 
 	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
 		for use: WildsThinCrown.Use in WildsThinCrown.Use.values():
-			_warm_up(WildsFallingGroup.falling_mesh(WildsThinCrown.of(mesh, use), kind))
+			var worn: Mesh = WildsPlantFade.worn_at(WildsThinCrown.of(mesh, use), kind, use)
+
+			_warm_up(WildsFallingGroup.falling_mesh(worn, kind))
 
 
 ## Derruba a planta da chave e índice plant, que já está deitada em chunk.flora (to): aqui só se vê
