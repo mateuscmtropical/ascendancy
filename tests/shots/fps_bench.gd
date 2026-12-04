@@ -176,6 +176,7 @@ func _hide_local_lights(hub: Node) -> void:
 
 func _measure_camera(camera_name: String, viewport_rid: RID) -> void:
 	var camera: Camera3D = _hub_shots.find_child(camera_name, true, false) as Camera3D
+	var clock: RenderClock = RenderClock.new(viewport_rid)
 	var frames: int = 0
 	var cpu_total: float = 0.0
 	var gpu_samples: PackedFloat64Array = []
@@ -196,8 +197,9 @@ func _measure_camera(camera_name: String, viewport_rid: RID) -> void:
 	while (Time.get_ticks_msec() - started_msec) < _measure_seconds * MILLISECONDS_PER_SECOND:
 		await RenderingServer.frame_post_draw
 		frames += 1
-		cpu_total += RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
-		gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
+		cpu_total += clock.cpu_ms
+		gpu_samples.append(clock.gpu_ms)
+		clock.tick()
 		frame_samples.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
 		process_total += Performance.get_monitor(Performance.TIME_PROCESS)
 		physics_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)

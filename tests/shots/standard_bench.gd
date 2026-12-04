@@ -129,7 +129,7 @@ func _cast(spell: Node, charge: float) -> void:
 
 ## Mede seconds segundos chamando turn(0 a 1) a cada quadro, e imprime a linha da etapa.
 func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
-	var viewport_rid: RID = get_viewport().get_viewport_rid()
+	var clock: RenderClock = RenderClock.new(get_viewport().get_viewport_rid())
 	var frames: PackedFloat64Array = []
 	var gpu: PackedFloat64Array = []
 	var cpu: PackedFloat64Array = []
@@ -145,8 +145,9 @@ func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
 
 		await RenderingServer.frame_post_draw
 		frames.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
-		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
-		cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
+		gpu.append(clock.gpu_ms)
+		cpu.append(clock.cpu_ms)
+		clock.tick()
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
 		_count_in_timeline(floori(elapsed))
