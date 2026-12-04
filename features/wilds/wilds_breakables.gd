@@ -77,6 +77,7 @@ func _ready() -> void:
 	_fire = WildsFloraFire.new(streamer, _index_of, _hit_plant)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
+	GameSettings.setting_changed.connect(_on_setting_changed)
 
 
 func _exit_tree() -> void:
@@ -94,6 +95,12 @@ func _process(delta: float) -> void:
 		_falls.prepare(_unprepared_kinds.pop_back())
 
 	set_process(not _jobs.is_empty() or not _unprepared_kinds.is_empty())
+
+
+func _on_setting_changed(setting: GameSettings.Setting) -> void:
+	if GameSettings.is_graphics(setting):
+		_unprepared_kinds = WildsFlora.Kind.values()
+		set_process(true)
 
 
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
