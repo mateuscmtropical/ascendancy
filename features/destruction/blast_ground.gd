@@ -175,6 +175,23 @@ func heat(world_center: Vector3, radius: float, amount: float) -> void:
 	_paint(world_center, radius, HEAT_CHANNEL, amount, true)
 
 
+## scorch(burn) e heat(heat_amount) no mesmo raio, numa pincelada só (a célula de fogo que pega).
+func kindle(world_center: Vector3, radius: float, burn: float, heat_amount: float) -> void:
+	var center: Vector2 = _sample_position(world_center)
+	var reach: float = radius * vertices_per_meter
+	var heat_brush: MaskBrush = _brush_of(reach, heat_amount)
+
+	if not MaskBrush.fits(center, reach, _samples_per_side, _clear_circle()):
+		scorch(world_center, radius, burn)
+		heat(world_center, radius, heat_amount)
+
+		return
+
+	_mark_mask_dirty()
+	_record_damage(_sample_area(center, radius))
+	_brush_of(reach, burn).stamp_with_heat(_mask, _byte_of(center, BURN_CHANNEL), heat_brush)
+
+
 ## Quanto o ponto está queimado, 0 a 1 (0 também fora do chão).
 func burn_at(world_point: Vector3) -> float:
 	var sample: Vector2i = Vector2i(_sample_position(world_point).round())
@@ -272,7 +289,7 @@ func _paint(
 	_record_damage(area)
 
 	if slice == WHOLE and MaskBrush.fits(center, reach, _samples_per_side, clear):
-		_stamp(Vector2i(center.round()), _brush_of(reach, amount), channel, is_added)
+		_brush_of(reach, amount).stamp(_mask, _byte_of(center, channel), is_added)
 
 		return
 
@@ -287,25 +304,11 @@ func _paint(
 
 
 func _brush_of(reach: float, amount: float) -> MaskBrush:
-	var key: Vector2 = Vector2(reach, amount)
-
-	if not _brushes.has(key):
-		_brushes[key] = MaskBrush.new(
-			reach, amount, _samples_per_side * MASK_CHANNELS, MASK_CHANNELS
-		)
-
-	return _brushes[key]
+	return MaskBrush.cached(_brushes, reach, amount, _samples_per_side * MASK_CHANNELS)
 
 
-func _stamp(sample: Vector2i, brush: MaskBrush, channel: int, is_added: bool) -> void:
-	var middle: int = _sample_index(sample) * MASK_CHANNELS + channel
-
-	for entry in brush.offsets.size():
-		var byte_index: int = middle + brush.offsets[entry]
-		var value: int = brush.values[entry]
-		var before: int = _mask[byte_index]
-
-		_mask[byte_index] = clampi(before + value if is_added else maxi(before, value), 0, 255)
+func _byte_of(center: Vector2, channel: int) -> int:
+	return _sample_index(Vector2i(center.round())) * MASK_CHANNELS + channel
 
 
 ## Centro (x, y, em amostras) e raio (z, em amostras) da folga em volta de keep_clear_of; raio 0

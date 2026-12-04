@@ -26,6 +26,16 @@ class MeasuredGround:
 		return super(world_point)
 
 
+class PaintCountingGround:
+	extends BlastGround
+
+	var paints: int = 0
+
+	func _record_damage(area: Rect2i) -> void:
+		paints += 1
+		super(area)
+
+
 func before_each() -> void:
 	_ground = BlastGround.new()
 	_ground.size = 48.0
@@ -213,6 +223,62 @@ func test_a_fire_told_ahead_has_its_emitters_made_before_it_lights() -> void:
 
 
 ## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
+## A célula que pega queimava e acendia a brasa em duas pinceladas (duas passadas na máscara, cada
+## uma achando de novo o ponto e a folga de quem conjura): agora é uma só, com os mesmos bytes.
+func test_a_lit_cell_paints_the_ground_once() -> void:
+	var ground: PaintCountingGround = PaintCountingGround.new()
+	var fire: FireGrid = FireGrid.new()
+
+	ground.size = 48.0
+	ground.vertices_per_meter = 2
+	ground.has_grass = false
+	fire.ground = ground
+	add_child_autofree(ground)
+	add_child_autofree(fire)
+	ground.paints = 0
+
+	assert_true(fire._light_cell(Vector2i(10, 30), 1.0))
+	assert_eq(ground.paints, 1, "uma pincelada por célula que pega")
+
+
+func test_kindle_paints_the_same_bytes_as_scorch_then_heat() -> void:
+	var kindled: BlastGround = _plain_ground()
+	var painted: BlastGround = _plain_ground()
+	var spots: Array[Vector3] = [
+		Vector3(3.0, 0.0, -5.0), Vector3(3.3, 0.0, 1.7), Vector3(23.6, 0.0, 0.0), Vector3.ZERO
+	]
+	var caster: Node3D = add_child_autofree(Node3D.new())
+
+	caster.position = Vector3(1.0, 0.0, 1.0)
+
+	for ground in [kindled, painted]:
+		ground.keep_clear_of = caster
+		ground.keep_clear_radius = 2.0
+		ground.scorch(Vector3(3.0, 0.0, -5.0), 1.0, 0.6)
+
+	for spot in spots:
+		kindled.kindle(spot, 0.9, FireGrid.FRESH_SCORCH, 1.0)
+		painted.scorch(spot, 0.9, FireGrid.FRESH_SCORCH)
+		painted.heat(spot, 0.9, 1.0)
+
+	assert_gt(Array(kindled._mask).max(), 0)
+	assert_true(
+		kindled._mask == painted._mask, "os mesmos bytes, dentro, na borda e perto de quem conjura"
+	)
+	assert_eq(kindled.is_damaged(), painted.is_damaged())
+
+
+func _plain_ground() -> BlastGround:
+	var ground: BlastGround = BlastGround.new()
+
+	ground.size = 48.0
+	ground.vertices_per_meter = 2
+	ground.has_grass = false
+	add_child_autofree(ground)
+
+	return ground
+
+
 func _burnt_since(before: PackedFloat32Array) -> int:
 	var burnt: int = 0
 
