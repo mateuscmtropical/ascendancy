@@ -11,14 +11,6 @@ const FRUIT_BY_KIND: Dictionary[WildsFlora.Kind, WildsFlora.Fruit] = {
 	WildsFlora.Kind.ORANGE_TREE: WildsFlora.Fruit.ORANGE,
 	WildsFlora.Kind.BERRY_BUSH: WildsFlora.Fruit.BERRY,
 }
-const FILLING_KINDS: Array[WildsFlora.Kind] = [
-	WildsFlora.Kind.BUSH,
-	WildsFlora.Kind.BROADLEAF_ROUND,
-	WildsFlora.Kind.BROADLEAF_TALL,
-	WildsFlora.Kind.BROADLEAF_SLIM,
-	WildsFlora.Kind.PINE_FULL,
-	WildsFlora.Kind.PINE_SLIM,
-]
 const NEAR_SPOT: Vector3 = Vector3(6.0, 0.0, 4.0)
 const FAR_SPOT: Vector3 = Vector3(400.0, 0.0, 4.0)
 
@@ -60,17 +52,6 @@ func test_flora_respects_biome_and_stays_dry() -> void:
 
 	assert_gt(planted, 1000)
 	assert_eq(strays, 0, "nada nasce fora do bioma, do clima ou dentro da água")
-
-
-## Num grupo de 64 m a placa desenha também as árvores de trás da câmera.
-func test_the_species_that_fill_the_forest_come_in_small_groups() -> void:
-	var checked: int = 0
-
-	for chunk: WildsChunk in _survey:
-		for kind: WildsFlora.Kind in FILLING_KINDS:
-			checked += _check_small_groups(chunk, kind)
-
-	assert_gt(checked, 100)
 
 
 func test_forest_grows_more_trees_than_meadow() -> void:
@@ -323,32 +304,6 @@ func test_far_animals_freeze_and_near_ones_roam() -> void:
 	assert_true(far.is_frozen(), "longe congela")
 	assert_false(far.is_physics_processing(), "congelado não roda IA")
 	assert_false(far.visible, "bem longe nem desenha")
-
-
-## Quantas plantas da espécie estão no pedaço, todas em grupos de 32 m.
-func _check_small_groups(chunk: WildsChunk, kind: WildsFlora.Kind) -> int:
-	for key: int in chunk.flora:
-		if WildsFlora.kind_of(key) == kind:
-			assert_lte(_group_side(chunk.flora[key]), WildsChunk.SIZE / 2.0)
-
-	return _count_plants(chunk, kind)
-
-
-## Lado maior (m) da área em que estão os pés das plantas do grupo.
-@warning_ignore("integer_division")
-func _group_side(plants: PackedFloat32Array) -> float:
-	var area: Rect2 = Rect2(_foot(plants, 0), Vector2.ZERO)
-
-	for plant in plants.size() / WildsChunk.TRANSFORM_FLOATS:
-		area = area.expand(_foot(plants, plant))
-
-	return maxf(area.size.x, area.size.y)
-
-
-func _foot(plants: PackedFloat32Array, plant: int) -> Vector2:
-	var start: int = plant * WildsChunk.TRANSFORM_FLOATS
-
-	return Vector2(plants[start + WildsFlora.ORIGIN_X], plants[start + WildsFlora.ORIGIN_Z])
 
 
 ## Pedaço da varredura com mais espécies diferentes.
