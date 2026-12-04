@@ -7,8 +7,11 @@ extends RefCounted
 enum Style { BROADLEAF, BUSH_GREEN, PINE, OLD_LEAF_CARD, OLD_LEAF_MASS, PALM }
 
 const FOLIAGE_SHADER: Shader = preload("res://art/shaders/foliage_canopy.gdshader")
+## A do miolo maciço, sem recorte de alfa: escrever ALPHA, mesmo 1, já custa o descarte antecipado.
+const SOLID_SHADER: Shader = preload("res://art/shaders/foliage_canopy_solid.gdshader")
 ## A mesma folhagem onde ela some com a distância (WildsPlantFade).
 const FADING_SHADER: Shader = preload("res://art/shaders/foliage_canopy_fading.gdshader")
+const STANDING_SHADERS: Array[Shader] = [FOLIAGE_SHADER, SOLID_SHADER, FADING_SHADER]
 const GREEN_BUSH_TEXTURE: Texture2D = preload("res://art/nature/Leaves_NormalTree_C.png")
 ## Despacho por nome do material no glTF: apenas superfícies de folha entram aqui.
 const LEAF_STYLE_BY_MATERIAL: Dictionary[String, Style] = {
@@ -97,7 +100,7 @@ static func is_leaf_material(material_name: String) -> bool:
 static func is_foliage_material(material: Material) -> bool:
 	var shader_material: ShaderMaterial = material as ShaderMaterial
 
-	return shader_material != null and shader_material.shader in [FOLIAGE_SHADER, FADING_SHADER]
+	return shader_material != null and shader_material.shader in STANDING_SHADERS
 
 
 ## Devolve as peças (Mesh) de um glTF já com o shader pictórico nas superfícies de folha.
@@ -181,7 +184,7 @@ static func build_leaf_material(
 		albedo_color = base.albedo_color
 
 	material.resource_name = source.resource_name + "_Painterly"
-	material.shader = FOLIAGE_SHADER
+	material.shader = FOLIAGE_SHADER if use_alpha else SOLID_SHADER
 	material.set_shader_parameter(&"use_albedo_texture", texture != null)
 	material.set_shader_parameter(&"use_vertex_color", use_vertex_color)
 	material.set_shader_parameter(&"use_alpha_scissor", use_alpha)

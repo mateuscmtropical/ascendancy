@@ -5,8 +5,9 @@
 // - balanço suave no vento na mesma direção do grass_blades.gdshader;
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
-// Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_fading.gdshader (onde some com a
-// distância) e foliage_canopy_falling.gdshader (caindo).
+// Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_solid.gdshader (miolo sem recorte),
+// foliage_canopy_fading.gdshader (onde some com a distância) e foliage_canopy_falling.gdshader
+// (caindo).
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
@@ -123,8 +124,10 @@ void fragment() {
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
 	ALBEDO = working_albedo * gradient * tree_shift * outer_lift;
+#ifndef SOLID_LEAVES
 	ALPHA = use_alpha_scissor ? tex.a : 1.0;
 	ALPHA_SCISSOR_THRESHOLD = use_alpha_scissor ? alpha_cut : 0.0;
+#endif
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.05;
 }
