@@ -208,6 +208,28 @@ func test_the_plant_by_plant_fallback_goes_in_parts() -> void:
 	_scars.flush_jobs()
 
 
+## No estouro a varredura mexe em algum grupo de quase todo pedaço: só as plantas dos grupos que não
+## deram para trocar vão uma a uma, e o resultado é o mesmo.
+func test_only_the_plants_of_a_changed_group_go_one_by_one() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var scar: WildsScar = _scar_with_the_crater_shown(_nudge_one_group)
+	var flora: WildsScarFlora = scar.flora_of(coords)
+	var left: int = scar.settle_foreseen_flora(coords)
+	var foreseen: Array
+	var plain: Array
+
+	assert_gt(left, 0, "o grupo mexido não foi trocado")
+	assert_lt(left * 4, flora.plant_count(), "e só as plantas dele ficam para pôr uma a uma")
+	scar.settle_chunk_flora(coords, Vector2i(0, 1))
+	_scars.restore()
+	_scars.flush_jobs()
+
+	foreseen = _ground_after(_foresee, Callable(), _nudge_one_group)
+	plain = _ground_after(Callable(), Callable(), _nudge_one_group)
+	assert_true(foreseen[0], "usou o chão pronto")
+	_assert_same_ground(foreseen, plain)
+
+
 ## O fogo que alcança as plantas antes de o previsto entrar não mexe nelas (o grupo não poderia mais
 ## ser trocado inteiro): a caixa espera e é vista assim que ele entra.
 func test_fire_before_the_settle_waits_for_it() -> void:
@@ -365,6 +387,36 @@ func _nudge_every_group() -> void:
 
 	for group: MultiMeshInstance3D in content.flora_groups():
 		content.place(group, 0, content.placed_transform(group, 0).translated(Vector3.UP))
+
+
+## Desenha a primeira planta do primeiro grupo de relva com planta perto do meio da explosão (que a
+## explosão sempre mexe) um pouco fora do lugar.
+func _nudge_one_group() -> void:
+	var view: WildsChunkView = _streamer.views_in(Rect2(_spawn.x, _spawn.z, 1.0, 1.0))[0]
+	var content: WildsChunkContent = view.content()
+	var groups: Dictionary[MultiMeshInstance3D, bool] = content.flora_groups()
+	var near: Array = groups.keys().filter(_burns_near_the_middle.bind(content, groups))
+	var grass: MultiMeshInstance3D = near[0]
+
+	content.place(grass, 0, content.placed_transform(grass, 0).translated(Vector3.UP))
+
+
+func _burns_near_the_middle(
+	group: MultiMeshInstance3D,
+	content: WildsChunkContent,
+	groups: Dictionary[MultiMeshInstance3D, bool]
+) -> bool:
+	var plants: PackedFloat32Array = content.chunk().flora[content.key_of(group)]
+	var middle: Vector3 = _spawn - content.chunk().origin()
+
+	if not groups[group]:
+		return false
+
+	for offset in range(0, plants.size(), WildsChunk.TRANSFORM_FLOATS):
+		if Vector2(plants[offset + 3] - middle.x, plants[offset + 11] - middle.z).length() < 6.0:
+			return true
+
+	return false
 
 
 func _call_both(first: Callable, second: Callable) -> void:
