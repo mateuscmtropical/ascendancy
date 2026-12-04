@@ -170,10 +170,10 @@ light_energy = 0.0
 omni_range = 110.0
 
 [node name="Blast" type="Node3D" parent="."]
-visible = false
 
 [node name="Flash" type="MeshInstance3D" parent="Blast"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+visible = false
 cast_shadow = 0
 mesh = SubResource("flash_mesh")
 

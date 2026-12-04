@@ -190,7 +190,11 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	_glow.visible = false
 	_flames.emitting = false
 	_trail_embers.emitting = false
-	_burst.visible = true
+	# As partículas do estouro já estão visíveis, sem nada aceso: partícula que fica visível
+	# pergunta à thread de desenho se está parada e espera por ela (GPUParticles3D, 4.7).
+	_fire.visible = true
+	_flash.visible = true
+	_light.visible = true
 	_burst.global_position = global_position + normal * size * BURST_LIFT_SHARE
 	_fire.scale = Vector3.ONE * size * BURST_START_SHARE
 	_flash.scale = Vector3.ONE * radius * FLASH_SIZE_SHARE

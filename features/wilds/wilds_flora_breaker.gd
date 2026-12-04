@@ -174,9 +174,37 @@ static func make_piece(
 	parent: Node3D,
 	hull: ConvexPolygonShape3D = null
 ) -> BreakablePiece:
+	var piece: BreakablePiece = blank_piece()
+
+	dress(piece, mesh, placed, substance, hull)
+	parent.add_child(piece)
+	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
+
+	return piece
+
+
+## Pedaço quebrável sem malha nem forma (a colisão e a vista vazias): nada o acerta nem o vê até
+## dress vestir.
+static func blank_piece() -> BreakablePiece:
 	var piece: BreakablePiece = BreakablePiece.new()
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var view: MeshInstance3D = MeshInstance3D.new()
+
+	piece.add_child(CollisionShape3D.new())
+	piece.add_child(MeshInstance3D.new())
+
+	return piece
+
+
+## Veste o pedaço de blank_piece com a malha (do modelo) na escala de placed, o casco (hull; sem
+## ele, a caixa), o material e a massa; o lugar fica com quem chama.
+static func dress(
+	piece: BreakablePiece,
+	mesh: Mesh,
+	placed: Transform3D,
+	substance: Destruction.Substance,
+	hull: ConvexPolygonShape3D = null
+) -> void:
+	var collision: CollisionShape3D = piece.get_child(0)
+	var view: MeshInstance3D = piece.get_child(1)
 	var scale: Vector3 = placed.basis.get_scale()
 	var bounds: AABB = mesh.get_aabb()
 	var scaled: AABB = AABB(bounds.position * scale, bounds.size * scale)
@@ -187,12 +215,6 @@ static func make_piece(
 	piece.substance = substance
 	piece.mass = maxf(scaled.size.x * scaled.size.y * scaled.size.z * BreakablePiece.DENSITY, 1.0)
 	piece.set_bounds(scaled)
-	piece.add_child(collision)
-	piece.add_child(view)
-	parent.add_child(piece)
-	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
-
-	return piece
 
 
 ## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava

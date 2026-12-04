@@ -39,6 +39,23 @@ func test_a_bolt_breaks_the_tallest_tree_and_sets_the_ground_on_fire() -> void:
 	assert_gt(_scars.burning_cell_count(), 0, "a relva em volta pega fogo")
 
 
+## Montar a cena da bola de fogo no quadro do raio pesava junto com o estrago dele: o estouro já
+## espera montado, é ele que cai, e o do próximo raio fica pronto no quadro seguinte.
+func test_the_bolt_lands_with_a_burst_built_before_it() -> void:
+	var waiting: Fireball = _strikes.get("_next_burst")
+
+	assert_not_null(waiting, "o estouro do raio já espera montado")
+	assert_false(waiting.is_inside_tree(), "fora da cena até o raio")
+
+	_strikes.land(_tree_spot())
+
+	assert_true(waiting.is_inside_tree(), "é ele que estoura")
+	assert_eq(waiting.get_parent(), _strikes)
+	await wait_process_frames(2)
+	assert_not_null(_strikes.get("_next_burst"), "o do próximo raio fica pronto")
+	assert_ne(_strikes.get("_next_burst"), waiting)
+
+
 func test_no_bolt_on_the_player_nor_outside_the_loaded_world() -> void:
 	var nowhere: Vector3 = Vector3(1.0e6, 0.0, 0.0)
 
