@@ -317,6 +317,11 @@ func _ground_placed_over_an_older_crater(meanwhile: Callable) -> WildsScarGround
 
 	_small_blast(Vector3(14.0, 0.0, 6.0))
 	_foresee()
+
+	# A conta da explosão prevista acaba antes de soltar, como na carga longa.
+	for draft: WildsScarDraft in _scars._drafts._drafts:
+		OwnThreads.wait_for(draft.task)
+
 	_scars.prepare_blast(_spawn, FIREBALL)
 	scar = _scars._scars[-1]
 
