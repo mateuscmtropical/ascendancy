@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 	for bin in late:
 		_burn_jobs.push(_burn_bin.bind(bin))
 
-	_burn_jobs.run(FrameJobs.share_of(BURN_BUDGET_USEC, delta))
+	_burn_jobs.run(FrameJobs.budget_of(BURN_BUDGET_USEC, delta))
 	set_process(not _burn_jobs.is_empty() or not _late_bins.is_empty())
 
 
