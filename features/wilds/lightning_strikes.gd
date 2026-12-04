@@ -15,7 +15,7 @@ const ENERGY: float = 500.0
 const DIG_LIFT: float = 0.2
 const CROWN_LIFT: float = 2.0
 ## Os buracos de raio deixam lugar para as crateras das magias (WildsScars.MAX_SCARS); daí em
-## diante o raio só chamusca.
+## diante, e no chão em que a explosão cai daqui a um instante, o raio só chamusca.
 const MAX_HOLES: int = 3
 const BURST: PackedScene = preload("res://features/combat/fireball.tscn")
 
@@ -67,7 +67,7 @@ func aim_near(spot: Vector3, viewer: Vector3) -> Vector3:
 ## O raio bateu em foot (dado por pick).
 func land(foot: Vector3) -> void:
 	var burst: Fireball = _take_next_burst()
-	var digs: bool = scars.scars().size() < MAX_HOLES
+	var digs: bool = scars.scars().size() < MAX_HOLES and not _is_blast_due_at(foot)
 	var lift: float = DIG_LIFT if digs else CROWN_LIFT
 
 	burst.energy = ENERGY
@@ -76,6 +76,16 @@ func land(foot: Vector3) -> void:
 
 	if not digs:
 		ScorchMark.place(get_tree().root, foot, Vector3.UP, Fireball.radius_for(ENERGY))
+
+
+## A explosão prevista cai daqui a um instante no chão de cratera de foot, que já está pronto: outro
+## buraco nele jogaria a conta fora, e o estouro acertaria planta por planta.
+func _is_blast_due_at(foot: Vector3) -> bool:
+	var spot: Vector2 = Vector2(foot.x, foot.z)
+
+	return scars.scars().any(
+		func(scar: WildsScar) -> bool: return scar.draft != null and scar.rect.has_point(spot)
+	)
 
 
 ## O estouro já montado (ou um novo, se dois raios caem no mesmo quadro); o próximo é montado no
