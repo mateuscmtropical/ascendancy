@@ -51,6 +51,7 @@ var _foresight: WildsForesight = WildsForesight.new()
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
+var _fire: WildsFloraFire
 var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.TREE: _hit_tree,
 	WildsFloraBreaker.Sort.SHRUB: _hit_shrub,
@@ -73,6 +74,7 @@ func _ready() -> void:
 	add_child(_debris)
 	_falls.name = "TreeFalls"
 	add_child(_falls)
+	_fire = WildsFloraFire.new(streamer, _index_of, _hit_plant)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 
@@ -119,17 +121,8 @@ func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
 ## pé em cima dela: a árvore vira tronco preto em chamas, a moita some (verde em chão preto, não).
 func burn_at(world_point: Vector3, fire_cell: float = 1.0) -> void:
-	_jobs.push(_burn_around.bind(world_point, SPREAD_BURN_REACH * fire_cell))
+	_jobs.push(_fire.burn_around.bind(world_point, SPREAD_BURN_REACH * fire_cell))
 	set_process(true)
-
-
-func _burn_around(world_point: Vector3, reach: float) -> void:
-	var hit: WildsFloraHit = WildsFloraHit.new(
-		Impact.new(world_point, Vector3.DOWN, reach, 0.0), reach
-	)
-
-	for content in _contents_near(hit):
-		_burn_plants(content, hit)
 
 
 func _queue(sweep: WildsFloraSweep) -> void:
@@ -211,17 +204,6 @@ func damage_of(coords: Vector2i) -> Dictionary:
 func _break_outward(sweep: WildsFloraSweep) -> void:
 	_index_by_chunk.merge(sweep.indexes)
 	sweep.hit.jobs_outward().map(_jobs.push)
-
-
-## As plantas do pedaço encostadas numa célula de fogo que acendeu (as vizinhas dela alcançam as
-## mesmas: a que sumiu não é olhada de novo).
-func _burn_plants(content: WildsChunkContent, hit: WildsFloraHit) -> void:
-	var center: Vector2 = Vector2(hit.impact.origin.x, hit.impact.origin.z)
-	var index: WildsFloraIndex = _index_of(content.chunk())
-	var plants: Array[Vector2i] = index.plants_within(center, hit.impact.radius)
-
-	plants.map(func(id: Vector2i) -> void: _hit_plant(content, id.x, id.y, hit))
-	index.forget_gone(content, plants, center, hit.impact.radius)
 
 
 func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
