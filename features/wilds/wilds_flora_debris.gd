@@ -62,25 +62,26 @@ func clear() -> void:
 
 ## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
 ## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
-func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
-	var is_burning: bool = hit.burns(placed.origin)
-	var mesh: Mesh = WildsFloraBreaker.bark(kind) if is_burning else WildsFloraBreaker.whole(kind)
-	var piece: BreakablePiece = throw(mesh, placed, kind, hit)
+func throw_tree(tree: WildsThrownPlant, hit: WildsFloraHit) -> void:
+	var piece: BreakablePiece = throw_pieces(tree, hit)[0]
 
-	if is_burning:
+	if hit.burns(tree.placed.origin):
 		piece.scorch(1.0)
 
-	keep_burning(piece, placed, kind, hit)
+	keep_burning(piece, tree.placed, tree.kind, hit)
 
 
-## A pedra estoura em cacos, todos do mesmo tamanho: um casco só serve aos oito.
-func shatter(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
-	var mesh: Mesh = WildsFloraBreaker.whole(kind)
-	var shards: Array[Transform3D] = WildsFloraBreaker.shards(kind)
-	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed * shards[0])
+## As peças da planta saem voando, todas do mesmo tamanho: um casco só serve a todas.
+func throw_pieces(plant: WildsThrownPlant, hit: WildsFloraHit) -> Array[BreakablePiece]:
+	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_with(plant.hull_points)
+	var pieces: Array[BreakablePiece] = []
 
-	for shard in shards:
-		throw(mesh, placed * shard, kind, hit, hull)
+	for index in plant.spots.size():
+		pieces.append(
+			throw(plant.mesh, plant.spots[index], plant.kind, hit, hull, plant.velocities[index])
+		)
+
+	return pieces
 
 
 ## No corte o topo da moita voa (o resto fica amassado): o modelo achatado, na altura do corte.
@@ -113,16 +114,13 @@ func throw(
 	placed: Transform3D,
 	kind: WildsFlora.Kind,
 	hit: WildsFloraHit,
-	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed)
+	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed),
+	velocity: Vector3 = velocity_of(mesh, placed, kind, hit)
 ) -> BreakablePiece:
 	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
 		WildsFloraBreaker.sort_of(kind)
 	]
 	var piece: BreakablePiece = _make_piece(mesh, placed, substance, hull)
-	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
-	var velocity: Vector3 = hit.fling_velocity(
-		center, hit.energy_on(placed, height_of(kind, placed))
-	)
 
 	piece.break_free()
 	piece.linear_velocity = velocity
@@ -135,6 +133,16 @@ func throw(
 		piece.scorch(THROWN_SCORCH)
 
 	return piece
+
+
+## Com que velocidade o golpe joga a peça de malha mesh em placed (do mundo, com a escala).
+static func velocity_of(
+	mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> Vector3:
+	var body: Transform3D = Transform3D(placed.basis.orthonormalized(), placed.origin)
+	var center: Vector3 = body * WildsFloraBreaker.scaled_bounds(mesh, placed).get_center()
+
+	return hit.fling_velocity(center, hit.energy_on(placed, height_of(kind, placed)))
 
 
 ## Árvore no fogo da magia (de pé, queimada, ou voando e caída) segue em chamas por um tempo,

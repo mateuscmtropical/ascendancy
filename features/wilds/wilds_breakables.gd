@@ -144,8 +144,8 @@ func _queue(sweep: WildsFloraSweep) -> void:
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
 	var damages: Array[Dictionary] = []
 
-	# A thread só lê as malhas das espécies: têm de estar prontas.
-	_unprepared_kinds.map(WildsFloraBreaker.whole)
+	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos.
+	_unprepared_kinds.map(WildsFloraBreaker.prepare)
 	hit.ground = streamer.ground_of(hit.area(hit.standing_reach() + FALL_ROOM))
 
 	for content in contents:
@@ -309,7 +309,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 		return
 
 	_set_damage(content, key, index, Damage.GONE if is_uprooted else Damage.STUMP)
-	_debris.throw_tree(placed, kind, hit)
+	_debris.throw_tree(WildsThrownPlant.of(kind, placed, hit), hit)
 	_debris.drop_fruit(placed, kind, hit)
 
 
@@ -385,7 +385,7 @@ func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 		return
 
 	_set_damage(content, key, index, Damage.GONE)
-	_debris.shatter(placed, kind, hit)
+	_debris.throw_pieces(WildsThrownPlant.of(kind, placed, hit), hit)
 
 
 ## O miúdo de chão some: nada dele voa, barra quem anda ou deixa resto.

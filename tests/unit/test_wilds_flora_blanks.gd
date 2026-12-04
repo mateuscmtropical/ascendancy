@@ -110,16 +110,116 @@ func test_the_shards_of_a_stone_share_one_hull_the_size_of_each() -> void:
 	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
 	var hulls: Dictionary[Shape3D, bool] = {}
 
-	debris.shatter(placed, kind, hit)
+	debris.throw_pieces(WildsThrownPlant.new(kind, placed, hit), hit)
 
 	for piece: BreakablePiece in debris.get_children():
 		var bounds: AABB = piece.local_bounds()
 
 		hulls[_shape(piece)] = true
-		assert_eq(_shape(piece).points, WildsFloraBreaker._box_hull(bounds).points)
+		assert_eq(_shape(piece).points, WildsFloraBreaker._box_points(bounds))
 
 	assert_eq(debris.get_child_count(), 8)
 	assert_eq(hulls.size(), 1)
+
+
+## A thread do golpe já deixa o casco e o voo prontos: têm de ser os mesmos contados no quadro.
+func test_what_the_sweep_counted_flies_like_what_is_counted_on_the_spot() -> void:
+	var spell: ExplosionSpell = autofree(ExplosionSpell.new())
+	var blast: Impact = Impact.new(
+		_foot_of(WildsFloraBreaker.Sort.TREE),
+		Vector3.DOWN,
+		ExplosionSpell.radius_for(STRONG),
+		STRONG
+	)
+	var strike: Impact = Impact.new(
+		_foot_of(WildsFloraBreaker.Sort.STONE) + Vector3.UP, Vector3.DOWN, 12.0, STRONG
+	)
+	var counted: Array = await _flights(WildsFloraHit.of_spell(blast, spell), true)
+	var plain: Array = await _flights(WildsFloraHit.of_spell(blast, spell), false)
+
+	assert_gt(counted.size(), 10)
+	assert_eq(counted, plain, "explosão")
+
+	counted = await _flights(WildsFloraHit.new(strike, 0.0), true)
+	plain = await _flights(WildsFloraHit.new(strike, 0.0), false)
+
+	assert_gt(counted.size(), 8)
+	assert_eq(counted, plain, "golpe sem fogo")
+
+
+## Outro golpe pode derrubar a árvore entre a conta e a vez dela.
+func test_a_tree_that_moved_after_the_count_flies_from_where_it_is() -> void:
+	var plant: Array = _plant_of(WildsFloraBreaker.Sort.TREE)
+	var content: WildsChunkContent = plant[0]
+	var key: int = plant[1]
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
+	var moved: Transform3D = content.base_transform(key, 0)
+	var foot: Vector3 = content.chunk().origin() + moved.origin
+	var hit: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(foot + Vector3(-2.0, 1.0, 0.0), Vector3.DOWN, 8.0, STRONG), 0.0
+	)
+	var pieces: Array[Node]
+	var flying: Array[Node]
+
+	_count(hit)
+	moved = Transform3D(
+		Basis(Vector3.RIGHT, 1.2) * moved.basis, moved.origin + Vector3(1.0, 0.5, 0.0)
+	)
+	content.set_base(key, 0, moved)
+	_breakables.flush_jobs()
+	moved.origin += content.chunk().origin()
+	pieces = _breakables.get_node("Debris").get_children()
+	flying = pieces.filter(
+		func(piece: Node3D) -> bool: return piece.global_position.is_equal_approx(moved.origin)
+	)
+
+	assert_eq(flying.size(), 1)
+	assert_eq(
+		flying[0].linear_velocity,
+		WildsFloraDebris.velocity_of(WildsFloraBreaker.whole(kind), moved, kind, hit)
+	)
+	assert_false(
+		pieces.any(func(piece: Node3D) -> bool: return piece.global_position.is_equal_approx(foot))
+	)
+
+
+## As peças que hit joga, na ordem; sem keeps_count, o que a thread contou é jogado fora antes.
+func _flights(hit: WildsFloraHit, keeps_count: bool) -> Array:
+	var flights: Array
+
+	_count(hit)
+	assert_gt(hit.thrown_from.size(), 0)
+
+	if not keeps_count:
+		hit.thrown_from.clear()
+
+	_breakables.flush_jobs()
+	flights = _breakables.get_node("Debris").get_children().map(_flight_of)
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+
+	return flights
+
+
+func _flight_of(piece: BreakablePiece) -> Array:
+	return [
+		piece.global_transform,
+		piece.linear_velocity,
+		piece.angular_velocity,
+		piece.mass,
+		piece.local_bounds(),
+		_view(piece).mesh,
+		_view(piece).scale,
+		_shape(piece).points,
+	]
+
+
+## A thread conta hit e as tarefas dele ficam na fila.
+func _count(hit: WildsFloraHit) -> void:
+	_breakables._queue(_breakables._sweep(hit, _breakables._contents_near(hit)))
+
+	while _breakables._jobs.is_held():
+		OS.delay_msec(1)
 
 
 func _view(piece: BreakablePiece) -> MeshInstance3D:
@@ -130,23 +230,31 @@ func _shape(piece: BreakablePiece) -> ConvexPolygonShape3D:
 	return piece.find_children("*", "CollisionShape3D", false, false)[0].shape
 
 
-## Pé (mundo) de uma planta do tipo sort ainda em pé num pedaço carregado.
+## Pé (mundo) da planta de _plant_of.
 func _foot_of(sort: WildsFloraBreaker.Sort) -> Vector3:
+	var plant: Array = _plant_of(sort)
+	var content: WildsChunkContent = plant[0]
+
+	return content.chunk().origin() + content.base_transform(plant[1], 0).origin
+
+
+## Pedaço e chave de uma planta (a de índice 0) do tipo sort ainda em pé num pedaço carregado.
+func _plant_of(sort: WildsFloraBreaker.Sort) -> Array:
 	for view in _streamer.views_in(Rect2(_spawn.x, _spawn.z, 0.0, 0.0).grow(WildsChunk.SIZE)):
-		var foot: Vector3 = _first_foot(view.content(), sort)
+		var key: int = _first_key(view.content(), sort)
 
-		if foot.is_finite():
-			return foot
+		if key >= 0:
+			return [view.content(), key]
 
-	return Vector3.INF
+	return []
 
 
-func _first_foot(content: WildsChunkContent, sort: WildsFloraBreaker.Sort) -> Vector3:
+func _first_key(content: WildsChunkContent, sort: WildsFloraBreaker.Sort) -> int:
 	for key: int in content.chunk().flora:
 		var placed: Transform3D = content.base_transform(key, 0)
 		var is_sort: bool = WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) == sort
 
 		if is_sort and placed.basis != WildsChunkContent.NOTHING.basis:
-			return content.chunk().origin() + placed.origin
+			return key
 
-	return Vector3.INF
+	return -1

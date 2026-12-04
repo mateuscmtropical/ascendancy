@@ -110,9 +110,15 @@ func _sweep_group(group: WildsSweptGroup) -> PackedFloat32Array:
 		)
 
 	for index in breaking:
+		_count_throw(WildsFlora.kind_of(group.key), group.placed_of(index))
 		hit.add_job(breaking[index], _on_breaking.bind(group.content, group.key, index, hit))
 
 	return group.after
+
+
+func _count_throw(kind: WildsFlora.Kind, placed: Transform3D) -> void:
+	if WildsThrownPlant.is_expected(kind, placed, hit):
+		hit.thrown_from[placed] = WildsThrownPlant.new(kind, placed, hit)
 
 
 ## Das espécies repartidas em células, só as que o alcance encosta.

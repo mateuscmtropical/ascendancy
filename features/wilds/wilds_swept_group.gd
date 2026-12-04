@@ -124,9 +124,13 @@ func last_landing() -> float:
 	return last
 
 
-## Pé (do mundo) da planta index antes do golpe.
-func spot_of(index: int) -> Vector3:
-	return _corner + WildsChunkContent.read_transform(before, index * FLOATS).origin
+## Onde (no mundo) a planta index estava antes do golpe.
+func placed_of(index: int) -> Transform3D:
+	var placed: Transform3D = WildsChunkContent.read_transform(before, index * FLOATS)
+
+	placed.origin += _corner
+
+	return placed
 
 
 ## O buffer que a placa recebe com as árvores caindo, desenhadas como transforms.
