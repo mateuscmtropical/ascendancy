@@ -222,7 +222,6 @@ func test_a_fire_told_ahead_has_its_emitters_made_before_it_lights() -> void:
 	assert_eq(emitters.get_child_count(), made, "o primeiro quadro do fogo não faz emissor")
 
 
-## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
 ## A célula que pega queimava e acendia a brasa em duas pinceladas (duas passadas na máscara, cada
 ## uma achando de novo o ponto e a folga de quem conjura): agora é uma só, com os mesmos bytes.
 func test_a_lit_cell_paints_the_ground_once() -> void:
@@ -268,6 +267,25 @@ func test_kindle_paints_the_same_bytes_as_scorch_then_heat() -> void:
 	assert_eq(kindled.is_damaged(), painted.is_damaged())
 
 
+## A frente acendia um lote por quadro: a 120 fps o fogo da explosão abria em metade do tempo e
+## cada quadro pagava o lote inteiro.
+func test_the_front_opens_at_the_same_pace_with_any_fps() -> void:
+	var lit_by_fps: Dictionary[int, int] = {}
+
+	for fps in [60, 120]:
+		var fire: FireGrid = FireGrid.new()
+
+		fire.ground = _plain_ground()
+		add_child_autofree(fire)
+		fire.ignite(Vector3.ZERO, BIG_RADIUS)
+		# Menos que um TICK_SECONDS: nada se espalha, só a frente anda.
+		range(fps / 6).map(func(_frame: int) -> void: fire.advance(1.0 / fps))
+		lit_by_fps[fps] = fire._burning.size()
+
+	assert_eq(lit_by_fps[60], FireGrid.KINDLE_PER_STEP * 11, "um lote ao acender e um por quadro")
+	assert_eq(lit_by_fps[120], lit_by_fps[60])
+
+
 func _plain_ground() -> BlastGround:
 	var ground: BlastGround = BlastGround.new()
 
@@ -279,6 +297,7 @@ func _plain_ground() -> BlastGround:
 	return ground
 
 
+## Células que queimaram neste passo (as que já estavam acesas e perderam tempo).
 func _burnt_since(before: PackedFloat32Array) -> int:
 	var burnt: int = 0
 

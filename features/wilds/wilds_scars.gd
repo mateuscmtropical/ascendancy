@@ -50,8 +50,8 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _process(_delta: float) -> void:
-	_jobs.run(JOB_BUDGET_USEC)
+func _process(delta: float) -> void:
+	_jobs.run(FrameJobs.share_of(JOB_BUDGET_USEC, delta))
 	_plants.retry_late()
 
 	if _jobs.is_empty() and not _jobs.is_held():

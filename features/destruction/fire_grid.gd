@@ -14,7 +14,8 @@ signal cell_ignited(world_point: Vector3)
 
 enum CellState { FRESH, BURNING, BURNT }
 
-## Quantas células uma área grande acende por quadro (ignite).
+## Quantas células uma área grande acende (ignite) e tenta por quadro de 60 por segundo
+## (FrameJobs.share_of): a frente corre igual com qualquer fps.
 const KINDLE_PER_STEP: int = 24
 const KINDLE_TRIES: int = 400
 const TICK_SECONDS: float = 0.2
@@ -130,7 +131,7 @@ func advance(seconds: float) -> void:
 	_seconds_since_tick += seconds
 
 	if _is_kindling():
-		_kindle()
+		_kindle(seconds)
 
 	# Um passo grande (teste, fogo adotado) também termina de acender: um lote por tique.
 	while _seconds_since_tick >= TICK_SECONDS:
@@ -254,14 +255,16 @@ func _burn_cell(cell_index: int) -> Vector3:
 	return _centers[cell_index]
 
 
-## Acende das frentes até KINDLE_PER_STEP células pegarem (ou KINDLE_TRIES tentativas: as que
-## não têm o que queimar só passam).
-func _kindle() -> void:
+## Acende das frentes até a parte de KINDLE_PER_STEP que cabe a seconds pegar (ou a de KINDLE_TRIES
+## tentativas: as que não têm o que queimar só passam).
+func _kindle(seconds: float = FrameJobs.REFERENCE_SECONDS) -> void:
+	var most_lit: int = FrameJobs.share_of(KINDLE_PER_STEP, seconds)
+	var most_tries: int = FrameJobs.share_of(KINDLE_TRIES, seconds)
 	var lit: int = 0
 	var tries: int = 0
 
-	while _is_kindling() and lit < KINDLE_PER_STEP and tries < KINDLE_TRIES:
-		tries += _skip_refused(KINDLE_TRIES - tries - 1) + 1
+	while _is_kindling() and lit < most_lit and tries < most_tries:
+		tries += _skip_refused(most_tries - tries - 1) + 1
 		lit += 1 if _kindle_next() else 0
 
 	if _is_kindling():

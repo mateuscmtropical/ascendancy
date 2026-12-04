@@ -4,6 +4,9 @@ extends RefCounted
 ## orçamento (sempre pelo menos uma), para um trabalho pesado não engasgar um quadro só. Tarefa
 ## pode pôr outras no fim da fila.
 
+## O quadro para o qual os orçamentos são escritos (60 por segundo).
+const REFERENCE_SECONDS: float = 1.0 / 60.0
+
 ## Tirar da frente empurra o vetor inteiro: numa explosão são dezenas de milhares de tarefas. A
 ## fila anda por _next e só se limpa quando acaba.
 var _jobs: Array[Callable] = []
@@ -23,6 +26,12 @@ func is_empty() -> bool:
 ## A fila só anda depois que a tarefa task (OwnThreads) acabar.
 func hold_for(task: int) -> void:
 	_held_for.append(task)
+
+
+## Quanto de budget (o de um quadro de REFERENCE_SECONDS) cabe a um quadro de delta segundos: o
+## mais curto faz a parte dele, e o trabalho leva o mesmo tempo de relógio com qualquer fps.
+static func share_of(budget: int, delta: float) -> int:
+	return ceili(budget * minf(delta / REFERENCE_SECONDS, 1.0))
 
 
 ## Faz tarefas da frente até gastar budget_usec microssegundos (pelo menos uma; 0 faz só uma).

@@ -87,9 +87,9 @@ func _exit_tree() -> void:
 ## Uma thread acha o que o golpe alcança (WildsFloraSweep) e o estrago vai depois em tarefas curtas
 ## no orçamento de JOB_BUDGET_USEC por quadro, do centro para fora, uma planta em pé por vez.
 ## Sem fila, uma espécie por quadro fica pronta para quebrar (a primeira de cada não engasga).
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _jobs.is_empty():
-		_jobs.run(JOB_BUDGET_USEC)
+		_jobs.run(FrameJobs.share_of(JOB_BUDGET_USEC, delta))
 	elif not _unprepared_kinds.is_empty():
 		_falls.prepare(_unprepared_kinds.pop_back())
 

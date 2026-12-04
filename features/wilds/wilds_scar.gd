@@ -121,7 +121,7 @@ func _exit_tree() -> void:
 		_flora_by_chunk[coords].finish()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var late: Array[Vector2i] = _late_bins
 
 	_late_bins = []
@@ -129,7 +129,7 @@ func _process(_delta: float) -> void:
 	for bin in late:
 		_burn_jobs.push(_burn_bin.bind(bin))
 
-	_burn_jobs.run(BURN_BUDGET_USEC)
+	_burn_jobs.run(FrameJobs.share_of(BURN_BUDGET_USEC, delta))
 	set_process(not _burn_jobs.is_empty() or not _late_bins.is_empty())
 
 

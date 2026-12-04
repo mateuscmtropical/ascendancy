@@ -28,3 +28,12 @@ func test_the_job_queue_keeps_its_order_and_takes_jobs_from_jobs() -> void:
 	jobs.flush()
 	assert_eq(done, [1, 2, 3] as Array[int])
 	assert_true(jobs.is_empty())
+
+
+## Orçamento fixo por quadro fazia o dobro do trabalho por segundo a 120 fps, e nenhum quadro do
+## estouro ficava mais leve por mais rápido que o jogo rodasse.
+func test_a_short_frame_gets_its_share_of_the_budget() -> void:
+	assert_eq(FrameJobs.share_of(2000, 1.0 / 60.0), 2000)
+	assert_eq(FrameJobs.share_of(2000, 1.0 / 120.0), 1000)
+	assert_eq(FrameJobs.share_of(2000, 1.0 / 20.0), 2000, "quadro longo não ganha mais")
+	assert_eq(FrameJobs.share_of(24, 0.0001), 1, "sempre anda")
