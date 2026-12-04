@@ -111,6 +111,17 @@ func test_a_plant_on_moved_ground_is_laid_on_it() -> void:
 	assert_gt(laid, 3)
 
 
+## Cada espécie vem em células do tamanho dela: com o tamanho errado, a árvore ficava de pé.
+func test_a_blow_looks_into_the_cell_of_every_plant_it_reaches() -> void:
+	var checked: int = 0
+
+	for view in _streamer.views_in(Rect2(_spawn.x, _spawn.z, 0.0, 0.0).grow(100.0)):
+		checked += view.chunk.flora.size()
+		view.chunk.flora.keys().map(_check_first_plant_is_near.bind(view))
+
+	assert_gt(checked, 20)
+
+
 func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
 	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
 	var starts_by_group: Dictionary[MultiMeshInstance3D, Array] = {}
@@ -276,6 +287,14 @@ func _make_stale(jobs: FrameJobs) -> void:
 	for job in jobs._jobs.slice(jobs._next):
 		if job.get_method() == &"_sweep_away":
 			(job.get_bound_arguments()[0] as WildsSweptGroup).before = PackedFloat32Array([0.0])
+
+
+func _check_first_plant_is_near(key: int, view: WildsChunkView) -> void:
+	var corner: Vector3 = view.chunk.origin()
+	var foot: Vector3 = corner + view.content().base_transform(key, 0).origin
+	var touched: Rect2 = Rect2(foot.x, foot.z, 0.0, 0.0).grow(0.1)
+
+	assert_true(WildsFloraSweep._cell_is_near(key, Vector2(corner.x, corner.z), touched))
 
 
 func _move_drawn(content: WildsChunkContent, key: int, shift: Vector3) -> void:

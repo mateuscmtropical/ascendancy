@@ -76,13 +76,17 @@ func _run() -> void:
 
 func _sweep_chunk(index: int) -> void:
 	var low_area: Rect2 = hit.area(hit.low_reach())
+	var tall_area: Rect2 = hit.area(_reach)
 	var corner: Vector3 = _corners[index]
 
 	for key: int in _flora[index]:
+		var sort: WildsFloraBreaker.Sort = WildsFloraBreaker.sort_of(WildsFlora.kind_of(key))
+		var area: Rect2 = low_area if sort == WildsFloraBreaker.Sort.LOW else tall_area
+
 		if _is_cancelled:
 			return
 
-		if _cell_is_near(key, Vector2(corner.x, corner.z), low_area):
+		if _cell_is_near(key, Vector2(corner.x, corner.z), area):
 			_flora[index][key] = _sweep_group(
 				WildsSweptGroup.new(
 					_contents[index], corner, key, _flora[index][key], _damages[index]
@@ -111,10 +115,10 @@ func _sweep_group(group: WildsSweptGroup) -> PackedFloat32Array:
 	return group.after
 
 
-## Miúdo de chão vem em células de 16 m: só as que o alcance encosta.
+## Das espécies repartidas em células, só as que o alcance encosta.
 @warning_ignore("integer_division")
 static func _cell_is_near(key: int, corner: Vector2, reach_area: Rect2) -> bool:
-	var cells: int = WildsFlora.GROUND_CELLS
+	var cells: int = WildsFlora.rules()[WildsFlora.kind_of(key)].cells
 	var cell_size: float = WildsChunk.SIZE / cells
 	var cell: int = key / WildsFlora.Kind.size() - 1
 	var area: Rect2 = Rect2(
