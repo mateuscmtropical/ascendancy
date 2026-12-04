@@ -89,14 +89,17 @@ func _tipping_tree(kind: WildsFlora.Kind, spot: Vector3) -> BreakablePiece:
 	var mesh: Mesh = WildsFloraBreaker.whole(kind)
 	var placed: Transform3D = Transform3D(Basis.IDENTITY, spot)
 	var parent: Node3D = add_child_autofree(Node3D.new())
-	var piece: BreakablePiece = WildsFloraBreaker.make_piece(
+	var piece: BreakablePiece = WildsFloraBreaker.blank_piece()
+
+	WildsFloraBreaker.dress(
+		piece,
 		mesh,
 		placed,
 		Destruction.Substance.WOOD,
-		parent,
 		WildsFloraBreaker.hull_of(kind, mesh, placed)
 	)
-
+	parent.add_child(piece)
+	piece.global_transform = placed
 	piece.break_free()
 	piece.linear_velocity = Vector3(4.0, 1.0, 0.0)
 	piece.angular_velocity = Vector3(0.0, 0.0, -1.6)

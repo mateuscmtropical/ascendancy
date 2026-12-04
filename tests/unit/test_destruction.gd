@@ -242,6 +242,48 @@ func test_loose_pieces_never_pass_the_cap() -> void:
 	assert_eq(Destruction.loose_piece_count(), Destruction.MAX_LOOSE_PIECES)
 
 
+## Cada pedaço solto criava o próprio timer de 30 s (centenas no estouro de uma explosão): agora um
+## só espera o mais velho, e quem fez o tempo some na ordem em que se soltou.
+func test_one_timer_takes_away_the_loose_pieces_that_did_their_time() -> void:
+	var pieces: Array[BreakablePiece] = []
+	var first: int = Destruction.loose_piece_count()
+	var whole_life: int = roundi(BreakablePiece.LOOSE_SECONDS * Engine.physics_ticks_per_second)
+
+	for index in 3:
+		pieces.append(_piece_at(Vector3(index * 2.0, 50.0, 0.0), Destruction.Substance.WOOD))
+		pieces[index].break_free()
+
+	assert_eq(pieces.filter(_has_own_timer).size(), 0, "nenhum pedaço tem timer próprio")
+
+	Destruction._loose_ticks[first] -= whole_life
+	Destruction._loose_ticks[first + 1] -= whole_life
+	Destruction._expire(get_tree())
+
+	assert_true(pieces[0].is_fading, "o mais velho fez o tempo dele")
+	assert_true(pieces[1].is_fading)
+	assert_false(pieces[2].is_fading, "o que acabou de se soltar fica")
+	assert_eq(pieces[2].collision_layer, BreakablePiece.LOOSE_LAYERS)
+	assert_eq(Destruction.loose_piece_count(), first + 1)
+
+
+## Quem some para de colidir, encolhe e sai da cena, como antes.
+func test_a_piece_that_fades_shrinks_and_leaves_the_scene() -> void:
+	var piece: BreakablePiece = _piece_at(Vector3(0.0, 50.0, 0.0), Destruction.Substance.WOOD)
+	var view: MeshInstance3D = piece.get_child(1)
+
+	piece.break_free()
+	Destruction.fade_out(piece)
+
+	assert_eq(piece.collision_layer, 0)
+	assert_eq(piece.collision_mask, 0)
+
+	await wait_seconds(BreakablePiece.FADE_SECONDS * 0.5)
+	assert_between(view.scale.x, 0.2, 0.8, "encolhendo")
+
+	await wait_seconds(BreakablePiece.FADE_SECONDS * 0.5 + 0.2)
+	assert_false(is_instance_valid(piece), "saiu da cena")
+
+
 func test_player_punch_breaks_the_crate_in_front() -> void:
 	var player: PlayerController = _spawn_player()
 	var crate: WoodenCrate = WoodenCrate.new()
@@ -342,3 +384,10 @@ func _press(action: StringName) -> void:
 	event.action = action
 	event.pressed = true
 	Input.parse_input_event(event)
+
+
+func _has_own_timer(piece: BreakablePiece) -> bool:
+	return piece.get_incoming_connections().any(
+		func(connection: Dictionary) -> bool:
+			return (connection["signal"] as Signal).get_object() is SceneTreeTimer
+	)

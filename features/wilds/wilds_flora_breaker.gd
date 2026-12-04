@@ -4,8 +4,8 @@ extends RefCounted
 ## vira um tipo (árvore, moita, pedra, miúdo de chão). Nada é partido com PlaneSlicer na hora (uma
 ## árvore leva até ~80 ms): a árvore que tomba é o modelo inteiro, o toco é um cilindro com a casca
 ## dela, a pedra estoura em oito cópias de meio tamanho (uma por oitavo da caixa dela) e a árvore
-## queimada é só a casca do modelo. make_piece monta um BreakablePiece com a escala da planta na
-## malha e no casco (corpo físico com escala não é estável). Malhas guardadas por espécie.
+## queimada é só a casca do modelo. dress veste um pedaço em branco com a escala da planta na
+## malha e no casco. Malhas guardadas por espécie.
 
 enum Sort { TREE, SHRUB, STONE, LOW }
 
@@ -173,28 +173,10 @@ static func fruit(kind: WildsFlora.Kind) -> Mesh:
 	return _fruit_by_kind[kind]
 
 
-## Pedaço quebrável com a malha (do modelo) posta em placed (com a escala da planta), filho de
-## parent; a escala vai na malha e no casco (hull; sem ele, a caixa), o corpo só gira e anda.
-static func make_piece(
-	mesh: Mesh,
-	placed: Transform3D,
-	substance: Destruction.Substance,
-	parent: Node3D,
-	hull: ConvexPolygonShape3D = null
-) -> BreakablePiece:
-	var piece: BreakablePiece = blank_piece()
-
-	dress(piece, mesh, placed, substance, hull)
-	parent.add_child(piece)
-	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
-
-	return piece
-
-
 ## Pedaço quebrável sem malha nem forma (a colisão e a vista vazias): nada o acerta nem o vê até
-## dress vestir.
-static func blank_piece() -> BreakablePiece:
-	var piece: BreakablePiece = BreakablePiece.new()
+## dress vestir. Quando some, volta a este estado (WildsLoosePiece).
+static func blank_piece() -> WildsLoosePiece:
+	var piece: WildsLoosePiece = WildsLoosePiece.new()
 
 	piece.add_child(CollisionShape3D.new())
 	piece.add_child(MeshInstance3D.new())
@@ -203,7 +185,8 @@ static func blank_piece() -> BreakablePiece:
 
 
 ## Veste o pedaço de blank_piece com a malha (do modelo) na escala de placed, o casco (hull; sem
-## ele, a caixa), o material e a massa; o lugar fica com quem chama.
+## ele, a caixa), o material e a massa; a escala vai na malha e no casco (corpo físico com escala
+## não é estável) e o lugar fica com quem chama.
 static func dress(
 	piece: BreakablePiece,
 	mesh: Mesh,
