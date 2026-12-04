@@ -3,6 +3,7 @@ extends GutTest
 const FRAMES_PER_TICK: int = 10
 const FIRE_RADIUS: float = 12.0
 const BIG_RADIUS: float = 20.0
+const BURNT_MIDDLE: float = 3.0
 
 var _ground: BlastGround
 var _fire: FireGrid
@@ -166,9 +167,12 @@ func _big_fire(is_listed: bool) -> FireGrid:
 	fire.random_seed = 7
 	add_child_autofree(ground)
 	add_child_autofree(fire)
-	ground.scorch(Vector3.ZERO, BIG_RADIUS * 0.8, 1.0)
+	# Queimado cheio até perto da borda da pincelada, como o meio de uma explosão.
+	ground.scorch(Vector3.ZERO, BIG_RADIUS * 0.8, BURNT_MIDDLE)
 	fire.ignite(Vector3.ZERO, BIG_RADIUS)
 	fire._plan.finish()
+	# A primeira leva sai antes ou depois da lista ficar pronta, conforme a thread: só conta daqui.
+	ground.burns_asked = 0
 
 	if not is_listed:
 		fire._drop_plan()
