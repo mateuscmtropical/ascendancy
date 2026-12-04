@@ -27,6 +27,13 @@ func before_each() -> void:
 	_caster.global_position = _spawn + Vector3(0.0, 0.0, 18.0)
 
 
+## As threads que contam as plantas leem os grupos dos pedaços, que o teste solta antes do chão de
+## cratera (no jogo, sair da cena espera as threads antes de soltar os nós): fecha os chões antes.
+func after_each() -> void:
+	_scars.restore()
+	_scars.flush_jobs()
+
+
 func test_a_foreseen_blast_digs_the_same_ground() -> void:
 	var foreseen: Array = _ground_after(_foresee, Callable())
 	var plain: Array = _ground_after(Callable(), Callable())

@@ -67,10 +67,11 @@ func serves(
 	)
 
 
-## O chão depois da explosão, para quem conta fora da cena (com o chão já na cena e task acabada);
-## null se ele junta outros chões: o queimado deles ainda muda até o estouro.
+## O chão depois da explosão, para quem conta fora da cena (com o chão já na cena e task acabada).
+## O queimado dos chões juntados ainda muda até o estouro fora do que ela reescreve: quem conta
+## leva o de agora (WildsForeseenGround.seen_over).
 func ground_after() -> WildsForeseenGround:
-	if _ground_after == null and _replaced.is_empty():
+	if _ground_after == null:
 		_ground_after = scar.ground.foreseen(self)
 
 	return _ground_after

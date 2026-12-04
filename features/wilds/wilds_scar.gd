@@ -179,10 +179,14 @@ func stay_out_of(clearing: WildsClearing) -> void:
 ## Toma conta das plantas do pedaço que caem dentro do chão (pedaço que acabou de entrar); quem
 ## chama acerta a altura delas depois (conform_chunk_flora).
 func track_flora(view: WildsChunkView) -> void:
+	var seen: WildsForeseenGround = _ground_to_foresee()
+
+	# O queimado de fora do que a explosão reescreve é o de agora (o fogo dos chões juntados anda).
+	if seen != null:
+		seen = seen.seen_over(ground.mask().duplicate())
+
 	forget_flora(view.chunk.coords)
-	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.track_on_thread(
-		view.content(), rect, _ground_to_foresee()
-	)
+	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.track_on_thread(view.content(), rect, seen)
 
 
 ## O pedaço saiu da cena: as plantas dele vão junto.

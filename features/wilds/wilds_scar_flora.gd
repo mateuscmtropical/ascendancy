@@ -100,7 +100,7 @@ func plant_count() -> int:
 func foresaw(seen: WildsForeseenGround) -> bool:
 	finish()
 
-	return seen != null and _seen == seen and _by_plant.is_empty()
+	return seen != null and seen.is_like(_seen) and _by_plant.is_empty()
 
 
 ## Põe cada planta na altura do chão e esconde as que queimaram.
