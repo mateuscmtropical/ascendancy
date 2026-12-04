@@ -4,7 +4,7 @@ extends Node3D
 ## agrupadas sob árvores, pedras e arbustos). Carregado em ladrilhos de 16 m como o WildsGrass,
 ## só num raio de ~32 m, com fade suave na borda e excluindo estradas, água, vila e crateras.
 
-const TILES_PER_FRAME: int = 2
+const TILES_PER_FRAME: int = 1
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 ## Deslocamento mínimo (1 m ao quadrado) para reavaliar os ladrilhos de detalhe já completos.
 const REPLAN_DISTANCE_SQ: float = 1.0

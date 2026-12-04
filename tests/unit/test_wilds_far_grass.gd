@@ -61,7 +61,7 @@ func test_the_blades_read_the_ground_of_their_chunk() -> void:
 	var grass: WildsFarGrass = autofree(WildsFarGrass.build(_chunk))
 	var band: MultiMeshInstance3D = grass.get_child(0)
 	var material: ShaderMaterial = band.material_override
-	var heights: Image = (material.get_shader_parameter(&"chunk_heights") as Texture2D).get_image()
+	var relief: Image = (material.get_shader_parameter(&"chunk_relief") as Texture2D).get_image()
 	var worst_miss: float = 0.0
 
 	for index in WildsChunk.SAMPLES_PER_SIDE * WildsChunk.SAMPLES_PER_SIDE:
@@ -70,7 +70,7 @@ func test_the_blades_read_the_ground_of_their_chunk() -> void:
 			index % WildsChunk.SAMPLES_PER_SIDE, index / WildsChunk.SAMPLES_PER_SIDE
 		)
 
-		worst_miss = maxf(worst_miss, absf(heights.get_pixelv(texel).r - _chunk.heights[index]))
+		worst_miss = maxf(worst_miss, absf(relief.get_pixelv(texel).r - _chunk.heights[index]))
 
 	assert_lt(worst_miss, 0.001)
 	assert_eq(material.get_shader_parameter(&"chunk_corner"), _chunk.area().position)
@@ -80,6 +80,50 @@ func test_the_blades_read_the_ground_of_their_chunk() -> void:
 	)
 
 
+## A inclinação vinha de quatro leituras da altura por vértice de lâmina; agora vem pronta, igual.
+func test_the_relief_has_the_slope_and_the_shore_of_every_vertex() -> void:
+	var side: int = WildsChunk.SAMPLES_PER_SIDE
+	var inner: int = 7 * side + 12
+	var corner: int = side * side - 1
+	var relief: Image
+
+	WildsFarGrass.prepare(_chunk)
+	relief = _chunk.grass_relief
+
+	for vertex: int in [inner, corner]:
+		var x: int = vertex % side
+		@warning_ignore("integer_division")
+		var z: int = vertex / side
+		var east: float = (
+			_chunk.heights[z * side + mini(x + 1, side - 1)] - _chunk.heights[vertex - 1]
+		)
+		var south: float = (
+			_chunk.heights[mini(z + 1, side - 1) * side + x] - _chunk.heights[vertex - side]
+		)
+		var texel: Color = relief.get_pixel(x, z)
+
+		assert_almost_eq(texel.g, east, 0.0001)
+		assert_almost_eq(texel.b, south, 0.0001)
+		assert_almost_eq(texel.a, _chunk.colors[vertex].a, 0.0001)
+
+
+## O material do pedaço é montado à mão (duplicate() segurava o quadro): nada do comum pode faltar.
+func test_every_chunk_has_all_that_the_shared_material_has() -> void:
+	var grass: WildsFarGrass = autofree(WildsFarGrass.build(_chunk))
+	var material: ShaderMaterial = (grass.get_child(0) as MultiMeshInstance3D).material_override
+	var shared: int = 0
+
+	for uniform: Dictionary in WildsFarGrass.MATERIAL.shader.get_shader_uniform_list():
+		var value: Variant = WildsFarGrass.MATERIAL.get_shader_parameter(uniform.name)
+
+		if value != null:
+			shared += 1
+			assert_eq(material.get_shader_parameter(uniform.name), value, uniform.name)
+
+	assert_eq(material.shader, WildsFarGrass.MATERIAL.shader)
+	assert_gt(shared, 0)
+
+
 func test_a_flower_field_is_the_same_near_and_far() -> void:
 	var fields: WildsFlowerFields = WildsFlowerFields.new(SEED)
 	var area: Rect2 = _chunk.area()
@@ -87,7 +131,7 @@ func test_a_flower_field_is_the_same_near_and_far() -> void:
 	var texel: Color
 
 	WildsFarGrass.open_world(SEED, null)
-	texel = WildsFarGrass._field_texture(area).get_image().get_pixel(5, 9)
+	texel = WildsFarGrass._field_image(area).get_pixel(5, 9)
 
 	assert_eq(roundi(texel.r * 255.0), int(fields.field_kind_at(spot.x, spot.y)))
 	assert_almost_eq(texel.g, fields.patch_share_at(spot.x, spot.y), 0.005)

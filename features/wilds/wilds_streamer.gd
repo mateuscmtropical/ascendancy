@@ -38,6 +38,8 @@ var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
 var _crown_jobs: FrameJobs = FrameJobs.new()
 var _ground_jobs: FrameJobs = FrameJobs.new()
+## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
+var _drop_jobs: FrameJobs = FrameJobs.new()
 var _focus_coords: Vector2i = Vector2i.MAX
 ## Pedaço da câmera, que pode estar longe do foco (a mira de cima, as cenas).
 var _eye_coords: Vector2i
@@ -68,6 +70,7 @@ func _process(_delta: float) -> void:
 	_crown_jobs.run(CROWN_BUDGET_USEC)
 	_follow_eye()
 	_ground_jobs.run(GROUND_BUDGET_USEC)
+	_drop_jobs.run(0)
 	_collect_built_chunk()
 	_start_next_build()
 
@@ -234,7 +237,7 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 	var rings: int = maxi(away.x, away.y)
 
 	if rings > view_radius + unload_margin:
-		_views[coords].queue_free()
+		_drop_jobs.push(_views[coords].queue_free)
 		_views.erase(coords)
 		chunk_unloaded.emit(coords)
 
@@ -296,6 +299,7 @@ func _start_next_build() -> void:
 ## Roda fora da thread principal: só toca no relevo e no pedaço novo.
 func _build_in_background(coords: Vector2i) -> void:
 	_built = WildsChunkBuilder.build(terrain, coords)
+	WildsFarGrass.prepare(_built)
 
 
 func _collect_built_chunk() -> void:

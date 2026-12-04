@@ -10,6 +10,10 @@ extends RefCounted
 const BLADES_PER_TUFT: int = 6
 const SEGMENTS_PER_BLADE: int = 3
 const VERTICES_PER_BLADE: int = SEGMENTS_PER_BLADE * 2 + 1
+## Dobras que a lâmina perde com a distância: os níveis dela (do pé para a ponta) que ficam em cada
+## degrau e quanto ela pode sair do lugar (m) para o motor trocar; em 1080p, a uns 16 e 40 m.
+const ALL_LEVELS: PackedInt32Array = [0, 1, 2]
+const LEVELS_BY_ERROR: Dictionary[float, PackedInt32Array] = {0.017: [0, 2], 0.043: [0]}
 const BLADE_WIDTH: float = 0.055
 const BLADE_HEIGHT: float = 0.5
 const TUFT_SPREAD: float = 0.13
@@ -116,9 +120,8 @@ static func blades_mesh() -> ArrayMesh:
 
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_add_blades(surface)
-	surface.generate_normals()
 
-	return surface.commit()
+	return _with_lods(surface)
 
 
 ## Constrói a malha única do tufo (lâminas + caule + cabeça em taça).
@@ -131,9 +134,27 @@ static func tuft_mesh() -> ArrayMesh:
 	_add_blades(surface)
 	_add_flower_stem(surface, stem_first)
 	_add_cupped_flower_head(surface, head_first)
-	surface.generate_normals()
 
-	return surface.commit()
+	return _with_lods(surface)
+
+
+## A malha de surface com as lâminas mais simples para longe (caule e flor vão sempre inteiros).
+static func _with_lods(surface: SurfaceTool) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var lods: Dictionary = {}
+	var arrays: Array
+	var rest: PackedInt32Array
+
+	surface.generate_normals()
+	arrays = surface.commit_to_arrays()
+	rest = arrays[Mesh.ARRAY_INDEX].slice(_blade_indices(ALL_LEVELS).size())
+
+	for error in LEVELS_BY_ERROR:
+		lods[error] = _blade_indices(LEVELS_BY_ERROR[error]) + rest
+
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+
+	return mesh
 
 
 static func _add_blades(surface: SurfaceTool) -> void:
@@ -157,8 +178,8 @@ static func _add_blades(surface: SurfaceTool) -> void:
 	for index in blade_vertices:
 		_add_blade_vertex(surface, index, bases, leans, heights)
 
-	for index in BLADES_PER_TUFT * SEGMENTS_PER_BLADE:
-		_add_blade_segment(surface, index)
+	for index in _blade_indices(ALL_LEVELS):
+		surface.add_index(index)
 
 
 static func _add_blade_vertex(
@@ -189,20 +210,25 @@ static func _add_blade_vertex(
 	surface.add_vertex(point)
 
 
-static func _add_blade_segment(surface: SurfaceTool, index: int) -> void:
-	@warning_ignore("integer_division")
-	var blade: int = index / SEGMENTS_PER_BLADE
-	var segment: int = index % SEGMENTS_PER_BLADE
-	var first: int = blade * VERTICES_PER_BLADE + segment * 2
+## Triângulos de todas as lâminas usando só os vértices de levels e a ponta.
+static func _blade_indices(levels: PackedInt32Array) -> PackedInt32Array:
+	var indices: PackedInt32Array = PackedInt32Array()
 
-	surface.add_index(first)
-	surface.add_index(first + 1)
-	surface.add_index(first + 2)
+	for segment in BLADES_PER_TUFT * levels.size():
+		@warning_ignore("integer_division")
+		var blade_first: int = segment / levels.size() * VERTICES_PER_BLADE
+		var step: int = segment % levels.size()
+		var low: int = blade_first + levels[step] * 2
+		var high: int
 
-	if segment < SEGMENTS_PER_BLADE - 1:
-		surface.add_index(first + 1)
-		surface.add_index(first + 3)
-		surface.add_index(first + 2)
+		if step == levels.size() - 1:
+			indices.append_array([low, low + 1, blade_first + VERTICES_PER_BLADE - 1])
+			continue
+
+		high = blade_first + levels[step + 1] * 2
+		indices.append_array([low, low + 1, high, low + 1, high + 1, high])
+
+	return indices
 
 
 ## Caule fino da base até a cabeça da flor (COLOR.b = 1); some nos tufos sem flor.

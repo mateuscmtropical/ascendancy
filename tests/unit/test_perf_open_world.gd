@@ -6,6 +6,27 @@ const WORLD_SEED: int = 4242
 const SKY_SHADER: Shader = preload("res://art/shaders/sky.gdshader")
 
 
+## De longe a lâmina perde dobras, mas nenhuma lâmina nem flor some, e a ponta fica no lugar.
+func test_far_grass_tufts_keep_every_blade_with_fewer_bends() -> void:
+	for mesh: ArrayMesh in [WildsGrassMesh.blades_mesh(), WildsGrassMesh.tuft_mesh()]:
+		var whole: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		var lods: Array = WildsThinCrown._lods_of(mesh, 0).values()
+		var sizes: Array = lods.map(func(lod: PackedInt32Array) -> int: return lod.size())
+		var extra: int = whole.size() - WildsGrassMesh.BLADES_PER_TUFT * 5 * 3
+
+		assert_eq(
+			sizes,
+			[extra + WildsGrassMesh.BLADES_PER_TUFT * 9, extra + WildsGrassMesh.BLADES_PER_TUFT * 3]
+		)
+
+		for lod: PackedInt32Array in lods:
+			assert_true(range(WildsGrassMesh.BLADES_PER_TUFT).all(_has_tip.bind(lod)))
+
+
+func _has_tip(blade: int, indices: PackedInt32Array) -> bool:
+	return (blade + 1) * WildsGrassMesh.VERTICES_PER_BLADE - 1 in indices
+
+
 ## O headless não compila shader: return em vertex(), fragment() ou light() só apareceria como a
 ## grama sumindo na placa.
 func test_no_shader_returns_from_its_entry_functions() -> void:
