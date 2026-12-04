@@ -222,6 +222,37 @@ func test_a_fire_told_ahead_has_its_emitters_made_before_it_lights() -> void:
 	assert_eq(emitters.get_child_count(), made, "o primeiro quadro do fogo não faz emissor")
 
 
+## Com todos os emissores em uso, a célula nova leva o da mais antiga, que nem chega a apagar.
+func test_with_every_emitter_in_use_a_new_cell_takes_the_oldest_still_lit() -> void:
+	var emitters: FireEmitters = FireEmitters.new(1.0)
+	var new_cell: int = FireEmitters.MAX_EMITTERS
+	var spot: Vector3 = Vector3(3.0, 1.0, -2.0)
+	var oldest: Node3D
+
+	add_child_autofree(emitters)
+
+	for cell in FireEmitters.MAX_EMITTERS:
+		emitters.serve(cell, Vector3.ZERO)
+
+	oldest = emitters._by_cell[0]
+	emitters.serve(new_cell, spot)
+
+	assert_eq(emitters.get_child_count(), FireEmitters.MAX_EMITTERS, "nenhum emissor a mais")
+	assert_false(emitters._by_cell.has(0), "a célula mais antiga fica sem")
+	assert_same(emitters._by_cell[new_cell], oldest)
+	assert_eq(oldest.global_position, spot)
+	assert_true(
+		oldest.get_children().all(
+			func(particles: GPUParticles3D) -> bool: return particles.emitting
+		)
+	)
+
+	emitters.release(new_cell)
+	emitters.serve(new_cell + 1, Vector3.ZERO)
+	assert_same(emitters._by_cell[new_cell + 1], oldest, "o que apagou volta a servir")
+	assert_true((oldest.get_child(0) as GPUParticles3D).emitting, "e acende de novo")
+
+
 ## A célula que pega queimava e acendia a brasa em duas pinceladas (duas passadas na máscara, cada
 ## uma achando de novo o ponto e a folga de quem conjura): agora é uma só, com os mesmos bytes.
 func test_a_lit_cell_paints_the_ground_once() -> void:

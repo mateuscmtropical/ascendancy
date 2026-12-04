@@ -53,20 +53,18 @@ func fill_ahead() -> void:
 ## Emissor livre ou, se acabaram, o da célula acesa há mais tempo (a primeira do dicionário).
 func serve(cell_index: int, center: Vector3) -> void:
 	var emitter: Node3D
-	var oldest_cell: int
 
 	if _free.is_empty() and _by_cell.size() < MAX_EMITTERS:
 		_free.append(_make_emitter())
 
 	if _free.is_empty():
-		oldest_cell = _by_cell.keys()[0]
-		_free.append(_by_cell[oldest_cell])
-		_by_cell.erase(oldest_cell)
+		emitter = _take_oldest()
+	else:
+		emitter = _free.pop_back()
+		_set_emitting(emitter, true)
 
-	emitter = _free.pop_back()
 	emitter.global_position = center
 	_by_cell[cell_index] = emitter
-	_set_emitting(emitter, true)
 
 
 ## A célula apagou.
@@ -82,6 +80,23 @@ func release(cell_index: int) -> void:
 func release_all() -> void:
 	for cell_index: int in _by_cell.keys():
 		release(cell_index)
+
+
+## O emissor da célula acesa há mais tempo, que segue ligado.
+func _take_oldest() -> Node3D:
+	var oldest_cell: int = -1
+	var emitter: Node3D
+
+	# keys() faria a lista das 24 a cada célula que acende.
+	for cell in _by_cell:
+		oldest_cell = cell
+
+		break
+
+	emitter = _by_cell[oldest_cell]
+	_by_cell.erase(oldest_cell)
+
+	return emitter
 
 
 func _set_emitting(emitter: Node3D, is_emitting: bool) -> void:
