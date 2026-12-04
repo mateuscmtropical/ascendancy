@@ -204,10 +204,15 @@ func test_every_plant_that_goes_takes_only_its_own_post() -> void:
 	var impact: Impact = _blast_at(Vector3(40.0, 0.0, 0.0))
 	var views: Array[WildsChunkView] = _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4))
 	var whole: int = _count_posts(views)
+	var wooded: int = views.find_custom(
+		func(view: WildsChunkView) -> bool: return view.chunk.obstacles.size() > 0
+	)
+	var post: Vector3 = views[wooded].chunk.origin() + views[wooded].chunk.obstacles[0]
 	var after_bolt: int
 
+	post.y = _streamer.height_at(post.x, post.z)
 	_breakables.foresee_world_impact(impact, _spell)
-	_breakables.take_world_impact(_blast_at(Vector3(30.0, 0.0, 0.0)), null)
+	_breakables.take_world_impact(Impact.new(post, Vector3.DOWN, 3.0, STRONG), null)
 	_breakables.flush_jobs()
 	after_bolt = _count_posts(views)
 	assert_lt(after_bolt, whole)
