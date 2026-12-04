@@ -21,8 +21,6 @@ const FIRE_CELL: float = 1.0
 const WIDE_FIRE_CELL: float = 4.0
 const FINE_SIDE: float = 128.0
 const CELL: float = WildsChunk.CELL
-## Tempo por quadro para esconder as plantas que o fogo alcançou.
-const BURN_BUDGET_USEC: int = 1000
 
 var rect: Rect2
 var ground: WildsScarGround = WildsScarGround.new()
@@ -41,12 +39,14 @@ var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 ## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
 var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
-## Caixas de plantas (WildsScarFlora) que o fogo alcançou e esperam a vez. Células vizinhas alcançam
-## as mesmas: cada caixa é vista uma vez por leva, não uma vez por célula.
-var _scorched_bins: Dictionary[Vector2i, bool] = {}
-var _burn_jobs: FrameJobs = FrameJobs.new()
-## Caixas de um pedaço cujas plantas a thread ainda conta: voltam para a fila no quadro que vem.
-var _late_bins: Array[Vector2i] = []
+## As células que acenderam desde a última leva de plantas queimadas, e a leva que a thread procura
+## agora (null sem nenhuma): o quadro aplica a que voltou e já entrega a próxima.
+var _lit_points: PackedVector3Array = PackedVector3Array()
+var _burnt: WildsBurntPlants
+var _burn_thread: SteadyThread = SteadyThread.new()
+## Caixas de plantas que o fogo alcançou em cada pedaço ainda sem conta, ou com a explosão prevista
+## por entrar: são vistas quando isso acabar.
+var _late_bins: Dictionary[Vector2i, Dictionary] = {}
 ## O fogo já queimou o chão depois da explosão prevista: shown não vale para plantas novas.
 var _is_shown_burnt: bool = false
 
@@ -116,22 +116,22 @@ func _ready() -> void:
 
 
 ## A thread que conta as plantas de um pedaço escreve nelas até acabar, e nada mais as segura
-## depois que o chão sai: quem sai espera por ela.
+## depois que o chão sai: quem sai espera por ela, e pela que procura as queimadas.
 func _exit_tree() -> void:
+	_forget_burnt()
+
 	for coords in _flora_by_chunk:
 		_flora_by_chunk[coords].finish()
 
 
-func _process(delta: float) -> void:
-	var late: Array[Vector2i] = _late_bins
+func _process(_delta: float) -> void:
+	if _burnt != null and not _burn_thread.is_busy():
+		_hide_burnt()
 
-	_late_bins = []
+	if _burnt == null:
+		_look_for_burnt()
 
-	for bin in late:
-		_burn_jobs.push(_burn_bin.bind(bin))
-
-	_burn_jobs.run(FrameJobs.share_of(BURN_BUDGET_USEC, delta))
-	set_process(not _burn_jobs.is_empty() or not _late_bins.is_empty())
+	set_process(_burnt != null or not _lit_points.is_empty() or not _late_bins.is_empty())
 
 
 ## Vive um instante enterrado sob focus, em parent (EffectPrewarm): o primeiro estrondo não compila
@@ -220,7 +220,7 @@ func settle_foreseen_flora(coords: Vector2i) -> int:
 ## A parte part.x de part.y das plantas que settle_foreseen_flora deixou para pôr uma a uma.
 func settle_chunk_flora(coords: Vector2i, part: Vector2i) -> void:
 	if is_inside_tree() and _flora_by_chunk.has(coords):
-		_flora_by_chunk[coords].settle_part(ground, part)
+		_flora_by_chunk[coords].settle_part(part)
 
 
 ## A explosão prevista aparece agora: o chão passa a ser só o que ela deixa.
@@ -275,9 +275,7 @@ func conform_chunk_flora(coords: Vector2i, part: Vector2i = Vector2i(0, 1)) -> v
 
 ## Devolve as plantas como eram (o chão vai sair).
 func restore_flora() -> void:
-	_scorched_bins.clear()
-	_late_bins.clear()
-	_burn_jobs.clear()
+	_forget_burnt()
 
 	for coords in _flora_by_chunk:
 		_flora_by_chunk[coords].restore()
@@ -327,35 +325,69 @@ func _ground_shown() -> WildsForeseenGround:
 	return shown
 
 
+## Células de fogo acenderam em world_points: as plantas em volta somem onde o chão queimou.
 func _burn_flora(world_points: PackedVector3Array) -> void:
-	for world_point in world_points:
-		_burn_flora_near(world_point)
-
-
-func _burn_flora_near(world_point: Vector3) -> void:
 	_is_shown_burnt = true
-
-	for bin in WildsScarFlora.bins_near(world_point, fire.cell_size):
-		if not _scorched_bins.has(bin):
-			_scorched_bins[bin] = true
-			_burn_jobs.push(_burn_bin.bind(bin))
-
+	_lit_points.append_array(world_points)
 	set_process(true)
 
 
-func _burn_bin(bin: Vector2i) -> void:
-	var flora: WildsScarFlora = flora_of(WildsScarFlora.chunk_of_bin(bin))
+## Entrega à thread as células que acenderam e as caixas que já podem ser vistas.
+func _look_for_burnt() -> void:
+	var waiting: Dictionary[Vector2i, bool] = _take_ready_bins()
+	var settled: Dictionary[Vector2i, WildsScarFlora] = {}
 
-	# O quadro não espera a thread: a caixa fica marcada e volta no quadro que vem.
-	if flora != null and not flora.is_ready():
-		_late_bins.append(bin)
-
+	if _lit_points.is_empty() and waiting.is_empty():
 		return
 
-	_scorched_bins.erase(bin)
+	for coords in _flora_by_chunk:
+		if _flora_by_chunk[coords].is_settled():
+			settled[coords] = _flora_by_chunk[coords]
 
-	if flora != null:
-		flora.burn_bin(ground, bin)
+	_burnt = WildsBurntPlants.new(
+		ground, rect.position, _lit_points, fire.cell_size, waiting, settled
+	)
+	_burn_thread.start(_burnt.find)
+	_lit_points = PackedVector3Array()
+
+
+## Esconde as plantas que a thread achou. O pedaço que saiu desde então já não tem o que esconder.
+func _hide_burnt() -> void:
+	var burnt: WildsBurntPlants = _burnt
+
+	_burnt = null
+	_burn_thread.wait()
+	burnt.drop_copies()
+
+	for coords in burnt.found:
+		if burnt.is_about(coords, flora_of(coords)):
+			flora_of(coords).hide(burnt.found[coords])
+
+	for coords in burnt.left:
+		if _flora_by_chunk.has(coords):
+			_late_bins.get_or_add(coords, {}).merge(burnt.left[coords])
+
+
+## Tira de _late_bins as caixas dos pedaços em que o fogo já pode mexer.
+func _take_ready_bins() -> Dictionary[Vector2i, bool]:
+	var ready: Dictionary[Vector2i, bool] = {}
+
+	for coords: Vector2i in _late_bins.keys():
+		var flora: WildsScarFlora = flora_of(coords)
+
+		if flora == null or flora.is_settled():
+			ready.merge(_late_bins[coords])
+			_late_bins.erase(coords)
+
+	return ready
+
+
+## Larga o que o fogo alcançou, depois da thread que procura nele.
+func _forget_burnt() -> void:
+	_burn_thread.stop()
+	_burnt = null
+	_lit_points.clear()
+	_late_bins.clear()
 
 
 ## Água e areia molhada da margem não pegam fogo, nem a pegada das cenas fixas. Quem pergunta é a

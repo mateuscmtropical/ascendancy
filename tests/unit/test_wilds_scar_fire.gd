@@ -1,6 +1,6 @@
 extends GutTest
 ## O fogo da explosão cheia acende dezenas de células por quadro em cima de dezenas de pedaços do
-## mundo: as caixas de plantas que elas alcançam esperam a vez e são vistas uma vez só.
+## mundo: as caixas de plantas que elas alcançam são vistas numa thread, uma vez só por leva.
 
 const WORLD_SEED: int = 4242
 const CHUNKS_PER_SIDE: int = 3
@@ -11,9 +11,13 @@ class FloraSpy:
 
 	var searched: Array[Vector2i] = []
 	var is_waited_for: bool = false
+	var is_searched_on_the_main_thread: bool = false
 
-	func burn_bin(_ground: BlastGround, bin: Vector2i) -> void:
+	func burnt_in(bin: Vector2i, _burn_at: Callable, _shown: PackedByteArray) -> PackedInt32Array:
 		searched.append(bin)
+		is_searched_on_the_main_thread = OS.get_thread_caller_id() == OS.get_main_thread_id()
+
+		return PackedInt32Array()
 
 	func finish() -> void:
 		is_waited_for = true
@@ -30,82 +34,65 @@ class CountingFlora:
 
 ## Procurar em todos os pedaços custava 60 ms por quadro no estouro.
 func test_a_fire_cell_searches_only_the_chunks_it_touches() -> void:
-	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var scar: WildsScar = add_child_autofree(WildsScar.for_prewarm())
 	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
 	var middle: Vector3 = Vector3(WildsChunk.SIZE / 2.0, 0.0, WildsChunk.SIZE / 2.0)
 
 	scar._flora_by_chunk.assign(spies)
-	scar._burn_flora_near(middle)
-	scar._burn_jobs.flush()
+	scar._burn_flora(PackedVector3Array([middle]))
+	_pass_batch(scar)
 	assert_eq(_searched(spies), [Vector2i.ZERO])
 
-	scar._burn_flora_near(Vector3.ZERO)
-	scar._burn_jobs.flush()
+	scar._burn_flora(PackedVector3Array([Vector3.ZERO]))
+	_pass_batch(scar)
 	assert_eq(_searched(spies).size(), 4, "num canto, os quatro em volta")
 
 
-## Cada célula procurar sozinha nas caixas das vizinhas custava 7 ms por quadro no estouro.
-func test_cells_side_by_side_search_each_bin_once() -> void:
-	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+## Cada célula procurar sozinha nas caixas das vizinhas custava 7 ms por quadro no estouro, e depois
+## 1 ms, o teto da fila: agora quem procura é uma thread.
+func test_cells_side_by_side_search_each_bin_once_off_the_main_thread() -> void:
+	var scar: WildsScar = add_child_autofree(WildsScar.for_prewarm())
 	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
 	var bins: Dictionary[Vector2i, bool] = {}
-	var searched: Array[Vector2i]
+	var spy: FloraSpy = spies[Vector2i.ZERO]
 
 	scar._flora_by_chunk.assign(spies)
 
 	for step in 4:
 		var cell: Vector3 = Vector3(20.0 + step * scar.fire.cell_size, 0.0, 20.0)
 
-		scar._burn_flora_near(cell)
+		scar._burn_flora(PackedVector3Array([cell]))
 
 		for bin in WildsScarFlora.bins_near(cell, scar.fire.cell_size):
 			bins[bin] = true
 
-	searched = spies[Vector2i.ZERO].searched
-	assert_eq(searched, [] as Array[Vector2i], "acender não procura nada")
+	assert_eq(spy.searched, [] as Array[Vector2i], "acender não procura nada")
 
-	scar._burn_jobs.flush()
-	assert_eq(searched.size(), bins.size())
-
-
-func test_what_does_not_fit_in_the_frame_waits_for_the_next() -> void:
-	var scar: WildsScar = autofree(WildsScar.for_prewarm())
-	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
-	var wanted: int = WildsScarFlora.bins_near(Vector3(20.0, 0.0, 20.0), scar.fire.cell_size).size()
-
-	scar._flora_by_chunk.assign(spies)
-	scar._burn_flora_near(Vector3(20.0, 0.0, 20.0))
-	scar._burn_jobs.run(0)
-	assert_eq(spies[Vector2i.ZERO].searched.size(), 1)
-
-	for frame in wanted:
-		scar._process(0.0)
-
-	assert_eq(spies[Vector2i.ZERO].searched.size(), wanted)
+	_pass_batch(scar)
+	assert_eq(spy.searched.size(), bins.size())
+	assert_false(spy.is_searched_on_the_main_thread)
 	assert_false(scar.is_processing())
 
 
 ## As plantas de um pedaço são contadas numa thread; esperar por ela no meio do estouro segurava o
-## quadro. A caixa volta para a fila no quadro seguinte até a conta acabar.
+## quadro. A caixa espera até a conta acabar.
 func test_a_bin_whose_plants_are_still_being_counted_waits_without_holding_the_frame() -> void:
-	var scar: WildsScar = autofree(WildsScar.for_prewarm())
+	var scar: WildsScar = add_child_autofree(WildsScar.for_prewarm())
 	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
 	var counting: CountingFlora = CountingFlora.new(spies[Vector2i.ZERO]._content, Rect2())
 	var wanted: int = WildsScarFlora.bins_near(Vector3(20.0, 0.0, 20.0), scar.fire.cell_size).size()
 
 	spies[Vector2i.ZERO] = counting
 	scar._flora_by_chunk.assign(spies)
-	scar._burn_flora_near(Vector3(20.0, 0.0, 20.0))
-	scar._process(0.0)
-	scar._process(0.0)
+	scar._burn_flora(PackedVector3Array([Vector3(20.0, 0.0, 20.0)]))
+	_pass_batch(scar)
+	_pass_batch(scar)
 
 	assert_eq(counting.searched.size(), 0)
 	assert_true(scar.is_processing(), "e não esquece as caixas")
 
 	counting.is_counted = true
-
-	for frame in wanted + 1:
-		scar._process(0.0)
+	_pass_batch(scar)
 
 	assert_eq(counting.searched.size(), wanted)
 	assert_false(scar.is_processing())
@@ -121,6 +108,16 @@ func test_a_scar_that_leaves_the_scene_waits_for_the_plant_count() -> void:
 	scar._exit_tree()
 
 	assert_true(spies.values().all(func(spy: FloraSpy) -> bool: return spy.is_waited_for))
+
+
+## Um quadro entrega a leva à thread e o seguinte, com ela pronta, a aplica.
+func _pass_batch(scar: WildsScar) -> void:
+	scar._process(0.0)
+
+	while scar._burn_thread.is_busy():
+		OS.delay_msec(1)
+
+	scar._process(0.0)
 
 
 func _spies() -> Dictionary[Vector2i, FloraSpy]:
