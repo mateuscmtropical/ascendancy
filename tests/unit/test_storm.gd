@@ -37,6 +37,26 @@ func test_a_clear_sky_costs_nothing() -> void:
 	assert_false(_storm._rain_player.playing)
 
 
+## O primeiro raio segurava a tela 170 ms: o desenho dele era montado na hora.
+func test_the_bolt_the_rain_and_the_hail_are_drawn_once_before_the_first_storm() -> void:
+	var host: Node3D = add_child_autofree(Node3D.new())
+	var drawn: Array
+
+	_storm.warm_under(host)
+	drawn = (host.find_children("*", "GeometryInstance3D", true, false).map(_look_of))
+
+	for used: GeometryInstance3D in [
+		_storm._bolts.bolt_of(0),
+		_storm._rain._streaks,
+		_storm._hail._stones._streaks,
+		_storm._hail._hops._streaks,
+	]:
+		assert_has(drawn, _look_of(used))
+
+		if not used.is_inside_tree():
+			used.free()
+
+
 func test_gathering_darkens_the_day_and_clearing_gives_it_back() -> void:
 	var sunny: Vector3 = _light()
 
@@ -220,3 +240,19 @@ func _light() -> Vector3:
 	return Vector3(
 		_day_night.sun.light_energy, _environment.ambient_light_energy, _environment.fog_density
 	)
+
+
+## Material e formato de vértice: o que decide que desenho o motor monta.
+func _look_of(drawn: GeometryInstance3D) -> Array:
+	var mesh: Mesh = (
+		(drawn as MultiMeshInstance3D).multimesh.mesh
+		if drawn is MultiMeshInstance3D
+		else (drawn as MeshInstance3D).mesh
+	)
+	var material: Material = (
+		drawn.material_override if drawn.material_override != null else mesh.surface_get_material(0)
+	)
+
+	return [
+		drawn.get_class(), material, RenderingServer.mesh_get_surface(mesh.get_rid(), 0)["format"]
+	]

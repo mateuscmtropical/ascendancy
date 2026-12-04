@@ -18,8 +18,11 @@ const SECONDS: float = 0.5
 ## Instancia scene como filha de host, enterrada sob ele, e a esconde logo depois. Devolve
 ## a instância, para quem quiser aquecer mais alguma coisa junto dela.
 static func warm(scene: PackedScene, host: Node3D) -> Node3D:
-	var effect: Node3D = scene.instantiate()
+	return keep(scene.instantiate(), host)
 
+
+## O mesmo com um efeito já montado, que passa a ser filho de host.
+static func keep(effect: Node3D, host: Node3D) -> Node3D:
 	host.add_child(effect)
 	effect.position = Vector3.DOWN * DEPTH
 	effect.scale = Vector3.ONE * SCALE

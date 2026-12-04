@@ -45,15 +45,23 @@ func far_spot(viewer: Vector3, heading: float) -> Vector3:
 
 ## Acende um raio da nuvem até foot.
 func strike(foot: Vector3) -> void:
-	var bolt: MeshInstance3D = MeshInstance3D.new()
+	var bolt: MeshInstance3D = bolt_of(_random.randi() % VARIANTS)
 
-	bolt.mesh = _meshes[_random.randi() % VARIANTS]
-	bolt.material_override = MATERIAL
-	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bolt)
 	bolt.global_position = foot
 	bolt.rotation.y = _random.randf_range(-PI, PI)
 	_flicker(bolt)
+
+
+## Um raio parado, fora da cena.
+func bolt_of(variant: int) -> MeshInstance3D:
+	var bolt: MeshInstance3D = MeshInstance3D.new()
+
+	bolt.mesh = _meshes[variant]
+	bolt.material_override = MATERIAL
+	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	return bolt
 
 
 ## Acende, pisca e apaga; o nó some no fim.
