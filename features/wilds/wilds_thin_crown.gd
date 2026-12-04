@@ -23,6 +23,13 @@ const WHOLE_RINGS: int = 1
 const CARD_INDICES: int = 12
 ## Três cantos bem separados do hexágono, pela ordem em que o leque os guarda.
 const CARD_CORNERS: Array[int] = [0, 2, 8]
+## Triângulos do cartão de longe, de quatro cantos.
+const FAR_CARD_TRIANGLES: Array[int] = [0, 1, 2, 0, 2, 3]
+const FAR_CARD_CORNERS: int = 4
+## O que cada canto de um cartão leva.
+const CORNER_ARRAYS: Array[Mesh.ArrayType] = [
+	Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV
+]
 ## Na sombra as folhas são polígonos (WildsLeafOutlines): com este erro (m) entra o mais simples.
 const SIMPLE_LEAF_ERROR: float = 0.05
 ## Um cartão virado ao acaso cobre em média metade da própria área.
@@ -87,6 +94,8 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 		if use == Use.SHADOW and keep_one_in > 1 and _outlines_of(material).size() > 0:
 			lods = _cut_leaves(arrays, _outlines_of(material))
 			material = _solid(material)
+		elif keep_one_in > 1 and WildsLeafOutlines.CARD_BY_TEXTURE.has(_texture_of(material)):
+			_square_cards(arrays, WildsLeafOutlines.CARD_BY_TEXTURE[_texture_of(material)])
 
 		thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 		thin.surface_set_material(surface, material)
@@ -188,11 +197,81 @@ static func _grow_card(
 		positions[index] = center + (corners[index] - center) * growth
 
 
+## Troca os cartões de seis cantos de arrays pelos de quatro em que cabe o mesmo desenho (card, em
+## UV). De longe um cartão tem poucos pontos na tela, e quatro triângulos para pintá-los custam mais
+## que a beira vazia que ele ganha.
+static func _square_cards(arrays: Array, card: PackedVector2Array) -> void:
+	var planes: Array[Array] = _card_planes(arrays)
+	var old: Array = arrays.duplicate()
+	var sources: Array[Vector3i] = []
+	var shares: PackedVector3Array = PackedVector3Array()
+	var triangles: PackedInt32Array = PackedInt32Array()
+	var spin: float = (card[1] - card[0]).cross(card[2] - card[1])
+
+	for index in planes.size() * FAR_CARD_CORNERS:
+		@warning_ignore("integer_division")
+		var number: int = index / FAR_CARD_CORNERS
+		var first: int = number * CARD_INDICES
+		var on_card: Transform2D = planes[number][0]
+		var corner: int = index % FAR_CARD_CORNERS
+		# O cartão espelhado dá a volta ao contrário: senão a frente dele viraria para trás.
+		var is_mirrored: bool = on_card.determinant() * spin < 0.0
+		var place: Vector2 = (
+			on_card * card[FAR_CARD_CORNERS - 1 - corner if is_mirrored else corner]
+		)
+
+		shares.append(Vector3(1.0 - place.x - place.y, place.x, place.y))
+		sources.append(
+			Vector3i(
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[0]],
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[1]],
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[2]]
+			)
+		)
+
+	for index in planes.size() * FAR_CARD_TRIANGLES.size():
+		@warning_ignore("integer_division")
+		var number: int = index / FAR_CARD_TRIANGLES.size()
+		var corner: int = FAR_CARD_TRIANGLES[index % FAR_CARD_TRIANGLES.size()]
+
+		triangles.append(number * FAR_CARD_CORNERS + corner)
+
+	arrays.fill(null)
+	arrays[Mesh.ARRAY_INDEX] = triangles
+
+	for content in CORNER_ARRAYS:
+		if old[content] != null:
+			arrays[content] = _blended(old[content], sources, shares)
+
+
+## Cada valor é a soma de três dos de values (sources), cada um com a parte dele (shares).
+static func _blended(
+	values: Variant, sources: Array[Vector3i], shares: PackedVector3Array
+) -> Variant:
+	var blended: Variant = values.duplicate()
+
+	blended.resize(shares.size())
+
+	for index in shares.size():
+		var from: Vector3i = sources[index]
+		var share: Vector3 = shares[index]
+
+		blended[index] = (
+			values[from.x] * share.x + values[from.y] * share.y + values[from.z] * share.z
+		)
+
+	return blended
+
+
 ## Contornos das folhas pintadas na textura de material (vazio se ninguém os mediu).
 static func _outlines_of(material: ShaderMaterial) -> Dictionary:
+	return WildsLeafOutlines.BY_TEXTURE.get(_texture_of(material), {})
+
+
+static func _texture_of(material: ShaderMaterial) -> String:
 	var leaves: Texture2D = material.get_shader_parameter(&"albedo_texture")
 
-	return WildsLeafOutlines.BY_TEXTURE.get(leaves.resource_path, {}) if leaves != null else {}
+	return leaves.resource_path if leaves != null else ""
 
 
 static func _solid(material: ShaderMaterial) -> ShaderMaterial:
