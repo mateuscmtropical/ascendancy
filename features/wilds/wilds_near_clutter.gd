@@ -19,6 +19,11 @@ var _last_scan_center: Vector2 = Vector2.INF
 var _has_pending: bool = true
 
 
+func _ready() -> void:
+	for kind: WildsFlora.Kind in WildsClutter.FLORA_KIND_BY_PROP.values():
+		WildsChunkContent.meshes_of(kind).map(_fading)
+
+
 func _process(_delta: float) -> void:
 	var center: Vector2
 
@@ -176,19 +181,23 @@ func _add_prop_meshes(
 		tile.add_child(instance)
 
 
+static func _fading(mesh: Mesh) -> Mesh:
+	return WildsPlantFade.mesh_of(mesh, WildsClutter.FADE_WINDOW)
+
+
 func _build_multimesh(mesh: Mesh, transforms: PackedFloat32Array) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = mesh
+	multimesh.mesh = _fading(mesh)
 	@warning_ignore("integer_division")
 	multimesh.instance_count = transforms.size() / FLOATS
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.visibility_range_end = WildsClutter.FADE_END
-	instance.visibility_range_end_margin = WildsClutter.FADE_MARGIN
-	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	instance.visibility_range_end = WildsPlantFade.end_in_cell(
+		WildsClutter.FADE_WINDOW, WildsClutter.TILE_SIZE
+	)
 
 	return instance

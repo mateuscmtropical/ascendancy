@@ -88,10 +88,7 @@ static func falling_material(standing: Material) -> ShaderMaterial:
 	var base: BaseMaterial3D = standing as BaseMaterial3D
 
 	if WildsFoliage.is_foliage_material(standing):
-		falling = standing.duplicate() as ShaderMaterial
-		falling.shader = FOLIAGE_SHADER
-
-		return falling
+		return WildsFoliage.with_shader(standing, FOLIAGE_SHADER)
 
 	falling.shader = BARK_SHADER
 
@@ -105,6 +102,10 @@ static func falling_material(standing: Material) -> ShaderMaterial:
 
 	if base.albedo_texture != null:
 		falling.set_shader_parameter(&"albedo_texture", base.albedo_texture)
+
+	if base.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		falling.set_shader_parameter(&"fade_start", base.distance_fade_max_distance)
+		falling.set_shader_parameter(&"fade_end", base.distance_fade_min_distance)
 
 	if base.normal_enabled:
 		falling.set_shader_parameter(&"normal_texture", base.normal_texture)
@@ -147,6 +148,7 @@ func upload() -> void:
 func finish(transforms: PackedFloat32Array) -> void:
 	_reshape(standing_mesh, false)
 	_group.extra_cull_margin = 0.0
+	WildsThinCrown.allow_swaps(_group.multimesh)
 	_group.multimesh.buffer = transforms
 
 

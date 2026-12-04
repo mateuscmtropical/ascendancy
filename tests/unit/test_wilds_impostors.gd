@@ -102,11 +102,6 @@ func test_crossfade_and_mid_detail_ranges_are_consistent() -> void:
 	var tree_range: float = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.TREE]
 	var tree_margin: float = WildsChunkContent.FADE_MARGIN_BY_REACH[WildsChunkContent.Reach.TREE]
 	var tree_fade_start: float = tree_range - tree_margin
-	var sample_chunk: WildsChunk = _chunk_with_flora()
-	var built_content: WildsChunkContent = WildsChunkContent.build(sample_chunk)
-	var content: WildsChunkContent = add_child_autofree(built_content)
-	var instances: Array[Node] = content.find_children("*", "MultiMeshInstance3D", false, false)
-	var hard_pop_count: int = _count_without_fade(instances)
 
 	assert_gte(ground_range, 90.0, "detalhe de chao alcanca ~90 m")
 	assert_gte(shrub_range, 220.0, "arbustos alcancam ~220 m")
@@ -115,8 +110,6 @@ func test_crossfade_and_mid_detail_ranges_are_consistent() -> void:
 	assert_gt(WildsImpostors.FADE_IN_END, tree_fade_start, "faixas de crossfade se sobrepoem")
 	assert_gte(WildsImpostors.FADE_OUT_END, 2500.0, "impostores cobrem pelo menos 2,5 km")
 	assert_lt(WildsImpostors.FADE_OUT_START, WildsImpostors.FADE_OUT_END)
-	assert_gt(instances.size(), 0)
-	assert_eq(hard_pop_count, 0, "todos os grupos de flora usam fade de visibilidade")
 
 
 func test_no_impostors_on_town_roads_or_water() -> void:
@@ -237,22 +230,6 @@ func _has_matching_impostor(
 			return true
 
 	return false
-
-
-func _count_without_fade(instances: Array[Node]) -> int:
-	var count: int = 0
-
-	for node: Node in instances:
-		var instance: MultiMeshInstance3D = node as MultiMeshInstance3D
-		var has_fade: bool = (
-			instance.visibility_range_fade_mode == GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			and instance.visibility_range_end_margin > 0.0
-		)
-
-		if not has_fade:
-			count += 1
-
-	return count
 
 
 func _count_invalid_impostors(

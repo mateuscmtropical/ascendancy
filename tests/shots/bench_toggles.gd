@@ -181,13 +181,18 @@ func _toggle_flora_view(is_on: bool, from: float) -> void:
 
 ## Plantas de um alcance só (chão, arbusto ou árvore), fora da tela.
 func _toggle_flora_reach(is_on: bool, reach: WildsChunkContent.Reach) -> void:
-	var reach_end: float = WildsChunkContent.RANGE_BY_REACH[reach]
-
 	for group: MultiMeshInstance3D in _streamer.find_children(
 		"*", "MultiMeshInstance3D", true, false
 	):
-		if group.visibility_range_end == reach_end and group not in _thin_casters():
+		if _reach_of(group) == reach and group not in _thin_casters():
 			group.layers = 0 if is_on else 1
+
+
+## WildsChunkContent.Reach do grupo, ou -1 se não é planta de um pedaço.
+func _reach_of(group: MultiMeshInstance3D) -> int:
+	var content: WildsChunkContent = group.get_parent() as WildsChunkContent
+
+	return WildsChunkContent.reach_of(WildsFlora.kind_of(content.key_of(group))) if content else -1
 
 
 func _toggle_fruit_shadow(is_on: bool) -> void:

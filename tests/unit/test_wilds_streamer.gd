@@ -104,6 +104,40 @@ func test_crowns_follow_the_focus_a_few_chunks_per_frame() -> void:
 		assert_eq(view.content()._crown, use, str(away))
 
 
+## O motor conferia a cada quadro milhares de grupos de relva e flor longe demais para aparecer.
+func test_ground_plants_are_in_the_scene_only_around_the_camera() -> void:
+	var camera: Camera3D = add_child_autoqfree(Camera3D.new())
+	var aside: Vector3 = Vector3.RIGHT * WildsChunk.SIZE * VIEW_RADIUS
+	var hidden_count: int = 0
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+	assert_eq(_hidden_ground_views().size(), 0, "sem câmera, vale o foco")
+
+	camera.global_position = _spawn + aside
+	camera.make_current()
+	await wait_process_frames(2)
+
+	for view: WildsChunkView in _streamer._views.values():
+		var away: Vector2i = view.chunk.coords - WildsChunk.coords_of(_spawn.x + aside.x, _spawn.z)
+		var is_far: bool = maxi(absi(away.x), absi(away.y)) > WildsStreamer.GROUND_RINGS
+
+		assert_eq(view in _hidden_ground_views(), is_far, str(away))
+		hidden_count += int(is_far)
+
+	assert_gt(hidden_count, 0)
+	camera.global_position = _spawn
+	await wait_process_frames(2)
+	assert_eq(_hidden_ground_views().size(), 0, "voltou")
+
+
+func test_hidden_ground_plants_are_all_past_their_fade() -> void:
+	var nearest: float = WildsStreamer.GROUND_RINGS * WildsChunk.SIZE
+
+	for kind: WildsFlora.Kind in WildsFlora.Kind.values():
+		if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
+			assert_lt(WildsPlantFade.window_of(kind).y, nearest)
+
+
 func test_chunks_fully_hidden_under_town_are_never_loaded() -> void:
 	var hub_streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
 	var hub_focus: Node3D = add_child_autoqfree(Node3D.new())
@@ -140,3 +174,16 @@ func test_chunks_fully_hidden_under_town_are_never_loaded() -> void:
 	assert_true(is_nan(center_height), "sem pedaço sob o calçadão")
 	assert_true(is_nan(spawn_height), "sem pedaço sob o nascimento")
 	assert_false(is_nan(outside_height), "fora do muro oeste carrega normal")
+
+
+## Pedaços com todo o chão miúdo fora da cena e mais nada.
+func _hidden_ground_views() -> Array:
+	return _streamer._views.values().filter(
+		func(view: WildsChunkView) -> bool:
+			var groups: Array = view.content().flora_groups().keys()
+			var hidden: Array = groups.filter(
+				func(group: MultiMeshInstance3D) -> bool: return not group.visible
+			)
+
+			return not hidden.is_empty() and hidden == view._ground_plants
+	)
