@@ -11,6 +11,11 @@ signal chunk_unloaded(coords: Vector2i)
 
 ## Tempo por quadro para trocar as copas quando o foco muda de pedaço (são dezenas de pedaços).
 const CROWN_BUDGET_USEC: int = 500
+## Anéis em volta da câmera em que o chão miúdo pode aparecer: some antes do canto mais próximo do
+## anel seguinte.
+const GROUND_RINGS: int = 2
+## O mesmo tempo para pôr e tirar o chão miúdo quando a câmera muda de pedaço.
+const GROUND_BUDGET_USEC: int = 500
 
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
@@ -32,7 +37,10 @@ var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
 var _crown_jobs: FrameJobs = FrameJobs.new()
+var _ground_jobs: FrameJobs = FrameJobs.new()
 var _focus_coords: Vector2i = Vector2i.MAX
+## Pedaço da câmera, que pode estar longe do foco (a mira de cima, as cenas).
+var _eye_coords: Vector2i
 var _building_coords: Vector2i
 var _task: int = -1
 var _built: WildsChunk
@@ -58,6 +66,8 @@ func _process(_delta: float) -> void:
 
 	_resolidify_one()
 	_crown_jobs.run(CROWN_BUDGET_USEC)
+	_follow_eye()
+	_ground_jobs.run(GROUND_BUDGET_USEC)
 	_collect_built_chunk()
 	_start_next_build()
 
@@ -82,6 +92,7 @@ func load_around(spawn: Vector3) -> void:
 	var side: int = solid_radius * 2 + 1
 
 	_focus_coords = center
+	_eye_coords = center
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -205,7 +216,11 @@ func _plan_around(center: Vector2i) -> void:
 
 
 func _rings_from_focus(coords: Vector2i) -> int:
-	var away: Vector2i = (coords - _focus_coords).abs()
+	return _rings_between(coords, _focus_coords)
+
+
+static func _rings_between(first: Vector2i, second: Vector2i) -> int:
+	var away: Vector2i = (first - second).abs()
 
 	return maxi(away.x, away.y)
 
@@ -236,6 +251,31 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 func _dress(coords: Vector2i) -> void:
 	if _views.has(coords):
 		_views[coords].set_crown(WildsThinCrown.use_at(_rings_from_focus(coords)))
+
+
+## O chão miúdo acompanha a câmera. Num corte ele troca no mesmo quadro: aos poucos, daria para ver.
+func _follow_eye() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var eye: Vector3 = camera.global_position if camera else focus.global_position
+	var coords: Vector2i = WildsChunk.coords_of(eye.x, eye.z)
+	var is_cut: bool = _rings_between(coords, _eye_coords) > 1
+
+	if coords == _eye_coords:
+		return
+
+	_eye_coords = coords
+	_ground_jobs.clear()
+
+	for view_coords in _views:
+		_ground_jobs.push(_lay_ground.bind(view_coords))
+
+	if is_cut:
+		_ground_jobs.flush()
+
+
+func _lay_ground(coords: Vector2i) -> void:
+	if _views.has(coords):
+		_views[coords].show_ground_plants(_rings_between(coords, _eye_coords) <= GROUND_RINGS)
 
 
 func _resolidify_one() -> void:
@@ -279,6 +319,7 @@ func _show_chunk(chunk: WildsChunk) -> void:
 	var view: WildsChunkView = WildsChunkView.build(chunk, WildsThinCrown.use_at(rings))
 
 	_views[chunk.coords] = view
+	_lay_ground(chunk.coords)
 	add_child(view)
 	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
 	view.set_shadowed(rings <= shadow_radius)
