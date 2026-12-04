@@ -1,19 +1,19 @@
 class_name MushroomCloud
 extends Node3D
 ## Cogumelo da explosão lendária, do tamanho de uma detonação de verdade. Fogo e fumaça são
-## flipbooks simulados (tools_src/bake_explosion_flipbooks.py, shader
-## art/shaders/flipbook_smoke.gdshader) em poucos quads enormes, não novelos pequenos: a bola de
-## fogo estoura; o corpo do cogumelo (flipbook mushroom: a simulação inteira da bolha quente que
-## sobe, enrola o chapéu e puxa a coluna de poeira pelo meio) dá a silhueta num quad só, em pé;
-## por cima dele o chapéu ganha volume com CapPuffLayout (anel de novelos grandes que rolam para
-## fora por cima e para dentro por baixo); bolas de fumaça desenhadas (SmokeBalls) rolam para
-## fora do pé e empilham a coluna escura debaixo do chapéu; a onda de choque e o anel de
-## condensação abrem; e um clarão branco acende a cena inteira. Tudo em estilo desenhado: recorte
-## duro com contorno, faixas chapadas de fogo e de luz e, na carga forte, a bola de fogo e o
-## chapéu fecham em crosta de lava esfriando (crust_strength_for). O pilar de fogo
-## (art/shaders/fire_pillar.gdshader) rasga o céu no disparo.
+## flipbooks simulados (tools_src/bake_explosion_flipbooks.py, flipbook_smoke.gdshader) em poucos
+## quads enormes, não novelos pequenos: a bola de fogo estoura; o corpo do cogumelo (flipbook
+## mushroom: a simulação inteira da bolha quente que sobe, enrola o chapéu e puxa a coluna de poeira
+## pelo meio) dá a silhueta num quad só, em pé; por cima dele o chapéu ganha volume com
+## CapPuffLayout (anel de novelos grandes que rolam para fora por cima e para dentro por baixo);
+## bolas de fumaça desenhadas (SmokeBalls) rolam para fora do pé e empilham a coluna escura debaixo
+## do chapéu; a onda de choque e o anel de condensação abrem; e um clarão branco acende a cena
+## inteira. Tudo em estilo desenhado: recorte duro com contorno, faixas chapadas de fogo e de luz e,
+## na carga forte, a bola de fogo e o chapéu fecham em crosta de lava esfriando
+## (crust_strength_for). O pilar de fogo (art/shaders/fire_pillar.gdshader) rasga o céu no disparo.
 ## play(força) mede tudo pela força da magia (0 a 1): a fraca é uma fração da cheia. Só visual.
-## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga).
+## Depois de lifetime_for(força) segundos o nó se esconde (quem o contém o apaga). Antes do play só
+## _look se esconde: partícula que fica visível espera a thread de desenho.
 
 ## Raio da bola de fogo, em metros; todo o resto é medido em raios dela. A cheia cai a 200 m de
 ## quem conjura (ExplosionSpell.MAX_CAST_DISTANCE) e, da câmera de trás do ombro, enche mais da
@@ -113,15 +113,15 @@ var _body: MeshInstance3D
 var _pillar: MeshInstance3D
 var _shock: MeshInstance3D
 var _condensation: MeshInstance3D
+var _look: Node3D = Node3D.new()
 var _cap_anchor: Node3D = Node3D.new()
 var _cap_puffs: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _smoke_balls: SmokeBalls = SmokeBalls.new()
 var _base_fire: GPUParticles3D
 var _debris: BlastDebris = BlastDebris.new()
 var _fire_light: OmniLight3D = OmniLight3D.new()
-## Um processo de cada emissor feito na carga e guardado: o shader de um ParticleProcessMaterial
-## vive enquanto algum material daquele jeito existe, e o play, ao trocar o processo, soltava o
-## último e compilava tudo de novo (~25 ms por emissor, em todo estouro).
+## Um processo de cada emissor feito na carga e guardado: o play, ao trocar o processo, soltava o
+## último daquele jeito e o shader compilava de novo (~25 ms por emissor, em todo estouro).
 var _shader_keepers: Array[ParticleProcessMaterial] = []
 var _sky_flash: DirectionalLight3D = DirectionalLight3D.new()
 var _radius: float = 1.0
@@ -137,17 +137,18 @@ func _ready() -> void:
 
 	pillar.shader = PILLAR_SHADER
 	pillar.set_shader_parameter(&"noise_texture", noise_texture)
+	add_child(_look)
 	_body = _add_billboard(BODY_MATERIAL)
 	_fireball = _add_billboard(FIREBALL_MATERIAL)
 	_pillar = _add_mesh(_tube(pillar))
 	_shock = _add_mesh(_ring(SHOCK_MATERIAL))
 	_condensation = _add_mesh(_ring(CONDENSATION_MATERIAL))
-	add_child(_cap_anchor)
+	_look.add_child(_cap_anchor)
 	_cap_puffs.multimesh = CapPuffLayout.build(CAP_PUFF_MATERIAL)
 	_cap_puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cap_puffs.custom_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0)
 	_cap_anchor.add_child(_cap_puffs)
-	add_child(_smoke_balls)
+	_look.add_child(_smoke_balls)
 	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
 	_base_fire.one_shot = false
 	_base_fire.explosiveness = 0.0
@@ -155,7 +156,7 @@ func _ready() -> void:
 	_base_fire.process_material = _shader_keepers[0]
 	add_child(_debris)
 	_add_lights()
-	hide()
+	_look.hide()
 	set_process(false)
 
 
@@ -237,6 +238,7 @@ func play(strength: float) -> void:
 	_set_part(crust, _body, &"crust_strength")
 	_set_part(crust, _cap_puffs, &"crust_strength")
 	show()
+	_look.show()
 	set_process(true)
 	_flash(tween, strength, pace)
 	_shoot_pillar(tween, pace)
@@ -383,9 +385,8 @@ func _open_ring(
 	tween.tween_callback(ring.hide).set_delay(delay + seconds)
 
 
-## Novelos do chapéu: aparecem de dentro da bola de fogo e rolam (depressa no começo, freando)
-## enquanto a âncora os leva para cima e os abre; o flipbook ferve, a brasa esfria, e no fim se
-## desfazem com o resto.
+## Novelos do chapéu: saem de dentro da bola de fogo e rolam (depressa no começo, freando) enquanto
+## a âncora os sobe e abre; o flipbook ferve, a brasa esfria, e no fim se desfazem com o resto.
 func _roll_cap(tween: Tween, pace: float) -> void:
 	var total: float = CLOUD_SECONDS * pace
 
@@ -432,13 +433,13 @@ func _add_lights() -> void:
 	_fire_light.light_energy = 0.0
 	_fire_light.shadow_enabled = false
 	_fire_light.omni_attenuation = 0.6
-	add_child(_fire_light)
+	_look.add_child(_fire_light)
 	# De cima para baixo, sem sombra: o clarão acende a cena inteira por um instante.
 	_sky_flash.rotation.x = -PI / 2.0
 	_sky_flash.shadow_enabled = false
 	_sky_flash.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_sky_flash.visible = false
-	add_child(_sky_flash)
+	_look.add_child(_sky_flash)
 
 
 ## Quad de lado 1 virado para a câmera pelo shader; a caixa de corte cobre qualquer giro.
@@ -457,7 +458,7 @@ func _add_mesh(mesh: Mesh) -> MeshInstance3D:
 
 	part.mesh = mesh
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(part)
+	_look.add_child(part)
 
 	return part
 

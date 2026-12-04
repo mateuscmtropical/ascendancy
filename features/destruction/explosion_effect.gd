@@ -173,7 +173,8 @@ func play_blast(energy: float) -> void:
 	_has_blasted = true
 	_strength = strength
 	_end_charge()
-	_blast.visible = true
+	# Blast fica visível desde a carga, só com as faíscas paradas: partícula que fica visível espera
+	# a thread de desenho (GPUParticles3D, 4.7); o clarão se acende sozinho.
 	_blast.scale = Vector3.ONE * radius
 
 	_size_burst(_embers, radius)

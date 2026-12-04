@@ -277,14 +277,15 @@ process_material = SubResource("trail_ember_process")
 draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Burst" type="Node3D" parent="."]
-visible = false
 
 [node name="Fire" type="MeshInstance3D" parent="Burst"]
+visible = false
 cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("fire_mesh")
 
 [node name="Flash" type="MeshInstance3D" parent="Burst"]
+visible = false
 cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("flash_mesh")
@@ -330,6 +331,7 @@ process_material = SubResource("smoke_process")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Light" type="OmniLight3D" parent="Burst"]
+visible = false
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 0.0
 omni_range = 10.0
