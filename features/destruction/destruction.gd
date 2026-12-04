@@ -78,6 +78,9 @@ const WORLD_IMPACT_GROUP: StringName = &"world_impact"
 
 static var _knock_voices: int = 0
 static var _loose_pieces: Array[BreakablePiece] = []
+## Tique de física em que cada pedaço de _loose_pieces se soltou, na mesma ordem.
+static var _loose_ticks: PackedInt64Array = PackedInt64Array()
+static var _is_expiry_due: bool = false
 
 
 ## Um impacto assim deve vir daqui a pouco (a magia que carrega já sabe onde cai): quem faz muita
@@ -227,19 +230,50 @@ static func play_knock(
 	player.tree_exited.connect(_free_knock_voice)
 
 
-## Conta um pedaço que acabou de se soltar; os mais velhos somem se passar do limite.
+## Conta um pedaço que acabou de se soltar; os mais velhos somem se passar do limite, e cada um
+## some BreakablePiece.LOOSE_SECONDS depois de se soltar.
 static func register_loose(piece: BreakablePiece) -> void:
 	_loose_pieces.append(piece)
+	_loose_ticks.append(Engine.get_physics_frames())
+	_expire_later(piece.get_tree())
 
 	while _loose_pieces.size() > MAX_LOOSE_PIECES:
-		var oldest: BreakablePiece = _loose_pieces.pop_front()
+		_fade_oldest()
 
-		if is_instance_valid(oldest):
-			oldest.fade_out()
+
+## O pedaço some: sai da conta dos soltos, para de colidir, a malha encolhe e ele sai
+## (BreakablePiece.leave).
+static func fade_out(piece: BreakablePiece) -> void:
+	if not piece.is_fading:
+		forget_loose(piece)
+		_shrink_away(piece)
+
+
+static func _shrink_away(piece: BreakablePiece) -> void:
+	var tween: Tween
+
+	if piece.is_fading:
+		return
+
+	piece.is_fading = true
+	piece.collision_layer = 0
+	piece.collision_mask = 0
+	tween = piece.create_tween().set_parallel()
+
+	# Só a malha encolhe: forma de colisão com escala zero é inválida no Jolt.
+	for child in piece.get_children():
+		if child is VisualInstance3D:
+			tween.tween_property(child, "scale", Vector3.ONE * 0.01, BreakablePiece.FADE_SECONDS)
+
+	tween.chain().tween_callback(piece.leave)
 
 
 static func forget_loose(piece: BreakablePiece) -> void:
-	_loose_pieces.erase(piece)
+	var index: int = _loose_pieces.find(piece)
+
+	if index >= 0:
+		_loose_pieces.remove_at(index)
+		_loose_ticks.remove_at(index)
 
 
 static func loose_piece_count() -> int:
@@ -278,6 +312,44 @@ static func restore_world(tree: SceneTree) -> void:
 			piece.get_parent().remove_child(piece)
 
 	_loose_pieces.clear()
+	_loose_ticks.clear()
+
+
+static func _fade_oldest() -> void:
+	var oldest: BreakablePiece = _loose_pieces.pop_front()
+
+	_loose_ticks.remove_at(0)
+
+	# Já saiu da conta: procurar por ele de novo na lista é o que fade_out faria a mais.
+	if is_instance_valid(oldest):
+		_shrink_away(oldest)
+
+
+## Um timer só para todos os soltos (eram centenas numa explosão, um por pedaço): toca quando o
+## mais velho faz LOOSE_SECONDS e então espera o seguinte. A idade conta em tiques de física.
+static func _expire_later(tree: SceneTree) -> void:
+	var age: float
+
+	if _is_expiry_due or _loose_pieces.is_empty():
+		return
+
+	age = float(Engine.get_physics_frames() - _loose_ticks[0]) / Engine.physics_ticks_per_second
+	_is_expiry_due = true
+	tree.create_timer(maxf(BreakablePiece.LOOSE_SECONDS - age, 0.0)).timeout.connect(
+		_expire.bind(tree)
+	)
+
+
+static func _expire(tree: SceneTree) -> void:
+	var loose_ticks: int = roundi(BreakablePiece.LOOSE_SECONDS * Engine.physics_ticks_per_second)
+	var newest_due: int = Engine.get_physics_frames() - loose_ticks
+
+	_is_expiry_due = false
+
+	while not _loose_pieces.is_empty() and _loose_ticks[0] <= newest_due:
+		_fade_oldest()
+
+	_expire_later(tree)
 
 
 static func _free_knock_voice() -> void:

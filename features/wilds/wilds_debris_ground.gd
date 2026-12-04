@@ -36,7 +36,7 @@ func refresh() -> void:
 
 	for piece in Destruction.loose_pieces():
 		if has_fallen(piece):
-			piece.fade_out()
+			Destruction.fade_out(piece)
 			continue
 
 		_hold_under(piece, held)
