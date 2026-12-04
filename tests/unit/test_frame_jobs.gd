@@ -37,10 +37,3 @@ func test_a_short_frame_gets_its_share_of_the_budget() -> void:
 	assert_eq(FrameJobs.share_of(2000, 1.0 / 120.0), 1000)
 	assert_eq(FrameJobs.share_of(2000, 1.0 / 20.0), 2000, "quadro longo não ganha mais")
 	assert_eq(FrameJobs.share_of(24, 0.0001), 1, "sempre anda")
-
-
-## Na explosão um quadro lento dava mais tempo às filas do seguinte, que ficava mais lento ainda.
-func test_a_slow_frame_never_gives_the_queue_more_time() -> void:
-	assert_eq(FrameJobs.budget_of(2000, 1.0 / 80.0), 1500)
-	assert_eq(FrameJobs.budget_of(2000, 1.0 / 40.0), 1500)
-	assert_eq(FrameJobs.budget_of(2000, 1.0 / 120.0), 1000)

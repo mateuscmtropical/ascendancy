@@ -90,7 +90,7 @@ func _exit_tree() -> void:
 ## Sem fila, uma espécie por quadro fica pronta para quebrar (a primeira de cada não engasga).
 func _process(delta: float) -> void:
 	if not _jobs.is_empty():
-		_jobs.run(FrameJobs.budget_of(JOB_BUDGET_USEC, delta))
+		_jobs.run(FrameJobs.share_of(JOB_BUDGET_USEC, delta))
 	elif not _unprepared_kinds.is_empty():
 		_falls.prepare(_unprepared_kinds.pop_back())
 

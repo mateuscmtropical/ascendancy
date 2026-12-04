@@ -6,9 +6,6 @@ extends RefCounted
 
 ## O quadro para o qual os orçamentos são escritos (60 por segundo).
 const REFERENCE_SECONDS: float = 1.0 / 60.0
-## O quadro da meta (80 por segundo). Daí para cima a fila não gasta mais: com a parte crescendo
-## junto, um quadro lento deixava o seguinte mais lento ainda.
-const LONGEST_SECONDS: float = 1.0 / 80.0
 
 ## Tirar da frente empurra o vetor inteiro: numa explosão são dezenas de milhares de tarefas. A
 ## fila anda por _next e só se limpa quando acaba.
@@ -35,12 +32,6 @@ func hold_for(task: int) -> void:
 ## mais curto faz a parte dele, e o trabalho leva o mesmo tempo de relógio com qualquer fps.
 static func share_of(budget: int, delta: float) -> int:
 	return ceili(budget * minf(delta / REFERENCE_SECONDS, 1.0))
-
-
-## Quantos microssegundos de budget_usec (o de um quadro de REFERENCE_SECONDS) uma fila gasta num
-## quadro de delta segundos.
-static func budget_of(budget_usec: int, delta: float) -> int:
-	return share_of(budget_usec, minf(delta, LONGEST_SECONDS))
 
 
 ## Faz tarefas da frente até gastar budget_usec microssegundos (pelo menos uma; 0 faz só uma).
