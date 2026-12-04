@@ -375,8 +375,7 @@ func _light_cell(cell: Vector2i, vigor: float) -> bool:
 	_vigor[cell_index] = vigor
 	_centers[cell_index] = center
 	_burning[cell_index] = true
-	ground.scorch(center, cell_size * 0.9, FRESH_SCORCH)
-	ground.heat(center, cell_size * 0.9, 1.0)
+	ground.kindle(center, cell_size * 0.9, FRESH_SCORCH, 1.0)
 	_emitters.serve(cell_index, center)
 	set_process(true)
 	cell_ignited.emit(center)

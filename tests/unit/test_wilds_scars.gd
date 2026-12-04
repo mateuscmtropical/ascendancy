@@ -139,6 +139,27 @@ func test_settling_again_touches_no_plant_the_ground_did_not_move() -> void:
 	assert_false(content._dirty_groups.is_empty(), "o chão desceu de novo")
 
 
+## Devolver o chão punha de volta, uma a uma, todas as plantas de todos os grupos (7 ms no quadro em
+## que uma explosão junta a cratera antiga) e mandava todos para a placa de novo: o grupo desenhado
+## igual ao de verdade fica como está, e o resto volta exato.
+func test_restoring_skips_the_groups_already_drawn_as_they_are() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var content: WildsChunkContent = _view_at(coords).content()
+	var scar: WildsScar = _blast_at(_spawn)
+	var flora: WildsScarFlora = scar.flora_of(coords)
+	var groups: Dictionary[MultiMeshInstance3D, bool] = {}
+
+	for entry in flora.plant_count():
+		groups[flora._groups[entry]] = true
+
+	content._upload_dirty_groups()
+	flora.restore()
+
+	assert_gt(groups.size(), content._dirty_groups.size(), "os grupos que não mudaram ficam")
+	assert_gt(content._dirty_groups.size(), 0, "os que a cratera mexeu voltam")
+	assert_eq(_misplaced_after_restore(flora), 0, "e toda planta volta a ser como é de verdade")
+
+
 func test_live_scars_are_capped_and_the_quietest_leaves() -> void:
 	var first: WildsScar
 
@@ -374,6 +395,17 @@ func _blast_at(center: Vector3) -> WildsScar:
 	_scars.flush_jobs()
 
 	return _scars._scar_at(center)
+
+
+## Quantas plantas não estão desenhadas como são de verdade (base do pedaço).
+func _misplaced_after_restore(flora: WildsScarFlora) -> int:
+	var misplaced: int = 0
+
+	for entry in flora.plant_count():
+		if not flora._placed_of(entry).is_equal_approx(flora._base_of(entry)):
+			misplaced += 1
+
+	return misplaced
 
 
 ## Ponto na borda do quadrado: index / 4 escolhe o quanto anda nela, index % 4 qual lado.

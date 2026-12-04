@@ -40,6 +40,8 @@ var _bins: Dictionary[Vector2i, PackedInt32Array] = {}
 var _chunk: WildsChunk
 ## Cada grupo com a chave dele e se queima, e uma cópia das plantas de cada chave ao guardar.
 var _sources: Array[Array] = []
+## As plantas de cada grupo de _sources: da entrada x até antes da y (contadas pela thread).
+var _spans: Array[Vector2i] = []
 var _before_by_key: Dictionary[int, PackedFloat32Array] = {}
 ## A conta numa thread (-1 sem nenhuma, ou já esperada).
 var _task: int = -1
@@ -49,8 +51,10 @@ var _seen: WildsForeseenGround
 var _seen_after_by_key: Dictionary[int, PackedFloat32Array] = {}
 var _seen_hidden: PackedByteArray = PackedByteArray()
 var _seen_shifts: PackedFloat32Array = PackedFloat32Array()
-## Grupos em que alguém mexeu desde a conta: o previsto deles entra planta por planta (settle_part).
+## Grupos em que alguém mexeu desde a conta: o previsto deles entra planta por planta (settle_part),
+## e as plantas só deles.
 var _by_plant: Dictionary[MultiMeshInstance3D, bool] = {}
+var _by_plant_entries: PackedInt32Array = PackedInt32Array()
 ## Caixas que o fogo alcançou antes de o previsto entrar: são vistas quando ele acaba de entrar.
 var _late_bins: Dictionary[Vector2i, bool] = {}
 
@@ -100,7 +104,7 @@ func plant_count() -> int:
 func foresaw(seen: WildsForeseenGround) -> bool:
 	finish()
 
-	return seen != null and _seen == seen and _by_plant.is_empty()
+	return seen != null and seen.is_like(_seen) and _by_plant.is_empty()
 
 
 ## Põe cada planta na altura do chão e esconde as que queimaram.
@@ -166,8 +170,8 @@ func restore() -> void:
 	_hidden.fill(0)
 	_shifts.fill(0.0)
 
-	for entry in _groups.size():
-		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
+	for source_index in _sources.size():
+		_restore_group(source_index)
 
 
 func is_hidden(entry: int) -> bool:
@@ -187,20 +191,23 @@ func spot_of(entry: int) -> Vector3:
 
 
 ## Põe as plantas onde a explosão prevista as deixa (o chão já é o de foresaw): cada grupo troca
-## de uma vez. Devolve quantas plantas ficam para pôr uma a uma (settle_part), porque alguém mexeu
-## no grupo delas desde a conta; 0 = já está tudo no lugar.
+## de uma vez, e as anotações das plantas dele também. Devolve quantas plantas ficam para pôr uma a
+## uma (settle_part), as dos grupos em que alguém mexeu desde a conta; 0 = já está tudo no lugar.
 func settle_as_foreseen(ground: BlastGround) -> int:
 	finish()
 	_content.remnants.settle(_area, _shift_at.bind(ground))
 
-	for source in _sources:
-		_swap_group(source[0], source[1])
+	# Cópias: o grupo que não troca devolve a anotação das plantas dele a zero, e o previsto delas
+	# ainda vale para pô-las uma a uma.
+	_hidden = _seen_hidden.duplicate()
+	_shifts = _seen_shifts.duplicate()
 
-	if not _by_plant.is_empty():
-		return _groups.size()
+	for source_index in _sources.size():
+		_swap_group(source_index)
 
-	_hidden = _seen_hidden
-	_shifts = _seen_shifts
+	if not _by_plant_entries.is_empty():
+		return _by_plant_entries.size()
+
 	_end_settle(ground)
 
 	return 0
@@ -210,14 +217,14 @@ func settle_as_foreseen(ground: BlastGround) -> int:
 ## fecha o acerto. Se um acerto comum passou na frente (conform_part), ele já fez tudo.
 @warning_ignore("integer_division")
 func settle_part(ground: BlastGround, part: Vector2i) -> void:
-	var first: int = _groups.size() * part.x / part.y
-	var last: int = _groups.size() * (part.x + 1) / part.y
+	var first: int = _by_plant_entries.size() * part.x / part.y
+	var last: int = _by_plant_entries.size() * (part.x + 1) / part.y
 
 	if _seen == null:
 		return
 
-	for entry in range(first, last):
-		_settle_entry(entry, _by_plant.has(_groups[entry]))
+	for position in range(first, last):
+		_settle_entry(_by_plant_entries[position])
 
 	if part.x == part.y - 1:
 		_end_settle(ground)
@@ -246,6 +253,7 @@ func _end_settle(ground: BlastGround) -> void:
 func _forget_seen() -> void:
 	_seen = null
 	_by_plant = {}
+	_by_plant_entries = PackedInt32Array()
 	_late_bins = {}
 	_seen_after_by_key = {}
 	_seen_hidden = PackedByteArray()
@@ -286,6 +294,8 @@ func _track_group(
 
 		if _area.has_point(spot):
 			_add_entry(group, key, instance_index, burns, spot)
+
+	_spans.append(Vector2i(first_entry, _groups.size()))
 
 	if seen == null:
 		return
@@ -329,20 +339,49 @@ func _foresee_entry(
 	return written
 
 
-## Troca o grupo pelo previsto; aquele em que alguém mexeu desde a conta entra em _by_plant.
-func _swap_group(group: MultiMeshInstance3D, key: int) -> void:
+## Troca o grupo de _sources pelo previsto. Aquele em que alguém mexeu desde a conta entra em
+## _by_plant com as plantas dele, que ainda não estão no lugar: a anotação delas volta a zero (como
+## antes da conta) até cada uma ser posta.
+func _swap_group(source_index: int) -> void:
+	var group: MultiMeshInstance3D = _sources[source_index][0]
+	var key: int = _sources[source_index][1]
+	var span: Vector2i = _spans[source_index]
+
 	if not _seen_after_by_key.has(key):
 		return
 
-	if not _content.swap(group, _before_by_key[key], _seen_after_by_key[key]):
-		_by_plant[group] = true
+	if _content.swap(group, _before_by_key[key], _seen_after_by_key[key]):
+		return
+
+	_by_plant[group] = true
+	_by_plant_entries.append_array(PackedInt32Array(range(span.x, span.y)))
+
+	for entry in range(span.x, span.y):
+		_hidden[entry] = 0
+		_shifts[entry] = 0.0
 
 
-## O previsto de uma planta: no grupo já trocado só se anota; no outro (is_placed), ela é posta.
-func _settle_entry(entry: int, is_placed: bool) -> void:
+## As plantas de um grupo de _sources de volta como estão de verdade. O grupo inteiro desenhado
+## igual ao de verdade fica como está (nem sobe de novo para a placa): a comparação é uma só, e
+## pega também a planta fora do lugar que nenhuma anotação daqui registrou (a quebrada que o golpe
+## desenha na altura do chão, o grupo no meio do acerto planta por planta).
+func _restore_group(source_index: int) -> void:
+	var group: MultiMeshInstance3D = _sources[source_index][0]
+	var real: PackedFloat32Array = _chunk.flora[_sources[source_index][1]]
+	var span: Vector2i = _spans[source_index]
+
+	if _content.swap(group, real, real):
+		return
+
+	for entry in range(span.x, span.y):
+		_content.place(group, _instance_indices[entry], _base_of(entry))
+
+
+## Põe uma planta de um grupo que não deu para trocar onde a explosão prevista a deixa.
+func _settle_entry(entry: int) -> void:
 	var is_burnt: bool = _seen_hidden[entry] == 1
 	var shift: float = _seen_shifts[entry]
-	var placed: Transform3D = _base_of(entry) if is_placed else Transform3D.IDENTITY
+	var placed: Transform3D = _base_of(entry)
 
 	# A que o golpe já tirou fica escondida; a que a explosão não mexe fica como está.
 	if placed.basis == HIDDEN_BASIS or not (is_burnt or shift != 0.0):
@@ -350,9 +389,6 @@ func _settle_entry(entry: int, is_placed: bool) -> void:
 
 	_hidden[entry] = int(is_burnt)
 	_shifts[entry] = shift
-
-	if not is_placed:
-		return
 
 	if is_burnt:
 		placed.basis = HIDDEN_BASIS

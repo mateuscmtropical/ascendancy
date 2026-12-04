@@ -292,15 +292,15 @@ func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	_mark_dirty(group)
 
 
-## Troca de uma vez o desenho de group, de was para now; false se já não é was ou tem árvore caindo.
+## Troca o desenho de group de was para now (iguais: nada sobe); false se não é was ou cai árvore.
 func swap(group: MultiMeshInstance3D, was: PackedFloat32Array, now: PackedFloat32Array) -> bool:
-	if _falling.has(group) or _live_by_group[group] != was:
-		return false
+	var is_drawn: bool = not _falling.has(group) and _live_by_group[group] == was
 
-	_live_by_group[group] = now.duplicate()
-	_mark_dirty(group)
+	if is_drawn and now != was:
+		_live_by_group[group] = now.duplicate()
+		_mark_dirty(group)
 
-	return true
+	return is_drawn
 
 
 ## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.

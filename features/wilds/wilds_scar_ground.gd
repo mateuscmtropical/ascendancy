@@ -118,9 +118,9 @@ func foreseen(draft: WildsScarDraft) -> WildsForeseenGround:
 	return WildsForeseenGround.new(
 		draft.heights.duplicate(),
 		draft.mask.get_data(),
+		draft.mask_area,
 		relief,
-		world_corner,
-		global_position.y,
+		Vector3(world_corner.x, global_position.y, world_corner.y),
 		vertices_per_meter
 	)
 

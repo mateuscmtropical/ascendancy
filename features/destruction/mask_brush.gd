@@ -31,6 +31,41 @@ func _init(radius: float, amount: float, row_bytes: int, sample_bytes: int) -> v
 			values.append(roundi(amount * strength_at(along) * 255.0))
 
 
+## A pincelada de radius e amount (como em _init) guardada em brushes, feita na primeira vez.
+static func cached(
+	brushes: Dictionary[Vector2, MaskBrush], radius: float, amount: float, row_bytes: int
+) -> MaskBrush:
+	var key: Vector2 = Vector2(radius, amount)
+
+	if not brushes.has(key):
+		brushes[key] = MaskBrush.new(radius, amount, row_bytes, BlastGround.MASK_CHANNELS)
+
+	return brushes[key]
+
+
+## Põe a pincelada em mask com o meio no byte middle: soma (is_added) ou só sobe o byte até ela.
+func stamp(mask: PackedByteArray, middle: int, is_added: bool) -> void:
+	for entry in offsets.size():
+		var byte_index: int = middle + offsets[entry]
+		var value: int = values[entry]
+		var before: int = mask[byte_index]
+
+		mask[byte_index] = clampi(before + value if is_added else maxi(before, value), 0, 255)
+
+
+## Esta (queimado: só sobe) e heat (brasa, do mesmo raio: soma) de uma vez, com o meio no byte do
+## queimado (middle): o byte da brasa de cada amostra é o do lado.
+func stamp_with_heat(mask: PackedByteArray, middle: int, heat: MaskBrush) -> void:
+	var heat_shift: int = BlastGround.HEAT_CHANNEL - BlastGround.BURN_CHANNEL
+
+	for entry in offsets.size():
+		var byte_index: int = middle + offsets[entry]
+		var heat_index: int = byte_index + heat_shift
+
+		mask[byte_index] = clampi(maxi(mask[byte_index], values[entry]), 0, 255)
+		mask[heat_index] = clampi(mask[heat_index] + heat.values[entry], 0, 255)
+
+
 ## Força da pincelada a along raios do meio (0 a 1).
 static func strength_at(along: float) -> float:
 	return 1.0 - smoothstep(FULL_SHARE, 1.0, along)
