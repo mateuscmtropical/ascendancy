@@ -57,6 +57,45 @@ func test_grass_split_by_flower_partitions_plain_and_flowered_instances() -> voi
 	assert_almost_eq(split[1][stride - 1], WildsGrass.poppy_code(), 0.0001)
 
 
+## O material da cratera é montado do zero (duplicate() esperava a thread de desenho): tem de sair
+## igual ao dos tufos comuns, inclusive com os cortes de lâmina que já estavam na grama.
+func test_the_crater_grass_material_keeps_every_setting_of_the_plain_one() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var ground: BlastGround = BlastGround.new()
+	var area: Rect2 = Rect2(Vector2.ZERO, Vector2.ONE * WildsGrass.TILE_SIZE)
+	var ground_settings: Dictionary[StringName, bool] = {
+		&"ground_by_position": true,
+		&"ground_rect": true,
+		&"height_texture": true,
+		&"mask_texture": true,
+	}
+	var crater: ShaderMaterial
+
+	grass.world_seed = WORLD_SEED
+	add_child_autofree(grass)
+	grass.cut_along(Vector3.ZERO, Vector3.RIGHT * 6.0, 1.5)
+	ground.size = WildsGrass.TILE_SIZE
+	ground.has_grass = false
+	add_child_autofree(ground)
+	grass.lay_on_ground(area, ground)
+	crater = grass._ground_materials[area]
+
+	assert_eq(crater.shader, grass._material.shader)
+	assert_eq(crater.get_shader_parameter(&"cut_count"), 1, "o corte já feito vale na cratera")
+
+	for uniform: Dictionary in grass._material.shader.get_shader_uniform_list():
+		var setting: StringName = uniform["name"]
+
+		if ground_settings.has(setting):
+			continue
+
+		assert_eq(
+			crater.get_shader_parameter(setting),
+			grass._material.get_shader_parameter(setting),
+			String(setting)
+		)
+
+
 func test_wilds_grass_tile_uses_blades_mesh_and_syncs_flower_child_material() -> void:
 	var grass: WildsGrass = WildsGrass.new()
 	var chunk: WildsChunk = _flat_grass_chunk()
