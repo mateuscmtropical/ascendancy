@@ -26,6 +26,9 @@ const float CELL_MARGIN = 0.016;
 // Faixa da borda do quad em que a nuvem some: a simulação encosta na parede do domínio e, sem
 // isso, o recorte reto do quadro aparece como um cartão no céu.
 const float EDGE_FEATHER = 0.14;
+// O corpo do cogumelo pisa no chão da simulação: em vez do corte reto, o fundo dele sai em gomos,
+// de até FOOT_LOBES da altura do quad.
+const float FOOT_LOBES = 0.045;
 // Calor das línguas da borda: cai na faixa laranja da rampa de fogo.
 const float TONGUE_HEAT = 0.3;
 
@@ -248,6 +251,16 @@ float rim_tongues(vec2 uv) {
 }
 
 
+// Altura do fundo da nuvem em pé em across (0 a 1 do quad): gomos largos com outros menores por cima,
+// que andam devagar enquanto ela cresce.
+float foot_height(float across) {
+	float broad = abs(sin(across * 21.0 + progress * 5.0));
+	float small = abs(sin(across * 47.0 - progress * 8.0));
+
+	return FOOT_LOBES * (1.0 - broad * 0.7 - small * 0.3);
+}
+
+
 // 1 nas fendas da crosta, 0 nas placas; a fenda segue o relevo assado (a placa parece curva).
 float crust_crack(vec2 uv, vec2 relief, float closing) {
 	vec2 cell_uv = uv * crust_scale + (relief - 0.5) * 0.35;
@@ -325,7 +338,8 @@ void fragment() {
 			0.0, 1.0);
 	float erosion = smoothstep(dissolve_from, 1.0, life);
 	// O render deixa um resto de névoa quase invisível no quadro todo: abaixo do piso não há nuvem.
-	vec2 edge_distance = min(UV, 1.0 - UV);
+	float foot = stays_upright ? foot_height(UV.x) : 0.0;
+	vec2 edge_distance = min(UV, 1.0 - UV - vec2(0.0, foot));
 	float edge = smoothstep(0.0, EDGE_FEATHER, edge_distance.x)
 			* smoothstep(0.0, EDGE_FEATHER, edge_distance.y);
 	// As línguas só saem de onde já há nuvem (a borda macia assada), nunca do vazio.
