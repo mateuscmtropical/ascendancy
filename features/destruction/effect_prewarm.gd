@@ -19,21 +19,14 @@ const SECONDS: float = 0.5
 ## a instância, para quem quiser aquecer mais alguma coisa junto dela.
 static func warm(scene: PackedScene, host: Node3D) -> Node3D:
 	var effect: Node3D = scene.instantiate()
-	var again: Callable = _warm_again.bind(effect)
 
 	host.add_child(effect)
 	effect.position = Vector3.DOWN * DEPTH
 	effect.scale = Vector3.ONE * SCALE
 	_light_up(effect)
-	GameSettings.setting_changed.connect(again)
-	effect.tree_exiting.connect(GameSettings.setting_changed.disconnect.bind(again))
+	effect.add_child(Rekindler.new())
 
 	return effect
-
-
-static func _warm_again(setting: GameSettings.Setting, effect: Node3D) -> void:
-	if GameSettings.is_graphics(setting):
-		_light_up(effect)
 
 
 static func _light_up(effect: Node3D) -> void:
@@ -50,3 +43,15 @@ static func _light_up(effect: Node3D) -> void:
 
 	warmed.timeout.connect(effect.hide)
 	warmed.timeout.connect(effect.set_process_mode.bind(Node.PROCESS_MODE_DISABLED))
+
+
+## Filho do efeito guardado: sai junto com ele, e a ligação com as opções também.
+class Rekindler:
+	extends Node
+
+	func _ready() -> void:
+		GameSettings.setting_changed.connect(_on_setting_changed)
+
+	func _on_setting_changed(setting: GameSettings.Setting) -> void:
+		if GameSettings.is_graphics(setting):
+			EffectPrewarm._light_up(get_parent())
