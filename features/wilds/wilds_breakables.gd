@@ -31,7 +31,7 @@ const UPROOT_SHARE: float = 4.0
 const STRIKE_HEIGHT: float = 1.0
 ## Folga (m) em volta do golpe em que se lê o chão: a árvore da beira deita para fora dele.
 const FALL_ROOM: float = 40.0
-const JOB_BUDGET_USEC: int = 2000
+const JOB_BUDGET_USEC: int = 1350
 ## Até onde, do meio de uma célula de fogo que acende, a chama pega nas plantas (metros).
 const SPREAD_BURN_REACH: float = 1.5
 
