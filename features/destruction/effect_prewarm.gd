@@ -5,7 +5,8 @@ extends RefCounted
 ## partículas já na carga da fase. Sem isso o primeiro disparo de uma magia engasga.
 ## Depois a cena fica guardada, escondida e parada: o shader de um material feito em código só vive
 ## enquanto algum material daquele jeito existe, e apagar a cena fazia cada disparo compilar tudo de
-## novo (a explosão travava 75 ms ao começar a carregar).
+## novo (a explosão travava 75 ms ao começar a carregar). Trocar uma opção gráfica também joga tudo
+## fora: a cena acende de novo por um instante.
 
 ## Fundo o bastante para nenhum chão do jogo deixar ver, perto o bastante para a câmera que
 ## olha para o corpo ainda ter o ponto no campo de visão (fora dele nada é desenhado nem compila).
@@ -18,11 +19,27 @@ const SECONDS: float = 0.5
 ## a instância, para quem quiser aquecer mais alguma coisa junto dela.
 static func warm(scene: PackedScene, host: Node3D) -> Node3D:
 	var effect: Node3D = scene.instantiate()
-	var warmed: SceneTreeTimer = host.get_tree().create_timer(SECONDS)
+	var again: Callable = _warm_again.bind(effect)
 
 	host.add_child(effect)
 	effect.position = Vector3.DOWN * DEPTH
 	effect.scale = Vector3.ONE * SCALE
+	_light_up(effect)
+	GameSettings.setting_changed.connect(again)
+	effect.tree_exiting.connect(GameSettings.setting_changed.disconnect.bind(again))
+
+	return effect
+
+
+static func _warm_again(setting: GameSettings.Setting, effect: Node3D) -> void:
+	if GameSettings.is_graphics(setting):
+		_light_up(effect)
+
+
+static func _light_up(effect: Node3D) -> void:
+	var warmed: SceneTreeTimer = effect.get_tree().create_timer(SECONDS)
+
+	effect.process_mode = Node.PROCESS_MODE_INHERIT
 	effect.visible = true
 
 	for node in effect.find_children("*", "Node3D", true, false):
@@ -33,5 +50,3 @@ static func warm(scene: PackedScene, host: Node3D) -> Node3D:
 
 	warmed.timeout.connect(effect.hide)
 	warmed.timeout.connect(effect.set_process_mode.bind(Node.PROCESS_MODE_DISABLED))
-
-	return effect

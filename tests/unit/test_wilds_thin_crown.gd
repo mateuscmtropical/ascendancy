@@ -15,19 +15,37 @@ const CARD_PLANTS: Array[WildsFlora.Kind] = [
 ]
 ## Parte da textura que o maior cartão aparado cobre.
 const LARGEST_CARD: float = 0.65
+## Parte do cartão aparado que as folhas da árvore comum pintam.
+const PAINTED_SHARE: float = 0.38
 
 
 func test_a_dense_crown_casts_its_shadow_with_fewer_cards() -> void:
 	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
 	var shadow: Mesh = WildsThinCrown.of(tree, WildsThinCrown.Use.SHADOW)
-	var full: int = _index_count(tree, LEAF_SURFACE)
-	var kept: int = _index_count(shadow, LEAF_SURFACE)
+	var full: float = _leaf_area(tree) * PAINTED_SHARE
+	var kept: float = _leaf_area(shadow)
 
-	assert_lt(float(kept), full / 3.0, "most of the layers never show in the shadow")
-	assert_gt(float(kept), full / 10.0, "enough cards stay to close the shadow")
+	assert_lt(kept, full / 2.0, "most of the layers never show in the shadow")
+	assert_gt(kept, full / 10.0, "enough leaves stay to close the shadow")
 	assert_almost_eq(
 		shadow.get_aabb().size, tree.get_aabb().size, Vector3.ONE, "the crown keeps its size"
 	)
+
+
+## O cartão recortado por alfa fazia a placa testar o mapa de sombra ponto por ponto: 1 ms na mata.
+func test_the_shadow_of_a_crown_never_reads_the_leaf_texture() -> void:
+	for kind in CARD_PLANTS:
+		var shadow: Mesh = WildsThinCrown.of(
+			WildsChunkContent.meshes_of(kind)[0], WildsThinCrown.Use.SHADOW
+		)
+		var alpha_tested: Array = range(shadow.get_surface_count()).filter(
+			func(surface: int) -> bool:
+				var leaves: ShaderMaterial = shadow.surface_get_material(surface) as ShaderMaterial
+
+				return leaves != null and leaves.get_shader_parameter(&"use_alpha_scissor")
+		)
+
+		assert_eq(alpha_tested, [], WildsFlora.Kind.find_key(kind))
 
 
 func test_a_sparse_crown_keeps_its_own_mesh() -> void:
@@ -212,3 +230,19 @@ func _barks_of(kind: WildsFlora.Kind) -> Array[BaseMaterial3D]:
 
 func _index_count(mesh: Mesh, surface: int) -> int:
 	return mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX].size()
+
+
+## Área das folhas de mesh no nível mais fino.
+func _leaf_area(mesh: Mesh) -> float:
+	var arrays: Array = mesh.surface_get_arrays(LEAF_SURFACE)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var area: float = 0.0
+
+	for first in range(0, indices.size(), 3):
+		var corner: Vector3 = positions[indices[first]]
+		var side: Vector3 = positions[indices[first + 1]] - corner
+
+		area += side.cross(positions[indices[first + 2]] - corner).length() / 2.0
+
+	return area

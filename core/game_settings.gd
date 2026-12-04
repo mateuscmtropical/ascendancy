@@ -232,6 +232,11 @@ func option_range(setting: Setting) -> Vector2i:
 	return Vector2i(0, _option_labels[setting].size() - 1)
 
 
+## Trocar uma destas joga fora os desenhos que o motor já tinha prontos: quem aquece aquece de novo.
+func is_graphics(setting: Setting) -> bool:
+	return SECTION_BY_SETTING[setting] == Section.GRAPHICS
+
+
 func chosen_option(setting: Setting) -> int:
 	return _chosen_options[setting]
 

@@ -190,6 +190,17 @@ func test_a_felled_tree_lies_on_the_ground_and_stays_after_a_reload() -> void:
 
 
 ## Estoura a magia a distance metros do pé da planta.
+## O motor joga fora os desenhos prontos quando uma opção gráfica muda, e a primeira árvore que caía
+## depois disso travava o jogo quase um segundo.
+func test_a_graphics_option_prepares_every_kind_again() -> void:
+	_streamer.breakables._unprepared_kinds = []
+	GameSettings.setting_changed.emit(GameSettings.Setting.MASTER_VOLUME)
+	assert_eq(_streamer.breakables._unprepared_kinds.size(), 0)
+
+	GameSettings.setting_changed.emit(GameSettings.Setting.SHADOWS)
+	assert_eq(_streamer.breakables._unprepared_kinds.size(), WildsFlora.Kind.size())
+
+
 func _explode(plant: Dictionary, distance: float) -> void:
 	var spell: ExplosionSpell = add_child_autoqfree(ExplosionSpell.new())
 	var radius: float = ExplosionSpell.radius_for(STRONG)
