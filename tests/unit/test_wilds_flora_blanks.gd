@@ -97,6 +97,31 @@ func test_a_dressed_blank_flies_like_a_piece_made_on_the_spot() -> void:
 	assert_eq(dressed.get_child_count(), made.get_child_count())
 
 
+## Cada caco montava o próprio casco, e um que ninguém usava: os oito têm o mesmo tamanho.
+func test_the_shards_of_a_stone_share_one_hull_the_size_of_each() -> void:
+	var kind: WildsFlora.Kind = WildsFlora.Kind.ROCK
+	var placed: Transform3D = Transform3D(
+		Basis.from_euler(Vector3(0.0, 0.7, 0.0)).scaled(Vector3(1.3, 1.1, 1.3)),
+		Vector3(4.0, 2.0, -3.0)
+	)
+	var hit: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(placed.origin + Vector3(-2.0, 1.0, 0.5), Vector3.DOWN, 4.0, HIT_ENERGY), 0.0
+	)
+	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var hulls: Dictionary[Shape3D, bool] = {}
+
+	debris.shatter(placed, kind, hit)
+
+	for piece: BreakablePiece in debris.get_children():
+		var bounds: AABB = piece.local_bounds()
+
+		hulls[_shape(piece)] = true
+		assert_eq(_shape(piece).points, WildsFloraBreaker._box_hull(bounds).points)
+
+	assert_eq(debris.get_child_count(), 8)
+	assert_eq(hulls.size(), 1)
+
+
 func _view(piece: BreakablePiece) -> MeshInstance3D:
 	return piece.find_children("*", "MeshInstance3D", false, false)[0]
 

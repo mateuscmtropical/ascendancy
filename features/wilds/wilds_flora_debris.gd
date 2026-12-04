@@ -73,6 +73,16 @@ func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) 
 	keep_burning(piece, placed, kind, hit)
 
 
+## A pedra estoura em cacos, todos do mesmo tamanho: um casco só serve aos oito.
+func shatter(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
+	var mesh: Mesh = WildsFloraBreaker.whole(kind)
+	var shards: Array[Transform3D] = WildsFloraBreaker.shards(kind)
+	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed * shards[0])
+
+	for shard in shards:
+		throw(mesh, placed * shard, kind, hit, hull)
+
+
 ## No corte o topo da moita voa (o resto fica amassado): o modelo achatado, na altura do corte.
 func cut_top_off(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
 	var height: float = height_of(kind, placed)

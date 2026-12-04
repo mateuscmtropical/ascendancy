@@ -82,6 +82,36 @@ func test_a_reloaded_chunk_puts_the_stump_on_the_crater_floor() -> void:
 	assert_almost_eq(_standing()[0].position.y, before, 0.05)
 
 
+## Cada planta que quebrava percorria os restos de todas as outras do pedaço.
+func test_a_plant_finds_its_own_remnants_without_looking_at_the_others() -> void:
+	var remnants: WildsRemnants = add_child_autofree(WildsRemnants.new())
+	var cut: Vector2i = Vector2i(3, 5)
+	var other: Vector2i = Vector2i(3, 6)
+	var nodes: Array[Node]
+
+	remnants.add(cut, null, Transform3D.IDENTITY, null)
+	remnants.add(other, null, Transform3D.IDENTITY, null)
+	remnants.add_post(cut, Vector3.ZERO, 0.3, 2.0)
+	nodes = remnants.get_children()
+	remnants.shift_plant(cut, -2.0)
+
+	assert_eq(remnants._nodes_by_plant[cut], [nodes[0], nodes[2]])
+	assert_eq(nodes.map(func(node: Node3D) -> float: return node.position.y), [-2.0, 0.0, -1.0])
+
+	remnants.take_out(WildsFloraHit.of_spell(_blast_impact(), autofree(ExplosionSpell.new())))
+	assert_true(
+		remnants._nodes_by_plant.values().all(func(left: Array) -> bool: return left.is_empty())
+	)
+	remnants.shift_plant(cut, 1.0)
+	assert_eq(nodes[0].position.y, -2.0, "o que sumiu não é mais mexido")
+
+
+func _blast_impact() -> Impact:
+	var energy: float = ExplosionSpell.MAX_ENERGY
+
+	return Impact.new(Vector3.ZERO, Vector3.DOWN, ExplosionSpell.radius_for(energy), energy)
+
+
 func _find_tree() -> void:
 	for view: WildsChunkView in _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4)):
 		for key: int in view.chunk.flora:

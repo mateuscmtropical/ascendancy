@@ -385,9 +385,7 @@ func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 		return
 
 	_set_damage(content, key, index, Damage.GONE)
-
-	for shard: Transform3D in WildsFloraBreaker.shards(kind):
-		_debris.throw(WildsFloraBreaker.whole(kind), placed * shard, kind, hit)
+	_debris.shatter(placed, kind, hit)
 
 
 ## O miúdo de chão some: nada dele voa, barra quem anda ou deixa resto.
