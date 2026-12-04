@@ -23,6 +23,18 @@ var streamer: WildsStreamer
 var scars: WildsScars
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+## O estouro do próximo raio, já montado fora da cena: montar a cena da bola de fogo no quadro do
+## raio pesava junto com o estrago dele.
+var _next_burst: Fireball
+
+
+func _ready() -> void:
+	_ready_next_burst()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_next_burst):
+		_next_burst.free()
 
 
 ## Onde o próximo raio cai, se cai perto de quem está em viewer olhando para heading (radianos);
@@ -54,7 +66,7 @@ func aim_near(spot: Vector3, viewer: Vector3) -> Vector3:
 
 ## O raio bateu em foot (dado por pick).
 func land(foot: Vector3) -> void:
-	var burst: Fireball = BURST.instantiate()
+	var burst: Fireball = _take_next_burst()
 	var digs: bool = scars.scars().size() < MAX_HOLES
 	var lift: float = DIG_LIFT if digs else CROWN_LIFT
 
@@ -64,3 +76,22 @@ func land(foot: Vector3) -> void:
 
 	if not digs:
 		ScorchMark.place(get_tree().root, foot, Vector3.UP, Fireball.radius_for(ENERGY))
+
+
+## O estouro já montado (ou um novo, se dois raios caem no mesmo quadro); o próximo é montado no
+## quadro seguinte.
+func _take_next_burst() -> Fireball:
+	var burst: Fireball = _next_burst if is_instance_valid(_next_burst) else BURST.instantiate()
+	var next_frame: Signal = get_tree().process_frame
+
+	_next_burst = null
+
+	if not next_frame.is_connected(_ready_next_burst):
+		next_frame.connect(_ready_next_burst, CONNECT_ONE_SHOT)
+
+	return burst
+
+
+func _ready_next_burst() -> void:
+	if is_inside_tree() and not is_instance_valid(_next_burst):
+		_next_burst = BURST.instantiate()
