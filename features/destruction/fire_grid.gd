@@ -17,7 +17,6 @@ enum CellState { FRESH, BURNING, BURNT }
 ## Quantas células uma área grande acende por quadro (ignite).
 const KINDLE_PER_STEP: int = 24
 const KINDLE_TRIES: int = 400
-## Cantos dos anéis quadrados em volta de uma célula e o rumo de cada lado, na ordem da volta.
 const TICK_SECONDS: float = 0.2
 ## Acima disto o chão já não é grama: não tem o que queimar.
 const FUEL_BURN_LIMIT: float = 0.4
