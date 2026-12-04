@@ -151,6 +151,7 @@ func upload() -> void:
 func finish(transforms: PackedFloat32Array) -> void:
 	_reshape(standing_mesh, false)
 	_group.extra_cull_margin = 0.0
+	WildsThinCrown.allow_swaps(_group.multimesh)
 	_group.multimesh.buffer = transforms
 
 

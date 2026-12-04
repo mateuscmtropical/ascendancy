@@ -101,6 +101,18 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 	assert_eq(tree.multimesh.mesh, whole)
 
 
+## Cruzar a divisa de um pedaço mandava de novo à placa as plantas de dezenas de outros.
+func test_a_new_crown_does_not_send_the_plants_again() -> void:
+	var content: WildsChunkContent = _content_with(TREE)
+	var tree: MultiMeshInstance3D = content.groups_of(TREE)[0]
+	var sent: PackedFloat32Array = tree.multimesh.buffer
+
+	content._live_by_group[tree][3] += 1.0
+	content.set_crown(WildsThinCrown.Use.FAR)
+
+	assert_eq(tree.multimesh.buffer, sent)
+
+
 ## O tronco longe ficava no nível de perto, com triângulos menores que um ponto da tela.
 func test_bark_takes_a_lighter_level_far_away_and_fruit_never() -> void:
 	var content: WildsChunkContent = _content_with(WildsFlora.Kind.APPLE_TREE)

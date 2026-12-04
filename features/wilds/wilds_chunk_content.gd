@@ -412,9 +412,8 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 
 	for mesh: Mesh in meshes:
 		var is_crown: bool = reach != Reach.GROUND
-		var thin: Mesh = WildsThinCrown.of(mesh, _crown) if is_crown else mesh
-		var worn: Mesh = WildsPlantFade.worn_at(thin, kind, _crown)
-		var group: MultiMeshInstance3D = _add_multimesh(worn, kind, transforms)
+		var first: Mesh = mesh if is_crown else WildsPlantFade.worn_at(mesh, kind, _crown)
+		var group: MultiMeshInstance3D = _add_multimesh(first, kind, transforms)
 
 		_register_group(group, key, transforms)
 
@@ -460,8 +459,8 @@ func _show_crown(group: MultiMeshInstance3D) -> void:
 
 	if _falling.has(group):
 		_falling.stand_as(group, worn)
-	else:
-		WildsThinCrown.swap(group.multimesh, worn, _live_by_group[group])
+	elif group.multimesh.mesh != worn:
+		group.multimesh.mesh = worn
 
 
 func _upload_dirty_groups() -> void:
@@ -485,13 +484,14 @@ func _add_multimesh(
 	multimesh.mesh = mesh
 	@warning_ignore("integer_division")
 	multimesh.instance_count = transforms.size() / FLOATS
+
+	if CASTS_SHADOW_BY_REACH[reach]:
+		WildsThinCrown.allow_swaps(multimesh)
+	else:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
-	instance.cast_shadow = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if CASTS_SHADOW_BY_REACH[reach]
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	)
 	instance.visibility_range_end = WildsPlantFade.group_end_of(kind)
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	add_child(instance)

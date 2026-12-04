@@ -57,18 +57,11 @@ static func detail_of(mesh: Mesh, use: Use) -> float:
 	return BARK_DETAIL.get(use, 1.0) if is_bark else 1.0
 
 
-## Troca a malha de plants, que estão em transforms. Com elas dentro o motor as lê de volta da placa
-## de vídeo a cada troca, e o quadro espera por ela.
-static func swap(plants: MultiMesh, mesh: Mesh, transforms: PackedFloat32Array) -> void:
-	var count: int = plants.instance_count
-
-	if plants.mesh == mesh:
-		return
-
-	plants.instance_count = 0
-	plants.mesh = mesh
-	plants.instance_count = count
-	plants.buffer = transforms
+## Deixa plants, ainda sem as plantas, pronto para trocar de malha com elas dentro: mexer numa
+## instância antes de mandar todas faz o motor guardar uma cópia delas. Sem a cópia, a cada troca
+## ele as lê de volta da placa de vídeo, e o quadro espera por ela.
+static func allow_swaps(plants: MultiMesh) -> void:
+	plants.set_instance_transform(0, Transform3D.IDENTITY)
 
 
 static func _thinned(mesh: Mesh, use: Use) -> Mesh:
