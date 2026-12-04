@@ -9,6 +9,12 @@ const PARTICLE_BUDGET: int = 120
 const DEBRIS_BUDGET: int = 120
 ## Em quantos instantes de uma volta o rolar do chapéu é conferido.
 const ROLL_SAMPLES: int = 8
+const FLIPBOOKS: Array[String] = ["fireball", "mushroom", "smoke"]
+const FLIPBOOK_PATH: String = "res://art/vfx/flipbooks/%s.png"
+const FLIPBOOK_GRID: int = 8
+## Pontos conferidos por lado de cada quadro do atlas e o ALPHA_FLOOR do shader.
+const SAMPLES_PER_SIDE: int = 64
+const EMPTY_ALPHA: float = 0.04
 
 
 ## A carga cheia cai a 200 m (ExplosionSpell.MAX_CAST_DISTANCE): a bola de fogo enche a tela da
@@ -274,3 +280,34 @@ func test_the_sparks_grow_with_the_blast_by_the_same_factor() -> void:
 	assert_almost_eq(grown.scale_max, drawn.scale_max * growth, 0.01)
 	assert_almost_eq(grown.damping_min, drawn.damping_min * radius, 0.1)
 	assert_almost_eq(grown.damping_max, drawn.damping_max * radius, 0.1)
+
+
+## O quad da explosão encolhe até a nuvem de cada quadro do flipbook: atlas refeito sem medir a
+## folga de novo (tools_src/flipbook_margins.py) cortaria a nuvem.
+func test_the_trimmed_quads_hold_the_whole_cloud() -> void:
+	for flipbook in FLIPBOOKS:
+		assert_eq(_cloud_outside_the_margins(flipbook), 0, flipbook)
+
+
+## Pontos do atlas com nuvem que ficaram para fora da folga medida.
+func _cloud_outside_the_margins(flipbook: String) -> int:
+	var atlas: Image = (load(FLIPBOOK_PATH % flipbook) as Texture2D).get_image()
+	var margins: Image = (load(FLIPBOOK_PATH % (flipbook + "_margins")) as Texture2D).get_image()
+	var side: int = FLIPBOOK_GRID * SAMPLES_PER_SIDE
+	var outside: int = 0
+
+	for index in side * side:
+		@warning_ignore("integer_division")
+		var point: Vector2i = Vector2i(index % side, index / side)
+		var frame: Vector2i = point / SAMPLES_PER_SIDE
+		var margin: Color = margins.get_pixel(frame.y * FLIPBOOK_GRID + frame.x, 0)
+		var place: Vector2 = Vector2(point % SAMPLES_PER_SIDE) / SAMPLES_PER_SIDE
+		var kept: Rect2 = Rect2(margin.r, margin.g, 0.0, 0.0)
+		var texel: Vector2i = point * atlas.get_width() / side
+
+		kept.end = Vector2(1.0 - margin.b, 1.0 - margin.a)
+
+		if atlas.get_pixelv(texel).a > EMPTY_ALPHA and not kept.has_point(place):
+			outside += 1
+
+	return outside

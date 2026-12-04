@@ -16,7 +16,8 @@ a silhueta do chapéu e da coluna num quad só).
 
 No Blender instalado roda como está. No módulo bpy do PyPI (pip install bpy) as classes Python do
 Mantaflow vêm sem herança e a simulação aborta; ver docs/explosao_lendaria_progresso.md.
-Saída em art/vfx/flipbooks/<nome>.png, já sem o grão do render (tools_src/flipbook_denoise.py).
+Saída em art/vfx/flipbooks/<nome>.png, já sem o grão do render (tools_src/flipbook_denoise.py), e
+<nome>_margins.png, a folga vazia de cada quadro (tools_src/flipbook_margins.py).
 
 Cada atlas é um mapa de dados, não uma imagem pronta (a cor vem de gradiente no jogo, em
 art/shaders/flipbook_smoke.gdshader):
@@ -40,6 +41,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from flipbook_denoise import denoise_atlas  # noqa: E402
+from flipbook_margins import margins_of  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_FOLDER = os.path.join(REPO, "art", "vfx", "flipbooks")
@@ -726,6 +728,7 @@ def bake_element(name, quality, work_root, keeps_cache, preview_frames):
 
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     save_png(atlas, output)
+    save_png(margins_of(atlas[..., 3]), os.path.join(OUTPUT_FOLDER, name + "_margins.png"))
     print("[flipbook] %s: %.0f s no total" % (name, time.time() - started), flush=True)
     print("[flipbook] %s: %s (luz %.3f, calor %.3f)" % (name, output, normalizers[0], normalizers[1]), flush=True)
 
