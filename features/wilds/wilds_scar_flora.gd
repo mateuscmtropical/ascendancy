@@ -170,8 +170,8 @@ func restore() -> void:
 	_hidden.fill(0)
 	_shifts.fill(0.0)
 
-	for entry in _groups.size():
-		_content.place(_groups[entry], _instance_indices[entry], _base_of(entry))
+	for source_index in _sources.size():
+		_restore_group(source_index)
 
 
 func is_hidden(entry: int) -> bool:
@@ -359,6 +359,22 @@ func _swap_group(source_index: int) -> void:
 	for entry in range(span.x, span.y):
 		_hidden[entry] = 0
 		_shifts[entry] = 0.0
+
+
+## As plantas de um grupo de _sources de volta como estão de verdade. O grupo inteiro desenhado
+## igual ao de verdade fica como está (nem sobe de novo para a placa): a comparação é uma só, e
+## pega também a planta fora do lugar que nenhuma anotação daqui registrou (a quebrada que o golpe
+## desenha na altura do chão, o grupo no meio do acerto planta por planta).
+func _restore_group(source_index: int) -> void:
+	var group: MultiMeshInstance3D = _sources[source_index][0]
+	var real: PackedFloat32Array = _chunk.flora[_sources[source_index][1]]
+	var span: Vector2i = _spans[source_index]
+
+	if _content.swap(group, real, real):
+		return
+
+	for entry in range(span.x, span.y):
+		_content.place(group, _instance_indices[entry], _base_of(entry))
 
 
 ## Põe uma planta de um grupo que não deu para trocar onde a explosão prevista a deixa.
