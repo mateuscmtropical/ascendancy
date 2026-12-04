@@ -121,3 +121,43 @@ func test_before_the_blast_its_particles_stand_still_and_nothing_shows() -> void
 	assert_true(effect.get_node("Blast/Flash").is_visible_in_tree(), "clarão no estouro")
 	assert_true(cloud.is_visible_in_tree(), "cogumelo no estouro")
 	assert_true(cloud._smoke_balls.get_parent().is_visible_in_tree(), "partes do cogumelo à vista")
+
+
+## A árvore que tomba troca a malha do grupo pela versão que cai (WildsFallingGroup.falling_mesh),
+## feita com duplicate(), que lê a malha de volta da placa: ela tem de estar pronta antes do
+## estouro para todo grupo de árvore do mundo carregado, não na primeira queda.
+func test_every_tree_group_has_its_falling_mesh_ready_before_any_fall() -> void:
+	var streamer: WildsStreamer = WildsStreamer.new()
+	var groups: Array[MultiMeshInstance3D] = []
+	var spawn: Vector3
+
+	_stage.add_child(streamer)
+	streamer.open_world(4242)
+	spawn = Wilds.find_spawn(streamer.terrain)
+	streamer.load_around(spawn)
+
+	for frame in WildsFlora.Kind.size() + 1:
+		streamer.breakables._process(0.0)
+
+	for view in streamer.views_in(Rect2(spawn.x, spawn.z, 0.0, 0.0).grow(WildsChunk.SIZE * 3.0)):
+		groups.append_array(_tree_groups(view.content()))
+
+	assert_gt(groups.size(), 0)
+
+	for group in groups:
+		assert_true(
+			WildsFallingGroup._falling_by_mesh.has(group.multimesh.mesh),
+			"%s pronta antes da queda" % group.multimesh.mesh.resource_name
+		)
+
+
+func _tree_groups(content: WildsChunkContent) -> Array[MultiMeshInstance3D]:
+	var groups: Array[MultiMeshInstance3D] = []
+
+	for key: int in content.chunk().flora:
+		var sort: WildsFloraBreaker.Sort = WildsFloraBreaker.sort_of(WildsFlora.kind_of(key))
+
+		if sort == WildsFloraBreaker.Sort.TREE:
+			groups.assign(groups + content.groups_of(key))
+
+	return groups
