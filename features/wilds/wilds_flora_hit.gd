@@ -25,6 +25,8 @@ var blast_radius: float = 0.0
 var ground: Callable
 ## Quando o golpe caiu (Time.get_ticks_msec); a conta pode vir antes dele.
 var struck_msec: int = 0
+## Onde (no mundo) a conta viu cada planta que quebra e voa -> como ela voa.
+var thrown_from: Dictionary[Transform3D, WildsThrownPlant] = {}
 
 ## O que está em pé e, depois de tudo isso, o miúdo de chão (dezenas de milhares numa explosão).
 var _jobs_by_ring: Dictionary[int, Array] = {}

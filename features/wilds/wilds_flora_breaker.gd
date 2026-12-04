@@ -47,6 +47,7 @@ static var _whole_by_kind: Dictionary[WildsFlora.Kind, ArrayMesh] = {}
 static var _bark_by_kind: Dictionary[WildsFlora.Kind, ArrayMesh] = {}
 static var _stump_by_kind: Dictionary[WildsFlora.Kind, CylinderMesh] = {}
 static var _fruit_by_kind: Dictionary[WildsFlora.Kind, Mesh] = {}
+static var _shards_by_kind: Dictionary[WildsFlora.Kind, Array] = {}
 
 
 static func sort_of(kind: WildsFlora.Kind) -> Sort:
@@ -60,6 +61,8 @@ static func prepare(kind: WildsFlora.Kind) -> void:
 	if sort_of(kind) == Sort.TREE:
 		bark(kind)
 		stump(kind)
+	elif sort_of(kind) == Sort.STONE:
+		shards(kind)
 
 	fruit(kind)
 
@@ -139,10 +142,15 @@ static func shards(kind: WildsFlora.Kind) -> Array[Transform3D]:
 	var center: Vector3 = bounds.get_center()
 	var parts: Array[Transform3D] = []
 
+	if _shards_by_kind.has(kind):
+		return _shards_by_kind[kind]
+
 	for corner in 8:
 		var spot: Vector3 = (bounds.get_endpoint(corner) + center) * 0.5
 
 		parts.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.5), spot - center * 0.5))
+
+	_shards_by_kind[kind] = parts
 
 	return parts
 
@@ -205,31 +213,59 @@ static func dress(
 ) -> void:
 	var collision: CollisionShape3D = piece.get_child(0)
 	var view: MeshInstance3D = piece.get_child(1)
-	var scale: Vector3 = placed.basis.get_scale()
-	var bounds: AABB = mesh.get_aabb()
-	var scaled: AABB = AABB(bounds.position * scale, bounds.size * scale)
+	var scaled: AABB = scaled_bounds(mesh, placed)
 
-	collision.shape = hull if hull != null else _box_hull(scaled)
+	collision.shape = hull if hull != null else hull_with(_box_points(scaled))
 	view.mesh = mesh
-	view.scale = scale
+	view.scale = placed.basis.get_scale()
 	piece.substance = substance
 	piece.mass = maxf(scaled.size.x * scaled.size.y * scaled.size.z * BreakablePiece.DENSITY, 1.0)
 	piece.set_bounds(scaled)
 
 
-## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava
-## apoiada na largura da copa e o tronco ficava no ar. null para o que não é árvore.
+## Caixa da malha na escala de placed, no espaço da peça.
+static func scaled_bounds(mesh: Mesh, placed: Transform3D) -> AABB:
+	var scale: Vector3 = placed.basis.get_scale()
+	var bounds: AABB = mesh.get_aabb()
+
+	return AABB(bounds.position * scale, bounds.size * scale)
+
+
+## Casco da peça solta da planta em placed; peças de malha e escala iguais podem dividir um só.
 static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> ConvexPolygonShape3D:
+	return hull_with(hull_points_of(kind, mesh, placed))
+
+
+static func hull_with(points: PackedVector3Array) -> ConvexPolygonShape3D:
 	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+
+	hull.points = points
+
+	return hull
+
+
+## Os cantos do casco de hull_of, sem criar a forma (a conta pode vir de uma thread).
+static func hull_points_of(
+	kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D
+) -> PackedVector3Array:
+	return (
+		_tree_points(kind, mesh, placed)
+		if sort_of(kind) == Sort.TREE
+		else _box_points(scaled_bounds(mesh, placed))
+	)
+
+
+## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava
+## apoiada na largura da copa e o tronco ficava no ar.
+static func _tree_points(
+	kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D
+) -> PackedVector3Array:
 	var size: Vector3 = size_of(kind, placed)
 	var bounds: AABB = mesh.get_aabb()
 	var center: Vector3 = bounds.get_center() * placed.basis.get_scale()
 	var crown: float = maxf(size.y * CROWN_HULL_SHARE, size.x)
 	var crown_middle: Vector3 = Vector3(center.x, size.z * CROWN_HULL_HEIGHT, center.z)
 	var points: PackedVector3Array = PackedVector3Array()
-
-	if sort_of(kind) != Sort.TREE:
-		return null
 
 	for side in HULL_SIDES:
 		var outward: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * side / HULL_SIDES)
@@ -238,9 +274,7 @@ static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> C
 		points.append(crown_middle + outward * crown)
 		points.append(Vector3(center.x, size.z * 0.95, center.z) + outward * size.x * 0.5)
 
-	hull.points = points
-
-	return hull
+	return points
 
 
 ## A moita em placed depois de amassada: deitada e espalhada.
@@ -299,14 +333,11 @@ static func is_bark(material: Material) -> bool:
 
 ## Casco da peça solta: os 8 cantos da caixa (encolhidos como o casco dos pedaços prontos). O casco
 ## da malha inteira custa centenas de ms numa árvore, e a caixa basta para o tombo e o rolar.
-static func _box_hull(bounds: AABB) -> ConvexPolygonShape3D:
-	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+static func _box_points(bounds: AABB) -> PackedVector3Array:
 	var points: PackedVector3Array = PackedVector3Array()
 	var center: Vector3 = bounds.get_center()
 
 	for corner in 8:
 		points.append(bounds.get_endpoint(corner).move_toward(center, BreakablePiece.HULL_SHRINK))
 
-	hull.points = points
-
-	return hull
+	return points

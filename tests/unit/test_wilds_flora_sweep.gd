@@ -111,6 +111,17 @@ func test_a_plant_on_moved_ground_is_laid_on_it() -> void:
 	assert_gt(laid, 3)
 
 
+## Cada espécie vem em células do tamanho dela: com o tamanho errado, a árvore ficava de pé.
+func test_a_blow_looks_into_the_cell_of_every_plant_it_reaches() -> void:
+	var checked: int = 0
+
+	for view in _streamer.views_in(Rect2(_spawn.x, _spawn.z, 0.0, 0.0).grow(100.0)):
+		checked += view.chunk.flora.size()
+		view.chunk.flora.keys().map(_check_first_plant_is_near.bind(view))
+
+	assert_gt(checked, 20)
+
+
 func test_each_tree_falls_when_the_wind_gets_to_it() -> void:
 	var impact: Impact = _blast_at(Vector3(150.0, 0.0, 0.0))
 	var starts_by_group: Dictionary[MultiMeshInstance3D, Array] = {}
@@ -186,6 +197,35 @@ func test_what_broke_after_the_forecast_stays_broken() -> void:
 	assert_gt(between.size(), 0, "o fogo levou algumas depois da conta")
 	assert_gt(_gone_plants().size(), between.size())
 	assert_true(_gone_plants().has_all(between.keys()), "nenhuma volta")
+
+
+## O raio que cai na carga tira troncos que a conta da explosão ainda via em pé.
+func test_every_plant_that_goes_takes_only_its_own_post() -> void:
+	var impact: Impact = _blast_at(Vector3(40.0, 0.0, 0.0))
+	var views: Array[WildsChunkView] = _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4))
+	var whole: int = _count_posts(views)
+	var wooded: int = views.find_custom(
+		func(view: WildsChunkView) -> bool: return view.chunk.obstacles.size() > 0
+	)
+	var post: Vector3 = views[wooded].chunk.origin() + views[wooded].chunk.obstacles[0]
+	var after_bolt: int
+
+	post.y = _streamer.height_at(post.x, post.z)
+	_breakables.foresee_world_impact(impact, _spell)
+	_breakables.take_world_impact(Impact.new(post, Vector3.DOWN, 3.0, STRONG), null)
+	_breakables.flush_jobs()
+	after_bolt = _count_posts(views)
+	assert_lt(after_bolt, whole)
+
+	_breakables.take_world_impact(impact, _spell)
+	_breakables.flush_jobs()
+	assert_lt(_count_posts(views), after_bolt)
+	views.map(_check_posts)
+
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+	assert_eq(_count_posts(views), whole)
+	views.map(_check_posts)
 
 
 func test_the_charging_spell_warns_the_world_once_the_aim_rests() -> void:
@@ -276,6 +316,45 @@ func _make_stale(jobs: FrameJobs) -> void:
 	for job in jobs._jobs.slice(jobs._next):
 		if job.get_method() == &"_sweep_away":
 			(job.get_bound_arguments()[0] as WildsSweptGroup).before = PackedFloat32Array([0.0])
+
+
+func _count_posts(views: Array[WildsChunkView]) -> int:
+	return views.reduce(
+		func(sum: int, view: WildsChunkView) -> int: return sum + view.chunk.obstacles.size(), 0
+	)
+
+
+## Há um poste por árvore, pedra e toco em pé do pedaço, com o pé no dela, e o corpo só tem esses.
+func _check_posts(view: WildsChunkView) -> void:
+	var feet: PackedVector2Array = PackedVector2Array()
+	var standing: Dictionary[Vector2, bool] = {}
+
+	for obstacle in view.chunk.obstacles:
+		feet.append(Vector2(obstacle.x, obstacle.z))
+
+	for plant in WildsFloraIndex.new(view.chunk.flora, Vector3.ZERO).plants_near(
+		Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE)
+	):
+		var foot: Vector3 = view.content().base_transform(plant.x, plant.y).origin
+
+		standing[Vector2(foot.x, foot.z)] = true
+
+	for remnant: Node3D in view.content().remnants.get_children():
+		standing[Vector2(remnant.position.x, remnant.position.z)] = true
+
+	assert_eq(view.chunk.obstacle_feet, feet)
+	assert_true(standing.has_all(Array(feet)), "nenhum poste sem planta")
+
+	if view.content().is_solid():
+		assert_eq(view.content()._body.get_shape_owners().size(), feet.size())
+
+
+func _check_first_plant_is_near(key: int, view: WildsChunkView) -> void:
+	var corner: Vector3 = view.chunk.origin()
+	var foot: Vector3 = corner + view.content().base_transform(key, 0).origin
+	var touched: Rect2 = Rect2(foot.x, foot.z, 0.0, 0.0).grow(0.1)
+
+	assert_true(WildsFloraSweep._cell_is_near(key, Vector2(corner.x, corner.z), touched))
 
 
 func _move_drawn(content: WildsChunkContent, key: int, shift: Vector3) -> void:

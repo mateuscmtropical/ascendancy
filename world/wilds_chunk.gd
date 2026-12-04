@@ -35,6 +35,8 @@ var flora: Dictionary[int, PackedFloat32Array] = {}
 var fruit: Dictionary[int, PackedFloat32Array] = {}
 ## Troncos e pedras em que se esbarra: x e z no pedaço, raio em y.
 var obstacles: PackedVector3Array = PackedVector3Array()
+## O pé (x, z) de cada um de obstacles, na mesma ordem: o mesmo, até a última casa, da planta dele.
+var obstacle_feet: PackedVector2Array = PackedVector2Array()
 ## O que o capim de longe lê na placa de vídeo, feito na thread que montou o pedaço
 ## (WildsFarGrass.prepare): relevo e flores por amostra, e a menor e a maior altura.
 var grass_relief: Image

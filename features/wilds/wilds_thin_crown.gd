@@ -4,7 +4,8 @@ extends RefCounted
 ## mapa de sombra e de longe. Uma copa tem de 8 a 20 camadas de cartões recortados por alfa, uma em
 ## cima da outra, e a placa repinta os mesmos pontos a cada uma; algumas já fecham a mesma copa.
 ## Tronco, fruta e miolo da copa vão inteiros, com os níveis de detalhe da importação: o motor
-## escolhe o nível pela distância, e de longe a casca aceita um nível mais leve (detail_of).
+## escolhe o nível pela distância, e de longe a casca aceita um nível mais leve (detail_of). A copa
+## inteira (WHOLE) também tem um nível, de metade dos cartões, para o meio do caminho.
 
 enum Use { WHOLE, MIDDLE, FAR, SHADOW }
 
@@ -13,6 +14,15 @@ enum Use { WHOLE, MIDDLE, FAR, SHADOW }
 const LAYERS: Dictionary[Use, float] = {Use.MIDDLE: 5.4, Use.FAR: 3.9, Use.SHADOW: 3.0}
 ## Os cartões que ficam crescem em volta do próprio centro e cobrem as frestas dos que saíram.
 const CARD_GROWTH: Dictionary[Use, float] = {Use.MIDDLE: 1.12, Use.FAR: 1.18, Use.SHADOW: 1.2}
+## Nível leve da copa inteira: um cartão a cada tantos, crescido assim, cobre 99% do que ela cobre
+## (silhueta medida de oito lados, a 64 m). Na moita faltaria uma folha em cada dez: ela é pequena
+## perto de um cartão, e copa mais baixa que LEAST_CROWN metros fica como está.
+const LIGHT_KEEP_ONE_IN: int = 2
+const LIGHT_GROWTH: float = 1.12
+const LEAST_CROWN: float = 2.0
+## Erro desse nível, em lados de cartão: entra quando um tem uns 25 pontos na tela (a 37 m na
+## árvore comum, a 60 m na grande).
+const LIGHT_ERROR: float = 0.055
 ## Parte do viés de LOD que sobra para a casca. Com o viés inteiro, um tronco de poucos pontos de
 ## largura, meio escondido pela copa, fica no nível em que cada triângulo é menor que um ponto.
 const BARK_DETAIL: Dictionary[Use, float] = {Use.MIDDLE: 0.65, Use.FAR: 0.37}
@@ -23,6 +33,13 @@ const WHOLE_RINGS: int = 1
 const CARD_INDICES: int = 12
 ## Três cantos bem separados do hexágono, pela ordem em que o leque os guarda.
 const CARD_CORNERS: Array[int] = [0, 2, 8]
+## Triângulos do cartão de longe, de quatro cantos.
+const FAR_CARD_TRIANGLES: Array[int] = [0, 1, 2, 0, 2, 3]
+const FAR_CARD_CORNERS: int = 4
+## O que cada canto de um cartão leva.
+const CORNER_ARRAYS: Array[Mesh.ArrayType] = [
+	Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV
+]
 ## Na sombra as folhas são polígonos (WildsLeafOutlines): com este erro (m) entra o mais simples.
 const SIMPLE_LEAF_ERROR: float = 0.05
 ## Um cartão virado ao acaso cobre em média metade da própria área.
@@ -44,11 +61,8 @@ static func use_at(rings: int) -> Use:
 static func of(mesh: Mesh, use: Use) -> Mesh:
 	var thin_by_mesh: Dictionary = _thin_by_use.get_or_add(use, {})
 
-	if use == Use.WHOLE:
-		return mesh
-
 	if not thin_by_mesh.has(mesh):
-		thin_by_mesh[mesh] = _thinned(mesh, use)
+		thin_by_mesh[mesh] = _with_light_level(mesh) if use == Use.WHOLE else _thinned(mesh, use)
 
 	return thin_by_mesh[mesh]
 
@@ -66,6 +80,64 @@ static func detail_of(mesh: Mesh, use: Use) -> float:
 ## ele as lê de volta da placa de vídeo, e o quadro espera por ela.
 static func allow_swaps(plants: MultiMesh) -> void:
 	plants.set_instance_transform(0, Transform3D.IDENTITY)
+
+
+static func _with_light_level(mesh: Mesh) -> Mesh:
+	var whole: ArrayMesh = ArrayMesh.new()
+	var has_level: bool = false
+
+	for surface in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var material: Material = mesh.surface_get_material(surface)
+		var lods: Dictionary = _lods_of(mesh, surface)
+
+		if _is_tree_crown(material, arrays):
+			lods = _add_light_level(arrays)
+			has_level = true
+
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		whole.surface_set_material(surface, material)
+
+	return whole if has_level else mesh
+
+
+static func _is_tree_crown(material: Material, arrays: Array) -> bool:
+	return (
+		_is_cut_by_alpha(material)
+		and WildsLeafOutlines.CARD_BY_TEXTURE.has(_texture_of(material))
+		and _bounds_of(arrays[Mesh.ARRAY_VERTEX]).size.y >= LEAST_CROWN
+	)
+
+
+static func _is_cut_by_alpha(material: Material) -> bool:
+	if not WildsFoliage.is_foliage_material(material):
+		return false
+
+	return (material as ShaderMaterial).get_shader_parameter(&"use_alpha_scissor")
+
+
+## Põe em arrays, depois dos cantos da copa inteira, os dos cartões crescidos; devolve os níveis de
+## detalhe.
+static func _add_light_level(arrays: Array) -> Dictionary:
+	var light: Array = arrays.duplicate()
+	var corner_count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	@warning_ignore("integer_division")
+	var card_count: int = arrays[Mesh.ARRAY_INDEX].size() / CARD_INDICES
+	var card_side: float = sqrt(_area_of(arrays) / card_count)
+	var indices: PackedInt32Array
+
+	light[Mesh.ARRAY_VERTEX] = arrays[Mesh.ARRAY_VERTEX].duplicate()
+	_thin_cards(light, LIGHT_KEEP_ONE_IN, LIGHT_GROWTH)
+	indices = light[Mesh.ARRAY_INDEX]
+
+	for index in indices.size():
+		indices[index] += corner_count
+
+	for content in Mesh.ARRAY_INDEX:
+		if arrays[content] != null:
+			arrays[content] = arrays[content] + light[content]
+
+	return {card_side * LIGHT_ERROR: indices}
 
 
 static func _thinned(mesh: Mesh, use: Use) -> Mesh:
@@ -87,6 +159,8 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 		if use == Use.SHADOW and keep_one_in > 1 and _outlines_of(material).size() > 0:
 			lods = _cut_leaves(arrays, _outlines_of(material))
 			material = _solid(material)
+		elif keep_one_in > 1 and WildsLeafOutlines.CARD_BY_TEXTURE.has(_texture_of(material)):
+			_square_cards(arrays, WildsLeafOutlines.CARD_BY_TEXTURE[_texture_of(material)])
 
 		thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 		thin.surface_set_material(surface, material)
@@ -124,10 +198,7 @@ static func _decode_indices(bytes: PackedByteArray, index_bytes: int) -> PackedI
 
 ## De quantos em quantos cartões a superfície fica com um (1 = não é copa de cartões ou já é rala).
 static func _keep_one_in(material: Material, arrays: Array, layers: float) -> int:
-	if not WildsFoliage.is_foliage_material(material):
-		return 1
-
-	if not (material as ShaderMaterial).get_shader_parameter(&"use_alpha_scissor"):
+	if not _is_cut_by_alpha(material):
 		return 1
 
 	return maxi(floori(_layers_of(arrays) / layers), 1)
@@ -135,15 +206,25 @@ static func _keep_one_in(material: Material, arrays: Array, layers: float) -> in
 
 ## Quantos cartões um raio atravessa, em média, ao cruzar a copa.
 static func _layers_of(arrays: Array) -> float:
-	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var size: Vector3 = _bounds_of(arrays[Mesh.ARRAY_VERTEX]).size
+	var crown_area: float = PI / 4.0 * (size.x * size.y + size.y * size.z + size.z * size.x) / 3.0
+
+	return _area_of(arrays) * FACING_SHARE / crown_area
+
+
+static func _bounds_of(positions: PackedVector3Array) -> AABB:
 	var bounds: AABB = AABB(positions[0], Vector3.ZERO)
-	var area: float = 0.0
-	var size: Vector3
-	var crown_area: float
 
 	for position in positions:
 		bounds = bounds.expand(position)
+
+	return bounds
+
+
+static func _area_of(arrays: Array) -> float:
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var area: float = 0.0
 
 	for first in range(0, indices.size(), 3):
 		var corner: Vector3 = positions[indices[first]]
@@ -151,10 +232,7 @@ static func _layers_of(arrays: Array) -> float:
 
 		area += side.cross(positions[indices[first + 2]] - corner).length() / 2.0
 
-	size = bounds.size
-	crown_area = PI / 4.0 * (size.x * size.y + size.y * size.z + size.z * size.x) / 3.0
-
-	return area * FACING_SHARE / crown_area
+	return area
 
 
 static func _thin_cards(arrays: Array, keep_one_in: int, growth: float) -> void:
@@ -188,11 +266,90 @@ static func _grow_card(
 		positions[index] = center + (corners[index] - center) * growth
 
 
+## Troca os cartões de seis cantos de arrays pelos de quatro em que cabe o mesmo desenho (card, em
+## UV). De longe um cartão tem poucos pontos na tela, e quatro triângulos para pintá-los custam mais
+## que a beira vazia que ele ganha.
+static func _square_cards(arrays: Array, card: PackedVector2Array) -> void:
+	var planes: Array[Array] = _card_planes(arrays)
+	var old: Array = arrays.duplicate()
+	var sources: Array[Vector3i] = []
+	var shares: PackedVector3Array = PackedVector3Array()
+	var triangles: PackedInt32Array = PackedInt32Array()
+	var spin: float = (card[1] - card[0]).cross(card[2] - card[1])
+
+	for index in planes.size() * FAR_CARD_CORNERS:
+		@warning_ignore("integer_division")
+		var number: int = index / FAR_CARD_CORNERS
+		var first: int = number * CARD_INDICES
+		var on_card: Transform2D = planes[number][0]
+		var corner: int = index % FAR_CARD_CORNERS
+		# O cartão que dá a volta ao contrário na textura: senão a frente dele viraria para trás.
+		var is_mirrored: bool = _spin_of(old, first) * spin < 0.0
+		var place: Vector2 = (
+			on_card * card[FAR_CARD_CORNERS - 1 - corner if is_mirrored else corner]
+		)
+
+		shares.append(Vector3(1.0 - place.x - place.y, place.x, place.y))
+		sources.append(
+			Vector3i(
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[0]],
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[1]],
+				old[Mesh.ARRAY_INDEX][first + CARD_CORNERS[2]]
+			)
+		)
+
+	for index in planes.size() * FAR_CARD_TRIANGLES.size():
+		@warning_ignore("integer_division")
+		var number: int = index / FAR_CARD_TRIANGLES.size()
+		var corner: int = FAR_CARD_TRIANGLES[index % FAR_CARD_TRIANGLES.size()]
+
+		triangles.append(number * FAR_CARD_CORNERS + corner)
+
+	arrays.fill(null)
+	arrays[Mesh.ARRAY_INDEX] = triangles
+
+	for content in CORNER_ARRAYS:
+		if old[content] != null:
+			arrays[content] = _blended(old[content], sources, shares)
+
+
+## Para que lado (o sinal) o triângulo que começa no índice first dá a volta na textura.
+static func _spin_of(arrays: Array, first: int) -> float:
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX].slice(first, first + 3)
+	var painted: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var side: Vector2 = painted[corners[1]] - painted[corners[0]]
+
+	return side.cross(painted[corners[2]] - painted[corners[0]])
+
+
+## Cada valor é a soma de três dos de values (sources), cada um com a parte dele (shares).
+static func _blended(
+	values: Variant, sources: Array[Vector3i], shares: PackedVector3Array
+) -> Variant:
+	var blended: Variant = values.duplicate()
+
+	blended.resize(shares.size())
+
+	for index in shares.size():
+		var from: Vector3i = sources[index]
+		var share: Vector3 = shares[index]
+
+		blended[index] = (
+			values[from.x] * share.x + values[from.y] * share.y + values[from.z] * share.z
+		)
+
+	return blended
+
+
 ## Contornos das folhas pintadas na textura de material (vazio se ninguém os mediu).
 static func _outlines_of(material: ShaderMaterial) -> Dictionary:
+	return WildsLeafOutlines.BY_TEXTURE.get(_texture_of(material), {})
+
+
+static func _texture_of(material: ShaderMaterial) -> String:
 	var leaves: Texture2D = material.get_shader_parameter(&"albedo_texture")
 
-	return WildsLeafOutlines.BY_TEXTURE.get(leaves.resource_path, {}) if leaves != null else {}
+	return leaves.resource_path if leaves != null else ""
 
 
 static func _solid(material: ShaderMaterial) -> ShaderMaterial:

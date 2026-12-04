@@ -60,17 +60,23 @@ func clear() -> void:
 	set_process(false)
 
 
-## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
-## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
-func throw_tree(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) -> void:
-	var is_burning: bool = hit.burns(placed.origin)
-	var mesh: Mesh = WildsFloraBreaker.bark(kind) if is_burning else WildsFloraBreaker.whole(kind)
-	var piece: BreakablePiece = throw(mesh, placed, kind, hit)
+## A árvore quebrada voa e tomba, a pedra em cacos todos do mesmo tamanho (um casco só serve a
+## todos); no fogo da magia a copa queima na hora e só o tronco preto e em chamas voa (copa verde
+## inteira no fundo da cratera parecia árvore que sobreviveu).
+func throw_plant(plant: WildsThrownPlant, hit: WildsFloraHit) -> void:
+	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_with(plant.hull_points)
+	var pieces: Array[BreakablePiece] = []
 
-	if is_burning:
-		piece.scorch(1.0)
+	for index in plant.spots.size():
+		pieces.append(
+			throw(plant.mesh, plant.spots[index], plant.kind, hit, hull, plant.velocities[index])
+		)
 
-	keep_burning(piece, placed, kind, hit)
+	if plant.is_burning_tree:
+		pieces[0].scorch(1.0)
+		keep_burning(pieces[0], plant.placed, plant.kind, hit)
+
+	drop_fruit(plant.placed, plant.kind, hit)
 
 
 ## No corte o topo da moita voa (o resto fica amassado): o modelo achatado, na altura do corte.
@@ -103,16 +109,13 @@ func throw(
 	placed: Transform3D,
 	kind: WildsFlora.Kind,
 	hit: WildsFloraHit,
-	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed)
+	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed),
+	velocity: Vector3 = velocity_of(mesh, placed, kind, hit)
 ) -> BreakablePiece:
 	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
 		WildsFloraBreaker.sort_of(kind)
 	]
 	var piece: BreakablePiece = _make_piece(mesh, placed, substance, hull)
-	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
-	var velocity: Vector3 = hit.fling_velocity(
-		center, hit.energy_on(placed, height_of(kind, placed))
-	)
 
 	piece.break_free()
 	piece.linear_velocity = velocity
@@ -125,6 +128,16 @@ func throw(
 		piece.scorch(THROWN_SCORCH)
 
 	return piece
+
+
+## Com que velocidade o golpe joga a peça de malha mesh em placed (do mundo, com a escala).
+static func velocity_of(
+	mesh: Mesh, placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit
+) -> Vector3:
+	var body: Transform3D = Transform3D(placed.basis.orthonormalized(), placed.origin)
+	var center: Vector3 = body * WildsFloraBreaker.scaled_bounds(mesh, placed).get_center()
+
+	return hit.fling_velocity(center, hit.energy_on(placed, height_of(kind, placed)))
 
 
 ## Árvore no fogo da magia (de pé, queimada, ou voando e caída) segue em chamas por um tempo,

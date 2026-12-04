@@ -46,7 +46,7 @@ const float BLAST_BEND_MOST = 3.0;
 
 varying float canopy_height_share;
 varying float crown_edge_share;
-varying float tree_variation;
+varying flat float tree_variation;
 
 
 float hash_2d(vec2 point) {
@@ -74,11 +74,15 @@ void vertex() {
 		+ vec2(-wind_axis.y, wind_axis.x) * sin(flutter_phase) * 0.28;
 	vec3 sway_offset = vec3(sway_world.x, sin(flutter_phase) * 0.18, sway_world.y)
 		* wind_strength * sway_weight;
-	vec2 blast = blast_push(root_world.xz) * min(span * length(placed[1].xyz) * BLAST_BEND, BLAST_BEND_MOST);
 
-	// As folhas tremem enquanto o vento empurra.
-	blast *= 1.0 + 0.25 * sin(flutter_phase * 3.0 + TIME * 14.0);
-	sway_offset += vec3(blast.x, -0.3 * length(blast), blast.y) * smoothstep(0.0, 1.0, height_share);
+	if (blast_wind.w > 0.0) {
+		vec2 blast = blast_push(root_world.xz) * min(span * length(placed[1].xyz) * BLAST_BEND, BLAST_BEND_MOST);
+
+		// As folhas tremem enquanto o vento empurra.
+		blast *= 1.0 + 0.25 * sin(flutter_phase * 3.0 + TIME * 14.0);
+		sway_offset += vec3(blast.x, -0.3 * length(blast), blast.y) * smoothstep(0.0, 1.0, height_share);
+	}
+
 	// Aplica o vento no espaço local da instância (mantendo compatibilidade com rotação do MultiMesh).
 	mat3 inv_basis = mat3(
 		normalize(placed[0].xyz),

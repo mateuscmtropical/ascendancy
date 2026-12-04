@@ -138,7 +138,7 @@ func start_swept(swept: WildsSweptGroup, hit: WildsFloraHit) -> void:
 	swept.time_falls(_clock - _seconds_since(hit))
 	first = swept.falls.keys()[0]
 	_wait_for(swept.content, swept.last_landing())
-	_play_fall_at(swept.falls[first].z, swept.spot_of(first))
+	_play_fall_at(swept.falls[first].z, swept.placed_of(first).origin)
 
 
 ## Esquece as quedas (o mundo foi restaurado: o pedaço já redesenha as plantas dele).

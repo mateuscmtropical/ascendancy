@@ -13,8 +13,28 @@ const CARD_PLANTS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.APPLE_TREE,
 	WildsFlora.Kind.OLD_TREE_WIDE,
 ]
+const TREES_WITH_LIGHT_LEVEL: Array[WildsFlora.Kind] = [
+	TREE,
+	WildsFlora.Kind.BROADLEAF_TALL,
+	WildsFlora.Kind.BROADLEAF_SLIM,
+	WildsFlora.Kind.BROADLEAF_FULL,
+	WildsFlora.Kind.BROADLEAF_WIDE,
+	WildsFlora.Kind.APPLE_TREE,
+	WildsFlora.Kind.ORANGE_TREE,
+	WildsFlora.Kind.OLD_TREE_WIDE,
+	WildsFlora.Kind.OLD_TREE_TALL,
+]
+## Até estes metros da câmera a copa tem todos os cartões.
+const WHOLE_CROWN_REACH: float = 28.0
 ## Parte da textura que o maior cartão aparado cobre.
 const LARGEST_CARD: float = 0.65
+## Corte de alfa de cada textura de cartão (WildsFoliage.STYLE_CONFIG); dela o teste olha um ponto a
+## cada TEXEL_STEP.
+const CUT_BY_TEXTURE: Dictionary[String, float] = {
+	"res://art/nature/Leaves_NormalTree_C.png": 0.2,
+	"res://art/town/trees/textures/T_LeafCluster.png": 0.5,
+}
+const TEXEL_STEP: int = 3
 ## Parte do cartão aparado que as folhas da árvore comum pintam.
 const PAINTED_SHARE: float = 0.38
 
@@ -82,9 +102,61 @@ func test_a_crown_gets_thinner_with_the_distance() -> void:
 	var middle: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(2))
 	var far: Mesh = WildsThinCrown.of(tree, WildsThinCrown.use_at(3))
 
-	assert_eq(WildsThinCrown.of(tree, WildsThinCrown.use_at(1)), tree, "whole around the player")
+	assert_eq(
+		_index_count(WildsThinCrown.of(tree, WildsThinCrown.use_at(1)), LEAF_SURFACE),
+		_index_count(tree, LEAF_SURFACE),
+		"whole around the player"
+	)
 	assert_lt(_index_count(middle, LEAF_SURFACE), _index_count(tree, LEAF_SURFACE))
 	assert_lt(_index_count(far, LEAF_SURFACE), _index_count(middle, LEAF_SURFACE))
+
+	for thin: Mesh in [middle, far]:
+		var corners: int = thin.surface_get_arrays(LEAF_SURFACE)[Mesh.ARRAY_VERTEX].size()
+
+		assert_eq(corners * 6, _index_count(thin, LEAF_SURFACE) * 4, "cartões de quatro cantos")
+
+
+## Entre o jogador e os anéis de copa rala iam todas as camadas: as árvores mais caras da mata.
+func test_a_whole_crown_has_a_level_with_half_the_cards_for_the_way_out() -> void:
+	for kind in TREES_WITH_LIGHT_LEVEL:
+		var crown: Vector2i = _card_surface_of(kind)
+		var mesh: Mesh = WildsChunkContent.meshes_of(kind)[crown.x]
+		var whole: Mesh = WildsThinCrown.of(mesh, WildsThinCrown.Use.WHOLE)
+		var levels: Dictionary = WildsThinCrown._lods_of(whole, crown.y)
+		@warning_ignore("integer_division")
+		var cards: int = _index_count(mesh, crown.y) / WildsThinCrown.CARD_INDICES
+		var label: String = WildsFlora.Kind.find_key(kind)
+
+		assert_eq(_index_count(whole, crown.y), _index_count(mesh, crown.y), label)
+		assert_eq(levels.size(), 1, label)
+		assert_eq(
+			levels.values()[0].size(), ceili(cards / 2.0) * WildsThinCrown.CARD_INDICES, label
+		)
+		assert_gt(_distance_of_level(levels.keys()[0]), WHOLE_CROWN_REACH, label)
+
+
+func test_a_bush_never_loses_cards_around_the_player() -> void:
+	for kind: WildsFlora.Kind in [WildsFlora.Kind.BUSH, WildsFlora.Kind.FLOWER_BUSH]:
+		var mesh: Mesh = WildsChunkContent.meshes_of(kind)[0]
+
+		assert_eq(WildsThinCrown.of(mesh, WildsThinCrown.Use.WHOLE), mesh)
+
+
+## De longe quatro triângulos por cartão davam poucos pontos a cada um: metade pinta o mesmo.
+func test_a_far_crown_has_the_same_cards_with_half_the_triangles() -> void:
+	for kind in CARD_PLANTS:
+		WildsChunkContent.meshes_of(kind).map(_check_far_cards.bind(WildsFlora.Kind.find_key(kind)))
+
+
+func test_the_far_card_holds_every_painted_point_and_stays_in_the_texture() -> void:
+	for path in CUT_BY_TEXTURE:
+		var card: PackedVector2Array = WildsLeafOutlines.CARD_BY_TEXTURE[path]
+		var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
+
+		for corner in card:
+			assert_true(Rect2(0.0, 0.0, 1.0, 1.0).has_point(corner), "fora, a textura se repete")
+
+		assert_eq(_count_cut_texels(image, CUT_BY_TEXTURE[path], card), 0, path)
 
 
 func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() -> void:
@@ -101,7 +173,7 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 	tree = content.groups_of(TREE)[0]
 	whole = tree.multimesh.mesh
 
-	far = WildsThinCrown.of(whole, WildsThinCrown.Use.FAR)
+	far = WildsThinCrown.of(WildsChunkContent.meshes_of(TREE)[0], WildsThinCrown.Use.FAR)
 	far = WildsPlantFade.worn_at(far, TREE, WildsThinCrown.Use.FAR)
 
 	content.set_crown(WildsThinCrown.Use.FAR)
@@ -168,6 +240,101 @@ func test_leaf_cards_are_cut_close_to_the_drawing() -> void:
 
 		assert_gt(shares.size(), 0)
 		assert_lt(shares.max(), LARGEST_CARD, WildsFlora.Kind.find_key(kind))
+
+
+## Peça do modelo e superfície dela em que estão os cartões de folha da espécie.
+func _card_surface_of(kind: WildsFlora.Kind) -> Vector2i:
+	var meshes: Array = WildsChunkContent.meshes_of(kind)
+
+	for piece in meshes.size():
+		var surface: int = range(meshes[piece].get_surface_count()).find_custom(
+			_is_card_surface.bind(meshes[piece])
+		)
+
+		if surface >= 0:
+			return Vector2i(piece, surface)
+
+	return Vector2i(-1, -1)
+
+
+func _is_card_surface(surface: int, mesh: Mesh) -> bool:
+	return WildsThinCrown._is_cut_by_alpha(mesh.surface_get_material(surface))
+
+
+## Metros da câmera em que o motor passa para o nível de erro error, em 1080p com 60 graus.
+func _distance_of_level(error: float) -> float:
+	var bias: float = WildsChunkContent.LOD_BIAS_BY_REACH[WildsChunkContent.Reach.TREE]
+
+	return error * bias * 1080.0 / (2.0 * tan(deg_to_rad(30.0)))
+
+
+func _check_far_cards(mesh: Mesh, label: String) -> void:
+	for surface in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(surface)
+		var hexagons: Array = mesh.surface_get_arrays(surface)
+		var squares: Array
+
+		if not _is_card_surface(surface, mesh):
+			continue
+
+		squares = hexagons.duplicate()
+		WildsThinCrown._square_cards(
+			squares, WildsLeafOutlines.CARD_BY_TEXTURE[WildsThinCrown._texture_of(material)]
+		)
+		assert_eq(
+			squares[Mesh.ARRAY_INDEX].size() * 2,
+			hexagons[Mesh.ARRAY_INDEX].size(),
+			"%s: metade" % label
+		)
+		assert_lt(
+			_worst_card_change(hexagons, squares),
+			0.02,
+			"%s: mesmo tamanho e lado da frente" % label
+		)
+
+
+## Maior diferença entre um cartão e o de quatro cantos dele: para onde olha e quanto mede a textura
+## inteira nele (m2), que é o tamanho em que as folhas saem pintadas.
+func _worst_card_change(hexagons: Array, squares: Array) -> float:
+	var worst: float = 0.0
+
+	@warning_ignore("integer_division")
+	for card in squares[Mesh.ARRAY_INDEX].size() / WildsThinCrown.FAR_CARD_TRIANGLES.size():
+		var before: Vector3 = _texture_size(hexagons, card * WildsThinCrown.CARD_INDICES + 3)
+		var after: Vector3 = _texture_size(squares, card * WildsThinCrown.FAR_CARD_TRIANGLES.size())
+
+		worst = maxf(worst, before.distance_to(after) / before.length())
+
+	return worst
+
+
+## Perpendicular ao triângulo que começa em first, do tamanho da textura inteira no plano dele.
+func _texture_size(arrays: Array, first: int) -> Vector3:
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX].slice(first, first + 3)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var side: Vector3 = positions[corners[1]] - positions[corners[0]]
+	var other: Vector3 = positions[corners[2]] - positions[corners[0]]
+	var painted: Vector2 = uvs[corners[1]] - uvs[corners[0]]
+
+	return side.cross(other) / absf(painted.cross(uvs[corners[2]] - uvs[corners[0]]))
+
+
+## Pontos pintados da textura que ficam fora do cartão.
+func _count_cut_texels(image: Image, cut: float, card: PackedVector2Array) -> int:
+	var columns: int = ceili(float(image.get_width()) / TEXEL_STEP)
+	var rows: int = ceili(float(image.get_height()) / TEXEL_STEP)
+	var missing: int = 0
+
+	for index in columns * rows:
+		@warning_ignore("integer_division")
+		var texel: Vector2i = Vector2i(index % columns, index / columns) * TEXEL_STEP
+		var spot: Vector2 = (Vector2(texel) + Vector2.ONE * 0.5) / Vector2(image.get_size())
+		var is_painted: bool = image.get_pixelv(texel).a > cut
+
+		missing += int(is_painted and not Geometry2D.is_point_in_polygon(spot, card))
+
+	return missing
 
 
 func _content_with(

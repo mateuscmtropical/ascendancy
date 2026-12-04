@@ -263,6 +263,7 @@ func test_a_reloaded_chunk_keeps_its_stumps_and_holes() -> void:
 	var fresh: WildsChunkView
 	var reloaded: Dictionary
 
+	assert_gt(plant["key"], WildsFlora.Kind.size() - 1, "de uma espécie repartida em grupos")
 	_strike(Impact.new(_spot(plant) + Vector3.LEFT * 2.0, Vector3.RIGHT, 4.0, 900.0))
 	fresh = WildsChunkView.build(WildsChunkBuilder.build(_streamer.terrain, coords))
 	_streamer.chunk_unloaded.emit(coords)

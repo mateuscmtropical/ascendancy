@@ -124,9 +124,18 @@ func last_landing() -> float:
 	return last
 
 
-## Pé (do mundo) da planta index antes do golpe.
-func spot_of(index: int) -> Vector3:
-	return _corner + WildsChunkContent.read_transform(before, index * FLOATS).origin
+## Onde (no mundo) a planta index estava antes do golpe.
+func placed_of(index: int) -> Transform3D:
+	var placed: Transform3D = WildsChunkContent.read_transform(before, index * FLOATS)
+
+	placed.origin += _corner
+
+	return placed
+
+
+## Um vento de antes já tinha deitado a árvore index?
+func was_lying(index: int) -> bool:
+	return _damage_before.get(Vector2i(key, index), -1) == WildsBreakables.Damage.FELLED
 
 
 ## O buffer que a placa recebe com as árvores caindo, desenhadas como transforms.
@@ -166,10 +175,16 @@ func _sort_plant(index: int, hit: WildsFloraHit, breaking: Dictionary[int, int])
 		or (is_low() and (hit.burns(placed.origin) or hit.beats(placed, _kind)))
 	):
 		_take(index, ring)
-	elif (
-		not is_low() and hit.touches(placed, _kind) and not _is_swept_away(index, placed, hit, ring)
-	):
+	elif not is_low() and _may_break(placed, hit) and not _is_swept_away(index, placed, hit, ring):
 		breaking[index] = ring
+
+
+## A pedra nunca sai do lugar: a que aguenta o golpe agora também aguenta na vez dela.
+func _may_break(placed: Transform3D, hit: WildsFloraHit) -> bool:
+	if _sort == WildsFloraBreaker.Sort.STONE:
+		return hit.beats(placed, _kind)
+
+	return hit.touches(placed, _kind)
 
 
 ## A moita e, depois do fogo, a árvore de uma explosão nunca viram peça solta: somem, deitam ou
@@ -177,7 +192,6 @@ func _sort_plant(index: int, hit: WildsFloraHit, breaking: Dictionary[int, int])
 func _is_swept_away(index: int, placed: Transform3D, hit: WildsFloraHit, ring: int) -> bool:
 	var damage: int = _damage_before.get(Vector2i(key, index), -1)
 	var is_shrub: bool = _sort == WildsFloraBreaker.Sort.SHRUB
-	var is_fallen_tree: bool = damage == WildsBreakables.Damage.FELLED
 	var is_tree_in_wind: bool = (
 		_sort == WildsFloraBreaker.Sort.TREE and hit.is_beyond_fire(placed.origin)
 	)
@@ -194,7 +208,7 @@ func _is_swept_away(index: int, placed: Transform3D, hit: WildsFloraHit, ring: i
 			WildsBreakables.Damage.FLAT,
 			WildsFloraBreaker.flattened(WildsChunkContent.read_transform(before, index * FLOATS))
 		)
-	elif is_tree_in_wind and not is_fallen_tree and hit.fells(placed.origin):
+	elif is_tree_in_wind and not was_lying(index) and hit.fells(placed.origin):
 		_fell(index, ring, placed, hit)
 
 	return true
