@@ -22,15 +22,15 @@ func before_each() -> void:
 	_context = add_child_autoqfree(Node3D.new())
 
 
-## Os brancos entram aos poucos (uns por quadro), não todos no quadro da carga.
+## Os brancos entram aos poucos (no máximo BLANKS_PER_FRAME por quadro), não todos no da carga.
 func test_the_charge_brings_the_blanks_in_a_few_per_frame() -> void:
 	var debris: WildsFloraDebris = _breakables.get_node("Debris")
 
 	debris.prepare_blanks(WildsFloraDebris.MAX_BLANKS)
 	assert_eq(debris.blank_count(), 0, "nada entra no quadro do pedido")
 
-	await wait_process_frames(2)
-	assert_between(debris.blank_count(), 1, WildsFloraDebris.BLANKS_PER_FRAME * 2)
+	debris._process(0.0)
+	assert_eq(debris.blank_count(), WildsFloraDebris.BLANKS_PER_FRAME, "um quadro traz poucos")
 
 	await wait_process_frames(WildsFloraDebris.MAX_BLANKS / WildsFloraDebris.BLANKS_PER_FRAME + 2)
 	assert_eq(debris.blank_count(), WildsFloraDebris.MAX_BLANKS)
