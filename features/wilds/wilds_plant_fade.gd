@@ -9,7 +9,8 @@ extends RefCounted
 ## Anéis em que o pedaço pode estar onde a planta some; nos mais próximos, o canto mais longe dele
 ## ainda fica antes disso.
 const USES_BY_REACH: Dictionary[WildsChunkContent.Reach, Array] = {
-	WildsChunkContent.Reach.GROUND: [],
+	WildsChunkContent.Reach.GROUND:
+	[WildsThinCrown.Use.WHOLE, WildsThinCrown.Use.MIDDLE, WildsThinCrown.Use.FAR],
 	WildsChunkContent.Reach.SHRUB: [WildsThinCrown.Use.MIDDLE, WildsThinCrown.Use.FAR],
 	WildsChunkContent.Reach.TREE: [WildsThinCrown.Use.FAR],
 }
@@ -36,18 +37,6 @@ static func group_end_of(kind: WildsFlora.Kind) -> float:
 ## O mesmo para plantas que somem em window, num grupo de cell metros de lado.
 static func end_in_cell(window: Vector2, cell: float) -> float:
 	return window.y + (Vector2.ONE * cell / 2.0).length()
-
-
-## Até onde o motor desenha o grupo. O chão miúdo ainda some pelo motor.
-static func set_range(group: GeometryInstance3D, kind: WildsFlora.Kind) -> void:
-	var reach: WildsChunkContent.Reach = WildsChunkContent.reach_of(kind)
-
-	group.visibility_range_end = group_end_of(kind)
-
-	if reach == WildsChunkContent.Reach.GROUND:
-		group.visibility_range_end = WildsChunkContent.RANGE_BY_REACH[reach]
-		group.visibility_range_end_margin = WildsChunkContent.FADE_MARGIN_BY_REACH[reach]
-		group.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 ## A malha da planta no anel use. Quem ainda faz sombra (casts_shadow) fica com a de sempre no anel

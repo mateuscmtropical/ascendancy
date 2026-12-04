@@ -344,9 +344,7 @@ func _is_visible_caster(instance: MultiMeshInstance3D) -> bool:
 
 
 func _is_tall(instance: MultiMeshInstance3D) -> bool:
-	var ground_reach: float = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.GROUND]
-
-	return instance.visibility_range_end > ground_reach
+	return instance.visibility_range_end > WildsPlantFade.group_end_of(WildsFlora.Kind.FLOWER_TALL)
 
 
 ## A marca de cada fruta tem de ser igual às plantas da espécie que a dá, sem sobra.

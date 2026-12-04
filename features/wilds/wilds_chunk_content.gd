@@ -492,7 +492,7 @@ func _add_multimesh(
 		if CASTS_SHADOW_BY_REACH[reach]
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	)
-	WildsPlantFade.set_range(instance, kind)
+	instance.visibility_range_end = WildsPlantFade.group_end_of(kind)
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	add_child(instance)
 

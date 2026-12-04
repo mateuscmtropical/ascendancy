@@ -18,8 +18,9 @@ func test_every_material_of_a_plant_fades_wherever_it_can_be_that_far() -> void:
 
 
 func test_a_group_is_drawn_until_its_nearest_plant_is_gone() -> void:
-	for kind: WildsFlora.Kind in _tall_kinds():
-		var corner: float = (Vector2.ONE * WildsChunk.SIZE / 2.0).length()
+	for kind: WildsFlora.Kind in WildsFlora.Kind.values():
+		var cell: float = WildsChunk.SIZE / WildsFlora.rules()[kind].cells
+		var corner: float = (Vector2.ONE * cell / 2.0).length()
 		var content: WildsChunkContent = _content_with(kind)
 
 		for group: MultiMeshInstance3D in content.groups_of(kind):
@@ -56,6 +57,26 @@ func test_a_rock_fades_only_after_its_shadow_is_gone() -> void:
 	assert_eq(group.multimesh.mesh, whole)
 
 
+## O detalhe miúdo de perto usa as mesmas malhas, com a faixa dele.
+func test_the_near_clutter_fades_by_its_own_window() -> void:
+	var clutter: WildsNearClutter = autofree(WildsNearClutter.new())
+	var plants: PackedFloat32Array = PackedFloat32Array()
+	var tile: Node3D
+
+	WildsFlora.append_transform(plants, Vector3.ONE, 0.0, Vector3.ONE)
+	tile = autofree(clutter._tile_node(Vector2.ZERO, {WildsClutter.Prop.FLOWER_SMALL: plants}))
+
+	for group: MultiMeshInstance3D in tile.get_children():
+		var material: BaseMaterial3D = group.multimesh.mesh.surface_get_material(0)
+
+		assert_eq(material.distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER)
+		assert_eq(material.distance_fade_min_distance, WildsClutter.FADE_WINDOW.y)
+		assert_gt(group.visibility_range_end, WildsClutter.FADE_WINDOW.y)
+		assert_eq(
+			group.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		)
+
+
 func test_a_falling_tree_fades_like_the_standing_one() -> void:
 	var window: Vector2 = WildsPlantFade.window_of(TREE)
 	var mesh: Mesh = WildsPlantFade.mesh_of(WildsChunkContent.meshes_of(TREE)[0], window)
@@ -74,9 +95,6 @@ func _check_kind(kind: WildsFlora.Kind, use: WildsThinCrown.Use) -> void:
 	var window: Vector2 = WildsPlantFade.window_of(kind)
 	var farthest: float = (Vector2.ONE * WildsChunk.SIZE * (RINGS_BY_USE[use] + 1)).length()
 	var label: String = "%s %s" % [WildsFlora.Kind.find_key(kind), use]
-
-	if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
-		return
 
 	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
 		var worn: Mesh = WildsPlantFade.worn_at(mesh, kind, use)
@@ -111,13 +129,6 @@ func _fades(material: Material, kind: WildsFlora.Kind) -> bool:
 func _declares_fade(shader: Shader) -> bool:
 	return shader.get_shader_uniform_list().any(
 		func(uniform: Dictionary) -> bool: return uniform["name"] == "fade_start"
-	)
-
-
-func _tall_kinds() -> Array:
-	return WildsFlora.Kind.values().filter(
-		func(kind: WildsFlora.Kind) -> bool:
-			return WildsChunkContent.reach_of(kind) != WildsChunkContent.Reach.GROUND
 	)
 
 
