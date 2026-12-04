@@ -80,6 +80,23 @@ func test_the_blades_read_the_ground_of_their_chunk() -> void:
 	)
 
 
+## O material do pedaço é montado à mão (duplicate() segurava o quadro): nada do comum pode faltar.
+func test_every_chunk_has_all_that_the_shared_material_has() -> void:
+	var grass: WildsFarGrass = autofree(WildsFarGrass.build(_chunk))
+	var material: ShaderMaterial = (grass.get_child(0) as MultiMeshInstance3D).material_override
+	var shared: int = 0
+
+	for uniform: Dictionary in WildsFarGrass.MATERIAL.shader.get_shader_uniform_list():
+		var value: Variant = WildsFarGrass.MATERIAL.get_shader_parameter(uniform.name)
+
+		if value != null:
+			shared += 1
+			assert_eq(material.get_shader_parameter(uniform.name), value, uniform.name)
+
+	assert_eq(material.shader, WildsFarGrass.MATERIAL.shader)
+	assert_gt(shared, 0)
+
+
 func test_a_flower_field_is_the_same_near_and_far() -> void:
 	var fields: WildsFlowerFields = WildsFlowerFields.new(SEED)
 	var area: Rect2 = _chunk.area()

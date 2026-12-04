@@ -32,6 +32,8 @@ var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
 var _crown_jobs: FrameJobs = FrameJobs.new()
+## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
+var _drop_jobs: FrameJobs = FrameJobs.new()
 var _focus_coords: Vector2i = Vector2i.MAX
 var _building_coords: Vector2i
 var _task: int = -1
@@ -58,6 +60,7 @@ func _process(_delta: float) -> void:
 
 	_resolidify_one()
 	_crown_jobs.run(CROWN_BUDGET_USEC)
+	_drop_jobs.run(0)
 	_collect_built_chunk()
 	_start_next_build()
 
@@ -219,7 +222,7 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 	var rings: int = maxi(away.x, away.y)
 
 	if rings > view_radius + unload_margin:
-		_views[coords].queue_free()
+		_drop_jobs.push(_views[coords].queue_free)
 		_views.erase(coords)
 		chunk_unloaded.emit(coords)
 

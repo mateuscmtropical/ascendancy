@@ -10,6 +10,8 @@ extends Node3D
 enum Band { MIDDLE, HORIZON }
 
 const MATERIAL: ShaderMaterial = preload("res://art/materials/far_grass.tres")
+## O que o material de cada pedaço tem igual ao de todos; o resto é do pedaço ou o padrão do shader.
+const SHARED_PARAMETERS: Array[StringName] = [&"detail_noise", &"built_rects", &"built_rect_count"]
 ## Lado do canteiro repetido pelo pedaço (cada repetição gira um quarto de volta ao acaso).
 const PATCH_SIZE: float = 16.0
 const PATCHES_PER_SIDE: int = int(WildsChunk.SIZE / PATCH_SIZE)
@@ -31,7 +33,7 @@ const FIELD_SAMPLES: int = 17
 static var _fields: WildsFlowerFields = WildsFlowerFields.new(0)
 static var _patch_by_band: Dictionary[Band, ArrayMesh] = {}
 
-var _material: ShaderMaterial = MATERIAL.duplicate()
+var _material: ShaderMaterial = _own_material()
 
 
 static func build(chunk: WildsChunk) -> WildsFarGrass:
@@ -94,6 +96,19 @@ func lay_on_ground(area: Rect2, ground: BlastGround) -> void:
 		_material.set_shader_parameter(
 			parameter, ground.surface_material.get_shader_parameter(parameter)
 		)
+
+
+## MATERIAL.duplicate() pergunta os parâmetros do shader à thread de desenho e espera por ela: cada
+## pedaço novo segurava o jogo por um quadro inteiro.
+static func _own_material() -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+
+	material.shader = MATERIAL.shader
+
+	for parameter in SHARED_PARAMETERS:
+		material.set_shader_parameter(parameter, MATERIAL.get_shader_parameter(parameter))
+
+	return material
 
 
 ## Vermelho = tipo de campo (WildsFlowerFields.FieldKind), verde = que parte dos tufos tem flor.
