@@ -350,6 +350,7 @@ func _plant(
 
 	if rule.trunk_radius > 0.0:
 		_chunk.obstacles.append(Vector3(place.x, rule.trunk_radius * place.y, place.z))
+		_chunk.obstacle_feet.append(spot)
 
 	if rule.fruit >= 0:
 		append_transform(buffers[1], foot, turn, size)

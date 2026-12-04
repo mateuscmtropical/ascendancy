@@ -199,6 +199,30 @@ func test_what_broke_after_the_forecast_stays_broken() -> void:
 	assert_true(_gone_plants().has_all(between.keys()), "nenhuma volta")
 
 
+## O raio que cai na carga tira troncos que a conta da explosão ainda via em pé.
+func test_every_plant_that_goes_takes_only_its_own_post() -> void:
+	var impact: Impact = _blast_at(Vector3(40.0, 0.0, 0.0))
+	var views: Array[WildsChunkView] = _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4))
+	var whole: int = _count_posts(views)
+	var after_bolt: int
+
+	_breakables.foresee_world_impact(impact, _spell)
+	_breakables.take_world_impact(_blast_at(Vector3(30.0, 0.0, 0.0)), null)
+	_breakables.flush_jobs()
+	after_bolt = _count_posts(views)
+	assert_lt(after_bolt, whole)
+
+	_breakables.take_world_impact(impact, _spell)
+	_breakables.flush_jobs()
+	assert_lt(_count_posts(views), after_bolt)
+	views.map(_check_posts)
+
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+	assert_eq(_count_posts(views), whole)
+	views.map(_check_posts)
+
+
 func test_the_charging_spell_warns_the_world_once_the_aim_rests() -> void:
 	var listener: Node = add_child_autoqfree(ForeseeListener.new())
 
@@ -287,6 +311,37 @@ func _make_stale(jobs: FrameJobs) -> void:
 	for job in jobs._jobs.slice(jobs._next):
 		if job.get_method() == &"_sweep_away":
 			(job.get_bound_arguments()[0] as WildsSweptGroup).before = PackedFloat32Array([0.0])
+
+
+func _count_posts(views: Array[WildsChunkView]) -> int:
+	return views.reduce(
+		func(sum: int, view: WildsChunkView) -> int: return sum + view.chunk.obstacles.size(), 0
+	)
+
+
+## Há um poste por árvore, pedra e toco em pé do pedaço, com o pé no dela, e o corpo só tem esses.
+func _check_posts(view: WildsChunkView) -> void:
+	var feet: PackedVector2Array = PackedVector2Array()
+	var standing: Dictionary[Vector2, bool] = {}
+
+	for obstacle in view.chunk.obstacles:
+		feet.append(Vector2(obstacle.x, obstacle.z))
+
+	for plant in WildsFloraIndex.new(view.chunk.flora, Vector3.ZERO).plants_near(
+		Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE)
+	):
+		var foot: Vector3 = view.content().base_transform(plant.x, plant.y).origin
+
+		standing[Vector2(foot.x, foot.z)] = true
+
+	for remnant: Node3D in view.content().remnants.get_children():
+		standing[Vector2(remnant.position.x, remnant.position.z)] = true
+
+	assert_eq(view.chunk.obstacle_feet, feet)
+	assert_true(standing.has_all(Array(feet)), "nenhum poste sem planta")
+
+	if view.content().is_solid():
+		assert_eq(view.content()._body.get_shape_owners().size(), feet.size())
 
 
 func _check_first_plant_is_near(key: int, view: WildsChunkView) -> void:

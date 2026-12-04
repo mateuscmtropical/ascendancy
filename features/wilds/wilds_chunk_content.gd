@@ -96,8 +96,6 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.FLOWER_BUSH: true,
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
-## Distância (m) em que o obstáculo é o da planta que quebrou.
-const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 ## Da planta que saiu.
 const NOTHING: Transform3D = Transform3D(
@@ -318,19 +316,19 @@ func is_falling() -> bool:
 	return not _falling.is_empty()
 
 
-## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
+## Tira o tronco ou a pedra em que se esbarra da planta com o pé em spot (x, z do pedaço).
 func remove_obstacle_at(spot: Vector2) -> void:
-	for index in _chunk.obstacles.size():
-		var obstacle: Vector3 = _chunk.obstacles[index]
+	var index: int = _chunk.obstacle_feet.find(spot)
 
-		if Vector2(obstacle.x, obstacle.z).distance_to(spot) < OBSTACLE_MATCH:
-			_removed_obstacles.append(obstacle)
-			_chunk.obstacles.remove_at(index)
+	if index < 0:
+		return
 
-			if _body:
-				_body.remove(index)
+	_removed_obstacles.append(_chunk.obstacles[index])
+	_chunk.obstacles.remove_at(index)
+	_chunk.obstacle_feet.remove_at(index)
 
-			return
+	if _body:
+		_body.remove(index)
 
 
 ## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela, desenhadas no
@@ -372,6 +370,7 @@ func restore() -> void:
 
 	for obstacle in _removed_obstacles:
 		_chunk.obstacles.append(obstacle)
+		_chunk.obstacle_feet.append(Vector2(obstacle.x, obstacle.z))
 
 		if _body:
 			_body.add(_chunk, obstacle)
