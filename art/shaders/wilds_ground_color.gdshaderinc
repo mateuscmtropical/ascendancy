@@ -25,6 +25,8 @@ uniform vec3 paving_color : source_color = vec3(0.83, 0.77, 0.66);
 uniform vec3 pebble_color : source_color = vec3(0.86, 0.82, 0.74);
 // Lajes da boca da vila até paving_until metros, desmanchando na terra.
 uniform float paving_until = 13.0;
+// A quantos metros da pista a estrada ainda muda o chão.
+const float ROAD_REACH = 3.0;
 // Meia distância entre os sulcos das rodas e onde começa o fio de capim entre eles (m).
 uniform float rut_offset = 0.85;
 uniform float strip_from = 40.0;
@@ -177,6 +179,11 @@ float mountain_crag(vec2 world_xz) {
 // Normal (mundo) das serras com o relevo pintado: a luz quebra em cristas e ravinas que a malha
 // grossa do horizonte não tem. share: mountain_detail_share.
 vec3 mountain_relief_normal(vec3 point, vec3 up, float share) {
+	// No chão manso o relevo pintado vale zero (steep): sem as três leituras dele.
+	if (up.y >= 0.95) {
+		return normalize(up);
+	}
+
 	float step_size = 14.0;
 	float here = mountain_crag(point.xz);
 	float east = mountain_crag(point.xz + vec2(step_size, 0.0));
@@ -296,9 +303,16 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	float bare_patch = smoothstep(0.68, 0.8, mid_mottle * (0.8 + 0.4 * fine)) * bare_patch_share;
 	float steepness = 1.0 - smoothstep(rock_slope_full, rock_slope_start, up.y + (fine - 0.5) * 0.1);
-	vec4 detail = texture(ground_detail, world_xz * detail_scale);
-	float turf = (detail.r - turf_mean) * turf_strength * (1.0 - smoothstep(30.0, 70.0, camera_distance));
+	float turf_fade = 1.0 - smoothstep(30.0, 70.0, camera_distance);
 	vec4 road = road_at(world_xz);
+	vec4 detail = vec4(turf_mean);
+
+	// Longe e fora de estrada a textura pintada não entra na conta: sem a leitura anisotrópica.
+	if (turf_fade > 0.0 || road.r < ROAD_REACH) {
+		detail = texture(ground_detail, world_xz * detail_scale);
+	}
+
+	float turf = (detail.r - turf_mean) * turf_strength * turf_fade;
 	vec3 biome_color = pow(ground_color.rgb, vec3(2.2));
 	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);
 	vec3 meadow = biome_color * variation;
@@ -320,16 +334,24 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 	}
 
 	vec3 ground = mix(meadow, bare_soil_color * (0.85 + 0.3 * fine), bare_patch * (1.0 - far_grass_fade * 0.4));
-	vec3 worn_meadow = mix(meadow, bare_soil_color * (0.9 + detail.g * 0.7), 0.3 + 0.3 * mid_mottle);
 	float grass_mask = smoothstep(0.0, 0.5, road.r) * (1.0 - ground_color.a) * (1.0 - steepness);
 
-	if (road.r < 3.0) {
+	if (road.r < ROAD_REACH) {
+		vec3 worn_meadow = mix(meadow, bare_soil_color * (0.9 + detail.g * 0.7), 0.3 + 0.3 * mid_mottle);
+
 		ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
 	}
 
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
 	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
 	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);
-	ground = apply_mountain_detail(ground, point, up, mountain_detail_share(camera_distance));
+
+	float mountain_share = mountain_detail_share(camera_distance);
+
+	// De perto as serras valem zero: sem as quatro leituras delas.
+	if (mountain_share > 0.0) {
+		ground = apply_mountain_detail(ground, point, up, mountain_share);
+	}
+
 	return apply_distant_haze(ground, point, camera_distance);
 }

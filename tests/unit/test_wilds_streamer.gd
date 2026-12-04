@@ -60,6 +60,31 @@ func test_chunks_left_behind_are_dropped() -> void:
 	assert_true(is_nan(_streamer.height_at(_spawn.x, _spawn.z)), "o pedaço antigo foi solto")
 
 
+## Soltar uma fileira inteira de pedaços, com dezenas de nós cada um, no quadro em que o jogador
+## cruza a divisa dava uma travada.
+func test_chunks_left_behind_leave_the_scene_one_per_frame() -> void:
+	var far: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z) + Vector2i.RIGHT * VIEW_RADIUS * 4
+	var left: Array[WildsChunkView]
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+	left = _streamer._views.values()
+	_streamer.set_process(false)
+	_streamer._plan_around(far)
+
+	assert_eq(_streamer.loaded_chunk_count(), 0, "ninguém mais conta com eles")
+	assert_false(left.any(_is_leaving), "esperam a vez")
+
+	_streamer._drop_jobs.run(0)
+	assert_eq(left.filter(_is_leaving).size(), 1)
+
+	_streamer._drop_jobs.flush()
+	assert_true(left.all(_is_leaving))
+
+
+func _is_leaving(view: WildsChunkView) -> bool:
+	return view.is_queued_for_deletion()
+
+
 ## Trocar as copas de dezenas de pedaços no quadro em que o jogador cruza a divisa dava uma travada.
 func test_crowns_follow_the_focus_a_few_chunks_per_frame() -> void:
 	var next: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z) + Vector2i.RIGHT * VIEW_RADIUS

@@ -259,6 +259,7 @@ func _start_next_build() -> void:
 ## Roda fora da thread principal: só toca no relevo e no pedaço novo.
 func _build_in_background(coords: Vector2i) -> void:
 	_built = WildsChunkBuilder.build(terrain, coords)
+	WildsFarGrass.prepare(_built)
 
 
 func _collect_built_chunk() -> void:

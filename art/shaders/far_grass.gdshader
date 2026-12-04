@@ -17,8 +17,10 @@ const float LEAST_WIDTH = 0.16;
 
 // Canto do pedaço no mundo (x e z). NODE_POSITION_WORLD não serve: no MultiMesh é o do canteiro.
 uniform vec2 chunk_corner;
-uniform sampler2D chunk_heights : repeat_disable, filter_linear;
-// Cor do chão por vértice (relva do bioma; alfa = quanto é areia de margem).
+// Por vértice do pedaço: altura, quanto ela sobe para o leste e para o sul e quanto o chão é areia de
+// margem (WildsFarGrass.prepare).
+uniform sampler2D chunk_relief : repeat_disable, filter_linear;
+// Cor do chão por vértice (relva do bioma).
 uniform sampler2D chunk_colors : repeat_disable, filter_linear;
 // Campos de flores: vermelho = WildsFlowerFields.FieldKind (papoula, centáurea, violeta, misto), verde =
 // que parte das lâminas é flor. As cores são as de grass_blades.gdshader.
@@ -51,17 +53,11 @@ vec2 sample_uv(vec2 in_chunk) {
 }
 
 
-float height_at(vec2 in_chunk) {
-	return textureLod(chunk_heights, sample_uv(in_chunk), 0.0).r;
-}
-
-
 // 1 no chão que aceita capim, 0 na vila, na estrada, na margem e na rocha das ladeiras.
-float growth_at(vec2 world_xz, vec2 in_chunk, float shore) {
-	float east = height_at(in_chunk + vec2(1.0, 0.0)) - height_at(in_chunk - vec2(1.0, 0.0));
-	float south = height_at(in_chunk + vec2(0.0, 1.0)) - height_at(in_chunk - vec2(0.0, 1.0));
-	float flatness = normalize(vec3(-east, 2.0 * CHUNK_SIZE / CHUNK_CELLS, -south)).y;
-	float growth = smoothstep(0.78, 0.84, flatness) * (1.0 - smoothstep(0.15, 0.3, shore));
+// relief: chunk_relief.
+float growth_at(vec2 world_xz, vec4 relief) {
+	float flatness = normalize(vec3(-relief.g, 2.0 * CHUNK_SIZE / CHUNK_CELLS, -relief.b)).y;
+	float growth = smoothstep(0.78, 0.84, flatness) * (1.0 - smoothstep(0.15, 0.3, relief.a));
 
 	growth *= smoothstep(0.2, 1.6, road_at(world_xz).r);
 
@@ -99,7 +95,9 @@ void vertex() {
 	vec3 foot = VERTEX;
 	vec2 in_chunk = (foot.xz - chunk_corner) / CHUNK_SIZE * CHUNK_CELLS;
 
-	foot.y = height_at(in_chunk);
+	vec4 relief = textureLod(chunk_relief, sample_uv(in_chunk), 0.0);
+
+	foot.y = relief.r;
 
 	float camera_distance = length(foot - CAMERA_POSITION_WORLD);
 	float shown = smoothstep(shown_from_to.x, shown_from_to.y, camera_distance)
@@ -112,12 +110,14 @@ void vertex() {
 	VERTEX = foot;
 
 	if (shown > 0.0) {
-		vec4 ground_color = textureLod(chunk_colors, sample_uv(in_chunk), 0.0);
+		shown *= growth_at(foot.xz, relief);
+	}
+
+	if (shown > 0.0) {
+		vec3 ground_color = textureLod(chunk_colors, sample_uv(in_chunk), 0.0).rgb;
 		vec2 in_crater = (foot.xz - crater_rect.xy) / crater_rect.z;
 		bool is_on_crater = has_crater && all(greaterThanEqual(in_crater, vec2(0.0)))
 				&& all(lessThanEqual(in_crater, vec2(1.0)));
-
-		shown *= growth_at(foot.xz, in_chunk, ground_color.a);
 
 		if (is_on_crater) {
 			float samples = float(textureSize(height_texture, 0).x);
@@ -144,7 +144,7 @@ void vertex() {
 		VERTEX = foot + vec3(lean.x, height * mix(rise, 0.65 + 0.35 * rise, flower.a), lean.y);
 		VERTEX.xz += aside * (UV.x - 0.5) * width;
 
-		vec3 biome_color = pow(ground_color.rgb, vec3(2.2));
+		vec3 biome_color = pow(ground_color, vec3(2.2));
 		vec3 biome_tint = clamp(biome_color / max(meadow_reference_color, vec3(0.01)), vec3(0.25), vec3(2.2));
 		vec3 tip_color = mix(grass_tip_color, grass_sun_tip_color, COLOR.g * 0.6);
 		vec3 near_color = mix(grass_root_color, tip_color, rise) * biome_tint;

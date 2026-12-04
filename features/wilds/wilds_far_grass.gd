@@ -38,27 +38,46 @@ var _material: ShaderMaterial = _own_material()
 
 static func build(chunk: WildsChunk) -> WildsFarGrass:
 	var grass: WildsFarGrass = WildsFarGrass.new()
-	var heights: Array = Array(chunk.heights)
-	var low: float = heights.min() - CULL_MARGIN
-	var high: float = heights.max() + CULL_MARGIN
-	var bounds: AABB = AABB(
-		Vector3(0.0, low, 0.0), Vector3(WildsChunk.SIZE, high - low, WildsChunk.SIZE)
-	)
+	var low: float
+	var high: float
+	var bounds: AABB
 
+	prepare(chunk)
+	low = chunk.height_range.x - CULL_MARGIN
+	high = chunk.height_range.y + CULL_MARGIN
+	bounds = AABB(Vector3(0.0, low, 0.0), Vector3(WildsChunk.SIZE, high - low, WildsChunk.SIZE))
 	grass.name = "FarGrass"
 	grass._material.set_shader_parameter(
-		&"chunk_heights", _sample_texture(chunk.heights.to_byte_array(), Image.FORMAT_RF)
+		&"chunk_relief", ImageTexture.create_from_image(chunk.grass_relief)
 	)
 	grass._material.set_shader_parameter(
-		&"chunk_colors", _sample_texture(chunk.colors.to_byte_array(), Image.FORMAT_RGBAF)
+		&"chunk_colors",
+		ImageTexture.create_from_image(
+			_sample_image(chunk.colors.to_byte_array(), Image.FORMAT_RGBAF)
+		)
 	)
 	grass._material.set_shader_parameter(&"chunk_corner", chunk.area().position)
-	grass._material.set_shader_parameter(&"flower_fields", _field_texture(chunk.area()))
+	grass._material.set_shader_parameter(
+		&"flower_fields", ImageTexture.create_from_image(chunk.grass_flowers)
+	)
 
 	for band: Band in SHOWN_FROM_TO:
 		grass.add_child(grass._band_node(band, bounds, hash(chunk.coords)))
 
 	return grass
+
+
+## As contas do capim de chunk, uma vez só. Pode rodar na thread que monta o pedaço.
+static func prepare(chunk: WildsChunk) -> void:
+	var heights: Array
+
+	if chunk.grass_relief != null:
+		return
+
+	heights = Array(chunk.heights)
+	chunk.height_range = Vector2(heights.min(), heights.max())
+	chunk.grass_flowers = _field_image(chunk.area())
+	chunk.grass_relief = _relief_image(chunk)
 
 
 ## Os pedaços montados daqui em diante têm as flores desta semente e nenhum capim no chão da vila.
@@ -112,7 +131,7 @@ static func _own_material() -> ShaderMaterial:
 
 
 ## Vermelho = tipo de campo (WildsFlowerFields.FieldKind), verde = que parte dos tufos tem flor.
-static func _field_texture(area: Rect2) -> ImageTexture:
+static func _field_image(area: Rect2) -> Image:
 	var bytes: PackedByteArray = PackedByteArray()
 	var spacing: float = area.size.x / (FIELD_SAMPLES - 1)
 
@@ -124,16 +143,39 @@ static func _field_texture(area: Rect2) -> ImageTexture:
 		bytes.append(_fields.field_kind_at(spot.x, spot.y))
 		bytes.append(roundi(_fields.patch_share_at(spot.x, spot.y) * 255.0))
 
-	return ImageTexture.create_from_image(
-		Image.create_from_data(FIELD_SAMPLES, FIELD_SAMPLES, false, Image.FORMAT_RG8, bytes)
-	)
+	return Image.create_from_data(FIELD_SAMPLES, FIELD_SAMPLES, false, Image.FORMAT_RG8, bytes)
 
 
-static func _sample_texture(bytes: PackedByteArray, format: Image.Format) -> ImageTexture:
+## Por vértice: altura, quanto ela sobe do vizinho do oeste ao do leste e do norte ao do sul (na
+## borda do pedaço, o próprio vértice faz de vizinho) e quanto o chão é areia de margem.
+static func _relief_image(chunk: WildsChunk) -> Image:
 	var side: int = WildsChunk.SAMPLES_PER_SIDE
-	var image: Image = Image.create_from_data(side, side, false, format, bytes)
+	var last: int = side - 1
+	var heights: PackedFloat32Array = chunk.heights
+	var relief: PackedFloat32Array = PackedFloat32Array()
 
-	return ImageTexture.create_from_image(image)
+	relief.resize(heights.size() * 4)
+
+	for vertex in heights.size():
+		var x: int = vertex % side
+		@warning_ignore("integer_division")
+		var z: int = vertex / side
+		var row: int = z * side
+
+		relief[vertex * 4] = heights[vertex]
+		relief[vertex * 4 + 1] = heights[row + mini(x + 1, last)] - heights[row + maxi(x - 1, 0)]
+		relief[vertex * 4 + 2] = (
+			heights[mini(z + 1, last) * side + x] - heights[maxi(z - 1, 0) * side + x]
+		)
+		relief[vertex * 4 + 3] = chunk.colors[vertex].a
+
+	return _sample_image(relief.to_byte_array(), Image.FORMAT_RGBAF)
+
+
+static func _sample_image(bytes: PackedByteArray, format: Image.Format) -> Image:
+	var side: int = WildsChunk.SAMPLES_PER_SIDE
+
+	return Image.create_from_data(side, side, false, format, bytes)
 
 
 func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:
