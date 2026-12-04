@@ -21,6 +21,10 @@ const BARK_NAME: String = "Bark"
 const WHOLE_RINGS: int = 1
 ## Cada cartão é um hexágono solto, em leque (tools_src/trim_leaf_cards.py): quatro triângulos.
 const CARD_INDICES: int = 12
+## Três cantos bem separados do hexágono, pela ordem em que o leque os guarda.
+const CARD_CORNERS: Array[int] = [0, 2, 8]
+## Na sombra as folhas são polígonos (WildsLeafOutlines): com este erro (m) entra o mais simples.
+const SIMPLE_LEAF_ERROR: float = 0.05
 ## Um cartão virado ao acaso cobre em média metade da própria área.
 const FACING_SHARE: float = 0.5
 ## Até tantos vértices a placa guarda o índice em 2 bytes.
@@ -79,6 +83,10 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 			has_thinned = true
 		else:
 			lods = _lods_of(mesh, surface)
+
+		if use == Use.SHADOW and keep_one_in > 1 and _outlines_of(material).size() > 0:
+			lods = _cut_leaves(arrays, _outlines_of(material))
+			material = _solid(material)
 
 		thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 		thin.surface_set_material(surface, material)
@@ -178,3 +186,113 @@ static func _grow_card(
 
 	for index in corners:
 		positions[index] = center + (corners[index] - center) * growth
+
+
+## Contornos das folhas pintadas na textura de material (vazio se ninguém os mediu).
+static func _outlines_of(material: ShaderMaterial) -> Dictionary:
+	var leaves: Texture2D = material.get_shader_parameter(&"albedo_texture")
+
+	return WildsLeafOutlines.BY_TEXTURE.get(leaves.resource_path, {}) if leaves != null else {}
+
+
+static func _solid(material: ShaderMaterial) -> ShaderMaterial:
+	var solid: ShaderMaterial = WildsFoliage.with_shader(material, WildsFoliage.SOLID_SHADER)
+
+	solid.set_shader_parameter(&"use_alpha_scissor", false)
+	solid.set_shader_parameter(&"use_albedo_texture", false)
+
+	return solid
+
+
+## Troca os cartões de arrays pelas folhas pintadas neles: opacas, a placa enche o mapa de sombra
+## sem ler a textura ponto por ponto. Devolve os níveis de detalhe.
+static func _cut_leaves(arrays: Array, outlines: Dictionary) -> Dictionary:
+	var cards: Array[Array] = _card_planes(arrays)
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var levels: Array[PackedInt32Array] = []
+
+	for corners: int in outlines:
+		levels.append(_leaf_indices(outlines[corners], corners, cards.size(), vertices.size()))
+		vertices.append_array(_painted_leaves(cards, outlines[corners]))
+
+	arrays.fill(null)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = levels[0]
+
+	return {SIMPLE_LEAF_ERROR: levels[1]}
+
+
+## De cada cartão, [da textura para dois lados dele, a origem, os dois lados].
+static func _card_planes(arrays: Array) -> Array[Array]:
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var painted: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var planes: Array[Array] = []
+
+	for first in range(0, indices.size(), CARD_INDICES):
+		var a: int = indices[first + CARD_CORNERS[0]]
+		var b: int = indices[first + CARD_CORNERS[1]]
+		var c: int = indices[first + CARD_CORNERS[2]]
+		var tile: Vector2 = ((painted[a] + painted[b] + painted[c]) / 3.0).floor()
+		var on_texture: Transform2D = Transform2D(
+			painted[b] - painted[a], painted[c] - painted[a], painted[a] - tile
+		)
+
+		(
+			planes
+			. append(
+				[
+					on_texture.affine_inverse(),
+					positions[a],
+					positions[b] - positions[a],
+					positions[c] - positions[a],
+				]
+			)
+		)
+
+	return planes
+
+
+## Os cantos das folhas de outline em cada cartão.
+static func _painted_leaves(cards: Array[Array], outline: PackedVector2Array) -> PackedVector3Array:
+	var vertices: PackedVector3Array = PackedVector3Array()
+
+	for index in cards.size() * outline.size():
+		@warning_ignore("integer_division")
+		var card: Array = cards[index / outline.size()]
+		var place: Vector2 = card[0] * outline[index % outline.size()]
+
+		vertices.append(card[1] + card[2] * place.x + card[3] * place.y)
+
+	return vertices
+
+
+## Os triângulos das folhas de outline (corners cantos cada), repetidos para count cartões cujos
+## vértices começam em start.
+static func _leaf_indices(
+	outline: PackedVector2Array, corners: int, count: int, start: int
+) -> PackedInt32Array:
+	var of_card: PackedInt32Array = PackedInt32Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+
+	for first in range(0, outline.size(), corners):
+		of_card.append_array(_triangles_of(outline.slice(first, first + corners), first))
+
+	indices.resize(of_card.size() * count)
+
+	for index in indices.size():
+		@warning_ignore("integer_division")
+		var card: int = index / of_card.size()
+
+		indices[index] = start + card * outline.size() + of_card[index % of_card.size()]
+
+	return indices
+
+
+static func _triangles_of(leaf: PackedVector2Array, first: int) -> PackedInt32Array:
+	var triangles: PackedInt32Array = Geometry2D.triangulate_polygon(leaf)
+
+	for index in triangles.size():
+		triangles[index] += first
+
+	return triangles
