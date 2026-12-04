@@ -283,8 +283,8 @@ static func _square_cards(arrays: Array, card: PackedVector2Array) -> void:
 		var first: int = number * CARD_INDICES
 		var on_card: Transform2D = planes[number][0]
 		var corner: int = index % FAR_CARD_CORNERS
-		# O cartão espelhado dá a volta ao contrário: senão a frente dele viraria para trás.
-		var is_mirrored: bool = on_card.determinant() * spin < 0.0
+		# O cartão que dá a volta ao contrário na textura: senão a frente dele viraria para trás.
+		var is_mirrored: bool = _spin_of(old, first) * spin < 0.0
 		var place: Vector2 = (
 			on_card * card[FAR_CARD_CORNERS - 1 - corner if is_mirrored else corner]
 		)
@@ -311,6 +311,15 @@ static func _square_cards(arrays: Array, card: PackedVector2Array) -> void:
 	for content in CORNER_ARRAYS:
 		if old[content] != null:
 			arrays[content] = _blended(old[content], sources, shares)
+
+
+## Para que lado (o sinal) o triângulo que começa no índice first dá a volta na textura.
+static func _spin_of(arrays: Array, first: int) -> float:
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX].slice(first, first + 3)
+	var painted: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var side: Vector2 = painted[corners[1]] - painted[corners[0]]
+
+	return side.cross(painted[corners[2]] - painted[corners[0]])
 
 
 ## Cada valor é a soma de três dos de values (sources), cada um com a parte dele (shares).

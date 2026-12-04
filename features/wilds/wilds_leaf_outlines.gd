@@ -121,7 +121,7 @@ const BY_TEXTURE: Dictionary[String, Dictionary] = {
 	},
 }
 ## O menor cartão de quatro cantos (UV) em que cabe tudo o que cada textura pinta.
-const CARD_BY_TEXTURE: Dictionary[String, PackedVector2Array] = {
+const CARD_BY_TEXTURE: Dictionary[String, Array] = {
 	"res://art/nature/Leaves_NormalTree_C.png":
 	[
 		Vector2(0.1381, 0.9460),

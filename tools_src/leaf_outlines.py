@@ -137,7 +137,7 @@ def written(measured):
         "## os cantos de todas (UV), folha por folha. Escrito por tools_src/leaf_outlines.py.\n\n"
         "const BY_TEXTURE: Dictionary[String, Dictionary] = {\n" + "".join(blocks) + "}\n"
         "## O menor cartão de quatro cantos (UV) em que cabe tudo o que cada textura pinta.\n"
-        "const CARD_BY_TEXTURE: Dictionary[String, PackedVector2Array] = {\n" + "".join(cards) + "}\n"
+        "const CARD_BY_TEXTURE: Dictionary[String, Array] = {\n" + "".join(cards) + "}\n"
     )
 
 
