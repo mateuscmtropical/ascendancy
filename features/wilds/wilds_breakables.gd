@@ -222,9 +222,26 @@ func _index_of(chunk: WildsChunk) -> WildsFloraIndex:
 	return _index_by_chunk[chunk.coords]
 
 
+## A planta que segue onde a conta a viu já vem decidida; a que mudou depois é olhada de novo.
 func _hit_standing(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
-	if is_instance_valid(content):
+	var thrown: WildsThrownPlant
+
+	if not is_instance_valid(content):
+		return
+
+	thrown = hit.thrown_from.get(_world_transform(content, key, index))
+
+	if thrown != null:
+		_throw(content, Vector2i(key, index), thrown, hit)
+	else:
 		_hit_plant(content, key, index, hit)
+
+
+func _throw(
+	content: WildsChunkContent, plant: Vector2i, thrown: WildsThrownPlant, hit: WildsFloraHit
+) -> void:
+	_set_damage(content, plant.x, plant.y, thrown.damage)
+	_debris.throw_plant(thrown, hit)
 
 
 ## O que some ou deita de uma vez: nada voa nem deixa resto. Se alguém quebrou alguma planta do
@@ -286,7 +303,6 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 	var energy: float = hit.energy_on(placed, WildsFloraDebris.height_of(kind, placed))
 	var resistance: float = RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.TREE]
 	var is_lying: bool = _damage(content, key, index) == Damage.FELLED
-	var is_uprooted: bool = is_lying or energy > resistance * UPROOT_SHARE
 
 	if hit.is_beyond_fire(placed.origin):
 		if hit.fells(placed.origin) and not is_lying:
@@ -308,9 +324,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 
 		return
 
-	_set_damage(content, key, index, Damage.GONE if is_uprooted else Damage.STUMP)
-	_debris.throw_tree(WildsThrownPlant.of(kind, placed, hit), hit)
-	_debris.drop_fruit(placed, kind, hit)
+	_throw(content, Vector2i(key, index), WildsThrownPlant.new(kind, placed, hit, is_lying), hit)
 
 
 ## Uma thread parte a árvore no plano da lâmina; a fila espera por ela.
@@ -381,11 +395,8 @@ func _hit_stone(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 	var placed: Transform3D = _world_transform(content, key, index)
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
 
-	if not hit.beats(placed, kind):
-		return
-
-	_set_damage(content, key, index, Damage.GONE)
-	_debris.throw_pieces(WildsThrownPlant.of(kind, placed, hit), hit)
+	if hit.beats(placed, kind):
+		_throw(content, Vector2i(key, index), WildsThrownPlant.new(kind, placed, hit), hit)
 
 
 ## O miúdo de chão some: nada dele voa, barra quem anda ou deixa resto.

@@ -1,12 +1,17 @@
 class_name WildsThrownPlant
 extends RefCounted
-## A árvore ou a pedra que um golpe quebra e joga, só em números: as peças dela, o casco e como cada
-## uma sai voando. A conta do golpe (WildsFloraSweep) deixa isso pronto na thread, guardado em
-## WildsFloraHit.thrown_from, e no quadro sobra soltar os corpos (WildsFloraDebris.throw_pieces).
+## A árvore ou a pedra que um golpe quebra e joga, só em números: o que sobra no lugar, as peças, o
+## casco e como cada uma sai voando. A conta do golpe (WildsFloraSweep) deixa isso pronto na thread,
+## guardado em WildsFloraHit.thrown_from, e no quadro sobra soltar os corpos
+## (WildsFloraDebris.throw_plant).
 
 var kind: WildsFlora.Kind
 ## Onde a planta estava (no mundo).
 var placed: Transform3D
+## O toco, ou nada: a que leva energia demais sai arrancada, e a que já estava deitada não tem toco.
+var damage: WildsBreakables.Damage
+## No fogo a copa da árvore queima na hora e só a casca voa.
+var is_burning_tree: bool
 var mesh: Mesh
 ## Onde cada peça nasce, com a escala; todas têm a mesma malha, a mesma escala e o mesmo casco.
 var spots: Array[Transform3D] = []
@@ -14,14 +19,21 @@ var hull_points: PackedVector3Array
 var velocities: PackedVector3Array = PackedVector3Array()
 
 
-## No fogo a copa da árvore queima na hora e só a casca voa; a pedra estoura em cacos.
-func _init(plant_kind: WildsFlora.Kind, standing: Transform3D, hit: WildsFloraHit) -> void:
-	var is_tree: bool = WildsFloraBreaker.sort_of(plant_kind) == WildsFloraBreaker.Sort.TREE
-	var is_bare: bool = is_tree and hit.burns(standing.origin)
+## is_lying: a árvore que um vento de antes deitou.
+func _init(
+	plant_kind: WildsFlora.Kind, standing: Transform3D, hit: WildsFloraHit, is_lying: bool = false
+) -> void:
+	var sort: WildsFloraBreaker.Sort = WildsFloraBreaker.sort_of(plant_kind)
+	var is_tree: bool = sort == WildsFloraBreaker.Sort.TREE
+	var energy: float = hit.energy_on(standing, WildsFloraDebris.height_of(plant_kind, standing))
+	var most: float = WildsBreakables.RESISTANCE_BY_SORT[sort] * WildsBreakables.UPROOT_SHARE
+	var leaves_stump: bool = is_tree and not is_lying and energy <= most
 
 	kind = plant_kind
 	placed = standing
-	mesh = WildsFloraBreaker.bark(kind) if is_bare else WildsFloraBreaker.whole(kind)
+	damage = WildsBreakables.Damage.STUMP if leaves_stump else WildsBreakables.Damage.GONE
+	is_burning_tree = is_tree and hit.burns(placed.origin)
+	mesh = WildsFloraBreaker.bark(kind) if is_burning_tree else WildsFloraBreaker.whole(kind)
 
 	if is_tree:
 		spots.append(placed)
@@ -34,17 +46,9 @@ func _init(plant_kind: WildsFlora.Kind, standing: Transform3D, hit: WildsFloraHi
 		velocities.append(WildsFloraDebris.velocity_of(mesh, spot, kind, hit))
 
 
-## O que a conta de hit deixou pronto; a planta que mudou de lugar depois dela é contada agora.
-static func of(
-	plant_kind: WildsFlora.Kind, standing: Transform3D, hit: WildsFloraHit
-) -> WildsThrownPlant:
-	var counted: WildsThrownPlant = hit.thrown_from.get(standing)
-
-	return counted if counted != null else WildsThrownPlant.new(plant_kind, standing, hit)
-
-
-## A planta em standing deve quebrar e voar com hit? (WildsBreakables decide na vez dela.)
-static func is_expected(
+## A planta em standing quebra e voa com hit? O mesmo que WildsBreakables decide para ela; a deitada
+## que a lâmina pega fica para ele.
+static func is_thrown(
 	plant_kind: WildsFlora.Kind, standing: Transform3D, hit: WildsFloraHit
 ) -> bool:
 	var sort: WildsFloraBreaker.Sort = WildsFloraBreaker.sort_of(plant_kind)

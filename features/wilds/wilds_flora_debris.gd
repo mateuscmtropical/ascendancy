@@ -60,19 +60,10 @@ func clear() -> void:
 	set_process(false)
 
 
-## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
-## chamas voa (copa verde inteira no fundo da cratera parecia árvore que sobreviveu).
-func throw_tree(tree: WildsThrownPlant, hit: WildsFloraHit) -> void:
-	var piece: BreakablePiece = throw_pieces(tree, hit)[0]
-
-	if hit.burns(tree.placed.origin):
-		piece.scorch(1.0)
-
-	keep_burning(piece, tree.placed, tree.kind, hit)
-
-
-## As peças da planta saem voando, todas do mesmo tamanho: um casco só serve a todas.
-func throw_pieces(plant: WildsThrownPlant, hit: WildsFloraHit) -> Array[BreakablePiece]:
+## A árvore quebrada voa e tomba, a pedra em cacos todos do mesmo tamanho (um casco só serve a
+## todos); no fogo da magia a copa queima na hora e só o tronco preto e em chamas voa (copa verde
+## inteira no fundo da cratera parecia árvore que sobreviveu).
+func throw_plant(plant: WildsThrownPlant, hit: WildsFloraHit) -> void:
 	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_with(plant.hull_points)
 	var pieces: Array[BreakablePiece] = []
 
@@ -81,7 +72,11 @@ func throw_pieces(plant: WildsThrownPlant, hit: WildsFloraHit) -> Array[Breakabl
 			throw(plant.mesh, plant.spots[index], plant.kind, hit, hull, plant.velocities[index])
 		)
 
-	return pieces
+	if plant.is_burning_tree:
+		pieces[0].scorch(1.0)
+		keep_burning(pieces[0], plant.placed, plant.kind, hit)
+
+	drop_fruit(plant.placed, plant.kind, hit)
 
 
 ## No corte o topo da moita voa (o resto fica amassado): o modelo achatado, na altura do corte.

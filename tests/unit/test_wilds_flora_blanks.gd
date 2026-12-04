@@ -110,7 +110,7 @@ func test_the_shards_of_a_stone_share_one_hull_the_size_of_each() -> void:
 	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
 	var hulls: Dictionary[Shape3D, bool] = {}
 
-	debris.throw_pieces(WildsThrownPlant.new(kind, placed, hit), hit)
+	debris.throw_plant(WildsThrownPlant.new(kind, placed, hit), hit)
 
 	for piece: BreakablePiece in debris.get_children():
 		var bounds: AABB = piece.local_bounds()
@@ -183,7 +183,28 @@ func test_a_tree_that_moved_after_the_count_flies_from_where_it_is() -> void:
 	)
 
 
-## As peças que hit joga, na ordem; sem keeps_count, o que a thread contou é jogado fora antes.
+## A explosão encosta em mais pedras do que quebra, e cada uma ia para a fila.
+func test_a_stone_that_holds_out_never_enters_the_queue() -> void:
+	var plant: Array = _plant_of(WildsFloraBreaker.Sort.STONE)
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(plant[1])
+	var placed: Transform3D = _breakables._world_transform(plant[0], plant[1], 0)
+	var weak: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(placed.origin + Vector3.RIGHT * 25.0, Vector3.DOWN, 30.0, HIT_ENERGY), 0.0
+	)
+	var queued: Array
+
+	_count(weak)
+	queued = weak.jobs_outward().map(
+		func(job: Callable) -> Array: return job.get_bound_arguments().slice(0, 3)
+	)
+
+	assert_true(weak.touches(placed, kind), "o golpe chega nela")
+	assert_false(weak.beats(placed, kind), "e ela aguenta")
+	assert_gt(queued.size(), 0)
+	assert_does_not_have(queued, plant + [0])
+
+
+## As peças que hit joga, na ordem, e o estrago; sem keeps_count, o que a thread contou sai antes.
 func _flights(hit: WildsFloraHit, keeps_count: bool) -> Array:
 	var flights: Array
 
@@ -195,6 +216,7 @@ func _flights(hit: WildsFloraHit, keeps_count: bool) -> Array:
 
 	_breakables.flush_jobs()
 	flights = _breakables.get_node("Debris").get_children().map(_flight_of)
+	flights.append(_breakables._damage_by_chunk.duplicate(true))
 	Destruction.restore_world(get_tree())
 	await wait_process_frames(2)
 
