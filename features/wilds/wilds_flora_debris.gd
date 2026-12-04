@@ -4,7 +4,8 @@ extends Node3D
 ## tronco em chamas, o topo da moita, cacos de pedra e as frutas. As peças soltas são filhas deste
 ## nó. Enquanto uma magia carrega, peças em branco (WildsFloraBreaker.blank_piece, sem malha nem
 ## forma: nada as vê nem acerta) já entram na cena aos poucos; no golpe, soltar uma peça é só
-## vestir uma delas, sem o corpo nascer no quadro do estouro.
+## vestir uma delas, sem o corpo nascer no quadro do estouro. A peça que some volta em branco para
+## o estoque (WildsLoosePiece) em vez de ser apagada: as mesmas servem a todos os golpes.
 
 const FRUIT_COUNT: int = 5
 const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
@@ -25,7 +26,7 @@ const BLANKS_PER_FRAME: int = 16
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tree_fires: int = 0
-var _blanks: Array[BreakablePiece] = []
+var _blanks: Array[WildsLoosePiece] = []
 var _blanks_wanted: int = 0
 
 
@@ -35,7 +36,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	for blank in mini(BLANKS_PER_FRAME, _blanks_wanted - _blanks.size()):
-		_add_blank()
+		_blanks.append(_new_blank())
 
 	set_process(_blanks.size() < _blanks_wanted)
 
@@ -191,17 +192,15 @@ static func height_of(kind: WildsFlora.Kind, placed: Transform3D) -> float:
 	return WildsFloraBreaker.whole(kind).get_aabb().end.y * placed.basis.get_scale().y
 
 
-## Como WildsFloraBreaker.make_piece, vestindo uma peça em branco que já está na cena, se houver.
+## Pedaço quebrável com a malha (do modelo) posta em placed (com a escala da planta): veste uma
+## peça em branco do estoque (ou uma nova, se ele acabou); o corpo só gira e anda.
 func _make_piece(
 	mesh: Mesh,
 	placed: Transform3D,
 	substance: Destruction.Substance,
 	hull: ConvexPolygonShape3D = null
 ) -> BreakablePiece:
-	var piece: BreakablePiece = _blanks.pop_back() if not _blanks.is_empty() else null
-
-	if piece == null:
-		return WildsFloraBreaker.make_piece(mesh, placed, substance, self, hull)
+	var piece: WildsLoosePiece = _blanks.pop_back() if not _blanks.is_empty() else _new_blank()
 
 	WildsFloraBreaker.dress(piece, mesh, placed, substance, hull)
 	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
@@ -209,8 +208,11 @@ func _make_piece(
 	return piece
 
 
-func _add_blank() -> void:
-	var blank: BreakablePiece = WildsFloraBreaker.blank_piece()
+## Peça em branco na cena; quando some depois de voar, volta para o estoque.
+func _new_blank() -> WildsLoosePiece:
+	var blank: WildsLoosePiece = WildsFloraBreaker.blank_piece()
 
+	blank.spent.connect(_blanks.append)
 	add_child(blank)
-	_blanks.append(blank)
+
+	return blank
