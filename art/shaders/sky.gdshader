@@ -1,10 +1,14 @@
 shader_type sky;
+render_mode use_half_res_pass;
+
 // Céu procedural da cidade: gradiente azul saturado de dia (zênite #5C8FD1, horizonte #D7EEF5), pôr do
 // sol quente, noite azul-marinho quase preta com milhares de estrelas nítidas (quentes e frias) num
 // campo ralo e juntas em dois braços longos de um redemoinho, as mais fortes com halo e raios de
 // difração, um astro dourado no fim do braço quente e a lua; nuvens que andam devagar (ralas de
 // noite); estrelas cadentes e eclipses vindos de features/sky/day_night_cycle.gd. Tudo na direção
 // do olhar (EYEDIR), sem textura.
+// Nuvem e teto de temporal são macios e caros (dezenas de ruídos por pixel): saem do passe de meia
+// resolução; o resto do céu fica inteiro.
 // Desempenho: o Godot refaz a radiância (luz ambiente e reflexo vindos do céu) sempre que um uniform
 // do material muda ou o shader lê TIME. Por isso o tempo que move nuvens e estrelas é o global
 // sky_time (não suja o material) e o script só reescreve sol, lua e quantidades quando a mudança
@@ -409,37 +413,59 @@ float meteor_streak(vec3 direction, vec4 head, vec4 tail) {
 }
 
 
+// Nuvens e, por cima, o teto do temporal: rgb já vezes o quanto cobre e a = quanto tapa o céu.
+vec4 covering_clouds(vec3 direction, float night_amount) {
+	vec4 clouds = cloud_layer(direction, sun_direction.y);
+	vec4 storm = storm_ceiling(direction);
+	float cloud_cover = clouds.a * (1.0 - 0.9 * night_amount);
+
+	return vec4(
+		mix(clouds.rgb * cloud_cover, storm.rgb, storm.a),
+		1.0 - (1.0 - cloud_cover) * (1.0 - storm.a)
+	);
+}
+
+
 void sky() {
 	vec3 direction = normalize(EYEDIR);
-	float sun_height = sun_direction.y;
 	float night_amount = clamp(1.0 - day_amount * 1.6, 0.0, 1.0);
-	vec3 color = sky_gradient(direction, sun_height);
 
-	if (direction.y < 0.0) {
-		vec3 ground = mix(color, ground_color, 0.55) * mix(0.08, 1.0, day_amount);
+	if (AT_HALF_RES_PASS) {
+		vec4 covering = vec4(0.0);
 
-		COLOR = mix(color, ground, smoothstep(0.0, -0.35, direction.y));
-	} else if (AT_CUBEMAP_PASS) {
-		vec4 clouds = cloud_layer(direction, sun_height);
-
-		COLOR = mix(color, clouds.rgb, clouds.a);
-	} else {
-		vec4 clouds = cloud_layer(direction, sun_height);
-		vec3 heavens = night_sky(direction, night_amount + solar_eclipse * 0.6);
-		float meteors = 0.0;
-		int active_meteors = min(meteor_count, METEOR_SLOTS);
-
-		for (int slot = 0; slot < active_meteors; slot++) {
-			if (meteor_heads[slot].w > 0.0) {
-				meteors += meteor_streak(direction, meteor_heads[slot], meteor_tails[slot]);
-			}
+		// Um pouco abaixo do horizonte também: a ampliação mistura os pontos vizinhos.
+		if (!AT_CUBEMAP_PASS && direction.y > -0.05) {
+			covering = covering_clouds(direction, night_amount);
 		}
 
-		color += heavens + moon_disc(direction, max(night_amount, 0.35)) + sun_disc(direction);
-		vec4 storm = storm_ceiling(direction);
+		COLOR = covering.rgb;
+		ALPHA = covering.a;
+	} else {
+		vec3 color = sky_gradient(direction, sun_direction.y);
 
-		color += vec3(1.0, 0.95, 0.85) * meteors;
-		color = mix(color, clouds.rgb, clouds.a * (1.0 - 0.9 * night_amount));
-		COLOR = mix(color, storm.rgb, storm.a);
+		if (direction.y < 0.0) {
+			vec3 ground = mix(color, ground_color, 0.55) * mix(0.08, 1.0, day_amount);
+
+			COLOR = mix(color, ground, smoothstep(0.0, -0.35, direction.y));
+		} else if (AT_CUBEMAP_PASS) {
+			vec4 clouds = cloud_layer(direction, sun_direction.y);
+
+			COLOR = mix(color, clouds.rgb, clouds.a);
+		} else {
+			vec3 heavens = night_sky(direction, night_amount + solar_eclipse * 0.6);
+			vec4 covering = HALF_RES_COLOR;
+			float meteors = 0.0;
+			int active_meteors = min(meteor_count, METEOR_SLOTS);
+
+			for (int slot = 0; slot < active_meteors; slot++) {
+				if (meteor_heads[slot].w > 0.0) {
+					meteors += meteor_streak(direction, meteor_heads[slot], meteor_tails[slot]);
+				}
+			}
+
+			color += heavens + moon_disc(direction, max(night_amount, 0.35)) + sun_disc(direction);
+			color += vec3(1.0, 0.95, 0.85) * meteors;
+			COLOR = color * (1.0 - covering.a) + covering.rgb;
+		}
 	}
 }
