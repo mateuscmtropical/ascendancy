@@ -1,5 +1,6 @@
 extends GutTest
 
+const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 const FULL: float = 1.0
 const WEAK: float = 0.0
 ## Teto de novelos de uma detonação inteira (quads transparentes, o que pesa): poucos quads grandes,
@@ -239,9 +240,7 @@ func test_the_dome_of_the_cap_does_not_roll() -> void:
 
 
 func test_the_effect_removes_itself_when_the_cloud_is_gone() -> void:
-	var effect: ExplosionEffect = (
-		preload("res://features/destruction/explosion_effect.tscn").instantiate()
-	)
+	var effect: ExplosionEffect = EFFECT_SCENE.instantiate()
 	var lifetime: float = MushroomCloud.lifetime_for(WEAK)
 
 	add_child(effect)
@@ -255,3 +254,23 @@ func test_the_effect_removes_itself_when_the_cloud_is_gone() -> void:
 	Engine.time_scale = 1.0
 
 	assert_false(is_instance_valid(effect))
+
+
+## As lascas de fogo crescem com a explosão na mesma proporção: com o máximo crescendo duas vezes,
+## elas tinham centenas de metros, paravam no ar e cobriam a tela.
+func test_the_sparks_grow_with_the_blast_by_the_same_factor() -> void:
+	var effect: ExplosionEffect = EFFECT_SCENE.instantiate()
+	var embers: GPUParticles3D = effect.get_node("Blast/Embers")
+	var drawn: ParticleProcessMaterial = embers.process_material
+	var radius: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
+	var growth: float = radius / ExplosionEffect.EMBERS_RADIUS
+	var grown: ParticleProcessMaterial
+
+	add_child_autofree(effect)
+	effect.play_blast(ExplosionSpell.MAX_ENERGY)
+	grown = embers.process_material
+
+	assert_almost_eq(grown.scale_min, drawn.scale_min * growth, 0.01)
+	assert_almost_eq(grown.scale_max, drawn.scale_max * growth, 0.01)
+	assert_almost_eq(grown.damping_min, drawn.damping_min * radius, 0.1)
+	assert_almost_eq(grown.damping_max, drawn.damping_max * radius, 0.1)

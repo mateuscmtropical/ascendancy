@@ -263,10 +263,11 @@ func _size_burst(burst: GPUParticles3D, radius: float) -> void:
 	var process: ParticleProcessMaterial = burst.process_material.duplicate()
 	var growth: float = radius / EMBERS_RADIUS
 
-	process.scale_min *= growth
+	# O máximo primeiro: mínimo que passa do máximo leva o máximo junto, e ele crescia duas vezes.
 	process.scale_max *= growth
-	process.damping_min *= radius
+	process.scale_min *= growth
 	process.damping_max *= radius
+	process.damping_min *= radius
 	burst.process_material = process
 
 
