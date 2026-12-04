@@ -50,7 +50,8 @@ static func worn_at(
 	return mesh_of(mesh, window_of(kind)) if can_fade and is_shadow_safe else mesh
 
 
-## mesh com os materiais que somem em window.
+## mesh com os materiais que somem em window. Copiar a malha espera a thread de desenho: quem mostra
+## plantas faz isto antes do jogo andar (WildsTreeFalls.prepare, WildsNearClutter).
 static func mesh_of(mesh: Mesh, window: Vector2) -> Mesh:
 	var key: Array = [mesh, window]
 	var fading: Mesh = _fading.get(key)
@@ -81,18 +82,18 @@ static func material_of(material: Material, window: Vector2) -> Material:
 
 
 static func _faded_copy(material: Material, window: Vector2) -> Material:
-	var copy: Material = material.duplicate()
-	var leaves: ShaderMaterial = copy as ShaderMaterial
-	var solid: BaseMaterial3D = copy as BaseMaterial3D
+	var leaves: ShaderMaterial
+	var solid: BaseMaterial3D
 
-	if leaves != null:
-		leaves.shader = WildsFoliage.FADING_SHADER
+	if WildsFoliage.is_foliage_material(material):
+		leaves = WildsFoliage.with_shader(material, WildsFoliage.FADING_SHADER)
 		leaves.set_shader_parameter(&"fade_start", window.x)
 		leaves.set_shader_parameter(&"fade_end", window.y)
 
 		return leaves
 
 	# Com o mínimo além do máximo, o motor apaga para longe em vez de para perto.
+	solid = material.duplicate()
 	solid.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	solid.distance_fade_min_distance = window.y
 	solid.distance_fade_max_distance = window.x

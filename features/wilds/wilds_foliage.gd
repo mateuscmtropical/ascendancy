@@ -22,6 +22,25 @@ const LEAF_STYLE_BY_MATERIAL: Dictionary[String, Style] = {
 	"M_OldLeaf": Style.OLD_LEAF_MASS,
 	"M_PalmFrond": Style.PALM,
 }
+## Tudo o que build_leaf_material e WildsPlantFade põem num material de folha.
+const LEAF_PARAMETERS: Array[StringName] = [
+	&"albedo_texture",
+	&"use_albedo_texture",
+	&"use_vertex_color",
+	&"use_alpha_scissor",
+	&"alpha_cut",
+	&"base_albedo_color",
+	&"canopy_min_y",
+	&"canopy_max_y",
+	&"bottom_tint",
+	&"top_tint",
+	&"green_lift",
+	&"dome_normal_share",
+	&"translucency_strength",
+	&"wind_strength",
+	&"fade_start",
+	&"fade_end",
+]
 const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	Style.BROADLEAF:
 	{
@@ -101,6 +120,20 @@ static func is_foliage_material(material: Material) -> bool:
 	var shader_material: ShaderMaterial = material as ShaderMaterial
 
 	return shader_material != null and shader_material.shader in STANDING_SHADERS
+
+
+## O material de folha leaves com outro dos shaders de folhagem. O duplicate() de um ShaderMaterial
+## pergunta os parâmetros à thread de desenho e segura o jogo por até um quadro.
+static func with_shader(leaves: ShaderMaterial, shader: Shader) -> ShaderMaterial:
+	var copy: ShaderMaterial = ShaderMaterial.new()
+
+	copy.resource_name = leaves.resource_name
+	copy.shader = shader
+
+	for parameter in LEAF_PARAMETERS:
+		copy.set_shader_parameter(parameter, leaves.get_shader_parameter(parameter))
+
+	return copy
 
 
 ## Devolve as peças (Mesh) de um glTF já com o shader pictórico nas superfícies de folha.

@@ -77,6 +77,34 @@ func test_the_near_clutter_fades_by_its_own_window() -> void:
 		)
 
 
+## Copiar malha e material espera a thread de desenho: o primeiro arbusto de cada espécie no caminho
+## segurava o jogo por um quadro.
+func test_no_plant_is_copied_after_the_world_is_ready() -> void:
+	var falls: WildsTreeFalls = add_child_autofree(WildsTreeFalls.new())
+	var made: Array
+
+	WildsPlantFade._fading.clear()
+	add_child_autofree(WildsNearClutter.new())
+	WildsFlora.Kind.values().map(falls.prepare)
+	made = WildsPlantFade._fading.keys()
+
+	assert_gt(made.size(), 0)
+	_wear_everything()
+	assert_eq(WildsPlantFade._fading.keys(), made)
+
+
+func test_a_leaf_copy_keeps_every_parameter() -> void:
+	var leaves: ShaderMaterial = WildsChunkContent.meshes_of(TREE)[0].surface_get_material(1)
+	var copy: ShaderMaterial = WildsFoliage.with_shader(leaves, WildsFoliage.FADING_SHADER)
+
+	for uniform: Dictionary in leaves.shader.get_shader_uniform_list():
+		var parameter: StringName = uniform["name"]
+
+		assert_eq(
+			copy.get_shader_parameter(parameter), leaves.get_shader_parameter(parameter), parameter
+		)
+
+
 func test_a_falling_tree_fades_like_the_standing_one() -> void:
 	var window: Vector2 = WildsPlantFade.window_of(TREE)
 	var mesh: Mesh = WildsPlantFade.mesh_of(WildsChunkContent.meshes_of(TREE)[0], window)
@@ -89,6 +117,16 @@ func test_a_falling_tree_fades_like_the_standing_one() -> void:
 		assert_eq(falling.get_shader_parameter(&"fade_start"), window.x)
 		assert_eq(falling.get_shader_parameter(&"fade_end"), window.y)
 		assert_true(_declares_fade(falling.shader), "o shader que cai sabe sumir")
+
+
+func _wear_everything() -> void:
+	for kind: WildsFlora.Kind in WildsFlora.Kind.values():
+		for use in RINGS_BY_USE:
+			for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+				WildsPlantFade.worn_at(WildsThinCrown.of(mesh, use), kind, use)
+
+	for kind: WildsFlora.Kind in WildsClutter.FLORA_KIND_BY_PROP.values():
+		WildsChunkContent.meshes_of(kind).map(WildsNearClutter._fading)
 
 
 func _check_kind(kind: WildsFlora.Kind, use: WildsThinCrown.Use) -> void:

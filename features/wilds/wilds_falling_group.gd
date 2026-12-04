@@ -88,10 +88,7 @@ static func falling_material(standing: Material) -> ShaderMaterial:
 	var base: BaseMaterial3D = standing as BaseMaterial3D
 
 	if WildsFoliage.is_foliage_material(standing):
-		falling = standing.duplicate() as ShaderMaterial
-		falling.shader = FOLIAGE_SHADER
-
-		return falling
+		return WildsFoliage.with_shader(standing, FOLIAGE_SHADER)
 
 	falling.shader = BARK_SHADER
 

@@ -81,14 +81,13 @@ static func path_of(from: Transform3D, to: Transform3D, height: float, at: float
 ## primeira vez: ralear a copa de um arbusto novo no meio da corrida travava o quadro.
 func prepare(kind: WildsFlora.Kind) -> void:
 	var is_tree: bool = WildsFloraBreaker.sort_of(kind) == WildsFloraBreaker.Sort.TREE
+	var is_ground: bool = WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND
+	var uses: Array = [WildsThinCrown.Use.WHOLE] if is_ground else WildsThinCrown.Use.values()
 
 	WildsFloraBreaker.prepare(kind)
 
-	if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
-		return
-
 	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
-		for use: WildsThinCrown.Use in WildsThinCrown.Use.values():
+		for use: WildsThinCrown.Use in uses:
 			var worn: Mesh = WildsPlantFade.worn_at(WildsThinCrown.of(mesh, use), kind, use)
 
 			if is_tree:
