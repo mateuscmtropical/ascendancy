@@ -238,7 +238,7 @@ func set_shadowed(is_shadowed: bool) -> void:
 		caster.visible = is_shadowed
 
 
-## Troca as copas pelas que bastam à distância do pedaço.
+## Troca as copas pelas que bastam à distância do pedaço, e o detalhe dos troncos.
 func set_crown(use: WildsThinCrown.Use) -> void:
 	if use == _crown:
 		return
@@ -247,6 +247,7 @@ func set_crown(use: WildsThinCrown.Use) -> void:
 
 	for group in _whole_mesh_by_group:
 		_show_mesh(group, WildsThinCrown.of(_whole_mesh_by_group[group], use))
+		group.lod_bias = _lod_bias_of(group)
 
 
 func is_shadowed() -> bool:
@@ -415,25 +416,13 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 		var is_crown: bool = reach != Reach.GROUND
 		var shown: Mesh = WildsThinCrown.of(mesh, _crown) if is_crown else mesh
 		var group: MultiMeshInstance3D = _add_multimesh(shown, reach, transforms)
-		var shadow_mesh: Mesh = (
-			WildsThinCrown.of(mesh, WildsThinCrown.Use.SHADOW)
-			if CASTS_SHADOW_BY_REACH[reach]
-			else mesh
-		)
 
 		_register_group(group, key, transforms)
 
 		if is_crown:
 			_whole_mesh_by_group[group] = mesh
-
-		if not CASTS_SHADOW_BY_REACH[reach]:
-			continue
-
-		if shadow_mesh == mesh:
-			_shadow_casters.append(group)
-			continue
-
-		_register_group(_add_shadow_only(group, shadow_mesh, reach, transforms), key, transforms)
+			group.lod_bias = _lod_bias_of(group)
+			_add_shadow(group, mesh, transforms)
 
 
 func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFloat32Array) -> void:
@@ -443,17 +432,28 @@ func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFlo
 	_live_by_group[group] = transforms.duplicate()
 
 
-## A copa de group passa a fazer sombra pela malha rala shadow_mesh, que só o mapa de sombra vê.
-func _add_shadow_only(
-	group: MultiMeshInstance3D, shadow_mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
-) -> MultiMeshInstance3D:
-	var caster: MultiMeshInstance3D = _add_multimesh(shadow_mesh, reach, transforms)
+## A copa de mesh que dá para ralear faz sombra pela malha rala, que só o mapa de sombra vê.
+func _add_shadow(group: MultiMeshInstance3D, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+	var key: int = _key_by_group[group]
+	var shadow_mesh: Mesh = WildsThinCrown.of(mesh, WildsThinCrown.Use.SHADOW)
+	var caster: MultiMeshInstance3D
 
+	if shadow_mesh == mesh:
+		_shadow_casters.append(group)
+		return
+
+	caster = _add_multimesh(shadow_mesh, reach_of(WildsFlora.kind_of(key)), transforms)
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow_only.append(caster)
+	_register_group(caster, key, transforms)
 
-	return caster
+
+## O viés do alcance da planta com o detalhe que o tronco perde neste anel.
+func _lod_bias_of(group: MultiMeshInstance3D) -> float:
+	var reach: Reach = reach_of(WildsFlora.kind_of(_key_by_group[group]))
+
+	return LOD_BIAS_BY_REACH[reach] * WildsThinCrown.detail_of(_whole_mesh_by_group[group], _crown)
 
 
 ## Grupo com árvore caindo só troca quando ela termina.

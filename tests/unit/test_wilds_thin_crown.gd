@@ -99,6 +99,33 @@ func test_a_chunk_shows_the_crown_of_its_distance_and_gets_the_whole_one_back() 
 	assert_eq(tree.multimesh.mesh, whole)
 
 
+## O tronco longe ficava no nível de perto, com triângulos menores que um ponto da tela.
+func test_bark_takes_a_lighter_level_far_away_and_fruit_never() -> void:
+	var content: WildsChunkContent = _content_with(WildsFlora.Kind.APPLE_TREE)
+	var bark: MultiMeshInstance3D = content.groups_of(WildsFlora.Kind.APPLE_TREE)[0]
+	var near: float = bark.lod_bias
+	var rest: Array = content.groups_of(WildsFlora.Kind.APPLE_TREE).slice(1)
+	var middle: float
+
+	assert_almost_eq(
+		near,
+		WildsChunkContent.LOD_BIAS_BY_REACH[WildsChunkContent.Reach.TREE],
+		0.001,
+		"perto, como sempre"
+	)
+	content.set_crown(WildsThinCrown.Use.MIDDLE)
+	middle = bark.lod_bias
+	content.set_crown(WildsThinCrown.Use.FAR)
+
+	assert_lt(middle, near)
+	assert_lt(bark.lod_bias, middle)
+	assert_true(rest.all(func(group: Node) -> bool: return group.lod_bias == near), "a fruta não")
+	content.set_crown(WildsThinCrown.Use.WHOLE)
+	assert_eq(bark.lod_bias, near)
+	content = _content_with(TREE, WildsThinCrown.Use.FAR)
+	assert_lt(content.groups_of(TREE)[0].lod_bias, middle, "já nasce leve")
+
+
 ## O vazio em volta da folha custa em cada camada da copa; tools_src/trim_leaf_cards.py apara.
 func test_leaf_cards_are_cut_close_to_the_drawing() -> void:
 	for kind: WildsFlora.Kind in CARD_PLANTS:
@@ -109,6 +136,18 @@ func test_leaf_cards_are_cut_close_to_the_drawing() -> void:
 
 		assert_gt(shares.size(), 0)
 		assert_lt(shares.max(), LARGEST_CARD, WildsFlora.Kind.find_key(kind))
+
+
+func _content_with(
+	kind: WildsFlora.Kind, use: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+) -> WildsChunkContent:
+	var chunk: WildsChunk = WildsChunk.new(Vector2i.ZERO)
+	var plants: PackedFloat32Array = PackedFloat32Array()
+
+	WildsFlora.append_transform(plants, Vector3(16.0, 0.0, 16.0), 0.0, Vector3.ONE)
+	chunk.flora[kind] = plants
+
+	return add_child_autofree(WildsChunkContent.build(chunk, use))
 
 
 ## Parte da textura que cada cartão de folha da planta cobre (1 = o quadrado inteiro).

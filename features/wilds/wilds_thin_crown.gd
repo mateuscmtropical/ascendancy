@@ -4,7 +4,7 @@ extends RefCounted
 ## mapa de sombra e de longe. Uma copa tem de 8 a 20 camadas de cartões recortados por alfa, uma em
 ## cima da outra, e a placa repinta os mesmos pontos a cada uma; algumas já fecham a mesma copa.
 ## Tronco, fruta e miolo da copa vão inteiros, com os níveis de detalhe da importação: o motor
-## escolhe o nível pela distância.
+## escolhe o nível pela distância, e de longe a casca aceita um nível mais leve (detail_of).
 
 enum Use { WHOLE, MIDDLE, FAR, SHADOW }
 
@@ -13,6 +13,10 @@ enum Use { WHOLE, MIDDLE, FAR, SHADOW }
 const LAYERS: Dictionary[Use, float] = {Use.MIDDLE: 5.4, Use.FAR: 3.9, Use.SHADOW: 3.0}
 ## Os cartões que ficam crescem em volta do próprio centro e cobrem as frestas dos que saíram.
 const CARD_GROWTH: Dictionary[Use, float] = {Use.MIDDLE: 1.12, Use.FAR: 1.18, Use.SHADOW: 1.2}
+## Parte do viés de LOD que sobra para a casca. Com o viés inteiro, um tronco de poucos pontos de
+## largura, meio escondido pela copa, fica no nível em que cada triângulo é menor que um ponto.
+const BARK_DETAIL: Dictionary[Use, float] = {Use.MIDDLE: 0.65, Use.FAR: 0.37}
+const BARK_NAME: String = "Bark"
 ## Até este anel de pedaços em volta do jogador a copa vai inteira; no seguinte, MIDDLE.
 const WHOLE_RINGS: int = 1
 ## Cada cartão é um hexágono solto, em leque (tools_src/trim_leaf_cards.py): quatro triângulos.
@@ -43,6 +47,14 @@ static func of(mesh: Mesh, use: Use) -> Mesh:
 		thin_by_mesh[mesh] = _thinned(mesh, use)
 
 	return thin_by_mesh[mesh]
+
+
+## Quanto do viés de LOD de mesh fica em use. Só a casca (sempre a primeira superfície) perde: a
+## fruta some nos níveis leves, e pedra, pináculo e palmeira mostram a silhueta inteira.
+static func detail_of(mesh: Mesh, use: Use) -> float:
+	var is_bark: bool = mesh.surface_get_material(0).resource_name.contains(BARK_NAME)
+
+	return BARK_DETAIL.get(use, 1.0) if is_bark else 1.0
 
 
 ## Troca a malha de plants, que estão em transforms. Com elas dentro o motor as lê de volta da placa
