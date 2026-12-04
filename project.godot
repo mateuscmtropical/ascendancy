@@ -103,6 +103,7 @@ summon_mount={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+3d/run_on_separate_thread=true
 
 [rendering]
 
