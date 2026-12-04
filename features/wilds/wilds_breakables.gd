@@ -111,11 +111,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_debris.put_out(hit, self)
 
 
-## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita.
+## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita e
+## as peças que vão voar já entram em branco na cena.
 func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 
 	_foresight.foresee(hit, _contents_near(hit), _id_of(context), _sweep)
+	_debris.prepare_blanks(WildsFloraDebris.MAX_BLANKS)
 
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em

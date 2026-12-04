@@ -2,7 +2,9 @@ class_name WildsFloraDebris
 extends Node3D
 ## O que voa das plantas quebradas do mundo gerado (WildsBreakables): a árvore inteira ou só o
 ## tronco em chamas, o topo da moita, cacos de pedra e as frutas. As peças soltas são filhas deste
-## nó.
+## nó. Enquanto uma magia carrega, peças em branco (WildsFloraBreaker.blank_piece, sem malha nem
+## forma: nada as vê nem acerta) já entram na cena aos poucos; no golpe, soltar uma peça é só
+## vestir uma delas, sem o corpo nascer no quadro do estouro.
 
 const FRUIT_COUNT: int = 5
 const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
@@ -16,15 +18,46 @@ const TOPPLE_SPIN: float = 1.6
 ## Árvores queimadas que seguem em chamas ao mesmo tempo e por quanto tempo (s, mínimo e máximo).
 const MAX_TREE_FIRES: int = 24
 const TREE_FIRE_SECONDS: Vector2 = Vector2(10.0, 22.0)
+## Peças em branco esperando na cena, no máximo (a explosão cheia solta ~900 peças, embora só
+## Destruction.MAX_LOOSE_PIECES fiquem no chão ao mesmo tempo), e quantas entram por quadro.
+const MAX_BLANKS: int = 1024
+const BLANKS_PER_FRAME: int = 16
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tree_fires: int = 0
+var _blanks: Array[BreakablePiece] = []
+var _blanks_wanted: int = 0
+
+
+func _ready() -> void:
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	for blank in mini(BLANKS_PER_FRAME, _blanks_wanted - _blanks.size()):
+		_add_blank()
+
+	set_process(_blanks.size() < _blanks_wanted)
+
+
+## Deixa até count peças em branco esperando na cena, BLANKS_PER_FRAME por quadro.
+func prepare_blanks(count: int) -> void:
+	_blanks_wanted = mini(count, MAX_BLANKS)
+	set_process(_blanks.size() < _blanks_wanted)
+
+
+func blank_count() -> int:
+	return _blanks.size()
 
 
 ## Some com tudo o que voou, também o que já ia sumindo (Destruction só lembra dos soltos recentes).
 func clear() -> void:
 	for piece in get_children():
 		piece.queue_free()
+
+	_blanks.clear()
+	_blanks_wanted = 0
+	set_process(false)
 
 
 ## A árvore quebrada voa e tomba; no fogo da magia a copa queima na hora e só o tronco preto e em
@@ -75,7 +108,7 @@ func throw(
 	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
 		WildsFloraBreaker.sort_of(kind)
 	]
-	var piece: BreakablePiece = WildsFloraBreaker.make_piece(mesh, placed, substance, self, hull)
+	var piece: BreakablePiece = _make_piece(mesh, placed, substance, hull)
 	var center: Vector3 = piece.global_transform * piece.local_bounds().get_center()
 	var velocity: Vector3 = hit.fling_velocity(
 		center, hit.energy_on(placed, height_of(kind, placed))
@@ -137,13 +170,34 @@ func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) 
 		)
 		var spot: Transform3D = Transform3D(Basis.IDENTITY, placed.origin + offset)
 
-		(
-			WildsFloraBreaker
-			. make_piece(fruit_mesh, spot, Destruction.Substance.WOOD, self)
-			. break_free()
-		)
+		_make_piece(fruit_mesh, spot, Destruction.Substance.WOOD).break_free()
 
 
 ## Altura da planta em placed (o modelo inteiro, com a escala dela).
 static func height_of(kind: WildsFlora.Kind, placed: Transform3D) -> float:
 	return WildsFloraBreaker.whole(kind).get_aabb().end.y * placed.basis.get_scale().y
+
+
+## Como WildsFloraBreaker.make_piece, vestindo uma peça em branco que já está na cena, se houver.
+func _make_piece(
+	mesh: Mesh,
+	placed: Transform3D,
+	substance: Destruction.Substance,
+	hull: ConvexPolygonShape3D = null
+) -> BreakablePiece:
+	var piece: BreakablePiece = _blanks.pop_back() if not _blanks.is_empty() else null
+
+	if piece == null:
+		return WildsFloraBreaker.make_piece(mesh, placed, substance, self, hull)
+
+	WildsFloraBreaker.dress(piece, mesh, placed, substance, hull)
+	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
+
+	return piece
+
+
+func _add_blank() -> void:
+	var blank: BreakablePiece = WildsFloraBreaker.blank_piece()
+
+	add_child(blank)
+	_blanks.append(blank)
