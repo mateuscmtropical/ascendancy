@@ -5,10 +5,18 @@
 // - balanço suave no vento na mesma direção do grass_blades.gdshader;
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
-// Incluído por foliage_canopy.gdshader (de pé) e por foliage_canopy_falling.gdshader (caindo).
+// Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_solid.gdshader (miolo sem recorte),
+// foliage_canopy_fading.gdshader (onde some com a distância), foliage_canopy_falling.gdshader
+// (caindo) e os dois *_sooty (a copa queimada que voa, com a fuligem dentro).
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
+#include "res://art/shaders/distance_fade.gdshaderinc"
+#ifdef SOOTY
+#include "res://art/shaders/soot.gdshaderinc"
+
+varying vec3 soot_position;
+#endif
 
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool use_albedo_texture = true;
@@ -43,7 +51,7 @@ const float BLAST_BEND_MOST = 3.0;
 
 varying float canopy_height_share;
 varying float crown_edge_share;
-varying float tree_variation;
+varying flat float tree_variation;
 
 
 float hash_2d(vec2 point) {
@@ -61,6 +69,9 @@ void vertex() {
 	vec3 root_world = placed[3].xyz;
 	vec3 vertex_world = (placed * vec4(VERTEX, 1.0)).xyz;
 	vec2 wind_axis = normalize(wind_direction);
+#ifdef SOOTY
+	soot_position = VERTEX;
+#endif
 	float tree_hash = hash_2d(root_world.xz * 0.173);
 	float gust_phase = dot(vertex_world.xz, wind_axis) * 0.38 - TIME * wind_speed + tree_hash * TAU;
 	float flutter_phase = dot(vertex_world.xz, vec2(-wind_axis.y, wind_axis.x)) * 0.85
@@ -71,11 +82,15 @@ void vertex() {
 		+ vec2(-wind_axis.y, wind_axis.x) * sin(flutter_phase) * 0.28;
 	vec3 sway_offset = vec3(sway_world.x, sin(flutter_phase) * 0.18, sway_world.y)
 		* wind_strength * sway_weight;
-	vec2 blast = blast_push(root_world.xz) * min(span * length(placed[1].xyz) * BLAST_BEND, BLAST_BEND_MOST);
 
-	// As folhas tremem enquanto o vento empurra.
-	blast *= 1.0 + 0.25 * sin(flutter_phase * 3.0 + TIME * 14.0);
-	sway_offset += vec3(blast.x, -0.3 * length(blast), blast.y) * smoothstep(0.0, 1.0, height_share);
+	if (blast_wind.w > 0.0) {
+		vec2 blast = blast_push(root_world.xz) * min(span * length(placed[1].xyz) * BLAST_BEND, BLAST_BEND_MOST);
+
+		// As folhas tremem enquanto o vento empurra.
+		blast *= 1.0 + 0.25 * sin(flutter_phase * 3.0 + TIME * 14.0);
+		sway_offset += vec3(blast.x, -0.3 * length(blast), blast.y) * smoothstep(0.0, 1.0, height_share);
+	}
+
 	// Aplica o vento no espaço local da instância (mantendo compatibilidade com rotação do MultiMesh).
 	mat3 inv_basis = mat3(
 		normalize(placed[0].xyz),
@@ -89,10 +104,22 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
+
+#ifdef DISTANCE_FADE
+	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);
+	// A que já sumiu encolhe a nada: a placa não chega a pintar ponto nenhum dela.
+	VERTEX *= sign(distance_fade);
+#endif
 }
 
 
 void fragment() {
+#ifdef DISTANCE_FADE
+	if (is_faded(distance_fade, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
+
 	vec4 tex = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
 	vec3 vertex_tint = use_vertex_color ? COLOR.rgb : vec3(1.0);
 	vec3 base = tex.rgb * vertex_tint * base_albedo_color;
@@ -109,10 +136,22 @@ void fragment() {
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
 	ALBEDO = working_albedo * gradient * tree_shift * outer_lift;
+#ifndef SOLID_LEAVES
 	ALPHA = use_alpha_scissor ? tex.a : 1.0;
 	ALPHA_SCISSOR_THRESHOLD = use_alpha_scissor ? alpha_cut : 0.0;
+#endif
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.05;
+
+#ifdef SOOTY
+	// A camada de fuligem só pintava a face da frente.
+	float soot = FRONT_FACING ? soot_cover(soot_position) : 0.0;
+
+	ALBEDO = mix(ALBEDO, soot_color, soot);
+	ROUGHNESS = mix(ROUGHNESS, 1.0, soot);
+	// O brilho do material cai com o quadrado deste número: a raiz o faz cair na medida da fuligem.
+	SPECULAR *= sqrt(1.0 - soot);
+#endif
 }
 
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fps da explosão no mundo aberto, alternando commits na MESMA pasta e com os mesmos raios.
 # Uso: bench_ab.sh <worktree descartável> <rodadas> <commit> [commit...]
-# Ambiente: HOLD segundos de carga (8), SECS duração (22), SEED dos raios, PROFILE=1 mede por função,
+# Ambiente: START=x,z e HEADING o lugar (mata mais densa), HOLD segundos de carga (8), SECS duração
+# (22), SEED dos raios, PROFILE=1 mede por função,
 # EXTRA=<script python> muda os arquivos da rodada (log de depuração), COLD=1 apaga o cache de
 # shaders antes da primeira rodada. Saídas em $OUT (padrão: pasta temporária).
 # A worktree é limpa a cada rodada: nunca apontar para uma com trabalho dentro.
@@ -47,8 +48,6 @@ for round in $(seq "$rounds"); do
 			git apply --ignore-whitespace "$tools/play_bench_phases.patch"
 		fi
 
-		sed -i 's/"--spell": "3,[0-9.]*"/"--spell": "3,'"${HOLD:-8}"'"/; s/"--seconds": "\(16\|36\)"/"--seconds": "'"${SECS:-22}"'"/' tests/shots/play_bench.gd
-
 		for file in features/sky/storm.gd features/wilds/lightning_strikes.gd features/sky/storm_bolts.gd; do
 			printf '\n\nfunc _init() -> void:\n\t_random.seed = %s\n' "${SEED:-$((100 + round))}" >>"$file"
 		done
@@ -65,7 +64,9 @@ for round in $(seq "$rounds"); do
 		fi
 
 		sleep 8
-		env BENCH_SCENE=res://tests/shots/play_bench.tscn BENCH_TIMEOUT=400 bash tools_src/fps_bench.sh --scenarios=mundo_explosao >"$log" 2>&1 || true
+		env BENCH_SCENE=res://tests/shots/play_bench.tscn BENCH_TIMEOUT=400 bash tools_src/fps_bench.sh \
+			--start="${START:--1280,-768}" --heading="${HEADING:-0}" --stand --sweep=0 \
+			--seconds="${SECS:-22}" --spell="3,${HOLD:-8}" >"$log" 2>&1 || true
 		echo "## $commit $round"
 		grep -aE "SCRIPT ERROR|fps=|timeline \[" "$log" | cut -c1-220 || true
 	done

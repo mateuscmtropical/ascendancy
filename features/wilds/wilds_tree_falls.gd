@@ -66,37 +66,84 @@ static func lying(
 	return Transform3D(Basis(Quaternion(Vector3.UP, axis)) * standing.basis, foot)
 
 
-## Deixa pronto o que a espécie usa ao quebrar e ao cair, antes da primeira queda.
-func prepare(kind: WildsFlora.Kind) -> void:
-	WildsFloraBreaker.prepare(kind)
-
-	if WildsFloraBreaker.sort_of(kind) != WildsFloraBreaker.Sort.TREE:
-		return
-
-	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
-		_warm_up(WildsFallingGroup.falling_mesh(mesh, kind))
-		_warm_up(WildsFallingGroup.falling_mesh(WildsShadowMesh.of(mesh), kind))
-
-
-## Derruba a planta da chave e índice plant, que já está deitada em chunk.flora (to): aqui só se vê
-## a queda. from e to nas coordenadas do pedaço.
-func start(
-	content: WildsChunkContent, plant: Vector2i, from: Transform3D, to: Transform3D, height: float
-) -> void:
+## Como a árvore cai de from a to (ver fallen_matrix no shader), com height metros, a partir do
+## instante at do relógio.
+static func path_of(from: Transform3D, to: Transform3D, height: float, at: float) -> Vector4:
 	var turn: Quaternion = turn_between(from, to)
 	var angle: float = turn.get_angle()
 	var axis: Vector3 = turn.get_axis() if angle > 0.0001 else Vector3.ZERO
 	var seconds: float = FALL_SECONDS + height * FALL_SECONDS_PER_METER
 
-	if not _ends_by_content.has(content):
-		content.tree_exiting.connect(_forget.bind(content), CONNECT_ONE_SHOT)
+	return Vector4(axis.x * angle, axis.z * angle, at, seconds)
 
-	_ends_by_content[content] = maxf(
-		_ends_by_content.get(content, 0.0), _clock + seconds + BOUNCE_SECONDS
-	)
-	content.drop(plant, Vector4(axis.x * angle, axis.z * angle, _clock, seconds))
-	_play_fall(content.chunk().origin() + from.origin)
-	set_process(true)
+
+## Deixa pronto o que a espécie usa ao quebrar, ao cair e ao mudar de copa com a distância, antes da
+## primeira vez: ralear a copa de um arbusto novo no meio da corrida travava o quadro.
+func prepare(kind: WildsFlora.Kind) -> void:
+	var is_tree: bool = WildsFloraBreaker.sort_of(kind) == WildsFloraBreaker.Sort.TREE
+	var is_ground: bool = WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND
+	var uses: Array = [WildsThinCrown.Use.WHOLE] if is_ground else WildsThinCrown.Use.values()
+
+	WildsFloraBreaker.prepare(kind)
+	# O que o fogo da magia lança ou deixa de pé sai com fuligem.
+	SootyMaterials.warm(WildsFloraBreaker.whole(kind), self)
+
+	if is_tree:
+		SootyMaterials.warm(WildsFloraBreaker.bark(kind), self)
+
+	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
+		for use: WildsThinCrown.Use in uses:
+			var worn: Mesh = WildsPlantFade.worn_at(WildsThinCrown.of(mesh, use), kind, use)
+
+			if is_tree:
+				_warm_up(WildsFallingGroup.falling_mesh(worn, kind))
+
+
+## Derruba a planta da chave e índice plant, que já está deitada em chunk.flora (to): aqui só se vê
+## a queda, daqui a delay segundos. from e to nas coordenadas do pedaço.
+func start(
+	content: WildsChunkContent,
+	plant: Vector2i,
+	from: Transform3D,
+	to: Transform3D,
+	delay: float = 0.0
+) -> void:
+	var height: float = WildsFloraDebris.height_of(WildsFlora.kind_of(plant.x), from)
+	var path: Vector4 = path_of(from, to, height, _clock + delay)
+
+	content.drop(plant, path)
+	_wait_for(content, path.z + path.w)
+	_play_fall_at(path.z, content.chunk().origin() + from.origin)
+
+
+## Segundos do estouro até o vento dele (BlastWind) chegar em point.
+static func wind_arrival(hit: WildsFloraHit, point: Vector3) -> float:
+	var away: Vector3 = point - hit.impact.origin
+
+	return ExplosionEffect.wind_arrival_for(hit.impact.energy, Vector2(away.x, away.z).length())
+
+
+## Daqui a quanto o vento do estouro chega em point.
+static func wind_delay(hit: WildsFloraHit, point: Vector3) -> float:
+	return maxf(wind_arrival(hit, point) - _seconds_since(hit), 0.0)
+
+
+static func _seconds_since(hit: WildsFloraHit) -> float:
+	return (Time.get_ticks_msec() - hit.struck_msec) / 1000.0
+
+
+## Derruba as árvores que swept deita (antes de WildsChunkContent.take_out), cada uma quando o vento
+## do estouro chega nela.
+func start_swept(swept: WildsSweptGroup, hit: WildsFloraHit) -> void:
+	var first: int
+
+	if swept.falls.is_empty():
+		return
+
+	swept.time_falls(_clock - _seconds_since(hit))
+	first = swept.falls.keys()[0]
+	_wait_for(swept.content, swept.last_landing())
+	_play_fall_at(swept.falls[first].z, swept.placed_of(first).origin)
 
 
 ## Esquece as quedas (o mundo foi restaurado: o pedaço já redesenha as plantas dele).
@@ -107,6 +154,15 @@ func clear() -> void:
 
 func is_falling() -> bool:
 	return not _ends_by_content.is_empty()
+
+
+## Alguma árvore de content acaba de deitar no instante landing do relógio.
+func _wait_for(content: WildsChunkContent, landing: float) -> void:
+	if not _ends_by_content.has(content):
+		content.tree_exiting.connect(_forget.bind(content), CONNECT_ONE_SHOT)
+
+	_ends_by_content[content] = maxf(_ends_by_content.get(content, 0.0), landing + BOUNCE_SECONDS)
+	set_process(true)
 
 
 func _forget(content: WildsChunkContent) -> void:
@@ -141,6 +197,13 @@ func _warm_up(mesh: Mesh) -> void:
 func _set_clock(seconds: float) -> void:
 	_clock = seconds
 	RenderingServer.global_shader_parameter_set(CLOCK_NAME, _clock)
+
+
+func _play_fall_at(instant: float, spot: Vector3) -> void:
+	if instant <= _clock:
+		_play_fall(spot)
+	else:
+		get_tree().create_timer(instant - _clock, false).timeout.connect(_play_fall.bind(spot))
 
 
 func _play_fall(spot: Vector3) -> void:

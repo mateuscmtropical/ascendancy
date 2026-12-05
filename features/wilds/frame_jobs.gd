@@ -4,6 +4,9 @@ extends RefCounted
 ## orçamento (sempre pelo menos uma), para um trabalho pesado não engasgar um quadro só. Tarefa
 ## pode pôr outras no fim da fila.
 
+## O quadro para o qual os orçamentos são escritos (60 por segundo).
+const REFERENCE_SECONDS: float = 1.0 / 60.0
+
 ## Tirar da frente empurra o vetor inteiro: numa explosão são dezenas de milhares de tarefas. A
 ## fila anda por _next e só se limpa quando acaba.
 var _jobs: Array[Callable] = []
@@ -20,9 +23,15 @@ func is_empty() -> bool:
 	return _next >= _jobs.size()
 
 
-## A fila só anda depois que a tarefa task (WorkerThreadPool) acabar.
+## A fila só anda depois que a tarefa task (OwnThreads) acabar.
 func hold_for(task: int) -> void:
 	_held_for.append(task)
+
+
+## Quanto de budget (o de um quadro de REFERENCE_SECONDS) cabe a um quadro de delta segundos: o
+## mais curto faz a parte dele, e o trabalho leva o mesmo tempo de relógio com qualquer fps.
+static func share_of(budget: int, delta: float) -> int:
+	return ceili(budget * minf(delta / REFERENCE_SECONDS, 1.0))
 
 
 ## Faz tarefas da frente até gastar budget_usec microssegundos (pelo menos uma; 0 faz só uma).
@@ -37,7 +46,9 @@ func run(budget_usec: int) -> void:
 	while not is_empty():
 		_run_next()
 
-		if Time.get_ticks_usec() - started >= budget_usec:
+		# A tarefa feita pode ter posto a fila à espera de uma conta de thread: a próxima pode
+		# precisar dela (o corte que parte a árvore depois de a thread fatiar).
+		if is_held() or Time.get_ticks_usec() - started >= budget_usec:
 			return
 
 
@@ -49,7 +60,7 @@ func flush() -> void:
 
 
 func is_held() -> bool:
-	return not _held_for.all(WorkerThreadPool.is_task_completed)
+	return not _held_for.all(OwnThreads.is_done)
 
 
 ## Esquece a fila, depois das contas de thread em que ela esperava.
@@ -61,7 +72,7 @@ func clear() -> void:
 
 func _release() -> void:
 	for task in _held_for:
-		WorkerThreadPool.wait_for_task_completion(task)
+		OwnThreads.wait_for(task)
 
 	_held_for.clear()
 

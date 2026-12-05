@@ -2,6 +2,7 @@
 
 [ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fireball.png" id="2_flipbook"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fireball_margins.png" id="8_margins"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_ramp.tres" id="3_smoke"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_cel_ramp.tres" id="5_cel"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/tongue_noise.tres" id="6_tongue"]
@@ -11,6 +12,7 @@
 render_priority = 3
 shader = ExtResource("1_shader")
 shader_parameter/flipbook = ExtResource("2_flipbook")
+shader_parameter/frame_margins = ExtResource("8_margins")
 shader_parameter/smoke_ramp = ExtResource("3_smoke")
 shader_parameter/fire_ramp = ExtResource("5_cel")
 shader_parameter/heat_gain = 1.05

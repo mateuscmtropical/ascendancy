@@ -19,6 +19,11 @@ var by_name: Dictionary[String, Callable] = {
 	"far_grass_horizon": _toggle_far_grass.bind("HORIZON"),
 	"flora_view": _toggle_flora_view.bind(0.0),
 	"flora_view_far": _toggle_flora_view.bind(70.0),
+	"flora_ground": _toggle_flora_reach.bind(WildsChunkContent.Reach.GROUND),
+	"flora_shrub": _toggle_flora_reach.bind(WildsChunkContent.Reach.SHRUB),
+	"flora_tree": _toggle_flora_reach.bind(WildsChunkContent.Reach.TREE),
+	"fruit_shadow": _toggle_fruit_shadow,
+	"horizon_view": _toggle_horizon_view,
 	"mipmap_half": _toggle_mipmap_bias.bind(-0.5),
 	"mipmap_zero": _toggle_mipmap_bias.bind(0.0),
 	"occlusion": _toggle_occlusion,
@@ -29,6 +34,7 @@ var by_name: Dictionary[String, Callable] = {
 	"ssao_low": _toggle_ssao_low,
 	"anisotropy_4": _toggle_anisotropy_4,
 	"sky": _toggle_sky,
+	"half_size": _toggle_half_size,
 }
 
 var _player: Node3D
@@ -96,6 +102,11 @@ func _toggle_anisotropy_4(is_on: bool) -> void:
 ## Fundo de cor lisa no lugar do céu desenhado.
 func _toggle_sky(is_on: bool) -> void:
 	_environment.background_mode = Environment.BG_COLOR if is_on else Environment.BG_SKY
+
+
+## Metade da largura e da altura: o que cai é o peso de pintar pontos, o que fica é o dos vértices.
+func _toggle_half_size(is_on: bool) -> void:
+	_player.get_viewport().scaling_3d_scale = 0.5 if is_on else 1.0
 
 
 func _toggle_mipmap_bias(is_on: bool, bias: float) -> void:
@@ -168,8 +179,43 @@ func _toggle_flora_view(is_on: bool, from: float) -> void:
 				group.layers = 0 if is_on else 1
 
 
+## Plantas de um alcance só (chão, arbusto ou árvore), fora da tela.
+func _toggle_flora_reach(is_on: bool, reach: WildsChunkContent.Reach) -> void:
+	for group: MultiMeshInstance3D in _streamer.find_children(
+		"*", "MultiMeshInstance3D", true, false
+	):
+		if _reach_of(group) == reach and group not in _thin_casters():
+			group.layers = 0 if is_on else 1
+
+
+## WildsChunkContent.Reach do grupo, ou -1 se não é planta de um pedaço.
+func _reach_of(group: MultiMeshInstance3D) -> int:
+	var content: WildsChunkContent = group.get_parent() as WildsChunkContent
+
+	return WildsChunkContent.reach_of(WildsFlora.kind_of(content.key_of(group))) if content else -1
+
+
+func _toggle_fruit_shadow(is_on: bool) -> void:
+	_set_casting(
+		_streamer.find_children("*", "MultiMeshInstance3D", true, false).filter(
+			func(group: MultiMeshInstance3D) -> bool: return _is_fruit(group.multimesh.mesh)
+		),
+		is_on
+	)
+
+
+func _is_fruit(mesh: Mesh) -> bool:
+	var material: Material = mesh.surface_get_material(0) if mesh else null
+
+	return material != null and "Fruit" in material.resource_name
+
+
+func _toggle_horizon_view(is_on: bool) -> void:
+	_horizon.visible = not is_on
+
+
 ## Ao contrário dos outros, liga o caro: a copa inteira na sombra no lugar da malha rala
-## (WildsShadowMesh), para comparar custo e imagem.
+## (WildsThinCrown), para comparar custo e imagem.
 func _toggle_flora_shadow_whole(is_on: bool) -> void:
 	for caster: MultiMeshInstance3D in _thin_casters():
 		var group: MultiMeshInstance3D = caster.get_parent().get_child(caster.get_index() - 1)

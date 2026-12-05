@@ -54,12 +54,12 @@ func _process(_delta: float) -> void:
 
 	if _task < 0 and maxi(away.x, away.y) > RECENTER_CELLS:
 		_building_center = cell
-		_task = WorkerThreadPool.add_task(_build_in_background.bind(streamer.terrain, cell))
+		_task = OwnThreads.start(_build_in_background.bind(streamer.terrain, cell))
 
 
 func _exit_tree() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		OwnThreads.wait_for(_task)
 
 
 ## Altura da superficie triangular do relevo distante em (x, z), ja com SINK descontado.
@@ -90,10 +90,10 @@ func _open_hole_at(focus: Vector3) -> void:
 func _collect_built_mesh() -> void:
 	var built: ArrayMesh
 
-	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+	if _task < 0 or not OwnThreads.is_done(_task):
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 	built = ArrayMesh.new()
 	built.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays)

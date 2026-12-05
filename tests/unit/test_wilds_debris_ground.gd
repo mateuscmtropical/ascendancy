@@ -130,3 +130,23 @@ func _loose_piece_at(spot: Vector3) -> BreakablePiece:
 	piece.break_free()
 
 	return piece
+
+
+## Duas peças seguidas no fundo: a segunda era pulada (fade_out tira da lista no meio do laço).
+func test_two_pieces_deep_in_a_row_are_both_taken_away() -> void:
+	var far: Vector3 = _far_spot()
+	var ground: float
+	var deep: Vector3
+	var first: BreakablePiece
+	var second: BreakablePiece
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+	ground = _streamer.height_at(far.x, far.z)
+	deep = Vector3(far.x, ground - WildsDebrisGround.FALLEN_DEPTH - 2.0, far.z)
+	first = _loose_piece_at(deep)
+	second = _loose_piece_at(deep + Vector3.RIGHT)
+
+	_debris.refresh()
+
+	assert_eq(first.collision_layer, 0)
+	assert_eq(second.collision_layer, 0)

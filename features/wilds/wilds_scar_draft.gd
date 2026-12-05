@@ -26,6 +26,7 @@ var mask_area: Rect2i
 ## Os chões que este vai juntar e o último estrago de cada um quando a conta começou.
 var _replaced: Array[WildsScar]
 var _damage_times: Array
+var _ground_after: WildsForeseenGround
 
 
 ## Começa a conta do chão new_scar, fora da cena, que vai juntar os replaced.
@@ -46,7 +47,7 @@ func _init(
 	scar.ground.keep_clear_of = caster
 	scar.ground.keep_clear_radius = ExplosionSpell.CASTER_SAFE_RADIUS
 	scar.ground.copy_before_entering(replaced)
-	task = WorkerThreadPool.add_task(scar.ground.foresee_blast.bind(self))
+	task = OwnThreads.start(scar.ground.foresee_blast.bind(self))
 
 
 ## Serve para a explosão de raio blast_fireball em blast_center, num chão em area no lugar dos
@@ -64,6 +65,16 @@ func serves(
 		and replaced.map(_damage_time) == _damage_times
 		and not replaced.any(func(old: WildsScar) -> bool: return old.ground.is_healing())
 	)
+
+
+## O chão depois da explosão, para quem conta fora da cena (com o chão já na cena e task acabada).
+## O queimado dos chões juntados ainda muda até o estouro fora do que ela reescreve: quem conta
+## leva o de agora (WildsForeseenGround.seen_over).
+func ground_after() -> WildsForeseenGround:
+	if _ground_after == null:
+		_ground_after = scar.ground.foreseen(self)
+
+	return _ground_after
 
 
 func digs(radius: float, depth: float) -> bool:

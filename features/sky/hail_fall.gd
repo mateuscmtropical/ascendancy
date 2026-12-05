@@ -48,6 +48,11 @@ func fall(share: float) -> void:
 		_hops.fall(0.0)
 
 
+## Uma pedra que cai e uma que quica, para aquecer (EffectPrewarm).
+func samples() -> Array[MultiMeshInstance3D]:
+	return [_stones.sample(), _hops.sample()]
+
+
 func _lay_hops_under(spot: Vector3) -> void:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		spot, spot + Vector3.DOWN * GROUND_REACH, Destruction.WORLD_LAYER

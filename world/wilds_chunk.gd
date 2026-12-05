@@ -35,6 +35,13 @@ var flora: Dictionary[int, PackedFloat32Array] = {}
 var fruit: Dictionary[int, PackedFloat32Array] = {}
 ## Troncos e pedras em que se esbarra: x e z no pedaço, raio em y.
 var obstacles: PackedVector3Array = PackedVector3Array()
+## O pé (x, z) de cada um de obstacles, na mesma ordem: o mesmo, até a última casa, da planta dele.
+var obstacle_feet: PackedVector2Array = PackedVector2Array()
+## O que o capim de longe lê na placa de vídeo, feito na thread que montou o pedaço
+## (WildsFarGrass.prepare): relevo e flores por amostra, e a menor e a maior altura.
+var grass_relief: Image
+var grass_flowers: Image
+var height_range: Vector2
 ## Bichos que nascem aqui: espécie (WildsFauna.Species) e ponto no mundo de cada um.
 var animal_species: PackedInt32Array = PackedInt32Array()
 var animal_spots: PackedVector3Array = PackedVector3Array()
@@ -47,6 +54,36 @@ func _init(chunk_coords: Vector2i) -> void:
 ## Pedaço que contém o ponto do mundo (x, z).
 static func coords_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / SIZE), floori(z / SIZE))
+
+
+## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
+static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform3D:
+	var basis: Basis = Basis(
+		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
+		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
+		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
+	)
+
+	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
+
+
+## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
+static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
+	var basis: Basis = placed.basis
+	var origin: Vector3 = placed.origin
+
+	buffer[offset] = basis.x.x
+	buffer[offset + 1] = basis.y.x
+	buffer[offset + 2] = basis.z.x
+	buffer[offset + 3] = origin.x
+	buffer[offset + 4] = basis.x.y
+	buffer[offset + 5] = basis.y.y
+	buffer[offset + 6] = basis.z.y
+	buffer[offset + 7] = origin.y
+	buffer[offset + 8] = basis.x.z
+	buffer[offset + 9] = basis.y.z
+	buffer[offset + 10] = basis.z.z
+	buffer[offset + 11] = origin.z
 
 
 ## Canto do pedaço no mundo (x e z mínimos).

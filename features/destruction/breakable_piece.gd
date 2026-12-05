@@ -2,7 +2,8 @@ class_name BreakablePiece
 extends RigidBody3D
 ## Pedaço do cenário parado no lugar (congelado, colide como parede) até um impacto com mais
 ## energia do que ele aguenta. Solto, voa com a física, larga quem estava apoiado nele, bate no
-## chão com som, dorme parado e some depois de um tempo. Solto, ainda pode ser chutado.
+## chão com som, dorme parado e some depois de um tempo (Destruction cuida de quando e como). Solto,
+## ainda pode ser chutado.
 
 signal broke_free(piece: BreakablePiece)
 signal scorched(piece: BreakablePiece)
@@ -48,16 +49,16 @@ const BLAST_SLICE_LIFT: float = 0.5
 const DENSITY: float = 600.0
 
 const BLOCK_SHADER: Shader = preload("res://art/shaders/breakable_block.gdshader")
-const SOOT_SHADER: Shader = preload("res://art/shaders/soot_overlay.gdshader")
 
 static var _box_meshes: Dictionary[String, BoxMesh] = {}
-static var _soot_material: ShaderMaterial
 
 @export var substance: Destruction.Substance = Destruction.Substance.WOOD
 ## Mais firme que o material comum (porta de tábua grossa): multiplica a resistência.
 @export var toughness: float = 1.0
 
 var is_loose: bool = false
+## Já está sumindo (Destruction.fade_out): não colide mais e a malha encolhe.
+var is_fading: bool = false
 ## Peças pregadas juntas (tábuas de uma porta): quando uma quebra, todas saem com ela. Nas
 ## fatiáveis (colunas do morro), o corte que parte uma corre pelas outras do mesmo trecho.
 var linked_pieces: Array[BreakablePiece] = []
@@ -68,7 +69,6 @@ var is_sliceable: bool = false
 var _local_bounds: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 var _surfaces: MeshSurfaces
 var _knocks_left: int = KNOCKS_PER_PIECE
-var _is_fading: bool = false
 var _scorch: float = 0.0
 
 
@@ -80,7 +80,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if is_loose:
+	# Quem já estava sumindo saiu da conta dos soltos ao começar.
+	if is_loose and not is_fading:
 		Destruction.forget_loose(self)
 
 
@@ -258,7 +259,6 @@ func break_free() -> void:
 	max_contacts_reported = 2
 	body_entered.connect(_on_body_entered)
 	Destruction.register_loose(self)
-	get_tree().create_timer(LOOSE_SECONDS).timeout.connect(fade_out)
 	broke_free.emit(self)
 
 
@@ -349,17 +349,8 @@ func _frozen_pieces_in_box(world: World3D, center: Vector3, size: Vector3) -> Ar
 	return found
 
 
-## Material da fuligem, um só para todos os pedaços (a quantidade vai por instância).
-static func soot_material() -> ShaderMaterial:
-	if _soot_material == null:
-		_soot_material = ShaderMaterial.new()
-		_soot_material.shader = SOOT_SHADER
-
-	return _soot_material
-
-
-## Fuligem de quem estava perto de uma explosão (0 limpo, 1 preto), por cima do material do
-## pedaço, seja qual for; só escurece, nunca limpa.
+## Fuligem de quem estava perto de uma explosão (0 limpo, 1 preto), dentro do material do pedaço
+## ou por cima dele, se ele não tem versão com fuligem (SootyMaterials); só escurece, nunca limpa.
 func scorch(amount: float) -> void:
 	if amount <= _scorch:
 		return
@@ -367,33 +358,17 @@ func scorch(amount: float) -> void:
 	_scorch = minf(amount, 1.0)
 
 	for child in get_children():
-		var view: GeometryInstance3D = child as GeometryInstance3D
+		var view: MeshInstance3D = child as MeshInstance3D
 
 		if view != null:
-			view.material_overlay = soot_material()
-			view.set_instance_shader_parameter(&"scorch", _scorch)
+			SootyMaterials.blacken(view, _scorch)
 
 	scorched.emit(self)
 
 
-## Some encolhendo (sem colidir) e sai da cena.
-func fade_out() -> void:
-	var tween: Tween
-
-	if _is_fading:
-		return
-
-	_is_fading = true
-	collision_layer = 0
-	collision_mask = 0
-	tween = create_tween().set_parallel()
-
-	# Só a malha encolhe: forma de colisão com escala zero é inválida no Jolt.
-	for child in get_children():
-		if child is VisualInstance3D:
-			tween.tween_property(child, "scale", Vector3.ONE * 0.01, FADE_SECONDS)
-
-	tween.chain().tween_callback(queue_free)
+## Acabou de sumir (Destruction.fade_out): sai da cena. A peça que serve de novo faz outra coisa.
+func leave() -> void:
+	queue_free()
 
 
 func _launch(direction: Vector3, spare_energy: float, slides: bool = false) -> void:

@@ -10,8 +10,9 @@ extends Node
 ## disparam a magia de verdade do jogador t segundos depois do começo da medida (várias com
 ## t,carga/t,carga); sem --ruins a mira fica AIM_AHEAD metros à frente, no chão.
 ## Gargalo: [--no-shadow-mesh=Ground,...] tira a sombra das malhas com esse nome (sem o número).
-## Rodada completa num lançamento só: [--scenarios=ruinas_magias,mundo_correndo,mundo_explosao]
-## (ou --scenarios=all) roda cada cenário de SCENARIOS em seguida, cada linha com o nome dele.
+## Custo de cada parte do mundo naquele lugar: [--costs] com --stand (BenchCosts).
+## Este é o medidor avulso, para achar a causa de uma etapa lenta. A medição padrão, a que se
+## compara entre versões, é o roteiro de standard_bench.gd (tools_src/fps_standard.sh).
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -23,30 +24,6 @@ const WORST_SHARE: float = 0.01
 ## O mundo em volta tem esse tempo para assentar; depois mede assim mesmo (e avisa).
 const SETTLE_LIMIT_MSEC: int = 45000
 const AIM_AHEAD: float = 25.0
-## Cenários prontos (argumentos de cada um): destruição de perto com as três magias, correr no
-## mundo aberto girando a câmera, e correr soltando a explosão de longe (cai a AIM_AHEAD metros,
-## na mata).
-const SCENARIOS: Dictionary[String, Dictionary] = {
-	"ruinas_magias":
-	{
-		"--ruins": "25",
-		"--stand": "",
-		"--sweep": "0",
-		"--seconds": "38",
-		"--cleave": "2,1.5",
-		"--fireball": "6,2",
-		"--spell": "10,22",
-	},
-	"mundo_correndo": {"--start": "-130,-57", "--seconds": "15"},
-	"mundo_explosao":
-	{
-		"--start": "-130,-57",
-		"--heading": "180",
-		"--sweep": "0",
-		"--seconds": "36",
-		"--spell": "3,22"
-	},
-}
 ## Custo de uma opção sem ruído da placa: [--toggle=<nome>,...] (BenchToggles)
 ## liga e desliga cada uma a cada TOGGLE_SECONDS no mesmo lançamento (a GPU de notebook muda de
 ## velocidade entre lançamentos; aqui as duas metades veem a mesma placa) e imprime a mediana da GPU
@@ -65,7 +42,6 @@ var _arguments: Dictionary[String, String] = {}
 var _hub: Hub
 var _player: PlayerController
 var _aim: Vector3 = Vector3.INF
-var _label: String = "play"
 var _timeline: PackedInt32Array = []
 var _frame_notes: PackedStringArray = []
 
@@ -84,40 +60,25 @@ func _read_arguments() -> void:
 
 
 func _run() -> void:
-	var common: Dictionary[String, String] = _arguments.duplicate()
-	var wanted: String = _arguments.get("--scenarios", "")
-	var names: PackedStringArray = (
-		PackedStringArray(SCENARIOS.keys()) if wanted == "all" else wanted.split(",", false)
-	)
+	_start_game()
+	await _run_play()
+	get_tree().quit()
 
+
+func _start_game() -> void:
 	_hub = HUB_SCENE.instantiate()
 	add_child(_hub)
 	_hub.start_playing(CharacterSelect.Choice.MALE)
 	_player = _hub.get_node("Player") as PlayerController
-
-	if names.is_empty():
-		await _run_scenario("play")
-
-	for scenario_name in names:
-		_arguments = common.merged(SCENARIOS[scenario_name], true)
-		await _run_scenario(scenario_name)
-
-	get_tree().quit()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
-func _run_scenario(label: String) -> void:
+func _run_play() -> void:
 	var start: PackedStringArray = _arguments.get("--start", "-110,-57").split(",")
 	var heading: float = deg_to_rad(_arguments.get("--heading", "90").to_float())
 	var viewport_rid: RID = get_viewport().get_viewport_rid()
 	var spot: Vector2 = Vector2(start[0].to_float(), start[1].to_float())
 	var ruins: Vector3
-
-	_label = label
-	_frame_notes.clear()
-	_aim = Vector3.INF
-	_timeline.clear()
-	Input.action_release(&"move_forward")
-	Input.action_release(&"sprint")
 
 	if _arguments.has("--time-of-day"):
 		_hub.set_time_of_day(_arguments["--time-of-day"].to_float())
@@ -128,14 +89,8 @@ func _run_scenario(label: String) -> void:
 		heading = 0.0
 		_aim = ruins
 
-	# Parado no ar até o chão de lá carregar (a colisão só vem no anel do jogador).
-	_player.set_physics_process(false)
-	_player.global_position = Vector3(spot.x, PROBE_HEIGHT, spot.y)
-	await _wait_until_settled()
-	_place_player(spot)
-	_player.set_physics_process(true)
+	await _go_to(spot)
 	await get_tree().create_timer(_arguments.get("--warmup", "4").to_float()).timeout
-	RenderingServer.viewport_set_measure_render_time(viewport_rid, true)
 	_switch_off_costs()
 
 	if _arguments.has("--casters"):
@@ -146,11 +101,26 @@ func _run_scenario(label: String) -> void:
 
 	_cast_spells(heading)
 
+	if _arguments.has("--costs"):
+		_player.get_node("CameraYaw").global_rotation.y = heading
+		await BenchCosts.new(_hub).print_all()
+		return
+
 	if _arguments.has("--toggle"):
 		await _measure_toggles(heading, viewport_rid)
 		return
 
 	await _measure(heading, viewport_rid)
+
+
+## Leva o jogador até spot e espera o mundo de lá carregar, com ele parado no ar até haver chão (a
+## colisão só vem no anel do jogador).
+func _go_to(spot: Vector2) -> void:
+	_player.set_physics_process(false)
+	_player.global_position = Vector3(spot.x, PROBE_HEIGHT, spot.y)
+	await _wait_until_settled()
+	_place_player(spot)
+	_player.set_physics_process(true)
 
 
 func _place_player(spot: Vector2) -> void:
@@ -177,9 +147,8 @@ func _wait_until_settled() -> void:
 	if not _hub.is_settled():
 		print(
 			(
-				"BENCH %s not settled after %d s (streamer=%s horizon=%s far_trees=%s)"
+				"BENCH not settled after %d s (streamer=%s horizon=%s far_trees=%s)"
 				% [
-					_label,
 					SETTLE_LIMIT_MSEC / 1000,
 					_hub._streamer.is_settled(),
 					_hub._horizon.is_settled(),
@@ -266,6 +235,7 @@ func _press_run() -> void:
 
 
 func _measure(heading: float, viewport_rid: RID) -> void:
+	var clock: RenderClock = RenderClock.new(viewport_rid)
 	var camera_yaw: Node3D = _player.get_node("CameraYaw")
 	var seconds: float = _arguments.get("--seconds", "20").to_float()
 	var sweep: float = deg_to_rad(_arguments.get("--sweep", "35").to_float())
@@ -282,8 +252,9 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 		camera_yaw.global_rotation.y = heading + sin(phase) * sweep
 		await RenderingServer.frame_post_draw
 		frame_samples.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
-		gpu_samples.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid))
-		cpu_samples.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid))
+		gpu_samples.append(clock.gpu_ms)
+		cpu_samples.append(clock.cpu_ms)
+		clock.tick()
 		_frame_notes.append(_frame_note(frame_samples[-1], gpu_samples[-1], elapsed))
 		last_usec = Time.get_ticks_usec()
 		elapsed = (last_usec - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
@@ -291,11 +262,27 @@ func _measure(heading: float, viewport_rid: RID) -> void:
 
 	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
 	_print_worst_frames(frame_samples)
-	print("BENCH %s timeline " % _label, _timeline)
+	print("BENCH play timeline ", _timeline)
 	_print_seconds(gpu_samples)
+	_print_wreckage()
 
 	if _arguments.has("--passes"):
-		_print_passes()
+		await BenchCosts.print_passes()
+
+
+## Quanto a magia quebrou: um fps bom demais pode ser um estouro que não aconteceu inteiro.
+func _print_wreckage() -> void:
+	var breakables: WildsBreakables = _hub._streamer.breakables
+	var counts: Dictionary[String, int] = {}
+
+	for coords in breakables.harm.by_chunk:
+		for damage: WildsBreakables.Damage in breakables.damage_of(coords).values():
+			var title: String = WildsBreakables.Damage.find_key(damage)
+
+			counts[title] = counts.get(title, 0) + 1
+
+	counts.sort()
+	print("BENCH play wreckage plants=%s loose=%d" % [counts, Destruction.loose_piece_count()])
 
 
 func _print_row(
@@ -335,11 +322,10 @@ func _print_row(
 	print(
 		(
 			(
-				"BENCH %s fps=%.1f low1=%.1f gpu_med_ms=%.2f cpu_med_ms=%.2f worst_ms=%.1f"
+				"BENCH play fps=%.1f low1=%.1f gpu_med_ms=%.2f cpu_med_ms=%.2f worst_ms=%.1f"
 				+ " calls=%d tris_m=%.2f shadow_calls=%d shadow_tris_m=%.2f end=%.0f,%.0f"
 			)
 			% [
-				_label,
 				frame_samples.size() / elapsed,
 				MILLISECONDS_PER_SECOND / (worst_total / worst_count),
 				_median(gpu_samples),
@@ -364,26 +350,6 @@ static func _median(samples: PackedFloat64Array) -> float:
 	return sorted[sorted.size() / 2] if sorted else 0.0
 
 
-## Tempo de GPU de cada passe do último quadro capturado (timestamps do renderizador).
-func _print_passes() -> void:
-	var device: RenderingDevice = RenderingServer.get_rendering_device()
-	var count: int = device.get_captured_timestamps_count()
-	var previous: int = device.get_captured_timestamp_gpu_time(0) if count > 0 else 0
-
-	print("BENCH passes=%d" % count)
-
-	for index in count:
-		var gpu_time: int = device.get_captured_timestamp_gpu_time(index)
-
-		print(
-			(
-				"PASS %6.2f ms %s"
-				% [(gpu_time - previous) / 1000000.0, device.get_captured_timestamp_name(index)]
-			)
-		)
-		previous = gpu_time
-
-
 func _count_in_timeline(second: int) -> void:
 	while _timeline.size() <= second:
 		_timeline.append(0)
@@ -406,6 +372,8 @@ func _measure_toggle(
 	var seconds: float = _arguments.get("--seconds", "20").to_float()
 	var sweep: float = deg_to_rad(_arguments.get("--sweep", "35").to_float())
 	var samples_by_state: Dictionary[bool, PackedFloat64Array] = {false: [], true: []}
+	var cpu_by_state: Dictionary[bool, PackedFloat64Array] = {false: [], true: []}
+	var calls_by_state: Dictionary[bool, int] = {}
 	var started_usec: int = Time.get_ticks_usec()
 	var elapsed: float = 0.0
 	var is_on: bool = false
@@ -427,6 +395,15 @@ func _measure_toggle(
 			samples_by_state[is_on].append(
 				RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
 			)
+			cpu_by_state[is_on].append(
+				(
+					RenderingServer.viewport_get_measured_render_time_cpu(viewport_rid)
+					+ RenderingServer.get_frame_setup_time_cpu()
+				)
+			)
+			calls_by_state[is_on] = roundi(
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			)
 
 		elapsed = (Time.get_ticks_usec() - started_usec) / (MICROSECONDS_PER_MILLISECOND * 1000.0)
 
@@ -441,13 +418,23 @@ func _measure_toggle(
 
 	print(
 		(
-			"BENCH toggle %s gpu_normal_ms=%.2f gpu_without_ms=%.2f saves_ms=%.2f"
-			% [
-				toggle_name,
-				_median(samples_by_state[false]),
-				_median(samples_by_state[true]),
-				_median(samples_by_state[false]) - _median(samples_by_state[true]),
-			]
+			(
+				"BENCH toggle %s gpu_normal_ms=%.2f gpu_without_ms=%.2f saves_ms=%.2f"
+				% [
+					toggle_name,
+					_median(samples_by_state[false]),
+					_median(samples_by_state[true]),
+					_median(samples_by_state[false]) - _median(samples_by_state[true]),
+				]
+			)
+			+ (
+				" cpu_normal_ms=%.2f cpu_saves_ms=%.2f calls_saved=%d"
+				% [
+					_median(cpu_by_state[false]),
+					_median(cpu_by_state[false]) - _median(cpu_by_state[true]),
+					calls_by_state.get(false, 0) - calls_by_state.get(true, 0),
+				]
+			)
 		)
 	)
 
@@ -486,7 +473,7 @@ func _print_seconds(gpu_samples: PackedFloat64Array) -> void:
 		medians.append("%.1f" % _median(gpu_samples.slice(first, first + maxi(frames, 1))))
 		first += frames
 
-	print("BENCH %s timeline_gpu_ms [%s]" % [_label, ", ".join(medians)])
+	print("BENCH play timeline_gpu_ms [%s]" % ", ".join(medians))
 
 
 func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:
@@ -497,4 +484,4 @@ func _print_worst_frames(frame_samples: PackedFloat64Array) -> void:
 			worst = index
 
 	for index in range(maxi(worst - 2, 0), mini(worst + 3, _frame_notes.size())):
-		print("BENCH %s around_worst %s" % [_label, _frame_notes[index]])
+		print("BENCH play around_worst %s" % _frame_notes[index])

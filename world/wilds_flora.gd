@@ -5,8 +5,8 @@ extends RefCounted
 ## A chance de cada sorteio vingar é a densidade da espécie no bioma daquele ponto (rules); nada
 ## nasce dentro da água nem em ladeira íngreme demais para a espécie. A fruta vem no modelo da
 ## planta; chunk.fruit guarda onde está cada planta que dá fruta (para colher depois).
-## Espécie miúda de chão vem repartida em células (chave de chunk.flora = kind_key(espécie,
-## célula)); o resto fica com a chave = espécie. kind_of(chave) devolve a espécie.
+## Espécie miúda de chão e as que enchem a mata vêm repartidas em células (chave de chunk.flora =
+## kind_key(espécie, célula)); o resto fica com a chave = espécie. kind_of(chave) devolve a espécie.
 
 enum Kind {
 	GRASS,
@@ -43,6 +43,10 @@ enum ClearingBand { NEAR, FAR }
 
 ## Células por lado do chão miúdo: grupos de 16 m.
 const GROUND_CELLS: int = 4
+## Das espécies que enchem a mata: grupos de 32 m. A placa corta e escolhe o detalhe por grupo, e
+## num de 64 m vão também as árvores de trás da câmera. Só para as que têm muitas plantas por
+## pedaço: nas raras o grupo a mais custa e quase não corta nada.
+const FOREST_CELLS: int = 2
 const HECTARES_PER_CHUNK: float = WildsChunk.SIZE * WildsChunk.SIZE / 10000.0
 ## A planta precisa do pé pelo menos isto acima da água.
 const DRY_MARGIN: float = 0.25
@@ -204,10 +208,14 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.GRASS_SHORT].on_slopes(0.6, 0.0).in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.FLOWER_SMALL].in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.FLOWER_TALL].in_cells(GROUND_CELLS)
+	rules_by_kind[Kind.BUSH].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.BERRY_BUSH].bearing(Fruit.BERRY)
 	rules_by_kind[Kind.BROADLEAF_ROUND].in_climate(-0.2, 1.0).with_trunk(0.3)
+	rules_by_kind[Kind.BROADLEAF_ROUND].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.BROADLEAF_TALL].in_climate(-0.2, 1.0).with_trunk(0.3)
+	rules_by_kind[Kind.BROADLEAF_TALL].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.BROADLEAF_SLIM].in_climate(-0.2, 1.0).with_trunk(0.25)
+	rules_by_kind[Kind.BROADLEAF_SLIM].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.BROADLEAF_FULL].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.BROADLEAF_WIDE].in_climate(-0.2, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.APPLE_TREE].in_climate(-0.6, 0.5).with_trunk(0.25)
@@ -218,7 +226,9 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.OLD_TREE_TALL].with_trunk(0.7)
 	rules_by_kind[Kind.BLOOM_TREE].with_trunk(0.25)
 	rules_by_kind[Kind.PINE_FULL].in_climate(-1.0, 0.05).with_trunk(0.3)
+	rules_by_kind[Kind.PINE_FULL].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.PINE_SLIM].in_climate(-1.0, 0.05).with_trunk(0.3)
+	rules_by_kind[Kind.PINE_SLIM].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.PINE_MEDIUM].in_climate(-1.0, 0.05).with_trunk(0.3)
 	rules_by_kind[Kind.PALM].in_climate(0.3, 1.0).with_trunk(0.3)
 	rules_by_kind[Kind.ROCK].on_slopes(0.35, 0.25).with_trunk(1.2)
@@ -340,6 +350,7 @@ func _plant(
 
 	if rule.trunk_radius > 0.0:
 		_chunk.obstacles.append(Vector3(place.x, rule.trunk_radius * place.y, place.z))
+		_chunk.obstacle_feet.append(spot)
 
 	if rule.fruit >= 0:
 		append_transform(buffers[1], foot, turn, size)

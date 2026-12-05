@@ -146,6 +146,10 @@ func _has_valid_foliage_params(raw_name: String, material: Material) -> bool:
 	if use_alpha != expects_alpha:
 		return false
 
+	# Escrever ALPHA no miolo maciço, mesmo 1, fazia a placa pintar o que ele mesmo escondia.
+	if (shader_mat.shader == WildsFoliage.SOLID_SHADER) == use_alpha:
+		return false
+
 	if expects_alpha and alpha_cut <= 0.0:
 		return false
 

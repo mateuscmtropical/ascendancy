@@ -18,9 +18,13 @@ var _ground: MeshInstance3D
 var _body: StaticBody3D
 var _content: WildsChunkContent
 var _far_grass: WildsFarGrass
+var _ground_plants: Array[MultiMeshInstance3D] = []
+var _has_ground_plants: bool = true
 
 
-static func build(chunk_data: WildsChunk) -> WildsChunkView:
+static func build(
+	chunk_data: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+) -> WildsChunkView:
 	var view: WildsChunkView = WildsChunkView.new()
 
 	view.chunk = chunk_data
@@ -36,8 +40,14 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 	if not chunk_data.water_indices.is_empty():
 		view.add_child(view._water_mesh())
 
-	view._content = WildsChunkContent.build(chunk_data)
+	view._content = WildsChunkContent.build(chunk_data, crown)
 	view.add_child(view._content)
+
+	for group in view._content.flora_groups():
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(view._content.key_of(group))
+
+		if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
+			view._ground_plants.append(group)
 
 	return view
 
@@ -45,6 +55,22 @@ static func build(chunk_data: WildsChunk) -> WildsChunkView:
 ## Liga ou desliga a sombra das árvores, arbustos e pedras deste pedaço.
 func set_shadowed(is_shadowed: bool) -> void:
 	_content.set_shadowed(is_shadowed)
+
+
+func set_crown(use: WildsThinCrown.Use) -> void:
+	_content.set_crown(use)
+
+
+## Põe ou tira da cena a relva, as flores e os seixos. São dezenas de grupos por pedaço, e o motor
+## confere a distância de cada um a cada quadro.
+func show_ground_plants(is_shown: bool) -> void:
+	if is_shown == _has_ground_plants:
+		return
+
+	_has_ground_plants = is_shown
+
+	for group in _ground_plants:
+		group.visible = is_shown
 
 
 ## Liga ou desliga a colisão do chão e dos troncos e pedras deste pedaço.

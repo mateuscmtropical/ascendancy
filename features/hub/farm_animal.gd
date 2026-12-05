@@ -79,6 +79,7 @@ func _ready() -> void:
 		return
 
 	add_child(model)
+	SingleShadow.cast_from(model)
 	_stop_animating_off_screen(model)
 	_give_voice()
 	_animation_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer

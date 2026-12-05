@@ -62,6 +62,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_add(storm, "Storm")
 	_add(debris_ground, "DebrisGround")
 	storm.listen_to(_caster().explosion_spell)
+	storm.warm_under(player)
 	see_far(player)
 
 

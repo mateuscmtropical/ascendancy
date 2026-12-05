@@ -9,6 +9,14 @@ extends Node3D
 signal chunk_loaded(chunk: WildsChunk, view: WildsChunkView)
 signal chunk_unloaded(coords: Vector2i)
 
+## Tempo por quadro para trocar as copas quando o foco muda de pedaço (são dezenas de pedaços).
+const CROWN_BUDGET_USEC: int = 500
+## Anéis em volta da câmera em que o chão miúdo pode aparecer: some antes do canto mais próximo do
+## anel seguinte.
+const GROUND_RINGS: int = 2
+## O mesmo tempo para pôr e tirar o chão miúdo quando a câmera muda de pedaço.
+const GROUND_BUDGET_USEC: int = 500
+
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
 @export var solid_radius: int = 1
@@ -25,10 +33,18 @@ var focus: Node3D
 var breakables: WildsBreakables = WildsBreakables.new()
 ## Quem tem colisão: o anel do foco e os pedaços que seguram entulho solto (WildsDebrisGround).
 var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
+## Quem desenha juntas as plantas altas dos pedaços de longe.
+var far_groves: WildsFarGroves = WildsFarGroves.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
+var _crown_jobs: FrameJobs = FrameJobs.new()
+var _ground_jobs: FrameJobs = FrameJobs.new()
+## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
+var _drop_jobs: FrameJobs = FrameJobs.new()
 var _focus_coords: Vector2i = Vector2i.MAX
+## Pedaço da câmera, que pode estar longe do foco (a mira de cima, as cenas).
+var _eye_coords: Vector2i
 var _building_coords: Vector2i
 var _task: int = -1
 var _built: WildsChunk
@@ -38,6 +54,9 @@ func _ready() -> void:
 	breakables.name = "Breakables"
 	breakables.streamer = self
 	add_child(breakables)
+	far_groves.name = "FarGroves"
+	far_groves.follow(self)
+	add_child(far_groves)
 
 
 func _process(_delta: float) -> void:
@@ -53,13 +72,17 @@ func _process(_delta: float) -> void:
 		_plan_around(coords)
 
 	_resolidify_one()
+	_crown_jobs.run(CROWN_BUDGET_USEC)
+	_follow_eye()
+	_ground_jobs.run(GROUND_BUDGET_USEC)
+	_drop_jobs.run(0)
 	_collect_built_chunk()
 	_start_next_build()
 
 
 func _exit_tree() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		OwnThreads.wait_for(_task)
 
 
 ## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
@@ -77,6 +100,7 @@ func load_around(spawn: Vector3) -> void:
 	var side: int = solid_radius * 2 + 1
 
 	_focus_coords = center
+	_eye_coords = center
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -155,6 +179,23 @@ func height_at(x: float, z: float) -> float:
 	return view.chunk.height_at(x, z) if view else NAN
 
 
+## (x, z) -> altura do chão pelos pedaços que encostam em area agora (NAN fora deles): pode ser
+## chamada de uma thread, mesmo depois de eles saírem.
+func ground_of(area: Rect2) -> Callable:
+	var chunks: Dictionary[Vector2i, WildsChunk] = {}
+
+	for view in views_in(area):
+		chunks[view.chunk.coords] = view.chunk
+
+	return _height_in.bind(chunks)
+
+
+static func _height_in(x: float, z: float, chunks: Dictionary[Vector2i, WildsChunk]) -> float:
+	var chunk: WildsChunk = chunks.get(WildsChunk.coords_of(x, z))
+
+	return chunk.height_at(x, z) if chunk else NAN
+
+
 ## Refaz a fila do que falta carregar (o mais perto primeiro), solta o que ficou longe e acerta
 ## quem tem colisão.
 func _plan_around(center: Vector2i) -> void:
@@ -162,6 +203,7 @@ func _plan_around(center: Vector2i) -> void:
 
 	_pending.clear()
 	solid_chunks.clear_queue()
+	_crown_jobs.clear()
 
 	for offset in side * side:
 		@warning_ignore("integer_division")
@@ -182,7 +224,11 @@ func _plan_around(center: Vector2i) -> void:
 
 
 func _rings_from_focus(coords: Vector2i) -> int:
-	var away: Vector2i = (coords - _focus_coords).abs()
+	return _rings_between(coords, _focus_coords)
+
+
+static func _rings_between(first: Vector2i, second: Vector2i) -> int:
+	var away: Vector2i = (first - second).abs()
 
 	return maxi(away.x, away.y)
 
@@ -196,16 +242,48 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 	var rings: int = maxi(away.x, away.y)
 
 	if rings > view_radius + unload_margin:
-		_views[coords].queue_free()
+		_drop_jobs.push(_views[coords].queue_free)
 		_views.erase(coords)
 		chunk_unloaded.emit(coords)
 
 		return
 
 	_views[coords].set_shadowed(rings <= shadow_radius)
+	_crown_jobs.push(_dress.bind(coords))
 
 	if _views[coords].is_solid() != solid_chunks.wants(coords, _focus_coords, solid_radius):
 		solid_chunks.queue(coords)
+
+
+## As copas do pedaço pelas que bastam à distância dele.
+func _dress(coords: Vector2i) -> void:
+	if _views.has(coords):
+		_views[coords].set_crown(WildsThinCrown.use_at(_rings_from_focus(coords)))
+
+
+## O chão miúdo acompanha a câmera. Num corte ele troca no mesmo quadro: aos poucos, daria para ver.
+func _follow_eye() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var eye: Vector3 = camera.global_position if camera else focus.global_position
+	var coords: Vector2i = WildsChunk.coords_of(eye.x, eye.z)
+	var is_cut: bool = _rings_between(coords, _eye_coords) > 1
+
+	if coords == _eye_coords:
+		return
+
+	_eye_coords = coords
+	_ground_jobs.clear()
+
+	for view_coords in _views:
+		_ground_jobs.push(_lay_ground.bind(view_coords))
+
+	if is_cut:
+		_ground_jobs.flush()
+
+
+func _lay_ground(coords: Vector2i) -> void:
+	if _views.has(coords):
+		_views[coords].show_ground_plants(_rings_between(coords, _eye_coords) <= GROUND_RINGS)
 
 
 func _resolidify_one() -> void:
@@ -220,21 +298,22 @@ func _start_next_build() -> void:
 		return
 
 	_building_coords = _pending.pop_back()
-	_task = WorkerThreadPool.add_task(_build_in_background.bind(_building_coords))
+	_task = OwnThreads.start(_build_in_background.bind(_building_coords))
 
 
 ## Roda fora da thread principal: só toca no relevo e no pedaço novo.
 func _build_in_background(coords: Vector2i) -> void:
 	_built = WildsChunkBuilder.build(terrain, coords)
+	WildsFarGrass.prepare(_built)
 
 
 func _collect_built_chunk() -> void:
 	var away: Vector2i
 
-	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+	if _task < 0 or not OwnThreads.is_done(_task):
 		return
 
-	WorkerThreadPool.wait_for_task_completion(_task)
+	OwnThreads.wait_for(_task)
 	_task = -1
 	away = (_built.coords - _focus_coords).abs()
 
@@ -245,13 +324,14 @@ func _collect_built_chunk() -> void:
 
 
 func _show_chunk(chunk: WildsChunk) -> void:
-	var view: WildsChunkView = WildsChunkView.build(chunk)
-	var away: Vector2i = (chunk.coords - _focus_coords).abs()
+	var rings: int = _rings_from_focus(chunk.coords)
+	var view: WildsChunkView = WildsChunkView.build(chunk, WildsThinCrown.use_at(rings))
 
 	_views[chunk.coords] = view
+	_lay_ground(chunk.coords)
 	add_child(view)
 	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
-	view.set_shadowed(maxi(away.x, away.y) <= shadow_radius)
+	view.set_shadowed(rings <= shadow_radius)
 	chunk_loaded.emit(chunk, view)
 
 

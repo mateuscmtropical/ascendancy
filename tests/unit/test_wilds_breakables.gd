@@ -76,7 +76,7 @@ func test_a_burning_cell_only_looks_at_the_plants_beside_it() -> void:
 	var view: WildsChunkView = plant["view"]
 	var spot: Vector3 = _spot(plant)
 	var area: Rect2 = Rect2(spot.x, spot.z, 0.0, 0.0).grow(WildsBreakables.SPREAD_BURN_REACH)
-	var index: WildsFloraIndex = WildsFloraIndex.new(view.chunk)
+	var index: WildsFloraIndex = WildsFloraIndex.new(view.chunk.flora, view.chunk.origin())
 	var beside: Array[Vector2i] = index.plants_near(area)
 	var everywhere: Array[Vector2i] = index.plants_near(view.chunk.area())
 
@@ -190,6 +190,17 @@ func test_a_felled_tree_lies_on_the_ground_and_stays_after_a_reload() -> void:
 
 
 ## Estoura a magia a distance metros do pé da planta.
+## O motor joga fora os desenhos prontos quando uma opção gráfica muda, e a primeira árvore que caía
+## depois disso travava o jogo quase um segundo.
+func test_a_graphics_option_prepares_every_kind_again() -> void:
+	_streamer.breakables._unprepared_kinds = []
+	GameSettings.setting_changed.emit(GameSettings.Setting.MASTER_VOLUME)
+	assert_eq(_streamer.breakables._unprepared_kinds.size(), 0)
+
+	GameSettings.setting_changed.emit(GameSettings.Setting.SHADOWS)
+	assert_eq(_streamer.breakables._unprepared_kinds.size(), WildsFlora.Kind.size())
+
+
 func _explode(plant: Dictionary, distance: float) -> void:
 	var spell: ExplosionSpell = add_child_autoqfree(ExplosionSpell.new())
 	var radius: float = ExplosionSpell.radius_for(STRONG)
@@ -252,6 +263,7 @@ func test_a_reloaded_chunk_keeps_its_stumps_and_holes() -> void:
 	var fresh: WildsChunkView
 	var reloaded: Dictionary
 
+	assert_gt(plant["key"], WildsFlora.Kind.size() - 1, "de uma espécie repartida em grupos")
 	_strike(Impact.new(_spot(plant) + Vector3.LEFT * 2.0, Vector3.RIGHT, 4.0, 900.0))
 	fresh = WildsChunkView.build(WildsChunkBuilder.build(_streamer.terrain, coords))
 	_streamer.chunk_unloaded.emit(coords)
@@ -386,7 +398,7 @@ func _ring_of_job(job: Callable, hit: WildsFloraHit) -> int:
 func _standing_broken() -> int:
 	var count: int = 0
 
-	for damage: Dictionary in _breakables._damage_by_chunk.values():
+	for damage: Dictionary in _breakables.harm.by_chunk.values():
 		count += damage.keys().filter(_is_standing_kind).size()
 
 	return count

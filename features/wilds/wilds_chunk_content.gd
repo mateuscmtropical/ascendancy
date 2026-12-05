@@ -13,6 +13,10 @@ extends Node3D
 ## chunk.flora guarda as plantas como estão de verdade (sem as quebradas): é a base de quem
 ## devolve uma planta ao normal. restore() (Destruction.restore_world) refaz as quebradas também.
 
+## Os desenhos de longe (far_draws) vão mudar: planta mexida, copa ou sombra trocada. Sai antes da
+## mudança, para quem os juntou com os dos vizinhos (WildsFarGroves) devolvê-los a tempo.
+signal far_draws_changed
+
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
 enum Reach { GROUND, SHRUB, TREE }
@@ -60,13 +64,13 @@ const REACH_BY_KIND: Dictionary[WildsFlora.Kind, Reach] = {
 	WildsFlora.Kind.ROCK: Reach.SHRUB,
 	WildsFlora.Kind.SPIRE_STUB: Reach.SHRUB,
 }
-## Distância (m) da câmera ao centro do grupo em que ele some.
+## Distância (m) da câmera no meio do sumiço de cada planta (WildsPlantFade).
 const RANGE_BY_REACH: Dictionary[Reach, float] = {
 	Reach.GROUND: 90.0,
 	Reach.SHRUB: 220.0,
 	Reach.TREE: 320.0,
 }
-## Faixa (m) antes do alcance final em que o grupo desvanece suavemente (sem pop seco).
+## Metros para cada lado dessa distância em que ela some aos poucos (sem pop seco).
 const FADE_MARGIN_BY_REACH: Dictionary[Reach, float] = {
 	Reach.GROUND: 18.0,
 	Reach.SHRUB: 32.0,
@@ -96,8 +100,6 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 	WildsFlora.Kind.FLOWER_BUSH: true,
 	WildsFlora.Kind.BERRY_BUSH: true,
 }
-## Distância (m) em que o obstáculo é o da planta que quebrou.
-const OBSTACLE_MATCH: float = 0.05
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 ## Da planta que saiu.
 const NOTHING: Transform3D = Transform3D(
@@ -113,28 +115,33 @@ var remnants: WildsRemnants = WildsRemnants.new()
 var _chunk: WildsChunk
 var _body: WildsObstacles
 var _shadow_casters: Array[MultiMeshInstance3D] = []
-## Grupos que só existem no mapa de sombra (ver WildsShadowMesh): sem sombra, somem.
+## Grupos que só existem no mapa de sombra (ver WildsThinCrown): sem sombra, somem.
 var _shadow_only: Array[MultiMeshInstance3D] = []
 var _burns_by_group: Dictionary[MultiMeshInstance3D, bool] = {}
 var _is_shadowed: bool = true
+var _crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+## Malha inteira de cada grupo de árvore e arbusto, que de longe dá lugar à de copa rala.
+var _whole_mesh_by_group: Dictionary[MultiMeshInstance3D, Mesh] = {}
 ## Chave de chunk.flora de cada grupo e os grupos (peças do modelo) de cada chave.
 var _key_by_group: Dictionary[MultiMeshInstance3D, int] = {}
 var _groups_by_key: Dictionary[int, Array] = {}
 ## Transformações de cada grupo como estão agora (o que o MultiMesh vai receber).
 var _live_by_group: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
 var _dirty_groups: Dictionary[MultiMeshInstance3D, bool] = {}
-## Grupos com alguma árvore caindo agora.
-var _falling_by_group: Dictionary[MultiMeshInstance3D, WildsFallingGroup] = {}
+var _falling: WildsFallingPieces = WildsFallingPieces.new()
 ## O que o estrago mudou, como era antes dele (chave -> transformações; os obstáculos que saíram).
 var _whole_by_key: Dictionary[int, PackedFloat32Array] = {}
 var _removed_obstacles: Array[Vector3] = []
 
 
-static func build(chunk: WildsChunk) -> WildsChunkContent:
+static func build(
+	chunk: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+) -> WildsChunkContent:
 	var content: WildsChunkContent = WildsChunkContent.new()
 
 	content.name = "Content"
 	content._chunk = chunk
+	content._crown = crown
 	content.remnants.name = "Remnants"
 	content.add_child(content.remnants)
 
@@ -142,36 +149,6 @@ static func build(chunk: WildsChunk) -> WildsChunkContent:
 		content._add_group(key, chunk.flora[key])
 
 	return content
-
-
-## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
-static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform3D:
-	var basis: Basis = Basis(
-		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
-		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
-		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
-	)
-
-	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
-
-
-## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
-static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
-	var basis: Basis = placed.basis
-	var origin: Vector3 = placed.origin
-
-	buffer[offset] = basis.x.x
-	buffer[offset + 1] = basis.y.x
-	buffer[offset + 2] = basis.z.x
-	buffer[offset + 3] = origin.x
-	buffer[offset + 4] = basis.x.y
-	buffer[offset + 5] = basis.y.y
-	buffer[offset + 6] = basis.z.y
-	buffer[offset + 7] = origin.y
-	buffer[offset + 8] = basis.x.z
-	buffer[offset + 9] = basis.y.z
-	buffer[offset + 10] = basis.z.z
-	buffer[offset + 11] = origin.z
 
 
 ## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF, com shader pictórico
@@ -224,21 +201,44 @@ func set_shadowed(is_shadowed: bool) -> void:
 	if is_shadowed == _is_shadowed:
 		return
 
+	far_draws_changed.emit()
 	_is_shadowed = is_shadowed
 
 	for caster in _shadow_casters:
 		caster.cast_shadow = shadow
+		_show_crown(caster)
 
 	for caster in _shadow_only:
 		caster.visible = is_shadowed
 
 
-func is_shadowed() -> bool:
-	return _is_shadowed
+## Troca as copas pelas que bastam à distância do pedaço, e o detalhe dos troncos.
+func set_crown(use: WildsThinCrown.Use) -> void:
+	if use != _crown:
+		far_draws_changed.emit()
+		_crown = use
+
+		for group in _whole_mesh_by_group:
+			_show_crown(group)
 
 
 func is_solid() -> bool:
 	return _body != null
+
+
+## Longe, sem sombra e com as plantas quietas: os grupos de árvore, arbusto e pedra que se desenham
+## e as plantas de cada um. Senão, nada.
+func far_draws() -> Dictionary[MultiMeshInstance3D, PackedFloat32Array]:
+	var draws: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
+	var is_quiet: bool = not is_falling() and not _dirty_groups.keys().any(_is_tall)
+
+	if _crown != WildsThinCrown.Use.FAR or _is_shadowed or not is_quiet:
+		return draws
+
+	for group in _whole_mesh_by_group:
+		draws[group] = _live_by_group[group]
+
+	return draws
 
 
 ## Cada grupo desenhado de plantas e se a espécie dele queima.
@@ -261,55 +261,61 @@ func groups_of(key: int) -> Array:
 
 ## Planta index do grupo como está desenhada agora (coordenadas do pedaço).
 func placed_transform(group: MultiMeshInstance3D, index: int) -> Transform3D:
-	return read_transform(_live_by_group[group], index * FLOATS)
+	return WildsChunk.read_transform(_live_by_group[group], index * FLOATS)
 
 
 ## Planta index da chave como ela está de verdade (chunk.flora; a quebrada já vem quebrada).
 func base_transform(key: int, index: int) -> Transform3D:
-	return read_transform(_chunk.flora[key], index * FLOATS)
+	return WildsChunk.read_transform(_chunk.flora[key], index * FLOATS)
 
 
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
-	write_transform(_live_by_group[group], index * FLOATS, placed)
+	WildsChunk.write_transform(_live_by_group[group], index * FLOATS, placed)
+	_falling.place(group, index, placed)
 	_mark_dirty(group)
+
+
+## Troca o desenho de group de was para now (iguais: nada sobe); false se não é was ou cai árvore.
+func swap(group: MultiMeshInstance3D, was: PackedFloat32Array, now: PackedFloat32Array) -> bool:
+	var is_drawn: bool = not _falling.has(group) and _live_by_group[group] == was
+
+	if is_drawn and now != was:
+		_live_by_group[group] = now.duplicate()
+		_mark_dirty(group)
+
+	return is_drawn
 
 
 ## A árvore plant (chave, índice), já gravada deitada, aparece em pé e cai como path diz.
 func drop(plant: Vector2i, path: Vector4) -> void:
 	for group: MultiMeshInstance3D in groups_of(plant.x):
-		if not _falling_by_group.has(group):
-			_falling_by_group[group] = WildsFallingGroup.new(group, WildsFlora.kind_of(plant.x))
-
-		_falling_by_group[group].drop(plant.y, path)
+		_falling.drop(group, WildsFlora.kind_of(plant.x), plant.y, path, _live_by_group[group])
 		_mark_dirty(group)
 
 
 ## Todas as que caíam já deitaram.
 func finish_falls() -> void:
-	for group in _falling_by_group:
-		_falling_by_group[group].finish(_live_by_group[group])
-
-	_falling_by_group.clear()
+	_falling.finish(_mark_dirty)
 
 
 func is_falling() -> bool:
-	return not _falling_by_group.is_empty()
+	return not _falling.is_empty()
 
 
-## Tira o tronco ou a pedra em que se esbarra no ponto (x, z do pedaço), se houver um ali.
+## Tira o tronco ou a pedra em que se esbarra da planta com o pé em spot (x, z do pedaço).
 func remove_obstacle_at(spot: Vector2) -> void:
-	for index in _chunk.obstacles.size():
-		var obstacle: Vector3 = _chunk.obstacles[index]
+	var index: int = _chunk.obstacle_feet.find(spot)
 
-		if Vector2(obstacle.x, obstacle.z).distance_to(spot) < OBSTACLE_MATCH:
-			_removed_obstacles.append(obstacle)
-			_chunk.obstacles.remove_at(index)
+	if index < 0:
+		return
 
-			if _body:
-				_body.remove(index)
+	_removed_obstacles.append(_chunk.obstacles[index])
+	_chunk.obstacles.remove_at(index)
+	_chunk.obstacle_feet.remove_at(index)
 
-			return
+	if _body:
+		_body.remove(index)
 
 
 ## Muda a planta de verdade (quebrada, amassada): chunk.flora e todas as peças dela, desenhadas no
@@ -319,30 +325,25 @@ func set_base(key: int, index: int, placed: Transform3D, shift: float = 0.0) -> 
 	var base: PackedFloat32Array = _chunk.flora[key]
 
 	_remember_whole(key)
-	write_transform(base, index * FLOATS, placed)
+	WildsChunk.write_transform(base, index * FLOATS, placed)
 	_chunk.flora[key] = base
 
 	for group: MultiMeshInstance3D in groups_of(key):
 		place(group, index, drawn)
-
-		if _falling_by_group.has(group):
-			_falling_by_group[group].land(index)
+		_falling.land(group, index)
 
 
-## Tira de verdade as plantas de group de uma vez (a relva de uma explosão são milhares). A tirada
-## tem a transformação toda zero.
-func take_out(group: WildsSweptGroup) -> void:
-	_remember_whole(group.key)
-	_chunk.flora[group.key] = group.taken_from(_chunk.flora[group.key])
+## Muda de verdade e de uma vez as plantas que um golpe leva e, com lays, também as que ele deita.
+func take_out(swept: WildsSweptGroup, lays: bool) -> void:
+	_remember_whole(swept.key)
+	_chunk.flora[swept.key] = swept.changed_from(_chunk.flora[swept.key], lays)
 
-	for piece: MultiMeshInstance3D in groups_of(group.key):
-		_live_by_group[piece] = group.taken_from(_live_by_group[piece])
+	for piece: MultiMeshInstance3D in groups_of(swept.key):
+		_live_by_group[piece] = swept.changed_from(_live_by_group[piece], lays)
+		_falling.follow(piece, swept, _live_by_group[piece], lays)
 		_mark_dirty(piece)
 
-		if _falling_by_group.has(piece):
-			Array(group.gone).map(_falling_by_group[piece].land)
-
-	for post in group.posts:
+	for post in swept.gone_posts + (swept.laid_posts if lays else PackedVector2Array()):
 		remove_obstacle_at(post)
 
 
@@ -356,6 +357,7 @@ func restore() -> void:
 
 	for obstacle in _removed_obstacles:
 		_chunk.obstacles.append(obstacle)
+		_chunk.obstacle_feet.append(Vector2(obstacle.x, obstacle.z))
 
 		if _body:
 			_body.add(_chunk, obstacle)
@@ -378,13 +380,21 @@ func _mark_dirty(group: MultiMeshInstance3D) -> void:
 	if _dirty_groups.is_empty():
 		_upload_dirty_groups.call_deferred()
 
+	# O chão miúdo (relva queimada, varrida) não mexe nos desenhos de longe.
+	if _is_tall(group) and not _dirty_groups.has(group):
+		far_draws_changed.emit()
+
 	_dirty_groups[group] = true
+
+
+func _is_tall(group: MultiMeshInstance3D) -> bool:
+	return _whole_mesh_by_group.has(group)
 
 
 func _redraw(key: int) -> void:
 	for group: MultiMeshInstance3D in groups_of(key):
 		_live_by_group[group] = _chunk.flora[key].duplicate()
-		group.multimesh.buffer = _live_by_group[group]
+		_mark_dirty(group)
 
 
 func _add_group(key: int, transforms: PackedFloat32Array) -> void:
@@ -395,19 +405,16 @@ func _add_group(key: int, transforms: PackedFloat32Array) -> void:
 	_groups_by_key[key] = []
 
 	for mesh: Mesh in meshes:
-		var group: MultiMeshInstance3D = _add_multimesh(mesh, reach, transforms)
-		var shadow_mesh: Mesh = WildsShadowMesh.of(mesh) if CASTS_SHADOW_BY_REACH[reach] else mesh
+		var is_crown: bool = reach != Reach.GROUND
+		var first: Mesh = mesh if is_crown else WildsPlantFade.worn_at(mesh, kind, _crown)
+		var group: MultiMeshInstance3D = _add_multimesh(first, kind, transforms)
 
 		_register_group(group, key, transforms)
 
-		if not CASTS_SHADOW_BY_REACH[reach]:
-			continue
-
-		if shadow_mesh == mesh:
-			_shadow_casters.append(group)
-			continue
-
-		_register_group(_add_shadow_only(group, shadow_mesh, reach, transforms), key, transforms)
+		if is_crown:
+			_whole_mesh_by_group[group] = mesh
+			_add_shadow(group, mesh, transforms)
+			_show_crown(group)
 
 
 func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFloat32Array) -> void:
@@ -417,23 +424,43 @@ func _register_group(group: MultiMeshInstance3D, key: int, transforms: PackedFlo
 	_live_by_group[group] = transforms.duplicate()
 
 
-## A copa de group passa a fazer sombra pela malha rala shadow_mesh, que só o mapa de sombra vê.
-func _add_shadow_only(
-	group: MultiMeshInstance3D, shadow_mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
-) -> MultiMeshInstance3D:
-	var caster: MultiMeshInstance3D = _add_multimesh(shadow_mesh, reach, transforms)
+## A copa de mesh que dá para ralear faz sombra pela malha rala, que só o mapa de sombra vê.
+func _add_shadow(group: MultiMeshInstance3D, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+	var key: int = _key_by_group[group]
+	var shadow_mesh: Mesh = WildsThinCrown.of(mesh, WildsThinCrown.Use.SHADOW)
+	var caster: MultiMeshInstance3D
 
+	if shadow_mesh == mesh:
+		_shadow_casters.append(group)
+		return
+
+	caster = _add_multimesh(shadow_mesh, WildsFlora.kind_of(key), transforms)
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow_only.append(caster)
+	_register_group(caster, key, transforms)
 
-	return caster
+
+## A malha e o detalhe do grupo neste anel. Com árvore caindo, a malha só troca quando ela termina.
+func _show_crown(group: MultiMeshInstance3D) -> void:
+	var kind: WildsFlora.Kind = WildsFlora.kind_of(_key_by_group[group])
+	var whole: Mesh = _whole_mesh_by_group[group]
+	var casts: bool = group.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var thin: Mesh = WildsThinCrown.of(whole, _crown)
+	var worn: Mesh = WildsPlantFade.worn_at(thin, kind, _crown, casts)
+
+	group.lod_bias = LOD_BIAS_BY_REACH[reach_of(kind)] * WildsThinCrown.detail_of(whole, _crown)
+
+	if _falling.has(group):
+		_falling.stand_as(group, worn)
+	elif group.multimesh.mesh != worn:
+		group.multimesh.mesh = worn
 
 
 func _upload_dirty_groups() -> void:
 	for group in _dirty_groups:
-		if _falling_by_group.has(group):
-			_falling_by_group[group].upload(_live_by_group[group])
+		if _falling.has(group):
+			_falling.upload(group)
 		else:
 			group.multimesh.buffer = _live_by_group[group]
 
@@ -441,8 +468,9 @@ func _upload_dirty_groups() -> void:
 
 
 func _add_multimesh(
-	mesh: Mesh, reach: Reach, transforms: PackedFloat32Array
+	mesh: Mesh, kind: WildsFlora.Kind, transforms: PackedFloat32Array
 ) -> MultiMeshInstance3D:
+	var reach: Reach = reach_of(kind)
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -450,16 +478,15 @@ func _add_multimesh(
 	multimesh.mesh = mesh
 	@warning_ignore("integer_division")
 	multimesh.instance_count = transforms.size() / FLOATS
+
+	if CASTS_SHADOW_BY_REACH[reach]:
+		WildsThinCrown.allow_swaps(multimesh)
+	else:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
-	instance.cast_shadow = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if CASTS_SHADOW_BY_REACH[reach]
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	)
-	instance.visibility_range_end = RANGE_BY_REACH[reach]
-	instance.visibility_range_end_margin = FADE_MARGIN_BY_REACH[reach]
-	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	instance.visibility_range_end = WildsPlantFade.group_end_of(kind)
 	instance.lod_bias = LOD_BIAS_BY_REACH[reach]
 	add_child(instance)
 

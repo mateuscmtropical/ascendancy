@@ -21,6 +21,12 @@ var impact: Impact
 var fire_reach: float
 ## Raio da bola de fogo da magia de explosão, que tem anéis (BlastZones); 0 nos outros golpes.
 var blast_radius: float = 0.0
+## (x, z) -> altura do chão do mundo como nasceu (NAN onde não há), para quem conta numa thread.
+var ground: Callable
+## Quando o golpe caiu (Time.get_ticks_msec); a conta pode vir antes dele.
+var struck_msec: int = 0
+## Onde (no mundo) a conta viu cada planta que quebra e voa -> como ela voa.
+var thrown_from: Dictionary[Transform3D, WildsThrownPlant] = {}
 
 ## O que está em pé e, depois de tudo isso, o miúdo de chão (dezenas de milhares numa explosão).
 var _jobs_by_ring: Dictionary[int, Array] = {}
@@ -152,14 +158,11 @@ func slices(foot: Vector3) -> bool:
 	return impact.is_cut() and not undermines(foot)
 
 
-## O golpe tira a planta miúda de chão em placed (do mundo)?
-func takes_low(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
+## Chega na planta em placed (do mundo) mais energia do que ela aguenta?
+func beats(placed: Transform3D, kind: WildsFlora.Kind) -> bool:
 	return (
-		burns(placed.origin)
-		or (
-			energy_on(placed, WildsFloraDebris.height_of(kind, placed))
-			> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.LOW]
-		)
+		energy_on(placed, WildsFloraDebris.height_of(kind, placed))
+		> WildsBreakables.RESISTANCE_BY_SORT[WildsFloraBreaker.sort_of(kind)]
 	)
 
 

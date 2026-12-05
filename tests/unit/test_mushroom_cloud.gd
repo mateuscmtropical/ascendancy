@@ -1,5 +1,6 @@
 extends GutTest
 
+const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 const FULL: float = 1.0
 const WEAK: float = 0.0
 ## Teto de novelos de uma detonação inteira (quads transparentes, o que pesa): poucos quads grandes,
@@ -8,6 +9,12 @@ const PARTICLE_BUDGET: int = 120
 const DEBRIS_BUDGET: int = 120
 ## Em quantos instantes de uma volta o rolar do chapéu é conferido.
 const ROLL_SAMPLES: int = 8
+const FLIPBOOKS: Array[String] = ["fireball", "mushroom", "smoke"]
+const FLIPBOOK_PATH: String = "res://art/vfx/flipbooks/%s.png"
+const FLIPBOOK_GRID: int = 8
+## Pontos conferidos por lado de cada quadro do atlas e o ALPHA_FLOOR do shader.
+const SAMPLES_PER_SIDE: int = 64
+const EMPTY_ALPHA: float = 0.04
 
 
 ## A carga cheia cai a 200 m (ExplosionSpell.MAX_CAST_DISTANCE): a bola de fogo enche a tela da
@@ -239,9 +246,7 @@ func test_the_dome_of_the_cap_does_not_roll() -> void:
 
 
 func test_the_effect_removes_itself_when_the_cloud_is_gone() -> void:
-	var effect: ExplosionEffect = (
-		preload("res://features/destruction/explosion_effect.tscn").instantiate()
-	)
+	var effect: ExplosionEffect = EFFECT_SCENE.instantiate()
 	var lifetime: float = MushroomCloud.lifetime_for(WEAK)
 
 	add_child(effect)
@@ -255,3 +260,112 @@ func test_the_effect_removes_itself_when_the_cloud_is_gone() -> void:
 	Engine.time_scale = 1.0
 
 	assert_false(is_instance_valid(effect))
+
+
+## As lascas de fogo crescem com a explosão na mesma proporção: com o máximo crescendo duas vezes,
+## elas tinham centenas de metros, paravam no ar e cobriam a tela.
+func test_the_sparks_grow_with_the_blast_by_the_same_factor() -> void:
+	var effect: ExplosionEffect = EFFECT_SCENE.instantiate()
+	var embers: GPUParticles3D = effect.get_node("Blast/Embers")
+	var drawn: ParticleProcessMaterial = embers.process_material
+	var radius: float = ExplosionEffect.blast_radius_of(ExplosionSpell.MAX_ENERGY)
+	var growth: float = radius / ExplosionEffect.EMBERS_RADIUS
+	var grown: ParticleProcessMaterial
+
+	add_child_autofree(effect)
+	effect.play_blast(ExplosionSpell.MAX_ENERGY)
+	grown = embers.process_material
+
+	assert_almost_eq(grown.scale_min, drawn.scale_min * growth, 0.01)
+	assert_almost_eq(grown.scale_max, drawn.scale_max * growth, 0.01)
+	assert_almost_eq(grown.damping_min, drawn.damping_min * radius, 0.1)
+	assert_almost_eq(grown.damping_max, drawn.damping_max * radius, 0.1)
+
+
+## O quad da explosão encolhe até a nuvem de cada quadro do flipbook: atlas refeito sem medir a
+## folga de novo (tools_src/flipbook_margins.py) cortaria a nuvem.
+func test_the_trimmed_quads_hold_the_whole_cloud() -> void:
+	for flipbook in FLIPBOOKS:
+		assert_eq(_cloud_outside_the_margins(flipbook), 0, flipbook)
+
+
+## Pontos do atlas com nuvem que ficaram para fora da folga medida.
+func _cloud_outside_the_margins(flipbook: String) -> int:
+	var atlas: Image = (load(FLIPBOOK_PATH % flipbook) as Texture2D).get_image()
+	var margins: Image = (load(FLIPBOOK_PATH % (flipbook + "_margins")) as Texture2D).get_image()
+	var side: int = FLIPBOOK_GRID * SAMPLES_PER_SIDE
+	var outside: int = 0
+
+	for index in side * side:
+		@warning_ignore("integer_division")
+		var point: Vector2i = Vector2i(index % side, index / side)
+		var frame: Vector2i = point / SAMPLES_PER_SIDE
+		var margin: Color = margins.get_pixel(frame.y * FLIPBOOK_GRID + frame.x, 0)
+		var place: Vector2 = Vector2(point % SAMPLES_PER_SIDE) / SAMPLES_PER_SIDE
+		var kept: Rect2 = Rect2(margin.r, margin.g, 0.0, 0.0)
+		var texel: Vector2i = point * atlas.get_width() / side
+
+		kept.end = Vector2(1.0 - margin.b, 1.0 - margin.a)
+
+		if atlas.get_pixelv(texel).a > EMPTY_ALPHA and not kept.has_point(place):
+			outside += 1
+
+	return outside
+
+
+## Uma chamada por bola e outra por dado eram 30 envios à placa por quadro enquanto a nuvem dura;
+## as linhas de todas vão juntas, cada bola no mesmo lugar, tamanho e calor de antes.
+func test_the_smoke_balls_reach_the_card_in_one_buffer() -> void:
+	var balls: SmokeBalls = add_child_autofree(SmokeBalls.new())
+	var radius: float = 40.0
+	var seconds: float = 6.0
+	var column: int = SmokeBalls.BASE_BALLS + 2
+	var base_row: Color = balls.layout[3]
+	var rows: PackedFloat32Array
+
+	balls.play(radius, 1.0)
+	balls.place_balls(seconds, 300.0)
+	rows = balls.ball_rows()
+
+	assert_eq(rows.size(), SmokeBalls.BALLS * SmokeBalls.ROW_FLOATS)
+	assert_eq(balls.multimesh.instance_count, SmokeBalls.BALLS)
+	_assert_ball(
+		rows,
+		3,
+		SmokeBalls.base_center_of(base_row, seconds) * radius,
+		SmokeBalls.base_size_of(base_row, seconds) * radius,
+		Color(
+			base_row.r * 7.0,
+			SmokeBalls.heat_at(seconds),
+			SmokeBalls.dissolve_at(seconds),
+			SmokeBalls.BASE_DARKNESS
+		)
+	)
+	_assert_ball(
+		rows,
+		column,
+		SmokeBalls.column_center_of(balls.layout[column], 2, seconds, 300.0, radius),
+		SmokeBalls.column_size_of(2, seconds) * radius,
+		Color(
+			balls.layout[column].r * 7.0,
+			SmokeBalls.heat_at(seconds) * SmokeBalls.COLUMN_HEAT_SHARE,
+			SmokeBalls.dissolve_at(seconds),
+			SmokeBalls.COLUMN_DARKNESS
+		)
+	)
+
+
+func _assert_ball(
+	rows: PackedFloat32Array, index: int, center: Vector3, size: float, custom: Color
+) -> void:
+	var at: int = index * SmokeBalls.ROW_FLOATS
+	var placed: Transform3D = WildsChunk.read_transform(rows, at)
+	var sent: Color = Color(rows[at + 12], rows[at + 13], rows[at + 14], rows[at + 15])
+
+	assert_gt(size, 0.0, "a bola %d já apareceu" % index)
+	assert_almost_eq(placed.origin, center, Vector3.ONE * 0.001)
+	assert_almost_eq(placed.basis.get_scale(), Vector3.ONE * size, Vector3.ONE * 0.001)
+	assert_almost_eq(sent.r, custom.r, 0.0001)
+	assert_almost_eq(sent.g, custom.g, 0.0001)
+	assert_almost_eq(sent.b, custom.b, 0.0001)
+	assert_almost_eq(sent.a, custom.a, 0.0001)

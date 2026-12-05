@@ -1,252 +1,255 @@
 {
-	"asset":{
-		"generator":"Khronos glTF Blender I/O v4.0.44",
-		"version":"2.0"
-	},
-	"scene":0,
-	"scenes":[
-		{
-			"name":"Scene",
-			"nodes":[
-				0
-			]
-		}
-	],
-	"nodes":[
-		{
-			"mesh":0,
-			"name":"Bush_Common_Flowers"
-		}
-	],
-	"materials":[
-		{
-			"alphaCutoff":0.20000000298023224,
-			"alphaMode":"MASK",
-			"doubleSided":true,
-			"name":"Leaves_NormalTree",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				},
-				"metallicFactor":0
-			}
-		},
-		{
-			"alphaCutoff":0.20000000298023224,
-			"alphaMode":"MASK",
-			"doubleSided":true,
-			"name":"Flowers",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":1
-				},
-				"metallicFactor":0
-			}
-		}
-	],
-	"meshes":[
-		{
-			"name":"tree.009",
-			"primitives":[
-				{
-					"attributes":{
-						"COLOR_0":0,
-						"POSITION":1,
-						"NORMAL":2,
-						"TEXCOORD_0":3
-					},
-					"indices":4,
-					"material":0
-				},
-				{
-					"attributes":{
-						"COLOR_0":5,
-						"POSITION":6,
-						"NORMAL":7,
-						"TEXCOORD_0":8
-					},
-					"indices":9,
-					"material":1
-				}
-			]
-		}
-	],
-	"textures":[
-		{
-			"sampler":0,
-			"source":0
-		},
-		{
-			"sampler":0,
-			"source":1
-		}
-	],
-	"images":[
-		{
-			"mimeType":"image/png",
-			"name":"Leaves_NormalTree_C",
-			"uri":"Leaves_NormalTree_C.png"
-		},
-		{
-			"mimeType":"image/png",
-			"name":"Flowers",
-			"uri":"Flowers.png"
-		}
-	],
-	"accessors":[
-		{
-			"bufferView":0,
-			"componentType":5126,
-			"count":1800,
-			"type":"VEC4"
-		},
-		{
-			"bufferView":1,
-			"componentType":5126,
-			"count":1800,
-			"max":[
-				0.9601116180419922,
-				1.3158493041992188,
-				0.9532509446144104
-			],
-			"min":[
-				-0.9002887606620789,
-				-0.15732413530349731,
-				-0.943133533000946
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":2,
-			"componentType":5126,
-			"count":1800,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":3,
-			"componentType":5126,
-			"count":1800,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":4,
-			"componentType":5123,
-			"count":2700,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":5,
-			"componentType":5126,
-			"count":715,
-			"type":"VEC4"
-		},
-		{
-			"bufferView":6,
-			"componentType":5126,
-			"count":715,
-			"max":[
-				0.9718135595321655,
-				1.328537940979004,
-				0.98771071434021
-			],
-			"min":[
-				-0.7453983426094055,
-				0.2586841881275177,
-				-0.9251851439476013
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":7,
-			"componentType":5126,
-			"count":715,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":8,
-			"componentType":5126,
-			"count":715,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":9,
-			"componentType":5123,
-			"count":1404,
-			"type":"SCALAR"
-		}
-	],
-	"bufferViews":[
-		{
-			"buffer":0,
-			"byteLength":28800,
-			"byteOffset":0,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":21600,
-			"byteOffset":28800,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":21600,
-			"byteOffset":50400,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":14400,
-			"byteOffset":72000,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":5400,
-			"byteOffset":86400,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":11440,
-			"byteOffset":91800,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8580,
-			"byteOffset":103240,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8580,
-			"byteOffset":111820,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":5720,
-			"byteOffset":120400,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":2808,
-			"byteOffset":126120,
-			"target":34963
-		}
-	],
-	"samplers":[
-		{
-			"magFilter":9729,
-			"minFilter":9987
-		}
-	],
-	"buffers":[
-		{
-			"byteLength":128928,
-			"uri":"Bush_Common_Flowers.bin"
-		}
-	]
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v4.0.44",
+  "version": "2.0",
+  "extras": {
+   "trimmed_leaf_cards": true
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Bush_Common_Flowers"
+  }
+ ],
+ "materials": [
+  {
+   "alphaCutoff": 0.20000000298023224,
+   "alphaMode": "MASK",
+   "doubleSided": true,
+   "name": "Leaves_NormalTree",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicFactor": 0
+   }
+  },
+  {
+   "alphaCutoff": 0.20000000298023224,
+   "alphaMode": "MASK",
+   "doubleSided": true,
+   "name": "Flowers",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 1
+    },
+    "metallicFactor": 0
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "tree.009",
+   "primitives": [
+    {
+     "attributes": {
+      "COLOR_0": 0,
+      "POSITION": 1,
+      "NORMAL": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "COLOR_0": 5,
+      "POSITION": 6,
+      "NORMAL": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "sampler": 0,
+   "source": 0
+  },
+  {
+   "sampler": 0,
+   "source": 1
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/png",
+   "name": "Leaves_NormalTree_C",
+   "uri": "Leaves_NormalTree_C.png"
+  },
+  {
+   "mimeType": "image/png",
+   "name": "Flowers",
+   "uri": "Flowers.png"
+  }
+ ],
+ "accessors": [
+  {
+   "componentType": 5126,
+   "type": "VEC4",
+   "bufferView": 0,
+   "count": 2700
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC3",
+   "bufferView": 1,
+   "count": 2700,
+   "min": [
+    -0.8427533507347107,
+    -0.09538677334785461,
+    -0.9164307713508606
+   ],
+   "max": [
+    0.8992946743965149,
+    1.2389661073684692,
+    0.8881922960281372
+   ]
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC3",
+   "bufferView": 2,
+   "count": 2700
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC2",
+   "bufferView": 3,
+   "count": 2700
+  },
+  {
+   "componentType": 5123,
+   "type": "SCALAR",
+   "bufferView": 4,
+   "count": 5400
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC4",
+   "bufferView": 5,
+   "count": 715
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC3",
+   "bufferView": 6,
+   "count": 715,
+   "min": [
+    -0.7453983426094055,
+    0.2586841881275177,
+    -0.9251851439476013
+   ],
+   "max": [
+    0.9718135595321655,
+    1.328537940979004,
+    0.98771071434021
+   ]
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC3",
+   "bufferView": 7,
+   "count": 715
+  },
+  {
+   "componentType": 5126,
+   "type": "VEC2",
+   "bufferView": 8,
+   "count": 715
+  },
+  {
+   "componentType": 5123,
+   "type": "SCALAR",
+   "bufferView": 9,
+   "count": 1404
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 43200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 43200,
+   "byteLength": 32400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 75600,
+   "byteLength": 32400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 108000,
+   "byteLength": 21600,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 129600,
+   "byteLength": 10800,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 140400,
+   "byteLength": 11440,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 151840,
+   "byteLength": 8580,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 160420,
+   "byteLength": 8580,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 169000,
+   "byteLength": 5720,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 174720,
+   "byteLength": 2808,
+   "target": 34963
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 177528,
+   "uri": "Bush_Common_Flowers.bin"
+  }
+ ]
 }

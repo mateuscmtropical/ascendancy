@@ -111,6 +111,18 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(FLASH_GLOBAL, Vector4.ZERO)
 
 
+## Um raio, um risco de chuva e duas pedras de granizo ficam prontos debaixo de host: o primeiro
+## raio de cada sessão segurava a tela 170 ms.
+func warm_under(host: Node3D) -> void:
+	var samples: Node3D = Node3D.new()
+
+	samples.name = "WarmStorm"
+	samples.add_child(_bolts.bolt_of(0))
+	samples.add_child(_rain.sample())
+	_hail.samples().map(samples.add_child)
+	EffectPrewarm.keep(samples, host)
+
+
 ## O tempo fecha até strength (0 a 1) e fica assim até clear.
 func gather(strength: float = 1.0) -> void:
 	_weather = clampf(strength, 0.0, 1.0)

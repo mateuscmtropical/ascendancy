@@ -26,10 +26,16 @@ const float CELL_MARGIN = 0.016;
 // Faixa da borda do quad em que a nuvem some: a simulação encosta na parede do domínio e, sem
 // isso, o recorte reto do quadro aparece como um cartão no céu.
 const float EDGE_FEATHER = 0.14;
+// O corpo do cogumelo pisa no chão da simulação: em vez do corte reto, o fundo dele sai em gomos,
+// de até FOOT_LOBES da altura do quad.
+const float FOOT_LOBES = 0.045;
 // Calor das línguas da borda: cai na faixa laranja da rampa de fogo.
 const float TONGUE_HEAT = 0.3;
 
 uniform sampler2D flipbook : filter_linear_mipmap, repeat_disable;
+// Folga vazia em volta da nuvem em cada quadro (tools_src/flipbook_margins.py): um ponto por quadro,
+// esquerda, cima, direita e baixo. O quad encolhe até a nuvem; sem a tabela ele fica inteiro.
+uniform sampler2D frame_margins : filter_nearest, repeat_disable, hint_default_transparent;
 // Cor da fumaça pela idade (0 = recém-nascida, 1 = no fim) e do fogo pelo calor (0 = frio).
 uniform sampler2D smoke_ramp : source_color, repeat_disable;
 uniform sampler2D fire_ramp : source_color, repeat_disable;
@@ -193,12 +199,32 @@ vec4 sample_frame(vec2 uv, float frame_index, float mip) {
 }
 
 
-// Dois quadros vizinhos misturados: o movimento não pula de quadro em quadro.
-vec4 sample_flipbook(vec2 uv, float play) {
+// Os dois quadros que play mistura e quanto já é do segundo.
+vec3 frames_at(float play) {
 	float position = is_looping ? fract(play) * FRAME_COUNT : clamp(play, 0.0, 1.0) * (FRAME_COUNT - 1.0);
 	float current = floor(position);
 	float next = is_looping ? mod(current + 1.0, FRAME_COUNT) : min(current + 1.0, FRAME_COUNT - 1.0);
-	float blend = position - current;
+
+	return vec3(current, next, position - current);
+}
+
+
+// A folga que os dois quadros têm em comum.
+vec4 margins_at(float play) {
+	vec3 frames = frames_at(play);
+	vec4 of_current = textureLod(frame_margins, vec2((frames.x + 0.5) / FRAME_COUNT, 0.5), 0.0);
+	vec4 of_next = textureLod(frame_margins, vec2((frames.y + 0.5) / FRAME_COUNT, 0.5), 0.0);
+
+	return min(of_current, of_next);
+}
+
+
+// Dois quadros vizinhos misturados: o movimento não pula de quadro em quadro.
+vec4 sample_flipbook(vec2 uv, float play) {
+	vec3 frames = frames_at(play);
+	float current = frames.x;
+	float next = frames.y;
+	float blend = frames.z;
 	vec2 atlas_size = vec2(textureSize(flipbook, 0));
 	vec2 texels_per_pixel = max(abs(dFdx(uv)), abs(dFdy(uv))) * atlas_size / GRID;
 	float mip = clamp(log2(max(texels_per_pixel.x, texels_per_pixel.y)), 0.0, COARSEST_MIP);
@@ -222,6 +248,16 @@ float rim_tongues(vec2 uv) {
 	float ridge = 1.0 - abs(texture(tongue_noise, noise_uv).r * 2.0 - 1.0);
 
 	return (ridge * ridge * ridge - 0.3) * tongue_reach * smoothstep(0.08, 0.4, reach);
+}
+
+
+// Altura do fundo da nuvem em pé em across (0 a 1 do quad): gomos largos com outros menores por cima,
+// que andam devagar enquanto ela cresce.
+float foot_height(float across) {
+	float broad = abs(sin(across * 21.0 + progress * 5.0));
+	float small = abs(sin(across * 47.0 - progress * 8.0));
+
+	return FOOT_LOBES * (1.0 - broad * 0.7 - small * 0.3);
 }
 
 
@@ -267,6 +303,14 @@ void vertex() {
 
 	// Metade das partículas sai espelhada (o ângulo sorteado decide), para não repetir.
 	mirror = fract(INSTANCE_CUSTOM.x * 7.31) > 0.5 ? -1.0 : 1.0;
+
+	// O quad tem lado 1: andar na textura é andar o mesmo tanto na malha.
+	vec4 margins = margins_at(progress);
+	vec2 whole_uv = UV;
+
+	margins = mirror < 0.0 ? margins.zyxw : margins;
+	UV = mix(margins.xy, 1.0 - margins.zw, UV);
+	VERTEX.xy += vec2(UV.x - whole_uv.x, whole_uv.y - UV.y);
 	VERTEX.xy = turn(VERTEX.xy, INSTANCE_CUSTOM.x);
 	MODELVIEW_MATRIX = VIEW_MATRIX * facing;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
@@ -294,7 +338,8 @@ void fragment() {
 			0.0, 1.0);
 	float erosion = smoothstep(dissolve_from, 1.0, life);
 	// O render deixa um resto de névoa quase invisível no quadro todo: abaixo do piso não há nuvem.
-	vec2 edge_distance = min(UV, 1.0 - UV);
+	float foot = stays_upright ? foot_height(UV.x) : 0.0;
+	vec2 edge_distance = min(UV, 1.0 - UV - vec2(0.0, foot));
 	float edge = smoothstep(0.0, EDGE_FEATHER, edge_distance.x)
 			* smoothstep(0.0, EDGE_FEATHER, edge_distance.y);
 	// As línguas só saem de onde já há nuvem (a borda macia assada), nunca do vazio.

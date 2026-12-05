@@ -107,6 +107,7 @@ summon_mount={
 [rendering]
 
 renderer/rendering_method="forward_plus"
+driver/threads/thread_model=2
 anti_aliasing/quality/screen_space_aa=2
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2

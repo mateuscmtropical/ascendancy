@@ -28,26 +28,7 @@ func _init(
 
 
 func _ready() -> void:
-	var quad: QuadMesh = QuadMesh.new()
-	var multimesh: MultiMesh = MultiMesh.new()
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-
-	random.seed = SEED
-	quad.size = Vector2.ONE
-	quad.material = _material
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = quad
-	multimesh.instance_count = _count
-
-	for index in _count:
-		var spot: Vector3 = Vector3(random.randf(), random.randf(), random.randf())
-
-		multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, spot * _box))
-
-	_streaks.multimesh = multimesh
-	_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_streaks.custom_aabb = EVERYWHERE
-	_streaks.top_level = true
+	_fill(_streaks, _count)
 	_streaks.visible = false
 	_material.set_shader_parameter(&"box", _box)
 	add_child(_streaks)
@@ -57,3 +38,35 @@ func _ready() -> void:
 func fall(share: float) -> void:
 	_streaks.visible = share > 0.0
 	_streaks.multimesh.visible_instance_count = ceili(_count * clampf(share, 0.0, 1.0))
+
+
+## Um risco só, desenhado do mesmo jeito, para aquecer (EffectPrewarm).
+func sample() -> MultiMeshInstance3D:
+	var streak: MultiMeshInstance3D = MultiMeshInstance3D.new()
+
+	_fill(streak, 1)
+
+	return streak
+
+
+func _fill(streaks: MultiMeshInstance3D, count: int) -> void:
+	var quad: QuadMesh = QuadMesh.new()
+	var multimesh: MultiMesh = MultiMesh.new()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	random.seed = SEED
+	quad.size = Vector2.ONE
+	quad.material = _material
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = quad
+	multimesh.instance_count = count
+
+	for index in count:
+		var spot: Vector3 = Vector3(random.randf(), random.randf(), random.randf())
+
+		multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, spot * _box))
+
+	streaks.multimesh = multimesh
+	streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	streaks.custom_aabb = EVERYWHERE
+	streaks.top_level = true

@@ -6,6 +6,27 @@ const WORLD_SEED: int = 4242
 const SKY_SHADER: Shader = preload("res://art/shaders/sky.gdshader")
 
 
+## De longe a lâmina perde dobras, mas nenhuma lâmina nem flor some, e a ponta fica no lugar.
+func test_far_grass_tufts_keep_every_blade_with_fewer_bends() -> void:
+	for mesh: ArrayMesh in [WildsGrassMesh.blades_mesh(), WildsGrassMesh.tuft_mesh()]:
+		var whole: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		var lods: Array = MeshLods.of(mesh, 0).values()
+		var sizes: Array = lods.map(func(lod: PackedInt32Array) -> int: return lod.size())
+		var extra: int = whole.size() - WildsGrassMesh.BLADES_PER_TUFT * 5 * 3
+
+		assert_eq(
+			sizes,
+			[extra + WildsGrassMesh.BLADES_PER_TUFT * 9, extra + WildsGrassMesh.BLADES_PER_TUFT * 3]
+		)
+
+		for lod: PackedInt32Array in lods:
+			assert_true(range(WildsGrassMesh.BLADES_PER_TUFT).all(_has_tip.bind(lod)))
+
+
+func _has_tip(blade: int, indices: PackedInt32Array) -> bool:
+	return (blade + 1) * WildsGrassMesh.VERTICES_PER_BLADE - 1 in indices
+
+
 ## O headless não compila shader: return em vertex(), fragment() ou light() só apareceria como a
 ## grama sumindo na placa.
 func test_no_shader_returns_from_its_entry_functions() -> void:
@@ -55,6 +76,45 @@ func test_grass_split_by_flower_partitions_plain_and_flowered_instances() -> voi
 	assert_eq(split[0].size(), stride * 2, "dois tufos sem flor")
 	assert_eq(split[1].size(), stride, "um tufo com flor")
 	assert_almost_eq(split[1][stride - 1], WildsGrass.poppy_code(), 0.0001)
+
+
+## O material da cratera é montado do zero (duplicate() esperava a thread de desenho): tem de sair
+## igual ao dos tufos comuns, inclusive com os cortes de lâmina que já estavam na grama.
+func test_the_crater_grass_material_keeps_every_setting_of_the_plain_one() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var ground: BlastGround = BlastGround.new()
+	var area: Rect2 = Rect2(Vector2.ZERO, Vector2.ONE * WildsGrass.TILE_SIZE)
+	var ground_settings: Dictionary[StringName, bool] = {
+		&"ground_by_position": true,
+		&"ground_rect": true,
+		&"height_texture": true,
+		&"mask_texture": true,
+	}
+	var crater: ShaderMaterial
+
+	grass.world_seed = WORLD_SEED
+	add_child_autofree(grass)
+	grass.cut_along(Vector3.ZERO, Vector3.RIGHT * 6.0, 1.5)
+	ground.size = WildsGrass.TILE_SIZE
+	ground.has_grass = false
+	add_child_autofree(ground)
+	grass.lay_on_ground(area, ground)
+	crater = grass._ground_materials[area]
+
+	assert_eq(crater.shader, grass._material.shader)
+	assert_eq(crater.get_shader_parameter(&"cut_count"), 1, "o corte já feito vale na cratera")
+
+	for uniform: Dictionary in grass._material.shader.get_shader_uniform_list():
+		var setting: StringName = uniform["name"]
+
+		if ground_settings.has(setting):
+			continue
+
+		assert_eq(
+			crater.get_shader_parameter(setting),
+			grass._material.get_shader_parameter(setting),
+			String(setting)
+		)
 
 
 func test_wilds_grass_tile_uses_blades_mesh_and_syncs_flower_child_material() -> void:

@@ -85,13 +85,13 @@ func test_a_big_adopted_fire_is_lit_a_few_cells_at_a_time() -> void:
 	new_fire.adopt_fire(old_fire)
 
 	assert_gt(burning, FireGrid.KINDLE_PER_STEP)
-	assert_lte(new_fire._burning.size(), FireGrid.KINDLE_PER_STEP, "o resto fica para depois")
+	assert_lte(new_fire._cells.burning.size(), FireGrid.KINDLE_PER_STEP, "o resto fica para depois")
 
 	for step in 5:
-		new_fire.advance(0.0)
+		new_fire.advance(FrameJobs.REFERENCE_SECONDS)
 
-	assert_gt(new_fire._burning.size(), FireGrid.KINDLE_PER_STEP, "todas acabam acesas")
-	assert_true(new_fire._adopted.is_empty())
+	assert_gt(new_fire._cells.burning.size(), FireGrid.KINDLE_PER_STEP, "todas acabam acesas")
+	assert_true(new_fire._cells.adopted.is_empty())
 
 
 func test_fire_stays_off_ground_without_fuel() -> void:

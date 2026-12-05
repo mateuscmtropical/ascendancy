@@ -155,6 +155,8 @@ func _build_trail() -> void:
 	_trail.draw_pass_1 = puff
 	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_trail.local_coords = false
+	# Parado até o play (restart): o cogumelo fica visível desde a carga e não o desenha à toa.
+	_trail.emitting = false
 	add_child(_trail)
 	_rocks.sub_emitter = _rocks.get_path_to(_trail)
 

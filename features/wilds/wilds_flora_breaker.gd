@@ -4,8 +4,8 @@ extends RefCounted
 ## vira um tipo (árvore, moita, pedra, miúdo de chão). Nada é partido com PlaneSlicer na hora (uma
 ## árvore leva até ~80 ms): a árvore que tomba é o modelo inteiro, o toco é um cilindro com a casca
 ## dela, a pedra estoura em oito cópias de meio tamanho (uma por oitavo da caixa dela) e a árvore
-## queimada é só a casca do modelo. make_piece monta um BreakablePiece com a escala da planta na
-## malha e no casco (corpo físico com escala não é estável). Malhas guardadas por espécie.
+## queimada é só a casca do modelo. dress veste um pedaço em branco com a escala da planta na
+## malha e no casco. Malhas guardadas por espécie.
 
 enum Sort { TREE, SHRUB, STONE, LOW }
 
@@ -18,6 +18,7 @@ const BARK_NAMES: PackedStringArray = ["Bark", "Trunk"]
 const CROWN_HULL_SHARE: float = 0.3
 const CROWN_HULL_HEIGHT: float = 0.65
 const HULL_SIDES: int = 6
+const FLAT_SCALE: Vector3 = Vector3(1.25, 0.3, 1.25)
 const FRUIT_NAME: String = "Fruit"
 const FRUIT_RADIUS: float = 0.12
 const SORT_BY_KIND: Dictionary[WildsFlora.Kind, Sort] = {
@@ -46,6 +47,7 @@ static var _whole_by_kind: Dictionary[WildsFlora.Kind, ArrayMesh] = {}
 static var _bark_by_kind: Dictionary[WildsFlora.Kind, ArrayMesh] = {}
 static var _stump_by_kind: Dictionary[WildsFlora.Kind, CylinderMesh] = {}
 static var _fruit_by_kind: Dictionary[WildsFlora.Kind, Mesh] = {}
+static var _shards_by_kind: Dictionary[WildsFlora.Kind, Array] = {}
 
 
 static func sort_of(kind: WildsFlora.Kind) -> Sort:
@@ -59,6 +61,8 @@ static func prepare(kind: WildsFlora.Kind) -> void:
 	if sort_of(kind) == Sort.TREE:
 		bark(kind)
 		stump(kind)
+	elif sort_of(kind) == Sort.STONE:
+		shards(kind)
 
 	fruit(kind)
 
@@ -138,10 +142,15 @@ static func shards(kind: WildsFlora.Kind) -> Array[Transform3D]:
 	var center: Vector3 = bounds.get_center()
 	var parts: Array[Transform3D] = []
 
+	if _shards_by_kind.has(kind):
+		return _shards_by_kind[kind]
+
 	for corner in 8:
 		var spot: Vector3 = (bounds.get_endpoint(corner) + center) * 0.5
 
 		parts.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.5), spot - center * 0.5))
+
+	_shards_by_kind[kind] = parts
 
 	return parts
 
@@ -164,49 +173,82 @@ static func fruit(kind: WildsFlora.Kind) -> Mesh:
 	return _fruit_by_kind[kind]
 
 
-## Pedaço quebrável com a malha (do modelo) posta em placed (com a escala da planta), filho de
-## parent; a escala vai na malha e no casco (hull; sem ele, a caixa), o corpo só gira e anda.
-static func make_piece(
-	mesh: Mesh,
-	placed: Transform3D,
-	substance: Destruction.Substance,
-	parent: Node3D,
-	hull: ConvexPolygonShape3D = null
-) -> BreakablePiece:
-	var piece: BreakablePiece = BreakablePiece.new()
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var view: MeshInstance3D = MeshInstance3D.new()
-	var scale: Vector3 = placed.basis.get_scale()
-	var bounds: AABB = mesh.get_aabb()
-	var scaled: AABB = AABB(bounds.position * scale, bounds.size * scale)
+## Pedaço quebrável sem malha nem forma (a colisão e a vista vazias): nada o acerta nem o vê até
+## dress vestir. Quando some, volta a este estado (WildsLoosePiece).
+static func blank_piece() -> WildsLoosePiece:
+	var piece: WildsLoosePiece = WildsLoosePiece.new()
 
-	collision.shape = hull if hull != null else _box_hull(scaled)
-	view.mesh = mesh
-	view.scale = scale
-	piece.substance = substance
-	piece.mass = maxf(scaled.size.x * scaled.size.y * scaled.size.z * BreakablePiece.DENSITY, 1.0)
-	piece.set_bounds(scaled)
-	piece.add_child(collision)
-	piece.add_child(view)
-	parent.add_child(piece)
-	piece.global_transform = Transform3D(placed.basis.orthonormalized(), placed.origin)
+	piece.add_child(CollisionShape3D.new())
+	piece.add_child(MeshInstance3D.new())
 
 	return piece
 
 
-## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava
-## apoiada na largura da copa e o tronco ficava no ar. null para o que não é árvore.
+## Veste o pedaço de blank_piece com a malha (do modelo) na escala de placed, o casco (hull; sem
+## ele, a caixa), o material e a massa; a escala vai na malha e no casco (corpo físico com escala
+## não é estável) e o lugar fica com quem chama.
+static func dress(
+	piece: BreakablePiece,
+	mesh: Mesh,
+	placed: Transform3D,
+	substance: Destruction.Substance,
+	hull: ConvexPolygonShape3D = null
+) -> void:
+	var collision: CollisionShape3D = piece.get_child(0)
+	var view: MeshInstance3D = piece.get_child(1)
+	var scaled: AABB = scaled_bounds(mesh, placed)
+
+	collision.shape = hull if hull != null else hull_with(_box_points(scaled))
+	view.mesh = mesh
+	view.scale = placed.basis.get_scale()
+	piece.substance = substance
+	piece.mass = maxf(scaled.size.x * scaled.size.y * scaled.size.z * BreakablePiece.DENSITY, 1.0)
+	piece.set_bounds(scaled)
+
+
+## Caixa da malha na escala de placed, no espaço da peça.
+static func scaled_bounds(mesh: Mesh, placed: Transform3D) -> AABB:
+	var scale: Vector3 = placed.basis.get_scale()
+	var bounds: AABB = mesh.get_aabb()
+
+	return AABB(bounds.position * scale, bounds.size * scale)
+
+
+## Casco da peça solta da planta em placed; peças de malha e escala iguais podem dividir um só.
 static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> ConvexPolygonShape3D:
+	return hull_with(hull_points_of(kind, mesh, placed))
+
+
+static func hull_with(points: PackedVector3Array) -> ConvexPolygonShape3D:
 	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+
+	hull.points = points
+
+	return hull
+
+
+## Os cantos do casco de hull_of, sem criar a forma (a conta pode vir de uma thread).
+static func hull_points_of(
+	kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D
+) -> PackedVector3Array:
+	return (
+		_tree_points(kind, mesh, placed)
+		if sort_of(kind) == Sort.TREE
+		else _box_points(scaled_bounds(mesh, placed))
+	)
+
+
+## Casco da árvore solta: tronco fino no pé e copa amassada. Com a caixa inteira ela deitava
+## apoiada na largura da copa e o tronco ficava no ar.
+static func _tree_points(
+	kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D
+) -> PackedVector3Array:
 	var size: Vector3 = size_of(kind, placed)
 	var bounds: AABB = mesh.get_aabb()
 	var center: Vector3 = bounds.get_center() * placed.basis.get_scale()
 	var crown: float = maxf(size.y * CROWN_HULL_SHARE, size.x)
 	var crown_middle: Vector3 = Vector3(center.x, size.z * CROWN_HULL_HEIGHT, center.z)
 	var points: PackedVector3Array = PackedVector3Array()
-
-	if sort_of(kind) != Sort.TREE:
-		return null
 
 	for side in HULL_SIDES:
 		var outward: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * side / HULL_SIDES)
@@ -215,9 +257,12 @@ static func hull_of(kind: WildsFlora.Kind, mesh: Mesh, placed: Transform3D) -> C
 		points.append(crown_middle + outward * crown)
 		points.append(Vector3(center.x, size.z * 0.95, center.z) + outward * size.x * 0.5)
 
-	hull.points = points
+	return points
 
-	return hull
+
+## A moita em placed depois de amassada: deitada e espalhada.
+static func flattened(placed: Transform3D) -> Transform3D:
+	return Transform3D(placed.basis * Basis.from_scale(FLAT_SCALE), placed.origin)
 
 
 ## Da árvore em placed, em metros: x grossura (raio) do tronco, y raio da copa, z altura.
@@ -271,14 +316,11 @@ static func is_bark(material: Material) -> bool:
 
 ## Casco da peça solta: os 8 cantos da caixa (encolhidos como o casco dos pedaços prontos). O casco
 ## da malha inteira custa centenas de ms numa árvore, e a caixa basta para o tombo e o rolar.
-static func _box_hull(bounds: AABB) -> ConvexPolygonShape3D:
-	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+static func _box_points(bounds: AABB) -> PackedVector3Array:
 	var points: PackedVector3Array = PackedVector3Array()
 	var center: Vector3 = bounds.get_center()
 
 	for corner in 8:
 		points.append(bounds.get_endpoint(corner).move_toward(center, BreakablePiece.HULL_SHRINK))
 
-	hull.points = points
-
-	return hull
+	return points

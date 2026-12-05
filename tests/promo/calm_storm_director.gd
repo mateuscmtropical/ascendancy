@@ -17,6 +17,10 @@ const SHOTS_ARGUMENT: String = "--shots="
 const SHOT_ARGUMENT: String = "--shot-out="
 const SHOT_CAPTURE: Script = preload("res://tests/shots/shot_capture.gd")
 const HEROINE: CharacterSelect.Choice = CharacterSelect.Choice.FEMALE
+## Inclinação da câmera para a explosão perto e longe (a mira dela hoje é o AimDrone; a câmera só
+## enquadra o alvo, com os valores da mira antiga).
+const EXPLOSION_PITCH_NEAR: float = -0.45
+const EXPLOSION_PITCH_FAR: float = 0.2
 ## Começo de cada tomada que fica fora do vídeo: o mundo em volta carrega e o corpo assenta.
 const SETTLE_SECONDS: float = 2.0
 const PROMPT_NODE_NAME: String = "Prompt"
@@ -389,7 +393,7 @@ func _charge(arguments: Array) -> void:
 			1.0
 		)
 
-		pitch = lerpf(ExplosionSpell.AIM_PITCH_NEAR, ExplosionSpell.AIM_PITCH_FAR, distance_share)
+		pitch = lerpf(EXPLOSION_PITCH_NEAR, EXPLOSION_PITCH_FAR, distance_share)
 
 	_model.global_rotation.y = atan2(flat.x, flat.z)
 	_camera_yaw.global_rotation.y = atan2(-flat.x, -flat.z)

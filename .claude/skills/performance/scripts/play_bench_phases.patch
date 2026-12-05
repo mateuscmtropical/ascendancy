@@ -1,8 +1,6 @@
-diff --git a/tests/shots/play_bench.gd b/tests/shots/play_bench.gd
-index 65a3223..75f42c2 100644
 --- a/tests/shots/play_bench.gd
 +++ b/tests/shots/play_bench.gd
-@@ -83,7 +83,89 @@ func _read_arguments() -> void:
+@@ -59,7 +59,89 @@
  		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
  
  
@@ -89,13 +87,13 @@ index 65a3223..75f42c2 100644
 +	get_tree().process_frame.connect(_phase.bind("process"))
 +	RenderingServer.frame_pre_draw.connect(_phase.bind("draw"))
 +	RenderingServer.frame_post_draw.connect(_phase.bind("after"))
- 	var common: Dictionary[String, String] = _arguments.duplicate()
- 	var wanted: String = _arguments.get("--scenarios", "")
- 	var names: PackedStringArray = (
-@@ -292,6 +374,7 @@ func _measure(heading: float, viewport_rid: RID) -> void:
+ 	_start_game()
+ 	await _run_play()
+ 	get_tree().quit()
+@@ -261,6 +343,7 @@
  	_print_row(frame_samples, gpu_samples, cpu_samples, elapsed)
  	_print_worst_frames(frame_samples)
- 	print("BENCH %s timeline " % _label, _timeline)
+ 	print("BENCH play timeline ", _timeline)
 +	print(String.chr(10).join(Engine.get_meta(&"prof_log")))
  	_print_seconds(gpu_samples)
  

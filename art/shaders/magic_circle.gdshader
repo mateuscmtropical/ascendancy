@@ -45,11 +45,16 @@ vec2 turned(vec2 uv, float turns) {
 	) + 0.5;
 }
 
-// Quanto da camada já foi desenhado: varre do ângulo 0 até share, com a borda acesa.
+// Quanto da camada já foi desenhado: varre do ângulo 0 até share, com a borda acesa. A frente da
+// varredura passa do fim da volta (SWEEP_SOFT a mais): com share 1 a ponta macia ficava no fecho da
+// volta e deixava uma linha apagada no círculo cheio, como uma emenda.
+const float SWEEP_SOFT = 0.02;
+
 vec2 sweep(vec2 uv, float share) {
 	float angle = fract(atan(uv.y - 0.5, uv.x - 0.5) / TAU + 0.25);
-	float drawn = 1.0 - smoothstep(share - 0.02, share, angle);
-	float edge = (1.0 - smoothstep(0.0, 0.05, abs(angle - share))) * step(share, 0.999);
+	float front = share * (1.0 + SWEEP_SOFT);
+	float drawn = 1.0 - smoothstep(front - SWEEP_SOFT, front, angle);
+	float edge = (1.0 - smoothstep(0.0, 0.05, abs(angle - front))) * step(front, 1.0);
 	return vec2(drawn, edge);
 }
 

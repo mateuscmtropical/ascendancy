@@ -9,8 +9,8 @@ enum AnchorType { TREE, ROCK, BUSH }
 
 const TILE_SIZE: float = 16.0
 const REACH: float = 32.0
-const FADE_END: float = 32.0
-const FADE_MARGIN: float = 8.0
+## De quantos a quantos metros da câmera o detalhe some (WildsPlantFade).
+const FADE_WINDOW: Vector2 = Vector2(24.0, 40.0)
 const ROAD_MARGIN: float = 1.0
 const SHORE_LIMIT: float = 0.3
 const ANCHOR_MARGIN: float = 5.5

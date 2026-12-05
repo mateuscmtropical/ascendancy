@@ -24,6 +24,11 @@ func before_each() -> void:
 	_streamer.load_around(_spawn)
 
 
+## As crateras saem antes do mundo, como no jogo: elas esperam as threads que ainda leem as plantas.
+func after_each() -> void:
+	_scars.free()
+
+
 func test_a_bolt_breaks_the_tallest_tree_and_sets_the_ground_on_fire() -> void:
 	var foot: Vector3 = _tree_spot()
 	var before: float = _streamer.height_at(foot.x, foot.z)
@@ -37,6 +42,23 @@ func test_a_bolt_breaks_the_tallest_tree_and_sets_the_ground_on_fire() -> void:
 	assert_false(_streamer.breakables.tallest_tree_near(foot, 0.1).is_finite(), "quebrou")
 	assert_lt(_scars.height_at(foot), before - 0.2, "abriu buraco")
 	assert_gt(_scars.burning_cell_count(), 0, "a relva em volta pega fogo")
+
+
+## Montar a cena da bola de fogo no quadro do raio pesava junto com o estrago dele: o estouro já
+## espera montado, é ele que cai, e o do próximo raio fica pronto no quadro seguinte.
+func test_the_bolt_lands_with_a_burst_built_before_it() -> void:
+	var waiting: Fireball = _strikes.get("_next_burst")
+
+	assert_not_null(waiting, "o estouro do raio já espera montado")
+	assert_false(waiting.is_inside_tree(), "fora da cena até o raio")
+
+	_strikes.land(_tree_spot())
+
+	assert_true(waiting.is_inside_tree(), "é ele que estoura")
+	assert_eq(waiting.get_parent(), _strikes)
+	await wait_process_frames(2)
+	assert_not_null(_strikes.get("_next_burst"), "o do próximo raio fica pronto")
+	assert_ne(_strikes.get("_next_burst"), waiting)
 
 
 func test_no_bolt_on_the_player_nor_outside_the_loaded_world() -> void:
@@ -53,6 +75,27 @@ func test_bolts_leave_room_for_the_craters_of_the_spells() -> void:
 
 	assert_eq(_scars.scars().size(), LightningStrikes.MAX_HOLES)
 	assert_lt(LightningStrikes.MAX_HOLES, WildsScars.MAX_SCARS - 1)
+
+
+## Um em cada cinco estouros cheios tinha um raio entre soltar e estourar (0,4 s): o buraco dele
+## jogava fora a cratera pronta e o pior segundo caía de 50 para 35 fps.
+func test_a_bolt_just_before_the_blast_keeps_the_crater_that_is_ready() -> void:
+	var fireball: float = 42.0
+	var caster: Node3D = add_child_autofree(Node3D.new())
+	var scar: WildsScar
+
+	caster.global_position = _spawn + Vector3.RIGHT * fireball
+	_scars.foresee_blast(_spawn, fireball, caster)
+	_scars.flush_jobs()
+	_scars.prepare_blast(_spawn, fireball)
+	_scars.flush_jobs()
+	scar = _scars.scars()[-1]
+	assert_not_null(scar.draft, "a cratera está pronta")
+
+	_strikes.land(_ground(_spawn + Vector3(6.0, 0.0, 4.0)))
+	_scars.flush_jobs()
+	assert_not_null(scar.draft, "e continua pronta depois do raio")
+	assert_gt(get_tree().root.find_children("*", "ScorchMark", true, false).size(), 0, "chamuscou")
 
 
 ## Na beira de uma cratera grande, abrir outra refaria o chão inteiro dela (raio e bola de fogo).

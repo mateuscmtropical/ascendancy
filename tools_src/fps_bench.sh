@@ -39,7 +39,7 @@ if command -v nvidia-smi >/dev/null; then
 	gpu_watch=$!
 fi
 
-timeout ${BENCH_TIMEOUT:-900} "$GODOT" --path . --screen 0 --audio-driver Dummy "${BENCH_SCENE:-res://tests/shots/fps_bench.tscn}" \
+timeout ${BENCH_TIMEOUT:-900} "$GODOT" ${BENCH_FLAGS:-} --path . --screen 0 --audio-driver Dummy "${BENCH_SCENE:-res://tests/shots/fps_bench.tscn}" \
 	-- "$@" 2>&1 | grep -E "BENCH|PASS|ERROR" || true
 
 if [ -s "$gpu_log" ]; then
