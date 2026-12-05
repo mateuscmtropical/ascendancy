@@ -54,6 +54,10 @@ def wrap(text: str, path: str, name: str) -> str:
     if not match:
         print("no", path, name)
         return text
+    body = re.split(r"^\S", text[match.end():], maxsplit=1, flags=re.M)[0]
+    if "super" in body:
+        print("super no corpo, fica sem medir:", path, name)
+        return text
     arguments = ", ".join(part.split(":")[0].strip() for part in match.group(1).split(",") if part.strip())
     label = path.split("/")[-1][:-3] + "." + name
     inner = "_prof_inner_" + path.split("/")[-1][:-3] + name
