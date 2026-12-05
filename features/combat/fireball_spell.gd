@@ -2,9 +2,10 @@ class_name FireballSpell
 extends Node3D
 ## Magia da bola de fogo do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: uma
 ## bola de fogo (Fireball) nasce na frente da palma da mão que vai à frente e cresce enquanto o
-## mana junta, com um crepitar grave em laço; a outra mão chega e a bola passa para a frente das
-## duas palmas (hand_point); cheia, fica esperando. Soltar arremessa: as palmas empurram
-## (THROW_SECONDS), a bola sai com um sopro e voa reta para o ponto mirado (aim_at, posto por quem
+## mana junta, com um crepitar grave em laço que sobe de volume e de tom com a carga; a outra mão
+## chega e a bola passa para a frente das duas palmas (hand_point); cheia, fica esperando. Soltar
+## arremessa: o crepitar some, as palmas empurram (THROW_SECONDS), a bola sai com um estalo de
+## ignição e voa rugindo (o rugido vai com ela) reta para o ponto mirado (aim_at, posto por quem
 ## controla o jogador; a magia não lê a câmera) ou, sem mira, para a frente do corpo. No que bater
 ## explode com a energia da carga (Fireball).
 
@@ -35,8 +36,24 @@ const HAND_FALLBACK: Vector3 = Vector3(0.0, 1.25, 0.8)
 const MIN_AIM_DISTANCE: float = 1.5
 const CHARGE_QUIET_DB: float = -18.0
 const CHARGE_LOUD_DB: float = -4.0
+## O crepitar da carga sobe de tom enquanto a bola cresce.
+const CHARGE_LOW_PITCH: float = 0.9
+const CHARGE_HIGH_PITCH: float = 1.12
+## Solta ou desistiu: o crepitar some nesse tempo em vez de cortar seco; atravessa o empurrão
+## das palmas (THROW_SECONDS) e entra por baixo do ataque do disparo.
+const CHARGE_FADE_SECONDS: float = 0.3
+## O rugido que voa com a bola: mais baixo que o disparo, cai com a distância (unit_size pequeno,
+## a bola se afasta e some), entra em rampa enquanto o estalo da ignição passa (somados, os dois
+## estourariam o teto) e se cala depressa no estouro, que cobre o corte.
+const FLIGHT_QUIET_DB: float = -20.0
+const FLIGHT_LOUD_DB: float = -6.0
+const FLIGHT_UNIT_SIZE: float = 8.0
+const FLIGHT_RISE_SECONDS: float = 0.25
+const FLIGHT_FADE_SECONDS: float = 0.08
+const SILENT_DB: float = -60.0
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
 const THROW_SOUND: AudioStream = preload("res://art/audio/fireball_throw.tres")
+const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
 ## De onde sai o "para frente" sem mira (o modelo do personagem).
@@ -52,6 +69,8 @@ var is_aimed: bool = false
 ## A bola entre as mãos, da carga até sair voando.
 var _held_ball: Fireball
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+## O sumiço do crepitar depois de soltar; uma carga nova o interrompe.
+var _charge_fade: Tween
 
 
 func _ready() -> void:
@@ -69,6 +88,7 @@ func _physics_process(delta: float) -> void:
 	if is_charging:
 		charge_seconds += delta
 		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
+		_charge_player.pitch_scale = lerpf(CHARGE_LOW_PITCH, CHARGE_HIGH_PITCH, charge_ratio())
 
 	_held_ball.global_position = hand_point()
 	_held_ball.set_charge(charge_ratio())
@@ -106,7 +126,11 @@ func begin_charge() -> void:
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
+	if _charge_fade != null:
+		_charge_fade.kill()
+
 	_charge_player.volume_db = CHARGE_QUIET_DB
+	_charge_player.pitch_scale = CHARGE_LOW_PITCH
 	_charge_player.play()
 	charge_started.emit()
 
@@ -117,7 +141,7 @@ func cancel() -> void:
 		return
 
 	is_charging = false
-	_charge_player.stop()
+	_charge_fade = _fade_out(_charge_player, CHARGE_FADE_SECONDS)
 	_drop_ball()
 	fizzled.emit()
 
@@ -130,7 +154,7 @@ func release() -> void:
 		return
 
 	is_charging = false
-	_charge_player.stop()
+	_charge_fade = _fade_out(_charge_player, CHARGE_FADE_SECONDS)
 
 	if charge_seconds < MIN_CHARGE_SECONDS:
 		_drop_ball()
@@ -195,6 +219,38 @@ func _throw(energy: float) -> void:
 	ball.exploded.connect(exploded.emit)
 	ball.launch(throw_direction(start), energy, self)
 	Destruction.play_sound_at(THROW_SOUND, start, energy, self)
+	_roar_along(ball, energy)
+
+
+## O rugido do voo: filho da bola, anda com ela; começa num ponto qualquer do laço para dois
+## arremessos seguidos não soarem iguais, e se cala no estouro.
+func _roar_along(ball: Fireball, energy: float) -> void:
+	var roar: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	var loudness: float = Destruction.loudness_of(energy)
+
+	roar.stream = FLIGHT_SOUND
+	roar.bus = Destruction.SOUND_BUS
+	roar.volume_db = SILENT_DB
+	roar.pitch_scale = lerpf(Destruction.QUIET_PITCH, Destruction.LOUD_PITCH, loudness)
+	roar.unit_size = FLIGHT_UNIT_SIZE
+	ball.add_child(roar)
+	roar.play(randf() * FLIGHT_SOUND.get_length())
+	roar.create_tween().tween_property(
+		roar, ^"volume_db", lerpf(FLIGHT_QUIET_DB, FLIGHT_LOUD_DB, loudness), FLIGHT_RISE_SECONDS
+	)
+	ball.exploded.connect(
+		func(_impact: Impact) -> void: _fade_out(roar, FLIGHT_FADE_SECONDS), CONNECT_ONE_SHOT
+	)
+
+
+## Abaixa o som até sumir em seconds e então para (volume em dB: a queda soa por igual).
+static func _fade_out(player: AudioStreamPlayer3D, seconds: float) -> Tween:
+	var tween: Tween = player.create_tween()
+
+	tween.tween_property(player, ^"volume_db", SILENT_DB, seconds)
+	tween.tween_callback(player.stop)
+
+	return tween
 
 
 ## A frente do corpo, deitada.
