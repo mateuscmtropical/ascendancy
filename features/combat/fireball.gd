@@ -1,6 +1,8 @@
 class_name Fireball
 extends Node3D
-## A bola de fogo da FireballSpell. Na mão cresce com a carga (set_charge); arremessada (launch) voa
+## A bola de fogo da FireballSpell. Na mão cresce com a carga (set_charge), esquenta do amarelo ao
+## laranja e ao vermelho e suga energia do ar num vórtice de fitas espirais (FireballSwirl);
+## arremessada (launch) voa
 ## reta, movida por script com um raio por passo de física, e explode no que tocar (mundo ou
 ## quebrável) ou no fim do alcance: Impact em Destruction com a energia da carga, estouro curto e
 ## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
@@ -27,6 +29,11 @@ const MIN_GLOW_ENERGY: float = 0.6
 const MAX_GLOW_ENERGY: float = 2.5
 const MIN_GLOW_RANGE: float = 2.0
 const MAX_GLOW_RANGE: float = 5.0
+## A cor da carga: quanto a bola desce no gradiente de fogo (fireball_orb.gdshader), de clara e
+## amarela na faísca a laranja e vermelha cheia, e a luz dela junto.
+const HEAT_SHIFT: Vector2 = Vector2(0.1, -0.5)
+const FAINT_GLOW_COLOR: Color = Color(1.0, 0.78, 0.4)
+const FULL_GLOW_COLOR: Color = Color(1.0, 0.28, 0.08)
 ## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
@@ -70,6 +77,7 @@ var _has_exploded: bool = false
 @onready var _glow: OmniLight3D = $Glow
 @onready var _flames: GPUParticles3D = $Flames
 @onready var _trail_embers: GPUParticles3D = $Embers
+@onready var _swirl: FireballSwirl = $Swirl
 @onready var _burst: Node3D = $Burst
 @onready var _fire: MeshInstance3D = $Burst/Fire
 @onready var _flash: MeshInstance3D = $Burst/Flash
@@ -116,14 +124,31 @@ static func ball_radius_for(charge_ratio: float) -> float:
 	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
 
 
-## Tamanho e brilho da bola na mão pela carga (0 a 1).
+## Quanto a bola desce no gradiente de fogo com a carga (0 a 1): sobe (amarela) no começo e desce
+## (vermelha) cheia, devagar nas pontas e depressa no meio da carga.
+static func heat_shift_for(charge_ratio: float) -> float:
+	var heating: float = smoothstep(0.0, 1.0, charge_ratio)
+
+	return lerpf(HEAT_SHIFT.x, HEAT_SHIFT.y, heating)
+
+
+static func glow_color_for(charge_ratio: float) -> Color:
+	return FAINT_GLOW_COLOR.lerp(FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0))
+
+
+## Tamanho, cor e brilho da bola na mão pela carga (0 a 1).
 func set_charge(charge_ratio: float) -> void:
 	var radius: float = ball_radius_for(charge_ratio)
+	var heat_shift: float = heat_shift_for(charge_ratio)
 	var flame_process: ParticleProcessMaterial = _flames.process_material
 
 	_orb.scale = Vector3.ONE * radius * ORB_QUAD_SHARE
+	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
+	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
+	_swirl.set_charge(charge_ratio, radius, heat_shift)
 	_glow.light_energy = lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio)
 	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
+	_glow.light_color = glow_color_for(charge_ratio)
 	flame_process.emission_sphere_radius = radius * 0.6
 	flame_process.scale_min = radius * 0.9
 	flame_process.scale_max = radius * 1.6
@@ -134,6 +159,7 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	_direction = direction.normalized()
 	energy = launch_energy
 	caster = thrower
+	_swirl.stop()
 	_trail_embers.emitting = true
 	set_physics_process(true)
 
@@ -188,6 +214,7 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 
 	_orb.visible = false
 	_glow.visible = false
+	_swirl.stop()
 	_flames.emitting = false
 	_trail_embers.emitting = false
 	# As partículas do estouro já estão visíveis, sem nada aceso: partícula que fica visível
