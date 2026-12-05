@@ -1,10 +1,12 @@
 class_name CutTrench
 extends RefCounted
-## O talho que o corte (Impact em linha) abre num chão de mapa de alturas: só onde a lâmina entra no
-## chão, e só no chão que sobe acima de onde ela saiu (encosta). Lá dentro tudo o que fica acima do
-## fio vai embora, e o fundo desce mais no meio da faixa do que nas beiradas (um vinco, não um
-## degrau). As paredes são de rocha quebrada, inclinadas. Fora da faixa e no chão que fica abaixo do
-## fio, nada muda. Só conta: quem cava é o WildsScarGround.
+## O talho que o corte (Impact em linha) abre num chão de mapa de alturas, só onde a lâmina entra
+## no chão. No chão que sobe acima de onde ela saiu (encosta) tudo o que fica acima do fio vai
+## embora, e o fundo desce mais no meio da faixa do que nas beiradas (um vinco, não um degrau); as
+## paredes são de rocha quebrada, inclinadas. Onde a lâmina só atravessa a superfície (um risco
+## puxado para o chão à frente), abre uma vala estreita em cima da linha em que o plano dela
+## encontra o chão, a mesma que o jogador riscou na tela. Fora da faixa e no chão longe do plano,
+## nada muda. Só conta: quem cava é o WildsScarGround.
 
 ## Quanto o fundo do talho fica abaixo do fio da lâmina: no meio da faixa e nas beiradas.
 const CENTER_DEPTH: float = 1.8
@@ -18,6 +20,8 @@ const WALL_SHARE: float = 0.6
 const WALL_ROUGHNESS: float = 0.35
 ## Passo (m) com que se procura, ao longo da lâmina, chão acima do fio.
 const PROBE_STEP: float = 2.0
+## A procura corre no meio da lâmina e nas duas beiradas dela (inclinada, só um lado toca o chão).
+const PROBE_LINES: PackedFloat32Array = [0.0, -1.0, 1.0]
 
 
 ## Retângulo (x, z do mundo) que a lâmina cobre, com a grossura dela em volta.
@@ -79,15 +83,35 @@ static func dug_height(
 ) -> float:
 	var blade: Vector2 = blade_at(impact, point)
 	var depth: float = ground_height - blade.x + blade.y
+	var slit: float = slit_height(impact, Vector3(point.x, ground_height, point.y))
 	var wall: float
 
 	if ground_height <= whole.origin.y or blade.x >= ground_height:
-		return ground_height
+		return slit
 
 	wall = minf(depth / CraterProfile.CLIFF_SLOPE, _half_strip(whole) * WALL_SHARE)
 	wall *= 1.0 + roughness * WALL_ROUGHNESS
 
-	return ground_height - depth * clampf(_edge_distance(whole, point) / wall, 0.0, 1.0)
+	return minf(slit, ground_height - depth * clampf(_edge_distance(whole, point) / wall, 0.0, 1.0))
+
+
+## A vala onde o plano da lâmina atravessa o chão em ground (ponto da superfície, no mundo): funda
+## (CENTER_DEPTH) em cima da linha em que os dois se cruzam, rasa até a grossura da lâmina
+## (Impact.radius) para cada lado dela. Devolve a altura nova (a mesma longe do plano ou fora da
+## lâmina).
+static func slit_height(impact: Impact, ground: Vector3) -> float:
+	var offset: Vector3 = ground - impact.origin
+	var along: float = offset.dot(impact.direction)
+	var across: float = offset.dot(impact.side_axis())
+	var gap: float = impact.blade_plane().distance_to(ground) / impact.radius
+
+	if along < 0.0 or along > impact.length or absf(across) > impact.half_width:
+		return ground.y
+
+	if absf(gap) >= 1.0:
+		return ground.y
+
+	return ground.y - CENTER_DEPTH * (1.0 - gap * gap)
 
 
 ## O corte leva embora o chão debaixo de foot (o pé de uma planta, no mundo)?
@@ -98,17 +122,20 @@ static func undermines(impact: Impact, foot: Vector3) -> bool:
 	return foot.y > whole.origin.y and blade.x < foot.y
 
 
-## Se, em algum ponto da linha da lâmina, o chão (ground: Vector3 -> y do mundo) fica acima do fio
-## e de onde ela saiu: só aí vale abrir chão de cratera para o talho.
+## Se, em algum ponto do meio ou das beiradas da lâmina, o chão (ground: Vector3 -> y do mundo)
+## chega até a grossura dela embaixo do fio: só aí vale abrir chão de cratera para o talho.
 static func bites(impact: Impact, ground: Callable) -> bool:
-	var probes: int = ceili(impact.length / PROBE_STEP) + 1
+	var probes_per_line: int = ceili(impact.length / PROBE_STEP) + 1
+	var side: Vector3 = impact.side_axis() * impact.half_width
 
-	for probe in probes:
-		var along: float = minf(probe * PROBE_STEP, impact.length)
-		var spot: Vector3 = impact.origin + impact.direction * along
+	for probe in probes_per_line * PROBE_LINES.size():
+		var row: float = floorf(float(probe) / PROBE_LINES.size())
+		var along: float = minf(row * PROBE_STEP, impact.length)
+		var line: float = PROBE_LINES[probe % PROBE_LINES.size()]
+		var spot: Vector3 = impact.origin + impact.direction * along + side * line
 		var height: float = ground.call(spot)
 
-		if not is_nan(height) and height > maxf(spot.y, impact.origin.y):
+		if not is_nan(height) and height > spot.y - impact.radius:
 			return true
 
 	return false
