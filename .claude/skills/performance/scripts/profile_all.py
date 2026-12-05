@@ -3,13 +3,22 @@ profile_functions.TARGETS) para o bench sem tela (tests/shots/headless_bench.gd)
 Engine.get_meta("cpu_prof"): função -> [microssegundos, chamadas, pior chamada]. Tempo inclusivo
 (uma função que chama outra medida conta as duas). Desfazer com git checkout.
 Uso: python profile_all.py <raiz do projeto>"""
+import ast
 import io
 import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from profile_functions import TARGETS  # noqa: E402
+
+def extra_targets() -> list[tuple[str, str]]:
+    """A lista TARGETS de profile_functions.py, lida sem importar (importar já mexeria nos scripts)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    tree = ast.parse(io.open(os.path.join(here, "profile_functions.py"), encoding="utf-8").read())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and node.targets[0].id == "TARGETS":
+            return ast.literal_eval(node.value)
+    return []
+
 
 ROOT = sys.argv[1].rstrip("/") + "/"
 HELPER = '''
@@ -37,7 +46,7 @@ def targets() -> list[tuple[str, str]]:
                     path = os.path.join(base, name).replace("\\", "/")[len(ROOT):]
                     text = io.open(ROOT + path, encoding="utf-8", newline="").read()
                     found += [(path, m.group(1)) for m in PER_FRAME.finditer(text)]
-    return found + [t for t in TARGETS if t not in found]
+    return found + [t for t in extra_targets() if t not in found]
 
 
 def wrap(text: str, path: str, name: str) -> str:
