@@ -3,14 +3,13 @@ extends CanvasLayer
 ## Roda de magias. Segurar `spell_wheel` (Q) abre a roda no meio da tela, sem cursor: mexer o
 ## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
-## A magia que se desenha (corte) não: o clique só a escolhe e ela fica armada, com a câmera livre
-## para mirar; um novo clique segurado risca e carrega, soltar dispara. Assim o clique da escolha
-## não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
+## A magia que se desenha (corte) não: o clique a escolhe e a cena do corte já abre (tela fecha,
+## câmera parada); um novo clique segurado risca e carrega, soltar dispara. Assim o clique da
+## escolha não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
 ## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
 ## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando). Interagir (montar na
-## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Com o corte armado ou
-## carregando uma magia mirada (as que têm aim_at: corte, bola de fogo) aparece uma mira
-## pequena no meio da tela, de onde o risco sai.
+## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Carregando uma magia
+## mirada sem risco (bola de fogo) aparece uma mira pequena no meio da tela.
 
 signal opened
 signal closed
@@ -112,6 +111,10 @@ func _input(event: InputEvent) -> void:
 		point((event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
+	# Na cena do corte a câmera fica parada esperando o risco.
+	if event is InputEventMouseMotion and armed_spell != null and charging_spell == null:
+		get_viewport().set_input_as_handled()
+
 	if event is InputEventMouseMotion and draws_stroke():
 		charging_spell.call(&"draw_stroke", (event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
@@ -177,7 +180,7 @@ func press_cast() -> void:
 
 	if spells[index].has_method(&"draw_stroke"):
 		armed_spell = spells[index]
-		_crosshair.visible = true
+		armed_spell.call(&"arm")
 
 		return
 
@@ -207,6 +210,9 @@ func release_cast() -> void:
 func cancel_cast() -> void:
 	var spell: Node3D = charging_spell
 
+	if armed_spell != null:
+		armed_spell.call(&"disarm")
+
 	armed_spell = null
 	charging_spell = null
 	_crosshair.visible = false
@@ -235,6 +241,9 @@ func _can_cast() -> bool:
 
 
 func _open() -> void:
+	if armed_spell != null:
+		armed_spell.call(&"disarm")
+
 	is_open = true
 	armed_spell = null
 	_aim = Vector2.ZERO

@@ -1,12 +1,12 @@
 class_name CleaveDrawing
 extends CanvasLayer
-## O corte sendo desenhado na tela: enquanto o CleaveSpell carrega, o mundo fecha em volta (bordas
-## borradas, escuras e sem cor: art/shaders/cleave_focus.gdshader), uma faísca segue o mouse e o
-## risco fica aceso no ar. Ao soltar, o risco fica como foi desenhado (é a forma do corte) até a
-## lâmina sair; daí o quadro de impacto (CleaveFrame, na camada de cima) toma conta. Só desenha:
-## quem mede o risco é o CleaveStroke. O aperto só começa com FOCUS_FROM_SECONDS de carga, para o
-## toque rápido não piscar. Corre no tempo dos quadros sem a escala do Engine.time_scale; parado,
-## nada é desenhado.
+## O corte sendo desenhado na tela: escolhido na roda (armado) ou carregando, o mundo fecha em
+## volta (bordas borradas, escuras e sem cor: art/shaders/cleave_focus.gdshader), uma faísca
+## segue o mouse e o risco fica aceso no ar. Ao soltar, o risco fica como foi desenhado (é a
+## forma do corte) até a lâmina sair; daí o quadro de impacto (CleaveFrame, na camada de cima)
+## toma conta. Só desenha: quem mede o risco é o CleaveStroke. Carregando, o aperto só começa com
+## FOCUS_FROM_SECONDS de carga, para o toque rápido não piscar; armado, fecha logo. Corre no tempo
+## dos quadros sem a escala do Engine.time_scale; parado, nada é desenhado.
 
 const FOCUS_SHADER: Shader = preload("res://art/shaders/cleave_focus.gdshader")
 const SPARK_SHADER: Shader = preload("res://art/shaders/cleave_spark.gdshader")
@@ -46,6 +46,7 @@ func _ready() -> void:
 	_add_line(_core, CORE_COLOR)
 	_add_rect(_spark, SPARK_SHADER)
 	cleave_spell.charge_started.connect(_on_charge_started)
+	cleave_spell.armed.connect(set_process.bind(true))
 	cleave_spell.released.connect(_on_released)
 	cleave_spell.slashed.connect(_on_slashed)
 	set_process(false)
@@ -53,8 +54,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var real_delta: float = delta / maxf(Engine.time_scale, MIN_TIME_SCALE)
-	var is_held: bool = cleave_spell.is_charging or _is_sweeping
-	var is_closing: bool = is_held and cleave_spell.charge_seconds >= FOCUS_FROM_SECONDS
+	var is_held: bool = cleave_spell.is_charging or _is_sweeping or cleave_spell.is_armed
+	var is_closing: bool = (
+		cleave_spell.is_armed or (is_held and cleave_spell.charge_seconds >= FOCUS_FROM_SECONDS)
+	)
 	var focus_seconds: float = FOCUS_SECONDS if is_closing else OPEN_SECONDS
 
 	_focus_amount = move_toward(_focus_amount, float(is_closing), real_delta / focus_seconds)
@@ -143,7 +146,7 @@ func _draw_stroke() -> void:
 
 	_glow.visible = cleave_spell.stroke.is_drawn() and _stroke_light > 0.0
 	_core.visible = _glow.visible
-	_spark.visible = cleave_spell.is_charging and _focus_amount > 0.0
+	_spark.visible = (cleave_spell.is_charging or cleave_spell.is_armed) and _focus_amount > 0.0
 
 	if _glow.visible:
 		_place_line(_glow, to_screen * points, GLOW_WIDTH * screen.y)
