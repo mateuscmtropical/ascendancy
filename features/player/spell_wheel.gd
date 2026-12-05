@@ -1,15 +1,16 @@
 class_name SpellWheel
 extends CanvasLayer
-## Roda de magias. Segurar `spell_wheel` (E) abre a roda no meio da tela, sem cursor: mexer o
+## Roda de magias. Segurar `spell_wheel` (Q) abre a roda no meio da tela, sem cursor: mexer o
 ## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
 ## A magia que se desenha (corte) não: o clique só a escolhe e ela fica armada, com a câmera livre
 ## para mirar; um novo clique segurado risca e carrega, soltar dispara. Assim o clique da escolha
 ## não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
-## direito carregando ou armado desiste. Soltar o E sem clicar cancela. Um toque curto no E
-## continua sendo `interact` (montar na Mula, passagem secreta): a roda só abre depois de
-## OPEN_HOLD_SECONDS segurando. Com o corte armado ou carregando uma magia mirada (as que têm
-## aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela, de onde o risco sai.
+## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
+## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando). Interagir (montar na
+## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Com o corte armado ou
+## carregando uma magia mirada (as que têm aim_at: corte, bola de fogo) aparece uma mira
+## pequena no meio da tela, de onde o risco sai.
 
 signal opened
 signal closed
@@ -133,7 +134,7 @@ func press_wheel() -> void:
 	_held_seconds = 0.0
 
 
-## Conta o tempo do E segurado e abre a roda passado OPEN_HOLD_SECONDS.
+## Conta o tempo do Q segurado e abre a roda passado OPEN_HOLD_SECONDS.
 func advance(delta: float) -> void:
 	_held_seconds += delta
 
