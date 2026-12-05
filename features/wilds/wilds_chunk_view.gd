@@ -177,6 +177,7 @@ func _water_mesh() -> MeshInstance3D:
 	arrays[Mesh.ARRAY_VERTEX] = chunk.water_vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_COLOR] = chunk.water_colors
 	arrays[Mesh.ARRAY_INDEX] = chunk.water_indices
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, WATER_MATERIAL)

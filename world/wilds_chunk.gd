@@ -29,6 +29,9 @@ var roads: PackedByteArray = PackedByteArray()
 var indices: PackedInt32Array = PackedInt32Array()
 var water_vertices: PackedVector3Array = PackedVector3Array()
 var water_indices: PackedInt32Array = PackedInt32Array()
+## Cor de vértice da água, uma por vértice de water_vertices: sentido e velocidade da correnteza
+## (WildsRiverFlow.vertex_color).
+var water_colors: PackedColorArray = PackedColorArray()
 ## Espécie de planta (WildsFlora.Kind) -> transformações das plantas dela neste pedaço.
 var flora: Dictionary[int, PackedFloat32Array] = {}
 ## Fruta (WildsFlora.Fruit) -> transformações de cada fruta pendurada.
