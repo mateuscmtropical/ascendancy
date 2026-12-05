@@ -398,7 +398,7 @@ func _ring_of_job(job: Callable, hit: WildsFloraHit) -> int:
 func _standing_broken() -> int:
 	var count: int = 0
 
-	for damage: Dictionary in _breakables._damage_by_chunk.values():
+	for damage: Dictionary in _breakables.harm.by_chunk.values():
 		count += damage.keys().filter(_is_standing_kind).size()
 
 	return count

@@ -275,7 +275,7 @@ func _print_wreckage() -> void:
 	var breakables: WildsBreakables = _hub._streamer.breakables
 	var counts: Dictionary[String, int] = {}
 
-	for coords in breakables._damage_by_chunk:
+	for coords in breakables.harm.by_chunk:
 		for damage: WildsBreakables.Damage in breakables.damage_of(coords).values():
 			var title: String = WildsBreakables.Damage.find_key(damage)
 

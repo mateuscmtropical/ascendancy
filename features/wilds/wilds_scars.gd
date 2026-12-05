@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_to_group(&"blast_ground")
 	add_to_group(&"fire_grid")
 	add_to_group(Destruction.RESTORABLE_GROUP)
-	streamer.breakables.ground_height = height_at
+	streamer.breakables.harm.ground_height = height_at
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 	_marks.scars = self

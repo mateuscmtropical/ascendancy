@@ -216,7 +216,7 @@ func _flights(hit: WildsFloraHit, keeps_count: bool) -> Array:
 
 	_breakables.flush_jobs()
 	flights = _breakables.get_node("Debris").get_children().map(_flight_of)
-	flights.append(_breakables._damage_by_chunk.duplicate(true))
+	flights.append(_breakables.harm.by_chunk.duplicate(true))
 	Destruction.restore_world(get_tree())
 	await wait_process_frames(2)
 

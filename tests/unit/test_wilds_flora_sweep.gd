@@ -368,7 +368,7 @@ func _move_drawn(content: WildsChunkContent, key: int, shift: Vector3) -> void:
 func _count_damage(damage: WildsBreakables.Damage) -> int:
 	var count: int = 0
 
-	for coords in _breakables._damage_by_chunk:
+	for coords in _breakables.harm.by_chunk:
 		count += _breakables.damage_of(coords).values().count(damage)
 
 	return count
@@ -428,7 +428,7 @@ func _world() -> Dictionary:
 func _gone_plants() -> Dictionary:
 	var gone: Dictionary = {}
 
-	for coords in _breakables._damage_by_chunk:
+	for coords in _breakables.harm.by_chunk:
 		gone.merge(_gone_in(coords))
 
 	return gone

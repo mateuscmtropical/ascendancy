@@ -36,17 +36,11 @@ const JOB_BUDGET_USEC: int = 1350
 const SPREAD_BURN_REACH: float = 1.5
 
 @export var streamer: WildsStreamer
-## Altura do chão de agora embaixo de um ponto do mundo (WildsScars); vazio onde nada o cava.
-var ground_height: Callable
+## O estrago guardado de cada planta e como ele aparece na cena.
+var harm: WildsFloraDamage = WildsFloraDamage.new()
 
-## Pedaço -> Vector2i(chave de chunk.flora, índice da planta) -> Damage.
-var _damage_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 var _index_by_chunk: Dictionary[Vector2i, WildsFloraIndex] = {}
 var _unprepared_kinds: Array = WildsFlora.Kind.values()
-## Pedaço -> Vector2i(chave, índice) -> Transform3D (no pedaço) da árvore deitada (Damage.FELLED).
-var _lying_by_chunk: Dictionary[Vector2i, Dictionary] = {}
-## Pedaço -> Vector2i(chave, índice) -> WildsTreeCut da árvore que a lâmina partiu (Damage.CUT).
-var _cuts_by_chunk: Dictionary[Vector2i, Dictionary] = {}
 var _foresight: WildsForesight = WildsForesight.new()
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
@@ -58,18 +52,12 @@ var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.STONE: _hit_stone,
 	WildsFloraBreaker.Sort.LOW: _hit_low_plant,
 }
-var _shows_by_damage: Dictionary[Damage, Callable] = {
-	Damage.STUMP: _show_stump,
-	Damage.CHARRED: _show_charred,
-	Damage.CUT: _show_cut,
-	Damage.GONE: _show_gone,
-	Damage.FELLED: _show_gone,
-}
 
 
 func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(Destruction.RESTORABLE_GROUP)
+	harm.streamer = streamer
 	_debris.name = "Debris"
 	add_child(_debris)
 	_falls.name = "TreeFalls"
@@ -199,15 +187,13 @@ func restore() -> void:
 	_jobs.clear()
 	_falls.clear()
 	_debris.clear()
-	_damage_by_chunk.clear()
-	_lying_by_chunk.clear()
-	_cuts_by_chunk.clear()
+	harm.clear()
 	_index_by_chunk.clear()
 
 
 ## Estrago guardado do pedaço (Vector2i(chave, índice) -> Damage).
 func damage_of(coords: Vector2i) -> Dictionary:
-	return _damage_by_chunk.get(coords, {})
+	return harm.of(coords)
 
 
 func _break_outward(sweep: WildsFloraSweep) -> void:
@@ -240,7 +226,7 @@ func _hit_standing(content: WildsChunkContent, key: int, index: int, hit: WildsF
 func _throw(
 	content: WildsChunkContent, plant: Vector2i, thrown: WildsThrownPlant, hit: WildsFloraHit
 ) -> void:
-	_set_damage(content, plant.x, plant.y, thrown.damage)
+	harm.note(content, plant.x, plant.y, thrown.damage)
 	_debris.throw_plant(thrown, hit)
 
 
@@ -254,13 +240,13 @@ func _sweep_away(group: WildsSweptGroup, hit: WildsFloraHit) -> void:
 	if not is_instance_valid(content):
 		return
 
-	damage = _damage_by_chunk.get_or_add(content.chunk().coords, {})
+	damage = harm.by_chunk.get_or_add(content.chunk().coords, {})
 	damage.merge(group.gone_damage, true)
 	is_current = group.is_current(content.chunk())
 
 	if is_current:
 		damage.merge(group.laid_damage, true)
-		_lying_by_chunk.get_or_add(content.chunk().coords, {}).merge(group.lying, true)
+		harm.lying_by_chunk.get_or_add(content.chunk().coords, {}).merge(group.lying, true)
 		_falls.start_swept(group, hit)
 
 	content.take_out(group, is_current)
@@ -279,7 +265,7 @@ func _wipe(content: WildsChunkContent, hit: WildsFloraHit) -> void:
 	taken = content.remnants.take_out(hit)
 
 	for plant in taken:
-		_damage_by_chunk[content.chunk().coords][plant] = Damage.GONE
+		harm.by_chunk[content.chunk().coords][plant] = Damage.GONE
 		content.remove_obstacle_at(Vector2(taken[plant].x, taken[plant].z))
 
 
@@ -291,7 +277,7 @@ func _hit_plant(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 		return
 
 	if hit.vaporizes(content.chunk().origin() + placed.origin):
-		_set_damage(content, key, index, Damage.GONE)
+		harm.note(content, key, index, Damage.GONE)
 		return
 
 	_sort_handlers[WildsFloraBreaker.sort_of(kind)].call(content, key, index, hit)
@@ -302,7 +288,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
 	var energy: float = hit.energy_on(placed, WildsFloraDebris.height_of(kind, placed))
 	var resistance: float = RESISTANCE_BY_SORT[WildsFloraBreaker.Sort.TREE]
-	var is_lying: bool = _damage(content, key, index) == Damage.FELLED
+	var is_lying: bool = harm.at(content, key, index) == Damage.FELLED
 
 	if hit.is_beyond_fire(placed.origin):
 		if hit.fells(placed.origin) and not is_lying:
@@ -314,7 +300,7 @@ func _hit_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlora
 		return
 
 	if energy <= resistance and not hit.has_zones():
-		_set_damage(content, key, index, Damage.CHARRED)
+		harm.note(content, key, index, Damage.CHARRED)
 		_debris.keep_burning(self, placed, kind, hit)
 
 		return
@@ -356,8 +342,8 @@ func _part_tree(
 	if cut.loose == null:
 		return
 
-	_cuts_by_chunk.get_or_add(content.chunk().coords, {})[plant] = cut
-	_set_damage(content, plant.x, plant.y, Damage.CUT)
+	harm.cuts_by_chunk.get_or_add(content.chunk().coords, {})[plant] = cut
+	harm.note(content, plant.x, plant.y, Damage.CUT)
 	_debris.slide_off(cut, placed, kind, hit)
 	_debris.drop_fruit(placed, kind, hit)
 
@@ -374,20 +360,20 @@ func _fell_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 	)
 
 	lying.origin -= content.chunk().origin()
-	_lying_by_chunk.get_or_add(content.chunk().coords, {})[plant] = lying
-	_set_damage(content, key, index, Damage.FELLED)
+	harm.lying_by_chunk.get_or_add(content.chunk().coords, {})[plant] = lying
+	harm.note(content, key, index, Damage.FELLED)
 	_falls.start(content, plant, standing, lying, WildsTreeFalls.wind_delay(hit, placed.origin))
 
 
 func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
 	var placed: Transform3D = _world_transform(content, key, index)
 	var kind: WildsFlora.Kind = WildsFlora.kind_of(key)
-	var is_untouched: bool = _damage(content, key, index) < 0
+	var is_untouched: bool = harm.at(content, key, index) < 0
 
 	if hit.burns(placed.origin) or hit.undermines(placed.origin):
-		_set_damage(content, key, index, Damage.GONE)
+		harm.note(content, key, index, Damage.GONE)
 	elif is_untouched and (hit.fells(placed.origin) or hit.beats(placed, kind)):
-		_set_damage(content, key, index, Damage.FLAT)
+		harm.note(content, key, index, Damage.FLAT)
 		_debris.cut_top_off(placed, kind, hit)
 
 
@@ -404,77 +390,7 @@ func _hit_low_plant(content: WildsChunkContent, key: int, index: int, hit: Wilds
 	var placed: Transform3D = _world_transform(content, key, index)
 
 	if hit.burns(placed.origin) or hit.beats(placed, WildsFlora.kind_of(key)):
-		_set_damage(content, key, index, Damage.GONE)
-
-
-## Guarda o estrago e mostra (sem peça solta: quem chama joga as que quebraram).
-func _set_damage(content: WildsChunkContent, key: int, index: int, damage: Damage) -> void:
-	var coords: Vector2i = content.chunk().coords
-
-	if not _damage_by_chunk.has(coords):
-		_damage_by_chunk[coords] = {}
-
-	_damage_by_chunk[coords][Vector2i(key, index)] = damage
-	_show_damage(content, key, index, damage)
-
-
-## Põe o estrago na cena: a planta sai do MultiMesh (ou fica amassada), o resto parado entra e o
-## tronco ou a pedra para de barrar quem anda se não sobrou nada em pé.
-func _show_damage(content: WildsChunkContent, key: int, index: int, damage: Damage) -> void:
-	var placed: Transform3D = content.base_transform(key, index)
-	var plant: Vector2i = Vector2i(key, index)
-	var coords: Vector2i = content.chunk().coords
-	var world: Vector3 = content.chunk().origin() + placed.origin
-	var shift: float = 0.0
-
-	if placed.basis == WildsChunkContent.NOTHING.basis:
-		return
-
-	if ground_height.is_valid():
-		shift = ground_height.call(world) - streamer.height_at(world.x, world.z)
-
-	if _shows_by_damage.has(damage):
-		_shows_by_damage[damage].call(content, plant, placed)
-
-	content.remnants.shift_plant(plant, shift)
-	placed = (
-		_lying_by_chunk[coords][plant]
-		if damage == Damage.FELLED
-		else _left_standing(damage, placed)
-	)
-	content.set_base(key, index, placed, shift)
-
-
-func _show_stump(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
-	var stump: Mesh = WildsFloraBreaker.stump(WildsFlora.kind_of(plant.x))
-
-	content.remnants.add(plant, stump, placed * WildsFloraBreaker.stump_offset())
-
-
-func _show_charred(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
-	var bark: Mesh = WildsFloraBreaker.bark(WildsFlora.kind_of(plant.x))
-
-	content.remnants.add(plant, bark, placed, true)
-
-
-func _show_cut(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
-	_cuts_by_chunk[content.chunk().coords][plant].stand_in(content, plant, placed)
-
-
-## Sem nada em pé, o tronco ou a pedra para de barrar quem anda.
-func _show_gone(content: WildsChunkContent, _plant: Vector2i, placed: Transform3D) -> void:
-	content.remove_obstacle_at(Vector2(placed.origin.x, placed.origin.z))
-
-
-## Como a planta fica no MultiMesh: amassada, ou fora dele (o resto parado é outro nó).
-func _left_standing(damage: Damage, placed: Transform3D) -> Transform3D:
-	return (
-		WildsFloraBreaker.flattened(placed) if damage == Damage.FLAT else WildsChunkContent.NOTHING
-	)
-
-
-func _damage(content: WildsChunkContent, key: int, index: int) -> int:
-	return damage_of(content.chunk().coords).get(Vector2i(key, index), -1)
+		harm.note(content, key, index, Damage.GONE)
 
 
 func _world_transform(content: WildsChunkContent, key: int, index: int) -> Transform3D:
@@ -494,4 +410,4 @@ func _on_chunk_loaded(chunk: WildsChunk, view: WildsChunkView) -> void:
 	var damage: Dictionary = damage_of(chunk.coords)
 
 	for plant: Vector2i in damage:
-		_show_damage(view.content(), plant.x, plant.y, damage[plant])
+		harm.show(view.content(), plant.x, plant.y, damage[plant])
