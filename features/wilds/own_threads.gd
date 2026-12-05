@@ -8,7 +8,8 @@ extends RefCounted
 static var _tasks: Dictionary[int, Task] = {}
 static var _last_task: int = 0
 static var _threads: Array[Thread] = []
-## Guarda _waiting e _working, que as threads também mexem.
+## Guarda _waiting, _working e Task.is_done, que as threads também mexem. Quem lê is_done pelo mutex
+## enxerga tudo o que a tarefa escreveu antes de marcá-lo (o mutex é a barreira de memória).
 static var _mutex: Mutex = Mutex.new()
 static var _waiting: Array[Task] = []
 static var _working: int = 0
@@ -36,7 +37,16 @@ static func start(job: Callable) -> int:
 
 
 static func is_done(task: int) -> bool:
-	return not _tasks.has(task) or _tasks[task].is_done
+	var is_finished: bool
+
+	if not _tasks.has(task):
+		return true
+
+	_mutex.lock()
+	is_finished = _tasks[task].is_done
+	_mutex.unlock()
+
+	return is_finished
 
 
 static func wait_for(task: int) -> void:
@@ -72,9 +82,15 @@ static func _work() -> void:
 
 	while task != null:
 		task.job.call()
-		task.is_done = true
+		_mark_done(task)
 		task.finished.post()
 		task = _next_task()
+
+
+static func _mark_done(task: Task) -> void:
+	_mutex.lock()
+	task.is_done = true
+	_mutex.unlock()
 
 
 static func _next_task() -> Task:
