@@ -42,6 +42,9 @@ var _crown_jobs: FrameJobs = FrameJobs.new()
 var _ground_jobs: FrameJobs = FrameJobs.new()
 ## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
 var _drop_jobs: FrameJobs = FrameJobs.new()
+## Os que esperam a vez de _drop_jobs: seguem na cena, e se o pedaço volta antes disso o novo toma o
+## lugar deles na hora (dois pedaços na mesma coordenada se sobrepunham).
+var _dropping: Dictionary[Vector2i, WildsChunkView] = {}
 var _focus_coords: Vector2i = Vector2i.MAX
 ## Pedaço da câmera, que pode estar longe do foco (a mira de cima, as cenas).
 var _eye_coords: Vector2i
@@ -242,7 +245,8 @@ func _keep_or_drop(coords: Vector2i, center: Vector2i) -> void:
 	var rings: int = maxi(away.x, away.y)
 
 	if rings > view_radius + unload_margin:
-		_drop_jobs.push(_views[coords].queue_free)
+		_dropping[coords] = _views[coords]
+		_drop_jobs.push(_free_dropped.bind(coords))
 		_views.erase(coords)
 		chunk_unloaded.emit(coords)
 
@@ -323,10 +327,32 @@ func _collect_built_chunk() -> void:
 	_built = null
 
 
+## Solta o pedaço de coords que saiu do alcance, se ainda não foi solto.
+func _free_dropped(coords: Vector2i) -> void:
+	var view: WildsChunkView = _dropping.get(coords)
+
+	_dropping.erase(coords)
+
+	if view != null:
+		view.queue_free()
+
+
+## Tira da cena agora o pedaço que esperava para ser solto em coords: o novo vai ocupar o lugar.
+func _clear_dropping(coords: Vector2i) -> void:
+	var view: WildsChunkView = _dropping.get(coords)
+
+	if view == null:
+		return
+
+	remove_child(view)
+	_free_dropped(coords)
+
+
 func _show_chunk(chunk: WildsChunk) -> void:
 	var rings: int = _rings_from_focus(chunk.coords)
 	var view: WildsChunkView = WildsChunkView.build(chunk, WildsThinCrown.use_at(rings))
 
+	_clear_dropping(chunk.coords)
 	_views[chunk.coords] = view
 	_lay_ground(chunk.coords)
 	add_child(view)
