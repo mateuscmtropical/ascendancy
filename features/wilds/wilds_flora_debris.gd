@@ -75,16 +75,19 @@ func throw_plant(plant: WildsThrownPlant, hit: WildsFloraHit) -> void:
 		if hulls != null
 		else WildsFloraBreaker.hull_with(plant.hull_points)
 	)
-	var pieces: Array[BreakablePiece] = []
+	var first: BreakablePiece = null
 
 	for index in plant.spots.size():
-		pieces.append(
-			throw(plant.mesh, plant.spots[index], plant.kind, hit, hull, plant.velocities[index])
+		var piece: BreakablePiece = _fling(
+			plant.mesh, plant.spots[index], plant.kind, hull, plant.velocities[index]
 		)
 
+		first = piece if first == null else first
+		# A árvore em chamas já sai toda preta: uma fuligem só, não a meia e depois a cheia.
+		piece.scorch(1.0 if plant.is_burning_tree else _thrown_scorch(plant.spots[index], hit))
+
 	if plant.is_burning_tree:
-		pieces[0].scorch(1.0)
-		keep_burning(pieces[0], plant.placed, plant.kind, hit)
+		keep_burning(first, plant.placed, plant.kind, hit)
 
 	drop_fruit(plant.placed, plant.kind, hit)
 
@@ -122,20 +125,9 @@ func throw(
 	hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_of(kind, mesh, placed),
 	velocity: Vector3 = velocity_of(mesh, placed, kind, hit)
 ) -> BreakablePiece:
-	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
-		WildsFloraBreaker.sort_of(kind)
-	]
-	var piece: BreakablePiece = _make_piece(mesh, placed, substance, hull)
+	var piece: BreakablePiece = _fling(mesh, placed, kind, hull, velocity)
 
-	piece.break_free()
-	piece.linear_velocity = velocity
-	# Tomba para onde voa: o topo vai na frente.
-	piece.angular_velocity = (
-		Vector3.UP.cross(Vector3(velocity.x, 0.0, velocity.z).normalized()) * (TOPPLE_SPIN)
-	)
-
-	if hit.burns(placed.origin):
-		piece.scorch(THROWN_SCORCH)
+	piece.scorch(_thrown_scorch(placed, hit))
 
 	return piece
 
@@ -194,6 +186,34 @@ func drop_fruit(placed: Transform3D, kind: WildsFlora.Kind, hit: WildsFloraHit) 
 		var spot: Transform3D = Transform3D(Basis.IDENTITY, placed.origin + offset)
 
 		_make_piece(fruit_mesh, spot, Destruction.Substance.WOOD).break_free()
+
+
+## Fuligem da peça que o golpe joga de placed: só o fogo da magia a deixa preta.
+static func _thrown_scorch(placed: Transform3D, hit: WildsFloraHit) -> float:
+	return THROWN_SCORCH if hit.burns(placed.origin) else 0.0
+
+
+## Solta a peça de malha mesh em placed com a velocidade velocity, tombando para onde voa.
+func _fling(
+	mesh: Mesh,
+	placed: Transform3D,
+	kind: WildsFlora.Kind,
+	hull: ConvexPolygonShape3D,
+	velocity: Vector3
+) -> BreakablePiece:
+	var substance: Destruction.Substance = WildsFloraBreaker.SUBSTANCE_BY_SORT[
+		WildsFloraBreaker.sort_of(kind)
+	]
+	var piece: BreakablePiece = _make_piece(mesh, placed, substance, hull)
+
+	piece.break_free()
+	piece.linear_velocity = velocity
+	# Tomba para onde voa: o topo vai na frente.
+	piece.angular_velocity = (
+		Vector3.UP.cross(Vector3(velocity.x, 0.0, velocity.z).normalized()) * (TOPPLE_SPIN)
+	)
+
+	return piece
 
 
 ## Altura da planta em placed (o modelo inteiro, com a escala dela).

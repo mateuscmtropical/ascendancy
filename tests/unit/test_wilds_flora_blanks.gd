@@ -122,6 +122,56 @@ func test_the_shards_of_a_stone_share_one_hull_the_size_of_each() -> void:
 	assert_eq(hulls.size(), 1)
 
 
+## A árvore no fogo da magia levava a meia fuligem de toda peça jogada e logo a cheia: os
+## materiais dela eram trocados duas vezes no quadro do estouro. Sai preta de uma vez.
+func test_a_burning_tree_is_blackened_once() -> void:
+	var kind: WildsFlora.Kind = WildsFlora.Kind.APPLE_TREE
+	var placed: Transform3D = Transform3D(Basis.IDENTITY, Vector3(4.0, 2.0, -3.0))
+	var fire: WildsFloraHit = WildsFloraHit.new(
+		Impact.new(placed.origin + Vector3(-2.0, 1.0, 0.5), Vector3.DOWN, 4.0, STRONG), 30.0
+	)
+	var debris: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var blackened: Array[float] = []
+	var trunk: BreakablePiece
+
+	WildsFloraBreaker.prepare(kind)
+	debris.prepare_blanks(1)
+	await wait_process_frames(2)
+	trunk = debris._blanks[0]
+	trunk.scorched.connect(func(piece: BreakablePiece) -> void: blackened.append(piece._scorch))
+
+	debris.throw_plant(WildsThrownPlant.new(kind, placed, fire), fire)
+
+	assert_true(trunk.is_loose, "o tronco voou")
+	assert_eq(blackened, [1.0], "uma fuligem só, a cheia")
+
+
+## Os cacos da pedra no fogo seguem com a meia fuligem de sempre, e fora do fogo com nenhuma.
+func test_the_shards_of_a_stone_keep_the_soot_of_a_thrown_piece() -> void:
+	var kind: WildsFlora.Kind = WildsFlora.Kind.ROCK
+	var placed: Transform3D = Transform3D(Basis.IDENTITY, Vector3(4.0, 2.0, -3.0))
+	var blow: Impact = Impact.new(
+		placed.origin + Vector3(-2.0, 1.0, 0.5), Vector3.DOWN, 4.0, STRONG
+	)
+	var burnt: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var clean: WildsFloraDebris = add_child_autofree(WildsFloraDebris.new())
+	var fire: WildsFloraHit = WildsFloraHit.new(blow, 30.0)
+	var plain: WildsFloraHit = WildsFloraHit.new(blow, 0.0)
+
+	burnt.throw_plant(WildsThrownPlant.new(kind, placed, fire), fire)
+	clean.throw_plant(WildsThrownPlant.new(kind, placed, plain), plain)
+
+	assert_eq(burnt.get_child_count(), 8)
+	assert_eq(
+		burnt.get_children().map(func(piece: BreakablePiece) -> float: return piece._scorch),
+		[0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+	)
+	assert_eq(
+		clean.get_children().map(func(piece: BreakablePiece) -> float: return piece._scorch),
+		[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	)
+
+
 ## A thread do golpe já deixa o casco e o voo prontos: têm de ser os mesmos contados no quadro.
 func test_what_the_sweep_counted_flies_like_what_is_counted_on_the_spot() -> void:
 	var spell: ExplosionSpell = autofree(ExplosionSpell.new())
