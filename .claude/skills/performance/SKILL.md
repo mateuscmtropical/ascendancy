@@ -71,6 +71,8 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 - **Juntar pedaços vizinhos num desenho** troca o tom de ~4% das árvores: o sorteio de cor sai da posição no mundo e refazê-la de outro canto muda o último bit. Juntar só dentro do pedaço, com os números intocados.
 - **O motor escolhe o nível de detalhe pelo desenho inteiro** (distância a um canto da caixa): grupo maior perde detalhe. Dar margem no `lod_bias` do desenho juntado e testar que nenhuma planta fica com menos.
 - **Contar desenhos não precisa de placa**: `RenderingServer.viewport_get_render_info` pelo Vulkan por software dá os mesmos desenhos e triângulos; o tempo dele não vale. Tirar um tipo da vista pela camada, não por `visible` (reinicia partículas).
+- **Malha lida de volta da placa por cada parte que a usa**: a inteira, a rala, a de sombra e a da queda de uma planta liam as mesmas superfícies (391 avisos de `mesh_get_surface` num jogo real, cada um um quadro esperando a thread de desenho). `MeshSurfaces.arrays_of` e `MeshLods.of` leem uma vez e devolvem cópia funda (vetores empacotados passam por referência); só para malha de vida longa.
+- **Laço sobre a área do golpe em vez de sobre o que existe**: `views_in` andava por cada coordenada do alcance da explosão (milhares, quase todas vazias), 9 ms por chamada, duas por golpe previsto. Quando a área é maior que o mundo carregado, olhar os pedaços carregados.
 
 ## Medir direito
 - Comparar na **mesma pasta**: o mesmo commit em duas pastas deu números diferentes.
@@ -86,3 +88,5 @@ env PROFILE=1 OUT=<pasta> bash .claude/skills/performance/scripts/bench_ab.sh <w
 python .claude/skills/performance/scripts/phases.py <pasta>/*.txt
 ```
 No registro com `PROFILE=1`: `BENCH PROF` = ms por função em cada segundo (`MAX` = pior chamada), `BENCH SLOW` e `BENCH FRAME` = o que havia em cada quadro lento, com shaders compilados (`pipe_*`) e nós criados, `BENCH PHASE` = física, processo e desenho. As funções medidas ficam em `TARGETS`, no começo de `scripts/profile_functions.py`: acrescentar ali as da mudança nova (linha `no <arquivo> <função>` na saída = nome que mudou). O perfilador pesa; serve para achar, não para comparar.
+
+Sem tela (`--headless --fixed-fps 60`, nuvem): `tools_src/cpu_standard.sh <godot> <saida.json>` roda a rota padrão com tempo de jogo fixo e grava o custo de CPU por etapa (média, pior segundo, física); para saber por função, `python .claude/skills/performance/scripts/profile_all.py <pasta do projeto>` instrumenta os scripts **na pasta** (rodar só numa cópia descartável, nunca na pasta de trabalho) e `EXTRA="arquivo.gd:funcao,..."` acrescenta funções. O renderizador falso devolve malhas vazias: ganho em leitura de malha só aparece na L4.
