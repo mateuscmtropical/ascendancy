@@ -137,6 +137,29 @@ func test_patrol_route_points_lie_on_navmesh() -> void:
 		)
 
 
+## O morador só dá o ponto por alcançado a até target_desired_distance dele, em 3D: ponto da rota
+## no chão (y = 0) com o piso da nave a 1,05 m deixava o caminho a 1,2 m do alvo e o NavigationAgent
+## o dava por inalcançável.
+func test_every_patrol_leg_ends_within_the_agent_arrival_distance_of_its_point() -> void:
+	var navigation_map: RID = _hub.get_world_3d().navigation_map
+
+	await _wait_for_navigation_map(navigation_map)
+
+	for leg in _patrol_legs():
+		var walker: WalkingNpc = leg["walker"]
+		var agent: NavigationAgent3D = walker.get_node("NavigationAgent3D")
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			navigation_map, leg["from"], leg["to"], true
+		)
+
+		assert_gt(path.size(), 1, "%s: há caminho %s -> %s" % [walker.name, leg["from"], leg["to"]])
+		assert_lte(
+			path[-1].distance_to(leg["to"]),
+			agent.target_desired_distance,
+			"%s: o caminho termina no ponto %s" % [walker.name, leg["to"]]
+		)
+
+
 func test_character_select_opens_without_preset_character() -> void:
 	var character_select: CharacterSelect = _hub.get_node("CharacterSelect")
 	var player: PlayerController = _hub.get_node("Player")
@@ -358,6 +381,27 @@ func _room_around(animal: FarmAnimal) -> float:
 		room = minf(room, ground_position.distance_to(center) - obstacle.z)
 
 	return room
+
+
+## Cada trecho da rota de cada ronda, do ponto ao seguinte (o último volta ao primeiro).
+func _patrol_legs() -> Array[Dictionary]:
+	var legs: Array[Dictionary] = []
+
+	for walker in _townsfolk_by_activity(WalkingNpc.Activity.PATROL):
+		legs.append_array(_legs_of(walker))
+
+	return legs
+
+
+func _legs_of(walker: WalkingNpc) -> Array[Dictionary]:
+	var legs: Array[Dictionary] = []
+
+	for index in walker.route.size():
+		var next_index: int = WalkingNpc.next_route_index(index, walker.route.size())
+
+		legs.append({"walker": walker, "from": walker.route[index], "to": walker.route[next_index]})
+
+	return legs
 
 
 func _patrol_route_points() -> Array[Vector3]:

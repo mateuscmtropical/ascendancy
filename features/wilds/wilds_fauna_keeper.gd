@@ -193,7 +193,7 @@ func _spawn(chunk: WildsChunk, animal_index: int) -> WildAnimal:
 	animal.walk_speed = speeds.x
 	animal.stride_speed = speeds.y
 	animal.pen = Rect2(corner, Vector2.ONE * PASTURE_SIDE)
-	animal.obstacles = _world_obstacles(chunk)
+	animal.obstacles = chunk.world_obstacles()
 	animal.wander_seed = WildsSeed.sub_seed(
 		world_seed,
 		floor_index,
@@ -222,17 +222,6 @@ func _apply_distance(animal: WildAnimal, eye: Vector3) -> void:
 
 	animal.set_frozen(should_freeze(distance))
 	animal.visible = distance < HIDE_DISTANCE
-
-
-## Troncos e pedras do pedaço em coordenadas do mundo, no formato do FarmAnimal (x, z, raio).
-func _world_obstacles(chunk: WildsChunk) -> PackedVector3Array:
-	var corner: Vector3 = chunk.origin()
-	var world: PackedVector3Array = PackedVector3Array()
-
-	for obstacle in chunk.obstacles:
-		world.append(Vector3(corner.x + obstacle.x, corner.z + obstacle.z, obstacle.y))
-
-	return world
 
 
 func _is_still_loaded(pending: Array) -> bool:

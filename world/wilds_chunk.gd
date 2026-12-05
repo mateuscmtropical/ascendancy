@@ -89,6 +89,18 @@ static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Tra
 	buffer[offset + 11] = origin.z
 
 
+## Troncos e pedras do pedaço no mundo, no formato do FarmAnimal e do Boitatá:
+## (x, z, raio) de cada círculo. Só o que está de pé (planta quebrada sai de `obstacles`).
+func world_obstacles() -> PackedVector3Array:
+	var corner: Vector3 = origin()
+	var world: PackedVector3Array = PackedVector3Array()
+
+	for obstacle in obstacles:
+		world.append(Vector3(corner.x + obstacle.x, corner.z + obstacle.z, obstacle.y))
+
+	return world
+
+
 ## Canto do pedaço no mundo (x e z mínimos).
 func origin() -> Vector3:
 	return Vector3(coords.x * SIZE, 0.0, coords.y * SIZE)
