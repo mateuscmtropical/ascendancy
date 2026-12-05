@@ -8,7 +8,8 @@ extends Node3D
 ## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
 ## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia; em qualquer outra
 ## superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No voo solta brasas que ficam
-## no rastro; o estouro deixa brasas subindo e fumaça. Antes de launch não anda nem bate em nada
+## no rastro e, baixa sobre a grama, queima o chão (FireballTrail); o estouro deixa brasas subindo
+## e fumaça. Antes de launch não anda nem bate em nada
 ## (EffectPrewarm pode acender tudo). Apaga-se sozinha quando a última brasa e a fumaça somem.
 
 signal exploded(impact: Impact)
@@ -72,6 +73,7 @@ var caster: Node3D
 var _direction: Vector3 = Vector3.FORWARD
 var _travelled: float = 0.0
 var _has_exploded: bool = false
+var _trail: FireballTrail
 
 @onready var _orb: MeshInstance3D = $Orb
 @onready var _glow: OmniLight3D = $Glow
@@ -108,6 +110,7 @@ func _physics_process(delta: float) -> void:
 
 	global_position = to
 	_travelled += step
+	_trail.advance(step)
 
 	if _travelled >= MAX_RANGE:
 		explode(to, -_direction, null)
@@ -160,6 +163,9 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	energy = launch_energy
 	caster = thrower
 	_swirl.stop()
+	_trail = FireballTrail.new(
+		self, ball_radius_for(FireballSpell.charge_for(launch_energy)), thrower
+	)
 	_trail_embers.emitting = true
 	set_physics_process(true)
 
