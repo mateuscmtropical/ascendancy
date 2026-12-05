@@ -31,13 +31,15 @@ vec4 triplanar_texture(sampler2D image, vec3 weights, vec3 position) {
 
 void vertex() {
 	soot_position = VERTEX;
+	// Como o StandardMaterial3D: a escala da textura vale também fora do triplanar.
+	UV *= texture_scale.xy;
 
 	if (is_triplanar) {
 		vec3 facing = abs(NORMAL);
 
 		TANGENT = normalize(vec3(0.0, 0.0, -1.0) * facing.x + vec3(1.0, 0.0, 0.0) * (facing.y + facing.z));
 		BINORMAL = normalize(vec3(0.0, 1.0, 0.0) * (facing.x + facing.z) + vec3(0.0, 0.0, -1.0) * facing.y);
-		triplanar_weights = facing / (facing.x + facing.y + facing.z);
+		triplanar_weights = facing / max(facing.x + facing.y + facing.z, 1e-5);
 		triplanar_position = VERTEX * texture_scale * vec3(1.0, -1.0, 1.0);
 	}
 }
