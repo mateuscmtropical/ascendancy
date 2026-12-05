@@ -145,8 +145,10 @@ func _queue(sweep: WildsFloraSweep) -> void:
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
 	var damages: Array[Dictionary] = []
 
-	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos.
-	_unprepared_kinds.map(WildsFloraBreaker.prepare)
+	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos, e com eles as malhas de
+	# queda e de sumiço, que copiar no estouro esperaria a thread de desenho.
+	_unprepared_kinds.map(_falls.prepare)
+	_unprepared_kinds.clear()
 	hit.ground = streamer.ground_of(hit.area(hit.standing_reach() + FALL_ROOM))
 
 	for content in contents:

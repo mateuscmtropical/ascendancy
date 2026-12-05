@@ -49,6 +49,16 @@ const BLAST_SLICE_LIFT: float = 0.5
 const DENSITY: float = 600.0
 
 const BLOCK_SHADER: Shader = preload("res://art/shaders/breakable_block.gdshader")
+## Os valores de fábrica do breakable_block.gdshader, postos em todo material de bloco: ler de volta
+## (SootyMaterials) o que não foi posto perguntava à thread de desenho no meio do estouro.
+const BLOCK_DEFAULTS: Dictionary[StringName, Variant] = {
+	&"edge_width": 0.07,
+	&"blotch_strength": 0.12,
+	&"blotch_scale": 2.2,
+	&"grain_strength": 0.0,
+	&"grain_scale": 22.0,
+	&"grain_axis": Vector3.RIGHT,
+}
 
 static var _box_meshes: Dictionary[String, BoxMesh] = {}
 
@@ -156,6 +166,10 @@ static func make_material(
 	var material: ShaderMaterial = ShaderMaterial.new()
 
 	material.shader = BLOCK_SHADER
+
+	for parameter in BLOCK_DEFAULTS:
+		material.set_shader_parameter(parameter, BLOCK_DEFAULTS[parameter])
+
 	material.set_shader_parameter(&"base_color", base_color)
 	material.set_shader_parameter(&"edge_color", edge_color)
 
@@ -163,6 +177,9 @@ static func make_material(
 		material.set_shader_parameter(&"grain_axis", grain_axis)
 		material.set_shader_parameter(&"grain_strength", 0.55)
 		material.set_shader_parameter(&"blotch_strength", 0.06)
+
+	# A versão com fuligem sai agora, na criação: o estouro não monta nada.
+	SootyMaterials.of(material)
 
 	return material
 

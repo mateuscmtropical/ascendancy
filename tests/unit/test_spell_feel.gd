@@ -152,14 +152,14 @@ func test_the_hand_glow_rests_once_the_last_spark_of_the_cast_is_gone() -> void:
 	glow.discharge()
 	await wait_seconds(HandGlow.DISCHARGE_SECONDS + 0.1)
 
-	assert_true(glow.visible, "as faíscas do disparo ainda voam")
+	assert_true(glow.is_awake(), "as faíscas do disparo ainda voam")
 	assert_true(glow.is_processing())
 	await wait_seconds(HandGlow.REST_SECONDS)
 	rested = glow.global_position
 	player.global_position += Vector3(3.0, 0.0, 0.0)
 	await wait_process_frames(3)
 
-	assert_false(glow.visible, "nada mais a desenhar")
+	assert_false(glow.is_awake(), "nada mais a desenhar")
 	assert_false(glow.is_processing(), "nem a escrever por quadro")
 	assert_eq(glow.global_position, rested, "parada: não segue mais a mão")
 
