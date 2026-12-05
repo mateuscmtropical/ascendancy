@@ -5,7 +5,7 @@ extends RefCounted
 ## média das janelas "tudo ligado" é o custo daquele tipo (inclui animação e tudo que ele puxa).
 ## Mexe nos nós de verdade: só usar depois de terminadas as medições de comportamento.
 
-const WINDOW_TICKS: int = 90
+const WINDOW_TICKS: int = 240
 
 var _groups: Dictionary[String, Array] = {}
 var _order: Array[String] = [""]

@@ -46,6 +46,7 @@ var _sample_timer: float = 0.0
 var _geometry_timer: float = 0.0
 var _rescan_timer: float = 0.0
 var _ticks: int = 0
+var _is_booted: bool = false
 var _wall_start_msec: int = 0
 var _last_tick_usec: int = 0
 var _overhead_usec: int = 0
@@ -74,7 +75,6 @@ func _init(tree: SceneTree, sim_options: SimOptions, error_log: SimErrorLog) -> 
 ## Instancia o mundo. Falso se o nome da cena não existe.
 func load_world() -> bool:
 	var scene: PackedScene
-	var boot: Callable
 
 	_profile = SimScenes.profile(options.scene_name)
 
@@ -82,10 +82,8 @@ func load_world() -> bool:
 		return false
 
 	scene = load(_profile["path"])
-	boot = _profile["boot"]
 	_world = scene.instantiate()
 	_tree.root.add_child(_world)
-	boot.call(_world)
 	_wall_start_msec = Time.get_ticks_msec()
 	_last_tick_usec = Time.get_ticks_usec()
 
@@ -107,8 +105,18 @@ func tick(delta: float) -> bool:
 
 func _tick_settle(_delta: float) -> void:
 	var waited_seconds: float = (Time.get_ticks_msec() - _wall_start_msec) / 1000.0
-	var is_ready: bool = _world.call("is_settled") and _ticks > MIN_SETTLE_TICKS
+	var is_ready: bool
 
+	if not _world.is_node_ready():
+		return
+
+	if not _is_booted:
+		_is_booted = true
+		(_profile["boot"] as Callable).call(_world)
+
+		return
+
+	is_ready = _world.call("is_settled") and _ticks > MIN_SETTLE_TICKS
 	_ticks += 1
 
 	if not is_ready and waited_seconds < options.settle_seconds:
