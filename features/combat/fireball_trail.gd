@@ -23,17 +23,19 @@ const MIN_WIDTH: float = 0.5
 const CASTER_SAFE_RADIUS: float = 1.5
 const GROUND_MASK: int = Destruction.WORLD_LAYER
 
+## Raio atual da bola (a cheia incha no voo, e o calor alcança mais longe junto).
+var ball_radius: float
+
 var _ball: Node3D
-var _ball_radius: float
 var _caster: Node3D
 var _flown: float = 0.0
 var _last_point: Vector3 = Vector3.INF
 var _burners: Array[WildsBreakables] = []
 
 
-func _init(ball: Node3D, ball_radius: float, caster: Node3D) -> void:
+func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
 	_ball = ball
-	_ball_radius = ball_radius
+	ball_radius = start_radius
 	_caster = caster
 
 	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
@@ -47,18 +49,18 @@ static func leaves_trail(charge_ratio: float) -> bool:
 
 
 ## Até que altura acima do chão a bola desse raio ainda queima.
-static func reach_for(ball_radius: float) -> float:
-	return REACH_BASE + ball_radius * REACH_SHARE
+static func reach_for(radius: float) -> float:
+	return REACH_BASE + radius * REACH_SHARE
 
 
 ## Largura do rastro da bola desse raio a height metros do chão (zero fora do alcance).
-static func width_for(ball_radius: float, height: float) -> float:
-	var closeness: float = 1.0 - clampf(height / reach_for(ball_radius), 0.0, 1.0)
+static func width_for(radius: float, height: float) -> float:
+	var closeness: float = 1.0 - clampf(height / reach_for(radius), 0.0, 1.0)
 
 	if closeness <= 0.0:
 		return 0.0
 
-	return maxf(ball_radius * WIDTH_SHARE * lerpf(WIDTH_FAR_SHARE, 1.0, closeness), MIN_WIDTH)
+	return maxf(radius * WIDTH_SHARE * lerpf(WIDTH_FAR_SHARE, 1.0, closeness), MIN_WIDTH)
 
 
 ## Só grama queima (o mundo gerado inteiro e os canteiros e sebes da vila).
@@ -79,7 +81,7 @@ func advance(step: float) -> void:
 
 func _look_down() -> void:
 	var from: Vector3 = _ball.global_position
-	var reach: float = reach_for(_ball_radius)
+	var reach: float = reach_for(ball_radius)
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		from, from + Vector3.DOWN * reach, GROUND_MASK
 	)
@@ -93,7 +95,7 @@ func _look_down() -> void:
 		return
 
 	point = hit.position
-	width = width_for(_ball_radius, from.y - point.y)
+	width = width_for(ball_radius, from.y - point.y)
 
 	if _last_point != Vector3.INF:
 		ScorchTrail.place(
@@ -107,7 +109,7 @@ func _look_down() -> void:
 
 
 func _full_width() -> float:
-	return maxf(_ball_radius * WIDTH_SHARE, MIN_WIDTH)
+	return maxf(ball_radius * WIDTH_SHARE, MIN_WIDTH)
 
 
 func _near_caster(point: Vector3) -> bool:

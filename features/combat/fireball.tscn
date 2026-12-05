@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://art/vfx/fireball_burst_material.tres" id="5_burst"]
 [ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
+[ext_resource type="Shader" path="res://art/shaders/fireball_wind.gdshader" id="8_wind"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -253,6 +254,22 @@ scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("smoke_fade")
 
+[sub_resource type="ShaderMaterial" id="wind_material"]
+render_priority = 1
+shader = ExtResource("8_wind")
+
+[sub_resource type="QuadMesh" id="wind_mesh"]
+material = SubResource("wind_material")
+
+[sub_resource type="ParticleProcessMaterial" id="wind_process"]
+direction = Vector3(0, 0, 1)
+spread = 0.0
+initial_velocity_min = 0.0
+initial_velocity_max = 0.0
+gravity = Vector3(0, 0, 0)
+scale_min = 1.0
+scale_max = 1.2
+
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
 
@@ -289,7 +306,22 @@ local_coords = false
 process_material = SubResource("trail_ember_process")
 draw_pass_1 = SubResource("spark_mesh")
 
+[node name="Wind" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 12
+lifetime = 0.35
+visibility_aabb = AABB(-8, -8, -20, 16, 16, 40)
+local_coords = false
+process_material = SubResource("wind_process")
+draw_pass_1 = SubResource("wind_mesh")
+
 [node name="Burst" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Burst"]
+visible = false
+cast_shadow = 0
+extra_cull_margin = 4.0
+mesh = SubResource("orb_mesh")
 
 [node name="Fire" type="MeshInstance3D" parent="Burst"]
 visible = false

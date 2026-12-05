@@ -2,15 +2,16 @@ class_name Fireball
 extends Node3D
 ## A bola de fogo da FireballSpell. Na mão cresce com a carga (set_charge), esquenta do amarelo ao
 ## laranja e ao vermelho e suga energia do ar num vórtice de fitas espirais (FireballSwirl);
-## arremessada (launch) voa
-## reta, movida por script com um raio por passo de física, e explode no que tocar (mundo ou
-## quebrável) ou no fim do alcance: Impact em Destruction com a energia da carga, estouro curto e
-## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
-## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia; em qualquer outra
-## superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No voo solta brasas que ficam
-## no rastro e, carregada e baixa sobre a grama, queima o chão (FireballTrail); o estouro deixa brasas subindo
-## e fumaça. Antes de launch não anda nem bate em nada
-## (EffectPrewarm pode acender tudo). Apaga-se sozinha quando a última brasa e a fumaça somem.
+## arremessada (launch) voa reta, movida por script com um raio por passo de física, e explode no
+## que tocar (mundo ou quebrável) ou no fim do alcance: Impact em Destruction com a energia da
+## carga, estouro curto e seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em
+## fumaça), clarão, faíscas e luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da
+## energia; em qualquer outra superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No
+## voo solta brasas que ficam no rastro, larga anéis de vento em volta (Wind) e, carregada, incha no
+## voo até FLIGHT_GROWTH vezes o tamanho da mão e queima a grama por baixo (FireballTrail); o
+## estouro abre uma bola de fogo redonda (Core) no meio das labaredas e deixa brasas subindo e
+## fumaça. Antes de launch não anda nem bate em nada (EffectPrewarm pode acender tudo). Apaga-se
+## sozinha quando a última brasa e a fumaça somem.
 
 signal exploded(impact: Impact)
 
@@ -35,6 +36,17 @@ const MAX_GLOW_RANGE: float = 5.0
 const HEAT_SHIFT: Vector2 = Vector2(0.1, -0.5)
 const FAINT_GLOW_COLOR: Color = Color(1.0, 0.78, 0.4)
 const FULL_GLOW_COLOR: Color = Color(1.0, 0.28, 0.08)
+## Pedido do dono: cheia, a bola sai da mão e incha no trajeto até ~3 vezes o tamanho da carga.
+## Cresce em GROWTH_SECONDS; de GROWTH_MIN_CHARGE para baixo não cresce, e entre os dois é parcial.
+const FLIGHT_GROWTH: float = 3.0
+const GROWTH_MIN_CHARGE: float = 0.7
+const GROWTH_SECONDS: float = 0.5
+## Anéis de vento do voo: diâmetro pelo raio atual da bola.
+const WIND_SIZE_SHARE: float = 3.0
+## Bola de fogo redonda do estouro: raio pelo raio do estrago, quanto leva para abrir e para sumir.
+const CORE_RADIUS_SHARE: float = 0.8
+const CORE_OPEN_SECONDS: float = 0.3
+const CORE_SECONDS: float = 1.0
 ## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
@@ -74,14 +86,18 @@ var _direction: Vector3 = Vector3.FORWARD
 var _travelled: float = 0.0
 var _has_exploded: bool = false
 var _trail: FireballTrail
+var _charge_ratio: float = 0.0
+var _flight_seconds: float = 0.0
 
 @onready var _orb: MeshInstance3D = $Orb
 @onready var _glow: OmniLight3D = $Glow
 @onready var _flames: GPUParticles3D = $Flames
 @onready var _trail_embers: GPUParticles3D = $Embers
+@onready var _wind: GPUParticles3D = $Wind
 @onready var _swirl: FireballSwirl = $Swirl
 @onready var _burst: Node3D = $Burst
 @onready var _fire: MeshInstance3D = $Burst/Fire
+@onready var _core: MeshInstance3D = $Burst/Core
 @onready var _flash: MeshInstance3D = $Burst/Flash
 @onready var _blobs: GPUParticles3D = $Burst/Blobs
 @onready var _sparks: GPUParticles3D = $Burst/Sparks
@@ -110,6 +126,7 @@ func _physics_process(delta: float) -> void:
 
 	global_position = to
 	_travelled += step
+	_grow(delta)
 	if _trail:
 		_trail.advance(step)
 
@@ -128,6 +145,23 @@ static func ball_radius_for(charge_ratio: float) -> float:
 	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
 
 
+## Quantas vezes a bola dessa carga (0 a 1) incha no voo: nada até GROWTH_MIN_CHARGE, FLIGHT_GROWTH
+## cheia.
+static func flight_growth_for(charge_ratio: float) -> float:
+	var share: float = clampf(inverse_lerp(GROWTH_MIN_CHARGE, 1.0, charge_ratio), 0.0, 1.0)
+
+	return lerpf(1.0, FLIGHT_GROWTH, share)
+
+
+## Raio da bola dessa carga depois de seconds de voo: sai do tamanho da mão e incha depressa no
+## começo, devagar no fim.
+static func flight_radius_for(charge_ratio: float, seconds: float) -> float:
+	var progress: float = clampf(seconds / GROWTH_SECONDS, 0.0, 1.0)
+	var eased: float = 1.0 - (1.0 - progress) * (1.0 - progress)
+
+	return ball_radius_for(charge_ratio) * lerpf(1.0, flight_growth_for(charge_ratio), eased)
+
+
 ## Quanto a bola desce no gradiente de fogo com a carga (0 a 1): sobe (amarela) no começo e desce
 ## (vermelha) cheia, devagar nas pontas e depressa no meio da carga.
 static func heat_shift_for(charge_ratio: float) -> float:
@@ -144,28 +178,29 @@ static func glow_color_for(charge_ratio: float) -> Color:
 func set_charge(charge_ratio: float) -> void:
 	var radius: float = ball_radius_for(charge_ratio)
 	var heat_shift: float = heat_shift_for(charge_ratio)
-	var flame_process: ParticleProcessMaterial = _flames.process_material
 
-	_orb.scale = Vector3.ONE * radius * ORB_QUAD_SHARE
+	_set_ball_radius(radius)
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
 	_glow.light_energy = lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio)
 	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
 	_glow.light_color = glow_color_for(charge_ratio)
-	flame_process.emission_sphere_radius = radius * 0.6
-	flame_process.scale_min = radius * 0.9
-	flame_process.scale_max = radius * 1.6
 
 
 ## Solta a bola rumo a direction com a energia da carga; daí em diante ela voa sozinha.
 func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	var charge_ratio: float = FireballSpell.charge_for(launch_energy)
+	var up: Vector3 = Vector3.FORWARD if absf(direction.normalized().y) > 0.99 else Vector3.UP
 
 	_direction = direction.normalized()
 	energy = launch_energy
 	caster = thrower
+	_charge_ratio = charge_ratio
 	_swirl.stop()
+	# Os anéis nascem de frente para o voo (quad de frente para +Z do nó).
+	_wind.global_basis = Basis.looking_at(_direction, up)
+	_wind.emitting = true
 
 	# Bola fraca não queima o chão: sem FireballTrail, o voo não procura grama.
 	if FireballTrail.leaves_trail(charge_ratio):
@@ -179,6 +214,31 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 ## caster solto apontaria para um nó já apagado, e guardá-lo num Node3D tipado é erro).
 func live_caster() -> Node3D:
 	return caster if is_instance_valid(caster) else null
+
+
+## Raio da bola: o disco, as labaredas, os anéis de vento e o alcance do queimado.
+func _set_ball_radius(radius: float) -> void:
+	var flame_process: ParticleProcessMaterial = _flames.process_material
+	var wind_process: ParticleProcessMaterial = _wind.process_material
+
+	_orb.scale = Vector3.ONE * radius * ORB_QUAD_SHARE
+	flame_process.emission_sphere_radius = radius * 0.6
+	flame_process.scale_min = radius * 0.9
+	flame_process.scale_max = radius * 1.6
+	wind_process.scale_min = radius * WIND_SIZE_SHARE
+	wind_process.scale_max = radius * WIND_SIZE_SHARE * 1.2
+
+	if _trail:
+		_trail.ball_radius = radius
+
+
+func _grow(delta: float) -> void:
+	_flight_seconds += delta
+
+	if _flight_seconds > GROWTH_SECONDS + delta:
+		return
+
+	_set_ball_radius(flight_radius_for(_charge_ratio, _flight_seconds))
 
 
 ## Estoura em point (normal = para fora da superfície atingida; collider = o que foi atingido, ou
@@ -228,15 +288,21 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
 	var tween: Tween = create_tween().set_parallel(true)
+	var core_start: Vector3 = _orb.scale
+	var core_end: Vector3 = Vector3.ONE * radius * CORE_RADIUS_SHARE * ORB_QUAD_SHARE
 
 	_orb.visible = false
 	_glow.visible = false
 	_swirl.stop()
 	_flames.emitting = false
 	_trail_embers.emitting = false
+	_wind.emitting = false
 	# As partículas do estouro já estão visíveis, sem nada aceso: partícula que fica visível
 	# pergunta à thread de desenho se está parada e espera por ela (GPUParticles3D, 4.7).
 	_fire.visible = true
+	_core.visible = true
+	_core.scale = core_start
+	_core.set_instance_shader_parameter(&"heat_shift", HEAT_SHIFT.y)
 	_flash.visible = true
 	_light.visible = true
 	_burst.global_position = global_position + normal * size * BURST_LIFT_SHARE
@@ -262,6 +328,13 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 		. set_trans(Tween.TRANS_EXPO)
 		. set_ease(Tween.EASE_OUT)
 	)
+	(
+		tween
+		. tween_property(_core, "scale", core_end, CORE_OPEN_SECONDS)
+		. set_trans(Tween.TRANS_EXPO)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tween.tween_method(_set_core_opacity, 1.0, 0.0, CORE_SECONDS).set_ease(Tween.EASE_IN)
 	tween.tween_method(_set_fire.bind(&"age"), 0.0, 1.0, BURST_SECONDS)
 	(
 		tween
@@ -277,6 +350,10 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 
 func _set_fire(value: float, parameter: StringName) -> void:
 	_fire.set_instance_shader_parameter(parameter, value)
+
+
+func _set_core_opacity(opacity: float) -> void:
+	_core.set_instance_shader_parameter(&"opacity", opacity)
 
 
 func _set_flash(strength: float) -> void:

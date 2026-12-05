@@ -7,6 +7,8 @@ const FLOOR_LENGTH: float = 80.0
 const FLIGHT_SECONDS: float = 0.5
 const LOW_HEIGHT: float = 1.0
 const FULL_RADIUS: float = Fireball.MAX_BALL_RADIUS
+## Alto demais para a bola cheia do tamanho da mão queimar, baixo o bastante para a inchada.
+const SWOLLEN_ONLY_HEIGHT: float = 3.5
 
 var _stage: Node3D
 
@@ -85,6 +87,49 @@ func test_only_a_ball_charged_past_seventy_percent_burns() -> void:
 	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "71% burns")
 
 
+## Pedido do dono: cheia, a bola sai da mão e incha no trajeto até ~3 vezes o tamanho da carga.
+func test_a_full_ball_swells_three_times_in_flight_and_a_weak_one_does_not() -> void:
+	var hand_radius: float = Fireball.ball_radius_for(1.0)
+	var weak_radius: float = Fireball.ball_radius_for(0.5)
+	var swollen: float = Fireball.flight_radius_for(1.0, Fireball.GROWTH_SECONDS)
+	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
+	var orb: MeshInstance3D = ball.get_node("Orb")
+
+	assert_almost_eq(Fireball.flight_radius_for(1.0, 0.0), hand_radius, 0.001, "leaves the hand")
+	assert_almost_eq(swollen, hand_radius * Fireball.FLIGHT_GROWTH, 0.001)
+	assert_almost_eq(Fireball.flight_radius_for(0.5, 1.0), weak_radius, 0.001, "half: no swell")
+
+	await wait_seconds(Fireball.GROWTH_SECONDS + 0.1)
+
+	assert_almost_eq(orb.scale.x, swollen * Fireball.ORB_QUAD_SHARE, 0.05, "the disc swelled")
+
+
+func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
+	assert_lt(FireballTrail.reach_for(FULL_RADIUS), SWOLLEN_ONLY_HEIGHT, "hand size cannot reach")
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	_throw(FireballSpell.MAX_ENERGY, SWOLLEN_ONLY_HEIGHT)
+	await wait_seconds(Fireball.GROWTH_SECONDS + FLIGHT_SECONDS)
+
+	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "the swollen ball burns")
+
+
+## Pedido do dono: a explosão grande e redonda.
+func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
+	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
+	var core: MeshInstance3D = ball.get_node("Burst/Core")
+	var radius: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
+
+	await wait_physics_frames(2)
+	ball.explode(ball.global_position, Vector3.UP, null)
+	await wait_seconds(Fireball.CORE_OPEN_SECONDS + 0.1)
+
+	assert_true(core.visible)
+	assert_almost_eq(
+		core.scale.x, radius * Fireball.CORE_RADIUS_SHARE * Fireball.ORB_QUAD_SHARE, 0.05
+	)
+
+
 func test_stone_ground_leaves_nothing() -> void:
 	_add_floor(GroundSurface.Kind.STONE)
 	_throw(FireballSpell.MAX_ENERGY)
@@ -117,11 +162,11 @@ func test_the_pieces_are_capped() -> void:
 	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), ScorchTrail.MAX_PIECES)
 
 
-func _throw(energy: float) -> Fireball:
+func _throw(energy: float, height: float = LOW_HEIGHT) -> Fireball:
 	var ball: Fireball = BALL_SCENE.instantiate()
 
 	_stage.add_child(ball)
-	ball.global_position = Vector3.UP * LOW_HEIGHT
+	ball.global_position = Vector3.UP * height
 	ball.launch(Vector3.BACK, energy, null)
 
 	return ball
