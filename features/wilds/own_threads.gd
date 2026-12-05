@@ -28,6 +28,7 @@ static func start(job: Callable) -> int:
 	_mutex.unlock()
 
 	if needs_thread:
+		_join_finished()
 		_threads.append(Thread.new())
 		_threads[-1].start(_work)
 
@@ -48,6 +49,15 @@ static func wait_for(task: int) -> void:
 	if _tasks.is_empty():
 		_threads.map(func(thread: Thread) -> void: thread.wait_to_finish())
 		_threads.clear()
+
+
+## Fecha as threads que já acabaram: uma tarefa que ninguém espera (a previsão de uma carga
+## desistida) deixava _tasks sem esvaziar, e cada thread nova se somava às velhas sem fim.
+static func _join_finished() -> void:
+	for index in range(_threads.size() - 1, -1, -1):
+		if not _threads[index].is_alive():
+			_threads[index].wait_to_finish()
+			_threads.remove_at(index)
 
 
 ## Metade do processador: o resto é do jogo, do desenho e da física.

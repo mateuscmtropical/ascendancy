@@ -51,3 +51,24 @@ func _count(job: int) -> void:
 	_done.append(job)
 	_pool_ids.append(WorkerThreadPool.get_caller_task_id())
 	_mutex.unlock()
+
+
+## Uma carga desistida deixa a previsão sem ninguém esperar: as threads que acabavam ficavam
+## abertas e cada conta nova somava outra, sem fim.
+func test_finished_threads_are_closed_even_with_a_task_nobody_waits_for() -> void:
+	var forgotten: int = OwnThreads.start(func() -> void: pass)
+	var tasks: Array[int] = []
+
+	for round_index in 20:
+		var task: int = OwnThreads.start(func() -> void: pass)
+
+		tasks.append(task)
+		await wait_process_frames(2)
+
+	assert_lte(OwnThreads._threads.size(), OwnThreads._most_threads() + 1)
+
+	for task in tasks:
+		OwnThreads.wait_for(task)
+
+	OwnThreads.wait_for(forgotten)
+	assert_eq(OwnThreads._threads.size(), 0)
