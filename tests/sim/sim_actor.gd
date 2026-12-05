@@ -22,6 +22,9 @@ const PROBE_HEIGHT_BY_KIND: Dictionary[Kind, float] = {
 }
 ## Parado perto do alvo não é travado: o bicho de pasto desacelera até 0,15 m/s ao chegar.
 const BOITATA_ARRIVAL: float = 4.0
+## Estado do morador andando: "walking:<índice do ponto>". Cada ponto é um estado; quem tem pausa
+## zero passa pela parada em um quadro só e a leitura a cada 0,25 s nunca a veria.
+const WALKING_STATE: String = "walking"
 
 var id: String
 var kind: Kind
@@ -60,11 +63,12 @@ func read() -> Dictionary:
 
 func _read_npc() -> Dictionary:
 	var is_walking: bool = node.get("_patrol_state") == WalkingNpc.PatrolState.WALKING
+	var walking_state: String = "%s:%d" % [WALKING_STATE, node.get("_target_index")]
 
 	return {
 		"position": node.global_position,
 		"wants_move": is_walking,
-		"state": "walking" if is_walking else "paused",
+		"state": walking_state if is_walking else "paused",
 	}
 
 

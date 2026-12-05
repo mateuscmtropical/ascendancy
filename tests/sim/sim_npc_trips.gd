@@ -19,29 +19,33 @@ func _init(sim_report: SimReport) -> void:
 	_report = sim_report
 
 
-## O morador mudou de estado: "walking" abre uma viagem, qualquer outro estado fecha a aberta.
+## O morador mudou de estado: fecha a viagem aberta (se ele parou longe do ponto, acusa) e, se o
+## novo estado é "walking:<ponto>", abre a viagem até esse ponto.
 func on_state(actor: SimActor, state: String, position: Vector3, now: float) -> void:
-	var destination: Vector3
-	var expected: float
-	var elapsed: float
-	var missing: float
+	var destination: Vector3 = ledger.destination_of(actor.id)
+	var elapsed: float = ledger.finish(actor.id, now)
+	var missing: float = _flat(position, destination)
 
-	if state == "walking":
-		destination = actor.node.get("route")[actor.node.get("_target_index")]
-		expected = _flat(position, destination) / maxf(actor.node.get("walk_speed"), 0.1)
-		ledger.begin(actor.id, now, expected, destination)
-		_reach_checks[actor.id] = now + REACH_CHECK_SECONDS
-
-		return
-
-	destination = ledger.destination_of(actor.id)
-	elapsed = ledger.finish(actor.id, now)
-	missing = _flat(position, destination)
 	_reach_checks.erase(actor.id)
 
-	if elapsed < 0.0 or missing <= ARRIVED_SHORT_DISTANCE:
-		return
+	if elapsed >= 0.0 and missing > ARRIVED_SHORT_DISTANCE:
+		_report_arrived_short(actor, position, now, missing, destination)
 
+	if state.begins_with(SimActor.WALKING_STATE):
+		_begin_trip(actor, position, now)
+
+
+func _begin_trip(actor: SimActor, position: Vector3, now: float) -> void:
+	var destination: Vector3 = actor.node.get("route")[actor.node.get("_target_index")]
+	var expected: float = _flat(position, destination) / maxf(actor.node.get("walk_speed"), 0.1)
+
+	ledger.begin(actor.id, now, expected, destination)
+	_reach_checks[actor.id] = now + REACH_CHECK_SECONDS
+
+
+func _report_arrived_short(
+	actor: SimActor, position: Vector3, now: float, missing: float, destination: Vector3
+) -> void:
 	_report.add_finding(
 		"arrived_short",
 		actor.id,

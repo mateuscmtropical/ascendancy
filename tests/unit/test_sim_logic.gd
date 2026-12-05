@@ -203,3 +203,30 @@ func test_travel_log_flags_active_actors_that_never_left_the_spot() -> void:
 	assert_eq(idle[0]["id"], "stuck_cow")
 	assert_almost_eq(idle[0]["active_seconds"], 200.0, 0.001)
 	assert_almost_eq(log.travelled("walker"), 99.0, 0.001)
+
+
+## Rota de pausa zero: o morador passa pela parada em um quadro, que a leitura a cada 0,25 s não vê.
+## Cada ponto da rota tem de fechar a viagem anterior e abrir a seguinte, senão a viagem fica
+## aberta por vários pontos e acusa atraso e chegada longe do ponto que nunca aconteceram.
+func test_walker_without_pause_closes_and_opens_a_trip_at_every_route_point() -> void:
+	var report: SimReport = SimReport.new()
+	var trips: SimNpcTrips = SimNpcTrips.new(report)
+	var walker: WalkingNpc = WalkingNpc.new()
+	var actor: SimActor = SimActor.new("npc:walker", SimActor.Kind.NPC, walker)
+
+	walker.route = PackedVector3Array([Vector3.ZERO, Vector3(4, 0, 0), Vector3(8, 0, 0)])
+	walker._target_index = 1
+	trips.on_state(actor, "walking:1", Vector3.ZERO, 0.0)
+	walker._target_index = 2
+	trips.on_state(actor, "walking:2", Vector3(3.8, 0, 0), 3.0)
+
+	assert_eq(trips.ledger.completed, 1, "o primeiro ponto fechou a primeira viagem")
+	assert_eq(trips.ledger.destination_of("npc:walker"), Vector3(8, 0, 0), "abriu a viagem ao 2")
+	assert_eq(report.counts_by_type.get("arrived_short", 0), 0, "chegou ao ponto")
+
+	walker._target_index = 0
+	trips.on_state(actor, "walking:0", Vector3(5.0, 0, 0), 6.0)
+
+	assert_eq(report.counts_by_type.get("arrived_short", 0), 1, "trocou de ponto a 3 m do ponto 2")
+
+	walker.free()
