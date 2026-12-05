@@ -127,6 +127,34 @@ func test_a_blast_released_early_makes_the_missing_hulls_on_the_spot() -> void:
 	assert_eq(_hulls.ready_count(), 0)
 
 
+## A mira mudou: o golpe que veio não é o previsto, e os cascos montados para o previsto não servem
+## a ninguém. Antes ficavam presos, e a cada carga desistida mais cascos (e formas do Jolt) a mais.
+func test_the_hulls_of_a_foreseen_blast_that_never_came_are_dropped() -> void:
+	var elsewhere: Impact = _blast()
+
+	_breakables.foresee_world_impact(_blast(), _spell)
+	await _wait_for_the_forge()
+	assert_gt(_hulls.ready_count(), 10)
+
+	elsewhere.origin += Vector3(0.0, 0.0, 90.0)
+	_breakables.take_world_impact(elsewhere, _spell)
+	_breakables.flush_jobs()
+
+	assert_eq(_hulls.ready_count(), 0)
+
+
+## O que o golpe não levou (planta vaporizada no meio, por exemplo) sai quando o estrago acaba.
+func test_the_hulls_the_blast_did_not_take_are_dropped_when_its_work_is_done() -> void:
+	var blast: Impact = _blast()
+
+	_breakables.foresee_world_impact(blast, _spell)
+	await _wait_for_the_forge()
+	_breakables.take_world_impact(blast, _spell)
+	_breakables.flush_jobs()
+
+	assert_eq(_hulls.ready_count(), 0)
+
+
 ## Golpe que ninguém previu: tudo como antes, cada planta faz o casco dela.
 func test_an_unforeseen_blast_makes_every_hull_on_the_spot() -> void:
 	_breakables.take_world_impact(_blast(), _spell)
