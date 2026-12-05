@@ -82,8 +82,15 @@ func _process(_delta: float) -> void:
 	_build_missing_tiles(center)
 
 
+## Saindo da cena não dá para pendurar o ladrilho que a thread enchia: espera a conta e o descarta
+## (volta a ser montado se a grama entrar de novo).
 func _exit_tree() -> void:
-	_plant_grown_tile()
+	if _task < 0:
+		return
+
+	OwnThreads.wait_for(_task)
+	_task = -1
+	_growing = {}
 
 
 ## Ladrilho que contém o ponto (x, z) do mundo.
