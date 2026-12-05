@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WaterStyle" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/water/water_style.gd" id="1_style"]
+
+[sub_resource type="Gradient" id="Gradient_bands"]
+offsets = PackedFloat32Array(0, 0.34, 0.67, 1)
+colors = PackedColorArray(0.8, 0.96, 0.98, 1, 0.52, 0.86, 0.96, 1, 0.26, 0.66, 0.9, 1, 0.12, 0.42, 0.74, 1)
+
+[resource]
+script = ExtResource("1_style")
+absorption = Vector3(0.35, 0.09, 0.03)
+band_density = 0.5
+deep_opacity = 0.85
+refraction_strength = 0.1
+caustics_strength = 1.6
+caustics_depth = 4.0
+reflection_strength = 1.0
+shallow_tint = Color(0.9, 1, 1, 1)
+band_colors = SubResource("Gradient_bands")
