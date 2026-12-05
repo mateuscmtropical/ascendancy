@@ -261,3 +261,16 @@ func _lasting_children(piece: BreakablePiece) -> int:
 	)
 
 	return lasting.size()
+
+
+## A fruta sai do estoque só com break_free: herdava o voo da peça anterior.
+func test_a_piece_from_the_stock_keeps_nothing_of_its_last_flight() -> void:
+	var piece: BreakablePiece = _throw_tree(_plain_hit())
+
+	piece.linear_velocity = Vector3(30.0, 20.0, 0.0)
+	piece.angular_velocity = Vector3(0.0, 15.0, 0.0)
+	await _fade(piece)
+	piece = _debris._make_piece(WildsFloraBreaker.whole(TREE), _placed, Destruction.Substance.WOOD)
+
+	assert_eq(piece.linear_velocity, Vector3.ZERO)
+	assert_eq(piece.angular_velocity, Vector3.ZERO)

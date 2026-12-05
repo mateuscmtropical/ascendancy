@@ -28,6 +28,9 @@ func leave() -> void:
 	is_fading = false
 	_knocks_left = KNOCKS_PER_PIECE
 	freeze = true
+	# A próxima vida (fruta que só cai, sem velocidade dada) não herda o voo desta.
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
 	body_entered.disconnect(_on_body_entered)
 	# A quantidade de fuligem fica na malha: zerá-la pergunta o padrão à thread de desenho, que
 	# segura o quadro. Sem os materiais de fuligem ela não aparece, e a próxima fuligem a troca.
