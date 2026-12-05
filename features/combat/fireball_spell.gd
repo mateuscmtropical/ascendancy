@@ -218,6 +218,7 @@ func _throw(energy: float) -> void:
 	var ball: Fireball = _held_ball
 	var start: Vector3
 
+	_charge_burn.release()
 	_held_ball = null
 
 	if not is_instance_valid(ball):
@@ -276,5 +277,6 @@ func _flat_forward() -> Vector3:
 
 
 func _drop_ball() -> void:
+	_charge_burn.release()
 	_held_ball.queue_free()
 	_held_ball = null

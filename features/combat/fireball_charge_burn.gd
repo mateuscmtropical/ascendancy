@@ -19,6 +19,8 @@ var _ball: Node3D
 var _next_charge: float = MIN_CHARGE
 var _burners: Array[WildsBreakables] = []
 var _grasses: Array[WildsGrass] = []
+## As manchas acesas embaixo da bola: só esfriam quando ela sai das mãos (release).
+var _patches: Array[ScorchTrail] = []
 
 
 func _init(ball: Node3D) -> void:
@@ -35,6 +37,15 @@ func _init(ball: Node3D) -> void:
 ## Raio (m) do chão queimado embaixo da bola nessa carga.
 static func ground_radius_for(charge_ratio: float) -> float:
 	return FireballSwirl.reach_for(Fireball.ball_radius_for(charge_ratio)) * GROUND_SHARE
+
+
+## A bola saiu das mãos (arremesso ou desistência): o chão embaixo começa a esfriar.
+func release() -> void:
+	for patch in _patches:
+		if is_instance_valid(patch):
+			patch.burn()
+
+	_patches.clear()
 
 
 ## A carga subiu para charge_ratio (0 a 1).
@@ -54,17 +65,14 @@ func _burn_under(charge_ratio: float) -> void:
 	var hit: Dictionary = _ball.get_world_3d().direct_space_state.intersect_ray(query)
 	var radius: float = ground_radius_for(charge_ratio)
 	var plant_reach: float = radius / GROUND_SHARE * PLANT_SHARE
-	var across: Vector3
+	var across: Vector3 = Vector3.RIGHT * 0.01
 	var point: Vector3
 
 	if hit.is_empty() or not FireballTrail.burns(hit.collider):
 		return
 
 	point = hit.position
-	across = Vector3.FORWARD * radius * 0.4
-	ScorchTrail.place(
-		_ball.get_tree().root, point - across, point + across, hit.normal, radius * 2.0
-	)
+	_patches.append(ScorchTrail.place_round(_ball.get_tree().root, point, hit.normal, radius))
 
 	for grass in _grasses:
 		grass.burn_along(point - across, point + across, radius)

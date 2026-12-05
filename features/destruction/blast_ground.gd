@@ -89,6 +89,10 @@ func _ready() -> void:
 
 	_add_mesh()
 	_body = BlastGroundBody.new(size, vertices_per_meter, relief)
+	# O chão de cratera é o mesmo capim de antes: o calor da bola de fogo ainda queima nele.
+	_body.set_meta(
+		GroundSurface.META_NAME, GroundSurface.Kind.GRASS if has_grass else GroundSurface.Kind.DIRT
+	)
 	add_child(_body)
 
 	if has_grass:

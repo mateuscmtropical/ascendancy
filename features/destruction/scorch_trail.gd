@@ -34,6 +34,10 @@ const WIDTH_JITTER: float = 0.22
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
+## A mancha redonda embaixo da bola carregando (place_round): brasa só num anel, o meio escuro
+## deixa o círculo mágico aparecer.
+static var _round_albedo: ImageTexture
+static var _round_emission: ImageTexture
 
 
 func _init() -> void:
@@ -110,6 +114,28 @@ static func place(
 	return piece
 
 
+## Mancha redonda de raio radius em center (normal do chão), embaixo da bola carregando: fica
+## em brasa (hold_glow) até a bola sair, e só então esfria (burn).
+static func place_round(
+	parent: Node, center: Vector3, normal: Vector3, radius: float
+) -> ScorchTrail:
+	var piece: ScorchTrail = ScorchTrail.new()
+
+	piece.texture_albedo = _round_albedo
+	piece.texture_emission = _round_emission
+	parent.add_child(piece)
+	piece.global_transform = Transform3D(basis_along(normal, Vector3.FORWARD), center)
+	piece.size = Vector3(radius * 2.0, DEPTH, radius * 2.0)
+	piece.hold_glow()
+
+	return piece
+
+
+## Brasa acesa sem esfriar (a bola ainda está em cima).
+func hold_glow() -> void:
+	emission_energy = GLOW_ENERGY
+
+
 ## Acende a brasa e agenda o esfriar, o apagar e a saída.
 func burn() -> void:
 	var tween: Tween = create_tween()
@@ -133,43 +159,63 @@ func _cool(age_seconds: float) -> void:
 ## encavalados não fazerem listras: carvão com cinza no meio, terra e capim seco na beira roída;
 ## brasa salpicada no meio.
 static func _build_textures() -> void:
-	var albedo: Image
-	var emission: Image
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	var ash_noise: FastNoiseLite = FastNoiseLite.new()
-	var pixel_count: int = TEXTURE_SIZE.x * TEXTURE_SIZE.y
+	var long_textures: Array[ImageTexture]
+	var round_textures: Array[ImageTexture]
 
 	if _albedo_texture != null:
 		return
 
-	albedo = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
-	emission = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
+	long_textures = _bake(TEXTURE_SIZE, false)
+	round_textures = _bake(Vector2i(TEXTURE_SIZE.x, TEXTURE_SIZE.x), true)
+	_albedo_texture = long_textures[0]
+	_emission_texture = long_textures[1]
+	_round_albedo = round_textures[0]
+	_round_emission = round_textures[1]
+
+
+## Cor e brasa da mancha comprida (pontas em meia-lua) ou redonda.
+static func _bake(texture_size: Vector2i, is_round: bool) -> Array[ImageTexture]:
+	var albedo: Image = Image.create_empty(
+		texture_size.x, texture_size.y, false, Image.FORMAT_RGBA8
+	)
+	var emission: Image = Image.create_empty(
+		texture_size.x, texture_size.y, false, Image.FORMAT_RGBA8
+	)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	var ash_noise: FastNoiseLite = FastNoiseLite.new()
+
 	noise.seed = 11
 	noise.frequency = 0.08
 	noise.fractal_octaves = 3
 	ash_noise.seed = 29
 	ash_noise.frequency = 0.35
 
-	for pixel_index in pixel_count:
+	for pixel_index in texture_size.x * texture_size.y:
 		@warning_ignore("integer_division")
-		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE.x, pixel_index / TEXTURE_SIZE.x)
+		var pixel: Vector2i = Vector2i(pixel_index % texture_size.x, pixel_index / texture_size.x)
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
-		var across: float = absf((pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
-		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.4
+		var across: float = absf((pixel.x + 0.5) / texture_size.x * 2.0 - 1.0)
+		var down: float = absf((pixel.y + 0.5) / texture_size.y * 2.0 - 1.0)
+		var shape: float = Vector2(across, down).length() if is_round else across
+		var reach: float = (
+			(shape if is_round else _rounded_reach(across, pixel.y)) + (grain - 0.5) * 0.4
+		)
 		var cover: float = 1.0 - smoothstep(0.86, 1.0, reach)
 		var ember_grain: float = ash_noise.get_noise_2d(pixel.x * 0.35, pixel.y * 0.35) * 0.5 + 0.5
-		var ember: float = (
-			smoothstep(0.58, 0.68, ember_grain) * (1.0 - smoothstep(0.6, 0.85, across))
+		var ember_band: float = (
+			smoothstep(0.35, 0.55, shape) * (1.0 - smoothstep(0.75, 0.9, shape))
+			if is_round
+			else 1.0 - smoothstep(0.6, 0.85, across)
 		)
+		var ember: float = smoothstep(0.58, 0.68, ember_grain) * ember_band
 		var ash_grain: float = ash_noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var speck: float = 0.4 if ash_grain > 0.62 else (-1.0 if ash_grain < 0.3 else 0.0)
-		var side: float = across + (grain - 0.5) * 0.35
+		var side: float = shape + (grain - 0.5) * 0.35
 
 		albedo.set_pixelv(pixel, _char_color(side, cover, speck))
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 
-	_albedo_texture = ImageTexture.create_from_image(albedo)
-	_emission_texture = ImageTexture.create_from_image(emission)
+	return [ImageTexture.create_from_image(albedo), ImageTexture.create_from_image(emission)]
 
 
 ## Distância à linha do meio (0 no meio, 1 na beira) com as pontas fechadas em meia-lua: perto

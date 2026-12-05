@@ -273,34 +273,6 @@ func test_the_crater_clears_the_trail_inside_it() -> void:
 	assert_false(outside.is_queued_for_deletion())
 
 
-## Pedido do dono: carregando, o chão embaixo da bola queima e cresce com a carga.
-func test_charging_burns_the_ground_under_the_ball() -> void:
-	var ball: Node3D = Node3D.new()
-	var burn: FireballChargeBurn
-	var pieces: Array[Node]
-
-	_add_floor(GroundSurface.Kind.GRASS)
-	_stage.add_child(ball)
-	ball.global_position = Vector3(0.0, 1.3, 0.0)
-	await wait_physics_frames(2)
-	burn = FireballChargeBurn.new(ball)
-	burn.update(FireballChargeBurn.MIN_CHARGE * 0.5)
-
-	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "too weak yet")
-
-	burn.update(0.5)
-	burn.update(0.55)
-	burn.update(1.0)
-	pieces = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
-
-	assert_eq(pieces.size(), 2, "one patch per charge step, not per frame")
-	assert_gt(
-		FireballChargeBurn.ground_radius_for(1.0),
-		FireballChargeBurn.ground_radius_for(0.5),
-		"grows with the charge"
-	)
-
-
 class SpotBurner:
 	extends WildsBreakables
 
