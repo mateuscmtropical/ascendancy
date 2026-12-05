@@ -18,6 +18,7 @@ Limites do `gdlintrc`, que valem também para os testes: 500 linhas por arquivo,
 ## Armadilhas do GDScript
 - `float` calculado por dois caminhos quase nunca é igual: comparar com `is_equal_approx`, e no teste com folga. Uma conta adiantada inteira foi jogada fora por um `==`.
 - `Callable` guardado com um nó ou recurso nos argumentos: se ele for solto antes da chamada, dá erro de script na hora do golpe. Soltar só depois que a fila esvaziar, ou guardar o identificador e conferir.
+- `static var` com `Material` ou outro recurso como chave segura o recurso para sempre (vazamento a cada fase). Guardar o derivado no próprio recurso (`set_meta`, com `weakref` de quem é o dono: `duplicate()` copia a meta) e ele morre junto (`SootyMaterials`).
 - Constante que muda de arquivo quebra quem a usa, inclusive testes: `grep` pelo nome antes de mover.
 
 ## Teste de regressão
