@@ -19,6 +19,10 @@ uniform float fire_bands = 4.0;
 uniform float depth_fade_distance = 0.15;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 instance uniform float opacity = 1.0;
+// Quanto a bola desce no gradiente de fogo (Fireball.heat_shift_for): positivo clareia para o
+// amarelo, negativo esquenta para o laranja e o vermelho. A energia acompanha: com o brilho cheio
+// o vermelho estoura em branco-amarelo na tela (glow), e a bola cheia já é grande.
+instance uniform float heat_shift = 0.0;
 
 varying float seed;
 
@@ -68,9 +72,10 @@ void fragment() {
 	float reach = radius + (tongues - 0.5) * raggedness;
 	float body = 1.0 - smoothstep(0.55, 0.95, reach);
 	float heat = clamp(1.0 - reach * 1.05 + (swirl - 0.5) * 0.35, 0.0, 1.0);
-	vec3 flame = texture(fire_ramp, vec2(mix(rim_heat, core_heat, banded(heat, fire_bands)), 0.5)).rgb;
+	float ramp_point = mix(rim_heat, core_heat, banded(heat, fire_bands)) + heat_shift;
+	vec3 flame = texture(fire_ramp, vec2(clamp(ramp_point, 0.12, 1.0), 0.5)).rgb;
 
-	ALBEDO = flame * fire_energy;
+	ALBEDO = flame * fire_energy * (1.0 + heat_shift * 0.5);
 	ALPHA = clamp(body * (0.55 + heat), 0.0, 1.0) * opacity * COLOR.a
 			* soft_depth_fade(SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX);
 }

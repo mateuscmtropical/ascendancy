@@ -5,6 +5,8 @@
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="3_fire_ramp"]
 [ext_resource type="Shader" path="res://art/shaders/cleave_flash.gdshader" id="4_flash"]
 [ext_resource type="Material" path="res://art/vfx/fireball_burst_material.tres" id="5_burst"]
+[ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
+[ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -50,6 +52,11 @@ shader = ExtResource("4_flash")
 shader_parameter/halo_color = Color(1, 0.42, 0.08, 1)
 shader_parameter/core_color = Color(1, 0.62, 0.16, 1)
 shader_parameter/brightness = 1.05
+
+[sub_resource type="ShaderMaterial" id="swirl_material"]
+render_priority = 3
+shader = ExtResource("7_swirl")
+shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 
 [sub_resource type="QuadMesh" id="orb_mesh"]
 material = SubResource("orb_material")
@@ -253,6 +260,12 @@ script = ExtResource("1_script")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = SubResource("orb_mesh")
+
+[node name="Swirl" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+extra_cull_margin = 1.0
+material_override = SubResource("swirl_material")
+script = ExtResource("6_swirl")
 
 [node name="Glow" type="OmniLight3D" parent="."]
 light_color = Color(1, 0.6, 0.25, 1)
