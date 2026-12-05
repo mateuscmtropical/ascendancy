@@ -4,6 +4,7 @@ fountain's water, the town's breeze and birdsong, the cathedral bell and the men
 synthesised; the spells and the fire also layer CC0 recordings (explosions, thunder, rumble, falling rock, fireball
 whoosh, crackling fire, fireplace, swishes, flamethrower, fuel fire rush, flame burst) trimmed into
 art/audio/src (credited in CREDITS.md, ignored by Godot), mixed with the synthesised sub-bass, crack and tail.
+The fireball's own set is in compose_fireball_sounds.py (it reuses this file's tools).
 
 Noise is shaped in the frequency domain (FFT of white noise times a spectral envelope), which makes every loop
 periodic: the end flows into the start with no seam. Events (droplets, chirps) are placed modulo the loop length.
@@ -769,147 +770,6 @@ def cleave_slash(variant: int) -> np.ndarray:
     return normalized(fade_edges(outdoor_reverb(layered, 2.0, 5000.0, 0.35, generator), 0.001, 0.4), HIT_PEAK)
 
 
-SEED_BY_SPELL["fireball_charge"] = 860
-SEED_BY_SPELL["fireball_throw"] = 870
-SEED_BY_SPELL["fireball_boom"] = 880
-THROW_VARIANTS = 3
-FIREBALL_BOOM_VARIANTS = 3
-# The recorded whoosh comes in from its rise, just before the swell.
-WHOOSH_ENTRY = 0.15
-
-
-def fireball_charge() -> np.ndarray:
-    """Fireball held in the hands (seamless 3 s loop, the game raises its volume with the charge): a low burning
-    roar with a slow breath over a sub hum, a soft hum, a recorded crackling fire and dry pops, in whole cycles of the loop."""
-    generator = np.random.default_rng(SEED_BY_SPELL["fireball_charge"])
-    seconds = 3.0
-    length = int(seconds * RATE)
-    phase = np.arange(length) / length * 2.0 * np.pi
-    roar = shaped_noise(length, band(70.0, 700.0, 2.0), generator) * slow_swell(length, (3, 5, 7), 0.45, generator)
-    hum = np.sin(phase * 330.0) + 0.5 * np.sin(phase * 495.0) + 0.3 * np.sin(phase * 165.0)
-    sub = np.sin(phase * 150.0) * slow_swell(length, (2, 3), 0.4, generator)
-    flutter = slow_swell(length, (24, 31), 0.5, generator)
-    crackles = np.zeros(length)
-    # The 2.9 s recording played a little slower covers the 3 s loop plus its crossfade.
-    fire = looped(filtered(recording("fire_crackle", 0.0, 0.86), 500.0, 12000.0), length, int(0.25 * RATE))
-
-    for index in range(110):
-        pop = burst(int(0.04 * RATE), 1200.0, 6000.0, generator.uniform(0.002, 0.006), generator)
-        add_wrapped(crackles, pop * generator.uniform(0.2, 1.0), int(generator.uniform(0, length)))
-
-    burning = saturated(0.7 * roar * flutter + 0.18 * hum + 0.4 * sub, 1.6) + 0.45 * crackles + 0.8 * fire
-
-    return normalized(outdoor_reverb(burning, 0.8, 4000.0, 0.25, generator, loop=True), CHARGE_PEAK)
-
-
-# Pace of the recorded rush of burning fuel in each throw variant (faster = shorter and brighter).
-THROW_RUSH_PACE = {1: 1.15, 2: 1.0, 3: 1.3}
-# The rush keeps its full body this long, then dies out: the roar from there on flies with the ball.
-THROW_RUSH_HOLD = 0.2
-THROW_RUSH_FADE = 0.3
-
-
-def held_then_fading(length: int, hold: float, time_constant: float) -> np.ndarray:
-    """Gain 1 for hold seconds, then an exponential fade."""
-    time = np.arange(length) / RATE
-
-    return np.exp(-np.maximum(time - hold, 0.0) / time_constant)
-
-
-def fireball_throw(variant: int) -> np.ndarray:
-    """The ball leaving the hands (~2.1 s), the ignition only (the ball takes its roar along, fireball_flight): a hard
-    crack and a sub kick, a recorded burst of flame and a deep fwoomp, a recorded rush of burning fuel and the
-    fireball whoosh, into the reverb. The crack, the kick and part of the fwoomp go on after the saturation, so the
-    attack stays sharp and the low end stays heavy instead of being squashed with the body."""
-    generator = np.random.default_rng(SEED_BY_SPELL["fireball_throw"] + variant)
-    seconds = 1.2
-    length = int(seconds * RATE)
-    flash = placed(filtered(recording("fire_burst_flash", 0.0, generator.uniform(0.8, 0.95)), 60.0, 12000.0), length, 0)
-    rush = placed(filtered(recording("fire_whoosh_deep", 0.1, THROW_RUSH_PACE[variant]), 80.0, 9000.0), length, 0)
-    whoosh = placed(filtered(recording("fireball_whoosh", WHOOSH_ENTRY, generator.uniform(0.92, 1.08)), 70.0, 10000.0), length, 0)
-    fwoomp = sub_drop(seconds, generator.uniform(90.0, 105.0), 40.0, 0.18)
-    kick = sub_drop(seconds, generator.uniform(170.0, 190.0), 60.0, 0.045)
-    crack = snap(length, 900.0, 6000.0, generator)
-    body = saturated(1.0 * flash + 1.0 * rush * held_then_fading(length, THROW_RUSH_HOLD, THROW_RUSH_FADE) + 0.9 * whoosh + 0.6 * fwoomp, 2.4)
-    thrown = body + 0.3 * crack + 0.35 * kick + 0.35 * fwoomp
-
-    return normalized(fade_edges(outdoor_reverb(thrown, 0.9, 4500.0, 0.25, generator), 0.001, 0.3), THROW_PEAK)
-
-
-SEED_BY_SPELL["fireball_flight"] = 875
-# Whole loop: the recorded rush holds its full body for ~2.8 s from FLIGHT_RUSH_ENTRY, enough for the loop and its crossfade.
-FLIGHT_SECONDS = 2.4
-FLIGHT_CROSSFADE = 0.4
-FLIGHT_RUSH_ENTRY = 0.3
-
-
-def fireball_flight() -> np.ndarray:
-    """The ball roaring in flight (seamless 2.4 s loop, the game plays it on the ball, in 3D): a recorded
-    flamethrower jet and a recorded rush of burning fuel churning in fast gusts, over a low rumble of burning air
-    (the jet's own lows are street noise, filtered out), with dry pops, in whole cycles of the loop."""
-    generator = np.random.default_rng(SEED_BY_SPELL["fireball_flight"])
-    length = int(FLIGHT_SECONDS * RATE)
-    fade = int(FLIGHT_CROSSFADE * RATE)
-    jet = looped(filtered(recording("flamethrower_roar"), 120.0, 11000.0), length, fade)
-    rush = looped(filtered(recording("fire_whoosh_deep", FLIGHT_RUSH_ENTRY), 90.0, 8000.0), length, fade)
-    rumble = shaped_noise(length, band(40.0, 220.0, 2.0), generator) * slow_swell(length, (3, 5), 0.4, generator)
-    churn = slow_swell(length, (23, 29, 37), 0.35, generator)
-    crackles = np.zeros(length)
-
-    for index in range(70):
-        pop = flame_pop(int(0.04 * RATE), generator)
-        add_wrapped(crackles, pop * generator.uniform(0.2, 1.0), int(generator.uniform(0, length)))
-
-    burning = saturated((0.8 * jet + 0.6 * rush) * churn + 0.7 * rumble, 1.5) + 0.25 * crackles
-
-    return normalized(burning, CHARGE_PEAK)
-
-
-def flame_pop(length: int, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
-    """A dry pop of burning gas: a tiny bright tick."""
-    return burst(length, 1500.0, 7000.0, 0.004, generator, delay)
-
-
-# The fwoosh of the burst: the recorded rush of burning fuel, played fast, dies out after its first push.
-BOOM_FWOOSH_HOLD = 0.1
-BOOM_FWOOSH_FADE = 0.35
-# The recorded explosion only lends its first thump: its long low tail would muddy the burst.
-BOOM_THUMP_HOLD = 0.12
-BOOM_THUMP_FADE = 0.3
-# Recorded explosion under each burst variant: only real blasts, the synthesised one is too thin down low.
-FIREBALL_THUMP_BY_VARIANT = {1: "cannon_blast", 2: "distant_explosion", 3: "cannon_blast"}
-# Nor the hiss of the flamethrower cooling down after its blast: the burst is short and dry, the reverb carries it.
-BOOM_BLAST_HOLD = 0.25
-BOOM_BLAST_FADE = 0.3
-
-
-def fireball_boom(variant: int) -> np.ndarray:
-    """The fireball bursting (~4 s): a recorded flamethrower blast and burst of flame over the low thump of a recorded
-    explosion (only its lows, so it does not sound like the explosion spell), a fast recorded fwoosh, a sharp crack, a
-    punch and a sub drop, crackles and bits falling, in an outdoor reverb. As in the throw, the crack, the punch and
-    part of the sub go on after the saturation, so the hit keeps its attack and weight."""
-    generator = np.random.default_rng(SEED_BY_SPELL["fireball_boom"] + variant)
-    seconds = 2.2
-    length = int(seconds * RATE)
-    blast = placed(filtered(recording("flamethrower_blast", 0.05, generator.uniform(0.8, 0.92)), 60.0, 10000.0), length, 0)
-    flash = placed(filtered(recording("fire_burst_flash", 0.0, generator.uniform(0.95, 1.05)), 60.0, 12000.0), length, 0)
-    thump = placed(filtered(recording(FIREBALL_THUMP_BY_VARIANT[variant], 0.0, generator.uniform(0.85, 1.0)), 30.0, 1200.0), length, 0)
-    thump *= held_then_fading(length, BOOM_THUMP_HOLD, BOOM_THUMP_FADE)
-    blast *= held_then_fading(length, BOOM_BLAST_HOLD, BOOM_BLAST_FADE)
-    fwoosh = placed(filtered(recording("fire_whoosh_deep", 0.15, generator.uniform(1.3, 1.5)), 100.0, 8000.0), length, int(0.01 * RATE))
-    crack = snap(length, 700.0, 8000.0, generator)
-    sub = sub_drop(seconds, generator.uniform(62.0, 72.0), 32.0, 0.35)
-    punch = sub_drop(seconds, generator.uniform(150.0, 170.0), 50.0, 0.06)
-    roar = burst(length, 120.0, 2200.0, 0.4, generator, int(0.008 * RATE))
-    crackles = scattered(length, 28, 0.05, 1.6, flame_pop, generator)
-    rain = scattered(length, 8, 0.3, 1.6, stone_clack, generator)
-    flame = 0.9 * blast + 0.5 * flash + 0.6 * fwoosh * held_then_fading(length, BOOM_FWOOSH_HOLD, BOOM_FWOOSH_FADE)
-    hit = saturated(flame + 0.8 * thump + 0.7 * sub + 0.4 * roar, 2.6)
-    layered = hit + 0.6 * crack + 0.35 * punch + 0.35 * sub + 0.45 * crackles + 0.2 * rain
-
-    return normalized(fade_edges(outdoor_reverb(layered, 1.8, 4500.0, 0.4, generator), 0.001, 0.4), HIT_PEAK)
-
-
 def church_bell() -> np.ndarray:
     """Bronze bell strike in G: hum, prime, minor tierce, quint and nominal partials with their own decays, slightly
     detuned pairs for the slow beating of a real bell, and a clang at the strike."""
@@ -1055,10 +915,6 @@ SOUNDS = {
     "ui_close": lambda: interface_tone((880.0, 587.0), 0.07, 0.15),
     "fountain_loop": fountain_loop,
     "town_ambience_loop": town_ambience_loop,
-    **{f"fireball_throw_{variant}": (lambda variant=variant: fireball_throw(variant)) for variant in range(1, THROW_VARIANTS + 1)},
-    **{f"fireball_boom_{variant}": (lambda variant=variant: fireball_boom(variant)) for variant in range(1, FIREBALL_BOOM_VARIANTS + 1)},
-    "fireball_charge": fireball_charge,
-    "fireball_flight": fireball_flight,
 }
 
 
@@ -1072,8 +928,6 @@ RANDOMIZERS = {
     "explosion_boom": (BOOM_VARIANTS, 1.04, 1.0),
     "cleave_slash": (SLASH_VARIANTS, 1.05, 1.0),
     "explosion_strike": (STRIKE_VARIANTS, 1.05, 1.0),
-    "fireball_throw": (THROW_VARIANTS, 1.08, 1.5),
-    "fireball_boom": (FIREBALL_BOOM_VARIANTS, 1.06, 1.0),
 }
 
 

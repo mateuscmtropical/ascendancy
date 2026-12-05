@@ -8,6 +8,8 @@ const NEAR_WALL_DISTANCE: float = 3.0
 const HAND_HEIGHT: float = 1.5
 const FLIGHT_WAIT_SECONDS: float = 0.6
 const THROW_WAIT_SECONDS: float = FireballSpell.THROW_SECONDS + FLIGHT_WAIT_SECONDS
+## O estouro dura mais que o disparo: o rugido some devagar numa cauda escura (segundos).
+const BURST_TAIL_SECONDS: float = 3.5
 
 var _stage: Node3D
 
@@ -153,6 +155,20 @@ func test_the_flight_roar_loops() -> void:
 	var roar: AudioStreamWAV = FireballSpell.FLIGHT_SOUND as AudioStreamWAV
 
 	assert_eq(roar.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+
+
+## Som de referência: o estouro é o segundo surto, com cauda escura longa; o disparo é o primeiro.
+func test_the_burst_keeps_a_long_tail_and_both_sets_have_three_variants() -> void:
+	var throws: AudioStreamRandomizer = FireballSpell.THROW_SOUND as AudioStreamRandomizer
+	var bursts: AudioStreamRandomizer = Fireball.BOOM_SOUND as AudioStreamRandomizer
+
+	assert_eq(throws.streams_count, 3)
+	assert_eq(bursts.streams_count, 3)
+
+	for index: int in bursts.streams_count:
+		var length: float = bursts.get_stream(index).get_length()
+
+		assert_gt(length, BURST_TAIL_SECONDS, "burst %d keeps its tail" % index)
 
 
 ## Pedido do dono: o disparo tem um rugido que segue a bola em voo e se cala quando ela bate.
