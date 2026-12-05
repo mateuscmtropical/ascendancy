@@ -190,6 +190,36 @@ func test_every_soot_comes_from_the_same_formula() -> void:
 		assert_string_contains(code, "soot_cover(")
 
 
+## Os dicionários estáticos seguravam para sempre cada material limpo e o gêmeo dele: cada estrutura
+## que saía da cena (ou fase recarregada) deixava os materiais e os RIDs vivos.
+func test_the_sooty_twin_dies_with_the_clean_material() -> void:
+	var clean: ShaderMaterial = BreakablePiece.make_material(Color.RED, Color.BLUE, Vector3.UP)
+	var clean_ref: WeakRef = weakref(clean)
+	var twin_ref: WeakRef = weakref(SootyMaterials.of(clean))
+	var plain: StandardMaterial3D = StandardMaterial3D.new()
+	var plain_ref: WeakRef = weakref(plain)
+
+	assert_not_null(twin_ref.get_ref())
+	assert_not_null(SootyMaterials.of(plain))
+	clean = null
+	plain = null
+
+	assert_null(clean_ref.get_ref(), "o material limpo é solto")
+	assert_null(twin_ref.get_ref(), "o gêmeo vai com ele")
+	assert_null(plain_ref.get_ref())
+
+
+## O material duplicado não herda o gêmeo do original.
+func test_a_duplicated_material_gets_its_own_twin() -> void:
+	var clean: ShaderMaterial = BreakablePiece.make_material(Color.RED, Color.BLUE)
+	var copy: ShaderMaterial = clean.duplicate()
+
+	copy.set_shader_parameter(&"base_color", Color.GREEN)
+
+	assert_ne(SootyMaterials.of(copy), SootyMaterials.of(clean))
+	assert_eq(SootyMaterials.of(copy).get_shader_parameter(&"base_color"), Color.GREEN)
+
+
 func _throw_burning(mesh: Mesh) -> BreakablePiece:
 	var hit: WildsFloraHit = WildsFloraHit.new(
 		Impact.new(_placed.origin + Vector3.LEFT, Vector3.RIGHT, 4.0, 900.0), 0.0
