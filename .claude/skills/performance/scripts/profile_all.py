@@ -53,7 +53,7 @@ def targets() -> list[tuple[str, str]]:
 
 def wrap(text: str, path: str, name: str) -> str:
     # Argumentos em várias linhas e com um nível de parênteses (valor padrão Vector2(1, 2)) também.
-    match = re.search(r"^func %s\(((?:[^()]|\([^()]*\))*?)\)( -> \w+)?:\n" % name, text, re.M)
+    match = re.search(r"^(static )?func %s\(((?:[^()]|\([^()]*\))*?)\)( -> \w+)?:\n" % name, text, re.M)
     if not match:
         print("no", path, name)
         return text
@@ -62,14 +62,14 @@ def wrap(text: str, path: str, name: str) -> str:
         print("super no corpo, fica sem medir:", path, name)
         return text
     arguments = ", ".join(
-        part.split(":")[0].split("=")[0].strip() for part in re.split(r",(?![^()]*\))", match.group(1)) if part.strip()
+        part.split(":")[0].split("=")[0].strip() for part in re.split(r",(?![^()]*\))", match.group(2)) if part.strip()
     )
     label = path.split("/")[-1][:-3] + "." + name
     inner = "_prof_inner_" + path.split("/")[-1][:-3] + name
-    kind = (match.group(2) or " -> void").replace(" -> ", "")
+    kind = (match.group(3) or " -> void").replace(" -> ", "")
     keep = "" if kind == "void" else "var _r: %s = " % kind
     back = "" if kind == "void" else "\treturn _r\n"
-    head = "func %s(%s)%s:\n" % ("%s", match.group(1), match.group(2) or "")
+    head = (match.group(1) or "") + "func %s(%s)%s:\n" % ("%s", match.group(2), match.group(3) or "")
     wrapper = (head % name) + "\tvar _t0: int = Time.get_ticks_usec()\n\t" + keep + "%s(%s)\n" % (inner, arguments)
     wrapper += '\t_prof_add("%s", _t0)\n' % label + back + "\n\n" + (head % inner)
     return text[: match.start()] + wrapper + text[match.end():]
