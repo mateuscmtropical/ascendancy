@@ -20,6 +20,15 @@ const WALL_SHARE: float = 0.6
 const WALL_ROUGHNESS: float = 0.35
 ## Passo (m) com que se procura, ao longo da lâmina, chão acima do fio.
 const PROBE_STEP: float = 2.0
+## Só a lâmina que corre deitada (seno da descida dela até isto) leva embora a encosta acima do
+## fio. A que desce para o morro levava tudo o que fica acima do plano dela até o fim: um cânion de
+## dezenas de metros. Ela abre só a vala onde atravessa o chão.
+const LEVEL_PITCH: float = 0.1
+## A vala vai até isto para cada lado da linha em que a lâmina cruza o chão, medido no chão: lâmina
+## quase deitada cruza o chão de raspão, e a grossura dela viraria uma vala de muitos metros.
+const SLIT_REACH: float = 1.2
+## Lâmina deitada rente ao chão não abre vala (quem cava ali é a encosta acima do fio).
+const MIN_SLIT_BAND: float = 0.05
 ## A procura corre no meio da lâmina e nas duas beiradas dela (inclinada, só um lado toca o chão).
 const PROBE_LINES: PackedFloat32Array = [0.0, -1.0, 1.0]
 
@@ -89,6 +98,9 @@ static func dug_height(
 	if ground_height <= whole.origin.y or blade.x >= ground_height:
 		return slit
 
+	if absf(whole.direction.y) > LEVEL_PITCH:
+		return slit
+
 	wall = minf(depth / CraterProfile.CLIFF_SLOPE, _half_strip(whole) * WALL_SHARE)
 	wall *= 1.0 + roughness * WALL_ROUGHNESS
 
@@ -97,13 +109,16 @@ static func dug_height(
 
 ## A vala onde o plano da lâmina atravessa o chão em ground (ponto da superfície, no mundo): funda
 ## (CENTER_DEPTH) em cima da linha em que os dois se cruzam, rasa até a grossura da lâmina
-## (Impact.radius) para cada lado dela. Devolve a altura nova (a mesma longe do plano ou fora da
-## lâmina).
+## (Impact.radius) ou SLIT_REACH no chão para cada lado dela. Devolve a altura nova (a mesma longe
+## do plano ou fora da lâmina).
 static func slit_height(impact: Impact, ground: Vector3) -> float:
+	var plane: Plane = impact.blade_plane()
 	var offset: Vector3 = ground - impact.origin
 	var along: float = offset.dot(impact.direction)
 	var across: float = offset.dot(impact.side_axis())
-	var gap: float = impact.blade_plane().distance_to(ground) / impact.radius
+	var steepness: float = Vector2(plane.normal.x, plane.normal.z).length()
+	var band: float = maxf(minf(impact.radius, steepness * SLIT_REACH), MIN_SLIT_BAND)
+	var gap: float = plane.distance_to(ground) / band
 
 	if along < 0.0 or along > impact.length or absf(across) > impact.half_width:
 		return ground.y

@@ -114,6 +114,30 @@ func test_a_cut_aimed_down_into_flat_ground_opens_a_slit_where_it_crosses() -> v
 	assert_almost_eq(ground.height_at(Vector3(far.x, 0.0, far.z)), 0.0, 0.001, "no pit beyond it")
 
 
+## Riscado para baixo num morro, o corte levava tudo o que ficava acima do plano da lâmina até o fim
+## dela: um cânion de paredes a pino, dezenas de metros mais fundo que a vala.
+func test_a_cut_aimed_down_into_a_slope_opens_a_slit_and_not_a_canyon() -> void:
+	var ground: WildsScarGround = _ground(_slope())
+	var blade: Impact = _downward_blade()
+	var spots: Array[Vector3] = []
+	var before: Array[float] = []
+	var deepest: float = 0.0
+
+	blade.origin.y += 6.0
+
+	for index in 30:
+		spots.append(blade.origin + blade.direction * index)
+		before.append(ground.height_at(spots[index]))
+
+	ground.cut_trench(blade, blade)
+
+	for index in spots.size():
+		deepest = maxf(deepest, before[index] - ground.height_at(spots[index]))
+
+	assert_true(ground.is_damaged(), "the slope is cut where the blade crosses it")
+	assert_lt(deepest, CutTrench.CENTER_DEPTH + 0.05, "no deeper than the slit")
+
+
 func test_a_blade_that_dips_into_level_ground_bites_it() -> void:
 	var flat: Callable = func(_point: Vector3) -> float: return 0.0
 	var tilted: Impact = _level_blade()
