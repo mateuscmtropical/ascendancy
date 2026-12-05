@@ -94,7 +94,12 @@ func _watch(chunk: WildsChunk, view: WildsChunkView) -> void:
 	watch(chunk.coords, view.content())
 
 
+## Um pedaço já esquecido (saindo da cena, ainda na fila de soltar) pode mudar as plantas de longe
+## por um restore ou golpe tardio: ele não volta para a fila.
 func _give_back(coords: Vector2i) -> void:
+	if not _contents.has(coords):
+		return
+
 	if _groves.has(coords):
 		_groves[coords].release()
 

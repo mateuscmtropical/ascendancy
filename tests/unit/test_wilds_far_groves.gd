@@ -259,3 +259,19 @@ func _is_tall_and_drawn(group: MultiMeshInstance3D, content: WildsChunkContent) 
 		and group.visible
 		and group.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	)
+
+
+## Um pedaço saindo da cena (ainda na fila de soltar) muda as plantas por um restore tardio: ele
+## voltava para a fila de juntar e o _regroup quebrava sem o pedaço.
+func test_a_forgotten_chunk_that_changes_is_not_regrouped() -> void:
+	var leaving: WildsChunkContent = _contents[0]
+	var group: MultiMeshInstance3D = leaving.far_draws().keys()[0]
+
+	_groves.flush()
+	_groves.forget(leaving.chunk().coords)
+	leaving.place(group, 0, WildsChunkContent.NOTHING)
+	await wait_process_frames(2)
+	_groves._process(WildsFarGroves.REST_SECONDS * 2.0)
+
+	assert_true(_groves.is_settled())
+	assert_engine_error_count(0)
