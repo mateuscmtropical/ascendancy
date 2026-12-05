@@ -164,6 +164,12 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	set_physics_process(true)
 
 
+## Quem arremessou, se ainda existe: a bola voa sozinha e pode estourar depois que ele saiu (o
+## caster solto apontaria para um nó já apagado, e guardá-lo num Node3D tipado é erro).
+func live_caster() -> Node3D:
+	return caster if is_instance_valid(caster) else null
+
+
 ## Estoura em point (normal = para fora da superfície atingida; collider = o que foi atingido, ou
 ## null no ar). Chamar no passo de física.
 func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
@@ -198,7 +204,7 @@ func _mark_surface(collider: Object, point: Vector3, normal: Vector3, radius: fl
 
 		return
 
-	ground.keep_clear_of = caster
+	ground.keep_clear_of = live_caster()
 	ground.keep_clear_radius = CASTER_SAFE_RADIUS
 	ground.dig_crater(point, radius * CRATER_SHARE, radius * CRATER_DEPTH_SHARE)
 	ground.scorch(point, radius * SCORCH_SHARE, SCORCH_AMOUNT)
