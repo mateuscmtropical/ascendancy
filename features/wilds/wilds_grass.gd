@@ -26,7 +26,12 @@ const FLATNESS_LIMIT: float = 0.8
 const TILES_PER_FRAME: int = 1
 const CULL_MARGIN: float = 2.0
 ## Faixas cortadas guardadas (as mais velhas saem) e quanto tempo a relva leva para voltar.
-const MAX_CUTS: int = 16
+const MAX_CUTS: int = 32
+## Grupo para quem queima a grama sem ter o mundo na mão (FireballTrail).
+const GROUP: StringName = &"wilds_grass"
+## Um trecho queimado que continua o anterior estica ele até este comprimento (metros) em vez de
+## gastar outra faixa: o rastro inteiro de uma bola cabe em poucas.
+const BURN_MERGE_LENGTH: float = 16.0
 const CUT_REGROW_SECONDS: float = 90.0
 const FLOWERS_NODE: StringName = &"Flowers"
 ## Distância ao quadrado (0,5 m) que o foco precisa andar para refazer a varredura de ladrilhos.
@@ -59,6 +64,7 @@ var _task: int = -1
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	add_to_group(Destruction.RESTORABLE_GROUP)
 	_tuft = WildsGrassMesh.tuft_mesh()
 	_blades = WildsGrassMesh.blades_mesh()
@@ -158,6 +164,23 @@ func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
 	_show_cuts()
 
 
+## A bola de fogo passou de start a end queimando half_width de cada lado: a grama some e o toco que
+## sobra na beira fica carvão, em faixa de pontas redondas (volta em CUT_REGROW_SECONDS). Trecho que
+## começa onde o último queimado acabou estica ele (até BURN_MERGE_LENGTH).
+func burn_along(start: Vector3, end: Vector3, half_width: float) -> void:
+	var last: int = _cut_lines.size() - 1
+	var flat_start: Vector2 = Vector2(start.x, start.z)
+
+	if last >= 0 and _continues_burn(last, flat_start, Vector2(end.x, end.z)):
+		_cut_lines[last] = Vector4(_cut_lines[last].x, _cut_lines[last].y, end.x, end.z)
+		_cut_half_widths[last] = -maxf(-_cut_half_widths[last], half_width)
+		_show_cuts()
+
+		return
+
+	cut_along(start, end, -half_width)
+
+
 func restore() -> void:
 	_cut_lines.clear()
 	_cut_half_widths.clear()
@@ -189,6 +212,18 @@ static func _make_material() -> ShaderMaterial:
 	return material
 
 
+func _continues_burn(index: int, start: Vector2, end: Vector2) -> bool:
+	var line: Vector4 = _cut_lines[index]
+	var line_start: Vector2 = Vector2(line.x, line.y)
+	var line_end: Vector2 = Vector2(line.z, line.w)
+
+	return (
+		_cut_half_widths[index] < 0.0
+		and line_end.distance_to(start) < 0.05
+		and line_start.distance_to(end) <= BURN_MERGE_LENGTH
+	)
+
+
 func _show_cuts() -> void:
 	var lines: PackedVector4Array = _cut_lines.duplicate()
 	var half_widths: PackedFloat32Array = _cut_half_widths.duplicate()
@@ -200,6 +235,8 @@ func _show_cuts() -> void:
 		material.set_shader_parameter(&"cut_lines", lines)
 		material.set_shader_parameter(&"cut_half_widths", half_widths)
 		material.set_shader_parameter(&"cut_count", _cut_lines.size())
+
+	WildsFarGrass.show_cuts(get_tree(), lines, half_widths, _cut_lines.size())
 
 
 func _refresh_materials() -> void:

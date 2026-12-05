@@ -7,6 +7,8 @@ extends Node3D
 ## as mãos (hand_point) lê aqui, senão fica um quadro atrasado.
 signal posed
 
+## Camada de desenho do corpo: fora da 1, que os decalques do chão (queimado, cratera) pintam.
+const BODY_LAYER: int = 2
 const HAIR_MATERIAL_PREFIX: String = "MI_Hair"
 # Cartões de cabelo têm dupla face; rugosidade baixa reflete o céu como mechas cinza-azuladas.
 const HAIR_ROUGHNESS: float = 1.0
@@ -287,6 +289,9 @@ func _build_body() -> void:
 	body.position.y = SOLE_LIFT
 	add_child(body)
 	_body = body
+
+	for part: VisualInstance3D in body.find_children("*", "VisualInstance3D", true, false):
+		part.layers = BODY_LAYER
 
 	_tint_hair(body.get_node(SKELETON_PATH))
 

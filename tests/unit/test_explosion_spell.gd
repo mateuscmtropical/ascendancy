@@ -38,6 +38,40 @@ func test_only_a_near_full_charge_plays_the_giant_boom() -> void:
 	assert_eq(ExplosionSpell.boom_sound_for(half), ExplosionSpell.BOOM_SOUND)
 
 
+## Pedido do dono: o estouro da Explosão mais alto, e o teto do player (max_db) não corta.
+func test_every_boom_is_boosted_without_the_ceiling_cutting_it() -> void:
+	var spell: ExplosionSpell = _spell()
+	var half: float = ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS * 0.5)
+	var full: float = ExplosionSpell.energy_for(ExplosionSpell.FULL_CHARGE_SECONDS)
+	var players: Array[AudioStreamPlayer3D] = []
+
+	for energy in [half, full]:
+		spell._play_boom(Vector3.FORWARD * 10.0, energy)
+		players.append(get_tree().root.get_child(-1) as AudioStreamPlayer3D)
+
+	assert_almost_eq(
+		players[0].volume_db,
+		(
+			lerpf(
+				Destruction.QUIET_VOLUME_DB,
+				Destruction.LOUD_VOLUME_DB,
+				Destruction.loudness_of(half)
+			)
+			+ ExplosionSpell.BOOM_BOOST_DB
+		),
+		0.01
+	)
+	assert_eq(players[1].volume_db, ExplosionSpell.MAX_BOOM_VOLUME_DB)
+	assert_true(
+		players.all(
+			func(player: AudioStreamPlayer3D) -> bool: return player.max_db >= player.volume_db
+		)
+	)
+
+	for player in players:
+		player.queue_free()
+
+
 ## Trazer o alvo para perto não pode abrir o buraco embaixo de quem conjura; na borda levantada em
 ## volta dele o chão sobe com quem está em cima (BlastGroundBody).
 func test_every_charge_digs_its_hole_ahead_of_the_caster() -> void:

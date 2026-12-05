@@ -17,6 +17,9 @@ const BLADE_WIND_HEIGHT: float = 1.6
 
 var scars: WildsScars
 
+## Chões que o sulco da bola de fogo cavou desde a última subida.
+var _grooved: Dictionary[WildsScar, bool] = {}
+
 
 func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
@@ -29,6 +32,46 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	if context is Fireball:
 		_mark_fireball(impact, context)
+
+
+## A bola de fogo baixa vai passar de start a end: abre já um chão de cratera só (MAX_SCARS) que
+## cobre o caminho todo, para dig_groove cavar o sulco nele.
+func open_groove(start: Vector3, end: Vector3, half_width: float) -> void:
+	var area: Rect2 = Rect2(Vector2(start.x, start.z), Vector2.ZERO).expand(Vector2(end.x, end.z))
+	var center: Vector2 = area.grow(half_width).get_center()
+	var reach: float = maxf(area.size.x, area.size.y) * 0.5 + half_width
+
+	scars.prepare_blast(Vector3(center.x, 0.0, center.y), reach / ExplosionSpell.FIRE_SHARE)
+
+
+## O fogo vivo do chão de cratera (o mesmo da explosão) em point, num chão já aberto (open_groove):
+## o rastro e o chão embaixo da bola carregando. Fica longe de caster.
+func ignite(point: Vector3, radius: float, caster: Node3D) -> void:
+	scars.keep_clear_of = caster
+	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
+	scars.ignite(point, radius)
+
+
+## Cava o trecho from-to do sulco no chão de cratera aberto por open_groove (nada fora dele).
+func dig_groove(from: Vector3, to: Vector3, half_width: float, depth: float) -> void:
+	var scar: WildsScar = _scar_under((from + to) * 0.5)
+	var reach: float = from.distance_to(to) * 0.5 + half_width
+
+	if scar == null:
+		return
+
+	for slice in WildsScarArea.slices_for(scar, reach):
+		scars.push(_dig_if_placed.bind(scar, from, to, half_width, depth, slice))
+
+	_grooved[scar] = true
+
+
+## Sobe o que o sulco cavou (dig_groove) para a GPU e a colisão.
+func settle_groove() -> void:
+	for scar in _grooved:
+		scars.push(_settle_if_placed.bind(scar))
+
+	_grooved.clear()
 
 
 ## A explosão que a magia carrega vai cair aqui: o chão dela já vai ficando pronto.
@@ -108,3 +151,24 @@ func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 	scars.dig_crater(point, radius * Fireball.CRATER_SHARE, radius * Fireball.CRATER_DEPTH_SHARE)
 	scars.scorch(point, radius * Fireball.SCORCH_SHARE, Fireball.SCORCH_AMOUNT)
 	scars.ignite(point, radius * FIRE_SHARE)
+
+
+func _scar_under(point: Vector3) -> WildsScar:
+	var spot: Vector2 = Vector2(point.x, point.z)
+	var under: Array[WildsScar] = scars.scars().filter(
+		func(scar: WildsScar) -> bool: return scar.rect.has_point(spot)
+	)
+
+	return under[-1] if not under.is_empty() else null
+
+
+func _dig_if_placed(
+	scar: WildsScar, from: Vector3, to: Vector3, half_width: float, depth: float, slice: Vector2i
+) -> void:
+	if is_instance_valid(scar) and scar.get_parent() == scars:
+		scar.ground.dig_groove(from, to, half_width, depth, slice)
+
+
+func _settle_if_placed(scar: WildsScar) -> void:
+	if is_instance_valid(scar) and scar.get_parent() == scars:
+		scar.ground.settle_groove()

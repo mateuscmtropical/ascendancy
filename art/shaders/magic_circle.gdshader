@@ -1,5 +1,9 @@
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+// O círculo no chão puxado para a câmera (metros, ao longo do raio de visão, sem mudar de tamanho na
+// tela): no relevo torto ele não some embaixo da terra.
+uniform float ground_bias = 0.6;
 // Uma camada de círculo mágico (art/vfx/circles/*.png, de tools_src/build_magic_circles.py): faixa de
 // runas, figura ou selo do meio (um canal da máscara cada, instance layer), cada uma girando no seu
 // ritmo pelo TIME (segurar a carga cheia não congela nada). Traço quente quase branco, halo
@@ -65,6 +69,15 @@ vec2 layer_of(int channel, vec2 uv, float turns, float share) {
 	float halo = textureLod(mask, spun, 4.5)[channel] * 2.4;
 	return vec2(line, halo) * drawn.x + vec2(drawn.y * halo * 0.8, drawn.y * 0.25);
 }
+
+void vertex() {
+	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	float pulled = min(view.z + ground_bias, -0.05);
+
+	view.xyz *= pulled / min(view.z, -0.05);
+	POSITION = PROJECTION_MATRIX * view;
+}
+
 
 void fragment() {
 	float time = TIME * direction;

@@ -9,6 +9,7 @@ extends Node3D
 
 enum Band { MIDDLE, HORIZON }
 
+const GROUP: StringName = &"wilds_far_grass"
 const MATERIAL: ShaderMaterial = preload("res://art/materials/far_grass.tres")
 ## O que o material de cada pedaço tem igual ao de todos; o resto é do pedaço ou o padrão do shader.
 const SHARED_PARAMETERS: Array[StringName] = [&"detail_noise", &"built_rects", &"built_rect_count"]
@@ -32,8 +33,25 @@ const FIELD_SAMPLES: int = 17
 
 static var _fields: WildsFlowerFields = WildsFlowerFields.new(0)
 static var _patch_by_band: Dictionary[Band, ArrayMesh] = {}
+## As faixas que a grama perdeu agora (WildsGrass): o pedaço que carrega depois também as recebe.
+static var _cut_parameters: Dictionary[StringName, Variant] = {}
 
 var _material: ShaderMaterial = _own_material()
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_apply_cuts()
+
+
+## A grama de perto mudou as faixas cortadas e queimadas: a de longe some nelas também.
+static func show_cuts(
+	tree: SceneTree, lines: PackedVector4Array, half_widths: PackedFloat32Array, count: int
+) -> void:
+	_cut_parameters = {&"cut_lines": lines, &"cut_half_widths": half_widths, &"cut_count": count}
+
+	for grass: WildsFarGrass in tree.get_nodes_in_group(GROUP):
+		grass._apply_cuts()
 
 
 static func build(chunk: WildsChunk) -> WildsFarGrass:
@@ -176,6 +194,11 @@ static func _sample_image(bytes: PackedByteArray, format: Image.Format) -> Image
 	var side: int = WildsChunk.SAMPLES_PER_SIDE
 
 	return Image.create_from_data(side, side, false, format, bytes)
+
+
+func _apply_cuts() -> void:
+	for parameter in _cut_parameters:
+		_material.set_shader_parameter(parameter, _cut_parameters[parameter])
 
 
 func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:

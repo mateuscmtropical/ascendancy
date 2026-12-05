@@ -69,7 +69,9 @@ const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## teto do player (max_db, 3 dB por padrão) sobe junto.
 const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
 const MAX_BOOM_ENERGY: float = 2400.0
-const MAX_BOOM_VOLUME_DB: float = 6.0
+const MAX_BOOM_VOLUME_DB: float = 14.0
+## O dono achou o estouro baixo: todos sobem isso acima dos outros estrondos.
+const BOOM_BOOST_DB: float = 8.0
 const MAX_BOOM_UNIT_SIZE: float = 400.0
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
@@ -478,6 +480,7 @@ func _play_boom(target: Vector3, energy: float) -> void:
 	var player: AudioStreamPlayer3D = Destruction.play_sound_at(sound, target, energy, self)
 
 	player.bus = ExplosionHearing.boom_bus()
+	Destruction.boost(player, BOOM_BOOST_DB)
 
 	if sound == MAX_BOOM_SOUND:
 		player.volume_db = MAX_BOOM_VOLUME_DB

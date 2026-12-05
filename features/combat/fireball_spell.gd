@@ -47,12 +47,15 @@ const CHARGE_FADE_SECONDS: float = 0.3
 ## estourariam o teto) e se cala depressa no estouro, que cobre o corte.
 const FLIGHT_QUIET_DB: float = -18.0
 const FLIGHT_LOUD_DB: float = -5.0
-const FLIGHT_UNIT_SIZE: float = 8.0
+## Grande: a bola some a 40 m/s e o rugido ainda tem de ser ouvido inteiro, sem abafar.
+const FLIGHT_UNIT_SIZE: float = 40.0
 const FLIGHT_RISE_SECONDS: float = 0.25
 const FLIGHT_FADE_SECONDS: float = 0.08
 const SILENT_DB: float = -60.0
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
 const THROW_SOUND: AudioStream = preload("res://art/audio/fireball_throw.tres")
+## O dono achou o disparo baixo: acima dos outros estrondos (o limitador do Master segura o pico).
+const THROW_BOOST_DB: float = 8.0
 const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
@@ -71,6 +74,8 @@ var _held_ball: Fireball
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## O sumiço do crepitar depois de soltar; uma carga nova o interrompe.
 var _charge_fade: Tween
+## O chão e as plantas que a bola queima enquanto carrega.
+var _charge_burn: FireballChargeBurn
 
 
 func _ready() -> void:
@@ -92,6 +97,9 @@ func _physics_process(delta: float) -> void:
 
 	_held_ball.global_position = hand_point()
 	_held_ball.set_charge(charge_ratio())
+
+	if is_charging:
+		_charge_burn.update(charge_ratio())
 
 
 ## Energia da bola depois de carregar seconds (cresce até a carga cheia).
@@ -126,6 +134,7 @@ func begin_charge() -> void:
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
+	_charge_burn = FireballChargeBurn.new(_held_ball, self)
 
 	if _charge_fade != null:
 		_charge_fade.kill()
@@ -211,6 +220,7 @@ func _throw(energy: float) -> void:
 	var ball: Fireball = _held_ball
 	var start: Vector3
 
+	_charge_burn.release()
 	_held_ball = null
 
 	if not is_instance_valid(ball):
@@ -219,7 +229,7 @@ func _throw(energy: float) -> void:
 	start = ball.global_position
 	ball.exploded.connect(exploded.emit)
 	ball.launch(throw_direction(start), energy, self)
-	Destruction.play_sound_at(THROW_SOUND, start, energy, self)
+	Destruction.boost(Destruction.play_sound_at(THROW_SOUND, start, energy, self), THROW_BOOST_DB)
 	_roar_along(ball, energy)
 
 
@@ -237,6 +247,7 @@ func _roar_along(ball: Fireball, energy: float) -> void:
 	roar.volume_db = SILENT_DB
 	roar.pitch_scale = lerpf(Destruction.QUIET_PITCH, Destruction.LOUD_PITCH, loudness)
 	roar.unit_size = FLIGHT_UNIT_SIZE
+	roar.attenuation_filter_db = 0.0
 	ball.add_child(roar)
 	roar.play(start_seconds)
 	rise = roar.create_tween()
@@ -268,5 +279,6 @@ func _flat_forward() -> Vector3:
 
 
 func _drop_ball() -> void:
+	_charge_burn.release()
 	_held_ball.queue_free()
 	_held_ball = null

@@ -216,6 +216,15 @@ static func play_sound_at(
 	return player
 
 
+## Sobe o som de player em db acima do normal, com o teto (max_db, 3 dB por padrão) junto para
+## não cortar; o limitador do Master segura o pico.
+static func boost(player: AudioStreamPlayer3D, db: float) -> AudioStreamPlayer3D:
+	player.volume_db += db
+	player.max_db = maxf(player.max_db, player.volume_db)
+
+	return player
+
+
 ## Batida de entulho no chão, se ainda houver voz livre.
 static func play_knock(
 	substance: Substance, position: Vector3, energy: float, context: Node
