@@ -10,8 +10,10 @@ const MIN_CHARGE: float = 0.3
 const STEP_CHARGE: float = 0.1
 ## Até onde (m) embaixo da bola o chão ainda queima.
 const GROUND_REACH: float = 3.0
-## Raio do chão queimado pelo raio do vórtice da carga (as plantas queimam até o vórtice todo).
-const GROUND_SHARE: float = 0.6
+## Raio do chão queimado e das plantas que pegam fogo pelo raio do vórtice da carga (o dono achou
+## pequeno do tamanho do vórtice: o calor passa bem dele).
+const GROUND_SHARE: float = 2.2
+const PLANT_SHARE: float = 3.0
 
 var _ball: Node3D
 var _next_charge: float = MIN_CHARGE
@@ -51,7 +53,7 @@ func _burn_under(charge_ratio: float) -> void:
 	)
 	var hit: Dictionary = _ball.get_world_3d().direct_space_state.intersect_ray(query)
 	var radius: float = ground_radius_for(charge_ratio)
-	var plant_reach: float = FireballSwirl.reach_for(Fireball.ball_radius_for(charge_ratio))
+	var plant_reach: float = radius / GROUND_SHARE * PLANT_SHARE
 	var across: Vector3
 	var point: Vector3
 
