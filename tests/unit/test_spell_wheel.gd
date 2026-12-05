@@ -50,6 +50,24 @@ func test_pointing_lights_the_spell_on_that_side() -> void:
 
 
 func test_click_picks_and_charges_release_fires() -> void:
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+
+	watch_signals(fireball)
+	_open_wheel()
+	_wheel.point(FIREBALL_POINT)
+	_wheel.press_cast()
+
+	assert_false(_wheel.is_open, "the wheel closes on the click")
+	assert_true(fireball.is_charging, "a spell that is not drawn charges on the pick")
+
+	_wheel.release_cast()
+
+	assert_signal_emitted(fireball, "charge_started")
+	assert_null(_wheel.charging_spell)
+
+
+## O clique que escolhia o corte já começava o risco: o mouse da escolha virava traço.
+func test_picking_the_cut_only_arms_it_and_a_new_click_draws() -> void:
 	var cleave: CleaveSpell = _player.get_node("CleaveSpell")
 
 	watch_signals(cleave)
@@ -57,8 +75,20 @@ func test_click_picks_and_charges_release_fires() -> void:
 	_wheel.point(CLEAVE_POINT)
 	_wheel.press_cast()
 
-	assert_false(_wheel.is_open, "the wheel closes on the click")
-	assert_true(cleave.is_charging)
+	assert_false(_wheel.is_open, "the wheel closes on the pick")
+	assert_false(cleave.is_charging, "the pick does not start the stroke")
+	assert_signal_not_emitted(cleave, "charge_started")
+	assert_eq(_wheel.armed_spell, cleave)
+	assert_false(_wheel.draws_stroke(), "the mouse still turns the camera to aim")
+
+	_wheel.release_wheel()
+
+	assert_eq(_wheel.armed_spell, cleave, "letting go of E keeps the cut armed")
+
+	_wheel.press_armed()
+
+	assert_true(cleave.is_charging, "the second click starts the stroke")
+	assert_true(_wheel.draws_stroke())
 
 	cleave.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS * 3.0
 	await wait_physics_frames(2)
@@ -69,6 +99,21 @@ func test_click_picks_and_charges_release_fires() -> void:
 
 	assert_false(cleave.is_charging)
 	assert_signal_emitted(cleave, "released")
+	assert_null(_wheel.armed_spell, "one pick, one cut")
+
+
+func test_a_right_click_disarms_the_cut() -> void:
+	var cleave: CleaveSpell = _player.get_node("CleaveSpell")
+
+	watch_signals(cleave)
+	_open_wheel()
+	_wheel.point(CLEAVE_POINT)
+	_wheel.press_cast()
+	_wheel.cancel_cast()
+
+	assert_null(_wheel.armed_spell)
+	assert_false(_wheel._crosshair.visible)
+	assert_signal_not_emitted(cleave, "fizzled", "nothing was charging")
 
 
 func test_letting_go_of_the_key_without_a_click_cancels() -> void:

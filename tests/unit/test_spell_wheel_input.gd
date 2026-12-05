@@ -142,6 +142,9 @@ func test_full_charge_waits_for_click_release_on_explosion_and_cleave() -> void:
 	await get_tree().process_frame
 	_send_left_click(true)
 	_send_wheel_action(false)
+	_send_left_click(false)
+	await get_tree().process_frame
+	_send_left_click(true)
 	await get_tree().process_frame
 
 	assert_true(_cleave.is_charging)
@@ -177,6 +180,48 @@ func test_releasing_spell_wheel_without_click_cancels() -> void:
 	assert_null(_wheel.charging_spell)
 	assert_signal_not_emitted(_explosion, "charge_started")
 	assert_signal_not_emitted(_cleave, "charge_started")
+
+
+## A escolha do corte começava o risco: o mouse que acendia a fatia já riscava a tela.
+func test_the_pick_click_arms_the_cut_and_the_next_held_click_draws_it() -> void:
+	watch_signals(_cleave)
+	watch_signals(_fighter)
+	await _open_wheel_with_input()
+
+	_send_mouse_motion(Vector2(0.866, 0.5) * SpellWheel.AIM_REACH)
+	await get_tree().process_frame
+	_send_left_click(true)
+	await get_tree().process_frame
+	_send_left_click(false)
+	_send_wheel_action(false)
+	await get_tree().process_frame
+
+	assert_false(_cleave.is_charging, "picking does not start the stroke")
+	assert_signal_not_emitted(_cleave, "charge_started")
+	assert_true(_cleave.stroke.points.is_empty())
+
+	_send_mouse_motion(Vector2(200.0, 0.0))
+	await get_tree().process_frame
+
+	assert_true(_cleave.stroke.points.is_empty(), "armed, the mouse draws nothing")
+
+	_send_left_click(true)
+	await get_tree().process_frame
+
+	assert_true(_cleave.is_charging, "the new click held starts the stroke")
+
+	_send_mouse_motion(Vector2(60.0, -20.0))
+	_send_mouse_motion(Vector2(60.0, -20.0))
+	await get_tree().process_frame
+
+	assert_true(_cleave.stroke.is_drawn(), "dragging draws")
+
+	_cleave.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
+	_send_left_click(false)
+	await get_tree().process_frame
+
+	assert_signal_emitted(_cleave, "released", "letting go fires")
+	assert_false(_fighter.is_attacking(), "no click became a punch")
 
 
 func _open_wheel_with_input() -> void:

@@ -3,10 +3,13 @@ extends CanvasLayer
 ## Roda de magias. Segurar `spell_wheel` (E) abre a roda no meio da tela, sem cursor: mexer o
 ## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
-## Carga cheia segurada fica esperando, só soltar dispara; botão direito carregando desiste. Soltar
-## o E sem clicar cancela. Um toque curto no E continua sendo `interact` (montar na Mula, passagem
-## secreta): a roda só abre depois de OPEN_HOLD_SECONDS segurando. Carregando uma magia mirada
-## (as que têm aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela.
+## A magia que se desenha (corte) não: o clique só a escolhe e ela fica armada, com a câmera livre
+## para mirar; um novo clique segurado risca e carrega, soltar dispara. Assim o clique da escolha
+## não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
+## direito carregando ou armado desiste. Soltar o E sem clicar cancela. Um toque curto no E
+## continua sendo `interact` (montar na Mula, passagem secreta): a roda só abre depois de
+## OPEN_HOLD_SECONDS segurando. Com o corte armado ou carregando uma magia mirada (as que têm
+## aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela, de onde o risco sai.
 
 signal opened
 signal closed
@@ -57,6 +60,8 @@ const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, 
 var is_open: bool = false
 var selected_index: int = -1
 var charging_spell: Node3D
+## Magia desenhada já escolhida, esperando o clique que começa o risco.
+var armed_spell: Node3D
 
 var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
@@ -97,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var is_busy: bool = is_open or charging_spell != null
+	var is_busy: bool = is_open or charging_spell != null or armed_spell != null
 
 	if not is_busy:
 		return
@@ -110,15 +115,15 @@ func _input(event: InputEvent) -> void:
 		charging_spell.call(&"draw_stroke", (event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
-	if event.is_action_pressed(CAST_ACTION) and is_open:
-		press_cast()
+	if event.is_action_pressed(CAST_ACTION):
+		_press_cast_now()
 		get_viewport().set_input_as_handled()
 
 	if event.is_action_released(CAST_ACTION) and charging_spell != null:
 		release_cast()
 		get_viewport().set_input_as_handled()
 
-	if event.is_action_pressed(CANCEL_ACTION) and charging_spell != null:
+	if event.is_action_pressed(CANCEL_ACTION) and (charging_spell != null or armed_spell != null):
 		cancel_cast()
 		get_viewport().set_input_as_handled()
 
@@ -156,7 +161,8 @@ func draws_stroke() -> bool:
 	return charging_spell != null and charging_spell.has_method(&"draw_stroke")
 
 
-## Clique com a roda aberta: escolhe a magia acesa, fecha a roda e começa a carregar.
+## Clique com a roda aberta: escolhe a magia acesa e fecha a roda. A desenhada fica armada; as
+## outras já começam a carregar.
 func press_cast() -> void:
 	var index: int = selected_index
 
@@ -166,10 +172,25 @@ func press_cast() -> void:
 	# O E ainda apertado não reabre a roda: só um novo aperto abre.
 	_is_wheel_held = false
 	_close()
-	charging_spell = spells[index]
-	charging_spell.call(&"begin_charge")
-	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
 	spell_chosen.emit(index)
+
+	if spells[index].has_method(&"draw_stroke"):
+		armed_spell = spells[index]
+		_crosshair.visible = true
+
+		return
+
+	_charge(spells[index])
+
+
+## Clique com a magia desenhada armada: começa o risco e a carga.
+func press_armed() -> void:
+	var spell: Node3D = armed_spell
+
+	armed_spell = null
+
+	if spell != null:
+		_charge(spell)
 
 
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
@@ -181,13 +202,29 @@ func release_cast() -> void:
 	spell.call(&"release")
 
 
-## Botão direito carregando: a magia apaga sem disparar.
+## Botão direito carregando ou armado: a magia apaga sem disparar.
 func cancel_cast() -> void:
 	var spell: Node3D = charging_spell
 
+	armed_spell = null
 	charging_spell = null
 	_crosshair.visible = false
-	spell.call(&"cancel")
+
+	if spell != null:
+		spell.call(&"cancel")
+
+
+func _press_cast_now() -> void:
+	if is_open:
+		press_cast()
+	elif armed_spell != null and charging_spell == null:
+		press_armed()
+
+
+func _charge(spell: Node3D) -> void:
+	charging_spell = spell
+	charging_spell.call(&"begin_charge")
+	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
 
 
 func _can_cast() -> bool:
@@ -198,6 +235,7 @@ func _can_cast() -> bool:
 
 func _open() -> void:
 	is_open = true
+	armed_spell = null
 	_aim = Vector2.ZERO
 	selected_index = -1
 	_dial.visible = true
