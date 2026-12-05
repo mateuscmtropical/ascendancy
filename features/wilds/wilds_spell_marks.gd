@@ -59,6 +59,7 @@ func _cut_slope(impact: Impact) -> void:
 
 	for part in impact.parts:
 		area = area.merge(CutTrench.footprint(part))
+
 	var center: Vector2 = area.get_center()
 	var reach: float = maxf(area.size.x, area.size.y) / 2.0
 
