@@ -7,9 +7,16 @@ extends BlastGround
 
 ## Terra revolvida no fundo e nas paredes do talho (as paredes íngremes mostram a rocha no shader).
 const TRENCH_BURN: float = BlastGround.SOIL_BURN
+## O fundo do talho para isto acima da água (rio ou lago) que passa ali: a fita de água dos rios é
+## mais larga que o espelho e corre debaixo da margem, e o talho que descia abaixo dela mostrava um
+## pedaço de água de beiradas retas no fundo do buraco.
+const WATER_CLEARANCE: float = 0.25
 
 ## Canto do quadrado no mundo (x, z), para as contas de antes de entrar na cena.
 var world_corner: Vector2
+## Nível da água no ponto do mundo (x, z -> y; WildsRivers.NO_WATER sem rio nem lago), que o
+## talho não ultrapassa. Quem dá é o WildsScars (o terreno do mundo).
+var water_level: Callable = _no_water
 
 ## O que foresee_blast lê da cena, copiado antes: o estrago dos chões que este vai juntar e o lugar
 ## de quem conjura.
@@ -43,6 +50,11 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 		if dug >= ground_height:
 			continue
 
+		dug = maxf(dug, _water_floor(corner + meters))
+
+		if dug >= ground_height:
+			continue
+
 		_heights[index] = dug - base
 		_burn_sample(index, TRENCH_BURN)
 		_is_trench_dirty = true
@@ -55,6 +67,15 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	_record_damage(area)
 	_height_texture.update(_height_image())
 	_body.follow(_heights)
+
+
+## Até onde o talho desce em point (x, z do mundo): um tico acima da água que passa ali.
+func _water_floor(point: Vector2) -> float:
+	return water_level.call(point.x, point.y) + WATER_CLEARANCE
+
+
+static func _no_water(_x: float, _z: float) -> float:
+	return WildsRivers.NO_WATER
 
 
 ## Copia o estrago (cratera, queimado, brasa) de outro chão (cantos na mesma grade, de amostras

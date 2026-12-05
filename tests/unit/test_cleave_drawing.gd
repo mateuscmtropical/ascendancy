@@ -76,12 +76,13 @@ func test_the_blade_cuts_what_is_under_the_line_on_the_screen() -> void:
 
 	for share in [0.0, 0.5, 1.0]:
 		var spot: Vector2 = screen / 2.0 + ends[0].lerp(ends[1], share) * screen.y
-		var ray: Vector3 = cleave.sight.left.lerp(cleave.sight.right, share).normalized()
+		var sight: CleaveSight = cleave.sights[0]
+		var ray: Vector3 = sight.left.lerp(sight.right, share).normalized()
 
-		assert_almost_eq(plane.distance_to(cleave.sight.eye + ray * 5.0), 0.0, 0.01)
-		assert_almost_eq(plane.distance_to(cleave.sight.eye + ray * 60.0), 0.0, 0.05)
+		assert_almost_eq(plane.distance_to(sight.eye + ray * 5.0), 0.0, 0.01)
+		assert_almost_eq(plane.distance_to(sight.eye + ray * 60.0), 0.0, 0.05)
 		assert_almost_eq(
-			camera.unproject_position(cleave.sight.eye + ray * 20.0).distance_to(spot),
+			camera.unproject_position(sight.eye + ray * 20.0).distance_to(spot),
 			0.0,
 			screen.y * 0.06,
 			"on the drawn line at %.1f" % share
@@ -173,6 +174,7 @@ func test_drawing_moves_the_stroke_and_not_the_camera() -> void:
 	await wait_physics_frames(2)
 	wheel.selected_index = wheel.spells.find(cleave)
 	wheel.press_cast()
+	wheel.press_armed()
 	yaw = camera_yaw.rotation.y
 	motion.relative = Vector2(300.0, -100.0)
 	get_viewport().push_input(motion)
@@ -205,13 +207,68 @@ func test_the_screen_closes_while_drawing_and_opens_after_giving_up() -> void:
 	assert_false(drawing.is_processing(), "nothing runs outside the drawing")
 
 
-func test_the_stroke_becomes_a_straight_line_across_its_middle() -> void:
-	var points: PackedVector2Array = [Vector2(-0.2, 0.0), Vector2(0.0, 0.1), Vector2(0.2, 0.0)]
-	var line: PackedVector2Array = CleaveDrawing.straightened(points, 1.0)
+## O risco virava uma reta entre as pontas: curva e zigue-zague cortavam reto.
+func test_the_outline_keeps_the_corners_of_the_stroke() -> void:
+	var stroke: CleaveStroke = _stroke_through(
+		[Vector2(-200, -100), Vector2(0, 100), Vector2(200, -100)]
+	)
+	var outline: PackedVector2Array = stroke.outline()
 
-	assert_eq(CleaveDrawing.straightened(points, 0.0), points)
-	assert_almost_eq(line[1], Vector2.ZERO, Vector2.ONE * 0.001, "the bend is gone")
-	assert_almost_eq(line[2].x, 0.2 * CleaveDrawing.STRETCH, 0.001)
+	assert_eq(outline.size(), 3, "a V is two blades")
+	assert_almost_eq(outline[1], Vector2(0.0, 0.1), Vector2.ONE * 0.01, "the corner stays")
+
+
+func test_a_long_zigzag_keeps_its_start_and_a_closed_loop_still_cuts() -> void:
+	var corners: Array[Vector2] = []
+	var loop: Array[Vector2] = []
+	var zigzag: CleaveStroke
+	var outline: PackedVector2Array
+
+	for index in 8:
+		corners.append(Vector2(-300.0 + index * 85.0, 150.0 * (index % 2 * 2 - 1)))
+
+	for index in 9:
+		loop.append(Vector2.from_angle(index * TAU / 8.0) * 100.0)
+
+	zigzag = _stroke_through(corners)
+	outline = zigzag.outline()
+
+	assert_almost_eq(outline[0], corners[0] / SCREEN_HEIGHT, Vector2.ONE * 0.01, "the start stays")
+	assert_lte(outline.size() - 1, CleaveStroke.MAX_PARTS)
+	assert_gt(outline.size() - 1, 2, "and it is still a zigzag")
+	assert_true(_stroke_through(loop).is_drawn(), "ends together, but it was drawn")
+
+
+## Com o risco em V, a lâmina cortava a reta entre as pontas, onde nada foi desenhado, e deixava o
+## bico do V inteiro.
+func test_a_bent_stroke_cuts_along_its_bend_and_not_across_its_chord() -> void:
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var cleave: CleaveSpell
+	var camera: Camera3D
+	var cuts: Array[Impact] = []
+	var start: Vector2 = Vector2(-0.3, -0.3)
+	var corner: Vector2 = Vector2(0.0, -0.1)
+	var on_the_arm: Vector3
+	var on_the_chord: Vector3
+
+	_stage.add_child(player)
+	cleave = player.get_node("CleaveSpell")
+	camera = player.find_children("*", "Camera3D", true, false)[0]
+	cleave.cut.connect(cuts.append)
+	await wait_physics_frames(10)
+	cleave.begin_charge()
+	cleave.draw_stroke(start * get_viewport().get_visible_rect().size.y)
+	_draw_line(cleave, start, corner)
+	_draw_line(cleave, corner, Vector2(0.3, -0.3))
+	cleave.charge_seconds = CleaveSpell.FULL_CHARGE_SECONDS
+	cleave.release()
+	on_the_arm = _seen_at(camera, corner.lerp(start, 0.25), 20.0)
+	on_the_chord = _seen_at(camera, Vector2(0.0, -0.3), 20.0)
+	await wait_seconds(CleaveSpell.SWEEP_SECONDS + 3.0)
+
+	assert_eq(cleave.sights.size(), 2, "one blade per arm of the V")
+	assert_gt(_most_energy(cuts, on_the_arm), 0.0, "what is under the drawn arm is cut")
+	assert_eq(_most_energy(cuts, on_the_chord), 0.0, "the straight line between the ends is not")
 
 
 func test_the_music_chokes_while_drawing_and_comes_back_after_the_blow() -> void:
@@ -271,6 +328,42 @@ func _stroke(from: Vector2, to: Vector2) -> CleaveStroke:
 		stroke.extend((to - from) / 20.0, SCREEN_HEIGHT)
 
 	return stroke
+
+
+func _stroke_through(corners: Array[Vector2]) -> CleaveStroke:
+	var stroke: CleaveStroke = CleaveStroke.new()
+
+	stroke.extend(corners[0], SCREEN_HEIGHT)
+
+	for index in corners.size() - 1:
+		_extend_in_steps(stroke, corners[index + 1] - corners[index], SCREEN_HEIGHT)
+
+	return stroke
+
+
+func _extend_in_steps(stroke: CleaveStroke, move: Vector2, screen_height: float) -> void:
+	for _step in 30:
+		stroke.extend(move / 30.0, screen_height)
+
+
+## O mouse risca de from a to (alturas de tela a partir do meio).
+func _draw_line(spell: CleaveSpell, from: Vector2, to: Vector2) -> void:
+	var screen_height: float = get_viewport().get_visible_rect().size.y
+
+	for _step in 30:
+		spell.draw_stroke((to - from) / 30.0 * screen_height)
+
+
+## O ponto do mundo a distance metros da câmera, embaixo de spot na tela.
+func _seen_at(camera: Camera3D, spot: Vector2, distance: float) -> Vector3:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var ray: Vector3 = camera.project_ray_normal(screen / 2.0 + spot * screen.y)
+
+	return camera.global_position + ray * distance
+
+
+func _most_energy(impacts: Array[Impact], point: Vector3) -> float:
+	return impacts.map(func(impact: Impact) -> float: return impact.energy_at(point)).max()
 
 
 func _draw_on(spell: CleaveSpell) -> void:

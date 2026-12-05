@@ -151,6 +151,11 @@ func is_water_at(x: float, z: float) -> bool:
 	return view != null and view.chunk.is_wet_at(x, z)
 
 
+## Nível da água (rio ou lago) sobre o ponto; WildsRivers.NO_WATER sem ela (ou sem terreno).
+func water_level_at(x: float, z: float) -> float:
+	return terrain.water_level_at(x, z) if terrain else WildsRivers.NO_WATER
+
+
 ## Dados do pedaço carregado que contém o ponto; null onde ainda não há pedaço.
 func chunk_at(x: float, z: float) -> WildsChunk:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))

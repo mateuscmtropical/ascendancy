@@ -2,11 +2,11 @@ class_name CleaveDrawing
 extends CanvasLayer
 ## O corte sendo desenhado na tela: enquanto o CleaveSpell carrega, o mundo fecha em volta (bordas
 ## borradas, escuras e sem cor: art/shaders/cleave_focus.gdshader), uma faísca segue o mouse e o
-## risco fica aceso no ar. Ao soltar, o risco estica numa reta que atravessa a tela até a lâmina
-## sair; daí o quadro de impacto (CleaveFrame, na camada de cima) toma conta. Só desenha: quem mede
-## o risco é o CleaveStroke. O aperto só começa com FOCUS_FROM_SECONDS de carga, para o toque rápido
-## não piscar. Corre no tempo dos quadros sem a escala do Engine.time_scale; parado, nada é
-## desenhado.
+## risco fica aceso no ar. Ao soltar, o risco fica como foi desenhado (é a forma do corte) até a
+## lâmina sair; daí o quadro de impacto (CleaveFrame, na camada de cima) toma conta. Só desenha:
+## quem mede o risco é o CleaveStroke. O aperto só começa com FOCUS_FROM_SECONDS de carga, para o
+## toque rápido não piscar. Corre no tempo dos quadros sem a escala do Engine.time_scale; parado,
+## nada é desenhado.
 
 const FOCUS_SHADER: Shader = preload("res://art/shaders/cleave_focus.gdshader")
 const SPARK_SHADER: Shader = preload("res://art/shaders/cleave_spark.gdshader")
@@ -23,8 +23,6 @@ const CORE_WIDTH: float = 0.0085
 const SPARK_SIZE: float = 0.22
 const GLOW_COLOR: Color = Color(0.28, 0.6, 1.0, 0.9)
 const CORE_COLOR: Color = Color(0.95, 0.99, 1.0)
-## Quantas vezes o risco cresce enquanto vira a reta da lâmina.
-const STRETCH: float = 4.0
 const MIN_TIME_SCALE: float = 0.001
 
 @export var cleave_spell: CleaveSpell
@@ -36,7 +34,6 @@ var _spark: ColorRect = ColorRect.new()
 var _focus_amount: float = 0.0
 var _stroke_light: float = 0.0
 var _is_sweeping: bool = false
-var _sweep_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -60,7 +57,6 @@ func _process(delta: float) -> void:
 	var is_closing: bool = is_held and cleave_spell.charge_seconds >= FOCUS_FROM_SECONDS
 	var focus_seconds: float = FOCUS_SECONDS if is_closing else OPEN_SECONDS
 
-	_sweep_seconds += real_delta
 	_focus_amount = move_toward(_focus_amount, float(is_closing), real_delta / focus_seconds)
 
 	if not is_held:
@@ -79,28 +75,6 @@ func focus_amount() -> float:
 
 func is_stroke_shown() -> bool:
 	return _core.visible
-
-
-## O risco a caminho da reta da lâmina: cada ponto vai para o lugar dele numa linha que passa pelo
-## meio do risco, STRETCH vezes mais comprida.
-static func straightened(points: PackedVector2Array, share: float) -> PackedVector2Array:
-	var last: int = points.size() - 1
-	var moved: PackedVector2Array = PackedVector2Array()
-	var middle: Vector2
-	var half: Vector2
-
-	if last < 1:
-		return points
-
-	middle = (points[0] + points[last]) / 2.0
-	half = (points[last] - points[0]) / 2.0 * lerpf(1.0, STRETCH, share)
-
-	for index in points.size():
-		var target: Vector2 = middle + half * lerpf(-1.0, 1.0, float(index) / last)
-
-		moved.append(points[index].lerp(target, share))
-
-	return moved
 
 
 func _add_rect(rect: ColorRect, shader: Shader) -> void:
@@ -165,11 +139,7 @@ func _draw_focus() -> void:
 func _draw_stroke() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var to_screen: Transform2D = Transform2D(0.0, Vector2.ONE * screen.y, 0.0, screen / 2.0)
-	var share: float = clampf(_sweep_seconds / CleaveSpell.SWEEP_SECONDS, 0.0, 1.0)
 	var points: PackedVector2Array = cleave_spell.stroke.points
-
-	if not cleave_spell.is_charging:
-		points = straightened(points, share * share)
 
 	_glow.visible = cleave_spell.stroke.is_drawn() and _stroke_light > 0.0
 	_core.visible = _glow.visible
@@ -198,7 +168,6 @@ func _on_charge_started() -> void:
 
 func _on_released(_energy: float) -> void:
 	_is_sweeping = true
-	_sweep_seconds = 0.0
 
 
 func _on_slashed(_blade: Impact) -> void:

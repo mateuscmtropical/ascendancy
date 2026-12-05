@@ -95,16 +95,125 @@ func test_a_level_cut_over_flat_ground_leaves_it_alone() -> void:
 	assert_false(ground.is_damaged())
 
 
-func test_a_cut_aimed_down_into_flat_ground_leaves_it_alone() -> void:
+## Um risco puxado para o chão à frente não fazia nada: só a encosta que sobe acima de onde o corte
+## sai era talhada. Agora o chão abre uma vala onde o plano da lâmina o atravessa, e só lá (nada de
+## rampa cavada até o fim da lâmina).
+func test_a_cut_aimed_down_into_flat_ground_opens_a_slit_where_it_crosses() -> void:
 	var ground: WildsScarGround = _ground(null)
-	var blade: Impact = Impact.new(
-		Vector3(0.0, BLADE_HEIGHT, -20.0), Vector3(0.0, -0.3, 1.0), 0.7, 3000.0, BLADE_LENGTH
-	)
+	var blade: Impact = _downward_blade()
+	var crossing: Vector3 = blade.origin + blade.direction * (blade.origin.y / -blade.direction.y)
+	var near: Vector3 = blade.origin + blade.direction * 2.0
+	var far: Vector3 = blade.origin + blade.direction * BLADE_LENGTH * 0.9
 
-	blade.half_width = HALF_WIDTH
 	ground.cut_trench(blade, blade)
 
-	assert_false(ground.is_damaged(), "só a encosta que sobe acima de onde o corte sai é talhada")
+	assert_true(ground.is_damaged(), "the ground under the drawn line is cut")
+	assert_lt(ground.height_at(crossing), -CutTrench.CENTER_DEPTH * 0.6, "a deep slit on the line")
+	assert_almost_eq(ground.height_at(crossing + Vector3.RIGHT * (HALF_WIDTH + 1.0)), 0.0, 0.001)
+	assert_almost_eq(ground.height_at(Vector3(near.x, 0.0, near.z)), 0.0, 0.001, "short of it")
+	assert_almost_eq(ground.height_at(Vector3(far.x, 0.0, far.z)), 0.0, 0.001, "no pit beyond it")
+
+
+## Perto de um rio a fita de água corre debaixo da margem, abaixo do chão: o talho que descia
+## abaixo dela mostrava um pedaço de água de beiradas retas no fundo do buraco.
+func test_a_slit_by_a_river_stops_above_the_water() -> void:
+	var ground: WildsScarGround = _ground(null)
+	var blade: Impact = _downward_blade()
+	var crossing: Vector3 = blade.origin + blade.direction * (blade.origin.y / -blade.direction.y)
+	var water: float = -0.6
+
+	ground.water_level = func(_x: float, _z: float) -> float: return water
+	ground.cut_trench(blade, blade)
+
+	assert_lt(ground.height_at(crossing), 0.0, "the slit still opens")
+	assert_gte(
+		ground.height_at(crossing), water + WildsScarGround.WATER_CLEARANCE - 0.001, "not below"
+	)
+
+
+## Riscado para baixo num morro, o corte levava tudo o que ficava acima do plano da lâmina até o fim
+## dela: um cânion de paredes a pino, dezenas de metros mais fundo que a vala.
+func test_a_cut_aimed_down_into_a_slope_opens_a_slit_and_not_a_canyon() -> void:
+	var ground: WildsScarGround = _ground(_slope())
+	var blade: Impact = _downward_blade()
+	var spots: Array[Vector3] = []
+	var before: Array[float] = []
+	var deepest: float = 0.0
+
+	blade.origin.y += 6.0
+
+	for index in 30:
+		spots.append(blade.origin + blade.direction * index)
+		before.append(ground.height_at(spots[index]))
+
+	ground.cut_trench(blade, blade)
+
+	for index in spots.size():
+		deepest = maxf(deepest, before[index] - ground.height_at(spots[index]))
+
+	assert_true(ground.is_damaged(), "the slope is cut where the blade crosses it")
+	assert_lt(deepest, CutTrench.CENTER_DEPTH + 0.05, "no deeper than the slit")
+
+
+## Num zigue-zague riscado no morro, o trecho um pouco mais inclinado que os outros abria só a vala
+## enquanto os vizinhos talhavam a encosta: o talho saía com um buraco no meio da forma.
+func test_a_zigzag_on_a_slope_carves_every_part_alike() -> void:
+	var ground: WildsScarGround = _ground(_slope())
+	var level: Impact = _level_blade()
+	var pitched: Impact = _blade_toward(Vector3(0.0, -0.14, 1.0), BLADE_HEIGHT)
+	var segment: Impact = _blade_toward(Vector3(0.0, -0.14, 1.0), BLADE_HEIGHT)
+	var spots: Array[Vector3] = []
+	var before: Array[float] = []
+	var deepest: float = 0.0
+
+	segment.whole = pitched
+	segment.parts = [level, level, pitched, level, level]
+
+	for index in 30:
+		spots.append(pitched.origin + pitched.direction * index)
+		before.append(ground.height_at(spots[index]))
+
+	ground.cut_trench(segment, pitched)
+
+	for index in spots.size():
+		deepest = maxf(deepest, before[index] - ground.height_at(spots[index]))
+
+	assert_gt(deepest, CutTrench.CENTER_DEPTH + 1.0, "the slope above the edge goes, as beside it")
+
+
+## A planta acima de uma lâmina que desce para o morro ia embora "com a terra", mas a terra ali
+## fica (só a vala abre): a lâmina parte o tronco.
+func test_a_plant_above_a_downward_cut_is_sliced_not_dug_out() -> void:
+	var hit: WildsFloraHit = WildsFloraHit.of_spell(_downward_blade(), null)
+	var on_slope: Vector3 = Vector3(1.0, BLADE_HEIGHT + 3.0, -10.0)
+
+	assert_false(hit.undermines(on_slope), "the ground under it stays")
+	assert_true(hit.slices(on_slope))
+
+
+## Lâmina quase deitada cruza o chão de raspão: a grossura dela virava uma vala de dezenas de metros
+## em volta da linha riscada.
+func test_a_grazing_cut_opens_a_narrow_slit() -> void:
+	var ground: WildsScarGround = _ground(null)
+	var blade: Impact = _blade_toward(Vector3(0.0, -0.05, 1.0), 1.0)
+	var crossing: Vector3 = blade.origin + blade.direction * (blade.origin.y / -blade.direction.y)
+	var aside: Vector3 = crossing + Vector3.BACK * (CutTrench.SLIT_REACH + 2.0)
+
+	ground.cut_trench(blade, blade)
+
+	assert_lt(ground.height_at(crossing), -CutTrench.CENTER_DEPTH * 0.6, "a deep slit on the line")
+	assert_almost_eq(ground.height_at(Vector3(aside.x, 0.0, aside.z)), 0.0, 0.001, "narrow")
+
+
+func test_a_blade_that_dips_into_level_ground_bites_it() -> void:
+	var flat: Callable = func(_point: Vector3) -> float: return 0.0
+	var tilted: Impact = _level_blade()
+
+	tilted.origin.y = 1.0
+	tilted.roll = deg_to_rad(30.0)
+
+	assert_true(CutTrench.bites(_downward_blade(), flat), "aimed down into it")
+	assert_true(CutTrench.bites(tilted, flat), "only its low side reaches it")
 
 
 func test_the_trench_closes_when_the_world_is_restored() -> void:
@@ -191,9 +300,30 @@ func _steepest(streamer: WildsStreamer, spot: Vector3, sign: float) -> Vector3:
 	return best
 
 
+## Lâmina que sai a BLADE_HEIGHT do chão reto e desce para ele, como o risco puxado para o chão.
+func _downward_blade() -> Impact:
+	var blade: Impact = Impact.new(
+		Vector3(0.0, BLADE_HEIGHT, -20.0), Vector3(0.0, -0.3, 1.0), 0.7, 3000.0, BLADE_LENGTH
+	)
+
+	blade.half_width = HALF_WIDTH
+
+	return blade
+
+
 func _level_blade() -> Impact:
 	var blade: Impact = Impact.new(
 		Vector3(0.0, BLADE_HEIGHT, -23.0), Vector3.BACK, 0.7, 3000.0, BLADE_LENGTH
+	)
+
+	blade.half_width = HALF_WIDTH
+
+	return blade
+
+
+func _blade_toward(direction: Vector3, height: float) -> Impact:
+	var blade: Impact = Impact.new(
+		Vector3(0.0, height, -23.0), direction, 0.7, 3000.0, BLADE_LENGTH
 	)
 
 	blade.half_width = HALF_WIDTH
