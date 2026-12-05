@@ -1,0 +1,159 @@
+class_name ScorchTrail
+extends Decal
+## Um trecho do rastro preto que a bola de fogo deixa na grama por onde passa baixo (FireballTrail):
+## faixa de carvão comprida, de beira roída, deitada no chão ao longo do voo, com brasas que nascem
+## acesas e esfriam. Os trechos se sobrepõem um pouco e somem nas pontas, para o rastro sair
+## contínuo. Some sozinho depois de LINGER_SECONDS ou no restore. Só cosmético; as texturas são
+## feitas uma vez e compartilhadas, no máximo MAX_PIECES trechos na cena (o mais velho sai).
+
+const GROUP: StringName = &"scorch_trail"
+const MAX_PIECES: int = 96
+## Fundura da projeção: pega o chão e o relevo dele sem atravessar para o outro lado do morro.
+const DEPTH: float = 1.6
+## Brasa logo que a bola passa, quanto demora a esfriar, quanto o rastro fica e o apagar.
+const GLOW_ENERGY: float = 2.4
+const GLOW_SECONDS: float = 3.5
+const LINGER_SECONDS: float = 60.0
+const FADE_SECONDS: float = 6.0
+## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
+const TEXTURE_SIZE: Vector2i = Vector2i(64, 128)
+## Parte das pontas de cada trecho que some aos poucos (emenda com o vizinho).
+const END_FADE: float = 0.22
+
+static var _albedo_texture: ImageTexture
+static var _emission_texture: ImageTexture
+
+
+func _init() -> void:
+	normal_fade = 0.3
+	upper_fade = 0.3
+	lower_fade = 0.3
+	distance_fade_enabled = true
+	distance_fade_begin = 80.0
+	distance_fade_length = 25.0
+	cull_mask = 1
+	_build_textures()
+	texture_albedo = _albedo_texture
+	texture_emission = _emission_texture
+	emission_energy = 0.0
+	add_to_group(GROUP)
+	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
+## Base do trecho: Y ao longo da normal do chão (o decal projeta em -Y) e Z ao longo do voo.
+static func basis_along(normal: Vector3, along: Vector3) -> Basis:
+	var up: Vector3 = normal.normalized()
+	var forward: Vector3 = (along - up * along.dot(up)).normalized()
+
+	if forward.is_zero_approx():
+		forward = ScorchMark.basis_for(up, 0.0).z
+
+	return Basis(up.cross(forward).normalized(), up, forward)
+
+
+## Lado do trecho de from a to com essa largura: um pouco mais comprido para emendar no vizinho.
+static func size_for(length: float, width: float) -> Vector3:
+	return Vector3(width, DEPTH, length * (1.0 + END_FADE))
+
+
+## Brilho da brasa age_seconds depois de a bola passar.
+static func glow_for(age_seconds: float) -> float:
+	var left: float = 1.0 - clampf(age_seconds / GLOW_SECONDS, 0.0, 1.0)
+
+	return GLOW_ENERGY * left * left
+
+
+## Trecho novo filho de parent entre os pontos do chão from e to (normal do chão), com a largura e
+## a força (0 a 1, quão escuro) dadas; tira o mais velho se já houver MAX_PIECES.
+static func place(
+	parent: Node, from: Vector3, to: Vector3, normal: Vector3, width: float, strength: float
+) -> ScorchTrail:
+	var pieces: Array[Node] = parent.get_tree().get_nodes_in_group(GROUP)
+	var piece: ScorchTrail = ScorchTrail.new()
+	var basis: Basis = basis_along(normal, to - from)
+
+	if pieces.size() >= MAX_PIECES:
+		pieces[0].remove_from_group(GROUP)
+		pieces[0].queue_free()
+
+	# Metade das vezes de ponta-cabeça: a mesma textura não se repete igual trecho após trecho.
+	if randf() < 0.5:
+		basis = basis.rotated(basis.y, PI)
+
+	parent.add_child(piece)
+	piece.global_transform = Transform3D(basis, (from + to) * 0.5)
+	piece.size = size_for(from.distance_to(to), width)
+	piece.albedo_mix = clampf(strength, 0.0, 1.0)
+	piece.burn()
+
+	return piece
+
+
+## Acende a brasa e agenda o esfriar, o apagar e a saída.
+func burn() -> void:
+	var tween: Tween = create_tween()
+
+	emission_energy = GLOW_ENERGY
+	tween.tween_method(_cool, 0.0, GLOW_SECONDS, GLOW_SECONDS)
+	tween.tween_interval(LINGER_SECONDS - GLOW_SECONDS)
+	tween.tween_property(self, "modulate:a", 0.0, FADE_SECONDS)
+	tween.tween_callback(queue_free)
+
+
+func restore() -> void:
+	queue_free()
+
+
+func _cool(age_seconds: float) -> void:
+	emission_energy = glow_for(age_seconds)
+
+
+## Carvão numa faixa: mais escuro no meio, beira roída por ruído, pontas que somem; brasa
+## salpicada no meio da faixa.
+static func _build_textures() -> void:
+	var albedo: Image
+	var emission: Image
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	var pixel_count: int = TEXTURE_SIZE.x * TEXTURE_SIZE.y
+
+	if _albedo_texture != null:
+		return
+
+	albedo = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
+	emission = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
+	noise.seed = 11
+	noise.frequency = 0.08
+	noise.fractal_octaves = 3
+
+	for pixel_index in pixel_count:
+		@warning_ignore("integer_division")
+		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE.x, pixel_index / TEXTURE_SIZE.x)
+		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
+		var across: float = absf((pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
+		var reach: float = across + (grain - 0.5) * 0.45
+		var cover: float = (1.0 - smoothstep(0.5, 0.92, reach)) * _end_cover(pixel.y)
+		var ember: float = smoothstep(0.64, 0.84, grain) * (1.0 - smoothstep(0.1, 0.5, reach))
+
+		albedo.set_pixelv(pixel, _char_color(reach, cover))
+		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
+
+	_albedo_texture = ImageTexture.create_from_image(albedo)
+	_emission_texture = ImageTexture.create_from_image(emission)
+
+
+## Cobertura ao longo do trecho: inteira no meio, sumindo nas duas pontas.
+static func _end_cover(row: int) -> float:
+	var along: float = (row + 0.5) / TEXTURE_SIZE.y
+	var edge: float = minf(along, 1.0 - along)
+
+	return smoothstep(0.0, END_FADE * 0.5, edge)
+
+
+static func _char_color(reach: float, cover: float) -> Color:
+	var color: Color = ScorchMark.CHAR_COLOR.lerp(
+		ScorchMark.SOOT_COLOR, smoothstep(0.15, 0.8, reach)
+	)
+
+	color.a = cover * 0.9
+
+	return color

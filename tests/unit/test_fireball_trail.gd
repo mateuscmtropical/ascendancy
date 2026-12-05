@@ -1,0 +1,125 @@
+extends GutTest
+## Rastro preto da bola de fogo (FireballTrail, ScorchTrail): pedido do dono, "se estiver no terreno
+## de grama ou que queima, fazer o rastro preto do queimado conforme ela vai passando".
+
+const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
+const FLOOR_LENGTH: float = 80.0
+const FLIGHT_SECONDS: float = 0.5
+const LOW_HEIGHT: float = 1.0
+const FULL_RADIUS: float = Fireball.MAX_BALL_RADIUS
+
+var _stage: Node3D
+
+
+func before_each() -> void:
+	_stage = Node3D.new()
+	add_child_autofree(_stage)
+
+
+func after_each() -> void:
+	for piece in get_tree().get_nodes_in_group(ScorchTrail.GROUP):
+		piece.remove_from_group(ScorchTrail.GROUP)
+		piece.free()
+
+
+func test_a_big_ball_burns_closer_ground_wider_and_a_spark_at_hand_height_not_at_all() -> void:
+	var low: float = FireballTrail.width_for(FULL_RADIUS, 0.3)
+	var high: float = FireballTrail.width_for(FULL_RADIUS, 1.8)
+	var spark: float = Fireball.ball_radius_for(0.0)
+
+	assert_gt(low, high, "closer to the grass, wider")
+	assert_gt(high, 0.0, "a full ball at chest height still scorches")
+	assert_eq(FireballTrail.width_for(spark, 1.3), 0.0, "a spark at hand height leaves nothing")
+	assert_eq(FireballTrail.width_for(FULL_RADIUS, 5.0), 0.0, "too high")
+
+
+func test_only_grass_burns() -> void:
+	var grass: StaticBody3D = autofree(StaticBody3D.new())
+	var stone: StaticBody3D = autofree(StaticBody3D.new())
+
+	grass.set_meta(GroundSurface.META_NAME, GroundSurface.Kind.GRASS)
+
+	assert_true(FireballTrail.burns(grass))
+	assert_false(FireballTrail.burns(stone), "no meta = stone")
+
+
+func test_a_low_full_ball_leaves_a_continuous_black_trail_on_grass() -> void:
+	var pieces: Array[Node]
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	_throw(FireballSpell.MAX_ENERGY)
+	await wait_seconds(FLIGHT_SECONDS)
+	pieces = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
+
+	assert_gt(pieces.size(), 4, "one piece every few meters of flight")
+
+	pieces.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.z < b.position.z)
+
+	for index in pieces.size():
+		var trail: ScorchTrail = pieces[index]
+
+		assert_almost_eq(trail.global_position.y, 0.0, 0.01, "lies on the ground")
+		assert_gt(
+			absf(trail.global_basis.z.normalized().dot(Vector3.BACK)), 0.99, "along the flight"
+		)
+
+		if index > 0:
+			var before: ScorchTrail = pieces[index - 1]
+			var gap: float = trail.position.z - before.position.z
+
+			assert_lt(gap, (trail.size.z + before.size.z) * 0.5, "no hole between pieces")
+
+
+func test_stone_ground_leaves_nothing() -> void:
+	_add_floor(GroundSurface.Kind.STONE)
+	_throw(FireballSpell.MAX_ENERGY)
+	await wait_seconds(FLIGHT_SECONDS)
+
+	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "stone does not burn")
+
+
+func test_restore_clears_the_trail() -> void:
+	var ball: Fireball
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	ball = _throw(FireballSpell.MAX_ENERGY)
+	await wait_seconds(FLIGHT_SECONDS)
+	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0)
+	# A bola ainda voando deixaria trecho novo depois do restore.
+	ball.free()
+	get_tree().call_group(Destruction.RESTORABLE_GROUP, &"restore")
+	await wait_process_frames(2)
+
+	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0)
+
+
+func test_the_pieces_are_capped() -> void:
+	for index in ScorchTrail.MAX_PIECES + 5:
+		var from: Vector3 = Vector3(0.0, 0.0, index * 2.0)
+
+		ScorchTrail.place(_stage, from, from + Vector3.BACK * 2.0, Vector3.UP, 1.0, 1.0)
+
+	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), ScorchTrail.MAX_PIECES)
+
+
+func _throw(energy: float) -> Fireball:
+	var ball: Fireball = BALL_SCENE.instantiate()
+
+	_stage.add_child(ball)
+	ball.global_position = Vector3.UP * LOW_HEIGHT
+	ball.launch(Vector3.BACK, energy, null)
+
+	return ball
+
+
+func _add_floor(kind: GroundSurface.Kind) -> void:
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = Vector3(20.0, 1.0, FLOOR_LENGTH)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position = Vector3(0.0, -0.5, FLOOR_LENGTH * 0.5 - 5.0)
+	floor_body.set_meta(GroundSurface.META_NAME, kind)
+	_stage.add_child(floor_body)
