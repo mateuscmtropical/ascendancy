@@ -3,6 +3,8 @@ extends GutTest
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 const WALL_DISTANCE: float = 10.0
+## Parede tão perto que a bola bate antes de o rugido terminar de subir.
+const NEAR_WALL_DISTANCE: float = 3.0
 const HAND_HEIGHT: float = 1.5
 const FLIGHT_WAIT_SECONDS: float = 0.6
 const THROW_WAIT_SECONDS: float = FireballSpell.THROW_SECONDS + FLIGHT_WAIT_SECONDS
@@ -175,6 +177,27 @@ func test_the_roar_flies_with_the_ball_and_dies_at_the_burst() -> void:
 
 	assert_true(is_instance_valid(ball), "the ball lingers after the burst (embers, smoke)")
 	assert_true(roar != null and not roar.playing, "the burst silences the roar")
+
+
+## Bola que bate logo na saída estoura com o rugido ainda subindo: a rampa não volta a subir o
+## volume depois do sumiço (dois tweens no mesmo volume).
+func test_a_burst_during_the_roar_rise_stays_silent() -> void:
+	var spell: FireballSpell = _spell()
+	var ball: Fireball
+	var roar: AudioStreamPlayer3D
+
+	_add_wall(Vector3(0, 0, NEAR_WALL_DISTANCE))
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	ball = spell._held_ball
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(FireballSpell.THROW_SECONDS + FireballSpell.FLIGHT_RISE_SECONDS + 0.2)
+	roar = _roar_of(ball)
+
+	assert_not_null(roar)
+	assert_true(roar != null and not roar.playing, "silenced by the burst")
+	assert_true(roar != null and roar.volume_db <= FireballSpell.SILENT_DB + 1.0, "and stays down")
 
 
 ## A carga não corta seco ao soltar: o crepitar ainda toca no empurrão das palmas e some depois.

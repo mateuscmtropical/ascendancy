@@ -126,6 +126,7 @@ func begin_charge() -> void:
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
+
 	if _charge_fade != null:
 		_charge_fade.kill()
 
@@ -227,6 +228,9 @@ func _throw(energy: float) -> void:
 func _roar_along(ball: Fireball, energy: float) -> void:
 	var roar: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	var loudness: float = Destruction.loudness_of(energy)
+	var flight_db: float = lerpf(FLIGHT_QUIET_DB, FLIGHT_LOUD_DB, loudness)
+	var start_seconds: float = randf() * FLIGHT_SOUND.get_length()
+	var rise: Tween
 
 	roar.stream = FLIGHT_SOUND
 	roar.bus = Destruction.SOUND_BUS
@@ -234,12 +238,15 @@ func _roar_along(ball: Fireball, energy: float) -> void:
 	roar.pitch_scale = lerpf(Destruction.QUIET_PITCH, Destruction.LOUD_PITCH, loudness)
 	roar.unit_size = FLIGHT_UNIT_SIZE
 	ball.add_child(roar)
-	roar.play(randf() * FLIGHT_SOUND.get_length())
-	roar.create_tween().tween_property(
-		roar, ^"volume_db", lerpf(FLIGHT_QUIET_DB, FLIGHT_LOUD_DB, loudness), FLIGHT_RISE_SECONDS
-	)
+	roar.play(start_seconds)
+	rise = roar.create_tween()
+	rise.tween_property(roar, ^"volume_db", flight_db, FLIGHT_RISE_SECONDS)
+	# Estouro ainda na rampa: a rampa sai antes do sumiço, nunca os dois no mesmo volume.
 	ball.exploded.connect(
-		func(_impact: Impact) -> void: _fade_out(roar, FLIGHT_FADE_SECONDS), CONNECT_ONE_SHOT
+		func(_impact: Impact) -> void:
+			rise.kill()
+			_fade_out(roar, FLIGHT_FADE_SECONDS),
+		CONNECT_ONE_SHOT
 	)
 
 
