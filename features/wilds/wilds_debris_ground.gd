@@ -34,7 +34,12 @@ func _physics_process(delta: float) -> void:
 func refresh() -> void:
 	var held: Dictionary[Vector2i, bool] = {}
 
-	for piece in Destruction.loose_pieces():
+	var pieces: Array[BreakablePiece] = Destruction.loose_pieces()
+
+	# De trás para a frente: fade_out tira a peça da lista na hora, e a seguinte era pulada.
+	for index in range(pieces.size() - 1, -1, -1):
+		var piece: BreakablePiece = pieces[index]
+
 		if has_fallen(piece):
 			Destruction.fade_out(piece)
 			continue
