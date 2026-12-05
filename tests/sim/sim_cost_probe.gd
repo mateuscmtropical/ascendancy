@@ -88,8 +88,10 @@ func _switch_to(kind_name: String) -> void:
 	if kind_name.is_empty():
 		return
 
-	for node: Node in _groups[kind_name]:
-		if not is_instance_valid(node):
+	for entry in _groups[kind_name]:
+		var node: Node = entry if is_instance_valid(entry) else null
+
+		if node == null:
 			continue
 
 		_saved.append([node, node.is_processing(), node.is_physics_processing()])
