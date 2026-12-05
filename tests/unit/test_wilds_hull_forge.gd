@@ -66,6 +66,33 @@ func test_a_built_hull_has_the_points_of_one_made_on_the_spot() -> void:
 		assert_eq(_hulls._hull_by_points[thrown.hull_points].points, made.points)
 
 
+## As mesmas peças, dos mesmos lugares, para os mesmos lados: com os cascos da carga ou feitos na
+## hora, o estouro solta tudo igual.
+func test_the_blast_flies_the_same_with_built_hulls_and_without() -> void:
+	var blast: Impact = _blast()
+	var built: Array
+	var plain: Array
+	var taken: int
+
+	_breakables.foresee_world_impact(blast, _spell)
+	await _wait_for_the_forge()
+	_breakables.take_world_impact(blast, _spell)
+	_breakables.flush_jobs()
+	built = _flights()
+	taken = _hulls.taken_count
+	assert_gt(taken, 10)
+
+	Destruction.restore_world(get_tree())
+	await wait_process_frames(2)
+	_breakables.take_world_impact(blast, _spell)
+	_breakables.flush_jobs()
+	plain = _flights()
+
+	assert_eq(_hulls.taken_count, taken, "a segunda vez não tinha casco pronto")
+	assert_gt(plain.size(), 10)
+	assert_eq(built, plain)
+
+
 ## Os cascos entram aos poucos (no máximo HULLS_PER_FRAME por quadro), não todos num quadro só.
 func test_the_charge_builds_a_few_hulls_per_frame() -> void:
 	_breakables.foresee_world_impact(_blast(), _spell)
@@ -149,6 +176,30 @@ func _wait_for_the_forge() -> void:
 
 	while not _hulls.is_idle():
 		await wait_process_frames(1)
+
+
+## Como cada peça solta sai, numa ordem que não depende de qual corpo em branco a vestiu.
+func _flights() -> Array:
+	var flights: Array = _loose_pieces().map(_flight_of).map(var_to_str)
+
+	flights.sort()
+
+	return flights
+
+
+func _flight_of(piece: BreakablePiece) -> Array:
+	return [
+		piece.global_transform,
+		piece.linear_velocity,
+		piece.angular_velocity,
+		piece.mass,
+		piece.local_bounds(),
+		_view(piece).mesh.get_instance_id(),
+		_view(piece).scale,
+		(_shape(piece) as ConvexPolygonShape3D).points,
+		piece.collision_layer,
+		piece.collision_mask,
+	]
 
 
 func _distinct_hulls(sweep: WildsFloraSweep) -> int:
