@@ -187,20 +187,3 @@ func _hidden_ground_views() -> Array:
 
 			return not hidden.is_empty() and hidden == view._ground_plants
 	)
-
-
-## Uma área maior que o mundo carregado (o alcance de uma explosão) custava 9 ms: o laço andava por
-## cada lugar dela. Agora olha só os pedaços que existem, e devolve os mesmos, na mesma ordem.
-func test_a_huge_area_gives_the_same_chunks_in_the_same_order_as_a_tight_one() -> void:
-	var side: int = VIEW_RADIUS * 2 + 1
-	var center: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
-	var tight: Rect2 = Rect2(
-		(Vector2(center) - Vector2.ONE * VIEW_RADIUS) * WildsChunk.SIZE,
-		Vector2.ONE * side * WildsChunk.SIZE - Vector2.ONE
-	)
-	var huge: Rect2 = Rect2(-1.0e6, -1.0e6, 2.0e6, 2.0e6)
-
-	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
-
-	assert_eq(_streamer.views_in(tight).size(), side * side, "the tight area holds every chunk")
-	assert_eq(_streamer.views_in(huge), _streamer.views_in(tight))

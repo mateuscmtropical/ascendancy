@@ -155,57 +155,21 @@ func chunk_at(x: float, z: float) -> WildsChunk:
 	return view.chunk if view else null
 
 
-## Pedaços carregados que encostam em area (x, z do mundo), linha por linha. Uma área maior que o
-## mundo carregado (o alcance de uma explosão) olha os pedaços que existem, não cada lugar dela:
-## eram 9 ms por chamada, duas por golpe previsto.
+## Pedaços carregados que encostam em area (x, z do mundo).
 func views_in(area: Rect2) -> Array[WildsChunkView]:
 	var first: Vector2i = WildsChunk.coords_of(area.position.x, area.position.y)
 	var last: Vector2i = WildsChunk.coords_of(area.end.x, area.end.y)
 	var span: Vector2i = last - first + Vector2i.ONE
-	var wanted: Array[Vector2i] = []
 	var found: Array[WildsChunkView] = []
-
-	if span.x * span.y <= _views.size():
-		wanted = _scanned_coords(first, span)
-	else:
-		wanted = _loaded_coords_between(first, last)
-
-	for coords in wanted:
-		if _views.has(coords):
-			found.append(_views[coords])
-
-	return found
-
-
-func _scanned_coords(first: Vector2i, span: Vector2i) -> Array[Vector2i]:
-	var coords: Array[Vector2i] = []
 
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
-		coords.append(first + Vector2i(offset % span.x, offset / span.x))
+		var view: WildsChunkView = _views.get(first + Vector2i(offset % span.x, offset / span.x))
 
-	return coords
+		if view:
+			found.append(view)
 
-
-func _loaded_coords_between(first: Vector2i, last: Vector2i) -> Array[Vector2i]:
-	var coords: Array[Vector2i] = []
-
-	for loaded: Vector2i in _views:
-		if (
-			loaded.x >= first.x
-			and loaded.x <= last.x
-			and loaded.y >= first.y
-			and loaded.y <= last.y
-		):
-			coords.append(loaded)
-
-	coords.sort_custom(_is_before_in_rows)
-
-	return coords
-
-
-static func _is_before_in_rows(one: Vector2i, other: Vector2i) -> bool:
-	return one.y < other.y or (one.y == other.y and one.x < other.x)
+	return found
 
 
 ## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
