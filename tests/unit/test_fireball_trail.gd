@@ -127,6 +127,7 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	assert_true(core.visible)
 	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 1.0, "~5 heights wide")
 	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
+	assert_gt(core.get_instance_shader_parameter(&"spin"), 0.0, "owner: the ball of power spins")
 
 	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.2)
 

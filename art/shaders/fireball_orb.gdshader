@@ -23,6 +23,11 @@ instance uniform float opacity = 1.0;
 // amarelo, negativo esquenta para o laranja e o vermelho. A energia acompanha: com o brilho cheio
 // o vermelho estoura em branco-amarelo na tela (glow), e a bola cheia já é grande.
 instance uniform float heat_shift = 0.0;
+// Giro do estouro (voltas por segundo; 0 na bola na mão): o fogo roda em redemoinho, o miolo mais
+// depressa que a borda, com braços de espiral mais quentes (pedido do dono: a explosão rodando).
+instance uniform float spin = 0.0;
+uniform float spiral_arms = 3.0;
+uniform float spiral_twist = 1.6;
 
 varying float seed;
 
@@ -65,13 +70,18 @@ void vertex() {
 void fragment() {
 	vec2 point = (UV - 0.5) * 2.0;
 	float radius = length(point);
-	float around = atan(point.y, point.x) / TAU;
+	float turned = TIME * spin * (1.6 - radius);
+	float around = atan(point.y, point.x) / TAU + turned;
+	vec2 swirled = mat2(vec2(cos(turned * TAU), sin(turned * TAU)), vec2(-sin(turned * TAU), cos(turned * TAU))) * point;
+	float arms = 0.5 + 0.5 * sin((around * spiral_arms + radius * spiral_twist) * TAU);
+	float arm_share = min(spin * 3.0, 1.0);
 	vec2 outward_flow = vec2(around * 3.0 + seed, radius * 0.7 - TIME * flow_speed);
 	float tongues = texture(noise_texture, outward_flow).r;
-	float swirl = texture(noise_texture, point * 0.45 + vec2(seed, TIME * flow_speed * 0.4)).r;
+	float swirl = texture(noise_texture, swirled * 0.45 + vec2(seed, TIME * flow_speed * 0.4)).r;
 	float reach = radius + (tongues - 0.5) * raggedness;
 	float body = 1.0 - smoothstep(0.55, 0.95, reach);
-	float heat = clamp(1.0 - reach * 1.05 + (swirl - 0.5) * 0.35, 0.0, 1.0);
+	float heat = clamp(
+			1.0 - reach * 1.05 + (swirl - 0.5) * 0.35 + (arms - 0.5) * 0.45 * arm_share, 0.0, 1.0);
 	float ramp_point = mix(rim_heat, core_heat, banded(heat, fire_bands)) + heat_shift;
 	vec3 flame = texture(fire_ramp, vec2(clamp(ramp_point, 0.12, 1.0), 0.5)).rgb;
 

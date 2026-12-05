@@ -56,6 +56,9 @@ const CORE_PULSE_HZ: float = 2.5
 const CORE_PULSE_SHARE: float = 0.06
 const CORE_DISSIPATE_GROWTH: float = 1.3
 const SWIRL_DRIFT_SHARE: float = 1.4
+## Voltas por segundo do fogo da bola de poder rodando em redemoinho (pedido do dono, imagem de
+## explosão de anime girando).
+const CORE_SPIN: float = 0.45
 ## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
@@ -366,6 +369,7 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	_core_start_scale = _orb.scale
 	_core_end_scale = Vector3.ONE * radius * CORE_RADIUS_SHARE * ORB_QUAD_SHARE
 	_core.set_instance_shader_parameter(&"heat_shift", HEAT_SHIFT.y)
+	_core.set_instance_shader_parameter(&"spin", CORE_SPIN)
 	_burst_swirl.set_charge(1.0, _orb.scale.x / ORB_QUAD_SHARE, HEAT_SHIFT.y)
 	_burst_swirl.visible = true
 	_burst_swirl.set_process(true)
