@@ -1,6 +1,8 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+[gd_resource type="ShaderMaterial" load_steps=8 format=3]
 
-[ext_resource type="Shader" path="res://art/shaders/water.gdshader" id="1_shader"]
+[ext_resource type="Shader" path="res://art/shaders/river_water.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/water/water_foam.png" id="2_foam"]
+[ext_resource type="Texture2D" path="res://art/textures/water/water_caustics.png" id="3_caustics"]
 
 [sub_resource type="FastNoiseLite" id="noise_a"]
 frequency = 0.02
@@ -28,13 +30,9 @@ bump_strength = 4.0
 noise = SubResource("noise_b")
 
 [resource]
-render_priority = 1
+render_priority = -1
 shader = ExtResource("1_shader")
-shader_parameter/shallow_color = Color(0.36, 0.72, 0.74, 1)
-shader_parameter/deep_color = Color(0.08, 0.3, 0.46, 1)
-shader_parameter/depth_fade_distance = 1.4
-shader_parameter/surface_opacity = 0.96
-shader_parameter/ripple_scale = 0.22
-shader_parameter/ripple_strength = 0.4
 shader_parameter/ripple_normal_a = SubResource("ripples_a")
 shader_parameter/ripple_normal_b = SubResource("ripples_b")
+shader_parameter/foam_noise = ExtResource("2_foam")
+shader_parameter/caustic_pattern = ExtResource("3_caustics")
