@@ -8,7 +8,8 @@ extends MultiMeshInstance3D
 ## fim elas encolhem e afundam (sem furos: furo mostrava o céu claro atrás em manchas brancas).
 ## Esferas baixas de polígonos num MultiMesh só, opacas, com o shader
 ## art/shaders/smoke_ball.gdshader. play() mede tudo pelo raio da bola de fogo e
-## place_balls() põe cada uma no lugar a cada quadro (só BALLS transformações, sem alocar).
+## place_balls() põe cada uma no lugar a cada quadro: as BALLS linhas vão juntas para a placa, num
+## envio só (uma chamada por bola e por dado eram 30 por quadro enquanto a nuvem dura).
 ## Tamanhos e alcances em raios da bola de fogo; tempos em segundos depois do estouro, no ritmo 1.
 
 const BASE_BALLS: int = 9
@@ -43,6 +44,8 @@ const DISSOLVE_SECONDS: float = 6.0
 const BASE_DARKNESS: float = 0.6
 const COLUMN_DARKNESS: float = 1.0
 const COLUMN_HEAT_SHARE: float = 0.5
+## Números de uma bola no MultiMesh: a transformação (12) e o dado a mais (4).
+const ROW_FLOATS: int = WildsChunk.TRANSFORM_FLOATS + 4
 const LAYOUT_SEED: int = 20261201
 const SHADER: Shader = preload("res://art/shaders/smoke_ball.gdshader")
 const PATCH_NOISE: Texture2D = preload("res://art/vfx/flipbooks/tongue_noise.tres")
@@ -50,6 +53,8 @@ const PATCH_NOISE: Texture2D = preload("res://art/vfx/flipbooks/tongue_noise.tre
 ## Uma linha por bola: (ângulo em volta do eixo em voltas, alcance, raio, subida), em raios.
 var layout: PackedColorArray = SmokeBalls.layout_table()
 
+## As linhas de todas as bolas como o MultiMesh as recebe, refeitas no lugar a cada quadro.
+var _rows: PackedFloat32Array = PackedFloat32Array()
 var _radius: float = 1.0
 var _pace: float = 1.0
 
@@ -68,6 +73,7 @@ func _init() -> void:
 	balls.use_custom_data = true
 	balls.mesh = sphere
 	balls.instance_count = BALLS
+	_rows.resize(BALLS * ROW_FLOATS)
 	multimesh = balls
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
@@ -172,6 +178,13 @@ func place_balls(seconds: float, column_top: float) -> void:
 	for column_index in COLUMN_BALLS:
 		_place_column_ball(column_index, time, column_top)
 
+	multimesh.buffer = _rows
+
+
+## As linhas que place_balls mandou por último (transformação e dado a mais de cada bola).
+func ball_rows() -> PackedFloat32Array:
+	return _rows
+
 
 func _place_base_ball(index: int, time: float) -> void:
 	var row: Color = layout[index]
@@ -182,9 +195,10 @@ func _place_base_ball(index: int, time: float) -> void:
 	var spin: Basis = Basis(outward.cross(Vector3.DOWN).normalized(), rolled)
 	var heat: float = heat_at(time)
 
-	multimesh.set_instance_transform(index, Transform3D(spin.scaled(Vector3.ONE * size), center))
-	multimesh.set_instance_custom_data(
-		index, Color(row.r * 7.0, heat, dissolve_at(time), BASE_DARKNESS)
+	_write_ball(
+		index,
+		Transform3D(spin.scaled(Vector3.ONE * size), center),
+		Color(row.r * 7.0, heat, dissolve_at(time), BASE_DARKNESS)
 	)
 
 
@@ -195,13 +209,21 @@ func _place_column_ball(column_index: int, time: float, column_top: float) -> vo
 	var size: float = column_size_of(column_index, time) * _radius
 	var center: Vector3 = column_center_of(row, column_index, time, column_top, _radius)
 
-	multimesh.set_instance_transform(
-		index, Transform3D(Basis.from_scale(Vector3.ONE * size), center)
-	)
-	multimesh.set_instance_custom_data(
+	_write_ball(
 		index,
+		Transform3D(Basis.from_scale(Vector3.ONE * size), center),
 		Color(row.r * 7.0, heat_at(time) * COLUMN_HEAT_SHARE, dissolve_at(time), COLUMN_DARKNESS)
 	)
+
+
+func _write_ball(index: int, placed: Transform3D, custom: Color) -> void:
+	var offset: int = index * ROW_FLOATS + WildsChunk.TRANSFORM_FLOATS
+
+	WildsChunkContent.write_transform(_rows, index * ROW_FLOATS, placed)
+	_rows[offset] = custom.r
+	_rows[offset + 1] = custom.g
+	_rows[offset + 2] = custom.b
+	_rows[offset + 3] = custom.a
 
 
 ## Raio de uma bola da coluna seconds depois do estouro, em raios da bola de fogo.
