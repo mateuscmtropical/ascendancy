@@ -52,8 +52,13 @@ func test_wood_floats_stone_sinks_in_the_river() -> void:
 	await wait_physics_frames(150)
 
 	assert_gt(floaters.wet_count(), 0, "o que está na água é empurrado")
-	assert_between(wood.global_position.y, _level - 0.4, _level + 0.1, "madeira para na superfície")
-	assert_lt(stone.global_position.y, _level - 1.0, "pedra afunda")
+	var wood_level: float = _water.level_at(wood.global_position)
+	var stone_level: float = _water.level_at(stone.global_position)
+
+	assert_between(
+		wood.global_position.y, wood_level - 0.4, wood_level + 0.1, "madeira na superfície"
+	)
+	assert_lt(stone.global_position.y, stone_level - 1.0, "pedra afunda")
 	assert_lt(stone.linear_velocity.length(), 4.0, "e devagar: a água a segura")
 
 
