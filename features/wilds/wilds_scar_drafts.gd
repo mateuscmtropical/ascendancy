@@ -55,6 +55,25 @@ func take(center: Vector3, fireball: float) -> WildsScarDraft:
 	return found
 
 
+## A cratera prevista de scar aparece agora, na hora do estouro, sem esperar as plantas na fila. Com
+## o chão ainda fora da cena ela espera a vez dele na fila (atrás de quem o põe na cena), e a
+## previsão fica no chão até lá: ao entrar, ele acende o fogo e conta as plantas para ela.
+func show(scar: WildsScar) -> void:
+	if _is_placed(scar):
+		scar.show_draft()
+	else:
+		_scars.push(_show_if_placed.bind(scar))
+
+
+## O queimado do estouro veio com a cratera prevista: a previsão está gasta. Também espera a vez da
+## cratera, se ela ainda não apareceu.
+func spend(scar: WildsScar) -> void:
+	if _is_placed(scar):
+		scar.draft = null
+	else:
+		_scars.push(_spend_later.bind(scar))
+
+
 ## O chão do mundo mudou: os que não servem mais são feitos de novo.
 func renew() -> void:
 	for draft in _drafts:
@@ -77,8 +96,18 @@ func _find(center: Vector3, fireball: float) -> WildsScarDraft:
 	return null
 
 
+func _show_if_placed(scar: WildsScar) -> void:
+	if _is_placed(scar):
+		scar.show_draft()
+
+
+func _spend_later(scar: WildsScar) -> void:
+	if is_instance_valid(scar):
+		scar.draft = null
+
+
 func _is_placed(scar: WildsScar) -> bool:
-	return scar.is_inside_tree()
+	return is_instance_valid(scar) and scar.is_inside_tree()
 
 
 func _drop(draft: WildsScarDraft) -> void:

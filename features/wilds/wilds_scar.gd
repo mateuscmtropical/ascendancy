@@ -224,8 +224,12 @@ func settle_chunk_flora(coords: Vector2i, part: Vector2i) -> void:
 		_flora_by_chunk[coords].settle_part(part)
 
 
-## A explosão prevista aparece agora: o chão passa a ser só o que ela deixa.
+## A explosão prevista aparece agora: o chão passa a ser só o que ela deixa. Outro estrago que
+## chegou na frente (forget_draft) já a tornou inútil.
 func show_draft() -> void:
+	if draft == null:
+		return
+
 	ground.show_blast(draft)
 	shown = draft.ground_after()
 	_is_shown_burnt = false
