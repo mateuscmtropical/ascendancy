@@ -16,7 +16,13 @@ const GLOW_SECONDS: float = 3.5
 const LINGER_SECONDS: float = 60.0
 const FADE_SECONDS: float = 6.0
 ## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
-const TEXTURE_SIZE: Vector2i = Vector2i(64, 128)
+const TEXTURE_SIZE: Vector2i = Vector2i(128, 256)
+## As cores do chão queimado da explosão (blast_ground_layers.gdshaderinc), para o rastro ser o
+## mesmo carvão: miolo carvão com cinza salpicada, depois terra, depois capim seco na beira.
+const CHARCOAL_COLOR: Color = Color(0.05, 0.045, 0.05)
+const ASH_COLOR: Color = Color(0.3, 0.29, 0.3)
+const SOIL_COLOR: Color = Color(0.2, 0.13, 0.08)
+const DRY_GRASS_COLOR: Color = Color(0.46, 0.4, 0.17)
 ## Quanto cada trecho passa do vizinho de cada lado: as pontas redondas se encavalam e a beira do
 ## rastro sai em ondas, não reta (pedido do dono: "arredondado, não esse retão").
 const END_FADE: float = 0.6
@@ -68,10 +74,10 @@ static func glow_for(age_seconds: float) -> float:
 	return GLOW_ENERGY * left * left
 
 
-## Trecho novo filho de parent entre os pontos do chão from e to (normal do chão), com a largura e
-## a força (0 a 1, quão escuro) dadas; tira o mais velho se já houver MAX_PIECES.
+## Trecho novo filho de parent entre os pontos do chão from e to (normal do chão), com a largura
+## dada; tira o mais velho se já houver MAX_PIECES.
 static func place(
-	parent: Node, from: Vector3, to: Vector3, normal: Vector3, width: float, strength: float
+	parent: Node, from: Vector3, to: Vector3, normal: Vector3, width: float
 ) -> ScorchTrail:
 	var pieces: Array[Node] = parent.get_tree().get_nodes_in_group(GROUP)
 	var piece: ScorchTrail = ScorchTrail.new()
@@ -90,7 +96,6 @@ static func place(
 	piece.size = size_for(
 		from.distance_to(to), width * randf_range(1.0 - WIDTH_JITTER, 1.0 + WIDTH_JITTER)
 	)
-	piece.albedo_mix = clampf(strength, 0.0, 1.0)
 	piece.burn()
 
 	return piece
@@ -115,12 +120,14 @@ func _cool(age_seconds: float) -> void:
 	emission_energy = glow_for(age_seconds)
 
 
-## Carvão numa mancha comprida de pontas redondas (meia-lua em cada ponta): mais escuro no meio,
-## beira roída por ruído grosso; brasa salpicada no meio.
+## Mancha comprida de pontas redondas (meia-lua em cada ponta), opaca no miolo para os trechos
+## encavalados não fazerem listras: carvão com cinza no meio, terra e capim seco na beira roída;
+## brasa salpicada no meio.
 static func _build_textures() -> void:
 	var albedo: Image
 	var emission: Image
 	var noise: FastNoiseLite = FastNoiseLite.new()
+	var ash_noise: FastNoiseLite = FastNoiseLite.new()
 	var pixel_count: int = TEXTURE_SIZE.x * TEXTURE_SIZE.y
 
 	if _albedo_texture != null:
@@ -131,17 +138,21 @@ static func _build_textures() -> void:
 	noise.seed = 11
 	noise.frequency = 0.08
 	noise.fractal_octaves = 3
+	ash_noise.seed = 29
+	ash_noise.frequency = 0.35
 
 	for pixel_index in pixel_count:
 		@warning_ignore("integer_division")
 		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE.x, pixel_index / TEXTURE_SIZE.x)
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var across: float = absf((pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
-		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.5
-		var cover: float = 1.0 - smoothstep(0.55, 0.95, reach)
+		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.4
+		var cover: float = 1.0 - smoothstep(0.86, 1.0, reach)
 		var ember: float = smoothstep(0.64, 0.84, grain) * (1.0 - smoothstep(0.1, 0.5, reach))
+		var ash_grain: float = ash_noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
+		var ash: float = 0.4 if ash_grain > 0.55 else 0.0
 
-		albedo.set_pixelv(pixel, _char_color(reach, cover))
+		albedo.set_pixelv(pixel, _char_color(reach, cover, ash))
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 
 	_albedo_texture = ImageTexture.create_from_image(albedo)
@@ -157,11 +168,11 @@ static func _rounded_reach(across: float, row: int) -> float:
 	return Vector2(across, into_cap).length()
 
 
-static func _char_color(reach: float, cover: float) -> Color:
-	var color: Color = ScorchMark.CHAR_COLOR.lerp(
-		ScorchMark.SOOT_COLOR, smoothstep(0.15, 0.8, reach)
-	)
+static func _char_color(reach: float, cover: float, ash: float) -> Color:
+	var charcoal: Color = CHARCOAL_COLOR.lerp(ASH_COLOR, ash)
+	var color: Color = charcoal.lerp(SOIL_COLOR, smoothstep(0.55, 0.78, reach))
 
-	color.a = cover * 0.9
+	color = color.lerp(DRY_GRASS_COLOR, smoothstep(0.8, 0.95, reach))
+	color.a = cover
 
 	return color

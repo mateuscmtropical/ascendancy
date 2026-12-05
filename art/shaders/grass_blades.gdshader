@@ -134,8 +134,10 @@ vec2 cut_share(vec2 point) {
 		float along = dot(point - start, heading);
 		float across = abs(dot(point - start, vec2(-heading.y, heading.x)));
 		float past_ends = max(-along, along - reach);
-		float half_width = abs(cut_half_widths[index]);
 		float is_burn = step(cut_half_widths[index], 0.0);
+		// Beira do queimado em ondas, não reta.
+		float wave = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7);
+		float half_width = abs(cut_half_widths[index]) * (1.0 + wave * is_burn);
 		float capsule = length(vec2(max(past_ends, 0.0), across));
 		float distance_out = mix(across, capsule, is_burn);
 		float beside = smoothstep(half_width - CUT_EDGE, half_width, distance_out);

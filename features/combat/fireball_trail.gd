@@ -102,9 +102,7 @@ func _look_down() -> void:
 	width = width_for(ball_radius, from.y - point.y)
 
 	if _last_point != Vector3.INF:
-		ScorchTrail.place(
-			_ball.get_tree().root, _last_point, point, hit.normal, width, width / _full_width()
-		)
+		ScorchTrail.place(_ball.get_tree().root, _last_point, point, hit.normal, width)
 
 		for grass in _grasses:
 			grass.burn_along(_last_point, point, width * 0.5)
@@ -113,10 +111,6 @@ func _look_down() -> void:
 		burner.burn_at(point, width * 0.5 / WildsBreakables.SPREAD_BURN_REACH)
 
 	_last_point = point
-
-
-func _full_width() -> float:
-	return maxf(ball_radius * WIDTH_SHARE, MIN_WIDTH)
 
 
 func _near_caster(point: Vector3) -> bool:

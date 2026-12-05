@@ -323,6 +323,13 @@ cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("orb_mesh")
 
+[node name="BurstSwirl" type="MeshInstance3D" parent="Burst"]
+visible = false
+cast_shadow = 0
+extra_cull_margin = 1.0
+material_override = SubResource("swirl_material")
+script = ExtResource("6_swirl")
+
 [node name="Fire" type="MeshInstance3D" parent="Burst"]
 visible = false
 cast_shadow = 0

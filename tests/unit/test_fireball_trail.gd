@@ -128,6 +128,8 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	assert_almost_eq(
 		core.scale.x, radius * Fireball.CORE_RADIUS_SHARE * Fireball.ORB_QUAD_SHARE, 0.05
 	)
+	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 0.5, "~5 heights wide")
+	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
@@ -189,7 +191,7 @@ func test_the_pieces_are_capped() -> void:
 	for index in ScorchTrail.MAX_PIECES + 5:
 		var from: Vector3 = Vector3(0.0, 0.0, index * 2.0)
 
-		ScorchTrail.place(_stage, from, from + Vector3.BACK * 2.0, Vector3.UP, 1.0, 1.0)
+		ScorchTrail.place(_stage, from, from + Vector3.BACK * 2.0, Vector3.UP, 1.0)
 
 	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), ScorchTrail.MAX_PIECES)
 

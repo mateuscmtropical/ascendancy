@@ -43,10 +43,13 @@ const GROWTH_MIN_CHARGE: float = 0.7
 const GROWTH_SECONDS: float = 0.5
 ## Anéis de vento do voo: diâmetro pelo raio atual da bola.
 const WIND_SIZE_SHARE: float = 3.0
-## Bola de fogo redonda do estouro: raio pelo raio do estrago, quanto leva para abrir e para sumir.
-const CORE_RADIUS_SHARE: float = 0.8
+## Bola de fogo redonda do estouro, com as espirais da carga em volta (BurstSwirl): raio pelo raio
+## do estrago (cheia: ~9 m de diâmetro, umas 5 alturas do personagem, pedido do dono), quanto leva
+## para abrir, quanto fica acesa e quanto leva para sumir.
+const CORE_RADIUS_SHARE: float = 0.56
 const CORE_OPEN_SECONDS: float = 0.3
-const CORE_SECONDS: float = 1.0
+const CORE_HOLD_SECONDS: float = 0.5
+const CORE_FADE_SECONDS: float = 1.1
 ## Estouro visível em relação ao raio do estrago: o fogo nasce menor e abre depressa.
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
@@ -98,6 +101,7 @@ var _flight_seconds: float = 0.0
 @onready var _burst: Node3D = $Burst
 @onready var _fire: MeshInstance3D = $Burst/Fire
 @onready var _core: MeshInstance3D = $Burst/Core
+@onready var _burst_swirl: FireballSwirl = $Burst/BurstSwirl
 @onready var _flash: MeshInstance3D = $Burst/Flash
 @onready var _blobs: GPUParticles3D = $Burst/Blobs
 @onready var _sparks: GPUParticles3D = $Burst/Sparks
@@ -109,6 +113,7 @@ var _flight_seconds: float = 0.0
 func _ready() -> void:
 	set_physics_process(false)
 	set_charge(0.0)
+	_burst_swirl.stop()
 
 
 ## Anda um passo e testa o caminho dele com um raio: o que tocar explode a bola ali.
@@ -289,7 +294,10 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
 	var tween: Tween = create_tween().set_parallel(true)
 	var core_start: Vector3 = _orb.scale
-	var core_end: Vector3 = Vector3.ONE * radius * CORE_RADIUS_SHARE * ORB_QUAD_SHARE
+	var core_radius: float = radius * CORE_RADIUS_SHARE
+	var core_end: Vector3 = Vector3.ONE * core_radius * ORB_QUAD_SHARE
+	var swirl_end: Vector3 = Vector3.ONE * FireballSwirl.reach_for(core_radius)
+	var core_fade_delay: float = CORE_OPEN_SECONDS + CORE_HOLD_SECONDS
 
 	_orb.visible = false
 	_glow.visible = false
@@ -303,6 +311,10 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	_core.visible = true
 	_core.scale = core_start
 	_core.set_instance_shader_parameter(&"heat_shift", HEAT_SHIFT.y)
+	_core.set_instance_shader_parameter(&"opacity", 1.0)
+	_burst_swirl.set_charge(1.0, core_start.x / ORB_QUAD_SHARE, HEAT_SHIFT.y)
+	_burst_swirl.visible = true
+	_burst_swirl.set_process(true)
 	_flash.visible = true
 	_light.visible = true
 	_burst.global_position = global_position + normal * size * BURST_LIFT_SHARE
@@ -334,7 +346,21 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 		. set_trans(Tween.TRANS_EXPO)
 		. set_ease(Tween.EASE_OUT)
 	)
-	tween.tween_method(_set_core_opacity, 1.0, 0.0, CORE_SECONDS).set_ease(Tween.EASE_IN)
+	(
+		tween
+		. tween_property(_burst_swirl, "scale", swirl_end, CORE_OPEN_SECONDS)
+		. set_trans(Tween.TRANS_EXPO)
+		. set_ease(Tween.EASE_OUT)
+	)
+	(
+		tween
+		. tween_method(_set_core_opacity, 1.0, 0.0, CORE_FADE_SECONDS)
+		. set_delay(core_fade_delay)
+		. set_ease(Tween.EASE_IN)
+	)
+	tween.tween_method(_set_burst_swirl_charge, 1.0, 0.0, CORE_FADE_SECONDS).set_delay(
+		core_fade_delay
+	)
 	tween.tween_method(_set_fire.bind(&"age"), 0.0, 1.0, BURST_SECONDS)
 	(
 		tween
@@ -350,6 +376,11 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 
 func _set_fire(value: float, parameter: StringName) -> void:
 	_fire.set_instance_shader_parameter(parameter, value)
+
+
+## As espirais do estouro se apagam como acenderam na carga: menos fitas, até nenhuma.
+func _set_burst_swirl_charge(charge_ratio: float) -> void:
+	_burst_swirl.set_instance_shader_parameter(&"charge", charge_ratio)
 
 
 func _set_core_opacity(opacity: float) -> void:
