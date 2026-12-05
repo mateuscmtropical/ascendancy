@@ -56,6 +56,8 @@ const STRIP_EYE_BY_VIEW: Dictionary[String, Vector3] = {
 }
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const OFF_HAND_BY_WEAPON: Dictionary[String, String] = {"espada_curta": "broquel"}
+## Onde a mão pega cada arma: a lança vai pela pegada de trás, para a haste não cruzar o corpo.
+const HOLD_MARKER_BY_WEAPON: Dictionary[String, String] = {"lanca": "grip_off"}
 const SKELETON_PATH: NodePath = ^"Body/Armature/Skeleton3D"
 ## Cabo da arma (origem na mão, comprimento em +Y) na palma: o mesmo encaixe da espada do herói.
 const WEAPON_GRIP_ROTATION: Vector3 = HeroSword.SWORD_GRIP_ROTATION
@@ -192,10 +194,14 @@ func _hold(weapon_name: String, bone: StringName, grip_rotation: Vector3, offset
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
 	var weapon: Node3D = (load(WEAPON_PATH % weapon_name) as PackedScene).instantiate()
 
+	var hold: Node3D = weapon.find_child(
+		HOLD_MARKER_BY_WEAPON.get(weapon_name, "grip_main"), true, false
+	)
+
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
 	weapon.rotation = grip_rotation
-	weapon.position = offset
+	weapon.position = offset - weapon.basis * hold.position
 	attachment.add_child(weapon)
 
 
