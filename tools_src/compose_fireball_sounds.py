@@ -37,6 +37,7 @@ from compose_sounds import (
 )
 
 THROW_VARIANTS = 3
+THROW_SECONDS = 1.9
 BOOM_VARIANTS = 3
 SEEDS = {"charge": 860, "throw": 870, "flight": 875, "boom": 880, "whoosh": 890}
 # Peak of each sound (dBFS in the name): the boom is the loudest, the held charge the quietest.
@@ -45,7 +46,7 @@ THROW_PEAK = 0.794  # -2 dBFS
 FLIGHT_PEAK = 0.501  # -6 dBFS
 CHARGE_PEAK = 0.355  # -9 dBFS
 CHARGE_SECONDS = 3.0
-FLIGHT_SECONDS = 4.0
+FLIGHT_SECONDS = 6.0
 LOOP_CROSSFADE = 0.4
 FLIGHT_CROSSFADE = 0.6
 
@@ -62,6 +63,12 @@ def bell(sound: np.ndarray, centre_hz: float, decibels: float, octaves: float) -
     shape = np.exp(-(np.log2(frequencies / centre_hz) / (octaves / 2.0)) ** 2)
 
     return np.fft.irfft(np.fft.rfft(sound) * gain(decibels) ** shape, len(sound))
+
+
+def soft_clip(sound: np.ndarray, limit: float) -> np.ndarray:
+    """Rounds off the peaks above limit (in units of the layer's RMS): the crackle of a recording has a few cracks 12 times
+    its body, which would set the peak of the loop and leave the roar 15 dB under it."""
+    return limit * np.tanh(sound / limit)
 
 
 def low_pass(sound: np.ndarray, cutoff_hz: float) -> np.ndarray:
@@ -100,18 +107,23 @@ def sliding_filter(sound: np.ndarray, centre_hz: np.ndarray, octaves: float, ste
 SPECTRUM = {
     "boom": [(40.0, -9.0), (80.0, -6.5), (150.0, -4.5), (300.0, -4.0), (1000.0, -5.5), (2000.0, -7.0), (3500.0, -10.0), (7000.0, -14.5), (12000.0, -22.0)],
     "throw": [(40.0, -6.0), (90.0, -4.0), (200.0, -5.0), (500.0, -8.0), (1000.0, -10.0), (2500.0, -12.5), (6000.0, -16.0), (12000.0, -24.0)],
-    "flight": [(50.0, -8.0), (100.0, -4.5), (250.0, -2.0), (500.0, -3.5), (1000.0, -7.0), (2000.0, -6.0), (3500.0, -8.0), (6000.0, -12.0), (12000.0, -22.0)],
+    "flight": [(50.0, -8.0), (100.0, -4.5), (250.0, -2.0), (500.0, -3.5), (1000.0, -7.0), (2000.0, -8.5), (3500.0, -11.5), (6000.0, -15.0), (12000.0, -24.0)],
     "charge": [(45.0, -4.0), (100.0, -2.0), (180.0, -3.5), (400.0, -6.0), (1000.0, -10.0), (2000.0, -16.0), (5000.0, -24.0), (12000.0, -35.0)],
 }
 MAX_REMODEL_DB = 24.0
+CRACKLE_LIMIT = 2.5
+# Loops are rounded off above this many times their RMS, so their level is set by the body and not by a few peaks.
+LOOP_PEAK_LIMIT = 3.2
 # Level of each layer in the mix (dB, or linear gain where it multiplies a layer straight), tuned against the bands.
-CHARGE_MIX = {"rumble": 3.0, "fire": -17.0, "hiss": -14.0}
+CHARGE_MIX = {"rumble": 3.0, "fire": -17.0, "hiss": -18.0}
 THROW_MIX = {"thump": 1.0, "ignition": 3.5, "push": 2.0, "roar": 1.0, "sparks": -9.0}
 # Highest frequency the push of each throw variant opens to, and the pace of its roar.
 THROW_BRIGHTEST = {1: 3800.0, 2: 4500.0, 3: 5200.0}
+# Decibels taken off the congested upper mids (1.2-2.2 kHz) of each throw.
+THROW_MIDS_CUT = {1: -1.5, 2: -3.5, 3: -1.5}
 THROW_ROAR_PACE = {1: 0.96, 2: 1.0, 3: 1.04}
-FLIGHT_MIX = {"sub": 3.0, "crackle": -3.25}
-BOOM_MIX = {"flash": 1.3, "sub": 1.3, "roar": 2.6, "fry": -5.0, "punch": -13.0}
+FLIGHT_MIX = {"sub": 5.0, "crackle": -12.0, "wind": -5.0}
+BOOM_MIX = {"flash": 0.8, "sub": 1.3, "roar": 4.2, "fry": -3.0, "punch": -13.0}
 
 
 def with_spectrum(sound: np.ndarray, points: list) -> np.ndarray:
@@ -231,14 +243,17 @@ def charge() -> np.ndarray:
     length = int(CHARGE_SECONDS * RATE)
     fade = int(LOOP_CROSSFADE * RATE)
     rumble = with_spectrum(shaped_noise(length, band(45.0, 180.0, 2.0), generator), [(30.0, -12.0), (60.0, 0.0), (150.0, 0.0), (400.0, -20.0)])
-    rumble *= breathing(length, 0.3, 2.5, 5.0, generator)
-    body = with_spectrum(looped(recording("flamethrower_roar", 1.0, 0.8), length, fade), SPECTRUM["charge"]) * breathing(length, 1.5, 4.0, 6.0, generator)
-    fire = with_spectrum(looped(recording("fire_crackle", 0.0, 0.8), length, fade), [(2000.0, 0.0), (8000.0, 0.0), (12000.0, -10.0)])
+    rumble = bell(rumble * breathing(length, 0.3, 2.5, 3.0, generator), 100.0, 2.5, 1.5)
+    body = with_spectrum(looped(recording("flamethrower_roar", 1.0, 0.8), length, fade), SPECTRUM["charge"]) * breathing(length, 1.5, 4.0, 3.0, generator)
+    body = bell(body, 330.0, 1.75, 1.5)
+    fire = soft_clip(with_spectrum(looped(recording("fire_crackle", 0.0, 0.8), length, fade), [(2000.0, 0.0), (8000.0, 0.0), (12000.0, -10.0)]), CRACKLE_LIMIT)
     sparks = pops(length, 55, 0.0, CHARGE_SECONDS, 1.0, 2200.0, 8000.0, generator, loop=True)
     hiss = with_spectrum(shaped_noise(length, band(1500.0, 4500.0, 2.0), generator), [(1500.0, 0.0), (4500.0, 0.0), (8000.0, -15.0)])
     hiss *= breathing(length, 0.5, 3.0, 6.0, generator)
     burning = saturated(gain(CHARGE_MIX["rumble"]) * rumble + body, 1.3)
     burning += gain(CHARGE_MIX["fire"]) * bell(fire + 0.6 * sparks, 4000.0, -2.5, 1.5) + gain(CHARGE_MIX["hiss"]) * hiss
+    burning = bell(low_pass(burning, 3500.0), 3000.0, -4.0, 2.0)
+    burning = soft_clip(burning / burning.std(), LOOP_PEAK_LIMIT)
     wet = dark_wet(burning, 0.45, 900.0, -14.0, 0.02, generator, loop=True)
 
     return normalized(burning + wet, CHARGE_PEAK)
@@ -248,7 +263,7 @@ def throw(variant: int) -> np.ndarray:
     """The ball leaving the hands (~2 s): the first surge. A thump of ignition, the push of a torch opening, a short roar
     of flame behind it and the sparks along the crest of the push, in a medium dark space. Weaker than the burst in sub."""
     generator = np.random.default_rng(SEEDS["throw"] + variant)
-    seconds = 1.3
+    seconds = THROW_SECONDS
     length = int(seconds * RATE)
     time = timeline(seconds)
     thump = grown(ignition_thump(0.5, (105.0, 115.0, 128.0)[variant - 1], 48.0, 0.14, 0.25, 0.02, generator), length)
@@ -257,33 +272,36 @@ def throw(variant: int) -> np.ndarray:
     push = placed(sliding_filter(push_source, opening, 0.0), length, int(0.04 * RATE))
     roar = bell(roar_source(0.5 + 1.4 * (variant - 1), THROW_ROAR_PACE[variant], length, "throw"), 1500.0, 4.5, 2.0)
     roar = np.roll(roar, int(0.08 * RATE))
-    roar *= np.minimum(1.0, time / 0.06) * np.exp(-np.maximum(time - 0.6, 0.0) / 0.85)
+    roar *= np.minimum(1.0, time / 0.06) * np.exp(-np.maximum(time - 0.6, 0.0) / 0.45)
     sparks = pops(length, 40, 0.05, 0.7, 0.3, 2500.0, 8000.0, generator)
     ignition = low_pass(shaped_noise(length, band(40.0, 140.0, 2.0), generator), 140.0) * np.minimum(1.0, time / 0.01) * np.exp(-time / 0.045)
     dry = saturated(THROW_MIX["thump"] * thump + THROW_MIX["ignition"] * normalized(ignition, 1.0) + THROW_MIX["push"] * normalized(push, 1.0) + THROW_MIX["roar"] * roar, 1.6) + gain(THROW_MIX["sparks"]) * sparks
-    wet = dark_wet(dry, 0.8, 1400.0, -10.0, 0.015, generator)
+    dry = bell(dry, 1700.0, THROW_MIDS_CUT[variant], 1.5)
+    dry = sliding_filter(dry, path_through(length, [(0.0, 12000.0), (0.5, 6000.0), (1.7, 350.0), (seconds, 350.0)]), 0.0)
+    wet = dark_wet(dry, 0.9, 1000.0, -10.0, 0.015, generator)
     mixed = np.zeros(len(wet))
-    mixed[:length] = dry
+    mixed[:length] = fade_edges(dry, 0.0, 0.5)
 
-    return normalized(fade_edges(mixed + wet, 0.002, 0.45), THROW_PEAK)[:int(2.0 * RATE)]
+    return normalized(fade_edges(mixed + wet, 0.002, 0.6), THROW_PEAK)[:int(THROW_SECONDS * RATE + 0.5 * RATE)]
 
 
 def flight() -> np.ndarray:
-    """The ball roaring in flight (seamless 3 s loop, played on the ball in 3D): a furnace body in the low mids and a
+    """The ball roaring in flight (seamless 4 s loop, played on the ball in 3D): a furnace body in the low mids and a
     turbulent sub, both flickering as the wind hits the flame, a little live crackle and almost no hiss."""
     generator = np.random.default_rng(SEEDS["flight"])
     length = int(FLIGHT_SECONDS * RATE)
     fade = int(FLIGHT_CROSSFADE * RATE)
-    body = with_spectrum(looped(recording("flamethrower_roar", 0.3, 0.9), length, fade), SPECTRUM["flight"])
-    licking = np.clip(0.5 + 0.9 * (shaped_noise(length, band(0.5, 5.0, 2.0), generator)), 0.0, 1.0)
+    body = with_spectrum(looped(recording("flamethrower_roar", 0.0, 0.85), length, fade), SPECTRUM["flight"])
+    licking = np.clip(0.6 + 0.5 * (shaped_noise(length, band(0.5, 4.0, 2.0), generator)), 0.0, 1.0)
     body = licking * body + (1.0 - licking) * low_pass(body, 1800.0)
     sub = with_spectrum(shaped_noise(length, band(50.0, 140.0, 2.0), generator), [(30.0, -12.0), (60.0, 0.0), (140.0, 0.0), (400.0, -20.0)])
-    flicker = slow_swell(length, (11, 17, 23, 31), 0.25, generator)
-    crackle = with_spectrum(looped(np.tile(recording("fire_crackle", 0.0, 0.8), 2), length, fade), [(2000.0, 0.0), (6500.0, 0.0), (9000.0, -12.0)])
+    flicker = slow_swell(length, (9, 14, 19, 26), 0.1, generator)
+    crackle = soft_clip(with_spectrum(looped(np.tile(recording("fire_crackle", 0.0, 0.8), 2), length, fade), [(2000.0, 0.0), (6500.0, 0.0), (9000.0, -12.0)]), CRACKLE_LIMIT)
     fizz = pops(length, 70, 0.0, FLIGHT_SECONDS, 1.0, 2000.0, 6500.0, generator, loop=True)
-    burning = (body + gain(FLIGHT_MIX["sub"]) * sub) * flicker
-    burning = saturated(burning, 1.4) + gain(FLIGHT_MIX["crackle"]) * (crackle + 0.6 * fizz)
-    dry = low_pass(bell(burning, 350.0, -2.0, 1.2), 7000.0)
+    wind = with_spectrum(shaped_noise(length, band(300.0, 2200.0, 2.0), generator), [(250.0, -6.0), (300.0, 0.0), (2200.0, 0.0), (4500.0, -12.0)])
+    burning = (body + gain(FLIGHT_MIX["sub"]) * sub + gain(FLIGHT_MIX["wind"]) * wind) * flicker
+    burning = saturated(bell(burning, 500.0, 2.5, 1.8), 2.0) + gain(FLIGHT_MIX["crackle"]) * (crackle + 0.6 * fizz)
+    dry = soft_clip(low_pass(bell(burning, 300.0, -2.5, 1.2), 7000.0) / burning.std(), LOOP_PEAK_LIMIT)
     wet = dark_wet(dry, 0.35, 800.0, -16.0, 0.01, generator, loop=True)
 
     return normalized(dry + wet, FLIGHT_PEAK)
@@ -293,13 +311,17 @@ def flight() -> np.ndarray:
 # the end of the sub, how long the dark filter takes to close, the reverb time of the tail (RT60) and its highest frequency.
 BOOM_RECIPES = {1: (0.4, 1.0, 32.0, 1.1, 1.6, 900.0), 2: (2.2, 0.92, 36.0, 1.3, 1.8, 1000.0), 3: (3.4, 1.04, 40.0, 1.5, 1.9, 1100.0)}
 # The recorded thump under each burst (only its first moment) and the blast that starts the flame.
+# Decibels taken off the dry crack (1.5-4 kHz) in the first 120 ms of each burst.
+BOOM_CRACK_CUT = {1: -2.0, 2: -5.5, 3: -2.0}
+# Decibels added to the flame bloom of each burst (the crackier one gets more flame).
+BOOM_BLOOM = {1: 0.0, 2: 1.5, 3: 0.0}
 BOOM_THUMP = {1: "cannon_blast", 2: "distant_explosion", 3: "cannon_blast"}
 
 
 def boom(variant: int) -> np.ndarray:
     """The fireball bursting (~4 s): the second, bigger surge. A quick expansion of flame, a massive sub that blooms,
-    the flamethrower roar whose brightness closes from 2.2 kHz to 260 Hz, violent frying that dies sooner, and a short
-    dull punch of the old crack for definition; a long dark tail of open space (RT60 1.8 s, nothing above 950 Hz)."""
+    the flamethrower roar, open at first and closing to 300 Hz, violent frying that dies sooner, and a short dull
+    punch for definition; a long dark tail of open space (RT60 1.6-1.9 s, nothing above 0.9-1.1 kHz)."""
     entry, pace, sub_end, closing, tail_seconds, tail_ceiling = BOOM_RECIPES[variant]
     generator = np.random.default_rng(SEEDS["boom"] + variant)
     seconds = 2.4
@@ -308,22 +330,25 @@ def boom(variant: int) -> np.ndarray:
     flash = with_spectrum(placed(recording("fire_burst_flash", 0.0, generator.uniform(0.95, 1.05)), length, 0), [(250.0, 0.0), (1200.0, 0.0), (3500.0, -9.0), (8000.0, -18.0)])
     flash *= np.minimum(1.0, time / 0.04) * np.exp(-np.maximum(time - 0.05, 0.0) / 0.1)
     sub = pitch_drop(seconds, 85.0, sub_end, 0.32) + 0.5 * low_pass(shaped_noise(length, band(25.0, 100.0, 2.0), generator), 95.0)
-    sub = saturated(sub * np.minimum(1.0, time / 0.008) * np.exp(-np.maximum(time - 0.12, 0.0) / 0.25), 1.8)
+    sub = saturated(sub * np.minimum(1.0, time / 0.008) * np.exp(-np.maximum(time - 0.35, 0.0) / 0.3), 1.8)
     surge = np.minimum(1.0, time / 0.09) * np.exp(-np.maximum(time - 0.1, 0.0) / 1.4)
     blast = with_spectrum(placed(recording("flamethrower_blast", 0.05, 0.9), length, 0), SPECTRUM["boom"])
     roar = (roar_source(entry, pace, length, "boom") + 0.4 * blast) * surge
-    roar = bell(roar, 1700.0, 2.5, 2.0) * np.interp(time, [0.0, 0.7, 1.2], [1.0, 1.0, 0.0]) + roar * np.interp(time, [0.0, 0.7, 1.2], [0.0, 0.0, 1.0])
+    roar = bell(roar, 600.0, 3.5, 2.5) * np.interp(time, [0.0, 0.7, 1.2], [1.0, 1.0, 0.0]) + roar * np.interp(time, [0.0, 0.7, 1.2], [0.0, 0.0, 1.0])
     roar = sliding_filter(roar, path_through(length, [(0.0, 12000.0), (0.35, 5500.0), (0.35 + closing, 300.0), (seconds, 300.0)]), 0.0)
     fry = pops(length, 150, 0.05, 1.0, 0.3, 2200.0, 9000.0, generator) * np.exp(-time / 0.35) * np.minimum(1.0, time / 0.02)
     thump = placed(filtered(recording(BOOM_THUMP[variant], 0.0, generator.uniform(0.85, 1.0)), 30.0, 1200.0), length, 0)
     punch = bell(thump * np.exp(-time / 0.1) + 0.5 * snap(length, 700.0, 8000.0, generator), 2500.0, -4.0, 2.0) * np.minimum(1.0, (0.3 - time).clip(0.0) / 0.1)
+    roar *= gain(BOOM_BLOOM[variant])
     body = BOOM_MIX["flash"] * flash + BOOM_MIX["sub"] * sub + BOOM_MIX["roar"] * roar
     dry = saturated(body, 1.5)
+    early = np.interp(time, [0.0, 0.12, 0.2], [1.0, 1.0, 0.0])
+    dry += (bell(dry, 2500.0, BOOM_CRACK_CUT[variant], 1.5) - dry) * early
     wet = dark_wet(BOOM_MIX["sub"] * sub + BOOM_MIX["roar"] * roar, tail_seconds, tail_ceiling, -7.5, 0.025, generator, against=dry)
     wet = bell(wet, 400.0, -3.0, 1.5)
     dry += gain(BOOM_MIX["fry"]) * fry + gain(BOOM_MIX["punch"]) * normalized(punch, 1.0)
     mixed = np.zeros(len(wet))
-    mixed[:length] = dry
+    mixed[:length] = fade_edges(dry, 0.0, 0.4)
 
     return normalized(fade_edges(mixed + wet, 0.001, 0.6), BOOM_PEAK)[:int(4.2 * RATE)]
 

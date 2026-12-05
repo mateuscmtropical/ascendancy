@@ -335,8 +335,6 @@ DESTRUCTION_MAKERS = {"hit_wood": hit_wood, "hit_stone": hit_stone, "break_wood"
 HIT_PEAK = PEAK
 CAST_PEAK = 0.71  # -3 dBFS
 CHARGE_PEAK = 0.6  # -4.4 dBFS
-# The fireball throw is the ignition hit now (its roar flies with the ball), so it peaks like a hit.
-THROW_PEAK = HIT_PEAK
 
 
 def sub_drop(seconds: float, start_hz: float, end_hz: float, time_constant: float) -> np.ndarray:
