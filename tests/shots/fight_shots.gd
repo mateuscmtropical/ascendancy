@@ -12,6 +12,8 @@ extends Node3D
 ## [--dip=<0..1>] dobra os joelhos do pouso e [--head-lead=<rad>] adianta a cabeça na curva.
 ## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo),
 ## FaceClose (segue a cabeça).
+## [--weapon=espada_curta|lanca|clava] põe a arma inicial (art/weapons) na mão direita; a espada
+## leva o broquel na esquerda. Só para o print: o jogo ainda não usa essas armas.
 
 const BLINK_ARGUMENT: String = "--blink"
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
@@ -52,6 +54,17 @@ const STRIP_EYE_BY_VIEW: Dictionary[String, Vector3] = {
 	"side": Vector3(1.0, 0.0, 0.0),
 	"front": Vector3(0.0, 0.0, 1.0),
 }
+const WEAPON_PATH: String = "res://art/weapons/%s.glb"
+const OFF_HAND_BY_WEAPON: Dictionary[String, String] = {"espada_curta": "broquel"}
+## Onde a mão pega cada arma: a lança vai pela pegada de trás, para a haste não cruzar o corpo.
+const HOLD_MARKER_BY_WEAPON: Dictionary[String, String] = {"lanca": "grip_off"}
+const SKELETON_PATH: NodePath = ^"Body/Armature/Skeleton3D"
+## Cabo da arma (origem na mão, comprimento em +Y) na palma: o mesmo encaixe da espada do herói.
+const WEAPON_GRIP_ROTATION: Vector3 = HeroSword.SWORD_GRIP_ROTATION
+const WEAPON_GRIP_OFFSET: Vector3 = HeroSword.SWORD_GRIP_OFFSET
+## Alça do broquel (ao longo de X) fechada no punho esquerdo, a frente para onde os dedos apontam.
+const BUCKLER_GRIP_ROTATION: Vector3 = Vector3(-PI / 2.0, 0.0, 0.0)
+const BUCKLER_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.13, 0.0)
 const GESTURE_BY_NAME: Dictionary[String, IdleGestures.Gesture] = {
 	"look_around": IdleGestures.Gesture.LOOK_AROUND,
 	"shift_weight": IdleGestures.Gesture.SHIFT_WEIGHT,
@@ -70,6 +83,7 @@ var _strip_view: String = "side"
 var _gesture: IdleGestures.Gesture = IdleGestures.Gesture.NONE
 var _knee_dip: float = 0.0
 var _head_lead: float = 0.0
+var _weapon_name: String = ""
 ## Cada corpo da fila segura o trejeito no seu instante (o modificador avança o tempo sozinho).
 var _gesture_progress_by_body: Dictionary[BodyAccents, float] = {}
 var _argument_readers: Dictionary[String, Callable] = {
@@ -83,6 +97,7 @@ var _argument_readers: Dictionary[String, Callable] = {
 	"--gesture": _read_gesture,
 	"--dip": _read_knee_dip,
 	"--head-lead": _read_head_lead,
+	"--weapon": _read_weapon,
 }
 
 @onready var _fighter: CharacterModel = $Fighter
@@ -102,6 +117,7 @@ func _ready() -> void:
 			reader.call(argument.get_slice("=", 1))
 
 	_is_blinking = OS.get_cmdline_user_args().has(BLINK_ARGUMENT)
+	_arm_fighter()
 	_freeze_body(_fighter, _pose_seconds)
 	_freeze_face()
 	_aim_face_camera()
@@ -155,6 +171,38 @@ func _read_knee_dip(amount: String) -> void:
 
 func _read_head_lead(angle: String) -> void:
 	_head_lead = angle.to_float()
+
+
+func _read_weapon(weapon_name: String) -> void:
+	_weapon_name = weapon_name
+
+
+func _arm_fighter() -> void:
+	if _weapon_name.is_empty():
+		return
+
+	_hold(_weapon_name, &"hand_r", WEAPON_GRIP_ROTATION, WEAPON_GRIP_OFFSET)
+
+	if OFF_HAND_BY_WEAPON.has(_weapon_name):
+		_hold(
+			OFF_HAND_BY_WEAPON[_weapon_name], &"hand_l", BUCKLER_GRIP_ROTATION, BUCKLER_GRIP_OFFSET
+		)
+
+
+func _hold(weapon_name: String, bone: StringName, grip_rotation: Vector3, offset: Vector3) -> void:
+	var skeleton: Skeleton3D = _fighter.get_node(SKELETON_PATH) as Skeleton3D
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	var weapon: Node3D = (load(WEAPON_PATH % weapon_name) as PackedScene).instantiate()
+
+	var hold: Node3D = weapon.find_child(
+		HOLD_MARKER_BY_WEAPON.get(weapon_name, "grip_main"), true, false
+	)
+
+	attachment.bone_name = bone
+	skeleton.add_child(attachment)
+	weapon.rotation = grip_rotation
+	weapon.position = offset - weapon.basis * hold.position
+	attachment.add_child(weapon)
 
 
 func _freeze_body(fighter: CharacterModel, seconds: float) -> void:
