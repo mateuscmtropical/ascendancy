@@ -17,12 +17,13 @@ const LINGER_SECONDS: float = 60.0
 const FADE_SECONDS: float = 6.0
 ## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
 const TEXTURE_SIZE: Vector2i = Vector2i(128, 256)
-## As cores do chão queimado da explosão (blast_ground_layers.gdshaderinc), para o rastro ser o
-## mesmo carvão: miolo carvão com cinza salpicada, depois terra, depois capim seco na beira.
-const CHARCOAL_COLOR: Color = Color(0.05, 0.045, 0.05)
-const ASH_COLOR: Color = Color(0.3, 0.29, 0.3)
-const SOIL_COLOR: Color = Color(0.2, 0.13, 0.08)
-const DRY_GRASS_COLOR: Color = Color(0.46, 0.4, 0.17)
+## Terra queimada (pedido do dono: terra, não grama queimada): miolo de terra torrada quase preta
+## com cinza e carvão salpicados, clareando para terra marrom nas beiras. A cor vai só pela
+## distância às beiras, não às pontas: trechos encavalados não fazem listra.
+const BURNT_SOIL_COLOR: Color = Color(0.07, 0.05, 0.04)
+const CHARCOAL_COLOR: Color = Color(0.03, 0.028, 0.03)
+const ASH_COLOR: Color = Color(0.3, 0.29, 0.28)
+const SOIL_COLOR: Color = Color(0.26, 0.17, 0.1)
 ## Quanto cada trecho passa do vizinho de cada lado: as pontas redondas se encavalam e a beira do
 ## rastro sai em ondas, não reta (pedido do dono: "arredondado, não esse retão").
 const END_FADE: float = 0.6
@@ -150,9 +151,10 @@ static func _build_textures() -> void:
 		var cover: float = 1.0 - smoothstep(0.86, 1.0, reach)
 		var ember: float = smoothstep(0.64, 0.84, grain) * (1.0 - smoothstep(0.1, 0.5, reach))
 		var ash_grain: float = ash_noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
-		var ash: float = 0.4 if ash_grain > 0.55 else 0.0
+		var speck: float = 0.4 if ash_grain > 0.62 else (-1.0 if ash_grain < 0.3 else 0.0)
+		var side: float = across + (grain - 0.5) * 0.35
 
-		albedo.set_pixelv(pixel, _char_color(reach, cover, ash))
+		albedo.set_pixelv(pixel, _char_color(side, cover, speck))
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 
 	_albedo_texture = ImageTexture.create_from_image(albedo)
@@ -168,11 +170,13 @@ static func _rounded_reach(across: float, row: int) -> float:
 	return Vector2(across, into_cap).length()
 
 
-static func _char_color(reach: float, cover: float, ash: float) -> Color:
-	var charcoal: Color = CHARCOAL_COLOR.lerp(ASH_COLOR, ash)
-	var color: Color = charcoal.lerp(SOIL_COLOR, smoothstep(0.55, 0.78, reach))
+## side: 0 no meio, 1 na beira; speck: cinza (positivo) ou carvão (negativo) salpicado.
+static func _char_color(side: float, cover: float, speck: float) -> Color:
+	var ground: Color = BURNT_SOIL_COLOR.lerp(ASH_COLOR, maxf(speck, 0.0))
+	var color: Color
 
-	color = color.lerp(DRY_GRASS_COLOR, smoothstep(0.8, 0.95, reach))
+	ground = ground.lerp(CHARCOAL_COLOR, maxf(-speck, 0.0))
+	color = ground.lerp(SOIL_COLOR, smoothstep(0.6, 0.95, side))
 	color.a = cover
 
 	return color

@@ -63,7 +63,6 @@ const float BLAST_FLATTEN = 0.5;
 const int MAX_CUTS = 32;
 const float CUT_STUBBLE = 0.18;
 const float CUT_EDGE = 0.35;
-const float BURN_STUBBLE = 0.03;
 const vec3 CHAR_COLOR = vec3(0.035, 0.028, 0.022);
 uniform vec4 cut_lines[MAX_CUTS];
 uniform float cut_half_widths[MAX_CUTS];
@@ -293,12 +292,13 @@ void vertex() {
 		burn_share = 0.0;
 
 		if (cut_count > 0) {
-			// Tufo cortado: só o toco fica, sem flor. Queimado: quase nada, preto.
+			// Tufo cortado: só o toco fica, sem flor. Queimado: some inteiro (fica a terra), e o da
+			// beira encolhe e escurece.
 			vec2 cut = cut_share(root_world.xz);
 			float gone = max(cut.x, cut.y);
 
-			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut.x) * mix(1.0, BURN_STUBBLE, cut.y);
-			VERTEX *= mix(1.0, 1.0 - gone, max(is_head, is_stem));
+			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut.x);
+			VERTEX *= mix(1.0, 1.0 - gone, max(is_head, is_stem)) * (1.0 - cut.y);
 			burn_share = cut.y;
 		}
 
