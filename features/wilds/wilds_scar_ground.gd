@@ -21,6 +21,8 @@ var _ahead_heights: PackedFloat32Array
 var _ahead_cells: PackedFloat32Array
 ## Algum trecho mudou o chão desde a última subida para a GPU e a colisão.
 var _is_trench_dirty: bool = false
+## O sulco da bola de fogo cavou desde a última subida (settle_groove).
+var _is_groove_dirty: bool = false
 
 
 ## Abre o talho do trecho impact do corte whole: dentro da faixa da lâmina, o chão que sobe acima
@@ -53,6 +55,49 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	_is_trench_dirty = false
 	_mark_mask_dirty()
 	_record_damage(area)
+	_height_texture.update(_height_image())
+	_body.follow(_heights)
+
+
+## O sulco em U que a bola de fogo pesada deixa de from a to (pedido do dono): fundo
+## -depth * (1 - (d / half_width)²)² no meio, zero na beira, queimado até o carvão. Só baixa o chão
+## (trechos encavalados não cavam duas vezes). Não sobe para a GPU: settle_groove faz isso.
+func dig_groove(
+	from: Vector3, to: Vector3, half_width: float, depth: float, slice: Vector2i = WHOLE
+) -> void:
+	var middle: Vector2 = _sample_position((from + to) * 0.5)
+	var reach: float = from.distance_to(to) * 0.5 + half_width
+	var area: Rect2i = _slice_of(_sample_area(middle, reach), slice)
+	var corner: Vector2 = Vector2(global_position.x, global_position.z) - Vector2.ONE * size / 2.0
+	var start: Vector2 = Vector2(from.x, from.z)
+	var end: Vector2 = Vector2(to.x, to.z)
+
+	for offset in area.size.x * area.size.y:
+		var sample: Vector2i = _sample_in_area(area, offset)
+		var index: int = _sample_index(sample)
+		var point: Vector2 = corner + Vector2(sample) / vertices_per_meter
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(point, start, end)
+		var share: float = point.distance_to(nearest) / half_width
+		var dug: float = -depth * pow(1.0 - share * share, 2.0)
+
+		if share >= 1.0 or dug >= _heights[index]:
+			continue
+
+		_heights[index] = dug
+		_burn_sample(index, BlastGround.CHARCOAL_BURN)
+		_is_groove_dirty = true
+
+	if _is_groove_dirty:
+		_record_damage(area)
+
+
+## Sobe o sulco cavado para a GPU e a colisão (umas vezes por segundo, não a cada trecho).
+func settle_groove() -> void:
+	if not _is_groove_dirty:
+		return
+
+	_is_groove_dirty = false
+	_mark_mask_dirty()
 	_height_texture.update(_height_image())
 	_body.follow(_heights)
 

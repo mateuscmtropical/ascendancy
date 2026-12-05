@@ -22,6 +22,13 @@ const MIN_WIDTH: float = 0.5
 ## Folga sem queimado em volta de quem lançou.
 const CASTER_SAFE_RADIUS: float = 1.5
 const GROUND_MASK: int = Destruction.WORLD_LAYER
+## O sulco em U cavado no chão (pedido do dono: a bola pesada afunda a terra): fundo pela meia
+## largura do rastro, até MAX_GROOVE_DEPTH; sobe para a GPU a cada SETTLE_EVERY trechos.
+const GROOVE_DEPTH_SHARE: float = 0.25
+const MAX_GROOVE_DEPTH: float = 0.45
+const SETTLE_EVERY: int = 4
+## Passo (m) com que se procura, na linha do voo, o chão perto o bastante da bola para queimar.
+const PROBE_STEP: float = 4.0
 
 ## Raio atual da bola (a cheia incha no voo, e o calor alcança mais longe junto).
 var ball_radius: float
@@ -32,6 +39,9 @@ var _flown: float = 0.0
 var _last_point: Vector3 = Vector3.INF
 var _burners: Array[WildsBreakables] = []
 var _grasses: Array[WildsGrass] = []
+## Quem cava o sulco no mundo gerado (null fora dele) e quantos trechos esperam subir.
+var _marks: WildsSpellMarks
+var _unsettled: int = 0
 
 
 func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
@@ -45,6 +55,10 @@ func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
 
 	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
 		_grasses.append(node)
+
+	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		if node is WildsSpellMarks:
+			_marks = node
 
 
 ## Se a bola lançada com essa carga (0..1) queima o chão por onde passa.
@@ -70,6 +84,40 @@ static func width_for(radius: float, height: float) -> float:
 ## Só grama queima (o mundo gerado inteiro e os canteiros e sebes da vila).
 static func burns(collider: Object) -> bool:
 	return GroundSurface.of(collider) == GroundSurface.Kind.GRASS
+
+
+## A bola sai em direction e voa até reach metros, inchando até max_radius: abre já o chão de
+## cratera onde ela vai passar perto o bastante do chão para cavar o sulco.
+func open_ground(direction: Vector3, max_radius: float, reach: float) -> void:
+	var start: Vector3 = _ball.global_position
+	var heat_reach: float = reach_for(max_radius)
+	var low: Vector2 = Vector2(INF, -INF)
+
+	if _marks == null:
+		return
+
+	for probe in ceili(reach / PROBE_STEP) + 1:
+		var along: float = minf(probe * PROBE_STEP, reach)
+		var spot: Vector3 = start + direction * along
+		var ground: float = _marks.scars.height_at(spot)
+
+		if not is_nan(ground) and spot.y - ground <= heat_reach:
+			low = Vector2(minf(low.x, along), maxf(low.y, along))
+
+	if low.x > low.y:
+		return
+
+	_marks.open_groove(
+		start + direction * low.x, start + direction * low.y, max_radius * WIDTH_SHARE
+	)
+
+
+## A bola estourou ou sumiu: o resto do sulco sobe para a GPU.
+func finish() -> void:
+	if _marks != null:
+		_marks.settle_groove()
+
+	_unsettled = 0
 
 
 ## A bola voou step metros: a cada STEP olha o chão embaixo dela.
@@ -107,6 +155,8 @@ func _look_down() -> void:
 		for grass in _grasses:
 			grass.burn_along(_last_point, point, width * 0.5)
 
+		_dig_groove(point, width * 0.5)
+
 	_burn_plants_along(point, width * 0.5)
 
 	_last_point = point
@@ -123,6 +173,19 @@ func _burn_plants_along(point: Vector3, half_width: float) -> void:
 		var share: float = float(spot_index % spots) / maxf(spots - 1, 1)
 
 		_burners[spot_index / spots].burn_at(from.lerp(point, share), fire_cell)
+
+
+func _dig_groove(point: Vector3, half_width: float) -> void:
+	var depth: float = minf(half_width * GROOVE_DEPTH_SHARE, MAX_GROOVE_DEPTH)
+
+	if _marks == null:
+		return
+
+	_marks.dig_groove(_last_point, point, half_width, depth)
+	_unsettled += 1
+
+	if _unsettled >= SETTLE_EVERY:
+		finish()
 
 
 func _near_caster(point: Vector3) -> bool:

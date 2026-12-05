@@ -224,6 +224,9 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	# Bola fraca não queima o chão: sem FireballTrail, o voo não procura grama.
 	if FireballTrail.leaves_trail(charge_ratio):
 		_trail = FireballTrail.new(self, ball_radius_for(charge_ratio), thrower)
+		_trail.open_ground(
+			_direction, ball_radius_for(charge_ratio) * flight_growth_for(charge_ratio), MAX_RANGE
+		)
 
 	_trail_embers.emitting = true
 	set_physics_process(true)
@@ -273,6 +276,10 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	set_physics_process(false)
 	global_position = point
 	Destruction.strike(impact, self)
+
+	if _trail:
+		_trail.finish()
+
 	ScorchTrail.clear_around(get_tree(), point, radius * TRAIL_CLEAR_SHARE)
 	_play_boom(point)
 	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)

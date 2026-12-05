@@ -191,6 +191,27 @@ func _steepest(streamer: WildsStreamer, spot: Vector3, sign: float) -> Vector3:
 	return best
 
 
+## Pedido do dono: a bola de fogo pesada deixa um U afundado na terra; trechos encavalados não
+## cavam duas vezes, e ao lado nada muda.
+func test_the_fireball_groove_is_a_u_dug_once() -> void:
+	var ground: WildsScarGround = _ground(
+		GroundRelief.new(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), SIZE, 2)
+	)
+	var middle: Vector3 = Vector3(0.0, 0.0, 0.0)
+	var wall: Vector3 = Vector3(1.0, 0.0, 0.0)
+	var beside: Vector3 = Vector3(3.0, 0.0, 0.0)
+	var flat: float = ground.height_at(middle)
+
+	ground.dig_groove(Vector3(0.0, 0.0, -4.0), Vector3(0.0, 0.0, 1.0), 2.0, 0.4)
+	ground.dig_groove(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, 4.0), 2.0, 0.4)
+	ground.settle_groove()
+
+	assert_almost_eq(ground.height_at(middle), flat - 0.4, 0.05, "deepest in the middle, once")
+	assert_between(ground.height_at(wall), flat - 0.4, flat, "the wall climbs")
+	assert_almost_eq(ground.height_at(beside), flat, 0.001, "beside, untouched")
+	assert_true(ground.is_damaged(), "it heals with the rest")
+
+
 func _level_blade() -> Impact:
 	var blade: Impact = Impact.new(
 		Vector3(0.0, BLADE_HEIGHT, -23.0), Vector3.BACK, 0.7, 3000.0, BLADE_LENGTH

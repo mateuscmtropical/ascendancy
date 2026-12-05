@@ -31,16 +31,9 @@ const END_FADE: float = 0.6
 const CAP_SHARE: float = 0.3
 ## Largura de cada trecho sorteada entre (1 - WIDTH_JITTER) e (1 + WIDTH_JITTER) da pedida.
 const WIDTH_JITTER: float = 0.22
-## Inclinação das paredes do sulco em U que a bola pesada deixa (pedido do dono): o relevo vem
-## da luz no mapa de normal, sem cavar o chão.
-const GROOVE_SLOPE: float = 3.0
-## Escuro nas paredes e beirada de terra levantada clara: o U se lê mesmo com o sol a pino.
-const WALL_SHADE: float = 0.55
-const LIP_COLOR: Color = Color(0.36, 0.25, 0.15)
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
-static var _normal_texture: ImageTexture
 
 
 func _init() -> void:
@@ -54,7 +47,6 @@ func _init() -> void:
 	_build_textures()
 	texture_albedo = _albedo_texture
 	texture_emission = _emission_texture
-	texture_normal = _normal_texture
 	emission_energy = 0.0
 	add_to_group(GROUP)
 	add_to_group(Destruction.RESTORABLE_GROUP)
@@ -143,7 +135,6 @@ func _cool(age_seconds: float) -> void:
 static func _build_textures() -> void:
 	var albedo: Image
 	var emission: Image
-	var normal: Image
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	var ash_noise: FastNoiseLite = FastNoiseLite.new()
 	var pixel_count: int = TEXTURE_SIZE.x * TEXTURE_SIZE.y
@@ -153,7 +144,6 @@ static func _build_textures() -> void:
 
 	albedo = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
 	emission = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
-	normal = Image.create_empty(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
 	noise.seed = 11
 	noise.frequency = 0.08
 	noise.fractal_octaves = 3
@@ -164,8 +154,7 @@ static func _build_textures() -> void:
 		@warning_ignore("integer_division")
 		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE.x, pixel_index / TEXTURE_SIZE.x)
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
-		var signed_across: float = (pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0
-		var across: float = absf(signed_across)
+		var across: float = absf((pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
 		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.4
 		var cover: float = 1.0 - smoothstep(0.86, 1.0, reach)
 		var ember_grain: float = ash_noise.get_noise_2d(pixel.x * 0.35, pixel.y * 0.35) * 0.5 + 0.5
@@ -178,11 +167,9 @@ static func _build_textures() -> void:
 
 		albedo.set_pixelv(pixel, _char_color(side, cover, speck))
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
-		normal.set_pixelv(pixel, _groove_normal(signed_across))
 
 	_albedo_texture = ImageTexture.create_from_image(albedo)
 	_emission_texture = ImageTexture.create_from_image(emission)
-	_normal_texture = ImageTexture.create_from_image(normal)
 
 
 ## Distância à linha do meio (0 no meio, 1 na beira) com as pontas fechadas em meia-lua: perto
@@ -201,23 +188,6 @@ static func _char_color(side: float, cover: float, speck: float) -> Color:
 
 	ground = ground.lerp(CHARCOAL_COLOR, maxf(-speck, 0.0))
 	color = ground.lerp(SOIL_COLOR, smoothstep(0.6, 0.95, side))
-	color = color.darkened(
-		WALL_SHADE * smoothstep(0.35, 0.75, side) * (1.0 - smoothstep(0.8, 0.9, side))
-	)
-	color = color.lerp(LIP_COLOR, smoothstep(0.82, 0.92, side))
 	color.a = cover
 
 	return color
-
-
-## Normal (codificada em cor) do sulco em U: fundo -(1 - x²)², paredes viradas para o meio e a
-## beirada de terra levantada virada para fora.
-static func _groove_normal(signed_across: float) -> Color:
-	var wall: float = 4.0 * signed_across * (1.0 - signed_across * signed_across)
-	var from_lip: float = (absf(signed_across) - 0.92) / 0.06
-	var lip: float = (
-		-0.25 * exp(-from_lip * from_lip) * 2.0 * from_lip / 0.06 * signf(signed_across)
-	)
-	var tilted: Vector3 = Vector3(-(wall + lip * 0.1) * GROOVE_SLOPE, 0.0, 1.0).normalized()
-
-	return Color(tilted.x * 0.5 + 0.5, 0.5, tilted.z * 0.5 + 0.5)
