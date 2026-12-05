@@ -18,7 +18,7 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 
 ## Sound recordings
 
-The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_flight.wav`, `fireball_boom_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29 and on each Freesound page on 2026-12-05.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
@@ -37,6 +37,10 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `fire_crackle.wav` | Fire Crackling (fire-1) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/fire-crackling |
 | `fireplace.wav` (2–10 s of the original) | Fireplace Sound loop | PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop |
 | `swish_1.wav`, `swish_5.wav` | Swishes Sound Pack (two of its swishes) | artisticdude | CC0 1.0 | https://opengameart.org/content/swishes-sound-pack |
+| `flamethrower_roar.wav` (300–306 s of the original, from the site's HQ preview) | workers with flamethrower | Yuval (Freesound) | CC0 1.0 | https://freesound.org/people/Yuval/sounds/194794/ |
+| `fire_whoosh_deep.wav` (from the site's HQ preview) | fire-whoosh.wav | hnhnh (Freesound) | CC0 1.0 | https://freesound.org/people/hnhnh/sounds/244926/ |
+| `fire_burst_flash.wav` (from the site's HQ preview) | Fire Burst Flash | Za-Games (Freesound) | CC0 1.0 | https://freesound.org/people/Za-Games/sounds/539972/ |
+| `flamethrower_blast.wav` (from the site's HQ preview) | Blast + Flamethrower cooldown | Breviceps (Freesound) | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/447941/ |
 
 ### Creature sounds
 

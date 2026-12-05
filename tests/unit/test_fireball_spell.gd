@@ -3,6 +3,8 @@ extends GutTest
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 const WALL_DISTANCE: float = 10.0
+## Parede tão perto que a bola bate antes de o rugido terminar de subir.
+const NEAR_WALL_DISTANCE: float = 3.0
 const HAND_HEIGHT: float = 1.5
 const FLIGHT_WAIT_SECONDS: float = 0.6
 const THROW_WAIT_SECONDS: float = FireballSpell.THROW_SECONDS + FLIGHT_WAIT_SECONDS
@@ -147,6 +149,96 @@ func test_the_charge_hum_loops() -> void:
 	assert_eq(hum.loop_mode, AudioStreamWAV.LOOP_FORWARD)
 
 
+func test_the_flight_roar_loops() -> void:
+	var roar: AudioStreamWAV = FireballSpell.FLIGHT_SOUND as AudioStreamWAV
+
+	assert_eq(roar.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+
+
+## Pedido do dono: o disparo tem um rugido que segue a bola em voo e se cala quando ela bate.
+func test_the_roar_flies_with_the_ball_and_dies_at_the_burst() -> void:
+	var spell: FireballSpell = _spell()
+	var ball: Fireball
+	var roar: AudioStreamPlayer3D
+
+	_add_wall(Vector3(0, 0, WALL_DISTANCE))
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	ball = spell._held_ball
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(FireballSpell.THROW_SECONDS + 0.05)
+	roar = _roar_of(ball)
+
+	assert_not_null(roar, "the ball carries its roar")
+	assert_true(roar != null and roar.playing, "it roars in flight")
+
+	await wait_seconds(FLIGHT_WAIT_SECONDS)
+
+	assert_true(is_instance_valid(ball), "the ball lingers after the burst (embers, smoke)")
+	assert_true(roar != null and not roar.playing, "the burst silences the roar")
+
+
+## Bola que bate logo na saída estoura com o rugido ainda subindo: a rampa não volta a subir o
+## volume depois do sumiço (dois tweens no mesmo volume).
+func test_a_burst_during_the_roar_rise_stays_silent() -> void:
+	var spell: FireballSpell = _spell()
+	var ball: Fireball
+	var roar: AudioStreamPlayer3D
+
+	_add_wall(Vector3(0, 0, NEAR_WALL_DISTANCE))
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	ball = spell._held_ball
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(FireballSpell.THROW_SECONDS + FireballSpell.FLIGHT_RISE_SECONDS + 0.2)
+	roar = _roar_of(ball)
+
+	assert_not_null(roar)
+	assert_true(roar != null and not roar.playing, "silenced by the burst")
+	assert_true(roar != null and roar.volume_db <= FireballSpell.SILENT_DB + 1.0, "and stays down")
+
+
+## A carga não corta seco ao soltar: o crepitar ainda toca no empurrão das palmas e some depois.
+func test_the_charge_fades_into_the_throw_instead_of_cutting() -> void:
+	var spell: FireballSpell = _spell()
+
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	await wait_physics_frames(2)
+
+	assert_gt(
+		spell._charge_player.pitch_scale, FireballSpell.CHARGE_LOW_PITCH, "rises with the charge"
+	)
+
+	spell.release()
+	await wait_physics_frames(2)
+
+	assert_true(spell._charge_player.playing, "still fading while the palms push")
+
+	await wait_seconds(FireballSpell.CHARGE_FADE_SECONDS + 0.1)
+
+	assert_false(spell._charge_player.playing, "gone once the fade ends")
+
+
+## Uma carga nova logo depois do arremesso não é calada pelo sumiço da anterior.
+func test_a_new_charge_is_not_silenced_by_the_last_fade() -> void:
+	var spell: FireballSpell = _spell()
+
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	spell.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
+	spell.release()
+	await wait_seconds(FireballSpell.THROW_SECONDS + 0.02)
+	spell.begin_charge()
+	await wait_seconds(FireballSpell.CHARGE_FADE_SECONDS)
+
+	assert_true(spell._charge_player.playing)
+	assert_gt(spell._charge_player.volume_db, FireballSpell.CHARGE_QUIET_DB - 1.0)
+
+
 func _spell() -> FireballSpell:
 	var body: Node3D = Node3D.new()
 	var spell: FireballSpell = FireballSpell.new()
@@ -177,6 +269,12 @@ func _add_wall(center: Vector3) -> void:
 	wall.add_child(shape)
 	wall.position = center + Vector3.UP * 2.0
 	_stage.add_child(wall)
+
+
+func _roar_of(ball: Fireball) -> AudioStreamPlayer3D:
+	var players: Array[Node] = ball.find_children("*", "AudioStreamPlayer3D", false, false)
+
+	return players[0] if not players.is_empty() else null
 
 
 func _loose_pieces(holder: Node) -> int:
