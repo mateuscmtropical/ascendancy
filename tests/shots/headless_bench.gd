@@ -13,6 +13,18 @@ const WORST_SHARE_CPU: float = 0.01
 const PROFILE_LINES: int = 25
 
 var _results: Array[Dictionary] = []
+## Quando o quadro de física começou (sinal physics_frame): do começo da física (scripts de física,
+## depois o passo do motor) até o sinal process_frame é a fase de física do quadro.
+var _physics_started_usec: int = 0
+
+
+func _ready() -> void:
+	get_tree().physics_frame.connect(_on_physics_frame)
+	super._ready()
+
+
+func _on_physics_frame() -> void:
+	_physics_started_usec = Time.get_ticks_usec()
 
 
 func _run_route() -> void:
@@ -24,9 +36,18 @@ func _run_route() -> void:
 func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
 	var total_frames: int = roundi(seconds * SIM_FPS)
 	var samples: Dictionary[String, PackedFloat64Array] = {
-		"frame": [], "process": [], "physics": [], "bodies": [], "islands": [], "pairs": []
+		"frame": [],
+		"process": [],
+		"physics": [],
+		"bodies": [],
+		"islands": [],
+		"pairs": [],
+		"physics_phase": []
 	}
 	var last_usec: int = Time.get_ticks_usec()
+
+	Engine.set_meta(&"cpu_prof", {})
+	_physics_started_usec = last_usec
 
 	for frame in total_frames:
 		if turn.is_valid():
@@ -37,6 +58,9 @@ func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
 		var now_usec: int = Time.get_ticks_usec()
 
 		samples["frame"].append((now_usec - last_usec) / MICROSECONDS_PER_MILLISECOND)
+		samples["physics_phase"].append(
+			(now_usec - _physics_started_usec) / MICROSECONDS_PER_MILLISECOND
+		)
 		last_usec = now_usec
 		_sample_engine(samples)
 
@@ -102,6 +126,9 @@ func _summarize(step: String, samples: Dictionary[String, PackedFloat64Array]) -
 		"bodies_max": _peak(samples["bodies"]),
 		"islands_max": _peak(samples["islands"]),
 		"pairs_max": _peak(samples["pairs"]),
+		"physics_phase_mean_ms": snappedf(_sum(samples["physics_phase"]) / frames.size(), 0.001),
+		"physics_phase_worst_second_ms":
+		snappedf(_worst_window_mean(samples["physics_phase"]), 0.001),
 		"loose_pieces": Destruction.loose_piece_count(),
 		"per_second_ms": _window_means(frames),
 	}
