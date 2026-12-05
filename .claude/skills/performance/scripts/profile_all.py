@@ -52,7 +52,8 @@ def targets() -> list[tuple[str, str]]:
 
 
 def wrap(text: str, path: str, name: str) -> str:
-    match = re.search(r"^func %s\((.*?)\)( -> \w+)?:\n" % name, text, re.M)
+    # Argumentos em várias linhas e com um nível de parênteses (valor padrão Vector2(1, 2)) também.
+    match = re.search(r"^func %s\(((?:[^()]|\([^()]*\))*?)\)( -> \w+)?:\n" % name, text, re.M)
     if not match:
         print("no", path, name)
         return text
@@ -60,7 +61,9 @@ def wrap(text: str, path: str, name: str) -> str:
     if "super" in body:
         print("super no corpo, fica sem medir:", path, name)
         return text
-    arguments = ", ".join(part.split(":")[0].strip() for part in match.group(1).split(",") if part.strip())
+    arguments = ", ".join(
+        part.split(":")[0].split("=")[0].strip() for part in re.split(r",(?![^()]*\))", match.group(1)) if part.strip()
+    )
     label = path.split("/")[-1][:-3] + "." + name
     inner = "_prof_inner_" + path.split("/")[-1][:-3] + name
     kind = (match.group(2) or " -> void").replace(" -> ", "")
