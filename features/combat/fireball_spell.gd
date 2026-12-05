@@ -47,7 +47,8 @@ const CHARGE_FADE_SECONDS: float = 0.3
 ## estourariam o teto) e se cala depressa no estouro, que cobre o corte.
 const FLIGHT_QUIET_DB: float = -18.0
 const FLIGHT_LOUD_DB: float = -5.0
-const FLIGHT_UNIT_SIZE: float = 8.0
+## Grande: a bola some a 40 m/s e o rugido ainda tem de ser ouvido inteiro, sem abafar.
+const FLIGHT_UNIT_SIZE: float = 40.0
 const FLIGHT_RISE_SECONDS: float = 0.25
 const FLIGHT_FADE_SECONDS: float = 0.08
 const SILENT_DB: float = -60.0
@@ -237,6 +238,7 @@ func _roar_along(ball: Fireball, energy: float) -> void:
 	roar.volume_db = SILENT_DB
 	roar.pitch_scale = lerpf(Destruction.QUIET_PITCH, Destruction.LOUD_PITCH, loudness)
 	roar.unit_size = FLIGHT_UNIT_SIZE
+	roar.attenuation_filter_db = 0.0
 	ball.add_child(roar)
 	roar.play(start_seconds)
 	rise = roar.create_tween()

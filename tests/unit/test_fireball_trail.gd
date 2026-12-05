@@ -237,3 +237,21 @@ func test_trail_draws_a_u_groove() -> void:
 	assert_gt(ScorchTrail._groove_normal(-0.5).r, 0.55, "left wall faces the middle")
 	assert_lt(ScorchTrail._groove_normal(0.5).r, 0.45, "right wall faces the middle")
 	assert_almost_eq(ScorchTrail._groove_normal(0.0).r, 0.5, 0.01, "flat bottom")
+
+
+## Regressão: o dono não ouvia o estouro longe; tem de soar cheio e sem abafar até o alcance.
+func test_the_boom_carries_to_full_range_unmuffled() -> void:
+	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
+	var booms: Array[Node] = []
+
+	await wait_physics_frames(2)
+	ball.explode(ball.global_position, Vector3.UP, null)
+	booms = get_tree().root.get_children().filter(
+		func(node: Node) -> bool:
+			return node is AudioStreamPlayer3D and node.stream == Fireball.BOOM_SOUND
+	)
+
+	# Estouros de testes anteriores podem ainda estar tocando: o último é o deste.
+	assert_gt(booms.size(), 0)
+	assert_eq(booms[-1].attenuation_filter_db, 0.0, "no distance muffling")
+	assert_gte(booms[-1].unit_size, Fireball.MAX_RANGE, "full volume out to the range")

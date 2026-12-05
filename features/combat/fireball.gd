@@ -86,6 +86,9 @@ const SMOKE_SPREAD_SHARE: float = 0.3
 const SMOKE_SIZE_SHARE: float = 0.7
 const LINGER_SECONDS: float = 3.6
 const BOOM_SOUND: AudioStream = preload("res://art/audio/fireball_boom.tres")
+## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
+## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).
+const BOOM_UNIT_SIZE: float = MAX_RANGE
 
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
@@ -267,7 +270,7 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	set_physics_process(false)
 	global_position = point
 	Destruction.strike(impact, self)
-	Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
+	_play_boom(point)
 	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)
 	_mark_surface(collider, point, normal, radius)
 	_play_burst(radius, normal)
@@ -380,6 +383,13 @@ func _shape_power_ball(seconds: float) -> void:
 	_burst_swirl.scale = Vector3.ONE * swirl_reach * lerpf(1.0, SWIRL_DRIFT_SHARE, fading)
 	_burst_swirl.set_instance_shader_parameter(&"opacity", 1.0 - smoothstep(0.1, 1.0, fading))
 	_light.light_energy = LIGHT_ENERGY * flash * pulse * (1.0 - fading)
+
+
+func _play_boom(point: Vector3) -> void:
+	var boom: AudioStreamPlayer3D = Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
+
+	boom.unit_size = BOOM_UNIT_SIZE
+	boom.attenuation_filter_db = 0.0
 
 
 func _set_flash(strength: float) -> void:
