@@ -79,11 +79,11 @@ func test_a_sparse_crown_keeps_its_own_mesh() -> void:
 func test_the_trunk_goes_whole_into_the_shadow_with_its_detail_levels() -> void:
 	var tree: Mesh = WildsChunkContent.meshes_of(TREE)[0]
 	var shadow: Mesh = WildsThinCrown.of(tree, WildsThinCrown.Use.SHADOW)
-	var levels: Dictionary = WildsThinCrown._lods_of(tree, BARK_SURFACE)
+	var levels: Dictionary = MeshLods.of(tree, BARK_SURFACE)
 
 	assert_eq(_index_count(shadow, BARK_SURFACE), _index_count(tree, BARK_SURFACE))
 	assert_gt(levels.size(), 0, "the import made some")
-	assert_eq(WildsThinCrown._lods_of(shadow, BARK_SURFACE), levels)
+	assert_eq(MeshLods.of(shadow, BARK_SURFACE), levels)
 
 
 ## Casca é opaca: com recorte por alfa ela custava como folha na tela e na sombra.
@@ -122,7 +122,7 @@ func test_a_whole_crown_has_a_level_with_half_the_cards_for_the_way_out() -> voi
 		var crown: Vector2i = _card_surface_of(kind)
 		var mesh: Mesh = WildsChunkContent.meshes_of(kind)[crown.x]
 		var whole: Mesh = WildsThinCrown.of(mesh, WildsThinCrown.Use.WHOLE)
-		var levels: Dictionary = WildsThinCrown._lods_of(whole, crown.y)
+		var levels: Dictionary = MeshLods.of(whole, crown.y)
 		@warning_ignore("integer_division")
 		var cards: int = _index_count(mesh, crown.y) / WildsThinCrown.CARD_INDICES
 		var label: String = WildsFlora.Kind.find_key(kind)

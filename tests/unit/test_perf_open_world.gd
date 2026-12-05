@@ -10,7 +10,7 @@ const SKY_SHADER: Shader = preload("res://art/shaders/sky.gdshader")
 func test_far_grass_tufts_keep_every_blade_with_fewer_bends() -> void:
 	for mesh: ArrayMesh in [WildsGrassMesh.blades_mesh(), WildsGrassMesh.tuft_mesh()]:
 		var whole: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
-		var lods: Array = WildsThinCrown._lods_of(mesh, 0).values()
+		var lods: Array = MeshLods.of(mesh, 0).values()
 		var sizes: Array = lods.map(func(lod: PackedInt32Array) -> int: return lod.size())
 		var extra: int = whole.size() - WildsGrassMesh.BLADES_PER_TUFT * 5 * 3
 

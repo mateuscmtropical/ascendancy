@@ -59,6 +59,13 @@ var _admitted_by_chunk: Dictionary[Vector2i, int] = {}
 var _seconds_until_spawn: float = 0.0
 
 
+## A malha de sombra de cada espécie fica pronta antes de o primeiro bicho nascer: montá-la lê as
+## malhas, e isso espera a thread de desenho.
+func _ready() -> void:
+	for species in MODEL_BY_SPECIES:
+		SingleShadow.prepare(MODEL_BY_SPECIES[species])
+
+
 func _process(delta: float) -> void:
 	_seconds_until_spawn -= delta
 

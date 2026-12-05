@@ -89,7 +89,7 @@ static func _with_light_level(mesh: Mesh) -> Mesh:
 	for surface in mesh.get_surface_count():
 		var arrays: Array = mesh.surface_get_arrays(surface)
 		var material: Material = mesh.surface_get_material(surface)
-		var lods: Dictionary = _lods_of(mesh, surface)
+		var lods: Dictionary = MeshLods.of(mesh, surface)
 
 		if _is_tree_crown(material, arrays):
 			lods = _add_light_level(arrays)
@@ -154,7 +154,7 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 			_thin_cards(arrays, keep_one_in, CARD_GROWTH.get(use))
 			has_thinned = true
 		else:
-			lods = _lods_of(mesh, surface)
+			lods = MeshLods.of(mesh, surface)
 
 		if use == Use.SHADOW and keep_one_in > 1 and _outlines_of(material).size() > 0:
 			lods = _cut_leaves(arrays, _outlines_of(material))
@@ -166,34 +166,6 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 		thin.surface_set_material(surface, material)
 
 	return thin if has_thinned else mesh
-
-
-## Níveis de detalhe que a importação fez para a superfície (tamanho da aresta -> índices), no
-## formato que ArrayMesh recebe; sem eles o tronco iria inteiro a qualquer distância.
-static func _lods_of(mesh: Mesh, surface: int) -> Dictionary:
-	var data: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
-	var index_bytes: int = 2 if data["vertex_count"] <= SHORT_INDEX_VERTICES else 4
-	var lods: Dictionary = {}
-
-	for lod: Dictionary in data.get("lods", []):
-		lods[lod["edge_length"]] = _decode_indices(lod["index_data"], index_bytes)
-
-	return lods
-
-
-static func _decode_indices(bytes: PackedByteArray, index_bytes: int) -> PackedInt32Array:
-	var indices: PackedInt32Array = PackedInt32Array()
-
-	if index_bytes == 4:
-		return bytes.to_int32_array()
-
-	@warning_ignore("integer_division")
-	indices.resize(bytes.size() / index_bytes)
-
-	for index in indices.size():
-		indices[index] = bytes.decode_u16(index * index_bytes)
-
-	return indices
 
 
 ## De quantos em quantos cartões a superfície fica com um (1 = não é copa de cartões ou já é rala).
