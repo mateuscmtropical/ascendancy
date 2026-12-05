@@ -4,8 +4,10 @@ extends Node3D
 ## tools_src/record.sh (tempo fixo); fecha sozinha no fim do roteiro.
 ## [--reel=move] (depois de --) troca o roteiro pelo de golpes andando: o roteiro segura as ações
 ## de andar do InputMap (estado interno do jogo, nada vai para a janela), com câmeras que seguem.
+## [--reel=sword]: espada e broquel pelos mesmos comandos do jogo (sacar, três cortes parado, corte
+## correndo, pulo com mergulho, escudo parado e andando), com câmeras que seguem.
 
-enum Cue { ATTACK, CAMERA, MOOD, TIME_SCALE, BODY, QUIT, MOVE, JUMP }
+enum Cue { ATTACK, CAMERA, MOOD, TIME_SCALE, BODY, QUIT, MOVE, JUMP, PRESS, RELEASE }
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const PUNCH: UnarmedFighter.Attack = UnarmedFighter.Attack.PUNCH
@@ -105,9 +107,60 @@ const MOVE_TIMELINE: Array[Dictionary] = [
 	{"at": 32.0, "cue": Cue.MOVE, "value": STAND},
 	{"at": 33.2, "cue": Cue.QUIT, "value": null},
 ]
+const SLASH_ACTION: StringName = &"attack_punch"
+const SHIELD_ACTION: StringName = &"attack_kick"
+const SHIELD_CAPTION: String = "Escudo"
+## Espada e broquel: cada golpe de lado e de três quartos, e a vista do jogo (atrás) no fim.
+const SWORD_TIMELINE: Array[Dictionary] = [
+	{"at": 0.0, "cue": Cue.CAMERA, "value": "TrackThree"},
+	{"at": 0.3, "cue": Cue.PRESS, "value": &"toggle_weapon"},
+	{"at": 0.4, "cue": Cue.RELEASE, "value": &"toggle_weapon"},
+	{"at": 1.4, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 1.7, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 2.3, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 5.0, "cue": Cue.CAMERA, "value": "TrackSide"},
+	{"at": 5.4, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 5.7, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 6.3, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 9.0, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 10.2, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 11.6, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 13.0, "cue": Cue.MOVE, "value": STAND},
+	{"at": 13.8, "cue": Cue.JUMP, "value": null},
+	{"at": 14.15, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 16.4, "cue": Cue.CAMERA, "value": "TrackThree"},
+	{"at": 16.8, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 17.4, "cue": Cue.JUMP, "value": null},
+	{"at": 17.75, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 18.4, "cue": Cue.MOVE, "value": STAND},
+	{"at": 20.0, "cue": Cue.PRESS, "value": SHIELD_ACTION},
+	{"at": 21.6, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 23.6, "cue": Cue.MOVE, "value": STAND},
+	{"at": 24.4, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
+	{"at": 25.0, "cue": Cue.CAMERA, "value": "TrackSide"},
+	{"at": 25.4, "cue": Cue.PRESS, "value": SHIELD_ACTION},
+	{"at": 26.6, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 28.2, "cue": Cue.MOVE, "value": STAND},
+	{"at": 28.8, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
+	{"at": 29.6, "cue": Cue.CAMERA, "value": "Chase"},
+	{"at": 30.0, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 31.0, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 32.6, "cue": Cue.MOVE, "value": STAND},
+	{"at": 33.2, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 33.5, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 34.1, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 37.0, "cue": Cue.JUMP, "value": null},
+	{"at": 37.35, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 39.0, "cue": Cue.PRESS, "value": SHIELD_ACTION},
+	{"at": 40.4, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 42.0, "cue": Cue.MOVE, "value": STAND},
+	{"at": 42.6, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
+	{"at": 44.0, "cue": Cue.QUIT, "value": null},
+]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {
 	"fight": TIMELINE,
 	"move": MOVE_TIMELINE,
+	"sword": SWORD_TIMELINE,
 }
 const REEL_ARGUMENT: String = "--reel="
 const MOVE_ACTIONS: Array[StringName] = [
@@ -142,6 +195,10 @@ const MOVE_NAMES: Dictionary[UnarmedFighter.Move, String] = {
 	UnarmedFighter.Move.FLYING_FRONT_KICK: "Chute frontal voador",
 	UnarmedFighter.Move.FLYING_ROUNDHOUSE_KICK: "Chute circular voador",
 	UnarmedFighter.Move.FLYING_SIDE_KICK: "Chute lateral voador",
+	UnarmedFighter.Move.SLASH_DIAGONAL: "Corte diagonal",
+	UnarmedFighter.Move.SLASH_HORIZONTAL: "Corte de lado",
+	UnarmedFighter.Move.SLASH_CHOP: "Golpe de cima",
+	UnarmedFighter.Move.SLASH_PLUNGE: "Mergulho",
 }
 const MOOD_NAMES: Dictionary[FaceAnimator.Mood, String] = {
 	FaceAnimator.Mood.HAPPY: "Feliz",
@@ -169,6 +226,8 @@ var _cue_players: Dictionary[Cue, Callable] = {
 	Cue.QUIT: _quit,
 	Cue.MOVE: _hold_move_actions,
 	Cue.JUMP: _jump,
+	Cue.PRESS: _press.bind(true),
+	Cue.RELEASE: _press.bind(false),
 }
 
 @onready var _player: PlayerController = $Player
@@ -259,6 +318,18 @@ func _jump(_value: Variant) -> void:
 	Input.action_press(&"jump")
 	await get_tree().create_timer(JUMP_HOLD_SECONDS).timeout
 	Input.action_release(&"jump")
+
+
+## Aperta ou solta uma ação pelo mesmo caminho da tecla: o jogo lê o evento em _unhandled_input.
+func _press(action: StringName, is_pressed: bool) -> void:
+	var event: InputEventAction = InputEventAction.new()
+
+	event.action = action
+	event.pressed = is_pressed
+	Input.parse_input_event(event)
+
+	if action == SHIELD_ACTION:
+		_caption.text = SHIELD_CAPTION if is_pressed else ""
 
 
 func _request_attack(attack: UnarmedFighter.Attack) -> void:

@@ -5,7 +5,9 @@ extends Node
 ## defesa. Não toca animação nem lê teclado: quem usa pede o ataque, avança o tempo e ouve os
 ## sinais.
 ## Andando, o soco sai só no tronco (as pernas seguem no passo) e o chute vira chute voador;
-## parado, o chute prende os pés no chão até a perna voltar.
+## parado, o chute prende os pés no chão até a perna voltar. O corte da espada é sempre do corpo
+## todo e prende os pés (as pernas dão o passo do próprio clipe); no ar vira o mergulho, que segura
+## a espada erguida até o pouso e acerta o chão (land).
 
 signal move_started(move: Move)
 signal strike_reached(move: Move)
@@ -25,15 +27,16 @@ enum Move {
 	FLYING_FRONT_KICK,
 	FLYING_ROUNDHOUSE_KICK,
 	FLYING_SIDE_KICK,
-	SLASH_RISING,
-	SLASH_RETURN,
-	SLASH_OVERHEAD,
+	SLASH_DIAGONAL,
+	SLASH_HORIZONTAL,
+	SLASH_CHOP,
+	SLASH_PLUNGE,
 }
 
 const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.PUNCH: [Move.JAB, Move.CROSS, Move.HOOK, Move.UPPERCUT],
 	Attack.KICK: [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK],
-	Attack.SLASH: [Move.SLASH_RISING, Move.SLASH_RETURN, Move.SLASH_OVERHEAD],
+	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
 }
 ## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
@@ -52,9 +55,10 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.FLYING_FRONT_KICK: &"combat/Kick_Front_Flying",
 	Move.FLYING_ROUNDHOUSE_KICK: &"combat/Kick_Roundhouse_Flying",
 	Move.FLYING_SIDE_KICK: &"combat/Kick_Side_Flying",
-	Move.SLASH_RISING: &"ual2/Sword_Regular_A",
-	Move.SLASH_RETURN: &"ual2/Sword_Regular_B",
-	Move.SLASH_OVERHEAD: &"ual2/Sword_Regular_C",
+	Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal",
+	Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal",
+	Move.SLASH_CHOP: &"melee/Chop",
+	Move.SLASH_PLUNGE: &"melee/Jump_Chop",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
@@ -75,10 +79,11 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.36,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.35,
 	Move.FLYING_SIDE_KICK: 0.4,
-	# Pico de giro do braço da espada no clipe (medido no ual2.glb).
-	Move.SLASH_RISING: 0.27,
-	Move.SLASH_RETURN: 0.27,
-	Move.SLASH_OVERHEAD: 0.67,
+	# Pico de velocidade da ponta da lâmina no clipe (medido no KayKit, 24 quadros/s).
+	Move.SLASH_DIAGONAL: 0.4,
+	Move.SLASH_HORIZONTAL: 0.27,
+	Move.SLASH_CHOP: 0.56,
+	Move.SLASH_PLUNGE: 0.73,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -92,9 +97,11 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.62,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.68,
 	Move.FLYING_SIDE_KICK: 0.74,
-	Move.SLASH_RISING: 0.36,
-	Move.SLASH_RETURN: 0.42,
-	Move.SLASH_OVERHEAD: 1.1,
+	# A lâmina parou: o próximo corte já pode sair.
+	Move.SLASH_DIAGONAL: 0.5,
+	Move.SLASH_HORIZONTAL: 0.4,
+	Move.SLASH_CHOP: 0.66,
+	Move.SLASH_PLUNGE: 0.95,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -107,9 +114,10 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.9,
 	Move.FLYING_ROUNDHOUSE_KICK: 1.0,
 	Move.FLYING_SIDE_KICK: 1.05,
-	Move.SLASH_RISING: 0.43,
-	Move.SLASH_RETURN: 0.53,
-	Move.SLASH_OVERHEAD: 2.0,
+	Move.SLASH_DIAGONAL: 1.0,
+	Move.SLASH_HORIZONTAL: 1.37,
+	Move.SLASH_CHOP: 1.08,
+	Move.SLASH_PLUNGE: 1.33,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -124,11 +132,18 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 95.0,
 	Move.FLYING_ROUNDHOUSE_KICK: 100.0,
 	Move.FLYING_SIDE_KICK: 110.0,
-	# A espada curta de começo corta tábua; o golpe de cima, com o peso do corpo, racha mais.
-	Move.SLASH_RISING: 50.0,
-	Move.SLASH_RETURN: 55.0,
-	Move.SLASH_OVERHEAD: 75.0,
+	# A espada curta de começo corta tábua; o golpe de cima, com o peso do corpo, racha mais, e o
+	# mergulho leva o corpo todo caindo.
+	Move.SLASH_DIAGONAL: 50.0,
+	Move.SLASH_HORIZONTAL: 55.0,
+	Move.SLASH_CHOP: 75.0,
+	Move.SLASH_PLUNGE: 100.0,
 }
+## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
+## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
+const PLUNGE_HOLD_SECONDS: float = 0.62
+const PLUNGE_STRIKE_HEIGHT: float = 0.1
+const PLUNGE_STRIKE_RADIUS: float = 1.2
 ## Onde o golpe chega, à frente do corpo: altura do punho ou do pé e raio do alcance.
 const STRIKE_HEIGHT_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 1.35,
@@ -162,6 +177,7 @@ var _has_pending_attack: bool = false
 var _pending_attack: Attack = Attack.PUNCH
 var _guard_seconds_left: float = 0.0
 var _is_blocking: bool = false
+var _is_waiting_for_ground: bool = false
 
 
 func is_attacking() -> bool:
@@ -190,16 +206,24 @@ func set_blocking(should_block: bool) -> void:
 	_guard_seconds_left = GUARD_HOLD_SECONDS
 
 
-## Chute ainda sem a perna de volta: o clipe é dono do corpo inteiro.
+## Chute ainda sem a perna de volta ou corte de espada: o clipe é dono do corpo inteiro.
 func is_committed() -> bool:
 	var is_leg_back: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
+	var is_slash: bool = _attack == Attack.SLASH
 
-	return _is_attacking and _attack == Attack.KICK and not is_leg_back
+	return _is_attacking and (is_slash or (_attack == Attack.KICK and not is_leg_back))
 
 
-## Chute dado parado, com o pé de apoio no chão: andar agora arrastaria esse pé.
+## Chute dado parado ou corte de espada no chão: andar agora arrastaria o pé de apoio.
 func holds_feet() -> bool:
-	return is_committed() and FLYING_BY_KICK.has(_move)
+	var is_grounded_slash: bool = _attack == Attack.SLASH and not _is_waiting_for_ground
+
+	return is_committed() and (FLYING_BY_KICK.has(_move) or is_grounded_slash)
+
+
+## Mergulho no ar, ainda sem tocar o chão.
+func is_plunging() -> bool:
+	return _is_attacking and _is_waiting_for_ground
 
 
 ## Onde o golpe atual está no próprio clipe, em segundos.
@@ -215,6 +239,22 @@ func current_attack() -> Attack:
 	return _attack
 
 
+## Pedido de ataque com a espada no ar: o mergulho. Cai no chão por land.
+func request_plunge() -> void:
+	if _is_blocking or _is_attacking:
+		return
+
+	_chain_step = 0
+	_start_move(Attack.SLASH, Move.SLASH_PLUNGE)
+	_move_seconds = PLUNGE_HOLD_SECONDS
+	_is_waiting_for_ground = true
+
+
+## O corpo do mergulho tocou o chão: a espada desce e acerta (o clipe volta a andar).
+func land() -> void:
+	_is_waiting_for_ground = false
+
+
 func energy_of(move: Move) -> float:
 	return ENERGY_BY_MOVE[move]
 
@@ -222,10 +262,13 @@ func energy_of(move: Move) -> float:
 ## O golpe chegando no cenário, para um corpo em body_position virado para forward.
 func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var flat_forward: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
-	var height: float = STRIKE_HEIGHT_BY_ATTACK[_attack]
+	var is_plunge: bool = move == Move.SLASH_PLUNGE
+	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
+	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
+	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var strike_point: Vector3 = body_position + Vector3.UP * height + flat_forward * STRIKE_REACH
 
-	return Impact.new(strike_point, flat_forward, STRIKE_RADIUS_BY_ATTACK[_attack], energy_of(move))
+	return Impact.new(strike_point, direction, radius, energy_of(move))
 
 
 func animation_of(move: Move) -> StringName:
@@ -233,6 +276,9 @@ func animation_of(move: Move) -> StringName:
 
 
 func animation_speed_of(move: Move) -> float:
+	if _is_waiting_for_ground and move == _move:
+		return 0.0
+
 	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0)
 
 
@@ -249,7 +295,7 @@ func request_attack(attack: Attack) -> void:
 		return
 
 	_chain_step = 0
-	_start_move(attack)
+	_start_move(attack, _next_in_chain(attack))
 
 
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
@@ -258,6 +304,7 @@ func cancel() -> void:
 		return
 
 	_is_attacking = false
+	_is_waiting_for_ground = false
 	_has_pending_attack = false
 	move_finished.emit()
 
@@ -280,7 +327,7 @@ func advance(delta: float) -> void:
 
 	if _has_pending_attack and _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]:
 		_chain_step += 1
-		_start_move(_pending_attack)
+		_start_move(_pending_attack, _next_in_chain(_pending_attack))
 
 		return
 
@@ -289,16 +336,20 @@ func advance(delta: float) -> void:
 		move_finished.emit()
 
 
-func _start_move(attack: Attack) -> void:
-	var chain: Array = CHAIN_BY_ATTACK[attack]
-	var standing_move: Move = chain[_chain_step % chain.size()]
-
+func _start_move(attack: Attack, move: Move) -> void:
 	_attack = attack
-	_move = FLYING_BY_KICK.get(standing_move, standing_move) if is_on_the_move else standing_move
+	_move = FLYING_BY_KICK.get(move, move) if is_on_the_move else move
 	_move_seconds = 0.0
 	_has_struck = false
 	_has_swung = false
 	_has_pending_attack = false
+	_is_waiting_for_ground = false
 	_is_attacking = true
 	_guard_seconds_left = GUARD_HOLD_SECONDS
 	move_started.emit(_move)
+
+
+func _next_in_chain(attack: Attack) -> Move:
+	var chain: Array = CHAIN_BY_ATTACK[attack]
+
+	return chain[_chain_step % chain.size()]
