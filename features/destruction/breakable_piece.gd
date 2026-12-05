@@ -437,6 +437,8 @@ func _slice_or_break(impact: Impact, energy: float, push: Vector3) -> bool:
 ## Lâmina numa coluna do morro. Pelo meio dele, o topo é um bloco só: o corte corre até as bordas
 ## (senão o topo solto bateria nas colunas de pé dos lados da lâmina) e tudo escorrega para o mesmo
 ## lado. Só num flanco, sai só o flanco, para fora do morro (ou pela ladeira da lâmina inclinada).
+## Corte riscado em trechos: cada coluna parte na lâmina do trecho que passa mais perto dela, e o
+## topo sai com a forma do risco.
 func _slice_hill(impact: Impact, energy: float) -> bool:
 	var middle: Vector3 = (get_parent() as Node3D).global_position
 	var push: Vector3 = impact.push_direction_at(middle)
@@ -445,10 +447,16 @@ func _slice_hill(impact: Impact, energy: float) -> bool:
 		return _slice_or_break(impact, energy, push if impact.is_sloped() else -push)
 
 	for piece in linked_pieces:
-		if piece != self and not piece.is_loose and impact.passes(piece.global_position):
-			piece._slice_or_break(impact, energy, push)
+		var blade: Impact = impact.part_nearest(
+			piece.global_transform * piece.local_bounds().get_center()
+		)
 
-	return _slice_or_break(impact, energy, push)
+		if piece != self and not piece.is_loose and blade.passes(piece.global_position):
+			piece._slice_or_break(blade, energy, push)
+
+	return _slice_or_break(
+		impact.part_nearest(global_transform * _local_bounds.get_center()), energy, push
+	)
 
 
 ## Cópia na CPU das superfícies da malha desta peça (lida da placa só na primeira vez).
