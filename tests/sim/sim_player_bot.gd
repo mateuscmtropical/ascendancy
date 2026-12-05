@@ -3,7 +3,8 @@ extends RefCounted
 ## O jogador da simulação: corre em linha reta entre pontos (sorteados pela semente) para o mundo
 ## carregar em volta e os bichos entrarem no alcance da câmera; de vez em quando vai até a toca do
 ## Boitatá, rodeia, bate de longe e foge, para exercitar a luta. Move o nó por posição (sem entrada
-## de teclado nem mouse).
+## de teclado nem mouse). O corpo do jogador fica sem física própria (o runner a desliga), senão
+## colisão da praça o empurra de volta a cada passo.
 
 enum Mode { TRAVEL, SKIRMISH }
 
@@ -26,6 +27,9 @@ var boitata_provider: Callable
 var interest_points: Array[Vector3] = []
 var roam_radius: float = 200.0
 var traveled: float = 0.0
+## Quantas brigas com o Boitatá o robô começou e quantos destinos alcançou (para o relatório).
+var skirmishes: int = 0
+var goals_reached: int = 0
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mode: Mode = Mode.TRAVEL
@@ -55,6 +59,16 @@ func step(delta: float) -> void:
 	mode_step.call(delta)
 
 
+## Uma linha para o log: onde o robô está, para onde vai e o que já fez.
+func describe() -> String:
+	var here: Vector3 = player.global_position
+
+	return (
+		"bot=(%d, %d) goal=(%d, %d) mode=%s goals=%d skirmishes=%d"
+		% [here.x, here.z, _goal.x, _goal.z, Mode.keys()[_mode], goals_reached, skirmishes]
+	)
+
+
 func is_skirmishing() -> bool:
 	return _mode == Mode.SKIRMISH
 
@@ -67,8 +81,11 @@ func _step_travel(delta: float) -> void:
 	if _flat_distance(player.global_position, _goal) > ARRIVE_DISTANCE:
 		return
 
+	goals_reached += 1
+
 	if _goal_is_interest and boitata != null:
 		_mode = Mode.SKIRMISH
+		skirmishes += 1
 		_mode_seconds = 0.0
 		_seconds_to_hit = HIT_GAP_SECONDS
 

@@ -19,6 +19,11 @@ const PEN_MARGIN: float = 1.0
 const BELOW_GROUND: float = 0.6
 const HERD_SPREAD_LIMIT: float = 30.0
 const MAX_EPISODES_LISTED: int = 40
+const PROGRESS_SECONDS: float = 60.0
+## Ativo por tanto tempo sem andar tanto: nunca passeou (vale para moradores e bichos).
+const IDLE_MIN_ACTIVE_SECONDS: float = 120.0
+const IDLE_MAX_TRAVEL: float = 1.0
+const IDLE_KINDS: Array[String] = ["npc", "farm_animal", "wild_animal"]
 
 var options: SimOptions
 var report: SimReport = SimReport.new()
@@ -34,6 +39,7 @@ var _bot: SimPlayerBot
 var _geometry: SimGeometryProbe = SimGeometryProbe.new()
 var _detector: SimStuckDetector
 var _npc_trips: SimNpcTrips
+var _travel: SimTravelLog = SimTravelLog.new()
 var _encounters: SimEncounterLog = SimEncounterLog.new()
 var _cost_probe: SimCostProbe
 var _actors: Dictionary[String, SimActor] = {}
@@ -45,6 +51,7 @@ var _end_seconds: float = 0.0
 var _sample_timer: float = 0.0
 var _geometry_timer: float = 0.0
 var _rescan_timer: float = 0.0
+var _progress_timer: float = 0.0
 var _ticks: int = 0
 var _is_booted: bool = false
 var _wall_start_msec: int = 0
@@ -135,6 +142,7 @@ func _begin_run() -> void:
 	_lair = _world.get_node_or_null("OpenWorld/BoitataLair")
 	_bot = SimPlayerBot.new(options.world_seed)
 	_bot.player = player
+	player.set_physics_process(false)
 	_bot.ground = Callable(streamer, "height_at")
 	_bot.boitata_provider = _current_boitata
 	_bot.roam_radius = _profile["roam_radius"]
@@ -174,6 +182,11 @@ func _advance_timers(delta: float) -> void:
 	_sample_timer += delta
 	_geometry_timer += delta
 	_rescan_timer += delta
+	_progress_timer += delta
+
+	if _progress_timer >= PROGRESS_SECONDS:
+		_progress_timer = 0.0
+		print("[sim] t=%ds %s findings=%s" % [int(_now), _bot.describe(), report.counts_by_type])
 
 	if _rescan_timer >= RESCAN_SECONDS:
 		_rescan_timer = 0.0
@@ -212,7 +225,11 @@ func _finish_run() -> void:
 
 	Engine.time_scale = 1.0
 	_encounters.finish(_now)
-	_report_fights()
+	_encounters.report_findings(
+		report, LONG_FIGHT_SECONDS, FLAP_COUNT, FLAP_WINDOW_SECONDS, SHORT_FIGHT_SECONDS
+	)
+	report.extra["fight_episodes"] = _encounters.episodes.slice(0, MAX_EPISODES_LISTED)
+	_travel.report_findings(report, _now, IDLE_MIN_ACTIVE_SECONDS, IDLE_MAX_TRAVEL, IDLE_KINDS)
 	_fill_meta(wall_seconds)
 	_start_cost_probe()
 
@@ -274,6 +291,9 @@ func _sample_actors(do_geometry: bool) -> void:
 
 
 func _watch_motion(actor: SimActor, sample: Dictionary) -> void:
+	var is_active: bool = not sample.get("is_frozen", false)
+
+	_travel.add(actor.id, actor.kind_name(), sample["position"], is_active, SAMPLE_SECONDS)
 	var stalled: float = _detector.sample(actor.id, _now, sample["position"], sample["wants_move"])
 
 	if stalled > 0.0:
@@ -361,8 +381,8 @@ func _on_npc_state(actor: SimActor, state: String, sample: Dictionary) -> void:
 	_npc_trips.on_state(actor, state, sample["position"], _now)
 
 
-func _on_boitata_state(actor: SimActor, state: String, _sample: Dictionary) -> void:
-	_encounters.on_state(actor.id, _now, state)
+func _on_boitata_state(actor: SimActor, state: String, sample: Dictionary) -> void:
+	_encounters.on_state(actor.id, _now, state, sample["position"])
 
 
 ## Rebanho do mundo gerado: o mais espalhado de cada um e quem passou do limite.
@@ -392,25 +412,6 @@ func _check_herds() -> void:
 			)
 
 
-func _report_fights() -> void:
-	for episode in _encounters.too_long(LONG_FIGHT_SECONDS):
-		report.add_finding(
-			"long_fight", episode["id"], "boitata", episode["start"], Vector3.ZERO, episode
-		)
-
-	for burst in _encounters.flapping(FLAP_COUNT, FLAP_WINDOW_SECONDS):
-		report.add_finding(
-			"fight_flapping", "boitata", "boitata", burst["first_start"], Vector3.ZERO, burst
-		)
-
-	for episode in _encounters.too_short(SHORT_FIGHT_SECONDS):
-		report.add_finding(
-			"short_fight", episode["id"], "boitata", episode["start"], Vector3.ZERO, episode
-		)
-
-	report.extra["fight_episodes"] = _encounters.episodes.slice(0, MAX_EPISODES_LISTED)
-
-
 func _fill_meta(wall_seconds: float) -> void:
 	var peaks: Array = _herd_peak.values()
 	var meta_now: Dictionary = report.meta
@@ -426,6 +427,8 @@ func _fill_meta(wall_seconds: float) -> void:
 		"nodes_at_end": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"sampler_ms_per_tick": snappedf(_overhead_usec / 1000.0 / maxf(_ticks, 1), 0.001),
 		"player_travelled_m": snappedf(_bot.traveled, 1.0),
+		"bot_goals_reached": _bot.goals_reached,
+		"bot_skirmishes": _bot.skirmishes,
 	}
 
 	peaks.sort()

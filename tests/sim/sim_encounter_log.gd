@@ -12,11 +12,13 @@ var _open: Dictionary[String, Dictionary] = {}
 
 
 ## Chamar quando o estado do bicho muda (cada chamada conta uma visita ao estado).
-func on_state(actor_id: String, now: float, state_name: String) -> void:
+func on_state(
+	actor_id: String, now: float, state_name: String, position: Vector3 = Vector3.ZERO
+) -> void:
 	var is_calm: bool = CALM_STATES.has(state_name)
 
 	if not _open.has(actor_id) and not is_calm:
-		_open[actor_id] = {"id": actor_id, "start": now, "states": {}}
+		_open[actor_id] = {"id": actor_id, "start": now, "position": position, "states": {}}
 
 	if not _open.has(actor_id):
 		return
@@ -71,6 +73,30 @@ func flapping(count: int, window_seconds: float) -> Array[Dictionary]:
 			)
 
 	return bursts
+
+
+## Anota no relatório os episódios longos, os que se amontoam e os que acabaram quase na hora.
+func report_findings(
+	report: SimReport,
+	long_seconds: float,
+	flap_count: int,
+	flap_window: float,
+	short_seconds: float
+) -> void:
+	for episode in too_long(long_seconds):
+		report.add_finding(
+			"long_fight", episode["id"], "boitata", episode["start"], episode["position"], episode
+		)
+
+	for burst in flapping(flap_count, flap_window):
+		report.add_finding(
+			"fight_flapping", "boitata", "boitata", burst["first_start"], Vector3.ZERO, burst
+		)
+
+	for episode in too_short(short_seconds):
+		report.add_finding(
+			"short_fight", episode["id"], "boitata", episode["start"], episode["position"], episode
+		)
 
 
 func _count_state(episode: Dictionary, state_name: String) -> void:

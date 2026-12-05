@@ -186,3 +186,20 @@ func test_cost_probe_subtracts_each_kind_from_the_all_on_average() -> void:
 	assert_true(finished)
 	assert_almost_eq(probe.results()["cost_ms_by_kind"]["cow"], 4.0, 0.001)
 	assert_false(fake.is_processing(), "o nó voltou ao que era")
+
+
+func test_travel_log_flags_active_actors_that_never_left_the_spot() -> void:
+	var log: SimTravelLog = SimTravelLog.new()
+	var idle: Array[Dictionary]
+
+	for step in 100:
+		log.add("stuck_cow", "farm_animal", Vector3(2.0, 0.0, 2.0), true, 2.0)
+		log.add("walker", "npc", Vector3(float(step), 0.0, 0.0), true, 2.0)
+		log.add("far_cow", "wild_animal", Vector3(5.0, 0.0, 5.0), false, 2.0)
+
+	idle = log.idle(120.0, 1.0)
+
+	assert_eq(idle.size(), 1, "só o ativo e parado; o congelado não conta tempo")
+	assert_eq(idle[0]["id"], "stuck_cow")
+	assert_almost_eq(idle[0]["active_seconds"], 200.0, 0.001)
+	assert_almost_eq(log.travelled("walker"), 99.0, 0.001)
