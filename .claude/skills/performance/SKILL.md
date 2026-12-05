@@ -72,7 +72,7 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 - **O motor escolhe o nível de detalhe pelo desenho inteiro** (distância a um canto da caixa): grupo maior perde detalhe. Dar margem no `lod_bias` do desenho juntado e testar que nenhuma planta fica com menos.
 - **Contar desenhos não precisa de placa**: `RenderingServer.viewport_get_render_info` pelo Vulkan por software dá os mesmos desenhos e triângulos; o tempo dele não vale. Tirar um tipo da vista pela camada, não por `visible` (reinicia partículas).
 - **Malha lida de volta da placa por cada parte que a usa**: a inteira, a rala, a de sombra e a da queda de uma planta liam as mesmas superfícies (391 avisos de `mesh_get_surface` num jogo real, cada um um quadro esperando a thread de desenho). `MeshSurfaces.arrays_of` e `MeshLods.of` leem uma vez e devolvem cópia funda (vetores empacotados passam por referência); só para malha de vida longa.
-- **Laço sobre a área do golpe em vez de sobre o que existe**: `views_in` andava por cada coordenada do alcance da explosão (milhares, quase todas vazias), 9 ms por chamada, duas por golpe previsto. Quando a área é maior que o mundo carregado, olhar os pedaços carregados.
+- **Pico de 10 a 30 ms no quadro da previsão sem tela é pouco confiável na nuvem**: com 2 núcleos a thread da conta (`WildsFloraSweep`) disputa o núcleo com a principal, e funções baratas (`views_in`, `ground_of`) aparecem com até 10 ms. Trocar o laço de `views_in` pelos pedaços carregados não mudou o pior quadro (30,5 para 32,6 ms): desfeito. Confirmar na L4 antes de mexer.
 
 ## Medir direito
 - Comparar na **mesma pasta**: o mesmo commit em duas pastas deu números diferentes.
