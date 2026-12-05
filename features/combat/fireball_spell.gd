@@ -34,7 +34,7 @@ const PALM_GAP: float = 0.07
 const HAND_FALLBACK: Vector3 = Vector3(0.0, 1.25, 0.8)
 ## Mira mais perto que isso da bola não dá rumo: vale a frente do corpo.
 const MIN_AIM_DISTANCE: float = 1.5
-const CHARGE_QUIET_DB: float = -18.0
+const CHARGE_QUIET_DB: float = -16.0
 const CHARGE_LOUD_DB: float = -4.0
 ## O crepitar da carga sobe de tom enquanto a bola cresce.
 const CHARGE_LOW_PITCH: float = 0.9
@@ -45,8 +45,8 @@ const CHARGE_FADE_SECONDS: float = 0.3
 ## O rugido que voa com a bola: mais baixo que o disparo, cai com a distância (unit_size pequeno,
 ## a bola se afasta e some), entra em rampa enquanto o estalo da ignição passa (somados, os dois
 ## estourariam o teto) e se cala depressa no estouro, que cobre o corte.
-const FLIGHT_QUIET_DB: float = -20.0
-const FLIGHT_LOUD_DB: float = -6.0
+const FLIGHT_QUIET_DB: float = -18.0
+const FLIGHT_LOUD_DB: float = -5.0
 const FLIGHT_UNIT_SIZE: float = 8.0
 const FLIGHT_RISE_SECONDS: float = 0.25
 const FLIGHT_FADE_SECONDS: float = 0.08
