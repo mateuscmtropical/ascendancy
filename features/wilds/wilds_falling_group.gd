@@ -127,7 +127,7 @@ func fall_of(index: int) -> Vector4:
 
 
 func place(index: int, placed: Transform3D) -> void:
-	WildsChunkContent.write_transform(_buffer, index * STRIDE, placed)
+	WildsChunk.write_transform(_buffer, index * STRIDE, placed)
 
 
 ## As instâncias de indices mudaram para o que está em transforms, caindo como falls diz ou paradas.
@@ -135,7 +135,7 @@ func change(
 	indices: PackedInt32Array, falls: Dictionary[int, Vector4], transforms: PackedFloat32Array
 ) -> void:
 	for index in indices:
-		place(index, WildsChunkContent.read_transform(transforms, index * FLOATS))
+		place(index, WildsChunk.read_transform(transforms, index * FLOATS))
 		drop(index, falls.get(index, Vector4.ZERO))
 
 

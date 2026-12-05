@@ -33,6 +33,8 @@ var focus: Node3D
 var breakables: WildsBreakables = WildsBreakables.new()
 ## Quem tem colisão: o anel do foco e os pedaços que seguram entulho solto (WildsDebrisGround).
 var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
+## Quem desenha juntas as plantas altas dos pedaços de longe.
+var far_groves: WildsFarGroves = WildsFarGroves.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
@@ -52,6 +54,9 @@ func _ready() -> void:
 	breakables.name = "Breakables"
 	breakables.streamer = self
 	add_child(breakables)
+	far_groves.name = "FarGroves"
+	far_groves.follow(self)
+	add_child(far_groves)
 
 
 func _process(_delta: float) -> void:

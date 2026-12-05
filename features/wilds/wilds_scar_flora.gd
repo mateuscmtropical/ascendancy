@@ -314,7 +314,7 @@ func _foresee_entry(
 	seen: WildsForeseenGround, entry: int, before: PackedFloat32Array, after: PackedFloat32Array
 ) -> PackedFloat32Array:
 	var offset: int = _instance_indices[entry] * FLOATS
-	var placed: Transform3D = WildsChunkContent.read_transform(before, offset)
+	var placed: Transform3D = WildsChunk.read_transform(before, offset)
 	var is_burnt: bool = _burns[entry] and seen.burn_at(_spots[entry]) > HIDDEN_BURN
 	var shift: float = 0.0 if is_burnt else seen.height_at(_spots[entry]) - _resting_heights[entry]
 	var changes: bool = placed.basis != HIDDEN_BASIS and (is_burnt or absf(shift) >= SHIFT_STEP)
@@ -334,7 +334,7 @@ func _foresee_entry(
 	else:
 		placed.origin.y += shift
 
-	WildsChunkContent.write_transform(written, offset, placed)
+	WildsChunk.write_transform(written, offset, placed)
 
 	return written
 

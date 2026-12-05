@@ -96,7 +96,7 @@ func changed_from(buffer: PackedFloat32Array, lays: bool) -> PackedFloat32Array:
 		return after.duplicate()
 
 	for index in gone:
-		WildsChunkContent.write_transform(buffer, index * FLOATS, WildsChunkContent.NOTHING)
+		WildsChunk.write_transform(buffer, index * FLOATS, WildsChunkContent.NOTHING)
 
 	if lays:
 		Array(laid).map(_lay_in.bind(buffer))
@@ -126,7 +126,7 @@ func last_landing() -> float:
 
 ## Onde (no mundo) a planta index estava antes do golpe.
 func placed_of(index: int) -> Transform3D:
-	var placed: Transform3D = WildsChunkContent.read_transform(before, index * FLOATS)
+	var placed: Transform3D = WildsChunk.read_transform(before, index * FLOATS)
 
 	placed.origin += _corner
 
@@ -150,18 +150,18 @@ func falling_from(transforms: PackedFloat32Array) -> PackedFloat32Array:
 ## escondeu continua escondida.
 func _lay_in(index: int, buffer: PackedFloat32Array) -> void:
 	var offset: int = index * FLOATS
-	var drawn: Transform3D = WildsChunkContent.read_transform(buffer, offset)
-	var placed: Transform3D = WildsChunkContent.read_transform(after, offset)
+	var drawn: Transform3D = WildsChunk.read_transform(buffer, offset)
+	var placed: Transform3D = WildsChunk.read_transform(after, offset)
 
 	if drawn.basis == WildsChunkContent.NOTHING.basis:
 		return
 
 	placed.origin.y += drawn.origin.y - before[offset + ORIGIN_Y]
-	WildsChunkContent.write_transform(buffer, offset, placed)
+	WildsChunk.write_transform(buffer, offset, placed)
 
 
 func _sort_plant(index: int, hit: WildsFloraHit, breaking: Dictionary[int, int]) -> void:
-	var placed: Transform3D = WildsChunkContent.read_transform(before, index * FLOATS)
+	var placed: Transform3D = WildsChunk.read_transform(before, index * FLOATS)
 	var ring: int
 
 	if placed.basis == WildsChunkContent.NOTHING.basis:
@@ -206,7 +206,7 @@ func _is_swept_away(index: int, placed: Transform3D, hit: WildsFloraHit, ring: i
 			index,
 			ring,
 			WildsBreakables.Damage.FLAT,
-			WildsFloraBreaker.flattened(WildsChunkContent.read_transform(before, index * FLOATS))
+			WildsFloraBreaker.flattened(WildsChunk.read_transform(before, index * FLOATS))
 		)
 	elif is_tree_in_wind and not was_lying(index) and hit.fells(placed.origin):
 		_fell(index, ring, placed, hit)
@@ -218,7 +218,7 @@ func _take(index: int, ring: int) -> void:
 	_note_ring(ring)
 	gone.append(index)
 	gone_damage[Vector2i(key, index)] = WildsBreakables.Damage.GONE
-	WildsChunkContent.write_transform(after, index * FLOATS, WildsChunkContent.NOTHING)
+	WildsChunk.write_transform(after, index * FLOATS, WildsChunkContent.NOTHING)
 
 	if not is_low():
 		gone_posts.append(_foot_of(index))
@@ -235,7 +235,7 @@ func _lay(index: int, ring: int, damage: WildsBreakables.Damage, placed: Transfo
 	_note_ring(ring)
 	laid.append(index)
 	laid_damage[Vector2i(key, index)] = damage
-	WildsChunkContent.write_transform(after, index * FLOATS, placed)
+	WildsChunk.write_transform(after, index * FLOATS, placed)
 
 
 func _fell(index: int, ring: int, placed: Transform3D, hit: WildsFloraHit) -> void:

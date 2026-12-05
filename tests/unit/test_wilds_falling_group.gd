@@ -20,7 +20,7 @@ func before_each() -> void:
 	_standing = Transform3D(Basis(Vector3.UP, 0.7), Vector3(10.0, 2.0, 5.0))
 	_lying = Transform3D(Basis(Vector3.RIGHT, PI / 2.0) * _standing.basis, _standing.origin)
 	buffer.resize(WildsChunk.TRANSFORM_FLOATS)
-	WildsChunkContent.write_transform(buffer, 0, _standing)
+	WildsChunk.write_transform(buffer, 0, _standing)
 	chunk.flora[int(KIND)] = buffer
 	_content = add_child_autofree(WildsChunkContent.build(chunk))
 	_falls = add_child_autofree(WildsTreeFalls.new())

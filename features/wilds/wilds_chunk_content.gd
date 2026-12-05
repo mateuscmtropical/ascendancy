@@ -13,6 +13,10 @@ extends Node3D
 ## chunk.flora guarda as plantas como estão de verdade (sem as quebradas): é a base de quem
 ## devolve uma planta ao normal. restore() (Destruction.restore_world) refaz as quebradas também.
 
+## Os desenhos de longe (far_draws) vão mudar: planta mexida, copa ou sombra trocada. Sai antes da
+## mudança, para quem os juntou com os dos vizinhos (WildsFarGroves) devolvê-los a tempo.
+signal far_draws_changed
+
 ## Alcance de cada grupo: chão (relva, flor, seixo) some cedo e sem sombra; arbusto e pináculo
 ## no meio; árvore vai longe.
 enum Reach { GROUND, SHRUB, TREE }
@@ -147,36 +151,6 @@ static func build(
 	return content
 
 
-## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
-static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform3D:
-	var basis: Basis = Basis(
-		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
-		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
-		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
-	)
-
-	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
-
-
-## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
-static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
-	var basis: Basis = placed.basis
-	var origin: Vector3 = placed.origin
-
-	buffer[offset] = basis.x.x
-	buffer[offset + 1] = basis.y.x
-	buffer[offset + 2] = basis.z.x
-	buffer[offset + 3] = origin.x
-	buffer[offset + 4] = basis.x.y
-	buffer[offset + 5] = basis.y.y
-	buffer[offset + 6] = basis.z.y
-	buffer[offset + 7] = origin.y
-	buffer[offset + 8] = basis.x.z
-	buffer[offset + 9] = basis.y.z
-	buffer[offset + 10] = basis.z.z
-	buffer[offset + 11] = origin.z
-
-
 ## Peças do modelo de uma espécie (casca, folhas, fruta...), na ordem do glTF, com shader pictórico
 ## aplicado apenas às superfícies de folha.
 static func meshes_of(kind: WildsFlora.Kind) -> Array:
@@ -227,6 +201,7 @@ func set_shadowed(is_shadowed: bool) -> void:
 	if is_shadowed == _is_shadowed:
 		return
 
+	far_draws_changed.emit()
 	_is_shadowed = is_shadowed
 
 	for caster in _shadow_casters:
@@ -240,18 +215,30 @@ func set_shadowed(is_shadowed: bool) -> void:
 ## Troca as copas pelas que bastam à distância do pedaço, e o detalhe dos troncos.
 func set_crown(use: WildsThinCrown.Use) -> void:
 	if use != _crown:
+		far_draws_changed.emit()
 		_crown = use
 
 		for group in _whole_mesh_by_group:
 			_show_crown(group)
 
 
-func is_shadowed() -> bool:
-	return _is_shadowed
-
-
 func is_solid() -> bool:
 	return _body != null
+
+
+## Longe, sem sombra e com as plantas quietas: os grupos de árvore, arbusto e pedra que se desenham
+## e as plantas de cada um. Senão, nada.
+func far_draws() -> Dictionary[MultiMeshInstance3D, PackedFloat32Array]:
+	var draws: Dictionary[MultiMeshInstance3D, PackedFloat32Array] = {}
+	var is_quiet: bool = not is_falling() and not _dirty_groups.keys().any(_is_tall)
+
+	if _crown != WildsThinCrown.Use.FAR or _is_shadowed or not is_quiet:
+		return draws
+
+	for group in _whole_mesh_by_group:
+		draws[group] = _live_by_group[group]
+
+	return draws
 
 
 ## Cada grupo desenhado de plantas e se a espécie dele queima.
@@ -274,17 +261,17 @@ func groups_of(key: int) -> Array:
 
 ## Planta index do grupo como está desenhada agora (coordenadas do pedaço).
 func placed_transform(group: MultiMeshInstance3D, index: int) -> Transform3D:
-	return read_transform(_live_by_group[group], index * FLOATS)
+	return WildsChunk.read_transform(_live_by_group[group], index * FLOATS)
 
 
 ## Planta index da chave como ela está de verdade (chunk.flora; a quebrada já vem quebrada).
 func base_transform(key: int, index: int) -> Transform3D:
-	return read_transform(_chunk.flora[key], index * FLOATS)
+	return WildsChunk.read_transform(_chunk.flora[key], index * FLOATS)
 
 
 ## Desenha a planta index do grupo em placed (sobe para a placa de vídeo no fim do quadro).
 func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
-	write_transform(_live_by_group[group], index * FLOATS, placed)
+	WildsChunk.write_transform(_live_by_group[group], index * FLOATS, placed)
 	_falling.place(group, index, placed)
 	_mark_dirty(group)
 
@@ -310,6 +297,7 @@ func drop(plant: Vector2i, path: Vector4) -> void:
 ## Todas as que caíam já deitaram.
 func finish_falls() -> void:
 	_falling.finish(_live_by_group)
+	far_draws_changed.emit()
 
 
 func is_falling() -> bool:
@@ -338,7 +326,7 @@ func set_base(key: int, index: int, placed: Transform3D, shift: float = 0.0) -> 
 	var base: PackedFloat32Array = _chunk.flora[key]
 
 	_remember_whole(key)
-	write_transform(base, index * FLOATS, placed)
+	WildsChunk.write_transform(base, index * FLOATS, placed)
 	_chunk.flora[key] = base
 
 	for group: MultiMeshInstance3D in groups_of(key):
@@ -393,7 +381,15 @@ func _mark_dirty(group: MultiMeshInstance3D) -> void:
 	if _dirty_groups.is_empty():
 		_upload_dirty_groups.call_deferred()
 
+	# O chão miúdo (relva queimada, varrida) não mexe nos desenhos de longe.
+	if _is_tall(group) and not _dirty_groups.has(group):
+		far_draws_changed.emit()
+
 	_dirty_groups[group] = true
+
+
+func _is_tall(group: MultiMeshInstance3D) -> bool:
+	return _whole_mesh_by_group.has(group)
 
 
 func _redraw(key: int) -> void:

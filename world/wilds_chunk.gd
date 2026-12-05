@@ -56,6 +56,36 @@ static func coords_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / SIZE), floori(z / SIZE))
 
 
+## Transformação no formato do buffer do MultiMesh (3 linhas de base + origem) a partir de offset.
+static func read_transform(buffer: PackedFloat32Array, offset: int) -> Transform3D:
+	var basis: Basis = Basis(
+		Vector3(buffer[offset], buffer[offset + 4], buffer[offset + 8]),
+		Vector3(buffer[offset + 1], buffer[offset + 5], buffer[offset + 9]),
+		Vector3(buffer[offset + 2], buffer[offset + 6], buffer[offset + 10])
+	)
+
+	return Transform3D(basis, Vector3(buffer[offset + 3], buffer[offset + 7], buffer[offset + 11]))
+
+
+## Escreve a transformação no buffer no formato do MultiMesh a partir de offset.
+static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Transform3D) -> void:
+	var basis: Basis = placed.basis
+	var origin: Vector3 = placed.origin
+
+	buffer[offset] = basis.x.x
+	buffer[offset + 1] = basis.y.x
+	buffer[offset + 2] = basis.z.x
+	buffer[offset + 3] = origin.x
+	buffer[offset + 4] = basis.x.y
+	buffer[offset + 5] = basis.y.y
+	buffer[offset + 6] = basis.z.y
+	buffer[offset + 7] = origin.y
+	buffer[offset + 8] = basis.x.z
+	buffer[offset + 9] = basis.y.z
+	buffer[offset + 10] = basis.z.z
+	buffer[offset + 11] = origin.z
+
+
 ## Canto do pedaço no mundo (x e z mínimos).
 func origin() -> Vector3:
 	return Vector3(coords.x * SIZE, 0.0, coords.y * SIZE)
