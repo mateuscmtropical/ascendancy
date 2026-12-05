@@ -3,10 +3,11 @@ extends CharacterBody3D
 ## Personagem do jogador em terceira pessoa: anda relativo à câmera, corpo gira para a direção.
 ## Soco e chute seguem a sequência de UnarmedFighter sem parar o passo: andando, o soco sai só no
 ## tronco e o chute é voador; parado, o golpe toma o corpo todo e depois fica a guarda por um tempo.
+## Com a espada sacada (WeaponHands) o soco vira corte e o chute, segurado, ergue o escudo.
 ## A passada acompanha a velocidade real e o corpo ganha peso por cima da animação (BodySway).
 ## Em build de debug, dois toques no pulo ligam o voo livre (atravessa paredes).
 
-enum Stance { IDLE, WALK, RUN, SPRINT, AIRBORNE, HOVER, FLY, GUARD, ATTACK }
+enum Stance { IDLE, WALK, RUN, SPRINT, AIRBORNE, HOVER, FLY, GUARD, ATTACK, BLOCK }
 
 const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.IDLE: 0.0,
@@ -17,6 +18,7 @@ const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.FLY: 16.0,
 	Stance.GUARD: 0.0,
 	Stance.ATTACK: 0.0,
+	Stance.BLOCK: 0.0,
 }
 const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.IDLE: &"ual1/Idle",
@@ -27,6 +29,7 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.HOVER: &"ual1/Swim_Idle",
 	Stance.FLY: &"ual1/Swim_Fwd",
 	Stance.GUARD: &"combat/Fight_Idle",
+	Stance.BLOCK: WeaponHands.BLOCK_ANIMATION,
 }
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
 ## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 4,19 na corrida, 9,58 no
@@ -39,17 +42,17 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
 const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
+const SWING_KICK_SOUND: AudioStream = preload("res://art/audio/swing_kick.tres")
 const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
 	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
-	UnarmedFighter.Attack.KICK: preload("res://art/audio/swing_kick.tres"),
-}
-const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
-	&"attack_punch": UnarmedFighter.Attack.PUNCH,
-	&"attack_kick": UnarmedFighter.Attack.KICK,
+	UnarmedFighter.Attack.KICK: SWING_KICK_SOUND,
+	# ponytail: corte usa o assobio do chute até a espada ganhar som próprio.
+	UnarmedFighter.Attack.SLASH: SWING_KICK_SOUND,
 }
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
+	Stance.BLOCK: FaceAnimator.Mood.FOCUSED,
 }
 ## Golpe entra seco: mistura curta com a pose anterior, senão o braço sai mole.
 const ATTACK_BLEND_SECONDS: float = 0.08
@@ -96,6 +99,7 @@ var _seconds_off_floor: float = 0.0
 var _last_jump_press_seconds: float = -1.0
 var _ground_collision_mask: int
 var _rider: MountRider
+var _hands: WeaponHands = WeaponHands.new()
 
 @onready var _model: CharacterModel = $CharacterModel
 @onready var _fighter: UnarmedFighter = $UnarmedFighter
@@ -111,6 +115,8 @@ func _ready() -> void:
 	_ground_collision_mask = collision_mask
 	_camera_yaw.ignore_body(get_rid())
 	_rider = MountRider.new(self, _model, _camera_yaw, _avoidance_obstacle)
+	add_child(_hands)
+	_hands.setup(_model, _fighter, _camera_yaw)
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)
@@ -135,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"summon_mount") and not is_riding():
 		_summon_mount()
 
-	_request_attack_from(event)
+	_hands.take_input(event, is_on_floor() and not is_flying and not is_riding())
 
 	if event is InputEventMouseMotion and is_mouse_captured:
 		_camera_yaw.rotate_by_mouse(_caster.take_mouse(event.relative))
@@ -347,17 +353,6 @@ func _detect_double_jump_tap() -> void:
 	set_flying(not is_flying)
 
 
-func _request_attack_from(event: InputEvent) -> void:
-	var can_attack: bool = is_on_floor() and not is_flying and not is_riding()
-
-	if not can_attack or event.is_echo():
-		return
-
-	for action in ATTACK_BY_ACTION:
-		if event.is_action_pressed(action):
-			_fighter.request_attack(ATTACK_BY_ACTION[action])
-
-
 ## O corpo entra no clipe do golpe em _apply_stance; o soco já arma o tronco aqui, por cima do
 ## que as pernas estiverem fazendo.
 func _on_move_started(move: UnarmedFighter.Move) -> void:
@@ -398,6 +393,9 @@ func _choose_ground_stance(travel_stance: Stance) -> Stance:
 
 	if not is_on_floor() and _seconds_off_floor >= OFF_FLOOR_GRACE_SECONDS:
 		return Stance.AIRBORNE
+
+	if is_still and _fighter.is_blocking():
+		return Stance.BLOCK
 
 	if _fighter.is_attacking() and (is_still or _fighter.is_committed()):
 		return Stance.ATTACK
@@ -444,7 +442,7 @@ func _apply_stance(stance: Stance) -> void:
 
 		return
 
-	_model.play_animation(ANIMATION_BY_STANCE[stance])
+	_model.play_animation(_hands.animation_for(ANIMATION_BY_STANCE[stance]))
 
 
 ## Põe o corpo todo no clipe do golpe, do ponto em que o golpe já está (o jogador pode ter parado
