@@ -20,6 +20,12 @@ const CAST_ACTION: StringName = &"attack_punch"
 ## Botão direito carregando desiste da magia.
 const CANCEL_ACTION: StringName = &"attack_kick"
 const OPEN_HOLD_SECONDS: float = 0.15
+## Mana de cada magia (pelo class_name): a explosão pede a barra cheia (é o golpe final).
+const MANA_BY_SPELL: Dictionary[StringName, float] = {
+	&"FireballSpell": 25.0,
+	&"CleaveSpell": 35.0,
+	&"ExplosionSpell": 100.0,
+}
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
 const AIM_DEAD_ZONE: float = 24.0
 const AIM_REACH: float = 140.0
@@ -228,7 +234,14 @@ func _press_cast_now() -> void:
 		press_armed()
 
 
+## A carga só abre se a mana paga a magia (MANA_BY_SPELL); sem mana, a barra pisca e nada sai.
 func _charge(spell: Node3D) -> void:
+	var cost: float = MANA_BY_SPELL.get(spell.get_script().get_global_name(), 0.0)
+	var vitals: Vitals = player.get_node_or_null(^"Vitals") as Vitals
+
+	if vitals != null and not vitals.spend(Vitals.Pool.MANA, cost):
+		return
+
 	charging_spell = spell
 	charging_spell.call(&"begin_charge")
 	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()

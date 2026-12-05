@@ -139,6 +139,23 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_CHOP: 75.0,
 	Move.SLASH_PLUNGE: 100.0,
 }
+## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
+const STAMINA_BY_MOVE: Dictionary[Move, float] = {
+	Move.JAB: 6.0,
+	Move.CROSS: 6.0,
+	Move.HOOK: 7.0,
+	Move.UPPERCUT: 7.0,
+	Move.FRONT_KICK: 10.0,
+	Move.ROUNDHOUSE_KICK: 10.0,
+	Move.SIDE_KICK: 11.0,
+	Move.FLYING_FRONT_KICK: 14.0,
+	Move.FLYING_ROUNDHOUSE_KICK: 14.0,
+	Move.FLYING_SIDE_KICK: 15.0,
+	Move.SLASH_DIAGONAL: 8.0,
+	Move.SLASH_HORIZONTAL: 9.0,
+	Move.SLASH_CHOP: 12.0,
+	Move.SLASH_PLUNGE: 16.0,
+}
 ## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
 ## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
 const PLUNGE_HOLD_SECONDS: float = 0.62
@@ -165,6 +182,8 @@ const GUARD_HOLD_SECONDS: float = 3.0
 
 ## Quem usa diz se o lutador está andando; vale para o próximo golpe que começar.
 var is_on_the_move: bool = false
+## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
+var vitals: Vitals
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -245,7 +264,10 @@ func request_plunge() -> void:
 		return
 
 	_chain_step = 0
-	_start_move(Attack.SLASH, Move.SLASH_PLUNGE)
+
+	if not _start_move(Attack.SLASH, Move.SLASH_PLUNGE):
+		return
+
 	_move_seconds = PLUNGE_HOLD_SECONDS
 	_is_waiting_for_ground = true
 
@@ -327,18 +349,26 @@ func advance(delta: float) -> void:
 
 	if _has_pending_attack and _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]:
 		_chain_step += 1
-		_start_move(_pending_attack, _next_in_chain(_pending_attack))
+		_has_pending_attack = false
 
-		return
+		if _start_move(_pending_attack, _next_in_chain(_pending_attack)):
+			return
 
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move]:
 		_is_attacking = false
 		move_finished.emit()
 
 
-func _start_move(attack: Attack, move: Move) -> void:
+## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou.
+func _start_move(attack: Attack, move: Move) -> bool:
+	var resolved_move: Move = FLYING_BY_KICK.get(move, move) if is_on_the_move else move
+	var stamina_cost: float = STAMINA_BY_MOVE[resolved_move]
+
+	if vitals != null and not vitals.spend(Vitals.Pool.STAMINA, stamina_cost):
+		return false
+
 	_attack = attack
-	_move = FLYING_BY_KICK.get(move, move) if is_on_the_move else move
+	_move = resolved_move
 	_move_seconds = 0.0
 	_has_struck = false
 	_has_swung = false
@@ -347,6 +377,8 @@ func _start_move(attack: Attack, move: Move) -> void:
 	_is_attacking = true
 	_guard_seconds_left = GUARD_HOLD_SECONDS
 	move_started.emit(_move)
+
+	return true
 
 
 func _next_in_chain(attack: Attack) -> Move:
