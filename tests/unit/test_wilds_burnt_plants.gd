@@ -9,8 +9,9 @@ const STEP: float = 1.0 / 60.0
 ## Segundos de fogo: as primeiras células já apagaram, e o carvão delas alcança mais longe.
 const SECONDS: float = 6.0
 const FIRE_SEEDS: Array[int] = [7, 11, 23]
-## Quadros entre a célula acender e as plantas dela sumirem: a leva vai à thread e volta.
-const MOST_LATE: int = 1
+## Quadros a mais entre a célula acender e as plantas dela sumirem, contra a procura no quadro: a
+## leva sai para a thread quando a célula acende e volta no quadro seguinte, como era.
+const MOST_LATE: int = 0
 
 var _streamer: WildsStreamer
 var _scars: WildsScars
@@ -103,7 +104,6 @@ func test_plants_found_in_a_chunk_that_left_hide_nothing_in_the_new_one() -> voi
 
 	_scar.ground.scorch(flora.spot_of(grass), 3.0, 1.0)
 	_scar._burn_flora(PackedVector3Array([flora.spot_of(grass)]))
-	_scar._process(STEP)
 	_scar.track_flora(view)
 	_scar.flora_of(coords).finish()
 	_wait_for_the_thread()

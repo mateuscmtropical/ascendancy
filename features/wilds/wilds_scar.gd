@@ -39,8 +39,9 @@ var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 ## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
 var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
-## As células que acenderam desde a última leva de plantas queimadas, e a leva que a thread procura
-## agora (null sem nenhuma): o quadro aplica a que voltou e já entrega a próxima.
+## As células que acenderam e ainda esperam a thread, e a leva de plantas queimadas que ela procura
+## agora (null sem nenhuma). A leva sai no quadro em que as células acendem e o quadro seguinte
+## esconde as plantas dela: o mesmo quadro de quando a procura era da thread principal.
 var _lit_points: PackedVector3Array = PackedVector3Array()
 var _burnt: WildsBurntPlants
 var _burn_thread: SteadyThread = SteadyThread.new()
@@ -325,11 +326,16 @@ func _ground_shown() -> WildsForeseenGround:
 	return shown
 
 
-## Células de fogo acenderam em world_points: as plantas em volta somem onde o chão queimou.
+## Células de fogo acenderam em world_points: as plantas em volta somem onde o chão queimou. A
+## thread já começa a procurar, com o queimado que o fogo acabou de pintar; se ainda está na leva de
+## antes, estas células vão na próxima.
 func _burn_flora(world_points: PackedVector3Array) -> void:
 	_is_shown_burnt = true
 	_lit_points.append_array(world_points)
 	set_process(true)
+
+	if _burnt == null:
+		_look_for_burnt()
 
 
 ## Entrega à thread as células que acenderam e as caixas que já podem ser vistas.

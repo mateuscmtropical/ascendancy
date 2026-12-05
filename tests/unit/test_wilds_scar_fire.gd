@@ -49,28 +49,50 @@ func test_a_fire_cell_searches_only_the_chunks_it_touches() -> void:
 
 
 ## Cada célula procurar sozinha nas caixas das vizinhas custava 7 ms por quadro no estouro, e depois
-## 1 ms, o teto da fila: agora quem procura é uma thread.
+## 1 ms, o teto da fila: agora quem procura é uma thread, que já sai quando as células acendem.
 func test_cells_side_by_side_search_each_bin_once_off_the_main_thread() -> void:
 	var scar: WildsScar = add_child_autofree(WildsScar.for_prewarm())
 	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
 	var bins: Dictionary[Vector2i, bool] = {}
 	var spy: FloraSpy = spies[Vector2i.ZERO]
+	var cells: PackedVector3Array = PackedVector3Array()
 
 	scar._flora_by_chunk.assign(spies)
 
 	for step in 4:
 		var cell: Vector3 = Vector3(20.0 + step * scar.fire.cell_size, 0.0, 20.0)
 
-		scar._burn_flora(PackedVector3Array([cell]))
+		cells.append(cell)
 
 		for bin in WildsScarFlora.bins_near(cell, scar.fire.cell_size):
 			bins[bin] = true
 
-	assert_eq(spy.searched, [] as Array[Vector2i], "acender não procura nada")
+	scar._burn_flora(cells)
+	assert_true(scar._burn_thread.is_busy() or scar._burnt != null, "a leva sai ao acender")
 
 	_pass_batch(scar)
 	assert_eq(spy.searched.size(), bins.size())
 	assert_false(spy.is_searched_on_the_main_thread)
+	assert_false(scar.is_processing())
+
+
+## Células que acendem com a thread ainda na leva de antes vão juntas na leva seguinte.
+func test_cells_lit_while_the_thread_is_busy_go_in_the_next_batch() -> void:
+	var scar: WildsScar = add_child_autofree(WildsScar.for_prewarm())
+	var spies: Dictionary[Vector2i, FloraSpy] = _spies()
+	var spy: FloraSpy = spies[Vector2i.ZERO]
+	var first: Vector3 = Vector3(20.0, 0.0, 20.0)
+	var second: Vector3 = Vector3(40.0, 0.0, 40.0)
+	var wanted: int = WildsScarFlora.bins_near(first, scar.fire.cell_size).size()
+
+	scar._flora_by_chunk.assign(spies)
+	scar._burn_flora(PackedVector3Array([first]))
+	scar._burn_flora(PackedVector3Array([second]))
+	assert_eq(scar._lit_points.size(), 1, "a segunda espera")
+
+	_pass_batch(scar)
+	_pass_batch(scar)
+	assert_eq(spy.searched.size(), wanted * 2)
 	assert_false(scar.is_processing())
 
 
