@@ -236,6 +236,8 @@ func _show_cuts() -> void:
 		material.set_shader_parameter(&"cut_half_widths", half_widths)
 		material.set_shader_parameter(&"cut_count", _cut_lines.size())
 
+	WildsFarGrass.show_cuts(get_tree(), lines, half_widths, _cut_lines.size())
+
 
 func _refresh_materials() -> void:
 	for coords in _tiles:

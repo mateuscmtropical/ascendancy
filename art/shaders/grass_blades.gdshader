@@ -16,6 +16,7 @@ render_mode cull_disabled, specular_disabled;
 // Corte (WildsGrass.cut_along): o tufo cuja raiz cai numa faixa de cut_lines vira toco baixo.
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
+#include "res://art/shaders/grass_cuts.gdshaderinc"
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
@@ -57,16 +58,9 @@ const float PUSH_HEIGHT = 1.2;
 // Vento de explosão cheio: quanto a ponta vai para o lado e quanto abaixa.
 const float BLAST_BEND = 0.8;
 const float BLAST_FLATTEN = 0.5;
-// Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma. Meia
-// largura negativa = faixa queimada pela bola de fogo (WildsGrass.burn_along): pontas redondas, a
-// grama some quase toda e o que sobra na beira fica carvão.
-const int MAX_CUTS = 32;
+// Faixas cortadas (grass_cuts.gdshaderinc): o toco que fica e a cor do queimado na beira.
 const float CUT_STUBBLE = 0.18;
-const float CUT_EDGE = 0.35;
 const vec3 CHAR_COLOR = vec3(0.035, 0.028, 0.022);
-uniform vec4 cut_lines[MAX_CUTS];
-uniform float cut_half_widths[MAX_CUTS];
-uniform int cut_count = 0;
 instance uniform vec3 tint_low_x_low_z = vec3(1.0);
 instance uniform vec3 tint_high_x_low_z = vec3(1.0);
 instance uniform vec3 tint_low_x_high_z = vec3(1.0);
@@ -116,37 +110,6 @@ float petal_profile(float theta, float kind, float is_bud) {
 	float open_shape = kind < 1.5 ? daisy : (kind < 2.5 ? cornflower : (kind < 3.5 ? violet : poppy));
 
 	return mix(open_shape, 0.52, is_bud);
-}
-
-
-// x: 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE); as pontas do corte são
-// retas (a lâmina larga não corta a grama atrás de quem a soltou). y: o mesmo nas faixas queimadas,
-// de pontas redondas.
-vec2 cut_share(vec2 point) {
-	vec2 share = vec2(0.0);
-
-	for (int index = 0; index < min(cut_count, MAX_CUTS); index++) {
-		vec2 start = cut_lines[index].xy;
-		vec2 line = cut_lines[index].zw - start;
-		float reach = max(length(line), 0.001);
-		vec2 heading = line / reach;
-		float along = dot(point - start, heading);
-		float across = abs(dot(point - start, vec2(-heading.y, heading.x)));
-		float past_ends = max(-along, along - reach);
-		float is_burn = step(cut_half_widths[index], 0.0);
-		// Beira do queimado em ondas, não reta.
-		float wave = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7);
-		float half_width = abs(cut_half_widths[index]) * (1.0 + wave * is_burn);
-		float capsule = length(vec2(max(past_ends, 0.0), across));
-		float distance_out = mix(across, capsule, is_burn);
-		float beside = smoothstep(half_width - CUT_EDGE, half_width, distance_out);
-		float ends = mix(1.0 - smoothstep(0.0, CUT_EDGE, past_ends), 1.0, is_burn);
-		float inside = (1.0 - beside) * ends;
-
-		share = max(share, vec2(inside * (1.0 - is_burn), inside * is_burn));
-	}
-
-	return share;
 }
 
 

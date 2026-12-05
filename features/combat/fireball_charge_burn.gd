@@ -1,0 +1,71 @@
+class_name FireballChargeBurn
+extends RefCounted
+## O calor da bola de fogo carregando nas mãos (FireballSpell): pedido do dono, as plantas em volta
+## queimam e o chão embaixo dela vira terra queimada, crescendo com a carga e ficando queimado. A
+## cada STEP_CHARGE a mais de carga olha o chão embaixo da bola: na grama põe a terra queimada do
+## rastro (ScorchTrail), tira a grama (WildsGrass.burn_along) e queima as plantas até o vórtice.
+
+## Carga em que o chão começa a queimar e de quanto em quanto ele cresce.
+const MIN_CHARGE: float = 0.3
+const STEP_CHARGE: float = 0.1
+## Até onde (m) embaixo da bola o chão ainda queima.
+const GROUND_REACH: float = 3.0
+## Raio do chão queimado pelo raio do vórtice da carga (as plantas queimam até o vórtice todo).
+const GROUND_SHARE: float = 0.6
+
+var _ball: Node3D
+var _next_charge: float = MIN_CHARGE
+var _burners: Array[WildsBreakables] = []
+var _grasses: Array[WildsGrass] = []
+
+
+func _init(ball: Node3D) -> void:
+	_ball = ball
+
+	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		if node is WildsBreakables:
+			_burners.append(node)
+
+	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
+		_grasses.append(node)
+
+
+## Raio (m) do chão queimado embaixo da bola nessa carga.
+static func ground_radius_for(charge_ratio: float) -> float:
+	return FireballSwirl.reach_for(Fireball.ball_radius_for(charge_ratio)) * GROUND_SHARE
+
+
+## A carga subiu para charge_ratio (0 a 1).
+func update(charge_ratio: float) -> void:
+	if charge_ratio < _next_charge:
+		return
+
+	_next_charge = charge_ratio + STEP_CHARGE
+	_burn_under(charge_ratio)
+
+
+func _burn_under(charge_ratio: float) -> void:
+	var from: Vector3 = _ball.global_position
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		from, from + Vector3.DOWN * GROUND_REACH, FireballTrail.GROUND_MASK
+	)
+	var hit: Dictionary = _ball.get_world_3d().direct_space_state.intersect_ray(query)
+	var radius: float = ground_radius_for(charge_ratio)
+	var plant_reach: float = FireballSwirl.reach_for(Fireball.ball_radius_for(charge_ratio))
+	var across: Vector3
+	var point: Vector3
+
+	if hit.is_empty() or not FireballTrail.burns(hit.collider):
+		return
+
+	point = hit.position
+	across = Vector3.FORWARD * radius * 0.4
+	ScorchTrail.place(
+		_ball.get_tree().root, point - across, point + across, hit.normal, radius * 2.0
+	)
+
+	for grass in _grasses:
+		grass.burn_along(point - across, point + across, radius)
+
+	for burner in _burners:
+		burner.burn_at(point, plant_reach / WildsBreakables.SPREAD_BURN_REACH)

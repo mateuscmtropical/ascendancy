@@ -72,6 +72,8 @@ var _held_ball: Fireball
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## O sumiço do crepitar depois de soltar; uma carga nova o interrompe.
 var _charge_fade: Tween
+## O chão e as plantas que a bola queima enquanto carrega.
+var _charge_burn: FireballChargeBurn
 
 
 func _ready() -> void:
@@ -93,6 +95,9 @@ func _physics_process(delta: float) -> void:
 
 	_held_ball.global_position = hand_point()
 	_held_ball.set_charge(charge_ratio())
+
+	if is_charging:
+		_charge_burn.update(charge_ratio())
 
 
 ## Energia da bola depois de carregar seconds (cresce até a carga cheia).
@@ -127,6 +132,7 @@ func begin_charge() -> void:
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
+	_charge_burn = FireballChargeBurn.new(_held_ball)
 
 	if _charge_fade != null:
 		_charge_fade.kill()

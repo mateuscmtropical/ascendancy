@@ -8,6 +8,7 @@ render_mode cull_disabled, specular_disabled, world_vertex_coords;
 
 #include "res://art/shaders/wilds_ground_color.gdshaderinc"
 #include "res://art/shaders/blast_wind.gdshaderinc"
+#include "res://art/shaders/grass_cuts.gdshaderinc"
 
 const float CHUNK_SIZE = 64.0;
 const float CHUNK_CELLS = 32.0;
@@ -125,6 +126,11 @@ void vertex() {
 
 			foot.y += textureLod(height_texture, crater_uv, 0.0).r;
 			shown *= 1.0 - smoothstep(0.12, 0.3, textureLod(mask_texture, crater_uv, 0.0).r);
+		}
+
+		// O rastro da bola de fogo some daqui também (perto some a grama de perto, WildsGrass).
+		if (cut_count > 0) {
+			shown *= 1.0 - cut_share(foot.xz).y;
 		}
 
 		vec4 flower = flower_at(in_chunk, COLOR.rg);
