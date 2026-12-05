@@ -61,7 +61,8 @@ func test_a_falling_tree_keeps_the_reach_and_detail_of_its_group() -> void:
 	assert_eq(_content.get_child_count(), nodes, "nenhum nó a mais")
 
 
-## Compilado só na primeira queda, o shader parava o jogo por mais de um segundo.
+## Compilado só na primeira queda, o shader parava o jogo por mais de um segundo. Junto vão a
+## árvore e a casca com fuligem (SootyMaterials.warm), que o fogo da magia lança.
 func test_the_falling_shaders_are_drawn_once_before_any_fall() -> void:
 	var warmed: Array[Node]
 
@@ -70,7 +71,7 @@ func test_the_falling_shaders_are_drawn_once_before_any_fall() -> void:
 
 	assert_gt(warmed.size(), 0)
 
-	for instance: MultiMeshInstance3D in warmed:
+	for instance: GeometryInstance3D in warmed:
 		assert_true(instance.visible)
 		assert_gt(instance.extra_cull_margin, 10000.0, "a câmera nunca a descarta")
 
