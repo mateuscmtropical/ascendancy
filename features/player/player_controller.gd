@@ -1,12 +1,8 @@
 class_name PlayerController
 extends CharacterBody3D
 ## Personagem do jogador em terceira pessoa: anda relativo à câmera, corpo gira para a direção.
-## Soco e chute seguem a sequência de UnarmedFighter sem parar o passo: andando, o soco sai só no
-## tronco e o chute é voador; parado, o golpe toma o corpo todo e depois fica a guarda por um tempo.
-## Com a espada sacada (WeaponHands) o soco vira corte (do corpo todo, os pés param) e o chute,
-## segurado, ergue o escudo (anda devagar); no ar o corte mergulha e acerta o chão no pouso.
-## A passada acompanha a velocidade real e o corpo ganha peso por cima da animação (BodySway).
-## Em build de debug, dois toques no pulo ligam o voo livre (atravessa paredes).
+## Golpes: UnarmedFighter (espada: WeaponHands); vida, mana, estamina e dano: PlayerCombat;
+## esquiva: PlayerDodge; peso do corpo: BodySway. Debug: dois toques no pulo ligam o voo livre.
 
 enum Stance { IDLE, WALK, RUN, SPRINT, AIRBORNE, HOVER, FLY, GUARD, ATTACK, BLOCK }
 
@@ -110,6 +106,7 @@ var _hands: WeaponHands = WeaponHands.new()
 @onready var _footsteps: FootstepPlayer = $Footsteps
 @onready var _swings: AudioStreamPlayer3D = $Swings
 @onready var _caster: SpellCaster = $SpellCaster
+@onready var _combat: PlayerCombat = $PlayerCombat
 
 
 func _ready() -> void:
@@ -176,6 +173,10 @@ func _physics_process(delta: float) -> void:
 	_walk(input_vector, delta)
 
 
+func replay_stance() -> void:
+	_stance = Stance.HOVER
+
+
 func make_camera_current() -> void:
 	_camera_yaw.make_current()
 
@@ -231,7 +232,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
-	var travel_stance: Stance = GroundGait.asked_by(input_vector)
+	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
@@ -239,7 +240,6 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var target_velocity: Vector3 = move_direction.normalized() * speed
 	var gravity: float = RISE_GRAVITY if velocity.y > 0.0 else FALL_GRAVITY
 	var start_velocity: Vector3 = velocity
-
 	var ground_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
 	if is_grounded:

@@ -35,7 +35,9 @@ from build_combat_animations import copy_library_pose, play_on_library  # noqa: 
 
 RIG_SOURCE = PROJECT_DIR / "art" / "characters" / "adventurer_male.gltf"
 GRIP_SOURCE = PROJECT_DIR / "art" / "animations" / "ual1.glb"
-GRIP_ACTION = "Sword_Idle"
+# fingers: the right hand closes on the sword as in the library's sword idle; the left one makes the fist of
+# the punch guard around the buckler's central grip (the sword idle leaves it open, spread beside the shield)
+GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 KAYKIT_DIR = (
     PROJECT_DIR / "tools" / "vendor" / "kaykit" / "KayKit_Character_Animations_1.1" / "Animations" / "gltf" / "Rig_Medium"
 )
@@ -47,6 +49,8 @@ FRAMES_PER_SECOND = 30
 # from both ends of the sword work: GUARD_SHARE of the way from the first pose of the diagonal slash to the shield
 # guard (knees bent, buckler forward), held with a slow breath in the chest, so a swing leaves it without a pop.
 COMBAT_MELEE = "Rig_Medium_CombatMelee.glb"
+MOVEMENT_ADVANCED = "Rig_Medium_MovementAdvanced.glb"
+GENERAL = "Rig_Medium_General.glb"
 IDLE_CLIP = "Sword_Idle"
 IDLE_FROM = ("Slash_Diagonal", 0)
 IDLE_TOWARD = ("Blocking", 16)
@@ -60,6 +64,13 @@ CLIPS = {
     "Chop": (COMBAT_MELEE, "Melee_1H_Attack_Chop", True),
     "Jump_Chop": (COMBAT_MELEE, "Melee_1H_Attack_Jump_Chop", False),
     "Blocking": (COMBAT_MELEE, "Melee_Blocking", True),
+    # the roll travels in code (PlayerDodge moves the body), so the clip stays in place
+    "Dodge_Forward": (MOVEMENT_ADVANCED, "Dodge_Forward", False),
+    "Dodge_Backward": (MOVEMENT_ADVANCED, "Dodge_Backward", False),
+    "Dodge_Left": (MOVEMENT_ADVANCED, "Dodge_Left", False),
+    "Dodge_Right": (MOVEMENT_ADVANCED, "Dodge_Right", False),
+    "Hit": (GENERAL, "Hit_A", True),
+    "Death": (GENERAL, "Death_A", True),
 }
 # our bone: KayKit bone (the spine of three follows KayKit's two, the middle one rides with the lower). The hands
 # follow KayKit's handslot, the bone its weapons hang from (keyed apart from the hand in the swings): the sword
@@ -88,18 +99,21 @@ def import_armature(path: Path):
 
 
 def grip_fingers(armature, library) -> dict:
-    """Local rotation of every finger bone in the library's sword grip, on the character's own rest."""
-    action = play_on_library(library, GRIP_ACTION)
+    """Local rotation of every finger bone in its side's grip (GRIP_ACTION_BY_SIDE), on the character's own rest."""
+    rotations = {}
 
-    bpy.context.scene.frame_set(int(action.frame_range[0]))
-    bpy.context.view_layer.update()
-    copy_library_pose(armature, library)
+    for side, action_name in GRIP_ACTION_BY_SIDE.items():
+        action = play_on_library(library, action_name)
+        bpy.context.scene.frame_set(int(action.frame_range[0]))
+        bpy.context.view_layer.update()
+        copy_library_pose(armature, library)
+        rotations.update({
+            bone.name: bone.rotation_quaternion.copy()
+            for bone in armature.pose.bones
+            if bone.name.endswith(side) and any(word in bone.name.lower() for word in FINGER_WORDS)
+        })
 
-    return {
-        bone.name: bone.rotation_quaternion.copy()
-        for bone in armature.pose.bones
-        if any(word in bone.name.lower() for word in FINGER_WORDS)
-    }
+    return rotations
 
 
 def key_constant(action, armature, rotations: dict, frames: tuple) -> None:

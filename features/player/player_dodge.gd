@@ -1,0 +1,107 @@
+class_name PlayerDodge
+extends Node
+## Esquiva (Alt): rola ROLL_DISTANCE metros para onde o jogador aperta (para a frente do corpo
+## se nada), com o clipe de esquiva do KayKit daquele lado, intocável nos primeiros
+## INVULNERABLE_SECONDS e pagando a estamina. Roda antes do PlayerController (prioridade de física
+## menor) e, rolando, segura o passo dele e move o corpo sozinho; no fim devolve.
+
+signal rolled
+
+const ACTION: StringName = &"dodge"
+const ROLL_DISTANCE: float = 3.0
+const ROLL_SECONDS: float = 0.55
+const INVULNERABLE_SECONDS: float = 0.35
+const STAMINA_COST: float = 20.0
+const FALL_GRAVITY: float = 20.0
+const BLEND_SECONDS: float = 0.08
+## Lado da rolagem (no espaço do corpo: +Z frente) -> clipe.
+const ANIMATION_BY_SIDE: Dictionary[Vector2i, StringName] = {
+	Vector2i(0, 1): &"melee/Dodge_Forward",
+	Vector2i(0, -1): &"melee/Dodge_Backward",
+	Vector2i(1, 0): &"melee/Dodge_Left",
+	Vector2i(-1, 0): &"melee/Dodge_Right",
+}
+
+@export var player: PlayerController
+@export var model: Node3D
+@export var camera_yaw: Node3D
+@export var fighter: UnarmedFighter
+@export var vitals: Vitals
+
+var _seconds_left: float = 0.0
+var _direction: Vector3 = Vector3.ZERO
+
+
+func _ready() -> void:
+	process_physics_priority = player.process_physics_priority - 1
+
+
+func _physics_process(delta: float) -> void:
+	if _seconds_left > 0.0:
+		_roll(delta)
+
+		return
+
+	if player.is_input_enabled and Input.is_action_just_pressed(ACTION) and player.is_on_floor():
+		start(_asked_direction())
+
+
+func is_rolling() -> bool:
+	return _seconds_left > 0.0
+
+
+## Nos primeiros instantes da rolagem nada pega.
+func is_invulnerable() -> bool:
+	return _seconds_left > ROLL_SECONDS - INVULNERABLE_SECONDS
+
+
+## Rola para direction (no chão, no mundo), se a estamina pagar.
+func start(direction: Vector3) -> void:
+	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+
+	if is_rolling() or flat.is_zero_approx():
+		return
+
+	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
+		return
+
+	_direction = flat
+	_seconds_left = ROLL_SECONDS
+	fighter.cancel()
+	player.set_physics_process(false)
+	model.play_animation(_animation_toward(flat), 1.0, BLEND_SECONDS)
+	rolled.emit()
+
+
+func _roll(delta: float) -> void:
+	var speed: float = ROLL_DISTANCE / ROLL_SECONDS
+	var fall: float = player.velocity.y - FALL_GRAVITY * delta
+
+	_seconds_left -= delta
+	player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
+	player.move_and_slide()
+
+	if _seconds_left <= 0.0:
+		player.velocity = Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.3
+		player.set_physics_process(true)
+		player.replay_stance()
+
+
+func _asked_direction() -> Vector3:
+	var input_vector: Vector2 = Input.get_vector(
+		&"move_left", &"move_right", &"move_forward", &"move_back"
+	)
+	var asked: Vector3 = camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
+
+	return asked if not asked.is_zero_approx() else model.global_basis.z
+
+
+## O clipe do lado mais perto de direction, visto do corpo.
+func _animation_toward(direction: Vector3) -> StringName:
+	var local: Vector3 = model.global_basis.inverse() * direction
+	var is_sideways: bool = absf(local.x) > absf(local.z)
+	var side: Vector2i = (
+		Vector2i(int(signf(local.x)), 0) if is_sideways else Vector2i(0, int(signf(local.z)))
+	)
+
+	return ANIMATION_BY_SIDE.get(side, ANIMATION_BY_SIDE[Vector2i(0, 1)])

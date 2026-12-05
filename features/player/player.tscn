@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -22,6 +22,10 @@
 [ext_resource type="Script" path="res://features/combat/cleave_drawing.gd" id="18_cleave_drawing"]
 [ext_resource type="Script" path="res://features/combat/cleave_frame.gd" id="19_cleave_frame"]
 [ext_resource type="Script" path="res://features/player/aim_drone.gd" id="20_aim_drone"]
+[ext_resource type="Script" path="res://features/combat/vitals.gd" id="21_vitals"]
+[ext_resource type="Script" path="res://features/player/player_combat.gd" id="22_player_combat"]
+[ext_resource type="Script" path="res://features/ui/vitals_hud.gd" id="23_vitals_hud"]
+[ext_resource type="Script" path="res://features/player/player_dodge.gd" id="24_player_dodge"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -162,3 +166,27 @@ player_camera = NodePath("../CameraYaw")
 [node name="GrassPusher" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("15_grass_pusher")
 player = NodePath("..")
+
+[node name="Vitals" type="Node" parent="."]
+script = ExtResource("21_vitals")
+
+[node name="PlayerCombat" type="Node" parent="." node_paths=PackedStringArray("player", "fighter", "model", "vitals", "dodge")]
+script = ExtResource("22_player_combat")
+player = NodePath("..")
+fighter = NodePath("../UnarmedFighter")
+model = NodePath("../CharacterModel")
+vitals = NodePath("../Vitals")
+dodge = NodePath("../PlayerDodge")
+
+[node name="VitalsHud" type="CanvasLayer" parent="." node_paths=PackedStringArray("vitals", "combat")]
+script = ExtResource("23_vitals_hud")
+vitals = NodePath("../Vitals")
+combat = NodePath("../PlayerCombat")
+
+[node name="PlayerDodge" type="Node" parent="." node_paths=PackedStringArray("player", "model", "camera_yaw", "fighter", "vitals")]
+script = ExtResource("24_player_dodge")
+player = NodePath("..")
+model = NodePath("../CharacterModel")
+camera_yaw = NodePath("../CameraYaw")
+fighter = NodePath("../UnarmedFighter")
+vitals = NodePath("../Vitals")
