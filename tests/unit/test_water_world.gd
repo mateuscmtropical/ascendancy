@@ -138,7 +138,8 @@ func test_crater_on_the_river_gets_a_rising_disc_and_loses_it_when_healed() -> v
 	assert_lt(disc.position.y, _level - 1.0, "começa no fundo da cratera")
 	assert_eq(disc.scale.x, 6.0, "do tamanho da cratera")
 	await wait_seconds(0.9)
-	assert_almost_eq(disc.position.y, _level, 0.05, "sobe até o nível do rio")
+	assert_almost_eq(disc.position.y, refill.level_for(on_water), 0.05, "sobe até o nível da água")
+	assert_gte(refill.level_for(on_water), _level, "e nunca abaixo do rio no centro")
 
 	refill.sync_with(PackedVector3Array())
 	await wait_physics_frames(2)
@@ -178,8 +179,8 @@ func _floaters() -> WaterFloaters:
 	var floaters: WaterFloaters = WaterFloaters.new()
 	var focus: Node3D = Node3D.new()
 
-	focus.global_position = _spot
 	add_child_autofree(focus)
+	focus.global_position = _spot
 	floaters.water = _water
 	floaters.focus = focus
 	add_child_autofree(floaters)
