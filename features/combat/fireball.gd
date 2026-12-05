@@ -8,7 +8,7 @@ extends Node3D
 ## seco de fogo (flipbook simulado de art/vfx/flipbooks, que esfria em fumaça), clarão, faíscas e
 ## luz, e, se bateu num BlastGround, uma cova chamuscada do tamanho da energia; em qualquer outra
 ## superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No voo solta brasas que ficam
-## no rastro e, baixa sobre a grama, queima o chão (FireballTrail); o estouro deixa brasas subindo
+## no rastro e, carregada e baixa sobre a grama, queima o chão (FireballTrail); o estouro deixa brasas subindo
 ## e fumaça. Antes de launch não anda nem bate em nada
 ## (EffectPrewarm pode acender tudo). Apaga-se sozinha quando a última brasa e a fumaça somem.
 
@@ -110,7 +110,8 @@ func _physics_process(delta: float) -> void:
 
 	global_position = to
 	_travelled += step
-	_trail.advance(step)
+	if _trail:
+		_trail.advance(step)
 
 	if _travelled >= MAX_RANGE:
 		explode(to, -_direction, null)
@@ -159,13 +160,17 @@ func set_charge(charge_ratio: float) -> void:
 
 ## Solta a bola rumo a direction com a energia da carga; daí em diante ela voa sozinha.
 func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
+	var charge_ratio: float = FireballSpell.charge_for(launch_energy)
+
 	_direction = direction.normalized()
 	energy = launch_energy
 	caster = thrower
 	_swirl.stop()
-	_trail = FireballTrail.new(
-		self, ball_radius_for(FireballSpell.charge_for(launch_energy)), thrower
-	)
+
+	# Bola fraca não queima o chão: sem FireballTrail, o voo não procura grama.
+	if FireballTrail.leaves_trail(charge_ratio):
+		_trail = FireballTrail.new(self, ball_radius_for(charge_ratio), thrower)
+
 	_trail_embers.emitting = true
 	set_physics_process(true)
 

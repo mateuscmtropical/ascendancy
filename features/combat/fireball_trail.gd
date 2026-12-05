@@ -4,8 +4,11 @@ extends RefCounted
 ## logo abaixo e, se for grama perto o bastante, deixa um trecho de rastro preto (ScorchTrail) desde
 ## o último ponto queimado e queima as plantas ali (WildsBreakables.burn_at, a mesma queima do fogo
 ## da explosão). Quanto mais perto do chão e maior a bola, mais largo e escuro. Pedra, madeira,
-## terra ou bola alta não marcam nada, e o rastro recomeça depois do vão.
+## terra ou bola alta não marcam nada, e o rastro recomeça depois do vão. Só a bola carregada de
+## MIN_CHARGE para cima queima (pedido do dono: o rastro é sinal de poder, não de qualquer faísca).
 
+## Carga mínima (0..1, a de FireballSpell.charge_for) para a bola deixar rastro.
+const MIN_CHARGE: float = 0.7
 ## Metros de voo entre uma olhada no chão e outra (= comprimento de cada trecho).
 const STEP: float = 2.5
 ## Altura até onde o calor chega: base mais uma parte do raio da bola (bola fraca na altura da mão
@@ -36,6 +39,11 @@ func _init(ball: Node3D, ball_radius: float, caster: Node3D) -> void:
 	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsBreakables:
 			_burners.append(node)
+
+
+## Se a bola lançada com essa carga (0..1) queima o chão por onde passa.
+static func leaves_trail(charge_ratio: float) -> bool:
+	return charge_ratio >= MIN_CHARGE
 
 
 ## Até que altura acima do chão a bola desse raio ainda queima.

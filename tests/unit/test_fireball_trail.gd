@@ -70,6 +70,21 @@ func test_a_low_full_ball_leaves_a_continuous_black_trail_on_grass() -> void:
 			assert_lt(gap, (trail.size.z + before.size.z) * 0.5, "no hole between pieces")
 
 
+func test_only_a_ball_charged_past_seventy_percent_burns() -> void:
+	var weak_energy: float = _energy_at_charge(FireballTrail.MIN_CHARGE - 0.05)
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	_throw(weak_energy)
+	await wait_seconds(FLIGHT_SECONDS)
+
+	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "65% leaves no trail")
+
+	_throw(_energy_at_charge(FireballTrail.MIN_CHARGE + 0.01))
+	await wait_seconds(FLIGHT_SECONDS)
+
+	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "71% burns")
+
+
 func test_stone_ground_leaves_nothing() -> void:
 	_add_floor(GroundSurface.Kind.STONE)
 	_throw(FireballSpell.MAX_ENERGY)
@@ -110,6 +125,11 @@ func _throw(energy: float) -> Fireball:
 	ball.launch(Vector3.BACK, energy, null)
 
 	return ball
+
+
+## Energia de lançamento que dá essa carga (inverso de FireballSpell.charge_for).
+func _energy_at_charge(charge_ratio: float) -> float:
+	return lerpf(FireballSpell.MIN_ENERGY, FireballSpell.MAX_ENERGY, charge_ratio * charge_ratio)
 
 
 func _add_floor(kind: GroundSurface.Kind) -> void:
