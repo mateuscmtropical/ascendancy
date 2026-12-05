@@ -1,0 +1,94 @@
+# Combate do andar 1: vida, mana, estamina e os quatro bichos
+
+Pedido do dono (canon): javalis em volta da vila, mais longe slimes, mais longe lobos, mais longe
+goblins; barras de vida (vermelho), mana (azul) e estamina (verde). Números abaixo são **proposta**
+para ajustar jogando. Só o andar 1: nada de camada genérica para andares futuros.
+
+## Ligação com o que já existe
+
+- Todo golpe e magia já passa por `Destruction.strike(impact, context)`, que chama
+  `take_world_impact(impact, context)` em quem está no grupo `world_impact`. Bicho e jogador entram
+  no grupo e medem a energia que chega ao corpo com `impact.energy_at(ponto mais perto)`.
+- **Dano vem da energia que chega ao corpo**: igual à energia até 100; acima disso só 10% do que
+  passa de 100 (a energia das magias racha montanha, no corpo de um bicho seria morte certa).
+  Golpes: 30 (jab) a 110 (chute voador) → 30 a 101; espada 50/55/75/100. Bola de fogo 200 a 1600 →
+  110 a 250; corte e explosão 300 a 3000 → 120 a 390. `context` é quem bateu: ninguém apanha do
+  próprio golpe, e bicho não fere bicho da mesma espécie.
+- O bicho bate pelo mesmo caminho (`Destruction.strike` com o golpe dele): racha cenário igual ao
+  jogador e acerta o jogador sem código à parte.
+
+## Jogador
+
+| Atributo | Máximo | Volta sozinho | Observação |
+|---|---|---|---|
+| Vida | 200 | 2/s depois de 6 s sem apanhar | zera: cai, tela escurece, volta na praça da vila com tudo cheio |
+| Mana | 100 | 4/s | sem mana a magia não abre a carga (roda mostra apagada) |
+| Estamina | 100 | 30/s depois de 0,8 s sem gastar | zerou: sem correr nem golpear até voltar a 25 |
+
+Esquiva: tecla própria (Alt), rola 3 m na direção do passo (ou para trás parado) com os clipes de
+esquiva do KayKit (CC0); nos primeiros 0,35 s nada acerta; custa 20 de estamina.
+
+Custos de estamina: correr 12/s; esquiva 20; soco 6; chute 10; chute voador 14; cortes 8/9/12; mergulho 16;
+escudo erguido 0, mas segurar um golpe custa metade do dano que o escudo segurou.
+
+Escudo: só de frente (cone de 120°), corta 80% do dano; o resto passa. Sem estamina para pagar, o
+escudo cede e o golpe passa inteiro.
+
+Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 100 (precisa da barra
+cheia: é o golpe final).
+
+Nível: XP dos bichos; cada nível pede 100 × nível de XP e dá +10% em vida, mana e estamina máximas.
+Barra fina de XP embaixo das três.
+
+## Bichos (anéis contados do centro da vila)
+
+| Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
+|---|---|---|---|---|---|---|---|
+| Javali | 15–90 | 1 | 120 | investida 25 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal, vira e investe de novo; foge com 20% de vida | 10 |
+| Slime | 90–190 | 2 | 60 | pulo 10 | 1,5 / 3,0 (aos pulos) | grupos de 3–5; viu a 10 m, persegue pulando; cai em cima | 6 |
+| Lobo | 190–300 | 4 | 150 | mordida 22 | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez dá o bote pelo flanco | 25 |
+| Goblin | 300–400 | 6 | 200 | porrete 30 / flecha 18 (25 m) | 1,3 / 5,0 | acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância | 45 |
+
+Renascer: cada bando tem um lugar fixo no anel (sorteado pela semente do mundo, fora da água); nasce
+quando o jogador chega a 130 m, some acima de 180 m e, morto inteiro, só volta 90 s depois. A vila
+tem uns 100 m de meia largura, por isso o anel conta da borda dela (lavouras e ruínas inclusas).
+Teto: no máximo 24 bichos inimigos vivos ao mesmo tempo (fps: medir antes e depois).
+
+Alvo de dificuldade (conferir jogando o roteiro gravado):
+- javali: fácil, 3 cortes ou 4 socos, a investida se esquiva rolando ou saindo do caminho;
+- slime: fácil sozinho, cansativo em grupo (estamina acaba);
+- lobo: sem escudo nem esquiva o bando derruba; com escudo/esquiva e golpe no bote dá;
+- goblin: corpo a corpo contra 4 perde; bola de fogo no acampamento ou puxar um de cada vez ganha.
+
+## Ficha das interações
+
+| Campo | Decisão |
+|---|---|
+| Intenção | bater no bicho, sobreviver, gastar recurso na hora certa; descobre vendo a barra do bicho e as próprias |
+| Regras | golpe custa estamina, magia custa mana; dano = energia; escudo de frente corta 80% |
+| Entrada | as de sempre (botões de golpe, Q das magias, botão direito do escudo) |
+| Estados | barra cheia / gastando / vazia (cinza piscando) / voltando; bicho manso / alerta / caçando / atacando / fugindo / apanhando / morto |
+| Retorno | número de dano subindo do bicho, flash branco e tranco no bicho, barra de vida sobre a cabeça só depois do primeiro golpe, parada no golpe (`HitStop`), tela com borda vermelha com pouca vida |
+| Aceite | jogador entende em 1 luta que o javali foi provocado, que a estamina acabou e por que a magia não saiu |
+
+## HUD
+
+Embaixo à esquerda, três barras empilhadas (vida, mana, estamina) e a de XP fina embaixo; a parte que
+acabou de sair fica um instante mais clara antes de encolher. Sobre o bicho: barra curta de vida e o
+nível, só depois do primeiro golpe e por 6 s.
+
+## Protótipo antes dos modelos
+
+Cápsula colorida por bicho (javali marrom, slime verde-limão, lobo cinza, goblin verde-escuro com anel
+vermelho no arqueiro), trocada pelo modelo final quando chegar.
+
+## Conferência
+
+| Item | Estado |
+|---|---|
+| Barras vida/mana/estamina + XP | desenho confirmado |
+| Dano por energia e escudo | desenho confirmado |
+| Javali, slime, lobo, goblin (IA) | desenho confirmado |
+| Modelos finais | faltando (Tripo, validação do dono) |
+| Morte e volta na vila | desenho confirmado |
+| Esquiva (Alt, rolamento KayKit) | desenho confirmado |

@@ -41,6 +41,8 @@ var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _world: OpenWorld = OpenWorld.new()
+## Javalis, slimes, lobos e goblins em anéis em volta da vila.
+var _creatures: CreatureRings = CreatureRings.new()
 ## Fumaça das chaminés da vila.
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 var _lair: BoitataLair = BoitataLair.new()
@@ -164,6 +166,7 @@ func start_meteor_shower() -> void:
 
 func _open_wilds() -> void:
 	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
+	var clearing: WildsClearing = WildsClearing.hub_default()
 
 	_world.name = "OpenWorld"
 	_world.streamer = _streamer
@@ -173,12 +176,23 @@ func _open_wilds() -> void:
 	_world.day_night = _day_night
 	_world.life.add_town_trees($Trees)
 	add_child(_world)
-	_world.open(world_seed, 0, WildsClearing.hub_default())
+	_world.open(world_seed, 0, clearing)
 	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
 	_world.add_lair(_lair, "BoitataLair")
 	_world.start_at(_player.global_position)
 	_world.open_audio(_world_audio)
+	_open_creatures(clearing)
 	_select_camera.far = OpenWorld.CAMERA_FAR
+
+
+func _open_creatures(clearing: WildsClearing) -> void:
+	_creatures.name = "Creatures"
+	_creatures.ground = _streamer.height_at
+	_creatures.is_water = _streamer.is_water_at
+	_creatures.clearing = clearing
+	_creatures.prey = _player
+	_creatures.place_sites(world_seed)
+	add_child(_creatures)
 
 
 func _open_chimneys() -> void:

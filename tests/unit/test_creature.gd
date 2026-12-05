@@ -1,0 +1,213 @@
+extends GutTest
+## Bichos de luta: apanham dos golpes do jogador, não um do outro; o javali só vem provocado e foge
+## fraco; o slime vem ao ver; o lobo rodeia e só um morde por vez; o arqueiro atira de longe; morto
+## dá XP e o lugar volta depois; os lugares ficam nos anéis certos; o modelo anda, corre e não
+## corta o ataque.
+
+const FLAT_GROUND: float = 0.0
+
+var _prey: Node3D
+var _xp_earned: Array[float] = []
+
+
+func before_each() -> void:
+	_prey = Node3D.new()
+	_xp_earned.clear()
+	add_child_autofree(_prey)
+
+
+func earn_xp(amount: float) -> void:
+	_xp_earned.append(amount)
+
+
+func test_a_player_blow_hurts_and_a_creature_blow_does_not() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(30.0, 0.0, 0.0))
+	var other: Creature = _spawn(Creature.Species.SLIME, Vector3(40.0, 0.0, 0.0))
+
+	slime.take_world_impact(_blow_at(slime, 20.0), other)
+	assert_eq(slime.vitals.value(Vitals.Pool.HEALTH), 60.0)
+
+	slime.take_world_impact(_blow_at(slime, 20.0), _prey)
+	assert_almost_eq(slime.vitals.value(Vitals.Pool.HEALTH), 40.0, 1.0)
+
+
+func test_the_boar_ignores_the_player_until_struck_then_flees_when_weak() -> void:
+	var boar: Creature = _spawn(Creature.Species.BOAR, Vector3(2.0, 0.0, 0.0))
+
+	await wait_physics_frames(5)
+	assert_eq(boar.mood(), Creature.Mood.WANDER, "perto, mas ninguém mexeu com ele")
+
+	boar.take_world_impact(_blow_at(boar, 30.0), _prey)
+	assert_eq(boar.mood(), Creature.Mood.HUNT)
+
+	boar.take_world_impact(_blow_at(boar, 70.0), _prey)
+	assert_eq(boar.mood(), Creature.Mood.FLEE, "com 20 de 120")
+
+
+func test_the_slime_comes_when_it_sees_the_player() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
+
+	await wait_physics_frames(2)
+
+	assert_eq(slime.mood(), Creature.Mood.HUNT)
+
+
+func test_struck_creature_calls_its_whole_group() -> void:
+	var group: Array[Creature] = [
+		_spawn(Creature.Species.BOAR, Vector3(40.0, 0.0, 0.0)),
+		_spawn(Creature.Species.BOAR, Vector3(42.0, 0.0, 0.0)),
+	]
+
+	_share_group(group)
+	group[0].take_world_impact(_blow_at(group[0], 20.0), _prey)
+
+	assert_eq(group[1].mood(), Creature.Mood.HUNT)
+
+
+func test_only_one_wolf_of_the_pack_lunges_at_a_time() -> void:
+	var pack: Array[Creature] = []
+	var winding: int = 0
+
+	for index in 4:
+		pack.append(_spawn(Creature.Species.WOLF, Vector3(1.0 + index * 0.3, 0.0, 0.0)))
+
+	_share_group(pack)
+
+	for frame in 20:
+		await wait_physics_frames(1)
+		winding = maxi(winding, pack.filter(_is_winding_up).size())
+
+	assert_eq(winding, 1)
+
+
+func test_the_archer_shoots_from_afar() -> void:
+	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
+
+	await wait_physics_frames(3)
+
+	assert_eq(get_children().filter(_is_arrow).size(), 1)
+	assert_gt(archer.global_position.distance_to(_prey.global_position), Creature.ARCHER_KEEP)
+
+
+func test_a_creature_killed_by_the_player_gives_xp() -> void:
+	var player: PlayerController = PlayerController.new()
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(40.0, 0.0, 0.0))
+
+	add_to_group(PlayerCombat.XP_GROUP)
+	slime.take_world_impact(_blow_at(slime, 100.0), player)
+	remove_from_group(PlayerCombat.XP_GROUP)
+	player.free()
+
+	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
+
+
+func test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var clearing: WildsClearing = WildsClearing.hub_default()
+	var site: CreatureRings.Site
+
+	rings.clearing = clearing
+	rings.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
+	rings.prey = _prey
+	rings.place_sites(7)
+	add_child_autofree(rings)
+
+	for each in rings.sites():
+		var ring: Vector2 = CreatureRings.RING_BY_SPECIES[each.species]
+		var distance: float = clearing.distance_to_footprint(each.spot.x, each.spot.z)
+
+		assert_between(distance, ring.x, ring.y, "%s" % each.species)
+
+	site = rings.sites()[0]
+	_prey.global_position = site.spot
+	await wait_seconds(CreatureRings.CHECK_SECONDS + 0.1)
+
+	assert_false(site.members.is_empty(), "nasceu com o jogador perto")
+
+	for member in site.members.duplicate():
+		member.take_world_impact(_blow_at(member, 999.0), _prey)
+
+	assert_true(site.members.is_empty())
+	assert_gt(site.back_at_seconds, CreatureRings.RESPAWN_SECONDS - 1.0)
+
+
+func test_a_creature_model_walks_runs_and_plays_its_blows_through_once() -> void:
+	var body: CreatureBody = CreatureBody.new()
+	var player: AnimationPlayer
+
+	add_child_autofree(body)
+	body._build_model(_fake_model())
+	body._build_bar(1.0)
+	player = body.find_child("AnimationPlayer", true, false)
+
+	body.follow(0.016, 1.0, 0.0, 1.0)
+	assert_eq(player.current_animation, String(CreatureBody.IDLE_CLIP))
+
+	body.follow(0.016, 1.0, 1.0, 1.0)
+	assert_eq(player.current_animation, String(CreatureBody.WALK_CLIP))
+
+	body.follow(0.016, 1.0, 5.0, 1.0)
+	assert_eq(player.current_animation, String(CreatureBody.RUN_CLIP))
+
+	body.wind_up(0.4)
+	body.follow(0.016, 1.0, 5.0, 1.0)
+	assert_eq(
+		player.current_animation, String(CreatureBody.ATTACK_CLIP), "o passo não corta o ataque"
+	)
+
+
+func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool = false) -> Creature:
+	var creature: Creature = Creature.new()
+
+	creature.species = species
+	creature.is_archer = is_archer
+	creature.prey = _prey
+	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
+	creature.position = spot
+	creature.group = [creature]
+	add_child_autofree(creature)
+
+	return creature
+
+
+func _share_group(group: Array[Creature]) -> void:
+	for member in group:
+		member.group = group
+
+
+func _is_winding_up(creature: Creature) -> bool:
+	return creature.is_winding_up()
+
+
+func _is_arrow(node: Node) -> bool:
+	return node is CreatureArrow
+
+
+func _blow_at(creature: Creature, energy: float) -> Impact:
+	var center: Vector3 = (
+		creature.global_position + Vector3.UP * Creature.BODY_BY_SPECIES[creature.species].x
+	)
+
+	return Impact.new(center, Vector3.FORWARD, 1.0, energy)
+
+
+func _fake_model() -> PackedScene:
+	var root: Node3D = Node3D.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	var library: AnimationLibrary = AnimationLibrary.new()
+	var scene: PackedScene = PackedScene.new()
+
+	for clip in [&"Idle", &"Walk", &"Run", &"Attack", &"Hit", &"Death"]:
+		var animation: Animation = Animation.new()
+
+		animation.length = 0.5
+		library.add_animation(clip, animation)
+
+	player.name = "AnimationPlayer"
+	player.add_animation_library(&"", library)
+	root.add_child(player)
+	player.owner = root
+	scene.pack(root)
+	root.free()
+
+	return scene
