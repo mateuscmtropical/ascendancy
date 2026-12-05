@@ -309,7 +309,7 @@ func drop(plant: Vector2i, path: Vector4) -> void:
 
 ## Todas as que caíam já deitaram.
 func finish_falls() -> void:
-	_falling.finish(_live_by_group)
+	_falling.finish(_mark_dirty)
 
 
 func is_falling() -> bool:
@@ -399,7 +399,7 @@ func _mark_dirty(group: MultiMeshInstance3D) -> void:
 func _redraw(key: int) -> void:
 	for group: MultiMeshInstance3D in groups_of(key):
 		_live_by_group[group] = _chunk.flora[key].duplicate()
-		group.multimesh.buffer = _live_by_group[group]
+		_mark_dirty(group)
 
 
 func _add_group(key: int, transforms: PackedFloat32Array) -> void:
