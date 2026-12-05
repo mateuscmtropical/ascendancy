@@ -209,6 +209,27 @@ func test_the_fireball_grows_on_the_lead_palm_then_in_front_of_both() -> void:
 	assert_lt(to_left, Fireball.MAX_BALL_RADIUS + 0.3, "and it sits right on them")
 
 
+## Dono: "o braço do personagem fica todo zoado quando está segurando pro corte". A mão da lâmina
+## ia num ponto fora do alcance (o braço esticava reto pelo peito e amassava a ombreira) e o punho
+## da frente cobria o rosto.
+func test_the_held_cleave_keeps_both_arms_bent_and_the_face_clear() -> void:
+	var model: CharacterModel = await _spawn_model()
+	var head: Vector3
+
+	model.play_animation(&"combat/Cast_Cleave_Hold", 0.0, 0.0, 0.2)
+	await wait_process_frames(3)
+	head = model.hand_point(&"Head")
+
+	for side in ["l", "r"]:
+		var shoulder: Vector3 = model.hand_point(StringName("upperarm_" + side))
+		var elbow: Vector3 = model.hand_point(StringName("lowerarm_" + side))
+		var hand: Vector3 = model.hand_point(StringName("hand_" + side))
+		var arm_length: float = shoulder.distance_to(elbow) + elbow.distance_to(hand)
+
+		assert_lt(shoulder.distance_to(hand), arm_length * 0.95, "arm %s stays bent" % side)
+		assert_gt(hand.distance_to(head), 0.3, "hand %s clear of the face" % side)
+
+
 func _spawn_model() -> CharacterModel:
 	var model: CharacterModel = MODEL_SCENE.instantiate()
 

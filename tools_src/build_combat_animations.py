@@ -570,13 +570,16 @@ EXPLOSION_COILED = {
     "hand_r": reach("hand_r", -0.5, 0.06, 1.86), "elbow_r": V(-1.0, 0.5, -0.2), "fist_r": V(0.0, -30.0, 0.0),
 }
 # Cleave, fully charged: low wide stance, weight on the rear leg, the trunk wound away from the target, the leading
-# hand drawn back past the opposite hip like a blade in its scabbard and the other arm reaching forward; the head
-# turns back against the wind-up so the eyes stay on the target.
+# hand drawn back to the front of the opposite hip like a blade in its scabbard (within reach: farther back the arm
+# stretched straight across the chest and crushed the shoulder guard) and the other hand held out low at its own side,
+# bent and clear of the face (the wound trunk carries that shoulder far back: a hand set ahead of it pulled the arm
+# straight); the head turns back so the eyes stay on the target.
 CLEAVE_COILED = {
     **CLEAVE_STANCE, "open_l": OPEN_HAND,
-    "pelvis": V(-0.05, 0.1, -0.2), "hips": V(-22.0, 4.0, 0.0), "chest": V(-42.0, 10.0, 0.0), "head": V(48.0, 4.0, 0.0),
-    "hand_l": reach("hand_l", -0.36, 0.14, 0.96), "elbow_l": V(0.5, 0.9, -0.3),
-    "hand_r": reach("hand_r", -0.12, -0.55, 1.3), "elbow_r": V(-0.8, -0.2, -0.4),
+    "open_r": HALF_OPEN_HAND,
+    "pelvis": V(-0.05, 0.1, -0.2), "hips": V(-18.0, 4.0, 0.0), "chest": V(-32.0, 9.0, 0.0), "head": V(36.0, 4.0, 0.0),
+    "hand_l": reach("hand_l", -0.2, -0.12, 0.98), "elbow_l": V(0.5, 0.9, -0.3),
+    "hand_r": reach("hand_r", -0.38, 0.12, 0.98), "elbow_r": V(-0.8, -0.2, -0.6),
 }
 # Fireball: a fighter's stance with a firm base (left foot ahead, rear foot turned out and set back to brace, knees
 # bent over the toes), the trunk upright. One hand, then both, held out flat in front of the chest with the palms
@@ -649,12 +652,12 @@ CAST_CLIPS = {
     # the far hip while the other arm reaches out toward the target
     "Cast_Cleave_Charge": (1.5, NO_BASE, [
         (0.28, {**CLEAVE_STANCE, "foot_l": V(0.14, -0.1, 0.0), "foot_r": V(-0.15, 0.05, 0.0), "pelvis": V(-0.03, 0.05, -0.1), "hips": V(-12.0, 2.0, 0.0), "chest": V(-24.0, 5.0, 0.0), "head": V(26.0, 2.0, 0.0), "hand_l": reach("hand_l", -0.16, -0.2, 1.14), "elbow_l": V(0.5, 0.6, -0.3), "hand_r": reach("hand_r", -0.14, -0.3, 1.24), "elbow_r": V(-0.8, 0.0, -0.3)}),
-        (0.75, {**CLEAVE_STANCE, "open_l": OPEN_HAND, "pelvis": V(-0.05, 0.09, -0.18), "hips": V(-19.0, 3.0, 0.0), "chest": V(-35.0, 8.0, 0.0), "head": V(40.0, 3.0, 0.0), "hand_l": reach("hand_l", -0.3, 0.06, 1.0), "elbow_l": V(0.5, 0.8, -0.3), "hand_r": reach("hand_r", -0.13, -0.5, 1.28), "elbow_r": V(-0.8, -0.1, -0.4)}),
+        (0.75, {**CLEAVE_STANCE, "open_l": OPEN_HAND, "pelvis": V(-0.05, 0.09, -0.18), "hips": V(-16.0, 3.0, 0.0), "chest": V(-28.0, 8.0, 0.0), "head": V(32.0, 3.0, 0.0), "hand_l": reach("hand_l", -0.18, -0.12, 1.02), "elbow_l": V(0.5, 0.8, -0.3), "hand_r": reach("hand_r", -0.36, 0.1, 1.0), "elbow_r": V(-0.8, -0.1, -0.6)}),
     ], CLEAVE_COILED),
     # the hips open first and the leading hand cuts flat across at chest height with a step into it; the arm carries
     # on well past the shoulder line, the rear hand pulls back to the hip, and the body settles into the guard
     "Cast_Cleave_Release": (0.95, CLEAVE_COILED, [
-        (0.06, {**CLEAVE_STANCE, "pelvis": V(-0.03, 0.04, -0.2), "hips": V(-28.0, 3.0, 0.0), "chest": V(-50.0, 10.0, 0.0), "head": V(56.0, 4.0, 0.0), "hand_l": reach("hand_l", -0.4, 0.2, 0.98), "elbow_l": V(0.5, 0.9, -0.3), "hand_r": reach("hand_r", -0.12, -0.6, 1.3)}),
+        (0.06, {**CLEAVE_STANCE, "pelvis": V(-0.03, 0.04, -0.2), "hips": V(-24.0, 3.0, 0.0), "chest": V(-40.0, 10.0, 0.0), "head": V(44.0, 4.0, 0.0), "hand_l": reach("hand_l", -0.24, -0.06, 0.96), "elbow_l": V(0.5, 0.9, -0.3), "hand_r": reach("hand_r", -0.38, 0.14, 0.98)}),
         (0.12, {**CLEAVE_STANCE, "foot_l": V(0.2, -0.36, 0.0), "pelvis": V(0.02, -0.15, -0.17), "hips": V(14.0, 0.0, 0.0), "chest": V(4.0, 6.0, 0.0), "head": V(0.0, 2.0, 0.0), "hand_l": reach("hand_l", 0.0, -0.64, 1.34), "elbow_l": V(0.6, 0.2, -0.8), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.24, 0.1, 1.04), "elbow_r": V(-0.6, 0.8, -0.2)}),
         (0.20, {**CLEAVE_STANCE, "foot_l": V(0.2, -0.4, 0.0), "pelvis": V(0.04, -0.19, -0.16), "hips": V(34.0, 0.0, 0.0), "chest": V(48.0, 4.0, 0.0), "hand_l": reach("hand_l", 0.68, -0.5, 1.36), "elbow_l": V(0.8, 0.5, -0.4), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.22, 0.16, 1.0)}),
         (0.34, {**CLEAVE_STANCE, "open_l": OPEN_HAND, "foot_l": V(0.2, -0.4, 0.0), "pelvis": V(0.04, -0.18, -0.15), "hips": V(46.0, 0.0, 0.0), "chest": V(66.0, 3.0, 0.0), "hand_l": reach("hand_l", 0.95, -0.1, 1.3), "fist_l": V(-70.0, 0.0, 0.0), "hand_r": reach("hand_r", -0.2, 0.17, 1.0)}),
