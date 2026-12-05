@@ -45,6 +45,7 @@ var _foresight: WildsForesight = WildsForesight.new()
 var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
+var _hulls: WildsHullForge = WildsHullForge.new()
 var _fire: WildsFloraFire
 var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.TREE: _hit_tree,
@@ -62,6 +63,9 @@ func _ready() -> void:
 	add_child(_debris)
 	_falls.name = "TreeFalls"
 	add_child(_falls)
+	_hulls.name = "Hulls"
+	add_child(_hulls)
+	_debris.hulls = _hulls
 	_fire = WildsFloraFire.new(streamer, _index_of, _hit_plant)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
@@ -104,15 +108,21 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_queue(sweep)
 	contents.map(func(content: WildsChunkContent) -> void: _jobs.push(_wipe.bind(content, hit)))
 	_debris.put_out(hit, self)
+	_hulls.stop()
 
 
 ## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita e
-## as peças que vão voar já entram em branco na cena.
+## as peças que vão voar já entram em branco na cena, com os cascos de colisão montados.
 func foresee_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
+	var sweep: WildsFloraSweep = _foresight.foresee(
+		hit, _contents_near(hit), _id_of(context), _sweep
+	)
 
-	_foresight.foresee(hit, _contents_near(hit), _id_of(context), _sweep)
 	_debris.prepare_blanks(WildsFloraDebris.MAX_BLANKS)
+
+	if sweep != null:
+		_hulls.forge_for(sweep)
 
 
 ## O fogo que corre no chão (célula da grade de um chão de cratera acendendo) queima o que está em
@@ -187,6 +197,7 @@ func restore() -> void:
 	_jobs.clear()
 	_falls.clear()
 	_debris.clear()
+	_hulls.clear()
 	harm.clear()
 	_index_by_chunk.clear()
 

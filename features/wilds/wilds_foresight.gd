@@ -8,19 +8,22 @@ const PER_CASTER: int = 2
 var _sweeps_by_caster: Dictionary[int, Array] = {}
 
 
-## caster deve dar este golpe: a conta dele começa (start), se já não vinha sendo feita.
+## caster deve dar este golpe: a conta dele começa (start), se já não vinha sendo feita. Devolve
+## a conta que começou, ou null.
 func foresee(
 	hit: WildsFloraHit, contents: Array[WildsChunkContent], caster: int, start: Callable
-) -> void:
+) -> WildsFloraSweep:
 	var sweeps: Array = _sweeps_by_caster.get_or_add(caster, [])
 
 	if sweeps.any(func(sweep: WildsFloraSweep) -> bool: return sweep.foresees(hit, contents)):
-		return
+		return null
 
 	if sweeps.size() == PER_CASTER:
 		sweeps.pop_front().cancel()
 
 	sweeps.append(start.call(hit, contents))
+
+	return sweeps.back()
 
 
 ## A conta do golpe que caster deu, se ele o previu (ou null); as outras dele são largadas. As dos

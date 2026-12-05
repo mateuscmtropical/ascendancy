@@ -64,6 +64,10 @@ func cancel() -> void:
 	OwnThreads.wait_for(task)
 
 
+func is_cancelled() -> bool:
+	return _is_cancelled
+
+
 func _run() -> void:
 	for index in _contents.size():
 		_sweep_chunk(index)

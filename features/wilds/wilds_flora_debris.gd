@@ -5,7 +5,8 @@ extends Node3D
 ## nó. Enquanto uma magia carrega, peças em branco (WildsFloraBreaker.blank_piece, sem malha nem
 ## forma: nada as vê nem acerta) já entram na cena aos poucos; no golpe, soltar uma peça é só
 ## vestir uma delas, sem o corpo nascer no quadro do estouro. A peça que some volta em branco para
-## o estoque (WildsLoosePiece) em vez de ser apagada: as mesmas servem a todos os golpes.
+## o estoque (WildsLoosePiece) em vez de ser apagada: as mesmas servem a todos os golpes. Os cascos
+## de colisão do que o golpe previsto vai jogar também ficam montados na carga (hulls).
 
 const FRUIT_COUNT: int = 5
 const FRUIT_HEIGHT: Vector2 = Vector2(1.8, 3.2)
@@ -23,6 +24,10 @@ const TREE_FIRE_SECONDS: Vector2 = Vector2(10.0, 22.0)
 ## Destruction.MAX_LOOSE_PIECES fiquem no chão ao mesmo tempo), e quantas entram por quadro.
 const MAX_BLANKS: int = 1024
 const BLANKS_PER_FRAME: int = 16
+
+## Os cascos montados na carga para o que o golpe previsto joga (de quem guarda este nó); sem
+## ela, cada planta faz o seu na hora.
+var hulls: WildsHullForge
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tree_fires: int = 0
@@ -65,7 +70,11 @@ func clear() -> void:
 ## todos); no fogo da magia a copa queima na hora e só o tronco preto e em chamas voa (copa verde
 ## inteira no fundo da cratera parecia árvore que sobreviveu).
 func throw_plant(plant: WildsThrownPlant, hit: WildsFloraHit) -> void:
-	var hull: ConvexPolygonShape3D = WildsFloraBreaker.hull_with(plant.hull_points)
+	var hull: ConvexPolygonShape3D = (
+		hulls.hull_for(plant.hull_points)
+		if hulls != null
+		else WildsFloraBreaker.hull_with(plant.hull_points)
+	)
 	var pieces: Array[BreakablePiece] = []
 
 	for index in plant.spots.size():
