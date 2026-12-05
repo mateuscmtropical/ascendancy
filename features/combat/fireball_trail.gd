@@ -31,6 +31,7 @@ var _caster: Node3D
 var _flown: float = 0.0
 var _last_point: Vector3 = Vector3.INF
 var _burners: Array[WildsBreakables] = []
+var _grasses: Array[WildsGrass] = []
 
 
 func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
@@ -41,6 +42,9 @@ func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
 	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsBreakables:
 			_burners.append(node)
+
+	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
+		_grasses.append(node)
 
 
 ## Se a bola lançada com essa carga (0..1) queima o chão por onde passa.
@@ -101,6 +105,9 @@ func _look_down() -> void:
 		ScorchTrail.place(
 			_ball.get_tree().root, _last_point, point, hit.normal, width, width / _full_width()
 		)
+
+		for grass in _grasses:
+			grass.burn_along(_last_point, point, width * 0.5)
 
 	for burner in _burners:
 		burner.burn_at(point, width * 0.5 / WildsBreakables.SPREAD_BURN_REACH)

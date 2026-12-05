@@ -17,8 +17,13 @@ const LINGER_SECONDS: float = 60.0
 const FADE_SECONDS: float = 6.0
 ## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
 const TEXTURE_SIZE: Vector2i = Vector2i(64, 128)
-## Parte das pontas de cada trecho que some aos poucos (emenda com o vizinho).
-const END_FADE: float = 0.22
+## Quanto cada trecho passa do vizinho de cada lado: as pontas redondas se encavalam e a beira do
+## rastro sai em ondas, não reta (pedido do dono: "arredondado, não esse retão").
+const END_FADE: float = 0.6
+## Parte das pontas de cada trecho que vira meia-lua (fração do comprimento da textura).
+const CAP_SHARE: float = 0.3
+## Largura de cada trecho sorteada entre (1 - WIDTH_JITTER) e (1 + WIDTH_JITTER) da pedida.
+const WIDTH_JITTER: float = 0.22
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
@@ -82,7 +87,9 @@ static func place(
 
 	parent.add_child(piece)
 	piece.global_transform = Transform3D(basis, (from + to) * 0.5)
-	piece.size = size_for(from.distance_to(to), width)
+	piece.size = size_for(
+		from.distance_to(to), width * randf_range(1.0 - WIDTH_JITTER, 1.0 + WIDTH_JITTER)
+	)
 	piece.albedo_mix = clampf(strength, 0.0, 1.0)
 	piece.burn()
 
@@ -108,8 +115,8 @@ func _cool(age_seconds: float) -> void:
 	emission_energy = glow_for(age_seconds)
 
 
-## Carvão numa faixa: mais escuro no meio, beira roída por ruído, pontas que somem; brasa
-## salpicada no meio da faixa.
+## Carvão numa mancha comprida de pontas redondas (meia-lua em cada ponta): mais escuro no meio,
+## beira roída por ruído grosso; brasa salpicada no meio.
 static func _build_textures() -> void:
 	var albedo: Image
 	var emission: Image
@@ -130,8 +137,8 @@ static func _build_textures() -> void:
 		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE.x, pixel_index / TEXTURE_SIZE.x)
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var across: float = absf((pixel.x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
-		var reach: float = across + (grain - 0.5) * 0.45
-		var cover: float = (1.0 - smoothstep(0.5, 0.92, reach)) * _end_cover(pixel.y)
+		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.5
+		var cover: float = 1.0 - smoothstep(0.55, 0.95, reach)
 		var ember: float = smoothstep(0.64, 0.84, grain) * (1.0 - smoothstep(0.1, 0.5, reach))
 
 		albedo.set_pixelv(pixel, _char_color(reach, cover))
@@ -141,12 +148,13 @@ static func _build_textures() -> void:
 	_emission_texture = ImageTexture.create_from_image(emission)
 
 
-## Cobertura ao longo do trecho: inteira no meio, sumindo nas duas pontas.
-static func _end_cover(row: int) -> float:
+## Distância à linha do meio (0 no meio, 1 na beira) com as pontas fechadas em meia-lua: perto
+## da ponta conta também quanto falta até ela.
+static func _rounded_reach(across: float, row: int) -> float:
 	var along: float = (row + 0.5) / TEXTURE_SIZE.y
-	var edge: float = minf(along, 1.0 - along)
+	var into_cap: float = 1.0 - clampf(minf(along, 1.0 - along) / CAP_SHARE, 0.0, 1.0)
 
-	return smoothstep(0.0, END_FADE * 0.5, edge)
+	return Vector2(across, into_cap).length()
 
 
 static func _char_color(reach: float, cover: float) -> Color:

@@ -130,6 +130,38 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	)
 
 
+## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
+func test_the_trail_burns_the_grass_away_in_few_long_strips() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var flight: float = Fireball.SPEED * FLIGHT_SECONDS
+
+	grass.world_seed = 7
+	add_child_autofree(grass)
+	_add_floor(GroundSurface.Kind.GRASS)
+	_throw(FireballSpell.MAX_ENERGY)
+	await wait_seconds(FLIGHT_SECONDS)
+
+	assert_gt(grass.cut_count(), 0, "the grass under the trail is gone")
+	assert_lte(grass.cut_count(), ceili(flight / WildsGrass.BURN_MERGE_LENGTH) + 1, "strips merge")
+	assert_lt(grass._cut_half_widths[0], 0.0, "a burn, not a blade cut")
+
+
+func test_a_burn_that_goes_on_stretches_the_last_strip_and_a_gap_starts_a_new_one() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+
+	grass.world_seed = 7
+	add_child_autofree(grass)
+	grass.burn_along(Vector3.ZERO, Vector3.BACK * 2.5, 1.0)
+	grass.burn_along(Vector3.BACK * 2.5, Vector3.BACK * 5.0, 1.4)
+
+	assert_eq(grass.cut_count(), 1, "continues the same strip")
+	assert_almost_eq(grass._cut_half_widths[0], -1.4, 0.001, "as wide as its widest step")
+
+	grass.burn_along(Vector3.BACK * 9.0, Vector3.BACK * 11.0, 1.0)
+
+	assert_eq(grass.cut_count(), 2, "after a gap, a new strip")
+
+
 func test_stone_ground_leaves_nothing() -> void:
 	_add_floor(GroundSurface.Kind.STONE)
 	_throw(FireballSpell.MAX_ENERGY)

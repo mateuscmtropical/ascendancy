@@ -57,10 +57,14 @@ const float PUSH_HEIGHT = 1.2;
 // Vento de explosão cheio: quanto a ponta vai para o lado e quanto abaixa.
 const float BLAST_BEND = 0.8;
 const float BLAST_FLATTEN = 0.5;
-// Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma.
-const int MAX_CUTS = 16;
+// Faixas cortadas pela lâmina: (x, z do começo, x, z do fim) e meia largura de cada uma. Meia
+// largura negativa = faixa queimada pela bola de fogo (WildsGrass.burn_along): pontas redondas, a
+// grama some quase toda e o que sobra na beira fica carvão.
+const int MAX_CUTS = 32;
 const float CUT_STUBBLE = 0.18;
 const float CUT_EDGE = 0.35;
+const float BURN_STUBBLE = 0.03;
+const vec3 CHAR_COLOR = vec3(0.035, 0.028, 0.022);
 uniform vec4 cut_lines[MAX_CUTS];
 uniform float cut_half_widths[MAX_CUTS];
 uniform int cut_count = 0;
@@ -82,6 +86,7 @@ varying float bud_flag;
 varying float cam_distance;
 varying vec2 head_disc;
 varying vec3 tile_tint;
+varying float burn_share;
 
 
 float hash(vec2 point) {
@@ -115,10 +120,11 @@ float petal_profile(float theta, float kind, float is_bud) {
 }
 
 
-// 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE). As pontas da faixa são retas:
-// a lâmina larga não corta a grama atrás de quem a soltou.
-float cut_share(vec2 point) {
-	float share = 0.0;
+// x: 1 dentro de alguma faixa cortada, 0 fora (borda macia de CUT_EDGE); as pontas do corte são
+// retas (a lâmina larga não corta a grama atrás de quem a soltou). y: o mesmo nas faixas queimadas,
+// de pontas redondas.
+vec2 cut_share(vec2 point) {
+	vec2 share = vec2(0.0);
 
 	for (int index = 0; index < min(cut_count, MAX_CUTS); index++) {
 		vec2 start = cut_lines[index].xy;
@@ -128,9 +134,15 @@ float cut_share(vec2 point) {
 		float along = dot(point - start, heading);
 		float across = abs(dot(point - start, vec2(-heading.y, heading.x)));
 		float past_ends = max(-along, along - reach);
-		float beside = smoothstep(cut_half_widths[index] - CUT_EDGE, cut_half_widths[index], across);
+		float half_width = abs(cut_half_widths[index]);
+		float is_burn = step(cut_half_widths[index], 0.0);
+		float capsule = length(vec2(max(past_ends, 0.0), across));
+		float distance_out = mix(across, capsule, is_burn);
+		float beside = smoothstep(half_width - CUT_EDGE, half_width, distance_out);
+		float ends = mix(1.0 - smoothstep(0.0, CUT_EDGE, past_ends), 1.0, is_burn);
+		float inside = (1.0 - beside) * ends;
 
-		share = max(share, (1.0 - beside) * (1.0 - smoothstep(0.0, CUT_EDGE, past_ends)));
+		share = max(share, vec2(inside * (1.0 - is_burn), inside * is_burn));
 	}
 
 	return share;
@@ -276,12 +288,16 @@ void vertex() {
 
 		VERTEX += vec3(blast.x * BLAST_BEND, -length(blast) * BLAST_FLATTEN, blast.y * BLAST_BEND) * tip * tip * shown;
 
-		if (cut_count > 0) {
-			// Tufo cortado: só o toco fica, sem flor.
-			float cut = cut_share(root_world.xz);
+		burn_share = 0.0;
 
-			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut);
-			VERTEX *= mix(1.0, 1.0 - cut, max(is_head, is_stem));
+		if (cut_count > 0) {
+			// Tufo cortado: só o toco fica, sem flor. Queimado: quase nada, preto.
+			vec2 cut = cut_share(root_world.xz);
+			float gone = max(cut.x, cut.y);
+
+			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut.x) * mix(1.0, BURN_STUBBLE, cut.y);
+			VERTEX *= mix(1.0, 1.0 - gone, max(is_head, is_stem));
+			burn_share = cut.y;
 		}
 
 		// Metros do mundo: a escala do tufo não pode esticar a altura da cratera (ele boiava na borda).
@@ -346,6 +362,8 @@ void fragment() {
 		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
 	}
 
+	ALBEDO = mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share));
+	BACKLIGHT *= 1.0 - burn_share;
 	ROUGHNESS = 0.85;
 	AO = mix(0.55, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;
