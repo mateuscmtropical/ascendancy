@@ -121,17 +121,32 @@ static func pick_wander_target(
 
 
 ## Verdadeiro se o segmento `from`-`target` passa a mais de raio + `clearance` de cada obstáculo.
+## Quem já está dentro da folga de um obstáculo (nasceu colado nele) só pode sair: o segmento que
+## se afasta do centro serve, o que passa por ele não. Sem isso nenhum passeio seria livre e o
+## bicho ficava preso ali para sempre.
 static func is_path_clear(
 	from: Vector2, target: Vector2, blockers: PackedVector3Array, clearance: float
 ) -> bool:
 	for blocker in blockers:
-		var center: Vector2 = Vector2(blocker.x, blocker.y)
-		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(center, from, target)
-
-		if closest.distance_to(center) < blocker.z + clearance:
+		if is_blocked_by(from, target, blocker, clearance):
 			return false
 
 	return true
+
+
+static func is_blocked_by(
+	from: Vector2, target: Vector2, blocker: Vector3, clearance: float
+) -> bool:
+	var center: Vector2 = Vector2(blocker.x, blocker.y)
+	var reach: float = blocker.z + clearance
+	var closest: Vector2 = Geometry2D.get_closest_point_to_segment(center, from, target)
+	var is_leaving: bool = (
+		from.distance_to(center) < reach
+		and target.distance_to(center) >= reach
+		and (target - from).dot(from - center) >= 0.0
+	)
+
+	return closest.distance_to(center) < reach and not is_leaving
 
 
 ## Até onde o corpo alcança quando o bicho vira no lugar: metade da diagonal da caixa vista de cima.

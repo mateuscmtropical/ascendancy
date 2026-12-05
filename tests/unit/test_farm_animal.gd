@@ -68,6 +68,25 @@ func test_path_through_a_trunk_is_blocked() -> void:
 	assert_true(FarmAnimal.is_path_clear(north_west, north_east, trunks, CLEARANCE))
 
 
+## Bicho que já nasceu dentro da folga de um tronco (pasto apertado, manada antiga) não fica preso
+## para sempre: os passeios que se afastam do tronco valem, os que o atravessam continuam barrados.
+func test_animal_born_against_a_trunk_can_walk_away_but_not_through() -> void:
+	var trunks: PackedVector3Array = PackedVector3Array([TRUNK])
+	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
+	var start: Vector2 = Vector2(TRUNK.x + 0.3, TRUNK.y)
+	var across: Vector2 = Vector2(TRUNK.x - 6.0, TRUNK.y)
+	var target: Vector2
+
+	generator.seed = WANDER_SEED
+	target = FarmAnimal.pick_wander_target(PEN, start, generator, trunks, CLEARANCE)
+
+	assert_ne(target, start, "achou por onde sair")
+	assert_gte(target.distance_to(Vector2(TRUNK.x, TRUNK.y)), TRUNK.z + CLEARANCE)
+	assert_false(
+		FarmAnimal.is_path_clear(start, across, trunks, CLEARANCE), "atravessar segue barrado"
+	)
+
+
 func test_swing_radius_reaches_the_corners_of_the_body() -> void:
 	var cow_body: Vector3 = Vector3(0.9, 1.4, 2.2)
 	var corner: Vector2 = Vector2(cow_body.x, cow_body.z) / 2.0

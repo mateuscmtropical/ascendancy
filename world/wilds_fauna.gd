@@ -14,6 +14,10 @@ const HERD_MARGIN: float = 12.0
 const DRY_MARGIN: float = 0.3
 ## Margem além da clareira para o pasto do bicho (18 m) não invadir o anel de mistura.
 const CLEARING_MARGIN: float = 10.0
+## Folga entre o ponto de nascer e o tronco ou pedra mais perto (além do raio dele): cobre o giro do
+## maior bicho no lugar (vaca e cavalo, 2,2 m de comprimento: 1,2 m) com sobra. Mais perto, o
+## bicho nasce encostado e não acha passeio livre.
+const OBSTACLE_CLEARANCE: float = 1.4
 const SPECIES_BY_BIOME: Dictionary[WildsTerrain.Biome, Array] = {
 	WildsTerrain.Biome.MEADOW: [Species.COW, Species.HORSE, Species.ZEBRA, Species.ZEBRA],
 	WildsTerrain.Biome.FOREST: [Species.PIG, Species.PIG, Species.COW],
@@ -30,6 +34,16 @@ const HERD_CHANCE_BY_BIOME: Dictionary[WildsTerrain.Biome, float] = {
 ## Quantos dos bichos pedidos podem nascer sem passar do teto.
 static func admitted_count(alive: int, wanted: int, cap: int = CAP) -> int:
 	return clampi(cap - alive, 0, wanted)
+
+
+## Verdadeiro se `spot` (x, z dentro do pedaço) fica a mais de raio + OBSTACLE_CLEARANCE de cada
+## tronco e pedra do pedaço (`obstacles`: x, raio, z, também dentro do pedaço).
+static func is_spot_free(spot: Vector2, obstacles: PackedVector3Array) -> bool:
+	for obstacle in obstacles:
+		if spot.distance_to(Vector2(obstacle.x, obstacle.z)) < obstacle.y + OBSTACLE_CLEARANCE:
+			return false
+
+	return true
 
 
 ## Sorteia a manada do pedaço (ou nenhuma) e grava nele a espécie e o ponto de cada bicho.
@@ -69,7 +83,8 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		var height: float = chunk.height_at(spot.x, spot.y)
 		var is_dry: bool = height > terrain.water_level_at(spot.x, spot.y) + DRY_MARGIN
 		var is_cleared_spot: bool = terrain.is_cleared(spot.x, spot.y, CLEARING_MARGIN)
+		var is_free: bool = is_spot_free(spot - corner, chunk.obstacles)
 
-		if is_dry and not is_cleared_spot:
+		if is_dry and not is_cleared_spot and is_free:
 			chunk.animal_species.append(species)
 			chunk.animal_spots.append(Vector3(spot.x, height, spot.y))
