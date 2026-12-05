@@ -1,0 +1,136 @@
+extends Node3D
+## Espada curta e broquel no jogo de verdade (mundo gerado): o jogador saca as armas e faz a
+## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
+## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
+## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
+## golpe; vários: _<índice> antes da extensão) [--action=combo|block] [--yaw=graus] (para onde o
+## corpo olha) [--side=<-1..1>] (de que lado a câmera fica).
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const HEADLESS_DISPLAY: String = "headless"
+const SETTLE_SECONDS: float = 1.0
+## Tempo com a espada sacada, em guarda, antes do primeiro golpe.
+const DRAWN_SECONDS: float = 0.8
+## Os três pedidos de corte do combo, em segundos desde o primeiro (o segundo e o terceiro
+## chegam cedo e ficam guardados até o corte atual permitir).
+const COMBO_PRESS_SECONDS: Array[float] = [0.0, 0.15, 0.5]
+## Acima do capim alto e das flores, olhando o peito de cima para baixo.
+const CAMERA_DISTANCE: float = 2.7
+const CAMERA_HEIGHT: float = 2.0
+const LOOK_HEIGHT: float = 1.15
+
+var _arguments: Dictionary[String, String] = {}
+
+@onready var _wilds: Wilds = $Wilds
+@onready var _player: PlayerController = $Wilds/Player
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+
+	for argument in OS.get_cmdline_user_args():
+		var parts: PackedStringArray = argument.split("=", true, 1)
+
+		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+
+	_player.is_input_enabled = false
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var times: PackedFloat64Array = _arguments.get("--shot-times", "0.3").split_floats(",")
+	var hands: WeaponHands = _player.get_node("WeaponHands")
+	var started: int
+
+	while not _wilds.is_settled():
+		await get_tree().process_frame
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+
+	_face_player()
+	_hide_interface()
+	hands.set_armed(true)
+	await get_tree().create_timer(DRAWN_SECONDS).timeout
+
+	started = Time.get_ticks_usec()
+	_act(hands)
+
+	if DisplayServer.get_name() == HEADLESS_DISPLAY or not _arguments.has("--shot-out"):
+		await get_tree().create_timer(times[times.size() - 1]).timeout
+		print("SHOT skipped (headless)")
+		get_tree().quit()
+
+		return
+
+	for index in times.size():
+		var elapsed: float = (Time.get_ticks_usec() - started) / 1000000.0
+
+		await get_tree().create_timer(maxf(times[index] - elapsed, 0.0), true, false, true).timeout
+
+		_place_camera()
+		await RenderingServer.frame_post_draw
+
+		_save(index, times.size())
+
+	get_tree().quit()
+
+
+## Combo: três toques no botão do golpe; escudo: o botão do chute segurado.
+func _act(hands: WeaponHands) -> void:
+	if _arguments.get("--action", "combo") == "block":
+		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+
+		return
+
+	for at_seconds in COMBO_PRESS_SECONDS:
+		get_tree().create_timer(at_seconds).timeout.connect(
+			hands.take_input.bind(_press(&"attack_punch"), true)
+		)
+
+
+func _press(action: StringName) -> InputEventAction:
+	var press: InputEventAction = InputEventAction.new()
+
+	press.action = action
+	press.pressed = true
+
+	return press
+
+
+## Só o mundo no print: sem contador de fps nem menus.
+func _hide_interface() -> void:
+	for layer: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+
+
+func _face_player() -> void:
+	var model: Node3D = _player.get_node("CharacterModel")
+
+	model.rotation.y = deg_to_rad(_arguments.get("--yaw", "0").to_float())
+
+
+## De frente e um pouco de lado do corpo, na altura do peito.
+func _place_camera() -> void:
+	var model: Node3D = _player.get_node("CharacterModel")
+	var forward: Vector3 = model.global_basis.z
+	var side: Vector3 = forward.cross(Vector3.UP) * _arguments.get("--side", "0.7").to_float()
+	var away: Vector3 = (forward + side).normalized()
+	var look_at_point: Vector3 = _player.global_position + Vector3.UP * LOOK_HEIGHT
+
+	_camera.global_position = look_at_point + away * CAMERA_DISTANCE
+	_camera.global_position.y = _player.global_position.y + CAMERA_HEIGHT
+	_camera.look_at(look_at_point)
+	_camera.make_current()
+
+
+func _save(index: int, count: int) -> void:
+	var output: String = _arguments["--shot-out"]
+	var path: String = output
+	var image: Image = get_viewport().get_texture().get_image()
+
+	if count > 1:
+		path = "%s_%d.%s" % [output.get_basename(), index, output.get_extension()]
+
+	image.save_png(path)
+	print("SHOT ", path, " fps=", Engine.get_frames_per_second())

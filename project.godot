@@ -99,6 +99,10 @@ summon_mount={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":77)]
 }
+toggle_weapon={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":49)]
+}
 
 [physics]
 
