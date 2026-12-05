@@ -70,6 +70,7 @@ void fragment() {
 	float soot = soot_cover(object_position);
 
 	ALBEDO = mix(ALBEDO, soot_color, soot);
-	SPECULAR = 0.5 * (1.0 - soot);
+	// O brilho do material cai com o quadrado deste número: a raiz o faz cair na medida da fuligem.
+	SPECULAR = 0.5 * sqrt(1.0 - soot);
 #endif
 }

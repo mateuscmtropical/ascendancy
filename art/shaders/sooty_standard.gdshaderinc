@@ -58,6 +58,7 @@ void fragment() {
 	NORMAL_MAP = relief;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = mix(roughness, 1.0, soot);
-	SPECULAR = specular * (1.0 - soot);
+	// O brilho do material cai com o quadrado deste número: a raiz o faz cair na medida da fuligem.
+	SPECULAR = specular * sqrt(1.0 - soot);
 	METALLIC = 0.0;
 }

@@ -149,7 +149,8 @@ void fragment() {
 
 	ALBEDO = mix(ALBEDO, soot_color, soot);
 	ROUGHNESS = mix(ROUGHNESS, 1.0, soot);
-	SPECULAR *= 1.0 - soot;
+	// O brilho do material cai com o quadrado deste número: a raiz o faz cair na medida da fuligem.
+	SPECULAR *= sqrt(1.0 - soot);
 #endif
 }
 
