@@ -17,7 +17,7 @@ static func of(mesh: Mesh, surface: int) -> Dictionary:
 	if not by_surface.has(surface):
 		by_surface[surface] = _read(mesh, surface)
 
-	return by_surface[surface].duplicate()
+	return by_surface[surface].duplicate(true)
 
 
 static func _read(mesh: Mesh, surface: int) -> Dictionary:

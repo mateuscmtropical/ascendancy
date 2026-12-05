@@ -31,8 +31,8 @@ static func read(mesh: Mesh) -> MeshSurfaces:
 
 
 ## As arrays da superfície de uma malha de vida longa, lidas da placa só na primeira vez. Cada
-## chamada recebe a sua cópia rasa (os vetores são compartilhados): quem muda uma entrada não mexe
-## na dos outros.
+## chamada recebe a sua cópia funda (vetores incluídos, que o motor passa por referência): quem muda
+## um vértice ou uma entrada não mexe na dos outros.
 static func arrays_of(mesh: Mesh, surface: int) -> Array:
 	var by_surface: Dictionary = _arrays_by_mesh.get_or_add(mesh, {})
 	var started: int = Time.get_ticks_usec()
@@ -42,7 +42,7 @@ static func arrays_of(mesh: Mesh, surface: int) -> Array:
 		read_count += 1
 		read_usec += Time.get_ticks_usec() - started
 
-	return by_surface[surface].duplicate()
+	return by_surface[surface].duplicate(true)
 
 
 ## Como read, mas por arrays_of: para malhas de vida longa que várias partes do jogo leem.
