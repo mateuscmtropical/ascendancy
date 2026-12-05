@@ -34,7 +34,7 @@ static func _prof_add(label: String, started: int) -> void:
 	book[label] = row
 	Engine.set_meta(&"cpu_prof", book)
 '''
-PER_FRAME = re.compile(r"^func (_process|_physics_process)\((.*?)\)( -> \w+)?:\n", re.M)
+PER_FRAME = re.compile(r"^func (_process|_physics_process)\((.*?)\)( -> [\w.]+(?:\[[\w., ]+\])?)?:\n", re.M)
 
 
 def targets() -> list[tuple[str, str]]:
@@ -53,7 +53,7 @@ def targets() -> list[tuple[str, str]]:
 
 def wrap(text: str, path: str, name: str) -> str:
     # Argumentos em várias linhas e com um nível de parênteses (valor padrão Vector2(1, 2)) também.
-    match = re.search(r"^(static )?func %s\(((?:[^()]|\([^()]*\))*?)\)( -> \w+)?:\n" % name, text, re.M)
+    match = re.search(r"^(static )?func %s\(((?:[^()]|\([^()]*\))*?)\)( -> [\w.]+(?:\[[\w., ]+\])?)?:\n" % name, text, re.M)
     if not match:
         print("no", path, name)
         return text
