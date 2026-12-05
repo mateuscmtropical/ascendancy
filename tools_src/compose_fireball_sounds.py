@@ -118,9 +118,9 @@ CRACKLE_LIMIT = 2.5
 # Loops are rounded off above this many times their RMS, so their level is set by the body and not by a few peaks.
 LOOP_PEAK_LIMIT = 3.0
 # Level of each layer in the mix (decibels, each layer first brought to unit RMS), tuned against the bands.
-CHARGE_MIX = {"rumble": 4.0, "body": 3.0, "spell": 2.0, "growl": 3.0, "crackle": -8.0, "sparks": -12.0, "hiss": -16.0}
-THROW_MIX = {"ignition": 6.0, "shriek": 8.0, "shriek2": 4.0, "thump": 4.5, "crack": 4.0, "sear": 5.0, "body": 3.0, "spell": 3.0, "whoosh": -5.0}
-FLIGHT_MIX = {"body": 3.0, "spell": 1.0, "growl": 0.0, "wind": -5.0, "sub": 1.0, "crackle": -6.0}
+CHARGE_MIX = {"rumble": 4.0, "body": 3.0, "spell": 2.0, "growl": 3.0, "howl": 0.0, "crackle": -5.0, "sparks": -6.0, "hiss": -16.0}
+THROW_MIX = {"ignition": 6.0, "shriek": 8.0, "shriek2": 4.0, "thump": 4.5, "crack": 4.0, "sear": 5.0, "body": 4.0, "spell": 3.0, "whoosh": -9.0}
+FLIGHT_MIX = {"body": 3.0, "spell": 1.0, "growl": 0.0, "howl": 1.0, "wind": -5.0, "sub": 1.0, "crackle": -6.0}
 BOOM_MIX = {"hiss": 8.0, "sizzle": 3.0, "shriek": 8.0, "echo": 5.0, "howl": 2.0, "thump": 5.0, "sub": 2.0, "crack": 5.0, "blast": 3.0, "roar": 6.0, "fry": -2.0}
 
 
@@ -259,10 +259,11 @@ def charge() -> np.ndarray:
     body = unit(with_spectrum(looped(recording("flamethrower_roar", 1.0, 0.9), length, fade), SPECTRUM["charge"]) * breathing(length, 2.0, 7.0, 4.0, generator))
     spell = unit(tiled_loop("rpg_spell_fire_04", 0.0, 0.9, length, fade, SPECTRUM["throw"])) * breathing(length, 1.0, 5.0, 5.0, generator)
     growl = unit(tiled_loop("rpg_creature_roar_03", 0.0, 0.8, length, fade, SHRIEK_CURVE)) * breathing(length, 0.3, 2.0, 5.0, generator)
+    howl = unit(saturated(tiled_loop("rpg_creature_roar_02", 0.0, 1.5, length, fade, SHRIEK_CURVE), 2.5)) * breathing(length, 20.0, 110.0, 9.0, generator) * breathing(length, 0.3, 2.5, 8.0, generator)
     crackle = unit(soft_clip(tiled_loop("fire_crackle", 0.0, 0.8, length, fade, [(1500.0, 0.0), (8000.0, 0.0), (12000.0, -10.0)]), CRACKLE_LIMIT))
     hiss = unit(with_spectrum(shaped_noise(length, band(2500.0, 8500.0, 2.0), generator), [(2500.0, 0.0), (8500.0, 0.0), (12000.0, -10.0)])) * breathing(length, 4.0, 14.0, 9.0, generator)
-    sparks = unit(pops(length, 90, 0.0, CHARGE_SECONDS, 1.0, 2500.0, 9000.0, generator, loop=True))
-    layers = {"rumble": rumble, "body": body, "spell": spell, "growl": growl, "crackle": crackle, "sparks": sparks, "hiss": hiss}
+    sparks = unit(pops(length, 36, 0.0, CHARGE_SECONDS, 1.0, 1800.0, 8000.0, generator, loop=True))
+    layers = {"rumble": rumble, "body": body, "spell": spell, "growl": growl, "howl": howl, "crackle": crackle, "sparks": sparks, "hiss": hiss}
     burning = sum(gain(CHARGE_MIX[layer_name]) * layer for layer_name, layer in layers.items())
     burning = soft_clip(saturated(unit(burning), 2.2) * 2.0, LOOP_PEAK_LIMIT)
     wet = dark_wet(burning, 0.4, 5000.0, -16.0, 0.015, generator, loop=True)
@@ -270,19 +271,21 @@ def charge() -> np.ndarray:
     return normalized(burning + wet, CHARGE_PEAK)
 
 
+# Decibels added around 300 Hz to the body of each throw (the third one is the thinnest).
+THROW_BODY_BOOST = {1: 0.0, 2: 0.0, 3: 4.0}
 THROW_SEAR_DECAY = {1: 0.3, 2: 0.45, 3: 0.65}
-THROW_SPELLS = {1: ("rpg_spell_fire_03", 0.0, 0.95), 2: ("rpg_spell_fire_04", 0.0, 1.0), 3: ("rpg_spell_fire_03", 0.15, 1.1)}
+THROW_SPELLS = {1: ("rpg_spell_fire_03", 0.0, 0.95), 2: ("rpg_spell_fire_04", 0.0, 1.0), 3: ("rpg_spell_fire_04", 0.15, 0.85)}
 # The organic scream: a recorded creature roar played fast (higher, thinner) and pushed into 1.5-6 kHz, then distorted.
 SHRIEK_CURVE = [(300.0, -12.0), (1000.0, -3.0), (2500.0, 0.0), (5000.0, -1.0), (9000.0, -6.0), (14000.0, -16.0)]
-THROW_SHRIEKS = {1: ("rpg_creature_roar_03", 1.5), 2: ("rpg_creature_roar_02", 1.7), 3: ("rpg_creature_roar_03", 1.9)}
-BOOM_SHRIEKS = {1: ("rpg_creature_roar_02", 1.2), 2: ("rpg_creature_roar_03", 1.35), 3: ("rpg_creature_roar_02", 1.0)}
+THROW_SHRIEKS = {1: ("rpg_creature_roar_03", 1.4), 2: ("rpg_creature_roar_02", 1.6), 3: ("rpg_creature_roar_03", 1.2)}
+BOOM_SHRIEKS = {1: ("rpg_creature_roar_02", 1.2), 2: ("rpg_creature_roar_03", 1.35), 3: ("rpg_creature_roar_03", 1.1)}
 
 
 def shriek(name: str, pace: float, length: int) -> np.ndarray:
     """The recorded roar as a torn, distorted scream, at unit RMS."""
     time = timeline(length / RATE)
     generator = np.random.default_rng(int(pace * 1000.0))
-    torn = saturated(bright_recording(name, 0.0, pace, length, SHRIEK_CURVE), 3.0) * breathing(length, 18.0, 90.0, 7.0, generator)
+    torn = saturated(bright_recording(name, 0.0, pace, length, SHRIEK_CURVE), 3.0) * breathing(length, 25.0, 140.0, 10.0, generator)
 
     return unit(saturated(torn, 2.0) * np.minimum(1.0, time / 0.004))
 
@@ -312,7 +315,7 @@ def throw(variant: int) -> np.ndarray:
     shriek_two = np.roll(shriek(other_name, shriek_pace * 1.15, length), int(0.12 * RATE)) * np.exp(-time / 0.5)
     layers = {"ignition": ignition, "shriek": shriek(shriek_name, shriek_pace, length), "shriek2": shriek_two, "thump": thump * np.exp(-time / 0.12), "crack": crack, "sear": sear, "body": body, "spell": spell, "whoosh": whoosh}
     dry = sum(gain(THROW_MIX[name]) * layer for name, layer in layers.items())
-    dry = saturated(dry, 4.0)
+    dry = saturated(bell(dry, 300.0, THROW_BODY_BOOST[variant], 1.6), 4.0)
     wet = dark_wet(dry, 0.7, 6500.0, -9.0, 0.012, generator)
     mixed = np.zeros(len(wet))
     mixed[:length] = fade_edges(dry, 0.0, 0.5)
@@ -330,11 +333,12 @@ def flight() -> np.ndarray:
     body = unit(with_spectrum(looped(recording("flamethrower_roar", 0.0, 0.8), length, fade), SPECTRUM["flight"]))
     spell = unit(tiled_loop("rpg_spell_fire_03", 0.0, 0.75, length, fade, SPECTRUM["flight"]))
     growl = unit(tiled_loop("rpg_creature_roar_02", 0.0, 1.1, length, fade, SHRIEK_CURVE))
+    howl = unit(saturated(tiled_loop("rpg_creature_roar_03", 0.0, 1.6, length, fade, SHRIEK_CURVE), 2.5)) * breathing(length, 20.0, 110.0, 9.0, generator) * breathing(length, 0.3, 2.5, 8.0, generator)
     wind = unit(with_spectrum(shaped_noise(length, band(200.0, 9000.0, 2.0), generator), SPECTRUM["flight"]))
     sub = unit(with_spectrum(shaped_noise(length, band(50.0, 140.0, 2.0), generator), [(30.0, -12.0), (60.0, 0.0), (140.0, 0.0), (400.0, -20.0)]))
     gusts = breathing(length, 0.3, 3.0, 8.0, generator) * breathing(length, 3.0, 12.0, 4.0, generator)
     crackle = unit(soft_clip(with_spectrum(looped(np.tile(recording("fire_crackle", 0.0, 0.8), 2), length, fade), [(2000.0, 0.0), (7000.0, 0.0), (10000.0, -12.0)]), CRACKLE_LIMIT))
-    layers = {"body": body, "spell": spell, "growl": growl, "wind": wind, "sub": sub, "crackle": crackle}
+    layers = {"body": body, "spell": spell, "growl": growl, "howl": howl, "wind": wind, "sub": sub, "crackle": crackle}
     rushing = sum(gain(FLIGHT_MIX[layer_name]) * layer for layer_name, layer in layers.items()) * gusts
     dry = soft_clip(saturated(unit(rushing), 3.0) * 2.0, LOOP_PEAK_LIMIT)
     wet = dark_wet(dry, 0.3, 6000.0, -16.0, 0.01, generator, loop=True)

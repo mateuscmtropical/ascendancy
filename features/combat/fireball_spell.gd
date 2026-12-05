@@ -34,8 +34,8 @@ const PALM_GAP: float = 0.07
 const HAND_FALLBACK: Vector3 = Vector3(0.0, 1.25, 0.8)
 ## Mira mais perto que isso da bola não dá rumo: vale a frente do corpo.
 const MIN_AIM_DISTANCE: float = 1.5
-const CHARGE_QUIET_DB: float = -16.0
-const CHARGE_LOUD_DB: float = -4.0
+const CHARGE_QUIET_DB: float = -17.0
+const CHARGE_LOUD_DB: float = -5.0
 ## O crepitar da carga sobe de tom enquanto a bola cresce.
 const CHARGE_LOW_PITCH: float = 0.9
 const CHARGE_HIGH_PITCH: float = 1.12

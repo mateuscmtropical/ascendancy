@@ -8,7 +8,7 @@ const NEAR_WALL_DISTANCE: float = 3.0
 const HAND_HEIGHT: float = 1.5
 const FLIGHT_WAIT_SECONDS: float = 0.6
 const THROW_WAIT_SECONDS: float = FireballSpell.THROW_SECONDS + FLIGHT_WAIT_SECONDS
-## O estouro dura mais que o disparo: o rugido some devagar numa cauda escura (segundos).
+## O estouro dura mais que o disparo: o rugido some devagar numa cauda longa e rouca (segundos).
 const BURST_TAIL_SECONDS: float = 3.5
 
 var _stage: Node3D
