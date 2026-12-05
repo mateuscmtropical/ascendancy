@@ -243,6 +243,20 @@ func test_the_boom_carries_to_full_range_unmuffled() -> void:
 	assert_gt(booms.size(), 0)
 	assert_eq(booms[-1].attenuation_filter_db, 0.0, "no distance muffling")
 	assert_gte(booms[-1].unit_size, Fireball.MAX_RANGE, "full volume out to the range")
+	assert_almost_eq(
+		booms[-1].volume_db,
+		(
+			lerpf(
+				Destruction.QUIET_VOLUME_DB,
+				Destruction.LOUD_VOLUME_DB,
+				Destruction.loudness_of(ball.energy)
+			)
+			+ Fireball.BOOM_BOOST_DB
+		),
+		0.01,
+		"owner: louder than the other blasts"
+	)
+	assert_gte(booms[-1].max_db, booms[-1].volume_db, "the ceiling does not cut it")
 
 
 ## Regressão: flores entre os pontos a cada STEP ficavam de pé; o trecho inteiro queima.

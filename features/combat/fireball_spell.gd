@@ -54,6 +54,8 @@ const FLIGHT_FADE_SECONDS: float = 0.08
 const SILENT_DB: float = -60.0
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
 const THROW_SOUND: AudioStream = preload("res://art/audio/fireball_throw.tres")
+## O dono achou o disparo baixo: acima dos outros estrondos (o limitador do Master segura o pico).
+const THROW_BOOST_DB: float = 8.0
 const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
@@ -227,7 +229,7 @@ func _throw(energy: float) -> void:
 	start = ball.global_position
 	ball.exploded.connect(exploded.emit)
 	ball.launch(throw_direction(start), energy, self)
-	Destruction.play_sound_at(THROW_SOUND, start, energy, self)
+	Destruction.boost(Destruction.play_sound_at(THROW_SOUND, start, energy, self), THROW_BOOST_DB)
 	_roar_along(ball, energy)
 
 

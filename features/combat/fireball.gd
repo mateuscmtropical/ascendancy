@@ -90,6 +90,8 @@ const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
 ## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).
 const BOOM_UNIT_SIZE: float = MAX_RANGE
+## O dono achou o estouro baixo: acima dos outros estrondos (o limitador do Master segura o pico).
+const BOOM_BOOST_DB: float = 8.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
@@ -400,6 +402,7 @@ func _play_boom(point: Vector3) -> void:
 	var boom: AudioStreamPlayer3D = Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
 
 	boom.unit_size = BOOM_UNIT_SIZE
+	Destruction.boost(boom, BOOM_BOOST_DB)
 	boom.attenuation_filter_db = 0.0
 
 
