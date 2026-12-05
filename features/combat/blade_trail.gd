@@ -1,0 +1,100 @@
+class_name BladeTrail
+extends MeshInstance3D
+## Rastro do corte: uma fita entre a base e a ponta da lâmina, gravada a cada quadro enquanto o
+## golpe corta o ar, que afina e some sozinha. Fica fora da hierarquia da mão (top_level), no
+## mundo, para a fita ficar onde a lâmina passou. Anda no tempo do jogo: na parada do golpe ela
+## congela junto com o braço.
+
+## Quanto tempo cada pedaço da fita vive (arco curto de golpe leve, ~0,26 s na referência).
+const LIFE_SECONDS: float = 0.2
+## Frio e claro, translúcido: aço riscando o ar, não fogo.
+const COLOR: Color = Color(0.86, 0.92, 1.0, 0.55)
+const MAX_SAMPLES: int = 24
+
+var _base: Node3D
+var _tip: Node3D
+var _is_cutting: bool = false
+## Cada amostra: base, ponta e idade em segundos.
+var _bases: PackedVector3Array = []
+var _tips: PackedVector3Array = []
+var _ages: PackedFloat32Array = []
+var _strip: ImmediateMesh = ImmediateMesh.new()
+var _material: StandardMaterial3D = StandardMaterial3D.new()
+
+
+func _init() -> void:
+	top_level = true
+	mesh = _strip
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_material.vertex_color_use_as_albedo = true
+
+
+## Segue a lâmina entre os marcadores base e tip da arma.
+func follow(base: Node3D, tip: Node3D) -> void:
+	_base = base
+	_tip = tip
+
+
+func start_cut() -> void:
+	_is_cutting = true
+
+
+func stop_cut() -> void:
+	_is_cutting = false
+
+
+func is_fading() -> bool:
+	return not _ages.is_empty()
+
+
+func _process(delta: float) -> void:
+	global_transform = Transform3D.IDENTITY
+	_age_samples(delta)
+
+	if _is_cutting and _base != null:
+		_bases.append(_base.global_position)
+		_tips.append(_tip.global_position)
+		_ages.append(0.0)
+
+	_drop_old_samples()
+	_draw_strip()
+
+
+func _age_samples(delta: float) -> void:
+	for index in _ages.size():
+		_ages[index] += delta
+
+
+func _drop_old_samples() -> void:
+	var excess: int = _ages.size() - MAX_SAMPLES
+
+	while not _ages.is_empty() and (_ages[0] >= LIFE_SECONDS or excess > 0):
+		_bases.remove_at(0)
+		_tips.remove_at(0)
+		_ages.remove_at(0)
+		excess -= 1
+
+
+## A ponta da fita mais velha some e afina para a base; a mais nova fica cheia.
+func _draw_strip() -> void:
+	_strip.clear_surfaces()
+
+	if _ages.size() < 2:
+		return
+
+	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
+
+	for index in _ages.size():
+		var freshness: float = 1.0 - _ages[index] / LIFE_SECONDS
+		var faded: Color = Color(COLOR, COLOR.a * freshness * freshness)
+		var narrowed_base: Vector3 = _tips[index].lerp(_bases[index], freshness)
+
+		_strip.surface_set_color(faded)
+		_strip.surface_add_vertex(narrowed_base)
+		_strip.surface_set_color(faded)
+		_strip.surface_add_vertex(_tips[index])
+
+	_strip.surface_end()

@@ -201,6 +201,11 @@ func set_sway(sway: BodySway) -> void:
 	accents.is_still = _is_resting() and sway.is_settled()
 
 
+## O esqueleto do corpo atual (troca junto com o corpo em set_body).
+func skeleton() -> Skeleton3D:
+	return _body.get_node(SKELETON_PATH) as Skeleton3D
+
+
 ## Os trejeitos por cima das camadas de golpe, antes da força das magias.
 func body_accents() -> BodyAccents:
 	if _accents != null:
