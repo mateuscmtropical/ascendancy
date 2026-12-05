@@ -78,6 +78,7 @@ Para cada ação do jogador, anotar:
 - Efeito de uma vez se limpa sozinho; efeito em laço para quando mandar.
 - Campo denso (muito fogo, muita poeira) = um sistema feito para isso, não dezenas de cópias do efeito inteiro.
 - Efeito preso ao corpo (mão em chamas): prender no osso e conferir unidade e deslocamento antes de ajustar.
+- **Pose de magia com braço esticado reto** = alvo da mão fora do alcance: o `reach()` de `tools_src/build_combat_animations.py` é no espaço do personagem, e o tronco girado leva o ombro junto (no corte segurado, o ombro direito vai ~0,28 m para trás). Medir ombro e alvo no Blender antes de mexer (distância < ~0,8 × braço); teste: `test_the_held_cleave_keeps_both_arms_bent_and_the_face_clear`.
 
 ## Carga longa (magia que se segura por muitos segundos)
 Modelo no jogo: `ExplosionSpell` + `ChargeCircles` (12 círculos em 22 s), relógio único que quem desenha, dá energia e compõe o som seguem.
