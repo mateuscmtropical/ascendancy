@@ -30,6 +30,11 @@ description: Técnicas para deixar o jogo mais rápido sem tirar conteúdo (thre
 | Conferir se um grupo inteiro mudou | Comparar o vetor inteiro (`==` de `PackedFloat32Array` é uma conta no motor) e pular o igual, em vez de anotar planta por planta | `WildsChunkContent.swap` |
 | Duas passadas na mesma máscara | Uma pincelada só para os dois canais, com a lista de bytes feita uma vez por raio | `features/destruction/mask_brush.gd` |
 | O mesmo trabalho feito duas vezes | Procurar quem chama: a colisão sob uma cratera que se junta a outra era refeita inteira e depois pedaço a pedaço | `features/wilds/wilds_scars.gd` |
+| Procura cara todo quadro que quase nunca acha nada (plantas que o fogo queima) | **Thread só dela** sobre cópias, começando na hora do aviso; a thread principal só esconde o achado no quadro seguinte, e o que já sumiu não reenvia o grupo. 0,49 → 0,15 ms por quadro nos 2 primeiros segundos do fogo cheio, mesmas 8869 plantas nos mesmos quadros (sem tela) | `features/wilds/wilds_burnt_plants.gd` |
+| Forma de colisão vestida no golpe | A **primeira vez que a forma entra num nó `CollisionShape3D`** custa ~35 µs; a que já passou por um nó, ~4. Passar a forma por um nó de um corpo sem camada durante a carga. Entrar e sair de um corpo pelo `PhysicsServer3D` não poupa nada. Medido no motor de desenvolvimento; no de jogo pronto pode não existir | `features/wilds/wilds_hull_forge.gd` |
+| Um timer ou tween por peça, às centenas | **Um timer só** para todas, pela idade da mais velha | `Destruction._expire_later` |
+| Nó "visível" sem nada aceso que segue um osso | Esconder e parar o `_process` quando a última partícula morre: seguia a mão e mandava lugar e luz à placa todo quadro (8 chamadas → 0) | `features/player/hand_glow.gd` |
+| Trabalho de todo quadro longe demais para se ver | **Descansar pela distância** da câmera e acertar de uma vez na volta. Vitrais da catedral: 205 → 22 ms de script em 11 s de jogo | `features/sky/sun_through_glass.gd` |
 
 C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até agora não precisou.
 
@@ -41,6 +46,10 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 | Sombra de copa cara | Malha **só para a sombra**, com menos camadas, mais tronco sem teste de alfa: correndo, 62 → 79 fps | `features/wilds/wilds_thin_crown.gd` |
 | Material opaco com teste de alfa | Tirar o teste; ele impede o descarte antecipado | troncos |
 | Travada só na **primeira** vez do efeito | É shader compilando: desenhar uma vez no carregamento e **manter vivo**, escondido. Se o material é solto, o shader vai junto e compila de novo | `features/destruction/effect_prewarm.gd` |
+| Camada por cima (`material_overlay`) em centenas de peças | É um **segundo desenho** da malha. Pôr o efeito dentro do material (gêmeo do shader com o mesmo `.gdshaderinc`), aquecido antes do golpe; quem não tem gêmeo fica com a camada. Fuligem dos destroços: 430 a 581 desenhos a mais em 1,2 s do estouro → 0 | `features/destruction/sooty_materials.gd` |
+| Muitos grupos de longe com 2 ou 3 plantas cada | **Um desenho por malha por pedaço** enquanto o pedaço está quieto; soltar na hora quando algo muda. Parado: 1541 → 1361 desenhos na montanha, 1937 → 1624 na mata; no pico do estouro quase nada (os pedaços da frente estão mexendo) | `features/wilds/wilds_far_groves.gd` |
+| Modelo de várias superfícies fazendo sombra | **Malha só da sombra** com todas as superfícies juntas e os níveis de detalhe de cada uma (sem eles, +33 mil triângulos). Bichos: 512 → 432 desenhos de sombra, mesmos triângulos | `features/hub/single_shadow.gd` |
+| `MultiMesh` pequeno escrito linha por linha todo quadro | Escrever as linhas num vetor guardado e mandar o **buffer uma vez**: 30 chamadas → 1 por quadro | `features/destruction/smoke_balls.gd` |
 
 ## Armadilhas que já custaram tempo
 - **Adiantou e não usou.** A previsão era jogada fora calada: comparação exata de `float` (usar `is_equal_approx`) e um raio da tempestade que tomava o lugar dela. Todo cálculo adiantado precisa de teste que prove que foi **usado**, e de um dono por quem lança.
@@ -57,6 +66,10 @@ C++ (GDExtension) está aprovado para o que continuar pesado depois disso; até 
 - **Perfil sem tela** (nuvem, sem placa): mede só o tempo dos scripts por função, alternando commits; a thread de desenho e as esperas por ela não aparecem. Serve para provar ganho de script, nunca de fps.
 - **Cortes pequenos na mata densa que não pagam o código** (medidos com `--toggle`): lâmina de um triângulo nos tufos de 36 a 64 m 0,12 ms; sombra das frutas nada; o horizonte inteiro 0,23 ms. O peso está nas árvores (3,2 ms), no capim (1,8) e no SSAO (1,3).
 - **Adiar tudo** também falha: a árvore caía 8 s depois da explosão. O que o jogador olha vai na frente da fila.
+- **Teto de fila menor sem trabalho menor** só espalha: com o teto de 2000 para 1350 µs e a fila custando o mesmo, a última árvore saiu 0,3 a 0,5 s mais tarde. Descer o teto só na proporção em que a fila ficou mais barata (medidor das peças, sem tela, 3 voltas alternadas).
+- **Juntar pedaços vizinhos num desenho** troca o tom de ~4% das árvores: o sorteio de cor sai da posição no mundo e refazê-la de outro canto muda o último bit. Juntar só dentro do pedaço, com os números intocados.
+- **O motor escolhe o nível de detalhe pelo desenho inteiro** (distância a um canto da caixa): grupo maior perde detalhe. Dar margem no `lod_bias` do desenho juntado e testar que nenhuma planta fica com menos.
+- **Contar desenhos não precisa de placa**: `RenderingServer.viewport_get_render_info` pelo Vulkan por software dá os mesmos desenhos e triângulos; o tempo dele não vale. Tirar um tipo da vista pela camada, não por `visible` (reinicia partículas).
 
 ## Medir direito
 - Comparar na **mesma pasta**: o mesmo commit em duas pastas deu números diferentes.
