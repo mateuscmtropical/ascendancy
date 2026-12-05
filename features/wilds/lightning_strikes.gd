@@ -71,6 +71,7 @@ func land(foot: Vector3) -> void:
 	var lift: float = DIG_LIFT if digs else CROWN_LIFT
 
 	burst.energy = ENERGY
+	burst.is_bolt = true
 	add_child(burst)
 	burst.explode(foot + Vector3.UP * lift, Vector3.UP, null)
 

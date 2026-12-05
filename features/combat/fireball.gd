@@ -98,6 +98,9 @@ const TRAIL_CLEAR_SHARE: float = 1.3
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
 var caster: Node3D
+## Raio da tempestade (LightningStrikes): o estrago da bola, mas sem a bola de poder nem o estouro
+## dela (pedido do dono); fica o clarão, as faíscas e a fumaça, e o trovão é da Storm.
+var is_bolt: bool = false
 
 var _direction: Vector3 = Vector3.FORWARD
 var _travelled: float = 0.0
@@ -283,9 +286,15 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 		_trail.finish()
 
 	ScorchTrail.clear_around(get_tree(), point, radius * TRAIL_CLEAR_SHARE)
-	_play_boom(point)
 	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)
 	_mark_surface(collider, point, normal, radius)
+
+	if is_bolt:
+		_play_bolt_hit(radius, normal)
+
+		return
+
+	_play_boom(point)
 	_play_burst(radius, normal)
 	exploded.emit(impact)
 
@@ -309,6 +318,31 @@ func _mark_surface(collider: Object, point: Vector3, normal: Vector3, radius: fl
 	ground.dig_crater(point, radius * CRATER_SHARE, radius * CRATER_DEPTH_SHARE)
 	ground.scorch(point, radius * SCORCH_SHARE, SCORCH_AMOUNT)
 	Destruction.release_unsupported(point, radius * CRATER_SHARE * BlastGround.RIM_REACH, self)
+
+
+## Onde o raio bate: clarão, luz, faíscas, brasas e fumaça, sem fogo nem bola de poder.
+func _play_bolt_hit(radius: float, normal: Vector3) -> void:
+	var tween: Tween = create_tween()
+
+	_orb.visible = false
+	_glow.visible = false
+	_swirl.stop()
+	_flames.emitting = false
+	_trail_embers.emitting = false
+	_wind.emitting = false
+	_flash.visible = true
+	_light.visible = true
+	_burst.global_position = global_position + normal * radius * BURST_SIZE_SHARE * BURST_LIFT_SHARE
+	_flash.scale = Vector3.ONE * radius * FLASH_SIZE_SHARE
+	_light.omni_range = radius * LIGHT_RANGE_SHARE
+	_light.light_energy = LIGHT_ENERGY
+	_sparks.restart()
+	_burst_embers.restart()
+	_smoke.restart()
+	tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
+	tween.parallel().tween_property(_light, "light_energy", 0.0, FLASH_SECONDS)
+	tween.tween_interval(LINGER_SECONDS)
+	tween.tween_callback(queue_free)
 
 
 func _play_burst(radius: float, normal: Vector3) -> void:
