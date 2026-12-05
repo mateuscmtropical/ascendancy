@@ -18,7 +18,7 @@ CC0 verified from the License.txt inside each downloaded zip (2026-11-14); the F
 
 ## Sound recordings
 
-The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fireball_throw_*.wav`, `fireball_flight.wav`, `fireball_boom_*.wav`, `fireball_charge.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29 and on each Freesound page on 2026-12-05.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_fireball_sounds.py` mixes the flamethrower, fuel-rush, flame-burst, crackle, fireball whoosh and explosion recordings into `fireball_charge.wav`, `fireball_throw_*.wav`, `fireball_flight.wav` and `fireball_boom_*.wav` (the balance of bands and the timing follow a reference scene, nothing of its audio is used); `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29 and on each Freesound page on 2026-12-05.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
