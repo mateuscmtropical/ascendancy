@@ -145,7 +145,7 @@ vec3 ring_waves(vec2 position) {
 		}
 
 		slope += normalize(away + vec2(0.0001)) * sin(wave * 5.5) * envelope * 0.8;
-		foam = max(foam, exp(-wave * wave * 7.0) * fade * min(hit.w, 2.0) / (1.0 + distance_to_hit * 0.2));
+		foam = max(foam, exp(-wave * wave * 26.0) * fade * min(hit.w, 2.0) / (1.0 + distance_to_hit * 0.2));
 	}
 
 	return vec3(slope, foam);
@@ -253,7 +253,7 @@ void fragment() {
 	float lapping = 0.8 + 0.2 * sin(TIME * 1.4 + foam_sample.g * 6.0);
 	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping;
 	float rapids_level = smoothstep(rapids_start, 1.0, speed_share) * rapids_amount;
-	float ring_level = smoothstep(0.3, 0.75, rings.z);
+	float ring_level = smoothstep(0.25, 0.9, rings.z) * 0.72;
 	float foam_level = max(max(shore_level, rapids_level * foam_sample.g), ring_level);
 	float foam_core = foam_cut(foam_sample.r, foam_level);
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
@@ -275,7 +275,7 @@ void fragment() {
 
 	EMISSION = mix(EMISSION, mirrored.rgb, mirror_share);
 	EMISSION = mix(EMISSION, foam_edge_color * max(sunlight, 0.25), foam_halo * 0.7);
-	EMISSION = mix(EMISSION, foam_color * mix(0.35, 1.0, sunlight), foam_core);
+	EMISSION = mix(EMISSION, foam_color * mix(0.2, 1.0, sunlight), foam_core);
 	ALBEDO = mix(ALBEDO, vec3(0.0), max(foam_core, foam_halo * 0.5));
 
 	float shore_fade = smoothstep(0.0, 0.18, column_here);

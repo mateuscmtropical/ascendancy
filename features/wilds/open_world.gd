@@ -29,6 +29,8 @@ var storm: Storm = Storm.new()
 var strikes: LightningStrikes = LightningStrikes.new()
 ## Colisão do chão onde há entulho solto, também longe do jogador.
 var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
+## A água dos rios e lagos: cara do andar, batidas, boiar, cratera que enche, choque da explosão.
+var water: WaterWorld = WaterWorld.new()
 
 var _clearing: WildsClearing
 
@@ -61,6 +63,11 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_add(strikes, "LightningStrikes")
 	_add(storm, "Storm")
 	_add(debris_ground, "DebrisGround")
+	water.day_night = day_night
+	water.open(
+		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
+	)
+	_add(water, "Water")
 	storm.listen_to(_caster().explosion_spell)
 	storm.warm_under(player)
 	see_far(player)
