@@ -114,6 +114,23 @@ func test_a_cut_aimed_down_into_flat_ground_opens_a_slit_where_it_crosses() -> v
 	assert_almost_eq(ground.height_at(Vector3(far.x, 0.0, far.z)), 0.0, 0.001, "no pit beyond it")
 
 
+## Perto de um rio a fita de água corre debaixo da margem, abaixo do chão: o talho que descia
+## abaixo dela mostrava um pedaço de água de beiradas retas no fundo do buraco.
+func test_a_slit_by_a_river_stops_above_the_water() -> void:
+	var ground: WildsScarGround = _ground(null)
+	var blade: Impact = _downward_blade()
+	var crossing: Vector3 = blade.origin + blade.direction * (blade.origin.y / -blade.direction.y)
+	var water: float = -0.6
+
+	ground.water_level = func(_x: float, _z: float) -> float: return water
+	ground.cut_trench(blade, blade)
+
+	assert_lt(ground.height_at(crossing), 0.0, "the slit still opens")
+	assert_gte(
+		ground.height_at(crossing), water + WildsScarGround.WATER_CLEARANCE - 0.001, "not below"
+	)
+
+
 ## Riscado para baixo num morro, o corte levava tudo o que ficava acima do plano da lâmina até o fim
 ## dela: um cânion de paredes a pino, dezenas de metros mais fundo que a vala.
 func test_a_cut_aimed_down_into_a_slope_opens_a_slit_and_not_a_canyon() -> void:

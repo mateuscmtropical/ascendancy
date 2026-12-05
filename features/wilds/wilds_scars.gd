@@ -138,6 +138,7 @@ func cut_trench(impact: Impact, whole: Impact) -> void:
 		return
 
 	scar.forget_draft()
+	scar.ground.water_level = streamer.water_level_at
 
 	for slice in WildsScarArea.slices_for(scar, reach):
 		push(_on_placed.bind(scar, scar.ground.cut_trench.bind(impact, whole, slice)))
