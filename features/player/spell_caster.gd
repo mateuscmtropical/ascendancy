@@ -9,7 +9,7 @@ extends Node
 ## Por cima dos clipes, a força do corpo (CastTension: ombros e tremor crescendo com a carga, o
 ## coice no golpe) e o coice da câmera (PlayerCamera.kick), os dois do tamanho da carga.
 ## Ouve os sinais das magias; não lê teclado. Repassa às magias miradas o ponto da mira (aim_at),
-## que o controlador do jogador tira da câmera.
+## que o controlador do jogador tira da câmera, e ao corte o jeito de ver o risco da câmera (view).
 
 enum Phase { IDLE, CHARGE, RELEASE }
 
@@ -93,6 +93,9 @@ func _ready() -> void:
 	explosion_spell.blasted.connect(_on_explosion_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
+	if camera != null:
+		cleave_spell.view = camera.sight_of
+
 
 func _physics_process(delta: float) -> void:
 	_seconds += delta
@@ -141,10 +144,6 @@ func take_mouse(motion: Vector2) -> Vector2:
 ## vira: ele, ou o alvo da explosão.
 func aim_at(point: Vector3) -> Vector3:
 	cleave_spell.aim_at(point)
-
-	if camera != null and cleave_spell.is_charging and cleave_spell.stroke.is_drawn():
-		cleave_spell.sight = camera.sight_of(cleave_spell.stroke.ends())
-
 	fireball_spell.aim_at(point)
 
 	return explosion_spell.target_now() if _gesture == EXPLOSION_GESTURE else point
