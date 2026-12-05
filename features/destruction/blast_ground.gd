@@ -331,12 +331,19 @@ func _burn_sample(index: int, amount: float) -> void:
 	mask_version += 1
 
 
+## Acorda o _process. Antes de entrar na cena quem cava o chão é uma thread (WildsScarGround.
+## foresee_blast), que não mexe no nó: ele acorda quando entrar, se houver o que fazer.
+func _wake() -> void:
+	if is_inside_tree():
+		set_process(true)
+
+
 func _mark_mask_dirty() -> void:
 	if _is_mask_dirty:
 		return
 
 	_is_mask_dirty = true
-	set_process(true)
+	_wake()
 
 
 ## Posição do ponto do mundo na grade de amostras (fração de amostra, pode cair fora).
@@ -402,7 +409,7 @@ func _record_damage(area: Rect2i) -> void:
 
 	_heal_state = HealState.WAITING
 	_seconds_until_heal = regrow_seconds
-	set_process(true)
+	_wake()
 
 
 func _tick_clean(_delta: float) -> void:
