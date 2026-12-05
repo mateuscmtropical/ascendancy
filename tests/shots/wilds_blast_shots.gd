@@ -7,8 +7,8 @@ extends Node3D
 ## vai para o pé da encosta mais alta por perto; [--approach=metros] anda isso em direção a ela)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga] e [--fireball=t,carga] o mesmo com o corte e a bola de fogo;
-## [--stroke=x,y,x,y] risca o corte durante a carga, de um ponto da tela a outro (em alturas de
-## tela a partir do meio, y para baixo: StrokeHand);
+## [--stroke=x,y,x,y,...] risca o corte durante a carga, passando pelos pontos da tela (em alturas
+## de tela a partir do meio, y para baixo: StrokeHand; mais de dois dão curva ou zigue-zague);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
 ## [--view=player|current|side|far|edge,...] câmera de cada print (current: a que o jogo mostra,
 ## também a vista de cima da mira; side: de lado e do alto, far: de longe,
@@ -325,9 +325,7 @@ func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 	spell.begin_charge()
 
 	if spell is CleaveSpell and _arguments.has("--stroke"):
-		var ends: PackedFloat64Array = _arguments["--stroke"].split_floats(",")
-
-		StrokeHand.draw(spell, Vector2(ends[0], ends[1]), Vector2(ends[2], ends[3]))
+		StrokeHand.draw_through(spell, _stroke_corners())
 
 	await get_tree().create_timer(values[1]).timeout
 
@@ -336,6 +334,17 @@ func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 		spell.aim_at(_target)
 
 	spell.release()
+
+
+## Os pontos da tela de --stroke (x,y,x,y,...).
+func _stroke_corners() -> PackedVector2Array:
+	var numbers: PackedFloat64Array = _arguments["--stroke"].split_floats(",")
+	var corners: PackedVector2Array = PackedVector2Array()
+
+	for index in range(0, numbers.size() - 1, 2):
+		corners.append(Vector2(numbers[index], numbers[index + 1]))
+
+	return corners
 
 
 func _open_scar_later(values: PackedFloat64Array) -> void:

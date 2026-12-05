@@ -25,6 +25,9 @@ var roll: float = 0.0
 ## O golpe inteiro de que este é um trecho (o corte chega em trechos, CleaveSpell); null = ele
 ## mesmo.
 var whole: Impact
+## Corte riscado em vários trechos: a lâmina inteira de cada trecho do risco (CleaveSpell). Só os
+## pedaços em que o golpe chega têm isto (a lâmina inteira não guarda a lista em que ela está).
+var parts: Array[Impact] = []
 
 
 func _init(
@@ -58,6 +61,31 @@ func nearest_point_to(point: Vector3) -> Vector3:
 	var along: float = clampf((point - origin).dot(direction), 0.0, length)
 
 	return origin + direction * along
+
+
+## A lâmina do corte (um dos parts, ou ele mesmo) que passa mais perto de point.
+func part_nearest(point: Vector3) -> Impact:
+	var nearest: Impact = self
+	var nearest_distance: float = INF
+
+	for part in parts:
+		var distance: float = part.distance_to_blade(point)
+
+		if distance < nearest_distance:
+			nearest = part
+			nearest_distance = distance
+
+	return nearest
+
+
+## Distância de point até a lâmina (o retângulo do comprimento pela largura dela).
+func distance_to_blade(point: Vector3) -> float:
+	var side: Vector3 = side_axis()
+	var offset: Vector3 = point - origin
+	var along: float = clampf(offset.dot(direction), 0.0, length)
+	var across: float = clampf(offset.dot(side), -half_width, half_width)
+
+	return point.distance_to(origin + direction * along + side * across)
 
 
 ## Energia que chega a point: quase cheia perto da linha do golpe (ou dentro da largura da

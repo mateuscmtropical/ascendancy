@@ -149,6 +149,24 @@ func water_level(point: Vector2) -> float:
 	return level
 
 
+## Velocidade da água (m/s, x e z) sobre o ponto: rio abaixo, mais rápida onde cai mais. Zero fora
+## da água e no lago.
+func flow_at(point: Vector2) -> Vector2:
+	var flow: Vector2 = Vector2.ZERO
+	var nearest: float = INF
+
+	for segment in segments_near(point):
+		var spot: Vector2 = _spot_on_segment(point, segment)
+		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+		var closeness: float = spot.x / maxf(half_width, 0.01)
+
+		if spot.x < half_width * BANK_REACH and closeness <= nearest:
+			nearest = closeness
+			flow = _flow_of(segment, half_width)
+
+	return flow
+
+
 ## Trechos cujo meio cai no retângulo (cada trecho pertence a um pedaço só), STRIP_FLOATS números
 ## por trecho: de.x, de.y, até.x, até.y, meia largura de/até, água de/até, lado da margem de (x, y)
 ## e até (x, y). Lago: de == até.
@@ -199,6 +217,16 @@ func _collect_strips(
 				]
 			)
 		)
+
+
+func _flow_of(segment: int, half_width: float) -> Vector2:
+	var along: Vector2 = _to[segment] - _from[segment]
+	var drop: float = _water_from[segment] - _water_to[segment]
+
+	if along.is_zero_approx():
+		return Vector2.ZERO
+
+	return along.normalized() * WildsRiverFlow.speed_of(drop, along.length(), half_width)
 
 
 ## x = distância do ponto ao trecho, y = onde ao longo dele (0 a 1) fica o ponto mais perto.

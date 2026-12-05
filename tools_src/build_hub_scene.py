@@ -2050,7 +2050,8 @@ def npc(scene: SceneWriter, name: str, body: str, hair: str, properties: dict) -
 
 
 def patrol(points: list, speed: float, pause: float, idle: str) -> dict:
-    point_list = ", ".join(f"{x:.2f}, 0, {z:.2f}" for x, z in points)
+    """Route of a walking NPC: points are (x, z) on ground level or (x, z, height) where the floor is raised (the nave)."""
+    point_list = ", ".join(f"{point[0]:.2f}, {point[2] if len(point) > 2 else 0:g}, {point[1]:.2f}" for point in points)
 
     return {"route": f"PackedVector3Array({point_list})", "walk_speed": f"{speed}", "pause_seconds": f"{pause}", "idle_animation": f'&"{idle}"'}
 
@@ -2121,7 +2122,7 @@ def add_townsfolk(scene: SceneWriter, benches: dict) -> None:
     fountain_loop = ring_points(WEST_SQUARE, 7.2, 12)
     perimeter_loop = [(center_x - half_x + 2.6, center_z - half_z + 2.6), (center_x + half_x - 2.6, center_z - half_z + 2.6), (center_x + half_x - 2.6, center_z + half_z - 2.6), (center_x - half_x + 2.6, center_z + half_z - 2.6)]
     east_square_loop = [(8.0, -16.5), (63.0, -16.5), (63.0, 16.5), (8.0, 16.5)]
-    worshipper_route = [(8.0, 5.0), (CATHEDRAL_FACADE_X - 4.0, 0.0), (CATHEDRAL_FACADE_X + 26.0, 0.0)]
+    worshipper_route = [(8.0, 5.0), (CATHEDRAL_FACADE_X - 4.0, 0.0), (CATHEDRAL_FACADE_X + 26.0, 0.0, CATHEDRAL_FLOOR)]
     west_bench_seat, west_bench_facing = sitter(benches["fountain"][0])
     east_bench_seat, east_bench_facing = sitter(benches["esplanade"][3])
     cathedral_bench_seat, cathedral_bench_facing = sitter(benches["cathedral"][0])

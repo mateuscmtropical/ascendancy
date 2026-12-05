@@ -106,6 +106,36 @@ func test_the_grass_goes_with_the_half_it_grows_on() -> void:
 	assert_lt(_tufts_of(stumps).max(), 2.0 + PlaneSlicer.MIN_SLIVER, "the rest stays")
 
 
+## O corte riscado em dois trechos partia o morro todo na lâmina do primeiro trecho que pegava o
+## meio dele: o topo saía reto, não com a forma do risco.
+func test_a_cut_drawn_in_two_parts_leaves_each_side_at_its_own_blade() -> void:
+	var hill: FracturedBuilding = await _hill(Vector3.ZERO)
+	var low: Impact = _cut_along(Vector3(-5.5, 1.4, 0.0), 6.0)
+	var high: Impact = _cut_along(Vector3(6.0, 3.0, 0.0), 6.0)
+	var parts: Array[Impact] = [low, high]
+	var arrived: Impact = _cut_along(Vector3(-5.5, 1.4, 0.0), 6.0)
+	var left_stumps: Array
+	var right_stumps: Array
+
+	arrived.whole = low
+	arrived.parts = parts
+	Destruction.strike(arrived, _stage)
+	left_stumps = _pieces(hill, false).filter(_is_beside.bind(-2.0))
+	right_stumps = _pieces(hill, false).filter(_is_beside.bind(2.0))
+
+	assert_gt(_pieces(hill, true).size(), 5, "the top comes off")
+	assert_almost_eq(_top_of(left_stumps), 1.4, 0.3, "the low part leaves the left low")
+	assert_almost_eq(_top_of(right_stumps), 3.0, 0.3, "the high part leaves the right high")
+
+
+func _is_beside(piece: BreakablePiece, side: float) -> bool:
+	return _box(piece).get_center().x * signf(side) > absf(side)
+
+
+func _top_of(pieces: Array) -> float:
+	return pieces.map(func(piece: BreakablePiece) -> float: return _box(piece).end.y).max()
+
+
 func _hill(at: Vector3) -> FracturedBuilding:
 	var hill: FracturedBuilding = FracturedBuilding.new()
 

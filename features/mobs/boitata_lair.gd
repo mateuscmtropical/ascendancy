@@ -93,6 +93,7 @@ func _wake_or_sleep(prey_position: Vector3) -> void:
 func _wake() -> void:
 	_boitata = BOITATA_SCENE.instantiate()
 	_boitata.ground = ground_at
+	_boitata.obstacles = streamer.obstacles_near
 	_boitata.prey = prey
 	_boitata.wander_seed = _wander_seed
 	_boitata.wander_reach = wander_reach

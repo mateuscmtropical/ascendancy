@@ -340,10 +340,21 @@ static func _add_river_strip(
 		ends[0] - start_side, ends[0] + start_side, ends[1] - finish_side, ends[1] + finish_side
 	]
 
+	var length: float = ends[0].distance_to(ends[1])
+	var half_width: float = (strip[4] + strip[5]) / 2.0
+	var speed: float = WildsRiverFlow.speed_of(strip[6] - strip[7], length, half_width)
+	var start_flow: Color = WildsRiverFlow.vertex_color(
+		WildsRiverFlow.direction_of_side(Vector2(strip[8], strip[9])), speed
+	)
+	var finish_flow: Color = WildsRiverFlow.vertex_color(
+		WildsRiverFlow.direction_of_side(Vector2(strip[10], strip[11])), speed
+	)
+
 	chunk.water_vertices.append(Vector3(corners[0].x, strip[6], corners[0].y))
 	chunk.water_vertices.append(Vector3(corners[1].x, strip[6], corners[1].y))
 	chunk.water_vertices.append(Vector3(corners[2].x, strip[7], corners[2].y))
 	chunk.water_vertices.append(Vector3(corners[3].x, strip[7], corners[3].y))
+	chunk.water_colors.append_array([start_flow, start_flow, finish_flow, finish_flow])
 	chunk.water_indices.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2])
 
 
@@ -351,11 +362,13 @@ static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: 
 	var first: int = chunk.water_vertices.size()
 
 	chunk.water_vertices.append(Vector3(center.x, water, center.y))
+	chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
 
 	for side in LAKE_SIDES:
 		var rim: Vector2 = center + Vector2.from_angle(TAU * side / LAKE_SIDES) * radius
 
 		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
+		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
 		chunk.water_indices.append_array(
 			[first, first + 1 + side, first + 1 + (side + 1) % LAKE_SIDES]
 		)

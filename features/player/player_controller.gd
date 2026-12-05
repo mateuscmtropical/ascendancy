@@ -83,6 +83,8 @@ const OFF_FLOOR_GRACE_SECONDS: float = 0.12
 @export var is_input_enabled: bool = true
 
 var is_flying: bool = false
+## Fração da velocidade de caminhada que o chão deixa (a água funda segura o passo: WaterWading).
+var move_speed_scale: float = 1.0
 
 var _stance: Stance = Stance.IDLE
 var _gait: GroundGait = GroundGait.new()
@@ -225,7 +227,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = 0.0 if _fighter.holds_feet() else SPEED_BY_STANCE[travel_stance]
-	var speed: float = ground_speed if is_grounded else _takeoff_speed
+	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
 	var target_velocity: Vector3 = move_direction.normalized() * speed
 	var gravity: float = RISE_GRAVITY if velocity.y > 0.0 else FALL_GRAVITY
 	var start_velocity: Vector3 = velocity

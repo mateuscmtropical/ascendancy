@@ -93,11 +93,16 @@ func _cut_grass(impact: Impact) -> void:
 	scars.grass.cut_along(start, start + impact.direction * impact.length, half_width)
 
 
-## O trecho que entra na encosta abre o talho; o primeiro abre o chão de cratera do corte inteiro
-## (whole), e os seguintes usam o mesmo.
+## O trecho que entra no chão abre o talho; o primeiro abre o chão de cratera do corte inteiro
+## (whole, e as outras lâminas do risco, Impact.parts: um chão só para todas), e os seguintes usam
+## o mesmo.
 func _cut_slope(impact: Impact) -> void:
 	var whole: Impact = impact.whole if impact.whole != null else impact
 	var area: Rect2 = CutTrench.footprint(whole)
+
+	for part in impact.parts:
+		area = area.merge(CutTrench.footprint(part))
+
 	var center: Vector2 = area.get_center()
 	var reach: float = maxf(area.size.x, area.size.y) / 2.0
 

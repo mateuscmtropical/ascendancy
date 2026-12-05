@@ -6,8 +6,9 @@ extends Node3D
 ## Vai para o ponto mirado (aim_at, posto por quem controla o jogador; a magia não lê a câmera) ou,
 ## sem mira, para onde o corpo olha. O golpe chega em trechos, junto com a lâmina. Energia,
 ## alcance, volume e grave crescem com a carga. Enquanto carrega, o jogador risca o corte na tela
-## (draw_stroke): a lâmina sai no plano que passa pela câmera e pelo risco (CleaveSight), então o
-## mundo se parte em cima do que foi desenhado, e vai até o que o risco cobre.
+## (draw_stroke). Ao soltar, a forma do risco vira uma linha quebrada (CleaveStroke.outline) e cada
+## trecho dela uma lâmina no plano que passa pela câmera e por ele (CleaveSight): o mundo se parte
+## em cima do que foi desenhado, curva ou zigue-zague, e cada lâmina vai até o que o trecho cobre.
 
 signal cut(impact: Impact)
 ## A lâmina saiu (uma vez por corte, antes dos trechos).
@@ -58,8 +59,11 @@ var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
 var stroke: CleaveStroke = CleaveStroke.new()
-## O risco visto da câmera, posto por quem mira; null sem risco (o toque corta deitado).
-var sight: CleaveSight
+## Quem mira dá o jeito de ver o risco da câmera: pontas na tela -> CleaveSight
+## (PlayerCamera.sight_of). Sem ele, ou sem risco, o toque corta deitado.
+var view: Callable
+## Os trechos do risco vistos da câmera, contados ao soltar; vazio no corte deitado.
+var sights: Array[CleaveSight] = []
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
@@ -106,7 +110,6 @@ func begin_charge() -> void:
 	is_charging = true
 	charge_seconds = 0.0
 	stroke.clear()
-	sight = null
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
 	charge_started.emit()
@@ -143,6 +146,7 @@ func release() -> void:
 
 		return
 
+	sights = _sights_of_stroke()
 	released.emit(energy)
 	await get_tree().create_timer(SWEEP_SECONDS, false, true).timeout
 	_slash(energy)
@@ -154,15 +158,11 @@ func aim_at(point: Vector3) -> void:
 	is_aimed = true
 
 
-## Começo da linha do corte e direção dela: a do risco ou, sem ele, deitada para a mira.
+## Começo da linha do corte sem risco e direção dela: deitada, para a mira.
 func cut_line() -> Array[Vector3]:
 	var flat: Vector3 = cut_direction()
-	var start: Vector3 = global_position + Vector3.UP * CUT_HEIGHT + flat * START_AHEAD
 
-	if sight != null:
-		return [sight.start_from(global_position, START_AHEAD), sight.direction()]
-
-	return [start, flat]
+	return [global_position + Vector3.UP * CUT_HEIGHT + flat * START_AHEAD, flat]
 
 
 ## Rumo deitado do corte: para o ponto mirado, se houver um longe o bastante; senão para onde o
@@ -178,25 +178,52 @@ func cut_direction() -> Vector3:
 	return flat_aim.normalized()
 
 
+## Uma lâmina por trecho do risco (ou a deitada), todas ao mesmo tempo; o som e o aviso de que o
+## corte saiu, uma vez só (com o trecho do meio).
 func _slash(energy: float) -> void:
-	var line: Array[Vector3] = cut_line()
-	var length: float = _length_from(line[0], energy)
-	var whole: Impact = _blade(line, energy, Vector2(0.0, length))
-	var segment_count: int = ceili(length / SEGMENT_LENGTH)
-	var step: float = length / segment_count
+	var parts: Array[CleaveSight] = sights.duplicate()
+	var wholes: Array[Impact] = []
+
+	if parts.is_empty():
+		parts.append(null)
+
+	for part in parts:
+		wholes.append(_whole_blade(part, energy))
+
+	Destruction.play_sound_at(SLASH_SOUND, global_position, energy, self)
+	slashed.emit(wholes[floori(wholes.size() / 2.0)])
+
+	for index in wholes.size():
+		_send_blade(wholes, index, parts[index])
+
+
+## A lâmina inteira do trecho sight (null: a deitada).
+func _whole_blade(sight: CleaveSight, energy: float) -> Impact:
+	var line: Array[Vector3] = _line_of(sight)
+	var length: float = length_for(energy) if sight == null else _reach_of(sight, line[0], energy)
+
+	return _blade(sight, line, energy, Vector2(0.0, length))
+
+
+## Solta a lâmina wholes[index]: o visual dela e o golpe chegando em trechos, junto com ela. Cada
+## trecho sabe de todas as lâminas do corte (Impact.parts), para o morro partir na mais perto.
+func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
+	var whole: Impact = wholes[index]
+	var line: Array[Vector3] = [whole.origin, whole.direction]
+	var segment_count: int = ceili(whole.length / SEGMENT_LENGTH)
+	var step: float = whole.length / segment_count
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
 	var segments: Array[Impact] = []
 
 	for segment in segment_count:
-		var part: Impact = _blade(line, energy, Vector2(step * segment, step))
+		var part: Impact = _blade(sight, line, whole.energy, Vector2(step * segment, step))
 
 		part.whole = whole
+		part.parts = wholes
 		segments.append(part)
 
 	get_tree().root.add_child(effect)
 	effect.play(whole)
-	Destruction.play_sound_at(SLASH_SOUND, global_position, energy, self)
-	slashed.emit(whole)
 
 	for impact in segments:
 		await get_tree().create_timer(step / CleaveEffect.SLASH_SPEED, false, true).timeout
@@ -204,18 +231,62 @@ func _slash(energy: float) -> void:
 		cut.emit(impact)
 
 
-## Até onde a lâmina que sai de start vai: riscada, ela atravessa o que o risco cobre.
-func _length_from(start: Vector3, energy: float) -> float:
+## Os trechos da forma riscada, cada um com as pontas da esquerda para a direita, vistos da câmera.
+func _sights_of_stroke() -> Array[CleaveSight]:
+	var outline: PackedVector2Array = stroke.outline()
+	var found: Array[CleaveSight] = []
+
+	if not view.is_valid():
+		return found
+
+	for index in maxi(outline.size() - 1, 0):
+		var ends: Array[Vector2] = [outline[index], outline[index + 1]]
+
+		if ends[0].x > ends[1].x:
+			ends.reverse()
+
+		found.append(view.call(ends))
+
+	return found
+
+
+## Começo e rumo da lâmina: no plano do trecho, ou deitada para a mira.
+func _line_of(sight: CleaveSight) -> Array[Vector3]:
+	if sight == null:
+		return cut_line()
+
+	return [sight.start_from(global_position, START_AHEAD), sight.direction()]
+
+
+## Até onde a lâmina do trecho sight, saindo de start, vai: atravessa o que as pontas dele tocam
+## (PIERCE além), da carga mais fraca à cheia no máximo DRAWN_REACH.
+func _reach_of(sight: CleaveSight, start: Vector3, energy: float) -> float:
 	var charge: float = sqrt(inverse_lerp(MIN_ENERGY, MAX_ENERGY, energy))
-	var drawn: float = minf(
-		start.distance_to(aim_target) + PIERCE, lerpf(DRAWN_REACH.x, DRAWN_REACH.y, charge)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var depth: float = (start - sight.eye).dot(sight.direction())
+	var seen: float = maxf(
+		_seen_depth(space, sight, sight.left, depth), _seen_depth(space, sight, sight.right, depth)
+	)
+	var drawn: float = minf(seen - depth + PIERCE, lerpf(DRAWN_REACH.x, DRAWN_REACH.y, charge))
+
+	return maxf(length_for(energy), drawn)
+
+
+## Quão fundo, no rumo do trecho, fica o que o raio ray do olho toca. O raio parte de depth (o que
+## fica entre a câmera e o jogador não conta).
+static func _seen_depth(
+	space: PhysicsDirectSpaceState3D, sight: CleaveSight, ray: Vector3, depth: float
+) -> float:
+	var skipped: float = depth / maxf(ray.dot(sight.direction()), 0.01)
+	var hit: Vector3 = PlayerCamera.ray_aim_point(
+		space, sight.eye + ray * skipped, ray, PlayerCamera.AIM_RANGE
 	)
 
-	return length_for(energy) if sight == null else maxf(length_for(energy), drawn)
+	return (hit - sight.eye).dot(sight.direction())
 
 
 ## O trecho da lâmina que começa a span.x metros da saída dela e tem span.y metros.
-func _blade(line: Array[Vector3], energy: float, span: Vector2) -> Impact:
+func _blade(sight: CleaveSight, line: Array[Vector3], energy: float, span: Vector2) -> Impact:
 	var start: Vector3 = line[0] + line[1] * span.x
 	var impact: Impact = Impact.new(start, line[1], CUT_RADIUS, energy, span.y)
 

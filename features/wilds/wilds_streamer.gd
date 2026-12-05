@@ -151,6 +151,11 @@ func is_water_at(x: float, z: float) -> bool:
 	return view != null and view.chunk.is_wet_at(x, z)
 
 
+## Nível da água (rio ou lago) sobre o ponto; WildsRivers.NO_WATER sem ela (ou sem terreno).
+func water_level_at(x: float, z: float) -> float:
+	return terrain.water_level_at(x, z) if terrain else WildsRivers.NO_WATER
+
+
 ## Dados do pedaço carregado que contém o ponto; null onde ainda não há pedaço.
 func chunk_at(x: float, z: float) -> WildsChunk:
 	var view: WildsChunkView = _views.get(WildsChunk.coords_of(x, z))
@@ -173,6 +178,18 @@ func views_in(area: Rect2) -> Array[WildsChunkView]:
 			found.append(view)
 
 	return found
+
+
+## Troncos e pedras de pé a até `radius` do ponto (x, z), nos pedaços carregados: (x, z, raio) de
+## cada um, no mundo.
+func obstacles_near(x: float, z: float, radius: float) -> PackedVector3Array:
+	var around: Rect2 = Rect2(x - radius, z - radius, radius * 2.0, radius * 2.0)
+	var near: PackedVector3Array = PackedVector3Array()
+
+	for view in views_in(around):
+		near.append_array(_circles_within(view.chunk.world_obstacles(), Vector2(x, z), radius))
+
+	return near
 
 
 ## Altura do chão no ponto pelos pedaços carregados; NAN onde ainda não há pedaço.
@@ -366,3 +383,15 @@ func _is_hidden_chunk(coords: Vector2i) -> bool:
 	var area: Rect2 = Rect2(Vector2(coords) * WildsChunk.SIZE, size)
 
 	return terrain != null and terrain.is_area_hidden(area)
+
+
+static func _circles_within(
+	circles: PackedVector3Array, center: Vector2, radius: float
+) -> PackedVector3Array:
+	var within: PackedVector3Array = PackedVector3Array()
+
+	for circle in circles:
+		if Vector2(circle.x, circle.y).distance_to(center) < radius + circle.z:
+			within.append(circle)
+
+	return within

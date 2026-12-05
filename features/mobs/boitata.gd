@@ -106,6 +106,8 @@ const STEP_BY_DISTANCE: Array[Vector2] = [
 const FAR_STEP_SECONDS: float = 1.0 / 12.0
 const FIRE_DETAIL_DISTANCE: float = 110.0
 const SOLID_DISTANCE: float = 45.0
+## Até onde à frente do guia ele enxerga tronco e pedra para contornar.
+const BLOCKER_LOOKAHEAD: float = 8.0
 const SCREEN_CHECK_BOUNDS: AABB = AABB(Vector3(-16.0, -3.0, -16.0), Vector3(32.0, 10.0, 32.0))
 const CREST_CULL_MARGIN: float = 1.5
 
@@ -114,6 +116,9 @@ const CREST_CULL_MARGIN: float = 1.5
 
 ## (x, z) -> altura do chão; NAN onde o mundo ainda não carregou (mantém a última).
 var ground: Callable
+## (x, z, raio) -> troncos e pedras de pé a esse raio do ponto, cada um (x, z, raio do tronco); ele
+## contorna. Sem isto (inválido), anda livre.
+var obstacles: Callable
 ## Quem ele caça (o jogador); sem alvo, só ronda.
 var prey: Node3D
 ## Semente da ronda (para onde vai e quanto descansa).
@@ -236,6 +241,7 @@ func settle_at(chest: Vector3, facing: Vector3) -> void:
 	brain.leash = leash
 	brain.state_changed.connect(_on_state_changed)
 	_gait = BoitataGait.new(chest_ground, heading)
+	_gait.blockers = _blockers_near
 	_trail = BoitataTrail.new(body.ground_length() + 1.0)
 	_trail.lay_along(
 		chest_ground,
@@ -422,6 +428,13 @@ func _close_bite() -> void:
 
 	if has_caught_prey:
 		Destruction.shake_cameras(mouth_point(), BITE_SHAKE_ENERGY, self)
+
+
+func _blockers_near(point: Vector3) -> PackedVector3Array:
+	if not obstacles.is_valid():
+		return PackedVector3Array()
+
+	return obstacles.call(point.x, point.z, BLOCKER_LOOKAHEAD)
 
 
 func _on_ground(point: Vector3) -> Vector3:

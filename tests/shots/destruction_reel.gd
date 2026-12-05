@@ -468,10 +468,11 @@ func _aim_camera(aim: Vector2) -> void:
 	_camera_pitch.rotation.x = aim.y
 
 
-## Escolhe a fatia da roda e começa a carregar, como o clique com a roda aberta.
+## Escolhe a fatia e carrega, como o clique com a roda aberta (e o do corte armado).
 func _charge_from_wheel(slice: int) -> void:
 	_wheel.selected_index = slice
 	_wheel.press_cast()
+	_wheel.press_armed()
 
 
 func _release_from_wheel(_value: Variant) -> void:

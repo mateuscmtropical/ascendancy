@@ -7,6 +7,8 @@ extends Node3D
 ## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
 ## (o vídeo é cortado ali); [--flight=segundos] voa pelos pontos de interesse e fecha
 ## (gravar com tools_src/record.sh);
+## [--water-demo=hits|debris|crater|blast|none] [--demo-distance=m] [--demo-eye-height=m]
+## [--demo-pitch=graus] (WaterDemo);
 ## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio, pior quadro,
 ## quadros abaixo de 60 fps e a velocidade do voo (m/s); com --stand mede parado na --view.
 
@@ -110,6 +112,9 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 	print("CUT ", Engine.get_process_frames())
+
+	if _arguments.has("--water-demo"):
+		await WaterDemo.run(_arguments["--water-demo"], _wilds.open_world(), _camera, _arguments)
 
 	if _arguments.has("--pan"):
 		await _pan(_arguments["--pan"].to_float())
