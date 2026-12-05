@@ -5,12 +5,13 @@ extends GutTest
 const SIZE: float = 24.0
 const BURN: int = BlastGround.BURN_CHANNEL
 const HEAT: int = BlastGround.HEAT_CHANNEL
-## Raio (m), canal, força e se soma: as quatro pinceladas de uma célula de fogo de 1 m.
+## Raio (m), canal e força: as quatro pinceladas de uma célula de fogo de 1 m (a brasa soma, o
+## queimado só sobe: quem decide é o canal).
 const STROKES: Array[Array] = [
-	[0.9, BURN, 0.3, false],
-	[0.9, HEAT, 1.0, true],
-	[1.2, BURN, 0.9, false],
-	[0.9, HEAT, -1.0, true],
+	[0.9, BURN, 0.3],
+	[0.9, HEAT, 1.0],
+	[1.2, BURN, 0.9],
+	[0.9, HEAT, -1.0],
 ]
 ## Duas metades: a conta amostra por amostra.
 const HALVES: Array[Vector2i] = [Vector2i(0, 2), Vector2i(1, 2)]
@@ -63,6 +64,4 @@ func _paint_cells(ground: BlastGround, stroke: Array, slices: Array[Vector2i]) -
 		@warning_ignore("integer_division")
 		var center: Vector3 = Vector3(0.5 + spot / slices.size(), 0.0, 0.5)
 
-		ground._paint(
-			center, stroke[0], stroke[1], stroke[2], stroke[3], slices[spot % slices.size()]
-		)
+		ground._paint(center, stroke[0], stroke[1], stroke[2], slices[spot % slices.size()])
