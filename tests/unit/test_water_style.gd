@@ -35,7 +35,7 @@ func test_every_listed_parameter_exists_on_the_style() -> void:
 
 func test_every_listed_parameter_is_a_shader_uniform() -> void:
 	for parameter in WaterStyle.SHADER_PARAMETERS:
-		var pattern: RegEx = RegEx.create_from_string("uniform\s+\w+\s+%s\b" % parameter)
+		var pattern: RegEx = RegEx.create_from_string("uniform\\s+\\w+\\s+%s\\b" % parameter)
 
 		assert_not_null(pattern.search(SHADER.code), "uniform %s no shader" % parameter)
 
