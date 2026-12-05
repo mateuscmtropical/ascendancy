@@ -46,7 +46,9 @@ def targets() -> list[tuple[str, str]]:
                     path = os.path.join(base, name).replace("\\", "/")[len(ROOT):]
                     text = io.open(ROOT + path, encoding="utf-8", newline="").read()
                     found += [(path, m.group(1)) for m in PER_FRAME.finditer(text)]
-    return found + [t for t in extra_targets() if t not in found]
+    # EXTRA="arquivo.gd:função,arquivo.gd:função" (caminho a partir da raiz) mede mais funções.
+    asked = [tuple(part.split(":")) for part in os.environ.get("EXTRA", "").split(",") if part]
+    return found + [t for t in extra_targets() + asked if t not in found]
 
 
 def wrap(text: str, path: str, name: str) -> str:
