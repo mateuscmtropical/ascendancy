@@ -6,12 +6,17 @@
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
 // Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_solid.gdshader (miolo sem recorte),
-// foliage_canopy_fading.gdshader (onde some com a distância) e foliage_canopy_falling.gdshader
-// (caindo).
+// foliage_canopy_fading.gdshader (onde some com a distância), foliage_canopy_falling.gdshader
+// (caindo) e os dois *_sooty (a copa queimada que voa, com a fuligem dentro).
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
 #include "res://art/shaders/distance_fade.gdshaderinc"
+#ifdef SOOTY
+#include "res://art/shaders/soot.gdshaderinc"
+
+varying vec3 soot_position;
+#endif
 
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool use_albedo_texture = true;
@@ -64,6 +69,9 @@ void vertex() {
 	vec3 root_world = placed[3].xyz;
 	vec3 vertex_world = (placed * vec4(VERTEX, 1.0)).xyz;
 	vec2 wind_axis = normalize(wind_direction);
+#ifdef SOOTY
+	soot_position = VERTEX;
+#endif
 	float tree_hash = hash_2d(root_world.xz * 0.173);
 	float gust_phase = dot(vertex_world.xz, wind_axis) * 0.38 - TIME * wind_speed + tree_hash * TAU;
 	float flutter_phase = dot(vertex_world.xz, vec2(-wind_axis.y, wind_axis.x)) * 0.85
@@ -134,6 +142,15 @@ void fragment() {
 #endif
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.05;
+
+#ifdef SOOTY
+	// A camada de fuligem só pintava a face da frente.
+	float soot = FRONT_FACING ? soot_cover(soot_position) : 0.0;
+
+	ALBEDO = mix(ALBEDO, soot_color, soot);
+	ROUGHNESS = mix(ROUGHNESS, 1.0, soot);
+	SPECULAR *= 1.0 - soot;
+#endif
 }
 
 

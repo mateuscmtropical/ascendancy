@@ -29,12 +29,12 @@ func leave() -> void:
 	_knocks_left = KNOCKS_PER_PIECE
 	freeze = true
 	body_entered.disconnect(_on_body_entered)
-	view.mesh = null
-
 	# A quantidade de fuligem fica na malha: zerá-la pergunta o padrão à thread de desenho, que
-	# segura o quadro. Sem a camada por cima ela não aparece, e a próxima fuligem a troca.
+	# segura o quadro. Sem os materiais de fuligem ela não aparece, e a próxima fuligem a troca.
 	if _scorch > 0.0:
 		_scorch = 0.0
-		view.material_overlay = null
+		SootyMaterials.wash(view)
+
+	view.mesh = null
 
 	spent.emit(self)

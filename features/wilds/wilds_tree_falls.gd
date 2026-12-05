@@ -85,6 +85,11 @@ func prepare(kind: WildsFlora.Kind) -> void:
 	var uses: Array = [WildsThinCrown.Use.WHOLE] if is_ground else WildsThinCrown.Use.values()
 
 	WildsFloraBreaker.prepare(kind)
+	# O que o fogo da magia lança ou deixa de pé sai com fuligem.
+	SootyMaterials.warm(WildsFloraBreaker.whole(kind), self)
+
+	if is_tree:
+		SootyMaterials.warm(WildsFloraBreaker.bark(kind), self)
 
 	for mesh: Mesh in WildsChunkContent.meshes_of(kind):
 		for use: WildsThinCrown.Use in uses:

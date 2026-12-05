@@ -80,7 +80,7 @@ func stand_in(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) 
 	var size: Vector3 = WildsFloraBreaker.size_of(_kind, placed)
 	var height: float = _height_on_trunk() * placed.basis.get_scale().y
 
-	content.remnants.add(plant, standing, placed, null)
+	content.remnants.add(plant, standing, placed)
 	content.remove_obstacle_at(Vector2(placed.origin.x, placed.origin.z))
 
 	# ponytail: a metade de pé de um corte na vertical barra como o tronco inteiro.

@@ -89,8 +89,8 @@ func test_a_plant_finds_its_own_remnants_without_looking_at_the_others() -> void
 	var other: Vector2i = Vector2i(3, 6)
 	var nodes: Array[Node]
 
-	remnants.add(cut, null, Transform3D.IDENTITY, null)
-	remnants.add(other, null, Transform3D.IDENTITY, null)
+	remnants.add(cut, null, Transform3D.IDENTITY)
+	remnants.add(other, null, Transform3D.IDENTITY)
 	remnants.add_post(cut, Vector3.ZERO, 0.3, 2.0)
 	nodes = remnants.get_children()
 	remnants.shift_plant(cut, -2.0)
