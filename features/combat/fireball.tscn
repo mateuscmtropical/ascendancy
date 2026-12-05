@@ -4,7 +4,6 @@
 [ext_resource type="Shader" path="res://art/shaders/fireball_orb.gdshader" id="2_orb"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="3_fire_ramp"]
 [ext_resource type="Shader" path="res://art/shaders/cleave_flash.gdshader" id="4_flash"]
-[ext_resource type="Material" path="res://art/vfx/fireball_burst_material.tres" id="5_burst"]
 [ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_wind.gdshader" id="8_wind"]
@@ -70,9 +69,6 @@ material = SubResource("spark_material")
 
 [sub_resource type="QuadMesh" id="flash_mesh"]
 material = SubResource("flash_material")
-
-[sub_resource type="QuadMesh" id="fire_mesh"]
-material = ExtResource("5_burst")
 
 [sub_resource type="Curve" id="shrink_curve"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
@@ -329,12 +325,6 @@ cast_shadow = 0
 extra_cull_margin = 1.0
 material_override = SubResource("swirl_material")
 script = ExtResource("6_swirl")
-
-[node name="Fire" type="MeshInstance3D" parent="Burst"]
-visible = false
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("fire_mesh")
 
 [node name="Flash" type="MeshInstance3D" parent="Burst"]
 visible = false

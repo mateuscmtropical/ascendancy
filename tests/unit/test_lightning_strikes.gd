@@ -76,7 +76,6 @@ func test_a_bolt_hits_without_the_fireball_burst_nor_its_boom() -> void:
 	assert_eq(booms.size(), 0, "the thunder is the storm's")
 	assert_false(bursts[0].get_node("Burst/Core").visible, "no ball of power")
 	assert_false(bursts[0].get_node("Burst/BurstSwirl").visible)
-	assert_false(bursts[0].get_node("Burst/Fire").visible, "no fireball fire")
 
 
 func test_no_bolt_on_the_player_nor_outside_the_loaded_world() -> void:
