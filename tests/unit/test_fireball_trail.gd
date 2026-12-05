@@ -225,3 +225,15 @@ func _add_floor(kind: GroundSurface.Kind) -> void:
 	floor_body.position = Vector3(0.0, -0.5, FLOOR_LENGTH * 0.5 - 5.0)
 	floor_body.set_meta(GroundSurface.META_NAME, kind)
 	_stage.add_child(floor_body)
+
+
+## Pedido do dono: um U afundado onde a bola pesada passou; as paredes viram para o meio.
+func test_trail_draws_a_u_groove() -> void:
+	var piece: ScorchTrail = ScorchTrail.place(
+		_stage, Vector3.ZERO, Vector3.BACK * 2.0, Vector3.UP, 1.0
+	)
+
+	assert_not_null(piece.texture_normal, "the groove is drawn by a normal map")
+	assert_gt(ScorchTrail._groove_normal(-0.5).r, 0.55, "left wall faces the middle")
+	assert_lt(ScorchTrail._groove_normal(0.5).r, 0.45, "right wall faces the middle")
+	assert_almost_eq(ScorchTrail._groove_normal(0.0).r, 0.5, 0.01, "flat bottom")
