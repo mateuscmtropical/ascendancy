@@ -36,3 +36,17 @@ func test_a_graphics_option_warms_it_all_again_and_a_sound_one_does_not() -> voi
 	host.free()
 	GameSettings.setting_changed.emit(GameSettings.Setting.SHADOWS)
 	assert_false(is_instance_valid(effect), "sem quem aquecer, nada a fazer")
+
+
+## O clarão da explosão é uma luz direcional: aquecido, acendia o mundo inteiro por meio segundo ao
+## abrir a fase e a cada opção gráfica trocada.
+func test_warming_never_lights_the_whole_world() -> void:
+	var host: Node3D = add_child_autofree(Node3D.new())
+	var effect: Node3D = EffectPrewarm.warm(EXPLOSION_SCENE, host)
+	var lights: Array[Node] = effect.find_children("*", "DirectionalLight3D", true, false)
+
+	await wait_process_frames(2)
+	assert_gt(lights.size(), 0, "a explosão tem o clarão do céu")
+
+	for light in lights:
+		assert_false((light as DirectionalLight3D).is_visible_in_tree())

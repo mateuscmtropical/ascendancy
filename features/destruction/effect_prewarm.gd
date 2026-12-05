@@ -38,8 +38,9 @@ static func _light_up(effect: Node3D) -> void:
 	effect.process_mode = Node.PROCESS_MODE_INHERIT
 	effect.visible = true
 
+	# Luz direcional não fica enterrada: ela acenderia o mundo inteiro (o clarão da explosão).
 	for node in effect.find_children("*", "Node3D", true, false):
-		(node as Node3D).visible = true
+		(node as Node3D).visible = not node is DirectionalLight3D
 
 	for particles in effect.find_children("*", "GPUParticles3D", true, false):
 		(particles as GPUParticles3D).emitting = true
