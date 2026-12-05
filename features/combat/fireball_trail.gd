@@ -107,10 +107,22 @@ func _look_down() -> void:
 		for grass in _grasses:
 			grass.burn_along(_last_point, point, width * 0.5)
 
-	for burner in _burners:
-		burner.burn_at(point, width * 0.5 / WildsBreakables.SPREAD_BURN_REACH)
+	_burn_plants_along(point, width * 0.5)
 
 	_last_point = point
+
+
+## As plantas queimam no trecho inteiro desde o último ponto, não só nos pontos a cada STEP: o
+## alcance é menor que STEP e as flores entre eles ficavam de pé.
+func _burn_plants_along(point: Vector3, half_width: float) -> void:
+	var from: Vector3 = point if _last_point == Vector3.INF else _last_point
+	var spots: int = ceili(from.distance_to(point) / maxf(half_width, 0.5)) + 1
+	var fire_cell: float = half_width / WildsBreakables.SPREAD_BURN_REACH
+
+	for spot_index in spots * _burners.size():
+		var share: float = float(spot_index % spots) / maxf(spots - 1, 1)
+
+		_burners[spot_index / spots].burn_at(from.lerp(point, share), fire_cell)
 
 
 func _near_caster(point: Vector3) -> bool:

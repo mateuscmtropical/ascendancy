@@ -85,10 +85,13 @@ const EMBER_SPREAD_SHARE: float = 0.4
 const SMOKE_SPREAD_SHARE: float = 0.3
 const SMOKE_SIZE_SHARE: float = 0.7
 const LINGER_SECONDS: float = 3.6
-const BOOM_SOUND: AudioStream = preload("res://art/audio/fireball_boom.tres")
+## O estouro de bomba da explosão (pedido do dono: o da bola era igual ao do disparo).
+const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
 ## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).
 const BOOM_UNIT_SIZE: float = MAX_RANGE
+## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
+const TRAIL_CLEAR_SHARE: float = 1.3
 
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
@@ -270,6 +273,7 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	set_physics_process(false)
 	global_position = point
 	Destruction.strike(impact, self)
+	ScorchTrail.clear_around(get_tree(), point, radius * TRAIL_CLEAR_SHARE)
 	_play_boom(point)
 	Destruction.shake_cameras(point, energy * SHAKE_SHARE, self)
 	_mark_surface(collider, point, normal, radius)

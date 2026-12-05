@@ -12,7 +12,7 @@ const MAX_PIECES: int = 96
 const DEPTH: float = 1.6
 ## Brasa logo que a bola passa, quanto demora a esfriar, quanto o rastro fica e o apagar.
 const GLOW_ENERGY: float = 2.4
-const GLOW_SECONDS: float = 3.5
+const GLOW_SECONDS: float = 12.0
 const LINGER_SECONDS: float = 60.0
 const FADE_SECONDS: float = 6.0
 ## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
@@ -33,7 +33,10 @@ const CAP_SHARE: float = 0.3
 const WIDTH_JITTER: float = 0.22
 ## Inclinação das paredes do sulco em U que a bola pesada deixa (pedido do dono): o relevo vem
 ## da luz no mapa de normal, sem cavar o chão.
-const GROOVE_SLOPE: float = 1.4
+const GROOVE_SLOPE: float = 3.0
+## Escuro nas paredes e beirada de terra levantada clara: o U se lê mesmo com o sol a pino.
+const WALL_SHADE: float = 0.55
+const LIP_COLOR: Color = Color(0.36, 0.25, 0.15)
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
@@ -58,6 +61,14 @@ func _init() -> void:
 
 
 ## Base do trecho: Y ao longo da normal do chão (o decal projeta em -Y) e Z ao longo do voo.
+## Tira os trechos a até radius metros de center (a cratera do estouro cobre o chão ali).
+static func clear_around(tree: SceneTree, center: Vector3, radius: float) -> void:
+	for piece in tree.get_nodes_in_group(GROUP):
+		if piece.global_position.distance_to(center) < radius:
+			piece.remove_from_group(GROUP)
+			piece.queue_free()
+
+
 static func basis_along(normal: Vector3, along: Vector3) -> Basis:
 	var up: Vector3 = normal.normalized()
 	var forward: Vector3 = (along - up * along.dot(up)).normalized()
@@ -157,7 +168,10 @@ static func _build_textures() -> void:
 		var across: float = absf(signed_across)
 		var reach: float = _rounded_reach(across, pixel.y) + (grain - 0.5) * 0.4
 		var cover: float = 1.0 - smoothstep(0.86, 1.0, reach)
-		var ember: float = smoothstep(0.64, 0.84, grain) * (1.0 - smoothstep(0.1, 0.5, reach))
+		var ember_grain: float = ash_noise.get_noise_2d(pixel.x * 0.35, pixel.y * 0.35) * 0.5 + 0.5
+		var ember: float = (
+			smoothstep(0.58, 0.68, ember_grain) * (1.0 - smoothstep(0.6, 0.85, across))
+		)
 		var ash_grain: float = ash_noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var speck: float = 0.4 if ash_grain > 0.62 else (-1.0 if ash_grain < 0.3 else 0.0)
 		var side: float = across + (grain - 0.5) * 0.35
@@ -187,14 +201,23 @@ static func _char_color(side: float, cover: float, speck: float) -> Color:
 
 	ground = ground.lerp(CHARCOAL_COLOR, maxf(-speck, 0.0))
 	color = ground.lerp(SOIL_COLOR, smoothstep(0.6, 0.95, side))
+	color = color.darkened(
+		WALL_SHADE * smoothstep(0.35, 0.75, side) * (1.0 - smoothstep(0.8, 0.9, side))
+	)
+	color = color.lerp(LIP_COLOR, smoothstep(0.82, 0.92, side))
 	color.a = cover
 
 	return color
 
 
-## Normal (codificada em cor) do sulco em U: fundo -(1 - x²)², paredes viradas para o meio.
+## Normal (codificada em cor) do sulco em U: fundo -(1 - x²)², paredes viradas para o meio e a
+## beirada de terra levantada virada para fora.
 static func _groove_normal(signed_across: float) -> Color:
 	var wall: float = 4.0 * signed_across * (1.0 - signed_across * signed_across)
-	var tilted: Vector3 = Vector3(-wall * GROOVE_SLOPE, 0.0, 1.0).normalized()
+	var from_lip: float = (absf(signed_across) - 0.92) / 0.06
+	var lip: float = (
+		-0.25 * exp(-from_lip * from_lip) * 2.0 * from_lip / 0.06 * signf(signed_across)
+	)
+	var tilted: Vector3 = Vector3(-(wall + lip * 0.1) * GROOVE_SLOPE, 0.0, 1.0).normalized()
 
 	return Color(tilted.x * 0.5 + 0.5, 0.5, tilted.z * 0.5 + 0.5)

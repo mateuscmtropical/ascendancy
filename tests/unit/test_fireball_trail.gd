@@ -255,3 +255,40 @@ func test_the_boom_carries_to_full_range_unmuffled() -> void:
 	assert_gt(booms.size(), 0)
 	assert_eq(booms[-1].attenuation_filter_db, 0.0, "no distance muffling")
 	assert_gte(booms[-1].unit_size, Fireball.MAX_RANGE, "full volume out to the range")
+
+
+## Regressão: flores entre os pontos a cada STEP ficavam de pé; o trecho inteiro queima.
+func test_plants_burn_all_along_the_segment() -> void:
+	var burner: SpotBurner = autofree(SpotBurner.new())
+	var trail: FireballTrail = FireballTrail.new(_stage, FULL_RADIUS, null)
+
+	trail._burners = [burner]
+	trail._last_point = Vector3.ZERO
+	trail._burn_plants_along(Vector3.BACK * FireballTrail.STEP, 0.5)
+
+	assert_gte(
+		burner.spots.size(), int(FireballTrail.STEP / 0.5) + 1, "no gap wider than the reach"
+	)
+	assert_eq(burner.spots[-1], Vector3.BACK * FireballTrail.STEP)
+
+
+## Regressão: o rastro dentro da cratera virava quadrado (caixa do decalque cortada por ela).
+func test_the_crater_clears_the_trail_inside_it() -> void:
+	var inside: ScorchTrail = ScorchTrail.place(_stage, Vector3.ZERO, Vector3.BACK, Vector3.UP, 1.0)
+	var outside: ScorchTrail = ScorchTrail.place(
+		_stage, Vector3.BACK * 20.0, Vector3.BACK * 21.0, Vector3.UP, 1.0
+	)
+
+	ScorchTrail.clear_around(get_tree(), Vector3.ZERO, 5.0)
+
+	assert_true(inside.is_queued_for_deletion())
+	assert_false(outside.is_queued_for_deletion())
+
+
+class SpotBurner:
+	extends WildsBreakables
+
+	var spots: Array[Vector3] = []
+
+	func burn_at(world_point: Vector3, _fire_cell: float = 1.0) -> void:
+		spots.append(world_point)
