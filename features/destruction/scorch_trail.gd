@@ -17,6 +17,8 @@ const LINGER_SECONDS: float = 60.0
 const FADE_SECONDS: float = 6.0
 ## Textura: largura (através do rastro) e comprimento (ao longo dele), em pixels.
 const TEXTURE_SIZE: Vector2i = Vector2i(128, 256)
+## A redonda cobre até ~18 m: mais pixels, senão a brasa vira quadradinhos de perto.
+const ROUND_TEXTURE_SIZE: Vector2i = Vector2i(256, 256)
 ## Terra queimada (pedido do dono: terra, não grama queimada): miolo de terra torrada quase preta
 ## com cinza e carvão salpicados, clareando para terra marrom nas beiras. A cor vai só pela
 ## distância às beiras, não às pontas: trechos encavalados não fazem listra.
@@ -166,7 +168,7 @@ static func _build_textures() -> void:
 		return
 
 	long_textures = _bake(TEXTURE_SIZE, false)
-	round_textures = _bake(Vector2i(TEXTURE_SIZE.x, TEXTURE_SIZE.x), true)
+	round_textures = _bake(ROUND_TEXTURE_SIZE, true)
 	_albedo_texture = long_textures[0]
 	_emission_texture = long_textures[1]
 	_round_albedo = round_textures[0]
@@ -207,7 +209,7 @@ static func _bake(texture_size: Vector2i, is_round: bool) -> Array[ImageTexture]
 			if is_round
 			else 1.0 - smoothstep(0.6, 0.85, across)
 		)
-		var ember: float = smoothstep(0.58, 0.68, ember_grain) * ember_band
+		var ember: float = smoothstep(0.52, 0.74, ember_grain) * ember_band
 		var ash_grain: float = ash_noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var speck: float = 0.4 if ash_grain > 0.62 else (-1.0 if ash_grain < 0.3 else 0.0)
 		var side: float = shape + (grain - 0.5) * 0.35

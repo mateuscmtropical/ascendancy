@@ -132,7 +132,7 @@ func begin_charge() -> void:
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
-	_charge_burn = FireballChargeBurn.new(_held_ball)
+	_charge_burn = FireballChargeBurn.new(_held_ball, self)
 
 	if _charge_fade != null:
 		_charge_fade.kill()

@@ -22,6 +22,9 @@ const MIN_WIDTH: float = 0.5
 ## Folga sem queimado em volta de quem lançou.
 const CASTER_SAFE_RADIUS: float = 1.5
 const GROUND_MASK: int = Destruction.WORLD_LAYER
+const BURNING_GROUNDS: Array[GroundSurface.Kind] = [
+	GroundSurface.Kind.GRASS, GroundSurface.Kind.DIRT
+]
 ## O sulco em U cavado no chão (pedido do dono: a bola pesada afunda a terra): fundo pela meia
 ## largura do rastro, até MAX_GROOVE_DEPTH; sobe para a GPU a cada SETTLE_EVERY trechos.
 const GROOVE_DEPTH_SHARE: float = 0.25
@@ -81,9 +84,10 @@ static func width_for(radius: float, height: float) -> float:
 	return maxf(radius * WIDTH_SHARE * lerpf(WIDTH_FAR_SHARE, 1.0, closeness), MIN_WIDTH)
 
 
-## Só grama queima (o mundo gerado inteiro e os canteiros e sebes da vila).
+## Grama e terra queimam (o mundo gerado, o chão de cratera dele, canteiros e sebes da vila);
+## pedra e madeira, não.
 static func burns(collider: Object) -> bool:
-	return GroundSurface.of(collider) == GroundSurface.Kind.GRASS
+	return GroundSurface.of(collider) in BURNING_GROUNDS
 
 
 ## A bola sai em direction e voa até reach metros, inchando até max_radius: abre já o chão de
@@ -182,6 +186,7 @@ func _dig_groove(point: Vector3, half_width: float) -> void:
 		return
 
 	_marks.dig_groove(_last_point, point, half_width, depth)
+	_marks.ignite(point, half_width, _caster)
 	_unsettled += 1
 
 	if _unsettled >= SETTLE_EVERY:

@@ -84,7 +84,8 @@ func dig_groove(
 			continue
 
 		_heights[index] = dug
-		_burn_sample(index, BlastGround.CHARCOAL_BURN)
+		# Chamuscado só: carvão de uma vez deixava o fogo vivo do rastro sem o que queimar.
+		_burn_sample(index, FireCells.FRESH_SCORCH)
 		_is_groove_dirty = true
 
 	if _is_groove_dirty:

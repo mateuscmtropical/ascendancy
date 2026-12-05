@@ -44,6 +44,14 @@ func open_groove(start: Vector3, end: Vector3, half_width: float) -> void:
 	scars.prepare_blast(Vector3(center.x, 0.0, center.y), reach / ExplosionSpell.FIRE_SHARE)
 
 
+## O fogo vivo do chão de cratera (o mesmo da explosão) em point, num chão já aberto (open_groove):
+## o rastro e o chão embaixo da bola carregando. Fica longe de caster.
+func ignite(point: Vector3, radius: float, caster: Node3D) -> void:
+	scars.keep_clear_of = caster
+	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
+	scars.ignite(point, radius)
+
+
 ## Cava o trecho from-to do sulco no chão de cratera aberto por open_groove (nada fora dele).
 func dig_groove(from: Vector3, to: Vector3, half_width: float, depth: float) -> void:
 	var scar: WildsScar = _scar_under((from + to) * 0.5)

@@ -3,7 +3,8 @@ extends RefCounted
 ## O calor da bola de fogo carregando nas mãos (FireballSpell): pedido do dono, as plantas em volta
 ## queimam e o chão embaixo dela vira terra queimada, crescendo com a carga e ficando queimado. A
 ## cada STEP_CHARGE a mais de carga olha o chão embaixo da bola: na grama põe a terra queimada do
-## rastro (ScorchTrail), tira a grama (WildsGrass.burn_along) e queima as plantas até o vórtice.
+## rastro (ScorchTrail), tira a grama (WildsGrass.burn_along), queima as plantas até o vórtice e,
+## no mundo gerado, abre o chão de cratera e acende nele o fogo vivo da explosão.
 
 ## Carga em que o chão começa a queimar e de quanto em quanto ele cresce.
 const MIN_CHARGE: float = 0.3
@@ -16,6 +17,10 @@ const GROUND_SHARE: float = 2.2
 const PLANT_SHARE: float = 3.0
 
 var _ball: Node3D
+var _caster: Node3D
+## Quem abre o chão de cratera e acende o fogo no mundo gerado (null fora dele).
+var _marks: WildsSpellMarks
+var _is_ground_open: bool = false
 var _next_charge: float = MIN_CHARGE
 var _burners: Array[WildsBreakables] = []
 var _grasses: Array[WildsGrass] = []
@@ -23,8 +28,9 @@ var _grasses: Array[WildsGrass] = []
 var _patches: Array[ScorchTrail] = []
 
 
-func _init(ball: Node3D) -> void:
+func _init(ball: Node3D, caster: Node3D = null) -> void:
 	_ball = ball
+	_caster = caster
 
 	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsBreakables:
@@ -32,6 +38,10 @@ func _init(ball: Node3D) -> void:
 
 	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
 		_grasses.append(node)
+
+	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		if node is WildsSpellMarks:
+			_marks = node
 
 
 ## Raio (m) do chão queimado embaixo da bola nessa carga.
@@ -79,3 +89,18 @@ func _burn_under(charge_ratio: float) -> void:
 
 	for burner in _burners:
 		burner.burn_at(point, plant_reach / WildsBreakables.SPREAD_BURN_REACH)
+
+	_light_ground(point, radius)
+
+
+## No mundo gerado: na primeira vez abre o chão de cratera do tamanho do queimado cheio, e a cada
+## passo acende nele o fogo vivo do tamanho de agora.
+func _light_ground(point: Vector3, radius: float) -> void:
+	if _marks == null:
+		return
+
+	if not _is_ground_open:
+		_marks.open_groove(point, point, ground_radius_for(1.0))
+		_is_ground_open = true
+
+	_marks.ignite(point, radius, _caster)
