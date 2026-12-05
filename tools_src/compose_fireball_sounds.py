@@ -260,7 +260,7 @@ def charge() -> np.ndarray:
 
 
 def throw(variant: int) -> np.ndarray:
-    """The ball leaving the hands (~2 s): the first surge. A thump of ignition, the push of a torch opening, a short roar
+    """The ball leaving the hands (~2.4 s): the first surge. A thump of ignition, the push of a torch opening, a short roar
     of flame behind it and the sparks along the crest of the push, in a medium dark space. Weaker than the burst in sub."""
     generator = np.random.default_rng(SEEDS["throw"] + variant)
     seconds = THROW_SECONDS
@@ -286,7 +286,7 @@ def throw(variant: int) -> np.ndarray:
 
 
 def flight() -> np.ndarray:
-    """The ball roaring in flight (seamless 4 s loop, played on the ball in 3D): a furnace body in the low mids and a
+    """The ball roaring in flight (seamless 6 s loop, played on the ball in 3D): a furnace body in the low mids and a
     turbulent sub, both flickering as the wind hits the flame, a little live crackle and almost no hiss."""
     generator = np.random.default_rng(SEEDS["flight"])
     length = int(FLIGHT_SECONDS * RATE)
