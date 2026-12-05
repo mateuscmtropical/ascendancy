@@ -20,9 +20,10 @@ const WALL_SHARE: float = 0.6
 const WALL_ROUGHNESS: float = 0.35
 ## Passo (m) com que se procura, ao longo da lâmina, chão acima do fio.
 const PROBE_STEP: float = 2.0
-## Só a lâmina que corre deitada (seno da descida dela até isto) leva embora a encosta acima do
-## fio. A que desce para o morro levava tudo o que fica acima do plano dela até o fim: um cânion de
-## dezenas de metros. Ela abre só a vala onde atravessa o chão.
+## Só o corte que corre deitado (seno da descida das lâminas dele, na média, até isto) leva embora
+## a encosta acima do fio. O que desce para o morro levava tudo o que fica acima do plano dele até o
+## fim: um cânion de dezenas de metros. Ele abre só a vala onde atravessa o chão. A média vale para
+## o risco inteiro: um zigue-zague no morro não sai metade talho, metade vala.
 const LEVEL_PITCH: float = 0.1
 ## A vala vai até isto para cada lado da linha em que a lâmina cruza o chão, medido no chão: lâmina
 ## quase deitada cruza o chão de raspão, e a grossura dela viraria uma vala de muitos metros.
@@ -98,7 +99,7 @@ static func dug_height(
 	if ground_height <= whole.origin.y or blade.x >= ground_height:
 		return slit
 
-	if absf(whole.direction.y) > LEVEL_PITCH:
+	if not carves_slope(impact):
 		return slit
 
 	wall = minf(depth / CraterProfile.CLIFF_SLOPE, _half_strip(whole) * WALL_SHARE)
@@ -134,7 +135,23 @@ static func undermines(impact: Impact, foot: Vector3) -> bool:
 	var whole: Impact = impact.whole if impact.whole != null else impact
 	var blade: Vector2 = blade_at(impact, Vector2(foot.x, foot.z))
 
-	return foot.y > whole.origin.y and blade.x < foot.y
+	return foot.y > whole.origin.y and blade.x < foot.y and carves_slope(impact)
+
+
+## O corte de que impact é um trecho corre deitado (leva a encosta acima do fio) ou desce para o
+## chão (só abre a vala)? Conta todas as lâminas do risco (Impact.parts) ou só a inteira.
+static func carves_slope(impact: Impact) -> bool:
+	var whole: Impact = impact.whole if impact.whole != null else impact
+	var blades: Array[Impact] = [whole]
+	var pitch: float = 0.0
+
+	if not impact.parts.is_empty():
+		blades = impact.parts
+
+	for blade in blades:
+		pitch += absf(blade.direction.y)
+
+	return pitch / blades.size() <= LEVEL_PITCH
 
 
 ## Se, em algum ponto do meio ou das beiradas da lâmina, o chão (ground: Vector3 -> y do mundo)
