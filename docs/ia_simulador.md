@@ -15,3 +15,10 @@ godot --headless --audio-driver Dummy --fixed-fps 60 --path . -s res://tests/sim
 
 ## O que o relatório traz
 `findings` (tipo, ator, segundo, posição, detalhe): `stuck` (quer andar e não sai do lugar), `inside_obstacle`, `outside_pen`, `below_ground`, `no_floor`, `embedded_in_solid`, `trip_overdue`, `arrived_short`, `unreachable_target`, `herd_scattered`, `long_fight`, `fight_flapping`, `short_fight`. `perf`: custo do quadro de física (relógio de parede e monitor do motor, média, p95, p99, máximo, piores quadros). `extra.cost_probe`: custo em ms por tipo de ator (janelas com o tipo desligado). `errors`: erros e avisos do motor agrupados.
+
+## Limites conhecidos
+- `cost_probe` desliga um tipo por janela de 240 quadros e subtrai da média: serve para ordem de grandeza (ruído de ±0,5 ms); medir custo de verdade é com o perfilador.
+- O robô move o jogador por posição (sem física de jogador) e bate no Boitatá com `brain.take_hit`; bater nele em descanso o leva direto a STAGGER (episódios "curtos").
+- Achados `embedded_in_solid` usam uma esfera contra corpos estáticos de camada 1: tronco e pedra do pedaço aparecem como `.../Content/Obstacles`.
+- Em máquina com poucos núcleos, rodar mais sims que núcleos só alonga o tempo real; o relógio de jogo não muda.
+
