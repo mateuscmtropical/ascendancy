@@ -22,6 +22,8 @@ var heights: PackedFloat32Array
 var cells: PackedFloat32Array
 var mask: Image
 var mask_area: Rect2i
+## A máscara do chão antes de a explosão pintar nela (só o estrago dos chões que ele junta).
+var base_mask: PackedByteArray
 
 ## Os chões que este vai juntar e o último estrago de cada um quando a conta começou.
 var _replaced: Array[WildsScar]

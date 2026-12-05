@@ -91,6 +91,7 @@ func copy_before_entering(replaced: Array[WildsScar]) -> void:
 ## numa thread, antes de entrar na cena.
 func foresee_blast(draft: WildsScarDraft) -> void:
 	var reach: float = maxf(draft.crater.x * RIM_REACH, draft.scorch_radius())
+	var base_mask: PackedByteArray
 
 	prepare()
 
@@ -98,11 +99,13 @@ func foresee_blast(draft: WildsScarDraft) -> void:
 		copy.call()
 
 	_copies.clear()
+	base_mask = _mask.duplicate()
 	dig_crater(draft.center, draft.crater.x, draft.crater.y)
 	scorch(draft.center, draft.scorch_radius(), 1.0)
 	draft.heights = _heights
 	draft.cells = BlastGroundBody.cells_over(relief, _heights, vertices_per_meter)
 	draft.mask = _mask_image()
+	draft.base_mask = base_mask
 	draft.mask_area = _sample_area(_sample_position(draft.center), reach)
 	_heights = PackedFloat32Array()
 	_heights.resize(draft.heights.size())
@@ -130,18 +133,57 @@ func is_dug_as(seen: WildsForeseenGround) -> bool:
 	return seen.is_dug_as(_heights)
 
 
-## Troca o chão pelo que foresee_blast cavou. O fogo que andou desde então fica.
+## Troca o chão pelo que foresee_blast cavou. O fogo que andou desde então fica: nas fileiras em
+## que ele não mexeu entra a máscara do rascunho inteira; nas que ele mexeu, o queimado é o maior
+## dos dois (a explosão só o sobe) e a brasa é a de agora (a explosão não mexe nela).
 func show_blast(draft: WildsScarDraft) -> void:
-	var mask: Image = _mask_image()
-
-	mask.blit_rect(draft.mask, draft.mask_area, draft.mask_area.position)
+	_mask = _mask_with(draft)
 	_heights = draft.heights
-	_mask = mask.get_data()
 	mask_version += 1
 	_height_texture.update(_height_image())
 	_body.settle(draft.cells)
 	_mark_mask_dirty()
 	_record_damage(draft.mask_area)
+
+
+## A máscara de agora com a do rascunho no quadrado dele: fileira por fileira, o que está entre uma
+## fileira e a seguinte fica como está.
+func _mask_with(draft: WildsScarDraft) -> PackedByteArray:
+	var area: Rect2i = draft.mask_area
+	var stride: int = _samples_per_side * MASK_CHANNELS
+	var drafted: PackedByteArray = draft.mask.get_data()
+	var merged: PackedByteArray = _mask.slice(0, _byte_at(area.position))
+
+	for row in range(area.position.y, area.end.y):
+		var from: int = _byte_at(Vector2i(area.position.x, row))
+		var to: int = _byte_at(Vector2i(area.end.x, row))
+		var next: int = from + stride if row < area.end.y - 1 else _mask.size()
+
+		merged.append_array(_row_with(draft.base_mask, drafted, from, to))
+		merged.append_array(_mask.slice(to, next))
+
+	return merged
+
+
+## Os bytes de from a to da máscara de agora com os do rascunho (drafted). base é a máscara de
+## quando o rascunho começou: igual a ela, o fogo não mexeu ali.
+func _row_with(
+	base: PackedByteArray, drafted: PackedByteArray, from: int, to: int
+) -> PackedByteArray:
+	var live: PackedByteArray = _mask.slice(from, to)
+	var row: PackedByteArray = drafted.slice(from, to)
+
+	if live == base.slice(from, to):
+		return row
+
+	for byte_index in range(BURN_CHANNEL, live.size(), MASK_CHANNELS):
+		live[byte_index] = maxi(live[byte_index], row[byte_index])
+
+	return live
+
+
+func _byte_at(sample: Vector2i) -> int:
+	return (sample.y * _samples_per_side + sample.x) * MASK_CHANNELS
 
 
 func _damage_copy_of(other: BlastGround) -> Callable:

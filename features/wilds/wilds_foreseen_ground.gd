@@ -58,17 +58,23 @@ func height_at(world_point: Vector3) -> float:
 	return _floor + lerpf(near, far, blend.y) + _relief.height_at(clamped / _samples_per_meter)
 
 
-## Quanto o ponto está queimado, 0 a 1 (0 também fora do chão).
+## Quanto o ponto está queimado, 0 a 1 (0 também fora do chão). Dentro de mask_area a explosão só
+## sobe o queimado que o fogo já tinha deixado (WildsScarGround.show_blast).
 func burn_at(world_point: Vector3) -> float:
 	var sample: Vector2i = Vector2i(_sample_position(world_point).round())
-	var index: int = sample.y * _samples_per_side + sample.x
-	var is_outside: bool = not _outside.is_empty() and not _mask_area.has_point(sample)
-	var mask: PackedByteArray = _outside if is_outside else _mask
+	var burn: int
+	var drafted: int
+	var live: int
 
 	if not Rect2i(0, 0, _samples_per_side, _samples_per_side).has_point(sample):
 		return 0.0
 
-	return mask[index * BlastGround.MASK_CHANNELS + BlastGround.BURN_CHANNEL] / 255.0
+	burn = (sample.y * _samples_per_side + sample.x) * BlastGround.MASK_CHANNELS
+	burn += BlastGround.BURN_CHANNEL
+	drafted = _mask[burn] if _mask_area.has_point(sample) or _outside.is_empty() else 0
+	live = _outside[burn] if not _outside.is_empty() else 0
+
+	return maxi(drafted, live) / 255.0
 
 
 ## O mesmo chão previsto, com o queimado de fora de mask_area tirado de live_mask (a máscara do chão
