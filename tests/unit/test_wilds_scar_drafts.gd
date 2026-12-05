@@ -231,7 +231,7 @@ func test_only_the_plants_of_a_changed_group_go_one_by_one() -> void:
 
 
 ## O fogo que alcança as plantas antes de o previsto entrar não mexe nelas (o grupo não poderia mais
-## ser trocado inteiro): a caixa espera e é vista assim que ele entra.
+## ser trocado inteiro): a caixa espera e é vista na leva seguinte à entrada dele.
 func test_fire_before_the_settle_waits_for_it() -> void:
 	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
 	var scar: WildsScar = _scar_with_the_crater_shown(Callable())
@@ -239,11 +239,12 @@ func test_fire_before_the_settle_waits_for_it() -> void:
 	var spared: int = _first_grass_the_blast_spares(flora)
 
 	scar.ground.scorch(flora.spot_of(spared), 3.0, 1.0)
-	scar._burn_flora_near(flora.spot_of(spared))
-	scar._burn_jobs.flush()
+	scar._burn_flora(PackedVector3Array([flora.spot_of(spared)]))
+	_pass_batch(scar)
 
 	assert_false(flora.is_hidden(spared), "espera o previsto")
 	assert_eq(scar.settle_foreseen_flora(coords), 0, "que ainda entra grupo por grupo")
+	_pass_batch(scar)
 	assert_true(flora.is_hidden(spared), "e some com ele")
 	_scars.flush_jobs()
 
@@ -369,6 +370,16 @@ func _dig_the_older_crater() -> void:
 
 func _cells_of(ground: WildsScarGround) -> PackedFloat32Array:
 	return BlastGroundBody.cells_over(ground.relief, ground._heights, ground.vertices_per_meter)
+
+
+## Um quadro entrega à thread o que o fogo alcançou e o seguinte, com ela pronta, o aplica.
+func _pass_batch(scar: WildsScar) -> void:
+	scar._process(0.0)
+
+	while scar._burn_thread.is_busy():
+		OS.delay_msec(1)
+
+	scar._process(0.0)
 
 
 ## Uma planta que queima e que a explosão prevista deixa em pé.

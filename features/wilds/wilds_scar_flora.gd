@@ -55,8 +55,6 @@ var _seen_shifts: PackedFloat32Array = PackedFloat32Array()
 ## e as plantas só deles.
 var _by_plant: Dictionary[MultiMeshInstance3D, bool] = {}
 var _by_plant_entries: PackedInt32Array = PackedInt32Array()
-## Caixas que o fogo alcançou antes de o previsto entrar: são vistas quando ele acaba de entrar.
-var _late_bins: Dictionary[Vector2i, bool] = {}
 
 
 ## Guarda as plantas do conteúdo de um pedaço que caem em area (lê os dados do pedaço, não o
@@ -92,6 +90,17 @@ static func track_on_thread(
 ## A conta da thread já acabou (ou não há nenhuma)?
 func is_ready() -> bool:
 	return _task == -1 or OwnThreads.is_done(_task)
+
+
+## As plantas já foram contadas e nenhuma explosão prevista está por entrar nelas? Antes disso o
+## fogo não mexe nelas: trocar o grupo inteiro só dá certo se ninguém mexeu nele.
+func is_settled() -> bool:
+	if not is_ready():
+		return false
+
+	finish()
+
+	return _seen == null
 
 
 func plant_count() -> int:
@@ -146,20 +155,35 @@ static func chunk_of_bin(bin: Vector2i) -> Vector2i:
 	return WildsChunk.coords_of(bin.x * BIN_SIZE, bin.y * BIN_SIZE)
 
 
-## Esconde as plantas da caixa que queimam onde o chão queimou; o fogo não mexe na altura, então as
-## outras ficam como estão. Com o previsto ainda por entrar, a caixa espera por ele (trocar o grupo
-## inteiro só dá certo se ninguém mexeu nele).
-func burn_bin(ground: BlastGround, bin: Vector2i) -> void:
-	finish()
+## Cópia de quais plantas o chão já escondeu, para uma thread (burnt_in).
+func hidden_copy() -> PackedByteArray:
+	return _hidden.duplicate()
 
-	if _seen != null:
-		_late_bins[bin] = true
 
-		return
+## As plantas da caixa que queimam, ainda à vista em hidden (hidden_copy), onde o chão queimou
+## (burn_at: ponto do mundo -> 0 a 1). Roda numa thread: do que é daqui só lê o que já não muda
+## depois de contadas as plantas.
+func burnt_in(bin: Vector2i, burn_at: Callable, hidden: PackedByteArray) -> PackedInt32Array:
+	var burnt: PackedInt32Array = PackedInt32Array()
 
 	for entry: int in _bins.get(bin, PackedInt32Array()):
-		if _hidden[entry] == 0 and ground.burn_at(_spots[entry]) > HIDDEN_BURN:
-			_hide(entry)
+		if hidden[entry] == 0 and burn_at.call(_spots[entry]) > HIDDEN_BURN:
+			burnt.append(entry)
+
+	return burnt
+
+
+## As plantas entries somem onde estão: o fogo não mexe na altura. Na que o golpe já tirou não há o
+## que mudar no desenho, e o grupo dela não sobe de novo para a placa por isso.
+func hide(entries: PackedInt32Array) -> void:
+	for entry in entries:
+		var placed: Transform3D = _placed_of(entry)
+
+		_hidden[entry] = 1
+
+		if placed.basis != HIDDEN_BASIS:
+			placed.basis = HIDDEN_BASIS
+			_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
 ## Todas as plantas de volta como estão de verdade.
@@ -208,7 +232,7 @@ func settle_as_foreseen(ground: BlastGround) -> int:
 	if not _by_plant_entries.is_empty():
 		return _by_plant_entries.size()
 
-	_end_settle(ground)
+	_forget_seen()
 
 	return 0
 
@@ -216,7 +240,7 @@ func settle_as_foreseen(ground: BlastGround) -> int:
 ## A parte part.x de part.y das plantas que settle_as_foreseen deixou para pôr uma a uma; a última
 ## fecha o acerto. Se um acerto comum passou na frente (conform_part), ele já fez tudo.
 @warning_ignore("integer_division")
-func settle_part(ground: BlastGround, part: Vector2i) -> void:
+func settle_part(part: Vector2i) -> void:
 	var first: int = _by_plant_entries.size() * part.x / part.y
 	var last: int = _by_plant_entries.size() * (part.x + 1) / part.y
 
@@ -227,7 +251,7 @@ func settle_part(ground: BlastGround, part: Vector2i) -> void:
 		_settle_entry(_by_plant_entries[position])
 
 	if part.x == part.y - 1:
-		_end_settle(ground)
+		_forget_seen()
 
 
 ## Espera a conta da thread, se ainda houver uma (quem solta as plantas antes de usá-las chama: a
@@ -240,21 +264,10 @@ func finish() -> void:
 	_task = -1
 
 
-## O previsto entrou: as caixas que o fogo alcançou nesse meio-tempo são vistas agora.
-func _end_settle(ground: BlastGround) -> void:
-	var late: Array[Vector2i] = _late_bins.keys()
-
-	_forget_seen()
-
-	for bin in late:
-		burn_bin(ground, bin)
-
-
 func _forget_seen() -> void:
 	_seen = null
 	_by_plant = {}
 	_by_plant_entries = PackedInt32Array()
-	_late_bins = {}
 	_seen_after_by_key = {}
 	_seen_hidden = PackedByteArray()
 	_seen_shifts = PackedFloat32Array()
@@ -417,14 +430,6 @@ func _add_entry(
 	_instance_indices.append(instance_index)
 	_burns.append(burns)
 	_resting_heights.append(_chunk.height_at(spot.x, spot.y))
-
-
-func _hide(entry: int) -> void:
-	var placed: Transform3D = _placed_of(entry)
-
-	placed.basis = HIDDEN_BASIS
-	_hidden[entry] = 1
-	_content.place(_groups[entry], _instance_indices[entry], placed)
 
 
 ## A planta é guardada nas coordenadas do pedaço; a altura (y) já é a do mundo e o pedaço fica no

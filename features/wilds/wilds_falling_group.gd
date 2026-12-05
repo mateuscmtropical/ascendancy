@@ -144,12 +144,12 @@ func upload() -> void:
 	_group.multimesh.buffer = _buffer
 
 
-## Ninguém mais cai: o grupo volta a ser como antes da queda.
-func finish(transforms: PackedFloat32Array) -> void:
+## Ninguém mais cai: o grupo volta a ser como antes da queda. Quem chama manda as instâncias para a
+## placa junto com o que mais mudar nelas no quadro (WildsChunkContent).
+func finish() -> void:
 	_reshape(standing_mesh, false)
 	_group.extra_cull_margin = 0.0
 	WildsThinCrown.allow_swaps(_group.multimesh)
-	_group.multimesh.buffer = transforms
 
 
 static func _write_fall(buffer: PackedFloat32Array, index: int, fall: Vector4) -> void:

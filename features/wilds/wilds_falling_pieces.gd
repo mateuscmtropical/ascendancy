@@ -71,9 +71,15 @@ func stand_as(piece: MultiMeshInstance3D, mesh: Mesh) -> void:
 	_falling_by_piece[piece].standing_mesh = mesh
 
 
-## Todas já deitaram: cada grupo volta a ser como antes da queda, desenhado como em live_by_piece.
-func finish(live_by_piece: Dictionary[MultiMeshInstance3D, PackedFloat32Array]) -> void:
-	for piece in _falling_by_piece:
-		_falling_by_piece[piece].finish(live_by_piece[piece])
+## Todas já deitaram: cada grupo volta a ser como antes da queda, e send (grupo) o põe na fila do
+## envio do quadro, já sem a queda.
+func finish(send: Callable) -> void:
+	var pieces: Array[MultiMeshInstance3D] = _falling_by_piece.keys()
+
+	for piece in pieces:
+		_falling_by_piece[piece].finish()
 
 	_falling_by_piece.clear()
+
+	for piece in pieces:
+		send.call(piece)

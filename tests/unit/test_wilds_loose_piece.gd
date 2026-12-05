@@ -109,7 +109,7 @@ func test_a_burnt_piece_thrown_into_fire_again_gets_its_soot_anew() -> void:
 
 	assert_same(again, piece)
 	assert_eq(again._scorch, WildsFloraDebris.THROWN_SCORCH)
-	assert_eq(view.material_overlay, BreakablePiece.soot_material())
+	assert_true(SootyMaterials.is_sooty(view.get_surface_override_material(0)))
 	assert_eq(view.get_instance_shader_parameter(&"scorch"), WildsFloraDebris.THROWN_SCORCH)
 
 

@@ -446,13 +446,7 @@ func _prepare_ground(target: Vector3, energy: float) -> void:
 
 ## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
 func _prewarm() -> void:
-	var effect: Node3D = EffectPrewarm.warm(EFFECT_SCENE, self)
-	var sooty: MeshInstance3D = MeshInstance3D.new()
-
-	sooty.mesh = BoxMesh.new()
-	sooty.material_overlay = BreakablePiece.soot_material()
-	sooty.set_instance_shader_parameter(&"scorch", 1.0)
-	effect.add_child(sooty)
+	SootyMaterials.warm_under(EffectPrewarm.warm(EFFECT_SCENE, self))
 
 
 ## Fuligem nos pedaços do cenário (presos ou já voando) em volta da explosão, mais preta perto.

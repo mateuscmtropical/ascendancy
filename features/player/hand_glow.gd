@@ -3,7 +3,9 @@ extends Node3D
 ## O poder juntando na mão de quem conjura (HandCharge): uma bola acesa na cor do elemento que
 ## cresce e pulsa com a carga, labaredas subindo dela, faíscas puxadas em espiral para dentro e uma
 ## luz que acende a mão e o corpo. No disparo a bola estoura num clarão e as faíscas saem para fora;
-## apagando, some na hora.
+## apagando, some na hora. Quando a última faísca do disparo morre a bola descansa (escondida e
+## parada) até a próxima carga: visível, ela seguia a mão e mandava o lugar de três partículas e a
+## força da luz à placa em todo quadro, sem nada na tela.
 
 ## Tamanho da bola (m) sem carga e cheia; a pulsação cresce com a carga.
 const ORB_SIZE: Vector2 = Vector2(0.1, 0.34)
@@ -15,10 +17,13 @@ const LIGHT_ENERGY: Vector2 = Vector2(0.4, 3.2)
 ## O estouro do disparo: quanto a bola cresce e em quanto tempo some.
 const DISCHARGE_GROWTH: float = 2.2
 const DISCHARGE_SECONDS: float = 0.2
+## Do disparo até a última faísca dele morrer (a vida das partículas do estouro e uma folga).
+const REST_SECONDS: float = 0.9
 
 var _charge: float = 0.0
 var _seconds: float = 0.0
 var _discharge_left: float = 0.0
+var _rest_left: float = 0.0
 var _shows_orb: bool = true
 
 @onready var _orb: MeshInstance3D = $Orb
@@ -38,6 +43,14 @@ func _process(delta: float) -> void:
 	var size: float = lerpf(ORB_SIZE.x, ORB_SIZE.y, _charge) * pulse
 
 	_seconds += delta
+
+	if _rest_left > 0.0:
+		_rest_left -= delta
+
+		if _rest_left <= 0.0:
+			clear()
+
+			return
 
 	if _discharge_left > 0.0:
 		_discharge_left = maxf(_discharge_left - delta, 0.0)
@@ -66,8 +79,10 @@ func set_element(ramp: Texture2D, color: Color, shows_orb: bool) -> void:
 ## Começa a juntar (carga 0): tudo aceso, as faíscas correndo para dentro.
 func ignite() -> void:
 	_discharge_left = 0.0
+	_rest_left = 0.0
 	_seconds = 0.0
 	visible = true
+	set_process(true)
 	_light.visible = true
 	_orb.visible = _shows_orb
 	_halo.visible = _shows_orb
@@ -86,17 +101,20 @@ func set_charge(ratio: float) -> void:
 ## ar terminam o voo sozinhas).
 func discharge() -> void:
 	_discharge_left = DISCHARGE_SECONDS
+	_rest_left = REST_SECONDS
 	_flames.emitting = false
 	_motes.emitting = false
 	_burst.restart()
 
 
-## Apaga na hora (carga desistida ou curta demais).
+## Apaga na hora (carga desistida ou curta demais) e descansa: nada a desenhar nem a mover.
 func clear() -> void:
 	_discharge_left = 0.0
+	_rest_left = 0.0
 	_flames.emitting = false
 	_motes.emitting = false
 	visible = false
+	set_process(false)
 
 
 func is_lit() -> bool:

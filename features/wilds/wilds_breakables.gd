@@ -448,13 +448,13 @@ func _show_damage(content: WildsChunkContent, key: int, index: int, damage: Dama
 func _show_stump(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
 	var stump: Mesh = WildsFloraBreaker.stump(WildsFlora.kind_of(plant.x))
 
-	content.remnants.add(plant, stump, placed * WildsFloraBreaker.stump_offset(), null)
+	content.remnants.add(plant, stump, placed * WildsFloraBreaker.stump_offset())
 
 
 func _show_charred(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:
 	var bark: Mesh = WildsFloraBreaker.bark(WildsFlora.kind_of(plant.x))
 
-	content.remnants.add(plant, bark, placed, BreakablePiece.soot_material())
+	content.remnants.add(plant, bark, placed, true)
 
 
 func _show_cut(content: WildsChunkContent, plant: Vector2i, placed: Transform3D) -> void:

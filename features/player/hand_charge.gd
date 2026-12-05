@@ -149,16 +149,17 @@ func _on_fizzled(spell: Node) -> void:
 		glow.clear()
 
 
-## As bolas vão onde as mãos estão depois de todas as camadas de animação (BoneAttachment3D do
-## CharacterModel); o círculo fica nos pés.
+## As bolas acesas vão onde as mãos estão depois de todas as camadas de animação
+## (BoneAttachment3D do CharacterModel); a que descansa fica onde está. O círculo fica nos pés.
 func _follow_hands() -> void:
 	var hands: Array = _look.hands
 
-	if hands.is_empty():
+	if hands.is_empty() and _glows[0].visible:
 		_glows[0].global_position = _spell.hand_point()
 
 	for index in hands.size():
-		_glows[index].global_position = model.hand_point(hands[index])
+		if _glows[index].visible:
+			_glows[index].global_position = model.hand_point(hands[index])
 
 	_ring.global_position = model.global_position + Vector3.UP * RING_LIFT
 

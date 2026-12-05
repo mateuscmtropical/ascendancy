@@ -135,6 +135,44 @@ func test_leaving_mid_stop_gives_the_time_back() -> void:
 	assert_eq(Engine.time_scale, 1.0)
 
 
+## Depois da primeira magia a bola da mão ficava visível para sempre, seguindo a mão: o lugar de
+## três partículas e a força da luz iam à placa em todo quadro, sem nada na tela.
+func test_the_hand_glow_rests_once_the_last_spark_of_the_cast_is_gone() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var hand_charge: HandCharge = player.get_node("HandCharge")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var glow: HandGlow = hand_charge._glows[0]
+	var rested: Vector3
+
+	await wait_process_frames(3)
+	assert_false(glow.is_processing(), "antes da primeira carga também descansa")
+	spell.begin_charge()
+	await wait_process_frames(5)
+	glow.discharge()
+	await wait_seconds(HandGlow.DISCHARGE_SECONDS + 0.1)
+
+	assert_true(glow.visible, "as faíscas do disparo ainda voam")
+	assert_true(glow.is_processing())
+	await wait_seconds(HandGlow.REST_SECONDS)
+	rested = glow.global_position
+	player.global_position += Vector3(3.0, 0.0, 0.0)
+	await wait_process_frames(3)
+
+	assert_false(glow.visible, "nada mais a desenhar")
+	assert_false(glow.is_processing(), "nem a escrever por quadro")
+	assert_eq(glow.global_position, rested, "parada: não segue mais a mão")
+
+	spell.cancel()
+	spell.begin_charge()
+	await wait_process_frames(3)
+
+	assert_true(glow.is_lit(), "a carga seguinte acende de novo")
+	assert_true(glow.is_processing())
+	assert_lt(glow.global_position.distance_to(model.hand_point(&"hand_l")), 0.2, "e na mão")
+	spell.cancel()
+
+
 func _lit_glows(hand_charge: HandCharge) -> Array[HandGlow]:
 	return hand_charge._glows.filter(func(glow: HandGlow) -> bool: return glow.is_lit())
 

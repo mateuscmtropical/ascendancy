@@ -44,7 +44,40 @@ func test_a_group_falls_and_then_is_drawn_as_before() -> void:
 	assert_false(_falls.is_falling())
 	assert_eq(group.multimesh.mesh, mesh)
 	assert_false(group.multimesh.use_custom_data)
+
+	await wait_process_frames(1)
 	assert_eq(group.multimesh.buffer, _content.chunk().flora[int(KIND)], "deitada")
+
+
+## O fim da queda mandava o grupo na hora, e o que mais mudasse nele no quadro (uma planta que o
+## fogo esconde, o mundo restaurado) mandava de novo: agora vai tudo num envio só, no fim do quadro.
+func test_the_end_of_a_fall_sends_the_group_once_with_the_rest_of_the_frame() -> void:
+	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
+
+	_fell()
+	await wait_process_frames(1)
+	_content.finish_falls()
+	_content.place(group, 0, _standing)
+
+	assert_eq(_content._dirty_groups.keys(), _content.groups_of(KIND), "na fila do quadro, uma vez")
+
+	await wait_process_frames(1)
+	assert_true(_content._dirty_groups.is_empty())
+	assert_eq(group.multimesh.buffer, _content._live_by_group[group], "com a planta mudada")
+
+
+func test_restoring_the_world_sends_each_group_once() -> void:
+	var group: MultiMeshInstance3D = _content.groups_of(KIND)[0]
+
+	_fell()
+	await wait_process_frames(1)
+	_content.restore()
+
+	assert_eq(_content._dirty_groups.keys(), _content.groups_of(KIND))
+
+	await wait_process_frames(1)
+	assert_eq(group.multimesh.buffer, _content.chunk().flora[int(KIND)])
+	assert_almost_eq(_drawn().basis.y, _standing.basis.y, Vector3.ONE * 0.01, "de pé de novo")
 
 
 ## Com um lote único no mundo, a placa desenhava a árvore longe com todo o detalhe, sem corte por
@@ -61,7 +94,8 @@ func test_a_falling_tree_keeps_the_reach_and_detail_of_its_group() -> void:
 	assert_eq(_content.get_child_count(), nodes, "nenhum nó a mais")
 
 
-## Compilado só na primeira queda, o shader parava o jogo por mais de um segundo.
+## Compilado só na primeira queda, o shader parava o jogo por mais de um segundo. Junto vão a
+## árvore e a casca com fuligem (SootyMaterials.warm), que o fogo da magia lança.
 func test_the_falling_shaders_are_drawn_once_before_any_fall() -> void:
 	var warmed: Array[Node]
 
@@ -70,7 +104,7 @@ func test_the_falling_shaders_are_drawn_once_before_any_fall() -> void:
 
 	assert_gt(warmed.size(), 0)
 
-	for instance: MultiMeshInstance3D in warmed:
+	for instance: GeometryInstance3D in warmed:
 		assert_true(instance.visible)
 		assert_gt(instance.extra_cull_margin, 10000.0, "a câmera nunca a descarta")
 

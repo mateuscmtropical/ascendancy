@@ -311,3 +311,61 @@ func _cloud_outside_the_margins(flipbook: String) -> int:
 			outside += 1
 
 	return outside
+
+
+## Uma chamada por bola e outra por dado eram 30 envios à placa por quadro enquanto a nuvem dura;
+## as linhas de todas vão juntas, cada bola no mesmo lugar, tamanho e calor de antes.
+func test_the_smoke_balls_reach_the_card_in_one_buffer() -> void:
+	var balls: SmokeBalls = add_child_autofree(SmokeBalls.new())
+	var radius: float = 40.0
+	var seconds: float = 6.0
+	var column: int = SmokeBalls.BASE_BALLS + 2
+	var base_row: Color = balls.layout[3]
+	var rows: PackedFloat32Array
+
+	balls.play(radius, 1.0)
+	balls.place_balls(seconds, 300.0)
+	rows = balls.ball_rows()
+
+	assert_eq(rows.size(), SmokeBalls.BALLS * SmokeBalls.ROW_FLOATS)
+	assert_eq(balls.multimesh.instance_count, SmokeBalls.BALLS)
+	_assert_ball(
+		rows,
+		3,
+		SmokeBalls.base_center_of(base_row, seconds) * radius,
+		SmokeBalls.base_size_of(base_row, seconds) * radius,
+		Color(
+			base_row.r * 7.0,
+			SmokeBalls.heat_at(seconds),
+			SmokeBalls.dissolve_at(seconds),
+			SmokeBalls.BASE_DARKNESS
+		)
+	)
+	_assert_ball(
+		rows,
+		column,
+		SmokeBalls.column_center_of(balls.layout[column], 2, seconds, 300.0, radius),
+		SmokeBalls.column_size_of(2, seconds) * radius,
+		Color(
+			balls.layout[column].r * 7.0,
+			SmokeBalls.heat_at(seconds) * SmokeBalls.COLUMN_HEAT_SHARE,
+			SmokeBalls.dissolve_at(seconds),
+			SmokeBalls.COLUMN_DARKNESS
+		)
+	)
+
+
+func _assert_ball(
+	rows: PackedFloat32Array, index: int, center: Vector3, size: float, custom: Color
+) -> void:
+	var at: int = index * SmokeBalls.ROW_FLOATS
+	var placed: Transform3D = WildsChunk.read_transform(rows, at)
+	var sent: Color = Color(rows[at + 12], rows[at + 13], rows[at + 14], rows[at + 15])
+
+	assert_gt(size, 0.0, "a bola %d já apareceu" % index)
+	assert_almost_eq(placed.origin, center, Vector3.ONE * 0.001)
+	assert_almost_eq(placed.basis.get_scale(), Vector3.ONE * size, Vector3.ONE * 0.001)
+	assert_almost_eq(sent.r, custom.r, 0.0001)
+	assert_almost_eq(sent.g, custom.g, 0.0001)
+	assert_almost_eq(sent.b, custom.b, 0.0001)
+	assert_almost_eq(sent.a, custom.a, 0.0001)

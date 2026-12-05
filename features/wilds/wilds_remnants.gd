@@ -11,18 +11,17 @@ var _plant_by_node: Dictionary[Node3D, Vector2i] = {}
 var _nodes_by_plant: Dictionary[Vector2i, Array] = {}
 
 
-## A malha do resto da planta em placed; overlay escurece (fuligem), se vier.
-func add(plant: Vector2i, mesh: Mesh, placed: Transform3D, overlay: Material) -> void:
+## A malha do resto da planta em placed; is_charred a deixa preta de fuligem.
+func add(plant: Vector2i, mesh: Mesh, placed: Transform3D, is_charred: bool = false) -> void:
 	var remnant: MeshInstance3D = MeshInstance3D.new()
 
 	remnant.mesh = mesh
 	remnant.transform = placed
-	remnant.material_overlay = overlay
 	remnant.visibility_range_end = WildsChunkContent.RANGE_BY_REACH[WildsChunkContent.Reach.TREE]
 	_keep(remnant, plant)
 
-	if overlay:
-		remnant.set_instance_shader_parameter(&"scorch", 1.0)
+	if is_charred:
+		SootyMaterials.blacken(remnant, 1.0)
 
 
 ## Poste que barra quem anda no pé spot, para o que um corte deixou do tronco.
