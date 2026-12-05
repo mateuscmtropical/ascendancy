@@ -21,6 +21,8 @@ instance uniform float spin_phase = 0.0;
 instance uniform float heat_shift = 0.0;
 // Raio da bola em relação ao do vórtice: a fita some ao entrar nela.
 instance uniform float core_share = 0.1;
+// Apaga o vórtice inteiro por igual (o do estouro some aos poucos, sem fita sumindo de vez).
+instance uniform float opacity = 1.0;
 
 varying float seed;
 varying float radius_share;
@@ -65,5 +67,5 @@ void fragment() {
 	vec3 color = texture(fire_ramp, vec2(clamp(ramp_point, 0.12, 1.0), 0.5)).rgb;
 
 	ALBEDO = color * energy * mix(0.6, 1.2, charge);
-	ALPHA = clamp(intensity, 0.0, 1.0);
+	ALPHA = clamp(intensity, 0.0, 1.0) * opacity;
 }

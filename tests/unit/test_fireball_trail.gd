@@ -114,7 +114,7 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "the swollen ball burns")
 
 
-## Pedido do dono: a explosão grande e redonda.
+## Pedido do dono: a explosão grande e redonda, uma bola de poder que fica e some devagar.
 func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
 	var core: MeshInstance3D = ball.get_node("Burst/Core")
@@ -125,11 +125,14 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	await wait_seconds(Fireball.CORE_OPEN_SECONDS + 0.1)
 
 	assert_true(core.visible)
-	assert_almost_eq(
-		core.scale.x, radius * Fireball.CORE_RADIUS_SHARE * Fireball.ORB_QUAD_SHARE, 0.05
-	)
-	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 0.5, "~5 heights wide")
+	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 1.0, "~5 heights wide")
 	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
+
+	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.2)
+
+	assert_almost_eq(
+		core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "still a full ball of power"
+	)
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
