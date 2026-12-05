@@ -23,17 +23,15 @@ var _clock: float = 0.0
 
 
 func _process(delta: float) -> void:
-	var due: Array[Vector2i] = []
-
 	_clock += delta
 
+	# O primeiro pedaço que já sossegou, e só ele: sai da espera e o laço acaba ali.
 	for coords in _stale_from:
 		if _stale_from[coords] <= _clock:
-			due.append(coords)
+			_stale_from.erase(coords)
+			_regroup(coords)
 
-	if not due.is_empty():
-		_stale_from.erase(due[0])
-		_regroup(due[0])
+			return
 
 
 ## Liga ao streamer: os pedaços que ele carrega e solta.
