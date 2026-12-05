@@ -87,7 +87,7 @@ static func _with_light_level(mesh: Mesh) -> Mesh:
 	var has_level: bool = false
 
 	for surface in mesh.get_surface_count():
-		var arrays: Array = mesh.surface_get_arrays(surface)
+		var arrays: Array = MeshSurfaces.arrays_of(mesh, surface)
 		var material: Material = mesh.surface_get_material(surface)
 		var lods: Dictionary = MeshLods.of(mesh, surface)
 
@@ -145,7 +145,7 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 	var has_thinned: bool = false
 
 	for surface in mesh.get_surface_count():
-		var arrays: Array = mesh.surface_get_arrays(surface)
+		var arrays: Array = MeshSurfaces.arrays_of(mesh, surface)
 		var material: Material = mesh.surface_get_material(surface)
 		var keep_one_in: int = _keep_one_in(material, arrays, LAYERS.get(use))
 		var lods: Dictionary = {}

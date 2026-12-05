@@ -44,7 +44,7 @@ func _init(kind: WildsFlora.Kind, plane: Plane) -> void:
 ## Cópia do modelo na CPU, lida da placa uma vez por espécie.
 static func surfaces_of(kind: WildsFlora.Kind) -> MeshSurfaces:
 	if not _surfaces_by_kind.has(kind):
-		_surfaces_by_kind[kind] = MeshSurfaces.read(WildsFloraBreaker.whole(kind))
+		_surfaces_by_kind[kind] = MeshSurfaces.read_cached(WildsFloraBreaker.whole(kind))
 
 	return _surfaces_by_kind[kind]
 

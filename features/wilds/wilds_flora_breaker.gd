@@ -98,7 +98,7 @@ static func bark(kind: WildsFlora.Kind) -> ArrayMesh:
 	for surface in source.get_surface_count():
 		if is_bark(source.surface_get_material(surface)):
 			mesh.add_surface_from_arrays(
-				Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(surface)
+				Mesh.PRIMITIVE_TRIANGLES, MeshSurfaces.arrays_of(source, surface)
 			)
 			mesh.surface_set_material(
 				mesh.get_surface_count() - 1, source.surface_get_material(surface)
@@ -291,7 +291,9 @@ static func _fruit_ball(material: Material) -> SphereMesh:
 
 static func _append_surfaces(target: ArrayMesh, source: Mesh) -> void:
 	for surface in source.get_surface_count():
-		target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(surface))
+		target.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES, MeshSurfaces.arrays_of(source, surface)
+		)
 		target.surface_set_material(
 			target.get_surface_count() - 1, source.surface_get_material(surface)
 		)
