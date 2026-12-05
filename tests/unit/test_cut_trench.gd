@@ -95,16 +95,34 @@ func test_a_level_cut_over_flat_ground_leaves_it_alone() -> void:
 	assert_false(ground.is_damaged())
 
 
-func test_a_cut_aimed_down_into_flat_ground_leaves_it_alone() -> void:
+## Um risco puxado para o chão à frente não fazia nada: só a encosta que sobe acima de onde o corte
+## sai era talhada. Agora o chão abre uma vala onde o plano da lâmina o atravessa, e só lá (nada de
+## rampa cavada até o fim da lâmina).
+func test_a_cut_aimed_down_into_flat_ground_opens_a_slit_where_it_crosses() -> void:
 	var ground: WildsScarGround = _ground(null)
-	var blade: Impact = Impact.new(
-		Vector3(0.0, BLADE_HEIGHT, -20.0), Vector3(0.0, -0.3, 1.0), 0.7, 3000.0, BLADE_LENGTH
-	)
+	var blade: Impact = _downward_blade()
+	var crossing: Vector3 = blade.origin + blade.direction * (blade.origin.y / -blade.direction.y)
+	var near: Vector3 = blade.origin + blade.direction * 2.0
+	var far: Vector3 = blade.origin + blade.direction * BLADE_LENGTH * 0.9
 
-	blade.half_width = HALF_WIDTH
 	ground.cut_trench(blade, blade)
 
-	assert_false(ground.is_damaged(), "só a encosta que sobe acima de onde o corte sai é talhada")
+	assert_true(ground.is_damaged(), "the ground under the drawn line is cut")
+	assert_lt(ground.height_at(crossing), -CutTrench.CENTER_DEPTH * 0.6, "a deep slit on the line")
+	assert_almost_eq(ground.height_at(crossing + Vector3.RIGHT * (HALF_WIDTH + 1.0)), 0.0, 0.001)
+	assert_almost_eq(ground.height_at(Vector3(near.x, 0.0, near.z)), 0.0, 0.001, "short of it")
+	assert_almost_eq(ground.height_at(Vector3(far.x, 0.0, far.z)), 0.0, 0.001, "no pit beyond it")
+
+
+func test_a_blade_that_dips_into_level_ground_bites_it() -> void:
+	var flat: Callable = func(_point: Vector3) -> float: return 0.0
+	var tilted: Impact = _level_blade()
+
+	tilted.origin.y = 1.0
+	tilted.roll = deg_to_rad(30.0)
+
+	assert_true(CutTrench.bites(_downward_blade(), flat), "aimed down into it")
+	assert_true(CutTrench.bites(tilted, flat), "only its low side reaches it")
 
 
 func test_the_trench_closes_when_the_world_is_restored() -> void:
@@ -189,6 +207,17 @@ func _steepest(streamer: WildsStreamer, spot: Vector3, sign: float) -> Vector3:
 			best = direction
 
 	return best
+
+
+## Lâmina que sai a BLADE_HEIGHT do chão reto e desce para ele, como o risco puxado para o chão.
+func _downward_blade() -> Impact:
+	var blade: Impact = Impact.new(
+		Vector3(0.0, BLADE_HEIGHT, -20.0), Vector3(0.0, -0.3, 1.0), 0.7, 3000.0, BLADE_LENGTH
+	)
+
+	blade.half_width = HALF_WIDTH
+
+	return blade
 
 
 func _level_blade() -> Impact:
