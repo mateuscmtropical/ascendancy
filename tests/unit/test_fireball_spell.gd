@@ -97,6 +97,24 @@ func test_a_ball_on_the_blast_ground_digs_a_scorched_pit() -> void:
 	assert_gt(ground.burn_at(Vector3.ZERO), 0.3, "scorched around it")
 
 
+## Quem jogou saiu da cena com a bola no ar: ela ainda cava, sem guardar o nó apagado no chão.
+func test_a_ball_whose_thrower_is_gone_still_digs_the_blast_ground() -> void:
+	var ground: BlastGround = BlastGround.new()
+	var ball: Fireball = _ball_at(Vector3(0, 3, 0))
+	var thrower: Node3D = Node3D.new()
+
+	ground.size = 16.0
+	ground.has_grass = false
+	_stage.add_child(ground)
+	await wait_physics_frames(2)
+	ball.launch(Vector3.DOWN, FireballSpell.MAX_ENERGY, thrower)
+	thrower.free()
+	await wait_seconds(0.3)
+
+	assert_lt(ground.height_at(Vector3.ZERO), -0.1, "a small crater where it hit")
+	assert_null(ground.keep_clear_of)
+
+
 func test_a_tap_fizzles_and_leaves_no_ball() -> void:
 	var spell: FireballSpell = _spell()
 

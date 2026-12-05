@@ -51,6 +51,24 @@ func test_a_fireball_on_plain_ground_opens_a_scorched_pit_with_fire() -> void:
 	assert_gt(_scars.burning_cell_count(), 0, "o capim pega fogo")
 
 
+## A bola voa sozinha: quem a jogou pode sair antes do estouro. Guardar o nó apagado como quem
+## fica fora do fogo (WildsScars.keep_clear_of) era erro de script, e a marca não saía.
+func test_a_fireball_whose_caster_is_gone_still_marks_the_ground() -> void:
+	var fireball: Fireball = autofree(Fireball.new())
+	var caster: Node3D = Node3D.new()
+	var radius: float = Fireball.radius_for(FIREBALL_ENERGY)
+
+	fireball.caster = caster
+	caster.free()
+	_scars._marks.take_world_impact(
+		Impact.new(_spawn, Vector3.DOWN, radius, FIREBALL_ENERGY), fireball
+	)
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1, "abre o chão de cratera")
+	assert_null(_scars.keep_clear_of, "ninguém para deixar de fora")
+
+
 func test_a_fireball_high_above_the_ground_leaves_it_alone() -> void:
 	var fireball: Fireball = autofree(Fireball.new())
 	var high: Vector3 = _spawn + Vector3.UP * 6.0

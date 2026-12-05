@@ -97,7 +97,7 @@ func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 	if not scars.opens_small(point, radius):
 		return
 
-	scars.keep_clear_of = fireball.caster
+	scars.keep_clear_of = fireball.live_caster()
 	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
 	scars.prepare_blast(point, radius)
 	scars.dig_crater(point, radius * Fireball.CRATER_SHARE, radius * Fireball.CRATER_DEPTH_SHARE)
