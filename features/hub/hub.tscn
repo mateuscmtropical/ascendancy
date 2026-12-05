@@ -6669,7 +6669,7 @@ idle_animation = &"ual1/Idle_Talking"
 [node name="Worshipper" parent="Townsfolk" instance=ExtResource("120_ext")]
 body_scene = ExtResource("121_ext")
 hair_color = Color(0.080, 0.070, 0.070, 1)
-route = PackedVector3Array(8.00, 0, 5.00, 9.00, 0, 0.00, 39.00, 0, 0.00)
+route = PackedVector3Array(8.00, 0, 5.00, 9.00, 0, 0.00, 39.00, 1.05, 0.00)
 walk_speed = 1.0
 pause_seconds = 6.0
 idle_animation = &"ual1/Idle"
