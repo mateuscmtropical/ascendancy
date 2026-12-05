@@ -21,4 +21,4 @@ godot --headless --audio-driver Dummy --fixed-fps 60 --path . -s res://tests/sim
 - O robô move o jogador por posição (sem física de jogador) e bate no Boitatá com `brain.take_hit`; bater nele em descanso o leva direto a STAGGER (episódios "curtos").
 - Achados `embedded_in_solid` usam uma esfera contra corpos estáticos de camada 1: tronco e pedra do pedaço aparecem como `.../Content/Obstacles`.
 - Em máquina com poucos núcleos, rodar mais sims que núcleos só alonga o tempo real; o relógio de jogo não muda.
-
+- Morador de ronda com `pause_seconds = 0` (fonte, praça) passa pela parada em um quadro, que a leitura a cada 0,25 s não vê: por isso o estado do morador é `walking:<índice do ponto>` e cada ponto da rota fecha uma viagem e abre a seguinte. Antes disso, uma viagem ficava aberta por vários pontos e gerava `trip_overdue` e `arrived_short` falsos ("impasse" na fonte, "desvio" na praça).

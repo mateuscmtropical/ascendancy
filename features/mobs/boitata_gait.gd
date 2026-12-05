@@ -22,6 +22,9 @@ const STOPPED_SPEED: float = 0.02
 ## Folga do ponto-guia a tronco e pedra, além do raio deles: meio corpo (0,5 m) mais a largura
 ## máxima da onda do peito (0,8 m). O peito, que serpenteia em volta do guia, não entra neles.
 const BLOCKER_CLEARANCE: float = 1.3
+## Folga quando dois bloqueios apertam o guia ao mesmo tempo: só a esfera de 0,25 m do peito mais
+## folga, para passar por um vão de uns 2,5 m entre troncos em vez de ficar preso.
+const SQUEEZE_CLEARANCE: float = 0.6
 
 ## Ponto-guia no chão (y não é usado) e rumo deitado dele.
 var position: Vector3 = Vector3.ZERO
@@ -78,20 +81,34 @@ func chest() -> Vector3:
 
 
 ## Tronco ou pedra no caminho: o guia sai para a borda deles e o rumo passa a escorregar rente a
-## ela, em vez de atravessar. De frente, contorna pela direita.
+## ela, em vez de atravessar. De frente, contorna pela direita. Entre dois ao mesmo tempo (vão
+## estreito) a folga cai para SQUEEZE_CLEARANCE: com a folga cheia os dois círculos se empurrariam
+## e o bicho ficaria preso na boca do vão.
 func _slide_around_blockers() -> void:
 	var nearby: PackedVector3Array = (
 		blockers.call(position) if blockers.is_valid() else PackedVector3Array()
 	)
+	var touching: Array[Vector3] = []
+	var clearance: float
 
 	for blocker in nearby:
-		_slide_around(blocker)
+		if _flat_distance_to(blocker) < blocker.z + BLOCKER_CLEARANCE:
+			touching.append(blocker)
+
+	clearance = BLOCKER_CLEARANCE if touching.size() == 1 else SQUEEZE_CLEARANCE
+
+	for blocker in touching:
+		_slide_around(blocker, clearance)
 
 
-func _slide_around(blocker: Vector3) -> void:
+func _flat_distance_to(blocker: Vector3) -> float:
+	return Vector2(position.x - blocker.x, position.z - blocker.y).length()
+
+
+func _slide_around(blocker: Vector3, clearance: float) -> void:
 	var center: Vector3 = Vector3(blocker.x, position.y, blocker.y)
 	var away: Vector3 = Vector3(position.x - center.x, 0.0, position.z - center.z)
-	var reach: float = blocker.z + BLOCKER_CLEARANCE
+	var reach: float = blocker.z + clearance
 	var normal: Vector3
 	var sliding: Vector3
 

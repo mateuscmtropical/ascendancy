@@ -41,6 +41,20 @@ func test_a_blocker_far_from_the_path_changes_nothing() -> void:
 	assert_eq(aware.position, straight.position)
 
 
+## Dois troncos a 2,5 m um do outro com o alvo bem no meio do vão: com a folga cheia de cada um os
+## dois círculos se empurravam e o guia ficava preso na boca do vão para sempre.
+func test_guide_squeezes_through_a_gap_between_two_trunks_instead_of_jamming() -> void:
+	var gait: BoitataGait = BoitataGait.new(Vector3.ZERO, Vector3.RIGHT)
+	var pair: PackedVector3Array = PackedVector3Array(
+		[Vector3(12.0, 1.25, 0.4), Vector3(12.0, -1.25, 0.4)]
+	)
+
+	gait.blockers = func(_point: Vector3) -> PackedVector3Array: return pair
+	_walk_past_the_tree(gait)
+
+	assert_gt(gait.position.x, TREE.x + 4.0, "passou pelo vão")
+
+
 ## Anda SECONDS segundos até o alvo e devolve a menor distância do guia ao centro da árvore.
 func _walk_past_the_tree(gait: BoitataGait) -> float:
 	var closest: float = INF
