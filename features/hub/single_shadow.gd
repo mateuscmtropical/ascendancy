@@ -97,7 +97,7 @@ static func _vertex_count(arrays: Array) -> int:
 ## inteira, com os índices já contando depois dos first vértices que vêm antes na malha juntada.
 static func _shifted_levels(mesh: Mesh, surface: int, first: int) -> Dictionary:
 	var levels: Dictionary = MeshLods.of(mesh, surface)
-	var whole: Array = mesh.surface_get_arrays(surface)
+	var whole: Array = MeshSurfaces.arrays_of(mesh, surface)
 
 	for edge: float in levels:
 		levels[edge] = _shifted(levels[edge], first)

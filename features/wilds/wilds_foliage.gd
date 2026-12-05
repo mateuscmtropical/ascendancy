@@ -283,7 +283,7 @@ static func _merge_mesh_leaf_y(mesh: Mesh, current: Vector2) -> Vector2:
 
 
 static func _merge_surface_vertices_y(mesh: Mesh, surface: int, current: Vector2) -> Vector2:
-	var arrays: Array = mesh.surface_get_arrays(surface)
+	var arrays: Array = MeshSurfaces.arrays_of(mesh, surface)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var low: float = current.x
 	var high: float = current.y
