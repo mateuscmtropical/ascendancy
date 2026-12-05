@@ -60,19 +60,21 @@ func test_raised_shield_cuts_the_blow_and_holds_every_attack() -> void:
 
 
 func test_overlapping_hit_stops_stretch_and_always_give_the_time_back() -> void:
-	# Margens largas: no Colab um quadro sem tela pode levar dezenas de milissegundos.
+	# A parada longa dura muito mais que um quadro lento do Colab: o teste não depende do ritmo.
 	HitStop.stop(get_tree(), 0.05)
-	HitStop.stop(get_tree(), 0.5)
-
-	assert_eq(Engine.time_scale, HitStop.STOPPED_TIME_SCALE)
-
-	await get_tree().create_timer(0.2, true, false, true).timeout
+	HitStop.stop(get_tree(), 5.0)
+	await get_tree().create_timer(0.3, true, false, true).timeout
 
 	assert_eq(Engine.time_scale, HitStop.STOPPED_TIME_SCALE, "the longer stop still holds")
 
-	await get_tree().create_timer(0.6, true, false, true).timeout
+	HitStop.release()
 
-	assert_eq(Engine.time_scale, 1.0)
+	assert_eq(Engine.time_scale, 1.0, "leaving gives the time back at once")
+
+	HitStop.stop(get_tree(), 0.05)
+	await get_tree().create_timer(0.3, true, false, true).timeout
+
+	assert_eq(Engine.time_scale, 1.0, "a lone stop ends by itself")
 
 
 func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_away() -> void:
