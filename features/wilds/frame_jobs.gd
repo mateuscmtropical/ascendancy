@@ -46,7 +46,9 @@ func run(budget_usec: int) -> void:
 	while not is_empty():
 		_run_next()
 
-		if Time.get_ticks_usec() - started >= budget_usec:
+		# A tarefa feita pode ter posto a fila à espera de uma conta de thread: a próxima pode
+		# precisar dela (o corte que parte a árvore depois de a thread fatiar).
+		if is_held() or Time.get_ticks_usec() - started >= budget_usec:
 			return
 
 
