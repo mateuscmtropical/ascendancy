@@ -81,6 +81,41 @@ func test_chunks_left_behind_leave_the_scene_one_per_frame() -> void:
 	assert_true(left.all(_is_leaving))
 
 
+## O foco volta para um pedaço que ainda esperava a vez de ser solto: o novo toma o lugar do antigo
+## na hora, e nunca há dois pedaços na mesma coordenada.
+func test_a_chunk_that_comes_back_before_being_freed_is_not_loaded_twice() -> void:
+	var coords: Vector2i = WildsChunk.coords_of(_spawn.x, _spawn.z)
+	var far: Vector2i = coords + Vector2i.RIGHT * VIEW_RADIUS * 4
+	var old_view: WildsChunkView
+	var unloaded: Array[Vector2i] = []
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+	_streamer.set_process(false)
+	old_view = _streamer._views[coords]
+	_streamer.chunk_unloaded.connect(unloaded.append)
+	_streamer._plan_around(far)
+	_streamer._show_chunk(old_view.chunk)
+
+	assert_eq(_views_at(coords).size(), 1, "um pedaço só na coordenada")
+	assert_false(_views_at(coords).has(old_view), "o antigo saiu da cena")
+	assert_eq(unloaded.count(coords), 1, "descarregou uma vez só")
+
+	_streamer._drop_jobs.flush()
+	assert_eq(_views_at(coords).size(), 1, "soltar a fila não leva o novo")
+	assert_false(_streamer._views[coords].is_queued_for_deletion())
+
+
+func _views_at(coords: Vector2i) -> Array[WildsChunkView]:
+	var found: Array[WildsChunkView] = []
+
+	for child in _streamer.get_children():
+		if child is WildsChunkView and not child.is_queued_for_deletion():
+			if child.chunk.coords == coords:
+				found.append(child)
+
+	return found
+
+
 func _is_leaving(view: WildsChunkView) -> bool:
 	return view.is_queued_for_deletion()
 

@@ -72,3 +72,28 @@ func test_finished_threads_are_closed_even_with_a_task_nobody_waits_for() -> voi
 
 	OwnThreads.wait_for(forgotten)
 	assert_eq(OwnThreads._threads.size(), 0)
+
+
+## is_done diz à thread principal que os dados da tarefa já podem ser lidos: o aviso passa pelo
+## mutex, que é a barreira de memória (um bool solto não garante que os dados escritos antes dele
+## cheguem a quem o lê).
+func test_a_task_is_only_done_once_its_flag_goes_through_the_mutex() -> void:
+	var started: Semaphore = Semaphore.new()
+	var gate: Semaphore = Semaphore.new()
+	var task: int = OwnThreads.start(_hold_until.bind(started, gate))
+
+	started.wait()
+	OwnThreads._mutex.lock()
+	gate.post()
+	OS.delay_msec(50)
+
+	assert_false(OwnThreads.is_done(task), "o aviso espera o mutex")
+
+	OwnThreads._mutex.unlock()
+	OwnThreads.wait_for(task)
+	assert_true(OwnThreads.is_done(task))
+
+
+func _hold_until(started: Semaphore, gate: Semaphore) -> void:
+	started.post()
+	gate.wait()

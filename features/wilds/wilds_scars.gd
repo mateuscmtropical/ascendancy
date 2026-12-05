@@ -92,7 +92,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	WildsCraterWater.add(world_center, fitted * BlastGround.RIM_REACH)
 
 	if scar.draft != null and scar.draft.digs(fitted, depth):
-		_show_draft(scar)
+		_drafts.show(scar)
 		_plants.conform_soon(scar)
 
 		return
@@ -114,7 +114,7 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 
 	# O queimado da explosão prevista veio com a cratera dela.
 	if scar.draft != null and scar.draft.scorches(radius):
-		scar.draft = null
+		_drafts.spend(scar)
 
 		return
 
@@ -402,14 +402,6 @@ func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
 		scar.fire.ignite(center, radius)
 
 	_report_if_fire_died()
-
-
-## A cratera já está cavada: aparece na hora do estouro, sem esperar as plantas na fila.
-func _show_draft(scar: WildsScar) -> void:
-	if _is_placed(scar):
-		scar.show_draft()
-	else:
-		push(_on_placed.bind(scar, scar.ground.show_blast.bind(scar.draft)))
 
 
 func _report_if_fire_died() -> void:

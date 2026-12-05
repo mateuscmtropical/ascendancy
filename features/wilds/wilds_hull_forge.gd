@@ -18,6 +18,9 @@ var missed_count: int = 0
 
 ## Contas de golpe (WildsFloraSweep) cuja thread ainda não acabou.
 var _sweeps: Array[WildsFloraSweep] = []
+## Os cantos dos cascos de cada conta que já acabou: a conta largada (a mira mudou, veio outra no
+## lugar) leva os cascos dela, que nenhum golpe vai pedir.
+var _points_by_sweep: Dictionary[WildsFloraSweep, Array] = {}
 ## Cantos dos cascos à espera da vez, e os já montados por eles.
 var _waiting: Array[PackedVector3Array] = []
 var _hull_by_points: Dictionary[PackedVector3Array, ConvexPolygonShape3D] = {}
@@ -43,6 +46,7 @@ func _process(_delta: float) -> void:
 
 ## Os cascos do que a conta sweep vai jogar entram na fila assim que a thread dela acabar.
 func forge_for(sweep: WildsFloraSweep) -> void:
+	_drop_cancelled()
 	_sweeps.append(sweep)
 	set_process(true)
 
@@ -65,6 +69,7 @@ func hull_for(points: PackedVector3Array) -> ConvexPolygonShape3D:
 ## O golpe chegou: o que faltava montar fica para a hora de cada planta (montar agora, no estouro,
 ## custaria o mesmo e mais cedo).
 func stop() -> void:
+	_drop_cancelled()
 	_sweeps.clear()
 	_waiting.clear()
 	_rest()
@@ -73,6 +78,7 @@ func stop() -> void:
 ## Esquece tudo, também os cascos prontos que nenhum golpe levou.
 func clear() -> void:
 	stop()
+	_points_by_sweep.clear()
 	_hull_by_points.clear()
 
 
@@ -92,11 +98,29 @@ func _is_still_counting(sweep: WildsFloraSweep) -> bool:
 	if not OwnThreads.is_done(sweep.task):
 		return true
 
-	for thrown: WildsThrownPlant in sweep.hit.thrown_from.values():
-		if not _hull_by_points.has(thrown.hull_points):
-			_waiting.append(thrown.hull_points)
+	_points_by_sweep[sweep] = sweep.hit.thrown_from.values().map(_hull_points_of)
+
+	for points: PackedVector3Array in _points_by_sweep[sweep]:
+		if not _hull_by_points.has(points):
+			_waiting.append(points)
 
 	return false
+
+
+func _hull_points_of(thrown: WildsThrownPlant) -> PackedVector3Array:
+	return thrown.hull_points
+
+
+func _forget_hull(points: PackedVector3Array) -> void:
+	_hull_by_points.erase(points)
+
+
+## Larga os cascos prontos das contas largadas.
+func _drop_cancelled() -> void:
+	for sweep: WildsFloraSweep in _points_by_sweep.keys():
+		if sweep.is_cancelled():
+			_points_by_sweep[sweep].map(_forget_hull)
+			_points_by_sweep.erase(sweep)
 
 
 ## A forma passa pelo nó de forma deste corpo (a de antes sai): fica pronta para a peça.

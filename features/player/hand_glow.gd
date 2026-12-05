@@ -3,9 +3,11 @@ extends Node3D
 ## O poder juntando na mão de quem conjura (HandCharge): uma bola acesa na cor do elemento que
 ## cresce e pulsa com a carga, labaredas subindo dela, faíscas puxadas em espiral para dentro e uma
 ## luz que acende a mão e o corpo. No disparo a bola estoura num clarão e as faíscas saem para fora;
-## apagando, some na hora. Quando a última faísca do disparo morre a bola descansa (escondida e
-## parada) até a próxima carga: visível, ela seguia a mão e mandava o lugar de três partículas e a
-## força da luz à placa em todo quadro, sem nada na tela.
+## apagando, some na hora. Quando a última faísca do disparo morre a bola descansa (parada, sem
+## bola nem luz) até a próxima carga: acordada, ela seguia a mão e mandava o lugar de três
+## partículas e a força da luz à placa em todo quadro, sem nada na tela. As três partículas ficam
+## sempre visíveis e paradas: partícula que passa a visível pergunta à thread de desenho se está
+## parada, e o jogo espera a resposta no quadro em que a carga começa.
 
 ## Tamanho da bola (m) sem carga e cheia; a pulsação cresce com a carga.
 const ORB_SIZE: Vector2 = Vector2(0.1, 0.34)
@@ -81,7 +83,6 @@ func ignite() -> void:
 	_discharge_left = 0.0
 	_rest_left = 0.0
 	_seconds = 0.0
-	visible = true
 	set_process(true)
 	_light.visible = true
 	_orb.visible = _shows_orb
@@ -113,8 +114,15 @@ func clear() -> void:
 	_rest_left = 0.0
 	_flames.emitting = false
 	_motes.emitting = false
-	visible = false
+	_orb.visible = false
+	_halo.visible = false
+	_light.visible = false
 	set_process(false)
+
+
+## Acesa ou ainda soltando as faíscas do disparo: a mão a segue (em descanso fica onde está).
+func is_awake() -> bool:
+	return is_processing()
 
 
 func is_lit() -> bool:

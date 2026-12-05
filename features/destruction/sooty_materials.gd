@@ -42,6 +42,11 @@ const SHADER_BY_CULL: Dictionary[BaseMaterial3D.CullMode, Shader] = {
 	BaseMaterial3D.CULL_BACK: STANDARD_SHADER,
 	BaseMaterial3D.CULL_DISABLED: TWO_SIDED_SHADER,
 }
+## A versão com fuligem fica no próprio material limpo (meta): vive e morre com ele, e nenhuma lista
+## do jogo segura material de estrutura que já saiu da cena. Quem duplica o material leva a meta
+## junto: a conta guarda de quem é (Twin.owner) e a cópia refaz a dela.
+const TWIN_META: StringName = &"sooty_twin"
+const IS_TWIN_META: StringName = &"is_sooty_twin"
 ## O que o shader do material padrão com fuligem sabe fazer: o resto tem de estar como sai de
 ## fábrica, senão a versão com fuligem não teria a mesma cara e a peça fica com a camada por cima.
 const COPIED_PROPERTIES: PackedStringArray = [
@@ -58,8 +63,6 @@ const COPIED_PROPERTIES: PackedStringArray = [
 	"uv1_scale",
 ]
 
-static var _sooty_by_clean: Dictionary[Material, ShaderMaterial] = {}
-static var _is_sooty: Dictionary[Material, bool] = {}
 static var _overlay: ShaderMaterial
 static var _factory_values: Dictionary[String, Variant] = {}
 
@@ -101,30 +104,35 @@ static func wash(view: MeshInstance3D) -> void:
 ## O material clean com a fuligem dentro, ou null se ele não tem versão assim. Feito uma vez por
 ## material: quem prepara as peças antes do golpe chama aqui para o estouro não montar nada.
 static func of(clean: Material) -> ShaderMaterial:
+	var known: Twin = _twin_of(clean)
 	var sooty: ShaderMaterial = null
 
-	if _sooty_by_clean.has(clean):
-		return _sooty_by_clean[clean]
+	if known != null:
+		return known.material
 
 	if clean is ShaderMaterial:
 		sooty = _of_shader(clean)
 	elif clean is BaseMaterial3D and _is_plain(clean):
 		sooty = _of_standard(clean)
 
-	_sooty_by_clean[clean] = sooty
-	_is_sooty[sooty] = true
+	if sooty != null:
+		sooty.set_meta(IS_TWIN_META, true)
+
+	clean.set_meta(TWIN_META, Twin.new(clean, sooty))
 
 	return sooty
 
 
 ## material é uma das versões com fuligem feitas aqui.
 static func is_sooty(material: Material) -> bool:
-	return material != null and _is_sooty.has(material)
+	return material != null and material.has_meta(IS_TWIN_META)
 
 
 ## A versão com fuligem de clean já está feita (quem aquece antes do golpe fez).
 static func is_ready(clean: Material) -> bool:
-	return _sooty_by_clean.get(clean) != null
+	var known: Twin = _twin_of(clean)
+
+	return known != null and known.material != null
 
 
 ## Desenha mesh com fuligem por um quadro, encolhida a nada, como filha de host: o motor só
@@ -173,6 +181,17 @@ static func _sooty_surfaces(view: MeshInstance3D) -> Array[ShaderMaterial]:
 		sooty.append(material)
 
 	return sooty
+
+
+## O que já se sabe da versão de clean (null se nunca foi feita, ou se a meta veio de um original
+## que clean duplicou).
+static func _twin_of(clean: Material) -> Twin:
+	var known: Twin = null
+
+	if clean.has_meta(TWIN_META):
+		known = clean.get_meta(TWIN_META) as Twin
+
+	return known if known != null and known.owner.get_ref() == clean else null
 
 
 static func _of_shader(clean: ShaderMaterial) -> ShaderMaterial:
@@ -236,3 +255,14 @@ static func _remember_factory_values() -> void:
 
 		if is_saved and is_look and not property.name.begins_with("resource_"):
 			_factory_values[property.name] = fresh.get(property.name)
+
+
+## A versão com fuligem de um material (null: ele não tem), e de quem ela é.
+class Twin:
+	extends RefCounted
+	var owner: WeakRef
+	var material: ShaderMaterial
+
+	func _init(clean: Material, sooty: ShaderMaterial) -> void:
+		owner = weakref(clean)
+		material = sooty

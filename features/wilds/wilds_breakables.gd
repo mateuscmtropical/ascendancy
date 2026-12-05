@@ -86,6 +86,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not _jobs.is_empty():
 		_jobs.run(FrameJobs.share_of(JOB_BUDGET_USEC, delta))
+		_drop_spent_hulls()
 	elif not _unprepared_kinds.is_empty():
 		_falls.prepare(_unprepared_kinds.pop_back())
 
@@ -145,8 +146,10 @@ func _queue(sweep: WildsFloraSweep) -> void:
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
 	var damages: Array[Dictionary] = []
 
-	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos.
-	_unprepared_kinds.map(WildsFloraBreaker.prepare)
+	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos, e com eles as malhas de
+	# queda e de sumiço, que copiar no estouro esperaria a thread de desenho.
+	_unprepared_kinds.map(_falls.prepare)
+	_unprepared_kinds.clear()
 	hit.ground = streamer.ground_of(hit.area(hit.standing_reach() + FALL_ROOM))
 
 	for content in contents:
@@ -192,6 +195,7 @@ func tallest_tree_near(point: Vector3, reach: float) -> Vector3:
 ## Faz agora o estrago que ainda estava na fila (teste e medida).
 func flush_jobs() -> void:
 	_jobs.flush()
+	_drop_spent_hulls()
 
 
 ## Esquece o estrago e o que ainda ia quebrar (cada WildsChunkContent refaz as plantas dele).
@@ -208,6 +212,12 @@ func restore() -> void:
 ## Estrago guardado do pedaço (Vector2i(chave, índice) -> Damage).
 func damage_of(coords: Vector2i) -> Dictionary:
 	return harm.of(coords)
+
+
+## O estrago acabou e nenhum golpe está previsto: os cascos que ninguém levou não servem mais.
+func _drop_spent_hulls() -> void:
+	if _jobs.is_empty() and _foresight.is_empty():
+		_hulls.clear()
 
 
 func _break_outward(sweep: WildsFloraSweep) -> void:
