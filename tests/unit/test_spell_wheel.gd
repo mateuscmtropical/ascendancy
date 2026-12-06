@@ -79,11 +79,12 @@ func test_picking_the_cut_only_arms_it_and_a_new_click_draws() -> void:
 	assert_false(cleave.is_charging, "the pick does not start the stroke")
 	assert_signal_not_emitted(cleave, "charge_started")
 	assert_eq(_wheel.armed_spell, cleave)
-	assert_false(_wheel.draws_stroke(), "the mouse still turns the camera to aim")
+	assert_true(cleave.is_armed, "the pick opens the cut scene right away")
+	assert_signal_emitted(cleave, "armed")
 
 	_wheel.release_wheel()
 
-	assert_eq(_wheel.armed_spell, cleave, "letting go of E keeps the cut armed")
+	assert_eq(_wheel.armed_spell, cleave, "letting go of Q keeps the cut armed")
 
 	_wheel.press_armed()
 
@@ -112,6 +113,7 @@ func test_a_right_click_disarms_the_cut() -> void:
 	_wheel.cancel_cast()
 
 	assert_null(_wheel.armed_spell)
+	assert_false(cleave.is_armed, "the cut scene closes")
 	assert_false(_wheel._crosshair.visible)
 	assert_signal_not_emitted(cleave, "fizzled", "nothing was charging")
 

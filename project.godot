@@ -81,7 +81,7 @@ toggle_menu={
 }
 attack_punch={
 "deadzone": 0.2,
-"events": [Object(InputEventMouseButton,"button_index":1,"pressed":true), Object(InputEventKey,"physical_keycode":70)]
+"events": [Object(InputEventMouseButton,"button_index":1,"pressed":true)]
 }
 attack_kick={
 "deadzone": 0.2,
@@ -89,12 +89,17 @@ attack_kick={
 }
 interact={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":69)]
+"events": [Object(InputEventKey,"physical_keycode":70)]
 }
 spell_wheel={
 "deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":81)]
+}
+inventory={
+"deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
+
 summon_mount={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":77)]

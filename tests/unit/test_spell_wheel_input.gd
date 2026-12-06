@@ -256,3 +256,14 @@ func _send_left_click(is_pressed: bool) -> void:
 	_is_left_button_held = is_pressed
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func test_wheel_on_q_interact_on_f_inventory_on_e() -> void:
+	var wheel_key: InputEventKey = InputMap.action_get_events(SpellWheel.WHEEL_ACTION)[0]
+	var interact_key: InputEventKey = InputMap.action_get_events(&"interact")[0]
+
+	assert_eq(wheel_key.physical_keycode, KEY_Q, "a roda de magias abre no Q (pedido do dono)")
+	var inventory_key: InputEventKey = InputMap.action_get_events(&"inventory")[0]
+
+	assert_eq(interact_key.physical_keycode, KEY_F, "interagir é o F")
+	assert_eq(inventory_key.physical_keycode, KEY_E, "o E abre o inventário")
