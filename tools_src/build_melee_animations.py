@@ -187,6 +187,9 @@ def build_guard_idle(armature) -> None:
 def bake_clip(armature, kaykit, clip_name: str, source_action: str, keeps_hips: bool, map_path: str, fingers: dict) -> None:
     action = play_on_library(kaykit, source_action)
     first, last = (int(round(value)) for value in action.frame_range)
+    # KayKit's dodges are named like our clips: the baked one would come out as "Dodge_Forward.001" and the
+    # cleanup before the export would keep the KayKit action, which has no channel for our bones (a T-pose)
+    action.name = "KayKit_source_" + source_action
 
     armature.animation_data_create()
     armature.animation_data.action = None
