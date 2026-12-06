@@ -147,7 +147,7 @@ func cut_trench(impact: Impact, whole: Impact) -> void:
 
 
 ## Acende o fogo do chão de cratera em center depois da cratera e do queimado que estão na fila.
-func ignite(world_center: Vector3, radius: float) -> void:
+func ignite(world_center: Vector3, radius: float, is_queued: bool = false) -> void:
 	var scar: WildsScar = _scar_at(world_center)
 
 	if scar == null:
@@ -155,7 +155,7 @@ func ignite(world_center: Vector3, radius: float) -> void:
 
 	scar.keep_clear(keep_clear_of, keep_clear_radius)
 	_pending_fires += 1
-	push(_light_fire.bind(scar, world_center, radius))
+	push(_light_fire.bind(scar, world_center, radius, is_queued))
 
 
 ## Há mundo gerado carregado embaixo do ponto (fora da pegada das cenas fixas)?
@@ -396,11 +396,14 @@ func _on_placed(scar: WildsScar, job: Callable) -> void:
 		job.call()
 
 
-func _light_fire(scar: WildsScar, center: Vector3, radius: float) -> void:
+func _light_fire(scar: WildsScar, center: Vector3, radius: float, is_queued: bool = false) -> void:
 	_pending_fires -= 1
 
 	if _is_placed(scar):
-		scar.fire.ignite(center, radius)
+		if is_queued:
+			scar.fire.queue_ignite(center, radius)
+		else:
+			scar.fire.ignite(center, radius)
 
 	_report_if_fire_died()
 
