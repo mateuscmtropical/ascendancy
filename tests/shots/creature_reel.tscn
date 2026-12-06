@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/shot_capture.gd" id="1_capture"]
+[ext_resource type="Script" path="res://tests/shots/creature_reel.gd" id="2_reel"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.36, 0.56, 0.82, 1)
+sky_horizon_color = Color(0.84, 0.93, 0.96, 1)
+ground_bottom_color = Color(0.25, 0.35, 0.25, 1)
+ground_horizon_color = Color(0.84, 0.93, 0.96, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+
+[sub_resource type="Shader" id="stripes_shader"]
+code = "shader_type spatial;
+
+// Chão do palco: grama chapada com riscas a cada metro (para ver pé patinando).
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 cell = abs(fract(world_position.xz) - 0.5);
+	float line = step(0.48, max(cell.x, cell.y));
+
+	ALBEDO = mix(vec3(0.3, 0.52, 0.27), vec3(0.2, 0.38, 0.2), line);
+	ROUGHNESS = 0.95;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="stripes_material"]
+shader = SubResource("stripes_shader")
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+material = SubResource("stripes_material")
+size = Vector2(60, 60)
+
+[sub_resource type="StandardMaterial3D" id="marker_material"]
+albedo_color = Color(0.2, 0.35, 0.9, 1)
+
+[sub_resource type="BoxMesh" id="post_mesh"]
+material = SubResource("marker_material")
+size = Vector3(0.06, 1.8, 0.06)
+
+[sub_resource type="PrismMesh" id="arrow_mesh"]
+material = SubResource("marker_material")
+size = Vector3(0.3, 0.5, 0.02)
+
+[node name="CreatureReel" type="Node3D"]
+script = ExtResource("2_reel")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.74, 0.5, -0.45, 0, 0.67, 0.74, 0.67, 0.55, -0.5, 0, 0, 0)
+light_color = Color(1, 0.9, 0.77, 1)
+light_energy = 1.2
+shadow_enabled = true
+directional_shadow_max_distance = 30.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("ground_mesh")
+
+[node name="HeightPost" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.9, -1)
+mesh = SubResource("post_mesh")
+
+[node name="FrontArrow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.012, 1.6)
+mesh = SubResource("arrow_mesh")
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 45.0
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="Overlay"]
+offset_left = 40.0
+offset_top = 30.0
+theme_override_font_sizes/font_size = 44
+
+[node name="ShotCapture" type="Node" parent="."]
+script = ExtResource("1_capture")

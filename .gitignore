@@ -8,3 +8,4 @@ override.cfg
 /Godot/
 /NVIDIA Corporation/
 __pycache__/
+tools_src/_out/
