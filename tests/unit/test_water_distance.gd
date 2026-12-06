@@ -19,6 +19,19 @@ func test_a_chunk_shows_detailed_water_near_and_cheap_water_far() -> void:
 	assert_eq(far.material_override, WildsChunkView.FAR_WATER_MATERIAL)
 
 
+## Cada instância guarda a própria histerese da margem e nasce escondida: com margem, um pedaço
+## que carrega com a água entre WATER_DETAIL_DISTANCE ± margem não mostrava nenhuma das duas.
+func test_near_and_far_water_cover_every_distance_from_the_first_frame() -> void:
+	var view: WildsChunkView = _view_with_water()
+	var near: MeshInstance3D = view.get_node("Water")
+	var far: MeshInstance3D = view.get_node("WaterFar")
+
+	assert_eq(near.visibility_range_end_margin, 0.0, "sem histerese que nasce escondida")
+	assert_eq(far.visibility_range_begin_margin, 0.0, "sem histerese que nasce escondida")
+	assert_eq(near.visibility_range_begin, 0.0, "a de perto vai até a câmera")
+	assert_eq(far.visibility_range_end, 0.0, "a de longe vai até o horizonte")
+
+
 func test_the_far_water_never_reads_the_screen() -> void:
 	var code: String = WildsChunkView.FAR_WATER_MATERIAL.shader.code
 
