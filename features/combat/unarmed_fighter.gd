@@ -79,7 +79,8 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.36,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.35,
 	Move.FLYING_SIDE_KICK: 0.4,
-	# Pico de velocidade da ponta da lâmina no clipe (medido no KayKit, 24 quadros/s).
+	# Lâmina estendida para a frente na altura do alvo: no corte capturado (tools_src/mocap/), o
+	# instante em que a lâmina aponta para o adversário; nos do KayKit, o pico de velocidade da ponta.
 	Move.SLASH_DIAGONAL: 0.4,
 	Move.SLASH_HORIZONTAL: 0.27,
 	Move.SLASH_CHOP: 0.56,
@@ -97,8 +98,8 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.62,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.68,
 	Move.FLYING_SIDE_KICK: 0.74,
-	# A lâmina parou: o próximo corte já pode sair.
-	Move.SLASH_DIAGONAL: 0.5,
+	# A lâmina parou (no corte capturado, chegou à continuação lá atrás): o próximo corte já pode sair.
+	Move.SLASH_DIAGONAL: 0.67,
 	Move.SLASH_HORIZONTAL: 0.4,
 	Move.SLASH_CHOP: 0.66,
 	Move.SLASH_PLUNGE: 0.95,
@@ -114,7 +115,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.9,
 	Move.FLYING_ROUNDHOUSE_KICK: 1.0,
 	Move.FLYING_SIDE_KICK: 1.05,
-	Move.SLASH_DIAGONAL: 1.0,
+	Move.SLASH_DIAGONAL: 1.27,
 	Move.SLASH_HORIZONTAL: 1.37,
 	Move.SLASH_CHOP: 1.08,
 	Move.SLASH_PLUNGE: 1.33,
