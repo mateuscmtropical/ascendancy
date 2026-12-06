@@ -72,6 +72,12 @@ func test_a_goblin_camp_beats_sword_and_shield() -> void:
 	assert_false(summary.has_player_won(), summary.line())
 
 
+func test_a_goblin_pulled_away_alone_falls_to_sword_and_shield() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.GUARD, 1)
+
+	assert_true(summary.has_player_won(), summary.line())
+
+
 func test_fireballs_win_against_a_goblin_camp() -> void:
 	var summary: FightSummary = await _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.MAGIC, 4)
 
