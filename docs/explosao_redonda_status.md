@@ -24,5 +24,8 @@ Branch `magia/explosao-redonda` (base `origin/main` f96af6a).
   trail") vêm do `main`: `test_fireball_spell.gd` deixa bolas voando no teste seguinte. O PR #164
   conserta; não dupliquei aqui. Sozinho, `test_fireball_trail.gd` passa 15/15.
 
+## PR
+- Rascunho #168 (sobrepõe o teste de `test_render_waits.gd` do #164).
+
 ## Em andamento
 - Prints comparando com 937d698 e com main.
