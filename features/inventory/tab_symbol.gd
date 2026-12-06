@@ -3,6 +3,9 @@ extends Control
 ## O símbolo de uma aba do trilho, em silhueta chapada como os ícones do Genshin: espada na
 ## diagonal para Armas, cristal lapidado para Materiais. A cor troca com a aba escolhida.
 
+## A espada é fina: maior que o cristal para os dois pesarem igual no trilho.
+const SWORD_SCALE: float = 1.25
+
 var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS:
 	set(value):
 		tab = value
@@ -24,7 +27,8 @@ func _draw() -> void:
 	drawer.call(size * 0.5, minf(size.x, size.y))
 
 
-func _draw_sword(center: Vector2, span: float) -> void:
+func _draw_sword(center: Vector2, symbol_span: float) -> void:
+	var span: float = symbol_span * SWORD_SCALE
 	var along: Vector2 = Vector2(1.0, -1.0).normalized()
 	var across: Vector2 = Vector2(1.0, 1.0).normalized()
 	var hilt: Vector2 = center - along * span * 0.1

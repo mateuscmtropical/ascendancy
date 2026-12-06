@@ -231,8 +231,6 @@ func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
 	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(TAB_SIZE * 0.5))
 
-	pill.corner_radius_top_left = 0
-	pill.corner_radius_bottom_left = 0
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(Color(1, 1, 1, 0.08), 38))
