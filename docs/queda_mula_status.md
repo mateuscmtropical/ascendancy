@@ -39,5 +39,10 @@ Roteiro `tests/repro/test_mula_ride_repro.gd` (lento, roda à mão):
 - A mula pousada pela chamada ainda pode ficar em cima de um telhado/marquise baixo (raio de 4 m);
   montar não leva mais o corpo para lá, então não derruba.
 
-## Falta
-- PR rascunho `combate/queda-mula -> combate/andar1`.
+## Conferido com a correção
+- Roteiro inteiro de novo com o código novo: 5 testes, 80 apeadas, todas no chão em 1 s; o corpo
+  passou no máximo 0,16 m abaixo do chão do pedaço em algum quadro (galope em morro).
+- `test_mula_mount.gd` (13) e `test_fall_rescue.gd` (3) passam. Suíte inteira não rodada (cota).
+
+## PR
+Rascunho #166 `combate/queda-mula -> combate/andar1`.
