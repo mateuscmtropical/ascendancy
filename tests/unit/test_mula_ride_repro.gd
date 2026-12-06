@@ -24,7 +24,8 @@ func before_all() -> void:
 	_streamer = _hub.get_node("WildsStreamer")
 	_yaw = _player.get_node("CameraYaw")
 	_hub.start_playing(CharacterSelect.Choice.MALE)
-	await wait_seconds(3.0)
+	await wait_until(func() -> bool: return _hub.is_settled(), 90.0)
+	print("settled chunks=", _streamer.loaded_chunk_count(), " player=", _player.global_position)
 	get_tree().physics_frame.connect(_watch)
 
 
@@ -199,3 +200,69 @@ func test_get_off_right_after_crossing_a_chunk_border() -> void:
 
 func _coords() -> Vector2i:
 	return WildsChunk.coords_of(_player.global_position.x, _player.global_position.z)
+
+
+## Chamada numa encosta: a mula pousa na altura de quem chamou, ao lado (morro acima, enterrada?).
+func test_summon_on_a_slope_then_ride_and_get_off() -> void:
+	var fails: int = 0
+	var spots: Array[Vector3] = _steep_spots(6)
+
+	if _player.is_riding():
+		_mount.toggle_ride(_player)
+		await wait_seconds(0.5)
+
+	print("steep spots: ", spots)
+
+	for spot in spots:
+		var landing: Vector3
+
+		_player.velocity = Vector3.ZERO
+		_player.global_position = spot + Vector3.UP * 0.3
+		await wait_seconds(0.6)
+		_mount.summon_to(_player)
+		await wait_until(func() -> bool: return not _mount.is_flying_to_caller(), 20.0)
+		landing = _mula.global_position
+		_report.append(
+			(
+				"summon spot=%s player=%s mula=%s ground_at_mula=%.2f"
+				% [
+					spot,
+					_player.global_position,
+					landing,
+					_streamer.height_at(landing.x, landing.z)
+				]
+			)
+		)
+		_mount.toggle_ride(_player)
+		await wait_seconds(0.5)
+		_report.append(
+			"  riding body=%s on_floor=%s" % [_player.global_position, _player.is_on_floor()]
+		)
+
+		if not await _dismount_and_check("slope_still"):
+			fails += 1
+
+	assert_eq(fails, 0)
+
+
+## Pontos do mundo gerado perto do jogador em que o lugar de pouso da mula fica bem mais alto.
+func _steep_spots(count: int) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var offset: Vector3 = _player.global_basis * MulaMount.SUMMON_LANDING_OFFSET
+	var origin: Vector3 = _player.global_position
+
+	for index in 90000:
+		var x: float = origin.x + (index % 300 - 150) * 3.0
+		var z: float = origin.z + (floori(index / 300.0) - 150) * 3.0
+		var here: float = _streamer.height_at(x, z)
+		var there: float = _streamer.height_at(x + offset.x, z + offset.z)
+
+		if is_nan(here) or is_nan(there) or there - here < 1.0:
+			continue
+
+		found.append(Vector3(x, here, z))
+
+		if found.size() >= count:
+			break
+
+	return found
