@@ -83,6 +83,18 @@ def turned(points: np.ndarray, yaw_degrees: float) -> np.ndarray:
     return points @ turn.T
 
 
+def despike(points: np.ndarray, radius: int, limit: float) -> np.ndarray:
+    """Replaces a landmark that jumps more than limit (m) off the median of its 2 * radius + 1 neighbouring frames
+    with that median (a miss of up to radius frames): at sword speed a blurred wrist is sometimes put behind the
+    elbow for a few frames, which the Gaussian would only spread over its neighbours."""
+    padded = np.pad(points, ((radius, radius), (0, 0), (0, 0)), mode="edge")
+    windows = np.stack([padded[offset:offset + len(points)] for offset in range(2 * radius + 1)])
+    median = np.median(windows, axis=0)
+    jumps = np.linalg.norm(points - median, axis=-1, keepdims=True) > limit
+
+    return np.where(jumps, median, points)
+
+
 def smooth(points: np.ndarray, sigma_by_landmark: dict, default_sigma: float) -> np.ndarray:
     """Zero-phase Gaussian low-pass over time, per landmark (frames, landmarks, 3); edges reflect."""
     out = points.copy()

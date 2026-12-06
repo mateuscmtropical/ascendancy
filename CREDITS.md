@@ -87,3 +87,4 @@ Sword clips in `art/animations/melee.glb` whose body motion is captured from his
 | Clip | Video | Author | License | Source |
 |---|---|---|---|---|
 | `Slash_Diagonal` (source frames 598–650) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| `Slash_Horizontal` (source frames 955–999) | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |

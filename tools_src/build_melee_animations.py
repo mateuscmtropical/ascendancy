@@ -103,6 +103,9 @@ MOCAP_CLIPS = {
 GUARD_SOURCE_PREFIX = "KayKit_"
 # landmark smoothing (Gaussian sigma in frames of the source video): the sword arm keeps its whip, the rest settles
 MOCAP_SIGMA = 2.0
+# a landmark further than this (m) from the median of the frames around it is a miss of up to DESPIKE_RADIUS frames
+DESPIKE_RADIUS = 3
+DESPIKE_LIMIT = 0.15
 MOCAP_SIGMA_BY_LANDMARK = {index: 1.2 for index in (12, 14, 16, 18, 20, 22)}
 HINGE_SIGMA = 3.0
 # our bone: KayKit bone (the spine of three follows KayKit's two, the middle one rides with the lower). The hands
@@ -294,7 +297,8 @@ def mocap_points(spec: dict):
     first = landmarks["first_frame"]
     points = mocap_retarget.to_rig_space(landmarks["world"], spec["mirrored"])
     yaw = mocap_retarget.facing_yaw(points) + spec["yaw"]
-    points = mocap_retarget.smooth(mocap_retarget.turned(points, yaw), MOCAP_SIGMA_BY_LANDMARK, MOCAP_SIGMA)
+    points = mocap_retarget.despike(mocap_retarget.turned(points, yaw), DESPIKE_RADIUS, DESPIKE_LIMIT)
+    points = mocap_retarget.smooth(points, MOCAP_SIGMA_BY_LANDMARK, MOCAP_SIGMA)
     times = mocap_retarget.source_times(spec["source_keys"], spec["clip_keys"])
 
     return mocap_retarget.resample(points, times - first), times
