@@ -170,6 +170,8 @@ CONFIG = {
     "smooth_iterations": 3,
     # the tail floats behind and to the right of the rump: pushed in until it sinks into the body
     "move_islands": [{"box": ((-0.4, 0.2, 0.1), (0.0, 0.6, 0.8)), "by": (0.17, -0.12, 0.0), "least_vertices": 5000}],
+    # the tail hangs against the hind legs: its skin is kept apart from theirs
+    "part_chains": {"tail": ("tail", "tail_tip")},
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
         ("hips", "root", (0, 0.28, 0.40), (0, 0.12, 0.50)),
@@ -181,8 +183,8 @@ CONFIG = {
         ("tail_tip", "tail", (0, 0.42, 0.30), (0, 0.42, 0.55)),
     ],
     "legs": {
-        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.42), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.3},
-        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.15, 0.2, 0.36), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.3},
+        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.54), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.3},
+        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.15, 0.2, 0.46), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.3},
     },
     "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.1, attack), "Hit": (0.45, hit), "Death": (1.5, death)},
 }

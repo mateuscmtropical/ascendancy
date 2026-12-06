@@ -40,6 +40,8 @@ LOOPING = ("Idle", "Walk", "Run")
 FENCE_BAND = 0.08
 STANCE_BAND = 0.012  # a foot this close to its lowest point of the cycle is on the ground
 GAIT_TOLERANCE = 0.12
+BRIDGE_SHARE = 0.3  # a vertex belongs to a leg from this much of its weight on
+SHEET_MARGIN = 1.08  # room left around a clip that outgrows the usual review tile
 UNDER_TOP = {}  # leg ("front.L") -> metres along Y from where the foot rests to right under its hip or shoulder
 VIEW_AXES = {
     # name: (direction the camera looks from, horizontal axis on screen, vertical axis on screen)
@@ -684,6 +686,170 @@ def fence_legs(game, config: dict) -> None:
                 parent.add([vertex.index], taken, "ADD")
 
 
+def limbs_of(config: dict) -> dict:
+    """The legs plus the other bone chains that must not share skin with them (`part_chains`: {"tail": (bones)})."""
+    return {**legs_of(config), **config.get("part_chains", {})}
+
+
+def distance_to_segment(point: np.ndarray, start: np.ndarray, end: np.ndarray) -> float:
+    along = float(np.clip((point - start) @ (end - start) / ((end - start) @ (end - start)), 0.0, 1.0))
+
+    return float(np.linalg.norm(point - start - along * (end - start)))
+
+
+def part_legs(rig, game, config: dict) -> int:
+    """A raw pose with one foot resting against another lets heat weights leak from leg to leg, and the skin
+    between them stretches into a blade as soon as the feet part. Every vertex held by more than one leg goes
+    whole to the leg that already holds most of it (to that leg's nearest bone); returns how many were sorted out."""
+    groups = game.vertex_groups
+    legs = {leg: [(groups[bone].index, np.array(rig.data.bones[bone].head_local), np.array(rig.data.bones[bone].tail_local)) for bone in bones] for leg, bones in limbs_of(config).items()}
+    leg_of_group = {index: leg for leg, chain in legs.items() for index, _, _ in chain}
+    parted = 0
+
+    for vertex in game.data.vertices:
+        held = {leg_of_group[membership.group] for membership in vertex.groups if membership.group in leg_of_group and membership.weight > 0.0}
+
+        if len(held) < 2:
+            continue
+
+        point = np.array(vertex.co)
+        nearest = {leg: min(chain, key=lambda bone: distance_to_segment(point, bone[1], bone[2])) for leg, chain in legs.items() if leg in held}
+        shares = {leg: sum(membership.weight for membership in vertex.groups if leg_of_group.get(membership.group) == leg) for leg in held}
+        keeper = max(shares, key=shares.get)
+        moved = 0.0
+
+        for membership in vertex.groups:
+            if leg_of_group.get(membership.group, keeper) != keeper:
+                moved += membership.weight
+                membership.weight = 0.0
+
+        groups[nearest[keeper][0]].add([vertex.index], moved, "ADD")
+        parted += 1
+
+    return parted
+
+
+def limb_of_vertices(game, config: dict) -> dict:
+    """Vertex -> the limb that holds at least `BRIDGE_SHARE` of its weight (most of it, when two do), or None."""
+    groups = game.vertex_groups
+    limb_of_group = {groups[bone].index: limb for limb, bones in limbs_of(config).items() for bone in bones}
+    limbs = {}
+
+    for vertex in game.data.vertices:
+        shares = {}
+
+        for membership in vertex.groups:
+            limb = limb_of_group.get(membership.group)
+            shares[limb] = shares.get(limb, 0.0) + membership.weight
+
+        shares.pop(None, None)
+        limb = max(shares, key=shares.get) if shares else None
+        limbs[vertex.index] = limb if limb and shares[limb] >= BRIDGE_SHARE else None
+
+    return limbs
+
+
+def absorb_scraps(rig, game, config: dict) -> int:
+    """After the legs are parted, a toe that rests against another leg can end up given to that
+    leg: a scrap of skin that would be cut loose and fly off with the wrong foot. Every patch of one limb other
+    than that limb's largest goes to the limb it touches; returns how many vertices moved."""
+    groups = game.vertex_groups
+    limb_of = limb_of_vertices(game, config)
+    chains = {limb: [(groups[bone].index, np.array(rig.data.bones[bone].head_local), np.array(rig.data.bones[bone].tail_local)) for bone in bones] for limb, bones in limbs_of(config).items()}
+    limb_groups = {index for chain in chains.values() for index, _, _ in chain}
+    neighbours = {index: [] for index in limb_of}
+
+    for edge in game.data.edges:
+        first, second = edge.vertices
+        neighbours[first].append(second)
+        neighbours[second].append(first)
+
+    patch_of, patches = {}, []
+
+    for seed, limb in limb_of.items():
+        if limb is None or seed in patch_of:
+            continue
+
+        patch, queue = [seed], [seed]
+        patch_of[seed] = len(patches)
+
+        while queue:
+            for other in neighbours[queue.pop()]:
+                if other not in patch_of and limb_of[other] == limb:
+                    patch_of[other] = len(patches)
+                    patch.append(other)
+                    queue.append(other)
+
+        patches.append(patch)
+
+    largest = {}
+
+    for patch in patches:
+        largest[limb_of[patch[0]]] = max(largest.get(limb_of[patch[0]], 0), len(patch))
+
+    moved = 0
+
+    for patch in patches:
+        own = limb_of[patch[0]]
+        touched = [limb_of[other] for index in patch for other in neighbours[index] if limb_of[other] not in (None, own)]
+
+        if len(patch) == largest[own] or not touched:
+            continue
+
+        host = max(set(touched), key=touched.count)
+
+        for index in patch:
+            vertex = game.data.vertices[index]
+            point = np.array(vertex.co)
+            weight = sum(membership.weight for membership in vertex.groups if membership.group in limb_groups)
+
+            for membership in vertex.groups:
+                if membership.group in limb_groups:
+                    membership.weight = 0.0
+
+            nearest = min(chains[host], key=lambda bone: distance_to_segment(point, bone[1], bone[2]))
+            groups[nearest[0]].add([index], weight, "ADD")
+
+        moved += len(patch)
+
+    return moved
+
+
+def cut_bridges(game, config: dict) -> int:
+    """Where two legs touch in the raw pose the rebuilt skin is one piece across both. The faces that join one
+    leg to another are cut out and each leg is closed again (the patch takes the colour around it); returns
+    how many faces were cut."""
+    leg_of_vertex = limb_of_vertices(game, config)
+
+    mesh = bmesh.new()
+    mesh.from_mesh(game.data)
+    mesh.verts.ensure_lookup_table()
+    uv_layer = mesh.loops.layers.uv.active
+    bridges = [face for face in mesh.faces if len({leg_of_vertex[vertex.index] for vertex in face.verts} - {None}) > 1]
+
+    if not bridges:
+        mesh.free()
+
+        return 0
+
+    uv_of = {loop.vert: loop[uv_layer].uv.copy() for face in mesh.faces for loop in face.loops}
+    bmesh.ops.delete(mesh, geom=bridges, context="FACES")
+    rims = [edge for edge in mesh.edges if edge.is_boundary]
+    patches = bmesh.ops.holes_fill(mesh, edges=rims, sides=0)["faces"]
+    patches = bmesh.ops.triangulate(mesh, faces=patches)["faces"]
+
+    for face in patches:
+        face.smooth = True
+
+        for loop in face.loops:
+            loop[uv_layer].uv = uv_of[loop.vert]
+
+    mesh.to_mesh(game.data)
+    mesh.free()
+
+    return len(bridges)
+
+
 def stiffen(game, config: dict) -> None:
     """Hard things the creature holds (shield, blade) follow one bone only. `rigid`: [{"bone", "from", "to",
     "radius"}]: every vertex within `radius` of the segment; with "flat" (metres) only those that close to the
@@ -716,6 +882,9 @@ def skin(rig, game, config: dict) -> dict:
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=2)
     bpy.ops.object.mode_set(mode="OBJECT")
+    report["parted"] = part_legs(rig, game, config)
+    report["scraps"] = absorb_scraps(rig, game, config)
+    report["bridges_cut"] = cut_bridges(game, config)
     stiffen(game, config)
     bind_mesh.cleanup(game, 4, 0.01)
 
@@ -989,6 +1158,27 @@ def check_gaits(config: dict, rig, samples: dict) -> None:
     bpy.context.scene.frame_set(0)
 
 
+def clip_frame(rig, game, name: str, moments: list, centre: Vector, span: float) -> tuple:
+    """Centre and width of the review tiles of one clip: the usual ones, moved along the body and widened only
+    when the clip leaves them (a lunge that would be cut at the edge of the tile)."""
+    low, high = np.full(3, np.inf), np.full(3, -np.inf)
+
+    for moment in moments:
+        play(rig, name, moment)
+        positions = posed_positions(game)
+        low, high = np.minimum(low, positions.min(axis=0)), np.maximum(high, positions.max(axis=0))
+
+    reach = max(abs(float(low[1]) - centre.y), abs(float(high[1]) - centre.y), float(high[2]) - centre.z, centre.z - float(low[2]))
+
+    if reach <= span / 2:
+        return centre, span
+
+    middle = Vector((centre.x, float(low[1] + high[1]) / 2, centre.z))
+    needed = max(float(high[1] - low[1]), 2 * (float(high[2]) - centre.z), 2 * (centre.z - float(low[2]))) * SHEET_MARGIN
+
+    return middle, max(span, needed)
+
+
 def review_clips(config: dict, rig, game, samples: dict) -> None:
     """Per clip one sheet in `docs/review/creatures/<species>/<Clip>.jpg`: eight moments in a row seen from the
     side (50 cm ruler) and the same moments from three quarters. All clips from the side also go to
@@ -1006,11 +1196,13 @@ def review_clips(config: dict, rig, game, samples: dict) -> None:
 
     for name, frames in samples.items():
         tiles = []
+        moments = [round(float(moment)) for moment in np.linspace(0, len(frames) - 1, 8)]
+        clip_centre, clip_span = clip_frame(rig, game, name, moments, centre, span)
 
         for view in ("left", "quarter"):
-            for moment in np.linspace(0, len(frames) - 1, 8):
-                play(rig, name, round(float(moment)))
-                tiles.append(render_tile(camera, view, centre, span, 256, 0.5 if view != "quarter" else 0.0, []))
+            for moment in moments:
+                play(rig, name, moment)
+                tiles.append(render_tile(camera, view, clip_centre, clip_span, 256, 0.5 if view != "quarter" else 0.0, []))
 
         side_tiles += tiles[:8]
         join_sheet(tiles, folder / f"{name}.jpg", 8)
