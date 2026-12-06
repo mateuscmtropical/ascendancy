@@ -167,6 +167,8 @@ CONFIG = {
     "speeds": {"Walk": WALK_SPEED},
     "voxel_size": 0.011,
     "smooth_iterations": 3,
+    # the jelly body lets weights leak from arm to leg: the arms share no skin with the legs
+    "part_chains": {"arm.L": ("arm.L", "forearm.L"), "arm.R": ("arm.R", "forearm.R")},
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
         ("hips", "root", (0, 0, HIPS_HEIGHT), (0, 0, 0.46)),
