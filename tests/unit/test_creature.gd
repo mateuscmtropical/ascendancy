@@ -120,6 +120,27 @@ func test_a_slash_at_chest_height_lands_on_a_standing_goblin() -> void:
 	)
 
 
+func test_a_cut_arriving_in_stretches_hurts_once_at_the_seam() -> void:
+	var goblin: Creature = _spawn(Creature.Species.GOBLIN, Vector3(30.0, 0.0, 0.0))
+	var chest: Vector3 = goblin.global_position + Vector3.UP
+	var whole: Impact = Impact.new(chest + Vector3.LEFT * 3.0, Vector3.RIGHT, 0.8, 300.0, 6.0)
+	var first: Impact = Impact.new(whole.origin, Vector3.RIGHT, 0.8, 300.0, 3.0)
+	var second: Impact = Impact.new(chest, Vector3.RIGHT, 0.8, 300.0, 3.0)
+	var full: float = Creature.HEALTH_BY_SPECIES[Creature.Species.GOBLIN]
+
+	first.whole = whole
+	second.whole = whole
+	goblin.take_world_impact(first, _prey)
+	goblin.take_world_impact(second, _prey)
+
+	assert_almost_eq(
+		goblin.vitals.value(Vitals.Pool.HEALTH),
+		full - Vitals.damage_from_energy(300.0),
+		1.0,
+		"a lâmina passou uma vez"
+	)
+
+
 func test_a_spell_kill_counts_for_the_player_who_cast_it() -> void:
 	var player: PlayerController = PlayerController.new()
 	var spell: Node3D = Node3D.new()

@@ -137,6 +137,9 @@ var _circle_angle: float = 0.0
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
 var _last_striker: Node
+## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
+var _blow: Impact
+var _blow_damage: float = 0.0
 var _body: CreatureBody = CreatureBody.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
@@ -200,6 +203,11 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if author is Creature or damage <= 0.0 or vitals.is_dead():
 		return
 
+	damage = _beyond_same_blow(impact, damage)
+
+	if damage <= 0.0:
+		return
+
 	_last_striker = author
 	_body.show_hit()
 	global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
@@ -208,6 +216,18 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
 		_start_fleeing()
+
+
+## O corte chega em trechos (CleaveSpell), cada um com o golpe inteiro em Impact.whole: do mesmo
+## golpe o bicho leva só o dano do trecho mais forte, não a soma dos trechos que o alcançam.
+func _beyond_same_blow(impact: Impact, damage: float) -> float:
+	var blow: Impact = impact.whole if impact.whole != null else impact
+	var taken: float = _blow_damage if blow == _blow else 0.0
+
+	_blow = blow
+	_blow_damage = maxf(taken, damage)
+
+	return damage - taken
 
 
 ## Ponto do corpo (a cápsula de BODY_BY_SPECIES: deitada ao longo da frente nos de quatro patas, em
