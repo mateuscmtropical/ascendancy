@@ -28,15 +28,21 @@ func _init(
 	_obstacle = obstacle
 
 
-## Sobe na mula: o corpo vai para o lugar dela e daí em diante guia a mula (ver advance).
+## Sobe na mula: o corpo vai até ela varrendo o caminho com a colisão (a mula pode estar enterrada
+## num morro ou dentro de uma parede: teleportado para lá, o corpo atravessava o chão e caía do
+## mapa) e daí em diante guia a mula, que passa a ir onde o corpo for (ver advance).
 func start(new_mount: MulaSemCabeca) -> void:
+	var to_mount: Vector3 = new_mount.global_position - _body.global_position
+
 	mount = new_mount
 	mount.has_rider = true
 	is_flying = false
 	stance = PlayerController.Stance.AIRBORNE
 	_camera.lift = RideTuning.CAMERA_LIFT
-	_body.global_position = new_mount.global_position
+	_body.velocity = Vector3.ZERO
+	_body.move_and_collide(to_mount)
 	_heading = new_mount.global_rotation.y
+	_carry_mount()
 
 
 ## Desce pela esquerda da mula, que fica parada onde está.

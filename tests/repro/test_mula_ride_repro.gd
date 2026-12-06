@@ -1,6 +1,9 @@
 extends GutTest
-## Reprodução (temporária): monta a mula na praça de verdade, galopa e voa pelo mundo gerado e
-## apeia em muitos lugares, conferindo que o jogador fica no chão.
+## Reprodução da queda depois de apear (docs/queda_mula_status.md): monta a mula na praça de
+## verdade, galopa e voa pelo mundo gerado e apeia em muitos lugares, conferindo que o jogador fica
+## no chão. Lento (carrega a praça inteira): fica fora de tests/unit e roda à mão:
+## `-gdir=res://tests/repro -gselect=test_mula_ride_repro.gd`. Lobos da encosta às vezes matam o
+## jogador e ele renasce no começo (linha JUMP): isso é o PlayerCombat, não queda.
 
 const HUB_SCENE: String = "res://features/hub/hub.tscn"
 
@@ -13,6 +16,7 @@ var _yaw: Node3D
 var _report: PackedStringArray = []
 var _worst_under: float = 0.0
 var _worst_under_at: Vector3
+var _last_seen: Vector3
 
 
 func before_all() -> void:
@@ -44,6 +48,20 @@ func _release_all() -> void:
 
 ## Todo quadro de física: quão abaixo do chão do pedaço o corpo está.
 func _watch() -> void:
+	if _last_seen.distance_to(_player.global_position) > 20.0:
+		print(
+			"JUMP from ",
+			_last_seen,
+			" to ",
+			_player.global_position,
+			" riding=",
+			_player.is_riding(),
+			" t=",
+			Time.get_ticks_msec()
+		)
+
+	_last_seen = _player.global_position
+
 	var ground: float = _streamer.height_at(_player.global_position.x, _player.global_position.z)
 	var under: float
 
@@ -236,7 +254,15 @@ func test_summon_on_a_slope_then_ride_and_get_off() -> void:
 		_mount.toggle_ride(_player)
 		await wait_seconds(0.5)
 		_report.append(
-			"  riding body=%s on_floor=%s" % [_player.global_position, _player.is_on_floor()]
+			(
+				"  riding body=%s on_floor=%s rescue_ground=%s falling=%.2f"
+				% [
+					_player.global_position,
+					_player.is_on_floor(),
+					_player.get_node("FallRescue").get("_last_ground"),
+					_player.get_node("FallRescue").get("_falling_seconds")
+				]
+			)
 		)
 
 		if not await _dismount_and_check("slope_still"):
@@ -263,6 +289,84 @@ func _steep_spots(count: int) -> Array[Vector3]:
 		found.append(Vector3(x, here, z))
 
 		if found.size() >= count:
+			break
+
+	return found
+
+
+## Apear com o lado da descida (esquerda da mula) encostado numa parede da vila ou num tronco, e
+## montar e apear muitas vezes seguidas.
+func test_get_off_against_walls_and_trunks_again_and_again() -> void:
+	var fails: int = 0
+	var spots: Array[Vector3] = _walls_in_town()
+
+	if _player.is_riding():
+		_mount.toggle_ride(_player)
+		await wait_seconds(0.5)
+
+	spots.append_array(_trunks_near(Vector3(-290.0, 0.0, -430.0)))
+	print("wall spots: ", spots)
+
+	for spot in spots:
+		var heading: float = spot.y
+		var side: Vector3 = Basis(Vector3.UP, heading).x
+		var wall: Vector3 = Vector3(spot.x, 0.0, spot.z)
+		var stand: Vector3 = wall - side * 1.0
+
+		stand.y = _ground_or_ray(stand)
+		_player.velocity = Vector3.ZERO
+		_player.global_position = stand + Vector3.UP * 0.2
+		await wait_seconds(0.4)
+		_mula.global_position = _player.global_position
+		_mula.global_rotation.y = heading
+
+		for repeat in 4:
+			_mount.toggle_ride(_player)
+			await wait_seconds(0.15)
+
+			if not await _dismount_and_check("wall%s" % [repeat]):
+				fails += 1
+
+	assert_eq(fails, 0)
+
+
+func _ground_or_ray(point: Vector3) -> float:
+	var height: float = _streamer.height_at(point.x, point.z)
+
+	return height if not is_nan(height) else _ground_below(Vector3(point.x, 30.0, point.z))
+
+
+## Paredes achadas por raios deitados saindo do lugar de nascer (x, rumo, z).
+func _walls_in_town() -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var origin: Vector3 = Vector3(-38.4, 1.0, -13.0)
+
+	for index in 8:
+		var heading: float = index * TAU / 8.0
+		var side: Vector3 = Basis(Vector3.UP, heading).x
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			origin, origin + side * 60.0, Destruction.WORLD_LAYER
+		)
+		var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
+
+		if not hit.is_empty():
+			found.append(Vector3(hit.position.x, heading, hit.position.z))
+
+	return found
+
+
+## Troncos perto de point, com a mula de lado para eles (x, rumo, z).
+func _trunks_near(point: Vector3) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+
+	for circle in _streamer.obstacles_near(point.x, point.z, 60.0):
+		var heading: float = found.size() * 1.3
+		var side: Vector3 = Basis(Vector3.UP, heading).x
+		var edge: Vector3 = Vector3(circle.x, 0.0, circle.y) - side * circle.z
+
+		found.append(Vector3(edge.x, heading, edge.z))
+
+		if found.size() >= 4:
 			break
 
 	return found
