@@ -1,8 +1,8 @@
 # Mocap de esgrima → clipes da espada (trabalho em andamento)
 
 Objetivo: trocar os cortes de espada e broquel (KayKit, `tools_src/build_melee_animations.py`) por movimento
-capturado de vídeo real de esgrima histórica (CC BY). Primeiro só o **corte 1** (`melee/Slash_Diagonal`), já capturado;
-o dono aprova antes do resto (corte 2, de cima, mergulho, escudo, andar com escudo, guarda).
+capturado de vídeo real de esgrima histórica (CC BY). Os três cortes do combo já são capturados (`Slash_Diagonal`,
+`Slash_Horizontal`, `Chop`); falta o dono aprovar no jogo. Ainda do KayKit: mergulho, escudo, guarda parada.
 
 ## Método escolhido: MediaPipe Pose Landmarker (heavy)
 - Código Apache-2.0; modelo BlazePose GHUM 3D com model card "LICENSED UNDER Apache License, Version 2.0".
@@ -37,6 +37,8 @@ seção "Motion capture".
    ```
    Sai `<id>.npz` e `<id>_eventos.jpg`: os golpes rápidos de cada mão (pico de velocidade do pulso, varredura lateral +/-).
    Na nuvem (4 núcleos) os quatro vídeos levaram ~4 min.
+   Para conferir um trecho, recortar os quadros em volta do quadril e desenhar pernas e braços por cima: o MediaPipe
+   pinta esquerda/direita certo quase sempre; o que parece "troca de pernas" num perfil costuma ser um passo de verdade.
 3. Conferir um trecho e exportar o JSON que o Blender lê:
    `MOCAP_DIR=... python tools_src/mocap/analyze_window.py <id> <quadro_ini> <quadro_fim>`
    Imprime o comprimento dos membros (desvio pequeno = profundidade boa), a torção ombro/quadril e se esquerda e
@@ -63,39 +65,49 @@ seção "Motion capture".
 - Entrada e saída: o clipe sai da guarda do jogo (`Sword_Idle`, quadro 0) e volta para ela (`blend_in`/`blend_out`,
   suavizado), então encadeia e repousa sem salto.
 
-## Estado (6/12, noite)
-- **Feito: corte 1** (`melee/Slash_Diagonal`): mandritto de Marozzo, parte 5 (qHQCWcjeo54, quadros 598–650,
+## Estado (6/12, madrugada)
+- Limpeza dos pontos antes da suavização: `despike` (mediana de 7 quadros, `DESPIKE_RADIUS`/`DESPIKE_LIMIT`). Na
+  velocidade do corte o pulso borrado ia para trás do cotovelo por 3 quadros (riverso, quadros 982–984): a lâmina
+  virava para trás no meio do golpe.
+- **Corte 1** (`melee/Slash_Diagonal`): mandritto de Marozzo, parte 5 (qHQCWcjeo54, quadros 598–650,
   `art/animations/mocap/qHQCWcjeo54_586_676.json`). Guarda alta com a lâmina atravessada atrás da cabeça, a lâmina cai
   à frente, o pé direito passa para trás ~1,2 m e o quadril desce 10 cm na *coda lunga e stretta* (braço da espada
-  atirado para trás em linha com a lâmina, broquel à frente), segura e volta à guarda. 38 quadros a 30 qps (1,27 s):
-  guarda→preparação 0–8, lâmina estendida no alvo no quadro 12 (0,40 s = `STRIKE_SECONDS_BY_MOVE`), continuação
-  até 20, segura até 28, volta até 38. `CHAIN` 0,67 s (chegou na continuação), `LENGTH` 1,27 s.
-  Prova: `docs/review/sword_mocap/slash1_video_vs_rig.jpg`. Teste: `tests/unit/test_sword_mocap.gd` (falha 3/6 no
-  clipe antigo: duração, quadril que não desce, lâmina que não passa).
-- Avaliação honesta contra as referências (Dark Souls 3 / Elden Ring / Sakurai):
-  - Tem: passo de verdade com quadril baixo, continuação longa e uma pose final distinta segurada, broquel perto e à
-    frente, preparação grande com a lâmina atrás da cabeça.
-  - Falta/duvidoso: (1) o vídeo é de perfil, então o lado a lado do corte cai no eixo de profundidade (o fraco): de
-    trás o corte lê como descendente do lado direito, de cima para baixo e para trás, não um diagonal que cruza da
-    direita para a esquerda. (2) A torção do tronco na preparação é pequena (o esgrimista quase não torce na guarda
-    alta); falta o braço do broquel contrabalançando. (3) O passo é para TRÁS (é a esgrima real de Marozzo); jogos
-    costumam avançar no golpe. (4) Na continuação o tronco inclina um pouco para trás. (5) Sem prova no jogo com a
-    câmera real (a nuvem não tem placa de vídeo): falta um print/vídeo `fight_reel.gd --reel=sword` no PC, e conferir
-    o encadeamento corte 1 → corte 2 (KayKit) aos 0,67 s com a base larga.
-- Corte 2 e golpe de cima: NÃO assados (o corte 1 precisa da aprovação do dono antes). Candidatos achados:
-  - Riverso (esquerda→direita, alterna o lado e o passo do corte 1): parte 1 (O0qB9dA0z6o) quadros ~955–995 (e a
-    repetição em ~405–440): lâmina sobre o ombro esquerdo, corta à frente e para a direita com estocada do pé
-    direito. Problemas: vídeo 640×360 e pessoa pequena, punho escondido atrás do corpo em 962–970 (visibilidade
-    0,34–0,44) e troca de pernas no quadro 964 (tornozelos +0,11 → +0,73 com os pés juntos). Precisa de detecção de
-    troca E/D (continuidade das pernas) antes.
-  - Mandritto avançando (golpe pesado, de cima): parte 5, quadros ~509–545 ou ~855–905, três quartos de frente: o pé
-    direito passa À FRENTE em estocada e a lâmina desce até baixo à frente. Punho sempre do lado direito (−0,3 a −0,5 m).
-  - Neste vídeo todos os cortes são mandritti (punho nunca cruza para a esquerda).
+  atirado para trás em linha com a lâmina, broquel à frente), segura e volta à guarda. 38 quadros a 30 qps (1,27 s);
+  acerto 0,40 s, encadeia 0,67 s. Prova: `docs/review/sword_mocap/slash1_video_vs_rig.jpg`.
+- **Corte 2** (`melee/Slash_Horizontal`): riverso de Marozzo, parte 1 (O0qB9dA0z6o, quadros 955–999,
+  `O0qB9dA0z6o_945_999.json`). O pé direito passa para trás enquanto a mão da espada dobra até o ombro esquerdo (lâmina
+  pendurada atrás), sobe alto e o corte atravessa da esquerda para a direita com o pé direito avançando ~0,9 m em
+  estocada e o quadril descendo 10 cm; termina com o braço estendido em linha com a lâmina. Acerto 0,47 s, encadeia
+  0,67 s, 1,27 s. Prova: `slash2_video_vs_rig.jpg`. O pé de trás fica plantado até o acerto; depois gira no
+  calcanhar (sobe ~6 cm) e anda de volta na volta à guarda.
+- **Corte 3** (`melee/Chop`): mandritto de cima avançando, parte 5 (quadros 519–552, `qHQCWcjeo54_510_556.json`).
+  O pé direito sai para o lado (pisa em 0,13 s), a lâmina fica em pé sobre a cabeça atrás do broquel (0,30–0,47 s),
+  cai pelo alvo (acerto 0,53 s) até embaixo na frente (ponta a ~0,45 m do chão) e segura numa base larga. Encadeia
+  0,73 s, 1,27 s. Prova: `slash3_video_vs_rig.jpg` (o recorte do vídeo nessa folha sai descentrado: o tamanho 1080p
+  com a pessoa na borda; o boneco está certo).
+- Testes: `tests/unit/test_sword_mocap.gd` mede os três (tempos do `UnarmedFighter`, lâmina à frente no acerto, passo,
+  quadril, pé no chão, pé plantado, volta à guarda, mão fechada; o riverso atravessa da esquerda para a direita; o de
+  cima sobe acima de 1,7 m e desce abaixo de 0,7 m). Os clipes antigos do KayKit falham: riverso sem passo, sem
+  quadril e com o pé de trás escorregando; o de cima sem passo, lâmina fora do alvo e sem descer.
+- Avaliação honesta:
+  - Melhor que o KayKit em tudo o que se mede: passo de verdade, quadril baixo, continuação longa, pose final segurada,
+    lâmina que passa pelo alvo. O riverso avança no golpe (o que faltava no corte 1).
+  - Fraco: (1) os três vídeos são de perfil ou três quartos, então o lado a lado cai na profundidade (o eixo pior):
+    o riverso atravessa ~1 m da esquerda para a direita, mas mais para baixo e para a frente que deitado; não é um
+    corte horizontal de jogo. (2) No golpe de cima o resolvedor de pés planta o pé direito e quem "anda" é o esquerdo
+    para trás (0,5 m): no vídeo o corpo avança; no jogo o corpo fica no lugar e a base abre para trás. O quadril desce
+    só 4 cm. (3) O braço do broquel é ruidoso quando fica atrás do corpo (riverso 0,28 s: o broquel abre para o lado).
+    (4) No corte 1 o passo é para trás e a torção do tronco é pequena. (5) Nada foi visto no jogo com a câmera real nem
+    encadeado em sequência (a nuvem não tem placa de vídeo): falta `fight_reel.gd --reel=sword` no PC.
+  - Os três cortes têm a mesma duração (1,27 s) e encadeiam em 0,67–0,73 s: o combo inteiro fica mais lento que o do
+    KayKit (0,4 s no corte 2). Pode pedir tempos mais curtos (comprimir a volta à guarda) depois de jogar.
 - Bloqueios da nuvem: download.blender.org e itch.io barrados pelo proxy (Blender veio do PyPI, `bpy==5.2.3`; KayKit
-  reaproveitado do glb). YouTube barrado (vídeos do ramo `fontes/noite`).
+  reaproveitado do glb). YouTube barrado (vídeos do ramo `fontes/noite`). MediaPipe numa máquina sem tela precisa de
+  `apt-get install libegl1 libgles2`.
 
 ## Próximos passos
-1. Dono: olhar a folha de prova e o corte no jogo; aprovar ou dizer o que muda (ex.: passo para a frente, mais torção).
-2. Se aprovado: riverso (corte 2) com detecção de troca de pernas; golpe de cima (corte 3) do mandritto avançando.
+1. Dono: jogar o combo (três cortes encadeados) e olhar as três folhas; dizer o que muda (ritmo, passo, torção).
+2. Golpe de cima: deixar o corpo avançar sobre o pé da frente (o resolvedor teria de plantar o pé de trás quando o
+   vídeo mostra avanço; ex.: opção `planted_foot` por clipe em `MOCAP_CLIPS`).
 3. Guarda parada (`Sword_Idle`) ainda é a do KayKit; trocar por uma guarda de esgrima capturada muda o começo de todos.
-4. Medir os tempos de cada corte novo pela lâmina estendida no alvo (como no corte 1) e rodar os testes.
+4. Mergulho (`Jump_Chop`) e escudo (`Blocking`) seguem do KayKit.
