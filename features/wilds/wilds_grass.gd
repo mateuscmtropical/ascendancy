@@ -47,6 +47,7 @@ var fields: WildsFlowerFields
 
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _tile_is_near: Dictionary[Vector2i, bool] = {}
+var _cut_masks: WildsTileCutMasks = WildsTileCutMasks.new()
 var _material: ShaderMaterial = _make_material()
 ## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
@@ -231,8 +232,7 @@ func _show_cuts() -> void:
 	for material: ShaderMaterial in [_material] + _ground_materials.values():
 		WildsGrassCuts.apply_to_material(material, lines, axes, half_widths, count)
 
-	for coords in _tiles:
-		WildsGrassCuts.apply_to_tile(_tiles[coords], coords, _cut_lines, _cut_half_widths, count)
+	_cut_masks.show_all(_tiles, _cut_lines, _cut_half_widths, count, TILE_SIZE)
 
 	WildsFarGrass.show_cuts(get_tree(), lines, axes, half_widths, count)
 
@@ -268,6 +268,7 @@ func _drop_far_tiles(center: Vector2) -> void:
 			_tiles[coords].queue_free()
 			_tiles.erase(coords)
 			_tile_is_near.erase(coords)
+			_cut_masks.forget(coords)
 
 
 ## Monta os ladrilhos que faltam (ou que trocaram de denso para ralo), o mais perto primeiro.
@@ -352,7 +353,7 @@ func _put_tile(coords: Vector2i, is_near: bool, tile: MultiMeshInstance3D) -> vo
 
 	_tiles[coords] = tile
 	_tile_is_near[coords] = is_near
-	WildsGrassCuts.apply_to_tile(tile, coords, _cut_lines, _cut_half_widths, _cut_lines.size())
+	_cut_masks.show_new(coords, tile, _cut_lines, _cut_half_widths, _cut_lines.size(), TILE_SIZE)
 	add_child(tile)
 
 

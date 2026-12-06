@@ -41,6 +41,8 @@ static var _cut_count: int = 0
 
 var _material: ShaderMaterial = _own_material()
 var _area: Rect2
+## Nenhum queimado toca o pedaço e o material já sabe (cut_count zero): nada a reenviar.
+var _is_clear_of_cuts: bool = false
 
 
 func _ready() -> void:
@@ -57,13 +59,17 @@ static func show_cuts(
 	half_widths: PackedFloat32Array,
 	count: int
 ) -> void:
+	var masks: Dictionary[Vector2i, Vector2i] = WildsGrassCuts.masks_by_tile(
+		lines, half_widths, count, WildsChunk.SIZE, true
+	)
+
 	_cut_lines = lines
 	_cut_axes = axes
 	_cut_half_widths = half_widths
 	_cut_count = count
 
 	for grass: WildsFarGrass in tree.get_nodes_in_group(GROUP):
-		grass._apply_cuts()
+		grass._show_mask(masks.get(grass._chunk_coords(), Vector2i.ZERO))
 
 
 static func build(chunk: WildsChunk) -> WildsFarGrass:
@@ -214,7 +220,17 @@ func _apply_cuts() -> void:
 		_area, _cut_lines, _cut_half_widths, _cut_count, true
 	)
 
-	if mask == Vector2i.ZERO:
+	_show_mask(mask)
+
+
+## Só os queimados de mask chegam ao material; sem nenhum (e já sabido) nada é reenviado.
+func _show_mask(mask: Vector2i) -> void:
+	if mask == Vector2i.ZERO and _is_clear_of_cuts:
+		return
+
+	_is_clear_of_cuts = mask == Vector2i.ZERO
+
+	if _is_clear_of_cuts:
 		_material.set_shader_parameter(&"cut_count", 0)
 		_material.set_shader_parameter(&"cut_mask", Vector2i.ZERO)
 
@@ -222,6 +238,10 @@ func _apply_cuts() -> void:
 
 	WildsGrassCuts.apply_to_material(_material, _cut_lines, _cut_axes, _cut_half_widths, _cut_count)
 	_material.set_shader_parameter(&"cut_mask", mask)
+
+
+func _chunk_coords() -> Vector2i:
+	return Vector2i((_area.position / WildsChunk.SIZE).round())
 
 
 func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:

@@ -66,6 +66,46 @@ static func mask_for_area(
 	return Vector2i(low, high)
 
 
+## Máscara de cada ladrilho de tile_size metros que algum corte alcança (ladrilho que não aparece
+## fica com zero): olha só os ladrilhos embaixo de cada corte, não todos contra todos os cortes.
+## Com is_burns_only, só entra queimado (como em mask_for_area).
+static func masks_by_tile(
+	lines: PackedVector4Array,
+	half_widths: PackedFloat32Array,
+	count: int,
+	tile_size: float,
+	is_burns_only: bool = false
+) -> Dictionary[Vector2i, Vector2i]:
+	var masks: Dictionary[Vector2i, Vector2i] = {}
+	var total: int = mini(count, mini(lines.size(), half_widths.size()))
+
+	for index in total:
+		if is_burns_only and half_widths[index] > 0.0:
+			continue
+
+		_mark_tiles_reached(masks, index, lines[index], half_widths[index], tile_size)
+
+	return masks
+
+
+## Põe cut_mask (de masks_by_tile ou mask_for_area) no ladrilho e nas flores dele.
+static func show_tile_mask(tile: MultiMeshInstance3D, mask: Vector2i) -> void:
+	var flowers: MultiMeshInstance3D = tile.get_node_or_null(NodePath(WildsGrass.FLOWERS_NODE))
+
+	tile.set_instance_shader_parameter(&"cut_mask", mask)
+
+	if flowers != null:
+		flowers.set_instance_shader_parameter(&"cut_mask", mask)
+
+
+## Retângulo fora do qual o corte não mexe em nada (cut_share zero).
+static func cut_bounds(cut: Vector4, half_width: float) -> Rect2:
+	var start: Vector2 = Vector2(cut.x, cut.y)
+	var end: Vector2 = Vector2(cut.z, cut.w)
+
+	return Rect2(start, Vector2.ZERO).expand(end).grow(_bounds_margin(half_width))
+
+
 ## Teste conservador (SAT nos eixos do retângulo e do segmento): nunca devolve falso se algum ponto
 ## dentro de area puder ter cut_share > 0 no shader.
 static func cut_reaches_area(area: Rect2, cut: Vector4, half_width: float) -> bool:
@@ -76,7 +116,7 @@ static func cut_reaches_area(area: Rect2, cut: Vector4, half_width: float) -> bo
 	var reach_width: float = width_radius * BURN_WAVE_MAX if is_burn else width_radius
 	var end_margin: float = reach_width if is_burn else CUT_EDGE
 	var side_margin: float = reach_width + CUT_EDGE
-	var bounds: Rect2 = Rect2(start, Vector2.ZERO).expand(end).grow(maxf(side_margin, end_margin))
+	var bounds: Rect2 = cut_bounds(cut, half_width)
 	var line: Vector2
 	var length: float
 	var heading: Vector2
@@ -174,20 +214,43 @@ static func apply_to_material(
 	material.set_shader_parameter(&"cut_count", count)
 
 
-static func apply_to_tile(
-	tile: MultiMeshInstance3D,
-	coords: Vector2i,
-	lines: PackedVector4Array,
-	half_widths: PackedFloat32Array,
-	count: int
+## Folga do retângulo do corte: a beira em ondas do queimado ou a borda macia da lâmina.
+static func _bounds_margin(half_width: float) -> float:
+	var is_burn: bool = half_width <= 0.0
+	var width_radius: float = absf(half_width)
+	var reach_width: float = width_radius * BURN_WAVE_MAX if is_burn else width_radius
+	var end_margin: float = reach_width if is_burn else CUT_EDGE
+
+	return maxf(reach_width + CUT_EDGE, end_margin)
+
+
+## Liga o bit do corte index nos ladrilhos que ele alcança, só dentro do retângulo dele.
+static func _mark_tiles_reached(
+	masks: Dictionary[Vector2i, Vector2i],
+	index: int,
+	cut: Vector4,
+	half_width: float,
+	tile_size: float
 ) -> void:
-	var area: Rect2 = Rect2(
-		Vector2(coords) * WildsGrass.TILE_SIZE, Vector2.ONE * WildsGrass.TILE_SIZE
-	)
-	var mask: Vector2i = mask_for_area(area, lines, half_widths, count)
-	var flowers: MultiMeshInstance3D = tile.get_node_or_null(NodePath(WildsGrass.FLOWERS_NODE))
+	var bounds: Rect2 = cut_bounds(cut, half_width)
+	var first: Vector2i = Vector2i((bounds.position / tile_size).floor())
+	var last: Vector2i = Vector2i((bounds.end / tile_size).floor())
+	var span: Vector2i = last - first + Vector2i.ONE
+	var bit: Vector2i = _bit_of(index)
 
-	tile.set_instance_shader_parameter(&"cut_mask", mask)
+	for tile_index in span.x * span.y:
+		@warning_ignore("integer_division")
+		var coords: Vector2i = first + Vector2i(tile_index % span.x, tile_index / span.x)
+		var area: Rect2 = Rect2(Vector2(coords) * tile_size, Vector2.ONE * tile_size)
+		var mask: Vector2i = masks.get(coords, Vector2i.ZERO)
 
-	if flowers != null:
-		flowers.set_instance_shader_parameter(&"cut_mask", mask)
+		if cut_reaches_area(area, cut, half_width):
+			masks[coords] = Vector2i(mask.x | bit.x, mask.y | bit.y)
+
+
+## O bit do corte index na máscara de duas metades de 16 bits.
+static func _bit_of(index: int) -> Vector2i:
+	if index < MASK_HALF_BITS:
+		return Vector2i(1 << index, 0)
+
+	return Vector2i(0, 1 << (index - MASK_HALF_BITS))
