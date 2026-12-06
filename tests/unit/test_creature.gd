@@ -90,16 +90,19 @@ func test_the_archer_shoots_from_afar() -> void:
 	assert_gt(archer.global_position.distance_to(_prey.global_position), Creature.ARCHER_KEEP)
 
 
-func test_a_creature_killed_by_the_player_gives_xp() -> void:
+func test_a_creature_killed_by_the_player_gives_xp_and_its_loot() -> void:
 	var player: PlayerController = PlayerController.new()
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(40.0, 0.0, 0.0))
+	var inventory: Inventory = Inventory.new()
 
+	add_child_autofree(inventory)
 	add_to_group(PlayerCombat.XP_GROUP)
 	slime.take_world_impact(_blow_at(slime, 100.0), player)
 	remove_from_group(PlayerCombat.XP_GROUP)
 	player.free()
 
 	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
+	assert_eq(inventory.count_of(&"slime_jelly"), 1, "a geleia vai para o inventário")
 
 
 func test_a_slash_at_chest_height_lands_on_a_standing_goblin() -> void:

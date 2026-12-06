@@ -1,0 +1,225 @@
+class_name InventoryScreen
+extends CanvasLayer
+## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
+## "Inventário / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
+## o painel do item escolhido à direita. A tecla do inventário abre e fecha; Esc fecha.
+
+const TOGGLE_ACTION: StringName = &"inventory"
+const CLOSE_ACTION: StringName = &"toggle_menu"
+const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
+const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
+const RAIL_TOP: float = 150.0
+const RAIL_STEP: float = 116.0
+const TAB_SIZE: float = 76.0
+const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
+const GRID_COLUMNS: int = 5
+const GRID_GAP: float = 26.0
+const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
+
+@export var inventory: Inventory
+
+var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS
+var chosen_item: StringName = &""
+
+var _root: Control = Control.new()
+var _grid: GridContainer = GridContainer.new()
+var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
+var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
+var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
+var _cards: Dictionary[StringName, ItemCard] = {}
+var _icons: ItemIcons = ItemIcons.new()
+var _detail: InventoryDetail = InventoryDetail.new()
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+
+
+func _ready() -> void:
+	layer = 20
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_icons)
+	add_child(_root)
+	_build_backdrop()
+	_build_rail()
+	_build_top()
+	_grid.columns = GRID_COLUMNS
+	_grid.position = GRID_ORIGIN
+	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
+	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
+	_root.add_child(_grid)
+	_root.add_child(_detail)
+	inventory.changed.connect(_on_inventory_changed)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+
+	if event.is_action_pressed(TOGGLE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(not visible)
+
+
+## Esc fecha antes do menu de opções ver a tecla.
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(CLOSE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(false)
+
+
+func set_open(should_open: bool) -> void:
+	if should_open == visible:
+		return
+
+	visible = should_open
+	get_tree().paused = should_open
+
+	if not should_open:
+		Input.mouse_mode = _mouse_mode_before
+
+		return
+
+	_mouse_mode_before = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_tab(tab)
+
+
+func show_tab(shown_tab: ItemCatalog.Tab) -> void:
+	var items: Array[StringName] = inventory.items_in(shown_tab)
+
+	tab = shown_tab
+	_title.text = "Inventário / %s" % ItemCatalog.TAB_NAMES[shown_tab]
+	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
+
+	for rail_tab in _tab_buttons:
+		_tab_buttons[rail_tab].button_pressed = rail_tab == shown_tab
+
+	_fill_grid(items)
+	choose(items[0] if not items.is_empty() else &"")
+
+
+func choose(item: StringName) -> void:
+	chosen_item = item
+	_detail.show_item(item, inventory.count_of(item), _icons.icon_for(item) if item else null)
+
+	for card_item in _cards:
+		_cards[card_item].set_chosen(card_item == item)
+
+
+## O nome que o painel da direita mostra.
+func shown_name() -> String:
+	return _detail.shown_name()
+
+
+func _fill_grid(items: Array[StringName]) -> void:
+	for card in _grid.get_children():
+		card.queue_free()
+
+	_cards.clear()
+
+	for item in items:
+		var card: ItemCard = ItemCard.new(item, inventory.count_of(item), _icons.icon_for(item))
+
+		card.pressed.connect(choose.bind(item))
+		_grid.add_child(card)
+		_cards[item] = card
+
+
+func _build_backdrop() -> void:
+	var backdrop: ColorRect = ColorRect.new()
+	var blur: ShaderMaterial = ShaderMaterial.new()
+
+	blur.shader = BACKDROP_SHADER
+	backdrop.material = blur
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	move_child(backdrop, 0)
+
+
+func _build_rail() -> void:
+	var rail: Panel = Panel.new()
+	var rail_style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, 0)
+
+	rail_style.border_color = Color(InventoryStyle.BEIGE, 0.35)
+	rail_style.border_width_right = 2
+	rail_style.border_width_left = 2
+	rail.add_theme_stylebox_override(&"panel", rail_style)
+	rail.position = RAIL_RECT.position
+	rail.size = RAIL_RECT.size
+	_root.add_child(rail)
+
+	for rail_tab in ItemCatalog.TAB_NAMES:
+		_add_tab_button(rail_tab)
+
+
+func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
+	var button: Button = Button.new()
+	var symbol: TextureRect = TextureRect.new()
+	var first_item: StringName = ItemCatalog.ITEMS.keys().filter(_is_in_tab.bind(rail_tab))[0]
+	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
+	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(TAB_SIZE * 0.5))
+
+	pill.corner_radius_top_left = 0
+	pill.corner_radius_bottom_left = 0
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(Color(1, 1, 1, 0.08), 38))
+	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(Color(1, 1, 1, 0.18), 38))
+	button.add_theme_stylebox_override(&"pressed", pill)
+	button.add_theme_stylebox_override(&"hover_pressed", pill)
+	button.position = Vector2(RAIL_RECT.position.x + 12.0, top)
+	button.size = Vector2(TAB_SIZE, TAB_SIZE)
+	button.pressed.connect(show_tab.bind(rail_tab))
+	symbol.texture = _icons.icon_for(first_item)
+	symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(symbol)
+	_root.add_child(button)
+	_tab_buttons[rail_tab] = button
+
+
+func _build_top() -> void:
+	var close: Button = Button.new()
+	var ring: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 34)
+
+	ring.border_color = Color(InventoryStyle.CREAM_TEXT, 0.6)
+	ring.set_border_width_all(4)
+	_title.position = Vector2(186.0, 40.0)
+	_root.add_child(_title)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_count.position = Vector2(1360.0, 42.0)
+	_count.size = Vector2(420.0, 40.0)
+	_root.add_child(_count)
+	close.text = "X"
+	close.focus_mode = Control.FOCUS_NONE
+	close.add_theme_font_override(&"font", InventoryStyle.font(900))
+	close.add_theme_font_size_override(&"font_size", 30)
+	close.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
+	close.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
+	close.add_theme_stylebox_override(&"normal", ring)
+	close.add_theme_stylebox_override(&"hover", ring)
+	close.add_theme_stylebox_override(&"pressed", ring)
+	close.position = Vector2(1800.0, 30.0)
+	close.size = Vector2(64.0, 64.0)
+	close.pressed.connect(set_open.bind(false))
+	_root.add_child(close)
+
+
+func _fit() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var scale: float = screen.y / REFERENCE_SIZE.y
+
+	_root.scale = Vector2(scale, scale)
+	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
+
+
+func _on_inventory_changed() -> void:
+	if visible:
+		show_tab(tab)
+
+
+func _is_in_tab(item: StringName, rail_tab: ItemCatalog.Tab) -> bool:
+	return ItemCatalog.ITEMS[item]["tab"] == rail_tab
