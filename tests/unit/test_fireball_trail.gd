@@ -139,6 +139,7 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	assert_almost_eq(
 		core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "still a full ball of power"
 	)
+	assert_false(fire.visible, "the flipbook is over: its quad stops drawing")
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.

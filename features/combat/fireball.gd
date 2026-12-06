@@ -402,6 +402,9 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 		. set_trans(Tween.TRANS_SINE)
 		. set_ease(Tween.EASE_OUT)
 	)
+	# No fim do flipbook o fogo já sumiu: o quad deixa de ser desenhado em vez de ficar transparente
+	# na tela até a bola sair.
+	tween.tween_callback(_fire.hide).set_delay(BURST_SECONDS)
 	# A fumaça só quando a bola de poder começa a sumir: antes ela a cobria de marrom.
 	tween.tween_callback(_smoke.restart).set_delay(CORE_OPEN_SECONDS + CORE_HOLD_SECONDS)
 	tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
