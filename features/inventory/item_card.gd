@@ -1,7 +1,8 @@
 class_name ItemCard
 extends Button
 ## Um cartão da grade: degradê da raridade com o canto de baixo à direita arredondado, o ícone, as
-## estrelas e o rodapé creme com a quantidade. Escolhido: contorno branco.
+## estrelas e o rodapé creme com a quantidade. Mouse em cima: contorno branco fino; escolhido:
+## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade).
 
 const CARD_SIZE: Vector2 = Vector2(150.0, 184.0)
 const FOOTER_HEIGHT: float = 34.0
@@ -10,6 +11,7 @@ const ART_CORNER: int = 34
 var item: StringName
 
 var _outline: Panel = Panel.new()
+var _hover_outline: Panel = Panel.new()
 
 
 func _init(card_item: StringName, count: int, icon_texture: Texture2D) -> void:
@@ -21,10 +23,12 @@ func _init(card_item: StringName, count: int, icon_texture: Texture2D) -> void:
 	var footer: Label = InventoryStyle.label(str(count), 22, InventoryStyle.CREAM_TEXT, 800)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
+	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 
 	item = card_item
 	custom_minimum_size = CARD_SIZE
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
+	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	add_theme_stylebox_override(&"normal", InventoryStyle.box(InventoryStyle.CREAM, 8))
 	add_theme_stylebox_override(
 		&"hover", InventoryStyle.box(InventoryStyle.CREAM.lightened(0.3), 8)
@@ -76,6 +80,26 @@ func _init(card_item: StringName, count: int, icon_texture: Texture2D) -> void:
 	_outline.visible = false
 	add_child(_outline)
 
+	hover_style.draw_center = false
+	hover_style.set_border_width_all(2)
+	hover_style.border_color = Color(1.0, 1.0, 1.0, 0.7)
+	hover_style.set_expand_margin_all(2.0)
+	_hover_outline.add_theme_stylebox_override(&"panel", hover_style)
+	_hover_outline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hover_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover_outline.visible = false
+	add_child(_hover_outline)
+	mouse_entered.connect(_set_hovered.bind(true))
+	mouse_exited.connect(_set_hovered.bind(false))
+
 
 func set_chosen(is_chosen: bool) -> void:
 	_outline.visible = is_chosen
+
+
+func is_chosen() -> bool:
+	return _outline.visible
+
+
+func _set_hovered(is_hovered: bool) -> void:
+	_hover_outline.visible = is_hovered

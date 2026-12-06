@@ -2,10 +2,13 @@ class_name InventoryScreen
 extends CanvasLayer
 ## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
 ## "Inventário / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
-## o painel do item escolhido à direita. A tecla do inventário abre e fecha; Esc fecha.
+## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
+## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba.
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
+const NEXT_TAB_ACTION: StringName = &"ui_focus_next"
+const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
 const RAIL_TOP: float = 150.0
@@ -14,6 +17,17 @@ const TAB_SIZE: float = 76.0
 const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
 const GRID_COLUMNS: int = 5
 const GRID_GAP: float = 26.0
+const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
+const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
+const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
+	ItemCatalog.Tab.WEAPONS: "Nenhuma arma na bolsa.",
+	ItemCatalog.Tab.MATERIALS:
+	"Nenhum material ainda.\nOs bichos do campo deixam materiais ao cair.",
+}
+const SORT_TEXT_BY_ORDER: Dictionary[bool, String] = {
+	true: "Qualidade: maior primeiro",
+	false: "Qualidade: menor primeiro",
+}
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
@@ -22,12 +36,16 @@ const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_back
 
 var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS
 var chosen_item: StringName = &""
+var rarest_first: bool = true
 
 var _root: Control = Control.new()
 var _grid: GridContainer = GridContainer.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
+var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
+var _sort: Button = Button.new()
 var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
+var _tab_symbols: Dictionary[ItemCatalog.Tab, TabSymbol] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
@@ -50,6 +68,8 @@ func _ready() -> void:
 	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
 	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
 	_root.add_child(_grid)
+	_build_empty_text()
+	_build_sort()
 	_root.add_child(_detail)
 	inventory.changed.connect(_on_inventory_changed)
 	get_viewport().size_changed.connect(_fit)
@@ -67,9 +87,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Esc fecha antes do menu de opções ver a tecla.
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(CLOSE_ACTION):
+	if not visible:
+		return
+
+	if event.is_action_pressed(CLOSE_ACTION):
 		get_viewport().set_input_as_handled()
 		set_open(false)
+
+		return
+
+	if event.is_action_pressed(NEXT_TAB_ACTION) or event.is_action_pressed(PREVIOUS_TAB_ACTION):
+		get_viewport().set_input_as_handled()
+		_step_tab(1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1)
 
 
 func set_open(should_open: bool) -> void:
@@ -92,17 +121,52 @@ func set_open(should_open: bool) -> void:
 
 
 func show_tab(shown_tab: ItemCatalog.Tab) -> void:
-	var items: Array[StringName] = inventory.items_in(shown_tab)
+	var items: Array[StringName] = inventory.items_in(shown_tab, rarest_first)
+	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
 
 	tab = shown_tab
 	_title.text = "Inventário / %s" % ItemCatalog.TAB_NAMES[shown_tab]
 	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
+	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
+	_empty.visible = items.is_empty()
+	_sort.visible = not items.is_empty()
+	_sort.text = SORT_TEXT_BY_ORDER[rarest_first]
 
 	for rail_tab in _tab_buttons:
-		_tab_buttons[rail_tab].button_pressed = rail_tab == shown_tab
+		var is_shown: bool = rail_tab == shown_tab
+
+		_tab_buttons[rail_tab].button_pressed = is_shown
+		_tab_symbols[rail_tab].color = (
+			InventoryStyle.CREAM_TEXT if is_shown else InventoryStyle.BEIGE
+		)
 
 	_fill_grid(items)
-	choose(items[0] if not items.is_empty() else &"")
+
+	if kept_item.is_empty() and not items.is_empty():
+		kept_item = items[0]
+
+	choose(kept_item)
+	_focus_chosen_card()
+
+
+## Inverte a ordem da qualidade (maior ou menor primeiro), mantendo o item escolhido.
+func flip_sort() -> void:
+	rarest_first = not rarest_first
+	show_tab(tab)
+
+
+## Os itens na ordem em que a grade os mostra.
+func shown_items() -> Array[StringName]:
+	var items: Array[StringName] = []
+
+	items.assign(_cards.keys())
+
+	return items
+
+
+## O aviso da aba vazia, ou nada se a aba tem itens.
+func empty_text() -> String:
+	return _empty.text if _empty.visible else ""
 
 
 func choose(item: StringName) -> void:
@@ -120,6 +184,7 @@ func shown_name() -> String:
 
 func _fill_grid(items: Array[StringName]) -> void:
 	for card in _grid.get_children():
+		_grid.remove_child(card)
 		card.queue_free()
 
 	_cards.clear()
@@ -128,6 +193,7 @@ func _fill_grid(items: Array[StringName]) -> void:
 		var card: ItemCard = ItemCard.new(item, inventory.count_of(item), _icons.icon_for(item))
 
 		card.pressed.connect(choose.bind(item))
+		card.focus_entered.connect(choose.bind(item))
 		_grid.add_child(card)
 		_cards[item] = card
 
@@ -161,8 +227,7 @@ func _build_rail() -> void:
 
 func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	var button: Button = Button.new()
-	var symbol: TextureRect = TextureRect.new()
-	var first_item: StringName = ItemCatalog.ITEMS.keys().filter(_is_in_tab.bind(rail_tab))[0]
+	var symbol: TabSymbol = TabSymbol.new()
 	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
 	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(TAB_SIZE * 0.5))
 
@@ -177,14 +242,41 @@ func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	button.position = Vector2(RAIL_RECT.position.x + 12.0, top)
 	button.size = Vector2(TAB_SIZE, TAB_SIZE)
 	button.pressed.connect(show_tab.bind(rail_tab))
-	symbol.texture = _icons.icon_for(first_item)
-	symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	symbol.tab = rail_tab
 	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(symbol)
 	_root.add_child(button)
 	_tab_buttons[rail_tab] = button
+	_tab_symbols[rail_tab] = symbol
+
+
+func _build_empty_text() -> void:
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.position = Vector2(GRID_ORIGIN.x, 400.0)
+	_empty.size = Vector2(GRID_WIDTH, 160.0)
+	_empty.visible = false
+	_root.add_child(_empty)
+
+
+func _build_sort() -> void:
+	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(SORT_RECT.size.y * 0.5))
+	var pill_hover: StyleBoxFlat = InventoryStyle.box(Color.WHITE, int(SORT_RECT.size.y * 0.5))
+
+	_sort.focus_mode = Control.FOCUS_NONE
+	_sort.add_theme_font_override(&"font", InventoryStyle.font(800))
+	_sort.add_theme_font_size_override(&"font_size", 24)
+	_sort.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_color_override(&"font_pressed_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_stylebox_override(&"normal", pill)
+	_sort.add_theme_stylebox_override(&"hover", pill_hover)
+	_sort.add_theme_stylebox_override(&"pressed", pill)
+	_sort.position = SORT_RECT.position
+	_sort.size = SORT_RECT.size
+	_sort.pressed.connect(flip_sort)
+	_root.add_child(_sort)
 
 
 func _build_top() -> void:
@@ -227,5 +319,15 @@ func _on_inventory_changed() -> void:
 		show_tab(tab)
 
 
-func _is_in_tab(item: StringName, rail_tab: ItemCatalog.Tab) -> bool:
-	return ItemCatalog.ITEMS[item]["tab"] == rail_tab
+func _step_tab(step: int) -> void:
+	var tabs: Array = _tab_buttons.keys()
+	var index: int = posmod(tabs.find(tab) + step, tabs.size())
+
+	show_tab(tabs[index])
+
+
+func _focus_chosen_card() -> void:
+	if not visible or not _cards.has(chosen_item):
+		return
+
+	_cards[chosen_item].grab_focus()
