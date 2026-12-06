@@ -1,8 +1,8 @@
 # Mocap de esgrima → clipes da espada (trabalho em andamento)
 
-Objetivo: trocar os cortes de espada e broquel (hoje KayKit, `tools_src/build_melee_animations.py`) por movimento
-capturado de vídeo real de esgrima histórica (CC BY). Primeiro só o **corte 1** (`melee/Slash_Diagonal`, direita →
-esquerda); o dono aprova antes do resto (corte 2, de cima, mergulho, escudo, andar com escudo, guarda).
+Objetivo: trocar os cortes de espada e broquel (KayKit, `tools_src/build_melee_animations.py`) por movimento
+capturado de vídeo real de esgrima histórica (CC BY). Primeiro só o **corte 1** (`melee/Slash_Diagonal`), já capturado;
+o dono aprova antes do resto (corte 2, de cima, mergulho, escudo, andar com escudo, guarda).
 
 ## Método escolhido: MediaPipe Pose Landmarker (heavy)
 - Código Apache-2.0; modelo BlazePose GHUM 3D com model card "LICENSED UNDER Apache License, Version 2.0".
@@ -27,43 +27,75 @@ seção "Motion capture".
 
 ## Comandos
 1. Baixar (o YouTube barra o Colab e máquinas de nuvem com "Sign in to confirm you're not a bot"; num PC funciona):
-   `uvx yt-dlp -f "bv*[height<=480][ext=mp4]" -o "videos/%(id)s.%(ext)s" <url>`
-2. Pontos de todos os quadros (CPU basta):
+   `uvx yt-dlp -f "bv*[height<=480][ext=mp4]" -o "videos/%(id)s.%(ext)s" <url>`. Os quatro vídeos também estão no
+   ramo `fontes/noite` (`git show origin/fontes/noite:fontes/mocap/<id>.mp4 > videos/<id>.mp4`).
+2. Pontos de todos os quadros (CPU basta; numa máquina Linux sem tela precisa de `libegl1 libgles2`):
    ```
    pip install mediapipe opencv-python numpy matplotlib
    wget https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
    MOCAP_DIR=<pasta com videos/ e o .task> python tools_src/mocap/extract_landmarks.py
    ```
    Sai `<id>.npz` e `<id>_eventos.jpg`: os golpes rápidos de cada mão (pico de velocidade do pulso, varredura lateral +/-).
+   Na nuvem (4 núcleos) os quatro vídeos levaram ~4 min.
 3. Conferir um trecho e exportar o JSON que o Blender lê:
    `MOCAP_DIR=... python tools_src/mocap/analyze_window.py <id> <quadro_ini> <quadro_fim>`
    Imprime o comprimento dos membros (desvio pequeno = profundidade boa), a torção ombro/quadril e se esquerda e
    direita trocam. Desenha a figura de frente, de lado e de cima. Copiar o `.json` para `art/animations/mocap/`.
-4. Retarget (Blender headless, CPU): preencher `MOCAP_CLIPS` em `tools_src/build_melee_animations.py`, tirar a mesma
-   entrada de `CLIPS` e rodar `blender -b --factory-startup -P tools_src/build_melee_animations.py`.
-   Precisa do pacote KayKit: `python tools_src/fetch_assets.py kaykit`.
+4. Preencher a entrada em `MOCAP_CLIPS` (`tools_src/build_melee_animations.py`) e rodar
+   `blender -b --factory-startup -P tools_src/build_melee_animations.py` (ou, sem Blender instalado,
+   `pip install bpy==5.2.3` num venv de Python 3.13 e `python tools_src/build_melee_animations.py`). Sem o pacote KayKit
+   (`python tools_src/fetch_assets.py kaykit`, baixa do itch.io) os outros clipes e a guarda são reaproveitados do
+   `melee.glb` anterior, iguais (conferido: diferença 0 em todos os canais).
+5. Folha de prova (vídeo × nosso boneco no ângulo da câmera do vídeo × de trás, Workbench na CPU; precisa de opencv no
+   Python do Blender): `MOCAP_DIR=... python tools_src/mocap/review_sheet.py <clipe> <saida.jpg> [quadros da fonte...]`.
+6. `godot --headless --import`, depois `tests/unit/test_sword_mocap.gd` e `tests/unit/test_sword_and_shield.gd`.
 
-## Estado (6/12)
-- Feito: método e licenças; vídeos baixados em 480p; extração rodada no Colab para os 4 vídeos. Os `.npz` ficaram
-  só no Colab: **rodar de novo o passo 2**.
-- `tools_src/mocap_retarget.py`: escrito e **nunca rodado**. Cada osso recebe a rotação de um quadro de referência
-  (direção do osso + normal da dobra do cotovelo/joelho) contra o mesmo quadro na pose T. A coluna divide a torção
-  entre a linha do quadril e a dos ombros. A mão da espada segue a linha dos nós dos dedos (indicador − mindinho,
-  pontos 20 − 18): numa pegada de martelo ela corre ao longo do cabo. O pé mais baixo vai ao chão e o pé plantado
-  fica parado, então o quadril desce e dá o passo junto com as pernas.
-- `MOCAP_CLIPS` está vazio: o jogo segue com os clipes KayKit.
+## Como o retarget funciona (`tools_src/mocap_retarget.py`)
+- Cada osso recebe a rotação de um quadro de referência (direção do osso + normal da dobra do cotovelo/joelho) contra
+  o mesmo quadro na pose T; a coluna divide a torção entre a linha do quadril e a dos ombros.
+- Frente: o braço do broquel, que aponta para o adversário o trecho todo (o quadril na guarda alta fica de lado).
+- Mãos: NÃO seguem os pontos dos dedos. Na velocidade do corte, de perfil, a linha indicador−mindinho pulava 5–160°
+  entre quadros. Cada mão mantém o giro de repouso sobre o antebraço (rola com o plano do cotovelo) e o pulso da
+  espada dobra pelo ângulo da lâmina lido no vídeo em alguns quadros (`blade_degrees`: 90 = atravessada como na guarda
+  alta, pequeno = em linha com o braço). Dedos: a pegada de sempre (`key_constant`).
+- Pés: o pé mais baixo vai ao chão; o plantado fica parado (o quadril anda por ele) desde a guarda; o que o passo
+  desviou da postura da guarda é devolvido na saída.
+- Entrada e saída: o clipe sai da guarda do jogo (`Sword_Idle`, quadro 0) e volta para ela (`blend_in`/`blend_out`,
+  suavizado), então encadeia e repousa sem salto.
+
+## Estado (6/12, noite)
+- **Feito: corte 1** (`melee/Slash_Diagonal`): mandritto de Marozzo, parte 5 (qHQCWcjeo54, quadros 598–650,
+  `art/animations/mocap/qHQCWcjeo54_586_676.json`). Guarda alta com a lâmina atravessada atrás da cabeça, a lâmina cai
+  à frente, o pé direito passa para trás ~1,2 m e o quadril desce 10 cm na *coda lunga e stretta* (braço da espada
+  atirado para trás em linha com a lâmina, broquel à frente), segura e volta à guarda. 38 quadros a 30 qps (1,27 s):
+  guarda→preparação 0–8, lâmina estendida no alvo no quadro 12 (0,40 s = `STRIKE_SECONDS_BY_MOVE`), continuação
+  até 20, segura até 28, volta até 38. `CHAIN` 0,67 s (chegou na continuação), `LENGTH` 1,27 s.
+  Prova: `docs/review/sword_mocap/slash1_video_vs_rig.jpg`. Teste: `tests/unit/test_sword_mocap.gd` (falha 3/6 no
+  clipe antigo: duração, quadril que não desce, lâmina que não passa).
+- Avaliação honesta contra as referências (Dark Souls 3 / Elden Ring / Sakurai):
+  - Tem: passo de verdade com quadril baixo, continuação longa e uma pose final distinta segurada, broquel perto e à
+    frente, preparação grande com a lâmina atrás da cabeça.
+  - Falta/duvidoso: (1) o vídeo é de perfil, então o lado a lado do corte cai no eixo de profundidade (o fraco): de
+    trás o corte lê como descendente do lado direito, de cima para baixo e para trás, não um diagonal que cruza da
+    direita para a esquerda. (2) A torção do tronco na preparação é pequena (o esgrimista quase não torce na guarda
+    alta); falta o braço do broquel contrabalançando. (3) O passo é para TRÁS (é a esgrima real de Marozzo); jogos
+    costumam avançar no golpe. (4) Na continuação o tronco inclina um pouco para trás. (5) Sem prova no jogo com a
+    câmera real (a nuvem não tem placa de vídeo): falta um print/vídeo `fight_reel.gd --reel=sword` no PC, e conferir
+    o encadeamento corte 1 → corte 2 (KayKit) aos 0,67 s com a base larga.
+- Corte 2 e golpe de cima: NÃO assados (o corte 1 precisa da aprovação do dono antes). Candidatos achados:
+  - Riverso (esquerda→direita, alterna o lado e o passo do corte 1): parte 1 (O0qB9dA0z6o) quadros ~955–995 (e a
+    repetição em ~405–440): lâmina sobre o ombro esquerdo, corta à frente e para a direita com estocada do pé
+    direito. Problemas: vídeo 640×360 e pessoa pequena, punho escondido atrás do corpo em 962–970 (visibilidade
+    0,34–0,44) e troca de pernas no quadro 964 (tornozelos +0,11 → +0,73 com os pés juntos). Precisa de detecção de
+    troca E/D (continuidade das pernas) antes.
+  - Mandritto avançando (golpe pesado, de cima): parte 5, quadros ~509–545 ou ~855–905, três quartos de frente: o pé
+    direito passa À FRENTE em estocada e a lâmina desce até baixo à frente. Punho sempre do lado direito (−0,3 a −0,5 m).
+  - Neste vídeo todos os cortes são mandritti (punho nunca cruza para a esquerda).
+- Bloqueios da nuvem: download.blender.org e itch.io barrados pelo proxy (Blender veio do PyPI, `bpy==5.2.3`; KayKit
+  reaproveitado do glb). YouTube barrado (vídeos do ramo `fontes/noite`).
 
 ## Próximos passos
-1. Escolher o corte da direita para a esquerda (mandritto) na folha de eventos, de preferência com o arco perto do
-   plano da imagem (a profundidade é o eixo fraco). Rodar `analyze_window.py`: membros estáveis, sem troca E/D.
-   Se o esgrimista for canhoto, usar `mirrored=True`.
-2. Retempo por fase, a 30 qps: preparação 6, golpe 4, continuação 14 (total 24, segurando a pose final),
-   mais a volta à guarda.
-3. O jogo não tem root motion e prende os pés no corte: o passo à frente precisa voltar dentro do clipe.
-4. A guarda parada (`Sword_Idle`) sai do quadro 0 do `Slash_Diagonal`: mudar o corte muda a guarda.
-5. Conferir no Blender o eixo da lâmina: na pose T a lâmina aponta para a frente (-Y no Blender), ver `MAIN_GRIP_BASIS`
-   em `features/player/weapon_hands.gd`.
-6. Medir `STRIKE/CHAIN/LENGTH_SECONDS_BY_MOVE[SLASH_DIAGONAL]` em `features/combat/unarmed_fighter.gd` (pico de
-   velocidade da ponta da lâmina) e rodar `tests/unit/test_sword_and_shield.gd`.
-7. Vídeo de revisão: `tests/shots/fight_reel.gd --reel=sword`. Folha lado a lado: HEMA × nosso × Elden Ring,
-   de trás e de lado.
+1. Dono: olhar a folha de prova e o corte no jogo; aprovar ou dizer o que muda (ex.: passo para a frente, mais torção).
+2. Se aprovado: riverso (corte 2) com detecção de troca de pernas; golpe de cima (corte 3) do mandritto avançando.
+3. Guarda parada (`Sword_Idle`) ainda é a do KayKit; trocar por uma guarda de esgrima capturada muda o começo de todos.
+4. Medir os tempos de cada corte novo pela lâmina estendida no alvo (como no corte 1) e rodar os testes.
