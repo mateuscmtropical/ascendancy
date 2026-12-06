@@ -83,6 +83,15 @@ derrubam o escudo; dois lobos derrubam só espada; com escudo vence dois lobos (
 (> 30%); dois bandos de lobos derrubam o escudo; acampamento vence espada + escudo; bola de fogo vence o
 acampamento; dois acampamentos derrubam até a bola de fogo; goblin puxado sozinho cai na espada + escudo.
 
+## Folhas de contato
+
+Ramo `revisao/noite`, pasta `revisao/combate/` (`LEIAME.md` lá diz qual é qual): uma luta ganha e uma perdida
+por bicho e o arqueiro sozinho, 1 quadro por segundo. Gravadas na nuvem a 10 e 30 fps: com menos quadros o
+piloto de escudo reage um quadro atrasado (o input entra uma vez por quadro) e sai pior que na tabela
+(slime 87%, javali 90% numa vitória longa). Nas folhas se vê o lobo vindo um de cada vez e o piloto de
+escudo empacando contra javalis quando a estamina acaba (ele segura o escudo contra bicho mais rápido que o
+trote em vez de rolar): é o piloto, não o bicho, mas um jogador novo pode cair nisso também.
+
 ## Defeitos consertados hoje (cada um com teste que falha sem a correção)
 
 1. **A magia do jogador feria o próprio jogador** (bola de fogo, corte e explosão chegavam com o nó da magia
