@@ -18,7 +18,7 @@ const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
 	Species.GOBLIN: 170.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 25.0,
+	Species.BOAR: 35.0,
 	Species.SLIME: 12.0,
 	Species.WOLF: 24.0,
 	Species.GOBLIN: 30.0,

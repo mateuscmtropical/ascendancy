@@ -4,20 +4,22 @@ extends Node3D
 ## jogador (vai até o bicho mais perto e corta com a espada) com uma das táticas de Tactic, e no fim
 ## emite finished com o placar e o imprime numa linha. A luta acaba no primeiro tombo do jogador,
 ## com o bando inteiro morto ou em MAX_SECONDS. Argumentos: --creature=boar|slime|wolf|goblin,
-## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie). Grava com
+## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie), --groups=N (bandos
+## separados, cada um vindo de um lado; padrão 1). Grava com
 ## --write-movie; sem vídeo, roda headless e só imprime (tools_src/creature_balance.sh roda todas).
 ## Os testes de balanceamento (tests/unit/test_creature_balance.gd) instanciam a mesma cena.
 
 signal finished(summary: FightSummary)
 
-## SWORD: só espada, nem escudo nem esquiva. GUARD: espada, escudo no aviso do golpe e esquiva
-## quando cansa ou quando o bicho investe. MAGIC: GUARD e, de longe, bola de fogo cheia no bando.
+## SWORD: só espada, nem escudo nem esquiva. GUARD: espada, escudo no aviso do golpe que vale o
+## escudo (BLOCK_WORTH_ENERGY) e esquiva quando cansa ou quando o bicho investe. MAGIC: GUARD e, de longe, bola de fogo cheia no bando.
 enum Tactic { SWORD, GUARD, MAGIC }
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const CREATURE_ARGUMENT: String = "--creature="
 const TACTIC_ARGUMENT: String = "--tactic="
 const PACK_ARGUMENT: String = "--pack="
+const GROUPS_ARGUMENT: String = "--groups="
 const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"boar": Creature.Species.BOAR,
 	"slime": Creature.Species.SLIME,
@@ -32,10 +34,15 @@ const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 const ARCHERS: int = 2
 const GROUP_DISTANCE: float = 14.0
 const GROUP_SPREAD: float = 3.0
+## Bandos a mais chegam deste ângulo a mais um do outro, em volta do jogador.
+const GROUP_ANGLE: float = PI / 3.0
 const MAX_SECONDS: float = 90.0
 const SLASH_EVERY_SECONDS: float = 0.4
 ## Ergue o escudo contra quem avisa o golpe a menos disto.
 const THREAT_DISTANCE: float = 3.5
+## Golpe mais fraco que isto não vale o escudo (cobra estamina e para o corte): o piloto troca e
+## segue cortando, como quem joga contra um bando de slimes.
+const BLOCK_WORTH_ENERGY: float = 20.0
 const SPRINT_DISTANCE: float = 8.0
 ## Estamina que o piloto com escudo guarda: abaixo da reserva só corta na abertura do bicho; abaixo
 ## de BLOCK_STAMINA o escudo cederia e ele rola em vez de segurar.
@@ -61,6 +68,8 @@ const HELD_ACTIONS: Array[StringName] = [&"move_forward", &"sprint", SHIELD_ACTI
 @export var tactic: Tactic = Tactic.GUARD
 ## Tamanho do bando; 0 = o maior da espécie (CreatureRings.GROUP_BY_SPECIES).
 @export var pack_size: int = 0
+## Quantos bandos, cada um do tamanho de pack_size e vindo de um lado (puxar dois bandos).
+@export var groups: int = 1
 ## Linha de comando: lê os argumentos, imprime o placar e fecha o jogo no fim.
 @export var is_standalone: bool = true
 
@@ -94,7 +103,9 @@ func _ready() -> void:
 	_vitals.died.connect(_on_player_fell)
 	_press(&"toggle_weapon", true)
 	_press(&"toggle_weapon", false)
-	_spawn_group()
+	for group_index in groups:
+		_spawn_group(group_index)
+
 	_summary.species = species
 	_summary.tactic = tactic
 	_summary.total = _creatures.size()
@@ -172,8 +183,11 @@ func _look_at(point: Vector3) -> void:
 	_camera_pitch.rotation.x = -atan2(AIM_HEIGHT, maxf(flat_distance, 0.1))
 
 
-## O bicho perto que avisa o golpe.
+## O bicho perto que avisa um golpe que vale o escudo.
 func _threat() -> Creature:
+	if Creature.ENERGY_BY_SPECIES[species] < BLOCK_WORTH_ENERGY:
+		return null
+
 	for creature in _creatures:
 		var is_close: bool = (
 			creature.global_position.distance_to(_player.global_position) < THREAT_DISTANCE
@@ -310,10 +324,15 @@ func _read_arguments() -> void:
 		if argument.begins_with(PACK_ARGUMENT):
 			pack_size = int(argument.trim_prefix(PACK_ARGUMENT))
 
+		if argument.begins_with(GROUPS_ARGUMENT):
+			groups = int(argument.trim_prefix(GROUPS_ARGUMENT))
 
-func _spawn_group() -> void:
+
+func _spawn_group(group_index: int) -> void:
 	var size: int = pack_size if pack_size > 0 else CreatureRings.GROUP_BY_SPECIES[species].y
-	var center: Vector3 = Vector3(0.0, 0.0, -GROUP_DISTANCE)
+	var side: float = GROUP_ANGLE * group_index
+	var pack: Array[Creature] = []
+	var center: Vector3 = Vector3(0.0, 0.0, -GROUP_DISTANCE).rotated(Vector3.UP, side)
 
 	for index in size:
 		var creature: Creature = Creature.new()
@@ -323,7 +342,8 @@ func _spawn_group() -> void:
 		creature.is_archer = species == Creature.Species.GOBLIN and index < ARCHERS
 		creature.prey = _player
 		creature.position = center + Vector3(sin(angle), 0.0, cos(angle)) * GROUP_SPREAD
-		creature.group = _creatures
+		creature.group = pack
+		pack.append(creature)
 		creature.died.connect(_on_creature_died)
 		_creatures.append(creature)
 		add_child(creature)
