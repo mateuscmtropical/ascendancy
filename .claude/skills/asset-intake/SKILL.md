@@ -73,3 +73,14 @@ Folha com 5 vistas ortográficas (frente, trás, lados, cima) com culling de fac
 - Blender fixo em 5.2; as skills `blender-*` foram escritas para 5.3 (sem LoopTools embutido nem `primitive_quad_sphere_add` aqui).
 - Render/assado no Cycles (flipbooks, texturas): imagem que é dado vai com view transform `Standard` (AgX muda os valores); grão se resolve com denoise (OIDN com passes de albedo + normal) antes de subir amostras; vagalume com clamp indireto 5–10; fumaça densa e clara pede `volume_bounces` 1–2; névoa/fumaça numa camada separada denoisa melhor; `use_persistent_data` acelera sequência de quadros.
 - Conferir modelo sob a luz do jogo, não do Blender: o que vai para o Godot é malha, textura e animação; luz, céu, névoa e pós do Blender ficam para trás.
+
+## Criatura gerada → modelo de jogo com esqueleto e clipes (`tools_src/creature_pipeline.py`)
+Um `tools_src/build_<espécie>.py` por bicho só com os números (corte da base, altura real, juntas, clipes); sem `cut_z` ele só tira a folha do modelo cru com régua para ler esses números. Exemplo: `build_boar.py`.
+- Malha crua do Tripo vem partida nas costuras de UV (javali: 240 ilhas num corpo só): soldar antes de cortar a base, contar ilhas ou tapar buraco.
+- A pose crua está no meio de um passo: pés esquerdo e direito em lugares diferentes. Achar cada sola pela malha (vértices no chão por lado e por metade do corpo); junta espelhada erra o pé.
+- Osso de cima da perna nasce dentro do corpo peludo e os pesos automáticos o deixam arrastar a barriga (o corpo "incha" na corrida): acima da altura em que a perna aparece (`skin_below`), o peso da perna passa para o osso em que ela está presa.
+- Queda (Death): pedir uma descida maior que a necessária e deixar o pipeline apoiar o corpo no chão quadro a quadro; descida fixa afundou 0,27 m no meio da queda.
+- Workbench desenha a imagem **ativa** do material: depois de assar a normal, reativar o albedo, senão a folha de conferência sai azulada.
+- Exportar com `scene.render.fps` igual ao dos clipes: com o padrão (24) e chaves feitas a 30, todo clipe saiu 1,25× mais longo.
+- Laço não existe no glTF: `features/mobs/creature_import.gd` (script de import) marca Idle/Walk/Run; `_subresources` no `.import` é reescrito pelo Godot com centenas de linhas.
+- Clipe no lugar: anotar no gerador a velocidade em que o pé não patina (passada ÷ (parte do ciclo no chão × duração)).
