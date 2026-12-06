@@ -44,5 +44,5 @@ static func _show() -> void:
 	var padded: PackedVector3Array = _circles.duplicate()
 
 	padded.resize(MAX_CRATERS)
-	WATER_MATERIAL.set_shader_parameter(&"crater_circles", padded)
-	WATER_MATERIAL.set_shader_parameter(&"crater_count", _circles.size())
+	WaterWorld.set_river_parameter(&"crater_circles", padded)
+	WaterWorld.set_river_parameter(&"crater_count", _circles.size())

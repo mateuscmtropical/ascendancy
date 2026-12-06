@@ -8,9 +8,11 @@ render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 // tela (cai no céu fora dela) e anéis de batida. Os parâmetros são os de WaterStyle.
 
 const int MAX_CRATERS = 16;
-const int MAX_HITS = 16;
 const int REFLECTION_STEPS = 14;
 const float MAX_RAY_LENGTH = 60.0;
+const float MIN_MIRROR_WEIGHT = 0.01;
+
+#include "res://art/shaders/water_hit_rings.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
@@ -62,14 +64,6 @@ uniform float reflection_distance : hint_range(2.0, 80.0) = 28.0;
 uniform float reflection_thickness : hint_range(0.1, 6.0) = 1.6;
 uniform float reflection_blur : hint_range(0.0, 6.0) = 2.2;
 uniform float reflection_max_view : hint_range(10.0, 400.0) = 140.0;
-
-group_uniforms hits;
-uniform vec4 ripple_hits[MAX_HITS];
-uniform int ripple_hit_count = 0;
-uniform float water_clock = 0.0;
-uniform float hit_life_base = 1.4;
-uniform float hit_life_per_strength = 1.6;
-uniform float hit_ring_speed = 3.2;
 
 group_uniforms craters;
 // Crateras do mundo gerado (WildsCraterWater): x, z e raio; a água some dentro delas.
@@ -125,35 +119,21 @@ vec4 flow_sample(sampler2D pattern, vec2 position, float scale, vec2 velocity) {
 	return texture(pattern, uv_a) * weight_a + texture(pattern, uv_b) * (1.0 - weight_a);
 }
 
-// Anéis das batidas: inclinação extra da superfície e uma coroa de espuma na frente de cada anel.
-vec3 ring_waves(vec2 position) {
-	vec2 slope = vec2(0.0);
-	float foam = 0.0;
-
-	for (int index = 0; index < min(ripple_hit_count, MAX_HITS); index++) {
-		vec4 hit = ripple_hits[index];
-		float age = water_clock - hit.z;
-		float life = hit_life_base + hit.w * hit_life_per_strength;
-		vec2 away = position - hit.xy;
-		float distance_to_hit = length(away);
-		float wave = distance_to_hit - age * hit_ring_speed * (0.6 + 0.25 * hit.w);
-		float fade = clamp(1.0 - age / life, 0.0, 1.0);
-		float envelope = exp(-wave * wave * 1.6) * fade * hit.w / (1.0 + distance_to_hit * 0.35);
-
-		if (age < 0.0 || age > life) {
-			continue;
-		}
-
-		slope += normalize(away + vec2(0.0001)) * sin(wave * 5.5) * envelope * 0.8;
-		foam = max(foam, exp(-wave * wave * 26.0) * fade * min(hit.w, 2.0) / (1.0 + distance_to_hit * 0.2));
-	}
-
-	return vec3(slope, foam);
-}
-
 // Espuma de contorno duro: aparece onde o ruído passa de (1 - level).
 float foam_cut(float noise, float level) {
 	return smoothstep(1.0 - level - 0.03, 1.0 - level + 0.03, noise) * step(0.001, level);
+}
+
+// Ruído esticado ao longo da correnteza (fios de espuma) andando rio abaixo com a água.
+float streak_foam(vec2 position, vec2 velocity) {
+	float speed = length(velocity);
+	vec2 along = velocity / max(speed, 0.001);
+	vec2 across = vec2(-along.y, along.x);
+	vec2 stretched = vec2(dot(position, along) * 0.25, dot(position, across) * 1.6) * foam_scale;
+
+	stretched.x -= TIME * speed * 0.25 * foam_scale;
+
+	return texture(foam_noise, stretched).r;
 }
 
 // Reflexo do mundo: marcha o raio refletido na profundidade da tela. xyz = cor, w = quanto vale.
@@ -253,9 +233,11 @@ void fragment() {
 	float lapping = 0.8 + 0.2 * sin(TIME * 1.4 + foam_sample.g * 6.0);
 	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping;
 	float rapids_level = smoothstep(rapids_start, 1.0, speed_share) * rapids_amount;
+	// Corredeira: espuma em fios compridos correndo rio abaixo, não manchas redondas.
+	float rapids_streaks = rapids_level > 0.01 ? streak_foam(world_position.xz, velocity) : 0.0;
 	float ring_level = smoothstep(0.25, 0.9, rings.z) * 0.72;
-	float foam_level = max(max(shore_level, rapids_level * foam_sample.g), ring_level);
-	float foam_core = foam_cut(foam_sample.r, foam_level);
+	float foam_level = max(shore_level, ring_level);
+	float foam_core = max(foam_cut(foam_sample.r, foam_level), foam_cut(rapids_streaks, rapids_level * 0.55));
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
 
 	vec3 water_color = mix(seen_floor, vec3(0.0), body_share);
@@ -267,16 +249,20 @@ void fragment() {
 	float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	vec4 mirrored = vec4(0.0);
 
-	if (view_distance < reflection_max_view && reflection_strength > 0.0) {
+	// Olhando de cima o Fresnel deixa o reflexo abaixo de 1%: a marcha (a parte cara) não roda.
+	float mirror_weight = fresnel * reflection_strength * near_detail;
+
+	if (view_distance < reflection_max_view && mirror_weight > MIN_MIRROR_WEIGHT) {
 		mirrored = screen_reflection(VERTEX, NORMAL, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, FRAGCOORD.xy);
 	}
 
-	float mirror_share = mirrored.a * fresnel * reflection_strength * near_detail;
+	float mirror_share = mirrored.a * mirror_weight;
 
 	EMISSION = mix(EMISSION, mirrored.rgb, mirror_share);
-	EMISSION = mix(EMISSION, foam_edge_color * max(sunlight, 0.25), foam_halo * 0.7);
-	EMISSION = mix(EMISSION, foam_color * mix(0.2, 1.0, sunlight), foam_core);
-	ALBEDO = mix(ALBEDO, vec3(0.0), max(foam_core, foam_halo * 0.5));
+	// Espuma é coisa iluminada (albedo), não luz própria: de noite apaga junto com o resto.
+	EMISSION *= 1.0 - max(foam_core, foam_halo * 0.7);
+	ALBEDO = mix(ALBEDO, foam_edge_color, foam_halo * 0.7);
+	ALBEDO = mix(ALBEDO, foam_color, foam_core);
 
 	float shore_fade = smoothstep(0.0, 0.18, column_here);
 	float foam_matte = 1.0 - foam_core;

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://art/shaders/water_hit_rings.gdshaderinc"
+
 // Água estilizada de fonte: cor rasa/funda pela profundidade da tela, ondulação por dois ruídos rolando.
 
 uniform vec3 shallow_color : source_color = vec3(0.45, 0.80, 0.82);
@@ -43,12 +45,14 @@ void fragment() {
 	vec2 ripple_uv = world_position.xz * ripple_scale;
 	vec3 normal_a = texture(ripple_normal_a, ripple_uv + TIME * ripple_speed_a).rgb;
 	vec3 normal_b = texture(ripple_normal_b, ripple_uv * 1.7 + TIME * ripple_speed_b).rgb;
+	vec3 rings = ring_waves(world_position.xz);
+	float ring_foam = smoothstep(0.25, 0.9, rings.z) * 0.72;
 	float depth_below = water_depth_below_surface(SCREEN_UV, FRAGCOORD.z, INV_PROJECTION_MATRIX);
 	float depth_blend = clamp(depth_below / depth_fade_distance, 0.0, 1.0);
 
-	ALBEDO = mix(shallow_color, deep_color, depth_blend);
-	ALPHA = mix(surface_opacity * 0.6, surface_opacity, depth_blend);
-	NORMAL_MAP = mix(normal_a, normal_b, 0.5);
+	ALBEDO = mix(mix(shallow_color, deep_color, depth_blend), vec3(0.96, 1.0, 1.0), ring_foam);
+	ALPHA = max(mix(surface_opacity * 0.6, surface_opacity, depth_blend), ring_foam);
+	NORMAL_MAP = mix(normal_a, normal_b, 0.5) + vec3(rings.xy * 0.5, 0.0);
 	NORMAL_MAP_DEPTH = ripple_strength;
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.7;

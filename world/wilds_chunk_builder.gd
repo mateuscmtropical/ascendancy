@@ -17,6 +17,8 @@ const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
 ## A margem vira areia até esta altura acima da água.
 const SHORE_HEIGHT: float = 0.7
 const LAKE_SIDES: int = 20
+## Lados da meia-lua de água na nascente.
+const SOURCE_CAP_STEPS: int = 8
 const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
 ## Quanto a colisão do pedaço afunda num recorte (abaixo de qualquer cratera do BlastGround).
 const CUTOUT_COLLISION_DROP: float = 12.0
@@ -356,6 +358,32 @@ static func _add_river_strip(
 	chunk.water_vertices.append(Vector3(corners[3].x, strip[7], corners[3].y))
 	chunk.water_colors.append_array([start_flow, start_flow, finish_flow, finish_flow])
 	chunk.water_indices.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2])
+
+	if strip[12] > 0.5:
+		_add_source_cap(chunk, ends, start_side, [strip[6], start_flow])
+
+
+## Meia-lua de água atrás da nascente: o leito escavado termina redondo (distância ao trecho) e a
+## fita reta deixava a água cortada num degrau. water_and_flow: nível e cor de fluxo da nascente.
+static func _add_source_cap(
+	chunk: WildsChunk, ends: Array[Vector2], side: Vector2, water_and_flow: Array
+) -> void:
+	var first: int = chunk.water_vertices.size()
+	var back: Vector2 = (ends[0] - ends[1]).normalized() * side.length()
+	var water: float = water_and_flow[0]
+
+	chunk.water_vertices.append(Vector3(ends[0].x, water, ends[0].y))
+	chunk.water_colors.append(water_and_flow[1])
+
+	for step in SOURCE_CAP_STEPS + 1:
+		var angle: float = PI * step / SOURCE_CAP_STEPS
+		var rim: Vector2 = ends[0] + side * cos(angle) + back * sin(angle)
+
+		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
+		chunk.water_colors.append(water_and_flow[1])
+
+	for step in SOURCE_CAP_STEPS:
+		chunk.water_indices.append_array([first, first + 2 + step, first + 1 + step])
 
 
 static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: float) -> void:

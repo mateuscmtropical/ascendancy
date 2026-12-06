@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://art/shaders/water_hit_rings.gdshaderinc"
+
 // Superficie das bacias da fonte grande: dois normais rolando, tinta por profundidade, fresnel,
 // brilho cintilante e aneis de ondas + espuma onde a cortina e os jatos caem (em coordenadas locais da fonte).
 
@@ -87,7 +89,8 @@ void fragment() {
 	vec2 ripple_uv = world_position.xz * ripple_scale;
 	vec3 normal_a = texture(ripple_normal_a, ripple_uv + TIME * ripple_speed_a).rgb;
 	vec3 normal_b = texture(ripple_normal_b, ripple_uv * 1.7 + TIME * ripple_speed_b).rgb;
-	vec3 blended_normal = mix(normal_a, normal_b, 0.5);
+	vec3 rings = ring_waves(world_position.xz);
+	vec3 blended_normal = mix(normal_a, normal_b, 0.5) + vec3(rings.xy * 0.5, 0.0);
 	float depth_below = water_depth_below_surface(SCREEN_UV, FRAGCOORD.z, INV_PROJECTION_MATRIX);
 	float depth_blend = clamp(depth_below / depth_fade_distance, 0.0, 1.0);
 	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
@@ -97,7 +100,7 @@ void fragment() {
 	vec2 curtain_response = impact_response(curtain_distance, foam_noise) * step(0.001, curtain_ring_radius);
 	vec2 jet_response = impact_response(distance_to_nearest_jet_landing(), foam_noise) * step(0.001, jet_landing_radius);
 	float ring = max(curtain_response.x, jet_response.x);
-	float foam = max(curtain_response.y, jet_response.y);
+	float foam = max(max(curtain_response.y, jet_response.y), smoothstep(0.25, 0.9, rings.z) * 0.72);
 	float glitter_cell = value_noise(world_position.xz * glitter_scale + blended_normal.xy * 4.0 + TIME * vec2(0.35, 0.2));
 	float glitter = smoothstep(0.82, 0.95, glitter_cell) * (0.35 + fresnel);
 	vec3 water_color = mix(shallow_color, deep_color, depth_blend);

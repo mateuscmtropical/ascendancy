@@ -10,6 +10,14 @@ const GROUND_OPAQUE_MATERIAL: ShaderMaterial = preload(
 )
 const GROUND_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_ground.tres")
 const WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water.tres")
+const FAR_WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water_far.tres")
+## A água de perto (reflexo, refração, espuma da margem: lê a tela) até esta distância do centro da
+## água do pedaço; dali em diante, a de longe, que não lê a tela. O reflexo marchado já some aos
+## reflection_max_view (140 m) na de perto, então a troca cai onde as duas já se parecem. Sem
+## margem de visibilidade: com o fade desligado a margem vira histerese guardada em cada instância,
+## que nasce escondida, e o pedaço que carregava com a água a 140..160 m ficava sem água nenhuma
+## até a câmera andar 10 m (no início do jogo e no renascer, quando o anel inteiro carrega junto).
+const WATER_DETAIL_DISTANCE: float = 150.0
 const WORLD_LAYER: int = 1
 
 var chunk: WildsChunk
@@ -38,7 +46,7 @@ static func build(
 		view.add_child(view._far_grass)
 
 	if not chunk_data.water_indices.is_empty():
-		view.add_child(view._water_mesh())
+		view._add_water()
 
 	view._content = WildsChunkContent.build(chunk_data, crown)
 	view.add_child(view._content)
@@ -155,6 +163,22 @@ func _ground_mesh() -> MeshInstance3D:
 	instance.name = "Ground"
 
 	return instance
+
+
+## A água do pedaço duas vezes, na mesma malha: de perto (WATER_MATERIAL) e de longe
+## (FAR_WATER_MATERIAL), cada uma na sua faixa de distância.
+func _add_water() -> void:
+	var near: MeshInstance3D = _water_mesh()
+	var far: MeshInstance3D = MeshInstance3D.new()
+
+	near.visibility_range_end = WATER_DETAIL_DISTANCE
+	far.mesh = near.mesh
+	far.material_override = FAR_WATER_MATERIAL
+	far.name = "WaterFar"
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visibility_range_begin = WATER_DETAIL_DISTANCE
+	add_child(near)
+	add_child(far)
 
 
 func _water_mesh() -> MeshInstance3D:

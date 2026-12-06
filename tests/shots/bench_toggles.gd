@@ -35,6 +35,9 @@ var by_name: Dictionary[String, Callable] = {
 	"anisotropy_4": _toggle_anisotropy_4,
 	"sky": _toggle_sky,
 	"half_size": _toggle_half_size,
+	"water": _toggle_water,
+	"water_reflection": _toggle_water_shader.bind(&"reflection_strength", 0.85),
+	"water_caustics": _toggle_water_shader.bind(&"caustics_strength", 1.1),
 }
 
 var _player: Node3D
@@ -298,3 +301,14 @@ static func _vertex_count(mesh: Mesh) -> int:
 		total += mesh.surface_get_array_len(surface)
 
 	return total
+
+
+## Rios e lagos escondidos (o custo do shader da água na tela).
+func _toggle_water(is_on: bool) -> void:
+	for water: Node in _streamer.find_children("Water*", "MeshInstance3D", true, false):
+		(water as MeshInstance3D).visible = not is_on
+
+
+## Uma parte do shader da água desligada (valor 0), normal = o valor do estilo do andar.
+func _toggle_water_shader(is_on: bool, parameter: StringName, normal: float) -> void:
+	WaterWorld.WATER_MATERIAL.set_shader_parameter(parameter, 0.0 if is_on else normal)
