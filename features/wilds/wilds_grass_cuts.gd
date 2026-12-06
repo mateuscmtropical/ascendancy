@@ -18,37 +18,41 @@ const MASK_HALF_BITS: int = 16
 static func axes_for(lines: PackedVector4Array, count: int) -> PackedVector4Array:
 	var axes: PackedVector4Array = PackedVector4Array()
 	var total: int = mini(count, lines.size())
+	var cut: Vector4
+	var segment: Vector2
+	var reach: float
+	var heading: Vector2
 
 	axes.resize(lines.size())
 
 	for index in total:
-		var cut: Vector4 = lines[index]
-		var segment: Vector2 = Vector2(cut.z - cut.x, cut.w - cut.y)
-		var reach: float = maxf(segment.length(), 0.001)
-		var heading: Vector2 = segment / reach
-
+		cut = lines[index]
+		segment = Vector2(cut.z - cut.x, cut.w - cut.y)
+		reach = maxf(segment.length(), 0.001)
+		heading = segment / reach
 		axes[index] = Vector4(heading.x, heading.y, reach, 0.0)
 
 	return axes
 
 
 ## Máscara de 32 bits em dois inteiros de 16 bits (evita sinal no bit 31) com os cortes que podem
-## tocar area. Com burns_only, só entra queimado (half_width <= 0, o único usado em far_grass).
+## tocar area. Com is_burns_only, só entra queimado (half_width <= 0, o único usado em far_grass).
 static func mask_for_area(
 	area: Rect2,
 	lines: PackedVector4Array,
 	half_widths: PackedFloat32Array,
 	count: int,
-	burns_only: bool = false
+	is_burns_only: bool = false
 ) -> Vector2i:
 	var low: int = 0
 	var high: int = 0
 	var total: int = mini(count, mini(lines.size(), half_widths.size()))
+	var half_width: float
 
 	for index in total:
-		var half_width: float = half_widths[index]
+		half_width = half_widths[index]
 
-		if burns_only and half_width > 0.0:
+		if is_burns_only and half_width > 0.0:
 			continue
 
 		if not cut_reaches_area(area, lines[index], half_width):
@@ -68,8 +72,8 @@ static func cut_reaches_area(area: Rect2, cut: Vector4, half_width: float) -> bo
 	var start: Vector2 = Vector2(cut.x, cut.y)
 	var end: Vector2 = Vector2(cut.z, cut.w)
 	var is_burn: bool = half_width <= 0.0
-	var abs_width: float = absf(half_width)
-	var reach_width: float = abs_width * BURN_WAVE_MAX if is_burn else abs_width
+	var width_radius: float = absf(half_width)
+	var reach_width: float = width_radius * BURN_WAVE_MAX if is_burn else width_radius
 	var end_margin: float = reach_width if is_burn else CUT_EDGE
 	var side_margin: float = reach_width + CUT_EDGE
 	var bounds: Rect2 = Rect2(start, Vector2.ZERO).expand(end).grow(maxf(side_margin, end_margin))
@@ -80,8 +84,8 @@ static func cut_reaches_area(area: Rect2, cut: Vector4, half_width: float) -> bo
 	var half_extents: Vector2
 	var offset: Vector2
 	var along: float
-	var proj_along: float
-	var proj_across: float
+	var along_extent: float
+	var across_extent: float
 
 	if not bounds.intersects(area):
 		return false
@@ -92,15 +96,15 @@ static func cut_reaches_area(area: Rect2, cut: Vector4, half_width: float) -> bo
 	normal = Vector2(-heading.y, heading.x)
 	half_extents = area.size * 0.5
 	offset = area.get_center() - start
-	proj_across = absf(normal.x) * half_extents.x + absf(normal.y) * half_extents.y
+	across_extent = absf(normal.x) * half_extents.x + absf(normal.y) * half_extents.y
 
-	if absf(offset.dot(normal)) > side_margin + proj_across:
+	if absf(offset.dot(normal)) > side_margin + across_extent:
 		return false
 
 	along = offset.dot(heading)
-	proj_along = absf(heading.x) * half_extents.x + absf(heading.y) * half_extents.y
+	along_extent = absf(heading.x) * half_extents.x + absf(heading.y) * half_extents.y
 
-	return along + proj_along >= -end_margin and along - proj_along <= length + end_margin
+	return along + along_extent >= -end_margin and along - along_extent <= length + end_margin
 
 
 ## Devolve [nova_linha, nova_meia_largura] se o queimado funde no trecho anterior (parado que

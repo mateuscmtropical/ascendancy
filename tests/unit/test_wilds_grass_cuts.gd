@@ -138,20 +138,27 @@ func test_masked_cut_share_matches_full_scan_everywhere_for_cuts_and_burns() -> 
 	var count: int = 24
 	var cuts: Dictionary
 	var skipped_tiles: int = 0
-	var worst_diff: float = 0.0
-	var worst_burn_diff: float = 0.0
+	var worst_error: float = 0.0
+	var worst_burn_error: float = 0.0
+	var start: Vector2
+	var angle: float
+	var length: float
+	var end: Vector2
+	var width: float
+	var coords: Vector2i
+	var area: Rect2
+	var mask: Vector2i
+	var burn_mask: Vector2i
+	var errors: Vector2
 
 	random.seed = SEED
 
 	for index in count:
-		var start: Vector2 = Vector2(
-			random.randf_range(-12.0, 68.0), random.randf_range(-12.0, 68.0)
-		)
-		var angle: float = random.randf() * TAU
-		var length: float = 0.02 if index % 5 == 0 else random.randf_range(3.0, 18.0)
-		var end: Vector2 = start + Vector2(cos(angle), sin(angle)) * length
-		var width: float = random.randf_range(0.6, 3.8)
-
+		start = Vector2(random.randf_range(-12.0, 68.0), random.randf_range(-12.0, 68.0))
+		angle = random.randf() * TAU
+		length = 0.02 if index % 5 == 0 else random.randf_range(3.0, 18.0)
+		end = start + Vector2(cos(angle), sin(angle)) * length
+		width = random.randf_range(0.6, 3.8)
 		lines.append(Vector4(start.x, start.y, end.x, end.y))
 		half_widths.append(-width if index % 2 == 1 else width)
 
@@ -160,22 +167,17 @@ func test_masked_cut_share_matches_full_scan_everywhere_for_cuts_and_burns() -> 
 
 	for tile_index in 64:
 		@warning_ignore("integer_division")
-		var coords: Vector2i = Vector2i(tile_index % 8 - 2, tile_index / 8 - 2)
-		var area: Rect2 = Rect2(
-			Vector2(coords) * WildsGrass.TILE_SIZE, Vector2.ONE * WildsGrass.TILE_SIZE
-		)
-		var mask: Vector2i = WildsGrassCuts.mask_for_area(area, lines, half_widths, count)
-		var burn_mask: Vector2i = WildsGrassCuts.mask_for_area(
-			area, lines, half_widths, count, true
-		)
-		var diffs: Vector2 = _worst_tile_diff(area, cuts, mask, burn_mask)
-
+		coords = Vector2i(tile_index % 8 - 2, tile_index / 8 - 2)
+		area = Rect2(Vector2(coords) * WildsGrass.TILE_SIZE, Vector2.ONE * WildsGrass.TILE_SIZE)
+		mask = WildsGrassCuts.mask_for_area(area, lines, half_widths, count)
+		burn_mask = WildsGrassCuts.mask_for_area(area, lines, half_widths, count, true)
+		errors = _worst_tile_error(area, cuts, mask, burn_mask)
 		skipped_tiles += int(mask == Vector2i.ZERO)
-		worst_diff = maxf(worst_diff, diffs.x)
-		worst_burn_diff = maxf(worst_burn_diff, diffs.y)
+		worst_error = maxf(worst_error, errors.x)
+		worst_burn_error = maxf(worst_burn_error, errors.y)
 
-	assert_lt(worst_diff, 0.00001, "máscara por ladrilho nunca perde nenhum corte nem queimado")
-	assert_lt(worst_burn_diff, 0.00001, "máscara só de queimados bate exato no canal .y")
+	assert_lt(worst_error, 0.00001, "máscara por ladrilho nunca perde nenhum corte nem queimado")
+	assert_lt(worst_burn_error, 0.00001, "máscara só de queimados bate exato no canal .y")
 	assert_gt(skipped_tiles, 10, "ladrilhos fora dos cortes ficam com máscara zero")
 
 
@@ -208,14 +210,15 @@ func test_growing_charge_burns_with_hand_drift_stay_in_one_slot() -> void:
 	var grass: WildsGrass = WildsGrass.new()
 	var across: Vector3 = Vector3.RIGHT * 0.01
 	var charges: Array[float] = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+	var center: Vector3
+	var radius: float
 
 	grass.world_seed = SEED
 	_stage.add_child(grass)
 
 	for step in charges.size():
-		var center: Vector3 = Vector3(0.0, 0.0, step * 0.065)
-		var radius: float = FireballChargeBurn.ground_radius_for(charges[step])
-
+		center = Vector3(0.0, 0.0, step * 0.065)
+		radius = FireballChargeBurn.ground_radius_for(charges[step])
 		grass.burn_along(center - across, center + across, radius)
 
 	assert_eq(grass.cut_count(), 1, "os 8 passos da carga cabem em 1 faixa")
@@ -238,7 +241,7 @@ func test_grass_shaders_expose_cut_axes_and_cut_mask() -> void:
 	assert_has(far_names, &"cut_mask")
 
 
-func _worst_tile_diff(
+func _worst_tile_error(
 	area: Rect2, cuts: Dictionary, mask: Vector2i, burn_mask: Vector2i
 ) -> Vector2:
 	var worst_all: float = 0.0
@@ -247,15 +250,19 @@ func _worst_tile_diff(
 	var axes: PackedVector4Array = cuts["axes"]
 	var half_widths: PackedFloat32Array = cuts["widths"]
 	var count: int = cuts["count"]
+	var fraction: Vector2
+	var point: Vector2
+	var expected: Vector2
+	var actual: Vector2
+	var burn_only: Vector2
 
 	for sample_index in 25:
 		@warning_ignore("integer_division")
-		var frac: Vector2 = Vector2(float(sample_index % 5) / 4.0, float(sample_index / 5) / 4.0)
-		var point: Vector2 = area.position + area.size * frac
-		var expected: Vector2 = _cpu_cut_share(point, lines, axes, half_widths, count, FULL_MASK)
-		var actual: Vector2 = _cpu_cut_share(point, lines, axes, half_widths, count, mask)
-		var burn_only: Vector2 = _cpu_cut_share(point, lines, axes, half_widths, count, burn_mask)
-
+		fraction = Vector2(float(sample_index % 5) / 4.0, float(sample_index / 5) / 4.0)
+		point = area.position + area.size * fraction
+		expected = _cpu_cut_share(point, lines, axes, half_widths, count, FULL_MASK)
+		actual = _cpu_cut_share(point, lines, axes, half_widths, count, mask)
+		burn_only = _cpu_cut_share(point, lines, axes, half_widths, count, burn_mask)
 		worst_all = maxf(worst_all, actual.distance_to(expected))
 		worst_burn = maxf(worst_burn, absf(burn_only.y - expected.y))
 
@@ -304,9 +311,25 @@ func _cpu_cut_share(
 ) -> Vector2:
 	var share: Vector2 = Vector2.ZERO
 	var total: int = mini(count, WildsGrass.MAX_CUTS)
+	var bit: int
+	var start: Vector2
+	var heading: Vector2
+	var reach: float
+	var offset: Vector2
+	var along: float
+	var across: float
+	var past_ends: float
+	var is_burn: float
+	var wave: float
+	var half_width: float
+	var capsule: float
+	var distance_out: float
+	var beside: float
+	var ends: float
+	var inside: float
 
 	for index in total:
-		var bit: int = (
+		bit = (
 			(mask.x & (1 << index))
 			if index < WildsGrassCuts.MASK_HALF_BITS
 			else (mask.y & (1 << (index - WildsGrassCuts.MASK_HALF_BITS)))
@@ -315,26 +338,21 @@ func _cpu_cut_share(
 		if bit == 0:
 			continue
 
-		var start: Vector2 = Vector2(lines[index].x, lines[index].y)
-		var heading: Vector2 = Vector2(axes[index].x, axes[index].y)
-		var reach: float = axes[index].z
-		var offset: Vector2 = point - start
-		var along: float = offset.dot(heading)
-		var across: float = absf(offset.dot(Vector2(-heading.y, heading.x)))
-		var past_ends: float = maxf(-along, along - reach)
-		var is_burn: float = 1.0 if half_widths[index] <= 0.0 else 0.0
-		var wave: float = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7)
-		var half_width: float = absf(half_widths[index]) * (1.0 + wave * is_burn)
-		var capsule: float = Vector2(maxf(past_ends, 0.0), across).length()
-		var distance_out: float = lerpf(across, capsule, is_burn)
-		var beside: float = smoothstep(
-			half_width - WildsGrassCuts.CUT_EDGE, half_width, distance_out
-		)
-		var ends: float = lerpf(
-			1.0 - smoothstep(0.0, WildsGrassCuts.CUT_EDGE, past_ends), 1.0, is_burn
-		)
-		var inside: float = (1.0 - beside) * ends
-
+		start = Vector2(lines[index].x, lines[index].y)
+		heading = Vector2(axes[index].x, axes[index].y)
+		reach = axes[index].z
+		offset = point - start
+		along = offset.dot(heading)
+		across = absf(offset.dot(Vector2(-heading.y, heading.x)))
+		past_ends = maxf(-along, along - reach)
+		is_burn = 1.0 if half_widths[index] <= 0.0 else 0.0
+		wave = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7)
+		half_width = absf(half_widths[index]) * (1.0 + wave * is_burn)
+		capsule = Vector2(maxf(past_ends, 0.0), across).length()
+		distance_out = lerpf(across, capsule, is_burn)
+		beside = smoothstep(half_width - WildsGrassCuts.CUT_EDGE, half_width, distance_out)
+		ends = lerpf(1.0 - smoothstep(0.0, WildsGrassCuts.CUT_EDGE, past_ends), 1.0, is_burn)
+		inside = (1.0 - beside) * ends
 		share = Vector2(maxf(share.x, inside * (1.0 - is_burn)), maxf(share.y, inside * is_burn))
 
 	return share

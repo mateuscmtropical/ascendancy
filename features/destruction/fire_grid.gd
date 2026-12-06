@@ -285,14 +285,15 @@ func _die_out() -> void:
 ## Transfere as frentes enfileiradas para _cells.kindling quando a thread não está ocupada.
 func _drain_queued_ignites() -> void:
 	var last_front: Vector3 = Vector3.ZERO
+	var center: Vector2
+	var front: Vector3
 
 	if _queued_ignites.is_empty():
 		return
 
 	for entry in _queued_ignites:
-		var center: Vector2 = _cell_position(Vector3(entry.x, entry.y, entry.z))
-		var front: Vector3 = Vector3(center.x, center.y, entry.w / cell_size)
-
+		center = _cell_position(Vector3(entry.x, entry.y, entry.z))
+		front = Vector3(center.x, center.y, entry.w / cell_size)
 		_cells.kindling.append(Vector4(front.x, front.y, front.z, 0.0))
 		last_front = front
 

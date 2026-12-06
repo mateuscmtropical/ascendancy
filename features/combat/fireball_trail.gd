@@ -95,50 +95,53 @@ static func burns(collider: Object) -> bool:
 ## obstáculo real e sem seguir debaixo do terreno.
 func open_ground(direction: Vector3, max_radius: float, reach: float) -> void:
 	var start: Vector3 = _ball.global_position
-	var dir: Vector3 = direction.normalized()
+	var heading: Vector3 = direction.normalized()
 	var heat_reach: float = reach_for(max_radius)
 	var limit: float
 	var low: Vector2 = Vector2(INF, -INF)
-	var prev_along: float = 0.0
-	var prev_clearance: float = -1.0
+	var last_along: float = 0.0
+	var last_clearance: float = -1.0
+	var along: float
+	var spot: Vector3
+	var ground: float
+	var clearance: float
+	var crossing: float
 
 	if _marks == null:
 		return
 
-	limit = _flight_limit(start, dir, reach)
+	limit = _flight_limit(start, heading, reach)
 
 	for probe in ceili(limit / PROBE_STEP) + 1:
-		var along: float = minf(probe * PROBE_STEP, limit)
-		var spot: Vector3 = start + dir * along
-		var ground: float = _marks.scars.height_at(spot)
-		var clearance: float
+		along = minf(probe * PROBE_STEP, limit)
+		spot = start + heading * along
+		ground = _marks.scars.height_at(spot)
 
 		if is_nan(ground):
-			prev_clearance = -1.0
+			last_clearance = -1.0
 			continue
 
 		clearance = spot.y - ground
 
 		if clearance < 0.0:
-			if prev_clearance >= 0.0:
-				var cross: float = lerpf(
-					prev_along, along, prev_clearance / (prev_clearance - clearance)
-				)
-
-				low = Vector2(minf(low.x, cross), maxf(low.y, cross))
+			if last_clearance >= 0.0:
+				crossing = lerpf(last_along, along, last_clearance / (last_clearance - clearance))
+				low = Vector2(minf(low.x, crossing), maxf(low.y, crossing))
 
 			break
 
 		if clearance <= heat_reach:
 			low = Vector2(minf(low.x, along), maxf(low.y, along))
 
-		prev_along = along
-		prev_clearance = clearance
+		last_along = along
+		last_clearance = clearance
 
 	if low.x > low.y:
 		return
 
-	_marks.open_groove(start + dir * low.x, start + dir * low.y, max_radius * WIDTH_SHARE * 0.5)
+	_marks.open_groove(
+		start + heading * low.x, start + heading * low.y, max_radius * WIDTH_SHARE * 0.5
+	)
 
 
 ## A bola estourou ou sumiu: o resto do sulco sobe para a GPU.
