@@ -26,11 +26,31 @@ Montada em 2026-12-06 pela rotina da prévia, a partir das pontas mais novas. Ra
 
 ## Suíte (Linux headless, Godot 4.7.2)
 
-SUITE_RESULT
+1176/1179 (165 scripts, ~8 min, `--import` antes e cache do `Pine_*` refeito). As 3 falhas são
+todas de `tests/unit/test_creature_balance.gd` (metas de balanço do `combate/andar1`):
+
+- slime, com cuidado, um bando: caiu matando 4/5 (103% da vida).
+- lobo ×2, com cuidado: venceu perdendo 52% (meta < 50%).
+- lobo ×4, com cuidado: caiu matando 1/4 (108%).
+
+No `combate/andar1` puro (0a1a16b) o mesmo arquivo dá 13/14: falha só "dois javalis pesam" (17%,
+meta > 27%), e as três de cima passam. Não é erro de resolução de conflito: na prévia entram os
+cortes de mocap do `armas/espada-kaykit` (`UnarmedFighter`: corte horizontal acerta em 0,47 s em vez
+de 0,27, os três cortes duram 1,27 s em vez de 1,0–1,37), e o piloto "com cuidado" bate mais devagar.
+O balanço foi medido com os tempos do KayKit. **Para a rotina do `combate/andar1`:** medir e travar as
+metas contra `integracao/andar1` (cortes de mocap), e o teste do javali falha no próprio ramo.
+Não mexi nos números aqui.
 
 ## Problemas conhecidos
 
-KNOWN_ISSUES
+- Balanço dos bichos com escudo (acima): na prévia slime em bando e lobos estão mais duros que a meta.
+- `combate/queda-mula` não trazia os `.uid` de `test_mula_ride_repro.gd` e
+  `test_mula_mount_terrain.gd`; o import gerou e entraram só na prévia (a rotina da queda deve
+  commitar no ramo dela).
+- Saída da suíte com avisos de vazamento no fim (ObjectDB, RIDs) e 684 órfãos: já vinham antes,
+  não quebram teste.
+- Nada foi visto com tela nesta rodada (nuvem sem placa): conferir no PC jogando
+  `jogar.bat --wilds`.
 
 ## PRs abertos (todos rascunho, base `main`, todos dentro da prévia)
 
