@@ -86,6 +86,19 @@ MOCAP_CLIPS = {
         "blend_in": 8,
         "blend_out": 10,
     },
+    # Marozzo's riverso, the cut back the other way: the right foot passes back while the sword hand folds to the
+    # left shoulder (blade hanging behind it), rises high, and the cut comes across from the left as the right
+    # foot lunges forward, ending with the arm out in line with the blade, the back foot planted throughout.
+    "Slash_Horizontal": {
+        "file": "O0qB9dA0z6o_945_999.json",
+        "mirrored": False,
+        "yaw": 0.0,
+        "source_keys": [955, 965, 973, 982, 991, 996, 999],
+        "clip_keys": [0, 6, 10, 14, 20, 28, 38],
+        "blade_degrees": {955: 60.0, 963: 95.0, 972: 90.0, 978: 50.0, 982: 20.0, 990: 10.0, 999: 15.0},
+        "blend_in": 6,
+        "blend_out": 10,
+    },
 }
 GUARD_SOURCE_PREFIX = "KayKit_"
 # landmark smoothing (Gaussian sigma in frames of the source video): the sword arm keeps its whip, the rest settles
