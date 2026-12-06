@@ -86,6 +86,16 @@ func _ready() -> void:
 	EffectPrewarm.warm(BALL_SCENE, self)
 
 
+## Saindo da cena no meio da carga (o jogador some, a fase troca), a bola da mão vai junto: ela mora
+## na raiz e ficaria lá para sempre.
+func _exit_tree() -> void:
+	if _held_ball == null:
+		return
+
+	is_charging = false
+	_drop_ball()
+
+
 func _physics_process(delta: float) -> void:
 	if _held_ball == null:
 		return
