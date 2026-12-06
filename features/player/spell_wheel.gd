@@ -206,9 +206,14 @@ func press_armed() -> void:
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
 func release_cast() -> void:
 	var spell: Node3D = charging_spell
+	var vitals: Vitals = _vitals()
 
 	charging_spell = null
 	_crosshair.visible = false
+
+	if vitals != null:
+		vitals.spend(Vitals.Pool.MANA, _mana_cost(spell))
+
 	spell.call(&"release")
 
 
@@ -234,12 +239,12 @@ func _press_cast_now() -> void:
 		press_armed()
 
 
-## A carga só abre se a mana paga a magia (MANA_BY_SPELL); sem mana, a barra pisca e nada sai.
+## A carga só abre se a mana paga a magia (MANA_BY_SPELL); ela sai da barra ao soltar, então
+## desistir (botão direito) não custa nada.
 func _charge(spell: Node3D) -> void:
-	var cost: float = MANA_BY_SPELL.get(spell.get_script().get_global_name(), 0.0)
-	var vitals: Vitals = player.get_node_or_null(^"Vitals") as Vitals
+	var vitals: Vitals = _vitals()
 
-	if vitals != null and not vitals.spend(Vitals.Pool.MANA, cost):
+	if vitals != null and vitals.value(Vitals.Pool.MANA) < _mana_cost(spell):
 		return
 
 	charging_spell = spell
@@ -370,3 +375,13 @@ func _draw_crosshair() -> void:
 
 	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
 	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)
+
+
+func _mana_cost(spell: Node3D) -> float:
+	var spell_name: StringName = spell.get_script().get_global_name()
+
+	return MANA_BY_SPELL.get(spell_name, 0.0)
+
+
+func _vitals() -> Vitals:
+	return player.get_node_or_null(^"Vitals") as Vitals

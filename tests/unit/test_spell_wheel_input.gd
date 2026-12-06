@@ -136,6 +136,8 @@ func test_full_charge_waits_for_click_release_on_explosion_and_cleave() -> void:
 	assert_null(_wheel.charging_spell)
 	assert_signal_emitted(_explosion, "released")
 
+	# A explosão leva a barra inteira; este teste é da entrada, não da mana.
+	(_player.get_node("Vitals") as Vitals).refill()
 	await _open_wheel_with_input()
 
 	_send_mouse_motion(Vector2(0.866, 0.5) * SpellWheel.AIM_REACH)

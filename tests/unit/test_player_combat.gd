@@ -89,6 +89,22 @@ func test_spells_need_the_mana() -> void:
 	assert_null(wheel.charging_spell, "20 de mana não paga o corte (35)")
 
 
+## Desistir da carga (botão direito) cobrava a mana: a explosão no meio do teste zerava a barra.
+func test_mana_leaves_on_release_and_a_cancel_costs_nothing() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var fireball: Node3D = _player.get_node("FireballSpell")
+
+	wheel.call(&"_charge", fireball)
+	wheel.cancel_cast()
+
+	assert_eq(_vitals.value(MANA), 100.0, "desistir não gasta")
+
+	wheel.call(&"_charge", fireball)
+	wheel.release_cast()
+
+	assert_eq(_vitals.value(MANA), 75.0, "a bola de fogo custa 25 ao sair")
+
+
 func test_xp_raises_the_level_and_the_bars() -> void:
 	_combat.earn_xp(130.0)
 
