@@ -49,6 +49,10 @@ const LEG_BY_BONE_STEM: Dictionary[String, String] = {
 	"foot": "hind",
 }
 const LEAST_HOLD: float = 0.02
+## Ossos do rabo, da raiz à ponta. Rabo de um ou dois ossos gira inteiro feito vara no bote.
+const TAIL_BONES: Array[String] = ["tail", "tail_tip", "tail_end"]
+## Quanto o ângulo entre a raiz e a ponta do rabo muda, no mínimo, ao longo do Attack (graus).
+const LEAST_TAIL_WHIP: float = 8.0
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -187,6 +191,54 @@ func _surface_vertices_on_two_legs(arrays: Array, legs: Array[String]) -> int:
 
 
 ## "front.L" para o osso "forearm.L"; vazio para osso que não é de perna.
+func test_a_tail_bends_along_its_length_in_the_attack() -> void:
+	for species: String in HEIGHT_BY_SPECIES:
+		if not _open(species):
+			continue
+
+		var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+
+		# o toco de um osso só do javali não chicoteia; rabo comprido é o que tem mais de um osso
+		if skeleton.find_bone(TAIL_BONES[1]) < 0:
+			continue
+
+		for bone: String in TAIL_BONES:
+			assert_true(skeleton.find_bone(bone) >= 0, "%s has the tail bone %s" % [species, bone])
+
+		assert_gt(
+			_tail_whip(skeleton),
+			LEAST_TAIL_WHIP,
+			"%s: the end of the tail lags behind its root in the Attack" % species
+		)
+
+
+## Quanto varia, ao longo do Attack, o ângulo entre o primeiro e o último osso do rabo (graus).
+func _tail_whip(skeleton: Skeleton3D) -> float:
+	var root: int = skeleton.find_bone(TAIL_BONES.front())
+	var end: int = skeleton.find_bone(TAIL_BONES.back())
+	var least: float = INF
+	var most: float = -INF
+
+	if end < 0:
+		return 0.0
+
+	_player.play("Attack")
+
+	for key in roundi(_player.get_animation("Attack").length / KEY_SECONDS) + 1:
+		_player.seek(key * KEY_SECONDS, true)
+
+		var bend: float = rad_to_deg(
+			skeleton.get_bone_global_pose(root).basis.y.angle_to(
+				skeleton.get_bone_global_pose(end).basis.y
+			)
+		)
+
+		least = minf(least, bend)
+		most = maxf(most, bend)
+
+	return most - least
+
+
 func _leg_of(bone: String) -> String:
 	var leg: String = LEG_BY_BONE_STEM.get(bone.get_basename(), "")
 
