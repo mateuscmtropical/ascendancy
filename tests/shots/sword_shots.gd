@@ -3,9 +3,11 @@ extends Node3D
 ## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
-## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge] [--dodge-side=graus]
-## [--yaw=graus] (para onde o corpo olha) [--side=<-1..1>] (de que lado a câmera fica)
-## [--front=<-1..1>] (negativo: por trás, para ver a mão por dentro do escudo).
+## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge|inventory]
+## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
+## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
+## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
+## mão por dentro do escudo).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -92,10 +94,35 @@ func _act(hands: WeaponHands) -> void:
 
 		return
 
+	if action == "inventory":
+		_open_inventory()
+
+		return
+
 	for at_seconds in COMBO_PRESS_SECONDS:
 		get_tree().create_timer(at_seconds).timeout.connect(
 			hands.take_input.bind(_press(&"attack_punch"), true)
 		)
+
+
+## Um de cada coisa que os bichos deixam, e o inventário aberto na aba pedida.
+func _open_inventory() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var screen: InventoryScreen = _player.get_node("InventoryScreen")
+	var shown_tab: ItemCatalog.Tab = (
+		ItemCatalog.Tab.MATERIALS
+		if _arguments.get("--tab", "weapons") == "materials"
+		else ItemCatalog.Tab.WEAPONS
+	)
+
+	for species in ItemCatalog.LOOT_BY_SPECIES:
+		if _arguments.get("--loot", "1") == "0":
+			break
+
+		inventory.add_item(ItemCatalog.LOOT_BY_SPECIES[species], 3 + species * 4)
+
+	screen.set_open(true)
+	screen.show_tab(shown_tab)
 
 
 func _roll() -> void:

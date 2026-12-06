@@ -483,6 +483,7 @@ func _stick_to_ground() -> void:
 func _die() -> void:
 	if _last_striker is PlayerController:
 		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", XP_BY_SPECIES[species])
+		get_tree().call_group(Inventory.GROUP, &"add_item", ItemCatalog.LOOT_BY_SPECIES[species], 1)
 
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)

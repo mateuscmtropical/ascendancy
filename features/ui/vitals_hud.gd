@@ -27,13 +27,14 @@ const LEVEL_GAP: float = 10.0
 const FRAME_COLOR: Color = Color(0.07, 0.07, 0.11, 0.6)
 const FRAME_BORDER_COLOR: Color = Color(1.0, 0.97, 0.9, 0.35)
 const FRAME_BORDER: float = 1.5
-## Cor do corpo e do brilho de cima de cada barra (uma cápsula de vidro).
+## Cor do corpo e do brilho de cima de cada barra (uma cápsula de vidro). A vida do herói é verde,
+## como a do personagem no Genshin (lá o vermelho é a barra dos inimigos).
 const FILL_BY_POOL: Dictionary[Vitals.Pool, Color] = {
-	Vitals.Pool.HEALTH: Color(0.82, 0.14, 0.13),
+	Vitals.Pool.HEALTH: Color(0.47, 0.78, 0.2),
 	Vitals.Pool.MANA: Color(0.18, 0.42, 0.92),
 }
 const SHINE_BY_POOL: Dictionary[Vitals.Pool, Color] = {
-	Vitals.Pool.HEALTH: Color(1.0, 0.5, 0.42, 0.55),
+	Vitals.Pool.HEALTH: Color(0.82, 1.0, 0.55, 0.55),
 	Vitals.Pool.MANA: Color(0.55, 0.8, 1.0, 0.55),
 }
 const XP_COLOR: Color = Color(0.98, 0.8, 0.36, 0.9)

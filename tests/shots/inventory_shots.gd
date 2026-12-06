@@ -1,0 +1,134 @@
+extends Node3D
+## O inventário e o HUD do jogador num palco leve (chão, céu e uns blocos coloridos atrás), para
+## prints rápidos até no render por software: o mundo gerado inteiro leva minutos por quadro lá.
+## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud] [--tab=weapons|materials]
+## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const HEADLESS_DISPLAY: String = "headless"
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const BLOCK_COLORS: Array[Color] = [
+	Color(0.85, 0.55, 0.3),
+	Color(0.35, 0.6, 0.85),
+	Color(0.5, 0.75, 0.4),
+	Color(0.9, 0.85, 0.7),
+]
+
+var _arguments: Dictionary[String, String] = {}
+var _player: Node3D
+
+
+func _ready() -> void:
+	var delay: float
+
+	_read_arguments()
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	_build_stage()
+	_player = PLAYER_SCENE.instantiate()
+	add_child(_player)
+	delay = _arguments.get("--shot-delay", "2.0").to_float()
+	get_tree().create_timer(0.5, true).timeout.connect(_show_view)
+	get_tree().create_timer(delay, true).timeout.connect(_save_and_quit)
+
+
+func _read_arguments() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var parts: PackedStringArray = argument.split("=", true, 1)
+
+		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+
+
+func _build_stage() -> void:
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var environment: Environment = Environment.new()
+	var sky: Sky = Sky.new()
+
+	plane.size = Vector2(80.0, 80.0)
+	ground.mesh = plane
+	ground.material_override = _flat_material(Color(0.4, 0.6, 0.3))
+	add_child(ground)
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
+
+	for index in 12:
+		_add_block(index)
+
+	sun.rotation = Vector3(-0.9, 0.6, 0.0)
+	add_child(sun)
+	sky.sky_material = ProceduralSkyMaterial.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	world.environment = environment
+	add_child(world)
+
+
+func _add_block(index: int) -> void:
+	var block: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	var angle: float = TAU * index / 12.0
+
+	box.size = Vector3(2.0, 1.5 + (index % 4) * 1.2, 2.0)
+	block.mesh = box
+	block.material_override = _flat_material(BLOCK_COLORS[index % BLOCK_COLORS.size()])
+	block.position = Vector3(cos(angle) * 9.0, box.size.y * 0.5, sin(angle) * 9.0)
+	add_child(block)
+
+
+func _flat_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+
+	material.albedo_color = color
+
+	return material
+
+
+func _show_view() -> void:
+	var vitals: Vitals = _player.get_node("Vitals")
+
+	if _arguments.get("--view", "inventory") == "hud":
+		vitals.take_damage(vitals.maximum(Vitals.Pool.HEALTH) * 0.3)
+		vitals.spend(Vitals.Pool.STAMINA, 40.0)
+		vitals.spend(Vitals.Pool.MANA, 25.0)
+
+		return
+
+	_open_inventory()
+
+
+func _open_inventory() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var screen: InventoryScreen = _player.get_node("InventoryScreen")
+	var shown_tab: ItemCatalog.Tab = (
+		ItemCatalog.Tab.MATERIALS
+		if _arguments.get("--tab", "weapons") == "materials"
+		else ItemCatalog.Tab.WEAPONS
+	)
+
+	for species in ItemCatalog.LOOT_BY_SPECIES:
+		if _arguments.get("--loot", "1") == "0":
+			break
+
+		inventory.add_item(ItemCatalog.LOOT_BY_SPECIES[species], 3 + species * 4)
+
+	screen.set_open(true)
+	screen.show_tab(shown_tab)
+
+
+func _save_and_quit() -> void:
+	var image: Image
+
+	if DisplayServer.get_name() == HEADLESS_DISPLAY or not _arguments.has("--shot-out"):
+		get_tree().quit()
+
+		return
+
+	image = get_viewport().get_texture().get_image()
+	image.save_png(_arguments["--shot-out"])
+	print("SHOT ", _arguments["--shot-out"])
+	get_tree().quit()

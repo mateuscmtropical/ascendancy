@@ -1,0 +1,331 @@
+class_name InventoryScreen
+extends CanvasLayer
+## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
+## "Inventário / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
+## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
+## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba.
+
+const TOGGLE_ACTION: StringName = &"inventory"
+const CLOSE_ACTION: StringName = &"toggle_menu"
+const NEXT_TAB_ACTION: StringName = &"ui_focus_next"
+const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
+const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
+const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
+const RAIL_TOP: float = 150.0
+const RAIL_STEP: float = 116.0
+const TAB_SIZE: float = 76.0
+const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
+const GRID_COLUMNS: int = 5
+const GRID_GAP: float = 26.0
+const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
+const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
+const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
+	ItemCatalog.Tab.WEAPONS: "Nenhuma arma na bolsa.",
+	ItemCatalog.Tab.MATERIALS:
+	"Nenhum material ainda.\nOs bichos do campo deixam materiais ao cair.",
+}
+const SORT_TEXT_BY_ORDER: Dictionary[bool, String] = {
+	true: "Qualidade: maior primeiro",
+	false: "Qualidade: menor primeiro",
+}
+const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
+const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
+const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
+
+@export var inventory: Inventory
+
+var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS
+var chosen_item: StringName = &""
+var rarest_first: bool = true
+
+var _root: Control = Control.new()
+var _grid: GridContainer = GridContainer.new()
+var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
+var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
+var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
+var _sort: Button = Button.new()
+var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
+var _tab_symbols: Dictionary[ItemCatalog.Tab, TabSymbol] = {}
+var _cards: Dictionary[StringName, ItemCard] = {}
+var _icons: ItemIcons = ItemIcons.new()
+var _detail: InventoryDetail = InventoryDetail.new()
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	layer = 20
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_icons)
+	add_child(_sound)
+	add_child(_root)
+	_build_backdrop()
+	_build_rail()
+	_build_top()
+	_grid.columns = GRID_COLUMNS
+	_grid.position = GRID_ORIGIN
+	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
+	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
+	_root.add_child(_grid)
+	_build_empty_text()
+	_build_sort()
+	_root.add_child(_detail)
+	inventory.changed.connect(_on_inventory_changed)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+
+	if event.is_action_pressed(TOGGLE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(not visible)
+
+
+## Esc fecha antes do menu de opções ver a tecla.
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+
+	if event.is_action_pressed(CLOSE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(false)
+
+		return
+
+	if event.is_action_pressed(NEXT_TAB_ACTION) or event.is_action_pressed(PREVIOUS_TAB_ACTION):
+		get_viewport().set_input_as_handled()
+		_step_tab(1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1)
+
+
+func set_open(should_open: bool) -> void:
+	if should_open == visible:
+		return
+
+	visible = should_open
+	get_tree().paused = should_open
+	_sound.stream = OPEN_SOUND if should_open else CLOSE_SOUND
+	_sound.play()
+
+	if not should_open:
+		Input.mouse_mode = _mouse_mode_before
+
+		return
+
+	_mouse_mode_before = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_tab(tab)
+
+
+func show_tab(shown_tab: ItemCatalog.Tab) -> void:
+	var items: Array[StringName] = inventory.items_in(shown_tab, rarest_first)
+	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
+
+	tab = shown_tab
+	_title.text = "Inventário / %s" % ItemCatalog.TAB_NAMES[shown_tab]
+	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
+	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
+	_empty.visible = items.is_empty()
+	_sort.visible = not items.is_empty()
+	_sort.text = SORT_TEXT_BY_ORDER[rarest_first]
+
+	for rail_tab in _tab_buttons:
+		var is_shown: bool = rail_tab == shown_tab
+
+		_tab_buttons[rail_tab].button_pressed = is_shown
+		_tab_symbols[rail_tab].color = (
+			InventoryStyle.CREAM_TEXT if is_shown else InventoryStyle.BEIGE
+		)
+
+	_fill_grid(items)
+
+	if kept_item.is_empty() and not items.is_empty():
+		kept_item = items[0]
+
+	choose(kept_item)
+	_focus_chosen_card()
+
+
+## Inverte a ordem da qualidade (maior ou menor primeiro), mantendo o item escolhido.
+func flip_sort() -> void:
+	rarest_first = not rarest_first
+	show_tab(tab)
+
+
+## Os itens na ordem em que a grade os mostra.
+func shown_items() -> Array[StringName]:
+	var items: Array[StringName] = []
+
+	items.assign(_cards.keys())
+
+	return items
+
+
+## O aviso da aba vazia, ou nada se a aba tem itens.
+func empty_text() -> String:
+	return _empty.text if _empty.visible else ""
+
+
+func choose(item: StringName) -> void:
+	chosen_item = item
+	_detail.show_item(item, inventory.count_of(item), _icons.icon_for(item) if item else null)
+
+	for card_item in _cards:
+		_cards[card_item].set_chosen(card_item == item)
+
+
+## O nome que o painel da direita mostra.
+func shown_name() -> String:
+	return _detail.shown_name()
+
+
+func _fill_grid(items: Array[StringName]) -> void:
+	for card in _grid.get_children():
+		_grid.remove_child(card)
+		card.queue_free()
+
+	_cards.clear()
+
+	for item in items:
+		var card: ItemCard = ItemCard.new(item, inventory.count_of(item), _icons.icon_for(item))
+
+		card.pressed.connect(choose.bind(item))
+		card.focus_entered.connect(choose.bind(item))
+		_grid.add_child(card)
+		_cards[item] = card
+
+
+func _build_backdrop() -> void:
+	var backdrop: ColorRect = ColorRect.new()
+	var blur: ShaderMaterial = ShaderMaterial.new()
+
+	blur.shader = BACKDROP_SHADER
+	backdrop.material = blur
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	move_child(backdrop, 0)
+
+
+func _build_rail() -> void:
+	var rail: Panel = Panel.new()
+	var rail_style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, 0)
+
+	rail_style.border_color = Color(InventoryStyle.BEIGE, 0.35)
+	rail_style.border_width_right = 2
+	rail_style.border_width_left = 2
+	rail.add_theme_stylebox_override(&"panel", rail_style)
+	rail.position = RAIL_RECT.position
+	rail.size = RAIL_RECT.size
+	_root.add_child(rail)
+
+	for rail_tab in ItemCatalog.TAB_NAMES:
+		_add_tab_button(rail_tab)
+
+
+func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
+	var button: Button = Button.new()
+	var symbol: TabSymbol = TabSymbol.new()
+	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
+	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(TAB_SIZE * 0.5))
+
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(Color(1, 1, 1, 0.08), 38))
+	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(Color(1, 1, 1, 0.18), 38))
+	button.add_theme_stylebox_override(&"pressed", pill)
+	button.add_theme_stylebox_override(&"hover_pressed", pill)
+	button.position = Vector2(RAIL_RECT.position.x + 12.0, top)
+	button.size = Vector2(TAB_SIZE, TAB_SIZE)
+	button.pressed.connect(show_tab.bind(rail_tab))
+	symbol.tab = rail_tab
+	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(symbol)
+	_root.add_child(button)
+	_tab_buttons[rail_tab] = button
+	_tab_symbols[rail_tab] = symbol
+
+
+func _build_empty_text() -> void:
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.position = Vector2(GRID_ORIGIN.x, 400.0)
+	_empty.size = Vector2(GRID_WIDTH, 160.0)
+	_empty.visible = false
+	_root.add_child(_empty)
+
+
+func _build_sort() -> void:
+	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(SORT_RECT.size.y * 0.5))
+	var pill_hover: StyleBoxFlat = InventoryStyle.box(Color.WHITE, int(SORT_RECT.size.y * 0.5))
+
+	_sort.focus_mode = Control.FOCUS_NONE
+	_sort.add_theme_font_override(&"font", InventoryStyle.font(800))
+	_sort.add_theme_font_size_override(&"font_size", 24)
+	_sort.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_color_override(&"font_pressed_color", InventoryStyle.CREAM_TEXT)
+	_sort.add_theme_stylebox_override(&"normal", pill)
+	_sort.add_theme_stylebox_override(&"hover", pill_hover)
+	_sort.add_theme_stylebox_override(&"pressed", pill)
+	_sort.position = SORT_RECT.position
+	_sort.size = SORT_RECT.size
+	_sort.pressed.connect(flip_sort)
+	_root.add_child(_sort)
+
+
+func _build_top() -> void:
+	var close: Button = Button.new()
+	var ring: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 34)
+
+	ring.border_color = Color(InventoryStyle.CREAM_TEXT, 0.6)
+	ring.set_border_width_all(4)
+	_title.position = Vector2(186.0, 40.0)
+	_root.add_child(_title)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_count.position = Vector2(1360.0, 42.0)
+	_count.size = Vector2(420.0, 40.0)
+	_root.add_child(_count)
+	close.text = "X"
+	close.focus_mode = Control.FOCUS_NONE
+	close.add_theme_font_override(&"font", InventoryStyle.font(900))
+	close.add_theme_font_size_override(&"font_size", 30)
+	close.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
+	close.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
+	close.add_theme_stylebox_override(&"normal", ring)
+	close.add_theme_stylebox_override(&"hover", ring)
+	close.add_theme_stylebox_override(&"pressed", ring)
+	close.position = Vector2(1800.0, 30.0)
+	close.size = Vector2(64.0, 64.0)
+	close.pressed.connect(set_open.bind(false))
+	_root.add_child(close)
+
+
+func _fit() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var scale: float = screen.y / REFERENCE_SIZE.y
+
+	_root.scale = Vector2(scale, scale)
+	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
+
+
+func _on_inventory_changed() -> void:
+	if visible:
+		show_tab(tab)
+
+
+func _step_tab(step: int) -> void:
+	var tabs: Array = _tab_buttons.keys()
+	var index: int = posmod(tabs.find(tab) + step, tabs.size())
+
+	show_tab(tabs[index])
+
+
+func _focus_chosen_card() -> void:
+	if not visible or not _cards.has(chosen_item):
+		return
+
+	_cards[chosen_item].grab_focus()
