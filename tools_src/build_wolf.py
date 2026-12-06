@@ -32,6 +32,7 @@ LYING_DROP = 0.4  # more than enough: the pipeline rests the fallen body on the 
 LYING_SAG = 0.12
 WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
 # a leg with phase p is down while the cycle is in [-p, duty - p]: hind pair 0..0.3, fore pair 0.5..0.8
+TAIL_LAG = 0.05  # each tail bone moves this much later than the one before it: the tail whips, it is no stick
 RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.9, "front.R": 0.5, "front.L": 0.4}
 
 
@@ -47,7 +48,8 @@ def idle(time: float) -> dict:
         "neck": {"rot": (-3.0 + 5.0 * snarl, 7.0 * scan, 0.0)},
         "head": {"rot": (-2.0 + 7.0 * snarl + 1.5 * wave(time, 1.5, 0.2), 9.0 * wave(time, 3.0, -0.08), 3.0 * scan)},
         "tail": {"rot": (-3.0 * breath, 9.0 * wave(time, 3.0, 0.15), 0.0)},
-        "tail_tip": {"rot": (-4.0 * breath, 14.0 * wave(time, 3.0, 0.02) + 6.0 * snarl * wave(time, 0.2), 0.0)},
+        "tail_tip": {"rot": (-4.0 * breath, 12.0 * wave(time, 3.0, 0.02) + 6.0 * snarl * wave(time, 0.2), 0.0)},
+        "tail_end": {"rot": (-3.0 * breath, 14.0 * wave(time, 3.0, -0.1) + 8.0 * snarl * wave(time, 0.2, -0.3), 0.0)},
     }
 
 
@@ -63,7 +65,8 @@ def walk(time: float) -> dict:
         "neck": {"rot": (-6.0 + 1.5 * wave(time, WALK_SECONDS / 2, 0.1), 2.0 * sway, 0.0)},
         "head": {"rot": (-4.0 + 2.0 * wave(time, WALK_SECONDS / 2, 0.3), 2.0 * sway, 0.0)},
         "tail": {"rot": (-8.0, 10.0 * wave(time, WALK_SECONDS, 0.35), 0.0)},
-        "tail_tip": {"rot": (-10.0, 16.0 * wave(time, WALK_SECONDS, 0.2), 0.0)},
+        "tail_tip": {"rot": (-6.0, 12.0 * wave(time, WALK_SECONDS, 0.2), 0.0)},
+        "tail_end": {"rot": (-6.0, 14.0 * wave(time, WALK_SECONDS, 0.05), 0.0)},
     })
 
     return pose
@@ -82,10 +85,21 @@ def run(time: float) -> dict:
         "neck": {"rot": (-10.0 + 5.0 * fold, 0.0, 0.0)},
         "head": {"rot": (-4.0 + 6.0 * wave(time, RUN_SECONDS, 0.45), 0.0, 0.0)},
         "tail": {"rot": (-35.0 + 10.0 * wave(time, RUN_SECONDS, 0.7), 0.0, 0.0)},
-        "tail_tip": {"rot": (-40.0 + 14.0 * wave(time, RUN_SECONDS, 0.55), 0.0, 0.0)},
+        "tail_tip": {"rot": (-22.0 + 12.0 * wave(time, RUN_SECONDS, 0.55), 0.0, 0.0)},
+        "tail_end": {"rot": (-20.0 + 14.0 * wave(time, RUN_SECONDS, 0.4), 0.0, 0.0)},
     })
 
     return pose
+
+
+def attack_tail(time: float, tuck: float, stream: float) -> float:
+    """How far one tail bone leans back (degrees): tucked in the crouch, thrown back by the spring, then it settles
+    with one swing past the rest. Each bone further down the tail is asked a little later, so the tail whips."""
+    coil = ramp(time, 0.0, 0.28) * (1.0 - ramp(time, 0.4, 0.48))
+    thrown = ramp(time, 0.4, 0.52) * (1.0 - ramp(time, 0.62, 0.9))
+    settle = pulse(time, 0.85, 0.97, 1.1)
+
+    return -tuck * coil + stream * thrown - 0.25 * stream * settle
 
 
 def attack(time: float) -> dict:
@@ -106,8 +120,9 @@ def attack(time: float) -> dict:
         "chest": {"rot": (-10.0 * coil + 8.0 * leap, 5.0 * shake, 0.0)},
         "neck": {"rot": (-14.0 * coil + 16.0 * gape - 10.0 * bite, 12.0 * shake, 0.0)},
         "head": {"rot": (-10.0 * coil + 30.0 * gape - 16.0 * bite, 20.0 * shake, 14.0 * shake)},
-        "tail": {"rot": (-25.0 * coil + 20.0 * lunge, -12.0 * shake, 0.0)},
-        "tail_tip": {"rot": (-20.0 * coil + 30.0 * lunge, -20.0 * shake, 0.0)},
+        "tail": {"rot": (attack_tail(time, 22.0, 16.0), -8.0 * shake, 0.0)},
+        "tail_tip": {"rot": (attack_tail(time - TAIL_LAG, 14.0, 12.0), -12.0 * shake, 0.0)},
+        "tail_end": {"rot": (attack_tail(time - 2.0 * TAIL_LAG, 12.0, 14.0), -16.0 * shake, 0.0)},
         "ik.front.L": fore,
         "ik.front.R": fore,
         "ik.hind.L": hind,
@@ -115,8 +130,12 @@ def attack(time: float) -> dict:
     }
 
 
+def hit_jolt(time: float) -> float:
+    return ramp(time, 0.0, 0.06) * (1.0 - ramp(time, 0.12, 0.42))
+
+
 def hit(time: float) -> dict:
-    jolt = ramp(time, 0.0, 0.06) * (1.0 - ramp(time, 0.12, 0.42))
+    jolt = hit_jolt(time)
     skip = pulse(time, 0.03, 0.1, 0.22)
 
     return {
@@ -124,8 +143,9 @@ def hit(time: float) -> dict:
         "chest": {"rot": (8.0 * jolt, -8.0 * jolt, -5.0 * jolt)},
         "neck": {"rot": (16.0 * jolt, -16.0 * jolt, 0.0)},
         "head": {"rot": (18.0 * jolt, -22.0 * jolt, -12.0 * jolt)},
-        "tail": {"rot": (-40.0 * jolt, 0.0, 0.0)},
-        "tail_tip": {"rot": (-30.0 * jolt, 0.0, 0.0)},
+        "tail": {"rot": (-30.0 * jolt, 0.0, 0.0)},
+        "tail_tip": {"rot": (-18.0 * hit_jolt(time - TAIL_LAG), 0.0, 0.0)},
+        "tail_end": {"rot": (-16.0 * hit_jolt(time - 2.0 * TAIL_LAG), 0.0, 0.0)},
         "ik.front.L": {"loc": (0.0, 0.06 * jolt, 0.06 * skip)},
         "ik.front.R": {"loc": (0.0, 0.05 * jolt, 0.03 * pulse(time, 0.1, 0.17, 0.3))},
     }
@@ -149,7 +169,8 @@ def death(time: float) -> dict:
         "neck": {"rot": (20.0 * yelp - 4.0 * limp, 16.0 * limp, 0.0)},
         "head": {"rot": (26.0 * yelp - 6.0 * limp, 14.0 * limp, 0.0)},
         "tail": {"rot": (-55.0 * limp, 0.0, 0.0)},
-        "tail_tip": {"rot": (-45.0 * limp, 0.0, 0.0)},
+        "tail_tip": {"rot": (-28.0 * ramp(time, 0.8, 1.32), 0.0, 0.0)},
+        "tail_end": {"rot": (-24.0 * ramp(time, 0.85, 1.4), 0.0, 0.0)},
         "shoulder.R": {"rot": (fold, 0.0, 0.0)},
         "forearm.R": {"rot": (-1.5 * fold, 0.0, 0.0)},
         "shoulder.L": {"rot": (0.6 * fold, 0.0, 0.0)},
@@ -173,7 +194,7 @@ CONFIG = {
     # the tail floats behind and to the right of the rump: pushed in until it sinks into the body
     "move_islands": [{"box": ((-0.4, 0.2, 0.1), (0.0, 0.6, 0.8)), "by": (0.17, -0.12, 0.0), "least_vertices": 5000}],
     # the tail hangs against the hind legs: its skin is kept apart from theirs
-    "part_chains": {"tail": ("tail", "tail_tip")},
+    "part_chains": {"tail": ("tail", "tail_tip", "tail_end")},
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
         ("hips", "root", (0, 0.28, 0.40), (0, 0.12, 0.50)),
@@ -182,7 +203,8 @@ CONFIG = {
         ("neck", "chest", (0, -0.18, 0.58), (0, -0.27, 0.52)),
         ("head", "neck", (0, -0.27, 0.52), (0, -0.42, 0.46)),
         ("tail", "hips", (0, 0.28, 0.17), (0, 0.42, 0.30)),
-        ("tail_tip", "tail", (0, 0.42, 0.30), (0, 0.42, 0.55)),
+        ("tail_tip", "tail", (0, 0.42, 0.30), (0, 0.43, 0.50)),
+        ("tail_end", "tail_tip", (0, 0.43, 0.50), (0, 0.46, 0.71)),
     ],
     "legs": {
         "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.54), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.3},
