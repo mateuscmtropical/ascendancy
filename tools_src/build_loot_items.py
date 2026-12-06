@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 
 import bpy
+import mathutils
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = PROJECT_DIR / "art" / "items"
@@ -81,17 +82,82 @@ def cone(name: str, radius: float, depth: float, location: tuple, rotation: tupl
     return obj
 
 
-def boar_tusk() -> None:
-    ivory = material("ivory", (0.96, 0.9, 0.74), roughness=0.45)
-    root = material("root", (0.45, 0.3, 0.22), roughness=0.8)
-    tusk = cone("tusk", 0.05, 0.34, (0.0, 0.0, 0.0))
-    bend = tusk.modifiers.new("bend", "SIMPLE_DEFORM")
+def swept_tusk(name: str, materials: list, root_share: float, stain_share: float):
+    """Presa varrida ao longo de um arco: seção oval que afina até a ponta (fechada num vértice) e
+    tampa na raiz. As faixas até root_share do comprimento levam o material da raiz (índice 1) e as
+    seguintes, até stain_share, o marfim amarelado (índice 2)."""
+    rings = 30
+    segments = 20
+    arc_radius = 0.16
+    arc_angle = math.radians(120.0)
+    root_radius = 0.042
+    flatten = 0.78
+    mesh = bpy.data.meshes.new(name)
+    verts = []
+    faces = []
+    face_materials = []
 
-    bend.deform_method = "BEND"
-    bend.angle = math.radians(110.0)
-    bend.deform_axis = "Y"
-    finish(tusk, ivory)
-    finish(cylinder("root", 0.052, 0.05, (0.0, 0.0, -0.17)), root)
+    for ring in range(rings):
+        share = ring / rings
+        angle = arc_angle * share
+        center = (arc_radius * math.sin(angle), 0.0, arc_radius * (1.0 - math.cos(angle)))
+        normal = (-math.sin(angle), 0.0, math.cos(angle))
+        radius = root_radius * (1.0 - share) ** 0.7 * (1.0 + 0.12 * max(0.0, 0.1 - share) * 10.0)
+
+        for segment in range(segments):
+            turn = math.tau * segment / segments
+            along_normal = radius * math.cos(turn)
+            sideways = radius * flatten * math.sin(turn)
+            verts.append((center[0] + normal[0] * along_normal, sideways,
+                          center[2] + normal[2] * along_normal))
+
+    tip_angle = arc_angle
+    verts.append((arc_radius * math.sin(tip_angle), 0.0, arc_radius * (1.0 - math.cos(tip_angle))))
+    tip = len(verts) - 1
+
+    for ring in range(rings - 1):
+        middle = (ring + 0.5) / rings
+        material_index = 1 if middle < root_share else 2 if middle < stain_share else 0
+
+        for segment in range(segments):
+            following = (segment + 1) % segments
+            faces.append((ring * segments + segment, ring * segments + following,
+                          (ring + 1) * segments + following, (ring + 1) * segments + segment))
+            face_materials.append(material_index)
+
+    for segment in range(segments):
+        following = (segment + 1) % segments
+        faces.append(((rings - 1) * segments + segment, (rings - 1) * segments + following, tip))
+        face_materials.append(0)
+
+    faces.append(tuple(reversed(range(segments))))
+    face_materials.append(1)
+    mesh.from_pydata(verts, [], faces)
+    mesh.validate()
+
+    for polygon, material_index in zip(mesh.polygons, face_materials):
+        polygon.material_index = material_index
+        polygon.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+
+    for mat in materials:
+        obj.data.materials.append(mat)
+
+    return obj
+
+
+def boar_tusk() -> None:
+    """Presa curva de marfim que afina até a ponta, com a raiz escura de onde saiu da queixada."""
+    ivory = material("ivory", (0.95, 0.89, 0.72), roughness=0.4)
+    root = material("root", (0.2, 0.12, 0.07), roughness=0.85)
+    stain = material("stain", (0.8, 0.66, 0.44), roughness=0.55)
+    tusk = swept_tusk("tusk", [ivory, root, stain], root_share=0.18, stain_share=0.34)
+    bounds = [tusk.matrix_world @ mathutils.Vector(corner) for corner in tusk.bound_box]
+    middle = sum(bounds, mathutils.Vector()) / len(bounds)
+
+    tusk.data.transform(mathutils.Matrix.Translation(-middle))
 
 
 def slime_jelly() -> None:
