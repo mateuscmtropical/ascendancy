@@ -74,19 +74,23 @@ func _process(delta: float) -> void:
 		_update_site(site)
 
 
-## Sorteia os lugares de todos os bandos, espalhados em volta da vila, fora da água.
+## Sorteia os lugares de todos os bandos: cada espécie dá a volta inteira na vila (os bandos dela
+## espalhados por igual no ângulo, cada espécie girada um pouco), fora da água. Antes o ângulo vinha
+## da posição numa lista em ordem de espécie e cada uma ficava num lado só (o dono não achava os
+## javalis saindo pelo outro lado).
 func place_sites(world_seed: int) -> void:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	var wanted: Array[Creature.Species] = []
+	var species_order: int = 0
 
 	random.seed = world_seed
 	_sites.clear()
 
 	for species in SITES_BY_SPECIES:
-		wanted.append_array(_repeated(species, SITES_BY_SPECIES[species]))
+		var count: int = SITES_BY_SPECIES[species]
+		var phase: float = TAU * species_order / (SITES_BY_SPECIES.size() * count)
 
-	for index in wanted.size():
-		_place_site(wanted[index], index, wanted.size(), random)
+		_place_species(species, count, phase, random)
+		species_order += 1
 
 
 func sites() -> Array[Site]:
@@ -97,21 +101,18 @@ func alive_count() -> int:
 	return _alive
 
 
-func _repeated(species: Creature.Species, count: int) -> Array[Creature.Species]:
-	var repeated: Array[Creature.Species] = []
-
-	repeated.resize(count)
-	repeated.fill(species)
-
-	return repeated
+func _place_species(
+	species: Creature.Species, count: int, phase: float, random: RandomNumberGenerator
+) -> void:
+	for index in count:
+		_place_site(species, phase + TAU * index / count, random)
 
 
 ## Tenta SPOT_TRIES pontos em volta do ângulo da vez; o primeiro dentro do anel e em terra fica.
 func _place_site(
-	species: Creature.Species, index: int, count: int, random: RandomNumberGenerator
+	species: Creature.Species, base_angle: float, random: RandomNumberGenerator
 ) -> void:
 	var ring: Vector2 = RING_BY_SPECIES[species]
-	var base_angle: float = TAU * index / count
 
 	for attempt in SPOT_TRIES:
 		var angle: float = base_angle + random.randf_range(-0.4, 0.4)
