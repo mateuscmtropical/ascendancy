@@ -53,6 +53,7 @@ func stop() -> void:
 	_turbo_seconds_left = 0.0
 	_camera.lift = 0.0
 	_model.transform = Transform3D(Basis(Vector3.UP, _heading), Vector3.ZERO)
+	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(side_step)
 
 

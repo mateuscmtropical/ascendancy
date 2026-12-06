@@ -30,6 +30,7 @@ func after_each() -> void:
 	Input.action_release(&"move_forward")
 	Input.action_release(&"jump")
 	Input.action_release(&"sprint")
+	Input.action_release(&"dodge")
 
 
 func test_prompt_shows_when_the_player_is_near() -> void:
@@ -204,3 +205,24 @@ func _spread(values: PackedFloat32Array) -> float:
 		highest = maxf(highest, value)
 
 	return highest - lowest
+
+
+func test_the_dodge_key_does_nothing_while_riding() -> void:
+	var dodge: PlayerDodge = _player.get_node("PlayerDodge")
+
+	_mount.toggle_ride(_player)
+	await wait_physics_frames(2)
+	Input.action_press(&"dodge")
+	await wait_physics_frames(2)
+
+	assert_false(dodge.is_rolling(), "a roll would leave the saddle and stop the mula")
+	assert_true(_player.is_riding())
+
+
+func test_getting_off_drops_the_ride_speed() -> void:
+	_mount.toggle_ride(_player)
+	await wait_physics_frames(2)
+	_player.velocity = Vector3(0.0, -30.0, 40.0)
+	_mount.toggle_ride(_player)
+
+	assert_eq(_player.velocity, Vector3.ZERO, "the gallop or a dive would carry the body away")

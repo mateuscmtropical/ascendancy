@@ -42,7 +42,9 @@ func _physics_process(delta: float) -> void:
 
 		return
 
-	if player.is_input_enabled and Input.is_action_just_pressed(ACTION) and player.is_on_floor():
+	var can_roll: bool = player.is_input_enabled and player.is_on_floor() and not player.is_riding()
+
+	if can_roll and Input.is_action_just_pressed(ACTION):
 		start(_asked_direction())
 
 

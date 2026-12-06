@@ -120,3 +120,14 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
 - 2026-12-06 (terceira passada): bicho para na parede e desliza ao longo dela; golpe e flecha de bicho por
   `Destruction.strike`. Testes novos em `test_creature_world.gd` (os dois falham sem a correção); placar
   travado (`test_creature_balance.gd`) segue passando. Suíte inteira 1084/1087, só as 3 falhas do `main` (PR #164).
+- 2026-12-06 (manhã, no PC do dono): vídeos de luta gravados com os modelos dos quatro bichos (ramo
+  `combate/andar1-bichos`, que junta este com os quatro `bichos/*`): javali só espada vence perdendo 10%,
+  cinco slimes 27%, dois lobos com escudo 31–38%, acampamento de goblins com magia 45%, dois lobos só espada
+  derrubam o jogador. Suíte inteira do ramo junto: 1097/1100, só as 3 falhas do `main` (PR #164). A legenda
+  da luta dizia "tempo esgotado" desde o começo; agora diz "lutando" até acabar (`FightSummary.is_over`,
+  `test_fight_summary.gd`). Vistos nos vídeos de perto: o modelo do slime é um boneco verde de pé (só vira
+  gosma na morte) e o do lobo parece um leão azul-acinzentado com juba; decisão do dono.
+- 2026-12-06 (manhã, fps no PC alvo): medição padrão duas vezes em ordem trocada, `main` × `combate/andar1-bichos`.
+  Quem mede em segundo sempre perde (placa quente): pior segundo da vila 122 (bichos, 1º) × 69 (main, 2º) e
+  115 (main, 1º) × 82 (bichos, 2º); estouro da explosão 61 × 54 e 63 × 44. Os bichos não derrubam o fps; o
+  `main` já fica abaixo da meta nas etapas da mata e da explosão (fora deste ramo).
