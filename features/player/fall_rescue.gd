@@ -1,7 +1,8 @@
 class_name FallRescue
 extends Node
 ## Rede de segurança contra cair do mapa: com o jogador a pé (nem montado nem voando) caindo sem
-## chão por mais de rescue_after_seconds, ele volta parado ao último chão firme. A queda que o dono
+## chão por mais de rescue_after_seconds, ele volta parado ao último chão firme em que pisou (o
+## lugar de onde apeou ou parou de voar não conta: pode ser no ar). A queda que o dono
 ## viu depois de apear da mula não teve a causa achada; isto garante que não se perde o jogo.
 
 ## Nenhuma queda de verdade no mundo dura isso (8 s de queda livre são uns 300 m).
@@ -16,10 +17,15 @@ var _falling_seconds: float = 0.0
 func _physics_process(delta: float) -> void:
 	var is_carried: bool = player.is_riding() or player.is_flying
 
-	if player.is_on_floor() or is_carried:
+	if is_carried:
+		_falling_seconds = 0.0
+
+		return
+
+	if player.is_on_floor():
 		_falling_seconds = 0.0
 		_last_ground = player.global_position
-		_has_ground = _has_ground or player.is_on_floor()
+		_has_ground = true
 
 		return
 

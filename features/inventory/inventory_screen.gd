@@ -14,6 +14,8 @@ const TAB_SIZE: float = 76.0
 const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
 const GRID_COLUMNS: int = 5
 const GRID_GAP: float = 26.0
+const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
+const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
 
 @export var inventory: Inventory
@@ -30,6 +32,7 @@ var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -37,6 +40,7 @@ func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_icons)
+	add_child(_sound)
 	add_child(_root)
 	_build_backdrop()
 	_build_rail()
@@ -74,6 +78,8 @@ func set_open(should_open: bool) -> void:
 
 	visible = should_open
 	get_tree().paused = should_open
+	_sound.stream = OPEN_SOUND if should_open else CLOSE_SOUND
+	_sound.play()
 
 	if not should_open:
 		Input.mouse_mode = _mouse_mode_before
