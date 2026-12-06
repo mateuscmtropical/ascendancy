@@ -352,6 +352,50 @@ func test_the_front_opens_at_the_same_pace_with_any_fps() -> void:
 	assert_eq(lit_by_fps[120], lit_by_fps[60])
 
 
+## queue_ignite não trava esperando a SteadyThread ocupada nem pinta na thread principal, e acende
+## as mesmas células que ignite síncrono quando a thread fica livre.
+func test_queued_ignite_does_not_block_a_busy_thread_and_lights_the_same_cells() -> void:
+	var immediate_ground: BlastGround = _plain_ground()
+	var immediate_fire: FireGrid = _fire_on(immediate_ground)
+	var queued_ground: PaintCountingGround = PaintCountingGround.new()
+	var queued_fire: FireGrid
+	var started: Semaphore = Semaphore.new()
+
+	add_child_autofree(_sized(queued_ground))
+	queued_fire = _fire_on(queued_ground)
+	immediate_fire.spread_fade = 0.0
+	queued_fire.spread_fade = 0.0
+	queued_fire.set_process(false)
+	queued_ground.paints = 0
+	queued_fire._thread.start(
+		func() -> void:
+			started.post()
+			OS.delay_msec(150)
+	)
+	started.wait()
+
+	queued_fire.queue_ignite(Vector3.ZERO, 4.0)
+
+	assert_true(queued_fire._thread.is_busy(), "não esperou a thread do fogo")
+	assert_eq(queued_ground.paints, 0, "não pintou na thread principal")
+	assert_eq(queued_fire.burning_cell_count(), 1, "conta como fogo pendente")
+	queued_fire._thread.wait()
+
+	immediate_fire.ignite(Vector3.ZERO, 4.0)
+
+	while not immediate_fire._cells.kindling.is_empty():
+		immediate_fire._kindle()
+
+	for _frame in 4:
+		queued_fire._process(1.0 / 60.0)
+		queued_fire._thread.wait()
+
+	queued_fire._finish_step()
+	assert_gt(queued_fire._cells.burning.size(), 30)
+	assert_eq(queued_fire._cells.states, immediate_fire._cells.states, "mesmas células acesas")
+	assert_true(queued_ground.mask() == immediate_ground.mask(), "chão pintado igual")
+
+
 func _plain_ground() -> BlastGround:
 	return add_child_autofree(_sized(BlastGround.new()))
 
