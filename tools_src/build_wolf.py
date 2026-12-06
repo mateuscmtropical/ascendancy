@@ -78,15 +78,16 @@ def run(time: float) -> dict:
     pose = {f"ik.{leg}": step(cycle + phase, RUN_DUTY, stride_for(RUN_SPEED, RUN_DUTY, RUN_SECONDS), 0.13, 35.0, pipeline.UNDER_TOP[leg]) for leg, phase in RUN_PHASES.items()}
     fold = wave(time, RUN_SECONDS, 0.3)
 
+    # the tail is a thin shell over the rump: it streams pressed low against it, a wide swing would show the gap behind
     pose.update({
         "hips": {"loc": (0.0, RUN_SURGE * wave(time, RUN_SECONDS / 2, -0.3), RUN_CROUCH + RUN_BOUND * (1.0 + wave(time, RUN_SECONDS / 2, 0.45))), "rot": (9.0 * fold, 0.0, 0.0)},
         "spine": {"rot": (-6.0 * fold, 0.0, 0.0)},
         "chest": {"rot": (-10.0 * fold, 0.0, 0.0)},
         "neck": {"rot": (-10.0 + 5.0 * fold, 0.0, 0.0)},
         "head": {"rot": (-4.0 + 6.0 * wave(time, RUN_SECONDS, 0.45), 0.0, 0.0)},
-        "tail": {"rot": (-35.0 + 10.0 * wave(time, RUN_SECONDS, 0.7), 0.0, 0.0)},
-        "tail_tip": {"rot": (-22.0 + 12.0 * wave(time, RUN_SECONDS, 0.55), 0.0, 0.0)},
-        "tail_end": {"rot": (-20.0 + 14.0 * wave(time, RUN_SECONDS, 0.4), 0.0, 0.0)},
+        "tail": {"rot": (-38.0 + 5.0 * wave(time, RUN_SECONDS, 0.7), 0.0, 0.0)},
+        "tail_tip": {"rot": (-24.0 + 7.0 * wave(time, RUN_SECONDS, 0.7 - TAIL_LAG / RUN_SECONDS), 0.0, 0.0)},
+        "tail_end": {"rot": (-22.0 + 9.0 * wave(time, RUN_SECONDS, 0.7 - 2.0 * TAIL_LAG / RUN_SECONDS), 0.0, 0.0)},
     })
 
     return pose
@@ -207,8 +208,8 @@ CONFIG = {
         ("tail_end", "tail_tip", (0, 0.43, 0.50), (0, 0.46, 0.71)),
     ],
     "legs": {
-        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.54), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.3},
-        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.15, 0.2, 0.46), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.3},
+        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.54), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.26, "fence_band": 0.22},
+        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.15, 0.2, 0.46), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.26, "fence_band": 0.22},
     },
     "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.1, attack), "Hit": (0.45, hit), "Death": (1.5, death)},
 }
