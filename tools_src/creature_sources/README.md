@@ -73,6 +73,8 @@ with it. Also:
   were at full stretch in the gallop); the tail is a `part_chains` limb. A few thin strips still stretch under
   the belly at the top of the legs in the Run (weights under `BRIDGE_SHARE`); in the Attack the tail whips up
   like a stick. Both worth a look in motion.
+- goblin and slime: the arms are `part_chains` limbs too (the shield arm hangs in front of the thigh; the jelly
+  body let weights leak from arm to leg). The test counts arm and hand bones as limbs.
 - review sheets: a clip that leaves the usual tile (the boar's Attack was cut at the edge at the moment the
   tusks rip up) now gets a wider tile centred on the whole clip (`clip_frame`).
 - Blender on the cloud box: `pip install "bpy==5.2.*"`, `apt-get update && apt-get install libegl1 libgl1`, and
