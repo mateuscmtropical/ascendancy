@@ -127,3 +127,7 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
   da luta dizia "tempo esgotado" desde o começo; agora diz "lutando" até acabar (`FightSummary.is_over`,
   `test_fight_summary.gd`). Vistos nos vídeos de perto: o modelo do slime é um boneco verde de pé (só vira
   gosma na morte) e o do lobo parece um leão azul-acinzentado com juba; decisão do dono.
+- 2026-12-06 (manhã, fps no PC alvo): medição padrão duas vezes em ordem trocada, `main` × `combate/andar1-bichos`.
+  Quem mede em segundo sempre perde (placa quente): pior segundo da vila 122 (bichos, 1º) × 69 (main, 2º) e
+  115 (main, 1º) × 82 (bichos, 2º); estouro da explosão 61 × 54 e 63 × 44. Os bichos não derrubam o fps; o
+  `main` já fica abaixo da meta nas etapas da mata e da explosão (fora deste ramo).
