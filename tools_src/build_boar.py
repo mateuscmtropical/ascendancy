@@ -16,8 +16,13 @@ from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
 WALK_SECONDS = 0.8
 RUN_SECONDS = 0.46
 LYING_DROP = 0.45  # more than enough: the pipeline rests the fallen body on the ground
+LYING_SAG = 0.14  # the dead weight settles: the barrel flattens against the ground and spreads a little
 WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
 RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.12, "front.L": 0.5, "front.R": 0.62}
+
+
+def sag_scale(sag: float) -> tuple:
+    return (sag, 1.0, 2.0 - sag)
 
 
 def idle(time: float) -> dict:
@@ -112,11 +117,13 @@ def death(time: float) -> dict:
     fall = ramp(time, 0.4, 0.85)
     bounce = pulse(time, 0.85, 0.95, 1.1)
     limp = ramp(time, 0.8, 1.3)
-    fold = 28.0 * fall - 10.0 * limp
+    kick = pulse(time, 0.95, 1.05, 1.25)
+    fold = 28.0 * fall - 10.0 * limp - 14.0 * kick
+    sag = 1.0 - LYING_SAG * ramp(time, 0.8, 1.4)
 
     return {
         "ik": 1.0 - ramp(time, 0.35, 0.6),
-        "hips": {"loc": (-0.1 * fall, 0.05 * stagger, -0.1 * buckle * (1.0 - fall) - LYING_DROP * fall + 0.03 * bounce), "rot": (4.0 * stagger, 0.0, -88.0 * fall + 4.0 * bounce)},
+        "hips": {"loc": (-0.1 * fall, 0.05 * stagger, -0.1 * buckle * (1.0 - fall) - LYING_DROP * fall + 0.03 * bounce), "rot": (4.0 * stagger, 0.0, -88.0 * fall + 4.0 * bounce), "scale": sag_scale(sag)},
         "chest": {"rot": (0.0, -6.0 * limp, 0.0)},
         "neck": {"rot": (14.0 * stagger - 6.0 * limp, -14.0 * limp, 0.0)},
         "head": {"rot": (20.0 * stagger - 10.0 * limp, -12.0 * limp, 0.0)},
