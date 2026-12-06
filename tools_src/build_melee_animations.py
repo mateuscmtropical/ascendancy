@@ -99,6 +99,18 @@ MOCAP_CLIPS = {
         "blend_in": 6,
         "blend_out": 10,
     },
+    # Marozzo's mandritto from above while advancing: the blade is cocked straight up over the head, the right foot
+    # lunges forward as it falls through the target, and it ends low in front, held, the buckler over the sword hand.
+    "Chop": {
+        "file": "qHQCWcjeo54_510_556.json",
+        "mirrored": False,
+        "yaw": 0.0,
+        "source_keys": [519, 527, 531, 534, 538, 545, 552],
+        "clip_keys": [0, 9, 14, 17, 23, 30, 38],
+        "blade_degrees": {519: 80.0, 527: 95.0, 531: 70.0, 534: 20.0, 538: 20.0, 545: 25.0, 552: 40.0},
+        "blend_in": 9,
+        "blend_out": 8,
+    },
 }
 GUARD_SOURCE_PREFIX = "KayKit_"
 # landmark smoothing (Gaussian sigma in frames of the source video): the sword arm keeps its whip, the rest settles
