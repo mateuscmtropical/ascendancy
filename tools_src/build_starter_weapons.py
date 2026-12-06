@@ -6,8 +6,9 @@ de estilo: guarda e pomo maiores, lâmina mais larga, para ler a 10 m.
 
 Cada uma sai em art/weapons/<nome>.glb com a origem no ponto da mão (grip_main), o comprimento em +Z
 do Blender (+Y no Godot) e o lado chato virado para -Y, e com marcadores vazios: grip_main, grip_off
-(a segunda mão), blade_base e blade_tip (rastro e raio do acerto). O broquel tem grip_main e
-face_center (o meio da frente, onde o golpe bate).
+(a segunda mão), blade_base e blade_tip (rastro e raio do acerto). O broquel tem grip_main,
+face_center (o meio da frente, onde o golpe bate) e board_back (o meio das costas da tábua, que a
+mão fechada na alça não pode passar).
 
 Madeira e couro usam uma textura pequena pintada aqui (faixas de veio e de tira, sem normal map); o
 ferro é cor de vértice no material de metal da cidade, como a espada do herói (build_hero_sword.py).
@@ -233,8 +234,10 @@ def short_sword(b: town.Builder) -> dict:
 # ---------- broquel de madeira ----------
 
 BUCKLER_RADIUS = 0.17
-BOARD_BACK = -0.026
-BOARD_FRONT = -0.04
+# a alça (grip_main, na origem) fica longe da tábua o bastante para o punho e o bracelete de quem fecha a mão nela:
+# a 2,6 cm, o pulso atravessava a tábua ao lado da bossa
+BOARD_BACK = -0.071
+BOARD_FRONT = -0.085
 PLANK_SEAMS = (-0.088, -0.004, 0.083)
 PLANK_GAP = 0.0015
 
@@ -279,7 +282,11 @@ def buckler(b: town.Builder) -> dict:
         angle = 2.0 * math.pi * (index + 0.5) / 4.0
         gem(b, Matrix.Identity(4), (0.056 * math.cos(angle), BOARD_FRONT - 0.005, 0.056 * math.sin(angle)), 0.006, "metal", IRON_RIVET)
 
-    return {"grip_main": (0.0, 0.0, 0.0), "face_center": (0.0, BOARD_FRONT - 0.043, 0.0)}
+    return {
+        "grip_main": (0.0, 0.0, 0.0),
+        "face_center": (0.0, BOARD_FRONT - 0.043, 0.0),
+        "board_back": (0.0, BOARD_BACK, 0.0),
+    }
 
 
 # ---------- lança de madeira ----------
