@@ -172,6 +172,9 @@ def import_source(config: dict):
     """The raw model with the base cut off, at real size, standing on the origin."""
     source = load_raw(config)
 
+    if "move_islands" in config:
+        move_islands(source, config)
+
     cut_base(source, config)
 
     if config.get("align_spine"):
@@ -200,6 +203,30 @@ def straighten(source) -> None:
 
     source.data.transform(Matrix.Rotation(askew, 4, "Z"))
     say("STRAIGHTEN", {"degrees": round(math.degrees(askew), 1)})
+
+
+def move_islands(source, config: dict) -> None:
+    """Loose parts of the raw model (a tail floating behind the rump) pushed until they sink into the body, so
+    the voxel skin joins them. `move_islands`: [{"box": (low corner, high corner), "by": (x, y, z)}] in raw
+    units; a part moves when its middle is inside the box."""
+    edit = bmesh.new()
+    edit.from_mesh(source.data)
+    bmesh.ops.remove_doubles(edit, verts=edit.verts, dist=1e-6)
+    edit.to_mesh(source.data)
+    edit.free()
+    labels = island_labels(source.data)
+    positions = positions_of(source.data)
+    names, inverse, counts = np.unique(labels, return_inverse=True, return_counts=True)
+    middles = np.stack([np.bincount(inverse, positions[:, axis]) / counts for axis in range(3)], axis=1)
+
+    for move in config["move_islands"]:
+        low, high = (np.array(corner) for corner in move["box"])
+        chosen = ((middles >= low) & (middles <= high)).all(axis=1) & (counts >= move.get("least_vertices", 0))
+        positions[chosen[inverse]] += np.array(move["by"])
+        say("MOVED", {"islands": int(chosen.sum()), "vertices": int(counts[chosen].sum()), "by": move["by"]})
+
+    source.data.vertices.foreach_set("co", positions.ravel())
+    source.data.update()
 
 
 def cut_base(source, config: dict) -> None:
@@ -248,7 +275,17 @@ def build_game_mesh(source, config: dict):
     edit.from_mesh(game.data)
     bmesh.ops.remove_doubles(edit, verts=edit.verts, dist=1e-4)
     bmesh.ops.dissolve_degenerate(edit, edges=edit.edges, dist=1e-5)
+
     bmesh.ops.triangulate(edit, faces=edit.faces)
+
+    for _ in range(8):  # thin wisps collapse into fins (an edge shared by 3+ faces): keep the two largest faces
+        extra = {face for edge in edit.edges if len(edge.link_faces) > 2 for face in sorted(edge.link_faces, key=lambda face: face.calc_area())[:-2]}
+
+        if not extra:
+            break
+
+        bmesh.ops.delete(edit, geom=list(extra), context="FACES")
+
     bmesh.ops.recalc_face_normals(edit, faces=edit.faces)
     edit.to_mesh(game.data)
     edit.free()
@@ -381,7 +418,7 @@ def uv_island_count(mesh) -> int:
 def stage_a(config: dict) -> None:
     """Opens the cached mesh + textures of this creature, building them when the numbers changed."""
     keys = ("species", "yaw_degrees", "cut_z", "height", "height_mark_z", "voxel_size", "smooth_iterations", "triangles", "uv_angle", "align_spine",
-            "bake_extrusion", "least_island_share")
+            "bake_extrusion", "least_island_share", "move_islands")
     stamp = hashlib.sha256(json.dumps([config.get(key) for key in keys] + [TEXTURE_SIZE, BAKE_SIZE]).encode()).hexdigest()[:12]
     cached = CACHE / f"{config['species']}_{stamp}.blend"
 
@@ -415,8 +452,7 @@ def join_sheet(tiles: list, path: Path, columns: int) -> None:
     image.pixels.foreach_set(np.ascontiguousarray(full, dtype=np.float32).ravel())
     image.filepath_raw = str(path)
     image.file_format = "JPEG"
-    bpy.context.scene.render.image_settings.quality = 80
-    image.save()
+    image.save(quality=62)
     bpy.data.images.remove(image)
 
 
@@ -592,7 +628,9 @@ def build_rig(config: dict, game):
     activate(rig)
     bpy.ops.object.mode_set(mode="EDIT")
 
-    for name, parent, head, tail in with_mirrors(config["bones"]) + leg_bones(config, game):
+    spine_bones = with_mirrors(config["bones"]) if config.get("mirror", True) else config["bones"]
+
+    for name, parent, head, tail in spine_bones + leg_bones(config, game):
         bone = data.edit_bones.new(name)
         bone.head, bone.tail = head, tail
 
@@ -642,6 +680,28 @@ def fence_legs(game, config: dict) -> None:
                 parent.add([vertex.index], taken, "ADD")
 
 
+def stiffen(game, config: dict) -> None:
+    """Hard things the creature holds (shield, blade) follow one bone only. `rigid`: [{"bone", "from", "to",
+    "radius"}]: every vertex within `radius` of the segment; with "flat" (metres) only those that close to the
+    plane through `from` square to the segment (a disc: `to` gives the way it faces)."""
+    positions = positions_of(game.data)
+
+    for part in config.get("rigid", ()):
+        start, end = np.array(part["from"], dtype=float), np.array(part["to"], dtype=float)
+        axis = (end - start) / np.linalg.norm(end - start)
+        along = (positions - start) @ axis
+        inside = np.abs(along) < part["flat"] if "flat" in part else np.ones(len(positions), dtype=bool)
+        along = np.zeros(len(positions)) if "flat" in part else np.clip(along, 0.0, np.linalg.norm(end - start))
+        apart = np.linalg.norm(positions - start - np.outer(along, axis) - (np.outer((positions - start) @ axis, axis) if "flat" in part else 0.0), axis=1)
+        chosen = [int(index) for index in np.flatnonzero(inside & (apart < part["radius"]))]
+
+        for group in game.vertex_groups:
+            group.remove(chosen)
+
+        game.vertex_groups[part["bone"]].add(chosen, 1.0, "REPLACE")
+        say("RIGID", {"bone": part["bone"], "vertices": len(chosen)})
+
+
 def skin(rig, game, config: dict) -> dict:
     """Heat weights through the vendored binder (voxel proxy when heat fails), 4 bones per vertex at most."""
     import bind_mesh
@@ -652,6 +712,7 @@ def skin(rig, game, config: dict) -> dict:
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=2)
     bpy.ops.object.mode_set(mode="OBJECT")
+    stiffen(game, config)
     bind_mesh.cleanup(game, 4, 0.01)
 
     return report
@@ -846,6 +907,9 @@ def write_actions(rig, samples: dict) -> None:
 def play(rig, name: str, frame: int) -> None:
     action = bpy.data.actions[name]
 
+    for pose_bone in rig.pose.bones:  # a channel the clip does not key would keep the last clip's value
+        pose_bone.location, pose_bone.rotation_quaternion, pose_bone.scale = (0, 0, 0), (1, 0, 0, 0), (1, 1, 1)
+
     rig.animation_data.action = action
     rig.animation_data.action_slot = action.slots[0]
     bpy.context.scene.frame_set(frame)
@@ -883,25 +947,32 @@ def check_clips(rig, game, samples: dict) -> None:
 
 
 def review_clips(config: dict, rig, game, samples: dict) -> None:
-    """Per clip, eight moments in a row seen from the side, and the same from three quarters."""
+    """Per clip one sheet in `docs/review/creatures/<species>/<Clip>.jpg`: eight moments in a row seen from the
+    side (50 cm ruler) and the same moments from three quarters. All clips from the side also go to
+    `tools_src/_out/<species>_clips_left.jpg`."""
     camera = review_camera()
     span = config.get("review_span", 2.0)
     centre = Vector((0, 0, span * 0.36))
+    folder = ROOT / f"docs/review/creatures/{config['species']}"
+    side_tiles = []
 
-    show_only([game])
+    folder.mkdir(parents=True, exist_ok=True)
+    show_only([game] + [bpy.data.objects[name] for name in config.get("review_extras", ())])
     show_colour(game)
     bpy.context.scene.display.shading.light = "FLAT"
 
-    for view in ("left",):
+    for name, frames in samples.items():
         tiles = []
 
-        for name, frames in samples.items():
+        for view in ("left", "quarter"):
             for moment in np.linspace(0, len(frames) - 1, 8):
                 play(rig, name, round(float(moment)))
                 tiles.append(render_tile(camera, view, centre, span, 256, 0.5 if view != "quarter" else 0.0, []))
 
-        join_sheet(tiles, REVIEW / f"{config['species']}_clips_{view}.jpg", 8)
+        side_tiles += tiles[:8]
+        join_sheet(tiles, folder / f"{name}.jpg", 8)
 
+    join_sheet(side_tiles, REVIEW / f"{config['species']}_clips_left.jpg", 8)
     rig.animation_data.action = None
     bpy.context.scene.frame_set(0)
     bpy.data.objects.remove(camera)
