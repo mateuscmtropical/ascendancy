@@ -181,6 +181,8 @@ CONFIG = {
     "review_span": 2.0,
     "speeds": {"Walk": WALK_SPEED, "Run": RUN_SPEED},
     "mirror": False,
+    # the shield arm hangs in front of the thigh: the arms share no skin with the legs
+    "part_chains": {"arm.L": ("arm.L", "forearm.L"), "arm.R": ("arm.R", "forearm.R", "hand.R")},
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
         ("hips", "root", (0, 0.09, 0.50), (0, 0.04, 0.62)),
