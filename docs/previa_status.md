@@ -52,14 +52,14 @@ Não mexi nos números aqui.
 - Nada foi visto com tela nesta rodada (nuvem sem placa): conferir no PC jogando
   `jogar.bat --wilds`.
 
-## PRs abertos (todos rascunho, base `main`, todos dentro da prévia)
+## PRs abertos (todos rascunho e todos dentro da prévia)
 
 | PR | Ramo | Estado |
 |---|---|---|
 | #168 | `magia/explosao-redonda` | explosão redonda da bola de fogo; limpo contra `main` |
 | #167 | `ui/inventario` | inventário + HUD (197 arquivos); limpo; já traz `combate/andar1` |
 | #166 | `combate/queda-mula` | base `combate/andar1` (não `main`): montar nunca deixa embaixo do chão; juntar depois do #165 |
-| #165 | `combate/andar1` | vida, escudo, esquiva, quatro bichos e metas de balanço; limpo |
+| #165 | `combate/andar1` | vida, escudo, esquiva, quatro bichos e metas de balanço; limpo, mas o teste de balanço falha (ver Suíte) |
 | #164 | `testes/conserto-suite` | testes da bola de fogo não vazam bolas; limpo; já entra pelo #162 |
 | #163 | `armas/espada-kaykit` | espada e broquel com cortes de mocap; limpo |
 | #162 | `desempenho/geral` | bola de fogo sem travada, máscara de cortes da grama; limpo |
