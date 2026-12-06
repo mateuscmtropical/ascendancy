@@ -38,6 +38,9 @@ TEXTURE_SIZE = 1024
 BAKE_SIZE = 2048
 LOOPING = ("Idle", "Walk", "Run")
 FENCE_BAND = 0.08
+STANCE_BAND = 0.012  # a foot this close to its lowest point of the cycle is on the ground
+GAIT_TOLERANCE = 0.12
+UNDER_TOP = {}  # leg ("front.L") -> metres along Y from where the foot rests to right under its hip or shoulder
 VIEW_AXES = {
     # name: (direction the camera looks from, horizontal axis on screen, vertical axis on screen)
     "front": (Vector((0, -1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))),
@@ -613,6 +616,7 @@ def leg_bones(config: dict, game) -> list:
             toe = Vector((sole[0], own[:, 1].min() + 0.01, 0.015))
             upper, lower, foot = (f"{bone}{side}" for bone in leg["bones"])
             bones += [(upper, leg["parent"], top, knee), (lower, upper, knee, ankle), (foot, lower, ankle, toe)]
+            UNDER_TOP[name + side] = float(top.y - ankle.y)
             say("FOOT", {"leg": name + side, "sole": [round(float(value), 3) for value in sole]})
 
     return bones
@@ -744,18 +748,26 @@ def wave(time: float, period: float, shift: float = 0.0) -> float:
     return math.sin(2.0 * math.pi * (time / period + shift))
 
 
-def step(phase: float, duty: float, stride: float, lift: float, toe_degrees: float = 20.0) -> dict:
+def step(phase: float, duty: float, stride: float, lift: float, toe_degrees: float = 20.0, centre: float = 0.0) -> dict:
     """Foot handle of a leg in a gait, in place: on the ground sliding back for `duty` of the cycle, then swung
-    forward in an arc with the toe trailing. Forward is -Y."""
+    forward in an arc with the toe trailing. Forward is -Y. `centre` moves the whole step along Y (a raw model
+    caught mid-stride rests with its feet staggered: `UNDER_TOP[leg]` puts the step under the leg's own top, so
+    a long step is within reach at both ends)."""
     phase %= 1.0
 
     if phase < duty:
-        return {"loc": (0.0, stride * (phase / duty - 0.5), 0.0)}
+        return {"loc": (0.0, centre + stride * (phase / duty - 0.5), 0.0)}
 
     swing = (phase - duty) / (1.0 - duty)
     height = math.sin(math.pi * swing)
 
-    return {"loc": (0.0, stride * (0.5 - smooth(swing)), lift * height), "rot": (-toe_degrees * math.sin(math.pi * min(1.0, swing * 1.4)), 0.0, 0.0)}
+    return {"loc": (0.0, centre + stride * (0.5 - smooth(swing)), lift * height), "rot": (-toe_degrees * math.sin(math.pi * min(1.0, swing * 1.4)), 0.0, 0.0)}
+
+
+def stride_for(speed: float, duty: float, seconds: float) -> float:
+    """Length of the step that keeps a foot still on the ground when the game moves the body at `speed` (m/s):
+    the foot is down for `duty` of a cycle of `seconds`."""
+    return speed * duty * seconds
 
 
 def turn(pitch_up: float, yaw_left: float, roll_left: float) -> Matrix:
@@ -946,6 +958,37 @@ def check_clips(rig, game, samples: dict) -> None:
     bpy.context.scene.frame_set(0)
 
 
+def stance_speed(heights: np.ndarray, forward: np.ndarray, seconds_per_frame: float) -> float:
+    """Speed (m/s) at which one foot goes back while it is down: the ground speed its clip is keyed for."""
+    down = heights < heights.min() + STANCE_BAND
+    both = down[:-1] & down[1:]
+
+    return float(-np.diff(forward)[both].mean() / seconds_per_frame) if both.any() else 0.0
+
+
+def check_gaits(config: dict, rig, samples: dict) -> None:
+    """Ground speed each gait is keyed for, foot by foot, against `config["speeds"]` (the game's own speeds):
+    the game moves the body, so a foot that goes back at another speed slides. Read from the written clips."""
+    feet = [bones[2] for bones in legs_of(config).values()]
+
+    for name, wanted in config.get("speeds", {}).items():
+        places = {foot: [] for foot in feet}
+
+        for frame in range(len(samples[name])):
+            play(rig, name, frame)
+            bpy.context.view_layer.update()
+
+            for foot in feet:
+                places[foot].append(tuple(rig.pose.bones[foot].matrix.translation))
+
+        tracks = {foot: np.array(place) for foot, place in places.items()}
+        speeds = {foot: round(stance_speed(track[:, 2], -track[:, 1], 1.0 / FPS), 2) for foot, track in tracks.items()}
+        say("GAIT", {"clip": name, "wanted": wanted, "feet": speeds, "ok": all(abs(speed - wanted) < GAIT_TOLERANCE * wanted for speed in speeds.values())})
+
+    rig.animation_data.action = None
+    bpy.context.scene.frame_set(0)
+
+
 def review_clips(config: dict, rig, game, samples: dict) -> None:
     """Per clip one sheet in `docs/review/creatures/<species>/<Clip>.jpg`: eight moments in a row seen from the
     side (50 cm ruler) and the same moments from three quarters. All clips from the side also go to
@@ -1071,6 +1114,7 @@ def build(config: dict) -> None:
     drop_controls(rig)
     write_actions(rig, samples)
     check_clips(rig, game, samples)
+    check_gaits(config, rig, samples)
     review_clips(config, rig, game, samples)
     quality_gate(rig, game)
     write_import(config, export(config, rig, game))

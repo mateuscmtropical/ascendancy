@@ -46,15 +46,29 @@ All four are built end to end and pass the model tests. None is wired into the g
   piece with the body in the raw file and did not need splitting: their vertices are bound to `forearm.L` and
   `hand.R` alone.
 
+## Gaits at game speed (second overnight run, 2026-12-06)
+`stride_for(speed, duty, seconds)` gives the step length; `step(..., centre=UNDER_TOP[leg])` centres a long step
+under the leg (the raw poses rest with the feet staggered, so an uncentred long step is out of reach at one end
+and the foot lifts). The test fails on the older models (boar Run measured 2.4 m/s against 6.5).
+- boar: Walk 0.7 s at 1.0 m/s; Run 0.333 s (3 strides a second, each hoof down a fifth of the cycle, body low
+  and thrown up between the hoof pairs) at 6.5 m/s. DONE on `bichos/javali`.
+- wolf: Walk already 1.4 m/s; Run 0.333 s at 7.5 m/s (hind pair down 0..0.3 of the cycle, fore pair 0.5..0.8; a
+  leg with phase p is down while the cycle is in [-p, duty - p]). DONE on `bichos/lobo`. The squat raw wolf has
+  very short hind legs (0.26 m): in the Run sheet the reaching legs look long and flat, as they did before;
+  worth a look in motion.
+- goblin, slime: see the same section on their branches (pending where it says so).
+
 ## Next
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
 2. Reference study against real footage. The cloud box could not open video sites or most game wikis, so the
    clips were keyed from written descriptions and animation principles; each `REFERENCE.md` says so. Only the
    boar's Attack was compared with footage (on the owner's PC, earlier).
-3. Feet sliding at chase speed: the clips are in place and `CreatureBody` plays them at speed 1. In-place
-   speeds: boar 0.9 / 2.5 m/s (game 1.0 / 6.5), wolf 1.4 / 5.8 (1.4 / 7.5), goblin 1.3 / 4.3 (1.3 / 5.0), slime
-   walk 0.65 (1.5). Either `CreatureBody` scales the clip speed by the ground speed or the gaits are rekeyed.
+3. Feet sliding: Walk and Run are now keyed for the game's own speeds (`Creature.SPEED_BY_SPECIES`; the build
+   file's `"speeds"`, the pipeline prints `GAIT` per foot and `test_the_feet_on_the_ground_keep_up_with_the_speed_of_the_game`
+   measures it in Godot). Done per branch: see "Gaits at game speed" below. `CreatureBody` still plays the clips
+   at speed 1, so the feet slide when the creature circles or flees at a share of its chase speed: it should
+   play Walk at `ground_speed / walk speed` and Run at `ground_speed / chase speed` (on `combate/andar1`).
 4. The slime's Run is one hop of 0.4 s to match `Creature.SLIME_HOPS_PER_SECOND`; the game does not start the
    clip on the landing, so squash and landing can be out of step until `CreatureBody` seeks the clip by the hop.
 5. The goblin archer throws with the blade in its hand; the raw model has no bow or missile.

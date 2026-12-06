@@ -14,7 +14,7 @@ wolf, so strides are short and the cadence is quick.
 |---|---|---|
 | Attack 1.1 s | Pack wolves of action RPGs: crouch with the head and tail low, a short explosive lunge with the bite at the end of it, a shake, then a quick hop back out of reach. | 0-0.4 s crouch back (the game's warning time), 0.4-0.52 s spring with the jaws thrown open and the forepaws off the ground, bite at 0.52 s with one head shake, hops back by 1.05 s. |
 | Walk 0.4 s | Lateral-sequence walk, head carried low and steady, tail swinging behind the hips. | hind.L 0, front.L 0.25, hind.R 0.5, front.R 0.75; duty 0.6; stride 0.34 m; 1.4 m/s. |
-| Run 0.37 s | Rotary gallop: hind pair, then fore pair, the back folding and opening, tail streaming low. | hind 0 / 0.1, fore 0.45 / 0.55; duty 0.24; stride 0.5 m (5.8 m/s; the game chases at 7.5, so the paws slide a little at full speed). |
+| Run 0.33 s | Rotary gallop: hind pair, then fore pair, the back folding and opening, tail streaming low. At full chase a paw is down for about 0.07 s. | hind pair down 0..0.3 of the cycle, fore pair 0.5..0.8; duty 0.2; stride 0.5 m; the body sinks 8 cm and gives 4 cm back on each pair so the short hind legs reach; 7.5 m/s, the game's chase. |
 | Hit 0.47 s | Yelp: head thrown up and away, a skip of the forepaws, tail tucked. | 0.06 s jolt, forepaws skip one after the other, back to the stance by 0.42 s. |
 | Death 1.5 s | Head rears with the yelp, forelegs give first, then the body rolls on its side and the tail drops last. | Yelp 0-0.4 s, kneels 0.2-0.5 s, falls on the left side 0.4-0.82 s, small bounce, limp by 1.25 s (ends 0.51 m tall). |
 | Idle 3 s | Breathing fast, head scanning side to side, a snarl, tail tip twitching. | Same; snarl at 1.85 s. |

@@ -3,8 +3,9 @@
 The raw wolf is a hunched, heavy-maned beast: short body, high shoulders, hind legs gathered under it. The tail
 floats loose behind the rump in the raw file and is pushed into the body before the skin is rebuilt.
 
-Clips are played in place (the game moves the body). Speeds that keep the paws from sliding: Walk 1.4 m/s,
-Run 5.8 m/s (rotary gallop with the spine folding and opening). Attack: 0.4 s crouch with the head low (the
+Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
+(`Creature.SPEED_BY_SPECIES`: 1.4 and 7.5 m/s), so the paws do not slide; the Run is a rotary gallop with the
+spine folding and opening, three strides a second, each paw down for a fifth of the cycle. Attack: 0.4 s crouch with the head low (the
 game's warning time), the lunge lands the bite at 0.52 s, one shake of the head, hops back by 1.1 s.
 """
 
@@ -14,14 +15,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
-from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
+from creature_pipeline import pulse, ramp, step, stride_for, wave  # noqa: E402
 
+WALK_SPEED = 1.4
+RUN_SPEED = 7.5
 WALK_SECONDS = 0.4
-RUN_SECONDS = 0.36
+RUN_SECONDS = 1.0 / 3.0  # ten frames: each paw is down for two of them
+WALK_DUTY = 0.6
+RUN_DUTY = 0.2
+RUN_CROUCH = -0.08  # the body sinks on each pair of paws
+RUN_BOUND = 0.03  # and is thrown up between the pairs, when no paw is down
+RUN_SURGE = 0.045  # the body gives with each pair of paws on the ground: the short hind legs reach the whole step
 LYING_DROP = 0.4  # more than enough: the pipeline rests the fallen body on the ground
 LYING_SAG = 0.12
 WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
-RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.1, "front.R": 0.45, "front.L": 0.55}
+# a leg with phase p is down while the cycle is in [-p, duty - p]: hind pair 0..0.3, fore pair 0.5..0.8
+RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.9, "front.R": 0.5, "front.L": 0.4}
 
 
 def idle(time: float) -> dict:
@@ -42,7 +51,7 @@ def idle(time: float) -> dict:
 
 def walk(time: float) -> dict:
     cycle = time / WALK_SECONDS
-    pose = {f"ik.{leg}": step(cycle + phase, 0.6, 0.34, 0.07) for leg, phase in WALK_PHASES.items()}
+    pose = {f"ik.{leg}": step(cycle + phase, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.07) for leg, phase in WALK_PHASES.items()}
     sway = wave(time, WALK_SECONDS)
 
     pose.update({
@@ -61,11 +70,11 @@ def walk(time: float) -> dict:
 def run(time: float) -> dict:
     """Rotary gallop: the hind pair lands and drives, the back opens, the fore pair lands, the back folds."""
     cycle = time / RUN_SECONDS
-    pose = {f"ik.{leg}": step(cycle + phase, 0.24, 0.5, 0.13, 35.0) for leg, phase in RUN_PHASES.items()}
+    pose = {f"ik.{leg}": step(cycle + phase, RUN_DUTY, stride_for(RUN_SPEED, RUN_DUTY, RUN_SECONDS), 0.13, 35.0, pipeline.UNDER_TOP[leg]) for leg, phase in RUN_PHASES.items()}
     fold = wave(time, RUN_SECONDS, 0.3)
 
     pose.update({
-        "hips": {"loc": (0.0, 0.02 * fold, -0.03 + 0.04 * wave(time, RUN_SECONDS, 0.5)), "rot": (9.0 * fold, 0.0, 0.0)},
+        "hips": {"loc": (0.0, RUN_SURGE * wave(time, RUN_SECONDS / 2, -0.3), RUN_CROUCH + RUN_BOUND * (1.0 + wave(time, RUN_SECONDS / 2, 0.45))), "rot": (9.0 * fold, 0.0, 0.0)},
         "spine": {"rot": (-6.0 * fold, 0.0, 0.0)},
         "chest": {"rot": (-10.0 * fold, 0.0, 0.0)},
         "neck": {"rot": (-10.0 + 5.0 * fold, 0.0, 0.0)},
@@ -156,6 +165,7 @@ CONFIG = {
     "height_mark_z": 0.85,
     "height": 0.9,  # the thin mane spikes that set the raw height do not survive the remesh: ends 0.85 m
     "review_span": 1.6,
+    "speeds": {"Walk": WALK_SPEED, "Run": RUN_SPEED},
     "voxel_size": 0.011,
     "smooth_iterations": 3,
     # the tail floats behind and to the right of the rump: pushed in until it sinks into the body
