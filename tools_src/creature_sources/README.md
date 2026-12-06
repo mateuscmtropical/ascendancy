@@ -3,42 +3,71 @@
 Four creatures generated with Tripo AI (model H2.5 Legacy, free plan, non-commercial hobby project): boar, wolf,
 slime, goblin. One branch and one draft PR per creature. Do not merge: the owner approves the video first.
 
-## Raw models (not in the repository)
+## Raw models (not in the creature branches)
 `boar.glb`, `wolf.glb`, `slime.glb`, `goblin.glb`: 15 to 21 MB each, 4K textures, 350k to 500k triangles, no
-skeleton. They are not committed (size, and the free plan's terms were not checked for redistribution). The
-pipeline reads them from `tools/vendor/creatures_tripo/<species>.glb` (ignored by git), which exists only on the
-owner's PC. Without those files only the clips of a creature whose mesh cache exists can be rebuilt; the cache
-(`tools/vendor/creatures_tripo/cache/`) is local too. A machine without them can still review and wire the
-committed `art/creatures/boar/boar.glb` in Godot.
+skeleton. They are never committed on the creature branches (size, and the free plan's terms were not checked
+for redistribution). The pipeline reads them from `tools/vendor/creatures_tripo/<species>.glb` (ignored by
+git). On a machine without them: `git show origin/fontes/noite:fontes/criaturas/<species>.glb.xz | xz -d >
+tools/vendor/creatures_tripo/<species>.glb`. The mesh cache (`tools/vendor/creatures_tripo/cache/`) is local
+and rebuilt from the raw model in about 15 s per creature (CPU bake).
 
 ## How to build
 `blender --background --factory-startup --python tools_src/build_<species>.py` (Blender 5.2). A build file without
 `cut_z` only renders `tools_src/_out/<species>_raw.jpg` (six views with a 0.1 ruler) to read the numbers from.
-With the numbers it writes `art/creatures/<species>/<species>.glb` + `.import` and review sheets in
-`tools_src/_out/` (`_look`: source against game mesh; `_rig`: bones; `_clips_left`: eight moments per clip).
+With the numbers it writes `art/creatures/<species>/<species>.glb` + `.import`, working sheets in
+`tools_src/_out/` (`_look`: source against game mesh; `_rig`: bones; `_clips_left`: every clip from the side)
+and the committed review sheets `docs/review/creatures/<species>/<Clip>.jpg` (eight moments from the side and
+from three quarters) next to `REFERENCE.md` (what each clip was checked against).
+On a box without Blender's download site: `pip install bpy==5.2.*` and a `blender` wrapper that runs the
+`--python` script with that module; rendering needs `libegl1` (software GL is enough).
 Review in Godot: `tests/shots/creature_reel.tscn -- --species=boar --view=Side --clip=Attack --seconds=0.5`, or
-`--record` for every clip.
+`--record` for every clip. Tests: `tests/unit/test_creature_models.gd` (clips, loops, size, the attack goes
+toward +Z, death ends on the ground; a species without a model is skipped).
 
-## State
-- **boar** (`bichos/javali`): done end to end. 7,800 triangles, 1K albedo + normal, 21 bones, clips Idle 3.0 s,
-  Walk 0.8 s, Run 0.47 s, Attack 1.2 s, Hit 0.47 s, Death 1.6 s. Checked in Godot (facing +Z, loops, lengths).
-  Attack was retimed against the Fang Boar of Dark Souls (head held low, then the rip); the other clips have had
-  no reference study yet. Not wired into the game.
-- **wolf** (`bichos/lobo`): only the raw sheet was read. Raw box: x ±0.324, y ±0.5, z 0 to 0.85, round base to
-  cut at about z 0.06. Hunched, shoulders high. The tail and one tuft of fur are separate floating pieces behind
-  the body: either move the tail island forward until it touches the rump before the remesh, or drop it.
-- **slime** (`bichos/slime`): only the raw sheet. It is a humanoid slime in T-pose, no base (use a `cut_z` below
-  zero). Raw box: x ±0.5 (arm tips), y ±0.167, z 0 to 0.898, already about the right size (0.9 m). Planned rig:
-  hips (z 0.34), spine, chest, head (0.72 to 0.88), arm + forearm per side (shoulder x 0.17 z 0.66, elbow x 0.32,
-  tip x 0.47), one leg pair (top x 0.11 z 0.33, ankle 0.07). Planned clips: arms lowered about 50 degrees in every
-  clip, waddle walk, hop-slam attack (squash 0.45 s, hop, slam), death melting into a puddle (hips scaled flat).
-- **goblin** (`bichos/goblin`): only the raw sheet. Raw box: x ±0.377, y ±0.436, z 0 to 1.0, base to cut at about
-  z 0.075; target height 1.2 m. Crouched, round shield on its left forearm held in front of the body, curved
-  blade in the right hand pointing back. Shield and blade must be split from the body before the remesh and
-  weighted 100% to one bone each. Needs the extra clip `Shoot` (overhand throw).
+Pipeline options added for these four: `move_islands` (push a loose part of the raw model into the body before
+the remesh), `rigid` (vertices of a held thing follow one bone only), `mirror: False` (left and right bones
+listed one by one), `review_extras`.
+
+## State (2026-12-06, after the overnight cloud run)
+All four are built end to end and pass the model tests. None is wired into the game: `combate/andar1` loads
+`art/creatures/<species>/<species>.glb` by itself once these branches and that one meet.
+
+- **boar** (`bichos/javali`): 7,800 triangles, 21 bones, Idle 3.0, Walk 0.8, Run 0.47, Attack 1.2, Hit 0.47,
+  Death 1.6 s. Death used to end 0.695 m tall, which is the body's own width lying on its side; the barrel now
+  sags 14% and the legs kick once and go limp: ends 0.60 m.
+- **wolf** (`bichos/lobo`): 7,792 triangles, 20 bones (two in the tail), Idle 3.0, Walk 0.4, Run 0.37, Attack
+  1.1 (lunge bite), Hit 0.47, Death 1.5 s. The loose tail is pushed into the rump (`move_islands`); the small
+  loose fur tufts are dropped. The raw pose stands mid-step with the paws staggered, so the rest pose is not
+  symmetric. The thin mane spikes do not survive the remesh (`height` 0.9 gives 0.85 m).
+- **slime** (`bichos/slime`): 7,800 triangles, 15 bones, Idle 2.4, Walk 0.87, Run 0.4 (the hop), Attack 1.3
+  (hop and slam), Hit 0.5, Death 1.4 s (melts to a puddle 0.11 m tall).
+- **goblin** (`bichos/goblin`): 7,800 triangles, 17 bones, Idle 3.0, Walk 0.6, Run 0.4, Attack 1.2 (slash from
+  behind the shield), Shoot 1.1 (overhand throw), Hit 0.47, Death 1.4 s (on its back). Shield and blade are one
+  piece with the body in the raw file and did not need splitting: their vertices are bound to `forearm.L` and
+  `hand.R` alone.
+
+## Next
+1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
+   (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
+2. Reference study against real footage. The cloud box could not open video sites or most game wikis, so the
+   clips were keyed from written descriptions and animation principles; each `REFERENCE.md` says so. Only the
+   boar's Attack was compared with footage (on the owner's PC, earlier).
+3. Feet sliding at chase speed: the clips are in place and `CreatureBody` plays them at speed 1. In-place
+   speeds: boar 0.9 / 2.5 m/s (game 1.0 / 6.5), wolf 1.4 / 5.8 (1.4 / 7.5), goblin 1.3 / 4.3 (1.3 / 5.0), slime
+   walk 0.65 (1.5). Either `CreatureBody` scales the clip speed by the ground speed or the gaits are rekeyed.
+4. The slime's Run is one hop of 0.4 s to match `Creature.SLIME_HOPS_PER_SECOND`; the game does not start the
+   clip on the landing, so squash and landing can be out of step until `CreatureBody` seeks the clip by the hop.
+5. The goblin archer throws with the blade in its hand; the raw model has no bow or missile.
+6. Wolf: jaw and ears have no bones (the mane hides the ears; the open mouth is baked in).
+
+## Blockers met
+- `download.blender.org` is blocked on the cloud box; Blender ran as the `bpy` 5.2.5 module from PyPI.
+- No GPU: bakes ran on the CPU (4 samples, same settings), sheets with software GL. Textures may differ by a
+  few levels from a GPU bake.
 
 ## Rules that apply
 - Before keying a clip, study reference footage of the same kind of creature (key poses, anticipation, strike,
-  recovery, weight) and keep a reference-against-ours sheet outside the repository. Never commit the footage.
-- Shared files (`tools_src/creature_pipeline.py`, `tests/shots/creature_reel.*`, `features/mobs/creature_import.gd`,
+  recovery, weight); write what was seen in `docs/review/creatures/<species>/REFERENCE.md` next to our sheets.
+  Never commit the footage or frames of it.
+- Shared files (`tools_src/creature_pipeline.py`, `tests/shots/creature_reel.*`, `tests/unit/test_creature_models.gd`, `features/mobs/creature_import.gd`,
   this note, the `CREDITS.md` paragraph, the `.gitignore` line) must stay identical in the four branches.
