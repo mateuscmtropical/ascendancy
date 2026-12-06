@@ -109,4 +109,4 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
   suíte inteira 1079 passam, 3 falham (as mesmas do `main`, consertadas no PR #164).
 - 2026-12-06 (segunda passada): oito defeitos de luta consertados com teste cada; números de lobo, goblin,
   flecha e slime ajustados; piloto com reserva de estamina e escudo para quem avisa; suíte inteira
-  1080/1083, só as 3 falhas do `main` (PR #164).
+  1081/1084, só as 3 falhas do `main` (PR #164).
