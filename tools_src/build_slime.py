@@ -4,7 +4,8 @@ The raw slime is a small jelly humanoid in T-pose with no display base. Every cl
 jelly alive: the trunk squashes and stretches at constant volume (`jelly`), the top arrives after the bottom,
 and every stop overshoots and wobbles out.
 
-Walk is a waddle at 1.4 m/s. Run is the hop the game gives the hunting slime (`Creature.SLIME_HOPS_PER_SECOND`
+Walk is a quick waddle keyed for the game's wander speed (`Creature.SPEED_BY_SPECIES`: 1.5 m/s), so the
+stubby feet do not slide. Run is the hop the game gives the hunting slime (`Creature.SLIME_HOPS_PER_SECOND`
 2.5, so one hop every 0.4 s; the game lifts the body, the clip squashes on the landing and stretches in the
 air). Attack: 0.45 s squash (the game's warning time), hop, body slam at 0.62 s, wobble out by 1.3 s. Death
 melts into a puddle.
@@ -17,9 +18,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
-from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
+from creature_pipeline import pulse, ramp, step, stride_for, wave  # noqa: E402
 
-WALK_SECONDS = 0.88
+WALK_SPEED = 1.5
+WALK_SECONDS = 14.0 / 30.0
+WALK_DUTY = 0.45
+WALK_CROUCH = -0.05  # low enough for the stubby legs to reach the whole step
 HOP_SECONDS = 0.4
 ARMS_DOWN = 52.0
 HIPS_HEIGHT = 0.34
@@ -74,9 +78,9 @@ def walk(time: float) -> dict:
     bounce = wave(time, WALK_SECONDS / 2, 0.1)
 
     return {
-        "ik.leg.L": step(cycle, 0.6, 0.34, 0.07, 12.0),
-        "ik.leg.R": step(cycle + 0.5, 0.6, 0.34, 0.07, 12.0),
-        "hips": {"loc": (-0.035 * rock, 0.0, -0.03 + 0.018 * bounce), "rot": (-3.0, 0.0, -6.0 * rock)},
+        "ik.leg.L": step(cycle, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.07, 12.0, pipeline.UNDER_TOP["leg.L"]),
+        "ik.leg.R": step(cycle + 0.5, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.07, 12.0, pipeline.UNDER_TOP["leg.R"]),
+        "hips": {"loc": (-0.035 * rock, 0.0, WALK_CROUCH + 0.018 * bounce), "rot": (-3.0, 0.0, -6.0 * rock)},
         "spine": {"rot": (0.0, 0.0, -5.0 * late), "scale": jelly(1.0 - 0.05 * bounce)},
         "chest": {"rot": (0.0, 5.0 * late, -4.0 * late)},
         "head": {"rot": (2.0 * bounce, 0.0, 6.0 * wave(time, WALK_SECONDS, -0.1))},
@@ -160,6 +164,7 @@ CONFIG = {
     "height_mark_z": 0.898,
     "height": 0.9,
     "review_span": 1.6,
+    "speeds": {"Walk": WALK_SPEED},
     "voxel_size": 0.011,
     "smooth_iterations": 3,
     "bones": [
