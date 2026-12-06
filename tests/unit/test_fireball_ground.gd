@@ -47,6 +47,33 @@ func test_charging_burns_the_ground_under_the_ball() -> void:
 	)
 
 
+## Regressão: com uma mancha só que crescia no lugar, quem andava carregando arrastava o queimado
+## junto e o chão que já tinha queimado atrás voltava a ficar limpo.
+func test_charging_while_walking_leaves_the_earlier_burn_behind() -> void:
+	var ball: Node3D = Node3D.new()
+	var burn: FireballChargeBurn
+	var start: Vector3 = Vector3(0.0, 1.3, 0.0)
+	var centers: Array[Vector3] = []
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	_stage.add_child(ball)
+	ball.global_position = start
+	await wait_physics_frames(2)
+	burn = FireballChargeBurn.new(ball)
+	burn.update(0.5)
+	ball.global_position = start + Vector3.BACK * 12.0
+	burn.update(0.6)
+
+	for piece: ScorchTrail in get_tree().get_nodes_in_group(ScorchTrail.GROUP):
+		centers.append(piece.global_position)
+
+	assert_eq(centers.size(), 2)
+	assert_true(
+		centers.any(func(center: Vector3) -> bool: return center.distance_to(start) < 1.5),
+		"the first burn stays where the caster stood"
+	)
+
+
 ## Regressão: o chão embaixo da bola esfriava com ela ainda nas mãos; só esfria depois de soltar.
 func test_the_ground_under_the_held_ball_stays_hot_until_release() -> void:
 	var ball: Node3D = Node3D.new()

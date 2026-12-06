@@ -84,6 +84,30 @@ func _ready() -> void:
 	_charge_player.unit_size = 6.0
 	add_child(_charge_player)
 	EffectPrewarm.warm(BALL_SCENE, self)
+	ScorchTrail.prepare()
+	ScorchMark.prepare()
+	set_process(not ScorchTrail.are_textures_ready() or not ScorchMark.are_textures_ready())
+
+
+func _process(_delta: float) -> void:
+	var trail_ready: bool = ScorchTrail.poll_prepare()
+	var mark_ready: bool = ScorchMark.poll_prepare()
+
+	if trail_ready and mark_ready:
+		set_process(false)
+
+
+## Saindo da cena: as texturas de queimado já assadas sobem, e no meio da carga (o jogador some, a
+## fase troca) a bola da mão vai junto: ela mora na raiz e ficaria lá para sempre.
+func _exit_tree() -> void:
+	ScorchTrail.finish_prepare()
+	ScorchMark.finish_prepare()
+
+	if _held_ball == null:
+		return
+
+	is_charging = false
+	_drop_ball()
 
 
 func _physics_process(delta: float) -> void:

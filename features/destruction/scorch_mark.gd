@@ -25,6 +25,10 @@ const EMBER_COLOR: Color = Color(1.0, 0.42, 0.1)
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
+## Imagens já assadas em segundo plano (OwnThreads), à espera de virar ImageTexture na thread
+## principal (RenderingServer não aceita criação de textura fora dela).
+static var _baked_images: Array[Image] = []
+static var _bake_task: int = -1
 
 
 func _init() -> void:
@@ -41,6 +45,43 @@ func _init() -> void:
 	emission_energy = 0.0
 	add_to_group(GROUP)
 	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
+## Começa a gerar as texturas em segundo plano (OwnThreads) para a primeira mancha não travar a
+## tela. Seguro chamar várias vezes; só a thread principal chama.
+static func prepare() -> void:
+	if _bake_task >= 0 or _albedo_texture != null or not _baked_images.is_empty():
+		return
+
+	_bake_task = OwnThreads.start(_bake_all_images)
+
+
+## Sobe as texturas assim que a thread acabar, sem travar; devolve true quando já estão prontas.
+static func poll_prepare() -> bool:
+	if _albedo_texture != null:
+		return true
+
+	if _bake_task >= 0 and OwnThreads.is_done(_bake_task):
+		finish_prepare()
+
+		return true
+
+	return false
+
+
+## Espera o preparo em curso acabar (se houver) e sobe as imagens para ImageTexture.
+static func finish_prepare() -> void:
+	if _bake_task >= 0:
+		OwnThreads.wait_for(_bake_task)
+		_bake_task = -1
+
+	if _albedo_texture == null and not _baked_images.is_empty():
+		_upload_baked_images()
+
+
+## Diz se as duas texturas já estão prontas para uso imediato.
+static func are_textures_ready() -> bool:
+	return _albedo_texture != null
 
 
 ## Lado da mancha para um estouro desse raio.
@@ -108,16 +149,36 @@ func _cool(age_seconds: float) -> void:
 
 ## Carvão: queda radial com a borda roída por ruído; brasa: anel no meio do carvão, salpicado.
 static func _build_textures() -> void:
-	var albedo: Image
-	var emission: Image
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	var pixel_count: int = TEXTURE_SIZE * TEXTURE_SIZE
+	if _albedo_texture != null:
+		return
+
+	finish_prepare()
 
 	if _albedo_texture != null:
 		return
 
-	albedo = Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
-	emission = Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	_bake_all_images()
+	_upload_baked_images()
+
+
+## Gera as duas imagens na CPU (pode rodar em OwnThreads: só usa Image e FastNoiseLite).
+static func _bake_all_images() -> void:
+	_baked_images = _bake_images()
+
+
+## Sobe as imagens já assadas para a placa; só roda na thread principal.
+static func _upload_baked_images() -> void:
+	_albedo_texture = ImageTexture.create_from_image(_baked_images[0])
+	_emission_texture = ImageTexture.create_from_image(_baked_images[1])
+	_baked_images.clear()
+
+
+static func _bake_images() -> Array[Image]:
+	var albedo: Image = Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var emission: Image = Image.create_empty(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	var pixel_count: int = TEXTURE_SIZE * TEXTURE_SIZE
+
 	noise.seed = 7
 	noise.frequency = 0.06
 	noise.fractal_octaves = 3
@@ -133,8 +194,7 @@ static func _build_textures() -> void:
 		albedo.set_pixelv(pixel, _char_color(reach, cover))
 		emission.set_pixelv(pixel, EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 
-	_albedo_texture = ImageTexture.create_from_image(albedo)
-	_emission_texture = ImageTexture.create_from_image(emission)
+	return [albedo, emission]
 
 
 ## Distância do pixel ao meio da textura, 0 no meio e 1 na borda.
