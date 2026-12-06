@@ -18,6 +18,7 @@ const GROUND_TOLERANCE: float = 0.03
 const LYING_SHARE: float = 0.65
 ## O aviso do golpe (Creature.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
 const LONGEST_WINDUP: float = 0.55
+const LEAST_LUNGE: float = 0.05
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -43,21 +44,30 @@ func test_only_the_gaits_and_the_idle_loop() -> void:
 			assert_eq(loops, clip in LOOPING_CLIPS, "%s %s loop" % [species, clip])
 
 
-func test_the_model_stands_on_the_origin_at_its_size_facing_forward() -> void:
+func test_the_model_stands_on_the_origin_at_its_size() -> void:
 	for species: String in HEIGHT_BY_SPECIES:
 		if not _open(species):
 			continue
 
 		var box: AABB = _posed_box("Idle", 0.0)
-		var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
-		var head: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin
-		var hips: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone("hips")).origin
 
 		assert_almost_eq(box.position.y, 0.0, GROUND_TOLERANCE, "%s feet on the ground" % species)
 		assert_almost_eq(
 			box.end.y, HEIGHT_BY_SPECIES[species], HEIGHT_TOLERANCE, "%s height" % species
 		)
-		assert_gt(head.z, hips.z, "%s faces +Z" % species)
+
+
+## O bicho olha para +Z: no meio do Attack o corpo foi para a frente.
+func test_the_attack_drives_the_body_forward() -> void:
+	for species: String in HEIGHT_BY_SPECIES:
+		if not _open(species):
+			continue
+
+		var seconds: float = _player.get_animation("Attack").length * 0.5
+		var start: float = _posed_box("Attack", 0.0).get_center().z
+		var strike: float = _posed_box("Attack", seconds).get_center().z
+
+		assert_gt(strike, start + LEAST_LUNGE, "%s strikes toward +Z" % species)
 
 
 func test_the_dead_body_ends_lying_on_the_ground() -> void:

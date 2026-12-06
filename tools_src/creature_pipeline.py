@@ -275,7 +275,17 @@ def build_game_mesh(source, config: dict):
     edit.from_mesh(game.data)
     bmesh.ops.remove_doubles(edit, verts=edit.verts, dist=1e-4)
     bmesh.ops.dissolve_degenerate(edit, edges=edit.edges, dist=1e-5)
+
     bmesh.ops.triangulate(edit, faces=edit.faces)
+
+    for _ in range(8):  # thin wisps collapse into fins (an edge shared by 3+ faces): keep the two largest faces
+        extra = {face for edge in edit.edges if len(edge.link_faces) > 2 for face in sorted(edge.link_faces, key=lambda face: face.calc_area())[:-2]}
+
+        if not extra:
+            break
+
+        bmesh.ops.delete(edit, geom=list(extra), context="FACES")
+
     bmesh.ops.recalc_face_normals(edit, faces=edit.faces)
     edit.to_mesh(game.data)
     edit.free()
@@ -618,7 +628,9 @@ def build_rig(config: dict, game):
     activate(rig)
     bpy.ops.object.mode_set(mode="EDIT")
 
-    for name, parent, head, tail in with_mirrors(config["bones"]) + leg_bones(config, game):
+    spine_bones = with_mirrors(config["bones"]) if config.get("mirror", True) else config["bones"]
+
+    for name, parent, head, tail in spine_bones + leg_bones(config, game):
         bone = data.edit_bones.new(name)
         bone.head, bone.tail = head, tail
 
@@ -668,6 +680,28 @@ def fence_legs(game, config: dict) -> None:
                 parent.add([vertex.index], taken, "ADD")
 
 
+def stiffen(game, config: dict) -> None:
+    """Hard things the creature holds (shield, blade) follow one bone only. `rigid`: [{"bone", "from", "to",
+    "radius"}]: every vertex within `radius` of the segment; with "flat" (metres) only those that close to the
+    plane through `from` square to the segment (a disc: `to` gives the way it faces)."""
+    positions = positions_of(game.data)
+
+    for part in config.get("rigid", ()):
+        start, end = np.array(part["from"], dtype=float), np.array(part["to"], dtype=float)
+        axis = (end - start) / np.linalg.norm(end - start)
+        along = (positions - start) @ axis
+        inside = np.abs(along) < part["flat"] if "flat" in part else np.ones(len(positions), dtype=bool)
+        along = np.zeros(len(positions)) if "flat" in part else np.clip(along, 0.0, np.linalg.norm(end - start))
+        apart = np.linalg.norm(positions - start - np.outer(along, axis) - (np.outer((positions - start) @ axis, axis) if "flat" in part else 0.0), axis=1)
+        chosen = [int(index) for index in np.flatnonzero(inside & (apart < part["radius"]))]
+
+        for group in game.vertex_groups:
+            group.remove(chosen)
+
+        game.vertex_groups[part["bone"]].add(chosen, 1.0, "REPLACE")
+        say("RIGID", {"bone": part["bone"], "vertices": len(chosen)})
+
+
 def skin(rig, game, config: dict) -> dict:
     """Heat weights through the vendored binder (voxel proxy when heat fails), 4 bones per vertex at most."""
     import bind_mesh
@@ -678,6 +712,7 @@ def skin(rig, game, config: dict) -> dict:
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=2)
     bpy.ops.object.mode_set(mode="OBJECT")
+    stiffen(game, config)
     bind_mesh.cleanup(game, 4, 0.01)
 
     return report
@@ -871,6 +906,9 @@ def write_actions(rig, samples: dict) -> None:
 
 def play(rig, name: str, frame: int) -> None:
     action = bpy.data.actions[name]
+
+    for pose_bone in rig.pose.bones:  # a channel the clip does not key would keep the last clip's value
+        pose_bone.location, pose_bone.rotation_quaternion, pose_bone.scale = (0, 0, 0), (1, 0, 0, 0), (1, 1, 1)
 
     rig.animation_data.action = action
     rig.animation_data.action_slot = action.slots[0]
