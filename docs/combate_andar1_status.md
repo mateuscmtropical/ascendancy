@@ -27,4 +27,6 @@ Desenho em `docs/combate_andar1.md`. Esta nota diz o que já está no ramo, o qu
 - `bash tools_src/creature_balance.sh godot`
 
 ## Rodadas
-- 2026-12-06: placar e metas de dificuldade; nota de estado; PR em rascunho.
+- 2026-12-06: placar e metas de dificuldade (8/8); meta do goblin puxado sozinho; nota de estado; PR em
+  rascunho. Suíte inteira (Linux headless): 1079 passam, 3 falham, as mesmas de antes no `main`
+  (`test_fireball_trail` x2, `test_render_waits` x1), consertadas no PR #164 (`testes/conserto-suite`).
