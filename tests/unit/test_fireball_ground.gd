@@ -19,15 +19,11 @@ func after_each() -> void:
 		piece.free()
 
 
-## Pedido do dono: carregando, o chão embaixo da bola queima e cresce com a carga, reutilizando
-## uma única mancha redonda (sem empilhar 8 decalques) com o mesmo tamanho e visual finais.
+## Pedido do dono: carregando, o chão embaixo da bola queima e cresce com a carga.
 func test_charging_burns_the_ground_under_the_ball() -> void:
 	var ball: Node3D = Node3D.new()
 	var burn: FireballChargeBurn
 	var pieces: Array[Node]
-	var patch: ScorchTrail
-	var half_diameter: float = FireballChargeBurn.ground_radius_for(0.5) * 2.0
-	var full_diameter: float = FireballChargeBurn.ground_radius_for(1.0) * 2.0
 
 	_add_floor(GroundSurface.Kind.GRASS)
 	_stage.add_child(ball)
@@ -39,26 +35,43 @@ func test_charging_burns_the_ground_under_the_ball() -> void:
 	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "too weak yet")
 
 	burn.update(0.5)
-	pieces = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
-	assert_eq(pieces.size(), 1, "one growing patch")
-	patch = pieces[0]
-	assert_almost_eq(patch.size.x, half_diameter, 0.01)
-
 	burn.update(0.55)
-	assert_almost_eq(patch.size.x, half_diameter, 0.01, "ignores steps smaller than STEP_CHARGE")
-
-	for charge: float in [0.6, 0.7, 0.8, 0.9, 1.0]:
-		burn.update(charge)
-
+	burn.update(1.0)
 	pieces = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
-	assert_eq(pieces.size(), 1, "reuses the single patch across the whole charge")
-	assert_same(pieces[0], patch)
-	assert_gt(full_diameter, half_diameter, "grows with the charge")
-	assert_almost_eq(patch.size.x, full_diameter, 0.01, "same final width")
-	assert_almost_eq(patch.size.z, full_diameter, 0.01, "same final length")
-	assert_almost_eq(patch.emission_energy, ScorchTrail.GLOW_ENERGY, 0.001, "still glowing")
-	assert_eq(patch.texture_albedo, ScorchTrail._round_albedo)
-	assert_eq(patch.texture_emission, ScorchTrail._round_emission)
+
+	assert_eq(pieces.size(), 2, "one patch per charge step, not per frame")
+	assert_gt(
+		FireballChargeBurn.ground_radius_for(1.0),
+		FireballChargeBurn.ground_radius_for(0.5),
+		"grows with the charge"
+	)
+
+
+## Regressão: com uma mancha só que crescia no lugar, quem andava carregando arrastava o queimado
+## junto e o chão que já tinha queimado atrás voltava a ficar limpo.
+func test_charging_while_walking_leaves_the_earlier_burn_behind() -> void:
+	var ball: Node3D = Node3D.new()
+	var burn: FireballChargeBurn
+	var start: Vector3 = Vector3(0.0, 1.3, 0.0)
+	var centers: Array[Vector3] = []
+
+	_add_floor(GroundSurface.Kind.GRASS)
+	_stage.add_child(ball)
+	ball.global_position = start
+	await wait_physics_frames(2)
+	burn = FireballChargeBurn.new(ball)
+	burn.update(0.5)
+	ball.global_position = start + Vector3.BACK * 12.0
+	burn.update(0.6)
+
+	for piece: ScorchTrail in get_tree().get_nodes_in_group(ScorchTrail.GROUP):
+		centers.append(piece.global_position)
+
+	assert_eq(centers.size(), 2)
+	assert_true(
+		centers.any(func(center: Vector3) -> bool: return center.distance_to(start) < 1.5),
+		"the first burn stays where the caster stood"
+	)
 
 
 ## Regressão: o chão embaixo da bola esfriava com ela ainda nas mãos; só esfria depois de soltar.

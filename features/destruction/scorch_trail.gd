@@ -167,16 +167,11 @@ static func place_round(
 	piece.texture_albedo = _round_albedo
 	piece.texture_emission = _round_emission
 	parent.add_child(piece)
-	piece.grow_round(center, normal, radius)
+	piece.global_transform = Transform3D(basis_along(normal, Vector3.FORWARD), center)
+	piece.size = Vector3(radius * 2.0, DEPTH, radius * 2.0)
 	piece.hold_glow()
 
 	return piece
-
-
-## Ajusta posição e raio da mancha redonda já colocada (enquanto a bola cresce nas mãos).
-func grow_round(center: Vector3, normal: Vector3, radius: float) -> void:
-	global_transform = Transform3D(basis_along(normal, Vector3.FORWARD), center)
-	size = Vector3(radius * 2.0, DEPTH, radius * 2.0)
 
 
 ## Brasa acesa sem esfriar (a bola ainda está em cima).
