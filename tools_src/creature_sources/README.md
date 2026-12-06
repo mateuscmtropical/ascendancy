@@ -36,7 +36,7 @@ All four are built end to end and pass the model tests. None is wired into the g
 - **boar** (`bichos/javali`): 7,800 triangles, 21 bones, Idle 3.0, Walk 0.7, Run 0.33, Attack 1.2, Hit 0.47,
   Death 1.6 s. Death used to end 0.695 m tall, which is the body's own width lying on its side; the barrel now
   sags 14% and the legs kick once and go limp: ends 0.60 m.
-- **wolf** (`bichos/lobo`): 7,792 triangles, 20 bones (two in the tail), Idle 3.0, Walk 0.4, Run 0.33, Attack
+- **wolf** (`bichos/lobo`): 7,792 triangles, 21 bones (three in the tail), Idle 3.0, Walk 0.4, Run 0.33, Attack
   1.1 (lunge bite), Hit 0.47, Death 1.5 s. The loose tail is pushed into the rump (`move_islands`); the small
   loose fur tufts are dropped. The raw pose stands mid-step with the paws staggered, so the rest pose is not
   symmetric. The thin mane spikes do not survive the remesh (`height` 0.9 gives 0.85 m).
@@ -82,8 +82,18 @@ with it. Also:
   `python3 -c 'import bpy, runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")' tools_src/build_<species>.py`.
   A build takes about 40 s per creature.
 
+## Tail that whips (fourth overnight run, 2026-12-06)
+- wolf: in the Attack the upright tail turned in one piece, like a stick. It now has three bones (`tail`,
+  `tail_tip`, `tail_end`) and every clip moves each one 0.05 s after the one before it (`TAIL_LAG`,
+  `attack_tail`): tucked in the crouch, thrown back by the spring, one swing past the rest. Test:
+  `test_a_tail_bends_along_its_length_in_the_attack` (fails on the older wolf; a one-bone stub such as the
+  boar's is skipped). Only the wolf model changed in this run; the test and this note went to all four branches.
+- Reference study: web search works on the cloud box now but returns text only, and the article sites tried
+  (`gamedeveloper.com`) are outside the allowed network. Still no footage seen: item 2 below stays open.
+- Still open on the wolf: thin strips under the belly at the top of the legs in the Run.
+
 ## Next
-0. Not done in the second and third runs: reference study against footage (item 2) and items 4 to 6; no clip
+0. Not done in the second, third and fourth runs: reference study against footage (item 2) and items 4 to 6; no clip
    other than Walk and Run changed (the third run fixed skin and sheets, not keys).
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
