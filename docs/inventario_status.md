@@ -9,7 +9,7 @@
 - HUD: vida do herói verde como no Genshin (antes vermelha).
 - Presa de javali refeita em `tools_src/build_loot_items.py` (`swept_tusk`): curva, afinando até a ponta, raiz marrom-escura e faixa amarelada; antes lia como pena branca.
 - Palco leve de prints `tests/shots/inventory_shots.tscn`; `--loot=0` também no `sword_shots`.
-- Prints de revisão em `revisao/noite`, pasta `revisao/inventario/`.
+- Prints de revisão em `revisao/noite`, pasta `revisao/inventario/`. PR em rascunho: #167.
 
 ## Pendências e dúvidas para o dono
 - Não deu para abrir prints de referência do Genshin: a rede da nuvem só alcança o GitHub (wiki e sites de imagem bloqueados). A comparação foi de memória. Conferir com print real:
