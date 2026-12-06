@@ -12,7 +12,8 @@ extends Node3D
 signal finished(summary: FightSummary)
 
 ## SWORD: só espada, nem escudo nem esquiva. GUARD: espada, escudo no aviso do golpe que vale o
-## escudo (BLOCK_WORTH_ENERGY) e esquiva quando cansa ou quando o bicho investe. MAGIC: GUARD e, de longe, bola de fogo cheia no bando.
+## escudo (BLOCK_WORTH_ENERGY) e esquiva quando cansa ou quando o bicho investe. MAGIC: GUARD e,
+## de longe, bola de fogo cheia no bando.
 enum Tactic { SWORD, GUARD, MAGIC }
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
