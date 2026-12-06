@@ -1,14 +1,21 @@
 class_name CreatureShape
 extends RefCounted
 ## O corpo do bicho no espaço: a cápsula de Creature.BODY_BY_SPECIES (deitada ao longo da frente
-## nos de quatro patas, em pé nos outros). Diz onde um golpe chega nela e quanto o bicho sai de
-## dentro dos outros do bando e do jogador.
+## nos de quatro patas, em pé nos outros). Diz onde um golpe chega nela, quanto o bicho sai de
+## dentro dos outros do bando e do jogador e como o passo dele contorna parede, cerca e pedra.
 
 const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.Species.WOLF]
 ## Ninguém entra no outro: o bando se afasta até as cápsulas só encostarem, e ninguém entra no
 ## jogador (raio do corpo dele). Sem isso o bando todo se empilhava num ponto dentro do jogador,
 ## batia no mesmo instante e um corte só acertava todos.
 const PREY_RADIUS: float = 0.4
+## O que barra o passo: o mundo (paredes, cercas, pedras) e as peças quebráveis ainda presas.
+const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
+## Superfície mais deitada que isto (normal.y acima) é chão de subir, não parede: a altura do bicho
+## segue o chão por Creature.ground.
+const WALKABLE_NORMAL_Y: float = 0.6
+
+static var _wall_probe: PhysicsRayQueryParameters3D
 
 
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
@@ -45,6 +52,51 @@ static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D)
 		push += _out_of(creature, prey.global_position, size + PREY_RADIUS)
 
 	return push
+
+
+## O passo que o bicho consegue dar: inteiro se nada barra; contra uma parede, só o que corre ao
+## longo dela; num canto, nenhum. Sem isso o bicho, que anda pelo chão por altura, atravessava
+## parede, cerca e pedra.
+static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
+	var wall: Dictionary = _wall_ahead(creature, step)
+	var normal: Vector3
+	var along: Vector3
+
+	if wall.is_empty():
+		return step
+
+	normal = Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
+	along = step - normal * minf(step.dot(normal), 0.0)
+
+	if along.length_squared() < 0.000001 or not _wall_ahead(creature, along).is_empty():
+		return Vector3.ZERO
+
+	return along
+
+
+## A parede que o passo alcança (o raio sai do meio do corpo e vai até a frente dele mais o passo),
+## ou vazio. Chão inclinado de subir não conta.
+static func _wall_ahead(creature: Creature, step: Vector3) -> Dictionary:
+	var size: Vector2 = Creature.BODY_BY_SPECIES[creature.species]
+	var is_lying: bool = creature.species in LYING_SPECIES
+	var lift: float = size.x if is_lying else size.y * 0.5
+	var front: float = size.y * 0.5 if is_lying else size.x
+	var from: Vector3 = creature.global_position + Vector3.UP * lift
+	var space: PhysicsDirectSpaceState3D = creature.get_world_3d().direct_space_state
+	var hit: Dictionary
+
+	if _wall_probe == null:
+		_wall_probe = PhysicsRayQueryParameters3D.new()
+		_wall_probe.collision_mask = WALL_MASK
+
+	_wall_probe.from = from
+	_wall_probe.to = from + step.normalized() * (front + step.length())
+	hit = space.intersect_ray(_wall_probe)
+
+	if hit.is_empty() or hit.normal.y > WALKABLE_NORMAL_Y:
+		return {}
+
+	return hit
 
 
 ## Quanto sair de perto de point para ficar a distance dele (zero se já está); no mesmo ponto, sai

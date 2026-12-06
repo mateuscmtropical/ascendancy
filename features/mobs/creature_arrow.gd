@@ -43,6 +43,6 @@ func _land(direction: Vector3) -> void:
 	var impact: Impact = Impact.new(target, direction, HIT_RADIUS, energy)
 
 	if is_instance_valid(shooter):
-		get_tree().call_group(Destruction.WORLD_IMPACT_GROUP, &"take_world_impact", impact, shooter)
+		Destruction.strike(impact, shooter)
 
 	queue_free()

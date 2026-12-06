@@ -413,7 +413,7 @@ func _strike() -> void:
 	_cooldown = COOLDOWN_BY_SPECIES[species]
 	_recover = RECOVER_BY_SPECIES[species]
 	global_position += forward * 0.4
-	get_tree().call_group(Destruction.WORLD_IMPACT_GROUP, &"take_world_impact", impact, self)
+	Destruction.strike(impact, self)
 
 
 func _shoot() -> void:
@@ -439,8 +439,15 @@ func _move_along(direction: Vector3, speed: float, delta: float) -> void:
 
 		return
 
+	step = CreatureShape.slide_past_walls(self, step)
+
+	if step.is_zero_approx():
+		_wander_target = global_position
+
+		return
+
 	global_position += step
-	_ground_speed = speed
+	_ground_speed = step.length() / delta
 
 
 func _face(direction: Vector3, delta: float) -> void:
