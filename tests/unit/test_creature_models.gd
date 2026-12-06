@@ -35,6 +35,18 @@ const GAIT_TOLERANCE: float = 0.15
 ## Pé a menos disto do ponto mais baixo dele no ciclo está no chão.
 const STANCE_BAND: float = 0.012
 const KEY_SECONDS: float = 1.0 / 30.0
+## Ossos de cada perna (o nome sem o lado). Pele presa a duas pernas estica numa lâmina quando as
+## patas se afastam (o lobo descansa com uma pata encostada na outra).
+const LEG_BY_BONE_STEM: Dictionary[String, String] = {
+	"shoulder": "front",
+	"forearm": "front",
+	"forefoot": "front",
+	"thigh": "hind",
+	"shin": "hind",
+	"hindfoot": "hind",
+	"foot": "hind",
+}
+const LEAST_HOLD: float = 0.02
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -122,6 +134,61 @@ func test_the_feet_on_the_ground_keep_up_with_the_speed_of_the_game() -> void:
 
 		_check_gait(species, "Walk", GAIT_SPEEDS_BY_SPECIES[species].x)
 		_check_gait(species, "Run", GAIT_SPEEDS_BY_SPECIES[species].y)
+
+
+func test_no_skin_is_held_by_two_legs() -> void:
+	for species: String in HEIGHT_BY_SPECIES:
+		if not _open(species):
+			continue
+
+		var shared: int = 0
+
+		for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+			shared += _vertices_on_two_legs(mesh)
+
+		assert_eq(shared, 0, "%s vertices held by two legs" % species)
+
+
+func _vertices_on_two_legs(mesh: MeshInstance3D) -> int:
+	var legs: Array[String] = []
+	var shared: int = 0
+
+	for bind in mesh.skin.get_bind_count():
+		legs.append(_leg_of(mesh.skin.get_bind_name(bind)))
+
+	for surface in mesh.mesh.get_surface_count():
+		shared += _surface_vertices_on_two_legs(mesh.mesh.surface_get_arrays(surface), legs)
+
+	return shared
+
+
+func _surface_vertices_on_two_legs(arrays: Array, legs: Array[String]) -> int:
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per_vertex: int = bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var leg_by_vertex: Dictionary[int, String] = {}
+	var shared: Dictionary[int, bool] = {}
+
+	for slot in bones.size():
+		var leg: String = legs[bones[slot]]
+		var vertex: int = slot / per_vertex
+
+		if leg.is_empty() or weights[slot] < LEAST_HOLD:
+			continue
+
+		if leg_by_vertex.get(vertex, leg) != leg:
+			shared[vertex] = true
+
+		leg_by_vertex[vertex] = leg
+
+	return shared.size()
+
+
+## "front.L" para o osso "forearm.L"; vazio para osso que não é de perna.
+func _leg_of(bone: String) -> String:
+	var leg: String = LEG_BY_BONE_STEM.get(bone.get_basename(), "")
+
+	return "" if leg.is_empty() else "%s.%s" % [leg, bone.get_extension()]
 
 
 func _check_gait(species: String, clip: String, speed: float) -> void:
