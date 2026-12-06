@@ -14,6 +14,8 @@ var health_lost: float = 0.0
 ## Parte da vida máxima perdida (apanhar de novo depois de curar conta outra vez).
 var health_lost_share: float = 0.0
 var has_player_died: bool = false
+## A luta acabou (vitória, tombo ou MAX_SECONDS); antes disso a linha diz "lutando".
+var is_over: bool = false
 
 
 func has_player_won() -> bool:
@@ -21,9 +23,14 @@ func has_player_won() -> bool:
 
 
 func line() -> String:
-	var outcome: String = (
-		"venceu" if has_player_won() else ("caiu" if has_player_died else "tempo esgotado")
-	)
+	var outcome: String = "lutando"
+
+	if has_player_won():
+		outcome = "venceu"
+	elif has_player_died:
+		outcome = "caiu"
+	elif is_over:
+		outcome = "tempo esgotado"
 
 	return (
 		"%s %s  %d/%d  %s em %.1f s  vida perdida %.0f (%.0f%%)"
