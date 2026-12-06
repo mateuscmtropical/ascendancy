@@ -97,6 +97,19 @@ func _process(_delta: float) -> void:
 		set_process(false)
 
 
+## Saindo da cena: as texturas de queimado já assadas sobem, e no meio da carga (o jogador some, a
+## fase troca) a bola da mão vai junto: ela mora na raiz e ficaria lá para sempre.
+func _exit_tree() -> void:
+	ScorchTrail.finish_prepare()
+	ScorchMark.finish_prepare()
+
+	if _held_ball == null:
+		return
+
+	is_charging = false
+	_drop_ball()
+
+
 func _physics_process(delta: float) -> void:
 	if _held_ball == null:
 		return
@@ -111,11 +124,6 @@ func _physics_process(delta: float) -> void:
 
 	if is_charging:
 		_charge_burn.update(charge_ratio())
-
-
-func _exit_tree() -> void:
-	ScorchTrail.finish_prepare()
-	ScorchMark.finish_prepare()
 
 
 ## Energia da bola depois de carregar seconds (cresce até a carga cheia).
