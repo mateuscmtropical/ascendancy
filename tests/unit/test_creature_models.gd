@@ -53,6 +53,14 @@ const LEAST_HOLD: float = 0.02
 const TAIL_BONES: Array[String] = ["tail", "tail_tip", "tail_end"]
 ## Quanto o ângulo entre a raiz e a ponta do rabo muda, no mínimo, ao longo do Attack (graus).
 const LEAST_TAIL_WHIP: float = 8.0
+## Aresta que no Walk passa deste tanto do comprimento em descanso (e desta medida) foi puxada: a
+## perna que solta a barriga numa faixa estreita arranca dela uma folha chapada a cada passo.
+const STRETCH_RATIO: float = 2.5
+const LEAST_STRETCHED_LENGTH: float = 0.05
+const STRETCH_MOMENTS: int = 6
+## Cantos de triângulo com aresta puxada que o pior instante do Walk pode ter (o lobo de faixa
+## estreita tinha 114; os quatro modelos de hoje ficam entre 6 e 62).
+const MOST_STRETCHED_CORNERS: int = 80
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -237,6 +245,67 @@ func _tail_whip(skeleton: Skeleton3D) -> float:
 		most = maxf(most, bend)
 
 	return most - least
+
+
+func test_the_walk_pulls_no_sheet_of_skin_out_of_the_body() -> void:
+	for species: String in HEIGHT_BY_SPECIES:
+		if not _open(species):
+			continue
+
+		var seconds: float = _player.get_animation("Walk").length
+		var worst: int = 0
+
+		for moment in STRETCH_MOMENTS:
+			worst = maxi(worst, _stretched_corners("Walk", seconds * moment / STRETCH_MOMENTS))
+
+		assert_lt(worst, MOST_STRETCHED_CORNERS, "%s corners of stretched skin" % species)
+
+
+func _stretched_corners(clip: String, seconds: float) -> int:
+	var stretched: int = 0
+
+	_player.play(clip)
+	_player.seek(seconds, true)
+
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		stretched += _mesh_stretched_corners(mesh, _skinned_points(mesh))
+
+	return stretched
+
+
+func _mesh_stretched_corners(mesh: MeshInstance3D, posed: PackedVector3Array) -> int:
+	var stretched: int = 0
+	var first: int = 0
+
+	for surface in mesh.mesh.get_surface_count():
+		var arrays: Array = mesh.mesh.surface_get_arrays(surface)
+		var rest: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+
+		stretched += _surface_stretched_corners(
+			rest, posed.slice(first, first + rest.size()), arrays[Mesh.ARRAY_INDEX]
+		)
+		first += rest.size()
+
+	return stretched
+
+
+func _surface_stretched_corners(
+	rest: PackedVector3Array, posed: PackedVector3Array, indices: PackedInt32Array
+) -> int:
+	var stretched: int = 0
+
+	for corner in indices.size():
+		var from: int = indices[corner]
+		var to: int = indices[corner - corner % 3 + (corner + 1) % 3]
+		var length: float = posed[from].distance_to(posed[to])
+
+		if (
+			length > LEAST_STRETCHED_LENGTH
+			and length > STRETCH_RATIO * rest[from].distance_to(rest[to])
+		):
+			stretched += 1
+
+	return stretched
 
 
 func _leg_of(bone: String) -> String:
