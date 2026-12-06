@@ -1,15 +1,15 @@
 class_name SpellWheel
 extends CanvasLayer
-## Roda de magias. Segurar `spell_wheel` (E) abre a roda no meio da tela, sem cursor: mexer o
+## Roda de magias. Segurar `spell_wheel` (Q) abre a roda no meio da tela, sem cursor: mexer o
 ## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
 ## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
-## A magia que se desenha (corte) não: o clique só a escolhe e ela fica armada, com a câmera livre
-## para mirar; um novo clique segurado risca e carrega, soltar dispara. Assim o clique da escolha
-## não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
-## direito carregando ou armado desiste. Soltar o E sem clicar cancela. Um toque curto no E
-## continua sendo `interact` (montar na Mula, passagem secreta): a roda só abre depois de
-## OPEN_HOLD_SECONDS segurando. Com o corte armado ou carregando uma magia mirada (as que têm
-## aim_at: corte, bola de fogo) aparece uma mira pequena no meio da tela, de onde o risco sai.
+## A magia que se desenha (corte) não: o clique a escolhe e a cena do corte já abre (tela fecha,
+## câmera parada); um novo clique segurado risca e carrega, soltar dispara. Assim o clique da
+## escolha não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
+## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
+## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando). Interagir (montar na
+## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Carregando uma magia
+## mirada sem risco (bola de fogo) aparece uma mira pequena no meio da tela.
 
 signal opened
 signal closed
@@ -20,6 +20,12 @@ const CAST_ACTION: StringName = &"attack_punch"
 ## Botão direito carregando desiste da magia.
 const CANCEL_ACTION: StringName = &"attack_kick"
 const OPEN_HOLD_SECONDS: float = 0.15
+## Mana de cada magia (pelo class_name): a explosão pede a barra cheia (é o golpe final).
+const MANA_BY_SPELL: Dictionary[StringName, float] = {
+	&"FireballSpell": 25.0,
+	&"CleaveSpell": 35.0,
+	&"ExplosionSpell": 100.0,
+}
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
 const AIM_DEAD_ZONE: float = 24.0
 const AIM_REACH: float = 140.0
@@ -111,6 +117,10 @@ func _input(event: InputEvent) -> void:
 		point((event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
+	# Na cena do corte a câmera fica parada esperando o risco.
+	if event is InputEventMouseMotion and armed_spell != null and charging_spell == null:
+		get_viewport().set_input_as_handled()
+
 	if event is InputEventMouseMotion and draws_stroke():
 		charging_spell.call(&"draw_stroke", (event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
@@ -133,7 +143,7 @@ func press_wheel() -> void:
 	_held_seconds = 0.0
 
 
-## Conta o tempo do E segurado e abre a roda passado OPEN_HOLD_SECONDS.
+## Conta o tempo do Q segurado e abre a roda passado OPEN_HOLD_SECONDS.
 func advance(delta: float) -> void:
 	_held_seconds += delta
 
@@ -176,7 +186,7 @@ func press_cast() -> void:
 
 	if spells[index].has_method(&"draw_stroke"):
 		armed_spell = spells[index]
-		_crosshair.visible = true
+		armed_spell.call(&"arm")
 
 		return
 
@@ -196,15 +206,23 @@ func press_armed() -> void:
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
 func release_cast() -> void:
 	var spell: Node3D = charging_spell
+	var vitals: Vitals = _vitals()
 
 	charging_spell = null
 	_crosshair.visible = false
+
+	if vitals != null:
+		vitals.spend(Vitals.Pool.MANA, _mana_cost(spell))
+
 	spell.call(&"release")
 
 
 ## Botão direito carregando ou armado: a magia apaga sem disparar.
 func cancel_cast() -> void:
 	var spell: Node3D = charging_spell
+
+	if armed_spell != null:
+		armed_spell.call(&"disarm")
 
 	armed_spell = null
 	charging_spell = null
@@ -221,7 +239,14 @@ func _press_cast_now() -> void:
 		press_armed()
 
 
+## A carga só abre se a mana paga a magia (MANA_BY_SPELL); ela sai da barra ao soltar, então
+## desistir (botão direito) não custa nada.
 func _charge(spell: Node3D) -> void:
+	var vitals: Vitals = _vitals()
+
+	if vitals != null and vitals.value(Vitals.Pool.MANA) < _mana_cost(spell):
+		return
+
 	charging_spell = spell
 	charging_spell.call(&"begin_charge")
 	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
@@ -234,6 +259,9 @@ func _can_cast() -> bool:
 
 
 func _open() -> void:
+	if armed_spell != null:
+		armed_spell.call(&"disarm")
+
 	is_open = true
 	armed_spell = null
 	_aim = Vector2.ZERO
@@ -347,3 +375,13 @@ func _draw_crosshair() -> void:
 
 	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
 	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)
+
+
+func _mana_cost(spell: Node3D) -> float:
+	var spell_name: StringName = spell.get_script().get_global_name()
+
+	return MANA_BY_SPELL.get(spell_name, 0.0)
+
+
+func _vitals() -> Vitals:
+	return player.get_node_or_null(^"Vitals") as Vitals

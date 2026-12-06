@@ -24,11 +24,11 @@ var _acceleration: Vector3 = Vector3.ZERO
 
 
 ## O passo que as teclas pedem, sem olhar para golpe nem para o chão.
-static func asked_by(input_vector: Vector2) -> PlayerController.Stance:
+static func asked_by(input_vector: Vector2, can_sprint: bool = true) -> PlayerController.Stance:
 	if input_vector.is_zero_approx():
 		return PlayerController.Stance.IDLE
 
-	if Input.is_action_pressed(&"sprint"):
+	if can_sprint and Input.is_action_pressed(&"sprint"):
 		return PlayerController.Stance.SPRINT
 
 	if Input.is_action_pressed(&"walk"):

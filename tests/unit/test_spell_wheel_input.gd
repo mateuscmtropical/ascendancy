@@ -136,6 +136,8 @@ func test_full_charge_waits_for_click_release_on_explosion_and_cleave() -> void:
 	assert_null(_wheel.charging_spell)
 	assert_signal_emitted(_explosion, "released")
 
+	# A explosão leva a barra inteira; este teste é da entrada, não da mana.
+	(_player.get_node("Vitals") as Vitals).refill()
 	await _open_wheel_with_input()
 
 	_send_mouse_motion(Vector2(0.866, 0.5) * SpellWheel.AIM_REACH)
@@ -256,3 +258,14 @@ func _send_left_click(is_pressed: bool) -> void:
 	_is_left_button_held = is_pressed
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func test_wheel_on_q_interact_on_f_inventory_on_e() -> void:
+	var wheel_key: InputEventKey = InputMap.action_get_events(SpellWheel.WHEEL_ACTION)[0]
+	var interact_key: InputEventKey = InputMap.action_get_events(&"interact")[0]
+
+	assert_eq(wheel_key.physical_keycode, KEY_Q, "a roda de magias abre no Q (pedido do dono)")
+	var inventory_key: InputEventKey = InputMap.action_get_events(&"inventory")[0]
+
+	assert_eq(interact_key.physical_keycode, KEY_F, "interagir é o F")
+	assert_eq(inventory_key.physical_keycode, KEY_E, "o E abre o inventário")

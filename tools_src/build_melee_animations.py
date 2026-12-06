@@ -1,0 +1,263 @@
+"""Sword-and-buckler clips for the player, retargeted from the KayKit Character Animations pack (CC0).
+
+The libraries we had (UAL1/UAL2) bring three generic sword swings that swing the hips around and a shield
+pose that lifts both arms over the head; KayKit's CombatMelee set has one-handed slashes, a stab, a jump
+attack that strikes the ground and a real shield guard. Each target bone of our 65-bone Universal rig gets
+the KayKit bone's world rotation change from its T-pose rest applied on our own T-pose rest (the
+retarget of the vendored blender-animation skill), so the different bone rolls and proportions don't
+matter. KayKit has no fingers: the fingers keep the closed grip of the UAL1 Sword_Idle (copied with the
+library's own local transforms, as build_combat_animations.copy_library_pose does).
+
+Every clip is baked on the character armature as one action (fake user) and exported per action (the NLA track
+export of Blender 5 sampled the rest pose for these channelbag-written actions), so Godot imports
+art/animations/melee.glb as the "melee" AnimationLibrary with the names in CLIPS.
+
+Usage:
+  blender -b --factory-startup -P tools_src/build_melee_animations.py
+Needs: python tools_src/fetch_assets.py (KayKit pack in tools/vendor/kaykit).
+"""
+
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+import bpy
+from mathutils import Quaternion
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
+sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
+
+import retarget  # noqa: E402
+from build_combat_animations import copy_library_pose, play_on_library  # noqa: E402
+
+RIG_SOURCE = PROJECT_DIR / "art" / "characters" / "adventurer_male.gltf"
+GRIP_SOURCE = PROJECT_DIR / "art" / "animations" / "ual1.glb"
+# fingers: the right hand closes on the sword as in the library's sword idle; the left one makes the fist of
+# the punch guard around the buckler's central grip (the sword idle leaves it open, spread beside the shield)
+GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
+KAYKIT_DIR = (
+    PROJECT_DIR / "tools" / "vendor" / "kaykit" / "KayKit_Character_Animations_1.1" / "Animations" / "gltf" / "Rig_Medium"
+)
+OUTPUT_PATH = PROJECT_DIR / "art" / "animations" / "melee.glb"
+FRAMES_PER_SECOND = 30
+# our clip name: (KayKit file, action, keeps the hips travel). The jump attack jumps 1.5 m by itself: in the game
+# the jump is the body's, so its hips stay put. KayKit has no one-handed idle and its idles (Idle_A/B) stand
+# twisted, far from where the swings start; the swings start stiff, arms out. The armed idle (IDLE_CLIP) is built
+# from both ends of the sword work: GUARD_SHARE of the way from the first pose of the diagonal slash to the shield
+# guard (knees bent, buckler forward), held with a slow breath in the chest, so a swing leaves it without a pop.
+COMBAT_MELEE = "Rig_Medium_CombatMelee.glb"
+MOVEMENT_ADVANCED = "Rig_Medium_MovementAdvanced.glb"
+GENERAL = "Rig_Medium_General.glb"
+IDLE_CLIP = "Sword_Idle"
+IDLE_FROM = ("Slash_Diagonal", 0)
+IDLE_TOWARD = ("Blocking", 16)
+GUARD_SHARE = 0.35
+BREATH_FRAMES = 90
+BREATH_DEGREES = 1.5
+BREATH_BONES = ("spine_02", "spine_03")
+CLIPS = {
+    "Slash_Diagonal": (COMBAT_MELEE, "Melee_1H_Attack_Slice_Diagonal", True),
+    "Slash_Horizontal": (COMBAT_MELEE, "Melee_1H_Attack_Slice_Horizontal", True),
+    "Chop": (COMBAT_MELEE, "Melee_1H_Attack_Chop", True),
+    "Jump_Chop": (COMBAT_MELEE, "Melee_1H_Attack_Jump_Chop", False),
+    "Blocking": (COMBAT_MELEE, "Melee_Blocking", True),
+    # the roll travels in code (PlayerDodge moves the body), so the clip stays in place
+    "Dodge_Forward": (MOVEMENT_ADVANCED, "Dodge_Forward", False),
+    "Dodge_Backward": (MOVEMENT_ADVANCED, "Dodge_Backward", False),
+    "Dodge_Left": (MOVEMENT_ADVANCED, "Dodge_Left", False),
+    "Dodge_Right": (MOVEMENT_ADVANCED, "Dodge_Right", False),
+    "Hit": (GENERAL, "Hit_A", True),
+    "Death": (GENERAL, "Death_A", True),
+}
+# our bone: KayKit bone (the spine of three follows KayKit's two, the middle one rides with the lower). The hands
+# follow KayKit's handslot, the bone its weapons hang from (keyed apart from the hand in the swings): the sword
+# and buckler, fixed in our hands with the slot's rest (WeaponHands.MAIN_GRIP_BASIS), turn exactly as KayKit's.
+BONE_MAP = {
+    "pelvis": "hips",
+    "spine_01": "spine",
+    "spine_02": "spine",
+    "spine_03": "chest",
+    "neck_01": "head",
+    "Head": "head",
+    "upperarm_l": "upperarm.l", "lowerarm_l": "lowerarm.l", "hand_l": "handslot.l",
+    "upperarm_r": "upperarm.r", "lowerarm_r": "lowerarm.r", "hand_r": "handslot.r",
+    "thigh_l": "upperleg.l", "calf_l": "lowerleg.l", "foot_l": "foot.l", "ball_l": "toes.l",
+    "thigh_r": "upperleg.r", "calf_r": "lowerleg.r", "foot_r": "foot.r", "ball_r": "toes.r",
+}
+FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def import_armature(path: Path):
+    before = set(bpy.data.objects)
+
+    bpy.ops.import_scene.gltf(filepath=str(path))
+
+    return next(item for item in set(bpy.data.objects) - before if item.type == "ARMATURE")
+
+
+def grip_fingers(armature, library) -> dict:
+    """Local rotation of every finger bone in its side's grip (GRIP_ACTION_BY_SIDE), on the character's own rest."""
+    rotations = {}
+
+    for side, action_name in GRIP_ACTION_BY_SIDE.items():
+        action = play_on_library(library, action_name)
+        bpy.context.scene.frame_set(int(action.frame_range[0]))
+        bpy.context.view_layer.update()
+        copy_library_pose(armature, library)
+        rotations.update({
+            bone.name: bone.rotation_quaternion.copy()
+            for bone in armature.pose.bones
+            if bone.name.endswith(side) and any(word in bone.name.lower() for word in FINGER_WORDS)
+        })
+
+    return rotations
+
+
+def key_constant(action, armature, rotations: dict, frames: tuple) -> None:
+    slot = armature.animation_data.action_slot
+    bag = retarget.anim_utils.action_ensure_channelbag_for_slot(action, slot)
+
+    for bone_name, rotation in rotations.items():
+        armature.pose.bones[bone_name].rotation_mode = "QUATERNION"
+
+        for index in range(4):
+            curve = bag.fcurves.ensure(f'pose.bones["{bone_name}"].rotation_quaternion', index=index, group_name=bone_name)
+            curve.keyframe_points.add(2)
+            curve.keyframe_points.foreach_set("co", [frames[0], rotation[index], frames[1], rotation[index]])
+            curve.update()
+
+
+def channel_values(action, frame: int) -> dict:
+    """Every animated channel of the action at the frame: {data path: [component values]}."""
+    bag = retarget.anim_utils.action_ensure_channelbag_for_slot(action, action.slots[0])
+    values = {}
+
+    for curve in bag.fcurves:
+        values.setdefault(curve.data_path, {})[curve.array_index] = curve.evaluate(frame)
+
+    return {path: [parts[index] for index in sorted(parts)] for path, parts in values.items()}
+
+
+def guard_channel(path: str, start: list, guard: list) -> tuple:
+    """The idle's held value and its mid-breath value on one channel."""
+    if not path.endswith("rotation_quaternion"):
+        held = [a + (b - a) * GUARD_SHARE for a, b in zip(start, guard)]
+
+        return held, held
+
+    held = Quaternion(start).slerp(Quaternion(guard), GUARD_SHARE)
+    breathes = path.split('"')[1] in BREATH_BONES
+    breath = held @ Quaternion((1.0, 0.0, 0.0), math.radians(BREATH_DEGREES)) if breathes else held
+
+    return list(held), list(breath)
+
+
+def build_guard_idle(armature) -> None:
+    start = channel_values(bpy.data.actions[IDLE_FROM[0]], IDLE_FROM[1])
+    guard = channel_values(bpy.data.actions[IDLE_TOWARD[0]], IDLE_TOWARD[1])
+    library_idle = bpy.data.actions.get(IDLE_CLIP)
+
+    # the grip library has its own Sword_Idle: ours would be named .001, dropped as an extra action and the
+    # library's exported in its place
+    if library_idle:
+        bpy.data.actions.remove(library_idle)
+
+    idle = bpy.data.actions.new(IDLE_CLIP)
+    slot = idle.slots.new(id_type="OBJECT", name=armature.name)
+    bag = retarget.anim_utils.action_ensure_channelbag_for_slot(idle, slot)
+    middle = BREATH_FRAMES // 2
+    idle.use_fake_user = True
+
+    for path, start_values in start.items():
+        held, breath = guard_channel(path, start_values, guard.get(path, start_values))
+        group = path.split('"')[1]
+
+        for index, value in enumerate(held):
+            curve = bag.fcurves.new(path, index=index, group_name=group)
+            curve.keyframe_points.add(3)
+            curve.keyframe_points.foreach_set("co", [0.0, value, middle, breath[index], BREATH_FRAMES, value])
+            curve.update()
+
+    print(f"CLIP {IDLE_CLIP}: {GUARD_SHARE:.0%} from {IDLE_FROM} toward {IDLE_TOWARD}, {len(start)} channels")
+
+
+def bake_clip(armature, kaykit, clip_name: str, source_action: str, keeps_hips: bool, map_path: str, fingers: dict) -> None:
+    action = play_on_library(kaykit, source_action)
+    first, last = (int(round(value)) for value in action.frame_range)
+    # KayKit's dodges are named like our clips: the baked one would come out as "Dodge_Forward.001" and the
+    # cleanup before the export would keep the KayKit action, which has no channel for our bones (a T-pose)
+    action.name = "KayKit_source_" + source_action
+
+    armature.animation_data_create()
+    armature.animation_data.action = None
+    reset_pose(armature)
+    result = retarget.run(
+        source=kaykit.name, target=armature.name, map=map_path, name=clip_name, frames=(first, last), in_place=not keeps_hips
+    )
+    baked = armature.animation_data.action
+    key_constant(baked, armature, fingers, (first, last))
+    baked.name = clip_name
+
+    armature.animation_data.action = None
+    print(f"CLIP {clip_name} from {source_action}: frames {first}-{last}, hips {result['hips']} "
+          f"x{result['hips_scale']}, unmapped {result['unmapped_key_parts']}")
+
+
+def reset_pose(armature) -> None:
+    for bone in armature.pose.bones:
+        bone.rotation_mode = "QUATERNION"
+        bone.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        bone.location = (0.0, 0.0, 0.0)
+
+    bpy.context.view_layer.update()
+
+
+def export_clips(armature) -> None:
+    for action in bpy.data.actions:
+        print(f"ACTION {action.name}: frames {tuple(action.frame_range)}")
+
+    for scene_object in list(bpy.data.objects):
+        if scene_object != armature:
+            bpy.data.objects.remove(scene_object, do_unlink=True)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    armature.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.export_scene.gltf(
+        filepath=str(OUTPUT_PATH), export_format="GLB", use_selection=True, export_animations=True,
+        export_animation_mode="ACTIONS", export_force_sampling=True, export_optimize_animation_size=False,
+        export_yup=True,
+    )
+
+
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = FRAMES_PER_SECOND
+    character = import_armature(RIG_SOURCE)
+    grip_library = import_armature(GRIP_SOURCE)
+    grip_library.animation_data_create()
+    finger_grip = grip_fingers(character, grip_library)
+    reset_pose(character)
+    sources = {}
+    bone_map_file = Path(tempfile.gettempdir()) / "melee_bone_map.json"
+    bone_map_file.write_text(json.dumps(BONE_MAP), encoding="utf-8")
+
+    for name, (kaykit_file, kaykit_action, keeps_hips) in CLIPS.items():
+        if kaykit_file not in sources:
+            sources[kaykit_file] = import_armature(KAYKIT_DIR / kaykit_file)
+            sources[kaykit_file].animation_data_create()
+
+        bake_clip(character, sources[kaykit_file], name, kaykit_action, keeps_hips, str(bone_map_file), finger_grip)
+
+    build_guard_idle(character)
+
+    for action in list(bpy.data.actions):
+        if action.name not in CLIPS and action.name != IDLE_CLIP:
+            bpy.data.actions.remove(action)
+
+    export_clips(character)
+    bone_map_file.unlink()
+    print("WROTE", OUTPUT_PATH)
