@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="4_fire"]
 
 [resource]
-render_priority = 3
+render_priority = 1
 shader = ExtResource("1_shader")
 shader_parameter/flipbook = ExtResource("2_flipbook")
 shader_parameter/smoke_ramp = ExtResource("3_smoke")

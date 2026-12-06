@@ -142,6 +142,21 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	assert_false(fire.visible, "the flipbook is over: its quad stops drawing")
 
 
+## A fumaça marrom em que o flipbook redondo esfria (de ~0,2 s a 1,3 s) ficava por cima da bola de
+## poder e a escondia justo na espera que o dono pediu: o flipbook é desenhado atrás dela e das
+## espirais.
+func test_the_round_fire_cools_behind_the_ball_of_power() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var fire: Material = ball.get_node("Burst/Fire").mesh.surface_get_material(0)
+	var core: Material = ball.get_node("Burst/Core").mesh.surface_get_material(0)
+	var swirl: Material = ball.get_node("Burst/BurstSwirl").material_override
+
+	add_child_autofree(ball)
+
+	assert_lt(fire.render_priority, core.render_priority, "the ball of power is on top")
+	assert_lt(fire.render_priority, swirl.render_priority, "and so are its spirals")
+
+
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
 func test_the_trail_burns_the_grass_away_in_few_long_strips() -> void:
 	var grass: WildsGrass = WildsGrass.new()
