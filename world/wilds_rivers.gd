@@ -392,6 +392,7 @@ func _side_at(river: PackedVector3Array, step: int) -> Vector2:
 func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 	var last: int = river.size() - 1
 	var mouth: Vector2 = Vector2(river[last].x, river[last].z)
+	var source_segment: int = _from.size()
 	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
 	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
 	var lake_ground: float = _smooth_height.call(lake_center.x, lake_center.y)
@@ -402,8 +403,6 @@ func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 		river, Vector3(lake_center.x, lake_water, lake_center.y), lake_radius
 	)
 
-	var source_segment: int = _from.size()
-
 	for step in last:
 		_add_segment(
 			[_node_at(river, levels, step), _node_at(river, levels, step + 1)],
@@ -412,14 +411,13 @@ func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 			[_side_at(river, step), _side_at(river, step + 1)]
 		)
 
-	_is_source[source_segment] = 1
-
 	_add_segment(
 		[_node_at(river, levels, last), lake_bed],
 		Vector2.ONE * half_width_at(last),
 		Vector2(levels[last].x, lake_water),
 		[mouth_side, mouth_side]
 	)
+	_is_source[source_segment] = 1
 	_add_segment(
 		[lake_bed, lake_bed],
 		Vector2.ONE * lake_radius,
