@@ -114,26 +114,63 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "the swollen ball burns")
 
 
-## Pedido do dono: a explosão grande e redonda, uma bola de poder que fica e some devagar.
+## Pedido do dono: a explosão grande e redonda, uma bola de fogo de ~9 m com as espirais da carga em
+## volta e a bola de poder que fica e some devagar; o núcleo girando em vórtice (PR #156) tirou a
+## bola redonda e ele pediu de volta.
 func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
 	var core: MeshInstance3D = ball.get_node("Burst/Core")
+	var fire: MeshInstance3D = ball.get_node("Burst/Fire")
 	var radius: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
 
 	await wait_physics_frames(2)
 	ball.explode(ball.global_position, Vector3.UP, null)
-	await wait_seconds(Fireball.CORE_OPEN_SECONDS + 0.1)
+	await wait_seconds(Fireball.BURST_SECONDS * 0.4 + 0.1)
 
+	assert_true(fire.visible, "the round flipbook fireball")
+	assert_almost_eq(fire.scale.x, radius * Fireball.BURST_SIZE_SHARE, 0.5, "fully open")
 	assert_true(core.visible)
 	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 1.0, "~5 heights wide")
 	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
-	assert_gt(core.get_instance_shader_parameter(&"spin"), 0.0, "owner: the ball of power spins")
+	assert_true(core.get_instance_shader_parameter(&"spin") in [null, 0.0], "round, not a vortex")
 
-	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.2)
+	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.6)
 
 	assert_almost_eq(
 		core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "still a full ball of power"
 	)
+	assert_false(fire.visible, "the flipbook is over: its quad stops drawing")
+
+
+## A fumaça marrom em que o flipbook redondo esfria (de ~0,2 s a 1,3 s) ficava por cima da bola de
+## poder e a escondia justo na espera que o dono pediu: o flipbook é desenhado atrás dela e das
+## espirais.
+func test_the_round_fire_cools_behind_the_ball_of_power() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var fire: Material = ball.get_node("Burst/Fire").mesh.surface_get_material(0)
+	var core: Material = ball.get_node("Burst/Core").mesh.surface_get_material(0)
+	var swirl: Material = ball.get_node("Burst/BurstSwirl").material_override
+
+	add_child_autofree(ball)
+
+	assert_lt(fire.render_priority, core.render_priority, "the ball of power is on top")
+	assert_lt(fire.render_priority, swirl.render_priority, "and so are its spirals")
+
+
+## Por cima do fogo redondo, a bola de poder nasce rala: o miolo branco do clarão aparece primeiro.
+func test_the_ball_of_power_rises_out_of_the_white_flash() -> void:
+	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
+	var core: MeshInstance3D = ball.get_node("Burst/Core")
+
+	await wait_physics_frames(2)
+	ball.explode(ball.global_position, Vector3.UP, null)
+	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.x)
+
+	assert_lt(core.get_instance_shader_parameter(&"opacity"), 0.1, "the flash shows first")
+
+	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.y)
+
+	assert_almost_eq(core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "then the ball")
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.

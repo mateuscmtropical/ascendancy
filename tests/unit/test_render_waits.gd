@@ -45,20 +45,20 @@ func test_a_fireball_bursts_without_any_particles_turning_visible() -> void:
 		)
 
 
-## Antes do golpe nada do estouro aparece; no golpe, a bola de fogo redonda (Core) com as espirais
-## (BurstSwirl), o clarão, a luz e as quatro partículas dele (agora já visíveis, sem nada aceso)
-## estão na tela; a fumaça só solta quando a bola de poder começa a sumir (antes ela a cobria de
-## marrom).
+## Antes do golpe nada do estouro aparece; no golpe, a bola de fogo redonda (Fire) e a bola de
+## poder (Core) com as espirais (BurstSwirl), o clarão, a luz e as quatro partículas dele (agora já
+## visíveis, sem nada aceso) estão na tela; a fumaça só solta quando a bola de poder começa a sumir
+## (antes ela a cobria de marrom).
 func test_the_burst_shows_the_same_things_as_before() -> void:
 	var ball: Fireball = BALL_SCENE.instantiate()
 	var shown: Array[String] = [
-		"Core", "BurstSwirl", "Flash", "Light", "Blobs", "Sparks", "Embers", "Smoke"
+		"Fire", "Core", "BurstSwirl", "Flash", "Light", "Blobs", "Sparks", "Embers", "Smoke"
 	]
 
 	_stage.add_child(ball)
 	ball.global_position = Vector3(0.0, 3.0, 0.0)
 
-	for part in ["Core", "BurstSwirl", "Flash", "Light"]:
+	for part in ["Fire", "Core", "BurstSwirl", "Flash", "Light"]:
 		assert_false(ball.get_node("Burst/" + part).is_visible_in_tree(), part + " apagado no voo")
 
 	for part in ["Blobs", "Sparks", "Embers", "Smoke"]:
