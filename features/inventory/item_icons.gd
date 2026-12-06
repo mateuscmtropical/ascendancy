@@ -14,12 +14,15 @@ var _textures: Dictionary[StringName, Texture2D] = {}
 
 func icon_for(item: StringName) -> Texture2D:
 	var info: Dictionary = ItemCatalog.ITEMS[item]
-	var viewport: SubViewport = SubViewport.new()
-	var model: Node3D = load(info["model"]).instantiate()
+	var viewport: SubViewport
+	var model: Node3D
 	var is_weapon: bool = info["tab"] == ItemCatalog.Tab.WEAPONS
 
 	if _textures.has(item):
 		return _textures[item]
+
+	viewport = SubViewport.new()
+	model = load(info["model"]).instantiate()
 
 	viewport.size = ICON_SIZE
 	viewport.transparent_bg = true

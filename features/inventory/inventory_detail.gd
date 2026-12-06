@@ -90,7 +90,7 @@ func show_item(item: StringName, count: int, icon_texture: Texture2D) -> void:
 	_stars.rarity = info["rarity"]
 	_amount.text = "Quantidade: %d" % count
 	_text.text = info["text"]
-	_band.visible = ItemCatalog.EQUIPPED.has(item)
+	_band.visible = ItemCatalog.is_equipped(item)
 	_band_text.text = "Equipado: %s" % HERO_NAME
 
 

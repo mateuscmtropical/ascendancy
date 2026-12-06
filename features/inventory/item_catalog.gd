@@ -39,7 +39,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.MATERIALS,
 		"rarity": 2,
 		"model": "res://art/items/slime_jelly.glb",
-		"text": "Ainda treme na mão. Os slimes do norte deixam um pouco ao morrer.",
+		"text": "Ainda treme na mão. Os slimes dos campos deixam um pouco ao morrer.",
 	},
 	&"wolf_pelt":
 	{
@@ -57,7 +57,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.MATERIALS,
 		"rarity": 4,
 		"model": "res://art/items/goblin_charm.glb",
-		"text": "Presa e pedra verde num cordão. Os goblins do sul o levam para a guerra.",
+		"text": "Presa e pedra verde num cordão. Os goblins, longe da vila, o levam para a guerra.",
 	},
 }
 const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
@@ -67,5 +67,8 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.GOBLIN: &"goblin_charm",
 }
 const TAB_NAMES: Dictionary[Tab, String] = {Tab.WEAPONS: "Armas", Tab.MATERIALS: "Materiais"}
-## Os que o herói tem na mão: o painel diz "Equipado".
-const EQUIPPED: Array[StringName] = [&"espada_curta", &"broquel"]
+
+
+## O que o herói tem na mão (as armas que WeaponHands saca): o painel diz "Equipado".
+static func is_equipped(item: StringName) -> bool:
+	return item == StringName(WeaponHands.MAIN_WEAPON) or item == StringName(WeaponHands.OFF_WEAPON)
