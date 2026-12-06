@@ -260,6 +260,45 @@ func _send_left_click(is_pressed: bool) -> void:
 	Input.flush_buffered_events()
 
 
+## Depois da explosão (barra inteira) o corte ficava armado sem mana: a tela fechava, a faísca
+## parada no meio e o clique não riscava nada até reabrir a roda.
+func test_the_cut_without_mana_is_not_armed() -> void:
+	var vitals: Vitals = _player.get_node("Vitals")
+
+	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA) - 10.0)
+	await _pick_the_cut()
+
+	assert_false(_cleave.is_armed, "sem mana o corte não abre a cena do risco")
+	assert_null(_wheel.armed_spell, "a roda não segura o mouse esperando o risco")
+
+
+func test_a_cut_armed_that_loses_the_mana_leaves_the_cut_scene_on_the_click() -> void:
+	var vitals: Vitals = _player.get_node("Vitals")
+
+	await _pick_the_cut()
+
+	assert_true(_cleave.is_armed)
+
+	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA) - 10.0)
+	_send_left_click(true)
+	await get_tree().process_frame
+
+	assert_false(_cleave.is_charging)
+	assert_false(_cleave.is_armed, "o clique sem mana fecha a cena do corte")
+
+
+func _pick_the_cut() -> void:
+	await _open_wheel_with_input()
+
+	_send_mouse_motion(Vector2(0.866, 0.5) * SpellWheel.AIM_REACH)
+	await get_tree().process_frame
+	_send_left_click(true)
+	await get_tree().process_frame
+	_send_left_click(false)
+	_send_wheel_action(false)
+	await get_tree().process_frame
+
+
 func test_wheel_on_q_interact_on_f_inventory_on_e() -> void:
 	var wheel_key: InputEventKey = InputMap.action_get_events(SpellWheel.WHEEL_ACTION)[0]
 	var interact_key: InputEventKey = InputMap.action_get_events(&"interact")[0]
