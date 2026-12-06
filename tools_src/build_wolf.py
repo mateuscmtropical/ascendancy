@@ -2,6 +2,8 @@
 
 The raw wolf is a hunched, heavy-maned beast: short body, high shoulders, hind legs gathered under it. The tail
 floats loose behind the rump in the raw file and is pushed into the body before the skin is rebuilt.
+The left hind paw rests against the fore paw: the pipeline parts the skin of the limbs (`part_legs`, `cut_bridges`).
+Hip and shoulder joints sit inside the body, above the belly line, so the short legs reach a gallop step.
 
 Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
 (`Creature.SPEED_BY_SPECIES`: 1.4 and 7.5 m/s), so the paws do not slide; the Run is a rotary gallop with the

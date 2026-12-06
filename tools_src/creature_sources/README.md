@@ -26,7 +26,8 @@ toward +Z, death ends on the ground; a species without a model is skipped).
 
 Pipeline options added for these four: `move_islands` (push a loose part of the raw model into the body before
 the remesh), `rigid` (vertices of a held thing follow one bone only), `mirror: False` (left and right bones
-listed one by one), `review_extras`.
+listed one by one), `review_extras`, `part_chains` (a bone chain, such as
+the tail, whose skin must not be shared with the legs).
 
 ## State (2026-12-06, after the overnight cloud run)
 All four are built end to end and pass the model tests. None is wired into the game: `combate/andar1` loads
@@ -60,9 +61,28 @@ and the foot lifts). The test fails on the older models (boar Run measured 2.4 m
 - slime: Walk 0.467 s at 1.5 m/s (duty 0.45, stride 0.32 m, a quick waddle); Run is the hop, no foot on the
   ground to check. DONE on `bichos/slime`.
 
+## Skin between the legs (third overnight run, 2026-12-06)
+Seen on the wolf's Run sheet: a long flat blade on the ground between the left paws. Cause: in the raw pose the
+left hind paw rests against the fore paw, the voxel remesh makes one skin across both and the heat weights leak
+from leg to leg (978 vertices held by two legs). The pipeline now, after the weights: `part_legs` gives every
+such vertex whole to the limb that holds most of it, `absorb_scraps` hands a stray patch to the limb it touches,
+`cut_bridges` cuts the faces that join two limbs and closes each side (`SKIN` prints `parted`, `scraps`,
+`bridges_cut`). Test: `test_no_skin_is_held_by_two_legs` (fails on the older wolf). All four models were rebuilt
+with it. Also:
+- wolf: hip and shoulder joints raised into the body (0.46 and 0.54 m; they sat at the belly line and the legs
+  were at full stretch in the gallop); the tail is a `part_chains` limb. A few thin strips still stretch under
+  the belly at the top of the legs in the Run (weights under `BRIDGE_SHARE`); in the Attack the tail whips up
+  like a stick. Both worth a look in motion.
+- review sheets: a clip that leaves the usual tile (the boar's Attack was cut at the edge at the moment the
+  tusks rip up) now gets a wider tile centred on the whole clip (`clip_frame`).
+- Blender on the cloud box: `pip install "bpy==5.2.*"`, `apt-get update && apt-get install libegl1 libgl1`, and
+  the wrapper must `import bpy` before running the script (`bmesh` only exists after it):
+  `python3 -c 'import bpy, runpy, sys; runpy.run_path(sys.argv[1], run_name="__main__")' tools_src/build_<species>.py`.
+  A build takes about 40 s per creature.
+
 ## Next
-0. Not done in the second run: reference study against footage (item 2) and items 4 to 6; no clip other than
-   Walk and Run changed.
+0. Not done in the second and third runs: reference study against footage (item 2) and items 4 to 6; no clip
+   other than Walk and Run changed (the third run fixed skin and sheets, not keys).
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
 2. Reference study against real footage. The cloud box could not open video sites or most game wikis, so the

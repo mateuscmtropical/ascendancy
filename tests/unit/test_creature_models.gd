@@ -35,8 +35,8 @@ const GAIT_TOLERANCE: float = 0.15
 ## Pé a menos disto do ponto mais baixo dele no ciclo está no chão.
 const STANCE_BAND: float = 0.012
 const KEY_SECONDS: float = 1.0 / 30.0
-## Ossos de cada perna (o nome sem o lado). Pele presa a duas pernas estica numa lâmina quando as patas
-## se afastam (o lobo descansa com uma pata encostada na outra).
+## Ossos de cada perna (o nome sem o lado). Pele presa a duas pernas estica numa lâmina quando as
+## patas se afastam (o lobo descansa com uma pata encostada na outra).
 const LEG_BY_BONE_STEM: Dictionary[String, String] = {
 	"shoulder": "front",
 	"forearm": "front",
