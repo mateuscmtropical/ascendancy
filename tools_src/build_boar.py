@@ -1,0 +1,159 @@
+"""Boar of floor 1: `art/creatures/boar/boar.glb` from the raw Tripo model. See `creature_pipeline.py`.
+
+Clips are played in place (the game moves the body). Speeds that keep the hooves from sliding:
+Walk 0.9 m/s, Run 3.4 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down), the gore lands at 0.57 s.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import creature_pipeline as pipeline  # noqa: E402
+from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
+
+WALK_SECONDS = 0.8
+RUN_SECONDS = 0.46
+LYING_DROP = 0.33
+WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
+RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.12, "front.L": 0.5, "front.R": 0.62}
+
+
+def idle(time: float) -> dict:
+    breath = wave(time, 3.0)
+    snort = pulse(time, 1.9, 2.05, 2.5)
+    flick = pulse(time, 0.6, 0.68, 0.85) + pulse(time, 2.2, 2.28, 2.45)
+
+    return {
+        "hips": {"loc": (0.0, 0.0, 0.006 * breath)},
+        "chest": {"rot": (1.2 * breath, 0.0, 0.0)},
+        "neck": {"rot": (-4.0 - 6.0 * snort, 4.0 * wave(time, 6.0), 0.0)},
+        "head": {"rot": (-3.0 + 2.0 * wave(time, 3.0, 0.2) - 8.0 * snort, 5.0 * wave(time, 6.0, 0.1), 2.0 * wave(time, 6.0))},
+        "ear.L": {"rot": (0.0, 18.0 * flick, 0.0)},
+        "ear.R": {"rot": (0.0, -14.0 * pulse(time, 1.2, 1.28, 1.45), 0.0)},
+        "tail": {"rot": (0.0, 22.0 * wave(time, 1.0), 0.0)},
+    }
+
+
+def walk(time: float) -> dict:
+    cycle = time / WALK_SECONDS
+    pose = {f"ik.{leg}": step(cycle + phase, 0.6, 0.42, 0.09) for leg, phase in WALK_PHASES.items()}
+
+    pose.update({
+        "hips": {"loc": (0.008 * wave(time, WALK_SECONDS), 0.0, -0.012 + 0.01 * wave(time, WALK_SECONDS / 2)), "rot": (0.0, 2.5 * wave(time, WALK_SECONDS), 2.0 * wave(time, WALK_SECONDS, 0.25))},
+        "chest": {"rot": (0.0, -4.0 * wave(time, WALK_SECONDS), -2.5 * wave(time, WALK_SECONDS, 0.25))},
+        "neck": {"rot": (-5.0 + 2.0 * wave(time, WALK_SECONDS / 2, 0.1), 0.0, 0.0)},
+        "head": {"rot": (-4.0 + 3.0 * wave(time, WALK_SECONDS / 2, 0.3), 1.5 * wave(time, WALK_SECONDS), 0.0)},
+        "tail": {"rot": (0.0, 18.0 * wave(time, WALK_SECONDS, 0.4), 0.0)},
+    })
+
+    return pose
+
+
+def run(time: float) -> dict:
+    cycle = time / RUN_SECONDS
+    pose = {f"ik.{leg}": step(cycle + phase, 0.34, 0.54, 0.16, 35.0) for leg, phase in RUN_PHASES.items()}
+    rock = wave(time, RUN_SECONDS, 0.15)
+
+    pose.update({
+        "hips": {"loc": (0.0, 0.0, -0.03 + 0.035 * wave(time, RUN_SECONDS, 0.4)), "rot": (5.0 * rock, 0.0, 0.0)},
+        "spine": {"rot": (-3.0 * rock, 0.0, 0.0)},
+        "chest": {"rot": (-6.0 * rock, 0.0, 0.0)},
+        "neck": {"rot": (-8.0 + 4.0 * rock, 0.0, 0.0)},
+        "head": {"rot": (-6.0 + 5.0 * wave(time, RUN_SECONDS, 0.35), 0.0, 0.0)},
+        "ear.L": {"rot": (-10.0, 0.0, 0.0)},
+        "ear.R": {"rot": (-10.0, 0.0, 0.0)},
+        "tail": {"rot": (25.0 + 15.0 * wave(time, RUN_SECONDS, 0.6), 0.0, 0.0)},
+    })
+
+    return pose
+
+
+def attack(time: float) -> dict:
+    """Charge-gore: sinks back with the tusks down (0-0.45 s), drives forward and rips upward (0.45-0.57 s)."""
+    coil = ramp(time, 0.0, 0.4) * (1.0 - ramp(time, 0.45, 0.55))
+    drive = ramp(time, 0.45, 0.57) * (1.0 - ramp(time, 0.75, 1.15))
+    rip = ramp(time, 0.5, 0.6) * (1.0 - ramp(time, 0.72, 1.0))
+    scrape = pulse(time, 0.08, 0.2, 0.34)
+    front_step = {"loc": (0.0, -0.16 * drive, 0.07 * pulse(time, 0.45, 0.5, 0.57) + 0.05 * pulse(time, 0.8, 0.95, 1.1))}
+
+    return {
+        "hips": {"loc": (0.0, 0.13 * coil - 0.24 * drive, -0.07 * coil - 0.02 * drive), "rot": (4.0 * coil - 5.0 * drive, 0.0, 0.0)},
+        "chest": {"rot": (-7.0 * coil + 4.0 * rip, 0.0, 0.0)},
+        "neck": {"rot": (-16.0 * coil - 6.0 * drive + 24.0 * rip, 0.0, 0.0)},
+        "head": {"rot": (-20.0 * coil - 8.0 * drive + 42.0 * rip, 0.0, 9.0 * rip)},
+        "ear.L": {"rot": (-18.0 * (coil + drive), 0.0, 0.0)},
+        "ear.R": {"rot": (-18.0 * (coil + drive), 0.0, 0.0)},
+        "tail": {"rot": (30.0 * coil + 45.0 * drive, 0.0, 0.0)},
+        "ik.front.L": front_step,
+        "ik.front.R": {"loc": (0.0, front_step["loc"][1] + 0.1 * scrape, front_step["loc"][2] + 0.05 * pulse(time, 0.06, 0.14, 0.3)), "rot": (-25.0 * scrape, 0.0, 0.0)},
+    }
+
+
+def hit(time: float) -> dict:
+    jolt = ramp(time, 0.0, 0.07) * (1.0 - ramp(time, 0.12, 0.45))
+
+    return {
+        "hips": {"loc": (0.0, 0.07 * jolt, -0.05 * jolt), "rot": (5.0 * jolt, 0.0, -6.0 * jolt)},
+        "chest": {"rot": (4.0 * jolt, -5.0 * jolt, -4.0 * jolt)},
+        "neck": {"rot": (10.0 * jolt, -12.0 * jolt, 0.0)},
+        "head": {"rot": (14.0 * jolt, -16.0 * jolt, -10.0 * jolt)},
+        "ear.L": {"rot": (-20.0 * jolt, 0.0, 0.0)},
+        "ear.R": {"rot": (-20.0 * jolt, 0.0, 0.0)},
+        "tail": {"rot": (40.0 * jolt, 0.0, 0.0)},
+    }
+
+
+def death(time: float) -> dict:
+    """Staggers, the legs give way and it drops on its right side; still from 1.3 s on."""
+    stagger = pulse(time, 0.0, 0.15, 0.4)
+    buckle = ramp(time, 0.25, 0.6)
+    fall = ramp(time, 0.4, 0.85)
+    bounce = pulse(time, 0.85, 0.95, 1.1)
+    limp = ramp(time, 0.8, 1.3)
+    fold = 28.0 * fall - 10.0 * limp
+
+    return {
+        "ik": 1.0 - ramp(time, 0.35, 0.6),
+        "hips": {"loc": (-0.1 * fall, 0.05 * stagger, -0.1 * buckle * (1.0 - fall) - LYING_DROP * fall + 0.03 * bounce), "rot": (4.0 * stagger, 0.0, -88.0 * fall + 4.0 * bounce)},
+        "chest": {"rot": (0.0, -6.0 * limp, 0.0)},
+        "neck": {"rot": (14.0 * stagger - 6.0 * limp, -14.0 * limp, 0.0)},
+        "head": {"rot": (20.0 * stagger - 10.0 * limp, -12.0 * limp, 0.0)},
+        "tail": {"rot": (-20.0 * limp, 0.0, 0.0)},
+        "shoulder.L": {"rot": (fold, 0.0, 0.0)},
+        "forearm.L": {"rot": (-1.6 * fold, 0.0, 0.0)},
+        "shoulder.R": {"rot": (0.6 * fold, 0.0, 0.0)},
+        "forearm.R": {"rot": (-fold, 0.0, 0.0)},
+        "thigh.L": {"rot": (-fold, 0.0, 0.0)},
+        "shin.L": {"rot": (1.4 * fold, 0.0, 0.0)},
+        "thigh.R": {"rot": (-0.6 * fold, 0.0, 0.0)},
+        "shin.R": {"rot": (fold, 0.0, 0.0)},
+    }
+
+
+CONFIG = {
+    "species": "boar",
+    "align_spine": True,
+    "cut_z": 0.108,
+    "height_mark_z": 0.836,
+    "height": 0.95,
+    "review_span": 1.6,
+    "bones": [
+        ("root", None, (0, 0, 0), (0, -0.2, 0)),
+        ("hips", "root", (0.02, 0.40, 0.56), (0.02, 0.14, 0.60)),
+        ("spine", "hips", (0.02, 0.14, 0.60), (0.02, -0.12, 0.60)),
+        ("chest", "spine", (0.02, -0.12, 0.60), (0.02, -0.36, 0.56)),
+        ("neck", "chest", (0.02, -0.36, 0.56), (0.02, -0.50, 0.50)),
+        ("head", "neck", (0.02, -0.50, 0.50), (0.02, -0.72, 0.36)),
+        ("ear.L", "head", (0.13, -0.50, 0.60), (0.19, -0.52, 0.70)),
+        ("tail", "hips", (0.02, 0.56, 0.50), (0.02, 0.62, 0.24)),
+    ],
+    "legs": {
+        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.17, -0.30, 0.48), "ankle_height": 0.11, "bend": 0.04},
+        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.16, 0.36, 0.48), "ankle_height": 0.12, "bend": -0.05},
+    },
+    "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.2, attack), "Hit": (0.45, hit), "Death": (1.6, death)},
+}
+
+if __name__ == "__main__":
+    pipeline.build(CONFIG)
