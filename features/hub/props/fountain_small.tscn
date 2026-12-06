@@ -1,8 +1,10 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://art/town/fountain_small.gltf" id="1_model"]
 
 [ext_resource type="AudioStream" path="res://art/audio/fountain_loop.wav" id="9_water"]
+[ext_resource type="Script" path="res://features/water/water_pool.gd" id="10_pool"]
+[ext_resource type="Material" path="res://art/materials/water.tres" id="11_water"]
 [sub_resource type="Gradient" id="soft_dot_gradient"]
 offsets = PackedFloat32Array(0, 0.3, 1)
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0)
@@ -102,3 +104,15 @@ unit_size = 2.0
 max_distance = 28.0
 autoplay = true
 bus = &"Ambient"
+
+[node name="BasinWater" type="Node3D" parent="."]
+position = Vector3(0, 0.47, 0)
+script = ExtResource("10_pool")
+radius = 1.72
+surface_material = ExtResource("11_water")
+
+[node name="BowlWater" type="Node3D" parent="."]
+position = Vector3(0, 1.63, 0)
+script = ExtResource("10_pool")
+radius = 0.72
+surface_material = ExtResource("11_water")

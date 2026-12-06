@@ -1,7 +1,7 @@
 extends Node3D
 ## Prints, vídeo e medida de fps do mundo gerado (features/wilds), sem jogador no controle.
 ## Argumentos (depois de --): [--seed=N] [--max-quality]
-## [--view=spawn|river|lake|forest|highland|horizon|sky|closeup|animals|aerial]
+## [--view=spawn|river|source|rapids|lake|forest|highland|horizon|sky|closeup|animals|aerial]
 ## [--eye=x,z,altura sobre o chão,giro,inclinação (graus)] [--time-of-day=0.25]
 ## [--shot-out=<png>] tira o print quando o mundo em volta termina de carregar;
 ## [--pan=segundos] gira devagar na vista e fecha; CUT <quadro> marca onde o mundo assentou
@@ -10,7 +10,9 @@ extends Node3D
 ## [--water-demo=hits|debris|crater|blast|none] [--demo-distance=m] [--demo-eye-height=m]
 ## [--demo-pitch=graus] (WaterDemo);
 ## [--bench=segundos] faz o mesmo voo em tempo real e imprime fps médio, pior quadro,
-## quadros abaixo de 60 fps e a velocidade do voo (m/s); com --stand mede parado na --view.
+## quadros abaixo de 60 fps e a velocidade do voo (m/s); com --stand mede parado na --view;
+## [--hide-water] esconde rios e lagos antes da medida (custo da água: rodar com e sem);
+## [--far-water-only] toda a água com o material de longe, para comparar com a de perto.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -63,6 +65,7 @@ func _ready() -> void:
 	_find_views(_wilds.streamer.terrain)
 	_camera.far = OpenWorld.CAMERA_FAR
 	_camera.global_transform = _views[_arguments.get("--view", "spawn")]
+	_print_view()
 	_camera.make_current()
 	_wilds.streamer.focus = _camera
 
@@ -119,6 +122,12 @@ func _run() -> void:
 	if _arguments.has("--pan"):
 		await _pan(_arguments["--pan"].to_float())
 
+	if _arguments.has("--hide-water"):
+		_hide_water()
+
+	if _arguments.has("--far-water-only"):
+		_show_far_water_only()
+
 	if _arguments.has("--flight") or _arguments.has("--bench"):
 		await _fly(_arguments.get("--flight", _arguments.get("--bench", "30")).to_float())
 
@@ -129,6 +138,31 @@ func _run() -> void:
 		await _save_shot(_arguments["--shot-out"])
 
 	get_tree().quit()
+
+
+## Onde a vista fica, no formato do play_bench (--start=x,z --heading=graus), para medir ali.
+func _print_view() -> void:
+	var eye: Transform3D = _camera.global_transform
+	var heading: float = rad_to_deg(eye.basis.get_euler().y)
+
+	print("BENCH view --start=%.0f,%.0f --heading=%.0f" % [eye.origin.x, eye.origin.z, heading])
+
+
+func _show_far_water_only() -> void:
+	for water: Node in find_children("Water*", "MeshInstance3D", true, false):
+		var is_far: bool = water.name == "WaterFar"
+
+		(water as MeshInstance3D).visible = is_far
+		(water as MeshInstance3D).visibility_range_begin = 0.0
+
+
+func _hide_water() -> void:
+	var waters: Array[Node] = find_children("Water*", "MeshInstance3D", true, false)
+
+	for water in waters:
+		(water as MeshInstance3D).visible = false
+
+	print("BENCH water hidden: %d meshes" % waters.size())
 
 
 func _print_bench() -> void:
@@ -239,6 +273,10 @@ func _find_views(terrain: WildsTerrain) -> void:
 	_views["river"] = _eye_at(
 		terrain, bend + (bend - downstream).normalized() * 12.0, downstream, 3.0
 	)
+	_views["source"] = _eye_at(terrain, river[4], river[0], 2.6)
+	_views["rapids"] = _eye_at(
+		terrain, river[_steepest_step(river) + 4], river[_steepest_step(river)], 3.0
+	)
 	_views["lake"] = _eye_at(terrain, mouth + (bend - mouth).normalized() * 70.0, mouth, 16.0)
 	_views["forest"] = _eye_at(terrain, forest, forest + (forest - spawn), EYE_HEIGHT)
 	_views["highland"] = _eye_at(terrain, highland, spawn, 14.0)
@@ -253,6 +291,17 @@ func _find_views(terrain: WildsTerrain) -> void:
 
 	for stop in stops:
 		_route.add_point(Vector3(stop.x, terrain.height_at(stop.x, stop.z) + FLIGHT_HEIGHT, stop.z))
+
+
+## O nó do rio de onde o leito mais cai até o seguinte (a corredeira).
+func _steepest_step(river: PackedVector3Array) -> int:
+	var steepest: int = 0
+
+	for step in river.size() - 5:
+		if river[step].y - river[step + 1].y > river[steepest].y - river[steepest + 1].y:
+			steepest = step
+
+	return steepest
 
 
 func _eye_at(terrain: WildsTerrain, from: Vector3, towards: Vector3, lift: float) -> Transform3D:
