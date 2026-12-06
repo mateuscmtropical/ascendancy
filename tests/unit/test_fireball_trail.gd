@@ -157,6 +157,22 @@ func test_the_round_fire_cools_behind_the_ball_of_power() -> void:
 	assert_lt(fire.render_priority, swirl.render_priority, "and so are its spirals")
 
 
+## Por cima do fogo redondo, a bola de poder nasce rala: o miolo branco do clarão aparece primeiro.
+func test_the_ball_of_power_rises_out_of_the_white_flash() -> void:
+	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
+	var core: MeshInstance3D = ball.get_node("Burst/Core")
+
+	await wait_physics_frames(2)
+	ball.explode(ball.global_position, Vector3.UP, null)
+	ball._shape_power_ball(0.03)
+
+	assert_lt(core.get_instance_shader_parameter(&"opacity"), 0.1, "the flash shows first")
+
+	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS)
+
+	assert_almost_eq(core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "then the ball")
+
+
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
 func test_the_trail_burns_the_grass_away_in_few_long_strips() -> void:
 	var grass: WildsGrass = WildsGrass.new()

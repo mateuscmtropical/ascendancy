@@ -15,6 +15,9 @@ Branch `magia/explosao-redonda` (base `origin/main` f96af6a).
   a 1,3 s depois do estouro) ficava por cima da bola de poder e a escondia na espera de 1,5 s.
   O flipbook agora é desenhado atrás da bola de poder e das espirais (`render_priority` 3 -> 1);
   teste `test_the_round_fire_cools_behind_the_ball_of_power` (falha sem a correção).
+- Com a bola de poder por cima, o primeiro instante perdia o miolo branco do clarão (núcleo
+  laranja na frente). Ela agora surge de dentro do clarão em 0,25 s (`CORE_EMERGE_SECONDS`);
+  teste `test_the_ball_of_power_rises_out_of_the_white_flash`.
 
 ## Suíte (Linux headless, Godot 4.7.2)
 - 1033/1035. As 2 falhas (`test_fireball_trail.gd`: "no hole between pieces" e "65% leaves no
