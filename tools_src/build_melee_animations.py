@@ -30,6 +30,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
 
+import mocap_retarget  # noqa: E402
 import retarget  # noqa: E402
 from build_combat_animations import copy_library_pose, play_on_library  # noqa: E402
 
@@ -63,6 +64,16 @@ CLIPS = {
     "Jump_Chop": (COMBAT_MELEE, "Melee_1H_Attack_Jump_Chop", False),
     "Blocking": (COMBAT_MELEE, "Melee_Blocking", True),
 }
+# clips captured from fencing video (tools_src/mocap/, art/animations/mocap/, credits in CREDITS.md):
+# our clip name: (landmarks file, mirrored (left-handed fencer), turn to face -Y in degrees, source frames of the
+# phase keys (guard, lead-in, strike, follow-through, back to guard), the clip frames they land on)
+MOCAP_DIR = PROJECT_DIR / "art" / "animations" / "mocap"
+# WIP: empty until slash 1 is approved; an entry here must also leave CLIPS (tools_src/mocap/README.md)
+MOCAP_CLIPS = {}
+# landmark smoothing (Gaussian sigma in frames of the source video): the sword arm keeps its whip, the rest settles
+MOCAP_SIGMA = 2.0
+MOCAP_SIGMA_BY_LANDMARK = {index: 1.2 for index in (12, 14, 16, 18, 20, 22)}
+HINGE_SIGMA = 3.0
 # our bone: KayKit bone (the spine of three follows KayKit's two, the middle one rides with the lower). The hands
 # follow KayKit's handslot, the bone its weapons hang from (keyed apart from the hand in the swings): the sword
 # and buckler, fixed in our hands with the slot's rest (WeaponHands.MAIN_GRIP_BASIS), turn exactly as KayKit's.
@@ -227,6 +238,24 @@ def bake_clip(armature, kaykit, clip_name: str, source_action: str, keeps_hips: 
           f"x{result['hips_scale']}, unmapped {result['unmapped_key_parts']}")
 
 
+def bake_mocap_clip(armature, clip_name: str, spec: tuple, fingers: dict) -> None:
+    file_name, mirrored, yaw_degrees, source_keys, clip_keys = spec
+    landmarks = mocap_retarget.load_landmarks(str(MOCAP_DIR / file_name))
+    points = mocap_retarget.to_rig_space(landmarks["world"], mirrored, yaw_degrees)
+    points = mocap_retarget.smooth(points, MOCAP_SIGMA_BY_LANDMARK, MOCAP_SIGMA)
+    points = mocap_retarget.retime(points, source_keys, clip_keys)
+
+    armature.animation_data_create()
+    armature.animation_data.action = None
+    reset_pose(armature)
+    action = mocap_retarget.build_action(armature, points, clip_name, HINGE_SIGMA)
+    armature.animation_data.action = action
+    armature.animation_data.action_slot = action.slots[0]
+    key_constant(action, armature, fingers, (0, len(points) - 1))
+    armature.animation_data.action = None
+    print(f"CLIP {clip_name} from {file_name}: {len(points)} frames, keys {source_keys} -> {clip_keys}")
+
+
 def reset_pose(armature) -> None:
     for bone in armature.pose.bones:
         bone.rotation_mode = "QUATERNION"
@@ -273,10 +302,13 @@ if __name__ == "__main__":
 
         bake_clip(character, sources[kaykit_file], name, kaykit_action, keeps_hips, str(bone_map_file), finger_grip)
 
+    for name, spec in MOCAP_CLIPS.items():
+        bake_mocap_clip(character, name, spec, finger_grip)
+
     build_guard_idle(character)
 
     for action in list(bpy.data.actions):
-        if action.name not in CLIPS and action.name != IDLE_CLIP:
+        if action.name not in CLIPS and action.name not in MOCAP_CLIPS and action.name != IDLE_CLIP:
             bpy.data.actions.remove(action)
 
     export_clips(character)
