@@ -65,3 +65,109 @@ func test_the_held_ball_lights_live_fire_under_it() -> void:
 
 	await wait_until(func() -> bool: return _scars.burning_cell_count() > 0, 5.0)
 	assert_gt(_scars.burning_cell_count(), 0)
+
+
+## Regressão: open_ground seguia sondando 120 m debaixo do chão quando o disparo era mirado no
+## terreno a 12 m e abria uma cicatriz de ~150 m. Deve parar no impacto e ficar até ~40 m.
+func test_aiming_at_ground_twelve_meters_ahead_opens_a_small_scar() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var ground: float = _streamer.height_at(_spawn.x, _spawn.z)
+	var target: Vector3 = _spawn + Vector3.BACK * 12.0
+	var scar: WildsScar
+
+	add_child_autoqfree(ball)
+	ball.global_position = Vector3(_spawn.x, ground + HAND_HEIGHT, _spawn.z)
+	await wait_physics_frames(3)
+	target.y = _streamer.height_at(target.x, target.z)
+	ball.launch(ball.global_position.direction_to(target), FireballSpell.MAX_ENERGY, null)
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1)
+	scar = _scars.scars()[0]
+	assert_lte(scar.rect.size.x, 40.0, "disparo a 12 m não abre cicatriz gigante")
+	assert_lte(scar.rect.size.y, 40.0, "cicatriz quadrada dentro de 40 m")
+	assert_true(scar.rect.has_point(Vector2(_spawn.x, _spawn.z)), "cobre o início do rastro")
+	assert_true(scar.rect.has_point(Vector2(target.x, target.z)), "cobre o ponto do impacto")
+
+
+## Regressão: mesmo sem colisor físico no caminho, a sonda de open_ground para assim que cruza
+## abaixo do relevo (spot.y < ground) e não abre cicatriz de 150 m.
+func test_open_ground_stops_underground_without_physics_collider() -> void:
+	var ball: Node3D = add_child_autoqfree(Node3D.new())
+	var ground: float = _streamer.height_at(_spawn.x, _spawn.z)
+	var target: Vector3 = _spawn + Vector3.BACK * 12.0
+	var trail: FireballTrail
+	var max_radius: float = Fireball.MAX_BALL_RADIUS * Fireball.FLIGHT_GROWTH
+	var scar: WildsScar
+
+	for shape: CollisionShape3D in _streamer.find_children("*", "CollisionShape3D", true, false):
+		shape.disabled = true
+
+	ball.global_position = Vector3(_spawn.x, ground + HAND_HEIGHT, _spawn.z)
+	await wait_physics_frames(2)
+	target.y = _streamer.height_at(target.x, target.z)
+	trail = FireballTrail.new(ball, Fireball.MAX_BALL_RADIUS, null)
+	trail.open_ground(ball.global_position.direction_to(target), max_radius, Fireball.MAX_RANGE)
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1)
+	scar = _scars.scars()[0]
+	assert_lte(scar.rect.size.x, 40.0, "para ao entrar debaixo do relevo")
+
+
+## Regressão: uma parede a 10 m corta a sonda de open_ground no primeiro impacto real.
+func test_open_ground_stops_at_an_obstacle_in_its_path() -> void:
+	var wall: StaticBody3D = add_child_autoqfree(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var ground: float = _streamer.height_at(_spawn.x, _spawn.z)
+	var scar: WildsScar
+
+	box.size = Vector3(12.0, 12.0, 1.0)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.global_position = Vector3(_spawn.x, ground + 4.0, _spawn.z + 10.0)
+	add_child_autoqfree(ball)
+	ball.global_position = Vector3(_spawn.x, ground + HAND_HEIGHT, _spawn.z)
+	await wait_physics_frames(3)
+	ball.launch(Vector3.BACK, FireballSpell.MAX_ENERGY, null)
+	_scars.flush_jobs()
+
+	assert_eq(_scars.scars().size(), 1)
+	scar = _scars.scars()[0]
+	assert_lte(scar.rect.size.x, 40.0, "parede a 10 m limita a cicatriz do rastro")
+
+
+## Regressão: os passos de ignite durante a carga não podem esperar a SteadyThread do fogo na
+## thread principal; enfileiram a frente e deixam a thread do fogo acender no próximo passo.
+func test_charge_burn_ignite_does_not_block_a_busy_fire_thread() -> void:
+	var ball: Node3D = add_child_autoqfree(Node3D.new())
+	var ground: float = _streamer.height_at(_spawn.x, _spawn.z)
+	var burn: FireballChargeBurn
+	var scar: WildsScar
+	var started: Semaphore = Semaphore.new()
+
+	ball.global_position = Vector3(_spawn.x, ground + HAND_HEIGHT, _spawn.z)
+	await wait_physics_frames(3)
+	burn = FireballChargeBurn.new(ball)
+	burn.update(0.4)
+	_scars.flush_jobs()
+	scar = _scars.scars()[0]
+	scar.fire._thread.wait()
+	scar.fire._thread.start(
+		func() -> void:
+			started.post()
+			OS.delay_msec(150)
+	)
+	started.wait()
+
+	burn.update(0.6)
+	_scars.flush_jobs()
+
+	assert_true(scar.fire._thread.is_busy(), "ignite da carga não parou esperando a thread do fogo")
+	assert_false(scar.fire._queued_ignites.is_empty(), "frente entrou na fila sem travar")
+	scar.fire._thread.wait()
+
+	await wait_until(func() -> bool: return scar.fire._cells.burning.size() > 0, 5.0)
+	assert_gt(scar.fire._cells.burning.size(), 0, "o fogo enfileirado acende de verdade")

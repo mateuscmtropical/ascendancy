@@ -40,6 +40,10 @@ static var _emission_texture: ImageTexture
 ## deixa o círculo mágico aparecer.
 static var _round_albedo: ImageTexture
 static var _round_emission: ImageTexture
+## Imagens já assadas em segundo plano (OwnThreads), à espera de virar ImageTexture na thread
+## principal (RenderingServer não aceita criação de textura fora dela).
+static var _baked_images: Array[Image] = []
+static var _bake_task: int = -1
 
 
 func _init() -> void:
@@ -56,6 +60,43 @@ func _init() -> void:
 	emission_energy = 0.0
 	add_to_group(GROUP)
 	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
+## Começa a gerar as texturas em segundo plano (OwnThreads) para o primeiro rastro não travar a
+## tela. Seguro chamar várias vezes; só a thread principal chama.
+static func prepare() -> void:
+	if _albedo_texture != null or not _baked_images.is_empty() or _bake_task >= 0:
+		return
+
+	_bake_task = OwnThreads.start(_bake_all_images)
+
+
+## Sobe as texturas assim que a thread acabar, sem travar; devolve true quando já estão prontas.
+static func poll_prepare() -> bool:
+	if _albedo_texture != null:
+		return true
+
+	if _bake_task >= 0 and OwnThreads.is_done(_bake_task):
+		finish_prepare()
+
+		return true
+
+	return false
+
+
+## Espera o preparo em curso acabar (se houver) e sobe as imagens para ImageTexture.
+static func finish_prepare() -> void:
+	if _bake_task >= 0:
+		OwnThreads.wait_for(_bake_task)
+		_bake_task = -1
+
+	if _albedo_texture == null and not _baked_images.is_empty():
+		_upload_baked_images()
+
+
+## Diz se as quatro texturas já estão prontas para uso imediato.
+static func are_textures_ready() -> bool:
+	return _albedo_texture != null
 
 
 ## Base do trecho: Y ao longo da normal do chão (o decal projeta em -Y) e Z ao longo do voo.
@@ -161,22 +202,38 @@ func _cool(age_seconds: float) -> void:
 ## encavalados não fazerem listras: carvão com cinza no meio, terra e capim seco na beira roída;
 ## brasa salpicada no meio.
 static func _build_textures() -> void:
-	var long_textures: Array[ImageTexture]
-	var round_textures: Array[ImageTexture]
+	if _albedo_texture != null:
+		return
+
+	finish_prepare()
 
 	if _albedo_texture != null:
 		return
 
-	long_textures = _bake(TEXTURE_SIZE, false)
-	round_textures = _bake(ROUND_TEXTURE_SIZE, true)
-	_albedo_texture = long_textures[0]
-	_emission_texture = long_textures[1]
-	_round_albedo = round_textures[0]
-	_round_emission = round_textures[1]
+	_bake_all_images()
+	_upload_baked_images()
 
 
-## Cor e brasa da mancha comprida (pontas em meia-lua) ou redonda.
-static func _bake(texture_size: Vector2i, is_round: bool) -> Array[ImageTexture]:
+## Gera as quatro imagens na CPU (pode rodar em OwnThreads: só usa Image e FastNoiseLite).
+static func _bake_all_images() -> void:
+	var images: Array[Image] = []
+
+	images.append_array(_bake_images(TEXTURE_SIZE, false))
+	images.append_array(_bake_images(ROUND_TEXTURE_SIZE, true))
+	_baked_images = images
+
+
+## Sobe as imagens já assadas para a placa; só roda na thread principal.
+static func _upload_baked_images() -> void:
+	_albedo_texture = ImageTexture.create_from_image(_baked_images[0])
+	_emission_texture = ImageTexture.create_from_image(_baked_images[1])
+	_round_albedo = ImageTexture.create_from_image(_baked_images[2])
+	_round_emission = ImageTexture.create_from_image(_baked_images[3])
+	_baked_images.clear()
+
+
+## Cor e brasa da mancha comprida (pontas em meia-lua) ou redonda, ainda em Image na CPU.
+static func _bake_images(texture_size: Vector2i, is_round: bool) -> Array[Image]:
 	var albedo: Image = Image.create_empty(
 		texture_size.x, texture_size.y, false, Image.FORMAT_RGBA8
 	)
@@ -217,7 +274,7 @@ static func _bake(texture_size: Vector2i, is_round: bool) -> Array[ImageTexture]
 		albedo.set_pixelv(pixel, _char_color(side, cover, speck))
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 
-	return [ImageTexture.create_from_image(albedo), ImageTexture.create_from_image(emission)]
+	return [albedo, emission]
 
 
 ## Distância à linha do meio (0 no meio, 1 na beira) com as pontas fechadas em meia-lua: perto

@@ -47,6 +47,7 @@ var fields: WildsFlowerFields
 
 var _tiles: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _tile_is_near: Dictionary[Vector2i, bool] = {}
+var _cut_masks: WildsTileCutMasks = WildsTileCutMasks.new()
 var _material: ShaderMaterial = _make_material()
 ## Material de cada chão de cratera vivo (pela área dele), lendo o estrago daquele chão.
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
@@ -169,11 +170,17 @@ func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
 ## começa onde o último queimado acabou estica ele (até BURN_MERGE_LENGTH).
 func burn_along(start: Vector3, end: Vector3, half_width: float) -> void:
 	var last: int = _cut_lines.size() - 1
-	var flat_start: Vector2 = Vector2(start.x, start.z)
+	var merged: Array = (
+		WildsGrassCuts.merged_burn(
+			_cut_lines[last], _cut_half_widths[last], start, end, half_width, BURN_MERGE_LENGTH
+		)
+		if last >= 0
+		else []
+	)
 
-	if last >= 0 and _continues_burn(last, flat_start, Vector2(end.x, end.z)):
-		_cut_lines[last] = Vector4(_cut_lines[last].x, _cut_lines[last].y, end.x, end.z)
-		_cut_half_widths[last] = -maxf(-_cut_half_widths[last], half_width)
+	if not merged.is_empty():
+		_cut_lines[last] = merged[0]
+		_cut_half_widths[last] = merged[1]
 		_show_cuts()
 
 		return
@@ -212,31 +219,22 @@ static func _make_material() -> ShaderMaterial:
 	return material
 
 
-func _continues_burn(index: int, start: Vector2, end: Vector2) -> bool:
-	var line: Vector4 = _cut_lines[index]
-	var line_start: Vector2 = Vector2(line.x, line.y)
-	var line_end: Vector2 = Vector2(line.z, line.w)
-
-	return (
-		_cut_half_widths[index] < 0.0
-		and line_end.distance_to(start) < 0.05
-		and line_start.distance_to(end) <= BURN_MERGE_LENGTH
-	)
-
-
 func _show_cuts() -> void:
 	var lines: PackedVector4Array = _cut_lines.duplicate()
 	var half_widths: PackedFloat32Array = _cut_half_widths.duplicate()
+	var count: int = _cut_lines.size()
+	var axes: PackedVector4Array
 
 	lines.resize(MAX_CUTS)
 	half_widths.resize(MAX_CUTS)
+	axes = WildsGrassCuts.axes_for(lines, count)
 
 	for material: ShaderMaterial in [_material] + _ground_materials.values():
-		material.set_shader_parameter(&"cut_lines", lines)
-		material.set_shader_parameter(&"cut_half_widths", half_widths)
-		material.set_shader_parameter(&"cut_count", _cut_lines.size())
+		WildsGrassCuts.apply_to_material(material, lines, axes, half_widths, count)
 
-	WildsFarGrass.show_cuts(get_tree(), lines, half_widths, _cut_lines.size())
+	_cut_masks.show_all(_tiles, _cut_lines, _cut_half_widths, count, TILE_SIZE)
+
+	WildsFarGrass.show_cuts(get_tree(), lines, axes, half_widths, count)
 
 
 func _refresh_materials() -> void:
@@ -270,6 +268,7 @@ func _drop_far_tiles(center: Vector2) -> void:
 			_tiles[coords].queue_free()
 			_tiles.erase(coords)
 			_tile_is_near.erase(coords)
+			_cut_masks.forget(coords)
 
 
 ## Monta os ladrilhos que faltam (ou que trocaram de denso para ralo), o mais perto primeiro.
@@ -354,6 +353,7 @@ func _put_tile(coords: Vector2i, is_near: bool, tile: MultiMeshInstance3D) -> vo
 
 	_tiles[coords] = tile
 	_tile_is_near[coords] = is_near
+	_cut_masks.show_new(coords, tile, _cut_lines, _cut_half_widths, _cut_lines.size(), TILE_SIZE)
 	add_child(tile)
 
 
