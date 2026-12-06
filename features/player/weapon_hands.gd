@@ -24,9 +24,7 @@ const MAIN_GRIP_OFFSET: Vector3 = Vector3(-0.02, 0.08, 0.0)
 const OFF_GRIP_BASIS: Basis = Basis(
 	Vector3(0.0, -1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0)
 )
-## O broquel fica um tanto à frente da pegada (-X do osso é a frente dele): colado na mão, o punho e
-## o bracelete atravessavam a tábua ao lado da bossa.
-const OFF_GRIP_OFFSET: Vector3 = Vector3(-0.025, 0.08, 0.0)
+const OFF_GRIP_OFFSET: Vector3 = Vector3(0.02, 0.08, 0.0)
 const GRIP_MARKER: String = "grip_main"
 const BLADE_BASE_MARKER: String = "blade_base"
 const BLADE_TIP_MARKER: String = "blade_tip"

@@ -27,13 +27,16 @@ const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_ma
 const GROUND_BONES: Array[StringName] = [&"foot_l", &"foot_r", &"ball_l", &"ball_r"]
 const GROUNDED_FOOT_TOLERANCE: float = 0.03
 const GROUND_SAMPLE_SECONDS: float = 0.05
-## Costas da tábua do broquel, da pegada para a frente (tools_src/build_starter_weapons.py), e a
-## grossura de pele, luva e bracelete em volta das juntas da mão que segura o escudo.
-const BUCKLER_BOARD_BACK: float = 0.026
+## Marcador das costas da tábua do broquel (tools_src/build_starter_weapons.py) e a grossura de
+## pele, luva e bracelete em volta das juntas da mão que segura o escudo.
+const BOARD_BACK_MARKER: String = "board_back"
 const SHIELD_HAND_SKIN: float = 0.04
 const SHIELD_HAND_JOINTS: Array[StringName] = [
 	&"hand_l", &"index_01_l", &"middle_01_l", &"ring_01_l", &"pinky_01_l"
 ]
+## A alça passa por dentro da mão fechada: os nós dos dedos à frente dela, as pontas atrás.
+const FIST_KNUCKLE: StringName = &"middle_01_l"
+const FIST_TIP: StringName = &"middle_03_l"
 
 var _fighter: UnarmedFighter
 var _started_moves: Array[UnarmedFighter.Move] = []
@@ -247,8 +250,8 @@ func test_the_shield_hand_closes_its_fingers_on_the_strap() -> void:
 
 
 ## Pegou o punho e o bracelete da mão do escudo atravessando a tábua ao lado da bossa, na guarda
-## e no escudo erguido.
-func test_the_shield_hand_stays_behind_the_buckler_board() -> void:
+## e no escudo erguido; afastar só o broquel da mão deixava o punho fechado longe da alça.
+func test_the_shield_hand_closes_on_the_grip_behind_the_board() -> void:
 	var player: PlayerController = _spawn_player()
 	var hands: WeaponHands = _hands_of(player)
 	var skeleton: Skeleton3D = (player.get_node("CharacterModel") as CharacterModel).skeleton()
@@ -258,10 +261,10 @@ func test_the_shield_hand_stays_behind_the_buckler_board() -> void:
 	press.pressed = true
 	hands.set_armed(true)
 	await wait_seconds(BLOCK_SETTLE_SECONDS)
-	await _assert_hand_behind_board(skeleton, "guard")
+	await _assert_buckler_in_fist(skeleton, "guard")
 	hands.take_input(press, true)
 	await wait_seconds(BLOCK_SETTLE_SECONDS)
-	await _assert_hand_behind_board(skeleton, "shield up")
+	await _assert_buckler_in_fist(skeleton, "shield up")
 
 
 ## Pegou o pouso do mergulho flutuando: o clipe no lugar deixava o quadril na altura de pé e
@@ -295,16 +298,40 @@ func test_the_plunge_keeps_a_foot_on_the_ground_from_the_held_sword_to_the_end()
 		seconds += GROUND_SAMPLE_SECONDS
 
 
-func _assert_hand_behind_board(skeleton: Skeleton3D, stance: String) -> void:
-	var holders: Array = _attachments_of(skeleton).filter(_is_on_bone.bind(WeaponHands.OFF_BONE))
-	var buckler: Node3D = (holders[0] as Node).get_child(0)
-	var grip: Vector3 = buckler.find_child(WeaponHands.GRIP_MARKER, true, false).global_position
-	var front: Vector3 = buckler.global_basis.z.normalized()
+func _assert_buckler_in_fist(skeleton: Skeleton3D, stance: String) -> void:
+	var board: Node3D = _held_buckler(skeleton).find_child(BOARD_BACK_MARKER, true, false)
+	var board_back: float = _ahead_of_grip(skeleton, board.global_position)
 
 	for joint in SHIELD_HAND_JOINTS:
-		var ahead: float = (await _bone_position(skeleton, joint) - grip).dot(front)
+		var ahead: float = _ahead_of_grip(skeleton, await _bone_position(skeleton, joint))
 
-		assert_lt(ahead + SHIELD_HAND_SKIN, BUCKLER_BOARD_BACK, "%s: %s behind" % [stance, joint])
+		assert_lt(ahead + SHIELD_HAND_SKIN, board_back, "%s: %s behind" % [stance, joint])
+
+	assert_gt(
+		_ahead_of_grip(skeleton, await _bone_position(skeleton, FIST_KNUCKLE)),
+		0.0,
+		"%s: knuckles past the grip" % stance
+	)
+	assert_lt(
+		_ahead_of_grip(skeleton, await _bone_position(skeleton, FIST_TIP)),
+		0.0,
+		"%s: fingers curl behind it" % stance
+	)
+
+
+## Quanto o ponto passa da alça do broquel para a frente, agora (o braço ainda anda: ler logo
+## depois de achar o ponto).
+func _ahead_of_grip(skeleton: Skeleton3D, point: Vector3) -> float:
+	var buckler: Node3D = _held_buckler(skeleton)
+	var grip: Node3D = buckler.find_child(WeaponHands.GRIP_MARKER, true, false)
+
+	return (point - grip.global_position).dot(buckler.global_basis.z.normalized())
+
+
+func _held_buckler(skeleton: Skeleton3D) -> Node3D:
+	var holders: Array = _attachments_of(skeleton).filter(_is_on_bone.bind(WeaponHands.OFF_BONE))
+
+	return (holders[0] as Node).get_child(0)
 
 
 func _lowest_foot_lift(skeleton: Skeleton3D) -> float:
