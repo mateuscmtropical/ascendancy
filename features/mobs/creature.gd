@@ -18,7 +18,7 @@ const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
 	Species.GOBLIN: 170.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 25.0,
+	Species.BOAR: 35.0,
 	Species.SLIME: 12.0,
 	Species.WOLF: 24.0,
 	Species.GOBLIN: 30.0,
@@ -132,6 +132,8 @@ var _recover: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
+## Lobo com a vez do bote fechando no jogador (depois o aviso e a assentada seguram a vez).
+var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
 var _last_striker: Node
@@ -189,6 +191,13 @@ func is_recovering() -> bool:
 	return _recover > 0.0
 
 
+## Lobo com a vez do bote do bando: fechando no jogador, no aviso ou assentando da mordida.
+func has_lunge_turn() -> bool:
+	var is_busy: bool = _is_closing or _windup > 0.0 or _recover > 0.0
+
+	return is_busy and _mood == Mood.HUNT and not vitals.is_dead()
+
+
 func mood() -> Mood:
 	return _mood
 
@@ -214,7 +223,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_alert_group()
 
 	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
-		_start_fleeing()
+		_mood = Mood.FLEE
+		_flee_seconds = FLEE_SECONDS
+		_windup = 0.0
 
 
 ## O corte chega em trechos (CleaveSpell), cada um com o golpe inteiro em Impact.whole: do mesmo
@@ -241,12 +252,6 @@ func _alert_group() -> void:
 	for member in group:
 		if is_instance_valid(member) and not member.vitals.is_dead():
 			member.alert()
-
-
-func _start_fleeing() -> void:
-	_mood = Mood.FLEE
-	_flee_seconds = FLEE_SECONDS
-	_windup = 0.0
 
 
 func _wander(delta: float) -> void:
@@ -340,13 +345,15 @@ func _hunt_close(delta: float) -> void:
 		_body.wind_up(_windup)
 
 
-## Lobo: rodeia o jogador; só um do bando por vez fecha e morde.
+## Lobo: rodeia o jogador; um do bando por vez fecha, morde e assenta, só então o próximo sai da
+## roda (antes a vez acabava no aviso e um bando de 3-4 mordia quase junto, sem abertura).
 func _hunt_in_pack(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 	var around: Vector3
 	var to_spot: Vector3
 
-	if _cooldown <= 0.0 and _is_lunger():
+	if _cooldown <= 0.0 and (_is_closing or _is_lunger()):
+		_is_closing = true
 		_hunt_close(delta)
 
 		return
@@ -385,11 +392,11 @@ func _hunt_from_afar(delta: float) -> void:
 		_shoot()
 
 
-## Nenhum outro do bando está no aviso do golpe (os bichos pensam um de cada vez: o primeiro
-## pronto começa o aviso e os outros já o veem).
+## Nenhum outro do bando está com a vez do bote (os bichos pensam um de cada vez: o primeiro
+## pronto pega a vez e os outros já a veem).
 func _is_lunger() -> bool:
 	for member in group:
-		if member != self and is_instance_valid(member) and member.is_winding_up():
+		if member != self and is_instance_valid(member) and member.has_lunge_turn():
 			return false
 
 	return true
@@ -412,20 +419,17 @@ func _strike() -> void:
 
 	_cooldown = COOLDOWN_BY_SPECIES[species]
 	_recover = RECOVER_BY_SPECIES[species]
+	_is_closing = false
 	global_position += forward * 0.4
 	Destruction.strike(impact, self)
 
 
 func _shoot() -> void:
-	var arrow: CreatureArrow = CreatureArrow.new()
+	var from: Vector3 = global_position + Vector3.UP * ARROW_HEIGHT + global_basis.z * 0.5
 
 	_cooldown = ARROW_COOLDOWN
 	_body.shoot()
-	arrow.shooter = self
-	arrow.energy = ARROW_ENERGY
-	arrow.target = prey.global_position + Vector3.UP * ARROW_HEIGHT
-	arrow.position = global_position + Vector3.UP * ARROW_HEIGHT + global_basis.z * 0.5
-	get_parent().add_child(arrow)
+	CreatureArrow.loose(self, from, prey.global_position + Vector3.UP * ARROW_HEIGHT, ARROW_ENERGY)
 
 
 func _move_along(direction: Vector3, speed: float, delta: float) -> void:

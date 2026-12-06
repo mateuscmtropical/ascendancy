@@ -32,6 +32,17 @@ func test_a_player_falling_through_the_world_comes_back_to_the_last_ground() -> 
 	assert_eq(_player.velocity, Vector3.ZERO)
 
 
+func test_after_flying_it_comes_back_to_the_ground_not_to_the_air() -> void:
+	_player.is_flying = true
+	_player.global_position = Vector3(0.0, 20.0, 0.0)
+	await wait_seconds(0.3)
+	_player.is_flying = false
+	_player.global_position = Vector3(40.0, -5.0, 0.0)
+	await wait_seconds(1.0)
+
+	assert_lt(_player.global_position.distance_to(Vector3.ZERO), 2.0, "on the floor, not up there")
+
+
 func test_a_short_fall_onto_the_floor_is_left_alone() -> void:
 	_player.global_position = Vector3(3.0, 1.0, 0.0)
 	await wait_seconds(1.0)

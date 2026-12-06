@@ -3,9 +3,9 @@ extends Node3D
 ## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
-## golpe; vários: _<índice> antes da extensão) [--action=combo|block] [--yaw=graus] (para onde o
-## corpo olha) [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás,
-## para ver a mão por dentro do escudo).
+## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge] [--dodge-side=graus]
+## [--yaw=graus] (para onde o corpo olha) [--side=<-1..1>] (de que lado a câmera fica)
+## [--front=<-1..1>] (negativo: por trás, para ver a mão por dentro do escudo).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -77,10 +77,18 @@ func _run() -> void:
 	get_tree().quit()
 
 
-## Combo: três toques no botão do golpe; escudo: o botão do chute segurado.
+## Combo: três toques no botão do golpe; escudo: o botão do chute segurado; esquiva: uma rolagem
+## para o lado de --dodge-side (graus a partir da frente do corpo, 90 = direita).
 func _act(hands: WeaponHands) -> void:
-	if _arguments.get("--action", "combo") == "block":
+	var action: String = _arguments.get("--action", "combo")
+
+	if action == "block":
 		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+
+		return
+
+	if action == "dodge":
+		_roll()
 
 		return
 
@@ -88,6 +96,15 @@ func _act(hands: WeaponHands) -> void:
 		get_tree().create_timer(at_seconds).timeout.connect(
 			hands.take_input.bind(_press(&"attack_punch"), true)
 		)
+
+
+func _roll() -> void:
+	var dodge: PlayerDodge = _player.get_node("PlayerDodge")
+	var model: Node3D = _player.get_node("CharacterModel")
+	var turn: float = deg_to_rad(-_arguments.get("--dodge-side", "90").to_float())
+	var forward: Vector3 = model.global_basis.z
+
+	dodge.start(forward.rotated(Vector3.UP, turn))
 
 
 func _press(action: StringName) -> InputEventAction:

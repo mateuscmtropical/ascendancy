@@ -14,17 +14,17 @@ if [ -z "$GODOT" ]; then
 	[ -x "$GODOT" ] || GODOT=godot
 fi
 
-# bicho:bando
-MATCHUPS="${MATCHUPS:-boar:1 boar:2 slime:1 slime:5 wolf:1 wolf:2 wolf:3 wolf:4 goblin:1 goblin:4}"
+# bicho:bando[:bandos] (bandos separados, cada um de um lado: "puxar dois bandos")
+MATCHUPS="${MATCHUPS:-boar:2 boar:2:2 slime:5 slime:5:2 wolf:4 wolf:4:2 goblin:1 goblin:4 goblin:4:2}"
 TACTICS="sword guard magic"
 
 for matchup in $MATCHUPS; do
 	for tactic in $TACTICS; do
-		creature="${matchup%%:*}"
-		pack="${matchup##*:}"
+		IFS=: read -r creature pack groups <<<"$matchup"
+		groups="${groups:-1}"
 		line="$(timeout 300 "$GODOT" --headless --audio-driver Dummy --fixed-fps 60 --path . \
 			res://tests/shots/creature_fight.tscn -- \
-			--creature="$creature" --tactic="$tactic" --pack="$pack" 2>&1 | grep '^LUTA')"
-		echo "${line:-LUTA $creature $tactic x$pack: sem placar (erro?)} (bando $pack)"
+			--creature="$creature" --tactic="$tactic" --pack="$pack" --groups="$groups" 2>&1 | grep '^LUTA')"
+		echo "${line:-LUTA $creature $tactic x$pack: sem placar (erro?)} (bando $pack x $groups)"
 	done
 done

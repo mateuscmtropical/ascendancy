@@ -61,6 +61,10 @@ var _animation_player: AnimationPlayer
 var _meshes: Array[GeometryInstance3D] = []
 ## Clipe de uma vez (Attack, Hit, Shoot) tocando: o passo não troca por cima dele.
 var _is_busy: bool = false
+var _is_flash_shown: bool = false
+## A vida que a barra mostra (-1 = nenhuma ainda).
+var _shown_fill: float = -1.0
+var _draw_requests: int = 0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -99,18 +103,30 @@ func shoot() -> void:
 
 
 ## Cada quadro: o passo pela velocidade no chão, o branco do golpe, a barra e o tremor da cápsula.
+## Cor, contorno branco, barra e tremor só vão à placa quando mudam: cada um é um pedido ao
+## servidor de desenho, e com o bando inteiro vivo eram centenas por quadro sem nada mudar.
 func follow(delta: float, health_share: float, ground_speed: float, walk_speed: float) -> void:
 	var is_flashing: bool = _flash_seconds > 0.0
+	var is_shaking: bool = _windup_seconds > 0.0
 
 	_seconds += delta
 	_flash_seconds = maxf(_flash_seconds - delta, 0.0)
 	_bar_seconds = maxf(_bar_seconds - delta, 0.0)
 	_windup_seconds = maxf(_windup_seconds - delta, 0.0)
 	_bar.visible = _bar_seconds > 0.0
-	_bar.set_instance_shader_parameter(&"fill", health_share)
+	_show_fill(health_share)
 	_show_flash(is_flashing)
-	_capsule.position.z = -SHAKE_DEPTH * absf(sin(_seconds * SHAKE_RATE)) * signf(_windup_seconds)
 	_pace(ground_speed, walk_speed)
+
+	if is_shaking or _capsule.position.z != 0.0:
+		_capsule.position.z = (
+			-SHAKE_DEPTH * absf(sin(_seconds * SHAKE_RATE)) * signf(_windup_seconds)
+		)
+
+
+## Quantos pedidos de cor, contorno e barra o corpo já mandou ao servidor de desenho (testes).
+func draw_requests() -> int:
+	return _draw_requests
 
 
 ## Cai (clipe Death ou cápsula achatando), fica um pouco no chão e chama done.
@@ -162,9 +178,23 @@ func _on_clip_finished(_clip: StringName) -> void:
 	_is_busy = false
 
 
+func _show_fill(health_share: float) -> void:
+	if not _bar.visible or is_equal_approx(health_share, _shown_fill):
+		return
+
+	_shown_fill = health_share
+	_draw_requests += 1
+	_bar.set_instance_shader_parameter(&"fill", health_share)
+
+
 func _show_flash(is_flashing: bool) -> void:
 	var overlay: Material = _flash_material if is_flashing else null
 
+	if is_flashing == _is_flash_shown:
+		return
+
+	_is_flash_shown = is_flashing
+	_draw_requests += 1
 	_material.albedo_color = Color.WHITE if is_flashing else _color
 
 	for mesh in _meshes:
