@@ -5,7 +5,8 @@ extends Node3D
 ## [--reel=move] (depois de --) troca o roteiro pelo de golpes andando: o roteiro segura as ações
 ## de andar do InputMap (estado interno do jogo, nada vai para a janela), com câmeras que seguem.
 ## [--reel=sword]: espada e broquel pelos mesmos comandos do jogo (sacar, três cortes parado, corte
-## correndo, pulo com mergulho, escudo parado e andando), com câmeras que seguem.
+## correndo, pulo com mergulho, escudo parado e andando), com câmeras que seguem; no fim, de perto
+## e do lado do escudo, a guarda, os cortes e o escudo para ver as duas mãos na pegada.
 
 enum Cue { ATTACK, CAMERA, MOOD, TIME_SCALE, BODY, QUIT, MOVE, JUMP, PRESS, RELEASE }
 
@@ -155,7 +156,20 @@ const SWORD_TIMELINE: Array[Dictionary] = [
 	{"at": 40.4, "cue": Cue.MOVE, "value": RUN_ON},
 	{"at": 42.0, "cue": Cue.MOVE, "value": STAND},
 	{"at": 42.6, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
-	{"at": 44.0, "cue": Cue.QUIT, "value": null},
+	{"at": 43.4, "cue": Cue.CAMERA, "value": "TrackHands"},
+	{"at": 45.4, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 45.7, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 46.3, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 49.0, "cue": Cue.PRESS, "value": SHIELD_ACTION},
+	{"at": 51.0, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
+	{"at": 51.6, "cue": Cue.CAMERA, "value": "TrackLeft"},
+	{"at": 52.0, "cue": Cue.JUMP, "value": null},
+	{"at": 52.35, "cue": Cue.PRESS, "value": SLASH_ACTION},
+	{"at": 54.4, "cue": Cue.PRESS, "value": SHIELD_ACTION},
+	{"at": 55.4, "cue": Cue.MOVE, "value": RUN_ON},
+	{"at": 57.0, "cue": Cue.MOVE, "value": STAND},
+	{"at": 57.6, "cue": Cue.RELEASE, "value": SHIELD_ACTION},
+	{"at": 59.0, "cue": Cue.QUIT, "value": null},
 ]
 const TIMELINE_BY_REEL: Dictionary[String, Array] = {
 	"fight": TIMELINE,
@@ -170,6 +184,8 @@ const MOVE_ACTIONS: Array[StringName] = [
 const TRACK_OFFSETS: Dictionary[String, Vector3] = {
 	"TrackSide": Vector3(5.2, 1.1, -0.6),
 	"TrackThree": Vector3(3.4, 1.5, -4.2),
+	"TrackLeft": Vector3(-3.4, 1.5, -4.2),
+	"TrackHands": Vector3(-1.3, 1.5, -2.0),
 }
 const TRACK_LOOK_HEIGHT: float = 1.0
 const CHASE_CAMERA: String = "Chase"

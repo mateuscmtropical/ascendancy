@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
-from mathutils import Quaternion
+from mathutils import Quaternion, Vector
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
@@ -35,15 +35,17 @@ from build_combat_animations import copy_library_pose, play_on_library  # noqa: 
 
 RIG_SOURCE = PROJECT_DIR / "art" / "characters" / "adventurer_male.gltf"
 GRIP_SOURCE = PROJECT_DIR / "art" / "animations" / "ual1.glb"
-GRIP_ACTION = "Sword_Idle"
+# fingers: the right hand closes on the sword as in the library's sword idle; the left one makes the fist of
+# the punch guard around the buckler's central grip (the sword idle leaves it open, spread beside the shield)
+GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 KAYKIT_DIR = (
     PROJECT_DIR / "tools" / "vendor" / "kaykit" / "KayKit_Character_Animations_1.1" / "Animations" / "gltf" / "Rig_Medium"
 )
 OUTPUT_PATH = PROJECT_DIR / "art" / "animations" / "melee.glb"
 FRAMES_PER_SECOND = 30
 # our clip name: (KayKit file, action, keeps the hips travel). The jump attack jumps 1.5 m by itself: in the game
-# the jump is the body's, so its hips stay put. KayKit has no one-handed idle and its idles (Idle_A/B) stand
-# twisted, far from where the swings start; the swings start stiff, arms out. The armed idle (IDLE_CLIP) is built
+# the jump is the body's, so its hips stay over the feet (ground_feet only lowers them). KayKit has no one-handed
+# idle and its idles (Idle_A/B) stand twisted, far from where the swings start; the swings start stiff, arms out. The armed idle (IDLE_CLIP) is built
 # from both ends of the sword work: GUARD_SHARE of the way from the first pose of the diagonal slash to the shield
 # guard (knees bent, buckler forward), held with a slow breath in the chest, so a swing leaves it without a pop.
 COMBAT_MELEE = "Rig_Medium_CombatMelee.glb"
@@ -77,6 +79,11 @@ BONE_MAP = {
     "thigh_r": "upperleg.r", "calf_r": "lowerleg.r", "foot_r": "foot.r", "ball_r": "toes.r",
 }
 FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
+# an in-place clip (the jump attack) keeps the hips over the feet but lowers them as far as the legs bend: the lowest
+# of these bones (each against its own rest height) stays on the ground, so the landing crouch plants a foot
+# instead of hanging the bent legs in the air
+HIPS_BONE = "pelvis"
+GROUND_BONES = ("foot_l", "foot_r", "ball_l", "ball_r")
 
 
 def import_armature(path: Path):
@@ -88,18 +95,21 @@ def import_armature(path: Path):
 
 
 def grip_fingers(armature, library) -> dict:
-    """Local rotation of every finger bone in the library's sword grip, on the character's own rest."""
-    action = play_on_library(library, GRIP_ACTION)
+    """Local rotation of every finger bone in its side's grip (GRIP_ACTION_BY_SIDE), on the character's own rest."""
+    rotations = {}
 
-    bpy.context.scene.frame_set(int(action.frame_range[0]))
-    bpy.context.view_layer.update()
-    copy_library_pose(armature, library)
+    for side, action_name in GRIP_ACTION_BY_SIDE.items():
+        action = play_on_library(library, action_name)
+        bpy.context.scene.frame_set(int(action.frame_range[0]))
+        bpy.context.view_layer.update()
+        copy_library_pose(armature, library)
+        rotations.update({
+            bone.name: bone.rotation_quaternion.copy()
+            for bone in armature.pose.bones
+            if bone.name.endswith(side) and any(word in bone.name.lower() for word in FINGER_WORDS)
+        })
 
-    return {
-        bone.name: bone.rotation_quaternion.copy()
-        for bone in armature.pose.bones
-        if any(word in bone.name.lower() for word in FINGER_WORDS)
-    }
+    return rotations
 
 
 def key_constant(action, armature, rotations: dict, frames: tuple) -> None:
@@ -114,6 +124,30 @@ def key_constant(action, armature, rotations: dict, frames: tuple) -> None:
             curve.keyframe_points.add(2)
             curve.keyframe_points.foreach_set("co", [frames[0], rotation[index], frames[1], rotation[index]])
             curve.update()
+
+
+def ground_feet(action, armature, frames: tuple) -> None:
+    """Keys the hips down, every frame, by how far the lowest GROUND_BONES bone is off its rest height."""
+    to_world = armature.matrix_world
+    rest_heights = {name: (to_world @ armature.data.bones[name].head_local).z for name in GROUND_BONES}
+    world_to_hips = (to_world.to_3x3() @ armature.data.bones[HIPS_BONE].matrix_local.to_3x3()).inverted()
+    bag = retarget.anim_utils.action_ensure_channelbag_for_slot(action, armature.animation_data.action_slot)
+    points = {index: [] for index in range(3)}
+
+    for frame in range(frames[0], frames[1] + 1):
+        bpy.context.scene.frame_set(frame)
+        lift = min((to_world @ armature.pose.bones[name].head).z - rest_heights[name] for name in GROUND_BONES)
+        drop = world_to_hips @ Vector((0.0, 0.0, -lift))
+
+        for index in range(3):
+            points[index] += [frame, drop[index]]
+
+    for index, keys in points.items():
+        curve = bag.fcurves.ensure(f'pose.bones["{HIPS_BONE}"].location', index=index, group_name=HIPS_BONE)
+        curve.keyframe_points.clear()
+        curve.keyframe_points.add(len(keys) // 2)
+        curve.keyframe_points.foreach_set("co", keys)
+        curve.update()
 
 
 def channel_values(action, frame: int) -> dict:
@@ -182,6 +216,10 @@ def bake_clip(armature, kaykit, clip_name: str, source_action: str, keeps_hips: 
     )
     baked = armature.animation_data.action
     key_constant(baked, armature, fingers, (first, last))
+
+    if not keeps_hips:
+        ground_feet(baked, armature, (first, last))
+
     baked.name = clip_name
 
     armature.animation_data.action = None

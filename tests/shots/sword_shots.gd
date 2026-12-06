@@ -4,7 +4,8 @@ extends Node3D
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
 ## golpe; vários: _<índice> antes da extensão) [--action=combo|block] [--yaw=graus] (para onde o
-## corpo olha) [--side=<-1..1>] (de que lado a câmera fica).
+## corpo olha) [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás,
+## para ver a mão por dentro do escudo).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -115,7 +116,8 @@ func _place_camera() -> void:
 	var model: Node3D = _player.get_node("CharacterModel")
 	var forward: Vector3 = model.global_basis.z
 	var side: Vector3 = forward.cross(Vector3.UP) * _arguments.get("--side", "0.7").to_float()
-	var away: Vector3 = (forward + side).normalized()
+	var front: float = _arguments.get("--front", "1").to_float()
+	var away: Vector3 = (forward * front + side).normalized()
 	var look_at_point: Vector3 = _player.global_position + Vector3.UP * LOOK_HEIGHT
 
 	_camera.global_position = look_at_point + away * CAMERA_DISTANCE
