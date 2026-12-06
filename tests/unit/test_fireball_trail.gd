@@ -115,7 +115,8 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 
 
 ## Pedido do dono: a explosão grande e redonda, uma bola de fogo de ~9 m com as espirais da carga em
-## volta; o núcleo girando em vórtice (PR #156) tirou a bola redonda e ele pediu de volta.
+## volta e a bola de poder que fica e some devagar; o núcleo girando em vórtice (PR #156) tirou a
+## bola redonda e ele pediu de volta.
 func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
 	var core: MeshInstance3D = ball.get_node("Burst/Core")
@@ -126,12 +127,18 @@ func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
 	ball.explode(ball.global_position, Vector3.UP, null)
 	await wait_seconds(Fireball.BURST_SECONDS * 0.4 + 0.1)
 
-	assert_true(core.visible)
 	assert_true(fire.visible, "the round flipbook fireball")
 	assert_almost_eq(fire.scale.x, radius * Fireball.BURST_SIZE_SHARE, 0.5, "fully open")
+	assert_true(core.visible)
 	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 1.0, "~5 heights wide")
 	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
 	assert_true(core.get_instance_shader_parameter(&"spin") in [null, 0.0], "round, not a vortex")
+
+	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.6)
+
+	assert_almost_eq(
+		core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "still a full ball of power"
+	)
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.
