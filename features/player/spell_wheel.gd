@@ -45,6 +45,8 @@ const ICON_DIM_ALPHA: float = 0.85
 const ICON_INWARD: float = 6.0
 const LABEL_BELOW_ICON: float = 0.64
 const POINTER_RADIUS: float = 7.0
+## Fatia e símbolo da magia que a mana não paga ficam apagados assim.
+const UNAFFORDABLE_ALPHA: float = 0.35
 ## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
 const CROSSHAIR_GAP: float = 5.0
 const CROSSHAIR_ARM: float = 9.0
@@ -172,7 +174,7 @@ func draws_stroke() -> bool:
 
 
 ## Clique com a roda aberta: escolhe a magia acesa e fecha a roda. A desenhada fica armada; as
-## outras já começam a carregar.
+## outras já começam a carregar. Sem mana para ela, a roda só fecha (a fatia já estava apagada).
 func press_cast() -> void:
 	var index: int = selected_index
 
@@ -184,6 +186,9 @@ func press_cast() -> void:
 	_close()
 	spell_chosen.emit(index)
 
+	if not can_afford(spells[index]):
+		return
+
 	if spells[index].has_method(&"draw_stroke"):
 		armed_spell = spells[index]
 		armed_spell.call(&"arm")
@@ -193,14 +198,29 @@ func press_cast() -> void:
 	_charge(spells[index])
 
 
-## Clique com a magia desenhada armada: começa o risco e a carga.
+## Clique com a magia desenhada armada: começa o risco e a carga. Se a mana não paga mais, a cena
+## do corte fecha em vez de ficar parada esperando.
 func press_armed() -> void:
 	var spell: Node3D = armed_spell
 
 	armed_spell = null
 
-	if spell != null:
-		_charge(spell)
+	if spell == null:
+		return
+
+	if not can_afford(spell):
+		spell.call(&"disarm")
+
+		return
+
+	_charge(spell)
+
+
+## A mana na barra paga esta magia (MANA_BY_SPELL); sem barra de mana, tudo paga.
+func can_afford(spell: Node3D) -> bool:
+	var vitals: Vitals = _vitals()
+
+	return vitals == null or vitals.value(Vitals.Pool.MANA) >= _mana_cost(spell)
 
 
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
@@ -242,9 +262,7 @@ func _press_cast_now() -> void:
 ## A carga só abre se a mana paga a magia (MANA_BY_SPELL); ela sai da barra ao soltar, então
 ## desistir (botão direito) não custa nada.
 func _charge(spell: Node3D) -> void:
-	var vitals: Vitals = _vitals()
-
-	if vitals != null and vitals.value(Vitals.Pool.MANA) < _mana_cost(spell):
+	if not can_afford(spell):
 		return
 
 	charging_spell = spell
@@ -322,8 +340,9 @@ func _draw_slice(center: Vector2, index: int) -> void:
 	var slice_middle: Vector2 = center + middle * ((DIAL_HOLE + reach) / 2.0 - ICON_INWARD)
 	var label_spot: Vector2 = slice_middle
 	var icon_color: Color = Color.WHITE.lerp(spell_colors[index], ICON_TINT)
+	var dim: float = 1.0 if can_afford(spells[index]) else UNAFFORDABLE_ALPHA
 
-	color.a = 0.85 if is_lit else 0.3
+	color.a = (0.85 if is_lit else 0.3) * dim
 
 	for step in ARC_POINTS + 1:
 		outline.append(
@@ -338,7 +357,7 @@ func _draw_slice(center: Vector2, index: int) -> void:
 	_dial.draw_colored_polygon(outline, color)
 
 	if icon != null:
-		icon_color.a = 1.0 if is_lit else ICON_DIM_ALPHA
+		icon_color.a = (1.0 if is_lit else ICON_DIM_ALPHA) * dim
 		label_spot.y += icon_side * LABEL_BELOW_ICON
 		_dial.draw_texture_rect(
 			icon,
