@@ -376,6 +376,7 @@ func _on_player_fell() -> void:
 
 func _finish() -> void:
 	_is_over = true
+	_summary.is_over = true
 	_release_everything()
 	finished.emit(_summary)
 
