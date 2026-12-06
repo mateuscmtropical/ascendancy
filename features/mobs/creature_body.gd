@@ -197,7 +197,7 @@ func _build_model(scene: PackedScene) -> float:
 
 func _build_capsule(species: Creature.Species, is_archer: bool) -> float:
 	var size: Vector2 = Creature.BODY_BY_SPECIES[species]
-	var is_lying: bool = species in Creature.LYING_SPECIES
+	var is_lying: bool = species in CreatureShape.LYING_SPECIES
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	var nose: MeshInstance3D = MeshInstance3D.new()
 	var nose_mesh: BoxMesh = BoxMesh.new()

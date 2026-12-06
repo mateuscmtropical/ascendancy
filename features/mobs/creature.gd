@@ -79,8 +79,6 @@ const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
 	Species.GOBLIN: Vector2(0.3, 1.2),
 }
 
-## Os de quatro patas: a cápsula do corpo deita ao longo da frente.
-const LYING_SPECIES: Array[Species] = [Species.BOAR, Species.WOLF]
 ## O javali foge com esta parte da vida, por este tempo.
 const FLEE_SHARE: float = 0.2
 const FLEE_SECONDS: float = 6.0
@@ -177,6 +175,7 @@ func _physics_process(delta: float) -> void:
 		delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, SPEED_BY_SPECIES[species].x
 	)
 	_ground_speed = 0.0
+	_keep_apart()
 	_stick_to_ground()
 
 
@@ -196,7 +195,7 @@ func mood() -> Mood:
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var author: Node = BlowAuthor.of(context)
-	var energy: float = impact.energy_at(body_point_toward(impact))
+	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
 	var damage: float = Vitals.damage_from_energy(energy)
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 
@@ -228,22 +227,6 @@ func _beyond_same_blow(impact: Impact, damage: float) -> float:
 	_blow_damage = maxf(taken, damage)
 
 	return damage - taken
-
-
-## Ponto do corpo (a cápsula de BODY_BY_SPECIES: deitada ao longo da frente nos de quatro patas, em
-## pé nos outros) mais perto da linha do golpe: é ali que a energia dele chega.
-func body_point_toward(impact: Impact) -> Vector3:
-	var size: Vector2 = BODY_BY_SPECIES[species]
-	var is_lying: bool = species in LYING_SPECIES
-	var axis: Vector3 = global_basis.z if is_lying else Vector3.UP
-	var center: Vector3 = global_position + Vector3.UP * (size.x if is_lying else size.y * 0.5)
-	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
-	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
-	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
-		center - axis * half_axis, center + axis * half_axis, impact.origin, impact_end
-	)
-
-	return closest[0] + (closest[1] - closest[0]).limit_length(size.x)
 
 
 ## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).
@@ -467,6 +450,10 @@ func _face(direction: Vector3, delta: float) -> void:
 		return
 
 	rotation.y = lerp_angle(rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
+
+
+func _keep_apart() -> void:
+	global_position += CreatureShape.push_apart(self, group, prey)
 
 
 func _stick_to_ground() -> void:

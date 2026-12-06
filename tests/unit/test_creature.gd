@@ -141,6 +141,29 @@ func test_a_cut_arriving_in_stretches_hurts_once_at_the_seam() -> void:
 	)
 
 
+func test_a_group_never_piles_up_inside_the_player() -> void:
+	var group: Array[Creature] = []
+	var gap: float = Creature.BODY_BY_SPECIES[Creature.Species.SLIME].x * 2.0
+
+	for index in 4:
+		group.append(_spawn(Creature.Species.SLIME, Vector3(0.5, 0.0, 0.0)))
+
+	_share_group(group)
+
+	for member in group:
+		member.alert()
+
+	_step_all(group, 3.0)
+
+	for index in group.size():
+		var member: Creature = group[index]
+		var next: Creature = group[(index + 1) % group.size()]
+		var to_prey: float = _flat_distance(member.global_position, _prey.global_position)
+
+		assert_gt(to_prey, CreatureShape.PREY_RADIUS, "fora do jogador")
+		assert_gt(_flat_distance(member.global_position, next.global_position), gap * 0.9)
+
+
 func test_a_spell_kill_counts_for_the_player_who_cast_it() -> void:
 	var player: PlayerController = PlayerController.new()
 	var spell: Node3D = Node3D.new()
@@ -275,6 +298,20 @@ func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool = false) -
 func _step(creature: Creature, seconds: float) -> void:
 	for tick in ceili(seconds * STEPS_PER_SECOND):
 		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+func _step_all(creatures: Array[Creature], seconds: float) -> void:
+	for tick in ceili(seconds * STEPS_PER_SECOND):
+		_step_each(creatures)
+
+
+func _step_each(creatures: Array[Creature]) -> void:
+	for creature in creatures:
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+func _flat_distance(from: Vector3, to: Vector3) -> float:
+	return Vector2(from.x - to.x, from.z - to.z).length()
 
 
 func _step_until_recovering(creature: Creature) -> void:
