@@ -56,8 +56,8 @@ const CORE_PULSE_HZ: float = 2.5
 const CORE_PULSE_SHARE: float = 0.06
 const CORE_DISSIPATE_GROWTH: float = 1.3
 ## A bola de poder fica por cima do fogo redondo (para a fumaça dele não a cobrir) e surge de dentro
-## do clarão branco dele nesse tempo, sem apagar o miolo branco do primeiro instante.
-const CORE_EMERGE_SECONDS: float = 0.25
+## do clarão branco dele entre esses instantes, sem apagar o miolo branco do primeiro instante.
+const CORE_EMERGE_SECONDS: Vector2 = Vector2(0.1, 0.3)
 const SWIRL_DRIFT_SHARE: float = 1.4
 ## Bola de fogo redonda do estouro (flipbook) em volta da bola de poder, pelo raio do estrago: nasce
 ## menor e abre depressa. O dono pediu a redonda de volta no lugar do núcleo girando em vórtice.
@@ -432,7 +432,7 @@ func _shape_power_ball(seconds: float) -> void:
 	var core_scale: Vector3 = _core_start_scale.lerp(_core_end_scale, opened) * pulse * growth
 	var swirl_reach: float = FireballSwirl.reach_for(core_scale.x / ORB_QUAD_SHARE)
 	var flash: float = lerpf(1.0, 0.5, opening)
-	var emerging: float = smoothstep(0.0, CORE_EMERGE_SECONDS, seconds)
+	var emerging: float = smoothstep(CORE_EMERGE_SECONDS.x, CORE_EMERGE_SECONDS.y, seconds)
 
 	_core.scale = core_scale
 	_core.set_instance_shader_parameter(&"opacity", emerging * (1.0 - fading))

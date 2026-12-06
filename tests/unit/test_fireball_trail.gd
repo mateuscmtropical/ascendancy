@@ -164,11 +164,11 @@ func test_the_ball_of_power_rises_out_of_the_white_flash() -> void:
 
 	await wait_physics_frames(2)
 	ball.explode(ball.global_position, Vector3.UP, null)
-	ball._shape_power_ball(0.03)
+	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.x)
 
 	assert_lt(core.get_instance_shader_parameter(&"opacity"), 0.1, "the flash shows first")
 
-	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS)
+	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.y)
 
 	assert_almost_eq(core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "then the ball")
 
