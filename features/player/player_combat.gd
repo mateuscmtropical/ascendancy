@@ -108,10 +108,10 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
 	var damage: float = Vitals.damage_from_energy(energy)
 
-	if _is_out or context == player or damage <= 0.0 or dodge.is_invulnerable():
+	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
 
-	damage = _through_shield(damage, impact.origin - chest)
+	damage = _through_shield(damage, -impact.direction)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
@@ -119,7 +119,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_flinch()
 
 
-## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar.
+## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
+## golpe vem é o contrário do rumo dele, não a origem: a mordida de um bicho colado passa do peito
+## e a origem cai atrás das costas.
 func _through_shield(damage: float, toward_attacker: Vector3) -> float:
 	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
 	var facing: Vector3 = model.global_basis.z

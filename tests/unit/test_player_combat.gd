@@ -41,6 +41,19 @@ func test_a_creature_blow_hurts_and_the_players_own_does_not() -> void:
 	assert_almost_eq(_vitals.value(HEALTH), 160.0, 1.0)
 
 
+func test_the_players_own_spells_do_not_hurt_them() -> void:
+	var blow: Impact = _blow_from_front(80.0)
+	var fireball_spell: FireballSpell = _player.get_node("FireballSpell")
+	var ball: Fireball = autofree(Fireball.new())
+
+	_combat.take_world_impact(blow, _player.get_node("CleaveSpell"))
+	_combat.take_world_impact(blow, _player.get_node("ExplosionSpell"))
+	ball.caster = fireball_spell
+	_combat.take_world_impact(blow, ball)
+
+	assert_eq(_vitals.value(HEALTH), 200.0)
+
+
 func test_the_raised_shield_holds_most_of_a_blow_from_the_front_and_costs_stamina() -> void:
 	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
 	var attacker: Node3D = Node3D.new()
@@ -51,6 +64,19 @@ func test_the_raised_shield_holds_most_of_a_blow_from_the_front_and_costs_stamin
 
 	assert_almost_eq(_vitals.value(HEALTH), 190.0, 1.0, "corta 80%")
 	assert_almost_eq(_vitals.value(STAMINA), 80.0, 1.0, "metade do que segurou")
+
+
+func test_the_shield_holds_a_bite_from_the_front_that_reaches_past_the_chest() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var attacker: Node3D = Node3D.new()
+	var model: Node3D = _player.get_node("CharacterModel")
+	var past_chest: Vector3 = _player.global_position - model.global_basis.z * 0.2 + Vector3.UP
+
+	fighter.set_blocking(true)
+	_combat.take_world_impact(Impact.new(past_chest, -model.global_basis.z, 1.2, 50.0), attacker)
+	attacker.free()
+
+	assert_almost_eq(_vitals.value(HEALTH), 190.0, 1.0, "o bote veio da frente")
 
 
 func test_the_shield_does_not_cover_the_back() -> void:
