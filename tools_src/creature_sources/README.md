@@ -27,7 +27,8 @@ toward +Z, death ends on the ground; a species without a model is skipped).
 Pipeline options added for these four: `move_islands` (push a loose part of the raw model into the body before
 the remesh), `rigid` (vertices of a held thing follow one bone only), `mirror: False` (left and right bones
 listed one by one), `review_extras`, `part_chains` (a bone chain, such as
-the tail, whose skin must not be shared with the legs).
+the tail, whose skin must not be shared with the legs), `fence_band` on a leg (metres over which the leg lets go
+of the body above `skin_below`; default 0.08).
 
 ## State (2026-12-06, after the overnight cloud run)
 All four are built end to end and pass the model tests. None is wired into the game: `combate/andar1` loads
@@ -90,10 +91,25 @@ with it. Also:
   boar's is skipped). Only the wolf model changed in this run; the test and this note went to all four branches.
 - Reference study: web search works on the cloud box now but returns text only, and the article sites tried
   (`gamedeveloper.com`) are outside the allowed network. Still no footage seen: item 2 below stays open.
-- Still open on the wolf: thin strips under the belly at the top of the legs in the Run.
+- The thin strips under the wolf's belly were fixed in the fifth run (below).
+
+## Belly sheets (fifth overnight run, 2026-12-06)
+- wolf: at full reach in the Run (and at each step of the Walk) the leg pulled a flat sheet of skin out of the
+  belly: the leg let go of the body over 8 cm only (`FENCE_BAND`). The wolf's legs now fade from 0.26 to 0.48 m
+  (`fence_band` 0.22), so the shoulder and the haunch give like muscle. In the Run the tail stays pressed low on
+  the rump (the swing was wide enough to show the gap behind the thin tail). Test:
+  `test_the_walk_pulls_no_sheet_of_skin_out_of_the_body` counts triangle corners whose edge is 2.5 times longer
+  than at rest, worst moment of the Walk, under 80 (older wolf 114; today boar 41, wolf 18, slime 62, goblin 6).
+  Only the wolf model changed; pipeline, test and this note went to all four branches.
+- Same count in the Run, not under test: wolf 60 (was 172), slime 60, boar 93, goblin 158. The goblin's Run is
+  the next place to look (arms or thighs pulling sheets at the sprint; try `fence_band` there).
+- Reference footage: every video, GIF and wiki site tried (and Wikimedia, for the public-domain locomotion
+  plates) answers 403 from the cloud box's network policy. Item 2 below stays open and can only be done on the
+  owner's PC or with those hosts allowed in the environment.
+- Godot ran on the cloud box (release zip from GitHub); Blender still as the `bpy` module.
 
 ## Next
-0. Not done in the second, third and fourth runs: reference study against footage (item 2) and items 4 to 6; no clip
+0. Not done in the second to fifth runs: reference study against footage (item 2) and items 4 to 6; no clip
    other than Walk and Run changed (the third run fixed skin and sheets, not keys).
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.

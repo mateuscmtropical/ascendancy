@@ -663,7 +663,9 @@ def build_rig(config: dict, game):
 
 def fence_legs(game, config: dict) -> None:
     """A leg bone starts deep inside a shaggy body and heat weights let it drag the belly: above the leg's
-    `skin_below` height its weights fade out (over `FENCE_BAND`) and go to the bone the leg hangs from."""
+    `skin_below` height its weights fade out (over `FENCE_BAND`, or the leg's own `fence_band`: a wide one lets
+    the shoulder give like muscle where a narrow one pulls a flat sheet out of the belly at full reach) and go
+    to the bone the leg hangs from."""
     groups = game.vertex_groups
 
     for leg in config["legs"].values():
@@ -671,10 +673,11 @@ def fence_legs(game, config: dict) -> None:
             continue
 
         parent = groups[leg["parent"]]
+        band = leg.get("fence_band", FENCE_BAND)
         chain = {groups[f"{bone}{side}"].index for bone in leg["bones"] for side in (".L", ".R")}
 
         for vertex in game.data.vertices:
-            keep = min(1.0, max(0.0, (leg["skin_below"] + FENCE_BAND - vertex.co.z) / FENCE_BAND))
+            keep = min(1.0, max(0.0, (leg["skin_below"] + band - vertex.co.z) / band))
             taken = 0.0
 
             for membership in vertex.groups:
