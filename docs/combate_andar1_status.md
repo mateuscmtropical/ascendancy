@@ -82,6 +82,13 @@ goblin puxado sozinho cai na espada + escudo.
    o dano do trecho mais forte.
 8. **O bando se empilhava dentro do jogador**: os 5 slimes num ponto só, batendo no mesmo quadro, e um corte
    acertava todos. Agora cada bicho sai de dentro dos outros e do jogador (`CreatureShape.push_apart`).
+9. **Bicho atravessava parede, cerca e pedra** (anda pelo chão por altura): agora o passo olha um raio do
+   meio do corpo até a frente dele contra o mundo e as peças quebráveis presas; na parede só corre ao longo
+   dela, no canto para, e passeando escolhe outro destino (`CreatureShape.slide_past_walls`; chão de subir,
+   normal acima de 0,6, não barra). Teste `test_creature_world.gd`.
+10. **O golpe do bicho não quebrava nada**: ia por `call_group` direto. Agora passa por
+   `Destruction.strike` (golpe e flecha), e a investida do javali arromba caixa de madeira no caminho, com o
+   som de batida. Nenhum golpe de bicho (≤ 30) passa da relva do mundo gerado (40), então o mato fica.
 
 Suíte (`main`): `test_fireball_trail` falhava só na suíte inteira (bolas voando que `test_fireball_spell`
 deixava na raiz) e `test_render_waits` procurava `Burst/Fire`; consertado no PR separado
@@ -95,9 +102,9 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
   do dono.
 - **O piloto com escudo é tímido**: contra o bando de slimes ele cai por ficar de escudo erguido. Um jogador
   de verdade corta; não mexi no slime por isso.
-- **O bicho bate por `call_group` direto**, não por `Destruction.strike` como diz a ficha: a investida do
-  javali não quebra caixa nem toca o som de batida.
-- **Bicho não tem colisão com o cenário**: anda pelo chão por altura, atravessa parede, cerca e pedra.
+- **Bicho caçando atrás de uma parede fica parado nela** (não contorna: não há caminho, só o deslize). Na
+  cidade os anéis ficam fora dos muros, então só pesa em pedra grande e cerca; caminho de verdade
+  (navmesh do mundo gerado) fica para quando houver mais bichos.
 - **Rede**: dano e morte dos bichos ainda são só locais (net/ vazio).
 - Modelos finais (Tripo) seguem nos ramos `bichos/*`; a cápsula de acerto já é a do corpo de protótipo
   (`BODY_BY_SPECIES`), conferir quando o modelo entrar.
@@ -110,3 +117,6 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
 - 2026-12-06 (segunda passada): oito defeitos de luta consertados com teste cada; números de lobo, goblin,
   flecha e slime ajustados; piloto com reserva de estamina e escudo para quem avisa; suíte inteira
   1081/1084, só as 3 falhas do `main` (PR #164).
+- 2026-12-06 (terceira passada): bicho para na parede e desliza ao longo dela; golpe e flecha de bicho por
+  `Destruction.strike`. Testes novos em `test_creature_world.gd` (os dois falham sem a correção); placar
+  travado (`test_creature_balance.gd`) segue passando.
