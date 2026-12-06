@@ -50,7 +50,7 @@ func _init() -> void:
 ## Começa a gerar as texturas em segundo plano (OwnThreads) para a primeira mancha não travar a
 ## tela. Seguro chamar várias vezes; só a thread principal chama.
 static func prepare() -> void:
-	if _albedo_texture != null or not _baked_images.is_empty() or _bake_task >= 0:
+	if _bake_task >= 0 or _albedo_texture != null or not _baked_images.is_empty():
 		return
 
 	_bake_task = OwnThreads.start(_bake_all_images)
