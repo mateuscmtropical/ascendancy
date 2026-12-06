@@ -44,17 +44,19 @@ Barra fina de XP embaixo das três.
 
 | Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
 |---|---|---|---|---|---|---|---|
-| Javali | 15–90 | 1 | 120 | investida 25 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal, vira e investe de novo; foge com 20% de vida | 10 |
-| Slime | 90–190 | 2 | 60 | pulo 10 | 1,5 / 3,0 (aos pulos) | grupos de 3–5; viu a 10 m, persegue pulando; cai em cima | 6 |
-| Lobo | 190–300 | 4 | 150 | mordida 22 | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez dá o bote pelo flanco | 25 |
-| Goblin | 300–400 | 6 | 200 | porrete 30 / flecha 18 (25 m) | 1,3 / 5,0 | acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância | 45 |
+| Javali | 15–90 | 1 | 120 | investida 25 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
+| Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
+| Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez dá o bote pelo flanco; assenta 0,8 s depois da mordida (a abertura) | 25 |
+| Goblin | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
 
 Renascer: cada bando tem um lugar fixo no anel (sorteado pela semente do mundo, fora da água); nasce
 quando o jogador chega a 130 m, some acima de 180 m e, morto inteiro, só volta 90 s depois. A vila
 tem uns 100 m de meia largura, por isso o anel conta da borda dela (lavouras e ruínas inclusas).
 Teto: no máximo 24 bichos inimigos vivos ao mesmo tempo (fps: medir antes e depois).
 
-Alvo de dificuldade (conferir jogando o roteiro gravado):
+Alvo de dificuldade (conferido pelo piloto roteirizado de `tests/shots/creature_fight.tscn`, placar
+de todas as lutas em `tools_src/creature_balance.sh`, metas travadas em
+`tests/unit/test_creature_balance.gd`; estado em `docs/combate_andar1_status.md`):
 - javali: fácil, 3 cortes ou 4 socos, a investida se esquiva rolando ou saindo do caminho;
 - slime: fácil sozinho, cansativo em grupo (estamina acaba);
 - lobo: sem escudo nem esquiva o bando derruba; com escudo/esquiva e golpe no bote dá;

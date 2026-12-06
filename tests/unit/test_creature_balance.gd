@@ -1,0 +1,94 @@
+extends GutTest
+## Metas de dificuldade do andar 1 (docs/combate_andar1.md), cada uma como uma luta roteirizada da
+## cena de balanceamento (tests/shots/creature_fight.tscn) com o piloto de uma tática: javali fácil,
+## slime fácil sozinho e justo em bando, lobo pede escudo ou esquiva, goblin pede magia. Mudou um
+## número de bicho ou do jogador e a dificuldade saiu da meta: um destes falha. O tempo corre
+## FAST_FORWARD vezes mais rápido, com o mesmo passo de física de 1/60 s do jogo.
+
+const FIGHT_SCENE: PackedScene = preload("res://tests/shots/creature_fight.tscn")
+const FAST_FORWARD: int = 6
+## Folga de tempo real para uma luta inteira (CreatureFight.MAX_SECONDS de jogo).
+const REAL_SECONDS_LIMIT: float = 120.0
+const RANDOM_SEED: int = 11
+
+var _time_scale: float
+var _ticks_per_second: int
+var _max_steps: int
+
+
+func before_each() -> void:
+	_time_scale = Engine.time_scale
+	_ticks_per_second = Engine.physics_ticks_per_second
+	_max_steps = Engine.max_physics_steps_per_frame
+	Engine.physics_ticks_per_second = _ticks_per_second * FAST_FORWARD
+	Engine.time_scale = FAST_FORWARD
+	Engine.max_physics_steps_per_frame = _max_steps * FAST_FORWARD
+	seed(RANDOM_SEED)
+
+
+func after_each() -> void:
+	Engine.time_scale = _time_scale
+	Engine.physics_ticks_per_second = _ticks_per_second
+	Engine.max_physics_steps_per_frame = _max_steps
+
+
+func test_a_plain_sword_beats_a_boar_losing_under_a_third_of_the_health() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.BOAR, CreatureFight.Tactic.SWORD, 1)
+
+	assert_true(summary.has_player_won(), summary.line())
+	assert_lt(summary.health_lost_share, 0.3, summary.line())
+
+
+func test_a_plain_sword_beats_a_lone_slime_almost_untouched() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.SLIME, CreatureFight.Tactic.SWORD, 1)
+
+	assert_true(summary.has_player_won(), summary.line())
+	assert_lt(summary.health_lost_share, 0.15, summary.line())
+
+
+func test_a_slime_group_is_a_fair_fight_for_a_plain_sword() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.SLIME, CreatureFight.Tactic.SWORD, 5)
+
+	assert_true(summary.has_player_won(), summary.line())
+	assert_gt(summary.health_lost_share, 0.15, "o bando cobra vida: " + summary.line())
+
+
+func test_two_wolves_bring_down_a_plain_sword_or_leave_it_nearly_dead() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.WOLF, CreatureFight.Tactic.SWORD, 2)
+
+	assert_true(summary.has_player_died or summary.health_lost_share > 0.75, summary.line())
+
+
+func test_shield_and_dodge_beat_two_wolves_losing_under_half_the_health() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.WOLF, CreatureFight.Tactic.GUARD, 2)
+
+	assert_true(summary.has_player_won(), summary.line())
+	assert_lt(summary.health_lost_share, 0.5, summary.line())
+
+
+func test_a_goblin_camp_beats_sword_and_shield() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.GUARD, 4)
+
+	assert_false(summary.has_player_won(), summary.line())
+
+
+func test_fireballs_win_against_a_goblin_camp() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.MAGIC, 4)
+
+	assert_true(summary.has_player_won(), summary.line())
+
+
+func _fight(
+	species: Creature.Species, tactic: CreatureFight.Tactic, pack_size: int
+) -> FightSummary:
+	var fight: CreatureFight = FIGHT_SCENE.instantiate()
+
+	fight.is_standalone = false
+	fight.species = species
+	fight.tactic = tactic
+	fight.pack_size = pack_size
+	add_child_autofree(fight)
+	await wait_for_signal(fight.finished, REAL_SECONDS_LIMIT)
+	gut.p(fight.summary().line())
+
+	return fight.summary()
