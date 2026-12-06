@@ -1,7 +1,8 @@
 """Boar of floor 1: `art/creatures/boar/boar.glb` from the raw Tripo model. See `creature_pipeline.py`.
 
 Clips are played in place (the game moves the body). Speeds that keep the hooves from sliding:
-Walk 0.9 m/s, Run 2.5 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down), the gore lands at 0.57 s.
+Walk 0.9 m/s, Run 2.5 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down and held, as the Fang Boar of Dark Souls does), the gore
+lands at 0.57 s with the rump lifting and the head ripping up and to its left, then 0.6 s to settle.
 """
 
 import sys
@@ -71,17 +72,17 @@ def run(time: float) -> dict:
 
 def attack(time: float) -> dict:
     """Charge-gore: sinks back with the tusks down (0-0.45 s), drives forward and rips upward (0.45-0.57 s)."""
-    coil = ramp(time, 0.0, 0.4) * (1.0 - ramp(time, 0.45, 0.55))
+    coil = ramp(time, 0.0, 0.3) * (1.0 - ramp(time, 0.45, 0.55))
     drive = ramp(time, 0.45, 0.57) * (1.0 - ramp(time, 0.75, 1.15))
     rip = ramp(time, 0.5, 0.6) * (1.0 - ramp(time, 0.72, 1.0))
     scrape = pulse(time, 0.08, 0.2, 0.34)
     front_step = {"loc": (0.0, -0.16 * drive, 0.07 * pulse(time, 0.45, 0.5, 0.57) + 0.05 * pulse(time, 0.8, 0.95, 1.1))}
 
     return {
-        "hips": {"loc": (0.0, 0.13 * coil - 0.24 * drive, -0.07 * coil - 0.02 * drive), "rot": (4.0 * coil - 5.0 * drive, 0.0, 0.0)},
-        "chest": {"rot": (-7.0 * coil + 4.0 * rip, 0.0, 0.0)},
-        "neck": {"rot": (-16.0 * coil - 6.0 * drive + 24.0 * rip, 0.0, 0.0)},
-        "head": {"rot": (-20.0 * coil - 8.0 * drive + 42.0 * rip, 0.0, 9.0 * rip)},
+        "hips": {"loc": (0.0, 0.13 * coil - 0.24 * drive, -0.07 * coil - 0.02 * drive), "rot": (5.0 * coil - 9.0 * drive, 0.0, 0.0)},
+        "chest": {"rot": (-9.0 * coil + 6.0 * rip, 0.0, 0.0)},
+        "neck": {"rot": (-22.0 * coil - 6.0 * drive + 30.0 * rip, 8.0 * rip, 0.0)},
+        "head": {"rot": (-30.0 * coil - 8.0 * drive + 50.0 * rip, 14.0 * rip, 9.0 * rip)},
         "ear.L": {"rot": (-18.0 * (coil + drive), 0.0, 0.0)},
         "ear.R": {"rot": (-18.0 * (coil + drive), 0.0, 0.0)},
         "tail": {"rot": (30.0 * coil + 45.0 * drive, 0.0, 0.0)},
