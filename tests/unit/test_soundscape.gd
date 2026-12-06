@@ -153,3 +153,22 @@ func test_the_music_players_follow_the_explosion_duck_but_keep_their_crossfade()
 		player.volume_db, Soundscape.MUSIC_DB + ExplosionHearing.duck_db_for(0.5), 0.01
 	)
 	assert_eq(soundscape._music_fade_db[0], Soundscape.MUSIC_DB)
+
+
+func test_the_music_keeps_playing_while_the_game_is_paused() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var music: Array[Node] = []
+
+	add_child_autofree(soundscape)
+	music = soundscape.get_children().filter(_is_on_the_music_bus)
+
+	assert_false(music.is_empty())
+	assert_true(music.all(_plays_while_paused), "inventário aberto pausa o jogo, não a música")
+
+
+func _is_on_the_music_bus(node: Node) -> bool:
+	return node is AudioStreamPlayer and node.bus == &"Music" and node.stream == null
+
+
+func _plays_while_paused(node: Node) -> bool:
+	return node.process_mode == Node.PROCESS_MODE_ALWAYS

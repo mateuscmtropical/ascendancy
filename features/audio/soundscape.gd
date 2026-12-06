@@ -69,7 +69,9 @@ var _cleave_hearing: CleaveHearing = CleaveHearing.new()
 
 
 func _ready() -> void:
+	# A música segue tocando com o jogo pausado (inventário aberto), como no Genshin.
 	for player in _music_players:
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
 		player.bus = &"Music"
 		player.volume_db = SILENT_DB
 		add_child(player)
@@ -80,6 +82,7 @@ func _ready() -> void:
 	_add_calls(_birds, bird_calls, BIRD_GAP_SECONDS, BIRD_REACH, BIRD_HEIGHT)
 	_owls.unit_size = OWL_UNIT_SIZE
 	_add_calls(_owls, owl_calls, OWL_GAP_SECONDS, OWL_REACH, OWL_HEIGHT)
+	_stinger_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_stinger_player.bus = &"Music"
 	_stinger_player.volume_db = STINGER_DB
 	_stinger_player.stream = stinger

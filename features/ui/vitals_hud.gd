@@ -1,0 +1,251 @@
+class_name VitalsHud
+extends CanvasLayer
+## Barras do jogador no jeito do Genshin Impact (a referência de estilo do dono): vida numa barra
+## fina em cápsula, centrada embaixo, com o nível à esquerda e "atual/máximo" em cima; a mana numa
+## barra mais fina logo abaixo e o XP num fio dourado. A estamina é um anel verde ao lado do
+## personagem que só aparece quando gasta e some quando enche (cansada, pisca em vermelho). O que
+## acabou de sair da vida fica um instante claro antes de encolher. Só lê o Vitals e o
+## PlayerCombat (nada de cópia dos números aqui). Medidas em pixels de uma tela de 1080 de altura.
+
+const REFERENCE_HEIGHT: float = 1080.0
+const FONT: FontFile = preload("res://art/fonts/Nunito.ttf")
+const FONT_WEIGHT: int = 800
+const TEXT_SIZE: int = 17
+const TEXT_OUTLINE: int = 5
+const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
+const TEXT_OUTLINE_COLOR: Color = Color(0.1, 0.09, 0.14, 0.85)
+const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
+## Vida: largura por ponto do máximo (a barra cresce com o nível), altura, distância do pé da tela.
+const HEALTH_WIDTH_PER_POINT: float = 1.75
+const HEALTH_HEIGHT: float = 11.0
+const BOTTOM_MARGIN: float = 64.0
+const MANA_HEIGHT: float = 6.0
+const XP_HEIGHT: float = 2.0
+const BAR_GAP: float = 4.0
+const TEXT_LIFT: float = 6.0
+const LEVEL_GAP: float = 10.0
+const FRAME_COLOR: Color = Color(0.07, 0.07, 0.11, 0.6)
+const FRAME_BORDER_COLOR: Color = Color(1.0, 0.97, 0.9, 0.35)
+const FRAME_BORDER: float = 1.5
+## Cor do corpo e do brilho de cima de cada barra (uma cápsula de vidro). A vida do herói é verde,
+## como a do personagem no Genshin (lá o vermelho é a barra dos inimigos).
+const FILL_BY_POOL: Dictionary[Vitals.Pool, Color] = {
+	Vitals.Pool.HEALTH: Color(0.47, 0.78, 0.2),
+	Vitals.Pool.MANA: Color(0.18, 0.42, 0.92),
+}
+const SHINE_BY_POOL: Dictionary[Vitals.Pool, Color] = {
+	Vitals.Pool.HEALTH: Color(0.82, 1.0, 0.55, 0.55),
+	Vitals.Pool.MANA: Color(0.55, 0.8, 1.0, 0.55),
+}
+const XP_COLOR: Color = Color(0.98, 0.8, 0.36, 0.9)
+const SHINE_SHARE: float = 0.45
+const TRAIL_COLOR: Color = Color(1.0, 0.95, 0.85, 0.85)
+## O rastro claro espera isto e depois encolhe a esta parte da barra por segundo.
+const TRAIL_HOLD_SECONDS: float = 0.4
+const TRAIL_SHRINK_PER_SECOND: float = 0.8
+## Anel da estamina: centro em relação ao meio da tela, raio, grossura, quanto fica cheio antes de
+## sumir e quanto leva para sumir.
+const STAMINA_OFFSET: Vector2 = Vector2(120.0, -20.0)
+const STAMINA_RADIUS: float = 22.0
+const STAMINA_THICKNESS: float = 7.0
+const STAMINA_COLOR: Color = Color(0.5, 0.92, 0.38)
+const STAMINA_TIRED_COLOR: Color = Color(1.0, 0.33, 0.28)
+const STAMINA_TRACK_COLOR: Color = Color(0.07, 0.07, 0.11, 0.5)
+const STAMINA_FULL_HOLD_SECONDS: float = 0.8
+const STAMINA_FADE_SECONDS: float = 0.5
+const TIRED_BLINK_PER_SECOND: float = 3.0
+const RING_POINTS: int = 48
+## Pontos de cada meia-volta da ponta da cápsula.
+const CAP_POINTS: int = 10
+
+@export var vitals: Vitals
+@export var combat: PlayerCombat
+
+var _bars: Control = Control.new()
+var _font: FontVariation = FontVariation.new()
+var _health_trail: float = 1.0
+var _health_hold: float = 0.0
+var _stamina_full_seconds: float = 0.0
+var _seconds: float = 0.0
+
+
+func _ready() -> void:
+	var weight_tag: int = TextServerManager.get_primary_interface().name_to_tag("wght")
+
+	_font.base_font = FONT
+	_font.variation_opentype = {weight_tag: FONT_WEIGHT}
+	_bars.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bars.draw.connect(_draw_hud)
+	add_child(_bars)
+	_health_trail = vitals.share(Vitals.Pool.HEALTH)
+	_stamina_full_seconds = STAMINA_FULL_HOLD_SECONDS + STAMINA_FADE_SECONDS
+
+
+func _process(delta: float) -> void:
+	_seconds += delta
+	_follow_health_trail(delta)
+	_follow_stamina(delta)
+	_bars.queue_redraw()
+
+
+## "atual/máximo" da vida, como aparece em cima da barra.
+func health_text() -> String:
+	var health: Vitals.Pool = Vitals.Pool.HEALTH
+
+	return "%d/%d" % [ceili(vitals.value(health)), roundi(vitals.maximum(health))]
+
+
+## Quanto o anel da estamina aparece agora (0 some, 1 inteiro).
+func stamina_ring_opacity() -> float:
+	var fade: float = (_stamina_full_seconds - STAMINA_FULL_HOLD_SECONDS) / STAMINA_FADE_SECONDS
+
+	return 1.0 - clampf(fade, 0.0, 1.0)
+
+
+func _follow_health_trail(delta: float) -> void:
+	var share: float = vitals.share(Vitals.Pool.HEALTH)
+
+	if share >= _health_trail:
+		_health_trail = share
+		_health_hold = TRAIL_HOLD_SECONDS
+
+		return
+
+	_health_hold -= delta
+
+	if _health_hold <= 0.0:
+		_health_trail = maxf(share, _health_trail - TRAIL_SHRINK_PER_SECOND * delta)
+
+
+func _follow_stamina(delta: float) -> void:
+	var is_full: bool = vitals.share(Vitals.Pool.STAMINA) >= 1.0 and not vitals.is_tired()
+
+	_stamina_full_seconds = _stamina_full_seconds + delta if is_full else 0.0
+
+
+func _draw_hud() -> void:
+	var scale: float = _bars.size.y / REFERENCE_HEIGHT
+	var width: float = vitals.maximum(Vitals.Pool.HEALTH) * HEALTH_WIDTH_PER_POINT * scale
+	var health_top: float = _bars.size.y - BOTTOM_MARGIN * scale
+	var left: float = (_bars.size.x - width) * 0.5
+	var health_rect: Rect2 = Rect2(left, health_top, width, HEALTH_HEIGHT * scale)
+	var mana_top: float = health_rect.end.y + BAR_GAP * scale
+	var mana_rect: Rect2 = Rect2(left, mana_top, width, MANA_HEIGHT * scale)
+	var xp_top: float = mana_rect.end.y + BAR_GAP * scale
+	var xp_rect: Rect2 = Rect2(left, xp_top, width, XP_HEIGHT * scale)
+
+	_draw_bar(health_rect, Vitals.Pool.HEALTH, _health_trail, scale)
+	_draw_bar(mana_rect, Vitals.Pool.MANA, vitals.share(Vitals.Pool.MANA), scale)
+	_draw_xp(xp_rect)
+	_draw_texts(health_rect, scale)
+	_draw_stamina_ring(scale)
+
+
+func _draw_bar(rect: Rect2, pool: Vitals.Pool, trail_share: float, scale: float) -> void:
+	var share: float = vitals.share(pool)
+	var fill: Rect2 = Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y))
+	var trail: Rect2 = Rect2(rect.position, Vector2(rect.size.x * trail_share, rect.size.y))
+	var shine_inset: float = rect.size.y * 0.3
+	var shine: Rect2 = Rect2(
+		fill.position + Vector2(shine_inset, rect.size.y * 0.12),
+		Vector2(fill.size.x - shine_inset * 2.0, rect.size.y * SHINE_SHARE)
+	)
+
+	_draw_capsule(rect.grow(FRAME_BORDER * scale), FRAME_COLOR, FRAME_BORDER_COLOR, scale)
+	_draw_capsule(trail, TRAIL_COLOR, Color.TRANSPARENT, scale)
+	_draw_capsule(fill, FILL_BY_POOL[pool], Color.TRANSPARENT, scale)
+	_draw_capsule(shine, SHINE_BY_POOL[pool], Color.TRANSPARENT, scale)
+
+
+func _draw_xp(rect: Rect2) -> void:
+	var fill: Rect2 = Rect2(rect.position, Vector2(rect.size.x * combat.xp_share(), rect.size.y))
+
+	_bars.draw_rect(rect, FRAME_COLOR)
+	_bars.draw_rect(fill, XP_COLOR)
+
+
+## Uma cápsula (pontas redondas de meia altura), com a borda clara quando border_color não é
+## transparente; o contorno do mesmo tom alisa a beirada.
+func _draw_capsule(rect: Rect2, color: Color, border_color: Color, scale: float) -> void:
+	var outline: PackedVector2Array
+	var edge_color: Color = border_color if border_color.a > 0.0 else color
+	var edge_width: float = FRAME_BORDER * scale if border_color.a > 0.0 else 1.0
+
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+
+	outline = _capsule_outline(rect)
+	_bars.draw_colored_polygon(outline, color)
+	outline.append(outline[0])
+	_bars.draw_polyline(outline, edge_color, edge_width, true)
+
+
+func _capsule_outline(rect: Rect2) -> PackedVector2Array:
+	var radius: float = minf(rect.size.y, rect.size.x) * 0.5
+	var right: Vector2 = Vector2(rect.end.x - radius, rect.get_center().y)
+	var left: Vector2 = Vector2(rect.position.x + radius, rect.get_center().y)
+	var points: PackedVector2Array = PackedVector2Array()
+
+	for index in CAP_POINTS + 1:
+		var angle: float = -PI * 0.5 + PI * index / CAP_POINTS
+
+		points.append(right + Vector2(cos(angle), sin(angle)) * radius)
+
+	for index in CAP_POINTS + 1:
+		var angle: float = PI * 0.5 + PI * index / CAP_POINTS
+
+		points.append(left + Vector2(cos(angle), sin(angle)) * radius)
+
+	return points
+
+
+func _draw_texts(health_rect: Rect2, scale: float) -> void:
+	var size: int = roundi(TEXT_SIZE * scale)
+	var outline: int = roundi(TEXT_OUTLINE * scale)
+	var baseline: float = health_rect.position.y - TEXT_LIFT * scale
+	var numbers: String = health_text()
+	var numbers_width: float = _text_width(numbers, size)
+	var numbers_spot: Vector2 = Vector2(health_rect.get_center().x - numbers_width * 0.5, baseline)
+	var level: String = "Lv. %d" % combat.level
+	var level_spot: Vector2 = Vector2(
+		health_rect.position.x - LEVEL_GAP * scale - _text_width(level, size),
+		health_rect.get_center().y + size * 0.35
+	)
+
+	_draw_outlined(numbers, numbers_spot, size, outline, TEXT_COLOR)
+	_draw_outlined(level, level_spot, size, outline, LEVEL_COLOR)
+
+
+func _text_width(text: String, size: int) -> float:
+	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+func _draw_outlined(text: String, spot: Vector2, size: int, outline: int, color: Color) -> void:
+	var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+
+	_bars.draw_string_outline(_font, spot, text, align, -1, size, outline, TEXT_OUTLINE_COLOR)
+	_bars.draw_string(_font, spot, text, align, -1, size, color)
+
+
+func _draw_stamina_ring(scale: float) -> void:
+	var opacity: float = stamina_ring_opacity()
+	var center: Vector2 = _bars.size * 0.5 + STAMINA_OFFSET * scale
+	var radius: float = STAMINA_RADIUS * scale
+	var thickness: float = STAMINA_THICKNESS * scale
+	var share: float = vitals.share(Vitals.Pool.STAMINA)
+	var blink_on: bool = fmod(_seconds * TIRED_BLINK_PER_SECOND, 1.0) < 0.5
+	var color: Color = STAMINA_TIRED_COLOR if vitals.is_tired() and blink_on else STAMINA_COLOR
+	var track: Color = STAMINA_TRACK_COLOR
+	var start: float = -PI * 0.5
+	var end: float = start + TAU * share
+
+	if opacity <= 0.0:
+		return
+
+	track.a *= opacity
+	color.a *= opacity
+	_bars.draw_arc(center, radius, 0.0, TAU, RING_POINTS, track, thickness + 3.0 * scale, true)
+
+	if share > 0.0:
+		_bars.draw_arc(center, radius, start, end, RING_POINTS, color, thickness, true)

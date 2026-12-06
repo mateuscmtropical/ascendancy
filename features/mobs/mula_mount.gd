@@ -1,11 +1,12 @@
 class_name MulaMount
 extends Area3D
-## Montaria da Mula: com o jogador perto, E monta (ele passa a guiar a mula pelo chão e pelo ar)
-## e E de novo apeia (no ar, a mula desce sozinha até o chão). Montado, o aviso some: a mula vai
-## junto e a área também. Chamada de longe (summon_to), ela voa num arco por cima de tudo e pousa
-## ao lado de quem chamou.
+## Montaria da Mula: com o jogador perto, interagir monta (ele passa a guiar a mula pelo chão e
+## pelo ar) e interagir de novo apeia (no ar, a mula desce sozinha até o chão). Montado, o aviso
+## some: a mula vai junto e a área também. Chamada de longe (summon_to), ela voa num arco por cima
+## de tudo e pousa ao lado de quem chamou.
 
-const PROMPT_TEXT: String = "E: montar na mula"
+const PROMPT_ACTION: StringName = &"interact"
+const PROMPT_TEXT: String = "montar na mula"
 const GROUP: StringName = &"mounts"
 const SUMMON_SPEED: float = 32.0
 ## Altura do arco do voo de chamada, por metro de distância (com mínimo e máximo).
@@ -35,7 +36,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	set_physics_process(false)
-	_prompt.text = PROMPT_TEXT
+	_prompt.text = InputHints.prompt(PROMPT_ACTION, PROMPT_TEXT)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	_refresh_prompt()

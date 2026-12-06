@@ -1,0 +1,101 @@
+extends GutTest
+## Bichos e o cenário: a parede barra o passo (e o bicho corre ao longo dela) e o golpe do bicho
+## passa por Destruction.strike como todo golpe, quebrando o que estiver no caminho.
+
+const STEPS_PER_SECOND: int = 60
+
+var _prey: Node3D
+
+
+func before_each() -> void:
+	_prey = Node3D.new()
+	add_child_autofree(_prey)
+
+
+## O bicho anda pelo chão por altura: sem olhar a parede ele a atravessava atrás do jogador. Agora
+## para nela.
+func test_a_wall_between_the_slime_and_the_player_stops_it() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(60.0, 0.0, 0.0))
+
+	_prey.position = Vector3(60.0, 0.0, 6.0)
+	_wall_at(Vector3(60.0, 1.0, 3.0), Vector3(8.0, 2.0, 0.4))
+	await wait_physics_frames(2)
+
+	_step(slime, 4.0)
+
+	assert_eq(slime.mood(), Creature.Mood.HUNT)
+	assert_lt(slime.global_position.z, 3.0 - 0.2, "ficou do lado de cá da parede")
+
+
+func test_a_creature_slides_along_a_wall_it_meets_at_an_angle() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(70.0, 0.0, 0.0))
+	var step: Vector3
+
+	_wall_at(Vector3(70.0, 1.0, 1.0), Vector3(8.0, 2.0, 0.4))
+	await wait_physics_frames(2)
+
+	step = CreatureShape.slide_past_walls(slime, Vector3(0.6, 0.0, 0.6))
+
+	assert_almost_eq(step.z, 0.0, 0.001, "nada para dentro da parede")
+	assert_almost_eq(step.x, 0.6, 0.001, "o que corre ao longo dela fica")
+
+
+## A investida passa por Destruction.strike como todo golpe: o javali que arremete arromba a caixa
+## de madeira no caminho (antes o golpe ia só ao grupo world_impact e a caixa nem sentia).
+func test_a_boar_charge_breaks_the_wooden_crate_in_its_way() -> void:
+	var boar: Creature = _spawn(Creature.Species.BOAR, Vector3(50.0, 0.0, 0.0))
+	var crate: BreakablePiece = BreakablePiece.make_box(
+		Vector3(0.4, 0.4, 0.4), Destruction.Substance.WOOD, StandardMaterial3D.new()
+	)
+	var provoke: Impact = Impact.new(
+		boar.global_position + Vector3.UP * 0.4, Vector3.BACK, 1.0, 10.0
+	)
+
+	_prey.position = Vector3(50.0, 0.0, 1.6)
+	crate.position = Vector3(50.0, 0.9, 1.2)
+	add_child_autofree(crate)
+	await wait_physics_frames(2)
+
+	boar.take_world_impact(provoke, _prey)
+	_step_until_recovering(boar)
+
+	assert_true(boar.is_recovering(), "a investida saiu")
+	assert_true(crate.is_loose, "a caixa no caminho quebrou")
+
+
+func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
+	var creature: Creature = Creature.new()
+
+	creature.species = species
+	creature.prey = _prey
+	creature.ground = func(_x: float, _z: float) -> float: return 0.0
+	creature.position = spot
+	creature.group = [creature]
+	add_child_autofree(creature)
+
+	return creature
+
+
+func _wall_at(spot: Vector3, size: Vector3) -> void:
+	var wall: StaticBody3D = StaticBody3D.new()
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+
+	shape.size = size
+	collision.shape = shape
+	wall.add_child(collision)
+	wall.position = spot
+	add_child_autofree(wall)
+
+
+func _step(creature: Creature, seconds: float) -> void:
+	for tick in ceili(seconds * STEPS_PER_SECOND):
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+func _step_until_recovering(creature: Creature) -> void:
+	for tick in STEPS_PER_SECOND * 5:
+		if creature.is_recovering():
+			return
+
+		creature._physics_process(1.0 / STEPS_PER_SECOND)

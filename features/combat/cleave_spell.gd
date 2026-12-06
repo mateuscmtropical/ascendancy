@@ -16,6 +16,8 @@ signal slashed(impact: Impact)
 ## A carga começou, foi solta com força para cortar, ou foi solta cedo demais e apagou: quem
 ## anima o corpo (SpellCaster) ouve os três.
 signal charge_started
+## Escolhido na roda: a cena do corte abre (tela fecha, câmera parada) e espera o clique do risco.
+signal armed
 signal released(energy: float)
 signal fizzled
 
@@ -55,6 +57,8 @@ const EFFECT_SCENE: PackedScene = preload("res://features/destruction/cleave_eff
 @export var aim_from: Node3D
 
 var is_charging: bool = false
+## Escolhido e esperando o clique que começa o risco (a tela já está fechada).
+var is_armed: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
@@ -103,10 +107,23 @@ func charge_ratio() -> float:
 	return clampf(charge_seconds / FULL_CHARGE_SECONDS, 0.0, 1.0)
 
 
+## Escolhido na roda: entra na cena do corte sem riscar ainda.
+func arm() -> void:
+	is_armed = true
+	stroke.clear()
+	armed.emit()
+
+
+## Saiu da cena do corte sem riscar (botão direito ou a roda abriu de novo).
+func disarm() -> void:
+	is_armed = false
+
+
 func begin_charge() -> void:
 	if is_charging:
 		return
 
+	is_armed = false
 	is_charging = true
 	charge_seconds = 0.0
 	stroke.clear()

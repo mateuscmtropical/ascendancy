@@ -1,0 +1,166 @@
+class_name PlayerCombat
+extends Node
+## O jogador dentro da luta: apanha dos golpes do mundo (grupo world_impact de Destruction.strike,
+## o mesmo caminho dos golpes dele e dos bichos), segura de frente com o escudo erguido, paga a
+## corrida em estamina e, morto, volta na praça da vila com tudo cheio. Os números de vida, mana e
+## estamina ficam no Vitals; aqui só as regras.
+
+signal hurt(damage: float, from_point: Vector3)
+signal blocked(damage: float)
+signal leveled_up(level: int)
+
+## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
+const CHEST_HEIGHT: float = 1.0
+const BODY_RADIUS: float = 0.4
+## Escudo de frente: cone de 120° (cosseno de 60°), corta esta parte do dano e cobra em estamina
+## esta parte do que segurou.
+const SHIELD_COSINE: float = 0.5
+const SHIELD_CUT: float = 0.8
+const SHIELD_STAMINA_SHARE: float = 0.5
+## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
+const SPRINT_STAMINA_PER_SECOND: float = 12.0
+const SPRINT_SPEED: float = 6.0
+const RESPAWN_SECONDS: float = 3.0
+## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
+const HIT_ANIMATION: StringName = &"melee/Hit"
+const DEATH_ANIMATION: StringName = &"melee/Death"
+const HIT_FLINCH_DAMAGE: float = 8.0
+const HIT_BLEND_SECONDS: float = 0.06
+## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
+const XP_GROUP: StringName = &"xp_earner"
+## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
+const XP_PER_LEVEL: float = 100.0
+const LEVEL_GROWTH: float = 1.1
+## Barras do jogador (docs/combate_andar1.md): quanto cabe, quanto volta por segundo e depois de
+## quantos segundos sem gastar (sem apanhar, na vida).
+const MAX_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 200.0,
+	Vitals.Pool.MANA: 100.0,
+	Vitals.Pool.STAMINA: 100.0,
+}
+const REGEN_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 2.0,
+	Vitals.Pool.MANA: 4.0,
+	Vitals.Pool.STAMINA: 30.0,
+}
+const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 6.0,
+	Vitals.Pool.MANA: 0.0,
+	Vitals.Pool.STAMINA: 0.8,
+}
+
+@export var player: PlayerController
+@export var fighter: UnarmedFighter
+@export var model: CharacterModel
+@export var vitals: Vitals
+@export var dodge: PlayerDodge
+
+var level: int = 1
+var xp: float = 0.0
+
+var _spawn: Transform3D
+var _is_out: bool = false
+
+
+func _ready() -> void:
+	_spawn = player.global_transform
+	vitals.max_by_pool = MAX_BY_POOL.duplicate()
+	vitals.regen_by_pool = REGEN_BY_POOL
+	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
+	vitals.refill()
+	fighter.vitals = vitals
+	vitals.died.connect(_fall)
+	add_to_group(Destruction.WORLD_IMPACT_GROUP)
+	add_to_group(XP_GROUP)
+
+
+func _physics_process(delta: float) -> void:
+	var ground_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
+
+	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
+		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## Cansado não corre (trota): a estamina volta antes.
+func can_sprint() -> bool:
+	return not vitals.is_tired()
+
+
+func earn_xp(amount: float) -> void:
+	xp += amount
+
+	while xp >= XP_PER_LEVEL * level:
+		xp -= XP_PER_LEVEL * level
+		level += 1
+		vitals.scale_maximums(LEVEL_GROWTH)
+		leveled_up.emit(level)
+
+
+## Quanto do nível atual já foi (barra fina de XP).
+func xp_share() -> float:
+	return xp / (XP_PER_LEVEL * level)
+
+
+func take_world_impact(impact: Impact, context: Node3D) -> void:
+	var chest: Vector3 = player.global_position + Vector3.UP * CHEST_HEIGHT
+	var toward_strike: Vector3 = impact.nearest_point_to(chest) - chest
+	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
+	var damage: float = Vitals.damage_from_energy(energy)
+
+	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
+		return
+
+	damage = _through_shield(damage, -impact.direction)
+	vitals.take_damage(damage)
+	hurt.emit(damage, impact.origin)
+
+	if damage >= HIT_FLINCH_DAMAGE and not vitals.is_dead():
+		_flinch()
+
+
+## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
+## golpe vem é o contrário do rumo dele, não a origem: a mordida de um bicho colado passa do peito
+## e a origem cai atrás das costas.
+func _through_shield(damage: float, toward_attacker: Vector3) -> float:
+	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
+	var facing: Vector3 = model.global_basis.z
+	var is_facing: bool = (
+		flat_toward.dot(Vector3(facing.x, 0.0, facing.z).normalized()) >= SHIELD_COSINE
+	)
+	var held: float = damage * SHIELD_CUT
+
+	if not fighter.is_blocking() or not is_facing:
+		return damage
+
+	if not vitals.spend(Vitals.Pool.STAMINA, held * SHIELD_STAMINA_SHARE):
+		return damage
+
+	blocked.emit(held)
+
+	return damage - held
+
+
+func _fall() -> void:
+	_is_out = true
+	player.is_input_enabled = false
+	fighter.cancel()
+	model.play_animation(DEATH_ANIMATION)
+	await get_tree().create_timer(RESPAWN_SECONDS).timeout
+	player.global_transform = _spawn
+	player.velocity = Vector3.ZERO
+	vitals.refill()
+	player.is_input_enabled = true
+	player.replay_stance()
+	_is_out = false
+
+
+## O tronco leva o tranco e volta sozinho no fim do clipe.
+func _flinch() -> void:
+	var length: float = model.get_node("AnimationPlayer").get_animation(HIT_ANIMATION).length
+
+	model.play_upper_body(HIT_ANIMATION, 1.0, HIT_BLEND_SECONDS)
+	await get_tree().create_timer(length).timeout
+
+	if not fighter.is_attacking():
+		model.stop_upper_body()
