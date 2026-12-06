@@ -44,7 +44,7 @@ const LEVEE_HEIGHT: float = 0.45
 const LEVEE_SLOPE: float = 0.12
 const BUCKET_SIZE: float = 64.0
 const NO_WATER: float = -INF
-const STRIP_FLOATS: int = 12
+const STRIP_FLOATS: int = 13
 ## Folga além da margem do rio ou lago para que a clareira não rebaixe o barranco abaixo da água.
 const CLEARING_BANK_MARGIN: float = 16.0
 
@@ -69,6 +69,8 @@ var _water_to: PackedFloat32Array = PackedFloat32Array()
 ## trechos seguidos emendam sem fresta na curva.
 var _side_from: PackedVector2Array = PackedVector2Array()
 var _side_to: PackedVector2Array = PackedVector2Array()
+## 1 no primeiro trecho de cada rio (a nascente), 0 nos outros.
+var _is_source: PackedByteArray = PackedByteArray()
 var _buckets: Dictionary[Vector2i, PackedInt32Array] = {}
 var _no_segments: PackedInt32Array = PackedInt32Array()
 
@@ -169,7 +171,7 @@ func flow_at(point: Vector2) -> Vector2:
 
 ## Trechos cujo meio cai no retângulo (cada trecho pertence a um pedaço só), STRIP_FLOATS números
 ## por trecho: de.x, de.y, até.x, até.y, meia largura de/até, água de/até, lado da margem de (x, y)
-## e até (x, y). Lago: de == até.
+## e até (x, y) e 1 se o trecho sai da nascente. Lago: de == até.
 func water_strips_in(area: Rect2) -> PackedFloat32Array:
 	var strips: PackedFloat32Array = PackedFloat32Array()
 	var seen: Dictionary[int, bool] = {}
@@ -198,25 +200,11 @@ func _collect_strips(
 			continue
 
 		seen[segment] = true
-		(
-			strips
-			. append_array(
-				[
-					_from[segment].x,
-					_from[segment].y,
-					_to[segment].x,
-					_to[segment].y,
-					_half_from[segment],
-					_half_to[segment],
-					_water_from[segment],
-					_water_to[segment],
-					_side_from[segment].x,
-					_side_from[segment].y,
-					_side_to[segment].x,
-					_side_to[segment].y,
-				]
-			)
-		)
+		strips.append_array([_from[segment].x, _from[segment].y, _to[segment].x, _to[segment].y])
+		strips.append_array([_half_from[segment], _half_to[segment]])
+		strips.append_array([_water_from[segment], _water_to[segment]])
+		strips.append_array([_side_from[segment].x, _side_from[segment].y])
+		strips.append_array([_side_to[segment].x, _side_to[segment].y, _is_source[segment]])
 
 
 func _flow_of(segment: int, half_width: float) -> Vector2:
@@ -404,6 +392,7 @@ func _side_at(river: PackedVector3Array, step: int) -> Vector2:
 func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 	var last: int = river.size() - 1
 	var mouth: Vector2 = Vector2(river[last].x, river[last].z)
+	var source_segment: int = _from.size()
 	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
 	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
 	var lake_ground: float = _smooth_height.call(lake_center.x, lake_center.y)
@@ -428,6 +417,7 @@ func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 		Vector2(levels[last].x, lake_water),
 		[mouth_side, mouth_side]
 	)
+	_is_source[source_segment] = 1
 	_add_segment(
 		[lake_bed, lake_bed],
 		Vector2.ONE * lake_radius,
@@ -485,6 +475,7 @@ func _add_segment(
 	_water_to.append(waters.y)
 	_side_from.append(sides[0])
 	_side_to.append(sides[1])
+	_is_source.append(0)
 
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
