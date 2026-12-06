@@ -24,8 +24,8 @@ var _is_ground_open: bool = false
 var _next_charge: float = MIN_CHARGE
 var _burners: Array[WildsBreakables] = []
 var _grasses: Array[WildsGrass] = []
-## As manchas acesas embaixo da bola: só esfriam quando ela sai das mãos (release).
-var _patches: Array[ScorchTrail] = []
+## A mancha redonda acesa embaixo da bola: cresce no lugar e só esfria quando ela sai das mãos.
+var _patch: ScorchTrail
 
 
 func _init(ball: Node3D, caster: Node3D = null) -> void:
@@ -51,11 +51,10 @@ static func ground_radius_for(charge_ratio: float) -> float:
 
 ## A bola saiu das mãos (arremesso ou desistência): o chão embaixo começa a esfriar.
 func release() -> void:
-	for patch in _patches:
-		if is_instance_valid(patch):
-			patch.burn()
+	if is_instance_valid(_patch):
+		_patch.burn()
 
-	_patches.clear()
+	_patch = null
 
 
 ## A carga subiu para charge_ratio (0 a 1).
@@ -82,7 +81,11 @@ func _burn_under(charge_ratio: float) -> void:
 		return
 
 	point = hit.position
-	_patches.append(ScorchTrail.place_round(_ball.get_tree().root, point, hit.normal, radius))
+
+	if is_instance_valid(_patch):
+		_patch.grow_round(point, hit.normal, radius)
+	else:
+		_patch = ScorchTrail.place_round(_ball.get_tree().root, point, hit.normal, radius)
 
 	for grass in _grasses:
 		grass.burn_along(point - across, point + across, radius)

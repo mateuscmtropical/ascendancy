@@ -91,29 +91,54 @@ static func burns(collider: Object) -> bool:
 
 
 ## A bola sai em direction e voa até reach metros, inchando até max_radius: abre já o chão de
-## cratera onde ela vai passar perto o bastante do chão para cavar o sulco.
+## cratera onde ela vai passar perto o bastante do chão para cavar o sulco, parando no primeiro
+## obstáculo real e sem seguir debaixo do terreno.
 func open_ground(direction: Vector3, max_radius: float, reach: float) -> void:
 	var start: Vector3 = _ball.global_position
+	var dir: Vector3 = direction.normalized()
 	var heat_reach: float = reach_for(max_radius)
+	var limit: float
 	var low: Vector2 = Vector2(INF, -INF)
+	var prev_along: float = 0.0
+	var prev_clearance: float = -1.0
 
 	if _marks == null:
 		return
 
-	for probe in ceili(reach / PROBE_STEP) + 1:
-		var along: float = minf(probe * PROBE_STEP, reach)
-		var spot: Vector3 = start + direction * along
-		var ground: float = _marks.scars.height_at(spot)
+	limit = _flight_limit(start, dir, reach)
 
-		if not is_nan(ground) and spot.y - ground <= heat_reach:
+	for probe in ceili(limit / PROBE_STEP) + 1:
+		var along: float = minf(probe * PROBE_STEP, limit)
+		var spot: Vector3 = start + dir * along
+		var ground: float = _marks.scars.height_at(spot)
+		var clearance: float
+
+		if is_nan(ground):
+			prev_clearance = -1.0
+			continue
+
+		clearance = spot.y - ground
+
+		if clearance < 0.0:
+			if prev_clearance >= 0.0:
+				var cross: float = lerpf(
+					prev_along, along, prev_clearance / (prev_clearance - clearance)
+				)
+
+				low = Vector2(minf(low.x, cross), maxf(low.y, cross))
+
+			break
+
+		if clearance <= heat_reach:
 			low = Vector2(minf(low.x, along), maxf(low.y, along))
+
+		prev_along = along
+		prev_clearance = clearance
 
 	if low.x > low.y:
 		return
 
-	_marks.open_groove(
-		start + direction * low.x, start + direction * low.y, max_radius * WIDTH_SHARE
-	)
+	_marks.open_groove(start + dir * low.x, start + dir * low.y, max_radius * WIDTH_SHARE * 0.5)
 
 
 ## A bola estourou ou sumiu: o resto do sulco sobe para a GPU.
@@ -191,6 +216,21 @@ func _dig_groove(point: Vector3, half_width: float) -> void:
 
 	if _unsettled >= SETTLE_EVERY:
 		finish()
+
+
+## Distância até o primeiro obstáculo na linha do voo (mesma máscara de impacto da bola).
+func _flight_limit(start: Vector3, direction: Vector3, reach: float) -> float:
+	var world: World3D = _ball.get_world_3d()
+	var query: PhysicsRayQueryParameters3D
+	var hit: Dictionary
+
+	if world == null:
+		return reach
+
+	query = PhysicsRayQueryParameters3D.create(start, start + direction * reach, Fireball.HIT_MASK)
+	hit = world.direct_space_state.intersect_ray(query)
+
+	return reach if hit.is_empty() else start.distance_to(hit.position)
 
 
 func _near_caster(point: Vector3) -> bool:
