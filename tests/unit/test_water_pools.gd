@@ -35,6 +35,20 @@ func test_the_basin_has_water_level_inside_and_none_outside() -> void:
 	assert_eq(_water.level_at(outside), WildsRivers.NO_WATER)
 
 
+func test_under_a_raised_bowl_the_basin_below_holds_the_water() -> void:
+	var bowl: WaterPool = WaterPool.new()
+	var under_the_bowl: Vector3 = POOL_SPOT + Vector3(1.0, -0.3, 0.0)
+
+	bowl.radius = 1.5
+	add_child_autofree(bowl)
+	bowl.global_position = POOL_SPOT + Vector3(0.0, 2.84, 0.0)
+
+	assert_eq(_water.level_at(under_the_bowl), POOL_SPOT.y, "a tigela de cima não afoga a bacia")
+	assert_eq(
+		_water.level_at(bowl.global_position + Vector3(0.5, -0.2, 0.0)), bowl.global_position.y
+	)
+
+
 func test_a_splash_rings_on_the_basin_surface_too() -> void:
 	_water.splash_at(POOL_SPOT, 1.0)
 

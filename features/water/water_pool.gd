@@ -8,6 +8,9 @@ extends Node3D
 static var placed: Array[WaterPool] = []
 
 @export var radius: float = 1.0
+## Profundidade da bacia: um ponto mais fundo que isso abaixo da superfície está fora dela (no
+## chafariz, embaixo da tigela de cima fica a bacia de baixo, não 3 m de água).
+@export var depth: float = 1.0
 @export var surface_material: ShaderMaterial
 
 
@@ -24,8 +27,12 @@ func level_at(point: Vector3) -> float:
 	var center: Vector3 = global_position
 	var reach: float = radius * global_basis.get_scale().x
 	var gap: float = Vector2(point.x - center.x, point.z - center.z).length()
+	var is_below_bottom: bool = point.y < center.y - depth * global_basis.get_scale().y
 
-	return center.y if gap < reach else WildsRivers.NO_WATER
+	if gap >= reach or is_below_bottom:
+		return WildsRivers.NO_WATER
+
+	return center.y
 
 
 ## O nível mais alto das águas paradas sobre o ponto (WildsRivers.NO_WATER sem nenhuma).
