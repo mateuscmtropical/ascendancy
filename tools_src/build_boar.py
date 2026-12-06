@@ -1,7 +1,7 @@
 """Boar of floor 1: `art/creatures/boar/boar.glb` from the raw Tripo model. See `creature_pipeline.py`.
 
 Clips are played in place (the game moves the body). Speeds that keep the hooves from sliding:
-Walk 0.9 m/s, Run 3.4 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down), the gore lands at 0.57 s.
+Walk 0.9 m/s, Run 2.5 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down), the gore lands at 0.57 s.
 """
 
 import sys
@@ -14,7 +14,7 @@ from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
 
 WALK_SECONDS = 0.8
 RUN_SECONDS = 0.46
-LYING_DROP = 0.33
+LYING_DROP = 0.45  # more than enough: the pipeline rests the fallen body on the ground
 WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
 RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.12, "front.L": 0.5, "front.R": 0.62}
 
@@ -52,11 +52,11 @@ def walk(time: float) -> dict:
 
 def run(time: float) -> dict:
     cycle = time / RUN_SECONDS
-    pose = {f"ik.{leg}": step(cycle + phase, 0.34, 0.54, 0.16, 35.0) for leg, phase in RUN_PHASES.items()}
+    pose = {f"ik.{leg}": step(cycle + phase, 0.36, 0.42, 0.11, 30.0) for leg, phase in RUN_PHASES.items()}
     rock = wave(time, RUN_SECONDS, 0.15)
 
     pose.update({
-        "hips": {"loc": (0.0, 0.0, -0.03 + 0.035 * wave(time, RUN_SECONDS, 0.4)), "rot": (5.0 * rock, 0.0, 0.0)},
+        "hips": {"loc": (0.0, 0.0, -0.02 + 0.025 * wave(time, RUN_SECONDS, 0.4)), "rot": (4.0 * rock, 0.0, 0.0)},
         "spine": {"rot": (-3.0 * rock, 0.0, 0.0)},
         "chest": {"rot": (-6.0 * rock, 0.0, 0.0)},
         "neck": {"rot": (-8.0 + 4.0 * rock, 0.0, 0.0)},
@@ -149,8 +149,8 @@ CONFIG = {
         ("tail", "hips", (0.02, 0.56, 0.50), (0.02, 0.62, 0.24)),
     ],
     "legs": {
-        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.17, -0.30, 0.48), "ankle_height": 0.11, "bend": 0.04},
-        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.16, 0.36, 0.48), "ankle_height": 0.12, "bend": -0.05},
+        "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.17, -0.30, 0.48), "ankle_height": 0.11, "bend": 0.04, "skin_below": 0.32},
+        "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.16, 0.36, 0.48), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.34},
     },
     "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.2, attack), "Hit": (0.45, hit), "Death": (1.6, death)},
 }

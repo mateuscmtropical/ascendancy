@@ -37,6 +37,7 @@ FPS = 30
 TEXTURE_SIZE = 1024
 BAKE_SIZE = 2048
 LOOPING = ("Idle", "Walk", "Run")
+FENCE_BAND = 0.08
 VIEW_AXES = {
     # name: (direction the camera looks from, horizontal axis on screen, vertical axis on screen)
     "front": (Vector((0, -1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))),
@@ -616,11 +617,37 @@ def build_rig(config: dict, game):
     return rig
 
 
-def skin(rig, game) -> dict:
+def fence_legs(game, config: dict) -> None:
+    """A leg bone starts deep inside a shaggy body and heat weights let it drag the belly: above the leg's
+    `skin_below` height its weights fade out (over `FENCE_BAND`) and go to the bone the leg hangs from."""
+    groups = game.vertex_groups
+
+    for leg in config["legs"].values():
+        if "skin_below" not in leg:
+            continue
+
+        parent = groups[leg["parent"]]
+        chain = {groups[f"{bone}{side}"].index for bone in leg["bones"] for side in (".L", ".R")}
+
+        for vertex in game.data.vertices:
+            keep = min(1.0, max(0.0, (leg["skin_below"] + FENCE_BAND - vertex.co.z) / FENCE_BAND))
+            taken = 0.0
+
+            for membership in vertex.groups:
+                if membership.group in chain:
+                    taken += membership.weight * (1.0 - keep)
+                    membership.weight *= keep
+
+            if taken > 0.0:
+                parent.add([vertex.index], taken, "ADD")
+
+
+def skin(rig, game, config: dict) -> dict:
     """Heat weights through the vendored binder (voxel proxy when heat fails), 4 bones per vertex at most."""
     import bind_mesh
 
     report = bind_mesh.run(armature=rig.name, meshes=[game.name], method="auto", limit=4)
+    fence_legs(game, config)
     activate(game)
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=2)
@@ -697,7 +724,23 @@ def apply_pose(rig, pose: dict) -> None:
         pose_bone.scale = channels.get("scale", (1, 1, 1))
 
 
-def sample_clips(rig, config: dict) -> dict:
+def rest_on_ground(rig, game, pose: dict) -> None:
+    """Lifts the body so nothing is under the ground (a falling body is held up by whatever touches first)."""
+    hips = dict(pose.get("hips", {}))
+
+    for _ in range(3):  # the legs answer to the lifted body, so settle in a few rounds
+        sink = float(posed_positions(game)[:, 2].min())
+
+        if sink >= -0.002:
+            return
+
+        place = hips.get("loc", (0.0, 0.0, 0.0))
+        hips["loc"] = (place[0], place[1], place[2] - sink)
+        apply_pose(rig, {**pose, "hips": hips})
+        bpy.context.view_layer.update()
+
+
+def sample_clips(rig, game, config: dict) -> dict:
     """Plays every clip on the control rig and records where each exported bone ends up, frame by frame."""
     kept = [bone.name for bone in rig.data.bones if not bone.name.startswith("ik.")]
     samples = {}
@@ -708,8 +751,13 @@ def sample_clips(rig, config: dict) -> dict:
 
         for frame in range(last + 1):
             time = (frame % last if name in LOOPING else frame) / FPS
-            apply_pose(rig, pose_at(time))
+            pose = pose_at(time)
+            apply_pose(rig, pose)
             bpy.context.view_layer.update()
+
+            if name in config.get("grounded", ("Death",)):
+                rest_on_ground(rig, game, pose)
+
             frames.append({bone: rig.pose.bones[bone].matrix.copy() for bone in kept})
 
         samples[name] = frames
@@ -842,15 +890,15 @@ def review_clips(config: dict, rig, game, samples: dict) -> None:
 
     show_only([game])
     show_colour(game)
-    bpy.context.scene.display.shading.light = "STUDIO"
+    bpy.context.scene.display.shading.light = "FLAT"
 
-    for view in ("left", "quarter", "front"):
+    for view in ("left",):
         tiles = []
 
         for name, frames in samples.items():
             for moment in np.linspace(0, len(frames) - 1, 8):
                 play(rig, name, round(float(moment)))
-                tiles.append(render_tile(camera, view, centre, span, 360, 0.5 if view != "quarter" else 0.0, []))
+                tiles.append(render_tile(camera, view, centre, span, 256, 0.5 if view != "quarter" else 0.0, []))
 
         join_sheet(tiles, REVIEW / f"{config['species']}_clips_{view}.jpg", 8)
 
@@ -887,7 +935,8 @@ def export(config: dict, rig, game) -> Path:
 
 
 def write_import(config: dict, path: Path) -> None:
-    """Godot import settings next to the GLB: looping clips flagged, textures kept inside and GPU-compressed."""
+    """Godot import settings next to the GLB: textures kept inside and GPU-compressed; the import script
+    (`features/mobs/creature_import.gd`) flags the looping clips."""
     resource = f"res://art/creatures/{config['species']}/{path.name}"
     imported = f"res://.godot/imported/{path.name}-{hashlib.md5(resource.encode()).hexdigest()}.scn"
     number = int.from_bytes(hashlib.sha256(resource.encode()).digest()[:8], "big") >> 1
@@ -898,7 +947,6 @@ def write_import(config: dict, path: Path) -> None:
         number, digit = divmod(number, len(letters))
         uid = letters[digit] + uid
 
-    loops = ",\n".join(f'"{name}": {{\n"settings/loop_mode": 1\n}}' for name in config["clips"] if name in LOOPING)
     lines = [
         "[remap]", "", 'importer="scene"', "importer_version=1", 'type="PackedScene"', f'uid="uid://{uid}"', f'path="{imported}"', "",
         "[deps]", "", f'source_file="{resource}"', f'dest_files=["{imported}"]', "", "[params]", "",
@@ -907,8 +955,8 @@ def write_import(config: dict, path: Path) -> None:
         "nodes/use_name_suffixes=true", "nodes/use_node_type_suffixes=true", "meshes/ensure_tangents=true", "meshes/generate_lods=true",
         "meshes/create_shadow_meshes=true", "meshes/light_baking=0", "meshes/lightmap_texel_size=0.2", "meshes/force_disable_compression=false",
         "skins/use_named_skins=true", "animation/import=true", f"animation/fps={FPS}", "animation/trimming=false",
-        "animation/remove_immutable_tracks=true", "animation/import_rest_as_RESET=false", 'import_script/path=""', "materials/extract=0",
-        "materials/extract_format=0", 'materials/extract_path=""', "_subresources={\n\"animations\": {\n" + loops + "\n}\n}",
+        "animation/remove_immutable_tracks=true", "animation/import_rest_as_RESET=false", 'import_script/path="res://features/mobs/creature_import.gd"', "materials/extract=0",
+        "materials/extract_format=0", 'materials/extract_path=""', "_subresources={}",
         "gltf/naming_version=2", "gltf/embedded_image_handling=2", "gltf/texture_map_mode=1", "",
     ]
 
@@ -933,6 +981,7 @@ def build(config: dict) -> None:
         return
 
     stage_a(config)
+    bpy.context.scene.render.fps = FPS
     game = bpy.data.objects[config["species"].capitalize()]
 
     if "bones" not in config:
@@ -941,13 +990,13 @@ def build(config: dict) -> None:
         return
 
     rig = build_rig(config, game)
-    say("SKIN", skin(rig, game))
+    say("SKIN", skin(rig, game, config))
     review_static(config, bone_segments(rig))
 
     if "clips" not in config:
         return
 
-    samples = sample_clips(rig, config)
+    samples = sample_clips(rig, game, config)
     drop_controls(rig)
     write_actions(rig, samples)
     check_clips(rig, game, samples)
