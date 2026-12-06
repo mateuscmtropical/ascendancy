@@ -32,14 +32,14 @@ listed one by one), `review_extras`.
 All four are built end to end and pass the model tests. None is wired into the game: `combate/andar1` loads
 `art/creatures/<species>/<species>.glb` by itself once these branches and that one meet.
 
-- **boar** (`bichos/javali`): 7,800 triangles, 21 bones, Idle 3.0, Walk 0.8, Run 0.47, Attack 1.2, Hit 0.47,
+- **boar** (`bichos/javali`): 7,800 triangles, 21 bones, Idle 3.0, Walk 0.7, Run 0.33, Attack 1.2, Hit 0.47,
   Death 1.6 s. Death used to end 0.695 m tall, which is the body's own width lying on its side; the barrel now
   sags 14% and the legs kick once and go limp: ends 0.60 m.
-- **wolf** (`bichos/lobo`): 7,792 triangles, 20 bones (two in the tail), Idle 3.0, Walk 0.4, Run 0.37, Attack
+- **wolf** (`bichos/lobo`): 7,792 triangles, 20 bones (two in the tail), Idle 3.0, Walk 0.4, Run 0.33, Attack
   1.1 (lunge bite), Hit 0.47, Death 1.5 s. The loose tail is pushed into the rump (`move_islands`); the small
   loose fur tufts are dropped. The raw pose stands mid-step with the paws staggered, so the rest pose is not
   symmetric. The thin mane spikes do not survive the remesh (`height` 0.9 gives 0.85 m).
-- **slime** (`bichos/slime`): 7,800 triangles, 15 bones, Idle 2.4, Walk 0.87, Run 0.4 (the hop), Attack 1.3
+- **slime** (`bichos/slime`): 7,800 triangles, 15 bones, Idle 2.4, Walk 0.47, Run 0.4 (the hop), Attack 1.3
   (hop and slam), Hit 0.5, Death 1.4 s (melts to a puddle 0.11 m tall).
 - **goblin** (`bichos/goblin`): 7,800 triangles, 17 bones, Idle 3.0, Walk 0.6, Run 0.4, Attack 1.2 (slash from
   behind the shield), Shoot 1.1 (overhand throw), Hit 0.47, Death 1.4 s (on its back). Shield and blade are one
@@ -52,9 +52,17 @@ under the leg (the raw poses rest with the feet staggered, so an uncentred long 
 and the foot lifts). The test fails on the older models (boar Run measured 2.4 m/s against 6.5).
 - boar: Walk 0.7 s at 1.0 m/s; Run 0.333 s (3 strides a second, each hoof down a fifth of the cycle, body low
   and thrown up between the hoof pairs) at 6.5 m/s. DONE on `bichos/javali`.
-- wolf, goblin, slime: see the same section on their branches (pending where it says so).
+- wolf: Walk already 1.4 m/s; Run 0.333 s at 7.5 m/s (hind pair down 0..0.3 of the cycle, fore pair 0.5..0.8; a
+  leg with phase p is down while the cycle is in [-p, duty - p]). DONE on `bichos/lobo`. The squat raw wolf has
+  very short hind legs (0.26 m): in the Run sheet the reaching legs look long and flat, as they did before;
+  worth a look in motion.
+- goblin: Walk already 1.3 m/s; Run 0.4 s at 5.0 m/s (duty 0.25, stride 0.5 m). DONE on `bichos/goblin`.
+- slime: Walk 0.467 s at 1.5 m/s (duty 0.45, stride 0.32 m, a quick waddle); Run is the hop, no foot on the
+  ground to check. DONE on `bichos/slime`.
 
 ## Next
+0. Not done in the second run: reference study against footage (item 2) and items 4 to 6; no clip other than
+   Walk and Run changed.
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
 2. Reference study against real footage. The cloud box could not open video sites or most game wikis, so the
