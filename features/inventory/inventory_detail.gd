@@ -1,0 +1,98 @@
+class_name InventoryDetail
+extends Control
+## O painel do item escolhido, à direita: faixa do nome na cor da raridade, área em degradê com o
+## tipo, o ícone grande e as estrelas, corpo creme com o texto e, se o herói usa, "Equipado".
+
+const PANEL_RECT: Rect2 = Rect2(1246.0, 150.0, 616.0, 780.0)
+const HEADER_HEIGHT: float = 72.0
+const ART_HEIGHT: float = 300.0
+const BAND_HEIGHT: float = 70.0
+const HERO_NAME: String = "Herói"
+
+var _header: Panel = Panel.new()
+var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
+var _shade: TextureRect = TextureRect.new()
+var _type: Label = InventoryStyle.label("", 26, Color(1, 1, 1, 0.9))
+var _picture: TextureRect = TextureRect.new()
+var _stars: StarRow = StarRow.new()
+var _text: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT)
+var _amount: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT, 800)
+var _band: Panel = Panel.new()
+var _band_text: Label = InventoryStyle.label("", 28, InventoryStyle.CREAM_TEXT, 800)
+
+
+func _ready() -> void:
+	var body: Panel = Panel.new()
+	var art: Control = Control.new()
+
+	position = PANEL_RECT.position
+	size = PANEL_RECT.size
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_theme_stylebox_override(&"panel", InventoryStyle.box(InventoryStyle.CREAM, 6))
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(body)
+
+	art.position = Vector2(0.0, HEADER_HEIGHT)
+	art.size = Vector2(size.x, ART_HEIGHT)
+	art.clip_contents = true
+	add_child(art)
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.add_child(_shade)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_picture.position = Vector2(size.x - 330.0, -10.0)
+	_picture.size = Vector2(320.0, 320.0)
+	art.add_child(_picture)
+	_type.position = Vector2(30.0, 22.0)
+	art.add_child(_type)
+	_stars.is_centered = false
+	_stars.position = Vector2(30.0, ART_HEIGHT - 56.0)
+	_stars.size = Vector2(200.0, 34.0)
+	art.add_child(_stars)
+
+	_header.position = Vector2.ZERO
+	_header.size = Vector2(size.x, HEADER_HEIGHT)
+	add_child(_header)
+	_name.position = Vector2(30.0, 10.0)
+	_header.add_child(_name)
+
+	_amount.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 28.0)
+	add_child(_amount)
+	_text.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 76.0)
+	_text.size = Vector2(size.x - 60.0, 260.0)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_text)
+
+	_band.add_theme_stylebox_override(&"panel", InventoryStyle.box(InventoryStyle.EQUIPPED_BAND, 0))
+	_band.position = Vector2(0.0, size.y - BAND_HEIGHT)
+	_band.size = Vector2(size.x, BAND_HEIGHT)
+	add_child(_band)
+	_band_text.position = Vector2(30.0, 16.0)
+	_band.add_child(_band_text)
+
+
+func show_item(item: StringName, count: int, icon_texture: Texture2D) -> void:
+	var info: Dictionary = ItemCatalog.ITEMS.get(item, {})
+
+	visible = not info.is_empty()
+
+	if not visible:
+		return
+
+	_header.add_theme_stylebox_override(
+		&"panel", InventoryStyle.box(InventoryStyle.HEADER_BY_RARITY[info["rarity"]], 0)
+	)
+	_name.text = info["name"]
+	_shade.texture = InventoryStyle.gradient(info["rarity"])
+	_type.text = info["type"]
+	_picture.texture = icon_texture
+	_stars.rarity = info["rarity"]
+	_amount.text = "Quantidade: %d" % count
+	_text.text = info["text"]
+	_band.visible = ItemCatalog.EQUIPPED.has(item)
+	_band_text.text = "Equipado: %s" % HERO_NAME
+
+
+func shown_name() -> String:
+	return _name.text if visible else ""
