@@ -1,7 +1,8 @@
 """Boar of floor 1: `art/creatures/boar/boar.glb` from the raw Tripo model. See `creature_pipeline.py`.
 
-Clips are played in place (the game moves the body). Speeds that keep the hooves from sliding:
-Walk 0.9 m/s, Run 2.5 m/s. Attack: 0.45 s of wind-up (sinks back, tusks down and held, as the Fang Boar of Dark Souls does), the gore
+Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
+(`Creature.SPEED_BY_SPECIES`: 1.0 and 6.5 m/s), so the hooves do not slide: the legs are short, so the charge is
+a fast, low scurry (3 strides a second) with each hoof down for a fifth of the cycle. Attack: 0.45 s of wind-up (sinks back, tusks down and held, as the Fang Boar of Dark Souls does), the gore
 lands at 0.57 s with the rump lifting and the head ripping up and to its left, then 0.6 s to settle.
 """
 
@@ -11,14 +12,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
-from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
+from creature_pipeline import pulse, ramp, step, stride_for, wave  # noqa: E402
 
-WALK_SECONDS = 0.8
-RUN_SECONDS = 0.46
+WALK_SPEED = 1.0
+RUN_SPEED = 6.5
+WALK_SECONDS = 0.7
+RUN_SECONDS = 1.0 / 3.0  # ten frames: each hoof is down for two of them
+WALK_DUTY = 0.6
+RUN_DUTY = 0.2
+RUN_CROUCH = -0.085  # the body sinks on each pair of hooves so the short legs reach the whole step
+RUN_BOUND = 0.03  # and is thrown up between the pairs, when no hoof is down
 LYING_DROP = 0.45  # more than enough: the pipeline rests the fallen body on the ground
 LYING_SAG = 0.14  # the dead weight settles: the barrel flattens against the ground and spreads a little
 WALK_PHASES = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
-RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.12, "front.L": 0.5, "front.R": 0.62}
+RUN_PHASES = {"hind.L": 0.0, "hind.R": 0.1, "front.L": 0.5, "front.R": 0.6}
 
 
 def sag_scale(sag: float) -> tuple:
@@ -43,7 +50,7 @@ def idle(time: float) -> dict:
 
 def walk(time: float) -> dict:
     cycle = time / WALK_SECONDS
-    pose = {f"ik.{leg}": step(cycle + phase, 0.6, 0.42, 0.09) for leg, phase in WALK_PHASES.items()}
+    pose = {f"ik.{leg}": step(cycle + phase, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.09) for leg, phase in WALK_PHASES.items()}
 
     pose.update({
         "hips": {"loc": (0.008 * wave(time, WALK_SECONDS), 0.0, -0.012 + 0.01 * wave(time, WALK_SECONDS / 2)), "rot": (0.0, 2.5 * wave(time, WALK_SECONDS), 2.0 * wave(time, WALK_SECONDS, 0.25))},
@@ -58,11 +65,11 @@ def walk(time: float) -> dict:
 
 def run(time: float) -> dict:
     cycle = time / RUN_SECONDS
-    pose = {f"ik.{leg}": step(cycle + phase, 0.36, 0.42, 0.11, 30.0) for leg, phase in RUN_PHASES.items()}
+    pose = {f"ik.{leg}": step(cycle + phase, RUN_DUTY, stride_for(RUN_SPEED, RUN_DUTY, RUN_SECONDS), 0.11, 30.0, pipeline.UNDER_TOP[leg]) for leg, phase in RUN_PHASES.items()}
     rock = wave(time, RUN_SECONDS, 0.15)
 
     pose.update({
-        "hips": {"loc": (0.0, 0.0, -0.02 + 0.025 * wave(time, RUN_SECONDS, 0.4)), "rot": (4.0 * rock, 0.0, 0.0)},
+        "hips": {"loc": (0.0, 0.0, RUN_CROUCH + RUN_BOUND * (1.0 + wave(time, RUN_SECONDS / 2, 0.45))), "rot": (3.0 * rock, 0.0, 0.0)},
         "spine": {"rot": (-3.0 * rock, 0.0, 0.0)},
         "chest": {"rot": (-6.0 * rock, 0.0, 0.0)},
         "neck": {"rot": (-8.0 + 4.0 * rock, 0.0, 0.0)},
@@ -146,6 +153,7 @@ CONFIG = {
     "height_mark_z": 0.836,
     "height": 0.95,
     "review_span": 1.6,
+    "speeds": {"Walk": WALK_SPEED, "Run": RUN_SPEED},
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
         ("hips", "root", (0.02, 0.40, 0.56), (0.02, 0.14, 0.60)),

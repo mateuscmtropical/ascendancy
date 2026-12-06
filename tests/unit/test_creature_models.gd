@@ -19,6 +19,22 @@ const LYING_SHARE: float = 0.65
 ## O aviso do golpe (Creature.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
 const LONGEST_WINDUP: float = 0.55
 const LEAST_LUNGE: float = 0.05
+## Passeio e caça de cada espécie (Creature.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
+## velocidades e os clipes Walk e Run são no lugar, então o pé no chão tem de ir para trás na mesma
+## velocidade ou patina. 0 = passo sem pé no chão (o pulo da gosma).
+const GAIT_SPEEDS_BY_SPECIES: Dictionary[String, Vector2] = {
+	"boar": Vector2(1.0, 6.5),
+	"wolf": Vector2(1.4, 7.5),
+	"slime": Vector2(1.5, 0.0),
+	"goblin": Vector2(1.3, 5.0),
+}
+const FOOT_BONES: Array[String] = [
+	"forefoot.L", "forefoot.R", "hindfoot.L", "hindfoot.R", "foot.L", "foot.R"
+]
+const GAIT_TOLERANCE: float = 0.15
+## Pé a menos disto do ponto mais baixo dele no ciclo está no chão.
+const STANCE_BAND: float = 0.012
+const KEY_SECONDS: float = 1.0 / 30.0
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -97,6 +113,58 @@ func test_the_attack_outlasts_the_warning_and_no_clip_sinks() -> void:
 			assert_gt(
 				floor_height, -2.0 * GROUND_TOLERANCE, "%s %s over the ground" % [species, clip]
 			)
+
+
+func test_the_feet_on_the_ground_keep_up_with_the_speed_of_the_game() -> void:
+	for species: String in GAIT_SPEEDS_BY_SPECIES:
+		if not _open(species):
+			continue
+
+		_check_gait(species, "Walk", GAIT_SPEEDS_BY_SPECIES[species].x)
+		_check_gait(species, "Run", GAIT_SPEEDS_BY_SPECIES[species].y)
+
+
+func _check_gait(species: String, clip: String, speed: float) -> void:
+	var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var feet: Array[String] = FOOT_BONES.filter(
+		func(bone: String) -> bool: return skeleton.find_bone(bone) >= 0
+	)
+
+	if speed <= 0.0:
+		return
+
+	assert_false(feet.is_empty(), "%s has feet" % species)
+
+	for foot: String in feet:
+		assert_almost_eq(
+			_stance_speed(skeleton, skeleton.find_bone(foot), clip),
+			speed,
+			GAIT_TOLERANCE * speed,
+			"%s %s: %s keeps up with the ground" % [species, clip, foot]
+		)
+
+
+## A velocidade (m/s) com que o pé vai para trás enquanto está no chão, medida de chave em chave.
+func _stance_speed(skeleton: Skeleton3D, bone: int, clip: String) -> float:
+	var places: PackedVector3Array = PackedVector3Array()
+	var lowest: float = INF
+	var travelled: float = 0.0
+	var steps: int = 0
+
+	_player.play(clip)
+
+	for key in roundi(_player.get_animation(clip).length / KEY_SECONDS) + 1:
+		_player.seek(key * KEY_SECONDS, true)
+		places.append(skeleton.get_bone_global_pose(bone).origin)
+		lowest = minf(lowest, places[key].y)
+
+	for key in places.size() - 1:
+		var is_down: bool = maxf(places[key].y, places[key + 1].y) < lowest + STANCE_BAND
+
+		travelled += places[key].z - places[key + 1].z if is_down else 0.0
+		steps += int(is_down)
+
+	return travelled / (maxi(steps, 1) * KEY_SECONDS)
 
 
 func _open(species: String) -> bool:
