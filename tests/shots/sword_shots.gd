@@ -4,7 +4,8 @@ extends Node3D
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
 ## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge|inventory]
-## [--dodge-side=graus] [--tab=weapons|materials] [--yaw=graus] (para onde o corpo olha)
+## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
+## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
 ## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
 ## mão por dentro do escudo).
 
@@ -115,6 +116,9 @@ func _open_inventory() -> void:
 	)
 
 	for species in ItemCatalog.LOOT_BY_SPECIES:
+		if _arguments.get("--loot", "1") == "0":
+			break
+
 		inventory.add_item(ItemCatalog.LOOT_BY_SPECIES[species], 3 + species * 4)
 
 	screen.set_open(true)
