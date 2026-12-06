@@ -21,7 +21,6 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.GOBLIN: Color(0.55, 0.62, 0.2),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
-const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.Species.WOLF]
 const IDLE_CLIP: StringName = &"Idle"
 const WALK_CLIP: StringName = &"Walk"
 const RUN_CLIP: StringName = &"Run"
@@ -198,7 +197,7 @@ func _build_model(scene: PackedScene) -> float:
 
 func _build_capsule(species: Creature.Species, is_archer: bool) -> float:
 	var size: Vector2 = Creature.BODY_BY_SPECIES[species]
-	var is_lying: bool = species in LYING_SPECIES
+	var is_lying: bool = species in Creature.LYING_SPECIES
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	var nose: MeshInstance3D = MeshInstance3D.new()
 	var nose_mesh: BoxMesh = BoxMesh.new()

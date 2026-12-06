@@ -5,6 +5,7 @@ extends GutTest
 ## corta o ataque.
 
 const FLAT_GROUND: float = 0.0
+const STEPS_PER_SECOND: int = 60
 
 var _prey: Node3D
 var _xp_earned: Array[float] = []
@@ -101,6 +102,85 @@ func test_a_creature_killed_by_the_player_gives_xp() -> void:
 	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
 
 
+func test_a_slash_at_chest_height_lands_on_a_standing_goblin() -> void:
+	var goblin: Creature = _spawn(Creature.Species.GOBLIN, Vector3(30.0, 0.0, 0.0))
+	var fighter: UnarmedFighter = UnarmedFighter.new()
+	var player_spot: Vector3 = goblin.global_position + Vector3(0.0, 0.0, 1.5)
+	var slash: Impact
+
+	fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	slash = fighter.impact_of(fighter.current_move(), player_spot, Vector3.FORWARD)
+	fighter.free()
+	goblin.take_world_impact(slash, _prey)
+
+	assert_lt(
+		goblin.vitals.value(Vitals.Pool.HEALTH),
+		Creature.HEALTH_BY_SPECIES[Creature.Species.GOBLIN] - 15.0,
+		"o corpo em pé vai do pé à cabeça, não é uma bola no chão"
+	)
+
+
+func test_a_spell_kill_counts_for_the_player_who_cast_it() -> void:
+	var player: PlayerController = PlayerController.new()
+	var spell: Node3D = Node3D.new()
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(40.0, 0.0, 0.0))
+
+	player.add_child(spell)
+	add_to_group(PlayerCombat.XP_GROUP)
+	slime.take_world_impact(_blow_at(slime, 999.0), spell)
+	remove_from_group(PlayerCombat.XP_GROUP)
+	player.free()
+
+	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
+
+
+func test_a_fleeing_boar_limps_slower_than_a_trot_and_comes_back_still_hurt() -> void:
+	var boar: Creature = _spawn(Creature.Species.BOAR, Vector3(2.0, 0.0, 0.0))
+	var start: Vector3
+	var health: float
+
+	boar.take_world_impact(_blow_at(boar, 100.0), _prey)
+	health = boar.vitals.value(Vitals.Pool.HEALTH)
+	start = boar.global_position
+	_step(boar, 1.0)
+
+	assert_eq(boar.mood(), Creature.Mood.FLEE)
+	assert_lt(
+		start.distance_to(boar.global_position),
+		PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN],
+		"o trote do jogador alcança"
+	)
+
+	_step(boar, Creature.FLEE_SECONDS)
+
+	assert_eq(boar.mood(), Creature.Mood.HUNT, "volta a investir")
+	assert_eq(boar.vitals.value(Vitals.Pool.HEALTH), health, "sem ter sarado")
+
+
+func test_after_a_bite_the_wolf_stays_put_for_a_moment() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(1.5, 0.0, 0.0))
+	var spot: Vector3
+
+	wolf.alert()
+	_step_until_recovering(wolf)
+	spot = wolf.global_position
+	_step(wolf, Creature.RECOVER_BY_SPECIES[Creature.Species.WOLF] * 0.8)
+
+	assert_true(wolf.is_recovering(), "a abertura para revidar")
+	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01)
+
+
+func test_a_cornered_archer_fights_back_up_close() -> void:
+	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(1.5, 0.0, 0.0), true)
+	var start: Vector3 = archer.global_position
+
+	archer.alert()
+	_step(archer, 0.2)
+
+	assert_true(archer.is_winding_up(), "briga em vez de recuar para sempre")
+	assert_lt(archer.global_position.distance_to(start), 0.5)
+
+
 func test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later() -> void:
 	var rings: CreatureRings = CreatureRings.new()
 	var clearing: WildsClearing = WildsClearing.hub_default()
@@ -168,6 +248,20 @@ func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool = false) -
 	add_child_autofree(creature)
 
 	return creature
+
+
+## Roda o bicho por seconds de jogo, no passo de física do jogo, sem esperar quadros.
+func _step(creature: Creature, seconds: float) -> void:
+	for tick in ceili(seconds * STEPS_PER_SECOND):
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+func _step_until_recovering(creature: Creature) -> void:
+	for tick in STEPS_PER_SECOND * 5:
+		if creature.is_recovering():
+			return
+
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
 
 
 func _share_group(group: Array[Creature]) -> void:

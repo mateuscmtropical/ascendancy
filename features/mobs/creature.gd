@@ -14,13 +14,13 @@ enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 120.0,
 	Species.SLIME: 60.0,
-	Species.WOLF: 150.0,
-	Species.GOBLIN: 200.0,
+	Species.WOLF: 130.0,
+	Species.GOBLIN: 170.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 25.0,
-	Species.SLIME: 10.0,
-	Species.WOLF: 22.0,
+	Species.SLIME: 12.0,
+	Species.WOLF: 24.0,
 	Species.GOBLIN: 30.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
@@ -53,7 +53,7 @@ const XP_BY_SPECIES: Dictionary[Species, float] = {
 const COOLDOWN_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 2.2,
 	Species.SLIME: 1.6,
-	Species.WOLF: 2.0,
+	Species.WOLF: 2.4,
 	Species.GOBLIN: 1.8,
 }
 ## O aviso: o bicho recua e treme este tempo antes do golpe sair.
@@ -63,6 +63,14 @@ const WINDUP_BY_SPECIES: Dictionary[Species, float] = {
 	Species.WOLF: 0.4,
 	Species.GOBLIN: 0.55,
 }
+## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
+## abertura para revidar de quem segurou no escudo ou saiu rolando.
+const RECOVER_BY_SPECIES: Dictionary[Species, float] = {
+	Species.BOAR: 0.9,
+	Species.SLIME: 0.5,
+	Species.WOLF: 0.8,
+	Species.GOBLIN: 0.6,
+}
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
 const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
 	Species.BOAR: Vector2(0.42, 1.4),
@@ -71,9 +79,14 @@ const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
 	Species.GOBLIN: Vector2(0.3, 1.2),
 }
 
+## Os de quatro patas: a cápsula do corpo deita ao longo da frente.
+const LYING_SPECIES: Array[Species] = [Species.BOAR, Species.WOLF]
 ## O javali foge com esta parte da vida, por este tempo.
 const FLEE_SHARE: float = 0.2
 const FLEE_SECONDS: float = 6.0
+## Ferido, foge mancando: mais devagar que o trote do jogador, que o alcança. Acabada a fuga, volta
+## a investir sem ter sarado (só sara em casa, quando desiste da caça).
+const FLEE_SPEED_SHARE: float = 0.6
 ## Longe assim de casa, desiste e volta (e se cura ao chegar).
 const LEASH_DISTANCE: float = 45.0
 const HOME_REACHED: float = 2.0
@@ -85,9 +98,12 @@ const CIRCLE_RADIUS: float = 6.0
 const CIRCLE_TURNS_PER_SECOND: float = 0.08
 const CIRCLE_SPEED_SHARE: float = 0.55
 ## Arqueiro: atira de até ARROW_RANGE e se afasta se o jogador chega mais perto que ARCHER_KEEP.
-const ARROW_ENERGY: float = 18.0
+const ARROW_ENERGY: float = 15.0
 const ARROW_RANGE: float = 25.0
 const ARCHER_KEEP: float = 12.0
+## Encurralado (o jogador colado), o arqueiro para de recuar e briga de perto: recuando sempre, ele
+## sai do alcance de todo corte e a luta nunca acabava.
+const ARCHER_CORNERED: float = 2.5
 const ARROW_COOLDOWN: float = 2.6
 const ARROW_HEIGHT: float = 1.0
 ## Golpe do bicho: esfera deste raio à frente dele.
@@ -114,12 +130,13 @@ var _wander_target: Vector3
 var _wander_pause: float = 0.0
 var _cooldown: float = 0.0
 var _windup: float = 0.0
+var _recover: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
-var _last_striker: Node3D
+var _last_striker: Node
 var _body: CreatureBody = CreatureBody.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
@@ -165,22 +182,25 @@ func is_winding_up() -> bool:
 	return _windup > 0.0
 
 
+## Parado logo depois do golpe: a abertura para revidar.
+func is_recovering() -> bool:
+	return _recover > 0.0
+
+
 func mood() -> Mood:
 	return _mood
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
-	var center: Vector3 = global_position + Vector3.UP * BODY_BY_SPECIES[species].x
-	var toward_strike: Vector3 = impact.nearest_point_to(center) - center
-	var reach: float = BODY_BY_SPECIES[species].x
-	var energy: float = impact.energy_at(center + toward_strike.limit_length(reach))
+	var author: Node = BlowAuthor.of(context)
+	var energy: float = impact.energy_at(body_point_toward(impact))
 	var damage: float = Vitals.damage_from_energy(energy)
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 
-	if context is Creature or damage <= 0.0 or vitals.is_dead():
+	if author is Creature or damage <= 0.0 or vitals.is_dead():
 		return
 
-	_last_striker = context
+	_last_striker = author
 	_body.show_hit()
 	global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
 	vitals.take_damage(damage)
@@ -188,6 +208,22 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
 		_start_fleeing()
+
+
+## Ponto do corpo (a cápsula de BODY_BY_SPECIES: deitada ao longo da frente nos de quatro patas, em
+## pé nos outros) mais perto da linha do golpe: é ali que a energia dele chega.
+func body_point_toward(impact: Impact) -> Vector3:
+	var size: Vector2 = BODY_BY_SPECIES[species]
+	var is_lying: bool = species in LYING_SPECIES
+	var axis: Vector3 = global_basis.z if is_lying else Vector3.UP
+	var center: Vector3 = global_position + Vector3.UP * (size.x if is_lying else size.y * 0.5)
+	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
+	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
+	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
+		center - axis * half_axis, center + axis * half_axis, impact.origin, impact_end
+	)
+
+	return closest[0] + (closest[1] - closest[0]).limit_length(size.x)
 
 
 ## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).
@@ -247,6 +283,11 @@ func _hunt(delta: float) -> void:
 
 		return
 
+	if _recover > 0.0:
+		_recover -= delta
+
+		return
+
 	if is_archer:
 		_hunt_from_afar(delta)
 
@@ -261,10 +302,10 @@ func _flee(delta: float) -> void:
 	)
 
 	_flee_seconds -= delta
-	_move_along(away, SPEED_BY_SPECIES[species].y, delta)
+	_move_along(away, SPEED_BY_SPECIES[species].y * FLEE_SPEED_SHARE, delta)
 
 	if _flee_seconds <= 0.0:
-		_mood = Mood.GO_HOME
+		_mood = Mood.HUNT
 
 
 func _go_home(delta: float) -> void:
@@ -319,6 +360,11 @@ func _hunt_from_afar(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 	var distance: float = to_prey.length()
 
+	if distance < ARCHER_CORNERED:
+		_hunt_close(delta)
+
+		return
+
 	if distance < ARCHER_KEEP:
 		_move_along(-to_prey, SPEED_BY_SPECIES[species].x * 2.0, delta)
 		_face(to_prey, delta)
@@ -362,6 +408,7 @@ func _strike() -> void:
 	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, ENERGY_BY_SPECIES[species])
 
 	_cooldown = COOLDOWN_BY_SPECIES[species]
+	_recover = RECOVER_BY_SPECIES[species]
 	global_position += forward * 0.4
 	get_tree().call_group(Destruction.WORLD_IMPACT_GROUP, &"take_world_impact", impact, self)
 
