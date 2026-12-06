@@ -82,3 +82,13 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 - `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
 - `art/audio/ambience/wind_loop.wav`, `stream_loop.wav`, `lake_loop.wav`, `art/audio/calls/bird_call_*.wav`, `owl_call_*.wav` e `art/audio/explosion_stinger.wav`: sintetizados por `tools_src/compose_nature_sounds.py` (numpy; o acorde orquestral usa os instrumentos de `tools_src/compose_epic_music.py`). Trabalho original, MIT como o resto do código.
+
+## Motion capture
+
+Sword clips in `art/animations/melee.glb` whose body motion is captured from historical-fencing video with MediaPipe Pose Landmarker (Apache 2.0) and retargeted onto our rig by `tools_src/build_melee_animations.py` and `tools_src/mocap_retarget.py` (changes: one cut cut out of the video, smoothed, retimed, turned to face forward, feet put on the ground, blended from and to the game's guard, hands and fingers set by our grip). The videos themselves are not in the repository; only the extracted landmarks of the window used (`art/animations/mocap/*.json`). Licence checked on each YouTube page (Creative Commons Attribution).
+
+| Clip | Video | Author | License | Source |
+|---|---|---|---|---|
+| `Slash_Diagonal` (source frames 598–650) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| `Slash_Horizontal` (source frames 955–999) | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
+| `Chop` (source frames 519–552) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |

@@ -64,4 +64,4 @@ outline_modulate = Color(0.17, 0.13, 0.21, 1)
 font_size = 40
 outline_size = 10
 pixel_size = 0.003
-text = "E: empurrar o pedestal"
+text = "empurrar o pedestal"
