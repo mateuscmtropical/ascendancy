@@ -44,9 +44,9 @@ Barra fina de XP embaixo das três.
 
 | Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
 |---|---|---|---|---|---|---|---|
-| Javali | 15–90 | 1 | 120 | investida 25 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
+| Javali | 15–90 | 1 | 120 | investida 35 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
 | Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
-| Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez dá o bote pelo flanco; assenta 0,8 s depois da mordida (a abertura) | 25 |
+| Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
 | Goblin | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
 
 Renascer: cada bando tem um lugar fixo no anel (sorteado pela semente do mundo, fora da água); nasce
