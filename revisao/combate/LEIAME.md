@@ -6,6 +6,8 @@ Um quadro por segundo de jogo (número no canto), piloto roteirizado de `tests/s
 
 | Folha | Luta | Resultado |
 |---|---|---|
+| `javali_venceu.png` | 2 javalis, com cuidado, gravado a 30 fps | venceu em 44 s, perdeu 90% (a 60 fps headless: 17–21%) |
+| `lobo_venceu.png` | 4 lobos, com cuidado, gravado a 30 fps | venceu em 45 s, perdeu 53%; um lobo colado por vez, os outros na roda |
 | `goblin_acampamento_venceu.png` | 4 goblins (2 arqueiros), com cuidado + bola de fogo | venceu em 7 s, perdeu 45% |
 | `goblin_acampamento_perdeu.png` | 4 goblins, sem cuidado | caiu em 6,5 s |
 | `lobo_perdeu.png` | 4 lobos, sem cuidado | caiu em 16 s, matou 0 |
