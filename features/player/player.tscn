@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://features/player/player_combat.gd" id="22_player_combat"]
 [ext_resource type="Script" path="res://features/ui/vitals_hud.gd" id="23_vitals_hud"]
 [ext_resource type="Script" path="res://features/player/player_dodge.gd" id="24_player_dodge"]
+[ext_resource type="Script" path="res://features/player/fall_rescue.gd" id="25_fall_rescue"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -190,3 +191,7 @@ model = NodePath("../CharacterModel")
 camera_yaw = NodePath("../CameraYaw")
 fighter = NodePath("../UnarmedFighter")
 vitals = NodePath("../Vitals")
+
+[node name="FallRescue" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("25_fall_rescue")
+player = NodePath("..")

@@ -255,6 +255,25 @@ func test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later() -> void:
 	assert_gt(site.back_at_seconds, CreatureRings.RESPAWN_SECONDS - 1.0)
 
 
+## Regressão do dono ("não achei os mobs"): os bandos de cada espécie ficavam num lado só da vila.
+func test_every_species_surrounds_the_village() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var angles_by_species: Dictionary[Creature.Species, Array] = {}
+
+	rings.clearing = WildsClearing.hub_default()
+	rings.prey = _prey
+	rings.place_sites(7)
+	add_child_autofree(rings)
+
+	for site in rings.sites():
+		var angles: Array = angles_by_species.get_or_add(site.species, [])
+
+		angles.append(fposmod(atan2(site.spot.x, site.spot.z), TAU))
+
+	for species in angles_by_species:
+		assert_lt(_widest_gap(angles_by_species[species]), PI, "%s" % species)
+
+
 func test_a_creature_model_walks_runs_and_plays_its_blows_through_once() -> void:
 	var body: CreatureBody = CreatureBody.new()
 	var player: AnimationPlayer
@@ -363,3 +382,19 @@ func _fake_model() -> PackedScene:
 	root.free()
 
 	return scene
+
+
+## O maior vão de ângulo entre lugares vizinhos (em volta do círculo).
+func _widest_gap(angles: Array) -> float:
+	var sorted: Array = angles.duplicate()
+	var widest: float = 0.0
+
+	sorted.sort()
+
+	for index in sorted.size():
+		var is_last: bool = index == sorted.size() - 1
+		var next: float = sorted[(index + 1) % sorted.size()] + (TAU if is_last else 0.0)
+
+		widest = maxf(widest, next - sorted[index])
+
+	return widest
