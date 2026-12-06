@@ -27,5 +27,24 @@ Branch `magia/explosao-redonda` (base `origin/main` f96af6a).
 ## PR
 - Rascunho #168 (sobrepõe o teste de `test_render_waits.gd` do #164).
 
-## Em andamento
-- Prints comparando com 937d698 e com main.
+## Prints (feito)
+- Folhas 937d698 / branch / main nas vistas do jogador, de lado e de longe em
+  `revisao/noite:revisao/explosao/bola_redonda_*` (Vulkan por software, 960x540, 10 quadros/s).
+- Primeiro instante: a mesma bola redonda branco-amarela de 937d698. De +0,25 s a +2 s a bola de
+  poder pulsa por cima da fumaça do flipbook (em 937d698 a fumaça cobria tudo) e some até +2,8 s.
+- De lado, no primeiro quadro, as espirais (aditivas) tingem um pouco de laranja a borda do branco;
+  não mexi.
+
+## Custo por quadro
+- Nenhum nó nem partícula nova; o quad do fogo já é aquecido pelo `EffectPrewarm` e agora só é
+  desenhado por 1,3 s.
+
+## Como renderizar na nuvem
+- Ver `docs/explosao_lendaria_progresso.md`. Para comparar versões sem reimportar: copiar o
+  projeto já importado (sem `.git`) e trocar só os arquivos da bola de fogo
+  (`fireball.gd`, `fireball.tscn`, `fireball_orb.gdshader`, `fireball_swirl.gdshader`); na cópia
+  de 937d698 é preciso pôr `var is_bolt: bool = false` (o `LightningStrikes` usa).
+- Cada execução leva ~7 min (a explosão cai a ~3,4 s, `--shot-times` de 3,2 a 6,2).
+
+## Falta
+- Dono conferir no PC (GPU de verdade) se a bola de poder por cima da fumaça agrada.
