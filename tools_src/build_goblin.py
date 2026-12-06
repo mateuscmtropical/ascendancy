@@ -4,8 +4,8 @@ The raw goblin stands crouched behind a round shield strapped to its left forear
 hand pointing forward beside the shield. Shield and blade are one piece with the body in the raw file; in the
 game mesh their vertices follow one bone only (`rigid`), so they never bend.
 
-Clips are played in place (the game moves the body). Speeds that keep the feet from sliding: Walk 1.3 m/s,
-Run 4.3 m/s. Attack: 0.5 s wind-up (shield pulled in, blade drawn back, trunk coiled to its right; the game's
+Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
+(`Creature.SPEED_BY_SPECIES`: 1.3 and 5.0 m/s), so the feet do not slide. Attack: 0.5 s wind-up (shield pulled in, blade drawn back, trunk coiled to its right; the game's
 warning is 0.55 s), the slash crosses from right to left and lands at 0.6 s, holds two frames, back in guard by
 1.2 s. Shoot is an overhand throw: back at 0.45 s, release at 0.56 s.
 """
@@ -16,10 +16,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
-from creature_pipeline import pulse, ramp, step, wave  # noqa: E402
+from creature_pipeline import pulse, ramp, step, stride_for, wave  # noqa: E402
 
+WALK_SPEED = 1.3
+RUN_SPEED = 5.0
 WALK_SECONDS = 0.6
 RUN_SECONDS = 0.4
+WALK_DUTY = 0.6
+RUN_DUTY = 0.25  # each foot down for three frames, both in the air between: a scrappy sprint on short legs
 LYING_DROP = 0.5  # more than enough: the pipeline rests the fallen body on the ground
 
 
@@ -57,8 +61,8 @@ def walk(time: float) -> dict:
     bounce = wave(time, WALK_SECONDS / 2, 0.1)
 
     return {
-        "ik.leg.L": step(cycle, 0.6, 0.46, 0.1),
-        "ik.leg.R": step(cycle + 0.5, 0.6, 0.46, 0.1),
+        "ik.leg.L": step(cycle, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.1),
+        "ik.leg.R": step(cycle + 0.5, WALK_DUTY, stride_for(WALK_SPEED, WALK_DUTY, WALK_SECONDS), 0.1),
         "hips": {"loc": (-0.02 * sway, 0.0, -0.035 + 0.02 * bounce), "rot": (-4.0, 6.0 * wave(time, WALK_SECONDS), -3.0 * sway)},
         "spine": {"rot": (-2.0, -5.0 * wave(time, WALK_SECONDS), 2.0 * sway)},
         "chest": {"rot": (0.0, -5.0 * wave(time, WALK_SECONDS), 0.0)},
@@ -75,8 +79,8 @@ def run(time: float) -> dict:
     twist = wave(time, RUN_SECONDS)
 
     return {
-        "ik.leg.L": step(cycle, 0.35, 0.6, 0.2, 35.0),
-        "ik.leg.R": step(cycle + 0.5, 0.35, 0.6, 0.2, 35.0),
+        "ik.leg.L": step(cycle, RUN_DUTY, stride_for(RUN_SPEED, RUN_DUTY, RUN_SECONDS), 0.2, 35.0, pipeline.UNDER_TOP["leg.L"]),
+        "ik.leg.R": step(cycle + 0.5, RUN_DUTY, stride_for(RUN_SPEED, RUN_DUTY, RUN_SECONDS), 0.2, 35.0, pipeline.UNDER_TOP["leg.R"]),
         "hips": {"loc": (0.0, -0.05, -0.05 + 0.035 * bounce), "rot": (-14.0, 9.0 * twist, 0.0)},
         "spine": {"rot": (-4.0, -8.0 * twist, 0.0)},
         "chest": {"rot": (-2.0, -8.0 * twist, 0.0)},
@@ -175,6 +179,7 @@ CONFIG = {
     "height_mark_z": 1.0,
     "height": 1.2,
     "review_span": 2.0,
+    "speeds": {"Walk": WALK_SPEED, "Run": RUN_SPEED},
     "mirror": False,
     "bones": [
         ("root", None, (0, 0, 0), (0, -0.2, 0)),
