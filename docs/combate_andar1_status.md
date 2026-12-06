@@ -119,4 +119,4 @@ Este ramo ainda mostra essas 3 falhas até aquele PR entrar.
   1081/1084, só as 3 falhas do `main` (PR #164).
 - 2026-12-06 (terceira passada): bicho para na parede e desliza ao longo dela; golpe e flecha de bicho por
   `Destruction.strike`. Testes novos em `test_creature_world.gd` (os dois falham sem a correção); placar
-  travado (`test_creature_balance.gd`) segue passando.
+  travado (`test_creature_balance.gd`) segue passando. Suíte inteira 1084/1087, só as 3 falhas do `main` (PR #164).
