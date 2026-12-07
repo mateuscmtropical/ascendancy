@@ -187,7 +187,8 @@ static func _bar_and_terrace() -> Array[Dictionary]:
 	]
 
 
-## O menestrel sobe o degrau do palco e senta na banqueta ao lado do alaúde, cantando.
+## O menestrel sobe o degrau do palco e senta na banqueta com o alaúde no colo (TavernLute),
+## tocando e cantando.
 static func _stage_way() -> Dictionary:
 	var deck_y: float = TERRACE_Y + STAGE_DECK_HEIGHT
 	var way: Array[Vector3] = _then(

@@ -470,7 +470,7 @@ def round_table_set(b: Builder, frame: Matrix, **options) -> None:
 
 
 def stage(b: Builder, frame: Matrix, **options) -> None:
-    """Low music stage (3 x 2 x 0.3) with a velvet skirt, a step, a stool with a lute, a drum and candle footlights."""
+    """Low music stage (3 x 2 x 0.3) with a velvet skirt, a step, a stool (the minstrel brings his own lute, TavernLute), a drum and candle footlights."""
     skirt = options.get("tint", "A83A48")
 
     plank(b, frame, (-1.45, -0.72, 0.0), (1.45, 0.97, 0.24), OAK)
@@ -486,13 +486,6 @@ def stage(b: Builder, frame: Matrix, **options) -> None:
     plank(b, frame, (-0.45, -1.0, 0.0), (0.45, -0.75, 0.15), HONEY)
 
     bar_stool(b, frame @ Matrix.Translation((0.25, 0.35, 0.3)) @ Matrix.Scale(0.75, 4), tint="3F8A50")
-
-    lute_frame = frame @ Matrix.Translation((-0.1, 0.18, 0.56)) @ Matrix.Rotation(-0.3, 4, "X") @ Matrix.Rotation(0.35, 4, "Y")
-    b.sphere((0.0, 0.0, 0.0), 1.0, "paint", srgb("E0A060"), scale=(0.2, 0.1, 0.25), frame=lute_frame, segments=8)
-    b.cylinder((0.0, -0.105, 0.05), 0.05, 0.02, 8, "paint", srgb(SOOT), frame=lute_frame, axis="Y")
-    b.box((-0.03, -0.09, 0.2), (0.03, -0.04, 0.62), "wood", srgb(OAK), frame=lute_frame)
-    stick(b, lute_frame, (0.0, -0.065, 0.62), (0.0, 0.03, 0.76), 0.06, WALNUT)
-    b.box((-0.04, -0.11, -0.16), (0.04, -0.09, -0.12), "wood", srgb(WALNUT), frame=lute_frame)
 
     b.cylinder((0.95, 0.45, 0.3), 0.2, 0.32, 10, "paint", srgb("C9483B"), frame=frame)
     b.cylinder((0.95, 0.45, 0.62), 0.21, 0.02, 10, "paint", srgb(CREAM), frame=frame)

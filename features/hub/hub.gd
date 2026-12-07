@@ -35,6 +35,7 @@ const GLASS_MATERIAL_MARK: String = "Glass"
 ## Abaixo disso os feixes somem: escondidos não custam nada (somar alfa 0 ainda custa overdraw).
 const MIN_SHAFT_SUNLIGHT: float = 0.01
 
+const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 var world_seed: int = Wilds.DEFAULT_SEED
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_open_wilds()
 	_open_chimneys()
 	_open_shops()
+	_open_quests()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -226,6 +228,40 @@ func _open_shops() -> void:
 
 	for shop in ShopCatalog.SHOPS:
 		_open_counter(shop, screen)
+
+
+## As missões (QuestCatalog): o caderno, a conversa, o rastreador e quem pede cada uma, um morador
+## que já existe na vila ou um posto aqui de pé no lugar dele.
+func _open_quests() -> void:
+	var quest_log: QuestLog = QuestLog.new()
+	var dialog: QuestDialog = QuestDialog.new()
+
+	quest_log.name = "QuestLog"
+	add_child(quest_log)
+	dialog.quest_log = quest_log
+	add_child(dialog)
+	add_child(QuestTracker.new(quest_log))
+
+	for quest in QuestCatalog.QUESTS:
+		_quest_giver_of(quest).add_child(QuestGiver.new(quest, quest_log, dialog))
+
+
+func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
+	var data: Dictionary = QuestCatalog.QUESTS[quest]
+	var npc: WalkingNpc = null
+
+	if data.has("npc"):
+		return _townsfolk.get_node(String(data["npc"]))
+
+	npc = WALKING_NPC_SCENE.instantiate()
+	npc.name = String(data["voice"]).capitalize() + "Quest"
+	npc.body_scene = load(QuestCatalog.BODY_PATH % data["body"])
+	npc.activity = WalkingNpc.Activity.STAND
+	npc.position = data["spot"]
+	npc.rotation.y = deg_to_rad(data["facing"])
+	_townsfolk.add_child(npc)
+
+	return npc
 
 
 func _open_counter(shop: ShopCatalog.Shop, screen: ShopScreen) -> void:
