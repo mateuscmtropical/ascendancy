@@ -1,0 +1,95 @@
+class_name BanditModel
+extends Node3D
+## Corpo do bandido (Creature.Species.BANDIT): um morador (art/characters/villager_male) de roupa
+## escura com as armas iniciais do jogador, a espada curta na direita e o broquel na esquerda,
+## presas pela pegada como em WeaponHands. Os clipes que o CreatureBody pede saem das bibliotecas
+## do jogador, no mesmo esqueleto.
+
+## Clipe do CreatureBody -> clipe das bibliotecas do jogador.
+const CLIP_SOURCES: Dictionary[StringName, StringName] = {
+	&"Idle": &"melee/Sword_Idle",
+	&"Walk": &"ual1/Walk",
+	&"Run": &"ual1/Jog_Fwd",
+	&"Attack": &"melee/Slash_Horizontal",
+	&"Hit": &"melee/Hit",
+	&"Block": &"melee/Blocking",
+	&"Death": &"ual1/Death01",
+}
+const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
+	&"ual1": preload("res://art/animations/ual1.glb"),
+	&"melee": preload("res://art/animations/melee.glb"),
+}
+## A roupa de camponês escurecida para vermelho-terra: de longe o bando não se confunde com os
+## moradores da vila.
+const CLOTH_MATERIAL_PREFIX: String = "MI_Peasant"
+const CLOTH_TINT: Color = Color(0.5, 0.24, 0.2)
+
+static var _cloth_material: StandardMaterial3D
+
+@onready var _body: Node3D = $Body
+@onready var _animation_player: AnimationPlayer = $AnimationPlayer
+
+
+func _ready() -> void:
+	_add_clips()
+	_dye_cloth()
+	_hold(
+		WeaponHands.MAIN_WEAPON,
+		WeaponHands.MAIN_BONE,
+		WeaponHands.MAIN_GRIP_BASIS,
+		WeaponHands.MAIN_GRIP_OFFSET
+	)
+	_hold(
+		WeaponHands.OFF_WEAPON,
+		WeaponHands.OFF_BONE,
+		WeaponHands.OFF_GRIP_BASIS,
+		WeaponHands.OFF_GRIP_OFFSET
+	)
+	_animation_player.play(&"Idle")
+
+
+func _add_clips() -> void:
+	var library: AnimationLibrary = AnimationLibrary.new()
+
+	for clip in CLIP_SOURCES:
+		var source: StringName = CLIP_SOURCES[clip]
+		var parts: PackedStringArray = String(source).split("/")
+		var source_library: AnimationLibrary = LIBRARIES[StringName(parts[0])]
+
+		library.add_animation(clip, source_library.get_animation(parts[1]))
+
+	_animation_player.add_animation_library(&"", library)
+
+
+func _dye_cloth() -> void:
+	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		_dye_surfaces(mesh)
+
+
+func _dye_surfaces(mesh: MeshInstance3D) -> void:
+	for surface in mesh.mesh.get_surface_count():
+		var material: StandardMaterial3D = mesh.get_active_material(surface) as StandardMaterial3D
+
+		if material == null or not material.resource_name.begins_with(CLOTH_MATERIAL_PREFIX):
+			continue
+
+		if _cloth_material == null:
+			_cloth_material = material.duplicate()
+			_cloth_material.albedo_color = CLOTH_TINT
+
+		mesh.set_surface_override_material(surface, _cloth_material)
+
+
+## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.
+func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3) -> void:
+	var skeleton: Skeleton3D = _body.get_node(CharacterModel.SKELETON_PATH)
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	var weapon_scene: PackedScene = load(WeaponHands.WEAPON_PATH % weapon_name)
+	var weapon: Node3D = weapon_scene.instantiate()
+	var grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
+
+	attachment.bone_name = bone
+	skeleton.add_child(attachment)
+	weapon.basis = grip_basis
+	weapon.position = offset - weapon.basis * grip.position
+	attachment.add_child(weapon)

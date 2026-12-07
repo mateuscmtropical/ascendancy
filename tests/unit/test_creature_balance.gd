@@ -1,7 +1,8 @@
 extends GutTest
 ## Metas de dificuldade do andar 1 (docs/combate_andar1.md), cada uma como uma luta roteirizada da
 ## cena de balanceamento (tests/shots/creature_fight.tscn) com o piloto de uma tática: javali fácil,
-## slime fácil sozinho e justo em bando, lobo pede escudo ou esquiva, goblin pede magia; um bando
+## slime fácil sozinho e justo em bando, lobo pede escudo ou esquiva, goblin pede magia, bandido
+## pede esperar a abertura depois do corte dele (o broquel segura de frente); um bando
 ## custa esforço de verdade a quem joga direito e dois bandos derrubam. Mudou um
 ## número de bicho ou do jogador e a dificuldade saiu da meta: um destes falha. O tempo corre
 ## FAST_FORWARD vezes mais rápido, com o mesmo passo de física de 1/60 s do jogo.
@@ -125,6 +126,27 @@ func test_fireballs_win_against_a_goblin_camp() -> void:
 func test_two_goblin_camps_bring_down_even_fireballs() -> void:
 	var summary: FightSummary = await _fight(
 		Creature.Species.GOBLIN, CreatureFight.Tactic.MAGIC, 4, 2
+	)
+
+	assert_true(summary.has_player_died, summary.line())
+
+
+func test_a_bandit_camp_brings_down_a_plain_sword_on_its_buckler() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.BANDIT, CreatureFight.Tactic.SWORD, 3)
+
+	assert_true(summary.has_player_died, summary.line())
+
+
+func test_waiting_for_the_opening_beats_a_bandit_camp_with_real_effort() -> void:
+	var summary: FightSummary = await _fight(Creature.Species.BANDIT, CreatureFight.Tactic.GUARD, 3)
+
+	assert_true(summary.has_player_won(), summary.line())
+	assert_between(summary.health_lost_share, 0.3, 0.8, summary.line())
+
+
+func test_two_bandit_camps_bring_down_shield_and_dodge() -> void:
+	var summary: FightSummary = await _fight(
+		Creature.Species.BANDIT, CreatureFight.Tactic.GUARD, 3, 2
 	)
 
 	assert_true(summary.has_player_died, summary.line())
