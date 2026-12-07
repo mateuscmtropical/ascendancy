@@ -65,6 +65,8 @@ func test_the_bolt_lands_with_a_burst_built_before_it() -> void:
 func test_a_bolt_hits_without_the_fireball_burst_nor_its_boom() -> void:
 	var bursts: Array[Node]
 	var booms: Array[Node]
+	## Tocadores que outros testes deixaram na raiz não contam: só os que nascem com o raio.
+	var before: Array[Node] = get_tree().root.get_children()
 
 	_strikes.land(_tree_spot())
 	bursts = _strikes.get_children().filter(func(node: Node) -> bool: return node is Fireball)
@@ -72,6 +74,7 @@ func test_a_bolt_hits_without_the_fireball_burst_nor_its_boom() -> void:
 		func(node: Node) -> bool:
 			return (
 				node is AudioStreamPlayer3D
+				and not before.has(node)
 				and FireballSounds.BURST_BY_TIER.values().has(node.stream)
 			)
 	)
