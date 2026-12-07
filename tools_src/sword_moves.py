@@ -212,6 +212,8 @@ SHIELD_STEP = [(0.0, BLOCK), (0.5, BLOCK_SETTLED), (1.0, BLOCK)]
 # Walking and running armed, the sword arm swings as in the plain walk and run, the sword in the fist (the owner:
 # "a espada tinha que acompanhar a animação do braço dele correndo normalmente"; Elden Ring and Dark Souls 3 run
 # the same way, the blade trailing low behind). The buckler stays by the chest.
+# Cuts: their blade turns through the front and over the top (sword_rig.over_the_front).
+CUTS = {*STRIKE_FRAMES, "Jump_Chop"}
 SWINGING_ARMS = {"Walk_Armed_Loop": ("r",), "Run_Armed_Loop": ("r",), "Sprint_Armed_Loop": ("r",)}
 # our clip: (library file in art/animations, its action, arm keys over a cycle of 1.0, speed of the planted foot
 # in m/s the cycle is retimed to, or None to keep the library's). The shield walk is paced by the game as the
