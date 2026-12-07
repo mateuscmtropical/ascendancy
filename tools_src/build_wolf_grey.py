@@ -46,7 +46,10 @@ WALK_TOUCH = {"hind.L": 0.0, "front.L": 0.25, "hind.R": 0.5, "front.R": 0.75}
 RUN_TOUCH = {"hind.L": 0.0, "hind.R": 0.10, "front.R": 0.47, "front.L": 0.57}
 GATHERED = 0.91  # the cycle at which the back is most arched, in the flight after the fore paws
 SHOULDER_SLIDE = 0.055  # the shoulder blade slides on the ribs with the step
-LEAN = {"front": (0.9, 0.9), "hind": (0.25, 0.85)}  # how much the pastern or hock lines up with the leg: paw ahead, paw behind
+LEAN = {"front": (0.9, 0.9), "hind": (0.5, 0.85)}  # how much the pastern or hock lines up with the leg: paw ahead, paw behind
+# how much of the hanging toes' turn the pastern or hock takes: the fore wrist folds with the paw, but a hind hock that
+# turned with the toes would swing forward of the knee-paw line (the leg bent the wrong way in the gallop's swing)
+HANG_TAKEN = {"front": 1.0, "hind": 0.0}
 TAIL_LAG = 0.05  # each tail bone moves this much later than the one before it
 JAW_SHUT = 14.0  # degrees from the half-open rest to closed
 LYING_DROP = 0.5  # more than enough: the pipeline rests the fallen body on the ground
@@ -92,7 +95,7 @@ def paw_at(leg: str, along: float, lifted: float = 0.0, hang: float = 0.0) -> di
     reach = max(-1.0, min(1.0, behind / 0.3))
     pose = {
         f"ik.{leg}": {"loc": (0.0, along, lifted), "rot": (hang, 0.0, 0.0)},
-        f"ik.flex.{leg}": {"rot": (-lean * LEAN[name][behind > 0.0], 0.0, 0.0)},
+        f"ik.flex.{leg}": {"rot": (-lean * LEAN[name][behind > 0.0] - hang * (1.0 - HANG_TAKEN[name]), 0.0, 0.0)},
     }
 
     if name == "front":

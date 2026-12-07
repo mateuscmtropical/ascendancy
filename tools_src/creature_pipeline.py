@@ -876,11 +876,14 @@ def distance_to_segment(point: np.ndarray, start: np.ndarray, end: np.ndarray) -
     return float(np.linalg.norm(point - start - along * (end - start)))
 
 
-def part_legs(rig, game, config: dict) -> int:
+def part_legs(rig, game, config: dict, to_body: bool = False) -> int:
     """A raw pose with one foot resting against another lets heat weights leak from leg to leg, and the skin
     between them stretches into a blade as soon as the feet part. Every vertex held by more than one leg goes
-    whole to the leg that already holds most of it (to that leg's nearest bone); returns how many were sorted out."""
+    whole to the leg that already holds most of it (to that leg's nearest bone); returns how many were sorted out.
+    `to_body`: legs that stand apart only share the belly between them, so the weaker leg's share goes to the bone
+    that leg hangs from (chest or hips) and the belly follows the trunk instead of being dragged by one leg."""
     groups = game.vertex_groups
+    body_of = {leg: groups[config["legs"][leg.split(".")[0]]["parent"]] for leg in legs_of(config)}
     legs = {leg: [(groups[bone].index, np.array(rig.data.bones[bone].head_local), np.array(rig.data.bones[bone].tail_local)) for bone in bones] for leg, bones in limbs_of(config).items()}
     leg_of_group = {index: leg for leg, chain in legs.items() for index, _, _ in chain}
     parted = 0
@@ -896,11 +899,21 @@ def part_legs(rig, game, config: dict) -> int:
         shares = {leg: sum(membership.weight for membership in vertex.groups if leg_of_group.get(membership.group) == leg) for leg in held}
         keeper = max(shares, key=shares.get)
         moved = 0.0
+        to_bodies = []  # added after the loop: adding a group to a vertex while walking its groups breaks the walk
 
         for membership in vertex.groups:
-            if leg_of_group.get(membership.group, keeper) != keeper:
-                moved += membership.weight
+            leg = leg_of_group.get(membership.group, keeper)
+
+            if leg != keeper:
+                if to_body and leg in body_of:
+                    to_bodies.append((body_of[leg], membership.weight))
+                else:
+                    moved += membership.weight
+
                 membership.weight = 0.0
+
+        for body, weight in to_bodies:
+            body.add([vertex.index], weight, "ADD")
 
         groups[nearest[keeper][0]].add([vertex.index], moved, "ADD")
         parted += 1
@@ -1066,6 +1079,8 @@ def skin(rig, game, config: dict) -> dict:
         report["parted"] = part_legs(rig, game, config)
         report["scraps"] = absorb_scraps(rig, game, config)
         report["bridges_cut"] = cut_bridges(game, config)
+    else:
+        report["parted"] = part_legs(rig, game, config, to_body=True)
 
     stiffen(game, config)
     bind_mesh.cleanup(game, 4, 0.01)
