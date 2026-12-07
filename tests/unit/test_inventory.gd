@@ -125,3 +125,10 @@ func _press(action: StringName) -> void:
 	press.pressed = true
 	Input.parse_input_event(press)
 	Input.flush_buffered_events()
+
+
+## Bicho novo sem saque no catálogo dava erro de script ao morrer (Creature._die).
+func test_every_species_drops_an_item_of_the_catalog() -> void:
+	for species in Creature.Species.values():
+		assert_true(ItemCatalog.LOOT_BY_SPECIES.has(species), "saque de %s" % species)
+		assert_true(ItemCatalog.ITEMS.has(ItemCatalog.LOOT_BY_SPECIES.get(species, &"")))

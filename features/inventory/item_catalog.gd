@@ -65,6 +65,7 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.SLIME: &"slime_jelly",
 	Creature.Species.WOLF: &"wolf_pelt",
 	Creature.Species.GOBLIN: &"goblin_charm",
+	Creature.Species.BANDIT: &"espada_curta",
 }
 const TAB_NAMES: Dictionary[Tab, String] = {Tab.WEAPONS: "Armas", Tab.MATERIALS: "Materiais"}
 
