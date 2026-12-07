@@ -9,7 +9,7 @@ enum Stance { IDLE, WALK, RUN, SPRINT, AIRBORNE, HOVER, FLY, GUARD, ATTACK, BLOC
 const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.IDLE: 0.0,
 	Stance.WALK: 1.6,
-	Stance.RUN: 5.2,
+	Stance.RUN: 6.0,
 	Stance.SPRINT: 8.2,
 	Stance.HOVER: 0.0,
 	Stance.FLY: 16.0,
@@ -20,7 +20,7 @@ const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.IDLE: &"ual1/Idle",
 	Stance.WALK: &"ual1/Walk",
-	Stance.RUN: &"combat/Run",
+	Stance.RUN: &"ual1/Jog_Fwd",
 	Stance.SPRINT: &"ual1/Sprint",
 	Stance.AIRBORNE: &"combat/Jump_Air",
 	Stance.HOVER: &"ual1/Swim_Idle",
@@ -29,11 +29,12 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.BLOCK: WeaponHands.BLOCK_ANIMATION,
 }
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
-## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 4,19 na corrida, 9,58 no
-## sprint).
+## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 6,20 na corrida ual1/Jog_Fwd,
+## 9,58 no sprint). A corrida é a da mesma família do sprint (o dono: a antiga abria os braços e
+## balançava o tronco); a 6 m/s ela toca quase no ritmo dela, sem cara de câmera lenta.
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
-	Stance.RUN: 1.24,
+	Stance.RUN: 0.97,
 	Stance.SPRINT: 0.86,
 }
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.

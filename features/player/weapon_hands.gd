@@ -55,14 +55,14 @@ const ARMED_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"combat/Fight_Idle": &"melee/Sword_Idle",
 	&"ual1/Idle": &"melee/Idle_Armed",
 	&"ual1/Walk": &"melee/Walk_Armed",
-	&"combat/Run": &"melee/Run_Armed",
+	&"ual1/Jog_Fwd": &"melee/Run_Armed",
 	&"ual1/Sprint": &"melee/Sprint_Armed",
 }
 ## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
 ## só o tronco segura a guarda.
 const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"ual1/Walk": &"melee/Block_Walk",
-	&"combat/Run": &"melee/Block_Run",
+	&"ual1/Jog_Fwd": &"melee/Block_Run",
 }
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
 ## Andando ou correndo, o tronco segura a guarda por cima das pernas do passo de sempre.
