@@ -18,6 +18,39 @@ var has_player_died: bool = false
 var is_over: bool = false
 
 
+## O placar como dicionário simples (uma luta em outro processo o devolve em JSON).
+func to_data() -> Dictionary:
+	return {
+		"species": species,
+		"tactic": tactic,
+		"total": total,
+		"kills": kills,
+		"seconds": seconds,
+		"last_kill_seconds": last_kill_seconds,
+		"health_lost": health_lost,
+		"health_lost_share": health_lost_share,
+		"has_player_died": has_player_died,
+		"is_over": is_over,
+	}
+
+
+static func from_data(data: Dictionary) -> FightSummary:
+	var summary: FightSummary = FightSummary.new()
+
+	summary.species = int(data["species"]) as Creature.Species
+	summary.tactic = int(data["tactic"]) as CreatureFight.Tactic
+	summary.total = int(data["total"])
+	summary.kills = int(data["kills"])
+	summary.seconds = data["seconds"]
+	summary.last_kill_seconds = data["last_kill_seconds"]
+	summary.health_lost = data["health_lost"]
+	summary.health_lost_share = data["health_lost_share"]
+	summary.has_player_died = data["has_player_died"]
+	summary.is_over = data["is_over"]
+
+	return summary
+
+
 func has_player_won() -> bool:
 	return kills == total and not has_player_died
 

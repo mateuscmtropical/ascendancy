@@ -4,34 +4,27 @@ extends GutTest
 ## slime fácil sozinho e justo em bando, lobo pede escudo ou esquiva, goblin pede magia, bandido
 ## pede esperar a abertura depois do corte dele (o broquel segura de frente); um bando
 ## custa esforço de verdade a quem joga direito e dois bandos derrubam. Mudou um
-## número de bicho ou do jogador e a dificuldade saiu da meta: um destes falha. O tempo corre
-## FAST_FORWARD vezes mais rápido, com o mesmo passo de física de 1/60 s do jogo.
+## número de bicho ou do jogador e a dificuldade saiu da meta: um destes falha. Cada luta roda
+## num processo do Godot à parte, com --fixed-fps 60 (passo fixo de 1/60 s, sem relógio de parede,
+## mais rápido que o tempo real) e a semente de CreatureFight.FIGHT_SEED: a mesma luta dá o mesmo
+## placar em toda corrida. No mesmo processo do GUT o quadro depende do relógio de parede e dos
+## outros testes, e o placar variava de corrida em corrida.
 
-const FIGHT_SCENE: PackedScene = preload("res://tests/shots/creature_fight.tscn")
-const FAST_FORWARD: int = 6
-## Folga de tempo real para uma luta inteira (CreatureFight.MAX_SECONDS de jogo).
-const REAL_SECONDS_LIMIT: float = 120.0
-const RANDOM_SEED: int = 11
-
-var _time_scale: float
-var _ticks_per_second: int
-var _max_steps: int
-
-
-func before_each() -> void:
-	_time_scale = Engine.time_scale
-	_ticks_per_second = Engine.physics_ticks_per_second
-	_max_steps = Engine.max_physics_steps_per_frame
-	Engine.physics_ticks_per_second = _ticks_per_second * FAST_FORWARD
-	Engine.time_scale = FAST_FORWARD
-	Engine.max_physics_steps_per_frame = _max_steps * FAST_FORWARD
-	seed(RANDOM_SEED)
-
-
-func after_each() -> void:
-	Engine.time_scale = _time_scale
-	Engine.physics_ticks_per_second = _ticks_per_second
-	Engine.max_physics_steps_per_frame = _max_steps
+const FIGHT_SCENE_PATH: String = "res://tests/shots/creature_fight.tscn"
+const FIXED_FPS: String = "60"
+const NL: String = "\n"
+const SPECIES_ARGUMENT: Dictionary[Creature.Species, String] = {
+	Creature.Species.BOAR: "boar",
+	Creature.Species.SLIME: "slime",
+	Creature.Species.WOLF: "wolf",
+	Creature.Species.GOBLIN: "goblin",
+	Creature.Species.BANDIT: "bandit",
+}
+const TACTIC_ARGUMENT: Dictionary[CreatureFight.Tactic, String] = {
+	CreatureFight.Tactic.SWORD: "sword",
+	CreatureFight.Tactic.GUARD: "guard",
+	CreatureFight.Tactic.MAGIC: "magic",
+}
 
 
 func test_a_plain_sword_beats_a_boar_losing_under_a_third_of_the_health() -> void:
@@ -155,15 +148,39 @@ func test_two_bandit_camps_bring_down_shield_and_dodge() -> void:
 func _fight(
 	species: Creature.Species, tactic: CreatureFight.Tactic, pack_size: int, groups: int = 1
 ) -> FightSummary:
-	var fight: CreatureFight = FIGHT_SCENE.instantiate()
+	var arguments: PackedStringArray = [
+		"--headless",
+		"--audio-driver",
+		"Dummy",
+		"--fixed-fps",
+		FIXED_FPS,
+		"--path",
+		ProjectSettings.globalize_path("res://"),
+		FIGHT_SCENE_PATH,
+		"--",
+		"--creature=%s" % SPECIES_ARGUMENT[species],
+		"--tactic=%s" % TACTIC_ARGUMENT[tactic],
+		"--pack=%d" % pack_size,
+		"--groups=%d" % groups,
+	]
+	var output: Array = []
+	var summary: FightSummary
 
-	fight.is_standalone = false
-	fight.species = species
-	fight.tactic = tactic
-	fight.pack_size = pack_size
-	fight.groups = groups
-	add_child_autofree(fight)
-	await wait_for_signal(fight.finished, REAL_SECONDS_LIMIT)
-	gut.p(fight.summary().line())
+	OS.execute(OS.get_executable_path(), arguments, output)
+	summary = _summary_in(output[0])
+	gut.p(summary.line())
 
-	return fight.summary()
+	return summary
+
+
+## O placar que a luta imprimiu (a linha CreatureFight.DATA_PREFIX); sem ela, a luta falhou.
+func _summary_in(text: String) -> FightSummary:
+	var lines: Array = Array(text.split(NL)).filter(
+		func(line: String) -> bool: return line.begins_with(CreatureFight.DATA_PREFIX)
+	)
+
+	assert_eq(lines.size(), 1, "a luta não imprimiu o placar: " + text.right(600))
+
+	return FightSummary.from_data(
+		JSON.parse_string(lines[0].trim_prefix(CreatureFight.DATA_PREFIX))
+	)
