@@ -70,7 +70,10 @@ func test_a_bolt_hits_without_the_fireball_burst_nor_its_boom() -> void:
 	bursts = _strikes.get_children().filter(func(node: Node) -> bool: return node is Fireball)
 	booms = get_tree().root.get_children().filter(
 		func(node: Node) -> bool:
-			return node is AudioStreamPlayer3D and node.stream == Fireball.BOOM_SOUND
+			return (
+				node is AudioStreamPlayer3D
+				and FireballSounds.BURST_BY_TIER.values().has(node.stream)
+			)
 	)
 
 	assert_eq(booms.size(), 0, "the thunder is the storm's")

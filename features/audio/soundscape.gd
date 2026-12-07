@@ -51,6 +51,8 @@ const STINGER_DB: float = -3.0
 var listener: Node3D:
 	set = _set_listener
 var clearing: WildsClearing
+## Quanto a trilha abaixa (dB, negativo) enquanto outra música toca por cima: a da taverna.
+var interior_duck_db: float = 0.0
 var mood: Mood = Mood.TOWN
 
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
@@ -243,7 +245,9 @@ func _play_music(stream: AudioStream) -> void:
 
 func _set_music_fade(volume_db: float, index: int) -> void:
 	_music_fade_db[index] = volume_db
-	_music_players[index].volume_db = maxf(volume_db + _hearing.music_duck_db(), SILENT_DB)
+	_music_players[index].volume_db = maxf(
+		volume_db + _hearing.music_duck_db() + interior_duck_db, SILENT_DB
+	)
 
 
 ## A música segue o abaixar da explosão a cada quadro (o cruzamento só mexe no próprio volume).

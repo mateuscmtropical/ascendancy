@@ -137,16 +137,18 @@ func take_mouse(motion: Vector2) -> Vector2:
 
 
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão: o do meio da tela, ou o do
-## alvo travado (TargetLock irmã), e aí a bola de fogo curva de leve atrás dele. Devolve para onde o
-## corpo vira: o ponto, ou o alvo da explosão.
+## alvo travado (TargetLock irmã), e aí elas curvam de leve atrás dele. Devolve para onde o corpo
+## vira: o ponto, ou o alvo da explosão.
 func aim_at(screen_point: Vector3) -> Vector3:
 	var lock: TargetLock = get_parent().get_node_or_null(^"TargetLock") as TargetLock
 	var locked: Vector3 = lock.aim_point() if lock != null else Vector3.INF
 	var point: Vector3 = locked if locked.is_finite() else screen_point
+	var target: Node3D = lock.target() if locked.is_finite() else null
 
 	cleave_spell.aim_at(point)
+	cleave_spell.aim_body = target
 	fireball_spell.aim_at(point)
-	fireball_spell.aim_body = lock.target() if locked.is_finite() else null
+	fireball_spell.aim_body = target
 
 	return explosion_spell.target_now() if _gesture == EXPLOSION_GESTURE else point
 

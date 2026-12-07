@@ -71,6 +71,7 @@ var _ground_speed: float = 0.0
 var _last_striker: Node
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
+var _voice: CreatureVoice = CreatureVoice.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
 	Species.SLIME: _hunt_close,
@@ -97,6 +98,8 @@ func _ready() -> void:
 	add_child(vitals)
 	_body.build(species, is_archer)
 	add_child(_body)
+	_voice.species = species
+	add_child(_voice)
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 
 
@@ -271,6 +274,7 @@ func _hunt_close(delta: float) -> void:
 	if _cooldown <= 0.0:
 		_windup = CreatureStats.WINDUP_BY_SPECIES[species]
 		_body.wind_up(_windup)
+		_voice.sound(CreatureVoice.Phase.WINDUP)
 
 
 ## Lobo e bandido: rodeiam o jogador; um do bando por vez fecha, golpeia e assenta, só então o
@@ -350,6 +354,7 @@ func _strike() -> void:
 	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
 	global_position += forward * 0.4
+	_voice.sound(CreatureVoice.Phase.STRIKE)
 	Destruction.strike(impact, self)
 
 
@@ -358,6 +363,7 @@ func _shoot() -> void:
 
 	_cooldown = ARROW_COOLDOWN
 	_body.shoot()
+	_voice.sound(CreatureVoice.Phase.BOWSTRING)
 	CreatureArrow.loose(self, from, prey.global_position + Vector3.UP * ARROW_HEIGHT, ARROW_ENERGY)
 
 

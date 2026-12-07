@@ -54,6 +54,11 @@ TOE_GROUND_HEIGHT = 0.12
 # Seconds the trunk and the head trail the hips in a blow: the body unwinds from the ground up instead of
 # turning as one block.
 OVERLAP_LAG = {"chest": 0.03, "head": 0.05}
+# Clips whose hands ride on the chest: their hand keys are offsets in the chest's frame, so a trunk that turns
+# far (a kick turns the hips up to ~110 degrees) carries the guard round with it, as a fighter keeps the guard
+# up when kicking, instead of leaving the hands where the guard was in the world and pulling the arms into the
+# trunk. Elsewhere the hands are aimed in the world (punches and spells reach for a point ahead).
+HANDS_RIDE_CHEST = {"Kick_Front", "Kick_Roundhouse", "Kick_Side", "Kick_Front_Flying", "Kick_Roundhouse_Flying", "Kick_Side_Flying"}
 
 
 def turn(yaw: float, pitch: float, roll: float) -> Matrix:
@@ -116,6 +121,7 @@ class Rig:
         self.guard = {bone.name: bone.matrix.copy() for bone in armature.pose.bones}
         self.guard_turn = {name: matrix.to_3x3().normalized() for name, matrix in self.guard.items()}
         self.joint = {name: matrix.translation.copy() for name, matrix in self.guard.items()}
+        self.hands_ride_chest = False
         self.lengths = {limb: ((self.joint[middle] - self.joint[root]).length, (self.joint[end] - self.joint[middle]).length) for limb, (root, middle, end) in LIMBS.items()}
         self.guard_pole = {limb: self.joint[middle] - (self.joint[root] + self.joint[end]) / 2.0 for limb, (root, middle, end) in LIMBS.items()}
         self.guard_heading = {side: self.heading(self.joint[f"ball_{side}"] - self.joint[f"foot_{side}"]) for side in SIDES}
@@ -172,9 +178,19 @@ class Rig:
             limb = next((key for key, chain in LIMBS.items() if chain[2] == name), None)
 
             if limb:
-                self.solve_limb(limb, pose, world)
+                self.solve_limb(limb, self.carried_hand(limb, pose, world), world)
 
         return world
+
+    def carried_hand(self, limb: str, pose: dict, world: dict) -> dict:
+        """The pose with a hand's target and elbow pole carried by how far the chest has turned from the guard."""
+        if not (self.hands_ride_chest and limb.startswith("hand")):
+            return pose
+
+        chest = SPINE[-1]
+        carry = world[chest] @ self.guard[chest].inverted()
+        pole = POLE_OF_LIMB[limb]
+        return {**pose, limb: carry @ pose[limb], pole: carry.to_3x3() @ pose[pole]}
 
     def solve_limb(self, limb: str, pose: dict, world: dict) -> None:
         """Re-aims the three bones of a limb once its end bone has been reached in the walk down the skeleton."""
@@ -286,6 +302,7 @@ def close_clip(armature, name: str, action, seconds: float) -> None:
 
 def bake_clip(rig: Rig, name: str, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None, end_base: dict | None = None) -> None:
     action = open_clip(rig.armature, name)
+    rig.hands_ride_chest = name in HANDS_RIDE_CHEST
     keys = clip_keys(rig, seconds, poses, base, lag, end_base)
 
     for frame in range(round(seconds * FRAMES_PER_SECOND) + 1):

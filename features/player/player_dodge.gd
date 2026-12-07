@@ -1,26 +1,24 @@
 class_name PlayerDodge
 extends Node
-## Esquiva (Alt): rola ROLL_DISTANCE metros para onde o jogador aperta (para a frente do corpo
-## se nada), com o clipe de esquiva do KayKit daquele lado, intocável nos primeiros
-## INVULNERABLE_SECONDS e pagando a estamina. Roda antes do PlayerController (prioridade de física
-## menor) e, rolando, segura o passo dele e move o corpo sozinho; no fim devolve.
+## Esquiva (Alt): uma cambalhota pelo ombro para onde o jogador aperta (para a frente do corpo se
+## nada), como a rolagem de Dark Souls 3 e Elden Ring (estudadas quadro a quadro: impulso inclinado,
+## mergulho no ombro de cabeça para baixo, por cima das costas, sai agachado; ~0,7 s e ~3 m).
+## O corpo vira para o lado da rolagem e toca a rolagem da biblioteca (armado, a mesma com espada e
+## broquel colados ao corpo). Intocável nos primeiros INVULNERABLE_SECONDS e pagando a estamina.
+## Roda antes do PlayerController (prioridade de física menor) e, rolando, segura o passo dele e
+## move o corpo sozinho; no fim devolve.
 
 signal rolled
 
 const ACTION: StringName = &"dodge"
 const ROLL_DISTANCE: float = 3.0
-const ROLL_SECONDS: float = 0.55
-const INVULNERABLE_SECONDS: float = 0.35
+const ROLL_SECONDS: float = 0.7
+const INVULNERABLE_SECONDS: float = 0.4
 const STAMINA_COST: float = 20.0
 const FALL_GRAVITY: float = 20.0
-const BLEND_SECONDS: float = 0.08
-## Lado da rolagem (no espaço do corpo: +Z frente) -> clipe.
-const ANIMATION_BY_SIDE: Dictionary[Vector2i, StringName] = {
-	Vector2i(0, 1): &"melee/Dodge_Forward",
-	Vector2i(0, -1): &"melee/Dodge_Backward",
-	Vector2i(1, 0): &"melee/Dodge_Left",
-	Vector2i(-1, 0): &"melee/Dodge_Right",
-}
+const BLEND_SECONDS: float = 0.06
+const ROLL_ANIMATION: StringName = &"ual1/Roll"
+const ARMED_ROLL_ANIMATION: StringName = &"melee/Roll_Armed"
 
 @export var player: PlayerController
 @export var model: Node3D
@@ -71,7 +69,8 @@ func start(direction: Vector3) -> void:
 	_seconds_left = ROLL_SECONDS
 	fighter.cancel()
 	player.set_physics_process(false)
-	model.play_animation(_animation_toward(flat), 1.0, BLEND_SECONDS)
+	model.global_basis = Basis.looking_at(-flat, Vector3.UP)
+	model.play_animation(_roll_animation(), _roll_pace(), BLEND_SECONDS)
 	rolled.emit()
 
 
@@ -98,12 +97,12 @@ func _asked_direction() -> Vector3:
 	return asked if not asked.is_zero_approx() else model.global_basis.z
 
 
-## O clipe do lado mais perto de direction, visto do corpo.
-func _animation_toward(direction: Vector3) -> StringName:
-	var local: Vector3 = model.global_basis.inverse() * direction
-	var is_sideways: bool = absf(local.x) > absf(local.z)
-	var side: Vector2i = (
-		Vector2i(int(signf(local.x)), 0) if is_sideways else Vector2i(0, int(signf(local.z)))
-	)
+func _roll_animation() -> StringName:
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 
-	return ANIMATION_BY_SIDE.get(side, ANIMATION_BY_SIDE[Vector2i(0, 1)])
+	return ARMED_ROLL_ANIMATION if hands != null and hands.is_armed() else ROLL_ANIMATION
+
+
+## O clipe inteiro cabe no tempo da rolagem.
+func _roll_pace() -> float:
+	return (model as CharacterModel).animation_length(_roll_animation()) / ROLL_SECONDS

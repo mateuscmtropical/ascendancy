@@ -163,6 +163,12 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 	_combat.take_world_impact(_blow_from_front(50.0), _player.get_node("CharacterModel"))
 
 	assert_eq(_vitals.value(HEALTH), 200.0, "intocável no começo da rolagem")
+	assert_eq(
+		_model().current_animation(), PlayerDodge.ROLL_ANIMATION, "a cambalhota, não o passo lateral"
+	)
+	assert_almost_eq(
+		_model().global_basis.z.normalized().dot(Vector3.RIGHT), 1.0, 0.01, "rola de frente"
+	)
 	assert_almost_eq(_vitals.value(STAMINA), 100.0 - PlayerDodge.STAMINA_COST, 0.5)
 
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.2)
@@ -176,3 +182,7 @@ func _blow_from_front(energy: float) -> Impact:
 	var front: Vector3 = _player.global_position + model.global_basis.z * 0.4 + Vector3.UP
 
 	return Impact.new(front, -model.global_basis.z, 1.2, energy)
+
+
+func _model() -> CharacterModel:
+	return _player.get_node("CharacterModel") as CharacterModel

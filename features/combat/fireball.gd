@@ -29,6 +29,9 @@ const MAX_BALL_RADIUS: float = 0.72
 const ORB_QUAD_SHARE: float = 2.2
 const MIN_GLOW_ENERGY: float = 0.6
 const MAX_GLOW_ENERGY: float = 2.5
+## O clarão de quando a carga chega ao máximo: a luz da bola sobe até aqui a mais e volta.
+const FLARE_ENERGY: float = 3.0
+const FLARE_SECONDS: float = 0.35
 const MIN_GLOW_RANGE: float = 2.0
 const MAX_GLOW_RANGE: float = 5.0
 ## A cor da carga: quanto a bola desce no gradiente de fogo (fireball_orb.gdshader), de clara e
@@ -89,8 +92,6 @@ const EMBER_SPREAD_SHARE: float = 0.4
 const SMOKE_SPREAD_SHARE: float = 0.3
 const SMOKE_SIZE_SHARE: float = 0.7
 const LINGER_SECONDS: float = 3.6
-## O estouro de bomba da explosão (pedido do dono: o da bola era igual ao do disparo).
-const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
 ## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).
 const BOOM_UNIT_SIZE: float = MAX_RANGE
@@ -120,6 +121,8 @@ var _travelled: float = 0.0
 var _has_exploded: bool = false
 var _trail: FireballTrail
 var _charge_ratio: float = 0.0
+## O clarão do aviso de carga cheia (1 no início, volta a 0).
+var _flare: float = 0.0
 var _flight_seconds: float = 0.0
 var _core_start_scale: Vector3 = Vector3.ONE
 var _core_end_scale: Vector3 = Vector3.ONE
@@ -153,7 +156,7 @@ func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 	var from: Vector3 = global_position
 
-	_curve_toward_target(from, delta)
+	_direction = curved_toward(from, _direction, homing_target, delta)
 
 	var to: Vector3 = from + _direction * step
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, HIT_MASK)
@@ -174,23 +177,33 @@ func _physics_process(delta: float) -> void:
 		explode(to, -_direction, null)
 
 
-## Vira o rumo até o alvo travado, no máximo HOMING_DEGREES_PER_SECOND; alvo atrás da bola (já
-## passou) ou morto não puxa mais.
-func _curve_toward_target(from: Vector3, delta: float) -> void:
+## Vira direction até target, no máximo degrees_per_second; alvo atrás (já passou), colado ou morto
+## devolve direction sem mudar.
+static func curved_toward(
+	from: Vector3,
+	direction: Vector3,
+	target: Node3D,
+	delta: float,
+	degrees_per_second: float = HOMING_DEGREES_PER_SECOND
+) -> Vector3:
 	var to_target: Vector3
 	var angle: float
 
-	if homing_target == null or not is_instance_valid(homing_target):
-		return
+	if target == null or not is_instance_valid(target):
+		return direction
 
-	to_target = homing_target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
-	angle = _direction.angle_to(to_target)
+	to_target = target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
+	angle = direction.angle_to(to_target)
 
-	if to_target.is_zero_approx() or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES):
-		return
+	if (
+		to_target.is_zero_approx()
+		or is_zero_approx(angle)
+		or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES)
+	):
+		return direction
 
-	_direction = _direction.slerp(
-		to_target.normalized(), minf(deg_to_rad(HOMING_DEGREES_PER_SECOND) * delta / angle, 1.0)
+	return direction.slerp(
+		to_target.normalized(), minf(deg_to_rad(degrees_per_second) * delta / angle, 1.0)
 	)
 
 
@@ -243,9 +256,17 @@ func set_charge(charge_ratio: float) -> void:
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
-	_glow.light_energy = lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio)
+	_glow.light_energy = (
+		lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio) + _flare * FLARE_ENERGY
+	)
 	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
 	_glow.light_color = glow_color_for(charge_ratio)
+
+
+## Clarão rápido da luz da bola (o aviso de carga cheia): sobe de uma vez e volta devagar.
+func flare() -> void:
+	_flare = 1.0
+	create_tween().tween_property(self, ^"_flare", 0.0, FLARE_SECONDS).set_ease(Tween.EASE_OUT)
 
 
 ## Solta a bola rumo a direction com a energia da carga; daí em diante ela voa sozinha.
@@ -474,7 +495,9 @@ func _shape_power_ball(seconds: float) -> void:
 
 
 func _play_boom(point: Vector3) -> void:
-	var boom: AudioStreamPlayer3D = Destruction.play_sound_at(BOOM_SOUND, point, energy, self)
+	var boom: AudioStreamPlayer3D = Destruction.play_sound_at(
+		FireballSounds.burst_for(FireballSpell.charge_for(energy)), point, energy, self
+	)
 
 	boom.unit_size = BOOM_UNIT_SIZE
 	Destruction.boost(boom, BOOM_BOOST_DB)

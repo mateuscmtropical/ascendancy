@@ -125,6 +125,9 @@ func test_raised_shield_cuts_the_blow_and_holds_every_attack() -> void:
 
 func test_overlapping_hit_stops_stretch_and_always_give_the_time_back() -> void:
 	# A parada longa dura muito mais que um quadro lento do Colab: o teste não depende do ritmo.
+	# O primeiro quadro do teste carrega o lutador e pode durar segundos: os timers criados antes
+	# dele receberiam esse tempo todo de uma vez.
+	await wait_process_frames(2)
 	HitStop.stop(get_tree(), 0.05)
 	HitStop.stop(get_tree(), 5.0)
 	await get_tree().create_timer(0.3, true, false, true).timeout
@@ -199,7 +202,12 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
 	await wait_frames(1)
 
-	assert_true(hands.is_armed())
+	assert_true(hands.is_switching(), "a mão vai até o cabo na cintura")
+	assert_eq(_bones_of(skeleton), [WeaponHands.SHEATH_BONE], "a espada ainda na bainha")
+
+	await wait_seconds(WeaponHands.SWITCH_SECONDS_BY_ANIMATION[WeaponHands.DRAW_ANIMATION] + 0.05)
+
+	assert_true(hands.is_armed(), "pegou o cabo: sacou")
 	assert_eq(_bones_of(skeleton), [WeaponHands.MAIN_BONE], "só a espada na mão")
 
 

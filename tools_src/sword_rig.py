@@ -20,7 +20,7 @@ the arms on top: the armed walk and run.
 import math
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, turn
 
@@ -28,6 +28,14 @@ FRAMES_PER_SECOND = 30
 # share of the way from the hips' turn to the chest's that each spine bone takes
 SPINE_SHARES = (0.3, 0.65, 1.0)
 WRIST_BEND_DEGREES = 60.0
+# Channels that are directions, not places (the blade, the buckler's face): they turn on the sphere between keys,
+# never through a short vector, which flips the sword in the hand within a frame.
+DIRECTION_CHANNELS = ("blade", "face")
+# In a cut, keys whose blades are further apart than this turn through the front and over the top (as every cut of
+# the Elden Ring reference does), never behind the body: a key is put halfway along that way.
+WIDE_TURN_DEGREES = 100.0
+# Where "through the front and over the top" points, in chest space (P: right, forward, up).
+OVER_THE_FRONT = Vector((0.0, 1.0, 1.0)).normalized()
 # side: (wrist channel, aim channel)
 ARM_CHANNELS = {"r": ("sword", "blade"), "l": ("shield", "face")}
 # the knee points where the toes do, mostly, and a little out
@@ -36,6 +44,8 @@ KNEE_OUT = 0.2
 # a foot lifted more than this is in the air: its toes follow it instead of lying flat
 TOE_LIFT = 0.04
 ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+# the bones of an arm that swings as in the library clip, only its fingers closed on the grip
+SWINGING_ARM = {side: (f"clavicle_{side}", f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}") for side in ("l", "r")}
 
 
 def P(right: float, forward: float, up: float) -> Vector:
@@ -63,6 +73,56 @@ def eased(keys: list, frame: float) -> Vector:
     m1, m2 = slope(keys, index), slope(keys, index + 1)
 
     return p1 * (2 * s3 - 3 * s2 + 1) + m1 * (span * (s3 - 2 * s2 + s)) + p2 * (-2 * s3 + 3 * s2) + m2 * (span * (s3 - s2))
+
+
+def turned(keys: list, frame: float) -> Vector:
+    """A direction channel: along the great circle between keys, at a pace that never overshoots (as eased does),
+    its length going from one key's to the next's."""
+    if frame <= keys[0][0]:
+        return keys[0][1].copy()
+
+    if frame >= keys[-1][0]:
+        return keys[-1][1].copy()
+
+    index = next(i for i in range(len(keys) - 1) if keys[i][0] <= frame < keys[i + 1][0])
+    (t1, p1), (t2, p2) = keys[index], keys[index + 1]
+    angle = p1.angle(p2, 0.0)
+
+    if angle < 1e-4:
+        return p1.lerp(p2, (frame - t1) / (t2 - t1))
+
+    s = (frame - t1) / (t2 - t1)
+    m1, m2 = (turn_rate(keys, i) * (t2 - t1) / angle for i in (index, index + 1))
+    share = (-2 * s**3 + 3 * s**2) + m1 * (s**3 - 2 * s**2 + s) + m2 * (s**3 - s**2)
+    toward = (Quaternion() if share <= 0.0 else Quaternion().slerp(p1.rotation_difference(p2), min(share, 1.0)))
+
+    return (toward @ p1.normalized()) * (p1.length + (p2.length - p1.length) * share)
+
+
+def turn_rate(keys: list, index: int) -> float:
+    """Degrees-free turn rate at a key: the harmonic mean of the turns on both sides, none at the ends."""
+    if index == 0 or index == len(keys) - 1:
+        return 0.0
+
+    (t0, p0), (t1, p1), (t2, p2) = keys[index - 1 : index + 2]
+    before, after = p0.angle(p1, 0.0) / (t1 - t0), p1.angle(p2, 0.0) / (t2 - t1)
+
+    return 2.0 * before * after / (before + after) if before * after > 0.0 else 0.0
+
+
+def over_the_front(keys: list) -> list:
+    """The keys of a cut's direction channel with a key halfway along every wide turn, on the way through the front
+    and over the top."""
+    routed = [keys[0]]
+
+    for (t1, p1), (t2, p2) in zip(keys, keys[1:]):
+        if p1.angle(p2, 0.0) > math.radians(WIDE_TURN_DEGREES):
+            halfway = (p1.normalized() + p2.normalized() + 2.0 * OVER_THE_FRONT).normalized()
+            routed.append(((t1 + t2) / 2.0, halfway * (p1.length + p2.length) / 2.0))
+
+        routed.append((t2, p2))
+
+    return routed
 
 
 def slope(keys: list, index: int) -> Vector:
@@ -127,8 +187,8 @@ class SwordRig(Rig):
         # how far the worst leg target was out of reach, per clip being baked
         self.overreach = 0.0
 
-    def solve(self, pose: dict, core: dict | None = None) -> dict:
-        world = self.core_from(core) if core else self.solve_core(pose)
+    def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
+        world = self.core_from(core, swinging) if core else self.solve_core(pose)
         chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
         chest = placed(world["spine_03"] @ self.chest_point, chest_turn)
 
@@ -146,9 +206,14 @@ class SwordRig(Rig):
 
         return world
 
-    def core_from(self, core: dict) -> dict:
-        """Trunk and legs of a library frame; the arms and fingers are left to solve."""
-        return {name: matrix.copy() for name, matrix in core.items() if not any(word in name.lower() for word in ARM_WORDS)}
+    def core_from(self, core: dict, swinging: tuple = ()) -> dict:
+        """Trunk and legs of a library frame, and the arms of the `swinging` sides; the rest is left to solve."""
+        kept = {name for side in swinging for name in SWINGING_ARM[side]}
+
+        return {
+            name: matrix.copy() for name, matrix in core.items()
+            if name in kept or not any(word in name.lower() for word in ARM_WORDS)
+        }
 
     def solve_core(self, pose: dict) -> dict:
         hips, chest, head = (turn(*pose[channel]).to_quaternion() for channel in ("hips", "chest", "head"))
@@ -199,22 +264,30 @@ class SwordRig(Rig):
         world[ball] = placed((world[foot] @ self.rest_local[ball]).translation, toe_turn @ self.guard_turn[ball])
 
 
-def channel_keys(keys: list) -> dict:
-    """Per channel, its (frame, value) keys; the first pose of a clip names every channel."""
+def channel_keys(keys: list, cut: bool = False) -> dict:
+    """Per channel, its (frame, value) keys; the first pose of a clip names every channel. In a cut the direction
+    channels turn through the front (over_the_front)."""
     channels = {channel: [] for channel in keys[0][1]}
 
     for frame, pose in keys:
         for channel, value in pose.items():
             channels[channel].append((frame, value))
 
-    return channels
+    routed = {channel: over_the_front(channels[channel]) for channel in DIRECTION_CHANNELS if cut and channel in channels}
+
+    return {**channels, **routed}
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None) -> None:
+def channel_at(channel: str, keys: list, frame: float) -> Vector:
+    return turned(keys, frame) if channel in DIRECTION_CHANNELS else eased(keys, frame)
+
+
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
-    and loops with them (first frame = last)."""
+    and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
+    blade through the front (over_the_front)."""
     action = bpy.data.actions.new(name)
-    channels = channel_keys(keys)
+    channels = channel_keys(keys, cut)
     last = len(core_frames) - 1 if core_frames else keys[-1][0]
 
     action.use_fake_user = True
@@ -222,8 +295,8 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None) 
     rig.overreach = 0.0
 
     for frame in range(last + 1):
-        pose = {channel: eased(own_keys, frame) for channel, own_keys in channels.items()}
-        world = rig.solve(pose, core_frames[frame] if core_frames else None)
+        pose = {channel: channel_at(channel, own_keys, frame) for channel, own_keys in channels.items()}
+        world = rig.solve(pose, core_frames[frame] if core_frames else None, swinging)
 
         rig.apply(world, frame)
 

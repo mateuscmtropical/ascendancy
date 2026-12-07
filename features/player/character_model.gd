@@ -169,6 +169,11 @@ func current_animation() -> StringName:
 	return _current_animation
 
 
+## Duração do clipe, em segundos de clipe.
+func animation_length(animation_name: StringName) -> float:
+	return _animation_player.get_animation(animation_name).length
+
+
 ## Toca um clipe só da cintura para cima, por cima da animação do corpo (soco andando).
 func play_upper_body(
 	animation_name: StringName, speed: float, blend_seconds: float, from_seconds: float = 0.0

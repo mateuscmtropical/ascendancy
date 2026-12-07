@@ -274,7 +274,7 @@ func test_the_boom_carries_to_full_range_unmuffled() -> void:
 	ball.explode(ball.global_position, Vector3.UP, null)
 	booms = get_tree().root.get_children().filter(
 		func(node: Node) -> bool:
-			return node is AudioStreamPlayer3D and node.stream == Fireball.BOOM_SOUND
+			return node is AudioStreamPlayer3D and node.stream == FireballSounds.burst_for(1.0)
 	)
 
 	# Estouros de testes anteriores podem ainda estar tocando: o último é o deste.
