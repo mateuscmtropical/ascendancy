@@ -166,6 +166,7 @@ void vertex() {
 		blade_color = mix(near_color, ground * mix(0.86, 1.18, rise), ground_share);
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
 		shade = mix(mix(0.55, 1.0, rise), 1.0, ground_share);
+		blade_color = alpine_shade(blade_color, foot.y, camera_distance);
 		blade_color = apply_distant_haze(blade_color, foot, camera_distance);
 	}
 }
