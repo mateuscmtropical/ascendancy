@@ -72,6 +72,7 @@ func test_each_shop_only_lists_what_it_buys() -> void:
 
 	assert_eq(_screen.shown_items(), [&"boar_meat"], "a estalagem só compra comida")
 
+	_screen.close()
 	_screen.open_shop(ShopCatalog.Shop.SMITH)
 	_screen.show_mode(ShopScreen.Mode.SELL)
 

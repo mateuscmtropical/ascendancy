@@ -2,7 +2,8 @@ extends "res://tests/shots/inventory_shots.gd"
 ## A economia no palco leve do inventário: a loja, o selo e o quadro da subida de nível, o aviso
 ## do que os bichos deixam e a aba de consumíveis.
 ## Argumentos (depois de --): --shot-out=<png>
-## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables|apparel|equipment|outfit]
+## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables|apparel|equipment|outfit|
+## boar_loot] [--choose=item --qty=n] (loja) [--burned=1] (boar_loot: javali morto no fogo)
 ## [--shop=0..6] (ShopCatalog.Shop) [--shot-delay=s]
 ## Roupa: [--wear=item,item] (equipa antes) [--female=1] [--anim=<clipe>] [--yaw=graus] (outfit:
 ## câmera de frente ao herói, girada yaw graus em volta dele; o clipe mostra a roupa em movimento).
@@ -28,6 +29,7 @@ var _views: Dictionary[String, Callable] = {
 	"apparel": _show_tab.bind(ItemCatalog.Tab.APPAREL),
 	"equipment": _show_tab.bind(ItemCatalog.Tab.EQUIPMENT),
 	"outfit": _show_outfit,
+	"boar_loot": _boar_loot,
 }
 
 
@@ -45,10 +47,17 @@ func _show_shop(mode: ShopScreen.Mode = ShopScreen.Mode.BUY) -> void:
 	inventory.add_item(&"wolf_pelt", 3)
 	inventory.add_item(&"boar_tusk", 5)
 	inventory.add_item(&"slime_jelly", 2)
+	inventory.add_item(&"boar_meat", 4)
+	inventory.add_item(&"roasted_boar_meat", 2)
 	inventory.add_coins(70)
 	add_child(screen)
 	screen.open_shop(shop)
 	screen.show_mode(mode)
+
+	if _arguments.has("--choose"):
+		screen.choose(StringName(_arguments["--choose"]))
+
+	screen.set_quantity(_arguments.get("--qty", "1").to_int())
 
 
 func _level_up(should_open: bool) -> void:
@@ -130,3 +139,12 @@ func _show_outfit() -> void:
 	camera.global_position = chest + front * 3.4 + Vector3.UP * 0.25
 	camera.look_at(chest)
 	camera.make_current()
+
+
+## O saque do javali no aviso de coleta: a carne (assada, se morreu no fogo) e a presa.
+func _boar_loot() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var burned: bool = _arguments.get("--burned", "0") == "1"
+
+	inventory.pick_up(&"roasted_boar_meat" if burned else &"boar_meat", 1)
+	inventory.pick_up(&"boar_tusk", 1)

@@ -124,6 +124,26 @@ Tabelas por origem (chance de cair roupa a cada morte e pesos de 1 a 5 estrelas)
 - Ficou no lugar o que é do ofício: refeição na estalagem, remédio na loja geral e tônico no alquimista.
 - O armeiro fala com a voz `town_guard` e o alfaiate com `village_man`, do mesmo catálogo de vozes.
 
+### O que cada loja compra, e quantos de uma vez
+
+Pedido do dono: cada loja só compra o que faz sentido para ela. Em Dragon Quest e Ragnarok qualquer loja compra tudo; aqui o ofício vale também na venda, como nos jogos de ofício (Monster Hunter: o material vai para quem trabalha com ele). Cada item tem uma categoria (`ShopCatalog.TRADE_BY_ITEM`) e cada loja diz quais compra (`"buys"`); a aba Sell só lista o que aquela loja compra. O teste `test_every_item_has_a_trade_and_a_shop_that_buys_it` garante que nada fica sem comprador.
+
+| Loja | Compra |
+|---|---|
+| Ferreiro | armas, peças de ferro, osso (presa do javali) |
+| Armeiro | peças de ferro |
+| Alfaiate | roupa (inclusive o sobretudo preto), couro e pele |
+| Estalagem | comida (pão, carnes, ensopado) |
+| Loja geral | comida e remédio (atadura) |
+| Alquimista | poções, reagentes (geleia de slime), remédio |
+| Magia | amuleto, poção e cristal de mana |
+
+Comprar e vender pedem a quantidade (−, +, Max): de 1 até o que as moedas pagam, na compra, ou até o que sobra fora da mão, na venda. O botão mostra preço x quantidade = total, como o seletor de quantidade das lojas de Genshin e Stardew Valley (Shift-clique compra 5, Ctrl-Shift 25).
+
+### O javali
+
+Morto, o javali deixa a carne crua (sempre) e às vezes a presa (15%). Morto pelo fogo (bola de fogo ou explosão), a carne já sai assada: cura 80 em vez de 20 e vale 30 em vez de 10. A estalagem compra as duas carnes; o ferreiro, a presa. O sorteio usa o mesmo número da morte (`Creature._random`), então a simulação de balanceamento não muda.
+
 ## 7. Armas
 
 Todas usam os mesmos golpes da espada. O que muda são três números do corte (`UnarmedFighter.weapon_*`): a força, que multiplica a energia; o alcance a mais (o negativo também encolhe o raio, para a adaga não acertar atrás do corpo); e a velocidade, que multiplica a do clipe. Quem bate mais forte bate mais devagar, como as classes de arma do Souls (adaga rápida e fraca, maça lenta e pesada).
