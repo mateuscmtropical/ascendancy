@@ -3,7 +3,9 @@ extends Button
 ## Um cartão da grade: degradê da raridade com o canto de baixo à direita arredondado, o ícone, as
 ## estrelas e o rodapé creme com a quantidade. Mouse em cima: contorno branco fino; escolhido:
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
-## leva a faixa "Equipado" no alto; duplo clique ou Enter/A pedem equipar ou desequipar.
+## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
+## rodapé mostra o preço no lugar da quantidade (footer_text) e, na aba de compra, a faixa azul
+## "Owned xN" (owned_count) no lugar de "Equipped".
 
 signal equip_requested(item: StringName)
 ## O mouse entrou no cartão.
@@ -12,32 +14,46 @@ signal hovered
 const CARD_SIZE: Vector2 = Vector2(150.0, 184.0)
 const FOOTER_HEIGHT: float = 34.0
 const ART_CORNER: int = 34
-const EQUIPPED_TEXT: String = "Equipado"
+const EQUIPPED_TEXT: String = "Equipped"
 const EQUIPPED_GREEN: Color = Color("2f8f5b")
+const OWNED_TEXT: String = "Owned x%d"
+const OWNED_BLUE: Color = Color("3b5b8f")
+const TAG_HEIGHT: float = 28.0
+const TAG_CHAR_WIDTH: float = 11.0
 const EQUIP_ACTION: StringName = &"ui_accept"
 
 var item: StringName
 var equipped: bool = false
+## O texto da faixa do canto ("Equipped", "Owned x2"); vazio, sem faixa.
+var tag_text: String = ""
 
 var _outline: Panel = Panel.new()
 var _hover_outline: Panel = Panel.new()
 
 
 func _init(
-	card_item: StringName, count: int, icon_texture: Texture2D, is_equipped: bool = false
+	card_item: StringName,
+	count: int,
+	icon_texture: Texture2D,
+	is_equipped: bool = false,
+	footer_text: String = "",
+	owned_count: int = 0,
 ) -> void:
 	var info: Dictionary = ItemCatalog.ITEMS[card_item]
 	var art: Panel = Panel.new()
 	var picture: TextureRect = TextureRect.new()
 	var shade: TextureRect = TextureRect.new()
 	var stars: StarRow = StarRow.new()
-	var footer: Label = InventoryStyle.label(str(count), 22, InventoryStyle.CREAM_TEXT, 800)
+	var footer: Label = InventoryStyle.label(
+		footer_text if footer_text else str(count), 22, InventoryStyle.CREAM_TEXT, 800
+	)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 
 	item = card_item
 	equipped = is_equipped
+	tag_text = _tag_for(is_equipped, owned_count)
 	custom_minimum_size = CARD_SIZE
 	focus_mode = Control.FOCUS_ALL
 	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
@@ -74,8 +90,8 @@ func _init(
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.add_child(stars)
 
-	if is_equipped:
-		art.add_child(_equipped_tag())
+	if not tag_text.is_empty():
+		art.add_child(_corner_tag())
 
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT)
@@ -135,20 +151,30 @@ func _set_hovered(is_hovered: bool) -> void:
 		hovered.emit()
 
 
-## A faixa verde "Equipado" no canto de cima à esquerda do cartão.
-func _equipped_tag() -> Panel:
+## O texto da faixa: "Equipped" (verde) vem primeiro; senão "Owned xN" (azul), se tem; senão vazio.
+static func _tag_for(is_equipped: bool, owned_count: int) -> String:
+	if is_equipped:
+		return EQUIPPED_TEXT
+
+	return OWNED_TEXT % owned_count if owned_count > 0 else ""
+
+
+## A faixa no canto de cima à esquerda do cartão, verde se equipado e azul se só tem.
+func _corner_tag() -> Panel:
 	var tag: Panel = Panel.new()
-	var tag_style: StyleBoxFlat = InventoryStyle.box(EQUIPPED_GREEN, 8)
-	var tag_text: Label = InventoryStyle.label(EQUIPPED_TEXT, 18, Color.WHITE, 800)
+	var color: Color = EQUIPPED_GREEN if equipped else OWNED_BLUE
+	var tag_style: StyleBoxFlat = InventoryStyle.box(color, 8)
+	var label: Label = InventoryStyle.label(tag_text, 18, Color.WHITE, 800)
+	var width: float = maxf(98.0, TAG_CHAR_WIDTH * tag_text.length() + 20.0)
 
 	tag_style.corner_radius_top_left = 0
 	tag_style.corner_radius_bottom_right = 12
 	tag.add_theme_stylebox_override(&"panel", tag_style)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.size = Vector2(98.0, 28.0)
-	tag_text.position = Vector2(10.0, 0.0)
-	tag_text.size = Vector2(78.0, 28.0)
-	tag_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_child(tag_text)
+	tag.size = Vector2(width, TAG_HEIGHT)
+	label.position = Vector2(10.0, 0.0)
+	label.size = Vector2(width - 20.0, TAG_HEIGHT)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_child(label)
 
 	return tag

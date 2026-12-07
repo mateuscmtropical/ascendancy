@@ -1,0 +1,120 @@
+class_name LootToast
+extends CanvasLayer
+## O aviso do que um bicho deixou, no jeito do aviso de coleta do Genshin e do Valheim: uma faixa
+## escura com o ícone e "Boar Tusk  x1" entra à direita do meio da tela (longe das barras e do
+## alvo), fica um instante e some; várias coletas se empilham, a mais nova embaixo, até
+## MAX_ROWS. Toca o som da coleta. Só lê o sinal item_picked_up do Inventory.
+
+const REFERENCE_HEIGHT: float = 1080.0
+## Canto de cima à esquerda da pilha, a partir do meio da tela (pixels de uma tela de 1080).
+const STACK_OFFSET: Vector2 = Vector2(360.0, -40.0)
+const ROW_SIZE: Vector2 = Vector2(330.0, 56.0)
+const ROW_GAP: float = 6.0
+const ICON_SIZE: float = 48.0
+const MAX_ROWS: int = 5
+const FADE_IN_SECONDS: float = 0.15
+const HOLD_SECONDS: float = 2.6
+const FADE_OUT_SECONDS: float = 0.5
+const PICKUP_SOUND: AudioStream = preload("res://art/audio/loot_pickup.wav")
+
+@export var inventory: Inventory
+
+var _stack: VBoxContainer = VBoxContainer.new()
+var _icons: ItemIcons = ItemIcons.new()
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	layer = 5
+	add_child(_icons)
+	_sound.stream = PICKUP_SOUND
+	add_child(_sound)
+	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stack.add_theme_constant_override(&"separation", int(ROW_GAP))
+	add_child(_stack)
+	inventory.item_picked_up.connect(show_pickup)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## O retângulo da pilha cheia (MAX_ROWS faixas) numa tela do tamanho dado; fica à direita do
+## centro, longe do selo de nível do canto de cima à esquerda (LevelUpNotice.badge_rect_for).
+static func stack_rect_for(screen: Vector2) -> Rect2:
+	var scale: float = screen.y / REFERENCE_HEIGHT
+	var height: float = ROW_SIZE.y * MAX_ROWS + ROW_GAP * (MAX_ROWS - 1)
+
+	return Rect2(screen * 0.5 + STACK_OFFSET * scale, Vector2(ROW_SIZE.x, height) * scale)
+
+
+## Mostra uma coleta: a faixa nova entra e a mais velha sai se passou de MAX_ROWS.
+func show_pickup(item: StringName, count: int) -> void:
+	var row: PanelContainer = _build_row(item, count)
+	var tween: Tween
+
+	_stack.add_child(row)
+
+	if _stack.get_child_count() > MAX_ROWS:
+		_drop_oldest()
+
+	row.modulate.a = 0.0
+	tween = row.create_tween()
+	tween.tween_property(row, "modulate:a", 1.0, FADE_IN_SECONDS)
+	tween.tween_interval(HOLD_SECONDS)
+	tween.tween_property(row, "modulate:a", 0.0, FADE_OUT_SECONDS)
+	tween.tween_callback(row.queue_free)
+	_sound.play()
+
+
+## O texto de cada faixa na tela, de cima para baixo.
+func shown_lines() -> Array[String]:
+	var lines: Array[String] = []
+
+	for row in _stack.get_children():
+		lines.append(row.get_meta(&"line"))
+
+	return lines
+
+
+func _build_row(item: StringName, count: int) -> PanelContainer:
+	var row: PanelContainer = PanelContainer.new()
+	var line_box: HBoxContainer = HBoxContainer.new()
+	var icon: TextureRect = TextureRect.new()
+	var rarity: int = ItemCatalog.ITEMS[item]["rarity"]
+	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, int(ROW_SIZE.y * 0.5))
+	var line: String = "%s  x%d" % [ItemCatalog.ITEMS[item]["name"], count]
+	var text: Label = InventoryStyle.label(line, 24, InventoryStyle.CREAM, 800)
+
+	style.border_color = InventoryStyle.HEADER_BY_RARITY[rarity]
+	style.border_width_left = 6
+	style.content_margin_left = 14.0
+	style.content_margin_right = 18.0
+	row.add_theme_stylebox_override(&"panel", style)
+	row.custom_minimum_size = ROW_SIZE
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_meta(&"line", line)
+	icon.texture = _icons.icon_for(item)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line_box.add_theme_constant_override(&"separation", 12)
+	line_box.add_child(icon)
+	line_box.add_child(text)
+	row.add_child(line_box)
+
+	return row
+
+
+func _drop_oldest() -> void:
+	var oldest: Node = _stack.get_child(0)
+
+	_stack.remove_child(oldest)
+	oldest.queue_free()
+
+
+func _fit() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var scale: float = screen.y / REFERENCE_HEIGHT
+
+	_stack.scale = Vector2(scale, scale)
+	_stack.position = stack_rect_for(screen).position

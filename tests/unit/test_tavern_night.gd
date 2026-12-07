@@ -159,7 +159,9 @@ func test_a_listener_in_the_hall_sees_the_guests_and_far_away_nothing() -> void:
 func test_the_voice_hook_uses_lines_when_there_are_some() -> void:
 	var line: AudioStreamWAV = AudioStreamWAV.new()
 
-	assert_eq(_crowd.voice_for(&"villager"), TavernCrowd.LAUGH_STREAM, "no catalog yet")
+	_crowd.lines_by_archetype.clear()
+
+	assert_eq(_crowd.voice_for(&"villager"), TavernCrowd.LAUGH_STREAM, "no clips yet")
 
 	_crowd.lines_by_archetype[&"villager"] = [line]
 

@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/shop.ogg-b2a7d0b229d439e4cd2c483d76b69475.ogg
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

@@ -1,7 +1,8 @@
 class_name TabSymbol
 extends Control
 ## O símbolo de uma aba do trilho, em silhueta chapada como os ícones do Genshin: espada na
-## diagonal para Armas, cristal lapidado para Materiais. A cor troca com a aba escolhida.
+## diagonal para Armas, cristal lapidado para Materiais, frasco redondo para Consumíveis. A cor
+## troca com a aba escolhida.
 
 ## A espada é fina: maior que o cristal para os dois pesarem igual no trilho.
 const SWORD_SCALE: float = 1.25
@@ -18,6 +19,7 @@ var color: Color = InventoryStyle.BEIGE:
 var _drawers: Dictionary[ItemCatalog.Tab, Callable] = {
 	ItemCatalog.Tab.WEAPONS: _draw_sword,
 	ItemCatalog.Tab.MATERIALS: _draw_crystal,
+	ItemCatalog.Tab.CONSUMABLES: _draw_flask,
 }
 
 
@@ -72,6 +74,25 @@ func _draw_crystal(center: Vector2, span: float) -> void:
 	draw_line(waist_left, waist_right, facet, facet_width, true)
 	draw_polyline(PackedVector2Array([top_left, inner_left, bottom]), facet, facet_width, true)
 	draw_polyline(PackedVector2Array([top_right, inner_right, bottom]), facet, facet_width, true)
+
+
+## Frasco de poção: bojo redondo, gargalo e rolha, com o nível do líquido marcado.
+func _draw_flask(center: Vector2, span: float) -> void:
+	var belly: Vector2 = center + Vector2(0.0, 0.1) * span
+	var neck_top: Vector2 = center + Vector2(0.0, -0.3) * span
+	var facet: Color = _facet_color()
+	var line_width: float = maxf(1.0, span * 0.03)
+
+	draw_circle(belly, span * 0.26, color)
+	draw_line(belly, neck_top, color, span * 0.16)
+	draw_line(neck_top, neck_top + Vector2(0.0, -0.06) * span, color, span * 0.22)
+	draw_line(
+		belly + Vector2(-0.2, 0.02) * span,
+		belly + Vector2(0.2, 0.02) * span,
+		facet,
+		line_width,
+		true
+	)
 
 
 ## As arestas das facetas contrastam com a cor do símbolo: escuras no claro, claras no escuro.

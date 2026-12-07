@@ -41,6 +41,26 @@ func test_a_creature_blow_hurts_and_the_players_own_does_not() -> void:
 	assert_almost_eq(_vitals.value(HEALTH), 160.0, 1.0)
 
 
+func test_a_level_up_refills_health_mana_and_stamina_to_the_new_maximum() -> void:
+	_vitals.take_damage(150.0)
+	_vitals.spend(MANA, 80.0)
+	_vitals.spend(STAMINA, 90.0)
+	_combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+
+	for pool in Vitals.Pool.values():
+		assert_eq(_vitals.value(pool), _vitals.maximum(pool), "pool %d" % pool)
+
+	assert_gt(_vitals.maximum(HEALTH), 200.0, "e o máximo subiu")
+
+
+func test_the_dead_are_not_refilled_by_a_level_up() -> void:
+	_vitals.take_damage(500.0)
+	_combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+
+	assert_true(_vitals.is_dead())
+	assert_eq(_vitals.value(HEALTH), 0.0)
+
+
 func test_the_players_own_spells_do_not_hurt_them() -> void:
 	var blow: Impact = _blow_from_front(80.0)
 	var fireball_spell: FireballSpell = _player.get_node("FireballSpell")
@@ -164,7 +184,9 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 
 	assert_eq(_vitals.value(HEALTH), 200.0, "intocável no começo da rolagem")
 	assert_eq(
-		_model().current_animation(), PlayerDodge.ROLL_ANIMATION, "a cambalhota, não o passo lateral"
+		_model().current_animation(),
+		PlayerDodge.ROLL_ANIMATION,
+		"a cambalhota, não o passo lateral"
 	)
 	assert_almost_eq(
 		_model().global_basis.z.normalized().dot(Vector3.RIGHT), 1.0, 0.01, "rola de frente"

@@ -33,6 +33,9 @@ const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
 const XP_PER_LEVEL: float = 100.0
 const LEVEL_GROWTH: float = 1.1
+## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
+## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
+const COINS_PER_LEVEL: int = 20
 ## Barras do jogador (docs/combate_andar1.md): quanto cabe, quanto volta por segundo e depois de
 ## quantos segundos sem gastar (sem apanhar, na vida).
 const MAX_BY_POOL: Dictionary[Vitals.Pool, float] = {
@@ -78,6 +81,7 @@ func _ready() -> void:
 	_wear_crystal.call_deferred()
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
+	leveled_up.connect(_grant_level_coins)
 
 
 func _physics_process(delta: float) -> void:
@@ -100,7 +104,18 @@ func earn_xp(amount: float) -> void:
 		xp -= XP_PER_LEVEL * level
 		level += 1
 		vitals.scale_maximums(LEVEL_GROWTH)
+		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
+func _refill_to_maximum() -> void:
+	for pool in Vitals.Pool.values():
+		vitals.restore(pool, vitals.maximum(pool) - vitals.value(pool))
+
+
+static func coins_for_level(new_level: int) -> int:
+	return COINS_PER_LEVEL * new_level
 
 
 ## Quanto do nível atual já foi (barra fina de XP).
@@ -146,6 +161,10 @@ func _through_shield(damage: float, toward_attacker: Vector3) -> float:
 	blocked.emit(held)
 
 	return damage - held
+
+
+func _grant_level_coins(new_level: int) -> void:
+	get_tree().call_group(Inventory.GROUP, &"add_coins", coins_for_level(new_level))
 
 
 func _wear_crystal() -> void:

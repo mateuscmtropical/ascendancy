@@ -180,6 +180,40 @@ func test_every_shop_type_has_a_dressed_front() -> void:
 			)
 
 
+## Cada lojista da praça ganha um balcão; perto do ferreiro o aviso aparece, F abre a loja dele
+## (pausando o jogo) e o mesmo F, de novo, fecha e despausa.
+func test_the_keepers_open_their_shop_with_the_interact_key() -> void:
+	var player: PlayerController = _hub.get_node("Player")
+	var smith: Node3D = _hub.get_node(
+		"Townsfolk/%s" % ShopCatalog.SHOPS[ShopCatalog.Shop.SMITH]["keeper"]
+	)
+	var counter: ShopCounter = smith.get_node("ShopCounter")
+	var screen: ShopScreen = counter.screen
+
+	assert_eq(get_tree().get_nodes_in_group(&"shop_screen").size(), 1)
+	assert_eq(
+		_hub.find_children("ShopCounter", "ShopCounter", true, false).size(),
+		ShopCatalog.SHOPS.size()
+	)
+
+	player.global_position = smith.global_position + smith.global_basis.z * 1.5 + Vector3.UP * 0.2
+	player.velocity = Vector3.ZERO
+	await wait_physics_frames(6)
+
+	assert_true(counter.is_prompt_shown(), "o aviso F: Talk aparece perto do ferreiro")
+
+	_tap(ShopCounter.PROMPT_ACTION)
+
+	assert_true(screen.visible, "F abre a loja")
+	assert_eq(screen.shop, ShopCatalog.Shop.SMITH)
+	assert_true(get_tree().paused)
+
+	_tap(ShopCounter.PROMPT_ACTION)
+
+	assert_false(screen.visible, "F de novo fecha")
+	assert_false(get_tree().paused)
+
+
 func test_streets_sit_below_pavement_and_lawns_above() -> void:
 	var street_height: float = await _ground_height_at(STREET_POINT)
 	var lawn_height: float = await _ground_height_at(LAWN_POINT)
@@ -429,3 +463,16 @@ func _wait_for_navigation_map(navigation_map: RID) -> void:
 
 		if closest_point.distance_to(CATHEDRAL_FORECOURT) < 1.0:
 			return
+
+
+func _tap(action: StringName) -> void:
+	var press: InputEventAction = InputEventAction.new()
+
+	press.action = action
+	press.pressed = true
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
+	press = press.duplicate()
+	press.pressed = false
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
