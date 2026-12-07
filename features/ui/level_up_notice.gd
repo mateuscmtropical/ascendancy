@@ -1,11 +1,12 @@
 class_name LevelUpNotice
 extends CanvasLayer
 ## A subida de nível sem parar a luta, no jeito da marca de recompensa do Genshin: ao subir, um
-## selo dourado pequeno ("Level Up! · L") aparece embaixo das barras, com o som do nível, e fica
-## até o jogador olhar. A tecla level_up (L), ou o clique no selo com o mouse solto, abre o quadro
-## "Congratulations / Level Up" com o que ganhou desde a última vez (nível, máximos de vida, mana e
-## estamina de antes e de agora, moedas); abrir apaga o selo. O quadro não pausa: o jogo segue
-## atrás e L ou Esc fecham. Vários níveis de uma vez somam num selo só. Os números vêm do
+## "!" amarelo redondo (com a tecla L no canto; pedido do dono) aparece embaixo das barras, com o
+## som do nível, e fica até o jogador olhar. A tecla level_up (L), ou o clique no selo com o mouse
+## solto, abre o quadro (faixa dourada "LEVEL UP!", o nível novo e a tabela) com o que ganhou
+## desde a última vez (máximos de vida, mana e estamina de antes e de agora, o ganho, moedas);
+## abrir apaga o selo. O quadro não pausa: o jogo segue atrás e L ou Esc fecham. Vários níveis de
+## uma vez somam num selo só. Os números vêm do
 ## PlayerCombat e do Vitals; aqui só se lembra os máximos da última olhada para mostrar a
 ## diferença. Porquês em docs/review/economia_referencias.md.
 
@@ -15,7 +16,11 @@ const TOGGLE_ACTION: StringName = &"level_up"
 const CLOSE_ACTION: StringName = &"toggle_menu"
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 ## Selo embaixo das barras do canto de cima à esquerda (VitalsHud.CORNER_MARGIN).
-const BADGE_RECT: Rect2 = Rect2(48.0, 96.0, 250.0, 52.0)
+const BADGE_RECT: Rect2 = Rect2(48.0, 96.0, 64.0, 64.0)
+const BADGE_INK: Color = Color("4a2f0c")
+const GAIN_GREEN: Color = Color("8ee07a")
+const BAND_HEIGHT: float = 128.0
+const POP_SECONDS: float = 0.22
 const BADGE_GOLD: Color = Color("e8b64c")
 const BADGE_PULSE_SECONDS: float = 0.9
 const PANEL_SIZE: Vector2 = Vector2(640.0, 560.0)
@@ -38,7 +43,8 @@ var pending_levels: int = 0
 var _root: Control = Control.new()
 var _badge: Button = Button.new()
 var _panel: Panel = Panel.new()
-var _rows: VBoxContainer = VBoxContainer.new()
+var _table: GridContainer = GridContainer.new()
+var _reached: Label = Label.new()
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
 var _seen_level: int = 1
@@ -108,7 +114,8 @@ func set_open(should_open: bool) -> void:
 
 		return
 
-	_fill_rows(gained_lines())
+	_fill_table()
+	_pop_in()
 	_remember_now()
 	pending_levels = 0
 	_badge.visible = false
@@ -120,21 +127,28 @@ func set_open(should_open: bool) -> void:
 func gained_lines() -> Array[String]:
 	var lines: Array[String] = ["Level  %d  →  %d" % [_seen_level, combat.level]]
 
-	for pool in POOL_NAMES:
-		lines.append(
-			"%s  %d  →  %d" % [POOL_NAMES[pool], _seen_maximums[pool], vitals.maximum(pool)]
-		)
+	for gain in _pool_gains():
+		lines.append("%s  %d  →  %d" % gain)
 
 	lines.append("Coins  +%d" % _coins_since_seen)
 
 	return lines
 
 
+## [nome, antes, agora] de cada máximo.
+func _pool_gains() -> Array[Array]:
+	var gains: Array[Array] = []
+
+	for pool in POOL_NAMES:
+		gains.append([POOL_NAMES[pool], int(_seen_maximums[pool]), int(vitals.maximum(pool))])
+
+	return gains
+
+
 func _on_leveled_up(new_level: int) -> void:
 	pending_levels += 1
 	_coins_since_seen += PlayerCombat.coins_for_level(new_level)
-	_badge.text = "Level Up!  x%d" % pending_levels if pending_levels > 1 else "Level Up!"
-	_badge.text += "   [%s]" % InputHints.key_of(TOGGLE_ACTION)
+	_badge.tooltip_text = "Level Up! x%d" % pending_levels
 	_badge.visible = true
 	_sound.play()
 
@@ -153,54 +167,89 @@ func _remember_now() -> void:
 
 
 func _build_badge() -> void:
-	var style: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD, int(BADGE_RECT.size.y * 0.5))
-	var hover: StyleBoxFlat = InventoryStyle.box(
-		BADGE_GOLD.lightened(0.2), int(BADGE_RECT.size.y * 0.5)
+	var radius: int = int(BADGE_RECT.size.y * 0.5)
+	var style: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD, radius)
+	var hover: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD.lightened(0.2), radius)
+	var key: Label = InventoryStyle.label(
+		InputHints.key_of(TOGGLE_ACTION), 18, InventoryStyle.CREAM, 900
 	)
+	var key_style: StyleBoxFlat = InventoryStyle.box(BADGE_INK, 9)
 	var pulse: Tween
 
-	style.border_color = Color(1.0, 0.97, 0.85)
-	style.set_border_width_all(2)
-	style.shadow_color = Color(BADGE_GOLD, 0.5)
-	style.shadow_size = 10
+	for box: StyleBoxFlat in [style, hover]:
+		box.border_color = Color(1.0, 0.97, 0.85)
+		box.set_border_width_all(3)
+		box.shadow_color = Color(BADGE_GOLD, 0.6)
+		box.shadow_size = 14
+	_badge.text = "!"
 	_badge.focus_mode = Control.FOCUS_NONE
 	_badge.add_theme_font_override(&"font", InventoryStyle.font(900))
-	_badge.add_theme_font_size_override(&"font_size", 22)
-	_badge.add_theme_color_override(&"font_color", Color("4a2f0c"))
-	_badge.add_theme_color_override(&"font_hover_color", Color("4a2f0c"))
+	_badge.add_theme_font_size_override(&"font_size", 44)
+	_badge.add_theme_color_override(&"font_color", BADGE_INK)
+	_badge.add_theme_color_override(&"font_hover_color", BADGE_INK)
 	_badge.add_theme_stylebox_override(&"normal", style)
 	_badge.add_theme_stylebox_override(&"hover", hover)
 	_badge.add_theme_stylebox_override(&"pressed", style)
 	_badge.size = BADGE_RECT.size
 	_badge.visible = false
 	_badge.pressed.connect(set_open.bind(true))
+	key_style.border_color = BADGE_GOLD
+	key_style.set_border_width_all(2)
+	key.add_theme_stylebox_override(&"normal", key_style)
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	key.size = Vector2(26.0, 26.0)
+	key.position = BADGE_RECT.size - Vector2(20.0, 20.0)
+	_badge.add_child(key)
 	add_child(_badge)
 	pulse = _badge.create_tween().set_loops()
-	pulse.tween_property(_badge, "modulate", Color(1.15, 1.1, 0.95), BADGE_PULSE_SECONDS)
+	pulse.tween_property(_badge, "modulate", Color(1.25, 1.2, 0.95), BADGE_PULSE_SECONDS)
 	pulse.tween_property(_badge, "modulate", Color.WHITE, BADGE_PULSE_SECONDS)
 
 
 func _build_panel() -> void:
-	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, 18)
-	var title: Label = InventoryStyle.label("Congratulations!", 52, BADGE_GOLD, 900)
-	var subtitle: Label = InventoryStyle.label("Level Up", 30, InventoryStyle.BEIGE, 800)
+	var style: StyleBoxFlat = InventoryStyle.box(Color(0.06, 0.07, 0.11, 0.96), 22)
+	var band: Panel = Panel.new()
+	var band_style: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD, 0)
+	var title: Label = InventoryStyle.label("LEVEL UP!", 68, BADGE_INK, 900)
 	var hint_text: String = "%s or Esc to close" % InputHints.key_of(TOGGLE_ACTION)
 	var hint: Label = InventoryStyle.label(hint_text, 22, Color(InventoryStyle.BEIGE, 0.7))
+	var rule: ColorRect = ColorRect.new()
 
-	style.border_color = Color(InventoryStyle.BEIGE, 0.6)
-	style.set_border_width_all(2)
+	style.border_color = BADGE_GOLD
+	style.set_border_width_all(3)
+	style.shadow_color = Color(BADGE_GOLD, 0.3)
+	style.shadow_size = 28
 	_panel.add_theme_stylebox_override(&"panel", style)
 	_panel.position = (REFERENCE_SIZE - PANEL_SIZE) * 0.5
 	_panel.size = PANEL_SIZE
+	_panel.pivot_offset = PANEL_SIZE * 0.5
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.visible = false
 	_root.add_child(_panel)
-	_add_centered(title, 40.0, 70.0)
-	_add_centered(subtitle, 112.0, 44.0)
-	_rows.position = Vector2(80.0, 190.0)
-	_rows.size = Vector2(PANEL_SIZE.x - 160.0, 280.0)
-	_rows.add_theme_constant_override(&"separation", 14)
-	_panel.add_child(_rows)
+	band_style.corner_radius_top_left = 20
+	band_style.corner_radius_top_right = 20
+	band_style.border_color = BADGE_GOLD.darkened(0.35)
+	band_style.border_width_bottom = 4
+	band.add_theme_stylebox_override(&"panel", band_style)
+	band.position = Vector2(3.0, 3.0)
+	band.size = Vector2(PANEL_SIZE.x - 6.0, BAND_HEIGHT)
+	_panel.add_child(band)
+	_add_centered(title, 22.0, 90.0)
+	_reached.add_theme_font_override(&"font", InventoryStyle.font(900))
+	_reached.add_theme_font_size_override(&"font_size", 40)
+	_reached.add_theme_color_override(&"font_color", InventoryStyle.CREAM)
+	_add_centered(_reached, BAND_HEIGHT + 22.0, 52.0)
+	rule.color = Color(BADGE_GOLD, 0.5)
+	rule.position = Vector2(80.0, BAND_HEIGHT + 88.0)
+	rule.size = Vector2(PANEL_SIZE.x - 160.0, 2.0)
+	_panel.add_child(rule)
+	_table.columns = 3
+	_table.position = Vector2(90.0, BAND_HEIGHT + 112.0)
+	_table.size = Vector2(PANEL_SIZE.x - 180.0, 220.0)
+	_table.add_theme_constant_override(&"h_separation", 28)
+	_table.add_theme_constant_override(&"v_separation", 16)
+	_panel.add_child(_table)
 	_add_centered(hint, PANEL_SIZE.y - 56.0, 32.0)
 
 
@@ -211,12 +260,43 @@ func _add_centered(line: Label, top: float, height: float) -> void:
 	_panel.add_child(line)
 
 
-func _fill_rows(lines: Array[String]) -> void:
-	for row in _rows.get_children():
-		row.queue_free()
+## A tabela do quadro: cada máximo de antes → agora com o ganho em verde, e as moedas em ouro.
+func _fill_table() -> void:
+	for cell in _table.get_children():
+		cell.queue_free()
 
-	for line in lines:
-		_rows.add_child(InventoryStyle.label(line, 30, InventoryStyle.CREAM, 700))
+	_reached.text = "Level %d" % combat.level
+
+	for gain in _pool_gains():
+		_add_row(gain[0], "%d  →  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_GREEN)
+
+	_add_row("Coins", "", "+%d" % _coins_since_seen, BADGE_GOLD)
+
+
+func _add_row(name_text: String, change: String, gain: String, gain_color: Color) -> void:
+	var cells: Array[Label] = [
+		InventoryStyle.label(name_text, 28, InventoryStyle.BEIGE, 700),
+		InventoryStyle.label(change, 28, InventoryStyle.CREAM, 800),
+		InventoryStyle.label(gain, 28, gain_color, 900),
+	]
+
+	cells[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cells[1].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cells[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cells[2].custom_minimum_size.x = 70.0
+
+	for cell in cells:
+		_table.add_child(cell)
+
+
+## O quadro entra crescendo de leve e acendendo.
+func _pop_in() -> void:
+	var pop: Tween = _panel.create_tween().set_parallel().set_trans(Tween.TRANS_BACK)
+
+	_panel.scale = Vector2(0.85, 0.85)
+	_panel.modulate.a = 0.0
+	pop.tween_property(_panel, "scale", Vector2.ONE, POP_SECONDS).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_panel, "modulate:a", 1.0, POP_SECONDS * 0.6)
 
 
 func _fit() -> void:
