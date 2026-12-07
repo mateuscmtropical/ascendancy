@@ -187,6 +187,7 @@ func test_the_armorer_sells_iron_and_the_tailor_sells_cloth() -> void:
 
 func test_a_kill_leaves_the_usual_drop_and_the_same_seed_the_same_piece() -> void:
 	var twin: Inventory = Inventory.new()
+	var swords: int = _inventory.count_of(&"espada_curta")
 
 	add_child_autofree(twin)
 
@@ -194,7 +195,7 @@ func test_a_kill_leaves_the_usual_drop_and_the_same_seed_the_same_piece() -> voi
 		_inventory.pick_up_loot(Creature.Species.BANDIT, seed)
 		twin.pick_up_loot(Creature.Species.BANDIT, seed)
 
-	assert_eq(_inventory.count_of(&"espada_curta"), 40, "o drop de sempre continua")
+	assert_eq(_inventory.count_of(&"espada_curta"), swords + 40, "o drop de sempre")
 	assert_eq(_inventory.items_in(ItemCatalog.Tab.APPAREL), twin.items_in(ItemCatalog.Tab.APPAREL))
 	assert_false(_inventory.items_in(ItemCatalog.Tab.APPAREL).is_empty(), "20% em 40 mortes")
 
