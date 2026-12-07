@@ -64,6 +64,7 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _horizon: WildsHorizon = $WildsHorizon
 @onready var _fauna: WildsFaunaKeeper = $WildsFauna
 @onready var _world_audio: Node = $HubAudio/WorldAudio
+@onready var _townsfolk: Node3D = $Townsfolk
 
 
 func _ready() -> void:
@@ -77,6 +78,7 @@ func _ready() -> void:
 
 	_open_wilds()
 	_open_chimneys()
+	_open_shops()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -199,6 +201,26 @@ func _open_chimneys() -> void:
 	_chimney_smoke.name = "ChimneySmoke"
 	_chimney_smoke.day_night = _day_night
 	add_child(_chimney_smoke)
+
+
+## Uma tela de loja para a praça e um balcão em cada lojista que vende (ShopCatalog): perto dele,
+## a tecla de interagir abre a loja dele.
+func _open_shops() -> void:
+	var screen: ShopScreen = ShopScreen.new()
+
+	add_child(screen)
+
+	for shop in ShopCatalog.SHOPS:
+		_open_counter(shop, screen)
+
+
+func _open_counter(shop: ShopCatalog.Shop, screen: ShopScreen) -> void:
+	var keeper: Node3D = _townsfolk.get_node_or_null(String(ShopCatalog.SHOPS[shop]["keeper"]))
+
+	if keeper == null:
+		return
+
+	keeper.add_child(ShopCounter.new(shop, screen))
 
 
 func _follow_active_camera() -> void:
