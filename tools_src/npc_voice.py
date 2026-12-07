@@ -11,12 +11,12 @@ Três passos, um subcomando cada:
                reference_id) e salva .ogg Vorbis no jogo, com o silêncio cortado e o volume normalizado.
 
 A chave nunca vai para o repositório: vem da variável FISH_AUDIO_API_KEY ou do .env passado em --env.
-As gravações cruas ficam fora do repositório (--out numa pasta local, ex. Downloads/jogo/vozes).
+As gravações cruas ficam fora do repositório (--out numa pasta local fora do checkout).
 
 Exemplos:
   python tools_src/npc_voice.py fetch-vctk --speaker p281 --out <pasta>
   python tools_src/npc_voice.py create-model --env <.env> --role gruff_smith --sample <pasta>/vctk_p281.wav \
-      --source "VCTK p281" --notes "male, 29, Scottish (Edinburgh)"
+      --source "VCTK p281" --notes "male, 29, Scottish"
   python tools_src/npc_voice.py say --env <.env> --role gruff_smith --text "Steel's hot." --out art/audio/voices/x.ogg
 """
 
