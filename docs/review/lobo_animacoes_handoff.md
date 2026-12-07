@@ -73,6 +73,11 @@ andar contra `2018-06-05-loup.webm` 3,3–4,2 s, galope contra o Muybridge (`Dog
 - **Galope**: no voo estendido o Muybridge tem as patas da frente já esticadas à frente; as nossas iam dobradas
   sob o peito até quase pousar. `stride(..., reach)`: a pata da frente avança cedo e fica esticada; dobra menos
   (60° em vez de 75°) e sobe menos.
+- Com `reach` as patas da frente andam a 6,8 m/s no chão contra 7,5 pedidos (passa na tolerância do `GAIT`,
+  mas patinam um pouco). No galope com fases alinhadas ao Muybridge, voo estendido e voo recolhido batem; quando
+  as dianteiras pousam, as traseiras já vêm para baixo do corpo cedo demais.
+- O vídeo no mundo é de câmera alta no capim alto: pernas e traseira não aparecem; para julgá-las, o rolo de
+  clipes (`creature_reel`).
 - Ainda longe da referência: o corpo é comprido e as pernas curtas perto do lobo real (o desenho do modelo, que
   o dono aprovou: não mexido).
 
