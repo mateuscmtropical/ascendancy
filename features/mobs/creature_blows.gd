@@ -2,8 +2,8 @@ class_name CreatureBlows
 extends RefCounted
 ## Quanto de um golpe chega ao corpo do bicho (Creature). O corte chega em trechos (CleaveSpell),
 ## cada um com o golpe inteiro em Impact.whole: do mesmo golpe o bicho leva só o dano do trecho mais
-## forte, não a soma dos trechos que o alcançam. O broquel (bandido) segura o golpe que vem de
-## frente enquanto ele não está atacando nem aberto depois do ataque.
+## forte, não a soma dos trechos que o alcançam. O broquel (bandido) segura o golpe de mão que vem
+## de frente enquanto ele não está atacando nem aberto depois do ataque; magia passa por cima.
 
 ## Parte do golpe que passa pelo broquel.
 const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -11,6 +11,8 @@ const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
+## Golpe de mão (a espada vai até 75); as magias começam em 300 e o broquel não as segura.
+const GUARD_MAX_ENERGY: float = 100.0
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 var _blow: Impact
@@ -23,6 +25,9 @@ static func is_guarded(creature: Creature, impact: Impact) -> bool:
 	var toward_front: float = -impact.direction.dot(creature.global_basis.z)
 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
+		return false
+
+	if impact.energy > GUARD_MAX_ENERGY:
 		return false
 
 	return toward_front >= GUARD_COVER_COS

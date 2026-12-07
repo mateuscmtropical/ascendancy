@@ -34,6 +34,16 @@ func test_the_buckler_holds_a_blow_from_the_front_but_not_from_behind() -> void:
 	)
 
 
+func test_the_buckler_does_not_hold_a_spell() -> void:
+	var bandit: Creature = _spawn(Vector3(60.0, 0.0, 0.0))
+	var spell: Impact = _blow_toward(bandit, -bandit.global_basis.z)
+
+	spell.energy = CleaveSpell.MIN_ENERGY
+
+	assert_false(CreatureBlows.is_guarded(bandit, spell), "magia passa por cima do broquel")
+	assert_true(CreatureBlows.is_guarded(bandit, _blow_toward(bandit, -bandit.global_basis.z)))
+
+
 func test_after_his_cut_the_bandit_is_open_from_the_front() -> void:
 	var bandit: Creature = _spawn(Vector3(1.5, 0.0, 0.0))
 	var full: float = Creature.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
