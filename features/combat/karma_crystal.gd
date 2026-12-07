@@ -20,6 +20,8 @@ const SIDES: int = 4
 ## Some ao longe (m), para o campo cheio de bichos não virar um céu de cristais.
 const SHOWN_UP_TO: float = 60.0
 const SHADER: Shader = preload("res://features/combat/karma_crystal.gdshader")
+## Segunda passada: o contorno grosso em volta do cristal do alvo travado.
+const OUTLINE_SHADER: Shader = preload("res://features/combat/karma_crystal_outline.gdshader")
 
 static var _mesh: ArrayMesh
 static var _material: ShaderMaterial
@@ -96,6 +98,8 @@ static func _shared_mesh() -> ArrayMesh:
 
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	_material.next_pass = ShaderMaterial.new()
+	(_material.next_pass as ShaderMaterial).shader = OUTLINE_SHADER
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(-1)
 

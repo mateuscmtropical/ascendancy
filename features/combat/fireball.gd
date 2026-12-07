@@ -99,12 +99,21 @@ const BOOM_BOOST_DB: float = 8.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
+## Curva atrás do alvo travado: leve (referência: as magias de Elden Ring e o Magic Missile de
+## Diablo/Skyrim curvam pouco; míssil teleguiado de verdade tira a mira do jogo).
+const HOMING_DEGREES_PER_SECOND: float = 60.0
+const HOMING_GIVE_UP_DEGREES: float = 80.0
+const HOMING_AIM_HEIGHT: float = 0.6
+
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
 var caster: Node3D
 ## Raio da tempestade (LightningStrikes): o estrago da bola, mas sem a bola de poder nem o estouro
 ## dela (pedido do dono); fica o clarão, as faíscas e a fumaça, e o trovão é da Storm.
 var is_bolt: bool = false
+
+## Alvo travado: o voo curva de leve até ele (HOMING_DEGREES_PER_SECOND), sem virar um míssil.
+var homing_target: Node3D
 
 var _direction: Vector3 = Vector3.FORWARD
 var _travelled: float = 0.0
@@ -143,6 +152,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 	var from: Vector3 = global_position
+
+	_curve_toward_target(from, delta)
+
 	var to: Vector3 = from + _direction * step
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, HIT_MASK)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
@@ -160,6 +172,26 @@ func _physics_process(delta: float) -> void:
 
 	if _travelled >= MAX_RANGE:
 		explode(to, -_direction, null)
+
+
+## Vira o rumo até o alvo travado, no máximo HOMING_DEGREES_PER_SECOND; alvo atrás da bola (já
+## passou) ou morto não puxa mais.
+func _curve_toward_target(from: Vector3, delta: float) -> void:
+	var to_target: Vector3
+	var angle: float
+
+	if homing_target == null or not is_instance_valid(homing_target):
+		return
+
+	to_target = homing_target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
+	angle = _direction.angle_to(to_target)
+
+	if to_target.is_zero_approx() or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES):
+		return
+
+	_direction = _direction.slerp(
+		to_target.normalized(), minf(deg_to_rad(HOMING_DEGREES_PER_SECOND) * delta / angle, 1.0)
+	)
 
 
 ## Raio do estrago dessa energia.
