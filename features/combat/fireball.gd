@@ -156,7 +156,7 @@ func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 	var from: Vector3 = global_position
 
-	_curve_toward_target(from, delta)
+	_direction = curved_toward(from, _direction, homing_target, delta)
 
 	var to: Vector3 = from + _direction * step
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, HIT_MASK)
@@ -177,23 +177,33 @@ func _physics_process(delta: float) -> void:
 		explode(to, -_direction, null)
 
 
-## Vira o rumo até o alvo travado, no máximo HOMING_DEGREES_PER_SECOND; alvo atrás da bola (já
-## passou) ou morto não puxa mais.
-func _curve_toward_target(from: Vector3, delta: float) -> void:
+## Vira direction até target, no máximo degrees_per_second; alvo atrás (já passou), colado ou morto
+## devolve direction sem mudar.
+static func curved_toward(
+	from: Vector3,
+	direction: Vector3,
+	target: Node3D,
+	delta: float,
+	degrees_per_second: float = HOMING_DEGREES_PER_SECOND
+) -> Vector3:
 	var to_target: Vector3
 	var angle: float
 
-	if homing_target == null or not is_instance_valid(homing_target):
-		return
+	if target == null or not is_instance_valid(target):
+		return direction
 
-	to_target = homing_target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
-	angle = _direction.angle_to(to_target)
+	to_target = target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
+	angle = direction.angle_to(to_target)
 
-	if to_target.is_zero_approx() or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES):
-		return
+	if (
+		to_target.is_zero_approx()
+		or is_zero_approx(angle)
+		or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES)
+	):
+		return direction
 
-	_direction = _direction.slerp(
-		to_target.normalized(), minf(deg_to_rad(HOMING_DEGREES_PER_SECOND) * delta / angle, 1.0)
+	return direction.slerp(
+		to_target.normalized(), minf(deg_to_rad(degrees_per_second) * delta / angle, 1.0)
 	)
 
 
