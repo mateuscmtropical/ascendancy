@@ -35,7 +35,7 @@ TRUNK = [(-0.41, 0.56, 0.06), (-0.32, 0.525, 0.15), (-0.20, 0.50, 0.175), (0.0, 
 TUCK_ABOVE = 0.06  # the raw legs and belly are folded this far into the trunk
 
 WALK_SPEED, RUN_SPEED = 1.4, 7.5  # CreatureStats.SPEED_BY_SPECIES[WOLF]
-WALK_SECONDS = 20 / 30
+WALK_SECONDS = 16 / 30  # quicker steps, shorter stride: at 20 frames the legs splayed far out at 1.4 m/s
 RUN_SECONDS = 11 / 30
 WALK_DUTY = 0.62
 RUN_DUTY = 0.25
@@ -76,7 +76,7 @@ def leg_parts(joints: list, upper: list, upper_radii: list, lower_radii: list) -
     parts = [
         {"kind": "lathe", "path": upper, "radii": upper_radii, "thin": 0.6, "thin_axis": (1, 0, 0), "segments": 16, "colour_at": FUR_AT},
         {"kind": "lathe", "path": thin, "radii": lower_radii, "thin": 0.85, "thin_axis": (1, 0, 0), "segments": 12, "colour_at": DARK_FUR_AT},
-        {"kind": "lathe", "path": pad, "radii": [0.02, 0.042, 0.05, 0.042, 0.015], "thin": 0.7, "thin_axis": (0, 0, 1), "segments": 12, "colour_at": DARK_FUR_AT},
+        {"kind": "lathe", "path": pad, "radii": [0.016, 0.032, 0.037, 0.031, 0.012], "thin": 0.7, "thin_axis": (0, 0, 1), "segments": 12, "colour_at": DARK_FUR_AT},
     ]
 
     return [side for part in parts for side in mirrored(part)]
@@ -104,17 +104,17 @@ def paw_at(leg: str, along: float, lifted: float = 0.0, hang: float = 0.0) -> di
     return pose
 
 
-def stride(leg: str, phase: float, duty: float, travel: float, lift: float, centre: float = 0.0, tuck: float = 55.0, trail: float = 0.0) -> dict:
+def stride(leg: str, phase: float, duty: float, travel: float, lift: float, centre: float = 0.0, tuck: float = 55.0, trail: float = 0.0, reach: float = 1.0) -> dict:
     """One leg of a gait played in place. `phase` 0 is the paw landing: it goes back on the ground for `duty` of
     the cycle (`travel` metres), then swings forward `lift` high with the toes hanging (`tuck` degrees), after
-    trailing `trail` metres further back."""
+    trailing `trail` metres further back. `reach` below 1 brings the paw forward early and holds it out ahead."""
     phase %= 1.0
 
     if phase < duty:
         return paw_at(leg, centre + travel * (phase / duty - 0.5))
 
     swing = (phase - duty) / (1.0 - duty)
-    along = centre + travel * (0.5 - smooth(swing)) + trail * math.sin(math.pi * min(1.0, swing / 0.4)) * (1.0 - swing)
+    along = centre + travel * (0.5 - smooth(swing ** reach)) + trail * math.sin(math.pi * min(1.0, swing / 0.4)) * (1.0 - swing)
     hang = -tuck * math.sin(math.pi * min(1.0, swing * 1.25)) + (8.0 * math.sin(math.pi * (swing - 0.75) / 0.25) if swing > 0.75 else 0.0)
 
     return paw_at(leg, along, lift * math.sin(math.pi * swing ** 0.8), hang)
@@ -151,7 +151,7 @@ def walk(time: float) -> dict:
 
     for leg, touch in WALK_TOUCH.items():
         is_hind = leg.startswith("hind")
-        pose.update(stride(leg, cycle - touch, WALK_DUTY, travel, 0.06 if is_hind else 0.08, -0.02 if is_hind else 0.02, 50.0 if is_hind else 70.0))
+        pose.update(stride(leg, cycle - touch, WALK_DUTY, travel, 0.06 if is_hind else 0.08, -0.02 if is_hind else -0.02, 50.0 if is_hind else 70.0))
 
     pelvis = -3.5 * sway(cycle)  # the hip of the hind leg that reaches forward leads
     shoulders = -3.5 * sway(cycle, 0.25)
@@ -161,7 +161,7 @@ def walk(time: float) -> dict:
         "hips": {"loc": (0.008 * sway(cycle, 0.4), 0.0, -0.022 + 0.007 * sway(2.0 * cycle, 0.3)), "rot": (0.6 * dip, pelvis, 2.0 * sway(cycle, 0.81))},
         "spine": {"rot": (0.0, (shoulders - pelvis) / 2, -1.0 * sway(cycle, 0.81))},
         "chest": {"rot": (-1.2 * dip, (shoulders - pelvis) / 2, 2.0 * sway(cycle, 0.06) - 1.0 * sway(cycle, 0.81))},
-        "neck": {"rot": (-7.0 + 1.5 * sway(2.0 * cycle, 0.2), -shoulders / 2, -1.0 * sway(cycle, 0.06))},
+        "neck": {"rot": (-13.0 + 1.5 * sway(2.0 * cycle, 0.2), -shoulders / 2, -1.0 * sway(cycle, 0.06))},
         "head": {"rot": (-3.0 + 2.0 * sway(2.0 * cycle, 0.3), -shoulders / 2, -1.0 * sway(cycle, 0.06))},
         "tail": {"rot": (2.0, 5.0 * sway(cycle, 0.1), 0.0)},
         "tail_tip": {"rot": (2.0, 7.0 * sway(cycle, 0.2), 0.0)},
@@ -181,7 +181,7 @@ def run(time: float) -> dict:
 
     for leg, touch in RUN_TOUCH.items():
         is_hind = leg.startswith("hind")
-        pose.update(stride(leg, cycle - touch, RUN_DUTY, travel, 0.17 if is_hind else 0.15, -0.04 if is_hind else 0.03, 75.0, 0.09 if is_hind else 0.04))
+        pose.update(stride(leg, cycle - touch, RUN_DUTY, travel, 0.17 if is_hind else 0.12, -0.04 if is_hind else 0.03, 75.0 if is_hind else 60.0, 0.09 if is_hind else 0.04, 1.0 if is_hind else 0.55))
 
     pose.update({
         "hips": {"loc": (0.0, 0.03 * sway(cycle, 0.2), -0.075 + 0.02 * sway(2.0 * cycle, 0.41)), "rot": (13.0 * arch - 2.0, 0.0, 0.0)},
@@ -318,8 +318,8 @@ CONFIG = {
         {"kind": "lathe", "path": [(0.0, along, middle) for along, middle, _ in TRUNK], "radii": [radius for _, _, radius in TRUNK], "thin": 0.72, "thin_axis": (1, 0, 0), "segments": 20, "colour_at": FUR_AT},
         {"kind": "lathe", "path": [sized(0.07, -0.27, 0.56), sized(0.085, -0.26, 0.65), sized(0.095, -0.25, 0.715)], "radii": sized(0.05, 0.036, 0.0), "thin": 0.6, "colour_at": FUR_AT},
         {"kind": "lathe", "path": [sized(-0.07, -0.27, 0.56), sized(-0.085, -0.26, 0.65), sized(-0.095, -0.25, 0.715)], "radii": sized(0.05, 0.036, 0.0), "thin": 0.6, "colour_at": FUR_AT},
-        *leg_parts(FORE, [(0.07, -0.23, 0.63), (0.10, -0.215, 0.56), (0.125, -0.18, 0.46), FORE[1], (SIDE, -0.17, 0.36)], [0.03, 0.10, 0.10, 0.078, 0.058], [0.062, 0.05, 0.042, 0.037, 0.037]),
-        *leg_parts(HIND, [(0.07, 0.33, 0.63), (0.10, 0.30, 0.55), (0.13, 0.24, 0.45), HIND[1], (SIDE, 0.22, 0.30)], [0.03, 0.135, 0.135, 0.09, 0.06], [0.066, 0.052, 0.042, 0.034, 0.036]),
+        *leg_parts(FORE, [(0.07, -0.23, 0.63), (0.10, -0.215, 0.56), (0.125, -0.18, 0.46), FORE[1], (SIDE, -0.17, 0.36)], [0.03, 0.10, 0.10, 0.07, 0.048], [0.046, 0.036, 0.03, 0.026, 0.027]),
+        *leg_parts(HIND, [(0.07, 0.33, 0.63), (0.10, 0.30, 0.55), (0.13, 0.24, 0.45), HIND[1], (SIDE, 0.22, 0.30)], [0.03, 0.135, 0.135, 0.085, 0.052], [0.05, 0.038, 0.03, 0.024, 0.027]),
         {"kind": "lathe", "path": [(0, 0.33, 0.62), TAIL[0], TAIL[1], (0, 0.53, 0.45), TAIL[2], (0, 0.60, 0.26), TAIL[3]],
          "radii": [0.03, 0.042, 0.056, 0.066, 0.064, 0.045, 0.008], "colour_at": FUR_AT},
     ],

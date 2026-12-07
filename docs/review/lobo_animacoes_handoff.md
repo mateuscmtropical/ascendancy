@@ -60,6 +60,22 @@ juba) não foi tocado.
   o laço (sobravam 42); os acréscimos ficam para depois do laço.
 - Testes: `test_wolf_grey` 3/3, `test_creature_models` 11/11.
 
+## Rodada de 2026-12-07 (local, 2ª parte: comparação com a referência)
+
+Folhas referência | nosso feitas (`tools_src/reference_sheet.py`, ficam fora do repo, na pasta de entrega do dono):
+andar contra `2018-06-05-loup.webm` 3,3–4,2 s, galope contra o Muybridge (`Dog_Dread_galloping`).
+
+- **Pernas grossas como clavas**: canela até 8 cm de raio e pata de 12 cm de largura (com `SIZE` 1,2), o lobo
+  real tem canela fina. Raios das partes de baixo das pernas ~30% menores, pata ~25% menor.
+- **Andar**: ciclo de 20 para 16 quadros (passo mais curto e mais rápido na mesma velocidade de 1,4 m/s: o de 20
+  abria as pernas longe do corpo), pata da frente pousa sob o ombro (antes 4 cm à frente), cabeça 6° mais baixa
+  (o lobo real anda com a cabeça abaixo da linha das costas).
+- **Galope**: no voo estendido o Muybridge tem as patas da frente já esticadas à frente; as nossas iam dobradas
+  sob o peito até quase pousar. `stride(..., reach)`: a pata da frente avança cedo e fica esticada; dobra menos
+  (60° em vez de 75°) e sobe menos.
+- Ainda longe da referência: o corpo é comprido e as pernas curtas perto do lobo real (o desenho do modelo, que
+  o dono aprovou: não mexido).
+
 ## Falta
 
 1. **Comparar cada clipe com a referência e iterar** (nenhuma folha foi feita ainda; o pedido proíbe entregar clipe
