@@ -6,6 +6,9 @@ extends Node3D
 ## O esqueleto acabou de assentar a pose do quadro, com todas as camadas (só o jogador): quem segue
 ## as mãos (hand_point) lê aqui, senão fica um quadro atrasado.
 signal posed
+## O corpo (esqueleto e malhas) acabou de ser montado, no começo ou na troca de personagem: quem
+## prende coisas no esqueleto (PlayerOutfit) prende de novo.
+signal body_built
 
 ## Camada de desenho do corpo: fora da 1, que os decalques do chão (queimado, cratera) pintam.
 const BODY_LAYER: int = 2
@@ -315,6 +318,7 @@ func _build_body() -> void:
 	_animation_player.clear_caches()
 	_animation_player.play(_current_animation)
 	_animation_player.seek(start_offset_seconds, true)
+	body_built.emit()
 
 
 func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:

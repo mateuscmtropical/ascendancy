@@ -8,6 +8,12 @@ const FRAME_MARGIN: float = 1.15
 ## Arma deitada na diagonal, ponta para cima e para a direita, como nos cartões de arma.
 const WEAPON_TILT: Vector3 = Vector3(0.0, 0.35, -0.75)
 const MATERIAL_TILT: Vector3 = Vector3(0.35, 0.5, 0.0)
+## Roupa de frente, um pouco virada, como no manequim de uma loja.
+const APPAREL_TILT: Vector3 = Vector3(0.1, 0.45, 0.0)
+const TILT_BY_TAB: Dictionary[ItemCatalog.Tab, Vector3] = {
+	ItemCatalog.Tab.WEAPONS: WEAPON_TILT,
+	ItemCatalog.Tab.APPAREL: APPAREL_TILT,
+}
 
 var _textures: Dictionary[StringName, Texture2D] = {}
 
@@ -16,7 +22,6 @@ func icon_for(item: StringName) -> Texture2D:
 	var info: Dictionary = ItemCatalog.ITEMS[item]
 	var viewport: SubViewport
 	var model: Node3D
-	var is_weapon: bool = info["tab"] == ItemCatalog.Tab.WEAPONS
 
 	if _textures.has(item):
 		return _textures[item]
@@ -31,7 +36,7 @@ func icon_for(item: StringName) -> Texture2D:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 	viewport.add_child(model)
-	model.rotation = WEAPON_TILT if is_weapon else MATERIAL_TILT
+	model.rotation = TILT_BY_TAB.get(info["tab"], MATERIAL_TILT)
 	_light_and_frame(viewport, _bounds_of(model))
 	_textures[item] = viewport.get_texture()
 

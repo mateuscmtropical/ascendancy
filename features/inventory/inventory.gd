@@ -1,10 +1,11 @@
 class_name Inventory
 extends Node
-## O que o jogador carrega: quantos de cada item (ItemCatalog), o que está equipado em cada mão e
-## as moedas. Os bichos mortos pelo jogador chamam pick_up pelo grupo, como o XP (o aviso de coleta
-## ouve item_picked_up). WeaponHands só mostra no corpo o que está equipado aqui; o jogador começa
-## com a espada e o broquel equipados. Comprar e vender só mexem aqui (ShopScreen pede); usar um
-## consumível devolve as barras pelo Vitals.
+## O que o jogador carrega: quantos de cada item (ItemCatalog), o que está equipado em cada lugar
+## do corpo (as duas mãos, cabeça, corpo, capa, mãos e pernas) e as moedas. Os bichos mortos pelo
+## jogador chamam pick_up_loot pelo grupo, como o XP (o aviso de coleta ouve item_picked_up).
+## WeaponHands e PlayerOutfit só mostram no corpo o que está equipado aqui; o jogador começa com
+## a espada e o broquel equipados e sem roupa por cima (o dano de antes). Comprar e vender só
+## mexem aqui (ShopScreen pede); usar um consumível devolve as barras pelo Vitals.
 
 signal changed
 signal equipment_changed
@@ -32,6 +33,10 @@ func _ready() -> void:
 	for item in starting_items:
 		equip(item)
 
+	# No corpo do jogador (irmãos CharacterModel, Vitals, UnarmedFighter), o que se veste vale.
+	if get_parent().has_node(^"CharacterModel"):
+		add_child(PlayerOutfit.new())
+
 
 func add_item(item: StringName, count: int) -> void:
 	_counts[item] = _counts.get(item, 0) + count
@@ -42,6 +47,17 @@ func add_item(item: StringName, count: int) -> void:
 func pick_up(item: StringName, count: int) -> void:
 	add_item(item, count)
 	item_picked_up.emit(item, count)
+
+
+## O que o bicho da espécie deixa ao cair: o material dele e, se o sorteio (0 a 1, do próprio
+## bicho) alcançar a chance, o drop raro (ItemCatalog.RARE_LOOT_BY_SPECIES).
+func pick_up_loot(species: Creature.Species, roll: float) -> void:
+	var rare: StringName = ItemCatalog.rare_loot_of(species, roll)
+
+	pick_up(ItemCatalog.LOOT_BY_SPECIES[species], 1)
+
+	if not rare.is_empty():
+		pick_up(rare, 1)
 
 
 ## Tira até count do item; o último que sai, se estava equipado, sai da mão.
@@ -144,6 +160,16 @@ func can_equip(item: StringName) -> bool:
 
 func is_equipped(item: StringName) -> bool:
 	return item != &"" and _equipped.get(ItemCatalog.slot_of(item), &"") == item
+
+
+## A soma de um status em tudo o que está vestido e empunhado (defesa total, peso total).
+func total_stat(stat: ItemCatalog.Stat) -> float:
+	var total: float = 0.0
+
+	for item in _equipped.values():
+		total += ItemCatalog.stats_of(item).get(stat, 0.0)
+
+	return total
 
 
 ## O item equipado no lugar, ou vazio se não há nenhum.

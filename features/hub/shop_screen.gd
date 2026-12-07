@@ -33,7 +33,6 @@ const TAB_SIZE: float = 76.0
 const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
 const GRID_COLUMNS: int = 5
 const GRID_GAP: float = 26.0
-const COIN_GOLD: Color = Color("e8b64c")
 const OPEN_SOUND: AudioStream = preload("res://art/audio/shop_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/shop_close.wav")
 const BUY_SOUND: AudioStream = preload("res://art/audio/shop_buy.wav")
@@ -52,7 +51,7 @@ var _inventory: Inventory
 var _root: Control = Control.new()
 var _grid: GridContainer = GridContainer.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
-var _coins: Label = InventoryStyle.label("", 30, COIN_GOLD, 900)
+var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _tab_buttons: Dictionary[Mode, Button] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
@@ -380,22 +379,12 @@ func _build_empty_text() -> void:
 func _build_top() -> void:
 	var close_button: Button = Button.new()
 	var ring: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 34)
-	var coin: Panel = Panel.new()
-	var coin_style: StyleBoxFlat = InventoryStyle.box(COIN_GOLD, 15)
 
 	ring.border_color = Color(InventoryStyle.CREAM_TEXT, 0.6)
 	ring.set_border_width_all(4)
 	_title.position = Vector2(186.0, 40.0)
 	_root.add_child(_title)
-	coin_style.border_color = Color("fff1c4")
-	coin_style.set_border_width_all(3)
-	coin.add_theme_stylebox_override(&"panel", coin_style)
-	coin.position = Vector2(1500.0, 46.0)
-	coin.size = Vector2(30.0, 30.0)
-	_root.add_child(coin)
-	_coins.position = Vector2(1544.0, 38.0)
-	_coins.size = Vector2(240.0, 44.0)
-	_root.add_child(_coins)
+	_coins = InventoryStyle.coin_badge(_root, Vector2(1500.0, 46.0))
 	close_button.text = "X"
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.add_theme_font_override(&"font", InventoryStyle.font(900))

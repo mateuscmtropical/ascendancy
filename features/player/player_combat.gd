@@ -162,7 +162,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_in_town:
 		return
 
-	damage = _through_shield(damage, -impact.direction)
+	damage = vitals.after_defense(_through_shield(damage, -impact.direction))
 	_last_striker = BlowAuthor.of(context)
 	feel_fight()
 	vitals.take_damage(damage)

@@ -2,12 +2,18 @@ class_name ItemCatalog
 ## Os itens que existem no andar 1: o nome, a aba do inventário, a raridade (1 a 5 estrelas, a cor
 ## do cartão como no Genshin), o modelo que vira o ícone, o texto do painel e o valor em moedas
 ## (o preço na loja; a loja paga SELL_SHARE dele na venda, como o NPC do Ragnarok). Os consumíveis
-## dizem quanto devolvem de cada barra. Textos em inglês: o jogo sai primeiro em inglês.
-## Porquês dos números em docs/review/economia_referencias.md.
+## dizem quanto devolvem de cada barra; o que se veste ou se empunha traz os status (stats): as
+## roupas defendem como armadura, conforme a peça e não o material (um sobretudo de chefe defende
+## como um peitoral, à moda do Bloodborne). Textos em inglês: o jogo sai primeiro em inglês.
+## Porquês dos números em docs/review/economia_referencias.md e equipamento_referencias.md.
 
-enum Tab { WEAPONS, MATERIALS, CONSUMABLES }
-## Onde o item se equipa: a espada na mão principal, o escudo na outra (NONE: não se equipa).
-enum Slot { NONE, MAIN_HAND, OFF_HAND }
+enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL, EQUIPMENT }
+## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
+## cada lugar do corpo (NONE: não se equipa).
+enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, CLOAK, HANDS, LEGS }
+## Status de uma peça. Roupa: defesa, vida e estamina a mais e peso. Arma: força do corte (1 =
+## espada curta), alcance a mais em metros, velocidade do golpe (1 = a dos clipes) e peso.
+enum Stat { DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED }
 
 ## A loja paga esta parte do valor (arredondada para baixo) por um item vendido.
 const SELL_SHARE: float = 0.5
@@ -21,6 +27,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 2,
 		"value": 80,
 		"model": "res://art/weapons/espada_curta.glb",
+		"stats": {Stat.POWER: 1.0, Stat.REACH: 0.0, Stat.SPEED: 1.0, Stat.WEIGHT: 3.0},
 		"text": "A beginner's blade, its edge worn down by practice. It still cuts.",
 	},
 	&"broquel":
@@ -32,6 +39,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 2,
 		"value": 60,
 		"model": "res://art/weapons/broquel.glb",
+		"stats": {Stat.WEIGHT: 2.0},
 		"text": "Planks held together by an iron boss. It stops one blow at a time.",
 	},
 	&"clava":
@@ -43,6 +51,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 1,
 		"value": 45,
 		"model": "res://art/weapons/clava.glb",
+		"stats": {Stat.POWER: 1.1, Stat.REACH: -0.1, Stat.SPEED: 0.9, Stat.WEIGHT: 4.0},
 		"text": "Hard oak with an iron band. Crude, cheap and honest.",
 	},
 	&"lanca":
@@ -54,7 +63,189 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 120,
 		"model": "res://art/weapons/lanca.glb",
+		"stats": {Stat.POWER: 0.95, Stat.REACH: 0.6, Stat.SPEED: 0.95, Stat.WEIGHT: 4.0},
 		"text": "A long ash shaft with a plain iron point. Keeps teeth and claws at bay.",
+	},
+	&"adaga":
+	{
+		"name": "Hunting Dagger",
+		"type": "Dagger",
+		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
+		"rarity": 2,
+		"value": 60,
+		"model": "res://art/weapons/adaga.glb",
+		"stats": {Stat.POWER: 0.7, Stat.REACH: -0.2, Stat.SPEED: 1.3, Stat.WEIGHT: 1.0},
+		"text": "Short and quick. Weak against hide, but it never leaves you open for long.",
+	},
+	&"machado":
+	{
+		"name": "Woodsman's Axe",
+		"type": "One-handed axe",
+		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
+		"rarity": 3,
+		"value": 130,
+		"model": "res://art/weapons/machado.glb",
+		"stats": {Stat.POWER: 1.3, Stat.REACH: 0.0, Stat.SPEED: 0.85, Stat.WEIGHT: 5.0},
+		"text": "A bearded iron head on a hickory haft. Slower than a sword, and it bites deeper.",
+	},
+	&"maca":
+	{
+		"name": "Flanged Mace",
+		"type": "One-handed mace",
+		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
+		"rarity": 3,
+		"value": 140,
+		"model": "res://art/weapons/maca.glb",
+		"stats": {Stat.POWER: 1.35, Stat.REACH: -0.05, Stat.SPEED: 0.8, Stat.WEIGHT: 6.0},
+		"text": "Six iron flanges on a short haft. Heavy, slow, and it cracks what blades can't.",
+	},
+	&"espada_longa":
+	{
+		"name": "Knight's Longsword",
+		"type": "Longsword",
+		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
+		"rarity": 3,
+		"value": 180,
+		"model": "res://art/weapons/espada_longa.glb",
+		"stats": {Stat.POWER: 1.2, Stat.REACH: 0.3, Stat.SPEED: 0.9, Stat.WEIGHT: 5.0},
+		"text": "A long, straight blade with a cross guard. Reaches further than the shortsword.",
+	},
+	&"elmo_ferro":
+	{
+		"name": "Iron Kettle Helm",
+		"type": "Helm",
+		"tab": Tab.APPAREL,
+		"slot": Slot.HEAD,
+		"rarity": 3,
+		"value": 150,
+		"model": "res://art/apparel/elmo_ferro.glb",
+		"stats": {Stat.DEFENSE: 15.0, Stat.WEIGHT: 5.0},
+		"text": "A wide-brimmed iron helm. Rain and blows run off the brim.",
+	},
+	&"peitoral_ferro":
+	{
+		"name": "Iron Breastplate",
+		"type": "Chest armor",
+		"tab": Tab.APPAREL,
+		"slot": Slot.BODY,
+		"rarity": 3,
+		"value": 260,
+		"model": "res://art/apparel/peitoral_ferro.glb",
+		"stats": {Stat.DEFENSE: 30.0, Stat.WEIGHT: 10.0},
+		"text": "Hammered iron over a padded shirt. Heavy, and worth it.",
+	},
+	&"manoplas_ferro":
+	{
+		"name": "Iron Gauntlets",
+		"type": "Gauntlets",
+		"tab": Tab.APPAREL,
+		"slot": Slot.HANDS,
+		"rarity": 2,
+		"value": 90,
+		"model": "res://art/apparel/manoplas_ferro.glb",
+		"stats": {Stat.DEFENSE: 8.0, Stat.WEIGHT: 3.0},
+		"text": "Riveted plates over leather gloves.",
+	},
+	&"grevas_ferro":
+	{
+		"name": "Iron Greaves",
+		"type": "Greaves",
+		"tab": Tab.APPAREL,
+		"slot": Slot.LEGS,
+		"rarity": 3,
+		"value": 140,
+		"model": "res://art/apparel/grevas_ferro.glb",
+		"stats": {Stat.DEFENSE: 12.0, Stat.WEIGHT: 5.0},
+		"text": "Iron shin plates strapped over tall boots.",
+	},
+	&"capuz":
+	{
+		"name": "Ranger's Hood",
+		"type": "Hood",
+		"tab": Tab.APPAREL,
+		"slot": Slot.HEAD,
+		"rarity": 2,
+		"value": 60,
+		"model": "res://art/apparel/capuz.glb",
+		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 1.0},
+		"text": "Green wool that keeps the rain out of your eyes.",
+	},
+	&"gibao":
+	{
+		"name": "Padded Gambeson",
+		"type": "Chest garment",
+		"tab": Tab.APPAREL,
+		"slot": Slot.BODY,
+		"rarity": 2,
+		"value": 110,
+		"model": "res://art/apparel/gibao.glb",
+		"stats": {Stat.DEFENSE: 12.0, Stat.HEALTH: 20.0, Stat.WEIGHT: 4.0},
+		"text": "Layers of quilted linen. Soft to wear, stubborn to cut.",
+	},
+	&"luvas_couro":
+	{
+		"name": "Leather Gloves",
+		"type": "Gloves",
+		"tab": Tab.APPAREL,
+		"slot": Slot.HANDS,
+		"rarity": 1,
+		"value": 35,
+		"model": "res://art/apparel/luvas_couro.glb",
+		"stats": {Stat.DEFENSE: 3.0, Stat.STAMINA: 5.0, Stat.WEIGHT: 1.0},
+		"text": "Supple gloves for a sure grip.",
+	},
+	&"botas_couro":
+	{
+		"name": "Leather Boots",
+		"type": "Boots",
+		"tab": Tab.APPAREL,
+		"slot": Slot.LEGS,
+		"rarity": 1,
+		"value": 50,
+		"model": "res://art/apparel/botas_couro.glb",
+		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 2.0},
+		"text": "Broken-in boots for long roads.",
+	},
+	&"capa_viagem":
+	{
+		"name": "Traveler's Cloak",
+		"type": "Cloak",
+		"tab": Tab.APPAREL,
+		"slot": Slot.CLOAK,
+		"rarity": 2,
+		"value": 90,
+		"model": "res://art/apparel/capa_viagem.glb",
+		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 2.0},
+		"text": "A heavy wool cloak, red as the village roofs.",
+	},
+	&"sobretudo_couro":
+	{
+		"name": "Leather Long Coat",
+		"type": "Overcoat",
+		"tab": Tab.APPAREL,
+		"slot": Slot.CLOAK,
+		"rarity": 3,
+		"value": 200,
+		"model": "res://art/apparel/sobretudo_couro.glb",
+		"stats": {Stat.DEFENSE: 14.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
+		"text": "Thick brown leather down to the knees. It turns a claw like armor would.",
+	},
+	&"sobretudo_preto":
+	{
+		"name": "Nightwatch Overcoat",
+		"type": "Overcoat",
+		"tab": Tab.APPAREL,
+		"slot": Slot.CLOAK,
+		"rarity": 5,
+		"value": 600,
+		"model": "res://art/apparel/sobretudo_preto.glb",
+		"stats": {Stat.DEFENSE: 30.0, Stat.HEALTH: 30.0, Stat.STAMINA: 20.0, Stat.WEIGHT: 3.0},
+		"text":
+		"Black leather lined with steel thread. It guards like plate and weighs like cloth.",
 	},
 	&"boar_tusk":
 	{
@@ -118,6 +309,39 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"model": "res://art/items/roast_meat.glb",
 		"text": "A thick cut from the inn's spit. Restores 100 health.",
 	},
+	&"bandage":
+	{
+		"name": "Linen Bandage",
+		"type": "Medicine",
+		"tab": Tab.CONSUMABLES,
+		"rarity": 1,
+		"value": 12,
+		"restores": {Vitals.Pool.HEALTH: 25.0},
+		"model": "res://art/items/bandage.glb",
+		"text": "A clean roll of linen for scrapes and bites. Restores 25 health.",
+	},
+	&"stew":
+	{
+		"name": "Hunter's Stew",
+		"type": "Food",
+		"tab": Tab.CONSUMABLES,
+		"rarity": 2,
+		"value": 20,
+		"restores": {Vitals.Pool.HEALTH: 70.0},
+		"model": "res://art/items/stew.glb",
+		"text": "A wooden bowl of meat and roots from the inn. Restores 70 health.",
+	},
+	&"stamina_potion":
+	{
+		"name": "Stamina Tonic",
+		"type": "Potion",
+		"tab": Tab.CONSUMABLES,
+		"rarity": 2,
+		"value": 28,
+		"restores": {Vitals.Pool.STAMINA: 100.0},
+		"model": "res://art/items/stamina_potion.glb",
+		"text": "Green and fizzing. Restores 100 stamina at once.",
+	},
 	&"health_potion":
 	{
 		"name": "Health Potion",
@@ -161,11 +385,40 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.GOBLIN: &"goblin_charm",
 	Creature.Species.BANDIT: &"espada_curta",
 }
+## O drop raro de um bicho forte: o item e a chance em cada morte (o bandido, às vezes, era o
+## capitão do bando e deixa o sobretudo dele).
+const RARE_LOOT_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
+	Creature.Species.BANDIT: {"item": &"sobretudo_preto", "chance": 0.06},
+}
+## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.
 const TAB_NAMES: Dictionary[Tab, String] = {
 	Tab.WEAPONS: "Weapons",
+	Tab.APPAREL: "Apparel",
 	Tab.MATERIALS: "Materials",
 	Tab.CONSUMABLES: "Consumables",
+	Tab.EQUIPMENT: "Equipment",
 }
+## Os lugares do corpo na ordem da aba Equipment.
+const SLOT_NAMES: Dictionary[Slot, String] = {
+	Slot.MAIN_HAND: "Weapon",
+	Slot.OFF_HAND: "Shield",
+	Slot.HEAD: "Head",
+	Slot.BODY: "Body",
+	Slot.CLOAK: "Cloak",
+	Slot.HANDS: "Hands",
+	Slot.LEGS: "Legs",
+}
+## Como cada status aparece no painel; força e velocidade saem em porcentagem (STAT_SCALES).
+const STAT_FORMATS: Dictionary[Stat, String] = {
+	Stat.DEFENSE: "Defense  +%d",
+	Stat.HEALTH: "Max Health  +%d",
+	Stat.STAMINA: "Max Stamina  +%d",
+	Stat.POWER: "Attack  %d%%",
+	Stat.SPEED: "Speed  %d%%",
+	Stat.REACH: "Reach  %+.1f m",
+	Stat.WEIGHT: "Weight  %d",
+}
+const STAT_SCALES: Dictionary[Stat, float] = {Stat.POWER: 100.0, Stat.SPEED: 100.0}
 
 
 ## Onde o item se equipa (Slot.NONE para o que não se equipa, como os materiais).
@@ -176,6 +429,38 @@ static func slot_of(item: StringName) -> Slot:
 ## Quanto o item devolve de cada barra ao ser usado (vazio se não se usa).
 static func restores_of(item: StringName) -> Dictionary:
 	return ITEMS.get(item, {}).get("restores", {})
+
+
+## Os status da peça (vazio no que não se veste nem se empunha).
+static func stats_of(item: StringName) -> Dictionary:
+	return ITEMS.get(item, {}).get("stats", {})
+
+
+## Uma linha do painel: "Defense  +30", "Attack  120%".
+static func stat_text(stat: Stat, value: float) -> String:
+	return STAT_FORMATS[stat] % (value * STAT_SCALES.get(stat, 1.0))
+
+
+## As linhas de status da peça, na ordem de STAT_FORMATS.
+static func stat_lines(item: StringName) -> PackedStringArray:
+	var stats: Dictionary = stats_of(item)
+	var lines: PackedStringArray = []
+
+	for stat in STAT_FORMATS:
+		if stats.has(stat):
+			lines.append(stat_text(stat, stats[stat]))
+
+	return lines
+
+
+## O drop raro da espécie para um sorteio de 0 a 1, ou vazio se o sorteio não alcançou a chance.
+static func rare_loot_of(species: Creature.Species, roll: float) -> StringName:
+	var rare: Dictionary = RARE_LOOT_BY_SPECIES.get(species, {})
+
+	if rare.is_empty() or roll >= rare["chance"]:
+		return &""
+
+	return rare["item"]
 
 
 ## Preço de compra na loja.

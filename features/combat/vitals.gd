@@ -3,7 +3,8 @@ extends Node
 ## Vida, mana e estamina de quem luta (jogador e bichos): quanto tem, quanto cabe, quanto volta
 ## sozinho por segundo e depois de quanto tempo sem gastar. Estamina zerada cansa: nada que custe
 ## estamina sai até ela voltar a TIRED_RECOVERY. Ninguém mais guarda uma cópia destes números: o
-## HUD e a barra do bicho leem daqui.
+## HUD e a barra do bicho leem daqui. A roupa (PlayerOutfit) soma máximos à parte
+## (bonus_by_pool, que o nível não multiplica), dá defesa e pode frear a volta das barras.
 
 signal changed
 signal died
@@ -15,6 +16,9 @@ enum Pool { HEALTH, MANA, STAMINA }
 const FULL_DAMAGE_ENERGY: float = 100.0
 const ABOVE_SHARE: float = 0.1
 const TIRED_RECOVERY: float = 25.0
+## Defesa D deixa passar DEFENSE_SCALE / (DEFENSE_SCALE + D) do dano: 0 deixa tudo, 100 a metade.
+## Nunca zera o dano, e cada ponto vale menos que o anterior (como a defesa do Diablo e do Souls).
+const DEFENSE_SCALE: float = 100.0
 
 @export var max_by_pool: Dictionary[Pool, float] = {
 	Pool.HEALTH: 100.0,
@@ -33,6 +37,13 @@ const TIRED_RECOVERY: float = 25.0
 	Pool.MANA: 0.0,
 	Pool.STAMINA: 0.0,
 }
+
+## Somado ao máximo de cada barra (roupa); o nível sobe só max_by_pool.
+var bonus_by_pool: Dictionary[Pool, float] = {}
+## Quanto da volta por segundo vale (roupa pesada freia a estamina).
+var regen_scale_by_pool: Dictionary[Pool, float] = {}
+## Defesa de quem apanha (after_defense); 0 sem roupa.
+var defense: float = 0.0
 
 var _value_by_pool: Dictionary[Pool, float] = {}
 var _rest_seconds_by_pool: Dictionary[Pool, float] = {}
@@ -65,12 +76,29 @@ static func damage_from_energy(energy: float) -> float:
 	return minf(energy, FULL_DAMAGE_ENERGY) + above * ABOVE_SHARE
 
 
+## O dano que passa pela defesa.
+func after_defense(amount: float) -> float:
+	return amount * passing_share(defense)
+
+
+## Quanto do dano passa por uma defesa (1 sem defesa).
+static func passing_share(defense_points: float) -> float:
+	return DEFENSE_SCALE / (DEFENSE_SCALE + maxf(defense_points, 0.0))
+
+
+## Troca o que a roupa soma ao máximo da barra; a barra não passa do máximo novo.
+func set_bonus(pool: Pool, amount: float) -> void:
+	bonus_by_pool[pool] = amount
+	_value_by_pool[pool] = minf(value(pool), maximum(pool))
+	changed.emit()
+
+
 func value(pool: Pool) -> float:
 	return _value_by_pool.get(pool, 0.0)
 
 
 func maximum(pool: Pool) -> float:
-	return max_by_pool.get(pool, 0.0)
+	return max_by_pool.get(pool, 0.0) + bonus_by_pool.get(pool, 0.0)
 
 
 func share(pool: Pool) -> float:
@@ -116,7 +144,7 @@ func take_damage(amount: float) -> void:
 
 func refill() -> void:
 	for pool in max_by_pool:
-		_value_by_pool[pool] = max_by_pool[pool]
+		_value_by_pool[pool] = maximum(pool)
 		_rest_seconds_by_pool[pool] = 0.0
 
 	_is_tired = false
@@ -139,7 +167,7 @@ func scale_maximums(factor: float) -> void:
 		var kept_share: float = share(pool)
 
 		max_by_pool[pool] = roundf(max_by_pool[pool] * factor)
-		_value_by_pool[pool] = clampf(max_by_pool[pool] * kept_share, 0.0, max_by_pool[pool])
+		_value_by_pool[pool] = clampf(maximum(pool) * kept_share, 0.0, maximum(pool))
 
 	changed.emit()
 
@@ -153,12 +181,13 @@ func _set_value(pool: Pool, amount: float) -> void:
 func _regenerate(pool: Pool, delta: float) -> bool:
 	var rest_seconds: float = _rest_seconds_by_pool.get(pool, 0.0) + delta
 	var is_full: bool = value(pool) >= maximum(pool)
+	var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
 
 	_rest_seconds_by_pool[pool] = rest_seconds
 
 	if is_full or rest_seconds < regen_delay_by_pool.get(pool, 0.0):
 		return false
 
-	_value_by_pool[pool] = minf(value(pool) + regen_by_pool.get(pool, 0.0) * delta, maximum(pool))
+	_value_by_pool[pool] = minf(value(pool) + regen * delta, maximum(pool))
 
 	return true

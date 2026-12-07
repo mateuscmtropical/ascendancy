@@ -3,7 +3,8 @@ extends Control
 ## O painel do item escolhido, à direita: faixa do nome na cor da raridade, área em degradê com o
 ## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão de ação (Equip/Unequip
 ## nas armas, Use nos consumíveis; a loja troca por Buy/Sell com set_action) e, se o herói usa o
-## item, a faixa "Equipped".
+## item, a faixa "Equipped". Roupa e arma mostram os status (defesa, força...) no degradê, à
+## esquerda do ícone, como o atributo principal no painel do Genshin.
 
 signal action_requested(item: StringName)
 
@@ -20,6 +21,7 @@ var _header: Panel = Panel.new()
 var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
 var _shade: TextureRect = TextureRect.new()
 var _type: Label = InventoryStyle.label("", 26, Color(1, 1, 1, 0.9))
+var _stats: Label = InventoryStyle.label("", 24, Color.WHITE, 800)
 var _picture: TextureRect = TextureRect.new()
 var _stars: StarRow = StarRow.new()
 var _text: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT)
@@ -55,6 +57,11 @@ func _ready() -> void:
 	art.add_child(_picture)
 	_type.position = Vector2(30.0, 22.0)
 	art.add_child(_type)
+	_stats.position = Vector2(30.0, 74.0)
+	_stats.size = Vector2(size.x - 360.0, ART_HEIGHT - 140.0)
+	_stats.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.35))
+	_stats.add_theme_constant_override(&"outline_size", 6)
+	art.add_child(_stats)
 	_stars.is_centered = false
 	_stars.position = Vector2(30.0, ART_HEIGHT - 56.0)
 	_stars.size = Vector2(200.0, 34.0)
@@ -98,6 +105,7 @@ func show_item(
 	_name.text = info["name"]
 	_shade.texture = InventoryStyle.gradient(info["rarity"])
 	_type.text = info["type"]
+	_stats.text = "\n".join(ItemCatalog.stat_lines(item))
 	_picture.texture = icon_texture
 	_stars.rarity = info["rarity"]
 	_amount.text = "Owned: %d" % count
@@ -132,6 +140,11 @@ func action_text() -> String:
 
 func shown_name() -> String:
 	return _name.text if visible else ""
+
+
+## As linhas de status mostradas ("Defense  +30"...), vazio no que não tem.
+func stats_text() -> String:
+	return _stats.text if visible else ""
 
 
 ## O botão grande acima da faixa: Equipar, ou Desequipar se o item já está equipado.

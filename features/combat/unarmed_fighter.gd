@@ -39,6 +39,13 @@ const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
 }
 ## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
+## Os golpes da lâmina: só eles mudam com a arma (weapon_speed).
+const SLASH_MOVES: Dictionary[Move, bool] = {
+	Move.SLASH_DIAGONAL: true,
+	Move.SLASH_HORIZONTAL: true,
+	Move.SLASH_CHOP: true,
+	Move.SLASH_PLUNGE: true,
+}
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
 	Move.FRONT_KICK: Move.FLYING_FRONT_KICK,
 	Move.ROUNDHOUSE_KICK: Move.FLYING_ROUNDHOUSE_KICK,
@@ -200,6 +207,12 @@ var is_on_the_move: bool = false
 var aim_point: Vector3 = Vector3.INF
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
+## A arma na mão muda só os cortes (os mesmos clipes): força multiplica a energia, alcance soma
+## metros à frente (negativo também encolhe o raio, para a adaga não pegar atrás do corpo) e
+## velocidade multiplica a do clipe. WeaponHands põe os da arma equipada (ItemCatalog.Stat).
+var weapon_power: float = 1.0
+var weapon_reach: float = 0.0
+var weapon_speed: float = 1.0
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -305,8 +318,9 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var flat_forward: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
 	var is_plunge: bool = move == Move.SLASH_PLUNGE
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
+	var is_slash: bool = _attack == Attack.SLASH
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
-	var reach: float = STRIKE_REACH_BY_ATTACK[_attack]
+	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (weapon_reach if is_slash else 0.0)
 	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var toward_aim: Vector3 = aim_point - origin if aim_point.is_finite() else Vector3.ZERO
@@ -317,6 +331,9 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		and toward_aim.normalized().dot(flat_forward) >= AIM_MIN_COSINE
 	)
 
+	if is_slash and not is_plunge:
+		radius += minf(weapon_reach, 0.0)
+
 	if is_aimed:
 		direction = toward_aim.normalized()
 		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
@@ -325,7 +342,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		origin + (flat_forward if is_plunge else direction) * reach,
 		direction,
 		radius,
-		energy_of(move)
+		energy_of(move) * (weapon_power if is_slash else 1.0)
 	)
 
 
@@ -337,7 +354,7 @@ func animation_speed_of(move: Move) -> float:
 	if _is_waiting_for_ground and move == _move:
 		return 0.0
 
-	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0)
+	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0) * (weapon_speed if SLASH_MOVES.has(move) else 1.0)
 
 
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência

@@ -5,7 +5,9 @@ extends CanvasLayer
 ## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
 ## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba. As armas se
 ## equipam e desequipam pelo botão do painel, por duplo clique no cartão ou por Enter/A nele; os
-## consumíveis se usam pelo botão do painel. Textos em inglês (o jogo sai primeiro em inglês).
+## consumíveis se usam pelo botão do painel. A aba Equipment troca a grade pelos lugares do corpo
+## e a soma dos status (EquipmentPanel). As moedas ficam sempre à vista no topo, ao lado da
+## contagem, como o Mora no inventário do Genshin. Textos em inglês (o jogo sai primeiro em inglês).
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -21,8 +23,13 @@ const GRID_COLUMNS: int = 5
 const GRID_GAP: float = 26.0
 const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
 const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
+## A moeda e o saldo no topo, à esquerda da contagem da aba.
+const COINS_POSITION: Vector2 = Vector2(1100.0, 46.0)
 const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
 	ItemCatalog.Tab.WEAPONS: "No weapons in your bag.",
+	ItemCatalog.Tab.APPAREL:
+	"Nothing to wear yet.\nThe armorer and the tailor sell clothes and armor.",
+	ItemCatalog.Tab.EQUIPMENT: "",
 	ItemCatalog.Tab.MATERIALS:
 	"No materials yet.\nCreatures in the wild leave materials when they fall.",
 	ItemCatalog.Tab.CONSUMABLES:
@@ -51,6 +58,8 @@ var _tab_symbols: Dictionary[ItemCatalog.Tab, TabSymbol] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
+var _equipment: EquipmentPanel = EquipmentPanel.new(_icons)
+var _coins: Label
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sounds: InventorySounds = InventorySounds.new()
 
@@ -73,9 +82,13 @@ func _ready() -> void:
 	_build_empty_text()
 	_build_sort()
 	_root.add_child(_detail)
+	_root.add_child(_equipment)
 	_detail.action_requested.connect(act_on)
+	_equipment.item_chosen.connect(_show_item)
 	inventory.changed.connect(_on_inventory_changed)
 	inventory.equipment_changed.connect(_on_inventory_changed)
+	inventory.coins_changed.connect(_show_coins)
+	_show_coins(inventory.coins)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -131,8 +144,15 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[shown_tab]
 	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
 	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
-	_empty.visible = items.is_empty()
+	_empty.visible = items.is_empty() and shown_tab != ItemCatalog.Tab.EQUIPMENT
 	_sort.visible = not items.is_empty()
+	_grid.visible = shown_tab != ItemCatalog.Tab.EQUIPMENT
+	_equipment.visible = shown_tab == ItemCatalog.Tab.EQUIPMENT
+	_show_coins(inventory.coins)
+
+	if _equipment.visible:
+		_count.text = "Defense %d" % inventory.total_stat(ItemCatalog.Stat.DEFENSE)
+		_equipment.show_inventory(inventory)
 	_sort.text = SORT_TEXT_BY_ORDER[rarest_first]
 
 	for rail_tab in _tab_buttons:
@@ -214,6 +234,21 @@ func act_on(item: StringName) -> void:
 ## O nome que o painel da direita mostra.
 func shown_name() -> String:
 	return _detail.shown_name()
+
+
+## O saldo escrito no topo ("120 coins").
+func coins_text() -> String:
+	return _coins.text
+
+
+## O quadro de totais da aba Equipment.
+func totals_text() -> String:
+	return EquipmentPanel.totals_text(inventory)
+
+
+## As linhas de status do painel do item escolhido.
+func stats_text() -> String:
+	return _detail.stats_text()
 
 
 func _fill_grid(items: Array[StringName]) -> void:
@@ -327,6 +362,7 @@ func _build_top() -> void:
 	_count.position = Vector2(1360.0, 42.0)
 	_count.size = Vector2(420.0, 40.0)
 	_root.add_child(_count)
+	_coins = InventoryStyle.coin_badge(_root, COINS_POSITION)
 	close.text = "X"
 	close.focus_mode = Control.FOCUS_NONE
 	close.add_theme_font_override(&"font", InventoryStyle.font(900))
@@ -353,6 +389,16 @@ func _fit() -> void:
 func _on_inventory_changed() -> void:
 	if visible:
 		show_tab(tab)
+
+
+func _show_coins(coins: int) -> void:
+	_coins.text = "%d coins" % coins
+
+
+## Um cartão da aba Equipment: a aba da peça abre com ela escolhida.
+func _show_item(item: StringName) -> void:
+	chosen_item = item
+	switch_tab(ItemCatalog.ITEMS[item]["tab"])
 
 
 ## Um cartão escolhido por clique ou pelo teclado; escolher o que já estava (o foco que a abertura
