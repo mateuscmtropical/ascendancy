@@ -12,6 +12,8 @@ signal leveled_up(level: int)
 ## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
 const CHEST_HEIGHT: float = 1.0
 const BODY_RADIUS: float = 0.4
+## O cristal do carma (KarmaCrystal) flutua acima da cabeça.
+const CRYSTAL_HEIGHT: float = 2.25
 ## Escudo de frente: cone de 120° (cosseno de 60°), corta esta parte do dano e cobra em estamina
 ## esta parte do que segurou.
 const SHIELD_COSINE: float = 0.5
@@ -60,6 +62,8 @@ var xp: float = 0.0
 
 var _spawn: Transform3D
 var _is_out: bool = false
+## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
+var _last_striker: Node
 
 
 func _ready() -> void:
@@ -70,6 +74,8 @@ func _ready() -> void:
 	vitals.refill()
 	fighter.vitals = vitals
 	vitals.died.connect(_fall)
+	# O jogador ainda está montando os filhos quando este nó fica pronto.
+	_wear_crystal.call_deferred()
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
 
@@ -112,6 +118,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	damage = _through_shield(damage, -impact.direction)
+	_last_striker = BlowAuthor.of(context)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
@@ -141,7 +148,12 @@ func _through_shield(damage: float, toward_attacker: Vector3) -> float:
 	return damage - held
 
 
+func _wear_crystal() -> void:
+	KarmaCrystal.attach(player, CRYSTAL_HEIGHT)
+
+
 func _fall() -> void:
+	KarmaCrystal.credit_kill(_last_striker)
 	_is_out = true
 	player.is_input_enabled = false
 	fighter.cancel()

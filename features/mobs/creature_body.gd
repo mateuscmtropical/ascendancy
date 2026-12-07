@@ -50,8 +50,9 @@ const BAR_SECONDS: float = 6.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.25
-## Parte de cima do quadrado da barra que é do triângulo (a mesma triangle_share do shader).
-const MARK_SHARE: float = 0.6
+## O cristal do carma (KarmaCrystal) flutua este tanto acima da barra; bandidos já nascem matadores.
+const CRYSTAL_ABOVE_BAR: float = 0.3
+const BANDIT_KILLS: int = 6
 ## Cor da vida na barra: verde até GREEN_SHARE, amarelando ao descer (amarela inteira em
 ## YELLOW_SHARE) e vermelha de RED_SHARE para baixo (o pedido do dono para inimigos e aliados).
 const HEALTH_FULL_COLOR: Color = Color(0.42, 0.8, 0.22)
@@ -75,6 +76,7 @@ var _seconds: float = 0.0
 var _capsule: MeshInstance3D = MeshInstance3D.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
 var _bar: MeshInstance3D = MeshInstance3D.new()
+var _crystal: KarmaCrystal
 var _model: Node3D
 var _animation_player: AnimationPlayer
 var _meshes: Array[GeometryInstance3D] = []
@@ -100,6 +102,11 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 
 	_top = top
 	_build_bar(top)
+	_crystal = KarmaCrystal.attach(
+		self,
+		top + BAR_ABOVE + BAR_HEIGHT + CRYSTAL_ABOVE_BAR,
+		BANDIT_KILLS if species == Creature.Species.BANDIT else 0
+	)
 	add_to_group(TargetLock.GROUP)
 
 
@@ -125,14 +132,14 @@ static func health_color(share: float) -> Color:
 	return HEALTH_HALF_COLOR.lerp(HEALTH_FULL_COLOR, fade)
 
 
-## Alvo travado: a barra fica à mostra e o triângulo de cima fica dourado.
+## Alvo travado: a barra fica à mostra e o cristal de cima cresce e gira rápido.
 func mark(is_marked: bool) -> void:
 	if is_marked == _is_marked:
 		return
 
 	_is_marked = is_marked
 	_draw_requests += 1
-	_bar.set_instance_shader_parameter(&"marked", 1.0 if is_marked else 0.0)
+	_crystal.set_marked(is_marked)
 
 
 func is_marked() -> bool:
@@ -316,10 +323,10 @@ func _build_bar(top: float) -> void:
 		_bar_material = ShaderMaterial.new()
 		_bar_material.shader = BAR_SHADER
 
-	quad.size = Vector2(BAR_WIDTH, BAR_HEIGHT / (1.0 - MARK_SHARE))
+	quad.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
 	quad.material = _bar_material
 	_bar.mesh = quad
 	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar.position.y = top + BAR_ABOVE + (quad.size.y - BAR_HEIGHT) * 0.5
+	_bar.position.y = top + BAR_ABOVE
 	_bar.visible = false
 	add_child(_bar)
