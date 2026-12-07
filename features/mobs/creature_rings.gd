@@ -31,7 +31,7 @@ const RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BANDIT: Vector2(240.0, 340.0),
 }
 const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
-	Creature.Species.BOAR: 8,
+	Creature.Species.BOAR: 20,
 	Creature.Species.SLIME: 6,
 	Creature.Species.WOLF: 4,
 	Creature.Species.GOBLIN_RAGGED: 4,
@@ -40,7 +40,7 @@ const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 }
 ## Tamanho do bando (mínimo, máximo).
 const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
-	Creature.Species.BOAR: Vector2i(1, 2),
+	Creature.Species.BOAR: Vector2i(2, 3),
 	Creature.Species.SLIME: Vector2i(3, 5),
 	Creature.Species.SLIME_BRUTE: Vector2i(1, 1),
 	Creature.Species.WOLF: Vector2i(3, 4),
