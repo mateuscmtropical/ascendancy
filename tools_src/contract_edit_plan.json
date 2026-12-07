@@ -6,8 +6,8 @@
  },
  {
   "shot": "contract",
-  "in": 0.0,
-  "beats": 9
+  "in": 0.3,
+  "beats": 6
  },
  {
   "shot": "gate_sprint",
@@ -19,18 +19,19 @@
   "shot": "boar_first",
   "in": 0.0,
   "punch": true,
-  "beats": 21
+  "beats": 14
  },
  {
   "shot": "boar_pack",
   "in": 0.0,
   "punch": true,
-  "beats": 23
+  "beats": 25
  },
  {
   "shot": "sunset_slimes",
   "in": 0.0,
   "punch": true,
+  "speed": 0.8,
   "until": "dip"
  },
  {
@@ -46,9 +47,20 @@
   "beats": 22
  },
  {
+  "shot": "boar_pack",
+  "in": 9.0,
+  "punch": true,
+  "beats": 4
+ },
+ {
+  "shot": "sunset_slimes",
+  "in": 1.6,
+  "punch": true,
+  "beats": 4
+ },
+ {
   "shot": "hand_in",
-  "in": 0.0,
-  "speed": 0.6,
+  "in": 0.3,
   "until": "end"
  }
 ]
