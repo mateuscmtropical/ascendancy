@@ -40,8 +40,8 @@ const RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BANDIT: Vector2(240.0, 340.0),
 }
 const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
-	Creature.Species.BOAR: 20,
-	Creature.Species.SLIME: 6,
+	Creature.Species.BOAR: 34,
+	Creature.Species.SLIME: 12,
 	Creature.Species.WOLF: 4,
 	Creature.Species.GOBLIN_RAGGED: 4,
 	Creature.Species.GOBLIN: 3,
@@ -49,8 +49,8 @@ const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 }
 ## Tamanho do bando (mínimo, máximo).
 const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
-	Creature.Species.BOAR: Vector2i(2, 3),
-	Creature.Species.SLIME: Vector2i(3, 5),
+	Creature.Species.BOAR: Vector2i(3, 4),
+	Creature.Species.SLIME: Vector2i(4, 6),
 	Creature.Species.SLIME_BRUTE: Vector2i(1, 1),
 	Creature.Species.WOLF: Vector2i(3, 4),
 	Creature.Species.GOBLIN_RAGGED: Vector2i(2, 3),
@@ -73,7 +73,7 @@ const NIGHT_SITE_THRESHOLD: float = 0.5
 ## De noite o bando cresce até esta parte do tamanho máximo a mais (arredondada) e o teto de
 ## vivos sobe até este valor.
 const NIGHT_GROUP_BONUS: float = 0.5
-const NIGHT_MAX_ALIVE: int = 36
+const NIGHT_MAX_ALIVE: int = 48
 ## Bando que acorda mais perto que isto do jogador nasce do tamanho do dia, e o extra da noite
 ## só recolhe longe dele.
 const NIGHT_MIN_DISTANCE: float = 70.0
@@ -81,8 +81,9 @@ const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
 const WAKE_DISTANCE: float = 130.0
 const SLEEP_DISTANCE: float = 180.0
-const RESPAWN_SECONDS: float = 90.0
-const MAX_ALIVE: int = 24
+const RESPAWN_SECONDS: float = 60.0
+## Mais javali perto da vila e mais slime nas flores (pedido do dono, 07/12): o teto subiu junto.
+const MAX_ALIVE: int = 36
 const CHECK_SECONDS: float = 0.5
 ## Até onde se procura um lugar: a vila tem uns 100 m de meia largura.
 const TOWN_HALF_SIDE: float = 105.0
