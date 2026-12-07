@@ -134,7 +134,7 @@ HIT_SETTLED = pose(HIT, pelvis=P(0.02, -0.14, -0.20), hips=T(-34, 0), chest=T(-4
                    shield=P(-0.14, 0.22, -0.10), sword=P(0.34, 0.02, -0.34))
 # A blow caught on the buckler: it is driven back into the chest and the knees give.
 SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P(-0.20, 0.19, 0.08), head=T(-4, 12))
-# Arms of the armed walk, over the library's legs and trunk: buckler by the chest, the sword hand held
+# Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, the sword hand held
 # at the belly with the elbow bent and the blade up and forward, ready (the owner: a hanging arm "makes no sense,
 # walking it looks as if he cannot move the arm").
 CARRY = pose(
@@ -209,22 +209,25 @@ STRIKE_FRAMES = {"Slash_Diagonal": 8, "Slash_Horizontal": 7, "Chop": 12, "Slash_
 CHAIN_FRAMES = {"Slash_Diagonal": 18, "Slash_Horizontal": 17, "Chop": 27}
 STEP = [(0.0, CARRY), (0.25, CARRY_BOB), (0.5, CARRY), (0.75, CARRY_BOB), (1.0, CARRY)]
 SHIELD_STEP = [(0.0, BLOCK), (0.5, BLOCK_SETTLED), (1.0, BLOCK)]
-# Walking armed, the sword arm swings as in the plain walk, the sword in the fist (the owner: "a espada tinha que
-# acompanhar a animação do braço dele correndo normalmente"). The buckler stays by the chest.
+# Walking and running armed, the sword arm swings as in the plain walk and run, the sword in the fist (the owner:
+# "a espada tinha que acompanhar a animação do braço dele correndo normalmente"; Elden Ring and Dark Souls 3 run
+# the same way, the blade trailing low behind). The buckler stays by the chest.
 # Cuts: their blade turns through the front and over the top (sword_rig.over_the_front).
 CUTS = {*STRIKE_FRAMES, "Jump_Chop"}
-SWINGING_ARMS = {"Walk_Armed_Loop": ("r",)}
+SWINGING_ARMS = {"Walk_Armed_Loop": ("r",), "Run_Armed_Loop": ("r",), "Sprint_Armed_Loop": ("r",)}
 # our clip: (library file in art/animations, its action, arm keys over a cycle of 1.0, speed of the planted foot
 # in m/s the cycle is retimed to, or None to keep the library's). The shield walk is paced by the game as the
-# walk it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 m/s).
+# walk and the run it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 and 4.19 m/s).
 CARRIED_CLIPS = {
     "Idle_Armed_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST), (0.5, REST_BREATH), (1.0, REST)], None),
     "Walk_Armed_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
+    "Run_Armed_Loop": ("combat.glb", "Run_Loop", STEP, None),
+    "Sprint_Armed_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
     # The dodge (Alt) is a forward roll over the shoulder, as in Dark Souls 3 and Elden Ring (studied frame by frame:
     # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
     # ~2.5 m); the library roll carries the trunk and legs, the sword and the buckler stay tucked to the body.
     "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (1.0, CARRY)], None),
-    # shield up, the legs walk as always (the crouched step read as sneaking: the owner asked why)
+    # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
+    "Block_Run_Loop": ("combat.glb", "Run_Loop", SHIELD_STEP, None),
 }
-# The run and the sprint (unarmed, armed and behind the buckler) are written apart: tools_src/run_moves.py.
