@@ -15,6 +15,9 @@ var horizon: WildsHorizon
 var fauna: WildsFaunaKeeper
 var player: PlayerController
 var day_night: DayNightCycle
+## As cidades do andar (várias por andar), cada uma segura ou não; o andar as dá antes de open.
+## Vazio com clareira de vila: a vila do andar, segura.
+var towns: Array[TownZone] = []
 
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
@@ -38,9 +41,11 @@ var _clearing: WildsClearing
 func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
 	_clearing = clearing
 
-	# O andar da vila: dentro dos muros ninguém luta (PlayerCombat.town).
-	if clearing != null and player != null:
-		(player.get_node(^"PlayerCombat") as PlayerCombat).town = WildsClearing.HUB_CITY_CUTOUT
+	if clearing != null and towns.is_empty():
+		towns.append(TownZone.new(WildsClearing.HUB_CITY_CUTOUT))
+
+	if player != null:
+		(player.get_node(^"PlayerCombat") as PlayerCombat).towns = towns
 	streamer.open_world(world_seed, floor_index, clearing)
 	streamer.focus = player
 	horizon.streamer = streamer
