@@ -8,9 +8,13 @@ extends Node3D
 ## Som: a música (art/audio/music/tavern_night.ogg) só toca com o jogador dentro do salão e de
 ## noite, e abaixa a trilha da vila (Soundscape.interior_duck_db) enquanto isso. O burburinho é
 ## um só, no meio do salão, que cresce com a casa cheia e, de fora, chega abafado (filtro
-## passa-baixa e mais baixo, como através de parede e porta). Cada grupo tem um tocador 3D próprio
-## que solta, de tempos em tempos, uma risada ou, se houver falas para o arquétipo do grupo
-## (lines_by_archetype, que o catálogo de vozes da economia preenche), uma fala.
+## passa-baixa e mais baixo, como através de parede e porta). Cada freguês sentado tem um tocador
+## 3D próprio, no lugar dele, que de 8 a 20 s em 8 a 20 s solta uma fala do arquétipo dele com a voz
+## do corpo dele (TavernVoices; lines_by_archetype guarda os clipes que existem) ou, sem clipe, uma
+## risada. Só uma voz fala por vez no salão inteiro: quem acha o salão ocupado espera a vez.
+
+## Alguém começou a falar (o freguês e o clipe).
+signal guest_spoke(guest: TavernGuest, stream: AudioStream)
 
 const MUSIC_STREAM: AudioStream = preload("res://art/audio/music/tavern_night.ogg")
 const MURMUR_STREAM: AudioStream = preload("res://art/audio/ambience/tavern_murmur.ogg")
@@ -38,16 +42,23 @@ const MURMUR_OPEN_CUTOFF_HZ: float = 20500.0
 const MURMUR_CLOSED_CUTOFF_HZ: float = 1500.0
 const DOOR_FADE_SECONDS: float = 0.6
 const HEARING_DISTANCE: float = 45.0
-const VOICE_GAP_SECONDS: Vector2 = Vector2(7.0, 20.0)
-const VOICE_DB: float = -6.0
-## Cada grupo tem o tom um pouco diferente (a risada não soa igual de mesa em mesa).
-const VOICE_PITCH_SPREAD: float = 0.14
+const VOICE_GAP_SECONDS: Vector2 = Vector2(8.0, 20.0)
+const VOICE_DB: float = -10.0
+## Cada freguês tem o tom um pouquinho diferente (a voz ainda tem de ser reconhecível).
+const VOICE_PITCH_SPREAD: float = 0.05
+const VOICE_HEIGHT: float = 1.2
+## Pausa depois de cada fala, antes de outra começar; quem achou o salão ocupado tenta de novo.
+const FLOOR_GAP_SECONDS: float = 0.4
+const BUSY_RETRY_SECONDS: Vector2 = Vector2(0.5, 2.0)
+## As falas passam pelo reverb da taverna se o projeto tiver esse barramento, senão pelo de efeitos.
+const REVERB_BUS: StringName = &"TavernReverb"
+const EFFECTS_BUS: StringName = &"Effects"
 
 @export var day_night: DayNightCycle
 ## Quem ouve e quem os fregueses precisam ver chegando (o jogador).
 var listener: Node3D
 var soundscape: Soundscape
-## Falas por arquétipo (villager, adventurer, bard); sem fala, o grupo só ri.
+## Falas por arquétipo (villager, adventurer, bard), as que o TavernVoices achou; sem fala, ri.
 var lines_by_archetype: Dictionary[StringName, Array] = {}
 ## Hora do dia, noite e duração real do dia: o _process lê do ciclo; os testes escrevem direto.
 var time_of_day: float = 0.25
@@ -57,8 +68,11 @@ var real_seconds_per_day: float = 1440.0
 var _guests: Array[TavernGuest] = []
 var _music: AudioStreamPlayer = AudioStreamPlayer.new()
 var _murmur: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+## Um tocador e um relógio de fala por freguês (pelo nome dele).
 var _voices: Dictionary[StringName, AudioStreamPlayer3D] = {}
 var _voice_left: Dictionary[StringName, float] = {}
+var _clock: float = 0.0
+var _floor_free_at: float = 0.0
 var _music_level: float = 0.0
 var _inside_amount: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -66,6 +80,7 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_random.seed = hash(name)
+	lines_by_archetype = TavernVoices.load_clips()
 	_build_guests()
 	_build_music()
 	_build_murmur()
@@ -187,22 +202,45 @@ func _advance_murmur(delta: float, is_open: bool, is_inside: bool, distance: flo
 func _advance_voices(delta: float, is_open: bool, distance: float) -> void:
 	var is_heard: bool = is_open and distance < HEARING_DISTANCE
 
-	for group: StringName in _voices:
-		_voice_left[group] -= delta if is_heard and _group_is_settled(group) else 0.0
+	_clock += delta
 
-		if _voice_left[group] <= 0.0:
-			_say(group)
-
-
-func _group_is_settled(group: StringName) -> bool:
-	return _guests.any(
-		func(guest: TavernGuest) -> bool: return guest.group == group and _is_settled(guest)
-	)
+	for guest in _guests:
+		_advance_voice(guest, delta, is_heard)
 
 
-## A fala sorteada do arquétipo; sem falas para ele (o catálogo de vozes ainda não veio), a risada.
-func voice_for(archetype: StringName) -> AudioStream:
+## O relógio de fala do freguês só corre sentado e com o jogador perto.
+func _advance_voice(guest: TavernGuest, delta: float, is_heard: bool) -> void:
+	if not (is_heard and _is_settled(guest)):
+		return
+
+	_voice_left[guest.name] -= delta
+
+	if _voice_left[guest.name] > 0.0:
+		return
+
+	if _clock < _floor_free_at:
+		_voice_left[guest.name] = _random.randf_range(BUSY_RETRY_SECONDS.x, BUSY_RETRY_SECONDS.y)
+	else:
+		_say(guest)
+
+
+## Quantos fregueses estão falando agora (no relógio da taverna); nunca passa de um.
+func speaking_now() -> int:
+	return 1 if _clock < _floor_free_at else 0
+
+
+## O relógio da taverna: a soma dos passos de advance.
+func clock() -> float:
+	return _clock
+
+
+## A fala sorteada do arquétipo e, com o corpo, só a da voz dele (homem ou mulher); sem fala para
+## ele (o clipe ainda não foi gerado), a risada.
+func voice_for(archetype: StringName, body: StringName = &"") -> AudioStream:
 	var lines: Array = lines_by_archetype.get(archetype, [])
+
+	if body != &"" and TavernVoices.VOICES.has(archetype):
+		lines = TavernVoices.clips_of_body(lines, archetype, body)
 
 	if lines.is_empty():
 		return LAUGH_STREAM
@@ -210,20 +248,15 @@ func voice_for(archetype: StringName) -> AudioStream:
 	return lines.pick_random()
 
 
-func _say(group: StringName) -> void:
-	var player: AudioStreamPlayer3D = _voices[group]
+func _say(guest: TavernGuest) -> void:
+	var player: AudioStreamPlayer3D = _voices[guest.name]
+	var stream: AudioStream = voice_for(guest.archetype, guest.body)
 
-	_voice_left[group] = _random.randf_range(VOICE_GAP_SECONDS.x, VOICE_GAP_SECONDS.y)
-	player.stream = voice_for(_archetype_of(group))
+	_voice_left[guest.name] = _random.randf_range(VOICE_GAP_SECONDS.x, VOICE_GAP_SECONDS.y)
+	_floor_free_at = _clock + stream.get_length() / player.pitch_scale + FLOOR_GAP_SECONDS
+	player.stream = stream
 	player.play()
-
-
-func _archetype_of(group: StringName) -> StringName:
-	var members: Array[TavernGuest] = _guests.filter(
-		func(guest: TavernGuest) -> bool: return guest.group == group
-	)
-
-	return members[0].archetype
+	guest_spoke.emit(guest, stream)
 
 
 func _build_guests() -> void:
@@ -247,6 +280,7 @@ func _add_guest(seat: Dictionary, index: int) -> void:
 	guest.path = way
 	guest.group = seat["group"]
 	guest.archetype = seat["archetype"]
+	guest.body = seat["body"]
 	guest.body_scene = BODY_SCENES[seat["body"]]
 	guest.hair_color = seat["hair"]
 	guest.seat_animation = seat["animation"]
@@ -285,27 +319,23 @@ func _build_murmur() -> void:
 	add_child(_murmur)
 
 
-## Um tocador por grupo, no meio dos assentos dele.
+## Um tocador por freguês, no lugar dele.
 func _build_voices() -> void:
-	var centers: Dictionary[StringName, Vector3] = {}
-
 	for guest in _guests:
-		centers[guest.group] = guest.path[-1]
-
-	for group: StringName in centers:
-		_add_voice(group, centers[group])
+		_add_voice(guest)
 
 
-func _add_voice(group: StringName, center: Vector3) -> void:
+func _add_voice(guest: TavernGuest) -> void:
 	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	var bus: StringName = REVERB_BUS if AudioServer.get_bus_index(REVERB_BUS) >= 0 else EFFECTS_BUS
 
-	player.name = "Voice_%s" % group
-	player.bus = &"Effects"
+	player.name = "Voice_%s" % guest.name
+	player.bus = bus
 	player.volume_db = VOICE_DB
 	player.unit_size = 4.0
 	player.max_distance = HEARING_DISTANCE
 	player.pitch_scale = 1.0 + _random.randf_range(-VOICE_PITCH_SPREAD, VOICE_PITCH_SPREAD)
-	player.position = center + Vector3.UP * 1.1
+	player.position = guest.path[-1] + Vector3.UP * VOICE_HEIGHT
 	add_child(player)
-	_voices[group] = player
-	_voice_left[group] = _random.randf_range(VOICE_GAP_SECONDS.x, VOICE_GAP_SECONDS.y)
+	_voices[guest.name] = player
+	_voice_left[guest.name] = _random.randf_range(VOICE_GAP_SECONDS.x, VOICE_GAP_SECONDS.y)

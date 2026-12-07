@@ -70,6 +70,8 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 
 The shop attendants' lines (`art/audio/voices/*.ogg`, made by `tools_src/generate_shop_voices.py`) and every voice in `tools_src/voices/voice_catalog.json` are synthesised with Fish Audio TTS (https://fish.audio, model `s2.1-pro-free`) from private voice models that Fish Audio created through its API, each from about 32 s of one anonymous speaker of the **CSTR VCTK Corpus 0.92** (Yamagishi, Junichi; Veaux, Christophe; MacDonald, Kirsten, 2019, University of Edinburgh, Centre for Speech Technology Research, https://doi.org/10.7488/ds/2645), licensed **CC BY 4.0** (`license_text.txt` at https://datashare.ed.ac.uk/handle/10283/3443, checked 2026-12-07). The source recordings are not in this repository. Speakers used: p281, p245, p227, p262, p267, p232, p283, p292, p253 and p286 (their roles are in the catalog). The line texts are original.
 
+The tavern night crowd's lines (`art/audio/voices/tavern_<villager|adventurer|bard>_<n>.ogg`, 20 clips of 1-3 s made by `tools_src/generate_tavern_voices.py`) use the same Fish Audio model and the same CC BY 4.0 VCTK-derived private voices, never the shopkeepers' ones: roles `village_man` (p286) and `village_woman` (p253) for the villagers, `young_adventurer` (p232) and `tavern_barmaid` (p283) for the adventurers, and `tavern_barmaid` again for the bard. The line texts are original; the design notes (written without copying any line or clip from other games) are in `docs/review/taverna_vozes_referencias.md`.
+
 ## Agent skills (`.claude/skills/`)
 
 | Item | Author | License | Source |
