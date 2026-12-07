@@ -11,6 +11,9 @@ const HEIGHT_BY_SPECIES: Dictionary[String, float] = {
 	"wolf": 0.85,
 	"slime": 0.9,
 	"goblin": 1.2,
+	# propostas à espera do dono (a gosma montinho, o lobo cinzento): mesmas exigências
+	"slime_blob": 0.9,
+	"wolf_grey": 0.85,
 }
 const HEIGHT_TOLERANCE: float = 0.1
 const GROUND_TOLERANCE: float = 0.03
@@ -21,12 +24,14 @@ const LONGEST_WINDUP: float = 0.55
 const LEAST_LUNGE: float = 0.05
 ## Passeio e caça de cada espécie (Creature.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
 ## velocidades e os clipes Walk e Run são no lugar, então o pé no chão tem de ir para trás na mesma
-## velocidade ou patina. 0 = passo sem pé no chão (o pulo da gosma).
+## velocidade ou patina. 0 = passo sem pé no chão (o pulo da gosma; a gosma montinho não tem pés).
 const GAIT_SPEEDS_BY_SPECIES: Dictionary[String, Vector2] = {
 	"boar": Vector2(1.0, 6.5),
 	"wolf": Vector2(1.4, 7.5),
 	"slime": Vector2(1.5, 0.0),
 	"goblin": Vector2(1.3, 5.0),
+	"slime_blob": Vector2(0.0, 0.0),
+	"wolf_grey": Vector2(1.4, 7.5),
 }
 const FOOT_BONES: Array[String] = [
 	"forefoot.L", "forefoot.R", "hindfoot.L", "hindfoot.R", "foot.L", "foot.R"
@@ -61,6 +66,11 @@ const STRETCH_MOMENTS: int = 6
 ## Cantos de triângulo com aresta puxada que o pior instante do Walk pode ter (o lobo de faixa
 ## estreita tinha 114; os quatro modelos de hoje ficam entre 6 e 62).
 const MOST_STRETCHED_CORNERS: int = 80
+
+## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
+const LEAST_BLOB_WIDTH_SHARE: float = 0.85
+## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
+const LEAST_JAW_SWING: float = 20.0
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -123,6 +133,44 @@ func test_the_dead_body_ends_lying_on_the_ground() -> void:
 
 		assert_lt(box.end.y, limit, "%s lies low when dead" % species)
 		assert_almost_eq(box.position.y, 0.0, GROUND_TOLERANCE, "%s dead on the ground" % species)
+
+
+## A gosma do jogo é um homenzinho verde em pé (braços, pernas, mais alto que largo).
+## A proposta é um montinho.
+func test_the_proposed_slime_is_a_blob_without_limbs() -> void:
+	if not _open("slime_blob"):
+		return
+
+	var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var box: AABB = _posed_box("Idle", 0.0)
+
+	for bone in skeleton.get_bone_count():
+		assert_eq(_leg_of(skeleton.get_bone_name(bone)), "", skeleton.get_bone_name(bone))
+
+	assert_gt(box.size.x, box.size.y * LEAST_BLOB_WIDTH_SHARE, "slime as wide as it is tall")
+	assert_gt(box.size.z, box.size.y * LEAST_BLOB_WIDTH_SHARE, "slime as long as it is tall")
+
+
+## O lobo do jogo não tem osso no queixo (a boca vem meio aberta do modelo e não morde).
+func test_the_proposed_wolf_opens_its_jaw_and_bites() -> void:
+	if not _open("wolf_grey"):
+		return
+
+	var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var jaw: int = skeleton.find_bone("jaw")
+	var widest: float = 0.0
+	var rest: Quaternion
+
+	assert_gt(jaw, -1, "wolf_grey has a jaw bone")
+	_player.play("Attack")
+	_player.seek(0.0, true)
+	rest = skeleton.get_bone_pose_rotation(jaw)
+
+	for key in roundi(_player.get_animation("Attack").length / KEY_SECONDS) + 1:
+		_player.seek(key * KEY_SECONDS, true)
+		widest = maxf(widest, rad_to_deg(rest.angle_to(skeleton.get_bone_pose_rotation(jaw))))
+
+	assert_gt(widest, LEAST_JAW_SWING, "wolf_grey jaw swings in the attack")
 
 
 func test_the_attack_outlasts_the_warning_and_no_clip_sinks() -> void:

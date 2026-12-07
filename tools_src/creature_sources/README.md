@@ -108,9 +108,44 @@ with it. Also:
   owner's PC or with those hosts allowed in the environment.
 - Godot ran on the cloud box (release zip from GitHub); Blender still as the `bpy` module.
 
+## Proposals for the owner (sixth run, on the owner's PC with a GPU, 2026-12-06)
+The owner saw the fight videos: the slime reads as a little green man and the wolf as a pale blue lion. Two
+proposals were built **next to** the models in the game, which are untouched; each is one commit that can be
+reverted alone, and the game does not load them until the owner picks one.
+- **slime_blob** (`bichos/slime`, `tools_src/build_slime_blob.py`, `art/creatures/slime_blob/`): a dome of jelly
+  with a flat foot, a small tip and two painted eyes, no limbs, modelled by the build file itself (`sculpt`; no
+  raw model, no Tripo credit spent). 3,248 triangles, 4 bones (three up the middle, the first starting on the
+  ground so a squash keeps the foot planted), one 512 px texture, opaque: glossy and a little lit from inside
+  (real see-through skin was not tried: it cannot be judged without the game on screen). Idle 2.4, Walk 0.6 (a
+  creep), Run 0.4 (the hop), Attack 1.3 (pounce and slam), Hit 0.5, Death 1.4 s (puddle 0.1 m tall).
+- **wolf_grey** (`bichos/lobo`, `tools_src/build_wolf_grey.py`, `art/creatures/wolf_grey/`): the same raw wolf
+  reshaped before its skin is rebuilt (`reshape`): mane pressed into the neck and back, muzzle 45% longer, two
+  pointed ears and a low brush of a tail added, the lion's loose tail dropped (so nothing floats), coat tinted
+  grey (`tint`), built 1.2 times larger (0.84 m to the ears, 1.3 m long). Same clips as the wolf plus a `jaw`
+  bone that opens in the spring and bites. 7,791 triangles, 22 bones. The stocky legs and hunched stance of the
+  raw model stay: longer legs need a new model.
+- To see them: `docs/review/creatures/<slime|wolf>/proposta_vs_atual.jpg` (the one in the game above, the
+  proposal below, same scale; `tools_src/creature_compare.py`) and the clip sheets in
+  `docs/review/creatures/<slime_blob|wolf_grey>/`. In Godot: `creature_reel.tscn -- --species=slime_blob`.
+- To adopt one: point the build file's `species` back at `slime` / `wolf` (and drop `source`), rebuild, and in
+  `tests/unit/test_creature_models.gd` move the proposal's rows onto the species (the blob has no feet: walk
+  speed 0). `combate/andar1` then loads it with no change. To refuse one: revert its commit.
+- Pipeline options added: `sculpt` (the build file makes the mesh), `source` (raw file of another species),
+  `reshape` (`tube`, `stretch`, `lathe`), `tint`, `weight_smooth`; a creature may have no legs.
+- Tests: the proposals are rows of the same tests (clips, loops, size, attack forward, death on the ground, feet
+  at game speed, skin, tail whip, belly sheets) plus `test_the_proposed_slime_is_a_blob_without_limbs` and
+  `test_the_proposed_wolf_opens_its_jaw_and_bites`.
+- Reference study (item 2): still no footage watched. A research pass read pages only; what it found is in each
+  `REFERENCE.md` ("Read on the sixth run"). Most pages give behaviour, not timing.
+- Boar Death: already ends 0.60 m tall, which is the body lying on its side; not changed.
+- Goblin archer: kept the blade throw. The raw goblin carries a shield and a blade in its two hands; a bow has
+  no hand to go in without a second model for the archer.
+
 ## Next
 0. Not done in the second to fifth runs: reference study against footage (item 2) and items 4 to 6; no clip
    other than Walk and Run changed (the third run fixed skin and sheets, not keys).
+0b. The owner picks: blob slime or the humanoid, grey wolf or the maned one (see "Proposals" above). If the
+   grey wolf is liked but still too stocky, generate a new raw wolf (long legs, level back) instead of reshaping.
 1. The owner looks at the sheets in `docs/review/creatures/` and at the clips moving in Godot
    (`creature_reel.tscn --record`): nothing here was seen in motion or on a GPU, only as still sheets.
 2. Reference study against real footage. The cloud box could not open video sites or most game wikis, so the
@@ -123,8 +158,9 @@ with it. Also:
    play Walk at `ground_speed / walk speed` and Run at `ground_speed / chase speed` (on `combate/andar1`).
 4. The slime's Run is one hop of 0.4 s to match `Creature.SLIME_HOPS_PER_SECOND`; the game does not start the
    clip on the landing, so squash and landing can be out of step until `CreatureBody` seeks the clip by the hop.
-5. The goblin archer throws with the blade in its hand; the raw model has no bow or missile.
-6. Wolf: jaw and ears have no bones (the mane hides the ears; the open mouth is baked in).
+5. The goblin archer throws with the blade in its hand; the raw model has no bow or missile (kept on the sixth
+   run: both hands are taken; a bow needs an archer model of its own).
+6. Wolf in the game: jaw and ears have no bones. The `wolf_grey` proposal has ears and a jaw bone.
 
 ## Blockers met
 - `download.blender.org` is blocked on the cloud box; Blender ran as the `bpy` 5.2.5 module from PyPI.
