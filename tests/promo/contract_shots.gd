@@ -26,8 +26,8 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "contract",
-		"place": Vector2(93.0, -47.4),
-		"facing_deg": 42.0,
+		"place": Vector2(94.4, -46.2),
+		"facing_deg": 40.0,
 		"time": 0.06,
 		"seconds": 6.0,
 		"events": [[0.4, "tap", &"interact"], [3.6, "accept"]],
@@ -141,8 +141,8 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "hand_in",
-		"place": Vector2(93.0, -47.4),
-		"facing_deg": 42.0,
+		"place": Vector2(94.4, -46.2),
+		"facing_deg": 40.0,
 		"time": 0.84,
 		"seconds": 7.0,
 		"xp": 60.0,

@@ -65,6 +65,9 @@ func _ready() -> void:
 	_player.make_camera_current()
 	add_child(_look)
 	_look.setup(hub, _player, get_viewport().get_camera_3d())
+	# Só os gráficos no máximo: o clareamento de noite do CinemaLook é de antes da noite legível
+	# do jogo e hoje toma o dia por noite (imagem lavada).
+	_look.process_mode = Node.PROCESS_MODE_DISABLED
 	_shots = _wanted_shots()
 	_next_shot()
 
@@ -73,6 +76,9 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_elapsed += delta
 	_pilot.advance(delta)
+
+	if _shot.has("rig"):
+		_rig.advance(delta)
 
 	if _elapsed < SETTLE_SECONDS:
 		_settle()
@@ -86,14 +92,14 @@ func _physics_process(delta: float) -> void:
 		_next_shot()
 
 
-## Altura do chão de verdade em (x, z); sem colisão ainda, 0.
+## Altura do chão de verdade em (x, z); sem colisão ainda (mundo carregando), a dos pés dela.
 func ground_at(x: float, z: float) -> float:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		Vector3(x, RAY_REACH, z), Vector3(x, -RAY_REACH, z), Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
 
-	return (hit["position"] as Vector3).y if not hit.is_empty() else 0.0
+	return (hit["position"] as Vector3).y if not hit.is_empty() else _player.global_position.y
 
 
 func _next_shot() -> void:
@@ -122,6 +128,7 @@ func _next_shot() -> void:
 func _end_shot() -> void:
 	_is_hunting = false
 	_relock_wait = -1.0
+	_pilot.stop()
 	_pilot.release_all()
 	Input.action_release(&"move_forward")
 
