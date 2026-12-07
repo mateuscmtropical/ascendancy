@@ -26,6 +26,7 @@ from compose_fireball_sounds import (
     bright_recording,
     dark_wet,
     gain,
+    bell,
     ignition_thump,
     leveled,
     path_through,
@@ -59,7 +60,7 @@ VARIANTS = 3
 TIERS = ("small", "medium", "full")
 SEED = 6100
 # Peak of each tier (the full tier keeps the old peak, the others sit well under it so the difference is heard).
-THROW_PEAK_BY_TIER = {"small": 0.4, "medium": 0.72, "full": 0.8}
+THROW_PEAK_BY_TIER = {"small": 0.4, "medium": 0.72, "full": 0.76}
 BURST_PEAK_BY_TIER = {"small": 0.45, "medium": 0.7, "full": 0.891}
 # The extra sub of the full tier: (start Hz, end Hz, seconds, decay constant, level relative to unit RMS body).
 FULL_THROW_SUB = (62.0, 34.0, 1.4, 0.45, 0.7)
@@ -117,8 +118,10 @@ def medium_throw(variant: int) -> np.ndarray:
 # Review by ear (2026-12-07): the full throw ran 3.3 s with a metallic screech on top, the full burst 8.2 s of tail and
 # the medium throw 2 s. A throw is a flick and a burst a punch: cut each to (seconds, release fade).
 TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.8, 0.6), "full_burst": (3.2, 1.2)}
-# The screech of the full throw lived above 4-5 kHz: a gentle low-pass from there keeps the roar and drops the scrape.
+# The screech of the full throw: a gentle low-pass from 4.5 kHz took the hiss, and the metallic clang left at the attack
+# (1.5-4 kHz, second ear review) is dipped with a wide bell, so the roar and the sub carry it.
 FULL_THROW_TOP_HZ = 4500.0
+FULL_THROW_SCREECH = (2500.0, -9.0, 1.4)  # bell centre Hz, gain dB, width in octaves
 
 
 def tightened(sound: np.ndarray, key: str) -> np.ndarray:
@@ -130,7 +133,8 @@ def tightened(sound: np.ndarray, key: str) -> np.ndarray:
 
 def full_throw(variant: int) -> np.ndarray:
     """The big throw with the extra sub under it, its screech filtered off and cut short."""
-    big = tightened(filtered(throw(variant), 20.0, FULL_THROW_TOP_HZ), "full_throw")
+    tamed = bell(filtered(throw(variant), 20.0, FULL_THROW_TOP_HZ), *FULL_THROW_SCREECH)
+    big = tightened(tamed, "full_throw")
 
     return normalized(big + extra_sub(len(big), FULL_THROW_SUB, float(np.abs(big).max())), THROW_PEAK_BY_TIER["full"])
 
