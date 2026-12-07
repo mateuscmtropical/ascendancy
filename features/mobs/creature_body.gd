@@ -159,6 +159,12 @@ func show_hit(is_blocked: bool = false) -> void:
 		_play_once(BLOCK_CLIP if is_blocked else HIT_CLIP)
 
 
+## Atordoado: o aviso para (a cápsula sossega) e o corpo toca o tranco do golpe.
+func stagger() -> void:
+	_windup_seconds = 0.0
+	_play_once(HIT_CLIP)
+
+
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
 func wind_up(seconds: float) -> void:
 	_windup_seconds = seconds

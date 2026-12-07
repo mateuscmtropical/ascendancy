@@ -116,3 +116,9 @@ mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custa
 O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
 (30–80%); com 34 custam 40%.
 
+## Atordoamento (2026-12-07, pedido do dono)
+Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
+um instante se recuperando antes de voltar a atacar ou fugir (`CreatureStats.STUN_BY_SPECIES`): javali 0,55 s,
+slime 0,5, lobo 0,45 (larga a vez do bote do bando), goblin comum 0,5, goblin 2 0,35, bandido 0,3. O slime forte
+não se atordoa: bicho grande aguenta o golpe.
+

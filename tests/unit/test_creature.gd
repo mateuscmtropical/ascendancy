@@ -217,6 +217,33 @@ func test_after_a_bite_the_wolf_stays_put_for_a_moment() -> void:
 	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01)
 
 
+func test_a_struck_wolf_loses_its_bite_and_stands_stunned_but_the_brute_does_not() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(1.5, 0.0, 0.0))
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(-1.5, 0.0, 0.0))
+	var spot: Vector3
+
+	wolf.alert()
+
+	for tick in STEPS_PER_SECOND * 5:
+		if wolf.is_winding_up():
+			break
+
+		wolf._physics_process(1.0 / STEPS_PER_SECOND)
+
+	assert_true(wolf.is_winding_up(), "armando a mordida")
+	wolf.take_world_impact(_blow_at(wolf, 20.0), _prey)
+	spot = wolf.global_position
+	_step(wolf, CreatureStats.STUN_BY_SPECIES[Creature.Species.WOLF] * 0.8)
+
+	assert_true(wolf.is_stunned(), "ainda se recuperando do golpe")
+	assert_false(wolf.is_winding_up(), "a mordida foi perdida")
+	assert_false(wolf.is_recovering(), "não mordeu")
+	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01, "parado")
+
+	brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+	assert_false(brute.is_stunned(), "o slime forte aguenta firme")
+
+
 func test_a_cornered_archer_fights_back_up_close() -> void:
 	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(1.5, 0.0, 0.0), true)
 	var start: Vector3 = archer.global_position

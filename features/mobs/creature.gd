@@ -61,6 +61,8 @@ var _wander_pause: float = 0.0
 var _cooldown: float = 0.0
 var _windup: float = 0.0
 var _recover: float = 0.0
+## Atordoado (CreatureStats.STUN_BY_SPECIES): parado, sem atacar nem fugir, até acabar.
+var _stun: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
@@ -116,7 +118,11 @@ func _physics_process(delta: float) -> void:
 
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	act.call(delta)
+	_stun = maxf(_stun - delta, 0.0)
+
+	if _stun <= 0.0:
+		act.call(delta)
+
 	_body.follow(
 		delta,
 		vitals.share(Vitals.Pool.HEALTH),
@@ -172,11 +178,29 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	vitals.take_damage(damage)
 	_alert_group()
+	_stagger(is_blocked)
 
 	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_windup = 0.0
+
+
+## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
+func is_stunned() -> bool:
+	return _stun > 0.0
+
+
+func _stagger(is_blocked: bool) -> void:
+	var stun: float = CreatureStats.STUN_BY_SPECIES[species]
+
+	if is_blocked or stun <= 0.0 or vitals.is_dead():
+		return
+
+	_stun = maxf(_stun, stun)
+	_windup = 0.0
+	_is_closing = false
+	_body.stagger()
 
 
 ## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).
