@@ -6,7 +6,9 @@ extends Node
 
 const CHOICE: CharacterSelect.Choice = CharacterSelect.Choice.MALE
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
-const START: Vector2 = Vector2(140.0, -20.0)
+## Campo aberto a leste da vila (o mesmo da tomada boar_pack do trailer), sem cerca na frente.
+const START: Vector2 = Vector2(150.0, -80.0)
+const FACING: float = deg_to_rad(110.0)
 const SETTLE_SECONDS: float = 2.0
 const RAY_REACH: float = 300.0
 ## [segundo depois de assentar, ação, pressionada?]
@@ -53,8 +55,8 @@ func _physics_process(delta: float) -> void:
 	if _seconds < SETTLE_SECONDS:
 		_player.global_position = Vector3(START.x, _ground(START) + 0.1, START.y)
 		_player.velocity = Vector3.ZERO
-		_player.get_node("CharacterModel").global_rotation.y = PI / 2.0
-		(_player.get_node("CameraYaw") as Node3D).global_rotation.y = PI / 2.0 + PI
+		_player.get_node("CharacterModel").global_rotation.y = FACING
+		(_player.get_node("CameraYaw") as Node3D).global_rotation.y = FACING + PI
 
 		return
 
@@ -70,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	if _is_side:
 		var body: Vector3 = _player.global_position
 
-		_side_camera.global_position = body + Vector3(0.0, 1.3, -4.5)
+		_side_camera.global_position = body + Vector3(0.0, 2.2, -5.0)
 		_side_camera.look_at(body + Vector3.UP * 1.0)
 
 	if _seconds > SETTLE_SECONDS + END_SECONDS:
