@@ -1,0 +1,62 @@
+{
+  "gruff_smith": {
+    "reference_id": "7b5b6e49ad87403093b9ea0877426f06",
+    "source": "VCTK p281",
+    "notes": "male, 29, Scottish: gruff blacksmith",
+    "license": "CC BY 4.0"
+  },
+  "warm_innkeeper": {
+    "reference_id": "c828220294fc4640acc86b6243010175",
+    "source": "VCTK p245",
+    "notes": "male, 25, Irish: warm innkeeper",
+    "license": "CC BY 4.0"
+  },
+  "old_alchemist": {
+    "reference_id": "c1aba499fbc74e09bda07a0fc022a5f1",
+    "source": "VCTK p227",
+    "notes": "male, 38, English: older apothecary",
+    "license": "CC BY 4.0"
+  },
+  "mystic_shopkeeper": {
+    "reference_id": "f98060474ca140598dfb5b05175664e7",
+    "source": "VCTK p262",
+    "notes": "female, 23, Scottish: soft-spoken arcane seller",
+    "license": "CC BY 4.0"
+  },
+  "friendly_merchant": {
+    "reference_id": "daa635d121cc4a42b1c4f30bc856ad33",
+    "source": "VCTK p267",
+    "notes": "female, 23, English: friendly shopkeeper",
+    "license": "CC BY 4.0"
+  },
+  "young_adventurer": {
+    "reference_id": "ae3120b953314e2cb6ccc6e73a29a047",
+    "source": "VCTK p232",
+    "notes": "male, 23, English (Southern England): young adventurer",
+    "license": "CC BY 4.0"
+  },
+  "tavern_barmaid": {
+    "reference_id": "e6b18d85e8c54280afbc029bd782200e",
+    "source": "VCTK p283",
+    "notes": "female, 24, Irish: lively barmaid",
+    "license": "CC BY 4.0"
+  },
+  "town_guard": {
+    "reference_id": "99f83cb6d1a1431e88ce4aeef979f7f4",
+    "source": "VCTK p292",
+    "notes": "male, 23, Northern Irish: blunt town guard",
+    "license": "CC BY 4.0"
+  },
+  "village_woman": {
+    "reference_id": "d9fafa70b23343ec89b87fcd8bef86c9",
+    "source": "VCTK p253",
+    "notes": "female, 22, Welsh: villager",
+    "license": "CC BY 4.0"
+  },
+  "village_man": {
+    "reference_id": "7eba6ffcf936471e934e7d98ab448ca8",
+    "source": "VCTK p286",
+    "notes": "male, 23, English: villager",
+    "license": "CC BY 4.0"
+  }
+}

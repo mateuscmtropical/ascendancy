@@ -123,6 +123,14 @@ func refill() -> void:
 	changed.emit()
 
 
+## Devolve amount à barra (comida, poção), até o máximo. Morto não se cura assim.
+func restore(pool: Pool, amount: float) -> void:
+	if is_dead() or amount <= 0.0:
+		return
+
+	_set_value(pool, value(pool) + amount)
+
+
 ## Sobe os máximos (nível novo) mantendo a parte cheia de cada barra. O máximo novo é sempre um
 ## número inteiro (200 × 1,1 dava 220,00000000000003 e o HUD, que arredonda a vida para cima,
 ## mostrava 221/220) e a vida nunca passa dele.

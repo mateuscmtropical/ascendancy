@@ -1,15 +1,24 @@
 class_name Inventory
 extends Node
-## O que o jogador carrega: quantos de cada item (ItemCatalog) e o que está equipado em cada mão.
-## Os bichos mortos pelo jogador chamam add_item pelo grupo, como o XP. WeaponHands só mostra no
-## corpo o que está equipado aqui; o jogador começa com a espada e o broquel equipados.
+## O que o jogador carrega: quantos de cada item (ItemCatalog), o que está equipado em cada mão e
+## as moedas. Os bichos mortos pelo jogador chamam pick_up pelo grupo, como o XP (o aviso de coleta
+## ouve item_picked_up). WeaponHands só mostra no corpo o que está equipado aqui; o jogador começa
+## com a espada e o broquel equipados. Comprar e vender só mexem aqui (ShopScreen pede); usar um
+## consumível devolve as barras pelo Vitals.
 
 signal changed
 signal equipment_changed
+signal item_picked_up(item: StringName, count: int)
+signal coins_changed(coins: int)
 
 const GROUP: StringName = &"player_inventory"
 
 @export var starting_items: Dictionary[StringName, int] = {&"espada_curta": 1, &"broquel": 1}
+@export var starting_coins: int = 50
+## As barras que o consumível enche (sem elas, nada se usa).
+@export var vitals: Vitals
+
+var coins: int = 0
 
 var _counts: Dictionary[StringName, int] = {}
 var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
@@ -18,6 +27,7 @@ var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
 func _ready() -> void:
 	add_to_group(GROUP)
 	_counts.merge(starting_items)
+	coins = starting_coins
 
 	for item in starting_items:
 		equip(item)
@@ -28,8 +38,78 @@ func add_item(item: StringName, count: int) -> void:
 	changed.emit()
 
 
+## O que um bicho deixou: entra na bolsa e avisa a tela (o "+1" com som).
+func pick_up(item: StringName, count: int) -> void:
+	add_item(item, count)
+	item_picked_up.emit(item, count)
+
+
+## Tira até count do item; o último que sai, se estava equipado, sai da mão.
+func remove_item(item: StringName, count: int) -> void:
+	var left: int = count_of(item) - count
+
+	if left > 0:
+		_counts[item] = left
+		changed.emit()
+
+		return
+
+	_counts.erase(item)
+	unequip(item)
+	changed.emit()
+
+
 func count_of(item: StringName) -> int:
 	return _counts.get(item, 0)
+
+
+func add_coins(amount: int) -> void:
+	coins += amount
+	coins_changed.emit(coins)
+
+
+## Compra um pelo preço, se as moedas pagam.
+func buy(item: StringName, price: int) -> bool:
+	if price > coins:
+		return false
+
+	add_coins(-price)
+	add_item(item, 1)
+
+	return true
+
+
+## Vende um pelo preço, se sobra algum fora da mão.
+func sell(item: StringName, price: int) -> bool:
+	if sellable_count(item) <= 0:
+		return false
+
+	remove_item(item, 1)
+	add_coins(price)
+
+	return true
+
+
+## Quantos a loja pode levar: o equipado fica (no Genshin, a arma em uso não vai à venda).
+func sellable_count(item: StringName) -> int:
+	return count_of(item) - (1 if is_equipped(item) else 0)
+
+
+func can_use(item: StringName) -> bool:
+	return vitals != null and count_of(item) > 0 and not ItemCatalog.restores_of(item).is_empty()
+
+
+## Come ou bebe um: devolve as barras que o item enche e o gasta.
+func use_item(item: StringName) -> void:
+	var restores: Dictionary = ItemCatalog.restores_of(item)
+
+	if not can_use(item):
+		return
+
+	for pool in restores:
+		vitals.restore(pool, restores[pool])
+
+	remove_item(item, 1)
 
 
 ## Equipa o item no lugar dele, trocando o que já estava lá. Não faz nada se não se equipa ou se
