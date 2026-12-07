@@ -21,6 +21,11 @@ const HIGHEST_PITCH: float = 0.15
 ## Empurrão do mouse (pixels) que troca o alvo; o que sobra some aos poucos.
 const SWITCH_PIXELS: float = 140.0
 const PUSH_FADE_PER_SECOND: float = 3.0
+## Toques curtos de travar, trocar e soltar (tools_src/compose_lock_sounds.py).
+const LOCK_SOUND: AudioStream = preload("res://art/audio/lock_on.wav")
+const SWITCH_SOUND: AudioStream = preload("res://art/audio/lock_switch.wav")
+const RELEASE_SOUND: AudioStream = preload("res://art/audio/lock_off.wav")
+const SOUND_BUS: StringName = &"Effects"
 
 @export var player: PlayerController
 @export var camera: PlayerCamera
@@ -28,6 +33,12 @@ const PUSH_FADE_PER_SECOND: float = 3.0
 var _target: CreatureBody
 var _push: Vector2 = Vector2.ZERO
 var _look_point: Vector3
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	_sound.bus = SOUND_BUS
+	add_child(_sound)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -72,6 +83,9 @@ func release() -> void:
 	if _target != null and is_instance_valid(_target):
 		_target.mark(false)
 
+	if _target != null:
+		_play(RELEASE_SOUND)
+
 	_target = null
 	_push = Vector2.ZERO
 	player.lock_facing = Vector3.ZERO
@@ -103,6 +117,8 @@ func _lock_on(body: CreatureBody) -> void:
 
 	if body == null:
 		return
+
+	_play(SWITCH_SOUND if _target != null else LOCK_SOUND)
 
 	if _target == null:
 		_look_point = lens.global_position - lens.global_basis.z * LOCK_RANGE * 0.5
@@ -177,3 +193,8 @@ func _aim_of(body: CreatureBody) -> Vector3:
 
 func _flat(vector: Vector3) -> Vector3:
 	return Vector3(vector.x, 0.0, vector.z)
+
+
+func _play(sound: AudioStream) -> void:
+	_sound.stream = sound
+	_sound.play()

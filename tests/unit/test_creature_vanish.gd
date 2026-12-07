@@ -25,6 +25,7 @@ func test_a_dying_creature_vanishes_instead_of_falling() -> void:
 		assert_almost_eq(material.albedo_color.a, 0.0, 0.05, "sumiu")
 
 	assert_eq(_lowest_alpha(neighbour), 1.0, "o vizinho continua inteiro")
+	assert_true(_plays(effect, CreatureVanish.SOUND), "o sumiço tem som")
 
 	await wait_seconds(CreatureVanish.SPARK_SECONDS)
 
@@ -56,3 +57,13 @@ func _mesh_alpha(mesh: MeshInstance3D) -> float:
 	)
 
 	return material.albedo_color.a if material != null else 1.0
+
+
+func _plays(effect: CreatureVanish, sound: AudioStream) -> bool:
+	for player: AudioStreamPlayer3D in effect.find_children(
+		"*", "AudioStreamPlayer3D", true, false
+	):
+		if player.stream == sound:
+			return true
+
+	return false

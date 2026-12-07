@@ -4,7 +4,8 @@ extends Node3D
 ## golpe (a animação desacelera até parar), acende por dentro, sobe um pouco e se desfaz em
 ## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero), enquanto um punhado
 ## de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em cópias dos materiais dele:
-## os materiais do modelo são divididos entre todos da espécie.
+## os materiais do modelo são divididos entre todos da espécie. Um sopro com brilho
+## (tools_src/compose_lock_sounds.py) acompanha o sumiço.
 
 ## A animação para nisto; o corpo fica parado este tempo antes de começar a se desfazer.
 const FREEZE_SECONDS: float = 0.25
@@ -21,6 +22,9 @@ const SPARK_COUNT: int = 40
 const SPARK_SECONDS: float = 1.3
 const SPARK_SIZE: float = 0.07
 const SPARK_COLOR: Color = Color(1.0, 0.85, 0.45)
+const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
+const SOUND_VOLUME_DB: float = -6.0
+const SOUND_BUS: StringName = &"Effects"
 
 static var _spark_process: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
@@ -50,6 +54,7 @@ func play(
 
 	tween.tween_interval(HOLD_SECONDS)
 	tween.tween_callback(_burst_sparks.bind(height))
+	tween.tween_callback(_play_sound)
 	tween.tween_method(_fade, 0.0, 1.0, FADE_SECONDS)
 	tween.parallel().tween_property(
 		body, "position", start_position + Vector3.UP * RISE, FADE_SECONDS
@@ -99,6 +104,16 @@ func _fade(share: float) -> void:
 		color.a *= 1.0 - share
 		_materials[index].albedo_color = color
 		_materials[index].emission_energy_multiplier = glow
+
+
+func _play_sound() -> void:
+	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+
+	sound.stream = SOUND
+	sound.volume_db = SOUND_VOLUME_DB
+	sound.bus = SOUND_BUS
+	add_child(sound)
+	sound.play()
 
 
 func _burst_sparks(height: float) -> void:

@@ -25,11 +25,13 @@ func test_the_lock_takes_the_creature_in_the_middle_of_the_screen() -> void:
 
 	assert_eq(_lock.target(), _ahead)
 	assert_true(_ahead.is_marked(), "o triângulo dourado vai para ele")
+	assert_eq(_sound().stream, TargetLock.LOCK_SOUND, "travar toca o som de travar")
 
 	_lock.toggle()
 
 	assert_null(_lock.target(), "o mesmo botão solta")
 	assert_false(_ahead.is_marked())
+	assert_eq(_sound().stream, TargetLock.RELEASE_SOUND, "soltar toca o som de soltar")
 
 
 func test_pushing_the_mouse_moves_the_lock_and_the_camera_follows() -> void:
@@ -44,6 +46,7 @@ func test_pushing_the_mouse_moves_the_lock_and_the_camera_follows() -> void:
 
 	assert_eq(_lock.target(), _right, "empurrão para a direita vai ao da direita")
 	assert_false(_ahead.is_marked())
+	assert_eq(_sound().stream, TargetLock.SWITCH_SOUND, "trocar toca o tique de troca")
 
 	await wait_seconds(1.0)
 
@@ -68,3 +71,7 @@ func _body(spot: Vector3) -> CreatureBody:
 	body.global_position = spot
 
 	return body
+
+
+func _sound() -> AudioStreamPlayer:
+	return _lock.find_children("*", "AudioStreamPlayer", false, false)[0]
