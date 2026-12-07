@@ -5,7 +5,7 @@ hand pointing forward beside the shield. Shield and blade are one piece with the
 game mesh their vertices follow one bone only (`rigid`), so they never bend.
 
 Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
-(`Creature.SPEED_BY_SPECIES`: 1.3 and 5.0 m/s), so the feet do not slide. Attack: 0.5 s wind-up (shield pulled in, blade drawn back, trunk coiled to its right; the game's
+(`CreatureStats.SPEED_BY_SPECIES`: 1.3 and 5.0 m/s), so the feet do not slide. Attack: 0.5 s wind-up (shield pulled in, blade drawn back, trunk coiled to its right; the game's
 warning is 0.55 s), the slash crosses from right to left and lands at 0.6 s, holds two frames, back in guard by
 1.2 s. Shoot is an overhand throw: back at 0.45 s, release at 0.56 s.
 """

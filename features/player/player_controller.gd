@@ -76,8 +76,7 @@ const HIDE_MODEL_DISTANCE: float = 0.7
 const STEP_PROBE_SECONDS: float = 0.08
 ## O mergulho da espada desce depressa: o golpe é para baixo, não um pulo comprido.
 const PLUNGE_FALL_SPEED: float = 12.0
-## Fora do chão por menos que isso (subindo degrau ou meio-fio) ainda conta como no chão: o golpe
-## não é cortado nem o corpo troca para a pose de queda.
+## Fora do chão menos que isso (degrau, meio-fio) ainda é chão: o golpe segue e a pose não cai.
 const OFF_FLOOR_GRACE_SECONDS: float = 0.12
 
 @export var is_input_enabled: bool = true
@@ -85,6 +84,7 @@ const OFF_FLOOR_GRACE_SECONDS: float = 0.12
 var is_flying: bool = false
 ## Fração da velocidade de caminhada que o chão deixa (a água funda segura o passo: WaterWading).
 var move_speed_scale: float = 1.0
+var lock_facing: Vector3 = Vector3.ZERO
 
 var _stance: Stance = Stance.IDLE
 var _gait: GroundGait = GroundGait.new()
@@ -276,7 +276,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_seconds_off_floor = 0.0 if is_on_floor() else _seconds_off_floor + delta
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
-	_turn_model_toward(facing, delta)
+	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
 	_apply_stance(stance)
 	_pace_stride(stance)
 	_sway.follow(

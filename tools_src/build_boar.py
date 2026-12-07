@@ -1,7 +1,7 @@
 """Boar of floor 1: `art/creatures/boar/boar.glb` from the raw Tripo model. See `creature_pipeline.py`.
 
 Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
-(`Creature.SPEED_BY_SPECIES`: 1.0 and 6.5 m/s), so the hooves do not slide: the legs are short, so the charge is
+(`CreatureStats.SPEED_BY_SPECIES`: 1.0 and 6.5 m/s), so the hooves do not slide: the legs are short, so the charge is
 a fast, low scurry (3 strides a second) with each hoof down for a fifth of the cycle. Attack: 0.45 s of wind-up (sinks back, tusks down and held, as the Fang Boar of Dark Souls does), the gore
 lands at 0.57 s with the rump lifting and the head ripping up and to its left, then 0.6 s to settle.
 """

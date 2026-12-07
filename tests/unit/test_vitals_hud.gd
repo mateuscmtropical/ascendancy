@@ -1,6 +1,7 @@
 extends GutTest
 ## O HUD do jogador no jeito do Genshin: vida com "atual/máximo" em cima da barra e o anel da
-## estamina que só aparece gasta e some depois de encher.
+## estamina que só aparece gasta e some depois de encher; as barras ficam no canto de cima à
+## esquerda.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
@@ -39,3 +40,12 @@ func test_the_stamina_ring_shows_only_while_spent() -> void:
 	await wait_seconds(VitalsHud.STAMINA_FULL_HOLD_SECONDS + VitalsHud.STAMINA_FADE_SECONDS + 0.2)
 
 	assert_eq(_hud.stamina_ring_opacity(), 0.0, "fades out once full again")
+
+
+func test_the_bars_sit_in_the_top_left_corner() -> void:
+	var screen: Vector2 = Vector2(1920.0, 1080.0)
+	var bar: Rect2 = _hud.health_bar_rect(screen)
+
+	assert_lt(bar.position.x, screen.x * 0.1, "à esquerda")
+	assert_lt(bar.position.y, screen.y * 0.1, "em cima")
+	assert_lt(bar.end.x, screen.x * 0.5, "não passa do meio")

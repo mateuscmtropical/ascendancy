@@ -21,8 +21,8 @@ func test_a_wolf_pack_bites_one_at_a_time_each_bite_with_its_opening() -> void:
 	var was_recovering: Array[bool] = []
 	var shortest_gap: float = INF
 	var opening: float = (
-		Creature.RECOVER_BY_SPECIES[Creature.Species.WOLF]
-		+ Creature.WINDUP_BY_SPECIES[Creature.Species.WOLF]
+		CreatureStats.RECOVER_BY_SPECIES[Creature.Species.WOLF]
+		+ CreatureStats.WINDUP_BY_SPECIES[Creature.Species.WOLF]
 	)
 
 	was_recovering.resize(PACK_SIZE)

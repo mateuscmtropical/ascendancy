@@ -1,8 +1,10 @@
-# Combate do andar 1: vida, mana, estamina e os quatro bichos
+# Combate do andar 1: vida, mana, estamina e os bichos
 
-Pedido do dono (canon): javalis em volta da vila, mais longe slimes, mais longe lobos, mais longe
-goblins; barras de vida (vermelho), mana (azul) e estamina (verde). Números abaixo são **proposta**
-para ajustar jogando. Só o andar 1: nada de camada genérica para andares futuros.
+Pedido do dono (canon): javalis em volta da vila, mais longe slimes (o slime redondo é o normal e o
+slime humanoide vira o slime forte, líder dos grupos mais afastados), mais longe lobos, mais longe
+goblins (o goblin comum de tanguinha vem antes dos acampamentos organizados de goblin 2 com escudo);
+barras de vida (vermelho), mana (azul) e estamina (verde). Números abaixo são **proposta** para
+ajustar jogando. Só o andar 1: nada de camada genérica para andares futuros.
 
 ## Ligação com o que já existe
 
@@ -40,14 +42,22 @@ cheia: é o golpe final).
 Nível: XP dos bichos; cada nível pede 100 × nível de XP e dá +10% em vida, mana e estamina máximas.
 Barra fina de XP embaixo das três.
 
-## Bichos (anéis contados do centro da vila)
+## Bichos (anéis contados da borda da vila)
 
 | Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
 |---|---|---|---|---|---|---|---|
 | Javali | 15–90 | 1 | 120 | investida 35 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
-| Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
+| Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | modelo redondo (`slime_blob`); grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
+| Slime forte (`SLIME_BRUTE`) | 90–190 (com os slimes) | 3 | 160 | golpe 22 (alcance 1,6 m; aviso 0,55 s; 0,6 s parado depois) | 1,2 / 3,6 (andando, sem pular) | modelo humanoide (`slime`); líder que nasce junto de cada grupo de slimes, menos no local mais perto da vila; viu a 12 m, caça andando direto e bate de perto | 20 |
 | Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
-| Goblin | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
+| Goblin comum (`GOBLIN_RAGGED`) | 230–320 | 5 | 90 | golpe 18 (alcance 1,7 m; aviso 0,5 s; 0,7 s parado depois) | 1,4 / 5,2 | sem armadura (tanguinha de trapos); grupos de 2–3 entre os lobos e os acampamentos de goblin 2; viu a 16 m, briga só de perto, sem arqueiro | 18 |
+| Goblin 2 (`GOBLIN`) | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | organizado, em grupo, com escudo; acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
+
+Porquê dos níveis: o primeiro grupo de slimes perto da vila apresenta só o slime redondo (fácil de
+derrubar em grupo); nos bandos seguintes o slime humanoide forte entra como líder, forçando o jogador
+a respeitar um golpe pesado (22) no meio da roda sem pular. Mais adiante, entre os lobos e os
+acampamentos de goblin 2, o goblin comum de tanguinha apresenta a silhueta e a briga de perto em
+grupos pequenos (2–3) antes de o jogador encarar o goblin 2 organizado com escudo e arqueiros.
 
 Renascer: cada bando tem um lugar fixo no anel (sorteado pela semente do mundo, fora da água); nasce
 quando o jogador chega a 130 m, some acima de 180 m e, morto inteiro, só volta 90 s depois. A vila
@@ -60,7 +70,7 @@ de todas as lutas em `tools_src/creature_balance.sh`, metas travadas em
 - javali: fácil, 3 cortes ou 4 socos, a investida se esquiva rolando ou saindo do caminho;
 - slime: fácil sozinho, cansativo em grupo (estamina acaba);
 - lobo: sem escudo nem esquiva o bando derruba; com escudo/esquiva e golpe no bote dá;
-- goblin: corpo a corpo contra 4 perde; bola de fogo no acampamento ou puxar um de cada vez ganha.
+- goblin 2: corpo a corpo contra 4 perde; bola de fogo no acampamento ou puxar um de cada vez ganha.
 
 ## Ficha das interações
 
@@ -81,8 +91,9 @@ nível, só depois do primeiro golpe e por 6 s.
 
 ## Protótipo antes dos modelos
 
-Cápsula colorida por bicho (javali marrom, slime verde-limão, lobo cinza, goblin verde-escuro com anel
-vermelho no arqueiro), trocada pelo modelo final quando chegar.
+Cápsula colorida por bicho (javali marrom, slime verde-limão, slime forte verde-escuro, lobo cinza,
+goblin comum verde-oliva claro, goblin 2 verde-oliva escuro com anel vermelho no arqueiro), trocada
+pelo modelo final quando chegar.
 
 ## Conferência
 

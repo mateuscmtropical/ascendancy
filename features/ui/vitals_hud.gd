@@ -1,9 +1,10 @@
 class_name VitalsHud
 extends CanvasLayer
 ## Barras do jogador no jeito do Genshin Impact (a referência de estilo do dono): vida numa barra
-## fina em cápsula, centrada embaixo, com o nível à esquerda e "atual/máximo" em cima; a mana numa
-## barra mais fina logo abaixo e o XP num fio dourado. A estamina é um anel verde ao lado do
-## personagem que só aparece quando gasta e some quando enche (cansada, pisca em vermelho). O que
+## fina em cápsula no canto de cima à esquerda (pedido do dono), com o nível em cima do começo dela
+## e "atual/máximo" em cima do fim; a mana numa barra mais fina logo abaixo e o XP num fio
+## dourado. A estamina é um anel verde ao lado do personagem que só aparece quando gasta e some
+## quando enche (cansada, pisca em vermelho). O que
 ## acabou de sair da vida fica um instante claro antes de encolher. Só lê o Vitals e o
 ## PlayerCombat (nada de cópia dos números aqui). Medidas em pixels de uma tela de 1080 de altura.
 
@@ -18,12 +19,12 @@ const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
 ## Vida: largura por ponto do máximo (a barra cresce com o nível), altura, distância do pé da tela.
 const HEALTH_WIDTH_PER_POINT: float = 1.75
 const HEALTH_HEIGHT: float = 11.0
-const BOTTOM_MARGIN: float = 64.0
+## Distância do canto de cima à esquerda da tela até a barra (o texto vai em cima dela).
+const CORNER_MARGIN: Vector2 = Vector2(48.0, 52.0)
 const MANA_HEIGHT: float = 6.0
 const XP_HEIGHT: float = 2.0
 const BAR_GAP: float = 4.0
 const TEXT_LIFT: float = 6.0
-const LEVEL_GAP: float = 10.0
 const FRAME_COLOR: Color = Color(0.07, 0.07, 0.11, 0.6)
 const FRAME_BORDER_COLOR: Color = Color(1.0, 0.97, 0.9, 0.35)
 const FRAME_BORDER: float = 1.5
@@ -89,6 +90,14 @@ func _process(delta: float) -> void:
 	_bars.queue_redraw()
 
 
+## Retângulo da barra de vida na tela, para o tamanho de tela screen.
+func health_bar_rect(screen: Vector2) -> Rect2:
+	var scale: float = screen.y / REFERENCE_HEIGHT
+	var width: float = vitals.maximum(Vitals.Pool.HEALTH) * HEALTH_WIDTH_PER_POINT * scale
+
+	return Rect2(CORNER_MARGIN * scale, Vector2(width, HEALTH_HEIGHT * scale))
+
+
 ## "atual/máximo" da vida, como aparece em cima da barra.
 func health_text() -> String:
 	var health: Vitals.Pool = Vitals.Pool.HEALTH
@@ -126,10 +135,9 @@ func _follow_stamina(delta: float) -> void:
 
 func _draw_hud() -> void:
 	var scale: float = _bars.size.y / REFERENCE_HEIGHT
-	var width: float = vitals.maximum(Vitals.Pool.HEALTH) * HEALTH_WIDTH_PER_POINT * scale
-	var health_top: float = _bars.size.y - BOTTOM_MARGIN * scale
-	var left: float = (_bars.size.x - width) * 0.5
-	var health_rect: Rect2 = Rect2(left, health_top, width, HEALTH_HEIGHT * scale)
+	var health_rect: Rect2 = health_bar_rect(_bars.size)
+	var left: float = health_rect.position.x
+	var width: float = health_rect.size.x
 	var mana_top: float = health_rect.end.y + BAR_GAP * scale
 	var mana_rect: Rect2 = Rect2(left, mana_top, width, MANA_HEIGHT * scale)
 	var xp_top: float = mana_rect.end.y + BAR_GAP * scale
@@ -206,12 +214,9 @@ func _draw_texts(health_rect: Rect2, scale: float) -> void:
 	var baseline: float = health_rect.position.y - TEXT_LIFT * scale
 	var numbers: String = health_text()
 	var numbers_width: float = _text_width(numbers, size)
-	var numbers_spot: Vector2 = Vector2(health_rect.get_center().x - numbers_width * 0.5, baseline)
+	var numbers_spot: Vector2 = Vector2(health_rect.end.x - numbers_width, baseline)
 	var level: String = "Lv. %d" % combat.level
-	var level_spot: Vector2 = Vector2(
-		health_rect.position.x - LEVEL_GAP * scale - _text_width(level, size),
-		health_rect.get_center().y + size * 0.35
-	)
+	var level_spot: Vector2 = Vector2(health_rect.position.x, baseline)
 
 	_draw_outlined(numbers, numbers_spot, size, outline, TEXT_COLOR)
 	_draw_outlined(level, level_spot, size, outline, LEVEL_COLOR)
