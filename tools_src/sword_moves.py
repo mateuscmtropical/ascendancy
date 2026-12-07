@@ -142,12 +142,14 @@ CARRY = pose(
     sword=P(0.24, 0.30, -0.22), blade=P(0.1, 0.7, 0.7), elbow_r=P(0.5, -0.5, -0.7),
 )
 CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
-# Arms at rest, standing: buckler a little lower before the belly, sword hand at the belly, blade up and forward.
+# Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
+# the sword hand low by the right hip, a little ahead of it, the elbow slightly bent, the blade slanting forward and
+# down; the buckler hangs low on the left at the side of the thigh, facing out.
 REST = pose(
-    GUARD, shield=P(-0.18, 0.21, -0.24), face=P(-0.5, 1.0, 0.1), elbow_l=P(-0.8, -0.4, -0.8),
-    sword=P(0.25, 0.27, -0.27), blade=P(0.1, 0.8, 0.55), elbow_r=P(0.5, -0.5, -0.7),
+    GUARD, shield=P(-0.24, 0.10, -0.40), face=P(-0.8, 0.6, 0.0), elbow_l=P(-0.7, -0.5, -0.6),
+    sword=P(0.26, 0.13, -0.46), blade=P(-0.10, 0.80, -0.55), elbow_r=P(0.6, -0.8, -0.3),
 )
-REST_BREATH = pose(REST, shield=P(-0.18, 0.21, -0.245), sword=P(0.25, 0.27, -0.275))
+REST_BREATH = pose(REST, shield=P(-0.24, 0.10, -0.405), sword=P(0.26, 0.13, -0.465))
 
 STEP_BACK = {"foot_l": P(-0.11, 0.44, 0.06)}
 FEET_BACK = {"foot_l": P(-0.11, 0.40, 0.06), "foot_r": P(0.19, -0.14, 0.0)}
