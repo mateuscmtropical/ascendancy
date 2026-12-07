@@ -198,9 +198,9 @@ func _fight() -> void:
 	_was_threatened = is_threatened
 	_camera_yaw.global_rotation.y = atan2(-to_target.x, -to_target.z)
 	_hold(SHIELD_ACTION, is_threatened and _is_facing(to_target))
-	_hold(&"move_forward", distance > Creature.REACH_BY_SPECIES[target.species] + 0.5)
+	_hold(&"move_forward", distance > CreatureStats.REACH_BY_SPECIES[target.species] + 0.5)
 
-	if not is_threatened and distance <= Creature.REACH_BY_SPECIES[target.species] + 0.6:
+	if not is_threatened and distance <= CreatureStats.REACH_BY_SPECIES[target.species] + 0.6:
 		_slash()
 
 

@@ -136,6 +136,34 @@ Testes desta rodada: `test_sword_moves` 14/14, `test_sword_and_shield` 12/12, `t
 `test_bandit` 5/5, `test_target_lock` 3/3; `test_creature_balance` 16/17 (falha `wolf guard`, já falhava
 antes dos clipes novos).
 
+## Rodadas 6–9 (2026-12-07, local, COM referência)
+
+Gravado no mundo (`--reel=moves --view=back`) e posto lado a lado com os quadros do Elden Ring das folhas antigas
+(`v2_corte*.jpg`, pasta de entrega): **a rodada 5 da nuvem se afastou da referência** (tronco reto, quadril alto
+na continuação: o ER afunda quase à metade da altura). A rodada 4 estava mais perto. O que ficou:
+
+- Poses dos cortes de volta às da rodada 4; da rodada 5 ficaram só a estrutura (quadril puxa um quadro antes —
+  `CUT1_LEAD`/`CUT2_LEAD`; no corte 2 o pé da frente pousa antes de o de trás sair — `FRONT_FOOT_HOME`), o merge,
+  o conserto do `build_melee_animations.py` e o teste lendo `CreatureStats`.
+- **Continuação como estocada do ER**: passo da frente mais longo (0,72–0,86 m), quadril mais baixo (0,43–0,46 m)
+  e dobrado à frente (26–32°), tronco 60–72°, cabeça acompanhando; perna de trás quase reta com o pé plantado.
+- **Corte 3**: a lâmina terminava escondida à frente do corpo; agora termina baixa ao lado da perna direita,
+  apontando para trás (ER 17,05–17,50).
+- **Corte 1**: a lâmina abre para a esquerda e para trás em vez de passar entre as pernas.
+- **Susto (`Hit`)**: tronco jogado 26° para trás e girado, cabeça vai junto, braços abrem, pé de trás segura o
+  peso; teste novo `test_a_blow_taken_throws_the_trunk_back` (falha no clipe antigo). **Sem referência**: feito por
+  princípio de animação, falta comparar.
+- `tests/shots/world_reel.gd` lia `Creature.REACH_BY_SPECIES` (foi para `CreatureStats` no merge): o roteiro nem
+  abria.
+- Tempo do vídeo: o combo agora começa em 10,0 s (antes 7,9 s; somar 2,1 s à tabela de instantes acima).
+
+Referência nova para movimento (não só quadros): "Elden Ring Attack Animations [Straight Sword Attacks]"
+(https://www.youtube.com/watch?v=1WO0ynl4EpI), fundo limpo; 24–58 s de lado, 63–99 s de trás. Mostra o que nenhum
+quadro parado mostrava: **cada golpe do ER anda ~1 m para a frente** (movimento de raiz). O nosso golpe é parado
+(`UnarmedFighter.holds_feet()` zera o passo); a estocada no lugar e a volta para a guarda leem como "puxar de
+volta". Dar um passo no golpe muda alcance e balanço e mexe no `player_controller.gd` (500 linhas): **decisão do
+dono**, não feita.
+
 ## Falta fazer
 
 - Gravar a rodada 4 (`moves` nas vistas `back`, `side`, `front`; `bandit` em `high`) e refazer as

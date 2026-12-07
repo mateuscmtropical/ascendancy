@@ -67,6 +67,9 @@ const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 }
 ## O passo de escudo é tocado no ritmo do andar e do trote (PlayerController): o pé plantado tem
 ## de correr a estas velocidades no clipe (m/s), senão patina.
+## Golpe levado: o tronco vai para trás pelo menos isto além da guarda (o susto antigo mal se via).
+const HIT_THROWN_BACK_DEGREES: float = 20.0
+const HIT_CLIP: StringName = &"melee/Hit"
 const SHIELD_WALK_SPEED: float = 1.03
 const SHIELD_RUN_SPEED: float = 4.19
 const STEP_SPEED_TOLERANCE: float = 0.12
@@ -228,6 +231,20 @@ func test_the_clips_the_bandit_plays_once_do_not_loop(
 	assert_eq(animation.loop_mode, Animation.LOOP_NONE, "%s ends" % clip)
 
 
+func test_a_blow_taken_throws_the_trunk_back() -> void:
+	_pose(GUARD_CLIP, 0.0)
+
+	var guard_lean: float = _trunk_lean_degrees()
+	var leans: Array = _moments_of(HIT_CLIP).map(
+		func(seconds: float) -> float:
+			_pose(HIT_CLIP, seconds)
+
+			return _trunk_lean_degrees()
+	)
+
+	assert_gt(guard_lean - leans.min(), HIT_THROWN_BACK_DEGREES, "the trunk is thrown back")
+
+
 func test_the_shield_guard_covers_chest_and_chin_on_bent_knees() -> void:
 	var guard_hips: float
 	var hand: Vector3
@@ -376,3 +393,10 @@ func _lowest_foot_lift() -> float:
 		lowest = minf(lowest, _skeleton.get_bone_global_pose(index).origin.y - rest_height)
 
 	return lowest
+
+
+## Quanto o tronco (quadril ao peito) pende para a frente, em graus; negativo para trás.
+func _trunk_lean_degrees() -> float:
+	var trunk: Vector3 = _bone_origin(CHEST_BONE) - _bone_origin(HIPS_BONE)
+
+	return rad_to_deg(atan2(trunk.z, trunk.y))
