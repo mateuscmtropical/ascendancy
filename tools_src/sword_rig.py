@@ -15,6 +15,16 @@ Arms and legs are solved with two-bone IK; the hand is turned so the weapon poin
 further than WRIST_BEND_DEGREES. Channels are interpolated with a cubic that never overshoots a key (a held pose
 stays held). A clip may take the trunk and the legs from the frames of a library clip (`core`) and solve only
 the arms on top: the armed walk and run.
+
+On top of the keys, the authored clips follow the animation principles (docs/review/disney_referencias.md), and
+every key still lands on its frame (the strike, the chain frame, the guard at the end):
+  overlap       the hips and the chest start a move a little before the arm (LEAD_FRAMES) and the head trails it,
+                so the body unwinds from the ground up to the sword tip instead of turning as one block
+  arcs          the wrists swing round their shoulder between keys (ARC_PIVOTS), not along a straight chord
+  follow-through a channel that arrives fast and then slows carries on past the key and springs back
+                (follow_through: a damped swing that is zero on every key)
+  spacing       every clip is sampled SUBSTEPS times per frame (60 keys a second), so a two-frame cut is drawn
+                through its arc instead of jumping from chord to chord
 """
 
 import math
@@ -22,9 +32,25 @@ import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, turn
+from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, settle_offset, stops, turn
 
 FRAMES_PER_SECOND = 30
+# samples per key frame of the authored clips (the file is exported at FRAMES_PER_SECOND * SUBSTEPS)
+SUBSTEPS = 2
+# Frames (at 30 a second) each channel runs ahead of the keys (negative: behind). The weapon hands keep 0, so the
+# blade crosses the target on the strike frame.
+LEAD_FRAMES = {"pelvis": 1.0, "hips": 1.0, "chest": 0.5, "head": -1.0, "elbow_r": -0.5, "elbow_l": -0.5}
+# the lead grows in over these frames from the clip's first frame and fades out before its last: both stay exact
+LEAD_RAMP_FRAMES = 3.0
+# Share of the arrival speed a channel carries past a key where it slows down (follow-through).
+SETTLE_SHARE = {
+    "sword": 0.35, "blade": 0.45, "shield": 0.25, "face": 0.3, "head": 0.4, "chest": 0.25,
+    "elbow_r": 0.3, "elbow_l": 0.3, "pelvis": 0.2, "hips": 0.2,
+}
+SETTLE_PERIOD_FRAMES = 6.0
+SETTLE_DECAY_FRAMES = 2.5
+# where each wrist swings round, in chest space (about the shoulder)
+ARC_PIVOTS = {"sword": Vector((-0.17, 0.0, 0.0)), "shield": Vector((0.17, 0.0, 0.0))}
 # share of the way from the hips' turn to the chest's that each spine bone takes
 SPINE_SHARES = (0.3, 0.65, 1.0)
 WRIST_BEND_DEGREES = 60.0
@@ -282,23 +308,67 @@ def channel_at(channel: str, keys: list, frame: float) -> Vector:
     return turned(keys, frame) if channel in DIRECTION_CHANNELS else eased(keys, frame)
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False) -> None:
+def arced(keys: list, frame: float, pivot: Vector) -> Vector:
+    """A wrist channel that swings round `pivot` between keys (the arm turns at the shoulder)."""
+    return pivot + turned([(time, value - pivot) for time, value in keys], frame)
+
+
+def lead_at(channel: str, frame: float, last: float, pinned: tuple = ()) -> float:
+    """How many frames the channel runs ahead at this frame: all of LEAD_FRAMES mid-clip, none at either end nor on
+    a pinned frame (the frame the next cut starts from)."""
+    ramp = min(frame / LEAD_RAMP_FRAMES, (last - frame) / LEAD_RAMP_FRAMES, 1.0, *(abs(frame - pin) / LEAD_RAMP_FRAMES for pin in pinned))
+
+    return LEAD_FRAMES.get(channel, 0.0) * max(ramp, 0.0)
+
+
+def follow_through(stops_found: list, frame: float, share: float) -> Vector:
+    """The swing past each stop (build_combat_animations.settle_offset), in frames."""
+    return settle_offset(stops_found, frame, share, SETTLE_PERIOD_FRAMES, SETTLE_DECAY_FRAMES)
+
+
+def authored_at(channel: str, keys: list, frame: float, last: float, stops_found: list, pinned: tuple = ()) -> Vector:
+    """A channel of an authored clip at a frame: led or trailing, swung round the shoulder, with its follow-through."""
+    at = min(max(frame + lead_at(channel, frame, last, pinned), 0.0), last)
+    value = arced(keys, at, ARC_PIVOTS[channel]) if channel in ARC_PIVOTS else channel_at(channel, keys, at)
+
+    return value + follow_through(stops_found, at, SETTLE_SHARE.get(channel, 0.0))
+
+
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = ()) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
     and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
-    blade through the front (over_the_front)."""
+    blade through the front (over_the_front). An authored clip (no core_frames) is keyed SUBSTEPS times a frame
+    with the overlap, arcs and follow-through of authored_at."""
     action = bpy.data.actions.new(name)
     channels = channel_keys(keys, cut)
-    last = len(core_frames) - 1 if core_frames else keys[-1][0]
 
     action.use_fake_user = True
     rig.armature.animation_data.action = action
     rig.overreach = 0.0
 
-    for frame in range(last + 1):
-        pose = {channel: channel_at(channel, own_keys, frame) for channel, own_keys in channels.items()}
-        world = rig.solve(pose, core_frames[frame] if core_frames else None, swinging)
-
-        rig.apply(world, frame)
+    if core_frames:
+        bake_carried(rig, channels, core_frames, swinging)
+        last = len(core_frames) - 1
+    else:
+        last = keys[-1][0]
+        bake_authored(rig, channels, last, pinned)
 
     rig.armature.animation_data.action = None
-    print(f"CLIP {name}: {last + 1} frames ({last / FRAMES_PER_SECOND:.2f} s), leg overreach {rig.overreach:.3f} m")
+    print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
+
+
+def bake_carried(rig: SwordRig, channels: dict, core_frames: list, swinging: tuple) -> None:
+    for frame, core in enumerate(core_frames):
+        pose = {channel: channel_at(channel, own_keys, frame) for channel, own_keys in channels.items()}
+
+        rig.apply(rig.solve(pose, core, swinging), frame)
+
+
+def bake_authored(rig: SwordRig, channels: dict, last: float, pinned: tuple = ()) -> None:
+    found = {channel: stops(own_keys) if channel in SETTLE_SHARE else [] for channel, own_keys in channels.items()}
+
+    for step in range(round(last * SUBSTEPS) + 1):
+        frame = step / SUBSTEPS
+        pose = {channel: authored_at(channel, own_keys, frame, last, found[channel], pinned) for channel, own_keys in channels.items()}
+
+        rig.apply(rig.solve(pose), frame)

@@ -29,6 +29,9 @@ var _speed: float = 1.0
 var _blend_seconds: float = 0.1
 var _blend_progress: float = 1.0
 var _target_influence: float = 0.0
+## Quanto da mistura já passou, em linha reta; o peso mostrado é a curva suave disso (smoothstep:
+## sai e chega com velocidade zero, sem tranco no começo nem no fim, na mesma duração).
+var _fade: float = 0.0
 
 
 func _ready() -> void:
@@ -44,16 +47,19 @@ func _skeleton_changed(_old_skeleton: Skeleton3D, new_skeleton: Skeleton3D) -> v
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var fade_step: float = delta / _blend_seconds
+	var blend: float
 
 	_seconds += delta * _speed
 	_blend_progress = minf(_blend_progress + fade_step, 1.0)
-	influence = move_toward(influence, _target_influence, fade_step)
+	_fade = move_toward(_fade, _target_influence, fade_step)
+	influence = smoothstep(0.0, 1.0, _fade)
+	blend = smoothstep(0.0, 1.0, _blend_progress)
 
-	_shown_turns[0] = _previous_turns[0].slerp(_first_turn(skeleton), _blend_progress)
+	_shown_turns[0] = _previous_turns[0].slerp(_first_turn(skeleton), blend)
 	skeleton.set_bone_pose_rotation(_bones[0], _shown_turns[0])
 
 	for index in range(1, _upper_count):
-		var turn: Quaternion = _previous_turns[index].slerp(_clip_turn(index), _blend_progress)
+		var turn: Quaternion = _previous_turns[index].slerp(_clip_turn(index), blend)
 
 		_shown_turns[index] = turn
 		skeleton.set_bone_pose_rotation(_bones[index], turn)
