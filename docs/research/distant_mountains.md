@@ -38,7 +38,10 @@ Só técnica e clima; nada copiado. **[src]** = fonte abaixo; **[nota]** = leitu
   cor do horizonte; a mesma conta nas árvores de longe (`tree_impostor.gdshader`).
 - Custo: a cor das serras segue em 4 leituras de textura; o relevo pintado passou de 3 para 4 e agora
   vale também no chão dos pedaços além de 140 m (só nas ladeiras, para não haver emenda de luz na
-  borda do horizonte). Sem malha nova, sem passe novo. Medida na L4: ver o commit.
+  borda do horizonte). Sem malha nova, sem passe novo: desenhos e triângulos iguais na medida.
+  O fps na L4 do Colab (dividida com outras tarefas) variou até ~70% entre rodadas da mesma versão
+  e o tempo de GPU veio zerado; a diferença não se resolve lá. Conferir com a medição padrão
+  (`tools_src/fps_standard.sh`) no PC do dono.
 
 ## Fontes
 1. runevision, "Notes on atmospheric perspective and distant mountains" (2025):
