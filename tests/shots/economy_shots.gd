@@ -2,8 +2,10 @@ extends "res://tests/shots/inventory_shots.gd"
 ## A economia no palco leve do inventário: a loja, o selo e o quadro da subida de nível, o aviso
 ## do que os bichos deixam e a aba de consumíveis.
 ## Argumentos (depois de --): --shot-out=<png>
-## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables] [--shop=0..4]
-## (ShopCatalog.Shop) [--shot-delay=s]
+## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables|apparel|equipment|outfit]
+## [--shop=0..6] (ShopCatalog.Shop) [--shot-delay=s]
+## Roupa: [--wear=item,item] (equipa antes) [--female=1] [--anim=<clipe>] [--yaw=graus] (outfit:
+## câmera de frente ao herói, girada yaw graus em volta dele; o clipe mostra a roupa em movimento).
 
 const CONSUMABLES: Array[StringName] = [
 	&"bread", &"roast_meat", &"health_potion", &"mana_potion", &"mana_crystal"
@@ -17,6 +19,9 @@ var _views: Dictionary[String, Callable] = {
 	"loot": _pick_up_loot,
 	"badge_loot": _badge_and_loot,
 	"consumables": _show_consumables,
+	"apparel": _show_tab.bind(ItemCatalog.Tab.APPAREL),
+	"equipment": _show_tab.bind(ItemCatalog.Tab.EQUIPMENT),
+	"outfit": _show_outfit,
 }
 
 
@@ -71,3 +76,48 @@ func _show_consumables() -> void:
 
 	screen.set_open(true)
 	screen.show_tab(ItemCatalog.Tab.CONSUMABLES)
+
+
+func _wear_arguments() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+
+	for item in _arguments.get("--wear", "").split(",", false):
+		inventory.add_item(StringName(item), 1)
+		inventory.equip(StringName(item))
+
+
+func _show_tab(tab: ItemCatalog.Tab) -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var screen: InventoryScreen = _player.get_node("InventoryScreen")
+
+	for item in ItemCatalog.ITEMS:
+		if ItemCatalog.ITEMS[item]["tab"] == ItemCatalog.Tab.APPAREL:
+			inventory.add_item(item, 1)
+
+	inventory.add_coins(430)
+	_wear_arguments()
+	screen.set_open(true)
+	screen.show_tab(tab)
+
+
+## O herói vestido, de frente (ou girado --yaw), num clipe parado no meio.
+func _show_outfit() -> void:
+	var model: CharacterModel = _player.get_node("CharacterModel")
+	var camera: Camera3D = Camera3D.new()
+	var yaw: float = deg_to_rad(_arguments.get("--yaw", "20").to_float())
+	var front: Vector3 = model.global_basis.z.rotated(Vector3.UP, yaw)
+	var chest: Vector3 = model.global_position + Vector3.UP * 1.05
+
+	if _arguments.get("--female", "0") == "1":
+		model.set_body(load("res://art/characters/adventurer_female.gltf"), Color("5a3a28"))
+
+	_wear_arguments()
+
+	if _arguments.has("--anim"):
+		model.play_animation(StringName(_arguments["--anim"]))
+
+	add_child(camera)
+	camera.fov = 40.0
+	camera.global_position = chest + front * 3.4 + Vector3.UP * 0.25
+	camera.look_at(chest)
+	camera.make_current()

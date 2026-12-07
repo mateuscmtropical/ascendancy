@@ -111,8 +111,14 @@ func test_the_keyboard_walks_the_grid_and_switches_tabs() -> void:
 
 	_press(InventoryScreen.NEXT_TAB_ACTION)
 
-	assert_eq(_screen.tab, ItemCatalog.Tab.MATERIALS, "Tab troca de aba")
+	assert_eq(_screen.tab, ItemCatalog.Tab.APPAREL, "Tab troca de aba (a roupa vem depois das armas)")
+
+	_press(InventoryScreen.NEXT_TAB_ACTION)
+
+	assert_eq(_screen.tab, ItemCatalog.Tab.MATERIALS)
 	assert_eq(_screen.chosen_item, &"boar_tusk")
+
+	_press(InventoryScreen.PREVIOUS_TAB_ACTION)
 
 	_press(InventoryScreen.PREVIOUS_TAB_ACTION)
 

@@ -38,7 +38,7 @@ func test_it_opens_paused_on_the_keepers_stock() -> void:
 
 
 func test_buying_takes_coins_and_updates_the_balance() -> void:
-	_screen.open_shop(ShopCatalog.Shop.INN)
+	_screen.open_shop(ShopCatalog.Shop.GENERAL)
 	_screen.choose(&"bread")
 
 	assert_eq(_screen.action_text(), "Buy  ·  8 coins")
@@ -71,10 +71,10 @@ func test_the_sell_tab_lists_spares_and_materials_but_not_the_equipped_copy() ->
 
 func test_the_buy_tab_says_owned_and_not_equipped() -> void:
 	_inventory.add_item(&"bread", 2)
-	_screen.open_shop(ShopCatalog.Shop.INN)
+	_screen.open_shop(ShopCatalog.Shop.GENERAL)
 
 	assert_eq(_screen.card_tag_of(&"bread"), "Owned x2")
-	assert_eq(_screen.card_tag_of(&"roast_meat"), "", "o que não tem fica sem faixa")
+	assert_eq(_screen.card_tag_of(&"bandage"), "", "o que não tem fica sem faixa")
 
 	_screen.act_on(&"bread")
 

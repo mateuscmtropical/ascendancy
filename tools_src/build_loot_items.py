@@ -255,6 +255,37 @@ def mana_potion() -> None:
     potion((0.15, 0.35, 0.95), 0.6)
 
 
+def stamina_potion() -> None:
+    potion((0.25, 0.8, 0.2), 0.45)
+
+
+def bandage() -> None:
+    """Rolo de linho: cilindro claro com a ponta solta caindo e uma fita marrom amarrando."""
+    linen = material("linen", (0.92, 0.88, 0.78), roughness=0.95)
+    tie = material("tie", (0.45, 0.28, 0.15), roughness=0.8)
+
+    finish(cylinder("roll", 0.07, 0.1, (0.0, 0.0, 0.0), (math.radians(90.0), 0.0, 0.0)), linen)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -0.075, -0.06), scale=(0.09, 0.006, 0.12))
+    finish(bpy.context.active_object, linen, smooth=False)
+    finish(torus("tie", 0.071, 0.006, (0.0, 0.0, 0.0), (math.radians(90.0), 0.0, 0.0)), tie)
+
+
+def stew() -> None:
+    """Tigela de madeira com ensopado: carne, batata e cenoura boiando no caldo e a colher."""
+    wood = material("wood", (0.45, 0.27, 0.13), roughness=0.8)
+    broth = material("broth", (0.55, 0.28, 0.1), roughness=0.3)
+    potato = material("potato", (0.9, 0.78, 0.45), roughness=0.7)
+    carrot = material("carrot", (0.95, 0.45, 0.08), roughness=0.6)
+    bowl = sphere("bowl", 0.13, (0.0, 0.0, 0.0), (1.0, 1.0, 0.55))
+
+    finish(bowl, wood)
+    finish(cylinder("broth", 0.115, 0.01, (0.0, 0.0, 0.045)), broth)
+    finish(sphere("potato", 0.035, (0.04, 0.02, 0.055)), potato)
+    finish(sphere("meat", 0.03, (-0.04, -0.03, 0.055)), material("meat", (0.45, 0.18, 0.07), roughness=0.6))
+    finish(cylinder("carrot", 0.015, 0.03, (-0.01, 0.05, 0.055), (math.radians(90.0), 0.0, 0.0)), carrot)
+    finish(cylinder("spoon", 0.008, 0.2, (0.07, -0.02, 0.1), (math.radians(60.0), 0.0, math.radians(30.0))), wood)
+
+
 def mana_crystal() -> None:
     """Cristal de mana: bipirâmide azul lapidada (oito lados), brilhando por dentro."""
     crystal = material("crystal", (0.35, 0.6, 1.0), roughness=0.1, emission=0.8)
@@ -286,6 +317,9 @@ BUILDERS = {
     "health_potion": health_potion,
     "mana_potion": mana_potion,
     "mana_crystal": mana_crystal,
+    "stamina_potion": stamina_potion,
+    "bandage": bandage,
+    "stew": stew,
 }
 
 

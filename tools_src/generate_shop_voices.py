@@ -28,6 +28,8 @@ ROLE_BY_SHOP = {
     "alchemy": "old_alchemist",
     "magic": "mystic_shopkeeper",
     "general": "friendly_merchant",
+    "armor": "town_guard",
+    "tailor": "village_man",
 }
 
 LINES_BY_SHOP = {
@@ -65,6 +67,20 @@ LINES_BY_SHOP = {
         "buy": "Good pick! That always comes in handy.",
         "sell": "Deal. I'll put it on the shelf.",
         "poor": "Oh, you're a little short on coins.",
+    },
+    "armor": {
+        "greeting": "Iron and rivets. Nothing gets through my plate.",
+        "farewell": "Keep your guard up, and your helm on.",
+        "buy": "Strap it tight. It'll save your hide.",
+        "sell": "Dented, but the iron's good. I'll take it.",
+        "poor": "Plate isn't cheap. Come back with more coin.",
+    },
+    "tailor": {
+        "greeting": "Ah, a customer! Let's get you something proper to wear.",
+        "farewell": "Wear it well, and mind the brambles.",
+        "buy": "A perfect fit, if I say so myself.",
+        "sell": "Good stitching on this. I'll mend it up.",
+        "poor": "Fine cloth costs fine coin, I'm afraid.",
     },
 }
 

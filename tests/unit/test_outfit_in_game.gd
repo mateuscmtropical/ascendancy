@@ -1,0 +1,133 @@
+extends GutTest
+## A roupa no herói de verdade (a cena do jogador): começa sem nada por cima, com a defesa zero e
+## a espada curta valendo 1 (o dano e o golpe de antes); vestir põe a malha skinada no esqueleto,
+## o elmo esconde o cabelo, a defesa e a vida a mais chegam ao Vitals e a arma ao lutador; tirar
+## devolve tudo. O inventário mostra as moedas, a aba Apparel e a aba Equipment com os totais.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+
+var _player: PlayerController
+var _inventory: Inventory
+var _outfit: PlayerOutfit
+var _vitals: Vitals
+var _screen: InventoryScreen
+
+
+func before_each() -> void:
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_inventory = _player.get_node("Inventory")
+	_outfit = _inventory.get_node("PlayerOutfit")
+	_vitals = _player.get_node("Vitals")
+	_screen = _player.get_node("InventoryScreen")
+	await wait_seconds(0.2)
+
+
+func after_each() -> void:
+	_screen.set_open(false)
+	get_tree().paused = false
+
+
+func test_the_hero_starts_as_before() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+
+	assert_eq(_outfit.worn_meshes(), [], "nada por cima da roupa do corpo")
+	assert_eq(_vitals.defense, 0.0)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), PlayerCombat.MAX_BY_POOL[Vitals.Pool.HEALTH])
+	assert_eq(fighter.weapon_power, 1.0)
+	assert_eq(fighter.weapon_reach, 0.0)
+	assert_eq(fighter.weapon_speed, 1.0)
+
+
+func test_the_coat_goes_on_the_skeleton_and_comes_off() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var coat: MeshInstance3D
+
+	_put_on(&"sobretudo_preto")
+	coat = _outfit.worn_meshes()[0] as MeshInstance3D
+
+	assert_eq(coat.get_parent(), skeleton, "a malha entra no esqueleto do herói")
+	assert_eq(coat.get_node(coat.skeleton), skeleton, "e é ele que a deforma")
+	assert_eq(_vitals.defense, 30.0)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 230.0)
+
+	_inventory.unequip(&"sobretudo_preto")
+	await wait_frames(2)
+
+	assert_eq(_outfit.worn_meshes(), [])
+	assert_eq(_vitals.defense, 0.0)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0)
+
+
+func test_the_helm_hides_the_hair() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var hair: Array = skeleton.get_children().filter(
+		func(child: Node) -> bool: return child.name.begins_with(PlayerOutfit.HAIR_PREFIX)
+	)
+
+	_put_on(&"elmo_ferro")
+
+	assert_false(hair.is_empty())
+	assert_false(hair.any(func(strand: Node3D) -> bool: return strand.visible))
+
+	_inventory.unequip(&"elmo_ferro")
+
+	assert_true(hair.all(func(strand: Node3D) -> bool: return strand.visible))
+
+
+func test_every_piece_of_clothing_shows_on_the_body() -> void:
+	var pieces: Array = ItemCatalog.ITEMS.keys().filter(
+		func(item: StringName) -> bool:
+			return ItemCatalog.ITEMS[item]["tab"] == ItemCatalog.Tab.APPAREL
+	)
+
+	for item in pieces:
+		_put_on(item)
+
+	assert_eq(_outfit.worn_meshes().size(), PlayerOutfit.APPAREL_SLOTS.size(), "um por lugar")
+
+	for item in pieces:
+		assert_true(ResourceLoader.exists(PlayerOutfit.WORN_PATH % [item, "female"]), item)
+
+
+func test_the_longsword_reaches_further_in_the_hand() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+
+	_put_on(&"espada_longa")
+
+	assert_eq(fighter.weapon_power, 1.2)
+	assert_eq(fighter.weapon_reach, 0.3)
+
+
+func test_the_inventory_shows_the_coins_on_top() -> void:
+	_screen.set_open(true)
+
+	assert_eq(_screen.coins_text(), "%d coins" % _inventory.coins)
+
+	_inventory.add_coins(25)
+
+	assert_eq(_screen.coins_text(), "%d coins" % _inventory.coins, "o saldo segue as moedas")
+
+
+func test_the_apparel_tab_lists_clothes_with_their_stats() -> void:
+	_inventory.add_item(&"gibao", 1)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.APPAREL)
+
+	assert_eq(_screen.shown_items(), [&"gibao"])
+	assert_eq(_screen.stats_text(), "Defense  +12\nMax Health  +20\nWeight  4")
+
+
+func test_the_equipment_tab_sums_what_is_worn() -> void:
+	_put_on(&"peitoral_ferro")
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.EQUIPMENT)
+
+	assert_string_contains(_screen.totals_text(), "Defense  30")
+	assert_string_contains(_screen.totals_text(), "Damage taken  77%")
+	assert_string_contains(_screen.totals_text(), "Load  15 / 30  (Light)")
+
+
+func _put_on(item: StringName) -> void:
+	_inventory.add_item(item, 1)
+	_inventory.equip(item)

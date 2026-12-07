@@ -28,6 +28,8 @@ Pesquisa feita em 2026-12-07 para os bichos deixarem coisas, as lojas da praça,
 | Monster Hunter | Item Shop com poções e consumíveis; o ferreiro faz armas e armaduras ([Game8](https://game8.co/games/Monster-Hunter-World/archives/306027)). | O ferreiro vende as armas e o escudo; o alquimista vende as poções. |
 | `docs/research/shops.md` | A pesquisa da casa: o que cada loja da praça tem dentro (ferreiro, armeiro, magia, alquimia, taverna, loja geral). | A vitrine de cada loja segue o que a casa já mostra dentro. |
 
+> **Atualizado (2026-12-07):** as vitrines abaixo valeram até a chegada do equipamento. Hoje cada loja vende só o do ofício, nenhum item em duas lojas, e o armeiro e o alfaiate abriram: veja `equipamento_referencias.md` §6.
+
 Vitrines (preço = valor do item; a venda paga metade, arredondada para baixo):
 
 | Prédio | Quem atende | Vende | Por quê |
