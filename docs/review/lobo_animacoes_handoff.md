@@ -47,6 +47,19 @@ juba) não foi tocado.
   recolhida) até `_least_hock_setback` passar de 1 cm; repartir os pesos da virilha e do peito para zerar os
   vértices de duas pernas; depois as folhas de comparação.
 
+## Rodada de 2026-12-07 (local, com o GLB bruto e as referências)
+
+- **Jarrete**: medido quadro a quadro, ele não invertia no apoio e sim no **balanço** (pata no ar): os dedos
+  pendurados (`hang`) giram `ik.<perna>`, pai do `ik.flex`, e o jarrete girava junto, passando à frente da linha
+  joelho–pata. Agora o jarrete traseiro guarda a atitude e só os dedos pendem (`HANG_TAKEN`); no pouso com a pata à
+  frente o jarrete alinha um pouco mais (`LEAN` traseiro 0,5 à frente). Pior quadro: Walk 29 mm e Run 29 mm atrás
+  da linha (antes −2 e −35 mm).
+- **Pele de duas pernas**: pernas paradas em quadrado só dividem a barriga; a parte da perna mais fraca vai para o
+  osso de onde ela pende (`part_legs(..., to_body=True)` em `creature_pipeline.py`, só quando `limbs_touch` é
+  falso). 554 → 0 vértices. Cuidado no código: somar um grupo ao vértice enquanto se percorre os grupos dele quebra
+  o laço (sobravam 42); os acréscimos ficam para depois do laço.
+- Testes: `test_wolf_grey` 3/3, `test_creature_models` 11/11.
+
 ## Falta
 
 1. **Comparar cada clipe com a referência e iterar** (nenhuma folha foi feita ainda; o pedido proíbe entregar clipe
