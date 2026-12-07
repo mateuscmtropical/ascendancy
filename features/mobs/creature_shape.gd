@@ -1,8 +1,8 @@
 class_name CreatureShape
 extends RefCounted
-## O corpo do bicho no espaço: a cápsula de Creature.BODY_BY_SPECIES (deitada ao longo da frente
-## nos de quatro patas, em pé nos outros). Diz onde um golpe chega nela, quanto o bicho sai de
-## dentro dos outros do bando e do jogador e como o passo dele contorna parede, cerca e pedra.
+## O corpo do bicho no espaço: a cápsula de CreatureStats.BODY_BY_SPECIES (deitada ao longo da
+## frente nos de quatro patas, em pé nos outros). Diz onde um golpe chega nela, quanto o bicho sai
+## de dentro dos outros do bando e do jogador e como o passo dele contorna parede, cerca e pedra.
 
 const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.Species.WOLF]
 ## Ninguém entra no outro: o bando se afasta até as cápsulas só encostarem, e ninguém entra no
@@ -20,7 +20,7 @@ static var _wall_probe: PhysicsRayQueryParameters3D
 
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
-	var size: Vector2 = Creature.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var lift: float = size.x if is_lying else size.y * 0.5
@@ -37,14 +37,14 @@ static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 ## Quanto o bicho anda (no chão) para sair de dentro dos vivos do bando (cada um sai metade) e de
 ## dentro do jogador (sai tudo).
 static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D) -> Vector3:
-	var size: float = Creature.BODY_BY_SPECIES[creature.species].x
+	var size: float = CreatureStats.BODY_BY_SPECIES[creature.species].x
 	var push: Vector3 = Vector3.ZERO
 
 	for member in group:
 		var is_other: bool = member != creature and is_instance_valid(member)
 
 		if is_other and not member.vitals.is_dead():
-			var touching: float = size + Creature.BODY_BY_SPECIES[member.species].x
+			var touching: float = size + CreatureStats.BODY_BY_SPECIES[member.species].x
 
 			push += _out_of(creature, member.global_position, touching) * 0.5
 
@@ -77,7 +77,7 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 ## A parede que o passo alcança (o raio sai do meio do corpo e vai até a frente dele mais o passo),
 ## ou vazio. Chão inclinado de subir não conta.
 static func _wall_ahead(creature: Creature, step: Vector3) -> Dictionary:
-	var size: Vector2 = Creature.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var lift: float = size.x if is_lying else size.y * 0.5
 	var front: float = size.y * 0.5 if is_lying else size.x

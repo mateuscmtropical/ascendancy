@@ -1,0 +1,83 @@
+class_name CreatureStats
+extends RefCounted
+## Números de cada espécie de bicho de luta (Creature.Species): vida, energia do golpe, alcance,
+## velocidade, distância de visão, XP, intervalo, aviso, abertura depois do golpe e cápsula do
+## corpo. Porquês: docs/combate_andar1.md e docs/combate_bandidos.md.
+
+const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 120.0,
+	Creature.Species.SLIME: 60.0,
+	Creature.Species.WOLF: 130.0,
+	Creature.Species.GOBLIN: 170.0,
+	Creature.Species.BANDIT: 150.0,
+}
+const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 35.0,
+	Creature.Species.SLIME: 12.0,
+	Creature.Species.WOLF: 24.0,
+	Creature.Species.GOBLIN: 30.0,
+	Creature.Species.BANDIT: 26.0,
+}
+## Até onde o golpe chega, medido do centro do bicho.
+const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 1.7,
+	Creature.Species.SLIME: 1.3,
+	Creature.Species.WOLF: 1.9,
+	Creature.Species.GOBLIN: 1.9,
+	Creature.Species.BANDIT: 2.0,
+}
+## Passeio e caça, em m/s.
+const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
+	Creature.Species.BOAR: Vector2(1.0, 6.5),
+	Creature.Species.SLIME: Vector2(1.5, 3.0),
+	Creature.Species.WOLF: Vector2(1.4, 7.5),
+	Creature.Species.GOBLIN: Vector2(1.3, 5.0),
+	Creature.Species.BANDIT: Vector2(1.3, 5.5),
+}
+## Distância em que vê o jogador e vem; 0 = só quando apanha (o javali).
+const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.0,
+	Creature.Species.SLIME: 10.0,
+	Creature.Species.WOLF: 22.0,
+	Creature.Species.GOBLIN: 18.0,
+	Creature.Species.BANDIT: 16.0,
+}
+const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 10.0,
+	Creature.Species.SLIME: 6.0,
+	Creature.Species.WOLF: 25.0,
+	Creature.Species.GOBLIN: 45.0,
+	Creature.Species.BANDIT: 35.0,
+}
+const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 2.2,
+	Creature.Species.SLIME: 1.6,
+	Creature.Species.WOLF: 2.4,
+	Creature.Species.GOBLIN: 1.8,
+	Creature.Species.BANDIT: 2.0,
+}
+## O aviso: o bicho recua e treme este tempo antes do golpe sair.
+const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.5,
+	Creature.Species.SLIME: 0.45,
+	Creature.Species.WOLF: 0.4,
+	Creature.Species.GOBLIN: 0.55,
+	Creature.Species.BANDIT: 0.45,
+}
+## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
+## abertura para revidar de quem segurou no escudo ou saiu rolando.
+const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.9,
+	Creature.Species.SLIME: 0.5,
+	Creature.Species.WOLF: 0.8,
+	Creature.Species.GOBLIN: 0.6,
+	Creature.Species.BANDIT: 0.8,
+}
+## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
+const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
+	Creature.Species.BOAR: Vector2(0.42, 1.4),
+	Creature.Species.SLIME: Vector2(0.45, 0.9),
+	Creature.Species.WOLF: Vector2(0.35, 1.5),
+	Creature.Species.GOBLIN: Vector2(0.3, 1.2),
+	Creature.Species.BANDIT: Vector2(0.3, 1.8),
+}

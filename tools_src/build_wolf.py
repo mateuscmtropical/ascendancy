@@ -6,7 +6,7 @@ The left hind paw rests against the fore paw: the pipeline parts the skin of the
 Hip and shoulder joints sit inside the body, above the belly line, so the short legs reach a gallop step.
 
 Clips are played in place (the game moves the body). Walk and Run are keyed for the game's own speeds
-(`Creature.SPEED_BY_SPECIES`: 1.4 and 7.5 m/s), so the paws do not slide; the Run is a rotary gallop with the
+(`CreatureStats.SPEED_BY_SPECIES`: 1.4 and 7.5 m/s), so the paws do not slide; the Run is a rotary gallop with the
 spine folding and opening, three strides a second, each paw down for a fifth of the cycle. Attack: 0.4 s crouch with the head low (the
 game's warning time), the lunge lands the bite at 0.52 s, one shake of the head, hops back by 1.1 s.
 """

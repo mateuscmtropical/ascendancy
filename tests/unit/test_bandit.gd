@@ -18,7 +18,7 @@ func before_each() -> void:
 func test_the_buckler_holds_a_blow_from_the_front_but_not_from_behind() -> void:
 	var front: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
 	var back: Creature = _spawn(Vector3(40.0, 0.0, 0.0))
-	var full: float = Creature.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
+	var full: float = CreatureStats.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
 
 	front.take_world_impact(_blow_toward(front, -front.global_basis.z), _prey)
 	back.take_world_impact(_blow_toward(back, back.global_basis.z), _prey)
@@ -46,7 +46,7 @@ func test_the_buckler_does_not_hold_a_spell() -> void:
 
 func test_after_his_cut_the_bandit_is_open_from_the_front() -> void:
 	var bandit: Creature = _spawn(Vector3(1.5, 0.0, 0.0))
-	var full: float = Creature.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
+	var full: float = CreatureStats.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
 
 	bandit.alert()
 	_step_until_recovering(bandit)
@@ -123,8 +123,7 @@ func _step_until_recovering(creature: Creature) -> void:
 
 
 func _blow_toward(creature: Creature, direction: Vector3) -> Impact:
-	var center: Vector3 = (
-		creature.global_position + Vector3.UP * Creature.BODY_BY_SPECIES[creature.species].y * 0.5
-	)
+	var height: float = CreatureStats.BODY_BY_SPECIES[creature.species].y
+	var center: Vector3 = creature.global_position + Vector3.UP * height * 0.5
 
 	return Impact.new(center, direction, 1.0, ENERGY)

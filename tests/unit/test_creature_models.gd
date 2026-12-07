@@ -16,10 +16,10 @@ const HEIGHT_TOLERANCE: float = 0.1
 const GROUND_TOLERANCE: float = 0.03
 ## O corpo morto tem de acabar deitado: o ponto mais alto abaixo desta parte da altura em pé.
 const LYING_SHARE: float = 0.65
-## O aviso do golpe (Creature.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
+## O aviso do golpe (CreatureStats.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
 const LONGEST_WINDUP: float = 0.55
 const LEAST_LUNGE: float = 0.05
-## Passeio e caça de cada espécie (Creature.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
+## Passeio e caça de cada espécie (CreatureStats.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
 ## velocidades e os clipes Walk e Run são no lugar, então o pé no chão tem de ir para trás na mesma
 ## velocidade ou patina. 0 = passo sem pé no chão (o pulo da gosma).
 const GAIT_SPEEDS_BY_SPECIES: Dictionary[String, Vector2] = {

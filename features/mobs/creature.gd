@@ -11,84 +11,6 @@ signal died(creature: Creature)
 enum Species { BOAR, SLIME, WOLF, GOBLIN, BANDIT }
 enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 
-const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 120.0,
-	Species.SLIME: 60.0,
-	Species.WOLF: 130.0,
-	Species.GOBLIN: 170.0,
-	Species.BANDIT: 150.0,
-}
-const ENERGY_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 35.0,
-	Species.SLIME: 12.0,
-	Species.WOLF: 24.0,
-	Species.GOBLIN: 30.0,
-	Species.BANDIT: 26.0,
-}
-## Até onde o golpe chega, medido do centro do bicho.
-const REACH_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 1.7,
-	Species.SLIME: 1.3,
-	Species.WOLF: 1.9,
-	Species.GOBLIN: 1.9,
-	Species.BANDIT: 2.0,
-}
-## Passeio e caça, em m/s.
-const SPEED_BY_SPECIES: Dictionary[Species, Vector2] = {
-	Species.BOAR: Vector2(1.0, 6.5),
-	Species.SLIME: Vector2(1.5, 3.0),
-	Species.WOLF: Vector2(1.4, 7.5),
-	Species.GOBLIN: Vector2(1.3, 5.0),
-	Species.BANDIT: Vector2(1.3, 5.5),
-}
-## Distância em que vê o jogador e vem; 0 = só quando apanha (o javali).
-const AGGRO_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 0.0,
-	Species.SLIME: 10.0,
-	Species.WOLF: 22.0,
-	Species.GOBLIN: 18.0,
-	Species.BANDIT: 16.0,
-}
-const XP_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 10.0,
-	Species.SLIME: 6.0,
-	Species.WOLF: 25.0,
-	Species.GOBLIN: 45.0,
-	Species.BANDIT: 35.0,
-}
-const COOLDOWN_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 2.2,
-	Species.SLIME: 1.6,
-	Species.WOLF: 2.4,
-	Species.GOBLIN: 1.8,
-	Species.BANDIT: 2.0,
-}
-## O aviso: o bicho recua e treme este tempo antes do golpe sair.
-const WINDUP_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 0.5,
-	Species.SLIME: 0.45,
-	Species.WOLF: 0.4,
-	Species.GOBLIN: 0.55,
-	Species.BANDIT: 0.45,
-}
-## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
-## abertura para revidar de quem segurou no escudo ou saiu rolando.
-const RECOVER_BY_SPECIES: Dictionary[Species, float] = {
-	Species.BOAR: 0.9,
-	Species.SLIME: 0.5,
-	Species.WOLF: 0.8,
-	Species.GOBLIN: 0.6,
-	Species.BANDIT: 0.8,
-}
-## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
-const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
-	Species.BOAR: Vector2(0.42, 1.4),
-	Species.SLIME: Vector2(0.45, 0.9),
-	Species.WOLF: Vector2(0.35, 1.5),
-	Species.GOBLIN: Vector2(0.3, 1.2),
-	Species.BANDIT: Vector2(0.3, 1.8),
-}
-
 ## O javali foge com esta parte da vida, por este tempo.
 const FLEE_SHARE: float = 0.2
 const FLEE_SECONDS: float = 6.0
@@ -168,7 +90,7 @@ func _ready() -> void:
 	home = global_position
 	_wander_target = home
 	_circle_angle = randf() * TAU
-	vitals.max_by_pool = {Vitals.Pool.HEALTH: HEALTH_BY_SPECIES[species]}
+	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
 	add_child(vitals)
 	_body.build(species, is_archer)
@@ -183,7 +105,10 @@ func _physics_process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	act.call(delta)
 	_body.follow(
-		delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, SPEED_BY_SPECIES[species].x
+		delta,
+		vitals.share(Vitals.Pool.HEALTH),
+		_ground_speed,
+		CreatureStats.SPEED_BY_SPECIES[species].x
 	)
 	_ground_speed = 0.0
 	_keep_apart()
@@ -256,7 +181,7 @@ func _alert_group() -> void:
 
 
 func _wander(delta: float) -> void:
-	var aggro: float = AGGRO_BY_SPECIES[species]
+	var aggro: float = CreatureStats.AGGRO_BY_SPECIES[species]
 	var flat_to_target: Vector3 = _flat(_wander_target - global_position)
 
 	if aggro > 0.0 and _distance_to_prey() <= aggro:
@@ -265,7 +190,7 @@ func _wander(delta: float) -> void:
 		return
 
 	if flat_to_target.length() > 0.3:
-		_move_along(flat_to_target, SPEED_BY_SPECIES[species].x, delta)
+		_move_along(flat_to_target, CreatureStats.SPEED_BY_SPECIES[species].x, delta)
 
 		return
 
@@ -311,7 +236,7 @@ func _flee(delta: float) -> void:
 	)
 
 	_flee_seconds -= delta
-	_move_along(away, SPEED_BY_SPECIES[species].y * FLEE_SPEED_SHARE, delta)
+	_move_along(away, CreatureStats.SPEED_BY_SPECIES[species].y * FLEE_SPEED_SHARE, delta)
 
 	if _flee_seconds <= 0.0:
 		_mood = Mood.HUNT
@@ -327,22 +252,22 @@ func _go_home(delta: float) -> void:
 
 		return
 
-	_move_along(to_home, SPEED_BY_SPECIES[species].y, delta)
+	_move_along(to_home, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
 
 
 ## Vai direto e golpeia ao chegar (javali na carga, slime aos pulos, goblin de clava).
 func _hunt_close(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 
-	if to_prey.length() > REACH_BY_SPECIES[species]:
-		_move_along(to_prey, SPEED_BY_SPECIES[species].y, delta)
+	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species]:
+		_move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
 
 		return
 
 	_face(to_prey, delta)
 
 	if _cooldown <= 0.0:
-		_windup = WINDUP_BY_SPECIES[species]
+		_windup = CreatureStats.WINDUP_BY_SPECIES[species]
 		_body.wind_up(_windup)
 
 
@@ -362,7 +287,7 @@ func _hunt_in_pack(delta: float) -> void:
 	_circle_angle += CIRCLE_TURNS_PER_SECOND * TAU * delta
 	around = Vector3(sin(_circle_angle), 0.0, cos(_circle_angle)) * CIRCLE_RADIUS
 	to_spot = _flat(prey.global_position + around - global_position)
-	_move_along(to_spot, SPEED_BY_SPECIES[species].y * CIRCLE_SPEED_SHARE, delta)
+	_move_along(to_spot, CreatureStats.SPEED_BY_SPECIES[species].y * CIRCLE_SPEED_SHARE, delta)
 	_face(to_prey, delta)
 
 
@@ -377,13 +302,13 @@ func _hunt_from_afar(delta: float) -> void:
 		return
 
 	if distance < ARCHER_KEEP:
-		_move_along(-to_prey, SPEED_BY_SPECIES[species].x * 2.0, delta)
+		_move_along(-to_prey, CreatureStats.SPEED_BY_SPECIES[species].x * 2.0, delta)
 		_face(to_prey, delta)
 
 		return
 
 	if distance > ARROW_RANGE:
-		_move_along(to_prey, SPEED_BY_SPECIES[species].y, delta)
+		_move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
 
 		return
 
@@ -414,12 +339,13 @@ func _wind_up(delta: float) -> void:
 
 func _strike() -> void:
 	var forward: Vector3 = global_basis.z
-	var reach: float = REACH_BY_SPECIES[species]
+	var reach: float = CreatureStats.REACH_BY_SPECIES[species]
+	var energy: float = CreatureStats.ENERGY_BY_SPECIES[species]
 	var point: Vector3 = global_position + forward * reach * 0.7 + Vector3.UP * 0.9
-	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, ENERGY_BY_SPECIES[species])
+	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, energy)
 
-	_cooldown = COOLDOWN_BY_SPECIES[species]
-	_recover = RECOVER_BY_SPECIES[species]
+	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
+	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
 	global_position += forward * 0.4
 	Destruction.strike(impact, self)
@@ -482,8 +408,10 @@ func _stick_to_ground() -> void:
 
 
 func _die() -> void:
+	var xp: float = CreatureStats.XP_BY_SPECIES[species]
+
 	if _last_striker is PlayerController:
-		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", XP_BY_SPECIES[species])
+		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
 		get_tree().call_group(Inventory.GROUP, &"add_item", ItemCatalog.LOOT_BY_SPECIES[species], 1)
 
 	set_physics_process(false)

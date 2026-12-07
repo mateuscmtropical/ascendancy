@@ -141,7 +141,7 @@ func summary() -> FightSummary:
 func _fight(target: Creature, delta: float) -> void:
 	var to_target: Vector3 = target.global_position - _player.global_position
 	var distance: float = Vector2(to_target.x, to_target.z).length()
-	var reach: float = Creature.REACH_BY_SPECIES[species] + 0.6
+	var reach: float = CreatureStats.REACH_BY_SPECIES[species] + 0.6
 	var is_guarding: bool = tactic != Tactic.SWORD
 	var threat: Creature = _threat()
 
@@ -188,7 +188,7 @@ func _look_at(point: Vector3) -> void:
 
 ## O bicho perto que avisa um golpe que vale o escudo.
 func _threat() -> Creature:
-	if Creature.ENERGY_BY_SPECIES[species] < BLOCK_WORTH_ENERGY:
+	if CreatureStats.ENERGY_BY_SPECIES[species] < BLOCK_WORTH_ENERGY:
 		return null
 
 	for creature in _creatures:
@@ -222,7 +222,7 @@ func _catch_breath(target: Creature) -> void:
 	var away: Vector3 = _player.global_position - target.global_position
 	var trot: float = PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN]
 
-	if Creature.SPEED_BY_SPECIES[species].y >= trot:
+	if CreatureStats.SPEED_BY_SPECIES[species].y >= trot:
 		_face_and_raise_shield(target)
 
 		return
