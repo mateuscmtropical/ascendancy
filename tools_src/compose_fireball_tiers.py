@@ -116,8 +116,9 @@ def medium_throw(variant: int) -> np.ndarray:
 
 
 # Review by ear (2026-12-07): the full throw ran 3.3 s with a metallic screech on top, the full burst 8.2 s of tail and
-# the medium throw 2 s. A throw is a flick and a burst a punch: cut each to (seconds, release fade).
-TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.8, 0.6), "full_burst": (3.2, 1.2)}
+# the medium throw 2 s. A throw is a flick and a burst a punch: cut each to (seconds, release fade). Each tier still
+# outgrows the one below (the full burst stays over the medium's 3.4 s, test_fireball_tiers).
+TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.8, 0.6), "full_burst": (3.6, 1.3)}
 # The screech of the full throw: a gentle low-pass from 4.5 kHz took the hiss, and the metallic clang left at the attack
 # (1.5-4 kHz, second ear review) is dipped with a wide bell, so the roar and the sub carry it.
 FULL_THROW_TOP_HZ = 4500.0

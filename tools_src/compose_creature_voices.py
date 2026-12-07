@@ -59,7 +59,7 @@ LAYERS = {
 VARIANT_LAYERS = {
     ("bandit", "windup"): [
         [("bandit_grunt_haeldb_2", 1.0, 1.0, 0.0)],
-        [("bandit_grunt_haeldb_1", 0.95, 1.0, 0.0)],
+        [("bandit_grunt_haeldb_2", 0.92, 1.0, 0.0), ("bandit_grunt_haeldb_1", 0.95, 0.3, 0.05)],
         [("bandit_grunt_haeldb_2", 0.96, 1.0, 0.0), ("bandit_grunt_haeldb_1", 0.9, 0.4, 0.06)],
     ],
     ("bandit", "strike"): [
