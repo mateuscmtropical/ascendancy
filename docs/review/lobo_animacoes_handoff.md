@@ -29,6 +29,24 @@ cotovelo/joelho, punho/jarrete, dobra da pata, ponta) e cadeia de 4 ossos; `limb
 `part_legs`/`absorb_scraps`/`cut_bridges`; `check_gaits` mede o último osso da perna. `build_wolf.py` (lobo de
 juba) não foi tocado.
 
+## Rodada de 2026-12-07 (nuvem): bloqueada para malha, clipes e comparação
+
+- **Bloqueios**: neste ambiente não há `tools/vendor/creatures_tripo/` (nem o GLB bruto nem o cache da malha, os
+  dois fora do git), então `build_wolf_grey.py` não roda: nem malha nem clipes puderam ser refeitos. A rede também
+  bloqueia Wikimedia (as referências acima) e YouTube: **nenhuma folha referência | nosso foi feita**. Para a
+  próxima rodada na nuvem: liberar `upload.wikimedia.org`/`commons.wikimedia.org` e pôr o GLB bruto (ou o cache)
+  num lugar que a sessão alcance.
+- **Feito**: os testes do item 2, rodados contra o `wolf_grey.glb` deste branch (Godot 4.7.2 Linux, headless).
+  `tests/unit/test_wolf_grey.gd` (novo, 4 casos): ordem lateral das pisadas no `Walk` **passa**; mordida aberta no
+  aviso e fechada em 0,40 s **passa**; jarrete atrás da linha joelho–pata **falha**: no pior quadro ele passa
+  1,7 mm para a frente no `Walk` e **35 mm no `Run`** (a perna traseira dobra ao contrário no galope: é a
+  "traseira ruim" medida). `test_creature_models.gd` ganhou `hock`/`pastern` na tabela das pernas: 10/11, falha
+  `wolf_grey vertices held by two legs` com **554 vértices** presos a duas pernas (já falhava sem a mudança da
+  tabela: é da malha nova, pele entre as pernas).
+- **Próximo passo concreto**: no `Run`, limitar a dobra do jarrete (o alvo de `ik.flex`/`ik.heel` na fase
+  recolhida) até `_least_hock_setback` passar de 1 cm; repartir os pesos da virilha e do peito para zerar os
+  vértices de duas pernas; depois as folhas de comparação.
+
 ## Falta
 
 1. **Comparar cada clipe com a referência e iterar** (nenhuma folha foi feita ainda; o pedido proíbe entregar clipe
