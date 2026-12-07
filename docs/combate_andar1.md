@@ -69,7 +69,8 @@ de todas as lutas em `tools_src/creature_balance.sh`, metas travadas em
 `tests/unit/test_creature_balance.gd`; estado em `docs/combate_andar1_status.md`):
 - javali: fácil, 3 cortes ou 4 socos, a investida se esquiva rolando ou saindo do caminho;
 - slime: fácil sozinho, cansativo em grupo (estamina acaba);
-- lobo: sem escudo nem esquiva o bando derruba; com escudo/esquiva e golpe no bote dá;
+- lobo: como está no jogo (o dono não pediu meta para ele; a de "2 lobos só com espada custam 75%" foi
+  inventada por um agente e saiu em 07/12);
 - goblin 2: corpo a corpo contra 4 perde; bola de fogo no acampamento ou puxar um de cada vez ganha.
 
 ## Ficha das interações
@@ -125,8 +126,9 @@ não se atordoa: bicho grande aguenta o golpe. Depois de um atordoamento o bicho
 pouca vida cambaleia sempre 1,1 s (`BREAK_STUN_SECONDS`) antes da fuga.
 
 Com o atordoamento os golpes dos bichos foram refeitos (varredura no Colab, 17 lutas por combinação): javali 62,
-slime 32, slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. Nenhuma combinação cumpre "2 lobos
-só com espada custam mais de 75%" com o lobo cambaleando (o melhor é 33%): a meta espera o dono jogar.
+slime 32, slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. A meta "2 lobos
+só com espada custam mais de 75%" foi inventada por um agente e saiu (o dono: "eu nunca disse isso"); hoje 2 lobos
+custam 33% à espada sem escudo.
 
 Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bicho caçando o jogador ou com um
 golpe recebido nos últimos 5 s (`PlayerCombat.FIGHT_HOLD_SECONDS`). Dentro dos muros da vila ninguém luta: a

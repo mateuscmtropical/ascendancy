@@ -68,12 +68,6 @@ func test_two_slime_groups_bring_down_shield_and_dodge() -> void:
 	assert_true(summary.has_player_died, summary.line())
 
 
-func test_two_wolves_bring_down_a_plain_sword_or_leave_it_nearly_dead() -> void:
-	var summary: FightSummary = _fight(Creature.Species.WOLF, CreatureFight.Tactic.SWORD, 2)
-
-	assert_true(summary.has_player_died or summary.health_lost_share > 0.75, summary.line())
-
-
 func test_shield_and_dodge_beat_two_wolves_losing_under_half_the_health() -> void:
 	var summary: FightSummary = _fight(Creature.Species.WOLF, CreatureFight.Tactic.GUARD, 2)
 
