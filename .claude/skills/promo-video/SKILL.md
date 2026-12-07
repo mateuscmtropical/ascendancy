@@ -23,8 +23,67 @@ Regra do dono: **cada vídeo é novo em história, estilo, música E técnica.**
 | "Uma noite em Ascendancy" v1/v2 (`night_take_director.gd`, `night_take_route.gd`) | heroína da praça à cripta e de volta, dia virando noite | plano-sequência sem corte; v2 com câmera em órbita, lanterna | `compose_night_take_music.py` |
 | "Every door opens somewhere" (`doors_director.gd`, `doors_route.gd`, `cut_doors_trailer.py`) | heroína jogada de verdade entrando em cada loja, depois casarão, Saci, catedral, cripta, céu, Mula; mosaico das 8 lojas e guilda por último | gameplay real (PlayerController/PlayerCamera do jogo com teclas injetadas, navmesh), cortes de porta dupla (xfade vertopen), mosaico 4x2, legendas e título em IM FELL English | Google Flow Music ("Cozy Town Trailer", 75 BPM) cortada nos compassos. v2: câmera atrás dela vendo o lugar e olhar em volta ao chegar ("sweep"), gráficos no máximo, título sem frase embaixo, entrega completa + comprimida |
 | "Hearth and Steel" v2 (`world_action_director.gd`, `world_action_shots_a..e.gd`, `cut_world_action.py`) | vida em paz na vila → ameaça → luta com magia e Mula → ópera com explosão máxima → calma, golpe final, estrelas e título | 54 tomadas de gameplay real em 5 atos, CineRig (órbita, ombro, grua), QA + prévia automática por tomada, diretores agy por ato, corte no compasso | `hearth_and_steel.ogg` (181 s) |
+| "The Contract" (`contract_director.gd`, `contract_shots.gd`, `cut_contract_trailer.py`) — **REPROVADO ("horrível, lixo")** | missão do fazendeiro: contrato, javalis, slimes, noite, entrega | 9 tomadas longas na câmera do ombro, HUD na tela, corte no beat | `promo_contrato.m4a`, 99 BPM. Medido: 13 planos em 93 s (mediana 4,7 s), HUD ligado, fogo tapando metade do vídeo, 10 s dela parada, nenhuma comparação com referência |
 
 Acrescente uma linha aqui a cada vídeo entregue.
+
+## Referências do dono: Elden Ring + Zelda (2026-12-07) — LEIA ANTES DE QUALQUER TRAILER
+O dono escolheu como base o "ELDEN RING - Official Gameplay Reveal" e o "Zelda: Tears of the Kingdom - Official Trailer #3". Medidas em `docs/trailer_referencias.md`. Vídeos em `Downloads/jogo/refs/` (ref1 = ER, ref2 = Zelda).
+
+| | Planos | Mediana | Por trecho | BPM |
+|---|---|---|---|---|
+| Elden Ring | 112 em 179 s | 1,2 s | 0-15 s 2,2 · 15-60 1,9 · 60-120 1,2 · 120+ 1,0 | 152 |
+| Zelda TotK 3 | 84 em 234 s | 1,7 s | abertura de 15-23 s, depois 1,4-1,9 | 96 |
+| The Contract (reprovado) | 13 em 93 s | 4,7 s | 15-60 s: 13 s | 99 |
+
+### O que acontece na tela (não é só tempo de corte)
+- **Ação em quase todo plano.** No ER, ~55% dos planos são luta, ~20% mundo e viagem, ~10% clima e história, e o resto é título. A heroína SEMPRE faz algo: golpe, esquiva, magia, cavalgada, salto, escalada.
+- **Ela e o inimigo no mesmo quadro, no meio do golpe.** O plano de luta mostra quem ataca, quem recebe, o impacto (faísca, fogo, poeira, lasca voando) e a reação do inimigo. Nunca só ela parada, nem só o bicho.
+- **Ameaça que cresce.** O ER vai de soldado a bando, gigante puxando carroça, chefe de elite, dragão cuspindo fogo e chefe final. Mostra escala: bicho grande e ela pequena no quadro.
+  - Para nós: javali sozinho → bando de javalis → slimes em grupo → lobos à noite → goblins e bandidos → explosão máxima.
+- **Cada plano traz algo NOVO.** O Zelda nunca repete verbo seguido: corre, escala, plana, nada, monta, constrói, luta, lança. Cada plano é um verbo, um lugar, um bicho ou uma magia diferente do anterior.
+  - Verbos nossos: andar e correr na vila, montar a Mula, rolar, bloquear com o broquel, cortar com a espada, combo de socos e chutes, bola de fogo.
+  - Mais: corte (Cleave) partindo casa, árvore ou morro; explosão com cogumelo; fogo se espalhando no capim; árvore caindo; conversar e aceitar missão; loja; noite com lanterna.
+- **Magia e destruição são pico, não fundo.** Cada cor forte (fogo laranja, raio vermelho, azul) é um soco de 0,6 a 1,2 s no clímax. O fogo nunca ocupa metade do vídeo nem tapa ela e o alvo.
+- **Dinamismo:** inimigo vindo NA DIREÇÃO da lente, salto atravessando o quadro, entulho voando, câmera andando junto da ação. Zero plano parado: no The Contract ela ficou 10 s parada olhando o portão.
+- **Mundo primeiro.**
+  - O ER abre com clima (close de armadura, encapuzado, luz de vela) e uma frase do narrador.
+  - O Zelda abre com 15 s de céu e ilhas, e o nome do jogo só aparece aos ~20 s, em cima de ação (queda livre).
+  - Depois vêm vistas largas (vale, castelo, serra) com ela pequena na paisagem.
+- **História contada por narrador:** uma frase curta por bloco, como no ER ("The Golden Order is broken", "Foul Tarnished", "They will fight", "And they will die"). Para nós, a voz Fish "Movie Trailer Voice", com amostra ao dono antes.
+- **Rostos e aliados:** os dois usam close de rosto, do vilão e dos aliados. Isso conflita com a regra do dono "câmera atrás dela", então perguntar antes de usar.
+- **Fim:** clímax de cortes de ~1 s → preto → título → um último plano curto de impacto (no ER, inimigo pulando; no Zelda, calma) → logo, sem frase (regra do dono).
+- **Sem HUD** em nenhum plano: vida, missões, avisos de item, contador de fps.
+
+### Estrutura modelo (proporções do ER, aplicar ao tamanho do vídeo)
+| % do vídeo | Bloco | Plano típico | Conteúdo |
+|---|---|---|---|
+| 0–12% | clima | 2–4 s | detalhe dela, da arma ou do fogo à noite + 1ª frase do narrador |
+| 12–30% | mundo | 2–4 s | vistas (vila, campo, serra, céu) com ela pequena; montada ou correndo |
+| 30–45% | primeira ameaça | 1–2 s | javali ou bando atacando, primeiros golpes, esquiva |
+| 45–60% | escuro/noite | 1–1,5 s | lobos à noite, cripta, lanterna, susto |
+| 60–80% | escalada | ~1 s | grupos, bandidos, magias de cores alternadas, destruição |
+| 80–92% | clímax | 0,6–1 s | explosão máxima, corte partindo morro ou casa, golpe final |
+| 92–100% | título | 3–8 s | preto → título → plano curto → logo |
+
+### Medir ANTES de mostrar (obrigatório)
+1. Rodar `tools_src/trailer_measure.py <video> <pasta>` na L4, com `pip install "scenedetect[opencv]" librosa`. Sai: número de planos, mediana por trecho, BPM e folhas `planos_N.png` com um quadro do meio de cada plano.
+2. Metas:
+   - mediana de 1,2 a 1,8 s;
+   - abertura de 2 a 4 s;
+   - clímax de até 1 s;
+   - nenhum plano acima de 4 s fora da abertura e do título.
+3. Olhar as folhas e marcar em cada plano o verbo, o bicho, o lugar e a magia. Reprovar se houver:
+   - dois planos seguidos com o mesmo verbo;
+   - plano sem ela fazendo nada;
+   - luta sem o inimigo no quadro;
+   - fogo cobrindo ela e o alvo;
+   - HUD visível;
+   - menos de ~50% de ação.
+4. Para uma referência nova:
+   - baixar no PC do dono com o yt-dlp, num venv do scratchpad (o YouTube recusa o IP da L4, e o dono autorizou o download local);
+   - subir para a L4 com `colab.py sobe`;
+   - medir do mesmo jeito.
 
 ## Boas práticas de trailer (pesquisa 2026-11-20)
 - Jogo de verdade nos primeiros 2–3 s; nada de logo, fade ou lenda narrada abrindo. Logo/título só no fim (≤ 3 s).
