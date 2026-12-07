@@ -1,10 +1,11 @@
 class_name InventoryScreen
 extends CanvasLayer
 ## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
-## "Inventário / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
+## "Inventory / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
 ## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
 ## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba. As armas se
-## equipam e desequipam pelo botão do painel, por duplo clique no cartão ou por Enter/A nele.
+## equipam e desequipam pelo botão do painel, por duplo clique no cartão ou por Enter/A nele; os
+## consumíveis se usam pelo botão do painel. Textos em inglês (o jogo sai primeiro em inglês).
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -21,13 +22,15 @@ const GRID_GAP: float = 26.0
 const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
 const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
 const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
-	ItemCatalog.Tab.WEAPONS: "Nenhuma arma na bolsa.",
+	ItemCatalog.Tab.WEAPONS: "No weapons in your bag.",
 	ItemCatalog.Tab.MATERIALS:
-	"Nenhum material ainda.\nOs bichos do campo deixam materiais ao cair.",
+	"No materials yet.\nCreatures in the wild leave materials when they fall.",
+	ItemCatalog.Tab.CONSUMABLES:
+	"Nothing to eat or drink.\nThe village shops sell food and potions.",
 }
 const SORT_TEXT_BY_ORDER: Dictionary[bool, String] = {
-	true: "Qualidade: maior primeiro",
-	false: "Qualidade: menor primeiro",
+	true: "Quality: highest first",
+	false: "Quality: lowest first",
 }
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
@@ -72,7 +75,7 @@ func _ready() -> void:
 	_build_empty_text()
 	_build_sort()
 	_root.add_child(_detail)
-	_detail.equip_requested.connect(inventory.toggle_equip)
+	_detail.action_requested.connect(act_on)
 	inventory.changed.connect(_on_inventory_changed)
 	inventory.equipment_changed.connect(_on_inventory_changed)
 	get_viewport().size_changed.connect(_fit)
@@ -128,7 +131,7 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
 
 	tab = shown_tab
-	_title.text = "Inventário / %s" % ItemCatalog.TAB_NAMES[shown_tab]
+	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[shown_tab]
 	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
 	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
 	_empty.visible = items.is_empty()
@@ -183,6 +186,14 @@ func choose(item: StringName) -> void:
 
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
+
+
+## O botão do painel: usa o consumível, equipa ou desequipa a arma.
+func act_on(item: StringName) -> void:
+	if inventory.can_use(item):
+		inventory.use_item(item)
+	else:
+		inventory.toggle_equip(item)
 
 
 ## O nome que o painel da direita mostra.

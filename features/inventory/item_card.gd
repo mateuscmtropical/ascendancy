@@ -3,14 +3,15 @@ extends Button
 ## Um cartão da grade: degradê da raridade com o canto de baixo à direita arredondado, o ícone, as
 ## estrelas e o rodapé creme com a quantidade. Mouse em cima: contorno branco fino; escolhido:
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
-## leva a faixa "Equipado" no alto; duplo clique ou Enter/A pedem equipar ou desequipar.
+## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
+## rodapé mostra o preço no lugar da quantidade (footer_text).
 
 signal equip_requested(item: StringName)
 
 const CARD_SIZE: Vector2 = Vector2(150.0, 184.0)
 const FOOTER_HEIGHT: float = 34.0
 const ART_CORNER: int = 34
-const EQUIPPED_TEXT: String = "Equipado"
+const EQUIPPED_TEXT: String = "Equipped"
 const EQUIPPED_GREEN: Color = Color("2f8f5b")
 const EQUIP_ACTION: StringName = &"ui_accept"
 
@@ -22,14 +23,20 @@ var _hover_outline: Panel = Panel.new()
 
 
 func _init(
-	card_item: StringName, count: int, icon_texture: Texture2D, is_equipped: bool = false
+	card_item: StringName,
+	count: int,
+	icon_texture: Texture2D,
+	is_equipped: bool = false,
+	footer_text: String = "",
 ) -> void:
 	var info: Dictionary = ItemCatalog.ITEMS[card_item]
 	var art: Panel = Panel.new()
 	var picture: TextureRect = TextureRect.new()
 	var shade: TextureRect = TextureRect.new()
 	var stars: StarRow = StarRow.new()
-	var footer: Label = InventoryStyle.label(str(count), 22, InventoryStyle.CREAM_TEXT, 800)
+	var footer: Label = InventoryStyle.label(
+		footer_text if footer_text else str(count), 22, InventoryStyle.CREAM_TEXT, 800
+	)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)

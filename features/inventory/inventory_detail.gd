@@ -1,18 +1,20 @@
 class_name InventoryDetail
 extends Control
 ## O painel do item escolhido, à direita: faixa do nome na cor da raridade, área em degradê com o
-## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão Equipar/Desequipar das
-## armas e, se o herói usa o item, a faixa "Equipado".
+## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão de ação (Equip/Unequip
+## nas armas, Use nos consumíveis; a loja troca por Buy/Sell com set_action) e, se o herói usa o
+## item, a faixa "Equipped".
 
-signal equip_requested(item: StringName)
+signal action_requested(item: StringName)
 
 const PANEL_RECT: Rect2 = Rect2(1246.0, 150.0, 616.0, 780.0)
 const HEADER_HEIGHT: float = 72.0
 const ART_HEIGHT: float = 300.0
 const BAND_HEIGHT: float = 70.0
-const HERO_NAME: String = "Herói"
+const HERO_NAME: String = "Hero"
 const BUTTON_HEIGHT: float = 64.0
-const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equipar", true: "Desequipar"}
+const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equip", true: "Unequip"}
+const USE_TEXT: String = "Use"
 
 var _header: Panel = Panel.new()
 var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
@@ -98,13 +100,34 @@ func show_item(
 	_type.text = info["type"]
 	_picture.texture = icon_texture
 	_stars.rarity = info["rarity"]
-	_amount.text = "Quantidade: %d" % count
+	_amount.text = "Owned: %d" % count
 	_text.text = info["text"]
 	_item = item
 	_band.visible = is_equipped
-	_band_text.text = "Equipado: %s" % HERO_NAME
+	_band_text.text = "Equipped: %s" % HERO_NAME
+	_equip.disabled = false
 	_equip.visible = ItemCatalog.slot_of(item) != ItemCatalog.Slot.NONE
 	_equip.text = EQUIP_TEXT_BY_STATE[is_equipped]
+
+	if not ItemCatalog.restores_of(item).is_empty():
+		_equip.visible = count > 0
+		_equip.text = USE_TEXT
+
+
+## Troca o botão por outra ação (a loja: "Buy · 30"), apagado quando não dá.
+func set_action(text: String, is_enabled: bool) -> void:
+	_equip.visible = true
+	_equip.text = text
+	_equip.disabled = not is_enabled
+
+
+## A linha em cima do texto ("Owned: 3", na loja também o preço).
+func set_amount_text(text: String) -> void:
+	_amount.text = text
+
+
+func action_text() -> String:
+	return _equip.text if _equip.visible else ""
 
 
 func shown_name() -> String:
@@ -116,6 +139,9 @@ func _build_equip_button() -> void:
 	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM_TEXT, int(BUTTON_HEIGHT * 0.5))
 	var pill_hover: StyleBoxFlat = InventoryStyle.box(
 		InventoryStyle.CREAM_TEXT.lightened(0.2), int(BUTTON_HEIGHT * 0.5)
+	)
+	var pill_disabled: StyleBoxFlat = InventoryStyle.box(
+		Color(InventoryStyle.CREAM_TEXT, 0.4), int(BUTTON_HEIGHT * 0.5)
 	)
 
 	_equip.focus_mode = Control.FOCUS_NONE
@@ -129,5 +155,7 @@ func _build_equip_button() -> void:
 	_equip.add_theme_stylebox_override(&"pressed", pill)
 	_equip.position = Vector2(30.0, size.y - BAND_HEIGHT - BUTTON_HEIGHT - 16.0)
 	_equip.size = Vector2(size.x - 60.0, BUTTON_HEIGHT)
-	_equip.pressed.connect(func() -> void: equip_requested.emit(_item))
+	_equip.add_theme_stylebox_override(&"disabled", pill_disabled)
+	_equip.add_theme_color_override(&"font_disabled_color", Color(1.0, 1.0, 1.0, 0.6))
+	_equip.pressed.connect(func() -> void: action_requested.emit(_item))
 	add_child(_equip)

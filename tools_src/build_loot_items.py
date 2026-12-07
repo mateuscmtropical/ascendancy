@@ -5,11 +5,15 @@ renderiza cada glb num cartão (features/inventory/item_icons.gd), como os itens
 
 Cada um sai em art/items/<nome>.glb, centrado na origem, com uns 0,3 m na maior medida.
 
+Também a comida e as poções que as lojas vendem (pão, carne assada, poções de vida e de mana,
+cristal de mana).
+
 Uso:
-  blender -b --factory-startup -P tools_src/build_loot_items.py
+  blender -b --factory-startup -P tools_src/build_loot_items.py [-- item item ...]
 """
 
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -201,6 +205,69 @@ def goblin_charm() -> None:
     finish(sphere("bead_r", 0.018, (0.06, 0.0, -0.035)), bead)
 
 
+def bread() -> None:
+    """Pão de campo: filão oval dourado, mais escuro na casca de cima, com três talhos claros."""
+    crust = material("crust", (0.72, 0.42, 0.16), roughness=0.75)
+    crumb = material("crumb", (0.96, 0.84, 0.6), roughness=0.9)
+    loaf = sphere("loaf", 0.14, (0.0, 0.0, 0.0), (1.0, 0.62, 0.5))
+
+    finish(loaf, crust)
+
+    for index, x in enumerate((-0.07, 0.0, 0.07)):
+        cut = sphere(f"cut_{index}", 0.05, (x, 0.0, 0.062), (0.25, 1.05, 0.18))
+        cut.rotation_euler = (0.0, 0.0, math.radians(20.0))
+        finish(cut, crumb)
+
+
+def roast_meat() -> None:
+    """Coxa assada: carne marrom-avermelhada em gota com o osso claro saindo e a ponta redonda."""
+    meat = material("meat", (0.5, 0.2, 0.08), roughness=0.55)
+    glaze = material("glaze", (0.75, 0.38, 0.12), roughness=0.3)
+    bone = material("bone", (0.95, 0.9, 0.78), roughness=0.5)
+    chunk = sphere("chunk", 0.11, (-0.04, 0.0, 0.0), (1.25, 1.0, 0.95))
+
+    finish(chunk, meat)
+    finish(sphere("glaze", 0.06, (-0.07, -0.06, 0.05), (1.2, 0.6, 0.8)), glaze)
+    finish(cylinder("shaft", 0.022, 0.16, (0.12, 0.0, 0.0), (0.0, math.radians(90.0), 0.0)), bone)
+    finish(sphere("knob_a", 0.03, (0.2, 0.02, 0.0)), bone)
+    finish(sphere("knob_b", 0.03, (0.2, -0.02, 0.0)), bone)
+
+
+def potion(liquid_color: tuple, glow: float) -> None:
+    """Frasco redondo de vidro com o líquido colorido dentro, gargalo, rolha e um brilho."""
+    glass = material("glass", (0.85, 0.92, 0.95), roughness=0.05, alpha=0.35)
+    liquid = material("liquid", liquid_color, roughness=0.2, emission=glow)
+    cork = material("cork", (0.6, 0.42, 0.24), roughness=0.9)
+    shine = material("shine", (1.0, 1.0, 1.0), roughness=0.1, emission=1.0)
+
+    finish(sphere("liquid", 0.095, (0.0, 0.0, -0.02)), liquid)
+    finish(sphere("flask", 0.11, (0.0, 0.0, -0.02)), glass)
+    finish(cylinder("neck", 0.035, 0.09, (0.0, 0.0, 0.11)), glass)
+    finish(cylinder("cork", 0.032, 0.05, (0.0, 0.0, 0.17)), cork)
+    finish(sphere("shine", 0.02, (-0.05, -0.08, 0.03), (1.0, 0.5, 1.4)), shine)
+
+
+def health_potion() -> None:
+    potion((0.85, 0.08, 0.1), 0.35)
+
+
+def mana_potion() -> None:
+    potion((0.15, 0.35, 0.95), 0.6)
+
+
+def mana_crystal() -> None:
+    """Cristal de mana: bipirâmide azul lapidada (oito lados), brilhando por dentro."""
+    crystal = material("crystal", (0.35, 0.6, 1.0), roughness=0.1, emission=0.8)
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.08, radius2=0.0, depth=0.2, location=(0.0, 0.0, 0.1))
+    top = bpy.context.active_object
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.08, radius2=0.0, depth=0.12, location=(0.0, 0.0, -0.06),
+                                    rotation=(math.radians(180.0), 0.0, 0.0))
+    bottom = bpy.context.active_object
+
+    finish(top, crystal, smooth=False)
+    finish(bottom, crystal, smooth=False)
+
+
 def export(name: str) -> None:
     path = OUTPUT_DIR / f"{name}.glb"
     bpy.ops.object.select_all(action="SELECT")
@@ -214,13 +281,21 @@ BUILDERS = {
     "slime_jelly": slime_jelly,
     "wolf_pelt": wolf_pelt,
     "goblin_charm": goblin_charm,
+    "bread": bread,
+    "roast_meat": roast_meat,
+    "health_potion": health_potion,
+    "mana_potion": mana_potion,
+    "mana_crystal": mana_crystal,
 }
 
 
 if __name__ == "__main__":
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    for item_name, build in BUILDERS.items():
+    chosen = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(BUILDERS)
+
+    for item_name in chosen:
+        build = BUILDERS[item_name]
         bpy.ops.wm.read_factory_settings(use_empty=True)
         build()
         export(item_name)

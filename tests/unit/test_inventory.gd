@@ -3,7 +3,7 @@ extends GutTest
 ## raridade (e ao contrário, pelo botão de qualidade); a tecla abre (pausa o jogo e solta o
 ## mouse), o cartão escolhido vai para o painel, o teclado anda pela grade e troca de aba, a aba
 ## vazia avisa e o Esc fecha. As armas se equipam e desequipam (começam equipadas), uma por mão: o
-## painel mostra o botão, o cartão a faixa "Equipado", e duplo clique ou Enter alternam.
+## painel mostra o botão, o cartão a faixa "Equipped", e duplo clique ou Enter alternam.
 
 var _inventory: Inventory
 var _screen: InventoryScreen
@@ -53,7 +53,7 @@ func test_a_chosen_card_shows_in_the_panel_and_loot_appears_while_open() -> void
 	_screen.set_open(true)
 	_screen.choose(&"broquel")
 
-	assert_eq(_screen.shown_name(), "Broquel de Tábuas")
+	assert_eq(_screen.shown_name(), "Plank Buckler")
 
 	_inventory.add_item(&"wolf_pelt", 1)
 	_screen.show_tab(ItemCatalog.Tab.MATERIALS)
@@ -85,13 +85,13 @@ func test_an_empty_tab_says_so_and_shows_no_panel() -> void:
 	_screen.set_open(true)
 	_screen.show_tab(ItemCatalog.Tab.MATERIALS)
 
-	assert_string_contains(_screen.empty_text(), "Nenhum material")
+	assert_string_contains(_screen.empty_text(), "No materials")
 	assert_eq(_screen.shown_name(), "", "sem item, sem painel")
 
 	_inventory.add_item(&"boar_tusk", 1)
 
 	assert_eq(_screen.empty_text(), "", "chegou um material, o aviso some")
-	assert_eq(_screen.shown_name(), "Presa de Javali")
+	assert_eq(_screen.shown_name(), "Boar Tusk")
 
 
 func test_the_keyboard_walks_the_grid_and_switches_tabs() -> void:
@@ -176,12 +176,12 @@ func test_the_detail_button_equips_and_unequips() -> void:
 	_screen.choose(&"espada_curta")
 	button = _equip_button()
 
-	assert_eq(button.text, "Desequipar")
+	assert_eq(button.text, "Unequip")
 
 	button.pressed.emit()
 
 	assert_false(_inventory.is_equipped(&"espada_curta"))
-	assert_eq(_equip_button().text, "Equipar", "o painel acompanha")
+	assert_eq(_equip_button().text, "Equip", "o painel acompanha")
 	assert_false(_card(&"espada_curta").equipped, "a faixa do cartão some")
 	assert_true(_card(&"broquel").equipped)
 
@@ -241,7 +241,7 @@ func _equip_button() -> Button:
 
 
 func _is_equip_button(button: Button) -> bool:
-	return button.text in ["Equipar", "Desequipar"]
+	return button.text in ["Equip", "Unequip", "Use"]
 
 
 func _double_click() -> InputEventMouseButton:

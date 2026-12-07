@@ -123,6 +123,14 @@ func refill() -> void:
 	changed.emit()
 
 
+## Devolve amount à barra (comida, poção), até o máximo. Morto não se cura assim.
+func restore(pool: Pool, amount: float) -> void:
+	if is_dead() or amount <= 0.0:
+		return
+
+	_set_value(pool, value(pool) + amount)
+
+
 ## Sobe os máximos (nível novo) mantendo a parte cheia de cada barra.
 func scale_maximums(factor: float) -> void:
 	for pool in max_by_pool:
