@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://features/inventory/inventory.gd" id="40_inventory"]
 [ext_resource type="Script" path="res://features/inventory/inventory_screen.gd" id="41_inventory_screen"]
 [ext_resource type="Script" path="res://features/player/fall_rescue.gd" id="25_fall_rescue"]
+[ext_resource type="Script" path="res://features/player/target_lock.gd" id="42_target_lock"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -204,3 +205,8 @@ script = ExtResource("40_inventory")
 [node name="InventoryScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("inventory")]
 script = ExtResource("41_inventory_screen")
 inventory = NodePath("../Inventory")
+
+[node name="TargetLock" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]
+script = ExtResource("42_target_lock")
+player = NodePath("..")
+camera = NodePath("../CameraYaw")

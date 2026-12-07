@@ -4,8 +4,10 @@ extends Node3D
 ## virado para +Z, pés na origem, clipes Idle, Walk, Run, Attack, Hit, Death e, no goblin, Shoot),
 ## a cena de MODEL_PATH_BY_SPECIES (o bandido, com Block) ou, enquanto não há modelo, uma cápsula
 ## na cor da espécie (deitada nos de quatro patas) com um focinho mostrando a frente. Em cima, a
-## barra de vida (aparece por BAR_SECONDS depois de apanhar); no golpe, o branco; no aviso do
-## ataque, o clipe Attack (a cápsula recua e treme); na morte, Death (a cápsula achata).
+## barra de vida (aparece por BAR_SECONDS depois de apanhar, ou enquanto o bicho é o alvo travado,
+## com o triângulo dourado); no golpe, o branco; no aviso do
+## ataque, o clipe Attack (a cápsula recua e treme); na morte, some num efeito (CreatureVanish).
+## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer.
 
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -32,7 +34,6 @@ const WALK_CLIP: StringName = &"Walk"
 const RUN_CLIP: StringName = &"Run"
 const ATTACK_CLIP: StringName = &"Attack"
 const HIT_CLIP: StringName = &"Hit"
-const DEATH_CLIP: StringName = &"Death"
 const SHOOT_CLIP: StringName = &"Shoot"
 const BLOCK_CLIP: StringName = &"Block"
 ## Passo: acima de RUN_SHARE x o passeio, corrida; abaixo de STILL_SPEED, parado.
@@ -42,14 +43,21 @@ const BLEND_SECONDS: float = 0.15
 const FLASH_SECONDS: float = 0.12
 const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const BAR_SECONDS: float = 6.0
-const BAR_SIZE: Vector2 = Vector2(1.0, 0.12)
+const BAR_WIDTH: float = 1.0
+const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.5
+## Parte de cima do quadrado da barra que é do triângulo (a mesma triangle_share do shader).
+const MARK_SHARE: float = 0.6
+## Cor da vida na barra: verde até GREEN_SHARE, amarelando ao descer (amarela inteira em
+## YELLOW_SHARE) e vermelha de RED_SHARE para baixo (o pedido do dono para inimigos e aliados).
+const HEALTH_FULL_COLOR: Color = Color(0.42, 0.8, 0.22)
+const HEALTH_HALF_COLOR: Color = Color(0.96, 0.8, 0.18)
+const HEALTH_LOW_COLOR: Color = Color(0.88, 0.16, 0.13)
+const GREEN_SHARE: float = 0.6
+const YELLOW_SHARE: float = 0.3
+const RED_SHARE: float = 0.2
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
-const DEATH_SECONDS: float = 1.2
-const DEATH_SCALE: Vector3 = Vector3(1.3, 0.1, 1.3)
-## O corpo morto fica no chão este tempo antes de sumir (com modelo, depois do clipe Death).
-const CORPSE_SECONDS: float = 2.0
 const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
 
 static var _bar_material: ShaderMaterial
@@ -69,9 +77,11 @@ var _meshes: Array[GeometryInstance3D] = []
 ## Clipe de uma vez (Attack, Hit, Shoot) tocando: o passo não troca por cima dele.
 var _is_busy: bool = false
 var _is_flash_shown: bool = false
+var _is_marked: bool = false
 ## A vida que a barra mostra (-1 = nenhuma ainda).
 var _shown_fill: float = -1.0
 var _draw_requests: int = 0
+var _top: float = 0.0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -85,11 +95,41 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		_capsule.visible = false
 		add_child(_capsule)
 
+	_top = top
 	_build_bar(top)
+	add_to_group(TargetLock.GROUP)
 
 
 func has_model() -> bool:
 	return _model != null
+
+
+## Cor da barra para esta parte da vida (0 a 1).
+static func health_color(share: float) -> Color:
+	var fade: float = smoothstep(YELLOW_SHARE, GREEN_SHARE, share)
+
+	if share <= RED_SHARE:
+		return HEALTH_LOW_COLOR
+
+	return HEALTH_HALF_COLOR.lerp(HEALTH_FULL_COLOR, fade)
+
+
+## Alvo travado: a barra fica à mostra e o triângulo de cima fica dourado.
+func mark(is_marked: bool) -> void:
+	if is_marked == _is_marked:
+		return
+
+	_is_marked = is_marked
+	_draw_requests += 1
+	_bar.set_instance_shader_parameter(&"marked", 1.0 if is_marked else 0.0)
+
+
+func is_marked() -> bool:
+	return _is_marked
+
+
+func is_bar_shown() -> bool:
+	return _bar.visible
 
 
 ## Apanhou: o branco e o clipe Hit; segurado no broquel (is_blocked), o clipe Block e sem branco.
@@ -122,7 +162,7 @@ func follow(delta: float, health_share: float, ground_speed: float, walk_speed: 
 	_flash_seconds = maxf(_flash_seconds - delta, 0.0)
 	_bar_seconds = maxf(_bar_seconds - delta, 0.0)
 	_windup_seconds = maxf(_windup_seconds - delta, 0.0)
-	_bar.visible = _bar_seconds > 0.0
+	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
 	_pace(ground_speed, walk_speed)
@@ -138,26 +178,23 @@ func draw_requests() -> int:
 	return _draw_requests
 
 
-## Cai (clipe Death ou cápsula achatando), fica um pouco no chão e chama done.
-func fall(done: Callable) -> void:
-	var tween: Tween = create_tween()
-	var has_death_clip: bool = (
-		_animation_player != null and _animation_player.has_animation(DEATH_CLIP)
-	)
-	var death_seconds: float = (
-		_animation_player.get_animation(DEATH_CLIP).length if has_death_clip else DEATH_SECONDS
-	)
+## Morreu: sai dos alvos da trava, esconde a barra, some no efeito e chama done.
+func vanish(done: Callable) -> CreatureVanish:
+	var effect: CreatureVanish = CreatureVanish.new()
+	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
 
+	if _model == null:
+		meshes.append(_capsule)
+
+	remove_from_group(TargetLock.GROUP)
+	mark(false)
+	_bar_seconds = 0.0
 	_bar.visible = false
 	_is_busy = true
+	add_child(effect)
+	effect.play(self, meshes, _animation_player, _top, done)
 
-	if has_death_clip:
-		_animation_player.play(DEATH_CLIP, BLEND_SECONDS)
-	else:
-		tween.tween_property(self, "scale", DEATH_SCALE, DEATH_SECONDS)
-
-	tween.tween_interval(death_seconds + CORPSE_SECONDS)
-	tween.tween_callback(done)
+	return effect
 
 
 func _pace(ground_speed: float, walk_speed: float) -> void:
@@ -194,6 +231,7 @@ func _show_fill(health_share: float) -> void:
 	_shown_fill = health_share
 	_draw_requests += 1
 	_bar.set_instance_shader_parameter(&"fill", health_share)
+	_bar.set_instance_shader_parameter(&"fill_color", health_color(health_share))
 
 
 func _show_flash(is_flashing: bool) -> void:
@@ -235,7 +273,7 @@ func _build_model(scene: PackedScene) -> float:
 
 
 func _build_capsule(species: Creature.Species, is_archer: bool) -> float:
-	var size: Vector2 = Creature.BODY_BY_SPECIES[species]
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[species]
 	var is_lying: bool = species in CreatureShape.LYING_SPECIES
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	var nose: MeshInstance3D = MeshInstance3D.new()
@@ -267,10 +305,10 @@ func _build_bar(top: float) -> void:
 		_bar_material = ShaderMaterial.new()
 		_bar_material.shader = BAR_SHADER
 
-	quad.size = BAR_SIZE
+	quad.size = Vector2(BAR_WIDTH, BAR_HEIGHT / (1.0 - MARK_SHARE))
 	quad.material = _bar_material
 	_bar.mesh = quad
 	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar.position.y = top + BAR_ABOVE
+	_bar.position.y = top + BAR_ABOVE + (quad.size.y - BAR_HEIGHT) * 0.5
 	_bar.visible = false
 	add_child(_bar)
