@@ -69,6 +69,8 @@ var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
 
+## O corpo travado na mira: a bola solta curva de leve atrás dele (Fireball.homing_target).
+var aim_body: Node3D
 ## A bola entre as mãos, da carga até sair voando.
 var _held_ball: Fireball
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -252,6 +254,7 @@ func _throw(energy: float) -> void:
 
 	start = ball.global_position
 	ball.exploded.connect(exploded.emit)
+	ball.homing_target = aim_body if is_instance_valid(aim_body) else null
 	ball.launch(throw_direction(start), energy, self)
 	Destruction.boost(Destruction.play_sound_at(THROW_SOUND, start, energy, self), THROW_BOOST_DB)
 	_roar_along(ball, energy)

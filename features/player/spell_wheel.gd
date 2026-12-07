@@ -93,6 +93,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _crosshair.visible:
+		_crosshair.queue_redraw()
+
 	if not _is_wheel_held or is_open:
 		return
 
@@ -378,7 +381,7 @@ func _draw_slice(center: Vector2, index: int) -> void:
 
 
 func _draw_crosshair() -> void:
-	var center: Vector2 = (_crosshair.size / 2.0).round()
+	var center: Vector2 = _crosshair_center()
 
 	for arm in CROSSHAIR_ARMS:
 		var start: Vector2 = center + arm * CROSSHAIR_GAP
@@ -394,6 +397,18 @@ func _draw_crosshair() -> void:
 
 	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
 	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)
+
+
+## O meio da tela, ou o alvo travado na tela (a magia vai nele).
+func _crosshair_center() -> Vector2:
+	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var point: Vector3 = lock.aim_point() if lock != null else Vector3.INF
+
+	if not point.is_finite() or camera == null or camera.is_position_behind(point):
+		return (_crosshair.size / 2.0).round()
+
+	return camera.unproject_position(point).round()
 
 
 func _mana_cost(spell: Node3D) -> float:

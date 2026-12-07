@@ -94,6 +94,11 @@ func release() -> void:
 	_fighter().aim_point = Vector3.INF
 
 
+## Onde as magias e os golpes miram no alvo travado; Vector3.INF sem trava.
+func aim_point() -> Vector3:
+	return _aim_of(_target) if _target != null and is_instance_valid(_target) else Vector3.INF
+
+
 func target() -> CreatureBody:
 	return _target
 
