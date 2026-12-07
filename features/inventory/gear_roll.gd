@@ -112,8 +112,9 @@ static func _rolled_info(item: StringName) -> Dictionary:
 
 	stats[ItemCatalog.Stat.DEFENSE] = roundf(lerpf(reach.x, reach.y, parts[2].to_float() / 100.0))
 
-	for stat in ROLLED_STATS.filter(stats.has):
-		stats[stat] = roundf(stats[stat] * scale)
+	for stat in ROLLED_STATS:
+		if stats.has(stat):
+			stats[stat] = roundf(stats[stat] * scale)
 
 	info["rarity"] = tier
 	info["value"] = VALUE_BY_TIER[tier]

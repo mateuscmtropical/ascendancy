@@ -11,6 +11,12 @@ const CONSUMABLES: Array[StringName] = [
 	&"bread", &"roast_meat", &"health_potion", &"mana_potion", &"mana_crystal"
 ]
 
+## Peças sorteadas de exemplo na aba de roupas: a mesma capa comum e lendária, luva épica.
+var _rolled_examples: Array[StringName] = [
+	GearRoll.rolled(&"capa_viagem", 5, 0.8),
+	GearRoll.rolled(&"luvas_couro", 4, 0.3),
+	GearRoll.rolled(&"sobretudo_preto", 5, 1.0),
+]
 var _views: Dictionary[String, Callable] = {
 	"shop": _show_shop.bind(ShopScreen.Mode.BUY),
 	"shop_sell": _show_shop.bind(ShopScreen.Mode.SELL),
@@ -93,6 +99,9 @@ func _show_tab(tab: ItemCatalog.Tab) -> void:
 	for item in ItemCatalog.ITEMS:
 		if ItemCatalog.ITEMS[item]["tab"] == ItemCatalog.Tab.APPAREL:
 			inventory.add_item(item, 1)
+
+	for piece in _rolled_examples:
+		inventory.add_item(piece, 1)
 
 	inventory.add_coins(430)
 	_wear_arguments()
