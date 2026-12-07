@@ -384,3 +384,13 @@ fov = 60.0
 position = Vector3(-98.000, 2.200, -57.000)
 rotation = Vector3(-0.060, 1.571, 0.000)
 fov = 60.0
+
+[node name="EastQuestEye" type="Camera3D" parent="."]
+position = Vector3(84.000, 2.200, -54.000)
+rotation = Vector3(-0.080, -1.571, 0.000)
+fov = 60.0
+
+[node name="WestQuestEye" type="Camera3D" parent="."]
+position = Vector3(-84.000, 2.200, -52.000)
+rotation = Vector3(-0.080, 1.571, 0.000)
+fov = 60.0
