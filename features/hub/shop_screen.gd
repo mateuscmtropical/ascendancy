@@ -194,13 +194,13 @@ func choose(item: StringName) -> void:
 	var price: int = _price_of(item)
 	var is_short: bool = mode == Mode.BUY and price > _inventory.coins
 	var can_act: bool = mode == Mode.BUY or _inventory.sellable_count(item) > 0
-	var shortage: String = "     Not enough coins" if is_short else ""
+	var shortage: String = "   Not enough coins" if is_short else ""
 
 	chosen_item = item
 	_detail.show_item(item, count, _icons.icon_for(item) if item else null)
 
 	if item:
-		_detail.set_amount_text("Owned: %d     Price: %d coins%s" % [count, price, shortage])
+		_detail.set_amount_text("Owned: %d   Price: %d coins%s" % [count, price, shortage])
 		_detail.set_action("%s  ·  %d coins" % [MODE_NAMES[mode], price], can_act)
 
 	for card_item in _cards:
