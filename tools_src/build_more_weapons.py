@@ -128,7 +128,7 @@ def mace(b: town.Builder) -> dict:
     gem(b, Matrix.Identity(4), (0.0, 0.0, -0.005), 0.016, "metal", base.IRON_RIVET)
     base.with_origin(-MACE_MAIN)
 
-    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, 0.2 - MACE_MAIN), "blade_base": (0.0, 0.0, 0.42 - MACE_MAIN), "blade_tip": (0.0, 0.0, MACE_LENGTH - MACE_MAIN)}
+    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, 0.2 - MACE_MAIN), "blade_base": (0.0, 0.0, 0.36 - MACE_MAIN), "blade_tip": (0.0, 0.0, MACE_LENGTH - MACE_MAIN)}
 
 
 WEAPONS = {"adaga": dagger, "espada_longa": longsword, "machado": axe, "maca": mace}

@@ -80,7 +80,7 @@ func test_health_bonus_comes_off_clean_and_does_not_grow_with_the_level() -> voi
 func test_heavy_load_slows_the_stamina_back() -> void:
 	assert_false(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 
-	_wear([&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"capa_viagem"])
+	_wear([&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"sobretudo_couro"])
 
 	assert_true(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 	assert_true(PlayerOutfit.is_heavy(PlayerOutfit.LOAD_LIMIT + 1.0))
