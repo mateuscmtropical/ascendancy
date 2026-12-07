@@ -122,7 +122,8 @@ reverted alone, and the game does not load them until the owner picks one.
   reshaped before its skin is rebuilt (`reshape`): mane pressed into the neck and back, muzzle 45% longer, two
   pointed ears and a low brush of a tail added, the lion's loose tail dropped (so nothing floats), coat tinted
   grey (`tint`), built 1.2 times larger (0.84 m to the ears, 1.3 m long). Same clips as the wolf plus a `jaw`
-  bone that opens in the spring and bites. 7,791 triangles, 22 bones. The stocky legs and hunched stance of the
+  bone that opens in the spring and bites (seen in close-up renders: only the lower jaw moves). 7,790 triangles,
+  22 bones. The stocky legs and hunched stance of the
   raw model stay: longer legs need a new model.
 - To see them: `docs/review/creatures/<slime|wolf>/proposta_vs_atual.jpg` (the one in the game above, the
   proposal below, same scale; `tools_src/creature_compare.py`) and the clip sheets in
@@ -135,6 +136,12 @@ reverted alone, and the game does not load them until the owner picks one.
 - Tests: the proposals are rows of the same tests (clips, loops, size, attack forward, death on the ground, feet
   at game speed, skin, tail whip, belly sheets) plus `test_the_proposed_slime_is_a_blob_without_limbs` and
   `test_the_proposed_wolf_opens_its_jaw_and_bites`.
+  The blob test was run once against the humanoid and fails on it (arm, thigh, shin and foot bones).
+- Not verified: nothing was seen in Godot or in motion, only Blender sheets and headless tests; that includes
+  the blob's glossy, lit-from-inside look. The pipeline flags the `wolf_grey` Run (`ok: false`): a paw dips 3 cm
+  under the ground at full reach (the wolf in the game dips 1.9 cm). `wolf_grey` mesh check: 4 edges with
+  inconsistent winding and one pair of overlapping triangles (the wolf in the game has 2 such edges).
+- Blocker: the browser extension was not connected on the owner's PC, so a helper could not play any video.
 - Reference study (item 2): still no footage watched. A research pass read pages only; what it found is in each
   `REFERENCE.md` ("Read on the sixth run"). Most pages give behaviour, not timing.
 - Boar Death: already ends 0.60 m tall, which is the body lying on its side; not changed.
