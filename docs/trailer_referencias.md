@@ -31,4 +31,5 @@ Medido na L4 com PySceneDetect (detect-adaptive, limiar 2,5) e librosa. Os víde
 - Esconder o HUD (`Hub.show_scenery` / camadas de CanvasLayer) nas tomadas.
 - Narração da Fish (voz "Movie Trailer Voice", amostra para o dono antes do render inteiro).
 - Lista de tomadas com variedade: vila, campo, serra, noite, cada bicho, cada magia, rostos.
-- Câmera: além do ombro, ângulos baixos, laterais e aéreos com o `CineRig`.
+- Câmera: regra do dono vale primeiro (atrás dela, vendo o que ela vê; nada de lado/frente quando o assunto é
+  o lugar). As referências usam rostos de perto e ângulos de cinema: perguntar ao dono antes de usar.
