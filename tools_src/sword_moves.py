@@ -177,6 +177,26 @@ CLIPS = {
     "Hit": [(0, GUARD), (2, {"foot_r": P(0.17, -0.38, 0.05)}), (3, HIT), (7, HIT_SETTLED), (13, {"foot_r": P(0.17, -0.36, 0.04)}), (18, GUARD)],
     "Shield_Hit": [(0, GUARD), (2, BLOCK), (4, SHIELD_HIT), (9, BLOCK_SETTLED), (18, GUARD)],
 }
+# Drawing and sheathing (key 1), from the references (a cross draw from the left hip: the right hand crosses the belly
+# to the hilt, the blade comes out forward and up in an arc and settles in the guard; with a shield on the back the
+# off hand reaches over the shoulder and swings it round to the chest, as in Skyrim). The sword changes place at the
+# grab frame (WeaponHands.SWITCH_SECONDS_BY_ANIMATION): there the hand holds the blade as the sheath does, down and
+# back along the left hip, so the swap does not jump.
+SHEATH_BLADE = P(-0.15, -0.64, -0.75)
+REACH_HILT = pose(
+    GUARD, chest=T(-6, 10), head=T(-10, 8), sword=P(-0.10, 0.16, -0.40), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
+    shield=P(-0.24, -0.06, 0.06), face=P(-0.2, -1.0, 0.2), elbow_l=P(-0.8, 0.4, 0.6),
+)
+GRAB_HILT = pose(REACH_HILT, sword=P(-0.14, 0.12, -0.44))
+DRAWN_OUT = pose(
+    GUARD, chest=T(-14, 22), sword=P(0.22, 0.34, -0.12), blade=P(0.45, 0.80, 0.40), elbow_r=P(0.8, -0.4, -0.2),
+    shield=P(-0.20, 0.16, -0.08), face=P(-0.5, 0.8, 0.2),
+)
+# empty hands hanging by the hips, where the unarmed idle takes over
+ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), shield=P(-0.20, 0.02, -0.58), elbow_l=P(-0.6, -0.8, 0.0))
+CLIPS["Draw"] = [(0, REST), (6, REACH_HILT), (9, GRAB_HILT), (14, DRAWN_OUT), (21, GUARD)]
+CLIPS["Sheathe"] = [(0, GUARD), (6, DRAWN_OUT), (11, REACH_HILT), (14, GRAB_HILT), (20, pose(GRAB_HILT, sword=P(0.05, 0.10, -0.46))), (26, ARMS_DOWN)]
+
 # the bandit's cut: cut 1 from the guard with a long lead-in, striking as his warning ends (WINDUP_BY_SPECIES)
 CLIPS["Slash_Windup"] = [
     (0, GUARD), (8, CUT1_COCK), (11, pose(CUT1_COCK, chest=T(-94, -4, -6), sword=P(0.30, -0.04, 0.24))),
@@ -187,6 +207,10 @@ STRIKE_FRAMES = {"Slash_Diagonal": 8, "Slash_Horizontal": 7, "Chop": 12, "Slash_
 CHAIN_FRAMES = {"Slash_Diagonal": 18, "Slash_Horizontal": 17, "Chop": 27}
 STEP = [(0.0, CARRY), (0.25, CARRY_BOB), (0.5, CARRY), (0.75, CARRY_BOB), (1.0, CARRY)]
 SHIELD_STEP = [(0.0, BLOCK), (0.5, BLOCK_SETTLED), (1.0, BLOCK)]
+# Walking and running armed, the sword arm swings as in the plain walk and run, the sword in the fist (the owner:
+# "a espada tinha que acompanhar a animação do braço dele correndo normalmente"; Elden Ring and Dark Souls 3 run
+# the same way, the blade trailing low behind). The buckler stays by the chest.
+SWINGING_ARMS = {"Walk_Armed_Loop": ("r",), "Run_Armed_Loop": ("r",), "Sprint_Armed_Loop": ("r",)}
 # our clip: (library file in art/animations, its action, arm keys over a cycle of 1.0, speed of the planted foot
 # in m/s the cycle is retimed to, or None to keep the library's). The shield walk is paced by the game as the
 # walk and the run it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 and 4.19 m/s).
@@ -195,6 +219,10 @@ CARRIED_CLIPS = {
     "Walk_Armed_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
     "Run_Armed_Loop": ("combat.glb", "Run_Loop", STEP, None),
     "Sprint_Armed_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
+    # The dodge (Alt) is a forward roll over the shoulder, as in Dark Souls 3 and Elden Ring (studied frame by frame:
+    # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
+    # ~2.5 m); the library roll carries the trunk and legs, the sword and the buckler stay tucked to the body.
+    "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (1.0, CARRY)], None),
     # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
     "Block_Run_Loop": ("combat.glb", "Run_Loop", SHIELD_STEP, None),

@@ -299,7 +299,7 @@ def bake_sword_moves(character, fingers: dict, libraries: dict) -> None:
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
-        sword_rig.bake(rig, name, keys, frames)
+        sword_rig.bake(rig, name, keys, frames, sword_moves.SWINGING_ARMS.get(name, ()))
 
 
 def review_frames(names: list) -> dict:

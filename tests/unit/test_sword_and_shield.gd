@@ -199,7 +199,12 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
 	await wait_frames(1)
 
-	assert_true(hands.is_armed())
+	assert_true(hands.is_switching(), "a mão vai até o cabo na cintura")
+	assert_eq(_bones_of(skeleton), [WeaponHands.SHEATH_BONE], "a espada ainda na bainha")
+
+	await wait_seconds(WeaponHands.SWITCH_SECONDS_BY_ANIMATION[WeaponHands.DRAW_ANIMATION] + 0.05)
+
+	assert_true(hands.is_armed(), "pegou o cabo: sacou")
 	assert_eq(_bones_of(skeleton), [WeaponHands.MAIN_BONE], "só a espada na mão")
 
 

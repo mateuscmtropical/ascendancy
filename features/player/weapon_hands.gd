@@ -67,6 +67,15 @@ const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
 ## Andando, o tronco segura a guarda por cima das pernas do andar de sempre, devagar.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
+## Sacar e guardar (tools_src/sword_moves.py, DRAW e SHEATHE): o instante do clipe em que a mão
+## pega o cabo e a arma troca de lugar (GRAB_FRAMES / 30 quadros por segundo).
+const DRAW_ANIMATION: StringName = &"melee/Draw"
+const SHEATHE_ANIMATION: StringName = &"melee/Sheathe"
+const SWITCH_SECONDS_BY_ANIMATION: Dictionary[StringName, float] = {
+	DRAW_ANIMATION: 9.0 / 30.0,
+	SHEATHE_ANIMATION: 14.0 / 30.0,
+}
+const SWITCH_BLEND_SECONDS: float = 0.08
 const BLOCK_BLEND_SECONDS: float = 0.1
 const BLOCK_SPEED_SCALE: float = 0.4
 ## Cortando andando o corpo segue, mais devagar (o corte dado parado prende os pés).
@@ -94,6 +103,11 @@ var _fighter: UnarmedFighter
 var _camera: PlayerCamera
 var _body: Node3D
 var _is_armed: bool = false
+## Sacando ou guardando pela tecla: o estado que vem quando a mão chega no cabo, e quanto falta
+## para isso e para o clipe acabar (tempos do clipe melee/Draw ou melee/Sheathe).
+var _switching_to_armed: bool = false
+var _switch_seconds_left: float = -1.0
+var _switch_clip_seconds_left: float = -1.0
 var _held: Array[Node3D] = []
 ## A última animação de postura pedida e a que foi mostrada no lugar dela.
 var _asked_animation: StringName = &""
@@ -137,6 +151,28 @@ func set_armed(should_arm: bool) -> void:
 	_place_weapons()
 
 
+## A tecla: a mão vai até o cabo na cintura (ou a espada volta à bainha) e a troca acontece no
+## quadro em que a mão pega o cabo; o resto do clipe leva a arma à guarda (ou o braço ao lado).
+func toggle_drawn() -> void:
+	var should_arm: bool = not _is_armed
+	var clip: StringName = DRAW_ANIMATION if should_arm else SHEATHE_ANIMATION
+
+	if is_switching() or (should_arm and not _has_sword()):
+		return
+
+	_fighter.cancel()
+	_fighter.set_blocking(false)
+	_switching_to_armed = should_arm
+	_switch_seconds_left = SWITCH_SECONDS_BY_ANIMATION[clip]
+	_switch_clip_seconds_left = _model.animation_length(clip)
+	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS)
+
+
+## No meio de sacar ou guardar: golpe e escudo esperam.
+func is_switching() -> bool:
+	return _switch_clip_seconds_left > 0.0
+
+
 ## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés, pouco de escudo.
 func ground_speed_scale() -> float:
 	var is_slashing: bool = (
@@ -176,7 +212,10 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		return
 
 	if event.is_action_pressed(TOGGLE_ACTION):
-		set_armed(not _is_armed)
+		toggle_drawn()
+
+	if is_switching():
+		return
 
 	if event.is_action_released(BLOCK_ACTION):
 		_block(false)
@@ -195,7 +234,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 			_fighter.request_attack(attacks[action])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_advance_switch(delta)
+
 	# No começo e depois de trocar de corpo (o esqueleto vai embora com as armas) elas voltam ao
 	# lugar do estado atual: nas mãos ou guardadas.
 	if (_held.is_empty() and _has_weapon()) or not _held.all(is_instance_valid):
@@ -205,6 +246,23 @@ func _process(_delta: float) -> void:
 		_trail.start_cut()
 	else:
 		_trail.stop_cut()
+
+
+func _advance_switch(delta: float) -> void:
+	var was_before_grab: bool = _switch_seconds_left > 0.0
+
+	if not is_switching():
+		return
+
+	_switch_seconds_left -= delta
+	_switch_clip_seconds_left -= delta
+
+	if was_before_grab and _switch_seconds_left <= 0.0:
+		_is_armed = _switching_to_armed
+		_place_weapons()
+
+	if not is_switching():
+		_model.stop_upper_body()
 
 
 func _is_blade_cutting() -> bool:

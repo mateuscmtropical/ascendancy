@@ -36,6 +36,8 @@ KNEE_OUT = 0.2
 # a foot lifted more than this is in the air: its toes follow it instead of lying flat
 TOE_LIFT = 0.04
 ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+# the bones of an arm that swings as in the library clip, only its fingers closed on the grip
+SWINGING_ARM = {side: (f"clavicle_{side}", f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}") for side in ("l", "r")}
 
 
 def P(right: float, forward: float, up: float) -> Vector:
@@ -127,8 +129,8 @@ class SwordRig(Rig):
         # how far the worst leg target was out of reach, per clip being baked
         self.overreach = 0.0
 
-    def solve(self, pose: dict, core: dict | None = None) -> dict:
-        world = self.core_from(core) if core else self.solve_core(pose)
+    def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
+        world = self.core_from(core, swinging) if core else self.solve_core(pose)
         chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
         chest = placed(world["spine_03"] @ self.chest_point, chest_turn)
 
@@ -146,9 +148,14 @@ class SwordRig(Rig):
 
         return world
 
-    def core_from(self, core: dict) -> dict:
-        """Trunk and legs of a library frame; the arms and fingers are left to solve."""
-        return {name: matrix.copy() for name, matrix in core.items() if not any(word in name.lower() for word in ARM_WORDS)}
+    def core_from(self, core: dict, swinging: tuple = ()) -> dict:
+        """Trunk and legs of a library frame, and the arms of the `swinging` sides; the rest is left to solve."""
+        kept = {name for side in swinging for name in SWINGING_ARM[side]}
+
+        return {
+            name: matrix.copy() for name, matrix in core.items()
+            if name in kept or not any(word in name.lower() for word in ARM_WORDS)
+        }
 
     def solve_core(self, pose: dict) -> dict:
         hips, chest, head = (turn(*pose[channel]).to_quaternion() for channel in ("hips", "chest", "head"))
@@ -210,9 +217,9 @@ def channel_keys(keys: list) -> dict:
     return channels
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None) -> None:
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = ()) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
-    and loops with them (first frame = last)."""
+    and loops with them (first frame = last); the arms of the `swinging` sides swing as in them."""
     action = bpy.data.actions.new(name)
     channels = channel_keys(keys)
     last = len(core_frames) - 1 if core_frames else keys[-1][0]
@@ -223,7 +230,7 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None) 
 
     for frame in range(last + 1):
         pose = {channel: eased(own_keys, frame) for channel, own_keys in channels.items()}
-        world = rig.solve(pose, core_frames[frame] if core_frames else None)
+        world = rig.solve(pose, core_frames[frame] if core_frames else None, swinging)
 
         rig.apply(world, frame)
 

@@ -5,6 +5,8 @@ shader_type spatial;
 // (marked = 0) a casca some (escala zero). Gira e flutua junto com o cristal.
 render_mode unshaded, shadows_disabled, cull_front;
 
+// os mesmos parâmetros por instância do cristal, na mesma ordem (o Godot liga um índice por nome)
+instance uniform vec4 crystal_color : source_color = vec4(0.25, 0.95, 0.35, 1.0);
 instance uniform float marked = 0.0;
 instance uniform float phase = 0.0;
 uniform float spin_speed = 1.2;
