@@ -25,7 +25,7 @@ Pesquisa de 2026-12-07 para o pedido do dono: armaduras e roupas com status (cap
 
 **Decisão:** a defesa é da peça, não do material. O sobretudo raro tem a defesa do peitoral de ferro (30) com um terço do peso (3 contra 10), mais vida e estamina. É o caso do Bloodborne (o casaco é a armadura) com o preço do Elden Ring (a peça de elite é a média boa e leve). Os casacos de loja ficam abaixo: casaco de couro 14, capa de viagem 6.
 
-**Fórmula do dano:** o dano que passa é `100 / (100 + defesa)` (`Vitals.passing_share`). Defesa 0 deixa tudo passar, então o herói, que começa sem roupa por cima, apanha exatamente o mesmo de antes. 30 deixa 77%; o conjunto de ferro inteiro (65) deixa 61%. O dano nunca zera e cada ponto vale menos que o anterior, como a negação do Souls e a armadura do Diablo. O escudo corta antes, e a defesa age sobre o que passou dele.
+**Fórmula do dano:** o dano que passa é `100 / (100 + defesa)` (`Vitals.passing_share`). Defesa 0 deixa tudo passar, então o herói, que começa sem roupa por cima, apanha exatamente o mesmo de antes. 30 deixa 77%; o conjunto de ferro inteiro (65) deixa 61%. A fórmula não é nossa: é o multiplicador de dano físico do League of Legends, `100 / (100 + armadura)` ([Armor, League of Legends Wiki](https://wiki.leagueoflegends.com/en-us/Armor)). Lá, 100 de armadura corta o dano pela metade, e cada ponto soma a mesma vida efetiva (1% da vida a mais por ponto), então o dano nunca chega a zero. Como `Vitals.DEFENSE_SCALE` é 100, a escala é a mesma do LoL: 100 de defesa deixa passar metade do dano. Visto como fração cortada, cada ponto corta menos que o anterior, como a negação do Souls e a armadura do Diablo. O escudo corta antes, e a defesa age sobre o que passou dele.
 
 ## 3. Raridade
 
