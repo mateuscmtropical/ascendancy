@@ -93,7 +93,9 @@ func test_a_locked_fireball_curves_gently_toward_the_target() -> void:
 	turned_degrees = rad_to_deg(Vector3.FORWARD.angle_to(ball._direction))
 
 	assert_gt(turned_degrees, 3.0, "turns toward the creature on the right")
-	assert_lt(turned_degrees, FireballPath.HOMING_DEGREES_PER_SECOND * 0.1 + 0.5, "but only a little")
+	assert_lt(
+		turned_degrees, FireballPath.HOMING_DEGREES_PER_SECOND * 0.1 + 0.5, "but only a little"
+	)
 	assert_gt(ball._direction.x, 0.0)
 
 
@@ -139,6 +141,19 @@ func test_a_locked_cleave_gives_up_when_the_target_is_behind() -> void:
 	)
 
 	assert_eq(turned, Vector3.FORWARD, "alvo atrás da lâmina não puxa mais")
+
+
+func test_a_locked_blow_strafing_sideways_still_turns_to_the_target() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var model: Node3D = _player.get_node("CharacterModel")
+
+	_lock.toggle()
+	Input.action_press(&"move_right")
+	fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	await wait_seconds(0.3)
+	Input.action_release(&"move_right")
+
+	assert_gt(model.global_basis.z.dot(Vector3.FORWARD), 0.9, "o corpo bate de frente para o alvo")
 
 
 func test_the_lock_lets_go_when_the_target_dies() -> void:
