@@ -194,6 +194,7 @@ func _open_creatures(clearing: WildsClearing) -> void:
 	_creatures.day_night = _day_night
 	_creatures.place_sites(world_seed)
 	add_child(_creatures)
+	CreatureVanish.warm(_creatures)
 
 
 func _open_chimneys() -> void:
