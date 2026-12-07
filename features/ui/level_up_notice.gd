@@ -24,7 +24,10 @@ const POOL_NAMES: Dictionary[Vitals.Pool, String] = {
 	Vitals.Pool.MANA: "Max Mana",
 	Vitals.Pool.STAMINA: "Max Stamina",
 }
+## O sino curto avisa no meio da luta; a fanfarra (8 s, art/audio/music) toca só no quadro.
 const LEVEL_UP_SOUND: AudioStream = preload("res://art/audio/level_up.wav")
+const FANFARE: AudioStream = preload("res://art/audio/music/level_up.ogg")
+const FANFARE_VOLUME_DB: float = -6.0
 
 @export var combat: PlayerCombat
 @export var vitals: Vitals
@@ -37,6 +40,7 @@ var _badge: Button = Button.new()
 var _panel: Panel = Panel.new()
 var _rows: VBoxContainer = VBoxContainer.new()
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
 var _seen_level: int = 1
 var _seen_maximums: Dictionary[Vitals.Pool, float] = {}
 var _coins_since_seen: int = 0
@@ -48,6 +52,10 @@ func _ready() -> void:
 	add_child(_root)
 	_sound.stream = LEVEL_UP_SOUND
 	add_child(_sound)
+	_fanfare.stream = FANFARE
+	_fanfare.bus = &"Music"
+	_fanfare.volume_db = FANFARE_VOLUME_DB
+	add_child(_fanfare)
 	_build_badge()
 	_build_panel()
 	_remember_now()
@@ -87,12 +95,15 @@ func set_open(should_open: bool) -> void:
 	_panel.visible = should_open
 
 	if not should_open:
+		_fanfare.stop()
+
 		return
 
 	_fill_rows(gained_lines())
 	_remember_now()
 	pending_levels = 0
 	_badge.visible = false
+	_fanfare.play()
 	opened.emit()
 
 
