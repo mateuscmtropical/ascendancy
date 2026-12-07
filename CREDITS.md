@@ -59,6 +59,12 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `alligator_bellow_1.wav` | 27alligator2bellow | Wikimedia Commons uploader | Public domain | https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg |
 | `rpg_*.wav` (chains, creature roars and snarl, fire spells, stone tap, metal) | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
 
+### Economy sounds and NPC voices
+
+`tools_src/compose_shop_sounds.py` mixes the coin recordings `rpg_item_coins_01.wav`–`rpg_item_coins_04.wav` and `rpg_item_misc_03.wav` (from "80 CC0 RPG SFX" by rubberduck, CC0 1.0, https://opengameart.org/content/80-cc0-rpg-sfx, checked 2026-12-07) into `art/audio/coin.wav`, `shop_buy.wav`, `shop_sell.wav` and `loot_pickup.wav`; the shop door bell (`shop_open.wav`, `shop_close.wav`) and `level_up.wav` are synthesised there (original work, MIT).
+
+The shop attendants' lines (`art/audio/voices/*.ogg`, made by `tools_src/generate_shop_voices.py`) and every voice in `tools_src/voices/voice_catalog.json` are synthesised with Fish Audio TTS (https://fish.audio, model `s2.1-pro-free`) from private voice models that Fish Audio created through its API, each from about 32 s of one anonymous speaker of the **CSTR VCTK Corpus 0.92** (Yamagishi, Junichi; Veaux, Christophe; MacDonald, Kirsten, 2019, University of Edinburgh, Centre for Speech Technology Research, https://doi.org/10.7488/ds/2645), licensed **CC BY 4.0** (`license_text.txt` at https://datashare.ed.ac.uk/handle/10283/3443, checked 2026-12-07). The source recordings are not in this repository. Speakers used: p281, p245, p227, p262, p267, p232, p283, p292, p253 and p286 (their roles are in the catalog). The line texts are original.
+
 ## Agent skills (`.claude/skills/`)
 
 | Item | Author | License | Source |

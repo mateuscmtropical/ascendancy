@@ -65,7 +65,7 @@ O que cada nível dá:
 | Referência | Como faz | O que eu levo |
 |---|---|---|
 | Valheim (Haldor) | Falas curtas de comerciante ao chegar e ao comprar ("Oh! A customer!") ([allthings.how](https://allthings.how/valheim-how-to-find-haldor-the-trader-in-the-black-forest/)). | Frases de 1 a 2 segundos: saudação, despedida, compra, venda e "sem dinheiro". |
-| Genshin / Skyrim | Lojista fala uma frase ao abrir a loja, e cada lojista tem a própria voz. | Uma voz fixa por lojista (`reference_id`), só vozes oficiais "Fish Official" da Fish Audio, nunca clone de pessoa. |
+| Genshin / Skyrim | Lojista fala uma frase ao abrir a loja, e cada lojista tem a própria voz. | Uma voz fixa por lojista (`reference_id`). As vozes são modelos privados da Fish Audio feitos de locutores anônimos do corpus VCTK (CC BY 4.0, gravado para TTS), com sotaques britânicos e irlandeses que cabem numa vila: ferreiro escocês, estalajadeiro de Dublin, boticário da Cúmbria, vendedora de magia de Edimburgo, lojista de Yorkshire. Nunca clone de pessoa famosa. Catálogo em `tools_src/voices/voice_catalog.json`, fluxo na skill `npc-voices`. |
 | `creative-tools` (skill da casa) | Som mecânico vem de gravação livre; sintetizar só o que é fantasia. | A moeda vem de gravação CC0. A subida de nível e a coleta (fantasia) são sintetizadas no estilo do `compose_sounds.py`. |
 
 Fanfarra de nível com música de IA: fica para o lead (Google Flow). O jogo usa por enquanto o acorde sintetizado `level_up.wav`.
