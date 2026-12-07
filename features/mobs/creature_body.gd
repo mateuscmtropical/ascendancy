@@ -12,8 +12,10 @@ extends Node3D
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BOAR: "boar",
-	Creature.Species.SLIME: "slime",
+	Creature.Species.SLIME: "slime_blob",
+	Creature.Species.SLIME_BRUTE: "slime",
 	Creature.Species.WOLF: "wolf",
+	Creature.Species.GOBLIN_RAGGED: "goblin_ragged",
 	Creature.Species.GOBLIN: "goblin",
 	Creature.Species.BANDIT: "bandit",
 }
@@ -24,7 +26,9 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.BOAR: Color(0.45, 0.28, 0.16),
 	Creature.Species.SLIME: Color(0.35, 0.85, 0.3),
+	Creature.Species.SLIME_BRUTE: Color(0.18, 0.58, 0.22),
 	Creature.Species.WOLF: Color(0.5, 0.52, 0.58),
+	Creature.Species.GOBLIN_RAGGED: Color(0.68, 0.74, 0.34),
 	Creature.Species.GOBLIN: Color(0.55, 0.62, 0.2),
 	Creature.Species.BANDIT: Color(0.45, 0.2, 0.18),
 }
@@ -85,8 +89,7 @@ var _top: float = 0.0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	var glb_path: String = MODEL_PATH % [NAME_BY_SPECIES[species], NAME_BY_SPECIES[species]]
-	var path: String = MODEL_PATH_BY_SPECIES.get(species, glb_path)
+	var path: String = model_path_for(species)
 	var top: float = _build_model(load(path)) if ResourceLoader.exists(path) else 0.0
 
 	if _model == null:
@@ -102,6 +105,14 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 
 func has_model() -> bool:
 	return _model != null
+
+
+## Caminho do modelo da espécie (cena própria ou glb).
+static func model_path_for(species: Creature.Species) -> String:
+	var model_name: String = NAME_BY_SPECIES[species]
+	var glb_path: String = MODEL_PATH % [model_name, model_name]
+
+	return MODEL_PATH_BY_SPECIES.get(species, glb_path)
 
 
 ## Cor da barra para esta parte da vida (0 a 1).

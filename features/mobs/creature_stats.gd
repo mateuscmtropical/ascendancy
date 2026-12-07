@@ -7,14 +7,18 @@ extends RefCounted
 const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 120.0,
 	Creature.Species.SLIME: 60.0,
+	Creature.Species.SLIME_BRUTE: 160.0,
 	Creature.Species.WOLF: 130.0,
+	Creature.Species.GOBLIN_RAGGED: 90.0,
 	Creature.Species.GOBLIN: 170.0,
 	Creature.Species.BANDIT: 150.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 35.0,
 	Creature.Species.SLIME: 12.0,
+	Creature.Species.SLIME_BRUTE: 22.0,
 	Creature.Species.WOLF: 24.0,
+	Creature.Species.GOBLIN_RAGGED: 18.0,
 	Creature.Species.GOBLIN: 30.0,
 	Creature.Species.BANDIT: 26.0,
 }
@@ -22,7 +26,9 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 1.7,
 	Creature.Species.SLIME: 1.3,
+	Creature.Species.SLIME_BRUTE: 1.6,
 	Creature.Species.WOLF: 1.9,
+	Creature.Species.GOBLIN_RAGGED: 1.7,
 	Creature.Species.GOBLIN: 1.9,
 	Creature.Species.BANDIT: 2.0,
 }
@@ -30,7 +36,9 @@ const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BOAR: Vector2(1.0, 6.5),
 	Creature.Species.SLIME: Vector2(1.5, 3.0),
+	Creature.Species.SLIME_BRUTE: Vector2(1.2, 3.6),
 	Creature.Species.WOLF: Vector2(1.4, 7.5),
+	Creature.Species.GOBLIN_RAGGED: Vector2(1.4, 5.2),
 	Creature.Species.GOBLIN: Vector2(1.3, 5.0),
 	Creature.Species.BANDIT: Vector2(1.3, 5.5),
 }
@@ -38,21 +46,27 @@ const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.0,
 	Creature.Species.SLIME: 10.0,
+	Creature.Species.SLIME_BRUTE: 12.0,
 	Creature.Species.WOLF: 22.0,
+	Creature.Species.GOBLIN_RAGGED: 16.0,
 	Creature.Species.GOBLIN: 18.0,
 	Creature.Species.BANDIT: 16.0,
 }
 const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 10.0,
 	Creature.Species.SLIME: 6.0,
+	Creature.Species.SLIME_BRUTE: 20.0,
 	Creature.Species.WOLF: 25.0,
+	Creature.Species.GOBLIN_RAGGED: 18.0,
 	Creature.Species.GOBLIN: 45.0,
 	Creature.Species.BANDIT: 35.0,
 }
 const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 2.2,
 	Creature.Species.SLIME: 1.6,
+	Creature.Species.SLIME_BRUTE: 2.0,
 	Creature.Species.WOLF: 2.4,
+	Creature.Species.GOBLIN_RAGGED: 1.6,
 	Creature.Species.GOBLIN: 1.8,
 	Creature.Species.BANDIT: 2.0,
 }
@@ -60,7 +74,9 @@ const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.5,
 	Creature.Species.SLIME: 0.45,
+	Creature.Species.SLIME_BRUTE: 0.55,
 	Creature.Species.WOLF: 0.4,
+	Creature.Species.GOBLIN_RAGGED: 0.5,
 	Creature.Species.GOBLIN: 0.55,
 	Creature.Species.BANDIT: 0.45,
 }
@@ -69,7 +85,9 @@ const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.9,
 	Creature.Species.SLIME: 0.5,
+	Creature.Species.SLIME_BRUTE: 0.6,
 	Creature.Species.WOLF: 0.8,
+	Creature.Species.GOBLIN_RAGGED: 0.7,
 	Creature.Species.GOBLIN: 0.6,
 	Creature.Species.BANDIT: 0.8,
 }
@@ -77,7 +95,9 @@ const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BOAR: Vector2(0.42, 1.4),
 	Creature.Species.SLIME: Vector2(0.45, 0.9),
+	Creature.Species.SLIME_BRUTE: Vector2(0.4, 1.6),
 	Creature.Species.WOLF: Vector2(0.35, 1.5),
+	Creature.Species.GOBLIN_RAGGED: Vector2(0.28, 1.1),
 	Creature.Species.GOBLIN: Vector2(0.3, 1.2),
 	Creature.Species.BANDIT: Vector2(0.3, 1.8),
 }

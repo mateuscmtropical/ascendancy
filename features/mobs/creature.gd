@@ -1,14 +1,14 @@
 class_name Creature
 extends Node3D
-## Bicho de luta do primeiro andar (javali, slime, lobo, goblin, bandido): passeia perto de casa,
-## caça o jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou sair da
-## frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado chama
-## o bando inteiro. Números e porquês: docs/combate_andar1.md e, do bandido (broquel de frente,
-## CreatureBlows), docs/combate_bandidos.md.
+## Bicho de luta do primeiro andar (javali, slime, slime forte, lobo, goblin comum, goblin 2,
+## bandido): passeia perto de casa, caça o jogador do jeito da espécie, avisa antes de golpear
+## (tempo de erguer o escudo ou sair da frente), apanha pelo grupo world_impact como todo o resto,
+## morre e some. Um bicho atacado chama o bando inteiro. Números em CreatureStats; porquês em
+## docs/combate_andar1.md e, do bandido (broquel, CreatureBlows), docs/combate_bandidos.md.
 
 signal died(creature: Creature)
 
-enum Species { BOAR, SLIME, WOLF, GOBLIN, BANDIT }
+enum Species { BOAR, SLIME, SLIME_BRUTE, WOLF, GOBLIN_RAGGED, GOBLIN, BANDIT }
 enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 
 ## O javali foge com esta parte da vida, por este tempo.
@@ -74,7 +74,9 @@ var _body: CreatureBody = CreatureBody.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
 	Species.SLIME: _hunt_close,
+	Species.SLIME_BRUTE: _hunt_close,
 	Species.WOLF: _hunt_in_pack,
+	Species.GOBLIN_RAGGED: _hunt_close,
 	Species.GOBLIN: _hunt_close,
 	Species.BANDIT: _hunt_in_pack,
 }
@@ -255,7 +257,7 @@ func _go_home(delta: float) -> void:
 	_move_along(to_home, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
 
 
-## Vai direto e golpeia ao chegar (javali na carga, slime aos pulos, goblin de clava).
+## Vai direto e golpeia ao chegar (javali, slime aos pulos, slime forte e goblins de perto).
 func _hunt_close(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 

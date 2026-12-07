@@ -4,8 +4,9 @@ extends Node3D
 ## jogador (vai até o bicho mais perto e corta com a espada) com uma das táticas de Tactic, e no fim
 ## emite finished com o placar e o imprime numa linha. A luta acaba no primeiro tombo do jogador,
 ## com o bando inteiro morto ou em MAX_SECONDS. Argumentos:
-## --creature=boar|slime|wolf|goblin|bandit, --tactic=sword|guard|magic, --pack=N (padrão: o
-## bando maior da espécie), --groups=N (bandos separados, cada um vindo de um lado; padrão 1).
+## --creature=boar|slime|slime_brute|wolf|goblin_ragged|goblin|bandit,
+## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie),
+## --groups=N (bandos separados, cada um vindo de um lado; padrão 1).
 ## Grava com
 ## --write-movie; sem vídeo, roda headless e só imprime (tools_src/creature_balance.sh roda todas).
 ## Os testes de balanceamento (tests/unit/test_creature_balance.gd) instanciam a mesma cena.
@@ -25,7 +26,9 @@ const GROUPS_ARGUMENT: String = "--groups="
 const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"boar": Creature.Species.BOAR,
 	"slime": Creature.Species.SLIME,
+	"slime_brute": Creature.Species.SLIME_BRUTE,
 	"wolf": Creature.Species.WOLF,
+	"goblin_ragged": Creature.Species.GOBLIN_RAGGED,
 	"goblin": Creature.Species.GOBLIN,
 	"bandit": Creature.Species.BANDIT,
 }
