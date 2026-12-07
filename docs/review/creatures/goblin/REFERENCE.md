@@ -18,3 +18,11 @@ look to the next). Check against footage on a machine that can play it.
 | Hit 0.47 s | Head snaps back, shield tucks in, knees give, a step back; short for a weak enemy. | 0.06 s jolt, right foot steps back, guard again by 0.42 s. |
 | Death 1.4 s | Knocked off its feet onto its back in about a second. | Reels 0-0.45 s, falls back 0.25-0.75 s, bounce, the shield settles on the chest and the blade arm flops out to the side (ends 0.64 m tall, the shield on top). |
 | Idle 3 s | Never calm: bouncing crouch, weight shifts, head darting and holding, the blade twitching. | Head snaps at 0.4, 1.1, 1.9 and 2.6 s (0.08 s each), blade twitch at 1.16 s, breathing every 1.5 s. |
+
+## Read on the sixth run (2026-12-06)
+A research pass on the owner's PC could read pages but not watch video; nothing below is a frame count.
+- Small archer enemies of an action RPG (enemy data page): the shooter stands still and charges its shot for
+  about 4 s before loosing, and being hit resets the charge. Much longer than our 0.55 s warning; ours is a thrown
+  blade read from the raised arm, not a drawn bow.
+- A bow was not modelled: the raw goblin holds a shield and a blade, so both hands are taken. For an archer model
+  of its own: a shortbow of 0.8 to 1.0 m for a 1.2 m creature (general proportion, not from a page).
