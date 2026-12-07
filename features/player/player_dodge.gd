@@ -2,7 +2,7 @@ class_name PlayerDodge
 extends Node
 ## Esquiva (Alt): uma cambalhota pelo ombro para onde o jogador aperta (para a frente do corpo se
 ## nada), como a rolagem de Dark Souls 3 e Elden Ring (estudadas quadro a quadro: impulso inclinado,
-## mergulho no ombro de cabeça para baixo, por cima das costas, sai agachado; ~0,7 s; aqui 5 m).
+## mergulho no ombro de ponta-cabeça, por cima das costas, sai agachado; ~0,8-1 s; aqui 1 s, 5 m).
 ## O corpo vira para o lado da rolagem e toca a rolagem da biblioteca (armado, a mesma com espada e
 ## broquel colados ao corpo). Intocável nos primeiros INVULNERABLE_SECONDS e pagando a estamina.
 ## Roda antes do PlayerController (prioridade de física menor) e, rolando, segura o passo dele e
@@ -13,9 +13,11 @@ signal rolled
 const ACTION: StringName = &"dodge"
 ## 5 m: a 3 m a velocidade média (4,3 m/s) ficava abaixo do trote (5,2) e a rolagem parecia curta e
 ## presa (pedido do dono). Sai num arranco e freia até parar (ROLL_DISTANCE * _covered_at): começa
-## a 2 * 5 / 0,7 = 14 m/s, bem acima da corrida, e assenta no fim do clipe.
+## a 2 * 5 / 1,0 = 10 m/s, acima da corrida, e assenta no fim do clipe. 1,0 s: o clipe da
+## biblioteca tem 1,47 s e em 0,7 s tocava 2,1 vezes mais rápido, ligeiro demais (o dono: "a esquiva
+## está com animação muito rápida"); a 1,47x ainda é ágil, perto do rolar médio de Elden Ring.
 const ROLL_DISTANCE: float = 5.0
-const ROLL_SECONDS: float = 0.7
+const ROLL_SECONDS: float = 1.0
 const INVULNERABLE_SECONDS: float = 0.4
 const STAMINA_COST: float = 20.0
 const FALL_GRAVITY: float = 20.0
