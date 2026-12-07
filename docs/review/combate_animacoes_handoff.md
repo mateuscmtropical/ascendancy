@@ -150,8 +150,8 @@ na continuação: o ER afunda quase à metade da altura). A rodada 4 estava mais
 - **Corte 3**: a lâmina terminava escondida à frente do corpo; agora termina baixa ao lado da perna direita,
   apontando para trás (ER 17,05–17,50).
 - **Corte 1**: a lâmina abre para a esquerda e para trás em vez de passar entre as pernas.
-- **Susto (`Hit`)**: tronco jogado 26° para trás e girado, cabeça vai junto, braços abrem, pé de trás segura o
-  peso; teste novo `test_a_blow_taken_throws_the_trunk_back` (falha no clipe antigo). **Sem referência**: feito por
+- **Susto (`Hit`)**: tronco jogado 23° para trás da guarda (o antigo ia 15,6°) e girado, cabeça vai junto, braços abrem, pé de trás segura o
+  peso, broquel ainda junto do peito; teste novo `test_a_blow_taken_throws_the_trunk_back` (limite 20°: falha no clipe antigo). **Sem referência**: feito por
   princípio de animação, falta comparar.
 - `tests/shots/world_reel.gd` lia `Creature.REACH_BY_SPECIES` (foi para `CreatureStats` no merge): o roteiro nem
   abria.
@@ -163,6 +163,13 @@ quadro parado mostrava: **cada golpe do ER anda ~1 m para a frente** (movimento 
 (`UnarmedFighter.holds_feet()` zera o passo); a estocada no lugar e a volta para a guarda leem como "puxar de
 volta". Dar um passo no golpe muda alcance e balanço e mexe no `player_controller.gd` (500 linhas): **decisão do
 dono**, não feita.
+
+Testes da rodada 9: `test_sword_moves` 15/15, `test_sword_and_shield` 12/12, `test_melee_clips` 1/1,
+`test_bandit` 5/5, `test_creature` 17/17, `test_target_lock` 3/3, `test_player_controller` 16/16.
+`test_creature_balance` 16/17 (`wolf guard`); no `previa/andar1` puro ele falha 3 (dois `wolf guard` e
+`slime guard`): não é destes clipes. Vídeos no mundo de trás, de lado, de frente e do bando (alto) entregues no
+Drive do dono; no do bando, depois de o jogador cair a câmera alta renasce dentro do telhado do coreto (do
+`world_reel`, não do jogo).
 
 ## Falta fazer
 
