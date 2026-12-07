@@ -14,6 +14,10 @@ const TILT_BY_TAB: Dictionary[ItemCatalog.Tab, Vector3] = {
 	ItemCatalog.Tab.WEAPONS: WEAPON_TILT,
 	ItemCatalog.Tab.APPAREL: APPAREL_TILT,
 }
+## Luvas vêm nas duas mãos abertas em T: de lado, uma cobre a outra e o par enche o ícone.
+const TILT_BY_SLOT: Dictionary[ItemCatalog.Slot, Vector3] = {
+	ItemCatalog.Slot.HANDS: Vector3(0.1, 1.4, 0.0),
+}
 
 var _textures: Dictionary[StringName, Texture2D] = {}
 
@@ -36,7 +40,9 @@ func icon_for(item: StringName) -> Texture2D:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 	viewport.add_child(model)
-	model.rotation = TILT_BY_TAB.get(info["tab"], MATERIAL_TILT)
+	model.rotation = TILT_BY_SLOT.get(
+		info.get("slot", ItemCatalog.Slot.NONE), TILT_BY_TAB.get(info["tab"], MATERIAL_TILT)
+	)
 	_light_and_frame(viewport, _bounds_of(model))
 	_textures[item] = viewport.get_texture()
 
