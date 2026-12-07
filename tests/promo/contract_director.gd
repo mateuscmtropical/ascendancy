@@ -15,6 +15,7 @@ const SETTLE_SECONDS: float = 2.5
 const DRAW_AT: float = 0.6
 const BLOW_REACH: float = 2.4
 const BLOW_EVERY: float = 0.35
+const KEEP_ALIVE_SHARE: float = 0.5
 const RELOCK_DELAY: float = 0.35
 const CAST_REACH: float = 15.0
 const RAY_REACH: float = 300.0
@@ -79,6 +80,8 @@ func _physics_process(delta: float) -> void:
 
 	if _shot.has("rig"):
 		_rig.advance(delta)
+
+	_keep_alive()
 
 	if _elapsed < SETTLE_SECONDS:
 		_settle()
@@ -376,3 +379,12 @@ func _quest_dialog() -> QuestDialog:
 			return child
 
 	return null
+
+
+## No vídeo ela nunca cai: a barra de vida desce na luta, mas abaixo da metade volta cheia (uma
+## morte no meio da tomada a mandava renascer na vila, a cena do bando de javalis acabava na praça).
+func _keep_alive() -> void:
+	var vitals: Vitals = (_player.get_node("PlayerCombat") as PlayerCombat).vitals
+
+	if vitals.share(Vitals.Pool.HEALTH) < KEEP_ALIVE_SHARE:
+		vitals.restore(Vitals.Pool.HEALTH, vitals.maximum(Vitals.Pool.HEALTH))

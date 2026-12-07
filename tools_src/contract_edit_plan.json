@@ -11,15 +11,15 @@
  },
  {
   "shot": "gate_sprint",
-  "in": 0.0,
+  "in": 0.7,
   "punch": true,
-  "beats": 10
+  "beats": 9
  },
  {
   "shot": "boar_first",
   "in": 0.0,
   "punch": true,
-  "beats": 20
+  "beats": 21
  },
  {
   "shot": "boar_pack",
@@ -37,13 +37,7 @@
   "shot": "moon_return",
   "in": 0.0,
   "speed": 0.6,
-  "beats": 12
- },
- {
-  "shot": "tavern_bard",
-  "in": 0.0,
-  "speed": 0.6,
-  "beats": 9
+  "beats": 21
  },
  {
   "shot": "night_storm",
