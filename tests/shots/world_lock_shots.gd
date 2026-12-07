@@ -2,9 +2,10 @@ extends Node
 ## Vídeo de revisão no mundo de verdade (a vila e os campos, com o chão, a luz e o céu do jogo): o
 ## jogador para num lugar, um bando chega, a trava de mira pega o bicho do meio, troca para os lados
 ## com empurrões do mouse, e o jogador corta parado (o corpo vira para o alvo travado). Mostra as
-## barras do jogador no canto de cima, a cor da vida dos bichos caindo e o sumiço deles. Grave com
-## --write-movie (janela fora da tela). Argumentos (depois de --): [--start=x,z] [--heading=graus]
-## [--species=slime,bandit,...] (um bando de cada, lado a lado) [--seconds=30]
+## barras do jogador no canto de cima, a cor da vida dos bichos caindo e o sumiço deles. A vida do
+## jogador se reenche a cada segundo (só no vídeo: o roteiro corta parado e não pode cair). Grave
+## com --write-movie (janela fora da tela). Argumentos (depois de --): [--start=x,z]
+## [--heading=graus] [--species=slime,bandit,...] (um bando de cada, lado a lado) [--seconds=30]
 ## [--time-of-day=0.35].
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
@@ -24,7 +25,7 @@ const PUSHES: Dictionary[float, Vector2] = {
 	9.0: Vector2(-200.0, 0.0),
 }
 const LOCK_AT_SECONDS: float = 3.0
-const SLASH_FROM_SECONDS: float = 10.0
+const SLASH_FROM_SECONDS: float = 4.0
 const SLASH_EVERY_SECONDS: float = 0.45
 const SLASH_ACTION: StringName = &"attack_punch"
 
@@ -56,6 +57,9 @@ func _process(delta: float) -> void:
 	_seconds += delta
 	_slash_wait = maxf(_slash_wait - delta, 0.0)
 
+	if fmod(_seconds, 1.0) < delta:
+		(_player.get_node("Vitals") as Vitals).refill()
+
 	if not _is_locked and _seconds >= LOCK_AT_SECONDS:
 		_is_locked = true
 		_lock.toggle()
@@ -70,8 +74,7 @@ func _process(delta: float) -> void:
 
 	if _seconds >= SLASH_FROM_SECONDS and _slash_wait <= 0.0 and _is_target_close():
 		_slash_wait = SLASH_EVERY_SECONDS
-		Input.action_press(SLASH_ACTION)
-		Input.action_release.call_deferred(SLASH_ACTION)
+		_press(SLASH_ACTION)
 
 
 func _run() -> void:
@@ -91,8 +94,7 @@ func _run() -> void:
 	_place_player(spot)
 	_player.set_physics_process(true)
 	_player.get_node("CameraYaw").global_rotation.y = heading
-	Input.action_press(&"toggle_weapon")
-	Input.action_release.call_deferred(&"toggle_weapon")
+	_press(&"toggle_weapon")
 	_spawn_packs(heading)
 	_seconds = 0.0
 	# O vídeo começa no carregamento do mundo: o quadro daqui é onde cortar (tools grava_mundo).
@@ -131,6 +133,18 @@ func _spawn_pack(
 		creature.position = Vector3(spot.x, rings.ground.call(spot.x, spot.z), spot.z)
 		pack.append(creature)
 		_hub.add_child(creature)
+
+
+## O jogo lê as ações por evento (_unhandled_input): Input.action_press não chega lá.
+func _press(action: StringName) -> void:
+	var press: InputEventAction = InputEventAction.new()
+	var release: InputEventAction = InputEventAction.new()
+
+	press.action = action
+	press.pressed = true
+	release.action = action
+	Input.parse_input_event(press)
+	Input.parse_input_event.call_deferred(release)
 
 
 func _is_target_close() -> bool:
