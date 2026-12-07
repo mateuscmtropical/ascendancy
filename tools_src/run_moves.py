@@ -92,10 +92,11 @@ BUCKLER_RUN = {
     "forward": {"shield": P(-0.25, 0.13, -0.40), "face": P(-1.0, 0.25, -0.05), "elbow_l": P(-0.4, -1.0, -0.2)},
     "back": {"shield": P(-0.27, -0.10, -0.44), "face": P(-1.0, -0.1, -0.1), "elbow_l": P(-0.4, -1.0, 0.2)},
 }
-# Armed sprint: the sword arm drawn back, the blade straight back over the ground; the buckler arm pumps.
+# Armed sprint: the sword arm drawn back, the blade straight back over the ground (keyed down in chest space: the
+# chest leans 30 degrees, which tilts its backward up); the buckler arm pumps.
 SWORD_SPRINT = {
-    "forward": {"sword": P(0.25, -0.02, -0.42), "blade": P(0.1, -1.0, -0.25), "elbow_r": P(0.4, -1.0, 0.3)},
-    "back": {"sword": P(0.25, -0.20, -0.40), "blade": P(0.1, -1.0, -0.15), "elbow_r": P(0.4, -1.0, 0.5)},
+    "forward": {"sword": P(0.25, -0.02, -0.46), "blade": P(0.1, -1.0, -0.8), "elbow_r": P(0.4, -1.0, 0.3)},
+    "back": {"sword": P(0.25, -0.20, -0.44), "blade": P(0.1, -1.0, -0.7), "elbow_r": P(0.4, -1.0, 0.5)},
 }
 BUCKLER_SPRINT = {
     "forward": {"shield": P(-0.09, 0.28, -0.10), "face": P(-0.7, 0.6, 0.3), "elbow_l": P(-0.3, -1.0, -0.7)},
@@ -180,19 +181,21 @@ def wrapped(keys: list, phase: float, channel: str) -> Vector:
     return turned(around, phase) if channel in DIRECTION_CHANNELS else eased(around, phase)
 
 
-def hermite(start: float, end: float, slope: float, s: float) -> float:
-    """From start to end over s in 0..1, leaving and arriving with the same slope."""
-    return (start * (2 * s**3 - 3 * s**2 + 1) + slope * (s**3 - 2 * s**2 + s) + end * (-2 * s**3 + 3 * s**2)
-            + slope * (s**3 - s**2))
+def hermite(start: float, end: float, leaving: float, landing: float, s: float) -> float:
+    """From start to end over s in 0..1, leaving and arriving with the given slopes."""
+    return (start * (2 * s**3 - 3 * s**2 + 1) + leaving * (s**3 - 2 * s**2 + s) + end * (-2 * s**3 + 3 * s**2)
+            + landing * (s**3 - s**2))
 
 
 # Height of the foot (share of Gait.lift) and its pitch (share of Gait.kick_pitch) along the swing (0: toe-off,
 # 1: contact): up fast behind as the heel kicks, forward under the knee, down flat to land.
 # The keys before 0 and after 1 only set the slope there: the foot leaves and lands moving, not hovering.
-SWING_LIFT = [(-0.1, -0.3), (0.0, 0.0), (0.12, 0.45), (0.32, 1.0), (0.62, 0.55), (0.86, 0.1), (1.0, 0.0), (1.1, -0.2)]
+SWING_LIFT = [(-0.1, -0.3), (0.0, 0.0), (0.12, 0.45), (0.32, 1.0), (0.62, 0.55), (0.88, 0.16), (1.0, 0.0), (1.1, -0.6)]
 SWING_PITCH = [(0.0, None), (0.3, 1.0), (0.62, 0.3), (0.86, -0.12), (1.0, 0.0)]
-# share of the ground's speed the foot still has as it leaves and lands (ground speed matching)
-SWING_SPEED_SHARE = 0.45
+# Share of the ground's speed the foot still has as it leaves and as it lands (ground speed matching): it is pulled
+# back before it touches down, so it meets the ground already sliding with it.
+SWING_LEAVE_SHARE = 0.45
+SWING_LAND_SHARE = 0.7
 # the heel starts to rise over this last share of the contact
 HEEL_RISE_SHARE = 0.45
 
@@ -211,8 +214,8 @@ def foot_at(gait: Gait, phase: float, side: str) -> tuple:
         return inward + P(0.0, gait.reach - stride * share, 0.0), T(out, gait.toe_off_pitch * rise * rise)
 
     s = (phase - gait.contact_share) / (1.0 - gait.contact_share)
-    slope = -gait.speed * gait.seconds * (1.0 - gait.contact_share) * SWING_SPEED_SHARE
-    forward = hermite(toe_off, gait.reach, slope, s)
+    ground = -gait.speed * gait.seconds * (1.0 - gait.contact_share)
+    forward = hermite(toe_off, gait.reach, ground * SWING_LEAVE_SHARE, ground * SWING_LAND_SHARE, s)
     lift = eased([(at, Vector((share,) * 3)) for at, share in SWING_LIFT], s).x * gait.lift
     pitch_keys = [(at, gait.toe_off_pitch if share is None else share * gait.kick_pitch) for at, share in SWING_PITCH]
     pitch = eased([(at, Vector((value,) * 3)) for at, value in pitch_keys], s).x

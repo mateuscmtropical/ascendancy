@@ -82,8 +82,9 @@ a olho no quadro e têm erro de uns 5 graus e alguns centímetros.
 
 ## Como o pé não escorrega
 
-Do contato até sair do chão, o pé anda para trás em linha reta, na velocidade do corpo no jogo. A curva de voo sai e
-chega ainda com 45% dessa velocidade: o pé volta um pouco atrás ao sair e é puxado para trás antes de pousar (ground
-speed matching). Assim o pouso não freia o pé. As pernas e o tronco são os mesmos nos três clipes de cada passo
+Do contato até sair do chão, o pé anda para trás em linha reta, na velocidade do corpo no jogo. A curva de voo sai
+com 45% dessa velocidade e chega com 70%: o pé volta um pouco atrás ao sair e, antes de pousar, passa uns 13 a 22 cm
+do ponto de contato e é puxado de volta (ground speed matching). Assim ele toca o chão já correndo com ele, e o pouso
+não freia o pé. A altura do pé também sai e chega com velocidade, então ele não fica raspando rente ao chão. As pernas e o tronco são os mesmos nos três clipes de cada passo
 (sem arma, armado e de escudo erguido, `melee/Block_Run`), e um só ritmo por postura vale para todos.
 `tests/unit/test_run_gait.gd` mede no esqueleto a velocidade do pé plantado vezes o ritmo do jogo.
