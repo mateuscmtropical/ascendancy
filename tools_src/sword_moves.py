@@ -134,18 +134,20 @@ HIT_SETTLED = pose(HIT, pelvis=P(0.02, -0.14, -0.20), hips=T(-34, 0), chest=T(-4
                    shield=P(-0.14, 0.22, -0.10), sword=P(0.34, 0.02, -0.34))
 # A blow caught on the buckler: it is driven back into the chest and the knees give.
 SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P(-0.20, 0.19, 0.08), head=T(-4, 12))
-# Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, sword low at the side.
+# Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, the sword hand held
+# at the belly with the elbow bent and the blade up and forward, ready (the owner: a hanging arm "makes no sense,
+# walking it looks as if he cannot move the arm").
 CARRY = pose(
-    GUARD, shield=P(-0.14, 0.24, -0.20), face=P(-0.4, 1.0, 0.0),
-    sword=P(0.27, 0.06, -0.46), blade=P(-0.1, 0.9, -0.15), elbow_r=P(0.6, -0.8, -0.3),
+    GUARD, shield=P(-0.15, 0.25, -0.14), face=P(-0.4, 1.0, 0.0),
+    sword=P(0.24, 0.30, -0.22), blade=P(0.1, 0.7, 0.7), elbow_r=P(0.5, -0.5, -0.7),
 )
-CARRY_BOB = pose(CARRY, shield=P(-0.14, 0.24, -0.215), sword=P(0.27, 0.04, -0.47))
-# Arms at rest, standing: buckler lowered before the belly, sword hanging forward and down.
+CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
+# Arms at rest, standing: buckler a little lower before the belly, sword hand at the belly, blade up and forward.
 REST = pose(
-    GUARD, shield=P(-0.20, 0.17, -0.33), face=P(-0.5, 1.0, 0.1), elbow_l=P(-0.8, -0.4, -0.8),
-    sword=P(0.28, 0.03, -0.49), blade=P(-0.05, 0.75, -0.65), elbow_r=P(0.6, -0.8, -0.3),
+    GUARD, shield=P(-0.18, 0.21, -0.24), face=P(-0.5, 1.0, 0.1), elbow_l=P(-0.8, -0.4, -0.8),
+    sword=P(0.25, 0.27, -0.27), blade=P(0.1, 0.8, 0.55), elbow_r=P(0.5, -0.5, -0.7),
 )
-REST_BREATH = pose(REST, shield=P(-0.20, 0.17, -0.335), sword=P(0.28, 0.03, -0.495))
+REST_BREATH = pose(REST, shield=P(-0.18, 0.21, -0.245), sword=P(0.25, 0.27, -0.275))
 
 STEP_BACK = {"foot_l": P(-0.11, 0.44, 0.06)}
 FEET_BACK = {"foot_l": P(-0.11, 0.40, 0.06), "foot_r": P(0.19, -0.14, 0.0)}
@@ -193,6 +195,7 @@ CARRIED_CLIPS = {
     "Walk_Armed_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
     "Run_Armed_Loop": ("combat.glb", "Run_Loop", STEP, None),
     "Sprint_Armed_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
-    "Block_Walk_Loop": ("ual1.glb", "Crouch_Fwd_Loop", SHIELD_STEP, 1.03),
-    "Block_Run_Loop": ("ual1.glb", "Crouch_Fwd_Loop", SHIELD_STEP, 4.19),
+    # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
+    "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
+    "Block_Run_Loop": ("combat.glb", "Run_Loop", SHIELD_STEP, None),
 }

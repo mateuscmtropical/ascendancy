@@ -171,6 +171,23 @@ Testes da rodada 9: `test_sword_moves` 15/15, `test_sword_and_shield` 12/12, `te
 Drive do dono; no do bando, depois de o jogador cair a câmera alta renasce dentro do telhado do coreto (do
 `world_reel`, não do jogo).
 
+## Pedidos do dono jogando (2026-12-07, tarde)
+
+- **Espada guardada sumia** ("Equipado: Herói" e nada no corpo): agora fica na cintura (esquerda) e o broquel nas
+  costas; tecla 1 saca e guarda (`WeaponHands._place_weapons`).
+- **Braço da espada caído** no descanso e no andar armados ("parece que não consegue mexer o braço"): mão na
+  barriga, cotovelo dobrado, lâmina para cima e para a frente (`CARRY`, `REST`).
+- **Escudo erguido andando agachado** ("por que não ficar normal?"): pernas do andar e da corrida de sempre.
+- **Bater andando**: o corte começado andando vai no tronco por cima das pernas do passo e o corpo segue a 55% da
+  velocidade; começado parado continua tomando o corpo todo e prendendo os pés (`UnarmedFighter._is_whole_body`).
+- **Alcance**: a esfera do corte fica mais baixa e maior (centro a 1,0 m à frente na altura de 1,0 m, raio 0,85):
+  pega javali no chão; a borda de trás fica 15 cm à frente do corpo (nada atrás é atingido). Com a mira travada
+  o golpe vai na direção do alvo, para baixo ou para cima, e avança até 0,5 m a mais (`aim_point`, da trava).
+- **Cristal do carma** em cima de todo mundo (verde → vermelho com 5 mortes de jogador/morador → preto com 20;
+  bandidos nascem com 6); o alvo travado tem o cristal maior e girando rápido (substitui o triângulo da barra).
+- **Javalis**: 20 lugares de 2–3 em volta da vila (eram 8 de 1–2: só 2 vivos ao chegar).
+- Inventário com equipar/desequipar: branch `combate/inventario-equipar` (ajudante), a juntar aqui.
+
 ## Falta fazer
 
 - Gravar a rodada 4 (`moves` nas vistas `back`, `side`, `front`; `bandit` em `high`) e refazer as

@@ -71,7 +71,6 @@ const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 const HIT_THROWN_BACK_DEGREES: float = 20.0
 const HIT_CLIP: StringName = &"melee/Hit"
 const SHIELD_WALK_SPEED: float = 1.03
-const SHIELD_RUN_SPEED: float = 4.19
 const STEP_SPEED_TOLERANCE: float = 0.12
 const PLANTED_HEIGHT: float = 0.02
 const STEP_SAMPLE_SECONDS: float = 1.0 / 120.0
@@ -277,14 +276,14 @@ func test_the_armed_run_keeps_the_legs_of_the_unarmed_one(
 
 
 func test_the_shield_step_walks_at_the_speed_the_game_plays_it() -> void:
-	var walk_seconds: float = _player.get_animation(&"melee/Block_Walk").length
-	var run_seconds: float = _player.get_animation(&"melee/Block_Run").length
+	# As pernas são as do andar e as da corrida de sempre (o passo agachado foi embora).
 	var walk_speed: float = _planted_foot_speed(&"melee/Block_Walk")
-	# O passo de trote é o mesmo passo, encurtado no tempo: poucos quadros, mede pela duração.
-	var run_speed: float = walk_speed * walk_seconds / run_seconds
+	var run_seconds: float = _player.get_animation(&"melee/Block_Run").length
+	var armed_run_seconds: float = _player.get_animation(&"melee/Run_Armed").length
 
 	assert_almost_eq(walk_speed, SHIELD_WALK_SPEED, SHIELD_WALK_SPEED * STEP_SPEED_TOLERANCE)
-	assert_almost_eq(run_speed, SHIELD_RUN_SPEED, SHIELD_RUN_SPEED * STEP_SPEED_TOLERANCE)
+	# A corrida tem poucos quadros por passada: mede pela duração, igual à corrida armada.
+	assert_almost_eq(run_seconds, armed_run_seconds, 0.02, "the run")
 
 
 func _clip_of(move: UnarmedFighter.Move) -> Animation:

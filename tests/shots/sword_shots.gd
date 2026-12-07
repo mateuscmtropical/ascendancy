@@ -3,7 +3,7 @@ extends Node3D
 ## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
-## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge|inventory|sheathed]
+## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge|inventory|sheathed|drawn]
 ## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
 ## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
 ## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
@@ -99,7 +99,7 @@ func _act(hands: WeaponHands) -> void:
 
 		return
 
-	if action == "sheathed":
+	if action == "sheathed" or action == "drawn":
 		return
 
 	for at_seconds in COMBO_PRESS_SECONDS:

@@ -56,17 +56,19 @@ const ARMED_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"combat/Run": &"melee/Run_Armed",
 	&"ual1/Sprint": &"melee/Sprint_Armed",
 }
-## De escudo erguido o passo é curto e agachado (as pernas do andar agachado da biblioteca, no
-## ritmo do andar e no do trote); o disparo segue nas pernas de sempre.
+## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
+## só o tronco segura a guarda.
 const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"ual1/Walk": &"melee/Block_Walk",
 	&"combat/Run": &"melee/Block_Run",
 }
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
-## Andando, o tronco segura a guarda por cima das pernas do passo agachado, devagar.
+## Andando, o tronco segura a guarda por cima das pernas do andar de sempre, devagar.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
 const BLOCK_BLEND_SECONDS: float = 0.1
 const BLOCK_SPEED_SCALE: float = 0.4
+## Cortando andando o corpo segue, mais devagar (o corte dado parado prende os pés).
+const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
 const TRAIL_LEAD_SECONDS: float = 0.16
 const TRAIL_TAIL_SECONDS: float = 0.08
@@ -123,8 +125,15 @@ func set_armed(should_arm: bool) -> void:
 
 ## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés, pouco de escudo.
 func ground_speed_scale() -> float:
+	var is_slashing: bool = (
+		_fighter.is_attacking() and _fighter.current_attack() == UnarmedFighter.Attack.SLASH
+	)
+
 	if _fighter.holds_feet():
 		return 0.0
+
+	if is_slashing:
+		return SLASH_WALK_SPEED_SCALE
 
 	return BLOCK_SPEED_SCALE if _fighter.is_blocking() else 1.0
 

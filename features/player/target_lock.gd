@@ -3,8 +3,9 @@ extends Node
 ## Trava a mira num bicho: o botão do meio do mouse (lock_target) trava no bicho mais perto do meio
 ## da tela e solta de novo. Travada, a câmera segue o alvo sozinha e o mouse, em vez de girar a
 ## câmera, troca o alvo: um empurrão para um lado passa para o bicho mais perto naquele lado da
-## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing). O alvo ganha o triângulo
-## dourado em cima da barra (CreatureBody.mark). Solta sozinha quando o alvo morre ou fica longe.
+## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing) e os golpes vão na direção
+## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O cristal do alvo cresce e gira
+## (CreatureBody.mark). Solta sozinha quando o alvo morre ou fica longe.
 
 const GROUP: StringName = &"lock_targets"
 const ACTION: StringName = &"lock_target"
@@ -67,6 +68,7 @@ func _process(delta: float) -> void:
 	_look_point = _look_point.lerp(_aim_of(_target), weight)
 	camera.look_toward(_look_point, HIGHEST_PITCH)
 	player.lock_facing = _flat(_target.global_position - player.global_position)
+	_fighter().aim_point = _aim_of(_target)
 
 
 ## Trava no bicho mais perto do meio da tela ou, já travada, solta.
@@ -89,6 +91,7 @@ func release() -> void:
 	_target = null
 	_push = Vector2.ZERO
 	player.lock_facing = Vector3.ZERO
+	_fighter().aim_point = Vector3.INF
 
 
 func target() -> CreatureBody:
@@ -198,3 +201,7 @@ func _flat(vector: Vector3) -> Vector3:
 func _play(sound: AudioStream) -> void:
 	_sound.stream = sound
 	_sound.play()
+
+
+func _fighter() -> UnarmedFighter:
+	return player.get_node("UnarmedFighter") as UnarmedFighter

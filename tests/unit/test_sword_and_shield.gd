@@ -1,5 +1,5 @@
 extends GutTest
-## Espada curta e broquel: três cortes em sequência, corte do corpo todo que prende os pés, mergulho
+## Espada curta e broquel: três cortes em sequência, corte parado que prende os pés, mergulho
 ## no ar que acerta o chão no pouso, escudo que segura os golpes à frente do peito e deixa o passo
 ## lento, armas presas nas mãos pela pegada, rastro no corte e a parada no golpe que nunca deixa o
 ## tempo preso.
@@ -72,13 +72,13 @@ func test_three_slashes_asked_early_chain_diagonal_horizontal_chop() -> void:
 	assert_false(_fighter.is_attacking(), "combo over")
 
 
-func test_a_slash_on_the_run_takes_the_whole_body_and_plants_the_feet() -> void:
-	# Antes o corte andando saía só no tronco: o peito girava a volta inteira com as pernas correndo.
+func test_a_slash_on_the_run_rides_on_the_legs_and_keeps_moving() -> void:
+	# O dono: "na hora de bater ele fica estritamente parado". Andando, o corte vai no tronco.
 	_fighter.is_on_the_move = true
 	_fighter.request_attack(SLASH)
 
-	assert_true(_fighter.is_committed(), "the slash owns the whole body")
-	assert_true(_fighter.holds_feet(), "the feet stop for the slash")
+	assert_false(_fighter.is_committed(), "the legs keep their step")
+	assert_false(_fighter.holds_feet(), "the body keeps travelling")
 
 
 func test_the_plunge_holds_the_sword_up_until_it_lands_then_strikes_down() -> void:
