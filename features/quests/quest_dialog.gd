@@ -12,6 +12,8 @@ const NAME_GOLD: Color = Color("ffc93c")
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const ACCEPT_SOUND: AudioStream = preload("res://art/audio/ui_equip.wav")
+const MAIN_COLORS: PackedColorArray = [Color("e0a92e"), Color("ffc93c"), Color("b8861e")]
+const PLAIN_COLORS: PackedColorArray = [Color("3b2a18"), Color("6b4a22"), Color("8a5f2a")]
 const PAY_SOUND: AudioStream = preload("res://art/audio/coin.wav")
 ## O que a fala e os botões são em cada estado da missão.
 const LINE_BY_STATE: Dictionary[QuestLog.State, QuestCatalog.Line] = {
@@ -141,7 +143,7 @@ func _progress_text(talked_quest: QuestCatalog.Quest) -> String:
 
 func _offer_buttons() -> void:
 	_add_button("Not now", close)
-	_add_button("Accept", accept)
+	_add_button("Accept", accept, true)
 
 
 func _close_button() -> void:
@@ -149,19 +151,25 @@ func _close_button() -> void:
 
 
 func _hand_in_button() -> void:
-	_add_button("Hand in", hand_in)
+	_add_button("Hand in", hand_in, true)
 
 
-func _add_button(text: String, action: Callable) -> void:
+## O botão do sim (Accept, Hand in) vem em dourado, o resto em madeira.
+func _add_button(text: String, action: Callable, is_main: bool = false) -> void:
 	var button: Button = Button.new()
+	var colors: PackedColorArray = MAIN_COLORS if is_main else PLAIN_COLORS
 
 	button.text = text
 	button.custom_minimum_size = Vector2(200.0, 56.0)
 	button.add_theme_font_override(&"font", InventoryStyle.font(800))
 	button.add_theme_font_size_override(&"font_size", 26)
-	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(Color("3b2a18"), 12))
-	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(Color("6b4a22"), 12))
-	button.add_theme_stylebox_override(&"pressed", InventoryStyle.box(Color("8a5f2a"), 12))
+	button.add_theme_color_override(&"font_color", Color("2a1a08") if is_main else Color.WHITE)
+	button.add_theme_color_override(
+		&"font_hover_color", Color("2a1a08") if is_main else Color.WHITE
+	)
+	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(colors[0], 12))
+	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(colors[1], 12))
+	button.add_theme_stylebox_override(&"pressed", InventoryStyle.box(colors[2], 12))
 	button.pressed.connect(action)
 	_buttons.add_child(button)
 
