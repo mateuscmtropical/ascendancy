@@ -1,0 +1,151 @@
+extends GutTest
+## As missões: aceitar, contar os bichos certos que o jogador derruba, ficar pronta, entregar e
+## receber moedas e XP; o sinal sobre quem pede, os botões da conversa e o rastreador.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BOARS: QuestCatalog.Quest = QuestCatalog.Quest.BOARS
+
+var _player: PlayerController
+var _log: QuestLog
+var _dialog: QuestDialog
+
+
+func before_each() -> void:
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_log = QuestLog.new()
+	add_child_autofree(_log)
+	_dialog = QuestDialog.new()
+	_dialog.quest_log = _log
+	add_child_autofree(_dialog)
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func test_only_the_asked_creatures_count_and_only_once_accepted() -> void:
+	var goal: int = QuestCatalog.QUESTS[BOARS]["count"]
+
+	_log.count_kill(Creature.Species.BOAR)
+	assert_eq(_log.progress_of(BOARS), 0, "sem aceitar não conta")
+
+	_log.accept(BOARS)
+	_log.count_kill(Creature.Species.WOLF)
+	_log.count_kill(Creature.Species.BOAR)
+	assert_eq(_log.progress_of(BOARS), 1, "lobo não é javali")
+
+	for kill in goal - 1:
+		_log.count_kill(Creature.Species.BOAR)
+
+	assert_eq(_log.state_of(BOARS), QuestLog.State.READY)
+
+
+func test_the_slime_quest_counts_the_brute_too() -> void:
+	_log.accept(QuestCatalog.Quest.SLIMES)
+	_log.count_kill(Creature.Species.SLIME_BRUTE)
+
+	assert_eq(_log.progress_of(QuestCatalog.Quest.SLIMES), 1)
+
+
+func test_handing_in_pays_coins_and_xp_once() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var coins: int = inventory.coins
+	var data: Dictionary = QuestCatalog.QUESTS[BOARS]
+
+	_log.accept(BOARS)
+	_log.turn_in(BOARS)
+	assert_eq(inventory.coins, coins, "não paga antes de pronta")
+
+	_finish(BOARS)
+	_log.turn_in(BOARS)
+	_log.turn_in(BOARS)
+
+	assert_eq(_log.state_of(BOARS), QuestLog.State.DONE)
+	assert_eq(inventory.coins, coins + int(data["coins"]), "paga uma vez só")
+	assert_almost_eq(combat.xp, float(data["xp"]), 0.01)
+
+
+func test_the_mark_over_the_giver_shows_offer_then_return() -> void:
+	var giver: QuestGiver = QuestGiver.new(BOARS, _log, _dialog)
+
+	add_child_autofree(giver)
+	assert_eq(giver.mark(), "!", "missão para oferecer")
+
+	_log.accept(BOARS)
+	assert_eq(giver.mark(), "", "em andamento")
+
+	_finish(BOARS)
+	assert_eq(giver.mark(), "?", "volte para entregar")
+
+
+func test_the_dialog_offers_then_hands_in() -> void:
+	_dialog.open_for(BOARS)
+	assert_true(get_tree().paused, "a conversa pausa o jogo")
+	assert_eq(_dialog.button_texts(), PackedStringArray(["Not now", "Accept"]))
+
+	_dialog.accept()
+	assert_false(_dialog.visible)
+	assert_eq(_log.state_of(BOARS), QuestLog.State.ACTIVE)
+
+	_finish(BOARS)
+	_dialog.open_for(BOARS)
+	assert_eq(_dialog.button_texts(), PackedStringArray(["Hand in"]))
+
+	_dialog.hand_in()
+	assert_eq(_log.state_of(BOARS), QuestLog.State.DONE)
+	assert_false(get_tree().paused)
+
+
+func test_the_tracker_lists_running_quests_with_their_score() -> void:
+	var tracker: QuestTracker = QuestTracker.new(_log)
+
+	add_child_autofree(tracker)
+	assert_eq(tracker.lines().size(), 0, "sem missão, nada")
+
+	_log.accept(BOARS)
+	_log.count_kill(Creature.Species.BOAR)
+
+	assert_eq(tracker.lines()[0], QuestCatalog.QUESTS[BOARS]["title"])
+	assert_string_contains(tracker.lines()[1], "1/%d" % QuestCatalog.QUESTS[BOARS]["count"])
+
+	_finish(BOARS)
+	assert_string_contains(tracker.lines()[1], "Return to")
+
+
+func test_a_boar_killed_by_the_player_counts_for_the_farmer() -> void:
+	var boar: Creature = Creature.new()
+
+	boar.species = Creature.Species.BOAR
+	boar.prey = _player
+	boar.ground = func(_x: float, _z: float) -> float: return 0.0
+	boar.position = Vector3(1.5, 0.0, 0.0)
+	boar.group = [boar]
+	add_child_autofree(boar)
+	_log.accept(BOARS)
+	await wait_physics_frames(2)
+	boar.take_world_impact(_blow_at(boar), _player)
+
+	assert_eq(_log.progress_of(BOARS), 1)
+
+
+func test_every_quest_has_its_giver_title_and_lines() -> void:
+	for quest in QuestCatalog.QUESTS:
+		var data: Dictionary = QuestCatalog.QUESTS[quest]
+
+		assert_true(data.has("npc") or data.has("spot"), "%s tem quem peça" % data["title"])
+		assert_eq((data["lines"] as Dictionary).size(), QuestCatalog.Line.size())
+
+
+func _finish(quest: QuestCatalog.Quest) -> void:
+	var species: Creature.Species = QuestCatalog.QUESTS[quest]["species"][0]
+
+	while _log.state_of(quest) == QuestLog.State.ACTIVE:
+		_log.count_kill(species)
+
+
+func _blow_at(creature: Creature) -> Impact:
+	var center: Vector3 = creature.global_position + Vector3.UP * 0.5
+
+	return Impact.new(center, Vector3.FORWARD, 1.0, 100000.0)

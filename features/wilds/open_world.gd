@@ -40,7 +40,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 
 	# O andar da vila: dentro dos muros ninguém luta (PlayerCombat.town).
 	if clearing != null and player != null:
-		(player.get_node(^"PlayerCombat") as PlayerCombat).town = WildsClearing.HUB_CITY_FOOTPRINT
+		(player.get_node(^"PlayerCombat") as PlayerCombat).town = WildsClearing.HUB_CITY_CUTOUT
 	streamer.open_world(world_seed, floor_index, clearing)
 	streamer.focus = player
 	horizon.streamer = streamer
