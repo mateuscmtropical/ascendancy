@@ -13,6 +13,8 @@ enum Mood { TOWN, WILDS, NIGHT, BATTLE }
 enum Layer { TOWN, MEADOW, NIGHT, WIND }
 
 ## Quem ganha quando vale mais de um clima, do mais forte ao mais fraco (WILDS é o que sobra).
+## Quem quer segurar a música (a loja, com a própria trilha) acha a paisagem por este grupo.
+const GROUP: StringName = &"soundscape"
 const MOOD_PRIORITY: Array[Mood] = [Mood.BATTLE, Mood.NIGHT, Mood.TOWN]
 ## Abaixo dessa luz do dia (DayNightCycle.day_amount_for) já é noite para a música.
 const NIGHT_BELOW_DAY_AMOUNT: float = 0.3
@@ -69,6 +71,7 @@ var _cleave_hearing: CleaveHearing = CleaveHearing.new()
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# A música segue tocando com o jogo pausado (inventário aberto), como no Genshin.
 	for player in _music_players:
 		player.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -143,6 +146,12 @@ static func layer_weights_for(is_in_town: bool, day_amount: float) -> Dictionary
 ## Só a explosão de carga quase cheia (a do estrondo gigante) ganha o acorde orquestral.
 static func plays_stinger_for(energy: float) -> bool:
 	return energy >= ExplosionSpell.MAX_BOOM_ENERGY
+
+
+## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
+func hold_music(is_held: bool) -> void:
+	for player in _music_players:
+		player.stream_paused = is_held
 
 
 ## Liga a música de luta às magias de quem conjura: cada disparo renova o tempo dela.
