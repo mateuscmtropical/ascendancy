@@ -8,6 +8,7 @@ extends GutTest
 
 const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb")
 const COMBAT_LIBRARY: AnimationLibrary = preload("res://art/animations/combat.glb")
+const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 30.0
 ## A lâmina da espada curta, do punho à ponta (art/weapons/espada_curta.glb).
@@ -91,6 +92,7 @@ func before_each() -> void:
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"combat", COMBAT_LIBRARY)
+	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
 
