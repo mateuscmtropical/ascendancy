@@ -3,7 +3,8 @@ extends CanvasLayer
 ## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
 ## "Inventário / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
 ## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
-## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba.
+## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba. As armas se
+## equipam e desequipam pelo botão do painel, por duplo clique no cartão ou por Enter/A nele.
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -71,7 +72,9 @@ func _ready() -> void:
 	_build_empty_text()
 	_build_sort()
 	_root.add_child(_detail)
+	_detail.equip_requested.connect(inventory.toggle_equip)
 	inventory.changed.connect(_on_inventory_changed)
+	inventory.equipment_changed.connect(_on_inventory_changed)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -171,7 +174,12 @@ func empty_text() -> String:
 
 func choose(item: StringName) -> void:
 	chosen_item = item
-	_detail.show_item(item, inventory.count_of(item), _icons.icon_for(item) if item else null)
+	_detail.show_item(
+		item,
+		inventory.count_of(item),
+		_icons.icon_for(item) if item else null,
+		inventory.is_equipped(item)
+	)
 
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
@@ -190,9 +198,12 @@ func _fill_grid(items: Array[StringName]) -> void:
 	_cards.clear()
 
 	for item in items:
-		var card: ItemCard = ItemCard.new(item, inventory.count_of(item), _icons.icon_for(item))
+		var card: ItemCard = ItemCard.new(
+			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
+		)
 
 		card.pressed.connect(choose.bind(item))
+		card.equip_requested.connect(inventory.toggle_equip)
 		card.focus_entered.connect(choose.bind(item))
 		_grid.add_child(card)
 		_cards[item] = card

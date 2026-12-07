@@ -8,6 +8,8 @@ extends Node
 ## vira o mergulho, que acerta o chão no pouso.
 ## O corte deixa rastro na lâmina e, quando acerta alguma coisa, o mundo para um instante e a câmera
 ## treme; o mergulho treme sempre. O controlador do jogador passa os eventos e pergunta a animação.
+## Só o que está equipado no Inventory irmão aparece no corpo e se saca: sem espada equipada a tecla
+## não a saca, e sem arma nenhuma não saca nada. Equipar ou tirar uma arma reconstrói o corpo.
 
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const MAIN_WEAPON: String = "espada_curta"
@@ -80,7 +82,14 @@ const HIT_SHAKE: float = 0.22
 ## O mergulho bate no chão com o peso do corpo: tremor de golpe pesado.
 const PLUNGE_SHAKE: float = 0.5
 
+## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
+const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
+	ItemCatalog.Slot.MAIN_HAND: MAIN_WEAPON,
+	ItemCatalog.Slot.OFF_HAND: OFF_WEAPON,
+}
+
 var _model: CharacterModel
+var _inventory: Inventory
 var _fighter: UnarmedFighter
 var _camera: PlayerCamera
 var _body: Node3D
@@ -103,6 +112,11 @@ func setup(model: CharacterModel, fighter: UnarmedFighter, camera: PlayerCamera)
 	_fighter = fighter
 	_camera = camera
 	_body = get_parent() as Node3D
+	_inventory = _body.get_node_or_null("Inventory") as Inventory
+
+	if _inventory != null:
+		_inventory.equipment_changed.connect(_on_equipment_changed)
+
 	_fighter.strike_reached.connect(_on_strike_reached)
 	add_child(_trail)
 
@@ -112,7 +126,7 @@ func is_armed() -> bool:
 
 
 func set_armed(should_arm: bool) -> void:
-	if should_arm == _is_armed:
+	if should_arm == _is_armed or (should_arm and not _has_sword()):
 		return
 
 	_is_armed = should_arm
@@ -173,7 +187,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 	if not can_attack:
 		return
 
-	if _is_armed and event.is_action_pressed(BLOCK_ACTION):
+	if _is_armed and _has_shield() and event.is_action_pressed(BLOCK_ACTION):
 		_block(true)
 
 	for action in attacks:
@@ -184,7 +198,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 func _process(_delta: float) -> void:
 	# No começo e depois de trocar de corpo (o esqueleto vai embora com as armas) elas voltam ao
 	# lugar do estado atual: nas mãos ou guardadas.
-	if _held.is_empty() or not _held.all(is_instance_valid):
+	if (_held.is_empty() and _has_weapon()) or not _held.all(is_instance_valid):
 		_place_weapons()
 
 	if _is_armed and _is_blade_cutting():
@@ -245,24 +259,67 @@ func _place_weapons() -> void:
 	_held.clear()
 	_trail.follow(null, null)
 
+	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
+	var off_weapon: String = _weapon_in(ItemCatalog.Slot.OFF_HAND)
+	var sword: Node3D
+
 	if not _is_armed:
-		_stow(
-			MAIN_WEAPON,
-			SHEATH_BONE,
-			_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
-			SHEATH_GRIP_OFFSET
-		)
-		_stow(OFF_WEAPON, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET)
+		if main_weapon != "":
+			_stow(
+				main_weapon,
+				SHEATH_BONE,
+				_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
+				SHEATH_GRIP_OFFSET
+			)
+
+		if off_weapon != "":
+			_stow(off_weapon, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET)
 
 		return
 
-	var sword: Node3D = _hold(MAIN_WEAPON, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
+	if off_weapon != "":
+		_hold(off_weapon, OFF_BONE, OFF_GRIP_BASIS, OFF_GRIP_OFFSET)
 
-	_hold(OFF_WEAPON, OFF_BONE, OFF_GRIP_BASIS, OFF_GRIP_OFFSET)
+	if main_weapon == "":
+		return
+
+	sword = _hold(main_weapon, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
 	_trail.follow(
 		sword.find_child(BLADE_BASE_MARKER, true, false),
 		sword.find_child(BLADE_TIP_MARKER, true, false)
 	)
+
+
+## O nome do glb da arma equipada no lugar, ou vazio se não há.
+func _weapon_in(slot: ItemCatalog.Slot) -> String:
+	if _inventory == null:
+		return DEFAULT_WEAPON_BY_SLOT[slot]
+
+	return String(_inventory.equipped_in(slot))
+
+
+func _has_weapon() -> bool:
+	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != "" or _has_shield()
+
+
+## Sacar pede a espada: só o broquel na mão faria o corte sem lâmina.
+func _has_sword() -> bool:
+	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != ""
+
+
+func _has_shield() -> bool:
+	return _weapon_in(ItemCatalog.Slot.OFF_HAND) != ""
+
+
+## Equipou ou tirou uma arma: sem a espada, o herói guarda a mão; senão as peças vão ao lugar certo.
+func _on_equipment_changed() -> void:
+	if not _has_shield():
+		_block(false)
+
+	if _is_armed and not _has_sword():
+		set_armed(false)
+	else:
+		_place_weapons()
 
 
 ## Eixos da arma no quadro do corpo: +Y para `up` e +Z o mais perto de `face` em ângulo reto.

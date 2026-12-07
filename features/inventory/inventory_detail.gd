@@ -1,13 +1,18 @@
 class_name InventoryDetail
 extends Control
 ## O painel do item escolhido, à direita: faixa do nome na cor da raridade, área em degradê com o
-## tipo, o ícone grande e as estrelas, corpo creme com o texto e, se o herói usa, "Equipado".
+## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão Equipar/Desequipar das
+## armas e, se o herói usa o item, a faixa "Equipado".
+
+signal equip_requested(item: StringName)
 
 const PANEL_RECT: Rect2 = Rect2(1246.0, 150.0, 616.0, 780.0)
 const HEADER_HEIGHT: float = 72.0
 const ART_HEIGHT: float = 300.0
 const BAND_HEIGHT: float = 70.0
 const HERO_NAME: String = "Herói"
+const BUTTON_HEIGHT: float = 64.0
+const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equipar", true: "Desequipar"}
 
 var _header: Panel = Panel.new()
 var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
@@ -19,6 +24,8 @@ var _text: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT)
 var _amount: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT, 800)
 var _band: Panel = Panel.new()
 var _band_text: Label = InventoryStyle.label("", 28, InventoryStyle.CREAM_TEXT, 800)
+var _equip: Button = Button.new()
+var _item: StringName = &""
 
 
 func _ready() -> void:
@@ -60,7 +67,7 @@ func _ready() -> void:
 	_amount.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 28.0)
 	add_child(_amount)
 	_text.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 76.0)
-	_text.size = Vector2(size.x - 60.0, 260.0)
+	_text.size = Vector2(size.x - 60.0, 170.0)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_text)
 
@@ -70,9 +77,12 @@ func _ready() -> void:
 	add_child(_band)
 	_band_text.position = Vector2(30.0, 16.0)
 	_band.add_child(_band_text)
+	_build_equip_button()
 
 
-func show_item(item: StringName, count: int, icon_texture: Texture2D) -> void:
+func show_item(
+	item: StringName, count: int, icon_texture: Texture2D, is_equipped: bool = false
+) -> void:
 	var info: Dictionary = ItemCatalog.ITEMS.get(item, {})
 
 	visible = not info.is_empty()
@@ -90,9 +100,34 @@ func show_item(item: StringName, count: int, icon_texture: Texture2D) -> void:
 	_stars.rarity = info["rarity"]
 	_amount.text = "Quantidade: %d" % count
 	_text.text = info["text"]
-	_band.visible = ItemCatalog.is_equipped(item)
+	_item = item
+	_band.visible = is_equipped
 	_band_text.text = "Equipado: %s" % HERO_NAME
+	_equip.visible = ItemCatalog.slot_of(item) != ItemCatalog.Slot.NONE
+	_equip.text = EQUIP_TEXT_BY_STATE[is_equipped]
 
 
 func shown_name() -> String:
 	return _name.text if visible else ""
+
+
+## O botão grande acima da faixa: Equipar, ou Desequipar se o item já está equipado.
+func _build_equip_button() -> void:
+	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM_TEXT, int(BUTTON_HEIGHT * 0.5))
+	var pill_hover: StyleBoxFlat = InventoryStyle.box(
+		InventoryStyle.CREAM_TEXT.lightened(0.2), int(BUTTON_HEIGHT * 0.5)
+	)
+
+	_equip.focus_mode = Control.FOCUS_NONE
+	_equip.add_theme_font_override(&"font", InventoryStyle.font(800))
+	_equip.add_theme_font_size_override(&"font_size", 28)
+	_equip.add_theme_color_override(&"font_color", Color.WHITE)
+	_equip.add_theme_color_override(&"font_hover_color", Color.WHITE)
+	_equip.add_theme_color_override(&"font_pressed_color", Color.WHITE)
+	_equip.add_theme_stylebox_override(&"normal", pill)
+	_equip.add_theme_stylebox_override(&"hover", pill_hover)
+	_equip.add_theme_stylebox_override(&"pressed", pill)
+	_equip.position = Vector2(30.0, size.y - BAND_HEIGHT - BUTTON_HEIGHT - 16.0)
+	_equip.size = Vector2(size.x - 60.0, BUTTON_HEIGHT)
+	_equip.pressed.connect(func() -> void: equip_requested.emit(_item))
+	add_child(_equip)

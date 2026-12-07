@@ -168,6 +168,62 @@ func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_onto_the_body() -
 	assert_eq(hands.animation_for(&"combat/Fight_Idle"), &"combat/Fight_Idle")
 
 
+func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void:
+	var player: PlayerController = _spawn_player()
+	var hands: WeaponHands = _hands_of(player)
+	var inventory: Inventory = player.get_node("Inventory") as Inventory
+	var skeleton: Skeleton3D = (player.get_node("CharacterModel") as CharacterModel).skeleton()
+
+	await wait_frames(2)
+	inventory.unequip(&"espada_curta")
+	await wait_frames(1)
+
+	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "só o broquel nas costas")
+
+	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
+	await wait_frames(1)
+
+	assert_false(hands.is_armed(), "sem espada não saca (cortaria sem lâmina)")
+	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel fica nas costas")
+
+	inventory.unequip(&"broquel")
+	await wait_frames(1)
+
+	assert_eq(_bones_of(skeleton), [])
+
+	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
+
+	assert_false(hands.is_armed(), "desarmado, a tecla não faz nada")
+
+	inventory.equip(&"espada_curta")
+	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
+	await wait_frames(1)
+
+	assert_true(hands.is_armed())
+	assert_eq(_bones_of(skeleton), [WeaponHands.MAIN_BONE], "só a espada na mão")
+
+
+func test_unequipping_a_drawn_sword_sheathes_the_hand() -> void:
+	var player: PlayerController = _spawn_player()
+	var hands: WeaponHands = _hands_of(player)
+	var inventory: Inventory = player.get_node("Inventory") as Inventory
+	var skeleton: Skeleton3D = (player.get_node("CharacterModel") as CharacterModel).skeleton()
+
+	hands.set_armed(true)
+	await wait_frames(2)
+	inventory.unequip(&"espada_curta")
+	await wait_frames(1)
+
+	assert_false(hands.is_armed(), "sem espada a mão guarda")
+	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel volta às costas")
+
+	inventory.equip(&"espada_curta")
+	hands.set_armed(true)
+	await wait_frames(1)
+
+	assert_eq(_bones_of(skeleton).size(), 2, "equipada de novo, saca as duas")
+
+
 func test_the_shield_guard_holds_the_buckler_before_the_chest_and_slows_the_step() -> void:
 	# A guarda antiga erguia os dois braços acima da cabeça.
 	var player: PlayerController = _spawn_player()
@@ -399,6 +455,21 @@ func _attachments_of(skeleton: Skeleton3D) -> Array:
 		func(child: Node) -> bool:
 			return child is BoneAttachment3D and child.find_child("grip_main", true, false) != null
 	)
+
+
+func _bones_of(skeleton: Skeleton3D) -> Array:
+	return _attachments_of(skeleton).map(
+		func(holder: BoneAttachment3D) -> StringName: return holder.bone_name
+	)
+
+
+func _press(action: StringName) -> InputEventAction:
+	var press: InputEventAction = InputEventAction.new()
+
+	press.action = action
+	press.pressed = true
+
+	return press
 
 
 func _hands_of(player: PlayerController) -> WeaponHands:
