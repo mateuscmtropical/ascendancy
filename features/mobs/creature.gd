@@ -347,8 +347,7 @@ func _hunt_close(delta: float) -> void:
 
 
 ## Lobo e bandido: rodeiam o jogador; um do bando por vez fecha, golpeia e assenta, só então o
-## próximo sai da roda (antes a vez acabava no aviso e um bando de 3-4 batia quase junto, sem
-## abertura; três bandidos juntos derrubavam até quem esperava a abertura).
+## próximo sai da roda (juntos, 3-4 batiam quase no mesmo instante, sem abertura para revidar).
 func _hunt_in_pack(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 	var around: Vector3
