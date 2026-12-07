@@ -217,11 +217,13 @@ CUTS = {*STRIKE_FRAMES, "Jump_Chop"}
 SWINGING_ARMS = {"Walk_Armed_Loop": ("r",), "Run_Armed_Loop": ("r",), "Sprint_Armed_Loop": ("r",)}
 # our clip: (library file in art/animations, its action, arm keys over a cycle of 1.0, speed of the planted foot
 # in m/s the cycle is retimed to, or None to keep the library's). The shield walk is paced by the game as the
-# walk and the run it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 and 4.19 m/s).
+# walk and the run it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 and 6.20 m/s).
 CARRIED_CLIPS = {
     "Idle_Armed_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST), (0.5, REST_BREATH), (1.0, REST)], None),
     "Walk_Armed_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
-    "Run_Armed_Loop": ("combat.glb", "Run_Loop", STEP, None),
+    # W runs on the library jog, the same family as the sprint (the owner: the old run splayed the arms and rocked
+    # the trunk side to side next to the sprint he approved)
+    "Run_Armed_Loop": ("ual1.glb", "Jog_Fwd_Loop", STEP, None),
     "Sprint_Armed_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
     # The dodge (Alt) is a forward roll over the shoulder, as in Dark Souls 3 and Elden Ring (studied frame by frame:
     # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
@@ -229,5 +231,5 @@ CARRIED_CLIPS = {
     "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (1.0, CARRY)], None),
     # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
-    "Block_Run_Loop": ("combat.glb", "Run_Loop", SHIELD_STEP, None),
+    "Block_Run_Loop": ("ual1.glb", "Jog_Fwd_Loop", SHIELD_STEP, None),
 }

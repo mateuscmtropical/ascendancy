@@ -8,6 +8,7 @@ extends GutTest
 
 const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb")
 const COMBAT_LIBRARY: AnimationLibrary = preload("res://art/animations/combat.glb")
+const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 30.0
 ## A lâmina da espada curta, do punho à ponta (art/weapons/espada_curta.glb).
@@ -63,7 +64,7 @@ const GROUNDED_TOLERANCE: float = 0.03
 ## Pernas do andar armado: as mesmas do clipe sem armas, então o pé não patina mais que antes.
 const LEG_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"thigh_r", &"calf_r"]
 const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
-	&"melee/Run_Armed": &"combat/Run",
+	&"melee/Run_Armed": &"ual1/Jog_Fwd",
 }
 ## O passo de escudo é tocado no ritmo do andar e do trote (PlayerController): o pé plantado tem
 ## de correr a estas velocidades no clipe (m/s), senão patina.
@@ -91,6 +92,7 @@ func before_each() -> void:
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"combat", COMBAT_LIBRARY)
+	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
 

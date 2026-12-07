@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	if _is_side:
 		var body: Vector3 = _player.global_position
 
-		_side_camera.global_position = body + Vector3(0.0, 1.3, -4.5)
+		_side_camera.global_position = body + Vector3(0.0, 2.2, -5.0)
 		_side_camera.look_at(body + Vector3.UP * 1.0)
 
 	if _seconds > SETTLE_SECONDS + END_SECONDS:
