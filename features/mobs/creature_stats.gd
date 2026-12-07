@@ -14,9 +14,9 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BANDIT: 150.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
-	Creature.Species.BOAR: 58.0,
-	Creature.Species.SLIME: 17.0,
-	Creature.Species.SLIME_BRUTE: 28.0,
+	Creature.Species.BOAR: 62.0,
+	Creature.Species.SLIME: 30.0,
+	Creature.Species.SLIME_BRUTE: 46.0,
 	Creature.Species.WOLF: 46.0,
 	Creature.Species.GOBLIN_RAGGED: 18.0,
 	Creature.Species.GOBLIN: 36.0,
@@ -98,7 +98,7 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.55,
 	Creature.Species.SLIME: 0.5,
 	Creature.Species.SLIME_BRUTE: 0.0,
-	Creature.Species.WOLF: 0.45,
+	Creature.Species.WOLF: 0.3,
 	Creature.Species.GOBLIN_RAGGED: 0.5,
 	Creature.Species.GOBLIN: 0.35,
 	Creature.Species.BANDIT: 0.3,
