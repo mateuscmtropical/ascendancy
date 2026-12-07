@@ -194,7 +194,32 @@ def reset_pose(armature) -> None:
     bpy.context.view_layer.update()
 
 
+def action_curves(action):
+    """Every F-curve of a (layered) action."""
+    return [curve for layer in action.layers for strip in layer.strips for bag in strip.channelbags for curve in bag.fcurves]
+
+
+def stretch_keys(curve, factor: float) -> None:
+    for point in curve.keyframe_points:
+        point.co.x *= factor
+        point.handle_left.x *= factor
+        point.handle_right.x *= factor
+
+
+def export_at_substeps() -> None:
+    """The file goes out at FRAMES_PER_SECOND * SUBSTEPS: every action's keys are spread to the finer frames (the
+    authored sword moves were keyed between frames; the library and KayKit clips keep their length and the exporter
+    samples them in between), so each clip keeps its length in seconds."""
+    for action in bpy.data.actions:
+        for curve in action_curves(action):
+            stretch_keys(curve, sword_rig.SUBSTEPS)
+
+    bpy.context.scene.render.fps = FRAMES_PER_SECOND * sword_rig.SUBSTEPS
+
+
 def export_clips(armature) -> None:
+    export_at_substeps()
+
     for action in bpy.data.actions:
         print(f"ACTION {action.name}: frames {tuple(action.frame_range)}")
 
@@ -295,7 +320,8 @@ def bake_sword_moves(character, fingers: dict, libraries: dict) -> None:
 
     for name, keys in sword_moves.CLIPS.items():
         drop_action(name)
-        sword_rig.bake(rig, name, keys, cut=name in sword_moves.CUTS)
+        pinned = (sword_moves.CHAIN_FRAMES[name],) if name in sword_moves.CHAIN_FRAMES else ()
+        sword_rig.bake(rig, name, keys, cut=name in sword_moves.CUTS, pinned=pinned)
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
