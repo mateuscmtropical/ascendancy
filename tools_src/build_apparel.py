@@ -252,14 +252,18 @@ def collar(armature, body, name: str, cloth: str, front: float):
 
 def kettle_helm(armature, meshes: dict, name: str):
     """Chapéu de ferro (kettle hat): casco redondo sobre a cabeça e aba larga, preso no osso Head."""
-    head_points = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith(("Head_Skin", "Hair_")) for vertex in obj.data.vertices]
+    head_points = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith("Head") for vertex in obj.data.vertices]
     top = max(point.z for point in head_points)
     xs = [point.x for point in head_points]
     ys = [point.y for point in head_points]
     center = Vector(((max(xs) + min(xs)) / 2.0, (max(ys) + min(ys)) / 2.0))
-    radius = max(max(xs) - min(xs), max(ys) - min(ys)) / 2.0 + 0.012
-    # perfil (raio, altura a partir do topo): casco, a quina e a aba
-    profile = [(0.0, 0.015), (radius * 0.55, 0.0), (radius * 0.9, -0.05), (radius, -0.12), (radius * 1.02, -0.13), (radius * 1.55, -0.16), (radius * 1.6, -0.175), (radius * 1.5, -0.17), (radius * 0.98, -0.14), (radius * 0.94, -0.12)]
+    radius = max(max(xs) - min(xs), max(ys) - min(ys)) / 2.0 + 0.02
+    # perfil (raio, altura a partir do topo), de dentro da aba para o cume: assim as faces olham
+    # para fora. A aba fica na testa, acima dos olhos.
+    profile = [
+        (radius * 0.94, -0.055), (radius * 0.98, -0.075), (radius * 1.5, -0.1), (radius * 1.6, -0.105), (radius * 1.55, -0.09),
+        (radius * 1.02, -0.065), (radius, -0.055), (radius * 0.9, 0.005), (radius * 0.55, 0.045), (0.0, 0.06),
+    ]
     columns = 24
     vertices = [(center.x + r * math.cos(2.0 * math.pi * c / columns), center.y + r * math.sin(2.0 * math.pi * c / columns), top + z) for r, z in profile for c in range(columns)]
     weights = [{"Head": 1.0}] * len(vertices)
