@@ -208,7 +208,7 @@ func test_the_first_cut_steps_in_on_a_planted_back_foot() -> void:
 
 
 func test_the_bandit_cut_strikes_as_his_warning_ends() -> void:
-	var warning: float = Creature.WINDUP_BY_SPECIES[Creature.Species.BANDIT]
+	var warning: float = CreatureStats.WINDUP_BY_SPECIES[Creature.Species.BANDIT]
 
 	_pose(BanditModel.CLIP_SOURCES[&"Attack"], warning)
 

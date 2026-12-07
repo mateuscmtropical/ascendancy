@@ -106,6 +106,29 @@ da espada curta); o endereço não ficou anotado.
    sentada); fim do corte 3 virou estocada (quadril mais à frente, tronco 64–66°) e a lâmina não entra
    mais no chão; mergulho escrito; roteiro ganhou mergulho e esquivas.
 
+## Rodada 5 (2026-12-07, nuvem, SEM referência)
+
+A rede deste ambiente bloqueia YouTube, Wikimedia e `download.blender.org`: nenhum quadro de referência
+pôde ser tirado, então **nenhuma folha referência | nosso foi feita nesta rodada e nenhum golpe está dado
+como pronto**. O que foi feito, só olhando as nossas folhas (`--review`, de lado e de trás):
+
+- Merge de `origin/previa/andar1` (trava de alvo, HUD); `player_controller.gd` segue em 500 linhas;
+  `test_sword_moves.gd` passou a ler `CreatureStats.WINDUP_BY_SPECIES`.
+- Os três cortes estavam dobrados demais na continuação (tronco a 54–66°, quadril 0,40 m abaixo, espada
+  escondida atrás do corpo: lia como largada de corrida, não como corte). Agora: tronco 32–45°, quadril
+  0,25–0,31 m abaixo, passo de 0,52/0,66 m, braço estendido no acerto e a espada termina à vista (baixa e
+  aberta à esquerda no corte 1, aberta à direita no corte 2, à frente sem tocar o chão no corte 3).
+- O quadril gira um quadro antes do peito e do braço (`CUT1_LEAD`, `CUT2_LEAD`): o corte nasce do chão.
+- Corte 2: o pé da frente pousa antes de o de trás sair (havia um quadro com os dois no ar).
+- `build_melee_animations.py`: sem o pacote KayKit o reaproveitamento apagava os clipes das bibliotecas e a
+  montagem quebrava no `Idle_Loop`; agora só mexe nos clipes que vieram do `melee.glb`.
+- Blender neste ambiente: pacote `bpy==5.2.3` do PyPI (o tar oficial está bloqueado) + `libegl1` para o
+  Workbench; um script `blender` de fachada repassa `-P script -- args`.
+
+Testes desta rodada: `test_sword_moves` 14/14, `test_sword_and_shield` 12/12, `test_melee_clips` 1/1,
+`test_bandit` 5/5, `test_target_lock` 3/3; `test_creature_balance` 16/17 (falha `wolf guard`, já falhava
+antes dos clipes novos).
+
 ## Falta fazer
 
 - Gravar a rodada 4 (`moves` nas vistas `back`, `side`, `front`; `bandit` em `high`) e refazer as

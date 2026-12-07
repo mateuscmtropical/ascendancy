@@ -230,19 +230,18 @@ def bake_kaykit_clips(character, fingers: dict) -> None:
 def reuse_baked_clips() -> None:
     """Without the KayKit pack (an itch.io download that some machines can't reach): the KayKit clips come from the
     last melee.glb, exported from this same armature (same rest pose), as they are."""
-    for action in list(bpy.data.actions):
-        bpy.data.actions.remove(action)
-
+    library_actions = set(bpy.data.actions)
     cache = import_armature(OUTPUT_PATH)
 
-    for action in list(bpy.data.actions):
+    # the libraries' own clips stay: the armed walk and run are baked over them afterwards
+    for action in set(bpy.data.actions) - library_actions:
         if action.name not in CLIPS:
             bpy.data.actions.remove(action)
         else:
             action.use_fake_user = True
 
     bpy.data.objects.remove(cache, do_unlink=True)
-    print(f"REUSED {sorted(action.name for action in bpy.data.actions)} from {OUTPUT_PATH.name}")
+    print(f"REUSED {sorted(name for name in CLIPS if name in bpy.data.actions)} from {OUTPUT_PATH.name}")
 
 
 def drop_action(name: str) -> None:
