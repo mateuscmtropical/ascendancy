@@ -2,12 +2,12 @@
  {
   "shot": "dawn_road",
   "in": 0.0,
-  "beats": 10
+  "beats": 11
  },
  {
   "shot": "contract",
-  "in": 0.3,
-  "beats": 6
+  "in": 1.0,
+  "beats": 5
  },
  {
   "shot": "gate_sprint",
@@ -59,8 +59,14 @@
   "beats": 4
  },
  {
+  "shot": "night_storm",
+  "in": 4.0,
+  "punch": true,
+  "beats": 4
+ },
+ {
   "shot": "hand_in",
-  "in": 0.3,
+  "in": 1.6,
   "until": "end"
  }
 ]
