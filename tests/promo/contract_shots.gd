@@ -26,8 +26,8 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "contract",
-		"place": Vector2(93.2, -44.3),
-		"facing_deg": 90.0,
+		"place": Vector2(93.0, -47.4),
+		"facing_deg": 42.0,
 		"time": 0.06,
 		"seconds": 6.0,
 		"events": [[0.4, "tap", &"interact"], [3.6, "accept"]],
@@ -55,7 +55,7 @@ const SHOTS: Array[Dictionary] = [
 		"place": Vector2(118.0, -57.0),
 		"facing_deg": 90.0,
 		"time": 0.1,
-		"seconds": 9.0,
+		"seconds": 13.0,
 		"armed": true,
 		"quests": {QuestCatalog.Quest.BOARS: 0},
 		"events":
@@ -71,7 +71,7 @@ const SHOTS: Array[Dictionary] = [
 		"place": Vector2(150.0, -80.0),
 		"facing_deg": 110.0,
 		"time": 0.16,
-		"seconds": 11.0,
+		"seconds": 15.0,
 		"armed": true,
 		"quests": {QuestCatalog.Quest.BOARS: 2},
 		"events":
@@ -141,8 +141,8 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "hand_in",
-		"place": Vector2(93.2, -44.3),
-		"facing_deg": 90.0,
+		"place": Vector2(93.0, -47.4),
+		"facing_deg": 42.0,
 		"time": 0.84,
 		"seconds": 7.0,
 		"xp": 60.0,
