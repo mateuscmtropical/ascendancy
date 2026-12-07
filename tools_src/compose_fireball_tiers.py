@@ -59,7 +59,7 @@ VARIANTS = 3
 TIERS = ("small", "medium", "full")
 SEED = 6100
 # Peak of each tier (the full tier keeps the old peak, the others sit well under it so the difference is heard).
-THROW_PEAK_BY_TIER = {"small": 0.4, "medium": 0.65, "full": 0.891}
+THROW_PEAK_BY_TIER = {"small": 0.4, "medium": 0.72, "full": 0.8}
 BURST_PEAK_BY_TIER = {"small": 0.45, "medium": 0.7, "full": 0.891}
 # The extra sub of the full tier: (start Hz, end Hz, seconds, decay constant, level relative to unit RMS body).
 FULL_THROW_SUB = (62.0, 34.0, 1.4, 0.45, 0.7)
@@ -111,12 +111,26 @@ def medium_throw(variant: int) -> np.ndarray:
     out = np.zeros(len(wet))
     out[:length] = dry
 
-    return normalized(fade_edges(out + wet, 0.0005, 0.4), THROW_PEAK_BY_TIER["medium"])
+    return normalized(tightened(fade_edges(out + wet, 0.0005, 0.4), "medium_throw"), THROW_PEAK_BY_TIER["medium"])
+
+
+# Review by ear (2026-12-07): the full throw ran 3.3 s with a metallic screech on top, the full burst 8.2 s of tail and
+# the medium throw 2 s. A throw is a flick and a burst a punch: cut each to (seconds, release fade).
+TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.8, 0.6), "full_burst": (3.2, 1.2)}
+# The screech of the full throw lived above 4-5 kHz: a gentle low-pass from there keeps the roar and drops the scrape.
+FULL_THROW_TOP_HZ = 4500.0
+
+
+def tightened(sound: np.ndarray, key: str) -> np.ndarray:
+    """The sound cut to its TIGHT length and faded out over the release, so it ends instead of trailing."""
+    seconds, release = TIGHT[key]
+
+    return fade_edges(sound[: int(seconds * RATE)], 0.0, release)
 
 
 def full_throw(variant: int) -> np.ndarray:
-    """The big throw as it was, with the extra sub under it."""
-    big = throw(variant)
+    """The big throw with the extra sub under it, its screech filtered off and cut short."""
+    big = tightened(filtered(throw(variant), 20.0, FULL_THROW_TOP_HZ), "full_throw")
 
     return normalized(big + extra_sub(len(big), FULL_THROW_SUB, float(np.abs(big).max())), THROW_PEAK_BY_TIER["full"])
 
@@ -158,7 +172,7 @@ def medium_burst(variant: int) -> np.ndarray:
 
 def full_burst(variant: int) -> np.ndarray:
     """The bomb boom of the explosion with an extra sub that outlasts its first punch."""
-    big = explosion_boom(variant)
+    big = tightened(explosion_boom(variant), "full_burst")
 
     return normalized(big + extra_sub(len(big), FULL_BURST_SUB, float(np.abs(big).max())), BURST_PEAK_BY_TIER["full"])
 
