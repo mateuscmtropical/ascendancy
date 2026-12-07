@@ -20,8 +20,8 @@ const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.IDLE: &"ual1/Idle",
 	Stance.WALK: &"ual1/Walk",
-	Stance.RUN: &"melee/Run",
-	Stance.SPRINT: &"melee/Sprint",
+	Stance.RUN: &"combat/Run",
+	Stance.SPRINT: &"ual1/Sprint",
 	Stance.AIRBORNE: &"combat/Jump_Air",
 	Stance.HOVER: &"ual1/Swim_Idle",
 	Stance.FLY: &"ual1/Swim_Fwd",
@@ -29,12 +29,12 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.BLOCK: WeaponHands.BLOCK_ANIMATION,
 }
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
-## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo; a corrida e o sprint de
-## tools_src/run_moves.py já pisam a 5,2 e 8,2 m/s).
+## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 4,19 na corrida, 9,58 no
+## sprint).
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
-	Stance.RUN: 1.0,
-	Stance.SPRINT: 1.0,
+	Stance.RUN: 1.24,
+	Stance.SPRINT: 0.86,
 }
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
 const JUMP_BLEND_SECONDS: float = 0.12

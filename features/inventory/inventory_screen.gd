@@ -44,6 +44,8 @@ var _root: Control = Control.new()
 var _grid: GridContainer = GridContainer.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
+## O dinheiro dela, no topo ao lado da contagem (pedido do dono).
+var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _sort: Button = Button.new()
 var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
@@ -76,6 +78,8 @@ func _ready() -> void:
 	_detail.action_requested.connect(act_on)
 	inventory.changed.connect(_on_inventory_changed)
 	inventory.equipment_changed.connect(_on_inventory_changed)
+	inventory.coins_changed.connect(_show_coins)
+	_show_coins(inventory.coins)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -327,6 +331,7 @@ func _build_top() -> void:
 	_count.position = Vector2(1360.0, 42.0)
 	_count.size = Vector2(420.0, 40.0)
 	_root.add_child(_count)
+	_coins = InventoryStyle.add_coin_badge(_root, Vector2(1240.0, 46.0))
 	close.text = "X"
 	close.focus_mode = Control.FOCUS_NONE
 	close.add_theme_font_override(&"font", InventoryStyle.font(900))
@@ -340,6 +345,14 @@ func _build_top() -> void:
 	close.size = Vector2(64.0, 64.0)
 	close.pressed.connect(set_open.bind(false))
 	_root.add_child(close)
+
+
+func coins_text() -> String:
+	return _coins.text
+
+
+func _show_coins(coins: int) -> void:
+	_coins.text = "%d coins" % coins
 
 
 func _fit() -> void:

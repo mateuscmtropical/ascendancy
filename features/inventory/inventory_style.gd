@@ -6,6 +6,8 @@ const BEIGE: Color = Color("d3bc8e")
 const CREAM: Color = Color("ece5d8")
 const CREAM_TEXT: Color = Color("495366")
 const EQUIPPED_BAND: Color = Color("ffe7bb")
+## Moeda dourada do dinheiro (loja e inventário).
+const COIN_GOLD: Color = Color("e8b64c")
 const NIGHT: Color = Color(0.11, 0.13, 0.19, 0.92)
 ## Degradê do cartão: do canto de cima à esquerda (escuro) ao de baixo à direita (claro).
 const DARK_BY_RARITY: Dictionary[int, Color] = {
@@ -75,3 +77,22 @@ static func label(text: String, size: int, color: Color, weight: int = 700) -> L
 	line.add_theme_color_override(&"font_color", color)
 
 	return line
+
+
+## A moeda e o texto do dinheiro no topo da tela (loja e inventário); devolve o texto para encher.
+static func add_coin_badge(parent: Control, at: Vector2) -> Label:
+	var coin: Panel = Panel.new()
+	var coin_style: StyleBoxFlat = box(COIN_GOLD, 15)
+	var amount: Label = label("", 30, COIN_GOLD, 900)
+
+	coin_style.border_color = Color("fff1c4")
+	coin_style.set_border_width_all(3)
+	coin.add_theme_stylebox_override(&"panel", coin_style)
+	coin.position = at
+	coin.size = Vector2(30.0, 30.0)
+	parent.add_child(coin)
+	amount.position = at + Vector2(44.0, -8.0)
+	amount.size = Vector2(240.0, 44.0)
+	parent.add_child(amount)
+
+	return amount

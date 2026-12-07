@@ -198,7 +198,7 @@ func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
 	punch_reach = hand.global_position.distance_to(chest.global_position)
 
 	assert_true(fighter.is_attacking())
-	assert_eq(String(animation_player.current_animation), "melee/Run", "legs keep the step")
+	assert_eq(String(animation_player.current_animation), "combat/Run", "legs keep the step")
 	assert_gt(player.global_position.distance_to(start), 0.9, "the blow does not brake the run")
 	assert_gt(punch_reach, jog_reach + 0.15, "the jab reaches out over the jog")
 
@@ -229,7 +229,7 @@ func test_kick_on_the_move_flies_and_then_hands_the_legs_back() -> void:
 
 	await wait_physics_frames(25)
 
-	assert_eq(String(animation_player.current_animation), "melee/Run", "back to the step")
+	assert_eq(String(animation_player.current_animation), "combat/Run", "back to the step")
 	Input.action_release(&"move_forward")
 
 
