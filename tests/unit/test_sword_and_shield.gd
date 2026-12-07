@@ -141,7 +141,7 @@ func test_overlapping_hit_stops_stretch_and_always_give_the_time_back() -> void:
 	assert_eq(Engine.time_scale, 1.0, "a lone stop ends by itself")
 
 
-func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_away() -> void:
+func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_onto_the_body() -> void:
 	var player: PlayerController = _spawn_player()
 	var hands: WeaponHands = _hands_of(player)
 	var skeleton: Skeleton3D = (player.get_node("CharacterModel") as CharacterModel).skeleton()
@@ -157,7 +157,14 @@ func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_away() -> void:
 	hands.set_armed(false)
 	await wait_frames(1)
 
-	assert_eq(_attachments_of(skeleton).size(), 0, "weapons gone after sheathing")
+	# Guardadas continuam à vista (o dono via "Equipado" no inventário e nada no corpo).
+	var bones: Array = _attachments_of(skeleton).map(
+		func(holder: BoneAttachment3D) -> StringName: return holder.bone_name
+	)
+
+	assert_eq(bones.size(), 2, "both weapons still on the body")
+	assert_has(bones, WeaponHands.SHEATH_BONE, "the sword hangs at the waist")
+	assert_has(bones, WeaponHands.BACK_BONE, "the buckler rides on the back")
 	assert_eq(hands.animation_for(&"combat/Fight_Idle"), &"combat/Fight_Idle")
 
 

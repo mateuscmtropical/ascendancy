@@ -25,6 +25,17 @@ const OFF_GRIP_BASIS: Basis = Basis(
 	Vector3(0.0, -1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0)
 )
 const OFF_GRIP_OFFSET: Vector3 = Vector3(0.02, 0.08, 0.0)
+## Guardadas, as armas ficam à vista: a espada pende na cintura, do lado esquerdo (de onde a mão
+## direita saca), e o broquel vai nas costas. No quadro do corpo (+X a esquerda, +Y para cima,
+## +Z a frente): onde fica a pegada a partir do osso, para onde apontam a lâmina e o chato dela e
+## para onde o broquel olha.
+const SHEATH_BONE: StringName = &"pelvis"
+const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.02, 0.06)
+const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.15, -0.75, -0.64)
+const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
+const BACK_BONE: StringName = &"spine_03"
+const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
+const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 const GRIP_MARKER: String = "grip_main"
 const BLADE_BASE_MARKER: String = "blade_base"
 const BLADE_TIP_MARKER: String = "blade_tip"
@@ -107,10 +118,7 @@ func set_armed(should_arm: bool) -> void:
 	_fighter.set_blocking(false)
 	_model.stop_upper_body()
 
-	if should_arm:
-		_draw_weapons()
-	else:
-		_sheathe_weapons()
+	_place_weapons()
 
 
 ## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés, pouco de escudo.
@@ -165,6 +173,11 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 
 func _process(_delta: float) -> void:
+	# No começo e depois de trocar de corpo (o esqueleto vai embora com as armas) elas voltam ao
+	# lugar do estado atual: nas mãos ou guardadas.
+	if _held.is_empty() or not _held.all(is_instance_valid):
+		_place_weapons()
+
 	if _is_armed and _is_blade_cutting():
 		_trail.start_cut()
 	else:
@@ -215,7 +228,25 @@ func _swap_step_under_shield() -> void:
 	_model.play_animation(animation_for(_asked_animation))
 
 
-func _draw_weapons() -> void:
+func _place_weapons() -> void:
+	# Trocar de corpo leva o esqueleto e as armas junto: aí não há o que soltar.
+	for attachment in _held.filter(is_instance_valid):
+		attachment.queue_free()
+
+	_held.clear()
+	_trail.follow(null, null)
+
+	if not _is_armed:
+		_stow(
+			MAIN_WEAPON,
+			SHEATH_BONE,
+			_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
+			SHEATH_GRIP_OFFSET
+		)
+		_stow(OFF_WEAPON, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET)
+
+		return
+
 	var sword: Node3D = _hold(MAIN_WEAPON, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
 
 	_hold(OFF_WEAPON, OFF_BONE, OFF_GRIP_BASIS, OFF_GRIP_OFFSET)
@@ -225,13 +256,27 @@ func _draw_weapons() -> void:
 	)
 
 
-func _sheathe_weapons() -> void:
-	# Trocar de corpo leva o esqueleto e as armas junto: aí não há o que soltar.
-	for attachment in _held.filter(is_instance_valid):
-		attachment.queue_free()
+## Eixos da arma no quadro do corpo: +Y para `up` e +Z o mais perto de `face` em ângulo reto.
+func _facing(up: Vector3, face: Vector3) -> Basis:
+	var y: Vector3 = up.normalized()
+	var z: Vector3 = (face - y * y.dot(face)).normalized()
 
-	_held.clear()
-	_trail.follow(null, null)
+	return Basis(y.cross(z), y, z)
+
+
+## Guarda a arma no osso: a pegada a `offset` do osso e os eixos `basis`, ambos no quadro do corpo
+## parado (o osso de descanso leva ao quadro dele; daí a arma segue o osso que a animação mexe).
+func _stow(weapon_name: String, bone: StringName, basis: Basis, offset: Vector3) -> void:
+	var skeleton: Skeleton3D = _model.skeleton()
+	var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var to_body: Transform3D = _model.global_transform.affine_inverse() * skeleton.global_transform
+	var weapon: Node3D = _hold(weapon_name, bone, Basis.IDENTITY, Vector3.ZERO)
+	var grip: Vector3 = weapon.find_child(GRIP_MARKER, true, false).position
+	var at: Vector3 = to_body * rest.origin + offset
+
+	weapon.transform = (
+		rest.affine_inverse() * to_body.affine_inverse() * Transform3D(basis, at - basis * grip)
+	)
 
 
 ## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.
