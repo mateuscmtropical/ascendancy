@@ -57,6 +57,16 @@ func test_sprinting_tires_only_in_a_fight() -> void:
 	assert_lt(_vitals.value(STAMINA), 100.0, "caçado por um bicho, cansa")
 
 
+func test_rolling_out_of_a_fight_is_free() -> void:
+	var dodge: PlayerDodge = _player.get_node("PlayerDodge")
+
+	await wait_physics_frames(20)
+	dodge.start(Vector3.RIGHT)
+
+	assert_true(dodge.is_rolling())
+	assert_eq(_vitals.value(STAMINA), 100.0, "explorando, rolar não cansa")
+
+
 func test_inside_the_town_walls_no_blow_hurts() -> void:
 	_combat.town = Rect2(-50.0, -50.0, 100.0, 100.0)
 	_combat._physics_process(0.016)
@@ -204,6 +214,7 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 	var start: Vector3 = _player.global_position
 
 	await wait_physics_frames(3)
+	_combat.feel_fight()
 	dodge.start(Vector3.RIGHT)
 	_combat.take_world_impact(_blow_from_front(50.0), _player.get_node("CharacterModel"))
 

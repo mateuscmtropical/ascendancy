@@ -67,7 +67,8 @@ func start(direction: Vector3) -> void:
 	if is_rolling() or flat.is_zero_approx():
 		return
 
-	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
+	# Fora de luta rolar é de graça (a estamina é só do combate: PlayerCombat.is_fighting).
+	if _is_fighting() and not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
 
 	_direction = flat
@@ -120,3 +121,9 @@ func _roll_animation() -> StringName:
 ## O clipe inteiro cabe no tempo da rolagem.
 func _roll_pace() -> float:
 	return (model as CharacterModel).animation_length(_roll_animation()) / ROLL_SECONDS
+
+
+func _is_fighting() -> bool:
+	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat == null or combat.is_fighting()
