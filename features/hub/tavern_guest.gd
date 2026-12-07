@@ -23,6 +23,8 @@ const FIDGET_GAP_SECONDS: Vector2 = Vector2(2.5, 6.0)
 var slot: int = 0
 var archetype: StringName = &"villager"
 var group: StringName = &""
+## O corpo (villager_male...): decide a voz que ele fala (TavernVoices).
+var body: StringName = &"villager_male"
 var body_scene: PackedScene
 var hair_color: Color = Color("4a3426")
 var seat_animation: StringName = &"ual1/Sitting_Idle"
