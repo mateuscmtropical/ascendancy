@@ -1,14 +1,14 @@
 class_name Creature
 extends Node3D
-## Bicho de luta do primeiro andar (javali, slime, lobo, goblin): passeia perto de casa, caça o
-## jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou sair da frente),
-## apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado chama o bando
-## inteiro. Corpo de protótipo na cor da espécie até os modelos chegarem. Números e porquês:
-## docs/combate_andar1.md.
+## Bicho de luta do primeiro andar (javali, slime, lobo, goblin, bandido): passeia perto de casa,
+## caça o jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou sair da
+## frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado chama
+## o bando inteiro. Números e porquês: docs/combate_andar1.md e, do bandido (broquel de frente,
+## CreatureBlows), docs/combate_bandidos.md.
 
 signal died(creature: Creature)
 
-enum Species { BOAR, SLIME, WOLF, GOBLIN }
+enum Species { BOAR, SLIME, WOLF, GOBLIN, BANDIT }
 enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 
 const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
@@ -16,12 +16,14 @@ const HEALTH_BY_SPECIES: Dictionary[Species, float] = {
 	Species.SLIME: 60.0,
 	Species.WOLF: 130.0,
 	Species.GOBLIN: 170.0,
+	Species.BANDIT: 150.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 35.0,
 	Species.SLIME: 12.0,
 	Species.WOLF: 24.0,
 	Species.GOBLIN: 30.0,
+	Species.BANDIT: 26.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
 const REACH_BY_SPECIES: Dictionary[Species, float] = {
@@ -29,6 +31,7 @@ const REACH_BY_SPECIES: Dictionary[Species, float] = {
 	Species.SLIME: 1.3,
 	Species.WOLF: 1.9,
 	Species.GOBLIN: 1.9,
+	Species.BANDIT: 2.0,
 }
 ## Passeio e caça, em m/s.
 const SPEED_BY_SPECIES: Dictionary[Species, Vector2] = {
@@ -36,6 +39,7 @@ const SPEED_BY_SPECIES: Dictionary[Species, Vector2] = {
 	Species.SLIME: Vector2(1.5, 3.0),
 	Species.WOLF: Vector2(1.4, 7.5),
 	Species.GOBLIN: Vector2(1.3, 5.0),
+	Species.BANDIT: Vector2(1.3, 5.5),
 }
 ## Distância em que vê o jogador e vem; 0 = só quando apanha (o javali).
 const AGGRO_BY_SPECIES: Dictionary[Species, float] = {
@@ -43,18 +47,21 @@ const AGGRO_BY_SPECIES: Dictionary[Species, float] = {
 	Species.SLIME: 10.0,
 	Species.WOLF: 22.0,
 	Species.GOBLIN: 18.0,
+	Species.BANDIT: 16.0,
 }
 const XP_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 10.0,
 	Species.SLIME: 6.0,
 	Species.WOLF: 25.0,
 	Species.GOBLIN: 45.0,
+	Species.BANDIT: 35.0,
 }
 const COOLDOWN_BY_SPECIES: Dictionary[Species, float] = {
 	Species.BOAR: 2.2,
 	Species.SLIME: 1.6,
 	Species.WOLF: 2.4,
 	Species.GOBLIN: 1.8,
+	Species.BANDIT: 2.0,
 }
 ## O aviso: o bicho recua e treme este tempo antes do golpe sair.
 const WINDUP_BY_SPECIES: Dictionary[Species, float] = {
@@ -62,6 +69,7 @@ const WINDUP_BY_SPECIES: Dictionary[Species, float] = {
 	Species.SLIME: 0.45,
 	Species.WOLF: 0.4,
 	Species.GOBLIN: 0.55,
+	Species.BANDIT: 0.45,
 }
 ## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
 ## abertura para revidar de quem segurou no escudo ou saiu rolando.
@@ -70,6 +78,7 @@ const RECOVER_BY_SPECIES: Dictionary[Species, float] = {
 	Species.SLIME: 0.5,
 	Species.WOLF: 0.8,
 	Species.GOBLIN: 0.6,
+	Species.BANDIT: 0.8,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
 const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
@@ -77,6 +86,7 @@ const BODY_BY_SPECIES: Dictionary[Species, Vector2] = {
 	Species.SLIME: Vector2(0.45, 0.9),
 	Species.WOLF: Vector2(0.35, 1.5),
 	Species.GOBLIN: Vector2(0.3, 1.2),
+	Species.BANDIT: Vector2(0.3, 1.8),
 }
 
 ## O javali foge com esta parte da vida, por este tempo.
@@ -137,15 +147,14 @@ var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
 var _last_striker: Node
-## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
-var _blow: Impact
-var _blow_damage: float = 0.0
+var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
 	Species.SLIME: _hunt_close,
 	Species.WOLF: _hunt_in_pack,
 	Species.GOBLIN: _hunt_close,
+	Species.BANDIT: _hunt_close,
 }
 var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.WANDER: _wander,
@@ -207,18 +216,22 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
 	var damage: float = Vitals.damage_from_energy(energy)
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
+	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
 
 	if author is Creature or damage <= 0.0 or vitals.is_dead():
 		return
 
-	damage = _beyond_same_blow(impact, damage)
+	damage = _blows.damage_through(self, impact, damage, is_blocked)
 
 	if damage <= 0.0:
 		return
 
 	_last_striker = author
-	_body.show_hit()
-	global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
+	_body.show_hit(is_blocked)
+
+	if not is_blocked:
+		global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
+
 	vitals.take_damage(damage)
 	_alert_group()
 
@@ -226,18 +239,6 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_windup = 0.0
-
-
-## O corte chega em trechos (CleaveSpell), cada um com o golpe inteiro em Impact.whole: do mesmo
-## golpe o bicho leva só o dano do trecho mais forte, não a soma dos trechos que o alcançam.
-func _beyond_same_blow(impact: Impact, damage: float) -> float:
-	var blow: Impact = impact.whole if impact.whole != null else impact
-	var taken: float = _blow_damage if blow == _blow else 0.0
-
-	_blow = blow
-	_blow_damage = maxf(taken, damage)
-
-	return damage - taken
 
 
 ## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).

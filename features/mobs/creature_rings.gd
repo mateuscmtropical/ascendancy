@@ -1,7 +1,8 @@
 class_name CreatureRings
 extends Node3D
 ## Onde moram os bichos de luta do primeiro andar: anéis em volta da vila, medidos da borda dela
-## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin no fim. Cada lugar
+## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin no fim (os
+## acampamentos de bandidos entre os lobos e os goblins). Cada lugar
 ## guarda um bando: nasce quando o jogador chega a WAKE_DISTANCE, some quando ele passa de
 ## SLEEP_DISTANCE e, morto inteiro, só volta RESPAWN_SECONDS depois. Nunca mais que MAX_ALIVE vivos.
 
@@ -24,12 +25,14 @@ const RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.SLIME: Vector2(90.0, 190.0),
 	Creature.Species.WOLF: Vector2(190.0, 300.0),
 	Creature.Species.GOBLIN: Vector2(300.0, 400.0),
+	Creature.Species.BANDIT: Vector2(240.0, 340.0),
 }
 const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 	Creature.Species.BOAR: 8,
 	Creature.Species.SLIME: 6,
 	Creature.Species.WOLF: 4,
 	Creature.Species.GOBLIN: 3,
+	Creature.Species.BANDIT: 3,
 }
 ## Tamanho do bando (mínimo, máximo).
 const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
@@ -37,6 +40,7 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.SLIME: Vector2i(3, 5),
 	Creature.Species.WOLF: Vector2i(3, 4),
 	Creature.Species.GOBLIN: Vector2i(4, 4),
+	Creature.Species.BANDIT: Vector2i(3, 3),
 }
 const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
