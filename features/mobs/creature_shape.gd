@@ -18,6 +18,36 @@ const WALKABLE_NORMAL_Y: float = 0.6
 static var _wall_probe: PhysicsRayQueryParameters3D
 
 
+## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
+## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
+static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
+	var axis: PackedVector3Array = _axis(creature)
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
+		axis[0], axis[1], from, to
+	)
+	var outward: Vector3 = closest[1] - closest[0]
+
+	if outward.length() > size.x + radius:
+		return {}
+
+	outward = outward.normalized() if not outward.is_zero_approx() else (from - to).normalized()
+
+	return {"position": closest[0] + outward * size.x, "normal": outward, "collider": creature}
+
+
+## As duas pontas do eixo da cápsula (deitada ao longo da frente nos de quatro patas).
+static func _axis(creature: Creature) -> PackedVector3Array:
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var is_lying: bool = creature.species in LYING_SPECIES
+	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
+	var lift: float = size.x if is_lying else size.y * 0.5
+	var center: Vector3 = creature.global_position + Vector3.UP * lift
+	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
+
+	return PackedVector3Array([center - axis * half_axis, center + axis * half_axis])
+
+
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]

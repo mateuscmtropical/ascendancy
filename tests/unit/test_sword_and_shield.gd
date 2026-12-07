@@ -253,7 +253,7 @@ func test_the_shield_guard_holds_the_buckler_before_the_chest_and_slows_the_step
 
 	assert_gt(hand.z, SHIELD_MIN_FORWARD, "the buckler is out in front")
 	assert_lt(hand.y, head.y, "below the head, not over it")
-	assert_eq(hands.ground_speed_scale(), WeaponHands.BLOCK_SPEED_SCALE, "slow behind the shield")
+	assert_eq(hands.ground_speed_scale(), 1.0, "a buckler does not slow the feet")
 
 
 func test_armed_attack_button_slashes_and_leaves_a_trail() -> void:

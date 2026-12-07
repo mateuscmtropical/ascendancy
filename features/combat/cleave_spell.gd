@@ -65,7 +65,7 @@ var is_armed: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
-## O corpo travado na mira: a lâmina solta curva de leve atrás dele (Fireball.curved_toward).
+## O corpo travado na mira: a lâmina solta curva de leve atrás dele (FireballPath.curved_toward).
 var aim_body: Node3D
 var stroke: CleaveStroke = CleaveStroke.new()
 ## Quem mira dá o jeito de ver o risco da câmera: pontas na tela -> CleaveSight
@@ -256,7 +256,7 @@ func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 		if not is_inside_tree():
 			return
 
-		direction = Fireball.curved_toward(
+		direction = FireballPath.curved_toward(
 			at, direction, target, step_seconds, HOMING_DEGREES_PER_SECOND
 		)
 		line = [at, direction]

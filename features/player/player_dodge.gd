@@ -2,7 +2,7 @@ class_name PlayerDodge
 extends Node
 ## Esquiva (Alt): uma cambalhota pelo ombro para onde o jogador aperta (para a frente do corpo se
 ## nada), como a rolagem de Dark Souls 3 e Elden Ring (estudadas quadro a quadro: impulso inclinado,
-## mergulho no ombro de cabeça para baixo, por cima das costas, sai agachado; ~0,7 s e ~3 m).
+## mergulho no ombro de cabeça para baixo, por cima das costas, sai agachado; ~0,7 s; aqui 5 m).
 ## O corpo vira para o lado da rolagem e toca a rolagem da biblioteca (armado, a mesma com espada e
 ## broquel colados ao corpo). Intocável nos primeiros INVULNERABLE_SECONDS e pagando a estamina.
 ## Roda antes do PlayerController (prioridade de física menor) e, rolando, segura o passo dele e
@@ -11,7 +11,10 @@ extends Node
 signal rolled
 
 const ACTION: StringName = &"dodge"
-const ROLL_DISTANCE: float = 3.0
+## 5 m: a 3 m a velocidade média (4,3 m/s) ficava abaixo do trote (5,2) e a rolagem parecia curta e
+## presa (pedido do dono). Sai num arranco e freia até parar (ROLL_DISTANCE * _covered_at): começa
+## a 2 * 5 / 0,7 = 14 m/s, bem acima da corrida, e assenta no fim do clipe.
+const ROLL_DISTANCE: float = 5.0
 const ROLL_SECONDS: float = 0.7
 const INVULNERABLE_SECONDS: float = 0.4
 const STAMINA_COST: float = 20.0
@@ -75,10 +78,12 @@ func start(direction: Vector3) -> void:
 
 
 func _roll(delta: float) -> void:
-	var speed: float = ROLL_DISTANCE / ROLL_SECONDS
+	var before: float = _covered_at(1.0 - _seconds_left / ROLL_SECONDS)
 	var fall: float = player.velocity.y - FALL_GRAVITY * delta
+	var speed: float
 
 	_seconds_left -= delta
+	speed = (_covered_at(1.0 - _seconds_left / ROLL_SECONDS) - before) * ROLL_DISTANCE / delta
 	player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
 	player.move_and_slide()
 
@@ -86,6 +91,13 @@ func _roll(delta: float) -> void:
 		player.velocity = Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.3
 		player.set_physics_process(true)
 		player.replay_stance()
+
+
+## Parte do caminho feita na parte share do tempo: arranco que freia (1 - (1 - share)²).
+static func _covered_at(share: float) -> float:
+	var left: float = 1.0 - clampf(share, 0.0, 1.0)
+
+	return 1.0 - left * left
 
 
 func _asked_direction() -> Vector3:

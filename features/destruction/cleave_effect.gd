@@ -56,7 +56,7 @@ const HIT_PROBE_LIFT: float = 0.12
 ## não estoura.
 const HIT_SHAKE_SHARE: float = 0.1
 
-## Alvo travado: o voo da lâmina curva de leve até ele (Fireball.curved_toward).
+## Alvo travado: o voo da lâmina curva de leve até ele (FireballPath.curved_toward).
 var homing_target: Node3D
 
 var _has_played: bool = false
@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	var next: Vector3
 	var up: Vector3
 
-	_direction = Fireball.curved_toward(
+	_direction = FireballPath.curved_toward(
 		_slash.global_position, _direction, homing_target, delta, rate
 	)
 	next = _slash.global_position + _direction * step

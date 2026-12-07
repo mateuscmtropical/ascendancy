@@ -65,7 +65,7 @@ const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"combat/Run": &"melee/Block_Run",
 }
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
-## Andando, o tronco segura a guarda por cima das pernas do andar de sempre, devagar.
+## Andando ou correndo, o tronco segura a guarda por cima das pernas do passo de sempre.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
 ## Sacar e guardar (tools_src/sword_moves.py, DRAW e SHEATHE): o instante do clipe em que a mão
 ## pega o cabo e a arma troca de lugar (GRAB_FRAMES / 30 quadros por segundo).
@@ -77,7 +77,9 @@ const SWITCH_SECONDS_BY_ANIMATION: Dictionary[StringName, float] = {
 }
 const SWITCH_BLEND_SECONDS: float = 0.08
 const BLOCK_BLEND_SECONDS: float = 0.1
-const BLOCK_SPEED_SCALE: float = 0.4
+## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
+## grande, quando houver, é que pesa.
+const BLOCK_SPEED_SCALE: float = 1.0
 ## Cortando andando o corpo segue, mais devagar (o corte dado parado prende os pés).
 const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
@@ -173,7 +175,7 @@ func is_switching() -> bool:
 	return _switch_clip_seconds_left > 0.0
 
 
-## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés, pouco de escudo.
+## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés.
 func ground_speed_scale() -> float:
 	var is_slashing: bool = (
 		_fighter.is_attacking() and _fighter.current_attack() == UnarmedFighter.Attack.SLASH

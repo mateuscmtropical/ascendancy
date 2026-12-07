@@ -100,12 +100,6 @@ const BOOM_BOOST_DB: float = 8.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
-## Curva atrás do alvo travado: leve (referência: as magias de Elden Ring e o Magic Missile de
-## Diablo/Skyrim curvam pouco; míssil teleguiado de verdade tira a mira do jogo).
-const HOMING_DEGREES_PER_SECOND: float = 60.0
-const HOMING_GIVE_UP_DEGREES: float = 80.0
-const HOMING_AIM_HEIGHT: float = 0.6
-
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
 var caster: Node3D
@@ -124,6 +118,8 @@ var _charge_ratio: float = 0.0
 ## O clarão do aviso de carga cheia (1 no início, volta a 0).
 var _flare: float = 0.0
 var _flight_seconds: float = 0.0
+## Raio da bola agora (cresce no voo): a grossura com que o caminho é testado.
+var _ball_radius: float = 0.0
 var _core_start_scale: Vector3 = Vector3.ONE
 var _core_end_scale: Vector3 = Vector3.ONE
 
@@ -151,16 +147,18 @@ func _ready() -> void:
 	_burst_swirl.stop()
 
 
-## Anda um passo e testa o caminho dele com um raio: o que tocar explode a bola ali.
+## Anda um passo e testa o caminho dele com a grossura da bola (FireballPath): o que tocar
+## explode a bola ali.
 func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 	var from: Vector3 = global_position
 
-	_direction = curved_toward(from, _direction, homing_target, delta)
+	_direction = FireballPath.curved_toward(from, _direction, homing_target, delta)
 
 	var to: Vector3 = from + _direction * step
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, HIT_MASK)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = FireballPath.first_hit(
+		get_world_3d().direct_space_state, get_tree(), from, to, _ball_radius, live_caster()
+	)
 
 	if not hit.is_empty():
 		explode(hit.position, hit.normal, hit.collider)
@@ -175,36 +173,6 @@ func _physics_process(delta: float) -> void:
 
 	if _travelled >= MAX_RANGE:
 		explode(to, -_direction, null)
-
-
-## Vira direction até target, no máximo degrees_per_second; alvo atrás (já passou), colado ou morto
-## devolve direction sem mudar.
-static func curved_toward(
-	from: Vector3,
-	direction: Vector3,
-	target: Node3D,
-	delta: float,
-	degrees_per_second: float = HOMING_DEGREES_PER_SECOND
-) -> Vector3:
-	var to_target: Vector3
-	var angle: float
-
-	if target == null or not is_instance_valid(target):
-		return direction
-
-	to_target = target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
-	angle = direction.angle_to(to_target)
-
-	if (
-		to_target.is_zero_approx()
-		or is_zero_approx(angle)
-		or angle > deg_to_rad(HOMING_GIVE_UP_DEGREES)
-	):
-		return direction
-
-	return direction.slerp(
-		to_target.normalized(), minf(deg_to_rad(degrees_per_second) * delta / angle, 1.0)
-	)
 
 
 ## Raio do estrago dessa energia.
@@ -305,6 +273,7 @@ func _set_ball_radius(radius: float) -> void:
 	var flame_process: ParticleProcessMaterial = _flames.process_material
 	var wind_process: ParticleProcessMaterial = _wind.process_material
 
+	_ball_radius = radius
 	_orb.scale = Vector3.ONE * radius * ORB_QUAD_SHARE
 	flame_process.emission_sphere_radius = radius * 0.6
 	flame_process.scale_min = radius * 0.9

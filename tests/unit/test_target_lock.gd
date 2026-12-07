@@ -93,7 +93,7 @@ func test_a_locked_fireball_curves_gently_toward_the_target() -> void:
 	turned_degrees = rad_to_deg(Vector3.FORWARD.angle_to(ball._direction))
 
 	assert_gt(turned_degrees, 3.0, "turns toward the creature on the right")
-	assert_lt(turned_degrees, Fireball.HOMING_DEGREES_PER_SECOND * 0.1 + 0.5, "but only a little")
+	assert_lt(turned_degrees, FireballPath.HOMING_DEGREES_PER_SECOND * 0.1 + 0.5, "but only a little")
 	assert_gt(ball._direction.x, 0.0)
 
 
@@ -130,7 +130,7 @@ func test_a_locked_cleave_curves_gently_toward_the_target() -> void:
 
 func test_a_locked_cleave_gives_up_when_the_target_is_behind() -> void:
 	var behind: CreatureBody = _body(Vector3(0.0, 0.0, 8.0))
-	var turned: Vector3 = Fireball.curved_toward(
+	var turned: Vector3 = FireballPath.curved_toward(
 		Vector3(0.0, CleaveSpell.CUT_HEIGHT, 0.0),
 		Vector3.FORWARD,
 		behind,
