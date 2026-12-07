@@ -128,10 +128,15 @@ func begin_charge() -> void:
 	if is_charging:
 		return
 
+	# Armado, o risco começa onde a faísca foi levada (aim_stroke); direto, do meio da tela.
+	if is_armed:
+		stroke.restart()
+	else:
+		stroke.clear()
+
 	is_armed = false
 	is_charging = true
 	charge_seconds = 0.0
-	stroke.restart()
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
 	charge_started.emit()

@@ -201,7 +201,8 @@ func test_a_fleeing_boar_limps_slower_than_a_trot_and_comes_back_still_hurt() ->
 		"o trote do jogador alcança"
 	)
 
-	_step(boar, Creature.FLEE_SECONDS)
+	# a fuga só começa depois de ele cambalear (BREAK_STUN_SECONDS)
+	_step(boar, Creature.FLEE_SECONDS + Creature.BREAK_STUN_SECONDS)
 
 	assert_eq(boar.mood(), Creature.Mood.HUNT, "volta a investir")
 	assert_eq(boar.vitals.value(Vitals.Pool.HEALTH), health, "sem ter sarado")
