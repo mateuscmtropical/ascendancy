@@ -133,7 +133,16 @@ andar contra `2018-06-05-loup.webm` 3,3–4,2 s, galope contra o Muybridge (`Dog
   `python tools_src/reference_sheet.py <saida.jpg> "Walk" <referência> <espelhar 0|1> <rolo.avi> <recorte l:a:x:y> "rótulo;segundo da ref;recorte da ref;segundo do nosso" ...`
 - Testes: `tools/Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gselect=test_creature_models.gd -gexit`
 
-## Vídeo no mundo do jogo (ainda não gravado)
+## Vídeo no mundo do jogo
+
+Gravado em 2026-12-07: worktree solto em `combate/animacoes` (que já tem o código dos bichos e o `world_reel.gd`),
+com `art/creatures/wolf_grey/` copiado e `NAME_BY_SPECIES[WOLF]` trocado sem commitar;
+`tools_src/record.sh res://tests/shots/world_reel.tscn <saída> --character=male --reel=wolf --view=high`. Os lobos
+cinzas rodeiam, mordem e derrubam o jogador em ~28 s; depois do renascimento a câmera alta fica dentro de um
+telhado (corte o vídeo antes). Entregue no Drive do dono. O worktree solto precisa de `tools/` com os dois
+executáveis do Godot (o `_console` chama o outro).
+
+Plano antigo, para referência:
 
 O código dos bichos (`features/mobs/creature.gd`, `creature_body.gd`, `creature_rings.gd`, `creature_stats.gd`) e
 `tests/shots/play_bench.gd` só existem em `combate/hud-trava`. Plano: worktree solto nesse branch, copiar
