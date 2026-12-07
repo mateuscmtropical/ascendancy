@@ -41,6 +41,9 @@ const STRIKE_RADIUS: float = 1.1
 ## Empurrão de quem apanha, por ponto de dano, até o máximo.
 const KNOCKBACK_PER_DAMAGE: float = 0.02
 const KNOCKBACK_MAX: float = 1.2
+## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
+## não se trava o bando inteiro golpe atrás de golpe (o corte pega vários de uma vez).
+const STUN_GUARD_SECONDS: float = 1.2
 const SLIME_HOP_HEIGHT: float = 0.25
 const SLIME_HOPS_PER_SECOND: float = 2.5
 @export var species: Species = Species.SLIME
@@ -63,6 +66,8 @@ var _windup: float = 0.0
 var _recover: float = 0.0
 ## Atordoado (CreatureStats.STUN_BY_SPECIES): parado, sem atacar nem fugir, até acabar.
 var _stun: float = 0.0
+## Depois de se recuperar, um tempo sem se atordoar de novo (STUN_GUARD_SECONDS).
+var _stun_guard: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
@@ -119,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_stun = maxf(_stun - delta, 0.0)
+	_stun_guard = maxf(_stun_guard - delta, 0.0)
 
 	if _stun <= 0.0:
 		act.call(delta)
@@ -194,10 +200,11 @@ func is_stunned() -> bool:
 func _stagger(is_blocked: bool) -> void:
 	var stun: float = CreatureStats.STUN_BY_SPECIES[species]
 
-	if is_blocked or stun <= 0.0 or vitals.is_dead():
+	if is_blocked or stun <= 0.0 or _stun > 0.0 or _stun_guard > 0.0 or vitals.is_dead():
 		return
 
-	_stun = maxf(_stun, stun)
+	_stun = stun
+	_stun_guard = stun + STUN_GUARD_SECONDS
 	_windup = 0.0
 	_is_closing = false
 	_body.stagger()
