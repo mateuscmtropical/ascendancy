@@ -125,6 +125,13 @@ como pronto**. O que foi feito, só olhando as nossas folhas (`--review`, de lad
 - Blender neste ambiente: pacote `bpy==5.2.3` do PyPI (o tar oficial está bloqueado) + `libegl1` para o
   Workbench; um script `blender` de fachada repassa `-P script -- args`.
 
+As nossas folhas desta rodada (de lado em cima, de trás embaixo; só quadros nossos) estão em
+`docs/review/combate_animacoes/rodada5_<clipe>.jpg`: três cortes, mergulho, corte do bandido, susto, golpe no
+broquel, defesa e corrida armada. Olhando só elas: o susto (`Hit`) mexe pouco o corpo (a espada sobe atravessada
+no peito e o tronco quase não vai para trás) e a defesa parada quase não respira; esquivas e morte seguem KayKit.
+**Próxima rodada, com rede liberada**: refazer cada folha lado a lado com a referência (tabela acima) antes de
+mexer de novo; o vídeo no mundo (`world_reel`) também não foi gravado aqui.
+
 Testes desta rodada: `test_sword_moves` 14/14, `test_sword_and_shield` 12/12, `test_melee_clips` 1/1,
 `test_bandit` 5/5, `test_target_lock` 3/3; `test_creature_balance` 16/17 (falha `wolf guard`, já falhava
 antes dos clipes novos).
