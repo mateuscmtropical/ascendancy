@@ -189,8 +189,8 @@ func test_the_walk_starts_in_the_street_and_ends_in_the_seat() -> void:
 
 
 func test_the_way_up_to_the_terrace_climbs_the_ramp() -> void:
-	var bard: TavernGuest = _crowd.guests()[0]
-	var heights: Array = Array(bard.path).map(func(point: Vector3) -> float: return point.y)
+	var guest: TavernGuest = _crowd.guests()[9]
+	var heights: Array = Array(guest.path).map(func(point: Vector3) -> float: return point.y)
 
 	assert_almost_eq(float(heights.max()), TavernSeats.TERRACE_Y, 0.001)
 	assert_eq(heights.min(), 0.0)

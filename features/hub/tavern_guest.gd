@@ -38,6 +38,7 @@ var along: float = -1.0
 var _lengths: PackedFloat32Array = PackedFloat32Array()
 var _model: CharacterModel
 var _was_walking: bool = false
+var _is_seated: bool = false
 var _poses: Dictionary[TavernSchedule.Phase, Callable] = {
 	TavernSchedule.Phase.ARRIVING: _pose_walking.bind(false),
 	TavernSchedule.Phase.LEAVING: _pose_walking.bind(true),
@@ -133,7 +134,7 @@ func update(
 
 		return
 
-	if is_equal_approx(walked, along) and walked >= 1.0:
+	if _is_seated and current == TavernSchedule.Phase.INSIDE:
 		return
 
 	along = walked
@@ -146,6 +147,7 @@ func _leave_scene() -> void:
 	visible = false
 	along = -1.0
 	_was_walking = false
+	_is_seated = false
 
 	if _model != null:
 		_model.queue_free()
@@ -189,6 +191,7 @@ func _pose_walking(walked: float, is_leaving: bool) -> void:
 		_model.set_talking(false)
 
 	_was_walking = true
+	_is_seated = false
 
 
 func _pose_seated(_walked: float) -> void:
@@ -204,3 +207,4 @@ func _pose_seated(_walked: float) -> void:
 		_model.play_animation(seat_animation)
 
 	_was_walking = false
+	_is_seated = true
