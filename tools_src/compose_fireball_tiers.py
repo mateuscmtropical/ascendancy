@@ -131,9 +131,20 @@ def tightened(sound: np.ndarray, key: str) -> np.ndarray:
     return fade_edges(sound[: int(seconds * RATE)], 0.0, release)
 
 
+# The clang sits in the big throw's own attack across several bands (third ear review): EQ only took it to 7. The full
+# throw now opens with the clean attack of the medium throw (scored 8) and brings the big roar in after the clang.
+CLANG_SECONDS = 0.12
+ROAR_FADE_IN = 0.03
+ROAR_GAIN = 0.85
+
+
 def full_throw(variant: int) -> np.ndarray:
-    """The big throw with the extra sub under it, its screech filtered off and cut short."""
-    tamed = bell(filtered(throw(variant), 20.0, FULL_THROW_TOP_HZ), *FULL_THROW_SCREECH)
+    """The medium throw's attack with the big throw's roar after its clang, the extra sub under both, cut short."""
+    roar = fade_edges(throw(variant)[int(CLANG_SECONDS * RATE):], ROAR_FADE_IN, 0.0)
+    head = medium_throw(variant)
+    length = max(len(roar), len(head))
+    mix = placed(head / np.abs(head).max(), length, 0) + ROAR_GAIN * placed(roar / np.abs(roar).max(), length, 0)
+    tamed = bell(filtered(mix, 20.0, FULL_THROW_TOP_HZ), *FULL_THROW_SCREECH)
     big = tightened(tamed, "full_throw")
 
     return normalized(big + extra_sub(len(big), FULL_THROW_SUB, float(np.abs(big).max())), THROW_PEAK_BY_TIER["full"])
