@@ -182,6 +182,7 @@ func _open_wilds() -> void:
 	_world.start_at(_player.global_position)
 	_world.open_audio(_world_audio)
 	_open_creatures(clearing)
+	_open_tavern()
 	_select_camera.far = OpenWorld.CAMERA_FAR
 
 
@@ -195,6 +196,17 @@ func _open_creatures(clearing: WildsClearing) -> void:
 	_creatures.place_sites(world_seed)
 	add_child(_creatures)
 	CreatureVanish.warm(_creatures)
+
+
+## Os fregueses da noite entram como filhos da taverna (o espaço local é o do plano dela).
+func _open_tavern() -> void:
+	var crowd: TavernCrowd = TavernCrowd.new()
+
+	crowd.name = "Crowd"
+	crowd.day_night = _day_night
+	crowd.listener = _player
+	crowd.soundscape = _world_audio.get_node("Soundscape")
+	$Shops/Shop04Tavern.add_child(crowd)
 
 
 func _open_chimneys() -> void:

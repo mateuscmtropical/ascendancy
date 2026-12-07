@@ -58,6 +58,11 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `pig_grunt_erdie.wav` | Pig grunt - Erdie | erdie (Freesound) | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg |
 | `alligator_bellow_1.wav` | 27alligator2bellow | Wikimedia Commons uploader | Public domain | https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg |
 | `rpg_*.wav` (chains, creature roars and snarl, fire spells, stone tap, metal) | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+| `creature80_*.wav` (grunts, barking, howl, hurt, burble, spit, scream, troll, nose; 18 of the 80 files, converted to mono 44.1 kHz wav) | 80 CC0 creature SFX | rubberduck | CC0 1.0 (checked on the page on 2026-12-07) | https://opengameart.org/content/80-cc0-creature-sfx |
+| `crowd_speaking_starninjas.ogg` (the tavern murmur) | Crowd Shouting/Speaking Ambience | StarNinjas | CC0 1.0 (checked on the page on 2026-12-07) | https://opengameart.org/content/crowd-shoutingspeaking-ambience |
+| `group_giggling_nocturnal_vanguard.ogg` (the tavern laughter) | Group giggling | Nocturnal_Vanguard | CC0 1.0 (checked on the page on 2026-12-07) | https://opengameart.org/content/group-giggling |
+
+`tools_src/compose_creature_voices.py` layers these recordings (and the pig grunt above, and a CC0 metal clang under the bandit) into the fight voices in `art/audio/creatures/creature_<boar|slime|brute|wolf|goblin|bandit>_<windup|strike>_*.wav` (boar charge grunt, slime squelch, wolf snarl and bite, goblin and bandit shouts); only the thump of the body, the snap of teeth and the goblin archer's bowstring are synthesised. `tools_src/compose_interface_sounds.py` makes the inventory sounds (`ui_inventory_open`, `ui_inventory_close`, `ui_card_hover`, `ui_card_select`, `ui_equip`, `ui_unequip`, `ui_tab`) from the CC0 swishes and metal clang already listed (artisticdude, rubberduck) plus synthesised chimes and ticks. `tools_src/compose_fireball_tiers.py` makes the fireball's small, medium and full throw and burst (`fireball_throw_*`, `fireball_burst_*`) and the full-charge cue `fireball_full_charge.wav` from the recordings already listed above and synthesised layers. Reference clips of other games' charge sounds were listened to for the shape of the tiers only and are not in the repository nor used in any file.
 
 ## Agent skills (`.claude/skills/`)
 
@@ -78,6 +83,7 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 ## Música e ambiente do mundo (Soundscape)
 
 - `art/audio/music/temas/` (temas épicos: "Valiant Dawn", "Sword of the Sky Empire", "Wings of Destiny", "Hearth and Steel", de 2026-11-30), `batalha_epica.ogg` ("Clash of Kingdoms"), `vila_dia.ogg` ("Sun-Dappled Haven") e `noite.ogg` ("Starlight Slumber"): gerados pelo dono do projeto no Google Flow Music (https://www.flowmusic.app/) em 2026-11-29 e 2026-11-30, instrumentais, a partir de prompts originais (composição original pedida; nenhuma melodia de terceiros). Volume normalizado e convertido para Ogg. Uso no projeto sob os termos do Google Flow; jogo não comercial.
+- `art/audio/music/tavern_night.ogg` (banda folk da taverna à noite), `shop.ogg` (lojas e pousada) e `level_up.ogg` (fanfarra de subir de nível: os primeiros 8 s da faixa, com fade): gerados no Google Flow Music em 2026-12-07, instrumentais, de prompts originais (referências só de estilo: bandas de taverna de The Witcher 3 e Kingdom Come, lojas de JRPG, fanfarras de level up). Convertidos para Ogg. Mesmos termos acima.
 - `art/audio/ambience/meadow_birds.ogg`: "Ambient Bird Sounds" de isaiah658, CC0, https://opengameart.org/content/ambient-bird-sounds (volume normalizado).
 - `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
@@ -92,3 +98,5 @@ Body landmarks extracted from historical-fencing video with MediaPipe Pose Landm
 | source frames 598–650 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
 | source frames 955–999 | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
 | source frames 519–552 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+
+`tools_src/compose_tavern_crowd.py` turns the two tavern recordings above into `art/audio/ambience/tavern_murmur.ogg` (the speaking crowd band-limited and looped with a cross-fade) and `tavern_laugh.ogg`; they are placeholders for the per-archetype voice lines of the voice catalog.
