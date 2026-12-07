@@ -69,6 +69,30 @@ func test_the_sell_tab_lists_spares_and_materials_but_not_the_equipped_copy() ->
 	assert_eq(_inventory.count_of(&"wolf_pelt"), 1)
 
 
+func test_the_buy_tab_says_owned_and_not_equipped() -> void:
+	_inventory.add_item(&"bread", 2)
+	_screen.open_shop(ShopCatalog.Shop.INN)
+
+	assert_eq(_screen.card_tag_of(&"bread"), "Owned x2")
+	assert_eq(_screen.card_tag_of(&"roast_meat"), "", "o que não tem fica sem faixa")
+
+	_screen.act_on(&"bread")
+
+	assert_eq(_screen.card_tag_of(&"bread"), "Owned x3", "comprar atualiza a faixa")
+
+
+func test_an_equipped_item_reads_owned_in_the_buy_tab_and_equipped_in_the_sell_tab() -> void:
+	_inventory.add_item(&"espada_curta", 1)
+	_screen.open_shop(ShopCatalog.Shop.SMITH)
+
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+	assert_eq(_screen.card_tag_of(&"espada_curta"), "Owned x2")
+
+	_screen.show_mode(ShopScreen.Mode.SELL)
+
+	assert_eq(_screen.card_tag_of(&"espada_curta"), "Equipped")
+
+
 func test_the_inventory_key_does_not_open_over_the_shop_and_esc_closes_it() -> void:
 	_screen.open_shop(ShopCatalog.Shop.MAGIC)
 	_press(InventoryScreen.TOGGLE_ACTION)

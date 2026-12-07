@@ -104,7 +104,14 @@ func earn_xp(amount: float) -> void:
 		xp -= XP_PER_LEVEL * level
 		level += 1
 		vitals.scale_maximums(LEVEL_GROWTH)
+		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
+func _refill_to_maximum() -> void:
+	for pool in Vitals.Pool.values():
+		vitals.restore(pool, vitals.maximum(pool) - vitals.value(pool))
 
 
 static func coins_for_level(new_level: int) -> int:

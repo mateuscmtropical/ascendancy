@@ -5,6 +5,16 @@ extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
+
+## Faz o papel do Soundscape: só guarda se a música do mundo está presa.
+class FakeSoundscape:
+	extends Node
+	var held: bool = false
+
+	func hold_music(is_held: bool) -> void:
+		held = is_held
+
+
 var _combat: PlayerCombat
 var _vitals: Vitals
 var _notice: LevelUpNotice
@@ -84,6 +94,41 @@ func test_the_next_look_counts_only_what_came_after() -> void:
 	assert_eq(_notice.gained_lines()[4], "Coins  +60")
 
 
+func test_the_world_music_is_held_while_the_panel_is_open() -> void:
+	var world: FakeSoundscape = _add_world_music()
+
+	_level_up()
+
+	assert_false(world.held, "o selo sozinho não para a música")
+
+	_notice.set_open(true)
+
+	assert_true(world.held, "o quadro abre e a música do mundo para")
+
+	_notice.set_open(false)
+
+	assert_false(world.held, "fechou e a música volta")
+
+
+func test_the_world_music_comes_back_when_the_fanfare_ends() -> void:
+	var world: FakeSoundscape = _add_world_music()
+
+	_level_up()
+	_notice.set_open(true)
+	_notice._fanfare.finished.emit()
+
+	assert_true(_notice.is_open())
+	assert_false(world.held, "a fanfarra acabou; o quadro aberto não deixa o mundo mudo")
+
+
+func test_the_badge_sits_top_left_and_scales_with_the_screen_height() -> void:
+	var full: Rect2 = LevelUpNotice.badge_rect_for(Vector2(1920.0, 1080.0))
+	var half: Rect2 = LevelUpNotice.badge_rect_for(Vector2(960.0, 540.0))
+
+	assert_eq(full, LevelUpNotice.BADGE_RECT)
+	assert_eq(half.size, full.size * 0.5)
+
+
 func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 	var player: PlayerController = PLAYER_SCENE.instantiate()
 	var inventory: Inventory
@@ -100,6 +145,15 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 	assert_eq(inventory.coins, inventory.starting_coins + 40)
 	assert_true(notice.is_badge_shown())
 	assert_eq(notice.gained_lines()[1], "Max Health  200  →  220")
+
+
+func _add_world_music() -> FakeSoundscape:
+	var world: FakeSoundscape = FakeSoundscape.new()
+
+	world.add_to_group(Soundscape.GROUP)
+	add_child_autofree(world)
+
+	return world
 
 
 func _level_up() -> void:

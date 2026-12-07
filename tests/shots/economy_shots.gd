@@ -2,8 +2,8 @@ extends "res://tests/shots/inventory_shots.gd"
 ## A economia no palco leve do inventário: a loja, o selo e o quadro da subida de nível, o aviso
 ## do que os bichos deixam e a aba de consumíveis.
 ## Argumentos (depois de --): --shot-out=<png>
-## [--view=shop|shop_sell|badge|level_up|loot|consumables] [--shop=0..4] (ShopCatalog.Shop)
-## [--shot-delay=s]
+## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables] [--shop=0..4]
+## (ShopCatalog.Shop) [--shot-delay=s]
 
 const CONSUMABLES: Array[StringName] = [
 	&"bread", &"roast_meat", &"health_potion", &"mana_potion", &"mana_crystal"
@@ -15,6 +15,7 @@ var _views: Dictionary[String, Callable] = {
 	"badge": _level_up.bind(false),
 	"level_up": _level_up.bind(true),
 	"loot": _pick_up_loot,
+	"badge_loot": _badge_and_loot,
 	"consumables": _show_consumables,
 }
 
@@ -53,6 +54,12 @@ func _pick_up_loot() -> void:
 	inventory.pick_up(&"boar_tusk", 1)
 	inventory.pick_up(&"wolf_pelt", 1)
 	inventory.pick_up(&"goblin_charm", 1)
+
+
+## O selo de nível e o aviso de coleta ao mesmo tempo (não podem se cobrir).
+func _badge_and_loot() -> void:
+	_level_up(false)
+	_pick_up_loot()
 
 
 func _show_consumables() -> void:

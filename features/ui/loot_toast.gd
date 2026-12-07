@@ -37,6 +37,15 @@ func _ready() -> void:
 	_fit()
 
 
+## O retângulo da pilha cheia (MAX_ROWS faixas) numa tela do tamanho dado; fica à direita do
+## centro, longe do selo de nível do canto de cima à esquerda (LevelUpNotice.badge_rect_for).
+static func stack_rect_for(screen: Vector2) -> Rect2:
+	var scale: float = screen.y / REFERENCE_HEIGHT
+	var height: float = ROW_SIZE.y * MAX_ROWS + ROW_GAP * (MAX_ROWS - 1)
+
+	return Rect2(screen * 0.5 + STACK_OFFSET * scale, Vector2(ROW_SIZE.x, height) * scale)
+
+
 ## Mostra uma coleta: a faixa nova entra e a mais velha sai se passou de MAX_ROWS.
 func show_pickup(item: StringName, count: int) -> void:
 	var row: PanelContainer = _build_row(item, count)
@@ -108,4 +117,4 @@ func _fit() -> void:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 
 	_stack.scale = Vector2(scale, scale)
-	_stack.position = screen * 0.5 + STACK_OFFSET * scale
+	_stack.position = stack_rect_for(screen).position

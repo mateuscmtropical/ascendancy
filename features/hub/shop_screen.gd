@@ -239,6 +239,11 @@ func sell(item: StringName) -> bool:
 
 
 ## O texto do saldo no topo.
+## O texto da faixa do canto do cartão do item ("Owned x2", "Equipped" ou vazio).
+func card_tag_of(item: StringName) -> String:
+	return _cards[item].tag_text
+
+
 func coins_text() -> String:
 	return _coins.text
 
@@ -296,8 +301,9 @@ func _add_card(item: StringName) -> void:
 			item,
 			_inventory.count_of(item),
 			_icons.icon_for(item),
-			_inventory.is_equipped(item),
+			_inventory.is_equipped(item) and mode == Mode.SELL,
 			footer,
+			_inventory.count_of(item) if mode == Mode.BUY else 0,
 		)
 	)
 
