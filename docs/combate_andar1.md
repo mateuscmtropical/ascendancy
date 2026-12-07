@@ -119,6 +119,16 @@ O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
 um instante se recuperando antes de voltar a atacar ou fugir (`CreatureStats.STUN_BY_SPECIES`): javali 0,55 s,
-slime 0,5, lobo 0,45 (larga a vez do bote do bando), goblin comum 0,5, goblin 2 0,35, bandido 0,3. O slime forte
-não se atordoa: bicho grande aguenta o golpe.
+slime 0,5, lobo 0,3 (larga a vez do bote do bando), goblin comum 0,5, goblin 2 0,35, bandido 0,3. O slime forte
+não se atordoa: bicho grande aguenta o golpe. Depois de um atordoamento o bicho fica 1,2 s sem cambalear de novo
+(`Creature.STUN_GUARD_SECONDS`; sem isso um bando de 5 slimes não custava nada); o golpe que deixa o javali com
+pouca vida cambaleia sempre 1,1 s (`BREAK_STUN_SECONDS`) antes da fuga.
+
+Com o atordoamento os golpes dos bichos foram refeitos (varredura no Colab, 17 lutas por combinação): javali 62,
+slime 32, slime forte 46, lobo 46, goblin comum 18, goblin 2 36, bandido 34. Nenhuma combinação cumpre "2 lobos
+só com espada custam mais de 75%" com o lobo cambaleando (o melhor é 33%): a meta espera o dono jogar.
+
+Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bicho caçando o jogador ou com um
+golpe recebido nos últimos 5 s (`PlayerCombat.FIGHT_HOLD_SECONDS`). Dentro dos muros da vila ninguém luta: a
+espada volta à bainha, golpes e magias não saem, nenhum golpe fere e os bichos desistem (`PlayerCombat.town`).
 

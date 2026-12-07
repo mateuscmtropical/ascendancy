@@ -146,7 +146,13 @@ func test_a_locked_cleave_gives_up_when_the_target_is_behind() -> void:
 func test_a_locked_blow_strafing_sideways_still_turns_to_the_target() -> void:
 	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
 	var model: Node3D = _player.get_node("CharacterModel")
+	var ground: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
 
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	add_child_autofree(ground)
+	await wait_physics_frames(20)
 	_lock.toggle()
 	Input.action_press(&"move_right")
 	fighter.request_attack(UnarmedFighter.Attack.SLASH)
