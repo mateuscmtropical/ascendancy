@@ -38,12 +38,14 @@ func test_arriving_guest_near_end_of_walk_still_snaps_to_seat_facing() -> void:
 
 	var span: float = guest.walk_span(DAY_SECONDS)
 	var almost_there: float = TavernSchedule.SUNSET + guest.seated_at - span * 0.000005
-	var arrived: float = TavernSchedule.SUNSET + guest.seated_at
+	## Um passo depois da chegada: no instante exato o arredondamento ainda dá walked < 1.
+	var arrived: float = TavernSchedule.SUNSET + guest.seated_at + span * 0.01
 
 	guest.update(almost_there, DAY_SECONDS, true, 1.0)
 	assert_eq(guest.phase(almost_there, DAY_SECONDS), TavernSchedule.Phase.ARRIVING)
 
 	guest.update(arrived, DAY_SECONDS, true, 1.0)
+	assert_eq(guest.phase(arrived, DAY_SECONDS), TavernSchedule.Phase.INSIDE)
 	assert_almost_eq(absf(angle_difference(guest.rotation.y, guest.seat_facing)), 0.0, 0.001)
 
 
