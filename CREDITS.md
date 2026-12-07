@@ -77,6 +77,8 @@ The shop attendants' lines (`art/audio/voices/*.ogg`, made by `tools_src/generat
 
 The tavern night crowd's lines (`art/audio/voices/tavern_<villager|adventurer|bard>_<n>.ogg`, 20 clips of 1-3 s made by `tools_src/generate_tavern_voices.py`) use the same Fish Audio model and the same CC BY 4.0 VCTK-derived private voices, never the shopkeepers' ones: roles `village_man` (p286) and `village_woman` (p253) for the villagers, `young_adventurer` (p232) and `tavern_barmaid` (p283) for the adventurers, and `tavern_barmaid` again for the bard. The line texts are original; the design notes (written without copying any line or clip from other games) are in `docs/review/taverna_vozes_referencias.md`.
 
+The quest givers' lines (`art/audio/voices/quest_<farmer|herbalist|hunter|guard>_<offer|waiting|done>.ogg`, 12 clips made by `tools_src/generate_quest_voices.py`) use the same Fish Audio model and CC BY 4.0 VCTK-derived private voices: `village_man` (farmer), `village_woman` (herbalist), `young_adventurer` (hunter) and `town_guard` (guard). The line texts are original.
+
 ## Agent skills (`.claude/skills/`)
 
 | Item | Author | License | Source |
