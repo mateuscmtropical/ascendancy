@@ -7,7 +7,7 @@ extends Node3D
 ## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
 ## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
 ## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
-## mão por dentro do escudo).
+## mão por dentro do escudo). [--walk=1] (andando para a frente durante a ação).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -55,6 +55,10 @@ func _run() -> void:
 	_hide_interface()
 	hands.set_armed(_arguments.get("--action", "combo") != "sheathed")
 	await get_tree().create_timer(DRAWN_SECONDS).timeout
+
+	if _arguments.get("--walk", "0") == "1":
+		_player.is_input_enabled = true
+		Input.action_press(&"move_forward")
 
 	started = Time.get_ticks_usec()
 	_act(hands)
