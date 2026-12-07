@@ -154,7 +154,7 @@ var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.SLIME: _hunt_close,
 	Species.WOLF: _hunt_in_pack,
 	Species.GOBLIN: _hunt_close,
-	Species.BANDIT: _hunt_close,
+	Species.BANDIT: _hunt_in_pack,
 }
 var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.WANDER: _wander,
@@ -346,8 +346,9 @@ func _hunt_close(delta: float) -> void:
 		_body.wind_up(_windup)
 
 
-## Lobo: rodeia o jogador; um do bando por vez fecha, morde e assenta, só então o próximo sai da
-## roda (antes a vez acabava no aviso e um bando de 3-4 mordia quase junto, sem abertura).
+## Lobo e bandido: rodeiam o jogador; um do bando por vez fecha, golpeia e assenta, só então o
+## próximo sai da roda (antes a vez acabava no aviso e um bando de 3-4 batia quase junto, sem
+## abertura; três bandidos juntos derrubavam até quem esperava a abertura).
 func _hunt_in_pack(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 	var around: Vector3

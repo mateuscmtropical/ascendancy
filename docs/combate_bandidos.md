@@ -22,9 +22,23 @@ jeito.
 | Ataque | Corte de espada, 26 de energia, alcance de 2 m. Aviso de 0,45 s (o clipe do corte), 2 s entre cortes. |
 | Defesa | Broquel: golpe que chega de frente (até 60° do rumo dele) fora do ataque e da abertura passa só 25%. Ele toca o clipe de bloqueio e não leva empurrão. |
 | Abertura | Depois de cortar, fica 0,8 s parado. Nesse tempo, e de lado ou pelas costas, o golpe entra inteiro. |
+| Vez | Um por vez: como os lobos, os outros rodeiam a 6 m de broquel erguido enquanto um fecha, corta e assenta. Sem isso, os três cortavam juntos e derrubavam até quem esperava a abertura (98% da vida). |
 | Vida e XP | 150 de vida e 35 de XP. |
 | Vê de | 16 m. O bando todo vem junto. |
 | Saque | Espada curta (inventário, quando juntar com `ui/inventario`). |
+
+## Placar
+Lutas roteirizadas no ramo base (cortes do KayKit), passo fixo de 60 Hz:
+
+| Luta | Tática | Resultado | Vida perdida |
+|---|---|---|---|
+| 1 bandido | só espada | venceu | 50% |
+| 1 bandido | com cuidado | venceu | 13% |
+| Acampamento (3) | só espada | caiu | 89% |
+| Acampamento (3) | com cuidado | venceu | 45% |
+| Acampamento (3) | bola de fogo | venceu | 0% |
+| Dois acampamentos | com cuidado | caiu | 96% |
+| Dois acampamentos | bola de fogo | venceu | 17% |
 
 ## Aceite
 Metas no `test_creature_balance.gd`, no mesmo formato dos outros bichos:
