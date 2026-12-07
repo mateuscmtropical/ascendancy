@@ -191,6 +191,7 @@ func _open_creatures(clearing: WildsClearing) -> void:
 	_creatures.is_water = _streamer.is_water_at
 	_creatures.clearing = clearing
 	_creatures.prey = _player
+	_creatures.day_night = _day_night
 	_creatures.place_sites(world_seed)
 	add_child(_creatures)
 
