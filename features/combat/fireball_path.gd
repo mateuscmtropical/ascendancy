@@ -40,10 +40,7 @@ static func first_hit(
 	if found.is_empty():
 		return {}
 
-	found.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			return from.distance_squared_to(a.position) < from.distance_squared_to(b.position)
-	)
+	found.sort_custom(_nearer_to.bind(from))
 
 	return found[0]
 
@@ -97,12 +94,8 @@ static func _creature_hits(
 ) -> Array[Dictionary]:
 	var hits: Array[Dictionary] = []
 
-	hits.assign(
-		_creatures(tree, exclude).map(
-			func(creature: Creature) -> Dictionary:
-				return CreatureShape.swept_hit(creature, from, to, radius)
-		)
-	)
+	for creature: Creature in _creatures(tree, exclude):
+		hits.append(CreatureShape.swept_hit(creature, from, to, radius))
 
 	return hits
 
@@ -111,15 +104,19 @@ static func _creatures(tree: SceneTree, exclude: Node3D) -> Array[Creature]:
 	var alive: Array[Creature] = []
 
 	alive.assign(
-		tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP).filter(
-			func(node: Node) -> bool:
-				return (
-					node is Creature and node != exclude and not (node as Creature).vitals.is_dead()
-				)
-		)
+		tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP).filter(_is_living.bind(exclude))
 	)
 
 	return alive
+
+
+## Ordem do sort_custom: o toque mais perto de from primeiro.
+static func _nearer_to(a: Dictionary, b: Dictionary, from: Vector3) -> bool:
+	return from.distance_squared_to(a.position) < from.distance_squared_to(b.position)
+
+
+static func _is_living(node: Node, exclude: Node3D) -> bool:
+	return node is Creature and node != exclude and not (node as Creature).vitals.is_dead()
 
 
 static func _excluded(exclude: Node3D) -> Array[RID]:
