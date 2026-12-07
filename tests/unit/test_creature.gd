@@ -43,6 +43,9 @@ func test_the_boar_ignores_the_player_until_struck_then_flees_when_weak() -> voi
 
 	boar.take_world_impact(_blow_at(boar, 70.0), _prey)
 	assert_eq(boar.mood(), Creature.Mood.FLEE, "com 20 de 120")
+	assert_true(boar.is_stunned(), "o golpe que o quebra atordoa, mesmo logo depois do outro")
+	_step(boar, Creature.BREAK_STUN_SECONDS * 0.8)
+	assert_true(boar.is_stunned(), "cambaleia antes de sair correndo")
 
 
 func test_the_slime_comes_when_it_sees_the_player() -> void:

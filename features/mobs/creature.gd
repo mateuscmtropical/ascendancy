@@ -14,6 +14,9 @@ enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 ## O javali foge com esta parte da vida, por este tempo.
 const FLEE_SHARE: float = 0.2
 const FLEE_SECONDS: float = 6.0
+## O golpe que quebra o javali (vida em FLEE_SHARE) o atordoa por isto antes da fuga, mesmo logo
+## depois de outro atordoamento: ele leva, cambaleia e só então sai correndo (pedido do dono).
+const BREAK_STUN_SECONDS: float = 1.1
 ## Ferido, foge mancando: mais devagar que o trote do jogador, que o alcança. Acabada a fuga, volta
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
@@ -184,9 +187,15 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	vitals.take_damage(damage)
 	_alert_group()
-	_stagger(is_blocked)
+	var is_breaking: bool = (
+		species == Species.BOAR
+		and _mood != Mood.FLEE
+		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
+	)
 
-	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
+	_stagger(is_blocked, BREAK_STUN_SECONDS if is_breaking else 0.0)
+
+	if is_breaking:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_windup = 0.0
@@ -197,10 +206,12 @@ func is_stunned() -> bool:
 	return _stun > 0.0
 
 
-func _stagger(is_blocked: bool) -> void:
-	var stun: float = CreatureStats.STUN_BY_SPECIES[species]
+## forced: atordoa por isto mesmo dentro da imunidade (o golpe que quebra o javali).
+func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
+	var stun: float = maxf(CreatureStats.STUN_BY_SPECIES[species], forced)
+	var is_guarded: bool = forced <= 0.0 and (_stun > 0.0 or _stun_guard > 0.0)
 
-	if is_blocked or stun <= 0.0 or _stun > 0.0 or _stun_guard > 0.0 or vitals.is_dead():
+	if is_blocked or stun <= 0.0 or is_guarded or vitals.is_dead():
 		return
 
 	_stun = stun
