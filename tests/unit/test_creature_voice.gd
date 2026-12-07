@@ -1,0 +1,96 @@
+extends GutTest
+## A voz de luta dos bichos: cada espécie tem som de aviso e de golpe (e o goblin arqueiro, o da
+## corda); tocam no momento certo do ataque e no barramento de efeitos.
+
+const FLAT_GROUND: float = 0.0
+const STEPS_PER_SECOND: int = 60
+const CLOSE: Vector3 = Vector3(1.0, 0.0, 0.0)
+
+var _prey: Node3D
+var _heard: Array[CreatureVoice.Phase] = []
+
+
+func before_each() -> void:
+	_prey = Node3D.new()
+	_heard.clear()
+	add_child_autofree(_prey)
+
+
+func test_every_species_has_a_windup_and_a_strike_set_of_three() -> void:
+	for species in Creature.Species.values():
+		_assert_phase_set(species, CreatureVoice.Phase.WINDUP)
+		_assert_phase_set(species, CreatureVoice.Phase.STRIKE)
+
+
+func test_the_species_do_not_all_sound_the_same() -> void:
+	var windup: CreatureVoice.Phase = CreatureVoice.Phase.WINDUP
+
+	assert_ne(
+		CreatureVoice.stream_for(Creature.Species.BOAR, windup),
+		CreatureVoice.stream_for(Creature.Species.WOLF, windup)
+	)
+	assert_ne(
+		CreatureVoice.stream_for(Creature.Species.SLIME, windup),
+		CreatureVoice.stream_for(Creature.Species.SLIME_BRUTE, windup),
+		"o slime forte tem voz mais grave"
+	)
+
+
+func test_a_close_creature_warns_and_then_strikes() -> void:
+	for species in Creature.Species.values():
+		var creature: Creature = _spawn(species, CLOSE, false)
+
+		_heard.clear()
+		creature.alert()
+		_step(creature, 2.0)
+
+		assert_true(_heard.has(CreatureVoice.Phase.WINDUP), "aviso de %s" % species)
+		assert_true(_heard.has(CreatureVoice.Phase.STRIKE), "golpe de %s" % species)
+		assert_lt(
+			_heard.find(CreatureVoice.Phase.WINDUP),
+			_heard.find(CreatureVoice.Phase.STRIKE),
+			"o aviso vem antes do golpe de %s" % species
+		)
+
+
+func test_the_archer_plays_the_bowstring() -> void:
+	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
+
+	_step(archer, 0.2)
+
+	assert_true(_heard.has(CreatureVoice.Phase.BOWSTRING))
+
+
+func test_the_voices_play_on_the_effects_bus() -> void:
+	var creature: Creature = _spawn(Creature.Species.WOLF, CLOSE, false)
+	var voice: CreatureVoice = creature.get("_voice")
+
+	for player in voice.get_children():
+		assert_eq((player as AudioStreamPlayer3D).bus, CreatureVoice.BUS)
+
+
+func _assert_phase_set(species: Creature.Species, phase: CreatureVoice.Phase) -> void:
+	var sounds: AudioStreamRandomizer = CreatureVoice.stream_for(species, phase)
+
+	assert_not_null(sounds, "%s fase %d" % [species, phase])
+	assert_eq(sounds.streams_count, 3)
+
+
+func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool) -> Creature:
+	var creature: Creature = Creature.new()
+
+	creature.species = species
+	creature.is_archer = is_archer
+	creature.prey = _prey
+	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
+	creature.position = spot
+	creature.group = [creature]
+	add_child_autofree(creature)
+	(creature.get("_voice") as CreatureVoice).sounded.connect(_heard.append)
+
+	return creature
+
+
+func _step(creature: Creature, seconds: float) -> void:
+	for tick in ceili(seconds * STEPS_PER_SECOND):
+		creature._physics_process(1.0 / STEPS_PER_SECOND)

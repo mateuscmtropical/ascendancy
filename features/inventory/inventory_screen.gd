@@ -29,8 +29,6 @@ const SORT_TEXT_BY_ORDER: Dictionary[bool, String] = {
 	true: "Qualidade: maior primeiro",
 	false: "Qualidade: menor primeiro",
 }
-const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
-const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
 
 @export var inventory: Inventory
@@ -51,7 +49,7 @@ var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
-var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+var _sounds: InventorySounds = InventorySounds.new()
 
 
 func _ready() -> void:
@@ -59,7 +57,7 @@ func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_icons)
-	add_child(_sound)
+	add_child(_sounds)
 	add_child(_root)
 	_build_backdrop()
 	_build_rail()
@@ -72,7 +70,7 @@ func _ready() -> void:
 	_build_empty_text()
 	_build_sort()
 	_root.add_child(_detail)
-	_detail.equip_requested.connect(inventory.toggle_equip)
+	_detail.equip_requested.connect(toggle_equip)
 	inventory.changed.connect(_on_inventory_changed)
 	inventory.equipment_changed.connect(_on_inventory_changed)
 	get_viewport().size_changed.connect(_fit)
@@ -110,8 +108,7 @@ func set_open(should_open: bool) -> void:
 
 	visible = should_open
 	get_tree().paused = should_open
-	_sound.stream = OPEN_SOUND if should_open else CLOSE_SOUND
-	_sound.play()
+	_sounds.play(InventorySounds.Kind.OPEN if should_open else InventorySounds.Kind.CLOSE)
 
 	if not should_open:
 		Input.mouse_mode = _mouse_mode_before
@@ -150,6 +147,24 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 
 	choose(kept_item)
 	_focus_chosen_card()
+
+
+## Troca de aba pelo jogador (botão do trilho ou tecla): com o som da aba.
+func switch_tab(next_tab: ItemCatalog.Tab) -> void:
+	_sounds.play(InventorySounds.Kind.TAB)
+	show_tab(next_tab)
+
+
+## Equipa o item, ou o tira se já está equipado, com o som de cada um. Item que não se equipa
+## (material) fica mudo.
+func toggle_equip(item: StringName) -> void:
+	var was_equipped: bool = inventory.is_equipped(item)
+
+	if not was_equipped and not inventory.can_equip(item):
+		return
+
+	inventory.toggle_equip(item)
+	_sounds.play(InventorySounds.Kind.UNEQUIP if was_equipped else InventorySounds.Kind.EQUIP)
 
 
 ## Inverte a ordem da qualidade (maior ou menor primeiro), mantendo o item escolhido.
@@ -202,9 +217,10 @@ func _fill_grid(items: Array[StringName]) -> void:
 			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
 		)
 
-		card.pressed.connect(choose.bind(item))
-		card.equip_requested.connect(inventory.toggle_equip)
-		card.focus_entered.connect(choose.bind(item))
+		card.pressed.connect(_on_card_chosen.bind(item))
+		card.equip_requested.connect(toggle_equip)
+		card.focus_entered.connect(_on_card_chosen.bind(item))
+		card.hovered.connect(_sounds.play.bind(InventorySounds.Kind.HOVER))
 		_grid.add_child(card)
 		_cards[item] = card
 
@@ -250,7 +266,7 @@ func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	button.add_theme_stylebox_override(&"hover_pressed", pill)
 	button.position = Vector2(RAIL_RECT.position.x + 12.0, top)
 	button.size = Vector2(TAB_SIZE, TAB_SIZE)
-	button.pressed.connect(show_tab.bind(rail_tab))
+	button.pressed.connect(switch_tab.bind(rail_tab))
 	symbol.tab = rail_tab
 	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -328,11 +344,20 @@ func _on_inventory_changed() -> void:
 		show_tab(tab)
 
 
+## Um cartão escolhido por clique ou pelo teclado; escolher o que já estava (o foco que a abertura
+## dá ao primeiro cartão) não toca nada.
+func _on_card_chosen(item: StringName) -> void:
+	if item != chosen_item:
+		_sounds.play(InventorySounds.Kind.SELECT)
+
+	choose(item)
+
+
 func _step_tab(step: int) -> void:
 	var tabs: Array = _tab_buttons.keys()
 	var index: int = posmod(tabs.find(tab) + step, tabs.size())
 
-	show_tab(tabs[index])
+	switch_tab(tabs[index])
 
 
 func _focus_chosen_card() -> void:
