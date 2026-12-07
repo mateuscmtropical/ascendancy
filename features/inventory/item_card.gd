@@ -6,6 +6,8 @@ extends Button
 ## leva a faixa "Equipado" no alto; duplo clique ou Enter/A pedem equipar ou desequipar.
 
 signal equip_requested(item: StringName)
+## O mouse entrou no cartão.
+signal hovered
 
 const CARD_SIZE: Vector2 = Vector2(150.0, 184.0)
 const FOOTER_HEIGHT: float = 34.0
@@ -128,6 +130,9 @@ func is_chosen() -> bool:
 
 func _set_hovered(is_hovered: bool) -> void:
 	_hover_outline.visible = is_hovered
+
+	if is_hovered:
+		hovered.emit()
 
 
 ## A faixa verde "Equipado" no canto de cima à esquerda do cartão.

@@ -123,13 +123,15 @@ func refill() -> void:
 	changed.emit()
 
 
-## Sobe os máximos (nível novo) mantendo a parte cheia de cada barra.
+## Sobe os máximos (nível novo) mantendo a parte cheia de cada barra. O máximo novo é sempre um
+## número inteiro (200 × 1,1 dava 220,00000000000003 e o HUD, que arredonda a vida para cima,
+## mostrava 221/220) e a vida nunca passa dele.
 func scale_maximums(factor: float) -> void:
 	for pool in max_by_pool:
 		var kept_share: float = share(pool)
 
-		max_by_pool[pool] *= factor
-		_value_by_pool[pool] = max_by_pool[pool] * kept_share
+		max_by_pool[pool] = roundf(max_by_pool[pool] * factor)
+		_value_by_pool[pool] = clampf(max_by_pool[pool] * kept_share, 0.0, max_by_pool[pool])
 
 	changed.emit()
 

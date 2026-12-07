@@ -6,6 +6,13 @@ extends Node3D
 ## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
 ## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
 ## RESPAWN_SECONDS depois. Nunca mais que MAX_ALIVE vivos.
+##
+## À noite há mais bicho (como o Valheim, que também engrossa os bandos ao anoitecer, e o Minecraft
+## e o Terraria, onde a noite eleva o teto de monstros): os bandos nascem maiores, o teto de vivos
+## sobe e acordam lugares extras que só existem de noite (NIGHT_SITES_BY_SPECIES). Tudo anda com
+## night_amount(), que sobe e desce com o sol, então o anoitecer engrossa aos poucos. Nada nasce
+## à vista: o bônus de noite só vale para bando que acorda a NIGHT_MIN_DISTANCE ou mais do jogador
+## e os bandos extras amanhecem recolhidos longe dele (nunca somem na frente dele).
 
 
 ## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
@@ -13,6 +20,8 @@ class Site:
 	var species: Creature.Species
 	var spot: Vector3
 	var has_leader: bool = false
+	## Lugar extra que só acorda de noite.
+	var is_night_only: bool = false
 	var members: Array[Creature] = []
 	var back_at_seconds: float = 0.0
 
@@ -52,6 +61,22 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
 	Creature.Species.SLIME: Creature.Species.SLIME_BRUTE,
 }
+## Lugares a mais só da noite: a roda ao redor da vila é a mesma da espécie. Sem bandido: o
+## acampamento dele é fixo (três bandidos) e a noite não o muda.
+const NIGHT_SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
+	Creature.Species.SLIME: 3,
+	Creature.Species.WOLF: 3,
+	Creature.Species.GOBLIN_RAGGED: 3,
+}
+## Os lugares extras só acordam com a noite pelo menos assim fechada (0 dia, 1 noite).
+const NIGHT_SITE_THRESHOLD: float = 0.5
+## De noite o bando cresce até esta parte do tamanho máximo a mais (arredondada) e o teto de
+## vivos sobe até este valor.
+const NIGHT_GROUP_BONUS: float = 0.5
+const NIGHT_MAX_ALIVE: int = 36
+## Bando que acorda mais perto que isto do jogador nasce do tamanho do dia, e o extra da noite
+## só recolhe longe dele.
+const NIGHT_MIN_DISTANCE: float = 70.0
 const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
 const WAKE_DISTANCE: float = 130.0
@@ -68,6 +93,8 @@ var ground: Callable
 var is_water: Callable
 var clearing: WildsClearing
 var prey: Node3D
+## O relógio do céu: sem ele é sempre dia e não há lugares só da noite (ponha antes de place_sites).
+var day_night: DayNightCycle
 
 var _sites: Array[Site] = []
 var _alive: int = 0
@@ -106,7 +133,34 @@ func place_sites(world_seed: int) -> void:
 		_place_species(species, count, phase, random)
 		species_order += 1
 
+	if day_night != null:
+		_place_night_sites(random)
+
 	_assign_leaders()
+
+
+## Quanto é noite agora (0 dia claro, 1 noite fechada), do mesmo céu que o jogador vê.
+func night_amount() -> float:
+	if day_night == null:
+		return 0.0
+
+	return 1.0 - DayNightCycle.day_amount_for(SkyClock.sun_direction(day_night.time_of_day()).y)
+
+
+## Quantos vivos cabem agora: o teto sobe com a noite.
+func max_alive() -> int:
+	return roundi(lerpf(MAX_ALIVE, NIGHT_MAX_ALIVE, night_amount()))
+
+
+## O tamanho de um bando de species que acorda a distance do jogador, agora.
+func group_size(species: Creature.Species, distance: float) -> int:
+	var size_range: Vector2i = GROUP_BY_SPECIES[species]
+	var size: int = randi_range(size_range.x, size_range.y)
+
+	if distance < NIGHT_MIN_DISTANCE:
+		return size
+
+	return size + roundi(night_amount() * size_range.y * NIGHT_GROUP_BONUS)
 
 
 func sites() -> Array[Site]:
@@ -122,6 +176,21 @@ func _place_species(
 ) -> void:
 	for index in count:
 		_place_site(species, phase + TAU * index / count, random)
+
+
+## Os lugares extras da noite, girados meia volta entre os bandos do dia da espécie.
+func _place_night_sites(random: RandomNumberGenerator) -> void:
+	for species in NIGHT_SITES_BY_SPECIES:
+		var count: int = NIGHT_SITES_BY_SPECIES[species]
+		var first: int = _sites.size()
+
+		_place_species(species, count, TAU * 0.5 / count, random)
+		_mark_night_only(first)
+
+
+func _mark_night_only(first: int) -> void:
+	for index in range(first, _sites.size()):
+		_sites[index].is_night_only = true
 
 
 ## Tenta SPOT_TRIES pontos em volta do ângulo da vez; o primeiro dentro do anel e em terra fica.
@@ -177,22 +246,35 @@ func _update_site(site: Site) -> void:
 		Vector2(site.spot.x, site.spot.z)
 	)
 	var is_empty: bool = site.members.is_empty()
+	var is_asleep: bool = site.is_night_only and night_amount() < NIGHT_SITE_THRESHOLD
 
-	if not is_empty and distance > SLEEP_DISTANCE:
+	if not is_empty and (distance > SLEEP_DISTANCE or _is_dawn_retreat(site, distance)):
 		_send_away(site)
 
 		return
 
+	if is_asleep:
+		return
+
+	if site.is_night_only and distance < NIGHT_MIN_DISTANCE:
+		return
+
 	if is_empty and distance <= WAKE_DISTANCE and _seconds >= site.back_at_seconds:
-		_spawn_group(site)
+		_spawn_group(site, distance)
 
 
-func _spawn_group(site: Site) -> void:
-	var size_range: Vector2i = GROUP_BY_SPECIES[site.species]
-	var size: int = randi_range(size_range.x, size_range.y)
+## Amanheceu: o bando extra da noite recolhe, mas só longe do jogador (nunca some à vista dele).
+func _is_dawn_retreat(site: Site, distance: float) -> bool:
+	var is_day: bool = night_amount() < NIGHT_SITE_THRESHOLD
+
+	return site.is_night_only and is_day and distance >= NIGHT_MIN_DISTANCE
+
+
+func _spawn_group(site: Site, distance: float) -> void:
+	var size: int = group_size(site.species, distance)
 	var height: float = ground.call(site.spot.x, site.spot.z) if ground.is_valid() else 0.0
 
-	if is_nan(height) or _alive + size > MAX_ALIVE:
+	if is_nan(height) or _alive + size > max_alive():
 		return
 
 	for index in size:
