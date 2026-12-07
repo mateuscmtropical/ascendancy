@@ -4,7 +4,7 @@ The raw slime is a small jelly humanoid in T-pose with no display base. Every cl
 jelly alive: the trunk squashes and stretches at constant volume (`jelly`), the top arrives after the bottom,
 and every stop overshoots and wobbles out.
 
-Walk is a quick waddle keyed for the game's wander speed (`Creature.SPEED_BY_SPECIES`: 1.5 m/s), so the
+Walk is a quick waddle keyed for the game's wander speed (`CreatureStats.SPEED_BY_SPECIES`: 1.5 m/s), so the
 stubby feet do not slide. Run is the hop the game gives the hunting slime (`Creature.SLIME_HOPS_PER_SECOND`
 2.5, so one hop every 0.4 s; the game lifts the body, the clip squashes on the landing and stretches in the
 air). Attack: 0.45 s squash (the game's warning time), hop, body slam at 0.62 s, wobble out by 1.3 s. Death

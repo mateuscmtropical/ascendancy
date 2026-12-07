@@ -101,7 +101,7 @@ func test_a_creature_killed_by_the_player_gives_xp_and_its_loot() -> void:
 	remove_from_group(PlayerCombat.XP_GROUP)
 	player.free()
 
-	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
+	assert_eq(_xp_earned, [CreatureStats.XP_BY_SPECIES[Creature.Species.SLIME]])
 	assert_eq(inventory.count_of(&"slime_jelly"), 1, "a geleia vai para o inventário")
 
 
@@ -118,7 +118,7 @@ func test_a_slash_at_chest_height_lands_on_a_standing_goblin() -> void:
 
 	assert_lt(
 		goblin.vitals.value(Vitals.Pool.HEALTH),
-		Creature.HEALTH_BY_SPECIES[Creature.Species.GOBLIN] - 15.0,
+		CreatureStats.HEALTH_BY_SPECIES[Creature.Species.GOBLIN] - 15.0,
 		"o corpo em pé vai do pé à cabeça, não é uma bola no chão"
 	)
 
@@ -129,7 +129,7 @@ func test_a_cut_arriving_in_stretches_hurts_once_at_the_seam() -> void:
 	var whole: Impact = Impact.new(chest + Vector3.LEFT * 3.0, Vector3.RIGHT, 0.8, 300.0, 6.0)
 	var first: Impact = Impact.new(whole.origin, Vector3.RIGHT, 0.8, 300.0, 3.0)
 	var second: Impact = Impact.new(chest, Vector3.RIGHT, 0.8, 300.0, 3.0)
-	var full: float = Creature.HEALTH_BY_SPECIES[Creature.Species.GOBLIN]
+	var full: float = CreatureStats.HEALTH_BY_SPECIES[Creature.Species.GOBLIN]
 
 	first.whole = whole
 	second.whole = whole
@@ -146,7 +146,7 @@ func test_a_cut_arriving_in_stretches_hurts_once_at_the_seam() -> void:
 
 func test_a_group_never_piles_up_inside_the_player() -> void:
 	var group: Array[Creature] = []
-	var gap: float = Creature.BODY_BY_SPECIES[Creature.Species.SLIME].x * 2.0
+	var gap: float = CreatureStats.BODY_BY_SPECIES[Creature.Species.SLIME].x * 2.0
 
 	for index in 4:
 		group.append(_spawn(Creature.Species.SLIME, Vector3(0.5, 0.0, 0.0)))
@@ -178,7 +178,7 @@ func test_a_spell_kill_counts_for_the_player_who_cast_it() -> void:
 	remove_from_group(PlayerCombat.XP_GROUP)
 	player.free()
 
-	assert_eq(_xp_earned, [Creature.XP_BY_SPECIES[Creature.Species.SLIME]])
+	assert_eq(_xp_earned, [CreatureStats.XP_BY_SPECIES[Creature.Species.SLIME]])
 
 
 func test_a_fleeing_boar_limps_slower_than_a_trot_and_comes_back_still_hurt() -> void:
@@ -211,7 +211,7 @@ func test_after_a_bite_the_wolf_stays_put_for_a_moment() -> void:
 	wolf.alert()
 	_step_until_recovering(wolf)
 	spot = wolf.global_position
-	_step(wolf, Creature.RECOVER_BY_SPECIES[Creature.Species.WOLF] * 0.8)
+	_step(wolf, CreatureStats.RECOVER_BY_SPECIES[Creature.Species.WOLF] * 0.8)
 
 	assert_true(wolf.is_recovering(), "a abertura para revidar")
 	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01)
@@ -358,9 +358,8 @@ func _is_arrow(node: Node) -> bool:
 
 
 func _blow_at(creature: Creature, energy: float) -> Impact:
-	var center: Vector3 = (
-		creature.global_position + Vector3.UP * Creature.BODY_BY_SPECIES[creature.species].x
-	)
+	var lift: float = CreatureStats.BODY_BY_SPECIES[creature.species].x
+	var center: Vector3 = creature.global_position + Vector3.UP * lift
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, energy)
 

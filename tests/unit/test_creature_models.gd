@@ -9,23 +9,27 @@ const LOOPING_CLIPS: Array[String] = ["Idle", "Walk", "Run"]
 const HEIGHT_BY_SPECIES: Dictionary[String, float] = {
 	"boar": 0.95,
 	"wolf": 0.85,
+	"slime_blob": 0.9,
 	"slime": 0.9,
+	"goblin_ragged": 1.1,
 	"goblin": 1.2,
 }
 const HEIGHT_TOLERANCE: float = 0.1
 const GROUND_TOLERANCE: float = 0.03
 ## O corpo morto tem de acabar deitado: o ponto mais alto abaixo desta parte da altura em pé.
 const LYING_SHARE: float = 0.65
-## O aviso do golpe (Creature.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
+## O aviso do golpe (CreatureStats.WINDUP_BY_SPECIES) cabe dentro do clipe Attack.
 const LONGEST_WINDUP: float = 0.55
 const LEAST_LUNGE: float = 0.05
-## Passeio e caça de cada espécie (Creature.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
+## Passeio e caça de cada espécie (CreatureStats.SPEED_BY_SPECIES, m/s): o jogo leva o corpo nessas
 ## velocidades e os clipes Walk e Run são no lugar, então o pé no chão tem de ir para trás na mesma
 ## velocidade ou patina. 0 = passo sem pé no chão (o pulo da gosma).
 const GAIT_SPEEDS_BY_SPECIES: Dictionary[String, Vector2] = {
 	"boar": Vector2(1.0, 6.5),
 	"wolf": Vector2(1.4, 7.5),
+	"slime_blob": Vector2(0.0, 0.0),
 	"slime": Vector2(1.5, 0.0),
+	"goblin_ragged": Vector2(1.4, 5.2),
 	"goblin": Vector2(1.3, 5.0),
 }
 const FOOT_BONES: Array[String] = [

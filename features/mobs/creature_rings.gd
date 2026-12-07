@@ -1,16 +1,18 @@
 class_name CreatureRings
 extends Node3D
 ## Onde moram os bichos de luta do primeiro andar: anéis em volta da vila, medidos da borda dela
-## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin no fim (os
-## acampamentos de bandidos entre os lobos e os goblins). Cada lugar
-## guarda um bando: nasce quando o jogador chega a WAKE_DISTANCE, some quando ele passa de
-## SLEEP_DISTANCE e, morto inteiro, só volta RESPAWN_SECONDS depois. Nunca mais que MAX_ALIVE vivos.
+## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin 2 no fim (bandos
+## de slime além do mais perto levam um slime forte de líder; goblins comuns e bandidos ficam entre
+## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
+## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
+## RESPAWN_SECONDS depois. Nunca mais que MAX_ALIVE vivos.
 
 
-## Um lugar de bando: espécie, centro, quem está vivo e quando pode voltar.
+## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
 class Site:
 	var species: Creature.Species
 	var spot: Vector3
+	var has_leader: bool = false
 	var members: Array[Creature] = []
 	var back_at_seconds: float = 0.0
 
@@ -24,6 +26,7 @@ const RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BOAR: Vector2(15.0, 90.0),
 	Creature.Species.SLIME: Vector2(90.0, 190.0),
 	Creature.Species.WOLF: Vector2(190.0, 300.0),
+	Creature.Species.GOBLIN_RAGGED: Vector2(230.0, 320.0),
 	Creature.Species.GOBLIN: Vector2(300.0, 400.0),
 	Creature.Species.BANDIT: Vector2(240.0, 340.0),
 }
@@ -31,6 +34,7 @@ const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 	Creature.Species.BOAR: 8,
 	Creature.Species.SLIME: 6,
 	Creature.Species.WOLF: 4,
+	Creature.Species.GOBLIN_RAGGED: 4,
 	Creature.Species.GOBLIN: 3,
 	Creature.Species.BANDIT: 3,
 }
@@ -38,9 +42,15 @@ const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.BOAR: Vector2i(1, 2),
 	Creature.Species.SLIME: Vector2i(3, 5),
+	Creature.Species.SLIME_BRUTE: Vector2i(1, 1),
 	Creature.Species.WOLF: Vector2i(3, 4),
+	Creature.Species.GOBLIN_RAGGED: Vector2i(2, 3),
 	Creature.Species.GOBLIN: Vector2i(4, 4),
 	Creature.Species.BANDIT: Vector2i(3, 3),
+}
+## Líder mais forte que acompanha os bandos da espécie, menos no local mais perto da vila.
+const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
+	Creature.Species.SLIME: Creature.Species.SLIME_BRUTE,
 }
 const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
@@ -96,6 +106,8 @@ func place_sites(world_seed: int) -> void:
 		_place_species(species, count, phase, random)
 		species_order += 1
 
+	_assign_leaders()
+
 
 func sites() -> Array[Site]:
 	return _sites
@@ -131,6 +143,35 @@ func _place_site(
 			return
 
 
+## Todo lugar de espécie com líder leva um forte, exceto o mais perto da vila (primeiro contato).
+func _assign_leaders() -> void:
+	var nearest_by_species: Dictionary[Creature.Species, Site] = {}
+	var nearest_distance: Dictionary[Creature.Species, float] = {}
+
+	for site in _sites:
+		var distance: float
+
+		if not LEADER_BY_SPECIES.has(site.species):
+			continue
+
+		distance = _distance_to_village(site.spot)
+
+		if distance < nearest_distance.get(site.species, INF):
+			nearest_distance[site.species] = distance
+			nearest_by_species[site.species] = site
+
+	for site in _sites:
+		if LEADER_BY_SPECIES.has(site.species) and site != nearest_by_species.get(site.species):
+			site.has_leader = true
+
+
+func _distance_to_village(spot: Vector3) -> float:
+	if clearing != null:
+		return clearing.distance_to_footprint(spot.x, spot.z)
+
+	return Vector2(spot.x, spot.z).length()
+
+
 func _update_site(site: Site) -> void:
 	var distance: float = Vector2(prey.global_position.x, prey.global_position.z).distance_to(
 		Vector2(site.spot.x, site.spot.z)
@@ -163,12 +204,16 @@ func _spawn_group(site: Site) -> void:
 
 func _spawn_one(site: Site, index: int, height: float) -> Creature:
 	var creature: Creature = Creature.new()
+	var is_leader: bool = site.has_leader and index == 0
+	var member_species: Creature.Species = (
+		LEADER_BY_SPECIES[site.species] if is_leader else site.species
+	)
 	var offset: Vector3 = (
 		Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * GROUP_SPREAD
 	)
 
-	creature.species = site.species
-	creature.is_archer = site.species == Creature.Species.GOBLIN and index < ARCHERS_PER_CAMP
+	creature.species = member_species
+	creature.is_archer = member_species == Creature.Species.GOBLIN and index < ARCHERS_PER_CAMP
 	creature.ground = ground
 	creature.is_water = is_water
 	creature.prey = prey
