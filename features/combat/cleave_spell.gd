@@ -131,10 +131,17 @@ func begin_charge() -> void:
 	is_armed = false
 	is_charging = true
 	charge_seconds = 0.0
-	stroke.clear()
+	stroke.restart()
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
 	charge_started.emit()
+
+
+## Escolhido e com o botão solto: o mouse leva a faísca pela tela, sem riscar (pedido do dono: o
+## risco só começa ao apertar e segurar, de onde a faísca está).
+func aim_stroke(relative: Vector2) -> void:
+	if is_armed:
+		stroke.move_tip(relative, get_viewport().get_visible_rect().size.y)
 
 
 ## O mouse andou relative pixels com a carga na mão: o risco cresce.

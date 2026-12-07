@@ -38,6 +38,17 @@ func clear() -> void:
 	_area = Rect2()
 
 
+## Recomeça o risco onde a ponta está (a faísca que o jogador levou até ali antes de apertar).
+func restart() -> void:
+	points = PackedVector2Array([tip])
+	_area = Rect2(tip, Vector2.ZERO)
+
+
+## Leva a ponta sem riscar (corte escolhido, botão ainda solto): a faísca segue o mouse.
+func move_tip(relative: Vector2, screen_height: float) -> void:
+	tip = (tip + relative / screen_height).clamp(-REACH, REACH)
+
+
 ## O mouse andou relative pixels numa tela de screen_height pixels de altura.
 func extend(relative: Vector2, screen_height: float) -> void:
 	tip = (tip + relative / screen_height).clamp(-REACH, REACH)

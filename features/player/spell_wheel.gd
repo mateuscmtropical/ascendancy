@@ -122,8 +122,9 @@ func _input(event: InputEvent) -> void:
 		point((event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
-	# Na cena do corte a câmera fica parada esperando o risco.
+	# Na cena do corte a câmera fica parada e o mouse leva a faísca até onde o risco vai começar.
 	if event is InputEventMouseMotion and armed_spell != null and charging_spell == null:
+		armed_spell.call(&"aim_stroke", (event as InputEventMouseMotion).relative)
 		get_viewport().set_input_as_handled()
 
 	if event is InputEventMouseMotion and draws_stroke():
