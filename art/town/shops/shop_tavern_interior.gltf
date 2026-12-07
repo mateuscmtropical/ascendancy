@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "439da8640bbf11520383bc4550b72be3"
+   "buffer_md5": "d7bed01dfae3b0f4d6469933544adc2b"
   }
  },
  "extensionsUsed": [
@@ -126,343 +126,343 @@
   },
   {
    "mesh": 4,
-   "name": "Collider109-colonly"
+   "name": "Collider104-colonly"
   },
   {
    "mesh": 5,
-   "name": "Collider192-colonly"
+   "name": "Collider187-colonly"
   },
   {
    "mesh": 6,
-   "name": "Collider245-colonly"
+   "name": "Collider240-colonly"
   },
   {
    "mesh": 7,
-   "name": "Collider270-colonly"
+   "name": "Collider265-colonly"
   },
   {
    "mesh": 8,
-   "name": "Collider439-colonly"
+   "name": "Collider434-colonly"
   },
   {
    "mesh": 9,
-   "name": "Collider440-colonly"
+   "name": "Collider435-colonly"
   },
   {
    "mesh": 10,
-   "name": "Collider441-colonly"
+   "name": "Collider436-colonly"
   },
   {
    "mesh": 11,
-   "name": "Collider519-colonly"
+   "name": "Collider514-colonly"
   },
   {
    "mesh": 12,
-   "name": "Collider543-colonly"
+   "name": "Collider538-colonly"
   },
   {
    "mesh": 13,
-   "name": "Collider552-colonly"
+   "name": "Collider547-colonly"
   },
   {
    "mesh": 14,
-   "name": "Collider561-colonly"
+   "name": "Collider556-colonly"
   },
   {
    "mesh": 15,
-   "name": "Collider570-colonly"
+   "name": "Collider565-colonly"
   },
   {
    "mesh": 16,
-   "name": "Collider579-colonly"
+   "name": "Collider574-colonly"
   },
   {
    "mesh": 17,
-   "name": "Collider588-colonly"
+   "name": "Collider583-colonly"
   },
   {
    "mesh": 18,
-   "name": "Collider597-colonly"
+   "name": "Collider592-colonly"
   },
   {
    "mesh": 19,
-   "name": "Collider680-colonly"
+   "name": "Collider675-colonly"
   },
   {
    "mesh": 20,
-   "name": "Collider733-colonly"
+   "name": "Collider728-colonly"
   },
   {
    "mesh": 21,
-   "name": "Collider786-colonly"
+   "name": "Collider781-colonly"
   },
   {
    "mesh": 22,
-   "name": "Collider839-colonly"
+   "name": "Collider834-colonly"
   },
   {
    "mesh": 23,
-   "name": "Collider857-colonly"
+   "name": "Collider852-colonly"
   },
   {
    "mesh": 24,
-   "name": "Collider1038-colonly"
+   "name": "Collider1033-colonly"
   },
   {
    "mesh": 25,
-   "name": "Collider1091-colonly"
+   "name": "Collider1086-colonly"
   },
   {
    "mesh": 26,
-   "name": "Collider1110-colonly"
+   "name": "Collider1105-colonly"
   },
   {
    "mesh": 27,
-   "name": "Collider1236-colonly"
+   "name": "Collider1231-colonly"
   },
   {
    "mesh": 28,
-   "name": "Collider1326-colonly"
+   "name": "Collider1321-colonly"
   },
   {
    "mesh": 29,
-   "name": "Collider1357-colonly"
+   "name": "Collider1352-colonly"
   },
   {
    "mesh": 30,
-   "name": "Collider1400-colonly"
+   "name": "Collider1395-colonly"
   },
   {
    "mesh": 31,
-   "name": "Collider1444-colonly"
+   "name": "Collider1439-colonly"
   },
   {
    "mesh": 32,
-   "name": "Collider1546-colonly"
+   "name": "Collider1541-colonly"
   },
   {
    "mesh": 33,
-   "name": "Collider1571-colonly"
+   "name": "Collider1566-colonly"
   },
   {
    "mesh": 34,
-   "name": "Collider1596-colonly"
+   "name": "Collider1591-colonly"
   },
   {
    "mesh": 35,
-   "name": "Collider1620-colonly"
+   "name": "Collider1615-colonly"
   },
   {
    "mesh": 36,
-   "name": "Collider1641-colonly"
+   "name": "Collider1636-colonly"
   },
   {
    "mesh": 37,
-   "name": "Collider1675-colonly"
+   "name": "Collider1670-colonly"
   },
   {
    "mesh": 38,
-   "name": "Collider1700-colonly"
+   "name": "Collider1695-colonly"
   },
   {
    "mesh": 39,
-   "name": "Collider1746-colonly"
+   "name": "Collider1741-colonly"
   },
   {
    "mesh": 40,
-   "name": "Collider1770-colonly"
+   "name": "Collider1765-colonly"
   },
   {
    "mesh": 41,
-   "name": "Collider1826-colonly"
+   "name": "Collider1821-colonly"
   },
   {
    "mesh": 42,
-   "name": "Collider1882-colonly"
+   "name": "Collider1877-colonly"
   },
   {
    "mesh": 43,
-   "name": "Collider1914-colonly"
+   "name": "Collider1909-colonly"
   },
   {
    "mesh": 44,
-   "name": "Collider1932-colonly"
+   "name": "Collider1927-colonly"
   },
   {
    "mesh": 45,
-   "name": "Collider1953-colonly"
+   "name": "Collider1948-colonly"
   },
   {
    "mesh": 46,
-   "name": "Collider1967-colonly"
+   "name": "Collider1962-colonly"
   },
   {
    "mesh": 47,
-   "name": "Collider1983-colonly"
+   "name": "Collider1978-colonly"
   },
   {
    "mesh": 48,
-   "name": "Collider2005-colonly"
+   "name": "Collider2000-colonly"
   },
   {
    "mesh": 49,
-   "name": "Collider2021-colonly"
+   "name": "Collider2016-colonly"
   },
   {
    "mesh": 50,
-   "name": "Collider2043-colonly"
+   "name": "Collider2038-colonly"
   },
   {
    "mesh": 51,
-   "name": "Collider2062-colonly"
+   "name": "Collider2057-colonly"
   },
   {
    "mesh": 52,
-   "name": "Collider2135-colonly"
+   "name": "Collider2130-colonly"
   },
   {
    "mesh": 53,
-   "name": "Collider2157-colonly"
+   "name": "Collider2152-colonly"
   },
   {
    "mesh": 54,
-   "name": "Collider2173-colonly"
+   "name": "Collider2168-colonly"
   },
   {
    "mesh": 55,
-   "name": "Collider2195-colonly"
+   "name": "Collider2190-colonly"
   },
   {
    "mesh": 56,
-   "name": "Collider2214-colonly"
+   "name": "Collider2209-colonly"
   },
   {
    "mesh": 57,
-   "name": "Collider2295-colonly"
+   "name": "Collider2290-colonly"
   },
   {
    "mesh": 58,
-   "name": "Collider2313-colonly"
+   "name": "Collider2308-colonly"
   },
   {
    "mesh": 59,
-   "name": "Collider2325-colonly"
+   "name": "Collider2320-colonly"
   },
   {
    "mesh": 60,
-   "name": "Collider2344-colonly"
+   "name": "Collider2339-colonly"
   },
   {
    "mesh": 61,
-   "name": "Collider2371-colonly"
+   "name": "Collider2366-colonly"
   },
   {
    "mesh": 62,
-   "name": "Collider2404-colonly"
+   "name": "Collider2399-colonly"
   },
   {
    "mesh": 63,
-   "name": "Collider2450-colonly"
+   "name": "Collider2445-colonly"
   },
   {
    "mesh": 64,
-   "name": "Collider2480-colonly"
+   "name": "Collider2475-colonly"
   },
   {
    "mesh": 65,
-   "name": "Collider2496-colonly"
+   "name": "Collider2491-colonly"
   },
   {
    "mesh": 66,
-   "name": "Collider2526-colonly"
+   "name": "Collider2521-colonly"
   },
   {
    "mesh": 67,
-   "name": "Collider2543-colonly"
+   "name": "Collider2538-colonly"
   },
   {
    "mesh": 68,
-   "name": "Collider2560-colonly"
+   "name": "Collider2555-colonly"
   },
   {
    "mesh": 69,
-   "name": "Collider2627-colonly"
+   "name": "Collider2622-colonly"
   },
   {
    "mesh": 70,
-   "name": "Collider2643-colonly"
+   "name": "Collider2638-colonly"
   },
   {
    "mesh": 71,
-   "name": "Collider2673-colonly"
+   "name": "Collider2668-colonly"
   },
   {
    "mesh": 72,
-   "name": "Collider2782-colonly"
+   "name": "Collider2777-colonly"
   },
   {
    "mesh": 73,
-   "name": "Collider2799-colonly"
+   "name": "Collider2794-colonly"
   },
   {
    "mesh": 74,
-   "name": "Collider2875-colonly"
+   "name": "Collider2870-colonly"
   },
   {
    "mesh": 75,
-   "name": "Collider2892-colonly"
+   "name": "Collider2887-colonly"
   },
   {
    "mesh": 76,
-   "name": "Collider2969-colonly"
+   "name": "Collider2964-colonly"
   },
   {
    "mesh": 77,
-   "name": "Collider2993-colonly"
+   "name": "Collider2988-colonly"
   },
   {
    "mesh": 78,
-   "name": "Collider3012-colonly"
+   "name": "Collider3007-colonly"
   },
   {
    "mesh": 79,
-   "name": "Collider3034-colonly"
+   "name": "Collider3029-colonly"
   },
   {
    "mesh": 80,
-   "name": "Collider3069-colonly"
+   "name": "Collider3064-colonly"
   },
   {
    "mesh": 81,
-   "name": "Collider3093-colonly"
+   "name": "Collider3088-colonly"
   },
   {
    "mesh": 82,
-   "name": "Collider3112-colonly"
+   "name": "Collider3107-colonly"
   },
   {
    "mesh": 83,
-   "name": "Collider3134-colonly"
+   "name": "Collider3129-colonly"
   },
   {
    "mesh": 84,
-   "name": "Collider3169-colonly"
+   "name": "Collider3164-colonly"
   },
   {
    "mesh": 85,
-   "name": "Collider3193-colonly"
+   "name": "Collider3188-colonly"
   },
   {
    "mesh": 86,
-   "name": "Collider3212-colonly"
+   "name": "Collider3207-colonly"
   },
   {
    "mesh": 87,
-   "name": "Collider3230-colonly"
+   "name": "Collider3225-colonly"
   },
   {
    "mesh": 88,
-   "name": "Collider3252-colonly"
+   "name": "Collider3247-colonly"
   },
   {
    "mesh": 89,
@@ -679,7 +679,7 @@
    ]
   },
   {
-   "name": "Collider109-colonly",
+   "name": "Collider104-colonly",
    "primitives": [
     {
      "attributes": {
@@ -691,7 +691,7 @@
    ]
   },
   {
-   "name": "Collider192-colonly",
+   "name": "Collider187-colonly",
    "primitives": [
     {
      "attributes": {
@@ -703,7 +703,7 @@
    ]
   },
   {
-   "name": "Collider245-colonly",
+   "name": "Collider240-colonly",
    "primitives": [
     {
      "attributes": {
@@ -715,7 +715,7 @@
    ]
   },
   {
-   "name": "Collider270-colonly",
+   "name": "Collider265-colonly",
    "primitives": [
     {
      "attributes": {
@@ -727,7 +727,7 @@
    ]
   },
   {
-   "name": "Collider439-colonly",
+   "name": "Collider434-colonly",
    "primitives": [
     {
      "attributes": {
@@ -739,7 +739,7 @@
    ]
   },
   {
-   "name": "Collider440-colonly",
+   "name": "Collider435-colonly",
    "primitives": [
     {
      "attributes": {
@@ -751,7 +751,7 @@
    ]
   },
   {
-   "name": "Collider441-colonly",
+   "name": "Collider436-colonly",
    "primitives": [
     {
      "attributes": {
@@ -763,7 +763,7 @@
    ]
   },
   {
-   "name": "Collider519-colonly",
+   "name": "Collider514-colonly",
    "primitives": [
     {
      "attributes": {
@@ -775,7 +775,7 @@
    ]
   },
   {
-   "name": "Collider543-colonly",
+   "name": "Collider538-colonly",
    "primitives": [
     {
      "attributes": {
@@ -787,7 +787,7 @@
    ]
   },
   {
-   "name": "Collider552-colonly",
+   "name": "Collider547-colonly",
    "primitives": [
     {
      "attributes": {
@@ -799,7 +799,7 @@
    ]
   },
   {
-   "name": "Collider561-colonly",
+   "name": "Collider556-colonly",
    "primitives": [
     {
      "attributes": {
@@ -811,7 +811,7 @@
    ]
   },
   {
-   "name": "Collider570-colonly",
+   "name": "Collider565-colonly",
    "primitives": [
     {
      "attributes": {
@@ -823,7 +823,7 @@
    ]
   },
   {
-   "name": "Collider579-colonly",
+   "name": "Collider574-colonly",
    "primitives": [
     {
      "attributes": {
@@ -835,7 +835,7 @@
    ]
   },
   {
-   "name": "Collider588-colonly",
+   "name": "Collider583-colonly",
    "primitives": [
     {
      "attributes": {
@@ -847,7 +847,7 @@
    ]
   },
   {
-   "name": "Collider597-colonly",
+   "name": "Collider592-colonly",
    "primitives": [
     {
      "attributes": {
@@ -859,7 +859,7 @@
    ]
   },
   {
-   "name": "Collider680-colonly",
+   "name": "Collider675-colonly",
    "primitives": [
     {
      "attributes": {
@@ -871,7 +871,7 @@
    ]
   },
   {
-   "name": "Collider733-colonly",
+   "name": "Collider728-colonly",
    "primitives": [
     {
      "attributes": {
@@ -883,7 +883,7 @@
    ]
   },
   {
-   "name": "Collider786-colonly",
+   "name": "Collider781-colonly",
    "primitives": [
     {
      "attributes": {
@@ -895,7 +895,7 @@
    ]
   },
   {
-   "name": "Collider839-colonly",
+   "name": "Collider834-colonly",
    "primitives": [
     {
      "attributes": {
@@ -907,7 +907,7 @@
    ]
   },
   {
-   "name": "Collider857-colonly",
+   "name": "Collider852-colonly",
    "primitives": [
     {
      "attributes": {
@@ -919,7 +919,7 @@
    ]
   },
   {
-   "name": "Collider1038-colonly",
+   "name": "Collider1033-colonly",
    "primitives": [
     {
      "attributes": {
@@ -931,7 +931,7 @@
    ]
   },
   {
-   "name": "Collider1091-colonly",
+   "name": "Collider1086-colonly",
    "primitives": [
     {
      "attributes": {
@@ -943,7 +943,7 @@
    ]
   },
   {
-   "name": "Collider1110-colonly",
+   "name": "Collider1105-colonly",
    "primitives": [
     {
      "attributes": {
@@ -955,7 +955,7 @@
    ]
   },
   {
-   "name": "Collider1236-colonly",
+   "name": "Collider1231-colonly",
    "primitives": [
     {
      "attributes": {
@@ -967,7 +967,7 @@
    ]
   },
   {
-   "name": "Collider1326-colonly",
+   "name": "Collider1321-colonly",
    "primitives": [
     {
      "attributes": {
@@ -979,7 +979,7 @@
    ]
   },
   {
-   "name": "Collider1357-colonly",
+   "name": "Collider1352-colonly",
    "primitives": [
     {
      "attributes": {
@@ -991,7 +991,7 @@
    ]
   },
   {
-   "name": "Collider1400-colonly",
+   "name": "Collider1395-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1003,7 +1003,7 @@
    ]
   },
   {
-   "name": "Collider1444-colonly",
+   "name": "Collider1439-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1015,7 +1015,7 @@
    ]
   },
   {
-   "name": "Collider1546-colonly",
+   "name": "Collider1541-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1027,7 +1027,7 @@
    ]
   },
   {
-   "name": "Collider1571-colonly",
+   "name": "Collider1566-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1039,7 +1039,7 @@
    ]
   },
   {
-   "name": "Collider1596-colonly",
+   "name": "Collider1591-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1051,7 +1051,7 @@
    ]
   },
   {
-   "name": "Collider1620-colonly",
+   "name": "Collider1615-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1063,7 +1063,7 @@
    ]
   },
   {
-   "name": "Collider1641-colonly",
+   "name": "Collider1636-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1075,7 +1075,7 @@
    ]
   },
   {
-   "name": "Collider1675-colonly",
+   "name": "Collider1670-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1087,7 +1087,7 @@
    ]
   },
   {
-   "name": "Collider1700-colonly",
+   "name": "Collider1695-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1099,7 +1099,7 @@
    ]
   },
   {
-   "name": "Collider1746-colonly",
+   "name": "Collider1741-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1111,7 +1111,7 @@
    ]
   },
   {
-   "name": "Collider1770-colonly",
+   "name": "Collider1765-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1123,7 +1123,7 @@
    ]
   },
   {
-   "name": "Collider1826-colonly",
+   "name": "Collider1821-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1135,7 +1135,7 @@
    ]
   },
   {
-   "name": "Collider1882-colonly",
+   "name": "Collider1877-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1147,7 +1147,7 @@
    ]
   },
   {
-   "name": "Collider1914-colonly",
+   "name": "Collider1909-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1159,7 +1159,7 @@
    ]
   },
   {
-   "name": "Collider1932-colonly",
+   "name": "Collider1927-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1171,7 +1171,7 @@
    ]
   },
   {
-   "name": "Collider1953-colonly",
+   "name": "Collider1948-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1183,7 +1183,7 @@
    ]
   },
   {
-   "name": "Collider1967-colonly",
+   "name": "Collider1962-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1195,7 +1195,7 @@
    ]
   },
   {
-   "name": "Collider1983-colonly",
+   "name": "Collider1978-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1207,7 +1207,7 @@
    ]
   },
   {
-   "name": "Collider2005-colonly",
+   "name": "Collider2000-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1219,7 +1219,7 @@
    ]
   },
   {
-   "name": "Collider2021-colonly",
+   "name": "Collider2016-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1231,7 +1231,7 @@
    ]
   },
   {
-   "name": "Collider2043-colonly",
+   "name": "Collider2038-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1243,7 +1243,7 @@
    ]
   },
   {
-   "name": "Collider2062-colonly",
+   "name": "Collider2057-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1255,7 +1255,7 @@
    ]
   },
   {
-   "name": "Collider2135-colonly",
+   "name": "Collider2130-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1267,7 +1267,7 @@
    ]
   },
   {
-   "name": "Collider2157-colonly",
+   "name": "Collider2152-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1279,7 +1279,7 @@
    ]
   },
   {
-   "name": "Collider2173-colonly",
+   "name": "Collider2168-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1291,7 +1291,7 @@
    ]
   },
   {
-   "name": "Collider2195-colonly",
+   "name": "Collider2190-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1303,7 +1303,7 @@
    ]
   },
   {
-   "name": "Collider2214-colonly",
+   "name": "Collider2209-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1315,7 +1315,7 @@
    ]
   },
   {
-   "name": "Collider2295-colonly",
+   "name": "Collider2290-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1327,7 +1327,7 @@
    ]
   },
   {
-   "name": "Collider2313-colonly",
+   "name": "Collider2308-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1339,7 +1339,7 @@
    ]
   },
   {
-   "name": "Collider2325-colonly",
+   "name": "Collider2320-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1351,7 +1351,7 @@
    ]
   },
   {
-   "name": "Collider2344-colonly",
+   "name": "Collider2339-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1363,7 +1363,7 @@
    ]
   },
   {
-   "name": "Collider2371-colonly",
+   "name": "Collider2366-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1375,7 +1375,7 @@
    ]
   },
   {
-   "name": "Collider2404-colonly",
+   "name": "Collider2399-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1387,7 +1387,7 @@
    ]
   },
   {
-   "name": "Collider2450-colonly",
+   "name": "Collider2445-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1399,7 +1399,7 @@
    ]
   },
   {
-   "name": "Collider2480-colonly",
+   "name": "Collider2475-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1411,7 +1411,7 @@
    ]
   },
   {
-   "name": "Collider2496-colonly",
+   "name": "Collider2491-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1423,7 +1423,7 @@
    ]
   },
   {
-   "name": "Collider2526-colonly",
+   "name": "Collider2521-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1435,7 +1435,7 @@
    ]
   },
   {
-   "name": "Collider2543-colonly",
+   "name": "Collider2538-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1447,7 +1447,7 @@
    ]
   },
   {
-   "name": "Collider2560-colonly",
+   "name": "Collider2555-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1459,7 +1459,7 @@
    ]
   },
   {
-   "name": "Collider2627-colonly",
+   "name": "Collider2622-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1471,7 +1471,7 @@
    ]
   },
   {
-   "name": "Collider2643-colonly",
+   "name": "Collider2638-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1483,7 +1483,7 @@
    ]
   },
   {
-   "name": "Collider2673-colonly",
+   "name": "Collider2668-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1495,7 +1495,7 @@
    ]
   },
   {
-   "name": "Collider2782-colonly",
+   "name": "Collider2777-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1507,7 +1507,7 @@
    ]
   },
   {
-   "name": "Collider2799-colonly",
+   "name": "Collider2794-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1519,7 +1519,7 @@
    ]
   },
   {
-   "name": "Collider2875-colonly",
+   "name": "Collider2870-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1531,7 +1531,7 @@
    ]
   },
   {
-   "name": "Collider2892-colonly",
+   "name": "Collider2887-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1543,7 +1543,7 @@
    ]
   },
   {
-   "name": "Collider2969-colonly",
+   "name": "Collider2964-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1555,7 +1555,7 @@
    ]
   },
   {
-   "name": "Collider2993-colonly",
+   "name": "Collider2988-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1567,7 +1567,7 @@
    ]
   },
   {
-   "name": "Collider3012-colonly",
+   "name": "Collider3007-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1579,7 +1579,7 @@
    ]
   },
   {
-   "name": "Collider3034-colonly",
+   "name": "Collider3029-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1591,7 +1591,7 @@
    ]
   },
   {
-   "name": "Collider3069-colonly",
+   "name": "Collider3064-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1603,7 +1603,7 @@
    ]
   },
   {
-   "name": "Collider3093-colonly",
+   "name": "Collider3088-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1615,7 +1615,7 @@
    ]
   },
   {
-   "name": "Collider3112-colonly",
+   "name": "Collider3107-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1627,7 +1627,7 @@
    ]
   },
   {
-   "name": "Collider3134-colonly",
+   "name": "Collider3129-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1639,7 +1639,7 @@
    ]
   },
   {
-   "name": "Collider3169-colonly",
+   "name": "Collider3164-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1651,7 +1651,7 @@
    ]
   },
   {
-   "name": "Collider3193-colonly",
+   "name": "Collider3188-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1663,7 +1663,7 @@
    ]
   },
   {
-   "name": "Collider3212-colonly",
+   "name": "Collider3207-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1675,7 +1675,7 @@
    ]
   },
   {
-   "name": "Collider3230-colonly",
+   "name": "Collider3225-colonly",
    "primitives": [
     {
      "attributes": {
@@ -1687,7 +1687,7 @@
    ]
   },
   {
-   "name": "Collider3252-colonly",
+   "name": "Collider3247-colonly",
    "primitives": [
     {
      "attributes": {
@@ -3948,7 +3948,7 @@
   {
    "bufferView": 192,
    "componentType": 5126,
-   "count": 53611,
+   "count": 53419,
    "max": [
     8.520000457763672,
     7.600000381469727,
@@ -3964,32 +3964,32 @@
   {
    "bufferView": 193,
    "componentType": 5126,
-   "count": 53611,
+   "count": 53419,
    "type": "VEC3"
   },
   {
    "bufferView": 194,
    "componentType": 5126,
-   "count": 53611,
+   "count": 53419,
    "type": "VEC2"
   },
   {
    "bufferView": 195,
    "componentType": 5123,
-   "count": 53611,
+   "count": 53419,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 196,
    "componentType": 5123,
-   "count": 83478,
+   "count": 83202,
    "type": "SCALAR"
   },
   {
    "bufferView": 197,
    "componentType": 5126,
-   "count": 57291,
+   "count": 57219,
    "max": [
     8.550000190734863,
     7.550000190734863,
@@ -4005,26 +4005,26 @@
   {
    "bufferView": 198,
    "componentType": 5126,
-   "count": 57291,
+   "count": 57219,
    "type": "VEC3"
   },
   {
    "bufferView": 199,
    "componentType": 5126,
-   "count": 57291,
+   "count": 57219,
    "type": "VEC2"
   },
   {
    "bufferView": 200,
    "componentType": 5123,
-   "count": 57291,
+   "count": 57219,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 201,
    "componentType": 5123,
-   "count": 87012,
+   "count": 86904,
    "type": "SCALAR"
   },
   {
@@ -5429,242 +5429,242 @@
   },
   {
    "buffer": 0,
-   "byteLength": 643332,
+   "byteLength": 641028,
    "byteOffset": 91512,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 643332,
-   "byteOffset": 734844,
+   "byteLength": 641028,
+   "byteOffset": 732540,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 428888,
-   "byteOffset": 1378176,
+   "byteLength": 427352,
+   "byteOffset": 1373568,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 428888,
-   "byteOffset": 1807064,
+   "byteLength": 427352,
+   "byteOffset": 1800920,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 166956,
-   "byteOffset": 2235952,
+   "byteLength": 166404,
+   "byteOffset": 2228272,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 687492,
-   "byteOffset": 2402908,
+   "byteLength": 686628,
+   "byteOffset": 2394676,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 687492,
-   "byteOffset": 3090400,
+   "byteLength": 686628,
+   "byteOffset": 3081304,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 458328,
-   "byteOffset": 3777892,
+   "byteLength": 457752,
+   "byteOffset": 3767932,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 458328,
-   "byteOffset": 4236220,
+   "byteLength": 457752,
+   "byteOffset": 4225684,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 174024,
-   "byteOffset": 4694548,
+   "byteLength": 173808,
+   "byteOffset": 4683436,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 6480,
-   "byteOffset": 4868572,
+   "byteOffset": 4857244,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 6480,
-   "byteOffset": 4875052,
+   "byteOffset": 4863724,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4320,
-   "byteOffset": 4881532,
+   "byteOffset": 4870204,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4320,
-   "byteOffset": 4885852,
+   "byteOffset": 4874524,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1752,
-   "byteOffset": 4890172,
+   "byteOffset": 4878844,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 497712,
-   "byteOffset": 4891924,
+   "byteOffset": 4880596,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 497712,
-   "byteOffset": 5389636,
+   "byteOffset": 5378308,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 331808,
-   "byteOffset": 5887348,
+   "byteOffset": 5876020,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 331808,
-   "byteOffset": 6219156,
+   "byteOffset": 6207828,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 128424,
-   "byteOffset": 6550964,
+   "byteOffset": 6539636,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1728,
-   "byteOffset": 6679388,
+   "byteOffset": 6668060,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1728,
-   "byteOffset": 6681116,
+   "byteOffset": 6669788,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 6682844,
+   "byteOffset": 6671516,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 6683996,
+   "byteOffset": 6672668,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 288,
-   "byteOffset": 6685148,
+   "byteOffset": 6673820,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 17712,
-   "byteOffset": 6685436,
+   "byteOffset": 6674108,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 17712,
-   "byteOffset": 6703148,
+   "byteOffset": 6691820,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 11808,
-   "byteOffset": 6720860,
+   "byteOffset": 6709532,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 11808,
-   "byteOffset": 6732668,
+   "byteOffset": 6721340,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 3864,
-   "byteOffset": 6744476,
+   "byteOffset": 6733148,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 624,
-   "byteOffset": 6748340,
+   "byteOffset": 6737012,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 624,
-   "byteOffset": 6748964,
+   "byteOffset": 6737636,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 416,
-   "byteOffset": 6749588,
+   "byteOffset": 6738260,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 416,
-   "byteOffset": 6750004,
+   "byteOffset": 6738676,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 144,
-   "byteOffset": 6750420,
+   "byteOffset": 6739092,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 6624,
-   "byteOffset": 6750564,
+   "byteOffset": 6739236,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 6624,
-   "byteOffset": 6757188,
+   "byteOffset": 6745860,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4416,
-   "byteOffset": 6763812,
+   "byteOffset": 6752484,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 4416,
-   "byteOffset": 6768228,
+   "byteOffset": 6756900,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1992,
-   "byteOffset": 6772644,
+   "byteOffset": 6761316,
    "target": 34963
   }
  ],
@@ -5676,7 +5676,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 6774636,
+   "byteLength": 6763308,
    "uri": "shop_tavern_interior.bin"
   }
  ]
