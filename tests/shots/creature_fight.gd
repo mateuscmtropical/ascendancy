@@ -7,9 +7,11 @@ extends Node3D
 ## --creature=boar|slime|slime_brute|wolf|goblin_ragged|goblin|bandit,
 ## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie),
 ## --groups=N (bandos separados, cada um vindo de um lado; padrão 1).
-## Grava com
+## Rode com --fixed-fps 60: o passo fixo, sem relógio de parede, e as sementes de FIGHT_SEED dão
+## o mesmo placar em toda corrida. Grava com
 ## --write-movie; sem vídeo, roda headless e só imprime (tools_src/creature_balance.sh roda todas).
-## Os testes de balanceamento (tests/unit/test_creature_balance.gd) instanciam a mesma cena.
+## Os testes de balanceamento (tests/unit/test_creature_balance.gd) rodam esta cena num processo
+## à parte, com --fixed-fps 60.
 
 signal finished(summary: FightSummary)
 
@@ -37,7 +39,11 @@ const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"guard": Tactic.GUARD,
 	"magic": Tactic.MAGIC,
 }
+## Linha com o placar em JSON, para quem roda a luta em outro processo (test_creature_balance).
+const DATA_PREFIX: String = "LUTA_DATA "
 const ARCHERS: int = 2
+## Semente do sorteio de cada bicho (mais o número dele): a mesma luta sai igual em toda corrida.
+const FIGHT_SEED: int = 1100
 const GROUP_DISTANCE: float = 14.0
 const GROUP_SPREAD: float = 3.0
 ## Bandos a mais chegam deste ângulo a mais um do outro, em volta do jogador.
@@ -349,6 +355,7 @@ func _spawn_group(group_index: int) -> void:
 		creature.prey = _player
 		creature.position = center + Vector3(sin(angle), 0.0, cos(angle)) * GROUP_SPREAD
 		creature.group = pack
+		creature.seed_random(FIGHT_SEED + _creatures.size())
 		pack.append(creature)
 		creature.died.connect(_on_creature_died)
 		_creatures.append(creature)
@@ -409,6 +416,7 @@ func _finish() -> void:
 	if not is_standalone:
 		return
 
+	print(DATA_PREFIX, JSON.stringify(_summary.to_data()))
 	print("LUTA ", _summary.line())
 	await get_tree().create_timer(END_HOLD_SECONDS).timeout
 	get_tree().quit()

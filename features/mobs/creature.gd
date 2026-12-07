@@ -64,6 +64,9 @@ var _recover: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
+## O sorteio do bicho (volta do bando, passeio): cada um tem o seu, sem tocar no aleatório global.
+## Nasce sorteado; uma luta de balanceamento fixa a semente (seed_random) e fica reproduzível.
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Lobo com a vez do bote fechando no jogador (depois o aviso e a assentada seguram a vez).
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
@@ -92,7 +95,7 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 func _ready() -> void:
 	home = global_position
 	_wander_target = home
-	_circle_angle = randf() * TAU
+	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
 	add_child(vitals)
@@ -101,6 +104,11 @@ func _ready() -> void:
 	_voice.species = species
 	add_child(_voice)
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
+
+
+## Fixa a semente do sorteio do bicho (antes de entrar na árvore, que o _ready já sorteia).
+func seed_random(value: int) -> void:
+	_random.seed = value
 
 
 func _physics_process(delta: float) -> void:
@@ -202,9 +210,13 @@ func _wander(delta: float) -> void:
 	_wander_pause -= delta
 
 	if _wander_pause <= 0.0:
-		_wander_pause = randf_range(WANDER_PAUSE.x, WANDER_PAUSE.y)
+		_wander_pause = _random.randf_range(WANDER_PAUSE.x, WANDER_PAUSE.y)
 		_wander_target = (
-			home + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * WANDER_RADIUS
+			home
+			+ (
+				Vector3(_random.randf_range(-1.0, 1.0), 0.0, _random.randf_range(-1.0, 1.0))
+				* WANDER_RADIUS
+			)
 		)
 
 
