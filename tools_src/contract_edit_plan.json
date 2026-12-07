@@ -1,83 +1,60 @@
 [
-  {
-    "shot": "dawn_road",
-    "in": 0.0,
-    "beats": 16
-  },
-  {
-    "shot": "contract",
-    "in": 0.0,
-    "beats": 16
-  },
-  {
-    "shot": "gate_sprint",
-    "in": 0.0,
-    "beats": 12,
-    "punch": true
-  },
-  {
-    "shot": "boar_first",
-    "in": 0.0,
-    "beats": 12,
-    "punch": true
-  },
-  {
-    "shot": "boar_pack",
-    "in": 0.0,
-    "beats": 16,
-    "punch": true
-  },
-  {
-    "shot": "sunset_slimes",
-    "in": 0.0,
-    "beats": 14,
-    "punch": true
-  },
-  {
-    "shot": "night_storm",
-    "in": 0.0,
-    "until": "dip",
-    "punch": true
-  },
-  {
-    "shot": "moon_return",
-    "in": 0.0,
-    "beats": 12,
-    "speed": 0.6
-  },
-  {
-    "shot": "tavern_bard",
-    "in": 0.0,
-    "beats": 12,
-    "speed": 0.55
-  },
-  {
-    "shot": "night_storm",
-    "in": 2.0,
-    "beats": 12,
-    "punch": true
-  },
-  {
-    "shot": "boar_pack",
-    "in": 2.0,
-    "beats": 10,
-    "punch": true
-  },
-  {
-    "shot": "sunset_slimes",
-    "in": 1.5,
-    "beats": 10,
-    "punch": true
-  },
-  {
-    "shot": "boar_first",
-    "in": 1.5,
-    "beats": 8,
-    "punch": true
-  },
-  {
-    "shot": "hand_in",
-    "in": 0.0,
-    "until": "end"
-  }
+ {
+  "shot": "dawn_road",
+  "in": 0.0,
+  "beats": 10
+ },
+ {
+  "shot": "contract",
+  "in": 0.0,
+  "beats": 9
+ },
+ {
+  "shot": "gate_sprint",
+  "in": 0.0,
+  "punch": true,
+  "beats": 10
+ },
+ {
+  "shot": "boar_first",
+  "in": 0.0,
+  "punch": true,
+  "beats": 20
+ },
+ {
+  "shot": "boar_pack",
+  "in": 0.0,
+  "punch": true,
+  "beats": 23
+ },
+ {
+  "shot": "sunset_slimes",
+  "in": 0.0,
+  "punch": true,
+  "until": "dip"
+ },
+ {
+  "shot": "moon_return",
+  "in": 0.0,
+  "speed": 0.6,
+  "beats": 12
+ },
+ {
+  "shot": "tavern_bard",
+  "in": 0.0,
+  "speed": 0.6,
+  "beats": 9
+ },
+ {
+  "shot": "night_storm",
+  "in": 0.0,
+  "punch": true,
+  "beats": 22
+ },
+ {
+  "shot": "hand_in",
+  "in": 0.0,
+  "speed": 0.6,
+  "until": "end"
+ }
 ]
