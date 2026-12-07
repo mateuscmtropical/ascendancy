@@ -124,7 +124,7 @@ func is_armed() -> bool:
 
 
 func set_armed(should_arm: bool) -> void:
-	if should_arm == _is_armed or (should_arm and not _has_weapon()):
+	if should_arm == _is_armed or (should_arm and not _has_sword()):
 		return
 
 	_is_armed = should_arm
@@ -293,16 +293,21 @@ func _has_weapon() -> bool:
 	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != "" or _has_shield()
 
 
+## Sacar pede a espada: só o broquel na mão faria o corte sem lâmina.
+func _has_sword() -> bool:
+	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != ""
+
+
 func _has_shield() -> bool:
 	return _weapon_in(ItemCatalog.Slot.OFF_HAND) != ""
 
 
-## Equipou ou tirou uma arma: sem nenhuma, o herói guarda a mão; senão as peças vão ao lugar certo.
+## Equipou ou tirou uma arma: sem a espada, o herói guarda a mão; senão as peças vão ao lugar certo.
 func _on_equipment_changed() -> void:
 	if not _has_shield():
 		_block(false)
 
-	if _is_armed and not _has_weapon():
+	if _is_armed and not _has_sword():
 		set_armed(false)
 	else:
 		_place_weapons()

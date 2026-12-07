@@ -183,13 +183,12 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
 	await wait_frames(1)
 
-	assert_true(hands.is_armed(), "o broquel equipado ainda saca")
-	assert_eq(_bones_of(skeleton), [WeaponHands.OFF_BONE], "só o broquel na mão")
+	assert_false(hands.is_armed(), "sem espada não saca (cortaria sem lâmina)")
+	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel fica nas costas")
 
 	inventory.unequip(&"broquel")
 	await wait_frames(1)
 
-	assert_false(hands.is_armed(), "sem arma nenhuma a mão guarda")
 	assert_eq(_bones_of(skeleton), [])
 
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
@@ -204,7 +203,7 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	assert_eq(_bones_of(skeleton), [WeaponHands.MAIN_BONE], "só a espada na mão")
 
 
-func test_unequipping_a_drawn_sword_removes_it_from_the_hand() -> void:
+func test_unequipping_a_drawn_sword_sheathes_the_hand() -> void:
 	var player: PlayerController = _spawn_player()
 	var hands: WeaponHands = _hands_of(player)
 	var inventory: Inventory = player.get_node("Inventory") as Inventory
@@ -215,12 +214,14 @@ func test_unequipping_a_drawn_sword_removes_it_from_the_hand() -> void:
 	inventory.unequip(&"espada_curta")
 	await wait_frames(1)
 
-	assert_eq(_bones_of(skeleton), [WeaponHands.OFF_BONE], "a espada some da mão")
+	assert_false(hands.is_armed(), "sem espada a mão guarda")
+	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel volta às costas")
 
 	inventory.equip(&"espada_curta")
+	hands.set_armed(true)
 	await wait_frames(1)
 
-	assert_eq(_bones_of(skeleton).size(), 2, "equipada de novo, volta à mão")
+	assert_eq(_bones_of(skeleton).size(), 2, "equipada de novo, saca as duas")
 
 
 func test_the_shield_guard_holds_the_buckler_before_the_chest_and_slows_the_step() -> void:
