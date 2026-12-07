@@ -31,6 +31,9 @@ func test_buying_several_at_once_charges_unit_times_quantity() -> void:
 
 	assert_eq(_inventory.count_of(&"bread"), 3)
 	assert_eq(_inventory.coins, 50 - 24)
+	assert_eq(_screen.quantity(), 1, "depois da compra volta a 1")
+	_screen.set_quantity(99)
+	assert_eq(_screen.quantity(), 26 / 8, "o Max segue as moedas que sobraram")
 
 
 func test_the_quantity_never_passes_what_the_coins_pay() -> void:
