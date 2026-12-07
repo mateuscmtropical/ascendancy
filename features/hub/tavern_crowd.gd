@@ -5,8 +5,10 @@ extends Node3D
 ## amanhecer saem do mesmo jeito. Todos já estão sentados às 19h30 (TavernSchedule).
 ## Filho do nó da taverna (o espaço local é o do plano em tools_src/tavern_layout.py).
 ##
-## Som: a música (art/audio/music/tavern_night.ogg) só toca com o jogador dentro do salão e de
-## noite, e abaixa a trilha da vila (Soundscape.interior_duck_db) enquanto isso. O burburinho é
+## Som: a música (art/audio/music/tavern_night.ogg) sai do alaúde do menestrel (um tocador 3D no
+## lugar dele, em volta do qual o salão inteiro ouve; fora do salão ela some) e só toca com o
+## jogador dentro e de noite, e abaixa a trilha da vila (Soundscape.interior_duck_db) enquanto
+## isso. O burburinho é
 ## um só, no meio do salão, que cresce com a casa cheia e, de fora, chega abafado (filtro
 ## passa-baixa e mais baixo, como através de parede e porta). Cada freguês sentado tem um tocador
 ## 3D próprio, no lugar dele, que de 8 a 20 s em 8 a 20 s solta uma fala do arquétipo dele com a voz
@@ -25,12 +27,23 @@ const BODY_SCENES: Dictionary[StringName, PackedScene] = {
 	&"adventurer_male": preload("res://art/characters/adventurer_male.gltf"),
 	&"adventurer_female": preload("res://art/characters/adventurer_female.gltf"),
 }
+const BARD: StringName = &"bard"
 const GUEST_COUNT: Vector2i = Vector2i(8, 14)
 ## Salão (sem o terraço da pousada nem o andar de cima), no espaço local: dentro dele toca música.
 const HALL_BOUNDS: AABB = AABB(Vector3(-3.0, -0.5, -14.0), Vector3(11.7, 4.5, 14.4))
 const HALL_CENTER: Vector3 = Vector3(3.0, 1.5, -7.0)
 ## Música, burburinho e falas: dB com a casa cheia e dentro; fora o burburinho cai e abafa.
-const MUSIC_DB: float = -9.0
+const MUSIC_DB: float = -12.0
+## Música 3D (atenuação inversa: 0 dB a MUSIC_UNIT_SIZE, +6 dB a metade, -3 dB a 1,4 vez): com
+## 10 m e teto de MUSIC_CEILING_DB, até uns 5 m do palco ela toca no teto, no fundo do salão
+## (14 m) fica uns 9 dB abaixo e some aos 40 m. O teto também vale para o fade (volume e distância
+## somam antes dele).
+const MUSIC_UNIT_SIZE: float = 10.0
+const MUSIC_CEILING_DB: float = -6.0
+const MUSIC_MAX_DISTANCE: float = 40.0
+const MUSIC_OPEN_CUTOFF_HZ: float = 20500.0
+## Altura da caixa do alaúde sobre o assento do menestrel.
+const MUSIC_HEIGHT: float = 0.8
 const SILENT_DB: float = -60.0
 const MUSIC_FADE_SECONDS: float = 3.0
 const SOUNDSCAPE_DUCK_DB: float = -40.0
@@ -66,7 +79,7 @@ var night_index: int = 0
 var real_seconds_per_day: float = 1440.0
 
 var _guests: Array[TavernGuest] = []
-var _music: AudioStreamPlayer = AudioStreamPlayer.new()
+var _music: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _murmur: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## Um tocador e um relógio de fala por freguês (pelo nome dele).
 var _voices: Dictionary[StringName, AudioStreamPlayer3D] = {}
@@ -107,7 +120,7 @@ func advance(delta: float) -> void:
 	var distance: float = listener_position.distance_to(HALL_CENTER)
 
 	_update_guests(distance)
-	_advance_music(delta, is_open and is_inside)
+	_advance_music(delta, is_open and is_inside and _bard_is_settled())
 	_advance_murmur(delta, is_open, is_inside, distance)
 	_advance_voices(delta, is_open, distance)
 
@@ -115,6 +128,11 @@ func advance(delta: float) -> void:
 ## A música só toca dentro, de noite; o burburinho de fora e o dos grupos seguem a hora.
 func is_music_playing() -> bool:
 	return _music.playing
+
+
+## O tocador 3D da música (preso ao menestrel; fica onde ele senta).
+func music_player() -> AudioStreamPlayer3D:
+	return _music
 
 
 func guest_count_tonight() -> int:
@@ -282,6 +300,7 @@ func _add_guest(seat: Dictionary, index: int) -> void:
 	guest.archetype = seat["archetype"]
 	guest.body = seat["body"]
 	guest.body_scene = BODY_SCENES[seat["body"]]
+	guest.plays_lute = seat["archetype"] == BARD
 	guest.hair_color = seat["hair"]
 	guest.seat_animation = seat["animation"]
 	guest.seat_facing = seat["facing"]
@@ -302,8 +321,38 @@ func _build_music() -> void:
 	_music.stream = stream
 	_music.bus = &"Music"
 	_music.volume_db = SILENT_DB
+	_music.unit_size = MUSIC_UNIT_SIZE
+	_music.max_db = MUSIC_CEILING_DB
+	_music.max_distance = MUSIC_MAX_DISTANCE
+	_music.attenuation_filter_cutoff_hz = MUSIC_OPEN_CUTOFF_HZ
+	_music.position = _bard_seat() + Vector3.UP * MUSIC_HEIGHT
 	_music.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_music)
+
+
+## O menestrel (o freguês que toca alaúde); nulo se o roteiro não tem um.
+func bard() -> TavernGuest:
+	var players: Array[TavernGuest] = _guests.filter(_plays_lute)
+
+	return null if players.is_empty() else players[0]
+
+
+## Onde o menestrel senta (no meio do salão, sem menestrel).
+func _bard_seat() -> Vector3:
+	var player: TavernGuest = bard()
+
+	return HALL_CENTER if player == null else player.path[-1]
+
+
+## A música só começa com o menestrel sentado no palco: sem ele, o palco está vazio.
+func _bard_is_settled() -> bool:
+	var player: TavernGuest = bard()
+
+	return player != null and _is_settled(player)
+
+
+func _plays_lute(guest: TavernGuest) -> bool:
+	return guest.plays_lute
 
 
 func _build_murmur() -> void:

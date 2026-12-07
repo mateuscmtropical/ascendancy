@@ -1,6 +1,7 @@
 extends Node3D
 ## Vistas da taverna (plano em tools_src/tavern_layout.py) para conferir a casa cheia.
-## Argumentos: --view=layout|hall|terrace|street  [--player-to=u,d] (leva o jogador para lá,
+## Argumentos: --view=layout|hall|terrace|street|stage|stage_side
+## [--player-to=u,d] (leva o jogador para lá,
 ## no espaço da taverna, para os fregueses aparecerem) [--time-of-day=0..1 do DayNightCycle].
 ## layout é de cima, ortogonal e sem o prédio; os outros olham de dentro ou da rua.
 
@@ -12,6 +13,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"hall": [Vector3(7.6, 2.6, 1.0), Vector3(1.0, 0.9, 7.0)],
 	"terrace": [Vector3(-2.2, 3.4, 9.0), Vector3(4.8, 1.8, 12.8)],
 	"street": [Vector3(13.0, 1.7, -9.0), Vector3(7.1, 1.2, 0.0)],
+	"stage": [Vector3(-0.2, 2.35, 10.6), Vector3(-1.1, 2.0, 13.2)],
+	"stage_side": [Vector3(-2.5, 2.2, 11.4), Vector3(-1.1, 1.9, 13.2)],
 }
 
 var _view: String = "layout"

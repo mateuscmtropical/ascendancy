@@ -26,6 +26,8 @@ var group: StringName = &""
 ## O corpo (villager_male...): decide a voz que ele fala (TavernVoices).
 var body: StringName = &"villager_male"
 var body_scene: PackedScene
+## O menestrel: o corpo nasce com um alaúde preso ao quadril e os braços nele (TavernLute).
+var plays_lute: bool = false
 var hair_color: Color = Color("4a3426")
 var seat_animation: StringName = &"ual1/Sitting_Idle"
 var seat_facing: float = 0.0
@@ -39,6 +41,7 @@ var along: float = -1.0
 
 var _lengths: PackedFloat32Array = PackedFloat32Array()
 var _model: CharacterModel
+var _lute: TavernLute
 var _was_walking: bool = false
 var _is_seated: bool = false
 var _poses: Dictionary[TavernSchedule.Phase, Callable] = {
@@ -110,6 +113,11 @@ func has_model() -> bool:
 	return _model != null
 
 
+## O alaúde preso ao corpo (só o menestrel, e só com o corpo montado); sem ele, nulo.
+func lute() -> TavernLute:
+	return _lute
+
+
 func phase(time_of_day: float, real_seconds_per_day: float) -> TavernSchedule.Phase:
 	return TavernSchedule.phase_at(
 		time_of_day, seated_at, leaves_at, walk_span(real_seconds_per_day)
@@ -154,6 +162,7 @@ func _leave_scene() -> void:
 	if _model != null:
 		_model.queue_free()
 		_model = null
+		_lute = null
 
 
 func _ensure_model() -> void:
@@ -172,6 +181,9 @@ func _ensure_model() -> void:
 	add_child(_model)
 	_stop_animating_off_screen()
 
+	if plays_lute:
+		_lute = TavernLute.equip(_model)
+
 
 func _stop_animating_off_screen() -> void:
 	var animation_culling: VisibleOnScreenEnabler3D = VisibleOnScreenEnabler3D.new()
@@ -186,6 +198,9 @@ func _pose_walking(walked: float, is_leaving: bool) -> void:
 
 	position = point_at(path, _lengths, walked)
 	rotation.y = lerp_angle(rotation.y, heading, clampf(turn, 0.0, 1.0))
+
+	if _lute != null:
+		_lute.set_playing(false)
 
 	if not _was_walking:
 		_model.play_animation(WALK_ANIMATION)
@@ -202,6 +217,9 @@ func _pose_seated(_walked: float) -> void:
 	position = path[-1]
 	rotation.y = seat_facing
 	_model.set_talking(seat_animation.ends_with("Talking"))
+
+	if _lute != null:
+		_lute.set_playing(true)
 
 	if _was_walking and sits:
 		_model.play_animation_then(SIT_ENTER_ANIMATION, seat_animation)
