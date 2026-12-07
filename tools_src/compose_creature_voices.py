@@ -45,13 +45,31 @@ LAYERS = {
     ("slime", "strike"): [("creature80_spit_01", 1.0, 1.0, 0.0), ("creature80_burble_02", 1.6, 0.6, 0.03)],
     ("brute", "windup"): [("creature80_burble_01", 0.8, 1.0, 0.0), ("creature80_spit_03", 0.7, 0.6, 0.15)],
     ("brute", "strike"): [("creature80_spit_02", 0.75, 1.0, 0.0), ("creature80_burble_02", 0.9, 0.6, 0.03)],
-    ("wolf", "windup"): [("creature80_barking_01", 0.8, 1.0, 0.0), ("creature80_grunt_03", 0.9, 0.7, 0.0), ("creature80_howl", 1.5, 0.25, 0.0)],
-    ("wolf", "strike"): [("creature80_barking_02", 0.9, 1.0, 0.0), ("creature80_grunt_05", 0.8, 0.5, 0.0)],
-    ("goblin", "windup"): [("creature80_hurt_01", 1.15, 1.0, 0.0), ("creature80_scream_02", 1.35, 0.6, 0.0)],
-    ("goblin", "strike"): [("creature80_hurt_02", 1.2, 1.0, 0.0)],
-    ("bandit", "windup"): [("creature80_grunt_05", 0.85, 1.0, 0.0), ("creature80_troll_03", 1.0, 0.5, 0.05)],
-    ("bandit", "strike"): [("creature80_grunt_04", 0.9, 1.0, 0.0), ("rpg_metal_03", 1.0, 0.45, 0.04)],
+    ("wolf", "windup"): [("wolf_growl_joseagudelo", 1.1, 1.0, 0.0), ("wolf_snarl_qubodup", 1.0, 0.35, 0.3)],
+    ("wolf", "strike"): [("wolf_snarl_qubodup", 1.0, 1.0, 0.0)],
+    ("goblin", "windup"): [("goblin_snarl_windup_qubodup", 1.18, 1.0, 0.0)],
+    ("goblin", "strike"): [("goblin_snarl_strike_qubodup", 1.18, 1.0, 0.0)],
+    ("bandit", "windup"): [("bandit_grunt_haeldb_2", 1.0, 1.0, 0.0)],
+    ("bandit", "strike"): [("bandit_yell_haeldb_2", 1.0, 1.0, 0.0), ("rpg_metal_03", 1.0, 0.35, 0.04)],
 }
+# Ear review (2026-12-07): the goblin shriek, the bandit grunt clones, the wolf's dog bark and the synthesised bowstring
+# scored 4-6. Their voices now come from CC0 takes picked by ear (art/audio/src, CREDITS.md). Where a set has
+# takes of different people, each variant is its own take instead of the same one pitch-shifted: (name, phase) ->
+# one layer list per variant, used as is (no PACE_BY_VARIANT jitter).
+VARIANT_LAYERS = {
+    ("bandit", "windup"): [
+        [("bandit_grunt_haeldb_2", 1.0, 1.0, 0.0)],
+        [("bandit_grunt_haeldb_1", 0.95, 1.0, 0.0)],
+        [("bandit_grunt_haeldb_2", 0.96, 1.0, 0.0), ("bandit_grunt_haeldb_1", 0.9, 0.4, 0.06)],
+    ],
+    ("bandit", "strike"): [
+        [("bandit_yell_haeldb_2", 1.0, 1.0, 0.0), ("rpg_metal_03", 1.0, 0.35, 0.04)],
+        [("bandit_yell_haeldb_1", 0.95, 1.0, 0.0), ("rpg_metal_03", 0.95, 0.35, 0.04)],
+        [("bandit_yell_haeldb_2", 0.97, 1.0, 0.0), ("bandit_yell_haeldb_1", 0.93, 0.35, 0.05), ("rpg_metal_03", 1.05, 0.3, 0.04)],
+    ],
+}
+# Voices longer than LENGTH_BY_PHASE: the bandit's whole yell and the wolf's growl before the bite.
+LENGTH_BY_VOICE = {("bandit", "strike"): 0.8, ("bandit", "windup"): 0.6, ("wolf", "windup"): 0.9, ("goblin", "windup"): 0.6, ("goblin", "strike"): 0.55}
 # The body under the voice: (kind, gain). Dispatched through BODY_BY_KIND.
 BODY = {
     ("boar", "strike"): ("thud", 0.7),
@@ -100,11 +118,12 @@ BODY_BY_KIND = {"thud": thud, "snap": snap, "squash": squash}
 def voice(name: str, phase: str, variant: int) -> np.ndarray:
     """One variant of a species' windup or strike: the layered recordings, the body under them, trimmed."""
     generator = np.random.default_rng(4000 + 10 * len(name) + variant + (0 if phase == "windup" else 500))
-    jitter = PACE_BY_VARIANT[variant - 1]
-    length = int(LENGTH_BY_PHASE[phase] * RATE)
+    takes = VARIANT_LAYERS.get((name, phase))
+    jitter = 1.0 if takes else PACE_BY_VARIANT[variant - 1]
+    length = int(LENGTH_BY_VOICE.get((name, phase), LENGTH_BY_PHASE[phase]) * RATE)
     mix = np.zeros(length)
 
-    for recording_name, pace, gain, delay in LAYERS[(name, phase)]:
+    for recording_name, pace, gain, delay in takes[variant - 1] if takes else LAYERS[(name, phase)]:
         layer = piece(recording_name, pace * jitter)
         mix += placed(layer, length, int(delay * RATE))[:length] * gain / (np.abs(layer).max() + 1e-9)
 
@@ -119,16 +138,20 @@ def voice(name: str, phase: str, variant: int) -> np.ndarray:
     return normalized(fade_edges(tail, 0.001, 0.1), PEAK_BY_PHASE[phase])
 
 
-def bowstring(variant: int) -> np.ndarray:
-    """The goblin archer's release: a sharp pluck of the string and the whoosh of the arrow leaving."""
-    generator = np.random.default_rng(4900 + variant)
-    length = int(0.35 * RATE)
-    time = np.arange(length) / RATE
-    pitch = 180.0 * PACE_BY_VARIANT[variant - 1]
-    pluck = np.sin(2 * np.pi * pitch * time) * np.exp(-time / 0.06) + 0.4 * np.sin(2 * np.pi * 2.01 * pitch * time) * np.exp(-time / 0.03)
-    air = shaped_noise(length, band(1500.0, 6000.0, 2.0), generator) * np.exp(-time / 0.07) * np.minimum(1.0, time / 0.01)
+BOWSTRING_PACE_BY_VARIANT = (1.05, 1.0, 1.1)
 
-    return normalized(fade_edges(pluck + 0.5 * air, 0.001, 0.08), 0.55)
+
+def bowstring(variant: int) -> np.ndarray:
+    """The goblin archer's release: a real longbow release (the synthesised pluck sounded like a synth boing), with a
+    little air of the arrow leaving under it."""
+    generator = np.random.default_rng(4900 + variant)
+    release = piece("bow_release_saturdaysoundguy", BOWSTRING_PACE_BY_VARIANT[variant - 1])
+    length = len(release)
+    time = np.arange(length) / RATE
+    air = shaped_noise(length, band(1500.0, 6000.0, 2.0), generator) * np.exp(-time / 0.07) * np.minimum(1.0, time / 0.01)
+    mix = release / (np.abs(release).max() + 1e-9) + 0.15 * air
+
+    return normalized(fade_edges(mix, 0.001, 0.08), 0.55)
 
 
 NAMES = sorted({name for name, _ in LAYERS})

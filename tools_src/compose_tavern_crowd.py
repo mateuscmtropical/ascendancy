@@ -1,7 +1,8 @@
 """Tavern crowd for the night: a loopable murmur of voices and a burst of laughter, cut from two CC0 recordings in
-art/audio/src (credited in CREDITS.md): "Crowd Shouting/Speaking Ambience" (StarNinjas) and "Group giggling"
-(Nocturnal_Vanguard). Writes art/audio/ambience/tavern_murmur.ogg (the speaking crowd, softened and looped with a
-cross-fade so there is no seam) and tavern_laugh.ogg (the giggling, trimmed and normalised).
+art/audio/src (credited in CREDITS.md): a pub crowd (domasmo, 40 s from 1 s in) and "Small Crowd Laughing"
+(snakebarney, 0.8-3.5 s). Writes art/audio/ambience/tavern_murmur.ogg (the pub, softened and looped with a cross-fade
+so there is no seam) and tavern_laugh.ogg (the laugh, trimmed and normalised). The earlier stadium-like crowd and solo
+giggle scored 2 and 4 in an ear review; these two were picked by ear (8 and 8).
 
 The murmur has no words a player could pick out: the placeholder for the per-archetype lines the voice catalog
 (tools_src/voices/voice_catalog.json, on branch combate/economia) will bring; TavernVoices plays whatever lines it
@@ -19,8 +20,9 @@ from compose_sounds import RATE, filtered, normalized, write_wav
 
 SOURCE_DIR = Path(__file__).resolve().parent.parent / "art" / "audio" / "src"
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "art" / "audio" / "ambience"
-CROSSFADE_SECONDS = 2.5
-MURMUR_BAND = (140.0, 4200.0)
+CROSSFADE_SECONDS = 1.5
+MURMUR_BAND = (80.0, 5500.0)
+LAUGH_BAND = (100.0, 5500.0)
 PEAK = 0.7
 
 
@@ -59,8 +61,8 @@ def write_ogg(path: Path, sound: np.ndarray) -> None:
 
 
 def main() -> None:
-    speaking = decoded(SOURCE_DIR / "crowd_speaking_starninjas.ogg")
-    giggling = trimmed(decoded(SOURCE_DIR / "group_giggling_nocturnal_vanguard.ogg"))
+    speaking = decoded(SOURCE_DIR / "pub_murmur_domasmo.ogg")
+    giggling = trimmed(filtered(decoded(SOURCE_DIR / "small_crowd_laugh_snakebarney.ogg"), *LAUGH_BAND))
     murmur = looped(filtered(speaking, *MURMUR_BAND), CROSSFADE_SECONDS)
     fade = np.linspace(1.0, 0.0, int(0.25 * RATE))
 
