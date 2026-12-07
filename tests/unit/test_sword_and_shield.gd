@@ -125,6 +125,9 @@ func test_raised_shield_cuts_the_blow_and_holds_every_attack() -> void:
 
 func test_overlapping_hit_stops_stretch_and_always_give_the_time_back() -> void:
 	# A parada longa dura muito mais que um quadro lento do Colab: o teste não depende do ritmo.
+	# O primeiro quadro do teste carrega o lutador e pode durar segundos: os timers criados antes
+	# dele receberiam esse tempo todo de uma vez.
+	await wait_process_frames(2)
 	HitStop.stop(get_tree(), 0.05)
 	HitStop.stop(get_tree(), 5.0)
 	await get_tree().create_timer(0.3, true, false, true).timeout
