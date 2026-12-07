@@ -3,6 +3,8 @@ class_name ItemCatalog
 ## do cartão como no Genshin), o modelo que vira o ícone e o texto do painel.
 
 enum Tab { WEAPONS, MATERIALS }
+## Onde o item se equipa: a espada na mão principal, o escudo na outra (NONE: não se equipa).
+enum Slot { NONE, MAIN_HAND, OFF_HAND }
 
 const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"espada_curta":
@@ -10,6 +12,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"name": "Espada Curta Gasta",
 		"type": "Espada de uma mão",
 		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
 		"rarity": 2,
 		"model": "res://art/weapons/espada_curta.glb",
 		"text": "Lâmina de começo, com o fio gasto de tanto treino. Ainda corta.",
@@ -19,6 +22,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"name": "Broquel de Tábuas",
 		"type": "Escudo",
 		"tab": Tab.WEAPONS,
+		"slot": Slot.OFF_HAND,
 		"rarity": 2,
 		"model": "res://art/weapons/broquel.glb",
 		"text": "Tábuas presas por uma bossa de ferro. Segura um golpe de cada vez.",
@@ -72,6 +76,6 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 const TAB_NAMES: Dictionary[Tab, String] = {Tab.WEAPONS: "Armas", Tab.MATERIALS: "Materiais"}
 
 
-## O que o herói tem na mão (as armas que WeaponHands saca): o painel diz "Equipado".
-static func is_equipped(item: StringName) -> bool:
-	return item == StringName(WeaponHands.MAIN_WEAPON) or item == StringName(WeaponHands.OFF_WEAPON)
+## Onde o item se equipa (Slot.NONE para o que não se equipa, como os materiais).
+static func slot_of(item: StringName) -> Slot:
+	return ITEMS.get(item, {}).get("slot", Slot.NONE)

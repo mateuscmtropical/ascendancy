@@ -2,7 +2,8 @@ extends GutTest
 ## O inventário: começa com a espada e o broquel, empilha o que os bichos deixam, ordena pela
 ## raridade (e ao contrário, pelo botão de qualidade); a tecla abre (pausa o jogo e solta o
 ## mouse), o cartão escolhido vai para o painel, o teclado anda pela grade e troca de aba, a aba
-## vazia avisa e o Esc fecha.
+## vazia avisa e o Esc fecha. As armas se equipam e desequipam (começam equipadas), uma por mão: o
+## painel mostra o botão, o cartão a faixa "Equipado", e duplo clique ou Enter alternam.
 
 var _inventory: Inventory
 var _screen: InventoryScreen
@@ -132,3 +133,131 @@ func test_every_species_drops_an_item_of_the_catalog() -> void:
 	for species in Creature.Species.values():
 		assert_true(ItemCatalog.LOOT_BY_SPECIES.has(species), "saque de %s" % species)
 		assert_true(ItemCatalog.ITEMS.has(ItemCatalog.LOOT_BY_SPECIES.get(species, &"")))
+
+
+func test_the_sword_and_buckler_start_equipped_one_per_hand() -> void:
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"espada_curta")
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.OFF_HAND), &"broquel")
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+	assert_false(_inventory.is_equipped(&"boar_tusk"))
+
+
+func test_unequip_and_equip_toggle_and_signal() -> void:
+	var emitted: Array[bool] = []
+
+	_inventory.equipment_changed.connect(emitted.append.bind(true))
+	_inventory.unequip(&"espada_curta")
+
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"")
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.OFF_HAND), &"broquel", "a outra mão fica")
+
+	_inventory.toggle_equip(&"espada_curta")
+
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+	assert_eq(emitted.size(), 2)
+
+	_inventory.unequip(&"boar_tusk")
+	_inventory.equip(&"boar_tusk")
+
+	assert_eq(emitted.size(), 2, "o que não se equipa não muda nada")
+
+
+func test_materials_and_missing_items_cannot_be_equipped() -> void:
+	_inventory.add_item(&"boar_tusk", 1)
+
+	assert_false(_inventory.can_equip(&"boar_tusk"))
+	assert_false(_inventory.can_equip(&"lanca_inexistente"))
+
+
+func test_the_detail_button_equips_and_unequips() -> void:
+	var button: Button
+
+	_screen.set_open(true)
+	_screen.choose(&"espada_curta")
+	button = _equip_button()
+
+	assert_eq(button.text, "Desequipar")
+
+	button.pressed.emit()
+
+	assert_false(_inventory.is_equipped(&"espada_curta"))
+	assert_eq(_equip_button().text, "Equipar", "o painel acompanha")
+	assert_false(_card(&"espada_curta").equipped, "a faixa do cartão some")
+	assert_true(_card(&"broquel").equipped)
+
+	_equip_button().pressed.emit()
+
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+
+
+func test_a_second_copy_still_fills_just_one_hand() -> void:
+	_inventory.add_item(&"espada_curta", 1)
+	_inventory.unequip(&"espada_curta")
+	_inventory.equip(&"espada_curta")
+
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"espada_curta")
+	assert_eq(_inventory.count_of(&"espada_curta"), 2)
+
+
+func test_double_click_and_accept_toggle_a_weapon_card() -> void:
+	var card: ItemCard
+
+	_inventory.add_item(&"boar_tusk", 1)
+	_screen.set_open(true)
+	card = _card(&"broquel")
+	card.equip_requested.emit(&"broquel")
+
+	assert_false(_inventory.is_equipped(&"broquel"))
+
+	card = _card(&"broquel")
+	card._gui_input(_double_click())
+
+	assert_true(_inventory.is_equipped(&"broquel"), "o duplo clique equipa de novo")
+
+	_card(&"broquel")._gui_input(_accept())
+
+	assert_false(_inventory.is_equipped(&"broquel"), "Enter desequipa")
+
+	_screen.show_tab(ItemCatalog.Tab.MATERIALS)
+	_card(&"boar_tusk")._gui_input(_double_click())
+
+	assert_false(_inventory.is_equipped(&"boar_tusk"))
+
+
+func _card(item: StringName) -> ItemCard:
+	var cards: Array[Node] = _screen.find_children("*", "ItemCard", true, false)
+
+	return cards.filter(_is_card_of.bind(item))[0]
+
+
+func _is_card_of(card: ItemCard, item: StringName) -> bool:
+	return card.item == item
+
+
+func _equip_button() -> Button:
+	var buttons: Array[Node] = _screen.find_children("*", "Button", true, false)
+
+	return buttons.filter(_is_equip_button)[0]
+
+
+func _is_equip_button(button: Button) -> bool:
+	return button.text in ["Equipar", "Desequipar"]
+
+
+func _double_click() -> InputEventMouseButton:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.double_click = true
+	click.pressed = true
+
+	return click
+
+
+func _accept() -> InputEventAction:
+	var press: InputEventAction = InputEventAction.new()
+
+	press.action = ItemCard.EQUIP_ACTION
+	press.pressed = true
+
+	return press
