@@ -23,7 +23,7 @@ const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
 const MODE_NAMES: Dictionary[Mode, String] = {Mode.BUY: "Buy", Mode.SELL: "Sell"}
 const EMPTY_TEXT_BY_MODE: Dictionary[Mode, String] = {
 	Mode.BUY: "Sold out.",
-	Mode.SELL: "Nothing to sell.\nCreatures in the wild leave materials when they fall.",
+	Mode.SELL: "Nothing this shop will buy.\nEach shop only buys goods of its own trade.",
 }
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
@@ -41,6 +41,8 @@ const POOR_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
 ## Trilha das lojas (Google Flow, CREDITS.md) no lugar da música do mundo, que fica parada.
 const SHOP_MUSIC: AudioStream = preload("res://art/audio/music/shop.ogg")
 const SHOP_MUSIC_DB: float = -12.0
+## O seletor de quantidade fica no painel, logo acima do botão de comprar ou vender.
+const QUANTITY_OFFSET: Vector2 = Vector2(30.0, 554.0)
 const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
 
 var shop: ShopCatalog.Shop = ShopCatalog.Shop.SMITH
@@ -57,6 +59,7 @@ var _tab_buttons: Dictionary[Mode, Button] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
+var _quantity: QuantityPicker = QuantityPicker.new()
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _voice: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -88,6 +91,9 @@ func _ready() -> void:
 	_build_empty_text()
 	_root.add_child(_detail)
 	_detail.action_requested.connect(act_on)
+	_quantity.position = InventoryDetail.PANEL_RECT.position + QUANTITY_OFFSET
+	_root.add_child(_quantity)
+	_quantity.changed.connect(_show_price)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -192,18 +198,38 @@ func choose(item: StringName) -> void:
 	var count: int = _inventory.count_of(item) if item else 0
 	var price: int = _price_of(item)
 	var is_short: bool = mode == Mode.BUY and price > _inventory.coins
-	var can_act: bool = mode == Mode.BUY or _inventory.sellable_count(item) > 0
 	var shortage: String = "   Not enough coins" if is_short else ""
 
 	chosen_item = item
 	_detail.show_item(item, count, _icons.icon_for(item) if item else null)
-
-	if item:
-		_detail.set_amount_text("Owned: %d   Price: %d coins%s" % [count, price, shortage])
-		_detail.set_action("%s  ·  %d coins" % [MODE_NAMES[mode], price], can_act)
+	_quantity.visible = not item.is_empty()
 
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
+
+	if item:
+		_detail.set_amount_text("Owned: %d   Price: %d coins%s" % [count, price, shortage])
+		_quantity.reset(max_quantity(item))
+
+
+## Quantos dá para levar de uma vez: o que as moedas pagam (compra) ou o que sobra fora da mão
+## (venda).
+func max_quantity(item: StringName) -> int:
+	var price: int = _price_of(item)
+
+	if mode == Mode.SELL:
+		return _inventory.sellable_count(item)
+
+	return _inventory.coins / price if price > 0 else 0
+
+
+## Escolhe quantos levar (de 1 até max_quantity).
+func set_quantity(quantity: int) -> void:
+	_quantity.set_quantity(quantity)
+
+
+func quantity() -> int:
+	return _quantity.quantity
 
 
 ## O botão do painel: compra ou vende o item, conforme a aba.
@@ -213,9 +239,9 @@ func act_on(item: StringName) -> void:
 	act.call(item)
 
 
-## Compra um do item pelo preço da loja; sem moedas, o lojista avisa.
+## Compra a quantidade escolhida pelo preço da loja; sem moedas, o lojista avisa.
 func buy(item: StringName) -> bool:
-	var was_bought: bool = _inventory.buy(item, ItemCatalog.buy_price(item))
+	var was_bought: bool = _inventory.buy(item, ItemCatalog.buy_price(item), quantity())
 
 	_play(BUY_SOUND if was_bought else POOR_SOUND)
 	_say(ShopCatalog.Line.BUY if was_bought else ShopCatalog.Line.POOR)
@@ -224,9 +250,9 @@ func buy(item: StringName) -> bool:
 	return was_bought
 
 
-## Vende um do item pela metade do valor (o equipado não sai).
+## Vende a quantidade escolhida pela metade do valor (o equipado não sai).
 func sell(item: StringName) -> bool:
-	var was_sold: bool = _inventory.sell(item, ItemCatalog.sell_price(item))
+	var was_sold: bool = _inventory.sell(item, ItemCatalog.sell_price(item), quantity())
 
 	if was_sold:
 		_play(SELL_SOUND)
@@ -251,6 +277,19 @@ func action_text() -> String:
 	return _detail.action_text()
 
 
+## O botão com preço x quantidade = total; na venda, só se há tantos fora da mão.
+func _show_price(count: int) -> void:
+	var price: int = _price_of(chosen_item)
+	var can_act: bool = mode == Mode.BUY or _inventory.sellable_count(chosen_item) >= count
+
+	if chosen_item.is_empty():
+		return
+
+	_detail.set_action(
+		"%s  ·  %d × %d = %d coins" % [MODE_NAMES[mode], count, price, count * price], can_act
+	)
+
+
 func _price_of(item: StringName) -> int:
 	if item.is_empty():
 		return 0
@@ -258,8 +297,9 @@ func _price_of(item: StringName) -> int:
 	return ItemCatalog.buy_price(item) if mode == Mode.BUY else ItemCatalog.sell_price(item)
 
 
+## Na aba Sell só aparece o que esta loja compra e o jogador tem fora da mão.
 func _is_sellable(item: StringName) -> bool:
-	return _inventory.sellable_count(item) > 0
+	return _inventory.sellable_count(item) > 0 and ShopCatalog.buys(shop, item)
 
 
 func _is_any_pressed(event: InputEvent, actions: Array[StringName]) -> bool:

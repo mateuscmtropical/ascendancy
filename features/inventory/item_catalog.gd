@@ -309,6 +309,28 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"model": "res://art/items/roast_meat.glb",
 		"text": "A thick cut from the inn's spit. Restores 100 health.",
 	},
+	&"boar_meat":
+	{
+		"name": "Raw Boar Meat",
+		"type": "Food",
+		"tab": Tab.CONSUMABLES,
+		"rarity": 1,
+		"value": 10,
+		"restores": {Vitals.Pool.HEALTH: 20.0},
+		"model": "res://art/items/boar_meat.glb",
+		"text": "A fresh cut from a boar. Better roasted. Restores 20 health.",
+	},
+	&"roasted_boar_meat":
+	{
+		"name": "Roasted Boar Meat",
+		"type": "Food",
+		"tab": Tab.CONSUMABLES,
+		"rarity": 2,
+		"value": 30,
+		"restores": {Vitals.Pool.HEALTH: 80.0},
+		"model": "res://art/items/roasted_boar_meat.glb",
+		"text": "Cooked where it fell, by your own fire. Restores 80 health.",
+	},
 	&"bandage":
 	{
 		"name": "Linen Bandage",
@@ -377,7 +399,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	},
 }
 const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
-	Creature.Species.BOAR: &"boar_tusk",
+	Creature.Species.BOAR: &"boar_meat",
 	Creature.Species.SLIME: &"slime_jelly",
 	Creature.Species.SLIME_BRUTE: &"slime_jelly",
 	Creature.Species.WOLF: &"wolf_pelt",

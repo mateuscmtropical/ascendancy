@@ -3,8 +3,9 @@ class_name ShopCatalog
 ## hub.tscn), o prefixo das falas dele (art/audio/voices/<voz>_<fala>.ogg, de
 ## tools_src/generate_shop_voices.py) e a vitrine, na ordem da tela. Cada loja vende só o que é
 ## do ofício dela e nenhum item está em duas vitrines (o ferreiro as armas, o armeiro o ferro de
-## vestir, o alfaiate a roupa, como as lojas de armas, armaduras e itens do Dragon Quest); toda
-## loja compra qualquer item (como o NPC do Ragnarok). Porquês em
+## vestir, o alfaiate a roupa, como as lojas de armas, armaduras e itens do Dragon Quest), e cada
+## uma só compra o que faz sentido para ela: as categorias de "buys" (TRADE_BY_ITEM diz a de cada
+## item; a roupa sorteada vale pela do tipo dela). Porquês em
 ## docs/review/economia_referencias.md e docs/review/equipamento_referencias.md.
 
 enum Shop { SMITH, INN, MAGIC, ALCHEMY, GENERAL, ARMOR, TAILOR }
@@ -26,6 +27,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Blacksmith",
 		"keeper": &"Shopkeeper00",
 		"voice": "smith",
+		"buys": [&"weapon", &"metal", &"bone"],
 		"stock":
 		[
 			&"espada_curta",
@@ -43,6 +45,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Inn",
 		"keeper": &"Shopkeeper04Innkeeper",
 		"voice": "inn",
+		"buys": [&"food"],
 		"stock": [&"roast_meat", &"stew"],
 	},
 	Shop.MAGIC:
@@ -50,6 +53,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Arcane Shop",
 		"keeper": &"Shopkeeper02",
 		"voice": "magic",
+		"buys": [&"magic"],
 		"stock": [&"mana_potion", &"mana_crystal"],
 	},
 	Shop.ALCHEMY:
@@ -57,6 +61,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Alchemist",
 		"keeper": &"Shopkeeper05",
 		"voice": "alchemy",
+		"buys": [&"potion", &"reagent", &"medicine"],
 		"stock": [&"health_potion", &"stamina_potion"],
 	},
 	Shop.GENERAL:
@@ -64,6 +69,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "General Store",
 		"keeper": &"Shopkeeper06",
 		"voice": "general",
+		"buys": [&"food", &"medicine"],
 		"stock": [&"bread", &"bandage"],
 	},
 	Shop.ARMOR:
@@ -71,6 +77,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Armorer",
 		"keeper": &"Shopkeeper01",
 		"voice": "armor",
+		"buys": [&"metal"],
 		"stock": [&"elmo_ferro", &"manoplas_ferro", &"grevas_ferro", &"peitoral_ferro"],
 	},
 	Shop.TAILOR:
@@ -78,9 +85,47 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"name": "Tailor",
 		"keeper": &"Shopkeeper03",
 		"voice": "tailor",
+		"buys": [&"cloth", &"hide"],
 		"stock":
 		[&"luvas_couro", &"botas_couro", &"capuz", &"capa_viagem", &"gibao", &"sobretudo_couro"],
 	},
+}
+
+## A categoria de cada item, para saber que loja o compra.
+const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
+	&"espada_curta": &"weapon",
+	&"broquel": &"weapon",
+	&"clava": &"weapon",
+	&"lanca": &"weapon",
+	&"adaga": &"weapon",
+	&"machado": &"weapon",
+	&"maca": &"weapon",
+	&"espada_longa": &"weapon",
+	&"elmo_ferro": &"metal",
+	&"peitoral_ferro": &"metal",
+	&"manoplas_ferro": &"metal",
+	&"grevas_ferro": &"metal",
+	&"capuz": &"cloth",
+	&"gibao": &"cloth",
+	&"luvas_couro": &"cloth",
+	&"botas_couro": &"cloth",
+	&"capa_viagem": &"cloth",
+	&"sobretudo_couro": &"cloth",
+	&"sobretudo_preto": &"cloth",
+	&"boar_tusk": &"bone",
+	&"slime_jelly": &"reagent",
+	&"wolf_pelt": &"hide",
+	&"goblin_charm": &"magic",
+	&"bread": &"food",
+	&"roast_meat": &"food",
+	&"boar_meat": &"food",
+	&"roasted_boar_meat": &"food",
+	&"stew": &"food",
+	&"bandage": &"medicine",
+	&"stamina_potion": &"potion",
+	&"health_potion": &"potion",
+	&"mana_potion": &"magic",
+	&"mana_crystal": &"magic",
 }
 
 
@@ -90,6 +135,11 @@ static func stock_of(shop: Shop) -> Array[StringName]:
 	stock.assign(SHOPS[shop]["stock"])
 
 	return stock
+
+
+## A loja compra o item? Só o da categoria dela (a peça sorteada pela categoria do tipo).
+static func buys(shop: Shop, item: StringName) -> bool:
+	return SHOPS[shop]["buys"].has(TRADE_BY_ITEM.get(GearRoll.kind_of(item), &""))
 
 
 ## O clipe da fala do lojista, ou nulo se ainda não foi gerado.

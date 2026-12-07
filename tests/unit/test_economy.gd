@@ -88,7 +88,27 @@ func test_a_creature_killed_by_the_player_drops_its_material_with_the_notice() -
 	)
 	player.free()
 
-	assert_eq(_picked, [[&"boar_tusk", 1]], "a presa vai para a bolsa com o aviso")
+	assert_eq(_picked[0], [&"boar_meat", 1], "a carne vai para a bolsa com o aviso")
+
+
+func test_a_boar_killed_by_fire_leaves_its_meat_roasted() -> void:
+	var player: PlayerController = PlayerController.new()
+	var spell: ExplosionSpell = ExplosionSpell.new()
+	var boar: Creature = Creature.new()
+	var lift: float = CreatureStats.BODY_BY_SPECIES[Creature.Species.BOAR].x
+
+	player.add_child(spell)
+	boar.species = Creature.Species.BOAR
+	boar.position = Vector3(40.0, 0.0, 0.0)
+	boar.group = [boar]
+	add_child_autofree(boar)
+	boar.take_world_impact(
+		Impact.new(boar.global_position + Vector3.UP * lift, Vector3.FORWARD, 1.0, 999.0), spell
+	)
+	player.free()
+
+	assert_eq(_inventory.count_of(&"roasted_boar_meat"), 1)
+	assert_eq(_inventory.count_of(&"boar_meat"), 0)
 
 
 func test_a_potion_heals_through_vitals_up_to_the_maximum_and_is_used_up() -> void:

@@ -49,19 +49,16 @@ func pick_up(item: StringName, count: int) -> void:
 	item_picked_up.emit(item, count)
 
 
-## O que o bicho da espécie deixa ao cair: o material dele e, às vezes, uma roupa com as estrelas
-## sorteadas pela tabela da fonte (GearRoll). Todos os sorteios saem da semente, que o bicho tira
-## do gerador dele: a mesma semente deixa a mesma peça.
-func pick_up_loot(species: Creature.Species, seed: int) -> void:
+## O que o bicho da espécie deixa ao cair (CreatureLoot): o material, às vezes o extra raro e uma
+## roupa sorteada. Os sorteios saem da semente que o bicho tira do gerador dele (a mesma semente,
+## o mesmo saque); burned diz que o golpe final foi de fogo (a carne já sai assada).
+func pick_up_loot(species: Creature.Species, seed: int, burned: bool = false) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	var gear: StringName
 
 	rng.seed = seed
-	gear = GearRoll.drop_for(species, rng)
-	pick_up(ItemCatalog.LOOT_BY_SPECIES[species], 1)
 
-	if not gear.is_empty():
-		pick_up(gear, 1)
+	for item in CreatureLoot.drops_of(species, rng, burned):
+		pick_up(item, 1)
 
 
 ## Tira até count do item; o último que sai, se estava equipado, sai da mão.
@@ -88,24 +85,24 @@ func add_coins(amount: int) -> void:
 	coins_changed.emit(coins)
 
 
-## Compra um pelo preço, se as moedas pagam.
-func buy(item: StringName, price: int) -> bool:
-	if price > coins:
+## Compra count pelo preço de cada um, se as moedas pagam o total.
+func buy(item: StringName, price: int, count: int = 1) -> bool:
+	if count <= 0 or price * count > coins:
 		return false
 
-	add_coins(-price)
-	add_item(item, 1)
+	add_coins(-price * count)
+	add_item(item, count)
 
 	return true
 
 
-## Vende um pelo preço, se sobra algum fora da mão.
-func sell(item: StringName, price: int) -> bool:
-	if sellable_count(item) <= 0:
+## Vende count pelo preço de cada um, se sobram tantos fora da mão.
+func sell(item: StringName, price: int, count: int = 1) -> bool:
+	if count <= 0 or sellable_count(item) < count:
 		return false
 
-	remove_item(item, 1)
-	add_coins(price)
+	remove_item(item, count)
+	add_coins(price * count)
 
 	return true
 

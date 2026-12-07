@@ -41,7 +41,7 @@ func test_buying_takes_coins_and_updates_the_balance() -> void:
 	_screen.open_shop(ShopCatalog.Shop.GENERAL)
 	_screen.choose(&"bread")
 
-	assert_eq(_screen.action_text(), "Buy  ·  8 coins")
+	assert_eq(_screen.action_text(), "Buy  ·  1 × 8 = 8 coins")
 
 	_screen.act_on(&"bread")
 
@@ -58,7 +58,7 @@ func test_a_purchase_too_dear_is_refused() -> void:
 
 func test_the_sell_tab_lists_spares_and_materials_but_not_the_equipped_copy() -> void:
 	_inventory.add_item(&"wolf_pelt", 2)
-	_screen.open_shop(ShopCatalog.Shop.GENERAL)
+	_screen.open_shop(ShopCatalog.Shop.TAILOR)
 	_screen.show_mode(ShopScreen.Mode.SELL)
 
 	assert_eq(_screen.shown_items(), [&"wolf_pelt"], "a espada e o broquel equipados ficam")

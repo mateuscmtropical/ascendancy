@@ -82,6 +82,7 @@ var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
 var _last_striker: Node
+var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
@@ -180,6 +181,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	_last_striker = author
+	_was_burned = context is Fireball or context is ExplosionSpell
 	_body.show_hit(is_blocked)
 
 	if not is_blocked:
@@ -481,7 +483,7 @@ func _die() -> void:
 
 	if _last_striker is PlayerController:
 		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randi())
+		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned)
 		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
 
 	set_physics_process(false)

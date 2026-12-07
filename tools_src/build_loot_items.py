@@ -233,6 +233,34 @@ def roast_meat() -> None:
     finish(sphere("knob_b", 0.03, (0.2, -0.02, 0.0)), bone)
 
 
+def boar_cut(flesh: tuple, fat: tuple, glossy: float, seared: bool) -> None:
+    """Pernil de javali: bloco de carne em gota com a capa de gordura por cima, o osso saindo e,
+    assada, as marcas escuras do fogo."""
+    meat = material("meat", flesh, roughness=glossy)
+    rind = material("rind", fat, roughness=0.5)
+    bone = material("bone", (0.95, 0.9, 0.78), roughness=0.5)
+    char = material("char", (0.12, 0.06, 0.03), roughness=0.8)
+
+    finish(sphere("chunk", 0.12, (-0.04, 0.0, 0.0), (1.3, 1.0, 0.8)), meat)
+    finish(sphere("fat_cap", 0.1, (-0.05, 0.0, 0.05), (1.25, 0.95, 0.45)), rind)
+    finish(cylinder("shaft", 0.022, 0.17, (0.13, 0.0, 0.0), (0.0, math.radians(90.0), 0.0)), bone)
+    finish(sphere("knob_a", 0.03, (0.21, 0.02, 0.0)), bone)
+    finish(sphere("knob_b", 0.03, (0.21, -0.02, 0.0)), bone)
+
+    if seared:
+        for index, x in enumerate((-0.12, -0.05, 0.02)):
+            mark = cylinder(f"sear_{index}", 0.008, 0.2, (x, 0.0, 0.085), (math.radians(90.0), 0.0, 0.0))
+            finish(mark, char)
+
+
+def boar_meat() -> None:
+    boar_cut((0.78, 0.25, 0.27), (0.95, 0.85, 0.8), 0.35, False)
+
+
+def roasted_boar_meat() -> None:
+    boar_cut((0.45, 0.17, 0.06), (0.8, 0.45, 0.15), 0.3, True)
+
+
 def potion(liquid_color: tuple, glow: float) -> None:
     """Frasco redondo de vidro com o líquido colorido dentro, gargalo, rolha e um brilho."""
     glass = material("glass", (0.85, 0.92, 0.95), roughness=0.05, alpha=0.35)
@@ -320,6 +348,8 @@ BUILDERS = {
     "stamina_potion": stamina_potion,
     "bandage": bandage,
     "stew": stew,
+    "boar_meat": boar_meat,
+    "roasted_boar_meat": roasted_boar_meat,
 }
 
 
