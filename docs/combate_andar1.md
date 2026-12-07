@@ -125,7 +125,7 @@ não se atordoa: bicho grande aguenta o golpe. Depois de um atordoamento o bicho
 pouca vida cambaleia sempre 1,1 s (`BREAK_STUN_SECONDS`) antes da fuga.
 
 Com o atordoamento os golpes dos bichos foram refeitos (varredura no Colab, 17 lutas por combinação): javali 62,
-slime 32, slime forte 46, lobo 46, goblin comum 18, goblin 2 36, bandido 34. Nenhuma combinação cumpre "2 lobos
+slime 32, slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. Nenhuma combinação cumpre "2 lobos
 só com espada custam mais de 75%" com o lobo cambaleando (o melhor é 33%): a meta espera o dono jogar.
 
 Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bicho caçando o jogador ou com um
