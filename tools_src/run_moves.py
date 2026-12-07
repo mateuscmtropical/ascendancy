@@ -95,8 +95,8 @@ BUCKLER_RUN = {
 # Armed sprint: the sword arm drawn back, the blade straight back over the ground (keyed down in chest space: the
 # chest leans 30 degrees, which tilts its backward up); the buckler arm pumps.
 SWORD_SPRINT = {
-    "forward": {"sword": P(0.25, -0.02, -0.46), "blade": P(0.1, -1.0, -0.8), "elbow_r": P(0.4, -1.0, 0.3)},
-    "back": {"sword": P(0.25, -0.20, -0.44), "blade": P(0.1, -1.0, -0.7), "elbow_r": P(0.4, -1.0, 0.5)},
+    "forward": {"sword": P(0.25, -0.02, -0.46), "blade": P(0.1, -1.0, -1.05), "elbow_r": P(0.4, -1.0, 0.3)},
+    "back": {"sword": P(0.25, -0.20, -0.44), "blade": P(0.1, -1.0, -0.95), "elbow_r": P(0.4, -1.0, 0.5)},
 }
 BUCKLER_SPRINT = {
     "forward": {"shield": P(-0.09, 0.28, -0.10), "face": P(-0.7, 0.6, 0.3), "elbow_l": P(-0.3, -1.0, -0.7)},
