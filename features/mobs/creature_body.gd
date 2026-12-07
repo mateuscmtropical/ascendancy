@@ -1,11 +1,11 @@
 class_name CreatureBody
 extends Node3D
 ## O corpo do bicho de luta (Creature): o modelo da espécie (art/creatures/<espécie>/<espécie>.glb,
-## virado para +Z, pés na origem, clipes Idle, Walk, Run, Attack, Hit, Death e, no goblin, Shoot)
-## ou, enquanto ele não existe, uma cápsula na cor da espécie (deitada nos de quatro patas) com um
-## focinho mostrando a frente. Em cima, a barra de vida (aparece por BAR_SECONDS depois de apanhar);
-## no golpe, o branco; no aviso do ataque, o clipe Attack (a cápsula recua e treme); na morte, Death
-## (a cápsula achata).
+## virado para +Z, pés na origem, clipes Idle, Walk, Run, Attack, Hit, Death e, no goblin, Shoot),
+## a cena de MODEL_PATH_BY_SPECIES (o bandido, com Block) ou, enquanto não há modelo, uma cápsula
+## na cor da espécie (deitada nos de quatro patas) com um focinho mostrando a frente. Em cima, a
+## barra de vida (aparece por BAR_SECONDS depois de apanhar); no golpe, o branco; no aviso do
+## ataque, o clipe Attack (a cápsula recua e treme); na morte, Death (a cápsula achata).
 
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -13,12 +13,18 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.SLIME: "slime",
 	Creature.Species.WOLF: "wolf",
 	Creature.Species.GOBLIN: "goblin",
+	Creature.Species.BANDIT: "bandit",
+}
+## Corpo montado em cena própria em vez do glb da espécie.
+const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
+	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
 }
 const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.BOAR: Color(0.45, 0.28, 0.16),
 	Creature.Species.SLIME: Color(0.35, 0.85, 0.3),
 	Creature.Species.WOLF: Color(0.5, 0.52, 0.58),
 	Creature.Species.GOBLIN: Color(0.55, 0.62, 0.2),
+	Creature.Species.BANDIT: Color(0.45, 0.2, 0.18),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const IDLE_CLIP: StringName = &"Idle"
@@ -28,6 +34,7 @@ const ATTACK_CLIP: StringName = &"Attack"
 const HIT_CLIP: StringName = &"Hit"
 const DEATH_CLIP: StringName = &"Death"
 const SHOOT_CLIP: StringName = &"Shoot"
+const BLOCK_CLIP: StringName = &"Block"
 ## Passo: acima de RUN_SHARE x o passeio, corrida; abaixo de STILL_SPEED, parado.
 const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
@@ -68,7 +75,8 @@ var _draw_requests: int = 0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	var path: String = MODEL_PATH % [NAME_BY_SPECIES[species], NAME_BY_SPECIES[species]]
+	var glb_path: String = MODEL_PATH % [NAME_BY_SPECIES[species], NAME_BY_SPECIES[species]]
+	var path: String = MODEL_PATH_BY_SPECIES.get(species, glb_path)
 	var top: float = _build_model(load(path)) if ResourceLoader.exists(path) else 0.0
 
 	if _model == null:
@@ -84,12 +92,13 @@ func has_model() -> bool:
 	return _model != null
 
 
-func show_hit() -> void:
-	_flash_seconds = FLASH_SECONDS
+## Apanhou: o branco e o clipe Hit; segurado no broquel (is_blocked), o clipe Block e sem branco.
+func show_hit(is_blocked: bool = false) -> void:
+	_flash_seconds = 0.0 if is_blocked else FLASH_SECONDS
 	_bar_seconds = BAR_SECONDS
 
 	if _windup_seconds <= 0.0:
-		_play_once(HIT_CLIP)
+		_play_once(BLOCK_CLIP if is_blocked else HIT_CLIP)
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
