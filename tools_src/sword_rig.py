@@ -372,18 +372,3 @@ def bake_authored(rig: SwordRig, channels: dict, last: float, pinned: tuple = ()
         pose = {channel: authored_at(channel, own_keys, frame, last, found[channel], pinned) for channel, own_keys in channels.items()}
 
         rig.apply(rig.solve(pose), frame)
-
-
-def bake_poses(rig: SwordRig, name: str, poses: list) -> None:
-    """One action from ready (frame, pose) pairs (tools_src/run_moves.py), every bone keyed at each."""
-    action = bpy.data.actions.new(name)
-
-    action.use_fake_user = True
-    rig.armature.animation_data.action = action
-    rig.overreach = 0.0
-
-    for frame, pose in poses:
-        rig.apply(rig.solve(pose), frame)
-
-    rig.armature.animation_data.action = None
-    print(f"CLIP {name}: {poses[-1][0] / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")

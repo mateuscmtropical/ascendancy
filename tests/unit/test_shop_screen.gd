@@ -47,6 +47,7 @@ func test_buying_takes_coins_and_updates_the_balance() -> void:
 
 	assert_eq(_inventory.count_of(&"bread"), 1)
 	assert_eq(_screen.coins_text(), "42 coins")
+	assert_eq(_inventory_screen.coins_text(), "42 coins", "o inventário mostra o mesmo dinheiro")
 
 
 func test_a_purchase_too_dear_is_refused() -> void:

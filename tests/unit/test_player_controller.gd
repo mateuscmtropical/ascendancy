@@ -84,7 +84,7 @@ func test_stride_follows_the_ground_speed() -> void:
 	starting_pace = animation_player.speed_scale
 	await wait_physics_frames(40)
 
-	assert_eq(String(animation_player.current_animation), "melee/Run")
+	assert_eq(String(animation_player.current_animation), "combat/Run")
 	assert_lt(starting_pace, jog_pace * 0.8, "slow strides while the body is still speeding up")
 	assert_almost_eq(animation_player.speed_scale, jog_pace, 0.01, "full stride at full speed")
 

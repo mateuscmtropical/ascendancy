@@ -424,7 +424,7 @@ func _build_top() -> void:
 	ring.set_border_width_all(4)
 	_title.position = Vector2(186.0, 40.0)
 	_root.add_child(_title)
-	_coins = InventoryStyle.coin_badge(_root, Vector2(1500.0, 46.0))
+	_coins = InventoryStyle.add_coin_badge(_root, Vector2(1500.0, 46.0))
 	close_button.text = "X"
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.add_theme_font_override(&"font", InventoryStyle.font(900))

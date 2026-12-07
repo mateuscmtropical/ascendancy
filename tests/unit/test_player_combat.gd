@@ -77,12 +77,24 @@ func test_the_peaceful_town_is_inside_the_walls_and_the_farm_fields_are_not() ->
 
 
 func test_inside_the_town_walls_no_blow_hurts() -> void:
-	_combat.town = Rect2(-50.0, -50.0, 100.0, 100.0)
+	_combat.towns = [TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0))]
 	_combat._physics_process(0.016)
 	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
 
 	assert_true(PlayerCombat.is_at_peace(_player))
 	assert_eq(_vitals.value(HEALTH), 200.0, "na vila ninguém se fere")
+
+
+func test_a_lawless_town_among_safe_ones_lets_blows_hurt_inside() -> void:
+	_combat.towns = [
+		TownZone.new(Rect2(400.0, 400.0, 50.0, 50.0)),
+		TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0), false),
+	]
+	_combat._physics_process(0.016)
+	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
+
+	assert_false(PlayerCombat.is_at_peace(_player))
+	assert_lt(_vitals.value(HEALTH), 200.0, "cidade sem lei: o golpe fere")
 
 
 func test_a_level_up_refills_health_mana_and_stamina_to_the_new_maximum() -> void:

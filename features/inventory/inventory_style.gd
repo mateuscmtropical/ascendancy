@@ -6,8 +6,9 @@ const BEIGE: Color = Color("d3bc8e")
 const CREAM: Color = Color("ece5d8")
 const CREAM_TEXT: Color = Color("495366")
 const EQUIPPED_BAND: Color = Color("ffe7bb")
-const NIGHT: Color = Color(0.11, 0.13, 0.19, 0.92)
+## Moeda dourada do dinheiro (loja e inventário).
 const COIN_GOLD: Color = Color("e8b64c")
+const NIGHT: Color = Color(0.11, 0.13, 0.19, 0.92)
 ## Degradê do cartão: do canto de cima à esquerda (escuro) ao de baixo à direita (claro).
 const DARK_BY_RARITY: Dictionary[int, Color] = {
 	1: Color("6a6d74"),
@@ -78,9 +79,8 @@ static func label(text: String, size: int, color: Color, weight: int = 700) -> L
 	return line
 
 
-## A moeda dourada com o saldo ao lado, no topo do inventário e da loja (o Mora do Genshin);
-## devolve o texto do saldo para quem o atualiza.
-static func coin_badge(parent: Control, at: Vector2) -> Label:
+## A moeda e o texto do dinheiro no topo da tela (loja e inventário); devolve o texto para encher.
+static func add_coin_badge(parent: Control, at: Vector2) -> Label:
 	var coin: Panel = Panel.new()
 	var coin_style: StyleBoxFlat = box(COIN_GOLD, 15)
 	var amount: Label = label("", 30, COIN_GOLD, 900)

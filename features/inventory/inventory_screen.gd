@@ -24,7 +24,6 @@ const GRID_GAP: float = 26.0
 const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
 const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
 ## A moeda e o saldo no topo, à esquerda da contagem da aba.
-const COINS_POSITION: Vector2 = Vector2(1100.0, 46.0)
 const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
 	ItemCatalog.Tab.WEAPONS: "No weapons in your bag.",
 	ItemCatalog.Tab.APPAREL:
@@ -51,6 +50,8 @@ var _root: Control = Control.new()
 var _grid: GridContainer = GridContainer.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
+## O dinheiro dela, no topo ao lado da contagem (pedido do dono).
+var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _sort: Button = Button.new()
 var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
@@ -59,7 +60,6 @@ var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
 var _equipment: EquipmentPanel = EquipmentPanel.new(_icons)
-var _coins: Label
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sounds: InventorySounds = InventorySounds.new()
 
@@ -236,11 +236,6 @@ func shown_name() -> String:
 	return _detail.shown_name()
 
 
-## O saldo escrito no topo ("120 coins").
-func coins_text() -> String:
-	return _coins.text
-
-
 ## O quadro de totais da aba Equipment.
 func totals_text() -> String:
 	return EquipmentPanel.totals_text(inventory)
@@ -362,7 +357,7 @@ func _build_top() -> void:
 	_count.position = Vector2(1360.0, 42.0)
 	_count.size = Vector2(420.0, 40.0)
 	_root.add_child(_count)
-	_coins = InventoryStyle.coin_badge(_root, COINS_POSITION)
+	_coins = InventoryStyle.add_coin_badge(_root, Vector2(1240.0, 46.0))
 	close.text = "X"
 	close.focus_mode = Control.FOCUS_NONE
 	close.add_theme_font_override(&"font", InventoryStyle.font(900))
@@ -378,6 +373,14 @@ func _build_top() -> void:
 	_root.add_child(close)
 
 
+func coins_text() -> String:
+	return _coins.text
+
+
+func _show_coins(coins: int) -> void:
+	_coins.text = "%d coins" % coins
+
+
 func _fit() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var scale: float = screen.y / REFERENCE_SIZE.y
@@ -389,10 +392,6 @@ func _fit() -> void:
 func _on_inventory_changed() -> void:
 	if visible:
 		show_tab(tab)
-
-
-func _show_coins(coins: int) -> void:
-	_coins.text = "%d coins" % coins
 
 
 ## Um cartão da aba Equipment: a aba da peça abre com ela escolhida.

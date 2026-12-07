@@ -63,9 +63,9 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
 
-## O pátio dentro dos muros da vila (OpenWorld liga no andar da vila; vazio fora): lá ninguém luta
-## nem morre (pedido do dono). As armas se guardam, a roda de magias não abre e os bichos desistem.
-var town: Rect2 = Rect2()
+## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
+## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
+var towns: Array[TownZone] = []
 var is_in_town: bool = false
 var level: int = 1
 var xp: float = 0.0
@@ -97,7 +97,9 @@ func _physics_process(delta: float) -> void:
 	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
 
 	_fight_left = maxf(_fight_left - delta, 0.0)
-	is_in_town = town.has_point(Vector2(player.global_position.x, player.global_position.z))
+	is_in_town = TownZone.is_in_safe_town(
+		towns, Vector2(player.global_position.x, player.global_position.z)
+	)
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled and is_fighting():
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
