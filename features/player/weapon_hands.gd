@@ -210,7 +210,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		ARMED_ATTACK_BY_ACTION if _is_armed else ATTACK_BY_ACTION
 	)
 
-	if event.is_echo():
+	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
 
 	if event.is_action_pressed(TOGGLE_ACTION):
@@ -238,6 +238,10 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 func _process(delta: float) -> void:
 	_advance_switch(delta)
+
+	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
+	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):
+		toggle_drawn()
 
 	# No começo e depois de trocar de corpo (o esqueleto vai embora com as armas) elas voltam ao
 	# lugar do estado atual: nas mãos ou guardadas.

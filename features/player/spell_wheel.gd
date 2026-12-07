@@ -93,6 +93,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Dentro dos muros da vila não há magia: a roda fecha e o que estava na mão se desfaz.
+	if player != null and PlayerCombat.is_at_peace(player):
+		release_wheel()
+
+		if armed_spell != null or charging_spell != null:
+			cancel_cast()
+
 	if _crosshair.visible:
 		_crosshair.queue_redraw()
 

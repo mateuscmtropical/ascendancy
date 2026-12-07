@@ -265,11 +265,18 @@ func _wander(delta: float) -> void:
 func _hunt(delta: float) -> void:
 	var hunt: Callable = _hunt_by_species[species]
 
-	if prey == null or _flat(global_position - home).length() > LEASH_DISTANCE:
+	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
+
+	# Dentro dos muros da vila não se luta: o bicho desiste e volta.
+	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 
 		return
+
+	# Caçado, o jogador está em luta: a corrida gasta estamina (PlayerCombat.is_fighting).
+	if prey.has_node(^"PlayerCombat"):
+		(prey.get_node(^"PlayerCombat") as PlayerCombat).feel_fight()
 
 	if _windup > 0.0:
 		_wind_up(delta)

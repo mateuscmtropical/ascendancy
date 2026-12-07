@@ -21,6 +21,9 @@ const SHIELD_CUT: float = 0.8
 const SHIELD_STAMINA_SHARE: float = 0.5
 ## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
 const SPRINT_STAMINA_PER_SECOND: float = 12.0
+## Fora de luta a corrida não cansa (pedido do dono: a estamina é só do combate). Luta é um bicho
+## caçando o jogador ou um golpe recebido nestes últimos segundos.
+const FIGHT_HOLD_SECONDS: float = 5.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
 ## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
@@ -60,6 +63,10 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
 
+## O pátio dentro dos muros da vila (OpenWorld liga no andar da vila; vazio fora): lá ninguém luta
+## nem morre (pedido do dono). As armas se guardam, a roda de magias não abre e os bichos desistem.
+var town: Rect2 = Rect2()
+var is_in_town: bool = false
 var level: int = 1
 var xp: float = 0.0
 
@@ -67,6 +74,7 @@ var _spawn: Transform3D
 var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
+var _fight_left: float = 0.0
 
 
 func _ready() -> void:
@@ -88,8 +96,27 @@ func _physics_process(delta: float) -> void:
 	var ground_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
 
-	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
+	_fight_left = maxf(_fight_left - delta, 0.0)
+	is_in_town = town.has_point(Vector2(player.global_position.x, player.global_position.z))
+
+	if player.is_on_floor() and is_sprinting and player.is_input_enabled and is_fighting():
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## O jogador de body está dentro dos muros da vila, onde não se luta.
+static func is_at_peace(body: Node) -> bool:
+	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat != null and combat.is_in_town
+
+
+## Um bicho caça o jogador agora (Creature._hunt chama a cada passo).
+func feel_fight() -> void:
+	_fight_left = FIGHT_HOLD_SECONDS
+
+
+func is_fighting() -> bool:
+	return _fight_left > 0.0
 
 
 ## Cansado não corre (trota): a estamina volta antes.
@@ -132,8 +159,12 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
 
+	if is_in_town:
+		return
+
 	damage = _through_shield(damage, -impact.direction)
 	_last_striker = BlowAuthor.of(context)
+	feel_fight()
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
