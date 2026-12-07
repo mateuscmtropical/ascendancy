@@ -49,7 +49,7 @@ const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const BAR_SECONDS: float = 6.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
-const BAR_ABOVE: float = 0.5
+const BAR_ABOVE: float = 0.25
 ## Parte de cima do quadrado da barra que é do triângulo (a mesma triangle_share do shader).
 const MARK_SHARE: float = 0.6
 ## Cor da vida na barra: verde até GREEN_SHARE, amarelando ao descer (amarela inteira em

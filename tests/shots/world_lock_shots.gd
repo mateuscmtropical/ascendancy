@@ -6,7 +6,7 @@ extends Node
 ## jogador se reenche a cada segundo (só no vídeo: o roteiro corta parado e não pode cair). Grave
 ## com --write-movie (janela fora da tela). Argumentos (depois de --): [--start=x,z]
 ## [--heading=graus] [--species=slime,bandit,...] (um bando de cada, lado a lado) [--seconds=30]
-## [--time-of-day=0.35].
+## [--time-of-day=0.35] [--inventory-at=segundos] (abre o inventário, troca de aba e fecha).
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -28,6 +28,12 @@ const LOCK_AT_SECONDS: float = 3.0
 const SLASH_FROM_SECONDS: float = 4.0
 const SLASH_EVERY_SECONDS: float = 0.45
 const SLASH_ACTION: StringName = &"attack_punch"
+## Roteiro do inventário: segundos depois de --inventory-at -> ação apertada.
+const INVENTORY_STEPS: Dictionary[float, StringName] = {
+	0.0: InventoryScreen.TOGGLE_ACTION,
+	3.0: InventoryScreen.NEXT_TAB_ACTION,
+	6.0: InventoryScreen.TOGGLE_ACTION,
+}
 
 var _arguments: Dictionary = {}
 var _hub: Node3D
@@ -37,9 +43,12 @@ var _seconds: float = -1.0
 var _slash_wait: float = 0.0
 var _pushes_done: Dictionary[float, bool] = {}
 var _is_locked: bool = false
+var _inventory_steps_done: Dictionary[float, bool] = {}
 
 
 func _ready() -> void:
+	# O inventário pausa o jogo: o roteiro segue para trocar de aba e fechar.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
 
 	for argument in OS.get_cmdline_user_args():
@@ -71,6 +80,8 @@ func _process(delta: float) -> void:
 
 	if _lock.target() == null and _is_locked and _seconds > SLASH_FROM_SECONDS:
 		_lock.toggle()
+
+	_step_inventory()
 
 	if _seconds >= SLASH_FROM_SECONDS and _slash_wait <= 0.0 and _is_target_close():
 		_slash_wait = SLASH_EVERY_SECONDS
@@ -133,6 +144,18 @@ func _spawn_pack(
 		creature.position = Vector3(spot.x, rings.ground.call(spot.x, spot.z), spot.z)
 		pack.append(creature)
 		_hub.add_child(creature)
+
+
+func _step_inventory() -> void:
+	var opens_at: float = _arguments.get("--inventory-at", "-1").to_float()
+
+	if opens_at < 0.0:
+		return
+
+	for after in INVENTORY_STEPS:
+		if _seconds >= opens_at + after and not _inventory_steps_done.has(after):
+			_inventory_steps_done[after] = true
+			_press(INVENTORY_STEPS[after])
 
 
 ## O jogo lê as ações por evento (_unhandled_input): Input.action_press não chega lá.
