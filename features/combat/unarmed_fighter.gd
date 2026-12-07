@@ -79,11 +79,11 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.36,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.35,
 	Move.FLYING_SIDE_KICK: 0.4,
-	# Lâmina estendida para a frente na altura do alvo: nos cortes capturados (tools_src/mocap/), o
-	# instante em que a lâmina aponta para o adversário; nos do KayKit, o pico de velocidade da ponta.
-	Move.SLASH_DIAGONAL: 0.4,
-	Move.SLASH_HORIZONTAL: 0.47,
-	Move.SLASH_CHOP: 0.53,
+	# O quadro em que a lâmina cruza o alvo à frente (tools_src/sword_moves.py, STRIKE_FRAMES); no
+	# mergulho, do KayKit, o pico de velocidade da ponta.
+	Move.SLASH_DIAGONAL: 0.27,
+	Move.SLASH_HORIZONTAL: 0.23,
+	Move.SLASH_CHOP: 0.4,
 	Move.SLASH_PLUNGE: 0.73,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
@@ -98,10 +98,11 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.62,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.68,
 	Move.FLYING_SIDE_KICK: 0.74,
-	# A lâmina parou (nos cortes capturados, chegou à continuação): o próximo corte já pode sair.
-	Move.SLASH_DIAGONAL: 0.67,
-	Move.SLASH_HORIZONTAL: 0.67,
-	Move.SLASH_CHOP: 0.73,
+	# Fim da continuação segurada (CHAIN_FRAMES): o corte seguinte começa nessa mesma pose. O combo
+	# de três dura o mesmo que antes (2,07 s), para a luta não mudar de dificuldade.
+	Move.SLASH_DIAGONAL: 0.6,
+	Move.SLASH_HORIZONTAL: 0.57,
+	Move.SLASH_CHOP: 0.9,
 	Move.SLASH_PLUNGE: 0.95,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
@@ -115,8 +116,8 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.9,
 	Move.FLYING_ROUNDHOUSE_KICK: 1.0,
 	Move.FLYING_SIDE_KICK: 1.05,
-	Move.SLASH_DIAGONAL: 1.27,
-	Move.SLASH_HORIZONTAL: 1.27,
+	Move.SLASH_DIAGONAL: 0.9,
+	Move.SLASH_HORIZONTAL: 0.87,
 	Move.SLASH_CHOP: 1.27,
 	Move.SLASH_PLUNGE: 1.33,
 }

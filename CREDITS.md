@@ -85,10 +85,10 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 
 ## Motion capture
 
-Sword clips in `art/animations/melee.glb` whose body motion is captured from historical-fencing video with MediaPipe Pose Landmarker (Apache 2.0) and retargeted onto our rig by `tools_src/build_melee_animations.py` and `tools_src/mocap_retarget.py` (changes: one cut cut out of the video, smoothed, retimed, turned to face forward, feet put on the ground, blended from and to the game's guard, hands and fingers set by our grip). The videos themselves are not in the repository; only the extracted landmarks of the window used (`art/animations/mocap/*.json`). Licence checked on each YouTube page (Creative Commons Attribution).
+Body landmarks extracted from historical-fencing video with MediaPipe Pose Landmarker (Apache 2.0), kept in `art/animations/mocap/*.json` for the capture tool (`tools_src/mocap/`, `tools_src/mocap_retarget.py`). No clip shipped in `art/animations/melee.glb` uses them any more: the sword clips are authored from key poses in `tools_src/sword_moves.py`. The videos themselves are not in the repository; only the extracted landmarks of the windows once used. Licence checked on each YouTube page (Creative Commons Attribution).
 
-| Clip | Video | Author | License | Source |
+| Landmarks | Video | Author | License | Source |
 |---|---|---|---|---|
-| `Slash_Diagonal` (source frames 598–650) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
-| `Slash_Horizontal` (source frames 955–999) | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
-| `Chop` (source frames 519–552) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| source frames 598–650 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| source frames 955–999 | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
+| source frames 519–552 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |

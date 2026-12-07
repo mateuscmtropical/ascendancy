@@ -1,0 +1,143 @@
+# Animações de combate (espada e broquel) — passagem de bastão
+
+Branch `combate/animacoes` (saiu de `previa/andar1`). Trabalho em andamento: parou no meio da quarta
+rodada de comparação com as referências. Escopo: jogador e bandidos. O lobo cinzento saiu deste
+trabalho (outra frente cuida dele).
+
+## O que mudou
+
+Todos os clipes de espada reprovados (KayKit, UAL2, captura de vídeo) saíram. O conjunto novo é
+escrito por poses-chave em código e resolvido no Blender:
+
+- `tools_src/sword_rig.py` — resolve uma pose (quadril, giros de quadril/peito/cabeça, punho da
+  espada e do broquel e mira da lâmina e da face do broquel no espaço do peito, cotovelos, pés com IK
+  e calcanhar) e grava um quadro por frame a 30 fps, com interpolação cúbica monótona.
+- `tools_src/sword_moves.py` — as poses e os clipes (`CLIPS`, `CARRIED_CLIPS`).
+- `tools_src/sword_review.py` — folhas de conferência no Blender (de trás e de lado).
+- `tools_src/build_melee_animations.py` — monta `art/animations/melee.glb`.
+
+| Clipe (`melee/…`) | Uso | Estado |
+|---|---|---|
+| `Sword_Idle` | guarda de combate | feito (rodada 4: menos agachada, pés mais juntos); falta conferir no vídeo |
+| `Slash_Diagonal` → `Slash_Horizontal` → `Chop` | combo de 3 cortes; cada um começa na pose em que o anterior parou | feito, comparado 3 vezes; rodada 4 sem conferir |
+| `Jump_Chop` | mergulho | escrito na rodada 4 (pose no ar + pouso do corte 3); nunca visto em vídeo |
+| `Slash_Windup` | corte do bandido (acerta em 0,45 s, fim do aviso) | feito, visto na luta |
+| `Blocking` | escudo erguido (laço) | feito, comparado |
+| `Hit`, `Shield_Hit` | susto do golpe levado / aparado no broquel | feitos; sem folha de comparação |
+| `Idle_Armed`, `Walk_Armed`, `Run_Armed`, `Sprint_Armed` | pernas e tronco do clipe sem armas, braços por cima | feitos; só a postura foi comparada |
+| `Block_Walk`, `Block_Run` | passo agachado da biblioteca (`Crouch_Fwd`) com o escudo erguido, no ritmo do andar e do trote | feitos; `Block_Run` tem só 11 quadros (pode parecer arrastado) |
+| `Dodge_*`, `Death` | ainda KayKit | não refeitos |
+
+Código do jogo tocado (só gancho de animação):
+
+- `features/combat/unarmed_fighter.gd` — tempos de acerto/encadeio/duração dos três cortes (ciclo
+  do combo mantido em 2,07 s para não mudar o dano por segundo).
+- `features/mobs/bandit_model.gd` — `Walk`/`Run` armados, `Attack` → `Slash_Windup`, `Block` →
+  `Shield_Hit` (de uma vez só; o laço `Blocking` deixava o `CreatureBody` preso em `_is_busy`).
+- `features/player/weapon_hands.gd` — troca os passos pelos armados e, de escudo erguido, pelo passo
+  de escudo; `rest_on()`.
+- `features/player/player_controller.gd` — uma linha (chama `rest_on`). Está em exatamente 500 linhas.
+
+## Como montar os clipes
+
+```
+blender -b --factory-startup -P tools_src/build_melee_animations.py
+godot --headless --import
+```
+
+Folhas rápidas das poses, sem exportar: `… -P tools_src/build_melee_animations.py -- --review <pasta> [clipe…]`.
+Sem o pacote KayKit em `tools/vendor/kaykit`, as esquivas e a morte são reaproveitadas do `melee.glb`
+anterior.
+
+## Como gravar o vídeo no mundo
+
+`tests/shots/world_reel.tscn` abre a vila de verdade e roda um roteiro:
+
+```
+tools_src/record.sh res://tests/shots/world_reel.tscn <saida.avi> --character=male --reel=moves --view=back
+tools_src/record.sh res://tests/shots/world_reel.tscn <saida.avi> --character=male --reel=bandit --view=high --seconds=24
+```
+
+- `--reel=moves` (27 s, na praça): 1,5–4 s anda, 4–6,5 s trota, 8–9,7 s combo, 12–14 s escudo
+  parado, 14–16,5 s trota de escudo, 16,5–18,5 s anda de escudo, 20–21,7 s combo, 22,6 s pulo e
+  22,9 s corte no ar (mergulho), 24,4 s e 25,4 s esquivas. O tempo do vídeo é o do roteiro depois de
+  cortar os 2 primeiros segundos.
+- `--reel=bandit` leva o jogador a 16 m do primeiro acampamento e luta sozinho; imprime
+  `QA windup <s>` a cada golpe armado por um bandido (acha o momento no vídeo).
+- `--view=back|side|front|high`: câmera parada em relação ao jogador. `back` (atrás e no alto) é a
+  mais parecida com a das referências; `high` é a única que enxerga por cima dos cupinzeiros do
+  acampamento.
+
+Folha lado a lado (referência | nosso): tirar um quadro de cada vídeo no instante-chave com
+`ffmpeg -ss <t> -i <vídeo> -frames:v 1 -vf crop=…,scale=300:300`, juntar o par com `hstack` e os
+pares com `tile`. Recorte usado no nosso vídeo 1080p: `760:760:580:160` (vistas `back`/`front`).
+
+## Referências usadas, por movimento
+
+Só para estudo: nenhum quadro ou arquivo delas entra no repositório.
+
+| Movimento | Referência | Instantes (s) | Nosso (roteiro `moves`, s) |
+|---|---|---|---|
+| Parado armado | Elden Ring, mostra de golpes de espada reta (espada curta, 1 mão) | 12,6 | 7,2 |
+| Guarda | idem 14,75–14,80; pacote "Sword and Shield" (mostra de animações UE, https://www.youtube.com/watch?v=UFFB8xD4j8I) 6–8 | | 11,0–11,6 |
+| Corte 1 | Elden Ring, ataque leve 1: guarda 14,80, armar 15,00, alto 15,10, acerto 15,20, continuação 15,25, segurada até 15,60 | | 7,90 / 8,14 / 8,22 / 8,30 / 8,36 / 8,50–8,62 |
+| Corte 2 | ataque leve 2: 15,65 / 15,80 / 15,90 / 16,00 / 16,05 / 16,25–16,40 | | 8,66 / 8,74 / 8,80 / 8,88 / 8,94 / 9,06–9,18 |
+| Corte 3 | ataque leve 3: 16,50 / 16,65 / 16,85 / 16,95 / 17,05 / 17,25–17,50 | | 9,24 / 9,36 / 9,48 / 9,56 / 9,66 / 9,90–10,20 |
+| Defesa | Monster Hunter, espada e escudo (https://www.youtube.com/watch?v=Py_Fi6xQoC8) 23,5 (em pé) e 26–27,5 (ajoelhado) | | 12,4–13,6 |
+| Andar de escudo | pacote UE acima, 46–47,5 (de frente) | | 16,8–17,7 (vista `back`) |
+| Cortes leves (conferência) | Dark Souls 3, espada longa (https://www.youtube.com/watch?v=EPZ1O4erecU) 4,4–6,5 | | — |
+| Regra das 4 fases | Masahiro Sakurai, animações de ataque (https://www.youtube.com/watch?v=LewXWM7HDd8) | | — |
+| Postura de broquel (real) | esgrima histórica, CC BY: https://www.youtube.com/watch?v=0CH2ljviq38 , https://www.youtube.com/watch?v=2d73PlEwbyA , https://www.youtube.com/watch?v=qHQCWcjeo54 , https://www.youtube.com/watch?v=07XqmnM9i3o , https://www.youtube.com/watch?v=ZPlvzEsHys8 | | pouco úteis para o estilo do jogo |
+
+O vídeo do Elden Ring é a mostra "Full Straight Sword Moveset Showcase" (trecho "1H Light Attack"
+da espada curta); o endereço não ficou anotado.
+
+## O que cada comparação mudou
+
+1. **Rodada 1** (cortes × Elden Ring): o nosso ficava em pé e duro, pés juntos, só o braço cortava; a
+   referência afunda o corpo quase à metade da altura na continuação. Também: a praça tinha poste e
+   banco na frente da câmera.
+2. **Rodada 2**: base mais larga, quadril desce 0,37–0,45 m na continuação, tronco dobra 50–58°,
+   passo do pé da frente de 0,28 para 0,66–0,70 m, corte 3 ganhou agachada de armar antes de subir;
+   lâmina aponta para o alvo no acerto do corte 1; câmera `back` mais alta.
+3. **Rodada 3**: os joelhos abriam para os lados (cara de agachamento de sumô): pés menos virados
+   para fora e mais juntos de lado, pé de trás quase reto nas estocadas.
+4. **Rodada 4** (não conferida em vídeo): guarda e defesa menos agachadas (a guarda parada parecia
+   sentada); fim do corte 3 virou estocada (quadril mais à frente, tronco 64–66°) e a lâmina não entra
+   mais no chão; mergulho escrito; roteiro ganhou mergulho e esquivas.
+
+## Falta fazer
+
+- Gravar a rodada 4 (`moves` nas vistas `back`, `side`, `front`; `bandit` em `high`) e refazer as
+  folhas dos três cortes, guarda, defesa e andar de escudo.
+- Folhas que ainda não existem: susto (`Hit`/`Shield_Hit`), corte do bandido, andar/correr armado,
+  mergulho, esquiva.
+- Olhar no vídeo: mergulho (o pouso tem de casar com o acerto em 0,73 s), `Block_Run`, fim do corte 3
+  de trás (ainda pode parecer agachamento de joelhos abertos).
+- Esquivas (KayKit) e morte não foram refeitas.
+- Rodar `test_creature*` e `test_creature_balance.gd` com os tempos novos. No branch intacto o
+  balanço já dava 15/17 (falhavam os dois testes de escudo e esquiva contra lobos).
+- `tests/unit/test_sword_and_shield.gd` e `test_melee_clips.gd` passam, mas vale reler os casos
+  antigos de guarda à luz dos clipes novos.
+- Vídeos finais (mp4 h264, menos de 10 MB cada), push e PR rascunho para `previa/andar1`.
+
+## Testes
+
+`tests/unit/test_sword_moves.gd` (14 casos, falham com os clipes antigos): tempos do lutador iguais
+aos clipes; broquel a menos de 0,45 m do peito em todo clipe; guarda de joelhos dobrados; quadril
+desce e ombros giram mais de 70° em cada corte; lâmina à frente no acerto e nunca abaixo do chão;
+continuação segurada longe da guarda; cada corte começa onde o anterior parou e termina na guarda;
+corte 1 dá o passo com o pé de trás plantado; corte do bandido acerta no fim do aviso; clipes de uma
+vez do bandido não ficam em laço; pernas da corrida armada iguais às da sem armas; passo de escudo
+na velocidade em que o jogo o toca.
+
+Última rodada (poses da rodada 4): `test_sword_moves.gd` 14/14, `test_sword_and_shield.gd` 12/12,
+`test_melee_clips.gd` 1/1, `test_bandit.gd` 5/5.
+
+## Problemas conhecidos
+
+- O `--import` às vezes toca arquivos de `art/audio/music`: desfazer com `git checkout -- art/audio/music`.
+- No acampamento dos bandidos os cupinzeiros tampam qualquer câmera baixa; o mato alto esconde os pés.
+- O piloto da luta morre perto dos 25 s contra três bandidos (por isso `--seconds=24`).
+- `Block_Run` é o passo agachado comprimido 4×: no jogo roda a 0,5× e vira um passo curto e rápido.
+- Com o jogador fora de combate o corte sai do `Idle_Armed` (em pé) por mistura, não da guarda.

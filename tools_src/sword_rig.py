@@ -1,0 +1,231 @@
+"""Pose solver of the sword-and-buckler clips (tools_src/sword_moves.py, baked by build_melee_animations.py).
+
+A pose is written in body terms, every channel a Vector:
+  pelvis            offset of the hips from the rest pose (P(right, forward, up), metres)
+  hips, chest, head turn in the world (T(yaw to the left, lean forward, lean to the left), degrees)
+  sword, shield     wrist of the sword hand and of the buckler hand, in chest space (P(...) from the middle of the
+                    shoulder line, turning with the chest): the buckler stays at the chest whatever the trunk does
+                    and the trunk's turn carries the blade around
+  blade, face       where the blade points and where the buckler's face looks, in chest space
+  elbow_r, elbow_l  where each elbow points, in chest space
+  foot_l, foot_r    offset of the ball of each foot from the rest pose, in the world
+  sole_l, sole_r    T(toes to the left, heel lifted about the ball, 0)
+Arms and legs are solved with two-bone IK; the hand is turned so the weapon points where the pose says
+(WeaponHands.MAIN_GRIP_BASIS: the blade is the hand bone's +Z, the buckler's face its -X), the wrist bending no
+further than WRIST_BEND_DEGREES. Channels are interpolated with a cubic that never overshoots a key (a held pose
+stays held). A clip may take the trunk and the legs from the frames of a library clip (`core`) and solve only
+the arms on top: the armed walk and run.
+"""
+
+import math
+
+import bpy
+from mathutils import Matrix, Vector
+
+from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, turn
+
+FRAMES_PER_SECOND = 30
+# share of the way from the hips' turn to the chest's that each spine bone takes
+SPINE_SHARES = (0.3, 0.65, 1.0)
+WRIST_BEND_DEGREES = 60.0
+# side: (wrist channel, aim channel)
+ARM_CHANNELS = {"r": ("sword", "blade"), "l": ("shield", "face")}
+# the knee points where the toes do, mostly, and a little out
+KNEE_FOLLOWS_SOLE = 0.6
+KNEE_OUT = 0.2
+# a foot lifted more than this is in the air: its toes follow it instead of lying flat
+TOE_LIFT = 0.04
+ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+
+
+def P(right: float, forward: float, up: float) -> Vector:
+    """A point or direction in body terms (the armature faces -Y with its left on +X)."""
+    return Vector((-right, -forward, up))
+
+
+def T(yaw: float, pitch: float = 0.0, roll: float = 0.0) -> Vector:
+    return Vector((yaw, pitch, roll))
+
+
+def eased(keys: list, frame: float) -> Vector:
+    """Cubic through (frame, Vector) keys that never overshoots: flat where a component holds or turns back."""
+    if frame <= keys[0][0]:
+        return keys[0][1].copy()
+
+    if frame >= keys[-1][0]:
+        return keys[-1][1].copy()
+
+    index = next(i for i in range(len(keys) - 1) if keys[i][0] <= frame < keys[i + 1][0])
+    (t1, p1), (t2, p2) = keys[index], keys[index + 1]
+    span = t2 - t1
+    s = (frame - t1) / span
+    s2, s3 = s * s, s * s * s
+    m1, m2 = slope(keys, index), slope(keys, index + 1)
+
+    return p1 * (2 * s3 - 3 * s2 + 1) + m1 * (span * (s3 - 2 * s2 + s)) + p2 * (-2 * s3 + 3 * s2) + m2 * (span * (s3 - s2))
+
+
+def slope(keys: list, index: int) -> Vector:
+    if index == 0 or index == len(keys) - 1:
+        return Vector((0.0, 0.0, 0.0))
+
+    (t0, p0), (t1, p1), (t2, p2) = keys[index - 1 : index + 2]
+    before, after = (p1 - p0) / (t1 - t0), (p2 - p1) / (t2 - t1)
+
+    return Vector([2.0 * a * b / (a + b) if a * b > 0.0 else 0.0 for a, b in zip(before, after)])
+
+
+def frame_from(x_axis: Vector, y_axis: Vector) -> Matrix:
+    """Bone turn with Y along y_axis and X as close to x_axis as it can be."""
+    along = y_axis.normalized()
+    side = (x_axis - along * x_axis.dot(along)).normalized()
+
+    return Matrix((side, along, side.cross(along))).transposed()
+
+
+def placed(point: Vector, turn_matrix: Matrix) -> Matrix:
+    return Matrix.Translation(point) @ turn_matrix.to_4x4()
+
+
+def within_wrist(aim: Vector, forearm: Vector) -> Vector:
+    """The aim no closer to the forearm's line than the wrist bends."""
+    limit = math.sin(math.radians(WRIST_BEND_DEGREES))
+    along = aim.dot(forearm)
+
+    if abs(along) <= limit:
+        return aim
+
+    across = (aim - forearm * along).normalized()
+
+    return across * math.sqrt(1.0 - limit * limit) + forearm * math.copysign(limit, along)
+
+
+def sword_hand(blade: Vector, forearm: Vector) -> Matrix:
+    side = (forearm - blade * forearm.dot(blade)).normalized()
+
+    return Matrix((side.cross(blade), side, blade)).transposed()
+
+
+def shield_hand(face: Vector, forearm: Vector) -> Matrix:
+    side = (forearm - face * forearm.dot(face)).normalized()
+
+    return Matrix((-face, side, (-face).cross(side))).transposed()
+
+
+HAND_TURN = {"r": sword_hand, "l": shield_hand}
+
+
+class SwordRig(Rig):
+    """The character in its rest pose with a closed grip, solved from the channels above."""
+
+    def __init__(self, armature, finger_grip: dict) -> None:
+        super().__init__(armature)
+        shoulders = [self.joint[f"upperarm_{side}"] for side in SIDES]
+        self.grip = {name: quaternion.to_matrix().to_4x4() for name, quaternion in finger_grip.items()}
+        self.chest_point = self.guard["spine_03"].inverted() @ ((shoulders[0] + shoulders[1]) / 2.0)
+        self.heel = {side: self.joint[f"foot_{side}"] - self.joint[f"ball_{side}"] for side in SIDES}
+        # how far the worst leg target was out of reach, per clip being baked
+        self.overreach = 0.0
+
+    def solve(self, pose: dict, core: dict | None = None) -> dict:
+        world = self.core_from(core) if core else self.solve_core(pose)
+        chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
+        chest = placed(world["spine_03"] @ self.chest_point, chest_turn)
+
+        for name in self.bones:
+            if name in world:
+                continue
+
+            world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.grip.get(name, Matrix.Identity(4))
+
+            if name.startswith("upperarm"):
+                self.solve_arm(name[-1], pose, world, chest)
+
+            if name.startswith("thigh"):
+                self.solve_leg(name[-1], pose, world)
+
+        return world
+
+    def core_from(self, core: dict) -> dict:
+        """Trunk and legs of a library frame; the arms and fingers are left to solve."""
+        return {name: matrix.copy() for name, matrix in core.items() if not any(word in name.lower() for word in ARM_WORDS)}
+
+    def solve_core(self, pose: dict) -> dict:
+        hips, chest, head = (turn(*pose[channel]).to_quaternion() for channel in ("hips", "chest", "head"))
+        turns = {"pelvis": hips, "Head": head, "neck_01": chest.slerp(head, 0.5)}
+        turns.update({name: hips.slerp(chest, share) for name, share in zip(SPINE, SPINE_SHARES)})
+        world = {"root": self.rest_local["root"].copy()}
+        world["pelvis"] = placed(self.joint["pelvis"] + pose["pelvis"], turns["pelvis"].to_matrix() @ self.guard_turn["pelvis"])
+
+        for name in (*SPINE, "neck_01", "Head"):
+            carried = world[self.parent[name]] @ self.rest_local[name]
+            world[name] = placed(carried.translation, turns[name].to_matrix() @ self.guard_turn[name])
+
+        return world
+
+    def solve_arm(self, side: str, pose: dict, world: dict, chest: Matrix) -> None:
+        upper, lower, hand = LIMBS[f"hand_{side}"]
+        wrist_channel, aim_channel = ARM_CHANNELS[side]
+        shoulder = world[upper].translation.copy()
+        pole = chest.to_3x3() @ pose[f"elbow_{side}"]
+        elbow, wrist = bend_point(shoulder, chest @ pose[wrist_channel], *self.lengths[f"hand_{side}"], pole)
+        hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
+        forearm = (wrist - elbow).normalized()
+        aim = within_wrist((chest.to_3x3() @ pose[aim_channel]).normalized(), forearm)
+
+        world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
+        world[lower] = placed(elbow, frame_from(hinge, forearm))
+        world[hand] = placed(wrist, HAND_TURN[side](aim, forearm))
+
+    def solve_leg(self, side: str, pose: dict, world: dict) -> None:
+        thigh, calf, foot = LIMBS[f"foot_{side}"]
+        ball = f"ball_{side}"
+        yaw, pitch, _ = pose[f"sole_{side}"]
+        step = pose[f"foot_{side}"]
+        sole = turn(yaw, 0.0, 0.0)
+        lifted_sole = sole @ Matrix.Rotation(math.radians(pitch), 3, "X")
+        hip = world[thigh].translation.copy()
+        ankle = self.joint[ball] + step + lifted_sole @ self.heel[side]
+        knee_yaw = yaw * KNEE_FOLLOWS_SOLE + pose["hips"].x * (1.0 - KNEE_FOLLOWS_SOLE)
+        pole = turn(knee_yaw, 0.0, 0.0) @ Vector((KNEE_OUT if side == "l" else -KNEE_OUT, -1.0, 0.0))
+        knee, reached = bend_point(hip, ankle, *self.lengths[f"foot_{side}"], pole)
+        hinge = (knee - (hip + reached) / 2.0).cross(reached - hip)
+        toe_turn = lifted_sole if step.z > TOE_LIFT else sole
+
+        self.overreach = max(self.overreach, (reached - ankle).length)
+        world[thigh] = placed(hip, frame_from(hinge, knee - hip))
+        world[calf] = placed(knee, frame_from(hinge, reached - knee))
+        world[foot] = placed(reached, lifted_sole @ self.guard_turn[foot])
+        world[ball] = placed((world[foot] @ self.rest_local[ball]).translation, toe_turn @ self.guard_turn[ball])
+
+
+def channel_keys(keys: list) -> dict:
+    """Per channel, its (frame, value) keys; the first pose of a clip names every channel."""
+    channels = {channel: [] for channel in keys[0][1]}
+
+    for frame, pose in keys:
+        for channel, value in pose.items():
+            channels[channel].append((frame, value))
+
+    return channels
+
+
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None) -> None:
+    """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
+    and loops with them (first frame = last)."""
+    action = bpy.data.actions.new(name)
+    channels = channel_keys(keys)
+    last = len(core_frames) - 1 if core_frames else keys[-1][0]
+
+    action.use_fake_user = True
+    rig.armature.animation_data.action = action
+    rig.overreach = 0.0
+
+    for frame in range(last + 1):
+        pose = {channel: eased(own_keys, frame) for channel, own_keys in channels.items()}
+        world = rig.solve(pose, core_frames[frame] if core_frames else None)
+
+        rig.apply(world, frame)
+
+    rig.armature.animation_data.action = None
+    print(f"CLIP {name}: {last + 1} frames ({last / FRAMES_PER_SECOND:.2f} s), leg overreach {rig.overreach:.3f} m")

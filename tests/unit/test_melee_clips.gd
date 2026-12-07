@@ -10,7 +10,11 @@ const MOVING_CLIPS: Array[StringName] = [
 	&"Dodge_Left",
 	&"Dodge_Right",
 	&"Slash_Diagonal",
-	&"Blocking",
+	&"Slash_Horizontal",
+	&"Chop",
+	&"Slash_Windup",
+	&"Hit",
+	&"Shield_Hit",
 	&"Death",
 ]
 ## Giro mínimo, em radianos, de algum osso entre o começo e o meio do clipe.

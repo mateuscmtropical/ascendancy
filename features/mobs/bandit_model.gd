@@ -8,11 +8,13 @@ extends Node3D
 ## Clipe do CreatureBody -> clipe das bibliotecas do jogador.
 const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	&"Idle": &"melee/Sword_Idle",
-	&"Walk": &"ual1/Walk",
-	&"Run": &"ual1/Jog_Fwd",
-	&"Attack": &"melee/Slash_Horizontal",
+	&"Walk": &"melee/Walk_Armed",
+	&"Run": &"melee/Run_Armed",
+	# O corte 1 saindo da guarda, com a preparação longa: acerta quando o aviso do bandido acaba.
+	&"Attack": &"melee/Slash_Windup",
 	&"Hit": &"melee/Hit",
-	&"Block": &"melee/Blocking",
+	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
+	&"Block": &"melee/Shield_Hit",
 	&"Death": &"ual1/Death01",
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {

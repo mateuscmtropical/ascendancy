@@ -1,0 +1,188 @@
+"""Key poses and clips of the sword and buckler, in the channels of tools_src/sword_rig.py.
+
+Written from the owner's move sheet (four phases: guard, lead-in, strike, follow-through): low guard with the
+knees bent and the buckler at the chest; every cut winds the trunk up against the cut, steps or drops the hips
+into the strike, turns the whole trunk through it and holds a follow-through far from the guard (how far the hips
+sink and the trunk folds was set side by side with reference footage of action games, pose by pose); the cuts change
+side (right to left, left to right, overhead) and each one starts on the pose the last one holds at the frame
+the next cut may start (UnarmedFighter.CHAIN_SECONDS_BY_MOVE), so the combo never passes through the guard.
+Frames at 30 a second. STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths are the fighter's times
+(features/combat/unarmed_fighter.gd; tests/unit/test_sword_moves.gd holds them together).
+"""
+
+from sword_rig import P, T
+
+GUARD = {
+    "pelvis": P(0.0, -0.03, -0.15), "hips": T(-28, 6), "chest": T(-20, 18), "head": T(0, 4),
+    "shield": P(-0.10, 0.27, -0.14), "face": P(-0.3, 1.0, 0.1), "elbow_l": P(-0.7, -0.1, -1.0),
+    "sword": P(0.24, 0.12, -0.44), "blade": P(-0.25, 0.78, 0.62), "elbow_r": P(0.6, -0.8, -0.3),
+    "foot_l": P(-0.11, 0.28, 0.0), "sole_l": T(8), "foot_r": P(0.17, -0.30, 0.0), "sole_r": T(-40),
+}
+
+
+def pose(base: dict, **changes) -> dict:
+    return {**base, **changes}
+
+
+# Cut 1, right to left: the body rises and winds back, the left foot lunges, the hips sink low and the sword
+# ends low on the left with the trunk bent over the front knee.
+CUT1_COCK = pose(
+    GUARD, pelvis=P(0.04, -0.12, -0.12), hips=T(-52, 0), chest=T(-90, -2, -6), head=T(-14, 2),
+    sword=P(0.30, -0.02, 0.20), blade=P(0.45, -0.25, 0.85), elbow_r=P(1.0, -0.4, 0.1),
+    shield=P(-0.02, 0.27, -0.12), face=P(0.0, 1.0, 0.0),
+    foot_l=P(-0.11, 0.34, 0.09), sole_l=T(8, -12), sole_r=T(-45),
+)
+CUT1_HIT = pose(
+    GUARD, pelvis=P(0.0, 0.22, -0.27), hips=T(4, 14), chest=T(20, 34, 4), head=T(4, 6),
+    sword=P(0.20, 0.48, 0.02), blade=P(0.0, 0.85, 0.50), elbow_r=P(0.7, -0.2, -0.7),
+    shield=P(-0.14, 0.20, -0.16), face=P(-0.5, 0.9, 0.0),
+    foot_l=P(-0.10, 0.66, 0.0), sole_l=T(6), sole_r=T(-25, 35),
+)
+CUT1_THROUGH = pose(
+    CUT1_HIT, pelvis=P(-0.04, 0.30, -0.37), hips=T(30, 18), chest=T(72, 54, 8), head=T(22, 14),
+    sword=P(-0.05, 0.24, -0.28), blade=P(-0.85, -0.15, -0.3), elbow_r=P(0.3, 0.2, -1.0),
+    shield=P(-0.22, 0.10, -0.16), face=P(-0.7, 0.7, 0.0), elbow_l=P(-0.8, -0.6, -0.6),
+    sole_r=T(-15, 50),
+)
+CUT1_HOLD = pose(
+    CUT1_THROUGH, pelvis=P(-0.04, 0.30, -0.40), hips=T(34, 18), chest=T(77, 57, 8),
+    sword=P(-0.06, 0.22, -0.29), blade=P(-0.8, -0.25, -0.32),
+)
+CUT1_HOLD_END = pose(CUT1_HOLD, pelvis=P(-0.04, 0.29, -0.37), chest=T(74, 54, 7), blade=P(-0.8, -0.3, -0.3))
+
+# Cut 2, left to right, backhand: the hand folds to the left shoulder as the body half rises, the back foot
+# shuffles up, the hips turn back and sink again, sword ends low behind on the right.
+CUT2_COCK = pose(
+    CUT1_HOLD_END, pelvis=P(-0.05, 0.26, -0.24), hips=T(38, 10), chest=T(88, 28, 6), head=T(16, 6),
+    sword=P(-0.10, 0.20, 0.12), blade=P(-0.55, -0.45, 0.7), elbow_r=P(0.4, 0.5, -0.4),
+    shield=P(-0.20, 0.14, -0.20), face=P(-0.6, 0.8, 0.0),
+    foot_r=P(0.19, -0.16, 0.07), sole_r=T(-25, 10),
+)
+CUT2_HIT = pose(
+    CUT2_COCK, pelvis=P(0.03, 0.26, -0.29), hips=T(-2, 14), chest=T(-12, 32, -3), head=T(-3, 6),
+    sword=P(0.26, 0.46, 0.0), blade=P(0.15, 0.95, 0.05), elbow_r=P(0.6, -0.3, -0.7),
+    shield=P(-0.12, 0.22, -0.14), face=P(-0.2, 1.0, 0.0), elbow_l=P(-0.7, -0.1, -1.0),
+    foot_r=P(0.20, -0.08, 0.0), sole_r=T(-30), sole_l=T(4),
+)
+CUT2_THROUGH = pose(
+    CUT2_HIT, pelvis=P(0.08, 0.22, -0.37), hips=T(-42, 16), chest=T(-80, 46, -8), head=T(-18, 12),
+    sword=P(0.42, 0.12, -0.26), blade=P(0.8, -0.35, -0.3), elbow_r=P(0.8, -0.6, -0.3),
+    shield=P(-0.04, 0.28, -0.12), face=P(0.1, 1.0, 0.0), sole_r=T(-38), sole_l=T(0),
+)
+CUT2_HOLD = pose(
+    CUT2_THROUGH, pelvis=P(0.08, 0.22, -0.40), hips=T(-45, 16), chest=T(-85, 49, -8),
+    sword=P(0.42, 0.10, -0.27), blade=P(0.78, -0.5, -0.3),
+)
+CUT2_HOLD_END = pose(CUT2_HOLD, pelvis=P(0.08, 0.22, -0.37), chest=T(-82, 46, -7))
+
+# Cut 3, overhead: the body sinks and winds with the sword trailing, rises tall with both elbows high, then
+# the hips drop hard over a long front step and the blade ends near the ground.
+CUT3_RISING = pose(
+    CUT2_HOLD_END, pelvis=P(0.06, 0.16, -0.30), hips=T(-40, 10), chest=T(-70, 24, -4), head=T(-10, 6),
+    sword=P(0.36, -0.02, -0.05), blade=P(0.5, -0.7, 0.3), elbow_r=P(1.0, -0.5, 0.0),
+    shield=P(-0.10, 0.27, -0.04), face=P(-0.1, 1.0, 0.1),
+    foot_l=P(-0.10, 0.58, 0.05), sole_l=T(6, -8),
+)
+CUT3_TOP = pose(
+    CUT3_RISING, pelvis=P(0.0, 0.12, -0.02), hips=T(-12, -4), chest=T(-18, -12), head=T(0, -2),
+    sword=P(0.14, 0.02, 0.42), blade=P(0.05, -0.55, 0.85), elbow_r=P(0.9, 0.3, 0.3),
+    shield=P(-0.14, 0.24, 0.10), face=P(-0.1, 1.0, 0.3), elbow_l=P(-0.9, 0.0, -0.2),
+    foot_l=P(-0.10, 0.46, 0.12), sole_l=T(6, -12), sole_r=T(-30, 30),
+)
+CUT3_HIT = pose(
+    CUT3_TOP, pelvis=P(0.0, 0.30, -0.26), hips=T(-4, 16), chest=T(-4, 34), head=T(0, 8),
+    sword=P(0.14, 0.46, 0.06), blade=P(-0.1, 0.9, 0.40), elbow_r=P(0.6, -0.2, -0.8),
+    shield=P(-0.14, 0.18, -0.12), face=P(-0.3, 0.9, 0.2), elbow_l=P(-0.7, -0.1, -1.0),
+    foot_l=P(-0.08, 0.80, 0.0), sole_l=T(4), sole_r=T(-25, 40),
+)
+CUT3_THROUGH = pose(
+    CUT3_HIT, pelvis=P(0.0, 0.42, -0.36), hips=T(0, 24), chest=T(4, 64), head=T(0, 20),
+    sword=P(0.10, 0.44, -0.16), blade=P(-0.05, 0.75, 0.65), shield=P(-0.16, 0.14, -0.14), sole_r=T(-20, 55),
+)
+CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.42, -0.39), chest=T(5, 66), blade=P(-0.08, 0.75, 0.62))
+CUT3_HOLD_END = pose(CUT3_HOLD, pelvis=P(0.0, 0.41, -0.36), chest=T(4, 62))
+# The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, front leg reaching
+# for the ground, back leg trailing; landing is cut 3 from its strike on.
+PLUNGE_UP = pose(
+    CUT3_TOP, pelvis=P(0.0, 0.30, -0.14), hips=T(-10, -6), chest=T(-18, -16), head=T(0, 6),
+    foot_l=P(-0.08, 0.72, 0.0), sole_l=T(4, 10), foot_r=P(0.20, -0.08, 0.22), sole_r=T(-25, 50),
+)
+
+# Shield up: crouched behind the buckler, over chest and chin, elbow tucked, left shoulder forward, sword
+# drawn back low.
+BLOCK = pose(
+    GUARD, pelvis=P(0.0, -0.03, -0.22), hips=T(-34, 8), chest=T(-38, 24), head=T(-4, 8),
+    shield=P(-0.22, 0.27, 0.08), face=P(-0.55, 0.8, 0.1), elbow_l=P(-0.5, -0.2, -1.0),
+    sword=P(0.28, -0.06, -0.42), blade=P(0.05, 0.9, -0.2), elbow_r=P(0.5, -1.0, 0.1),
+)
+BLOCK_SETTLED = pose(BLOCK, pelvis=P(0.0, -0.03, -0.23), chest=T(-38, 25), shield=P(-0.22, 0.26, 0.08))
+GUARD_BREATH = pose(GUARD, pelvis=P(0.0, -0.03, -0.16), chest=T(-20, 19.5), shield=P(-0.10, 0.268, -0.146))
+# Struck: the trunk is thrown back and round, the buckler pulled in, the back foot catches the weight.
+HIT = pose(
+    GUARD, pelvis=P(0.02, -0.15, -0.13), hips=T(-34, -4), chest=T(-46, -12, -4), head=T(-10, 14),
+    shield=P(-0.06, 0.20, -0.10), face=P(-0.2, 1.0, 0.2), sword=P(0.32, 0.0, -0.36), blade=P(0.2, 0.8, 0.5),
+    elbow_r=P(0.9, -0.5, -0.2), foot_r=P(0.18, -0.44, 0.0), sole_r=T(-40),
+)
+HIT_SETTLED = pose(HIT, pelvis=P(0.02, -0.16, -0.20), chest=T(-40, 2, -3), head=T(-6, 6))
+# A blow caught on the buckler: it is driven back into the chest and the knees give.
+SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P(-0.20, 0.19, 0.08), head=T(-4, 12))
+# Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, sword low at the side.
+CARRY = pose(
+    GUARD, shield=P(-0.14, 0.24, -0.20), face=P(-0.4, 1.0, 0.0),
+    sword=P(0.27, 0.06, -0.46), blade=P(-0.1, 0.9, -0.15), elbow_r=P(0.6, -0.8, -0.3),
+)
+CARRY_BOB = pose(CARRY, shield=P(-0.14, 0.24, -0.215), sword=P(0.27, 0.04, -0.47))
+# Arms at rest, standing: buckler lowered before the belly, sword hanging forward and down.
+REST = pose(
+    GUARD, shield=P(-0.20, 0.17, -0.33), face=P(-0.5, 1.0, 0.1), elbow_l=P(-0.8, -0.4, -0.8),
+    sword=P(0.28, 0.03, -0.49), blade=P(-0.05, 0.75, -0.65), elbow_r=P(0.6, -0.8, -0.3),
+)
+REST_BREATH = pose(REST, shield=P(-0.20, 0.17, -0.335), sword=P(0.28, 0.03, -0.495))
+
+STEP_BACK = {"foot_l": P(-0.11, 0.44, 0.06)}
+FEET_BACK = {"foot_l": P(-0.11, 0.44, 0.06), "foot_r": P(0.19, -0.12, 0.0)}
+FEET_HOME = {"foot_l": GUARD["foot_l"], "foot_r": P(0.18, -0.22, 0.06)}
+# clip: (frame, pose) keys. The last key of a cut is the guard again.
+CLIPS = {
+    "Sword_Idle_Loop": [(0, GUARD), (45, GUARD_BREATH), (90, GUARD)],
+    "Slash_Diagonal": [
+        (0, GUARD), (6, CUT1_COCK), (8, CUT1_HIT), (10, CUT1_THROUGH), (13, CUT1_HOLD), (18, CUT1_HOLD_END),
+        (22, STEP_BACK), (27, GUARD),
+    ],
+    "Slash_Horizontal": [
+        (0, CUT1_HOLD_END), (5, CUT2_COCK), (7, CUT2_HIT), (10, CUT2_THROUGH), (12, CUT2_HOLD), (17, CUT2_HOLD_END),
+        (21, FEET_BACK), (23, FEET_HOME), (26, GUARD),
+    ],
+    "Chop": [
+        (0, CUT2_HOLD_END), (5, CUT3_RISING), (9, CUT3_TOP), (12, CUT3_HIT), (14, CUT3_THROUGH), (17, CUT3_HOLD),
+        (27, CUT3_HOLD_END), (32, FEET_BACK), (35, FEET_HOME), (38, GUARD),
+    ],
+    "Jump_Chop": [
+        (0, PLUNGE_UP), (19, PLUNGE_UP), (22, CUT3_HIT), (24, CUT3_THROUGH), (27, CUT3_HOLD), (33, CUT3_HOLD_END),
+        (36, FEET_BACK), (38, FEET_HOME), (40, GUARD),
+    ],
+    "Blocking_Loop": [(0, BLOCK), (13, BLOCK_SETTLED), (26, BLOCK)],
+    "Hit": [(0, GUARD), (2, {"foot_r": P(0.17, -0.38, 0.05)}), (3, HIT), (7, HIT_SETTLED), (13, {"foot_r": P(0.17, -0.36, 0.04)}), (18, GUARD)],
+    "Shield_Hit": [(0, GUARD), (2, BLOCK), (4, SHIELD_HIT), (9, BLOCK_SETTLED), (18, GUARD)],
+}
+# the bandit's cut: cut 1 from the guard with a long lead-in, striking as his warning ends (WINDUP_BY_SPECIES)
+CLIPS["Slash_Windup"] = [
+    (0, GUARD), (8, CUT1_COCK), (11, pose(CUT1_COCK, chest=T(-94, -4, -6), sword=P(0.30, -0.04, 0.24))),
+    (13.5, CUT1_HIT), (16, CUT1_THROUGH), (19, CUT1_HOLD), (26, CUT1_HOLD_END), (30, STEP_BACK), (36, GUARD),
+]
+# frame the blade crosses the target and frame the next cut may start
+STRIKE_FRAMES = {"Slash_Diagonal": 8, "Slash_Horizontal": 7, "Chop": 12, "Slash_Windup": 13.5}
+CHAIN_FRAMES = {"Slash_Diagonal": 18, "Slash_Horizontal": 17, "Chop": 27}
+STEP = [(0.0, CARRY), (0.25, CARRY_BOB), (0.5, CARRY), (0.75, CARRY_BOB), (1.0, CARRY)]
+SHIELD_STEP = [(0.0, BLOCK), (0.5, BLOCK_SETTLED), (1.0, BLOCK)]
+# our clip: (library file in art/animations, its action, arm keys over a cycle of 1.0, speed of the planted foot
+# in m/s the cycle is retimed to, or None to keep the library's). The shield walk is paced by the game as the
+# walk and the run it stands in for (PlayerController.ANIMATION_SPEED_BY_STANCE: 1.03 and 4.19 m/s).
+CARRIED_CLIPS = {
+    "Idle_Armed_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST), (0.5, REST_BREATH), (1.0, REST)], None),
+    "Walk_Armed_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
+    "Run_Armed_Loop": ("combat.glb", "Run_Loop", STEP, None),
+    "Sprint_Armed_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
+    "Block_Walk_Loop": ("ual1.glb", "Crouch_Fwd_Loop", SHIELD_STEP, 1.03),
+    "Block_Run_Loop": ("ual1.glb", "Crouch_Fwd_Loop", SHIELD_STEP, 4.19),
+}
