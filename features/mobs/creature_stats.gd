@@ -10,16 +10,16 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SLIME_BRUTE: 160.0,
 	Creature.Species.WOLF: 130.0,
 	Creature.Species.GOBLIN_RAGGED: 90.0,
-	Creature.Species.GOBLIN: 170.0,
+	Creature.Species.GOBLIN: 200.0,
 	Creature.Species.BANDIT: 150.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
-	Creature.Species.BOAR: 35.0,
-	Creature.Species.SLIME: 12.0,
-	Creature.Species.SLIME_BRUTE: 22.0,
-	Creature.Species.WOLF: 24.0,
+	Creature.Species.BOAR: 58.0,
+	Creature.Species.SLIME: 17.0,
+	Creature.Species.SLIME_BRUTE: 28.0,
+	Creature.Species.WOLF: 46.0,
 	Creature.Species.GOBLIN_RAGGED: 18.0,
-	Creature.Species.GOBLIN: 30.0,
+	Creature.Species.GOBLIN: 36.0,
 	Creature.Species.BANDIT: 26.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.

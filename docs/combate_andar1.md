@@ -46,12 +46,12 @@ Barra fina de XP embaixo das três.
 
 | Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
 |---|---|---|---|---|---|---|---|
-| Javali | 15–90 | 1 | 120 | investida 35 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
-| Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | modelo redondo (`slime_blob`); grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
-| Slime forte (`SLIME_BRUTE`) | 90–190 (com os slimes) | 3 | 160 | golpe 22 (alcance 1,6 m; aviso 0,55 s; 0,6 s parado depois) | 1,2 / 3,6 (andando, sem pular) | modelo humanoide (`slime`); líder que nasce junto de cada grupo de slimes, menos no local mais perto da vila; viu a 12 m, caça andando direto e bate de perto | 20 |
-| Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
+| Javali | 15–90 | 1 | 120 | investida 58 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
+| Slime | 90–190 | 2 | 60 | pulo 17 | 1,5 / 3,0 (aos pulos) | modelo redondo (`slime_blob`); grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
+| Slime forte (`SLIME_BRUTE`) | 90–190 (com os slimes) | 3 | 160 | golpe 28 (alcance 1,6 m; aviso 0,55 s; 0,6 s parado depois) | 1,2 / 3,6 (andando, sem pular) | modelo humanoide (`slime`); líder que nasce junto de cada grupo de slimes, menos no local mais perto da vila; viu a 12 m, caça andando direto e bate de perto | 20 |
+| Lobo | 190–300 | 4 | 130 | mordida 46 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
 | Goblin comum (`GOBLIN_RAGGED`) | 230–320 | 5 | 90 | golpe 18 (alcance 1,7 m; aviso 0,5 s; 0,7 s parado depois) | 1,4 / 5,2 | sem armadura (tanguinha de trapos); grupos de 2–3 entre os lobos e os acampamentos de goblin 2; viu a 16 m, briga só de perto, sem arqueiro | 18 |
-| Goblin 2 (`GOBLIN`) | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | organizado, em grupo, com escudo; acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
+| Goblin 2 (`GOBLIN`) | 300–400 | 6 | 200 | porrete 36 / flecha 20 (25 m) | 1,3 / 5,0 | organizado, em grupo, com escudo; acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
 
 Porquê dos níveis: o primeiro grupo de slimes perto da vila apresenta só o slime redondo (fácil de
 derrubar em grupo); nos bandos seguintes o slime humanoide forte entra como líder, forçando o jogador
@@ -105,3 +105,12 @@ pelo modelo final quando chegar.
 | Modelos finais | faltando (Tripo, validação do dono) |
 | Morte e volta na vila | desenho confirmado |
 | Esquiva (Alt, rolamento KayKit) | desenho confirmado |
+
+## Ajuste de 2026-12-07 (simulação reproduzível)
+Com as lutas do `test_creature_balance` reproduzíveis (bicho com sorteio próprio e semente fixa, cada luta num processo
+com `--fixed-fps 60`), 5 das 17 erravam a meta. As metas ficaram; os números subiram, escolhidos por varredura das 17
+lutas a cada combinação: investida do javali 35 → 58 (a dupla custava 18%, a meta pede mais de 27%), pulo do slime
+12 → 17 (dois bandos de 5 com escudo tinham de derrubar o jogador), golpe do slime forte 22 → 28 (segue 1,5× o slime),
+mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custar 75%), goblin 2 com 200 de vida
+(era 170) e porrete 36 (era 30), e flecha 15 → 20 (o acampamento duplo vencia na magia graças à regeneração).
+

@@ -28,7 +28,7 @@ const CIRCLE_RADIUS: float = 6.0
 const CIRCLE_TURNS_PER_SECOND: float = 0.08
 const CIRCLE_SPEED_SHARE: float = 0.55
 ## Arqueiro: atira de até ARROW_RANGE e se afasta se o jogador chega mais perto que ARCHER_KEEP.
-const ARROW_ENERGY: float = 15.0
+const ARROW_ENERGY: float = 20.0
 const ARROW_RANGE: float = 25.0
 const ARCHER_KEEP: float = 12.0
 ## Encurralado (o jogador colado), o arqueiro para de recuar e briga de perto: recuando sempre, ele
