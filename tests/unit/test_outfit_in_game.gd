@@ -48,7 +48,7 @@ func test_the_coat_goes_on_the_skeleton_and_comes_off() -> void:
 
 	assert_eq(coat.get_parent(), skeleton, "a malha entra no esqueleto do herói")
 	assert_eq(coat.get_node(coat.skeleton), skeleton, "e é ele que a deforma")
-	assert_eq(_vitals.defense, 30.0)
+	assert_eq(_vitals.defense, 36.0)
 	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 230.0)
 
 	_inventory.unequip(&"sobretudo_preto")
@@ -115,7 +115,7 @@ func test_the_apparel_tab_lists_clothes_with_their_stats() -> void:
 	_screen.show_tab(ItemCatalog.Tab.APPAREL)
 
 	assert_eq(_screen.shown_items(), [&"gibao"])
-	assert_eq(_screen.stats_text(), "Defense  +12\nMax Health  +20\nWeight  4")
+	assert_eq(_screen.stats_text(), "Defense  +6\nMax Health  +10\nWeight  4")
 
 
 func test_the_equipment_tab_sums_what_is_worn() -> void:
@@ -123,8 +123,8 @@ func test_the_equipment_tab_sums_what_is_worn() -> void:
 	_screen.set_open(true)
 	_screen.show_tab(ItemCatalog.Tab.EQUIPMENT)
 
-	assert_string_contains(_screen.totals_text(), "Defense  30")
-	assert_string_contains(_screen.totals_text(), "Damage taken  77%")
+	assert_string_contains(_screen.totals_text(), "Defense  20")
+	assert_string_contains(_screen.totals_text(), "Damage taken  83%")
 	assert_string_contains(_screen.totals_text(), "Load  15 / 30  (Light)")
 
 

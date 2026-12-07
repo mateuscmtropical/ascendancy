@@ -39,7 +39,7 @@ func _init(
 	footer_text: String = "",
 	owned_count: int = 0,
 ) -> void:
-	var info: Dictionary = ItemCatalog.ITEMS[card_item]
+	var info: Dictionary = ItemCatalog.info(card_item)
 	var art: Panel = Panel.new()
 	var picture: TextureRect = TextureRect.new()
 	var shade: TextureRect = TextureRect.new()

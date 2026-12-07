@@ -93,7 +93,7 @@ func _dress() -> void:
 	_worn.clear()
 
 	for slot in APPAREL_SLOTS:
-		var item: StringName = inventory.equipped_in(slot)
+		var item: StringName = GearRoll.kind_of(inventory.equipped_in(slot))
 
 		hides_hair = hides_hair or HIDES_HAIR.has(item)
 

@@ -2,9 +2,9 @@ class_name ItemCatalog
 ## Os itens que existem no andar 1: o nome, a aba do inventário, a raridade (1 a 5 estrelas, a cor
 ## do cartão como no Genshin), o modelo que vira o ícone, o texto do painel e o valor em moedas
 ## (o preço na loja; a loja paga SELL_SHARE dele na venda, como o NPC do Ragnarok). Os consumíveis
-## dizem quanto devolvem de cada barra; o que se veste ou se empunha traz os status (stats): as
-## roupas defendem como armadura, conforme a peça e não o material (um sobretudo de chefe defende
-## como um peitoral, à moda do Bloodborne). Textos em inglês: o jogo sai primeiro em inglês.
+## dizem quanto devolvem de cada barra; o que se veste ou se empunha traz os status (stats). Na
+## roupa, a defesa vem das estrelas, não do tipo da peça: a da loja é a do tipo comprado (alfaiate
+## 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll). Textos em inglês.
 ## Porquês dos números em docs/review/economia_referencias.md e equipamento_referencias.md.
 
 enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL, EQUIPMENT }
@@ -123,7 +123,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 150,
 		"model": "res://art/apparel/elmo_ferro_male.glb",
-		"stats": {Stat.DEFENSE: 15.0, Stat.WEIGHT: 5.0},
+		"stats": {Stat.DEFENSE: 16.0, Stat.WEIGHT: 5.0},
 		"text": "A wide-brimmed iron helm. Rain and blows run off the brim.",
 	},
 	&"peitoral_ferro":
@@ -133,9 +133,9 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
 		"rarity": 3,
-		"value": 260,
+		"value": 240,
 		"model": "res://art/apparel/peitoral_ferro_male.glb",
-		"stats": {Stat.DEFENSE: 30.0, Stat.WEIGHT: 10.0},
+		"stats": {Stat.DEFENSE: 20.0, Stat.WEIGHT: 10.0},
 		"text": "Hammered iron over a padded shirt. Heavy, and worth it.",
 	},
 	&"manoplas_ferro":
@@ -144,10 +144,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"type": "Gauntlets",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HANDS,
-		"rarity": 2,
-		"value": 90,
+		"rarity": 3,
+		"value": 130,
 		"model": "res://art/apparel/manoplas_ferro_male.glb",
-		"stats": {Stat.DEFENSE: 8.0, Stat.WEIGHT: 3.0},
+		"stats": {Stat.DEFENSE: 14.0, Stat.WEIGHT: 3.0},
 		"text": "Riveted plates over leather gloves.",
 	},
 	&"grevas_ferro":
@@ -157,9 +157,9 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.LEGS,
 		"rarity": 3,
-		"value": 140,
+		"value": 150,
 		"model": "res://art/apparel/grevas_ferro_male.glb",
-		"stats": {Stat.DEFENSE: 12.0, Stat.WEIGHT: 5.0},
+		"stats": {Stat.DEFENSE: 16.0, Stat.WEIGHT: 5.0},
 		"text": "Iron shin plates strapped over tall boots.",
 	},
 	&"capuz":
@@ -168,10 +168,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"type": "Hood",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HEAD,
-		"rarity": 2,
-		"value": 60,
+		"rarity": 1,
+		"value": 40,
 		"model": "res://art/apparel/capuz_male.glb",
-		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 1.0},
+		"stats": {Stat.DEFENSE: 3.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 1.0},
 		"text": "Green wool that keeps the rain out of your eyes.",
 	},
 	&"gibao":
@@ -180,10 +180,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"type": "Chest garment",
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
-		"rarity": 2,
-		"value": 110,
+		"rarity": 1,
+		"value": 60,
 		"model": "res://art/apparel/gibao_male.glb",
-		"stats": {Stat.DEFENSE: 12.0, Stat.HEALTH: 20.0, Stat.WEIGHT: 4.0},
+		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
 		"text": "Layers of quilted linen. Soft to wear, stubborn to cut.",
 	},
 	&"luvas_couro":
@@ -193,7 +193,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.HANDS,
 		"rarity": 1,
-		"value": 35,
+		"value": 30,
 		"model": "res://art/apparel/luvas_couro_male.glb",
 		"stats": {Stat.DEFENSE: 3.0, Stat.STAMINA: 5.0, Stat.WEIGHT: 1.0},
 		"text": "Supple gloves for a sure grip.",
@@ -205,7 +205,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.LEGS,
 		"rarity": 1,
-		"value": 50,
+		"value": 40,
 		"model": "res://art/apparel/botas_couro_male.glb",
 		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 2.0},
 		"text": "Broken-in boots for long roads.",
@@ -216,10 +216,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"type": "Cloak",
 		"tab": Tab.APPAREL,
 		"slot": Slot.CLOAK,
-		"rarity": 2,
-		"value": 90,
+		"rarity": 1,
+		"value": 50,
 		"model": "res://art/apparel/capa_viagem_male.glb",
-		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 2.0},
+		"stats": {Stat.DEFENSE: 5.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 2.0},
 		"text": "A heavy wool cloak, red as the village roofs.",
 	},
 	&"sobretudo_couro":
@@ -228,10 +228,10 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
 		"slot": Slot.CLOAK,
-		"rarity": 3,
-		"value": 200,
+		"rarity": 1,
+		"value": 70,
 		"model": "res://art/apparel/sobretudo_couro_male.glb",
-		"stats": {Stat.DEFENSE: 14.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
+		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
 		"text": "Thick brown leather down to the knees. It turns a claw like armor would.",
 	},
 	&"sobretudo_preto":
@@ -241,9 +241,9 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.CLOAK,
 		"rarity": 5,
-		"value": 600,
+		"value": 650,
 		"model": "res://art/apparel/sobretudo_preto_male.glb",
-		"stats": {Stat.DEFENSE: 30.0, Stat.HEALTH: 30.0, Stat.STAMINA: 20.0, Stat.WEIGHT: 3.0},
+		"stats": {Stat.DEFENSE: 36.0, Stat.HEALTH: 30.0, Stat.STAMINA: 20.0, Stat.WEIGHT: 3.0},
 		"text":
 		"Black leather lined with steel thread. It guards like plate and weighs like cloth.",
 	},
@@ -385,11 +385,6 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.GOBLIN: &"goblin_charm",
 	Creature.Species.BANDIT: &"espada_curta",
 }
-## O drop raro de um bicho forte: o item e a chance em cada morte (o bandido, às vezes, era o
-## capitão do bando e deixa o sobretudo dele).
-const RARE_LOOT_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
-	Creature.Species.BANDIT: {"item": &"sobretudo_preto", "chance": 0.06},
-}
 ## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.
 const TAB_NAMES: Dictionary[Tab, String] = {
 	Tab.WEAPONS: "Weapons",
@@ -421,19 +416,25 @@ const STAT_FORMATS: Dictionary[Stat, String] = {
 const STAT_SCALES: Dictionary[Stat, float] = {Stat.POWER: 100.0, Stat.SPEED: 100.0}
 
 
+## O cartão do item (nome, aba, estrelas, status...), também o da roupa sorteada; vazio se não
+## existe.
+static func info(item: StringName) -> Dictionary:
+	return GearRoll.info_of(item)
+
+
 ## Onde o item se equipa (Slot.NONE para o que não se equipa, como os materiais).
 static func slot_of(item: StringName) -> Slot:
-	return ITEMS.get(item, {}).get("slot", Slot.NONE)
+	return info(item).get("slot", Slot.NONE)
 
 
 ## Quanto o item devolve de cada barra ao ser usado (vazio se não se usa).
 static func restores_of(item: StringName) -> Dictionary:
-	return ITEMS.get(item, {}).get("restores", {})
+	return info(item).get("restores", {})
 
 
 ## Os status da peça (vazio no que não se veste nem se empunha).
 static func stats_of(item: StringName) -> Dictionary:
-	return ITEMS.get(item, {}).get("stats", {})
+	return info(item).get("stats", {})
 
 
 ## Uma linha do painel: "Defense  +30", "Attack  120%".
@@ -453,19 +454,9 @@ static func stat_lines(item: StringName) -> PackedStringArray:
 	return lines
 
 
-## O drop raro da espécie para um sorteio de 0 a 1, ou vazio se o sorteio não alcançou a chance.
-static func rare_loot_of(species: Creature.Species, roll: float) -> StringName:
-	var rare: Dictionary = RARE_LOOT_BY_SPECIES.get(species, {})
-
-	if rare.is_empty() or roll >= rare["chance"]:
-		return &""
-
-	return rare["item"]
-
-
 ## Preço de compra na loja.
 static func buy_price(item: StringName) -> int:
-	return ITEMS[item]["value"]
+	return info(item)["value"]
 
 
 ## Quanto a loja paga por um.

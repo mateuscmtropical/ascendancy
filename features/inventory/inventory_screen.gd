@@ -398,7 +398,7 @@ func _show_coins(coins: int) -> void:
 ## Um cartão da aba Equipment: a aba da peça abre com ela escolhida.
 func _show_item(item: StringName) -> void:
 	chosen_item = item
-	switch_tab(ItemCatalog.ITEMS[item]["tab"])
+	switch_tab(ItemCatalog.info(item)["tab"])
 
 
 ## Um cartão escolhido por clique ou pelo teclado; escolher o que já estava (o foco que a abertura

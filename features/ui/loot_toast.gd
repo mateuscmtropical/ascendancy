@@ -79,9 +79,9 @@ func _build_row(item: StringName, count: int) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	var line_box: HBoxContainer = HBoxContainer.new()
 	var icon: TextureRect = TextureRect.new()
-	var rarity: int = ItemCatalog.ITEMS[item]["rarity"]
+	var rarity: int = ItemCatalog.info(item)["rarity"]
 	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, int(ROW_SIZE.y * 0.5))
-	var line: String = "%s  x%d" % [ItemCatalog.ITEMS[item]["name"], count]
+	var line: String = "%s  x%d" % [ItemCatalog.info(item)["name"], count]
 	var text: Label = InventoryStyle.label(line, 24, InventoryStyle.CREAM, 800)
 
 	style.border_color = InventoryStyle.HEADER_BY_RARITY[rarity]

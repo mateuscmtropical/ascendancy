@@ -49,15 +49,19 @@ func pick_up(item: StringName, count: int) -> void:
 	item_picked_up.emit(item, count)
 
 
-## O que o bicho da espécie deixa ao cair: o material dele e, se o sorteio (0 a 1, do próprio
-## bicho) alcançar a chance, o drop raro (ItemCatalog.RARE_LOOT_BY_SPECIES).
-func pick_up_loot(species: Creature.Species, roll: float) -> void:
-	var rare: StringName = ItemCatalog.rare_loot_of(species, roll)
+## O que o bicho da espécie deixa ao cair: o material dele e, às vezes, uma roupa com as estrelas
+## sorteadas pela tabela da fonte (GearRoll). Todos os sorteios saem da semente, que o bicho tira
+## do gerador dele: a mesma semente deixa a mesma peça.
+func pick_up_loot(species: Creature.Species, seed: int) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var gear: StringName
 
+	rng.seed = seed
+	gear = GearRoll.drop_for(species, rng)
 	pick_up(ItemCatalog.LOOT_BY_SPECIES[species], 1)
 
-	if not rare.is_empty():
-		pick_up(rare, 1)
+	if not gear.is_empty():
+		pick_up(gear, 1)
 
 
 ## Tira até count do item; o último que sai, se estava equipado, sai da mão.
@@ -187,7 +191,7 @@ func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringNa
 		catalog_order[item] = catalog_order.size()
 
 	for item in _counts:
-		if ItemCatalog.ITEMS[item]["tab"] == tab:
+		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)
 
 	items.sort_custom(_comes_first.bind(rarest_first, catalog_order))
@@ -201,10 +205,10 @@ func _comes_first(
 	rarest_first: bool,
 	catalog_order: Dictionary[StringName, int],
 ) -> bool:
-	var first_rarity: int = ItemCatalog.ITEMS[first]["rarity"]
-	var second_rarity: int = ItemCatalog.ITEMS[second]["rarity"]
+	var first_rarity: int = ItemCatalog.info(first)["rarity"]
+	var second_rarity: int = ItemCatalog.info(second)["rarity"]
 
 	if first_rarity == second_rarity:
-		return catalog_order[first] < catalog_order[second]
+		return catalog_order[GearRoll.kind_of(first)] < catalog_order[GearRoll.kind_of(second)]
 
 	return first_rarity > second_rarity if rarest_first else first_rarity < second_rarity

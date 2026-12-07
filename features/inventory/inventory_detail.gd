@@ -92,7 +92,7 @@ func _ready() -> void:
 func show_item(
 	item: StringName, count: int, icon_texture: Texture2D, is_equipped: bool = false
 ) -> void:
-	var info: Dictionary = ItemCatalog.ITEMS.get(item, {})
+	var info: Dictionary = ItemCatalog.info(item)
 
 	visible = not info.is_empty()
 

@@ -22,7 +22,9 @@ const TILT_BY_SLOT: Dictionary[ItemCatalog.Slot, Vector3] = {
 var _textures: Dictionary[StringName, Texture2D] = {}
 
 
-func icon_for(item: StringName) -> Texture2D:
+## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
+func icon_for(rolled_item: StringName) -> Texture2D:
+	var item: StringName = GearRoll.kind_of(rolled_item)
 	var info: Dictionary = ItemCatalog.ITEMS[item]
 	var viewport: SubViewport
 	var model: Node3D

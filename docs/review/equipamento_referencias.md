@@ -23,9 +23,9 @@ Pesquisa de 2026-12-07 para o pedido do dono: armaduras e roupas com status (cap
 | Elden Ring | Negação física do peito / peso. Manto de tecido (Alberich's Robe) 5.3 / 4.1. Armaduras médias leves e boas: Black Knife 11.4 / 9.2, Raging Wolf 13.2 / 10.1. Pesadas: Banished Knight 18.7 / 17.5, Bull-Goat 20.4 / 26.5. As peças de chefe e de elite chegam perto da placa pesando metade. | https://eldenring.wiki.fextralife.com/Chest+Armor , https://eldenring.wiki.fextralife.com/Raging+Wolf+Set |
 | Monster Hunter World | A armadura em camadas (layered) troca só a aparência; os status ficam os da peça vestida. | https://monsterhunterworld.wiki.fextralife.com/Layered+Armor |
 
-**Decisão:** a defesa é da peça, não do material. O sobretudo raro tem a defesa do peitoral de ferro (30) com um terço do peso (3 contra 10), mais vida e estamina. É o caso do Bloodborne (o casaco é a armadura) com o preço do Elden Ring (a peça de elite é a média boa e leve). Os casacos de loja ficam abaixo: casaco de couro 14, capa de viagem 6.
+**Decisão (revista com o dono):** tudo se veste, e a proteção não depende do tipo da peça: vem da **origem** e da **raridade** (§3). Capa, chapéu, luva ou sobretudo podem proteger tanto quanto a placa se saírem com muitas estrelas. Do Bloodborne fica a ideia de que o casaco é a armadura; do Elden Ring, a de que a peça de elite é leve e boa. O peso continua sendo do tipo (o estilo): o sobretudo do chefe pesa 3 e o peitoral de ferro 10.
 
-**Fórmula do dano:** o dano que passa é `100 / (100 + defesa)` (`Vitals.passing_share`). Defesa 0 deixa tudo passar, então o herói, que começa sem roupa por cima, apanha exatamente o mesmo de antes. 30 deixa 77%; o conjunto de ferro inteiro (65) deixa 61%. A fórmula não é nossa: é o multiplicador de dano físico do League of Legends, `100 / (100 + armadura)` ([Armor, League of Legends Wiki](https://wiki.leagueoflegends.com/en-us/Armor)). Lá, 100 de armadura corta o dano pela metade, e cada ponto soma a mesma vida efetiva (1% da vida a mais por ponto), então o dano nunca chega a zero. Como `Vitals.DEFENSE_SCALE` é 100, a escala é a mesma do LoL: 100 de defesa deixa passar metade do dano. Visto como fração cortada, cada ponto corta menos que o anterior, como a negação do Souls e a armadura do Diablo. O escudo corta antes, e a defesa age sobre o que passou dele.
+**Fórmula do dano:** o dano que passa é `100 / (100 + defesa)` (`Vitals.passing_share`). Defesa 0 deixa tudo passar, então o herói, que começa sem roupa por cima, apanha exatamente o mesmo de antes. 30 deixa 77%; o ferro inteiro da loja (66) deixa 60%; cinco peças lendárias (cerca de 180) deixam 36%. A fórmula não é nossa: é o multiplicador de dano físico do League of Legends, `100 / (100 + armadura)` ([Armor, League of Legends Wiki](https://wiki.leagueoflegends.com/en-us/Armor)). Lá, 100 de armadura corta o dano pela metade, e cada ponto soma a mesma vida efetiva (1% da vida a mais por ponto), então o dano nunca chega a zero. Como `Vitals.DEFENSE_SCALE` é 100, a escala é a mesma do LoL: 100 de defesa deixa passar metade do dano. Visto como fração cortada, cada ponto corta menos que o anterior, como a negação do Souls e a armadura do Diablo. O escudo corta antes, e a defesa age sobre o que passou dele.
 
 ## 3. Raridade
 
@@ -35,7 +35,58 @@ Pesquisa de 2026-12-07 para o pedido do dono: armaduras e roupas com status (cap
 | Genshin | 1 a 5 estrelas; a raridade decide o teto de nível e quantos atributos extras a peça tem. | https://keqingmains.com/misc/artifacts/ |
 | Monster Hunter World | Raridade 1 a 12 por conjunto; [só busca] 1-4 baixo, 5-8 alto, 9-12 mestre. | https://monsterhunterworld.wiki.fextralife.com/Armor |
 
-**Decisão:** as 1 a 5 estrelas e as cores do Genshin que o inventário já usa. Loja até 3 estrelas; a 5 estrelas (dourada) só cai do bicho.
+**Raridade sorteada (pesquisa de 2026-12-07, feita depois do pedido do dono).** Muitas páginas bloquearam a leitura; [só busca] marca o que veio só do resumo da busca.
+
+| Jogo | Como sorteia | Fonte |
+|---|---|---|
+| Diablo II | Qualidades normal, magic, rare, set e unique, sorteadas nesta ordem: unique, set, rare, magic. O nível do monstro vira o nível do item: normal é o nível da área, campeão +2, chefe +3. Chance aproximada (comunidade): monstro normal dá rare 2,5% e magic 10%; campeão, rare 20% e magic garantido; chefe, rare 100% no primeiro item. A defesa da armadura sai numa faixa por base (Plate Mail 108–116, Chain Mail 72–75), e a raridade soma afixos por cima. | https://almarsguides.com/computer/games/diablo2/farming/magicfind/ , https://wikiwiki.jp/diablo2-lrdo/Tips , https://classic.battle.net/diablo2exp/items/normal/armor.shtml , https://classic.battle.net/Diablo2exp/items/magic.shtml |
+| Diablo IV | Common (0 afixos), Magic (1), Rare (3 a 5), Legendary (4 + aspecto) e Unique (afixos fixos em faixas, por exemplo +424–457 de vida). Elites e chefes dão drops melhores; Andariel e Duriel, o dobro de chance de mítico [só busca]. | https://www.ginx.tv/en/item-rarity-quality , https://news.blizzard.com/en-us/article/24244465/vanquish-the-lesser-evils-in-season-of-divine-intervention |
+| Path of Exile | Normal, magic (até 2 mods), rare (até 6) e unique. Cada mod tem tiers com faixas fixas. No PoE2 0.2.0g o chefe não deixa mais item normal e o chefe único garante um rare na primeira morte. | https://poedb.tw/us/Rarities , https://www.pcgamesn.com/path-of-exile-2/update-020g-patch-notes |
+| Borderlands 2 | Pesos relativos numa lista (dos arquivos do jogo): muito comum 200, comum 100, incomum 10, raro 1, muito raro 0,1, lendário 0,01; a chance é peso / soma. Chefes têm drop dedicado. | https://github-wiki-see.page/m/BLCM/BLCMods/wiki/Understanding-Borderlands-Weight-and-Probability-Values |
+| The Division 2 | O loot dirigido é garantido do chefe nomeado, e qualquer inimigo ou baú tem chance menor. | https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/6uOlQXZAsGfBJQNG7T811Q/target-specific-loot-in-title-update-6 |
+
+Padrões que pegamos:
+- a chance de qualidade sobe com o tipo de inimigo (D2: comum < campeão < chefe);
+- o chefe garante o alto e tem peça própria (D2, PoE2, Borderlands, Division);
+- o status sai sorteado numa faixa fixa por tier (D2, PoE, D4);
+- o tier sai de pesos relativos numa lista (Borderlands).
+
+O que não copiamos: no Diablo a base ainda depende do tipo (placa > malha), e o dono pediu justamente o contrário. Aqui a faixa é a mesma em qualquer lugar do corpo.
+
+**Decisão:** as 1 a 5 estrelas e as cores do Genshin que o inventário já usa (`GearRoll`, `features/inventory/gear_roll.gd`).
+
+Defesa por estrelas, sorteada dentro da faixa (qualquer peça):
+
+| Estrelas | Defesa | Vida/estamina do tipo × | Valor |
+|---|---|---|---|
+| 1 (comum) | 2–6 | 1 | 40 |
+| 2 (incomum) | 6–12 | 1,5 | 100 |
+| 3 (rara) | 12–20 | 2 | 220 |
+| 4 (épica) | 20–30 | 3 | 400 |
+| 5 (lendária) | 30–42 | 4 | 650 |
+
+Tabelas por origem (chance de cair roupa a cada morte e pesos de 1 a 5 estrelas):
+
+| Origem | Bichos | Chance | Pesos 1/2/3/4/5 | Que roupa |
+|---|---|---|---|---|
+| Bicho comum | javali, slime, slime bruto, lobo | 8% | 60/30/9/1/0 | qualquer uma |
+| Ladrão | goblin maltrapilho, goblin, bandido | 20% | 25/35/27/10/3 | qualquer uma |
+| Chefe | (nenhum no andar 1 ainda: a entrada está pronta) | 100% | 0/0/0/60/40 | o Nightwatch Overcoat |
+
+- **Como sorteia.** O bicho, ao morrer, tira um único número do gerador dele (como antes, então as lutas sementadas do teste de balanço não mudam). Esse número vira a semente de um gerador local, que sorteia em ordem:
+  1. se cai roupa;
+  2. qual tipo;
+  3. as estrelas, por pesos (`rand_weighted`);
+  4. o ponto dentro da faixa de defesa.
+  
+  A mesma semente dá a mesma peça.
+- **O id da peça.** A peça sorteada vira o id `<tipo>~<estrelas>~<0-100>`. Ela empilha, se veste e se vende como qualquer item.
+- **Ladrão pode deixar o sobretudo preto.** Como "qualquer roupa" inclui o sobretudo preto, o bandido ainda deixa às vezes o Nightwatch Overcoat (cerca de 1,8% das mortes, 20% × 1/11, de qualquer estrela). Ele só sai garantido em 4 ou 5 estrelas do chefe.
+- **Lojas.** A loja vende o tipo com a defesa dele:
+  - o alfaiate tem só peças de 1 estrela (defesa 3 a 6);
+  - o armeiro tem ferro de 3 estrelas (defesa 14 a 20), uma opção média sólida, mas nunca o único jeito de se proteger bem.
+  
+  Uma luva lendária (30+) defende mais que o peitoral da loja (20).
 
 ## 4. Peso
 
@@ -63,7 +114,7 @@ Pesquisa de 2026-12-07 para o pedido do dono: armaduras e roupas com status (cap
 |---|---|
 | Ferreiro | espada curta, adaga, clava, machado, maça, espada longa, lança, broquel |
 | Armeiro (novo, Shopkeeper01) | elmo de ferro, manoplas, grevas, peitoral |
-| Alfaiate (novo, Shopkeeper03) | luvas e botas de couro, capuz, capa de viagem, gibão, casaco de couro |
+| Alfaiate (novo, Shopkeeper03) | só peças comuns (1 estrela): luvas e botas de couro, capuz, capa de viagem, gibão, casaco de couro |
 | Estalagem | carne assada, ensopado (novo) |
 | Alquimista | poção de vida, tônico de estamina (novo) |
 | Magia | poção e cristal de mana |
@@ -87,9 +138,9 @@ Todas usam os mesmos golpes da espada. O que muda são três números do corte (
 | Espada longa | 120% | 90% | +0,3 m | 5 | 3 | 180 |
 | Lança | 95% | 95% | +0,6 m | 4 | 3 | 120 |
 
-## 8. O drop raro
+## 8. O drop do chefe
 
-O bandido, às vezes, era o capitão do bando: em 6% das mortes deixa o **Nightwatch Overcoat**, 5 estrelas, que não se vende em loja (`ItemCatalog.RARE_LOOT_BY_SPECIES`). O sorteio usa o gerador do próprio bicho, então as lutas sementadas do teste de balanço continuam iguais.
+O Nightwatch Overcoat é a peça própria do chefe (`GearRoll.DROPS[Source.BOSS]`). O chefe ainda não existe no andar 1, mas a tabela já está pronta: ele deixa o sobretudo sempre, com 4 estrelas (60%) ou 5 (40%), e defesa de 20 a 42, tanto quanto o peitoral de ferro (20) ou mais. Até o chefe chegar, o sobretudo cai às vezes do bandido e dos goblins, em qualquer estrela (§3).
 
 ## 9. No corpo, sem pesar no quadro
 

@@ -481,7 +481,7 @@ func _die() -> void:
 
 	if _last_striker is PlayerController:
 		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randf())
+		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randi())
 		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
 
 	set_physics_process(false)

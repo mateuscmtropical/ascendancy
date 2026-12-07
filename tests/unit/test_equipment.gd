@@ -1,9 +1,9 @@
 extends GutTest
 ## Equipamento (ItemCatalog, Inventory, Vitals, UnarmedFighter, ShopCatalog): sem roupa a defesa é
-## zero e o dano é o de antes; a roupa defende pela peça, e o sobretudo raro defende como o
-## peitoral de ferro; vida e estamina a mais saem limpas ao desequipar e não crescem com o nível;
-## carga pesada freia a estamina; a arma muda força, alcance e velocidade só do corte; cada loja
-## vende só o do ofício dela, nenhum item em duas vitrines; o bandido às vezes deixa o sobretudo.
+## zero e o dano é o de antes; o sobretudo do chefe defende como o peitoral de ferro; vida e
+## estamina a mais saem limpas ao desequipar e não crescem com o nível; carga pesada freia a
+## estamina; a arma muda força, alcance e velocidade só do corte; cada loja vende só o do ofício
+## dela, nenhum item em duas vitrines; o bicho deixa o material e, às vezes, roupa sorteada.
 
 const ENERGY: float = 40.0
 
@@ -48,7 +48,7 @@ func test_the_black_overcoat_guards_like_the_iron_breastplate_and_weighs_less() 
 func test_wearing_sums_the_defense_of_every_slot() -> void:
 	_wear([&"elmo_ferro", &"peitoral_ferro", &"capa_viagem"])
 
-	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 15.0 + 30.0 + 6.0)
+	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 16.0 + 20.0 + 5.0)
 
 	_inventory.unequip(&"peitoral_ferro")
 
@@ -80,7 +80,9 @@ func test_health_bonus_comes_off_clean_and_does_not_grow_with_the_level() -> voi
 func test_heavy_load_slows_the_stamina_back() -> void:
 	assert_false(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 
-	_wear([&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"sobretudo_couro"])
+	_wear(
+		[&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"sobretudo_couro"]
+	)
 
 	assert_true(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 	assert_true(PlayerOutfit.is_heavy(PlayerOutfit.LOAD_LIMIT + 1.0))
@@ -180,18 +182,21 @@ func test_the_armorer_sells_iron_and_the_tailor_sells_cloth() -> void:
 	assert_true(armorer.has(&"peitoral_ferro"))
 	assert_true(tailor.has(&"sobretudo_couro"))
 	assert_true(tailor.has(&"capa_viagem"))
-	assert_false(tailor.has(&"sobretudo_preto"), "o sobretudo preto só cai do bandido")
+	assert_false(tailor.has(&"sobretudo_preto"), "o sobretudo preto só cai sorteado")
 
 
-func test_a_bandit_sometimes_leaves_the_black_overcoat() -> void:
-	assert_eq(ItemCatalog.rare_loot_of(Creature.Species.BANDIT, 0.01), &"sobretudo_preto")
-	assert_eq(ItemCatalog.rare_loot_of(Creature.Species.BANDIT, 0.5), &"")
-	assert_eq(ItemCatalog.rare_loot_of(Creature.Species.BOAR, 0.0), &"", "javali não tem raro")
+func test_a_kill_leaves_the_usual_drop_and_the_same_seed_the_same_piece() -> void:
+	var twin: Inventory = Inventory.new()
 
-	_inventory.pick_up_loot(Creature.Species.BANDIT, 0.0)
+	add_child_autofree(twin)
 
-	assert_eq(_inventory.count_of(&"sobretudo_preto"), 1)
-	assert_eq(_inventory.count_of(&"espada_curta"), 2, "o drop de sempre continua")
+	for seed in range(40):
+		_inventory.pick_up_loot(Creature.Species.BANDIT, seed)
+		twin.pick_up_loot(Creature.Species.BANDIT, seed)
+
+	assert_eq(_inventory.count_of(&"espada_curta"), 40, "o drop de sempre continua")
+	assert_eq(_inventory.items_in(ItemCatalog.Tab.APPAREL), twin.items_in(ItemCatalog.Tab.APPAREL))
+	assert_false(_inventory.items_in(ItemCatalog.Tab.APPAREL).is_empty(), "20% em 40 mortes")
 
 
 func test_every_piece_has_stats_a_model_and_a_place() -> void:
