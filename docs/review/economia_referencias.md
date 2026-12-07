@@ -51,7 +51,7 @@ Vitrines (preço = valor do item; a venda paga metade, arredondada para baixo):
 | Genshin Impact | Subir o Adventure Rank não interrompe nada: aparece uma marca de "há recompensa" e a recompensa (Mora e materiais) se pega depois, na hora que o jogador quiser ([Game8](https://game8.co/games/Genshin-Impact/archives/305932), [Prima](https://primagames.com/gaming/genshin-impact-adventure-ranks-adventurers-guild-and-handbook-guide)). | Um selo pequeno no HUD, sem pausar e sem pegar o foco. A tela abre quando o jogador quiser, e abrir apaga o selo. |
 | Stardew Valley | Subiu de nível no meio do dia: só um aviso curto. Os detalhes (receitas, profissão) aparecem na tela do fim do dia ([Skills](https://stardewvalleywiki.com/Skills), [Professions](https://stardewvalleywiki.com/Professions)). | O aviso na hora é mínimo; a lista do que ganhou fica para a tela. |
 | Ragnarok Online | Cada nível dá pontos de atributo, `floor(nível/5) + 3` no clássico ([iRO Wiki classic: STR](https://irowiki.org/classic/DEX)). | Mostrar os números exatos ganhos ("Max Health 200 → 220"). Pontos para gastar ficaram de fora: ainda não há atributo onde gastar. |
-| Diablo I/II | Subir de nível enche vida e mana ("Level Up Fill Up", [TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Main/LevelUpFillUp)). | Ficou de fora: mexeria no `Vitals` que o outro ajudante está corrigindo (221/220). Fica anotado como proposta. |
+| Diablo I/II | Subir de nível enche vida e mana ("Level Up Fill Up", [TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Main/LevelUpFillUp)). | **Regra de referência: subir de nível enche vida, mana e estamina até o máximo novo**, como no Diablo e na maioria dos ARPGs. Feito em `PlayerCombat.earn_xp`: depois do `scale_maximums` (que já arredonda o máximo, sem o 221/220), cada barra recebe `Vitals.restore(pool, máximo - valor)`, antes do sinal `leveled_up`. Quem está morto não é curado (o `restore` ignora). |
 | Elden Ring | Sobe de nível no Site of Grace, fora da luta. | Reforça que a luta nunca para por causa do nível. |
 
 O que cada nível dá:
@@ -59,6 +59,10 @@ O que cada nível dá:
 - **Moedas: 20 × o nível novo** (nível 2 dá 40), como a Mora da recompensa de rank do Genshin. Entram pelo `Inventory.add_coins`.
 - Vários níveis num golpe só (o `earn_xp` em laço) viram um selo com o número de níveis, e a tela soma tudo desde a última vez que foi aberta.
 - Tecla **L** (nova ação `level_up`) ou clique no selo, se o mouse estiver solto. A tela **não pausa**: é um quadro por cima que fecha com L ou Esc, e a luta continua atrás.
+- **Subir de nível enche as três barras** até o máximo novo (regra da linha do Diablo acima).
+- **A música do mundo para** enquanto o quadro "Congratulations" está aberto (`Soundscape.hold_music`, o mesmo gancho da loja) e volta quando a fanfarra acaba ou o quadro fecha, o que vier primeiro.
+- **Selo e aviso de coleta não se cobrem**: o selo fica no canto de cima à esquerda, sob as barras, e a pilha do aviso fica à direita do centro. `LevelUpNotice.badge_rect_for` e `LootToast.stack_rect_for` dão os retângulos para qualquer tela, e o teste garante que nunca se cruzam (de 4:3 a ultrawide).
+- **Loja, aba Buy**: o cartão de um item que o jogador já tem leva "Owned xN" (faixa azul) em vez de "Equipped", que num balcão de compra confunde. "Equipped" (verde) fica na aba Sell e no inventário.
 
 ## 4. Vozes e sons
 

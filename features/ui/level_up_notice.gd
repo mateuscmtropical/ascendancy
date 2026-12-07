@@ -55,6 +55,7 @@ func _ready() -> void:
 	_fanfare.stream = FANFARE
 	_fanfare.bus = &"Music"
 	_fanfare.volume_db = FANFARE_VOLUME_DB
+	_fanfare.finished.connect(_hold_world_music.bind(false))
 	add_child(_fanfare)
 	_build_badge()
 	_build_panel()
@@ -79,6 +80,13 @@ func _input(event: InputEvent) -> void:
 		set_open(false)
 
 
+## O retângulo do selo numa tela do tamanho dado (a escala segue a altura).
+static func badge_rect_for(screen: Vector2) -> Rect2:
+	var scale: float = screen.y / REFERENCE_SIZE.y
+
+	return Rect2(BADGE_RECT.position * scale, BADGE_RECT.size * scale)
+
+
 func is_badge_shown() -> bool:
 	return _badge.visible
 
@@ -93,6 +101,7 @@ func set_open(should_open: bool) -> void:
 		return
 
 	_panel.visible = should_open
+	_hold_world_music(should_open)
 
 	if not should_open:
 		_fanfare.stop()
@@ -128,6 +137,11 @@ func _on_leveled_up(new_level: int) -> void:
 	_badge.text += "   [%s]" % InputHints.key_of(TOGGLE_ACTION)
 	_badge.visible = true
 	_sound.play()
+
+
+## A fanfarra toca sozinha: a música do mundo fica parada até ela acabar ou o quadro fechar.
+func _hold_world_music(is_held: bool) -> void:
+	get_tree().call_group(Soundscape.GROUP, &"hold_music", is_held)
 
 
 func _remember_now() -> void:
@@ -212,4 +226,4 @@ func _fit() -> void:
 	_root.scale = Vector2(scale, scale)
 	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
 	_badge.scale = Vector2(scale, scale)
-	_badge.position = BADGE_RECT.position * scale
+	_badge.position = badge_rect_for(screen).position

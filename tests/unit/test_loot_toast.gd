@@ -21,6 +21,49 @@ func test_a_pickup_shows_its_name_and_count() -> void:
 	assert_eq(_toast.shown_lines(), ["Boar Tusk  x1", "Wolf Pelt  x2"])
 
 
+func test_the_full_stack_never_covers_the_level_up_badge() -> void:
+	var screens: Array[Vector2] = [
+		Vector2(1920.0, 1080.0),
+		Vector2(1280.0, 720.0),
+		Vector2(1024.0, 768.0),
+		Vector2(800.0, 600.0),
+		Vector2(3440.0, 1440.0),
+		Vector2(1600.0, 1200.0),
+	]
+
+	for screen in screens:
+		var badge: Rect2 = LevelUpNotice.badge_rect_for(screen)
+		var stack: Rect2 = LootToast.stack_rect_for(screen)
+
+		assert_false(badge.intersects(stack), "%s: selo %s, pilha %s" % [screen, badge, stack])
+
+
+func test_the_toast_shows_while_the_badge_is_up() -> void:
+	var combat: PlayerCombat = PlayerCombat.new()
+	var vitals: Vitals = Vitals.new()
+	var notice: LevelUpNotice = LevelUpNotice.new()
+
+	vitals.max_by_pool = PlayerCombat.MAX_BY_POOL.duplicate()
+	add_child_autofree(vitals)
+	notice.combat = combat
+	notice.vitals = vitals
+	add_child_autofree(notice)
+	combat.leveled_up.emit(2)
+	_inventory.pick_up(&"boar_tusk", 1)
+	_inventory.pick_up(&"wolf_pelt", 1)
+
+	assert_true(notice.is_badge_shown())
+	assert_eq(_toast.shown_lines().size(), 2)
+	assert_false(
+		LootToast.stack_rect_for(_screen()).intersects(LevelUpNotice.badge_rect_for(_screen()))
+	)
+	combat.free()
+
+
+func _screen() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
 func test_the_oldest_row_leaves_past_the_limit() -> void:
 	for pickup in LootToast.MAX_ROWS + 2:
 		_inventory.pick_up(&"slime_jelly", pickup + 1)
