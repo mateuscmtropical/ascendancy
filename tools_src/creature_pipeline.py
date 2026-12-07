@@ -291,7 +291,8 @@ def reshape_stretch(source, part: dict) -> int:
 
 def reshape_lathe(source, part: dict) -> int:
     """Adds a round part the raw model lacks (a pointed ear, a brush of a tail): rings of `radii` around `path`,
-    pressed to `thin` of their width along the `thin_axis`, painted with the fur found at `colour_at`."""
+    pressed to `thin` of their width along the `thin_axis`, painted with the fur found at `colour_at`; `segments`
+    corners per ring (10)."""
     path = [Vector(point) for point in part["path"]]
     thin_axis = Vector(part.get("thin_axis", (0, 1, 0))).normalized()
     edit = bmesh.new()
@@ -300,6 +301,7 @@ def reshape_lathe(source, part: dict) -> int:
     nearest = min(edit.verts, key=lambda vertex: (vertex.co - Vector(part["colour_at"])).length_squared)
     fur = nearest.link_loops[0][uv_layer].uv.copy()
     rings = []
+    corners = part.get("segments", 10)
 
     for index, (point, radius) in enumerate(zip(path, part["radii"])):
         along = (path[min(index + 1, len(path) - 1)] - path[max(index - 1, 0)]).normalized()
@@ -307,14 +309,15 @@ def reshape_lathe(source, part: dict) -> int:
         other = along.cross(side)
         ring = []
 
-        for segment in range(10):
-            offset = (side * math.cos(segment * math.pi / 5) + other * math.sin(segment * math.pi / 5)) * max(radius, 1e-4)
+        for segment in range(corners):
+            angle = segment * 2.0 * math.pi / corners
+            offset = (side * math.cos(angle) + other * math.sin(angle)) * max(radius, 1e-4)
             offset -= thin_axis * offset.dot(thin_axis) * (1.0 - part.get("thin", 1.0))
             ring.append(edit.verts.new(point + offset))
 
         rings.append(ring)
 
-    faces = [edit.faces.new((lower[segment], lower[(segment + 1) % 10], upper[(segment + 1) % 10], upper[segment])) for lower, upper in zip(rings, rings[1:]) for segment in range(10)]
+    faces = [edit.faces.new((lower[segment], lower[(segment + 1) % corners], upper[(segment + 1) % corners], upper[segment])) for lower, upper in zip(rings, rings[1:]) for segment in range(corners)]
     faces += [edit.faces.new(rings[0]), edit.faces.new(rings[-1])]
 
     for face in faces:
@@ -328,10 +331,33 @@ def reshape_lathe(source, part: dict) -> int:
     return len(faces)
 
 
+def reshape_tuck(source, part: dict) -> int:
+    """Folds the legs of the raw model away into the belly, so new ones can be added (`lathe`) standing square:
+    everything under the belly line `floor` ([(y, z), ...]; the belly rounds up by `round` metres at `half_width`
+    from the middle) is lifted onto it and pulled to `narrow` of its distance from the middle, which leaves it
+    inside the body; with `widest`, nothing beside the belly stays further out than that. Also takes the crumbs
+    of the display base."""
+    positions = positions_of(source.data)
+    along, height = zip(*part["floor"])
+    side = np.minimum(np.abs(positions[:, 0]) / part.get("half_width", 0.2), 1.0)
+    floor = np.interp(positions[:, 1], along, height) + part.get("round", 0.0) * side * side
+    under = positions[:, 2] < floor
+
+    positions[under, 2] = floor[under]
+    positions[under, 0] *= part.get("narrow", 0.5)
+
+    if "widest" in part:  # what still sticks out of the flanks (a pressed mane, the top of a thigh) is laid on them
+        beside = (positions[:, 1] > along[0]) & (positions[:, 1] < along[-1])
+        positions[beside, 0] = np.clip(positions[beside, 0], -part["widest"], part["widest"])
+    source.data.vertices.foreach_set("co", positions.ravel())
+
+    return int(under.sum())
+
+
 def reshape(source, config: dict) -> None:
     """Changes to the raw model before its skin is rebuilt, in metres on the standing creature: `reshape` is a
-    list of {"kind": "tube" | "stretch" | "lathe", ...} done in order."""
-    kinds = {"tube": reshape_tube, "stretch": reshape_stretch, "lathe": reshape_lathe}
+    list of {"kind": "tube" | "stretch" | "lathe" | "tuck", ...} done in order."""
+    kinds = {"tube": reshape_tube, "stretch": reshape_stretch, "lathe": reshape_lathe, "tuck": reshape_tuck}
 
     for part in config.get("reshape", ()):
         say("RESHAPE", {"kind": part["kind"], "changed": kinds[part["kind"]](source, part)})
@@ -712,7 +738,8 @@ def with_mirrors(bones: list) -> list:
 
 
 def legs_of(config: dict) -> dict:
-    """Leg name -> (upper, lower, foot) bones, both sides."""
+    """Leg name -> (upper, lower, foot) bones, both sides; a leg built from `joints` may have a fourth bone
+    between the lower one and the foot (the hock of a hind leg, the pastern of a fore leg)."""
     legs = {}
 
     for name, leg in config["legs"].items():
@@ -731,10 +758,19 @@ def leg_bones(config: dict, game) -> list:
 
     positions = positions_of(game.data)
     soles = positions[positions[:, 2] < 0.035]
-    middle = float(np.mean([leg["top"][1] for leg in config["legs"].values()]))
+    middle = float(np.mean([leg["top"][1] for leg in config["legs"].values() if "top" in leg] or [0.0]))
     bones = []
 
     for name, leg in config["legs"].items():
+        if "joints" in leg:  # a leg the build file made itself (`lathe`): its joints are known, both sides alike
+            for side, sign in ((".L", 1.0), (".R", -1.0)):
+                points = [Vector((point[0] * sign, point[1], point[2])) for point in leg["joints"]]
+                names = [f"{bone}{side}" for bone in leg["bones"]]
+                bones += list(zip(names, [leg["parent"]] + names, points, points[1:]))
+                UNDER_TOP[name + side] = float(points[0].y - points[-2].y)
+
+            continue
+
         is_front = leg["top"][1] <= middle
         along = soles[(soles[:, 1] <= middle) == is_front] if len(config["legs"]) > 1 else soles
 
@@ -773,19 +809,30 @@ def build_rig(config: dict, game):
             bone.parent = data.edit_bones[parent]
             bone.use_connect = (bone.head - bone.parent.tail).length < 1e-4
 
-    for leg, (_, _, foot) in legs_of(config).items():
+    for leg, chain in legs_of(config).items():
+        foot = data.edit_bones[chain[-1]]
         handle = data.edit_bones.new(f"ik.{leg}")
-        handle.head, handle.tail, handle.roll = data.edit_bones[foot].head, data.edit_bones[foot].tail, data.edit_bones[foot].roll
+        handle.head, handle.tail, handle.roll = foot.head, foot.tail, foot.roll
+
+        if len(chain) == 4:  # the hock stands on the paw: `ik.flex.<leg>` turns it about the paw, the leg follows the hock
+            flex, heel, pastern = data.edit_bones.new(f"ik.flex.{leg}"), data.edit_bones.new(f"ik.heel.{leg}"), data.edit_bones[chain[2]]
+            flex.head, flex.tail, flex.parent = foot.head, foot.head + Vector((0, -0.05, 0)), handle
+            heel.head, heel.tail, heel.roll, heel.parent = pastern.head, pastern.tail, pastern.roll, flex
 
     bpy.ops.object.mode_set(mode="OBJECT")
     data.bones["root"].use_deform = False
 
-    for leg, (_, lower, foot) in legs_of(config).items():
-        data.bones[f"ik.{leg}"].use_deform = False
-        reach = rig.pose.bones[lower].constraints.new("IK")
-        reach.target, reach.subtarget, reach.chain_count = rig, f"ik.{leg}", 2
-        level = rig.pose.bones[foot].constraints.new("COPY_ROTATION")
-        level.target, level.subtarget = rig, f"ik.{leg}"
+    for bone in data.bones:
+        bone.use_deform = bone.use_deform and not bone.name.startswith("ik.")
+
+    for leg, chain in legs_of(config).items():
+        reach = rig.pose.bones[chain[1]].constraints.new("IK")
+        reach.target, reach.subtarget, reach.chain_count = rig, f"ik.heel.{leg}" if len(chain) == 4 else f"ik.{leg}", 2
+        followed = {chain[-1]: f"ik.{leg}", **({chain[2]: f"ik.heel.{leg}"} if len(chain) == 4 else {})}
+
+        for bone, target in followed.items():
+            level = rig.pose.bones[bone].constraints.new("COPY_ROTATION")
+            level.target, level.subtarget = rig, target
 
     return rig
 
@@ -1014,9 +1061,12 @@ def skin(rig, game, config: dict) -> dict:
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
     bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=config.get("weight_smooth", 2))
     bpy.ops.object.mode_set(mode="OBJECT")
-    report["parted"] = part_legs(rig, game, config)
-    report["scraps"] = absorb_scraps(rig, game, config)
-    report["bridges_cut"] = cut_bridges(game, config)
+
+    if config.get("limbs_touch", True):  # legs the build file made stand apart: nothing to part, nothing to cut
+        report["parted"] = part_legs(rig, game, config)
+        report["scraps"] = absorb_scraps(rig, game, config)
+        report["bridges_cut"] = cut_bridges(game, config)
+
     stiffen(game, config)
     bind_mesh.cleanup(game, 4, 0.01)
 
@@ -1270,7 +1320,7 @@ def stance_speed(heights: np.ndarray, forward: np.ndarray, seconds_per_frame: fl
 def check_gaits(config: dict, rig, samples: dict) -> None:
     """Ground speed each gait is keyed for, foot by foot, against `config["speeds"]` (the game's own speeds):
     the game moves the body, so a foot that goes back at another speed slides. Read from the written clips."""
-    feet = [bones[2] for bones in legs_of(config).values()]
+    feet = [bones[-1] for bones in legs_of(config).values()]
 
     for name, wanted in config.get("speeds", {}).items():
         places = {foot: [] for foot in feet}
