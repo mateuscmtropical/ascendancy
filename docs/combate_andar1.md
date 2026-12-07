@@ -113,4 +113,6 @@ lutas a cada combinação: investida do javali 35 → 58 (a dupla custava 18%, a
 12 → 17 (dois bandos de 5 com escudo tinham de derrubar o jogador), golpe do slime forte 22 → 28 (segue 1,5× o slime),
 mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custar 75%), goblin 2 com 200 de vida
 (era 170) e porrete 36 (era 30), e flecha 15 → 20 (o acampamento duplo vencia na magia graças à regeneração).
+O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
+(30–80%); com 34 custam 40%.
 

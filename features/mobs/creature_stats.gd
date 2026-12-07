@@ -20,7 +20,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.WOLF: 46.0,
 	Creature.Species.GOBLIN_RAGGED: 18.0,
 	Creature.Species.GOBLIN: 36.0,
-	Creature.Species.BANDIT: 26.0,
+	Creature.Species.BANDIT: 34.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
 const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
