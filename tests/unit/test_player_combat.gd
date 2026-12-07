@@ -67,6 +67,15 @@ func test_rolling_out_of_a_fight_is_free() -> void:
 	assert_eq(_vitals.value(STAMINA), 100.0, "explorando, rolar não cansa")
 
 
+func test_the_peaceful_town_is_inside_the_walls_and_the_farm_fields_are_not() -> void:
+	var town: Rect2 = WildsClearing.HUB_CITY_CUTOUT
+
+	assert_true(town.has_point(Vector2(8.8, -6.5)), "a praça do guarda")
+	assert_true(town.has_point(Vector2(85.5, -34.6)), "a casa da fazenda, dentro do muro")
+	assert_false(town.has_point(Vector2(105.0, -57.0)), "do lado de fora do portão leste")
+	assert_false(town.has_point(Vector2(130.0, 0.0)), "as lavouras")
+
+
 func test_inside_the_town_walls_no_blow_hurts() -> void:
 	_combat.town = Rect2(-50.0, -50.0, 100.0, 100.0)
 	_combat._physics_process(0.016)
