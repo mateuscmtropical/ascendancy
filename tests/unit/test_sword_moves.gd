@@ -31,7 +31,6 @@ const SHIELD_CLIPS: Array[StringName] = [
 	&"melee/Blocking",
 	&"melee/Idle_Armed",
 	&"melee/Walk_Armed",
-	&"melee/Run_Armed",
 	&"melee/Block_Walk",
 	&"melee/Block_Run",
 ]
@@ -63,7 +62,9 @@ const GROUNDED_TOLERANCE: float = 0.03
 ## Pernas do andar armado: as mesmas do clipe sem armas, então o pé não patina mais que antes.
 const LEG_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"thigh_r", &"calf_r"]
 const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
-	&"melee/Run_Armed": &"combat/Run",
+	&"melee/Run_Armed": &"melee/Run",
+	&"melee/Sprint_Armed": &"melee/Sprint",
+	&"melee/Block_Run": &"melee/Run",
 }
 ## O passo de escudo é tocado no ritmo do andar e do trote (PlayerController): o pé plantado tem
 ## de correr a estas velocidades no clipe (m/s), senão patina.
