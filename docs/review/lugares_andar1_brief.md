@@ -2,7 +2,7 @@
 
 Texto original, em inglês, entregue a cada rodada.
 
-You continue world-building work on the Godot 4.7.2 typed-GDScript action RPG Ascendancy (this repo) while the owner is away. The work is split into 4 one-shot runs about 3 hours apart; each run continues from the handoff note.
+You continue world-building work on the Godot 4.7.2 typed-GDScript action RPG Ascendancy (this repo) while the owner is away. The work is split into 2 one-shot runs 2 hours apart (the owner fixed it at 2); each run continues from the handoff note.
 
 START OF EVERY RUN: `git fetch`, check out branch `mundo/lugares-andar1` (base `combate/duas-maos`). Read `docs/review/lugares_andar1_handoff.md` if it exists (your own note from earlier runs). If it says `STATUS: DONE` and `origin/combate/duas-maos` has no new commits that need merging, stop immediately with a one-line summary. Otherwise merge the newest `origin/combate/duas-maos` into it first, then continue.
 
