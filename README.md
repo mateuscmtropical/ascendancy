@@ -1,128 +1,128 @@
 # Ascendancy
 
-> Third-person fantasy action RPG made in Godot 4: a colonial town, a generated world around it, and magic that really changes the terrain. Docs and code comments are in Portuguese.
+A stylized third-person fantasy action RPG made in Godot 4.7. A colonial town at the center, a generated world around it, and magic that really changes the terrain: trees fall, hills get sliced, craters stay in the ground.
 
-Action RPG em terceira pessoa, de fantasia estilizada, feito em Godot 4.7. Uma vila colonial no centro, um mundo gerado em volta e magias que mudam o terreno de verdade: árvore cai, morro é cortado, cratera fica no chão.
+The game is in development. What exists today is the first floor, for a single player. Some of what is shown here (the floor's creatures, the sword, shops, quests and the inventory) still lives on the `combate/animacoes` branch and will reach `main` soon. Internal docs and code comments are in Portuguese.
 
-O jogo está em desenvolvimento. O que existe hoje é o primeiro andar, para um jogador. Parte do que aparece aqui (bichos do andar, espada, lojas, missões e inventário) ainda está no ramo `combate/animacoes` e entra na main em breve.
+![The town from above, with the cathedral, the plaza and the mountains behind](docs/readme/vila_alto.jpg)
 
-![A vila vista do alto, com a catedral, a praça e as serras ao fundo](docs/readme/vila_alto.jpg)
+## Features
 
-## O que já tem
+- **Town:** a cathedral with a crypt, shops, a guild hall, a manor, a farm, a tavern with a bard playing the lute, and townsfolk walking the streets. Inside the walls is a safe zone: the sword stays sheathed and creatures give up the chase.
+- **Generated world:** forests, mountain ranges, rivers, lakes and ruins around the town. The same seed always makes the same world.
+- **First-floor creatures:** boars near the town, slimes in the flower fields, wolves and goblins farther out, and bandits in camps of three. More creatures come out at night.
+- **Brazilian folklore creatures:** the Boitatá, the Mula sem cabeça (Headless Mule, which you can ride and fly) and the Saci.
+- **Combat:** sword and buckler, punches and kicks, dodge roll, target lock-on, and health, mana and stamina bars. Defeated creatures vanish in an effect and leave their loot.
+- **Three spells:** a fireball that homes in on the locked target, a cleave that slices trees and hills, and the explosion, with 12 magic circles and a 22-second full charge.
+- **Economy and quests:** inventory, coins, shops with voiced shopkeepers, clothes and weapons with rarity, leveling up, and four hunting quests given by voiced townsfolk.
+- **Destruction:** trees, rocks and ruins break into physics pieces, fire spreads through the grass and the ground heals over time. "Restore world", in the menu, puts everything back at once.
+- **Sky and weather:** day and night, shooting stars, eclipses, and the storm the explosion calls in, with rain, hail and lightning.
 
-- **Vila:** catedral com cripta, lojas, guilda, casarão, fazenda, taverna com bardo tocando alaúde e moradores andando pelas ruas. Dentro dos muros é zona de paz: a espada fica na bainha e os bichos desistem da caça.
-- **Mundo gerado:** florestas, serras, rios, lagos e ruínas em volta da vila. A mesma semente gera sempre o mesmo mundo.
-- **Bichos do primeiro andar:** javalis perto da vila, slimes nos campos de flores, lobos e goblins mais longe, e bandidos em acampamentos de três. À noite aparecem mais bichos.
-- **Criaturas do folclore brasileiro:** Boitatá, Mula sem cabeça (dá para montar e voar) e Saci.
-- **Combate:** espada e broquel, socos e chutes, rolamento, trava de mira no alvo e barras de vida, mana e estamina. O bicho que morre some num efeito e deixa o seu saque.
-- **Três magias:** bola de fogo que persegue o alvo travado, corte que parte árvores e morros, e a explosão, com 12 círculos e 22 segundos de carga cheia.
-- **Economia e missões:** inventário, moedas, lojas com vendedor que fala, roupas e armas com raridade, subida de nível e quatro missões de caça dadas por moradores com voz.
-- **Destruição:** árvores, pedras e ruínas quebram em peças com física, o fogo se espalha pela grama e o chão se recupera com o tempo. "Restaurar mundo", no menu, devolve tudo na hora.
-- **Céu e clima:** dia e noite, estrelas cadentes, eclipses e a tempestade que a explosão chama, com chuva, granizo e raios.
+## Screenshots
 
-## Imagens
+Taken in game in December 2026.
 
-Prints tirados no jogo em dezembro de 2026.
-
-### A vila
+### The town
 
 | | |
 |---|---|
-| ![Avenida arborizada com lojas](docs/readme/vila_avenida.jpg) | ![Fachada da catedral](docs/readme/vila_catedral.jpg) |
+| ![Tree-lined avenue with shops](docs/readme/vila_avenida.jpg) | ![Cathedral facade](docs/readme/vila_catedral.jpg) |
 
-### O mundo
-
-| | |
-|---|---|
-| ![O mundo visto do alto, com rio e lago](docs/readme/mundo_aereo.jpg) | ![Campos e serras](docs/readme/mundo_horizonte.jpg) |
-| ![Vista do alto da montanha](docs/readme/montanha.jpg) | ![Floresta com flores](docs/readme/floresta.jpg) |
-| ![Lago no meio da mata](docs/readme/lago.jpg) | ![Rio entre a mata e o campo](docs/readme/rio.jpg) |
-
-### Os bichos do primeiro andar
+### The world
 
 | | |
 |---|---|
-| ![Javalis na estrada perto da vila](docs/readme/javalis.jpg) | ![Slimes cercando a heroína](docs/readme/slimes.jpg) |
-| ![Lobos na entrada da vila](docs/readme/lobos.jpg) | ![Goblin de escudo; os outros somem depois de derrotados](docs/readme/goblin.jpg) |
+| ![The world from above, with a river and a lake](docs/readme/mundo_aereo.jpg) | ![Fields and mountains](docs/readme/mundo_horizonte.jpg) |
+| ![View from the mountain top](docs/readme/montanha.jpg) | ![Forest with flowers](docs/readme/floresta.jpg) |
+| ![Lake in the middle of the woods](docs/readme/lago.jpg) | ![River between the woods and the fields](docs/readme/rio.jpg) |
 
-![Bandidos atacando no portão da vila](docs/readme/bandidos.jpg)
+### First-floor creatures
 
-### O folclore
+| | |
+|---|---|
+| ![Boars on the road near the town](docs/readme/javalis.jpg) | ![Slimes surrounding the hero](docs/readme/slimes.jpg) |
+| ![Wolves at the town entrance](docs/readme/lobos.jpg) | ![A shield goblin; the others vanish after being defeated](docs/readme/goblin.jpg) |
+
+![Bandits attacking at the town gate](docs/readme/bandidos.jpg)
+
+### Folklore
 
 | | | |
 |---|---|---|
-| ![Mula sem cabeça](docs/readme/mula.jpg) | ![Boitatá na beira do rio](docs/readme/boitata.jpg) | ![Saci](docs/readme/saci.jpg) |
+| ![Mula sem cabeça (Headless Mule)](docs/readme/mula.jpg) | ![Boitatá by the river](docs/readme/boitata.jpg) | ![Saci](docs/readme/saci.jpg) |
 
-### As magias
+### Spells
 
 | | |
 |---|---|
-| ![Bola de fogo carregando, com o círculo no chão e a grama pegando fogo](docs/readme/magia_bola_1.jpg) | ![Corte partindo um morro](docs/readme/magia_corte_0.jpg) |
+| ![Fireball charging, with the circle on the ground and the grass catching fire](docs/readme/magia_bola_1.jpg) | ![Cleave slicing a hill](docs/readme/magia_corte_0.jpg) |
 
-![Mira da explosão, vista de cima](docs/readme/mira_da_explosao.jpg)
+| | |
+|---|---|
+| ![The explosion fully charged: all 12 magic circles stacked over the target, under the storm it calls in](docs/readme/magia_explosao.jpg) | ![The same charge from the caster's shoulder](docs/readme/magia_explosao_jogador.jpg) |
 
-## Como jogar
+## How to play
 
-Precisa do Windows, de uma placa de vídeo com Vulkan e do [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (a versão padrão, sem .NET).
+You need Windows, a Vulkan graphics card and [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (the standard build, not .NET).
 
-1. Clone o repositório.
-2. Ponha `Godot_v4.7.2-stable_win64.exe` na pasta `tools/` (ela fica fora do git) ou deixe um `godot` no `PATH`.
-3. Na primeira vez, importe os arquivos (demora alguns minutos):
+1. Clone the repository.
+2. Put `Godot_v4.7.2-stable_win64.exe` in the `tools/` folder (it is not tracked by git) or have `godot` on your `PATH`.
+3. The first time, import the assets (takes a few minutes):
    ```
    tools\Godot_v4.7.2-stable_win64.exe --headless --path . --import
    ```
-4. Abra `jogar.bat`.
+4. Run `jogar.bat`.
 
-Opções do `jogar.bat`:
+`jogar.bat` options:
 
-| Opção | O que faz |
+| Option | What it does |
 |---|---|
-| `--character=male` ou `--character=female` | pula a escolha de personagem |
-| `--cinematic` | passeio de câmera pela vila |
-| `--ruins` | começa no campo de ruínas |
-| `--wilds` | só o mundo gerado, sem a vila |
-| `--seed=N` | escolhe a semente do mundo |
+| `--character=male` or `--character=female` | skips the character choice |
+| `--cinematic` | camera tour of the town |
+| `--ruins` | starts at the ruins field |
+| `--wilds` | only the generated world, no town |
+| `--seed=N` | picks the world seed |
 
-### Controles
+### Controls
 
-| Tecla | Ação |
+| Key | Action |
 |---|---|
-| W A S D | andar |
-| Shift / Ctrl | correr / caminhar devagar |
-| Espaço | pular |
-| Alt | rolar |
-| Mouse | girar a câmera |
-| Botão esquerdo | golpe (espada ou soco) |
-| Botão direito ou G | chutar |
-| Botão do meio | travar a mira no bicho; o mouse troca de alvo |
-| 1 | sacar e guardar a espada |
-| Segurar Q | roda de magias: o mouse escolhe, segurar o clique carrega, soltar dispara |
-| E | inventário |
-| F | falar, comprar, montar e apear da Mula |
-| M | chamar a Mula |
-| L | subir de nível |
-| Esc | menu e opções |
+| W A S D | move |
+| Shift / Ctrl | run / walk slowly |
+| Space | jump |
+| Alt | dodge roll |
+| Mouse | turn the camera |
+| Left button | attack (sword or punch) |
+| Right button or G | kick |
+| Middle button | lock on to a creature; the mouse switches targets |
+| 1 | draw and sheathe the sword |
+| Hold Q | spell wheel: the mouse picks, holding the click charges, releasing casts |
+| E | inventory |
+| F | talk, trade, mount and dismount the Mula |
+| M | call the Mula |
+| L | level up |
+| Esc | menu and options |
 
-## Para quem vai mexer no código
+## For developers
 
-| Pasta | O que tem |
+| Folder | Contents |
 |---|---|
-| `features/` | o jogo, por assunto: `player`, `combat`, `destruction`, `wilds` (mundo na tela), `hub` (vila), `mobs`, `inventory`, `quests`, `water`, `sky`, `life`, `audio`, `ui` |
-| `world/` | geração do mundo |
-| `core/` | o que todos usam, como as opções |
-| `art/` | modelos, texturas, shaders e sons |
-| `tools_src/` | scripts que geram a arte e os sons, tiram prints e medem fps |
-| `tests/unit/` | testes automáticos ([GUT](https://github.com/bitwes/Gut)) |
-| `docs/` | pesquisas, planos e imagens |
+| `features/` | the game, by topic: `player`, `combat`, `destruction`, `wilds` (the world on screen), `hub` (town), `mobs`, `inventory`, `quests`, `water`, `sky`, `life`, `audio`, `ui` |
+| `world/` | world generation |
+| `core/` | shared code, such as the settings |
+| `art/` | models, textures, shaders and sounds |
+| `tools_src/` | scripts that generate the art and sounds, take screenshots and measure fps |
+| `tests/unit/` | automated tests ([GUT](https://github.com/bitwes/Gut)) |
+| `docs/` | research, plans and images |
 
-Rodar os testes, sem abrir janela:
+Run the tests without opening a window:
 
 ```
 tools\Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 ```
 
-O código é GDScript tipado, passa por `gdformat` e `gdlint` sem avisos, e toda regressão corrigida ganha um teste. As regras completas do projeto, a ordem para refazer a arte no Blender e os detalhes de cada sistema estão no [CLAUDE.md](CLAUDE.md).
+The code is typed GDScript, passes `gdformat` and `gdlint` with no warnings, and every fixed regression gets a test. The full project rules, the order for rebuilding the art in Blender and the details of each system are in [CLAUDE.md](CLAUDE.md).
 
-## Licença e créditos
+## License and credits
 
-O código é [MIT](LICENSE). Modelos, animações, fontes e gravações de terceiros têm a licença de cada autor (CC0, CC BY, CC BY-SA, OFL), listada em [CREDITS.md](CREDITS.md): confira lá antes de reaproveitar a arte ou os sons.
+The code is [MIT](LICENSE). Third-party models, animations, fonts and recordings keep each author's license (CC0, CC BY, CC BY-SA, OFL), listed in [CREDITS.md](CREDITS.md): check there before reusing the art or the sounds.
