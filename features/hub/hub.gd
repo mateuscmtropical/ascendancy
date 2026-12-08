@@ -192,7 +192,7 @@ func _open_wilds() -> void:
 
 func _open_creatures(clearing: WildsClearing) -> void:
 	_creatures.name = "Creatures"
-	_creatures.ground = _streamer.height_at
+	_creatures.ground = _world.ground_at
 	_creatures.is_water = _streamer.is_water_at
 	_creatures.clearing = clearing
 	_creatures.prey = _player

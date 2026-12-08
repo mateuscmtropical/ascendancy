@@ -110,6 +110,12 @@ func open_audio(world_audio: Node) -> void:
 	water.rivers = streamer.terrain.rivers
 
 
+## Chão que os bichos pisam em (x, z): o fundo da cratera onde houver uma (WildsScars), para
+## descerem no buraco em vez de flutuar na altura do terreno de antes (o dono viu isso).
+func ground_at(x: float, z: float) -> float:
+	return scars.height_at(Vector3(x, 0.0, z))
+
+
 ## O mundo em volta do foco já está todo na cena.
 func is_settled() -> bool:
 	return streamer.is_settled() and horizon.is_settled() and far_trees.is_settled()
@@ -121,7 +127,7 @@ static func see_far(node: Node) -> void:
 
 
 func _open_fauna(world_seed: int, floor_index: int) -> void:
-	fauna.ground = streamer.height_at
+	fauna.ground = ground_at
 	fauna.is_water = streamer.is_water_at
 	fauna.world_seed = world_seed
 	fauna.floor_index = floor_index
