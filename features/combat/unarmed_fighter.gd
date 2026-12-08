@@ -75,7 +75,7 @@ const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 ## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
 ## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
 ## clipe acaba.
-## Peso (ItemCatalog.Stat.WEIGHT) a partir do qual a arma é pesada: os 5 do machado e da espada longa.
+## Peso (ItemCatalog.Stat.WEIGHT) da arma pesada: os 5 do machado e da espada longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
 const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.21,

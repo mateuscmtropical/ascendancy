@@ -476,7 +476,6 @@ func _press(action: StringName) -> InputEventAction:
 
 	press.action = action
 	press.pressed = true
-
 	return press
 
 
@@ -498,5 +497,4 @@ func _spawn_player() -> PlayerController:
 	floor_body.add_child(floor_shape)
 	add_child_autofree(floor_body)
 	add_child_autofree(player)
-
 	return player
