@@ -4,23 +4,60 @@
 
 Action RPG em terceira pessoa, de fantasia estilizada, feito em Godot 4.7. Uma vila colonial no centro, um mundo gerado em volta e magias que mudam o terreno de verdade: árvore cai, morro é cortado, cratera fica no chão.
 
-O jogo está em desenvolvimento. O que existe hoje é o primeiro andar, para um jogador.
+O jogo está em desenvolvimento. O que existe hoje é o primeiro andar, para um jogador. Parte do que aparece aqui (bichos do andar, espada, lojas, missões e inventário) ainda está no ramo `combate/animacoes` e entra na main em breve.
 
-![Vista do alto da montanha](docs/readme/montanha.jpg)
-
-| | |
-|---|---|
-| ![A vila vista do portão](docs/readme/vila.jpg) | ![Floresta com flores](docs/readme/floresta.jpg) |
+![A vila vista do alto, com a catedral, a praça e as serras ao fundo](docs/readme/vila_alto.jpg)
 
 ## O que já tem
 
-- **Vila:** catedral com cripta, lojas, guilda, casarão, fazenda e moradores andando pelas ruas.
-- **Mundo gerado:** florestas, montanhas, rios, lagos e ruínas em volta da vila. A mesma semente gera sempre o mesmo mundo.
-- **Três magias:** bola de fogo, corte que parte árvores e morros, e a explosão, com 12 círculos e 22 segundos de carga cheia.
-- **Destruição:** árvores, pedras e ruínas quebram em peças com física, o fogo se espalha pela grama e o chão se recupera com o tempo. "Restaurar mundo", no menu, devolve tudo na hora.
-- **Luta sem arma:** socos e chutes em combo, também em movimento.
+- **Vila:** catedral com cripta, lojas, guilda, casarão, fazenda, taverna com bardo tocando alaúde e moradores andando pelas ruas. Dentro dos muros é zona de paz: a espada fica na bainha e os bichos desistem da caça.
+- **Mundo gerado:** florestas, serras, rios, lagos e ruínas em volta da vila. A mesma semente gera sempre o mesmo mundo.
+- **Bichos do primeiro andar:** javalis perto da vila, slimes nos campos de flores, lobos e goblins mais longe, e bandidos em acampamentos de três. À noite aparecem mais bichos.
 - **Criaturas do folclore brasileiro:** Boitatá, Mula sem cabeça (dá para montar e voar) e Saci.
+- **Combate:** espada e broquel, socos e chutes, rolamento, trava de mira no alvo e barras de vida, mana e estamina. O bicho que morre some num efeito e deixa o seu saque.
+- **Três magias:** bola de fogo que persegue o alvo travado, corte que parte árvores e morros, e a explosão, com 12 círculos e 22 segundos de carga cheia.
+- **Economia e missões:** inventário, moedas, lojas com vendedor que fala, roupas e armas com raridade, subida de nível e quatro missões de caça dadas por moradores com voz.
+- **Destruição:** árvores, pedras e ruínas quebram em peças com física, o fogo se espalha pela grama e o chão se recupera com o tempo. "Restaurar mundo", no menu, devolve tudo na hora.
 - **Céu e clima:** dia e noite, estrelas cadentes, eclipses e a tempestade que a explosão chama, com chuva, granizo e raios.
+
+## Imagens
+
+Prints tirados no jogo em dezembro de 2026.
+
+### A vila
+
+| | |
+|---|---|
+| ![Avenida arborizada com lojas](docs/readme/vila_avenida.jpg) | ![Fachada da catedral](docs/readme/vila_catedral.jpg) |
+
+### O mundo
+
+| | |
+|---|---|
+| ![O mundo visto do alto, com rio e lago](docs/readme/mundo_aereo.jpg) | ![Campos e serras](docs/readme/mundo_horizonte.jpg) |
+| ![Vista do alto da montanha](docs/readme/montanha.jpg) | ![Floresta com flores](docs/readme/floresta.jpg) |
+| ![Lago no meio da mata](docs/readme/lago.jpg) | ![Rio entre a mata e o campo](docs/readme/rio.jpg) |
+
+### Os bichos do primeiro andar
+
+| | |
+|---|---|
+| ![Javalis na estrada perto da vila](docs/readme/javalis.jpg) | ![Slimes cercando a heroína](docs/readme/slimes.jpg) |
+| ![Lobos na entrada da vila](docs/readme/lobos.jpg) | ![Goblin de escudo; os outros somem depois de derrotados](docs/readme/goblin.jpg) |
+
+![Bandidos atacando no portão da vila](docs/readme/bandidos.jpg)
+
+### O folclore
+
+| | | |
+|---|---|---|
+| ![Mula sem cabeça](docs/readme/mula.jpg) | ![Boitatá na beira do rio](docs/readme/boitata.jpg) | ![Saci](docs/readme/saci.jpg) |
+
+### As magias
+
+| | |
+|---|---|
+| ![Bola de fogo carregando, com o círculo no chão e a grama pegando fogo](docs/readme/magia_bola_1.jpg) | ![Corte partindo um morro](docs/readme/magia_corte_0.jpg) |
 
 ![Mira da explosão, vista de cima](docs/readme/mira_da_explosao.jpg)
 
@@ -53,19 +90,24 @@ Opções do `jogar.bat`:
 | W A S D | andar |
 | Shift / Ctrl | correr / caminhar devagar |
 | Espaço | pular |
+| Alt | rolar |
 | Mouse | girar a câmera |
-| Botão esquerdo ou F | socar |
+| Botão esquerdo | golpe (espada ou soco) |
 | Botão direito ou G | chutar |
-| Segurar E | roda de magias: o mouse escolhe, segurar o clique carrega, soltar dispara |
-| E perto da Mula | montar e apear |
+| Botão do meio | travar a mira no bicho; o mouse troca de alvo |
+| 1 | sacar e guardar a espada |
+| Segurar Q | roda de magias: o mouse escolhe, segurar o clique carrega, soltar dispara |
+| E | inventário |
+| F | falar, comprar, montar e apear da Mula |
 | M | chamar a Mula |
+| L | subir de nível |
 | Esc | menu e opções |
 
 ## Para quem vai mexer no código
 
 | Pasta | O que tem |
 |---|---|
-| `features/` | o jogo, por assunto: `player`, `combat`, `destruction`, `wilds` (mundo na tela), `hub` (vila), `mobs`, `sky`, `life`, `audio`, `ui` |
+| `features/` | o jogo, por assunto: `player`, `combat`, `destruction`, `wilds` (mundo na tela), `hub` (vila), `mobs`, `inventory`, `quests`, `water`, `sky`, `life`, `audio`, `ui` |
 | `world/` | geração do mundo |
 | `core/` | o que todos usam, como as opções |
 | `art/` | modelos, texturas, shaders e sons |
