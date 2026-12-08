@@ -1,0 +1,34 @@
+{
+  "note": "Floor 1 layout drawn by the owner on 2026-12-08 over the 10 km map (x east, z south, meters, town at 0,0). Bounded world: -5000..5000 on both axes, fixed seed.",
+  "half_size": 5000,
+  "towns": [
+    {"name": "Big city", "kind": "city_big", "x": 4030, "z": -3980, "size": 1900},
+    {"name": "Medium city", "kind": "city_medium", "x": -3810, "z": -4000, "size": 1000},
+    {"name": "West village", "kind": "village", "x": -2510, "z": 1640, "size": 420},
+    {"name": "East village", "kind": "village", "x": 3170, "z": 2390, "size": 420}
+  ],
+  "posts": [
+    {"name": "North post", "x": 1920, "z": -4130, "size": 370, "taken_by_bandits": false},
+    {"name": "Middle post", "x": 1860, "z": -1785, "size": 400, "taken_by_bandits": true},
+    {"name": "East post", "x": 4280, "z": -1840, "size": 370, "taken_by_bandits": false}
+  ],
+  "bandit_camps": [
+    {"name": "Bandit camp", "x": -3950, "z": -2260, "radius": 110},
+    {"name": "Bandit camp", "x": 240, "z": -1270, "radius": 110},
+    {"name": "Bandit camp", "x": -4350, "z": 140, "radius": 110},
+    {"name": "Bandit camp", "x": 1790, "z": 480, "radius": 110},
+    {"name": "Bandit camp", "x": -4140, "z": 3140, "radius": 110},
+    {"name": "Bandit stronghold", "x": 4615, "z": 700, "radius": 280}
+  ],
+  "lake": {"x": 170, "z": 4090, "radius": 760, "island_radius": 130},
+  "bosses": [
+    {"name": "Floor boss (key)", "rank": 1, "x": 4150, "z": 4430, "drop": "rare"},
+    {"name": "Boss 2", "rank": 2, "x": -4000, "z": 4200, "drop": "?"},
+    {"name": "Boss 3", "rank": 3, "x": -4070, "z": -1220, "drop": "?"},
+    {"name": "Mini boss", "rank": 4, "x": -1700, "z": -4080, "drop": "rare"},
+    {"name": "Mini boss", "rank": 4, "x": 110, "z": 1300, "drop": "rare"},
+    {"name": "Mini boss", "rank": 4, "x": -1130, "z": 2730, "drop": "rare"},
+    {"name": "Mini boss", "rank": 4, "x": 4260, "z": -380, "drop": "rare"},
+    {"name": "Island mini boss", "rank": 4, "x": 170, "z": 4090, "drop": "epic"}
+  ]
+}
