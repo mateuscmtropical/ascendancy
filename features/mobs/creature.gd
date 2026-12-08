@@ -276,9 +276,8 @@ func _hunt(delta: float) -> void:
 
 		return
 
-	# Caçado, o jogador está em luta: a corrida gasta estamina (PlayerCombat.is_fighting).
-	if prey.has_node(^"PlayerCombat"):
-		(prey.get_node(^"PlayerCombat") as PlayerCombat).feel_fight()
+	# Caçado, o jogador está em combate (PlayerCombat.is_fighting).
+	PlayerCombat.feel_hunted(prey, self)
 
 	if _windup > 0.0:
 		_wind_up(delta)

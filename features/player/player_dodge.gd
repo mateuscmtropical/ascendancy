@@ -20,6 +20,12 @@ const ROLL_DISTANCE: float = 5.0
 const ROLL_SECONDS: float = 1.0
 const INVULNERABLE_SECONDS: float = 0.4
 const STAMINA_COST: float = 20.0
+## Com o direcional apertado a rolagem nunca fica abaixo do passo pedido (corrida, disparada) e
+## entrega essa velocidade no fim; passada esta parte dela, o direcional já devolve o corpo
+## (pedido do dono: sair da esquiva correndo, sem o tempo lento depois).
+const RELEASE_SHARE: float = 0.7
+## Sem direcional, o corpo assenta com esta parte da velocidade.
+const SETTLE_SPEED_SHARE: float = 0.3
 const FALL_GRAVITY: float = 20.0
 const BLEND_SECONDS: float = 0.06
 const ROLL_ANIMATION: StringName = &"ual1/Roll"
@@ -67,8 +73,8 @@ func start(direction: Vector3) -> void:
 	if is_rolling() or flat.is_zero_approx():
 		return
 
-	# Fora de luta rolar é de graça (a estamina é só do combate: PlayerCombat.is_fighting).
-	if _is_fighting() and not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
+	# Fora de combate rolar é de graça (Vitals.stamina_is_free).
+	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
 
 	_direction = flat
@@ -84,16 +90,34 @@ func _roll(delta: float) -> void:
 	var before: float = _covered_at(1.0 - _seconds_left / ROLL_SECONDS)
 	var fall: float = player.velocity.y - FALL_GRAVITY * delta
 	var speed: float
+	var carry: float = _carry_speed()
 
 	_seconds_left -= delta
 	speed = (_covered_at(1.0 - _seconds_left / ROLL_SECONDS) - before) * ROLL_DISTANCE / delta
-	player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
+	player.velocity = (
+		_direction * maxf(speed, carry) + Vector3.UP * (0.0 if player.is_on_floor() else fall)
+	)
 	player.move_and_slide()
 
-	if _seconds_left <= 0.0:
-		player.velocity = Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.3
+	var is_released: bool = carry > 0.0 and _seconds_left <= ROLL_SECONDS * (1.0 - RELEASE_SHARE)
+
+	if _seconds_left <= 0.0 or is_released:
+		_seconds_left = 0.0
+		player.velocity = (
+			Vector3(player.velocity.x, 0.0, player.velocity.z)
+			* (1.0 if carry > 0.0 else SETTLE_SPEED_SHARE)
+		)
 		player.set_physics_process(true)
 		player.replay_stance()
+
+
+## Velocidade do passo que o direcional pede agora (zero solto).
+func _carry_speed() -> float:
+	var input_vector: Vector2 = Input.get_vector(
+		&"move_left", &"move_right", &"move_forward", &"move_back"
+	)
+
+	return PlayerController.SPEED_BY_STANCE[GroundGait.asked_by(input_vector)]
 
 
 ## Parte do caminho feita na parte share do tempo: arranco que freia (1 - (1 - share)²).
@@ -121,9 +145,3 @@ func _roll_animation() -> StringName:
 ## O clipe inteiro cabe no tempo da rolagem.
 func _roll_pace() -> float:
 	return (model as CharacterModel).animation_length(_roll_animation()) / ROLL_SECONDS
-
-
-func _is_fighting() -> bool:
-	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
-
-	return combat == null or combat.is_fighting()

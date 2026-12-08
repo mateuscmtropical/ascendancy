@@ -104,6 +104,7 @@ func open_audio(world_audio: Node) -> void:
 	soundscape.listener = player
 	soundscape.clearing = _clearing
 	soundscape.day_night = day_night
+	soundscape.combat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
 	soundscape.listen_to_spells(_caster())
 	water.listener = player
 	water.rivers = streamer.terrain.rivers

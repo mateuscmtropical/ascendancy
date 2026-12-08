@@ -49,7 +49,7 @@ func test_sprinting_tires_only_in_a_fight() -> void:
 
 	assert_eq(_vitals.value(STAMINA), 100.0, "passeando a corrida não cansa")
 
-	_combat.feel_fight()
+	_combat.feel_fight(_combat)
 	_player.velocity = Vector3(PlayerCombat.SPRINT_SPEED + 2.0, 0.0, 0.0)
 	_combat._physics_process(1.0)
 	Input.action_release(&"sprint")
@@ -235,7 +235,7 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 	var start: Vector3 = _player.global_position
 
 	await wait_physics_frames(3)
-	_combat.feel_fight()
+	_combat.feel_fight(_combat)
 	dodge.start(Vector3.RIGHT)
 	_combat.take_world_impact(_blow_from_front(50.0), _player.get_node("CharacterModel"))
 

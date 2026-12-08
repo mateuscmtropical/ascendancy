@@ -3,8 +3,10 @@ extends Node
 ## Trilha e ambiente do mundo, escolhidos por onde o jogador está e pela hora: dentro da vila toca a
 ## música e o burburinho dela; no mundo aberto, a música de exploração com vento, pássaros e cantos
 ## soltos de dia, grilos e coruja à noite, e vento sempre (fraco dentro dos muros); logo depois de
-## uma magia, a música de luta, e quando a explosão máxima cai, o acorde orquestral por cima dela.
-## As músicas trocam por um cruzamento lento entre dois tocadores; as camadas de ambiente sobem e
+## em combate (PlayerCombat.is_fighting: um bicho caçando o jogador), a música de ação, e quando a
+## explosão máxima cai, o acorde orquestral por cima dela. Só uma música soa por vez: a que sai
+## apaga inteira antes da outra entrar, e cada uma volta de onde parou (pedido do dono: "deveria
+## ter 1 música apenas"). As camadas de ambiente sobem e
 ## descem sozinhas. Na carga da explosão a música e o ambiente somem e depois do estrondo o ouvido
 ## fica abafado (ExplosionHearing, filho deste nó): a música abaixa aqui, nos tocadores, para o
 ## acorde, no mesmo barramento, entrar inteiro quando ela volta.
@@ -18,9 +20,8 @@ const GROUP: StringName = &"soundscape"
 const MOOD_PRIORITY: Array[Mood] = [Mood.BATTLE, Mood.NIGHT, Mood.TOWN]
 ## Abaixo dessa luz do dia (DayNightCycle.day_amount_for) já é noite para a música.
 const NIGHT_BELOW_DAY_AMOUNT: float = 0.3
-## Quanto a música de luta segue tocando depois da última magia.
-const BATTLE_SECONDS: float = 25.0
-const MUSIC_FADE_SECONDS: float = 4.0
+const MUSIC_FADE_OUT_SECONDS: float = 1.2
+const MUSIC_FADE_IN_SECONDS: float = 2.0
 const MUSIC_DB: float = -12.0
 const SILENT_DB: float = -60.0
 ## Quanto o volume das camadas de ambiente anda por segundo rumo ao alvo (0 a 1 da camada).
@@ -51,6 +52,8 @@ const STINGER_DB: float = -3.0
 var listener: Node3D:
 	set = _set_listener
 var clearing: WildsClearing
+## Quem diz se o jogador está em combate (a música de ação); sem ele, nunca.
+var combat: PlayerCombat
 ## Quanto a trilha abaixa (dB, negativo) enquanto outra música toca por cima: a da taverna.
 var interior_duck_db: float = 0.0
 var mood: Mood = Mood.TOWN
@@ -60,7 +63,8 @@ var _playing_index: int = 0
 var _music_tween: Tween
 var _layer_players: Dictionary[Layer, AudioStreamPlayer] = {}
 var _layer_weights: Dictionary[Layer, float] = {}
-var _battle_left: float = 0.0
+## Onde cada música parou (s), para voltar dali e não do começo.
+var _resume_by_stream: Dictionary[AudioStream, float] = {}
 var _birds: AmbientCalls = AmbientCalls.new()
 var _owls: AmbientCalls = AmbientCalls.new()
 var _stinger_player: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -103,8 +107,7 @@ func _process(delta: float) -> void:
 	var outside: float = float(not is_in_town)
 	var wanted: Mood
 
-	_battle_left = maxf(_battle_left - delta, 0.0)
-	wanted = mood_for(is_in_town, day_amount, _battle_left > 0.0)
+	wanted = mood_for(is_in_town, day_amount, combat != null and combat.is_fighting())
 
 	if wanted != mood:
 		mood = wanted
@@ -117,7 +120,7 @@ func _process(delta: float) -> void:
 	_owls.advance(delta, (1.0 - day_amount) * outside)
 
 
-## Clima da música: luta se houve magia há pouco, noite, vila ou, se nada disso, mundo aberto.
+## Clima da música: combate, noite, vila ou, se nada disso, mundo aberto.
 static func mood_for(is_in_town: bool, day_amount: float, is_fighting: bool) -> Mood:
 	var wanted: Dictionary[Mood, bool] = {
 		Mood.BATTLE: is_fighting,
@@ -156,14 +159,8 @@ func hold_music(is_held: bool) -> void:
 		player.stream_paused = is_held
 
 
-## Liga a música de luta às magias de quem conjura: cada disparo renova o tempo dela.
+## Liga o acorde do estrondo e o abafado das magias de quem conjura.
 func listen_to_spells(caster: SpellCaster) -> void:
-	var spells: Array[Node] = [caster.explosion_spell, caster.cleave_spell, caster.fireball_spell]
-
-	for spell in spells:
-		if spell != null:
-			spell.released.connect(_on_spell_released)
-
 	if caster.explosion_spell != null:
 		caster.explosion_spell.blasted.connect(_on_explosion_blasted)
 		_hearing.listen_to(caster.explosion_spell)
@@ -182,15 +179,10 @@ func stinger_wait() -> float:
 	return _stinger_left
 
 
-func _on_spell_released(_energy: float) -> void:
-	_battle_left = BATTLE_SECONDS
-
-
 func _on_explosion_blasted(impact: Impact) -> void:
 	if not plays_stinger_for(impact.energy) or stinger == null:
 		return
 
-	_battle_left = BATTLE_SECONDS
 	_stinger_left = ExplosionHearing.MUSIC_RETURN_DELAY_SECONDS
 
 
@@ -214,33 +206,51 @@ func _is_in_town() -> bool:
 	return clearing.is_excluded(listener.global_position.x, listener.global_position.z)
 
 
-## Cruza para stream no tocador livre; sem música para o clima, só apaga a que toca.
+## Apaga a que toca e só então entra stream no tocador livre, de onde ela tinha parado; sem
+## música para o clima, só apaga. Os dois tocadores nunca soam juntos.
 func _play_music(stream: AudioStream) -> void:
-	var leaving: AudioStreamPlayer = _music_players[_playing_index]
-	var entering: AudioStreamPlayer = _music_players[1 - _playing_index]
+	var leaving_index: int = _playing_index
+	var leaving: AudioStreamPlayer = _music_players[leaving_index]
+	var entering: AudioStreamPlayer = _music_players[1 - leaving_index]
 
 	if _music_tween != null:
 		_music_tween.kill()
 
-	_music_tween = create_tween().set_parallel(true)
+	# Um tocador ainda entrando quando o clima troca de novo some na hora.
+	_silence(1 - leaving_index)
+	_music_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_music_tween.tween_method(
-		_set_music_fade.bind(_playing_index),
-		_music_fade_db[_playing_index],
+		_set_music_fade.bind(leaving_index),
+		_music_fade_db[leaving_index],
 		SILENT_DB,
-		MUSIC_FADE_SECONDS
+		MUSIC_FADE_OUT_SECONDS * inverse_lerp(SILENT_DB, MUSIC_DB, _music_fade_db[leaving_index])
 	)
-	_music_tween.chain().tween_callback(leaving.stop)
+	_music_tween.tween_callback(_silence.bind(leaving_index))
 
 	if stream == null:
 		return
 
-	_playing_index = 1 - _playing_index
-	entering.stream = stream
-	_set_music_fade(SILENT_DB, _playing_index)
-	entering.play()
+	_playing_index = 1 - leaving_index
+	_music_tween.tween_callback(_enter_music.bind(entering, stream))
 	_music_tween.tween_method(
-		_set_music_fade.bind(_playing_index), SILENT_DB, MUSIC_DB, MUSIC_FADE_SECONDS
+		_set_music_fade.bind(_playing_index), SILENT_DB, MUSIC_DB, MUSIC_FADE_IN_SECONDS
 	)
+
+
+func _enter_music(player: AudioStreamPlayer, stream: AudioStream) -> void:
+	player.stream = stream
+	player.play(_resume_by_stream.get(stream, 0.0))
+
+
+## Para o tocador guardando onde a música dele parou.
+func _silence(index: int) -> void:
+	var player: AudioStreamPlayer = _music_players[index]
+
+	if player.playing and player.stream != null:
+		_resume_by_stream[player.stream] = player.get_playback_position()
+
+	player.stop()
+	_set_music_fade(SILENT_DB, index)
 
 
 func _set_music_fade(volume_db: float, index: int) -> void:

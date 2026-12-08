@@ -44,6 +44,8 @@ var bonus_by_pool: Dictionary[Pool, float] = {}
 var regen_scale_by_pool: Dictionary[Pool, float] = {}
 ## Defesa de quem apanha (after_defense); 0 sem roupa.
 var defense: float = 0.0
+## Fora de combate a estamina não gasta nem cansa (PlayerCombat liga a cada passo; pedido do dono).
+var stamina_is_free: bool = false
 
 var _value_by_pool: Dictionary[Pool, float] = {}
 var _rest_seconds_by_pool: Dictionary[Pool, float] = {}
@@ -113,16 +115,19 @@ func is_dead() -> bool:
 
 ## Cansado: a estamina zerou e ainda não voltou a TIRED_RECOVERY.
 func is_tired() -> bool:
-	return _is_tired
+	return _is_tired and not stamina_is_free
 
 
 ## Gasta se tiver: mana precisa do valor inteiro; estamina só precisa não estar cansado (o golpe
 ## que zera a barra ainda sai, e aí cansa).
 func spend(pool: Pool, amount: float) -> bool:
-	var can_pay: bool = not _is_tired if pool == Pool.STAMINA else value(pool) >= amount
+	var can_pay: bool = not is_tired() if pool == Pool.STAMINA else value(pool) >= amount
 
 	if is_dead() or not can_pay:
 		return false
+
+	if pool == Pool.STAMINA and stamina_is_free:
+		return true
 
 	_set_value(pool, value(pool) - amount)
 

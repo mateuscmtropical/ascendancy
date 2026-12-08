@@ -21,9 +21,10 @@ const SHIELD_CUT: float = 0.8
 const SHIELD_STAMINA_SHARE: float = 0.5
 ## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
 const SPRINT_STAMINA_PER_SECOND: float = 12.0
-## Fora de luta a corrida não cansa (pedido do dono: a estamina é só do combate). Luta é um bicho
-## caçando o jogador ou um golpe recebido nestes últimos segundos.
-const FIGHT_HOLD_SECONDS: float = 5.0
+## Em combate (pedido do dono): algum bicho com intenção de atacar o jogador o caçou nestes últimos
+## segundos. Fora dele a estamina não gasta (Vitals.stamina_is_free) e a música volta ao normal;
+## matar quem caçava encerra na hora.
+const FIGHT_HOLD_SECONDS: float = 3.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
 ## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
@@ -74,7 +75,8 @@ var _spawn: Transform3D
 var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
-var _fight_left: float = 0.0
+## Quem caça o jogador agora e quanto tempo ainda conta (FIGHT_HOLD_SECONDS desde a última vez).
+var _hunters: Dictionary[Node, float] = {}
 
 
 func _ready() -> void:
@@ -96,12 +98,13 @@ func _physics_process(delta: float) -> void:
 	var ground_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
 
-	_fight_left = maxf(_fight_left - delta, 0.0)
+	_count_down_hunters(delta)
+	vitals.stamina_is_free = not is_fighting()
 	is_in_town = TownZone.is_in_safe_town(
 		towns, Vector2(player.global_position.x, player.global_position.z)
 	)
 
-	if player.is_on_floor() and is_sprinting and player.is_input_enabled and is_fighting():
+	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
 
 
@@ -112,13 +115,39 @@ static func is_at_peace(body: Node) -> bool:
 	return combat != null and combat.is_in_town
 
 
-## Um bicho caça o jogador agora (Creature._hunt chama a cada passo).
-func feel_fight() -> void:
-	_fight_left = FIGHT_HOLD_SECONDS
+## hunter caça prey agora (Creature._hunt e o Boitatá chamam a cada passo); só conta para o jogador.
+static func feel_hunted(prey: Node, hunter: Node) -> void:
+	var combat: PlayerCombat = prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	if combat != null:
+		combat.feel_fight(hunter)
+
+
+func feel_fight(hunter: Node) -> void:
+	_hunters[hunter] = FIGHT_HOLD_SECONDS
+	vitals.stamina_is_free = false
 
 
 func is_fighting() -> bool:
-	return _fight_left > 0.0
+	return not _hunters.is_empty()
+
+
+## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.
+func _count_down_hunters(delta: float) -> void:
+	for hunter: Node in _hunters.keys():
+		_hunters[hunter] -= delta
+
+		if _hunters[hunter] <= 0.0 or not _is_alive(hunter):
+			_hunters.erase(hunter)
+
+
+static func _is_alive(hunter: Node) -> bool:
+	if not is_instance_valid(hunter) or not hunter.is_inside_tree():
+		return false
+
+	var hunter_vitals: Vitals = hunter.get(&"vitals") as Vitals
+
+	return hunter_vitals == null or not hunter_vitals.is_dead()
 
 
 ## Cansado não corre (trota): a estamina volta antes.
@@ -166,7 +195,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	damage = vitals.after_defense(_through_shield(damage, -impact.direction))
 	_last_striker = BlowAuthor.of(context)
-	feel_fight()
+	feel_fight(_last_striker if _last_striker != null else self)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
