@@ -74,6 +74,8 @@ var view: Callable
 ## Os trechos do risco vistos da câmera, contados ao soltar; vazio no corte deitado.
 var sights: Array[CleaveSight] = []
 
+## Raio do olho de cada ponto do risco, na ordem dele (CleaveRibbon).
+var _stroke_rays: Array[Vector3] = []
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 
@@ -230,6 +232,7 @@ func _slash(energy: float) -> void:
 
 	Destruction.play_sound_at(SLASH_SOUND, global_position, energy, self)
 	slashed.emit(wholes[floori(wholes.size() / 2.0)])
+	_fly_ribbon(wholes, energy)
 
 	for index in wholes.size():
 		_send_blade(wholes, index, parts[index])
@@ -255,6 +258,7 @@ func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 	var direction: Vector3 = whole.direction
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
 
+	effect.shows_blade = sight == null
 	get_tree().root.add_child(effect)
 	effect.homing_target = target
 	effect.play(whole)
@@ -280,21 +284,63 @@ func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 		cut.emit(part)
 
 
-## Os trechos da forma riscada, cada um com as pontas da esquerda para a direita, vistos da câmera.
+## O corte riscado voa como uma lâmina só, com a forma do risco (CleaveRibbon), do começo dos
+## trechos até o fim do mais longo.
+func _fly_ribbon(wholes: Array[Impact], energy: float) -> void:
+	var ribbon: CleaveRibbon = CleaveRibbon.new()
+	var forward: Vector3 = Vector3.ZERO
+	var length: float = 0.0
+	var strength: float = ExplosionEffect.strength_of(energy)
+	var start: float
+
+	if sights.is_empty() or _stroke_rays.size() < 2:
+		return
+
+	for index in sights.size():
+		forward += sights[index].direction()
+		length = maxf(length, wholes[index].length)
+
+	forward = forward.normalized()
+	start = (global_position - sights[0].eye).dot(forward) + START_AHEAD
+	get_tree().root.add_child(ribbon)
+	ribbon.play(
+		sights[0].eye,
+		forward,
+		_stroke_rays,
+		Vector2(start, start + length),
+		length / CleaveEffect.SLASH_SPEED,
+		(
+			lerpf(CleaveEffect.WEAK_LINE_THICKNESS, CleaveEffect.STRONG_LINE_THICKNESS, strength)
+			* CleaveEffect.EDGE_THICKNESS_SHARE
+		)
+	)
+
+
+## Os trechos da forma riscada, cada um com as pontas da esquerda para a direita, vistos da câmera;
+## guarda também os raios de cada ponto do risco, na ordem dele (a fita da lâmina).
 func _sights_of_stroke() -> Array[CleaveSight]:
 	var outline: PackedVector2Array = stroke.outline()
 	var found: Array[CleaveSight] = []
+
+	_stroke_rays.clear()
 
 	if not view.is_valid():
 		return found
 
 	for index in maxi(outline.size() - 1, 0):
 		var ends: Array[Vector2] = [outline[index], outline[index + 1]]
+		var is_reversed: bool = ends[0].x > ends[1].x
+		var sight: CleaveSight
 
-		if ends[0].x > ends[1].x:
+		if is_reversed:
 			ends.reverse()
 
-		found.append(view.call(ends))
+		sight = view.call(ends)
+		found.append(sight)
+		_stroke_rays.append(sight.right if is_reversed else sight.left)
+
+		if index == outline.size() - 2:
+			_stroke_rays.append(sight.left if is_reversed else sight.right)
 
 	return found
 

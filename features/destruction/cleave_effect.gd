@@ -58,6 +58,9 @@ const HIT_SHAKE_SHARE: float = 0.1
 
 ## Alvo travado: o voo da lâmina curva de leve até ele (FireballPath.curved_toward).
 var homing_target: Node3D
+## Falso no corte riscado: a lâmina dele é uma só (CleaveRibbon), e aqui ficam só o clarão, a
+## poeira, as faíscas e o risco nas superfícies de cada trecho.
+var shows_blade: bool = true
 
 var _has_played: bool = false
 var _linger_seconds: float = WEAK_LINGER_SECONDS
@@ -144,6 +147,7 @@ func play(impact: Impact) -> void:
 	_scar_basis = Basis(side, -direction, side.cross(-direction))
 	look_at_from_position(origin, origin + direction, up)
 	visible = true
+	_slash.visible = shows_blade
 
 	_slash.scale = Vector3.ONE * width
 	_edge.set_instance_shader_parameter(&"thickness", thickness * EDGE_THICKNESS_SHARE)
