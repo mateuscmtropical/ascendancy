@@ -187,6 +187,9 @@ func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringNa
 	for item in ItemCatalog.ITEMS:
 		catalog_order[item] = catalog_order.size()
 
+	for item in GatheredItems.ITEMS:
+		catalog_order[item] = catalog_order.size()
+
 	for item in _counts:
 		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)

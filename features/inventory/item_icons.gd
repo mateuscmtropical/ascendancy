@@ -25,7 +25,7 @@ var _textures: Dictionary[StringName, Texture2D] = {}
 ## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
 func icon_for(rolled_item: StringName) -> Texture2D:
 	var item: StringName = GearRoll.kind_of(rolled_item)
-	var info: Dictionary = ItemCatalog.ITEMS[item]
+	var info: Dictionary = ItemCatalog.info(item)
 	var viewport: SubViewport
 	var model: Node3D
 

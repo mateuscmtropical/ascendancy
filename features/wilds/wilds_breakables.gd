@@ -49,6 +49,8 @@ var _jobs: FrameJobs = FrameJobs.new()
 var _debris: WildsFloraDebris = WildsFloraDebris.new()
 var _falls: WildsTreeFalls = WildsTreeFalls.new()
 var _hulls: WildsHullForge = WildsHullForge.new()
+var _chopping: WildsChopping
+var _harvest: WildsHarvest = WildsHarvest.new()
 var _fire: WildsFloraFire
 var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.TREE: _hit_tree,
@@ -70,6 +72,8 @@ func _ready() -> void:
 	add_child(_hulls)
 	_debris.hulls = _hulls
 	_fire = WildsFloraFire.new(streamer, _index_of, _hit_plant)
+	_chopping = WildsChopping.new(harm, _index_of, _throw)
+	_add_flower_picker()
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
 	streamer.chunk_unloaded.connect(_on_chunk_unloaded)
 	GameSettings.setting_changed.connect(_on_setting_changed)
@@ -90,6 +94,9 @@ func _process(delta: float) -> void:
 	elif not _unprepared_kinds.is_empty():
 		_falls.prepare(_unprepared_kinds.pop_back())
 
+	if _jobs.is_empty():
+		_harvest.flush(get_tree())
+
 	set_process(not _jobs.is_empty() or not _unprepared_kinds.is_empty())
 
 
@@ -103,7 +110,12 @@ func _on_setting_changed(setting: GameSettings.Setting) -> void:
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var contents: Array[WildsChunkContent] = _contents_near(hit)
-	var sweep: WildsFloraSweep = _foresight.take(hit, contents, _id_of(context))
+	var sweep: WildsFloraSweep
+
+	if hit.impact.is_edged and hit.is_by_player:
+		_chopping.chop(hit, contents, context)
+
+	sweep = _foresight.take(hit, contents, _id_of(context))
 
 	if sweep == null:
 		sweep = _sweep(hit, contents)
@@ -195,6 +207,7 @@ func tallest_tree_near(point: Vector3, reach: float) -> Vector3:
 ## Faz agora o estrago que ainda estava na fila (teste e medida).
 func flush_jobs() -> void:
 	_jobs.flush()
+	_harvest.flush(get_tree())
 	_drop_spent_hulls()
 
 
@@ -206,6 +219,8 @@ func restore() -> void:
 	_debris.clear()
 	_hulls.clear()
 	harm.clear()
+	_chopping.clear()
+	_harvest.clear()
 	_index_by_chunk.clear()
 
 
@@ -251,6 +266,7 @@ func _throw(
 	content: WildsChunkContent, plant: Vector2i, thrown: WildsThrownPlant, hit: WildsFloraHit
 ) -> void:
 	harm.note(content, plant.x, plant.y, thrown.damage)
+	_harvest.add(thrown.kind, thrown.placed, hit)
 	_debris.throw_plant(thrown, hit)
 
 
@@ -368,6 +384,7 @@ func _part_tree(
 
 	harm.cuts_by_chunk.get_or_add(content.chunk().coords, {})[plant] = cut
 	harm.note(content, plant.x, plant.y, Damage.CUT)
+	_harvest.add(kind, placed, hit)
 	_debris.slide_off(cut, placed, kind, hit)
 	_debris.drop_fruit(placed, kind, hit)
 
@@ -386,7 +403,18 @@ func _fell_tree(content: WildsChunkContent, key: int, index: int, hit: WildsFlor
 	lying.origin -= content.chunk().origin()
 	harm.lying_by_chunk.get_or_add(content.chunk().coords, {})[plant] = lying
 	harm.note(content, key, index, Damage.FELLED)
+	_harvest.add(kind, placed, hit)
 	_falls.start(content, plant, standing, lying, WildsTreeFalls.wind_delay(hit, placed.origin))
+
+
+func _add_flower_picker() -> void:
+	var picker: WildsFlowerPicker = WildsFlowerPicker.new()
+
+	picker.name = "FlowerPicker"
+	picker.streamer = streamer
+	picker.harm = harm
+	picker.index_of = _index_of
+	add_child(picker)
 
 
 func _hit_shrub(content: WildsChunkContent, key: int, index: int, hit: WildsFloraHit) -> void:
@@ -427,6 +455,7 @@ func _world_transform(content: WildsChunkContent, key: int, index: int) -> Trans
 
 func _on_chunk_unloaded(coords: Vector2i) -> void:
 	_index_by_chunk.erase(coords)
+	_chopping.forget_chunk(coords)
 
 
 ## Pedaço que volta à cena (refeito da semente, com todas as plantas): o estrago guardado de novo.

@@ -75,7 +75,8 @@ const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 ## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
 ## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
 ## clipe acaba.
-## Peso (ItemCatalog.Stat.WEIGHT) a partir do qual a arma é pesada: os 5 do machado e da espada longa.
+## Peso (ItemCatalog.Stat.WEIGHT) a partir do qual a arma é pesada: os 5 do machado e da espada
+## longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
 const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.21,
@@ -344,6 +345,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		and toward_aim.length() <= reach + AIM_EXTRA_REACH + radius
 		and toward_aim.normalized().dot(flat_forward) >= AIM_MIN_COSINE
 	)
+	var strike: Impact
 
 	if is_slash and not is_plunge:
 		radius += minf(weapon_reach, 0.0)
@@ -352,12 +354,15 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		direction = toward_aim.normalized()
 		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
 
-	return Impact.new(
+	strike = Impact.new(
 		origin + (flat_forward if is_plunge else direction) * reach,
 		direction,
 		radius,
 		energy_of(move) * (weapon_power * grip_power if is_slash else 1.0)
 	)
+	strike.is_edged = is_slash
+
+	return strike
 
 
 func animation_of(move: Move) -> StringName:
