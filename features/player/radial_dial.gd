@@ -43,7 +43,9 @@ var aim: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Âncoras E margens: só as âncoras, já na árvore, guardavam o tamanho zero de agora e a roda
+	# saía no canto da tela.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
