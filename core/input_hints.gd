@@ -1,5 +1,5 @@
 class_name InputHints
-## Nome da tecla ligada a uma ação, para os avisos na tela ("F: montar na mula"): o aviso segue o
+## Nome da tecla ligada a uma ação, para os avisos na tela ("F: Ride the Mula"): o aviso segue o
 ## mapa de teclas (e a troca nas opções) em vez de uma letra escrita no texto.
 
 
