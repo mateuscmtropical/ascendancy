@@ -56,37 +56,37 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 }
 const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.MONITOR: "Monitor",
-	Setting.WINDOW_MODE: "Modo de janela",
-	Setting.RESOLUTION: "Tamanho da janela",
+	Setting.WINDOW_MODE: "Window mode",
+	Setting.RESOLUTION: "Window size",
 	Setting.VSYNC: "V-Sync",
-	Setting.MAX_FPS: "Limite de FPS",
-	Setting.RENDER_SCALE: "Escala de renderização",
-	Setting.REDUCE_FLASHES: "Reduzir clarões",
-	Setting.MSAA: "Antisserrilhado (MSAA)",
-	Setting.SCREEN_SPACE_AA: "Suavizar bordas",
-	Setting.SHADOWS: "Qualidade das sombras",
-	Setting.AMBIENT_OCCLUSION: "Oclusão de ambiente",
-	Setting.INDIRECT_LIGHT: "Luz indireta",
-	Setting.GLOW: "Brilho",
-	Setting.MASTER_VOLUME: "Volume geral",
-	Setting.AMBIENT_VOLUME: "Ambiente",
-	Setting.EFFECTS_VOLUME: "Efeitos",
-	Setting.MUSIC_VOLUME: "Música",
+	Setting.MAX_FPS: "FPS limit",
+	Setting.RENDER_SCALE: "Render scale",
+	Setting.REDUCE_FLASHES: "Reduce flashes",
+	Setting.MSAA: "Anti-aliasing (MSAA)",
+	Setting.SCREEN_SPACE_AA: "Smooth edges",
+	Setting.SHADOWS: "Shadow quality",
+	Setting.AMBIENT_OCCLUSION: "Ambient occlusion",
+	Setting.INDIRECT_LIGHT: "Indirect light",
+	Setting.GLOW: "Glow",
+	Setting.MASTER_VOLUME: "Master volume",
+	Setting.AMBIENT_VOLUME: "Ambience",
+	Setting.EFFECTS_VOLUME: "Effects",
+	Setting.MUSIC_VOLUME: "Music",
 }
 ## Cada lista tem constante tipada própria: lista solta dentro do dicionário constante
 ## fica sem tipo e chega vazia ao OptionButton.
-const OFF_ON: PackedStringArray = ["Desligado", "Ligado"]
+const OFF_ON: PackedStringArray = ["Off", "On"]
 const WINDOW_MODE_LABELS: PackedStringArray = [
-	"Janela", "Tela cheia sem borda", "Tela cheia exclusiva"
+	"Windowed", "Borderless fullscreen", "Exclusive fullscreen"
 ]
 const RESOLUTION_LABELS: PackedStringArray = [
 	"1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"
 ]
-const VSYNC_LABELS: PackedStringArray = ["Desligado", "Ligado", "Adaptativo", "Mailbox"]
-const MAX_FPS_LABELS: PackedStringArray = ["Sem limite", "30", "60", "120", "144", "165", "240"]
-const MSAA_LABELS: PackedStringArray = ["Desligado", "2x", "4x", "8x"]
-const SCREEN_SPACE_AA_LABELS: PackedStringArray = ["Desligado", "FXAA", "SMAA"]
-const SHADOW_LABELS: PackedStringArray = ["Baixa", "Média", "Alta", "Ultra"]
+const VSYNC_LABELS: PackedStringArray = ["Off", "On", "Adaptive", "Mailbox"]
+const MAX_FPS_LABELS: PackedStringArray = ["Unlimited", "30", "60", "120", "144", "165", "240"]
+const MSAA_LABELS: PackedStringArray = ["Off", "2x", "4x", "8x"]
+const SCREEN_SPACE_AA_LABELS: PackedStringArray = ["Off", "FXAA", "SMAA"]
+const SHADOW_LABELS: PackedStringArray = ["Low", "Medium", "High", "Ultra"]
 ## Ajustes contínuos viram slider em porcentagem: a opção escolhida é o próprio valor.
 const SLIDER_RANGE: Dictionary[Setting, Vector2i] = {
 	Setting.RENDER_SCALE: Vector2i(50, 100),

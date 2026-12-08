@@ -6,7 +6,7 @@ extends Area3D
 ## de tudo e pousa ao lado de quem chamou.
 
 const PROMPT_ACTION: StringName = &"interact"
-const PROMPT_TEXT: String = "montar na mula"
+const PROMPT_TEXT: String = "Ride the Mula"
 const GROUP: StringName = &"mounts"
 const SUMMON_SPEED: float = 32.0
 ## Altura do arco do voo de chamada, por metro de distância (com mínimo e máximo).

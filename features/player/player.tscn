@@ -139,7 +139,7 @@ fireball_spell = NodePath("../FireballSpell")
 [node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player")]
 script = ExtResource("9_wheel")
 spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell")]
-spell_names = PackedStringArray("Explosão", "Corte", "Bola de fogo")
+spell_names = PackedStringArray("Explosion", "Cleave", "Fireball")
 spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1)
 spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball")])
 player = NodePath("..")
