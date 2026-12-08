@@ -23,7 +23,9 @@ const FULL_CHARGE_SECONDS: float = ChargeCircles.FULL_SECONDS
 const MIN_CHARGE_SECONDS: float = ChargeCircles.FIRST_SECONDS
 ## O alvo começa no chão à frente do olhar, a FULL_CAST_DISTANCE, e quem joga o leva pelo mapa
 ## (move_aim, com a vista do AimDrone), para qualquer lado. O mais perto cresce com a carga, de
-## CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre embaixo de quem conjura.
+## CAST_DISTANCE a FULL_CAST_DISTANCE: o buraco da cratera nunca abre embaixo de quem conjura. Com
+## a mira perto a carga para no círculo que ainda cabe ali, em vez de empurrar o alvo para a frente
+## sozinho (o dono viu o alvo andar com o mouse parado: bug).
 const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
@@ -138,7 +140,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_charging:
-		charge_seconds += delta
+		if _fits(charge_seconds + delta):
+			charge_seconds += delta
+
 		_charge_player.volume_db = (
 			lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio()) + duck_at(charge_seconds)
 		)
@@ -310,6 +314,13 @@ func _lock_aim() -> void:
 ## Distância mais perto do alvo com essa força (0 a 1).
 static func nearest_for(ratio: float) -> float:
 	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
+
+
+## A carga de seconds cabe na distância da mira sem o buraco chegar em quem conjura.
+func _fits(seconds: float) -> bool:
+	var distance: float = aim_offset.length() if aim_offset.length() > 1.0 else FULL_CAST_DISTANCE
+
+	return locked_target.is_finite() or nearest_for(ChargeCircles.reach_after(seconds)) <= distance
 
 
 ## Rumo deitado do olhar.
