@@ -138,8 +138,8 @@ func place_sites(world_seed: int) -> void:
 	if day_night != null:
 		_place_night_sites(random)
 
-	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random))
 	_assign_leaders()
+	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random))
 
 
 ## Quanto é noite agora (0 dia claro, 1 noite fechada), do mesmo céu que o jogador vê.

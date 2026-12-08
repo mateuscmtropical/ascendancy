@@ -55,6 +55,17 @@ func test_bandits_hold_every_camp_and_the_taken_post() -> void:
 		assert_true(_has_bandits_near(sites, FloorLayout.spot_of(camp), 200.0))
 
 
+func test_every_place_of_the_plan_stands_clear_of_the_border_range() -> void:
+	var layout: FloorLayout = FloorLayout.of_floor(1)
+	var places: Array = layout.towns + layout.posts + layout.bandit_camps + layout.bosses
+
+	for place: Dictionary in places:
+		var reach: float = place.get("size", 0.0) / 2.0 + place.get("radius", 0.0)
+		var far: Vector2 = FloorLayout.spot_of(place).abs() + Vector2(reach, reach)
+
+		assert_eq(WildsTerrain.edge_share(far.x, far.y), 0.0, str(place.get("name")))
+
+
 static func _is_settled(site: CreatureRings.Site, layout: FloorLayout) -> bool:
 	return (
 		layout.is_settled_at(Vector2(site.spot.x, site.spot.z))

@@ -25,6 +25,7 @@ const WEIGHTS_BY_REACH: Array = [
 ## Bandos de bandido em cada foco do plano (pelo raio dele) e no posto tomado.
 const BANDIT_GROUPS_PER_100M: float = 1.5
 const TAKEN_POST_GROUPS: int = 4
+const BRUTE_REACH: float = 3000.0
 
 
 ## Os lugares de bando do andar inteiro, menos perto da vila.
@@ -39,7 +40,7 @@ static func place(layout: FloorLayout, random: RandomNumberGenerator) -> Array[C
 		var roll: float = random.randf()
 
 		if roll < SITE_CHANCE and spot.length() > RINGS_REACH and not layout.is_settled_at(spot):
-			found.append(CreatureRings.Site.new(species_at(spot, random), _flat(spot)))
+			found.append(_wild_site(spot, random))
 
 	_place_bandits(layout, random, found)
 
@@ -107,6 +108,15 @@ static func _ring_of_bandits(
 		)
 
 		found.append(CreatureRings.Site.new(Creature.Species.BANDIT, _flat(spot)))
+
+
+## Longe da vila (BRUTE_REACH) o bando de slime leva o slime grande; perto, só os anéis o têm.
+static func _wild_site(spot: Vector2, random: RandomNumberGenerator) -> CreatureRings.Site:
+	var site: CreatureRings.Site = CreatureRings.Site.new(species_at(spot, random), _flat(spot))
+
+	site.has_leader = site.species == Creature.Species.SLIME and spot.length() > BRUTE_REACH
+
+	return site
 
 
 static func _flat(spot: Vector2) -> Vector3:

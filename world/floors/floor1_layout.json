@@ -2,7 +2,7 @@
   "note": "Floor 1 layout drawn by the owner on 2026-12-08 over the 10 km map (x east, z south, meters, town at 0,0). Bounded world: -5000..5000 on both axes, fixed seed.",
   "half_size": 5000,
   "towns": [
-    {"name": "Big city", "kind": "city_big", "x": 4030, "z": -3980, "size": 1900},
+    {"name": "Big city", "kind": "city_big", "x": 3650, "z": -3650, "size": 1700},
     {"name": "Medium city", "kind": "city_medium", "x": -3810, "z": -4000, "size": 1000},
     {"name": "West village", "kind": "village", "x": -2510, "z": 1640, "size": 420},
     {"name": "East village", "kind": "village", "x": 3170, "z": 2390, "size": 420}
@@ -18,7 +18,7 @@
     {"name": "Bandit camp", "x": -4350, "z": 140, "radius": 110},
     {"name": "Bandit camp", "x": 1790, "z": 480, "radius": 110},
     {"name": "Bandit camp", "x": -4140, "z": 3140, "radius": 110},
-    {"name": "Bandit stronghold", "x": 4615, "z": 700, "radius": 280}
+    {"name": "Bandit stronghold", "x": 4250, "z": 700, "radius": 280}
   ],
   "lake": {"x": 170, "z": 4090, "radius": 760, "island_radius": 130},
   "bosses": [

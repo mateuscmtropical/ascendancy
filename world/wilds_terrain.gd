@@ -37,7 +37,8 @@ const NORMAL_PROBE: float = 1.0
 ## inteira e ainda sobe EDGE_LIFT: a cordilheira em volta do mundo, que ninguém atravessa
 ## (PlayerController ainda segura o corpo dentro de WORLD_HALF_SIZE - EDGE_KEEP_OUT).
 const WORLD_HALF_SIZE: float = 5000.0
-const EDGE_BAND: Vector2 = Vector2(700.0, 150.0)
+## Estreita (450 m) para a cidade grande e o forte do leste, no canto do desenho, caberem.
+const EDGE_BAND: Vector2 = Vector2(450.0, 120.0)
 const EDGE_LIFT: float = 160.0
 const EDGE_KEEP_OUT: float = 250.0
 
