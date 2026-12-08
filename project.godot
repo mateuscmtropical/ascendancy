@@ -116,6 +116,10 @@ level_up={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":76)]
 }
+quick_use={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
 toggle_weapon={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":49)]

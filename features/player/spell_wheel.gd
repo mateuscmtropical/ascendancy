@@ -26,27 +26,9 @@ const MANA_BY_SPELL: Dictionary[StringName, float] = {
 	&"CleaveSpell": 35.0,
 	&"ExplosionSpell": 100.0,
 }
-## Quanto o mouse anda (pixels de movimento relativo) até a direção valer, e o teto do ponteiro.
-const AIM_DEAD_ZONE: float = 24.0
-const AIM_REACH: float = 140.0
-const DIAL_RADIUS: float = 230.0
-const DIAL_HOLE: float = 78.0
-const ARC_POINTS: int = 24
-const SLICE_GAP: float = 0.04
-const DIM_COLOR: Color = Color(0.06, 0.05, 0.1, 0.55)
-const LABEL_COLOR: Color = Color(1.0, 0.97, 0.9)
-const LABEL_SIZE: int = 20
-## Lado do símbolo da magia na fatia (px); a fatia acesa cresce junto com o raio.
-const ICON_SIZE: float = 116.0
-## Quanto o símbolo puxa a cor da magia (0 = o dourado do desenho, 1 = só a cor da fatia).
-const ICON_TINT: float = 0.12
-const ICON_DIM_ALPHA: float = 0.85
-## Símbolo um pouco para dentro do meio da fatia e o nome logo abaixo dele.
-const ICON_INWARD: float = 6.0
-const LABEL_BELOW_ICON: float = 0.64
-const POINTER_RADIUS: float = 7.0
-## Fatia e símbolo da magia que a mana não paga ficam apagados assim.
-const UNAFFORDABLE_ALPHA: float = 0.35
+## Quanto o mouse anda (pixels de movimento relativo) até a direção valer: o mesmo da
+## RadialDial, que desenha a roda.
+const AIM_REACH: float = RadialDial.AIM_REACH
 ## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
 const CROSSHAIR_GAP: float = 5.0
 const CROSSHAIR_ARM: float = 9.0
@@ -66,24 +48,28 @@ const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, 
 @export var player: PlayerController
 
 var is_open: bool = false
-var selected_index: int = -1
+## A fatia acesa (-1 = nenhuma); vive na RadialDial.
+var selected_index: int:
+	get:
+		return _dial.selected_index
+	set(value):
+		_dial.selected_index = value
 var charging_spell: Node3D
 ## Magia desenhada já escolhida, esperando o clique que começa o risco.
 var armed_spell: Node3D
 
 var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
-var _aim: Vector2 = Vector2.ZERO
-var _dial: Control = Control.new()
+var _dial: RadialDial = RadialDial.new()
 var _crosshair: Control = Control.new()
 
 
 func _ready() -> void:
 	layer = 5
-	_dial.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dial.draw.connect(_draw_dial)
-	_dial.visible = false
+	_dial.names = spell_names
+	_dial.colors = spell_colors
+	_dial.icons = spell_icons
+	_dial.is_available = _can_afford_index
 	add_child(_dial)
 	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -174,9 +160,7 @@ func release_wheel() -> void:
 
 ## Movimento do mouse com a roda aberta: empurra o ponteiro e acende a magia daquele lado.
 func point(relative: Vector2) -> void:
-	_aim = (_aim + relative).limit_length(AIM_REACH)
-	selected_index = _index_at(_aim)
-	_dial.queue_redraw()
+	_dial.point(relative)
 
 
 ## A magia que carrega agora é desenhada: o mouse risca a tela em vez de girar a câmera.
@@ -293,10 +277,8 @@ func _open() -> void:
 
 	is_open = true
 	armed_spell = null
-	_aim = Vector2.ZERO
-	selected_index = -1
+	_dial.reset()
 	_dial.visible = true
-	_dial.queue_redraw()
 	opened.emit()
 
 
@@ -304,88 +286,6 @@ func _close() -> void:
 	is_open = false
 	_dial.visible = false
 	closed.emit()
-
-
-## Fatia apontada pelo ponteiro (topo = 0, em volta do relógio), ou -1 perto do meio.
-func _index_at(aim: Vector2) -> int:
-	var slice: float = TAU / spells.size()
-	var clockwise_from_top: float = fposmod(aim.angle() + PI / 2.0 + slice / 2.0, TAU)
-
-	if aim.length() < AIM_DEAD_ZONE:
-		return -1
-
-	return int(clockwise_from_top / slice) % spells.size()
-
-
-func _draw_dial() -> void:
-	var center: Vector2 = _dial.size / 2.0
-
-	_dial.draw_circle(center, DIAL_RADIUS + 12.0, DIM_COLOR)
-
-	for index in spells.size():
-		_draw_slice(center, index)
-
-	if _aim.length() >= AIM_DEAD_ZONE:
-		_dial.draw_circle(
-			center + _aim.normalized() * (DIAL_HOLE - 14.0), POINTER_RADIUS, LABEL_COLOR
-		)
-
-
-func _draw_slice(center: Vector2, index: int) -> void:
-	var slice: float = TAU / spells.size()
-	var start: float = -PI / 2.0 - slice / 2.0 + slice * index + SLICE_GAP
-	var end: float = start + slice - SLICE_GAP * 2.0
-	var is_lit: bool = index == selected_index
-	var reach: float = DIAL_RADIUS * (1.08 if is_lit else 1.0)
-	var color: Color = spell_colors[index]
-	var outline: PackedVector2Array = PackedVector2Array()
-	var middle: Vector2 = Vector2.from_angle((start + end) / 2.0)
-	var font: Font = ThemeDB.fallback_font
-	var label: String = spell_names[index]
-	var label_width: float = (
-		font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
-	)
-	var icon: Texture2D = spell_icons[index] if index < spell_icons.size() else null
-	var growth: float = reach / DIAL_RADIUS
-	var icon_side: float = ICON_SIZE * growth
-	var slice_middle: Vector2 = center + middle * ((DIAL_HOLE + reach) / 2.0 - ICON_INWARD)
-	var label_spot: Vector2 = slice_middle
-	var icon_color: Color = Color.WHITE.lerp(spell_colors[index], ICON_TINT)
-	var dim: float = 1.0 if can_afford(spells[index]) else UNAFFORDABLE_ALPHA
-
-	color.a = (0.85 if is_lit else 0.3) * dim
-
-	for step in ARC_POINTS + 1:
-		outline.append(
-			center + Vector2.from_angle(lerpf(start, end, float(step) / ARC_POINTS)) * reach
-		)
-
-	for step in ARC_POINTS + 1:
-		var angle: float = lerpf(end, start, float(step) / ARC_POINTS)
-
-		outline.append(center + Vector2.from_angle(angle) * DIAL_HOLE)
-
-	_dial.draw_colored_polygon(outline, color)
-
-	if icon != null:
-		icon_color.a = (1.0 if is_lit else ICON_DIM_ALPHA) * dim
-		label_spot.y += icon_side * LABEL_BELOW_ICON
-		_dial.draw_texture_rect(
-			icon,
-			Rect2(slice_middle - Vector2.ONE * icon_side / 2.0, Vector2.ONE * icon_side),
-			false,
-			icon_color
-		)
-
-	_dial.draw_string(
-		font,
-		label_spot + Vector2(-label_width / 2.0, LABEL_SIZE / 3.0),
-		label,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		LABEL_SIZE,
-		LABEL_COLOR
-	)
 
 
 func _draw_crosshair() -> void:
@@ -417,6 +317,10 @@ func _crosshair_center() -> Vector2:
 		return (_crosshair.size / 2.0).round()
 
 	return camera.unproject_position(point).round()
+
+
+func _can_afford_index(index: int) -> bool:
+	return can_afford(spells[index])
 
 
 func _mana_cost(spell: Node3D) -> float:
