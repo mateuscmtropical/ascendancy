@@ -71,6 +71,9 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 1.3,
 	Move.CROSS: 1.3,
+	Move.SLASH_DIAGONAL: SlashFlow.SLASH_SPEED,
+	Move.SLASH_HORIZONTAL: SlashFlow.SLASH_SPEED,
+	Move.SLASH_CHOP: SlashFlow.SLASH_SPEED,
 }
 ## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
 ## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
@@ -127,6 +130,13 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 0.87,
 	Move.SLASH_CHOP: 1.27,
 	Move.SLASH_PLUNGE: 1.33,
+}
+## Avanço do corpo em cada corte parado, em metros (Elden Ring avança ~1 m por golpe leve); o
+## perfil e os outros números de fluidez estão em SlashFlow.
+const LUNGE_METERS_BY_MOVE: Dictionary[Move, float] = {
+	Move.SLASH_DIAGONAL: 1.0,
+	Move.SLASH_HORIZONTAL: 0.8,
+	Move.SLASH_CHOP: 1.3,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -188,7 +198,7 @@ const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 const STRIKE_REACH_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.75,
 	Attack.KICK: 0.75,
-	Attack.SLASH: 1.0,
+	Attack.SLASH: 1.4,
 }
 ## Com a mira travada (aim_point) o golpe vai na direção do alvo, para baixo ou para cima, e o
 ## centro dele avança até este tanto a mais (o corpo se estica no corte), se o alvo estiver à
@@ -309,6 +319,19 @@ func land() -> void:
 	_is_waiting_for_ground = false
 
 
+## Velocidade (m/s) para a frente que o corte parado dá ao corpo agora; zero fora da janela.
+func lunge_speed() -> float:
+	if not _is_attacking or not _is_whole_body or not LUNGE_METERS_BY_MOVE.has(_move):
+		return 0.0
+
+	return SlashFlow.lunge_speed(
+		LUNGE_METERS_BY_MOVE[_move],
+		STRIKE_SECONDS_BY_MOVE[_move],
+		_move_seconds,
+		animation_speed_of(_move)
+	)
+
+
 func energy_of(move: Move) -> float:
 	return ENERGY_BY_MOVE[move]
 
@@ -392,6 +415,11 @@ func advance(delta: float) -> void:
 
 	_move_seconds += delta * animation_speed_of(_move)
 
+	if _is_walk_cancel_ready():
+		cancel()
+
+		return
+
 	if not _has_swung and _move_seconds >= STRIKE_SECONDS_BY_MOVE[_move] - SWING_LEAD_SECONDS:
 		_has_swung = true
 		swing_started.emit(_attack)
@@ -400,11 +428,11 @@ func advance(delta: float) -> void:
 		_has_struck = true
 		strike_reached.emit(_move)
 
-	if _has_pending_attack and _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]:
+	if _has_pending_attack and _move_seconds >= _chain_seconds(_move):
 		_chain_step += 1
 		_has_pending_attack = false
 
-		if _start_move(_pending_attack, _next_in_chain(_pending_attack)):
+		if _start_move(_pending_attack, _next_in_chain(_pending_attack), true):
 			return
 
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move]:
@@ -412,8 +440,30 @@ func advance(delta: float) -> void:
 		move_finished.emit()
 
 
-## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou.
-func _start_move(attack: Attack, move: Move) -> bool:
+## Quando o golpe seguinte pode entrar: nos cortes, um pouco antes do fim da continuação.
+func _chain_seconds(move: Move) -> float:
+	var early: float = SlashFlow.CHAIN_EARLY_SECONDS if SLASH_MOVES.has(move) else 0.0
+
+	return maxf(CHAIN_SECONDS_BY_MOVE[move] - early, STRIKE_SECONDS_BY_MOVE[move])
+
+
+## Corte parado sem pedido novo: quem anda depois do acerto solta a recuperação e segue andando.
+func _is_walk_cancel_ready() -> bool:
+	var is_slash: bool = _attack == Attack.SLASH and _move != Move.SLASH_PLUNGE
+
+	return (
+		is_on_the_move
+		and is_slash
+		and _is_whole_body
+		and not _has_pending_attack
+		and _has_struck
+		and _move_seconds >= _chain_seconds(_move)
+	)
+
+
+## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou. Encadeado, um corte
+## parado entra já com parte do clipe andado.
+func _start_move(attack: Attack, move: Move, is_chained: bool = false) -> bool:
 	var resolved_move: Move = FLYING_BY_KICK.get(move, move) if is_on_the_move else move
 	var stamina_cost: float = STAMINA_BY_MOVE[resolved_move]
 
@@ -423,7 +473,9 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	_attack = attack
 	_move = resolved_move
 	_is_whole_body = not is_on_the_move or move == Move.SLASH_PLUNGE
-	_move_seconds = 0.0
+	_move_seconds = (
+		SlashFlow.CHAIN_ENTRY_SECONDS if is_chained and _is_whole_body and _is_cut(move) else 0.0
+	)
 	_has_struck = false
 	_has_swung = false
 	_has_pending_attack = false
@@ -433,6 +485,10 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	move_started.emit(_move)
 
 	return true
+
+
+func _is_cut(move: Move) -> bool:
+	return SLASH_MOVES.has(move) and move != Move.SLASH_PLUNGE
 
 
 func _next_in_chain(attack: Attack) -> Move:

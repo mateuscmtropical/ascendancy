@@ -190,6 +190,15 @@ func ground_speed_scale() -> float:
 	return BLOCK_SPEED_SCALE if _fighter.is_blocking() else 1.0
 
 
+## O corte parado empurra o corpo para a frente (UnarmedFighter.lunge_speed) em vez de plantá-lo:
+## troca a velocidade do chão pela do avanço enquanto dura o impulso.
+func lunged(ground_velocity: Vector3) -> Vector3:
+	var speed: float = _fighter.lunge_speed() if _is_armed else 0.0
+	var flat: Vector3 = Vector3(_model.global_basis.z.x, 0.0, _model.global_basis.z.z).normalized()
+
+	return flat * speed if speed > 0.0 and not flat.is_zero_approx() else ground_velocity
+
+
 ## A animação do corpo para a postura, trocada pela da espada quando armado.
 func animation_for(animation: StringName) -> StringName:
 	_asked_animation = animation
