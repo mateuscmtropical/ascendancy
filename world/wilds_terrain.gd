@@ -71,6 +71,7 @@ func _init(
 	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
 	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
+	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
 
 	if floor_index == 0:
@@ -211,6 +212,20 @@ func road_share_at(x: float, z: float) -> float:
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
 func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	return clearing != null and clearing.is_road(x, z, extra_margin)
+
+
+## Os lugares do plano do andar (se há um) achatam o chão onde ficam. Sem clareira da vila (o mundo
+## avulso) cria uma vazia só para eles; os rios já traçam fora do chão limpo deles.
+func _settle_places() -> void:
+	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1))
+
+	if places.is_empty():
+		return
+
+	if clearing == null:
+		clearing = WildsClearing.new([] as Array[Rect2], 0.0)
+
+	clearing.pads.settle(places, _ground_without_lake, hash([world_seed, floor_index]))
 
 
 func _raw_smooth_height(x: float, z: float) -> float:

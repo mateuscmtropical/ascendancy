@@ -21,10 +21,11 @@ enum Layer {
 	FAUNA,
 	CLUTTER,
 	LAIR,
+	PLACE,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
-const GENERATOR_VERSION: int = 5
+const GENERATOR_VERSION: int = 6
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

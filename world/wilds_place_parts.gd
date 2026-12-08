@@ -1,0 +1,323 @@
+class_name WildsPlaceParts
+extends RefCounted
+## As peças de que os lugares do plano são feitos (casas, muros, torres, tendas, estradas) e o que
+## cada uma é: o modelo de art/ (ou a forma simples que o desenha), o tamanho para a colisão e
+## para a massa de longe, e até onde se vê com detalhe. Só dados, sem nó.
+## Casa: origem no meio da fachada, o corpo vai para -Z (frente = +Z), como os lotes da vila.
+## Forma simples: origem no meio da base, tamanho 1 (a escala da transformação dá o tamanho).
+## Pendente (sem modelo na arte): tenda, paliçada, fogueira e torre de vigia de madeira são formas
+## simples com material liso; trocar por modelos quando houver.
+
+enum Part {
+	HOUSE_SOBRADO_10,
+	HOUSE_HANSEATICA,
+	HOUSE_ARTDECO,
+	HOUSE_PALACETE,
+	HOUSE_TUDOR,
+	HOUSE_MEDITERRANEA,
+	HOUSE_SOBRADO_8,
+	HOUSE_PEDRA,
+	HOUSE_PEDRA_B,
+	HOUSE_CHALE,
+	HOUSE_TERREA,
+	HOUSE_TERREA_B,
+	SHOP_GENERAL,
+	SHOP_TAVERN,
+	SHOP_SMITH,
+	SHOP_ARMOR,
+	SHOP_GUILD,
+	TOWER_STONE,
+	GATE,
+	FOUNTAIN_LARGE,
+	FOUNTAIN_SMALL,
+	LAMP_POST,
+	BENCH,
+	BANNER_RED,
+	BANNER_BANDIT,
+	BARREL,
+	CRATE,
+	STALL,
+	STONE_BOX,
+	WOOD_BOX,
+	ROAD,
+	LOG,
+	TENT_A,
+	TENT_B,
+	FLAME,
+	PROXY,
+	COLLIDER,
+}
+
+## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa simples.
+const DETAIL_RANGE: float = 150.0
+const FAR_RANGE: float = 420.0
+const SMALL_RANGE: float = 90.0
+const WALL_RANGE: float = 460.0
+## Metros em que o sumiço de cada peça vai aos poucos.
+const FADE_MARGIN: float = 24.0
+
+## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `size`: largura, altura e fundo da
+## casa. `range`: até onde se vê. `shadow`: faz sombra nos anéis perto. `solid`: tem colisão (a caixa
+## é o `size` da casa, ou a forma simples inteira). `house`: ganha massa de longe.
+const SPECS: Dictionary[Part, Dictionary] = {
+	Part.HOUSE_SOBRADO_10:
+	{
+		"model": "res://art/town/houses/sobrado_w10_0.gltf",
+		"size": Vector3(10.0, 10.5, 10.0)
+	},
+	Part.HOUSE_HANSEATICA:
+	{
+		"model": "res://art/town/houses/hanseatica_w10_0.gltf",
+		"size": Vector3(10.0, 16.9, 12.0)
+	},
+	Part.HOUSE_ARTDECO:
+	{
+		"model": "res://art/town/houses/artdeco_w10_0.gltf",
+		"size": Vector3(10.0, 8.3, 10.0)
+	},
+	Part.HOUSE_PALACETE:
+	{
+		"model": "res://art/town/houses/palacete_w10_0.gltf",
+		"size": Vector3(10.0, 14.0, 10.0)
+	},
+	Part.HOUSE_TUDOR:
+	{
+		"model": "res://art/town/houses/tudor_w12_0.gltf",
+		"size": Vector3(12.0, 13.9, 10.0)
+	},
+	Part.HOUSE_MEDITERRANEA:
+	{
+		"model": "res://art/town/houses/mediterranea_w8_0.gltf",
+		"size": Vector3(8.0, 9.8, 10.0)
+	},
+	Part.HOUSE_SOBRADO_8:
+	{
+		"model": "res://art/town/houses/sobrado_w8_1.gltf",
+		"size": Vector3(8.0, 10.5, 10.0)
+	},
+	Part.HOUSE_PEDRA:
+	{
+		"model": "res://art/town/houses/pedra_w8_0.gltf",
+		"size": Vector3(8.0, 8.6, 9.0)
+	},
+	Part.HOUSE_PEDRA_B:
+	{
+		"model": "res://art/town/houses/pedra_w8_1.gltf",
+		"size": Vector3(8.0, 8.6, 9.0)
+	},
+	Part.HOUSE_CHALE:
+	{
+		"model": "res://art/town/houses/chale_w10_1.gltf",
+		"size": Vector3(10.0, 9.5, 10.0)
+	},
+	Part.HOUSE_TERREA:
+	{
+		"model": "res://art/town/houses/terrea_w6_0.gltf",
+		"size": Vector3(6.0, 6.9, 9.0)
+	},
+	Part.HOUSE_TERREA_B:
+	{
+		"model": "res://art/town/houses/terrea_w6_2.gltf",
+		"size": Vector3(6.0, 6.9, 9.0)
+	},
+	Part.SHOP_GENERAL:
+	{
+		"model": "res://art/town/shops/shop_general.gltf",
+		"size": Vector3(18.0, 14.3, 20.0)
+	},
+	Part.SHOP_TAVERN:
+	{
+		"model": "res://art/town/shops/shop_tavern.gltf",
+		"size": Vector3(18.0, 18.2, 20.0)
+	},
+	Part.SHOP_SMITH:
+	{
+		"model": "res://art/town/shops/shop_smith.gltf",
+		"size": Vector3(24.0, 11.2, 20.0)
+	},
+	Part.SHOP_ARMOR:
+	{
+		"model": "res://art/town/shops/shop_armor.gltf",
+		"size": Vector3(18.0, 15.8, 20.0)
+	},
+	Part.SHOP_GUILD:
+	{
+		"model": "res://art/town/shops/shop_guild.gltf",
+		"size": Vector3(24.0, 15.3, 20.0)
+	},
+	Part.TOWER_STONE:
+	{
+		"model": "res://art/town/houses/torre_w8_0.gltf",
+		"size": Vector3(8.0, 20.0, 8.0),
+		"range": 380.0,
+		"shadow": true,
+	},
+	Part.GATE:
+	{
+		"model": "res://art/town/town_gate.gltf",
+		"range": 380.0,
+		"shadow": true,
+	},
+	Part.FOUNTAIN_LARGE:
+	{
+		"model": "res://art/town/fountain_large.gltf",
+		"range": 200.0,
+	},
+	Part.FOUNTAIN_SMALL:
+	{
+		"model": "res://art/town/fountain_small.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.LAMP_POST:
+	{
+		"model": "res://art/town/lamp_post.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.BENCH:
+	{
+		"model": "res://art/town/park_bench.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.BANNER_RED:
+	{
+		"model": "res://art/props/Banner_1.gltf",
+		"range": 200.0,
+	},
+	Part.BANNER_BANDIT:
+	{
+		"model": "res://art/props/Banner_2.gltf",
+		"range": 200.0,
+	},
+	Part.BARREL:
+	{
+		"model": "res://art/props/Barrel.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.CRATE:
+	{
+		"model": "res://art/props/Crate_Wooden.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.STALL:
+	{
+		"model": "res://art/props/Stall_Empty.gltf",
+		"range": SMALL_RANGE,
+	},
+	Part.STONE_BOX:
+	{
+		"shape": &"box",
+		"material": &"stone",
+		"range": WALL_RANGE,
+		"shadow": true,
+		"solid": true,
+	},
+	Part.WOOD_BOX:
+	{
+		"shape": &"box",
+		"material": &"wood",
+		"range": 260.0,
+		"shadow": true,
+	},
+	Part.ROAD:
+	{
+		"shape": &"box",
+		"material": &"road",
+		"range": 260.0,
+	},
+	Part.LOG:
+	{
+		"shape": &"log",
+		"material": &"wood",
+		"range": 240.0,
+		"shadow": true,
+	},
+	Part.TENT_A:
+	{
+		"shape": &"tent",
+		"material": &"cloth_ochre",
+		"range": 200.0,
+		"shadow": true,
+	},
+	Part.TENT_B:
+	{
+		"shape": &"tent",
+		"material": &"cloth_red",
+		"range": 200.0,
+		"shadow": true,
+	},
+	Part.FLAME:
+	{
+		"shape": &"flame",
+		"material": &"flame",
+		"range": 140.0,
+	},
+	Part.PROXY:
+	{
+		"shape": &"box",
+		"material": &"plaster",
+		"range": FAR_RANGE,
+		"near": DETAIL_RANGE,
+	},
+	Part.COLLIDER:
+	{
+		"solid": true,
+	},
+}
+## Casas e lojas: ganham massa de longe, colisão do tamanho e o alcance do detalhe.
+const HOUSES: Array[Part] = [
+	Part.HOUSE_SOBRADO_10,
+	Part.HOUSE_HANSEATICA,
+	Part.HOUSE_ARTDECO,
+	Part.HOUSE_PALACETE,
+	Part.HOUSE_TUDOR,
+	Part.HOUSE_MEDITERRANEA,
+	Part.HOUSE_SOBRADO_8,
+	Part.HOUSE_PEDRA,
+	Part.HOUSE_PEDRA_B,
+	Part.HOUSE_CHALE,
+	Part.HOUSE_TERREA,
+	Part.HOUSE_TERREA_B,
+	Part.SHOP_GENERAL,
+	Part.SHOP_TAVERN,
+	Part.SHOP_SMITH,
+	Part.SHOP_ARMOR,
+	Part.SHOP_GUILD,
+	Part.TOWER_STONE,
+]
+
+
+static func is_house(part: int) -> bool:
+	return HOUSES.has(part)
+
+
+## Largura, altura e fundo da casa; ZERO para o que não é casa.
+static func size_of(part: int) -> Vector3:
+	return SPECS[part].get("size", Vector3.ZERO)
+
+
+## Até que distância a peça se vê (a casa, só até onde a massa de longe a substitui).
+static func range_of(part: int) -> float:
+	return SPECS[part].get("range", DETAIL_RANGE)
+
+
+## A partir de que distância a peça aparece (a massa de longe das casas).
+static func near_of(part: int) -> float:
+	return SPECS[part].get("near", 0.0)
+
+
+static func has_shadow(part: int) -> bool:
+	return is_house(part) or SPECS[part].get("shadow", false)
+
+
+## Colisão da peça: caixa (tamanho, centro no espaço da peça) ou (ZERO, ZERO) sem colisão.
+## Casa: o tamanho dela, centrado no corpo; forma simples e COLLIDER: a caixa de tamanho 1.
+static func collider_of(part: int) -> Array[Vector3]:
+	var size: Vector3 = size_of(part)
+
+	if is_house(part):
+		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]
+
+	if SPECS[part].get("solid", false):
+		return [Vector3.ONE, Vector3(0.0, 0.5, 0.0)]
+
+	return [Vector3.ZERO, Vector3.ZERO]

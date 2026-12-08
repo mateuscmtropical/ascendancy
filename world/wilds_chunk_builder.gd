@@ -13,7 +13,11 @@ const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 const WARM_TINT: Color = Color(1.1, 1.04, 0.78)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
 const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
-## Cor de terra batida das estradas que saem da vila para o mundo gerado.
+## Terra batida do miolo dos lugares do plano (cidades, postos, acampamentos): sem calçamento por
+## enquanto (decisão do dono). O alfa fica acima do limite da relva e das miudezas (0,3) e abaixo
+## do chão molhado (WildsChunk.WET_SHORE): nada nasce ali e o chão sai liso nesta cor.
+const PACKED_EARTH: Color = Color(0.52, 0.42, 0.29)
+const PACKED_EARTH_ALPHA: float = 0.9
 ## A margem vira areia até esta altura acima da água.
 const SHORE_HEIGHT: float = 0.7
 const LAKE_SIDES: int = 20
@@ -61,6 +65,7 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	_fill_water(chunk, water_strips)
 	_fill_great_lake(chunk, terrain.great_lake)
 	WildsFlora.scatter(chunk, terrain)
+	WildsPlacePlan.fill(chunk, terrain)
 	apply_canopy_shade(chunk)
 	WildsFauna.scatter(chunk, terrain)
 
@@ -215,8 +220,10 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 	var water: float = terrain.water_level_at(x, z)
 	var shore: float = 1.0 - smoothstep(0.0, SHORE_HEIGHT, height - water)
 	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
+	var earth: float = 0.0 if terrain.clearing == null else terrain.clearing.pads.earth_share(x, z)
 
-	color.a = shore
+	color = color.lerp(PACKED_EARTH, earth)
+	color.a = maxf(shore, earth * PACKED_EARTH_ALPHA)
 
 	return color
 

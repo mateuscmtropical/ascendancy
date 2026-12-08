@@ -47,6 +47,8 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	if player != null:
 		(player.get_node(^"PlayerCombat") as PlayerCombat).towns = towns
 	streamer.open_world(world_seed, floor_index, clearing)
+	## Sem vila, o relevo cria a clareira dos lugares do plano: relva e miudezas leem a mesma.
+	_clearing = streamer.terrain.clearing
 	streamer.focus = player
 	horizon.streamer = streamer
 	_open_fauna(world_seed, floor_index)
