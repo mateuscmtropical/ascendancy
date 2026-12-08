@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://features/player/target_lock.gd" id="42_target_lock"]
 [ext_resource type="Script" path="res://features/ui/loot_toast.gd" id="43_loot_toast"]
 [ext_resource type="Script" path="res://features/ui/level_up_notice.gd" id="44_level_up_notice"]
+[ext_resource type="Script" path="res://features/inventory/quick_use_wheel.gd" id="45_quick_use_wheel"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -208,6 +209,12 @@ vitals = NodePath("../Vitals")
 [node name="InventoryScreen" type="CanvasLayer" parent="." node_paths=PackedStringArray("inventory")]
 script = ExtResource("41_inventory_screen")
 inventory = NodePath("../Inventory")
+
+[node name="QuickUseWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("inventory", "player", "spell_wheel")]
+script = ExtResource("45_quick_use_wheel")
+inventory = NodePath("../Inventory")
+player = NodePath("..")
+spell_wheel = NodePath("../SpellWheel")
 
 [node name="TargetLock" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]
 script = ExtResource("42_target_lock")
