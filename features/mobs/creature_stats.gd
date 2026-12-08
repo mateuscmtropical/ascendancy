@@ -26,7 +26,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 1.7,
 	Creature.Species.SLIME: 1.3,
-	Creature.Species.SLIME_BRUTE: 1.6,
+	Creature.Species.SLIME_BRUTE: 2.6,
 	Creature.Species.WOLF: 1.9,
 	Creature.Species.GOBLIN_RAGGED: 1.7,
 	Creature.Species.GOBLIN: 1.9,
@@ -107,9 +107,14 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BOAR: Vector2(0.42, 1.4),
 	Creature.Species.SLIME: Vector2(0.45, 0.9),
-	Creature.Species.SLIME_BRUTE: Vector2(0.4, 1.6),
+	Creature.Species.SLIME_BRUTE: Vector2(0.8, 3.4),
 	Creature.Species.WOLF: Vector2(0.35, 1.5),
 	Creature.Species.GOBLIN_RAGGED: Vector2(0.28, 1.1),
 	Creature.Species.GOBLIN: Vector2(0.3, 1.2),
 	Creature.Species.BANDIT: Vector2(0.3, 1.8),
+}
+## Altura do modelo (m) para quem não fica no tamanho em que veio: o slime humanoide tem o dobro
+## do jogador (pedido do dono).
+const HEIGHT_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.SLIME_BRUTE: 3.6,
 }

@@ -266,3 +266,12 @@ func _is_slime_site(site: CreatureRings.Site) -> bool:
 
 func _is_ragged_site(site: CreatureRings.Site) -> bool:
 	return site.species == Creature.Species.GOBLIN_RAGGED
+
+
+func test_the_humanoid_slime_stands_twice_the_player_height() -> void:
+	var brute_body: CreatureBody = _body(Creature.Species.SLIME_BRUTE)
+
+	assert_almost_eq(
+		brute_body._top, CreatureStats.HEIGHT_BY_SPECIES[Creature.Species.SLIME_BRUTE], 0.01
+	)
+	assert_gt(brute_body._top, 3.4, "twice the 1.8 m player (owner request)")

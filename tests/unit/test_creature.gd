@@ -313,7 +313,7 @@ func test_a_creature_model_walks_runs_and_plays_its_blows_through_once() -> void
 	var player: AnimationPlayer
 
 	add_child_autofree(body)
-	body._build_model(_fake_model())
+	body._build_model(_fake_model(), Creature.Species.BOAR)
 	body._build_bar(1.0)
 	player = body.find_child("AnimationPlayer", true, false)
 

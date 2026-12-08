@@ -92,7 +92,7 @@ var _top: float = 0.0
 
 func build(species: Creature.Species, is_archer: bool) -> void:
 	var path: String = model_path_for(species)
-	var top: float = _build_model(load(path)) if ResourceLoader.exists(path) else 0.0
+	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -272,8 +272,9 @@ func _show_flash(is_flashing: bool) -> void:
 		mesh.material_overlay = overlay
 
 
-## Põe o modelo da espécie e devolve a altura dele (para a barra).
-func _build_model(scene: PackedScene) -> float:
+## Põe o modelo da espécie e devolve a altura dele (para a barra); a espécie com altura em
+## CreatureStats.HEIGHT_BY_SPECIES tem o modelo escalado até ela.
+func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	var top: float = 0.0
 
 	_model = scene.instantiate()
@@ -286,6 +287,10 @@ func _build_model(scene: PackedScene) -> float:
 	for mesh: GeometryInstance3D in _model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh)
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
+
+	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
+		_model.scale *= CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	if _flash_material == null:
 		_flash_material = StandardMaterial3D.new()
