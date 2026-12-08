@@ -27,7 +27,7 @@ func set_frozen(frozen: bool) -> void:
 		return
 
 	_is_frozen = frozen
-	set_physics_process(not frozen)
+	set_physics_process(not frozen and not is_down)
 
 	if _animation_player != null:
 		_animation_player.active = not frozen

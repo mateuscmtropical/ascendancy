@@ -8,7 +8,6 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 SCALE = 2
-GRID_METERS = 100
 SITE_STYLE = {
     "BOAR": ((150, 90, 40), "Boars"),
     "SLIME": ((90, 230, 120), "Slimes"),
@@ -48,13 +47,14 @@ def main(base, out):
     def to_px(x, z):
         return ((x + half) / mpp * SCALE, (z + half) / mpp * SCALE)
 
-    for meters in range(-int(half), int(half) + 1, GRID_METERS):
+    grid, strong_every, label_every = (100, 500, 200) if half <= 1000 else (500, 1000, 1000)
+    for meters in range(-int(half), int(half) + 1, grid):
         px, _ = to_px(meters, 0)
-        strong = meters % 500 == 0
+        strong = meters % strong_every == 0
         color = (0, 0, 0, 120 if strong else 45)
         draw.line([(px, 0), (px, size)], fill=color, width=2 if strong else 1)
         draw.line([(0, px), (size, px)], fill=color, width=2 if strong else 1)
-        if strong or meters % 200 == 0:
+        if meters % label_every == 0:
             draw.text((px + 3, 3), f"{meters}", fill=(0, 0, 0), font=small)
             draw.text((3, px + 3), f"{meters}", fill=(0, 0, 0), font=small)
 
@@ -75,7 +75,7 @@ def main(base, out):
 
     legend = Image.new("RGB", (size, 150), (245, 240, 230))
     ld = ImageDraw.Draw(legend)
-    ld.text((15, 10), f"Floor 1 world map  -  seed {data['seed']}  -  grid {GRID_METERS} m  -  north up",
+    ld.text((15, 10), f"Floor 1 world map  -  seed {data['seed']}  -  grid {grid} m  -  north up",
             fill=(0, 0, 0), font=font(22))
     for i, (color, name) in enumerate(AREA_STYLE):
         x = 15 + i * 220

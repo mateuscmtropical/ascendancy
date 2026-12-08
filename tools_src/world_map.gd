@@ -4,7 +4,7 @@ extends SceneTree
 ## (CreatureRings). Escreve <saída>.png (1 px = METERS_PER_PIXEL m, norte = -Z em cima) e
 ## <saída>.json com a escala e os bandos; tools_src/world_map_labels.py põe grade, nomes e legenda.
 ## Uso: godot --headless --path . -s tools_src/world_map.gd -- --out=<caminho sem extensão>
-## [--seed=N] [--half=metros]
+## [--seed=N] [--half=metros] [--mpp=metros por pixel]
 
 const METERS_PER_PIXEL: float = 2.0
 const DEFAULT_HALF_SIZE: float = 800.0
@@ -19,15 +19,18 @@ const ROCK: Color = Color8(150, 142, 134)
 const SNOW: Color = Color8(238, 238, 242)
 const SNOW_HEIGHT: Vector2 = Vector2(150.0, 200.0)
 
+var _meters_per_pixel: float = METERS_PER_PIXEL
+
 
 func _initialize() -> void:
 	var arguments: Dictionary = _arguments()
 	var world_seed: int = int(arguments.get("--seed", str(Wilds.DEFAULT_SEED)))
+	_meters_per_pixel = float(arguments.get("--mpp", str(METERS_PER_PIXEL)))
 	var half_size: float = float(arguments.get("--half", str(DEFAULT_HALF_SIZE)))
 	var out: String = arguments.get("--out", "user://world_map")
 	var clearing: WildsClearing = WildsClearing.hub_default()
 	var terrain: WildsTerrain = WildsTerrain.new(world_seed, 0, clearing)
-	var side: int = int(half_size * 2.0 / METERS_PER_PIXEL)
+	var side: int = int(half_size * 2.0 / _meters_per_pixel)
 	var heights: PackedFloat32Array = _heights(terrain, side, half_size)
 	var image: Image = Image.create(side, side, false, Image.FORMAT_RGB8)
 
@@ -54,7 +57,7 @@ func _arguments() -> Dictionary:
 
 
 func _point(pixel: Vector2i, half_size: float) -> Vector2:
-	return Vector2(pixel) * METERS_PER_PIXEL - Vector2.ONE * half_size
+	return Vector2(pixel) * _meters_per_pixel - Vector2.ONE * half_size
 
 
 func _heights(terrain: WildsTerrain, side: int, half_size: float) -> PackedFloat32Array:
@@ -147,7 +150,7 @@ func _save_sites(
 			{
 				"seed": world_seed,
 				"half": half_size,
-				"meters_per_pixel": METERS_PER_PIXEL,
+				"meters_per_pixel": _meters_per_pixel,
 				"town": [-102.0, -96.0, 204.0, 184.0],
 				"sites": sites,
 			},
