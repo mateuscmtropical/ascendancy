@@ -100,6 +100,7 @@ func _physics_process(delta: float) -> void:
 
 	_count_down_hunters(delta)
 	vitals.stamina_is_free = not is_fighting()
+	_keep_in_world()
 	is_in_town = TownZone.is_in_safe_town(
 		towns, Vector2(player.global_position.x, player.global_position.z)
 	)
@@ -130,6 +131,15 @@ func feel_fight(hunter: Node) -> void:
 
 func is_fighting() -> bool:
 	return not _hunters.is_empty()
+
+
+## O andar é limitado (WildsTerrain.WORLD_HALF_SIZE): o corpo não passa da cordilheira da borda.
+func _keep_in_world() -> void:
+	var here: Vector2 = Vector2(player.global_position.x, player.global_position.z)
+	var inside: Vector2 = WildsTerrain.keep_inside(here)
+
+	if inside != here:
+		player.global_position = Vector3(inside.x, player.global_position.y, inside.y)
 
 
 ## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.

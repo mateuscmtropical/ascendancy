@@ -1,6 +1,7 @@
 class_name CreatureRings
 extends Node3D
-## Onde moram os bichos de luta do primeiro andar: anéis em volta da vila, medidos da borda dela
+## Onde moram os bichos de luta do primeiro andar (o resto do mapa, CreatureWildSites): anéis em
+## volta da vila, medidos da borda dela
 ## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin 2 no fim (bandos
 ## de slime além do mais perto levam um slime forte de líder; goblins comuns e bandidos ficam entre
 ## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
@@ -137,6 +138,7 @@ func place_sites(world_seed: int) -> void:
 	if day_night != null:
 		_place_night_sites(random)
 
+	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random))
 	_assign_leaders()
 
 
@@ -276,6 +278,12 @@ func _spawn_group(site: Site, distance: float) -> void:
 	var height: float = ground.call(site.spot.x, site.spot.z) if ground.is_valid() else 0.0
 
 	if is_nan(height) or _alive + size > max_alive():
+		return
+
+	# Os lugares longe da vila foram sorteados sem terreno carregado: caiu na água, fica vazio.
+	if is_water.is_valid() and is_water.call(site.spot.x, site.spot.z):
+		site.back_at_seconds = INF
+
 		return
 
 	for index in size:

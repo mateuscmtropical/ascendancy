@@ -59,6 +59,7 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	_fill_triangles(chunk, terrain)
 	_fill_collision(chunk, terrain)
 	_fill_water(chunk, water_strips)
+	_fill_great_lake(chunk, terrain.great_lake)
 	WildsFlora.scatter(chunk, terrain)
 	apply_canopy_shade(chunk)
 	WildsFauna.scatter(chunk, terrain)
@@ -384,6 +385,19 @@ static func _add_source_cap(
 
 	for step in SOURCE_CAP_STEPS:
 		chunk.water_indices.append_array([first, first + 2 + step, first + 1 + step])
+
+
+## A parte da superfície do lago grande (WildsGreatLake) que cai neste pedaço.
+static func _fill_great_lake(chunk: WildsChunk, lake: WildsGreatLake) -> void:
+	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
+	var triangles: PackedVector2Array = (
+		lake.surface_in(chunk.area()) if lake != null else PackedVector2Array()
+	)
+
+	for point in triangles:
+		chunk.water_indices.append(chunk.water_vertices.size())
+		chunk.water_vertices.append(Vector3(point.x - corner.x, lake.water, point.y - corner.y))
+		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
 
 
 static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: float) -> void:
