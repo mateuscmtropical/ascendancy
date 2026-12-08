@@ -1,6 +1,7 @@
 extends GutTest
 ## A trava de mira: o botão do meio trava no bicho mais perto do meio da tela, o mouse empurrado
-## troca para o do lado, a câmera vira sozinha para o alvo e a trava solta quando ele morre.
+## troca para o do lado, a câmera vira sozinha para o alvo e, quando ele morre, a trava passa para
+## o próximo à vista (ou solta, sem nenhum).
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
@@ -162,12 +163,22 @@ func test_a_locked_blow_strafing_sideways_still_turns_to_the_target() -> void:
 	assert_gt(model.global_basis.z.dot(Vector3.FORWARD), 0.9, "o corpo bate de frente para o alvo")
 
 
-func test_the_lock_lets_go_when_the_target_dies() -> void:
+func test_killing_the_target_moves_the_lock_to_the_next_one_in_view() -> void:
 	_lock.toggle()
 	_ahead.vanish(func() -> void: pass)
 	await wait_seconds(0.3)
 
-	assert_null(_lock.target())
+	assert_eq(_lock.target(), _right, "the one beside it in view and in range")
+	assert_true(_right.is_marked())
+
+
+func test_the_lock_lets_go_when_the_last_target_in_view_dies() -> void:
+	_right.vanish(func() -> void: pass)
+	_lock.toggle()
+	_ahead.vanish(func() -> void: pass)
+	await wait_seconds(0.3)
+
+	assert_null(_lock.target(), "the one behind the camera does not count")
 	assert_eq(_player.lock_facing, Vector3.ZERO)
 
 
