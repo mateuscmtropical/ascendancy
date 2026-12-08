@@ -23,8 +23,8 @@
   "lake": {"x": 170, "z": 4090, "radius": 760, "island_radius": 130},
   "bosses": [
     {"name": "Floor boss (key)", "rank": 1, "x": 4150, "z": 4430, "drop": "rare"},
-    {"name": "Boss 2", "rank": 2, "x": -4000, "z": 4200, "drop": "?"},
-    {"name": "Boss 3", "rank": 3, "x": -4070, "z": -1220, "drop": "?"},
+    {"name": "Boss 2", "rank": 2, "x": -4000, "z": 4200, "drop": "rare"},
+    {"name": "Boss 3", "rank": 3, "x": -4070, "z": -1220, "drop": "rare"},
     {"name": "Mini boss", "rank": 4, "x": -1700, "z": -4080, "drop": "rare"},
     {"name": "Mini boss", "rank": 4, "x": 110, "z": 1300, "drop": "rare"},
     {"name": "Mini boss", "rank": 4, "x": -1130, "z": 2730, "drop": "rare"},
