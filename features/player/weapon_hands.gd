@@ -80,7 +80,8 @@ const BLOCK_BLEND_SECONDS: float = 0.1
 ## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
 ## grande, quando houver, é que pesa.
 const BLOCK_SPEED_SCALE: float = 1.0
-## Cortando andando o corpo segue, mais devagar (o corte dado parado prende os pés).
+## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
+## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
 const TRAIL_LEAD_SECONDS: float = 0.16
@@ -184,7 +185,7 @@ func ground_speed_scale() -> float:
 	if _fighter.holds_feet():
 		return 0.0
 
-	if is_slashing:
+	if is_slashing and _fighter.wields_heavy_weapon():
 		return SLASH_WALK_SPEED_SCALE
 
 	return BLOCK_SPEED_SCALE if _fighter.is_blocking() else 1.0

@@ -18,10 +18,17 @@ func test_a_cut_started_walking_keeps_the_body_travelling() -> void:
 	assert_false(_fighter.holds_feet(), "the body keeps travelling")
 
 
-func test_a_cut_started_standing_owns_the_body_and_the_feet() -> void:
+func test_a_cut_started_standing_owns_the_body_but_a_light_blade_frees_the_feet() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
 
 	assert_true(_fighter.is_committed())
+	assert_false(_fighter.holds_feet(), "the short sword never slows the walk (owner request)")
+
+
+func test_a_heavy_weapon_cut_holds_the_feet() -> void:
+	_fighter.weapon_weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+
 	assert_true(_fighter.holds_feet())
 
 

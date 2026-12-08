@@ -75,6 +75,8 @@ const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 ## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
 ## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
 ## clipe acaba.
+## Peso (ItemCatalog.Stat.WEIGHT) a partir do qual a arma é pesada: os 5 do machado e da espada longa.
+const HEAVY_WEAPON_WEIGHT: float = 5.0
 const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.21,
 	Move.CROSS: 0.29,
@@ -213,6 +215,11 @@ var vitals: Vitals
 var weapon_power: float = 1.0
 var weapon_reach: float = 0.0
 var weapon_speed: float = 1.0
+## Peso da arma (ItemCatalog.Stat.WEIGHT): só arma pesada (HEAVY_WEAPON_WEIGHT ou mais: machado,
+## maça, espada longa) prende os pés no corte; a espada comum corta andando (pedido do dono).
+var weapon_weight: float = 3.0
+## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
+var grip_power: float = 1.0
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -267,9 +274,16 @@ func is_committed() -> bool:
 
 ## Chute dado parado ou corte de espada no chão: andar agora arrastaria o pé de apoio.
 func holds_feet() -> bool:
-	var is_grounded_slash: bool = _attack == Attack.SLASH and not _is_waiting_for_ground
+	var is_grounded_slash: bool = (
+		_attack == Attack.SLASH and not _is_waiting_for_ground and wields_heavy_weapon()
+	)
 
 	return is_committed() and (FLYING_BY_KICK.has(_move) or is_grounded_slash)
+
+
+## Arma pesada na mão (machado, maça, espada longa): o corte prende os pés e o passo freia.
+func wields_heavy_weapon() -> bool:
+	return weapon_weight >= HEAVY_WEAPON_WEIGHT
 
 
 ## Mergulho no ar, ainda sem tocar o chão.
@@ -342,7 +356,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		origin + (flat_forward if is_plunge else direction) * reach,
 		direction,
 		radius,
-		energy_of(move) * (weapon_power if is_slash else 1.0)
+		energy_of(move) * (weapon_power * grip_power if is_slash else 1.0)
 	)
 
 
