@@ -63,24 +63,35 @@ Taken in game in December 2026.
 
 ## How to play
 
-You need Windows, a Vulkan graphics card and [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (the standard build, not .NET).
+Runs on Windows, macOS and Linux. You need a graphics card with Vulkan support (on macOS, Godot runs it through Metal) and [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) for your system (the standard build, not .NET).
+
+**From the Godot editor (any system):**
 
 1. Clone the repository.
-2. Put `Godot_v4.7.2-stable_win64.exe` in the `tools/` folder (it is not tracked by git) or have `godot` on your `PATH`.
-3. The first time, import the assets (takes a few minutes):
-   ```
-   tools\Godot_v4.7.2-stable_win64.exe --headless --path . --import
-   ```
-4. Run `jogar.bat`.
+2. Open Godot, choose **Import**, and pick the `project.godot` file. The first time, the assets take a few minutes to import.
+3. Press **Run Project** (F5 on Windows and Linux, Cmd+B on macOS).
 
-`jogar.bat` options:
+**From the command line (any system):**
+
+```
+godot --path . --import                          # first time only
+godot --path .                                   # town and world
+godot --path . -- --character=female             # with options, after --
+godot --path . res://features/wilds/wilds.tscn   # only the generated world
+```
+
+Replace `godot` with your Godot executable: `Godot_v4.7.2-stable_win64.exe` on Windows, `/Applications/Godot.app/Contents/MacOS/Godot` on macOS, `Godot_v4.7.2-stable_linux.x86_64` on Linux.
+
+On Windows, `jogar.bat` does the same: it uses `tools/Godot_v4.7.2-stable_win64.exe` if it exists (the `tools/` folder is not tracked by git), otherwise `godot` from the `PATH`, and passes the options along.
+
+Options:
 
 | Option | What it does |
 |---|---|
 | `--character=male` or `--character=female` | skips the character choice |
 | `--cinematic` | camera tour of the town |
 | `--ruins` | starts at the ruins field |
-| `--wilds` | only the generated world, no town |
+| `--wilds` | only the generated world, no town (`jogar.bat`; elsewhere, open `res://features/wilds/wilds.tscn`) |
 | `--seed=N` | picks the world seed |
 
 ### Controls
@@ -90,7 +101,7 @@ You need Windows, a Vulkan graphics card and [Godot 4.7.2](https://godotengine.o
 | W A S D | move |
 | Shift / Ctrl | run / walk slowly |
 | Space | jump |
-| Alt | dodge roll |
+| Alt (Option on macOS) | dodge roll |
 | Mouse | turn the camera |
 | Left button | attack (sword or punch) |
 | Right button or G | kick |
@@ -118,7 +129,7 @@ You need Windows, a Vulkan graphics card and [Godot 4.7.2](https://godotengine.o
 Run the tests without opening a window:
 
 ```
-tools\Godot_v4.7.2-stable_win64_console.exe --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+godot --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 ```
 
 The code is typed GDScript, passes `gdformat` and `gdlint` with no warnings, and every fixed regression gets a test. The full project rules, the order for rebuilding the art in Blender and the details of each system are in [CLAUDE.md](CLAUDE.md).
