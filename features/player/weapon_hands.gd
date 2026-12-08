@@ -58,6 +58,11 @@ const ARMED_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"ual1/Jog_Fwd": &"melee/Run_Armed",
 	&"ual1/Sprint": &"melee/Sprint_Armed",
 }
+## Com as duas mãos no cabo, parado o corpo fica na guarda (espada à frente, onde a mão esquerda
+## alcança o cabo); na pose de descanso armada a espada pende do lado, longe dela.
+const TWO_HAND_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
+	&"ual1/Idle": &"melee/Sword_Idle",
+}
 ## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
 ## só o tronco segura a guarda.
 const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
@@ -116,6 +121,7 @@ var _held: Array[Node3D] = []
 var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
+var _grip: TwoHandGrip = TwoHandGrip.new()
 
 
 func _init() -> void:
@@ -136,6 +142,7 @@ func setup(model: CharacterModel, fighter: UnarmedFighter, camera: PlayerCamera)
 
 	_fighter.strike_reached.connect(_on_strike_reached)
 	add_child(_trail)
+	add_child(_grip)
 
 
 func is_armed() -> bool:
@@ -232,6 +239,10 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 	if _is_armed and _has_shield() and event.is_action_pressed(BLOCK_ACTION):
 		_block(true)
 
+	# Sem escudo o botão do escudo troca a pegada: uma mão ou as duas no cabo.
+	if _is_armed and not _has_shield() and event.is_action_pressed(BLOCK_ACTION):
+		_set_two_handed(not _grip.is_two_handed)
+
 	for action in attacks:
 		if event.is_action_pressed(action):
 			_fighter.request_attack(attacks[action])
@@ -302,6 +313,9 @@ func _armed_animation_for(animation: StringName) -> StringName:
 	if not _is_armed:
 		return animation
 
+	if _grip.is_two_handed:
+		return TWO_HAND_ANIMATION_BY_ANIMATION.get(animation, armed)
+
 	return BLOCK_ANIMATION_BY_ANIMATION.get(animation, armed) if _fighter.is_blocking() else armed
 
 
@@ -323,10 +337,14 @@ func _place_weapons() -> void:
 
 	_held.clear()
 	_trail.follow(null, null)
+	_grip.attach(_model, null)
 
 	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
 	var off_weapon: String = _weapon_in(ItemCatalog.Slot.OFF_HAND)
 	var sword: Node3D
+
+	# Guardou a espada ou pegou escudo: volta à pegada de uma mão.
+	_set_two_handed(_grip.is_two_handed and _is_armed and off_weapon == "")
 
 	if not _is_armed:
 		if main_weapon != "":
@@ -349,10 +367,29 @@ func _place_weapons() -> void:
 		return
 
 	sword = _hold(main_weapon, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
+	_grip.attach(_model, sword)
 	_trail.follow(
 		sword.find_child(BLADE_BASE_MARKER, true, false),
 		sword.find_child(BLADE_TIP_MARKER, true, false)
 	)
+
+
+func is_two_handed() -> bool:
+	return _grip.is_two_handed
+
+
+func _set_two_handed(should_hold: bool) -> void:
+	var was_holding: bool = _grip.is_two_handed
+	var shown: StringName = _model.current_animation() if _model else &""
+	# Postura ainda não pedida (corpo recém-nascido): a que o corpo toca é a pedida.
+	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
+
+	_grip.is_two_handed = should_hold
+	_fighter.grip_power = _grip.power()
+
+	# Parado, a postura muda na hora (descanso armado <-> guarda); no meio de um golpe, não.
+	if was_holding != should_hold and [_shown_animation, asked].has(shown) and shown != &"":
+		_model.play_animation(animation_for(asked))
 
 
 ## O nome do glb da arma equipada no lugar, ou vazio se não há.

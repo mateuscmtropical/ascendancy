@@ -8,7 +8,8 @@ extends Node3D
 ## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
 ## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
 ## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
-## mão por dentro do escudo). [--walk=1] (andando para a frente durante a ação).
+## mão por dentro do escudo). [--walk=1] (andando para a frente durante a ação). [--shield=0]
+## (sem escudo) [--grip=1] (sem escudo, espada nas duas mãos).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -54,7 +55,13 @@ func _run() -> void:
 
 	_face_player()
 	_hide_interface()
+	_drop_shield()
 	hands.set_armed(not ["sheathed", "draw"].has(_arguments.get("--action", "combo")))
+
+	# O corpo parado só pede a postura (guarda de duas mãos) com a entrada ligada.
+	if _arguments.get("--grip", "0") == "1":
+		_player.is_input_enabled = true
+		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 	await get_tree().create_timer(DRAWN_SECONDS).timeout
 
 	if _arguments.get("--walk", "0") == "1":
@@ -82,6 +89,14 @@ func _run() -> void:
 		_save(index, times.size())
 
 	get_tree().quit()
+
+
+## --shield=0: tira o escudo equipado (a pose de uma mão só, ou de duas com --grip=1).
+func _drop_shield() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+
+	if _arguments.get("--shield", "1") == "0":
+		inventory.unequip(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 
 
 ## Combo: três toques no botão do golpe; escudo: o botão do chute segurado; esquiva: uma rolagem
