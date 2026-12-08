@@ -38,9 +38,13 @@ static func spot_of(entry: Dictionary) -> Vector2:
 	return Vector2(entry.get("x", 0.0), entry.get("z", 0.0))
 
 
-## O ponto cai dentro de uma cidade, vila ou posto (lugares sem bicho solto).
+## O ponto cai dentro de uma cidade, vila ou posto (lugares sem bicho solto) ou no lago.
 func is_settled_at(point: Vector2) -> bool:
-	return towns.any(_covers.bind(point)) or posts.any(_covers.bind(point))
+	var in_lake: bool = (
+		not lake.is_empty() and point.distance_to(spot_of(lake)) <= lake.get("radius", 0.0)
+	)
+
+	return in_lake or towns.any(_covers.bind(point)) or posts.any(_covers.bind(point))
 
 
 static func _covers(entry: Dictionary, point: Vector2) -> bool:
