@@ -9,6 +9,8 @@ const HEAVY_FEEL: Array[float] = [BlowFeel.HEAVY_HIT_STOP_SECONDS, BlowFeel.HIT_
 ## Inside the reach of the fist and of the short sword.
 const CREATURE_AHEAD: float = 1.0
 
+## Frames a stop that began late may still take to end on a machine that hitches.
+const SLOW_MACHINE_FRAMES: int = 120
 var _player: PlayerController
 var _fighter: UnarmedFighter
 var _hands: WeaponHands
@@ -95,7 +97,15 @@ func test_the_stop_gives_the_time_back_by_itself() -> void:
 	# The boar stands still: its own bite on a slow machine would open a second stop (PlayerStagger).
 	_spawn_boar(CREATURE_AHEAD).set_physics_process(false)
 	_strike(true)
+	# Half a second of engine time covers the stop, but on a loaded machine one long frame can end
+	# this wait in the same frame the stop only begins: then it gets frames, not seconds.
 	await get_tree().create_timer(0.5, true, false, true).timeout
+
+	for _frame in SLOW_MACHINE_FRAMES:
+		if not HitStop.is_stopped():
+			break
+
+		await get_tree().process_frame
 
 	assert_eq(Engine.time_scale, 1.0)
 	assert_false(HitStop.is_stopped())
