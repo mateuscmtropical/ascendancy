@@ -88,6 +88,8 @@ var _is_armed: bool = false
 ## Sacando ou guardando pela tecla: o estado que vem quando a mão chega no cabo, e quanto falta
 ## para isso e para o clipe acabar (tempos do clipe melee/Draw ou melee/Sheathe).
 var _switching_to_armed: bool = false
+## Golpe apertado no meio do saque: sai quando a mão pega o cabo.
+var _attack_after_draw: StringName = &""
 var _switch_seconds_left: float = -1.0
 var _switch_clip_seconds_left: float = -1.0
 var _held: Array[Node3D] = []
@@ -145,6 +147,7 @@ func toggle_drawn() -> void:
 
 	_fighter.cancel()
 	_fighter.set_blocking(false)
+	_attack_after_draw = &""
 	_switching_to_armed = should_arm
 	_switch_seconds_left = (
 		WeaponPoses.DRAW_GRAB_SECONDS if should_arm else WeaponPoses.SHEATHE_GRAB_SECONDS
@@ -221,6 +224,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		toggle_drawn()
 
 	if is_switching():
+		if can_attack:
+			_keep_attack_for_the_draw(event)
+
 		return
 
 	if event.is_action_released(BLOCK_ACTION):
@@ -274,9 +280,33 @@ func _advance_switch(delta: float) -> void:
 	if was_before_grab and _switch_seconds_left <= 0.0:
 		_is_armed = _switching_to_armed
 		_place_weapons()
+		_attack_after_draw_if_asked()
 
 	if not is_switching():
 		_model.stop_upper_body()
+
+
+## Um golpe apertado durante o saque não se perde (em Elden Ring o botão fica guardado até o golpe
+## poder sair): espera a mão pegar o cabo e sai dali, cortando o resto do clipe do saque.
+func _keep_attack_for_the_draw(event: InputEvent) -> void:
+	if not _switching_to_armed:
+		return
+
+	for action in ARMED_ATTACK_BY_ACTION:
+		if event.is_action_pressed(action):
+			_attack_after_draw = action
+
+	_attack_after_draw_if_asked()
+
+
+func _attack_after_draw_if_asked() -> void:
+	if _attack_after_draw == &"" or not _is_armed:
+		return
+
+	_switch_clip_seconds_left = 0.0
+	_model.stop_upper_body()
+	_fighter.request_attack(ARMED_ATTACK_BY_ACTION[_attack_after_draw])
+	_attack_after_draw = &""
 
 
 func _is_blade_cutting() -> bool:
