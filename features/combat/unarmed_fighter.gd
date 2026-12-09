@@ -211,6 +211,7 @@ func energy_of(move: Move) -> float:
 ## O golpe chegando no cenário, para um corpo em body_position virado para forward.
 func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var flat_forward: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
+	var strike: Impact
 	var is_plunge: bool = move == Move.SLASH_PLUNGE
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
 	var is_slash: bool = _attack == Attack.SLASH
@@ -233,12 +234,16 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		direction = toward_aim.normalized()
 		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
 
-	return Impact.new(
+	strike = Impact.new(
 		origin + (flat_forward if is_plunge else direction) * reach,
 		direction,
 		radius,
 		energy_of(move) * (weapon_power * grip_power if is_slash else 1.0)
 	)
+	# Só a lâmina derruba árvore aos poucos (WildsChopping); a marca tinha se perdido numa junção.
+	strike.is_edged = is_slash
+
+	return strike
 
 
 func animation_of(move: Move) -> StringName:

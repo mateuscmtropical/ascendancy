@@ -146,6 +146,27 @@ func test_the_body_shows_the_new_hold_at_once_when_the_grip_changes() -> void:
 	assert_eq(model.current_animation(), &"melee/Idle_Armed_Free")
 
 
+func test_changing_grip_mid_step_keeps_the_stride_and_blends_in() -> void:
+	var player: PlayerController = await _armed_player(false)
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var walker: AnimationPlayer = model.get_node("AnimationPlayer")
+	var phase_before: float
+
+	model.play_animation(hands.animation_for(&"ual1/Walk"), 1.0, 0.0, 0.4)
+	phase_before = model.animation_phase()
+	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+
+	assert_eq(model.current_animation(), &"melee/Walk_Armed_2H")
+	assert_gt(phase_before, 0.2, "the walk was mid-stride")
+	assert_almost_eq(model.animation_phase(), phase_before, 0.03, "the feet keep their place")
+	assert_almost_eq(
+		walker.get_playing_speed(), 1.0, 0.001, "the step plays on while the hand goes to the hilt"
+	)
+	assert_gt(WeaponHands.HOLD_BLEND_SECONDS, 0.2, "slow enough for the hand to travel, not jump")
+	assert_gt(WeaponHands.SWITCH_BLEND_SECONDS, 0.12, "the reach for the hilt is eased in")
+
+
 func test_taking_and_dropping_the_shield_changes_the_clips_at_once() -> void:
 	var player: PlayerController = await _armed_player(false)
 	var hands: WeaponHands = player.get_node("WeaponHands")
