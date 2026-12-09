@@ -92,7 +92,11 @@ func test_creatures_mix_a_slow_heavy_blow_into_their_attacks() -> void:
 
 	assert_between(heavy, 10, 35, "about a third heavy: %d of 60" % heavy)
 	assert_true(windups.has(CreatureStats.WINDUP_BY_SPECIES[Creature.Species.GOBLIN]))
-	assert_gt(Creature.HEAVY_ENERGY_SHARE, 1.0, "the heavy one hits harder")
+	assert_eq(
+		Creature.HEAVY_ENERGY_SHARE,
+		1.0,
+		"slower to read, same damage: difficulty is the owner's call"
+	)
 
 
 func test_the_rhythm_between_blows_varies_within_thirty_percent() -> void:

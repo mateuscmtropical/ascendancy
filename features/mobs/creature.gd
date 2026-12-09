@@ -27,13 +27,13 @@ const TURN_RATE: float = 10.0
 const CIRCLE_RADIUS: float = 6.0
 const CIRCLE_TURNS_PER_SECOND: float = 0.08
 const CIRCLE_SPEED_SHARE: float = 0.55
-## Golpe pesado: às vezes, no lugar do golpe da espécie, um aviso longo e bem lido que bate mais
-## forte. Entre um golpe e outro o bicho dá passos de lado e o intervalo varia: antes cada espécie
-## repetia o mesmo golpe parado, no mesmo ritmo (relatório de 2026-12-09, F10; o soldado do Elden
-## Ring tem vários golpes e circula).
+## Golpe pesado: às vezes, no lugar do golpe da espécie, um aviso longo e bem lido, com o mesmo
+## dano (dificuldade é decisão do dono). Entre um golpe e outro o bicho dá passos de lado e o
+## intervalo varia: antes cada espécie repetia o mesmo golpe parado, no mesmo ritmo (relatório de
+## 2026-12-09, F10; o soldado do Elden Ring tem vários golpes e circula).
 const HEAVY_CHANCE: float = 0.35
 const HEAVY_WINDUP: float = 0.8
-const HEAVY_ENERGY_SHARE: float = 1.3
+const HEAVY_ENERGY_SHARE: float = 1.0
 const COOLDOWN_SPREAD: float = 0.3
 const STRAFE_SPEED_SHARE: float = 0.8
 ## Golpe do bicho: esfera deste raio à frente dele.
