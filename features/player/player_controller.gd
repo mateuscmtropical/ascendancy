@@ -116,7 +116,7 @@ func _ready() -> void:
 	_camera_yaw.ignore_body(get_rid())
 	_rider = MountRider.new(self, _model, _camera_yaw, _avoidance_obstacle)
 	add_child(_hands)
-	_hands.setup(_model, _fighter, _camera_yaw)
+	_hands.setup(_model, _fighter)
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)

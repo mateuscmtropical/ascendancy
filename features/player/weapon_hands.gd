@@ -73,13 +73,6 @@ const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
 const TRAIL_LEAD_SECONDS: float = 0.16
 const TRAIL_TAIL_SECONDS: float = 0.08
-## Corte que acerta: a parada começa um pouco depois do contato (o golpe chega, então o tempo para)
-## e é curta, de golpe leve; o tremor é pequeno (golpe comum: 2–3 camadas, ver skill game-feel).
-const HIT_STOP_SECONDS: float = 0.07
-const HIT_STOP_DELAY_SECONDS: float = 0.03
-const HIT_SHAKE: float = 0.22
-## O mergulho bate no chão com o peso do corpo: tremor de golpe pesado.
-const PLUNGE_SHAKE: float = 0.5
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -90,7 +83,6 @@ const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
 var _model: CharacterModel
 var _inventory: Inventory
 var _fighter: UnarmedFighter
-var _camera: PlayerCamera
 var _body: Node3D
 var _is_armed: bool = false
 ## Sacando ou guardando pela tecla: o estado que vem quando a mão chega no cabo, e quanto falta
@@ -110,19 +102,16 @@ func _init() -> void:
 	name = &"WeaponHands"
 
 
-## Liga as mãos ao corpo, ao lutador e à câmera. Ligar antes de quem quebra o cenário no acerto:
-## a conferência do acerto vê as peças antes de elas caírem.
-func setup(model: CharacterModel, fighter: UnarmedFighter, camera: PlayerCamera) -> void:
+## Liga as mãos ao corpo e ao lutador.
+func setup(model: CharacterModel, fighter: UnarmedFighter) -> void:
 	_model = model
 	_fighter = fighter
-	_camera = camera
 	_body = get_parent() as Node3D
 	_inventory = _body.get_node_or_null("Inventory") as Inventory
 
 	if _inventory != null:
 		_inventory.equipment_changed.connect(_on_equipment_changed)
 
-	_fighter.strike_reached.connect(_on_strike_reached)
 	add_child(_trail)
 
 
@@ -469,31 +458,3 @@ func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vec
 	_held.append(attachment)
 
 	return weapon
-
-
-## Só o corte que encontra alguma coisa para o mundo e treme a câmera: golpe no ar não.
-func _on_strike_reached(move: UnarmedFighter.Move) -> void:
-	var impact: Impact
-	var is_slash: bool = _fighter.current_attack() == UnarmedFighter.Attack.SLASH
-
-	if not _is_armed or not is_slash:
-		return
-
-	impact = _fighter.impact_of(move, _body.global_position, _model.global_basis.z)
-
-	if move == UnarmedFighter.Move.SLASH_PLUNGE:
-		_shake_on_hit(PLUNGE_SHAKE)
-
-		return
-
-	if Destruction.find_pieces_in_reach(impact, _body.get_world_3d()).is_empty():
-		return
-
-	_shake_on_hit(HIT_SHAKE)
-
-
-func _shake_on_hit(shake: float) -> void:
-	HitStop.stop(get_tree(), HIT_STOP_SECONDS, HIT_STOP_DELAY_SECONDS)
-
-	if _camera != null:
-		_camera.shake(shake)

@@ -27,6 +27,7 @@
 [ext_resource type="Script" path="res://features/ui/vitals_hud.gd" id="23_vitals_hud"]
 [ext_resource type="Script" path="res://features/player/player_dodge.gd" id="24_player_dodge"]
 [ext_resource type="Script" uid="uid://baakquhrfotuo" path="res://features/player/two_hand_grip.gd" id="45_two_hand_grip"]
+[ext_resource type="Script" path="res://features/player/blow_feel.gd" id="46_blow_feel"]
 [ext_resource type="Script" path="res://features/inventory/inventory.gd" id="40_inventory"]
 [ext_resource type="Script" path="res://features/inventory/inventory_screen.gd" id="41_inventory_screen"]
 [ext_resource type="Script" path="res://features/player/fall_rescue.gd" id="25_fall_rescue"]
@@ -190,6 +191,12 @@ dodge = NodePath("../PlayerDodge")
 script = ExtResource("23_vitals_hud")
 vitals = NodePath("../Vitals")
 combat = NodePath("../PlayerCombat")
+
+[node name="BlowFeel" type="Node" parent="." node_paths=PackedStringArray("fighter", "model", "camera")]
+script = ExtResource("46_blow_feel")
+fighter = NodePath("../UnarmedFighter")
+model = NodePath("../CharacterModel")
+camera = NodePath("../CameraYaw")
 
 [node name="TwoHandGrip" type="Node" parent="." node_paths=PackedStringArray("player", "model")]
 script = ExtResource("45_two_hand_grip")

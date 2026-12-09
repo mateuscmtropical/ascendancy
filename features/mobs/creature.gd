@@ -181,6 +181,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	_last_striker = author
+	BlowFeel.landed(context)
 	_was_burned = context is Fireball or context is ExplosionSpell
 	_body.show_hit(is_blocked)
 
