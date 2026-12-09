@@ -2,11 +2,14 @@ class_name QuickUseWheel
 extends CanvasLayer
 ## Acesso rápido aos consumíveis, sem abrir o inventário (E): segurar `quick_use` (R) abre uma
 ## roda (RadialDial, a mesma das magias) com a comida, o remédio e a poção que o jogador tem, até
-## MAX_SLICES, cada fatia com o símbolo, o nome e a contagem. O jogo não pausa nem desacelera: o
+## MAX_SLICES, cada fatia com o símbolo, o nome e a contagem. O jogo não pausa, mas corre a
+## OPEN_TIME_SCALE enquanto ela está aberta (no Zelda pausa; aqui o perigo continua, devagar): o
 ## mouse aponta uma fatia (a câmera fica parada) e soltar a tecla ou clicar come ou bebe o item
 ## aceso; soltar sem nada aceso, ou o botão direito, só fecha. Vale a pé, montado e voando, e
 ## dentro da vila. Não abre com a roda de magias aberta, carregando ou armada, e fecha se ela abrir.
-## Sem consumíveis a roda abre mesmo assim, com o aviso da loja no meio.
+## Sem consumíveis a roda abre mesmo assim, com o aviso da loja no meio. Usar é um gesto de
+## USE_SECONDS (comer ou beber) com a barra subindo nele e um brilho verde no boneco: no Elden Ring
+## beber o frasco é um gesto que se encaixa entre os golpes, não uma cura no ato.
 
 signal opened
 signal closed
@@ -17,6 +20,13 @@ const CHOOSE_ACTION: StringName = &"attack_punch"
 const CANCEL_ACTION: StringName = &"attack_kick"
 ## Um toque curto na tecla não abre nada.
 const OPEN_HOLD_SECONDS: float = 0.15
+const OPEN_TIME_SCALE: float = 0.2
+const USE_SECONDS: float = 0.7
+const USE_CLIP: StringName = &"ual2/Consume"
+const USE_BLEND_SECONDS: float = 0.12
+const USE_GLOW_COLOR: Color = Color(0.35, 1.0, 0.45)
+const USE_GLOW_ENERGY: float = 2.5
+const USE_GLOW_RANGE: float = 2.5
 const MAX_SLICES: int = 8
 ## A partir daqui as fatias ficam estreitas: símbolo e letra menores.
 const CROWDED_FROM: int = 6
@@ -75,6 +85,10 @@ func _ready() -> void:
 
 	if spell_wheel != null:
 		spell_wheel.opened.connect(close)
+
+
+func _exit_tree() -> void:
+	close()
 
 
 func _process(delta: float) -> void:
@@ -152,6 +166,7 @@ func open() -> void:
 	_dial.reset()
 	_dial.visible = true
 	_sounds.play(InventorySounds.Kind.OPEN)
+	HitStop.set_base_scale(OPEN_TIME_SCALE)
 	opened.emit()
 
 
@@ -162,6 +177,7 @@ func close() -> void:
 	is_open = false
 	_dial.visible = false
 	_empty.visible = false
+	HitStop.set_base_scale(1.0)
 	closed.emit()
 
 
@@ -179,9 +195,37 @@ func use_selected() -> void:
 
 	var item: StringName = items[index]
 
-	inventory.use_item(item)
+	inventory.use_item(item, USE_SECONDS)
 	_sounds.play(InventorySounds.Kind.EQUIP)
+	_show_use()
 	item_used.emit(item)
+
+
+## O gesto de comer ou beber só no tronco (as pernas seguem andando) e o brilho verde apagando.
+func _show_use() -> void:
+	var model: CharacterModel = player.get_node_or_null(^"CharacterModel") as CharacterModel
+	var glow: OmniLight3D = OmniLight3D.new()
+	var fade: Tween
+
+	glow.light_color = USE_GLOW_COLOR
+	glow.light_energy = USE_GLOW_ENERGY
+	glow.omni_range = USE_GLOW_RANGE
+	glow.position = Vector3.UP
+	player.add_child(glow)
+	fade = glow.create_tween()
+	fade.tween_property(glow, "light_energy", 0.0, USE_SECONDS).set_ease(Tween.EASE_IN)
+	fade.tween_callback(glow.queue_free)
+
+	if model == null:
+		return
+
+	model.play_upper_body(
+		USE_CLIP, model.animation_length(USE_CLIP) / USE_SECONDS, USE_BLEND_SECONDS
+	)
+	await get_tree().create_timer(USE_SECONDS).timeout
+
+	if is_instance_valid(model) and model.is_upper_body_playing(USE_CLIP):
+		model.stop_upper_body()
 
 
 func _can_open() -> bool:

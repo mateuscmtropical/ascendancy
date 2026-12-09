@@ -31,6 +31,8 @@ class Site:
 		spot = site_spot
 
 
+## Cada bicho nasce entre 70% e 130% do tamanho da espécie (pedido do dono: mais variedade).
+const SIZE_SPREAD: float = 0.3
 ## Faixa de distância da borda da vila, em metros.
 const RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BOAR: Vector2(15.0, 90.0),
@@ -304,6 +306,7 @@ func _spawn_one(site: Site, index: int, height: float) -> Creature:
 	)
 
 	creature.species = member_species
+	creature.size = randf_range(1.0 - SIZE_SPREAD, 1.0 + SIZE_SPREAD)
 	creature.is_archer = member_species == Creature.Species.GOBLIN and index < ARCHERS_PER_CAMP
 	creature.ground = ground
 	creature.is_water = is_water

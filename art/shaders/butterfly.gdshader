@@ -10,6 +10,9 @@ uniform vec3 edge_color : source_color = vec3(0.17, 0.12, 0.16);
 // Metros que ela passeia em volta do ponto de casa e batidas de asa por segundo.
 uniform float wander_radius = 2.2;
 uniform float flap_rate = 9.0;
+// Perto da câmera ela encolhe até sumir: rente à lente virava uma forma chata enorme cruzando a
+// tela (relatório de 2026-12-09, A10). Some por inteiro a camera_clearance metros.
+uniform float camera_clearance = 3.0;
 
 varying vec3 wing_color;
 varying float wing_pick;
@@ -39,7 +42,12 @@ void vertex() {
 	wing.xz = turn * wing.xz;
 	wing_color = INSTANCE_CUSTOM.rgb;
 	wing_pick = pick;
-	VERTEX = wing + here;
+	vec3 world_here = (MODEL_MATRIX * vec4(here, 1.0)).xyz;
+	float shrink = smoothstep(
+		camera_clearance, camera_clearance + 1.0, distance(world_here, CAMERA_POSITION_WORLD)
+	);
+
+	VERTEX = wing * shrink + here;
 }
 
 // Asa de cima comprida e pontuda para fora e para a frente, asa de baixo menor e redonda atrás

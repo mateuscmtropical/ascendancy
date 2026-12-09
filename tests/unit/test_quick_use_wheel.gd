@@ -85,6 +85,7 @@ func test_releasing_the_key_on_a_lit_slice_uses_that_item() -> void:
 	assert_false(_wheel.is_open)
 	assert_eq(_inventory.count_of(&"bread"), 2, "one bread eaten")
 	assert_signal_emitted_with_parameters(_wheel, "item_used", [&"bread"])
+	await wait_seconds(QuickUseWheel.USE_SECONDS + 0.1)
 	assert_gt(_vitals.value(Vitals.Pool.HEALTH), 40.0, "the bread healed")
 
 
@@ -98,16 +99,21 @@ func test_letting_go_with_nothing_lit_uses_nothing() -> void:
 
 
 func test_pointing_picks_the_slice_on_that_side() -> void:
+	var lit_item: StringName
+
 	_inventory.add_item(&"bread", 1)
 	_inventory.add_item(&"bandage", 1)
 	_open_wheel()
 	_wheel.point(SECOND_POINT)
+	# Usado o último, o item sai da roda: guardar qual era antes de soltar a tecla.
+	lit_item = _wheel.items[1]
 
 	assert_eq(_wheel.selected_index, 1, "down is the second of two")
 
 	_wheel.release_key()
 
-	assert_eq(_inventory.count_of(_wheel.items[1]), 0, "the lit item was the one used")
+	assert_eq(_inventory.count_of(lit_item), 0, "the lit item was the one used")
+	assert_eq(_wheel.items.size(), 1, "and it left the wheel")
 
 
 func test_the_last_item_leaves_the_wheel_when_eaten() -> void:
@@ -176,11 +182,52 @@ func test_no_input_no_wheel() -> void:
 	assert_false(_wheel.is_open)
 
 
-func test_the_game_keeps_running_and_time_is_not_slowed() -> void:
+func test_the_game_keeps_running_while_the_wheel_is_open() -> void:
 	_open_wheel()
 
 	assert_false(get_tree().paused)
-	assert_eq(Engine.time_scale, 1.0)
+
+
+## F16: o mundo desacelera com a roda aberta e volta ao fechar, mesmo no meio de uma parada.
+func test_the_world_slows_while_the_wheel_is_open() -> void:
+	_open_wheel()
+
+	assert_almost_eq(Engine.time_scale, QuickUseWheel.OPEN_TIME_SCALE, 0.001)
+
+	_wheel.release_key()
+
+	assert_almost_eq(Engine.time_scale, 1.0, 0.001)
+
+	_open_wheel()
+	HitStop.stop(get_tree(), 0.05)
+	_wheel.release_key()
+	await wait_seconds(0.15)
+
+	assert_almost_eq(Engine.time_scale, 1.0, 0.001, "the hit stop gives back 1, not the slow wheel")
+
+
+## F16: comer é um gesto: a vida sobe durante ele, não no ato.
+func test_eating_from_the_wheel_heals_over_the_gesture() -> void:
+	var before: float
+
+	_inventory.add_item(&"bread", 1)
+	_vitals.spend(Vitals.Pool.HEALTH, 60.0)
+	before = _vitals.value(Vitals.Pool.HEALTH)
+	_open_wheel()
+	_wheel.point(FIRST_POINT)
+	_wheel.release_key()
+
+	assert_almost_eq(_vitals.value(Vitals.Pool.HEALTH), before, 0.01, "nothing yet")
+	assert_true(_player.get_node("CharacterModel").is_upper_body_playing(QuickUseWheel.USE_CLIP))
+
+	await wait_seconds(QuickUseWheel.USE_SECONDS * 0.5)
+	var halfway: float = _vitals.value(Vitals.Pool.HEALTH)
+
+	assert_between(halfway, before + 1.0, before + 39.0, "rising during the gesture")
+
+	await wait_seconds(QuickUseWheel.USE_SECONDS * 0.6)
+
+	assert_almost_eq(_vitals.value(Vitals.Pool.HEALTH), before + 40.0, 0.5, "the whole bread")
 
 
 func _open_wheel() -> void:

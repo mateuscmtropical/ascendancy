@@ -191,6 +191,13 @@ func play_upper_body(
 	_keep_layers_in_order()
 
 
+## O tronco toca este clipe agora, por cima do corpo.
+func is_upper_body_playing(animation_name: StringName) -> bool:
+	var clip: Animation = _animation_player.get_animation(animation_name)
+
+	return _upper_body != null and _upper_body.clip() == clip
+
+
 func stop_upper_body() -> void:
 	if _upper_body != null:
 		_upper_body.stop(UPPER_BODY_RELEASE_SECONDS)

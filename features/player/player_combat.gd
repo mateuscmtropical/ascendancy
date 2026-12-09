@@ -14,9 +14,10 @@ const CHEST_HEIGHT: float = 1.0
 const BODY_RADIUS: float = 0.4
 ## O cristal do carma (KarmaCrystal) flutua acima da cabeça.
 const CRYSTAL_HEIGHT: float = 2.25
-## Escudo de frente: cone de 120° (cosseno de 60°), corta esta parte do dano e cobra em estamina
-## esta parte do que segurou.
-const SHIELD_COSINE: float = 0.5
+## Escudo de frente: arco de 160° (cosseno de 80°; em Elden Ring o escudo erguido segura o que vem
+## da frente num arco largo, e com 120° o lobo e o bandido, que batem de lado, passavam todos),
+## corta esta parte do dano e cobra em estamina esta parte do que segurou.
+const SHIELD_COSINE: float = 0.174
 const SHIELD_CUT: float = 0.8
 const SHIELD_STAMINA_SHARE: float = 0.5
 ## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
@@ -27,7 +28,8 @@ const SPRINT_STAMINA_PER_SECOND: float = 12.0
 const FIGHT_HOLD_SECONDS: float = 3.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
-## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
+## Clipes do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco, e a queda. O
+## golpe que passa inteiro é do PlayerStagger (corpo todo, recuo e trava).
 const HIT_ANIMATION: StringName = &"melee/Hit"
 const DEATH_ANIMATION: StringName = &"melee/Death"
 const HIT_FLINCH_DAMAGE: float = 8.0
@@ -63,6 +65,8 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var model: CharacterModel
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
+@export var stagger: PlayerStagger
+@export var camera: PlayerCamera
 
 ## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
 ## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
@@ -76,7 +80,9 @@ var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
 ## Quem caça o jogador agora e quanto tempo ainda conta (FIGHT_HOLD_SECONDS desde a última vez).
-var _hunters: Dictionary[Node, float] = {}
+## Por identificador do nó (get_instance_id), não pelo nó: um caçador já solto da memória não
+## serve de chave nem para ser apagado de um dicionário tipado (erro de script).
+var _hunters: Dictionary[int, float] = {}
 
 
 func _ready() -> void:
@@ -100,6 +106,10 @@ func _physics_process(delta: float) -> void:
 
 	_count_down_hunters(delta)
 	vitals.stamina_is_free = not is_fighting()
+
+	if camera != null:
+		camera.is_fighting = is_fighting()
+
 	_keep_in_world()
 	is_in_town = TownZone.is_in_safe_town(
 		towns, Vector2(player.global_position.x, player.global_position.z)
@@ -125,7 +135,7 @@ static func feel_hunted(prey: Node, hunter: Node) -> void:
 
 
 func feel_fight(hunter: Node) -> void:
-	_hunters[hunter] = FIGHT_HOLD_SECONDS
+	_hunters[hunter.get_instance_id()] = FIGHT_HOLD_SECONDS
 	vitals.stamina_is_free = false
 
 
@@ -144,11 +154,13 @@ func _keep_in_world() -> void:
 
 ## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.
 func _count_down_hunters(delta: float) -> void:
-	for hunter: Node in _hunters.keys():
-		_hunters[hunter] -= delta
+	for hunter_id: int in _hunters.keys():
+		var hunter: Node = instance_from_id(hunter_id) as Node
 
-		if _hunters[hunter] <= 0.0 or not _is_alive(hunter):
-			_hunters.erase(hunter)
+		_hunters[hunter_id] -= delta
+
+		if _hunters[hunter_id] <= 0.0 or hunter == null or not _is_alive(hunter):
+			_hunters.erase(hunter_id)
 
 
 static func _is_alive(hunter: Node) -> bool:
@@ -203,14 +215,22 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_in_town:
 		return
 
-	damage = vitals.after_defense(_through_shield(damage, -impact.direction))
+	var through_shield: float = _through_shield(damage, -impact.direction)
+	var is_held: bool = through_shield < damage
+
+	damage = vitals.after_defense(through_shield)
 	_last_striker = BlowAuthor.of(context)
 	feel_fight(_last_striker if _last_striker != null else self)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
-	if damage >= HIT_FLINCH_DAMAGE and not vitals.is_dead():
+	if damage < HIT_FLINCH_DAMAGE or vitals.is_dead():
+		return
+
+	if is_held:
 		_flinch()
+	else:
+		stagger.start(damage, impact.direction)
 
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
@@ -260,9 +280,12 @@ func _fall() -> void:
 
 ## O tronco leva o tranco e volta sozinho no fim do clipe.
 func _flinch() -> void:
-	var length: float = model.get_node("AnimationPlayer").get_animation(HIT_ANIMATION).length
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	var is_armed: bool = hands != null and hands.is_armed()
+	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
+	var length: float = model.animation_length(clip)
 
-	model.play_upper_body(HIT_ANIMATION, 1.0, HIT_BLEND_SECONDS)
+	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS)
 	await get_tree().create_timer(length).timeout
 
 	if not fighter.is_attacking():
