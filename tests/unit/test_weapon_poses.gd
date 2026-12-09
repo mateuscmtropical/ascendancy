@@ -263,9 +263,16 @@ func test_drawing_without_a_shield_plays_the_free_hand_draw() -> void:
 	assert_not_null(overlay)
 
 
+## Com chão: sem ele o corpo cai e, passada a folga (PlayerController.OFF_FLOOR_GRACE_SECONDS),
+## mostra o clipe do ar no lugar da postura. Numa suíte longa a folga estoura antes das medidas.
 func _armed_player(has_shield: bool) -> PlayerController:
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
 	var player: PlayerController = PLAYER_SCENE.instantiate()
 
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
 	add_child_autofree(player)
 	await wait_physics_frames(2)
 
