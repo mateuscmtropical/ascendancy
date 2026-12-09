@@ -14,9 +14,10 @@ const CHEST_HEIGHT: float = 1.0
 const BODY_RADIUS: float = 0.4
 ## O cristal do carma (KarmaCrystal) flutua acima da cabeça.
 const CRYSTAL_HEIGHT: float = 2.25
-## Escudo de frente: cone de 120° (cosseno de 60°), corta esta parte do dano e cobra em estamina
-## esta parte do que segurou.
-const SHIELD_COSINE: float = 0.5
+## Escudo de frente: arco de 160° (cosseno de 80°; em Elden Ring o escudo erguido segura o que vem
+## da frente num arco largo, e com 120° o lobo e o bandido, que batem de lado, passavam todos),
+## corta esta parte do dano e cobra em estamina esta parte do que segurou.
+const SHIELD_COSINE: float = 0.174
 const SHIELD_CUT: float = 0.8
 const SHIELD_STAMINA_SHARE: float = 0.5
 ## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
