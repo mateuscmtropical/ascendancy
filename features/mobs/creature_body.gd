@@ -110,6 +110,9 @@ var _species: Creature.Species
 ## O modelo em pé, como foi posto: o tranco (CreatureFlinch) entorta a partir daqui.
 var _model_rest: Transform3D
 var _flinch_tween: Tween
+## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
+var _lift: Node3D = Node3D.new()
+var _leap_tween: Tween
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -190,6 +193,7 @@ func show_hit(is_blocked: bool = false) -> void:
 ## Atordoado: o aviso para (a cápsula sossega) e o corpo toca o tranco do golpe.
 func stagger() -> void:
 	_windup_seconds = 0.0
+	_leap_tween = CreatureLeap.drop(_lift, _leap_tween)
 	_play_once(HIT_CLIP)
 
 
@@ -197,6 +201,7 @@ func stagger() -> void:
 ## speed < 1 estica o clipe para o aviso longo do golpe pesado.
 func wind_up(seconds: float, speed: float = 1.0) -> void:
 	_windup_seconds = seconds
+	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
 	_play_once(ATTACK_CLIP, speed)
 
 
@@ -394,7 +399,8 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	var top: float = 0.0
 
 	_model = scene.instantiate()
-	add_child(_model)
+	add_child(_lift)
+	_lift.add_child(_model)
 	_animation_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 	if _animation_player != null:
