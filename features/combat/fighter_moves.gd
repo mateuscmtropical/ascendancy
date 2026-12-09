@@ -33,6 +33,9 @@ enum Move {
 	GREAT_THRUST_LONG,
 	SLASH_RUNNING,
 	GREAT_RUNNING,
+	BASH_1,
+	BASH_2,
+	BASH_HEAVY,
 }
 ## What the weapon does with the cut button (ItemCatalog "moveset"): a sword cuts, a spear and a
 ## dagger thrust twice and close with a sweep, a mace and an axe come down from overhead.
@@ -84,8 +87,11 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 ## strike and stops there.
 const RUNNING_MOVES: Dictionary[Move, bool] = {Move.SLASH_RUNNING: true, Move.GREAT_RUNNING: true}
 ## The heavy cut of holding the button (UnarmedFighter.is_slash_held): a long wind-up, then
-## HEAVY_POWER times the damage of a light cut. One per grip.
-const HEAVY_MOVES: Dictionary[Move, bool] = {Move.SLASH_HEAVY: true, Move.GREAT_HEAVY: true}
+## HEAVY_POWER times the damage of a light cut. One per grip, and one for the shield held in two
+## hands (the bash).
+const HEAVY_MOVES: Dictionary[Move, bool] = {
+	Move.SLASH_HEAVY: true, Move.GREAT_HEAVY: true, Move.BASH_HEAVY: true
+}
 const HEAVY_POWER: float = 1.8
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
 	Move.FRONT_KICK: Move.FLYING_FRONT_KICK,
@@ -120,11 +126,20 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.GREAT_THRUST_LONG: &"melee/Great_Thrust_Long",
 	Move.SLASH_RUNNING: &"melee/Run_Slash",
 	Move.GREAT_RUNNING: &"melee/Great_Run_Slash",
+	# The shield held in two hands shoves (UnarmedFighter.Attack.BASH). Every number of the two
+	# light bashes is the jab's and the cross's; the heavy one has the timing of the heavy cut
+	# and the jab's energy times HEAVY_POWER. ponytail: the punch and heavy cut clips stand in
+	# until the Bash_Shield_* clips are baked.
+	Move.BASH_1: &"ual1/Punch_Jab",
+	Move.BASH_2: &"ual1/Punch_Cross",
+	Move.BASH_HEAVY: &"melee/Heavy_Slash",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 1.3,
 	Move.CROSS: 1.3,
+	Move.BASH_1: 1.3,
+	Move.BASH_2: 1.3,
 }
 ## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
 ## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
@@ -162,6 +177,9 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_LONG: 12.0 / 30.0,
 	Move.SLASH_RUNNING: 12.0 / 30.0,
 	Move.GREAT_RUNNING: 12.0 / 30.0,
+	Move.BASH_1: 0.21,
+	Move.BASH_2: 0.29,
+	Move.BASH_HEAVY: 30.0 / 30.0,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -195,6 +213,9 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_LONG: 24.0 / 30.0,
 	Move.SLASH_RUNNING: 27.0 / 30.0,
 	Move.GREAT_RUNNING: 26.0 / 30.0,
+	Move.BASH_1: 0.36,
+	Move.BASH_2: 0.46,
+	Move.BASH_HEAVY: 46.0 / 30.0,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -224,6 +245,9 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_LONG: 38.0 / 30.0,
 	Move.SLASH_RUNNING: 38.0 / 30.0,
 	Move.GREAT_RUNNING: 38.0 / 30.0,
+	Move.BASH_1: 0.87,
+	Move.BASH_2: 1.0,
+	Move.BASH_HEAVY: 60.0 / 30.0,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -259,6 +283,9 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_LONG: 68.0,
 	Move.SLASH_RUNNING: 70.0,
 	Move.GREAT_RUNNING: 82.0,
+	Move.BASH_1: 30.0,
+	Move.BASH_2: 36.0,
+	Move.BASH_HEAVY: 30.0 * HEAVY_POWER,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {
@@ -289,4 +316,7 @@ const STAMINA_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_LONG: 12.0,
 	Move.SLASH_RUNNING: 12.0,
 	Move.GREAT_RUNNING: 15.0,
+	Move.BASH_1: 6.0,
+	Move.BASH_2: 6.0,
+	Move.BASH_HEAVY: 18.0,
 }

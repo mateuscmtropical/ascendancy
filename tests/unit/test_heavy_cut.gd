@@ -89,3 +89,29 @@ func _press(seconds: float) -> void:
 func _advance(seconds: float) -> void:
 	for _step: int in roundi(seconds / STEP):
 		_fighter.advance(STEP)
+
+
+func test_a_held_bash_turns_into_the_heavy_bash_with_the_jab_times_the_heavy_power() -> void:
+	_fighter.request_attack(UnarmedFighter.Attack.BASH)
+	_fighter.is_slash_held = true
+	_fighter.advance(UnarmedFighter.HEAVY_HOLD_SECONDS)
+
+	assert_eq(_fighter.current_move(), Move.BASH_HEAVY)
+	assert_true(_fighter.is_committed(), "the heavy bash owns the whole body")
+	assert_almost_eq(
+		_fighter.energy_of(Move.BASH_HEAVY),
+		_fighter.energy_of(Move.JAB) * FighterMoves.HEAVY_POWER,
+		0.001
+	)
+
+
+func test_tapped_bashes_chain_two_shoves_that_land_where_a_punch_lands() -> void:
+	_fighter.request_attack(UnarmedFighter.Attack.BASH)
+	var bash: Impact = _fighter.impact_of(Move.BASH_1, Vector3.ZERO, Vector3.FORWARD)
+
+	_fighter.request_attack(UnarmedFighter.Attack.BASH)
+	_fighter.advance(UnarmedFighter.CHAIN_SECONDS_BY_MOVE[Move.BASH_1] / 1.3 + 0.01)
+
+	assert_eq(_fighter.current_move(), Move.BASH_2)
+	assert_eq(bash.origin.z, -UnarmedFighter.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.PUNCH])
+	assert_eq(bash.energy, UnarmedFighter.ENERGY_BY_MOVE[Move.JAB])

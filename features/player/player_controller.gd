@@ -45,8 +45,7 @@ const SWING_KICK_SOUND: AudioStream = preload("res://art/audio/swing_kick.tres")
 const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
 	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
 	UnarmedFighter.Attack.KICK: SWING_KICK_SOUND,
-	# ponytail: corte usa o assobio do chute até a espada ganhar som próprio.
-	UnarmedFighter.Attack.SLASH: SWING_KICK_SOUND,
+	# ponytail: corte e escudo usam o assobio do chute (o .get) até ganharem som próprio.
 }
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
@@ -380,7 +379,7 @@ func _on_move_started(move: UnarmedFighter.Move) -> void:
 
 
 func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = SWING_SOUND_BY_ATTACK[attack]
+	var sound: AudioStream = SWING_SOUND_BY_ATTACK.get(attack, SWING_KICK_SOUND)
 
 	# Trocar o stream corta o som que está tocando: só troca quando muda.
 	if _swings.stream != sound:

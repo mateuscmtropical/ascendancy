@@ -15,7 +15,8 @@ signal strike_reached(move: Move)
 signal swing_started(attack: Attack)
 signal move_finished
 
-enum Attack { PUNCH, KICK, SLASH }
+## BASH: the shove of the shield held in two hands. Where it lands is where a punch lands.
+enum Attack { PUNCH, KICK, SLASH, BASH }
 
 ## O enum dos golpes mora em FighterMoves; aqui segue com o nome de sempre (UnarmedFighter.Move).
 # gdlint: disable=constant-name
@@ -26,6 +27,7 @@ const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.PUNCH: [Move.JAB, Move.CROSS, Move.HOOK, Move.UPPERCUT],
 	Attack.KICK: [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK],
 	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
+	Attack.BASH: [Move.BASH_1, Move.BASH_2],
 }
 ## Com as duas mãos no cabo (is_two_handed) o corte é outro combo: três golpes mais pesados e
 ## mais lentos, as duas mãos no cabo do começo ao fim (clipes melee/Great_*).
@@ -54,12 +56,14 @@ const STRIKE_HEIGHT_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.KICK: 0.95,
 	# Baixo o bastante para o arco da lâmina pegar um javali no chão (a 1,2 m passava por cima).
 	Attack.SLASH: 1.0,
+	Attack.BASH: 1.35,
 }
 const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.45,
 	Attack.KICK: 0.55,
 	# A lâmina alcança mais que o punho: o raio cobre o arco do corte, quase do chão à cabeça.
 	Attack.SLASH: 0.85,
+	Attack.BASH: 0.45,
 }
 ## Até onde o centro do golpe vai à frente: sempre mais que o raio, para nada atrás do corpo
 ## (nem do lado das costas) ser atingido.
@@ -67,6 +71,7 @@ const STRIKE_REACH_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.75,
 	Attack.KICK: 0.75,
 	Attack.SLASH: 1.0,
+	Attack.BASH: 0.75,
 }
 ## Com a mira travada (aim_point) o golpe vai na direção do alvo, para baixo ou para cima, e o
 ## centro dele avança até este tanto a mais (o corpo se estica no corte), se o alvo estiver à
@@ -104,7 +109,8 @@ var weapon_weight: float = 3.0
 var grip_power: float = 1.0
 ## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
 var is_two_handed: bool = false
-## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy.
+## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy. The
+## same goes for the bash of a shield held in two hands.
 var is_slash_held: bool = false
 ## What the weapon in the hand does with the cut button (PlayerOutfit, from ItemCatalog).
 var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
@@ -164,8 +170,9 @@ func set_blocking(should_block: bool) -> void:
 func is_committed() -> bool:
 	var is_leg_back: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
 	var is_slash: bool = _attack == Attack.SLASH and _is_whole_body
+	var is_heavy: bool = FighterMoves.HEAVY_MOVES.has(_move)
 
-	return _is_attacking and (is_slash or (_attack == Attack.KICK and not is_leg_back))
+	return _is_attacking and (is_slash or is_heavy or (_attack == Attack.KICK and not is_leg_back))
 
 
 ## Chute dado parado ou corte de espada no chão: andar agora arrastaria o pé de apoio.
@@ -320,7 +327,7 @@ func advance(delta: float) -> void:
 	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
 
 	if _held_seconds >= HEAVY_HOLD_SECONDS and _is_light_cut_on_its_way():
-		_start_move(Attack.SLASH, Move.GREAT_HEAVY if is_two_handed else Move.SLASH_HEAVY)
+		_start_move(_attack, _heavy_move())
 
 	if not _is_attacking:
 		_guard_seconds_left = maxf(_guard_seconds_left - delta, 0.0)
@@ -378,8 +385,18 @@ func _start_move(attack: Attack, move: Move) -> bool:
 
 
 ## A light cut of the combo, on the ground, that has not reached its strike.
+## A light cut or a light bash that has not landed yet: holding the button turns it heavy.
 func _is_light_cut_on_its_way() -> bool:
-	return _is_attacking and _slash_chain().has(_move) and not _has_struck
+	var chain: Array = CHAIN_BY_ATTACK[Attack.BASH] if _attack == Attack.BASH else _slash_chain()
+
+	return _is_attacking and chain.has(_move) and not _has_struck
+
+
+func _heavy_move() -> Move:
+	if _attack == Attack.BASH:
+		return Move.BASH_HEAVY
+
+	return Move.GREAT_HEAVY if is_two_handed else Move.SLASH_HEAVY
 
 
 func _is_running() -> bool:
