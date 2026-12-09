@@ -49,8 +49,9 @@ def add_cameras() -> dict:
     return cameras
 
 
-def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = ()) -> None:
-    """clip_frames: {action name: [frames]}; the clips named in without_buckler are drawn with the sword alone."""
+def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = (), without_sword: tuple = ()) -> None:
+    """clip_frames: {action name: [frames]}; the clips named in without_buckler are drawn with the sword alone and
+    those in without_sword with the buckler alone."""
     scene = bpy.context.scene
     cameras = add_cameras()
 
@@ -75,7 +76,7 @@ def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = ()
         armature.animation_data.action_slot = action.slots[0]
 
         for mesh, _, _ in held:
-            mesh.hide_render = mesh.name == OFF_WEAPON and name in without_buckler
+            mesh.hide_render = name in (without_buckler if mesh.name == OFF_WEAPON else without_sword)
 
         for index, frame in enumerate(frames):
             scene.frame_set(int(frame), subframe=frame - int(frame))

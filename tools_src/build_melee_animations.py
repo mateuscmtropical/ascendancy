@@ -369,7 +369,10 @@ if __name__ == "__main__":
 
     if "--review" in arguments:
         folder = arguments[arguments.index("--review") + 1]
-        sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, tuple(sword_holds.HOLDS))
+        sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
+        bare = tuple(name for name, hold in sword_holds.HOLDS.items() if hold in sworded)
+        shield_alone = tuple(name for name, hold in sword_holds.HOLDS.items() if hold not in sworded)
+        sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, bare, shield_alone)
         sys.exit(0)
 
     for action in list(bpy.data.actions):

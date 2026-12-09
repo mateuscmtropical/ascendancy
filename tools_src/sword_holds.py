@@ -22,6 +22,7 @@ from sword_moves import (
     STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
     THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, pose,
 )
+import shield_holds
 from sword_rig import FREE, P, T, TWO_HANDS
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -246,10 +247,14 @@ TWO_HAND_CARRIED = {
 }
 
 # what build_melee_animations.py bakes on top of the sword-and-buckler set
-CLIPS = {**FREE_CLIPS, **TWO_HAND_CLIPS}
-CARRIED_CLIPS = {**FREE_CARRIED, **TWO_HAND_CARRIED}
+CLIPS = {**FREE_CLIPS, **TWO_HAND_CLIPS, **shield_holds.CLIPS}
+CARRIED_CLIPS = {**FREE_CARRIED, **TWO_HAND_CARRIED, **shield_holds.CARRIED_CLIPS}
 SWINGING_ARMS = FREE_SWINGING
-HOLDS = {**{name: FREE for name in (*FREE_CLIPS, *FREE_CARRIED)}, **{name: TWO_HANDS for name in (*TWO_HAND_CLIPS, *TWO_HAND_CARRIED)}}
+HOLDS = {
+    **{name: FREE for name in (*FREE_CLIPS, *FREE_CARRIED)},
+    **{name: TWO_HANDS for name in (*TWO_HAND_CLIPS, *TWO_HAND_CARRIED)},
+    **shield_holds.HOLDS,
+}
 # frame the blade crosses the target and frame the next cut may start (UnarmedFighter's times, at 30 a second)
 STRIKE_FRAMES = {
     "Great_Diagonal": 12, "Great_Horizontal": 10, "Great_Chop": 16, "Great_Heavy": 31, "Great_Smash": 17, "Great_Run_Slash": 12,
@@ -259,5 +264,8 @@ GREAT_CHAIN_FRAMES = {
     "Great_Diagonal": 23, "Great_Horizontal": 21, "Great_Chop": 31, "Great_Heavy": 48, "Great_Smash": 32, "Great_Run_Slash": 26,
     "Great_Thrust": 20, "Great_Thrust_Long": 24,
 }
-CHAIN_FRAMES = {**{named(clip, "Free"): frame for clip, frame in SHIELD_CHAIN_FRAMES.items()}, **GREAT_CHAIN_FRAMES}
+CHAIN_FRAMES = {
+    **{named(clip, "Free"): frame for clip, frame in SHIELD_CHAIN_FRAMES.items()}, **GREAT_CHAIN_FRAMES,
+    **shield_holds.CHAIN_FRAMES,
+}
 CUTS = {*(named(clip, "Free") for clip in SHIELD_CUTS if clip in FREE_AUTHORED), *STRIKE_FRAMES, "Jump_Chop_2H"}
