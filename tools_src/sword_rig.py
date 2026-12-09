@@ -16,6 +16,12 @@ further than WRIST_BEND_DEGREES. Channels are interpolated with a cubic that nev
 stays held). A clip may take the trunk and the legs from the frames of a library clip (`core`) and solve only
 the arms on top: the armed walk and run.
 
+A clip is baked in one of three holds (`hold` of bake): SHIELD as above; FREE, sword alone, where the left hand is
+empty (relaxed fingers; its arm comes from the keys of sword_moves.freed or from the library clip); TWO_HANDS,
+where the `shield` and `face` channels are not used: the left hand takes the hilt HILT_SPACING below the sword
+hand, wherever the solved sword hand put it, so both hands stay on the hilt through a whole swing (the bake prints
+how far the left hand was left from the hilt, `GRIP`).
+
 On top of the keys, the authored clips follow the animation principles (docs/review/disney_referencias.md), and
 every key still lands on its frame (the strike, the chain frame, the guard at the end):
   overlap       the hips and the chest start a move a little before the arm (LEAD_FRAMES) and the head trails it,
@@ -81,7 +87,18 @@ KNEE_FOLLOWS_SOLE = 0.6
 KNEE_OUT = 0.2
 # a foot lifted more than this is in the air: its toes follow it instead of lying flat
 TOE_LIFT = 0.04
-ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+# Where the hilt sits in each hand, in the hand bone's frame (WeaponHands.MAIN_GRIP_OFFSET / OFF_GRIP_OFFSET), and
+# how far down the hilt from the sword hand the other hand holds it (the grip_off marker of the swords: 0.085 and
+# 0.09 m; WeaponHands.TWO_HAND_SPACING).
+MAIN_GRIP = Vector((-0.02, 0.08, 0.0))
+OFF_GRIP = Vector((0.02, 0.08, 0.0))
+HILT_SPACING = 0.0875
+# a two-handed clip whose left hand is left further than this from the hilt is a failed bake
+MAX_OFF_GAP = 0.02
+# How a clip holds the weapons: sword and buckler; sword alone, the left arm free; both hands on the hilt.
+SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
+FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
+ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", *FINGER_WORDS)
 # the bones of an arm that swings as in the library clip, only its fingers closed on the grip
 SWINGING_ARM = {side: (f"clavicle_{side}", f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}") for side in ("l", "r")}
 
@@ -271,10 +288,15 @@ HAND_TURN = {"r": sword_hand, "l": shield_hand}
 class SwordRig(Rig):
     """The character in its rest pose with a closed grip, solved from the channels above."""
 
-    def __init__(self, armature, finger_grip: dict) -> None:
+    def __init__(self, armature, finger_grip: dict, relaxed_fingers: dict | None = None) -> None:
         super().__init__(armature)
         shoulders = [self.joint[f"upperarm_{side}"] for side in SIDES]
         self.grip = {name: quaternion.to_matrix().to_4x4() for name, quaternion in finger_grip.items()}
+        # the fingers of the empty left hand (FREE)
+        self.relaxed = {name: quaternion.to_matrix().to_4x4() for name, quaternion in (relaxed_fingers or {}).items()}
+        self.hold = SHIELD
+        # how far the left hand was left from the hilt at worst, in the clip being baked (TWO_HANDS)
+        self.off_gap = 0.0
         self.chest_point = self.guard["spine_03"].inverted() @ ((shoulders[0] + shoulders[1]) / 2.0)
         self.heel = {side: self.joint[f"foot_{side}"] - self.joint[f"ball_{side}"] for side in SIDES}
         # how far the worst leg target was out of reach, per clip being baked
@@ -296,7 +318,7 @@ class SwordRig(Rig):
             if name in world:
                 continue
 
-            world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.grip.get(name, Matrix.Identity(4))
+            world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
             if name.startswith("upperarm"):
                 self.solve_arm(name[-1], pose, world, chest)
@@ -304,7 +326,43 @@ class SwordRig(Rig):
             if name.startswith("thigh"):
                 self.solve_leg(name[-1], pose, world)
 
+        if self.hold == TWO_HANDS:
+            self.solve_off_hand(pose, world, chest)
+
         return world
+
+    def fingers_of(self, name: str) -> Matrix:
+        grip = self.relaxed if self.hold == FREE and name.endswith("_l") else self.grip
+
+        return grip.get(name, Matrix.Identity(4))
+
+    def solve_off_hand(self, pose: dict, world: dict, chest: Matrix) -> None:
+        """The left arm of TWO_HANDS, after the sword arm: its palm on the hilt HILT_SPACING below the sword hand,
+        the hand turned as the sword hand is (thumb toward the blade, the forearm square to it as far as it can)."""
+        upper, lower, hand = LIMBS["hand_l"]
+        blade = world["hand_r"].to_3x3().col[2].normalized()
+        hilt = world["hand_r"] @ MAIN_GRIP - blade * HILT_SPACING
+        shoulder = world[upper].translation.copy()
+        pole = chest.to_3x3() @ pose["elbow_l"]
+        forearm = (hilt - shoulder).normalized()
+
+        # the wrist sits off the hilt by the palm, and the palm turns with the forearm: a few rounds settle both
+        for _ in range(6):
+            hand_turn = sword_hand(blade, forearm)
+            target = hilt - hand_turn @ OFF_GRIP
+            elbow, wrist = bend_point(shoulder, target, *self.lengths["hand_l"], pole)
+            forearm = (wrist - elbow).normalized()
+
+        hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
+        self.off_gap = max(self.off_gap, (wrist + hand_turn @ OFF_GRIP - hilt).length)
+        world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
+        world[lower] = placed(elbow, frame_from(hinge, forearm))
+        world[hand] = placed(wrist, hand_turn)
+
+        # the fingers were carried by the hand of the first pass
+        for name in self.bones:
+            if name.endswith("_l") and any(word in name.lower() for word in FINGER_WORDS):
+                world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
     def core_from(self, core: dict, swinging: tuple = ()) -> dict:
         """Trunk and legs of a library frame, and the arms of the `swinging` sides; the rest is left to solve."""
@@ -422,7 +480,7 @@ def authored_at(channel: str, keys: list, frame: float, last: float, stops_found
     return value + follow_through(stops_found, at, SETTLE_SHARE.get(channel, 0.0))
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = ()) -> None:
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
     and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
     blade through the front (over_the_front). An authored clip (no core_frames) is keyed SUBSTEPS times a frame
@@ -433,6 +491,8 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     action.use_fake_user = True
     rig.armature.animation_data.action = action
     rig.overreach = 0.0
+    rig.off_gap = 0.0
+    rig.hold = hold
     rig.wrist_log = []
     rig.fold_degrees = CUT_FOLD_DEGREES if cut else WRIST_BEND_DEGREES
     rig.swing = None
@@ -448,6 +508,9 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     rig.armature.animation_data.action = None
     print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
     print_wrist(name, rig.wrist_log)
+
+    if hold == TWO_HANDS:
+        print(f"GRIP {name}: left hand off the hilt by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
 
 
 def print_wrist(name: str, log: list) -> None:

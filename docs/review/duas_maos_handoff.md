@@ -48,7 +48,7 @@ o maior giro da mão entre duas amostras):
    clipes carregados: basta `SWINGING_ARMS` com "l" e os dedos da biblioteca em vez do punho).
 3. Transições suaves (Draw/Sheathe com ease, variantes de mão livre, 1H<->2H).
 4. Conjunto de duas mãos (pulso esquerdo derivado da mão direita pelo cabo; combo de 3 golpes).
-5. CLAUDE.md, limpeza, STATUS: DONE, PR rascunho (ainda não aberto).
+5. CLAUDE.md, limpeza, STATUS: DONE. PR rascunho já aberto: #178 (não abrir outro).
 
 ## Problemas em aberto
 
