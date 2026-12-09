@@ -48,6 +48,15 @@ func test_the_fall_keeps_the_body_when_the_blow_under_way_is_cut() -> void:
 	)
 
 
+func test_the_shield_raised_at_death_is_down_after_it() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+
+	fighter.set_blocking(true)
+	_vitals.take_damage(9999.0)
+
+	assert_false(fighter.is_blocking(), "its release would come with the input off")
+
+
 func test_nothing_else_plays_on_a_held_body() -> void:
 	_kill()
 	_model.play_animation(&"ual1/Idle")

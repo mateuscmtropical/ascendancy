@@ -305,13 +305,17 @@ func _fall() -> void:
 	_is_out = false
 
 
-## The dead hold nothing: the blow, the spell wheel and the spell being charged, the mount and the
-## target lock (it would keep turning the body and the camera to the creature) all go.
+## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
+## while the input is off and is missed; only the sheathing of a safe town lowered the shield), the
+## spell wheel and the spell being charged, the mount and the target lock (it would keep turning
+## the body and the camera to the creature) all go.
 func _let_go_of_the_fight() -> void:
 	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
 	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
 
 	fighter.cancel()
+	fighter.set_blocking(false)
+	fighter.is_slash_held = false
 	model.stop_upper_body()
 	player.dismount()
 
