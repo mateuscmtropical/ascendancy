@@ -69,7 +69,7 @@ func is_invulnerable() -> bool:
 func start(direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 
-	if is_rolling() or flat.is_zero_approx():
+	if is_rolling() or flat.is_zero_approx() or fighter.is_staggered:
 		return
 
 	# Fora de combate rolar é de graça (Vitals.stamina_is_free).

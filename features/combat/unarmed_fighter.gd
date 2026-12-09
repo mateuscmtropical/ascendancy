@@ -98,6 +98,8 @@ var weapon_weight: float = 3.0
 var grip_power: float = 1.0
 ## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
 var is_two_handed: bool = false
+## Taking a blow (PlayerStagger): no strike starts until the body recovers.
+var is_staggered: bool = false
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD): sem escudo os mesmos
 ## golpes tocam o clipe de mão esquerda livre, ou o de duas mãos.
 var clip_by_move: Dictionary[Move, StringName] = {}
@@ -260,7 +262,7 @@ func animation_speed_of(move: Move) -> float:
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
 ## assim que o golpe atual permitir.
 func request_attack(attack: Attack) -> void:
-	if _is_blocking:
+	if _is_blocking or is_staggered:
 		return
 
 	if _is_attacking:

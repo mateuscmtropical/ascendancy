@@ -108,8 +108,12 @@ func test_fireballs_win_against_a_goblin_camp() -> void:
 
 func test_two_goblin_camps_bring_down_even_fireballs() -> void:
 	var summary: FightSummary = _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.MAGIC, 4, 2)
+	# More than a whole health bar lost also counts as brought down: with the stagger of a blow
+	# taken (PlayerStagger) the pilot sometimes outlives the second camp only because the level
+	# gained in the middle of the fight refilled the bar.
+	var is_brought_down: bool = summary.has_player_died or summary.health_lost_share >= 1.0
 
-	assert_true(summary.has_player_died, summary.line())
+	assert_true(is_brought_down, summary.line())
 
 
 func test_a_bandit_camp_brings_down_a_plain_sword_on_its_buckler() -> void:

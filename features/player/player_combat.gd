@@ -27,7 +27,8 @@ const SPRINT_STAMINA_PER_SECOND: float = 12.0
 const FIGHT_HOLD_SECONDS: float = 3.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
-## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
+## Clipes do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco, e a queda. O
+## golpe que passa inteiro é do PlayerStagger (corpo todo, recuo e trava).
 const HIT_ANIMATION: StringName = &"melee/Hit"
 const DEATH_ANIMATION: StringName = &"melee/Death"
 const HIT_FLINCH_DAMAGE: float = 8.0
@@ -63,6 +64,7 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var model: CharacterModel
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
+@export var stagger: PlayerStagger
 
 ## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
 ## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
@@ -207,14 +209,22 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_in_town:
 		return
 
-	damage = vitals.after_defense(_through_shield(damage, -impact.direction))
+	var through_shield: float = _through_shield(damage, -impact.direction)
+	var is_held: bool = through_shield < damage
+
+	damage = vitals.after_defense(through_shield)
 	_last_striker = BlowAuthor.of(context)
 	feel_fight(_last_striker if _last_striker != null else self)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
-	if damage >= HIT_FLINCH_DAMAGE and not vitals.is_dead():
+	if damage < HIT_FLINCH_DAMAGE or vitals.is_dead():
+		return
+
+	if is_held:
 		_flinch()
+	else:
+		stagger.start(damage, impact.direction)
 
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
