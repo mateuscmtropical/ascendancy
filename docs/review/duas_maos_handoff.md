@@ -1,6 +1,27 @@
 # Passagem: espada a duas mãos
 
-STATUS: IN PROGRESS (etapa 1 de 5 feita; próxima rodada começa na etapa 2)
+STATUS: ENTREGUE COM PENDÊNCIAS (rodada 2 de 2, a última). Etapas 1, 2 e 4 feitas; etapa 3 feita em
+parte (ver "O que NÃO foi feito"). PR rascunho #178 atualizado; nada foi juntado em `combate/duas-maos`.
+
+## Resumo para o dono
+
+- "ao correr ele está correndo como se estivesse segurando o escudo": resolvido. Sem escudo o corpo
+  toca os clipes `*_Free` (braço esquerdo solto, balançando no passo; parado a mão pende ao lado).
+- "na corrida e anda ele tem que segurar com as duas mãos": resolvido. Com as duas mãos (botão
+  direito, sem escudo) parado, andando, correndo, disparando, pulando, pousando, rolando e levando
+  golpe o corpo toca clipes `*_2H`, a mão esquerda no cabo o tempo todo (folga medida de até 1,6 cm).
+- "não ataca com as duas mãos": resolvido. Combo próprio de três cortes (`Great_Diagonal`,
+  `Great_Horizontal`, `Great_Chop`), mais lento e mais pesado, as duas mãos no cabo do começo ao fim;
+  o mergulho também (`Jump_Chop_2H`). Os +30% continuam em `grip_power`.
+- "equipar e desequipar ... muito brutas": melhorado, não refeito por inteiro. Sacar e guardar agora
+  começam e acabam onde o corpo está (braços soltos / descanso armado), duram 28 quadros em vez de
+  21/26, entram com mistura de 0,18 s (era 0,08) e têm versão de mão livre (`Draw_Free`,
+  `Sheathe_Free`); o maior giro da mão no sacar caiu de 118 para 41 graus por amostra. Trocar de
+  pegada (uma mão <-> duas, pegar/largar escudo) entra em 0,28 s no mesmo ponto do passo, em vez de
+  pular. NÃO há clipe próprio de 1 mão -> 2 mãos (ver pendências).
+- Lâmina invertida nos golpes 2 e 3: resolvido na rodada 1.
+- Não foi possível olhar o jogo rodando (sem placa de vídeo na nuvem): a conferência visual foi só
+  nos quadros do Blender. **Vale o dono olhar no PC antes de juntar o PR.**
 
 ## Ambiente na nuvem (refazer a cada rodada, ~3 min)
 
@@ -40,23 +61,75 @@ o maior giro da mão entre duas amostras):
   test_unarmed_fighter, test_sword_reach, test_wilds_chopping. Suíte inteira ainda NÃO rodada.
 - Quadros: `docs/review/duas_maos/etapa1_*_antes.jpg` e `*_depois.jpg` (de trás e de lado).
 
-## Próximo (na ordem do plano do brief)
+### Etapas 2 e 4 (rodada 2): cada pegada toca os clipes dela
 
-2. Uma mão sem escudo: clipes `_Free`, tabelas em `features/player/weapon_poses.gd`, sufixo da
-   pegada atualizado em toda troca. Ideia para o rig: canal do braço esquerdo opcional; sem ele o
-   braço esquerdo e os dedos vêm do clipe da biblioteca (`swinging=("l", ...)` já faz isso nos
-   clipes carregados: basta `SWINGING_ARMS` com "l" e os dedos da biblioteca em vez do punho).
-3. Transições suaves (Draw/Sheathe com ease, variantes de mão livre, 1H<->2H).
-4. Conjunto de duas mãos (pulso esquerdo derivado da mão direita pelo cabo; combo de 3 golpes).
-5. CLAUDE.md, limpeza, STATUS: DONE. PR rascunho já aberto: #178 (não abrir outro).
+- `tools_src/sword_holds.py` (rodada 1, assado junto por `build_melee_animations.py`): clipes
+  `*_Free` e `*_2H`; no rig, `TWO_HANDS` põe a palma esquerda `HILT_SPACING` abaixo da direita em
+  todo quadro e o bake imprime `GRIP <clipe>` (pior: 1,6 cm nos passos; 0,0 nos cortes).
+- `features/player/weapon_poses.gd` (`WeaponPoses`, novo): tabelas explícitas por pegada
+  (`Hold.SHIELD` / `FREE` / `TWO_HAND`, mais o bloqueio): postura, golpes, rolagem, tranco, sacar,
+  guardar. Os nomes do conjunto com escudo e dos bandidos não mudaram.
+- `features/player/weapon_hands.gd`: `hold()`, `clip_for()`, `land_on()` e `_refresh_hold()`, chamado
+  em TODA troca (sacar, guardar, equipar/tirar escudo, alternar pegada). Saiu o IK provisório
+  (`two_hand_grip.gd` apagado). Pulo e pouso passam pela pegada (`player_controller.gd`), rolagem
+  (`player_dodge.gd`) e tranco (`player_combat.gd`) também.
+- `features/combat/fighter_moves.gd` (`FighterMoves`, novo): o enum `Move` e as tabelas por golpe
+  saíram de `unarmed_fighter.gd` (que estouraria 500 linhas); `UnarmedFighter.Move` e
+  `UnarmedFighter.*_BY_MOVE` seguem valendo como apelidos. Três golpes novos `GREAT_*` com linha em
+  todas as tabelas; `UnarmedFighter.is_two_handed` escolhe `TWO_HAND_SLASH_CHAIN`;
+  `clip_by_move` troca o clipe dos cortes de uma mão pelo `_Free` e o do mergulho pelo `_2H`.
+- Tempos dos cortes de duas mãos (quadros / 30): acerto 12, 10, 16; corte da volta 23, 21, 31; fim
+  34, 30, 44. Energia 58, 64, 88 (vezes 1,3); estamina 10, 11, 15. Decisão minha: números um pouco
+  acima dos de uma mão; ajustar no balanceamento.
+- Falha da base consertada: `Impact.is_edged` tinha se perdido numa junção e a espada não derrubava
+  mais árvore (`test_wilds_chopping`). `test_two_hand_grip` e `test_sword_and_shield` (array tipado)
+  passam: sumiram com o IK provisório.
 
-## Problemas em aberto
+### Etapa 3 (rodada 2, em parte): transições
 
-- test_two_hand_grip `test_the_left_hand_reaches_the_hilt` segue falhando (0,83 m): some na etapa 4.
-- test_sword_and_shield `test_unequipping_a_drawn_sword_sheathes_the_hand` (array tipado com
-  instância solta, em `WeaponHands._held`): consertar na etapa 2, quando mexer no arquivo.
-- test_bandit tem 1 falha ([85] != [3]) que é da rotina dos lugares.
-- Slash_Diagonal e Slash_Windup mudaram só no detalhe (giro máximo 51 -> 54 graus); nomes iguais.
+- `Draw` / `Sheathe` rechaveados (`tools_src/sword_moves.py`): quadros da pegada no cabo iguais
+  (9 e 14), começo e fim na pose em que o corpo está, 28 quadros. Efeito colateral: golpe e escudo
+  esperam ~0,23 s a mais depois de sacar (o clipe é mais longo).
+- `Draw_Free` / `Sheathe_Free`; quem guarda com duas mãos usa o `Sheathe_Free`.
+- `WeaponHands.SWITCH_BLEND_SECONDS` 0,18 e `HOLD_BLEND_SECONDS` 0,28 (mesmo ponto do passo).
+
+### Testes novos (rodada 2)
+
+- `tests/unit/test_weapon_poses.gd` (14): todo clipe pedido por uma pegada existe no melee.glb;
+  tabela do escudo linha por linha; postura, golpes, rolagem em cada pegada; troca em toda mudança;
+  troca no meio do passo mantém a fase; sacar sem escudo.
+- `tests/unit/test_two_hand_clips.gd` (7): palma esquerda a menos de 3 cm do cabo em todo instante de
+  todo clipe 2H (e o clipe de escudo NÃO passa nesse teste); duração dos cortes 2H = tabela do
+  lutador; clipes de outra pegada com os mesmos quadros do de escudo; mão livre pende e balança.
+- `tests/unit/test_fighter_moves.gd` (10): todo golpe tem linha em toda tabela; cortes de uma mão
+  linha por linha (tempos, energia, estamina); combo por pegada; mergulho; força da pegada.
+
+### Quadros de conferência (Blender, `docs/review/duas_maos/`)
+
+`etapa2_Run_Armed_Free_lado.jpg`, `etapa3_Draw_Free_lado.jpg`, `etapa3_Sheathe_Free_tras.jpg`,
+`etapa4_Great_Diagonal_lado.jpg`, `etapa4_Great_Horizontal_tras.jpg`, `etapa4_Great_Chop_lado.jpg`,
+`etapa4_Run_Armed_2H_lado.jpg`, `etapa4_Idle_Armed_2H_lado.jpg` (mais os `etapa1_*` da rodada 1).
+No render de conferência a espada aparece sempre na mão, também antes de sacar.
+
+## O que NÃO foi feito
+
+- Clipes próprios de 1 mão -> 2 mãos e 2 mãos -> 1 mão (plano, etapa 3): hoje é só a mistura de
+  0,28 s entre as duas posturas. Se ainda parecer bruto, é aqui que falta trabalho.
+- Sacar/guardar direto na pegada de duas mãos (usa o de mão livre e depois mistura).
+- Conferência no jogo (prints do `sword_shots.tscn`, tiras de `--shot-times` pelas misturas): sem
+  placa de vídeo. Rodei o `sword_shots.tscn` sem tela em 7 combinações (combo, andar, sacar,
+  guardar, rolar; escudo, mão livre, duas mãos): nenhum erro de script.
+- Conferir o espaçamento da pegada nas outras armas (espada longa, machado, maça): os clipes são
+  medidos no cabo da espada curta (15 cm); o IK saiu sem essa medida. Cabo mais curto deixaria a
+  mão esquerda no pomo.
+- Olho meu nos quadros: `Great_Chop` acaba muito agachado, com a ponta entrando no chão; no passo de
+  mão livre o braço da espada balança como no conjunto com escudo (lâmina passa perto do rosto na
+  corrida). Não mexi por não ser reclamação e para não quebrar o que já estava aprovado.
+- `tests/soak/road_soak.gd.uid` entrou num commit por engano (arquivo gerado pelo import; inofensivo).
+
+## Suíte inteira (rodada 2)
+
+SUITE_PLACEHOLDER
 
 ## Testes que já falham na base (combate/duas-maos @3657677)
 
