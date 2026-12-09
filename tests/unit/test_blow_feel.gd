@@ -92,7 +92,8 @@ func test_a_one_handed_cut_that_hurts_a_creature_stops_and_shakes() -> void:
 
 
 func test_the_stop_gives_the_time_back_by_itself() -> void:
-	_spawn_boar(CREATURE_AHEAD)
+	# The boar stands still: its own bite on a slow machine would open a second stop (PlayerStagger).
+	_spawn_boar(CREATURE_AHEAD).set_physics_process(false)
 	_strike(true)
 	await get_tree().create_timer(0.5, true, false, true).timeout
 
