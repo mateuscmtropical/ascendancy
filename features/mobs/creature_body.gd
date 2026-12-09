@@ -106,11 +106,17 @@ var _draw_requests: int = 0
 var _top: float = 0.0
 var _notice_mark: Label3D
 var _notice_seconds: float = 0.0
+var _species: Creature.Species
+## O modelo em pé, como foi posto: o tranco (CreatureFlinch) entorta a partir daqui.
+var _model_rest: Transform3D
+var _flinch_tween: Tween
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
 	var path: String = model_path_for(species)
 	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
+
+	_species = species
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -255,14 +261,18 @@ func draw_requests() -> int:
 
 
 ## O bicho acaba de recuar push (m, no mundo) de uma vez: o corpo fica onde estava e desliza até
-## lá em PUSH_SECONDS. Devolve push, para quem empurra somar à posição do bicho.
+## lá em PUSH_SECONDS, tombando para longe do golpe (CreatureFlinch). Devolve push, para quem
+## empurra somar à posição do bicho.
 func slid(push: Vector3) -> Vector3:
+	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+
 	if _push_tween != null:
 		_push_tween.kill()
 
-	position -= (get_parent() as Node3D).global_basis.inverse() * push
+	position -= local_push
 	_push_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_push_tween.tween_property(self, "position", Vector3.ZERO, PUSH_SECONDS)
+	_flinch(local_push)
 
 	return push
 
@@ -307,6 +317,16 @@ func vanish(done: Callable) -> CreatureVanish:
 	effect.play(self, meshes, _animation_player, _top, done)
 
 	return effect
+
+
+func _flinch(away: Vector3) -> void:
+	if _model == null:
+		return
+
+	if _flinch_tween != null:
+		_flinch_tween.kill()
+
+	_flinch_tween = CreatureFlinch.play(_model, _model_rest, away, _species)
 
 
 func _leave_fight() -> void:
@@ -387,6 +407,8 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
 		_model.scale *= CreatureStats.HEIGHT_BY_SPECIES[species] / top
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
+
+	_model_rest = _model.transform
 
 	if _flash_material == null:
 		_flash_material = StandardMaterial3D.new()
