@@ -44,6 +44,11 @@ const FREE_STEP_CLIPS: Array[StringName] = [
 	&"melee/Walk_Armed_Free", &"melee/Run_Armed_Free", &"melee/Sprint_Armed_Free"
 ]
 const FREE_STILL_CLIPS: Array[StringName] = [&"melee/Sword_Idle_Free", &"melee/Idle_Armed_Free"]
+## As espadas têm a segunda pegada (marcador grip_off) onde os clipes põem a mão esquerda. Lança,
+## clava, machado, maça e adaga têm a segunda pegada em outro lugar: os clipes de duas mãos ainda
+## não são feitos para elas.
+const SWORDS: Array[String] = ["espada_curta", "espada_longa"]
+const MAX_GRIP_MISMATCH: float = 0.02
 const LEFT_HAND: StringName = &"hand_l"
 const CHEST: StringName = &"spine_03"
 ## A mão do escudo fica a menos de 20 cm abaixo do peito; a mão solta pende bem mais baixo.
@@ -130,6 +135,18 @@ func test_the_sword_stays_upright_in_the_great_cuts(
 		worst = minf(worst, _poser.blade_along_forearm())
 
 	assert_gt(worst, -0.6, "%s: lâmina dobrada para o cotovelo" % clip)
+
+
+func test_the_swords_have_their_second_grip_where_the_clips_put_the_left_hand(
+	sword: String = use_parameters(SWORDS)
+) -> void:
+	var model: Node3D = (load(WeaponHands.WEAPON_PATH % sword) as PackedScene).instantiate()
+	var main_grip: Node3D = model.find_child(WeaponHands.GRIP_MARKER, true, false)
+	var off_grip: Node3D = model.find_child("grip_off", true, false)
+	var below: Vector3 = main_grip.position + Vector3.DOWN * HILT_SPACING
+
+	assert_lt(off_grip.position.distance_to(below), MAX_GRIP_MISMATCH, sword)
+	model.free()
 
 
 ## Distância da palma esquerda ao ponto dela no cabo, logo abaixo da mão da espada.

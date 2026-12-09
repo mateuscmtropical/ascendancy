@@ -119,9 +119,11 @@ No render de conferência a espada aparece sempre na mão, também antes de saca
 - Conferência no jogo (prints do `sword_shots.tscn`, tiras de `--shot-times` pelas misturas): sem
   placa de vídeo. Rodei o `sword_shots.tscn` sem tela em 7 combinações (combo, andar, sacar,
   guardar, rolar; escudo, mão livre, duas mãos): nenhum erro de script.
-- Conferir o espaçamento da pegada nas outras armas (espada longa, machado, maça): os clipes são
-  medidos no cabo da espada curta (15 cm); o IK saiu sem essa medida. Cabo mais curto deixaria a
-  mão esquerda no pomo.
+- Duas mãos nas armas que não são espada. Medido (marcador `grip_off` de cada glb contra os 8,75 cm
+  dos clipes): espada curta 9,0 cm e espada longa 8,5 cm batem (teste em `test_two_hand_clips`), por
+  isso o IK saiu. Clava, machado e maça têm a segunda pegada ACIMA da mão principal (8,5 a 13 cm),
+  a lança a 48 cm e a adaga a 4,5 cm: nelas a mão esquerda fica no lugar errado do cabo. O IK antigo
+  também usava um ponto fixo de espada, então não piorou, mas falta um conjunto por tipo de arma.
 - Olho meu nos quadros: `Great_Chop` acaba muito agachado, com a ponta entrando no chão; no passo de
   mão livre o braço da espada balança como no conjunto com escudo (lâmina passa perto do rosto na
   corrida). Não mexi por não ser reclamação e para não quebrar o que já estava aprovado.

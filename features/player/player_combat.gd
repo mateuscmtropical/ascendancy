@@ -76,7 +76,9 @@ var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
 ## Quem caça o jogador agora e quanto tempo ainda conta (FIGHT_HOLD_SECONDS desde a última vez).
-var _hunters: Dictionary[Node, float] = {}
+## Por identificador do nó (get_instance_id), não pelo nó: um caçador já solto da memória não
+## serve de chave nem para ser apagado de um dicionário tipado (erro de script).
+var _hunters: Dictionary[int, float] = {}
 
 
 func _ready() -> void:
@@ -125,7 +127,7 @@ static func feel_hunted(prey: Node, hunter: Node) -> void:
 
 
 func feel_fight(hunter: Node) -> void:
-	_hunters[hunter] = FIGHT_HOLD_SECONDS
+	_hunters[hunter.get_instance_id()] = FIGHT_HOLD_SECONDS
 	vitals.stamina_is_free = false
 
 
@@ -144,11 +146,13 @@ func _keep_in_world() -> void:
 
 ## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.
 func _count_down_hunters(delta: float) -> void:
-	for hunter: Node in _hunters.keys():
-		_hunters[hunter] -= delta
+	for hunter_id: int in _hunters.keys():
+		var hunter: Node = instance_from_id(hunter_id) as Node
 
-		if _hunters[hunter] <= 0.0 or not _is_alive(hunter):
-			_hunters.erase(hunter)
+		_hunters[hunter_id] -= delta
+
+		if _hunters[hunter_id] <= 0.0 or hunter == null or not _is_alive(hunter):
+			_hunters.erase(hunter_id)
 
 
 static func _is_alive(hunter: Node) -> bool:

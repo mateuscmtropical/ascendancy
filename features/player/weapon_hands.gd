@@ -208,6 +208,11 @@ func hold() -> WeaponPoses.Hold:
 	return WeaponPoses.hold_of(_has_shield(), _is_two_handed)
 
 
+## Quem parou de andar assenta no descanso (o das armas, se armado), já no meio do respiro.
+func rest_on(animation: StringName, blend_seconds: float, from_seconds: float) -> void:
+	_model.settle_into(animation_for(animation), blend_seconds, from_seconds)
+
+
 ## Quem pousou toca o pouso e segue no descanso, os dois na pegada de agora.
 func land_on(landing: StringName, rest: StringName) -> void:
 	_model.play_animation_then(clip_for(landing), animation_for(rest))

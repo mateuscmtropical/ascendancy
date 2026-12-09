@@ -205,6 +205,22 @@ func test_sheathing_gives_the_fists_their_clips_back() -> void:
 	assert_eq(hands.clip_for(&"combat/Jump_Air"), &"combat/Jump_Air")
 
 
+func test_stopping_settles_into_the_rest_of_the_hold() -> void:
+	var player: PlayerController = await _armed_player(false)
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var model: CharacterModel = player.get_node("CharacterModel")
+
+	model.play_animation(hands.animation_for(&"ual1/Walk"))
+	hands.rest_on(&"ual1/Idle", 0.1, 0.5)
+
+	assert_eq(model.current_animation(), &"melee/Idle_Armed_Free")
+
+	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+	hands.land_on(&"ual1/Jump_Land", &"ual1/Idle")
+
+	assert_eq(model.current_animation(), &"melee/Idle_Armed_2H", "landing ends in the armed rest")
+
+
 func test_the_roll_follows_the_hold() -> void:
 	var player: PlayerController = await _armed_player(false)
 	var hands: WeaponHands = player.get_node("WeaponHands")
