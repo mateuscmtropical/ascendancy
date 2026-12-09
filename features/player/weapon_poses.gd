@@ -60,6 +60,11 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Free",
 		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Free",
 		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
+		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Free",
+		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Free",
+		FighterMoves.Move.THRUST: &"melee/Thrust_Free",
+		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Free",
+		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Free",
 	},
 	Hold.TWO_HAND:
 	{

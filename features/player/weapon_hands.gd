@@ -217,6 +217,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		ARMED_ATTACK_BY_ACTION if _is_armed else ATTACK_BY_ACTION
 	)
 
+	if event.is_action(&"attack_punch"):
+		_fighter.is_slash_held = event.is_pressed()
+
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
 

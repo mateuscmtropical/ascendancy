@@ -76,6 +76,12 @@ const AIM_MIN_COSINE: float = 0.2
 ## O som do golpe começa este tempo de clipe antes do acerto e é mais forte no acerto
 ## (tools_src/compose_sounds.py, SWING_BY_ATTACK).
 const SWING_LEAD_SECONDS: float = 0.09
+## Holding the cut button this long turns the light cut that has not struck yet into the heavy
+## one (FighterMoves.HEAVY_MOVES). A tap is shorter, so the light cut still starts on the press.
+const HEAVY_HOLD_SECONDS: float = 0.18
+## From this ground speed on (between the run and the sprint of the player) the first cut is
+## the running one.
+const RUNNING_CUT_SPEED: float = 7.0
 ## Depois do último golpe o lutador fica este tempo em guarda antes de relaxar.
 const GUARD_HOLD_SECONDS: float = 3.0
 
@@ -98,6 +104,12 @@ var weapon_weight: float = 3.0
 var grip_power: float = 1.0
 ## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
 var is_two_handed: bool = false
+## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy.
+var is_slash_held: bool = false
+## What the weapon in the hand does with the cut button (PlayerOutfit, from ItemCatalog).
+var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
+## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
+var runner: CharacterBody3D
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
 var is_staggered: bool = false
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD): sem escudo os mesmos
@@ -119,6 +131,7 @@ var _is_blocking: bool = false
 ## no tronco por cima das pernas do passo e o corpo segue andando.
 var _is_whole_body: bool = false
 var _is_waiting_for_ground: bool = false
+var _held_seconds: float = 0.0
 
 
 func is_attacking() -> bool:
@@ -161,7 +174,12 @@ func holds_feet() -> bool:
 		_attack == Attack.SLASH and not _is_waiting_for_ground and wields_heavy_weapon()
 	)
 
-	return is_committed() and (FLYING_BY_KICK.has(_move) or is_grounded_slash)
+	var is_rooted: bool = (
+		FighterMoves.HEAVY_MOVES.has(_move)
+		or (FighterMoves.RUNNING_MOVES.has(_move) and _has_struck)
+	)
+
+	return is_committed() and (FLYING_BY_KICK.has(_move) or is_grounded_slash or is_rooted)
 
 
 ## Arma pesada na mão (machado, maça, espada longa): o corte prende os pés e o passo freia.
@@ -218,7 +236,11 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
 	var is_slash: bool = _attack == Attack.SLASH
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
-	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (weapon_reach if is_slash else 0.0)
+	var reach: float = (
+		STRIKE_REACH_BY_ATTACK[_attack]
+		+ (weapon_reach if is_slash else 0.0)
+		+ FighterMoves.EXTRA_REACH_BY_MOVE.get(move, 0.0)
+	)
 	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var toward_aim: Vector3 = aim_point - origin if aim_point.is_finite() else Vector3.ZERO
@@ -272,6 +294,12 @@ func request_attack(attack: Attack) -> void:
 		return
 
 	_chain_step = 0
+
+	if attack == Attack.SLASH and _is_running():
+		_start_move(attack, Move.GREAT_RUNNING if is_two_handed else Move.SLASH_RUNNING)
+
+		return
+
 	_start_move(attack, _next_in_chain(attack))
 
 
@@ -287,6 +315,11 @@ func cancel() -> void:
 
 
 func advance(delta: float) -> void:
+	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
+
+	if _held_seconds >= HEAVY_HOLD_SECONDS and _is_light_cut_on_its_way():
+		_start_move(Attack.SLASH, Move.GREAT_HEAVY if is_two_handed else Move.SLASH_HEAVY)
+
 	if not _is_attacking:
 		_guard_seconds_left = maxf(_guard_seconds_left - delta, 0.0)
 
@@ -324,7 +357,12 @@ func _start_move(attack: Attack, move: Move) -> bool:
 
 	_attack = attack
 	_move = resolved_move
-	_is_whole_body = not is_on_the_move or move == Move.SLASH_PLUNGE
+	_is_whole_body = (
+		not is_on_the_move
+		or move == Move.SLASH_PLUNGE
+		or FighterMoves.HEAVY_MOVES.has(move)
+		or FighterMoves.RUNNING_MOVES.has(move)
+	)
 	_move_seconds = 0.0
 	_has_struck = false
 	_has_swung = false
@@ -337,8 +375,28 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	return true
 
 
+## A light cut of the combo, on the ground, that has not reached its strike.
+func _is_light_cut_on_its_way() -> bool:
+	return _is_attacking and _slash_chain().has(_move) and not _has_struck
+
+
+func _is_running() -> bool:
+	return (
+		runner != null
+		and runner.is_on_floor()
+		and Vector2(runner.velocity.x, runner.velocity.z).length() >= RUNNING_CUT_SPEED
+	)
+
+
+func _slash_chain() -> Array:
+	return (
+		FighterMoves.GREAT_CHAIN_BY_MOVESET[moveset]
+		if is_two_handed
+		else FighterMoves.CHAIN_BY_MOVESET[moveset]
+	)
+
+
 func _next_in_chain(attack: Attack) -> Move:
-	var is_great: bool = attack == Attack.SLASH and is_two_handed
-	var chain: Array = TWO_HAND_SLASH_CHAIN if is_great else CHAIN_BY_ATTACK[attack]
+	var chain: Array = _slash_chain() if attack == Attack.SLASH else CHAIN_BY_ATTACK[attack]
 
 	return chain[_chain_step % chain.size()]

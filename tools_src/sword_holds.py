@@ -19,7 +19,8 @@ from sword_moves import (
     CUT2_COCK, CUT2_HIT, CUT2_HOLD, CUT2_HOLD_END, CUT2_THROUGH,
     CUT3_HIT, CUT3_HOLD, CUT3_HOLD_END, CUT3_RISING, CUT3_THROUGH, CUT3_TOP,
     CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED, PLUNGE_UP, REST, REST_BREATH,
-    STEP_BACK, pose,
+    STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
+    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, pose,
 )
 from sword_rig import FREE, P, T, TWO_HANDS
 
@@ -70,7 +71,10 @@ def named(clip: str, suffix: str) -> str:
     return f"{clip[:-5]}_{suffix}_Loop" if clip.endswith("_Loop") else f"{clip}_{suffix}"
 
 
-FREE_AUTHORED = ("Sword_Idle_Loop", "Slash_Diagonal", "Slash_Horizontal", "Chop", "Jump_Chop", "Hit", "Draw", "Sheathe")
+FREE_AUTHORED = (
+    "Sword_Idle_Loop", "Slash_Diagonal", "Slash_Horizontal", "Chop", "Jump_Chop", "Hit", "Draw", "Sheathe", "Heavy_Slash",
+    "Run_Slash", "Smash", "Thrust", "Thrust_Long",
+)
 FREE_CLIPS = {named(clip, "Free"): freed(SHIELD_CLIPS[clip]) for clip in FREE_AUTHORED}
 # at rest the sword arm keeps its pose and the left one breathes with the library idle; in the steps both arms
 # swing as in the library clip, the sword in the fist (the keys are not used by an arm that swings)
@@ -150,6 +154,27 @@ GREAT3_HIT = pose(
 GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.92, 0.34), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
 GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.93, 0.30), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
 GREAT3_HOLD_END = pose(GREAT3_HOLD, pelvis=CUT3_HOLD_END["pelvis"], hips=CUT3_HOLD_END["hips"], chest=CUT3_HOLD_END["chest"])
+# The heavy great cut: the overhead one held at the top, the trunk arched back and the blade hanging down the back,
+# then a longer step and the blade all the way to the ground.
+GREAT_HEAVY_TOP = pose(GREAT3_TOP, pelvis=P(0.0, 0.02, -0.10), chest=T(-18, -26), blade=P(0.0, -0.85, 0.50))
+GREAT_HEAVY_HIT = pose(GREAT3_HIT, pelvis=P(0.0, 0.36, -0.34), foot_l=P(-0.08, 0.90, 0.0), blade=P(-0.05, 0.97, 0.20))
+GREAT_HEAVY_THROUGH = pose(GREAT3_THROUGH, pelvis=P(0.0, 0.50, -0.47), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.05))
+GREAT_HEAVY_HOLD = pose(GREAT3_HOLD, pelvis=P(0.0, 0.50, -0.50), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.02))
+GREAT_HEAVY_HOLD_END = pose(GREAT_HEAVY_HOLD, pelvis=P(0.0, 0.48, -0.46), hips=GREAT3_HOLD_END["hips"], chest=GREAT3_HOLD_END["chest"])
+# The thrusts with both hands on the shaft: the same body as the one-handed ones, the hands lower and closer in.
+ARMS_BACK_2H = {"elbow_r": P(0.8, -0.8, 0.2), "elbow_l": P(-0.5, -0.3, -0.8)}
+ARMS_OUT_2H = {"elbow_r": P(0.7, -0.2, -0.7), "elbow_l": P(-0.7, -0.2, -0.7)}
+THRUST_2H_COCK = pose(THRUST_COCK, sword=P(0.26, -0.10, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
+THRUST_2H_HIT = pose(THRUST_HIT, sword=P(0.06, 0.62, -0.10), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+THRUST_2H_HOLD = pose(THRUST_HOLD, sword=P(0.06, 0.64, -0.11), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+THRUST_2H_BACK = pose(THRUST_BACK, sword=P(0.24, -0.02, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
+THRUST_2H_LONG_COCK = pose(THRUST_LONG_COCK, sword=P(0.27, -0.10, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
+THRUST_2H_LONG_HIT = pose(THRUST_LONG_HIT, sword=P(0.05, 0.72, -0.06), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+THRUST_2H_LONG_HOLD = pose(THRUST_LONG_HOLD, sword=P(0.05, 0.74, -0.07), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+GREAT_RUN_HIT = pose(GREAT1_HIT, pelvis=HEAVY_HIT["pelvis"], foot_l=HEAVY_HIT["foot_l"])
+GREAT_RUN_THROUGH = pose(GREAT1_THROUGH, pelvis=HEAVY_THROUGH["pelvis"], foot_l=HEAVY_THROUGH["foot_l"])
+GREAT_RUN_HOLD = pose(GREAT1_HOLD, pelvis=HEAVY_HOLD["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
+GREAT_RUN_HOLD_END = pose(GREAT1_HOLD_END, pelvis=HEAVY_HOLD_END["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
 PLUNGE_UP_2H = pose(PLUNGE_UP, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
 HIT_2H = pose(HIT, sword=P(0.14, 0.20, -0.16), blade=P(0.30, 0.30, 0.90), elbow_r=P(1.0, -0.4, -0.2), elbow_l=P(-1.0, -0.2, -0.4))
 HIT_2H_SETTLED = pose(HIT_SETTLED, sword=P(0.08, 0.28, -0.26), blade=P(0.0, 0.50, 0.86), **ELBOWS_DOWN)
@@ -173,6 +198,28 @@ TWO_HAND_CLIPS = {
     "Jump_Chop_2H": [
         (0, PLUNGE_UP_2H), (19, PLUNGE_UP_2H), (22, GREAT3_HIT), (24, GREAT3_THROUGH), (27, GREAT3_HOLD),
         (33, GREAT3_HOLD_END), (36, FEET_BACK), (38, FEET_HOME), (40, GUARD_2H),
+    ],
+    "Great_Heavy": [
+        (0, GUARD_2H), (9, GREAT3_RISING), (16, GREAT3_TOP), (27, GREAT_HEAVY_TOP), (29, GREAT3_LAG), (31, GREAT_HEAVY_HIT),
+        (34, GREAT_HEAVY_THROUGH), (38, GREAT_HEAVY_HOLD), (48, GREAT_HEAVY_HOLD_END), (54, FEET_BACK), (57, FEET_HOME),
+        (62, GUARD_2H),
+    ],
+    # the overhead great cut from the guard (mace and axe)
+    "Great_Smash": [
+        (0, GUARD_2H), (8, GREAT3_RISING), (13, GREAT3_TOP), (15, GREAT3_LAG), (17, GREAT3_HIT), (19, GREAT3_THROUGH),
+        (22, GREAT3_HOLD), (32, GREAT3_HOLD_END), (38, FEET_BACK), (41, FEET_HOME), (45, GUARD_2H),
+    ],
+    "Great_Thrust": [
+        (0, GUARD_2H), (7, THRUST_2H_COCK), (10.5, THRUST_2H_HIT), (14, THRUST_2H_HOLD), (20, THRUST_2H_BACK), (26, STEP_BACK),
+        (32, GUARD_2H),
+    ],
+    "Great_Thrust_Long": [
+        (0, THRUST_2H_BACK), (8, THRUST_2H_LONG_COCK), (12, THRUST_2H_LONG_HIT), (16, THRUST_2H_LONG_HOLD),
+        (24, pose(THRUST_2H_LONG_HOLD, pelvis=P(0.0, 0.40, -0.36))), (30, STEP_BACK), (38, GUARD_2H),
+    ],
+    "Great_Run_Slash": [
+        (0, GREAT1_COCK), (8, pose(GREAT1_COCK, pelvis=P(0.04, -0.06, -0.16))), (10.5, HEAVY_LEAD), (12, GREAT_RUN_HIT),
+        (14, GREAT_RUN_THROUGH), (18, GREAT_RUN_HOLD), (26, GREAT_RUN_HOLD_END), (31, STEP_BACK), (38, GUARD_2H),
     ],
     "Hit_2H": [
         (0, GUARD_2H), (2, {"foot_r": P(0.17, -0.38, 0.05)}), (3, HIT_2H), (7, HIT_2H_SETTLED),
@@ -198,7 +245,13 @@ CARRIED_CLIPS = {**FREE_CARRIED, **TWO_HAND_CARRIED}
 SWINGING_ARMS = FREE_SWINGING
 HOLDS = {**{name: FREE for name in (*FREE_CLIPS, *FREE_CARRIED)}, **{name: TWO_HANDS for name in (*TWO_HAND_CLIPS, *TWO_HAND_CARRIED)}}
 # frame the blade crosses the target and frame the next cut may start (UnarmedFighter's times, at 30 a second)
-STRIKE_FRAMES = {"Great_Diagonal": 12, "Great_Horizontal": 10, "Great_Chop": 16}
-GREAT_CHAIN_FRAMES = {"Great_Diagonal": 23, "Great_Horizontal": 21, "Great_Chop": 31}
+STRIKE_FRAMES = {
+    "Great_Diagonal": 12, "Great_Horizontal": 10, "Great_Chop": 16, "Great_Heavy": 31, "Great_Smash": 17, "Great_Run_Slash": 12,
+}
+THRUST_FRAMES = {"Great_Thrust": 10.5, "Great_Thrust_Long": 12}
+GREAT_CHAIN_FRAMES = {
+    "Great_Diagonal": 23, "Great_Horizontal": 21, "Great_Chop": 31, "Great_Heavy": 48, "Great_Smash": 32, "Great_Run_Slash": 26,
+    "Great_Thrust": 20, "Great_Thrust_Long": 24,
+}
 CHAIN_FRAMES = {**{named(clip, "Free"): frame for clip, frame in SHIELD_CHAIN_FRAMES.items()}, **GREAT_CHAIN_FRAMES}
 CUTS = {*(named(clip, "Free") for clip in SHIELD_CUTS if clip in FREE_AUTHORED), *STRIKE_FRAMES, "Jump_Chop_2H"}

@@ -92,6 +92,7 @@ func _ready() -> void:
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
 	vitals.refill()
 	fighter.vitals = vitals
+	fighter.runner = player
 	vitals.died.connect(_fall)
 	# O jogador ainda está montando os filhos quando este nó fica pronto.
 	_wear_crystal.call_deferred()

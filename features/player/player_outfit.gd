@@ -79,6 +79,7 @@ func _apply_stats() -> void:
 	fighter.weapon_reach = weapon.get(ItemCatalog.Stat.REACH, 0.0)
 	fighter.weapon_speed = weapon.get(ItemCatalog.Stat.SPEED, 1.0)
 	fighter.weapon_weight = weapon.get(ItemCatalog.Stat.WEIGHT, 3.0)
+	fighter.moveset = ItemCatalog.moveset_of(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
 
 
 ## Tira a roupa posta e veste o que está equipado, com o cabelo escondido sob elmo ou capuz.
