@@ -1,6 +1,30 @@
 # Passagem: lugares do andar 1
 
-STATUS: NOT STARTED (nenhuma rodada rodou ainda; ler docs/review/lugares_andar1_brief.md)
+STATUS: IN PROGRESS (rodada 1, 2026-12-09)
+
+## Feito
+- Base `origin/combate/duas-maos` juntada (até 3657677).
+- Compila de novo. `WildsPlacePlan` (dispatch tipo -> gerador), geradores `WildsPlaceCamp`
+  (acampamento e forte), `WildsPlacePost` (posto e posto tomado), `WildsPlaceVillage`,
+  `WildsPlaceTown` (cidades por quarteirão), `WildsPlaceKit` (fogueira, tenda, bandeira, caixas),
+  `WildsPlaceModels` e `WildsPlaceView` (MultiMesh por malha, alcance com sumiço, sombra só perto,
+  caixas de colisão só com o pedaço sólido; lojas/catedral/casarão entram como modelo inteiro).
+- Risco 2 resolvido: cada `WildsTerrain` mede os lugares numa cópia só dele da clareira
+  (`_own_clearing`); a clareira do andar fica como veio (serve a outras sementes e threads).
+- Risco 1: `OpenWorld` usa `streamer.terrain.clearing` (falta o teste).
+- Risco 3: `built_rects()` inclui os miolos (falta conferir o limite do shader da relva de longe).
+- Tirados `ROAD` e `sink.plant`.
+
+## Falta (ordem)
+1. Testes novos (`test_wilds_places.gd`, `test_wilds_place_walls.gd`) e os antigos estendidos.
+2. Rodar `tools_src/place_relief.gd` e anotar os números aqui.
+3. Conferir visual (prints por Vulkan de software, se der), cena `--place=`.
+4. Mapa com marcadores, gdformat/gdlint, suíte inteira, PR rascunho.
+5. Falhas de teste da base listadas abaixo (bandos).
+
+## Problemas em aberto
+- Patamares: hoje a subida entre dois níveis é rampa lisa; o degrau de pedra pedido não existe.
+- fps não medido (nuvem sem placa): rodar `fps-bench` no PC dentro da cidade grande.
 
 ## Testes que já falham na base (combate/duas-maos @3657677)
 

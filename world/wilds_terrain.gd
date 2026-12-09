@@ -214,18 +214,38 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	return clearing != null and clearing.is_road(x, z, extra_margin)
 
 
-## Os lugares do plano do andar (se há um) achatam o chão onde ficam. Sem clareira da vila (o mundo
-## avulso) cria uma vazia só para eles; os rios já traçam fora do chão limpo deles.
+## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,
+## então este relevo passa a ler uma cópia só dele da clareira (a do andar serve a outros relevos,
+## talvez noutra thread, e fica como veio); os rios já traçam fora do chão limpo dos lugares.
 func _settle_places() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1))
 
 	if places.is_empty():
 		return
 
-	if clearing == null:
-		clearing = WildsClearing.new([] as Array[Rect2], 0.0)
+	clearing = _own_clearing(clearing)
+	clearing.pads.settle(places, _ground_without_lake)
 
-	clearing.pads.settle(places, _ground_without_lake, hash([world_seed, floor_index]))
+
+## Cópia da clareira do andar (vazia, se não há vila) com os mesmos retângulos e estradas.
+static func _own_clearing(shared: WildsClearing) -> WildsClearing:
+	var own: WildsClearing
+
+	if shared == null:
+		return WildsClearing.new([] as Array[Rect2], 0.0, 0.0)
+
+	own = WildsClearing.new(
+		shared.footprint_rects,
+		shared.ground_height,
+		shared.blend_width,
+		shared.cutout_rects,
+		null,
+		shared.open_rects
+	)
+	own.roads = shared.roads
+	own.road_map = shared.road_map
+
+	return own
 
 
 func _raw_smooth_height(x: float, z: float) -> float:

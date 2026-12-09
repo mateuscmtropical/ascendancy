@@ -22,7 +22,6 @@ const BROKEN_SHARE: float = 0.35
 const COLLIDER_HEIGHT: float = 3.0
 ## Distância do portão aberto até a primeira torre de cada lado (torres de portão).
 const GATE_TOWER_GAP: float = 5.0
-const TOWER_PUSH: float = 4.0
 
 
 ## Dados de um muro. rect é a linha do muro (o miolo menos a folga).
@@ -219,7 +218,7 @@ static func _tower(
 	if random.randf() < spec.decay * 0.5:
 		return
 
-	sink.put_house(spec.tower_part, point + out * TOWER_PUSH, WildsPlaceSink.yaw_toward(out))
+	sink.put_tower(spec.tower_part, point, out)
 
 
 static func _corner(spec: Spec, side: int) -> Vector2:

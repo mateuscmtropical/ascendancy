@@ -1,12 +1,13 @@
 class_name WildsPlaceParts
 extends RefCounted
-## As peças de que os lugares do plano são feitos (casas, muros, torres, tendas, estradas) e o que
+## As peças de que os lugares do plano são feitos (casas, muros, torres, tendas) e o que
 ## cada uma é: o modelo de art/ (ou a forma simples que o desenha), o tamanho para a colisão e
 ## para a massa de longe, e até onde se vê com detalhe. Só dados, sem nó.
 ## Casa: origem no meio da fachada, o corpo vai para -Z (frente = +Z), como os lotes da vila.
 ## Forma simples: origem no meio da base, tamanho 1 (a escala da transformação dá o tamanho).
 ## Pendente (sem modelo na arte): tenda, paliçada, fogueira e torre de vigia de madeira são formas
 ## simples com material liso; trocar por modelos quando houver.
+## O streamer carrega 6 anéis de 64 m (~384 m): nenhum alcance daqui vale além disso.
 
 enum Part {
 	HOUSE_SOBRADO_10,
@@ -39,8 +40,10 @@ enum Part {
 	STALL,
 	STONE_BOX,
 	WOOD_BOX,
-	ROAD,
 	LOG,
+	TOWER_WOOD,
+	CATHEDRAL,
+	CASARAO,
 	TENT_A,
 	TENT_B,
 	FLAME,
@@ -56,6 +59,8 @@ const WALL_RANGE: float = 460.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
 const FADE_MARGIN: float = 24.0
 
+## `scene`: prédio único de muitas malhas (loja, catedral, casarão): entra na cena como o modelo
+## inteiro, com a colisão que ele já traz, em vez de um MultiMesh por malha.
 ## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `size`: largura, altura e fundo da
 ## casa. `range`: até onde se vê. `shadow`: faz sombra nos anéis perto. `solid`: tem colisão (a caixa
 ## é o `size` da casa, ou a forma simples inteira). `house`: ganha massa de longe.
@@ -123,27 +128,32 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.SHOP_GENERAL:
 	{
 		"model": "res://art/town/shops/shop_general.gltf",
-		"size": Vector3(18.0, 14.3, 20.0)
+		"size": Vector3(18.0, 14.3, 20.0),
+		"scene": true,
 	},
 	Part.SHOP_TAVERN:
 	{
 		"model": "res://art/town/shops/shop_tavern.gltf",
-		"size": Vector3(18.0, 18.2, 20.0)
+		"size": Vector3(18.0, 18.2, 20.0),
+		"scene": true,
 	},
 	Part.SHOP_SMITH:
 	{
 		"model": "res://art/town/shops/shop_smith.gltf",
-		"size": Vector3(24.0, 11.2, 20.0)
+		"size": Vector3(24.0, 11.2, 20.0),
+		"scene": true,
 	},
 	Part.SHOP_ARMOR:
 	{
 		"model": "res://art/town/shops/shop_armor.gltf",
-		"size": Vector3(18.0, 15.8, 20.0)
+		"size": Vector3(18.0, 15.8, 20.0),
+		"scene": true,
 	},
 	Part.SHOP_GUILD:
 	{
 		"model": "res://art/town/shops/shop_guild.gltf",
-		"size": Vector3(24.0, 15.3, 20.0)
+		"size": Vector3(24.0, 15.3, 20.0),
+		"scene": true,
 	},
 	Part.TOWER_STONE:
 	{
@@ -218,18 +228,31 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"range": 260.0,
 		"shadow": true,
 	},
-	Part.ROAD:
-	{
-		"shape": &"box",
-		"material": &"road",
-		"range": 260.0,
-	},
 	Part.LOG:
 	{
 		"shape": &"log",
 		"material": &"wood",
 		"range": 240.0,
 		"shadow": true,
+	},
+	Part.TOWER_WOOD:
+	{
+		"shape": &"watchtower",
+		"material": &"wood",
+		"range": 380.0,
+		"shadow": true,
+	},
+	Part.CATHEDRAL:
+	{
+		"model": "res://art/town/cathedral.gltf",
+		"size": Vector3(26.0, 30.0, 48.0),
+		"scene": true,
+	},
+	Part.CASARAO:
+	{
+		"model": "res://art/town/casarao.gltf",
+		"size": Vector3(90.0, 20.0, 25.0),
+		"scene": true,
 	},
 	Part.TENT_A:
 	{
@@ -283,7 +306,14 @@ const HOUSES: Array[Part] = [
 	Part.SHOP_ARMOR,
 	Part.SHOP_GUILD,
 	Part.TOWER_STONE,
+	Part.CATHEDRAL,
+	Part.CASARAO,
 ]
+
+
+## Prédio único posto na cena como modelo inteiro (com a colisão dele).
+static func is_scene(part: int) -> bool:
+	return SPECS[part].get("scene", false)
 
 
 static func is_house(part: int) -> bool:
@@ -313,6 +343,9 @@ static func has_shadow(part: int) -> bool:
 ## Casa: o tamanho dela, centrado no corpo; forma simples e COLLIDER: a caixa de tamanho 1.
 static func collider_of(part: int) -> Array[Vector3]:
 	var size: Vector3 = size_of(part)
+
+	if is_scene(part):
+		return [Vector3.ZERO, Vector3.ZERO]
 
 	if is_house(part):
 		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]

@@ -29,36 +29,23 @@ const MIN_RAMP: float = 10.0
 const MAX_RAMP_SHARE: float = 0.6
 ## Metros fora do miolo em que a terra batida dele volta a ser relva.
 const EARTH_FADE: float = 5.0
-const NOT_SETTLED: int = -1
+## Metros fora do chão limpo em que a flora volta à densidade normal.
+const FLORA_RING: float = 30.0
 
 var places: Array[WildsPlace] = []
 
 var _cells: Dictionary[Vector2i, Array] = {}
-## De que mundo (semente e andar) são as alturas guardadas; NOT_SETTLED antes do primeiro `settle`.
-var _settled_key: int = NOT_SETTLED
-
-
-func is_settled() -> bool:
-	return _settled_key != NOT_SETTLED
 
 
 ## Acha a altura e o anel de cada lugar pelo relevo natural (ground_at: (x, z) -> altura) e monta a
-## grade. `key` diz de que mundo é o relevo: repetir com a mesma chave não muda nada (o
-## WildsFarTrees cria outro WildsTerrain do mesmo mundo, talvez noutra thread, e só lê); com outra
-## chave (outra semente na mesma clareira) mede tudo de novo. Chamar só da thread principal.
-func settle(layout_places: Array[WildsPlace], ground_at: Callable, key: int) -> void:
-	var cells: Dictionary[Vector2i, Array] = {}
-
-	if key == _settled_key:
-		return
-
+## grade. As alturas são de um mundo só (semente e andar): cada WildsTerrain tem os próprios
+## WildsPads, numa cópia só dele da clareira, e chama isto uma vez, antes de qualquer leitura.
+func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
 		_measure(place, ground_at)
-		_register(place, cells)
+		_register(place, _cells)
 
 	places = layout_places
-	_cells = cells
-	_settled_key = key
 
 
 ## Mistura a altura natural com o chão do lugar que cobre o ponto (o próprio natural fora deles).
@@ -80,6 +67,22 @@ func earth_share(x: float, z: float) -> float:
 		share = maxf(share, 1.0 - smoothstep(0.0, EARTH_FADE, place.distance_to_core(x, z)))
 
 	return share
+
+
+## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
+func flora_share(x: float, z: float) -> float:
+	return smoothstep(0.0, FLORA_RING, distance_to_clear(x, z))
+
+
+## Os miolos construídos mais o pé do muro: onde a relva de longe não nasce.
+func built_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+
+	rects.assign(
+		places.map(func(place: WildsPlace) -> Rect2: return place.core().grow(BUILT_MARGIN))
+	)
+
+	return rects
 
 
 ## Lugares cuja grade cobre o ponto.

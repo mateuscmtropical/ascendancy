@@ -40,7 +40,8 @@ var roads: WildsRoads
 ## As estradas na grade que o shader do chão e a relva leem (null sem estradas).
 var road_map: WildsRoadMap
 ## Os chãos achatados dos lugares do plano do andar (cidades, postos, acampamentos), cada um com a
-## própria altura. Vazio até o WildsTerrain os achar (`settle`).
+## própria altura. Vazio na clareira que o andar dá; o WildsTerrain mede os dele numa cópia
+## da clareira (as alturas dependem da semente, e a mesma clareira serve a vários relevos).
 var pads: WildsPads = WildsPads.new()
 
 ## O que é construído de verdade na pegada: o recorte murado ou, sem recorte, o retângulo inteiro.
@@ -114,14 +115,14 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 		return 0.0
 
 	if blend_width <= start_distance:
-		return 1.0
+		return pads.flora_share(x, z)
 
-	return smoothstep(start_distance, blend_width, distance)
+	return smoothstep(start_distance, blend_width, distance) * pads.flora_share(x, z)
 
 
 ## Verdadeiro quando o retângulo inteiro fica antes do início da flora (nenhuma espécie nasce ali).
 func is_area_without_flora(area: Rect2) -> bool:
-	return is_area_in_town(area, FLORA_BUSH_START) or pads.covers_area(area, FLORA_BUSH_START)
+	return is_area_in_town(area, FLORA_BUSH_START) or pads.covers_area(area, 0.0)
 
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
@@ -138,7 +139,7 @@ func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
 func is_excluded(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	var limit: float = blend_width + extra_margin
 
-	return minf(distance_to_footprint(x, z), pads.distance_to_clear(x, z)) < limit
+	return distance_to_footprint(x, z) < limit or pads.distance_to_clear(x, z) <= extra_margin
 
 
 ## Verdadeiro quando o ponto está a menos de margin da vila (o campo aberto não conta).
@@ -150,7 +151,7 @@ func is_in_town(x: float, z: float, margin: float = 0.0) -> bool:
 func is_area_excluded(area: Rect2, extra_margin: float = 0.0) -> bool:
 	return (
 		_is_area_covered(area, footprint_rects + open_rects, blend_width + extra_margin)
-		or pads.covers_area(area, blend_width + extra_margin)
+		or pads.covers_area(area, extra_margin)
 	)
 
 
@@ -170,7 +171,7 @@ func built_rects() -> Array[Rect2]:
 
 	grown.assign(_built_rects.map(func(rect: Rect2) -> Rect2: return rect.grow(WALL_FOOT)))
 
-	return grown
+	return grown + pads.built_rects()
 
 
 func is_area_built(area: Rect2) -> bool:
@@ -234,9 +235,7 @@ func _flora_distance(x: float, z: float) -> float:
 	if to_open <= 0.0:
 		return 0.0
 
-	return minf(
-		minf(distance_to_town(x, z), to_open + OPEN_FLORA_ADVANCE), pads.distance_to_clear(x, z)
-	)
+	return minf(distance_to_town(x, z), to_open + OPEN_FLORA_ADVANCE)
 
 
 static func _nearest_of(rects: Array[Rect2], x: float, z: float) -> float:
