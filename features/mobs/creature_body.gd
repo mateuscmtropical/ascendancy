@@ -38,6 +38,8 @@ const WALK_CLIP: StringName = &"Walk"
 const RUN_CLIP: StringName = &"Run"
 const ATTACK_CLIP: StringName = &"Attack"
 const HIT_CLIP: StringName = &"Hit"
+## As mortes de cada bicho (pedido do dono: duas ou três, com movimento de verdade).
+const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
 const SHOOT_CLIP: StringName = &"Shoot"
 const BLOCK_CLIP: StringName = &"Block"
 ## Passo: acima de RUN_SHARE x o passeio, corrida; abaixo de STILL_SPEED, parado.
@@ -202,7 +204,31 @@ func draw_requests() -> int:
 	return _draw_requests
 
 
-## Morreu: sai dos alvos da trava, esconde a barra, some no efeito e chama done.
+## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
+## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
+func die(pick: int, done: Callable) -> void:
+	var clips: Array[StringName] = death_clips()
+
+	if clips.is_empty():
+		vanish(done)
+		return
+
+	_leave_fight()
+	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
+	_animation_player.animation_finished.connect(
+		func(_clip: StringName) -> void: vanish(done), CONNECT_ONE_SHOT
+	)
+
+
+## As mortes que o modelo deste bicho tem.
+func death_clips() -> Array[StringName]:
+	if _animation_player == null:
+		return []
+
+	return DEATH_CLIPS.filter(_animation_player.has_animation)
+
+
+## Some no efeito (sai dos alvos da trava e esconde a barra, se ainda não saiu) e chama done.
 func vanish(done: Callable) -> CreatureVanish:
 	var effect: CreatureVanish = CreatureVanish.new()
 	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
@@ -210,15 +236,19 @@ func vanish(done: Callable) -> CreatureVanish:
 	if _model == null:
 		meshes.append(_capsule)
 
+	_leave_fight()
+	add_child(effect)
+	effect.play(self, meshes, _animation_player, _top, done)
+
+	return effect
+
+
+func _leave_fight() -> void:
 	remove_from_group(TargetLock.GROUP)
 	mark(false)
 	_bar_seconds = 0.0
 	_bar.visible = false
 	_is_busy = true
-	add_child(effect)
-	effect.play(self, meshes, _animation_player, _top, done)
-
-	return effect
 
 
 func _pace(ground_speed: float, walk_speed: float) -> void:

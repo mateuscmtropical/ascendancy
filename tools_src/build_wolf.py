@@ -183,6 +183,81 @@ def death(time: float) -> dict:
     }
 
 
+def death_tumble(time: float) -> dict:
+    """Thrown by the blow, as the wolves of Elden Ring are: the forequarters are knocked up and round to its right,
+    it lands on its left side, the momentum carries it over its back and it flops onto the right side; the legs
+    trail the roll and the tail whips after it. Still from 1.5 s on."""
+    lift = pulse(time, 0.0, 0.14, 0.42)
+    fall = ramp(time, 0.16, 0.5)
+    over = ramp(time, 0.46, 0.98)
+    bounce = pulse(time, 0.5, 0.58, 0.72) + 0.6 * pulse(time, 0.98, 1.06, 1.22)
+    limp = ramp(time, 0.95, 1.5)
+    trail = pulse(time, 0.4, 0.72, 1.15)
+    fold = 26.0 * fall - 9.0 * limp
+    sag = 1.0 - LYING_SAG * ramp(time, 1.0, 1.5)
+
+    return {
+        "ik": 1.0 - ramp(time, 0.04, 0.2),
+        "hips": {"loc": (0.1 * fall + 0.3 * over, 0.16 * lift + 0.2 * fall, 0.12 * lift - LYING_DROP * fall + 0.035 * bounce),
+                 "rot": (26.0 * lift, -34.0 * fall, 86.0 * fall + 182.0 * over - 5.0 * bounce), "scale": (sag, 1.0, 2.0 - sag)},
+        "spine": {"rot": (0.0, -14.0 * trail, 12.0 * trail)},
+        "chest": {"rot": (10.0 * lift, -12.0 * trail + 6.0 * limp, 14.0 * trail)},
+        "neck": {"rot": (24.0 * lift - 6.0 * limp, -18.0 * trail - 14.0 * limp, 0.0)},
+        "head": {"rot": (30.0 * lift - 8.0 * limp, -16.0 * trail - 12.0 * limp, 0.0)},
+        "tail": {"rot": (40.0 * lift - 50.0 * limp, 36.0 * trail, 0.0)},
+        "tail_tip": {"rot": (-26.0 * ramp(time, 1.0, 1.52), 30.0 * pulse(time, 0.46, 0.8, 1.2), 0.0)},
+        "tail_end": {"rot": (-22.0 * ramp(time, 1.05, 1.56), 26.0 * pulse(time, 0.52, 0.88, 1.26), 0.0)},
+        "shoulder.L": {"rot": (34.0 * lift + fold + 22.0 * trail, 0.0, 0.0)},
+        "forearm.L": {"rot": (-44.0 * lift - 1.5 * fold, 0.0, 0.0)},
+        "shoulder.R": {"rot": (28.0 * lift + 0.6 * fold - 18.0 * trail, 0.0, 0.0)},
+        "forearm.R": {"rot": (-36.0 * lift - fold, 0.0, 0.0)},
+        "thigh.L": {"rot": (-fold - 20.0 * trail, 0.0, 0.0)},
+        "shin.L": {"rot": (1.3 * fold + 16.0 * trail, 0.0, 0.0)},
+        "thigh.R": {"rot": (-0.6 * fold + 16.0 * trail, 0.0, 0.0)},
+        "shin.R": {"rot": (fold, 0.0, 0.0)},
+    }
+
+
+def death_crumple(time: float) -> dict:
+    """Hit in the hind quarters: the rump drops and it sits, snaps round at the wound with a yelp, the forelegs
+    slide out from under it, chest and chin go down and it rolls onto its right side. Still from 1.6 s on."""
+    sit = ramp(time, 0.0, 0.22)
+    snap = pulse(time, 0.1, 0.28, 0.62)
+    slide = ramp(time, 0.42, 0.8)
+    fall = ramp(time, 0.66, 1.05)
+    bounce = pulse(time, 1.03, 1.1, 1.26)
+    limp = ramp(time, 1.0, 1.6)
+    kick = pulse(time, 1.2, 1.3, 1.5)
+    fold = 24.0 * fall - 8.0 * limp - 12.0 * kick
+    sag = 1.0 - LYING_SAG * ramp(time, 1.05, 1.6)
+    seated = sit * (1.0 - fall)
+
+    return {
+        "ik": 1.0 - ramp(time, 0.6, 0.8),
+        "hips": {"loc": (-0.1 * fall, 0.05 * sit, -0.2 * seated - 0.1 * slide * (1.0 - fall) - LYING_DROP * fall + 0.03 * bounce),
+                 "rot": (22.0 * seated * (1.0 - slide), 8.0 * snap, -86.0 * fall + 4.0 * bounce), "scale": (sag, 1.0, 2.0 - sag)},
+        "spine": {"rot": (-8.0 * seated, 16.0 * snap, 0.0)},
+        "chest": {"rot": (-10.0 * seated - 8.0 * slide * (1.0 - fall), 20.0 * snap - 6.0 * limp, 0.0)},
+        "neck": {"rot": (14.0 * snap - 14.0 * slide * (1.0 - limp) - 4.0 * limp, 34.0 * snap - 14.0 * limp, 0.0)},
+        "head": {"rot": (18.0 * snap - 8.0 * limp, 36.0 * snap - 12.0 * limp, 14.0 * snap)},
+        "tail": {"rot": (-40.0 * sit - 20.0 * limp, 0.0, 0.0)},
+        "tail_tip": {"rot": (-24.0 * ramp(time, 0.9, 1.5), 0.0, 0.0)},
+        "tail_end": {"rot": (-20.0 * ramp(time, 0.95, 1.6), 0.0, 0.0)},
+        "ik.front.L": {"loc": (0.06 * slide, -0.24 * slide, 0.0)},
+        "ik.front.R": {"loc": (-0.06 * slide, -0.18 * slide, 0.0)},
+        "ik.hind.L": {"loc": (0.04 * sit, -0.1 * sit, 0.0)},
+        "ik.hind.R": {"loc": (-0.04 * sit, -0.12 * sit, 0.0)},
+        "shoulder.L": {"rot": (fold, 0.0, 0.0)},
+        "forearm.L": {"rot": (-1.5 * fold, 0.0, 0.0)},
+        "shoulder.R": {"rot": (0.6 * fold, 0.0, 0.0)},
+        "forearm.R": {"rot": (-fold, 0.0, 0.0)},
+        "thigh.L": {"rot": (-fold, 0.0, 0.0)},
+        "shin.L": {"rot": (1.3 * fold, 0.0, 0.0)},
+        "thigh.R": {"rot": (-0.6 * fold, 0.0, 0.0)},
+        "shin.R": {"rot": (fold, 0.0, 0.0)},
+    }
+
+
 CONFIG = {
     "species": "wolf",
     "cut_z": 0.08,
@@ -211,7 +286,8 @@ CONFIG = {
         "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.14, -0.2, 0.54), "ankle_height": 0.1, "bend": 0.04, "skin_below": 0.26, "fence_band": 0.22},
         "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.15, 0.2, 0.46), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.26, "fence_band": 0.22},
     },
-    "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.1, attack), "Hit": (0.45, hit), "Death": (1.5, death)},
+    "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.1, attack), "Hit": (0.45, hit),
+              "Death": (1.5, death), "Death_B": (1.65, death_tumble), "Death_C": (1.75, death_crumple)},
 }
 
 if __name__ == "__main__":

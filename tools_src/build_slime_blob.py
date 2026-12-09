@@ -245,6 +245,43 @@ def death(time: float) -> dict:
     }
 
 
+def death_burst(time: float) -> dict:
+    """The blow squashes it flat, it springs back taller than it was, quivering, cannot hold and bursts: it slaps
+    down into a wide puddle that rings twice and draws in a little. Still from 1.4 s on."""
+    squash = pulse(time, 0.0, 0.08, 0.24)
+    swell = pulse(time, 0.14, 0.36, 0.56)
+    quiver = swell * wave(time, 0.07)
+    burst = ramp(time, 0.5, 0.62)
+    ring = wobble(time, 0.62, 0.22, 0.5)
+    height = (1.0 - 0.4 * squash + 0.3 * swell + 0.03 * quiver) * (1.0 - (1.0 - PUDDLE_HEIGHT) * burst) + 0.05 * ring
+    spread = min(1.0 / math.sqrt(height), PUDDLE_SPREAD + 0.35 - 0.35 * ramp(time, 0.7, 1.4)) + 0.08 * ring
+
+    return {
+        "hips": {"loc": (0.02 * quiver, 0.06 * squash, 0.0), "rot": (8.0 * squash, 0.0, 4.0 * quiver), "scale": (spread, height, spread)},
+        "spine": {"rot": (10.0 * squash * (1.0 - burst), 0.0, 5.0 * quiver), "scale": jelly(1.0 + 0.15 * swell * (1.0 - burst))},
+        "head": {"rot": (16.0 * squash - 10.0 * swell * (1.0 - burst), 0.0, 8.0 * quiver), "scale": jelly(1.0 + 0.2 * swell * (1.0 - burst) - 0.3 * burst)},
+    }
+
+
+def death_thrown(time: float) -> dict:
+    """Knocked over backwards: the top is thrown back and stretches after it, the whole body tips over and slaps
+    down behind where it stood, then the heap levels out, ringing, and melts. Still from 1.5 s on."""
+    tip = ramp(time, 0.0, 0.4)
+    flail = pulse(time, 0.0, 0.2, 0.5)
+    slap = pulse(time, 0.38, 0.46, 0.7)
+    melt = ramp(time, 0.4, 1.05)
+    ring = wobble(time, 0.44, 0.24, 0.6)
+    height = (1.0 - 0.3 * slap) * (1.0 - (1.0 - PUDDLE_HEIGHT) * melt) + 0.04 * ring * (1.0 - melt)
+    spread = 1.0 + (PUDDLE_SPREAD - 1.0) * melt + 0.12 * slap
+    lean = tip * (1.0 - ramp(time, 0.72, 1.15))
+
+    return {
+        "hips": {"loc": (0.0, 0.3 * tip, 0.0), "rot": (72.0 * lean, 0.0, 3.0 * ring), "scale": (spread, height, spread)},
+        "spine": {"rot": (16.0 * flail - 10.0 * ring * (1.0 - melt), 0.0, 0.0), "scale": jelly(1.0 + 0.2 * flail - 0.15 * slap)},
+        "head": {"rot": (26.0 * flail - 16.0 * ring * (1.0 - melt), 0.0, 6.0 * ring), "scale": jelly(1.0 + 0.25 * flail - 0.3 * melt)},
+    }
+
+
 CONFIG = {
     "species": "slime_blob",
     "sculpt": sculpt,
@@ -258,7 +295,8 @@ CONFIG = {
     ],
     "legs": {},
     "weight_smooth": 12,  # wide soft blends between the three bones: jelly has no joints
-    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Hit": (0.5, hit), "Death": (1.4, death)},
+    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Hit": (0.5, hit), 
+              "Death": (1.4, death), "Death_B": (1.5, death_burst), "Death_C": (1.6, death_thrown)},
 }
 
 if __name__ == "__main__":
