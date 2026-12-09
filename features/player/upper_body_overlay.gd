@@ -86,6 +86,11 @@ func play(clip: Animation, speed: float, blend_seconds: float, from_seconds: flo
 	active = true
 
 
+## O clipe tocando (null parado ou saindo).
+func clip() -> Animation:
+	return _clip if active and _target_influence > 0.0 else null
+
+
 ## Devolve o tronco e os braços à animação de baixo, sem tranco.
 func stop(blend_seconds: float) -> void:
 	_blend_seconds = blend_seconds
