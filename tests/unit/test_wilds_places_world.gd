@@ -65,17 +65,20 @@ func test_pieces_two_rings_away_draw_without_collision_or_shadow() -> void:
 
 
 func test_a_crater_opens_on_a_flattened_core_like_anywhere_else() -> void:
-	var streamer: WildsStreamer = _streamer_at(_camp.center)
+	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
 	var scars: WildsScars = WildsScars.new()
 	var center: Vector3 = Vector3(_camp.center.x + 9.0, _camp.levels[0], _camp.center.y + 9.0)
 	var scar: WildsScar
 	var edge: Vector2
 
+	streamer.open_world(SEED)
 	scars.streamer = streamer
 	add_child_autoqfree(scars)
+	streamer.load_around(center)
 	scars.dig_crater(
 		center, FIREBALL * ExplosionSpell.CRATER_SHARE, FIREBALL * ExplosionSpell.CRATER_DEPTH_SHARE
 	)
+	scars.scorch(center, FIREBALL * ExplosionSpell.SCORCH_SHARE, 1.0)
 	scars.flush_jobs()
 	scar = scars._scar_at(center)
 	edge = scar.rect.position + scar.rect.size * Vector2(0.5, 0.0)

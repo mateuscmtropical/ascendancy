@@ -211,7 +211,7 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	add_child_autofree(view)
 	assert_gt(houses.size(), 0)
 	assert_eq(masses.size(), 1, "one MultiMesh for every far mass of the chunk")
-	assert_gt((masses[0] as MultiMeshInstance3D).multimesh.instance_count, 1)
+	assert_gt((masses[0] as MultiMeshInstance3D).multimesh.instance_count, 0)
 
 	for draw: GeometryInstance3D in view.draws():
 		assert_gt(draw.visibility_range_end, 0.0)

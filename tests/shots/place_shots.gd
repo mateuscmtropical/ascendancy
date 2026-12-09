@@ -2,7 +2,7 @@ extends Node3D
 ## Palco leve para ver um lugar do plano do andar (cidade, vila, posto, acampamento, forte): monta
 ## só os pedaços em volta da câmera (chão, plantas e as peças do lugar), com sol e céu simples, sem
 ## relva, bichos nem o resto do mundo aberto, para o print sair também pelo Vulkan por software.
-## Argumentos (depois de --): --place=<pedaço do nome ou índice> [--view=gate|inside|above|corner]
+## Argumentos (depois de --): --place=<pedaço do nome ou índice> [--view=gate|inside|above|street]
 ## [--rings=<anéis de pedaços, padrão 3>] [--seed=<semente>] mais os do ShotCapture.
 ## Imprime `PLACE` com o nome, o centro e a altura do chão.
 
@@ -17,7 +17,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"gate": [Vector3(1.55, 0.25, 0.0), Vector3(0.0, 0.0, 0.08)],
 	"inside": [Vector3(0.55, 0.12, 0.0), Vector3(-0.4, 0.0, 0.05)],
 	"above": [Vector3(1.5, 0.9, 1.3), Vector3(0.0, 0.0, 0.0)],
-	"corner": [Vector3(1.35, 1.25, 0.0), Vector3(0.9, 0.9, 0.12)],
+	"street": [Vector3(0.45, 0.0, 0.03), Vector3(0.0, 0.0, 0.03)],
 }
 
 @onready var _camera: Camera3D = $Camera

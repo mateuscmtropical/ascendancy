@@ -14,10 +14,10 @@ const FENCE_INSET: float = 3.0
 const FENCE_HEIGHT: float = 1.1
 const GATE_GAP: float = 6.0
 ## Raio do largo até a fachada das casas, e o da segunda roda (casas atrás das primeiras).
-const GREEN_RADIUS: float = 24.0
-const OUTER_RADIUS: float = 52.0
-const INNER_HOUSES: int = 8
-const OUTER_HOUSES: int = 10
+const GREEN_RADIUS: float = 22.0
+const OUTER_RADIUS: float = 50.0
+const INNER_HOUSES: int = 9
+const OUTER_HOUSES: int = 15
 const BENCH_RADIUS: float = 7.0
 const LAMPS: int = 4
 

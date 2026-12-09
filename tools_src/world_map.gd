@@ -1,8 +1,9 @@
 extends SceneTree
 ## Mapa do mundo do primeiro andar visto de cima, tirado direto do gerador (sem GPU nem câmera):
-## relevo sombreado, água, mata, serra, estradas, a vila, os lugares do plano do andar (WildsPlace:
-## miolo em terra batida) e os lugares dos bandos de bichos (CreatureRings). Escreve <saída>.png (1 px = METERS_PER_PIXEL m, norte = -Z em cima) e
-## <saída>.json com a escala e os bandos; tools_src/world_map_labels.py põe grade, nomes e legenda.
+## relevo sombreado, água, mata, serra, estradas, a vila, os lugares do plano do andar
+## (WildsPlace: miolo em terra batida) e os lugares dos bandos de bichos (CreatureRings).
+## Escreve <saída>.png (1 px = METERS_PER_PIXEL m, norte = -Z em cima) e <saída>.json com a
+## escala, os lugares e os bandos; tools_src/world_map_labels.py põe grade, nomes e legenda.
 ## Uso: godot --headless --path . -s tools_src/world_map.gd -- --out=<caminho sem extensão>
 ## [--seed=N] [--half=metros] [--mpp=metros por pixel]
 

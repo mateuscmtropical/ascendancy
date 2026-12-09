@@ -14,6 +14,12 @@ const COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"plaster": Color(0.76, 0.7, 0.6),
 	&"flame": Color(1.0, 0.56, 0.16),
 }
+## Texturas que a arte já tem e que vestem uma forma simples: [modelo, nome do material].
+const TEXTURE_SOURCE_BY_MATERIAL: Dictionary[StringName, Array] = {
+	&"stone": ["res://art/town/town_gate.gltf", "M_GateStone"],
+}
+## Voltas da textura por metro do mundo.
+const TEXTURE_SCALE: float = 0.25
 const FLAME_GLOW: float = 2.4
 const LOG_RADIUS: Vector2 = Vector2(0.38, 0.3)
 const LOG_SIDES: int = 7
@@ -63,6 +69,9 @@ static func material_of(material_name: StringName) -> StandardMaterial3D:
 	material.albedo_color = COLOR_BY_MATERIAL[material_name]
 	material.roughness = 0.9
 
+	if TEXTURE_SOURCE_BY_MATERIAL.has(material_name):
+		_dress(material, TEXTURE_SOURCE_BY_MATERIAL[material_name])
+
 	if material_name == &"flame":
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.albedo_color = COLOR_BY_MATERIAL[material_name] * FLAME_GLOW
@@ -70,6 +79,37 @@ static func material_of(material_name: StringName) -> StandardMaterial3D:
 	_materials[material_name] = material
 
 	return material
+
+
+## Veste o material liso com a textura de um material que a arte já tem (source: [glTF, nome do
+## material]), projetada pelos três eixos do mundo: a caixa do muro não tem UV que sirva.
+static func _dress(material: StandardMaterial3D, source: Array) -> void:
+	var model: Node = (load(source[0]) as PackedScene).instantiate()
+	var found: BaseMaterial3D = null
+
+	for instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		found = _material_named(instance.mesh, source[1]) if found == null else found
+
+	model.free()
+
+	if found == null or found.albedo_texture == null:
+		return
+
+	material.albedo_color = found.albedo_color
+	material.albedo_texture = found.albedo_texture
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE * TEXTURE_SCALE
+
+
+static func _material_named(mesh: Mesh, wanted: String) -> BaseMaterial3D:
+	for surface in mesh.get_surface_count():
+		var candidate: Material = mesh.surface_get_material(surface)
+
+		if candidate != null and candidate.resource_name == wanted:
+			return candidate as BaseMaterial3D
+
+	return null
 
 
 static func _load_meshes(part: int) -> Array:

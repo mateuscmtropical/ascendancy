@@ -56,6 +56,8 @@ const DETAIL_RANGE: float = 150.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
+## Catedral e casarão: vistos inteiros de longe, sem massa simples (são um de cada).
+const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
 const FADE_MARGIN: float = 24.0
 
@@ -211,12 +213,14 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"model": "res://art/town/cathedral.gltf",
 		"size": Vector3(26.0, 30.0, 48.0),
 		"scene": true,
+		"range": LANDMARK_RANGE,
 	},
 	Part.CASARAO:
 	{
 		"model": "res://art/town/casarao.gltf",
 		"size": Vector3(90.0, 20.0, 25.0),
 		"scene": true,
+		"range": LANDMARK_RANGE,
 	},
 	Part.TENT_A:
 	{
