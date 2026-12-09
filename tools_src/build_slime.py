@@ -124,13 +124,13 @@ def attack(time: float) -> dict:
         "spine": {"scale": jelly(height), "rot": (8.0 * coil - 10.0 * slam, 0.0, 0.0)},
         "chest": {"rot": (6.0 * coil - 12.0 * slam + 6.0 * ring, 0.0, 0.0)},
         "head": {"rot": (-10.0 * coil + 14.0 * rise - 8.0 * slam - 10.0 * ring, 0.0, 0.0), "scale": jelly(1.0 - 0.12 * slam + 0.08 * ring)},
-        # the right fist is cocked over the head through the warning and comes down in front with the slam, the left
-        # arm guards across the chest; both elbows stay bent (straight arms read as the T of the rest pose).
-        # Yaw: a positive one takes the right arm forward and the left arm back.
+        # the right fist swings up through the front, is cocked over the head through the warning and comes down
+        # in front with the slam; the left arm guards across the chest. Nothing opens to the side: an arm raised
+        # or lowered through the side passes the T of the rest pose on its way.
         "arm.L": {"rot": (0.0, -35.0 * coil - 60.0 * slam, ARMS_DOWN + 18.0 * coil - 20.0 * rise - 30.0 * slam + 14.0 * ring)},
         "forearm.L": {"rot": (0.0, 0.0, 12.0 + 50.0 * coil + 30.0 * slam)},
-        "arm.R": {"rot": (0.0, -20.0 * cock + 75.0 * slam, -ARMS_DOWN - 18.0 * coil * (1.0 - cock) + 112.0 * cock + 30.0 * slam - 14.0 * ring)},
-        "forearm.R": {"rot": (0.0, 0.0, -12.0 * (1.0 - cock) + 70.0 * cock - 25.0 * slam)},
+        "arm.R": {"rot": (190.0 * cock + 55.0 * slam, 0.0, -ARMS_DOWN - 18.0 * cock - 14.0 * ring)},
+        "forearm.R": {"rot": (70.0 * cock + 15.0 * slam, 0.0, -12.0)},
     }
 
 
