@@ -10,6 +10,7 @@ func test_the_body_slides_to_where_the_blow_pushed_the_creature() -> void:
 	var body: CreatureBody = boar.find_children("*", "CreatureBody", true, false)[0]
 	var start: Vector3 = body.global_position
 
+	boar.set_physics_process(false)  # parado: o javali solto vira para passear
 	boar.take_world_impact(_blow(boar), add_child_autofree(Node3D.new()))
 
 	var pushed: float = start.z - boar.global_position.z
@@ -17,13 +18,13 @@ func test_the_body_slides_to_where_the_blow_pushed_the_creature() -> void:
 	assert_gt(pushed, 0.3, "o bicho recuou na hora")
 	assert_almost_eq(body.global_position.z, start.z, 0.001, "o corpo ainda está onde estava")
 
-	await wait_seconds(CreatureBody.PUSH_SECONDS * 0.4)
+	body._push_tween.custom_step(CreatureBody.PUSH_SECONDS * 0.4)
 
 	var covered: float = (start.z - body.global_position.z) / pushed
 
 	assert_between(covered, 0.6, 0.99, "rápido no começo: mais da metade em 40% do tempo")
 
-	await wait_seconds(CreatureBody.PUSH_SECONDS)
+	body._push_tween.custom_step(CreatureBody.PUSH_SECONDS)
 
 	assert_almost_eq(body.position, Vector3.ZERO, Vector3.ONE * 0.001, "chegou")
 
@@ -48,7 +49,7 @@ func test_a_second_push_starts_from_where_the_body_is() -> void:
 
 	boar.set_physics_process(false)  # parado: o javali solto vira para passear
 	body.slid(Vector3(0.0, 0.0, -1.0))
-	await wait_seconds(CreatureBody.PUSH_SECONDS * 0.5)
+	body._push_tween.custom_step(CreatureBody.PUSH_SECONDS * 0.5)
 
 	var left: float = body.position.z
 
@@ -56,7 +57,7 @@ func test_a_second_push_starts_from_where_the_body_is() -> void:
 
 	assert_almost_eq(body.position.z, left + 1.0, 0.001, "soma o que faltava, sem pulo")
 
-	await wait_seconds(CreatureBody.PUSH_SECONDS + 0.1)
+	body._push_tween.custom_step(CreatureBody.PUSH_SECONDS)
 
 	assert_almost_eq(body.position, Vector3.ZERO, Vector3.ONE * 0.001)
 
