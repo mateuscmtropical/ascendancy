@@ -29,6 +29,9 @@ const SETTLE_SPEED_SHARE: float = 0.3
 const FALL_GRAVITY: float = 20.0
 const BLEND_SECONDS: float = 0.06
 const ROLL_ANIMATION: StringName = &"ual1/Roll"
+## A roll gets out of a blow only this soon after it starts or this long after its strike: in
+## between the blow is a commitment (whoever swings at the wrong time takes the hit).
+const ROLL_OUT_SECONDS: float = 0.1
 
 @export var player: PlayerController
 @export var model: Node3D
@@ -38,6 +41,8 @@ const ROLL_ANIMATION: StringName = &"ual1/Roll"
 
 var _seconds_left: float = 0.0
 var _direction: Vector3 = Vector3.ZERO
+## The roll asked while a blow could not be left (_is_blow_committed).
+var _queued_direction: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -54,6 +59,8 @@ func _physics_process(delta: float) -> void:
 
 	if can_roll and Input.is_action_just_pressed(ACTION):
 		start(_asked_direction())
+	elif can_roll and not _queued_direction.is_zero_approx() and not _is_blow_committed():
+		start(_queued_direction)
 
 
 func is_rolling() -> bool:
@@ -70,6 +77,12 @@ func start(direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 
 	if is_rolling() or flat.is_zero_approx() or fighter.is_staggered:
+		return
+
+	# Asked in the middle of a blow: the roll waits for the blow to let go and then comes out.
+	_queued_direction = flat if _is_blow_committed() else Vector3.ZERO
+
+	if _is_blow_committed():
 		return
 
 	# Fora de combate rolar é de graça (Vitals.stamina_is_free).
@@ -108,6 +121,17 @@ func _roll(delta: float) -> void:
 		)
 		player.set_physics_process(true)
 		player.replay_stance()
+
+
+## Committed to the blow under way: no roll gets out of it now (ROLL_OUT_SECONDS).
+func _is_blow_committed() -> bool:
+	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
+	var seconds: float = fighter.move_seconds()
+	var is_between: bool = (
+		seconds >= ROLL_OUT_SECONDS and seconds < strike_seconds + ROLL_OUT_SECONDS
+	)
+
+	return fighter.is_attacking() and is_between
 
 
 ## Velocidade do passo que o direcional pede agora (zero solto).
