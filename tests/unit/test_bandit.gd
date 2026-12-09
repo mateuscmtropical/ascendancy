@@ -87,7 +87,7 @@ func test_bandit_camps_wake_with_three_bandits_each() -> void:
 	rings.prey = _prey
 	rings.place_sites(7)
 	add_child_autofree(rings)
-	camps.assign(rings.sites().filter(_is_bandit_site))
+	camps.assign(rings.ring_sites().filter(_is_bandit_site))
 
 	assert_eq(camps.size(), CreatureRings.SITES_BY_SPECIES[Creature.Species.BANDIT])
 

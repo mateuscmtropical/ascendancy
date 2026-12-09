@@ -270,13 +270,13 @@ func test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later() -> void:
 	rings.place_sites(7)
 	add_child_autofree(rings)
 
-	for each in rings.sites():
+	for each in rings.ring_sites():
 		var ring: Vector2 = CreatureRings.RING_BY_SPECIES[each.species]
 		var distance: float = clearing.distance_to_footprint(each.spot.x, each.spot.z)
 
 		assert_between(distance, ring.x, ring.y, "%s" % each.species)
 
-	site = rings.sites()[0]
+	site = rings.ring_sites()[0]
 	_prey.global_position = site.spot
 	await wait_seconds(CreatureRings.CHECK_SECONDS + 0.1)
 
