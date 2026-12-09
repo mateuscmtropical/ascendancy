@@ -49,6 +49,11 @@ const FREE_STILL_CLIPS: Array[StringName] = [&"melee/Sword_Idle_Free", &"melee/I
 ## não são feitos para elas.
 const SWORDS: Array[String] = ["espada_curta", "espada_longa"]
 const MAX_GRIP_MISMATCH: float = 0.02
+const CARRIED_CLIPS: Array[StringName] = [
+	&"melee/Idle_Armed_2H", &"melee/Walk_Armed_2H", &"melee/Run_Armed_2H", &"melee/Sprint_Armed_2H"
+]
+## Sine of the blade's slope: 0.3 is about 17 degrees above level, with the trunk leaning in a run.
+const MIN_CARRIED_BLADE_RISE: float = 0.3
 const LEFT_HAND: StringName = &"hand_l"
 const CHEST: StringName = &"spine_03"
 ## A mão do escudo fica a menos de 20 cm abaixo do peito; a mão solta pende bem mais baixo.
@@ -135,6 +140,20 @@ func test_the_sword_stays_upright_in_the_great_cuts(
 		worst = minf(worst, _poser.blade_along_forearm())
 
 	assert_gt(worst, -0.6, "%s: lâmina dobrada para o cotovelo" % clip)
+
+
+## Owner, first thing in a playtest: "espada com as 2 mãos e me vem essa pose" (the point hung down
+## by the boot and the hilt hid behind the hip, so it read as a sword dangling from one hand).
+func test_the_sword_points_up_while_carried_in_two_hands(
+	clip: StringName = use_parameters(CARRIED_CLIPS)
+) -> void:
+	var lowest: float = INF
+
+	for seconds in _poser.moments_of(clip):
+		_poser.pose(clip, seconds)
+		lowest = minf(lowest, _poser.blade_direction().y)
+
+	assert_gt(lowest, MIN_CARRIED_BLADE_RISE, "%s: the point drops" % clip)
 
 
 func test_the_swords_have_their_second_grip_where_the_clips_put_the_left_hand(
