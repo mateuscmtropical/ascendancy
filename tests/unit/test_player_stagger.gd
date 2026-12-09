@@ -207,7 +207,7 @@ func test_a_killing_blow_during_the_stagger_leaves_the_body_to_the_fall() -> voi
 
 	assert_false(_stagger.is_staggered())
 	assert_false(_fighter.is_staggered)
-	assert_eq(_model.current_animation(), PlayerCombat.DEATH_ANIMATION, "the fall was not replaced")
+	assert_eq(_model.current_animation(), PlayerCombat.FALL_ANIMATION, "the fall was not replaced")
 
 
 func _hit(energy: float) -> void:
