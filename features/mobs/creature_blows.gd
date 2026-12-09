@@ -14,9 +14,23 @@ const GUARD_COVER_COS: float = 0.5
 ## Golpe de mão (a espada vai até 75); as magias começam em 300 e o broquel não as segura.
 const GUARD_MAX_ENERGY: float = 100.0
 
+## O golpe de mão do jogador que encosta no bicho tira pelo menos isto do dano cheio dele: como nos
+## Souls, o mesmo golpe no mesmo alvo tira sempre quase o mesmo, e nunca zero (antes ia de 0 a 59
+## conforme o ponto do corpo em que a borda do golpe pegava).
+const HAND_BLOW_FLOOR_SHARE: float = 0.7
+
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 var _blow: Impact
 var _blow_damage: float = 0.0
+
+
+## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
+## golpe de mão; a magia, nas magias, que continuam caindo com a distância).
+static func damage_of(impact: Impact, energy: float, context: Node) -> float:
+	var is_hand_blow: bool = context is PlayerController and impact.energy <= GUARD_MAX_ENERGY
+	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
+
+	return Vitals.damage_from_energy(maxf(energy, floor_energy) if energy > 0.0 else 0.0)
 
 
 ## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura).

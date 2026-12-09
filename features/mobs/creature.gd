@@ -168,7 +168,7 @@ func mood() -> Mood:
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var author: Node = BlowAuthor.of(context)
 	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
-	var damage: float = Vitals.damage_from_energy(energy)
+	var damage: float = CreatureBlows.damage_of(impact, energy, context)
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
 
