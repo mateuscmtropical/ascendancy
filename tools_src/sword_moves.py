@@ -35,24 +35,24 @@ CUT1_COCK = pose(
 # the hips are already square while chest and arm still trail: the cut starts from the ground
 CUT1_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.06, -0.16)}
 CUT1_HIT = pose(
-    GUARD, pelvis=P(0.0, 0.22, -0.27), hips=T(4, 14), chest=T(20, 34, 4), head=T(4, 6),
+    GUARD, pelvis=P(0.0, 0.22, -0.25), hips=T(4, 12), chest=T(20, 26, 4), head=T(4, 6),
     sword=P(0.20, 0.48, 0.02), blade=P(0.0, 0.85, 0.50), elbow_r=P(0.7, -0.2, -0.7),
     shield=P(-0.14, 0.20, -0.16), face=P(-0.5, 0.9, 0.0),
     foot_l=P(-0.10, 0.66, 0.0), sole_l=T(6), sole_r=T(-25, 35),
 )
 CUT1_THROUGH = pose(
-    CUT1_HIT, pelvis=P(-0.04, 0.34, -0.40), hips=T(30, 26), chest=T(72, 62, 8), head=T(22, 18),
+    CUT1_HIT, pelvis=P(-0.04, 0.34, -0.30), hips=T(26, 14), chest=T(60, 32, 6), head=T(22, 8),
     foot_l=P(-0.10, 0.74, 0.0),
     sword=P(-0.05, 0.24, -0.28), blade=P(-0.85, -0.15, -0.3), elbow_r=P(0.3, 0.2, -1.0),
     shield=P(-0.22, 0.10, -0.16), face=P(-0.7, 0.7, 0.0), elbow_l=P(-0.8, -0.6, -0.6),
     sole_r=T(-15, 50),
 )
 CUT1_HOLD = pose(
-    CUT1_THROUGH, pelvis=P(-0.04, 0.30, -0.46), hips=T(34, 30), chest=T(77, 64, 8), head=T(24, 22),
+    CUT1_THROUGH, pelvis=P(-0.04, 0.30, -0.33), hips=T(28, 16), chest=T(64, 34, 6), head=T(24, 10),
     foot_l=P(-0.10, 0.72, 0.0),
     sword=P(-0.15, 0.30, -0.20), blade=P(-0.6, 0.32, -0.35),
 )
-CUT1_HOLD_END = pose(CUT1_HOLD, pelvis=P(-0.04, 0.29, -0.43), hips=T(32, 26), chest=T(74, 60, 7), blade=P(-0.6, 0.30, -0.35))
+CUT1_HOLD_END = pose(CUT1_HOLD, pelvis=P(-0.04, 0.29, -0.31), hips=T(26, 14), chest=T(60, 32, 6), blade=P(-0.6, 0.30, -0.35))
 
 # Cut 2, left to right, backhand: the hand folds to the left shoulder as the body half rises, the back foot
 # shuffles up, the hips turn back and sink again, sword ends low behind on the right.
@@ -65,21 +65,21 @@ CUT2_COCK = pose(
 # the blade trails the turning trunk (it whips through in the last frame)
 CUT2_LEAD = {"hips": T(10, 10), "blade": P(-0.8, -0.2, 0.6)}
 CUT2_HIT = pose(
-    CUT2_COCK, pelvis=P(0.03, 0.26, -0.29), hips=T(-2, 14), chest=T(-12, 32, -3), head=T(-3, 6),
+    CUT2_COCK, pelvis=P(0.03, 0.26, -0.26), hips=T(-2, 12), chest=T(-12, 26, -3), head=T(-3, 6),
     sword=P(0.26, 0.46, 0.0), blade=P(-0.2, 0.95, 0.25), elbow_r=P(0.6, -0.3, -0.7),
     shield=P(-0.12, 0.22, -0.14), face=P(-0.2, 1.0, 0.0), elbow_l=P(-0.7, -0.1, -1.0),
     foot_r=P(0.20, -0.08, 0.0), sole_r=T(-30), sole_l=T(4),
 )
 CUT2_THROUGH = pose(
-    CUT2_HIT, pelvis=P(0.08, 0.26, -0.40), hips=T(-42, 26), chest=T(-80, 56, -8), head=T(-18, 16),
+    CUT2_HIT, pelvis=P(0.08, 0.26, -0.30), hips=T(-36, 14), chest=T(-66, 30, -6), head=T(-18, 8),
     sword=P(0.42, 0.12, -0.26), blade=P(-0.3, 0.8, 0.4), elbow_r=P(0.8, -0.6, -0.3),
     shield=P(-0.04, 0.28, -0.12), face=P(0.1, 1.0, 0.0), sole_r=T(-38), sole_l=T(0),
 )
 CUT2_HOLD = pose(
-    CUT2_THROUGH, pelvis=P(0.08, 0.27, -0.43), hips=T(-45, 28), chest=T(-85, 60, -8), head=T(-20, 20),
+    CUT2_THROUGH, pelvis=P(0.08, 0.27, -0.32), hips=T(-38, 16), chest=T(-70, 32, -6), head=T(-20, 10),
     sword=P(0.42, 0.10, -0.27), blade=P(-0.2, 0.82, 0.35),
 )
-CUT2_HOLD_END = pose(CUT2_HOLD, pelvis=P(0.08, 0.25, -0.40), hips=T(-43, 24), chest=T(-82, 56, -7))
+CUT2_HOLD_END = pose(CUT2_HOLD, pelvis=P(0.08, 0.25, -0.30), hips=T(-36, 14), chest=T(-66, 30, -6))
 
 # Cut 3, overhead: the body sinks and winds with the sword trailing, rises tall with both elbows high, then
 # the hips drop hard over a long front step and the blade ends near the ground.
@@ -90,7 +90,7 @@ CUT3_RISING = pose(
     foot_l=P(-0.10, 0.58, 0.05), sole_l=T(6, -8),
 )
 CUT3_TOP = pose(
-    CUT3_RISING, pelvis=P(0.0, 0.12, -0.02), hips=T(-12, -4), chest=T(-18, -12), head=T(0, -2),
+    CUT3_RISING, pelvis=P(0.0, 0.10, -0.10), hips=T(-12, -6), chest=T(-18, -22), head=T(0, -6),
     sword=P(0.14, 0.02, 0.42), blade=P(0.05, -0.55, 0.85), elbow_r=P(0.9, 0.3, 0.3),
     shield=P(-0.14, 0.24, 0.10), face=P(-0.1, 1.0, 0.3), elbow_l=P(-0.9, 0.0, -0.2),
     foot_l=P(-0.10, 0.46, 0.12), sole_l=T(6, -12), sole_r=T(-30, 30),
@@ -98,18 +98,18 @@ CUT3_TOP = pose(
 # the hips already drop while the blade still hangs behind the head
 CUT3_LAG = {"blade": P(0.03, -0.3, 0.95)}
 CUT3_HIT = pose(
-    CUT3_TOP, pelvis=P(0.0, 0.30, -0.26), hips=T(-4, 16), chest=T(-4, 34), head=T(0, 8),
+    CUT3_TOP, pelvis=P(0.0, 0.30, -0.26), hips=T(-4, 12), chest=T(-4, 28), head=T(0, 8),
     sword=P(0.14, 0.46, 0.06), blade=P(-0.1, 0.9, 0.40), elbow_r=P(0.6, -0.2, -0.8),
     shield=P(-0.14, 0.18, -0.12), face=P(-0.3, 0.9, 0.2), elbow_l=P(-0.7, -0.1, -1.0),
     foot_l=P(-0.08, 0.80, 0.0), sole_l=T(4), sole_r=T(-25, 40),
 )
 CUT3_THROUGH = pose(
-    CUT3_HIT, pelvis=P(0.0, 0.46, -0.40), hips=T(0, 32), chest=T(4, 70), head=T(0, 24),
+    CUT3_HIT, pelvis=P(0.0, 0.46, -0.32), hips=T(0, 16), chest=T(4, 36), head=T(0, 10),
     foot_l=P(-0.08, 0.86, 0.0),
     sword=P(0.34, 0.30, -0.02), blade=P(0.1, 0.92, 0.32), shield=P(-0.16, 0.14, -0.14), sole_r=T(-20, 55),
 )
-CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.43), chest=T(5, 72), blade=P(0.1, 0.93, 0.28))
-CUT3_HOLD_END = pose(CUT3_HOLD, pelvis=P(0.0, 0.45, -0.40), hips=T(0, 28), chest=T(4, 68))
+CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.34), chest=T(5, 38), blade=P(0.1, 0.93, 0.28))
+CUT3_HOLD_END = pose(CUT3_HOLD, pelvis=P(0.0, 0.45, -0.32), hips=T(0, 14), chest=T(4, 34))
 # The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, front leg reaching
 # for the ground, back leg trailing; landing is cut 3 from its strike on.
 PLUNGE_UP = pose(
@@ -226,7 +226,7 @@ HEAVY_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.08, -0.24), "foot_l": P(-0.
 HEAVY_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.34, -0.33), sword=P(0.20, 0.58, 0.02), foot_l=P(-0.10, 0.88, 0.0))
 HEAVY_THROUGH = pose(CUT1_THROUGH, pelvis=P(-0.04, 0.46, -0.47), foot_l=P(-0.10, 0.94, 0.0))
 HEAVY_HOLD = pose(CUT1_HOLD, pelvis=P(-0.04, 0.44, -0.52), foot_l=P(-0.10, 0.94, 0.0))
-HEAVY_HOLD_END = pose(HEAVY_HOLD, pelvis=P(-0.04, 0.42, -0.48), hips=T(32, 26), chest=T(74, 60, 7))
+HEAVY_HOLD_END = pose(HEAVY_HOLD, pelvis=P(-0.04, 0.42, -0.48), hips=T(26, 14), chest=T(60, 32, 6))
 CLIPS["Heavy_Slash"] = [
     (0, GUARD), (8, HEAVY_COCK), (25, HEAVY_COCK_DEEP), (28, HEAVY_LEAD), (30, HEAVY_HIT), (33, HEAVY_THROUGH),
     (37, HEAVY_HOLD), (46, HEAVY_HOLD_END), (52, STEP_BACK), (60, GUARD),
