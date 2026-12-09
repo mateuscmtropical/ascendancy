@@ -95,10 +95,10 @@ o maior giro da mão entre duas amostras):
 
 ### Testes novos (rodada 2)
 
-- `tests/unit/test_weapon_poses.gd` (14): todo clipe pedido por uma pegada existe no melee.glb;
+- `tests/unit/test_weapon_poses.gd` (15): todo clipe pedido por uma pegada existe no melee.glb;
   tabela do escudo linha por linha; postura, golpes, rolagem em cada pegada; troca em toda mudança;
   troca no meio do passo mantém a fase; sacar sem escudo.
-- `tests/unit/test_two_hand_clips.gd` (7): palma esquerda a menos de 3 cm do cabo em todo instante de
+- `tests/unit/test_two_hand_clips.gd` (8): palma esquerda a menos de 3 cm do cabo em todo instante de
   todo clipe 2H (e o clipe de escudo NÃO passa nesse teste); duração dos cortes 2H = tabela do
   lutador; clipes de outra pegada com os mesmos quadros do de escudo; mão livre pende e balança.
 - `tests/unit/test_fighter_moves.gd` (10): todo golpe tem linha em toda tabela; cortes de uma mão
@@ -131,7 +131,34 @@ No render de conferência a espada aparece sempre na mão, também antes de saca
 
 ## Suíte inteira (rodada 2)
 
-SUITE_PLACEHOLDER
+Rodada na nuvem (sem placa de vídeo), em três partes em paralelo, no código final: 206 arquivos,
+**1498 testes, 1491 passam, 7 falham**. (Na rodada em partes apareceram 9 falhas: as de
+`test_quick_use_wheel` e `test_vitals_hud` foram consertadas com as partes já rodando e passam
+rodadas de novo sozinhas, 14/14 e 4/4.) A base tinha 1463 testes e 13 falhas.
+
+As 7 que sobram são todas da rotina dos lugares (bichos e bandidos), iguais às da base, não mexi:
+- `test_bandit`: `test_bandit_camps_wake_with_three_bandits_each`
+- `test_creature`: `test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later`
+- `test_creature_balance`: `test_a_bandit_camp_brings_down_a_plain_sword_on_its_buckler`,
+  `test_waiting_for_the_opening_beats_a_bandit_camp_with_real_effort`,
+  `test_two_bandit_camps_bring_down_shield_and_dodge`
+- `test_creature_tiers`: `test_slime_groups_spawn_with_one_brute_leader_except_the_nearest_site`,
+  `test_ragged_goblin_groups_spawn_between_wolves_and_goblin_two_without_archers`
+
+As 6 da área do jogador que falhavam na base passam agora:
+- `test_two_hand_grip` e `test_sword_and_shield`: sumiram com o IK provisório.
+- `test_wilds_chopping`: `Impact.is_edged` voltou (perdido numa junção; a espada não derrubava árvore).
+- `test_combat_state`: `PlayerCombat` guarda os caçadores por identificador do nó; caçador já solto
+  da memória dava erro de script no dicionário tipado.
+- `test_quick_use_wheel`: o teste lia o item na roda depois de usado (ele sai da roda); agora guarda
+  qual era antes. `test_vitals_hud`: a estamina é de graça fora de luta; o teste agora liga a luta.
+
+Regressão minha achada pela suíte e consertada na mesma rodada: `WeaponHands.rest_on` tinha sumido
+na reforma (parar de andar dava erro de script); `test_player_controller` e
+`test_stopping_settles_into_the_rest_of_the_hold` seguram.
+
+`test_aim_drone` falhou uma vez com a máquina carregada (três suítes e um render juntos) e passa
+sozinho e na rodada final: teste sensível a tempo, não é desta mudança.
 
 ## Testes que já falham na base (combate/duas-maos @3657677)
 
