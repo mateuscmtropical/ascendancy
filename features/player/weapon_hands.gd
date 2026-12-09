@@ -8,8 +8,10 @@ extends Node
 ## vira o mergulho, que acerta o chão no pouso.
 ## O corte deixa rastro na lâmina e, quando acerta alguma coisa, o mundo para um instante e a câmera
 ## treme; o mergulho treme sempre. O controlador do jogador passa os eventos e pergunta a animação.
-## Só o que está equipado no Inventory irmão aparece no corpo e se saca: sem espada equipada a tecla
-## não a saca, e sem arma nenhuma não saca nada. Equipar ou tirar uma arma reconstrói o corpo.
+## Só o que está equipado no Inventory irmão aparece no corpo e se saca; sem arma nenhuma não saca
+## nada. Equipar ou tirar uma arma reconstrói o corpo.
+## Como no Elden Ring: só com o escudo a direita soca; E + clique esquerdo ou direito põe a espada
+## ou o escudo nas duas mãos (a outra arma é guardada) e aí o soco bate com o escudo.
 
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const MAIN_WEAPON: String = "espada_curta"
@@ -27,28 +29,26 @@ const OFF_GRIP_BASIS: Basis = Basis(
 	Vector3(0.0, -1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0)
 )
 const OFF_GRIP_OFFSET: Vector3 = Vector3(0.02, 0.08, 0.0)
-## Guardadas, as armas ficam à vista: a espada pende na cintura, do lado esquerdo (de onde a mão
-## direita saca), e o broquel vai nas costas. No quadro do corpo (+X a esquerda, +Y para cima,
-## +Z a frente): onde fica a pegada a partir do osso, para onde apontam a lâmina e o chato dela e
-## para onde o broquel olha.
-const SHEATH_BONE: StringName = &"pelvis"
-const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.02, 0.06)
-const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.15, -0.75, -0.64)
-const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
-const BACK_BONE: StringName = &"spine_03"
-const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
-const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 const GRIP_MARKER: String = "grip_main"
 const BLADE_BASE_MARKER: String = "blade_base"
 const BLADE_TIP_MARKER: String = "blade_tip"
 const TOGGLE_ACTION: StringName = &"toggle_weapon"
 const BLOCK_ACTION: StringName = &"attack_kick"
+const GRIP_KEY_ACTION: StringName = &"inventory"
 const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.PUNCH,
 	&"attack_kick": UnarmedFighter.Attack.KICK,
 }
 const ARMED_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.SLASH,
+}
+## Só o escudo na mão: a direita soca.
+const FIST_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
+	&"attack_punch": UnarmedFighter.Attack.PUNCH,
+}
+## O escudo nas duas mãos: o botão do golpe bate com ele.
+const BASH_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
+	&"attack_punch": UnarmedFighter.Attack.BASH,
 }
 ## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
 const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
@@ -80,6 +80,9 @@ const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
 	ItemCatalog.Slot.OFF_HAND: OFF_WEAPON,
 }
 
+## E + clique trocou a pegada: o E que soltar depois não abre a mochila (InventoryScreen zera).
+static var grip_combo_used: bool = false
+
 var _model: CharacterModel
 var _inventory: Inventory
 var _fighter: UnarmedFighter
@@ -98,6 +101,7 @@ var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
 var _is_two_handed: bool = false
+var _is_shield_two_handed: bool = false
 
 
 func _init() -> void:
@@ -122,7 +126,7 @@ func is_armed() -> bool:
 
 
 func set_armed(should_arm: bool) -> void:
-	if should_arm == _is_armed or (should_arm and not _has_sword()):
+	if should_arm == _is_armed or (should_arm and not _has_weapon()):
 		return
 
 	_is_armed = should_arm
@@ -142,7 +146,7 @@ func toggle_drawn() -> void:
 	)
 	var clip: StringName = clips[hold()]
 
-	if is_switching() or (should_arm and not _has_sword()):
+	if is_switching() or (should_arm and not _has_weapon()):
 		return
 
 	_fighter.cancel()
@@ -195,9 +199,9 @@ func clip_for(animation: StringName) -> StringName:
 	return WeaponPoses.stance_clip(hold(), animation)
 
 
-## A pegada de agora: com escudo, uma mão só ou as duas no cabo.
+## A pegada de agora: espada e escudo, uma das duas sozinha ou uma delas nas duas mãos.
 func hold() -> WeaponPoses.Hold:
-	return WeaponPoses.hold_of(_has_shield(), _is_two_handed)
+	return WeaponPoses.hold_of(_has_sword(), _has_shield(), _is_two_handed, _is_shield_two_handed)
 
 
 ## Quem parou de andar assenta no descanso (o das armas, se armado), já no meio do respiro.
@@ -213,9 +217,7 @@ func land_on(landing: StringName, rest: StringName) -> void:
 ## Lê um evento de teclado ou mouse; can_attack diz se o corpo pode golpear agora (no chão) e
 ## can_plunge se pode mergulhar (no ar, a pé).
 func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -> void:
-	var attacks: Dictionary[StringName, UnarmedFighter.Attack] = (
-		ARMED_ATTACK_BY_ACTION if _is_armed else ATTACK_BY_ACTION
-	)
+	var attacks: Dictionary[StringName, UnarmedFighter.Attack] = _attacks()
 
 	if event.is_action(&"attack_punch"):
 		_fighter.is_slash_held = event.is_pressed()
@@ -235,18 +237,18 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 	if event.is_action_released(BLOCK_ACTION):
 		_block(false)
 
-	if _is_armed and can_plunge and event.is_action_pressed(&"attack_punch"):
+	if _is_sword_in_hand() and can_plunge and event.is_action_pressed(&"attack_punch"):
 		_fighter.request_plunge()
 
-	if not can_attack:
+	if not can_attack or _take_grip_combo(event):
 		return
 
-	if _is_armed and _has_shield() and event.is_action_pressed(BLOCK_ACTION):
+	if _is_armed and _is_shield_in_hand() and event.is_action_pressed(BLOCK_ACTION):
 		_block(true)
 
 	# Sem escudo o botão do escudo troca a pegada: uma mão ou as duas no cabo.
 	if _is_armed and not _has_shield() and event.is_action_pressed(BLOCK_ACTION):
-		_set_two_handed(not _is_two_handed)
+		_set_grip(not _is_two_handed, false)
 
 	for action in attacks:
 		if event.is_action_pressed(action):
@@ -359,45 +361,87 @@ func _place_weapons() -> void:
 	var off_weapon: String = _weapon_in(ItemCatalog.Slot.OFF_HAND)
 	var sword: Node3D
 
-	# Guardou a espada ou pegou escudo: volta à pegada de uma mão. Toda troca de arma passa por
-	# aqui, então a postura e os golpes da pegada nova entram em toda troca.
-	_is_two_handed = _is_two_handed and _is_armed and off_weapon == ""
-	_refresh_hold()
-
-	if not _is_armed:
-		if main_weapon != "":
-			_stow(
-				main_weapon,
-				SHEATH_BONE,
-				_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
-				SHEATH_GRIP_OFFSET
-			)
-
-		if off_weapon != "":
-			_stow(off_weapon, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET)
-
-		return
-
-	if off_weapon != "":
-		_hold(off_weapon, OFF_BONE, OFF_GRIP_BASIS, OFF_GRIP_OFFSET)
-
-	if main_weapon == "":
-		return
-
-	sword = _hold(main_weapon, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
-	_trail.follow(
-		sword.find_child(BLADE_BASE_MARKER, true, false),
-		sword.find_child(BLADE_TIP_MARKER, true, false)
+	# Toda troca de arma passa aqui: guardada, a pegada de duas mãos cai; postura e golpes juntos.
+	_is_two_handed = _is_two_handed and _is_armed and main_weapon != ""
+	_is_shield_two_handed = (
+		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
+	_refresh_hold()
+	WeaponMounts.mount(
+		_model,
+		_held,
+		off_weapon,
+		_is_shield_in_hand(),
+		WeaponMounts.sling,
+		OFF_BONE,
+		OFF_GRIP_BASIS
+	)
+	sword = WeaponMounts.mount(
+		_model,
+		_held,
+		main_weapon,
+		_is_sword_in_hand(),
+		WeaponMounts.sheathe,
+		MAIN_BONE,
+		MAIN_GRIP_BASIS
+	)
+
+	if sword != null and _is_sword_in_hand():
+		_trail.follow(
+			sword.find_child(BLADE_BASE_MARKER, true, false),
+			sword.find_child(BLADE_TIP_MARKER, true, false)
+		)
 
 
 func is_two_handed() -> bool:
 	return _is_two_handed
 
 
-func _set_two_handed(should_hold: bool) -> void:
-	_is_two_handed = should_hold
-	_refresh_hold()
+func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
+	_block(false)
+	_is_two_handed = is_two_handed
+	_is_shield_two_handed = is_shield_two_handed
+	_place_weapons()
+
+
+## E + clique (Elden Ring no PC): troca a pegada e saca, se guardada; o clique não golpeia.
+func _take_grip_combo(event: InputEvent) -> bool:
+	var is_main: bool = event.is_action_pressed(&"attack_punch")
+	var is_off: bool = event.is_action_pressed(BLOCK_ACTION)
+
+	if not Input.is_action_pressed(GRIP_KEY_ACTION) or not (is_main or is_off):
+		return false
+
+	grip_combo_used = true
+
+	if (is_main and not _has_sword()) or (is_off and not _has_shield()):
+		return true
+
+	_set_grip(is_main and not _is_two_handed, is_off and not _is_shield_two_handed)
+
+	if not _is_armed:
+		toggle_drawn()
+
+	return true
+
+
+## Os golpes de cada botão na pegada de agora.
+func _attacks() -> Dictionary[StringName, UnarmedFighter.Attack]:
+	if not _is_armed:
+		return ATTACK_BY_ACTION
+
+	if _is_shield_two_handed:
+		return BASH_ATTACK_BY_ACTION
+
+	return ARMED_ATTACK_BY_ACTION if _has_sword() else FIST_ATTACK_BY_ACTION
+
+
+func _is_sword_in_hand() -> bool:
+	return _is_armed and _has_sword() and not _is_shield_two_handed
+
+
+func _is_shield_in_hand() -> bool:
+	return _is_armed and _has_shield() and not _is_two_handed
 
 
 ## A pegada mudou (sacou, guardou, pegou ou largou o escudo, trocou de uma mão para duas): os
@@ -434,7 +478,6 @@ func _has_weapon() -> bool:
 	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != "" or _has_shield()
 
 
-## Sacar pede a espada: só o broquel na mão faria o corte sem lâmina.
 func _has_sword() -> bool:
 	return _weapon_in(ItemCatalog.Slot.MAIN_HAND) != ""
 
@@ -443,51 +486,15 @@ func _has_shield() -> bool:
 	return _weapon_in(ItemCatalog.Slot.OFF_HAND) != ""
 
 
-## Equipou ou tirou uma arma: sem a espada, o herói guarda a mão; senão as peças vão ao lugar certo.
+## Equipou ou tirou uma arma: sem arma nenhuma, o herói guarda a mão; senão as peças vão ao lugar.
 func _on_equipment_changed() -> void:
+	# Como no Elden Ring, trocar o equipamento volta à pegada de uma mão.
+	_is_two_handed = false
+	_is_shield_two_handed = false
 	if not _has_shield():
 		_block(false)
 
-	if _is_armed and not _has_sword():
+	if _is_armed and not _has_weapon():
 		set_armed(false)
 	else:
 		_place_weapons()
-
-
-## Eixos da arma no quadro do corpo: +Y para `up` e +Z o mais perto de `face` em ângulo reto.
-func _facing(up: Vector3, face: Vector3) -> Basis:
-	var y: Vector3 = up.normalized()
-	var z: Vector3 = (face - y * y.dot(face)).normalized()
-
-	return Basis(y.cross(z), y, z)
-
-
-## Guarda a arma no osso: a pegada a `offset` do osso e os eixos `basis`, ambos no quadro do corpo
-## parado (o osso de descanso leva ao quadro dele; daí a arma segue o osso que a animação mexe).
-func _stow(weapon_name: String, bone: StringName, basis: Basis, offset: Vector3) -> void:
-	var skeleton: Skeleton3D = _model.skeleton()
-	var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
-	var to_body: Transform3D = _model.global_transform.affine_inverse() * skeleton.global_transform
-	var weapon: Node3D = _hold(weapon_name, bone, Basis.IDENTITY, Vector3.ZERO)
-	var grip: Vector3 = weapon.find_child(GRIP_MARKER, true, false).position
-	var at: Vector3 = to_body * rest.origin + offset
-
-	weapon.transform = (
-		rest.affine_inverse() * to_body.affine_inverse() * Transform3D(basis, at - basis * grip)
-	)
-
-
-## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.
-func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3) -> Node3D:
-	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	var weapon: Node3D = (load(WEAPON_PATH % weapon_name) as PackedScene).instantiate()
-	var grip: Node3D = weapon.find_child(GRIP_MARKER, true, false)
-
-	attachment.bone_name = bone
-	_model.skeleton().add_child(attachment)
-	weapon.basis = grip_basis
-	weapon.position = offset - weapon.basis * grip.position
-	attachment.add_child(weapon)
-	_held.append(attachment)
-
-	return weapon
