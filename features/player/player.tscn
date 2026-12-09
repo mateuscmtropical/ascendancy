@@ -181,7 +181,7 @@ player = NodePath("..")
 [node name="Vitals" type="Node" parent="."]
 script = ExtResource("21_vitals")
 
-[node name="PlayerCombat" type="Node" parent="." node_paths=PackedStringArray("player", "fighter", "model", "vitals", "dodge", "stagger")]
+[node name="PlayerCombat" type="Node" parent="." node_paths=PackedStringArray("player", "fighter", "model", "vitals", "dodge", "stagger", "camera")]
 script = ExtResource("22_player_combat")
 player = NodePath("..")
 fighter = NodePath("../UnarmedFighter")
@@ -189,6 +189,7 @@ model = NodePath("../CharacterModel")
 vitals = NodePath("../Vitals")
 dodge = NodePath("../PlayerDodge")
 stagger = NodePath("../PlayerStagger")
+camera = NodePath("../CameraYaw")
 
 [node name="PlayerStagger" type="Node" parent="." node_paths=PackedStringArray("player", "model", "fighter", "vitals", "dodge", "camera", "flash")]
 script = ExtResource("47_player_stagger")

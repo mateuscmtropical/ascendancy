@@ -65,6 +65,7 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
 @export var stagger: PlayerStagger
+@export var camera: PlayerCamera
 
 ## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
 ## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
@@ -104,6 +105,10 @@ func _physics_process(delta: float) -> void:
 
 	_count_down_hunters(delta)
 	vitals.stamina_is_free = not is_fighting()
+
+	if camera != null:
+		camera.is_fighting = is_fighting()
+
 	_keep_in_world()
 	is_in_town = TownZone.is_in_safe_town(
 		towns, Vector2(player.global_position.x, player.global_position.z)
