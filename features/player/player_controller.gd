@@ -234,8 +234,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
-	# Golpeando com a mira travada, o corpo fica de frente para o alvo mesmo andando de lado.
-	if _fighter.is_attacking() and not lock_facing.is_zero_approx():
+	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
+	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
 	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)

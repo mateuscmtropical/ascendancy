@@ -42,3 +42,18 @@ func test_the_shield_holds_a_blow_from_the_side_of_the_front_but_not_from_past_i
 	_combat.take_world_impact(Impact.new(chest + past_side * 0.4, -past_side, 1.2, 50.0), attacker)
 	attacker.free()
 	assert_almost_eq(_vitals.value(HEALTH), 140.0, 1.0, "de mais de 80° para o lado entra cheio")
+
+
+func test_with_the_aim_locked_the_raised_shield_faces_the_target_even_walking_away() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var model: Node3D = _player.get_node("CharacterModel")
+
+	_player.lock_facing = Vector3.RIGHT
+	Input.action_press(&"move_left")
+	await wait_physics_frames(3)
+	fighter.set_blocking(true)
+	await wait_physics_frames(40)
+	Input.action_release(&"move_left")
+
+	assert_true(fighter.is_blocking(), "o escudo continuou erguido")
+	assert_gt(model.global_basis.z.normalized().x, 0.9, "o corpo virou para o alvo travado")
