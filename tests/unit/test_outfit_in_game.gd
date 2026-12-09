@@ -90,6 +90,44 @@ func test_every_piece_of_clothing_shows_on_the_body() -> void:
 		assert_true(ResourceLoader.exists(PlayerOutfit.WORN_PATH % [item, "female"]), item)
 
 
+## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
+## corpo (o pano fica para trás de quem anda) e o balanço sai junto com a capa.
+func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var hem: Array[Vector3] = [Vector3.ZERO]
+	var hem_at_rest: Vector3
+
+	_player.set_physics_process(false)
+	_put_on(&"capa_viagem")
+	# O balanço só existe no quadro: depois de desenhar, o esqueleto volta à pose da animação.
+	skeleton.skeleton_updated.connect(
+		func() -> void: hem[0] = _hem_from_hero(skeleton, skeleton.find_bone("sway_1_3"))
+	)
+	await wait_seconds(0.5)
+	hem_at_rest = hem[0]
+
+	assert_eq(_sways(skeleton).size(), 1, "one sway while the cloak is on")
+	assert_eq((_sways(skeleton)[0] as ApparelSway).setting_count, 3, "three chains")
+	assert_eq(ApparelSway.sway_bones(skeleton).size(), 12, "of four loose bones each")
+
+	for frame in 40:
+		_player.global_position += (
+			Vector3.FORWARD * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN] / 60.0
+		)
+		await wait_process_frames(1)
+
+	assert_gt(hem[0].z - hem_at_rest.z, 0.15, "the hem stays behind")
+
+	_inventory.unequip(&"capa_viagem")
+	await wait_frames(2)
+
+	assert_eq(_sways(skeleton).size(), 0, "the sway goes with the cloak")
+
+	_put_on(&"capa_viagem")
+
+	assert_eq(ApparelSway.sway_bones(skeleton).size(), 12, "the bones are not added twice")
+
+
 func test_the_longsword_reaches_further_in_the_hand() -> void:
 	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
 
@@ -126,6 +164,21 @@ func test_the_equipment_tab_sums_what_is_worn() -> void:
 	assert_string_contains(_screen.totals_text(), "Defense  20")
 	assert_string_contains(_screen.totals_text(), "Damage taken  83%")
 	assert_string_contains(_screen.totals_text(), "Load  15 / 30  (Light)")
+
+
+func _sways(skeleton: Skeleton3D) -> Array[Node]:
+	return skeleton.find_children("*", "ApparelSway", false, false).filter(
+		func(sway: Node) -> bool: return not sway.is_queued_for_deletion()
+	)
+
+
+## Onde a barra do pano está, no mundo, a partir do herói.
+func _hem_from_hero(skeleton: Skeleton3D, hem: int) -> Vector3:
+	var hem_in_world: Vector3 = (
+		skeleton.global_transform * skeleton.get_bone_global_pose(hem).origin
+	)
+
+	return hem_in_world - _player.global_position
 
 
 func _put_on(item: StringName) -> void:
