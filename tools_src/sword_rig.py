@@ -54,6 +54,18 @@ ARC_PIVOTS = {"sword": Vector((-0.17, 0.0, 0.0)), "shield": Vector((0.17, 0.0, 0
 # share of the way from the hips' turn to the chest's that each spine bone takes
 SPINE_SHARES = (0.3, 0.65, 1.0)
 WRIST_BEND_DEGREES = 60.0
+# In a cut the blade never folds back toward the elbow further than this past the square of the forearm (a fist
+# cannot: the cuts keyed that way showed the sword upside down in the hand, as a dagger held point down). The elbow
+# swings round the shoulder-wrist line, up to ELBOW_SWING_DEGREES, to give the blade the direction the key asks;
+# what is left the wrist limit takes.
+CUT_FOLD_DEGREES = 30.0
+ELBOW_SWING_DEGREES = 50
+ELBOW_HOME_DEGREES = 6.0
+# the most the elbow turns from one sample to the next
+ELBOW_STEP_DEGREES = 8
+# In a cut the blade turns round the forearm (the forearm's own twist) no faster than this a sample: a blade that
+# sweeps across the forearm's line goes round the wrist's limit instead of jumping to its other side.
+FOREARM_TWIST_DEGREES = 45.0
 # Channels that are directions, not places (the blade, the buckler's face): they turn on the sphere between keys,
 # never through a short vector, which flips the sword in the hand within a frame.
 DIRECTION_CHANNELS = ("blade", "face")
@@ -173,17 +185,72 @@ def placed(point: Vector, turn_matrix: Matrix) -> Matrix:
     return Matrix.Translation(point) @ turn_matrix.to_4x4()
 
 
-def within_wrist(aim: Vector, forearm: Vector) -> Vector:
-    """The aim no closer to the forearm's line than the wrist bends."""
-    limit = math.sin(math.radians(WRIST_BEND_DEGREES))
+def within_wrist(aim: Vector, forearm: Vector, fold_degrees: float = WRIST_BEND_DEGREES) -> Vector:
+    """The aim no closer to the forearm's line than the wrist bends: WRIST_BEND_DEGREES away from the elbow,
+    fold_degrees back toward it."""
     along = aim.dot(forearm)
+    limit = min(max(along, -math.sin(math.radians(fold_degrees))), math.sin(math.radians(WRIST_BEND_DEGREES)))
 
-    if abs(along) <= limit:
+    if along == limit:
         return aim
 
     across = (aim - forearm * along).normalized()
 
-    return across * math.sqrt(1.0 - limit * limit) + forearm * math.copysign(limit, along)
+    return across * math.sqrt(1.0 - limit * limit) + forearm * limit
+
+
+def twist_limited(aim: Vector, forearm: Vector, last_aim: Vector | None) -> Vector:
+    """The aim as far along the forearm as it is, turned round the forearm from the last sample's aim no further
+    than FOREARM_TWIST_DEGREES."""
+    along = aim.dot(forearm)
+    across = aim - forearm * along
+    before = last_aim - forearm * last_aim.dot(forearm) if last_aim else across
+
+    if across.length < 1e-6 or before.length < 1e-6:
+        return aim
+
+    turn = before.rotation_difference(across)
+    most = math.radians(FOREARM_TWIST_DEGREES)
+
+    if turn.angle <= most:
+        return aim
+
+    # half a turn has no shorter way round: any axis across would leave the forearm's plane, so turn round it
+    axis = forearm if abs(turn.axis.dot(forearm)) < 0.5 else turn.axis
+    limited = Quaternion(axis, most) @ before.normalized()
+
+    return limited * across.length + forearm * along
+
+
+def elbow_swing(shoulder: Vector, elbow: Vector, wrist: Vector, aim: Vector, fold_degrees: float, last: float | None) -> float:
+    """The turn (degrees) of the elbow round the shoulder-wrist line that leaves the blade within the wrist's bend
+    (fold_degrees toward the elbow, WRIST_BEND_DEGREES away from it), as far as ELBOW_SWING_DEGREES: the one
+    closest to the last sample's turn on its way home (ELBOW_HOME_DEGREES a sample), so the elbow never jumps.
+    Without it a blade that sweeps across the forearm's line jumps from one side of the wrist's limit to the
+    other and the hand flips half a turn within a frame."""
+    axis = (wrist - shoulder).normalized()
+    centre = shoulder + axis * (elbow - shoulder).dot(axis)
+    spoke = elbow - centre
+    length = (wrist - elbow).length
+    # blade along the forearm with the elbow turned by t: steady - cosine * cos(t) - sine * sin(t)
+    steady = aim.dot(wrist - centre) / length
+    cosine, sine = aim.dot(spoke) / length, aim.dot(axis.cross(spoke)) / length
+    floor, ceiling = -math.sin(math.radians(fold_degrees)), math.sin(math.radians(WRIST_BEND_DEGREES))
+    # the first sample of a clip takes the smallest turn there is: the pose a chained cut starts from is the
+    # same whatever came before
+    step = ELBOW_STEP_DEGREES if last is not None else 2 * ELBOW_SWING_DEGREES
+    last = last or 0.0
+    wanted = math.copysign(max(abs(last) - ELBOW_HOME_DEGREES, 0.0), last)
+
+    def cost(turn: int) -> tuple:
+        along = steady - cosine * math.cos(math.radians(turn)) - sine * math.sin(math.radians(turn))
+
+        return (max(floor - along, along - ceiling, 0.0), abs(turn - wanted))
+
+    lowest = max(round(last) - step, -ELBOW_SWING_DEGREES)
+    highest = min(round(last) + step, ELBOW_SWING_DEGREES)
+
+    return float(min(range(lowest, highest + 1), key=cost))
 
 
 def sword_hand(blade: Vector, forearm: Vector) -> Matrix:
@@ -212,6 +279,13 @@ class SwordRig(Rig):
         self.heel = {side: self.joint[f"foot_{side}"] - self.joint[f"ball_{side}"] for side in SIDES}
         # how far the worst leg target was out of reach, per clip being baked
         self.overreach = 0.0
+        # per solved frame of the clip being baked: (blade along the forearm, the sword hand's turn)
+        self.wrist_log = []
+        # how far the blade may fold toward the elbow in the clip being baked (bake sets CUT_FOLD_DEGREES in a cut)
+        self.fold_degrees = WRIST_BEND_DEGREES
+        # the elbow's turn at the last solved sample (elbow_swing)
+        self.swing = None
+        self.last_aim = None
 
     def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
         world = self.core_from(core, swinging) if core else self.solve_core(pose)
@@ -260,13 +334,27 @@ class SwordRig(Rig):
         shoulder = world[upper].translation.copy()
         pole = chest.to_3x3() @ pose[f"elbow_{side}"]
         elbow, wrist = bend_point(shoulder, chest @ pose[wrist_channel], *self.lengths[f"hand_{side}"], pole)
+        aim = (chest.to_3x3() @ pose[aim_channel]).normalized()
+
+        if side == "r" and self.fold_degrees < WRIST_BEND_DEGREES:
+            self.swing = elbow_swing(shoulder, elbow, wrist, aim, self.fold_degrees, self.swing)
+            swing = Matrix.Rotation(math.radians(self.swing), 3, wrist - shoulder)
+            elbow = shoulder + swing @ (elbow - shoulder)
+
         hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
         forearm = (wrist - elbow).normalized()
-        aim = within_wrist((chest.to_3x3() @ pose[aim_channel]).normalized(), forearm)
+        aim = within_wrist(aim, forearm, self.fold_degrees if side == "r" else WRIST_BEND_DEGREES)
+
+        if side == "r" and self.fold_degrees < WRIST_BEND_DEGREES:
+            aim = twist_limited(aim, forearm, self.last_aim)
+            self.last_aim = aim.copy()
 
         world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
         world[lower] = placed(elbow, frame_from(hinge, forearm))
         world[hand] = placed(wrist, HAND_TURN[side](aim, forearm))
+
+        if side == "r":
+            self.wrist_log.append((aim.dot(forearm), world[hand].to_3x3()))
 
     def solve_leg(self, side: str, pose: dict, world: dict) -> None:
         thigh, calf, foot = LIMBS[f"foot_{side}"]
@@ -345,6 +433,10 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     action.use_fake_user = True
     rig.armature.animation_data.action = action
     rig.overreach = 0.0
+    rig.wrist_log = []
+    rig.fold_degrees = CUT_FOLD_DEGREES if cut else WRIST_BEND_DEGREES
+    rig.swing = None
+    rig.last_aim = None
 
     if core_frames:
         bake_carried(rig, channels, core_frames, swinging)
@@ -355,6 +447,20 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
 
     rig.armature.animation_data.action = None
     print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
+    print_wrist(name, rig.wrist_log)
+
+
+def print_wrist(name: str, log: list) -> None:
+    """How far the blade folds toward the elbow (-1 = along the forearm, back) and away from it, and the biggest
+    turn of the sword hand between two samples: a flip of the blade in the fist shows as a turn near 180."""
+    if not log:
+        return
+
+    folds = [fold for fold, _ in log]
+    turns = [math.degrees((a.inverted() @ b).to_quaternion().angle) for (_, a), (_, b) in zip(log, log[1:])] or [0.0]
+
+    print(f"WRIST {name}: blade along forearm {min(folds):+.2f} (sample {folds.index(min(folds))}) .. {max(folds):+.2f}, "
+          f"hand turn per sample up to {max(turns):.0f} deg (sample {turns.index(max(turns))})")
 
 
 def bake_carried(rig: SwordRig, channels: dict, core_frames: list, swinging: tuple) -> None:
