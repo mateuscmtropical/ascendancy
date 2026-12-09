@@ -1,0 +1,219 @@
+class_name WildsPlaceView
+extends Node3D
+## As peças dos lugares do plano (cidade, posto, acampamento) de um pedaço, na cena: um MultiMesh
+## por malha de cada peça (WildsPlaceModels), cada um com o alcance dele e sumiço aos poucos; os
+## prédios únicos (loja, catedral) entram como modelo inteiro; a sombra só liga nos anéis de perto
+## e a colisão (caixas num corpo só) só existe com o pedaço sólido. Os dados vêm de chunk.places.
+## O streamer carrega 6 anéis de 64 m (~384 m): alcance maior que isso não tem efeito.
+
+const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+const WORLD_LAYER: int = 1
+
+var chunk: WildsChunk
+
+var _shadow_casters: Array[GeometryInstance3D] = []
+var _scene_bodies: Dictionary[CollisionObject3D, int] = {}
+var _body: StaticBody3D
+
+
+## A vista das peças do pedaço; null se ele não tem nenhuma (o caso de quase todo o mundo).
+static func build(chunk_data: WildsChunk) -> WildsPlaceView:
+	var view: WildsPlaceView
+
+	if chunk_data.places.is_empty():
+		return null
+
+	view = WildsPlaceView.new()
+	view.chunk = chunk_data
+	view.name = "Places"
+
+	for part: int in chunk_data.places:
+		view._add_part(part, chunk_data.places[part])
+
+	view.set_shadowed(false)
+	view.set_solid(false)
+
+	return view
+
+
+func set_shadowed(is_shadowed: bool) -> void:
+	var setting: GeometryInstance3D.ShadowCastingSetting = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if is_shadowed
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+
+	for caster in _shadow_casters:
+		caster.cast_shadow = setting
+
+
+func set_solid(is_solid: bool) -> void:
+	for body in _scene_bodies:
+		body.collision_layer = _scene_bodies[body] if is_solid else 0
+
+	if is_solid == (_body != null):
+		return
+
+	if is_solid:
+		_body = _box_body()
+		add_child(_body)
+
+		return
+
+	_body.queue_free()
+	_body = null
+
+
+func is_solid() -> bool:
+	return _body != null
+
+
+## Quantas caixas de colisão o pedaço tem quando sólido.
+func box_count() -> int:
+	return 0 if _body == null else _body.get_child_count()
+
+
+## Os desenhos (MultiMesh e modelos inteiros) deste pedaço.
+func draws() -> Array[Node]:
+	return get_children().filter(func(child: Node) -> bool: return child != _body)
+
+
+func _add_part(part: int, transforms: PackedFloat32Array) -> void:
+	if WildsPlaceParts.is_scene(part):
+		_add_scenes(part, transforms)
+
+		return
+
+	for entry: Array in WildsPlaceModels.meshes_of(part):
+		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
+
+
+func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+	var multimesh: MultiMesh = MultiMesh.new()
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	@warning_ignore("integer_division")
+	multimesh.instance_count = transforms.size() / FLOATS
+	multimesh.buffer = transforms
+	instance.multimesh = multimesh
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
+	_fade(instance, part)
+	add_child(instance)
+	instance.set_meta(&"part", part)
+
+	if WildsPlaceParts.has_shadow(part):
+		_shadow_casters.append(instance)
+
+
+func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
+	@warning_ignore("integer_division")
+	for index in transforms.size() / FLOATS:
+		var model: Node3D = WildsPlaceModels.scene_of(part).instantiate()
+
+		model.transform = _transform_at(transforms, index)
+		model.set_meta(&"part", part)
+		add_child(model)
+
+		for shown: GeometryInstance3D in model.find_children(
+			"*", "GeometryInstance3D", true, false
+		):
+			_fade(shown, part)
+			_shadow_casters.append(shown)
+
+		for body: CollisionObject3D in model.find_children("*", "CollisionObject3D", true, false):
+			_scene_bodies[body] = body.collision_layer
+
+
+## Alcance da peça (do meio do pedaço) com sumiço aos poucos nas duas pontas.
+static func _fade(shown: GeometryInstance3D, part: int) -> void:
+	var near: float = WildsPlaceParts.near_of(part)
+
+	shown.visibility_range_end = WildsPlaceParts.range_of(part) + WildsChunk.SIZE * 0.5
+	shown.visibility_range_end_margin = WildsPlaceParts.FADE_MARGIN
+	shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+	if near > 0.0:
+		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
+		shown.visibility_range_begin_margin = WildsPlaceParts.FADE_MARGIN
+
+
+## As transformações com a malha no lugar dela dentro do modelo (a maioria já está na origem).
+static func _placed(transforms: PackedFloat32Array, inside: Transform3D) -> PackedFloat32Array:
+	var placed: PackedFloat32Array = PackedFloat32Array()
+
+	if inside.is_equal_approx(Transform3D.IDENTITY):
+		return transforms
+
+	@warning_ignore("integer_division")
+	for index in transforms.size() / FLOATS:
+		var whole: Transform3D = _transform_at(transforms, index) * inside
+
+		(
+			placed
+			. append_array(
+				[
+					whole.basis.x.x,
+					whole.basis.y.x,
+					whole.basis.z.x,
+					whole.origin.x,
+					whole.basis.x.y,
+					whole.basis.y.y,
+					whole.basis.z.y,
+					whole.origin.y,
+					whole.basis.x.z,
+					whole.basis.y.z,
+					whole.basis.z.z,
+					whole.origin.z,
+				]
+			)
+		)
+
+	return placed
+
+
+static func _transform_at(transforms: PackedFloat32Array, index: int) -> Transform3D:
+	var at: int = index * FLOATS
+	var basis: Basis = Basis(
+		Vector3(transforms[at], transforms[at + 4], transforms[at + 8]),
+		Vector3(transforms[at + 1], transforms[at + 5], transforms[at + 9]),
+		Vector3(transforms[at + 2], transforms[at + 6], transforms[at + 10])
+	)
+
+	return Transform3D(basis, Vector3(transforms[at + 3], transforms[at + 7], transforms[at + 11]))
+
+
+## Um corpo só com uma caixa por peça sólida (muro, casa, tenda, torre).
+func _box_body() -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+
+	body.name = "Body"
+	body.collision_layer = WORLD_LAYER
+	body.collision_mask = 0
+	body.set_meta(GroundSurface.META_NAME, GroundSurface.Kind.STONE)
+
+	for part: int in chunk.places:
+		_add_boxes(body, part, chunk.places[part])
+
+	return body
+
+
+func _add_boxes(body: StaticBody3D, part: int, transforms: PackedFloat32Array) -> void:
+	var collider: Array[Vector3] = WildsPlaceParts.collider_of(part)
+
+	if collider[0] == Vector3.ZERO:
+		return
+
+	@warning_ignore("integer_division")
+	for index in transforms.size() / FLOATS:
+		var placed: Transform3D = _transform_at(transforms, index)
+		var scale: Vector3 = placed.basis.get_scale()
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
+		var shape: BoxShape3D = BoxShape3D.new()
+
+		shape.size = collider[0] * scale
+		shape_node.shape = shape
+		shape_node.transform = Transform3D(placed.basis.orthonormalized(), placed * collider[1])
+		body.add_child(shape_node)

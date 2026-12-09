@@ -99,6 +99,8 @@ var prey: Node3D
 var day_night: DayNightCycle
 
 var _sites: Array[Site] = []
+## Quantos de _sites, do começo, são dos anéis da vila (o resto é do andar inteiro).
+var _ring_site_count: int = 0
 var _alive: int = 0
 var _seconds: float = 0.0
 var _seconds_to_check: float = 0.0
@@ -139,6 +141,7 @@ func place_sites(world_seed: int) -> void:
 		_place_night_sites(random)
 
 	_assign_leaders()
+	_ring_site_count = _sites.size()
 	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random))
 
 
@@ -168,6 +171,11 @@ func group_size(species: Creature.Species, distance: float) -> int:
 
 func sites() -> Array[Site]:
 	return _sites
+
+
+## Só os bandos dos anéis em volta da vila (sem os do resto do andar, de CreatureWildSites).
+func ring_sites() -> Array[Site]:
+	return _sites.slice(0, _ring_site_count)
 
 
 func alive_count() -> int:

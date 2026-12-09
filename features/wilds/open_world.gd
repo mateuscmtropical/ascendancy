@@ -36,6 +36,7 @@ var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
 var water: WaterWorld = WaterWorld.new()
 
 var _clearing: WildsClearing
+var _ground_clearing: WildsClearing
 
 
 func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
@@ -47,6 +48,10 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	if player != null:
 		(player.get_node(^"PlayerCombat") as PlayerCombat).towns = towns
 	streamer.open_world(world_seed, floor_index, clearing)
+	## O relevo lê uma cópia da clareira com os lugares do plano do andar (cidades, postos,
+	## acampamentos), também no mundo sem vila: relva e miudezas leem essa, para não nascerem nos
+	## miolos. O som segue com a clareira da vila, como antes.
+	_ground_clearing = streamer.terrain.clearing
 	streamer.focus = player
 	horizon.streamer = streamer
 	_open_fauna(world_seed, floor_index)
@@ -136,10 +141,10 @@ func _open_fauna(world_seed: int, floor_index: int) -> void:
 func _open_plants(world_seed: int) -> void:
 	grass.world_seed = world_seed
 	grass.streamer = streamer
-	grass.clearing = _clearing
+	grass.clearing = _ground_clearing
 	clutter.world_seed = world_seed
 	clutter.streamer = streamer
-	clutter.clearing = _clearing
+	clutter.clearing = _ground_clearing
 	far_trees.streamer = streamer
 	far_trees.horizon = horizon
 	_add(grass, "Grass")

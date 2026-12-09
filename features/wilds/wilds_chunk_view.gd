@@ -25,6 +25,8 @@ var chunk: WildsChunk
 var _ground: MeshInstance3D
 var _body: StaticBody3D
 var _content: WildsChunkContent
+## Peças dos lugares do plano neste pedaço; null fora deles.
+var _places: WildsPlaceView
 var _far_grass: WildsFarGrass
 var _ground_plants: Array[MultiMeshInstance3D] = []
 var _has_ground_plants: bool = true
@@ -50,6 +52,10 @@ static func build(
 
 	view._content = WildsChunkContent.build(chunk_data, crown)
 	view.add_child(view._content)
+	view._places = WildsPlaceView.build(chunk_data)
+
+	if view._places != null:
+		view.add_child(view._places)
 
 	for group in view._content.flora_groups():
 		var kind: WildsFlora.Kind = WildsFlora.kind_of(view._content.key_of(group))
@@ -63,6 +69,9 @@ static func build(
 ## Liga ou desliga a sombra das árvores, arbustos e pedras deste pedaço.
 func set_shadowed(is_shadowed: bool) -> void:
 	_content.set_shadowed(is_shadowed)
+
+	if _places != null:
+		_places.set_shadowed(is_shadowed)
 
 
 func set_crown(use: WildsThinCrown.Use) -> void:
@@ -88,6 +97,9 @@ func set_solid(is_solid: bool) -> void:
 
 	_content.set_solid(is_solid)
 
+	if _places != null:
+		_places.set_solid(is_solid)
+
 	if is_solid:
 		_body = _ground_body()
 		add_child(_body)
@@ -105,6 +117,11 @@ func is_solid() -> bool:
 ## Plantas, pedras e pináculos em cima deste pedaço.
 func content() -> WildsChunkContent:
 	return _content
+
+
+## As peças dos lugares do plano neste pedaço (null fora deles).
+func places() -> WildsPlaceView:
+	return _places
 
 
 ## Liga ou desliga o shader com furos (discard): só pedaços sob um chão de cratera precisam dele;

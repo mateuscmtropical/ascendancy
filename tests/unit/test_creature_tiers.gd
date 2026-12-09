@@ -127,7 +127,7 @@ func test_slime_groups_spawn_with_one_brute_leader_except_the_nearest_site() -> 
 	var slime_sites: Array[CreatureRings.Site] = []
 	var nearest: CreatureRings.Site
 
-	slime_sites.assign(rings.sites().filter(_is_slime_site))
+	slime_sites.assign(rings.ring_sites().filter(_is_slime_site))
 	nearest = _nearest_site(slime_sites, rings.clearing)
 
 	assert_eq(slime_sites.size(), CreatureRings.SITES_BY_SPECIES[Creature.Species.SLIME])
@@ -157,7 +157,7 @@ func test_ragged_goblin_groups_spawn_between_wolves_and_goblin_two_without_arche
 	var ragged_ring: Vector2 = CreatureRings.RING_BY_SPECIES[Creature.Species.GOBLIN_RAGGED]
 	var goblin_ring: Vector2 = CreatureRings.RING_BY_SPECIES[Creature.Species.GOBLIN]
 
-	ragged_sites.assign(rings.sites().filter(_is_ragged_site))
+	ragged_sites.assign(rings.ring_sites().filter(_is_ragged_site))
 
 	assert_gt(ragged_ring.x, wolf_ring.x, "anel começa além dos lobos")
 	assert_lt(ragged_ring.x, goblin_ring.x, "anel começa antes do goblin 2")
