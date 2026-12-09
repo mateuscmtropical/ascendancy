@@ -236,11 +236,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
 	var is_slash: bool = _attack == Attack.SLASH
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
-	var reach: float = (
-		STRIKE_REACH_BY_ATTACK[_attack]
-		+ (weapon_reach if is_slash else 0.0)
-		+ FighterMoves.EXTRA_REACH_BY_MOVE.get(move, 0.0)
-	)
+	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (weapon_reach if is_slash else 0.0)
 	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var toward_aim: Vector3 = aim_point - origin if aim_point.is_finite() else Vector3.ZERO
@@ -258,11 +254,17 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		direction = toward_aim.normalized()
 		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
 
-	strike = Impact.new(
-		origin + (flat_forward if is_plunge else direction) * reach,
-		direction,
-		radius,
-		energy_of(move) * (weapon_power * grip_power if is_slash else 1.0)
+	strike = (
+		Impact
+		. new(
+			origin + (flat_forward if is_plunge else direction) * reach,
+			direction,
+			radius,
+			energy_of(move) * (weapon_power * grip_power if is_slash else 1.0),
+			# A thrust is a line from where a cut lands to as far as the body stretches: it still
+			# hits what stands close.
+			FighterMoves.EXTRA_REACH_BY_MOVE.get(move, 0.0)
+		)
 	)
 	# Só a lâmina derruba árvore aos poucos (WildsChopping); a marca tinha se perdido numa junção.
 	strike.is_edged = is_slash

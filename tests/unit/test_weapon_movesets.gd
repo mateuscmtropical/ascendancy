@@ -73,11 +73,14 @@ func test_the_mace_opens_from_overhead_with_one_hand_and_with_two() -> void:
 	assert_eq(_started, [Move.SLASH_SMASH, Move.GREAT_SMASH])
 
 
-func test_the_long_thrust_reaches_0_6_m_past_a_cut() -> void:
+func test_the_long_thrust_reaches_0_6_m_past_a_cut_and_still_hits_up_close() -> void:
 	var cut: Impact = _fighter.impact_of(Move.SLASH_HORIZONTAL, Vector3.ZERO, Vector3.FORWARD)
 	var thrust: Impact = _fighter.impact_of(Move.THRUST_LONG, Vector3.ZERO, Vector3.FORWARD)
+	var far: Vector3 = cut.origin + Vector3.FORWARD * 0.6
 
-	assert_almost_eq(cut.origin.z - thrust.origin.z, 0.6, 0.001)
+	assert_eq(thrust.origin, cut.origin, "it starts where a cut lands")
+	assert_almost_eq(thrust.energy_at(far), thrust.energy_at(thrust.origin), 0.01)
+	assert_lt(cut.energy_at(far), thrust.energy_at(far), "a cut is weaker out there")
 
 
 func test_a_cut_asked_while_sprinting_is_the_running_cut() -> void:
