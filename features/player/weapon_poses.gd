@@ -43,22 +43,9 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		&"combat/Jump_Air": &"melee/Jump_Air_2H",
 		&"ual1/Jump_Land": &"melee/Jump_Land_2H",
 	},
-	Hold.SHIELD_ONLY:
-	{
-		&"combat/Fight_Idle": &"melee/Sword_Idle",
-		&"ual1/Idle": &"melee/Idle_Armed",
-		&"ual1/Walk": &"melee/Walk_Armed",
-		&"ual1/Jog_Fwd": &"melee/Run_Armed",
-		&"ual1/Sprint": &"melee/Sprint_Armed",
-	},
-	Hold.SHIELD_TWO_HAND:
-	{
-		&"combat/Fight_Idle": &"melee/Sword_Idle",
-		&"ual1/Idle": &"melee/Idle_Armed",
-		&"ual1/Walk": &"melee/Walk_Armed",
-		&"ual1/Jog_Fwd": &"melee/Run_Armed",
-		&"ual1/Sprint": &"melee/Sprint_Armed",
-	}
+	# The two holds of the buckler without a sword have their tables in ShieldPoses.
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
 }
 ## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
 ## só o tronco segura a guarda.
@@ -88,7 +75,7 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	{
 		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_2H",
 	},
-	Hold.SHIELD_ONLY: {},
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
 	Hold.SHIELD_TWO_HAND: {},
 }
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
@@ -112,15 +99,15 @@ const DRAW_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Draw",
 	Hold.FREE: &"melee/Draw_Free",
 	Hold.TWO_HAND: &"melee/Draw_Free",
-	Hold.SHIELD_ONLY: &"melee/Draw",
-	Hold.SHIELD_TWO_HAND: &"melee/Draw",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_DRAW,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_DRAW,
 }
 const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Sheathe",
 	Hold.FREE: &"melee/Sheathe_Free",
 	Hold.TWO_HAND: &"melee/Sheathe_Free",
-	Hold.SHIELD_ONLY: &"melee/Sheathe",
-	Hold.SHIELD_TWO_HAND: &"melee/Sheathe",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_SHEATHE,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
 }
 ## O instante do clipe em que a mão pega o cabo e a arma troca de lugar (GRAB_FRAMES de
 ## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
