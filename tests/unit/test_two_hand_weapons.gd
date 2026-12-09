@@ -107,6 +107,25 @@ func test_one_hand_sheathing_and_the_shield_let_the_arm_go() -> void:
 	assert_false(grip.is_correcting(), "sheathed")
 
 
+## The sheathe key puts the weapon away with the animation and frees its node while the hold is
+## still two hands: the arm must let go instead of following a freed weapon.
+func test_sheathing_with_the_key_in_two_hands_lets_the_arm_go(
+	weapon: String = use_parameters(OTHER_WEAPONS)
+) -> void:
+	var player: PlayerController = await _two_handed_player(weapon)
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
+
+	assert_true(grip.is_correcting(), "two hands before the sheathe")
+
+	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
+	await wait_seconds(1.5)
+
+	assert_false(hands.is_armed(), "sheathed")
+	assert_false(grip.is_correcting(), "no arm IK on a sheathed weapon")
+	assert_null(player.get_node("CharacterModel").skeleton().get_node_or_null(IK_NODE))
+
+
 func test_changing_weapon_in_two_hands_follows_the_new_weapon() -> void:
 	var player: PlayerController = await _two_handed_player("maca")
 	var inventory: Inventory = player.get_node("Inventory")

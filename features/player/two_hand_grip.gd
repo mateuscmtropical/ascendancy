@@ -84,7 +84,9 @@ func detach() -> void:
 func _process(_delta: float) -> void:
 	var weapon: Node3D = _weapon_in_two_hands()
 
-	if weapon != _weapon:
+	# A arma embainhada pela tecla é solta ainda em duas mãos, e nó solto se compara igual a null:
+	# sem isto o IK seguiria a arma que já não existe.
+	if weapon != _weapon or (is_instance_valid(_ik) and not is_instance_valid(_weapon)):
 		attach(weapon)
 
 	if not is_instance_valid(_ik):
