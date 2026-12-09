@@ -196,7 +196,7 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	{
 		"shape": &"log",
 		"material": &"wood",
-		"range": 240.0,
+		"range": 380.0,
 		"shadow": true,
 	},
 	Part.TOWER_WOOD:
@@ -222,14 +222,14 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	{
 		"shape": &"tent",
 		"material": &"cloth_ochre",
-		"range": 200.0,
+		"range": 300.0,
 		"shadow": true,
 	},
 	Part.TENT_B:
 	{
 		"shape": &"tent",
 		"material": &"cloth_red",
-		"range": 200.0,
+		"range": 300.0,
 		"shadow": true,
 	},
 	Part.FLAME:

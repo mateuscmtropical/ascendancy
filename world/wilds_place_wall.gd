@@ -161,7 +161,7 @@ static func _palisade_piece(
 		return
 
 	for log in count:
-		var offset: float = (log + 0.5) * LOG_SPACING - count * LOG_SPACING * 0.5
+		var offset: float = (log + 0.5) * length / count - length * 0.5
 		var tall: float = spec.height * random.randf_range(LOG_HEIGHT_SPREAD.x, LOG_HEIGHT_SPREAD.y)
 
 		sink.put(

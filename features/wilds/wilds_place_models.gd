@@ -15,7 +15,7 @@ const COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"flame": Color(1.0, 0.56, 0.16),
 }
 const FLAME_GLOW: float = 2.4
-const LOG_RADIUS: Vector2 = Vector2(0.22, 0.17)
+const LOG_RADIUS: Vector2 = Vector2(0.38, 0.3)
 const LOG_SIDES: int = 7
 ## Torre de vigia (num cubo de lado 1): pernas, estrado, guarda-corpo e telhado.
 const TOWER_BOXES: Array[Array] = [

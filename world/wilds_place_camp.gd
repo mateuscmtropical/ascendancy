@@ -15,7 +15,7 @@ const INNER_HEIGHT: float = 4.6
 const FORT_GATE: float = 9.0
 const TOWER_SPACING: float = 56.0
 const ROW_PITCH: Vector2 = Vector2(13.0, 15.0)
-const YARD_SHARE: float = 0.62
+const YARD_SHARE: float = 0.86
 const CHIEF_TENT_SCALE: float = 2.4
 const FIRE_EVERY: int = 4
 

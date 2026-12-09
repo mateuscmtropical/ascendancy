@@ -5,11 +5,11 @@ extends RefCounted
 
 const TENT_SIZE: Vector3 = Vector3(3.4, 2.3, 4.4)
 const FIRE_LOGS: int = 5
-const FIRE_LOG_SIZE: Vector3 = Vector3(0.7, 1.1, 0.7)
+const FIRE_LOG_SIZE: Vector3 = Vector3(0.5, 1.1, 0.5)
 const FLAME_SIZE: Vector3 = Vector3(0.8, 1.3, 0.8)
 const SEAT_DISTANCE: float = 1.9
 const POLE_HEIGHT: float = 4.2
-const POLE_SIZE: Vector3 = Vector3(0.45, POLE_HEIGHT, 0.45)
+const POLE_SIZE: Vector3 = Vector3(0.28, POLE_HEIGHT, 0.28)
 const BANNER_LIFT: float = 3.3
 const STACK_STEP: float = 0.95
 
