@@ -117,4 +117,5 @@ const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 ## do jogador (pedido do dono).
 const HEIGHT_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SLIME_BRUTE: 3.6,
+	Creature.Species.GOBLIN_RAGGED: 1.1,
 }

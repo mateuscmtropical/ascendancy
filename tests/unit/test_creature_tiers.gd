@@ -119,7 +119,7 @@ func test_the_ragged_goblin_is_weaker_than_goblin_two_and_uses_a_lighter_capsule
 	assert_eq(CreatureFight.SPECIES_BY_NAME["goblin_ragged"], Creature.Species.GOBLIN_RAGGED)
 
 	if not ResourceLoader.exists(ragged_path):
-		assert_false(ragged_body.has_model(), "sem glb ainda, cai na cápsula colorida")
+		assert_true(ragged_body.has_model(), "sem glb próprio, veste o do goblin 2")
 
 
 func test_slime_groups_spawn_with_one_brute_leader_except_the_nearest_site() -> void:
@@ -172,6 +172,26 @@ func test_ragged_goblin_groups_spawn_between_wolves_and_goblin_two_without_arche
 		assert_between(site.members.size(), 2, 3, "grupos de 2 a 3 goblins comuns")
 		assert_eq(ragged_count, site.members.size())
 		assert_eq(_count_archers(site.members), 0, "goblin de tanguinha não tem arqueiro")
+
+
+func test_the_ragged_goblin_wears_the_goblin_model_smaller_until_it_has_its_own() -> void:
+	var ragged_body: CreatureBody = _body(Creature.Species.GOBLIN_RAGGED)
+	var goblin_body: CreatureBody = _body(Creature.Species.GOBLIN)
+	var own_path: String = CreatureBody.MODEL_PATH % ["goblin_ragged", "goblin_ragged"]
+
+	if ResourceLoader.exists(own_path):
+		pass_test("own model delivered: the stand-in no longer applies")
+
+		return
+
+	assert_true(ragged_body.has_model(), "a model, not the plain green capsule")
+	assert_eq(
+		CreatureBody.model_path_for(Creature.Species.GOBLIN_RAGGED),
+		CreatureBody.model_path_for(Creature.Species.GOBLIN)
+	)
+	assert_almost_eq(ragged_body._top, 1.1, 0.01, "scaled to the ragged goblin height")
+	assert_lt(ragged_body._top, goblin_body._top, "smaller than goblin two")
+	assert_false(_body(Creature.Species.BOAR)._capsule.visible, "species with a model keep it")
 
 
 func _body(species: Creature.Species) -> CreatureBody:

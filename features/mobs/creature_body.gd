@@ -23,6 +23,11 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
 }
+## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
+## CreatureStats.HEIGHT_BY_SPECIES: o goblin de tanguinha veste o goblin 2, menor.
+const STAND_IN_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
+	Creature.Species.GOBLIN_RAGGED: Creature.Species.GOBLIN,
+}
 const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.BOAR: Color(0.45, 0.28, 0.16),
 	Creature.Species.SLIME: Color(0.35, 0.85, 0.3),
@@ -66,6 +71,11 @@ const HEALTH_LOW_COLOR: Color = Color(0.88, 0.16, 0.13)
 const GREEN_SHARE: float = 0.6
 const YELLOW_SHARE: float = 0.3
 const RED_SHARE: float = 0.2
+## O susto ao ver o jogador (Creature.NOTICE_SECONDS): o "!" amarelo acima do cristal e o corpo
+## empinando para trás e voltando.
+const NOTICE_MARK_ABOVE_BAR: float = 0.75
+const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.15)
+const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
 const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
@@ -94,6 +104,8 @@ var _is_marked: bool = false
 var _shown_fill: float = -1.0
 var _draw_requests: int = 0
 var _top: float = 0.0
+var _notice_mark: Label3D
+var _notice_seconds: float = 0.0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -124,6 +136,10 @@ func has_model() -> bool:
 static func model_path_for(species: Creature.Species) -> String:
 	var model_name: String = NAME_BY_SPECIES[species]
 	var glb_path: String = MODEL_PATH % [model_name, model_name]
+	var is_missing: bool = not ResourceLoader.exists(glb_path)
+
+	if is_missing and STAND_IN_BY_SPECIES.has(species):
+		return model_path_for(STAND_IN_BY_SPECIES[species])
 
 	return MODEL_PATH_BY_SPECIES.get(species, glb_path)
 
@@ -172,9 +188,34 @@ func stagger() -> void:
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
-func wind_up(seconds: float) -> void:
+## speed < 1 estica o clipe para o aviso longo do golpe pesado.
+func wind_up(seconds: float, speed: float = 1.0) -> void:
 	_windup_seconds = seconds
-	_play_once(ATTACK_CLIP)
+	_play_once(ATTACK_CLIP, speed)
+
+
+## Viu o jogador: o "!" por seconds e o corpo empina e volta.
+func notice(seconds: float) -> void:
+	var rear: Tween = create_tween().set_trans(Tween.TRANS_QUAD)
+
+	if _notice_mark == null:
+		_notice_mark = Label3D.new()
+		_notice_mark.text = "!"
+		_notice_mark.font_size = 96
+		_notice_mark.outline_size = 24
+		_notice_mark.modulate = NOTICE_COLOR
+		_notice_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_notice_mark.position.y = _top + BAR_ABOVE + NOTICE_MARK_ABOVE_BAR
+		add_child(_notice_mark)
+
+	_notice_seconds = seconds
+	_notice_mark.visible = true
+	rear.tween_property(self, "rotation:x", NOTICE_REAR, seconds * 0.25).set_ease(Tween.EASE_OUT)
+	rear.tween_property(self, "rotation:x", 0.0, seconds * 0.5).set_ease(Tween.EASE_IN_OUT)
+
+
+func is_notice_shown() -> bool:
+	return _notice_mark != null and _notice_mark.visible
 
 
 func shoot() -> void:
@@ -192,6 +233,11 @@ func follow(delta: float, health_share: float, ground_speed: float, walk_speed: 
 	_flash_seconds = maxf(_flash_seconds - delta, 0.0)
 	_bar_seconds = maxf(_bar_seconds - delta, 0.0)
 	_windup_seconds = maxf(_windup_seconds - delta, 0.0)
+	_notice_seconds = maxf(_notice_seconds - delta, 0.0)
+
+	if _notice_mark != null and _notice_mark.visible and _notice_seconds <= 0.0:
+		_notice_mark.visible = false
+
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
@@ -286,12 +332,12 @@ func _pace(ground_speed: float, walk_speed: float) -> void:
 		_animation_player.play(clip, BLEND_SECONDS)
 
 
-func _play_once(clip: StringName) -> void:
+func _play_once(clip: StringName, speed: float = 1.0) -> void:
 	if _animation_player == null or not _animation_player.has_animation(clip):
 		return
 
 	_is_busy = true
-	_animation_player.play(clip, BLEND_SECONDS)
+	_animation_player.play(clip, BLEND_SECONDS, speed)
 
 
 func _on_clip_finished(_clip: StringName) -> void:

@@ -52,6 +52,7 @@ func test_the_slime_comes_when_it_sees_the_player() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
 
 	await wait_physics_frames(2)
+	_step(slime, Creature.NOTICE_SECONDS + 0.1)
 
 	assert_eq(slime.mood(), Creature.Mood.HUNT)
 
