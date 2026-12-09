@@ -442,12 +442,12 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(ANIMATION_BY_STANCE[stance], 1.0, JUMP_BLEND_SECONDS)
+		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, JUMP_BLEND_SECONDS)
 
 		return
 
 	if was_airborne and stance == Stance.IDLE:
-		_model.play_animation_then(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
 
 		return
 

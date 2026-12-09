@@ -199,8 +199,14 @@ DRAWN_OUT = pose(
 )
 # empty hands hanging by the hips, where the unarmed idle takes over
 ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), shield=P(-0.20, 0.02, -0.58), elbow_l=P(-0.6, -0.8, 0.0))
-CLIPS["Draw"] = [(0, REST), (6, REACH_HILT), (9, GRAB_HILT), (14, DRAWN_OUT), (21, GUARD)]
-CLIPS["Sheathe"] = [(0, GUARD), (6, DRAWN_OUT), (11, REACH_HILT), (14, GRAB_HILT), (20, pose(GRAB_HILT, sword=P(0.05, 0.10, -0.46))), (26, ARMS_DOWN)]
+# Both start and end where the body is standing (arms hanging unarmed, the armed rest with the sword out), so no
+# pose is cut into: the reach eases out of the hang, and after the grab the blade has 19 frames to settle
+# (the owner found the 21-frame draw that snapped from the rest to the guard too rough). The grab frames stay.
+CLIPS["Draw"] = [(0, ARMS_DOWN), (5, pose(REACH_HILT, sword=P(-0.04, 0.14, -0.44))), (9, GRAB_HILT), (15, DRAWN_OUT), (22, GUARD), (28, REST)]
+CLIPS["Sheathe"] = [
+    (0, REST), (4, GUARD), (9, DRAWN_OUT), (12, REACH_HILT), (14, GRAB_HILT), (20, pose(GRAB_HILT, sword=P(0.05, 0.10, -0.46))),
+    (28, ARMS_DOWN),
+]
 
 # the bandit's cut: cut 1 from the guard with a long lead-in, striking as his warning ends (WINDUP_BY_SPECIES)
 CLIPS["Slash_Windup"] = [

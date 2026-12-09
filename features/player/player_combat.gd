@@ -260,9 +260,12 @@ func _fall() -> void:
 
 ## O tronco leva o tranco e volta sozinho no fim do clipe.
 func _flinch() -> void:
-	var length: float = model.get_node("AnimationPlayer").get_animation(HIT_ANIMATION).length
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	var is_armed: bool = hands != null and hands.is_armed()
+	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
+	var length: float = model.animation_length(clip)
 
-	model.play_upper_body(HIT_ANIMATION, 1.0, HIT_BLEND_SECONDS)
+	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS)
 	await get_tree().create_timer(length).timeout
 
 	if not fighter.is_attacking():

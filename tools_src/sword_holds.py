@@ -70,7 +70,7 @@ def named(clip: str, suffix: str) -> str:
     return f"{clip[:-5]}_{suffix}_Loop" if clip.endswith("_Loop") else f"{clip}_{suffix}"
 
 
-FREE_AUTHORED = ("Sword_Idle_Loop", "Slash_Diagonal", "Slash_Horizontal", "Chop", "Jump_Chop", "Hit")
+FREE_AUTHORED = ("Sword_Idle_Loop", "Slash_Diagonal", "Slash_Horizontal", "Chop", "Jump_Chop", "Hit", "Draw", "Sheathe")
 FREE_CLIPS = {named(clip, "Free"): freed(SHIELD_CLIPS[clip]) for clip in FREE_AUTHORED}
 # at rest the sword arm keeps its pose and the left one breathes with the library idle; in the steps both arms
 # swing as in the library clip, the sword in the fist (the keys are not used by an arm that swings)

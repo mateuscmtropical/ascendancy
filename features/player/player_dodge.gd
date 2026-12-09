@@ -29,7 +29,6 @@ const SETTLE_SPEED_SHARE: float = 0.3
 const FALL_GRAVITY: float = 20.0
 const BLEND_SECONDS: float = 0.06
 const ROLL_ANIMATION: StringName = &"ual1/Roll"
-const ARMED_ROLL_ANIMATION: StringName = &"melee/Roll_Armed"
 
 @export var player: PlayerController
 @export var model: Node3D
@@ -139,7 +138,10 @@ func _asked_direction() -> Vector3:
 func _roll_animation() -> StringName:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 
-	return ARMED_ROLL_ANIMATION if hands != null and hands.is_armed() else ROLL_ANIMATION
+	if hands == null or not hands.is_armed():
+		return ROLL_ANIMATION
+
+	return WeaponPoses.ROLL_BY_HOLD[hands.hold()]
 
 
 ## O clipe inteiro cabe no tempo da rolagem.
