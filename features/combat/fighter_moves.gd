@@ -128,11 +128,10 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.GREAT_RUNNING: &"melee/Great_Run_Slash",
 	# The shield held in two hands shoves (UnarmedFighter.Attack.BASH). Every number of the two
 	# light bashes is the jab's and the cross's; the heavy one has the timing of the heavy cut
-	# and the jab's energy times HEAVY_POWER. ponytail: the punch and heavy cut clips stand in
-	# until the Bash_Shield_* clips are baked.
-	Move.BASH_1: &"ual1/Punch_Jab",
-	Move.BASH_2: &"ual1/Punch_Cross",
-	Move.BASH_HEAVY: &"melee/Heavy_Slash",
+	# and the jab's energy times HEAVY_POWER.
+	Move.BASH_1: &"melee/Bash_Shield_1",
+	Move.BASH_2: &"melee/Bash_Shield_2",
+	Move.BASH_HEAVY: &"melee/Bash_Shield_Heavy",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
