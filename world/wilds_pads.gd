@@ -25,7 +25,7 @@ const BUILT_MARGIN: float = 1.5
 const TERRACE_RELIEF: float = 15.0
 const MAX_LEVELS: int = 3
 ## Rampa entre dois patamares: metros de rampa por metro de degrau, e o mínimo.
-const RAMP_PER_METER: float = 4.0
+const RAMP_PER_METER: float = 3.0
 const MIN_RAMP: float = 10.0
 ## Parte da faixa de um patamar que a rampa pode tomar.
 const MAX_RAMP_SHARE: float = 0.6

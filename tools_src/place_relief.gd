@@ -1,13 +1,17 @@
 extends SceneTree
 ## Mede o chão de cada lugar do plano do andar 1, os mesmos números que
 ## tests/unit/test_wilds_places.gd trava: relevo natural no miolo (mín, máx), altura dos patamares,
-## maior desvio, anel, maior inclinação no anel e no miolo, degrau na emenda entre pedaços,
-## plantas e pontos com água no miolo, e quantas peças o lugar tem.
+## anel, inclinação do anel além da natural do mesmo passo, inclinação no miolo (rampas), plantas
+## e pontos com água no miolo, e quantas peças o lugar tem.
 ## Uso: godot --headless --path . -s tools_src/place_relief.gd [-- --hub]
 
 const GRID: int = 15
 const STEP: float = 2.0
 const LINES: int = 9
+const GROUND_LINE: String = (
+	"       ring=%5.1f clear=%5.0f ring_extra_slope=%4.2f core_slope=%4.2f water=%d"
+	+ " flora=%d pieces=%d chunks=%d"
+)
 
 
 func _initialize() -> void:
@@ -51,10 +55,12 @@ func _report(terrain: WildsTerrain, place: WildsPlace) -> void:
 		var is_core: bool = place.distance_to_core(from.x, from.y) == 0.0
 		var is_core_end: bool = place.distance_to_core(to.x, to.y) == 0.0
 
+		var natural: float = absf(_natural(terrain, to) - _natural(terrain, from)) / STEP
+
 		if is_core and is_core_end:
 			core_slope = maxf(core_slope, slope)
 		else:
-			ring_slope = maxf(ring_slope, slope)
+			ring_slope = maxf(ring_slope, slope - natural)
 
 	print(
 		(
@@ -74,22 +80,27 @@ func _report(terrain: WildsTerrain, place: WildsPlace) -> void:
 	)
 	print(
 		(
-			"       ring=%5.1f clear=%5.0f ring_slope=%4.2f core_slope=%4.2f water=%d"
-			+ (
-				" flora=%d pieces=%d chunks=%d"
-				% [
-					place.ring,
-					place.clear_half * 2.0,
-					ring_slope,
-					core_slope,
-					wet,
-					counts.x,
-					counts.y,
-					counts.z
-				]
-			)
+			GROUND_LINE
+			% [
+				place.ring,
+				place.clear_half * 2.0,
+				ring_slope,
+				core_slope,
+				wet,
+				counts.x,
+				counts.y,
+				counts.z
+			]
 		)
 	)
+
+
+## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.
+func _natural(terrain: WildsTerrain, point: Vector2) -> float:
+	var detail: float = terrain.detail_height(point.x, point.y) * terrain.rivers.detail_share(point)
+	var base: float = terrain._raw_smooth_height(point.x, point.y) + detail
+
+	return terrain._carve_lake(point, terrain.rivers.carve(point, base))
 
 
 ## (plantas no miolo, peças do lugar, pedaços que o miolo toca).

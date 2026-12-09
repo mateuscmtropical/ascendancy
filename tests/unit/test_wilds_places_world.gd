@@ -174,6 +174,18 @@ func test_the_village_clearing_is_what_it_was_before_the_places() -> void:
 		)
 
 
+## O mundo sem vila ganhou clareira (a dos lugares): a relva e as miudezas leem a do relevo, e o
+## som segue com a que o andar deu (null sem vila), como antes.
+func test_the_open_world_hands_the_terrain_clearing_to_grass_and_clutter_only() -> void:
+	var code: String = FileAccess.get_file_as_string("res://features/wilds/open_world.gd")
+
+	assert_true("_ground_clearing = streamer.terrain.clearing" in code)
+	assert_true("grass.clearing = _ground_clearing" in code)
+	assert_true("clutter.clearing = _ground_clearing" in code)
+	assert_true("soundscape.clearing = _clearing" in code, "town music only at the village")
+	assert_true("streamer.open_world(world_seed, floor_index, clearing)" in code)
+
+
 func _streamer_at(spot: Vector2) -> WildsStreamer:
 	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
 	var focus: Node3D = add_child_autoqfree(Node3D.new())

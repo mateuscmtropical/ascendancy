@@ -43,11 +43,8 @@ const SHOPS: Array[int] = [
 	WildsPlaceParts.Part.SHOP_GUILD
 ]
 const SHOP_PITCH: float = 26.0
-## Lado do largo em quarteirões (2 na cidade grande: cabe a catedral; 1 na média).
-const SQUARE_BLOCKS_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
-	WildsPlace.Kind.CITY_BIG: 2,
-	WildsPlace.Kind.CITY_MEDIUM: 1,
-}
+## Lado do largo em quarteirões (par, como a grade: as ruas do meio cruzam nele).
+const SQUARE_BLOCKS: int = 2
 const DIRECTIONS: Array[Vector2i] = [
 	Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)
 ]
@@ -86,10 +83,12 @@ static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
 	return spec
 
 
+## Sempre par: a rua do meio sai de cada portão e chega ao largo.
 static func blocks_per_side(place: WildsPlace) -> int:
 	var inner: float = (place.core_half - WALL_INSET - WALL_LANE) * 2.0 + STREET
+	var pairs: int = floori(inner / (BLOCK_PITCH * 2.0))
 
-	return maxi(floori(inner / BLOCK_PITCH), 1)
+	return maxi(pairs * 2, 2)
 
 
 ## O chão construído do quarteirão (sem a rua em volta).
@@ -104,7 +103,7 @@ static func block_rect(place: WildsPlace, block: Vector2i) -> Rect2:
 ## Os quarteirões do meio que viram o largo.
 static func square_blocks(place: WildsPlace) -> Rect2i:
 	var side: int = blocks_per_side(place)
-	var size: int = mini(SQUARE_BLOCKS_BY_KIND.get(place.kind, 1), side)
+	var size: int = mini(SQUARE_BLOCKS, side)
 
 	@warning_ignore("integer_division")
 	return Rect2i(Vector2i.ONE * ((side - size) / 2), Vector2i.ONE * size)

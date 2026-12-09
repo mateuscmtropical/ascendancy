@@ -17,7 +17,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"gate": [Vector3(1.55, 0.25, 0.0), Vector3(0.0, 0.0, 0.08)],
 	"inside": [Vector3(0.55, 0.12, 0.0), Vector3(-0.4, 0.0, 0.05)],
 	"above": [Vector3(1.5, 0.9, 1.3), Vector3(0.0, 0.0, 0.0)],
-	"street": [Vector3(0.45, 0.0, 0.03), Vector3(0.0, 0.0, 0.03)],
+	"street": [Vector3(0.5, 0.0, 0.0), Vector3(0.0, 0.0, 0.0)],
 }
 
 @onready var _camera: Camera3D = $Camera
