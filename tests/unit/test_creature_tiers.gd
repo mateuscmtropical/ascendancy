@@ -239,11 +239,7 @@ func _wake_site(rings: CreatureRings, site: CreatureRings.Site) -> void:
 
 
 func _loaded_scene_path(body: CreatureBody) -> String:
-	for child in body.get_children():
-		if not child.scene_file_path.is_empty():
-			return child.scene_file_path
-
-	return ""
+	return body._model.scene_file_path if body.has_model() else ""
 
 
 func _nearest_site(sites: Array[CreatureRings.Site], clearing: WildsClearing) -> CreatureRings.Site:

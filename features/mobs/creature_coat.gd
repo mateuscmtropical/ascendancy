@@ -33,11 +33,13 @@ static func _dye_surfaces(mesh: MeshInstance3D, tint: Color) -> void:
 
 
 static func _dyed(source: BaseMaterial3D, tint: Color) -> BaseMaterial3D:
-	var dyed: BaseMaterial3D = source.get_meta(DYED_META, null)
+	var dyed: BaseMaterial3D
 
-	if dyed == null:
-		dyed = source.duplicate()
-		dyed.albedo_color = tint
-		source.set_meta(DYED_META, dyed)
+	if source.has_meta(DYED_META):
+		return source.get_meta(DYED_META)
+
+	dyed = source.duplicate()
+	dyed.albedo_color = tint
+	source.set_meta(DYED_META, dyed)
 
 	return dyed
