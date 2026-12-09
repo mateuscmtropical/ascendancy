@@ -55,3 +55,14 @@ func test_slices_count_as_available_unless_the_callable_says_no() -> void:
 
 	assert_false(dial.is_slice_available(0))
 	assert_true(dial.is_slice_available(1))
+
+
+func test_the_dial_fills_the_screen_so_it_draws_in_the_middle() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	var dial: RadialDial = RadialDial.new()
+
+	add_child_autofree(layer)
+	layer.add_child(dial)
+	await wait_frames(1)
+
+	assert_eq(dial.size, Vector2(get_viewport().get_visible_rect().size), "not stuck at 0x0")

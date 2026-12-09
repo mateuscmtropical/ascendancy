@@ -15,6 +15,13 @@ const BUS: StringName = &"Effects"
 const HEARING_DISTANCE: float = 45.0
 const UNIT_SIZE: float = 6.0
 const VOLUME_DB: float = -3.0
+## Espera mínima entre dois sons da mesma fase de qualquer bicho (VoiceBudget): o bando grita um
+## de cada vez; o acerto pode vir mais junto.
+const GAP_BY_PHASE: Dictionary[Phase, float] = {
+	Phase.WINDUP: 0.6,
+	Phase.STRIKE: 0.15,
+	Phase.BOWSTRING: 0.1,
+}
 const SETS_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.BOAR: &"boar",
 	Creature.Species.SLIME: &"slime",
@@ -51,9 +58,13 @@ func _ready() -> void:
 
 ## Toca a fase; o goblin arqueiro usa BOWSTRING no tiro.
 func sound(phase: Phase) -> void:
+	sounded.emit(phase)
+
+	if not VoiceBudget.claim(&"creature_%d" % phase, GAP_BY_PHASE.get(phase, 0.0)):
+		return
+
 	_players[phase].stream = stream_for(species, phase)
 	_players[phase].play()
-	sounded.emit(phase)
 
 
 ## O conjunto de sons da espécie na fase (o mesmo objeto nas próximas chamadas).

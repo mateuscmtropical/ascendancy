@@ -5,7 +5,9 @@ extends Node
 ## câmera, troca o alvo: um empurrão para um lado passa para o bicho mais perto naquele lado da
 ## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing) e os golpes vão na direção
 ## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O cristal do alvo cresce e gira
-## (CreatureBody.mark). Solta sozinha quando o alvo morre ou fica longe.
+## (CreatureBody.mark). Quando o alvo morre a trava passa sozinha para o bicho vivo mais perto do
+## meio da tela, dentro do alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe,
+## solta.
 
 const GROUP: StringName = &"lock_targets"
 const ACTION: StringName = &"lock_target"
@@ -60,7 +62,7 @@ func _process(delta: float) -> void:
 	_push = _push.move_toward(Vector2.ZERO, SWITCH_PIXELS * PUSH_FADE_PER_SECOND * delta)
 
 	if _target != null and not _is_lockable(_target, RELEASE_RANGE):
-		release()
+		_lose_target()
 
 	if _target == null:
 		return
@@ -118,6 +120,22 @@ func push(relative: Vector2) -> void:
 	if next != null:
 		_target.mark(false)
 		_lock_on(next)
+
+
+## O alvo saiu: morto (fora do grupo), a trava vai para o próximo; longe, solta.
+func _lose_target() -> void:
+	var was_killed: bool = not is_instance_valid(_target) or not _target.is_in_group(GROUP)
+	var next: CreatureBody = _nearest_to_center() if was_killed else null
+
+	if next == null:
+		release()
+
+		return
+
+	if is_instance_valid(_target):
+		_target.mark(false)
+
+	_lock_on(next)
 
 
 func _lock_on(body: CreatureBody) -> void:
