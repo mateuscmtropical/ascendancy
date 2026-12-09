@@ -97,6 +97,11 @@ HILT_SPACING = 0.0875
 MAX_OFF_GAP = 0.02
 # How a clip holds the weapons: sword and buckler; sword alone, the left arm free; both hands on the hilt.
 SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
+# The buckler alone (the right hand a fist: solved as SHIELD, drawn without the sword) and the buckler in both hands
+# (the right hand on its rim, RIM_REACH to the right of the left fist that holds it by the middle).
+SHIELD_ONLY, SHIELD_TWO_HANDS = "shield_only", "shield_two_hands"
+RIM_REACH = 0.17
+UP = Vector((0.0, 0.0, 1.0))
 FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
 ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", *FINGER_WORDS)
 # the bones of an arm that swings as in the library clip, only its fingers closed on the grip
@@ -327,7 +332,14 @@ class SwordRig(Rig):
                 self.solve_leg(name[-1], pose, world)
 
         if self.hold == TWO_HANDS:
-            self.solve_off_hand(pose, world, chest)
+            blade = world["hand_r"].to_3x3().col[2].normalized()
+            self.solve_second_hand("l", world["hand_r"] @ MAIN_GRIP - blade * HILT_SPACING, blade, pose, world, chest)
+
+        if self.hold == SHIELD_TWO_HANDS:
+            # the face of the buckler is where the keys aim it (the left hand may have been held short by the wrist)
+            face = (chest.to_3x3() @ pose["face"]).normalized()
+            across = face.cross(UP).normalized()
+            self.solve_second_hand("r", world["hand_l"] @ OFF_GRIP + across * RIM_REACH, across.cross(face), pose, world, chest)
 
         return world
 
@@ -336,32 +348,32 @@ class SwordRig(Rig):
 
         return grip.get(name, Matrix.Identity(4))
 
-    def solve_off_hand(self, pose: dict, world: dict, chest: Matrix) -> None:
-        """The left arm of TWO_HANDS, after the sword arm: its palm on the hilt HILT_SPACING below the sword hand,
-        the hand turned as the sword hand is (thumb toward the blade, the forearm square to it as far as it can)."""
-        upper, lower, hand = LIMBS["hand_l"]
-        blade = world["hand_r"].to_3x3().col[2].normalized()
-        hilt = world["hand_r"] @ MAIN_GRIP - blade * HILT_SPACING
+    def solve_second_hand(self, side: str, point: Vector, blade: Vector, pose: dict, world: dict, chest: Matrix) -> None:
+        """The arm that follows the other one, after it is solved: its palm on `point`, the hand turned as a sword
+        hand along `blade` (thumb toward it, the forearm square to it as far as it can). TWO_HANDS: the left palm on
+        the hilt HILT_SPACING below the sword hand. SHIELD_TWO_HANDS: the right palm on the rim of the buckler."""
+        upper, lower, hand = LIMBS[f"hand_{side}"]
+        grip = OFF_GRIP if side == "l" else MAIN_GRIP
         shoulder = world[upper].translation.copy()
-        pole = chest.to_3x3() @ pose["elbow_l"]
-        forearm = (hilt - shoulder).normalized()
+        pole = chest.to_3x3() @ pose[f"elbow_{side}"]
+        forearm = (point - shoulder).normalized()
 
-        # the wrist sits off the hilt by the palm, and the palm turns with the forearm: a few rounds settle both
+        # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
         for _ in range(6):
             hand_turn = sword_hand(blade, forearm)
-            target = hilt - hand_turn @ OFF_GRIP
-            elbow, wrist = bend_point(shoulder, target, *self.lengths["hand_l"], pole)
+            target = point - hand_turn @ grip
+            elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
             forearm = (wrist - elbow).normalized()
 
         hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
-        self.off_gap = max(self.off_gap, (wrist + hand_turn @ OFF_GRIP - hilt).length)
+        self.off_gap = max(self.off_gap, (wrist + hand_turn @ grip - point).length)
         world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
         world[lower] = placed(elbow, frame_from(hinge, forearm))
         world[hand] = placed(wrist, hand_turn)
 
         # the fingers were carried by the hand of the first pass
         for name in self.bones:
-            if name.endswith("_l") and any(word in name.lower() for word in FINGER_WORDS):
+            if name.endswith(f"_{side}") and any(word in name.lower() for word in FINGER_WORDS):
                 world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
     def core_from(self, core: dict, swinging: tuple = ()) -> dict:
@@ -509,8 +521,8 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
     print_wrist(name, rig.wrist_log)
 
-    if hold == TWO_HANDS:
-        print(f"GRIP {name}: left hand off the hilt by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
+    if hold in (TWO_HANDS, SHIELD_TWO_HANDS):
+        print(f"GRIP {name}: second hand off its grip by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
 
 
 def print_wrist(name: str, log: list) -> None:
