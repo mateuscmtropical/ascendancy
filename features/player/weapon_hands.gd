@@ -1,15 +1,10 @@
 class_name WeaponHands
 extends Node
-## As armas do jogador nas mãos e o que muda com elas. Uma tecla saca e guarda a espada curta
-## (direita) com o broquel (esquerda), presos nos ossos das mãos pelo marcador de pegada de cada
-## glb (art/weapons, tools_src/build_starter_weapons.py). Armado, o botão do soco corta (três
-## cortes em sequência no UnarmedFighter) e o do chute, segurado, ergue o escudo; a guarda, o
-## descanso e o passo viram os da espada (clipes melee/, tools_src/sword_moves.py). No ar o corte
-## vira o mergulho, que acerta o chão no pouso.
-## O corte deixa rastro na lâmina e, quando acerta alguma coisa, o mundo para um instante e a câmera
-## treme; o mergulho treme sempre. O controlador do jogador passa os eventos e pergunta a animação.
-## Só o que está equipado no Inventory irmão aparece no corpo e se saca; sem arma nenhuma não saca
-## nada. Equipar ou tirar uma arma reconstrói o corpo.
+## As armas do jogador nas mãos (pelo marcador de pegada de cada glb, art/weapons) e o que muda
+## com elas. Uma tecla saca e guarda; armado, o soco corta (três cortes no UnarmedFighter) e o
+## chute, segurado, ergue o escudo; postura e passo viram os da espada (clipes melee/). No ar o
+## corte vira o mergulho. O corte deixa rastro e, se acerta, o mundo para um instante e a câmera
+## treme. Só o equipado no Inventory irmão aparece e se saca; equipar reconstrói o corpo.
 ## Como no Elden Ring: só com o escudo a direita soca; E + clique esquerdo ou direito põe a espada
 ## ou o escudo nas duas mãos (a outra arma é guardada) e aí o soco bate com o escudo.
 
@@ -193,8 +188,10 @@ func clip_for(animation: StringName) -> StringName:
 	if not _is_armed:
 		return animation
 
-	if _fighter.is_blocking() and WeaponPoses.BLOCK_CLIP_BY_ANIMATION.has(animation):
-		return WeaponPoses.BLOCK_CLIP_BY_ANIMATION[animation]
+	var steps: Dictionary = ShieldPoses.BLOCK_STEPS_BY_TWO_HAND[_is_shield_two_handed]
+
+	if _fighter.is_blocking() and steps.has(animation):
+		return steps[animation]
 
 	return WeaponPoses.stance_clip(hold(), animation)
 
@@ -333,7 +330,9 @@ func _block(should_block: bool) -> void:
 	_swap_step_under_shield()
 
 	if should_block:
-		_model.play_upper_body(BLOCK_ANIMATION, 1.0, BLOCK_BLEND_SECONDS)
+		_model.play_upper_body(
+			ShieldPoses.BLOCK_BY_TWO_HAND[_is_shield_two_handed], 1.0, BLOCK_BLEND_SECONDS
+		)
 	else:
 		_model.stop_upper_body()
 

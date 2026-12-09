@@ -71,6 +71,13 @@ func test_e_and_right_click_two_hand_the_shield_and_the_blow_bashes() -> void:
 	assert_has(_bones_of(player), WeaponMounts.SHEATH_BONE, "the sword in the sheath")
 	assert_false(fighter.is_blocking(), "the click of the combo does not raise the shield")
 
+	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+
+	assert_true(fighter.is_blocking(), "without E the button raises the shield")
+	assert_eq(hands.clip_for(&"ual1/Walk"), &"melee/Block_Walk_Shield_2H", "two-hand guard step")
+
+	hands.take_input(_release(WeaponHands.BLOCK_ACTION), true)
+	await wait_seconds(0.3)
 	hands.take_input(_press(PUNCH_ACTION), true)
 
 	assert_eq(fighter.current_attack(), UnarmedFighter.Attack.BASH)
@@ -146,6 +153,14 @@ func _press(action: StringName) -> InputEventAction:
 	press.pressed = true
 
 	return press
+
+
+func _release(action: StringName) -> InputEventAction:
+	var release: InputEventAction = _press(action)
+
+	release.pressed = false
+
+	return release
 
 
 func _send(action: StringName, is_pressed: bool) -> void:
