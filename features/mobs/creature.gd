@@ -30,15 +30,6 @@ const TURN_RATE: float = 10.0
 const CIRCLE_RADIUS: float = 6.0
 const CIRCLE_TURNS_PER_SECOND: float = 0.08
 const CIRCLE_SPEED_SHARE: float = 0.55
-## Arqueiro: atira de até ARROW_RANGE e se afasta se o jogador chega mais perto que ARCHER_KEEP.
-const ARROW_ENERGY: float = 20.0
-const ARROW_RANGE: float = 25.0
-const ARCHER_KEEP: float = 12.0
-## Encurralado (o jogador colado), o arqueiro para de recuar e briga de perto: recuando sempre, ele
-## sai do alcance de todo corte e a luta nunca acabava.
-const ARCHER_CORNERED: float = 2.5
-const ARROW_COOLDOWN: float = 2.6
-const ARROW_HEIGHT: float = 1.0
 ## Golpe do bicho: esfera deste raio à frente dele.
 const STRIKE_RADIUS: float = 1.1
 ## Empurrão de quem apanha, por ponto de dano, até o máximo.
@@ -291,7 +282,7 @@ func _hunt(delta: float) -> void:
 		return
 
 	if is_archer:
-		_hunt_from_afar(delta)
+		CreatureArcher.hunt(self, delta)
 
 		return
 
@@ -360,33 +351,6 @@ func _hunt_in_pack(delta: float) -> void:
 	_face(to_prey, delta)
 
 
-## Arqueiro: se afasta de quem chega perto, chega até o alcance e atira.
-func _hunt_from_afar(delta: float) -> void:
-	var to_prey: Vector3 = _flat(prey.global_position - global_position)
-	var distance: float = to_prey.length()
-
-	if distance < ARCHER_CORNERED:
-		_hunt_close(delta)
-
-		return
-
-	if distance < ARCHER_KEEP:
-		_move_along(-to_prey, CreatureStats.SPEED_BY_SPECIES[species].x * 2.0, delta)
-		_face(to_prey, delta)
-
-		return
-
-	if distance > ARROW_RANGE:
-		_move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
-
-		return
-
-	_face(to_prey, delta)
-
-	if _cooldown <= 0.0:
-		_shoot()
-
-
 ## Nenhum outro do bando está com a vez do bote (os bichos pensam um de cada vez: o primeiro
 ## pronto pega a vez e os outros já a veem).
 func _is_lunger() -> bool:
@@ -419,15 +383,6 @@ func _strike() -> void:
 	global_position += forward * 0.4
 	_voice.sound(CreatureVoice.Phase.STRIKE)
 	Destruction.strike(impact, self)
-
-
-func _shoot() -> void:
-	var from: Vector3 = global_position + Vector3.UP * ARROW_HEIGHT + global_basis.z * 0.5
-
-	_cooldown = ARROW_COOLDOWN
-	_body.shoot()
-	_voice.sound(CreatureVoice.Phase.BOWSTRING)
-	CreatureArrow.loose(self, from, prey.global_position + Vector3.UP * ARROW_HEIGHT, ARROW_ENERGY)
 
 
 func _move_along(direction: Vector3, speed: float, delta: float) -> void:
@@ -483,7 +438,9 @@ func _die() -> void:
 
 	if _last_striker is PlayerController:
 		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned)
+		get_tree().call_group(
+			Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned
+		)
 		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
 
 	set_physics_process(false)

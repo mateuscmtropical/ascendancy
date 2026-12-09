@@ -90,7 +90,7 @@ func test_the_archer_shoots_from_afar() -> void:
 	await wait_physics_frames(3)
 
 	assert_eq(get_children().filter(_is_arrow).size(), 1)
-	assert_gt(archer.global_position.distance_to(_prey.global_position), Creature.ARCHER_KEEP)
+	assert_gt(archer.global_position.distance_to(_prey.global_position), CreatureArcher.ARCHER_KEEP)
 
 
 func test_a_creature_killed_by_the_player_gives_xp_and_its_loot() -> void:
