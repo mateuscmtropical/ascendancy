@@ -24,7 +24,7 @@ func test_a_blow_hurts_the_cow_and_it_runs_away() -> void:
 	assert_lt(life.vitals.value(Vitals.Pool.HEALTH), AnimalLife.HEALTH_BY_MODEL[COW.resource_path])
 	assert_true(cow._is_fleeing, "it runs from the blow")
 
-	await wait_frames(2)
+	await wait_process_frames(2)
 
 	assert_true(cow.body.is_bar_shown(), "the hit shows the health bar")
 
