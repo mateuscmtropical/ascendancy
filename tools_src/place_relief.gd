@@ -74,17 +74,20 @@ func _report(terrain: WildsTerrain, place: WildsPlace) -> void:
 	)
 	print(
 		(
-			"       ring=%5.1f clear=%5.0f ring_slope=%4.2f core_slope=%4.2f water=%d flora=%d pieces=%d chunks=%d"
-			% [
-				place.ring,
-				place.clear_half * 2.0,
-				ring_slope,
-				core_slope,
-				wet,
-				counts.x,
-				counts.y,
-				counts.z
-			]
+			"       ring=%5.1f clear=%5.0f ring_slope=%4.2f core_slope=%4.2f water=%d"
+			+ (
+				" flora=%d pieces=%d chunks=%d"
+				% [
+					place.ring,
+					place.clear_half * 2.0,
+					ring_slope,
+					core_slope,
+					wet,
+					counts.x,
+					counts.y,
+					counts.z
+				]
+			)
 		)
 	)
 

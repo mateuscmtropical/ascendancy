@@ -3,9 +3,12 @@ extends RefCounted
 ## Vila pequena: cerca baixa de madeira com duas porteiras, fonte no meio de um largo e as casas
 ## em roda dele, de frente para a fonte, com bancos, postes e uma banca.
 
-const Part = WildsPlaceParts.Part
 const PALETTE: Array[int] = [
-	Part.HOUSE_TERREA, Part.HOUSE_PEDRA, Part.HOUSE_CHALE, Part.HOUSE_TERREA_B, Part.HOUSE_PEDRA_B
+	WildsPlaceParts.Part.HOUSE_TERREA,
+	WildsPlaceParts.Part.HOUSE_PEDRA,
+	WildsPlaceParts.Part.HOUSE_CHALE,
+	WildsPlaceParts.Part.HOUSE_TERREA_B,
+	WildsPlaceParts.Part.HOUSE_PEDRA_B
 ]
 const FENCE_INSET: float = 3.0
 const FENCE_HEIGHT: float = 1.1
@@ -24,9 +27,9 @@ static func fill(sink: WildsPlaceSink) -> void:
 	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
 
 	WildsPlaceWall.fill(sink, _fence(place, gate))
-	sink.put(Part.FOUNTAIN_SMALL, place.center, 0.0)
-	sink.put(Part.COLLIDER, place.center, 0.0, Vector3(4.0, 1.2, 4.0))
-	sink.put(Part.STALL, place.center + gate.orthogonal() * 12.0, 0.0)
+	sink.put(WildsPlaceParts.Part.FOUNTAIN_SMALL, place.center, 0.0)
+	sink.put(WildsPlaceParts.Part.COLLIDER, place.center, 0.0, Vector3(4.0, 1.2, 4.0))
+	sink.put(WildsPlaceParts.Part.STALL, place.center + gate.orthogonal() * 12.0, 0.0)
 	WildsPlaceKit.supplies(sink, place.center - gate.orthogonal() * 12.0, 4)
 	_ring_of_houses(sink, GREEN_RADIUS, INNER_HOUSES, gate, 0)
 	_ring_of_houses(sink, OUTER_RADIUS, OUTER_HOUSES, gate, 1)
@@ -35,8 +38,12 @@ static func fill(sink: WildsPlaceSink) -> void:
 		var angle: float = TAU * (index + 0.5) / LAMPS
 		var out: Vector2 = Vector2.from_angle(angle)
 
-		sink.put(Part.LAMP_POST, place.center + out * (GREEN_RADIUS - 3.0), 0.0)
-		sink.put(Part.BENCH, place.center + out * BENCH_RADIUS, WildsPlaceSink.yaw_toward(-out))
+		sink.put(WildsPlaceParts.Part.LAMP_POST, place.center + out * (GREEN_RADIUS - 3.0), 0.0)
+		sink.put(
+			WildsPlaceParts.Part.BENCH,
+			place.center + out * BENCH_RADIUS,
+			WildsPlaceSink.yaw_toward(-out)
+		)
 
 
 ## Casas em roda do largo, de frente para a fonte; a rua que vem de cada porteira fica livre.

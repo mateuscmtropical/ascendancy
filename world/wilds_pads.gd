@@ -15,6 +15,8 @@ const BLEND_REACH: float = 90.0
 const SAMPLES: int = 9
 ## O anel cresce com o desvio: metros de anel por metro de corte ou aterro (mantém a ladeira mansa).
 const RING_PER_DEVIATION: float = 4.0
+## Teto do anel; onde o dono desenhou chão limpo mais largo que isto (cidade grande, encostada na
+## serra), o anel pode tomar o chão limpo inteiro.
 const MAX_RING: float = 320.0
 ## Folga em volta do miolo onde também não nasce relva (o pé do muro).
 const BUILT_MARGIN: float = 1.5
@@ -72,17 +74,6 @@ func earth_share(x: float, z: float) -> float:
 ## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
 func flora_share(x: float, z: float) -> float:
 	return smoothstep(0.0, FLORA_RING, distance_to_clear(x, z))
-
-
-## Os miolos construídos mais o pé do muro: onde a relva de longe não nasce.
-func built_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-
-	rects.assign(
-		places.map(func(place: WildsPlace) -> Rect2: return place.core().grow(BUILT_MARGIN))
-	)
-
-	return rects
 
 
 ## Lugares cuja grade cobre o ponto.
@@ -199,7 +190,11 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 
 		deviation = maxf(deviation, absf(heights[index] - floor_here))
 
-	place.ring = clampf(deviation * RING_PER_DEVIATION, place.ring, MAX_RING)
+	place.ring = clampf(
+		deviation * RING_PER_DEVIATION,
+		place.ring,
+		maxf(MAX_RING, place.clear_half - place.core_half)
+	)
 	place.clear_half = maxf(place.clear_half, place.core_half + place.ring)
 
 

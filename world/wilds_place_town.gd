@@ -6,7 +6,6 @@ extends RefCounted
 ## com o chafariz; na cidade grande, a catedral e o casarão; em volta do largo, as lojas.
 ## Sem ruas nem calçamento por enquanto: o vão entre os quarteirões é terra batida.
 
-const Part = WildsPlaceParts.Part
 const WALL_INSET: float = 4.0
 const WALL_HEIGHT: float = 8.0
 const GATE_GAP: float = 22.4
@@ -21,23 +20,27 @@ const HOUSE_GAP: Vector2 = Vector2(0.6, 2.4)
 const PALETTE_BY_KIND: Dictionary[WildsPlace.Kind, Array] = {
 	WildsPlace.Kind.CITY_BIG:
 	[
-		Part.HOUSE_SOBRADO_10,
-		Part.HOUSE_HANSEATICA,
-		Part.HOUSE_PALACETE,
-		Part.HOUSE_TUDOR,
-		Part.HOUSE_SOBRADO_8,
+		WildsPlaceParts.Part.HOUSE_SOBRADO_10,
+		WildsPlaceParts.Part.HOUSE_HANSEATICA,
+		WildsPlaceParts.Part.HOUSE_PALACETE,
+		WildsPlaceParts.Part.HOUSE_TUDOR,
+		WildsPlaceParts.Part.HOUSE_SOBRADO_8,
 	],
 	WildsPlace.Kind.CITY_MEDIUM:
 	[
-		Part.HOUSE_SOBRADO_8,
-		Part.HOUSE_MEDITERRANEA,
-		Part.HOUSE_ARTDECO,
-		Part.HOUSE_CHALE,
-		Part.HOUSE_TERREA,
+		WildsPlaceParts.Part.HOUSE_SOBRADO_8,
+		WildsPlaceParts.Part.HOUSE_MEDITERRANEA,
+		WildsPlaceParts.Part.HOUSE_ARTDECO,
+		WildsPlaceParts.Part.HOUSE_CHALE,
+		WildsPlaceParts.Part.HOUSE_TERREA,
 	],
 }
 const SHOPS: Array[int] = [
-	Part.SHOP_TAVERN, Part.SHOP_GENERAL, Part.SHOP_SMITH, Part.SHOP_ARMOR, Part.SHOP_GUILD
+	WildsPlaceParts.Part.SHOP_TAVERN,
+	WildsPlaceParts.Part.SHOP_GENERAL,
+	WildsPlaceParts.Part.SHOP_SMITH,
+	WildsPlaceParts.Part.SHOP_ARMOR,
+	WildsPlaceParts.Part.SHOP_GUILD
 ]
 const SHOP_PITCH: float = 26.0
 ## Lado do largo em quarteirões (2 na cidade grande: cabe a catedral; 1 na média).
@@ -76,8 +79,8 @@ static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
 	spec.piece_length = 10.0
 	spec.gates.assign(DIRECTIONS.map(func(way: Vector2i) -> Vector2: return Vector2(way)))
 	spec.gate_gap = GATE_GAP
-	spec.gate_part = Part.GATE
-	spec.tower_part = Part.TOWER_STONE
+	spec.gate_part = WildsPlaceParts.Part.GATE
+	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
 	spec.tower_every = TOWER_SPACING
 
 	return spec
@@ -191,20 +194,24 @@ static func _fill_square(sink: WildsPlaceSink) -> void:
 	var place: WildsPlace = sink.place
 	var square: Rect2 = square_rect(place)
 	var middle: Vector2 = square.get_center()
-	var casarao_depth: float = WildsPlaceParts.size_of(Part.CASARAO).z
+	var casarao_depth: float = WildsPlaceParts.size_of(WildsPlaceParts.Part.CASARAO).z
 
 	if not square.grow(BLOCK_PITCH * 2.0).intersects(sink.area):
 		return
 
 	if place.kind != WildsPlace.Kind.CITY_BIG:
-		sink.put(Part.FOUNTAIN_LARGE, middle, 0.0)
-		sink.put(Part.COLLIDER, middle, 0.0, Vector3(11.0, 1.4, 11.0))
+		sink.put(WildsPlaceParts.Part.FOUNTAIN_LARGE, middle, 0.0)
+		sink.put(WildsPlaceParts.Part.COLLIDER, middle, 0.0, Vector3(11.0, 1.4, 11.0))
 
 		return
 
-	sink.put(Part.FOUNTAIN_LARGE, middle + Vector2(0.0, 28.0), 0.0)
-	sink.put(Part.COLLIDER, middle + Vector2(0.0, 28.0), 0.0, Vector3(11.0, 1.4, 11.0))
-	sink.put_house(Part.CATHEDRAL, middle + Vector2(0.0, 6.0), 0.0)
-	sink.put_house(
-		Part.CASARAO, Vector2(middle.x, square.end.y + STREET + casarao_depth * 0.2), PI
+	sink.put(WildsPlaceParts.Part.FOUNTAIN_LARGE, middle + Vector2(0.0, 28.0), 0.0)
+	sink.put(
+		WildsPlaceParts.Part.COLLIDER, middle + Vector2(0.0, 28.0), 0.0, Vector3(11.0, 1.4, 11.0)
+	)
+	sink.put_landmark(WildsPlaceParts.Part.CATHEDRAL, middle + Vector2(0.0, 6.0), 0.0)
+	sink.put_landmark(
+		WildsPlaceParts.Part.CASARAO,
+		Vector2(middle.x, square.end.y + STREET + casarao_depth * 0.2),
+		PI
 	)

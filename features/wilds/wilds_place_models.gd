@@ -5,7 +5,6 @@ extends RefCounted
 ## material liso das peças ainda sem modelo (tenda, tora, chama, torre de vigia, caixa de muro).
 ## Só na thread principal (carrega recurso).
 
-const Part = WildsPlaceParts.Part
 ## Pendente de arte: cores lisas das formas simples.
 const COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"stone": Color(0.6, 0.58, 0.54),
@@ -136,7 +135,9 @@ static func _log_mesh(material: Material) -> Mesh:
 
 ## Prisma de lona: a cumeeira corre ao longo de Z, a boca fica em +Z.
 static func _tent_mesh(material: Material) -> Mesh:
-	return _merged([[PrismMesh.new(), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.5, 0.0))]], material)
+	return _merged(
+		[[PrismMesh.new(), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.5, 0.0))]], material
+	)
 
 
 static func _flame_mesh(material: Material) -> Mesh:

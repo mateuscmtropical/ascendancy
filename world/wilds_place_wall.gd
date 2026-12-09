@@ -6,7 +6,6 @@ extends RefCounted
 
 enum Style { STONE, FENCE, PALISADE }
 
-const Part = WildsPlaceParts.Part
 ## Lado: para onde aponta o fora e a direção em que se anda ao longo dele (de um canto a outro).
 const SIDES: Array[Dictionary] = [
 	{"out": Vector2(0.0, -1.0), "along": Vector2(1.0, 0.0)},
@@ -113,6 +112,7 @@ static func _stone_piece(
 ) -> void:
 	var roll: float = random.randf()
 	var height: float = spec.height
+	var sunk: float
 
 	if roll < spec.decay * 0.6:
 		return
@@ -120,12 +120,13 @@ static func _stone_piece(
 	if roll < spec.decay:
 		height *= BROKEN_SHARE
 
+	sunk = SUNK + sink.drop_along(center, along, length * 0.5)
 	sink.put(
-		Part.STONE_BOX,
+		WildsPlaceParts.Part.STONE_BOX,
 		center,
 		_yaw_along(along),
-		Vector3(length + 0.1, height + SUNK, spec.thickness),
-		-SUNK
+		Vector3(length + 0.1, height + sunk, spec.thickness),
+		-sunk
 	)
 
 
@@ -138,9 +139,11 @@ static func _fence_piece(
 	_random: RandomNumberGenerator
 ) -> void:
 	var yaw: float = _yaw_along(along)
+	var sunk: float = sink.drop_along(center, along, length * 0.5)
+	var size: Vector3 = Vector3(length, spec.height + sunk, spec.thickness)
 
-	sink.put(Part.WOOD_BOX, center, yaw, Vector3(length, spec.height, spec.thickness))
-	sink.put(Part.COLLIDER, center, yaw, Vector3(length, spec.height, spec.thickness))
+	sink.put(WildsPlaceParts.Part.WOOD_BOX, center, yaw, size, -sunk)
+	sink.put(WildsPlaceParts.Part.COLLIDER, center, yaw, size, -sunk)
 
 
 static func _palisade_piece(
@@ -161,9 +164,13 @@ static func _palisade_piece(
 		var offset: float = (log + 0.5) * LOG_SPACING - count * LOG_SPACING * 0.5
 		var tall: float = spec.height * random.randf_range(LOG_HEIGHT_SPREAD.x, LOG_HEIGHT_SPREAD.y)
 
-		sink.put(Part.LOG, center + along * offset, 0.0, Vector3(1.0, tall, 1.0), -SUNK)
+		sink.put(
+			WildsPlaceParts.Part.LOG, center + along * offset, 0.0, Vector3(1.0, tall, 1.0), -SUNK
+		)
 
-	sink.put(Part.COLLIDER, center, yaw, Vector3(length, COLLIDER_HEIGHT, spec.thickness))
+	sink.put(
+		WildsPlaceParts.Part.COLLIDER, center, yaw, Vector3(length, COLLIDER_HEIGHT, spec.thickness)
+	)
 
 
 ## Torres dos cantos (no começo do lado), as de cada tower_every metros e as do portão.
@@ -222,7 +229,10 @@ static func _tower(
 
 
 static func _corner(spec: Spec, side: int) -> Vector2:
-	var rect: Rect2 = spec.rect
+	return _corner_of(spec.rect, side)
+
+
+static func _corner_of(rect: Rect2, side: int) -> Vector2:
 	var corners: Array[Vector2] = [
 		rect.position,
 		Vector2(rect.end.x, rect.position.y),

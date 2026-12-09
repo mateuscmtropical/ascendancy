@@ -6,7 +6,6 @@ extends Node3D
 ## e a colisão (caixas num corpo só) só existe com o pedaço sólido. Os dados vêm de chunk.places.
 ## O streamer carrega 6 anéis de 64 m (~384 m): alcance maior que isso não tem efeito.
 
-const Part = WildsPlaceParts.Part
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const WORLD_LAYER: int = 1
 
@@ -99,7 +98,8 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> vo
 	multimesh.instance_count = transforms.size() / FLOATS
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
-	instance.name = "%s_%d" % [Part.find_key(part), get_child_count()]
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
 	_fade(instance, part)
 	add_child(instance)
 	instance.set_meta(&"part", part)
@@ -117,7 +117,9 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 		model.set_meta(&"part", part)
 		add_child(model)
 
-		for shown: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+		for shown: GeometryInstance3D in model.find_children(
+			"*", "GeometryInstance3D", true, false
+		):
 			_fade(shown, part)
 			_shadow_casters.append(shown)
 
@@ -149,12 +151,24 @@ static func _placed(transforms: PackedFloat32Array, inside: Transform3D) -> Pack
 	for index in transforms.size() / FLOATS:
 		var whole: Transform3D = _transform_at(transforms, index) * inside
 
-		placed.append_array(
-			[
-				whole.basis.x.x, whole.basis.y.x, whole.basis.z.x, whole.origin.x,
-				whole.basis.x.y, whole.basis.y.y, whole.basis.z.y, whole.origin.y,
-				whole.basis.x.z, whole.basis.y.z, whole.basis.z.z, whole.origin.z,
-			]
+		(
+			placed
+			. append_array(
+				[
+					whole.basis.x.x,
+					whole.basis.y.x,
+					whole.basis.z.x,
+					whole.origin.x,
+					whole.basis.x.y,
+					whole.basis.y.y,
+					whole.basis.z.y,
+					whole.origin.y,
+					whole.basis.x.z,
+					whole.basis.y.z,
+					whole.basis.z.z,
+					whole.origin.z,
+				]
+			)
 		)
 
 	return placed
@@ -201,7 +215,5 @@ func _add_boxes(body: StaticBody3D, part: int, transforms: PackedFloat32Array) -
 
 		shape.size = collider[0] * scale
 		shape_node.shape = shape
-		shape_node.transform = Transform3D(
-			placed.basis.orthonormalized(), placed * collider[1]
-		)
+		shape_node.transform = Transform3D(placed.basis.orthonormalized(), placed * collider[1])
 		body.add_child(shape_node)

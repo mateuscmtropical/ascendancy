@@ -62,69 +62,33 @@ const FADE_MARGIN: float = 24.0
 ## `scene`: prédio único de muitas malhas (loja, catedral, casarão): entra na cena como o modelo
 ## inteiro, com a colisão que ele já traz, em vez de um MultiMesh por malha.
 ## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `size`: largura, altura e fundo da
-## casa. `range`: até onde se vê. `shadow`: faz sombra nos anéis perto. `solid`: tem colisão (a caixa
-## é o `size` da casa, ou a forma simples inteira). `house`: ganha massa de longe.
+## casa. `range`: até onde se vê. `shadow`: faz sombra nos anéis perto. `solid`: tem colisão (a
+## caixa é o `size` da casa, ou a forma simples inteira). Casa (HOUSES) ganha massa de longe.
 const SPECS: Dictionary[Part, Dictionary] = {
 	Part.HOUSE_SOBRADO_10:
-	{
-		"model": "res://art/town/houses/sobrado_w10_0.gltf",
-		"size": Vector3(10.0, 10.5, 10.0)
-	},
+	{"model": "res://art/town/houses/sobrado_w10_0.gltf", "size": Vector3(10.0, 10.5, 10.0)},
 	Part.HOUSE_HANSEATICA:
-	{
-		"model": "res://art/town/houses/hanseatica_w10_0.gltf",
-		"size": Vector3(10.0, 16.9, 12.0)
-	},
+	{"model": "res://art/town/houses/hanseatica_w10_0.gltf", "size": Vector3(10.0, 16.9, 12.0)},
 	Part.HOUSE_ARTDECO:
-	{
-		"model": "res://art/town/houses/artdeco_w10_0.gltf",
-		"size": Vector3(10.0, 8.3, 10.0)
-	},
+	{"model": "res://art/town/houses/artdeco_w10_0.gltf", "size": Vector3(10.0, 8.3, 10.0)},
 	Part.HOUSE_PALACETE:
-	{
-		"model": "res://art/town/houses/palacete_w10_0.gltf",
-		"size": Vector3(10.0, 14.0, 10.0)
-	},
+	{"model": "res://art/town/houses/palacete_w10_0.gltf", "size": Vector3(10.0, 14.0, 10.0)},
 	Part.HOUSE_TUDOR:
-	{
-		"model": "res://art/town/houses/tudor_w12_0.gltf",
-		"size": Vector3(12.0, 13.9, 10.0)
-	},
+	{"model": "res://art/town/houses/tudor_w12_0.gltf", "size": Vector3(12.0, 13.9, 10.0)},
 	Part.HOUSE_MEDITERRANEA:
-	{
-		"model": "res://art/town/houses/mediterranea_w8_0.gltf",
-		"size": Vector3(8.0, 9.8, 10.0)
-	},
+	{"model": "res://art/town/houses/mediterranea_w8_0.gltf", "size": Vector3(8.0, 9.8, 10.0)},
 	Part.HOUSE_SOBRADO_8:
-	{
-		"model": "res://art/town/houses/sobrado_w8_1.gltf",
-		"size": Vector3(8.0, 10.5, 10.0)
-	},
+	{"model": "res://art/town/houses/sobrado_w8_1.gltf", "size": Vector3(8.0, 10.5, 10.0)},
 	Part.HOUSE_PEDRA:
-	{
-		"model": "res://art/town/houses/pedra_w8_0.gltf",
-		"size": Vector3(8.0, 8.6, 9.0)
-	},
+	{"model": "res://art/town/houses/pedra_w8_0.gltf", "size": Vector3(8.0, 8.6, 9.0)},
 	Part.HOUSE_PEDRA_B:
-	{
-		"model": "res://art/town/houses/pedra_w8_1.gltf",
-		"size": Vector3(8.0, 8.6, 9.0)
-	},
+	{"model": "res://art/town/houses/pedra_w8_1.gltf", "size": Vector3(8.0, 8.6, 9.0)},
 	Part.HOUSE_CHALE:
-	{
-		"model": "res://art/town/houses/chale_w10_1.gltf",
-		"size": Vector3(10.0, 9.5, 10.0)
-	},
+	{"model": "res://art/town/houses/chale_w10_1.gltf", "size": Vector3(10.0, 9.5, 10.0)},
 	Part.HOUSE_TERREA:
-	{
-		"model": "res://art/town/houses/terrea_w6_0.gltf",
-		"size": Vector3(6.0, 6.9, 9.0)
-	},
+	{"model": "res://art/town/houses/terrea_w6_0.gltf", "size": Vector3(6.0, 6.9, 9.0)},
 	Part.HOUSE_TERREA_B:
-	{
-		"model": "res://art/town/houses/terrea_w6_2.gltf",
-		"size": Vector3(6.0, 6.9, 9.0)
-	},
+	{"model": "res://art/town/houses/terrea_w6_2.gltf", "size": Vector3(6.0, 6.9, 9.0)},
 	Part.SHOP_GENERAL:
 	{
 		"model": "res://art/town/shops/shop_general.gltf",

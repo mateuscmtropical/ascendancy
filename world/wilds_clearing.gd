@@ -171,7 +171,7 @@ func built_rects() -> Array[Rect2]:
 
 	grown.assign(_built_rects.map(func(rect: Rect2) -> Rect2: return rect.grow(WALL_FOOT)))
 
-	return grown + pads.built_rects()
+	return grown
 
 
 func is_area_built(area: Rect2) -> bool:

@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://tests/shots/place_shots.gd" id="1_stage"]
+[ext_resource type="Script" path="res://tests/shots/shot_capture.gd" id="2_capture"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.3, 0.5, 0.82, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.62, 0.68, 0.8, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[node name="PlaceShots" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 65.0
+far = 2000.0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707, -0.454, 0.542, 0, 0.766, 0.643, -0.707, -0.454, 0.542, 0, 40, 0)
+light_color = Color(1, 0.94, 0.82, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 260.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="ShotCapture" type="Node" parent="."]
+script = ExtResource("2_capture")
+seconds_before_capture = 2.0

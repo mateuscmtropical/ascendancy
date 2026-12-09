@@ -4,7 +4,6 @@ extends RefCounted
 ## deles (paliçada dupla, torres de madeira, portão, fileiras de tendas, tenda do chefe). Os bandos
 ## em si são do CreatureWildSites; aqui só o cenário. Tudo forma simples, pendente de modelo.
 
-const Part = WildsPlaceParts.Part
 const WALL_INSET: float = 2.0
 const PALISADE_HEIGHT: float = 3.6
 const CAMP_GATE: float = 6.0
@@ -29,7 +28,7 @@ static func fill(sink: WildsPlaceSink) -> void:
 
 	WildsPlaceWall.fill(sink, _palisade(place, WALL_INSET, PALISADE_HEIGHT, gate, CAMP_GATE, -1))
 	WildsPlaceKit.campfire(sink, place.center)
-	WildsPlaceKit.banner(sink, place.center + gate * 5.0, 0.0, Part.BANNER_BANDIT)
+	WildsPlaceKit.banner(sink, place.center + gate * 5.0, 0.0, WildsPlaceParts.Part.BANNER_BANDIT)
 	WildsPlaceKit.supplies(sink, place.center - gate * (ring + 6.0), 5)
 
 	for index in tents:
@@ -42,10 +41,10 @@ static func fill_stronghold(sink: WildsPlaceSink) -> void:
 	var place: WildsPlace = sink.place
 	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
 	var outer: WildsPlaceWall.Spec = _palisade(
-		place, WALL_INSET, PALISADE_HEIGHT, gate, FORT_GATE, Part.TOWER_WOOD
+		place, WALL_INSET, PALISADE_HEIGHT, gate, FORT_GATE, WildsPlaceParts.Part.TOWER_WOOD
 	)
 	var inner: WildsPlaceWall.Spec = _palisade(
-		place, INNER_INSET, INNER_HEIGHT, gate, FORT_GATE, Part.TOWER_WOOD
+		place, INNER_INSET, INNER_HEIGHT, gate, FORT_GATE, WildsPlaceParts.Part.TOWER_WOOD
 	)
 	var yard: float = (place.core_half - INNER_INSET) * YARD_SHARE
 	var columns: int = maxi(floori(yard * 2.0 / ROW_PITCH.x), 1)
@@ -55,9 +54,9 @@ static func fill_stronghold(sink: WildsPlaceSink) -> void:
 	WildsPlaceWall.fill(sink, outer)
 	WildsPlaceWall.fill(sink, inner)
 	WildsPlaceKit.tent(sink, place.center, place.center + gate * 10.0, CHIEF_TENT_SCALE)
-	WildsPlaceKit.banner(sink, place.center + gate * 9.0, 0.0, Part.BANNER_BANDIT)
+	WildsPlaceKit.banner(sink, place.center + gate * 9.0, 0.0, WildsPlaceParts.Part.BANNER_BANDIT)
 	WildsPlaceKit.banner(
-		sink, place.center + gate * (place.core_half + 3.0), 0.0, Part.BANNER_BANDIT
+		sink, place.center + gate * (place.core_half + 3.0), 0.0, WildsPlaceParts.Part.BANNER_BANDIT
 	)
 
 	for index in columns * rows:
