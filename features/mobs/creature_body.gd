@@ -415,6 +415,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	_model_rest = _model.transform
+	CreatureCoat.dye(_meshes, species)
 
 	if _flash_material == null:
 		_flash_material = StandardMaterial3D.new()

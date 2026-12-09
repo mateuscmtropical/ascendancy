@@ -1,6 +1,6 @@
 extends GutTest
-## O bote do lobo se lê (A15 da comparação com os Souls): um salto de 1 m que chega ao alto quando
-## o golpe sai.
+## O lobo se lê como lobo (A15 da comparação com os Souls): pelo escuro em vez do cinza-azulado
+## claro em que veio, e o bote é um salto de 1 m que chega ao alto quando o golpe sai.
 
 const WINDUP: float = 0.4
 const HEAVY_WINDUP: float = 0.8
@@ -58,6 +58,24 @@ func test_creatures_that_do_not_leap_stay_on_the_ground() -> void:
 	body.wind_up(0.5)
 
 	assert_null(body._leap_tween)
+
+
+func test_the_wolf_fur_is_dark_and_every_wolf_wears_the_same_material() -> void:
+	var first: MeshInstance3D = _body(Creature.Species.WOLF)._meshes[0]
+	var second: MeshInstance3D = _body(Creature.Species.WOLF)._meshes[0]
+	var fur: BaseMaterial3D = first.get_active_material(0)
+	var raw: BaseMaterial3D = first.mesh.surface_get_material(0)
+
+	assert_lt(fur.albedo_color.get_luminance(), 0.35, "dark against earth and grass")
+	assert_eq(fur.albedo_texture, raw.albedo_texture, "the fur texture is still the model's")
+	assert_same(fur, second.get_active_material(0), "one dyed material for the pack")
+	assert_eq(raw.albedo_color, Color.WHITE, "the model's own material is left alone")
+
+
+func test_a_species_without_a_tint_keeps_the_material_it_came_with() -> void:
+	var mesh: MeshInstance3D = _body(Creature.Species.BOAR)._meshes[0]
+
+	assert_same(mesh.get_active_material(0), mesh.mesh.surface_get_material(0))
 
 
 func _body(species: Creature.Species) -> CreatureBody:
