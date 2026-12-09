@@ -50,6 +50,11 @@ const PUSH_SECONDS: float = 0.25
 const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
 const SHOOT_CLIP: StringName = &"Shoot"
 const BLOCK_CLIP: StringName = &"Block"
+## O passo de quem espera a vez em guarda (o bandido rodeando, de broquel erguido), por passo comum.
+const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
+	WALK_CLIP: &"Guard_Walk",
+	RUN_CLIP: &"Guard_Run",
+}
 ## Passo: acima de RUN_SHARE x o passeio, corrida; abaixo de STILL_SPEED, parado.
 const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
@@ -233,10 +238,13 @@ func shoot() -> void:
 	_play_once(SHOOT_CLIP)
 
 
-## Cada quadro: o passo pela velocidade no chão, o branco do golpe, a barra e o tremor da cápsula.
+## Cada quadro: o passo pela velocidade no chão (em guarda, is_wary, o passo de broquel erguido de
+## quem tem um), o branco do golpe, a barra e o tremor da cápsula.
 ## Cor, contorno branco, barra e tremor só vão à placa quando mudam: cada um é um pedido ao
 ## servidor de desenho, e com o bando inteiro vivo eram centenas por quadro sem nada mudar.
-func follow(delta: float, health_share: float, ground_speed: float, walk_speed: float) -> void:
+func follow(
+	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
+) -> void:
 	var is_flashing: bool = _flash_seconds > 0.0
 	var is_shaking: bool = _windup_seconds > 0.0
 
@@ -252,7 +260,7 @@ func follow(delta: float, health_share: float, ground_speed: float, walk_speed: 
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
-	_pace(ground_speed, walk_speed)
+	_pace(ground_speed, walk_speed, is_wary)
 
 	if is_shaking or _capsule.position.z != 0.0:
 		_capsule.position.z = (
@@ -342,7 +350,7 @@ func _leave_fight() -> void:
 	_is_busy = true
 
 
-func _pace(ground_speed: float, walk_speed: float) -> void:
+func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	var clip: StringName = IDLE_CLIP
 
 	if _animation_player == null or _is_busy:
@@ -352,6 +360,9 @@ func _pace(ground_speed: float, walk_speed: float) -> void:
 		clip = RUN_CLIP
 	elif ground_speed > STILL_SPEED:
 		clip = WALK_CLIP
+
+	if is_wary and _animation_player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
+		clip = GUARD_CLIP_BY_GAIT[clip]
 
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
