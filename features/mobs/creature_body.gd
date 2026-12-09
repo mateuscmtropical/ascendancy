@@ -38,6 +38,9 @@ const WALK_CLIP: StringName = &"Walk"
 const RUN_CLIP: StringName = &"Run"
 const ATTACK_CLIP: StringName = &"Attack"
 const HIT_CLIP: StringName = &"Hit"
+## O recuo do golpe leva isto, rápido no começo e freando (nos Souls e no Monster Hunter o inimigo
+## desliza de 0,2 a 0,4 s dentro do tranco; antes o bicho mudava de lugar num quadro só).
+const PUSH_SECONDS: float = 0.25
 ## As mortes de cada bicho (pedido do dono: duas ou três, com movimento de verdade).
 const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
 const SHOOT_CLIP: StringName = &"Shoot"
@@ -84,6 +87,7 @@ var _animation_player: AnimationPlayer
 var _meshes: Array[GeometryInstance3D] = []
 ## Clipe de uma vez (Attack, Hit, Shoot) tocando: o passo não troca por cima dele.
 var _is_busy: bool = false
+var _push_tween: Tween
 var _is_flash_shown: bool = false
 var _is_marked: bool = false
 ## A vida que a barra mostra (-1 = nenhuma ainda).
@@ -204,6 +208,19 @@ func draw_requests() -> int:
 	return _draw_requests
 
 
+## O bicho acaba de recuar push (m, no mundo) de uma vez: o corpo fica onde estava e desliza até
+## lá em PUSH_SECONDS. Devolve push, para quem empurra somar à posição do bicho.
+func slid(push: Vector3) -> Vector3:
+	if _push_tween != null:
+		_push_tween.kill()
+
+	position -= (get_parent() as Node3D).global_basis.inverse() * push
+	_push_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_push_tween.tween_property(self, "position", Vector3.ZERO, PUSH_SECONDS)
+
+	return push
+
+
 ## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
 ## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
 func die(pick: int, done: Callable) -> void:
@@ -232,6 +249,9 @@ func death_clips() -> Array[StringName]:
 func vanish(done: Callable) -> CreatureVanish:
 	var effect: CreatureVanish = CreatureVanish.new()
 	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
+
+	if _push_tween != null:
+		_push_tween.kill()
 
 	if _model == null:
 		meshes.append(_capsule)

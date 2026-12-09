@@ -186,7 +186,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_body.show_hit(is_blocked)
 
 	if not is_blocked:
-		global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
+		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
 	vitals.take_damage(damage)
 	_alert_group()
