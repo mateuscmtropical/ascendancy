@@ -49,6 +49,17 @@ func test_the_big_slime_wobbles_like_jelly_without_being_thrown() -> void:
 	assert_almost_eq(body._model.transform.basis.y.length(), rest_height, 0.001, "settled")
 
 
+func test_the_tough_goblin_is_drawn_bigger_over_the_same_hit_capsule() -> void:
+	var goblin: Creature = _creature(Creature.Species.GOBLIN)
+	var ragged: Creature = _creature(Creature.Species.GOBLIN_RAGGED)
+	var body: CreatureBody = goblin.find_children("*", "CreatureBody", true, false)[0]
+	var ragged_body: CreatureBody = ragged.find_children("*", "CreatureBody", true, false)[0]
+
+	assert_almost_eq(body._top, 1.55, 0.01, "30% over the 1.2 m model")
+	assert_gt(body._top, ragged_body._top * 1.3, "reads as the stronger of the two goblins")
+	assert_eq(goblin.body_size(), Vector2(0.3, 1.2), "the capsule blows are measured on")
+
+
 func _creature(species: Creature.Species) -> Creature:
 	var creature: Creature = Creature.new()
 
