@@ -242,7 +242,7 @@ HEAVY_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.08, -0.24), "foot_l": P(-0.
 HEAVY_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.34, -0.33), sword=P(0.20, 0.58, 0.02), foot_l=P(-0.10, 0.88, 0.0))
 HEAVY_THROUGH = pose(CUT1_THROUGH, pelvis=P(-0.04, 0.46, -0.47), foot_l=P(-0.10, 0.94, 0.0))
 HEAVY_HOLD = pose(CUT1_HOLD, pelvis=P(-0.04, 0.44, -0.52), foot_l=P(-0.10, 0.94, 0.0))
-HEAVY_HOLD_END = pose(HEAVY_HOLD, pelvis=P(-0.04, 0.42, -0.48), hips=T(26, 14), chest=T(60, 32, 6))
+HEAVY_HOLD_END = rising(HEAVY_HOLD, GUARD, RISE_SHARE)
 CLIPS["Heavy_Slash"] = [
     (0, GUARD), (8, HEAVY_COCK), (25, HEAVY_COCK_DEEP), (28, HEAVY_LEAD), (30, HEAVY_HIT), (33, HEAVY_THROUGH),
     (37, HEAVY_HOLD), (46, HEAVY_HOLD_END), (52, STEP_BACK), (60, GUARD),
