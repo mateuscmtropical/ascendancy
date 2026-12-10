@@ -52,6 +52,7 @@ func test_the_slime_comes_when_it_sees_the_player() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
 
 	await wait_physics_frames(2)
+	_step(slime, Creature.NOTICE_SECONDS + 0.1)
 
 	assert_eq(slime.mood(), Creature.Mood.HUNT)
 
@@ -87,10 +88,12 @@ func test_only_one_wolf_of_the_pack_lunges_at_a_time() -> void:
 func test_the_archer_shoots_from_afar() -> void:
 	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
 
-	await wait_physics_frames(3)
+	await wait_physics_frames(1)
+	_step(archer, Creature.NOTICE_SECONDS + 0.05)
+	await wait_physics_frames(2)
 
 	assert_eq(get_children().filter(_is_arrow).size(), 1)
-	assert_gt(archer.global_position.distance_to(_prey.global_position), Creature.ARCHER_KEEP)
+	assert_gt(archer.global_position.distance_to(_prey.global_position), CreatureArcher.ARCHER_KEEP)
 
 
 func test_a_creature_killed_by_the_player_gives_xp_and_its_loot() -> void:
