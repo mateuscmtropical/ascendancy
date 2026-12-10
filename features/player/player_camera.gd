@@ -50,6 +50,7 @@ var is_fighting: bool = false
 
 var _fight: float = 0.0
 var _rise_tween: Tween
+var _slide_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
@@ -155,6 +156,20 @@ func rise(height: float) -> void:
 
 	_rise_tween = create_tween()
 	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
+
+
+## Slides the pivot to offset from the body (flat, in the world) over seconds, keeping its height
+## and where it looks: a fallen body lies beside the feet, and this keeps it in the frame.
+## Vector3.ZERO brings the pivot back over the feet.
+func slide_pivot(offset: Vector3, seconds: float) -> void:
+	var local: Vector3 = get_parent_node_3d().global_basis.inverse() * offset
+
+	if _slide_tween != null:
+		_slide_tween.kill()
+
+	_slide_tween = create_tween().set_parallel()
+	_slide_tween.tween_property(self, "position:x", local.x, seconds)
+	_slide_tween.tween_property(self, "position:z", local.z, seconds)
 
 
 ## A câmera de verdade, na ponta dos braços.
