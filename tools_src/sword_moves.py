@@ -2,7 +2,7 @@
 
 Written from the owner's move sheet (four phases: guard, lead-in, strike, follow-through): low guard with the
 knees bent and the buckler at the chest; every cut winds the trunk up against the cut, steps or drops the hips
-into the strike, turns the whole trunk through it and holds a follow-through far from the guard (how far the hips
+into the strike, turns the whole trunk through it and rises from a follow-through far from the guard (how far the hips
 sink and the trunk folds was set side by side with reference footage of action games, pose by pose); the cuts change
 side (right to left, left to right, overhead) and each one starts on the pose the last one holds at the frame
 the next cut may start (UnarmedFighter.CHAIN_SECONDS_BY_MOVE), so the combo never passes through the guard.
@@ -11,6 +11,11 @@ Frames at 30 a second. STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths are the 
 """
 
 from sword_rig import P, T
+
+# how far back to the guard a cut already is when the next one may start
+RISE_SHARE = 0.4
+LAST_CUT_RISE_SHARE = 0.5
+KEPT_RISING = ("foot", "sole", "sword", "blade", "elbow_r")
 
 GUARD = {
     "pelvis": P(0.0, -0.03, -0.15), "hips": T(-28, 6), "chest": T(-20, 18), "head": T(0, 4),
@@ -22,6 +27,17 @@ GUARD = {
 
 def pose(base: dict, **changes) -> dict:
     return {**base, **changes}
+
+
+def rising(held: dict, guard: dict, share: float) -> dict:
+    """The follow-through with the body `share` of the way back up to the guard, the feet still where the cut left
+    them and the sword arm still trailing. It is the pose at the frame the next cut may start: held low until then,
+    the body stood frozen in the lunge for up to a third of a second after every cut (comparison items A01 to A03);
+    now it rises all the way from the strike. The sword arm keeps its pose in the chest: halfway to the guard the
+    solver found two ways to hold the blade, one at the end of a cut and another at the start of the next."""
+    kept = {channel: value for channel, value in held.items() if channel.startswith(KEPT_RISING)}
+
+    return {**{channel: value.lerp(guard[channel], share) for channel, value in held.items()}, **kept}
 
 
 # Cut 1, right to left: the body rises and winds back, the left foot lunges, the hips sink low and the sword
@@ -52,7 +68,7 @@ CUT1_HOLD = pose(
     foot_l=P(-0.10, 0.72, 0.0),
     sword=P(-0.15, 0.30, -0.20), blade=P(-0.6, 0.32, -0.35),
 )
-CUT1_HOLD_END = pose(CUT1_HOLD, pelvis=P(-0.04, 0.29, -0.31), hips=T(26, 14), chest=T(60, 32, 6), blade=P(-0.6, 0.30, -0.35))
+CUT1_HOLD_END = rising(CUT1_HOLD, GUARD, RISE_SHARE)
 
 # Cut 2, left to right, backhand: the hand folds to the left shoulder as the body half rises, the back foot
 # shuffles up, the hips turn back and sink again, sword ends low behind on the right.
@@ -79,7 +95,7 @@ CUT2_HOLD = pose(
     CUT2_THROUGH, pelvis=P(0.08, 0.27, -0.32), hips=T(-38, 16), chest=T(-70, 32, -6), head=T(-20, 10),
     sword=P(0.42, 0.10, -0.27), blade=P(-0.2, 0.82, 0.35),
 )
-CUT2_HOLD_END = pose(CUT2_HOLD, pelvis=P(0.08, 0.25, -0.30), hips=T(-36, 14), chest=T(-66, 30, -6))
+CUT2_HOLD_END = rising(CUT2_HOLD, GUARD, RISE_SHARE)
 
 # Cut 3, overhead: the body sinks and winds with the sword trailing, rises tall with both elbows high, then
 # the hips drop hard over a long front step and the blade ends near the ground.
@@ -90,7 +106,7 @@ CUT3_RISING = pose(
     foot_l=P(-0.10, 0.58, 0.05), sole_l=T(6, -8),
 )
 CUT3_TOP = pose(
-    CUT3_RISING, pelvis=P(0.0, 0.10, -0.10), hips=T(-12, -6), chest=T(-18, -22), head=T(0, -6),
+    CUT3_RISING, pelvis=P(0.0, 0.06, -0.17), hips=T(-12, -8), chest=T(-18, -28), head=T(0, -4),
     sword=P(0.14, 0.02, 0.42), blade=P(0.05, -0.55, 0.85), elbow_r=P(0.9, 0.3, 0.3),
     shield=P(-0.14, 0.24, 0.10), face=P(-0.1, 1.0, 0.3), elbow_l=P(-0.9, 0.0, -0.2),
     foot_l=P(-0.10, 0.46, 0.12), sole_l=T(6, -12), sole_r=T(-30, 30),
@@ -109,7 +125,7 @@ CUT3_THROUGH = pose(
     sword=P(0.34, 0.30, -0.02), blade=P(0.1, 0.92, 0.32), shield=P(-0.16, 0.14, -0.14), sole_r=T(-20, 55),
 )
 CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.34), chest=T(5, 38), blade=P(0.1, 0.93, 0.28))
-CUT3_HOLD_END = pose(CUT3_HOLD, pelvis=P(0.0, 0.45, -0.32), hips=T(0, 14), chest=T(4, 34))
+CUT3_HOLD_END = rising(CUT3_HOLD, GUARD, LAST_CUT_RISE_SHARE)
 # The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, front leg reaching
 # for the ground, back leg trailing; landing is cut 3 from its strike on.
 PLUNGE_UP = pose(

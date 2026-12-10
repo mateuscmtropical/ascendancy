@@ -47,10 +47,12 @@ const CUT_SHOULDER_SWEEP_DEGREES: float = 70.0
 const BLADE_TIP_MIN_HEIGHT: float = -0.05
 const STRIKE_BLADE_MIN_FORWARD: float = 0.6
 const STRIKE_TIP_MIN_FORWARD: float = 0.45
-## A continuação: a ponta longe de onde fica na guarda, e quase parada até o corte seguinte.
+## A continuação: a ponta ainda longe de onde fica na guarda quando o corte seguinte pode sair, e
+## o quadril subindo desde o afundo até lá (parado no afundo, o boneco congelava até um terço de
+## segundo depois de cada corte: relatório de 2026-12-09, A01 a A03).
 const HELD_TIP_MIN_FROM_GUARD: float = 0.5
-const HELD_SECONDS: float = 0.13
-const HELD_TIP_MAX_SPEED: float = 1.0
+const SUNK_SECONDS: float = 0.17
+const RISE_MIN_METERS: float = 0.03
 const POSE_TOLERANCE_DEGREES: float = 3.0
 const CHAINED_CUTS: Dictionary[UnarmedFighter.Move, UnarmedFighter.Move] = {
 	UnarmedFighter.Move.SLASH_HORIZONTAL: UnarmedFighter.Move.SLASH_DIAGONAL,
@@ -157,24 +159,27 @@ func test_the_blade_is_out_in_front_at_the_strike(
 	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
 
 
-func test_the_follow_through_is_held_far_from_the_guard(
+func test_the_follow_through_rises_from_the_lunge_still_far_from_the_guard(
 	cut: UnarmedFighter.Move = use_parameters(CUTS)
 ) -> void:
 	var clip: StringName = UnarmedFighter.ANIMATION_BY_MOVE[cut]
 	var chain_seconds: float = UnarmedFighter.CHAIN_SECONDS_BY_MOVE[cut]
 	var guard_tip: Vector3
-	var early_tip: Vector3
-	var held_tip: Vector3
+	var sunk_hips: float
+	var middle_hips: float
+	var sunk_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[cut] + SUNK_SECONDS
 
 	_pose(GUARD_CLIP, 0.0)
 	guard_tip = _blade_tip()
-	_pose(clip, chain_seconds - HELD_SECONDS)
-	early_tip = _blade_tip()
+	_pose(clip, sunk_seconds)
+	sunk_hips = _bone_origin(HIPS_BONE).y
+	_pose(clip, (sunk_seconds + chain_seconds) * 0.5)
+	middle_hips = _bone_origin(HIPS_BONE).y
 	_pose(clip, chain_seconds)
-	held_tip = _blade_tip()
 
-	assert_gt(held_tip.distance_to(guard_tip), HELD_TIP_MIN_FROM_GUARD, "a pose of its own")
-	assert_lt(early_tip.distance_to(held_tip) / HELD_SECONDS, HELD_TIP_MAX_SPEED, "held still")
+	assert_gt(_blade_tip().distance_to(guard_tip), HELD_TIP_MIN_FROM_GUARD, "a pose of its own")
+	assert_gt(middle_hips, sunk_hips, "already rising halfway")
+	assert_gt(_bone_origin(HIPS_BONE).y - sunk_hips, RISE_MIN_METERS, "risen, not frozen")
 
 
 func test_each_cut_starts_where_the_last_one_stopped(

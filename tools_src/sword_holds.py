@@ -20,7 +20,7 @@ from sword_moves import (
     CUT3_HIT, CUT3_HOLD, CUT3_HOLD_END, CUT3_RISING, CUT3_THROUGH, CUT3_TOP,
     CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED, PLUNGE_UP, REST, REST_BREATH,
     STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
-    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, pose,
+    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, LAST_CUT_RISE_SHARE, RISE_SHARE, pose, rising,
 )
 import shield_holds
 from sword_rig import FREE, P, T, TWO_HANDS
@@ -126,7 +126,7 @@ GREAT1_THROUGH = pose(
     elbow_l=P(-0.9, -0.3, -0.3),
 )
 GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.12, 0.33, -0.23), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
-GREAT1_HOLD_END = pose(GREAT1_HOLD, pelvis=CUT1_HOLD_END["pelvis"], hips=CUT1_HOLD_END["hips"], chest=CUT1_HOLD_END["chest"])
+GREAT1_HOLD_END = rising(GREAT1_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 2, from the left shoulder across to the right, the back foot shuffling up.
 GREAT2_COCK = pose(
     CUT2_COCK, sword=P(-0.14, 0.18, 0.12), blade=P(-0.55, -0.40, 0.73), elbow_r=P(0.4, 0.6, -0.6),
@@ -141,7 +141,7 @@ GREAT2_THROUGH = pose(
     elbow_l=P(-0.4, 0.1, -0.9),
 )
 GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.12, 0.31, -0.21), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
-GREAT2_HOLD_END = pose(GREAT2_HOLD, pelvis=CUT2_HOLD_END["pelvis"], hips=CUT2_HOLD_END["hips"], chest=CUT2_HOLD_END["chest"])
+GREAT2_HOLD_END = rising(GREAT2_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 3, overhead: the hilt climbs over the head with both elbows high, the hips drop over a long step and
 # the blade comes down to the ground in front.
 GREAT3_RISING = pose(
@@ -157,9 +157,9 @@ GREAT3_HIT = pose(
     CUT3_HIT, sword=P(0.02, 0.42, 0.04), blade=P(-0.05, 0.90, 0.42), elbow_r=P(0.7, -0.2, -0.7),
     elbow_l=P(-0.7, -0.2, -0.7),
 )
-GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.92, 0.34), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.93, 0.30), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD_END = pose(GREAT3_HOLD, pelvis=CUT3_HOLD_END["pelvis"], hips=CUT3_HOLD_END["hips"], chest=CUT3_HOLD_END["chest"])
+GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_HOLD_END = rising(GREAT3_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE)
 # The heavy great cut: the overhead one held at the top, the trunk arched back and the blade hanging down the back,
 # then a longer step and the blade all the way to the ground.
 GREAT_HEAVY_TOP = pose(GREAT3_TOP, pelvis=P(0.0, 0.02, -0.10), chest=T(-18, -26), blade=P(0.0, -0.85, 0.50))
