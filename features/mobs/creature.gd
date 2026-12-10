@@ -20,6 +20,8 @@ const FLEE_SECONDS: float = 6.0
 ## O golpe que quebra o javali (vida em FLEE_SHARE) o atordoa por isto antes da fuga, mesmo logo
 ## depois de outro atordoamento: ele leva, cambaleia e só então sai correndo (pedido do dono).
 const BREAK_STUN_SECONDS: float = 1.1
+## Bola de fogo ou explosão que estoura a menos disto e não fere: quem passeava se assusta.
+const BLAST_SCARE_RANGE: float = 15.0
 ## Longe assim de casa, desiste e volta (e se cura ao chegar).
 const LEASH_DISTANCE: float = 45.0
 const TURN_RATE: float = 10.0
@@ -186,7 +188,12 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
 
-	if author is Creature or damage <= 0.0 or vitals.is_dead():
+	if author is Creature or vitals.is_dead():
+		return
+
+	if damage <= 0.0:
+		_scare(impact, context)
+
 		return
 
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
@@ -216,6 +223,24 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_windup = 0.0
+
+
+## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; o javali,
+## que não briga sem apanhar, foge e depois volta para casa.
+func _scare(impact: Impact, context: Node3D) -> void:
+	var is_blast: bool = context is Fireball or context is ExplosionSpell
+	var is_near: bool = _flat(impact.origin - global_position).length() <= BLAST_SCARE_RANGE
+
+	if not is_blast or not is_near or _mood != Mood.WANDER:
+		return
+
+	if CreatureStats.AGGRO_BY_SPECIES[species] > 0.0:
+		CreatureRoam.notice(self)
+
+		return
+
+	_mood = Mood.FLEE
+	_flee_seconds = FLEE_SECONDS
 
 
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.

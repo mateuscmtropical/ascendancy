@@ -17,9 +17,7 @@ static func wander(delta: float, creature: Creature) -> void:
 	var flat_to_target: Vector3 = creature._flat(creature._wander_target - creature.global_position)
 
 	if aggro > 0.0 and creature._distance_to_prey() <= aggro:
-		creature._mood = Creature.Mood.NOTICE
-		creature._notice_seconds = Creature.NOTICE_SECONDS
-		creature._body.notice(Creature.NOTICE_SECONDS)
+		notice(creature)
 
 		return
 
@@ -47,6 +45,13 @@ static func wander(delta: float, creature: Creature) -> void:
 		)
 
 
+## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
+static func notice(creature: Creature) -> void:
+	creature._mood = Creature.Mood.NOTICE
+	creature._notice_seconds = Creature.NOTICE_SECONDS
+	creature._body.notice(Creature.NOTICE_SECONDS)
+
+
 static func flee(delta: float, creature: Creature) -> void:
 	var away: Vector3 = (
 		creature._flat(creature.global_position - creature.prey.global_position)
@@ -59,8 +64,11 @@ static func flee(delta: float, creature: Creature) -> void:
 		away, CreatureStats.SPEED_BY_SPECIES[creature.species].y * FLEE_SPEED_SHARE, delta
 	)
 
+	# Quem fugiu de um susto sem ter apanhado de ninguém não volta para brigar.
 	if creature._flee_seconds <= 0.0:
-		creature._mood = Creature.Mood.HUNT
+		creature._mood = (
+			Creature.Mood.HUNT if creature._last_striker != null else Creature.Mood.GO_HOME
+		)
 
 
 static func go_home(delta: float, creature: Creature) -> void:

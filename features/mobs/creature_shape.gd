@@ -9,6 +9,9 @@ const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.
 ## jogador (raio do corpo dele). Sem isso o bando todo se empilhava num ponto dentro do jogador,
 ## batia no mesmo instante e um corte só acertava todos.
 const PREY_RADIUS: float = 0.4
+## Do centro do bicho ao do jogador nunca fica menos que isto: mais perto, o bicho some dentro do
+## boneco e não se vê o golpe de nenhum dos dois.
+const MIN_PREY_GAP: float = 0.8
 ## O que barra o passo: o mundo (paredes, cercas, pedras) e as peças quebráveis ainda presas.
 const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Superfície mais deitada que isto (normal.y acima) é chão de subir, não parede: a altura do bicho
@@ -79,9 +82,18 @@ static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D)
 			push += _out_of(creature, member.global_position, touching) * 0.5
 
 	if prey != null:
-		push += _out_of(creature, prey.global_position, size + PREY_RADIUS)
+		push += _out_of(creature, prey.global_position, prey_gap(creature))
 
 	return push
+
+
+## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro
+## patas, que ficam de frente para a presa) mais o do jogador.
+static func prey_gap(creature: Creature) -> float:
+	var size: Vector2 = creature.body_size()
+	var front: float = size.y * 0.5 if creature.species in LYING_SPECIES else size.x
+
+	return maxf(front + PREY_RADIUS, MIN_PREY_GAP)
 
 
 ## O passo que o bicho consegue dar: inteiro se nada barra; contra uma parede, só o que corre ao

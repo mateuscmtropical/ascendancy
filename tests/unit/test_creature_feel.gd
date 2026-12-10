@@ -131,6 +131,44 @@ func test_between_blows_a_creature_side_steps_facing_the_player() -> void:
 	assert_gt(slime.global_basis.z.dot(to_prey), 0.8, "still looking at the player")
 
 
+func test_no_creature_stands_inside_the_player(
+	species: Creature.Species = use_parameters(Creature.Species.values())
+) -> void:
+	var creature: Creature = _spawn(species, Vector3(0.2, 0.0, 0.0))
+
+	creature.alert()
+	_step(creature, 3.0)
+
+	assert_gte(
+		_flat_distance(creature.global_position, _prey.global_position),
+		CreatureShape.MIN_PREY_GAP - 0.01,
+		"the body stays out of the player"
+	)
+
+
+func test_a_fire_blast_nearby_that_does_not_hurt_scares_whoever_was_strolling() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(40.0, 0.0, 0.0))
+	var boar: Creature = _spawn(Creature.Species.BOAR, Vector3(40.0, 0.0, 6.0))
+	var far_slime: Creature = _spawn(Creature.Species.SLIME, Vector3(80.0, 0.0, 0.0))
+	var ball: Fireball = autofree(Fireball.new())
+	var blast: Impact = Impact.new(Vector3(48.0, 0.0, 0.0), Vector3.DOWN, 3.0, 1600.0)
+
+	await wait_physics_frames(2)
+	assert_eq(slime.mood(), Creature.Mood.WANDER, "40 m away: it has not seen the player")
+
+	for creature: Creature in [slime, boar, far_slime]:
+		creature.take_world_impact(blast, ball)
+
+	assert_eq(slime.mood(), Creature.Mood.NOTICE, "startled: it faces the player")
+	assert_eq(boar.mood(), Creature.Mood.FLEE, "the boar runs")
+	assert_eq(far_slime.mood(), Creature.Mood.WANDER, "too far to care")
+	assert_eq(boar.vitals.share(Vitals.Pool.HEALTH), 1.0, "nobody was hurt")
+
+	_step(boar, Creature.FLEE_SECONDS + 0.1)
+
+	assert_eq(boar.mood(), Creature.Mood.GO_HOME, "and comes home, not back for a fight")
+
+
 func _spawn(species: Creature.Species, spot: Vector3, size: float = 1.0) -> Creature:
 	var creature: Creature = Creature.new()
 
