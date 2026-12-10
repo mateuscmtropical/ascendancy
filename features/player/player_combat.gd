@@ -242,12 +242,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
-	if damage < HIT_FLINCH_DAMAGE or vitals.is_dead():
+	if vitals.is_dead():
 		return
 
 	if is_held:
+		stagger.hold(impact.direction)
 		_flinch()
-	else:
+	elif damage >= HIT_FLINCH_DAMAGE:
 		stagger.start(damage, impact.direction)
 
 

@@ -5,6 +5,8 @@ extends Node
 ## come a short hit stop, a camera shake and red at the edges of the screen (HurtFlash). A blow of
 ## HEAVY_HEALTH_SHARE of the health bar or more holds longer and pushes farther. While another
 ## owner moves the body (roll, mount, flight) only the stop, the shake and the red happen.
+## A blow the raised shield held (hold) is felt too: a shorter stop, a lighter shake, sparks on the
+## shield, and the feet slide back a little with the guard still up and nothing cancelled.
 
 signal staggered(is_heavy: bool)
 
@@ -19,6 +21,14 @@ const HEAVY_SHAKE: float = 0.5
 const FALL_GRAVITY: float = 20.0
 const BLEND_SECONDS: float = 0.06
 const UNARMED_CLIP: StringName = &"melee/Hit"
+const GUARD_SECONDS: float = 0.15
+const GUARD_RECOIL: float = 0.3
+const GUARD_HIT_STOP_SECONDS: float = 0.05
+const GUARD_SHAKE: float = 0.15
+## Sparks where the blow met the shield: how many, how long, and where from the feet.
+const GUARD_SPARKS: int = 14
+const GUARD_SPARK_SECONDS: float = 0.35
+const GUARD_SPARK_SPOT: Vector3 = Vector3(0.0, 1.15, 0.45)
 
 @export var player: PlayerController
 @export var model: CharacterModel
@@ -32,6 +42,7 @@ var _seconds: float = 0.0
 var _seconds_left: float = 0.0
 var _recoil: float = 0.0
 var _direction: Vector3 = Vector3.ZERO
+var _is_guard_slide: bool = false
 
 
 func _ready() -> void:
@@ -39,12 +50,34 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_staggered():
+	if _seconds_left > 0.0:
 		_slide(delta)
 
 
 func is_staggered() -> bool:
-	return _seconds_left > 0.0
+	return _seconds_left > 0.0 and not _is_guard_slide
+
+
+## The raised shield held a blow that travels along blow_direction.
+func hold(blow_direction: Vector3) -> void:
+	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
+	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
+
+	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
+	camera.shake(GUARD_SHAKE)
+	CreatureVanish.spark_at(
+		player, model.global_transform * GUARD_SPARK_SPOT, GUARD_SPARKS, GUARD_SPARK_SECONDS
+	)
+
+	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():
+		return
+
+	_direction = flat
+	_seconds = GUARD_SECONDS
+	_seconds_left = _seconds
+	_recoil = GUARD_RECOIL
+	_is_guard_slide = true
+	player.set_physics_process(false)
 
 
 ## A blow of damage that travels along blow_direction got through.
@@ -66,6 +99,7 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	_seconds = HEAVY_SECONDS if is_heavy else LIGHT_SECONDS
 	_seconds_left = _seconds
 	_recoil = HEAVY_RECOIL if is_heavy else LIGHT_RECOIL
+	_is_guard_slide = false
 	fighter.cancel()
 	fighter.is_staggered = true
 	player.set_physics_process(false)
@@ -95,13 +129,16 @@ func _slide(delta: float) -> void:
 
 
 func _release() -> void:
+	var was_guard_slide: bool = _is_guard_slide
+
 	_seconds_left = 0.0
+	_is_guard_slide = false
 	fighter.is_staggered = false
 	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
 	player.set_physics_process(true)
 
-	# A second blow killed in the meantime: the fall keeps the body.
-	if not vitals.is_dead():
+	# A second blow killed in the meantime: the fall keeps the body. The guard never left its pose.
+	if not vitals.is_dead() and not was_guard_slide:
 		player.replay_stance()
 
 

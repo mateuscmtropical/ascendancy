@@ -187,6 +187,26 @@ func _burst_sparks(height: float) -> void:
 	sparks.emitting = true
 
 
+## Um punhado das mesmas faíscas em point (o golpe que o escudo segurou), filhas de host: os
+## recursos são os do sumiço, já aquecidos na carga.
+static func spark_at(host: Node, point: Vector3, count: int, seconds: float) -> void:
+	var sparks: GPUParticles3D = GPUParticles3D.new()
+
+	_ensure_spark_resources()
+	sparks.amount = count
+	sparks.lifetime = seconds
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.process_material = _spark_process
+	sparks.draw_pass_1 = _spark_mesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.finished.connect(sparks.queue_free)
+	host.add_child(sparks)
+	sparks.top_level = true
+	sparks.global_transform = Transform3D(Basis().scaled(Vector3.ONE * 0.4), point)
+	sparks.emitting = true
+
+
 static func _ensure_spark_resources() -> void:
 	var material: StandardMaterial3D
 	var fade: Gradient
