@@ -217,7 +217,7 @@ func test_standing_punch_plays_the_jab_on_the_whole_body() -> void:
 	_press(&"attack_punch")
 	await wait_physics_frames(12)
 
-	assert_eq(String(animation_player.current_animation), "ual1/Punch_Jab")
+	assert_eq(String(animation_player.current_animation), "combat/Punch_Jab")
 
 	await wait_physics_frames(60)
 
@@ -255,7 +255,7 @@ func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
 
 	assert_eq(
 		String(animation_player.current_animation),
-		"ual1/Punch_Jab",
+		"combat/Punch_Jab",
 		"stopping mid-blow hands the whole body to the clip"
 	)
 	assert_gt(animation_player.current_animation_position, 0.2, "from where the blow already is")
