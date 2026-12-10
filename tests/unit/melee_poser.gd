@@ -64,6 +64,22 @@ func blade_direction() -> Vector3:
 	return (hand * WeaponHands.MAIN_GRIP_BASIS * Vector3.UP).normalized()
 
 
+## Para onde o fio da arma aponta: o lado dos nós dos dedos, onde fica a cabeça do machado (+X
+## do modelo da arma).
+func edge_direction() -> Vector3:
+	var hand: Basis = bone_basis(WeaponHands.MAIN_BONE)
+
+	return (hand * WeaponHands.MAIN_GRIP_BASIS * Vector3.RIGHT).normalized()
+
+
+## Um ponto da lâmina, a `distance` metros da pegada.
+func blade_point(distance: float) -> Vector3:
+	var hand: Basis = bone_basis(WeaponHands.MAIN_BONE)
+	var grip: Vector3 = bone_origin(WeaponHands.MAIN_BONE) + hand * WeaponHands.MAIN_GRIP_OFFSET
+
+	return grip + blade_direction() * distance
+
+
 ## Quanto a lâmina vai ao longo do antebraço: 1 seguindo o braço para fora, -1 dobrada de volta
 ## para o cotovelo (espada de cabeça para baixo na mão), 0 em esquadro.
 func blade_along_forearm() -> float:
