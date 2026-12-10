@@ -133,13 +133,19 @@ func rotate_by_mouse(mouse_delta: Vector2) -> void:
 	_follow_pitch()
 
 
-## Vira o olhar para point, sem levantar além de highest_pitch.
-func look_toward(point: Vector3, highest_pitch: float = PITCH_MAX) -> void:
+## Vira o olhar para point, sem levantar além de highest_pitch nem baixar além de lowest_pitch, e
+## girando no máximo yaw_step radianos nesta chamada.
+func look_toward(
+	point: Vector3,
+	highest_pitch: float = PITCH_MAX,
+	lowest_pitch: float = PITCH_MIN,
+	yaw_step: float = TAU
+) -> void:
 	var away: Vector3 = point - global_position
 	var pitch: float = atan2(away.y, Vector2(away.x, away.z).length())
 
-	global_rotation.y = atan2(-away.x, -away.z)
-	_pitch.rotation.x = clampf(pitch, PITCH_MIN, highest_pitch)
+	global_rotation.y = rotate_toward(global_rotation.y, atan2(-away.x, -away.z), yaw_step)
+	_pitch.rotation.x = clampf(pitch, lowest_pitch, highest_pitch)
 	_follow_pitch()
 
 

@@ -163,6 +163,31 @@ func test_a_locked_blow_strafing_sideways_still_turns_to_the_target() -> void:
 	assert_gt(model.global_basis.z.dot(Vector3.FORWARD), 0.9, "o corpo bate de frente para o alvo")
 
 
+func test_a_target_at_the_feet_neither_lifts_nor_whips_the_locked_camera() -> void:
+	var camera: PlayerCamera = _player.get_node("CameraYaw")
+	var pitch: Node3D = camera.get_node("CameraPitch")
+	var yaw: float
+
+	_lock.toggle()
+	_ahead.global_position = Vector3(0.0, 0.0, -0.5)
+	await wait_seconds(0.6)
+	yaw = camera.global_rotation.y
+
+	assert_gte(pitch.rotation.x, TargetLock.LOWEST_PITCH - 0.001, "it never looks from above")
+
+	_ahead.global_position = Vector3(0.0, 0.0, 0.5)
+	await wait_seconds(0.2)
+
+	assert_lt(absf(angle_difference(yaw, camera.global_rotation.y)), 0.3, "no half turn in a blink")
+
+	_ahead.global_position = Vector3(0.0, 0.0, 8.0)
+	await wait_seconds(1.5)
+
+	assert_gt(
+		absf(angle_difference(yaw, camera.global_rotation.y)), 2.8, "far again, it turns to it"
+	)
+
+
 func test_killing_the_target_moves_the_lock_to_the_next_one_in_view() -> void:
 	_lock.toggle()
 	_ahead.vanish(func() -> void: pass)
