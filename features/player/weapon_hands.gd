@@ -208,7 +208,7 @@ func rest_on(animation: StringName, blend_seconds: float, from_seconds: float) -
 
 ## Quem pousou toca o pouso e segue no descanso, os dois na pegada de agora.
 func land_on(landing: StringName, rest: StringName) -> void:
-	_model.play_animation_then(clip_for(landing), animation_for(rest))
+	_model.play_animation_then(clip_for(landing), animation_for(rest), WeaponPoses.LANDING_SPEED)
 
 
 ## Lê um evento de teclado ou mouse; can_attack diz se o corpo pode golpear agora (no chão) e

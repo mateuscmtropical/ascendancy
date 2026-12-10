@@ -303,14 +303,16 @@ func cast_tension() -> CastTension:
 
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
-func play_animation_then(first_animation: StringName, next_animation: StringName) -> void:
+func play_animation_then(
+	first_animation: StringName, next_animation: StringName, first_speed: float = 1.0
+) -> void:
 	if is_held:
 		return
 
 	_current_animation = next_animation
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS)
+	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS, first_speed)
 	_animation_player.queue(next_animation)
 
 

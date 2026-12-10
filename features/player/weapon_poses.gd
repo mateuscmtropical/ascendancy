@@ -109,6 +109,9 @@ const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_SHEATHE,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
 }
+## Ritmo do clipe do pouso (WeaponHands.land_on): no ritmo da biblioteca o boneco ficava agachado
+## quase sentado por uns 0,4 s depois de um pulo parado, mais pesado que o próprio pulo.
+const LANDING_SPEED: float = 1.5
 ## O instante do clipe em que a mão pega o cabo e a arma troca de lugar (GRAB_FRAMES de
 ## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
 const DRAW_GRAB_SECONDS: float = 9.0 / 30.0
