@@ -433,7 +433,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	return top
 
 
-## O modelo passa a ser o corpo: filho do nó do salto, com os clipes e as malhas dele à mão.
+## O modelo passa a ser o corpo: filho do nÃ³ do salto, com os clipes e as malhas dele Ã  mÃ£o.
 func _wear(model: Node3D) -> void:
 	_model = model
 	add_child(_lift)
