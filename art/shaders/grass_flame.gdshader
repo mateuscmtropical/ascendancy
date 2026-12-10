@@ -20,6 +20,10 @@ uniform float smoke_opacity : hint_range(0.0, 1.0) = 0.7;
 uniform float flame_share : hint_range(0.2, 1.0) = 0.72;
 uniform float flicker_speed = 1.7;
 uniform float outline_width = 0.045;
+// A labareda some perto da câmera (em metros dela): de invisível em near_fade_from a inteira em
+// near_fade_to. O campo em chamas não tapa mais o boneco nem o alvo com labaredas coladas na lente.
+uniform float near_fade_from = 1.5;
+uniform float near_fade_to = 6.0;
 
 // Segundos desde o estouro.
 instance uniform float elapsed = 0.0;
@@ -102,5 +106,5 @@ void fragment() {
 			core);
 
 	ALBEDO = mix(smoke_color, flame_color * flame_energy, flame);
-	ALPHA = alpha;
+	ALPHA = alpha * smoothstep(near_fade_from, near_fade_to, -VERTEX.z);
 }
