@@ -84,6 +84,8 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
+## Rodeando a presa à espera da vez (neste quadro): o corpo anda em guarda.
+var _is_wary: bool = false
 var _last_striker: Node
 var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
@@ -142,9 +144,11 @@ func _physics_process(delta: float) -> void:
 		delta,
 		vitals.share(Vitals.Pool.HEALTH),
 		_ground_speed,
-		CreatureStats.SPEED_BY_SPECIES[species].x
+		CreatureStats.SPEED_BY_SPECIES[species].x,
+		_is_wary
 	)
 	_ground_speed = 0.0
+	_is_wary = false
 	_keep_apart()
 	_stick_to_ground()
 
@@ -342,6 +346,7 @@ func _hunt_in_pack(delta: float) -> void:
 
 		return
 
+	_is_wary = true
 	_circle_angle += CIRCLE_TURNS_PER_SECOND * TAU * delta
 	around = Vector3(sin(_circle_angle), 0.0, cos(_circle_angle)) * CIRCLE_RADIUS
 	to_spot = _flat(prey.global_position + around - global_position)

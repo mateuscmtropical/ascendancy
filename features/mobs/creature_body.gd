@@ -50,6 +50,11 @@ const PUSH_SECONDS: float = 0.25
 const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
 const SHOOT_CLIP: StringName = &"Shoot"
 const BLOCK_CLIP: StringName = &"Block"
+## O passo de quem espera a vez em guarda (o bandido rodeando, de broquel erguido), por passo comum.
+const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
+	WALK_CLIP: &"Guard_Walk",
+	RUN_CLIP: &"Guard_Run",
+}
 ## Passo: acima de RUN_SHARE x o passeio, corrida; abaixo de STILL_SPEED, parado.
 const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
@@ -106,11 +111,20 @@ var _draw_requests: int = 0
 var _top: float = 0.0
 var _notice_mark: Label3D
 var _notice_seconds: float = 0.0
+var _species: Creature.Species
+## O modelo em pé, como foi posto: o tranco (CreatureFlinch) entorta a partir daqui.
+var _model_rest: Transform3D
+var _flinch_tween: Tween
+## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
+var _lift: Node3D = Node3D.new()
+var _leap_tween: Tween
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
 	var path: String = model_path_for(species)
 	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
+
+	_species = species
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -184,6 +198,7 @@ func show_hit(is_blocked: bool = false) -> void:
 ## Atordoado: o aviso para (a cápsula sossega) e o corpo toca o tranco do golpe.
 func stagger() -> void:
 	_windup_seconds = 0.0
+	_leap_tween = CreatureLeap.drop(_lift, _leap_tween)
 	_play_once(HIT_CLIP)
 
 
@@ -191,6 +206,7 @@ func stagger() -> void:
 ## speed < 1 estica o clipe para o aviso longo do golpe pesado.
 func wind_up(seconds: float, speed: float = 1.0) -> void:
 	_windup_seconds = seconds
+	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
 	_play_once(ATTACK_CLIP, speed)
 
 
@@ -222,10 +238,13 @@ func shoot() -> void:
 	_play_once(SHOOT_CLIP)
 
 
-## Cada quadro: o passo pela velocidade no chão, o branco do golpe, a barra e o tremor da cápsula.
+## Cada quadro: o passo pela velocidade no chão (em guarda, is_wary, o passo de broquel erguido de
+## quem tem um), o branco do golpe, a barra e o tremor da cápsula.
 ## Cor, contorno branco, barra e tremor só vão à placa quando mudam: cada um é um pedido ao
 ## servidor de desenho, e com o bando inteiro vivo eram centenas por quadro sem nada mudar.
-func follow(delta: float, health_share: float, ground_speed: float, walk_speed: float) -> void:
+func follow(
+	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
+) -> void:
 	var is_flashing: bool = _flash_seconds > 0.0
 	var is_shaking: bool = _windup_seconds > 0.0
 
@@ -241,7 +260,7 @@ func follow(delta: float, health_share: float, ground_speed: float, walk_speed: 
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
-	_pace(ground_speed, walk_speed)
+	_pace(ground_speed, walk_speed, is_wary)
 
 	if is_shaking or _capsule.position.z != 0.0:
 		_capsule.position.z = (
@@ -255,14 +274,18 @@ func draw_requests() -> int:
 
 
 ## O bicho acaba de recuar push (m, no mundo) de uma vez: o corpo fica onde estava e desliza até
-## lá em PUSH_SECONDS. Devolve push, para quem empurra somar à posição do bicho.
+## lá em PUSH_SECONDS, tombando para longe do golpe (CreatureFlinch). Devolve push, para quem
+## empurra somar à posição do bicho.
 func slid(push: Vector3) -> Vector3:
+	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+
 	if _push_tween != null:
 		_push_tween.kill()
 
-	position -= (get_parent() as Node3D).global_basis.inverse() * push
+	position -= local_push
 	_push_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_push_tween.tween_property(self, "position", Vector3.ZERO, PUSH_SECONDS)
+	_flinch(local_push)
 
 	return push
 
@@ -309,6 +332,16 @@ func vanish(done: Callable) -> CreatureVanish:
 	return effect
 
 
+func _flinch(away: Vector3) -> void:
+	if _model == null:
+		return
+
+	if _flinch_tween != null:
+		_flinch_tween.kill()
+
+	_flinch_tween = CreatureFlinch.play(_model, _model_rest, away, _species)
+
+
 func _leave_fight() -> void:
 	remove_from_group(TargetLock.GROUP)
 	mark(false)
@@ -317,7 +350,7 @@ func _leave_fight() -> void:
 	_is_busy = true
 
 
-func _pace(ground_speed: float, walk_speed: float) -> void:
+func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	var clip: StringName = IDLE_CLIP
 
 	if _animation_player == null or _is_busy:
@@ -327,6 +360,9 @@ func _pace(ground_speed: float, walk_speed: float) -> void:
 		clip = RUN_CLIP
 	elif ground_speed > STILL_SPEED:
 		clip = WALK_CLIP
+
+	if is_wary and _animation_player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
+		clip = GUARD_CLIP_BY_GAIT[clip]
 
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
@@ -374,7 +410,8 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	var top: float = 0.0
 
 	_model = scene.instantiate()
-	add_child(_model)
+	add_child(_lift)
+	_lift.add_child(_model)
 	_animation_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 	if _animation_player != null:
@@ -387,6 +424,9 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
 		_model.scale *= CreatureStats.HEIGHT_BY_SPECIES[species] / top
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
+
+	_model_rest = _model.transform
+	CreatureCoat.dye(_meshes, species)
 
 	if _flash_material == null:
 		_flash_material = StandardMaterial3D.new()
