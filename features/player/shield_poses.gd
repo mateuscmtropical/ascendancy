@@ -42,6 +42,12 @@ const TWO_HAND_BLOCK_CLIP_BY_ANIMATION: Dictionary[StringName, StringName] = {
 	&"ual1/Walk": &"melee/Block_Walk_Shield_2H",
 	&"ual1/Jog_Fwd": &"melee/Block_Run_Shield_2H",
 }
+## The block and the blocking step by whether the buckler is in both hands (WeaponHands).
+const BLOCK_BY_TWO_HAND: Dictionary = {false: WeaponPoses.BLOCK_ANIMATION, true: TWO_HAND_BLOCK}
+const BLOCK_STEPS_BY_TWO_HAND: Dictionary = {
+	false: WeaponPoses.BLOCK_CLIP_BY_ANIMATION,
+	true: TWO_HAND_BLOCK_CLIP_BY_ANIMATION,
+}
 ## The bashes are moves of their own (UnarmedFighter.Attack.BASH), so they need no table here:
 ## melee/Bash_Shield_1, melee/Bash_Shield_2 and melee/Bash_Shield_Heavy.
 
