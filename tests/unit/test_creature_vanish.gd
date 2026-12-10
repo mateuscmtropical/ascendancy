@@ -32,6 +32,15 @@ func test_a_dying_creature_vanishes_instead_of_falling() -> void:
 	assert_eq(calls[0], 1, "avisou o fim uma vez")
 
 
+func test_the_warm_up_covers_every_species_and_the_grazing_animals() -> void:
+	var host: Node3D = add_child_autofree(Node3D.new())
+
+	CreatureVanish.warm(host)
+
+	assert_eq(host.get_child_count(), Creature.Species.size() + AnimalLife.HEALTH_BY_MODEL.size())
+	assert_eq(get_tree().get_nodes_in_group(TargetLock.GROUP).size(), 0, "none is a lock target")
+
+
 func _body(spot: Vector3) -> CreatureBody:
 	var body: CreatureBody = CreatureBody.new()
 

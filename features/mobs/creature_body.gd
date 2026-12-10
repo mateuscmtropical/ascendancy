@@ -7,7 +7,8 @@ extends Node3D
 ## barra de vida (aparece por BAR_SECONDS depois de apanhar, ou enquanto o bicho é o alvo travado,
 ## com o triângulo dourado); no golpe, o branco; no aviso do
 ## ataque, o clipe Attack (a cápsula recua e treme); na morte, some num efeito (CreatureVanish).
-## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer.
+## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer. O bicho de pasto
+## (FarmAnimal) veste este mesmo corpo em volta do modelo dele (adopt).
 
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -132,14 +133,16 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		_capsule.visible = false
 		add_child(_capsule)
 
-	_top = top
-	_build_bar(top)
-	_crystal = KarmaCrystal.attach(
-		self,
-		top + BAR_ABOVE + BAR_HEIGHT + CRYSTAL_ABOVE_BAR,
-		BANDIT_KILLS if species == Creature.Species.BANDIT else 0
-	)
-	add_to_group(TargetLock.GROUP)
+	_top_off(top, BANDIT_KILLS if species == Creature.Species.BANDIT else 0)
+
+
+## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, cristal,
+## trava de mira e morte iguais aos dos bichos de luta. O passo continua com quem trouxe o modelo
+## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco).
+func adopt(model: Node3D, top: float) -> void:
+	_wear(model)
+	_is_busy = true
+	_top_off(top, 0)
 
 
 func has_model() -> bool:
@@ -174,6 +177,8 @@ func mark(is_marked: bool) -> void:
 		return
 
 	_is_marked = is_marked
+	# Aqui também, não só em follow: o bicho de pasto sem apanhar não roda follow.
+	_bar.visible = _bar_seconds > 0.0 or is_marked
 	_draw_requests += 1
 	_crystal.set_marked(is_marked)
 
@@ -345,6 +350,7 @@ func _flinch(away: Vector3) -> void:
 func _leave_fight() -> void:
 	remove_from_group(TargetLock.GROUP)
 	mark(false)
+	_show_flash(false)
 	_bar_seconds = 0.0
 	_bar.visible = false
 	_is_busy = true
@@ -409,16 +415,12 @@ func _show_flash(is_flashing: bool) -> void:
 func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	var top: float = 0.0
 
-	_model = scene.instantiate()
-	add_child(_lift)
-	_lift.add_child(_model)
-	_animation_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_wear(scene.instantiate())
 
 	if _animation_player != null:
 		_animation_player.animation_finished.connect(_on_clip_finished)
 
-	for mesh: GeometryInstance3D in _model.find_children("*", "GeometryInstance3D", true, false):
-		_meshes.append(mesh)
+	for mesh in _meshes:
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
@@ -428,13 +430,32 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	_model_rest = _model.transform
 	CreatureCoat.dye(_meshes, species)
 
+	return top
+
+
+## O modelo passa a ser o corpo: filho do n� do salto, com os clipes e as malhas dele � m�o.
+func _wear(model: Node3D) -> void:
+	_model = model
+	add_child(_lift)
+	_lift.add_child(_model)
+	_model_rest = _model.transform
+	_animation_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_meshes.assign(_model.find_children("*", "GeometryInstance3D", true, false))
+
 	if _flash_material == null:
 		_flash_material = StandardMaterial3D.new()
 		_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_flash_material.albedo_color = FLASH_COLOR
 
-	return top
+
+## O que fica em cima do corpo de altura top (barra e cristal, já com kills mortes) e a entrada nos
+## alvos da trava de mira.
+func _top_off(top: float, kills: int) -> void:
+	_top = top
+	_build_bar(top)
+	_crystal = KarmaCrystal.attach(self, top + BAR_ABOVE + BAR_HEIGHT + CRYSTAL_ABOVE_BAR, kills)
+	add_to_group(TargetLock.GROUP)
 
 
 func _build_capsule(species: Creature.Species, is_archer: bool) -> float:
