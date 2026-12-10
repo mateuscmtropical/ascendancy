@@ -113,6 +113,33 @@ func test_the_rhythm_between_blows_varies_within_thirty_percent() -> void:
 	assert_gt(gaps.max() - gaps.min(), base * 0.2, "not the same beat every time")
 
 
+func test_a_creature_that_is_not_varied_fights_as_it_always_did() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
+	var beats: Dictionary[Vector2, bool] = {}
+
+	slime.is_varied = false
+	await wait_physics_frames(3)
+
+	assert_eq(slime.mood(), Creature.Mood.HUNT, "no pause between seeing and chasing")
+	assert_true(slime._body.is_notice_shown(), "the ! still shows")
+
+	for blow in 30:
+		slime._wind_up_blow()
+		slime._strike()
+		beats[Vector2(slime._windup, slime._cooldown)] = true
+
+	assert_eq(
+		beats.keys(),
+		[
+			Vector2(
+				CreatureStats.WINDUP_BY_SPECIES[Creature.Species.SLIME],
+				CreatureStats.COOLDOWN_BY_SPECIES[Creature.Species.SLIME]
+			)
+		],
+		"one blow, one beat: the fights the balance locks were set on"
+	)
+
+
 func test_between_blows_a_creature_side_steps_facing_the_player() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(2.0, 0.0, 0.0))
 	var start: Vector3
@@ -174,6 +201,7 @@ func _spawn(species: Creature.Species, spot: Vector3, size: float = 1.0) -> Crea
 
 	creature.species = species
 	creature.size = size
+	creature.is_varied = true
 	creature.prey = _prey
 	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
 	creature.position = spot

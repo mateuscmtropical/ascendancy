@@ -53,6 +53,11 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 ## Tamanho deste bicho sobre o da espécie (corpo, cápsula de acerto e alcance do golpe); quem
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
+## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
+## que muda (relatório de 2026-12-09, F10 e F18). Cada um deles sozinho tira uma luta das faixas
+## de tests/unit/test_creature_balance.gd, e dificuldade é decisão do dono: desligada até ele
+## decidir. Sem ela o "!" do susto aparece do mesmo jeito, com o bicho já correndo.
+var is_varied: bool = false
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
 var ground: Callable
@@ -333,7 +338,8 @@ func _hunt_close(delta: float) -> void:
 	_face(to_prey, delta)
 
 	if _cooldown > 0.0:
-		_strafe(to_prey, delta)
+		if is_varied:
+			_strafe(to_prey, delta)
 
 		return
 
@@ -344,7 +350,7 @@ func _hunt_close(delta: float) -> void:
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 
-	_is_heavy = _random.randf() < HEAVY_CHANCE
+	_is_heavy = is_varied and _random.randf() < HEAVY_CHANCE
 	_windup = HEAVY_WINDUP if _is_heavy else species_windup
 	_body.wind_up(_windup, species_windup / _windup)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
@@ -407,11 +413,12 @@ func _strike() -> void:
 	var point: Vector3 = global_position + forward * reach * 0.7 + Vector3.UP * 0.9
 	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, energy)
 
-	_cooldown = (
-		CreatureStats.COOLDOWN_BY_SPECIES[species]
-		* _random.randf_range(1.0 - COOLDOWN_SPREAD, 1.0 + COOLDOWN_SPREAD)
-	)
-	_strafe_side = -1.0 if _random.randf() < 0.5 else 1.0
+	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
+
+	if is_varied:
+		_cooldown *= _random.randf_range(1.0 - COOLDOWN_SPREAD, 1.0 + COOLDOWN_SPREAD)
+		_strafe_side = -1.0 if _random.randf() < 0.5 else 1.0
+
 	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
 	global_position += forward * 0.4

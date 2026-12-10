@@ -48,7 +48,7 @@ static func wander(delta: float, creature: Creature) -> void:
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
 static func notice(creature: Creature) -> void:
 	creature._mood = Creature.Mood.NOTICE
-	creature._notice_seconds = Creature.NOTICE_SECONDS
+	creature._notice_seconds = Creature.NOTICE_SECONDS if creature.is_varied else 0.0
 	creature._body.notice(Creature.NOTICE_SECONDS)
 
 
