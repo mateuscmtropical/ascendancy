@@ -84,6 +84,10 @@ const SWING_LEAD_SECONDS: float = 0.09
 ## Holding the cut button this long turns the light cut that has not struck yet into the heavy
 ## one (FighterMoves.HEAVY_MOVES). A tap is shorter, so the light cut still starts on the press.
 const HEAVY_HOLD_SECONDS: float = 0.18
+## A blow that strikes sooner than that hold (the light shield bash, 0.16 s) turns heavy this
+## long before its strike instead: frame by frame it had always struck first, and the heavy
+## bash never started.
+const HEAVY_HOLD_MARGIN: float = 0.04
 ## From this ground speed on (between the run and the sprint of the player) the first cut is
 ## the running one.
 const RUNNING_CUT_SPEED: float = 7.0
@@ -331,7 +335,7 @@ func cancel() -> void:
 func advance(delta: float) -> void:
 	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
 
-	if _held_seconds >= HEAVY_HOLD_SECONDS and _is_light_cut_on_its_way():
+	if _is_light_cut_on_its_way() and _held_seconds >= _heavy_hold_seconds():
 		_start_move(_attack, _heavy_move())
 
 	if not _is_attacking:
@@ -400,6 +404,12 @@ func _is_light_cut_on_its_way() -> bool:
 	var chain: Array = CHAIN_BY_ATTACK[Attack.BASH] if _attack == Attack.BASH else _slash_chain()
 
 	return _is_attacking and chain.has(_move) and not _has_struck
+
+
+func _heavy_hold_seconds() -> float:
+	var strike_seconds: float = STRIKE_SECONDS_BY_MOVE[_move] / animation_speed_of(_move)
+
+	return minf(HEAVY_HOLD_SECONDS, strike_seconds - HEAVY_HOLD_MARGIN)
 
 
 func _heavy_move() -> Move:
