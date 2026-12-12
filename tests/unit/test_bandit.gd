@@ -78,6 +78,25 @@ func test_the_bandit_wears_the_starting_sword_and_buckler_and_has_his_clips() ->
 		assert_true(player.has_animation(clip), "clipe %s" % clip)
 
 
+func test_the_bandit_runs_in_to_cut_and_backs_off_with_his_buckler_up() -> void:
+	var bandit: Creature = _spawn(Vector3(8.0, 0.0, 0.0))
+	var player: AnimationPlayer = bandit.find_child("AnimationPlayer", true, false)
+	var clips: Array[String] = []
+
+	bandit.alert()
+
+	for tick in STEPS_PER_SECOND * 8:
+		bandit._physics_process(1.0 / STEPS_PER_SECOND)
+		player.advance(1.0 / STEPS_PER_SECOND)
+
+		if clips.is_empty() or clips[-1] != player.current_animation:
+			clips.append(player.current_animation)
+
+	assert_has(clips, "Run", "fecha no jogador correndo, de espada na mão")
+	assert_has(clips, "Attack")
+	assert_gt(clips.find("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
+
+
 func test_bandit_camps_wake_with_three_bandits_each() -> void:
 	var rings: CreatureRings = CreatureRings.new()
 	var camps: Array[CreatureRings.Site] = []

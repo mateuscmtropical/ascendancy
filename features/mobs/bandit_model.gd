@@ -10,12 +10,17 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	&"Idle": &"melee/Sword_Idle",
 	&"Walk": &"melee/Walk_Armed",
 	&"Run": &"melee/Run_Armed",
+	# Rodeando à espera da vez ele anda de broquel erguido (a corrida de pernas abertas, recuando
+	# depois do corte, lia como um pulo).
+	&"Guard_Walk": &"melee/Block_Walk",
+	&"Guard_Run": &"melee/Block_Run",
 	# O corte 1 saindo da guarda, com a preparação longa: acerta quando o aviso do bandido acaba.
 	&"Attack": &"melee/Slash_Windup",
 	&"Hit": &"melee/Hit",
 	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
 	&"Block": &"melee/Shield_Hit",
 	&"Death": &"ual1/Death01",
+	&"Death_B": &"melee/Death",
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual1": preload("res://art/animations/ual1.glb"),

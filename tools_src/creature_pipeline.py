@@ -133,7 +133,7 @@ def drop_small_islands(target, least_share: float) -> int:
 def load_raw(config: dict):
     """The raw model as one object, turned by `yaw_degrees` so it faces -Y."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(SOURCES / f"{config['species']}.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(SOURCES / f"{config.get('source', config['species'])}.glb"))
     meshes = [scene_object for scene_object in bpy.context.scene.objects if scene_object.type == "MESH"]
     source = meshes[0]
 
@@ -227,11 +227,127 @@ def move_islands(source, config: dict) -> None:
     for move in config["move_islands"]:
         low, high = (np.array(corner) for corner in move["box"])
         chosen = ((middles >= low) & (middles <= high)).all(axis=1) & (counts >= move.get("least_vertices", 0))
-        positions[chosen[inverse]] += np.array(move["by"])
+        positions[chosen[inverse]] += np.array(move["by"])  # "by" far under the ground drops the part: the base cut takes it
         say("MOVED", {"islands": int(chosen.sum()), "vertices": int(counts[chosen].sum()), "by": move["by"]})
 
     source.data.vertices.foreach_set("co", positions.ravel())
     source.data.update()
+
+
+def nearest_on_path(positions: np.ndarray, path: np.ndarray) -> tuple:
+    """For every point, the nearest place on a polyline: (the place, how far along the line it is in corners:
+    1.5 = halfway between the second and the third, and whether it lies beside the line and not past an end)."""
+    best = np.full(len(positions), np.inf)
+    place, along = np.zeros_like(positions), np.zeros(len(positions))
+    beside = np.zeros(len(positions), dtype=bool)
+
+    for index in range(len(path) - 1):
+        start, span = path[index], path[index + 1] - path[index]
+        raw = (positions - start) @ span / (span @ span)
+        share = np.clip(raw, 0.0, 1.0)
+        candidate = start + np.outer(share, span)
+        apart = np.linalg.norm(positions - candidate, axis=1)
+        closer = apart < best
+        best[closer], place[closer], along[closer] = apart[closer], candidate[closer], index + share[closer]
+        beside[closer] = ((raw > 0.0) | (index > 0))[closer] & ((raw < 1.0) | (index < len(path) - 2))[closer]
+
+    return place, along, beside
+
+
+def reshape_tube(source, part: dict) -> int:
+    """Presses a shaggy mane into the body: along `path` (a line through the neck and back, metres) nothing
+    stays further out than `across` to the sides or `up` above the line (one number per corner of the path).
+    Skin more than `below` under the line (the legs) is left alone."""
+    positions = positions_of(source.data)
+    path = np.array(part["path"], dtype=float)
+    place, along, beside = nearest_on_path(positions, path)
+    corners = np.arange(len(path))
+    across, up = np.interp(along, corners, part["across"]), np.interp(along, corners, part["up"])
+    offset = positions - place
+    over = np.hypot(offset[:, 0] / across, np.maximum(offset[:, 2], 0.0) / up)
+    pressed = beside & (over > 1.0) & (offset[:, 2] > -part.get("below", 0.1))
+
+    positions[pressed, 0] = place[pressed, 0] + offset[pressed, 0] / over[pressed]
+    positions[pressed, 2] = place[pressed, 2] + np.where(offset[pressed, 2] > 0.0, offset[pressed, 2] / over[pressed], offset[pressed, 2])
+    source.data.vertices.foreach_set("co", positions.ravel())
+
+    return int(pressed.sum())
+
+
+def reshape_stretch(source, part: dict) -> int:
+    """Pulls a muzzle longer: everything in front of `from_y` goes `by` times as far forward (-Y) and narrows
+    toward `centre` (x, z) by `taper` of its width over `reach` metres."""
+    positions = positions_of(source.data)
+    ahead = np.maximum(part["from_y"] - positions[:, 1], 0.0)
+    narrow = 1.0 - part.get("taper", 0.0) * np.clip(ahead / part.get("reach", 0.1), 0.0, 1.0)
+
+    positions[:, 1] = np.where(ahead > 0.0, part["from_y"] - ahead * part["by"], positions[:, 1])
+    positions[:, 0] = part["centre"][0] + (positions[:, 0] - part["centre"][0]) * narrow
+    positions[:, 2] = part["centre"][1] + (positions[:, 2] - part["centre"][1]) * narrow
+    source.data.vertices.foreach_set("co", positions.ravel())
+
+    return int((ahead > 0.0).sum())
+
+
+def reshape_lathe(source, part: dict) -> int:
+    """Adds a round part the raw model lacks (a pointed ear, a brush of a tail): rings of `radii` around `path`,
+    pressed to `thin` of their width along the `thin_axis`, painted with the fur found at `colour_at`."""
+    path = [Vector(point) for point in part["path"]]
+    thin_axis = Vector(part.get("thin_axis", (0, 1, 0))).normalized()
+    edit = bmesh.new()
+    edit.from_mesh(source.data)
+    uv_layer = edit.loops.layers.uv.active
+    nearest = min(edit.verts, key=lambda vertex: (vertex.co - Vector(part["colour_at"])).length_squared)
+    fur = nearest.link_loops[0][uv_layer].uv.copy()
+    rings = []
+
+    for index, (point, radius) in enumerate(zip(path, part["radii"])):
+        along = (path[min(index + 1, len(path) - 1)] - path[max(index - 1, 0)]).normalized()
+        side = along.cross(Vector((0, 0, 1)) if abs(along.z) < 0.9 else Vector((0, 1, 0))).normalized()
+        other = along.cross(side)
+        ring = []
+
+        for segment in range(10):
+            offset = (side * math.cos(segment * math.pi / 5) + other * math.sin(segment * math.pi / 5)) * max(radius, 1e-4)
+            offset -= thin_axis * offset.dot(thin_axis) * (1.0 - part.get("thin", 1.0))
+            ring.append(edit.verts.new(point + offset))
+
+        rings.append(ring)
+
+    faces = [edit.faces.new((lower[segment], lower[(segment + 1) % 10], upper[(segment + 1) % 10], upper[segment])) for lower, upper in zip(rings, rings[1:]) for segment in range(10)]
+    faces += [edit.faces.new(rings[0]), edit.faces.new(rings[-1])]
+
+    for face in faces:
+        for loop in face.loops:
+            loop[uv_layer].uv = fur
+
+    bmesh.ops.recalc_face_normals(edit, faces=faces)
+    edit.to_mesh(source.data)
+    edit.free()
+
+    return len(faces)
+
+
+def reshape(source, config: dict) -> None:
+    """Changes to the raw model before its skin is rebuilt, in metres on the standing creature: `reshape` is a
+    list of {"kind": "tube" | "stretch" | "lathe", ...} done in order."""
+    kinds = {"tube": reshape_tube, "stretch": reshape_stretch, "lathe": reshape_lathe}
+
+    for part in config.get("reshape", ()):
+        say("RESHAPE", {"kind": part["kind"], "changed": kinds[part["kind"]](source, part)})
+
+    source.data.update()
+
+
+def tint(image, config: dict) -> None:
+    """The coat in another colour: `tint` = {"grey": share of the colour taken out, "by": (r, g, b) multiplied in}."""
+    pixels = np.empty(image.size[0] * image.size[1] * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(-1, 4)
+    light = pixels[:, :3] @ np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)
+    share = config["tint"]["grey"]
+    pixels[:, :3] = (pixels[:, :3] * (1.0 - share) + light[:, None] * share) * np.array(config["tint"]["by"], dtype=np.float32)
+    image.pixels.foreach_set(np.clip(pixels, 0.0, 1.0).ravel())
 
 
 def cut_base(source, config: dict) -> None:
@@ -384,6 +500,10 @@ def bake_textures(source, game, config: dict) -> None:
             paint.node_tree.links.new(principled.outputs["BSDF"], output.inputs["Surface"])
 
         bpy.ops.object.bake(type=bake_type)
+
+        if bake_type == "EMIT" and "tint" in config:
+            tint(image, config)
+
         image.scale(TEXTURE_SIZE, TEXTURE_SIZE)
         image.pack()
 
@@ -422,8 +542,13 @@ def uv_island_count(mesh) -> int:
 
 def stage_a(config: dict) -> None:
     """Opens the cached mesh + textures of this creature, building them when the numbers changed."""
-    keys = ("species", "yaw_degrees", "cut_z", "height", "height_mark_z", "voxel_size", "smooth_iterations", "triangles", "uv_angle", "align_spine",
-            "bake_extrusion", "least_island_share", "move_islands")
+    if "sculpt" in config:  # a creature modelled by its own build file: it leaves `Source` and the game mesh in the scene
+        config["sculpt"](config)
+
+        return
+
+    keys = ("species", "source", "yaw_degrees", "cut_z", "height", "height_mark_z", "voxel_size", "smooth_iterations", "triangles", "uv_angle", "align_spine",
+            "bake_extrusion", "least_island_share", "move_islands", "reshape", "tint")
     stamp = hashlib.sha256(json.dumps([config.get(key) for key in keys] + [TEXTURE_SIZE, BAKE_SIZE]).encode()).hexdigest()[:12]
     cached = CACHE / f"{config['species']}_{stamp}.blend"
 
@@ -434,6 +559,7 @@ def stage_a(config: dict) -> None:
         return
 
     source = import_source(config)
+    reshape(source, config)
     game = build_game_mesh(source, config)
     unwrap(game, config)
     say("UVS", {"islands": uv_island_count(game.data)})
@@ -600,6 +726,9 @@ def leg_bones(config: dict, game) -> list:
     """Leg joints from where each foot really stands (the raw pose is mid-stride, left and right differ):
     `top` is the hip or shoulder (left side; mirrored), the ankle sits `ankle_height` above the sole and the
     knee halfway, pushed `bend` metres along Y so the leg folds the right way."""
+    if not config["legs"]:
+        return []
+
     positions = positions_of(game.data)
     soles = positions[positions[:, 2] < 0.035]
     middle = float(np.mean([leg["top"][1] for leg in config["legs"].values()]))
@@ -883,7 +1012,7 @@ def skin(rig, game, config: dict) -> dict:
     fence_legs(game, config)
     activate(game)
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
-    bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=2)
+    bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=config.get("weight_smooth", 2))
     bpy.ops.object.mode_set(mode="OBJECT")
     report["parted"] = part_legs(rig, game, config)
     report["scraps"] = absorb_scraps(rig, game, config)
@@ -1000,7 +1129,7 @@ def sample_clips(rig, game, config: dict) -> dict:
             apply_pose(rig, pose)
             bpy.context.view_layer.update()
 
-            if name in config.get("grounded", ("Death",)):
+            if name.startswith("Death") or name in config.get("grounded", ()):
                 rest_on_ground(rig, game, pose)
 
             frames.append({bone: rig.pose.bones[bone].matrix.copy() for bone in kept})

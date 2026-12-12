@@ -106,12 +106,14 @@ def run(time: float) -> dict:
 
 
 def attack(time: float) -> dict:
-    """Hop and body slam: squashes down (0-0.45 s), springs up and forward, slams flat at 0.62 s, wobbles out."""
+    """Hop and body slam: squashes down with one fist cocked over the head (0-0.45 s), springs up and forward, slams
+    flat with the fist at 0.62 s, wobbles out."""
     coil = ramp(time, 0.0, 0.32) * (1.0 - ramp(time, 0.43, 0.5))
     rise = pulse(time, 0.43, 0.53, 0.62)
     slam = ramp(time, 0.58, 0.63) * (1.0 - ramp(time, 0.75, 1.1))
     ring = wobble(time, 0.63, 0.22, 0.5)
     reach = ramp(time, 0.43, 0.6) * (1.0 - ramp(time, 0.8, 1.2))
+    cock = ramp(time, 0.05, 0.36) * (1.0 - ramp(time, 0.55, 0.63))
     height = 1.0 - 0.32 * coil + 0.3 * rise - 0.4 * slam + 0.1 * ring
     feet = {"loc": (0.0, -0.16 * reach, 0.16 * rise), "rot": (-20.0 * rise, 0.0, 0.0)}
 
@@ -122,8 +124,13 @@ def attack(time: float) -> dict:
         "spine": {"scale": jelly(height), "rot": (8.0 * coil - 10.0 * slam, 0.0, 0.0)},
         "chest": {"rot": (6.0 * coil - 12.0 * slam + 6.0 * ring, 0.0, 0.0)},
         "head": {"rot": (-10.0 * coil + 14.0 * rise - 8.0 * slam - 10.0 * ring, 0.0, 0.0), "scale": jelly(1.0 - 0.12 * slam + 0.08 * ring)},
-        **arms(18.0 * coil - 120.0 * rise - 60.0 * slam + 14.0 * ring, 18.0 * coil - 120.0 * rise - 60.0 * slam + 14.0 * ring,
-               25.0 * coil + 70.0 * slam, 30.0 * coil, 30.0 * coil),
+        # the right fist swings up through the front, is cocked over the head through the warning and comes down
+        # in front with the slam; the left arm guards across the chest. Nothing opens to the side: an arm raised
+        # or lowered through the side passes the T of the rest pose on its way.
+        "arm.L": {"rot": (0.0, -35.0 * coil - 60.0 * slam, ARMS_DOWN + 18.0 * coil - 20.0 * rise - 30.0 * slam + 14.0 * ring)},
+        "forearm.L": {"rot": (0.0, 0.0, 12.0 + 50.0 * coil + 30.0 * slam)},
+        "arm.R": {"rot": (190.0 * cock + 55.0 * slam, 0.0, -ARMS_DOWN - 18.0 * cock - 14.0 * ring)},
+        "forearm.R": {"rot": (70.0 * cock + 15.0 * slam, 0.0, -12.0)},
     }
 
 
@@ -158,6 +165,47 @@ def death(time: float) -> dict:
     }
 
 
+def death_burst(time: float) -> dict:
+    """The blow squashes it flat, it springs back taller than it was, quivering, cannot hold and bursts: it slaps
+    down into a wide puddle that rings twice and draws in a little. Still from 1.4 s on."""
+    squash = pulse(time, 0.0, 0.08, 0.24)
+    swell = pulse(time, 0.14, 0.36, 0.56)
+    quiver = swell * wave(time, 0.07)
+    burst = ramp(time, 0.5, 0.62)
+    ring = wobble(time, 0.62, 0.22, 0.5)
+    height = (1.0 - 0.4 * squash + 0.3 * swell + 0.03 * quiver) * (1.0 - (1.0 - PUDDLE_HEIGHT) * burst) + 0.05 * ring
+    spread = min(1.0 / math.sqrt(height), PUDDLE_SPREAD + 0.35 - 0.35 * ramp(time, 0.7, 1.4)) + 0.08 * ring
+
+    return {
+        "ik": 1.0 - ramp(time, 0.04, 0.16),
+        "hips": {"loc": (0.02 * quiver, 0.06 * squash, -HIPS_HEIGHT * (1.0 - height)), "rot": (8.0 * squash, 0.0, 4.0 * quiver), "scale": (spread, height, spread)},
+        "spine": {"rot": (10.0 * squash * (1.0 - burst), 0.0, 5.0 * quiver), "scale": jelly(1.0 + 0.15 * swell * (1.0 - burst))},
+        "head": {"rot": (16.0 * squash - 10.0 * swell * (1.0 - burst), 0.0, 8.0 * quiver), "scale": jelly(1.0 + 0.2 * swell * (1.0 - burst) - 0.3 * burst)},
+        **arms(-30.0 * swell + 34.0 * burst, -30.0 * swell + 34.0 * burst, 0.0, 12.0 - 10.0 * burst, 12.0 - 10.0 * burst),
+    }
+
+
+def death_thrown(time: float) -> dict:
+    """Knocked over backwards: the top is thrown back and stretches after it, the whole body tips over and slaps
+    down behind where it stood, then the heap levels out, ringing, and melts. Still from 1.5 s on."""
+    tip = ramp(time, 0.0, 0.4)
+    flail = pulse(time, 0.0, 0.2, 0.5)
+    slap = pulse(time, 0.38, 0.46, 0.7)
+    melt = ramp(time, 0.4, 1.05)
+    ring = wobble(time, 0.44, 0.24, 0.6)
+    height = (1.0 - 0.3 * slap) * (1.0 - (1.0 - PUDDLE_HEIGHT) * melt) + 0.04 * ring * (1.0 - melt)
+    spread = 1.0 + (PUDDLE_SPREAD - 1.0) * melt + 0.12 * slap
+    lean = tip * (1.0 - ramp(time, 0.72, 1.15))
+
+    return {
+        "ik": 1.0 - ramp(time, 0.04, 0.2),
+        "hips": {"loc": (0.0, 0.3 * tip, -HIPS_HEIGHT * (1.0 - height)), "rot": (72.0 * lean, 0.0, 3.0 * ring), "scale": (spread, height, spread)},
+        "spine": {"rot": (16.0 * flail - 10.0 * ring * (1.0 - melt), 0.0, 0.0), "scale": jelly(1.0 + 0.2 * flail - 0.15 * slap)},
+        "head": {"rot": (26.0 * flail - 16.0 * ring * (1.0 - melt), 0.0, 6.0 * ring), "scale": jelly(1.0 + 0.25 * flail - 0.3 * melt)},
+        **arms(-40.0 * flail + 34.0 * melt, -40.0 * flail + 34.0 * melt, -30.0 * flail, 12.0 - 10.0 * melt, 12.0 - 10.0 * melt),
+    }
+
+
 CONFIG = {
     "species": "slime",
     "cut_z": 0.002,  # no display base: only the very soles are trimmed flat
@@ -181,7 +229,8 @@ CONFIG = {
     "legs": {
         "leg": {"bones": ("thigh", "shin", "foot"), "parent": "hips", "top": (0.11, 0.0, 0.33), "ankle_height": 0.07, "bend": -0.03},
     },
-    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Hit": (0.5, hit), "Death": (1.4, death)},
+    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Hit": (0.5, hit), 
+              "Death": (1.4, death), "Death_B": (1.5, death_burst), "Death_C": (1.6, death_thrown)},
 }
 
 if __name__ == "__main__":

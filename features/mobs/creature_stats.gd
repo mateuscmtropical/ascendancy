@@ -114,7 +114,11 @@ const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BANDIT: Vector2(0.3, 1.8),
 }
 ## Altura do modelo (m) para quem não fica no tamanho em que veio: o slime humanoide tem o dobro
-## do jogador (pedido do dono).
+## do jogador (pedido do dono). O goblin 2 veio com 1,2 m, na cintura do jogador, e aguenta mais
+## que o bandido: 30% maior, mostra que é o goblin forte e aparece por cima do ombro de quem luta
+## (relatório de 2026-12-09, A13). Só o desenho cresce: cápsula de acerto e alcance não mudam.
 const HEIGHT_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SLIME_BRUTE: 3.6,
+	Creature.Species.GOBLIN_RAGGED: 1.1,
+	Creature.Species.GOBLIN: 1.55,
 }
