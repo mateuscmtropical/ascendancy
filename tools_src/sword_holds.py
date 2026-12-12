@@ -112,7 +112,8 @@ RUN_2H = pose(GUARD_2H, sword=P(0.06, 0.36, -0.13), blade=P(0.30, -0.25, 0.92))
 RUN_2H_BOB = pose(RUN_2H, sword=P(0.06, 0.36, -0.145))
 
 # Great cut 1, from the right shoulder down to the left: the hilt goes up beside the right ear with the trunk
-# wound back, both arms drive it down through the front and the blade ends low on the left.
+# wound back, both arms drive it down through the front and the blade ends low on the left. The cuts end with
+# the arms long (the hilt 42 cm and more ahead of the chest): 10 cm nearer, both forearms lay across the belly.
 GREAT1_COCK = pose(
     CUT1_COCK, sword=P(0.20, 0.04, 0.26), blade=P(0.30, -0.50, 0.81), elbow_r=P(1.0, -0.3, 0.2),
     elbow_l=P(-0.3, 0.6, -0.7),
@@ -122,10 +123,10 @@ GREAT1_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT1_THROUGH = pose(
-    CUT1_THROUGH, sword=P(-0.10, 0.34, -0.22), blade=P(-0.30, 0.90, 0.30), elbow_r=P(0.5, 0.0, -0.9),
+    CUT1_THROUGH, sword=P(-0.14, 0.44, -0.27), blade=P(-0.30, 0.90, 0.30), elbow_r=P(0.5, 0.0, -0.9),
     elbow_l=P(-0.9, -0.3, -0.3),
 )
-GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.12, 0.33, -0.23), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
+GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.16, 0.42, -0.28), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
 GREAT1_HOLD_END = rising(GREAT1_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 2, from the left shoulder across to the right, the back foot shuffling up.
 GREAT2_COCK = pose(
@@ -137,10 +138,10 @@ GREAT2_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT2_THROUGH = pose(
-    CUT2_THROUGH, sword=P(0.12, 0.32, -0.20), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
+    CUT2_THROUGH, sword=P(0.09, 0.41, -0.25), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
     elbow_l=P(-0.4, 0.1, -0.9),
 )
-GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.12, 0.31, -0.21), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
+GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.09, 0.40, -0.26), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
 GREAT2_HOLD_END = rising(GREAT2_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 3, overhead: the hilt climbs over the head with both elbows high, the hips drop over a long step and
 # the blade comes down to the ground in front.
