@@ -47,9 +47,11 @@ const LEG_BY_BONE_STEM: Dictionary[String, String] = {
 	"arm": "front",
 	"hand": "front",
 	"forearm": "front",
+	"pastern": "front",
 	"forefoot": "front",
 	"thigh": "hind",
 	"shin": "hind",
+	"hock": "hind",
 	"hindfoot": "hind",
 	"foot": "hind",
 }
