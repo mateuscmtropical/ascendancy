@@ -60,7 +60,6 @@ static func of(creature: Creature, impact: Impact, context: Node) -> BlowMark:
 	mark.reach = BLOT_RADIUS
 
 	if not mark.normal.is_zero_approx():
-		mark.center = Geometry3D.get_closest_point_to_segment(struck, blade[2], blade[3])
 		mark.reach = maxf(size.x * 2.0, size.y)
 
 	return mark
