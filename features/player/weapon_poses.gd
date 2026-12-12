@@ -9,7 +9,9 @@ extends RefCounted
 ## Uma tabela explícita por pegada: clipe que não está na tabela fica como veio.
 ## tests/unit/test_weapon_poses.gd confere que todo clipe citado aqui existe no melee.glb.
 
-enum Hold { SHIELD, FREE, TWO_HAND }
+## SHIELD_ONLY: só o escudo, a direita solta para socar; SHIELD_TWO_HAND: o escudo nas duas mãos
+## (WeaponHands, E + clique direito). Os clipes delas são os de SHIELD até os próprios chegarem.
+enum Hold { SHIELD, FREE, TWO_HAND, SHIELD_ONLY, SHIELD_TWO_HAND }
 
 ## Quanto o corte ganha com as duas mãos no cabo (UnarmedFighter.grip_power).
 const TWO_HAND_POWER: float = 1.3
@@ -41,6 +43,9 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		&"combat/Jump_Air": &"melee/Jump_Air_2H",
 		&"ual1/Jump_Land": &"melee/Jump_Land_2H",
 	},
+	# The two holds of the buckler without a sword have their tables in ShieldPoses.
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
 }
 ## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
 ## só o tronco segura a guarda.
@@ -70,17 +75,23 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	{
 		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_2H",
 	},
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
+	Hold.SHIELD_TWO_HAND: {},
 }
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Roll_Armed",
 	Hold.FREE: &"melee/Roll_Armed_Free",
 	Hold.TWO_HAND: &"melee/Roll_Armed_2H",
+	Hold.SHIELD_ONLY: &"melee/Roll_Armed",
+	Hold.SHIELD_TWO_HAND: &"melee/Roll_Armed",
 }
 ## O tranco de quem leva um golpe (só no tronco).
 const HIT_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Hit",
 	Hold.FREE: &"melee/Hit_Free",
 	Hold.TWO_HAND: &"melee/Hit_2H",
+	Hold.SHIELD_ONLY: &"melee/Hit",
+	Hold.SHIELD_TWO_HAND: &"melee/Hit",
 }
 ## Sacar e guardar: sem escudo a mão esquerda começa e acaba solta ao lado do corpo. Quem guarda
 ## com as duas mãos no cabo solta a esquerda no começo do mesmo clipe de mão livre.
@@ -88,11 +99,15 @@ const DRAW_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Draw",
 	Hold.FREE: &"melee/Draw_Free",
 	Hold.TWO_HAND: &"melee/Draw_Free",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_DRAW,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_DRAW,
 }
 const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Sheathe",
 	Hold.FREE: &"melee/Sheathe_Free",
 	Hold.TWO_HAND: &"melee/Sheathe_Free",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_SHEATHE,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
 }
 ## O instante do clipe em que a mão pega o cabo e a arma troca de lugar (GRAB_FRAMES de
 ## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
@@ -100,13 +115,20 @@ const DRAW_GRAB_SECONDS: float = 9.0 / 30.0
 const SHEATHE_GRAB_SECONDS: float = 14.0 / 30.0
 
 
-## A pegada de quem está armado: com escudo o botão do escudo defende; sem ele, troca entre uma
-## mão e as duas.
-static func hold_of(has_shield: bool, is_two_handed: bool) -> Hold:
-	if has_shield:
-		return Hold.SHIELD
+## A pegada de quem está armado: uma arma nas duas mãos, as duas juntas ou uma delas sozinha.
+static func hold_of(
+	has_sword: bool, has_shield: bool, is_two_handed: bool, is_shield_two_handed: bool
+) -> Hold:
+	if is_shield_two_handed:
+		return Hold.SHIELD_TWO_HAND
 
-	return Hold.TWO_HAND if is_two_handed else Hold.FREE
+	if is_two_handed:
+		return Hold.TWO_HAND
+
+	if not has_sword:
+		return Hold.SHIELD_ONLY
+
+	return Hold.SHIELD if has_shield else Hold.FREE
 
 
 ## O clipe de postura (parado, passo, pulo) na pegada; o que a tabela não troca fica como veio.
