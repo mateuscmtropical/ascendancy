@@ -30,9 +30,8 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 }
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
 ## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 6,20 na corrida ual1/Jog_Fwd,
-## 9,58 no sprint). A corrida é a da mesma família do sprint (o dono: a antiga abria os braços e
-## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam) e o clipe
-## toca a 0,92: o pé escorrega ~10% em troca de não ficar com cara de câmera lenta.
+## 9,58 no sprint). A corrida é da família do sprint (o dono: a antiga abria os braços). O corpo
+## fica nos 5,2 m/s (a 6 m/s as lutas mudavam) e o clipe toca a 0,92: o pé escorrega ~10%.
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
 	Stance.RUN: 0.92,
@@ -253,6 +252,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_gait.leave_ground()
 		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
 
+	ground_velocity = _hands.lunged(ground_velocity)
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
 	if stance == travel_stance:
