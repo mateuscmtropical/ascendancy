@@ -98,7 +98,7 @@ WALL_SETTLED = pose(WALL, pelvis=P(0.0, -0.03, -0.23), shield=P(-0.08, 0.39, 0.0
 
 # Bash 1: wound up over the right shoulder, swatted forward at the height of the face through a short lunge.
 BASH1_COCK = pose(
-    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.12, 0.14, 0.16),
+    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.12, 0.19, 0.16),
     face=P(0.5, 0.85, 0.3), foot_l=P(-0.11, 0.34, 0.08),
 )
 BASH1_HIT = pose(
@@ -119,10 +119,10 @@ BASH2_HOLD = pose(BASH2_HIT, chest=T(-30, 28), shield=P(0.08, 0.44, 0.02))
 # The heavy bash (the button held): the back foot steps back and the buckler goes up over the right shoulder, the
 # body sinks while it waits, then the long lunge of the heavy cut and the buckler slammed forward and down.
 SLAM_COCK = pose(
-    PUSHED, pelvis=P(0.05, -0.18, -0.22), hips=T(-40, -2), chest=T(-60, -6), head=T(-10, 0), shield=P(0.10, 0.08, 0.22),
+    PUSHED, pelvis=P(0.05, -0.18, -0.22), hips=T(-40, -2), chest=T(-60, -6), head=T(-10, 0), shield=P(0.10, 0.20, 0.22),
     face=P(0.4, 0.7, 0.6), foot_r=P(0.19, -0.44, 0.0), foot_l=P(-0.11, 0.26, 0.0),
 )
-SLAM_COCK_DEEP = pose(SLAM_COCK, pelvis=P(0.06, -0.22, -0.28), chest=T(-66, -10), shield=P(0.12, 0.04, 0.24))
+SLAM_COCK_DEEP = pose(SLAM_COCK, pelvis=P(0.06, -0.22, -0.28), chest=T(-66, -10), shield=P(0.12, 0.18, 0.24))
 SLAM_LEAD = {"hips": T(-10, 8), "pelvis": P(0.02, 0.08, -0.24), "foot_l": P(-0.11, 0.50, 0.10)}
 SLAM_HIT = pose(
     PUSHED, pelvis=P(0.0, 0.34, -0.33), hips=T(4, 14), chest=T(10, 34), head=T(2, 6), shield=P(0.0, 0.46, -0.04),
