@@ -123,10 +123,10 @@ GREAT1_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT1_THROUGH = pose(
-    CUT1_THROUGH, sword=P(-0.14, 0.44, -0.27), blade=P(-0.30, 0.90, 0.30), elbow_r=P(0.5, 0.0, -0.9),
+    CUT1_THROUGH, sword=P(-0.14, 0.44, -0.27), blade=P(-0.70, 0.60, -0.30), elbow_r=P(0.5, 0.0, -0.9),
     elbow_l=P(-0.9, -0.3, -0.3),
 )
-GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.16, 0.42, -0.28), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
+GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.16, 0.42, -0.28), blade=P(-0.85, 0.40, -0.35), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
 GREAT1_HOLD_END = rising(GREAT1_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 2, from the left shoulder across to the right, the back foot shuffling up.
 GREAT2_COCK = pose(
@@ -158,8 +158,8 @@ GREAT3_HIT = pose(
     CUT3_HIT, sword=P(0.02, 0.42, 0.04), blade=P(-0.05, 0.90, 0.42), elbow_r=P(0.7, -0.2, -0.7),
     elbow_l=P(-0.7, -0.2, -0.7),
 )
-GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
 GREAT3_HOLD_END = rising(GREAT3_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE)
 # The heavy great cut: the overhead one held at the top, the trunk arched back and the blade hanging down the back,
 # then a longer step and the blade all the way to the ground.

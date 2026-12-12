@@ -88,29 +88,34 @@ HELD_BOB = pose(HELD, shield=P(-0.05, 0.37, -0.275))
 # running and in the air the trunk leans and folds: the buckler rides higher, in front of the stomach
 TUCKED = pose(PUSHED, shield=P(-0.06, 0.38, -0.14))
 TUCKED_BOB = pose(TUCKED, shield=P(-0.06, 0.38, -0.155))
+# the trunk leans into a run and the buckler would lie flat as a tray with it: its face tips up by the lean
+JOGGED = pose(TUCKED, face=P(0.0, 1.0, 0.7))
+JOGGED_BOB = pose(TUCKED_BOB, face=P(0.0, 1.0, 0.7))
+SPRINTED = pose(TUCKED, face=P(0.0, 1.0, 1.0))
+SPRINTED_BOB = pose(TUCKED_BOB, face=P(0.0, 1.0, 1.0))
 WALL = pose(BLOCK, hips=T(-20, 8), chest=T(-12, 24), shield=P(-0.08, 0.40, 0.04), face=P(0.0, 1.0, 0.1), **ELBOWS_OUT)
 WALL_SETTLED = pose(WALL, pelvis=P(0.0, -0.03, -0.23), shield=P(-0.08, 0.39, 0.03))
 
-# Bash 1: wound back beside the right shoulder, swatted forward through a short lunge.
+# Bash 1: wound up over the right shoulder, swatted forward at the height of the face through a short lunge.
 BASH1_COCK = pose(
-    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.10, 0.21, -0.06),
-    face=P(0.5, 0.85, 0.1), foot_l=P(-0.11, 0.34, 0.08),
+    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.12, 0.14, 0.16),
+    face=P(0.5, 0.85, 0.3), foot_l=P(-0.11, 0.34, 0.08),
 )
 BASH1_HIT = pose(
-    PUSHED, pelvis=P(0.0, 0.20, -0.25), hips=T(0, 12), chest=T(8, 26), head=T(2, 6), shield=P(0.0, 0.44, -0.02),
+    PUSHED, pelvis=P(0.0, 0.20, -0.25), hips=T(0, 12), chest=T(8, 26), head=T(2, 6), shield=P(0.0, 0.46, 0.06),
     face=P(0.0, 1.0, 0.0), foot_l=P(-0.10, 0.62, 0.0), sole_r=T(-25, 35),
 )
-BASH1_HOLD = pose(BASH1_HIT, pelvis=P(0.0, 0.22, -0.28), chest=T(14, 30), shield=P(-0.04, 0.42, -0.06), face=P(-0.15, 1.0, 0.0))
+BASH1_HOLD = pose(BASH1_HIT, pelvis=P(0.0, 0.22, -0.28), chest=T(14, 30), shield=P(-0.04, 0.44, 0.02), face=P(-0.15, 1.0, 0.0))
 # Bash 2, from where the first one ends: back across from the left.
 BASH2_COCK = pose(
-    BASH1_HOLD, pelvis=P(-0.02, 0.10, -0.20), hips=T(10, 8), chest=T(40, 14), shield=P(-0.30, 0.18, -0.06),
+    BASH1_HOLD, pelvis=P(-0.02, 0.10, -0.20), hips=T(10, 8), chest=T(40, 14), shield=P(-0.30, 0.16, 0.12),
     face=P(-0.8, 0.6, 0.1),
 )
 BASH2_HIT = pose(
-    BASH1_HIT, pelvis=P(0.0, 0.26, -0.26), hips=T(-10, 10), chest=T(-24, 24), shield=P(0.04, 0.44, -0.02),
+    BASH1_HIT, pelvis=P(0.0, 0.26, -0.26), hips=T(-10, 10), chest=T(-24, 24), shield=P(0.04, 0.46, 0.06),
     face=P(0.1, 1.0, 0.0), foot_l=P(-0.10, 0.66, 0.0),
 )
-BASH2_HOLD = pose(BASH2_HIT, chest=T(-30, 28), shield=P(0.08, 0.42, -0.06))
+BASH2_HOLD = pose(BASH2_HIT, chest=T(-30, 28), shield=P(0.08, 0.44, 0.02))
 # The heavy bash (the button held): the back foot steps back and the buckler goes up over the right shoulder, the
 # body sinks while it waits, then the long lunge of the heavy cut and the buckler slammed forward and down.
 SLAM_COCK = pose(
@@ -141,14 +146,15 @@ SHIELD_2H_CLIPS = {
     ],
 }
 STEP = [(0.0, HELD), (0.25, HELD_BOB), (0.5, HELD), (0.75, HELD_BOB), (1.0, HELD)]
-STRIDE = [(0.0, TUCKED), (0.25, TUCKED_BOB), (0.5, TUCKED), (0.75, TUCKED_BOB), (1.0, TUCKED)]
+STRIDE = [(0.0, JOGGED), (0.25, JOGGED_BOB), (0.5, JOGGED), (0.75, JOGGED_BOB), (1.0, JOGGED)]
+DASH = [(0.0, SPRINTED), (0.25, SPRINTED_BOB), (0.5, SPRINTED), (0.75, SPRINTED_BOB), (1.0, SPRINTED)]
 STILL = [(0.0, TUCKED), (1.0, TUCKED)]
 RAISED = [(0.0, WALL), (0.5, WALL_SETTLED), (1.0, WALL)]
 SHIELD_2H_CARRIED = {
     "Idle_Shield_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, HUNG), (0.5, HUNG_BREATH), (1.0, HUNG)], None),
     "Walk_Shield_2H_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
     "Run_Shield_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE, None),
-    "Sprint_Shield_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE, None),
+    "Sprint_Shield_2H_Loop": ("ual1.glb", "Sprint_Loop", DASH, None),
     "Jump_Air_Shield_2H_Loop": ("combat.glb", "Jump_Air_Loop", STILL, None),
     "Jump_Land_Shield_2H": ("ual1.glb", "Jump_Land", STILL, None),
     # shield up on the move, paced as the sword-and-buckler ones (sword_moves.CARRIED_CLIPS)
