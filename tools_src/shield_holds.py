@@ -81,16 +81,19 @@ SHIELD_ONLY_CLIPS = {
 ELBOWS_OUT = {"elbow_l": P(-0.8, -0.3, -0.6), "elbow_r": P(0.8, -0.3, -0.6)}
 PUSHED = pose(GUARD, hips=T(-14, 6), chest=T(-6, 14), shield=P(-0.08, 0.34, -0.24), face=P(0.0, 1.0, 0.1), **ELBOWS_OUT)
 PUSHED_BREATH = pose(PUSHED, pelvis=P(0.0, -0.03, -0.16), chest=T(-6, 15.5), shield=P(-0.08, 0.34, -0.25))
-HUNG = pose(PUSHED, shield=P(-0.02, 0.25, -0.35), face=P(0.0, 1.0, 0.2))
-HUNG_BREATH = pose(HUNG, shield=P(-0.02, 0.25, -0.358))
-HELD = pose(PUSHED, shield=P(-0.04, 0.26, -0.30))
-HELD_BOB = pose(HELD, shield=P(-0.04, 0.26, -0.315))
+HUNG = pose(PUSHED, shield=P(-0.04, 0.37, -0.30), face=P(0.0, 1.0, 0.2))
+HUNG_BREATH = pose(HUNG, shield=P(-0.04, 0.37, -0.308))
+HELD = pose(PUSHED, shield=P(-0.05, 0.37, -0.26))
+HELD_BOB = pose(HELD, shield=P(-0.05, 0.37, -0.275))
+# running and in the air the trunk leans and folds: the buckler rides higher, in front of the stomach
+TUCKED = pose(PUSHED, shield=P(-0.06, 0.38, -0.14))
+TUCKED_BOB = pose(TUCKED, shield=P(-0.06, 0.38, -0.155))
 WALL = pose(BLOCK, hips=T(-20, 8), chest=T(-12, 24), shield=P(-0.08, 0.40, 0.04), face=P(0.0, 1.0, 0.1), **ELBOWS_OUT)
 WALL_SETTLED = pose(WALL, pelvis=P(0.0, -0.03, -0.23), shield=P(-0.08, 0.39, 0.03))
 
 # Bash 1: wound back beside the right shoulder, swatted forward through a short lunge.
 BASH1_COCK = pose(
-    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.10, 0.16, -0.06),
+    PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.10, 0.21, -0.06),
     face=P(0.5, 0.85, 0.1), foot_l=P(-0.11, 0.34, 0.08),
 )
 BASH1_HIT = pose(
@@ -138,13 +141,14 @@ SHIELD_2H_CLIPS = {
     ],
 }
 STEP = [(0.0, HELD), (0.25, HELD_BOB), (0.5, HELD), (0.75, HELD_BOB), (1.0, HELD)]
-STILL = [(0.0, HELD), (1.0, HELD)]
+STRIDE = [(0.0, TUCKED), (0.25, TUCKED_BOB), (0.5, TUCKED), (0.75, TUCKED_BOB), (1.0, TUCKED)]
+STILL = [(0.0, TUCKED), (1.0, TUCKED)]
 RAISED = [(0.0, WALL), (0.5, WALL_SETTLED), (1.0, WALL)]
 SHIELD_2H_CARRIED = {
     "Idle_Shield_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, HUNG), (0.5, HUNG_BREATH), (1.0, HUNG)], None),
     "Walk_Shield_2H_Loop": ("ual1.glb", "Walk_Loop", STEP, None),
-    "Run_Shield_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STEP, None),
-    "Sprint_Shield_2H_Loop": ("ual1.glb", "Sprint_Loop", STEP, None),
+    "Run_Shield_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE, None),
+    "Sprint_Shield_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE, None),
     "Jump_Air_Shield_2H_Loop": ("combat.glb", "Jump_Air_Loop", STILL, None),
     "Jump_Land_Shield_2H": ("ual1.glb", "Jump_Land", STILL, None),
     # shield up on the move, paced as the sword-and-buckler ones (sword_moves.CARRIED_CLIPS)

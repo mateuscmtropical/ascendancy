@@ -10,6 +10,10 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	&"Idle": &"melee/Sword_Idle",
 	&"Walk": &"melee/Walk_Armed",
 	&"Run": &"melee/Run_Armed",
+	# Rodeando à espera da vez ele anda de broquel erguido (a corrida de pernas abertas, recuando
+	# depois do corte, lia como um pulo).
+	&"Guard_Walk": &"melee/Block_Walk",
+	&"Guard_Run": &"melee/Block_Run",
 	# O corte 1 saindo da guarda, com a preparação longa: acerta quando o aviso do bandido acaba.
 	&"Attack": &"melee/Slash_Windup",
 	&"Hit": &"melee/Hit",

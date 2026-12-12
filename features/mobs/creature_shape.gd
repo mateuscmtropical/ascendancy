@@ -9,6 +9,9 @@ const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.
 ## jogador (raio do corpo dele). Sem isso o bando todo se empilhava num ponto dentro do jogador,
 ## batia no mesmo instante e um corte só acertava todos.
 const PREY_RADIUS: float = 0.4
+## Do centro do bicho ao do jogador nunca fica menos que isto: mais perto, o bicho some dentro do
+## boneco e não se vê o golpe de nenhum dos dois.
+const MIN_PREY_GAP: float = 0.8
 ## O que barra o passo: o mundo (paredes, cercas, pedras) e as peças quebráveis ainda presas.
 const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Superfície mais deitada que isto (normal.y acima) é chão de subir, não parede: a altura do bicho
@@ -22,7 +25,7 @@ static var _wall_probe: PhysicsRayQueryParameters3D
 ## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
 static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
 	var axis: PackedVector3Array = _axis(creature)
-	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = creature.body_size()
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
 		axis[0], axis[1], from, to
 	)
@@ -38,7 +41,7 @@ static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: fl
 
 ## As duas pontas do eixo da cápsula (deitada ao longo da frente nos de quatro patas).
 static func _axis(creature: Creature) -> PackedVector3Array:
-	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = creature.body_size()
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var lift: float = size.x if is_lying else size.y * 0.5
@@ -50,7 +53,7 @@ static func _axis(creature: Creature) -> PackedVector3Array:
 
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
-	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = creature.body_size()
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var lift: float = size.x if is_lying else size.y * 0.5
@@ -67,21 +70,30 @@ static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 ## Quanto o bicho anda (no chão) para sair de dentro dos vivos do bando (cada um sai metade) e de
 ## dentro do jogador (sai tudo).
 static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D) -> Vector3:
-	var size: float = CreatureStats.BODY_BY_SPECIES[creature.species].x
+	var size: float = creature.body_size().x
 	var push: Vector3 = Vector3.ZERO
 
 	for member in group:
 		var is_other: bool = member != creature and is_instance_valid(member)
 
 		if is_other and not member.vitals.is_dead():
-			var touching: float = size + CreatureStats.BODY_BY_SPECIES[member.species].x
+			var touching: float = size + member.body_size().x
 
 			push += _out_of(creature, member.global_position, touching) * 0.5
 
 	if prey != null:
-		push += _out_of(creature, prey.global_position, size + PREY_RADIUS)
+		push += _out_of(creature, prey.global_position, prey_gap(creature))
 
 	return push
+
+
+## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro
+## patas, que ficam de frente para a presa) mais o do jogador.
+static func prey_gap(creature: Creature) -> float:
+	var size: Vector2 = creature.body_size()
+	var front: float = size.y * 0.5 if creature.species in LYING_SPECIES else size.x
+
+	return maxf(front + PREY_RADIUS, MIN_PREY_GAP)
 
 
 ## O passo que o bicho consegue dar: inteiro se nada barra; contra uma parede, só o que corre ao
@@ -107,7 +119,7 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 ## A parede que o passo alcança (o raio sai do meio do corpo e vai até a frente dele mais o passo),
 ## ou vazio. Chão inclinado de subir não conta.
 static func _wall_ahead(creature: Creature, step: Vector3) -> Dictionary:
-	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[creature.species]
+	var size: Vector2 = creature.body_size()
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var lift: float = size.x if is_lying else size.y * 0.5
 	var front: float = size.y * 0.5 if is_lying else size.x

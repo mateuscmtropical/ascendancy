@@ -20,7 +20,7 @@ from sword_moves import (
     CUT3_HIT, CUT3_HOLD, CUT3_HOLD_END, CUT3_RISING, CUT3_THROUGH, CUT3_TOP,
     CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED, PLUNGE_UP, REST, REST_BREATH,
     STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
-    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, pose,
+    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, LAST_CUT_RISE_SHARE, RISE_SHARE, pose, rising,
 )
 import shield_holds
 from sword_rig import FREE, P, T, TWO_HANDS
@@ -91,28 +91,29 @@ FREE_SWINGING = {
 # ---------------------------------------------------------------------------------------------------------------
 # TWO_HANDS: both hands on the hilt
 # ---------------------------------------------------------------------------------------------------------------
-ELBOWS_DOWN = {"elbow_r": P(0.7, -0.5, -0.6), "elbow_l": P(-0.7, -0.4, -0.7)}
+ELBOWS_DOWN = {"elbow_r": P(0.9, -0.3, -0.5), "elbow_l": P(-0.9, -0.2, -0.6)}
 # Middle guard: the hilt in front of the belly, the point up and forward at the height of the eyes, the trunk
 # less turned than behind the buckler (both shoulders work).
 GUARD_2H = pose(
-    GUARD, hips=T(-20, 6), chest=T(-10, 14), sword=P(0.06, 0.30, -0.30), blade=P(-0.15, 0.55, 0.82), **ELBOWS_DOWN,
+    GUARD, hips=T(-20, 6), chest=T(-10, 14), sword=P(0.00, 0.36, -0.24), blade=P(-0.15, 0.55, 0.82), **ELBOWS_DOWN,
 )
-GUARD_2H_BREATH = pose(GUARD_2H, pelvis=P(0.0, -0.03, -0.16), chest=T(-10, 15.5), sword=P(0.06, 0.30, -0.31))
+GUARD_2H_BREATH = pose(GUARD_2H, pelvis=P(0.0, -0.03, -0.16), chest=T(-10, 15.5), sword=P(0.00, 0.36, -0.25))
 # Carried: the hilt by the right hip, the blade slanting up across the chest to the left shoulder. One pose for
 # standing, walking, running, sprinting, jumping and rolling: the hands never leave the hilt between them.
-CARRY_2H = pose(GUARD_2H, sword=P(0.05, 0.27, -0.30), blade=P(-0.42, 0.30, 0.86))
-CARRY_2H_BOB = pose(CARRY_2H, sword=P(0.05, 0.27, -0.315))
+CARRY_2H = pose(GUARD_2H, sword=P(-0.05, 0.41, -0.16), blade=P(-0.42, 0.30, 0.86))
+CARRY_2H_BOB = pose(CARRY_2H, sword=P(-0.05, 0.41, -0.175))
 # Standing at rest: the same carry, a little lower. With the point down it read as a sword dangling from one
 # hand: seen from the front the hilt and both hands hid behind the hip.
-REST_2H = pose(GUARD_2H, sword=P(0.03, 0.24, -0.32), blade=P(-0.38, 0.35, 0.86))
-REST_2H_BREATH = pose(REST_2H, sword=P(0.03, 0.24, -0.328))
+REST_2H = pose(GUARD_2H, sword=P(-0.03, 0.41, -0.16), blade=P(-0.38, 0.35, 0.86))
+REST_2H_BREATH = pose(REST_2H, sword=P(-0.03, 0.41, -0.168))
 # Running: the hilt by the right ribs and the blade up over the right shoulder, so the trunk leaning into the
 # run does not lay it flat at the waist.
-RUN_2H = pose(GUARD_2H, sword=P(0.14, 0.24, -0.22), blade=P(0.30, -0.25, 0.92))
-RUN_2H_BOB = pose(RUN_2H, sword=P(0.14, 0.24, -0.235))
+RUN_2H = pose(GUARD_2H, sword=P(0.06, 0.36, -0.13), blade=P(0.30, -0.25, 0.92))
+RUN_2H_BOB = pose(RUN_2H, sword=P(0.06, 0.36, -0.145))
 
 # Great cut 1, from the right shoulder down to the left: the hilt goes up beside the right ear with the trunk
-# wound back, both arms drive it down through the front and the blade ends low on the left.
+# wound back, both arms drive it down through the front and the blade ends low on the left. The cuts end with
+# the arms long (the hilt 42 cm and more ahead of the chest): 10 cm nearer, both forearms lay across the belly.
 GREAT1_COCK = pose(
     CUT1_COCK, sword=P(0.20, 0.04, 0.26), blade=P(0.30, -0.50, 0.81), elbow_r=P(1.0, -0.3, 0.2),
     elbow_l=P(-0.3, 0.6, -0.7),
@@ -122,11 +123,11 @@ GREAT1_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT1_THROUGH = pose(
-    CUT1_THROUGH, sword=P(-0.10, 0.34, -0.22), blade=P(-0.30, 0.90, 0.30), elbow_r=P(0.5, 0.0, -0.9),
+    CUT1_THROUGH, sword=P(-0.14, 0.44, -0.27), blade=P(-0.30, 0.90, 0.30), elbow_r=P(0.5, 0.0, -0.9),
     elbow_l=P(-0.9, -0.3, -0.3),
 )
-GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.12, 0.33, -0.23), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
-GREAT1_HOLD_END = pose(GREAT1_HOLD, pelvis=CUT1_HOLD_END["pelvis"], hips=CUT1_HOLD_END["hips"], chest=CUT1_HOLD_END["chest"])
+GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.16, 0.42, -0.28), blade=P(-0.34, 0.90, 0.26), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
+GREAT1_HOLD_END = rising(GREAT1_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 2, from the left shoulder across to the right, the back foot shuffling up.
 GREAT2_COCK = pose(
     CUT2_COCK, sword=P(-0.14, 0.18, 0.12), blade=P(-0.55, -0.40, 0.73), elbow_r=P(0.4, 0.6, -0.6),
@@ -137,11 +138,11 @@ GREAT2_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT2_THROUGH = pose(
-    CUT2_THROUGH, sword=P(0.12, 0.32, -0.20), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
+    CUT2_THROUGH, sword=P(0.09, 0.41, -0.25), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
     elbow_l=P(-0.4, 0.1, -0.9),
 )
-GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.12, 0.31, -0.21), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
-GREAT2_HOLD_END = pose(GREAT2_HOLD, pelvis=CUT2_HOLD_END["pelvis"], hips=CUT2_HOLD_END["hips"], chest=CUT2_HOLD_END["chest"])
+GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.09, 0.40, -0.26), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
+GREAT2_HOLD_END = rising(GREAT2_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 3, overhead: the hilt climbs over the head with both elbows high, the hips drop over a long step and
 # the blade comes down to the ground in front.
 GREAT3_RISING = pose(
@@ -157,20 +158,22 @@ GREAT3_HIT = pose(
     CUT3_HIT, sword=P(0.02, 0.42, 0.04), blade=P(-0.05, 0.90, 0.42), elbow_r=P(0.7, -0.2, -0.7),
     elbow_l=P(-0.7, -0.2, -0.7),
 )
-GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.92, 0.34), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.08), blade=P(0.0, 0.93, 0.30), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD_END = pose(GREAT3_HOLD, pelvis=CUT3_HOLD_END["pelvis"], hips=CUT3_HOLD_END["hips"], chest=CUT3_HOLD_END["chest"])
+GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.36, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
+GREAT3_HOLD_END = rising(GREAT3_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE)
 # The heavy great cut: the overhead one held at the top, the trunk arched back and the blade hanging down the back,
 # then a longer step and the blade all the way to the ground.
 GREAT_HEAVY_TOP = pose(GREAT3_TOP, pelvis=P(0.0, 0.02, -0.10), chest=T(-18, -26), blade=P(0.0, -0.85, 0.50))
 GREAT_HEAVY_HIT = pose(GREAT3_HIT, pelvis=P(0.0, 0.36, -0.34), foot_l=P(-0.08, 0.90, 0.0), blade=P(-0.05, 0.97, 0.20))
 GREAT_HEAVY_THROUGH = pose(GREAT3_THROUGH, pelvis=P(0.0, 0.50, -0.47), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.05))
 GREAT_HEAVY_HOLD = pose(GREAT3_HOLD, pelvis=P(0.0, 0.50, -0.50), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.02))
-GREAT_HEAVY_HOLD_END = pose(GREAT_HEAVY_HOLD, pelvis=P(0.0, 0.48, -0.46), hips=GREAT3_HOLD_END["hips"], chest=GREAT3_HOLD_END["chest"])
+GREAT_HEAVY_HOLD_END = rising(GREAT_HEAVY_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE)
 # The thrusts with both hands on the shaft: the same body as the one-handed ones, the hands lower and closer in.
 ARMS_BACK_2H = {"elbow_r": P(0.8, -0.8, 0.2), "elbow_l": P(-0.5, -0.3, -0.8)}
 ARMS_OUT_2H = {"elbow_r": P(0.7, -0.2, -0.7), "elbow_l": P(-0.7, -0.2, -0.7)}
 THRUST_2H_COCK = pose(THRUST_COCK, sword=P(0.26, -0.10, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
+# between the guard and the right hip the hands go round the side of the waist, not through it
+THRUST_2H_ROUND = {"sword": P(0.27, 0.15, -0.23)}
 # the trunk stays square at the hit: turned as in the one-handed thrust, the left hand could not follow the hilt
 THRUST_2H_HIT = pose(THRUST_HIT, chest=T(2, 24, 2), sword=P(0.04, 0.56, -0.10), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
 THRUST_2H_HOLD = pose(THRUST_HOLD, chest=T(2, 24, 2), sword=P(0.04, 0.58, -0.11), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
@@ -181,7 +184,7 @@ THRUST_2H_LONG_HOLD = pose(THRUST_LONG_HOLD, chest=T(-4, 34, 2), sword=P(0.03, 0
 GREAT_RUN_HIT = pose(GREAT1_HIT, pelvis=HEAVY_HIT["pelvis"], foot_l=HEAVY_HIT["foot_l"])
 GREAT_RUN_THROUGH = pose(GREAT1_THROUGH, pelvis=HEAVY_THROUGH["pelvis"], foot_l=HEAVY_THROUGH["foot_l"])
 GREAT_RUN_HOLD = pose(GREAT1_HOLD, pelvis=HEAVY_HOLD["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
-GREAT_RUN_HOLD_END = pose(GREAT1_HOLD_END, pelvis=HEAVY_HOLD_END["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
+GREAT_RUN_HOLD_END = rising(GREAT_RUN_HOLD, GUARD_2H, RISE_SHARE)
 PLUNGE_UP_2H = pose(PLUNGE_UP, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
 HIT_2H = pose(HIT, sword=P(0.14, 0.20, -0.16), blade=P(0.30, 0.30, 0.90), elbow_r=P(1.0, -0.4, -0.2), elbow_l=P(-1.0, -0.2, -0.4))
 HIT_2H_SETTLED = pose(HIT_SETTLED, sword=P(0.08, 0.28, -0.26), blade=P(0.0, 0.50, 0.86), **ELBOWS_DOWN)
@@ -217,8 +220,8 @@ TWO_HAND_CLIPS = {
         (22, GREAT3_HOLD), (32, GREAT3_HOLD_END), (38, FEET_BACK), (41, FEET_HOME), (45, GUARD_2H),
     ],
     "Great_Thrust": [
-        (0, GUARD_2H), (7, THRUST_2H_COCK), (10.5, THRUST_2H_HIT), (14, THRUST_2H_HOLD), (20, THRUST_2H_BACK), (26, STEP_BACK),
-        (32, GUARD_2H),
+        (0, GUARD_2H), (3.5, THRUST_2H_ROUND), (7, THRUST_2H_COCK), (10.5, THRUST_2H_HIT), (14, THRUST_2H_HOLD),
+        (20, THRUST_2H_BACK), (26, {**STEP_BACK, **THRUST_2H_ROUND}), (32, GUARD_2H),
     ],
     "Great_Thrust_Long": [
         (0, THRUST_2H_BACK), (8, THRUST_2H_LONG_COCK), (12, THRUST_2H_LONG_HIT), (16, THRUST_2H_LONG_HOLD),
@@ -235,7 +238,8 @@ TWO_HAND_CLIPS = {
 }
 STEP_2H = [(0.0, CARRY_2H), (0.25, CARRY_2H_BOB), (0.5, CARRY_2H), (0.75, CARRY_2H_BOB), (1.0, CARRY_2H)]
 STRIDE_2H = [(0.0, RUN_2H), (0.25, RUN_2H_BOB), (0.5, RUN_2H), (0.75, RUN_2H_BOB), (1.0, RUN_2H)]
-HELD_2H = [(0.0, CARRY_2H), (1.0, CARRY_2H)]
+TUCKED_2H = pose(CARRY_2H, sword=P(-0.05, 0.44, -0.10))
+HELD_2H = [(0.0, TUCKED_2H), (1.0, TUCKED_2H)]
 TWO_HAND_CARRIED = {
     "Idle_Armed_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST_2H), (0.5, REST_2H_BREATH), (1.0, REST_2H)], None),
     "Walk_Armed_2H_Loop": ("ual1.glb", "Walk_Loop", STEP_2H, None),

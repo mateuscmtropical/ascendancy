@@ -97,9 +97,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 
+	# Abre quando o E sobe: E + clique troca a pegada da arma (WeaponHands), como no Elden Ring.
 	if event.is_action_pressed(TOGGLE_ACTION):
 		get_viewport().set_input_as_handled()
-		set_open(not visible)
+		WeaponHands.grip_combo_used = visible
+		set_open(false)
+	elif event.is_action_released(TOGGLE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(not WeaponHands.grip_combo_used)
+		WeaponHands.grip_combo_used = false
 
 
 ## Esc fecha antes do menu de opções ver a tecla.

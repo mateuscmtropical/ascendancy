@@ -441,6 +441,26 @@ CLIPS = {
         (0.60, {"pelvis": V(-0.16, 0.19, 0.02), "hips": V(-76.0, 0.0, -10.0), "chest": V(10.0, 0.0, -4.0), "head": V(0.0, 0.0, -6.0), "sole_r": V(-154.0, 0.0, 0.0), "knee_r": V(-0.44, 0.9, 0.1), "foot_l": V(-0.20, 0.0, 0.58), "sole_l": V(-88.0, 10.0, -25.0), "knee_l": V(0.3, -1.0, 0.9), "hand_l": V(-0.08, 0.04, -0.10)}),
         (0.84, {"pelvis": V(-0.01, 0.01, -0.05), "hips": V(-4.0, 0.0, 0.0), "chest": V(0.0, 5.0, 0.0), "sole_r": V(-48.0, 0.0, 0.0), "foot_l": V(0.0, 0.0, 0.01), "sole_l": V(-6.0, 6.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
     ]),
+    # Lead jab and rear cross, in place of the library's (whose arm left the trunk by a hand's width and whose feet
+    # and hips stayed put: from the game camera, behind, the blow did not read). The front foot steps half a pace,
+    # the hips and the trunk turn behind the fist, the other hand rides forward with the body, and all of it comes
+    # back to the guard. Same lengths and strike instants as the library's (FighterMoves: 0.21 and 0.29 s).
+    "Punch_Jab": (0.87, [
+        (0.08, {"pelvis": V(0.0, 0.03, -0.03), "hips": V(8.0, 0.0, 0.0), "chest": V(8.0, 2.0, 0.0), "hand_l": V(0.0, 0.06, -0.02)}),
+        (0.14, {"foot_l": V(0.0, -0.12, 0.05)}),
+        (0.21, {"pelvis": V(0.0, -0.16, -0.05), "hips": V(-26.0, 4.0, 0.0), "chest": V(-18.0, 8.0, 0.0), "hand_l": V(-0.06, -0.52, -0.03), "hand_r": V(0.04, -0.10, 0.0), "foot_l": V(0.0, -0.22, 0.0)}),
+        (0.28, {"pelvis": V(0.0, -0.17, -0.06), "hips": V(-28.0, 4.0, 0.0), "chest": V(-20.0, 8.0, 0.0), "hand_l": V(-0.06, -0.49, -0.04), "hand_r": V(0.04, -0.10, 0.0), "foot_l": V(0.0, -0.22, 0.0)}),
+        (0.50, {"pelvis": V(0.0, -0.08, -0.03), "hips": V(-8.0, 0.0, 0.0), "chest": V(-8.0, 2.0, 0.0), "hand_l": V(-0.02, -0.10, 0.0), "hand_r": V(0.02, -0.04, 0.0), "foot_l": V(0.0, -0.12, 0.04)}),
+        (0.66, {"pelvis": V(0.0, 0.0, -0.02), "hand_l": V(0.0, 0.0, -0.02), "foot_l": V(0.0, 0.0, 0.0)}),
+    ]),
+    "Punch_Cross": (1.00, [
+        (0.12, {"pelvis": V(-0.02, 0.04, -0.05), "hips": V(-14.0, 2.0, 0.0), "chest": V(-16.0, 4.0, 0.0), "hand_r": V(-0.03, 0.06, -0.02), "hand_l": V(0.0, 0.02, 0.0)}),
+        (0.21, {"foot_l": V(0.0, -0.14, 0.06)}),
+        (0.29, {"pelvis": V(0.02, -0.22, -0.07), "hips": V(40.0, 6.0, 0.0), "chest": V(48.0, 10.0, 0.0), "hand_r": V(0.16, -0.68, -0.03), "hand_l": V(-0.02, -0.12, 0.02), "foot_l": V(0.0, -0.26, 0.0), "foot_r": V(0.0, -0.05, 0.03)}),
+        (0.36, {"pelvis": V(0.02, -0.23, -0.08), "hips": V(43.0, 6.0, 0.0), "chest": V(52.0, 10.0, 0.0), "hand_r": V(0.16, -0.64, -0.04), "hand_l": V(-0.02, -0.12, 0.02), "foot_l": V(0.0, -0.26, 0.0), "foot_r": V(0.0, -0.05, 0.03)}),
+        (0.60, {"pelvis": V(0.0, -0.10, -0.04), "hips": V(12.0, 0.0, 0.0), "chest": V(14.0, 3.0, 0.0), "hand_r": V(0.04, -0.14, 0.0), "hand_l": V(0.0, -0.04, 0.0), "foot_l": V(0.0, -0.14, 0.05), "foot_r": V(0.0, 0.0, 0.0)}),
+        (0.80, {"pelvis": V(0.0, 0.0, -0.02), "hand_r": V(0.0, 0.0, -0.02), "foot_l": V(0.0, 0.0, 0.0)}),
+    ]),
     # rear uppercut: dip and coil to the rear side, then legs and hips throw the fist up the centre line
     "Punch_Uppercut": (0.70, [
         (0.11, {"pelvis": V(-0.03, 0.02, -0.13), "hips": V(-18.0, 6.0, -5.0), "chest": V(-12.0, 12.0, -10.0), "hand_r": V(0.02, -0.02, -0.30), "elbow_r": V(-0.3, 0.9, -0.4), "hand_l": V(-0.02, 0.05, 0.0)}),

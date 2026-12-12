@@ -68,18 +68,29 @@ func test_a_blow_inside_the_untouchable_start_of_a_roll_does_nothing() -> void:
 	assert_eq(_heavy_marks, [])
 
 
-func test_a_blow_held_on_the_shield_keeps_the_feet_and_the_guard() -> void:
+func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -> void:
 	var start: Vector3 = _player.global_position
+	var camera: PlayerCamera = _player.get_node("CameraYaw")
+	var slid: Vector3
 
 	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
 	_fighter.set_blocking(true)
 	_hit(HEAVY_ENERGY)
+
+	assert_true(HitStop.is_stopped(), "the world stops for an instant")
+	assert_gt(camera._shake, 0.0, "the camera shakes")
+	assert_eq(_player.find_children("*", "GPUParticles3D", false, false).size(), 1, "sparks")
+
+	HitStop.release()
 	_run(PlayerStagger.HEAVY_SECONDS)
+	slid = _player.global_position - start
 
 	assert_lt(_vitals.value(Vitals.Pool.HEALTH), 200.0, "a part passes the shield")
 	assert_eq(_heavy_marks, [], "the shield took it: no stagger")
+	assert_false(_stagger.is_staggered())
 	assert_true(_fighter.is_blocking())
-	assert_almost_eq(_player.global_position, start, Vector3.ONE * 0.01)
+	assert_true(_player.is_physics_processing(), "the body is the player's again")
+	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
 
 
 func test_the_killing_blow_falls_instead_of_staggering() -> void:
@@ -207,7 +218,7 @@ func test_a_killing_blow_during_the_stagger_leaves_the_body_to_the_fall() -> voi
 
 	assert_false(_stagger.is_staggered())
 	assert_false(_fighter.is_staggered)
-	assert_eq(_model.current_animation(), PlayerCombat.DEATH_ANIMATION, "the fall was not replaced")
+	assert_eq(_model.current_animation(), PlayerCombat.FALL_ANIMATION, "the fall was not replaced")
 
 
 func _hit(energy: float) -> void:
