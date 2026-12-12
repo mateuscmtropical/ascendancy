@@ -59,14 +59,14 @@ CUT1_HIT = pose(
 CUT1_THROUGH = pose(
     CUT1_HIT, pelvis=P(-0.04, 0.34, -0.30), hips=T(26, 14), chest=T(60, 32, 6), head=T(22, 8),
     foot_l=P(-0.10, 0.74, 0.0),
-    sword=P(-0.02, 0.30, -0.26), blade=P(-0.85, -0.15, -0.3), elbow_r=P(0.3, 0.2, -1.0),
+    sword=P(0.08, 0.36, -0.24), blade=P(-0.85, -0.15, -0.3), elbow_r=P(0.3, 0.2, -1.0),
     shield=P(-0.22, 0.10, -0.16), face=P(-0.7, 0.7, 0.0), elbow_l=P(-0.8, -0.6, -0.6),
     sole_r=T(-15, 50),
 )
 CUT1_HOLD = pose(
     CUT1_THROUGH, pelvis=P(-0.04, 0.30, -0.33), hips=T(28, 16), chest=T(64, 34, 6), head=T(24, 10),
     foot_l=P(-0.10, 0.72, 0.0),
-    sword=P(-0.04, 0.32, -0.24), blade=P(-0.9, 0.35, -0.2),
+    sword=P(0.06, 0.38, -0.22), blade=P(-0.9, 0.35, -0.2),
 )
 CUT1_HOLD_END = rising(CUT1_HOLD, GUARD, RISE_SHARE)
 
@@ -74,7 +74,7 @@ CUT1_HOLD_END = rising(CUT1_HOLD, GUARD, RISE_SHARE)
 # shuffles up, the hips turn back and sink again, sword ends low behind on the right.
 CUT2_COCK = pose(
     CUT1_HOLD_END, pelvis=P(-0.05, 0.26, -0.24), hips=T(38, 10), chest=T(88, 28, 6), head=T(16, 6),
-    sword=P(-0.10, 0.20, 0.12), blade=P(-0.55, -0.45, 0.7), elbow_r=P(0.4, 0.5, -0.4),
+    sword=P(-0.02, 0.30, 0.16), blade=P(-0.55, -0.45, 0.7), elbow_r=P(0.4, 0.5, -0.4),
     shield=P(-0.20, 0.14, -0.20), face=P(-0.6, 0.8, 0.0),
     foot_r=P(0.19, -0.16, 0.07), sole_r=T(-25, 10),
 )

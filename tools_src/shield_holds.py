@@ -43,7 +43,7 @@ HOOK_HIT = pose(
     FIST_GUARD, pelvis=P(0.0, 0.06, -0.19), hips=T(-8, 8), chest=T(26, 22), sword=P(-0.05, 0.36, -0.06),
     blade=P(-0.3, 0.3, 0.9), elbow_r=P(1.0, 0.0, 0.1), sole_r=T(-25, 30),
 )
-HOOK_THROUGH = pose(HOOK_HIT, chest=T(34, 22), sword=P(-0.18, 0.28, -0.08))
+HOOK_THROUGH = pose(HOOK_HIT, chest=T(34, 22), sword=P(-0.10, 0.36, -0.06))
 
 UPPER_COCK = pose(
     FIST_GUARD, pelvis=P(0.0, -0.03, -0.25), chest=T(-34, 24), sword=P(0.24, 0.12, -0.42), blade=P(-1.0, 0.2, 0.0),

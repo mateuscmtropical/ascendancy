@@ -44,6 +44,7 @@ from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, settle
 FRAMES_PER_SECOND = 30
 # samples per key frame of the authored clips (the file is exported at FRAMES_PER_SECOND * SUBSTEPS)
 SUBSTEPS = 2
+SETTLE_SAMPLES = 16
 # Frames (at 30 a second) each channel runs ahead of the keys (negative: behind). The weapon hands keep 0, so the
 # blade crosses the target on the strike frame.
 LEAD_FRAMES = {"pelvis": 1.0, "hips": 1.0, "chest": 0.5, "head": -1.0, "elbow_r": -0.5, "elbow_l": -0.5}
@@ -98,6 +99,9 @@ HAND_CLEAR, POMMEL_CLEAR = 0.06, 0.03
 FOREARM_CLEAR = 0.04
 # where along the forearm that is measured, from the elbow (0) to the wrist (1)
 FOREARM_SHARES = (0.0, 0.25, 0.5, 0.75)
+# the blade is checked against the trunk at these shares of its length, as a rod this thick
+BLADE_SHARES = (0.2, 0.4, 0.6, 0.8, 1.0)
+BLADE_CLEAR = 0.01
 # a fist turns about this far round the forearm either way from thumb-toward-the-upper-arm; past it the wrist
 # reads as wrung (the owner, 2026-12-12: "parece que a mão dele torce")
 FIST_TURN_DEGREES = 90.0
@@ -614,7 +618,9 @@ class SwordRig(Rig):
         world[hand] = placed(wrist, hand_turn)
         inside = max(self.trunk.push_out(world, elbow.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
         tip = wrist + hand_turn @ MAIN_GRIP + hand_turn.col[2] * BLADE_REACH
-        self.arms[side] = (fist_turn(hand_turn.col[2], shoulder, elbow, forearm), inside, tip, abs(kept), self.swing[side])
+        grip = wrist + hand_turn @ MAIN_GRIP
+        blade_in = max(self.trunk.push_out(world, grip.lerp(tip, share), BLADE_CLEAR).length for share in BLADE_SHARES)
+        self.arms[side] = (fist_turn(hand_turn.col[2], shoulder, elbow, forearm), inside, tip, abs(kept), self.swing[side], blade_in)
 
         if side == "r":
             self.wrist_log.append((aim.dot(forearm), world[hand].to_3x3()))
@@ -800,6 +806,13 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     print_body(name, rig.push_log)
     print_arms(name, rig.arm_log)
 
+    # only where the sword is in the hand; a draw or a sheathe also counts the samples where it hangs at the hip
+    blade_log = [sample for sample in rig.arm_log if "r" in sample]
+
+    if hold in SWORD_IN_HAND and blade_log:
+        blade = worst(blade_log, "r", 5)
+        print(f"BLADE {name}: in the trunk up to {blade[0] * 100.0:.1f} cm (sample {blade[1]})")
+
     if hold in (TWO_HANDS, SHIELD_TWO_HANDS):
         print(f"GRIP {name}: second hand off its grip by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
 
@@ -899,6 +912,7 @@ def bake_authored(rig: SwordRig, channels: dict, last: float, pinned: tuple = ()
 
     # the elbows reach a pinned frame turned as a clip that starts from that pose has them (its first sample)
     due = {round(pin * SUBSTEPS): fresh_swing(rig, poses[round(pin * SUBSTEPS)]) for pin in pinned}
+    due[len(poses) - 1] = settled_swing(rig, poses[-1])
     rig.restart()
     rig.swing_due = due
 
@@ -913,6 +927,17 @@ def fresh_swing(rig: SwordRig, pose: dict) -> dict:
     rig.restart()
     rig.edge_roll = 0.0
     rig.solve(pose)
+
+    return dict(rig.swing)
+
+
+def settled_swing(rig: SwordRig, pose: dict) -> dict:
+    """The elbows' turns once the pose has been held still (a looping stance after the clip has them so)."""
+    rig.restart()
+    rig.edge_roll = 0.0
+
+    for _ in range(SETTLE_SAMPLES):
+        rig.solve(pose)
 
     return dict(rig.swing)
 
