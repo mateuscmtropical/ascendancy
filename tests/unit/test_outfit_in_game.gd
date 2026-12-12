@@ -110,13 +110,14 @@ func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() 
 	assert_eq((_sways(skeleton)[0] as ApparelSway).setting_count, 3, "three chains")
 	assert_eq(ApparelSway.sway_bones(skeleton).size(), 12, "of four loose bones each")
 
+	# O modelo olha para +Z: correr para lá é correr de frente, e o pano fica para -Z.
 	for frame in 40:
 		_player.global_position += (
-			Vector3.FORWARD * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN] / 60.0
+			Vector3.BACK * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN] / 60.0
 		)
 		await wait_process_frames(1)
 
-	assert_gt(hem[0].z - hem_at_rest.z, 0.15, "the hem stays behind")
+	assert_gt(hem_at_rest.z - hem[0].z, 0.15, "the hem stays behind")
 
 	_inventory.unequip(&"capa_viagem")
 	await wait_frames(2)

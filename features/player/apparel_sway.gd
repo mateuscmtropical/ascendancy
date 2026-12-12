@@ -25,14 +25,25 @@ const DRAG: float = 0.2
 const TOP_DRAG_SHARE: float = 0.3
 ## Meia espessura do pano contra as cápsulas do corpo.
 const CLOTH_RADIUS: float = 0.03
-## Cápsulas do corpo: do osso até o outro osso, com este raio.
+## Cápsulas do corpo: do osso até o filho dele, com este raio, a esta distância para o lado.
+## Sempre até o filho direto: a cápsula gira com o osso em que está, e uma só de spine_01 ao
+## pescoço saía 30 graus do tronco quando a animação curva a coluna (o alto empurrava o pano para
+## longe e a lombar ficava sem nada; ao parar de correr o colete aparecia através do pano). O
+## tronco é largo e chato: duas cápsulas lado a lado por osso, e não uma redonda no meio, que
+## deixava o pano entrar pelos flancos.
 const BODY_CAPSULES: Array[Array] = [
-	[&"pelvis", &"spine_01", 0.16],
-	[&"spine_01", &"neck_01", 0.15],
-	[&"thigh_l", &"calf_l", 0.1],
-	[&"thigh_r", &"calf_r", 0.1],
-	[&"calf_l", &"foot_l", 0.075],
-	[&"calf_r", &"foot_r", 0.075],
+	[&"pelvis", &"spine_01", 0.13, -0.08],
+	[&"pelvis", &"spine_01", 0.13, 0.08],
+	[&"spine_01", &"spine_02", 0.12, -0.08],
+	[&"spine_01", &"spine_02", 0.12, 0.08],
+	[&"spine_02", &"spine_03", 0.12, -0.08],
+	[&"spine_02", &"spine_03", 0.12, 0.08],
+	[&"spine_03", &"neck_01", 0.12, -0.08],
+	[&"spine_03", &"neck_01", 0.12, 0.08],
+	[&"thigh_l", &"calf_l", 0.1, 0.0],
+	[&"thigh_r", &"calf_r", 0.1, 0.0],
+	[&"calf_l", &"foot_l", 0.075, 0.0],
+	[&"calf_r", &"foot_r", 0.075, 0.0],
 ]
 
 
@@ -94,7 +105,7 @@ func _hang(bones: Array) -> void:
 		_hang_chain(index, roots[index], bones)
 
 	for capsule: Array in BODY_CAPSULES:
-		_add_capsule(capsule[0], capsule[1], capsule[2])
+		_add_capsule(capsule[0], capsule[1], capsule[2], capsule[3])
 
 
 func _hang_chain(index: int, root: String, bones: Array) -> void:
@@ -123,8 +134,8 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_gravity_direction(index, Vector3.DOWN)
 
 
-## Uma cápsula do corpo, do osso from até o osso to, que o pano não atravessa.
-func _add_capsule(from: StringName, to: StringName, radius: float) -> void:
+## Uma cápsula do corpo, do osso from até o osso to e side para o lado, que o pano não atravessa.
+func _add_capsule(from: StringName, to: StringName, radius: float, side: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var capsule: SpringBoneCollisionCapsule3D = SpringBoneCollisionCapsule3D.new()
 	var from_rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(from))
@@ -134,7 +145,7 @@ func _add_capsule(from: StringName, to: StringName, radius: float) -> void:
 
 	add_child(capsule)
 	capsule.bone_name = from
-	capsule.position_offset = along * 0.5
+	capsule.position_offset = along * 0.5 + from_rest.basis.inverse() * Vector3.RIGHT * side
 	capsule.rotation_offset = Quaternion(Vector3.UP, along.normalized())
 	capsule.radius = radius
 	capsule.height = along.length() + radius * 2.0
