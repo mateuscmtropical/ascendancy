@@ -21,6 +21,36 @@ const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 }
 
 
+## O escudo e a espada, cada um na mão ou guardado no seu lugar; devolve a espada (nula sem ela).
+static func mount_both(
+	model: CharacterModel,
+	held: Array[Node3D],
+	off_weapon: String,
+	is_off_in_hand: bool,
+	main_weapon: String,
+	is_main_in_hand: bool
+) -> Node3D:
+	mount(
+		model,
+		held,
+		off_weapon,
+		is_off_in_hand,
+		sling,
+		WeaponHands.OFF_BONE,
+		WeaponHands.OFF_GRIP_BASIS
+	)
+
+	return mount(
+		model,
+		held,
+		main_weapon,
+		is_main_in_hand,
+		sheathe,
+		WeaponHands.MAIN_BONE,
+		WeaponHands.MAIN_GRIP_BASIS
+	)
+
+
 ## A arma na mão (pela pegada) ou guardada por `stow`, anotada em `held`; nula se não há arma.
 static func mount(
 	model: CharacterModel,

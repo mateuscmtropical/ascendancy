@@ -47,12 +47,6 @@ const BASH_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 }
 ## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
 const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
-const DRAW_ANIMATION: StringName = &"melee/Draw"
-const SHEATHE_ANIMATION: StringName = &"melee/Sheathe"
-const SWITCH_SECONDS_BY_ANIMATION: Dictionary[StringName, float] = {
-	DRAW_ANIMATION: WeaponPoses.DRAW_GRAB_SECONDS,
-	SHEATHE_ANIMATION: WeaponPoses.SHEATHE_GRAB_SECONDS,
-}
 ## A mão entra no gesto de sacar ou guardar sem tranco (0,08 s cortava o braço para o cabo).
 const SWITCH_BLEND_SECONDS: float = 0.18
 ## Trocar de pegada (uma mão <-> duas, pegar ou largar o escudo): a postura nova entra devagar,
@@ -95,6 +89,8 @@ var _trail: BladeTrail = BladeTrail.new()
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
+## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
+var _grip_after_switch: Array[bool] = [false, false]
 
 
 func _init() -> void:
@@ -142,13 +138,17 @@ func toggle_drawn() -> void:
 	if is_switching() or (should_arm and not _has_weapon()):
 		return
 
+	_grip_after_switch = [_is_two_handed, _is_shield_two_handed]
+	_start_switch(clip, should_arm, WeaponPoses.GRAB_SECONDS_BY_ARMING[should_arm])
+
+
+## O gesto de trocar uma arma de lugar: ela muda no instante da pegada e o resto do clipe segue.
+func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> void:
 	_fighter.cancel()
 	_fighter.set_blocking(false)
 	_attack_after_draw = &""
 	_switching_to_armed = should_arm
-	_switch_seconds_left = (
-		WeaponPoses.DRAW_GRAB_SECONDS if should_arm else WeaponPoses.SHEATHE_GRAB_SECONDS
-	)
+	_switch_seconds_left = grab_seconds
 	_switch_clip_seconds_left = _model.animation_length(clip)
 	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS)
 
@@ -282,7 +282,7 @@ func _advance_switch(delta: float) -> void:
 
 	if was_before_grab and _switch_seconds_left <= 0.0:
 		_is_armed = _switching_to_armed
-		_place_weapons()
+		_take_grip()
 		_attack_after_draw_if_asked()
 
 	if not is_switching():
@@ -292,7 +292,7 @@ func _advance_switch(delta: float) -> void:
 ## Um golpe apertado durante o saque não se perde (em Elden Ring o botão fica guardado até o golpe
 ## poder sair): espera a mão pegar o cabo e sai dali, cortando o resto do clipe do saque.
 func _keep_attack_for_the_draw(event: InputEvent) -> void:
-	if not _switching_to_armed:
+	if not _switching_to_armed or Input.is_action_pressed(GRIP_KEY_ACTION):
 		return
 
 	for action in ARMED_ATTACK_BY_ACTION:
@@ -303,7 +303,7 @@ func _keep_attack_for_the_draw(event: InputEvent) -> void:
 
 
 func _attack_after_draw_if_asked() -> void:
-	if _attack_after_draw == &"" or not _is_armed:
+	if _attack_after_draw == &"" or not _is_armed or _switch_seconds_left > 0.0:
 		return
 
 	_switch_clip_seconds_left = 0.0
@@ -363,23 +363,8 @@ func _place_weapons() -> void:
 		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
 	_refresh_hold()
-	WeaponMounts.mount(
-		_model,
-		_held,
-		off_weapon,
-		_is_shield_in_hand(),
-		WeaponMounts.sling,
-		OFF_BONE,
-		OFF_GRIP_BASIS
-	)
-	sword = WeaponMounts.mount(
-		_model,
-		_held,
-		main_weapon,
-		_is_sword_in_hand(),
-		WeaponMounts.sheathe,
-		MAIN_BONE,
-		MAIN_GRIP_BASIS
+	sword = WeaponMounts.mount_both(
+		_model, _held, off_weapon, _is_shield_in_hand(), main_weapon, _is_sword_in_hand()
 	)
 
 	if sword != null and _is_sword_in_hand():
@@ -393,10 +378,28 @@ func is_two_handed() -> bool:
 	return _is_two_handed
 
 
+## Com as duas armas de fora, a que muda de lugar (o escudo vai às costas ou a espada à cintura, ou
+## voltam) faz o gesto e troca no instante da pegada, como ao sacar; sem isso a troca é na hora.
 func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
+	var clip: StringName = WeaponPoses.grip_clip(
+		_has_sword() and is_shield_two_handed != _is_shield_two_handed,
+		is_shield_two_handed,
+		_has_shield() and is_two_handed != _is_two_handed,
+		is_two_handed
+	)
+
 	_block(false)
-	_is_two_handed = is_two_handed
-	_is_shield_two_handed = is_shield_two_handed
+	_grip_after_switch = [is_two_handed, is_shield_two_handed]
+
+	if _is_armed and clip != &"":
+		_start_switch(clip, true, WeaponPoses.GRAB_SECONDS_BY_GRIP_CLIP[clip])
+	else:
+		_take_grip()
+
+
+func _take_grip() -> void:
+	_is_two_handed = _grip_after_switch[0]
+	_is_shield_two_handed = _grip_after_switch[1]
 	_place_weapons()
 
 
@@ -485,12 +488,11 @@ func _has_shield() -> bool:
 ## Equipou ou tirou uma arma: sem arma nenhuma, o herói guarda a mão; senão as peças vão ao lugar.
 func _on_equipment_changed() -> void:
 	# Como no Elden Ring, trocar o equipamento volta à pegada de uma mão.
-	_is_two_handed = false
-	_is_shield_two_handed = false
+	_grip_after_switch = [false, false]
 	if not _has_shield():
 		_block(false)
 
 	if _is_armed and not _has_weapon():
 		set_armed(false)
 	else:
-		_place_weapons()
+		_take_grip()

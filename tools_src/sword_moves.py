@@ -200,31 +200,70 @@ CLIPS = {
     "Hit": [(0, GUARD), (2, {"foot_r": P(0.17, -0.38, 0.05)}), (3, HIT), (7, HIT_SETTLED), (13, {"foot_r": P(0.17, -0.36, 0.04)}), (18, GUARD)],
     "Shield_Hit": [(0, GUARD), (2, BLOCK), (4, SHIELD_HIT), (9, BLOCK_SETTLED), (18, GUARD)],
 }
-# Drawing and sheathing (key 1), from the references (a cross draw from the left hip: the right hand crosses the belly
-# to the hilt, the blade comes out forward and up in an arc and settles in the guard; with a shield on the back the
-# off hand reaches over the shoulder and swings it round to the chest, as in Skyrim). The sword changes place at the
-# grab frame (WeaponHands.SWITCH_SECONDS_BY_ANIMATION): there the hand holds the blade as the sheath does, down and
-# back along the left hip, so the swap does not jump.
-SHEATH_BLADE = P(-0.15, -0.64, -0.75)
+# Drawing and sheathing (key 1), against Elden Ring's put-away and take-out of the off-hand shield (the trunk hunches
+# and turns into the reach, the hand goes behind the waist with the elbow out and the shield swings round the flank;
+# about 0.3 s to the grab) and a cross draw from the left hip: the right hand crosses the belly to the hilt, pulls the
+# sword out along its own line, as from a scabbard, and only then tips the point forward. The weapons change place at
+# the grab frame (WeaponHands.SWITCH_SECONDS_BY_ANIMATION): there the hand holds the blade as the sheath does, down
+# and back along the left hip, and the buckler hand is behind the back under the stowed buckler, facing it backwards
+# (measured in the player at the swap, before these values: the sword's grip 10 cm and 38 degrees from the sheathed
+# one. The arm is 49 cm and the hilt 58 cm from the shoulder, so the hand asks for a point it cannot reach and
+# stops at full stretch on the way to it; the buckler hand stays about 8 cm under the stowed one, a hand cannot go
+# higher up its own back).
+# (The owner found the old one strange: the buckler fist stopped beside the head with the elbow out sideways, the
+# trunk stood stiff and the blade spun from the hip to the front in three frames.)
+SHEATH_BLADE = P(-0.62, -0.20, -0.76)
 REACH_HILT = pose(
-    GUARD, chest=T(-6, 10), head=T(-10, 8), sword=P(-0.10, 0.16, -0.40), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
-    shield=P(-0.24, -0.06, 0.06), face=P(-0.2, -1.0, 0.2), elbow_l=P(-0.8, 0.4, 0.6),
+    GUARD, chest=T(4, 24), head=T(2, 12), sword=P(-0.08, 0.20, -0.40), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
+    shield=P(-0.27, -0.13, -0.42), face=P(-0.6, -0.8, 0.0), elbow_l=P(-0.8, -0.5, 0.1),
 )
-GRAB_HILT = pose(REACH_HILT, sword=P(-0.14, 0.12, -0.44))
-DRAWN_OUT = pose(
-    GUARD, chest=T(-14, 22), sword=P(0.22, 0.34, -0.12), blade=P(0.45, 0.80, 0.40), elbow_r=P(0.8, -0.4, -0.2),
-    shield=P(-0.20, 0.16, -0.08), face=P(-0.5, 0.8, 0.2),
+GRAB_HILT = pose(
+    REACH_HILT, chest=T(12, 26), head=T(6, 16), sword=P(-0.197, 0.165, -0.40),
+    shield=P(-0.07, -0.15, -0.19), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.4, -0.1),
+)
+# the hand has run 0.38 m back up the blade's line from where the arm, at full stretch, held the hilt (the chest has
+# not turned yet, so the line is the same): the sword is out of the sheath and still lies along it
+PULLED_OUT = pose(
+    GRAB_HILT, head=T(2, 10), sword=P(0.10, 0.24, -0.06), elbow_r=P(0.9, -0.3, -0.3),
+    shield=P(-0.38, -0.08, -0.24), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.6, -0.7, -0.3),
+)
+TIP_DOWN = pose(
+    PULLED_OUT, chest=T(-10, 20), head=T(0, 6), sword=P(0.20, 0.34, -0.18), blade=P(-0.2, 0.25, -0.95),
+    shield=P(-0.36, 0.14, -0.24), face=P(-0.85, 0.5, 0.05), elbow_l=P(-0.7, -0.5, -0.5),
+)
+TIP_FORWARD = pose(
+    REST, chest=T(-22, 17), sword=P(0.22, 0.32, -0.26), blade=P(0.0, 0.92, -0.28), elbow_r=P(0.7, -0.6, -0.3),
+    shield=P(-0.28, 0.26, -0.26), face=P(-0.6, 0.8, 0.0),
 )
 # empty hands hanging by the hips, where the unarmed idle takes over
 ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), shield=P(-0.20, 0.02, -0.58), elbow_l=P(-0.6, -0.8, 0.0))
 # Both start and end where the body is standing (arms hanging unarmed, the armed rest with the sword out), so no
-# pose is cut into: the reach eases out of the hang, and after the grab the blade has 19 frames to settle
-# (the owner found the 21-frame draw that snapped from the rest to the guard too rough). The grab frames stay.
-CLIPS["Draw"] = [(0, ARMS_DOWN), (5, pose(REACH_HILT, sword=P(-0.04, 0.14, -0.44))), (9, GRAB_HILT), (15, DRAWN_OUT), (22, GUARD), (28, REST)]
-CLIPS["Sheathe"] = [
-    (0, REST), (4, GUARD), (9, DRAWN_OUT), (12, REACH_HILT), (14, GRAB_HILT), (20, pose(GRAB_HILT, sword=P(0.05, 0.10, -0.46))),
-    (28, ARMS_DOWN),
+# pose is cut into. The grab frames stay (WeaponPoses.DRAW_GRAB_SECONDS, SHEATHE_GRAB_SECONDS).
+CLIPS["Draw"] = [
+    (0, ARMS_DOWN), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_DOWN), (20, TIP_FORWARD), (30, REST),
 ]
+CLIPS["Sheathe"] = [
+    (0, REST), (4, TIP_FORWARD), (7, TIP_DOWN), (10, PULLED_OUT), (14, GRAB_HILT),
+    (20, pose(REACH_HILT, sword=P(0.05, 0.14, -0.48))), (28, ARMS_DOWN),
+]
+
+
+def one_armed(keys: list, still: tuple) -> list:
+    """`keys` with the arm of the `still` channels kept at the armed rest: the other arm does the gesture alone."""
+    rest = {channel: REST[channel] for channel in still}
+
+    return [(frame, {**key, **rest}) for frame, key in keys]
+
+
+# Changing the grip with both weapons out (E + click): only the weapon that changes place moves, the other arm stays
+# at the rest. Putting away stops when the hand lets go (the new stance takes the arms from there); the grab frames
+# are the draw's and the sheathe's.
+SWORD_ARM = ("sword", "blade", "elbow_r")
+SHIELD_ARM = ("shield", "face", "elbow_l")
+CLIPS["Shield_Out"] = one_armed(CLIPS["Draw"], SWORD_ARM)
+CLIPS["Shield_Away"] = one_armed(CLIPS["Sheathe"][:-1], SWORD_ARM)
+CLIPS["Sword_Out"] = one_armed(CLIPS["Draw"], SHIELD_ARM)
+CLIPS["Sword_Away"] = one_armed(CLIPS["Sheathe"][:-1], SHIELD_ARM)
 
 # the bandit's cut: cut 1 from the guard with a long lead-in, striking as his warning ends (WINDUP_BY_SPECIES)
 CLIPS["Slash_Windup"] = [
