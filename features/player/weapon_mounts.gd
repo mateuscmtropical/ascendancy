@@ -6,10 +6,12 @@ extends RefCounted
 ## No quadro do corpo (+X a esquerda, +Y para cima, +Z a frente): onde fica a pegada a partir do
 ## osso, para onde apontam a lâmina e o chato dela e para onde o broquel olha. A espada pende para
 ## trás e para fora, como a do Elden Ring: reta para baixo, a coxa do passo a atravessava.
+## A pegada fica na cintura, à frente do quadril esquerdo: ao lado do quadril o braço direito (49 cm)
+## não a alcançava (62 cm do ombro) sem atravessar a barriga.
 
 const SHEATH_BONE: StringName = &"pelvis"
-const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.2, 0.02, 0.04)
-const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.3, -0.55, -0.78)
+const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.12, 0.18)
+const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.29, -0.42, -0.86)
 const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
 const BACK_BONE: StringName = &"spine_03"
 const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)

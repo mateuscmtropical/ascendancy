@@ -115,7 +115,7 @@ RUN_2H_BOB = pose(RUN_2H, sword=P(0.06, 0.36, -0.145))
 # wound back, both arms drive it down through the front and the blade ends low on the left. The cuts end with
 # the arms long (the hilt 42 cm and more ahead of the chest): 10 cm nearer, both forearms lay across the belly.
 GREAT1_COCK = pose(
-    CUT1_COCK, sword=P(0.20, 0.04, 0.26), blade=P(0.30, -0.50, 0.81), elbow_r=P(1.0, -0.3, 0.2),
+    CUT1_COCK, sword=P(0.24, 0.12, 0.26), blade=P(0.0, -0.80, 0.60), elbow_r=P(1.0, -0.3, 0.2),
     elbow_l=P(-0.3, 0.6, -0.7),
 )
 GREAT1_HIT = pose(
