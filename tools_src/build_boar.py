@@ -146,6 +146,80 @@ def death(time: float) -> dict:
     }
 
 
+def death_thrown(time: float) -> dict:
+    """The blow lifts the forequarters: it rears squealing, the hind legs give and it sits back, then rolls over
+    its left side almost onto its back and settles on the side; the legs paddle twice. Still from 1.55 s on."""
+    rear = pulse(time, 0.0, 0.16, 0.52)
+    sit = ramp(time, 0.1, 0.4)
+    roll = ramp(time, 0.32, 0.8)
+    over = pulse(time, 0.66, 0.86, 1.12)
+    bounce = pulse(time, 0.8, 0.9, 1.05)
+    limp = ramp(time, 0.9, 1.55)
+    paddle = pulse(time, 0.92, 1.04, 1.2) + 0.6 * pulse(time, 1.18, 1.28, 1.46)
+    fold = 30.0 * roll - 10.0 * limp
+    sag = 1.0 - LYING_SAG * ramp(time, 0.85, 1.5)
+
+    return {
+        "ik": 1.0 - ramp(time, 0.08, 0.28),
+        "hips": {"loc": (0.12 * roll, 0.14 * rear + 0.16 * sit, -0.17 * sit * (1.0 - roll) - LYING_DROP * roll + 0.04 * bounce),
+                 "rot": (30.0 * rear + 10.0 * sit * (1.0 - roll), 12.0 * roll, 90.0 * roll + 24.0 * over - 5.0 * bounce), "scale": sag_scale(sag)},
+        "chest": {"rot": (12.0 * rear, 8.0 * limp, 8.0 * over)},
+        "neck": {"rot": (26.0 * rear - 10.0 * limp, 16.0 * limp, 0.0)},
+        "head": {"rot": (32.0 * rear - 14.0 * limp, 14.0 * limp, 10.0 * over)},
+        "ear.L": {"rot": (-24.0 * rear, 0.0, 0.0)},
+        "ear.R": {"rot": (-24.0 * rear, 0.0, 0.0)},
+        "tail": {"rot": (50.0 * rear - 20.0 * limp, 0.0, 0.0)},
+        "shoulder.L": {"rot": (38.0 * rear + 0.6 * fold + 14.0 * paddle, 0.0, 0.0)},
+        "forearm.L": {"rot": (-50.0 * rear - fold - 20.0 * paddle, 0.0, 0.0)},
+        "shoulder.R": {"rot": (30.0 * rear + fold - 18.0 * paddle, 0.0, 0.0)},
+        "forearm.R": {"rot": (-40.0 * rear - 1.5 * fold + 26.0 * paddle, 0.0, 0.0)},
+        "thigh.L": {"rot": (30.0 * sit * (1.0 - roll) - 0.6 * fold - 12.0 * paddle, 0.0, 0.0)},
+        "shin.L": {"rot": (-44.0 * sit * (1.0 - roll) + fold + 18.0 * paddle, 0.0, 0.0)},
+        "thigh.R": {"rot": (30.0 * sit * (1.0 - roll) - fold + 16.0 * paddle, 0.0, 0.0)},
+        "shin.R": {"rot": (-44.0 * sit * (1.0 - roll) + 1.4 * fold - 22.0 * paddle, 0.0, 0.0)},
+    }
+
+
+def death_plough(time: float) -> dict:
+    """The forelegs give at once: chest and chin plough into the ground and it skids forward with the rump still
+    up; the hind legs push once more, then the rump tips over to its left and the body slumps on its side with a
+    heavy bounce and a last kick. Still from 1.6 s on."""
+    drop = ramp(time, 0.0, 0.2)
+    skid = ramp(time, 0.04, 0.5)
+    push = pulse(time, 0.28, 0.4, 0.58)
+    tip = ramp(time, 0.5, 0.95)
+    bounce = pulse(time, 0.93, 1.02, 1.18)
+    limp = ramp(time, 0.9, 1.6)
+    kick = pulse(time, 1.12, 1.22, 1.42)
+    fold = 26.0 * tip - 9.0 * limp - 12.0 * kick
+    sag = 1.0 - LYING_SAG * ramp(time, 0.9, 1.55)
+    nose_down = drop * (1.0 - tip)
+
+    return {
+        "ik": 1.0 - ramp(time, 0.46, 0.66),
+        "hips": {"loc": (0.1 * tip, -0.16 * skid, 0.05 * push * (1.0 - tip) - LYING_DROP * tip + 0.035 * bounce),
+                 "rot": (-17.0 * nose_down - 8.0 * push, 0.0, 88.0 * tip - 4.0 * bounce), "scale": sag_scale(sag)},
+        "chest": {"rot": (-8.0 * nose_down, 0.0, 10.0 * tip * (1.0 - limp))},
+        "neck": {"rot": (22.0 * nose_down - 8.0 * limp, 12.0 * limp, 0.0)},
+        "head": {"rot": (26.0 * nose_down - 10.0 * limp, 14.0 * limp, -12.0 * skid * (1.0 - tip))},
+        "ear.L": {"rot": (-18.0 * drop * (1.0 - limp), 0.0, 0.0)},
+        "ear.R": {"rot": (-18.0 * drop * (1.0 - limp), 0.0, 0.0)},
+        "tail": {"rot": (46.0 * push - 20.0 * limp, 30.0 * wave(time, 0.22) * (1.0 - limp), 0.0)},
+        "ik.front.L": {"loc": (0.09 * drop, -0.16 * drop + 0.1 * skid, 0.0)},
+        "ik.front.R": {"loc": (-0.09 * drop, -0.1 * drop + 0.16 * skid, 0.0)},
+        "ik.hind.L": {"loc": (0.0, 0.1 * skid + 0.08 * push, 0.0)},
+        "ik.hind.R": {"loc": (0.0, 0.14 * skid, 0.0)},
+        "shoulder.R": {"rot": (fold, 0.0, 0.0)},
+        "forearm.R": {"rot": (-1.6 * fold, 0.0, 0.0)},
+        "shoulder.L": {"rot": (0.6 * fold, 0.0, 0.0)},
+        "forearm.L": {"rot": (-fold, 0.0, 0.0)},
+        "thigh.R": {"rot": (-fold, 0.0, 0.0)},
+        "shin.R": {"rot": (1.4 * fold, 0.0, 0.0)},
+        "thigh.L": {"rot": (-0.6 * fold, 0.0, 0.0)},
+        "shin.L": {"rot": (fold, 0.0, 0.0)},
+    }
+
+
 CONFIG = {
     "species": "boar",
     "align_spine": True,
@@ -168,7 +242,8 @@ CONFIG = {
         "front": {"bones": ("shoulder", "forearm", "forefoot"), "parent": "chest", "top": (0.17, -0.30, 0.48), "ankle_height": 0.11, "bend": 0.04, "skin_below": 0.32},
         "hind": {"bones": ("thigh", "shin", "hindfoot"), "parent": "hips", "top": (0.16, 0.36, 0.48), "ankle_height": 0.12, "bend": -0.05, "skin_below": 0.34},
     },
-    "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.2, attack), "Hit": (0.45, hit), "Death": (1.6, death)},
+    "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.2, attack), "Hit": (0.45, hit),
+              "Death": (1.6, death), "Death_B": (1.7, death_thrown), "Death_C": (1.75, death_plough)},
 }
 
 if __name__ == "__main__":

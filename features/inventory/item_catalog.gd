@@ -63,6 +63,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 120,
 		"model": "res://art/weapons/lanca.glb",
+		"moveset": FighterMoves.Moveset.THRUST,
 		"stats": {Stat.POWER: 0.95, Stat.REACH: 0.6, Stat.SPEED: 0.95, Stat.WEIGHT: 4.0},
 		"text": "A long ash shaft with a plain iron point. Keeps teeth and claws at bay.",
 	},
@@ -75,6 +76,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 2,
 		"value": 60,
 		"model": "res://art/weapons/adaga.glb",
+		"moveset": FighterMoves.Moveset.THRUST,
 		"stats": {Stat.POWER: 0.7, Stat.REACH: -0.2, Stat.SPEED: 1.3, Stat.WEIGHT: 1.0},
 		"text": "Short and quick. Weak against hide, but it never leaves you open for long.",
 	},
@@ -87,6 +89,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 130,
 		"model": "res://art/weapons/machado.glb",
+		"moveset": FighterMoves.Moveset.SMASH,
 		"stats": {Stat.POWER: 1.3, Stat.REACH: 0.0, Stat.SPEED: 0.85, Stat.WEIGHT: 5.0},
 		"text": "A bearded iron head on a hickory haft. Slower than a sword, and it bites deeper.",
 	},
@@ -99,6 +102,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 140,
 		"model": "res://art/weapons/maca.glb",
+		"moveset": FighterMoves.Moveset.SMASH,
 		"stats": {Stat.POWER: 1.35, Stat.REACH: -0.05, Stat.SPEED: 0.8, Stat.WEIGHT: 6.0},
 		"text": "Six iron flanges on a short haft. Heavy, slow, and it cracks what blades can't.",
 	},
@@ -457,6 +461,11 @@ static func restores_of(item: StringName) -> Dictionary:
 ## Os status da peça (vazio no que não se veste nem se empunha).
 static func stats_of(item: StringName) -> Dictionary:
 	return info(item).get("stats", {})
+
+
+## What the weapon does with the cut button; a sword, or no weapon, cuts.
+static func moveset_of(item: StringName) -> FighterMoves.Moveset:
+	return info(item).get("moveset", FighterMoves.Moveset.CUT)
 
 
 ## Uma linha do painel: "Defense  +30", "Attack  120%".

@@ -98,16 +98,21 @@ func test_letting_go_with_nothing_lit_uses_nothing() -> void:
 
 
 func test_pointing_picks_the_slice_on_that_side() -> void:
+	var lit_item: StringName
+
 	_inventory.add_item(&"bread", 1)
 	_inventory.add_item(&"bandage", 1)
 	_open_wheel()
 	_wheel.point(SECOND_POINT)
+	# Usado o último, o item sai da roda: guardar qual era antes de soltar a tecla.
+	lit_item = _wheel.items[1]
 
 	assert_eq(_wheel.selected_index, 1, "down is the second of two")
 
 	_wheel.release_key()
 
-	assert_eq(_inventory.count_of(_wheel.items[1]), 0, "the lit item was the one used")
+	assert_eq(_inventory.count_of(lit_item), 0, "the lit item was the one used")
+	assert_eq(_wheel.items.size(), 1, "and it left the wheel")
 
 
 func test_the_last_item_leaves_the_wheel_when_eaten() -> void:

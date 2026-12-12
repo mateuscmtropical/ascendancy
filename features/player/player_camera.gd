@@ -30,6 +30,13 @@ const HEADROOM: float = 0.4
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
+## Em combate a câmera sobe, afasta e inclina para baixo, como a de Elden Ring e Dark Souls 3: o
+## bicho baixo na frente do boneco (javali, lobo) aparece por cima do ombro em vez de ficar tapado
+## pelo corpo. Entra e sai em FIGHT_BLEND_SECONDS.
+const FIGHT_RISE: float = 0.5
+const FIGHT_REACH: float = 1.0
+const FIGHT_TILT: float = 0.1
+const FIGHT_BLEND_SECONDS: float = 0.6
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 
 ## Altura somada ao pivô (montado na mula a câmera sobe junto com o cavaleiro).
@@ -38,6 +45,10 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
+## Um bicho caça o jogador (PlayerCombat.is_fighting): a câmera vai para o enquadramento de combate.
+var is_fighting: bool = false
+
+var _fight: float = 0.0
 var _rise_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
@@ -60,6 +71,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var strength: float
+	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
+
+	if fight != _fight:
+		_fight = fight
+		_follow_pitch()
 
 	if _kick > 0.0:
 		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
@@ -97,15 +113,15 @@ static func pivot_height_for(pitch: float) -> float:
 
 ## Comprimento do braço para a câmera nunca descer abaixo de LOOK_UP_CAMERA_HEIGHT (pitch > 0
 ## põe a câmera abaixo do pivô); perto da vertical o piso sobe até STARGAZE_CAMERA_HEIGHT.
-static func arm_length_for(pitch: float) -> float:
+static func arm_length_for(pitch: float, longest: float = ARM_LENGTH) -> float:
 	var stargaze: float = smoothstep(STARGAZE_PITCH.x, STARGAZE_PITCH.y, pitch)
 	var lowest_camera: float = lerpf(LOOK_UP_CAMERA_HEIGHT, STARGAZE_CAMERA_HEIGHT, stargaze)
 	var drop_room: float = pivot_height_for(pitch) - lowest_camera
 
 	if pitch <= 0.0:
-		return ARM_LENGTH
+		return longest
 
-	return minf(ARM_LENGTH, drop_room / sin(pitch))
+	return minf(longest, drop_room / sin(pitch))
 
 
 func rotate_by_mouse(mouse_delta: Vector2) -> void:
@@ -215,5 +231,8 @@ func _follow_pitch() -> void:
 	if not is_node_ready():
 		return
 
-	_spring_arm.spring_length = arm_length_for(pitch)
-	position.y = pivot_height_for(pitch) + lift
+	var fight: float = smoothstep(0.0, 1.0, _fight)
+
+	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight)
+	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
+	_camera.rotation.x = -FIGHT_TILT * fight

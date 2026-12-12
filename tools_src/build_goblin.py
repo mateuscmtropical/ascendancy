@@ -173,6 +173,66 @@ def death(time: float) -> dict:
     }
 
 
+def death_spun(time: float) -> dict:
+    """The blow spins it half round on one foot, arms flung wide; it staggers a step, the knees go and it drops on
+    its right side with the shield on top. Still from 1.5 s on."""
+    spin = ramp(time, 0.0, 0.42)
+    fling = pulse(time, 0.0, 0.2, 0.6)
+    buckle = ramp(time, 0.36, 0.62)
+    fall = ramp(time, 0.5, 0.95)
+    bounce = pulse(time, 0.95, 1.03, 1.2)
+    limp = ramp(time, 0.9, 1.5)
+
+    return {
+        "ik": 1.0 - ramp(time, 0.42, 0.6),
+        "ik.leg.L": {"loc": (0.0, 0.0, 0.14 * pulse(time, 0.02, 0.2, 0.4))},
+        "hips": {"loc": (-0.14 * fall, 0.12 * spin, -0.16 * buckle * (1.0 - fall) - LYING_DROP * fall + 0.04 * bounce),
+                 "rot": (10.0 * fling, 150.0 * spin, -14.0 * fling - 84.0 * fall + 5.0 * bounce)},
+        "spine": {"rot": (6.0 * fling - 8.0 * buckle * (1.0 - limp), 14.0 * fling, 4.0 * limp)},
+        "chest": {"rot": (0.0, 16.0 * fling, 4.0 * limp)},
+        "neck": {"rot": (10.0 * fling, -20.0 * fling, 6.0 * limp)},
+        "head": {"rot": (16.0 * fling - 8.0 * limp, -26.0 * fling, 8.0 * limp)},
+        "arm.L": {"rot": (0.0, 40.0 * fling, 40.0 * fling)},
+        "forearm.L": {"rot": (-14.0 * limp, 0.0, 0.0)},
+        "arm.R": {"rot": (20.0 * fling, -30.0 * fling, -50.0 * fling * (1.0 - fall) + 115.0 * fall)},  # overhead: the body does not rest on it
+        "forearm.R": {"rot": (0.0, 0.0, 0.0)},
+        "thigh.L": {"rot": (28.0 * buckle, 0.0, 0.0)},
+        "shin.L": {"rot": (-50.0 * buckle, 0.0, 0.0)},
+        "thigh.R": {"rot": (16.0 * buckle, 0.0, 0.0)},
+        "shin.R": {"rot": (-34.0 * buckle - 6.0 * limp, 0.0, 0.0)},
+    }
+
+
+def death_kneel(time: float) -> dict:
+    """Doubles over the wound, drops to its knees, sways there with the head hanging, then pitches forward on its
+    face; the shield arm is flung out to the side and the blade drops from the other. Still from 1.75 s on."""
+    clutch = ramp(time, 0.0, 0.14)
+    kneel = ramp(time, 0.14, 0.5)
+    sway = pulse(time, 0.45, 0.7, 0.95)
+    fall = ramp(time, 0.9, 1.3)
+    bounce = pulse(time, 1.28, 1.36, 1.52)
+    limp = ramp(time, 1.25, 1.75)
+    up = 1.0 - fall
+
+    return {
+        "ik": 1.0 - ramp(time, 0.85, 1.0),
+        "hips": {"loc": (0.0, 0.06 * clutch - 0.1 * kneel - 0.2 * fall, -0.3 * kneel * up - LYING_DROP * fall + 0.035 * bounce),
+                 "rot": (-10.0 * clutch * up + 6.0 * sway - 84.0 * fall + 4.0 * bounce, 0.0, 5.0 * sway)},
+        "spine": {"rot": (-18.0 * clutch * up, 0.0, 6.0 * sway)},
+        "chest": {"rot": (-14.0 * clutch * up, 0.0, 0.0)},
+        "neck": {"rot": (-12.0 * kneel * up + 12.0 * limp, 0.0, 0.0)},
+        "head": {"rot": (16.0 * clutch * (1.0 - kneel) - 26.0 * kneel * up + 14.0 * limp, 30.0 * limp, 8.0 * sway)},
+        "arm.L": {"rot": (0.0, 70.0 * fall, 20.0 * kneel + 40.0 * fall)},
+        "forearm.L": {"rot": (-20.0 * clutch * up, 0.0, 0.0)},
+        "arm.R": {"rot": (-20.0 * clutch * up, 30.0 * clutch * up - 50.0 * fall, -20.0 * limp)},
+        "forearm.R": {"rot": (0.0, 40.0 * clutch * up - 20.0 * limp, 0.0)},
+        "thigh.L": {"rot": (60.0 * kneel * fall - 50.0 * limp, 0.0, 6.0 * limp)},
+        "shin.L": {"rot": (-100.0 * kneel * fall + 80.0 * limp, 0.0, 0.0)},
+        "thigh.R": {"rot": (60.0 * kneel * fall - 44.0 * limp, 0.0, -8.0 * limp)},
+        "shin.R": {"rot": (-100.0 * kneel * fall + 70.0 * limp, 0.0, 0.0)},
+    }
+
+
 CONFIG = {
     "species": "goblin",
     "cut_z": 0.088,
@@ -204,7 +264,7 @@ CONFIG = {
         {"bone": "hand.R", "from": (-0.5, -0.1, 0.53), "to": (-0.24, -0.7, 0.75), "radius": 0.075},
     ],
     "clips": {"Idle": (3.0, idle), "Walk": (WALK_SECONDS, walk), "Run": (RUN_SECONDS, run), "Attack": (1.2, attack), "Shoot": (1.1, shoot),
-              "Hit": (0.45, hit), "Death": (1.4, death)},
+              "Hit": (0.45, hit), "Death": (1.4, death), "Death_B": (1.6, death_spun), "Death_C": (1.9, death_kneel)},
 }
 
 if __name__ == "__main__":
