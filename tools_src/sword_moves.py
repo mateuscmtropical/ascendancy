@@ -162,13 +162,15 @@ CARRY = pose(
 )
 CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
 # Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
-# the sword hand low by the right hip, a little ahead of it, the elbow slightly bent, the blade slanting forward and
-# down; the buckler hangs low on the left at the side of the thigh, facing out.
+# the sword arm hangs by the right hip, the blade forward and only a little down, so the wrist stays nearly
+# straight (slanted well down, the fist sat 57 degrees off the forearm: the owner's "look at the wrist"); the
+# buckler arm is bent with the buckler ahead of the left hip, facing forward and out (hung at the side of the
+# thigh the arm read as pulled back).
 REST = pose(
-    GUARD, shield=P(-0.24, 0.10, -0.40), face=P(-0.8, 0.6, 0.0), elbow_l=P(-0.7, -0.5, -0.6),
-    sword=P(0.26, 0.13, -0.46), blade=P(-0.10, 0.80, -0.55), elbow_r=P(0.6, -0.8, -0.3),
+    GUARD, shield=P(-0.25, 0.24, -0.30), face=P(-0.45, 0.9, 0.0), elbow_l=P(-0.7, -0.6, -0.5),
+    sword=P(0.27, 0.10, -0.47), blade=P(-0.05, 0.95, -0.15), elbow_r=P(0.5, -0.9, -0.2),
 )
-REST_BREATH = pose(REST, shield=P(-0.24, 0.10, -0.405), sword=P(0.26, 0.13, -0.465))
+REST_BREATH = pose(REST, shield=P(-0.25, 0.24, -0.305), sword=P(0.27, 0.10, -0.475))
 
 STEP_BACK = {"foot_l": P(-0.11, 0.44, 0.06)}
 FEET_BACK = {"foot_l": P(-0.11, 0.40, 0.06), "foot_r": P(0.19, -0.14, 0.0)}
@@ -229,15 +231,19 @@ CLIPS["Slash_Windup"] = [
     (0, GUARD), (8, CUT1_COCK), (11, pose(CUT1_COCK, chest=T(-94, -4, -6), sword=P(0.30, -0.04, 0.24))),
     (13.5, CUT1_HIT), (16, CUT1_THROUGH), (19, CUT1_HOLD), (26, CUT1_HOLD_END), (30, STEP_BACK), (36, GUARD),
 ]
-# The heavy cut (the button held, UnarmedFighter.HEAVY_HOLD_SECONDS), as the charged attack of Elden Ring: the back
-# foot steps back and the whole body sinks and winds up behind the buckler with the blade trailing low behind the
-# right shoulder, sinks further while it waits, then the front foot lunges long and the body goes down through it.
+# The heavy cut (the button held, UnarmedFighter.HEAVY_HOLD_SECONDS): the back foot steps back and the whole body
+# sinks and winds up behind the buckler with the sword cocked over the right shoulder, the elbow bent and the blade
+# tipped back; it sinks further and the blade tips lower while it waits, then the front foot lunges long and the
+# body goes down through it. (The arm used to reach straight back with the blade in its line, level with the
+# shoulder: held, it read as pointing at something behind.)
 HEAVY_COCK = pose(
-    CUT1_COCK, pelvis=P(0.06, -0.20, -0.24), hips=T(-60, -4), chest=T(-104, -8, -8), head=T(-20, 0),
-    sword=P(0.36, -0.16, 0.06), blade=P(0.6, -0.55, 0.55), foot_r=P(0.19, -0.46, 0.0), foot_l=P(-0.11, 0.26, 0.0),
-    sole_l=T(8),
+    CUT1_COCK, pelvis=P(0.06, -0.20, -0.24), hips=T(-60, -4), chest=T(-100, -8, -8), head=T(-20, 0),
+    sword=P(0.30, -0.04, 0.22), blade=P(0.35, -0.60, 0.70), elbow_r=P(1.0, -0.5, 0.0),
+    foot_r=P(0.19, -0.46, 0.0), foot_l=P(-0.11, 0.26, 0.0), sole_l=T(8),
 )
-HEAVY_COCK_DEEP = pose(HEAVY_COCK, pelvis=P(0.07, -0.24, -0.30), chest=T(-110, -12, -8), sword=P(0.38, -0.20, 0.02), blade=P(0.6, -0.65, 0.45))
+HEAVY_COCK_DEEP = pose(
+    HEAVY_COCK, pelvis=P(0.07, -0.24, -0.30), chest=T(-108, -12, -8), sword=P(0.30, -0.06, 0.20), blade=P(0.35, -0.80, 0.45),
+)
 HEAVY_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.08, -0.24), "foot_l": P(-0.11, 0.50, 0.10)}
 HEAVY_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.34, -0.33), sword=P(0.20, 0.58, 0.02), foot_l=P(-0.10, 0.88, 0.0))
 HEAVY_THROUGH = pose(CUT1_THROUGH, pelvis=P(-0.04, 0.46, -0.47), foot_l=P(-0.10, 0.94, 0.0))
