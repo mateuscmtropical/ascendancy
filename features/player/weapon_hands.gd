@@ -158,6 +158,11 @@ func is_switching() -> bool:
 	return _switch_clip_seconds_left > 0.0
 
 
+## A lâmina no começo do corte de agora e neste instante (BladeTrail.sweep); vazio fora de um corte.
+func blade_sweep() -> PackedVector3Array:
+	return _trail.sweep()
+
+
 ## Quanto da velocidade do passo os pés levam: nada num golpe que prende os pés.
 func ground_speed_scale() -> float:
 	var is_slashing: bool = (

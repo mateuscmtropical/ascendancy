@@ -389,6 +389,12 @@ func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
 	_swings.play()
 
 
+## Por onde a lâmina passou no golpe de agora (WeaponHands.blade_sweep): quem apanha desenha a
+## marca do corte no corpo (BlowMark).
+func blade_sweep() -> PackedVector3Array:
+	return _hands.blade_sweep()
+
+
 ## No instante do acerto o golpe chega no que estiver à frente: madeira quebra, pedra só soa.
 func _on_strike_reached(move: UnarmedFighter.Move) -> void:
 	var forward: Vector3 = _model.global_basis.z if lock_facing.is_zero_approx() else lock_facing
