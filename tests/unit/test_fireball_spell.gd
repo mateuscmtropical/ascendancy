@@ -183,8 +183,9 @@ func test_the_flight_roar_loops() -> void:
 
 ## Som de referência: o estouro é o segundo surto, com cauda escura longa; o disparo é o primeiro.
 func test_the_burst_keeps_a_long_tail_and_both_sets_have_three_variants() -> void:
-	var throws: AudioStreamRandomizer = FireballSpell.THROW_SOUND as AudioStreamRandomizer
-	var bursts: AudioStreamRandomizer = Fireball.BOOM_SOUND as AudioStreamRandomizer
+	var full: FireballSounds.Tier = FireballSounds.Tier.FULL
+	var throws: AudioStreamRandomizer = FireballSounds.THROW_BY_TIER[full] as AudioStreamRandomizer
+	var bursts: AudioStreamRandomizer = FireballSounds.BURST_BY_TIER[full] as AudioStreamRandomizer
 
 	assert_eq(throws.streams_count, 3)
 	assert_eq(bursts.streams_count, 3)

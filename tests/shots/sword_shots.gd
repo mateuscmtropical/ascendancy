@@ -3,11 +3,12 @@ extends Node3D
 ## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
-## golpe; vários: _<índice> antes da extensão) [--action=combo|block|dodge|inventory]
+## golpe; vários: _<índice> antes da extensão)
+## [--action=combo|block|dodge|inventory|sheathed|drawn|draw|sheathe]
 ## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
 ## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
 ## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
-## mão por dentro do escudo).
+## mão por dentro do escudo). [--walk=1] (andando para a frente durante a ação).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -53,8 +54,12 @@ func _run() -> void:
 
 	_face_player()
 	_hide_interface()
-	hands.set_armed(true)
+	hands.set_armed(not ["sheathed", "draw"].has(_arguments.get("--action", "combo")))
 	await get_tree().create_timer(DRAWN_SECONDS).timeout
+
+	if _arguments.get("--walk", "0") == "1":
+		_player.is_input_enabled = true
+		Input.action_press(&"move_forward")
 
 	started = Time.get_ticks_usec()
 	_act(hands)
@@ -97,6 +102,14 @@ func _act(hands: WeaponHands) -> void:
 	if action == "inventory":
 		_open_inventory()
 
+		return
+
+	if action == "draw" or action == "sheathe":
+		hands.toggle_drawn()
+
+		return
+
+	if action == "sheathed" or action == "drawn":
 		return
 
 	for at_seconds in COMBO_PRESS_SECONDS:

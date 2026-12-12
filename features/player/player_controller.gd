@@ -20,7 +20,7 @@ const SPEED_BY_STANCE: Dictionary[Stance, float] = {
 const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.IDLE: &"ual1/Idle",
 	Stance.WALK: &"ual1/Walk",
-	Stance.RUN: &"combat/Run",
+	Stance.RUN: &"ual1/Jog_Fwd",
 	Stance.SPRINT: &"ual1/Sprint",
 	Stance.AIRBORNE: &"combat/Jump_Air",
 	Stance.HOVER: &"ual1/Swim_Idle",
@@ -29,11 +29,13 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 	Stance.BLOCK: WeaponHands.BLOCK_ANIMATION,
 }
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
-## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 4,19 na corrida, 9,58 no
-## sprint).
+## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 6,20 na corrida ual1/Jog_Fwd,
+## 9,58 no sprint). A corrida é a da mesma família do sprint (o dono: a antiga abria os braços e
+## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam) e o clipe
+## toca a 0,92: o pé escorrega ~10% em troca de não ficar com cara de câmera lenta.
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
-	Stance.RUN: 1.24,
+	Stance.RUN: 0.92,
 	Stance.SPRINT: 0.86,
 }
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
@@ -232,6 +234,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
+	# Golpeando com a mira travada, o corpo fica de frente para o alvo mesmo andando de lado.
+	if _fighter.is_attacking() and not lock_facing.is_zero_approx():
+		facing = lock_facing
 	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
@@ -339,13 +344,7 @@ func _read_move_input() -> Vector2:
 
 ## Subir (pulo) menos descer (Ctrl), para o voo.
 func read_climb_input() -> float:
-	var climb_up: float = 1.0 if Input.is_action_pressed(&"jump") else 0.0
-	var climb_down: float = 1.0 if Input.is_action_pressed(&"walk") else 0.0
-
-	if not is_input_enabled:
-		return 0.0
-
-	return climb_up - climb_down
+	return Input.get_axis(&"walk", &"jump") if is_input_enabled else 0.0
 
 
 func _detect_double_jump_tap() -> void:
@@ -392,7 +391,8 @@ func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
 
 ## No instante do acerto o golpe chega no que estiver à frente: madeira quebra, pedra só soa.
 func _on_strike_reached(move: UnarmedFighter.Move) -> void:
-	var impact: Impact = _fighter.impact_of(move, global_position, _model.global_basis.z)
+	var forward: Vector3 = _model.global_basis.z if lock_facing.is_zero_approx() else lock_facing
+	var impact: Impact = _fighter.impact_of(move, global_position, forward)
 
 	_model.show_expression(FaceAnimator.Mood.EFFORT, STRIKE_FACE_SECONDS)
 	Destruction.strike(impact, self)
@@ -452,7 +452,7 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
-		_model.settle_into(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
+		_hands.rest_on(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
 
 		return
 

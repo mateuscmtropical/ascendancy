@@ -1,5 +1,5 @@
-"""The fireball's sounds: the charge in the hands (loop), the throw (3 variants), the roar of the flight (loop) and the
-burst (3 variants), written over art/audio/fireball_*.wav with the AudioStreamRandomizer .tres of the throw and the burst.
+"""The fireball's loops: the charge in the hands and the roar of the flight, written over art/audio/fireball_*.wav. The
+throw and the burst by charge tier come from compose_fireball_tiers.py, which borrows throw() from here for the full tier.
 
 Modelled on an anime fireball that is SHRILL, strong and frightening: a searing hiss and a rising scream cutting through
 2-8 kHz on top of a heavy furnace body, a huge round sub boom under a sharp cracking shriek at the burst, and a loud
@@ -32,16 +32,13 @@ from compose_sounds import (
     shaped_noise,
     snap,
     timeline,
-    write_randomizer,
     write_wav,
 )
 
 THROW_VARIANTS = 3
 THROW_SECONDS = 2.6
-BOOM_VARIANTS = 3
 SEEDS = {"charge": 860, "throw": 870, "flight": 875, "boom": 880, "whoosh": 890}
 # Peak of each sound (dBFS in the name): the throw and the boom are the loudest, the held charge the quietest.
-BOOM_PEAK = 0.891  # -1 dBFS
 THROW_PEAK = 0.891  # -1 dBFS
 FLIGHT_PEAK = 0.5  # -6 dBFS
 CHARGE_PEAK = 0.5  # -6 dBFS
@@ -112,7 +109,6 @@ SPECTRUM = {
 }
 # How hard the throw and the burst are compressed (0 none, 1 flat): the body comes up under the sharp crack.
 THROW_LEVELING = 0.45
-BOOM_LEVELING = 0.6
 MAX_REMODEL_DB = 24.0
 CRACKLE_LIMIT = 2.5
 # Loops are rounded off above this many times their RMS, so their level is set by the body and not by a few peaks.
@@ -121,7 +117,6 @@ LOOP_PEAK_LIMIT = 3.0
 CHARGE_MIX = {"rumble": 4.0, "body": 3.0, "spell": 2.0, "growl": 3.0, "howl": 0.0, "crackle": -5.0, "sparks": -6.0, "hiss": -16.0}
 THROW_MIX = {"ignition": 6.0, "shriek": 8.0, "shriek2": 4.0, "thump": 4.5, "crack": 4.0, "sear": 5.0, "body": 4.0, "spell": 3.0, "whoosh": -9.0}
 FLIGHT_MIX = {"body": 3.0, "spell": 1.0, "growl": 0.0, "howl": 1.0, "wind": -5.0, "sub": 1.0, "crackle": -6.0}
-BOOM_MIX = {"hiss": 8.0, "sizzle": 3.0, "shriek": 8.0, "echo": 5.0, "howl": 2.0, "thump": 5.0, "sub": 2.0, "crack": 5.0, "blast": 3.0, "roar": 6.0, "fry": -2.0}
 
 
 def with_spectrum(sound: np.ndarray, points: list) -> np.ndarray:
@@ -278,7 +273,6 @@ THROW_SPELLS = {1: ("rpg_spell_fire_03", 0.0, 0.95), 2: ("rpg_spell_fire_04", 0.
 # The organic scream: a recorded creature roar played fast (higher, thinner) and pushed into 1.5-6 kHz, then distorted.
 SHRIEK_CURVE = [(300.0, -12.0), (1000.0, -3.0), (2500.0, 0.0), (5000.0, -1.0), (9000.0, -6.0), (14000.0, -16.0)]
 THROW_SHRIEKS = {1: ("rpg_creature_roar_03", 1.4), 2: ("rpg_creature_roar_02", 1.6), 3: ("rpg_creature_roar_03", 1.2)}
-BOOM_SHRIEKS = {1: ("rpg_creature_roar_02", 1.2), 2: ("rpg_creature_roar_03", 1.35), 3: ("rpg_creature_roar_03", 1.1)}
 
 
 def shriek(name: str, pace: float, length: int) -> np.ndarray:
@@ -348,61 +342,13 @@ def flight() -> np.ndarray:
 
 # Where each burst variant takes its flame from the recorded flamethrower (seconds in) and how it plays it (pace), the end
 # of the sub, how long the filter takes to close, the reverb time of the tail (RT60) and its highest frequency.
-BOOM_RECIPES = {1: (0.4, 1.0, 32.0, 2.2, 2.2, 3000.0), 2: (2.2, 0.92, 36.0, 2.4, 2.4, 3500.0), 3: (3.4, 1.04, 40.0, 2.6, 2.6, 4000.0)}
-# The bright fire-spell recording under each burst: (name, seconds in, pace).
-BOOM_SPELLS = {1: ("rpg_spell_fire_03", 0.1, 0.8), 2: ("rpg_spell_fire_04", 0.0, 0.75), 3: ("rpg_spell_fire_03", 0.0, 0.7)}
-# The crack of each burst: lowest and highest frequency of its noise and how long it rings (seconds).
-BOOM_SIZZLE = {1: "rpg_spell_fire_04", 2: "rpg_spell_fire_03", 3: "rpg_spell_fire_04"}
-BOOM_CRACKS = {1: (1000.0, 9000.0, 0.07), 2: (1600.0, 12000.0, 0.045), 3: (700.0, 6500.0, 0.11)}
-BOOM_THUMP = {1: "cannon_blast", 2: "distant_explosion", 3: "cannon_blast"}
-
-
-def boom(variant: int) -> np.ndarray:
-    """The fireball bursting (~4.4 s): big, round, frightening. A sharp crack and a shrieking scream tearing through 2-6 kHz
-    over a massive round sub that blooms, a bright blast of fire and the flamethrower roar closing slowly, violent
-    frying, and a long rumbling tail with the shriek wavering away."""
-    entry, pace, sub_end, closing, tail_seconds, tail_ceiling = BOOM_RECIPES[variant]
-    generator = np.random.default_rng(SEEDS["boom"] + variant)
-    seconds = 3.2
-    length = int(seconds * RATE)
-    time = timeline(seconds)
-    sub = pitch_drop(seconds, 85.0, sub_end, 0.32) + 0.5 * low_pass(shaped_noise(length, band(25.0, 100.0, 2.0), generator), 95.0)
-    sub = unit(saturated(sub * np.minimum(1.0, time / 0.008) * np.exp(-np.maximum(time - 0.45, 0.0) / 0.9), 1.8))
-    crack_low, crack_high, crack_decay = BOOM_CRACKS[variant]
-    crack = unit(snap(length, crack_low, crack_high, generator) * np.exp(-time / crack_decay))
-    name, spell_entry, spell_pace = BOOM_SPELLS[variant]
-    blast = unit(bright_recording(name, spell_entry, spell_pace, length, SPECTRUM["boom"])) * np.minimum(1.0, time / 0.004) * np.exp(-time / 0.75)
-    blast += 0.6 * unit(with_spectrum(placed(recording("flamethrower_blast", 0.05, 0.9), length, 0), SPECTRUM["boom"])) * np.exp(-time / 0.5)
-    surge = np.minimum(1.0, time / 0.06) * np.exp(-np.maximum(time - 0.1, 0.0) / 2.2)
-    roar = unit(roar_source(entry, pace, length, "boom")) * surge
-    roar = unit(saturated(sliding_filter(roar, path_through(length, [(0.0, 12000.0), (0.8, 7000.0), (0.8 + closing, 1400.0), (seconds, 1400.0)]), 0.0), 3.0))
-    fry = unit(pops(length, 220, 0.03, 1.4, 0.45, 2200.0, 9500.0, generator)) * np.exp(-time / 0.5) * np.minimum(1.0, time / 0.01)
-    shriek_name, shriek_pace = BOOM_SHRIEKS[variant]
-    thump = unit(placed(filtered(recording(BOOM_THUMP[variant], 0.0, generator.uniform(0.85, 1.0)), 30.0, 500.0), length, 0)) * np.exp(-time / 0.6)
-    echo_name = "rpg_creature_roar_03" if shriek_name == "rpg_creature_roar_02" else "rpg_creature_roar_02"
-    echo = np.roll(shriek(echo_name, shriek_pace * 0.8, length), int(0.25 * RATE)) * np.exp(-time / 1.6) * np.minimum(1.0, time / 0.3)
-    howl = np.roll(shriek(shriek_name, 0.7, length), int(0.1 * RATE)) * np.exp(-time / 1.8) * np.minimum(1.0, time / 0.2)
-    sizzle = unit(saturated(bright_recording(BOOM_SIZZLE[variant], 0.0, 0.8, length, SPECTRUM["throw"]), 2.5)) * np.exp(-time / 1.8) * np.minimum(1.0, time / 0.05)
-    hiss = unit(shaped_noise(length, band(3500.0, 10000.0, 2.0), generator)) * np.exp(-time / 1.3) * np.minimum(1.0, time / 0.02)
-    layers = {"hiss": hiss, "sizzle": sizzle, "shriek": shriek(shriek_name, shriek_pace, length), "echo": echo, "howl": howl, "thump": thump, "sub": sub, "crack": crack, "blast": blast, "roar": roar, "fry": fry}
-    dry = saturated(sum(gain(BOOM_MIX[layer_name]) * layer for layer_name, layer in layers.items()), 3.5)
-    send = gain(BOOM_MIX["sub"]) * sub + gain(BOOM_MIX["roar"]) * roar + gain(BOOM_MIX["echo"]) * 0.5 * echo
-    wet = dark_wet(send, tail_seconds, tail_ceiling, -3.5, 0.02, generator, against=dry)
-    mixed = np.zeros(len(wet))
-    mixed[:length] = fade_edges(dry, 0.0, 0.5)
-
-    return normalized(fade_edges(leveled(mixed + wet, BOOM_LEVELING), 0.0005, 0.7), BOOM_PEAK)[:int(4.4 * RATE)]
-
-
+# The throw and the burst are written by compose_fireball_tiers.py (by charge tier); this file keeps the loops and
+# lends its throw() to the full tier.
 SOUNDS = {
-    **{f"fireball_throw_{variant}": (lambda variant=variant: throw(variant)) for variant in range(1, THROW_VARIANTS + 1)},
-    **{f"fireball_boom_{variant}": (lambda variant=variant: boom(variant)) for variant in range(1, BOOM_VARIANTS + 1)},
     "fireball_charge": charge,
     "fireball_flight": flight,
 }
 
-# Godot AudioStreamRandomizer per sound set: (variants, pitch spread, volume spread in dB)
-RANDOMIZERS = {"fireball_throw": (THROW_VARIANTS, 1.08, 1.5), "fireball_boom": (BOOM_VARIANTS, 1.06, 1.0)}
 
 
 def main() -> None:
@@ -413,9 +359,6 @@ def main() -> None:
         sound = make()
         write_wav(directory / f"{name}.wav", sound)
         print(f"SOUND {name}: {len(sound) / RATE:.2f} s")
-
-    for name, settings in RANDOMIZERS.items():
-        write_randomizer(directory / f"{name}.tres", name, *settings)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,9 @@
 # Mocap de esgrima → clipes da espada (trabalho em andamento)
 
+> Estado: fora de uso. O dono reprovou os cortes capturados (corpo em pé e duro, broquel aberto); os cortes do jogo
+> hoje são escritos por poses-chave em `tools_src/sword_moves.py` e o `build_melee_animations.py` não lê mais
+> `MOCAP_CLIPS` nem há `tests/unit/test_sword_mocap.gd`. O texto abaixo fica como registro de como a captura foi feita.
+
 Objetivo: trocar os cortes de espada e broquel (KayKit, `tools_src/build_melee_animations.py`) por movimento
 capturado de vídeo real de esgrima histórica (CC BY). Os três cortes do combo já são capturados (`Slash_Diagonal`,
 `Slash_Horizontal`, `Chop`); falta o dono aprovar no jogo. Ainda do KayKit: mergulho, escudo, guarda parada.

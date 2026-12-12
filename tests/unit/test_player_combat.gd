@@ -41,6 +41,82 @@ func test_a_creature_blow_hurts_and_the_players_own_does_not() -> void:
 	assert_almost_eq(_vitals.value(HEALTH), 160.0, 1.0)
 
 
+func test_sprinting_tires_only_in_a_fight() -> void:
+	await wait_physics_frames(20)
+	Input.action_press(&"sprint")
+	_player.velocity = Vector3(PlayerCombat.SPRINT_SPEED + 2.0, 0.0, 0.0)
+	_combat._physics_process(1.0)
+
+	assert_eq(_vitals.value(STAMINA), 100.0, "passeando a corrida não cansa")
+
+	_combat.feel_fight()
+	_player.velocity = Vector3(PlayerCombat.SPRINT_SPEED + 2.0, 0.0, 0.0)
+	_combat._physics_process(1.0)
+	Input.action_release(&"sprint")
+
+	assert_lt(_vitals.value(STAMINA), 100.0, "caçado por um bicho, cansa")
+
+
+func test_rolling_out_of_a_fight_is_free() -> void:
+	var dodge: PlayerDodge = _player.get_node("PlayerDodge")
+
+	await wait_physics_frames(20)
+	dodge.start(Vector3.RIGHT)
+
+	assert_true(dodge.is_rolling())
+	assert_eq(_vitals.value(STAMINA), 100.0, "explorando, rolar não cansa")
+
+
+func test_the_peaceful_town_is_inside_the_walls_and_the_farm_fields_are_not() -> void:
+	var town: Rect2 = WildsClearing.HUB_CITY_CUTOUT
+
+	assert_true(town.has_point(Vector2(8.8, -6.5)), "a praça do guarda")
+	assert_true(town.has_point(Vector2(85.5, -34.6)), "a casa da fazenda, dentro do muro")
+	assert_false(town.has_point(Vector2(105.0, -57.0)), "do lado de fora do portão leste")
+	assert_false(town.has_point(Vector2(130.0, 0.0)), "as lavouras")
+
+
+func test_inside_the_town_walls_no_blow_hurts() -> void:
+	_combat.towns = [TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0))]
+	_combat._physics_process(0.016)
+	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
+
+	assert_true(PlayerCombat.is_at_peace(_player))
+	assert_eq(_vitals.value(HEALTH), 200.0, "na vila ninguém se fere")
+
+
+func test_a_lawless_town_among_safe_ones_lets_blows_hurt_inside() -> void:
+	_combat.towns = [
+		TownZone.new(Rect2(400.0, 400.0, 50.0, 50.0)),
+		TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0), false),
+	]
+	_combat._physics_process(0.016)
+	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
+
+	assert_false(PlayerCombat.is_at_peace(_player))
+	assert_lt(_vitals.value(HEALTH), 200.0, "cidade sem lei: o golpe fere")
+
+
+func test_a_level_up_refills_health_mana_and_stamina_to_the_new_maximum() -> void:
+	_vitals.take_damage(150.0)
+	_vitals.spend(MANA, 80.0)
+	_vitals.spend(STAMINA, 90.0)
+	_combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+
+	for pool in Vitals.Pool.values():
+		assert_eq(_vitals.value(pool), _vitals.maximum(pool), "pool %d" % pool)
+
+	assert_gt(_vitals.maximum(HEALTH), 200.0, "e o máximo subiu")
+
+
+func test_the_dead_are_not_refilled_by_a_level_up() -> void:
+	_vitals.take_damage(500.0)
+	_combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+
+	assert_true(_vitals.is_dead())
+	assert_eq(_vitals.value(HEALTH), 0.0)
+
+
 func test_the_players_own_spells_do_not_hurt_them() -> void:
 	var blow: Impact = _blow_from_front(80.0)
 	var fireball_spell: FireballSpell = _player.get_node("FireballSpell")
@@ -159,10 +235,19 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 	var start: Vector3 = _player.global_position
 
 	await wait_physics_frames(3)
+	_combat.feel_fight()
 	dodge.start(Vector3.RIGHT)
 	_combat.take_world_impact(_blow_from_front(50.0), _player.get_node("CharacterModel"))
 
 	assert_eq(_vitals.value(HEALTH), 200.0, "intocável no começo da rolagem")
+	assert_eq(
+		_model().current_animation(),
+		PlayerDodge.ROLL_ANIMATION,
+		"a cambalhota, não o passo lateral"
+	)
+	assert_almost_eq(
+		_model().global_basis.z.normalized().dot(Vector3.RIGHT), 1.0, 0.01, "rola de frente"
+	)
 	assert_almost_eq(_vitals.value(STAMINA), 100.0 - PlayerDodge.STAMINA_COST, 0.5)
 
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.2)
@@ -176,3 +261,7 @@ func _blow_from_front(energy: float) -> Impact:
 	var front: Vector3 = _player.global_position + model.global_basis.z * 0.4 + Vector3.UP
 
 	return Impact.new(front, -model.global_basis.z, 1.2, energy)
+
+
+func _model() -> CharacterModel:
+	return _player.get_node("CharacterModel") as CharacterModel

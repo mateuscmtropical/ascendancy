@@ -1,0 +1,132 @@
+class_name PlayerOutfit
+extends Node
+## O que o herói veste e empunha, valendo na luta e aparecendo no corpo. A cada troca no
+## Inventory (e a cada corpo novo, na escolha de personagem) soma os status das peças: a defesa
+## e os máximos a mais vão para o Vitals, a força, o alcance e a velocidade da arma na mão para o
+## UnarmedFighter, e carga acima de LOAD_LIMIT freia a volta da estamina (a carga pesada do Elden
+## Ring). No corpo, cada peça (art/apparel/<peça>_<male|female>.glb, tools_src/build_apparel.py)
+## entra skinada no esqueleto do personagem, como as roupas do Quaternius: uma malha a mais, de
+## material opaco simples, sem osso novo. Nada roda por quadro: tudo acontece na troca.
+## Nasce filho do Inventory do jogador (Inventory._ready) e acha os irmãos dele no corpo.
+
+## Peso somado acima disto é carga pesada.
+const LOAD_LIMIT: float = 30.0
+## Carga pesada: a estamina volta 20% mais devagar (Elden Ring, carga pesada).
+const HEAVY_STAMINA_REGEN: float = 0.8
+const APPAREL_SLOTS: Array[ItemCatalog.Slot] = [
+	ItemCatalog.Slot.HEAD,
+	ItemCatalog.Slot.BODY,
+	ItemCatalog.Slot.CLOAK,
+	ItemCatalog.Slot.HANDS,
+	ItemCatalog.Slot.LEGS,
+]
+## A malha da peça no corpo de cada sexo (o mesmo esqueleto, proporções diferentes).
+const WORN_PATH: String = "res://art/apparel/%s_%s.glb"
+## Elmo e capuz cobrem o cabelo (as sobrancelhas ficam).
+const HIDES_HAIR: Dictionary[StringName, bool] = {&"elmo_ferro": true, &"capuz": true}
+const HAIR_PREFIX: String = "Hair_"
+const FEMALE_PREFIX: String = "Female_"
+
+var inventory: Inventory
+var vitals: Vitals
+var fighter: UnarmedFighter
+var model: CharacterModel
+
+var _worn: Array[Node3D] = []
+
+
+func _init() -> void:
+	name = &"PlayerOutfit"
+
+
+func _ready() -> void:
+	var body: Node = get_parent().get_parent()
+
+	inventory = get_parent() as Inventory
+	vitals = body.get_node(^"Vitals") as Vitals
+	fighter = body.get_node(^"UnarmedFighter") as UnarmedFighter
+	model = body.get_node(^"CharacterModel") as CharacterModel
+	inventory.equipment_changed.connect(refresh)
+	model.body_built.connect(_dress)
+	refresh()
+
+
+## Carga pesada para um peso somado.
+static func is_heavy(load: float) -> bool:
+	return load > LOAD_LIMIT
+
+
+## Status e corpo de novo, com o que está equipado agora.
+func refresh() -> void:
+	_apply_stats()
+	_dress()
+
+
+## As malhas de roupa postas no corpo agora (testes e prints).
+func worn_meshes() -> Array[Node3D]:
+	return _worn.filter(is_instance_valid)
+
+
+func _apply_stats() -> void:
+	var weapon: Dictionary = ItemCatalog.stats_of(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
+	var load: float = inventory.total_stat(ItemCatalog.Stat.WEIGHT)
+
+	vitals.defense = inventory.total_stat(ItemCatalog.Stat.DEFENSE)
+	vitals.set_bonus(Vitals.Pool.HEALTH, inventory.total_stat(ItemCatalog.Stat.HEALTH))
+	vitals.set_bonus(Vitals.Pool.STAMINA, inventory.total_stat(ItemCatalog.Stat.STAMINA))
+	vitals.regen_scale_by_pool[Vitals.Pool.STAMINA] = HEAVY_STAMINA_REGEN if is_heavy(load) else 1.0
+	fighter.weapon_power = weapon.get(ItemCatalog.Stat.POWER, 1.0)
+	fighter.weapon_reach = weapon.get(ItemCatalog.Stat.REACH, 0.0)
+	fighter.weapon_speed = weapon.get(ItemCatalog.Stat.SPEED, 1.0)
+
+
+## Tira a roupa posta e veste o que está equipado, com o cabelo escondido sob elmo ou capuz.
+func _dress() -> void:
+	var skeleton: Skeleton3D = model.skeleton()
+	var hair: Array[Node] = skeleton.get_children().filter(_is_hair)
+	var sex: String = "female" if skeleton.get_children().any(_is_female_part) else "male"
+	var hides_hair: bool = false
+
+	for worn in worn_meshes():
+		worn.queue_free()
+
+	_worn.clear()
+
+	for slot in APPAREL_SLOTS:
+		var item: StringName = GearRoll.kind_of(inventory.equipped_in(slot))
+
+		hides_hair = hides_hair or HIDES_HAIR.has(item)
+
+		if not item.is_empty():
+			_wear(item, skeleton, sex)
+
+	for strand: Node3D in hair:
+		strand.visible = not hides_hair
+
+
+## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos.
+func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
+	var path: String = WORN_PATH % [item, sex]
+	var scene: Node
+	var mesh: MeshInstance3D
+
+	if not ResourceLoader.exists(path):
+		return
+
+	scene = (load(path) as PackedScene).instantiate()
+	mesh = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	mesh.get_parent().remove_child(mesh)
+	scene.free()
+	mesh.owner = null
+	skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+	mesh.layers = CharacterModel.BODY_LAYER
+	_worn.append(mesh)
+
+
+func _is_hair(child: Node) -> bool:
+	return child is MeshInstance3D and child.name.begins_with(HAIR_PREFIX)
+
+
+func _is_female_part(child: Node) -> bool:
+	return child.name.begins_with(FEMALE_PREFIX)

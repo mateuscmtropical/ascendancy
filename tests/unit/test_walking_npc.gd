@@ -135,7 +135,10 @@ func test_animation_steps_grow_with_distance() -> void:
 
 func test_townsfolk_body_is_cut_from_afar() -> void:
 	var npc: WalkingNpc = _spawn_walker(PackedVector3Array([Vector3.ZERO, Vector3(2, 0, 0)]), 1.0)
-	var meshes: Array[Node] = npc.find_children("*", "GeometryInstance3D", true, false)
+	## O cristal do carma tem a própria distância (KarmaCrystal.SHOWN_UP_TO): não é corpo.
+	var meshes: Array[Node] = npc.find_children("*", "GeometryInstance3D", true, false).filter(
+		func(mesh: Node) -> bool: return not mesh is KarmaCrystal
+	)
 
 	await wait_physics_frames(2)
 

@@ -32,4 +32,4 @@ func test_the_pedestal_prompt_names_the_interact_key() -> void:
 	add_child_autofree(passage)
 	prompt = passage.get_node("Prompt")
 
-	assert_eq(prompt.text, "F: empurrar o pedestal")
+	assert_eq(prompt.text, "F: Push the pedestal")

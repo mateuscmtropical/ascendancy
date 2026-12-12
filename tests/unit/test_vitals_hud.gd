@@ -28,6 +28,20 @@ func test_the_health_numbers_follow_the_vitals() -> void:
 	assert_eq(_hud.health_text(), "%d/%d" % [maximum - 30, maximum], "rounds up what is left")
 
 
+func test_leveling_up_never_shows_health_over_the_maximum() -> void:
+	var combat: PlayerCombat = _hud.combat
+	var health: Vitals.Pool = Vitals.Pool.HEALTH
+
+	for level in 6:
+		combat.earn_xp(PlayerCombat.XP_PER_LEVEL * combat.level)
+
+		var top: float = _vitals.maximum(health)
+
+		assert_lte(_vitals.value(health), top, "level %d" % combat.level)
+		assert_eq(top, roundf(top), "whole maximum at level %d" % combat.level)
+		assert_eq(_hud.health_text(), "%d/%d" % [top, top], "level %d" % combat.level)
+
+
 func test_the_stamina_ring_shows_only_while_spent() -> void:
 	assert_eq(_hud.stamina_ring_opacity(), 0.0, "hidden while full")
 

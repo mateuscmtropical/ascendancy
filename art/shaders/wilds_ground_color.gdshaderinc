@@ -54,6 +54,7 @@ uniform float near_detail_to = 18.0;
 uniform float near_detail_strength : hint_range(0.0, 1.0) = 0.85;
 // Névoa atmosférica azul-lilás de altitude: mais espessa nos vales baixos, suave nos picos.
 uniform vec3 haze_day_color : source_color = vec3(0.58, 0.67, 0.88);
+uniform vec3 haze_deep_color : source_color = vec3(0.34, 0.45, 0.72);
 uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
 uniform float haze_start = 180.0;
 uniform float haze_full = 2200.0;
@@ -64,22 +65,33 @@ uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
 uniform float rock_slope_start = 0.8;
 uniform float rock_slope_full = 0.62;
 uniform float bare_patch_share : hint_range(0.0, 1.0) = 0.55;
-// Serras vistas de longe (a partir de mountain_detail_from m, cheio em mountain_detail_to): paredões
-// de rocha em estratos com ravinas descendo a encosta, manchas de mata nas encostas mansas e o alto
-// dos picos claro. Perto o chão fica como está (o capim e as plantas de verdade cobrem).
+// Serras vistas de longe (a partir de mountain_detail_from m, cheio em mountain_detail_to):
+// paredões de rocha riscados por ravinas que descem a encosta (projeção nos dois planos em pé,
+// sem curva de nível: os estratos antigos viravam mármore), borda nítida entre rocha e relva,
+// relva mais fria e escura no alto, manchas de mata nas encostas mansas e o alto dos picos claro.
+// Perto o chão fica como está (o capim e as plantas de verdade cobrem).
+// Referências e fontes: docs/research/distant_mountains.md.
 uniform float mountain_detail_from = 140.0;
 uniform float mountain_detail_to = 280.0;
-uniform vec3 crag_shadow_color : source_color = vec3(0.4, 0.37, 0.4);
-uniform vec3 crag_light_color : source_color = vec3(0.76, 0.69, 0.58);
-uniform vec3 canopy_color : source_color = vec3(0.16, 0.34, 0.17);
+uniform vec3 crag_shadow_color : source_color = vec3(0.38, 0.38, 0.42);
+uniform vec3 crag_light_color : source_color = vec3(0.6, 0.56, 0.5);
+uniform vec3 canopy_color : source_color = vec3(0.13, 0.3, 0.16);
 uniform vec3 peak_color : source_color = vec3(0.94, 0.95, 0.98);
+// Relva do alto das serras: multiplicador de cor e alturas (m) em que começa e fica cheio.
+uniform vec3 alpine_tint = vec3(0.78, 0.88, 0.86);
+uniform float alpine_from = 70.0;
+uniform float alpine_to = 170.0;
 // Altura (m) em que o alto dos picos começa a clarear e fica cheio.
 uniform float peak_height_from = 150.0;
 uniform float peak_height_full = 190.0;
-// Altura (m) entre um estrato de rocha e o próximo.
-uniform float strata_spacing = 16.0;
-// Quanto o relevo pintado (crag) entorta a luz nas serras.
-uniform float mountain_relief_strength = 1.0;
+// Ravinas: repetições por metro na horizontal e na vertical (alongadas encosta abaixo).
+uniform float ravine_across = 0.018;
+uniform float ravine_along = 0.005;
+// Distância (m) em que as ravinas desbotam até sobrar só a massa da rocha.
+uniform float ravine_fade_from = 700.0;
+uniform float ravine_fade_to = 1800.0;
+// Fundura (m) das ravinas pintadas para a luz (relevo que a malha grossa do horizonte não tem).
+uniform float mountain_relief_strength = 26.0;
 // Faixa (m) em que o detalhe das serras desbota para silhueta na névoa.
 uniform float mountain_silhouette_from = 1300.0;
 uniform float mountain_silhouette_full = 3200.0;
@@ -170,67 +182,101 @@ float mountain_detail_share(float camera_distance) {
 }
 
 
-// Rocha recortada das serras: ruído médio que vira paredão nas ladeiras e entorta a luz.
+// Rocha recortada das serras: ruído largo que decide onde a ladeira vira paredão.
 float mountain_crag(vec2 world_xz) {
 	return texture(detail_noise, world_xz * 0.009 + vec2(0.3, 0.7)).r;
 }
 
 
-// Normal (mundo) das serras com o relevo pintado: a luz quebra em cristas e ravinas que a malha
+// Ravinas da rocha (0 fundo, 1 crista), em riscos que descem a encosta: o ruído é lido nos dois
+// planos em pé (z-y e x-y) pesados pela normal, então o risco não torce com o rumo da ladeira.
+// step > 0: devolve também quanto cada plano sobe step metros adiante (em x e em z), para a luz.
+vec3 mountain_ravines(vec3 point, vec3 up, float step) {
+	vec2 scale = vec2(ravine_across, ravine_along);
+	vec2 weight = pow(abs(up.xz), vec2(4.0));
+	float share_x = weight.x / max(weight.x + weight.y, 0.0001);
+	float facing_x = texture(detail_noise, point.zy * scale + vec2(0.61, 0.17)).r;
+	float facing_z = texture(detail_noise, point.xy * scale + vec2(0.23, 0.48)).r;
+	vec2 rise = vec2(0.0);
+	vec2 ahead = vec2(step, 0.0);
+
+	if (step > 0.0) {
+		float ahead_x = texture(detail_noise, (point.xy + ahead) * scale + vec2(0.23, 0.48)).r;
+		float ahead_z = texture(detail_noise, (point.zy + ahead) * scale + vec2(0.61, 0.17)).r;
+
+		rise = vec2((ahead_x - facing_z) * (1.0 - share_x), (ahead_z - facing_x) * share_x);
+	}
+
+	return vec3(smoothstep(0.3, 0.7, mix(facing_z, facing_x, share_x)), rise);
+}
+
+
+// Normal (mundo) das serras com as ravinas pintadas: a luz quebra em cristas e sulcos que a malha
 // grossa do horizonte não tem. share: mountain_detail_share.
 vec3 mountain_relief_normal(vec3 point, vec3 up, float share) {
-	// No chão manso o relevo pintado vale zero (steep): sem as três leituras dele.
+	// No chão manso o relevo pintado vale zero (steep): sem as leituras dele.
 	if (up.y >= 0.95) {
 		return normalize(up);
 	}
 
-	float step_size = 14.0;
-	float here = mountain_crag(point.xz);
-	float east = mountain_crag(point.xz + vec2(step_size, 0.0));
-	float south = mountain_crag(point.xz + vec2(0.0, step_size));
+	float step = 12.0;
 	float steep = 1.0 - smoothstep(0.5, 0.95, up.y);
-	float strength = mountain_relief_strength * share * steep * steep;
-	vec3 tilt = vec3(here - east, 0.0, here - south) * strength * 2.5;
+	vec2 rise = mountain_ravines(point, up, step).yz;
+	float strength = mountain_relief_strength * share * steep / step;
 
-	return normalize(up + tilt);
+	return normalize(up - vec3(rise.x, 0.0, rise.y) * strength);
 }
 
 
-// Cor das serras de longe por cima do chão pintado: paredão em estratos, ravinas, mata e pico.
-vec3 apply_mountain_detail(vec3 ground, vec3 point, vec3 up, float share) {
-	vec2 downhill = up.xz / max(length(up.xz), 0.001);
-	vec2 across = vec2(-downhill.y, downhill.x);
+// Relva do alto das serras mais fria e escura (o capim de longe, far_grass.gdshader, usa o mesmo).
+vec3 alpine_shade(vec3 color, float height, float camera_distance) {
+	float share = mountain_detail_share(camera_distance);
+	float alpine = smoothstep(alpine_from, alpine_to, height) * share;
+
+	return color * mix(vec3(1.0), alpine_tint, alpine);
+}
+
+
+// Cor das serras de longe por cima do chão pintado: relva fria no alto, mata, paredão com
+// ravinas e borda de pincel, pico claro.
+vec3 apply_mountain_detail(vec3 ground, vec3 point, vec3 up, float camera_distance) {
+	float share = mountain_detail_share(camera_distance);
 	float steep = 1.0 - smoothstep(0.6, 0.88, up.y);
-	float warp = texture(detail_noise, point.xz * 0.006 + vec2(0.71, 0.05)).r;
 	float crag = mountain_crag(point.xz);
-	vec2 gully_uv = vec2(dot(point.xz, across) * 0.03, dot(point.xz, downhill) * 0.005);
-	float gully = texture(detail_noise, gully_uv + vec2(0.61, 0.17)).r;
+	float ravine = mountain_ravines(point, up, 0.0).x;
 	float canopy_noise = texture(detail_noise, point.xz * 0.006 + vec2(0.11, 0.83)).r;
-	float strata = smoothstep(0.3, 0.7, fract(point.y / strata_spacing + warp * 2.5 + crag * 0.6));
-	float rock_face = steep * smoothstep(0.5, 0.75, crag * 0.5 + steep * 0.6);
+	float rock_edge = crag * 0.45 + steep * 0.75 + (ravine - 0.5) * 0.25 - 0.62;
+	// Borda de pincel: nítida de perto e nunca mais fina que um pixel (longe não serrilha).
+	float edge_width = max(fwidth(rock_edge), 0.03);
+	float rock_face = smoothstep(-edge_width, edge_width, rock_edge) * smoothstep(0.0, 0.15, steep);
+	// Longe as ravinas viram chuvisco: só a massa da rocha fica.
+	float ravine_contrast = 1.0 - smoothstep(ravine_fade_from, ravine_fade_to, camera_distance);
 	float below_peaks = 1.0 - smoothstep(peak_height_from - 40.0, peak_height_from, point.y);
-	float canopy = smoothstep(0.5, 0.8, canopy_noise * 0.7 + warp * 0.3) * (1.0 - rock_face);
+	float canopy = smoothstep(0.55, 0.75, canopy_noise) * (1.0 - rock_face);
 	float peak = smoothstep(peak_height_from, peak_height_full, point.y + (crag - 0.5) * 30.0);
-	float rock_tone = cel_bands(crag * 0.75 + strata * 0.25 + (gully - 0.5) * 0.3, 3.0);
+	float streak = mix(0.5, ravine, ravine_contrast);
+	float rock_tone = smoothstep(0.1, 0.9, streak * 0.85 + crag * 0.2);
 	vec3 rock = mix(crag_shadow_color, crag_light_color, rock_tone);
-	vec3 detailed;
+	vec3 detailed = ground;
 
-	rock *= mix(0.8, 1.0, smoothstep(0.2, 0.45, gully));
-	detailed = mix(ground, rock, rock_face);
-	detailed *= mix(1.0, mix(0.84, 1.04, smoothstep(0.25, 0.75, gully)), steep);
-	detailed = mix(detailed, canopy_color * (0.8 + 0.4 * crag), canopy * below_peaks * 0.3);
-	detailed = mix(detailed, peak_color * (0.86 + 0.14 * strata), peak * (1.0 - steep * 0.45));
+	detailed = mix(detailed, canopy_color * (0.8 + 0.4 * crag), canopy * below_peaks * 0.4);
+	detailed = mix(detailed, rock, rock_face);
+	detailed = mix(detailed, peak_color * (0.86 + 0.14 * ravine), peak * (1.0 - steep * 0.45));
 
-	return mix(ground, detailed, share);
+	return alpine_shade(mix(ground, detailed, share), point.y, camera_distance);
 }
 
-// Névoa atmosférica azul-lilás por altura: mais espessa nos vales distantes, respeitando a noite.
+// Perspectiva aérea por altura: mais espessa nos vales distantes, respeitando a noite. A meia
+// distância a serra puxa para um azul fundo e só bem longe clareia até a cor do horizonte (o ar
+// espesso vai de azul a quase branco; serra nunca mais clara que o céu atrás dela). A mesma conta
+// está em tree_impostor.gdshader, para as árvores de longe não destacarem da encosta.
 vec3 apply_distant_haze(vec3 base_color, vec3 point, float camera_distance) {
 	float distance_share = smoothstep(haze_start, haze_full, camera_distance);
 	float valley_share = 1.0 - smoothstep(haze_valley_height, haze_peak_height, point.y);
 	float height_factor = mix(0.55, 1.15, valley_share);
 	float haze_amount = clamp(distance_share * height_factor * haze_strength, 0.0, 0.76);
-	vec3 haze_color = mix(haze_day_color, haze_night_color, night_glow);
+	vec3 day_haze = mix(haze_deep_color, haze_day_color, distance_share * distance_share);
+	vec3 haze_color = mix(day_haze, haze_night_color, night_glow);
 
 	return mix(base_color, haze_color, haze_amount);
 }
@@ -350,7 +396,7 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 
 	// De perto as serras valem zero: sem as quatro leituras delas.
 	if (mountain_share > 0.0) {
-		ground = apply_mountain_detail(ground, point, up, mountain_share);
+		ground = apply_mountain_detail(ground, point, up, camera_distance);
 	}
 
 	return apply_distant_haze(ground, point, camera_distance);

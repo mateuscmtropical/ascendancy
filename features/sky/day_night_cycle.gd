@@ -43,20 +43,30 @@ const FORCED_ECLIPSE: Dictionary[ForcedEvent, Vector2] = {
 const METEOR_SLOTS: int = 8
 const FROZEN_SHOWER_SECONDS: float = 0.5
 const SUN_ENERGY: float = 1.35
-const MOON_ENERGY: float = 0.16
+## Noite legível como a de Elden Ring e Zelda (céu azul-escuro, bichos recortados contra o chão):
+## em 0,16, com a lua baixa no começo e no fim da noite, não se via bicho nenhum (o dono: "de noite
+## está muito escuro, não consigo identificar nada dos monstros"). O luar nunca cai abaixo de
+## MOON_FLOOR (o brilho do céu faz de luz mesmo com a lua no horizonte).
+const MOON_ENERGY: float = 0.3
+const MOON_FLOOR: float = 0.5
+const MOON_MIN_HEIGHT: float = 0.45
 const NOON_SUN_COLOR: Color = Color(1.0, 0.902, 0.769)
 const LOW_SUN_COLOR: Color = Color(1.0, 0.6, 0.36)
 const MOON_LIGHT_COLOR: Color = Color(0.62, 0.72, 0.95)
 const BLOOD_MOON_COLOR: Color = Color(0.85, 0.4, 0.3)
 const DAY_AMBIENT: Color = Color(0.663, 0.784, 0.941)
 const TWILIGHT_AMBIENT: Color = Color(0.85, 0.62, 0.55)
-const NIGHT_AMBIENT: Color = Color(0.16, 0.2, 0.34)
+const NIGHT_AMBIENT: Color = Color(0.22, 0.28, 0.46)
 const DAY_FOG: Color = Color(0.48, 0.64, 0.86)
 const TWILIGHT_FOG: Color = Color(0.93, 0.68, 0.52)
 const NIGHT_FOG: Color = Color(0.05, 0.07, 0.12)
 const DAY_EXPOSURE: float = 0.95
-const NIGHT_EXPOSURE: float = 1.35
-const NIGHT_AMBIENT_ENERGY: float = 0.45
+const NIGHT_EXPOSURE: float = 1.6
+const NIGHT_AMBIENT_ENERGY: float = 0.7
+## Quanto da luz ambiente vem do céu (o resto é NIGHT_AMBIENT/DAY_AMBIENT): de dia 0,75 como nas
+## cenas; de noite o céu é preto e 0,75 apagava as sombras das árvores, então a cor do luar manda.
+const DAY_SKY_CONTRIBUTION: float = 0.75
+const NIGHT_SKY_CONTRIBUTION: float = 0.3
 ## Ambiente de dentro dos salões do casarão à noite: branco quente das velas, parelho nos cantos.
 const INTERIOR_NIGHT_AMBIENT: Color = Color(1.0, 0.98, 0.95)
 const INTERIOR_NIGHT_AMBIENT_ENERGY: float = 0.36
@@ -283,7 +293,8 @@ func _light_with_sun_or_moon(
 	var is_sun_up: bool = sun_direction.y > -0.03
 	var source_direction: Vector3 = sun_direction if is_sun_up else moon_direction
 	var sun_strength: float = smoothstep(-0.03, 0.18, sun_direction.y) * (1.0 - 0.85 * eclipse.x)
-	var moon_strength: float = smoothstep(0.0, 0.25, moon_direction.y) * (1.0 - 0.5 * eclipse.y)
+	var moon_height: float = smoothstep(0.0, 0.25, moon_direction.y)
+	var moon_strength: float = lerpf(MOON_FLOOR, 1.0, moon_height) * (1.0 - 0.5 * eclipse.y)
 	var sun_tint: Color = LOW_SUN_COLOR.lerp(NOON_SUN_COLOR, smoothstep(0.02, 0.4, sun_direction.y))
 	var moon_tint: Color = MOON_LIGHT_COLOR.lerp(BLOOD_MOON_COLOR, eclipse.y)
 
@@ -299,6 +310,11 @@ func _light_with_sun_or_moon(
 	sun.light_energy = SUN_ENERGY * sun_strength if is_sun_up else MOON_ENERGY * moon_strength
 	sun.light_energy *= storm_cover
 	sun.visible = sun.light_energy > 0.001 and not _is_camera_sunless()
+
+	# De noite o luar vem sempre de cima o bastante para clarear o chão, mesmo com a lua baixa.
+	if not is_sun_up:
+		source_direction.y = maxf(source_direction.y, MOON_MIN_HEIGHT)
+		source_direction = source_direction.normalized()
 
 	if source_direction.y <= 0.0:
 		return
@@ -338,6 +354,9 @@ func _tint_environment(day_amount: float, twilight_amount: float, solar_eclipse:
 	environment.fog_light_color = (fog * darkening).lerp(STORM_FOG * storm_light, storm_amount)
 	environment.fog_density = _clear_fog_density * lerpf(1.0, STORM_FOG_DENSITY, storm_amount)
 	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, DAY_EXPOSURE, day_amount)
+	environment.ambient_light_sky_contribution = lerpf(
+		NIGHT_SKY_CONTRIBUTION, DAY_SKY_CONTRIBUTION, day_amount
+	)
 
 
 ## Postes e demais luzes do grupo night_lights (a energia original é guardada na primeira vez) e

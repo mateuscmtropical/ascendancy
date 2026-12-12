@@ -14,6 +14,9 @@ enum Mood { WANDER, HUNT, FLEE, GO_HOME }
 ## O javali foge com esta parte da vida, por este tempo.
 const FLEE_SHARE: float = 0.2
 const FLEE_SECONDS: float = 6.0
+## O golpe que quebra o javali (vida em FLEE_SHARE) o atordoa por isto antes da fuga, mesmo logo
+## depois de outro atordoamento: ele leva, cambaleia e só então sai correndo (pedido do dono).
+const BREAK_STUN_SECONDS: float = 1.1
 ## Ferido, foge mancando: mais devagar que o trote do jogador, que o alcança. Acabada a fuga, volta
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
@@ -28,7 +31,7 @@ const CIRCLE_RADIUS: float = 6.0
 const CIRCLE_TURNS_PER_SECOND: float = 0.08
 const CIRCLE_SPEED_SHARE: float = 0.55
 ## Arqueiro: atira de até ARROW_RANGE e se afasta se o jogador chega mais perto que ARCHER_KEEP.
-const ARROW_ENERGY: float = 15.0
+const ARROW_ENERGY: float = 20.0
 const ARROW_RANGE: float = 25.0
 const ARCHER_KEEP: float = 12.0
 ## Encurralado (o jogador colado), o arqueiro para de recuar e briga de perto: recuando sempre, ele
@@ -41,6 +44,9 @@ const STRIKE_RADIUS: float = 1.1
 ## Empurrão de quem apanha, por ponto de dano, até o máximo.
 const KNOCKBACK_PER_DAMAGE: float = 0.02
 const KNOCKBACK_MAX: float = 1.2
+## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
+## não se trava o bando inteiro golpe atrás de golpe (o corte pega vários de uma vez).
+const STUN_GUARD_SECONDS: float = 1.2
 const SLIME_HOP_HEIGHT: float = 0.25
 const SLIME_HOPS_PER_SECOND: float = 2.5
 @export var species: Species = Species.SLIME
@@ -61,16 +67,25 @@ var _wander_pause: float = 0.0
 var _cooldown: float = 0.0
 var _windup: float = 0.0
 var _recover: float = 0.0
+## Atordoado (CreatureStats.STUN_BY_SPECIES): parado, sem atacar nem fugir, até acabar.
+var _stun: float = 0.0
+## Depois de se recuperar, um tempo sem se atordoar de novo (STUN_GUARD_SECONDS).
+var _stun_guard: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
+## O sorteio do bicho (volta do bando, passeio): cada um tem o seu, sem tocar no aleatório global.
+## Nasce sorteado; uma luta de balanceamento fixa a semente (seed_random) e fica reproduzível.
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Lobo com a vez do bote fechando no jogador (depois o aviso e a assentada seguram a vez).
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
 var _last_striker: Node
+var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
+var _voice: CreatureVoice = CreatureVoice.new()
 var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.BOAR: _hunt_close,
 	Species.SLIME: _hunt_close,
@@ -91,13 +106,20 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 func _ready() -> void:
 	home = global_position
 	_wander_target = home
-	_circle_angle = randf() * TAU
+	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
 	add_child(vitals)
 	_body.build(species, is_archer)
 	add_child(_body)
+	_voice.species = species
+	add_child(_voice)
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
+
+
+## Fixa a semente do sorteio do bicho (antes de entrar na árvore, que o _ready já sorteia).
+func seed_random(value: int) -> void:
+	_random.seed = value
 
 
 func _physics_process(delta: float) -> void:
@@ -105,7 +127,12 @@ func _physics_process(delta: float) -> void:
 
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	act.call(delta)
+	_stun = maxf(_stun - delta, 0.0)
+	_stun_guard = maxf(_stun_guard - delta, 0.0)
+
+	if _stun <= 0.0:
+		act.call(delta)
+
 	_body.follow(
 		delta,
 		vitals.share(Vitals.Pool.HEALTH),
@@ -154,6 +181,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	_last_striker = author
+	_was_burned = context is Fireball or context is ExplosionSpell
 	_body.show_hit(is_blocked)
 
 	if not is_blocked:
@@ -161,11 +189,38 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	vitals.take_damage(damage)
 	_alert_group()
+	var is_breaking: bool = (
+		species == Species.BOAR
+		and _mood != Mood.FLEE
+		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
+	)
 
-	if species == Species.BOAR and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE:
+	_stagger(is_blocked, BREAK_STUN_SECONDS if is_breaking else 0.0)
+
+	if is_breaking:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_windup = 0.0
+
+
+## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
+func is_stunned() -> bool:
+	return _stun > 0.0
+
+
+## forced: atordoa por isto mesmo dentro da imunidade (o golpe que quebra o javali).
+func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
+	var stun: float = maxf(CreatureStats.STUN_BY_SPECIES[species], forced)
+	var is_guarded: bool = forced <= 0.0 and (_stun > 0.0 or _stun_guard > 0.0)
+
+	if is_blocked or stun <= 0.0 or is_guarded or vitals.is_dead():
+		return
+
+	_stun = stun
+	_stun_guard = stun + STUN_GUARD_SECONDS
+	_windup = 0.0
+	_is_closing = false
+	_body.stagger()
 
 
 ## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).
@@ -199,20 +254,31 @@ func _wander(delta: float) -> void:
 	_wander_pause -= delta
 
 	if _wander_pause <= 0.0:
-		_wander_pause = randf_range(WANDER_PAUSE.x, WANDER_PAUSE.y)
+		_wander_pause = _random.randf_range(WANDER_PAUSE.x, WANDER_PAUSE.y)
 		_wander_target = (
-			home + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * WANDER_RADIUS
+			home
+			+ (
+				Vector3(_random.randf_range(-1.0, 1.0), 0.0, _random.randf_range(-1.0, 1.0))
+				* WANDER_RADIUS
+			)
 		)
 
 
 func _hunt(delta: float) -> void:
 	var hunt: Callable = _hunt_by_species[species]
 
-	if prey == null or _flat(global_position - home).length() > LEASH_DISTANCE:
+	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
+
+	# Dentro dos muros da vila não se luta: o bicho desiste e volta.
+	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 
 		return
+
+	# Caçado, o jogador está em luta: a corrida gasta estamina (PlayerCombat.is_fighting).
+	if prey.has_node(^"PlayerCombat"):
+		(prey.get_node(^"PlayerCombat") as PlayerCombat).feel_fight()
 
 	if _windup > 0.0:
 		_wind_up(delta)
@@ -271,6 +337,7 @@ func _hunt_close(delta: float) -> void:
 	if _cooldown <= 0.0:
 		_windup = CreatureStats.WINDUP_BY_SPECIES[species]
 		_body.wind_up(_windup)
+		_voice.sound(CreatureVoice.Phase.WINDUP)
 
 
 ## Lobo e bandido: rodeiam o jogador; um do bando por vez fecha, golpeia e assenta, só então o
@@ -350,6 +417,7 @@ func _strike() -> void:
 	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
 	global_position += forward * 0.4
+	_voice.sound(CreatureVoice.Phase.STRIKE)
 	Destruction.strike(impact, self)
 
 
@@ -358,6 +426,7 @@ func _shoot() -> void:
 
 	_cooldown = ARROW_COOLDOWN
 	_body.shoot()
+	_voice.sound(CreatureVoice.Phase.BOWSTRING)
 	CreatureArrow.loose(self, from, prey.global_position + Vector3.UP * ARROW_HEIGHT, ARROW_ENERGY)
 
 
@@ -414,7 +483,8 @@ func _die() -> void:
 
 	if _last_striker is PlayerController:
 		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(Inventory.GROUP, &"add_item", ItemCatalog.LOOT_BY_SPECIES[species], 1)
+		get_tree().call_group(Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned)
+		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
 
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)

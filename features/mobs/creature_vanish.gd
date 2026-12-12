@@ -26,8 +26,20 @@ const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
 const SOUND_VOLUME_DB: float = -6.0
 const SOUND_BUS: StringName = &"Effects"
 
+## Fundo o bastante para nenhum chão do jogo deixar ver o corpo que aquece, e pequeno: a mesma ideia
+## do EffectPrewarm (a câmera ainda o tem no campo de visão, senão nada seria desenhado).
+const WARM_DEPTH: float = 6.0
+const WARM_SCALE: float = 0.002
+
 static var _spark_process: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
+## As cópias de material do aquecimento ficam vivas pela sessão: o shader de um material feito em
+## código só vive enquanto existir algum material daquele jeito (sem isto o aquecimento se perderia
+## ao fim do corpo de teste e a primeira morte compilaria tudo de novo).
+static var _warm_materials: Array[BaseMaterial3D] = []
+
+## Sem som (o corpo de aquecimento não pode apitar na carga).
+var is_silent: bool = false
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
@@ -62,6 +74,29 @@ func play(
 	tween.parallel().tween_property(body, "scale", start_scale * END_SCALE, FADE_SECONDS)
 	tween.tween_interval(maxf(SPARK_SECONDS - FADE_SECONDS, 0.0))
 	tween.tween_callback(done)
+
+
+## Aquece o sumiço de todas as espécies antes da primeira morte: cada uma desfaz um corpo dela,
+## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
+## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
+## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
+## meio do golpe que acabou de matar).
+static func warm(host: Node3D) -> void:
+	for species in Creature.Species.values():
+		_warm_species(species, host)
+
+
+static func _warm_species(species: Creature.Species, host: Node3D) -> void:
+	var body: CreatureBody = CreatureBody.new()
+	var effect: CreatureVanish
+
+	host.add_child(body)
+	body.build(species, false)
+	body.position = Vector3.DOWN * WARM_DEPTH
+	body.scale = Vector3.ONE * WARM_SCALE
+	effect = body.vanish(body.queue_free)
+	effect.is_silent = true
+	_warm_materials.append_array(effect.materials())
 
 
 ## Os materiais que este fim está desfazendo (cópias, só deste bicho).
@@ -108,6 +143,9 @@ func _fade(share: float) -> void:
 
 func _play_sound() -> void:
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+
+	if is_silent:
+		return
 
 	sound.stream = SOUND
 	sound.volume_db = SOUND_VOLUME_DB

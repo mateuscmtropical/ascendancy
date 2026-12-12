@@ -28,6 +28,7 @@ uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
 // Névoa azul-lilás de altitude casada com wilds_ground_color.gdshaderinc.
 uniform vec3 haze_day_color : source_color = vec3(0.58, 0.67, 0.88);
+uniform vec3 haze_deep_color : source_color = vec3(0.34, 0.45, 0.72);
 uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
 uniform float haze_start = 180.0;
 uniform float haze_full = 2200.0;
@@ -78,7 +79,9 @@ void vertex() {
 	distance_fade = fade_in * fade_out;
 	mip_alpha_boost = mix(1.0, 1.38, smoothstep(600.0, 2200.0, camera_distance));
 	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
-	haze_color = mix(haze_day_color, haze_night_color, night_glow);
+	// A mesma perspectiva aérea do chão (apply_distant_haze em wilds_ground_color.gdshaderinc).
+	haze_color = mix(haze_deep_color, haze_day_color, dist_haze * dist_haze);
+	haze_color = mix(haze_color, haze_night_color, night_glow);
 	haze_amount = clamp(dist_haze * mix(0.55, 1.15, valley_share) * haze_strength, 0.0, 0.76);
 	MODELVIEW_MATRIX = VIEW_MATRIX * billboard_world;
 	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX) * billboard_rotation;

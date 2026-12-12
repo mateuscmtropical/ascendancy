@@ -19,7 +19,7 @@ jeito.
 |---|---|
 | Quem | Bandido com as armas iniciais do jogador: espada curta na direita e broquel na esquerda. O corpo é um morador de roupa escura, com os clipes de espada do jogador. |
 | Onde | Acampamentos de 3 numa faixa própria, de 240 a 340 m da borda da vila: depois dos lobos, antes dos goblins. |
-| Ataque | Corte de espada, 26 de energia, alcance de 2 m. Aviso de 0,45 s (o clipe do corte), 2 s entre cortes. |
+| Ataque | Corte de espada, 34 de energia, alcance de 2 m. Aviso de 0,45 s (o clipe do corte), 2 s entre cortes. |
 | Defesa | Broquel: golpe que chega de frente (até 60° do rumo dele) fora do ataque e da abertura passa só 25%. Ele toca o clipe de bloqueio e não leva empurrão. |
 | Abertura | Depois de cortar, fica 0,8 s parado. Nesse tempo, e de lado ou pelas costas, o golpe entra inteiro. |
 | Vez | Um por vez: como os lobos, os outros rodeiam a 6 m de broquel erguido enquanto um fecha, corta e assenta. Sem isso, os três cortavam juntos e derrubavam até quem esperava a abertura (98% da vida). |

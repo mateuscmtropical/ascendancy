@@ -47,6 +47,9 @@ const SEGMENT_LENGTH: float = 5.5
 const DECISIVE_ENERGY: float = 900.0
 ## Entre soltar e a lâmina sair: o tempo de o braço armado varrer até a frente do corpo.
 const SWEEP_SECONDS: float = 0.12
+## Curva atrás do alvo travado: um pouco mais rápida que a bola de fogo, porque a lâmina corre a
+## 50 m/s e vive menos tempo no ar.
+const HOMING_DEGREES_PER_SECOND: float = 90.0
 const CHARGE_QUIET_DB: float = -16.0
 const CHARGE_LOUD_DB: float = -2.0
 const SLASH_SOUND: AudioStream = preload("res://art/audio/cleave_slash.tres")
@@ -62,6 +65,8 @@ var is_armed: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
+## O corpo travado na mira: a lâmina solta curva de leve atrás dele (FireballPath.curved_toward).
+var aim_body: Node3D
 var stroke: CleaveStroke = CleaveStroke.new()
 ## Quem mira dá o jeito de ver o risco da câmera: pontas na tela -> CleaveSight
 ## (PlayerCamera.sight_of). Sem ele, ou sem risco, o toque corta deitado.
@@ -123,13 +128,25 @@ func begin_charge() -> void:
 	if is_charging:
 		return
 
+	# Armado, o risco começa onde a faísca foi levada (aim_stroke); direto, do meio da tela.
+	if is_armed:
+		stroke.restart()
+	else:
+		stroke.clear()
+
 	is_armed = false
 	is_charging = true
 	charge_seconds = 0.0
-	stroke.clear()
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
 	charge_started.emit()
+
+
+## Escolhido e com o botão solto: o mouse leva a faísca pela tela, sem riscar (pedido do dono: o
+## risco só começa ao apertar e segurar, de onde a faísca está).
+func aim_stroke(relative: Vector2) -> void:
+	if is_armed:
+		stroke.move_tip(relative, get_viewport().get_visible_rect().size.y)
 
 
 ## O mouse andou relative pixels com a carga na mão: o risco cresce.
@@ -166,6 +183,10 @@ func release() -> void:
 	sights = _sights_of_stroke()
 	released.emit(energy)
 	await get_tree().create_timer(SWEEP_SECONDS, false, true).timeout
+
+	if not is_inside_tree():
+		return
+
 	_slash(energy)
 
 
@@ -226,26 +247,37 @@ func _whole_blade(sight: CleaveSight, energy: float) -> Impact:
 ## trecho sabe de todas as lâminas do corte (Impact.parts), para o morro partir na mais perto.
 func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 	var whole: Impact = wholes[index]
-	var line: Array[Vector3] = [whole.origin, whole.direction]
+	var target: Node3D = aim_body if is_instance_valid(aim_body) else null
 	var segment_count: int = ceili(whole.length / SEGMENT_LENGTH)
 	var step: float = whole.length / segment_count
+	var step_seconds: float = step / CleaveEffect.SLASH_SPEED
+	var at: Vector3 = whole.origin
+	var direction: Vector3 = whole.direction
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
-	var segments: Array[Impact] = []
-
-	for segment in segment_count:
-		var part: Impact = _blade(sight, line, whole.energy, Vector2(step * segment, step))
-
-		part.whole = whole
-		part.parts = wholes
-		segments.append(part)
 
 	get_tree().root.add_child(effect)
+	effect.homing_target = target
 	effect.play(whole)
 
-	for impact in segments:
-		await get_tree().create_timer(step / CleaveEffect.SLASH_SPEED, false, true).timeout
-		Destruction.strike(impact, self)
-		cut.emit(impact)
+	for _segment in segment_count:
+		var part: Impact
+		var line: Array[Vector3]
+
+		await get_tree().create_timer(step_seconds, false, true).timeout
+
+		if not is_inside_tree():
+			return
+
+		direction = FireballPath.curved_toward(
+			at, direction, target, step_seconds, HOMING_DEGREES_PER_SECOND
+		)
+		line = [at, direction]
+		part = _blade(sight, line, whole.energy, Vector2(0.0, step))
+		part.whole = whole
+		part.parts = wholes
+		at += direction * step
+		Destruction.strike(part, self)
+		cut.emit(part)
 
 
 ## Os trechos da forma riscada, cada um com as pontas da esquerda para a direita, vistos da câmera.

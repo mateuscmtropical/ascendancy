@@ -1,20 +1,41 @@
 class_name Inventory
 extends Node
-## O que o jogador carrega: quantos de cada item (ItemCatalog). Os bichos mortos pelo jogador
-## chamam add_item pelo grupo, como o XP.
+## O que o jogador carrega: quantos de cada item (ItemCatalog), o que está equipado em cada lugar
+## do corpo (as duas mãos, cabeça, corpo, capa, mãos e pernas) e as moedas. Os bichos mortos pelo
+## jogador chamam pick_up_loot pelo grupo, como o XP (o aviso de coleta ouve item_picked_up).
+## WeaponHands e PlayerOutfit só mostram no corpo o que está equipado aqui; o jogador começa com
+## a espada e o broquel equipados e sem roupa por cima (o dano de antes). Comprar e vender só
+## mexem aqui (ShopScreen pede); usar um consumível devolve as barras pelo Vitals.
 
 signal changed
+signal equipment_changed
+signal item_picked_up(item: StringName, count: int)
+signal coins_changed(coins: int)
 
 const GROUP: StringName = &"player_inventory"
 
 @export var starting_items: Dictionary[StringName, int] = {&"espada_curta": 1, &"broquel": 1}
+@export var starting_coins: int = 50
+## As barras que o consumível enche (sem elas, nada se usa).
+@export var vitals: Vitals
+
+var coins: int = 0
 
 var _counts: Dictionary[StringName, int] = {}
+var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	_counts.merge(starting_items)
+	coins = starting_coins
+
+	for item in starting_items:
+		equip(item)
+
+	# No corpo do jogador (irmãos CharacterModel, Vitals, UnarmedFighter), o que se veste vale.
+	if get_parent().has_node(^"CharacterModel"):
+		add_child(PlayerOutfit.new())
 
 
 func add_item(item: StringName, count: int) -> void:
@@ -22,8 +43,139 @@ func add_item(item: StringName, count: int) -> void:
 	changed.emit()
 
 
+## O que um bicho deixou: entra na bolsa e avisa a tela (o "+1" com som).
+func pick_up(item: StringName, count: int) -> void:
+	add_item(item, count)
+	item_picked_up.emit(item, count)
+
+
+## O que o bicho da espécie deixa ao cair (CreatureLoot): o material, às vezes o extra raro e uma
+## roupa sorteada. Os sorteios saem da semente que o bicho tira do gerador dele (a mesma semente,
+## o mesmo saque); burned diz que o golpe final foi de fogo (a carne já sai assada).
+func pick_up_loot(species: Creature.Species, seed: int, burned: bool = false) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	rng.seed = seed
+
+	for item in CreatureLoot.drops_of(species, rng, burned):
+		pick_up(item, 1)
+
+
+## Tira até count do item; o último que sai, se estava equipado, sai da mão.
+func remove_item(item: StringName, count: int) -> void:
+	var left: int = count_of(item) - count
+
+	if left > 0:
+		_counts[item] = left
+		changed.emit()
+
+		return
+
+	_counts.erase(item)
+	unequip(item)
+	changed.emit()
+
+
 func count_of(item: StringName) -> int:
 	return _counts.get(item, 0)
+
+
+func add_coins(amount: int) -> void:
+	coins += amount
+	coins_changed.emit(coins)
+
+
+## Compra count pelo preço de cada um, se as moedas pagam o total.
+func buy(item: StringName, price: int, count: int = 1) -> bool:
+	if count <= 0 or price * count > coins:
+		return false
+
+	add_coins(-price * count)
+	add_item(item, count)
+
+	return true
+
+
+## Vende count pelo preço de cada um, se sobram tantos fora da mão.
+func sell(item: StringName, price: int, count: int = 1) -> bool:
+	if count <= 0 or sellable_count(item) < count:
+		return false
+
+	remove_item(item, count)
+	add_coins(price * count)
+
+	return true
+
+
+## Quantos a loja pode levar: o equipado fica (no Genshin, a arma em uso não vai à venda).
+func sellable_count(item: StringName) -> int:
+	return count_of(item) - (1 if is_equipped(item) else 0)
+
+
+func can_use(item: StringName) -> bool:
+	return vitals != null and count_of(item) > 0 and not ItemCatalog.restores_of(item).is_empty()
+
+
+## Come ou bebe um: devolve as barras que o item enche e o gasta.
+func use_item(item: StringName) -> void:
+	var restores: Dictionary = ItemCatalog.restores_of(item)
+
+	if not can_use(item):
+		return
+
+	for pool in restores:
+		vitals.restore(pool, restores[pool])
+
+	remove_item(item, 1)
+
+
+## Equipa o item no lugar dele, trocando o que já estava lá. Não faz nada se não se equipa ou se
+## o jogador não o tem.
+func equip(item: StringName) -> void:
+	if not can_equip(item):
+		return
+
+	_equipped[ItemCatalog.slot_of(item)] = item
+	equipment_changed.emit()
+
+
+func unequip(item: StringName) -> void:
+	if not is_equipped(item):
+		return
+
+	_equipped.erase(ItemCatalog.slot_of(item))
+	equipment_changed.emit()
+
+
+## Equipa o item, ou o tira se já está equipado.
+func toggle_equip(item: StringName) -> void:
+	if is_equipped(item):
+		unequip(item)
+	else:
+		equip(item)
+
+
+func can_equip(item: StringName) -> bool:
+	return ItemCatalog.slot_of(item) != ItemCatalog.Slot.NONE and count_of(item) > 0
+
+
+func is_equipped(item: StringName) -> bool:
+	return item != &"" and _equipped.get(ItemCatalog.slot_of(item), &"") == item
+
+
+## A soma de um status em tudo o que está vestido e empunhado (defesa total, peso total).
+func total_stat(stat: ItemCatalog.Stat) -> float:
+	var total: float = 0.0
+
+	for item in _equipped.values():
+		total += ItemCatalog.stats_of(item).get(stat, 0.0)
+
+	return total
+
+
+## O item equipado no lugar, ou vazio se não há nenhum.
+func equipped_in(slot: ItemCatalog.Slot) -> StringName:
+	return _equipped.get(slot, &"")
 
 
 ## Os itens da aba pela qualidade, como o Genshin ordena: a raridade maior primeiro (ou a menor, com
@@ -36,7 +188,7 @@ func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringNa
 		catalog_order[item] = catalog_order.size()
 
 	for item in _counts:
-		if ItemCatalog.ITEMS[item]["tab"] == tab:
+		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)
 
 	items.sort_custom(_comes_first.bind(rarest_first, catalog_order))
@@ -50,10 +202,10 @@ func _comes_first(
 	rarest_first: bool,
 	catalog_order: Dictionary[StringName, int],
 ) -> bool:
-	var first_rarity: int = ItemCatalog.ITEMS[first]["rarity"]
-	var second_rarity: int = ItemCatalog.ITEMS[second]["rarity"]
+	var first_rarity: int = ItemCatalog.info(first)["rarity"]
+	var second_rarity: int = ItemCatalog.info(second)["rarity"]
 
 	if first_rarity == second_rarity:
-		return catalog_order[first] < catalog_order[second]
+		return catalog_order[GearRoll.kind_of(first)] < catalog_order[GearRoll.kind_of(second)]
 
 	return first_rarity > second_rarity if rarest_first else first_rarity < second_rarity

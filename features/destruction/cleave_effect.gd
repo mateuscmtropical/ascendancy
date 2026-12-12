@@ -56,12 +56,19 @@ const HIT_PROBE_LIFT: float = 0.12
 ## não estoura.
 const HIT_SHAKE_SHARE: float = 0.1
 
+## Alvo travado: o voo da lâmina curva de leve até ele (FireballPath.curved_toward).
+var homing_target: Node3D
+
 var _has_played: bool = false
 var _linger_seconds: float = WEAK_LINGER_SECONDS
 var _energy: float = 0.0
 ## O risco das superfícies olha ao longo do rumo: X de lado a lado, -Y para a frente (decal
 ## projeta em -Y).
 var _scar_basis: Basis = Basis.IDENTITY
+var _direction: Vector3 = Vector3.FORWARD
+var _up: Vector3 = Vector3.UP
+var _length: float = 0.0
+var _travelled: float = 0.0
 
 @onready var _flash: MeshInstance3D = $Flash
 @onready var _light: OmniLight3D = $Light
@@ -75,6 +82,31 @@ var _scar_basis: Basis = Basis.IDENTITY
 @onready var _sparkles: GPUParticles3D = $Wake/Sparkles
 @onready var _hit: Node3D = $Hit
 @onready var _scar: Decal = $Scar
+
+
+func _ready() -> void:
+	set_physics_process(false)
+
+
+func _physics_process(delta: float) -> void:
+	var step: float = minf(SLASH_SPEED * delta, _length - _travelled)
+	var slash_scale: Vector3 = _slash.scale
+	var rate: float = CleaveSpell.HOMING_DEGREES_PER_SECOND
+	var next: Vector3
+	var up: Vector3
+
+	_direction = FireballPath.curved_toward(
+		_slash.global_position, _direction, homing_target, delta, rate
+	)
+	next = _slash.global_position + _direction * step
+	up = Vector3.FORWARD if absf(_direction.dot(_up)) > 0.99 else _up
+	_slash.look_at_from_position(next, next + _direction, up)
+	_slash.scale = slash_scale
+	_wake.global_position = next
+	_travelled += step
+
+	if _travelled >= _length:
+		set_physics_process(false)
 
 
 ## Largura da lâmina em meia-lua com essa energia; o golpe (CleaveSpell) corta a mesma faixa.
@@ -132,8 +164,17 @@ func play(impact: Impact) -> void:
 	_burst_where_it_crosses(tween, origin + up * HIT_PROBE_LIFT, direction, length)
 	tween.tween_method(_set_parameter.bind(_flash, &"strength"), 1.0, 0.0, FLASH_SECONDS)
 	tween.tween_property(_light, "light_energy", 0.0, FLASH_SECONDS * 2.0)
-	tween.tween_property(_slash, "position:z", -length, travel_seconds)
-	tween.tween_property(_wake, "position:z", -length, travel_seconds)
+
+	if homing_target != null and is_instance_valid(homing_target):
+		_direction = direction
+		_up = up
+		_length = length
+		_travelled = 0.0
+		set_physics_process(true)
+	else:
+		tween.tween_property(_slash, "position:z", -length, travel_seconds)
+		tween.tween_property(_wake, "position:z", -length, travel_seconds)
+
 	_set_slash_fade(1.0)
 	tween.tween_method(_set_slash_fade, 1.0, 0.0, travel_seconds * SLASH_FADE_SHARE).set_delay(
 		travel_seconds * (1.0 - SLASH_FADE_SHARE)
@@ -145,6 +186,7 @@ func play(impact: Impact) -> void:
 
 ## A lâmina chegou ao fim: some, e poeira e faíscas param de nascer (as que já saíram terminam).
 func _end_slash() -> void:
+	set_physics_process(false)
 	_slash.visible = false
 	_glow.light_energy = 0.0
 	_dust.emitting = false

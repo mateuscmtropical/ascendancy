@@ -12,6 +12,8 @@ signal leveled_up(level: int)
 ## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
 const CHEST_HEIGHT: float = 1.0
 const BODY_RADIUS: float = 0.4
+## O cristal do carma (KarmaCrystal) flutua acima da cabeça.
+const CRYSTAL_HEIGHT: float = 2.25
 ## Escudo de frente: cone de 120° (cosseno de 60°), corta esta parte do dano e cobra em estamina
 ## esta parte do que segurou.
 const SHIELD_COSINE: float = 0.5
@@ -19,6 +21,9 @@ const SHIELD_CUT: float = 0.8
 const SHIELD_STAMINA_SHARE: float = 0.5
 ## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
 const SPRINT_STAMINA_PER_SECOND: float = 12.0
+## Fora de luta a corrida não cansa (pedido do dono: a estamina é só do combate). Luta é um bicho
+## caçando o jogador ou um golpe recebido nestes últimos segundos.
+const FIGHT_HOLD_SECONDS: float = 5.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
 ## Clipes do KayKit (melee/): o tranco do golpe que passou, só no tronco, e a queda.
@@ -31,6 +36,9 @@ const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
 const XP_PER_LEVEL: float = 100.0
 const LEVEL_GROWTH: float = 1.1
+## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
+## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
+const COINS_PER_LEVEL: int = 20
 ## Barras do jogador (docs/combate_andar1.md): quanto cabe, quanto volta por segundo e depois de
 ## quantos segundos sem gastar (sem apanhar, na vida).
 const MAX_BY_POOL: Dictionary[Vitals.Pool, float] = {
@@ -55,11 +63,18 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 @export var vitals: Vitals
 @export var dodge: PlayerDodge
 
+## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
+## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
+var towns: Array[TownZone] = []
+var is_in_town: bool = false
 var level: int = 1
 var xp: float = 0.0
 
 var _spawn: Transform3D
 var _is_out: bool = false
+## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
+var _last_striker: Node
+var _fight_left: float = 0.0
 
 
 func _ready() -> void:
@@ -70,16 +85,40 @@ func _ready() -> void:
 	vitals.refill()
 	fighter.vitals = vitals
 	vitals.died.connect(_fall)
+	# O jogador ainda está montando os filhos quando este nó fica pronto.
+	_wear_crystal.call_deferred()
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
+	leveled_up.connect(_grant_level_coins)
 
 
 func _physics_process(delta: float) -> void:
 	var ground_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
 
-	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
+	_fight_left = maxf(_fight_left - delta, 0.0)
+	is_in_town = TownZone.is_in_safe_town(
+		towns, Vector2(player.global_position.x, player.global_position.z)
+	)
+
+	if player.is_on_floor() and is_sprinting and player.is_input_enabled and is_fighting():
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## O jogador de body está dentro dos muros da vila, onde não se luta.
+static func is_at_peace(body: Node) -> bool:
+	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat != null and combat.is_in_town
+
+
+## Um bicho caça o jogador agora (Creature._hunt chama a cada passo).
+func feel_fight() -> void:
+	_fight_left = FIGHT_HOLD_SECONDS
+
+
+func is_fighting() -> bool:
+	return _fight_left > 0.0
 
 
 ## Cansado não corre (trota): a estamina volta antes.
@@ -94,7 +133,18 @@ func earn_xp(amount: float) -> void:
 		xp -= XP_PER_LEVEL * level
 		level += 1
 		vitals.scale_maximums(LEVEL_GROWTH)
+		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
+func _refill_to_maximum() -> void:
+	for pool in Vitals.Pool.values():
+		vitals.restore(pool, vitals.maximum(pool) - vitals.value(pool))
+
+
+static func coins_for_level(new_level: int) -> int:
+	return COINS_PER_LEVEL * new_level
 
 
 ## Quanto do nível atual já foi (barra fina de XP).
@@ -111,7 +161,12 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
 
-	damage = _through_shield(damage, -impact.direction)
+	if is_in_town:
+		return
+
+	damage = vitals.after_defense(_through_shield(damage, -impact.direction))
+	_last_striker = BlowAuthor.of(context)
+	feel_fight()
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
@@ -141,7 +196,16 @@ func _through_shield(damage: float, toward_attacker: Vector3) -> float:
 	return damage - held
 
 
+func _grant_level_coins(new_level: int) -> void:
+	get_tree().call_group(Inventory.GROUP, &"add_coins", coins_for_level(new_level))
+
+
+func _wear_crystal() -> void:
+	KarmaCrystal.attach(player, CRYSTAL_HEIGHT)
+
+
 func _fall() -> void:
+	KarmaCrystal.credit_kill(_last_striker)
 	_is_out = true
 	player.is_input_enabled = false
 	fighter.cancel()

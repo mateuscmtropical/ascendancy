@@ -1,12 +1,17 @@
 extends GutTest
-## Armas iniciais (art/weapons, tools_src/build_starter_weapons.py): cada glb traz os marcadores
-## que o jogo vai usar para a mão, o rastro e o raio do acerto, e cabe no orçamento de triângulos.
+## Armas (art/weapons, tools_src/build_starter_weapons.py e build_more_weapons.py): cada glb traz
+## os marcadores que o jogo vai usar para a mão, o rastro e o raio do acerto, e cabe no orçamento de
+## triângulos.
 
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const MARKERS_BY_WEAPON: Dictionary[String, Array] = {
 	"espada_curta": ["grip_main", "grip_off", "blade_base", "blade_tip"],
 	"lanca": ["grip_main", "grip_off", "blade_base", "blade_tip"],
 	"clava": ["grip_main", "grip_off", "blade_base", "blade_tip"],
+	"adaga": ["grip_main", "grip_off", "blade_base", "blade_tip"],
+	"espada_longa": ["grip_main", "grip_off", "blade_base", "blade_tip"],
+	"machado": ["grip_main", "grip_off", "blade_base", "blade_tip"],
+	"maca": ["grip_main", "grip_off", "blade_base", "blade_tip"],
 	"broquel": ["grip_main", "face_center"],
 }
 const MAX_TRIANGLES: int = 3000
@@ -29,7 +34,9 @@ func test_every_weapon_fits_the_triangle_budget() -> void:
 
 
 func test_the_hand_holds_the_origin_and_the_tip_points_up() -> void:
-	for weapon_name in ["espada_curta", "lanca", "clava"]:
+	for weapon_name in [
+		"espada_curta", "lanca", "clava", "adaga", "espada_longa", "machado", "maca"
+	]:
 		var weapon: Node3D = _load(weapon_name)
 		var grip: Node3D = weapon.find_child("grip_main", true, false) as Node3D
 		var base: Node3D = weapon.find_child("blade_base", true, false) as Node3D

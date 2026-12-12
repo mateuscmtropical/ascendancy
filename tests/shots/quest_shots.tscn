@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/shots/quest_shots.gd" id="1_quests"]
+[ext_resource type="Script" path="res://tests/shots/shot_capture.gd" id="2_capture"]
+
+[node name="QuestShots" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_quests")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.36, 0.5, 0.3, 1)
+
+[node name="ShotCapture" type="Node" parent="."]
+script = ExtResource("2_capture")

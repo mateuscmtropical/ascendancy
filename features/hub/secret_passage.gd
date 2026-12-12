@@ -8,10 +8,10 @@ extends Node3D
 
 const SWING_SECONDS: float = 2.4
 const PROMPT_BY_STATE: Dictionary[bool, String] = {
-	false: "empurrar o pedestal",
-	true: "fechar a passagem",
+	false: "Push the pedestal",
+	true: "Close the passage",
 }
-const BLOCKED_PROMPT: String = "Saia do vão para fechar"
+const BLOCKED_PROMPT: String = "Step out of the gap to close it"
 
 ## Deslocamento da peça móvel, no espaço deste nó, quando a passagem está aberta.
 @export var open_offset: Vector3 = Vector3(-1.55, 0.0, 0.0)

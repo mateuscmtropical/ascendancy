@@ -10,17 +10,17 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SLIME_BRUTE: 160.0,
 	Creature.Species.WOLF: 130.0,
 	Creature.Species.GOBLIN_RAGGED: 90.0,
-	Creature.Species.GOBLIN: 170.0,
+	Creature.Species.GOBLIN: 200.0,
 	Creature.Species.BANDIT: 150.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
-	Creature.Species.BOAR: 35.0,
-	Creature.Species.SLIME: 12.0,
-	Creature.Species.SLIME_BRUTE: 22.0,
-	Creature.Species.WOLF: 24.0,
+	Creature.Species.BOAR: 62.0,
+	Creature.Species.SLIME: 32.0,
+	Creature.Species.SLIME_BRUTE: 50.0,
+	Creature.Species.WOLF: 46.0,
 	Creature.Species.GOBLIN_RAGGED: 18.0,
-	Creature.Species.GOBLIN: 30.0,
-	Creature.Species.BANDIT: 26.0,
+	Creature.Species.GOBLIN: 36.0,
+	Creature.Species.BANDIT: 34.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
 const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -90,6 +90,18 @@ const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.GOBLIN_RAGGED: 0.7,
 	Creature.Species.GOBLIN: 0.6,
 	Creature.Species.BANDIT: 0.8,
+}
+## Atordoamento ao apanhar (segundos): o bicho pequeno e fraco leva o golpe, perde o ataque que
+## armava e fica um instante se recuperando (pedido do dono); o grande (slime forte) aguenta firme.
+## Golpe segurado no escudo do bandido não atordoa.
+const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.55,
+	Creature.Species.SLIME: 0.5,
+	Creature.Species.SLIME_BRUTE: 0.0,
+	Creature.Species.WOLF: 0.3,
+	Creature.Species.GOBLIN_RAGGED: 0.5,
+	Creature.Species.GOBLIN: 0.35,
+	Creature.Species.BANDIT: 0.3,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
 const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {

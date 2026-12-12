@@ -21,7 +21,7 @@ The floor-1 creatures in `art/creatures` (boar, wolf, slime, goblin) were genera
 
 ## Sound recordings
 
-The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_fireball_sounds.py` mixes the flamethrower, fuel-rush, flame-burst, crackle, fireball whoosh and explosion recordings into `fireball_charge.wav`, `fireball_throw_*.wav`, `fireball_flight.wav` and `fireball_boom_*.wav` (the balance of bands and the timing follow a reference scene, nothing of its audio is used); `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29 and on each Freesound page on 2026-12-05.
+The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, ignored by Godot) under their synthesised parts; `tools_src/compose_sounds.py` mixes them into `explosion_boom_*.wav`, `explosion_boom_max.wav`, `explosion_strike_*.wav`, `fire_loop.wav` and `cleave_slash_*.wav`; `tools_src/compose_fireball_sounds.py` mixes the flamethrower, fuel-rush, flame-burst, crackle, fireball whoosh and explosion recordings into `fireball_charge.wav` and `fireball_flight.wav`, and `tools_src/compose_fireball_tiers.py` reuses them for the charge tiers `fireball_throw_{small,medium,full}_*.wav` and `fireball_burst_{small,medium,full}_*.wav` (the balance of bands and the timing follow a reference scene, nothing of its audio is used); `tools_src/compose_storm_sounds.py` mixes the rain, thunder and tree recordings into `art/audio/storm` (wind and shock wave there are synthesised). CC0 checked on each OpenGameArt page on 2026-11-29 and on each Freesound page on 2026-12-05.
 
 | File in `art/audio/src` | Recording | Author | License | Source |
 |---|---|---|---|---|
@@ -58,6 +58,32 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `pig_grunt_erdie.wav` | Pig grunt - Erdie | erdie (Freesound) | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg |
 | `alligator_bellow_1.wav` | 27alligator2bellow | Wikimedia Commons uploader | Public domain | https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg |
 | `rpg_*.wav` (chains, creature roars and snarl, fire spells, stone tap, metal) | 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+| `creature80_*.wav` (grunts, burble, spit, hurt, nose; the files still used, converted to mono 44.1 kHz wav) | 80 CC0 creature SFX | rubberduck | CC0 1.0 (checked on the page on 2026-12-07) | https://opengameart.org/content/80-cc0-creature-sfx |
+| `pub_murmur_domasmo.ogg` (the tavern murmur, 40 s cut) | Pub ambience | domasmo (Freesound) | CC0 1.0 (checked on the page on 2026-12-07) | https://freesound.org/people/domasmo/sounds/376456/ |
+| `small_crowd_laugh_snakebarney.ogg` (the tavern laughter, 2.7 s cut) | Small Crowd Laughing | snakebarney (Freesound) | CC0 1.0 (checked on the page on 2026-12-07) | https://freesound.org/people/snakebarney/sounds/138112/ |
+| `goblin_snarl_windup_qubodup.wav`, `goblin_snarl_strike_qubodup.wav` (the goblin's voice, two cuts) | Goblin Scream | qubodup (Freesound) | CC0 1.0 (checked on the page on 2026-12-07) | https://freesound.org/people/qubodup/sounds/442816/ |
+| `bow_release_saturdaysoundguy.wav` (the goblin archer's bowstring) | Longbow Release 2 | saturdaysoundguy (Freesound) | CC0 1.0 (checked on the page on 2026-12-07) | https://freesound.org/people/saturdaysoundguy/sounds/394179/ |
+| `bandit_yell_haeldb_1.wav`, `bandit_yell_haeldb_2.wav`, `bandit_grunt_haeldb_1.wav`, `bandit_grunt_haeldb_2.wav` (the bandit's swing and windup; files 1yell4, 2yell11, 3grunt1, 2yell1) | Male Grunt/Yelling sounds | HaelDB | CC0 1.0 (dual OGA-BY 3.0 / CC0, used under CC0; checked on the page on 2026-12-07) | https://opengameart.org/content/male-gruntyelling-sounds |
+| `wolf_snarl_qubodup.wav` (the wolf's bite) | Dog snarl, grunt, grumble (dog-snarl) | qubodup | CC0 1.0 (checked on the page on 2026-12-07) | https://opengameart.org/content/dog-snarl-grunt-grumble |
+| `wolf_growl_joseagudelo.wav` (the wolf's growl before the bite, 1.2 s cut) | Lobo gruñendo | JoseAgudelo (Freesound) | CC0 1.0 (checked on the page on 2026-12-07) | https://freesound.org/people/JoseAgudelo/sounds/472401/ |
+
+`tools_src/compose_creature_voices.py` layers these recordings (and the pig grunt above, and a CC0 metal clang under the bandit) into the fight voices in `art/audio/creatures/creature_<boar|slime|brute|wolf|goblin|bandit>_<windup|strike>_*.wav` (boar charge grunt, slime squelch, wolf snarl and bite, goblin and bandit shouts); only the thump of the body, the snap of teeth and the goblin archer's bowstring are synthesised. `tools_src/compose_interface_sounds.py` makes the inventory sounds (`ui_inventory_open`, `ui_inventory_close`, `ui_card_hover`, `ui_card_select`, `ui_equip`, `ui_unequip`, `ui_tab`) from the CC0 swishes and metal clang already listed (artisticdude, rubberduck) plus synthesised chimes and ticks. `tools_src/compose_fireball_tiers.py` makes the fireball's small, medium and full throw and burst (`fireball_throw_*`, `fireball_burst_*`) and the full-charge cue `fireball_full_charge.wav` from the recordings already listed above and synthesised layers. Reference clips of other games' charge sounds were listened to for the shape of the tiers only and are not in the repository nor used in any file.
+
+### Economy sounds and NPC voices
+
+`tools_src/compose_shop_sounds.py` mixes the coin recordings `rpg_item_coins_01.wav`–`rpg_item_coins_04.wav` and `rpg_item_misc_03.wav` (from "80 CC0 RPG SFX" by rubberduck, CC0 1.0, https://opengameart.org/content/80-cc0-rpg-sfx, checked 2026-12-07) into `art/audio/coin.wav`, `shop_buy.wav`, `shop_sell.wav` and `loot_pickup.wav`; the shop door bell (`shop_open.wav`, `shop_close.wav`) and `level_up.wav` are synthesised there (original work, MIT).
+
+The shop attendants' lines (`art/audio/voices/*.ogg`, made by `tools_src/generate_shop_voices.py`) and every voice in `tools_src/voices/voice_catalog.json` are synthesised with Fish Audio TTS (https://fish.audio, model `s2.1-pro-free`) from private voice models that Fish Audio created through its API, each from about 32 s of one anonymous speaker of the **CSTR VCTK Corpus 0.92** (Yamagishi, Junichi; Veaux, Christophe; MacDonald, Kirsten, 2019, University of Edinburgh, Centre for Speech Technology Research, https://doi.org/10.7488/ds/2645), licensed **CC BY 4.0** (`license_text.txt` at https://datashare.ed.ac.uk/handle/10283/3443, checked 2026-12-07). The source recordings are not in this repository. Speakers used: p281, p245, p227, p262, p267, p232, p283, p292, p253 and p286 (their roles are in the catalog). The line texts are original.
+
+The armorer and the tailor (added with the equipment shops) speak with `town_guard` and `village_man` from the same catalogue; `village_man` is shared with some tavern villagers, since every other voice already belongs to a shopkeeper.
+
+### Equipment models
+
+The weapons `art/weapons/adaga.glb`, `espada_longa.glb`, `machado.glb` and `maca.glb` are modelled from primitives by `tools_src/build_more_weapons.py` (original work, reusing the shapes and painted texture of `build_starter_weapons.py`). The worn clothes and armour in `art/apparel/<piece>_<male|female>.glb` are made by `tools_src/build_apparel.py`: the iron breastplate, gambeson, coats, gloves, gauntlets, greaves and boots are shells copied from the CC0 Quaternius outfit meshes of our heroes (Universal Base Characters and Modular Character Outfits – Fantasy, listed above) and keep their skin weights; the coat skirt, collar, cape and kettle helm are modelled from primitives (original work); the hood is the CC0 `Male/Female_Ranger_Head_Hood` part of Modular Character Outfits – Fantasy with its texture reduced to 512 px. The new consumables `art/items/stamina_potion.glb`, `bandage.glb`, `stew.glb`, `boar_meat.glb` and `roasted_boar_meat.glb` are modelled from primitives by `tools_src/build_loot_items.py` (original work).
+
+The tavern night crowd's lines (`art/audio/voices/tavern_<villager|adventurer|bard>_<n>.ogg`, 20 clips of 1-3 s made by `tools_src/generate_tavern_voices.py`) use the same Fish Audio model and the same CC BY 4.0 VCTK-derived private voices, never the shopkeepers' ones: roles `village_man` (p286) and `village_woman` (p253) for the villagers, `young_adventurer` (p232) and `tavern_barmaid` (p283) for the adventurers, and `tavern_barmaid` again for the bard. The line texts are original; the design notes (written without copying any line or clip from other games) are in `docs/review/taverna_vozes_referencias.md`.
+
+The quest givers' lines (`art/audio/voices/quest_<farmer|herbalist|hunter|guard>_<offer|waiting|done>.ogg`, 12 clips made by `tools_src/generate_quest_voices.py`) use the same Fish Audio model and CC BY 4.0 VCTK-derived private voices: `village_man` (farmer), `village_woman` (herbalist), `young_adventurer` (hunter) and `town_guard` (guard). The line texts are original.
 
 ## Agent skills (`.claude/skills/`)
 
@@ -78,6 +104,7 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 ## Música e ambiente do mundo (Soundscape)
 
 - `art/audio/music/temas/` (temas épicos: "Valiant Dawn", "Sword of the Sky Empire", "Wings of Destiny", "Hearth and Steel", de 2026-11-30), `batalha_epica.ogg` ("Clash of Kingdoms"), `vila_dia.ogg` ("Sun-Dappled Haven") e `noite.ogg` ("Starlight Slumber"): gerados pelo dono do projeto no Google Flow Music (https://www.flowmusic.app/) em 2026-11-29 e 2026-11-30, instrumentais, a partir de prompts originais (composição original pedida; nenhuma melodia de terceiros). Volume normalizado e convertido para Ogg. Uso no projeto sob os termos do Google Flow; jogo não comercial.
+- `art/audio/music/tavern_night.ogg` (banda folk da taverna à noite), `shop.ogg` (lojas e pousada) e `level_up.ogg` (fanfarra de subir de nível: os primeiros 8 s da faixa, com fade): gerados no Google Flow Music em 2026-12-07, instrumentais, de prompts originais (referências só de estilo: bandas de taverna de The Witcher 3 e Kingdom Come, lojas de JRPG, fanfarras de level up). Convertidos para Ogg. Mesmos termos acima.
 - `art/audio/ambience/meadow_birds.ogg`: "Ambient Bird Sounds" de isaiah658, CC0, https://opengameart.org/content/ambient-bird-sounds (volume normalizado).
 - `art/audio/ambience/night_crickets.ogg`: "Crickets Ambient Noise (Loopable)" de Wolfgang_, CC0, https://opengameart.org/content/crickets-ambient-noise-loopable (volume normalizado).
 
@@ -85,10 +112,12 @@ Map data © OpenStreetMap contributors, available under the Open Database Licens
 
 ## Motion capture
 
-Sword clips in `art/animations/melee.glb` whose body motion is captured from historical-fencing video with MediaPipe Pose Landmarker (Apache 2.0) and retargeted onto our rig by `tools_src/build_melee_animations.py` and `tools_src/mocap_retarget.py` (changes: one cut cut out of the video, smoothed, retimed, turned to face forward, feet put on the ground, blended from and to the game's guard, hands and fingers set by our grip). The videos themselves are not in the repository; only the extracted landmarks of the window used (`art/animations/mocap/*.json`). Licence checked on each YouTube page (Creative Commons Attribution).
+Body landmarks extracted from historical-fencing video with MediaPipe Pose Landmarker (Apache 2.0), kept in `art/animations/mocap/*.json` for the capture tool (`tools_src/mocap/`, `tools_src/mocap_retarget.py`). No clip shipped in `art/animations/melee.glb` uses them any more: the sword clips are authored from key poses in `tools_src/sword_moves.py`. The videos themselves are not in the repository; only the extracted landmarks of the windows once used. Licence checked on each YouTube page (Creative Commons Attribution).
 
-| Clip | Video | Author | License | Source |
+| Landmarks | Video | Author | License | Source |
 |---|---|---|---|---|
-| `Slash_Diagonal` (source frames 598–650) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
-| `Slash_Horizontal` (source frames 955–999) | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
-| `Chop` (source frames 519–552) | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| source frames 598–650 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+| source frames 955–999 | Marozzo - Sword & Buckler - assault 1 - part 1 | Nimico | CC BY | https://www.youtube.com/watch?v=O0qB9dA0z6o |
+| source frames 519–552 | Marozzo - Sword & Buckler - assault 1 - part 5 | Nimico | CC BY | https://www.youtube.com/watch?v=qHQCWcjeo54 |
+
+`tools_src/compose_tavern_crowd.py` turns the two tavern recordings above into `art/audio/ambience/tavern_murmur.ogg` (the speaking crowd band-limited and looped with a cross-fade) and `tavern_laugh.ogg`; they are placeholders for the per-archetype voice lines of the voice catalog.

@@ -39,6 +39,13 @@ const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
 }
 ## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
+## Os golpes da lâmina: só eles mudam com a arma (weapon_speed).
+const SLASH_MOVES: Dictionary[Move, bool] = {
+	Move.SLASH_DIAGONAL: true,
+	Move.SLASH_HORIZONTAL: true,
+	Move.SLASH_CHOP: true,
+	Move.SLASH_PLUNGE: true,
+}
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
 	Move.FRONT_KICK: Move.FLYING_FRONT_KICK,
 	Move.ROUNDHOUSE_KICK: Move.FLYING_ROUNDHOUSE_KICK,
@@ -79,11 +86,11 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.36,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.35,
 	Move.FLYING_SIDE_KICK: 0.4,
-	# Lâmina estendida para a frente na altura do alvo: nos cortes capturados (tools_src/mocap/), o
-	# instante em que a lâmina aponta para o adversário; nos do KayKit, o pico de velocidade da ponta.
-	Move.SLASH_DIAGONAL: 0.4,
-	Move.SLASH_HORIZONTAL: 0.47,
-	Move.SLASH_CHOP: 0.53,
+	# O quadro em que a lâmina cruza o alvo à frente (tools_src/sword_moves.py, STRIKE_FRAMES); no
+	# mergulho, do KayKit, o pico de velocidade da ponta.
+	Move.SLASH_DIAGONAL: 0.27,
+	Move.SLASH_HORIZONTAL: 0.23,
+	Move.SLASH_CHOP: 0.4,
 	Move.SLASH_PLUNGE: 0.73,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
@@ -98,10 +105,11 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.62,
 	Move.FLYING_ROUNDHOUSE_KICK: 0.68,
 	Move.FLYING_SIDE_KICK: 0.74,
-	# A lâmina parou (nos cortes capturados, chegou à continuação): o próximo corte já pode sair.
-	Move.SLASH_DIAGONAL: 0.67,
-	Move.SLASH_HORIZONTAL: 0.67,
-	Move.SLASH_CHOP: 0.73,
+	# Fim da continuação segurada (CHAIN_FRAMES): o corte seguinte começa nessa mesma pose. O combo
+	# de três dura o mesmo que antes (2,07 s), para a luta não mudar de dificuldade.
+	Move.SLASH_DIAGONAL: 0.6,
+	Move.SLASH_HORIZONTAL: 0.57,
+	Move.SLASH_CHOP: 0.9,
 	Move.SLASH_PLUNGE: 0.95,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
@@ -115,8 +123,8 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.FLYING_FRONT_KICK: 0.9,
 	Move.FLYING_ROUNDHOUSE_KICK: 1.0,
 	Move.FLYING_SIDE_KICK: 1.05,
-	Move.SLASH_DIAGONAL: 1.27,
-	Move.SLASH_HORIZONTAL: 1.27,
+	Move.SLASH_DIAGONAL: 0.9,
+	Move.SLASH_HORIZONTAL: 0.87,
 	Move.SLASH_CHOP: 1.27,
 	Move.SLASH_PLUNGE: 1.33,
 }
@@ -166,15 +174,27 @@ const PLUNGE_STRIKE_RADIUS: float = 1.2
 const STRIKE_HEIGHT_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 1.35,
 	Attack.KICK: 0.95,
-	Attack.SLASH: 1.2,
+	# Baixo o bastante para o arco da lâmina pegar um javali no chão (a 1,2 m passava por cima).
+	Attack.SLASH: 1.0,
 }
 const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.45,
 	Attack.KICK: 0.55,
-	# A lâmina alcança mais que o punho: o raio cobre o arco do corte.
-	Attack.SLASH: 0.75,
+	# A lâmina alcança mais que o punho: o raio cobre o arco do corte, quase do chão à cabeça.
+	Attack.SLASH: 0.85,
 }
-const STRIKE_REACH: float = 0.75
+## Até onde o centro do golpe vai à frente: sempre mais que o raio, para nada atrás do corpo
+## (nem do lado das costas) ser atingido.
+const STRIKE_REACH_BY_ATTACK: Dictionary[Attack, float] = {
+	Attack.PUNCH: 0.75,
+	Attack.KICK: 0.75,
+	Attack.SLASH: 1.0,
+}
+## Com a mira travada (aim_point) o golpe vai na direção do alvo, para baixo ou para cima, e o
+## centro dele avança até este tanto a mais (o corpo se estica no corte), se o alvo estiver à
+## frente do corpo (cosseno do ângulo).
+const AIM_EXTRA_REACH: float = 0.5
+const AIM_MIN_COSINE: float = 0.2
 ## O som do golpe começa este tempo de clipe antes do acerto e é mais forte no acerto
 ## (tools_src/compose_sounds.py, SWING_BY_ATTACK).
 const SWING_LEAD_SECONDS: float = 0.09
@@ -183,8 +203,16 @@ const GUARD_HOLD_SECONDS: float = 3.0
 
 ## Quem usa diz se o lutador está andando; vale para o próximo golpe que começar.
 var is_on_the_move: bool = false
+## Ponto do alvo travado (TargetLock); Vector3.INF sem trava.
+var aim_point: Vector3 = Vector3.INF
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
+## A arma na mão muda só os cortes (os mesmos clipes): força multiplica a energia, alcance soma
+## metros à frente (negativo também encolhe o raio, para a adaga não pegar atrás do corpo) e
+## velocidade multiplica a do clipe. WeaponHands põe os da arma equipada (ItemCatalog.Stat).
+var weapon_power: float = 1.0
+var weapon_reach: float = 0.0
+var weapon_speed: float = 1.0
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -197,6 +225,9 @@ var _has_pending_attack: bool = false
 var _pending_attack: Attack = Attack.PUNCH
 var _guard_seconds_left: float = 0.0
 var _is_blocking: bool = false
+## O golpe atual começou parado: o corte toma o corpo todo e prende os pés. Andando, o corte vai
+## no tronco por cima das pernas do passo e o corpo segue andando.
+var _is_whole_body: bool = false
 var _is_waiting_for_ground: bool = false
 
 
@@ -229,7 +260,7 @@ func set_blocking(should_block: bool) -> void:
 ## Chute ainda sem a perna de volta ou corte de espada: o clipe é dono do corpo inteiro.
 func is_committed() -> bool:
 	var is_leg_back: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
-	var is_slash: bool = _attack == Attack.SLASH
+	var is_slash: bool = _attack == Attack.SLASH and _is_whole_body
 
 	return _is_attacking and (is_slash or (_attack == Attack.KICK and not is_leg_back))
 
@@ -287,11 +318,32 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var flat_forward: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
 	var is_plunge: bool = move == Move.SLASH_PLUNGE
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
+	var is_slash: bool = _attack == Attack.SLASH
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
+	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (weapon_reach if is_slash else 0.0)
+	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
-	var strike_point: Vector3 = body_position + Vector3.UP * height + flat_forward * STRIKE_REACH
+	var toward_aim: Vector3 = aim_point - origin if aim_point.is_finite() else Vector3.ZERO
+	var is_aimed: bool = (
+		not is_plunge
+		and not toward_aim.is_zero_approx()
+		and toward_aim.length() <= reach + AIM_EXTRA_REACH + radius
+		and toward_aim.normalized().dot(flat_forward) >= AIM_MIN_COSINE
+	)
 
-	return Impact.new(strike_point, direction, radius, energy_of(move))
+	if is_slash and not is_plunge:
+		radius += minf(weapon_reach, 0.0)
+
+	if is_aimed:
+		direction = toward_aim.normalized()
+		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
+
+	return Impact.new(
+		origin + (flat_forward if is_plunge else direction) * reach,
+		direction,
+		radius,
+		energy_of(move) * (weapon_power if is_slash else 1.0)
+	)
 
 
 func animation_of(move: Move) -> StringName:
@@ -302,7 +354,7 @@ func animation_speed_of(move: Move) -> float:
 	if _is_waiting_for_ground and move == _move:
 		return 0.0
 
-	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0)
+	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0) * (weapon_speed if SLASH_MOVES.has(move) else 1.0)
 
 
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
@@ -370,6 +422,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 
 	_attack = attack
 	_move = resolved_move
+	_is_whole_body = not is_on_the_move or move == Move.SLASH_PLUNGE
 	_move_seconds = 0.0
 	_has_struck = false
 	_has_swung = false

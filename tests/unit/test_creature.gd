@@ -43,6 +43,9 @@ func test_the_boar_ignores_the_player_until_struck_then_flees_when_weak() -> voi
 
 	boar.take_world_impact(_blow_at(boar, 70.0), _prey)
 	assert_eq(boar.mood(), Creature.Mood.FLEE, "com 20 de 120")
+	assert_true(boar.is_stunned(), "o golpe que o quebra atordoa, mesmo logo depois do outro")
+	_step(boar, Creature.BREAK_STUN_SECONDS * 0.8)
+	assert_true(boar.is_stunned(), "cambaleia antes de sair correndo")
 
 
 func test_the_slime_comes_when_it_sees_the_player() -> void:
@@ -198,7 +201,8 @@ func test_a_fleeing_boar_limps_slower_than_a_trot_and_comes_back_still_hurt() ->
 		"o trote do jogador alcança"
 	)
 
-	_step(boar, Creature.FLEE_SECONDS)
+	# a fuga só começa depois de ele cambalear (BREAK_STUN_SECONDS)
+	_step(boar, Creature.FLEE_SECONDS + Creature.BREAK_STUN_SECONDS)
 
 	assert_eq(boar.mood(), Creature.Mood.HUNT, "volta a investir")
 	assert_eq(boar.vitals.value(Vitals.Pool.HEALTH), health, "sem ter sarado")
@@ -215,6 +219,33 @@ func test_after_a_bite_the_wolf_stays_put_for_a_moment() -> void:
 
 	assert_true(wolf.is_recovering(), "a abertura para revidar")
 	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01)
+
+
+func test_a_struck_wolf_loses_its_bite_and_stands_stunned_but_the_brute_does_not() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(1.5, 0.0, 0.0))
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(-1.5, 0.0, 0.0))
+	var spot: Vector3
+
+	wolf.alert()
+
+	for tick in STEPS_PER_SECOND * 5:
+		if wolf.is_winding_up():
+			break
+
+		wolf._physics_process(1.0 / STEPS_PER_SECOND)
+
+	assert_true(wolf.is_winding_up(), "armando a mordida")
+	wolf.take_world_impact(_blow_at(wolf, 20.0), _prey)
+	spot = wolf.global_position
+	_step(wolf, CreatureStats.STUN_BY_SPECIES[Creature.Species.WOLF] * 0.8)
+
+	assert_true(wolf.is_stunned(), "ainda se recuperando do golpe")
+	assert_false(wolf.is_winding_up(), "a mordida foi perdida")
+	assert_false(wolf.is_recovering(), "não mordeu")
+	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01, "parado")
+
+	brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+	assert_false(brute.is_stunned(), "o slime forte aguenta firme")
 
 
 func test_a_cornered_archer_fights_back_up_close() -> void:

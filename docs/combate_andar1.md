@@ -46,12 +46,12 @@ Barra fina de XP embaixo das três.
 
 | Bicho | Anel (m da borda da vila) | Nível | Vida | Golpe (dano) | Velocidade passeio/caça (m/s) | Comportamento | XP |
 |---|---|---|---|---|---|---|---|
-| Javali | 15–90 | 1 | 120 | investida 35 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
-| Slime | 90–190 | 2 | 60 | pulo 12 | 1,5 / 3,0 (aos pulos) | modelo redondo (`slime_blob`); grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
-| Slime forte (`SLIME_BRUTE`) | 90–190 (com os slimes) | 3 | 160 | golpe 22 (alcance 1,6 m; aviso 0,55 s; 0,6 s parado depois) | 1,2 / 3,6 (andando, sem pular) | modelo humanoide (`slime`); líder que nasce junto de cada grupo de slimes, menos no local mais perto da vila; viu a 12 m, caça andando direto e bate de perto | 20 |
-| Lobo | 190–300 | 4 | 130 | mordida 24 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
+| Javali | 15–90 | 1 | 120 | investida 58 | 1,0 / 6,5 | manso: pasta; apanhou, investe em linha reta, freia mal (0,9 s parado depois da investida), vira e investe de novo; com 20% de vida foge mancando por 6 s a 3,9 m/s (o trote do jogador alcança) e volta a investir sem ter sarado | 10 |
+| Slime | 90–190 | 2 | 60 | pulo 17 | 1,5 / 3,0 (aos pulos) | modelo redondo (`slime_blob`); grupos de 3–5; viu a 10 m, persegue pulando; cai em cima (0,5 s parado depois) | 6 |
+| Slime forte (`SLIME_BRUTE`) | 90–190 (com os slimes) | 3 | 160 | golpe 28 (alcance 1,6 m; aviso 0,55 s; 0,6 s parado depois) | 1,2 / 3,6 (andando, sem pular) | modelo humanoide (`slime`); líder que nasce junto de cada grupo de slimes, menos no local mais perto da vila; viu a 12 m, caça andando direto e bate de perto | 20 |
+| Lobo | 190–300 | 4 | 130 | mordida 46 (um bote a cada 2,4 s por lobo) | 1,4 / 7,5 (mais rápido que o trote) | bandos de 3–4; viu a 22 m, cercam em roda e um de cada vez sai da roda, dá o bote pelo flanco e assenta (só então o próximo sai); assenta 0,8 s depois da mordida (a abertura) | 25 |
 | Goblin comum (`GOBLIN_RAGGED`) | 230–320 | 5 | 90 | golpe 18 (alcance 1,7 m; aviso 0,5 s; 0,7 s parado depois) | 1,4 / 5,2 | sem armadura (tanguinha de trapos); grupos de 2–3 entre os lobos e os acampamentos de goblin 2; viu a 16 m, briga só de perto, sem arqueiro | 18 |
-| Goblin 2 (`GOBLIN`) | 300–400 | 6 | 170 | porrete 30 / flecha 15 (25 m) | 1,3 / 5,0 | organizado, em grupo, com escudo; acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
+| Goblin 2 (`GOBLIN`) | 300–400 | 6 | 200 | porrete 36 / flecha 20 (25 m) | 1,3 / 5,0 | organizado, em grupo, com escudo; acampamento de 4 (2 porrete, 2 arco) em volta de uma fogueira; arqueiro mantém distância e, encurralado a menos de 2,5 m, briga de perto | 45 |
 
 Porquê dos níveis: o primeiro grupo de slimes perto da vila apresenta só o slime redondo (fácil de
 derrubar em grupo); nos bandos seguintes o slime humanoide forte entra como líder, forçando o jogador
@@ -69,7 +69,8 @@ de todas as lutas em `tools_src/creature_balance.sh`, metas travadas em
 `tests/unit/test_creature_balance.gd`; estado em `docs/combate_andar1_status.md`):
 - javali: fácil, 3 cortes ou 4 socos, a investida se esquiva rolando ou saindo do caminho;
 - slime: fácil sozinho, cansativo em grupo (estamina acaba);
-- lobo: sem escudo nem esquiva o bando derruba; com escudo/esquiva e golpe no bote dá;
+- lobo: como está no jogo (o dono não pediu meta para ele; a de "2 lobos só com espada custam 75%" foi
+  inventada por um agente e saiu em 07/12);
 - goblin 2: corpo a corpo contra 4 perde; bola de fogo no acampamento ou puxar um de cada vez ganha.
 
 ## Ficha das interações
@@ -105,3 +106,31 @@ pelo modelo final quando chegar.
 | Modelos finais | faltando (Tripo, validação do dono) |
 | Morte e volta na vila | desenho confirmado |
 | Esquiva (Alt, rolamento KayKit) | desenho confirmado |
+
+## Ajuste de 2026-12-07 (simulação reproduzível)
+Com as lutas do `test_creature_balance` reproduzíveis (bicho com sorteio próprio e semente fixa, cada luta num processo
+com `--fixed-fps 60`), 5 das 17 erravam a meta. As metas ficaram; os números subiram, escolhidos por varredura das 17
+lutas a cada combinação: investida do javali 35 → 58 (a dupla custava 18%, a meta pede mais de 27%), pulo do slime
+12 → 17 (dois bandos de 5 com escudo tinham de derrubar o jogador), golpe do slime forte 22 → 28 (segue 1,5× o slime),
+mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custar 75%), goblin 2 com 200 de vida
+(era 170) e porrete 36 (era 30), e flecha 15 → 20 (o acampamento duplo vencia na magia graças à regeneração).
+O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
+(30–80%); com 34 custam 40%.
+
+## Atordoamento (2026-12-07, pedido do dono)
+Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
+um instante se recuperando antes de voltar a atacar ou fugir (`CreatureStats.STUN_BY_SPECIES`): javali 0,55 s,
+slime 0,5, lobo 0,3 (larga a vez do bote do bando), goblin comum 0,5, goblin 2 0,35, bandido 0,3. O slime forte
+não se atordoa: bicho grande aguenta o golpe. Depois de um atordoamento o bicho fica 1,2 s sem cambalear de novo
+(`Creature.STUN_GUARD_SECONDS`; sem isso um bando de 5 slimes não custava nada); o golpe que deixa o javali com
+pouca vida cambaleia sempre 1,1 s (`BREAK_STUN_SECONDS`) antes da fuga.
+
+Com o atordoamento os golpes dos bichos foram refeitos (varredura no Colab, 17 lutas por combinação): javali 62,
+slime 32, slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. A meta "2 lobos
+só com espada custam mais de 75%" foi inventada por um agente e saiu (o dono: "eu nunca disse isso"); hoje 2 lobos
+custam 33% à espada sem escudo.
+
+Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bicho caçando o jogador ou com um
+golpe recebido nos últimos 5 s (`PlayerCombat.FIGHT_HOLD_SECONDS`). Dentro dos muros da vila ninguém luta: a
+espada volta à bainha, golpes e magias não saem, nenhum golpe fere e os bichos desistem (`PlayerCombat.town`).
+
