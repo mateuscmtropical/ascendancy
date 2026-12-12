@@ -13,6 +13,9 @@ const COLOR: Color = Color(0.86, 0.92, 1.0, 0.4)
 ## diagonal e parecia uma placa branca colada no corpo.
 const INNER_SHARE: float = 0.5
 const MAX_SAMPLES: int = 24
+## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
+const LEAD_SECONDS: float = 0.16
+const TAIL_SECONDS: float = 0.08
 
 var _base: Node3D
 var _tip: Node3D
@@ -23,6 +26,17 @@ var _tips: PackedVector3Array = []
 var _ages: PackedFloat32Array = []
 var _strip: ImmediateMesh = ImmediateMesh.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
+
+
+## O golpe de agora é um corte de espada perto do acerto: a lâmina risca o ar.
+static func is_cutting(fighter: UnarmedFighter) -> bool:
+	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
+	var from_strike: float = fighter.move_seconds() - strike_seconds
+	var is_slashing: bool = (
+		fighter.is_attacking() and fighter.current_attack() == UnarmedFighter.Attack.SLASH
+	)
+
+	return is_slashing and from_strike >= -LEAD_SECONDS and from_strike <= TAIL_SECONDS
 
 
 func _init() -> void:

@@ -106,23 +106,6 @@ func test_the_plunge_holds_the_sword_up_until_it_lands_then_strikes_down() -> vo
 	assert_lt(impact.origin.y, 0.5, "at the feet, not at chest height")
 
 
-func test_raised_shield_cuts_the_blow_and_holds_every_attack() -> void:
-	_fighter.request_attack(SLASH)
-	_fighter.set_blocking(true)
-
-	assert_false(_fighter.is_attacking(), "raising the shield cuts the slash")
-
-	_fighter.request_attack(SLASH)
-
-	assert_false(_fighter.is_attacking(), "no blow behind the shield")
-	assert_true(_fighter.is_blocking())
-
-	_fighter.set_blocking(false)
-	_fighter.request_attack(SLASH)
-
-	assert_true(_fighter.is_attacking(), "shield down, the sword cuts again")
-
-
 func test_overlapping_hit_stops_stretch_and_always_give_the_time_back() -> void:
 	# A parada longa dura muito mais que um quadro lento do Colab: o teste não depende do ritmo.
 	# O primeiro quadro do teste carrega o lutador e pode durar segundos: os timers criados antes

@@ -65,9 +65,6 @@ const BLOCK_SPEED_SCALE: float = 1.0
 ## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
 ## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
-## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
-const TRAIL_LEAD_SECONDS: float = 0.16
-const TRAIL_TAIL_SECONDS: float = 0.08
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -97,6 +94,7 @@ var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
+var _is_guard_shown: bool = false
 
 
 func _init() -> void:
@@ -250,6 +248,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 	for action in attacks:
 		if event.is_action_pressed(action):
 			_fighter.request_attack(attacks[action])
+			_show_guard()
 
 
 func _process(delta: float) -> void:
@@ -264,7 +263,9 @@ func _process(delta: float) -> void:
 	if (_held.is_empty() and _has_weapon()) or not _held.all(is_instance_valid):
 		_place_weapons()
 
-	if _is_armed and _is_blade_cutting():
+	_show_guard()
+
+	if _is_armed and BladeTrail.is_cutting(_fighter):
 		_trail.start_cut()
 	else:
 		_trail.stop_cut()
@@ -311,25 +312,21 @@ func _attack_after_draw_if_asked() -> void:
 	_attack_after_draw = &""
 
 
-func _is_blade_cutting() -> bool:
-	var move: UnarmedFighter.Move = _fighter.current_move()
-	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
-	var from_strike: float = _fighter.move_seconds() - strike_seconds
-	var is_slashing: bool = (
-		_fighter.is_attacking() and _fighter.current_attack() == UnarmedFighter.Attack.SLASH
-	)
-
-	return is_slashing and from_strike >= -TRAIL_LEAD_SECONDS and from_strike <= TRAIL_TAIL_SECONDS
-
-
 func _block(should_block: bool) -> void:
-	if should_block == _fighter.is_blocking():
+	_fighter.set_blocking(should_block)
+	_show_guard()
+
+
+## Põe no corpo a guarda que o lutador tem agora: erguida, ou aberta por soltar o botão ou por um
+## golpe (com o escudo erguido o golpe sai e abre a guarda; acabado ele, ela volta sozinha).
+func _show_guard() -> void:
+	if _fighter.is_blocking() == _is_guard_shown:
 		return
 
-	_fighter.set_blocking(should_block)
+	_is_guard_shown = _fighter.is_blocking()
 	_swap_step_under_shield()
 
-	if should_block:
+	if _is_guard_shown:
 		_model.play_upper_body(
 			ShieldPoses.BLOCK_BY_TWO_HAND[_is_shield_two_handed], 1.0, BLOCK_BLEND_SECONDS
 		)

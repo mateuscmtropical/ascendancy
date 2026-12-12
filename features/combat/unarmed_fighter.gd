@@ -142,6 +142,8 @@ var _chain_step: int = 0
 var _pending_attacks: Array[Attack] = []
 var _guard_seconds_left: float = 0.0
 var _is_blocking: bool = false
+## O botão do escudo segue apertado: um golpe abre a guarda e, acabado ele, ela volta sozinha.
+var _is_guard_held: bool = false
 ## O golpe atual começou parado: o corte toma o corpo todo e prende os pés. Andando, o corte vai
 ## no tronco por cima das pernas do passo e o corpo segue andando.
 var _is_whole_body: bool = false
@@ -158,13 +160,15 @@ func is_on_guard() -> bool:
 	return _is_attacking or _guard_seconds_left > 0.0
 
 
-## Escudo erguido: enquanto segura, nenhum golpe sai.
+## Escudo erguido agora. Um golpe pedido com ele erguido sai e abre a guarda enquanto dura.
 func is_blocking() -> bool:
 	return _is_blocking
 
 
 ## Ergue ou baixa o escudo. Erguer corta o golpe em andamento; baixar deixa a guarda armada.
 func set_blocking(should_block: bool) -> void:
+	_is_guard_held = should_block
+
 	if should_block == _is_blocking:
 		return
 
@@ -302,7 +306,7 @@ func animation_speed_of(move: Move) -> float:
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
 ## assim que o golpe atual permitir.
 func request_attack(attack: Attack) -> void:
-	if _is_blocking or is_staggered:
+	if is_staggered:
 		return
 
 	if _is_attacking:
@@ -367,6 +371,7 @@ func advance(delta: float) -> void:
 
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move]:
 		_is_attacking = false
+		_is_blocking = _is_guard_held
 		move_finished.emit()
 
 
@@ -392,6 +397,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	_pending_attacks.clear()
 	_is_waiting_for_ground = false
 	_is_attacking = true
+	_is_blocking = false
 	_guard_seconds_left = GUARD_HOLD_SECONDS
 	move_started.emit(_move)
 
