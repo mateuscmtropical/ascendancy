@@ -18,6 +18,7 @@ HELD = {
 # view: (camera position, point it looks at); the character faces -Y
 VIEWS = {"behind": (Vector((-0.9, 3.6, 1.9)), Vector((0.0, -0.3, 1.0))), "side": (Vector((-4.2, -0.3, 1.1)), Vector((0.0, -0.3, 0.95)))}
 SIZE = (360, 420)
+OFF_WEAPON = "broquel"
 
 
 def hold_weapons() -> list:
@@ -28,6 +29,7 @@ def hold_weapons() -> list:
 
         bpy.ops.import_scene.gltf(filepath=str(PROJECT_DIR / "art" / "weapons" / f"{weapon}.glb"))
         mesh = next(item for item in set(bpy.data.objects) - before if item.type == "MESH")
+        mesh.name = weapon
         held.append((mesh, bone, Matrix.Translation(offset) @ (basis @ TO_GLTF).to_4x4()))
 
     return held
@@ -47,8 +49,8 @@ def add_cameras() -> dict:
     return cameras
 
 
-def render(armature, clip_frames: dict, folder: str) -> None:
-    """clip_frames: {action name: [frames]}."""
+def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = ()) -> None:
+    """clip_frames: {action name: [frames]}; the clips named in without_buckler are drawn with the sword alone."""
     scene = bpy.context.scene
     cameras = add_cameras()
 
@@ -71,6 +73,9 @@ def render(armature, clip_frames: dict, folder: str) -> None:
         action = bpy.data.actions[name]
         armature.animation_data.action = action
         armature.animation_data.action_slot = action.slots[0]
+
+        for mesh, _, _ in held:
+            mesh.hide_render = mesh.name == OFF_WEAPON and name in without_buckler
 
         for index, frame in enumerate(frames):
             scene.frame_set(int(frame), subframe=frame - int(frame))

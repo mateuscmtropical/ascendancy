@@ -16,157 +16,33 @@ signal swing_started(attack: Attack)
 signal move_finished
 
 enum Attack { PUNCH, KICK, SLASH }
-enum Move {
-	JAB,
-	CROSS,
-	HOOK,
-	UPPERCUT,
-	FRONT_KICK,
-	ROUNDHOUSE_KICK,
-	SIDE_KICK,
-	FLYING_FRONT_KICK,
-	FLYING_ROUNDHOUSE_KICK,
-	FLYING_SIDE_KICK,
-	SLASH_DIAGONAL,
-	SLASH_HORIZONTAL,
-	SLASH_CHOP,
-	SLASH_PLUNGE,
-}
+
+## O enum dos golpes mora em FighterMoves; aqui segue com o nome de sempre (UnarmedFighter.Move).
+# gdlint: disable=constant-name
+const Move = FighterMoves.Move
+# gdlint: enable=constant-name
 
 const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.PUNCH: [Move.JAB, Move.CROSS, Move.HOOK, Move.UPPERCUT],
 	Attack.KICK: [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK],
 	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
 }
-## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
-## Os golpes da lâmina: só eles mudam com a arma (weapon_speed).
-const SLASH_MOVES: Dictionary[Move, bool] = {
-	Move.SLASH_DIAGONAL: true,
-	Move.SLASH_HORIZONTAL: true,
-	Move.SLASH_CHOP: true,
-	Move.SLASH_PLUNGE: true,
-}
-const FLYING_BY_KICK: Dictionary[Move, Move] = {
-	Move.FRONT_KICK: Move.FLYING_FRONT_KICK,
-	Move.ROUNDHOUSE_KICK: Move.FLYING_ROUNDHOUSE_KICK,
-	Move.SIDE_KICK: Move.FLYING_SIDE_KICK,
-}
-const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
-	Move.JAB: &"ual1/Punch_Jab",
-	Move.CROSS: &"ual1/Punch_Cross",
-	Move.HOOK: &"combat/Punch_Hook",
-	Move.UPPERCUT: &"combat/Punch_Uppercut",
-	Move.FRONT_KICK: &"combat/Kick_Front",
-	Move.ROUNDHOUSE_KICK: &"combat/Kick_Roundhouse",
-	Move.SIDE_KICK: &"combat/Kick_Side",
-	Move.FLYING_FRONT_KICK: &"combat/Kick_Front_Flying",
-	Move.FLYING_ROUNDHOUSE_KICK: &"combat/Kick_Roundhouse_Flying",
-	Move.FLYING_SIDE_KICK: &"combat/Kick_Side_Flying",
-	Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal",
-	Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal",
-	Move.SLASH_CHOP: &"melee/Chop",
-	Move.SLASH_PLUNGE: &"melee/Jump_Chop",
-}
-## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
-const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 1.3,
-	Move.CROSS: 1.3,
-}
-## Tempos em segundos do clipe: quando o golpe acerta, a partir de quando o próximo golpe
-## pode cortar a volta à guarda (e as pernas de um chute ficam livres para andar), e quando o
-## clipe acaba.
+## Com as duas mãos no cabo (is_two_handed) o corte é outro combo: três golpes mais pesados e
+## mais lentos, as duas mãos no cabo do começo ao fim (clipes melee/Great_*).
+const TWO_HAND_SLASH_CHAIN: Array[Move] = [
+	Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_CHOP
+]
 ## Peso (ItemCatalog.Stat.WEIGHT) da arma pesada: os 5 do machado e da espada longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
-const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 0.21,
-	Move.CROSS: 0.29,
-	Move.HOOK: 0.2,
-	Move.UPPERCUT: 0.23,
-	Move.FRONT_KICK: 0.36,
-	Move.ROUNDHOUSE_KICK: 0.35,
-	Move.SIDE_KICK: 0.4,
-	Move.FLYING_FRONT_KICK: 0.36,
-	Move.FLYING_ROUNDHOUSE_KICK: 0.35,
-	Move.FLYING_SIDE_KICK: 0.4,
-	# O quadro em que a lâmina cruza o alvo à frente (tools_src/sword_moves.py, STRIKE_FRAMES); no
-	# mergulho, do KayKit, o pico de velocidade da ponta.
-	Move.SLASH_DIAGONAL: 0.27,
-	Move.SLASH_HORIZONTAL: 0.23,
-	Move.SLASH_CHOP: 0.4,
-	Move.SLASH_PLUNGE: 0.73,
-}
-const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 0.36,
-	Move.CROSS: 0.46,
-	Move.HOOK: 0.34,
-	Move.UPPERCUT: 0.38,
-	Move.FRONT_KICK: 0.56,
-	Move.ROUNDHOUSE_KICK: 0.6,
-	Move.SIDE_KICK: 0.66,
-	# O chute voador só solta as pernas com o pé de volta no chão.
-	Move.FLYING_FRONT_KICK: 0.62,
-	Move.FLYING_ROUNDHOUSE_KICK: 0.68,
-	Move.FLYING_SIDE_KICK: 0.74,
-	# Fim da continuação segurada (CHAIN_FRAMES): o corte seguinte começa nessa mesma pose. O combo
-	# de três dura o mesmo que antes (2,07 s), para a luta não mudar de dificuldade.
-	Move.SLASH_DIAGONAL: 0.6,
-	Move.SLASH_HORIZONTAL: 0.57,
-	Move.SLASH_CHOP: 0.9,
-	Move.SLASH_PLUNGE: 0.95,
-}
-const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 0.87,
-	Move.CROSS: 1.0,
-	Move.HOOK: 0.62,
-	Move.UPPERCUT: 0.7,
-	Move.FRONT_KICK: 0.9,
-	Move.ROUNDHOUSE_KICK: 1.0,
-	Move.SIDE_KICK: 1.05,
-	Move.FLYING_FRONT_KICK: 0.9,
-	Move.FLYING_ROUNDHOUSE_KICK: 1.0,
-	Move.FLYING_SIDE_KICK: 1.05,
-	Move.SLASH_DIAGONAL: 0.9,
-	Move.SLASH_HORIZONTAL: 0.87,
-	Move.SLASH_CHOP: 1.27,
-	Move.SLASH_PLUNGE: 1.33,
-}
-## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
-## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
-const ENERGY_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 30.0,
-	Move.CROSS: 36.0,
-	Move.HOOK: 42.0,
-	Move.UPPERCUT: 44.0,
-	Move.FRONT_KICK: 55.0,
-	Move.ROUNDHOUSE_KICK: 60.0,
-	Move.SIDE_KICK: 65.0,
-	Move.FLYING_FRONT_KICK: 95.0,
-	Move.FLYING_ROUNDHOUSE_KICK: 100.0,
-	Move.FLYING_SIDE_KICK: 110.0,
-	# A espada curta de começo corta tábua; o golpe de cima, com o peso do corpo, racha mais, e o
-	# mergulho leva o corpo todo caindo.
-	Move.SLASH_DIAGONAL: 50.0,
-	Move.SLASH_HORIZONTAL: 55.0,
-	Move.SLASH_CHOP: 75.0,
-	Move.SLASH_PLUNGE: 100.0,
-}
-## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
-const STAMINA_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 6.0,
-	Move.CROSS: 6.0,
-	Move.HOOK: 7.0,
-	Move.UPPERCUT: 7.0,
-	Move.FRONT_KICK: 10.0,
-	Move.ROUNDHOUSE_KICK: 10.0,
-	Move.SIDE_KICK: 11.0,
-	Move.FLYING_FRONT_KICK: 14.0,
-	Move.FLYING_ROUNDHOUSE_KICK: 14.0,
-	Move.FLYING_SIDE_KICK: 15.0,
-	Move.SLASH_DIAGONAL: 8.0,
-	Move.SLASH_HORIZONTAL: 9.0,
-	Move.SLASH_CHOP: 12.0,
-	Move.SLASH_PLUNGE: 16.0,
-}
+const SLASH_MOVES: Dictionary[Move, bool] = FighterMoves.SLASH_MOVES
+const FLYING_BY_KICK: Dictionary[Move, Move] = FighterMoves.FLYING_BY_KICK
+const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = FighterMoves.ANIMATION_BY_MOVE
+const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = FighterMoves.ANIMATION_SPEED_BY_MOVE
+const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = FighterMoves.STRIKE_SECONDS_BY_MOVE
+const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = FighterMoves.CHAIN_SECONDS_BY_MOVE
+const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = FighterMoves.LENGTH_SECONDS_BY_MOVE
+const ENERGY_BY_MOVE: Dictionary[Move, float] = FighterMoves.ENERGY_BY_MOVE
+const STAMINA_BY_MOVE: Dictionary[Move, float] = FighterMoves.STAMINA_BY_MOVE
 ## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
 ## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
 const PLUNGE_HOLD_SECONDS: float = 0.62
@@ -220,6 +96,11 @@ var weapon_speed: float = 1.0
 var weapon_weight: float = 3.0
 ## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
 var grip_power: float = 1.0
+## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
+var is_two_handed: bool = false
+## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD): sem escudo os mesmos
+## golpes tocam o clipe de mão esquerda livre, ou o de duas mãos.
+var clip_by_move: Dictionary[Move, StringName] = {}
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -330,6 +211,7 @@ func energy_of(move: Move) -> float:
 ## O golpe chegando no cenário, para um corpo em body_position virado para forward.
 func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var flat_forward: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
+	var strike: Impact
 	var is_plunge: bool = move == Move.SLASH_PLUNGE
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
 	var is_slash: bool = _attack == Attack.SLASH
@@ -352,16 +234,20 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 		direction = toward_aim.normalized()
 		reach = clampf(toward_aim.length(), reach, reach + AIM_EXTRA_REACH)
 
-	return Impact.new(
+	strike = Impact.new(
 		origin + (flat_forward if is_plunge else direction) * reach,
 		direction,
 		radius,
 		energy_of(move) * (weapon_power * grip_power if is_slash else 1.0)
 	)
+	# Só a lâmina derruba árvore aos poucos (WildsChopping); a marca tinha se perdido numa junção.
+	strike.is_edged = is_slash
+
+	return strike
 
 
 func animation_of(move: Move) -> StringName:
-	return ANIMATION_BY_MOVE[move]
+	return clip_by_move.get(move, ANIMATION_BY_MOVE[move])
 
 
 func animation_speed_of(move: Move) -> float:
@@ -450,6 +336,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 
 
 func _next_in_chain(attack: Attack) -> Move:
-	var chain: Array = CHAIN_BY_ATTACK[attack]
+	var is_great: bool = attack == Attack.SLASH and is_two_handed
+	var chain: Array = TWO_HAND_SLASH_CHAIN if is_great else CHAIN_BY_ATTACK[attack]
 
 	return chain[_chain_step % chain.size()]

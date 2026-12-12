@@ -45,6 +45,8 @@ func test_leveling_up_never_shows_health_over_the_maximum() -> void:
 func test_the_stamina_ring_shows_only_while_spent() -> void:
 	assert_eq(_hud.stamina_ring_opacity(), 0.0, "hidden while full")
 
+	# Fora de luta a estamina é de graça (PlayerCombat.feel_fight liga o custo): aqui, em luta.
+	_vitals.stamina_is_free = false
 	_vitals.spend(Vitals.Pool.STAMINA, 40.0)
 	await wait_seconds(0.1)
 

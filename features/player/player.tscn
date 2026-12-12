@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://features/player/player_combat.gd" id="22_player_combat"]
 [ext_resource type="Script" path="res://features/ui/vitals_hud.gd" id="23_vitals_hud"]
 [ext_resource type="Script" path="res://features/player/player_dodge.gd" id="24_player_dodge"]
+[ext_resource type="Script" uid="uid://baakquhrfotuo" path="res://features/player/two_hand_grip.gd" id="45_two_hand_grip"]
 [ext_resource type="Script" path="res://features/inventory/inventory.gd" id="40_inventory"]
 [ext_resource type="Script" path="res://features/inventory/inventory_screen.gd" id="41_inventory_screen"]
 [ext_resource type="Script" path="res://features/player/fall_rescue.gd" id="25_fall_rescue"]
@@ -189,6 +190,11 @@ dodge = NodePath("../PlayerDodge")
 script = ExtResource("23_vitals_hud")
 vitals = NodePath("../Vitals")
 combat = NodePath("../PlayerCombat")
+
+[node name="TwoHandGrip" type="Node" parent="." node_paths=PackedStringArray("player", "model")]
+script = ExtResource("45_two_hand_grip")
+player = NodePath("..")
+model = NodePath("../CharacterModel")
 
 [node name="PlayerDodge" type="Node" parent="." node_paths=PackedStringArray("player", "model", "camera_yaw", "fighter", "vitals")]
 script = ExtResource("24_player_dodge")
