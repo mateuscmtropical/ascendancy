@@ -6,6 +6,9 @@ extends Node3D
 ## O esqueleto acabou de assentar a pose do quadro, com todas as camadas (só o jogador): quem segue
 ## as mãos (hand_point) lê aqui, senão fica um quadro atrasado.
 signal posed
+## O corpo (esqueleto e malhas) acabou de ser montado, no começo ou na troca de personagem: quem
+## prende coisas no esqueleto (PlayerOutfit) prende de novo.
+signal body_built
 
 ## Camada de desenho do corpo: fora da 1, que os decalques do chão (queimado, cratera) pintam.
 const BODY_LAYER: int = 2
@@ -50,6 +53,10 @@ const FIDGET_ANIMATIONS: Dictionary[StringName, bool] = {
 @export var fidget_seed: int = 0
 @export var fidget_first_seconds: float = 4.0
 @export var fidget_gap_seconds: Vector2 = Vector2(4.0, 8.0)
+
+## The clip playing now keeps the whole body (the fall of the dead, getting up again): while held,
+## no other owner (stance, roll, landing, spell, weapon draw) swaps, paces or layers over it.
+var is_held: bool = false
 
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
@@ -136,6 +143,9 @@ func play_animation(
 	blend_seconds: float = ANIMATION_BLEND_SECONDS,
 	from_seconds: float = 0.0
 ) -> void:
+	if is_held:
+		return
+
 	_current_animation = animation_name
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
@@ -152,6 +162,9 @@ func play_animation(
 func settle_into(animation_name: StringName, blend_seconds: float, from_seconds: float) -> void:
 	var pace: float = maxf(_animation_player.speed_scale, 0.01)
 
+	if is_held:
+		return
+
 	_current_animation = animation_name
 	_stop_fidgets_off_rest()
 	_animation_player.play(animation_name, blend_seconds * pace, 1.0 / pace)
@@ -161,12 +174,18 @@ func settle_into(animation_name: StringName, blend_seconds: float, from_seconds:
 ## Ritmo do ciclo que está tocando: a passada acompanha a velocidade real do corpo. Vale até a
 ## próxima troca de animação.
 func pace_animation(pace: float) -> void:
-	_animation_player.speed_scale = pace
+	if not is_held:
+		_animation_player.speed_scale = pace
 
 
 ## A animação que o corpo todo toca agora (ou vai tocar, depois de um trecho único).
 func current_animation() -> StringName:
 	return _current_animation
+
+
+## Duração do clipe, em segundos de clipe.
+func animation_length(animation_name: StringName) -> float:
+	return _animation_player.get_animation(animation_name).length
 
 
 ## Toca um clipe só da cintura para cima, por cima da animação do corpo (soco andando).
@@ -175,12 +194,22 @@ func play_upper_body(
 ) -> void:
 	var clip: Animation = _animation_player.get_animation(animation_name)
 
+	if is_held:
+		return
+
 	if _upper_body == null:
 		_upper_body = UpperBodyOverlay.new()
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
 	_upper_body.play(clip, speed, blend_seconds, from_seconds)
 	_keep_layers_in_order()
+
+
+## O tronco toca este clipe agora, por cima do corpo.
+func is_upper_body_playing(animation_name: StringName) -> bool:
+	var clip: Animation = _animation_player.get_animation(animation_name)
+
+	return _upper_body != null and _upper_body.clip() == clip
 
 
 func stop_upper_body() -> void:
@@ -274,11 +303,16 @@ func cast_tension() -> CastTension:
 
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
-func play_animation_then(first_animation: StringName, next_animation: StringName) -> void:
+func play_animation_then(
+	first_animation: StringName, next_animation: StringName, first_speed: float = 1.0
+) -> void:
+	if is_held:
+		return
+
 	_current_animation = next_animation
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS)
+	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS, first_speed)
 	_animation_player.queue(next_animation)
 
 
@@ -310,6 +344,7 @@ func _build_body() -> void:
 	_animation_player.clear_caches()
 	_animation_player.play(_current_animation)
 	_animation_player.seek(start_offset_seconds, true)
+	body_built.emit()
 
 
 func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:

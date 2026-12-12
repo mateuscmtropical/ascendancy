@@ -35,7 +35,25 @@ func test_ambience_is_the_town_inside_and_meadow_or_crickets_outside() -> void:
 	assert_eq(midnight[Soundscape.Layer.TOWN], 0.0)
 
 
-func test_a_cast_spell_switches_to_the_fight_music_and_it_fades_back() -> void:
+func test_combat_switches_to_the_action_music_and_peace_brings_it_back() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var combat: PlayerCombat = autofree(PlayerCombat.new())
+
+	combat.vitals = autofree(Vitals.new())
+	soundscape.combat = combat
+	add_child_autofree(soundscape)
+	combat.feel_fight(combat)
+	soundscape._process(0.1)
+
+	assert_eq(soundscape.mood, Soundscape.Mood.BATTLE, "hunted by a creature: action music")
+
+	combat._count_down_hunters(PlayerCombat.FIGHT_HOLD_SECONDS + 0.1)
+	soundscape._process(0.1)
+
+	assert_eq(soundscape.mood, Soundscape.Mood.TOWN, "no listener counts as being in town")
+
+
+func test_a_spell_alone_does_not_start_the_action_music() -> void:
 	var soundscape: Soundscape = Soundscape.new()
 	var spell: ExplosionSpell = ExplosionSpell.new()
 	var caster: SpellCaster = SpellCaster.new()
@@ -48,12 +66,26 @@ func test_a_cast_spell_switches_to_the_fight_music_and_it_fades_back() -> void:
 	spell.released.emit(1000.0)
 	soundscape._process(0.1)
 
-	assert_eq(soundscape.mood, Soundscape.Mood.BATTLE)
+	assert_eq(soundscape.mood, Soundscape.Mood.TOWN, "only a creature hunting the player is combat")
 
-	soundscape._process(Soundscape.BATTLE_SECONDS)
-	soundscape._process(0.1)
 
-	assert_eq(soundscape.mood, Soundscape.Mood.TOWN, "no listener counts as being in town")
+func test_only_one_music_player_sounds_at_a_time() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+
+	soundscape.music_by_mood = {
+		Soundscape.Mood.TOWN: AudioStreamGenerator.new(),
+		Soundscape.Mood.BATTLE: AudioStreamGenerator.new(),
+	}
+	add_child_autofree(soundscape)
+	await wait_seconds(Soundscape.MUSIC_FADE_IN_SECONDS + 0.2)
+	soundscape._play_music(soundscape.music_by_mood[Soundscape.Mood.BATTLE])
+	await wait_seconds(Soundscape.MUSIC_FADE_OUT_SECONDS * 0.5)
+
+	var playing: Array = soundscape._music_players.filter(
+		func(player: AudioStreamPlayer) -> bool: return player.playing
+	)
+
+	assert_lte(playing.size(), 1, "the leaving music is gone before the next one enters")
 
 
 func test_the_wind_blows_everywhere_but_softer_inside_the_walls() -> void:
@@ -69,7 +101,7 @@ func test_only_the_giant_explosion_brings_the_orchestral_stinger() -> void:
 	assert_false(Soundscape.plays_stinger_for(ExplosionSpell.MAX_BOOM_ENERGY - 1.0))
 
 
-func test_the_giant_blast_plays_the_stinger_and_starts_the_fight_music() -> void:
+func test_the_giant_blast_plays_the_stinger() -> void:
 	var soundscape: Soundscape = Soundscape.new()
 	var spell: ExplosionSpell = ExplosionSpell.new()
 	var caster: SpellCaster = SpellCaster.new()
@@ -84,9 +116,8 @@ func test_the_giant_blast_plays_the_stinger_and_starts_the_fight_music() -> void
 	autofree(caster)
 	soundscape.listen_to_spells(caster)
 	spell.blasted.emit(impact)
-	soundscape._process(0.1)
 
-	assert_eq(soundscape.mood, Soundscape.Mood.BATTLE)
+	assert_gt(soundscape.stinger_wait(), 0.0, "the chord waits for the music to come back")
 
 
 func test_the_shipped_soundscape_has_calls_wind_water_and_stinger() -> void:
@@ -153,3 +184,22 @@ func test_the_music_players_follow_the_explosion_duck_but_keep_their_crossfade()
 		player.volume_db, Soundscape.MUSIC_DB + ExplosionHearing.duck_db_for(0.5), 0.01
 	)
 	assert_eq(soundscape._music_fade_db[0], Soundscape.MUSIC_DB)
+
+
+func test_the_music_keeps_playing_while_the_game_is_paused() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var music: Array[Node] = []
+
+	add_child_autofree(soundscape)
+	music = soundscape.get_children().filter(_is_on_the_music_bus)
+
+	assert_false(music.is_empty())
+	assert_true(music.all(_plays_while_paused), "inventário aberto pausa o jogo, não a música")
+
+
+func _is_on_the_music_bus(node: Node) -> bool:
+	return node is AudioStreamPlayer and node.bus == &"Music" and node.stream == null
+
+
+func _plays_while_paused(node: Node) -> bool:
+	return node.process_mode == Node.PROCESS_MODE_ALWAYS

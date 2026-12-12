@@ -27,6 +27,9 @@ const GRAZE_SECONDS: Vector2 = Vector2(4.0, 11.0)
 const MIN_WANDER_DISTANCE: float = 2.0
 const WANDER_ATTEMPTS: int = 8
 const MIN_ANIMATION_SPEED: float = 0.4
+## Apanhou (AnimalLife): corre este tanto para longe de quem bateu, nesta vez o passo de passeio.
+const FLEE_DISTANCE: float = 12.0
+const FLEE_SPEED_SCALE: float = 6.0
 ## Voz e cascos de cada bicho pelo modelo: (chamado, espera entre chamados, tom, batidas por metro).
 const SOUNDS_BY_MODEL: Dictionary[String, Array] = {
 	"res://art/town/farm/animals/cow.gltf":
@@ -53,14 +56,22 @@ const ANIMATION_CULLING_BOUNDS: AABB = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5
 ## Troncos e peças no cercado: (x, z, raio) de cada círculo que o bicho contorna.
 @export var obstacles: PackedVector3Array = PackedVector3Array()
 
+## Morto (fall): cai e some, sem passo nem passeio.
+var is_down: bool = false
+## O corpo dos bichos de luta em volta do modelo (CreatureBody.adopt): barra de vida, cristal, alvo
+## da trava de mira e a morte com o sumiço.
+var body: CreatureBody = CreatureBody.new()
+
 var _generator: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mood: Mood = Mood.GRAZING
 var _graze_left: float = 0.0
 var _target: Vector2 = Vector2.ZERO
 var _speed: float = 0.0
 var _animation_player: AnimationPlayer
+var _animation_culling: VisibleOnScreenEnabler3D
 var _walk_animation: StringName = WALK_ANIMATION
 var _can_walk: bool = true
+var _is_fleeing: bool = false
 var _mood_steps: Dictionary[Mood, Callable] = {
 	Mood.GRAZING: _graze,
 	Mood.TURNING: _turn_to_target,
@@ -70,15 +81,19 @@ var _mood_steps: Dictionary[Mood, Callable] = {
 
 func _ready() -> void:
 	var model: Node3D = model_scene.instantiate() if model_scene else null
+	var life: AnimalLife = AnimalLife.new()
 
 	_generator.seed = wander_seed
 	_graze_left = _generator.randf_range(0.0, GRAZE_SECONDS.y)
 	_add_body_collision()
+	life.name = "AnimalLife"
+	add_child(life)
+	add_child(body)
 
 	if model == null:
 		return
 
-	add_child(model)
+	body.adopt(model, body_size.y)
 	SingleShadow.cast_from(model)
 	_stop_animating_off_screen(model)
 	_give_voice()
@@ -216,7 +231,9 @@ func _turn_to_target(delta: float) -> void:
 func _walk_to_target(delta: float) -> void:
 	var ground_position: Vector2 = Vector2(global_position.x, global_position.z)
 	var distance_left: float = ground_position.distance_to(_target)
-	var wanted_speed: float = cruise_speed(walk_speed, distance_left)
+	var wanted_speed: float = cruise_speed(
+		walk_speed * (FLEE_SPEED_SCALE if _is_fleeing else 1.0), distance_left
+	)
 	var next_position: Vector2
 
 	if distance_left <= ARRIVAL_DISTANCE:
@@ -233,7 +250,43 @@ func _walk_to_target(delta: float) -> void:
 	_match_stride()
 
 
+## Apanhou: corre para longe de from_point, sem sair do pasto, e volta a pastar quando chega.
+func flee_from(from_point: Vector3) -> void:
+	var here: Vector2 = Vector2(global_position.x, global_position.z)
+	var away: Vector2 = (here - Vector2(from_point.x, from_point.z)).normalized()
+	var spot: Vector2 = here + away * FLEE_DISTANCE
+
+	_target = Vector2(
+		clampf(spot.x, pen.position.x, pen.end.x), clampf(spot.y, pen.position.y, pen.end.y)
+	)
+	_is_fleeing = _can_walk
+	_mood = Mood.WALKING if _can_walk else _mood
+
+
+## Sem vida (AnimalLife): larga o passeio e cai na morte do modelo dele; caído, some no efeito dos
+## bichos de luta e sai da cena (sem clipe de morte, some na hora). O clipe toca no passo normal
+## (a fuga deixa o andar acelerado) e também fora da câmera ou congelado de longe: parado ele não
+## acabava, e o corpo ficava lá para sempre.
+func fall() -> void:
+	var model: Node = _animation_culling.get_parent() if _animation_culling != null else null
+
+	is_down = true
+	set_physics_process(false)
+	collision_layer = 0
+
+	if model != null:
+		_animation_culling.free()
+		model.process_mode = Node.PROCESS_MODE_INHERIT
+
+	if _animation_player != null:
+		_animation_player.active = true
+		_animation_player.speed_scale = 1.0
+
+	body.die(0, queue_free)
+
+
 func _start_grazing() -> void:
+	_is_fleeing = false
 	_mood = Mood.GRAZING
 	_speed = 0.0
 	_graze_left = _generator.randf_range(GRAZE_SECONDS.x, GRAZE_SECONDS.y)
@@ -308,7 +361,6 @@ func _play(animation_name: StringName, speed_scale: float = 1.0) -> void:
 
 
 func _stop_animating_off_screen(model: Node3D) -> void:
-	var animation_culling: VisibleOnScreenEnabler3D = VisibleOnScreenEnabler3D.new()
-
-	animation_culling.aabb = ANIMATION_CULLING_BOUNDS
-	model.add_child(animation_culling)
+	_animation_culling = VisibleOnScreenEnabler3D.new()
+	_animation_culling.aabb = ANIMATION_CULLING_BOUNDS
+	model.add_child(_animation_culling)

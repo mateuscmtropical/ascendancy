@@ -30,9 +30,16 @@ timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.
 - Um arquivo só: somar `-gselect=test_x.gd`. A suíte inteira passa de 4 min: segundo plano.
 - O GUT **pula calado** o arquivo de teste que não compila. `tests/unit/test_every_test_loads.gd` reprova nesse caso; rodando um arquivo só, conferir que a contagem de testes não veio zerada.
 - "Passou" não basta: procurar também `SCRIPT ERROR` na saída.
+- O `--headless` **não compila shader**: shader quebrado passa calado na suíte inteira. Mexeu em `.gdshader`/`.gdshaderinc`: compilar com `scripts/compile_shaders.gd` (no PC com a placa, ou na nuvem pelo Vulkan por software com `xvfb-run`, comando no começo do script) e procurar `SHADER ERROR`.
 
 ## Magia no mundo aberto
 `tests/shots/wilds_blast_shots.tscn` lança a magia de verdade do jogador e tira vários prints numa rodada: `--spell=1,8 --shot-times=2,5,9 --view=player,side,far` (argumentos no começo de `tests/shots/wilds_blast_shots.gd`). O mundo é sorteado por `--seed`; para comparar duas versões, usar a mesma semente e os mesmos instantes.
+
+## Na nuvem (Linux, sem placa de vídeo)
+- Godot: baixar `Godot_v4.7.2-stable_linux.x86_64.zip` das releases do GitHub (a rede da nuvem alcança o GitHub) para o scratchpad; `--import` uma vez (~10 min) e a suíte inteira leva ~9 min.
+- Blender: `pip install bpy==5.2.0` num venv (Python 3.13) roda os geradores `tools_src/build_*.py` com `python script.py`; render de conferência só em Cycles CPU (EEVEE pede EGL, que não há).
+- Prints: Vulkan por software (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`) dentro de `xvfb-run -a -s "-screen 0 1920x1080x24"`, com `--resolution 1920x1080`. O mundo gerado (`wilds.tscn`) não sai nem em 15 min assim; interface vai no palco leve `tests/shots/inventory_shots.tscn` (`--view=inventory|hud --tab=weapons|materials --loot=0`), ~35 s por print.
+- Teste com a árvore pausada (inventário aberto): `wait_seconds` do GUT não anda; para esperar o layout de um quadro, `await get_tree().process_frame`.
 
 ## Prints (precisa de render real)
 Sempre por `tools_src/shot.sh <cena.tscn> <saida.png> [NomeDaCamera3D]` (a cena precisa do nó `tests/shots/shot_capture.gd`). O script:

@@ -3,8 +3,13 @@ extends Node3D
 ## sequência de três cortes ou ergue o escudo, pelos mesmos eventos de entrada do jogo, e a cena
 ## tira prints em instantes da ação, de uma câmera de lado-frente perto do corpo.
 ## Argumentos (depois de --): [--shot-out=<png>] [--shot-times=s,s,...] (segundos desde o primeiro
-## golpe; vários: _<índice> antes da extensão) [--action=combo|block] [--yaw=graus] (para onde o
-## corpo olha) [--side=<-1..1>] (de que lado a câmera fica).
+## golpe; vários: _<índice> antes da extensão)
+## [--action=combo|block|dodge|inventory|sheathed|drawn|draw|sheathe]
+## [--dodge-side=graus] [--tab=weapons|materials] [--loot=0] (inventário sem o que os bichos
+## deixam, para ver a aba vazia) [--yaw=graus] (para onde o corpo olha)
+## [--side=<-1..1>] (de que lado a câmera fica) [--front=<-1..1>] (negativo: por trás, para ver a
+## mão por dentro do escudo). [--walk=1] (andando para a frente durante a ação). [--shield=0]
+## (sem escudo) [--grip=1] (sem escudo, espada nas duas mãos).
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const HEADLESS_DISPLAY: String = "headless"
@@ -50,8 +55,18 @@ func _run() -> void:
 
 	_face_player()
 	_hide_interface()
-	hands.set_armed(true)
+	_drop_shield()
+	hands.set_armed(not ["sheathed", "draw"].has(_arguments.get("--action", "combo")))
+
+	# O corpo parado só pede a postura (guarda de duas mãos) com a entrada ligada.
+	if _arguments.get("--grip", "0") == "1":
+		_player.is_input_enabled = true
+		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 	await get_tree().create_timer(DRAWN_SECONDS).timeout
+
+	if _arguments.get("--walk", "0") == "1":
+		_player.is_input_enabled = true
+		Input.action_press(&"move_forward")
 
 	started = Time.get_ticks_usec()
 	_act(hands)
@@ -76,17 +91,75 @@ func _run() -> void:
 	get_tree().quit()
 
 
-## Combo: três toques no botão do golpe; escudo: o botão do chute segurado.
+## --shield=0: tira o escudo equipado (a pose de uma mão só, ou de duas com --grip=1).
+func _drop_shield() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+
+	if _arguments.get("--shield", "1") == "0":
+		inventory.unequip(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
+
+
+## Combo: três toques no botão do golpe; escudo: o botão do chute segurado; esquiva: uma rolagem
+## para o lado de --dodge-side (graus a partir da frente do corpo, 90 = direita).
 func _act(hands: WeaponHands) -> void:
-	if _arguments.get("--action", "combo") == "block":
+	var action: String = _arguments.get("--action", "combo")
+
+	if action == "block":
 		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 
+		return
+
+	if action == "dodge":
+		_roll()
+
+		return
+
+	if action == "inventory":
+		_open_inventory()
+
+		return
+
+	if action == "draw" or action == "sheathe":
+		hands.toggle_drawn()
+
+		return
+
+	if action == "sheathed" or action == "drawn":
 		return
 
 	for at_seconds in COMBO_PRESS_SECONDS:
 		get_tree().create_timer(at_seconds).timeout.connect(
 			hands.take_input.bind(_press(&"attack_punch"), true)
 		)
+
+
+## Um de cada coisa que os bichos deixam, e o inventário aberto na aba pedida.
+func _open_inventory() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var screen: InventoryScreen = _player.get_node("InventoryScreen")
+	var shown_tab: ItemCatalog.Tab = (
+		ItemCatalog.Tab.MATERIALS
+		if _arguments.get("--tab", "weapons") == "materials"
+		else ItemCatalog.Tab.WEAPONS
+	)
+
+	for species in ItemCatalog.LOOT_BY_SPECIES:
+		if _arguments.get("--loot", "1") == "0":
+			break
+
+		inventory.add_item(ItemCatalog.LOOT_BY_SPECIES[species], 3 + species * 4)
+
+	screen.set_open(true)
+	screen.show_tab(shown_tab)
+
+
+func _roll() -> void:
+	var dodge: PlayerDodge = _player.get_node("PlayerDodge")
+	var model: Node3D = _player.get_node("CharacterModel")
+	var turn: float = deg_to_rad(-_arguments.get("--dodge-side", "90").to_float())
+	var forward: Vector3 = model.global_basis.z
+
+	dodge.start(forward.rotated(Vector3.UP, turn))
 
 
 func _press(action: StringName) -> InputEventAction:
@@ -115,7 +188,8 @@ func _place_camera() -> void:
 	var model: Node3D = _player.get_node("CharacterModel")
 	var forward: Vector3 = model.global_basis.z
 	var side: Vector3 = forward.cross(Vector3.UP) * _arguments.get("--side", "0.7").to_float()
-	var away: Vector3 = (forward + side).normalized()
+	var front: float = _arguments.get("--front", "1").to_float()
+	var away: Vector3 = (forward * front + side).normalized()
 	var look_at_point: Vector3 = _player.global_position + Vector3.UP * LOOK_HEIGHT
 
 	_camera.global_position = look_at_point + away * CAMERA_DISTANCE

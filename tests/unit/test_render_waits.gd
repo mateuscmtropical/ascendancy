@@ -45,16 +45,20 @@ func test_a_fireball_bursts_without_any_particles_turning_visible() -> void:
 		)
 
 
-## Antes do golpe nada do estouro aparece; no golpe, o fogo, o clarão, a luz e as quatro partículas
-## dele (agora já visíveis, sem nada aceso) estão na tela, como antes.
+## Antes do golpe nada do estouro aparece; no golpe, a bola de fogo redonda (Fire) e a bola de
+## poder (Core) com as espirais (BurstSwirl), o clarão, a luz e as quatro partículas dele (agora já
+## visíveis, sem nada aceso) estão na tela; a fumaça só solta quando a bola de poder começa a sumir
+## (antes ela a cobria de marrom).
 func test_the_burst_shows_the_same_things_as_before() -> void:
 	var ball: Fireball = BALL_SCENE.instantiate()
-	var shown: Array[String] = ["Fire", "Flash", "Light", "Blobs", "Sparks", "Embers", "Smoke"]
+	var shown: Array[String] = [
+		"Fire", "Core", "BurstSwirl", "Flash", "Light", "Blobs", "Sparks", "Embers", "Smoke"
+	]
 
 	_stage.add_child(ball)
 	ball.global_position = Vector3(0.0, 3.0, 0.0)
 
-	for part in ["Fire", "Flash", "Light"]:
+	for part in ["Fire", "Core", "BurstSwirl", "Flash", "Light"]:
 		assert_false(ball.get_node("Burst/" + part).is_visible_in_tree(), part + " apagado no voo")
 
 	for part in ["Blobs", "Sparks", "Embers", "Smoke"]:
@@ -66,8 +70,14 @@ func test_the_burst_shows_the_same_things_as_before() -> void:
 	for part in shown:
 		assert_true(ball.get_node("Burst/" + part).is_visible_in_tree(), part + " aparece no golpe")
 
-	for part in ["Blobs", "Sparks", "Embers", "Smoke"]:
+	for part in ["Blobs", "Sparks", "Embers"]:
 		assert_true(ball.get_node("Burst/" + part).emitting, part + " solta no golpe")
+
+	assert_false(ball.get_node("Burst/Smoke").emitting, "a fumaça espera a bola de poder")
+
+	await wait_seconds(Fireball.CORE_OPEN_SECONDS + Fireball.CORE_HOLD_SECONDS + 0.1)
+
+	assert_true(ball.get_node("Burst/Smoke").emitting, "e sai quando ela começa a sumir")
 
 
 ## No quadro do estouro da explosão o clarão, as faíscas e o cogumelo (fogo da base, pedaços em

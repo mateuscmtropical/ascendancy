@@ -1,11 +1,12 @@
 class_name MulaMount
 extends Area3D
-## Montaria da Mula: com o jogador perto, E monta (ele passa a guiar a mula pelo chão e pelo ar)
-## e E de novo apeia (no ar, a mula desce sozinha até o chão). Montado, o aviso some: a mula vai
-## junto e a área também. Chamada de longe (summon_to), ela voa num arco por cima de tudo e pousa
-## ao lado de quem chamou.
+## Montaria da Mula: com o jogador perto, interagir monta (ele passa a guiar a mula pelo chão e
+## pelo ar) e interagir de novo apeia (no ar, a mula desce sozinha até o chão). Montado, o aviso
+## some: a mula vai junto e a área também. Chamada de longe (summon_to), ela voa num arco por cima
+## de tudo e pousa ao lado de quem chamou.
 
-const PROMPT_TEXT: String = "E: montar na mula"
+const PROMPT_ACTION: StringName = &"interact"
+const PROMPT_TEXT: String = "Ride the Mula"
 const GROUP: StringName = &"mounts"
 const SUMMON_SPEED: float = 32.0
 ## Altura do arco do voo de chamada, por metro de distância (com mínimo e máximo).
@@ -16,6 +17,9 @@ const SUMMON_LANDING_OFFSET: Vector3 = Vector3(1.8, 0.0, 1.2)
 const SUMMON_TURN_SPEED: float = 6.0
 ## Até onde ela procura o chão para descer quando o cavaleiro apeia no ar.
 const GROUND_PROBE: float = 400.0
+## Chamada, ela procura o chão do pouso a partir desta altura acima dos pés de quem chamou: numa
+## encosta o lado do pouso fica mais alto, e pousar na altura de quem chamou a enterrava no morro.
+const SUMMON_GROUND_REACH: float = 4.0
 
 var _player_near: PlayerController
 var _rider: PlayerController
@@ -35,7 +39,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	set_physics_process(false)
-	_prompt.text = PROMPT_TEXT
+	_prompt.text = InputHints.prompt(PROMPT_ACTION, PROMPT_TEXT)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	_refresh_prompt()
@@ -77,7 +81,8 @@ func is_ridden() -> bool:
 ## Chamada: de onde estiver, a mula voa até ao lado de quem chamou.
 func summon_to(caller: Node3D) -> void:
 	var side: Vector3 = caller.global_basis * SUMMON_LANDING_OFFSET
-	var target: Vector3 = caller.global_position + Vector3(side.x, 0.0, side.z)
+	var beside: Vector3 = caller.global_position + Vector3(side.x, 0.0, side.z)
+	var target: Vector3 = _ground_under(beside, SUMMON_GROUND_REACH)
 	var distance: float = _mula.global_position.distance_to(target)
 
 	if _rider != null:
@@ -90,13 +95,20 @@ func summon_to(caller: Node3D) -> void:
 
 func _descend_to_ground() -> void:
 	var start: Vector3 = _mula.global_position
+	var ground: Vector3 = _ground_under(start, 1.0)
+
+	if ground != start:
+		_fly_to(ground, 0.0)
+
+
+## O chão embaixo de point, procurado de reach acima dele para baixo (sem chão: o próprio ponto).
+func _ground_under(point: Vector3, reach: float) -> Vector3:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		start + Vector3.UP, start + Vector3.DOWN * GROUND_PROBE, Destruction.WORLD_LAYER
+		point + Vector3.UP * reach, point + Vector3.DOWN * GROUND_PROBE, Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
-	if not hit.is_empty():
-		_fly_to(hit.position, 0.0)
+	return point if hit.is_empty() else hit.position
 
 
 func _fly_to(target: Vector3, arc: float) -> void:

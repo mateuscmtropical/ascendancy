@@ -35,6 +35,8 @@ const HEAD_LEAD_FOLLOW: float = 18.0
 const SETTLED_ACCELERATION: float = 0.02
 ## Quadro mais longo que isto (engasgo) avança as molas só este tanto, senão elas estouram.
 const MAX_STEP_SECONDS: float = 1.0 / 30.0
+## Aceleração que deita o corpo na inclinação cheia (MAX_LEAN).
+const FULL_LEAN_ACCELERATION: float = 22.0
 
 ## x = para a frente, y = para a esquerda do corpo, em rad.
 var lean: Vector2 = Vector2.ZERO
@@ -82,6 +84,26 @@ func advance(local_acceleration: Vector2, delta: float, yaw: float = 0.0) -> voi
 
 
 ## Sem aceleração no último passo: o corpo está parado ou em velocidade constante.
+## Inclina o corpo de model para onde ele acelerou neste passo (gained, a velocidade ganha) e amassa
+## no pouso (fall_speed, a vertical de antes do passo).
+func follow(
+	gained: Vector3,
+	fall_speed: float,
+	was_grounded: bool,
+	is_grounded: bool,
+	model: CharacterModel,
+	delta: float
+) -> void:
+	var push: Vector3 = gained / (FULL_LEAN_ACCELERATION * delta)
+	var local_push: Vector3 = model.global_basis.inverse() * Vector3(push.x, 0.0, push.z)
+
+	if is_grounded and not was_grounded:
+		land(-fall_speed)
+
+	advance(Vector2(local_push.x, local_push.z), delta, model.global_rotation.y)
+	model.set_sway(self)
+
+
 func is_settled() -> bool:
 	return _acceleration_share < SETTLED_ACCELERATION
 

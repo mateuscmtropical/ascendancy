@@ -54,6 +54,8 @@ var _burning_count: int = 0
 var _plan: FireFrontPlan
 var _light: OmniLight3D
 var _emitters: FireEmitters
+## Frentes pedidas sem bloquear a thread do fogo (x, y, z do mundo e raio em metros).
+var _queued_ignites: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -75,6 +77,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_thread.stop()
 	_drop_plan()
+	_queued_ignites.clear()
 
 
 func _process(delta: float) -> void:
@@ -84,6 +87,7 @@ func _process(delta: float) -> void:
 		return
 
 	_finish_step()
+	_drain_queued_ignites()
 
 	if not is_processing():
 		return
@@ -100,6 +104,7 @@ func ignite(world_center: Vector3, radius: float) -> void:
 	var front: Vector3 = Vector3(center.x, center.y, radius / cell_size)
 
 	_finish_step()
+	_drain_queued_ignites()
 	_cells.kindling.append(Vector4(front.x, front.y, front.z, 0.0))
 	_drop_plan()
 	_seen_mask = ground.mask()
@@ -107,9 +112,17 @@ func ignite(world_center: Vector3, radius: float) -> void:
 	_kindle()
 
 
+## Põe a frente na fila sem parar a thread do fogo nem pintar na thread principal: o próximo
+## passo de _process entrega a frente para a SteadyThread assim que ela acabar o passo atual.
+func queue_ignite(world_center: Vector3, radius: float) -> void:
+	_queued_ignites.append(Vector4(world_center.x, world_center.y, world_center.z, radius))
+	set_process(true)
+
+
 ## Passa seconds de fogo agora, sem thread: queima, espalha e apaga em passos de TICK_SECONDS.
 func advance(seconds: float) -> void:
 	_finish_step()
+	_drain_queued_ignites()
 	_begin_step()
 	_cells.advance(seconds)
 	_show_step()
@@ -127,6 +140,9 @@ func adopt_fire(other: FireGrid) -> void:
 
 		_cells.adopt(cell, other._cells, index)
 
+	for entry in other._queued_ignites:
+		queue_ignite(Vector3(entry.x, entry.y, entry.z), entry.w)
+
 	other.restore()
 	_kindle()
 
@@ -138,7 +154,7 @@ func expect_fire() -> void:
 
 ## Células acesas, mais um por fogo que ignite ainda está abrindo, no último passo mostrado.
 func burning_cell_count() -> int:
-	return _burning_count
+	return _burning_count + _queued_ignites.size()
 
 
 func is_burning_at(world_point: Vector3) -> bool:
@@ -152,6 +168,7 @@ func restore() -> void:
 	_thread.wait()
 	_emitters.release_all()
 	_drop_plan()
+	_queued_ignites.clear()
 	_cells.clear()
 	_die_out()
 
@@ -205,7 +222,7 @@ func _show_step() -> void:
 
 	_cells.forget_changes()
 
-	if _cells.count() > 0:
+	if _cells.count() > 0 or not _queued_ignites.is_empty():
 		_burning_count = _cells.count()
 		set_process(true)
 	else:
@@ -263,6 +280,29 @@ func _die_out() -> void:
 	if was_burning:
 		_thread.stop()
 		fire_died.emit()
+
+
+## Transfere as frentes enfileiradas para _cells.kindling quando a thread não está ocupada.
+func _drain_queued_ignites() -> void:
+	var last_front: Vector3 = Vector3.ZERO
+	var center: Vector2
+	var front: Vector3
+
+	if _queued_ignites.is_empty():
+		return
+
+	for entry in _queued_ignites:
+		center = _cell_position(Vector3(entry.x, entry.y, entry.z))
+		front = Vector3(center.x, center.y, entry.w / cell_size)
+		_cells.kindling.append(Vector4(front.x, front.y, front.z, 0.0))
+		last_front = front
+
+	_queued_ignites.clear()
+	_burning_count = _cells.count()
+
+	if _plan == null:
+		_seen_mask = ground.mask()
+		_plan = FireFrontPlan.listed(last_front, _cells.columns, ground, cell_size)
 
 
 ## Larga a lista da frente, depois da thread dela.

@@ -41,6 +41,8 @@ uniform bool has_crater = false;
 uniform vec3 crater_rect = vec3(0.0, 0.0, 1.0);
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
+// Bits dos queimados que tocam este pedaço (WildsFarGrass).
+uniform ivec2 cut_mask = ivec2(65535, 65535);
 // Distância em que a faixa nasce (x a y) e some (z a w).
 instance uniform vec4 shown_from_to = vec4(26.0, 44.0, 140.0, 190.0);
 
@@ -130,7 +132,11 @@ void vertex() {
 
 		// O rastro da bola de fogo some daqui também (perto some a grama de perto, WildsGrass).
 		if (cut_count > 0) {
-			shown *= 1.0 - cut_share(foot.xz).y;
+			uint chunk_cut_mask = unpack_cut_mask(cut_mask);
+
+			if (chunk_cut_mask != 0u) {
+				shown *= 1.0 - cut_share_masked(foot.xz, chunk_cut_mask).y;
+			}
 		}
 
 		vec4 flower = flower_at(in_chunk, COLOR.rg);
@@ -160,6 +166,7 @@ void vertex() {
 		blade_color = mix(near_color, ground * mix(0.86, 1.18, rise), ground_share);
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
 		shade = mix(mix(0.55, 1.0, rise), 1.0, ground_share);
+		blade_color = alpine_shade(blade_color, foot.y, camera_distance);
 		blade_color = apply_distant_haze(blade_color, foot, camera_distance);
 	}
 }

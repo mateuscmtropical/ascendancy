@@ -215,6 +215,9 @@ func _physics_process(_delta: float) -> void:
 		_pending_bite = false
 		Destruction.strike(Impact.new(mouth_point(), _head_forward, BITE_RADIUS, BITE_ENERGY), self)
 
+	if brain.is_fighting() and prey != null:
+		PlayerCombat.feel_hunted(prey, self)
+
 	if brain.is_fighting() and chest_point().distance_to(_last_ram) > RAM_STEP:
 		_ram()
 

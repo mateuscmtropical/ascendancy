@@ -28,6 +28,9 @@ var whole: Impact
 ## Corte riscado em vários trechos: a lâmina inteira de cada trecho do risco (CleaveSpell). Só os
 ## pedaços em que o golpe chega têm isto (a lâmina inteira não guarda a lista em que ela está).
 var parts: Array[Impact] = []
+## Golpe de lâmina (o corte da espada): o machado das árvores do mundo (WildsChopping). Não é o
+## corte mágico (is_cut), que tem plano de lâmina.
+var is_edged: bool = false
 
 
 func _init(

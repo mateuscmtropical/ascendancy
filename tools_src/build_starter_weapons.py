@@ -6,8 +6,9 @@ de estilo: guarda e pomo maiores, lâmina mais larga, para ler a 10 m.
 
 Cada uma sai em art/weapons/<nome>.glb com a origem no ponto da mão (grip_main), o comprimento em +Z
 do Blender (+Y no Godot) e o lado chato virado para -Y, e com marcadores vazios: grip_main, grip_off
-(a segunda mão), blade_base e blade_tip (rastro e raio do acerto). O broquel tem grip_main e
-face_center (o meio da frente, onde o golpe bate).
+(a segunda mão), blade_base e blade_tip (rastro e raio do acerto). O broquel tem grip_main,
+face_center (o meio da frente, onde o golpe bate) e board_back (o meio das costas da tábua, que a
+mão fechada na alça não pode passar).
 
 Madeira e couro usam uma textura pequena pintada aqui (faixas de veio e de tira, sem normal map); o
 ferro é cor de vértice no material de metal da cidade, como a espada do herói (build_hero_sword.py).
@@ -199,7 +200,12 @@ def wheel_frame(center: tuple, facing: str) -> Matrix:
 GRIP_HALF = 0.06
 GUARD_TOP = GRIP_HALF + 0.024
 SWORD_BLADE = 0.64
-POMMEL_Z = -GRIP_HALF - 0.03
+# A hand-and-a-half hilt: the wood runs below the sword hand far enough for the whole second hand, which the
+# two-handed clips put OFF_HAND_Z under the first (sword_rig.HILT_SPACING). With 6 cm below the hand the second
+# one closed on the pommel and hung under the sword (owner, 2026-12-12).
+OFF_HAND_Z = -0.09
+GRIP_BOTTOM = OFF_HAND_Z - 0.045
+POMMEL_Z = GRIP_BOTTOM - 0.03
 
 
 def short_sword(b: town.Builder) -> dict:
@@ -216,8 +222,8 @@ def short_sword(b: town.Builder) -> dict:
     ]
     pommel = [(0.0, -0.018), (0.012, -0.018), (0.016, -0.0135), (0.025, -0.0135), (0.034, -0.008), (0.036, 0.0), (0.034, 0.008), (0.025, 0.0135), (0.016, 0.0135), (0.012, 0.018), (0.0, 0.018)]
     collar = [(0.033 * math.cos(angle), 0.0055 * math.sin(angle)) for angle in (2.0 * math.pi * index / 10.0 for index in range(10))]  # couro na base da lâmina
-    grip = [(0.0, -GRIP_HALF), (0.0165, -GRIP_HALF)] + [
-        (radius, z) for middle in (-0.03, 0.0, 0.03) for radius, z in ((0.0165, middle - 0.004), (0.0188, middle), (0.0165, middle + 0.004))
+    grip = [(0.0, GRIP_BOTTOM), (0.0165, GRIP_BOTTOM)] + [
+        (radius, z) for middle in (-0.12, -0.09, -0.06, -0.03, 0.0, 0.03) for radius, z in ((0.0165, middle - 0.004), (0.0188, middle), (0.0165, middle + 0.004))
     ] + [(0.0165, GRIP_HALF), (0.0, GRIP_HALF)]
 
     blade(b, [(GUARD_TOP + fraction * SWORD_BLADE, *rest) for fraction, *rest in blade_stations])
@@ -227,14 +233,16 @@ def short_sword(b: town.Builder) -> dict:
     SMOOTH_PIECES.append(lathe(b, [(0.0045, POMMEL_Z - 0.044), (0.0075, POMMEL_Z - 0.04), (0.0075, POMMEL_Z - 0.034)], 8, "metal", IRON_RIVET, Matrix.Identity(4)))
     loft(b, [[(x * 1.15, y * 1.6, GUARD_TOP - 0.002) for x, y in collar] , [(x * 0.95, y * 1.25, GUARD_TOP + 0.02) for x, y in collar], [(x * 0.75, y * 1.1, GUARD_TOP + 0.03) for x, y in collar]], "madeira", NO_TINT, band_uv("couro"), smooth=True)
 
-    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, POMMEL_Z), "blade_base": (0.0, 0.0, GUARD_TOP), "blade_tip": (0.0, 0.0, GUARD_TOP + SWORD_BLADE)}
+    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, GUARD_TOP), "blade_tip": (0.0, 0.0, GUARD_TOP + SWORD_BLADE)}
 
 
 # ---------- broquel de madeira ----------
 
 BUCKLER_RADIUS = 0.17
-BOARD_BACK = -0.026
-BOARD_FRONT = -0.04
+# a alça (grip_main, na origem) fica longe da tábua o bastante para o punho e o bracelete de quem fecha a mão nela:
+# a 2,6 cm, o pulso atravessava a tábua ao lado da bossa
+BOARD_BACK = -0.071
+BOARD_FRONT = -0.085
 PLANK_SEAMS = (-0.088, -0.004, 0.083)
 PLANK_GAP = 0.0015
 
@@ -279,7 +287,11 @@ def buckler(b: town.Builder) -> dict:
         angle = 2.0 * math.pi * (index + 0.5) / 4.0
         gem(b, Matrix.Identity(4), (0.056 * math.cos(angle), BOARD_FRONT - 0.005, 0.056 * math.sin(angle)), 0.006, "metal", IRON_RIVET)
 
-    return {"grip_main": (0.0, 0.0, 0.0), "face_center": (0.0, BOARD_FRONT - 0.043, 0.0)}
+    return {
+        "grip_main": (0.0, 0.0, 0.0),
+        "face_center": (0.0, BOARD_FRONT - 0.043, 0.0),
+        "board_back": (0.0, BOARD_BACK, 0.0),
+    }
 
 
 # ---------- lança de madeira ----------

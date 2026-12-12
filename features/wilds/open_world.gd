@@ -15,6 +15,9 @@ var horizon: WildsHorizon
 var fauna: WildsFaunaKeeper
 var player: PlayerController
 var day_night: DayNightCycle
+## As cidades do andar (várias por andar), cada uma segura ou não; o andar as dá antes de open.
+## Vazio com clareira de vila: a vila do andar, segura.
+var towns: Array[TownZone] = []
 
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
@@ -37,6 +40,12 @@ var _clearing: WildsClearing
 
 func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
 	_clearing = clearing
+
+	if clearing != null and towns.is_empty():
+		towns.append(TownZone.new(WildsClearing.HUB_CITY_CUTOUT))
+
+	if player != null:
+		(player.get_node(^"PlayerCombat") as PlayerCombat).towns = towns
 	streamer.open_world(world_seed, floor_index, clearing)
 	streamer.focus = player
 	horizon.streamer = streamer
@@ -95,9 +104,16 @@ func open_audio(world_audio: Node) -> void:
 	soundscape.listener = player
 	soundscape.clearing = _clearing
 	soundscape.day_night = day_night
+	soundscape.combat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
 	soundscape.listen_to_spells(_caster())
 	water.listener = player
 	water.rivers = streamer.terrain.rivers
+
+
+## Chão que os bichos pisam em (x, z): o fundo da cratera onde houver uma (WildsScars), para
+## descerem no buraco em vez de flutuar na altura do terreno de antes (o dono viu isso).
+func ground_at(x: float, z: float) -> float:
+	return scars.height_at(Vector3(x, 0.0, z))
 
 
 ## O mundo em volta do foco já está todo na cena.
@@ -111,7 +127,7 @@ static func see_far(node: Node) -> void:
 
 
 func _open_fauna(world_seed: int, floor_index: int) -> void:
-	fauna.ground = streamer.height_at
+	fauna.ground = ground_at
 	fauna.is_water = streamer.is_water_at
 	fauna.world_seed = world_seed
 	fauna.floor_index = floor_index

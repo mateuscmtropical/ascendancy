@@ -10,6 +10,8 @@ const CALL_BUS: StringName = &"Ambient"
 const STEP_BUS: StringName = &"Effects"
 ## Um teletransporte (o dono reposicionado) não vira uma rajada de passos.
 const MAX_STEPS_PER_FRAME: float = 1.0
+## Entre dois chamados de bichos quaisquer (VoiceBudget): a manada não muge toda junta.
+const CALL_GAP_SECONDS: float = 3.0
 
 @export var calls: AudioStream
 ## Espera entre dois chamados (s).
@@ -64,7 +66,7 @@ func step() -> void:
 func call_out() -> void:
 	_seconds_to_call = _random.randf_range(call_gap_seconds.x, call_gap_seconds.y)
 
-	if calls == null:
+	if calls == null or not VoiceBudget.claim(&"animal_call", CALL_GAP_SECONDS):
 		return
 
 	_call_player.play()

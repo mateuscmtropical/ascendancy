@@ -34,9 +34,15 @@ const FIELD_SAMPLES: int = 17
 static var _fields: WildsFlowerFields = WildsFlowerFields.new(0)
 static var _patch_by_band: Dictionary[Band, ArrayMesh] = {}
 ## As faixas que a grama perdeu agora (WildsGrass): o pedaço que carrega depois também as recebe.
-static var _cut_parameters: Dictionary[StringName, Variant] = {}
+static var _cut_lines: PackedVector4Array = PackedVector4Array()
+static var _cut_axes: PackedVector4Array = PackedVector4Array()
+static var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
+static var _cut_count: int = 0
 
 var _material: ShaderMaterial = _own_material()
+var _area: Rect2
+## Nenhum queimado toca o pedaço e o material já sabe (cut_count zero): nada a reenviar.
+var _is_clear_of_cuts: bool = false
 
 
 func _ready() -> void:
@@ -44,14 +50,26 @@ func _ready() -> void:
 	_apply_cuts()
 
 
-## A grama de perto mudou as faixas cortadas e queimadas: a de longe some nelas também.
+## A grama de perto mudou as faixas cortadas e queimadas: a de longe só liga os queimados que
+## tocam cada pedaço (cortes de lâmina nem aparecem na grama de longe).
 static func show_cuts(
-	tree: SceneTree, lines: PackedVector4Array, half_widths: PackedFloat32Array, count: int
+	tree: SceneTree,
+	lines: PackedVector4Array,
+	axes: PackedVector4Array,
+	half_widths: PackedFloat32Array,
+	count: int
 ) -> void:
-	_cut_parameters = {&"cut_lines": lines, &"cut_half_widths": half_widths, &"cut_count": count}
+	var masks: Dictionary[Vector2i, Vector2i] = WildsGrassCuts.masks_by_tile(
+		lines, half_widths, count, WildsChunk.SIZE, true
+	)
+
+	_cut_lines = lines
+	_cut_axes = axes
+	_cut_half_widths = half_widths
+	_cut_count = count
 
 	for grass: WildsFarGrass in tree.get_nodes_in_group(GROUP):
-		grass._apply_cuts()
+		grass._show_mask(masks.get(grass._chunk_coords(), Vector2i.ZERO))
 
 
 static func build(chunk: WildsChunk) -> WildsFarGrass:
@@ -65,6 +83,7 @@ static func build(chunk: WildsChunk) -> WildsFarGrass:
 	high = chunk.height_range.y + CULL_MARGIN
 	bounds = AABB(Vector3(0.0, low, 0.0), Vector3(WildsChunk.SIZE, high - low, WildsChunk.SIZE))
 	grass.name = "FarGrass"
+	grass._area = chunk.area()
 	grass._material.set_shader_parameter(
 		&"chunk_relief", ImageTexture.create_from_image(chunk.grass_relief)
 	)
@@ -197,8 +216,32 @@ static func _sample_image(bytes: PackedByteArray, format: Image.Format) -> Image
 
 
 func _apply_cuts() -> void:
-	for parameter in _cut_parameters:
-		_material.set_shader_parameter(parameter, _cut_parameters[parameter])
+	var mask: Vector2i = WildsGrassCuts.mask_for_area(
+		_area, _cut_lines, _cut_half_widths, _cut_count, true
+	)
+
+	_show_mask(mask)
+
+
+## Só os queimados de mask chegam ao material; sem nenhum (e já sabido) nada é reenviado.
+func _show_mask(mask: Vector2i) -> void:
+	if mask == Vector2i.ZERO and _is_clear_of_cuts:
+		return
+
+	_is_clear_of_cuts = mask == Vector2i.ZERO
+
+	if _is_clear_of_cuts:
+		_material.set_shader_parameter(&"cut_count", 0)
+		_material.set_shader_parameter(&"cut_mask", Vector2i.ZERO)
+
+		return
+
+	WildsGrassCuts.apply_to_material(_material, _cut_lines, _cut_axes, _cut_half_widths, _cut_count)
+	_material.set_shader_parameter(&"cut_mask", mask)
+
+
+func _chunk_coords() -> Vector2i:
+	return Vector2i((_area.position / WildsChunk.SIZE).round())
 
 
 func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:

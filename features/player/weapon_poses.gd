@@ -1,0 +1,155 @@
+class_name WeaponPoses
+extends RefCounted
+## Que clipe o corpo armado toca em cada pegada (WeaponHands pergunta; os clipes são os de
+## melee.glb, escritos por tools_src/sword_moves.py e tools_src/sword_holds.py):
+## - SHIELD: espada e broquel, o braço esquerdo atrás do escudo;
+## - FREE: espada só numa mão, o braço esquerdo solto (balança no passo, nunca parado no peito
+##   como se houvesse escudo);
+## - TWO_HAND: as duas mãos no cabo, parado, andando, correndo, pulando, rolando e golpeando.
+## Uma tabela explícita por pegada: clipe que não está na tabela fica como veio.
+## tests/unit/test_weapon_poses.gd confere que todo clipe citado aqui existe no melee.glb.
+
+## SHIELD_ONLY: só o escudo, a direita solta para socar; SHIELD_TWO_HAND: o escudo nas duas mãos
+## (WeaponHands, E + clique direito). Os clipes delas são os de SHIELD até os próprios chegarem.
+enum Hold { SHIELD, FREE, TWO_HAND, SHIELD_ONLY, SHIELD_TWO_HAND }
+
+## Quanto o corte ganha com as duas mãos no cabo (UnarmedFighter.grip_power).
+const TWO_HAND_POWER: float = 1.3
+const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
+	Hold.SHIELD:
+	{
+		&"combat/Fight_Idle": &"melee/Sword_Idle",
+		&"ual1/Idle": &"melee/Idle_Armed",
+		&"ual1/Walk": &"melee/Walk_Armed",
+		&"ual1/Jog_Fwd": &"melee/Run_Armed",
+		&"ual1/Sprint": &"melee/Sprint_Armed",
+	},
+	Hold.FREE:
+	{
+		&"combat/Fight_Idle": &"melee/Sword_Idle_Free",
+		&"ual1/Idle": &"melee/Idle_Armed_Free",
+		&"ual1/Walk": &"melee/Walk_Armed_Free",
+		&"ual1/Jog_Fwd": &"melee/Run_Armed_Free",
+		&"ual1/Sprint": &"melee/Sprint_Armed_Free",
+	},
+	# No ar e no pouso as mãos também não largam o cabo.
+	Hold.TWO_HAND:
+	{
+		&"combat/Fight_Idle": &"melee/Sword_Idle_2H",
+		&"ual1/Idle": &"melee/Idle_Armed_2H",
+		&"ual1/Walk": &"melee/Walk_Armed_2H",
+		&"ual1/Jog_Fwd": &"melee/Run_Armed_2H",
+		&"ual1/Sprint": &"melee/Sprint_Armed_2H",
+		&"combat/Jump_Air": &"melee/Jump_Air_2H",
+		&"ual1/Jump_Land": &"melee/Jump_Land_2H",
+	},
+	# The two holds of the buckler without a sword have their tables in ShieldPoses.
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
+}
+## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
+## só o tronco segura a guarda.
+const BLOCK_CLIP_BY_ANIMATION: Dictionary[StringName, StringName] = {
+	&"ual1/Walk": &"melee/Block_Walk",
+	&"ual1/Jog_Fwd": &"melee/Block_Run",
+}
+## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
+const BLOCK_ANIMATION: StringName = &"melee/Blocking"
+## Os golpes que trocam de clipe com a pegada (UnarmedFighter.clip_by_move). Os três cortes de
+## duas mãos são golpes à parte (UnarmedFighter.TWO_HAND_SLASH_CHAIN), com clipes só deles.
+const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
+	Hold.SHIELD: {},
+	Hold.FREE:
+	{
+		FighterMoves.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Free",
+		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Free",
+		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Free",
+		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
+		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Free",
+		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Free",
+		FighterMoves.Move.THRUST: &"melee/Thrust_Free",
+		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Free",
+		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Free",
+	},
+	Hold.TWO_HAND:
+	{
+		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_2H",
+	},
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
+	Hold.SHIELD_TWO_HAND: {},
+}
+const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
+	Hold.SHIELD: &"melee/Roll_Armed",
+	Hold.FREE: &"melee/Roll_Armed_Free",
+	Hold.TWO_HAND: &"melee/Roll_Armed_2H",
+	Hold.SHIELD_ONLY: &"melee/Roll_Armed",
+	Hold.SHIELD_TWO_HAND: &"melee/Roll_Armed",
+}
+## O tranco de quem leva um golpe (só no tronco).
+const HIT_BY_HOLD: Dictionary[Hold, StringName] = {
+	Hold.SHIELD: &"melee/Hit",
+	Hold.FREE: &"melee/Hit_Free",
+	Hold.TWO_HAND: &"melee/Hit_2H",
+	Hold.SHIELD_ONLY: &"melee/Hit",
+	Hold.SHIELD_TWO_HAND: &"melee/Hit",
+}
+## Sacar e guardar: sem escudo a mão esquerda começa e acaba solta ao lado do corpo. Quem guarda
+## com as duas mãos no cabo solta a esquerda no começo do mesmo clipe de mão livre.
+const DRAW_BY_HOLD: Dictionary[Hold, StringName] = {
+	Hold.SHIELD: &"melee/Draw",
+	Hold.FREE: &"melee/Draw_Free",
+	Hold.TWO_HAND: &"melee/Draw_Free",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_DRAW,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_DRAW,
+}
+const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
+	Hold.SHIELD: &"melee/Sheathe",
+	Hold.FREE: &"melee/Sheathe_Free",
+	Hold.TWO_HAND: &"melee/Sheathe_Free",
+	Hold.SHIELD_ONLY: ShieldPoses.ONLY_SHEATHE,
+	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
+}
+## Ritmo do clipe do pouso (WeaponHands.land_on): no ritmo da biblioteca o boneco ficava agachado
+## quase sentado por uns 0,4 s depois de um pulo parado, mais pesado que o próprio pulo.
+const LANDING_SPEED: float = 1.5
+## O instante do clipe em que a mão pega o cabo e a arma troca de lugar (GRAB_FRAMES de
+## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
+const DRAW_GRAB_SECONDS: float = 9.0 / 30.0
+const SHEATHE_GRAB_SECONDS: float = 14.0 / 30.0
+
+
+## A pegada de quem está armado: uma arma nas duas mãos, as duas juntas ou uma delas sozinha.
+static func hold_of(
+	has_sword: bool, has_shield: bool, is_two_handed: bool, is_shield_two_handed: bool
+) -> Hold:
+	if is_shield_two_handed:
+		return Hold.SHIELD_TWO_HAND
+
+	if is_two_handed:
+		return Hold.TWO_HAND
+
+	if not has_sword:
+		return Hold.SHIELD_ONLY
+
+	return Hold.SHIELD if has_shield else Hold.FREE
+
+
+## O clipe de postura (parado, passo, pulo) na pegada; o que a tabela não troca fica como veio.
+static func stance_clip(hold: Hold, animation: StringName) -> StringName:
+	return STANCE_CLIPS_BY_HOLD[hold].get(animation, animation)
+
+
+## Todo clipe de melee.glb que alguma pegada pode pedir (para os testes conferirem que existem).
+static func every_clip() -> Array[StringName]:
+	var clips: Array[StringName] = [BLOCK_ANIMATION]
+	var tables: Array[Dictionary] = [
+		BLOCK_CLIP_BY_ANIMATION, ROLL_BY_HOLD, HIT_BY_HOLD, DRAW_BY_HOLD, SHEATHE_BY_HOLD
+	]
+
+	tables.append_array(STANCE_CLIPS_BY_HOLD.values())
+	tables.append_array(MOVE_CLIPS_BY_HOLD.values())
+
+	for table in tables:
+		clips.append_array(table.values())
+
+	return clips

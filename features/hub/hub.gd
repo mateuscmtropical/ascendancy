@@ -35,12 +35,15 @@ const GLASS_MATERIAL_MARK: String = "Glass"
 ## Abaixo disso os feixes somem: escondidos não custam nada (somar alfa 0 ainda custa overdraw).
 const MIN_SHAFT_SUNLIGHT: float = 0.01
 
+const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 var world_seed: int = Wilds.DEFAULT_SEED
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _world: OpenWorld = OpenWorld.new()
+## Javalis, slimes, lobos e goblins em anéis em volta da vila.
+var _creatures: CreatureRings = CreatureRings.new()
 ## Fumaça das chaminés da vila.
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 var _lair: BoitataLair = BoitataLair.new()
@@ -62,6 +65,7 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _horizon: WildsHorizon = $WildsHorizon
 @onready var _fauna: WildsFaunaKeeper = $WildsFauna
 @onready var _world_audio: Node = $HubAudio/WorldAudio
+@onready var _townsfolk: Node3D = $Townsfolk
 
 
 func _ready() -> void:
@@ -75,6 +79,8 @@ func _ready() -> void:
 
 	_open_wilds()
 	_open_chimneys()
+	_open_shops()
+	_open_quests()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
@@ -164,6 +170,7 @@ func start_meteor_shower() -> void:
 
 func _open_wilds() -> void:
 	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
+	var clearing: WildsClearing = WildsClearing.hub_default()
 
 	_world.name = "OpenWorld"
 	_world.streamer = _streamer
@@ -173,18 +180,97 @@ func _open_wilds() -> void:
 	_world.day_night = _day_night
 	_world.life.add_town_trees($Trees)
 	add_child(_world)
-	_world.open(world_seed, 0, WildsClearing.hub_default())
+	_world.open(world_seed, 0, clearing)
 	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
 	_world.add_lair(_lair, "BoitataLair")
 	_world.start_at(_player.global_position)
 	_world.open_audio(_world_audio)
+	_open_creatures(clearing)
+	_open_tavern()
 	_select_camera.far = OpenWorld.CAMERA_FAR
+
+
+func _open_creatures(clearing: WildsClearing) -> void:
+	_creatures.name = "Creatures"
+	_creatures.ground = _world.ground_at
+	_creatures.is_water = _streamer.is_water_at
+	_creatures.clearing = clearing
+	_creatures.prey = _player
+	_creatures.day_night = _day_night
+	_creatures.place_sites(world_seed)
+	add_child(_creatures)
+	CreatureVanish.warm(_creatures)
+
+
+## Os fregueses da noite entram como filhos da taverna (o espaço local é o do plano dela).
+func _open_tavern() -> void:
+	var crowd: TavernCrowd = TavernCrowd.new()
+
+	crowd.name = "Crowd"
+	crowd.day_night = _day_night
+	crowd.listener = _player
+	crowd.soundscape = _world_audio.get_node("Soundscape")
+	$Shops/Shop04Tavern.add_child(crowd)
 
 
 func _open_chimneys() -> void:
 	_chimney_smoke.name = "ChimneySmoke"
 	_chimney_smoke.day_night = _day_night
 	add_child(_chimney_smoke)
+
+
+## Uma tela de loja para a praça e um balcão em cada lojista que vende (ShopCatalog): perto dele,
+## a tecla de interagir abre a loja dele.
+func _open_shops() -> void:
+	var screen: ShopScreen = ShopScreen.new()
+
+	add_child(screen)
+
+	for shop in ShopCatalog.SHOPS:
+		_open_counter(shop, screen)
+
+
+## As missões (QuestCatalog): o caderno, a conversa, o rastreador e quem pede cada uma, um morador
+## que já existe na vila ou um posto aqui de pé no lugar dele.
+func _open_quests() -> void:
+	var quest_log: QuestLog = QuestLog.new()
+	var dialog: QuestDialog = QuestDialog.new()
+
+	quest_log.name = "QuestLog"
+	add_child(quest_log)
+	dialog.quest_log = quest_log
+	add_child(dialog)
+	add_child(QuestTracker.new(quest_log))
+
+	for quest in QuestCatalog.QUESTS:
+		_quest_giver_of(quest).add_child(QuestGiver.new(quest, quest_log, dialog))
+
+
+func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
+	var data: Dictionary = QuestCatalog.QUESTS[quest]
+	var npc: WalkingNpc = null
+
+	if data.has("npc"):
+		return _townsfolk.get_node(String(data["npc"]))
+
+	npc = WALKING_NPC_SCENE.instantiate()
+	npc.name = String(data["voice"]).capitalize() + "Quest"
+	npc.body_scene = load(QuestCatalog.BODY_PATH % data["body"])
+	npc.activity = WalkingNpc.Activity.STAND
+	npc.position = data["spot"]
+	npc.rotation.y = deg_to_rad(data["facing"])
+	_townsfolk.add_child(npc)
+
+	return npc
+
+
+func _open_counter(shop: ShopCatalog.Shop, screen: ShopScreen) -> void:
+	var keeper: Node3D = _townsfolk.get_node_or_null(String(ShopCatalog.SHOPS[shop]["keeper"]))
+
+	if keeper == null:
+		return
+
+	keeper.add_child(ShopCounter.new(shop, screen))
 
 
 func _follow_active_camera() -> void:

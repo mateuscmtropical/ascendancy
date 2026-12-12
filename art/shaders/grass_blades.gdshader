@@ -65,6 +65,8 @@ instance uniform vec3 tint_low_x_low_z = vec3(1.0);
 instance uniform vec3 tint_high_x_low_z = vec3(1.0);
 instance uniform vec3 tint_low_x_high_z = vec3(1.0);
 instance uniform vec3 tint_high_x_high_z = vec3(1.0);
+// Máscara de 32 bits em dois inteiros de 16 bits dos cortes que tocam este ladrilho (WildsGrass).
+instance uniform ivec2 cut_mask = ivec2(65535, 65535);
 
 varying float tip;
 varying float blade_u;
@@ -254,10 +256,12 @@ void vertex() {
 
 		burn_share = 0.0;
 
-		if (cut_count > 0) {
+		uint tile_cut_mask = unpack_cut_mask(cut_mask);
+
+		if (cut_count > 0 && tile_cut_mask != 0u) {
 			// Tufo cortado: só o toco fica, sem flor. Queimado: some inteiro (fica a terra), e o da
 			// beira encolhe e escurece.
-			vec2 cut = cut_share(root_world.xz);
+			vec2 cut = cut_share_masked(root_world.xz, tile_cut_mask);
 			float gone = max(cut.x, cut.y);
 
 			VERTEX.y *= mix(1.0, CUT_STUBBLE, cut.x);

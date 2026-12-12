@@ -210,6 +210,7 @@ func _spawn(chunk: WildsChunk, animal_index: int) -> WildAnimal:
 	animal.rotation.y = float(animal.wander_seed % 628) / 100.0
 	add_child(animal)
 	_animals.append(animal)
+	animal.tree_exiting.connect(_forget.bind(animal))
 
 	if camera != null:
 		_apply_distance(animal, camera.global_position)
@@ -232,3 +233,11 @@ func _is_still_loaded(pending: Array) -> bool:
 
 func _is_kept(animal: WildAnimal) -> bool:
 	return is_instance_valid(animal) and not animal.is_queued_for_deletion()
+
+
+## O bicho saiu da cena (morto pela AnimalLife ou o pedaço dele saiu): sai das listas.
+func _forget(animal: WildAnimal) -> void:
+	_animals.erase(animal)
+
+	for herd: Array in _herds.values():
+		herd.erase(animal)

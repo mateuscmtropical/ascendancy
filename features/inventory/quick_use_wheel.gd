@@ -1,0 +1,287 @@
+class_name QuickUseWheel
+extends CanvasLayer
+## Acesso rápido aos consumíveis, sem abrir o inventário (E): segurar `quick_use` (R) abre uma
+## roda (RadialDial, a mesma das magias) com a comida, o remédio e a poção que o jogador tem, até
+## MAX_SLICES, cada fatia com o símbolo, o nome e a contagem. O jogo não pausa, mas corre a
+## OPEN_TIME_SCALE enquanto ela está aberta (no Zelda pausa; aqui o perigo continua, devagar): o
+## mouse aponta uma fatia (a câmera fica parada) e soltar a tecla ou clicar come ou bebe o item
+## aceso; soltar sem nada aceso, ou o botão direito, só fecha. Vale a pé, montado e voando, e
+## dentro da vila. Não abre com a roda de magias aberta, carregando ou armada, e fecha se ela abrir.
+## Sem consumíveis a roda abre mesmo assim, com o aviso da loja no meio. Usar é um gesto de
+## USE_SECONDS (comer ou beber) com a barra subindo nele e um brilho verde no boneco: no Elden Ring
+## beber o frasco é um gesto que se encaixa entre os golpes, não uma cura no ato.
+
+signal opened
+signal closed
+signal item_used(item: StringName)
+
+const WHEEL_ACTION: StringName = &"quick_use"
+const CHOOSE_ACTION: StringName = &"attack_punch"
+const CANCEL_ACTION: StringName = &"attack_kick"
+## Um toque curto na tecla não abre nada.
+const OPEN_HOLD_SECONDS: float = 0.15
+const OPEN_TIME_SCALE: float = 0.2
+const USE_SECONDS: float = 0.7
+const USE_CLIP: StringName = &"ual2/Consume"
+const USE_BLEND_SECONDS: float = 0.12
+const USE_GLOW_COLOR: Color = Color(0.35, 1.0, 0.45)
+const USE_GLOW_ENERGY: float = 2.5
+const USE_GLOW_RANGE: float = 2.5
+const MAX_SLICES: int = 8
+## A partir daqui as fatias ficam estreitas: símbolo e letra menores.
+const CROWDED_FROM: int = 6
+const CROWDED_ICON_SCALE: float = 0.7
+const CROWDED_LABEL_SIZE: int = 15
+const EMPTY_TEXT_SIZE: int = 26
+const EMPTY_TEXT_COLOR: Color = Color(1.0, 0.97, 0.9, 0.9)
+## A cor da fatia é a da barra que o item enche, como no HUD.
+const COLOR_BY_POOL: Dictionary[Vitals.Pool, Color] = {
+	Vitals.Pool.HEALTH: Color(0.9, 0.25, 0.25),
+	Vitals.Pool.STAMINA: Color(0.35, 0.85, 0.4),
+	Vitals.Pool.MANA: Color(0.3, 0.55, 1.0),
+}
+
+@export var inventory: Inventory
+@export var player: PlayerController
+@export var spell_wheel: SpellWheel
+
+var is_open: bool = false
+## Os itens das fatias, na ordem em volta do relógio a partir do topo.
+var items: Array[StringName] = []
+## A fatia acesa (-1 = nenhuma); vive na RadialDial.
+var selected_index: int:
+	get:
+		return _dial.selected_index
+	set(value):
+		_dial.selected_index = value
+
+var _is_held: bool = false
+var _held_seconds: float = 0.0
+var _dial: RadialDial = RadialDial.new()
+var _icons: ItemIcons = ItemIcons.new()
+var _sounds: InventorySounds = InventorySounds.new()
+var _empty: Label = InventoryStyle.label(
+	InventoryScreen.EMPTY_TEXT_BY_TAB[ItemCatalog.Tab.CONSUMABLES],
+	EMPTY_TEXT_SIZE,
+	EMPTY_TEXT_COLOR
+)
+
+
+func _ready() -> void:
+	layer = 5
+	# Sempre vivo para saber do inventário (E), que pausa o jogo: aí a roda se desfaz.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_dial.is_available = _can_use_slice
+	add_child(_dial)
+	add_child(_icons)
+	add_child(_sounds)
+	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_empty.visible = false
+	add_child(_empty)
+	inventory.changed.connect(_on_inventory_changed)
+
+	if spell_wheel != null:
+		spell_wheel.opened.connect(close)
+
+
+func _exit_tree() -> void:
+	close()
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		_is_held = false
+		close()
+
+		return
+
+	if is_open and not player.is_input_enabled:
+		close()
+
+	if _is_held and not is_open:
+		advance(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused:
+		return
+
+	if event.is_action_pressed(WHEEL_ACTION) and not event.is_echo():
+		press_key()
+
+	if event.is_action_released(WHEEL_ACTION):
+		release_key()
+
+
+## O mouse e o clique entram antes de todos enquanto a roda está aberta (a câmera não gira, o
+## golpe não sai).
+func _input(event: InputEvent) -> void:
+	if not is_open:
+		return
+
+	if event is InputEventMouseMotion:
+		point((event as InputEventMouseMotion).relative)
+		get_viewport().set_input_as_handled()
+
+	if event.is_action_pressed(CHOOSE_ACTION):
+		_is_held = false
+		use_selected()
+		close()
+		get_viewport().set_input_as_handled()
+
+	if event.is_action_pressed(CANCEL_ACTION):
+		_is_held = false
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func press_key() -> void:
+	_is_held = true
+	_held_seconds = 0.0
+
+
+## Conta o tempo da tecla segurada e abre a roda passado OPEN_HOLD_SECONDS.
+func advance(delta: float) -> void:
+	_held_seconds += delta
+
+	if _held_seconds >= OPEN_HOLD_SECONDS and _can_open():
+		open()
+
+
+## Soltar a tecla: com a roda aberta, usa o item aceso (se há) e fecha.
+func release_key() -> void:
+	_is_held = false
+
+	if is_open:
+		use_selected()
+		close()
+
+
+func open() -> void:
+	is_open = true
+	_refresh()
+	_dial.reset()
+	_dial.visible = true
+	_sounds.play(InventorySounds.Kind.OPEN)
+	HitStop.set_base_scale(OPEN_TIME_SCALE)
+	opened.emit()
+
+
+func close() -> void:
+	if not is_open:
+		return
+
+	is_open = false
+	_dial.visible = false
+	_empty.visible = false
+	HitStop.set_base_scale(1.0)
+	closed.emit()
+
+
+## Movimento do mouse com a roda aberta: acende a fatia daquele lado.
+func point(relative: Vector2) -> void:
+	_dial.point(relative)
+
+
+## Come ou bebe o item aceso. A roda continua aberta; quem chama fecha.
+func use_selected() -> void:
+	var index: int = selected_index
+
+	if index < 0 or index >= items.size() or not inventory.can_use(items[index]):
+		return
+
+	var item: StringName = items[index]
+
+	inventory.use_item(item, USE_SECONDS)
+	_sounds.play(InventorySounds.Kind.EQUIP)
+	_show_use()
+	item_used.emit(item)
+
+
+## O gesto de comer ou beber só no tronco (as pernas seguem andando) e o brilho verde apagando.
+func _show_use() -> void:
+	var model: CharacterModel = player.get_node_or_null(^"CharacterModel") as CharacterModel
+	var glow: OmniLight3D = OmniLight3D.new()
+	var fade: Tween
+
+	glow.light_color = USE_GLOW_COLOR
+	glow.light_energy = USE_GLOW_ENERGY
+	glow.omni_range = USE_GLOW_RANGE
+	glow.position = Vector3.UP
+	player.add_child(glow)
+	fade = glow.create_tween()
+	fade.tween_property(glow, "light_energy", 0.0, USE_SECONDS).set_ease(Tween.EASE_IN)
+	fade.tween_callback(glow.queue_free)
+
+	if model == null:
+		return
+
+	model.play_upper_body(
+		USE_CLIP, model.animation_length(USE_CLIP) / USE_SECONDS, USE_BLEND_SECONDS
+	)
+	await get_tree().create_timer(USE_SECONDS).timeout
+
+	if is_instance_valid(model) and model.is_upper_body_playing(USE_CLIP):
+		model.stop_upper_body()
+
+
+func _can_open() -> bool:
+	var is_spell_busy: bool = (
+		spell_wheel != null
+		and (
+			spell_wheel.is_open
+			or spell_wheel.charging_spell != null
+			or spell_wheel.armed_spell != null
+		)
+	)
+
+	return player.is_input_enabled and not is_spell_busy
+
+
+func _can_use_slice(index: int) -> bool:
+	return index < items.size() and inventory.can_use(items[index])
+
+
+func _on_inventory_changed() -> void:
+	if is_open:
+		_refresh()
+
+
+## Monta as fatias com o que há na bolsa agora; se a fatia acesa sumiu, apaga a luz.
+func _refresh() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	var notes: PackedStringArray = PackedStringArray()
+	var colors: PackedColorArray = PackedColorArray()
+	var icons: Array[Texture2D] = []
+	var is_crowded: bool = false
+
+	items = inventory.items_in(ItemCatalog.Tab.CONSUMABLES).slice(0, MAX_SLICES)
+	is_crowded = items.size() >= CROWDED_FROM
+
+	for item in items:
+		names.append(ItemCatalog.info(item)["name"])
+		notes.append("x%d" % inventory.count_of(item))
+		colors.append(_color_of(item))
+		icons.append(_icons.icon_for(item))
+
+	_dial.names = names
+	_dial.notes = notes
+	_dial.colors = colors
+	_dial.icons = icons
+	_dial.icon_scale = CROWDED_ICON_SCALE if is_crowded else 1.0
+	_dial.label_size = CROWDED_LABEL_SIZE if is_crowded else 20
+	_empty.visible = items.is_empty()
+
+	if selected_index >= items.size():
+		_dial.reset()
+
+	_dial.queue_redraw()
+
+
+func _color_of(item: StringName) -> Color:
+	var pools: Array = ItemCatalog.restores_of(item).keys()
+
+	return COLOR_BY_POOL.get(pools[0], Color.WHITE) if not pools.is_empty() else Color.WHITE

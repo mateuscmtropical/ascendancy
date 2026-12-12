@@ -1,0 +1,243 @@
+class_name TargetLock
+extends Node
+## Trava a mira num bicho: o botão do meio do mouse (lock_target) trava no bicho mais perto do meio
+## da tela e solta de novo. Travada, a câmera segue o alvo sozinha e o mouse, em vez de girar a
+## câmera, troca o alvo: um empurrão para um lado passa para o bicho mais perto naquele lado da
+## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing) e os golpes vão na direção
+## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O cristal do alvo cresce e gira
+## (CreatureBody.mark). Quando o alvo morre a trava passa sozinha para o bicho vivo mais perto do
+## meio da tela, dentro do alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe,
+## solta.
+
+const GROUP: StringName = &"lock_targets"
+const ACTION: StringName = &"lock_target"
+## Até onde trava, e longe quanto solta (um pouco mais, para não piscar na borda).
+const LOCK_RANGE: float = 25.0
+const RELEASE_RANGE: float = 30.0
+## Ângulo máximo entre o meio da tela e o bicho para travar nele.
+const LOCK_CONE_DEGREES: float = 50.0
+## Altura do ponto do alvo que a câmera olha (o peito de um bicho médio).
+const AIM_HEIGHT: float = 0.6
+## Quanto a câmera corre atrás do alvo (por segundo) e o máximo que ela levanta o olhar.
+const TURN_RATE: float = 8.0
+const HIGHEST_PITCH: float = 0.15
+## Nem baixa o olhar além disto: com o alvo colado a câmera subia até olhar de cima.
+const LOWEST_PITCH: float = -0.35
+## Alvo a menos de NEAR_RANGE do jogador: a câmera gira atrás dele cada vez mais devagar (colado,
+## para). Sem isso, rolar por cima do bicho dava meia-volta num quadro e o bicho tapava a tela.
+const NEAR_RANGE: float = 2.5
+const YAW_PER_SECOND: float = 7.0
+## Empurrão do mouse (pixels) que troca o alvo; o que sobra some aos poucos.
+const SWITCH_PIXELS: float = 140.0
+const PUSH_FADE_PER_SECOND: float = 3.0
+## Toques curtos de travar, trocar e soltar (tools_src/compose_lock_sounds.py).
+const LOCK_SOUND: AudioStream = preload("res://art/audio/lock_on.wav")
+const SWITCH_SOUND: AudioStream = preload("res://art/audio/lock_switch.wav")
+const RELEASE_SOUND: AudioStream = preload("res://art/audio/lock_off.wav")
+const SOUND_BUS: StringName = &"Effects"
+
+@export var player: PlayerController
+@export var camera: PlayerCamera
+
+var _target: CreatureBody
+var _push: Vector2 = Vector2.ZERO
+var _look_point: Vector3
+var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	_sound.bus = SOUND_BUS
+	add_child(_sound)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(ACTION) and not event.is_echo():
+		toggle()
+		get_viewport().set_input_as_handled()
+
+		return
+
+	if event is InputEventMouseMotion and _target != null:
+		push((event as InputEventMouseMotion).relative)
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	var weight: float = 1.0 - exp(-TURN_RATE * delta)
+	var to_target: Vector3
+
+	_push = _push.move_toward(Vector2.ZERO, SWITCH_PIXELS * PUSH_FADE_PER_SECOND * delta)
+
+	if _target != null and not _is_lockable(_target, RELEASE_RANGE):
+		_lose_target()
+
+	if _target == null:
+		return
+
+	to_target = _flat(_target.global_position - player.global_position)
+	_look_point = _look_point.lerp(_aim_of(_target), weight)
+	camera.look_toward(
+		_look_point,
+		HIGHEST_PITCH,
+		LOWEST_PITCH,
+		YAW_PER_SECOND * delta * smoothstep(0.0, NEAR_RANGE, to_target.length())
+	)
+	player.lock_facing = to_target
+	_fighter().aim_point = _aim_of(_target)
+
+
+## Trava no bicho mais perto do meio da tela ou, já travada, solta.
+func toggle() -> void:
+	if _target != null:
+		release()
+
+		return
+
+	_lock_on(_nearest_to_center())
+
+
+func release() -> void:
+	if _target != null and is_instance_valid(_target):
+		_target.mark(false)
+
+	if _target != null:
+		_play(RELEASE_SOUND)
+
+	_target = null
+	_push = Vector2.ZERO
+	player.lock_facing = Vector3.ZERO
+	_fighter().aim_point = Vector3.INF
+
+
+## Onde as magias e os golpes miram no alvo travado; Vector3.INF sem trava.
+func aim_point() -> Vector3:
+	return _aim_of(_target) if _target != null and is_instance_valid(_target) else Vector3.INF
+
+
+func target() -> CreatureBody:
+	return _target
+
+
+## Mouse travado: soma o empurrão e, passando de SWITCH_PIXELS, troca para o bicho daquele lado.
+func push(relative: Vector2) -> void:
+	var next: CreatureBody
+
+	_push += relative
+
+	if _push.length() < SWITCH_PIXELS:
+		return
+
+	next = _nearest_toward(_push.normalized())
+	_push = Vector2.ZERO
+
+	if next != null:
+		_target.mark(false)
+		_lock_on(next)
+
+
+## O alvo saiu: morto (fora do grupo), a trava vai para o próximo; longe, solta.
+func _lose_target() -> void:
+	var was_killed: bool = not is_instance_valid(_target) or not _target.is_in_group(GROUP)
+	var next: CreatureBody = _nearest_to_center() if was_killed else null
+
+	if next == null:
+		release()
+
+		return
+
+	if is_instance_valid(_target):
+		_target.mark(false)
+
+	_lock_on(next)
+
+
+func _lock_on(body: CreatureBody) -> void:
+	var lens: Camera3D = camera.lens()
+
+	if body == null:
+		return
+
+	_play(SWITCH_SOUND if _target != null else LOCK_SOUND)
+
+	if _target == null:
+		_look_point = lens.global_position - lens.global_basis.z * LOCK_RANGE * 0.5
+
+	_target = body
+	_target.mark(true)
+
+
+func _nearest_to_center() -> CreatureBody:
+	var lens: Camera3D = camera.lens()
+	var forward: Vector3 = -lens.global_basis.z
+	var best: CreatureBody
+	var best_angle: float = deg_to_rad(LOCK_CONE_DEGREES)
+
+	for candidate in get_tree().get_nodes_in_group(GROUP):
+		var body: CreatureBody = candidate as CreatureBody
+		var angle: float
+
+		if body == null or not _is_lockable(body, LOCK_RANGE):
+			continue
+
+		angle = forward.angle_to(_aim_of(body) - lens.global_position)
+
+		if angle < best_angle:
+			best = body
+			best_angle = angle
+
+	return best
+
+
+## O bicho na tela mais perto do alvo de agora andando para direction (pixels da tela); o que fica
+## muito de lado conta como mais longe.
+func _nearest_toward(direction: Vector2) -> CreatureBody:
+	var lens: Camera3D = camera.lens()
+	var from: Vector2 = lens.unproject_position(_aim_of(_target))
+	var best: CreatureBody
+	var best_score: float = INF
+
+	for candidate in get_tree().get_nodes_in_group(GROUP):
+		var body: CreatureBody = candidate as CreatureBody
+		var offset: Vector2
+		var along: float
+		var score: float
+
+		if body == null or body == _target or not _is_lockable(body, LOCK_RANGE):
+			continue
+
+		if lens.is_position_behind(_aim_of(body)):
+			continue
+
+		offset = lens.unproject_position(_aim_of(body)) - from
+		along = offset.dot(direction)
+		score = offset.length() * (2.0 - along / maxf(offset.length(), 1.0))
+
+		if along > 0.0 and score < best_score:
+			best = body
+			best_score = score
+
+	return best
+
+
+func _is_lockable(body: CreatureBody, reach: float) -> bool:
+	if not is_instance_valid(body) or not body.is_inside_tree() or not body.is_in_group(GROUP):
+		return false
+
+	return player.global_position.distance_to(body.global_position) <= reach
+
+
+func _aim_of(body: CreatureBody) -> Vector3:
+	return body.global_position + Vector3.UP * AIM_HEIGHT
+
+
+func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)
+
+
+func _play(sound: AudioStream) -> void:
+	_sound.stream = sound
+	_sound.play()
+
+
+func _fighter() -> UnarmedFighter:
+	return player.get_node("UnarmedFighter") as UnarmedFighter

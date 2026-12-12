@@ -1,0 +1,244 @@
+class_name CreatureVanish
+extends Node3D
+## O fim do bicho (pedido do dono: sumir com um efeito em vez de cair tombado): o corpo para no
+## golpe (a animação desacelera até parar), acende por dentro, sobe um pouco e se desfaz em
+## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero), enquanto um punhado
+## de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em cópias dos materiais dele:
+## os materiais do modelo são divididos entre todos da espécie. Um sopro com brilho
+## (tools_src/compose_lock_sounds.py) acompanha o sumiço.
+
+## A animação para nisto; o corpo fica parado este tempo antes de começar a se desfazer.
+const FREEZE_SECONDS: float = 0.25
+const HOLD_SECONDS: float = 0.12
+## Desfazer: duração, quanto sobe e o tamanho no fim.
+const FADE_SECONDS: float = 0.9
+const RISE: float = 0.3
+const END_SCALE: float = 0.85
+## O brilho de dentro: cor e força no meio do desfazer.
+const GLOW_COLOR: Color = Color(1.0, 0.86, 0.55)
+const GLOW_ENERGY: float = 1.6
+## Faíscas: quantas, quanto vivem, tamanho e cor.
+const SPARK_COUNT: int = 40
+const SPARK_SECONDS: float = 1.3
+const SPARK_SIZE: float = 0.07
+const SPARK_COLOR: Color = Color(1.0, 0.85, 0.45)
+const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
+const SOUND_VOLUME_DB: float = -6.0
+const SOUND_BUS: StringName = &"Effects"
+
+## Fundo o bastante para nenhum chão do jogo deixar ver o corpo que aquece, e pequeno: a mesma ideia
+## do EffectPrewarm (a câmera ainda o tem no campo de visão, senão nada seria desenhado).
+const WARM_DEPTH: float = 6.0
+const WARM_SCALE: float = 0.002
+
+static var _spark_process: ParticleProcessMaterial
+static var _spark_mesh: QuadMesh
+## As cópias de material do aquecimento ficam vivas pela sessão: o shader de um material feito em
+## código só vive enquanto existir algum material daquele jeito (sem isto o aquecimento se perderia
+## ao fim do corpo de teste e a primeira morte compilaria tudo de novo).
+static var _warm_materials: Array[BaseMaterial3D] = []
+
+## Sem som (o corpo de aquecimento não pode apitar na carga).
+var is_silent: bool = false
+
+var _materials: Array[BaseMaterial3D] = []
+var _base_colors: Array[Color] = []
+
+
+## Toca o fim em body (com os meshes dele e o AnimationPlayer, se tiver) e chama done no fim.
+## height é a altura do corpo, para as faíscas saírem dele inteiro.
+func play(
+	body: Node3D,
+	meshes: Array[GeometryInstance3D],
+	player: AnimationPlayer,
+	height: float,
+	done: Callable
+) -> void:
+	var tween: Tween = create_tween()
+	var start_position: Vector3 = body.position
+	var start_scale: Vector3 = body.scale
+
+	for mesh in meshes:
+		_take_materials(mesh)
+
+	if player != null:
+		create_tween().tween_property(player, "speed_scale", 0.0, FREEZE_SECONDS)
+
+	tween.tween_interval(HOLD_SECONDS)
+	tween.tween_callback(_burst_sparks.bind(height))
+	tween.tween_callback(_play_sound)
+	tween.tween_method(_fade, 0.0, 1.0, FADE_SECONDS)
+	tween.parallel().tween_property(
+		body, "position", start_position + Vector3.UP * RISE, FADE_SECONDS
+	)
+	tween.parallel().tween_property(body, "scale", start_scale * END_SCALE, FADE_SECONDS)
+	tween.tween_interval(maxf(SPARK_SECONDS - FADE_SECONDS, 0.0))
+	tween.tween_callback(done)
+
+
+## Aquece o sumiço de todas as espécies antes da primeira morte: cada uma desfaz um corpo dela,
+## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
+## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
+## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
+## meio do golpe que acabou de matar). Os bichos de pasto (AnimalLife) somem igual e aquecem junto.
+static func warm(host: Node3D) -> void:
+	for species in Creature.Species.values():
+		_warm_species(species, host)
+
+	for model_path: String in AnimalLife.HEALTH_BY_MODEL:
+		_warm_animal(load(model_path), host)
+
+
+static func _warm_species(species: Creature.Species, host: Node3D) -> void:
+	var body: CreatureBody = CreatureBody.new()
+
+	host.add_child(body)
+	body.build(species, false)
+	_warm_body(body)
+
+
+static func _warm_animal(model: PackedScene, host: Node3D) -> void:
+	var body: CreatureBody = CreatureBody.new()
+
+	host.add_child(body)
+	body.adopt(model.instantiate(), 1.0)
+	_warm_body(body)
+
+
+static func _warm_body(body: CreatureBody) -> void:
+	var effect: CreatureVanish
+
+	body.position = Vector3.DOWN * WARM_DEPTH
+	body.scale = Vector3.ONE * WARM_SCALE
+	effect = body.vanish(body.queue_free)
+	effect.is_silent = true
+	_warm_materials.append_array(effect.materials())
+
+
+## Os materiais que este fim está desfazendo (cópias, só deste bicho).
+func materials() -> Array[BaseMaterial3D]:
+	return _materials
+
+
+## Troca cada material de mesh por uma cópia que pode se desfazer.
+func _take_materials(mesh: GeometryInstance3D) -> void:
+	var instance: MeshInstance3D = mesh as MeshInstance3D
+
+	if instance == null or instance.mesh == null:
+		return
+
+	for surface in instance.mesh.get_surface_count():
+		var source: BaseMaterial3D = instance.get_active_material(surface) as BaseMaterial3D
+		var copy: BaseMaterial3D
+
+		if source == null:
+			continue
+
+		copy = source.duplicate() as BaseMaterial3D
+		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		copy.emission_enabled = true
+		copy.emission = GLOW_COLOR
+		copy.emission_energy_multiplier = 0.0
+		instance.set_surface_override_material(surface, copy)
+		instance.material_overlay = null
+		_materials.append(copy)
+		_base_colors.append(copy.albedo_color)
+
+
+## share de 0 (inteiro) a 1 (sumido): a cor vai a zero e o brilho sobe e desce no caminho.
+func _fade(share: float) -> void:
+	var glow: float = sin(share * PI) * GLOW_ENERGY
+
+	for index in _materials.size():
+		var color: Color = _base_colors[index]
+
+		color.a *= 1.0 - share
+		_materials[index].albedo_color = color
+		_materials[index].emission_energy_multiplier = glow
+
+
+func _play_sound() -> void:
+	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+
+	if is_silent:
+		return
+
+	sound.stream = SOUND
+	sound.volume_db = SOUND_VOLUME_DB
+	sound.bus = SOUND_BUS
+	add_child(sound)
+	sound.play()
+
+
+func _burst_sparks(height: float) -> void:
+	var sparks: GPUParticles3D = GPUParticles3D.new()
+
+	_ensure_spark_resources()
+	sparks.amount = SPARK_COUNT
+	sparks.lifetime = SPARK_SECONDS
+	sparks.one_shot = true
+	sparks.explosiveness = 0.7
+	sparks.process_material = _spark_process
+	sparks.draw_pass_1 = _spark_mesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sparks)
+	sparks.top_level = true
+	sparks.global_transform = Transform3D(Basis(), global_position + Vector3.UP * height * 0.5)
+	sparks.emitting = true
+
+
+## Um punhado das mesmas faíscas em point (o golpe que o escudo segurou), filhas de host: os
+## recursos são os do sumiço, já aquecidos na carga.
+static func spark_at(host: Node, point: Vector3, count: int, seconds: float) -> void:
+	var sparks: GPUParticles3D = GPUParticles3D.new()
+
+	_ensure_spark_resources()
+	sparks.amount = count
+	sparks.lifetime = seconds
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.process_material = _spark_process
+	sparks.draw_pass_1 = _spark_mesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.finished.connect(sparks.queue_free)
+	host.add_child(sparks)
+	sparks.top_level = true
+	sparks.global_transform = Transform3D(Basis().scaled(Vector3.ONE * 0.4), point)
+	sparks.emitting = true
+
+
+static func _ensure_spark_resources() -> void:
+	var material: StandardMaterial3D
+	var fade: Gradient
+	var ramp: GradientTexture1D
+
+	if _spark_process != null:
+		return
+
+	fade = Gradient.new()
+	fade.set_color(0, SPARK_COLOR)
+	fade.set_color(1, Color(SPARK_COLOR, 0.0))
+	ramp = GradientTexture1D.new()
+	ramp.gradient = fade
+	_spark_process = ParticleProcessMaterial.new()
+	_spark_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	_spark_process.emission_box_extents = Vector3(0.35, 0.45, 0.35)
+	_spark_process.direction = Vector3.UP
+	_spark_process.spread = 30.0
+	_spark_process.initial_velocity_min = 0.5
+	_spark_process.initial_velocity_max = 1.4
+	_spark_process.gravity = Vector3(0.0, 0.6, 0.0)
+	_spark_process.damping_min = 0.4
+	_spark_process.damping_max = 0.8
+	_spark_process.scale_min = 0.6
+	_spark_process.scale_max = 1.2
+	_spark_process.color_ramp = ramp
+	material = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	_spark_mesh = QuadMesh.new()
+	_spark_mesh.size = Vector2.ONE * SPARK_SIZE
+	_spark_mesh.material = material

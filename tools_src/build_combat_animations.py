@@ -54,6 +54,21 @@ TOE_GROUND_HEIGHT = 0.12
 # Seconds the trunk and the head trail the hips in a blow: the body unwinds from the ground up instead of
 # turning as one block.
 OVERLAP_LAG = {"chest": 0.03, "head": 0.05}
+# Clips whose hands ride on the chest: their hand keys are offsets in the chest's frame, so a trunk that turns
+# far (a kick turns the hips up to ~110 degrees) carries the guard round with it, as a fighter keeps the guard
+# up when kicking, instead of leaving the hands where the guard was in the world and pulling the arms into the
+# trunk. Elsewhere the hands are aimed in the world (punches and spells reach for a point ahead).
+# Follow-through of the blows (docs/review/disney_referencias.md): where a channel arrives fast at a key and leaves
+# it slower, it carries on past the key by this share of its arrival speed and springs back (settle_offset), zero
+# on every key, so the blow still lands on its instant. Feet only swing when they arrive fast (a kick), never planted.
+SETTLE_SHARE = {"hand_l": 0.3, "hand_r": 0.3, "foot_l": 0.25, "foot_r": 0.25, "chest": 0.2, "head": 0.35}
+SETTLE_PERIOD_SECONDS = 0.2
+SETTLE_DECAY_SECONDS = 0.083
+# a key is a stop when the speed after it is under this share of the speed into it
+SETTLE_SLOWDOWN = 0.5
+# and the speed into it is at least this share of the channel's fastest stretch in the clip
+SETTLE_FAST = 0.4
+HANDS_RIDE_CHEST = {"Kick_Front", "Kick_Roundhouse", "Kick_Side", "Kick_Front_Flying", "Kick_Roundhouse_Flying", "Kick_Side_Flying"}
 
 
 def turn(yaw: float, pitch: float, roll: float) -> Matrix:
@@ -104,6 +119,42 @@ def spline(keys: list, time: float):
     return p1 * (2 * s3 - 3 * s2 + 1) + m1 * (s3 - 2 * s2 + s) + p2 * (-2 * s3 + 3 * s2) + m2 * (s3 - s2)
 
 
+def stops(keys: list, slowdown: float = SETTLE_SLOWDOWN) -> list:
+    """(time, arrival speed, next key's time) of every key a Vector channel reaches fast (at least SETTLE_FAST of its
+    fastest stretch in the clip) and leaves slower: the end of the blow, not the slow drift of a hold after it."""
+    spans = [(t0, p0, t1, p1) for (t0, p0), (t1, p1) in zip(keys, keys[1:]) if t0 < t1 and isinstance(p1, Vector)]
+    fastest = max(((p1 - p0).length / (t1 - t0) for t0, p0, t1, p1 in spans), default=0.0)
+    found = []
+
+    for (t0, p0, t1, p1), (_, _, t2, p2) in zip(spans, spans[1:]):
+        arriving = (p1 - p0) / (t1 - t0)
+        leaving = (p2 - p1) / (t2 - t1)
+
+        if arriving.length >= fastest * SETTLE_FAST and leaving.length < arriving.length * slowdown:
+            found.append((t1, arriving, t2))
+
+    return found
+
+
+def swing(after: float, span: float, pace: float, decay: float) -> float:
+    """A damped swing that starts at zero with full speed and is faded out by the end of the span."""
+    if after <= 0.0 or after >= span:
+        return 0.0
+
+    return math.sin(pace * after) * math.exp(-after / decay) * (1.0 - (after / span) ** 2)
+
+
+def settle_offset(stops_found: list, time: float, share: float, period: float, decay: float) -> Vector:
+    """The follow-through past each stop: on in the direction it arrived, then back, zero on every key."""
+    pace = 2.0 * math.pi / period
+    offset = Vector((0.0, 0.0, 0.0))
+
+    for key_time, arriving, next_time in stops_found:
+        offset += arriving * (share / pace) * swing(time - key_time, next_time - key_time, pace, decay)
+
+    return offset
+
+
 class Rig:
     """The armature in its guard pose: where every joint is, how every bone is turned, how long the limbs are."""
 
@@ -116,6 +167,7 @@ class Rig:
         self.guard = {bone.name: bone.matrix.copy() for bone in armature.pose.bones}
         self.guard_turn = {name: matrix.to_3x3().normalized() for name, matrix in self.guard.items()}
         self.joint = {name: matrix.translation.copy() for name, matrix in self.guard.items()}
+        self.hands_ride_chest = False
         self.lengths = {limb: ((self.joint[middle] - self.joint[root]).length, (self.joint[end] - self.joint[middle]).length) for limb, (root, middle, end) in LIMBS.items()}
         self.guard_pole = {limb: self.joint[middle] - (self.joint[root] + self.joint[end]) / 2.0 for limb, (root, middle, end) in LIMBS.items()}
         self.guard_heading = {side: self.heading(self.joint[f"ball_{side}"] - self.joint[f"foot_{side}"]) for side in SIDES}
@@ -172,9 +224,19 @@ class Rig:
             limb = next((key for key, chain in LIMBS.items() if chain[2] == name), None)
 
             if limb:
-                self.solve_limb(limb, pose, world)
+                self.solve_limb(limb, self.carried_hand(limb, pose, world), world)
 
         return world
+
+    def carried_hand(self, limb: str, pose: dict, world: dict) -> dict:
+        """The pose with a hand's target and elbow pole carried by how far the chest has turned from the guard."""
+        if not (self.hands_ride_chest and limb.startswith("hand")):
+            return pose
+
+        chest = SPINE[-1]
+        carry = world[chest] @ self.guard[chest].inverted()
+        pole = POLE_OF_LIMB[limb]
+        return {**pose, limb: carry @ pose[limb], pole: carry.to_3x3() @ pose[pole]}
 
     def solve_limb(self, limb: str, pose: dict, world: dict) -> None:
         """Re-aims the three bones of a limb once its end bone has been reached in the walk down the skeleton."""
@@ -284,13 +346,21 @@ def close_clip(armature, name: str, action, seconds: float) -> None:
     print(f"CLIP {name} {seconds:.2f}s")
 
 
-def bake_clip(rig: Rig, name: str, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None, end_base: dict | None = None) -> None:
+def bake_clip(rig: Rig, name: str, seconds: float, poses: list, base: dict | None = None, lag: dict | None = None, end_base: dict | None = None, settle: dict | None = None) -> None:
+    """One clip, a key per frame. With `settle` (channel: share) the channels it names follow through their stops."""
     action = open_clip(rig.armature, name)
+    rig.hands_ride_chest = name in HANDS_RIDE_CHEST
     keys = clip_keys(rig, seconds, poses, base, lag, end_base)
+    settle = settle or {}
+    found = {channel: stops(keys[channel]) for channel in settle if channel in keys}
 
     for frame in range(round(seconds * FRAMES_PER_SECOND) + 1):
         time = frame / FRAMES_PER_SECOND
         pose = {channel: spline(channel_keys, time) for channel, channel_keys in keys.items()}
+        pose.update({
+            channel: pose[channel] + settle_offset(found[channel], time, settle[channel], SETTLE_PERIOD_SECONDS, SETTLE_DECAY_SECONDS)
+            for channel in found
+        })
         world = rig.solve(pose)
 
         rig.finish_toes(world)
@@ -370,6 +440,26 @@ CLIPS = {
         (0.45, {"pelvis": V(-0.19, 0.15, 0.03), "hips": V(-88.0, 0.0, -31.0), "sole_r": V(-190.0, 0.0, 0.0), "foot_l": V(-0.22, -1.08, 0.93), "sole_l": V(-98.0, 0.0, -75.0), "hand_l": V(-0.12, -0.11, -0.27)}),
         (0.60, {"pelvis": V(-0.16, 0.19, 0.02), "hips": V(-76.0, 0.0, -10.0), "chest": V(10.0, 0.0, -4.0), "head": V(0.0, 0.0, -6.0), "sole_r": V(-154.0, 0.0, 0.0), "knee_r": V(-0.44, 0.9, 0.1), "foot_l": V(-0.20, 0.0, 0.58), "sole_l": V(-88.0, 10.0, -25.0), "knee_l": V(0.3, -1.0, 0.9), "hand_l": V(-0.08, 0.04, -0.10)}),
         (0.84, {"pelvis": V(-0.01, 0.01, -0.05), "hips": V(-4.0, 0.0, 0.0), "chest": V(0.0, 5.0, 0.0), "sole_r": V(-48.0, 0.0, 0.0), "foot_l": V(0.0, 0.0, 0.01), "sole_l": V(-6.0, 6.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
+    ]),
+    # Lead jab and rear cross, in place of the library's (whose arm left the trunk by a hand's width and whose feet
+    # and hips stayed put: from the game camera, behind, the blow did not read). The front foot steps half a pace,
+    # the hips and the trunk turn behind the fist, the other hand rides forward with the body, and all of it comes
+    # back to the guard. Same lengths and strike instants as the library's (FighterMoves: 0.21 and 0.29 s).
+    "Punch_Jab": (0.87, [
+        (0.08, {"pelvis": V(0.0, 0.03, -0.03), "hips": V(8.0, 0.0, 0.0), "chest": V(8.0, 2.0, 0.0), "hand_l": V(0.0, 0.06, -0.02)}),
+        (0.14, {"foot_l": V(0.0, -0.12, 0.05)}),
+        (0.21, {"pelvis": V(0.0, -0.16, -0.05), "hips": V(-26.0, 4.0, 0.0), "chest": V(-18.0, 8.0, 0.0), "hand_l": V(-0.06, -0.52, -0.03), "hand_r": V(0.04, -0.10, 0.0), "foot_l": V(0.0, -0.22, 0.0)}),
+        (0.28, {"pelvis": V(0.0, -0.17, -0.06), "hips": V(-28.0, 4.0, 0.0), "chest": V(-20.0, 8.0, 0.0), "hand_l": V(-0.06, -0.49, -0.04), "hand_r": V(0.04, -0.10, 0.0), "foot_l": V(0.0, -0.22, 0.0)}),
+        (0.50, {"pelvis": V(0.0, -0.08, -0.03), "hips": V(-8.0, 0.0, 0.0), "chest": V(-8.0, 2.0, 0.0), "hand_l": V(-0.02, -0.10, 0.0), "hand_r": V(0.02, -0.04, 0.0), "foot_l": V(0.0, -0.12, 0.04)}),
+        (0.66, {"pelvis": V(0.0, 0.0, -0.02), "hand_l": V(0.0, 0.0, -0.02), "foot_l": V(0.0, 0.0, 0.0)}),
+    ]),
+    "Punch_Cross": (1.00, [
+        (0.12, {"pelvis": V(-0.02, 0.04, -0.05), "hips": V(-14.0, 2.0, 0.0), "chest": V(-16.0, 4.0, 0.0), "hand_r": V(-0.03, 0.06, -0.02), "hand_l": V(0.0, 0.02, 0.0)}),
+        (0.21, {"foot_l": V(0.0, -0.14, 0.06)}),
+        (0.29, {"pelvis": V(0.02, -0.22, -0.07), "hips": V(40.0, 6.0, 0.0), "chest": V(48.0, 10.0, 0.0), "hand_r": V(0.16, -0.68, -0.03), "hand_l": V(-0.02, -0.12, 0.02), "foot_l": V(0.0, -0.26, 0.0), "foot_r": V(0.0, -0.05, 0.03)}),
+        (0.36, {"pelvis": V(0.02, -0.23, -0.08), "hips": V(43.0, 6.0, 0.0), "chest": V(52.0, 10.0, 0.0), "hand_r": V(0.16, -0.64, -0.04), "hand_l": V(-0.02, -0.12, 0.02), "foot_l": V(0.0, -0.26, 0.0), "foot_r": V(0.0, -0.05, 0.03)}),
+        (0.60, {"pelvis": V(0.0, -0.10, -0.04), "hips": V(12.0, 0.0, 0.0), "chest": V(14.0, 3.0, 0.0), "hand_r": V(0.04, -0.14, 0.0), "hand_l": V(0.0, -0.04, 0.0), "foot_l": V(0.0, -0.14, 0.05), "foot_r": V(0.0, 0.0, 0.0)}),
+        (0.80, {"pelvis": V(0.0, 0.0, -0.02), "hand_r": V(0.0, 0.0, -0.02), "foot_l": V(0.0, 0.0, 0.0)}),
     ]),
     # rear uppercut: dip and coil to the rear side, then legs and hips throw the fist up the centre line
     "Punch_Uppercut": (0.70, [
@@ -798,13 +888,13 @@ if __name__ == "__main__":
         CLIPS[flying_clip] = (standing_seconds, flying(standing_poses, support_leg, trail_direction, tuck_share, combat_rig.guard_heading))
 
     for clip_name, (clip_seconds, clip_poses) in CLIPS.items():
-        bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, lag=OVERLAP_LAG)
+        bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, lag=OVERLAP_LAG, settle=SETTLE_SHARE)
 
     for clip_name, (clip_seconds, clip_base, clip_poses) in LOOP_CLIPS.items():
         bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, clip_base)
 
     for clip_name, (clip_seconds, clip_start, clip_poses, clip_end) in CAST_CLIPS.items():
-        bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, clip_start, OVERLAP_LAG, clip_end)
+        bake_clip(combat_rig, clip_name, clip_seconds, clip_poses, clip_start, OVERLAP_LAG, clip_end, SETTLE_SHARE)
 
     for clip_name, (clip_seconds, clip_base, clip_poses) in SEATED_CLIPS.items():
         bake_clip(base_rigs[SEATED_ACTION], clip_name, clip_seconds, clip_poses, clip_base)

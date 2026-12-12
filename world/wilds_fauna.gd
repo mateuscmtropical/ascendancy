@@ -6,7 +6,7 @@ extends RefCounted
 enum Species { COW, HORSE, PIG, ZEBRA }
 
 ## Teto de bichos vivos no mundo carregado.
-const CAP: int = 36
+const CAP: int = 48
 const HERD_SIZE: Vector2i = Vector2i(2, 5)
 const HERD_REACH: float = 9.0
 ## A manada nasce a pelo menos isto da borda do pedaço.
@@ -23,11 +23,11 @@ const SPECIES_BY_BIOME: Dictionary[WildsTerrain.Biome, Array] = {
 	WildsTerrain.Biome.FOREST: [Species.PIG, Species.PIG, Species.COW],
 	WildsTerrain.Biome.HIGHLAND: [Species.HORSE, Species.ZEBRA],
 }
-## Chance de um pedaço ter manada, por bioma.
+## Chance de um pedaço ter manada, por bioma (o dono quer bastante bicho pelo mapa, 08/12).
 const HERD_CHANCE_BY_BIOME: Dictionary[WildsTerrain.Biome, float] = {
-	WildsTerrain.Biome.MEADOW: 0.24,
-	WildsTerrain.Biome.FOREST: 0.16,
-	WildsTerrain.Biome.HIGHLAND: 0.05,
+	WildsTerrain.Biome.MEADOW: 0.4,
+	WildsTerrain.Biome.FOREST: 0.28,
+	WildsTerrain.Biome.HIGHLAND: 0.12,
 }
 
 

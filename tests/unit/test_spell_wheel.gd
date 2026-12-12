@@ -79,11 +79,12 @@ func test_picking_the_cut_only_arms_it_and_a_new_click_draws() -> void:
 	assert_false(cleave.is_charging, "the pick does not start the stroke")
 	assert_signal_not_emitted(cleave, "charge_started")
 	assert_eq(_wheel.armed_spell, cleave)
-	assert_false(_wheel.draws_stroke(), "the mouse still turns the camera to aim")
+	assert_true(cleave.is_armed, "the pick opens the cut scene right away")
+	assert_signal_emitted(cleave, "armed")
 
 	_wheel.release_wheel()
 
-	assert_eq(_wheel.armed_spell, cleave, "letting go of E keeps the cut armed")
+	assert_eq(_wheel.armed_spell, cleave, "letting go of Q keeps the cut armed")
 
 	_wheel.press_armed()
 
@@ -112,6 +113,7 @@ func test_a_right_click_disarms_the_cut() -> void:
 	_wheel.cancel_cast()
 
 	assert_null(_wheel.armed_spell)
+	assert_false(cleave.is_armed, "the cut scene closes")
 	assert_false(_wheel._crosshair.visible)
 	assert_signal_not_emitted(cleave, "fizzled", "nothing was charging")
 
@@ -127,6 +129,30 @@ func test_letting_go_of_the_key_without_a_click_cancels() -> void:
 	assert_false(_wheel.is_open)
 	assert_null(_wheel.charging_spell)
 	assert_signal_not_emitted(explosion, "charge_started")
+
+
+## F15: o toque rápido custava o mesmo que a carga cheia; agora custa pela carga.
+func test_a_quick_fireball_costs_less_mana_than_a_full_one() -> void:
+	var vitals: Vitals = _player.get_node("Vitals")
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+
+	_wheel.call(&"_charge", fireball)
+	_wheel.release_cast()
+
+	assert_almost_eq(vitals.value(Vitals.Pool.MANA), 92.0, 0.01, "toque sem carga: 8")
+
+	_wheel.call(&"_charge", fireball)
+	fireball.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS * 0.5
+	_wheel.release_cast()
+
+	assert_almost_eq(
+		vitals.value(Vitals.Pool.MANA), 92.0 - 16.5, 0.01, "meia carga: 8 + metade de 17"
+	)
+
+	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA) - 20.0)
+	_wheel.call(&"_charge", fireball)
+
+	assert_null(_wheel.charging_spell, "com 20 não começa: a carga cheia custa 25")
 
 
 func _open_wheel() -> void:

@@ -1,8 +1,13 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="PackedScene" path="res://art/town/fountain_large.gltf" id="1_model"]
 
 [ext_resource type="AudioStream" path="res://art/audio/fountain_loop.wav" id="9_water"]
+[ext_resource type="Script" path="res://features/water/water_pool.gd" id="10_pool"]
+[ext_resource type="Material" path="res://art/materials/water_fountain_basin.tres" id="11_basin"]
+[ext_resource type="Material" path="res://art/materials/water_fountain_lower.tres" id="12_lower"]
+[ext_resource type="Material" path="res://art/materials/water_fountain_middle.tres" id="13_middle"]
+[ext_resource type="Material" path="res://art/materials/water_fountain_upper.tres" id="14_upper"]
 [sub_resource type="Gradient" id="soft_dot_gradient"]
 offsets = PackedFloat32Array(0, 0.3, 1)
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0)
@@ -198,3 +203,27 @@ unit_size = 3.0
 max_distance = 45.0
 autoplay = true
 bus = &"Ambient"
+
+[node name="BasinWater" type="Node3D" parent="."]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("10_pool")
+radius = 5.08
+surface_material = ExtResource("11_basin")
+
+[node name="LowerBowlWater" type="Node3D" parent="."]
+position = Vector3(0, 3.26, 0)
+script = ExtResource("10_pool")
+radius = 2.16
+surface_material = ExtResource("12_lower")
+
+[node name="MiddleBowlWater" type="Node3D" parent="."]
+position = Vector3(0, 4.29, 0)
+script = ExtResource("10_pool")
+radius = 1.36
+surface_material = ExtResource("13_middle")
+
+[node name="UpperBowlWater" type="Node3D" parent="."]
+position = Vector3(0, 4.9, 0)
+script = ExtResource("10_pool")
+radius = 0.8
+surface_material = ExtResource("14_upper")

@@ -62,9 +62,6 @@ const SKELETON_PATH: NodePath = ^"Body/Armature/Skeleton3D"
 ## Cabo da arma (origem na mão, comprimento em +Y) na palma: o mesmo encaixe da espada do herói.
 const WEAPON_GRIP_ROTATION: Vector3 = HeroSword.SWORD_GRIP_ROTATION
 const WEAPON_GRIP_OFFSET: Vector3 = HeroSword.SWORD_GRIP_OFFSET
-## Alça do broquel (ao longo de X) fechada no punho esquerdo, a frente para onde os dedos apontam.
-const BUCKLER_GRIP_ROTATION: Vector3 = Vector3(-PI / 2.0, 0.0, 0.0)
-const BUCKLER_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.13, 0.0)
 const GESTURE_BY_NAME: Dictionary[String, IdleGestures.Gesture] = {
 	"look_around": IdleGestures.Gesture.LOOK_AROUND,
 	"shift_weight": IdleGestures.Gesture.SHIFT_WEIGHT,
@@ -117,7 +114,7 @@ func _ready() -> void:
 			reader.call(argument.get_slice("=", 1))
 
 	_is_blinking = OS.get_cmdline_user_args().has(BLINK_ARGUMENT)
-	_arm_fighter()
+	_arm_fighter(_fighter)
 	_freeze_body(_fighter, _pose_seconds)
 	_freeze_face()
 	_aim_face_camera()
@@ -177,20 +174,48 @@ func _read_weapon(weapon_name: String) -> void:
 	_weapon_name = weapon_name
 
 
-func _arm_fighter() -> void:
+## A espada curta e o broquel ficam na pegada do jogo (WeaponHands); a espada do herói, na dela.
+func _arm_fighter(fighter: CharacterModel) -> void:
+	var is_starter: bool = OFF_HAND_BY_WEAPON.has(_weapon_name)
+
 	if _weapon_name.is_empty():
 		return
 
-	_hold(_weapon_name, &"hand_r", WEAPON_GRIP_ROTATION, WEAPON_GRIP_OFFSET)
-
-	if OFF_HAND_BY_WEAPON.has(_weapon_name):
+	if not is_starter:
 		_hold(
-			OFF_HAND_BY_WEAPON[_weapon_name], &"hand_l", BUCKLER_GRIP_ROTATION, BUCKLER_GRIP_OFFSET
+			fighter,
+			_weapon_name,
+			&"hand_r",
+			Basis.from_euler(WEAPON_GRIP_ROTATION),
+			WEAPON_GRIP_OFFSET
 		)
 
+		return
 
-func _hold(weapon_name: String, bone: StringName, grip_rotation: Vector3, offset: Vector3) -> void:
-	var skeleton: Skeleton3D = _fighter.get_node(SKELETON_PATH) as Skeleton3D
+	_hold(
+		fighter,
+		_weapon_name,
+		WeaponHands.MAIN_BONE,
+		WeaponHands.MAIN_GRIP_BASIS,
+		WeaponHands.MAIN_GRIP_OFFSET
+	)
+	_hold(
+		fighter,
+		OFF_HAND_BY_WEAPON[_weapon_name],
+		WeaponHands.OFF_BONE,
+		WeaponHands.OFF_GRIP_BASIS,
+		WeaponHands.OFF_GRIP_OFFSET
+	)
+
+
+func _hold(
+	fighter: CharacterModel,
+	weapon_name: String,
+	bone: StringName,
+	grip_basis: Basis,
+	offset: Vector3
+) -> void:
+	var skeleton: Skeleton3D = fighter.get_node(SKELETON_PATH) as Skeleton3D
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
 	var weapon: Node3D = (load(WEAPON_PATH % weapon_name) as PackedScene).instantiate()
 
@@ -200,7 +225,7 @@ func _hold(weapon_name: String, bone: StringName, grip_rotation: Vector3, offset
 
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
-	weapon.rotation = grip_rotation
+	weapon.basis = grip_basis
 	weapon.position = offset - weapon.basis * hold.position
 	attachment.add_child(weapon)
 
@@ -250,6 +275,7 @@ func _line_up_strip() -> void:
 		fighter.hair_color = HAIR_COLOR
 		fighter.position = step * index
 		add_child(fighter)
+		_arm_fighter(fighter)
 		_freeze_body(fighter, seconds)
 		_label_instant(fighter.position, seconds)
 

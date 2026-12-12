@@ -1,0 +1,350 @@
+class_name PlayerCombat
+extends Node
+## O jogador dentro da luta: apanha dos golpes do mundo (grupo world_impact de Destruction.strike,
+## o mesmo caminho dos golpes dele e dos bichos), segura de frente com o escudo erguido, paga a
+## corrida em estamina e, morto, volta na praça da vila com tudo cheio. Os números de vida, mana e
+## estamina ficam no Vitals; aqui só as regras.
+##
+## The fall, as in Elden Ring and Dark Souls 3: the body collapses in FALL_SECONDS with the camera
+## over it, the screen darkens under the words of defeat (DefeatScreen) and is black by
+## RESPAWN_SECONDS, when the body goes home; there the picture clears while the body gets up.
+
+signal hurt(damage: float, from_point: Vector3)
+signal blocked(damage: float)
+signal leveled_up(level: int)
+
+## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
+const CHEST_HEIGHT: float = 1.0
+const BODY_RADIUS: float = 0.4
+## O cristal do carma (KarmaCrystal) flutua acima da cabeça.
+const CRYSTAL_HEIGHT: float = 2.25
+## Escudo de frente: arco de 160° (cosseno de 80°; em Elden Ring o escudo erguido segura o que vem
+## da frente num arco largo, e com 120° o lobo e o bandido, que batem de lado, passavam todos),
+## corta esta parte do dano e cobra em estamina esta parte do que segurou.
+const SHIELD_COSINE: float = 0.174
+const SHIELD_CUT: float = 0.8
+const SHIELD_STAMINA_SHARE: float = 0.5
+## Correr gasta por segundo; só conta acima desta velocidade (a corrida de verdade, não o trote).
+const SPRINT_STAMINA_PER_SECOND: float = 12.0
+## Em combate (pedido do dono): algum bicho com intenção de atacar o jogador o caçou nestes últimos
+## segundos. Fora dele a estamina não gasta (Vitals.stamina_is_free) e a música volta ao normal;
+## matar quem caçava encerra na hora.
+const FIGHT_HOLD_SECONDS: float = 3.0
+const SPRINT_SPEED: float = 6.0
+const RESPAWN_SECONDS: float = 3.0
+## Clipe do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco. O golpe que passa
+## inteiro é do PlayerStagger (corpo todo, recuo e trava).
+const HIT_ANIMATION: StringName = &"melee/Hit"
+## The fall: the knees give and the body drops on its back, arms down (the KayKit death jumped
+## half a meter with the arms spread). At FALL_PACE it is on the ground in FALL_SECONDS; its
+## middle then lies FALLEN_BACK behind the feet, where the camera slides to.
+const FALL_ANIMATION: StringName = &"ual1/Death01"
+const FALL_PACE: float = 1.2
+const FALL_BLEND_SECONDS: float = 0.1
+const FALL_SECONDS: float = 1.0
+const FALLEN_BACK: float = 0.6
+const CAMERA_SLIDE_SECONDS: float = 0.6
+## Getting up in town, from lying on the back to the rest pose.
+const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
+const HIT_FLINCH_DAMAGE: float = 8.0
+const HIT_BLEND_SECONDS: float = 0.06
+## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
+const XP_GROUP: StringName = &"xp_earner"
+## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
+const XP_PER_LEVEL: float = 100.0
+const LEVEL_GROWTH: float = 1.1
+## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
+## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
+const COINS_PER_LEVEL: int = 20
+## Barras do jogador (docs/combate_andar1.md): quanto cabe, quanto volta por segundo e depois de
+## quantos segundos sem gastar (sem apanhar, na vida).
+const MAX_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 200.0,
+	Vitals.Pool.MANA: 100.0,
+	Vitals.Pool.STAMINA: 100.0,
+}
+const REGEN_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 2.0,
+	Vitals.Pool.MANA: 4.0,
+	Vitals.Pool.STAMINA: 30.0,
+}
+const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 6.0,
+	Vitals.Pool.MANA: 0.0,
+	Vitals.Pool.STAMINA: 0.8,
+}
+
+@export var player: PlayerController
+@export var fighter: UnarmedFighter
+@export var model: CharacterModel
+@export var vitals: Vitals
+@export var dodge: PlayerDodge
+@export var stagger: PlayerStagger
+@export var camera: PlayerCamera
+
+## As cidades do andar (OpenWorld.towns); dentro de uma segura ninguém luta nem morre (pedido do
+## dono): as armas se guardam, a roda de magias não abre e os bichos desistem.
+var towns: Array[TownZone] = []
+var is_in_town: bool = false
+var level: int = 1
+var xp: float = 0.0
+
+var _spawn: Transform3D
+var _is_out: bool = false
+## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
+var _last_striker: Node
+## Quem caça o jogador agora e quanto tempo ainda conta (FIGHT_HOLD_SECONDS desde a última vez).
+## Por identificador do nó (get_instance_id), não pelo nó: um caçador já solto da memória não
+## serve de chave nem para ser apagado de um dicionário tipado (erro de script).
+var _hunters: Dictionary[int, float] = {}
+var _defeat: DefeatScreen = DefeatScreen.new()
+
+
+func _ready() -> void:
+	_spawn = player.global_transform
+	vitals.max_by_pool = MAX_BY_POOL.duplicate()
+	vitals.regen_by_pool = REGEN_BY_POOL
+	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
+	vitals.refill()
+	fighter.vitals = vitals
+	fighter.runner = player
+	vitals.died.connect(_fall)
+	# O jogador ainda está montando os filhos quando este nó fica pronto.
+	_wear_crystal.call_deferred()
+	add_to_group(Destruction.WORLD_IMPACT_GROUP)
+	add_to_group(XP_GROUP)
+	leveled_up.connect(_grant_level_coins)
+	_defeat.name = &"DefeatScreen"
+	add_child(_defeat)
+
+
+func _physics_process(delta: float) -> void:
+	var ground_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	var is_sprinting: bool = Input.is_action_pressed(&"sprint") and ground_speed > SPRINT_SPEED
+
+	_count_down_hunters(delta)
+	vitals.stamina_is_free = not is_fighting()
+
+	if camera != null:
+		camera.is_fighting = is_fighting()
+
+	_keep_in_world()
+	is_in_town = TownZone.is_in_safe_town(
+		towns, Vector2(player.global_position.x, player.global_position.z)
+	)
+
+	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
+		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## O jogador de body está dentro dos muros da vila, onde não se luta.
+static func is_at_peace(body: Node) -> bool:
+	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat != null and combat.is_in_town
+
+
+## hunter caça prey agora (Creature._hunt e o Boitatá chamam a cada passo); só conta para o jogador.
+static func feel_hunted(prey: Node, hunter: Node) -> void:
+	var combat: PlayerCombat = prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	if combat != null:
+		combat.feel_fight(hunter)
+
+
+func feel_fight(hunter: Node) -> void:
+	_hunters[hunter.get_instance_id()] = FIGHT_HOLD_SECONDS
+	vitals.stamina_is_free = false
+
+
+func is_fighting() -> bool:
+	return not _hunters.is_empty()
+
+
+## O andar é limitado (WildsTerrain.WORLD_HALF_SIZE): o corpo não passa da cordilheira da borda.
+func _keep_in_world() -> void:
+	var here: Vector2 = Vector2(player.global_position.x, player.global_position.z)
+	var inside: Vector2 = WildsTerrain.keep_inside(here)
+
+	if inside != here:
+		player.global_position = Vector3(inside.x, player.global_position.y, inside.y)
+
+
+## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.
+func _count_down_hunters(delta: float) -> void:
+	for hunter_id: int in _hunters.keys():
+		var hunter: Node = instance_from_id(hunter_id) as Node
+
+		_hunters[hunter_id] -= delta
+
+		if _hunters[hunter_id] <= 0.0 or hunter == null or not _is_alive(hunter):
+			_hunters.erase(hunter_id)
+
+
+static func _is_alive(hunter: Node) -> bool:
+	if not is_instance_valid(hunter) or not hunter.is_inside_tree():
+		return false
+
+	var hunter_vitals: Vitals = hunter.get(&"vitals") as Vitals
+
+	return hunter_vitals == null or not hunter_vitals.is_dead()
+
+
+## Cansado não corre (trota): a estamina volta antes.
+func can_sprint() -> bool:
+	return not vitals.is_tired()
+
+
+func earn_xp(amount: float) -> void:
+	xp += amount
+
+	while xp >= XP_PER_LEVEL * level:
+		xp -= XP_PER_LEVEL * level
+		level += 1
+		vitals.scale_maximums(LEVEL_GROWTH)
+		_refill_to_maximum()
+		leveled_up.emit(level)
+
+
+## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
+func _refill_to_maximum() -> void:
+	for pool in Vitals.Pool.values():
+		vitals.restore(pool, vitals.maximum(pool) - vitals.value(pool))
+
+
+static func coins_for_level(new_level: int) -> int:
+	return COINS_PER_LEVEL * new_level
+
+
+## Quanto do nível atual já foi (barra fina de XP).
+func xp_share() -> float:
+	return xp / (XP_PER_LEVEL * level)
+
+
+func take_world_impact(impact: Impact, context: Node3D) -> void:
+	var chest: Vector3 = player.global_position + Vector3.UP * CHEST_HEIGHT
+	var toward_strike: Vector3 = impact.nearest_point_to(chest) - chest
+	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
+	var damage: float = Vitals.damage_from_energy(energy)
+
+	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
+		return
+
+	if is_in_town:
+		return
+
+	var through_shield: float = _through_shield(damage, -impact.direction)
+	var is_held: bool = through_shield < damage
+
+	damage = vitals.after_defense(through_shield)
+	_last_striker = BlowAuthor.of(context)
+	feel_fight(_last_striker if _last_striker != null else self)
+	vitals.take_damage(damage)
+	hurt.emit(damage, impact.origin)
+
+	if vitals.is_dead():
+		return
+
+	if is_held:
+		stagger.hold(impact.direction)
+		_flinch()
+	elif damage >= HIT_FLINCH_DAMAGE:
+		stagger.start(damage, impact.direction)
+
+
+## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
+## golpe vem é o contrário do rumo dele, não a origem: a mordida de um bicho colado passa do peito
+## e a origem cai atrás das costas.
+func _through_shield(damage: float, toward_attacker: Vector3) -> float:
+	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
+	var facing: Vector3 = model.global_basis.z
+	var is_facing: bool = (
+		flat_toward.dot(Vector3(facing.x, 0.0, facing.z).normalized()) >= SHIELD_COSINE
+	)
+	var held: float = damage * SHIELD_CUT
+
+	if not fighter.is_blocking() or not is_facing:
+		return damage
+
+	if not vitals.spend(Vitals.Pool.STAMINA, held * SHIELD_STAMINA_SHARE):
+		return damage
+
+	blocked.emit(held)
+
+	return damage - held
+
+
+func _grant_level_coins(new_level: int) -> void:
+	get_tree().call_group(Inventory.GROUP, &"add_coins", coins_for_level(new_level))
+
+
+func _wear_crystal() -> void:
+	KarmaCrystal.attach(player, CRYSTAL_HEIGHT)
+
+
+func _fall() -> void:
+	KarmaCrystal.credit_kill(_last_striker)
+	_is_out = true
+	player.is_input_enabled = false
+	_let_go_of_the_fight()
+	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
+	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
+	await get_tree().create_timer(FALL_SECONDS).timeout
+	_defeat.darken()
+	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS).timeout
+	player.global_transform = _spawn
+	player.velocity = Vector3.ZERO
+	vitals.refill()
+	_hunters.clear()
+	camera.slide_pivot(Vector3.ZERO, 0.0)
+	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
+	_defeat.clear()
+	await get_tree().create_timer(model.animation_length(RISE_ANIMATION)).timeout
+	model.is_held = false
+	player.is_input_enabled = true
+	player.replay_stance()
+	_is_out = false
+
+
+## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
+## while the input is off and is missed; only the sheathing of a safe town lowered the shield), the
+## spell wheel and the spell being charged, the mount and the target lock (it would keep turning
+## the body and the camera to the creature) all go.
+func _let_go_of_the_fight() -> void:
+	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
+	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
+
+	fighter.cancel()
+	fighter.set_blocking(false)
+	fighter.is_slash_held = false
+	model.stop_upper_body()
+	player.dismount()
+
+	if wheel != null:
+		wheel.release_wheel()
+		wheel.cancel_cast()
+
+	if lock != null:
+		lock.release()
+
+
+## The whole body plays clip and no other owner takes it back (CharacterModel.is_held) until the
+## player is up again: the stance, a roll or a spell ending would stand the dead up.
+func _hold_body_in(clip: StringName, pace: float, blend_seconds: float) -> void:
+	model.is_held = false
+	model.play_animation(clip, pace, blend_seconds)
+	model.is_held = true
+
+
+## O tronco leva o tranco e volta sozinho no fim do clipe.
+func _flinch() -> void:
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	var is_armed: bool = hands != null and hands.is_armed()
+	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
+	var length: float = model.animation_length(clip)
+
+	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS)
+	await get_tree().create_timer(length).timeout
+
+	if not fighter.is_attacking():
+		model.stop_upper_body()

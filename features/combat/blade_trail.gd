@@ -8,7 +8,10 @@ extends MeshInstance3D
 ## Quanto tempo cada pedaço da fita vive (arco curto de golpe leve, ~0,26 s na referência).
 const LIFE_SECONDS: float = 0.2
 ## Frio e claro, translúcido: aço riscando o ar, não fogo.
-const COLOR: Color = Color(0.86, 0.92, 1.0, 0.55)
+const COLOR: Color = Color(0.86, 0.92, 1.0, 0.4)
+## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
+## diagonal e parecia uma placa branca colada no corpo.
+const INNER_SHARE: float = 0.5
 const MAX_SAMPLES: int = 24
 
 var _base: Node3D
@@ -55,7 +58,7 @@ func _process(delta: float) -> void:
 	_age_samples(delta)
 
 	if _is_cutting and _base != null:
-		_bases.append(_base.global_position)
+		_bases.append(_base.global_position.lerp(_tip.global_position, INNER_SHARE))
 		_tips.append(_tip.global_position)
 		_ages.append(0.0)
 

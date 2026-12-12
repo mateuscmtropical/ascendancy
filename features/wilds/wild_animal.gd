@@ -21,13 +21,14 @@ func _physics_process(delta: float) -> void:
 	_stick_to_ground()
 
 
-## Congela (longe) ou solta (perto): sem passo de física e com a animação parada.
+## Congela (longe) ou solta (perto): sem passo de física e com a animação parada. Quem está
+## morrendo fica como está, para a morte tocar até o fim (FarmAnimal.fall).
 func set_frozen(frozen: bool) -> void:
-	if frozen == _is_frozen:
+	if frozen == _is_frozen or is_down:
 		return
 
 	_is_frozen = frozen
-	set_physics_process(not frozen)
+	set_physics_process(not frozen and not is_down)
 
 	if _animation_player != null:
 		_animation_player.active = not frozen

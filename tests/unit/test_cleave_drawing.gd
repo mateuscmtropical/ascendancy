@@ -186,6 +186,36 @@ func test_drawing_moves_the_stroke_and_not_the_camera() -> void:
 	wheel.cancel_cast()
 
 
+func test_armed_the_mouse_moves_the_spark_and_the_stroke_starts_where_it_is() -> void:
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var wheel: SpellWheel = player.get_node("SpellWheel")
+	var cleave: CleaveSpell = player.get_node("CleaveSpell")
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	var spot: Vector2
+
+	_stage.add_child(player)
+	await wait_physics_frames(2)
+	wheel.selected_index = wheel.spells.find(cleave)
+	wheel.press_cast()
+	motion.relative = Vector2(-200.0, 120.0)
+	get_viewport().push_input(motion)
+	await wait_process_frames(2)
+	spot = cleave.stroke.tip
+
+	assert_lt(spot.x, 0.0, "the spark follows the mouse before the click")
+	assert_true(cleave.stroke.points.is_empty(), "but nothing is drawn yet")
+
+	wheel.press_armed()
+	motion.relative = Vector2(300.0, 0.0)
+	get_viewport().push_input(motion)
+	await wait_process_frames(2)
+
+	assert_eq(cleave.stroke.points[0], spot, "the stroke starts at the spark")
+	assert_gt(cleave.stroke.tip.x, spot.x, "and the held drag draws it")
+
+	wheel.cancel_cast()
+
+
 func test_the_screen_closes_while_drawing_and_opens_after_giving_up() -> void:
 	var spell: CleaveSpell = _spell()
 	var drawing: CleaveDrawing = CleaveDrawing.new()
@@ -391,3 +421,30 @@ func _height_over(piece: BreakablePiece, plane: Plane) -> float:
 	)
 
 	return heights.max()
+
+
+## Dono: escolher o corte deixava o jogo normal; a cena do corte (tela fechada) só vinha no clique
+## seguinte. Agora a escolha já fecha a tela e a câmera não gira com o mouse.
+func test_picking_the_cut_closes_the_screen_and_freezes_the_camera() -> void:
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var wheel: SpellWheel = player.get_node("SpellWheel")
+	var cleave: CleaveSpell = player.get_node("CleaveSpell")
+	var drawing: CleaveDrawing = player.get_node("CleaveDrawing")
+	var camera_yaw: Node3D = player.get_node("CameraYaw")
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	var yaw: float
+
+	_stage.add_child(player)
+	await wait_physics_frames(2)
+	wheel.selected_index = wheel.spells.find(cleave)
+	wheel.press_cast()
+	yaw = camera_yaw.rotation.y
+	motion.relative = Vector2(300.0, -100.0)
+	get_viewport().push_input(motion)
+	await wait_seconds(CleaveDrawing.FOCUS_SECONDS + 0.1)
+
+	assert_false(cleave.is_charging, "nothing drawn yet")
+	assert_almost_eq(drawing.focus_amount(), 1.0, 0.01, "the screen is closed")
+	assert_eq(camera_yaw.rotation.y, yaw, "the camera waits for the stroke")
+
+	wheel.cancel_cast()

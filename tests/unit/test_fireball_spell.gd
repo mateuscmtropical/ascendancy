@@ -24,6 +24,12 @@ func after_each() -> void:
 		mark.remove_from_group(ScorchMark.GROUP)
 		mark.free()
 
+	# As bolas arremessadas moram na raiz e voam ~3 s depois do teste: no chão de grama do próximo
+	# arquivo (test_fireball_trail) deixavam um rastro que não era dele.
+	for node in get_tree().root.get_children():
+		if node is Fireball:
+			node.free()
+
 
 func test_longer_charge_burns_harder_up_to_the_full_charge() -> void:
 	var tap: float = FireballSpell.energy_for(0.0)
@@ -177,8 +183,9 @@ func test_the_flight_roar_loops() -> void:
 
 ## Som de referência: o estouro é o segundo surto, com cauda escura longa; o disparo é o primeiro.
 func test_the_burst_keeps_a_long_tail_and_both_sets_have_three_variants() -> void:
-	var throws: AudioStreamRandomizer = FireballSpell.THROW_SOUND as AudioStreamRandomizer
-	var bursts: AudioStreamRandomizer = Fireball.BOOM_SOUND as AudioStreamRandomizer
+	var full: FireballSounds.Tier = FireballSounds.Tier.FULL
+	var throws: AudioStreamRandomizer = FireballSounds.THROW_BY_TIER[full] as AudioStreamRandomizer
+	var bursts: AudioStreamRandomizer = FireballSounds.BURST_BY_TIER[full] as AudioStreamRandomizer
 
 	assert_eq(throws.streams_count, 3)
 	assert_eq(bursts.streams_count, 3)
@@ -255,6 +262,20 @@ func test_the_charge_fades_into_the_throw_instead_of_cutting() -> void:
 	await wait_seconds(FireballSpell.CHARGE_FADE_SECONDS + 0.1)
 
 	assert_false(spell._charge_player.playing, "gone once the fade ends")
+
+
+func test_a_spell_leaving_mid_charge_takes_the_ball_in_hand_along() -> void:
+	var spell: FireballSpell = _spell()
+	var ball: Fireball
+
+	await wait_physics_frames(2)
+	spell.begin_charge()
+	ball = spell._held_ball
+	_stage.remove_child(spell)
+	spell.free()
+	await wait_process_frames(1)
+
+	assert_false(is_instance_valid(ball), "nada fica na raiz")
 
 
 ## Uma carga nova logo depois do arremesso não é calada pelo sumiço da anterior.

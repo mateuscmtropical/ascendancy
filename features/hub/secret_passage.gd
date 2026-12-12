@@ -8,10 +8,10 @@ extends Node3D
 
 const SWING_SECONDS: float = 2.4
 const PROMPT_BY_STATE: Dictionary[bool, String] = {
-	false: "E: empurrar o pedestal",
-	true: "E: fechar a passagem",
+	false: "Push the pedestal",
+	true: "Close the passage",
 }
-const BLOCKED_PROMPT: String = "Saia do vão para fechar"
+const BLOCKED_PROMPT: String = "Step out of the gap to close it"
 
 ## Deslocamento da peça móvel, no espaço deste nó, quando a passagem está aberta.
 @export var open_offset: Vector3 = Vector3(-1.55, 0.0, 0.0)
@@ -107,5 +107,9 @@ func _on_path_body_exited(_body: Node3D) -> void:
 
 
 func _refresh_prompt() -> void:
-	_prompt.text = BLOCKED_PROMPT if is_open and is_path_blocked() else PROMPT_BY_STATE[is_open]
+	_prompt.text = (
+		BLOCKED_PROMPT
+		if is_open and is_path_blocked()
+		else InputHints.prompt(&"interact", PROMPT_BY_STATE[is_open])
+	)
 	_prompt.visible = _bodies_near > 0

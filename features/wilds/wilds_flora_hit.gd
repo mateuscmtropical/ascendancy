@@ -25,6 +25,8 @@ var blast_radius: float = 0.0
 var ground: Callable
 ## Quando o golpe caiu (Time.get_ticks_msec); a conta pode vir antes dele.
 var struck_msec: int = 0
+## O golpe é do jogador (BlowAuthor): só o que ele destrói rende madeira e pedra (WildsHarvest).
+var is_by_player: bool = false
 ## Onde (no mundo) a conta viu cada planta que quebra e voa -> como ela voa.
 var thrown_from: Dictionary[Transform3D, WildsThrownPlant] = {}
 
@@ -43,6 +45,8 @@ static func of_spell(strike: Impact, context: Node3D) -> WildsFloraHit:
 	var hit: WildsFloraHit = WildsFloraHit.new(
 		strike, strike.radius if context is Fireball else 0.0
 	)
+
+	hit.is_by_player = BlowAuthor.of(context) is PlayerController
 
 	if context is ExplosionSpell:
 		hit.blast_radius = ExplosionEffect.blast_radius_of(strike.energy)

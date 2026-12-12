@@ -32,11 +32,22 @@ const CLIMATE_FREQUENCY: float = 1.0 / 900.0
 const FOREST_HUMIDITY_RANGE: Vector2 = Vector2(-0.02, 0.14)
 const HIGHLAND_MOUNTAIN_RANGE: Vector2 = Vector2(0.3, 0.5)
 const NORMAL_PROBE: float = 1.0
+## O andar é limitado (pedido do dono): de -WORLD_HALF_SIZE a WORLD_HALF_SIZE metros nos dois eixos
+## (10 km, world/floors/floor1_layout.json). Na faixa EDGE_BAND antes da borda o chão vira montanha
+## inteira e ainda sobe EDGE_LIFT: a cordilheira em volta do mundo, que ninguém atravessa
+## (PlayerController ainda segura o corpo dentro de WORLD_HALF_SIZE - EDGE_KEEP_OUT).
+const WORLD_HALF_SIZE: float = 5000.0
+## Estreita (450 m) para a cidade grande e o forte do leste, no canto do desenho, caberem.
+const EDGE_BAND: Vector2 = Vector2(450.0, 120.0)
+const EDGE_LIFT: float = 160.0
+const EDGE_KEEP_OUT: float = 250.0
 
 var world_seed: int
 var floor_index: int
 var clearing: WildsClearing
 var rivers: WildsRivers
+## O lago grande desenhado pelo dono, só no andar 1 (floor_index 0); nulo nos outros.
+var great_lake: WildsGreatLake
 
 var _continent: FastNoiseLite
 var _hills: FastNoiseLite
@@ -62,27 +73,30 @@ func _init(
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
 
+	if floor_index == 0:
+		great_lake = WildsGreatLake.new(_ground_without_lake)
+
 
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
 func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var detail: float = detail_height(x, z) * rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail
-	var natural: float = rivers.carve(point, base)
+	var natural: float = _carve_lake(point, rivers.carve(point, base))
 
 	return _apply_clearing(x, z, natural)
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
 func raw_height(x: float, z: float) -> float:
-	var natural: float = _raw_smooth_height(x, z) + detail_height(x, z)
+	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
 
 	return _apply_clearing(x, z, natural)
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
 func smooth_height(x: float, z: float) -> float:
-	var natural: float = _raw_smooth_height(x, z)
+	var natural: float = _carve_lake(Vector2(x, z), _raw_smooth_height(x, z))
 
 	return _apply_clearing(x, z, natural)
 
@@ -97,16 +111,35 @@ func detail_height(x: float, z: float) -> float:
 	return _hills.get_noise_2d(x, z) * HILL_HEIGHT * hill_share + peaks * mountain_share(x, z)
 
 
-## 0 na planície, 1 no meio das montanhas.
+## 0 na planície, 1 no meio das montanhas (e na cordilheira da borda do mundo).
 func mountain_share(x: float, z: float) -> float:
 	var mask: float = _mountain_mask.get_noise_2d(x, z)
 
-	return smoothstep(MOUNTAIN_MASK_RANGE.x, MOUNTAIN_MASK_RANGE.y, mask)
+	return maxf(smoothstep(MOUNTAIN_MASK_RANGE.x, MOUNTAIN_MASK_RANGE.y, mask), edge_share(x, z))
+
+
+## 0 longe da borda do mundo, 1 na cordilheira dela (a faixa EDGE_BAND).
+static func edge_share(x: float, z: float) -> float:
+	var to_edge: float = WORLD_HALF_SIZE - maxf(absf(x), absf(z))
+
+	return smoothstep(EDGE_BAND.x, EDGE_BAND.y, to_edge)
+
+
+## Ponto (x, z) puxado para dentro da parte do mundo onde se anda.
+static func keep_inside(point: Vector2) -> Vector2:
+	var limit: float = WORLD_HALF_SIZE - EDGE_KEEP_OUT
+
+	return point.clamp(Vector2(-limit, -limit), Vector2(limit, limit))
 
 
 ## Nível da água sobre o ponto, ou WildsRivers.NO_WATER.
 func water_level_at(x: float, z: float) -> float:
-	return rivers.water_level(Vector2(x, z))
+	var level: float = rivers.water_level(Vector2(x, z))
+
+	if great_lake != null:
+		level = maxf(level, great_lake.water_level(Vector2(x, z)))
+
+	return level
 
 
 ## Tem água (rio ou lago) cobrindo o chão neste ponto.
@@ -183,7 +216,17 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 func _raw_smooth_height(x: float, z: float) -> float:
 	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
 
-	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT
+	var edge: float = edge_share(x, z)
+
+	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT + edge * edge * EDGE_LIFT
+
+
+func _ground_without_lake(x: float, z: float) -> float:
+	return _raw_smooth_height(x, z) + detail_height(x, z)
+
+
+func _carve_lake(point: Vector2, ground: float) -> float:
+	return ground if great_lake == null else great_lake.carve(point, ground)
 
 
 func _wilds_share(x: float, z: float) -> float:

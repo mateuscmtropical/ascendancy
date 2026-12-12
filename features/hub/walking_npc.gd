@@ -9,6 +9,8 @@ extends CharacterBody3D
 enum Activity { PATROL, STAND }
 enum PatrolState { WALKING, PAUSED }
 
+## O cristal do carma (KarmaCrystal) acima da cabeça, na altura de um adulto.
+const CRYSTAL_HEIGHT: float = 2.25
 const CHARACTER_MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
 const WALK_ANIMATION: StringName = &"ual1/Walk"
 ## Velocidade que o passo da biblioteca cobre no ritmo 1 (medida no pé de apoio, corpo de adulto).
@@ -88,6 +90,7 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * body_scale
 	add_child(_model)
 	_model.rest_expression(resting_mood)
+	KarmaCrystal.attach(self, CRYSTAL_HEIGHT * body_scale)
 
 	if is_walking:
 		_pace_walk()

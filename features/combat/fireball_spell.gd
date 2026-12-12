@@ -12,6 +12,8 @@ extends Node3D
 signal charge_started
 signal released(energy: float)
 signal fizzled
+## A carga chegou ao máximo agora (uma vez por carga): toca o aviso e a bola dá um clarão.
+signal fully_charged
 signal exploded(impact: Impact)
 
 const MIN_ENERGY: float = 200.0
@@ -52,8 +54,9 @@ const FLIGHT_UNIT_SIZE: float = 40.0
 const FLIGHT_RISE_SECONDS: float = 0.25
 const FLIGHT_FADE_SECONDS: float = 0.08
 const SILENT_DB: float = -60.0
+## O sino da carga cheia: forte o bastante para vencer o crepitar no máximo.
+const CUE_VOLUME_DB: float = 0.0
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
-const THROW_SOUND: AudioStream = preload("res://art/audio/fireball_throw.tres")
 ## O dono achou o disparo baixo: acima dos outros estrondos (o limitador do Master segura o pico).
 const THROW_BOOST_DB: float = 8.0
 const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
@@ -68,10 +71,16 @@ var is_charging: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
 var is_aimed: bool = false
+## O aviso da carga cheia já tocou nesta carga.
+var has_cued_full: bool = false
 
+## O corpo travado na mira: a bola solta curva de leve atrás dele (Fireball.homing_target).
+var aim_body: Node3D
 ## A bola entre as mãos, da carga até sair voando.
 var _held_ball: Fireball
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+## O sino que avisa a carga cheia (próprio, para não cortar o crepitar).
+var _cue_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## O sumiço do crepitar depois de soltar; uma carga nova o interrompe.
 var _charge_fade: Tween
 ## O chão e as plantas que a bola queima enquanto carrega.
@@ -83,7 +92,36 @@ func _ready() -> void:
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 6.0
 	add_child(_charge_player)
+	_cue_player.stream = FireballSounds.FULL_CHARGE_CUE
+	_cue_player.bus = &"Effects"
+	_cue_player.unit_size = 6.0
+	_cue_player.volume_db = CUE_VOLUME_DB
+	add_child(_cue_player)
 	EffectPrewarm.warm(BALL_SCENE, self)
+	ScorchTrail.prepare()
+	ScorchMark.prepare()
+	set_process(not ScorchTrail.are_textures_ready() or not ScorchMark.are_textures_ready())
+
+
+func _process(_delta: float) -> void:
+	var trail_ready: bool = ScorchTrail.poll_prepare()
+	var mark_ready: bool = ScorchMark.poll_prepare()
+
+	if trail_ready and mark_ready:
+		set_process(false)
+
+
+## Saindo da cena: as texturas de queimado já assadas sobem, e no meio da carga (o jogador some, a
+## fase troca) a bola da mão vai junto: ela mora na raiz e ficaria lá para sempre.
+func _exit_tree() -> void:
+	ScorchTrail.finish_prepare()
+	ScorchMark.finish_prepare()
+
+	if _held_ball == null:
+		return
+
+	is_charging = false
+	_drop_ball()
 
 
 func _physics_process(delta: float) -> void:
@@ -92,6 +130,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_charging:
 		charge_seconds += delta
+		_cue_full_charge()
 		_charge_player.volume_db = lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio())
 		_charge_player.pitch_scale = lerpf(CHARGE_LOW_PITCH, CHARGE_HIGH_PITCH, charge_ratio())
 
@@ -131,6 +170,7 @@ func begin_charge() -> void:
 
 	is_charging = true
 	charge_seconds = 0.0
+	has_cued_full = false
 	_held_ball = BALL_SCENE.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
@@ -228,8 +268,14 @@ func _throw(energy: float) -> void:
 
 	start = ball.global_position
 	ball.exploded.connect(exploded.emit)
+	ball.homing_target = aim_body if is_instance_valid(aim_body) else null
 	ball.launch(throw_direction(start), energy, self)
-	Destruction.boost(Destruction.play_sound_at(THROW_SOUND, start, energy, self), THROW_BOOST_DB)
+	Destruction.boost(
+		Destruction.play_sound_at(
+			FireballSounds.throw_for(charge_for(energy)), start, energy, self
+		),
+		THROW_BOOST_DB
+	)
 	_roar_along(ball, energy)
 
 
@@ -259,6 +305,17 @@ func _roar_along(ball: Fireball, energy: float) -> void:
 			_fade_out(roar, FLIGHT_FADE_SECONDS),
 		CONNECT_ONE_SHOT
 	)
+
+
+## A primeira vez que a carga chega ao máximo: toca o sino e a bola dá um clarão.
+func _cue_full_charge() -> void:
+	if has_cued_full or charge_seconds < FULL_CHARGE_SECONDS:
+		return
+
+	has_cued_full = true
+	_cue_player.play()
+	_held_ball.flare()
+	fully_charged.emit()
 
 
 ## Abaixa o som até sumir em seconds e então para (volume em dB: a queda soa por igual).

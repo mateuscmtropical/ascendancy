@@ -1,0 +1,128 @@
+class_name QuestCatalog
+extends RefCounted
+## As missões do primeiro andar (pedido do dono: "o fazendeiro estar tendo problemas com javalis
+## comendo a plantação, por exemplo, mas não se limitando a isso"). Todas de caça, como as
+## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
+## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
+## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk) ou um que o
+## hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
+## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
+## a missão fica muda e só mostra o texto.
+
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS }
+enum Line { OFFER, WAITING, DONE }
+
+const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
+const BODY_PATH: String = "res://art/characters/%s.gltf"
+const LINE_NAMES: Dictionary[Line, String] = {
+	Line.OFFER: "offer",
+	Line.WAITING: "waiting",
+	Line.DONE: "done",
+}
+const QUESTS: Dictionary[Quest, Dictionary] = {
+	Quest.BOARS:
+	{
+		"giver": "Farmer Bram",
+		"voice": "farmer",
+		"body": "villager_male",
+		"spot": Vector3(96.0, 0.0, -44.0),
+		"facing": -90.0,
+		"title": "Boars in the Turnips",
+		"goal": "Drive off the boars raiding the fields",
+		"species": [Creature.Species.BOAR],
+		"count": 5,
+		"coins": 30,
+		"xp": 50.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Boars! Every night they tear up my turnips. Bring down five of them "
+				+ "out past the gate and I'll pay you for your trouble."
+			),
+			Line.WAITING: "Still hearing them grunt out there. Keep at it.",
+			Line.DONE: "Quiet fields at last. Here, you've earned every coin.",
+		},
+	},
+	Quest.SLIMES:
+	{
+		"giver": "Herbalist Wren",
+		"voice": "herbalist",
+		"body": "villager_female",
+		"spot": Vector3(-96.0, 0.0, -50.0),
+		"facing": 90.0,
+		"title": "Slime in the Meadow",
+		"goal": "Clear out the slimes souring the herb meadows",
+		"species": [Creature.Species.SLIME, Creature.Species.SLIME_BRUTE],
+		"count": 8,
+		"coins": 45,
+		"xp": 70.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"The slimes have crept into the far meadows and spoiled half my herbs. "
+				+ "Thin them out, eight should do it."
+			),
+			Line.WAITING: "My herbs won't wait forever. Mind the big ones.",
+			Line.DONE: "The meadow smells sweet again. Thank you, truly.",
+		},
+	},
+	Quest.WOLVES:
+	{
+		"giver": "Hunter Kael",
+		"voice": "hunter",
+		"body": "adventurer_male",
+		"spot": Vector3(96.0, 0.0, -64.0),
+		"facing": -90.0,
+		"title": "The Grey Pack",
+		"goal": "Hunt the wolves stalking the road",
+		"species": [Creature.Species.WOLF],
+		"count": 4,
+		"coins": 70,
+		"xp": 110.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"A grey pack has been stalking travellers past the slime fields. They "
+				+ "hunt together, so watch your flanks. Four of them, and the road is "
+				+ "safe."
+			),
+			Line.WAITING: "The pack's still out there. Never let them circle you.",
+			Line.DONE: "Four wolves. That's fine hunting. Your share.",
+		},
+	},
+	Quest.BANDITS:
+	{
+		"giver": "Guard",
+		"voice": "guard",
+		"npc": "Guard",
+		"title": "Bandits on the Road",
+		"goal": "Break the bandit camp",
+		"species": [Creature.Species.BANDIT],
+		"count": 3,
+		"coins": 100,
+		"xp": 130.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Bandits are holding the far road and robbing the carts. The garrison "
+				+ "can't spare a man. Deal with three of them and the town will pay."
+			),
+			Line.WAITING: "Carts are still coming back empty. The bandits are out there.",
+			Line.DONE: "The road is open again. The town thanks you, and so do I.",
+		},
+	},
+}
+
+
+static func voice_of(quest: Quest, line: Line) -> AudioStream:
+	var path: String = VOICE_PATH % [QUESTS[quest]["voice"], LINE_NAMES[line]]
+
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+static func counts(quest: Quest, species: Creature.Species) -> bool:
+	return (QUESTS[quest]["species"] as Array).has(species)

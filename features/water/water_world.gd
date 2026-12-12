@@ -7,6 +7,8 @@ extends Node3D
 ## tamanho dos rios: o que a água desenha o shader faz, e a física só olha perto de quem joga.
 
 const WATER_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water.tres")
+## A mesma água ao longe, sem ler a tela (WildsChunkView troca por ela longe da câmera).
+const FAR_MATERIAL: ShaderMaterial = preload("res://art/materials/wilds_water_far.tres")
 const SUNLIGHT_REFRESH_SECONDS: float = 0.5
 ## Explosão com a água mais perto que isto (m) além do raio dela ainda a sacode.
 const SHOCK_EXTRA_REACH: float = 40.0
@@ -52,6 +54,7 @@ func open(
 	rivers = world_rivers
 	style = WaterStyles.for_floor(floor_index)
 	style.apply_to(WATER_MATERIAL)
+	style.apply_to(FAR_MATERIAL)
 	hits.clear()
 	_push_hits()
 	floaters.focus = focus
@@ -65,14 +68,20 @@ func open(
 func _process(delta: float) -> void:
 	_clock += delta
 	_seconds_until_sunlight -= delta
-	WATER_MATERIAL.set_shader_parameter(&"water_clock", _clock)
+	_set_on_every_surface(&"water_clock", _clock)
 
 	if hits.expire(_clock):
 		_push_hits()
 
 	if _seconds_until_sunlight <= 0.0 and day_night != null:
 		_seconds_until_sunlight = SUNLIGHT_REFRESH_SECONDS
-		WATER_MATERIAL.set_shader_parameter(&"sunlight", day_night.sunlight)
+		set_river_parameter(&"sunlight", day_night.sunlight)
+
+
+## Rios e lagos, de perto e de longe, recebem o mesmo valor (sol, crateras).
+static func set_river_parameter(parameter: StringName, value: Variant) -> void:
+	WATER_MATERIAL.set_shader_parameter(parameter, value)
+	FAR_MATERIAL.set_shader_parameter(parameter, value)
 
 
 func _exit_tree() -> void:
@@ -80,9 +89,11 @@ func _exit_tree() -> void:
 	_push_hits()
 
 
-## Nível da água sobre o ponto (WildsRivers.NO_WATER onde não há).
+## Nível da água sobre o ponto, rio ou água parada (WildsRivers.NO_WATER onde não há).
 func level_at(point: Vector3) -> float:
-	return rivers.water_level(Vector2(point.x, point.z))
+	var river: float = rivers.water_level(Vector2(point.x, point.z))
+
+	return maxf(river, WaterPool.level_of_pools(point))
 
 
 func clock() -> float:
@@ -103,13 +114,15 @@ func shock_at(impact: Impact) -> void:
 	var near: Array[Vector4] = WaterVoices.nearest_water(rivers, impact.origin, 1)
 	var loudness: float = Destruction.loudness_of(impact.energy)
 	var strength: float = SHOCK_BASE_STRENGTH + SHOCK_LOUDNESS_STRENGTH * loudness
-	var spot: Vector3
+	var spot: Vector3 = WaterPool.nearest_center(impact.origin)
 	var gap: float
 
-	if near.is_empty():
+	if not near.is_empty() and not _is_closer(spot, Vector3(near[0].x, 0.0, near[0].z), impact):
+		spot = Vector3(near[0].x, near[0].y, near[0].z)
+
+	if is_nan(spot.x):
 		return
 
-	spot = Vector3(near[0].x, near[0].y, near[0].z)
 	gap = Vector2(spot.x - impact.origin.x, spot.z - impact.origin.z).length()
 
 	if gap > impact.radius + SHOCK_EXTRA_REACH:
@@ -119,6 +132,27 @@ func shock_at(impact: Impact) -> void:
 	splashes.blast_effects(spot, strength >= COLUMN_STRENGTH, impact.energy)
 
 
+## spot (água parada, x NAN sem nenhuma) fica mais perto da explosão que river (o rio mais perto).
+static func _is_closer(spot: Vector3, river: Vector3, impact: Impact) -> bool:
+	var origin: Vector2 = Vector2(impact.origin.x, impact.origin.z)
+
+	if is_nan(spot.x):
+		return false
+
+	return (
+		origin.distance_to(Vector2(spot.x, spot.z)) < origin.distance_to(Vector2(river.x, river.z))
+	)
+
+
 func _push_hits() -> void:
-	WATER_MATERIAL.set_shader_parameter(&"ripple_hits", hits.padded())
-	WATER_MATERIAL.set_shader_parameter(&"ripple_hit_count", hits.count())
+	_set_on_every_surface(&"ripple_hits", hits.padded())
+	_set_on_every_surface(&"ripple_hit_count", hits.count())
+
+
+## O rio e a superfície de cada água parada recebem o mesmo valor (anéis e relógio das batidas).
+func _set_on_every_surface(parameter: StringName, value: Variant) -> void:
+	WATER_MATERIAL.set_shader_parameter(parameter, value)
+
+	for pool in WaterPool.placed:
+		if pool.surface_material != null:
+			pool.surface_material.set_shader_parameter(parameter, value)
