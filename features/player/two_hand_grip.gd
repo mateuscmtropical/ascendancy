@@ -1,133 +1,141 @@
 class_name TwoHandGrip
 extends Node
-## A mão esquerda quando não há escudo (pedido do dono, 08/12: sem escudo o corpo ficava na pose
-## de escudo, e o botão direito devia pôr a espada nas duas mãos e bater mais forte). Sem clipe
-## novo: o braço esquerdo vai por IK de dois ossos (TwoBoneIK3D, como o alaúde do menestrel):
-## - duas mãos (toggle no botão direito): o golpe com GRIP_POWER; parado na guarda de luta as
-##   duas mãos vão ao cabo à frente da barriga (a direita também por IK: no clipe a espada pende
-##   do lado); golpeando, a esquerda segue o cabo enquanto o alcança;
-## - uma mão só: na guarda de luta (melee/Sword_Idle, a pose do escudo) a mão descansa ao lado do
-##   quadril; nos outros clipes o braço segue o clipe.
-## WeaponHands liga o IK ao esqueleto e à espada de agora (attach) toda vez que põe as armas.
+## A mão esquerda nas duas mãos quando a arma NÃO é espada. Os clipes melee/*_2H põem a palma
+## esquerda CLIP_SPACING abaixo da direita, o lugar certo no cabo das espadas; clava, machado, maça
+## e adaga têm a segunda pegada (marcador grip_off do glb) noutro ponto do cabo, onde o clipe deixa
+## a mão no ar. Nelas o braço esquerdo vai por IK de dois ossos (TwoBoneIK3D, como o alaúde do
+## menestrel) até o grip_off; nas espadas nada liga e o braço segue o clipe.
+## A lança fica de fora: a segunda pegada dela está 48 cm atrás da mão direita, fora do alcance do
+## braço nas poses de espada (medido: o IK esticado ainda fica a 21-39 cm). A mão segue o clipe,
+## na haste logo atrás da direita, até a lança ter clipes próprios.
+## Acha sozinho a arma na mão (osso WeaponHands.MAIN_BONE) enquanto WeaponHands diz duas mãos.
 
-const GRIP_POWER: float = 1.3
-const GUARD_ANIMATION: StringName = &"melee/Sword_Idle"
 const ARM_BONES: Array[String] = ["upperarm_l", "lowerarm_l", "hand_l"]
-const RIGHT_ARM_BONES: Array[String] = ["upperarm_r", "lowerarm_r", "hand_r"]
-## Do marcador de pegada da espada para o pomo (eixo -Y da arma, m): onde a mão esquerda segura.
-const HILT_OFFSET: Vector3 = Vector3(0.0, -0.085, 0.0)
-## No quadro do modelo (+X esquerda dele, +Y cima, +Z frente, m a partir dos pés): mão solta ao
-## lado do quadril e o ponto para onde o cotovelo é puxado em cada caso.
-const REST_HAND: Vector3 = Vector3(0.28, 0.92, 0.08)
-const REST_ELBOW: Vector3 = Vector3(0.55, 1.0, -0.3)
+const OFF_GRIP_MARKER: String = "grip_off"
+## Onde os clipes de duas mãos põem a palma esquerda, abaixo da direita (tools_src/sword_rig.py,
+## HILT_SPACING), e a folga até a qual o grip_off do glb conta como o mesmo ponto.
+const CLIP_SPACING: float = 0.0875
+const MAX_CLIP_MISMATCH: float = 0.02
+## Segunda pegada mais longe que isto do ponto do clipe o braço não alcança (a lança).
+const MAX_REACH_FROM_CLIP: float = 0.3
+## No quadro do modelo (+X esquerda dele, +Y cima, +Z frente, m a partir dos pés): o ponto para
+## onde o cotovelo é puxado.
 const HILT_ELBOW: Vector3 = Vector3(0.6, 0.8, 0.3)
-## Guarda de duas mãos: os pulsos um sobre o outro no cabo, à frente da barriga, e os cotovelos.
-const GUARD_RIGHT_HAND: Vector3 = Vector3(-0.04, 1.08, 0.36)
-const GUARD_LEFT_HAND: Vector3 = Vector3(0.04, 1.0, 0.33)
-const GUARD_RIGHT_ELBOW: Vector3 = Vector3(-0.6, 0.8, 0.1)
-const GUARD_LEFT_ELBOW: Vector3 = Vector3(0.6, 0.8, 0.1)
-## O cabo longe do ombro (a espada baixa do lado, ou no meio do golpe) o braço não alcança: o IK
-## some aos poucos entre estas frações do comprimento do braço, em vez de esticá-lo pelo corpo.
-const REACH_SHARE: Vector2 = Vector2(1.15, 0.98)
 
-var is_two_handed: bool = false
+@export var player: Node3D
+@export var model: CharacterModel
 
-var _model: CharacterModel
+var _weapon: Node3D
 var _ik: TwoBoneIK3D
-var _guard_ik: TwoBoneIK3D
-var _guard_right: Node3D
-var _guard_left: Node3D
-var _guard_pole: Node3D
 var _hilt: Node3D
-var _rest: Node3D
 var _pole: Node3D
-var _arm_length: float = 0.0
 
 
-func _init() -> void:
-	name = &"TwoHandGrip"
+## Verdadeiro quando a segunda pegada da arma não cai onde os clipes de duas mãos põem a mão,
+## mas fica ao alcance do braço dali.
+static func needs_correction(weapon: Node3D) -> bool:
+	var main_grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
+	var off_grip: Node3D = weapon.find_child(OFF_GRIP_MARKER, true, false)
+	var mismatch: float
+
+	if main_grip == null or off_grip == null:
+		return false
+
+	mismatch = off_grip.position.distance_to(main_grip.position + Vector3.DOWN * CLIP_SPACING)
+
+	return mismatch > MAX_CLIP_MISMATCH and mismatch < MAX_REACH_FROM_CLIP
 
 
-## Quanto o golpe ganha pela pegada de agora.
-func power() -> float:
-	return GRIP_POWER if is_two_handed else 1.0
+## Verdadeiro enquanto o IK leva a mão esquerda (duas mãos numa arma que não é espada).
+func is_correcting() -> bool:
+	return is_instance_valid(_ik) and _ik.active
 
 
-## Liga o braço esquerdo à espada na mão (sword) do corpo de model; null em sword desliga tudo.
-func attach(model: CharacterModel, sword: Node3D) -> void:
+## Liga o braço esquerdo à segunda pegada da arma na mão; null ou uma espada desliga tudo.
+func attach(weapon: Node3D) -> void:
 	detach()
+	_weapon = weapon
 
-	if sword == null:
+	if weapon == null or not needs_correction(weapon):
 		return
 
-	_model = model
-	_hilt = _marker(sword, sword.find_child(WeaponHands.GRIP_MARKER, true, false).position)
-	_hilt.position += HILT_OFFSET
-	_rest = _marker(model, REST_HAND)
-	_pole = _marker(model, REST_ELBOW)
-	_guard_right = _marker(model, GUARD_RIGHT_HAND)
-	_guard_left = _marker(model, GUARD_LEFT_HAND)
-	_guard_pole = _marker(model, GUARD_RIGHT_ELBOW)
-	# A direita antes: a esquerda resolve por cima do braço da espada já no lugar.
-	_guard_ik = _arm_ik(model.skeleton(), "RightArmGuard", RIGHT_ARM_BONES, _guard_pole)
-	_guard_ik.set_target_node(0, _guard_ik.get_path_to(_guard_right))
+	_hilt = _marker(weapon, weapon.find_child(OFF_GRIP_MARKER, true, false).position)
+	_pole = _marker(model, HILT_ELBOW)
 	_ik = _arm_ik(model.skeleton(), "LeftArmGrip", ARM_BONES, _pole)
-	_arm_length = _length_of_arm(model.skeleton())
+	_ik.set_target_node(0, _ik.get_path_to(_hilt))
+	_ik.active = true
 
 
 func detach() -> void:
-	for node: Node in [_ik, _guard_ik, _hilt, _rest, _pole, _guard_right, _guard_left, _guard_pole]:
-		if is_instance_valid(node):
-			node.queue_free()
+	# Um a um: a arma solta leva o marcador junto, e nó já solto não entra em lista tipada.
+	if is_instance_valid(_ik):
+		_ik.queue_free()
+
+	if is_instance_valid(_hilt):
+		_hilt.queue_free()
+
+	if is_instance_valid(_pole):
+		_pole.queue_free()
 
 	_ik = null
+	_weapon = null
 
 
 func _process(_delta: float) -> void:
-	var in_guard: bool
-	var target: Node3D
+	var weapon: Node3D = _weapon_in_two_hands()
+
+	# A arma embainhada pela tecla é solta ainda em duas mãos, e nó solto se compara igual a null:
+	# sem isto o IK seguiria a arma que já não existe.
+	if weapon != _weapon or (is_instance_valid(_ik) and not is_instance_valid(_weapon)):
+		attach(weapon)
 
 	if not is_instance_valid(_ik):
 		return
 
-	in_guard = _model.current_animation() == GUARD_ANIMATION
-	_guard_ik.active = is_two_handed and in_guard
-	_ik.active = is_two_handed or in_guard
-
-	if not _ik.active:
-		return
-
-	target = _rest
-
-	if is_two_handed:
-		target = _guard_left if in_guard else _hilt
-
-	_ik.set_target_node(0, _ik.get_path_to(target))
-	_ik.influence = _reach_of(_hilt) if target == _hilt else 1.0
-	_pole.position = REST_ELBOW if target == _rest else HILT_ELBOW
-	_pole.position = GUARD_LEFT_ELBOW if target == _guard_left else _pole.position
+	_place_target()
 
 
-## 1 com o alvo ao alcance do ombro, 0 longe demais (REACH_SHARE).
-func _reach_of(target: Node3D) -> float:
-	var skeleton: Skeleton3D = _model.skeleton()
-	var shoulder: Vector3 = (
-		skeleton.global_transform
-		* skeleton.get_bone_global_pose(skeleton.find_bone(ARM_BONES[0])).origin
-	)
-	var distance: float = shoulder.distance_to(target.global_position)
+## A arma na mão direita enquanto a pegada é de duas mãos; null fora disso.
+func _weapon_in_two_hands() -> Node3D:
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	var attachments: Array[Node]
 
-	return smoothstep(_arm_length * REACH_SHARE.x, _arm_length * REACH_SHARE.y, distance)
+	if hands == null or not hands.is_two_handed():
+		return null
+
+	if is_instance_valid(_weapon) and not _weapon.get_parent().is_queued_for_deletion():
+		return _weapon
+
+	attachments = model.skeleton().get_children().filter(_holds_the_main_weapon)
+
+	return null if attachments.is_empty() else attachments[0].get_child(0) as Node3D
 
 
-## Ombro ao cotovelo mais cotovelo ao pulso, na pose de descanso.
-static func _length_of_arm(skeleton: Skeleton3D) -> float:
-	var points: Array = ARM_BONES.map(
-		func(bone: String) -> Vector3:
-			return skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
+static func _holds_the_main_weapon(node: Node) -> bool:
+	var attachment: BoneAttachment3D = node as BoneAttachment3D
+
+	return (
+		attachment != null
+		and attachment.bone_name == WeaponHands.MAIN_BONE
+		and attachment.get_child_count() > 0
+		and not attachment.is_queued_for_deletion()
 	)
 
-	return points[0].distance_to(points[1]) + points[1].distance_to(points[2])
+
+## O alvo do IK é o pulso: recua da segunda pegada o tanto que a palma fica à frente dele
+## (WeaponHands.OFF_GRIP_OFFSET, no quadro da mão), para a palma cair no cabo.
+func _place_target() -> void:
+	var skeleton: Skeleton3D = model.skeleton()
+	var hand: Basis = (
+		(
+			skeleton.global_transform
+			* skeleton.get_bone_global_pose(skeleton.find_bone(ARM_BONES[2]))
+		)
+		. basis
+	)
+	var grip: Node3D = _weapon.find_child(OFF_GRIP_MARKER, true, false)
+
+	_hilt.global_position = grip.global_position - hand * WeaponHands.OFF_GRIP_OFFSET
 
 
 static func _arm_ik(

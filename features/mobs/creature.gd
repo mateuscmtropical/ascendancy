@@ -168,7 +168,7 @@ func mood() -> Mood:
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var author: Node = BlowAuthor.of(context)
 	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
-	var damage: float = Vitals.damage_from_energy(energy)
+	var damage: float = CreatureBlows.damage_of(impact, energy, context)
 	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
 
@@ -181,11 +181,12 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	_last_striker = author
+	BlowFeel.landed(context)
 	_was_burned = context is Fireball or context is ExplosionSpell
 	_body.show_hit(is_blocked)
 
 	if not is_blocked:
-		global_position += push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX)
+		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
 	vitals.take_damage(damage)
 	_alert_group()
@@ -488,7 +489,7 @@ func _die() -> void:
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)
-	_body.vanish(queue_free)
+	_body.die(_random.randi(), queue_free)
 
 
 func _distance_to_prey() -> float:

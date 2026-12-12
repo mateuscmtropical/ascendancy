@@ -16,6 +16,12 @@ further than WRIST_BEND_DEGREES. Channels are interpolated with a cubic that nev
 stays held). A clip may take the trunk and the legs from the frames of a library clip (`core`) and solve only
 the arms on top: the armed walk and run.
 
+A clip is baked in one of three holds (`hold` of bake): SHIELD as above; FREE, sword alone, where the left hand is
+empty (relaxed fingers; its arm comes from the keys of sword_moves.freed or from the library clip); TWO_HANDS,
+where the `shield` and `face` channels are not used: the left hand takes the hilt HILT_SPACING below the sword
+hand, wherever the solved sword hand put it, so both hands stay on the hilt through a whole swing (the bake prints
+how far the left hand was left from the hilt, `GRIP`).
+
 On top of the keys, the authored clips follow the animation principles (docs/review/disney_referencias.md), and
 every key still lands on its frame (the strike, the chain frame, the guard at the end):
   overlap       the hips and the chest start a move a little before the arm (LEAD_FRAMES) and the head trails it,
@@ -54,6 +60,18 @@ ARC_PIVOTS = {"sword": Vector((-0.17, 0.0, 0.0)), "shield": Vector((0.17, 0.0, 0
 # share of the way from the hips' turn to the chest's that each spine bone takes
 SPINE_SHARES = (0.3, 0.65, 1.0)
 WRIST_BEND_DEGREES = 60.0
+# In a cut the blade never folds back toward the elbow further than this past the square of the forearm (a fist
+# cannot: the cuts keyed that way showed the sword upside down in the hand, as a dagger held point down). The elbow
+# swings round the shoulder-wrist line, up to ELBOW_SWING_DEGREES, to give the blade the direction the key asks;
+# what is left the wrist limit takes.
+CUT_FOLD_DEGREES = 30.0
+ELBOW_SWING_DEGREES = 50
+ELBOW_HOME_DEGREES = 6.0
+# the most the elbow turns from one sample to the next
+ELBOW_STEP_DEGREES = 8
+# In a cut the blade turns round the forearm (the forearm's own twist) no faster than this a sample: a blade that
+# sweeps across the forearm's line goes round the wrist's limit instead of jumping to its other side.
+FOREARM_TWIST_DEGREES = 45.0
 # Channels that are directions, not places (the blade, the buckler's face): they turn on the sphere between keys,
 # never through a short vector, which flips the sword in the hand within a frame.
 DIRECTION_CHANNELS = ("blade", "face")
@@ -69,7 +87,23 @@ KNEE_FOLLOWS_SOLE = 0.6
 KNEE_OUT = 0.2
 # a foot lifted more than this is in the air: its toes follow it instead of lying flat
 TOE_LIFT = 0.04
-ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+# Where the hilt sits in each hand, in the hand bone's frame (WeaponHands.MAIN_GRIP_OFFSET / OFF_GRIP_OFFSET), and
+# how far down the hilt from the sword hand the other hand holds it (the grip_off marker of the swords: 0.085 and
+# 0.09 m; WeaponHands.TWO_HAND_SPACING).
+MAIN_GRIP = Vector((-0.02, 0.08, 0.0))
+OFF_GRIP = Vector((0.02, 0.08, 0.0))
+HILT_SPACING = 0.0875
+# a two-handed clip whose left hand is left further than this from the hilt is a failed bake
+MAX_OFF_GAP = 0.02
+# How a clip holds the weapons: sword and buckler; sword alone, the left arm free; both hands on the hilt.
+SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
+# The buckler alone (the right hand a fist: solved as SHIELD, drawn without the sword) and the buckler in both hands
+# (the right hand on its rim, RIM_REACH to the right of the left fist that holds it by the middle).
+SHIELD_ONLY, SHIELD_TWO_HANDS = "shield_only", "shield_two_hands"
+RIM_REACH = 0.17
+UP = Vector((0.0, 0.0, 1.0))
+FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
+ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", *FINGER_WORDS)
 # the bones of an arm that swings as in the library clip, only its fingers closed on the grip
 SWINGING_ARM = {side: (f"clavicle_{side}", f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}") for side in ("l", "r")}
 
@@ -173,17 +207,72 @@ def placed(point: Vector, turn_matrix: Matrix) -> Matrix:
     return Matrix.Translation(point) @ turn_matrix.to_4x4()
 
 
-def within_wrist(aim: Vector, forearm: Vector) -> Vector:
-    """The aim no closer to the forearm's line than the wrist bends."""
-    limit = math.sin(math.radians(WRIST_BEND_DEGREES))
+def within_wrist(aim: Vector, forearm: Vector, fold_degrees: float = WRIST_BEND_DEGREES) -> Vector:
+    """The aim no closer to the forearm's line than the wrist bends: WRIST_BEND_DEGREES away from the elbow,
+    fold_degrees back toward it."""
     along = aim.dot(forearm)
+    limit = min(max(along, -math.sin(math.radians(fold_degrees))), math.sin(math.radians(WRIST_BEND_DEGREES)))
 
-    if abs(along) <= limit:
+    if along == limit:
         return aim
 
     across = (aim - forearm * along).normalized()
 
-    return across * math.sqrt(1.0 - limit * limit) + forearm * math.copysign(limit, along)
+    return across * math.sqrt(1.0 - limit * limit) + forearm * limit
+
+
+def twist_limited(aim: Vector, forearm: Vector, last_aim: Vector | None) -> Vector:
+    """The aim as far along the forearm as it is, turned round the forearm from the last sample's aim no further
+    than FOREARM_TWIST_DEGREES."""
+    along = aim.dot(forearm)
+    across = aim - forearm * along
+    before = last_aim - forearm * last_aim.dot(forearm) if last_aim else across
+
+    if across.length < 1e-6 or before.length < 1e-6:
+        return aim
+
+    turn = before.rotation_difference(across)
+    most = math.radians(FOREARM_TWIST_DEGREES)
+
+    if turn.angle <= most:
+        return aim
+
+    # half a turn has no shorter way round: any axis across would leave the forearm's plane, so turn round it
+    axis = forearm if abs(turn.axis.dot(forearm)) < 0.5 else turn.axis
+    limited = Quaternion(axis, most) @ before.normalized()
+
+    return limited * across.length + forearm * along
+
+
+def elbow_swing(shoulder: Vector, elbow: Vector, wrist: Vector, aim: Vector, fold_degrees: float, last: float | None) -> float:
+    """The turn (degrees) of the elbow round the shoulder-wrist line that leaves the blade within the wrist's bend
+    (fold_degrees toward the elbow, WRIST_BEND_DEGREES away from it), as far as ELBOW_SWING_DEGREES: the one
+    closest to the last sample's turn on its way home (ELBOW_HOME_DEGREES a sample), so the elbow never jumps.
+    Without it a blade that sweeps across the forearm's line jumps from one side of the wrist's limit to the
+    other and the hand flips half a turn within a frame."""
+    axis = (wrist - shoulder).normalized()
+    centre = shoulder + axis * (elbow - shoulder).dot(axis)
+    spoke = elbow - centre
+    length = (wrist - elbow).length
+    # blade along the forearm with the elbow turned by t: steady - cosine * cos(t) - sine * sin(t)
+    steady = aim.dot(wrist - centre) / length
+    cosine, sine = aim.dot(spoke) / length, aim.dot(axis.cross(spoke)) / length
+    floor, ceiling = -math.sin(math.radians(fold_degrees)), math.sin(math.radians(WRIST_BEND_DEGREES))
+    # the first sample of a clip takes the smallest turn there is: the pose a chained cut starts from is the
+    # same whatever came before
+    step = ELBOW_STEP_DEGREES if last is not None else 2 * ELBOW_SWING_DEGREES
+    last = last or 0.0
+    wanted = math.copysign(max(abs(last) - ELBOW_HOME_DEGREES, 0.0), last)
+
+    def cost(turn: int) -> tuple:
+        along = steady - cosine * math.cos(math.radians(turn)) - sine * math.sin(math.radians(turn))
+
+        return (max(floor - along, along - ceiling, 0.0), abs(turn - wanted))
+
+    lowest = max(round(last) - step, -ELBOW_SWING_DEGREES)
+    highest = min(round(last) + step, ELBOW_SWING_DEGREES)
+
+    return float(min(range(lowest, highest + 1), key=cost))
 
 
 def sword_hand(blade: Vector, forearm: Vector) -> Matrix:
@@ -204,14 +293,26 @@ HAND_TURN = {"r": sword_hand, "l": shield_hand}
 class SwordRig(Rig):
     """The character in its rest pose with a closed grip, solved from the channels above."""
 
-    def __init__(self, armature, finger_grip: dict) -> None:
+    def __init__(self, armature, finger_grip: dict, relaxed_fingers: dict | None = None) -> None:
         super().__init__(armature)
         shoulders = [self.joint[f"upperarm_{side}"] for side in SIDES]
         self.grip = {name: quaternion.to_matrix().to_4x4() for name, quaternion in finger_grip.items()}
+        # the fingers of the empty left hand (FREE)
+        self.relaxed = {name: quaternion.to_matrix().to_4x4() for name, quaternion in (relaxed_fingers or {}).items()}
+        self.hold = SHIELD
+        # how far the left hand was left from the hilt at worst, in the clip being baked (TWO_HANDS)
+        self.off_gap = 0.0
         self.chest_point = self.guard["spine_03"].inverted() @ ((shoulders[0] + shoulders[1]) / 2.0)
         self.heel = {side: self.joint[f"foot_{side}"] - self.joint[f"ball_{side}"] for side in SIDES}
         # how far the worst leg target was out of reach, per clip being baked
         self.overreach = 0.0
+        # per solved frame of the clip being baked: (blade along the forearm, the sword hand's turn)
+        self.wrist_log = []
+        # how far the blade may fold toward the elbow in the clip being baked (bake sets CUT_FOLD_DEGREES in a cut)
+        self.fold_degrees = WRIST_BEND_DEGREES
+        # the elbow's turn at the last solved sample (elbow_swing)
+        self.swing = None
+        self.last_aim = None
 
     def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
         world = self.core_from(core, swinging) if core else self.solve_core(pose)
@@ -222,7 +323,7 @@ class SwordRig(Rig):
             if name in world:
                 continue
 
-            world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.grip.get(name, Matrix.Identity(4))
+            world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
             if name.startswith("upperarm"):
                 self.solve_arm(name[-1], pose, world, chest)
@@ -230,7 +331,50 @@ class SwordRig(Rig):
             if name.startswith("thigh"):
                 self.solve_leg(name[-1], pose, world)
 
+        if self.hold == TWO_HANDS:
+            blade = world["hand_r"].to_3x3().col[2].normalized()
+            self.solve_second_hand("l", world["hand_r"] @ MAIN_GRIP - blade * HILT_SPACING, blade, pose, world, chest)
+
+        if self.hold == SHIELD_TWO_HANDS:
+            # the face of the buckler is where the keys aim it (the left hand may have been held short by the wrist)
+            face = (chest.to_3x3() @ pose["face"]).normalized()
+            across = face.cross(UP).normalized()
+            self.solve_second_hand("r", world["hand_l"] @ OFF_GRIP + across * RIM_REACH, across.cross(face), pose, world, chest)
+
         return world
+
+    def fingers_of(self, name: str) -> Matrix:
+        grip = self.relaxed if self.hold == FREE and name.endswith("_l") else self.grip
+
+        return grip.get(name, Matrix.Identity(4))
+
+    def solve_second_hand(self, side: str, point: Vector, blade: Vector, pose: dict, world: dict, chest: Matrix) -> None:
+        """The arm that follows the other one, after it is solved: its palm on `point`, the hand turned as a sword
+        hand along `blade` (thumb toward it, the forearm square to it as far as it can). TWO_HANDS: the left palm on
+        the hilt HILT_SPACING below the sword hand. SHIELD_TWO_HANDS: the right palm on the rim of the buckler."""
+        upper, lower, hand = LIMBS[f"hand_{side}"]
+        grip = OFF_GRIP if side == "l" else MAIN_GRIP
+        shoulder = world[upper].translation.copy()
+        pole = chest.to_3x3() @ pose[f"elbow_{side}"]
+        forearm = (point - shoulder).normalized()
+
+        # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
+        for _ in range(6):
+            hand_turn = sword_hand(blade, forearm)
+            target = point - hand_turn @ grip
+            elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
+            forearm = (wrist - elbow).normalized()
+
+        hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
+        self.off_gap = max(self.off_gap, (wrist + hand_turn @ grip - point).length)
+        world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
+        world[lower] = placed(elbow, frame_from(hinge, forearm))
+        world[hand] = placed(wrist, hand_turn)
+
+        # the fingers were carried by the hand of the first pass
+        for name in self.bones:
+            if name.endswith(f"_{side}") and any(word in name.lower() for word in FINGER_WORDS):
+                world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
     def core_from(self, core: dict, swinging: tuple = ()) -> dict:
         """Trunk and legs of a library frame, and the arms of the `swinging` sides; the rest is left to solve."""
@@ -260,13 +404,27 @@ class SwordRig(Rig):
         shoulder = world[upper].translation.copy()
         pole = chest.to_3x3() @ pose[f"elbow_{side}"]
         elbow, wrist = bend_point(shoulder, chest @ pose[wrist_channel], *self.lengths[f"hand_{side}"], pole)
+        aim = (chest.to_3x3() @ pose[aim_channel]).normalized()
+
+        if side == "r" and self.fold_degrees < WRIST_BEND_DEGREES:
+            self.swing = elbow_swing(shoulder, elbow, wrist, aim, self.fold_degrees, self.swing)
+            swing = Matrix.Rotation(math.radians(self.swing), 3, wrist - shoulder)
+            elbow = shoulder + swing @ (elbow - shoulder)
+
         hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
         forearm = (wrist - elbow).normalized()
-        aim = within_wrist((chest.to_3x3() @ pose[aim_channel]).normalized(), forearm)
+        aim = within_wrist(aim, forearm, self.fold_degrees if side == "r" else WRIST_BEND_DEGREES)
+
+        if side == "r" and self.fold_degrees < WRIST_BEND_DEGREES:
+            aim = twist_limited(aim, forearm, self.last_aim)
+            self.last_aim = aim.copy()
 
         world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
         world[lower] = placed(elbow, frame_from(hinge, forearm))
         world[hand] = placed(wrist, HAND_TURN[side](aim, forearm))
+
+        if side == "r":
+            self.wrist_log.append((aim.dot(forearm), world[hand].to_3x3()))
 
     def solve_leg(self, side: str, pose: dict, world: dict) -> None:
         thigh, calf, foot = LIMBS[f"foot_{side}"]
@@ -334,7 +492,7 @@ def authored_at(channel: str, keys: list, frame: float, last: float, stops_found
     return value + follow_through(stops_found, at, SETTLE_SHARE.get(channel, 0.0))
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = ()) -> None:
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
     and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
     blade through the front (over_the_front). An authored clip (no core_frames) is keyed SUBSTEPS times a frame
@@ -345,6 +503,12 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     action.use_fake_user = True
     rig.armature.animation_data.action = action
     rig.overreach = 0.0
+    rig.off_gap = 0.0
+    rig.hold = hold
+    rig.wrist_log = []
+    rig.fold_degrees = CUT_FOLD_DEGREES if cut else WRIST_BEND_DEGREES
+    rig.swing = None
+    rig.last_aim = None
 
     if core_frames:
         bake_carried(rig, channels, core_frames, swinging)
@@ -355,6 +519,23 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
 
     rig.armature.animation_data.action = None
     print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
+    print_wrist(name, rig.wrist_log)
+
+    if hold in (TWO_HANDS, SHIELD_TWO_HANDS):
+        print(f"GRIP {name}: second hand off its grip by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
+
+
+def print_wrist(name: str, log: list) -> None:
+    """How far the blade folds toward the elbow (-1 = along the forearm, back) and away from it, and the biggest
+    turn of the sword hand between two samples: a flip of the blade in the fist shows as a turn near 180."""
+    if not log:
+        return
+
+    folds = [fold for fold, _ in log]
+    turns = [math.degrees((a.inverted() @ b).to_quaternion().angle) for (_, a), (_, b) in zip(log, log[1:])] or [0.0]
+
+    print(f"WRIST {name}: blade along forearm {min(folds):+.2f} (sample {folds.index(min(folds))}) .. {max(folds):+.2f}, "
+          f"hand turn per sample up to {max(turns):.0f} deg (sample {turns.index(max(turns))})")
 
 
 def bake_carried(rig: SwordRig, channels: dict, core_frames: list, swinging: tuple) -> None:

@@ -45,8 +45,7 @@ const SWING_KICK_SOUND: AudioStream = preload("res://art/audio/swing_kick.tres")
 const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
 	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
 	UnarmedFighter.Attack.KICK: SWING_KICK_SOUND,
-	# ponytail: corte usa o assobio do chute até a espada ganhar som próprio.
-	UnarmedFighter.Attack.SLASH: SWING_KICK_SOUND,
+	# ponytail: corte e escudo usam o assobio do chute (o .get) até ganharem som próprio.
 }
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
@@ -116,7 +115,7 @@ func _ready() -> void:
 	_camera_yaw.ignore_body(get_rid())
 	_rider = MountRider.new(self, _model, _camera_yaw, _avoidance_obstacle)
 	add_child(_hands)
-	_hands.setup(_model, _fighter, _camera_yaw)
+	_hands.setup(_model, _fighter)
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)
@@ -234,8 +233,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
-	# Golpeando com a mira travada, o corpo fica de frente para o alvo mesmo andando de lado.
-	if _fighter.is_attacking() and not lock_facing.is_zero_approx():
+	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
+	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
 	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)
@@ -380,7 +379,7 @@ func _on_move_started(move: UnarmedFighter.Move) -> void:
 
 
 func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = SWING_SOUND_BY_ATTACK[attack]
+	var sound: AudioStream = SWING_SOUND_BY_ATTACK.get(attack, SWING_KICK_SOUND)
 
 	# Trocar o stream corta o som que está tocando: só troca quando muda.
 	if _swings.stream != sound:
@@ -442,12 +441,12 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(ANIMATION_BY_STANCE[stance], 1.0, JUMP_BLEND_SECONDS)
+		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, JUMP_BLEND_SECONDS)
 
 		return
 
 	if was_airborne and stance == Stance.IDLE:
-		_model.play_animation_then(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
 
 		return
 

@@ -1,6 +1,7 @@
 extends GutTest
 ## Sem escudo o botão do escudo põe a espada nas duas mãos (golpe 30% mais forte, mão esquerda no
-## cabo por IK); com escudo ele só ergue o escudo; guardar a espada ou pegar escudo desfaz.
+## cabo nos clipes de duas mãos, melee/*_2H); com escudo ele só ergue o escudo; guardar a espada
+## ou pegar escudo desfaz.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
@@ -13,7 +14,7 @@ func test_without_a_shield_the_block_button_toggles_both_hands() -> void:
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 
 	assert_true(hands.is_two_handed())
-	assert_almost_eq(fighter.grip_power, TwoHandGrip.GRIP_POWER, 0.001)
+	assert_almost_eq(fighter.grip_power, WeaponPoses.TWO_HAND_POWER, 0.001)
 	assert_false(fighter.is_blocking(), "no shield to raise")
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
@@ -30,11 +31,11 @@ func test_the_left_hand_reaches_the_hilt() -> void:
 	var left: Vector3
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
-	await wait_frames(6)
+	await wait_seconds(WeaponHands.HOLD_BLEND_SECONDS + 0.2)
 	right = model.hand_point(&"hand_r")
 	left = model.hand_point(&"hand_l")
 
-	assert_lt(left.distance_to(right), 0.25, "both hands on the short hilt")
+	assert_lt(left.distance_to(right), 0.2, "both hands on the short hilt")
 
 
 func test_with_a_shield_the_button_only_blocks() -> void:

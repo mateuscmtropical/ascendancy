@@ -50,37 +50,19 @@ const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 const ARMED_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.SLASH,
 }
-## Animações que mudam com a espada na mão.
-const ARMED_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"combat/Fight_Idle": &"melee/Sword_Idle",
-	&"ual1/Idle": &"melee/Idle_Armed",
-	&"ual1/Walk": &"melee/Walk_Armed",
-	&"ual1/Jog_Fwd": &"melee/Run_Armed",
-	&"ual1/Sprint": &"melee/Sprint_Armed",
-}
-## Com as duas mãos no cabo, parado o corpo fica na guarda (espada à frente, onde a mão esquerda
-## alcança o cabo); na pose de descanso armada a espada pende do lado, longe dela.
-const TWO_HAND_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"ual1/Idle": &"melee/Sword_Idle",
-}
-## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
-## só o tronco segura a guarda.
-const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"ual1/Walk": &"melee/Block_Walk",
-	&"ual1/Jog_Fwd": &"melee/Block_Run",
-}
-## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
-## Andando ou correndo, o tronco segura a guarda por cima das pernas do passo de sempre.
-const BLOCK_ANIMATION: StringName = &"melee/Blocking"
-## Sacar e guardar (tools_src/sword_moves.py, DRAW e SHEATHE): o instante do clipe em que a mão
-## pega o cabo e a arma troca de lugar (GRAB_FRAMES / 30 quadros por segundo).
+## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
+const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
 const DRAW_ANIMATION: StringName = &"melee/Draw"
 const SHEATHE_ANIMATION: StringName = &"melee/Sheathe"
 const SWITCH_SECONDS_BY_ANIMATION: Dictionary[StringName, float] = {
-	DRAW_ANIMATION: 9.0 / 30.0,
-	SHEATHE_ANIMATION: 14.0 / 30.0,
+	DRAW_ANIMATION: WeaponPoses.DRAW_GRAB_SECONDS,
+	SHEATHE_ANIMATION: WeaponPoses.SHEATHE_GRAB_SECONDS,
 }
-const SWITCH_BLEND_SECONDS: float = 0.08
+## A mão entra no gesto de sacar ou guardar sem tranco (0,08 s cortava o braço para o cabo).
+const SWITCH_BLEND_SECONDS: float = 0.18
+## Trocar de pegada (uma mão <-> duas, pegar ou largar o escudo): a postura nova entra devagar,
+## no mesmo ponto do passo, para a mão ir ao cabo em vez de pular para ele.
+const HOLD_BLEND_SECONDS: float = 0.28
 const BLOCK_BLEND_SECONDS: float = 0.1
 ## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
 ## grande, quando houver, é que pesa.
@@ -91,13 +73,6 @@ const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## A fita do rastro corre deste tempo antes do acerto até este depois (tempo do clipe).
 const TRAIL_LEAD_SECONDS: float = 0.16
 const TRAIL_TAIL_SECONDS: float = 0.08
-## Corte que acerta: a parada começa um pouco depois do contato (o golpe chega, então o tempo para)
-## e é curta, de golpe leve; o tremor é pequeno (golpe comum: 2–3 camadas, ver skill game-feel).
-const HIT_STOP_SECONDS: float = 0.07
-const HIT_STOP_DELAY_SECONDS: float = 0.03
-const HIT_SHAKE: float = 0.22
-## O mergulho bate no chão com o peso do corpo: tremor de golpe pesado.
-const PLUNGE_SHAKE: float = 0.5
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -108,12 +83,13 @@ const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
 var _model: CharacterModel
 var _inventory: Inventory
 var _fighter: UnarmedFighter
-var _camera: PlayerCamera
 var _body: Node3D
 var _is_armed: bool = false
 ## Sacando ou guardando pela tecla: o estado que vem quando a mão chega no cabo, e quanto falta
 ## para isso e para o clipe acabar (tempos do clipe melee/Draw ou melee/Sheathe).
 var _switching_to_armed: bool = false
+## Golpe apertado no meio do saque: sai quando a mão pega o cabo.
+var _attack_after_draw: StringName = &""
 var _switch_seconds_left: float = -1.0
 var _switch_clip_seconds_left: float = -1.0
 var _held: Array[Node3D] = []
@@ -121,28 +97,24 @@ var _held: Array[Node3D] = []
 var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
-var _grip: TwoHandGrip = TwoHandGrip.new()
+var _is_two_handed: bool = false
 
 
 func _init() -> void:
 	name = &"WeaponHands"
 
 
-## Liga as mãos ao corpo, ao lutador e à câmera. Ligar antes de quem quebra o cenário no acerto:
-## a conferência do acerto vê as peças antes de elas caírem.
-func setup(model: CharacterModel, fighter: UnarmedFighter, camera: PlayerCamera) -> void:
+## Liga as mãos ao corpo e ao lutador.
+func setup(model: CharacterModel, fighter: UnarmedFighter) -> void:
 	_model = model
 	_fighter = fighter
-	_camera = camera
 	_body = get_parent() as Node3D
 	_inventory = _body.get_node_or_null("Inventory") as Inventory
 
 	if _inventory != null:
 		_inventory.equipment_changed.connect(_on_equipment_changed)
 
-	_fighter.strike_reached.connect(_on_strike_reached)
 	add_child(_trail)
-	add_child(_grip)
 
 
 func is_armed() -> bool:
@@ -165,15 +137,21 @@ func set_armed(should_arm: bool) -> void:
 ## quadro em que a mão pega o cabo; o resto do clipe leva a arma à guarda (ou o braço ao lado).
 func toggle_drawn() -> void:
 	var should_arm: bool = not _is_armed
-	var clip: StringName = DRAW_ANIMATION if should_arm else SHEATHE_ANIMATION
+	var clips: Dictionary[WeaponPoses.Hold, StringName] = (
+		WeaponPoses.DRAW_BY_HOLD if should_arm else WeaponPoses.SHEATHE_BY_HOLD
+	)
+	var clip: StringName = clips[hold()]
 
 	if is_switching() or (should_arm and not _has_sword()):
 		return
 
 	_fighter.cancel()
 	_fighter.set_blocking(false)
+	_attack_after_draw = &""
 	_switching_to_armed = should_arm
-	_switch_seconds_left = SWITCH_SECONDS_BY_ANIMATION[clip]
+	_switch_seconds_left = (
+		WeaponPoses.DRAW_GRAB_SECONDS if should_arm else WeaponPoses.SHEATHE_GRAB_SECONDS
+	)
 	_switch_clip_seconds_left = _model.animation_length(clip)
 	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS)
 
@@ -201,14 +179,35 @@ func ground_speed_scale() -> float:
 ## A animação do corpo para a postura, trocada pela da espada quando armado.
 func animation_for(animation: StringName) -> StringName:
 	_asked_animation = animation
-	_shown_animation = _armed_animation_for(animation)
+	_shown_animation = clip_for(animation)
 
 	return _shown_animation
+
+
+## O clipe que a pegada de agora põe no lugar de `animation`, sem guardar o pedido (pulo, pouso).
+func clip_for(animation: StringName) -> StringName:
+	if not _is_armed:
+		return animation
+
+	if _fighter.is_blocking() and WeaponPoses.BLOCK_CLIP_BY_ANIMATION.has(animation):
+		return WeaponPoses.BLOCK_CLIP_BY_ANIMATION[animation]
+
+	return WeaponPoses.stance_clip(hold(), animation)
+
+
+## A pegada de agora: com escudo, uma mão só ou as duas no cabo.
+func hold() -> WeaponPoses.Hold:
+	return WeaponPoses.hold_of(_has_shield(), _is_two_handed)
 
 
 ## Quem parou de andar assenta no descanso (o das armas, se armado), já no meio do respiro.
 func rest_on(animation: StringName, blend_seconds: float, from_seconds: float) -> void:
 	_model.settle_into(animation_for(animation), blend_seconds, from_seconds)
+
+
+## Quem pousou toca o pouso e segue no descanso, os dois na pegada de agora.
+func land_on(landing: StringName, rest: StringName) -> void:
+	_model.play_animation_then(clip_for(landing), animation_for(rest))
 
 
 ## Lê um evento de teclado ou mouse; can_attack diz se o corpo pode golpear agora (no chão) e
@@ -218,6 +217,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		ARMED_ATTACK_BY_ACTION if _is_armed else ATTACK_BY_ACTION
 	)
 
+	if event.is_action(&"attack_punch"):
+		_fighter.is_slash_held = event.is_pressed()
+
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
 
@@ -225,6 +227,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		toggle_drawn()
 
 	if is_switching():
+		if can_attack:
+			_keep_attack_for_the_draw(event)
+
 		return
 
 	if event.is_action_released(BLOCK_ACTION):
@@ -241,7 +246,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 	# Sem escudo o botão do escudo troca a pegada: uma mão ou as duas no cabo.
 	if _is_armed and not _has_shield() and event.is_action_pressed(BLOCK_ACTION):
-		_set_two_handed(not _grip.is_two_handed)
+		_set_two_handed(not _is_two_handed)
 
 	for action in attacks:
 		if event.is_action_pressed(action):
@@ -278,9 +283,33 @@ func _advance_switch(delta: float) -> void:
 	if was_before_grab and _switch_seconds_left <= 0.0:
 		_is_armed = _switching_to_armed
 		_place_weapons()
+		_attack_after_draw_if_asked()
 
 	if not is_switching():
 		_model.stop_upper_body()
+
+
+## Um golpe apertado durante o saque não se perde (em Elden Ring o botão fica guardado até o golpe
+## poder sair): espera a mão pegar o cabo e sai dali, cortando o resto do clipe do saque.
+func _keep_attack_for_the_draw(event: InputEvent) -> void:
+	if not _switching_to_armed:
+		return
+
+	for action in ARMED_ATTACK_BY_ACTION:
+		if event.is_action_pressed(action):
+			_attack_after_draw = action
+
+	_attack_after_draw_if_asked()
+
+
+func _attack_after_draw_if_asked() -> void:
+	if _attack_after_draw == &"" or not _is_armed:
+		return
+
+	_switch_clip_seconds_left = 0.0
+	_model.stop_upper_body()
+	_fighter.request_attack(ARMED_ATTACK_BY_ACTION[_attack_after_draw])
+	_attack_after_draw = &""
 
 
 func _is_blade_cutting() -> bool:
@@ -307,22 +336,10 @@ func _block(should_block: bool) -> void:
 		_model.stop_upper_body()
 
 
-func _armed_animation_for(animation: StringName) -> StringName:
-	var armed: StringName = ARMED_ANIMATION_BY_ANIMATION.get(animation, animation)
-
-	if not _is_armed:
-		return animation
-
-	if _grip.is_two_handed:
-		return TWO_HAND_ANIMATION_BY_ANIMATION.get(animation, armed)
-
-	return BLOCK_ANIMATION_BY_ANIMATION.get(animation, armed) if _fighter.is_blocking() else armed
-
-
 ## O escudo subiu ou desceu no meio do passo: a postura não mudou, então ninguém pediria as pernas
 ## novas. Só troca se o corpo ainda mostra o passo que estas mãos deram por último.
 func _swap_step_under_shield() -> void:
-	var is_in_step: bool = BLOCK_ANIMATION_BY_ANIMATION.has(_asked_animation)
+	var is_in_step: bool = WeaponPoses.BLOCK_CLIP_BY_ANIMATION.has(_asked_animation)
 
 	if not is_in_step or _model.current_animation() != _shown_animation:
 		return
@@ -337,14 +354,15 @@ func _place_weapons() -> void:
 
 	_held.clear()
 	_trail.follow(null, null)
-	_grip.attach(_model, null)
 
 	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
 	var off_weapon: String = _weapon_in(ItemCatalog.Slot.OFF_HAND)
 	var sword: Node3D
 
-	# Guardou a espada ou pegou escudo: volta à pegada de uma mão.
-	_set_two_handed(_grip.is_two_handed and _is_armed and off_weapon == "")
+	# Guardou a espada ou pegou escudo: volta à pegada de uma mão. Toda troca de arma passa por
+	# aqui, então a postura e os golpes da pegada nova entram em toda troca.
+	_is_two_handed = _is_two_handed and _is_armed and off_weapon == ""
+	_refresh_hold()
 
 	if not _is_armed:
 		if main_weapon != "":
@@ -367,7 +385,6 @@ func _place_weapons() -> void:
 		return
 
 	sword = _hold(main_weapon, MAIN_BONE, MAIN_GRIP_BASIS, MAIN_GRIP_OFFSET)
-	_grip.attach(_model, sword)
 	_trail.follow(
 		sword.find_child(BLADE_BASE_MARKER, true, false),
 		sword.find_child(BLADE_TIP_MARKER, true, false)
@@ -375,21 +392,34 @@ func _place_weapons() -> void:
 
 
 func is_two_handed() -> bool:
-	return _grip.is_two_handed
+	return _is_two_handed
 
 
 func _set_two_handed(should_hold: bool) -> void:
-	var was_holding: bool = _grip.is_two_handed
+	_is_two_handed = should_hold
+	_refresh_hold()
+
+
+## A pegada mudou (sacou, guardou, pegou ou largou o escudo, trocou de uma mão para duas): os
+## golpes passam a ser os dela e, se o corpo mostra uma postura (não um golpe), a postura também,
+## entrando devagar no mesmo ponto do passo.
+func _refresh_hold() -> void:
 	var shown: StringName = _model.current_animation() if _model else &""
 	# Postura ainda não pedida (corpo recém-nascido): a que o corpo toca é a pedida.
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
+	var is_showing_stance: bool = shown != &"" and [_shown_animation, asked].has(shown)
+	var held_now: WeaponPoses.Hold = hold()
+	var from_seconds: float
 
-	_grip.is_two_handed = should_hold
-	_fighter.grip_power = _grip.power()
+	_fighter.is_two_handed = _is_armed and held_now == WeaponPoses.Hold.TWO_HAND
+	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER if _fighter.is_two_handed else 1.0
+	_fighter.clip_by_move.assign(WeaponPoses.MOVE_CLIPS_BY_HOLD[held_now] if _is_armed else {})
 
-	# Parado, a postura muda na hora (descanso armado <-> guarda); no meio de um golpe, não.
-	if was_holding != should_hold and [_shown_animation, asked].has(shown) and shown != &"":
-		_model.play_animation(animation_for(asked))
+	if not is_showing_stance or clip_for(asked) == shown:
+		return
+
+	from_seconds = _model.animation_phase() * _model.animation_length(clip_for(asked))
+	_model.play_animation(animation_for(asked), 1.0, HOLD_BLEND_SECONDS, from_seconds)
 
 
 ## O nome do glb da arma equipada no lugar, ou vazio se não há.
@@ -461,31 +491,3 @@ func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vec
 	_held.append(attachment)
 
 	return weapon
-
-
-## Só o corte que encontra alguma coisa para o mundo e treme a câmera: golpe no ar não.
-func _on_strike_reached(move: UnarmedFighter.Move) -> void:
-	var impact: Impact
-	var is_slash: bool = _fighter.current_attack() == UnarmedFighter.Attack.SLASH
-
-	if not _is_armed or not is_slash:
-		return
-
-	impact = _fighter.impact_of(move, _body.global_position, _model.global_basis.z)
-
-	if move == UnarmedFighter.Move.SLASH_PLUNGE:
-		_shake_on_hit(PLUNGE_SHAKE)
-
-		return
-
-	if Destruction.find_pieces_in_reach(impact, _body.get_world_3d()).is_empty():
-		return
-
-	_shake_on_hit(HIT_SHAKE)
-
-
-func _shake_on_hit(shake: float) -> void:
-	HitStop.stop(get_tree(), HIT_STOP_SECONDS, HIT_STOP_DELAY_SECONDS)
-
-	if _camera != null:
-		_camera.shake(shake)
