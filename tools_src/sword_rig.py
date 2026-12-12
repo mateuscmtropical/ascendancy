@@ -87,6 +87,9 @@ EDGE_TURN_DEGREES = 120.0
 EDGE_SMOOTH = 1
 EDGE_EASE_IN = 10
 EDGE_FOREARM_SHARE = 0.5
+# Going round the hilt moves the wrist, and with it the forearm's line: that may not fold the blade back toward the
+# elbow further than this past the square of the forearm, or than the cut already had it.
+EDGE_FOLD_DEGREES = 18.0
 # No hand inside the trunk (body_clearance): the ball round the wrist and round what else that arm brings along (the
 # pommel, or the other hand on the hilt or on the rim) that must clear the skin (m). The wrist's target is moved out
 # before the arm is solved, in a fixed number of steps, so the same keys always give the same smooth path.
@@ -499,12 +502,16 @@ class SwordRig(Rig):
         if side == "r" and self.edge_roll:
             # the hilt stays where it is and the wrist goes round it: the blade keeps its line and its reach
             hilt = wrist + hand_turn @ MAIN_GRIP
+            folded = max(-aim.dot(forearm), math.sin(math.radians(EDGE_FOLD_DEGREES)))
             hand_turn = Matrix.Rotation(self.edge_roll, 3, aim) @ hand_turn
             elbow, wrist = bend_point(shoulder, hilt - hand_turn @ MAIN_GRIP, *self.lengths[f"hand_{side}"], pole)
             swing = Matrix.Rotation(math.radians(self.swing or 0.0), 3, wrist - shoulder)
             elbow = shoulder + swing @ (elbow - shoulder)
             hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
             forearm = (wrist - elbow).normalized()
+            held = within_wrist(aim, forearm, math.degrees(math.asin(min(folded, 1.0))))
+            hand_turn = aim.rotation_difference(held).to_matrix() @ hand_turn
+            aim = held
             turned_by = (hand_turn @ HAND_TURN[side](aim, forearm).transposed()).to_quaternion()
             twist = 2.0 * math.atan2(Vector(turned_by[1:]).dot(forearm), turned_by.w)
             twist = (twist + math.pi) % (2.0 * math.pi) - math.pi
