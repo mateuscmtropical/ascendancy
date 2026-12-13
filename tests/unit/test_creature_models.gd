@@ -14,7 +14,6 @@ const HEIGHT_BY_SPECIES: Dictionary[String, float] = {
 	"goblin_ragged": 1.1,
 	"goblin": 1.2,
 	# propostas à espera do dono (a gosma montinho, o lobo cinzento): mesmas exigências
-	"slime_blob": 0.9,
 	"wolf_grey": 0.85,
 }
 const HEIGHT_TOLERANCE: float = 0.1
@@ -34,7 +33,6 @@ const GAIT_SPEEDS_BY_SPECIES: Dictionary[String, Vector2] = {
 	"slime": Vector2(1.5, 0.0),
 	"goblin_ragged": Vector2(1.4, 5.2),
 	"goblin": Vector2(1.3, 5.0),
-	"slime_blob": Vector2(0.0, 0.0),
 	"wolf_grey": Vector2(1.4, 7.5),
 }
 const FOOT_BONES: Array[String] = [
@@ -77,16 +75,6 @@ const MOST_STRETCHED_CORNERS: int = 80
 ## golpe antigo, de braços abertos, chegava a 0,97).
 const MOST_ARM_OPEN: float = 0.88
 const ARM_BONES: Array[String] = ["arm.L", "arm.R"]
-
-## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
-const LEAST_BLOB_WIDTH_SHARE: float = 0.85
-## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
-const LEAST_JAW_SWING: float = 20.0
-
-## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
-const LEAST_BLOB_WIDTH_SHARE: float = 0.85
-## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
-const LEAST_JAW_SWING: float = 20.0
 
 ## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
 const LEAST_BLOB_WIDTH_SHARE: float = 0.85

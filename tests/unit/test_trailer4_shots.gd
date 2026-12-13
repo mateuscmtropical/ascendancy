@@ -66,11 +66,17 @@ func _all_events() -> Array[Dictionary]:
 	var pairs: Array[Dictionary] = []
 
 	for shot in Trailer4Shots.all():
-		pairs.append_array(
-			(shot.get("events", []) as Array).map(
-				func(event: Array) -> Dictionary:
-					return {"name": shot["name"], "seconds": shot["seconds"], "event": event}
-			)
-		)
+		pairs.append_array(_events_of(shot))
+
+	return pairs
+
+
+## The events of one take, each with the take's name and length (a multi-line lambda inside the
+## call above did not parse in Godot 4.7.2).
+func _events_of(shot: Dictionary) -> Array[Dictionary]:
+	var pairs: Array[Dictionary] = []
+
+	for event in shot.get("events", []):
+		pairs.append({"name": shot["name"], "seconds": shot["seconds"], "event": event})
 
 	return pairs
