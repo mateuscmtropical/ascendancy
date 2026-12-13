@@ -170,7 +170,8 @@ void fragment() {
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
 	float soft_cover = smoothstep(-0.2, 0.3, cover_value)
 			* mix(smoke_density * smoothstep(0.0, smoke_limb, facing), 1.0, solid);
-	float cover = mix(soft_cover, hard_cover, fire);
+	// The far half (only drawn up close) shows fire alone: its smoke would be a grey sheet over all.
+	float cover = FRONT_FACING ? mix(soft_cover, hard_cover, fire) : hard_cover * fire;
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
 	vec3 smoke = texture(smoke_ramp, vec2(age, 0.5)).rgb;
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;

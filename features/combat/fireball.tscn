@@ -83,8 +83,8 @@ shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
 material = SubResource("sphere_material")
 radius = 1.0
 height = 2.0
-radial_segments = 64
-rings = 32
+radial_segments = 96
+rings = 48
 
 [sub_resource type="ShaderMaterial" id="shock_material"]
 render_priority = 4
