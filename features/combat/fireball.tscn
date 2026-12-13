@@ -78,7 +78,6 @@ render_priority = 1
 shader = ExtResource("5_sphere")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
-shader_parameter/noise_texture = SubResource("flame_noise_texture")
 
 [sub_resource type="SphereMesh" id="sphere_mesh"]
 material = SubResource("sphere_material")
