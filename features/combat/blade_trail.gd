@@ -6,12 +6,12 @@ extends MeshInstance3D
 ## congela junto com o braço.
 
 ## Quanto tempo cada pedaço da fita vive (arco curto de golpe leve, ~0,26 s na referência).
-const LIFE_SECONDS: float = 0.14
+const LIFE_SECONDS: float = 0.1
 ## Frio e claro, translúcido: aço riscando o ar, não fogo.
-const COLOR: Color = Color(0.86, 0.92, 1.0, 0.35)
+const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
 ## diagonal e parecia uma placa branca colada no corpo.
-const INNER_SHARE: float = 0.65
+const INNER_SHARE: float = 0.8
 const MAX_SAMPLES: int = 24
 ## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
 const LEAD_SECONDS: float = 0.16
