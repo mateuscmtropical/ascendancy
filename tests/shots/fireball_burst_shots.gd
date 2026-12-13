@@ -22,7 +22,8 @@ const CAMERA_PITCH_DEGREES: float = -8.0
 const SIDE_CAMERA_POSITION: Vector3 = Vector3(20.0, 4.0, -7.0)
 const SIDE_CAMERA_LOOK: Vector3 = Vector3(0.0, 3.0, -8.0)
 const SIDE_CAMERA_FOV: float = 60.0
-const CREATURE_POSITION: Vector3 = Vector3(6.5, 0.0, -14.0)
+## Outside the 8 m damage radius, so it stays standing for scale.
+const CREATURE_POSITION: Vector3 = Vector3(7.0, 0.0, -17.0)
 const CRATE_POSITIONS: Array[Vector3] = [
 	Vector3(-3.0, 0.5, -6.0), Vector3(-6.5, 0.5, -13.0), Vector3(3.5, 0.5, -18.0)
 ]
@@ -74,7 +75,7 @@ func _run() -> void:
 
 func _on_exploded(impact: Impact) -> void:
 	print(
-		"BURST frame=", Engine.get_process_frames(), " at=", impact.position,
+		"BURST frame=", Engine.get_process_frames(), " at=", impact.origin,
 		" damage_radius=", impact.radius
 	)
 	await get_tree().create_timer(_arguments.get("--after", str(DEFAULT_AFTER_SECONDS)).to_float()).timeout
