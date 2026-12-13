@@ -4,7 +4,9 @@
 [ext_resource type="Shader" path="res://art/shaders/fireball_orb.gdshader" id="2_orb"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="3_fire_ramp"]
 [ext_resource type="Shader" path="res://art/shaders/cleave_flash.gdshader" id="4_flash"]
-[ext_resource type="Material" path="res://art/vfx/fireball_burst_material.tres" id="5_burst"]
+[ext_resource type="Shader" path="res://art/shaders/fireball_sphere.gdshader" id="5_sphere"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_ramp.tres" id="9_smoke_ramp"]
+[ext_resource type="Material" path="res://art/vfx/flipbooks/shock_ring_material.tres" id="10_shock"]
 [ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_wind.gdshader" id="8_wind"]
@@ -71,8 +73,22 @@ material = SubResource("spark_material")
 [sub_resource type="QuadMesh" id="flash_mesh"]
 material = SubResource("flash_material")
 
-[sub_resource type="QuadMesh" id="fire_mesh"]
-material = ExtResource("5_burst")
+[sub_resource type="ShaderMaterial" id="sphere_material"]
+render_priority = 1
+shader = ExtResource("5_sphere")
+shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
+shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
+shader_parameter/noise_texture = SubResource("flame_noise_texture")
+
+[sub_resource type="SphereMesh" id="sphere_mesh"]
+material = SubResource("sphere_material")
+radius = 1.0
+height = 2.0
+radial_segments = 32
+rings = 16
+
+[sub_resource type="PlaneMesh" id="shock_mesh"]
+size = Vector2(2, 2)
 
 [sub_resource type="Curve" id="shrink_curve"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
@@ -118,24 +134,6 @@ damping_min = 1.0
 damping_max = 2.5
 scale_min = 0.08
 scale_max = 0.2
-scale_curve = SubResource("shrink")
-color_ramp = SubResource("fade")
-
-[sub_resource type="ParticleProcessMaterial" id="blob_process"]
-resource_local_to_scene = true
-emission_shape = 1
-emission_sphere_radius = 0.4
-angle_min = -180.0
-angle_max = 180.0
-direction = Vector3(0, 1, 0)
-spread = 180.0
-initial_velocity_min = 4.0
-initial_velocity_max = 9.0
-gravity = Vector3(0, 3, 0)
-damping_min = 8.0
-damping_max = 12.0
-scale_min = 1.0
-scale_max = 1.8
 scale_curve = SubResource("shrink")
 color_ramp = SubResource("fade")
 
@@ -317,40 +315,24 @@ draw_pass_1 = SubResource("wind_mesh")
 
 [node name="Burst" type="Node3D" parent="."]
 
-[node name="Core" type="MeshInstance3D" parent="Burst"]
+[node name="Sphere" type="MeshInstance3D" parent="Burst"]
 visible = false
 cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("orb_mesh")
+extra_cull_margin = 2.0
+mesh = SubResource("sphere_mesh")
 
-[node name="BurstSwirl" type="MeshInstance3D" parent="Burst"]
+[node name="Shock" type="MeshInstance3D" parent="Burst"]
 visible = false
 cast_shadow = 0
 extra_cull_margin = 1.0
-material_override = SubResource("swirl_material")
-script = ExtResource("6_swirl")
-
-[node name="Fire" type="MeshInstance3D" parent="Burst"]
-visible = false
-cast_shadow = 0
-extra_cull_margin = 4.0
-mesh = SubResource("fire_mesh")
+mesh = SubResource("shock_mesh")
+material_override = ExtResource("10_shock")
 
 [node name="Flash" type="MeshInstance3D" parent="Burst"]
 visible = false
 cast_shadow = 0
 extra_cull_margin = 4.0
 mesh = SubResource("flash_mesh")
-
-[node name="Blobs" type="GPUParticles3D" parent="Burst"]
-emitting = false
-amount = 16
-lifetime = 0.6
-one_shot = true
-explosiveness = 1.0
-visibility_aabb = AABB(-12, -8, -12, 24, 16, 24)
-process_material = SubResource("blob_process")
-draw_pass_1 = SubResource("flame_mesh")
 
 [node name="Sparks" type="GPUParticles3D" parent="Burst"]
 emitting = false
@@ -364,7 +346,7 @@ draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Embers" type="GPUParticles3D" parent="Burst"]
 emitting = false
-amount = 36
+amount = 48
 lifetime = 2.6
 one_shot = true
 explosiveness = 0.85

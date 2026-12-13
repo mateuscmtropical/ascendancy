@@ -1,0 +1,138 @@
+shader_type spatial;
+render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled, specular_disabled;
+
+// The fireball's burst (features/combat/fireball.tscn, Burst/Sphere): a real sphere mesh, so it is
+// round from every camera angle, not a camera-facing card. Lumps roll over it in the vertex step
+// (sums of sines, no texture); the fire is thickest where the surface faces the camera (the middle
+// of the ball reads as the hot core, the limb as the thin rim) and broken by rolling triplanar
+// noise. Life (instance `age`, 0 to 1): white-hot, rolling banded fire, then the fire cools from
+// the noise valleys and the rim inward into dark smoke with glowing cracks, and the smoke eats
+// itself away. Cel style like the rest of the game's fire: banded ramp, hard cover edge, thin dark
+// outline. Fades out near the camera so a close burst never hides the player.
+
+uniform sampler2D fire_ramp : source_color, repeat_disable;
+uniform sampler2D smoke_ramp : source_color, repeat_disable;
+uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
+uniform float fire_energy = 3.2;
+uniform float fire_bands = 4.0;
+uniform float band_softness : hint_range(0.0, 0.25) = 0.08;
+// Heat below this is smoke, above it banded fire.
+uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
+// Lumps pushed out along the normal, in sphere radii, and how many per turn; they grow as it cools.
+uniform float lump_depth : hint_range(0.0, 0.4) = 0.07;
+uniform float cooled_lump_depth : hint_range(0.0, 0.4) = 0.16;
+uniform float lump_frequency = 2.4;
+uniform float lump_speed = 0.9;
+// Noise: size on the unit sphere, upward roll speed (radii per second) and twist (turns per second).
+uniform float noise_scale = 0.55;
+uniform float roll_speed = 0.35;
+uniform float twist_speed = 0.06;
+// Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
+uniform float sky_light_share : hint_range(0.0, 1.0) = 0.45;
+uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
+uniform float light_bands = 3.0;
+uniform vec3 outline_color : source_color = vec3(0.3, 0.07, 0.06);
+uniform float outline_share : hint_range(0.0, 0.5) = 0.07;
+uniform vec3 crack_color : source_color = vec3(1.0, 0.36, 0.06);
+uniform float crack_energy = 2.4;
+// Metres over which the ball melts into the ground it sits in, and the camera distance band in
+// which it fades (gone nearer than near_fade.x, whole past near_fade.y).
+uniform float depth_fade_distance = 0.8;
+uniform vec2 near_fade = vec2(3.0, 9.0);
+uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
+
+// 0 = just burst, 1 = gone (Fireball drives it).
+instance uniform float age = 0.0;
+// Extra heat on top (the white-hot first instant).
+instance uniform float heat_boost = 0.0;
+
+varying vec3 sphere_point;
+varying float seed;
+
+
+float lump_at(vec3 direction, float offset) {
+	vec3 wave = sin(direction * lump_frequency * 3.0 + vec3(offset, offset * 1.7, offset * 2.3));
+
+	return (wave.x * wave.y + wave.y * wave.z + wave.z * wave.x) / 3.0;
+}
+
+
+float banded(float value, float bands) {
+	float scaled = value * bands;
+
+	return clamp((floor(scaled) + smoothstep(0.5 - band_softness, 0.5 + band_softness, fract(scaled)))
+			/ bands, 0.0, 1.0);
+}
+
+
+// Seamless noise around the sphere: three planar samples blended by the facing axis.
+float triplanar_noise(vec3 point, vec3 weights) {
+	return texture(noise_texture, point.yz).r * weights.x
+			+ texture(noise_texture, point.zx).r * weights.y
+			+ texture(noise_texture, point.xy).r * weights.z;
+}
+
+
+void vertex() {
+	vec3 direction = normalize(VERTEX);
+	float depth = mix(lump_depth, cooled_lump_depth, age);
+
+	seed = fract(MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
+	sphere_point = direction;
+	VERTEX = direction * (1.0 + depth * lump_at(direction, seed * 17.0 + TIME * lump_speed));
+}
+
+
+void fragment() {
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 weights = pow(abs(sphere_point), vec3(4.0));
+	float twist = TIME * twist_speed * TAU;
+	vec3 turned = vec3(
+			sphere_point.x * cos(twist) - sphere_point.z * sin(twist),
+			sphere_point.y,
+			sphere_point.x * sin(twist) + sphere_point.z * cos(twist));
+	vec3 rolled = turned - vec3(0.0, TIME * roll_speed, 0.0) + seed * 5.0;
+	float big = triplanar_noise(rolled * noise_scale, weights / dot(weights, vec3(1.0)));
+	float fine = triplanar_noise(rolled * noise_scale * 2.7 + 1.3, weights / dot(weights, vec3(1.0)));
+	float noise = big * 0.65 + fine * 0.35;
+	// The middle of the ball is the thick hot core, the limb the thin rim.
+	float thickness = pow(facing, 0.6);
+	float cooling = smoothstep(0.12, 0.85, age) * 1.25;
+	float heat = thickness * 0.8 + (noise - 0.5) * 1.1 + 0.25 + heat_boost - cooling;
+	float heat_pixel = max(fwidth(heat), 0.002);
+	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
+	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
+	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.12, fire_cut - 0.02, heat);
+	// The smoke eats itself away from the thin rim and the noise valleys inward.
+	float erosion = smoothstep(0.55, 1.0, age);
+	float cover_value = noise * 0.7 + thickness * 0.3 + 0.15 - erosion * 1.15;
+	float cover_pixel = max(fwidth(cover_value), 0.002);
+	float cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
+	float rim = 1.0 - facing;
+	float rim_pixel = max(fwidth(rim), 0.002);
+	float outline = smoothstep(1.0 - outline_share - rim_pixel, 1.0 - outline_share + rim_pixel, rim);
+	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
+	vec3 smoke = texture(smoke_ramp, vec2(age, 0.5)).rgb;
+	float scene_depth = texture(depth_texture, SCREEN_UV).r;
+	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
+	float behind = -scene_point.z / scene_point.w + VERTEX.z;
+	float alpha = cover
+			* smoothstep(0.0, depth_fade_distance, behind)
+			* smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
+
+	if (alpha <= 0.001) {
+		discard;
+	}
+
+	ALBEDO = mix(smoke * (1.0 - fire), outline_color * 0.5, outline * (1.0 - fire));
+	EMISSION = flame * fire * fire_energy * mix(1.0, 0.6, outline) + crack_color * crack * crack_energy;
+	AO = sky_light_share;
+	ALPHA = alpha;
+}
+
+
+void light() {
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
+
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shadow_tint * 0.35, vec3(1.0), banded(facing, light_bands)) / PI;
+}
