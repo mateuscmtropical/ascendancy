@@ -11,6 +11,11 @@ uniform float scroll_speed = 1.2;
 uniform float erosion = 1.0;
 // 0 = todas as chamas iguais; 1 = cada partícula sorteia largura e para que lado a ponta pende.
 uniform float variety = 0.0;
+// A chama some perto da câmera (em metros dela): de invisível em near_fade_from a inteira em
+// near_fade_to; com near_fade_to em 0 não some (boitatá, mula). O fogo vivo do chão (FireLook) liga:
+// as labaredas coladas na lente tapavam o boneco e o alvo.
+uniform float near_fade_from = 0.0;
+uniform float near_fade_to = 0.0;
 
 varying float life;
 varying float seed;
@@ -55,5 +60,5 @@ void fragment() {
 	}
 
 	ALBEDO = texture(heat_ramp, vec2(clamp(heat * 1.25, 0.0, 1.0), 0.5)).rgb * tint.rgb * energy;
-	ALPHA = alpha;
+	ALPHA = alpha * (near_fade_to > 0.0 ? smoothstep(near_fade_from, near_fade_to, -VERTEX.z) : 1.0);
 }

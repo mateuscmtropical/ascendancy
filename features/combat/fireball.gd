@@ -67,6 +67,10 @@ const SWIRL_DRIFT_SHARE: float = 1.4
 const BURST_SIZE_SHARE: float = 3.0
 const BURST_START_SHARE: float = 0.55
 const BURST_SECONDS: float = 1.3
+## O fogo redondo fica ralo perto da câmera e inteiro a esta distância dela (near_fade_distance de
+## fireball_burst_material.tres): a bola cheia que estoura a 8 m de quem a jogou cobria o alvo de
+## névoa laranja por um segundo (relatório de 2026-12-09, A24). Tamanho e duração não mudam.
+const BURST_WHOLE_DISTANCE: float = 30.0
 const FLASH_SIZE_SHARE: float = 1.2
 const FLASH_SECONDS: float = 0.14
 ## Labaredas que saltam do estouro: espalhadas e do tamanho pelo raio do estrago.
