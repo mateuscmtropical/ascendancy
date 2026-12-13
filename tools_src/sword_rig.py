@@ -38,7 +38,7 @@ import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from body_clearance import Trunk
+from body_clearance import HEAD_AND_THIGHS, Trunk
 from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, settle_offset, stops, turn
 
 FRAMES_PER_SECOND = 30
@@ -422,6 +422,9 @@ class SwordRig(Rig):
         # the turn of the sword hand round the blade at the sample being solved (edge_rolls), radians
         self.edge_roll = 0.0
         self.trunk = Trunk(armature)
+        # measured only: how deep the blade goes into the head or a thigh at each sample (0 without the sword out)
+        self.head_and_thighs = Trunk(armature, HEAD_AND_THIGHS)
+        self.blade_body_log = []
         # per arm at the sample being solved: how far its wrist was moved out of the trunk, what was left inside
         self.push = {side: (Vector(), 0.0) for side in SIDES}
         # `push` of every solved sample of the clip being baked
@@ -437,6 +440,7 @@ class SwordRig(Rig):
         self.wrist_log = []
         self.push_log = []
         self.arm_log = []
+        self.blade_body_log = []
         self.swing = {side: None for side in SIDES}
         self.last_aim = None
         self.sample = 0
@@ -449,6 +453,7 @@ class SwordRig(Rig):
         world = self.solve_once(pose, core, swinging)
         self.push_log.append(self.push)
         self.arm_log.append(self.arms)
+        self.blade_body_log.append(self.blade_in_head_and_thighs(world))
 
         if self.sample == self.capture_sample:
             self.captured = world
@@ -456,6 +461,13 @@ class SwordRig(Rig):
         self.sample += 1
 
         return world
+
+    def blade_in_head_and_thighs(self, world: dict) -> float:
+        hand = world["hand_r"]
+        grip = hand @ MAIN_GRIP
+        tip = grip + hand.to_3x3().col[2].normalized() * BLADE_REACH
+
+        return max(self.head_and_thighs.push_out(world, grip.lerp(tip, share), BLADE_CLEAR).length for share in BLADE_SHARES)
 
     def brought_along(self, side: str, aim: Vector) -> list:
         """What must clear the trunk with this arm, as (offset from the wrist, ball): the hand, and the pommel or the
@@ -846,6 +858,9 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     if hold in SWORD_IN_HAND and blade_log:
         deepest = max(blade_log, key=blade_log.get)
         print(f"BLADE {name}: in the trunk up to {blade_log[deepest] * 100.0:.1f} cm (sample {deepest})")
+        body_log = {index: rig.blade_body_log[index] for index in blade_log if index < len(rig.blade_body_log)}
+        deepest = max(body_log, key=body_log.get)
+        print(f"BLADE {name}: in the head or a thigh up to {body_log[deepest] * 100.0:.1f} cm (sample {deepest})")
 
     if hold in (TWO_HANDS, SHIELD_TWO_HANDS):
         print(f"GRIP {name}: second hand off its grip by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
