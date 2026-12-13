@@ -26,6 +26,8 @@ uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
 uniform float lump_depth : hint_range(0.0, 0.6) = 0.16;
 uniform float cooled_lump_depth : hint_range(0.0, 0.6) = 0.3;
 uniform float lump_scale = 1.4;
+// Mean outward push of the lumps, in lump depths.
+uniform float lump_bias = 0.45;
 // How far the sine warp pushes the noise (radii) and how fast it boils (radians per second).
 uniform float boil_depth = 0.3;
 uniform float boil_speed = 1.6;
@@ -52,6 +54,7 @@ uniform float crack_energy = 2.4;
 uniform float depth_fade_distance = 0.8;
 uniform vec2 near_fade = vec2(3.5, 7.0);
 uniform float soft_limb : hint_range(0.0, 0.5) = 0.18;
+uniform float back_holes = 0.9;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 // 0 = just burst, 1 = gone (Fireball drives it).
@@ -120,7 +123,10 @@ void vertex() {
 
 	seed = fract(MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
 	sphere_point = direction;
-	VERTEX = direction * (1.0 + depth * (fire_noise(flowing(direction) * lump_scale) - 0.5) * 2.2);
+	// Biased outward: the tongues and the soft limb eat into the outline, and the ball must still
+	// read as its full size (9 m at full charge) against the ruler.
+	VERTEX = direction
+			* (1.0 + depth * ((fire_noise(flowing(direction) * lump_scale) - 0.5) * 2.2 + lump_bias));
 }
 
 
@@ -156,7 +162,9 @@ void fragment() {
 	float tongues = (1.0 - smoothstep(0.0, tongue_limb, facing)) * (1.0 - noise) * tongue_bite;
 	float near = smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
 	float cover_value = (noise - 0.5) * 1.6 + thickness * 0.4 + 0.3 + solid - erosion * 1.4
-			- bottom - tongues - (1.0 - near) * 2.4;
+			- bottom - tongues - (1.0 - near) * 2.4
+			// The far half (drawn only up close) is holed more, so what burns inside shows through.
+			- (FRONT_FACING ? 0.0 : back_holes);
 	float cover_pixel = max(fwidth(cover_value), 0.002);
 	// Fire has a hard cel edge; smoke is soft, thinner at the limb, and breaks into puffs.
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);

@@ -83,6 +83,8 @@ const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
 const DUST_RING_SHARE: float = 0.4
 const DUST_SIZE_SHARE: float = 0.35
+## How far above and below a hit on a creature the ground is looked for.
+const GROUND_PROBE_METERS: float = 4.0
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
 const SMOKE_FROM_SHARE: float = 0.4
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
@@ -340,8 +342,33 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 		return
 
 	_play_boom(point)
-	_play_burst(radius, normal)
+
+	if _is_surface(collider):
+		_play_burst(radius, point, normal)
+	else:
+		_play_burst(radius, _ground_below(point), Vector3.UP)
+
 	exploded.emit(impact)
+
+
+## A hit on the world (ground, wall) opens the burst out of that surface; a creature, a breakable
+## piece, a physics animal or the end of the range in the air is not a surface, so the burst stands
+## up from the ground under it instead of leaning out toward the thrower (and its shock ring lies
+## on the ground, not upright).
+static func _is_surface(collider: Object) -> bool:
+	var body: CollisionObject3D = collider as CollisionObject3D
+
+	return body != null and body.collision_layer & Destruction.WORLD_LAYER != 0
+
+
+func _ground_below(point: Vector3) -> Vector3:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		point + Vector3.UP * GROUND_PROBE_METERS, point + Vector3.DOWN * GROUND_PROBE_METERS,
+		Destruction.WORLD_LAYER
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+
+	return hit.position if not hit.is_empty() else point
 
 
 ## Cova chamuscada no chão de cratera, se foi nele que a bola bateu; noutra superfície, mancha de
@@ -397,7 +424,7 @@ static func sphere_radius_for(damage_radius: float) -> float:
 
 ## Flash, a round ball of fire that opens from the hit point and rolls, a shock ring on the hit
 ## surface, light on the surroundings; then the ball cools into smoke and embers and smoke puffs rise.
-func _play_burst(radius: float, normal: Vector3) -> void:
+func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
 	var dust_process: ParticleProcessMaterial = _dust.process_material
@@ -407,7 +434,7 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 
 	_sphere_radius = sphere_radius_for(radius)
 	_sphere_seconds = SPHERE_SECONDS * pace
-	_burst_origin = global_position
+	_burst_origin = origin
 	_burst_normal = normal
 	smoke_delay = _sphere_seconds * SMOKE_FROM_SHARE
 	_orb.visible = false
