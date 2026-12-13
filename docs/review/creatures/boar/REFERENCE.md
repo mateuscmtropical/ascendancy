@@ -17,3 +17,14 @@ not open video or most wiki pages. What the clips were checked against:
 
 Still to check against real footage on a machine that can play it: Walk, Run, Hit and Idle were keyed from the
 written notes above only.
+
+## Read on the sixth run (2026-12-06)
+A research pass on the owner's PC could read pages but not watch video; nothing below is a frame count.
+- Boar monsters of a hunting action game (guide pages, search summaries): the tell is the head lowered, pawing
+  the ground and a snort; the charge is a straight line that is easy to sidestep; an enraged one can change
+  direction right after the windup; a hit throws the hunter. Agrees with our Attack (tusks down, forefoot scrapes,
+  straight drive).
+- Real wild boar (hunting safety pages, anecdotal): head lowered and tusks snapping before a short fast charge,
+  then an upward rip with the tusks; it charges again if the target keeps moving. Agrees with the rip that ends
+  our Attack.
+- Death: nothing read. Ours ends 0.60 m tall, which is the barrel lying on its side.
