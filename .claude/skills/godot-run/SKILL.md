@@ -39,6 +39,8 @@ timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.
 - Godot: baixar `Godot_v4.7.2-stable_linux.x86_64.zip` das releases do GitHub (a rede da nuvem alcança o GitHub) para o scratchpad; `--import` uma vez (~10 min) e a suíte inteira leva ~9 min.
 - Blender: `pip install bpy==5.2.0` num venv (Python 3.13) roda os geradores `tools_src/build_*.py` com `python script.py`; render de conferência só em Cycles CPU (EEVEE pede EGL, que não há).
 - Prints: Vulkan por software (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`) dentro de `xvfb-run -a -s "-screen 0 1920x1080x24"`, com `--resolution 1920x1080`. O mundo gerado (`wilds.tscn`) não sai nem em 15 min assim; interface vai no palco leve `tests/shots/inventory_shots.tscn` (`--view=inventory|hud --tab=weapons|materials --loot=0`), ~35 s por print.
+- Lugares do plano do andar: o palco leve `tests/shots/place_shots.tscn` (só os pedaços em volta da câmera, sem relva nem bichos) sai em 35 a 65 s por print pelo Vulkan por software.
+- Pelo Vulkan por software o Godot às vezes não fecha depois do `SHOT` (o processo fica parado sem CPU e o `timeout` inteiro passa): rodar em segundo plano, esperar a linha `SHOT` no log e matar pelo PID.
 - Teste com a árvore pausada (inventário aberto): `wait_seconds` do GUT não anda; para esperar o layout de um quadro, `await get_tree().process_frame`.
 
 ## Prints (precisa de render real)

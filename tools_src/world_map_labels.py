@@ -16,7 +16,18 @@ SITE_STYLE = {
     "GOBLIN": ((240, 150, 30), "Shield goblins"),
     "BANDIT": ((220, 40, 40), "Bandit camps"),
 }
+# Outline of each place of the floor plan: thick = built core, thin = cleared ground.
+PLACE_COLOR = {
+    "CITY_BIG": (60, 40, 20),
+    "CITY_MEDIUM": (60, 40, 20),
+    "VILLAGE": (60, 40, 20),
+    "POST": (30, 60, 150),
+    "POST_TAKEN": (150, 20, 20),
+    "CAMP": (150, 20, 20),
+    "STRONGHOLD": (150, 20, 20),
+}
 AREA_STYLE = [
+    ((170, 138, 98), "Place core"),
     ((214, 196, 168), "Town"),
     ((70, 140, 215), "Water"),
     ((196, 168, 118), "Road"),
@@ -64,6 +75,16 @@ def main(base, out):
     draw.rectangle([x0, y0, x1, y1], outline=(60, 40, 20), width=4)
     draw.text(((x0 + x1) / 2, (y0 + y1) / 2), "TOWN", fill=(60, 40, 20), font=big, anchor="mm")
 
+    for place in data.get("places", []):
+        color = PLACE_COLOR.get(place["kind"], (60, 40, 20))
+        for side, width in ((place["clear"], 1), (place["core"], 4)):
+            x0, y0 = to_px(place["x"] - side / 2, place["z"] - side / 2)
+            x1, y1 = to_px(place["x"] + side / 2, place["z"] + side / 2)
+            draw.rectangle([x0, y0, x1, y1], outline=color + (255,), width=width)
+        x, y = to_px(place["x"], place["z"] - place["core"] / 2)
+        draw.text((x, y - 4), place["name"], fill=(0, 0, 0), font=small, anchor="mb",
+                  stroke_width=3, stroke_fill=(255, 255, 255))
+
     for site in data["sites"]:
         color, _ = SITE_STYLE[site["species"]]
         x, y = to_px(site["x"], site["z"])
@@ -78,7 +99,7 @@ def main(base, out):
     ld.text((15, 10), f"Floor 1 world map  -  seed {data['seed']}  -  grid {grid} m  -  north up",
             fill=(0, 0, 0), font=font(22))
     for i, (color, name) in enumerate(AREA_STYLE):
-        x = 15 + i * 220
+        x = 15 + i * 200
         ld.rectangle([x, 50, x + 26, 76], fill=color, outline=(0, 0, 0))
         ld.text((x + 34, 52), name, fill=(0, 0, 0), font=small)
     for i, (key, (color, name)) in enumerate(SITE_STYLE.items()):
