@@ -1,24 +1,22 @@
 class_name LevelUpGlow
 extends Node3D
-## The moment of a level up on the hero's own body: gold sparks and rings that rise from the feet
-## past the head, with a soft warm light; all fades and frees
-## itself in SECONDS. Only a picture: nothing waits on it. LevelUpNotice puts one on the hero.
+## The moment of a level up on the hero's own body: soft gold sparks rise from the feet past the
+## head over a brief round flash on the ground, with a soft warm light; nothing has a hard edge
+## (rings and a column read as a glass tube). All fades and frees itself in SECONDS. Only a picture: nothing waits on it. LevelUpNotice puts one on the hero.
 
 const GOLD: Color = Color(1.0, 0.9, 0.68)
 const SECONDS: float = 1.6
 const LIGHT_IN_SECONDS: float = 0.25
-const SPARK_COUNT: int = 48
-const SPARK_SIZE: float = 0.07
+const SPARK_COUNT: int = 70
+const SPARK_SIZE: float = 0.16
 const SPARK_SPEED: float = 2.0
-const SPARK_SECONDS: float = 1.1
-const RING_COUNT: int = 3
-const RING_RADIUS: float = 0.62
-const RING_THICKNESS: float = 0.03
-## Each ring leaves this long after the one before and rises to RING_TOP in RING_RISE_SECONDS.
-const RING_GAP_SECONDS: float = 0.22
-const RING_RISE_SECONDS: float = 0.9
-const RING_TOP: float = 2.3
-const RING_PEAK_ALPHA: float = 0.7
+const SPARK_SECONDS: float = 1.2
+## The sparks leave from a ring this wide around the feet.
+const SPARK_RADIUS: float = 0.55
+const BURST_SIZE: float = 2.4
+const BURST_LIFT: float = 0.03
+const BURST_SECONDS: float = 0.7
+const BURST_PEAK_ALPHA: float = 0.45
 const LIGHT_ENERGY: float = 0.8
 const LIGHT_RANGE: float = 4.5
 const LIGHT_HEIGHT: float = 1.0
@@ -28,10 +26,8 @@ func _ready() -> void:
 	var fade: Tween = create_tween()
 
 	_add_sparks()
+	_add_burst()
 	_add_light()
-
-	for index in RING_COUNT:
-		_add_ring(index * RING_GAP_SECONDS)
 
 	fade.tween_interval(SECONDS)
 	fade.tween_callback(queue_free)
@@ -52,7 +48,7 @@ func _add_sparks() -> void:
 	var sparks: GPUParticles3D = GPUParticles3D.new()
 	var motion: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	var quad: QuadMesh = QuadMesh.new()
-	var material: StandardMaterial3D = _glow_material(null)
+	var material: StandardMaterial3D = _glow_material(_soft_dot())
 	var fade: Gradient = Gradient.new()
 	var fade_texture: GradientTexture1D = GradientTexture1D.new()
 
@@ -61,8 +57,8 @@ func _add_sparks() -> void:
 	fade_texture.gradient = fade
 	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	motion.emission_ring_axis = Vector3.UP
-	motion.emission_ring_radius = RING_RADIUS
-	motion.emission_ring_inner_radius = RING_RADIUS * 0.6
+	motion.emission_ring_radius = SPARK_RADIUS
+	motion.emission_ring_inner_radius = SPARK_RADIUS * 0.6
 	motion.emission_ring_height = 0.1
 	motion.direction = Vector3.UP
 	motion.spread = 8.0
@@ -85,26 +81,40 @@ func _add_sparks() -> void:
 	sparks.emitting = true
 
 
-func _add_ring(delay: float) -> void:
-	var ring: MeshInstance3D = MeshInstance3D.new()
-	var torus: TorusMesh = TorusMesh.new()
-	var material: StandardMaterial3D = _glow_material(null)
-	var rise: Tween = create_tween().set_parallel()
+## A soft round flash flat on the ground under the feet, gone in BURST_SECONDS (no rim, no tint
+## left on the grass).
+func _add_burst() -> void:
+	var burst: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	var material: StandardMaterial3D = _glow_material(_soft_dot())
+	var fade: Tween = create_tween().set_parallel()
 
-	torus.inner_radius = RING_RADIUS - RING_THICKNESS
-	torus.outer_radius = RING_RADIUS
-	ring.mesh = torus
-	ring.material_override = material
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	material.albedo_color.a = 0.0
-	add_child(ring)
-	rise.tween_property(ring, "position:y", RING_TOP, RING_RISE_SECONDS).set_delay(delay).set_ease(
-		Tween.EASE_OUT
-	).set_trans(Tween.TRANS_CUBIC)
-	rise.tween_property(material, "albedo_color:a", RING_PEAK_ALPHA, 0.1).set_delay(delay)
-	rise.tween_property(material, "albedo_color:a", 0.0, RING_RISE_SECONDS * 0.6).set_delay(
-		delay + RING_RISE_SECONDS * 0.4
-	)
+	plane.size = Vector2.ONE * BURST_SIZE * 0.4
+	burst.mesh = plane
+	burst.material_override = material
+	burst.position.y = BURST_LIFT
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	material.albedo_color.a = BURST_PEAK_ALPHA
+	add_child(burst)
+	fade.tween_property(burst, "scale", Vector3.ONE * 2.5, BURST_SECONDS).set_ease(Tween.EASE_OUT)
+	fade.tween_property(material, "albedo_color:a", 0.0, BURST_SECONDS).set_ease(Tween.EASE_IN)
+
+
+## White in the middle, clear at the edge: a dot with no hard line.
+static func _soft_dot() -> GradientTexture2D:
+	var ramp: Gradient = Gradient.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	texture.gradient = ramp
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+
+	return texture
 
 
 func _add_light() -> void:
