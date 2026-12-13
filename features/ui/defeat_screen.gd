@@ -31,7 +31,7 @@ const BAND_ALPHA: float = 0.8
 ## The band's middle sits at this share of the screen height: above the body, which the camera
 ## keeps in the middle.
 const BAND_CENTER_SHARE: float = 0.34
-const WOKE_FONT_SIZE: int = 38
+const WOKE_FONT_SIZE: int = 46
 const WOKE_LETTER_GAP: int = 3
 ## The wake line sits this far above the bottom edge.
 const WOKE_BOTTOM_MARGIN: float = 150.0
