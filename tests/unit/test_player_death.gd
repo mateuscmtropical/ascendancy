@@ -107,15 +107,15 @@ func test_the_screen_is_black_when_the_body_goes_home_and_clears_as_it_gets_up()
 
 func test_the_words_come_only_over_a_dimmed_picture_and_go_before_the_black() -> void:
 	var words_full: float = (
-		PlayerCombat.FALL_SECONDS + DefeatScreen.DIM_SECONDS + DefeatScreen.WORDS_IN_SECONDS + 0.1
+		PlayerCombat.DARKEN_SECONDS + DefeatScreen.DIM_SECONDS + DefeatScreen.WORDS_IN_SECONDS + 0.1
 	)
 
 	_kill()
-	await wait_seconds(PlayerCombat.FALL_SECONDS + DefeatScreen.DIM_SECONDS * 0.5)
+	await wait_seconds(PlayerCombat.DARKEN_SECONDS + DefeatScreen.DIM_SECONDS * 0.5)
 
 	assert_lt(_defeat.words_shown(), 0.05, "no words while the world is still dimming")
 
-	await wait_seconds(words_full - PlayerCombat.FALL_SECONDS - DefeatScreen.DIM_SECONDS * 0.5)
+	await wait_seconds(words_full - PlayerCombat.DARKEN_SECONDS - DefeatScreen.DIM_SECONDS * 0.5)
 
 	assert_almost_eq(_defeat.words_shown(), 1.0, 0.01)
 	assert_almost_eq(_defeat.darkness(), DefeatScreen.DIM_ALPHA, 0.01, "the body still shows")
@@ -127,24 +127,28 @@ func test_the_words_come_only_over_a_dimmed_picture_and_go_before_the_black() ->
 
 func test_the_black_comes_before_the_body_goes_home() -> void:
 	assert_lt(
-		PlayerCombat.FALL_SECONDS + DefeatScreen.DARK_BY_SECONDS,
+		PlayerCombat.DARKEN_SECONDS + DefeatScreen.DARK_BY_SECONDS,
 		PlayerCombat.RESPAWN_SECONDS - 0.2,
 		"the dark steps fit inside the pinned respawn time"
 	)
 
 
-func test_the_camera_looks_down_on_the_body_and_back_up_in_town() -> void:
+func test_the_camera_looks_at_the_body_from_its_side_and_back_in_town() -> void:
 	var pitch_before: float = _camera.pitch()
+	var yaw_before: float = _camera.rotation.y
 
 	_kill()
 	await wait_seconds(PlayerCombat.FALLEN_LOOK_SECONDS + 0.2)
 
 	assert_almost_eq(_camera.pitch(), PlayerCombat.FALLEN_LOOK_PITCH, 0.01)
 	assert_almost_eq(_camera.lift, PlayerCombat.FALLEN_LOOK_LIFT, 0.01)
+	assert_almost_eq(_camera.pull_in, PlayerCombat.FALLEN_LOOK_CLOSER, 0.01, "up close")
+	assert_almost_eq(_camera.rotation.y, yaw_before + PlayerCombat.FALLEN_LOOK_YAW, 0.01, "side on")
 
 	await wait_seconds(PlayerCombat.RESPAWN_SECONDS - PlayerCombat.FALLEN_LOOK_SECONDS)
 
 	assert_almost_eq(_camera.pitch(), pitch_before, 0.01)
+	assert_almost_eq(_camera.rotation.y, yaw_before, 0.01)
 	assert_almost_eq(_camera.lift, 0.0, 0.01)
 
 

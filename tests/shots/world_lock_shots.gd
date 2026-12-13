@@ -7,6 +7,8 @@ extends Node
 ## com --write-movie (janela fora da tela). Argumentos (depois de --): [--start=x,z]
 ## [--heading=graus] [--species=slime,bandit,...] (um bando de cada, lado a lado) [--seconds=30]
 ## [--time-of-day=0.35] [--inventory-at=segundos] (abre o inventário, troca de aba e fecha).
+## [--die] o jogador fica parado com 1 de vida, sem reencher, e o bando o derruba (a sequência de
+## morte e o acordar na praça). [--level-at=segundos] ganha um nível nessa hora (a subida de nível).
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -66,6 +68,12 @@ func _process(delta: float) -> void:
 	_seconds += delta
 	_slash_wait = maxf(_slash_wait - delta, 0.0)
 
+	_step_level()
+
+	# Dying or levelling up alone: no lock, no cuts, no refill.
+	if _arguments.has("--die") or _arguments.get("--species", "") == "none":
+		return
+
 	if fmod(_seconds, 1.0) < delta:
 		(_player.get_node("Vitals") as Vitals).refill()
 
@@ -107,6 +115,7 @@ func _run() -> void:
 	_player.get_node("CameraYaw").global_rotation.y = heading
 	_press(&"toggle_weapon")
 	_spawn_packs(heading)
+	_ready_to_die()
 	_seconds = 0.0
 	# O vídeo começa no carregamento do mundo: o quadro daqui é onde cortar (tools grava_mundo).
 	print("SHOT_START %d" % Engine.get_frames_drawn())
@@ -115,7 +124,12 @@ func _run() -> void:
 
 
 func _spawn_packs(heading: float) -> void:
-	var names: PackedStringArray = _arguments.get("--species", "slime,bandit").split(",")
+	# --species=none: no pack (the level-up video).
+	var names: PackedStringArray = _arguments.get("--species", "slime,bandit").split(",", false)
+
+	if names.has("none"):
+		return
+
 	var ahead: Vector3 = Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, heading)
 	var side: Vector3 = Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, heading)
 	var rings: CreatureRings = _hub.get("_creatures") as CreatureRings
@@ -144,6 +158,34 @@ func _spawn_pack(
 		creature.position = Vector3(spot.x, rings.ground.call(spot.x, spot.z), spot.z)
 		pack.append(creature)
 		_hub.add_child(creature)
+
+
+func _ready_to_die() -> void:
+	if not _arguments.has("--die"):
+		return
+
+	var vitals: Vitals = _player.get_node("Vitals")
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+
+	vitals.take_damage(vitals.value(Vitals.Pool.HEALTH) - 1.0)
+	# has_method: the same script records the "before" video on code without the wake line.
+	vitals.died.connect(
+		func() -> void:
+			var wake: String = combat.call(&"woke_line") if combat.has_method(&"woke_line") else ""
+
+			print("DIED frame=%d wake=%s" % [Engine.get_frames_drawn(), wake])
+	)
+
+
+func _step_level() -> void:
+	var at_seconds: float = _arguments.get("--level-at", "-1").to_float()
+
+	if at_seconds < 0.0 or _seconds < at_seconds or _arguments.has("_leveled"):
+		return
+
+	_arguments["_leveled"] = ""
+	(_player.get_node("PlayerCombat") as PlayerCombat).earn_xp(PlayerCombat.XP_PER_LEVEL)
+	print("LEVEL frame=%d" % Engine.get_frames_drawn())
 
 
 func _step_inventory() -> void:

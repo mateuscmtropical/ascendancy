@@ -15,8 +15,9 @@ const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 static func wander(delta: float, creature: Creature) -> void:
 	var aggro: float = CreatureStats.AGGRO_BY_SPECIES[creature.species]
 	var flat_to_target: Vector3 = creature._flat(creature._wander_target - creature.global_position)
+	var is_prey_fallen: bool = PlayerCombat.is_fallen(creature.prey)
 
-	if aggro > 0.0 and creature._distance_to_prey() <= aggro:
+	if aggro > 0.0 and not is_prey_fallen and creature._distance_to_prey() <= aggro:
 		notice(creature)
 
 		return

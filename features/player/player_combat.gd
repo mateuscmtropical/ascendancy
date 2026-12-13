@@ -7,7 +7,8 @@ extends Node
 ##
 ## The fall, as in Elden Ring and Dark Souls 3: the killing blow plays in slow motion with a toll,
 ## the music goes down and the creatures leave the body; it collapses in FALL_SECONDS while the
-## camera rises and looks down on it; the screen dims, shows the words of defeat on a dark band and
+## camera swings to its side and looks down on it; from DARKEN_SECONDS the screen dims, shows the
+## words of defeat on a dark band and
 ## is black by RESPAWN_SECONDS, when the body goes home; there the picture clears while the body
 ## gets up, with a line saying where. The look and sound are DefeatScreen's.
 
@@ -46,11 +47,18 @@ const FALL_BLEND_SECONDS: float = 0.1
 const FALL_SECONDS: float = 1.0
 const FALLEN_BACK: float = 0.6
 const CAMERA_SLIDE_SECONDS: float = 0.6
-## The camera rises FALLEN_LOOK_LIFT metres and turns down to FALLEN_LOOK_PITCH (radians, about 52
-## degrees down) over FALLEN_LOOK_SECONDS: the body seen from above before the screen goes dark.
-const FALLEN_LOOK_PITCH: float = -0.9
-const FALLEN_LOOK_LIFT: float = 0.8
-const FALLEN_LOOK_SECONDS: float = 1.6
+## The screen starts to dim this long after the blow, while the body is still going down: the
+## words of defeat then stay longer inside RESPAWN_SECONDS.
+const DARKEN_SECONDS: float = 0.55
+## Over FALLEN_LOOK_SECONDS the camera swings FALLEN_LOOK_YAW (radians, about 70 degrees) around the
+## body, rises FALLEN_LOOK_LIFT metres, comes FALLEN_LOOK_CLOSER metres nearer and looks down to
+## FALLEN_LOOK_PITCH (about 34 degrees): the body seen from the side, big in the frame, reads as
+## lying (from straight behind and above, far away, it read as standing).
+const FALLEN_LOOK_YAW: float = 1.2
+const FALLEN_LOOK_PITCH: float = -0.6
+const FALLEN_LOOK_LIFT: float = 0.2
+const FALLEN_LOOK_CLOSER: float = 1.6
+const FALLEN_LOOK_SECONDS: float = 1.2
 ## The killing blow in slow motion: the world at KILL_SLOW_SCALE for KILL_SLOW_SECONDS of the real
 ## clock. Proposal for the owner: it makes the whole fall about 0.35 s longer on the clock (the
 ## game-time steps, RESPAWN_SECONDS included, stay as they were); 0 turns it off.
@@ -152,8 +160,12 @@ func _physics_process(delta: float) -> void:
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
 
 
-## The player of body is down, between the killing blow and getting up: creatures leave it.
+## The player of body is down, between the killing blow and getting up: creatures leave it (and
+## do not notice it again while they walk home).
 static func is_fallen(body: Node) -> bool:
+	if body == null:
+		return false
+
 	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
 
 	return combat != null and combat._is_out
@@ -312,6 +324,7 @@ func _wear_crystal() -> void:
 ## The fall's steps count on the physics clock (process_in_physics), as the DefeatScreen fades do.
 func _fall() -> void:
 	var pitch_before: float = camera.pitch()
+	var yaw_before: float = camera.rotation.y
 
 	KarmaCrystal.credit_kill(_last_striker)
 	_is_out = true
@@ -320,16 +333,22 @@ func _fall() -> void:
 	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
 	_mark_the_fall(true)
 	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
-	camera.swing_to(FALLEN_LOOK_PITCH, FALLEN_LOOK_LIFT, FALLEN_LOOK_SECONDS)
-	await get_tree().create_timer(FALL_SECONDS, true, true).timeout
+	camera.swing_to(
+		FALLEN_LOOK_PITCH,
+		FALLEN_LOOK_LIFT,
+		FALLEN_LOOK_SECONDS,
+		yaw_before + FALLEN_LOOK_YAW,
+		FALLEN_LOOK_CLOSER
+	)
+	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
-	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS, true, true).timeout
+	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
 	camera.slide_pivot(Vector3.ZERO, 0.0)
-	camera.swing_to(pitch_before, 0.0, 0.0)
+	camera.swing_to(pitch_before, 0.0, 0.0, yaw_before, 0.0)
 	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
 	_mark_the_fall(false)
 	_defeat.clear(woke_line())
@@ -350,6 +369,12 @@ func woke_line() -> String:
 ## The sound and the time around the fall (is_down) or the waking: at the blow a short slow motion
 ## and the toll, the music lowered until the player is up again.
 func _mark_the_fall(is_down: bool) -> void:
+	var hud: CanvasLayer = player.get_node_or_null(^"VitalsHud") as CanvasLayer
+
+	# The bars leave the screen with the fall: only the body and the words are left.
+	if hud != null:
+		hud.visible = not is_down
+
 	get_tree().call_group(Soundscape.GROUP, &"duck_for_fall", is_down)
 
 	if not is_down:
