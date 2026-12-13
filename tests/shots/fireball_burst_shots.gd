@@ -23,7 +23,7 @@ const SIDE_CAMERA_POSITION: Vector3 = Vector3(20.0, 4.0, -7.0)
 const SIDE_CAMERA_LOOK: Vector3 = Vector3(0.0, 3.0, -8.0)
 const SIDE_CAMERA_FOV: float = 60.0
 ## Outside the 8 m damage radius, so it stays standing for scale.
-const CREATURE_POSITION: Vector3 = Vector3(7.0, 0.0, -17.0)
+const CREATURE_POSITION: Vector3 = Vector3(9.0, 0.0, -19.0)
 const CRATE_POSITIONS: Array[Vector3] = [
 	Vector3(-3.0, 0.5, -6.0), Vector3(-6.5, 0.5, -13.0), Vector3(3.5, 0.5, -18.0)
 ]

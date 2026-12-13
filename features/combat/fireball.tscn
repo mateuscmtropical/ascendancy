@@ -84,8 +84,8 @@ shader_parameter/noise_texture = SubResource("flame_noise_texture")
 material = SubResource("sphere_material")
 radius = 1.0
 height = 2.0
-radial_segments = 32
-rings = 16
+radial_segments = 48
+rings = 24
 
 [sub_resource type="PlaneMesh" id="shock_mesh"]
 size = Vector2(2, 2)
