@@ -79,6 +79,21 @@ func test_a_wall_on_the_right_keeps_the_shoulder_off_it() -> void:
 	assert_gt(_shoulder().spring_length, calm_shoulder - 0.01)
 
 
+## A buttress behind the right shoulder (town wall, 13/12): opening the shoulder would put the back
+## arm into it and pull the camera to the back of the head, so the calm shoulder stays.
+func test_a_post_behind_the_opened_shoulder_keeps_it_calm() -> void:
+	var calm_shoulder: float = _shoulder().spring_length
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+
+	_post(Vector3(1.5, 0.0, 3.0), Vector3(0.4, 2000.0, 0.4))
+	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
+	await wait_physics_frames(BLEND_FRAMES * 2)
+
+	assert_almost_eq(_shoulder().spring_length, calm_shoulder, 0.01)
+	assert_gt(_arm().get_hit_length(), PlayerCamera.ARM_LENGTH, "the camera stays back")
+
+
 func test_a_creature_already_beside_the_body_keeps_the_calm_shoulder() -> void:
 	var calm_shoulder: float = _shoulder().spring_length
 	var hunter: Node3D = add_child_autofree(Node3D.new())
@@ -118,6 +133,17 @@ func test_the_fight_does_not_push_the_camera_under_the_ground_looking_up() -> vo
 		PlayerCamera.arm_length_for(-0.3, PlayerCamera.ARM_LENGTH + PlayerCamera.FIGHT_REACH),
 		PlayerCamera.ARM_LENGTH + PlayerCamera.FIGHT_REACH
 	)
+
+
+func _post(offset: Vector3, size: Vector3) -> void:
+	var post: StaticBody3D = add_child_autofree(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = size
+	shape.shape = box
+	post.add_child(shape)
+	post.global_position = _player.global_position + offset
 
 
 func _arm() -> SpringArm3D:

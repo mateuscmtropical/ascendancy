@@ -322,6 +322,11 @@ func _pair_framing() -> Vector2:
 	if gap > -PAIR_GAP:
 		extra = clampf((PAIR_GAP - gap) * arm * depth / -near.z, 0.0, _shoulder_room())
 
+	# A buttress or tree behind the opened shoulder, and not behind the calm one, would pull the
+	# camera to the back of the head: keep the calm shoulder then.
+	if extra > 0.0 and not _is_back_clear(_shoulder_length + extra):
+		extra = 0.0 if _is_back_clear(_shoulder_length) else extra
+
 	shoulder = _shoulder_length + extra
 	middle = (-shoulder / arm + (near.x - shoulder) / depth) * 0.5
 
@@ -338,6 +343,19 @@ func _shoulder_room() -> float:
 	var free: float = reach if hit.is_empty() else global_position.distance_to(hit["position"])
 
 	return clampf(free - PAIR_WALL_ROOM - _shoulder_length, 0.0, FIGHT_SHOULDER)
+
+
+## O braço de trás, com o ombro em shoulder, vai até o fim sem bater em nada?
+func _is_back_clear(shoulder: float) -> bool:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+
+	query.shape = _spring_arm.shape
+	query.transform = Transform3D(Basis(), _pitch.global_position + _pitch.global_basis.x * shoulder)
+	query.motion = _pitch.global_basis.z * _spring_arm.spring_length
+	query.collision_mask = _collision_mask
+	query.exclude = [_body_rid]
+
+	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
 func _follow_pitch() -> void:
