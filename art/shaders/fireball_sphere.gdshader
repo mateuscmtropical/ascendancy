@@ -161,7 +161,7 @@ void fragment() {
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
 	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.2, fire_cut - 0.02, heat);
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
-	float erosion = smoothstep(0.3, 0.95, age);
+	float erosion = smoothstep(0.3, 0.8, age);
 	// Solid while it burns: holes only open once the fire breaks.
 	float solid = 1.0 - smoothstep(0.25, 0.5, age);
 	// The bottom of the smoke goes first: what is left rises as a cap.

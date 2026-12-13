@@ -64,7 +64,7 @@ const SPHERE_OPEN_SECONDS: float = 0.45
 const WHITE_HOT_SECONDS: float = 0.15
 const WHITE_HOT_HEAT: float = 0.8
 const SPHERE_SWELL: float = 1.3
-const SPHERE_RISE_SHARE: float = 1.0
+const SPHERE_RISE_SHARE: float = 0.6
 ## As it breaks the smoke stretches upward (height over width at the end of its life).
 const SPHERE_STRETCH: float = 1.3
 const SPHERE_SECONDS: float = 2.6
@@ -95,7 +95,7 @@ const DUST_SIZE_SHARE: float = 0.35
 ## How far above and below a hit on a creature the ground is looked for.
 const GROUND_PROBE_METERS: float = 4.0
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
-const SMOKE_FROM_SHARE: float = 0.4
+const SMOKE_FROM_SHARE: float = 0.32
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
 ## (BURST_SIZE_SHARE * BURST_LIFT_SHARE) and flash quad side. The flash lasts FLASH_SECONDS in both.
 const BURST_SIZE_SHARE: float = 3.0
@@ -118,7 +118,7 @@ const SHAKE_SHARE: float = 0.3
 ## Embers and smoke left by the burst: where they start and their size, in sphere radii (the same
 ## metres as before at full charge), and how long the ball still lives for them to end.
 const EMBER_SPREAD_SHARE: float = 0.7
-const SMOKE_SPREAD_SHARE: float = 0.53
+const SMOKE_SPREAD_SHARE: float = 0.7
 const SMOKE_SIZE_SHARE: float = 1.0
 const LINGER_SECONDS: float = 3.6
 ## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
@@ -472,7 +472,8 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	smoke_process.emission_sphere_radius = _sphere_radius * SMOKE_SPREAD_SHARE
 	smoke_process.scale_min = _sphere_radius * SMOKE_SIZE_SHARE
 	smoke_process.scale_max = _sphere_radius * SMOKE_SIZE_SHARE * 1.8
-	_smoke.global_position = _burst_origin + normal * 0.3
+	# From the ball's middle: the puffs fill the volume the ball leaves as it eats itself away.
+	_smoke.global_position = _burst.global_position
 	_smoke.speed_scale = 1.0 / pace
 	_dust.global_position = _burst_origin + normal * 0.3
 	_dust.speed_scale = 1.0 / pace
