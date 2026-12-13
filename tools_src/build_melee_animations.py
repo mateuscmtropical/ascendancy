@@ -54,6 +54,18 @@ CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS}
 CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES}
 CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
+# The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
+# the hand takes or lets go of them, which of them, and whether they come to the hand.
+BOTH = ("sword", "buckler")
+DRAW_GRAB = sword_moves.DRAW_GRAB_FRAME
+SHEATHE_GRAB = sword_moves.SHEATHE_GRAB_FRAME
+GRABS = {
+    "Draw": (DRAW_GRAB, BOTH, True), "Sheathe": (SHEATHE_GRAB, BOTH, False),
+    "Sword_Out": (DRAW_GRAB, ("sword",), True), "Sword_Away": (SHEATHE_GRAB, ("sword",), False),
+    "Shield_Out": (DRAW_GRAB, ("buckler",), True), "Shield_Away": (SHEATHE_GRAB, ("buckler",), False),
+    "Draw_Free": (DRAW_GRAB, ("sword",), True), "Sheathe_Free": (SHEATHE_GRAB, ("sword",), False),
+    "Draw_Shield_Only": (DRAW_GRAB, ("buckler",), True), "Sheathe_Shield_Only": (SHEATHE_GRAB, ("buckler",), False),
+}
 KAYKIT_DIR = (
     PROJECT_DIR / "tools" / "vendor" / "kaykit" / "KayKit_Character_Animations_1.1" / "Animations" / "gltf" / "Rig_Medium"
 )
@@ -327,14 +339,21 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
 
     rig = sword_rig.SwordRig(character, fingers, relaxed)
 
-    for name, keys in AUTHORED.items():
-        drop_action(name)
-        pinned = (CHAIN_FRAMES[name],) if name in CHAIN_FRAMES else ()
-        sword_rig.bake(rig, name, keys, cut=name in CUT_CLIPS, pinned=pinned, hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+    for name in AUTHORED:
+        bake_authored_clip(rig, name)
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
         sword_rig.bake(rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+
+
+def bake_authored_clip(rig, name: str) -> None:
+    drop_action(name)
+    pinned = (CHAIN_FRAMES[name],) if name in CHAIN_FRAMES else ()
+    sword_rig.bake(
+        rig, name, AUTHORED[name], cut=name in CUT_CLIPS, pinned=pinned, hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD),
+        grab=GRABS.get(name),
+    )
 
 
 def review_frames(names: list) -> dict:
