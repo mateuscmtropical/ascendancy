@@ -214,19 +214,24 @@ CLIPS = {
 # and back along the left hip, and the buckler hand is on the stowed buckler's grip behind the back, facing it
 # backwards. The bake's GRAB lines measure it (sword_rig.print_grab); the keys of GRAB_HILT are the wrist places they
 # gave: before, the sword jumped 10.5 cm and turned 71 degrees round its blade at the grab and the buckler 11 cm (in
-# the game 10.6 cm and 66 degrees, and 14 cm); now 0.6 cm and 4 degrees, and 1.4 cm.
+# the game 10.6 cm and 66 degrees, and 14 cm); now 0.3 cm and 6 degrees, and 1.4 cm.
 # The hilt hangs at the waist, ahead of the left hip (WeaponMounts.SHEATH_GRIP_OFFSET, moved there with the owner's
 # leave on 2026-12-12): at the side of the hip it was 62 cm from the right shoulder and the arm is 49, so the
 # forearm went 20 cm through the belly on the way to it (the owner, from the side: "o braço some").
 # (The owner found the old one strange: the buckler fist stopped beside the head with the elbow out sideways, the
 # trunk stood stiff and the blade spun from the hip to the front in three frames.)
-SHEATH_BLADE = P(-0.92, -0.17, -0.35)
+SHEATH_BLADE = P(-0.84, -0.19, -0.50)
+# The draw and the sheathe play over the standing body (UpperBodyOverlay: from spine_01 up) and the sword hangs from
+# its pelvis: keyed on the guard's sunk and turned hips, the hand met the hilt in the bake and missed it by 8 cm in the
+# game. These are the library idle's hips at the grab, measured in the game: 4.5 cm back, 7.9 cm down, turned 13
+# degrees to the right and leaning 6 back.
+IDLE_HIPS = {"pelvis": P(0.0, -0.045, -0.079), "hips": T(-13, -6)}
 REACH_HILT = pose(
-    GUARD, chest=T(10, 26, 4), head=T(2, 12), sword=P(0.16, 0.36, -0.38), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
+    GUARD, **IDLE_HIPS, chest=T(10, 26, 4), head=T(2, 12), sword=P(0.16, 0.30, -0.32), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
     shield=P(-0.27, -0.13, -0.42), face=P(-0.85, -0.5, 0.2), elbow_l=P(-0.8, -0.5, 0.1),
 )
 GRAB_HILT = pose(
-    REACH_HILT, chest=T(20, 30, 8), head=T(6, 16), sword=P(-0.055, 0.268, -0.213),
+    REACH_HILT, chest=T(20, 30, 8), head=T(6, 16), sword=P(-0.093, 0.257, -0.190),
     shield=P(-0.051, -0.118, -0.083), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.4, -0.1),
 )
 # the hand has run PULL_OUT back up the blade's line from the hilt (the chest has not turned yet, so the line is the
@@ -243,7 +248,7 @@ TIP_ACROSS = pose(
     shield=P(-0.36, 0.14, -0.24), face=P(-0.85, 0.5, 0.05), elbow_l=P(-0.7, -0.5, -0.5),
 )
 TIP_FORWARD = pose(
-    REST, chest=T(-22, 17), sword=P(0.22, 0.32, -0.26), blade=P(-0.2, 0.9, 0.35), elbow_r=P(0.7, -0.6, -0.3),
+    REST, **IDLE_HIPS, chest=T(-22, 17), sword=P(0.22, 0.32, -0.26), blade=P(-0.2, 0.9, 0.35), elbow_r=P(0.7, -0.6, -0.3),
     shield=P(-0.28, 0.26, -0.26), face=P(-0.6, 0.8, 0.0),
 )
 # empty hands hanging by the hips, where the unarmed idle takes over
@@ -251,17 +256,19 @@ ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), s
 # Both start and end where the body is standing (arms hanging unarmed, the armed rest with the sword out), so no
 # pose is cut into. The grab frames stay (WeaponPoses.DRAW_GRAB_SECONDS, SHEATHE_GRAB_SECONDS).
 DRAW_GRAB_FRAME, SHEATHE_GRAB_FRAME = 9, 14
+HANDS_DOWN = pose(ARMS_DOWN, **IDLE_HIPS)
+ARMED_REST = pose(REST, **IDLE_HIPS)
 CLIPS["Draw"] = [
-    (0, ARMS_DOWN), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD), (30, REST),
+    (0, HANDS_DOWN), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD), (30, ARMED_REST),
 ]
 # the hands leave the sheathed hilt and the stowed buckler on their way down to the sides
-LET_GO = pose(REACH_HILT, sword=P(0.16, 0.34, -0.38))
+LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
 # the buckler hand sets off for the back earlier than the sword hand and takes longer on the way
 BUCKLER_SET_OFF = {channel: PULLED_OUT[channel] for channel in ("shield", "face", "elbow_l")}
 PULLED_BACK = {channel: value for channel, value in PULLED_OUT.items() if channel not in BUCKLER_SET_OFF}
 CLIPS["Sheathe"] = [
-    (0, REST), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
-    (20, LET_GO), (28, ARMS_DOWN),
+    (0, ARMED_REST), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
+    (20, LET_GO), (28, HANDS_DOWN),
 ]
 
 
