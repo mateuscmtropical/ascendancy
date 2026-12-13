@@ -23,7 +23,7 @@ uniform float cooled_lump_depth : hint_range(0.0, 0.4) = 0.18;
 uniform float lump_frequency = 2.4;
 uniform float lump_speed = 0.9;
 // Noise: cells per sphere radius, upward roll speed (radii per second) and twist (turns per second).
-uniform float noise_scale = 1.6;
+uniform float noise_scale = 2.2;
 uniform float roll_speed = 0.35;
 uniform float twist_speed = 0.06;
 // Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
@@ -124,7 +124,7 @@ void fragment() {
 	float thickness = pow(facing, 0.6);
 	float cooling = smoothstep(0.1, 0.8, age) * 1.3;
 	// Noise leads and the core only leans on it: a strong core term bands into rings.
-	float heat = thickness * 0.4 + (noise - 0.5) * 1.8 + 0.2 + heat_boost - cooling;
+	float heat = thickness * 0.4 + (noise - 0.5) * 1.8 + 0.1 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
 	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
