@@ -115,7 +115,7 @@ RUN_2H_BOB = pose(RUN_2H, sword=P(0.06, 0.36, -0.145))
 # wound back, both arms drive it down through the front and the blade ends low on the left. The cuts end with
 # the arms long (the hilt 42 cm and more ahead of the chest): 10 cm nearer, both forearms lay across the belly.
 GREAT1_COCK = pose(
-    CUT1_COCK, sword=P(0.20, 0.04, 0.26), blade=P(0.30, -0.50, 0.81), elbow_r=P(1.0, -0.3, 0.2),
+    CUT1_COCK, sword=P(0.24, 0.12, 0.26), blade=P(0.0, -0.80, 0.60), elbow_r=P(1.0, -0.3, 0.2),
     elbow_l=P(-0.3, 0.6, -0.7),
 )
 GREAT1_HIT = pose(
@@ -123,14 +123,14 @@ GREAT1_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT1_THROUGH = pose(
-    CUT1_THROUGH, sword=P(-0.14, 0.44, -0.27), blade=P(-0.70, 0.60, -0.30), elbow_r=P(0.5, 0.0, -0.9),
+    CUT1_THROUGH, sword=P(0.00, 0.42, -0.22), blade=P(-0.70, 0.60, -0.30), elbow_r=P(0.5, 0.0, -0.9),
     elbow_l=P(-0.9, -0.3, -0.3),
 )
-GREAT1_HOLD = pose(CUT1_HOLD, sword=P(-0.16, 0.42, -0.28), blade=P(-0.85, 0.40, -0.35), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
+GREAT1_HOLD = pose(CUT1_HOLD, sword=P(0.00, 0.40, -0.22), blade=P(-0.85, 0.40, -0.35), elbow_r=P(0.5, 0.0, -0.9), elbow_l=P(-0.9, -0.3, -0.3))
 GREAT1_HOLD_END = rising(GREAT1_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 2, from the left shoulder across to the right, the back foot shuffling up.
 GREAT2_COCK = pose(
-    CUT2_COCK, sword=P(-0.14, 0.18, 0.12), blade=P(-0.55, -0.40, 0.73), elbow_r=P(0.4, 0.6, -0.6),
+    CUT2_COCK, sword=P(-0.04, 0.34, 0.18), blade=P(-0.55, -0.40, 0.73), elbow_r=P(0.4, 0.6, -0.6),
     elbow_l=P(-1.0, -0.2, 0.0),
 )
 GREAT2_HIT = pose(
@@ -138,10 +138,10 @@ GREAT2_HIT = pose(
     elbow_l=P(-0.7, -0.2, -0.7),
 )
 GREAT2_THROUGH = pose(
-    CUT2_THROUGH, sword=P(0.09, 0.41, -0.25), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
+    CUT2_THROUGH, sword=P(0.10, 0.42, -0.22), blade=P(-0.30, 0.80, 0.40), elbow_r=P(0.9, -0.4, -0.3),
     elbow_l=P(-0.4, 0.1, -0.9),
 )
-GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.09, 0.40, -0.26), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
+GREAT2_HOLD = pose(CUT2_HOLD, sword=P(0.10, 0.42, -0.22), blade=P(-0.22, 0.82, 0.36), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9))
 GREAT2_HOLD_END = rising(GREAT2_HOLD, GUARD_2H, RISE_SHARE)
 # Great cut 3, overhead: the hilt climbs over the head with both elbows high, the hips drop over a long step and
 # the blade comes down to the ground in front.
@@ -156,7 +156,7 @@ GREAT3_TOP = pose(
 GREAT3_LAG = {"blade": P(0.0, -0.35, 0.94)}
 GREAT3_HIT = pose(
     CUT3_HIT, sword=P(0.02, 0.42, 0.04), blade=P(-0.05, 0.90, 0.42), elbow_r=P(0.7, -0.2, -0.7),
-    elbow_l=P(-0.7, -0.2, -0.7),
+    elbow_l=P(-1.0, -0.2, -0.4),
 )
 GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
 GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
@@ -240,12 +240,15 @@ STEP_2H = [(0.0, CARRY_2H), (0.25, CARRY_2H_BOB), (0.5, CARRY_2H), (0.75, CARRY_
 STRIDE_2H = [(0.0, RUN_2H), (0.25, RUN_2H_BOB), (0.5, RUN_2H), (0.75, RUN_2H_BOB), (1.0, RUN_2H)]
 TUCKED_2H = pose(CARRY_2H, sword=P(-0.05, 0.44, -0.10))
 HELD_2H = [(0.0, TUCKED_2H), (1.0, TUCKED_2H)]
+# Rolling: the blade lies along the axis the body turns over, as with one hand (see ROLL_TUCK), out to the left so
+# the second hand still reaches the hilt.
+ROLL_2H = pose(CARRY_2H, sword=P(-0.03, 0.44, -0.10), blade=P(-0.92, 0.15, 0.35))
 TWO_HAND_CARRIED = {
     "Idle_Armed_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST_2H), (0.5, REST_2H_BREATH), (1.0, REST_2H)], None),
     "Walk_Armed_2H_Loop": ("ual1.glb", "Walk_Loop", STEP_2H, None),
     "Run_Armed_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE_2H, None),
     "Sprint_Armed_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE_2H, None),
-    "Roll_Armed_2H": ("ual1.glb", "Roll", HELD_2H, None),
+    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.15, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
     # in the air and landing the hands stay on the hilt (the unarmed clips threw the arms wide, sword and all)
     "Jump_Air_2H_Loop": ("combat.glb", "Jump_Air_Loop", HELD_2H, None),
     "Jump_Land_2H": ("ual1.glb", "Jump_Land", HELD_2H, None),

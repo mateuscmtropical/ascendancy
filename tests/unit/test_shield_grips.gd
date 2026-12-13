@@ -21,7 +21,7 @@ func test_the_shield_alone_draws_and_the_right_hand_punches() -> void:
 
 	(player.get_node("Inventory") as Inventory).unequip(&"espada_curta")
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
-	await wait_seconds(WeaponHands.SWITCH_SECONDS_BY_ANIMATION[WeaponHands.DRAW_ANIMATION] + 0.05)
+	await wait_seconds(WeaponPoses.DRAW_GRAB_SECONDS + 0.05)
 
 	assert_true(hands.is_armed(), "drawn with the shield only")
 	assert_eq(hands.hold(), WeaponPoses.Hold.SHIELD_ONLY)
@@ -42,6 +42,11 @@ func test_e_and_left_click_two_hand_the_sword_and_sling_the_shield() -> void:
 	hands.take_input(_press(PUNCH_ACTION), true)
 	await wait_frames(1)
 
+	assert_has(_bones_of(player), WeaponHands.OFF_BONE, "the arm is still taking it to the back")
+	assert_false(hands.is_two_handed(), "the grip changes when the hand lets the buckler go")
+
+	await wait_seconds(WeaponPoses.SHEATHE_GRAB_SECONDS + 0.05)
+
 	assert_true(hands.is_two_handed())
 	assert_eq(hands.hold(), WeaponPoses.Hold.TWO_HAND)
 	assert_has(_bones_of(player), WeaponHands.MAIN_BONE, "the sword in hand")
@@ -49,11 +54,17 @@ func test_e_and_left_click_two_hand_the_sword_and_sling_the_shield() -> void:
 	assert_false(fighter.is_attacking(), "the click of the combo does not cut")
 	assert_true(WeaponHands.grip_combo_used, "the E that goes up keeps the bag shut")
 
+	await wait_seconds(0.4)
 	hands.take_input(_press(PUNCH_ACTION), true)
 	await wait_frames(1)
 
+	assert_has(_bones_of(player), WeaponMounts.BACK_BONE, "the hand is still reaching for it")
+
+	await wait_seconds(WeaponPoses.DRAW_GRAB_SECONDS + 0.05)
+
 	assert_false(hands.is_two_handed(), "again: back to one hand and the shield")
 	assert_has(_bones_of(player), WeaponHands.OFF_BONE)
+	assert_false(fighter.is_attacking(), "neither click of the combo cuts")
 
 
 func test_e_and_right_click_two_hand_the_shield_and_the_blow_bashes() -> void:
@@ -66,11 +77,16 @@ func test_e_and_right_click_two_hand_the_shield_and_the_blow_bashes() -> void:
 	Input.action_release(WeaponHands.GRIP_KEY_ACTION)
 	await wait_frames(1)
 
+	assert_has(_bones_of(player), WeaponHands.MAIN_BONE, "the sword is still going to the sheath")
+
+	await wait_seconds(WeaponPoses.SHEATHE_GRAB_SECONDS + 0.05)
+
 	assert_eq(hands.hold(), WeaponPoses.Hold.SHIELD_TWO_HAND)
 	assert_has(_bones_of(player), WeaponHands.OFF_BONE, "the buckler in hand")
 	assert_has(_bones_of(player), WeaponMounts.SHEATH_BONE, "the sword in the sheath")
 	assert_false(fighter.is_blocking(), "the click of the combo does not raise the shield")
 
+	await wait_seconds(0.4)
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 
 	assert_true(fighter.is_blocking(), "without E the button raises the shield")
@@ -81,6 +97,25 @@ func test_e_and_right_click_two_hand_the_shield_and_the_blow_bashes() -> void:
 	hands.take_input(_press(PUNCH_ACTION), true)
 
 	assert_eq(fighter.current_attack(), UnarmedFighter.Attack.BASH)
+
+
+func test_a_blow_asked_during_the_grip_change_waits_for_the_swap() -> void:
+	var player: PlayerController = await _armed_player()
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
+
+	Input.action_press(WeaponHands.GRIP_KEY_ACTION)
+	hands.take_input(_press(PUNCH_ACTION), true)
+	Input.action_release(WeaponHands.GRIP_KEY_ACTION)
+	await wait_frames(1)
+	hands.take_input(_press(PUNCH_ACTION), true)
+
+	assert_false(fighter.is_attacking(), "the buckler is not on the back yet")
+
+	await wait_seconds(WeaponPoses.SHEATHE_GRAB_SECONDS + 0.05)
+
+	assert_true(hands.is_two_handed(), "the grip did change")
+	assert_true(fighter.is_attacking(), "and the blow left from the new grip")
 
 
 func test_a_tap_of_e_opens_the_bag_on_release_and_e_with_a_click_does_not() -> void:
