@@ -2,7 +2,7 @@ class_name CreatureVanish
 extends Node3D
 ## O fim do bicho (pedido do dono: sumir com um efeito em vez de cair tombado): o corpo para no
 ## golpe (a animação desacelera até parar), acende por dentro, sobe um pouco e se desfaz em
-## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero), enquanto um punhado
+## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero, sem perder a cor dele), enquanto um punhado
 ## de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em cópias dos materiais dele:
 ## os materiais do modelo são divididos entre todos da espécie. Um sopro com brilho
 ## (tools_src/compose_lock_sounds.py) acompanha o sumiço.
@@ -14,9 +14,10 @@ const HOLD_SECONDS: float = 0.12
 const FADE_SECONDS: float = 0.9
 const RISE: float = 0.3
 const END_SCALE: float = 0.85
-## O brilho de dentro: cor e força no meio do desfazer.
-const GLOW_COLOR: Color = Color(1.0, 0.86, 0.55)
-const GLOW_ENERGY: float = 1.6
+## O brilho de dentro, na cor do próprio bicho (a cor e a textura dele acesas), e a força no meio
+## do desfazer. Era um dourado fixo de força 1,6: porco, zebra e cavalo viravam a mesma nuvem creme,
+## quase invisível na estrada de terra (revisão de 13/12; 0,5 é número do Claude, dono não escolheu).
+const GLOW_ENERGY: float = 0.5
 ## Faíscas: quantas, quanto vivem, tamanho e cor.
 const SPARK_COUNT: int = 40
 const SPARK_SECONDS: float = 1.3
@@ -137,7 +138,8 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		copy = source.duplicate() as BaseMaterial3D
 		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 		copy.emission_enabled = true
-		copy.emission = GLOW_COLOR
+		copy.emission = Color(copy.albedo_color, 1.0)
+		copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)
 		instance.material_overlay = null

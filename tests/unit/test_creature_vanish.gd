@@ -32,6 +32,21 @@ func test_a_dying_creature_vanishes_instead_of_falling() -> void:
 	assert_eq(calls[0], 1, "avisou o fim uma vez")
 
 
+## The glow inside is the creature's own colour: a fixed gold turned pig, zebra and horse into the
+## same cream cloud (review of 13/12).
+func test_it_glows_in_its_own_colour_while_dissolving() -> void:
+	var dying: CreatureBody = _body(Vector3.ZERO)
+	var effect: CreatureVanish = dying.vanish(func() -> void: pass)
+
+	for material in effect.materials():
+		assert_eq(
+			material.emission,
+			Color(material.albedo_color, 1.0),
+			"glows in its own colour"
+		)
+		assert_eq(material.emission_texture, material.albedo_texture, "and its own coat")
+
+
 func test_the_warm_up_covers_every_species_and_the_grazing_animals() -> void:
 	var host: Node3D = add_child_autofree(Node3D.new())
 
