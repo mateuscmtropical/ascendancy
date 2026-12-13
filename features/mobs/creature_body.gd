@@ -146,9 +146,11 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 
 ## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, cristal,
 ## trava de mira e morte iguais aos dos bichos de luta. O passo continua com quem trouxe o modelo
-## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco).
+## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco). O tranco do golpe é o
+## do javali, o outro bicho de quatro patas.
 func adopt(model: Node3D, top: float) -> void:
 	_wear(model)
+	_species = Creature.Species.BOAR
 	_is_busy = true
 	_top_off(top, 0)
 
@@ -307,6 +309,12 @@ func slid(push: Vector3) -> Vector3:
 	_flinch(local_push)
 
 	return push
+
+
+## O tranco de um golpe vindo de longe para away (no mundo), sem deslizar: o bicho de pasto, que
+## apanha sem o recuo dos bichos de luta.
+func jolt(away: Vector3) -> void:
+	_flinch((get_parent() as Node3D).global_basis.inverse() * away)
 
 
 ## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já

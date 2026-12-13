@@ -44,6 +44,13 @@ const HOOVES_ON_DIRT: AudioStream = preload("res://art/audio/creatures/hoof_dirt
 const HOOF_VOLUME_DB: float = -18.0
 ## Fora da câmera a animação para (o bicho segue passeando); a folga cobre a sombra.
 const ANIMATION_CULLING_BOUNDS: AABB = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5.0, 3.5, 5.0))
+## O cristal do carma vai acima do osso da cabeça, não no meio do lombo (relatório de 2026-12-09,
+## P3: lá no alto ele parecia solto do bicho): no meio da cabeça (entre HEAD_BONE e a ponta dele,
+## HEAD_TIP_BONE) e HEAD_CROWN acima do osso, uns 0,2 m acima do topo da cabeça na vaca, no
+## cavalo, na zebra e no porco.
+const HEAD_BONE: String = "Head"
+const HEAD_TIP_BONE: String = "Head_end"
+const HEAD_CROWN: float = 0.4
 
 @export var model_scene: PackedScene
 @export var pen: Rect2 = Rect2(0.0, 0.0, 4.0, 4.0)
@@ -94,6 +101,7 @@ func _ready() -> void:
 		return
 
 	body.adopt(model, body_size.y)
+	_crown_head(model)
 	SingleShadow.cast_from(model)
 	_stop_animating_off_screen(model)
 	_give_voice()
@@ -283,6 +291,40 @@ func fall() -> void:
 		_animation_player.speed_scale = 1.0
 
 	body.die(0, queue_free)
+
+
+## Põe o cristal acima do osso da cabeça na pose de descanso (não desce quando o bicho pasta); sem
+## esse osso fica onde o corpo pôs.
+func _crown_head(model: Node3D) -> void:
+	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D = skeletons[0] as Skeleton3D if not skeletons.is_empty() else null
+	var bone: int = skeleton.find_bone(HEAD_BONE) if skeleton != null else -1
+	var tip: int = skeleton.find_bone(HEAD_TIP_BONE) if skeleton != null else -1
+	var to_body: Transform3D
+	var head: Vector3
+	var middle: Vector3
+
+	if bone < 0:
+		return
+
+	to_body = _in_body_space(skeleton)
+	head = to_body * skeleton.get_bone_global_rest(bone).origin
+	middle = (
+		head.lerp(to_body * skeleton.get_bone_global_rest(tip).origin, 0.5) if tip >= 0 else head
+	)
+	KarmaCrystal.of(body).position = Vector3(middle.x, head.y + HEAD_CROWN, middle.z)
+
+
+## Onde node (dentro do modelo) está no espaço do corpo, sem precisar da cena montada.
+func _in_body_space(node: Node3D) -> Transform3D:
+	var chain: Transform3D = Transform3D.IDENTITY
+	var step: Node = node
+
+	while step != body and step is Node3D:
+		chain = (step as Node3D).transform * chain
+		step = step.get_parent()
+
+	return chain
 
 
 func _start_grazing() -> void:
