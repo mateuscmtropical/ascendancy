@@ -185,6 +185,71 @@ func test_the_wake_line_says_town_square_only_when_home_is_in_a_safe_town() -> v
 	assert_eq(_combat.woke_line(), PlayerCombat.WOKE_IN_TOWN)
 
 
+func test_the_fall_leaves_every_coin_where_the_body_lies() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var coins: int = inventory.coins
+	var fell_at: Vector3 = _player.global_position
+
+	_kill()
+	await wait_physics_frames(2)
+
+	assert_eq(inventory.coins, coins - floori(coins * PlayerCombat.DROPPED_COIN_SHARE))
+	assert_eq(_combat.dropped_coins(), floori(coins * PlayerCombat.DROPPED_COIN_SHARE))
+	assert_string_contains(_combat.woke_line(), "Your %d coins lie where you fell" % coins)
+
+	await _wait_until_up()
+
+	assert_eq(inventory.coins, 0, "waking far away does not bring them back")
+
+	_player.global_position = fell_at
+	await wait_physics_frames(3)
+
+	assert_eq(inventory.coins, coins, "walking back to the spot takes them back")
+	assert_eq(_combat.dropped_coins(), 0)
+
+
+func test_falling_again_before_taking_them_back_loses_the_first_coins() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var coins: int = inventory.coins
+
+	_kill()
+	await _wait_until_up()
+	inventory.add_coins(7)
+	# Somewhere else than the first stain (walking over it would take those coins back).
+	_player.global_position += AWAY * 2.0
+	await wait_physics_frames(2)
+	_kill()
+	await wait_physics_frames(2)
+
+	assert_eq(_combat.dropped_coins(), 7, "only the new stain is left; the %d are gone" % coins)
+
+
+func test_the_hero_wakes_in_the_last_safe_town_he_walked_into() -> void:
+	var gate: Vector3 = _home + Vector3(60.0, 0.0, 0.0)
+
+	_combat.towns = [TownZone.new(Rect2(gate.x, gate.z - 5.0, 10.0, 10.0))]
+	_player.global_position = gate + Vector3(1.0, 0.5, 0.0)
+	await wait_physics_frames(2)
+	_player.global_position = _home + AWAY
+	await wait_physics_frames(2)
+	_kill()
+	await wait_seconds(PlayerCombat.RESPAWN_SECONDS + 0.2)
+
+	assert_almost_eq(_player.global_position.x, gate.x + 1.0, 0.5, "woke at that town's edge")
+	assert_string_contains(_combat.woke_line(), PlayerCombat.WOKE_AT_GATE)
+
+
+## Waits through the fall and the getting up (the body is the player's again).
+func _wait_until_up() -> void:
+	await wait_seconds(PlayerCombat.RESPAWN_SECONDS)
+
+	for step in 60:
+		if not PlayerCombat.is_fallen(_player):
+			return
+
+		await wait_physics_frames(5)
+
+
 func after_each() -> void:
 	HitStop.release()
 

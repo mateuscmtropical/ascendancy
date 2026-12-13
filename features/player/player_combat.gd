@@ -67,6 +67,14 @@ const KILL_SLOW_SCALE: float = 0.3
 ## The line shown on waking, by whether home is inside a safe town.
 const WOKE_IN_TOWN: String = "You wake in the town square"
 const WOKE_OUTSIDE: String = "You wake where your journey began"
+const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
+const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
+## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): every
+## coin stays where the hero fell (Elden Ring leaves all the runes) and comes back if he walks
+## there before falling again; he wakes in the last safe town he walked into (Elden Ring: the last
+## Site of Grace), and there is no choice to make on the way back (Elden Ring has none either).
+## Claude's number, based on Elden Ring; the owner did not pick it.
+const DROPPED_COIN_SHARE: float = 1.0
 ## Getting up in town, from lying on the back to the rest pose.
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
@@ -113,6 +121,10 @@ var level: int = 1
 var xp: float = 0.0
 
 var _spawn: Transform3D
+## Where the game began (the first town's square); _spawn moves to the last safe town walked into.
+var _start: Transform3D
+## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
+var _stain: CoinStain
 var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
@@ -125,6 +137,7 @@ var _defeat: DefeatScreen = DefeatScreen.new()
 
 func _ready() -> void:
 	_spawn = player.global_transform
+	_start = _spawn
 	vitals.max_by_pool = MAX_BY_POOL.duplicate()
 	vitals.regen_by_pool = REGEN_BY_POOL
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
@@ -152,8 +165,8 @@ func _physics_process(delta: float) -> void:
 		camera.is_fighting = is_fighting()
 
 	_keep_in_world()
-	is_in_town = TownZone.is_in_safe_town(
-		towns, Vector2(player.global_position.x, player.global_position.z)
+	_remember_town(
+		TownZone.is_in_safe_town(towns, Vector2(player.global_position.x, player.global_position.z))
 	)
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
@@ -327,6 +340,7 @@ func _fall() -> void:
 	var yaw_before: float = camera.rotation.y
 
 	KarmaCrystal.credit_kill(_last_striker)
+	_drop_coins()
 	_is_out = true
 	player.is_input_enabled = false
 	_let_go_of_the_fight()
@@ -362,8 +376,46 @@ func _fall() -> void:
 ## Where the player wakes after a fall, in one line.
 func woke_line() -> String:
 	var home: Vector2 = Vector2(_spawn.origin.x, _spawn.origin.z)
+	var place: String = WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, home) else WOKE_OUTSIDE
 
-	return WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, home) else WOKE_OUTSIDE
+	if not _spawn.origin.is_equal_approx(_start.origin):
+		place = WOKE_AT_GATE
+
+	if dropped_coins() <= 0:
+		return place
+
+	return "%s\n%s" % [place, COINS_LEFT_LINE % dropped_coins()]
+
+
+## The coins lying where the hero last fell (0 if none).
+func dropped_coins() -> int:
+	return _stain.coins if is_instance_valid(_stain) else 0
+
+
+## Like a Site of Grace in Elden Ring: stepping into a safe town makes that spot the place to wake.
+func _remember_town(is_inside: bool) -> void:
+	if is_inside and not is_in_town and not _is_out:
+		_spawn = player.global_transform
+
+	is_in_town = is_inside
+
+
+## At the fall the coins stay on the ground (DROPPED_COIN_SHARE of them); a stain not taken back
+## is gone with this new one.
+func _drop_coins() -> void:
+	var inventory: Inventory = player.get_node_or_null(^"Inventory") as Inventory
+	var amount: int = floori(inventory.coins * DROPPED_COIN_SHARE) if inventory != null else 0
+
+	if is_instance_valid(_stain):
+		_stain.queue_free()
+
+	_stain = null
+
+	if amount <= 0:
+		return
+
+	inventory.add_coins(-amount)
+	_stain = CoinStain.drop(player.get_parent(), player.global_position, amount, player)
 
 
 ## The sound and the time around the fall (is_down) or the waking: at the blow a short slow motion
