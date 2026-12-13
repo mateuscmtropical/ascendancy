@@ -81,6 +81,11 @@ const LEAST_BLOB_WIDTH_SHARE: float = 0.85
 ## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
 const LEAST_JAW_SWING: float = 20.0
 
+## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
+const LEAST_BLOB_WIDTH_SHARE: float = 0.85
+## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
+const LEAST_JAW_SWING: float = 20.0
+
 var _model: Node3D
 var _player: AnimationPlayer
 

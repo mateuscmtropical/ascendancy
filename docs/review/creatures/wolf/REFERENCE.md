@@ -21,3 +21,11 @@ wolf, so strides are short and the cadence is quick.
 | Hit 0.47 s | Yelp: head thrown up and away, a skip of the forepaws, tail tucked. | 0.06 s jolt, forepaws skip one after the other, back to the stance by 0.42 s. |
 | Death 1.5 s | Head rears with the yelp, forelegs give first, then the body rolls on its side and the tail drops last. | Yelp 0-0.4 s, kneels 0.2-0.5 s, falls on the left side 0.4-0.82 s, small bounce, limp by 1.25 s (ends 0.51 m tall). |
 | Idle 3 s | Breathing fast, head scanning side to side, a snarl, tail tip twitching. | Same; snarl at 1.85 s. |
+
+## Read on the sixth run (2026-12-06)
+A research pass on the owner's PC could read pages but not watch video; nothing below is a frame count.
+- Gait study of dogs (open-access paper) and a veterinary gait page: the walk is a lateral sequence, the trot
+  diagonal, the gallop asymmetric with one aerial phase; carnivores use the rotary gallop; a limb is on the
+  ground more than half the cycle in the walk and less in trot and gallop. Agrees with our Walk (duty 0.6) and Run
+  (rotary, duty 0.2). No stride frequency was found.
+- The owner read this wolf as a blue-grey lion: see the proposal in `../wolf_grey/` and `proposta_vs_atual.jpg`.
