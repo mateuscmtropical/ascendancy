@@ -7,6 +7,8 @@ extends Node
 ## owner moves the body (roll, mount, flight) only the stop, the shake and the red happen.
 ## A blow the raised shield held (hold) is felt too: a shorter stop, a lighter shake, sparks on the
 ## shield, and the feet slide back a little with the guard still up and nothing cancelled.
+## A scratch too small to stagger (graze) still shows: the red edges and a light shake, nothing
+## cancelled (a 5-damage bite used to leave no sign on the screen, report of 2026-12-09, A14).
 
 signal staggered(is_heavy: bool)
 
@@ -78,6 +80,12 @@ func hold(blow_direction: Vector3) -> void:
 	_recoil = GUARD_RECOIL
 	_is_guard_slide = true
 	player.set_physics_process(false)
+
+
+## A scratch got through: seen and felt, but the body keeps doing what it was doing.
+func graze() -> void:
+	camera.shake(GUARD_SHAKE)
+	flash.flash(false)
 
 
 ## A blow of damage that travels along blow_direction got through.

@@ -250,6 +250,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_flinch()
 	elif damage >= HIT_FLINCH_DAMAGE:
 		stagger.start(damage, impact.direction)
+	else:
+		stagger.graze()
 
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o

@@ -21,6 +21,7 @@ func before_each() -> void:
 func test_a_hunted_player_gets_a_higher_farther_camera_looking_down() -> void:
 	var calm_height: float = _camera.position.y
 	var calm_arm: float = _arm().spring_length
+	var calm_shoulder: float = _shoulder().spring_length
 	var hunter: Node3D = add_child_autofree(Node3D.new())
 
 	_combat.feel_fight(hunter)
@@ -29,6 +30,12 @@ func test_a_hunted_player_gets_a_higher_farther_camera_looking_down() -> void:
 	assert_almost_eq(_camera.position.y, calm_height + PlayerCamera.FIGHT_RISE, 0.01)
 	assert_almost_eq(_arm().spring_length, calm_arm + PlayerCamera.FIGHT_REACH, 0.01)
 	assert_almost_eq(_camera.lens().rotation.x, -PlayerCamera.FIGHT_TILT, 0.01, "olha para baixo")
+	assert_almost_eq(
+		_shoulder().spring_length,
+		calm_shoulder + PlayerCamera.FIGHT_SHOULDER,
+		0.01,
+		"o ombro abre: o bicho de frente aparece ao lado do boneco, não atrás dele"
+	)
 
 
 func test_the_camera_moves_there_smoothly_and_comes_back() -> void:
@@ -44,6 +51,7 @@ func test_the_camera_moves_there_smoothly_and_comes_back() -> void:
 
 	assert_almost_eq(_camera.position.y, calm_height, 0.001, "de volta")
 	assert_almost_eq(_camera.lens().rotation.x, 0.0, 0.001)
+	assert_almost_eq(_shoulder().spring_length, 0.35, 0.001, "o ombro volta")
 
 
 func test_the_fight_does_not_push_the_camera_under_the_ground_looking_up() -> void:
@@ -62,3 +70,7 @@ func test_the_fight_does_not_push_the_camera_under_the_ground_looking_up() -> vo
 
 func _arm() -> SpringArm3D:
 	return _camera.get_node(^"CameraPitch/ShoulderArm/SpringArm3D")
+
+
+func _shoulder() -> SpringArm3D:
+	return _camera.get_node(^"CameraPitch/ShoulderArm")

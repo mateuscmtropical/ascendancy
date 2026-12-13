@@ -51,13 +51,13 @@ func after_each() -> void:
 # What stays as it was.
 
 
-func test_a_scratch_does_not_stagger() -> void:
+func test_a_scratch_does_not_stagger_but_shows() -> void:
 	_hit(PlayerCombat.HIT_FLINCH_DAMAGE - 1.0)
 
 	assert_lt(_vitals.value(Vitals.Pool.HEALTH), 200.0, "it still hurts")
 	assert_false(_stagger.is_staggered())
 	assert_eq(_heavy_marks, [])
-	assert_eq(_flash.strength(), 0.0)
+	assert_gt(_flash.strength(), 0.0, "but the red edges show it")
 
 
 func test_a_blow_inside_the_untouchable_start_of_a_roll_does_nothing() -> void:

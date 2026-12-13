@@ -37,6 +37,10 @@ const FIGHT_RISE: float = 0.5
 const FIGHT_REACH: float = 1.0
 const FIGHT_TILT: float = 0.1
 const FIGHT_BLEND_SECONDS: float = 0.6
+## Em combate o ombro da câmera também abre para a direita: o bicho de frente para o boneco, que a
+## câmera via bem atrás das costas dele (goblin, bandido e lobo tapados em mais da metade dos
+## golpes, relatório de 2026-12-09, A13 e A14), passa a aparecer ao lado do boneco.
+const FIGHT_SHOULDER: float = 1.25
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 
 ## Altura somada ao pivô (montado na mula a câmera sobe junto com o cavaleiro).
@@ -56,6 +60,7 @@ var _shake: float = 0.0
 var _shake_seconds: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
+var _shoulder_length: float
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -66,6 +71,7 @@ var _base_fov: float
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
 	_base_fov = _camera.fov
+	_shoulder_length = _shoulder_arm.spring_length
 	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
 
@@ -255,5 +261,6 @@ func _follow_pitch() -> void:
 	var fight: float = smoothstep(0.0, 1.0, _fight)
 
 	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight)
+	_shoulder_arm.spring_length = _shoulder_length + FIGHT_SHOULDER * fight
 	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
 	_camera.rotation.x = -FIGHT_TILT * fight
