@@ -11,8 +11,9 @@ extends CanvasLayer
 const REFERENCE_HEIGHT: float = 1080.0
 const FONT: FontFile = preload("res://art/fonts/Nunito.ttf")
 const FONT_WEIGHT: int = 800
-const TEXT_SIZE: int = 17
-const TEXT_OUTLINE: int = 5
+## Sizes read from a sofa at 1080p (Claude's numbers, the owner did not pick them).
+const TEXT_SIZE: int = 22
+const TEXT_OUTLINE: int = 7
 const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TEXT_OUTLINE_COLOR: Color = Color(0.1, 0.09, 0.14, 0.85)
 const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
@@ -39,9 +40,9 @@ const SHINE_BY_POOL: Dictionary[Vitals.Pool, Color] = {
 	Vitals.Pool.MANA: Color(0.55, 0.8, 1.0, 0.55),
 }
 const XP_COLOR: Color = Color(0.98, 0.8, 0.36, 0.9)
-## "current / needed XP" under the end of the XP thread, smaller than the health numbers.
-const XP_TEXT_SIZE: int = 14
-const XP_TEXT_DROP: float = 15.0
+## "current / needed XP" under the end of the XP thread, a little smaller than the health numbers.
+const XP_TEXT_SIZE: int = 20
+const XP_TEXT_DROP: float = 21.0
 const SHINE_SHARE: float = 0.45
 const TRAIL_COLOR: Color = Color(1.0, 0.95, 0.85, 0.85)
 ## O rastro claro espera isto e depois encolhe a esta parte da barra por segundo.

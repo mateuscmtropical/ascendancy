@@ -9,6 +9,10 @@ const EQUIPPED_BAND: Color = Color("ffe7bb")
 ## Moeda dourada do dinheiro (loja e inventário).
 const COIN_GOLD: Color = Color("e8b64c")
 const NIGHT: Color = Color(0.11, 0.13, 0.19, 0.92)
+## A key drawn as a cap: dark rounded box with a gold edge and cream letters.
+const KEY_CAP_INK: Color = Color("4a2f0c")
+const KEY_CAP_EDGE: Color = Color("e8b64c")
+const KEY_HINT_OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
 ## Degradê do cartão: do canto de cima à esquerda (escuro) ao de baixo à direita (claro).
 const DARK_BY_RARITY: Dictionary[int, Color] = {
 	1: Color("6a6d74"),
@@ -77,6 +81,41 @@ static func label(text: String, size: int, color: Color, weight: int = 700) -> L
 	line.add_theme_color_override(&"font_color", color)
 
 	return line
+
+
+## A row: each key drawn as a cap, then the words ("[L] to see what grew"); light ink gets a dark
+## outline so it reads over the world.
+static func key_hint(keys: Array, words: String, size: int, ink: Color) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var text: Label = label(words, size, ink, 800)
+
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", roundi(size * 0.4))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	for key: String in keys:
+		row.add_child(key_cap(key, size))
+
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_color_override(&"font_outline_color", KEY_HINT_OUTLINE)
+	text.add_theme_constant_override(&"outline_size", 8 if ink.get_luminance() > 0.5 else 0)
+	row.add_child(text)
+
+	return row
+
+
+static func key_cap(key: String, size: int) -> Label:
+	var cap: Label = label(key, size, CREAM, 900)
+	var cap_style: StyleBoxFlat = box(KEY_CAP_INK, 8)
+
+	cap_style.border_color = KEY_CAP_EDGE
+	cap_style.set_border_width_all(2)
+	cap_style.content_margin_left = size * 0.4
+	cap_style.content_margin_right = size * 0.4
+	cap.add_theme_stylebox_override(&"normal", cap_style)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	return cap
 
 
 ## A moeda e o texto do dinheiro no topo da tela (loja e inventário); devolve o texto para encher.

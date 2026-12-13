@@ -191,6 +191,16 @@ func test_the_panel_shows_the_xp_still_needed_for_the_next_level() -> void:
 	assert_string_contains(_notice.next_level_text(), "30 / 200 XP")
 
 
+func test_the_panel_says_the_level_once_and_counts_several_at_once() -> void:
+	_level_up()
+
+	assert_eq(_notice.climb_text(), "", "one level: the big line says it all")
+
+	_level_up()
+
+	assert_eq(_notice.climb_text(), "2 levels at once")
+
+
 func _glows_on(player: Node) -> int:
 	return player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
 

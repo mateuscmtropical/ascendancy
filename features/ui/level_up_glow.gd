@@ -1,15 +1,16 @@
 class_name LevelUpGlow
 extends Node3D
-## The moment of a level up on the hero's own body: a column of gold light around him and rings
-## that rise from the feet past the head, with a warm light on the ground; all fades and frees
+## The moment of a level up on the hero's own body: gold sparks and rings that rise from the feet
+## past the head, with a soft warm light; all fades and frees
 ## itself in SECONDS. Only a picture: nothing waits on it. LevelUpNotice puts one on the hero.
 
-const GOLD: Color = Color(1.0, 0.88, 0.6)
+const GOLD: Color = Color(1.0, 0.9, 0.68)
 const SECONDS: float = 1.6
-const COLUMN_RADIUS: float = 0.6
-const COLUMN_HEIGHT: float = 2.4
-const COLUMN_PEAK_ALPHA: float = 0.22
-const COLUMN_IN_SECONDS: float = 0.25
+const LIGHT_IN_SECONDS: float = 0.25
+const SPARK_COUNT: int = 48
+const SPARK_SIZE: float = 0.07
+const SPARK_SPEED: float = 2.0
+const SPARK_SECONDS: float = 1.1
 const RING_COUNT: int = 3
 const RING_RADIUS: float = 0.62
 const RING_THICKNESS: float = 0.03
@@ -18,7 +19,7 @@ const RING_GAP_SECONDS: float = 0.22
 const RING_RISE_SECONDS: float = 0.9
 const RING_TOP: float = 2.3
 const RING_PEAK_ALPHA: float = 0.7
-const LIGHT_ENERGY: float = 1.4
+const LIGHT_ENERGY: float = 0.8
 const LIGHT_RANGE: float = 4.5
 const LIGHT_HEIGHT: float = 1.0
 
@@ -26,7 +27,7 @@ const LIGHT_HEIGHT: float = 1.0
 func _ready() -> void:
 	var fade: Tween = create_tween()
 
-	_add_column()
+	_add_sparks()
 	_add_light()
 
 	for index in RING_COUNT:
@@ -45,25 +46,43 @@ static func play_on(body: Node3D) -> LevelUpGlow:
 	return glow
 
 
-func _add_column() -> void:
-	var column: MeshInstance3D = MeshInstance3D.new()
-	var tube: CylinderMesh = CylinderMesh.new()
-	var material: StandardMaterial3D = _glow_material(_fading_up_texture())
-	var pulse: Tween = create_tween()
+## Small gold sparks rising around the body from the feet, in place of a solid column (a column
+## read as a glass tube).
+func _add_sparks() -> void:
+	var sparks: GPUParticles3D = GPUParticles3D.new()
+	var motion: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	var quad: QuadMesh = QuadMesh.new()
+	var material: StandardMaterial3D = _glow_material(null)
+	var fade: Gradient = Gradient.new()
+	var fade_texture: GradientTexture1D = GradientTexture1D.new()
 
-	tube.top_radius = COLUMN_RADIUS
-	tube.bottom_radius = COLUMN_RADIUS
-	tube.height = COLUMN_HEIGHT
-	tube.cap_top = false
-	tube.cap_bottom = false
-	column.mesh = tube
-	column.material_override = material
-	column.position.y = COLUMN_HEIGHT * 0.5
-	column.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(column)
-	material.albedo_color.a = 0.0
-	pulse.tween_property(material, "albedo_color:a", COLUMN_PEAK_ALPHA, COLUMN_IN_SECONDS)
-	pulse.tween_property(material, "albedo_color:a", 0.0, SECONDS - COLUMN_IN_SECONDS)
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	fade_texture.gradient = fade
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	motion.emission_ring_axis = Vector3.UP
+	motion.emission_ring_radius = RING_RADIUS
+	motion.emission_ring_inner_radius = RING_RADIUS * 0.6
+	motion.emission_ring_height = 0.1
+	motion.direction = Vector3.UP
+	motion.spread = 8.0
+	motion.initial_velocity_min = SPARK_SPEED * 0.6
+	motion.initial_velocity_max = SPARK_SPEED
+	motion.gravity = Vector3.ZERO
+	motion.color_ramp = fade_texture
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	quad.size = Vector2.ONE * SPARK_SIZE
+	quad.material = material
+	sparks.amount = SPARK_COUNT
+	sparks.lifetime = SPARK_SECONDS
+	sparks.one_shot = true
+	sparks.explosiveness = 0.3
+	sparks.process_material = motion
+	sparks.draw_pass_1 = quad
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sparks)
+	sparks.emitting = true
 
 
 func _add_ring(delay: float) -> void:
@@ -98,8 +117,8 @@ func _add_light() -> void:
 	light.shadow_enabled = false
 	light.position.y = LIGHT_HEIGHT
 	add_child(light)
-	pulse.tween_property(light, "light_energy", LIGHT_ENERGY, COLUMN_IN_SECONDS)
-	pulse.tween_property(light, "light_energy", 0.0, SECONDS - COLUMN_IN_SECONDS)
+	pulse.tween_property(light, "light_energy", LIGHT_ENERGY, LIGHT_IN_SECONDS)
+	pulse.tween_property(light, "light_energy", 0.0, SECONDS - LIGHT_IN_SECONDS)
 
 
 ## Unlit, added on top of what is behind (light, not paint), seen from inside too.
@@ -114,20 +133,3 @@ static func _glow_material(texture: Texture2D) -> StandardMaterial3D:
 	material.albedo_texture = texture
 
 	return material
-
-
-## Bright at the feet, gone at the top: the column has no hard upper edge.
-static func _fading_up_texture() -> GradientTexture2D:
-	var ramp: Gradient = Gradient.new()
-	var texture: GradientTexture2D = GradientTexture2D.new()
-
-	ramp.set_color(0, Color.WHITE)
-	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	texture.gradient = ramp
-	# The cylinder's UV runs top (v = 0) to bottom (v = 1): fill bottom to top.
-	texture.fill_from = Vector2(0.0, 1.0)
-	texture.fill_to = Vector2(0.0, 0.0)
-	texture.width = 4
-	texture.height = 64
-
-	return texture

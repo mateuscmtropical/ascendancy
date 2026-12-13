@@ -39,7 +39,12 @@ const ROW_LINE: Color = Color(0.29, 0.33, 0.4, 0.15)
 const PANEL_FOOTER: Color = Color("e0d7c5")
 ## Gains on the cream body: darker than the green and gold used over the dark world.
 const GAIN_ON_CREAM: Color = Color("2f8a3f")
-const COINS_ON_CREAM: Color = Color("a8711a")
+const COINS_ON_CREAM: Color = Color("8a5a10")
+const FOOTER_INK: Color = Color("2f3644")
+## The world behind the open panel goes this dark; a gold frame this far outside the panel.
+const PANEL_DIM_ALPHA: float = 0.5
+const PANEL_FRAME_GAP: float = 6.0
+const PANEL_FRAME_WIDTH: int = 3
 ## The banner at the top of the screen: where, how big, and how long it shows.
 const BANNER_TOP: float = 150.0
 const BANNER_SIZE: Vector2 = Vector2(900.0, 210.0)
@@ -47,8 +52,14 @@ const BANNER_IN_SECONDS: float = 0.3
 const BANNER_HOLD_SECONDS: float = 2.6
 const BANNER_OUT_SECONDS: float = 0.7
 const BANNER_START_SCALE: float = 0.88
-const BANNER_SHADE_ALPHA: float = 0.4
-const BANNER_RULE_WIDTH: float = 230.0
+const BANNER_SHADE_ALPHA: float = 0.28
+## Sizes of the banner's lines at 1080p: the event's name first, the level under it, the key last
+## (Claude's numbers, the owner did not pick them).
+const BANNER_TITLE_SIZE: int = 66
+const BANNER_LEVEL_SIZE: int = 40
+const BANNER_HINT_SIZE: int = 26
+const BANNER_RULE_WIDTH: float = 170.0
+const BANNER_RULE_GAP: float = 255.0
 const BANNER_OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
 const POOL_NAMES: Dictionary[Vitals.Pool, String] = {
 	Vitals.Pool.HEALTH: "Max Health",
@@ -74,7 +85,8 @@ var _reached: Label = InventoryStyle.label("", 64, Color.WHITE, 900)
 var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800)
 var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
 var _banner: Control = Control.new()
-var _banner_level: Label = InventoryStyle.label("", 76, InventoryStyle.CREAM, 900)
+var _banner_level: Label = InventoryStyle.label("", BANNER_LEVEL_SIZE, InventoryStyle.CREAM, 900)
+var _dim: ColorRect = ColorRect.new()
 var _banner_fade: Tween
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -142,6 +154,13 @@ func next_level_text() -> String:
 	return _next.text
 
 
+## Under the big level line: empty for one level, "3 levels at once" for more.
+func climb_text() -> String:
+	var climbed: int = combat.level - _seen_level
+
+	return "" if climbed <= 1 else "%d levels at once" % climbed
+
+
 ## The banner's big line ("Level 2").
 func banner_text() -> String:
 	return _banner_level.text
@@ -153,6 +172,7 @@ func set_open(should_open: bool) -> void:
 		return
 
 	_panel.visible = should_open
+	_dim.visible = should_open
 	_hold_world_music(should_open)
 	_banner.visible = false
 
@@ -222,7 +242,7 @@ func _build_badge() -> void:
 	var style: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD, radius)
 	var hover: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD.lightened(0.2), radius)
 	var key: Label = InventoryStyle.label(
-		InputHints.key_of(TOGGLE_ACTION), 18, InventoryStyle.CREAM, 900
+		InputHints.key_of(TOGGLE_ACTION), 22, InventoryStyle.CREAM, 900
 	)
 	var key_style: StyleBoxFlat = InventoryStyle.box(BADGE_INK, 9)
 	var pulse: Tween
@@ -249,8 +269,8 @@ func _build_badge() -> void:
 	key.add_theme_stylebox_override(&"normal", key_style)
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	key.size = Vector2(26.0, 26.0)
-	key.position = BADGE_RECT.size - Vector2(20.0, 20.0)
+	key.size = Vector2(32.0, 32.0)
+	key.position = BADGE_RECT.size - Vector2(24.0, 24.0)
 	_badge.add_child(key)
 	add_child(_badge)
 	pulse = _badge.create_tween().set_loops()
@@ -267,10 +287,18 @@ func _build_panel() -> void:
 	var footer: Panel = Panel.new()
 	var footer_style: StyleBoxFlat = InventoryStyle.box(PANEL_FOOTER, 0)
 	var title: Label = InventoryStyle.label("Level Up!", 38, Color.WHITE, 800)
-	var hint_text: String = "%s or Esc to close" % InputHints.key_of(TOGGLE_ACTION)
-	var hint: Label = InventoryStyle.label(hint_text, 22, InventoryStyle.CREAM_TEXT, 700)
+	var hint: HBoxContainer = InventoryStyle.key_hint(
+		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "to close", 24, FOOTER_INK
+	)
+	var frame: Panel = Panel.new()
+	var frame_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var body_top: float = PANEL_HEADER_HEIGHT + PANEL_ART_HEIGHT
 
+	_dim.color = Color(0.0, 0.0, 0.0, PANEL_DIM_ALPHA)
+	_dim.size = REFERENCE_SIZE
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.visible = false
+	_root.add_child(_dim)
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
 	style.shadow_size = 24
 	_panel.add_theme_stylebox_override(&"panel", style)
@@ -278,9 +306,16 @@ func _build_panel() -> void:
 	_panel.size = PANEL_SIZE
 	_panel.pivot_offset = PANEL_SIZE * 0.5
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.clip_contents = true
 	_panel.visible = false
 	_root.add_child(_panel)
+	# A gold line just outside the panel's edge, the frame of the badge's gold.
+	frame_style.border_color = BADGE_GOLD
+	frame_style.set_border_width_all(PANEL_FRAME_WIDTH)
+	frame.add_theme_stylebox_override(&"panel", frame_style)
+	frame.position = -Vector2.ONE * PANEL_FRAME_GAP
+	frame.size = PANEL_SIZE + Vector2.ONE * PANEL_FRAME_GAP * 2.0
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(frame)
 	header.add_theme_stylebox_override(
 		&"panel", InventoryStyle.box(InventoryStyle.HEADER_BY_RARITY[PANEL_RARITY], 0)
 	)
@@ -298,10 +333,13 @@ func _build_panel() -> void:
 	_reached.add_theme_constant_override(&"outline_size", 8)
 	art.add_child(_reached)
 	_climb.position = Vector2(PANEL_SIDE * 0.75, 98.0)
+	_climb.size.y = 36.0
+	_climb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	art.add_child(_climb)
 	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_next.position = Vector2(PANEL_SIZE.x * 0.5, 104.0)
-	_next.size = Vector2(PANEL_SIZE.x * 0.5 - PANEL_SIDE * 0.75, 30.0)
+	_next.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_next.position = Vector2(PANEL_SIZE.x * 0.5, 98.0)
+	_next.size = Vector2(PANEL_SIZE.x * 0.5 - PANEL_SIDE * 0.75, 36.0)
 	art.add_child(_next)
 	_table.columns = 3
 	_table.position = Vector2(PANEL_SIDE, body_top + 16.0)
@@ -314,8 +352,6 @@ func _build_panel() -> void:
 	footer.position = Vector2(0.0, PANEL_SIZE.y - PANEL_FOOTER_HEIGHT)
 	footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
 	_panel.add_child(footer)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.size = footer.size
 	footer.add_child(hint)
 
@@ -325,9 +361,9 @@ func _build_panel() -> void:
 ## panel under it.
 func _build_banner() -> void:
 	var shade: TextureRect = TextureRect.new()
-	var kicker: Label = InventoryStyle.label("LEVEL UP", 28, BADGE_GOLD, 900)
-	var hint: Label = InventoryStyle.label(
-		"%s  to see what grew" % InputHints.key_of(TOGGLE_ACTION), 22, InventoryStyle.CREAM, 800
+	var kicker: Label = InventoryStyle.label("LEVEL UP", BANNER_TITLE_SIZE, BADGE_GOLD, 900)
+	var hint: HBoxContainer = InventoryStyle.key_hint(
+		[InputHints.key_of(TOGGLE_ACTION)], "to see what grew", BANNER_HINT_SIZE, InventoryStyle.CREAM
 	)
 	var kicker_font: FontVariation = InventoryStyle.font(900)
 
@@ -343,9 +379,11 @@ func _build_banner() -> void:
 	_banner.add_child(shade)
 	kicker_font.spacing_glyph = 8
 	kicker.add_theme_font_override(&"font", kicker_font)
-	_add_banner_line(kicker, 22.0, 40.0)
-	_add_banner_line(_banner_level, 58.0, 96.0)
-	_add_banner_line(hint, 158.0, 30.0)
+	_add_banner_line(kicker, 4.0, 88.0)
+	_add_banner_line(_banner_level, 92.0, 54.0)
+	hint.position = Vector2(0.0, 158.0)
+	hint.size = Vector2(BANNER_SIZE.x, 44.0)
+	_banner.add_child(hint)
 
 	for side: float in [-1.0, 1.0]:
 		_add_banner_rule(side)
@@ -365,7 +403,7 @@ func _add_banner_rule(side: float) -> void:
 	var rule: TextureRect = TextureRect.new()
 	var ramp: Gradient = Gradient.new()
 	var texture: GradientTexture2D = GradientTexture2D.new()
-	var gap: float = 130.0
+	var gap: float = BANNER_RULE_GAP
 
 	ramp.set_color(0, Color(BADGE_GOLD, 0.0) if side < 0.0 else BADGE_GOLD)
 	ramp.set_color(1, BADGE_GOLD if side < 0.0 else Color(BADGE_GOLD, 0.0))
@@ -376,7 +414,7 @@ func _add_banner_rule(side: float) -> void:
 	rule.stretch_mode = TextureRect.STRETCH_SCALE
 	rule.size = Vector2(BANNER_RULE_WIDTH, 2.0)
 	rule.position = Vector2(
-		BANNER_SIZE.x * 0.5 + (gap if side > 0.0 else -gap - BANNER_RULE_WIDTH), 42.0
+		BANNER_SIZE.x * 0.5 + (gap if side > 0.0 else -gap - BANNER_RULE_WIDTH), 48.0
 	)
 	_banner.add_child(rule)
 
@@ -423,12 +461,13 @@ func _fill_table() -> void:
 		cell.queue_free()
 
 	_reached.text = "Level %d" % combat.level
-	_climb.text = "Level %d  →  %d" % [_seen_level, combat.level]
+	# The big line already says the level; this one only speaks up for several at once.
+	_climb.text = climb_text()
 	_next.text = "Next level  %d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
 
 	for gain in _pool_gains():
 		_add_row(
-			gain[0], "%d  →  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_ON_CREAM
+			gain[0], "%d  »  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_ON_CREAM
 		)
 
 	_add_row("Coins", "", "+%d" % _coins_since_seen, COINS_ON_CREAM)
