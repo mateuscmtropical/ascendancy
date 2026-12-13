@@ -11,15 +11,17 @@ extends RefCounted
 ## por espécie, guardado no material do modelo (morre com ele).
 
 const TINT_BY_SPECIES: Dictionary[Creature.Species, Color] = {
-	Creature.Species.WOLF: Color(0.82, 0.79, 0.75),
+	Creature.Species.WOLF: Color(0.78, 0.66, 0.54),
 }
-## O quanto o lombo escurece o tom claro: o lombo fica em ~0,33, o tom do lobo tingido de antes.
+## O quanto o lombo escurece o tom claro. Na revisão de 13/12 o lombo de 0,4 com o claro frio
+## virou uma bola preta sobre pernas azuladas, sem cabeça nem focinho: o claro puxa para o quente
+## (a textura é azulada) e o lombo escurece menos, só da metade da altura para cima.
 const SADDLE_BY_SPECIES: Dictionary[Creature.Species, Color] = {
-	Creature.Species.WOLF: Color(0.4, 0.37, 0.34),
+	Creature.Species.WOLF: Color(0.52, 0.5, 0.48),
 }
 ## Abaixo da primeira parte da altura, claro; acima da segunda, o lombo inteiro.
-const SADDLE_SHARES: Vector2 = Vector2(0.35, 0.64)
-const RIM_AMOUNT: float = 0.4
+const SADDLE_SHARES: Vector2 = Vector2(0.5, 0.8)
+const RIM_AMOUNT: float = 0.25
 const RIM_TINT: float = 0.3
 const SADDLE_SHADER: Shader = preload("res://features/mobs/creature_saddle.gdshader")
 const DYED_META: StringName = &"creature_coat"
