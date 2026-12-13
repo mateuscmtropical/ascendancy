@@ -10,6 +10,9 @@ const LIGHT_ALPHA: float = 0.5
 const HEAVY_ALPHA: float = 0.85
 const REDUCED_SHARE: float = 0.4
 const FADE_SECONDS: float = 0.45
+## A scratch (PlayerStagger.graze) shows this share of the light red: at the full light red a
+## 5-damage scratch washed a third of the screen orange (review of 13/12). Claude's number.
+const GRAZE_SHARE: float = 0.4
 
 var _edge: TextureRect = TextureRect.new()
 var _fade: Tween
@@ -43,14 +46,14 @@ func strength() -> float:
 	return _edge.modulate.a if visible else 0.0
 
 
-func flash(is_heavy: bool) -> void:
+func flash(is_heavy: bool, share: float = 1.0) -> void:
 	var is_reduced: bool = GameSettings.chosen_option(GameSettings.Setting.REDUCE_FLASHES) == 1
 
 	if _fade != null:
 		_fade.kill()
 
 	visible = true
-	_edge.modulate.a = alpha_for(is_heavy, is_reduced)
+	_edge.modulate.a = alpha_for(is_heavy, is_reduced) * share
 	# In real seconds: the hit stop of the same blow must not hold the red on the screen.
 	_fade = create_tween().set_ignore_time_scale()
 	_fade.tween_property(_edge, "modulate:a", 0.0, FADE_SECONDS)

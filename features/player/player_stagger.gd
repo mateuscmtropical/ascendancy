@@ -85,7 +85,7 @@ func hold(blow_direction: Vector3) -> void:
 ## A scratch got through: seen and felt, but the body keeps doing what it was doing.
 func graze() -> void:
 	camera.shake(GUARD_SHAKE)
-	flash.flash(false)
+	flash.flash(false, HurtFlash.GRAZE_SHARE)
 
 
 ## A blow of damage that travels along blow_direction got through.
