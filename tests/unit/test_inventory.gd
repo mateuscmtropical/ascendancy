@@ -273,3 +273,63 @@ func _accept() -> InputEventAction:
 	press.pressed = true
 
 	return press
+
+
+func test_the_sort_steps_through_quality_type_and_name() -> void:
+	_inventory.add_item(&"wolf_pelt", 1)
+	_inventory.add_item(&"boar_tusk", 1)
+	_inventory.add_item(&"goblin_charm", 1)
+
+	var by_name: Array[StringName] = _inventory.items_ordered(
+		ItemCatalog.Tab.MATERIALS, Inventory.Order.BY_NAME
+	)
+	var names: Array[String] = []
+
+	for item in by_name:
+		names.append(ItemCatalog.info(item)["name"])
+
+	var sorted_names: Array[String] = names.duplicate()
+
+	sorted_names.sort_custom(
+		func(first: String, second: String) -> bool: return first.naturalnocasecmp_to(second) < 0
+	)
+	assert_eq(names, sorted_names)
+
+	_screen.set_open(true)
+
+	for step in Inventory.Order.size():
+		_screen.flip_sort()
+
+	assert_eq(_screen.order, Inventory.Order.RAREST_FIRST, "four presses come back to the start")
+
+
+func test_a_new_piece_is_marked_until_it_is_chosen() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+
+	assert_true(_inventory.is_new(&"espada_longa"))
+	assert_false(_inventory.is_new(&"espada_curta"), "what the hero started with is not new")
+
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	_screen.choose(&"espada_longa")
+
+	assert_false(_inventory.is_new(&"espada_longa"))
+
+
+func test_a_piece_not_worn_compares_with_the_worn_one() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	_screen.choose(&"espada_longa")
+
+	assert_string_contains(_screen.compare_text(), "Damage  50  »  60")
+
+	_screen.choose(&"espada_curta")
+
+	assert_eq(_screen.compare_text(), "", "the worn piece has nothing to compare with")
+
+
+func test_a_stack_says_how_many_and_a_single_piece_says_nothing() -> void:
+	assert_eq(ItemCard.count_text(28), "x28")
+	assert_eq(ItemCard.count_text(1), "")
+

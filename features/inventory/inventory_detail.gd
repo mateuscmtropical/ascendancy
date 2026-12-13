@@ -4,7 +4,9 @@ extends Control
 ## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão de ação (Equip/Unequip
 ## nas armas, Use nos consumíveis; a loja troca por Buy/Sell com set_action) e, se o herói usa o
 ## item, a faixa "Equipped". Roupa e arma mostram os status (defesa, força...) no degradê, à
-## esquerda do ícone, como o atributo principal no painel do Genshin.
+## esquerda do ícone, como o atributo principal no painel do Genshin. A piece not worn shows, in
+## place of its text, each stat against the piece worn in its place: green if better, red if worse
+## (Elden Ring and Dragon's Dogma 2 show the same before and after on choosing a piece).
 
 signal action_requested(item: StringName)
 
@@ -16,6 +18,13 @@ const HERO_NAME: String = "Hero"
 const BUTTON_HEIGHT: float = 64.0
 const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equip", true: "Unequip"}
 const USE_TEXT: String = "Use"
+const BETTER_INK: Color = Color("2f8a3f")
+const WORSE_INK: Color = Color("b0362a")
+const INK_BY_SIGN: Dictionary[int, Color] = {
+	1: BETTER_INK, -1: WORSE_INK, 0: InventoryStyle.CREAM_TEXT
+}
+const COMPARE_LINE_HEIGHT: float = 34.0
+const COMPARE_HEADING: String = "Against %s"
 
 var _header: Panel = Panel.new()
 var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
@@ -30,6 +39,7 @@ var _band: Panel = Panel.new()
 var _band_text: Label = InventoryStyle.label("", 28, InventoryStyle.CREAM_TEXT, 800)
 var _equip: Button = Button.new()
 var _item: StringName = &""
+var _compare: VBoxContainer = VBoxContainer.new()
 
 
 func _ready() -> void:
@@ -79,6 +89,11 @@ func _ready() -> void:
 	_text.size = Vector2(size.x - 60.0, 170.0)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_text)
+	_compare.position = _text.position
+	_compare.size = Vector2(size.x - 60.0, 170.0)
+	_compare.add_theme_constant_override(&"separation", 0)
+	_compare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_compare)
 
 	_band.add_theme_stylebox_override(&"panel", InventoryStyle.box(InventoryStyle.EQUIPPED_BAND, 0))
 	_band.position = Vector2(0.0, size.y - BAND_HEIGHT)
@@ -110,6 +125,8 @@ func show_item(
 	_stars.rarity = info["rarity"]
 	_amount.text = "Owned: %d" % count
 	_text.text = info["text"]
+	_text.visible = true
+	_show_compare([], "")
 	_item = item
 	_band.visible = is_equipped
 	_band_text.text = "Equipped: %s" % HERO_NAME
@@ -120,6 +137,45 @@ func show_item(
 	if not ItemCatalog.restores_of(item).is_empty():
 		_equip.visible = count > 0
 		_equip.text = USE_TEXT
+
+
+## Puts lines ([text, sign] from ItemCatalog.compare_lines) against the worn piece named worn_name
+## in place of the item's text; no lines brings the text back.
+func show_compare(lines: Array[Array], worn_name: String) -> void:
+	_show_compare(lines, worn_name)
+	_text.visible = lines.is_empty()
+
+
+## The comparison lines shown, one per line, for the tests ("Damage  50  »  60").
+func compare_text() -> String:
+	var lines: PackedStringArray = []
+
+	for row in _compare.get_children().slice(1):
+		lines.append((row as Label).text)
+
+	return "\n".join(lines)
+
+
+func _show_compare(lines: Array[Array], worn_name: String) -> void:
+	for row in _compare.get_children():
+		_compare.remove_child(row)
+		row.queue_free()
+
+	if lines.is_empty():
+		return
+
+	_add_compare_row(COMPARE_HEADING % worn_name, 22, Color(InventoryStyle.CREAM_TEXT, 0.75))
+
+	for line in lines:
+		_add_compare_row(line[0], 26, INK_BY_SIGN[line[1]])
+
+
+func _add_compare_row(text: String, font_size: int, ink: Color) -> void:
+	var row: Label = InventoryStyle.label(text, font_size, ink, 800)
+
+	row.custom_minimum_size.y = COMPARE_LINE_HEIGHT
+	row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_compare.add_child(row)
 
 
 ## Troca o botão por outra ação (a loja: "Buy · 30"), apagado quando não dá.

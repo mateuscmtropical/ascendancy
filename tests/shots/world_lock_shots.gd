@@ -9,6 +9,8 @@ extends Node
 ## [--time-of-day=0.35] [--inventory-at=segundos] (abre o inventário, troca de aba e fecha).
 ## [--die] o jogador fica parado com 1 de vida, sem reencher, e o bando o derruba (a sequência de
 ## morte e o acordar na praça). [--level-at=segundos] ganha um nível nessa hora (a subida de nível).
+## [--give=item,item:3,...] põe itens na bolsa antes de começar (o inventário cheio do vídeo);
+## [--wear=item,...] põe e veste. [--open-level-at=segundos] abre o quadro do nível (tecla L).
 
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -31,10 +33,14 @@ const SLASH_FROM_SECONDS: float = 4.0
 const SLASH_EVERY_SECONDS: float = 0.45
 const SLASH_ACTION: StringName = &"attack_punch"
 ## Roteiro do inventário: segundos depois de --inventory-at -> ação apertada.
+## Every tab gets three seconds, then it closes.
 const INVENTORY_STEPS: Dictionary[float, StringName] = {
 	0.0: InventoryScreen.TOGGLE_ACTION,
 	3.0: InventoryScreen.NEXT_TAB_ACTION,
-	6.0: InventoryScreen.TOGGLE_ACTION,
+	6.0: InventoryScreen.NEXT_TAB_ACTION,
+	9.0: InventoryScreen.NEXT_TAB_ACTION,
+	12.0: InventoryScreen.NEXT_TAB_ACTION,
+	15.0: InventoryScreen.TOGGLE_ACTION,
 }
 
 var _arguments: Dictionary = {}
@@ -69,6 +75,7 @@ func _process(delta: float) -> void:
 	_slash_wait = maxf(_slash_wait - delta, 0.0)
 
 	_step_level()
+	_step_inventory()
 
 	# Dying or levelling up alone: no lock, no cuts, no refill.
 	if _arguments.has("--die") or _arguments.get("--species", "") == "none":
@@ -88,8 +95,6 @@ func _process(delta: float) -> void:
 
 	if _lock.target() == null and _is_locked and _seconds > SLASH_FROM_SECONDS:
 		_lock.toggle()
-
-	_step_inventory()
 
 	if _seconds >= SLASH_FROM_SECONDS and _slash_wait <= 0.0 and _is_target_close():
 		_slash_wait = SLASH_EVERY_SECONDS
@@ -115,6 +120,7 @@ func _run() -> void:
 	_player.get_node("CameraYaw").global_rotation.y = heading
 	_press(&"toggle_weapon")
 	_spawn_packs(heading)
+	_give_items()
 	_ready_to_die()
 	_seconds = 0.0
 	# O vídeo começa no carregamento do mundo: o quadro daqui é onde cortar (tools grava_mundo).
@@ -160,6 +166,19 @@ func _spawn_pack(
 		_hub.add_child(creature)
 
 
+func _give_items() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+
+	for entry in _arguments.get("--give", "").split(",", false):
+		var parts: PackedStringArray = entry.split(":")
+
+		inventory.add_item(StringName(parts[0]), parts[1].to_int() if parts.size() > 1 else 1)
+
+	for item in _arguments.get("--wear", "").split(",", false):
+		inventory.add_item(StringName(item), 1)
+		inventory.equip(StringName(item))
+
+
 func _ready_to_die() -> void:
 	if not _arguments.has("--die"):
 		return
@@ -186,6 +205,17 @@ func _step_level() -> void:
 	_arguments["_leveled"] = ""
 	(_player.get_node("PlayerCombat") as PlayerCombat).earn_xp(PlayerCombat.XP_PER_LEVEL)
 	print("LEVEL frame=%d" % Engine.get_frames_drawn())
+	get_tree().create_timer(
+		_arguments.get("--open-level-at", "-1").to_float() - at_seconds
+	).timeout.connect(_open_level_panel)
+
+
+func _open_level_panel() -> void:
+	if _arguments.get("--open-level-at", "-1").to_float() < 0.0:
+		return
+
+	_press(LevelUpNotice.TOGGLE_ACTION)
+	print("PANEL frame=%d" % Engine.get_frames_drawn())
 
 
 func _step_inventory() -> void:

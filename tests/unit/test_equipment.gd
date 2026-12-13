@@ -211,9 +211,23 @@ func test_every_piece_has_stats_a_model_and_a_place() -> void:
 func test_stat_lines_read_like_the_panel() -> void:
 	assert_eq(
 		ItemCatalog.stat_lines(&"espada_longa"),
-		PackedStringArray(["Attack  120%", "Speed  90%", "Reach  +0.3 m", "Weight  5"])
+		PackedStringArray(["Damage  60", "Strikes in  0.30 s", "Reach  1.3 m", "Weight  5"])
 	)
 	assert_eq(ItemCatalog.stat_lines(&"bread"), PackedStringArray())
+
+
+func test_a_piece_compares_with_the_worn_one_better_in_green_worse_in_red() -> void:
+	var lines: Array[Array] = ItemCatalog.compare_lines(&"espada_longa", &"espada_curta")
+	var by_name: Dictionary[String, int] = {}
+
+	for line in lines:
+		by_name[line[0].get_slice("  ", 0)] = line[1]
+
+	assert_eq(by_name.size(), 4, str(lines))
+	assert_eq(by_name["Damage"], 1, "more damage is better")
+	assert_eq(by_name["Weight"], -1, "a heavier sword is worse")
+	assert_eq(ItemCatalog.compare_lines(&"espada_curta", &"espada_curta"), [] as Array[Array])
+	assert_eq(ItemCatalog.compare_lines(&"bread", &""), [] as Array[Array])
 
 
 func _wear(items: Array[StringName]) -> void:

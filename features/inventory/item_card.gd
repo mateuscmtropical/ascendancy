@@ -5,7 +5,9 @@ extends Button
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
 ## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
 ## rodapé mostra o preço no lugar da quantidade (footer_text) e, na aba de compra, a faixa azul
-## "Owned xN" (owned_count) no lugar de "Equipped".
+## "Owned xN" (owned_count) no lugar de "Equipped". The footer says how many of the item are in the
+## bag ("x28"; nothing for one). A piece that came in and was not looked at yet (is_new) carries a
+## gold "New" tag in the top right corner, as in Genshin.
 
 signal equip_requested(item: StringName)
 ## O mouse entrou no cartão.
@@ -19,6 +21,10 @@ const EQUIPPED_GREEN: Color = Color("2f8f5b")
 const OWNED_TEXT: String = "Owned x%d"
 const OWNED_BLUE: Color = Color("3b5b8f")
 const TAG_HEIGHT: float = 28.0
+const NEW_TEXT: String = "New"
+const NEW_GOLD: Color = Color("e8b64c")
+const NEW_INK: Color = Color("4a2f0c")
+const COUNT_TEXT: String = "x%d"
 const TAG_CHAR_WIDTH: float = 11.0
 const EQUIP_ACTION: StringName = &"ui_accept"
 
@@ -38,6 +44,7 @@ func _init(
 	is_equipped: bool = false,
 	footer_text: String = "",
 	owned_count: int = 0,
+	is_new: bool = false,
 ) -> void:
 	var info: Dictionary = ItemCatalog.info(card_item)
 	var art: Panel = Panel.new()
@@ -45,7 +52,7 @@ func _init(
 	var shade: TextureRect = TextureRect.new()
 	var stars: StarRow = StarRow.new()
 	var footer: Label = InventoryStyle.label(
-		footer_text if footer_text else str(count), 22, InventoryStyle.CREAM_TEXT, 800
+		footer_text if footer_text else count_text(count), 22, InventoryStyle.CREAM_TEXT, 800
 	)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
@@ -93,6 +100,9 @@ func _init(
 	if not tag_text.is_empty():
 		art.add_child(_corner_tag())
 
+	if is_new:
+		art.add_child(_new_tag())
+
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT)
 	footer.size = Vector2(CARD_SIZE.x, FOOTER_HEIGHT)
@@ -136,6 +146,11 @@ func _gui_input(event: InputEvent) -> void:
 		equip_requested.emit(item)
 
 
+## The footer for count in the bag: "x28", nothing for a single one.
+static func count_text(count: int) -> String:
+	return COUNT_TEXT % count if count > 1 else ""
+
+
 func set_chosen(is_chosen: bool) -> void:
 	_outline.visible = is_chosen
 
@@ -175,6 +190,28 @@ func _corner_tag() -> Panel:
 	label.position = Vector2(10.0, 0.0)
 	label.size = Vector2(width - 20.0, TAG_HEIGHT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_child(label)
+
+	return tag
+
+
+## The gold "New" tag in the top right corner.
+func _new_tag() -> Panel:
+	var tag: Panel = Panel.new()
+	var tag_style: StyleBoxFlat = InventoryStyle.box(NEW_GOLD, 8)
+	var label: Label = InventoryStyle.label(NEW_TEXT, 18, NEW_INK, 900)
+	var width: float = 56.0
+
+	tag_style.corner_radius_top_right = 0
+	tag_style.corner_radius_bottom_left = 12
+	tag.name = &"NewTag"
+	tag.add_theme_stylebox_override(&"panel", tag_style)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(CARD_SIZE.x - width, 0.0)
+	tag.size = Vector2(width, TAG_HEIGHT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = tag.size
 	tag.add_child(label)
 
 	return tag

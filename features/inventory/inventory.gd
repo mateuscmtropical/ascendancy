@@ -14,6 +14,9 @@ signal coins_changed(coins: int)
 
 const GROUP: StringName = &"player_inventory"
 
+## How the bag lists a tab: by quality either way, by type (then quality) or by name.
+enum Order { RAREST_FIRST, COMMONEST_FIRST, BY_TYPE, BY_NAME }
+
 @export var starting_items: Dictionary[StringName, int] = {&"espada_curta": 1, &"broquel": 1}
 @export var starting_coins: int = 50
 ## As barras que o consumível enche (sem elas, nada se usa).
@@ -23,6 +26,8 @@ var coins: int = 0
 
 var _counts: Dictionary[StringName, int] = {}
 var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
+## Items that came into the bag and were not looked at yet (the "New" mark on the card).
+var _unseen: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -39,8 +44,21 @@ func _ready() -> void:
 
 
 func add_item(item: StringName, count: int) -> void:
+	if count_of(item) == 0:
+		_unseen[item] = true
+
 	_counts[item] = _counts.get(item, 0) + count
 	changed.emit()
+
+
+## The item came in and was not looked at in the bag yet.
+func is_new(item: StringName) -> bool:
+	return _unseen.has(item)
+
+
+## The player looked at the item: its "New" mark goes (no changed signal: nothing else moves).
+func mark_seen(item: StringName) -> void:
+	_unseen.erase(item)
 
 
 ## O que um bicho deixou: entra na bolsa e avisa a tela (o "+1" com som).
@@ -72,6 +90,7 @@ func remove_item(item: StringName, count: int) -> void:
 		return
 
 	_counts.erase(item)
+	_unseen.erase(item)
 	unequip(item)
 	changed.emit()
 
@@ -149,6 +168,8 @@ func equip(item: StringName) -> void:
 		return
 
 	_equipped[ItemCatalog.slot_of(item)] = item
+	# Putting it on is looking at it: no "New" mark on what the hero wears.
+	_unseen.erase(item)
 	equipment_changed.emit()
 
 
@@ -194,6 +215,11 @@ func equipped_in(slot: ItemCatalog.Slot) -> StringName:
 ## Os itens da aba pela qualidade, como o Genshin ordena: a raridade maior primeiro (ou a menor, com
 ## rarest_first falso); na mesma raridade vale a ordem do catálogo.
 func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringName]:
+	return items_ordered(tab, Order.RAREST_FIRST if rarest_first else Order.COMMONEST_FIRST)
+
+
+## The tab's items in order: type and name sort by their words, ties by quality (rarest first).
+func items_ordered(tab: ItemCatalog.Tab, order: Order) -> Array[StringName]:
 	var items: Array[StringName] = []
 	var catalog_order: Dictionary[StringName, int] = {}
 
@@ -207,9 +233,28 @@ func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringNa
 		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)
 
-	items.sort_custom(_comes_first.bind(rarest_first, catalog_order))
+	items.sort_custom(_comes_first.bind(order != Order.COMMONEST_FIRST, catalog_order))
+
+	if order in [Order.BY_TYPE, Order.BY_NAME]:
+		var by_quality: Array[StringName] = items.duplicate()
+		var key: StringName = &"type" if order == Order.BY_TYPE else &"name"
+
+		items.sort_custom(_comes_first_by.bind(key, by_quality))
 
 	return items
+
+
+## Sorts by the item's words under key; equal words keep the order the list already has.
+func _comes_first_by(
+	first: StringName, second: StringName, key: StringName, before: Array[StringName]
+) -> bool:
+	var first_words: String = ItemCatalog.info(first)[key]
+	var second_words: String = ItemCatalog.info(second)[key]
+
+	if first_words == second_words:
+		return before.find(first) < before.find(second)
+
+	return first_words.naturalnocasecmp_to(second_words) < 0
 
 
 func _comes_first(

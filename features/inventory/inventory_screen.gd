@@ -8,6 +8,10 @@ extends CanvasLayer
 ## consumíveis se usam pelo botão do painel. A aba Equipment troca a grade pelos lugares do corpo
 ## e a soma dos status (EquipmentPanel). As moedas ficam sempre à vista no topo, ao lado da
 ## contagem, como o Mora no inventário do Genshin. Textos em inglês (o jogo sai primeiro em inglês).
+## Three fixed zones fill the screen: the grid on the left (it scrolls), the hero with his seven
+## places in the middle (HeroDoll) and the chosen item on the right, which compares a piece not worn
+## with the one worn in its place. A bar at the bottom names the keys. The sort button steps through
+## quality (highest, lowest), type and name. A piece that came in shows "New" until it is chosen.
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -18,11 +22,19 @@ const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
 const RAIL_TOP: float = 150.0
 const RAIL_STEP: float = 116.0
 const TAB_SIZE: float = 76.0
-const GRID_ORIGIN: Vector2 = Vector2(250.0, 150.0)
-const GRID_COLUMNS: int = 5
-const GRID_GAP: float = 26.0
+## The left zone: the grid scrolls inside this rectangle (the margin keeps the chosen card's glow).
+const GRID_RECT: Rect2 = Rect2(176.0, 120.0, 680.0, 830.0)
+const GRID_MARGIN: int = 10
+const GRID_COLUMNS: int = 4
+const GRID_GAP: float = 16.0
 const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
-const SORT_RECT: Rect2 = Rect2(250.0, 970.0, 340.0, 60.0)
+const SORT_RECT: Rect2 = Rect2(186.0, 958.0, 340.0, 52.0)
+## The right zone: the chosen item.
+const DETAIL_POSITION: Vector2 = Vector2(1280.0, 130.0)
+## The bar of keys along the bottom.
+const KEYS_RECT: Rect2 = Rect2(146.0, 1024.0, 1774.0, 56.0)
+const KEYS_SIZE: int = 22
+const KEYS_GAP: int = 44
 ## A moeda e o saldo no topo, à esquerda da contagem da aba.
 const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
 	ItemCatalog.Tab.WEAPONS: "No weapons in your bag.",
@@ -34,9 +46,11 @@ const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
 	ItemCatalog.Tab.CONSUMABLES:
 	"Nothing to eat or drink.\nThe village shops sell food and potions.",
 }
-const SORT_TEXT_BY_ORDER: Dictionary[bool, String] = {
-	true: "Quality: highest first",
-	false: "Quality: lowest first",
+const SORT_TEXT_BY_ORDER: Dictionary[Inventory.Order, String] = {
+	Inventory.Order.RAREST_FIRST: "Sort: quality, highest first",
+	Inventory.Order.COMMONEST_FIRST: "Sort: quality, lowest first",
+	Inventory.Order.BY_TYPE: "Sort: type",
+	Inventory.Order.BY_NAME: "Sort: name",
 }
 const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_backdrop.gdshader")
 
@@ -44,10 +58,11 @@ const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_back
 
 var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS
 var chosen_item: StringName = &""
-var rarest_first: bool = true
+var order: Inventory.Order = Inventory.Order.RAREST_FIRST
 
 var _root: Control = Control.new()
 var _grid: GridContainer = GridContainer.new()
+var _scroll: ScrollContainer = ScrollContainer.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
 ## O dinheiro dela, no topo ao lado da contagem (pedido do dono).
@@ -59,7 +74,8 @@ var _tab_symbols: Dictionary[ItemCatalog.Tab, TabSymbol] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
-var _equipment: EquipmentPanel = EquipmentPanel.new(_icons)
+var _equipment: EquipmentPanel = EquipmentPanel.new()
+var _doll: HeroDoll = HeroDoll.new(_icons)
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sounds: InventorySounds = InventorySounds.new()
 
@@ -74,17 +90,16 @@ func _ready() -> void:
 	_build_backdrop()
 	_build_rail()
 	_build_top()
-	_grid.columns = GRID_COLUMNS
-	_grid.position = GRID_ORIGIN
-	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
-	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
-	_root.add_child(_grid)
+	_build_grid()
 	_build_empty_text()
 	_build_sort()
+	_build_keys()
 	_root.add_child(_detail)
+	_detail.position = DETAIL_POSITION
 	_root.add_child(_equipment)
+	_root.add_child(_doll)
 	_detail.action_requested.connect(act_on)
-	_equipment.item_chosen.connect(_show_item)
+	_doll.item_chosen.connect(_show_item)
 	inventory.changed.connect(_on_inventory_changed)
 	inventory.equipment_changed.connect(_on_inventory_changed)
 	inventory.coins_changed.connect(_show_coins)
@@ -143,7 +158,7 @@ func set_open(should_open: bool) -> void:
 
 
 func show_tab(shown_tab: ItemCatalog.Tab) -> void:
-	var items: Array[StringName] = inventory.items_in(shown_tab, rarest_first)
+	var items: Array[StringName] = inventory.items_ordered(shown_tab, order)
 	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
 
 	tab = shown_tab
@@ -152,14 +167,16 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
 	_empty.visible = items.is_empty() and shown_tab != ItemCatalog.Tab.EQUIPMENT
 	_sort.visible = not items.is_empty()
-	_grid.visible = shown_tab != ItemCatalog.Tab.EQUIPMENT
+	_scroll.visible = shown_tab != ItemCatalog.Tab.EQUIPMENT
 	_equipment.visible = shown_tab == ItemCatalog.Tab.EQUIPMENT
 	_show_coins(inventory.coins)
+	_doll.show_inventory(inventory)
 
 	if _equipment.visible:
 		_count.text = "Defense %d" % inventory.total_stat(ItemCatalog.Stat.DEFENSE)
 		_equipment.show_inventory(inventory)
-	_sort.text = SORT_TEXT_BY_ORDER[rarest_first]
+		items = _worn_items()
+	_sort.text = SORT_TEXT_BY_ORDER[order]
 
 	for rail_tab in _tab_buttons:
 		var is_shown: bool = rail_tab == shown_tab
@@ -169,7 +186,13 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 			InventoryStyle.CREAM_TEXT if is_shown else InventoryStyle.BEIGE
 		)
 
-	_fill_grid(items)
+	var cards: Array[StringName] = []
+
+	# The Equipment tab shows the hero's board in the grid's place.
+	if _scroll.visible:
+		cards = items
+
+	_fill_grid(cards)
 
 	if kept_item.is_empty() and not items.is_empty():
 		kept_item = items[0]
@@ -196,9 +219,9 @@ func toggle_equip(item: StringName) -> void:
 	_sounds.play(InventorySounds.Kind.UNEQUIP if was_equipped else InventorySounds.Kind.EQUIP)
 
 
-## Inverte a ordem da qualidade (maior ou menor primeiro), mantendo o item escolhido.
+## Steps to the next order (quality highest, lowest, type, name), keeping the chosen item.
 func flip_sort() -> void:
-	rarest_first = not rarest_first
+	order = posmod(order + 1, Inventory.Order.size()) as Inventory.Order
 	show_tab(tab)
 
 
@@ -217,6 +240,8 @@ func empty_text() -> String:
 
 
 func choose(item: StringName) -> void:
+	var worn: StringName = inventory.equipped_in(ItemCatalog.slot_of(item)) if item else &""
+
 	chosen_item = item
 	_detail.show_item(
 		item,
@@ -225,8 +250,18 @@ func choose(item: StringName) -> void:
 		inventory.is_equipped(item)
 	)
 
+	if not worn.is_empty():
+		_detail.show_compare(ItemCatalog.compare_lines(item, worn), ItemCatalog.info(worn)["name"])
+
+	inventory.mark_seen(item)
+
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
+
+
+## The comparison the right panel shows, a line per stat ("Damage  50  »  60").
+func compare_text() -> String:
+	return _detail.compare_text()
 
 
 ## O botão do painel: usa o consumível, equipa ou desequipa a arma.
@@ -261,7 +296,13 @@ func _fill_grid(items: Array[StringName]) -> void:
 
 	for item in items:
 		var card: ItemCard = ItemCard.new(
-			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
+			item,
+			inventory.count_of(item),
+			_icons.icon_for(item),
+			inventory.is_equipped(item),
+			"",
+			0,
+			inventory.is_new(item)
 		)
 
 		card.pressed.connect(_on_card_chosen.bind(item))
@@ -323,10 +364,67 @@ func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	_tab_symbols[rail_tab] = symbol
 
 
+func _build_grid() -> void:
+	var margin: MarginContainer = MarginContainer.new()
+
+	_scroll.position = GRID_RECT.position
+	_scroll.size = GRID_RECT.size
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_root.add_child(_scroll)
+
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+		margin.add_theme_constant_override(side, GRID_MARGIN)
+
+	_scroll.add_child(margin)
+	_grid.columns = GRID_COLUMNS
+	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
+	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
+	margin.add_child(_grid)
+
+
+## The bar of keys at the bottom: each key drawn as a cap with what it does.
+func _build_keys() -> void:
+	var bar: HBoxContainer = HBoxContainer.new()
+	var hints: Array[Array] = [
+		[["Tab", "Shift+Tab"], "Change tab"],
+		[["Arrows"], "Move"],
+		[["Enter"], "Equip or use"],
+		[[InputHints.key_of(TOGGLE_ACTION), "Esc"], "Close"],
+	]
+	var shade: Panel = Panel.new()
+
+	shade.add_theme_stylebox_override(&"panel", InventoryStyle.box(Color(0.0, 0.0, 0.0, 0.35), 0))
+	shade.position = KEYS_RECT.position
+	shade.size = KEYS_RECT.size
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(shade)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override(&"separation", KEYS_GAP)
+	bar.position = KEYS_RECT.position
+	bar.size = KEYS_RECT.size
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bar)
+
+	for hint in hints:
+		bar.add_child(InventoryStyle.key_hint(hint[0], hint[1], KEYS_SIZE, InventoryStyle.CREAM))
+
+
+## What the hero wears, in the order of the body's places (the Equipment tab's choices).
+func _worn_items() -> Array[StringName]:
+	var worn: Array[StringName] = []
+
+	for slot in ItemCatalog.SLOT_NAMES:
+		if not inventory.equipped_in(slot).is_empty():
+			worn.append(inventory.equipped_in(slot))
+
+	return worn
+
+
 func _build_empty_text() -> void:
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_empty.position = Vector2(GRID_ORIGIN.x, 400.0)
+	_empty.position = Vector2(GRID_RECT.position.x + GRID_MARGIN, 400.0)
 	_empty.size = Vector2(GRID_WIDTH, 160.0)
 	_empty.visible = false
 	_root.add_child(_empty)
