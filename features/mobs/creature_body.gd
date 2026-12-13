@@ -181,7 +181,7 @@ static func health_color(share: float) -> Color:
 	return HEALTH_HALF_COLOR.lerp(HEALTH_FULL_COLOR, fade)
 
 
-## Alvo travado: a barra fica à mostra e o cristal de cima cresce e gira rápido.
+## Alvo travado: a barra fica à mostra (o ponto branco do alvo é do TargetLock, LockDot).
 func mark(is_marked: bool) -> void:
 	if is_marked == _is_marked:
 		return
@@ -190,7 +190,11 @@ func mark(is_marked: bool) -> void:
 	# Aqui também, não só em follow: o bicho de pasto sem apanhar não roda follow.
 	_bar.visible = _bar_seconds > 0.0 or is_marked
 	_draw_requests += 1
-	_crystal.set_marked(is_marked)
+
+
+## Altura do corpo (no espaço dele): onde vai a barra, o peito do ponto da trava.
+func height() -> float:
+	return _top
 
 
 func is_marked() -> bool:

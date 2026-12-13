@@ -4,10 +4,10 @@ extends Node
 ## da tela e solta de novo. Travada, a câmera segue o alvo sozinha e o mouse, em vez de girar a
 ## câmera, troca o alvo: um empurrão para um lado passa para o bicho mais perto naquele lado da
 ## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing) e os golpes vão na direção
-## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O cristal do alvo cresce e gira
-## (CreatureBody.mark). Quando o alvo morre a trava passa sozinha para o bicho vivo mais perto do
-## meio da tela, dentro do alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe,
-## solta.
+## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O alvo leva um ponto branco no
+## peito (LockDot, pedido do dono de 13/12), o único sinal de qual bicho está travado. Quando o
+## alvo morre a trava passa sozinha para o bicho vivo mais perto do meio da tela, dentro do
+## alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe, solta.
 
 const GROUP: StringName = &"lock_targets"
 const ACTION: StringName = &"lock_target"
@@ -43,11 +43,13 @@ var _target: CreatureBody
 var _push: Vector2 = Vector2.ZERO
 var _look_point: Vector3
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+var _dot: LockDot = LockDot.new()
 
 
 func _ready() -> void:
 	_sound.bus = SOUND_BUS
 	add_child(_sound)
+	add_child(_dot)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -70,6 +72,8 @@ func _process(delta: float) -> void:
 
 	if _target != null and not _is_lockable(_target, RELEASE_RANGE):
 		_lose_target()
+
+	_dot.follow(_target)
 
 	if _target == null:
 		return
@@ -104,6 +108,7 @@ func release() -> void:
 		_play(RELEASE_SOUND)
 
 	_target = null
+	_dot.follow(null)
 	_push = Vector2.ZERO
 	player.lock_facing = Vector3.ZERO
 	_fighter().aim_point = Vector3.INF
@@ -116,6 +121,11 @@ func aim_point() -> Vector3:
 
 func target() -> CreatureBody:
 	return _target
+
+
+## O ponto branco do alvo (à mostra só com a trava).
+func dot() -> LockDot:
+	return _dot
 
 
 ## Mouse travado: soma o empurrão e, passando de SWITCH_PIXELS, troca para o bicho daquele lado.
@@ -164,6 +174,7 @@ func _lock_on(body: CreatureBody) -> void:
 
 	_target = body
 	_target.mark(true)
+	_dot.follow(body)
 
 
 func _nearest_to_center() -> CreatureBody:
