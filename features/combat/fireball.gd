@@ -59,12 +59,14 @@ const SPHERE_RADIUS_SHARE: float = FULL_SPHERE_DIAMETER * 0.5 / STRONG_RADIUS
 ## SPHERE_SWELL and its centre rises SPHERE_RISE_SHARE radii while it cools into smoke and eats
 ## itself away (from FIRE_BREAK_AGE of its life on), SPHERE_SECONDS at full charge. Its centre sits
 ## SPHERE_LIFT_SHARE radii out of the hit surface. A weak tap plays at WEAK_PACE of the times.
-const SPHERE_START_SHARE: float = 0.12
-const SPHERE_OPEN_SECONDS: float = 0.3
+const SPHERE_START_SHARE: float = 0.06
+const SPHERE_OPEN_SECONDS: float = 0.45
 const WHITE_HOT_SECONDS: float = 0.15
 const WHITE_HOT_HEAT: float = 0.8
 const SPHERE_SWELL: float = 1.3
-const SPHERE_RISE_SHARE: float = 0.5
+const SPHERE_RISE_SHARE: float = 1.0
+## As it breaks the smoke stretches upward (height over width at the end of its life).
+const SPHERE_STRETCH: float = 1.3
 const SPHERE_SECONDS: float = 2.6
 const SPHERE_LIFT_SHARE: float = 0.55
 const FIRE_BREAK_AGE: float = 0.3
@@ -73,9 +75,14 @@ const WEAK_PACE: float = 0.55
 const SHOCK_REACH_SHARE: float = 2.6
 const SHOCK_SECONDS: float = 0.55
 ## Flash quad side and light reach of the burst, in sphere radii; the light dies with the fire.
-const SPHERE_FLASH_SHARE: float = 2.6
+const SPHERE_FLASH_SHARE: float = 3.2
+const SPHERE_FLASH_SECONDS: float = 0.28
+const SPHERE_LIGHT_ENERGY: float = 12.0
 const SPHERE_LIGHT_RANGE_SHARE: float = 6.0
-const WHITE_HOT_LIGHT_BOOST: float = 0.6
+const WHITE_HOT_LIGHT_BOOST: float = 1.5
+## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
+const DUST_RING_SHARE: float = 0.4
+const DUST_SIZE_SHARE: float = 0.5
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
 const SMOKE_FROM_SHARE: float = 0.4
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
@@ -150,6 +157,7 @@ var _sphere_seconds: float = SPHERE_SECONDS
 @onready var _sparks: GPUParticles3D = $Burst/Sparks
 @onready var _burst_embers: GPUParticles3D = $Burst/Embers
 @onready var _smoke: GPUParticles3D = $Burst/Smoke
+@onready var _dust: GPUParticles3D = $Burst/Dust
 @onready var _light: OmniLight3D = $Burst/Light
 
 
@@ -392,6 +400,7 @@ static func sphere_radius_for(damage_radius: float) -> float:
 func _play_burst(radius: float, normal: Vector3) -> void:
 	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
+	var dust_process: ParticleProcessMaterial = _dust.process_material
 	var tween: Tween = create_tween().set_parallel(true)
 	var pace: float = lerpf(WEAK_PACE, 1.0, FireballSpell.charge_for(energy))
 	var smoke_delay: float
@@ -425,16 +434,24 @@ func _play_burst(radius: float, normal: Vector3) -> void:
 	smoke_process.emission_sphere_radius = _sphere_radius * SMOKE_SPREAD_SHARE
 	smoke_process.scale_min = _sphere_radius * SMOKE_SIZE_SHARE
 	smoke_process.scale_max = _sphere_radius * SMOKE_SIZE_SHARE * 1.8
+	_smoke.global_position = _burst_origin + normal * 0.3
+	_smoke.speed_scale = 1.0 / pace
+	_dust.global_position = _burst_origin + normal * 0.3
+	_dust.speed_scale = 1.0 / pace
+	dust_process.emission_ring_radius = _sphere_radius * DUST_RING_SHARE
+	dust_process.scale_min = _sphere_radius * DUST_SIZE_SHARE
+	dust_process.scale_max = _sphere_radius * DUST_SIZE_SHARE * 1.8
 	_sparks.restart()
 	_burst_embers.restart()
+	_dust.restart()
 
 	tween.tween_method(_shape_sphere, 0.0, 1.0, _sphere_seconds)
 	tween.tween_method(_shape_shock, 0.0, 1.0, SHOCK_SECONDS * pace)
-	tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
+	tween.tween_method(_set_flash, 1.0, 0.0, SPHERE_FLASH_SECONDS * pace)
 	tween.tween_callback(_smoke.restart).set_delay(smoke_delay)
 	tween.tween_callback(_sphere.hide).set_delay(_sphere_seconds)
 	tween.tween_callback(_shock.hide).set_delay(SHOCK_SECONDS * pace)
-	tween.tween_interval(maxf(LINGER_SECONDS, smoke_delay + _smoke.lifetime))
+	tween.tween_interval(maxf(LINGER_SECONDS, smoke_delay + _smoke.lifetime * pace))
 	tween.chain().tween_callback(queue_free)
 
 
@@ -455,11 +472,12 @@ func _shape_sphere(age: float) -> void:
 	_sphere.global_position = (
 		_burst_origin + _burst_normal * radius * SPHERE_LIFT_SHARE + Vector3.UP * rise
 	)
-	_sphere.scale = Vector3.ONE * radius
+	_sphere.scale = Vector3(1.0, lerpf(1.0, SPHERE_STRETCH, breaking), 1.0) * radius
 	_sphere.set_instance_shader_parameter(&"age", age)
 	_sphere.set_instance_shader_parameter(&"heat_boost", white_hot * WHITE_HOT_HEAT)
 	_light.light_energy = (
-		LIGHT_ENERGY * (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST) * (1.0 - smoothstep(0.1, 0.7, age))
+		SPHERE_LIGHT_ENERGY * (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST)
+		* (1.0 - smoothstep(0.1, 0.7, age))
 	)
 
 

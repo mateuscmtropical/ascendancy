@@ -5,26 +5,35 @@ render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled, specular_d
 // round from every camera angle, not a camera-facing card. Lumps roll over it in the vertex step
 // (sums of sines, no texture); the fire is thickest where the surface faces the camera (the middle
 // of the ball reads as the hot core, the limb as the thin rim) and broken by rolling 3D value
-// noise (computed here: no texture, no seams, the same in every direction). Life (instance `age`, 0 to 1): white-hot, rolling banded fire, then the fire cools from
-// the noise valleys and the rim inward into dark smoke with glowing cracks, and the smoke eats
-// itself away. Cel style like the rest of the game's fire: banded ramp, hard cover edge on the
-// fire. Fades out near the camera so a close burst never hides the player.
+// noise (computed here: no texture, no seams, the same in every direction), warped by sines so it
+// boils instead of only sliding. The outline is broken twice: the vertices are pushed out by the
+// same noise, and the thin limb is bitten into tongues where the noise is low. Life (instance
+// `age`, 0 to 1): white-hot, rolling fire (hot core, cooler rim), then the fire cools from the rim
+// and the noise valleys inward into dark smoke with glowing cracks; the bottom of the smoke goes
+// first, so what is left rises as a cap. Near the camera the ball is eaten into holes (never faded
+// into tinted glass), so a close burst never hides the player.
 
 uniform sampler2D fire_ramp : source_color, repeat_disable;
 uniform sampler2D smoke_ramp : source_color, repeat_disable;
 uniform float fire_energy = 2.2;
-uniform float fire_bands = 4.0;
-uniform float band_softness : hint_range(0.0, 0.25) = 0.08;
+uniform float fire_bands = 5.0;
+uniform float band_softness : hint_range(0.0, 0.25) = 0.18;
 // Heat below this is smoke, above it banded fire.
 uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
-// Lumps pushed out along the normal, in sphere radii, and how many per turn; they grow as it cools.
-uniform float lump_depth : hint_range(0.0, 0.4) = 0.07;
-uniform float cooled_lump_depth : hint_range(0.0, 0.4) = 0.18;
-uniform float lump_frequency = 2.4;
-uniform float lump_speed = 0.9;
+// Lumps pushed out along the normal, in sphere radii (they grow as it cools), and their noise cells
+// per radius.
+uniform float lump_depth : hint_range(0.0, 0.6) = 0.16;
+uniform float cooled_lump_depth : hint_range(0.0, 0.6) = 0.3;
+uniform float lump_scale = 1.4;
+// How far the sine warp pushes the noise (radii) and how fast it boils (radians per second).
+uniform float boil_depth = 0.3;
+uniform float boil_speed = 1.6;
+// Limb share bitten into tongues, and how deep.
+uniform float tongue_limb : hint_range(0.0, 1.0) = 0.45;
+uniform float tongue_bite = 1.6;
 // Noise: cells per sphere radius, upward roll speed (radii per second) and twist (turns per second).
 uniform float noise_scale = 2.2;
-uniform float roll_speed = 0.35;
+uniform float roll_speed = 0.6;
 uniform float twist_speed = 0.06;
 // Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
 uniform float sky_light_share : hint_range(0.0, 1.0) = 0.35;
@@ -32,14 +41,16 @@ uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
 // Smoke albedo scale (the shared smoke ramp is made for thin flipbook smoke) and how much it
 // covers; its limb is soft, so the cooled ball reads as smoke, not as a boulder.
 uniform float smoke_darkness : hint_range(0.0, 1.0) = 0.35;
-uniform float smoke_density : hint_range(0.0, 1.0) = 0.85;
+uniform float smoke_density : hint_range(0.0, 1.0) = 0.75;
 uniform float smoke_limb : hint_range(0.01, 1.0) = 0.7;
 uniform vec3 crack_color : source_color = vec3(1.0, 0.36, 0.06);
 uniform float crack_energy = 2.4;
 // Metres over which the ball melts into the ground it sits in, and the camera distance band in
-// which it fades (gone nearer than near_fade.x, whole past near_fade.y).
+// which it is eaten away (gone nearer than near_fade.x, whole past near_fade.y). Limb share
+// softened so the mesh's polygon outline never shows.
 uniform float depth_fade_distance = 0.8;
 uniform vec2 near_fade = vec2(3.0, 9.0);
+uniform float soft_limb : hint_range(0.0, 0.5) = 0.18;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 // 0 = just burst, 1 = gone (Fireball drives it).
@@ -49,13 +60,6 @@ instance uniform float heat_boost = 0.0;
 
 varying vec3 sphere_point;
 varying float seed;
-
-
-float lump_at(vec3 direction, float offset) {
-	vec3 wave = sin(direction * lump_frequency * 3.0 + vec3(offset, offset * 1.7, offset * 2.3));
-
-	return (wave.x * wave.y + wave.y * wave.z + wave.z * wave.x) / 3.0;
-}
 
 
 float banded(float value, float bands) {
@@ -96,44 +100,54 @@ float fire_noise(vec3 point) {
 }
 
 
+// The surface point as the fire sees it: turned, rolled upward and warped so the noise boils.
+vec3 flowing(vec3 point) {
+	float twist = TIME * twist_speed * TAU;
+	vec3 turned = vec3(
+			point.x * cos(twist) - point.z * sin(twist),
+			point.y,
+			point.x * sin(twist) + point.z * cos(twist));
+	vec3 rolled = turned - vec3(0.0, TIME * roll_speed, 0.0) + seed * 5.0;
+
+	return rolled + boil_depth * sin(rolled.zxy * 3.0 + TIME * boil_speed);
+}
+
+
 void vertex() {
 	vec3 direction = normalize(VERTEX);
 	float depth = mix(lump_depth, cooled_lump_depth, age);
 
 	seed = fract(MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
 	sphere_point = direction;
-	// Two octaves: big rolls plus cauliflower bumps on them.
-	float lumps = lump_at(direction, seed * 17.0 + TIME * lump_speed)
-			+ 0.5 * lump_at(direction * 2.1, seed * 5.0 - TIME * lump_speed * 1.3);
-
-	VERTEX = direction * (1.0 + depth * lumps);
+	VERTEX = direction * (1.0 + depth * (fire_noise(flowing(direction) * lump_scale) - 0.5) * 2.2);
 }
 
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float twist = TIME * twist_speed * TAU;
-	vec3 turned = vec3(
-			sphere_point.x * cos(twist) - sphere_point.z * sin(twist),
-			sphere_point.y,
-			sphere_point.x * sin(twist) + sphere_point.z * cos(twist));
-	vec3 rolled = turned - vec3(0.0, TIME * roll_speed, 0.0) + seed * 5.0;
 	// Value noise bunches around 0.5: stretch it back to the full range.
-	float noise = clamp(0.5 + (fire_noise(rolled * noise_scale) - 0.5) * 1.8, 0.0, 1.0);
+	float noise = clamp(0.5 + (fire_noise(flowing(sphere_point) * noise_scale) - 0.5) * 1.8, 0.0, 1.0);
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
-	float cooling = smoothstep(0.1, 0.8, age) * 1.3;
+	// The rim cools first, the core last.
+	float cooling = smoothstep(0.1, 0.8, age) * (1.6 - thickness * 0.8);
 	// Noise leads and the core only leans on it: a strong core term bands into rings.
-	float heat = thickness * 0.4 + (noise - 0.5) * 1.8 + 0.1 + heat_boost - cooling;
+	float heat = thickness * 0.55 + (noise - 0.5) * 1.8 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
 	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
 	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.12, fire_cut - 0.02, heat);
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
-	float erosion = smoothstep(0.35, 1.0, age);
+	float erosion = smoothstep(0.3, 0.95, age);
 	// Solid while it burns: holes only open once the fire breaks.
 	float solid = 1.0 - smoothstep(0.25, 0.5, age);
-	float cover_value = (noise - 0.5) * 1.6 + thickness * 0.4 + 0.3 + solid - erosion * 1.4;
+	// The bottom of the smoke goes first: what is left rises as a cap.
+	float bottom = max(-sphere_point.y, 0.0) * smoothstep(0.3, 0.7, age) * 1.4;
+	// Tongues: the thin limb is bitten where the noise is low, so the outline is never smooth.
+	float tongues = (1.0 - smoothstep(0.0, tongue_limb, facing)) * (1.0 - noise) * tongue_bite;
+	float near = smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
+	float cover_value = (noise - 0.5) * 1.6 + thickness * 0.4 + 0.3 + solid - erosion * 1.4
+			- bottom - tongues - (1.0 - near) * 2.4;
 	float cover_pixel = max(fwidth(cover_value), 0.002);
 	// Fire has a hard cel edge; smoke is soft, thinner at the limb, and breaks into puffs.
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
@@ -147,7 +161,8 @@ void fragment() {
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
 	float alpha = cover
 			* smoothstep(0.0, depth_fade_distance, behind)
-			* smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
+			* smoothstep(0.0, soft_limb, facing)
+			* smoothstep(0.0, 0.25, near);
 
 	if (alpha <= 0.001) {
 		discard;

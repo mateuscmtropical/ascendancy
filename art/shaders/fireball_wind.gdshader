@@ -5,13 +5,16 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 wind_color : source_color = vec4(1.0, 0.82, 0.6, 1.0);
-uniform float brightness = 1.6;
+uniform float brightness = 1.1;
 // Espessura do anel (fração do raio) e quantos riscos ele tem.
 uniform float ring_width : hint_range(0.02, 0.5) = 0.18;
 uniform float streak_count = 9.0;
 // Quanto o anel abre do nascimento ao fim da vida.
 uniform float start_scale = 0.6;
 uniform float end_scale = 1.7;
+// Camera distance band in which the rings melt away (gone nearer than x): at the throw the big
+// rings spawn around the caster and would cover the follow camera.
+uniform vec2 near_fade = vec2(2.5, 7.0);
 
 varying float life;
 varying float seed;
@@ -42,5 +45,6 @@ void fragment() {
 	float fade = (1.0 - life) * (1.0 - life);
 
 	ALBEDO = wind_color.rgb * COLOR.rgb * brightness;
-	ALPHA = ring_band(radius) * broken_streaks(angle) * fade * COLOR.a;
+	ALPHA = ring_band(radius) * broken_streaks(angle) * fade * COLOR.a
+			* smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
 }

@@ -6,7 +6,7 @@
 [ext_resource type="Shader" path="res://art/shaders/cleave_flash.gdshader" id="4_flash"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_sphere.gdshader" id="5_sphere"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_ramp.tres" id="9_smoke_ramp"]
-[ext_resource type="Material" path="res://art/vfx/flipbooks/shock_ring_material.tres" id="10_shock"]
+[ext_resource type="Shader" path="res://art/shaders/blast_ring.gdshader" id="11_ring"]
 [ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_wind.gdshader" id="8_wind"]
@@ -83,8 +83,21 @@ shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
 material = SubResource("sphere_material")
 radius = 1.0
 height = 2.0
-radial_segments = 48
-rings = 24
+radial_segments = 64
+rings = 32
+
+[sub_resource type="ShaderMaterial" id="shock_material"]
+render_priority = 4
+shader = ExtResource("11_ring")
+shader_parameter/noise_texture = SubResource("flame_noise_texture")
+shader_parameter/ring_color = Color(1, 0.86, 0.66, 1)
+shader_parameter/energy = 2.6
+shader_parameter/front_width = 0.07
+shader_parameter/trail_length = 0.45
+shader_parameter/trail_strength = 0.4
+shader_parameter/raggedness = 0.45
+shader_parameter/depth_fade_distance = 1.0
+shader_parameter/edge_on_fade = 1.0
 
 [sub_resource type="PlaneMesh" id="shock_mesh"]
 size = Vector2(2, 2)
@@ -126,8 +139,8 @@ emission_shape = 1
 emission_sphere_radius = 0.3
 direction = Vector3(0, 1, 0)
 spread = 180.0
-initial_velocity_min = 5.0
-initial_velocity_max = 14.0
+initial_velocity_min = 6.0
+initial_velocity_max = 18.0
 gravity = Vector3(0, -9.8, 0)
 damping_min = 1.0
 damping_max = 2.5
@@ -156,7 +169,7 @@ depth_draw_mode = 2
 shading_mode = 1
 specular_mode = 2
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.3, 0.22, 0.26, 0.7)
+albedo_color = Color(0.3, 0.22, 0.24, 0.85)
 albedo_texture = SubResource("smoke_puff_texture")
 billboard_mode = 3
 billboard_keep_scale = true
@@ -216,8 +229,8 @@ emission_shape = 1
 emission_sphere_radius = 0.6
 direction = Vector3(0, 1, 0)
 spread = 70.0
-initial_velocity_min = 1.0
-initial_velocity_max = 4.5
+initial_velocity_min = 1.5
+initial_velocity_max = 8.0
 gravity = Vector3(0, 0.8, 0)
 damping_min = 0.8
 damping_max = 1.6
@@ -238,9 +251,9 @@ emission_sphere_radius = 0.6
 angle_min = -180.0
 angle_max = 180.0
 direction = Vector3(0, 1, 0)
-spread = 50.0
-initial_velocity_min = 0.6
-initial_velocity_max = 1.8
+spread = 25.0
+initial_velocity_min = 1.5
+initial_velocity_max = 3.2
 angular_velocity_min = -25.0
 angular_velocity_max = 25.0
 gravity = Vector3(0, 0.9, 0)
@@ -250,6 +263,36 @@ scale_min = 1.0
 scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("smoke_fade")
+
+[sub_resource type="Gradient" id="dust_fade_gradient"]
+offsets = PackedFloat32Array(0, 0.1, 1)
+colors = PackedColorArray(0.6, 0.5, 0.38, 0, 0.6, 0.5, 0.38, 0.8, 0.62, 0.55, 0.45, 0)
+
+[sub_resource type="GradientTexture1D" id="dust_fade"]
+gradient = SubResource("dust_fade_gradient")
+
+[sub_resource type="ParticleProcessMaterial" id="dust_process"]
+resource_local_to_scene = true
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 1.0
+emission_ring_inner_radius = 0.0
+angle_min = -180.0
+angle_max = 180.0
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+radial_velocity_min = 5.0
+radial_velocity_max = 9.0
+gravity = Vector3(0, 0.6, 0)
+damping_min = 4.0
+damping_max = 6.0
+scale_min = 1.0
+scale_max = 1.8
+scale_curve = SubResource("grow")
+color_ramp = SubResource("dust_fade")
 
 [sub_resource type="ShaderMaterial" id="wind_material"]
 render_priority = 1
@@ -325,7 +368,7 @@ visible = false
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = SubResource("shock_mesh")
-material_override = ExtResource("10_shock")
+material_override = SubResource("shock_material")
 
 [node name="Flash" type="MeshInstance3D" parent="Burst"]
 visible = false
@@ -335,7 +378,7 @@ mesh = SubResource("flash_mesh")
 
 [node name="Sparks" type="GPUParticles3D" parent="Burst"]
 emitting = false
-amount = 70
+amount = 90
 lifetime = 1.0
 one_shot = true
 explosiveness = 1.0
@@ -345,7 +388,7 @@ draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Embers" type="GPUParticles3D" parent="Burst"]
 emitting = false
-amount = 48
+amount = 90
 lifetime = 2.6
 one_shot = true
 explosiveness = 0.85
@@ -355,12 +398,22 @@ draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Smoke" type="GPUParticles3D" parent="Burst"]
 emitting = false
-amount = 10
-lifetime = 3.2
+amount = 18
+lifetime = 4.0
 one_shot = true
 explosiveness = 0.7
-visibility_aabb = AABB(-10, -4, -10, 20, 18, 20)
+visibility_aabb = AABB(-10, -4, -10, 20, 24, 20)
 process_material = SubResource("smoke_process")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Dust" type="GPUParticles3D" parent="Burst"]
+emitting = false
+amount = 14
+lifetime = 1.6
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-14, -2, -14, 28, 8, 28)
+process_material = SubResource("dust_process")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Light" type="OmniLight3D" parent="Burst"]
