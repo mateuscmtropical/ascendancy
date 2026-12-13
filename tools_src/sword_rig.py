@@ -554,6 +554,12 @@ class SwordRig(Rig):
         world[lower] = placed(elbow, frame_from(hinge, forearm))
         world[hand] = placed(wrist, hand_turn)
 
+        # the report's fist and forearm of this arm are the ones drawn, not those of its first pass (that one followed
+        # the buckler keys and is thrown away: Jump_Chop_2H showed a left forearm 1.4 cm in the trunk that was never seen)
+        if side in self.arms:
+            inside = max(self.trunk.push_out(world, elbow.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
+            self.arms[side] = (fist_turn(hand_turn.col[2], shoulder, elbow, forearm), inside, *self.arms[side][2:])
+
         # the fingers were carried by the hand of the first pass
         for name in self.bones:
             if name.endswith(f"_{side}") and any(word in name.lower() for word in FINGER_WORDS):
