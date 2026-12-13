@@ -21,6 +21,8 @@ uniform float fire_bands = 5.0;
 uniform float band_softness : hint_range(0.0, 0.25) = 0.18;
 // Heat below this is smoke, above it banded fire.
 uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
+// Life share over which the last fire goes out (start, end).
+uniform vec2 fire_out_age = vec2(0.42, 0.55);
 // Lumps pushed out along the normal, in sphere radii (they grow as it cools), and their noise cells
 // per radius.
 uniform float lump_depth : hint_range(0.0, 0.6) = 0.16;
@@ -149,7 +151,9 @@ void fragment() {
 	// Noise leads and the core only leans on it: a strong core term bands into rings.
 	float heat = thickness * 0.55 + (noise - 0.5) * 1.8 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
-	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
+	// Past fire_out_age no patch of fire is left floating in the smoke.
+	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat)
+			* (1.0 - smoothstep(fire_out_age.x, fire_out_age.y, age));
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
 	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.12, fire_cut - 0.02, heat);
 	// The smoke eats itself away from the thin rim and the noise valleys inward.

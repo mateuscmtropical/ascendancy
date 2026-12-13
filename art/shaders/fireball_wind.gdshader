@@ -14,7 +14,7 @@ uniform float start_scale = 0.6;
 uniform float end_scale = 1.7;
 // Camera distance band in which the rings melt away (gone nearer than x): at the throw the big
 // rings spawn around the caster and would cover the follow camera.
-uniform vec2 near_fade = vec2(5.0, 11.0);
+uniform vec2 near_fade = vec2(7.0, 14.0);
 
 varying float life;
 varying float seed;
