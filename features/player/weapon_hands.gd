@@ -62,6 +62,8 @@ const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## At the hand-over a weapon keeps the place and turn it had and slides into its new grip over this
 ## time: the buckler's boards turned 45 degrees in one frame (the hand reaches it from below).
 const SETTLE_SECONDS: float = 0.15
+## the legs the sheathed sword swings away from (SheathSwing)
+const SWING_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"foot_l"]
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -89,6 +91,7 @@ var _held: Array[Node3D] = []
 var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
+var _sheath_swing: SheathSwing = SheathSwing.new()
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
@@ -269,6 +272,9 @@ func _process(delta: float) -> void:
 	_advance_switch(delta)
 	_advance_settle(delta)
 
+	if not _is_sword_in_hand() and not is_switching() and _settle_progress >= 1.0:
+		_sheath_swing.advance(_anchor, delta)
+
 	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
 	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):
 		toggle_drawn()
@@ -382,12 +388,14 @@ func _place_weapons() -> void:
 	_refresh_hold()
 
 	# made ahead of the first hand-over, so they already follow their bones when it comes
-	for bone in [MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE]:
+	for bone in [MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES:
 		_anchor(bone)
 
 	sword = WeaponMounts.mount_both(
 		_model, _held, off_weapon, _is_shield_in_hand(), main_weapon, _is_sword_in_hand()
 	)
+
+	_sheath_swing.follow(sword if sword != null and not _is_sword_in_hand() else null)
 
 	if sword != null and _is_sword_in_hand():
 		_trail.follow(
