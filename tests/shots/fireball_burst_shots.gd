@@ -5,7 +5,8 @@ extends Node3D
 ## one creature for scale. Prints "BURST frame=N" on impact so a frame sheet can be cut around it.
 ## Arguments (after --): [--view=player|side] (player: the game's follow camera behind the
 ## player; side: a fixed camera looking across the throw line) [--after=seconds] (how long to keep
-## recording after the burst).
+## recording after the burst) [--distance=metres] (target distance, default TARGET_DISTANCE: a close
+## burst shows the fire fading near the camera).
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -42,6 +43,7 @@ func _ready() -> void:
 
 		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
 
+	_target = Vector3(0.0, 0.0, -_arguments.get("--distance", str(TARGET_DISTANCE)).to_float())
 	_build_world()
 	_build_ruler()
 	_player = PLAYER_SCENE.instantiate()
