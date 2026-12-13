@@ -11,7 +11,10 @@ extends Node3D
 ## scale boar, e.g. boar:3; the throw aims at the first one, wherever it walks) [--tough=factor]
 ## (multiplies the prey's health so the real damage shows instead of stopping at a kill; test only).
 ## Prints "HIT <species> #<n> at=<m> damage=<hp> left=<hp>" for every blow on a prey, "DIED" when one
-## dies and "NO_BURST" if the ball never explodes.
+## dies and "NO_BURST" if the ball never explodes. [--camera-distance=metres] (side camera this far
+## from the target, level with the ball's middle; 3 puts it inside a full-charge ball)
+## [--bench=frames] (measures the viewport's GPU and CPU render time for that many frames from the
+## throw, prints "BENCH gpu_ms ... cpu_ms ..." and quits; run without the movie writer).
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -28,6 +31,8 @@ const CAMERA_PITCH_DEGREES: float = -8.0
 const SIDE_CAMERA_POSITION: Vector3 = Vector3(20.0, 4.0, -7.0)
 const SIDE_CAMERA_LOOK: Vector3 = Vector3(0.0, 3.0, -8.0)
 const SIDE_CAMERA_FOV: float = 60.0
+## Height of the --camera-distance camera and of the point it looks at: the full ball's middle.
+const BENCH_CAMERA_HEIGHT: float = 2.5
 ## Outside the 8 m damage radius, so it stays standing for scale.
 const CREATURE_POSITION: Vector3 = Vector3(9.0, 0.0, -19.0)
 const PREY_SPACING: float = 1.6
@@ -44,10 +49,14 @@ var _spell: FireballSpell
 var _target: Vector3 = Vector3(0.0, 0.0, -TARGET_DISTANCE)
 var _prey: Array[Creature] = []
 var _last_health_by_prey: Dictionary[int, float] = {}
+var _bench_frames_left: int = 0
+var _gpu_milliseconds: PackedFloat32Array = []
+var _cpu_milliseconds: PackedFloat32Array = []
 
 
 func _ready() -> void:
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 	for argument in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.split("=", true, 1)
@@ -93,6 +102,7 @@ func _run() -> void:
 	await get_tree().create_timer(_charge_seconds()).timeout
 
 	_spell.release()
+	_bench_frames_left = _arguments.get("--bench", "0").to_int()
 	await get_tree().create_timer(NO_BURST_SECONDS).timeout
 
 	print("NO_BURST")
@@ -105,12 +115,51 @@ func _charge_seconds() -> float:
 	return _arguments.get("--charge", str(full)).to_float()
 
 
+func _process(_delta: float) -> void:
+	var viewport: RID = get_viewport().get_viewport_rid()
+
+	if _bench_frames_left <= 0:
+		return
+
+	_gpu_milliseconds.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
+	_cpu_milliseconds.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+	_bench_frames_left -= 1
+
+	if _bench_frames_left == 0:
+		print("BENCH gpu_ms ", _summary(_gpu_milliseconds), " cpu_ms ", _summary(_cpu_milliseconds))
+		get_tree().quit()
+
+
+## "mean=.. p50=.. p95=.. max=.." of the samples, in milliseconds.
+static func _summary(samples: PackedFloat32Array) -> String:
+	var sorted: PackedFloat32Array = samples.duplicate()
+	var total: float = 0.0
+
+	sorted.sort()
+
+	for sample in sorted:
+		total += sample
+
+	return "mean=%.3f p50=%.3f p95=%.3f max=%.3f" % [
+		total / sorted.size(), sorted[sorted.size() / 2], sorted[int(sorted.size() * 0.95)],
+		sorted[-1]
+	]
+
+
 func _on_exploded(impact: Impact) -> void:
+	# Read from the script, not called: the bench also runs this scene on main's fireball.
+	var sphere_share: float = (Fireball as Script).get_script_constant_map().get(
+		"SPHERE_RADIUS_SHARE", 0.0
+	)
+
 	print(
 		"BURST frame=", Engine.get_process_frames(), " at=", impact.origin,
-		" damage_radius=", impact.radius, " sphere_diameter=",
-		Fireball.sphere_radius_for(impact.radius) * 2.0
+		" damage_radius=", impact.radius, " sphere_diameter=", impact.radius * sphere_share * 2.0
 	)
+
+	if _arguments.has("--bench"):
+		return
+
 	await get_tree().create_timer(_arguments.get("--after", str(DEFAULT_AFTER_SECONDS)).to_float()).timeout
 
 	get_tree().quit()
@@ -127,7 +176,15 @@ func _place_camera() -> void:
 	side = Camera3D.new()
 	side.fov = SIDE_CAMERA_FOV
 	add_child(side)
-	side.look_at_from_position(SIDE_CAMERA_POSITION, SIDE_CAMERA_LOOK)
+
+	if _arguments.has("--camera-distance"):
+		side.look_at_from_position(
+			_target + Vector3(_arguments["--camera-distance"].to_float(), BENCH_CAMERA_HEIGHT, 0.0),
+			_target + Vector3.UP * BENCH_CAMERA_HEIGHT
+		)
+	else:
+		side.look_at_from_position(SIDE_CAMERA_POSITION, SIDE_CAMERA_LOOK)
+
 	side.make_current()
 
 
