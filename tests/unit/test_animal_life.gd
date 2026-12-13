@@ -73,12 +73,17 @@ func test_the_killing_blow_jolts_the_body_away() -> void:
 	var model: Node3D = cow.body._model
 	var rest: Basis = model.basis
 
+	var has_leaned: bool = false
+
 	await wait_frames(1)
 	life.take_world_impact(_blow_at(cow, 5000.0), add_child_autofree(Node3D.new()))
-	await wait_seconds(CreatureFlinch.OUT_SECONDS + 0.02)
+	# Watched every frame, not at one instant: on a busy machine one frame can outlast the jolt.
+	for _frame in 10:
+		has_leaned = has_leaned or not model.basis.is_equal_approx(rest)
+		await wait_frames(1)
 
 	assert_true(cow.is_down)
-	assert_false(model.basis.is_equal_approx(rest), "the body leans away from the blow")
+	assert_true(has_leaned, "the body leans away from the blow")
 
 
 func test_the_locked_animal_shows_its_bar_before_any_hit() -> void:
