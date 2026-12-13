@@ -76,6 +76,11 @@ const SPHERE_LIGHT_RANGE_SHARE: float = 6.0
 const WHITE_HOT_LIGHT_BOOST: float = 0.6
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
 const SMOKE_FROM_SHARE: float = 0.4
+## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
+## (BURST_SIZE_SHARE * BURST_LIFT_SHARE) and flash quad side. The flash lasts FLASH_SECONDS in both.
+const BURST_SIZE_SHARE: float = 3.0
+const FLASH_SIZE_SHARE: float = 1.2
+const FLASH_SECONDS: float = 0.14
 const LIGHT_ENERGY: float = 8.0
 const LIGHT_RANGE_SHARE: float = 4.0
 const LIGHT_SECONDS: float = 0.5
