@@ -100,8 +100,9 @@ GUARD_2H = pose(
 GUARD_2H_BREATH = pose(GUARD_2H, pelvis=P(0.0, -0.03, -0.16), chest=T(-10, 15.5), sword=P(0.00, 0.36, -0.25))
 # Carried: the hilt by the right hip, the blade slanting up across the chest to the left shoulder. One pose for
 # standing, walking, running, sprinting, jumping and rolling: the hands never leave the hilt between them.
-CARRY_2H = pose(GUARD_2H, sword=P(-0.05, 0.41, -0.16), blade=P(-0.42, 0.30, 0.86))
-CARRY_2H_BOB = pose(CARRY_2H, sword=P(-0.05, 0.41, -0.175))
+# 6 cm further out than before: walking, the right forearm brushed 1.4 cm into the belly (ARMS)
+CARRY_2H = pose(GUARD_2H, sword=P(-0.05, 0.47, -0.16), blade=P(-0.42, 0.30, 0.86))
+CARRY_2H_BOB = pose(CARRY_2H, sword=P(-0.05, 0.47, -0.175))
 # Standing at rest: the same carry, a little lower. With the point down it read as a sword dangling from one
 # hand: seen from the front the hilt and both hands hid behind the hip.
 REST_2H = pose(GUARD_2H, sword=P(-0.03, 0.41, -0.16), blade=P(-0.38, 0.35, 0.86))
