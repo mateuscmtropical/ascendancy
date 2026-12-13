@@ -110,7 +110,7 @@ const SHAKE_SHARE: float = 0.3
 ## metres as before at full charge), and how long the ball still lives for them to end.
 const EMBER_SPREAD_SHARE: float = 0.7
 const SMOKE_SPREAD_SHARE: float = 0.53
-const SMOKE_SIZE_SHARE: float = 0.6
+const SMOKE_SIZE_SHARE: float = 0.85
 const LINGER_SECONDS: float = 3.6
 ## O estouro cai até MAX_RANGE longe de quem jogou: sem cair de volume nem ficar abafado até lá
 ## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).

@@ -145,7 +145,7 @@ void fragment() {
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
 	// The rim cools first, the core last.
-	float cooling = smoothstep(0.1, 0.55, age) * (2.4 - thickness);
+	float cooling = smoothstep(0.1, 0.6, age) * (2.2 - thickness);
 	// Noise leads and the core only leans on it: a strong core term bands into rings.
 	float heat = thickness * 0.55 + (noise - 0.5) * 1.8 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
