@@ -116,6 +116,25 @@ const LANDING_SPEED: float = 1.5
 ## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
 const DRAW_GRAB_SECONDS: float = 9.0 / 30.0
 const SHEATHE_GRAB_SECONDS: float = 14.0 / 30.0
+## Pela arma que vem à mão (true) ou que é guardada.
+const GRAB_SECONDS_BY_ARMING: Dictionary[bool, float] = {
+	true: DRAW_GRAB_SECONDS, false: SHEATHE_GRAB_SECONDS
+}
+## Trocar a pegada com as duas armas de fora: só a arma que muda de lugar faz o gesto (o outro
+## braço fica no descanso). A chave diz se ela sai da mão; o instante da troca é o de guardar
+## ou o de sacar.
+const SHIELD_GRIP_CLIPS: Dictionary[bool, StringName] = {
+	true: &"melee/Shield_Away", false: &"melee/Shield_Out"
+}
+const SWORD_GRIP_CLIPS: Dictionary[bool, StringName] = {
+	true: &"melee/Sword_Away", false: &"melee/Sword_Out"
+}
+const GRAB_SECONDS_BY_GRIP_CLIP: Dictionary[StringName, float] = {
+	&"melee/Shield_Away": SHEATHE_GRAB_SECONDS,
+	&"melee/Shield_Out": DRAW_GRAB_SECONDS,
+	&"melee/Sword_Away": SHEATHE_GRAB_SECONDS,
+	&"melee/Sword_Out": DRAW_GRAB_SECONDS,
+}
 
 
 ## A pegada de quem está armado: uma arma nas duas mãos, as duas juntas ou uma delas sozinha.
@@ -143,7 +162,13 @@ static func stance_clip(hold: Hold, animation: StringName) -> StringName:
 static func every_clip() -> Array[StringName]:
 	var clips: Array[StringName] = [BLOCK_ANIMATION]
 	var tables: Array[Dictionary] = [
-		BLOCK_CLIP_BY_ANIMATION, ROLL_BY_HOLD, HIT_BY_HOLD, DRAW_BY_HOLD, SHEATHE_BY_HOLD
+		BLOCK_CLIP_BY_ANIMATION,
+		ROLL_BY_HOLD,
+		HIT_BY_HOLD,
+		DRAW_BY_HOLD,
+		SHEATHE_BY_HOLD,
+		SHIELD_GRIP_CLIPS,
+		SWORD_GRIP_CLIPS
 	]
 
 	tables.append_array(STANCE_CLIPS_BY_HOLD.values())
@@ -153,3 +178,14 @@ static func every_clip() -> Array[StringName]:
 		clips.append_array(table.values())
 
 	return clips
+
+
+## O clipe da troca de pegada, ou vazio se nenhuma arma muda de lugar. Mudando as duas, o gesto é
+## o do escudo.
+static func grip_clip(
+	is_sword_moving: bool, is_sword_leaving: bool, is_shield_moving: bool, is_shield_leaving: bool
+) -> StringName:
+	if is_shield_moving:
+		return SHIELD_GRIP_CLIPS[is_shield_leaving]
+
+	return SWORD_GRIP_CLIPS[is_sword_leaving] if is_sword_moving else &""

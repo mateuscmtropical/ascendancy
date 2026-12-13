@@ -38,7 +38,7 @@ const HIT_ANIMATION: StringName = &"melee/Hit"
 ## The fall: the knees give and the body drops on its back, arms down (the KayKit death jumped
 ## half a meter with the arms spread). At FALL_PACE it is on the ground in FALL_SECONDS; its
 ## middle then lies FALLEN_BACK behind the feet, where the camera slides to.
-const FALL_ANIMATION: StringName = &"ual1/Death01"
+const FALL_ANIMATION: StringName = &"melee/Fall_Armed"
 const FALL_PACE: float = 1.2
 const FALL_BLEND_SECONDS: float = 0.1
 const FALL_SECONDS: float = 1.0

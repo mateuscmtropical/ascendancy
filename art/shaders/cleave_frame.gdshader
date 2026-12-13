@@ -19,6 +19,10 @@ uniform vec3 deep_blue : source_color = vec3(0.12, 0.2, 0.58);
 uniform vec3 pale : source_color = vec3(0.86, 0.95, 1.0);
 uniform vec3 white_hot : source_color = vec3(1.0, 1.0, 0.98);
 uniform float ring_radius = 0.34;
+// Quanto do mundo de verdade fica à vista por baixo da tinta, e o pico do clarão do fim: o quadro
+// apagava a cena inteira e não se via o que o corte acertou (relatório de 2026-12-09, A24).
+uniform float world_share : hint_range(0.0, 1.0) = 0.55;
+uniform float flash_peak : hint_range(0.0, 1.0) = 0.6;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
@@ -53,6 +57,7 @@ vec3 inked_world(vec2 uv, vec2 offset, float along, float across, float aspect, 
 	float glare = clamp(0.012 / (abs(across) + 0.004) - 0.12, 0.0, 1.0);
 	vec3 color = mix(mix(ink, deep_blue, exp(-abs(across) * 2.6)), pale, light);
 
+	color = mix(color, texture(screen_texture, uv + slip).rgb, world_share);
 	color = mix(color, pale, rays * 0.5);
 	color = mix(color, mix(pale, ink, light * 0.85), ring);
 	color = mix(color, white_hot, glare);
@@ -70,6 +75,7 @@ vec3 reversed_world(vec2 uv, vec2 offset, float along, float across, float progr
 	float ring = runes_at(offset, ring_radius * (1.08 + 0.3 * progress), 0.2 + progress * 0.3);
 	vec3 color = mix(ink, mix(deep_blue, pale, 0.12), light * 0.55);
 
+	color = mix(color, texture(screen_texture, uv).rgb, world_share);
 	color = mix(color, pale, streak * 0.85);
 	color = mix(color, pale, ring * 0.9);
 
@@ -91,6 +97,6 @@ void fragment() {
 	} else if (stage < 2.0) {
 		COLOR = vec4(reversed_world(SCREEN_UV, offset, along, across, progress), cover);
 	} else {
-		COLOR = vec4(white_hot, (1.0 - smoothstep(-0.3, 1.0, progress)) * cover);
+		COLOR = vec4(white_hot, (1.0 - smoothstep(-0.3, 1.0, progress)) * flash_peak * cover);
 	}
 }

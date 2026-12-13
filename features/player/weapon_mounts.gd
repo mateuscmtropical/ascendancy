@@ -6,10 +6,12 @@ extends RefCounted
 ## No quadro do corpo (+X a esquerda, +Y para cima, +Z a frente): onde fica a pegada a partir do
 ## osso, para onde apontam a lâmina e o chato dela e para onde o broquel olha. A espada pende para
 ## trás e para fora, como a do Elden Ring: reta para baixo, a coxa do passo a atravessava.
+## A pegada fica na cintura, à frente do quadril esquerdo: ao lado do quadril o braço direito (49 cm)
+## não a alcançava (62 cm do ombro) sem atravessar a barriga.
 
 const SHEATH_BONE: StringName = &"pelvis"
-const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.2, 0.02, 0.04)
-const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.3, -0.55, -0.78)
+const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.12, 0.18)
+const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.29, -0.42, -0.86)
 const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
 const BACK_BONE: StringName = &"spine_03"
 const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
@@ -19,6 +21,36 @@ const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 	WeaponHands.MAIN_BONE: WeaponHands.MAIN_GRIP_OFFSET,
 	WeaponHands.OFF_BONE: WeaponHands.OFF_GRIP_OFFSET,
 }
+
+
+## O escudo e a espada, cada um na mão ou guardado no seu lugar; devolve a espada (nula sem ela).
+static func mount_both(
+	model: CharacterModel,
+	held: Array[Node3D],
+	off_weapon: String,
+	is_off_in_hand: bool,
+	main_weapon: String,
+	is_main_in_hand: bool
+) -> Node3D:
+	mount(
+		model,
+		held,
+		off_weapon,
+		is_off_in_hand,
+		sling,
+		WeaponHands.OFF_BONE,
+		WeaponHands.OFF_GRIP_BASIS
+	)
+
+	return mount(
+		model,
+		held,
+		main_weapon,
+		is_main_in_hand,
+		sheathe,
+		WeaponHands.MAIN_BONE,
+		WeaponHands.MAIN_GRIP_BASIS
+	)
 
 
 ## A arma na mão (pela pegada) ou guardada por `stow`, anotada em `held`; nula se não há arma.

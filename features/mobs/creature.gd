@@ -209,7 +209,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_last_striker = author
 	BlowFeel.landed(context)
 	_was_burned = context is Fireball or context is ExplosionSpell
-	_body.show_hit(is_blocked)
+	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
 
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))

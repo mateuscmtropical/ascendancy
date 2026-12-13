@@ -28,6 +28,10 @@ const FLAME_TINTS: PackedColorArray = [
 ]
 const TINT_OFFSETS: PackedFloat32Array = [0.0, 0.5, 1.0]
 const SPARK_SIZE: float = 0.05
+## A labareda some perto da câmera, de invisível a inteira entre estes metros dela (os mesmos do
+## capim em chamas, grass_flame.gdshader): o fogo em volta de quem lançou a bola de fogo não tapa
+## mais o boneco nem o alvo (relatório de 2026-12-09, A24).
+const NEAR_FADE: Vector2 = Vector2(1.5, 6.0)
 
 static var _look_by_cell_size: Dictionary[float, FireLook] = {}
 
@@ -69,6 +73,8 @@ func _build(cell_size: float) -> void:
 	flame_material.set_shader_parameter(&"heat_ramp", heat_ramp)
 	flame_material.set_shader_parameter(&"energy", 0.8)
 	flame_material.set_shader_parameter(&"variety", 1.0)
+	flame_material.set_shader_parameter(&"near_fade_from", NEAR_FADE.x)
+	flame_material.set_shader_parameter(&"near_fade_to", NEAR_FADE.y)
 	smoke_material.shader = SMOKE_SHADER
 	smoke_material.set_shader_parameter(&"noise_texture", noise_texture)
 	smoke_material.set_shader_parameter(&"smoke_color", Color(0.09, 0.085, 0.09))

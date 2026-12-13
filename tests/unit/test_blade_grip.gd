@@ -11,7 +11,7 @@ const CUT_CLIPS: Array[StringName] = [
 	&"melee/Jump_Chop",
 	&"melee/Slash_Windup",
 ]
-## Um punho fechado dobra a lâmina para o cotovelo só um pouco além do esquadro (15 graus no
+## Um punho fechado dobra a lâmina para o cotovelo só um pouco além do esquadro (18 graus no
 ## gerador, sword_rig.CUT_FOLD_DEGREES; aqui com folga da amostragem).
 const MIN_BLADE_ALONG_FOREARM: float = -0.35
 ## Giro da mão entre duas amostras de 1/60 s: o corte mais rápido passa de 60; meia volta é 180.

@@ -1,8 +1,9 @@
 extends SceneTree
 ## Mapa do mundo do primeiro andar visto de cima, tirado direto do gerador (sem GPU nem câmera):
-## relevo sombreado, água, mata, serra, estradas, a vila e os lugares dos bandos de bichos
-## (CreatureRings). Escreve <saída>.png (1 px = METERS_PER_PIXEL m, norte = -Z em cima) e
-## <saída>.json com a escala e os bandos; tools_src/world_map_labels.py põe grade, nomes e legenda.
+## relevo sombreado, água, mata, serra, estradas, a vila, os lugares do plano do andar
+## (WildsPlace: miolo em terra batida) e os lugares dos bandos de bichos (CreatureRings).
+## Escreve <saída>.png (1 px = METERS_PER_PIXEL m, norte = -Z em cima) e <saída>.json com a
+## escala, os lugares e os bandos; tools_src/world_map_labels.py põe grade, nomes e legenda.
 ## Uso: godot --headless --path . -s tools_src/world_map.gd -- --out=<caminho sem extensão>
 ## [--seed=N] [--half=metros] [--mpp=metros por pixel]
 
@@ -13,6 +14,7 @@ const SHADE_STRENGTH: float = 0.09
 const WATER: Color = Color8(70, 140, 215)
 const ROAD: Color = Color8(196, 168, 118)
 const TOWN: Color = Color8(214, 196, 168)
+const PACKED_EARTH: Color = Color8(170, 138, 98)
 const MEADOW: Color = Color8(126, 178, 86)
 const FOREST: Color = Color8(46, 112, 56)
 const ROCK: Color = Color8(150, 142, 134)
@@ -87,16 +89,19 @@ func _color(
 	if WildsClearing.HUB_CITY_CUTOUT.has_point(point):
 		return TOWN
 
+	if terrain.clearing.pads.is_built(point.x, point.y):
+		return PACKED_EARTH
+
 	if terrain.is_water_at(point.x, point.y):
 		return WATER
 
 	if terrain.is_road_at(point.x, point.y):
 		return ROAD
 
-	var ground: Color = MEADOW.lerp(FOREST, clampf(terrain.forest_share(point.x, point.y), 0.0, 1.0))
-	var rock: Color = ROCK.lerp(
-		SNOW, smoothstep(SNOW_HEIGHT.x, SNOW_HEIGHT.y, height)
+	var ground: Color = MEADOW.lerp(
+		FOREST, clampf(terrain.forest_share(point.x, point.y), 0.0, 1.0)
 	)
+	var rock: Color = ROCK.lerp(SNOW, smoothstep(SNOW_HEIGHT.x, SNOW_HEIGHT.y, height))
 
 	ground = ground.lerp(rock, clampf(terrain.mountain_share(point.x, point.y) * 1.6, 0.0, 1.0))
 
@@ -117,12 +122,21 @@ func _shade(heights: PackedFloat32Array, pixel: Vector2i, side: int) -> float:
 	return clampf(-slope.dot(LIGHT_DIRECTION) * SHADE_STRENGTH, -0.45, 0.45)
 
 
+## Um lugar do plano do andar para o mapa: nome, tipo, centro, lado do miolo e do chão limpo.
+func _place_entry(place: WildsPlace) -> Dictionary:
+	return {
+		"name": place.name,
+		"kind": WildsPlace.Kind.keys()[place.kind],
+		"x": place.center.x,
+		"z": place.center.y,
+		"core": place.core_half * 2.0,
+		"clear": place.clear_half * 2.0,
+		"levels": place.levels.size(),
+	}
+
+
 func _save_sites(
-	path: String,
-	world_seed: int,
-	half_size: float,
-	terrain: WildsTerrain,
-	clearing: WildsClearing
+	path: String, world_seed: int, half_size: float, terrain: WildsTerrain, clearing: WildsClearing
 ) -> void:
 	var rings: CreatureRings = CreatureRings.new()
 	var sites: Array = []
@@ -132,28 +146,38 @@ func _save_sites(
 	rings.place_sites(world_seed)
 
 	for site in rings.sites():
-		sites.append(
-			{
-				"species": Creature.Species.keys()[site.species],
-				"x": site.spot.x,
-				"z": site.spot.z,
-				"leader": site.has_leader,
-			}
+		(
+			sites
+			. append(
+				{
+					"species": Creature.Species.keys()[site.species],
+					"x": site.spot.x,
+					"z": site.spot.z,
+					"leader": site.has_leader,
+				}
+			)
 		)
 
 	rings.free()
 
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 
-	file.store_string(
-		JSON.stringify(
-			{
-				"seed": world_seed,
-				"half": half_size,
-				"meters_per_pixel": _meters_per_pixel,
-				"town": [-102.0, -96.0, 204.0, 184.0],
-				"sites": sites,
-			},
-			"  "
+	(
+		file
+		. store_string(
+			(
+				JSON
+				. stringify(
+					{
+						"seed": world_seed,
+						"half": half_size,
+						"meters_per_pixel": _meters_per_pixel,
+						"town": [-102.0, -96.0, 204.0, 184.0],
+						"sites": sites,
+						"places": terrain.clearing.pads.places.map(_place_entry),
+					},
+					"  "
+				)
+			)
 		)
 	)
