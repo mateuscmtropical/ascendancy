@@ -163,6 +163,9 @@ CARRY = pose(
 # Rolling: the blade is held out to the right, along the axis the body turns over. Any other way it points
 # at the ground at some time of the turn (carried as when running, it stuck in the earth on the dive).
 ROLL_TUCK = pose(CARRY, sword=P(0.30, 0.20, -0.10), blade=P(0.92, 0.15, 0.35))
+# Fallen dead on the back: the hands come to rest by the waist, the blade flat on the ground out to the right (the
+# library clip left both arms spread wide, a star on the ground).
+LAID = pose(ROLL_TUCK, shield=P(-0.30, 0.06, -0.32), sword=P(0.30, 0.10, -0.20), blade=P(0.95, 0.0, 0.3))
 CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
 # Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
 # the sword arm hangs by the right hip, the blade forward and only a little down, so the wrist stays nearly
@@ -371,6 +374,8 @@ CARRIED_CLIPS = {
     # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
     # ~2.5 m); the library roll carries the trunk and legs, the sword and the buckler stay tucked to the body.
     "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (0.15, ROLL_TUCK), (0.8, ROLL_TUCK), (1.0, CARRY)], None),
+    # the player's death: the library fall, the arms kept to the body and laid by the waist
+    "Fall_Armed": ("ual1.glb", "Death01", [(0.0, CARRY), (0.45, CARRY), (0.8, LAID), (1.0, LAID)], None),
     # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
     "Block_Run_Loop": ("ual1.glb", "Jog_Fwd_Loop", SHIELD_STEP, None),

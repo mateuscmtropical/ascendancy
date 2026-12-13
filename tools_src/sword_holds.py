@@ -240,12 +240,15 @@ STEP_2H = [(0.0, CARRY_2H), (0.25, CARRY_2H_BOB), (0.5, CARRY_2H), (0.75, CARRY_
 STRIDE_2H = [(0.0, RUN_2H), (0.25, RUN_2H_BOB), (0.5, RUN_2H), (0.75, RUN_2H_BOB), (1.0, RUN_2H)]
 TUCKED_2H = pose(CARRY_2H, sword=P(-0.05, 0.44, -0.10))
 HELD_2H = [(0.0, TUCKED_2H), (1.0, TUCKED_2H)]
+# Rolling: the blade lies along the axis the body turns over, as with one hand (see ROLL_TUCK), out to the left so
+# the second hand still reaches the hilt.
+ROLL_2H = pose(CARRY_2H, sword=P(-0.03, 0.44, -0.10), blade=P(-0.92, 0.15, 0.35))
 TWO_HAND_CARRIED = {
     "Idle_Armed_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST_2H), (0.5, REST_2H_BREATH), (1.0, REST_2H)], None),
     "Walk_Armed_2H_Loop": ("ual1.glb", "Walk_Loop", STEP_2H, None),
     "Run_Armed_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE_2H, None),
     "Sprint_Armed_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE_2H, None),
-    "Roll_Armed_2H": ("ual1.glb", "Roll", HELD_2H, None),
+    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.15, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
     # in the air and landing the hands stay on the hilt (the unarmed clips threw the arms wide, sword and all)
     "Jump_Air_2H_Loop": ("combat.glb", "Jump_Air_Loop", HELD_2H, None),
     "Jump_Land_2H": ("ual1.glb", "Jump_Land", HELD_2H, None),
