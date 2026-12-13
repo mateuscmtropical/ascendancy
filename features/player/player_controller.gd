@@ -236,6 +236,10 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
+	# Escudo erguido sem trava: de frente para onde a câmera olha (parado, o bicho que rodeava
+	# mordia por fora do escudo: lobo 9 mordidas e 0 defesas, 13/12).
+	elif _fighter.is_blocking():
+		facing = -_camera_yaw.global_basis.z
 	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
