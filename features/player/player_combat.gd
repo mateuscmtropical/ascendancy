@@ -240,7 +240,12 @@ static func coins_for_level(new_level: int) -> int:
 
 ## Quanto do nível atual já foi (barra fina de XP).
 func xp_share() -> float:
-	return xp / (XP_PER_LEVEL * level)
+	return xp / xp_needed()
+
+
+## XP the current level asks for in all (the next level comes at this much).
+func xp_needed() -> float:
+	return XP_PER_LEVEL * level
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:

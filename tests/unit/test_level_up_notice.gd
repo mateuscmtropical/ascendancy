@@ -147,6 +147,54 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 	assert_eq(notice.gained_lines()[1], "Max Health  200  →  220")
 
 
+func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
+	var shown_for: float = (
+		LevelUpNotice.BANNER_IN_SECONDS
+		+ LevelUpNotice.BANNER_HOLD_SECONDS
+		+ LevelUpNotice.BANNER_OUT_SECONDS
+	)
+
+	assert_false(_notice.is_banner_shown())
+
+	_level_up()
+
+	assert_true(_notice.is_banner_shown())
+	assert_eq(_notice.banner_text(), "Level 2")
+
+	await wait_seconds(shown_for + 0.2)
+
+	assert_false(_notice.is_banner_shown(), "gone without a key")
+	assert_true(_notice.is_badge_shown(), "the badge still waits for the look")
+
+
+func test_in_the_real_player_a_level_lights_a_glow_on_the_hero_that_frees_itself() -> void:
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat
+
+	add_child_autofree(player)
+	await wait_physics_frames(2)
+	combat = player.get_node("PlayerCombat")
+	combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+
+	assert_eq(_glows_on(player), 1)
+
+	await wait_seconds(LevelUpGlow.SECONDS + 0.2)
+
+	assert_eq(_glows_on(player), 0)
+
+
+func test_the_panel_shows_the_xp_still_needed_for_the_next_level() -> void:
+	_level_up()
+	_combat.xp = 30.0
+	_notice.set_open(true)
+
+	assert_string_contains(_notice.next_level_text(), "30 / 200 XP")
+
+
+func _glows_on(player: Node) -> int:
+	return player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
+
+
 func _add_world_music() -> FakeSoundscape:
 	var world: FakeSoundscape = FakeSoundscape.new()
 

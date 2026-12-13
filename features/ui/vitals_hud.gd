@@ -39,6 +39,9 @@ const SHINE_BY_POOL: Dictionary[Vitals.Pool, Color] = {
 	Vitals.Pool.MANA: Color(0.55, 0.8, 1.0, 0.55),
 }
 const XP_COLOR: Color = Color(0.98, 0.8, 0.36, 0.9)
+## "current / needed XP" under the end of the XP thread, smaller than the health numbers.
+const XP_TEXT_SIZE: int = 14
+const XP_TEXT_DROP: float = 15.0
 const SHINE_SHARE: float = 0.45
 const TRAIL_COLOR: Color = Color(1.0, 0.95, 0.85, 0.85)
 ## O rastro claro espera isto e depois encolhe a esta parte da barra por segundo.
@@ -105,6 +108,11 @@ func health_text() -> String:
 	return "%d/%d" % [ceili(vitals.value(health)), roundi(vitals.maximum(health))]
 
 
+## "current / needed XP", as it shows under the XP thread.
+func xp_text() -> String:
+	return "%d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
+
+
 ## Quanto o anel da estamina aparece agora (0 some, 1 inteiro).
 func stamina_ring_opacity() -> float:
 	var fade: float = (_stamina_full_seconds - STAMINA_FULL_HOLD_SECONDS) / STAMINA_FADE_SECONDS
@@ -147,6 +155,7 @@ func _draw_hud() -> void:
 	_draw_bar(mana_rect, Vitals.Pool.MANA, vitals.share(Vitals.Pool.MANA), scale)
 	_draw_xp(xp_rect)
 	_draw_texts(health_rect, scale)
+	_draw_xp_text(xp_rect, scale)
 	_draw_stamina_ring(scale)
 
 
@@ -220,6 +229,16 @@ func _draw_texts(health_rect: Rect2, scale: float) -> void:
 
 	_draw_outlined(numbers, numbers_spot, size, outline, TEXT_COLOR)
 	_draw_outlined(level, level_spot, size, outline, LEVEL_COLOR)
+
+
+func _draw_xp_text(xp_rect: Rect2, scale: float) -> void:
+	var size: int = roundi(XP_TEXT_SIZE * scale)
+	var text: String = xp_text()
+	var spot: Vector2 = Vector2(
+		xp_rect.end.x - _text_width(text, size), xp_rect.end.y + XP_TEXT_DROP * scale
+	)
+
+	_draw_outlined(text, spot, size, roundi(TEXT_OUTLINE * scale), XP_COLOR)
 
 
 func _text_width(text: String, size: int) -> float:

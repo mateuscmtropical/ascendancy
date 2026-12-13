@@ -9,6 +9,10 @@ extends CanvasLayer
 ## uma vez somam num selo só. Os números vêm do
 ## PlayerCombat e do Vitals; aqui só se lembra os máximos da última olhada para mostrar a
 ## diferença. Porquês em docs/review/economia_referencias.md.
+##
+## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner with
+## the new level shows at the top of the screen and goes by itself. The panel wears the
+## inventory's look (coloured name band, gradient, cream body), so the two read as one game.
 
 signal opened
 
@@ -18,12 +22,34 @@ const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 ## Selo embaixo das barras do canto de cima à esquerda (VitalsHud.CORNER_MARGIN).
 const BADGE_RECT: Rect2 = Rect2(48.0, 96.0, 64.0, 64.0)
 const BADGE_INK: Color = Color("4a2f0c")
-const GAIN_GREEN: Color = Color("8ee07a")
-const BAND_HEIGHT: float = 128.0
 const POP_SECONDS: float = 0.22
 const BADGE_GOLD: Color = Color("e8b64c")
 const BADGE_PULSE_SECONDS: float = 0.9
-const PANEL_SIZE: Vector2 = Vector2(640.0, 560.0)
+const PANEL_SIZE: Vector2 = Vector2(680.0, 540.0)
+## The panel's parts, top to bottom, like the inventory's item panel (InventoryDetail).
+const PANEL_HEADER_HEIGHT: float = 72.0
+const PANEL_ART_HEIGHT: float = 150.0
+const PANEL_FOOTER_HEIGHT: float = 64.0
+const PANEL_SIDE: float = 40.0
+const PANEL_RARITY: int = 5
+const ROW_HEIGHT: float = 56.0
+const CHANGE_COLUMN_WIDTH: float = 240.0
+const GAIN_COLUMN_WIDTH: float = 110.0
+const ROW_LINE: Color = Color(0.29, 0.33, 0.4, 0.15)
+const PANEL_FOOTER: Color = Color("e0d7c5")
+## Gains on the cream body: darker than the green and gold used over the dark world.
+const GAIN_ON_CREAM: Color = Color("2f8a3f")
+const COINS_ON_CREAM: Color = Color("a8711a")
+## The banner at the top of the screen: where, how big, and how long it shows.
+const BANNER_TOP: float = 150.0
+const BANNER_SIZE: Vector2 = Vector2(900.0, 210.0)
+const BANNER_IN_SECONDS: float = 0.3
+const BANNER_HOLD_SECONDS: float = 2.6
+const BANNER_OUT_SECONDS: float = 0.7
+const BANNER_START_SCALE: float = 0.88
+const BANNER_SHADE_ALPHA: float = 0.4
+const BANNER_RULE_WIDTH: float = 230.0
+const BANNER_OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
 const POOL_NAMES: Dictionary[Vitals.Pool, String] = {
 	Vitals.Pool.HEALTH: "Max Health",
 	Vitals.Pool.MANA: "Max Mana",
@@ -44,7 +70,12 @@ var _root: Control = Control.new()
 var _badge: Button = Button.new()
 var _panel: Panel = Panel.new()
 var _table: GridContainer = GridContainer.new()
-var _reached: Label = Label.new()
+var _reached: Label = InventoryStyle.label("", 64, Color.WHITE, 900)
+var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800)
+var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
+var _banner: Control = Control.new()
+var _banner_level: Label = InventoryStyle.label("", 76, InventoryStyle.CREAM, 900)
+var _banner_fade: Tween
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
 var _seen_level: int = 1
@@ -64,6 +95,7 @@ func _ready() -> void:
 	_fanfare.finished.connect(_hold_world_music.bind(false))
 	add_child(_fanfare)
 	_build_badge()
+	_build_banner()
 	_build_panel()
 	_remember_now()
 	combat.leveled_up.connect(_on_leveled_up)
@@ -101,6 +133,20 @@ func is_open() -> bool:
 	return _panel.visible
 
 
+func is_banner_shown() -> bool:
+	return _banner.visible
+
+
+## The panel's line with the XP still needed ("Next level  30 / 200 XP").
+func next_level_text() -> String:
+	return _next.text
+
+
+## The banner's big line ("Level 2").
+func banner_text() -> String:
+	return _banner_level.text
+
+
 ## Abre o quadro com o que ganhou desde a última olhada (e apaga o selo), ou fecha.
 func set_open(should_open: bool) -> void:
 	if should_open == is_open():
@@ -108,6 +154,7 @@ func set_open(should_open: bool) -> void:
 
 	_panel.visible = should_open
 	_hold_world_music(should_open)
+	_banner.visible = false
 
 	if not should_open:
 		_fanfare.stop()
@@ -151,6 +198,10 @@ func _on_leveled_up(new_level: int) -> void:
 	_badge.tooltip_text = "Level Up! x%d" % pending_levels
 	_badge.visible = true
 	_sound.play()
+	_show_banner(new_level)
+
+	if combat.player != null:
+		LevelUpGlow.play_on(combat.player)
 
 
 ## A fanfarra toca sozinha: a música do mundo fica parada até ela acabar ou o quadro fechar.
@@ -207,57 +258,163 @@ func _build_badge() -> void:
 	pulse.tween_property(_badge, "modulate", Color.WHITE, BADGE_PULSE_SECONDS)
 
 
+## The panel in the inventory's look: name band, gradient with the new level, cream body with
+## the table, and a footer with the keys.
 func _build_panel() -> void:
-	var style: StyleBoxFlat = InventoryStyle.box(Color(0.06, 0.07, 0.11, 0.96), 22)
-	var band: Panel = Panel.new()
-	var band_style: StyleBoxFlat = InventoryStyle.box(BADGE_GOLD, 0)
-	var title: Label = InventoryStyle.label("LEVEL UP!", 68, BADGE_INK, 900)
+	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 6)
+	var header: Panel = Panel.new()
+	var art: TextureRect = TextureRect.new()
+	var footer: Panel = Panel.new()
+	var footer_style: StyleBoxFlat = InventoryStyle.box(PANEL_FOOTER, 0)
+	var title: Label = InventoryStyle.label("Level Up!", 38, Color.WHITE, 800)
 	var hint_text: String = "%s or Esc to close" % InputHints.key_of(TOGGLE_ACTION)
-	var hint: Label = InventoryStyle.label(hint_text, 22, Color(InventoryStyle.BEIGE, 0.7))
-	var rule: ColorRect = ColorRect.new()
+	var hint: Label = InventoryStyle.label(hint_text, 22, InventoryStyle.CREAM_TEXT, 700)
+	var body_top: float = PANEL_HEADER_HEIGHT + PANEL_ART_HEIGHT
 
-	style.border_color = BADGE_GOLD
-	style.set_border_width_all(3)
-	style.shadow_color = Color(BADGE_GOLD, 0.3)
-	style.shadow_size = 28
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	style.shadow_size = 24
 	_panel.add_theme_stylebox_override(&"panel", style)
 	_panel.position = (REFERENCE_SIZE - PANEL_SIZE) * 0.5
 	_panel.size = PANEL_SIZE
 	_panel.pivot_offset = PANEL_SIZE * 0.5
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.clip_contents = true
 	_panel.visible = false
 	_root.add_child(_panel)
-	band_style.corner_radius_top_left = 20
-	band_style.corner_radius_top_right = 20
-	band_style.border_color = BADGE_GOLD.darkened(0.35)
-	band_style.border_width_bottom = 4
-	band.add_theme_stylebox_override(&"panel", band_style)
-	band.position = Vector2(3.0, 3.0)
-	band.size = Vector2(PANEL_SIZE.x - 6.0, BAND_HEIGHT)
-	_panel.add_child(band)
-	_add_centered(title, 22.0, 90.0)
-	_reached.add_theme_font_override(&"font", InventoryStyle.font(900))
-	_reached.add_theme_font_size_override(&"font_size", 40)
-	_reached.add_theme_color_override(&"font_color", InventoryStyle.CREAM)
-	_add_centered(_reached, BAND_HEIGHT + 22.0, 52.0)
-	rule.color = Color(BADGE_GOLD, 0.5)
-	rule.position = Vector2(80.0, BAND_HEIGHT + 88.0)
-	rule.size = Vector2(PANEL_SIZE.x - 160.0, 2.0)
-	_panel.add_child(rule)
+	header.add_theme_stylebox_override(
+		&"panel", InventoryStyle.box(InventoryStyle.HEADER_BY_RARITY[PANEL_RARITY], 0)
+	)
+	header.size = Vector2(PANEL_SIZE.x, PANEL_HEADER_HEIGHT)
+	_panel.add_child(header)
+	title.position = Vector2(PANEL_SIDE * 0.75, 10.0)
+	header.add_child(title)
+	art.texture = InventoryStyle.gradient(PANEL_RARITY)
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.position = Vector2(0.0, PANEL_HEADER_HEIGHT)
+	art.size = Vector2(PANEL_SIZE.x, PANEL_ART_HEIGHT)
+	_panel.add_child(art)
+	_reached.position = Vector2(PANEL_SIDE * 0.75, 18.0)
+	_reached.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.3))
+	_reached.add_theme_constant_override(&"outline_size", 8)
+	art.add_child(_reached)
+	_climb.position = Vector2(PANEL_SIDE * 0.75, 98.0)
+	art.add_child(_climb)
+	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_next.position = Vector2(PANEL_SIZE.x * 0.5, 104.0)
+	_next.size = Vector2(PANEL_SIZE.x * 0.5 - PANEL_SIDE * 0.75, 30.0)
+	art.add_child(_next)
 	_table.columns = 3
-	_table.position = Vector2(90.0, BAND_HEIGHT + 112.0)
-	_table.size = Vector2(PANEL_SIZE.x - 180.0, 220.0)
-	_table.add_theme_constant_override(&"h_separation", 28)
-	_table.add_theme_constant_override(&"v_separation", 16)
+	_table.position = Vector2(PANEL_SIDE, body_top + 16.0)
+	_table.size = Vector2(PANEL_SIZE.x - PANEL_SIDE * 2.0, ROW_HEIGHT * 4.0)
+	# No gaps between cells: the line under each row runs the whole width.
+	_table.add_theme_constant_override(&"h_separation", 0)
+	_table.add_theme_constant_override(&"v_separation", 0)
 	_panel.add_child(_table)
-	_add_centered(hint, PANEL_SIZE.y - 56.0, 32.0)
+	footer.add_theme_stylebox_override(&"panel", footer_style)
+	footer.position = Vector2(0.0, PANEL_SIZE.y - PANEL_FOOTER_HEIGHT)
+	footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
+	_panel.add_child(footer)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.size = footer.size
+	footer.add_child(hint)
 
 
-func _add_centered(line: Label, top: float, height: float) -> void:
+## The banner at the top of the screen: "LEVEL UP" in gold over the new level, between two gold
+## rules, on a soft dark shade that keeps it readable over a bright sky; the key that opens the
+## panel under it.
+func _build_banner() -> void:
+	var shade: TextureRect = TextureRect.new()
+	var kicker: Label = InventoryStyle.label("LEVEL UP", 28, BADGE_GOLD, 900)
+	var hint: Label = InventoryStyle.label(
+		"%s  to see what grew" % InputHints.key_of(TOGGLE_ACTION), 22, InventoryStyle.CREAM, 800
+	)
+	var kicker_font: FontVariation = InventoryStyle.font(900)
+
+	_banner.position = Vector2((REFERENCE_SIZE.x - BANNER_SIZE.x) * 0.5, BANNER_TOP)
+	_banner.size = BANNER_SIZE
+	_banner.pivot_offset = BANNER_SIZE * 0.5
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.visible = false
+	_root.add_child(_banner)
+	shade.texture = _banner_shade_texture()
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.size = BANNER_SIZE
+	_banner.add_child(shade)
+	kicker_font.spacing_glyph = 8
+	kicker.add_theme_font_override(&"font", kicker_font)
+	_add_banner_line(kicker, 22.0, 40.0)
+	_add_banner_line(_banner_level, 58.0, 96.0)
+	_add_banner_line(hint, 158.0, 30.0)
+
+	for side: float in [-1.0, 1.0]:
+		_add_banner_rule(side)
+
+
+func _add_banner_line(line: Label, top: float, height: float) -> void:
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line.position = Vector2(0.0, top)
-	line.size = Vector2(PANEL_SIZE.x, height)
-	_panel.add_child(line)
+	line.size = Vector2(BANNER_SIZE.x, height)
+	line.add_theme_color_override(&"font_outline_color", BANNER_OUTLINE)
+	line.add_theme_constant_override(&"outline_size", 10)
+	_banner.add_child(line)
+
+
+## A gold rule beside "LEVEL UP", fading out away from the middle.
+func _add_banner_rule(side: float) -> void:
+	var rule: TextureRect = TextureRect.new()
+	var ramp: Gradient = Gradient.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	var gap: float = 130.0
+
+	ramp.set_color(0, Color(BADGE_GOLD, 0.0) if side < 0.0 else BADGE_GOLD)
+	ramp.set_color(1, BADGE_GOLD if side < 0.0 else Color(BADGE_GOLD, 0.0))
+	texture.gradient = ramp
+	texture.width = 64
+	texture.height = 2
+	rule.texture = texture
+	rule.stretch_mode = TextureRect.STRETCH_SCALE
+	rule.size = Vector2(BANNER_RULE_WIDTH, 2.0)
+	rule.position = Vector2(
+		BANNER_SIZE.x * 0.5 + (gap if side > 0.0 else -gap - BANNER_RULE_WIDTH), 42.0
+	)
+	_banner.add_child(rule)
+
+
+## Dark in the middle, clear at every edge.
+static func _banner_shade_texture() -> GradientTexture2D:
+	var ramp: Gradient = Gradient.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+
+	ramp.set_color(0, Color(0.0, 0.0, 0.0, BANNER_SHADE_ALPHA))
+	ramp.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	texture.gradient = ramp
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 128
+	texture.height = 32
+
+	return texture
+
+
+## The banner pops in, holds and goes by itself; a second level while it shows restarts it.
+func _show_banner(new_level: int) -> void:
+	if _banner_fade != null:
+		_banner_fade.kill()
+
+	_banner_level.text = "Level %d" % new_level
+	_banner.visible = true
+	_banner.modulate.a = 0.0
+	_banner.scale = Vector2.ONE * BANNER_START_SCALE
+	_banner_fade = _banner.create_tween()
+	_banner_fade.tween_property(_banner, "modulate:a", 1.0, BANNER_IN_SECONDS)
+	_banner_fade.parallel().tween_property(
+		_banner, "scale", Vector2.ONE, BANNER_IN_SECONDS
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner_fade.tween_interval(BANNER_HOLD_SECONDS)
+	_banner_fade.tween_property(_banner, "modulate:a", 0.0, BANNER_OUT_SECONDS)
+	_banner_fade.tween_callback(_banner.hide)
 
 
 ## A tabela do quadro: cada máximo de antes → agora com o ganho em verde, e as moedas em ouro.
@@ -266,27 +423,46 @@ func _fill_table() -> void:
 		cell.queue_free()
 
 	_reached.text = "Level %d" % combat.level
+	_climb.text = "Level %d  →  %d" % [_seen_level, combat.level]
+	_next.text = "Next level  %d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
 
 	for gain in _pool_gains():
-		_add_row(gain[0], "%d  →  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_GREEN)
+		_add_row(
+			gain[0], "%d  →  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_ON_CREAM
+		)
 
-	_add_row("Coins", "", "+%d" % _coins_since_seen, BADGE_GOLD)
+	_add_row("Coins", "", "+%d" % _coins_since_seen, COINS_ON_CREAM)
 
 
 func _add_row(name_text: String, change: String, gain: String, gain_color: Color) -> void:
 	var cells: Array[Label] = [
-		InventoryStyle.label(name_text, 28, InventoryStyle.BEIGE, 700),
-		InventoryStyle.label(change, 28, InventoryStyle.CREAM, 800),
+		InventoryStyle.label(name_text, 28, InventoryStyle.CREAM_TEXT, 700),
+		InventoryStyle.label(change, 28, InventoryStyle.CREAM_TEXT, 800),
 		InventoryStyle.label(gain, 28, gain_color, 900),
 	]
 
 	cells[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cells[1].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	cells[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	cells[2].custom_minimum_size.x = 70.0
+	cells[1].custom_minimum_size.x = CHANGE_COLUMN_WIDTH
+	cells[2].custom_minimum_size.x = GAIN_COLUMN_WIDTH
 
 	for cell in cells:
+		cell.custom_minimum_size.y = ROW_HEIGHT
+		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cell.add_theme_stylebox_override(&"normal", _row_line())
 		_table.add_child(cell)
+
+
+## The thin line under each row of the table.
+static func _row_line() -> StyleBoxFlat:
+	var line: StyleBoxFlat = StyleBoxFlat.new()
+
+	line.bg_color = Color.TRANSPARENT
+	line.border_color = ROW_LINE
+	line.border_width_bottom = 2
+
+	return line
 
 
 ## O quadro entra crescendo de leve e acendendo.
