@@ -67,6 +67,17 @@ func is_fading() -> bool:
 	return not _ages.is_empty()
 
 
+## A lâmina no começo do corte de agora e neste instante: base e ponta de lá, base e ponta de cá
+## (a base é a da fita, a INNER_SHARE da lâmina). Vazio fora de um corte.
+func sweep() -> PackedVector3Array:
+	var last: int = _tips.size() - 1
+
+	if not _is_cutting or last < 1:
+		return PackedVector3Array()
+
+	return PackedVector3Array([_bases[0], _tips[0], _bases[last], _tips[last]])
+
+
 func _process(delta: float) -> void:
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)

@@ -85,6 +85,7 @@ const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
 const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
+const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
 static var _bar_material: ShaderMaterial
 static var _flash_material: StandardMaterial3D
@@ -105,6 +106,13 @@ var _meshes: Array[GeometryInstance3D] = []
 var _is_busy: bool = false
 var _push_tween: Tween
 var _is_flash_shown: bool = false
+## A marca do golpe (BlowMark): o material é só deste corpo, o lugar e o plano dela ficam guardados
+## no espaço dele (o corpo desliza e tomba com a marca), e o Tween a apaga.
+var _mark_material: ShaderMaterial
+var _mark_center: Vector3
+var _mark_normal: Vector3
+var _mark_tween: Tween
+var _is_mark_shown: bool = false
 var _is_marked: bool = false
 ## A vida que a barra mostra (-1 = nenhuma ainda).
 var _shown_fill: float = -1.0
@@ -192,9 +200,15 @@ func is_bar_shown() -> bool:
 
 
 ## Apanhou: o branco e o clipe Hit; segurado no broquel (is_blocked), o clipe Block e sem branco.
-func show_hit(is_blocked: bool = false) -> void:
+## Com mark (o golpe de corpo do jogador, fora do modo BlowMark.Mode.COMO_HOJE) o branco encurta
+## ou some e a marca vermelha do golpe fica no corpo.
+func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 	_flash_seconds = 0.0 if is_blocked else FLASH_SECONDS
 	_bar_seconds = BAR_SECONDS
+
+	if mark != null and not is_blocked:
+		_flash_seconds = BlowMark.flash_seconds()
+		_show_mark(mark)
 
 	if _windup_seconds <= 0.0:
 		_play_once(BLOCK_CLIP if is_blocked else HIT_CLIP)
@@ -330,6 +344,7 @@ func vanish(done: Callable) -> CreatureVanish:
 	if _model == null:
 		meshes.append(_capsule)
 
+	_drop_mark()
 	_leave_fight()
 	add_child(effect)
 	effect.play(self, meshes, _animation_player, _top, done)
@@ -397,17 +412,62 @@ func _show_fill(health_share: float) -> void:
 
 
 func _show_flash(is_flashing: bool) -> void:
-	var overlay: Material = _flash_material if is_flashing else null
-
 	if is_flashing == _is_flash_shown:
 		return
 
 	_is_flash_shown = is_flashing
 	_draw_requests += 1
 	_material.albedo_color = Color.WHITE if is_flashing else _color
+	_lay_over()
+
+
+## O que fica por cima das malhas: o branco, senão a marca do golpe, senão nada.
+func _lay_over() -> void:
+	var overlay: Material = _mark_material if _is_mark_shown else null
+
+	if _is_flash_shown:
+		overlay = _flash_material
 
 	for mesh in _meshes:
 		mesh.material_overlay = overlay
+
+
+## A marca do golpe acende depois do branco (se houver) e apaga em BlowMark.SECONDS. Corre num
+## Tween, não em follow: o golpe que mata para o follow, e é nele que a marca mais se vê.
+func _show_mark(mark: BlowMark) -> void:
+	if _mark_material == null:
+		_mark_material = ShaderMaterial.new()
+		_mark_material.shader = MARK_SHADER
+		_mark_material.set_shader_parameter(&"half_width", BlowMark.STREAK_HALF_WIDTH)
+
+	_drop_mark()
+	_mark_center = to_local(mark.center)
+	_mark_normal = global_basis.inverse() * mark.normal
+	_mark_material.set_shader_parameter(&"reach", mark.reach)
+	_is_mark_shown = true
+	_draw_mark(1.0)
+	_lay_over()
+	_mark_tween = create_tween()
+	_mark_tween.tween_interval(BlowMark.flash_seconds())
+	_mark_tween.tween_method(_draw_mark, 1.0, 0.0, BlowMark.SECONDS)
+	_mark_tween.tween_callback(_drop_mark)
+
+
+func _draw_mark(strength: float) -> void:
+	_mark_material.set_shader_parameter(&"center", to_global(_mark_center))
+	_mark_material.set_shader_parameter(&"normal", (global_basis * _mark_normal).normalized())
+	_mark_material.set_shader_parameter(&"strength", strength)
+
+
+func _drop_mark() -> void:
+	if _mark_tween != null:
+		_mark_tween.kill()
+
+	if not _is_mark_shown:
+		return
+
+	_is_mark_shown = false
+	_lay_over()
 
 
 ## Põe o modelo da espécie e devolve a altura dele (para a barra); a espécie com altura em
