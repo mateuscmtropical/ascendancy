@@ -3,8 +3,10 @@ shader_type spatial;
 // same size on screen and drawn over everything, so it reads on snow, grass and night alike.
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-// Diameter of the whole dot (ring included), as a share of the screen height.
-uniform float screen_share = 0.026;
+// Diameter of the whole dot (ring included), as a share of the screen height. 0.026 read as a
+// speck on the review sheets and the ring was lost on a white cow (13/12): 0.032 and a darker
+// ring are Claude's numbers, the owner did not choose them.
+uniform float screen_share = 0.032;
 
 void vertex() {
 	vec4 center = MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
@@ -20,5 +22,5 @@ void fragment() {
 	float ring = 1.0 - smoothstep(0.88, 1.0, radius);
 
 	ALBEDO = vec3(disc);
-	ALPHA = max(disc, ring * 0.7);
+	ALPHA = max(disc, ring * 0.9);
 }
