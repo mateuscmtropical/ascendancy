@@ -1,0 +1,207 @@
+extends Node3D
+## Full-charge fireball burst on flat ground, for recording with the movie writer: the player
+## charges a full fireball and throws it at a point TARGET_DISTANCE ahead; a ground ring and four
+## striped posts mark the 9 m diameter the owner asked for (RULER_RADIUS), with a few crates and
+## one creature for scale. Prints "BURST frame=N" on impact so a frame sheet can be cut around it.
+## Arguments (after --): [--view=player|side] (player: the game's follow camera behind the
+## player; side: a fixed camera looking across the throw line) [--after=seconds] (how long to keep
+## recording after the burst).
+## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const TARGET_DISTANCE: float = 12.0
+## Owner's request: the full-charge ball is 9 m across.
+const RULER_RADIUS: float = 4.5
+const RULER_BAND_METERS: float = 1.0
+const RULER_POST_HEIGHT: float = 9.0
+const SETTLE_SECONDS: float = 0.6
+const EXTRA_CHARGE_SECONDS: float = 0.2
+const DEFAULT_AFTER_SECONDS: float = 4.5
+const CAMERA_PITCH_DEGREES: float = -8.0
+const SIDE_CAMERA_POSITION: Vector3 = Vector3(20.0, 4.0, -7.0)
+const SIDE_CAMERA_LOOK: Vector3 = Vector3(0.0, 3.0, -8.0)
+const SIDE_CAMERA_FOV: float = 60.0
+const CREATURE_POSITION: Vector3 = Vector3(6.5, 0.0, -14.0)
+const CRATE_POSITIONS: Array[Vector3] = [
+	Vector3(-3.0, 0.5, -6.0), Vector3(-6.5, 0.5, -13.0), Vector3(3.5, 0.5, -18.0)
+]
+
+var _arguments: Dictionary[String, String] = {}
+var _player: PlayerController
+var _spell: FireballSpell
+var _target: Vector3 = Vector3(0.0, 0.0, -TARGET_DISTANCE)
+
+
+func _ready() -> void:
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+
+	for argument in OS.get_cmdline_user_args():
+		var parts: PackedStringArray = argument.split("=", true, 1)
+
+		_arguments[parts[0]] = parts[1] if parts.size() > 1 else ""
+
+	_build_world()
+	_build_ruler()
+	_player = PLAYER_SCENE.instantiate()
+	add_child(_player)
+	_spell = _player.get_node("FireballSpell")
+	# Runs after the player, which re-aims the spells at the screen centre every physics frame.
+	process_physics_priority = 100
+	_run.call_deferred()
+
+
+func _physics_process(_delta: float) -> void:
+	if _spell != null:
+		_spell.aim_at(_target)
+
+
+func _run() -> void:
+	var yaw_node: Node3D = _player.get_node("CameraYaw")
+
+	yaw_node.rotation.y = 0.0
+	_player.get_node("CharacterModel").rotation.y = PI
+	_player.get_node("CameraYaw/CameraPitch").rotation.x = deg_to_rad(CAMERA_PITCH_DEGREES)
+	_place_camera()
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+
+	_spell.exploded.connect(_on_exploded, CONNECT_ONE_SHOT)
+	_spell.begin_charge()
+	await get_tree().create_timer(FireballSpell.FULL_CHARGE_SECONDS + EXTRA_CHARGE_SECONDS).timeout
+
+	_spell.release()
+
+
+func _on_exploded(impact: Impact) -> void:
+	print(
+		"BURST frame=", Engine.get_process_frames(), " at=", impact.position,
+		" damage_radius=", impact.radius
+	)
+	await get_tree().create_timer(_arguments.get("--after", str(DEFAULT_AFTER_SECONDS)).to_float()).timeout
+
+	get_tree().quit()
+
+
+func _place_camera() -> void:
+	var side: Camera3D
+
+	if _arguments.get("--view", "player") == "player":
+		_player.make_camera_current()
+
+		return
+
+	side = Camera3D.new()
+	side.fov = SIDE_CAMERA_FOV
+	add_child(side)
+	side.look_at_from_position(SIDE_CAMERA_POSITION, SIDE_CAMERA_LOOK)
+	side.make_current()
+
+
+func _build_world() -> void:
+	var environment: WorldEnvironment = WorldEnvironment.new()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var ground_mesh: PlaneMesh = PlaneMesh.new()
+	var creature: Creature = Creature.new()
+
+	environment.environment = _make_environment()
+	add_child(environment)
+	sun.rotation = Vector3(-0.698, 0.6, 0.0)
+	sun.light_color = Color(1.0, 0.902, 0.769)
+	sun.light_energy = 1.3
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 80.0
+	add_child(sun)
+	ground_mesh.size = Vector2(240.0, 240.0)
+	ground_mesh.material = _flat_material(Color(0.42, 0.5, 0.3), false)
+	ground.mesh = ground_mesh
+	add_child(ground)
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.collision_layer = Destruction.WORLD_LAYER
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
+	CRATE_POSITIONS.map(_add_crate)
+	creature.species = Creature.Species.BOAR
+	creature.position = CREATURE_POSITION
+	add_child(creature)
+
+
+func _make_environment() -> Environment:
+	var environment: Environment = Environment.new()
+	var sky: Sky = Sky.new()
+	var sky_material: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+
+	sky_material.sky_top_color = Color(0.361, 0.561, 0.82)
+	sky_material.sky_horizon_color = Color(0.843, 0.933, 0.961)
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.4
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	environment.glow_hdr_threshold = 1.0
+	environment.fog_enabled = true
+	environment.fog_density = 0.002
+
+	return environment
+
+
+func _add_crate(at: Vector3) -> Vector3:
+	var crate: MeshInstance3D = MeshInstance3D.new()
+
+	crate.mesh = BoxMesh.new()
+	crate.material_override = _flat_material(Color(0.55, 0.38, 0.22), false)
+	crate.position = at
+	add_child(crate)
+
+	return at
+
+
+## A flat yellow ring of RULER_RADIUS on the ground around the target and four striped posts on it
+## (1 m bands): from any camera two posts sit at the ball's left and right edges.
+func _build_ruler() -> void:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var torus: TorusMesh = TorusMesh.new()
+
+	torus.inner_radius = RULER_RADIUS - 0.08
+	torus.outer_radius = RULER_RADIUS + 0.08
+	torus.rings = 96
+	ring.mesh = torus
+	ring.material_override = _flat_material(Color(1.0, 0.9, 0.1), true)
+	ring.position = _target + Vector3.UP * 0.03
+	ring.scale = Vector3(1.0, 0.2, 1.0)
+	add_child(ring)
+
+	for angle: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+		_add_post(_target + Vector3(cos(angle), 0.0, sin(angle)) * RULER_RADIUS)
+
+
+func _add_post(at: Vector3) -> void:
+	var bands: int = int(RULER_POST_HEIGHT / RULER_BAND_METERS)
+
+	for band in bands:
+		var segment: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		var color: Color = Color.WHITE if band % 2 == 0 else Color(0.1, 0.1, 0.1)
+
+		box.size = Vector3(0.12, RULER_BAND_METERS, 0.12)
+		segment.mesh = box
+		segment.material_override = _flat_material(color, true)
+		segment.position = at + Vector3.UP * (band + 0.5) * RULER_BAND_METERS
+		add_child(segment)
+
+
+func _flat_material(color: Color, is_unshaded: bool) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+
+	material.albedo_color = color
+	material.roughness = 1.0
+
+	if is_unshaded:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	return material
