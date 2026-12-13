@@ -61,6 +61,14 @@ const BANNER_HINT_SIZE: int = 26
 const BANNER_RULE_WIDTH: float = 170.0
 const BANNER_RULE_GAP: float = 255.0
 const BANNER_OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
+## While the panel is open these keys put a level point on a pool (PlayerCombat.spend_point).
+const POINT_KEYS: Dictionary[Key, Vitals.Pool] = {
+	KEY_1: Vitals.Pool.HEALTH, KEY_2: Vitals.Pool.MANA, KEY_3: Vitals.Pool.STAMINA
+}
+const POINTS_TEXT: String = "%d to spend:"
+const SHORT_POOL_NAMES: Dictionary[Vitals.Pool, String] = {
+	Vitals.Pool.HEALTH: "Health", Vitals.Pool.MANA: "Mana", Vitals.Pool.STAMINA: "Stamina"
+}
 const POOL_NAMES: Dictionary[Vitals.Pool, String] = {
 	Vitals.Pool.HEALTH: "Max Health",
 	Vitals.Pool.MANA: "Max Mana",
@@ -87,6 +95,7 @@ var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
 var _banner: Control = Control.new()
 var _banner_level: Label = InventoryStyle.label("", BANNER_LEVEL_SIZE, InventoryStyle.CREAM, 900)
 var _dim: ColorRect = ColorRect.new()
+var _footer: Panel = Panel.new()
 var _banner_fade: Tween
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -111,6 +120,7 @@ func _ready() -> void:
 	_build_panel()
 	_remember_now()
 	combat.leveled_up.connect(_on_leveled_up)
+	combat.points_changed.connect(_on_points_changed)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -128,6 +138,16 @@ func _input(event: InputEvent) -> void:
 	if is_open() and event.is_action_pressed(CLOSE_ACTION):
 		get_viewport().set_input_as_handled()
 		set_open(false)
+
+		return
+
+	var key: InputEventKey = event as InputEventKey
+
+	# 1, 2 and 3 put a point on health, mana or stamina while there is one to put.
+	if is_open() and key != null and key.pressed and not key.echo:
+		if POINT_KEYS.has(key.physical_keycode) and combat.unspent_points > 0:
+			get_viewport().set_input_as_handled()
+			combat.spend_point(POINT_KEYS[key.physical_keycode])
 
 
 ## O retângulo do selo numa tela do tamanho dado (a escala segue a altura).
@@ -178,12 +198,14 @@ func set_open(should_open: bool) -> void:
 
 	if not should_open:
 		_fanfare.stop()
+		# What was seen counts from here; a point still to put keeps the badge up.
+		_remember_now()
+		_badge.visible = combat.unspent_points > 0
 
 		return
 
 	_fill_table()
 	_pop_in()
-	_remember_now()
 	pending_levels = 0
 	_badge.visible = false
 	_fanfare.play()
@@ -287,9 +309,6 @@ func _build_panel() -> void:
 	var footer: Panel = Panel.new()
 	var footer_style: StyleBoxFlat = InventoryStyle.box(PANEL_FOOTER, 0)
 	var title: Label = InventoryStyle.label("Level Up!", 38, Color.WHITE, 800)
-	var hint: HBoxContainer = InventoryStyle.key_hint(
-		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "to close", 24, FOOTER_INK
-	)
 	var frame: Panel = Panel.new()
 	var frame_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var body_top: float = PANEL_HEADER_HEIGHT + PANEL_ART_HEIGHT
@@ -352,8 +371,7 @@ func _build_panel() -> void:
 	footer.position = Vector2(0.0, PANEL_SIZE.y - PANEL_FOOTER_HEIGHT)
 	footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
 	_panel.add_child(footer)
-	hint.size = footer.size
-	footer.add_child(hint)
+	_footer = footer
 
 
 ## The banner at the top of the screen: "LEVEL UP" in gold over the new level, between two gold
@@ -363,7 +381,7 @@ func _build_banner() -> void:
 	var shade: TextureRect = TextureRect.new()
 	var kicker: Label = InventoryStyle.label("LEVEL UP", BANNER_TITLE_SIZE, BADGE_GOLD, 900)
 	var hint: HBoxContainer = InventoryStyle.key_hint(
-		[InputHints.key_of(TOGGLE_ACTION)], "to see what grew", BANNER_HINT_SIZE, InventoryStyle.CREAM
+		[InputHints.key_of(TOGGLE_ACTION)], "to choose what grows", BANNER_HINT_SIZE, InventoryStyle.CREAM
 	)
 	var kicker_font: FontVariation = InventoryStyle.font(900)
 
@@ -471,6 +489,53 @@ func _fill_table() -> void:
 		)
 
 	_add_row("Coins", "", "+%d" % _coins_since_seen, COINS_ON_CREAM)
+	_fill_footer()
+
+
+## The footer: with a point to put, which key puts it where; then how to close.
+func _fill_footer() -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	var close: HBoxContainer = InventoryStyle.key_hint(
+		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "close", 20, FOOTER_INK
+	)
+
+	for old in _footer.get_children():
+		_footer.remove_child(old)
+		old.queue_free()
+
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 18)
+	row.size = _footer.size
+	_footer.add_child(row)
+
+	if combat.unspent_points > 0:
+		row.add_child(
+			InventoryStyle.label(POINTS_TEXT % combat.unspent_points, 20, COINS_ON_CREAM, 900)
+		)
+
+		for key in POINT_KEYS:
+			row.add_child(
+				InventoryStyle.key_hint(
+					[OS.get_keycode_string(key)], SHORT_POOL_NAMES[POINT_KEYS[key]], 20, FOOTER_INK
+				)
+			)
+
+	row.add_child(close)
+
+
+## The text of the footer, for the tests ("1 to spend: 1 Health 2 Mana 3 Stamina ...").
+func footer_text() -> String:
+	var words: PackedStringArray = []
+
+	for label: Label in _footer.find_children("*", "Label", true, false):
+		words.append(label.text)
+
+	return " ".join(words)
+
+
+func _on_points_changed() -> void:
+	if is_open():
+		_fill_table()
 
 
 func _add_row(name_text: String, change: String, gain: String, gain_color: Color) -> void:

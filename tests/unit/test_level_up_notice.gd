@@ -24,6 +24,7 @@ func before_each() -> void:
 	_combat = PlayerCombat.new()
 	_vitals = Vitals.new()
 	_vitals.max_by_pool = PlayerCombat.MAX_BY_POOL.duplicate()
+	_combat.vitals = _vitals
 	add_child_autofree(_vitals)
 	_notice = LevelUpNotice.new()
 	_notice.combat = _combat
@@ -58,11 +59,12 @@ func test_opening_lists_the_gains_and_clears_the_badge() -> void:
 	var lines: Array[String]
 
 	_level_up()
+	_combat.spend_point(Vitals.Pool.HEALTH)
 	lines = _notice.gained_lines()
 	_notice.set_open(true)
 
 	assert_eq(lines[0], "Level  1  →  2")
-	assert_eq(lines[1], "Max Health  200  →  220")
+	assert_eq(lines[1], "Max Health  200  →  250")
 	assert_eq(lines[4], "Coins  +40")
 	assert_false(_notice.is_badge_shown(), "abrir apaga o selo")
 	assert_false(get_tree().paused, "o quadro não pausa")
@@ -144,7 +146,11 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 	assert_eq(inventory.coins, inventory.starting_coins + 40)
 	assert_true(notice.is_badge_shown())
-	assert_eq(notice.gained_lines()[1], "Max Health  200  →  220")
+	assert_eq(notice.gained_lines()[1], "Max Health  200  →  200", "nothing grows by itself")
+
+	combat.spend_point(Vitals.Pool.HEALTH)
+
+	assert_eq(notice.gained_lines()[1], "Max Health  200  →  250")
 
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
@@ -201,6 +207,46 @@ func test_the_panel_says_the_level_once_and_counts_several_at_once() -> void:
 	assert_eq(_notice.climb_text(), "2 levels at once")
 
 
+func test_with_the_panel_open_the_keys_put_the_point_on_a_pool() -> void:
+	_level_up()
+	_notice.set_open(true)
+
+	assert_string_contains(_notice.footer_text(), "1 to spend:")
+
+	_press_key(KEY_3)
+
+	assert_eq(_combat.unspent_points, 0)
+	assert_almost_eq(_vitals.maximum(Vitals.Pool.STAMINA), 125.0, 0.01, "stamina 100 x 1.25")
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "only the chosen pool grows")
+	assert_false(_notice.footer_text().contains("to spend"))
+
+	_press_key(KEY_1)
+
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "no point left, nothing grows")
+
+
+func test_a_point_not_spent_keeps_the_badge_after_closing() -> void:
+	_level_up()
+	_notice.set_open(true)
+	_notice.set_open(false)
+
+	assert_true(_notice.is_badge_shown())
+
+	_notice.set_open(true)
+	_press_key(KEY_2)
+	_notice.set_open(false)
+
+	assert_false(_notice.is_badge_shown())
+
+
+func _press_key(key: Key) -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	press.physical_keycode = key
+	press.pressed = true
+	_notice._input(press)
+
+
 func _glows_on(player: Node) -> int:
 	return player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
 
@@ -215,7 +261,7 @@ func _add_world_music() -> FakeSoundscape:
 
 
 func _level_up() -> void:
-	_vitals.scale_maximums(PlayerCombat.LEVEL_GROWTH)
+	_combat.unspent_points += PlayerCombat.POINTS_PER_LEVEL
 	_combat.level += 1
 	_combat.leveled_up.emit(_combat.level)
 

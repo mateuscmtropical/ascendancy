@@ -15,6 +15,8 @@ extends Node
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
 signal leveled_up(level: int)
+## A level point was put on a pool (or a new one came): the level panel redraws.
+signal points_changed
 
 ## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
 const CHEST_HEIGHT: float = 1.0
@@ -81,9 +83,15 @@ const HIT_FLINCH_DAMAGE: float = 8.0
 const HIT_BLEND_SECONDS: float = 0.06
 ## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
 const XP_GROUP: StringName = &"xp_earner"
-## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
+## O nível n pede XP_PER_LEVEL × n.
 const XP_PER_LEVEL: float = 100.0
-const LEVEL_GROWTH: float = 1.1
+## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
+## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on health,
+## mana or stamina in the level panel (Elden Ring's Vigor, Mind and Endurance), and each point
+## raises that one maximum by POINT_GROWTH. Claude's numbers, based on Elden Ring (one level, one
+## point, one attribute); the owner did not pick them.
+const POINTS_PER_LEVEL: int = 1
+const POINT_GROWTH: float = 1.25
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
 ## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
 const COINS_PER_LEVEL: int = 20
@@ -118,6 +126,8 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 var towns: Array[TownZone] = []
 var is_in_town: bool = false
 var level: int = 1
+## Level points not put on a pool yet.
+var unspent_points: int = 0
 var xp: float = 0.0
 
 var _spawn: Transform3D
@@ -248,9 +258,21 @@ func earn_xp(amount: float) -> void:
 	while xp >= XP_PER_LEVEL * level:
 		xp -= XP_PER_LEVEL * level
 		level += 1
-		vitals.scale_maximums(LEVEL_GROWTH)
+		unspent_points += POINTS_PER_LEVEL
 		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Puts one level point on pool: its maximum grows by POINT_GROWTH. False with no point left.
+func spend_point(pool: Vitals.Pool) -> bool:
+	if unspent_points <= 0:
+		return false
+
+	unspent_points -= 1
+	vitals.scale_maximum(pool, POINT_GROWTH)
+	points_changed.emit()
+
+	return true
 
 
 ## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
