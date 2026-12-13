@@ -285,7 +285,9 @@ func _advance_switch(delta: float) -> void:
 	_switch_seconds_left -= delta
 	_switch_clip_seconds_left -= delta
 
-	if was_before_grab and _switch_seconds_left <= 0.0:
+	# Within half a frame: the countdown and the clip take the same steps, but their sum lands a hair above the
+	# grab second and the hand-over fell a frame late, the hand already pulling away (sword 4.4 cm off, measured).
+	if was_before_grab and _switch_seconds_left <= 0.5 * delta:
 		_is_armed = _switching_to_armed
 		_take_grip()
 		_attack_after_draw_if_asked()
