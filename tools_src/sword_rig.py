@@ -45,6 +45,8 @@ FRAMES_PER_SECOND = 30
 # samples per key frame of the authored clips (the file is exported at FRAMES_PER_SECOND * SUBSTEPS)
 SUBSTEPS = 2
 SETTLE_SAMPLES = 16
+# share of the library idle's finger curl the empty hand keeps (1 is the idle's own, 0 a flat hand)
+RELAXED_CURL = 0.5
 # Frames (at 30 a second) each channel runs ahead of the keys (negative: behind). The weapon hands keep 0, so the
 # blade crosses the target on the strike frame.
 LEAD_FRAMES = {"pelvis": 1.0, "hips": 1.0, "chest": 0.5, "head": -1.0, "elbow_r": -0.5, "elbow_l": -0.5}
@@ -383,7 +385,11 @@ class SwordRig(Rig):
         shoulders = [self.joint[f"upperarm_{side}"] for side in SIDES]
         self.grip = {name: quaternion.to_matrix().to_4x4() for name, quaternion in finger_grip.items()}
         # the fingers of the empty left hand (FREE)
-        self.relaxed = {name: quaternion.to_matrix().to_4x4() for name, quaternion in (relaxed_fingers or {}).items()}
+        # opened part of the way to the flat hand of the rest pose: at the library's own curl it read as a fist
+        self.relaxed = {
+            name: Quaternion().slerp(quaternion, RELAXED_CURL).to_matrix().to_4x4()
+            for name, quaternion in (relaxed_fingers or {}).items()
+        }
         self.hold = SHIELD
         # how far the left hand was left from the hilt at worst, in the clip being baked (TWO_HANDS)
         self.off_gap = 0.0

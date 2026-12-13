@@ -160,6 +160,9 @@ CARRY = pose(
     GUARD, shield=P(-0.15, 0.25, -0.14), face=P(-0.4, 1.0, 0.0),
     sword=P(0.24, 0.30, -0.22), blade=P(0.1, 0.7, 0.7), elbow_r=P(0.5, -0.5, -0.7),
 )
+# Rolling: the blade is held out to the right, along the axis the body turns over. Any other way it points
+# at the ground at some time of the turn (carried as when running, it stuck in the earth on the dive).
+ROLL_TUCK = pose(CARRY, sword=P(0.30, 0.20, -0.10), blade=P(0.92, 0.15, 0.35))
 CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
 # Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
 # the sword arm hangs by the right hip, the blade forward and only a little down, so the wrist stays nearly
@@ -367,7 +370,7 @@ CARRIED_CLIPS = {
     # The dodge (Alt) is a forward roll over the shoulder, as in Dark Souls 3 and Elden Ring (studied frame by frame:
     # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
     # ~2.5 m); the library roll carries the trunk and legs, the sword and the buckler stay tucked to the body.
-    "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (1.0, CARRY)], None),
+    "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (0.15, ROLL_TUCK), (0.8, ROLL_TUCK), (1.0, CARRY)], None),
     # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
     "Block_Run_Loop": ("ual1.glb", "Jog_Fwd_Loop", SHIELD_STEP, None),
