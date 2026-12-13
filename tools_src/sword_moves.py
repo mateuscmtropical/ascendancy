@@ -241,10 +241,12 @@ PULLED_OUT = pose(
     GRAB_HILT, head=T(2, 10), sword=GRAB_HILT["sword"] - SHEATH_BLADE.normalized() * PULL_OUT, elbow_r=P(0.9, -0.3, -0.3),
     shield=P(-0.38, -0.08, -0.24), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.6, -0.7, -0.3),
 )
-# the blade comes round level across the front, palm down (tipped straight down first, the fist had to turn half a
-# turn round the forearm on the way to the front: the owner saw the hand spin)
+# the blade comes round out to the right and rises, point up and forward, before it drops into the guard (tipped
+# straight down first, the fist had to turn half a turn round the forearm: the owner saw the hand spin). Kept level
+# across the belly it stayed hidden behind the trunk from behind, the game's own camera: the sword seemed to appear in
+# the hand (blind review of 2026-12-13).
 TIP_ACROSS = pose(
-    PULLED_OUT, chest=T(-10, 20), head=T(0, 6), sword=P(0.18, 0.32, -0.14), blade=P(-0.9, 0.25, -0.35),
+    PULLED_OUT, chest=T(-10, 20), head=T(0, 6), sword=P(0.30, 0.26, 0.0), blade=P(-0.6, 0.5, 0.6),
     shield=P(-0.36, 0.14, -0.24), face=P(-0.85, 0.5, 0.05), elbow_l=P(-0.7, -0.5, -0.5),
 )
 TIP_FORWARD = pose(
