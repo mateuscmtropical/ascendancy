@@ -97,6 +97,9 @@ var _grip_after_switch: Array[bool] = [false, false]
 ## Weapons sliding into their new place: [weapon, local transform it started from, grip transform].
 var _settling: Array[Array] = []
 var _settle_progress: float = 1.0
+## One empty attachment per bone a weapon can hang from: where that bone was after the modifiers
+## (the overlay of draw and sheathe) in the last frame; the skeleton's own pose comes before them.
+var _anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 
 func _init() -> void:
@@ -377,6 +380,11 @@ func _place_weapons() -> void:
 		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
 	_refresh_hold()
+
+	# made ahead of the first hand-over, so they already follow their bones when it comes
+	for bone in [MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE]:
+		_anchor(bone)
+
 	sword = WeaponMounts.mount_both(
 		_model, _held, off_weapon, _is_shield_in_hand(), main_weapon, _is_sword_in_hand()
 	)
@@ -431,18 +439,22 @@ func _take_grip() -> void:
 ## The weapon starts where it was (read on the bone's pose now, before the attachment follows it).
 func _start_settle(attachment: BoneAttachment3D, before: Dictionary[String, Transform3D]) -> void:
 	var weapon: Node3D = WeaponMounts.weapon_of(attachment)
-	var skeleton: Skeleton3D = _model.skeleton()
-	var bone: Transform3D
+	var bone: Transform3D = _anchor(attachment.bone_name).global_transform
 
 	if not before.has(weapon.scene_file_path):
 		return
 
-	bone = (
-		skeleton.global_transform
-		* skeleton.get_bone_global_pose(skeleton.find_bone(attachment.bone_name))
-	)
 	_settling.append([weapon, bone.affine_inverse() * before[weapon.scene_file_path], weapon.transform])
 	weapon.transform = _settling.back()[1]
+
+
+func _anchor(bone: StringName) -> BoneAttachment3D:
+	if not is_instance_valid(_anchors.get(bone)):
+		_anchors[bone] = BoneAttachment3D.new()
+		_anchors[bone].bone_name = bone
+		_model.skeleton().add_child(_anchors[bone])
+
+	return _anchors[bone]
 
 
 func _advance_settle(delta: float) -> void:
