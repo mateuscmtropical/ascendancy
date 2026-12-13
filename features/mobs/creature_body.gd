@@ -61,7 +61,8 @@ const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
 const BLEND_SECONDS: float = 0.15
 const FLASH_SECONDS: float = 0.12
-const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
+## O branco do golpe: véu fino e borda acesa (creature_flash.gdshader), não um recorte branco chapado.
+const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 const BAR_SECONDS: float = 6.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
@@ -88,7 +89,7 @@ const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
 const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
 static var _bar_material: ShaderMaterial
-static var _flash_material: StandardMaterial3D
+static var _flash_material: ShaderMaterial
 
 var _color: Color
 var _flash_seconds: float = 0.0
@@ -515,10 +516,8 @@ func _wear(model: Node3D) -> void:
 	_meshes.assign(_model.find_children("*", "GeometryInstance3D", true, false))
 
 	if _flash_material == null:
-		_flash_material = StandardMaterial3D.new()
-		_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_material.albedo_color = FLASH_COLOR
+		_flash_material = ShaderMaterial.new()
+		_flash_material.shader = FLASH_SHADER
 
 
 ## O que fica em cima do corpo de altura top (barra e cristal, já com kills mortes) e a entrada nos
