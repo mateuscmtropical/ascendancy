@@ -17,3 +17,9 @@ hopping onto whoever is near). Check against footage on a machine that can play 
 | Hit 0.5 s | The blow dents the jelly away from the hit and it rings back. | Dent in 0.06 s (84% tall, leaning back), two rings, still by 0.5 s. |
 | Death 1.4 s | Loses its shape from the top down and melts into a puddle in about a second. | Shudder, head and arms droop (0.15-0.7 s), melts 0.3-1.2 s to a puddle 0.11 m tall and 1.45 times as wide. |
 | Idle 2.4 s | Never still: breathing squash of a few percent, top lagging, slow sway. | 3.5% breathing every 1.2 s, chest and head a beat late, sway every 2.4 s. |
+
+## Read on the sixth run (2026-12-06)
+A research pass on the owner's PC could read pages but not watch video; nothing below is a frame count.
+- Slime enemies of an action RPG (wiki pages, search summaries): a large one inflates before attacking and
+  bursts when hit while inflated; another lets go a shockwave around itself. No hop cadence was found.
+- The owner read this slime as a little green man: see the proposal in `../slime_blob/` and `proposta_vs_atual.jpg`.
