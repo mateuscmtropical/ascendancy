@@ -52,7 +52,7 @@ func test_a_fireball_bursts_without_any_particles_turning_visible() -> void:
 func test_the_burst_shows_the_same_things_as_before() -> void:
 	var ball: Fireball = BALL_SCENE.instantiate()
 	var shown: Array[String] = [
-		"Sphere", "Shock", "Flash", "Light", "Sparks", "Embers", "Smoke", "Dust"
+		"Sphere", "Shock", "Flash", "Light", "Sparks", "Embers", "Smoke", "Dust", "Debris"
 	]
 
 	_stage.add_child(ball)
@@ -61,7 +61,7 @@ func test_the_burst_shows_the_same_things_as_before() -> void:
 	for part in ["Sphere", "Shock", "Flash", "Light"]:
 		assert_false(ball.get_node("Burst/" + part).is_visible_in_tree(), part + " apagado no voo")
 
-	for part in ["Sparks", "Embers", "Smoke", "Dust"]:
+	for part in ["Sparks", "Embers", "Smoke", "Dust", "Debris"]:
 		assert_false(ball.get_node("Burst/" + part).emitting, part + " sem soltar nada no voo")
 
 	await wait_physics_frames(2)
@@ -70,7 +70,7 @@ func test_the_burst_shows_the_same_things_as_before() -> void:
 	for part in shown:
 		assert_true(ball.get_node("Burst/" + part).is_visible_in_tree(), part + " aparece no golpe")
 
-	for part in ["Sparks", "Embers", "Dust"]:
+	for part in ["Sparks", "Embers", "Dust", "Debris"]:
 		assert_true(ball.get_node("Burst/" + part).emitting, part + " solta no golpe")
 
 	assert_false(ball.get_node("Burst/Smoke").emitting, "the smoke waits for the fire to break")

@@ -75,9 +75,18 @@ const WEAK_PACE: float = 0.55
 const SHOCK_REACH_SHARE: float = 2.6
 const SHOCK_SECONDS: float = 0.55
 ## Flash quad side and light reach of the burst, in sphere radii; the light dies with the fire.
-const SPHERE_FLASH_SHARE: float = 3.2
-const SPHERE_FLASH_SECONDS: float = 0.28
-const SPHERE_LIGHT_ENERGY: float = 12.0
+## A short white-hot pop that blooms (the review found the old wide 0.28 s halo tinted the whole
+## scene mustard and hid the target).
+const SPHERE_FLASH_SHARE: float = 1.6
+const SPHERE_FLASH_SECONDS: float = 0.12
+const SPHERE_LIGHT_ENERGY: float = 24.0
+## How much of the flying stuff a charge throws, from the weakest burst to full charge: sparks,
+## debris, smoke and ground fire grow with the charge, not only the size (a tap throws no debris).
+const SPARK_SHARE_RANGE: Vector2 = Vector2(0.3, 1.0)
+const DEBRIS_SHARE_RANGE: Vector2 = Vector2(0.0, 1.0)
+const SMOKE_SHARE_RANGE: Vector2 = Vector2(0.35, 1.0)
+const DUST_SHARE_RANGE: Vector2 = Vector2(0.4, 1.0)
+const LIGHT_SHARE_RANGE: Vector2 = Vector2(0.5, 1.0)
 const SPHERE_LIGHT_RANGE_SHARE: float = 6.0
 const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
@@ -142,6 +151,7 @@ var _flight_seconds: float = 0.0
 var _ball_radius: float = 0.0
 ## The burst sphere: full radius, where it opens from, out of which surface, and its life (s).
 var _sphere_radius: float = 1.0
+var _light_share: float = 1.0
 var _burst_origin: Vector3 = Vector3.ZERO
 var _burst_normal: Vector3 = Vector3.UP
 var _sphere_seconds: float = SPHERE_SECONDS
@@ -160,6 +170,7 @@ var _sphere_seconds: float = SPHERE_SECONDS
 @onready var _burst_embers: GPUParticles3D = $Burst/Embers
 @onready var _smoke: GPUParticles3D = $Burst/Smoke
 @onready var _dust: GPUParticles3D = $Burst/Dust
+@onready var _debris: GPUParticles3D = $Burst/Debris
 @onready var _light: OmniLight3D = $Burst/Light
 
 
@@ -470,7 +481,10 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	dust_process.scale_max = _sphere_radius * DUST_SIZE_SHARE * 1.8
 	_sparks.restart()
 	_burst_embers.restart()
+	_set_charge_amounts(FireballSpell.charge_for(energy))
+	_debris.global_position = _burst_origin + normal * 0.3
 	_dust.restart()
+	_debris.restart()
 
 	tween.tween_method(_shape_sphere, 0.0, 1.0, _sphere_seconds)
 	tween.tween_method(_shape_shock, 0.0, 1.0, SHOCK_SECONDS * pace)
@@ -503,7 +517,7 @@ func _shape_sphere(age: float) -> void:
 	_sphere.set_instance_shader_parameter(&"age", age)
 	_sphere.set_instance_shader_parameter(&"heat_boost", white_hot * WHITE_HOT_HEAT)
 	_light.light_energy = (
-		SPHERE_LIGHT_ENERGY * (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST)
+		SPHERE_LIGHT_ENERGY * _light_share * (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST)
 		* (1.0 - smoothstep(0.1, 0.7, age))
 	)
 
@@ -524,6 +538,14 @@ func _play_boom(point: Vector3) -> void:
 	boom.unit_size = BOOM_UNIT_SIZE
 	Destruction.boost(boom, BOOM_BOOST_DB)
 	boom.attenuation_filter_db = 0.0
+
+
+func _set_charge_amounts(charge: float) -> void:
+	_sparks.amount_ratio = lerpf(SPARK_SHARE_RANGE.x, SPARK_SHARE_RANGE.y, charge)
+	_debris.amount_ratio = lerpf(DEBRIS_SHARE_RANGE.x, DEBRIS_SHARE_RANGE.y, charge)
+	_smoke.amount_ratio = lerpf(SMOKE_SHARE_RANGE.x, SMOKE_SHARE_RANGE.y, charge)
+	_dust.amount_ratio = lerpf(DUST_SHARE_RANGE.x, DUST_SHARE_RANGE.y, charge)
+	_light_share = lerpf(LIGHT_SHARE_RANGE.x, LIGHT_SHARE_RANGE.y, charge)
 
 
 func _set_flash(strength: float) -> void:

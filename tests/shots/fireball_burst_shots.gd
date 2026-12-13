@@ -15,6 +15,9 @@ extends Node3D
 ## from the target, level with the ball's middle; 3 puts it inside a full-charge ball)
 ## [--bench=frames] (measures the viewport's GPU and CPU render time for that many frames from the
 ## throw, prints "BENCH gpu_ms ... cpu_ms ..." and quits; run without the movie writer).
+## [--ruler] (the 9 m ground ring and striped posts; off by default so the beauty shots show only
+## the game) [--scale-bar] (a 9 m bar of 1 m red and white bands across the target at ground level,
+## drawn over everything, for proving the ball's size).
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -65,7 +68,12 @@ func _ready() -> void:
 
 	_target = Vector3(0.0, 0.0, -_arguments.get("--distance", str(TARGET_DISTANCE)).to_float())
 	_build_world()
-	_build_ruler()
+
+	if _arguments.has("--ruler"):
+		_build_ruler()
+
+	if _arguments.has("--scale-bar"):
+		_build_scale_bar()
 	_player = PLAYER_SCENE.instantiate()
 	add_child(_player)
 	_spell = _player.get_node("FireballSpell")
@@ -277,9 +285,13 @@ func _make_environment() -> Environment:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# Tone map and glow as in the game's world (features/wilds/wilds.tscn).
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.95
+	environment.tonemap_white = 1.4
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.4
+	environment.glow_intensity = 0.35
+	environment.glow_bloom = 0.05
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	environment.glow_hdr_threshold = 1.0
 	environment.fog_enabled = true
@@ -316,6 +328,28 @@ func _build_ruler() -> void:
 
 	for angle: float in [0.0, PI * 0.5, PI, PI * 1.5]:
 		_add_post(_target + Vector3(cos(angle), 0.0, sin(angle)) * RULER_RADIUS)
+
+
+## RULER_RADIUS * 2 m of 1 m bands along the side camera's horizontal (z), through the target.
+func _build_scale_bar() -> void:
+	var bands: int = int(RULER_RADIUS * 2.0 / RULER_BAND_METERS)
+
+	for band in bands:
+		var segment: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		var material: StandardMaterial3D = _flat_material(
+			Color(1.0, 0.1, 0.1) if band % 2 == 0 else Color.WHITE, true
+		)
+
+		material.no_depth_test = true
+		material.render_priority = 10
+		box.size = Vector3(0.15, 0.15, RULER_BAND_METERS)
+		segment.mesh = box
+		segment.material_override = material
+		segment.position = _target + Vector3(
+			0.0, 0.1, -RULER_RADIUS + (band + 0.5) * RULER_BAND_METERS
+		)
+		add_child(segment)
 
 
 func _add_post(at: Vector3) -> void:

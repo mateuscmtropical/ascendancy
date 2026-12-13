@@ -25,20 +25,20 @@ uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
 uniform vec2 fire_out_age = vec2(0.42, 0.55);
 // Lumps pushed out along the normal, in sphere radii (they grow as it cools), and their noise cells
 // per radius.
-uniform float lump_depth : hint_range(0.0, 0.6) = 0.16;
+uniform float lump_depth : hint_range(0.0, 0.6) = 0.22;
 uniform float cooled_lump_depth : hint_range(0.0, 0.6) = 0.3;
-uniform float lump_scale = 1.4;
+uniform float lump_scale = 1.0;
 // Mean outward push of the lumps, in lump depths.
-uniform float lump_bias = 0.2;
+uniform float lump_bias = 0.0;
 // How far the sine warp pushes the noise (radii) and how fast it boils (radians per second).
 uniform float boil_depth = 0.3;
-uniform float boil_speed = 1.6;
+uniform float boil_speed = 2.8;
 // Limb share bitten into tongues, and how deep.
 uniform float tongue_limb : hint_range(0.0, 1.0) = 0.45;
 uniform float tongue_bite = 2.6;
 // Noise: cells per sphere radius, upward roll speed (radii per second) and twist (turns per second).
 uniform float noise_scale = 2.2;
-uniform float roll_speed = 0.6;
+uniform float roll_speed = 0.9;
 uniform float twist_speed = 0.06;
 // Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
 uniform float sky_light_share : hint_range(0.0, 1.0) = 0.35;
@@ -49,7 +49,9 @@ uniform float smoke_darkness : hint_range(0.0, 1.0) = 0.35;
 uniform float smoke_density : hint_range(0.0, 1.0) = 0.75;
 uniform float smoke_limb : hint_range(0.01, 1.0) = 0.7;
 uniform vec3 crack_color : source_color = vec3(1.0, 0.36, 0.06);
-uniform float crack_energy = 2.4;
+uniform float crack_energy = 3.5;
+// With the camera inside the ball, the far wall is filled with this much fire haze while it burns.
+uniform float inside_haze : hint_range(0.0, 1.0) = 0.55;
 // Metres over which the ball melts into the ground it sits in, and the camera distance band in
 // which it is eaten away (gone nearer than near_fade.x, whole past near_fade.y). Limb share
 // softened so the mesh's polygon outline never shows.
@@ -99,10 +101,10 @@ float value_noise(vec3 point) {
 }
 
 
-// Three octaves: big billows, smaller rolls on them, fine tongues.
+// Four octaves: big billows, smaller rolls on them, tongues, fine veins.
 float fire_noise(vec3 point) {
-	return value_noise(point) * 0.55 + value_noise(point * 2.03 + 3.1) * 0.3
-			+ value_noise(point * 4.01 + 7.7) * 0.15;
+	return (value_noise(point) * 0.55 + value_noise(point * 2.03 + 3.1) * 0.3
+			+ value_noise(point * 4.01 + 7.7) * 0.15 + value_noise(point * 8.13 + 1.9) * 0.1) / 1.1;
 }
 
 
@@ -148,14 +150,16 @@ void fragment() {
 	float thickness = pow(facing, 0.6);
 	// The rim cools first, the core last.
 	float cooling = smoothstep(0.1, 0.6, age) * (2.2 - thickness);
-	// Noise leads and the core only leans on it: a strong core term bands into rings.
-	float heat = thickness * 0.55 + (noise - 0.5) * 1.8 + heat_boost - cooling;
+	// The core is hot and solid (noise only ripples it); toward the rim the noise takes over and
+	// soot shows: no dark holes in the middle of the ball.
+	float heat = thickness * 0.75 + (noise - 0.5) * 1.6 * (1.15 - thickness * 0.5) + heat_boost
+			- cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
 	// Past fire_out_age no patch of fire is left floating in the smoke.
 	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat)
 			* (1.0 - smoothstep(fire_out_age.x, fire_out_age.y, age));
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
-	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.12, fire_cut - 0.02, heat);
+	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.2, fire_cut - 0.02, heat);
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
 	float erosion = smoothstep(0.3, 0.95, age);
 	// Solid while it burns: holes only open once the fire breaks.
@@ -176,12 +180,17 @@ void fragment() {
 			* mix(smoke_density * smoothstep(0.0, smoke_limb, facing), 1.0, solid);
 	// The far half (only drawn up close) shows fire alone: its smoke would be a grey sheet over all.
 	float cover = FRONT_FACING ? mix(soft_cover, hard_cover, fire) : hard_cover * fire;
+	float centre_distance = length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz);
+	// Camera inside the ball: the far wall glows with haze between the flames, so it reads as a
+	// volume of fire around the player, not an empty shell.
+	float haze = FRONT_FACING || centre_distance > length(MODEL_MATRIX[0].xyz) * 1.05
+			? 0.0 : inside_haze * (1.0 - smoothstep(0.25, 0.5, age));
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
 	vec3 smoke = texture(smoke_ramp, vec2(age, 0.5)).rgb;
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
-	float alpha = cover
+	float alpha = max(cover, haze)
 			* smoothstep(0.0, depth_fade_distance, behind)
 			* smoothstep(0.0, soft_limb, facing)
 			* smoothstep(0.0, 0.25, near);
@@ -191,7 +200,8 @@ void fragment() {
 	}
 
 	ALBEDO = smoke * smoke_darkness * (1.0 - fire);
-	EMISSION = flame * fire * fire_energy + crack_color * crack * crack_energy;
+	EMISSION = flame * fire * fire_energy + crack_color * crack * crack_energy
+			+ crack_color * haze * (1.0 - fire) * fire_energy;
 	AO = sky_light_share;
 	ALPHA = alpha;
 }
