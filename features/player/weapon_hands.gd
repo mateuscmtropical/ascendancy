@@ -444,8 +444,30 @@ func _start_settle(attachment: BoneAttachment3D, before: Dictionary[String, Tran
 	if not before.has(weapon.scene_file_path):
 		return
 
-	_settling.append([weapon, bone.affine_inverse() * before[weapon.scene_file_path], weapon.transform])
-	weapon.transform = _settling.back()[1]
+	var start: Transform3D = bone.affine_inverse() * before[weapon.scene_file_path]
+
+	_settling.append([weapon, start, _nearest_look(weapon, start)])
+	weapon.transform = start
+
+
+## The grip transform, or for the buckler (round, its boards the same either way up) the same turned
+## half round its face if that is nearer: settling the long way, it spun 135 degrees on the back.
+func _nearest_look(weapon: Node3D, start: Transform3D) -> Transform3D:
+	var grip: Vector3 = weapon.find_child(GRIP_MARKER, true, false).position
+	var half_turn: Transform3D = (
+		Transform3D(Basis.IDENTITY, grip)
+		* Transform3D(Basis(Vector3.BACK, PI), Vector3.ZERO)
+		* Transform3D(Basis.IDENTITY, -grip)
+	)
+	var turned: Transform3D = weapon.transform * half_turn
+	var start_turn: Quaternion = start.basis.get_rotation_quaternion()
+	var is_buckler: bool = weapon.find_child(BLADE_TIP_MARKER, true, false) == null
+	var is_nearer: bool = (
+		start_turn.angle_to(turned.basis.get_rotation_quaternion())
+		< start_turn.angle_to(weapon.transform.basis.get_rotation_quaternion())
+	)
+
+	return turned if is_buckler and is_nearer else weapon.transform
 
 
 func _anchor(bone: StringName) -> BoneAttachment3D:
