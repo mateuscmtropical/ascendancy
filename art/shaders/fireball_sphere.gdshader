@@ -27,7 +27,7 @@ uniform float lump_depth : hint_range(0.0, 0.6) = 0.16;
 uniform float cooled_lump_depth : hint_range(0.0, 0.6) = 0.3;
 uniform float lump_scale = 1.4;
 // Mean outward push of the lumps, in lump depths.
-uniform float lump_bias = 0.45;
+uniform float lump_bias = 0.2;
 // How far the sine warp pushes the noise (radii) and how fast it boils (radians per second).
 uniform float boil_depth = 0.3;
 uniform float boil_speed = 1.6;
