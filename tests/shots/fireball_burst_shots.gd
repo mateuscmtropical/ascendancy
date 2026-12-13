@@ -7,7 +7,11 @@ extends Node3D
 ## player; side: a fixed camera looking across the throw line) [--after=seconds] (how long to keep
 ## recording after the burst) [--distance=metres] (target distance, default TARGET_DISTANCE: a close
 ## burst shows the fire fading near the camera) [--charge=seconds] (how long the charge is held,
-## default a full charge).
+## default a full charge) [--prey=species:count] (creatures standing at the target instead of the
+## scale boar, e.g. boar:3; the throw aims at the first one, wherever it walks) [--tough=factor]
+## (multiplies the prey's health so the real damage shows instead of stopping at a kill; test only).
+## Prints "HIT <species> #<n> at=<m> damage=<hp> left=<hp>" for every blow on a prey, "DIED" when one
+## dies and "NO_BURST" if the ball never explodes.
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -26,6 +30,10 @@ const SIDE_CAMERA_LOOK: Vector3 = Vector3(0.0, 3.0, -8.0)
 const SIDE_CAMERA_FOV: float = 60.0
 ## Outside the 8 m damage radius, so it stays standing for scale.
 const CREATURE_POSITION: Vector3 = Vector3(9.0, 0.0, -19.0)
+const PREY_SPACING: float = 1.6
+const PREY_AIM_HEIGHT: float = 0.6
+## Ends the recording if the ball never bursts.
+const NO_BURST_SECONDS: float = 8.0
 const CRATE_POSITIONS: Array[Vector3] = [
 	Vector3(-3.0, 0.5, -6.0), Vector3(-6.5, 0.5, -13.0), Vector3(3.5, 0.5, -18.0)
 ]
@@ -34,6 +42,8 @@ var _arguments: Dictionary[String, String] = {}
 var _player: PlayerController
 var _spell: FireballSpell
 var _target: Vector3 = Vector3(0.0, 0.0, -TARGET_DISTANCE)
+var _prey: Array[Creature] = []
+var _last_health_by_prey: Dictionary[int, float] = {}
 
 
 func _ready() -> void:
@@ -57,7 +67,16 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _spell != null:
-		_spell.aim_at(_target)
+		_spell.aim_at(_aim_point())
+
+
+func _aim_point() -> Vector3:
+	var alive: Array = _prey.filter(is_instance_valid)
+
+	if alive.is_empty() or alive[0].vitals.is_dead():
+		return _target
+
+	return alive[0].global_position + Vector3.UP * PREY_AIM_HEIGHT
 
 
 func _run() -> void:
@@ -74,6 +93,10 @@ func _run() -> void:
 	await get_tree().create_timer(_charge_seconds()).timeout
 
 	_spell.release()
+	await get_tree().create_timer(NO_BURST_SECONDS).timeout
+
+	print("NO_BURST")
+	get_tree().quit()
 
 
 func _charge_seconds() -> float:
@@ -134,9 +157,56 @@ func _build_world() -> void:
 	floor_body.add_child(floor_shape)
 	add_child(floor_body)
 	CRATE_POSITIONS.map(_add_crate)
+
+	if _arguments.has("--prey"):
+		_add_prey()
+
+		return
+
 	creature.species = Creature.Species.BOAR
 	creature.position = CREATURE_POSITION
 	add_child(creature)
+
+
+func _add_prey() -> void:
+	var parts: PackedStringArray = _arguments["--prey"].split(":")
+	var species: Creature.Species = Creature.Species[parts[0].to_upper()]
+	var count: int = parts[1].to_int() if parts.size() > 1 else 1
+
+	for index in count:
+		var creature: Creature = Creature.new()
+		var side: float = (index - (count - 1) * 0.5) * PREY_SPACING
+
+		creature.species = species
+		creature.position = _target + Vector3.RIGHT * side
+		add_child(creature)
+		creature.vitals.scale_maximums(_arguments.get("--tough", "1").to_float())
+		creature.vitals.refill()
+		_last_health_by_prey[index] = creature.vitals.value(Vitals.Pool.HEALTH)
+		creature.vitals.changed.connect(_on_prey_changed.bind(creature, index))
+		creature.died.connect(_on_prey_died.bind(index))
+		_prey.append(creature)
+
+
+func _on_prey_changed(creature: Creature, index: int) -> void:
+	var left: float = creature.vitals.value(Vitals.Pool.HEALTH)
+	var damage: float = _last_health_by_prey.get(index, left) - left
+
+	_last_health_by_prey[index] = left
+
+	if damage <= 0.0:
+		return
+
+	print(
+		"HIT ", Creature.Species.keys()[creature.species].to_lower(), " #", index,
+		" at=", snappedf(creature.global_position.distance_to(_player.global_position), 0.1),
+		" damage=", snappedf(damage, 0.1), " left=", snappedf(left, 0.1),
+		" frame=", Engine.get_process_frames()
+	)
+
+
+func _on_prey_died(creature: Creature, index: int) -> void:
+	print("DIED #", index, " frame=", Engine.get_process_frames(), " at=", creature.global_position)
 
 
 func _make_environment() -> Environment:
