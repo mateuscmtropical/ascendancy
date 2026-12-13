@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled, specular_disabled;
+render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specular_disabled;
 
 // The fireball's burst (features/combat/fireball.tscn, Burst/Sphere): a real sphere mesh, so it is
 // round from every camera angle, not a camera-facing card. Lumps roll over it in the vertex step
@@ -11,7 +11,8 @@ render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled, specular_d
 // `age`, 0 to 1): white-hot, rolling fire (hot core, cooler rim), then the fire cools from the rim
 // and the noise valleys inward into dark smoke with glowing cracks; the bottom of the smoke goes
 // first, so what is left rises as a cap. Near the camera the ball is eaten into holes (never faded
-// into tinted glass), so a close burst never hides the player.
+// into tinted glass), so a close burst never hides the player; then the inside of the far half is
+// drawn too (back faces, only while the ball is that close), so the fire still surrounds the hole.
 
 uniform sampler2D fire_ramp : source_color, repeat_disable;
 uniform sampler2D smoke_ramp : source_color, repeat_disable;
@@ -30,7 +31,7 @@ uniform float boil_depth = 0.3;
 uniform float boil_speed = 1.6;
 // Limb share bitten into tongues, and how deep.
 uniform float tongue_limb : hint_range(0.0, 1.0) = 0.45;
-uniform float tongue_bite = 1.6;
+uniform float tongue_bite = 2.6;
 // Noise: cells per sphere radius, upward roll speed (radii per second) and twist (turns per second).
 uniform float noise_scale = 2.2;
 uniform float roll_speed = 0.6;
@@ -49,7 +50,7 @@ uniform float crack_energy = 2.4;
 // which it is eaten away (gone nearer than near_fade.x, whole past near_fade.y). Limb share
 // softened so the mesh's polygon outline never shows.
 uniform float depth_fade_distance = 0.8;
-uniform vec2 near_fade = vec2(3.0, 9.0);
+uniform vec2 near_fade = vec2(3.5, 7.0);
 uniform float soft_limb : hint_range(0.0, 0.5) = 0.18;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
@@ -124,13 +125,21 @@ void vertex() {
 
 
 void fragment() {
+	if (!FRONT_FACING) {
+		float centre_depth = -(VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z;
+
+		if (centre_depth - length(MODEL_MATRIX[0].xyz) > near_fade.y) {
+			discard;
+		}
+	}
+
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	// Value noise bunches around 0.5: stretch it back to the full range.
 	float noise = clamp(0.5 + (fire_noise(flowing(sphere_point) * noise_scale) - 0.5) * 1.8, 0.0, 1.0);
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
 	// The rim cools first, the core last.
-	float cooling = smoothstep(0.1, 0.8, age) * (1.6 - thickness * 0.8);
+	float cooling = smoothstep(0.1, 0.6, age) * (2.0 - thickness);
 	// Noise leads and the core only leans on it: a strong core term bands into rings.
 	float heat = thickness * 0.55 + (noise - 0.5) * 1.8 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);

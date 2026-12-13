@@ -266,7 +266,7 @@ color_ramp = SubResource("smoke_fade")
 
 [sub_resource type="Gradient" id="dust_fade_gradient"]
 offsets = PackedFloat32Array(0, 0.1, 1)
-colors = PackedColorArray(0.6, 0.5, 0.38, 0, 0.6, 0.5, 0.38, 0.8, 0.62, 0.55, 0.45, 0)
+colors = PackedColorArray(0.42, 0.34, 0.26, 0, 0.42, 0.34, 0.26, 0.7, 0.48, 0.42, 0.36, 0)
 
 [sub_resource type="GradientTexture1D" id="dust_fade"]
 gradient = SubResource("dust_fade_gradient")

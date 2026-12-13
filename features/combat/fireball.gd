@@ -45,7 +45,7 @@ const FLIGHT_GROWTH: float = 3.0
 const GROWTH_MIN_CHARGE: float = 0.7
 const GROWTH_SECONDS: float = 0.5
 ## Anéis de vento do voo: diâmetro pelo raio atual da bola.
-const WIND_SIZE_SHARE: float = 3.0
+const WIND_SIZE_SHARE: float = 2.0
 ## Owner's request (2026-12-13): the full-charge burst is a really round ball of fire 9 m across
 ## (FULL_SPHERE_DIAMETER), a real sphere mesh (art/shaders/fireball_sphere.gdshader), not a card
 ## facing the camera. Lower charges scale it with the damage radius, in the same proportion as at
@@ -82,7 +82,7 @@ const SPHERE_LIGHT_RANGE_SHARE: float = 6.0
 const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
 const DUST_RING_SHARE: float = 0.4
-const DUST_SIZE_SHARE: float = 0.5
+const DUST_SIZE_SHARE: float = 0.35
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
 const SMOKE_FROM_SHARE: float = 0.4
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
