@@ -131,7 +131,7 @@ func test_the_burst_opens_a_round_9_m_sphere_from_the_hit_point() -> void:
 
 	await wait_seconds(Fireball.SPHERE_OPEN_SECONDS + 0.05)
 
-	assert_almost_eq(sphere.scale.x * 2.0, 9.0, 0.6, "about 9 m across once open")
+	assert_almost_eq(sphere.scale.x * 2.0, 9.0, 0.2, "9 m across once open")
 	assert_gt(sphere.global_position.y, hit.y, "sits out of the surface it hit")
 
 	await wait_seconds(Fireball.SPHERE_SECONDS - Fireball.SPHERE_OPEN_SECONDS)

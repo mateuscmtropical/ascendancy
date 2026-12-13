@@ -55,17 +55,19 @@ const FULL_SPHERE_DIAMETER: float = 9.0
 const SPHERE_RADIUS_SHARE: float = FULL_SPHERE_DIAMETER * 0.5 / STRONG_RADIUS
 ## Everything below is the agent's choice, not the owner's. The ball opens from the impact point,
 ## from SPHERE_START_SHARE of its radius, in SPHERE_OPEN_SECONDS (expo ease out), white-hot for
-## WHITE_HOT_SECONDS; it swells to SPHERE_SWELL and its centre rises SPHERE_RISE_SHARE radii while
-## the fire rolls, cools into smoke and eats itself away, SPHERE_SECONDS at full charge. Its centre
-## sits SPHERE_LIFT_SHARE radii out of the hit surface. A weak tap plays at WEAK_PACE of the times.
+## WHITE_HOT_SECONDS and holds its size while the fire rolls; once the fire breaks it swells to
+## SPHERE_SWELL and its centre rises SPHERE_RISE_SHARE radii while it cools into smoke and eats
+## itself away (from FIRE_BREAK_AGE of its life on), SPHERE_SECONDS at full charge. Its centre sits
+## SPHERE_LIFT_SHARE radii out of the hit surface. A weak tap plays at WEAK_PACE of the times.
 const SPHERE_START_SHARE: float = 0.12
 const SPHERE_OPEN_SECONDS: float = 0.3
 const WHITE_HOT_SECONDS: float = 0.15
 const WHITE_HOT_HEAT: float = 0.8
-const SPHERE_SWELL: float = 1.15
-const SPHERE_RISE_SHARE: float = 0.35
+const SPHERE_SWELL: float = 1.3
+const SPHERE_RISE_SHARE: float = 0.5
 const SPHERE_SECONDS: float = 2.6
 const SPHERE_LIFT_SHARE: float = 0.55
+const FIRE_BREAK_AGE: float = 0.3
 const WEAK_PACE: float = 0.55
 ## Shock ring on the hit surface (shock_ring_material): reach in sphere radii and its seconds.
 const SHOCK_REACH_SHARE: float = 2.6
@@ -444,10 +446,11 @@ func _shape_sphere(age: float) -> void:
 	var opening: float = clampf(seconds / (SPHERE_OPEN_SECONDS * pace), 0.0, 1.0)
 	var opened: float = 1.0 - pow(1.0 - opening, 3.0)
 	var white_hot: float = 1.0 - smoothstep(0.0, WHITE_HOT_SECONDS * pace, seconds)
+	var breaking: float = smoothstep(FIRE_BREAK_AGE, 1.0, age)
 	var radius: float = (
-		_sphere_radius * lerpf(SPHERE_START_SHARE, 1.0, opened) * lerpf(1.0, SPHERE_SWELL, age)
+		_sphere_radius * lerpf(SPHERE_START_SHARE, 1.0, opened) * lerpf(1.0, SPHERE_SWELL, breaking)
 	)
-	var rise: float = _sphere_radius * SPHERE_RISE_SHARE * smoothstep(0.3, 1.0, age)
+	var rise: float = _sphere_radius * SPHERE_RISE_SHARE * breaking
 
 	_sphere.global_position = (
 		_burst_origin + _burst_normal * radius * SPHERE_LIFT_SHARE + Vector3.UP * rise

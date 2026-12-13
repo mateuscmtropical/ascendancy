@@ -20,7 +20,7 @@ uniform float band_softness : hint_range(0.0, 0.25) = 0.08;
 uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
 // Lumps pushed out along the normal, in sphere radii, and how many per turn; they grow as it cools.
 uniform float lump_depth : hint_range(0.0, 0.4) = 0.07;
-uniform float cooled_lump_depth : hint_range(0.0, 0.4) = 0.12;
+uniform float cooled_lump_depth : hint_range(0.0, 0.4) = 0.18;
 uniform float lump_frequency = 2.4;
 uniform float lump_speed = 0.9;
 // Noise: size on the unit sphere, upward roll speed (radii per second) and twist (turns per second).
@@ -28,14 +28,13 @@ uniform float noise_scale = 0.55;
 uniform float roll_speed = 0.35;
 uniform float twist_speed = 0.06;
 // Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
-uniform float sky_light_share : hint_range(0.0, 1.0) = 0.45;
+uniform float sky_light_share : hint_range(0.0, 1.0) = 0.35;
 uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
-uniform float light_bands = 3.0;
 // Smoke albedo scale (the shared smoke ramp is made for thin flipbook smoke) and how much it
 // covers; its limb is soft, so the cooled ball reads as smoke, not as a boulder.
-uniform float smoke_darkness : hint_range(0.0, 1.0) = 0.55;
-uniform float smoke_density : hint_range(0.0, 1.0) = 0.92;
-uniform float smoke_limb : hint_range(0.01, 1.0) = 0.4;
+uniform float smoke_darkness : hint_range(0.0, 1.0) = 0.35;
+uniform float smoke_density : hint_range(0.0, 1.0) = 0.85;
+uniform float smoke_limb : hint_range(0.01, 1.0) = 0.7;
 uniform vec3 crack_color : source_color = vec3(1.0, 0.36, 0.06);
 uniform float crack_energy = 2.4;
 // Metres over which the ball melts into the ground it sits in, and the camera distance band in
@@ -82,7 +81,11 @@ void vertex() {
 
 	seed = fract(MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.61);
 	sphere_point = direction;
-	VERTEX = direction * (1.0 + depth * lump_at(direction, seed * 17.0 + TIME * lump_speed));
+	// Two octaves: big rolls plus cauliflower bumps on them.
+	float lumps = lump_at(direction, seed * 17.0 + TIME * lump_speed)
+			+ 0.5 * lump_at(direction * 2.1, seed * 5.0 - TIME * lump_speed * 1.3);
+
+	VERTEX = direction * (1.0 + depth * lumps);
 }
 
 
@@ -101,18 +104,19 @@ void fragment() {
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
 	float cooling = smoothstep(0.1, 0.8, age) * 1.3;
-	float heat = thickness * 0.7 + (noise - 0.5) * 1.4 + heat_boost - cooling;
+	// Noise leads and the core only leans on it: a strong core term bands into rings.
+	float heat = thickness * 0.4 + (noise - 0.5) * 1.8 + 0.2 + heat_boost - cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
 	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
 	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.12, fire_cut - 0.02, heat);
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
-	float erosion = smoothstep(0.5, 1.0, age);
-	float cover_value = noise * 0.7 + thickness * 0.3 + 0.15 - erosion * 1.15;
+	float erosion = smoothstep(0.35, 1.0, age);
+	float cover_value = (noise - 0.5) * 1.6 + thickness * 0.4 + 0.3 - erosion * 1.4;
 	float cover_pixel = max(fwidth(cover_value), 0.002);
 	// Fire has a hard cel edge; smoke is soft, thinner at the limb, and breaks into puffs.
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
-	float soft_cover = smoothstep(-0.1, 0.15, cover_value) * smoke_density
+	float soft_cover = smoothstep(-0.2, 0.3, cover_value) * smoke_density
 			* smoothstep(0.0, smoke_limb, facing);
 	float cover = mix(soft_cover, hard_cover, fire);
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
@@ -138,5 +142,6 @@ void fragment() {
 void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
 
-	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shadow_tint * 0.35, vec3(1.0), banded(facing, light_bands)) / PI;
+	// Smooth, not banded: banded light on a lumpy ball reads as a rock.
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shadow_tint * 0.35, vec3(1.0), facing) / PI;
 }
