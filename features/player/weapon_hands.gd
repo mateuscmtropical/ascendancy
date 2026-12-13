@@ -59,6 +59,9 @@ const BLOCK_SPEED_SCALE: float = 1.0
 ## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
 ## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
+## At the hand-over a weapon keeps the place and turn it had and slides into its new grip over this
+## time: the buckler's boards turned 45 degrees in one frame (the hand reaches it from below).
+const SETTLE_SECONDS: float = 0.15
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -91,6 +94,9 @@ var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
 ## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
 var _grip_after_switch: Array[bool] = [false, false]
+## Weapons sliding into their new place: [weapon, local transform it started from, grip transform].
+var _settling: Array[Array] = []
+var _settle_progress: float = 1.0
 
 
 func _init() -> void:
@@ -258,6 +264,7 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 func _process(delta: float) -> void:
 	_advance_switch(delta)
+	_advance_settle(delta)
 
 	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
 	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):
@@ -405,9 +412,50 @@ func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
 
 
 func _take_grip() -> void:
+	var before: Dictionary[String, Transform3D] = {}
+
+	for attachment in _held.filter(is_instance_valid):
+		var weapon: Node3D = WeaponMounts.weapon_of(attachment)
+		before[weapon.scene_file_path] = weapon.global_transform
+
 	_is_two_handed = _grip_after_switch[0]
 	_is_shield_two_handed = _grip_after_switch[1]
 	_place_weapons()
+	_settling.clear()
+	_settle_progress = 0.0
+
+	for attachment in _held:
+		_start_settle(attachment as BoneAttachment3D, before)
+
+
+## The weapon starts where it was (read on the bone's pose now, before the attachment follows it).
+func _start_settle(attachment: BoneAttachment3D, before: Dictionary[String, Transform3D]) -> void:
+	var weapon: Node3D = WeaponMounts.weapon_of(attachment)
+	var skeleton: Skeleton3D = _model.skeleton()
+	var bone: Transform3D
+
+	if not before.has(weapon.scene_file_path):
+		return
+
+	bone = (
+		skeleton.global_transform
+		* skeleton.get_bone_global_pose(skeleton.find_bone(attachment.bone_name))
+	)
+	_settling.append([weapon, bone.affine_inverse() * before[weapon.scene_file_path], weapon.transform])
+	weapon.transform = _settling.back()[1]
+
+
+func _advance_settle(delta: float) -> void:
+	if _settle_progress >= 1.0:
+		return
+
+	_settle_progress = minf(_settle_progress + delta / SETTLE_SECONDS, 1.0)
+
+	for entry in _settling.filter(func(item: Array) -> bool: return is_instance_valid(item[0])):
+		var weapon: Node3D = entry[0]
+		weapon.transform = (entry[1] as Transform3D).interpolate_with(
+			entry[2], smoothstep(0.0, 1.0, _settle_progress)
+		)
 
 
 ## E + clique (Elden Ring no PC): troca a pegada e saca, se guardada; o clique não golpeia.

@@ -264,7 +264,8 @@ CLIPS["Draw"] = [
 # the hands leave the sheathed hilt and the stowed buckler on their way down to the sides
 LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
 # the buckler hand sets off for the back earlier than the sword hand and takes longer on the way
-BUCKLER_SET_OFF = {channel: PULLED_OUT[channel] for channel in ("shield", "face", "elbow_l")}
+# 10 cm higher than where the draw has it: at that height it passed low behind the waist on its way up to the back
+BUCKLER_SET_OFF = {**{channel: PULLED_OUT[channel] for channel in ("face", "elbow_l")}, "shield": P(-0.38, -0.10, -0.14)}
 PULLED_BACK = {channel: value for channel, value in PULLED_OUT.items() if channel not in BUCKLER_SET_OFF}
 CLIPS["Sheathe"] = [
     (0, ARMED_REST), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
