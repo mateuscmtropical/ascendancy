@@ -58,6 +58,27 @@ func test_the_fight_frames_the_pair_not_the_body() -> void:
 	)
 
 
+func test_a_wall_on_the_right_keeps_the_shoulder_off_it() -> void:
+	var calm_shoulder: float = _shoulder().spring_length
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+	var wall: StaticBody3D = add_child_autofree(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	# Tall: with no floor under it the player falls during the wait.
+	box.size = Vector3(0.4, 2000.0, 30.0)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.global_position = _player.global_position + Vector3(1.6, 0.0, 0.0)
+	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
+	await wait_physics_frames(BLEND_FRAMES * 2)
+
+	# Wall face 1.4 m to the right: the shoulder stops PAIR_WALL_ROOM short of it.
+	assert_lt(_shoulder().spring_length, 1.4 - PlayerCamera.PAIR_WALL_ROOM + 0.01)
+	assert_gt(_shoulder().spring_length, calm_shoulder - 0.01)
+
+
 func test_a_creature_already_beside_the_body_keeps_the_calm_shoulder() -> void:
 	var calm_shoulder: float = _shoulder().spring_length
 	var hunter: Node3D = add_child_autofree(Node3D.new())

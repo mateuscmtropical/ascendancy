@@ -49,6 +49,9 @@ const PAIR_GAP: float = 0.14
 const PAIR_TURN_MAX: float = 0.18
 const PAIR_SHOULDER_RATE: float = 1.5
 const PAIR_TURN_RATE: float = 0.5
+## Com parede ou árvore à direita o ombro abre só até ficar a PAIR_WALL_ROOM dela: encostado, o
+## braço de trás raspava na parede e a câmera vinha para a nuca do boneco (gravação de 13/12).
+const PAIR_WALL_ROOM: float = 0.8
 ## Quanto o enquadramento fica parado depois do último hold_framing (um pouco mais que um quadro).
 const FRAMING_HOLD_SECONDS: float = 0.1
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
@@ -71,6 +74,7 @@ var _pair: Vector2 = Vector2.ZERO
 ## Mirando uma magia o enquadramento do par para onde está (hold_framing): senão a mira do meio da
 ## tela escorregaria do bicho enquanto ele anda.
 var _framing_hold: float = 0.0
+var _body_rid: RID
 
 var _fight: float = 0.0
 var _rise_tween: Tween
@@ -228,6 +232,7 @@ func lens() -> Camera3D:
 
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
+	_body_rid = body_rid
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 
@@ -315,12 +320,24 @@ func _pair_framing() -> Vector2:
 
 	# Already clear on the left: opening the shoulder would first drag it behind the body.
 	if gap > -PAIR_GAP:
-		extra = clampf((PAIR_GAP - gap) * arm * depth / -near.z, 0.0, FIGHT_SHOULDER)
+		extra = clampf((PAIR_GAP - gap) * arm * depth / -near.z, 0.0, _shoulder_room())
 
 	shoulder = _shoulder_length + extra
 	middle = (-shoulder / arm + (near.x - shoulder) / depth) * 0.5
 
 	return Vector2(extra, clampf(-atan(middle), -PAIR_TURN_MAX, PAIR_TURN_MAX))
+
+
+## Quanto o ombro pode abrir além do de sempre sem chegar a PAIR_WALL_ROOM do que está à direita.
+func _shoulder_room() -> float:
+	var reach: float = _shoulder_length + FIGHT_SHOULDER + PAIR_WALL_ROOM
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		global_position, global_position + global_basis.x * reach, _collision_mask, [_body_rid]
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var free: float = reach if hit.is_empty() else global_position.distance_to(hit["position"])
+
+	return clampf(free - PAIR_WALL_ROOM - _shoulder_length, 0.0, FIGHT_SHOULDER)
 
 
 func _follow_pitch() -> void:
