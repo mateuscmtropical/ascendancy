@@ -6,7 +6,8 @@ extends Node3D
 ## Arguments (after --): [--view=player|side] (player: the game's follow camera behind the
 ## player; side: a fixed camera looking across the throw line) [--after=seconds] (how long to keep
 ## recording after the burst) [--distance=metres] (target distance, default TARGET_DISTANCE: a close
-## burst shows the fire fading near the camera).
+## burst shows the fire fading near the camera) [--charge=seconds] (how long the charge is held,
+## default a full charge).
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -70,15 +71,22 @@ func _run() -> void:
 
 	_spell.exploded.connect(_on_exploded, CONNECT_ONE_SHOT)
 	_spell.begin_charge()
-	await get_tree().create_timer(FireballSpell.FULL_CHARGE_SECONDS + EXTRA_CHARGE_SECONDS).timeout
+	await get_tree().create_timer(_charge_seconds()).timeout
 
 	_spell.release()
+
+
+func _charge_seconds() -> float:
+	var full: float = FireballSpell.FULL_CHARGE_SECONDS + EXTRA_CHARGE_SECONDS
+
+	return _arguments.get("--charge", str(full)).to_float()
 
 
 func _on_exploded(impact: Impact) -> void:
 	print(
 		"BURST frame=", Engine.get_process_frames(), " at=", impact.origin,
-		" damage_radius=", impact.radius
+		" damage_radius=", impact.radius, " sphere_diameter=",
+		Fireball.sphere_radius_for(impact.radius) * 2.0
 	)
 	await get_tree().create_timer(_arguments.get("--after", str(DEFAULT_AFTER_SECONDS)).to_float()).timeout
 
