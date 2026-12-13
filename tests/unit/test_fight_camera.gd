@@ -21,21 +21,52 @@ func before_each() -> void:
 func test_a_hunted_player_gets_a_higher_farther_camera_looking_down() -> void:
 	var calm_height: float = _camera.position.y
 	var calm_arm: float = _arm().spring_length
-	var calm_shoulder: float = _shoulder().spring_length
 	var hunter: Node3D = add_child_autofree(Node3D.new())
 
 	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -20.0)
 	await wait_physics_frames(BLEND_FRAMES)
 
 	assert_almost_eq(_camera.position.y, calm_height + PlayerCamera.FIGHT_RISE, 0.01)
 	assert_almost_eq(_arm().spring_length, calm_arm + PlayerCamera.FIGHT_REACH, 0.01)
 	assert_almost_eq(_camera.lens().rotation.x, -PlayerCamera.FIGHT_TILT, 0.01, "olha para baixo")
-	assert_almost_eq(
-		_shoulder().spring_length,
-		calm_shoulder + PlayerCamera.FIGHT_SHOULDER,
-		0.01,
-		"o ombro abre: o bicho de frente aparece ao lado do boneco, não atrás dele"
+
+
+## The creature right in front of the body (behind it on screen before) shows beside it, and the
+## pair sits around the middle of the screen instead of the body at the left edge.
+func test_the_fight_frames_the_pair_not_the_body() -> void:
+	var calm_shoulder: float = _shoulder().spring_length
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+	var body_on_screen: Vector2
+	var hunter_on_screen: Vector2
+	var width: float
+
+	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
+	await wait_physics_frames(BLEND_FRAMES * 2)
+	width = _camera.lens().get_viewport().get_visible_rect().size.x
+	body_on_screen = _camera.lens().unproject_position(_camera.global_position)
+	hunter_on_screen = _camera.lens().unproject_position(
+		hunter.global_position + Vector3.UP * PlayerCamera.PIVOT_HEIGHT
 	)
+
+	assert_gt(_shoulder().spring_length, calm_shoulder + 0.3, "o ombro abre o que falta")
+	# Half the body (0.3 m at the arm) plus half a wolf: about 3.5 % of the width apart.
+	assert_gt(hunter_on_screen.x - body_on_screen.x, width * 0.035, "o bicho ao lado do boneco")
+	assert_between(
+		(body_on_screen.x + hunter_on_screen.x) * 0.5, width * 0.4, width * 0.6, "o par no meio"
+	)
+
+
+func test_a_creature_already_beside_the_body_keeps_the_calm_shoulder() -> void:
+	var calm_shoulder: float = _shoulder().spring_length
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+
+	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(2.0, 0.0, -3.0)
+	await wait_physics_frames(BLEND_FRAMES * 2)
+
+	assert_almost_eq(_shoulder().spring_length, calm_shoulder, 0.01)
 
 
 func test_the_camera_moves_there_smoothly_and_comes_back() -> void:

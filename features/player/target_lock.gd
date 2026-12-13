@@ -74,6 +74,7 @@ func _process(delta: float) -> void:
 		_lose_target()
 
 	_dot.follow(_target)
+	camera.lock_focus = _target.global_position if _target != null else Vector3.INF
 
 	if _target == null:
 		return

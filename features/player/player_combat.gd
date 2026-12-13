@@ -127,6 +127,7 @@ func _physics_process(delta: float) -> void:
 
 	if camera != null:
 		camera.is_fighting = is_fighting()
+		camera.hunter_focus = nearest_hunter_position()
 
 	_keep_in_world()
 	is_in_town = TownZone.is_in_safe_town(
@@ -159,6 +160,27 @@ func feel_fight(hunter: Node) -> void:
 
 func is_fighting() -> bool:
 	return not _hunters.is_empty()
+
+
+## Onde está o caçador vivo mais perto (o enquadramento de combate o põe ao lado do boneco);
+## Vector3.INF sem nenhum.
+func nearest_hunter_position() -> Vector3:
+	var nearest: Vector3 = Vector3.INF
+
+	for hunter_id: int in _hunters.keys():
+		var hunter: Node3D = instance_from_id(hunter_id) as Node3D
+		var is_nearer: bool
+
+		if hunter == null or not _is_alive(hunter):
+			continue
+
+		is_nearer = (
+			player.global_position.distance_squared_to(hunter.global_position)
+			< player.global_position.distance_squared_to(nearest)
+		)
+		nearest = hunter.global_position if is_nearer else nearest
+
+	return nearest
 
 
 ## O andar é limitado (WildsTerrain.WORLD_HALF_SIZE): o corpo não passa da cordilheira da borda.
