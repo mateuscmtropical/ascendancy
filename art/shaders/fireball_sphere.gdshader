@@ -67,11 +67,19 @@ float banded(float value, float bands) {
 }
 
 
+// One plane of noise, averaged with itself turned a quarter and scaled: the shared noise texture
+// is stretched along one axis, and alone it laid the fire in horizontal stripes.
+float plane_noise(vec2 uv) {
+	return (texture(noise_texture, uv).r + texture(noise_texture, vec2(uv.y, -uv.x) * 1.3 + 0.37).r)
+			* 0.5;
+}
+
+
 // Seamless noise around the sphere: three planar samples blended by the facing axis.
 float triplanar_noise(vec3 point, vec3 weights) {
-	return texture(noise_texture, point.yz).r * weights.x
-			+ texture(noise_texture, point.zx).r * weights.y
-			+ texture(noise_texture, point.xy).r * weights.z;
+	return plane_noise(point.yz) * weights.x
+			+ plane_noise(point.zx) * weights.y
+			+ plane_noise(point.xy) * weights.z;
 }
 
 
@@ -100,7 +108,8 @@ void fragment() {
 	vec3 rolled = turned - vec3(0.0, TIME * roll_speed, 0.0) + seed * 5.0;
 	float big = triplanar_noise(rolled * noise_scale, weights / dot(weights, vec3(1.0)));
 	float fine = triplanar_noise(rolled * noise_scale * 2.7 + 1.3, weights / dot(weights, vec3(1.0)));
-	float noise = big * 0.65 + fine * 0.35;
+	// Averaged noise is flatter: stretch it back to the full range.
+	float noise = 0.5 + (big * 0.65 + fine * 0.35 - 0.5) * 1.5;
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
 	float cooling = smoothstep(0.1, 0.8, age) * 1.3;
