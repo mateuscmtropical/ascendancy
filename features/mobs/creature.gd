@@ -298,8 +298,14 @@ func _hunt(delta: float) -> void:
 
 	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
 
-	# Dentro dos muros da vila não se luta: o bicho desiste e volta.
-	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey):
+	# Dentro dos muros da vila não se luta: o bicho desiste e volta. Over a fallen player too: it
+	# leaves the body instead of standing by it.
+	if (
+		prey == null
+		or is_too_far
+		or PlayerCombat.is_at_peace(prey)
+		or PlayerCombat.is_fallen(prey)
+	):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 

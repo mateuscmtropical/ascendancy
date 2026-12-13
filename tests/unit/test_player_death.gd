@@ -105,6 +105,86 @@ func test_the_screen_is_black_when_the_body_goes_home_and_clears_as_it_gets_up()
 	assert_eq(_defeat.darkness(), 0.0)
 
 
+func test_the_words_come_only_over_a_dimmed_picture_and_go_before_the_black() -> void:
+	var words_full: float = (
+		PlayerCombat.FALL_SECONDS + DefeatScreen.DIM_SECONDS + DefeatScreen.WORDS_IN_SECONDS + 0.1
+	)
+
+	_kill()
+	await wait_seconds(PlayerCombat.FALL_SECONDS + DefeatScreen.DIM_SECONDS * 0.5)
+
+	assert_lt(_defeat.words_shown(), 0.05, "no words while the world is still dimming")
+
+	await wait_seconds(words_full - PlayerCombat.FALL_SECONDS - DefeatScreen.DIM_SECONDS * 0.5)
+
+	assert_almost_eq(_defeat.words_shown(), 1.0, 0.01)
+	assert_almost_eq(_defeat.darkness(), DefeatScreen.DIM_ALPHA, 0.01, "the body still shows")
+
+	await wait_seconds(PlayerCombat.RESPAWN_SECONDS - 0.2 - words_full)
+
+	assert_eq(_defeat.words_shown(), 0.0, "gone before the town shows")
+
+
+func test_the_black_comes_before_the_body_goes_home() -> void:
+	assert_lt(
+		PlayerCombat.FALL_SECONDS + DefeatScreen.DARK_BY_SECONDS,
+		PlayerCombat.RESPAWN_SECONDS - 0.2,
+		"the dark steps fit inside the pinned respawn time"
+	)
+
+
+func test_the_camera_looks_down_on_the_body_and_back_up_in_town() -> void:
+	var pitch_before: float = _camera.pitch()
+
+	_kill()
+	await wait_seconds(PlayerCombat.FALLEN_LOOK_SECONDS + 0.2)
+
+	assert_almost_eq(_camera.pitch(), PlayerCombat.FALLEN_LOOK_PITCH, 0.01)
+	assert_almost_eq(_camera.lift, PlayerCombat.FALLEN_LOOK_LIFT, 0.01)
+
+	await wait_seconds(PlayerCombat.RESPAWN_SECONDS - PlayerCombat.FALLEN_LOOK_SECONDS)
+
+	assert_almost_eq(_camera.pitch(), pitch_before, 0.01)
+	assert_almost_eq(_camera.lift, 0.0, 0.01)
+
+
+func test_the_killing_blow_slows_the_world_and_tolls() -> void:
+	_kill()
+
+	assert_almost_eq(Engine.time_scale, PlayerCombat.KILL_SLOW_SCALE, 0.001)
+	assert_true(_defeat.is_toll_ringing())
+
+	await wait_seconds(PlayerCombat.KILL_SLOW_SECONDS + 0.3)
+
+	assert_eq(Engine.time_scale, 1.0, "the slow motion ends by itself")
+
+
+func test_creatures_leave_the_fallen_body_until_it_is_up() -> void:
+	assert_false(PlayerCombat.is_fallen(_player))
+
+	_kill()
+
+	assert_true(PlayerCombat.is_fallen(_player))
+
+	await wait_seconds(
+		PlayerCombat.RESPAWN_SECONDS + _model.animation_length(PlayerCombat.RISE_ANIMATION) + 0.2
+	)
+
+	assert_false(PlayerCombat.is_fallen(_player))
+
+
+func test_the_wake_line_says_town_square_only_when_home_is_in_a_safe_town() -> void:
+	assert_eq(_combat.woke_line(), PlayerCombat.WOKE_OUTSIDE)
+
+	_combat.towns = [TownZone.new(Rect2(_home.x - 3.0, _home.z - 3.0, 6.0, 6.0))]
+
+	assert_eq(_combat.woke_line(), PlayerCombat.WOKE_IN_TOWN)
+
+
+func after_each() -> void:
+	HitStop.release()
+
+
 func _kill() -> void:
 	var front: Vector3 = _player.global_position + _model.global_basis.z * 0.4 + Vector3.UP
 

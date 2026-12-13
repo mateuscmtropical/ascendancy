@@ -3,11 +3,13 @@ extends "res://tests/shots/inventory_shots.gd"
 ## do que os bichos deixam e a aba de consumíveis.
 ## Argumentos (depois de --): --shot-out=<png>
 ## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables|apparel|equipment|outfit|
-## boar_loot] [--choose=item --qty=n] (loja) [--burned=1] (boar_loot: javali morto no fogo)
+## boar_loot|death] [--choose=item --qty=n] (loja) [--burned=1] (boar_loot: javali morto no fogo)
 ## [--shop=0..6] (ShopCatalog.Shop) [--shot-delay=s]
 ## Roupa: [--wear=item,item] (equipa antes) [--female=1] [--anim=<clipe>] [--yaw=graus] (outfit:
 ## câmera de frente ao herói, girada yaw graus em volta dele; o clipe mostra a roupa em movimento).
 
+const DEATH_PACK: int = 3
+const DEATH_HOME_OFFSET: float = 6.0
 const CONSUMABLES: Array[StringName] = [
 	&"bread", &"roast_meat", &"health_potion", &"mana_potion", &"mana_crystal"
 ]
@@ -30,6 +32,7 @@ var _views: Dictionary[String, Callable] = {
 	"equipment": _show_tab.bind(ItemCatalog.Tab.EQUIPMENT),
 	"outfit": _show_outfit,
 	"boar_loot": _boar_loot,
+	"death": _die_to_wolves,
 }
 
 
@@ -148,3 +151,36 @@ func _boar_loot() -> void:
 
 	inventory.pick_up(&"roasted_boar_meat" if burned else &"boar_meat", 1)
 	inventory.pick_up(&"boar_tusk", 1)
+
+
+## The player's death: a wolf pack comes from beyond the hero (the stage camera faces him) and the
+## first bite kills (health left at
+## 1); home is a town square DEATH_HOME_OFFSET behind. Prints DIED at the frame of the blow, for
+## cutting the video. Record with --shot-delay long enough for the getting up.
+func _die_to_wolves() -> void:
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var vitals: Vitals = _player.get_node("Vitals")
+	var model: CharacterModel = _player.get_node("CharacterModel")
+	var away: Vector3 = -model.global_basis.z
+	var pack: Array[Creature] = []
+	var home: Vector3 = _player.global_position
+
+	combat.towns = [TownZone.new(Rect2(home.x - 3.0, home.z - 3.0, 6.0, 6.0))]
+	_player.global_position = home + away * DEATH_HOME_OFFSET
+	vitals.take_damage(vitals.value(Vitals.Pool.HEALTH) - 1.0)
+	vitals.died.connect(func() -> void: print("DIED frame=%d" % Engine.get_frames_drawn()))
+
+	for index in DEATH_PACK:
+		var wolf: Creature = Creature.new()
+		var side: float = (index - (DEATH_PACK - 1) * 0.5) * 2.5
+
+		wolf.species = Creature.Species.WOLF
+		wolf.prey = _player
+		wolf.group = pack
+		wolf.seed_random(index)
+		wolf.position = (
+			_player.global_position + away * 9.0 + away.cross(Vector3.UP) * side
+		)
+		pack.append(wolf)
+		add_child(wolf)
+		wolf.alert()

@@ -5,9 +5,11 @@ extends Node
 ## corrida em estamina e, morto, volta na praça da vila com tudo cheio. Os números de vida, mana e
 ## estamina ficam no Vitals; aqui só as regras.
 ##
-## The fall, as in Elden Ring and Dark Souls 3: the body collapses in FALL_SECONDS with the camera
-## over it, the screen darkens under the words of defeat (DefeatScreen) and is black by
-## RESPAWN_SECONDS, when the body goes home; there the picture clears while the body gets up.
+## The fall, as in Elden Ring and Dark Souls 3: the killing blow plays in slow motion with a toll,
+## the music goes down and the creatures leave the body; it collapses in FALL_SECONDS while the
+## camera rises and looks down on it; the screen dims, shows the words of defeat on a dark band and
+## is black by RESPAWN_SECONDS, when the body goes home; there the picture clears while the body
+## gets up, with a line saying where. The look and sound are DefeatScreen's.
 
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
@@ -44,6 +46,19 @@ const FALL_BLEND_SECONDS: float = 0.1
 const FALL_SECONDS: float = 1.0
 const FALLEN_BACK: float = 0.6
 const CAMERA_SLIDE_SECONDS: float = 0.6
+## The camera rises FALLEN_LOOK_LIFT metres and turns down to FALLEN_LOOK_PITCH (radians, about 52
+## degrees down) over FALLEN_LOOK_SECONDS: the body seen from above before the screen goes dark.
+const FALLEN_LOOK_PITCH: float = -0.9
+const FALLEN_LOOK_LIFT: float = 0.8
+const FALLEN_LOOK_SECONDS: float = 1.6
+## The killing blow in slow motion: the world at KILL_SLOW_SCALE for KILL_SLOW_SECONDS of the real
+## clock. Proposal for the owner: it makes the whole fall about 0.35 s longer on the clock (the
+## game-time steps, RESPAWN_SECONDS included, stay as they were); 0 turns it off.
+const KILL_SLOW_SECONDS: float = 0.5
+const KILL_SLOW_SCALE: float = 0.3
+## The line shown on waking, by whether home is inside a safe town.
+const WOKE_IN_TOWN: String = "You wake in the town square"
+const WOKE_OUTSIDE: String = "You wake where your journey began"
 ## Getting up in town, from lying on the back to the rest pose.
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
@@ -135,6 +150,13 @@ func _physics_process(delta: float) -> void:
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## The player of body is down, between the killing blow and getting up: creatures leave it.
+static func is_fallen(body: Node) -> bool:
+	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat != null and combat._is_out
 
 
 ## O jogador de body está dentro dos muros da vila, onde não se luta.
@@ -282,28 +304,56 @@ func _wear_crystal() -> void:
 	KarmaCrystal.attach(player, CRYSTAL_HEIGHT)
 
 
+## The fall's steps count on the physics clock (process_in_physics), as the DefeatScreen fades do.
 func _fall() -> void:
+	var pitch_before: float = camera.pitch()
+
 	KarmaCrystal.credit_kill(_last_striker)
 	_is_out = true
 	player.is_input_enabled = false
 	_let_go_of_the_fight()
 	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
+	_mark_the_fall(true)
 	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
-	await get_tree().create_timer(FALL_SECONDS).timeout
+	camera.swing_to(FALLEN_LOOK_PITCH, FALLEN_LOOK_LIFT, FALLEN_LOOK_SECONDS)
+	await get_tree().create_timer(FALL_SECONDS, true, true).timeout
 	_defeat.darken()
-	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS).timeout
+	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS, true, true).timeout
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
 	camera.slide_pivot(Vector3.ZERO, 0.0)
+	camera.swing_to(pitch_before, 0.0, 0.0)
 	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
-	_defeat.clear()
-	await get_tree().create_timer(model.animation_length(RISE_ANIMATION)).timeout
+	_mark_the_fall(false)
+	_defeat.clear(woke_line())
+	await get_tree().create_timer(model.animation_length(RISE_ANIMATION), true, true).timeout
 	model.is_held = false
 	player.is_input_enabled = true
 	player.replay_stance()
 	_is_out = false
+
+
+## Where the player wakes after a fall, in one line.
+func woke_line() -> String:
+	var home: Vector2 = Vector2(_spawn.origin.x, _spawn.origin.z)
+
+	return WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, home) else WOKE_OUTSIDE
+
+
+## The sound and the time around the fall (is_down) or the waking: at the blow a short slow motion
+## and the toll, the music lowered until the player is up again.
+func _mark_the_fall(is_down: bool) -> void:
+	get_tree().call_group(Soundscape.GROUP, &"duck_for_fall", is_down)
+
+	if not is_down:
+		return
+
+	_defeat.begin()
+
+	if KILL_SLOW_SECONDS > 0.0:
+		HitStop.stop(get_tree(), KILL_SLOW_SECONDS, 0.0, KILL_SLOW_SCALE)
 
 
 ## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes

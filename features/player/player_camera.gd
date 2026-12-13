@@ -178,6 +178,28 @@ func slide_pivot(offset: Vector3, seconds: float) -> void:
 	_slide_tween.tween_property(self, "position:z", local.z, seconds)
 
 
+## Swings the look to pitch and raises the pivot height metres over seconds (the fallen body seen
+## from above); 0 seconds sets both at once. Takes over a mount's rise still under way.
+func swing_to(pitch: float, height: float, seconds: float) -> void:
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	if seconds <= 0.0:
+		_pitch.rotation.x = pitch
+		lift = height
+
+		return
+
+	_rise_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	_rise_tween.tween_property(_pitch, "rotation:x", pitch, seconds)
+	_rise_tween.tween_property(self, "lift", height, seconds)
+
+
+## Up and down of the look now (negative looks down).
+func pitch() -> float:
+	return _pitch.rotation.x
+
+
 ## A câmera de verdade, na ponta dos braços.
 func lens() -> Camera3D:
 	return _camera
