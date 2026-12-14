@@ -248,7 +248,7 @@ material = SubResource("streak_material")
 size = Vector2(0.07, 0.9)
 
 [sub_resource type="Curve" id="grow_curve"]
-_data = [Vector2(0, 0.35), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.6), 0.0, 1.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 2
 
 [sub_resource type="CurveTexture" id="grow"]
@@ -479,7 +479,7 @@ emitting = false
 amount = 30
 lifetime = 5.5
 one_shot = true
-explosiveness = 0.3
+explosiveness = 0.75
 visibility_aabb = AABB(-10, -4, -10, 20, 24, 20)
 process_material = SubResource("smoke_process")
 draw_pass_1 = SubResource("smoke_mesh")
