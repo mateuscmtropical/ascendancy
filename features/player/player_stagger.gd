@@ -29,10 +29,6 @@ const GUARD_SHAKE: float = 0.15
 const GUARD_SPARKS: int = 14
 const GUARD_SPARK_SECONDS: float = 0.35
 const GUARD_SPARK_SPOT: Vector3 = Vector3(0.0, 1.15, 0.45)
-## The shield arm gives on the held blow: the bandit's Shield_Hit clip on the trunk, from its raised
-## guard (frame 2) through the arm pulled in (frame 4); the release blends back to Blocking.
-const GUARD_HIT_CLIP: StringName = &"melee/Shield_Hit"
-const GUARD_HIT_FROM_SECONDS: float = 2.0 / 30.0
 
 @export var player: PlayerController
 @export var model: CharacterModel
@@ -82,9 +78,6 @@ func hold(blow_direction: Vector3) -> void:
 	_recoil = GUARD_RECOIL
 	_is_guard_slide = true
 	player.set_physics_process(false)
-
-	if model.current_animation() == WeaponPoses.BLOCK_ANIMATION:
-		model.play_upper_body(GUARD_HIT_CLIP, 1.0, BLEND_SECONDS, GUARD_HIT_FROM_SECONDS)
 
 
 ## A blow of damage that travels along blow_direction got through.
@@ -143,9 +136,6 @@ func _release() -> void:
 	fighter.is_staggered = false
 	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
 	player.set_physics_process(true)
-
-	if was_guard_slide and model.is_upper_body_playing(GUARD_HIT_CLIP):
-		model.stop_upper_body()
 
 	# A second blow killed in the meantime: the fall keeps the body. The guard never left its pose.
 	if not vitals.is_dead() and not was_guard_slide:

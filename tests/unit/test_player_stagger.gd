@@ -99,12 +99,12 @@ func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard() ->
 	_model.play_animation(WeaponPoses.BLOCK_ANIMATION, 1.0, 0.0)
 	_hit(HEAVY_ENERGY)
 
-	assert_true(_model.is_upper_body_playing(PlayerStagger.GUARD_HIT_CLIP), "the arm gives")
+	assert_true(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "the arm gives")
 
 	HitStop.release()
-	_run(PlayerStagger.HEAVY_SECONDS)
+	await wait_seconds(PlayerCombat.GUARD_HIT_SECONDS + 0.1)
 
-	assert_false(_model.is_upper_body_playing(PlayerStagger.GUARD_HIT_CLIP), "back to the guard")
+	assert_false(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "back to the guard")
 	assert_eq(_model.current_animation(), WeaponPoses.BLOCK_ANIMATION, "the legs kept the guard")
 
 

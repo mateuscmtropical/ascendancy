@@ -48,6 +48,11 @@ const CAMERA_SLIDE_SECONDS: float = 0.6
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
 const HIT_BLEND_SECONDS: float = 0.06
+## A blow held on the raised shield: Shield_Hit from its guard (frame 2) through the arm pulled in
+## (frame 4) to the guard settled (frame 9), at 30 frames a second.
+const GUARD_HIT_CLIP: StringName = &"melee/Shield_Hit"
+const GUARD_HIT_FROM_SECONDS: float = 2.0 / 30.0
+const GUARD_HIT_SECONDS: float = 7.0 / 30.0
 ## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
 const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
@@ -340,10 +345,15 @@ func _hold_body_in(clip: StringName, pace: float, blend_seconds: float) -> void:
 func _flinch() -> void:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 	var is_armed: bool = hands != null and hands.is_armed()
+	var is_guard: bool = model.current_animation() == WeaponPoses.BLOCK_ANIMATION
 	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
 	var length: float = model.animation_length(clip)
 
-	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS)
+	# Shield up: the arm gives and comes back with the guard still raised (Shield_Hit, the
+	# bandit's), not the hit clip that pulls the buckler down (A09, review of 13/12).
+	clip = GUARD_HIT_CLIP if is_guard else clip
+	length = GUARD_HIT_SECONDS if is_guard else length
+	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS, GUARD_HIT_FROM_SECONDS if is_guard else 0.0)
 	await get_tree().create_timer(length).timeout
 
 	if not fighter.is_attacking():
