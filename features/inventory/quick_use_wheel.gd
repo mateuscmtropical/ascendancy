@@ -279,6 +279,7 @@ func _use_motes() -> GPUParticles3D:
 	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	look.albedo_color = USE_GLOW_COLOR
+	look.albedo_texture = _soft_dot()
 	dot.size = Vector2.ONE * USE_MOTE_SIZE
 	dot.material = look
 	motes.amount = USE_MOTES
@@ -293,6 +294,20 @@ func _use_motes() -> GPUParticles3D:
 	motes.emitting = true
 
 	return motes
+
+
+## Um ponto redondo de borda macia (sem ele o ponto é um quadrado chapado).
+static func _soft_dot() -> GradientTexture2D:
+	var dot: GradientTexture2D = GradientTexture2D.new()
+
+	dot.gradient = Gradient.new()
+	dot.gradient.set_color(0, Color.WHITE)
+	dot.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+
+	return dot
 
 
 func _can_open() -> bool:
