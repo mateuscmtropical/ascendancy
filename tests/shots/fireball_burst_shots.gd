@@ -18,11 +18,26 @@ extends Node3D
 ## [--ruler] (the 9 m ground ring and striped posts; off by default so the beauty shots show only
 ## the game) [--scale-bar] (a 9 m bar of 1 m red and white bands across the target at ground level,
 ## drawn over everything, for proving the ball's size).
+## [--spell=fireball|explosion|cleave] (which of the player's spells is cast; default the fireball.
+## The explosion lands where the game puts it, FULL_CAST_DISTANCE ahead at full charge, and the prey
+## follow its aim while it charges; the cleave cuts straight ahead at chest height, so use a tall
+## prey like goblin). Prints "BURST" when the explosion blasts or the cleave slashes too.
 ## Record: --write-movie out.avi --fixed-fps 60 --audio-driver Dummy --resolution 1280x720
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const TARGET_DISTANCE: float = 12.0
+const SPELL_NODES: Dictionary[String, String] = {
+	"fireball": "FireballSpell", "explosion": "ExplosionSpell", "cleave": "CleaveSpell"
+}
+const SPELL_SIGNALS: Dictionary[String, StringName] = {
+	"fireball": &"exploded", "explosion": &"blasted", "cleave": &"slashed"
+}
+const SPELL_FULL_SECONDS: Dictionary[String, float] = {
+	"fireball": FireballSpell.FULL_CHARGE_SECONDS,
+	"explosion": ExplosionSpell.FULL_CHARGE_SECONDS,
+	"cleave": CleaveSpell.FULL_CHARGE_SECONDS,
+}
 ## Owner's request: the full-charge ball is 9 m across.
 const RULER_RADIUS: float = 4.5
 const RULER_BAND_METERS: float = 1.0
@@ -48,7 +63,7 @@ const CRATE_POSITIONS: Array[Vector3] = [
 
 var _arguments: Dictionary[String, String] = {}
 var _player: PlayerController
-var _spell: FireballSpell
+var _spell: Node3D
 var _target: Vector3 = Vector3(0.0, 0.0, -TARGET_DISTANCE)
 var _prey: Array[Creature] = []
 var _last_health_by_prey: Dictionary[int, float] = {}
@@ -76,14 +91,16 @@ func _ready() -> void:
 		_build_scale_bar()
 	_player = PLAYER_SCENE.instantiate()
 	add_child(_player)
-	_spell = _player.get_node("FireballSpell")
+	_spell = _player.get_node(SPELL_NODES[_arguments.get("--spell", "fireball")])
 	# Runs after the player, which re-aims the spells at the screen centre every physics frame.
 	process_physics_priority = 100
 	_run.call_deferred()
 
 
 func _physics_process(_delta: float) -> void:
-	if _spell != null:
+	if _spell is ExplosionSpell:
+		_follow_explosion_aim()
+	elif _spell != null:
 		_spell.aim_at(_aim_point())
 
 
@@ -105,7 +122,7 @@ func _run() -> void:
 	_place_camera()
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
 
-	_spell.exploded.connect(_on_exploded, CONNECT_ONE_SHOT)
+	_spell.connect(SPELL_SIGNALS[_arguments.get("--spell", "fireball")], _on_exploded, CONNECT_ONE_SHOT)
 	_spell.begin_charge()
 	await get_tree().create_timer(_charge_seconds()).timeout
 
@@ -117,8 +134,21 @@ func _run() -> void:
 	get_tree().quit()
 
 
+## While the explosion charges, the prey stand where it will land (it moves until the aim locks).
+func _follow_explosion_aim() -> void:
+	var landing: Vector3 = _spell.target_now()
+
+	if not _spell.is_charging:
+		return
+
+	for index in _prey.size():
+		var side: float = (index - (_prey.size() - 1) * 0.5) * PREY_SPACING
+
+		_prey[index].global_position = landing + Vector3.RIGHT * side
+
+
 func _charge_seconds() -> float:
-	var full: float = FireballSpell.FULL_CHARGE_SECONDS + EXTRA_CHARGE_SECONDS
+	var full: float = SPELL_FULL_SECONDS[_arguments.get("--spell", "fireball")] + EXTRA_CHARGE_SECONDS
 
 	return _arguments.get("--charge", str(full)).to_float()
 
@@ -213,7 +243,7 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	add_child(sun)
-	ground_mesh.size = Vector2(240.0, 240.0)
+	ground_mesh.size = Vector2(480.0, 480.0)
 	ground_mesh.material = _flat_material(Color(0.42, 0.5, 0.3), false)
 	ground.mesh = ground_mesh
 	add_child(ground)
