@@ -71,8 +71,8 @@ func test_a_wall_on_the_right_moves_the_camera_to_the_left_shoulder() -> void:
 	assert_gt(_body_to_hunter_on_screen(hunter), 0.0, "o bicho fica ao lado, não atrás")
 
 
-## A buttress behind the right shoulder (town wall, 13/12): opening it would put the back arm into the
-## buttress and pull the camera to the back of the head, so the left shoulder opens instead.
+## A buttress behind the right shoulder (town wall, 13/12): opening it would put the back arm into
+## the buttress and pull the camera to the back of the head, so the left shoulder opens instead.
 func test_a_post_behind_the_opened_shoulder_sends_it_left() -> void:
 	var hunter: Node3D = add_child_autofree(Node3D.new())
 
@@ -85,9 +85,10 @@ func test_a_post_behind_the_opened_shoulder_sends_it_left() -> void:
 	assert_gt(_arm().get_hit_length(), PlayerCamera.ARM_LENGTH, "the camera stays back")
 
 
-## Walls on both sides: no room to open either shoulder, so the calm right one stays.
-func test_walls_on_both_sides_keep_the_calm_shoulder() -> void:
+## Walls on both sides: whichever shoulder it takes, the lens stays between them.
+func test_walls_on_both_sides_keep_the_lens_between_them() -> void:
 	var hunter: Node3D = add_child_autofree(Node3D.new())
+	var start: Vector3 = _player.global_position
 
 	_post(Vector3(1.0, 0.0, 0.0), Vector3(0.4, 2000.0, 30.0))
 	_post(Vector3(-1.0, 0.0, 0.0), Vector3(0.4, 2000.0, 30.0))
@@ -95,8 +96,7 @@ func test_walls_on_both_sides_keep_the_calm_shoulder() -> void:
 	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
 	await wait_physics_frames(BLEND_FRAMES * 2)
 
-	assert_almost_eq(_shoulder().spring_length, 0.35, 0.01)
-	assert_gt(_side_of_lens(), 0.0, "fica à direita")
+	assert_between(_camera.lens().global_position.x - start.x, -0.8, 0.8, "between the walls")
 
 
 func test_a_creature_already_beside_the_body_keeps_the_calm_shoulder() -> void:

@@ -329,9 +329,14 @@ func _pair_framing() -> Vector2:
 	depth = arm - near.z
 	shoulder = _pair_shoulder(near, arm, depth)
 
-	return Vector2(shoulder, clampf(
-		-atan((-shoulder / arm + (near.x - shoulder) / depth) * 0.5), -PAIR_TURN_MAX, PAIR_TURN_MAX
-	))
+	return Vector2(
+		shoulder,
+		clampf(
+			-atan((-shoulder / arm + (near.x - shoulder) / depth) * 0.5),
+			-PAIR_TURN_MAX,
+			PAIR_TURN_MAX
+		)
+	)
 
 
 ## O ombro que dá a folga PAIR_GAP, ou a maior que couber: o direito ou o esquerdo, o que deixar o
@@ -370,7 +375,10 @@ func _side_shoulder(side: float, wanted: float) -> float:
 func _shoulder_room(side: float) -> float:
 	var reach: float = _shoulder_length + FIGHT_SHOULDER + PAIR_WALL_ROOM
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		global_position, global_position + global_basis.x * side * reach, _collision_mask, [_body_rid]
+		global_position,
+		global_position + global_basis.x * side * reach,
+		_collision_mask,
+		[_body_rid]
 	)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	var free: float = reach if hit.is_empty() else global_position.distance_to(hit["position"])
@@ -383,7 +391,9 @@ func _is_back_clear(shoulder: float) -> bool:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 	query.shape = _spring_arm.shape
-	query.transform = Transform3D(Basis(), _pitch.global_position + _pitch.global_basis.x * shoulder)
+	query.transform = Transform3D(
+		Basis(), _pitch.global_position + _pitch.global_basis.x * shoulder
+	)
 	query.motion = _pitch.global_basis.z * _spring_arm.spring_length
 	query.collision_mask = _collision_mask
 	query.exclude = [_body_rid]
@@ -399,7 +409,9 @@ func _send_sight() -> void:
 	if not _camera.current:
 		return
 
-	RenderingServer.global_shader_parameter_set(SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0))
+	RenderingServer.global_shader_parameter_set(
+		SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0)
+	)
 	RenderingServer.global_shader_parameter_set(
 		SIGHT_TARGET_GLOBAL,
 		Vector4(target.x, target.y, target.z, 1.0) if lock_focus.is_finite() else Vector4.ZERO
