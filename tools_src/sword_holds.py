@@ -33,8 +33,10 @@ FREE_HAND_HOME = (-0.27, 0.04, -0.48)
 FREE_HAND_FACE = P(-1.0, 0.3, 0.0)
 FREE_ELBOW = P(-0.5, -1.0, -0.1)
 # How much of the sword hand's travel from the guard the empty hand answers: back when the sword goes forward,
-# out when it crosses, up a little when it is raised (the arm that balances a cut).
-FREE_COUNTER = (0.25, 0.45, 0.22)
+# out when it crosses, up a little when it is raised (the arm that balances a cut). Opened up from (0.25, 0.45, 0.22):
+# the arm went back but not wide enough to read as the counterweight of Elden Ring's one-handed cuts (comparison
+# A19). Numbers of Claude, the owner did not choose them.
+FREE_COUNTER = (0.45, 0.8, 0.3)
 
 
 def free_arm(sword) -> dict:
@@ -252,13 +254,14 @@ TUCKED_2H = pose(CARRY_2H, sword=P(-0.05, 0.44, -0.10))
 HELD_2H = [(0.0, TUCKED_2H), (1.0, TUCKED_2H)]
 # Rolling: the blade lies along the axis the body turns over, as with one hand (see ROLL_TUCK), out to the left so
 # the second hand still reaches the hilt.
-ROLL_2H = pose(CARRY_2H, sword=P(-0.03, 0.44, -0.10), blade=P(-0.92, 0.15, 0.35))
+# The hilt held up by the chest, over the knees that come up to it in the curled roll (TUCK_DEGREES).
+ROLL_2H = pose(CARRY_2H, sword=P(0.0, 0.36, 0.12), blade=P(-0.92, 0.15, 0.35))
 TWO_HAND_CARRIED = {
     "Idle_Armed_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST_2H), (0.5, REST_2H_BREATH), (1.0, REST_2H)], None),
     "Walk_Armed_2H_Loop": ("ual1.glb", "Walk_Loop", STEP_2H, None),
     "Run_Armed_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE_2H, None),
     "Sprint_Armed_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE_2H, None),
-    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.15, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
+    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.06, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
     # in the air and landing the hands stay on the hilt (the unarmed clips threw the arms wide, sword and all)
     "Jump_Air_2H_Loop": ("combat.glb", "Jump_Air_Loop", HELD_2H, None),
     "Jump_Land_2H": ("ual1.glb", "Jump_Land", HELD_2H, None),

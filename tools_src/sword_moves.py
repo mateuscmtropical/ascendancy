@@ -126,11 +126,13 @@ CUT3_THROUGH = pose(
 )
 CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.34), chest=T(5, 38), blade=P(0.1, 0.86, 0.46))
 CUT3_HOLD_END = rising(CUT3_HOLD, GUARD, LAST_CUT_RISE_SHARE)
-# The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, front leg reaching
-# for the ground, back leg trailing; landing is cut 3 from its strike on.
+# The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, both knees drawn up
+# under the body (Elden Ring's jump attack closes the body in the air; with the front leg reaching for the ground
+# and the back one trailing the legs hung half open, comparison A18), the front foot a little ahead to land on;
+# landing is cut 3 from its strike on. How high the feet come up is the Claude's number, the owner did not choose it.
 PLUNGE_UP = pose(
     CUT3_TOP, pelvis=P(0.0, 0.30, -0.14), hips=T(-10, -6), chest=T(-18, -16), head=T(0, 6),
-    foot_l=P(-0.08, 0.72, 0.0), sole_l=T(4, 10), foot_r=P(0.20, -0.08, 0.22), sole_r=T(-25, 50),
+    foot_l=P(-0.08, 0.50, 0.30), sole_l=T(4, 20), foot_r=P(0.18, 0.08, 0.36), sole_r=T(-25, 55),
 )
 
 # Shield up: crouched behind the buckler, over chest and chin, elbow tucked, left shoulder forward, sword
@@ -391,7 +393,9 @@ CARRIED_CLIPS = {
     # The dodge (Alt) is a forward roll over the shoulder, as in Dark Souls 3 and Elden Ring (studied frame by frame:
     # push off leaning forward, dive onto the shoulder head down, over the back, up through a crouch, ~0.65 s,
     # ~2.5 m); the library roll carries the trunk and legs, the sword and the buckler stay tucked to the body.
-    "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (0.15, ROLL_TUCK), (0.8, ROLL_TUCK), (1.0, CARRY)], None),
+    # the blade goes out to the side early: the roll is curled into a ball (build_melee_animations.TUCK_DEGREES) and
+    # carried forward the blade met the knees coming up to the chest
+    "Roll_Armed": ("ual1.glb", "Roll", [(0.0, CARRY), (0.06, ROLL_TUCK), (0.8, ROLL_TUCK), (1.0, CARRY)], None),
     # the player's death: the library fall, the arms kept to the body and laid by the waist
     "Fall_Armed": ("ual1.glb", "Death01", [(0.0, CARRY), (0.45, CARRY), (0.8, LAID), (1.0, LAID)], None),
     # shield up, the legs walk and run as always (the crouched step read as sneaking: the owner asked why)

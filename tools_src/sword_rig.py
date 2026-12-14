@@ -45,8 +45,9 @@ FRAMES_PER_SECOND = 30
 # samples per key frame of the authored clips (the file is exported at FRAMES_PER_SECOND * SUBSTEPS)
 SUBSTEPS = 2
 SETTLE_SAMPLES = 16
-# share of the library idle's finger curl the empty hand keeps (1 is the idle's own, 0 a flat hand)
-RELAXED_CURL = 0.5
+# share of the library idle's finger curl the empty hand keeps (1 is the idle's own, 0 a flat hand): at 0.5 it still read
+# as a fist from the game camera (comparison A19). Number of Claude, the owner did not choose it.
+RELAXED_CURL = 0.2
 # Frames (at 30 a second) each channel runs ahead of the keys (negative: behind). The weapon hands keep 0, so the
 # blade crosses the target on the strike frame.
 LEAD_FRAMES = {"pelvis": 1.0, "hips": 1.0, "chest": 0.5, "head": -1.0, "elbow_r": -0.5, "elbow_l": -0.5}

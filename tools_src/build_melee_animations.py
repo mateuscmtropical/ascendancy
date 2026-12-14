@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
@@ -108,6 +108,33 @@ SPEED_BONE = "ball_l"
 PLANTED_HEIGHT = 0.02
 HIPS_BONE = "pelvis"
 GROUND_BONES = ("foot_l", "foot_r", "ball_l", "ball_r")
+# the character faces -Y at rest
+REST_FORWARD = Vector((0.0, -1.0, 0.0))
+# The library roll throws the body out flat at the height of the waist and lands it on its back, legs in the air: a
+# fish dive (comparison A17). Elden Ring's and Dark Souls 3's rolls are a ball on the ground: the trunk curls, the
+# knees come up to the chest and the shoulder takes the ground. Wherever the library trunk is laid over (TUCK_TILT,
+# degrees from upright, fading in) the frame is folded by TUCK_DEGREES and let down until the body touches the ground;
+# standing up at the end the clip is the library's. Numbers of Claude, the owner did not choose them.
+TUCK_TILT = (25.0, 60.0)
+# Degrees each bone (and all below it) turns about the body's side axis, hip to hip, through its joint. The joints of
+# a body bend one way about that axis whatever the body's facing: + curls the spine and folds the knee, - brings
+# the thigh up to the chest (at rest, about the axis from the right hip to the left one).
+TUCK_DEGREES = {
+    "spine_01": 20.0, "spine_02": 20.0, "spine_03": 16.0, "neck_01": 15.0,
+    "thigh_l": -95.0, "thigh_r": -95.0, "calf_l": 80.0, "calf_r": 80.0,
+}
+# how far each of these bones' heads sits inside the body's skin (metres): the lowest of them is let down onto the ground
+SKIN_RADII = {
+    "Head": 0.12, "neck_01": 0.08, "spine_03": 0.14, "spine_01": 0.12, "pelvis": 0.12,
+    "calf_l": 0.06, "calf_r": 0.06, "foot_l": 0.05, "foot_r": 0.05, "ball_l": 0.03, "ball_r": 0.03,
+}
+# The library jog leaves the back leg nearly straight behind the body while the foot is off the ground (comparison
+# A05; Elden Ring's run kicks the heel up under the hips as soon as the toes leave). With the foot up off the ground
+# (KICK_HEIGHT, metres, fading in) and behind the hips (KICK_BEHIND), the knee folds up to KICK_DEGREES more. The
+# planted foot is never moved (+ folds the knee, as in TUCK_DEGREES). Numbers of Claude, the owner did not choose them.
+KICK_HEIGHT = (0.04, 0.14)
+KICK_BEHIND = (0.12, 0.32)
+KICK_DEGREES = 35.0
 
 
 def import_armature(path: Path):
@@ -328,6 +355,66 @@ def retimed(frames: list, speed: float) -> list:
     return [{name: frames[int(moment)][name].lerp(frames[min(int(moment) + 1, len(frames) - 1)][name], moment - int(moment)) for name in frames[0]} for moment in moments]
 
 
+def smooth(edges: tuple, value: float) -> float:
+    """0 below the first edge, 1 above the second, an S between."""
+    low, high = edges
+    share = min(max((value - low) / (high - low), 0.0), 1.0)
+
+    return share * share * (3.0 - 2.0 * share)
+
+
+def facing(armature, frame: dict) -> Vector:
+    """Where the body faces in a frame: the rest forward turned as the hips are."""
+    rest = armature.data.bones[HIPS_BONE].matrix_local.to_3x3().normalized()
+
+    return (frame[HIPS_BONE].to_3x3().normalized() @ rest.inverted() @ REST_FORWARD).normalized()
+
+
+def folded(armature, frame: dict, bone: str, degrees: float) -> dict:
+    """The frame with `bone` and every bone below it turned `degrees` about the body's side axis (from the right hip
+    to the left one) through its joint."""
+    side = (frame["thigh_l"].translation - frame["thigh_r"].translation).normalized()
+    pivot = frame[bone].translation.copy()
+    names = {bone, *(child.name for child in armature.data.bones[bone].children_recursive)}
+    turn = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(degrees), 4, side) @ Matrix.Translation(-pivot)
+
+    return {name: turn @ matrix if name in names else matrix for name, matrix in frame.items()}
+
+
+def tucked(armature, frame: dict) -> dict:
+    """A frame of the library roll curled into a ball and let down onto the ground (TUCK_DEGREES)."""
+    trunk = frame["neck_01"].translation - frame[HIPS_BONE].translation
+    weight = smooth(TUCK_TILT, math.degrees(trunk.angle(Vector((0.0, 0.0, 1.0)), 0.0)))
+
+    if weight <= 0.0:
+        return frame
+
+    for bone, degrees in TUCK_DEGREES.items():
+        frame = folded(armature, frame, bone, degrees * weight)
+
+    drop = weight * max(min(frame[name].translation.z - radius for name, radius in SKIN_RADII.items()), 0.0)
+    down = Matrix.Translation((0.0, 0.0, -drop))
+
+    return {name: matrix if name == "root" else down @ matrix for name, matrix in frame.items()}
+
+
+def kicked(armature, frame: dict) -> dict:
+    """A frame of the library jog with the knee of a foot that is up and behind the hips folded further (KICK_*)."""
+    forward = facing(armature, frame)
+
+    for side in ("l", "r"):
+        ball = frame[f"ball_{side}"].translation
+        behind = (frame[HIPS_BONE].translation - ball).dot(forward)
+        weight = smooth(KICK_HEIGHT, ball.z) * smooth(KICK_BEHIND, behind)
+        frame = folded(armature, frame, f"calf_{side}", KICK_DEGREES * weight) if weight > 0.0 else frame
+
+    return frame
+
+
+# library action: how its frames are reshaped before the weapons are carried over them
+RESHAPE_BY_ACTION = {"Roll": tucked, "Jog_Fwd_Loop": kicked}
+
+
 def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -> None:
     carried = {}
 
@@ -335,6 +422,9 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
         frames = library_frames(character, libraries, library_file, action_name)
         frames = retimed(frames, speed) if speed else frames
         print(f"STEP {name}: planted foot at {foot_speed(frames):.2f} m/s")
+        # after the step speed: a roll let down onto the ground has no planted foot to measure
+        reshape = RESHAPE_BY_ACTION.get(action_name)
+        frames = [reshape(character, frame) for frame in frames] if reshape else frames
         carried[name] = (frames, [(share * (len(frames) - 1), arms) for share, arms in arm_keys])
 
     rig = sword_rig.SwordRig(character, fingers, relaxed)

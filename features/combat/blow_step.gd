@@ -17,25 +17,32 @@ const RETREAT_SPEED: float = 0.1
 
 
 ## How fast (m/s) the blow of `fighter` steps the body forward now: METERS in all by the strike.
-static func speed(fighter: UnarmedFighter) -> float:
+## `advanced` is the frame (s) the fighter's clock already ran (PlayerController advances it before
+## it walks): the step goes by the blow's time at the start of the frame, or the first frame of the
+## blow never stepped and the body came 0.26 to 0.28 m short of its 0.3 (game log of 12/12).
+static func speed(fighter: UnarmedFighter, advanced: float = 0.0) -> float:
 	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
 	var is_asked: bool = fighter.aim_point.is_finite()
-	var is_on_its_way: bool = fighter.is_attacking() and fighter.move_seconds() < strike_seconds
+	var pace: float = fighter.animation_speed_of(fighter.current_move())
+	var started_at: float = fighter.move_seconds() - advanced * pace
+	var is_on_its_way: bool = fighter.is_attacking() and started_at < strike_seconds
 	var lunges: bool = fighter.current_attack() in LUNGING_ATTACKS and not fighter.is_plunging()
 
 	if not is_on_its_way or not lunges or not is_asked:
 		return 0.0
 
-	return METERS * fighter.animation_speed_of(fighter.current_move()) / strike_seconds
+	return METERS * pace / strike_seconds
 
 
 ## The ground velocity with the step in it: at least as fast along `forward` as the step. A body
-## backing away is left alone, and so is one already walking faster.
-static func stepped(fighter: UnarmedFighter, ground_velocity: Vector3, forward: Vector3) -> Vector3:
+## backing away is left alone, and so is one already walking faster. `advanced`: as in speed.
+static func stepped(
+	fighter: UnarmedFighter, ground_velocity: Vector3, forward: Vector3, advanced: float = 0.0
+) -> Vector3:
 	var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
 	var along: float = ground_velocity.dot(flat)
 
 	if along < -RETREAT_SPEED:
 		return ground_velocity
 
-	return ground_velocity + flat * maxf(speed(fighter) - along, 0.0)
+	return ground_velocity + flat * maxf(speed(fighter, advanced) - along, 0.0)
