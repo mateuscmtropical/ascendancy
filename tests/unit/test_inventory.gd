@@ -333,3 +333,69 @@ func test_a_stack_says_how_many_and_a_single_piece_says_nothing() -> void:
 	assert_eq(ItemCard.count_text(28), "x28")
 	assert_eq(ItemCard.count_text(1), "")
 
+
+func test_a_full_apparel_tab_refuses_a_new_piece_but_a_kind_already_there_fits() -> void:
+	var refused: Array[StringName] = []
+	var places: int = Inventory.places_of(ItemCatalog.Tab.APPAREL)
+
+	_inventory.pickup_refused.connect(func(item: StringName) -> void: refused.append(item))
+
+	for index in places:
+		_inventory.add_item(GearRoll.rolled(&"capuz", 1, index / float(places)), 1)
+
+	assert_eq(_inventory.places_used(ItemCatalog.Tab.APPAREL), places)
+	assert_false(_inventory.can_take(&"gibao", 1))
+
+	_inventory.pick_up(&"gibao", 1)
+
+	assert_eq(_inventory.count_of(&"gibao"), 0, "no place, it stays on the ground")
+	assert_eq(refused, [&"gibao"] as Array[StringName])
+	assert_true(_inventory.can_take(GearRoll.rolled(&"capuz", 1, 0.0), 1), "a kind already there")
+	assert_eq(InventoryScreen.count_text(ItemCatalog.Tab.APPAREL, 20), "Apparel 20 / 20")
+
+
+func test_a_stack_stops_at_the_limit() -> void:
+	_inventory.add_item(&"wolf_pelt", Inventory.STACK_LIMIT - 1)
+
+	assert_true(_inventory.can_take(&"wolf_pelt", 1))
+	assert_false(_inventory.can_take(&"wolf_pelt", 2))
+	assert_eq(InventoryScreen.count_text(ItemCatalog.Tab.MATERIALS, 1), "Materials 1")
+
+
+func test_a_locked_piece_is_neither_dropped_nor_sold() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+	_inventory.toggle_lock(&"espada_longa")
+
+	assert_true(_inventory.is_locked(&"espada_longa"))
+	assert_false(_inventory.discard(&"espada_longa"))
+	assert_false(_inventory.sell(&"espada_longa", 10))
+	assert_eq(_inventory.count_of(&"espada_longa"), 1)
+
+	_inventory.toggle_lock(&"espada_longa")
+
+	assert_true(_inventory.discard(&"espada_longa"), "freed, it can go")
+	assert_eq(_inventory.count_of(&"espada_longa"), 0)
+
+
+func test_the_keys_lock_and_drop_the_chosen_piece() -> void:
+	_inventory.add_item(&"bread", 3)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.CONSUMABLES)
+	_screen.choose(&"bread")
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_eq(_inventory.count_of(&"bread"), 2, "one thrown away")
+
+	_press_key(InventoryScreen.LOCK_KEY)
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_eq(_inventory.count_of(&"bread"), 2, "locked, it stays")
+
+
+func _press_key(key: Key) -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	press.physical_keycode = key
+	press.pressed = true
+	_screen._input(press)
+

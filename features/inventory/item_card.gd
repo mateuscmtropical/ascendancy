@@ -25,6 +25,8 @@ const NEW_TEXT: String = "New"
 const NEW_GOLD: Color = Color("e8b64c")
 const NEW_INK: Color = Color("4a2f0c")
 const COUNT_TEXT: String = "x%d"
+const LOCKED_TEXT: String = "Locked"
+const LOCKED_INK: Color = Color("2f3644")
 const TAG_CHAR_WIDTH: float = 11.0
 const EQUIP_ACTION: StringName = &"ui_accept"
 
@@ -193,6 +195,32 @@ func _corner_tag() -> Panel:
 	tag.add_child(label)
 
 	return tag
+
+
+## A locked piece (Inventory.toggle_lock) shows a dark "Locked" tag over its stars.
+func set_locked(is_locked: bool) -> void:
+	var old: Node = get_node_or_null(^"LockedTag")
+
+	if old != null:
+		old.queue_free()
+
+	if not is_locked:
+		return
+
+	var tag: Label = InventoryStyle.label(LOCKED_TEXT, 16, InventoryStyle.CREAM, 900)
+	var tag_style: StyleBoxFlat = InventoryStyle.box(LOCKED_INK, 8)
+
+	tag_style.content_margin_left = 8.0
+	tag_style.content_margin_right = 8.0
+	tag.name = &"LockedTag"
+	tag.add_theme_stylebox_override(&"normal", tag_style)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(6.0, CARD_SIZE.y - FOOTER_HEIGHT - 58.0)
+	add_child(tag)
+
+
+func is_locked_shown() -> bool:
+	return has_node(^"LockedTag") and not get_node(^"LockedTag").is_queued_for_deletion()
 
 
 ## The gold "New" tag in the top right corner.

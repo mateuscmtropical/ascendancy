@@ -16,6 +16,10 @@ extends CanvasLayer
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
 const NEXT_TAB_ACTION: StringName = &"ui_focus_next"
+## With the bag open: lock or free the chosen piece, throw one away (Inventory rules).
+const LOCK_KEY: Key = KEY_F
+const DROP_KEY: Key = KEY_X
+const PLACES_TEXT: String = "%s %d / %d"
 const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
@@ -138,6 +142,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_step_tab(1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1)
 
+		return
+
+	var key: InputEventKey = event as InputEventKey
+
+	if key == null or not key.pressed or key.echo or chosen_item.is_empty():
+		return
+
+	if key.physical_keycode == LOCK_KEY:
+		get_viewport().set_input_as_handled()
+		inventory.toggle_lock(chosen_item)
+	elif key.physical_keycode == DROP_KEY:
+		get_viewport().set_input_as_handled()
+		drop_chosen()
+
 
 func set_open(should_open: bool) -> void:
 	if should_open == visible:
@@ -163,7 +181,7 @@ func show_tab(shown_tab: ItemCatalog.Tab) -> void:
 
 	tab = shown_tab
 	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[shown_tab]
-	_count.text = "%s %d" % [ItemCatalog.TAB_NAMES[shown_tab], items.size()]
+	_count.text = count_text(shown_tab, items.size())
 	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
 	_empty.visible = items.is_empty() and shown_tab != ItemCatalog.Tab.EQUIPMENT
 	_sort.visible = not items.is_empty()
@@ -219,6 +237,20 @@ func toggle_equip(item: StringName) -> void:
 	_sounds.play(InventorySounds.Kind.UNEQUIP if was_equipped else InventorySounds.Kind.EQUIP)
 
 
+## The count at the top: "Weapons 6 / 20" for a tab with places, "Materials 4" for stacks.
+static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
+	var places: int = Inventory.places_of(shown_tab)
+	var name: String = ItemCatalog.TAB_NAMES[shown_tab]
+
+	return PLACES_TEXT % [name, count, places] if places > 0 else "%s %d" % [name, count]
+
+
+## Throws one of the chosen item away (not a locked one), with the unequip sound.
+func drop_chosen() -> void:
+	if inventory.discard(chosen_item):
+		_sounds.play(InventorySounds.Kind.UNEQUIP)
+
+
 ## Steps to the next order (quality highest, lowest, type, name), keeping the chosen item.
 func flip_sort() -> void:
 	order = posmod(order + 1, Inventory.Order.size()) as Inventory.Order
@@ -249,6 +281,9 @@ func choose(item: StringName) -> void:
 		_icons.icon_for(item) if item else null,
 		inventory.is_equipped(item)
 	)
+
+	if inventory.is_locked(item):
+		_detail.set_amount_text("Owned: %d   ·   Locked" % inventory.count_of(item))
 
 	if not worn.is_empty():
 		_detail.show_compare(ItemCatalog.compare_lines(item, worn), ItemCatalog.info(worn)["name"])
@@ -305,6 +340,7 @@ func _fill_grid(items: Array[StringName]) -> void:
 			inventory.is_new(item)
 		)
 
+		card.set_locked(inventory.is_locked(item))
 		card.pressed.connect(_on_card_chosen.bind(item))
 		card.equip_requested.connect(toggle_equip)
 		card.focus_entered.connect(_on_card_chosen.bind(item))
@@ -390,6 +426,8 @@ func _build_keys() -> void:
 		[["Tab", "Shift+Tab"], "Change tab"],
 		[["Arrows"], "Move"],
 		[["Enter"], "Equip or use"],
+		[[OS.get_keycode_string(LOCK_KEY)], "Lock"],
+		[[OS.get_keycode_string(DROP_KEY)], "Drop"],
 		[[InputHints.key_of(TOGGLE_ACTION), "Esc"], "Close"],
 	]
 	var shade: Panel = Panel.new()

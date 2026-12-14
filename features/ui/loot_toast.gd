@@ -15,6 +15,7 @@ const MAX_ROWS: int = 5
 const FADE_IN_SECONDS: float = 0.15
 const HOLD_SECONDS: float = 2.6
 const FADE_OUT_SECONDS: float = 0.5
+const BAG_FULL_TEXT: String = "Bag full: %s"
 const PICKUP_SOUND: AudioStream = preload("res://art/audio/loot_pickup.wav")
 
 @export var inventory: Inventory
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_stack.add_theme_constant_override(&"separation", int(ROW_GAP))
 	add_child(_stack)
 	inventory.item_picked_up.connect(show_pickup)
+	inventory.pickup_refused.connect(show_refused)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -48,7 +50,15 @@ static func stack_rect_for(screen: Vector2) -> Rect2:
 
 ## Mostra uma coleta: a faixa nova entra e a mais velha sai se passou de MAX_ROWS.
 func show_pickup(item: StringName, count: int) -> void:
-	var row: PanelContainer = _build_row(item, count)
+	_show_row(_build_row(item, "%s  x%d" % [ItemCatalog.info(item)["name"], count]))
+
+
+## A pick-up that did not fit: "Bag full: Iron Kettle Helm".
+func show_refused(item: StringName) -> void:
+	_show_row(_build_row(item, BAG_FULL_TEXT % ItemCatalog.info(item)["name"]))
+
+
+func _show_row(row: PanelContainer) -> void:
 	var tween: Tween
 
 	_stack.add_child(row)
@@ -75,13 +85,12 @@ func shown_lines() -> Array[String]:
 	return lines
 
 
-func _build_row(item: StringName, count: int) -> PanelContainer:
+func _build_row(item: StringName, line: String) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	var line_box: HBoxContainer = HBoxContainer.new()
 	var icon: TextureRect = TextureRect.new()
 	var rarity: int = ItemCatalog.info(item)["rarity"]
 	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, int(ROW_SIZE.y * 0.5))
-	var line: String = "%s  x%d" % [ItemCatalog.info(item)["name"], count]
 	var text: Label = InventoryStyle.label(line, 24, InventoryStyle.CREAM, 800)
 
 	style.border_color = InventoryStyle.HEADER_BY_RARITY[rarity]

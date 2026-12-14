@@ -11,8 +11,20 @@ signal changed
 signal equipment_changed
 signal item_picked_up(item: StringName, count: int)
 signal coins_changed(coins: int)
+## A pick-up that did not fit in the bag (the toast says so).
+signal pickup_refused(item: StringName)
 
 const GROUP: StringName = &"player_inventory"
+
+## Bag rules as in Zelda Tears of the Kingdom (the owner's 13/12 decision: follow the references):
+## weapons and apparel take one place each and a tab holds BAG_PLACES_BY_TAB of them (TotK ends
+## with 20 weapon places); materials and food stack up to STACK_LIMIT each (TotK's 999). A piece can
+## be locked (Genshin's lock): a locked piece is neither dropped nor sold. Claude's numbers, based
+## on TotK; the owner did not pick them.
+const BAG_PLACES_BY_TAB: Dictionary[ItemCatalog.Tab, int] = {
+	ItemCatalog.Tab.WEAPONS: 20, ItemCatalog.Tab.APPAREL: 20
+}
+const STACK_LIMIT: int = 999
 
 ## How the bag lists a tab: by quality either way, by type (then quality) or by name.
 enum Order { RAREST_FIRST, COMMONEST_FIRST, BY_TYPE, BY_NAME }
@@ -28,6 +40,7 @@ var _counts: Dictionary[StringName, int] = {}
 var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
 ## Items that came into the bag and were not looked at yet (the "New" mark on the card).
 var _unseen: Dictionary[StringName, bool] = {}
+var _locked: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -63,6 +76,11 @@ func mark_seen(item: StringName) -> void:
 
 ## O que um bicho deixou: entra na bolsa e avisa a tela (o "+1" com som).
 func pick_up(item: StringName, count: int) -> void:
+	if not can_take(item, count):
+		pickup_refused.emit(item)
+
+		return
+
 	add_item(item, count)
 	item_picked_up.emit(item, count)
 
@@ -91,6 +109,7 @@ func remove_item(item: StringName, count: int) -> void:
 
 	_counts.erase(item)
 	_unseen.erase(item)
+	_locked.erase(item)
 	unequip(item)
 	changed.emit()
 
@@ -106,7 +125,7 @@ func add_coins(amount: int) -> void:
 
 ## Compra count pelo preço de cada um, se as moedas pagam o total.
 func buy(item: StringName, price: int, count: int = 1) -> bool:
-	if count <= 0 or price * count > coins:
+	if count <= 0 or price * count > coins or not can_take(item, count):
 		return false
 
 	add_coins(-price * count)
@@ -128,7 +147,55 @@ func sell(item: StringName, price: int, count: int = 1) -> bool:
 
 ## Quantos a loja pode levar: o equipado fica (no Genshin, a arma em uso não vai à venda).
 func sellable_count(item: StringName) -> int:
+	if is_locked(item):
+		return 0
+
 	return count_of(item) - (1 if is_equipped(item) else 0)
+
+
+## There is room for count more of item: a free place in its tab for a new piece, or room in the
+## stack.
+func can_take(item: StringName, count: int) -> bool:
+	var tab: ItemCatalog.Tab = ItemCatalog.info(item)["tab"]
+
+	if not BAG_PLACES_BY_TAB.has(tab):
+		return count_of(item) + count <= STACK_LIMIT
+
+	return count_of(item) > 0 or places_used(tab) < BAG_PLACES_BY_TAB[tab]
+
+
+## How many places of tab are taken (one per kind of item in it).
+func places_used(tab: ItemCatalog.Tab) -> int:
+	return items_in(tab).size()
+
+
+## The tab's limit ("6 / 20" in the screen); 0 for a tab without places (stacks only).
+static func places_of(tab: ItemCatalog.Tab) -> int:
+	return BAG_PLACES_BY_TAB.get(tab, 0)
+
+
+func is_locked(item: StringName) -> bool:
+	return _locked.has(item)
+
+
+## Locks the item, or frees it.
+func toggle_lock(item: StringName) -> void:
+	if is_locked(item):
+		_locked.erase(item)
+	elif count_of(item) > 0:
+		_locked[item] = true
+
+	changed.emit()
+
+
+## Throws one away (TotK drops it, Elden Ring discards it); never a locked one. True if it went.
+func discard(item: StringName) -> bool:
+	if is_locked(item) or count_of(item) <= 0:
+		return false
+
+	remove_item(item, 1)
+
+	return true
 
 
 func can_use(item: StringName) -> bool:
