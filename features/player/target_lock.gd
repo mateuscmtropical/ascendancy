@@ -23,6 +23,10 @@ const TURN_RATE: float = 8.0
 const HIGHEST_PITCH: float = 0.15
 ## Nem baixa o olhar além disto: com o alvo colado a câmera subia até olhar de cima.
 const LOWEST_PITCH: float = -0.35
+## A inclinação conta o alvo a pelo menos PITCH_FLOOR_DISTANCE no chão: perto, cada passo do bicho
+## mudava muito o ângulo e a câmera balançava para cima e para baixo (revisão de 13/12). Número do
+## Claude, dono não escolheu.
+const PITCH_FLOOR_DISTANCE: float = 5.0
 ## Alvo a menos de NEAR_RANGE do jogador: a câmera gira atrás dele cada vez mais devagar (colado,
 ## para). Sem isso, rolar por cima do bicho dava meia-volta num quadro e o bicho tapava a tela.
 const NEAR_RANGE: float = 2.5
@@ -82,7 +86,7 @@ func _process(delta: float) -> void:
 	to_target = _flat(_target.global_position - player.global_position)
 	_look_point = _look_point.lerp(_aim_of(_target), weight)
 	camera.look_toward(
-		_look_point,
+		_steady_pitch_point(_look_point),
 		HIGHEST_PITCH,
 		LOWEST_PITCH,
 		YAW_PER_SECOND * delta * smoothstep(0.0, NEAR_RANGE, to_target.length())
@@ -240,6 +244,17 @@ func _is_lockable(body: CreatureBody, reach: float) -> bool:
 
 func _aim_of(body: CreatureBody) -> Vector3:
 	return body.global_position + Vector3.UP * AIM_HEIGHT
+
+
+## point empurrado no chão para longe da câmera até PITCH_FLOOR_DISTANCE, na mesma altura e direção.
+func _steady_pitch_point(point: Vector3) -> Vector3:
+	var flat: Vector3 = _flat(point - camera.global_position)
+	var flat_length: float = flat.length()
+
+	if flat_length >= PITCH_FLOOR_DISTANCE or flat_length < 0.001:
+		return point
+
+	return point + flat * (PITCH_FLOOR_DISTANCE / flat_length - 1.0)
 
 
 func _flat(vector: Vector3) -> Vector3:

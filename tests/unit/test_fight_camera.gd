@@ -58,40 +58,45 @@ func test_the_fight_frames_the_pair_not_the_body() -> void:
 	)
 
 
-func test_a_wall_on_the_right_keeps_the_shoulder_off_it() -> void:
-	var calm_shoulder: float = _shoulder().spring_length
+func test_a_wall_on_the_right_moves_the_camera_to_the_left_shoulder() -> void:
 	var hunter: Node3D = add_child_autofree(Node3D.new())
-	var wall: StaticBody3D = add_child_autofree(StaticBody3D.new())
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
 
 	# Tall: with no floor under it the player falls during the wait.
-	box.size = Vector3(0.4, 2000.0, 30.0)
-	shape.shape = box
-	wall.add_child(shape)
-	wall.global_position = _player.global_position + Vector3(1.6, 0.0, 0.0)
+	_post(Vector3(1.6, 0.0, 0.0), Vector3(0.4, 2000.0, 30.0))
 	_combat.feel_fight(hunter)
 	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
-	await wait_physics_frames(BLEND_FRAMES * 2)
+	await wait_physics_frames(BLEND_FRAMES * 3)
 
-	# Wall face 1.4 m to the right: the shoulder stops PAIR_WALL_ROOM short of it.
-	assert_lt(_shoulder().spring_length, 1.4 - PlayerCamera.PAIR_WALL_ROOM + 0.01)
-	assert_gt(_shoulder().spring_length, calm_shoulder - 0.01)
+	assert_lt(_side_of_lens(), -0.3, "a câmera vai para o ombro esquerdo")
+	assert_gt(_body_to_hunter_on_screen(hunter), 0.0, "o bicho fica ao lado, não atrás")
 
 
-## A buttress behind the right shoulder (town wall, 13/12): opening the shoulder would put the back
-## arm into it and pull the camera to the back of the head, so the calm shoulder stays.
-func test_a_post_behind_the_opened_shoulder_keeps_it_calm() -> void:
-	var calm_shoulder: float = _shoulder().spring_length
+## A buttress behind the right shoulder (town wall, 13/12): opening it would put the back arm into the
+## buttress and pull the camera to the back of the head, so the left shoulder opens instead.
+func test_a_post_behind_the_opened_shoulder_sends_it_left() -> void:
 	var hunter: Node3D = add_child_autofree(Node3D.new())
 
 	_post(Vector3(1.5, 0.0, 3.0), Vector3(0.4, 2000.0, 0.4))
 	_combat.feel_fight(hunter)
 	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
+	await wait_physics_frames(BLEND_FRAMES * 3)
+
+	assert_lt(_side_of_lens(), -0.3, "a câmera vai para o ombro esquerdo")
+	assert_gt(_arm().get_hit_length(), PlayerCamera.ARM_LENGTH, "the camera stays back")
+
+
+## Walls on both sides: no room to open either shoulder, so the calm right one stays.
+func test_walls_on_both_sides_keep_the_calm_shoulder() -> void:
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+
+	_post(Vector3(1.0, 0.0, 0.0), Vector3(0.4, 2000.0, 30.0))
+	_post(Vector3(-1.0, 0.0, 0.0), Vector3(0.4, 2000.0, 30.0))
+	_combat.feel_fight(hunter)
+	hunter.global_position = _player.global_position + Vector3(0.0, 0.0, -3.0)
 	await wait_physics_frames(BLEND_FRAMES * 2)
 
-	assert_almost_eq(_shoulder().spring_length, calm_shoulder, 0.01)
-	assert_gt(_arm().get_hit_length(), PlayerCamera.ARM_LENGTH, "the camera stays back")
+	assert_almost_eq(_shoulder().spring_length, 0.35, 0.01)
+	assert_gt(_side_of_lens(), 0.0, "fica à direita")
 
 
 func test_a_creature_already_beside_the_body_keeps_the_calm_shoulder() -> void:
@@ -144,6 +149,20 @@ func _post(offset: Vector3, size: Vector3) -> void:
 	shape.shape = box
 	post.add_child(shape)
 	post.global_position = _player.global_position + offset
+
+
+## Quanto a lente está à direita (positivo) ou à esquerda do pivô, no plano da câmera.
+func _side_of_lens() -> float:
+	return (_camera.lens().global_position - _camera.global_position).dot(_camera.global_basis.x)
+
+
+## Distância na tela, em pixels, entre o boneco e o bicho (qualquer lado).
+func _body_to_hunter_on_screen(hunter: Node3D) -> float:
+	var lens: Camera3D = _camera.lens()
+	var body: Vector2 = lens.unproject_position(_player.global_position + Vector3.UP)
+	var them: Vector2 = lens.unproject_position(hunter.global_position + Vector3.UP)
+
+	return absf(them.x - body.x) - lens.get_viewport().get_visible_rect().size.x * 0.035
 
 
 func _arm() -> SpringArm3D:

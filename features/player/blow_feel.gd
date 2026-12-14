@@ -13,7 +13,9 @@ const HIT_STOP_SECONDS: float = 0.07
 const HEAVY_HIT_STOP_SECONDS: float = 0.1
 ## The blow arrives, then time stops: it sells the hit.
 const HIT_STOP_DELAY_SECONDS: float = 0.03
-const HIT_SHAKE: float = 0.22
+## The camera moves shake² * PlayerCamera.SHAKE_MAX_OFFSET: 0.22 gave 2 cm, which no recording
+## showed (review of 13/12); 0.4 gives about 7 cm. Claude's number, the owner chose none.
+const HIT_SHAKE: float = 0.4
 ## The plunge lands with the whole body.
 const PLUNGE_SHAKE: float = 0.5
 
@@ -29,6 +31,8 @@ var _has_felt_strike: bool = false
 ## its children's): the check sees the pieces before they fall.
 func _ready() -> void:
 	fighter.strike_reached.connect(_on_strike_reached)
+	# The first burst would stall on compiling its materials: light one up hidden at load.
+	EffectPrewarm.keep(HitSparks.build(Vector3.FORWARD, false), get_parent() as Node3D)
 
 
 ## A blow struck by context hurt a creature; only the player's own body carries a BlowFeel.
