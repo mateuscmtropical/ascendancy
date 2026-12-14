@@ -97,6 +97,12 @@ EDGE_FOLD_DEGREES = 18.0
 # pommel, or the other hand on the hilt or on the rim) that must clear the skin (m). The wrist's target is moved out
 # before the arm is solved, in a fixed number of steps, so the same keys always give the same smooth path.
 HAND_CLEAR, POMMEL_CLEAR = 0.06, 0.03
+# The arm that follows the other onto the hilt (or the rim) brings its shoulder forward round the collarbone, as a
+# reaching arm does, no further than PROTRACT_DEGREES: the least turn that keeps the forearm out of the trunk, found
+# afresh each sample (the depth grows smoothly with the pose, so does the turn; a limit per sample lagged behind a
+# fast cut). With the shoulder fixed the straight left arm ran through the chest in the two-handed cuts (elbow 4.8
+# to 6.8 cm in).
+PROTRACT_DEGREES = 30
 # the forearm's own thickness, for the report of how deep it lies in the trunk (print_arms)
 FOREARM_CLEAR = 0.04
 # where along the forearm that is measured, from the elbow (0) to the wrist (1)
@@ -537,16 +543,30 @@ class SwordRig(Rig):
         the hilt HILT_SPACING below the sword hand. SHIELD_TWO_HANDS: the right palm on the rim of the buckler."""
         upper, lower, hand = LIMBS[f"hand_{side}"]
         grip = OFF_GRIP if side == "l" else MAIN_GRIP
-        shoulder = world[upper].translation.copy()
+        clavicle = f"clavicle_{side}"
+        head = world[clavicle].translation.copy()
         pole = chest.to_3x3() @ pose[f"elbow_{side}"]
-        forearm = (point - shoulder).normalized()
+        forward = chest.to_3x3() @ P(0.0, 1.0, 0.0)
+        axis = (world[upper].translation - head).cross(forward).normalized()
 
-        # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
-        for _ in range(6):
-            hand_turn = sword_hand(blade, forearm)
-            target = point - hand_turn @ grip
-            elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
-            forearm = (wrist - elbow).normalized()
+        def reach(degrees: int) -> tuple:
+            turn = Matrix.Rotation(math.radians(degrees), 4, axis)
+            shoulder = head + turn.to_3x3() @ (world[upper].translation - head)
+            forearm = (point - shoulder).normalized()
+
+            # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
+            for _ in range(6):
+                hand_turn = sword_hand(blade, forearm)
+                target = point - hand_turn @ grip
+                elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
+                forearm = (wrist - elbow).normalized()
+
+            sunk = max(self.trunk.push_out(world, elbow.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
+
+            return round(sunk, 3), degrees, turn, shoulder, elbow, wrist, forearm, hand_turn
+
+        _, _, turn, shoulder, elbow, wrist, forearm, hand_turn = min(map(reach, range(PROTRACT_DEGREES + 1)))
+        world[clavicle] = Matrix.Translation(head) @ turn @ Matrix.Translation(-head) @ world[clavicle]
 
         hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
         self.off_gap = max(self.off_gap, (wrist + hand_turn @ grip - point).length)
