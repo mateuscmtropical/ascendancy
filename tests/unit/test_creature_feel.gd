@@ -24,6 +24,8 @@ func test_a_creature_that_sees_the_player_startles_before_it_gives_chase() -> vo
 
 	assert_eq(slime.mood(), Creature.Mood.NOTICE, "not chasing yet")
 	assert_true(slime._body.is_notice_shown(), "the ! is up")
+	assert_true(slime._body._notice_mark.fixed_size, "the ! keeps its size on screen when far")
+	assert_true(slime._body._notice_mark.no_depth_test, "the ! shows over the tall grass")
 	assert_almost_eq(_flat_distance(slime.global_position, start), 0.0, 0.01, "stands its ground")
 
 	_step(slime, Creature.NOTICE_SECONDS * 0.4)
