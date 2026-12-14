@@ -85,11 +85,11 @@ shader_parameter/depth_fade_distance = 1.4
 material = SubResource("sphere_material")
 radius = 1.0
 height = 2.0
-radial_segments = 96
-rings = 48
+radial_segments = 64
+rings = 32
 
 [sub_resource type="ShaderMaterial" id="shock_material"]
-render_priority = 4
+render_priority = 0
 shader = ExtResource("11_ring")
 shader_parameter/noise_texture = SubResource("flame_noise_texture")
 shader_parameter/ring_color = Color(1, 0.86, 0.66, 1)
@@ -236,6 +236,7 @@ proximity_fade_distance = 0.8
 material = SubResource("smoke_material")
 
 [sub_resource type="StandardMaterial3D" id="streak_material"]
+render_priority = 4
 transparency = 1
 blend_mode = 1
 cull_mode = 2
