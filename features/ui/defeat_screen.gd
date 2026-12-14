@@ -46,7 +46,9 @@ const WORDS_END_SCALE: float = 1.06
 ## How much colour is gone at each step of darkness (1 = grey already at DIM_ALPHA / this).
 const GREY_PER_DARKNESS: float = 1.7
 ## Fully black this long after darken() (the sum of the steps above).
-const DARK_BY_SECONDS: float = DIM_SECONDS + WORDS_IN_SECONDS + WORDS_HOLD_SECONDS + WORDS_OUT_SECONDS
+const DARK_BY_SECONDS: float = (
+	DIM_SECONDS + WORDS_IN_SECONDS + WORDS_HOLD_SECONDS + WORDS_OUT_SECONDS
+)
 const CLEAR_SECONDS: float = 1.0
 const WOKE_IN_SECONDS: float = 0.5
 const WOKE_HOLD_SECONDS: float = 2.5
@@ -123,12 +125,16 @@ func darken() -> void:
 	_fade.parallel().tween_property(_words, "modulate:a", 1.0, WORDS_IN_SECONDS)
 	_fade.tween_interval(WORDS_HOLD_SECONDS)
 	# The slow push runs beside the steps, so it never stretches them.
-	_physics_tween().tween_property(
-		_words,
-		"scale",
-		Vector2.ONE * WORDS_END_SCALE,
-		WORDS_IN_SECONDS + WORDS_HOLD_SECONDS + WORDS_OUT_SECONDS
-	).set_delay(DIM_SECONDS)
+	(
+		_physics_tween()
+		. tween_property(
+			_words,
+			"scale",
+			Vector2.ONE * WORDS_END_SCALE,
+			WORDS_IN_SECONDS + WORDS_HOLD_SECONDS + WORDS_OUT_SECONDS
+		)
+		. set_delay(DIM_SECONDS)
+	)
 	_fade.tween_property(_band, "modulate:a", 0.0, WORDS_OUT_SECONDS)
 	_fade.parallel().tween_property(_words, "modulate:a", 0.0, WORDS_OUT_SECONDS)
 	_fade.parallel().tween_property(_shade, "modulate:a", 1.0, WORDS_OUT_SECONDS)
@@ -241,12 +247,14 @@ static func _band_texture() -> GradientTexture2D:
 	var texture: GradientTexture2D = GradientTexture2D.new()
 
 	ramp.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
-	ramp.colors = PackedColorArray([
-		Color(0.0, 0.0, 0.0, 0.0),
-		Color(0.0, 0.0, 0.0, BAND_ALPHA),
-		Color(0.0, 0.0, 0.0, BAND_ALPHA),
-		Color(0.0, 0.0, 0.0, 0.0),
-	])
+	ramp.colors = PackedColorArray(
+		[
+			Color(0.0, 0.0, 0.0, 0.0),
+			Color(0.0, 0.0, 0.0, BAND_ALPHA),
+			Color(0.0, 0.0, 0.0, BAND_ALPHA),
+			Color(0.0, 0.0, 0.0, 0.0),
+		]
+	)
 	texture.gradient = ramp
 	texture.fill_from = Vector2(0.0, 0.0)
 	texture.fill_to = Vector2(0.0, 1.0)

@@ -71,12 +71,10 @@ const WOKE_IN_TOWN: String = "You wake in the town square"
 const WOKE_OUTSIDE: String = "You wake where your journey began"
 const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
 const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
-## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): every
-## coin stays where the hero fell (Elden Ring leaves all the runes) and comes back if he walks
-## there before falling again; he wakes in the last safe town he walked into (Elden Ring: the last
-## Site of Grace), and there is no choice to make on the way back (Elden Ring has none either).
-## Claude's number, based on Elden Ring; the owner did not pick it.
-const DROPPED_COIN_SHARE: float = 1.0
+## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): the
+## coins stay where the hero fell (CoinStain) and come back if he walks there before falling
+## again; he wakes in the last safe town he walked into (Elden Ring: the last Site of Grace), and
+## there is no choice to make on the way back (Elden Ring has none either).
 ## Getting up in town, from lying on the back to the rest pose.
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
@@ -362,7 +360,7 @@ func _fall() -> void:
 	var yaw_before: float = camera.rotation.y
 
 	KarmaCrystal.credit_kill(_last_striker)
-	_drop_coins()
+	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false
 	_let_go_of_the_fight()
@@ -420,24 +418,6 @@ func _remember_town(is_inside: bool) -> void:
 		_spawn = player.global_transform
 
 	is_in_town = is_inside
-
-
-## At the fall the coins stay on the ground (DROPPED_COIN_SHARE of them); a stain not taken back
-## is gone with this new one.
-func _drop_coins() -> void:
-	var inventory: Inventory = player.get_node_or_null(^"Inventory") as Inventory
-	var amount: int = floori(inventory.coins * DROPPED_COIN_SHARE) if inventory != null else 0
-
-	if is_instance_valid(_stain):
-		_stain.queue_free()
-
-	_stain = null
-
-	if amount <= 0:
-		return
-
-	inventory.add_coins(-amount)
-	_stain = CoinStain.drop(player.get_parent(), player.global_position, amount, player)
 
 
 ## The sound and the time around the fall (is_down) or the waking: at the blow a short slow motion

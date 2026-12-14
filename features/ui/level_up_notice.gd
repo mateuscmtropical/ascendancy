@@ -45,22 +45,6 @@ const FOOTER_INK: Color = Color("2f3644")
 const PANEL_DIM_ALPHA: float = 0.5
 const PANEL_FRAME_GAP: float = 6.0
 const PANEL_FRAME_WIDTH: int = 3
-## The banner at the top of the screen: where, how big, and how long it shows.
-const BANNER_TOP: float = 150.0
-const BANNER_SIZE: Vector2 = Vector2(900.0, 210.0)
-const BANNER_IN_SECONDS: float = 0.3
-const BANNER_HOLD_SECONDS: float = 2.6
-const BANNER_OUT_SECONDS: float = 0.7
-const BANNER_START_SCALE: float = 0.88
-const BANNER_SHADE_ALPHA: float = 0.28
-## Sizes of the banner's lines at 1080p: the event's name first, the level under it, the key last
-## (Claude's numbers, the owner did not pick them).
-const BANNER_TITLE_SIZE: int = 66
-const BANNER_LEVEL_SIZE: int = 40
-const BANNER_HINT_SIZE: int = 26
-const BANNER_RULE_WIDTH: float = 170.0
-const BANNER_RULE_GAP: float = 255.0
-const BANNER_OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
 ## While the panel is open these keys put a level point on a pool (PlayerCombat.spend_point).
 const POINT_KEYS: Dictionary[Key, Vitals.Pool] = {
 	KEY_1: Vitals.Pool.HEALTH, KEY_2: Vitals.Pool.MANA, KEY_3: Vitals.Pool.STAMINA
@@ -92,11 +76,9 @@ var _table: GridContainer = GridContainer.new()
 var _reached: Label = InventoryStyle.label("", 64, Color.WHITE, 900)
 var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800)
 var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
-var _banner: Control = Control.new()
-var _banner_level: Label = InventoryStyle.label("", BANNER_LEVEL_SIZE, InventoryStyle.CREAM, 900)
+var _banner: LevelUpBanner = LevelUpBanner.new()
 var _dim: ColorRect = ColorRect.new()
 var _footer: Panel = Panel.new()
-var _banner_fade: Tween
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
 var _seen_level: int = 1
@@ -116,7 +98,7 @@ func _ready() -> void:
 	_fanfare.finished.connect(_hold_world_music.bind(false))
 	add_child(_fanfare)
 	_build_badge()
-	_build_banner()
+	_root.add_child(_banner)
 	_build_panel()
 	_remember_now()
 	combat.leveled_up.connect(_on_leveled_up)
@@ -183,7 +165,7 @@ func climb_text() -> String:
 
 ## The banner's big line ("Level 2").
 func banner_text() -> String:
-	return _banner_level.text
+	return _banner.level_text()
 
 
 ## Abre o quadro com o que ganhou desde a última olhada (e apaga o selo), ou fecha.
@@ -240,7 +222,7 @@ func _on_leveled_up(new_level: int) -> void:
 	_badge.tooltip_text = "Level Up! x%d" % pending_levels
 	_badge.visible = true
 	_sound.play()
-	_show_banner(new_level)
+	_banner.show_level(new_level)
 
 	if combat.player != null:
 		LevelUpGlow.play_on(combat.player)
@@ -372,105 +354,6 @@ func _build_panel() -> void:
 	footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
 	_panel.add_child(footer)
 	_footer = footer
-
-
-## The banner at the top of the screen: "LEVEL UP" in gold over the new level, between two gold
-## rules, on a soft dark shade that keeps it readable over a bright sky; the key that opens the
-## panel under it.
-func _build_banner() -> void:
-	var shade: TextureRect = TextureRect.new()
-	var kicker: Label = InventoryStyle.label("LEVEL UP", BANNER_TITLE_SIZE, BADGE_GOLD, 900)
-	var hint: HBoxContainer = InventoryStyle.key_hint(
-		[InputHints.key_of(TOGGLE_ACTION)], "to choose what grows", BANNER_HINT_SIZE, InventoryStyle.CREAM
-	)
-	var kicker_font: FontVariation = InventoryStyle.font(900)
-
-	_banner.position = Vector2((REFERENCE_SIZE.x - BANNER_SIZE.x) * 0.5, BANNER_TOP)
-	_banner.size = BANNER_SIZE
-	_banner.pivot_offset = BANNER_SIZE * 0.5
-	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner.visible = false
-	_root.add_child(_banner)
-	shade.texture = _banner_shade_texture()
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.size = BANNER_SIZE
-	_banner.add_child(shade)
-	kicker_font.spacing_glyph = 8
-	kicker.add_theme_font_override(&"font", kicker_font)
-	_add_banner_line(kicker, 4.0, 88.0)
-	_add_banner_line(_banner_level, 92.0, 54.0)
-	hint.position = Vector2(0.0, 158.0)
-	hint.size = Vector2(BANNER_SIZE.x, 44.0)
-	_banner.add_child(hint)
-
-	for side: float in [-1.0, 1.0]:
-		_add_banner_rule(side)
-
-
-func _add_banner_line(line: Label, top: float, height: float) -> void:
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.position = Vector2(0.0, top)
-	line.size = Vector2(BANNER_SIZE.x, height)
-	line.add_theme_color_override(&"font_outline_color", BANNER_OUTLINE)
-	line.add_theme_constant_override(&"outline_size", 10)
-	_banner.add_child(line)
-
-
-## A gold rule beside "LEVEL UP", fading out away from the middle.
-func _add_banner_rule(side: float) -> void:
-	var rule: TextureRect = TextureRect.new()
-	var ramp: Gradient = Gradient.new()
-	var texture: GradientTexture2D = GradientTexture2D.new()
-	var gap: float = BANNER_RULE_GAP
-
-	ramp.set_color(0, Color(BADGE_GOLD, 0.0) if side < 0.0 else BADGE_GOLD)
-	ramp.set_color(1, BADGE_GOLD if side < 0.0 else Color(BADGE_GOLD, 0.0))
-	texture.gradient = ramp
-	texture.width = 64
-	texture.height = 2
-	rule.texture = texture
-	rule.stretch_mode = TextureRect.STRETCH_SCALE
-	rule.size = Vector2(BANNER_RULE_WIDTH, 2.0)
-	rule.position = Vector2(
-		BANNER_SIZE.x * 0.5 + (gap if side > 0.0 else -gap - BANNER_RULE_WIDTH), 48.0
-	)
-	_banner.add_child(rule)
-
-
-## Dark in the middle, clear at every edge.
-static func _banner_shade_texture() -> GradientTexture2D:
-	var ramp: Gradient = Gradient.new()
-	var texture: GradientTexture2D = GradientTexture2D.new()
-
-	ramp.set_color(0, Color(0.0, 0.0, 0.0, BANNER_SHADE_ALPHA))
-	ramp.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
-	texture.gradient = ramp
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	texture.width = 128
-	texture.height = 32
-
-	return texture
-
-
-## The banner pops in, holds and goes by itself; a second level while it shows restarts it.
-func _show_banner(new_level: int) -> void:
-	if _banner_fade != null:
-		_banner_fade.kill()
-
-	_banner_level.text = "Level %d" % new_level
-	_banner.visible = true
-	_banner.modulate.a = 0.0
-	_banner.scale = Vector2.ONE * BANNER_START_SCALE
-	_banner_fade = _banner.create_tween()
-	_banner_fade.tween_property(_banner, "modulate:a", 1.0, BANNER_IN_SECONDS)
-	_banner_fade.parallel().tween_property(
-		_banner, "scale", Vector2.ONE, BANNER_IN_SECONDS
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_banner_fade.tween_interval(BANNER_HOLD_SECONDS)
-	_banner_fade.tween_property(_banner, "modulate:a", 0.0, BANNER_OUT_SECONDS)
-	_banner_fade.tween_callback(_banner.hide)
 
 
 ## A tabela do quadro: cada máximo de antes → agora com o ganho em verde, e as moedas em ouro.

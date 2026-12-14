@@ -139,7 +139,7 @@ func show_item(
 		_equip.text = USE_TEXT
 
 
-## Puts lines ([text, sign] from ItemCatalog.compare_lines) against the worn piece named worn_name
+## Puts lines ([text, sign] from ItemStats.compare_lines) against the worn piece named worn_name
 ## in place of the item's text; no lines brings the text back.
 func show_compare(lines: Array[Array], worn_name: String) -> void:
 	_show_compare(lines, worn_name)

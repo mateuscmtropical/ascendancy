@@ -68,4 +68,4 @@ static func totals_text(inventory: Inventory) -> String:
 static func _weapon_text(
 	stat: ItemCatalog.Stat, raw: float, moveset: FighterMoves.Moveset
 ) -> String:
-	return ItemCatalog.stat_text(stat, ItemCatalog.shown_value(stat, raw, moveset))
+	return ItemCatalog.stat_text(stat, ItemStats.shown_value(stat, raw, moveset))

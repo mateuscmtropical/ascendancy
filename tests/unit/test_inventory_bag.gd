@@ -1,0 +1,150 @@
+extends GutTest
+## The bag's order, marks and rules: the sort button steps through quality, type and name; a piece
+## that came in is marked "New" until chosen; a piece not worn compares with the worn one; a stack
+## says how many; a full tab refuses a new piece (TotK); a stack stops at the limit; a locked piece
+## is neither dropped nor sold, and the keys lock and drop the chosen piece.
+
+var _inventory: Inventory
+var _screen: InventoryScreen
+
+
+func before_each() -> void:
+	_inventory = Inventory.new()
+	_screen = InventoryScreen.new()
+	_screen.inventory = _inventory
+	add_child_autofree(_inventory)
+	add_child_autofree(_screen)
+
+
+func after_each() -> void:
+	_screen.set_open(false)
+	get_tree().paused = false
+
+
+func test_the_sort_steps_through_quality_type_and_name() -> void:
+	_inventory.add_item(&"wolf_pelt", 1)
+	_inventory.add_item(&"boar_tusk", 1)
+	_inventory.add_item(&"goblin_charm", 1)
+
+	var by_name: Array[StringName] = _inventory.items_in(
+		ItemCatalog.Tab.MATERIALS, Inventory.Order.BY_NAME
+	)
+	var names: Array[String] = []
+
+	for item in by_name:
+		names.append(ItemCatalog.info(item)["name"])
+
+	var sorted_names: Array[String] = names.duplicate()
+
+	sorted_names.sort_custom(
+		func(first: String, second: String) -> bool: return first.naturalnocasecmp_to(second) < 0
+	)
+	assert_eq(names, sorted_names)
+
+	_screen.set_open(true)
+
+	for step in Inventory.Order.size():
+		_screen.flip_sort()
+
+	assert_eq(_screen.order, Inventory.Order.RAREST_FIRST, "four presses come back to the start")
+
+
+func test_a_new_piece_is_marked_until_it_is_chosen() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+
+	assert_true(_inventory.marks.is_new(&"espada_longa"))
+	assert_false(_inventory.marks.is_new(&"espada_curta"), "what the hero started with is not new")
+
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	_screen.choose(&"espada_longa")
+
+	assert_false(_inventory.marks.is_new(&"espada_longa"))
+
+
+func test_a_piece_not_worn_compares_with_the_worn_one() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	_screen.choose(&"espada_longa")
+
+	assert_string_contains(_screen.compare_text(), "Damage  50  »  60")
+
+	_screen.choose(&"espada_curta")
+
+	assert_eq(_screen.compare_text(), "", "the worn piece has nothing to compare with")
+
+
+func test_a_stack_says_how_many_and_a_single_piece_says_nothing() -> void:
+	assert_eq(ItemCard.count_text(28), "x28")
+	assert_eq(ItemCard.count_text(1), "")
+
+
+func test_a_full_apparel_tab_refuses_a_new_piece_but_a_kind_already_there_fits() -> void:
+	var refused: Array[StringName] = []
+	var places: int = Inventory.BAG_PLACES_BY_TAB[ItemCatalog.Tab.APPAREL]
+
+	_inventory.pickup_refused.connect(func(item: StringName) -> void: refused.append(item))
+
+	for index in places:
+		_inventory.add_item(GearRoll.rolled(&"capuz", 1, index / float(places)), 1)
+
+	assert_eq(_inventory.items_in(ItemCatalog.Tab.APPAREL).size(), places)
+	assert_false(_inventory.can_take(&"gibao", 1))
+
+	_inventory.pick_up(&"gibao", 1)
+
+	assert_eq(_inventory.count_of(&"gibao"), 0, "no place, it stays on the ground")
+	assert_eq(refused, [&"gibao"] as Array[StringName])
+	assert_true(_inventory.can_take(GearRoll.rolled(&"capuz", 1, 0.0), 1), "a kind already there")
+	assert_eq(InventoryScreen.count_text(ItemCatalog.Tab.APPAREL, 20), "Apparel 20 / 20")
+
+
+func test_a_stack_stops_at_the_limit() -> void:
+	_inventory.add_item(&"wolf_pelt", Inventory.STACK_LIMIT - 1)
+
+	assert_true(_inventory.can_take(&"wolf_pelt", 1))
+	assert_false(_inventory.can_take(&"wolf_pelt", 2))
+	assert_eq(InventoryScreen.count_text(ItemCatalog.Tab.MATERIALS, 1), "Materials 1")
+
+
+func test_a_locked_piece_is_neither_dropped_nor_sold() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+	_inventory.marks.toggle_lock(&"espada_longa")
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	_screen.choose(&"espada_longa")
+	_screen.drop_chosen()
+
+	assert_true(_inventory.marks.is_locked(&"espada_longa"))
+	assert_false(_inventory.sell(&"espada_longa", 10))
+	assert_eq(_inventory.count_of(&"espada_longa"), 1)
+
+	_inventory.marks.toggle_lock(&"espada_longa")
+	_screen.drop_chosen()
+
+	assert_eq(_inventory.count_of(&"espada_longa"), 0, "freed, it can go")
+	assert_false(_inventory.marks.is_locked(&"espada_longa"), "the lock goes with the last one")
+
+
+func test_the_keys_lock_and_drop_the_chosen_piece() -> void:
+	_inventory.add_item(&"bread", 3)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.CONSUMABLES)
+	_screen.choose(&"bread")
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_eq(_inventory.count_of(&"bread"), 2, "one thrown away")
+
+	_press_key(InventoryScreen.LOCK_KEY)
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_eq(_inventory.count_of(&"bread"), 2, "locked, it stays")
+
+
+func _press_key(key: Key) -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	press.physical_keycode = key
+	press.pressed = true
+	_screen._input(press)

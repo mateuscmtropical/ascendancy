@@ -193,8 +193,8 @@ func test_the_fall_leaves_every_coin_where_the_body_lies() -> void:
 	_kill()
 	await wait_physics_frames(2)
 
-	assert_eq(inventory.coins, coins - floori(coins * PlayerCombat.DROPPED_COIN_SHARE))
-	assert_eq(_combat.dropped_coins(), floori(coins * PlayerCombat.DROPPED_COIN_SHARE))
+	assert_eq(inventory.coins, coins - floori(coins * CoinStain.DROPPED_COIN_SHARE))
+	assert_eq(_combat.dropped_coins(), floori(coins * CoinStain.DROPPED_COIN_SHARE))
 	assert_string_contains(_combat.woke_line(), "Your %d coins lie where you fell" % coins)
 
 	await _wait_until_up()

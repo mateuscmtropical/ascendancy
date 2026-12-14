@@ -2,7 +2,8 @@ class_name LevelUpGlow
 extends Node3D
 ## The moment of a level up on the hero's own body: soft gold sparks rise from the feet past the
 ## head over a brief round flash on the ground, with a soft warm light; nothing has a hard edge
-## (rings and a column read as a glass tube). All fades and frees itself in SECONDS. Only a picture: nothing waits on it. LevelUpNotice puts one on the hero.
+## (rings and a column read as a glass tube). All fades and frees itself in SECONDS. Only a
+## picture: nothing waits on it. LevelUpNotice puts one on the hero.
 
 const GOLD: Color = Color(1.0, 0.9, 0.68)
 const SECONDS: float = 1.6

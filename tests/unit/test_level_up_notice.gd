@@ -155,9 +155,9 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
 	var shown_for: float = (
-		LevelUpNotice.BANNER_IN_SECONDS
-		+ LevelUpNotice.BANNER_HOLD_SECONDS
-		+ LevelUpNotice.BANNER_OUT_SECONDS
+		LevelUpBanner.IN_SECONDS
+		+ LevelUpBanner.HOLD_SECONDS
+		+ LevelUpBanner.OUT_SECONDS
 	)
 
 	assert_false(_notice.is_banner_shown())

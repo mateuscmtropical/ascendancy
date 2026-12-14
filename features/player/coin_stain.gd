@@ -5,7 +5,10 @@ extends Node3D
 ## stain and the old one is gone with its coins (PlayerCombat keeps only the last). The fallen body
 ## itself does not pick them up (PlayerCombat.is_fallen).
 
-## How close the hero has to come to take the coins back, in metres.
+## The share of the coins that stays on the ground at a fall (Elden Ring leaves all the runes) and
+## how close the hero has to come to take them back, in metres. Claude's numbers, based on Elden
+## Ring; the owner did not pick them.
+const DROPPED_COIN_SHARE: float = 1.0
 const PICK_RADIUS: float = 1.5
 const GOLD: Color = Color(1.0, 0.82, 0.4)
 const GLOW_HEIGHT: float = 0.35
@@ -22,14 +25,24 @@ var body: Node3D
 var _glow: MeshInstance3D = MeshInstance3D.new()
 
 
-## Leaves a stain with coins for body at spot under parent and returns it.
-static func drop(parent: Node, spot: Vector3, amount: int, owner_body: Node3D) -> CoinStain:
+## At a fall: takes DROPPED_COIN_SHARE of the coins of fallen_body and leaves them on the ground
+## where it lies; old_stain, not taken back, is gone with its coins. Null if there was nothing.
+static func drop_at_fall(fallen_body: Node3D, old_stain: CoinStain) -> CoinStain:
+	var inventory: Inventory = fallen_body.get_node_or_null(^"Inventory") as Inventory
+	var amount: int = floori(inventory.coins * DROPPED_COIN_SHARE) if inventory != null else 0
 	var stain: CoinStain = CoinStain.new()
 
+	if is_instance_valid(old_stain):
+		old_stain.queue_free()
+
+	if amount <= 0:
+		return null
+
+	inventory.add_coins(-amount)
 	stain.coins = amount
-	stain.body = owner_body
-	parent.add_child(stain)
-	stain.global_position = spot
+	stain.body = fallen_body
+	fallen_body.get_parent().add_child(stain)
+	stain.global_position = fallen_body.global_position
 
 	return stain
 

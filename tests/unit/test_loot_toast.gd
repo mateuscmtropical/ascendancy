@@ -38,6 +38,28 @@ func test_the_full_stack_never_covers_the_level_up_badge() -> void:
 		assert_false(badge.intersects(stack), "%s: selo %s, pilha %s" % [screen, badge, stack])
 
 
+func test_the_stack_is_held_to_the_bottom_right_corner_on_any_screen() -> void:
+	var screens: Array[Vector2] = [
+		Vector2(1920.0, 1080.0), Vector2(1024.0, 768.0), Vector2(3440.0, 1440.0)
+	]
+
+	for screen in screens:
+		var stack: Rect2 = LootToast.stack_rect_for(screen)
+		var margin: Vector2 = LootToast.CORNER_MARGIN * screen.y / LootToast.REFERENCE_HEIGHT
+
+		assert_almost_eq(stack.end, screen - margin, Vector2.ONE * 0.01, str(screen))
+		assert_gt(stack.position.x, screen.x * 0.5, "%s: off the middle of the fight" % screen)
+
+
+func test_a_lone_row_sits_at_the_bottom_of_the_stack() -> void:
+	_inventory.pick_up(&"boar_tusk", 1)
+	await wait_physics_frames(2)
+
+	var row: Control = _toast._stack.get_child(0)
+
+	assert_almost_eq(row.position.y + row.size.y, _toast._stack.size.y, 0.5)
+
+
 func test_the_toast_shows_while_the_badge_is_up() -> void:
 	var combat: PlayerCombat = PlayerCombat.new()
 	var vitals: Vitals = Vitals.new()

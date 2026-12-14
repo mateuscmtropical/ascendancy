@@ -6,7 +6,7 @@ extends Button
 ## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
 ## rodapé mostra o preço no lugar da quantidade (footer_text) e, na aba de compra, a faixa azul
 ## "Owned xN" (owned_count) no lugar de "Equipped". The footer says how many of the item are in the
-## bag ("x28"; nothing for one). A piece that came in and was not looked at yet (is_new) carries a
+## bag ("x28"; nothing for one). A piece that came in and was not looked at yet (mark_new) carries a
 ## gold "New" tag in the top right corner, as in Genshin.
 
 signal equip_requested(item: StringName)
@@ -46,7 +46,6 @@ func _init(
 	is_equipped: bool = false,
 	footer_text: String = "",
 	owned_count: int = 0,
-	is_new: bool = false,
 ) -> void:
 	var info: Dictionary = ItemCatalog.info(card_item)
 	var art: Panel = Panel.new()
@@ -101,9 +100,6 @@ func _init(
 
 	if not tag_text.is_empty():
 		art.add_child(_corner_tag())
-
-	if is_new:
-		art.add_child(_new_tag())
 
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT)
@@ -197,7 +193,7 @@ func _corner_tag() -> Panel:
 	return tag
 
 
-## A locked piece (Inventory.toggle_lock) shows a dark "Locked" tag over its stars.
+## A locked piece (ItemMarks.toggle_lock) shows a dark "Locked" tag over its stars.
 func set_locked(is_locked: bool) -> void:
 	var old: Node = get_node_or_null(^"LockedTag")
 
@@ -223,7 +219,15 @@ func is_locked_shown() -> bool:
 	return has_node(^"LockedTag") and not get_node(^"LockedTag").is_queued_for_deletion()
 
 
-## The gold "New" tag in the top right corner.
+## Puts the gold "New" tag in the top right corner (a piece not looked at yet).
+func mark_new() -> void:
+	add_child(_new_tag())
+
+
+func is_new_shown() -> bool:
+	return has_node(^"NewTag")
+
+
 func _new_tag() -> Panel:
 	var tag: Panel = Panel.new()
 	var tag_style: StyleBoxFlat = InventoryStyle.box(NEW_GOLD, 8)

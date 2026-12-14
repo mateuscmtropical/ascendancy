@@ -135,3 +135,110 @@ static func add_coin_badge(parent: Control, at: Vector2) -> Label:
 	parent.add_child(amount)
 
 	return amount
+
+
+## A bar of keys over a dark strip filling rect, each hint [[keys], words] drawn as caps and words.
+static func keys_bar(rect: Rect2, hints: Array[Array], size: int, gap: int) -> Panel:
+	var shade: Panel = Panel.new()
+	var bar: HBoxContainer = HBoxContainer.new()
+
+	shade.add_theme_stylebox_override(&"panel", box(Color(0.0, 0.0, 0.0, 0.35), 0))
+	shade.position = rect.position
+	shade.size = rect.size
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override(&"separation", gap)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(bar)
+
+	for hint in hints:
+		bar.add_child(key_hint(hint[0], hint[1], size, CREAM))
+
+	return shade
+
+
+## The round "X" that closes a screen, at the top right of a 1920 x 1080 layout.
+static func close_button(on_press: Callable) -> Button:
+	var close: Button = Button.new()
+	var ring: StyleBoxFlat = box(CREAM, 34)
+
+	ring.border_color = Color(CREAM_TEXT, 0.6)
+	ring.set_border_width_all(4)
+	close.text = "X"
+	close.focus_mode = Control.FOCUS_NONE
+	close.add_theme_font_override(&"font", font(900))
+	close.add_theme_font_size_override(&"font_size", 30)
+	close.add_theme_color_override(&"font_color", CREAM_TEXT)
+	close.add_theme_color_override(&"font_hover_color", CREAM_TEXT)
+
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		close.add_theme_stylebox_override(state, ring)
+
+	close.position = Vector2(1800.0, 30.0)
+	close.size = Vector2(64.0, 64.0)
+	close.pressed.connect(on_press)
+
+	return close
+
+
+## The dark rail down the left side that holds the tabs.
+static func rail(rect: Rect2) -> Panel:
+	var panel: Panel = Panel.new()
+	var rail_style: StyleBoxFlat = box(NIGHT, 0)
+
+	rail_style.border_color = Color(BEIGE, 0.35)
+	rail_style.border_width_right = 2
+	rail_style.border_width_left = 2
+	panel.add_theme_stylebox_override(&"panel", rail_style)
+	panel.position = rect.position
+	panel.size = rect.size
+
+	return panel
+
+
+## A round tab of the rail at spot: faint until chosen, a cream pill when chosen.
+static func rail_tab(spot: Vector2, side: float) -> Button:
+	var button: Button = Button.new()
+	var pill: StyleBoxFlat = box(CREAM, int(side * 0.5))
+
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_stylebox_override(&"normal", box(Color(1, 1, 1, 0.08), 38))
+	button.add_theme_stylebox_override(&"hover", box(Color(1, 1, 1, 0.18), 38))
+	button.add_theme_stylebox_override(&"pressed", pill)
+	button.add_theme_stylebox_override(&"hover_pressed", pill)
+	button.position = spot
+	button.size = Vector2(side, side)
+
+	return button
+
+
+## Makes button a cream pill with dark words filling rect (the sort button).
+static func style_pill(button: Button, rect: Rect2) -> void:
+	var pill: StyleBoxFlat = box(CREAM, int(rect.size.y * 0.5))
+
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override(&"font", font(800))
+	button.add_theme_font_size_override(&"font_size", 24)
+
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		button.add_theme_color_override(state, CREAM_TEXT)
+
+	button.add_theme_stylebox_override(&"normal", pill)
+	button.add_theme_stylebox_override(&"hover", box(Color.WHITE, int(rect.size.y * 0.5)))
+	button.add_theme_stylebox_override(&"pressed", pill)
+	button.position = rect.position
+	button.size = rect.size
+
+
+## The blurred world behind a screen, as the first child of layer.
+static func add_backdrop(layer: Node, shader: Shader) -> void:
+	var backdrop: ColorRect = ColorRect.new()
+	var blur: ShaderMaterial = ShaderMaterial.new()
+
+	blur.shader = shader
+	backdrop.material = blur
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(backdrop)
+	layer.move_child(backdrop, 0)

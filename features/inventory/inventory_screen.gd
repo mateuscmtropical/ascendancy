@@ -91,7 +91,7 @@ func _ready() -> void:
 	add_child(_icons)
 	add_child(_sounds)
 	add_child(_root)
-	_build_backdrop()
+	InventoryStyle.add_backdrop(self, BACKDROP_SHADER)
 	_build_rail()
 	_build_top()
 	_build_grid()
@@ -151,7 +151,7 @@ func _input(event: InputEvent) -> void:
 
 	if key.physical_keycode == LOCK_KEY:
 		get_viewport().set_input_as_handled()
-		inventory.toggle_lock(chosen_item)
+		inventory.marks.toggle_lock(chosen_item)
 	elif key.physical_keycode == DROP_KEY:
 		get_viewport().set_input_as_handled()
 		drop_chosen()
@@ -176,7 +176,7 @@ func set_open(should_open: bool) -> void:
 
 
 func show_tab(shown_tab: ItemCatalog.Tab) -> void:
-	var items: Array[StringName] = inventory.items_ordered(shown_tab, order)
+	var items: Array[StringName] = inventory.items_in(shown_tab, order)
 	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
 
 	tab = shown_tab
@@ -239,7 +239,7 @@ func toggle_equip(item: StringName) -> void:
 
 ## The count at the top: "Weapons 6 / 20" for a tab with places, "Materials 4" for stacks.
 static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
-	var places: int = Inventory.places_of(shown_tab)
+	var places: int = Inventory.BAG_PLACES_BY_TAB.get(shown_tab, 0)
 	var name: String = ItemCatalog.TAB_NAMES[shown_tab]
 
 	return PLACES_TEXT % [name, count, places] if places > 0 else "%s %d" % [name, count]
@@ -247,7 +247,8 @@ static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
 
 ## Throws one of the chosen item away (not a locked one), with the unequip sound.
 func drop_chosen() -> void:
-	if inventory.discard(chosen_item):
+	if not inventory.marks.is_locked(chosen_item) and inventory.count_of(chosen_item) > 0:
+		inventory.remove_item(chosen_item, 1)
 		_sounds.play(InventorySounds.Kind.UNEQUIP)
 
 
@@ -282,13 +283,13 @@ func choose(item: StringName) -> void:
 		inventory.is_equipped(item)
 	)
 
-	if inventory.is_locked(item):
+	if inventory.marks.is_locked(item):
 		_detail.set_amount_text("Owned: %d   ·   Locked" % inventory.count_of(item))
 
 	if not worn.is_empty():
-		_detail.show_compare(ItemCatalog.compare_lines(item, worn), ItemCatalog.info(worn)["name"])
+		_detail.show_compare(ItemStats.compare_lines(item, worn), ItemCatalog.info(worn)["name"])
 
-	inventory.mark_seen(item)
+	inventory.marks.mark_seen(item)
 
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
@@ -334,13 +335,13 @@ func _fill_grid(items: Array[StringName]) -> void:
 			item,
 			inventory.count_of(item),
 			_icons.icon_for(item),
-			inventory.is_equipped(item),
-			"",
-			0,
-			inventory.is_new(item)
+			inventory.is_equipped(item)
 		)
 
-		card.set_locked(inventory.is_locked(item))
+		if inventory.marks.is_new(item):
+			card.mark_new()
+
+		card.set_locked(inventory.marks.is_locked(item))
 		card.pressed.connect(_on_card_chosen.bind(item))
 		card.equip_requested.connect(toggle_equip)
 		card.focus_entered.connect(_on_card_chosen.bind(item))
@@ -349,47 +350,18 @@ func _fill_grid(items: Array[StringName]) -> void:
 		_cards[item] = card
 
 
-func _build_backdrop() -> void:
-	var backdrop: ColorRect = ColorRect.new()
-	var blur: ShaderMaterial = ShaderMaterial.new()
-
-	blur.shader = BACKDROP_SHADER
-	backdrop.material = blur
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-	move_child(backdrop, 0)
-
-
 func _build_rail() -> void:
-	var rail: Panel = Panel.new()
-	var rail_style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, 0)
-
-	rail_style.border_color = Color(InventoryStyle.BEIGE, 0.35)
-	rail_style.border_width_right = 2
-	rail_style.border_width_left = 2
-	rail.add_theme_stylebox_override(&"panel", rail_style)
-	rail.position = RAIL_RECT.position
-	rail.size = RAIL_RECT.size
-	_root.add_child(rail)
+	_root.add_child(InventoryStyle.rail(RAIL_RECT))
 
 	for rail_tab in ItemCatalog.TAB_NAMES:
 		_add_tab_button(rail_tab)
 
 
 func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
-	var button: Button = Button.new()
-	var symbol: TabSymbol = TabSymbol.new()
 	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
-	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(TAB_SIZE * 0.5))
+	var button: Button = InventoryStyle.rail_tab(Vector2(RAIL_RECT.position.x + 12.0, top), TAB_SIZE)
+	var symbol: TabSymbol = TabSymbol.new()
 
-	button.toggle_mode = true
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(Color(1, 1, 1, 0.08), 38))
-	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(Color(1, 1, 1, 0.18), 38))
-	button.add_theme_stylebox_override(&"pressed", pill)
-	button.add_theme_stylebox_override(&"hover_pressed", pill)
-	button.position = Vector2(RAIL_RECT.position.x + 12.0, top)
-	button.size = Vector2(TAB_SIZE, TAB_SIZE)
 	button.pressed.connect(switch_tab.bind(rail_tab))
 	symbol.tab = rail_tab
 	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -421,7 +393,6 @@ func _build_grid() -> void:
 
 ## The bar of keys at the bottom: each key drawn as a cap with what it does.
 func _build_keys() -> void:
-	var bar: HBoxContainer = HBoxContainer.new()
 	var hints: Array[Array] = [
 		[["Tab", "Shift+Tab"], "Change tab"],
 		[["Arrows"], "Move"],
@@ -430,22 +401,8 @@ func _build_keys() -> void:
 		[[OS.get_keycode_string(DROP_KEY)], "Drop"],
 		[[InputHints.key_of(TOGGLE_ACTION), "Esc"], "Close"],
 	]
-	var shade: Panel = Panel.new()
 
-	shade.add_theme_stylebox_override(&"panel", InventoryStyle.box(Color(0.0, 0.0, 0.0, 0.35), 0))
-	shade.position = KEYS_RECT.position
-	shade.size = KEYS_RECT.size
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(shade)
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override(&"separation", KEYS_GAP)
-	bar.position = KEYS_RECT.position
-	bar.size = KEYS_RECT.size
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(bar)
-
-	for hint in hints:
-		bar.add_child(InventoryStyle.key_hint(hint[0], hint[1], KEYS_SIZE, InventoryStyle.CREAM))
+	_root.add_child(InventoryStyle.keys_bar(KEYS_RECT, hints, KEYS_SIZE, KEYS_GAP))
 
 
 ## What the hero wears, in the order of the body's places (the Equipment tab's choices).
@@ -469,30 +426,12 @@ func _build_empty_text() -> void:
 
 
 func _build_sort() -> void:
-	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, int(SORT_RECT.size.y * 0.5))
-	var pill_hover: StyleBoxFlat = InventoryStyle.box(Color.WHITE, int(SORT_RECT.size.y * 0.5))
-
-	_sort.focus_mode = Control.FOCUS_NONE
-	_sort.add_theme_font_override(&"font", InventoryStyle.font(800))
-	_sort.add_theme_font_size_override(&"font_size", 24)
-	_sort.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
-	_sort.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
-	_sort.add_theme_color_override(&"font_pressed_color", InventoryStyle.CREAM_TEXT)
-	_sort.add_theme_stylebox_override(&"normal", pill)
-	_sort.add_theme_stylebox_override(&"hover", pill_hover)
-	_sort.add_theme_stylebox_override(&"pressed", pill)
-	_sort.position = SORT_RECT.position
-	_sort.size = SORT_RECT.size
+	InventoryStyle.style_pill(_sort, SORT_RECT)
 	_sort.pressed.connect(flip_sort)
 	_root.add_child(_sort)
 
 
 func _build_top() -> void:
-	var close: Button = Button.new()
-	var ring: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 34)
-
-	ring.border_color = Color(InventoryStyle.CREAM_TEXT, 0.6)
-	ring.set_border_width_all(4)
 	_title.position = Vector2(186.0, 40.0)
 	_root.add_child(_title)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -500,19 +439,7 @@ func _build_top() -> void:
 	_count.size = Vector2(420.0, 40.0)
 	_root.add_child(_count)
 	_coins = InventoryStyle.add_coin_badge(_root, Vector2(1240.0, 46.0))
-	close.text = "X"
-	close.focus_mode = Control.FOCUS_NONE
-	close.add_theme_font_override(&"font", InventoryStyle.font(900))
-	close.add_theme_font_size_override(&"font_size", 30)
-	close.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
-	close.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
-	close.add_theme_stylebox_override(&"normal", ring)
-	close.add_theme_stylebox_override(&"hover", ring)
-	close.add_theme_stylebox_override(&"pressed", ring)
-	close.position = Vector2(1800.0, 30.0)
-	close.size = Vector2(64.0, 64.0)
-	close.pressed.connect(set_open.bind(false))
-	_root.add_child(close)
+	_root.add_child(InventoryStyle.close_button(set_open.bind(false)))
 
 
 func coins_text() -> String:
