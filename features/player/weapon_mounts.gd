@@ -29,7 +29,7 @@ const SCABBARD_METAL: Color = Color(0.55, 0.5, 0.4)
 const SCABBARD_BAND_RADII: Vector2 = Vector2(0.038, 0.037)
 const SCABBARD_BAND_LENGTH: float = 0.035
 const BACK_BONE: StringName = &"spine_03"
-const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
+const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, -0.1, -0.16)
 const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {

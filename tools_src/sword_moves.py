@@ -232,15 +232,18 @@ REACH_HILT = pose(
 )
 GRAB_HILT = pose(
     REACH_HILT, chest=T(20, 30, 8), head=T(10, 30), sword=P(-0.093, 0.257, -0.190),
-    shield=P(-0.051, -0.118, -0.083), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.4, -0.1),
+    shield=P(-0.034, -0.108, -0.172), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.5, -0.2),
 )
 # the hand has run PULL_OUT back up the blade's line from the hilt (the chest has not turned yet, so the line is the
 # same): the sword is out of the sheath and still lies along it
 PULL_OUT = 0.30
 PULLED_OUT = pose(
     GRAB_HILT, head=T(4, 18), sword=GRAB_HILT["sword"] - SHEATH_BLADE.normalized() * PULL_OUT, elbow_r=P(0.9, -0.3, -0.3),
-    shield=P(-0.38, -0.08, -0.24), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.6, -0.7, -0.3),
+    shield=P(-0.34, -0.02, -0.34), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.4, -0.5, -0.8),
 )
+# The buckler hangs lower on the back now, between the shoulder blades (blind review of 2026-12-13: it floated above
+# the shoulder with sky between it and the neck), so the hand reaches it behind the back with the elbow back and
+# down instead of over the shoulder with the elbow at the ear, and brings it round the left flank.
 # the blade comes round out to the right and rises, point up and forward, before it drops into the guard (tipped
 # straight down first, the fist had to turn half a turn round the forearm: the owner saw the hand spin). Kept level
 # across the belly it stayed hidden behind the trunk from behind, the game's own camera: the sword seemed to appear in
@@ -272,8 +275,8 @@ CLIPS["Draw"] = [
 # the hands leave the sheathed hilt and the stowed buckler on their way down to the sides
 LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
 # the buckler hand sets off for the back earlier than the sword hand and takes longer on the way
-# 10 cm higher than where the draw has it: at that height it passed low behind the waist on its way up to the back
-BUCKLER_SET_OFF = {**{channel: PULLED_OUT[channel] for channel in ("face", "elbow_l")}, "shield": P(-0.38, -0.10, -0.14)}
+# by the left flank, the elbow back and out (keyed as the draw's, the fist turned 105 degrees on the way to the back)
+BUCKLER_SET_OFF = {"face": PULLED_OUT["face"], "elbow_l": P(-0.7, -0.6, -0.4), "shield": P(-0.36, -0.08, -0.26)}
 PULLED_BACK = {channel: value for channel, value in PULLED_OUT.items() if channel not in BUCKLER_SET_OFF}
 # the sword lifts a little before it sweeps across, and the empty hands swing a little past the sides before they hang
 SHEATHE_GATHER = pose(ARMED_REST, sword=ARMED_REST["sword"] + P(0.0, 0.02, 0.05), head=T(2, 10))
