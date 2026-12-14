@@ -220,7 +220,7 @@ func clip_for(animation: StringName) -> StringName:
 	if _fighter.is_blocking() and steps.has(animation):
 		return steps[animation]
 
-	return WeaponPoses.stance_clip(hold(), animation)
+	return WeaponPoses.stance_clip(hold(), animation, _weapon_in(ItemCatalog.Slot.MAIN_HAND))
 
 
 ## A pegada de agora: espada e escudo, uma das duas sozinha ou uma delas nas duas mãos.
@@ -609,11 +609,12 @@ func _refresh_hold() -> void:
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
 	var is_showing_stance: bool = shown != &"" and [_shown_animation, asked].has(shown)
 	var held_now: WeaponPoses.Hold = hold()
+	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
 	var from_seconds: float
 
 	_fighter.is_two_handed = _is_armed and held_now == WeaponPoses.Hold.TWO_HAND
 	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER if _fighter.is_two_handed else 1.0
-	_fighter.clip_by_move.assign(WeaponPoses.MOVE_CLIPS_BY_HOLD[held_now] if _is_armed else {})
+	_fighter.clip_by_move.assign(WeaponPoses.move_clips(held_now, main_weapon) if _is_armed else {})
 
 	if not is_showing_stance or clip_for(asked) == shown:
 		return
