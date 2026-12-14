@@ -21,7 +21,7 @@ func test_a_dying_creature_vanishes_instead_of_falling() -> void:
 	await wait_seconds(CreatureVanish.HOLD_SECONDS + CreatureVanish.FADE_SECONDS + 0.1)
 
 	for material in effect.materials():
-		assert_eq(material.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH)
+		assert_eq(material.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS)
 		assert_almost_eq(material.albedo_color.a, 0.0, 0.05, "sumiu")
 
 	assert_eq(_lowest_alpha(neighbour), 1.0, "o vizinho continua inteiro")
@@ -39,11 +39,7 @@ func test_it_glows_in_its_own_colour_while_dissolving() -> void:
 	var effect: CreatureVanish = dying.vanish(func() -> void: pass)
 
 	for material in effect.materials():
-		assert_eq(
-			material.emission,
-			Color(material.albedo_color, 1.0),
-			"glows in its own colour"
-		)
+		assert_eq(material.emission, Color(material.albedo_color, 1.0), "glows in its own colour")
 		assert_eq(material.emission_texture, material.albedo_texture, "and its own coat")
 
 

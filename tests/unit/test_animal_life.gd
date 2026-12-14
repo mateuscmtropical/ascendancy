@@ -130,7 +130,11 @@ func test_a_killed_animal_falls_at_normal_pace_then_vanishes_and_leaves() -> voi
 
 	await wait_seconds(player.get_animation(&"Death").length + 0.3)
 
-	assert_eq(_vanishes(cow), 1, "on the ground, it vanishes in the effect")
+	assert_eq(_vanishes(cow), 0, "on the ground, it lies still a while")
+
+	await wait_seconds(CreatureBody.CORPSE_SECONDS)
+
+	assert_eq(_vanishes(cow), 1, "then it vanishes in the effect")
 
 	await wait_seconds(CreatureVanish.HOLD_SECONDS + CreatureVanish.SPARK_SECONDS + 0.3)
 
