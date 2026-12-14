@@ -1,18 +1,23 @@
 class_name HitSparks
 extends Node3D
 ## A burst at the point where a blow meets a creature (review of 13/12: past the flash and the red
-## vignette nothing told a hit had landed). Hot sparks fly back toward the striker and a puff of
+## vignette nothing told a hit had landed; Zelda draws an impact star, Elden Ring a burst with
+## sparks). A bright star flashes on the spot, hot sparks fly back toward the striker and a puff of
 ## dust opens and drifts up; a blow caught on a shield throws more sparks and no dust. Runs in game
 ## time, so the hit stop (HitStop) holds the burst in the air on the stopped frame. Drawing only:
 ## damage, push and timings do not change. All numbers here are Claude's, the owner chose none.
 
 const SPARK_COLOR: Color = Color(2.6, 2.0, 1.1)
 const DUST_COLOR: Color = Color(0.66, 0.6, 0.5, 0.55)
-const SPARKS_ON_FLESH: int = 9
-const SPARKS_ON_SHIELD: int = 18
-const DUST_PUFFS: int = 7
-const SPARK_SECONDS: float = 0.22
-const DUST_SECONDS: float = 0.45
+const SPARKS_ON_FLESH: int = 12
+const SPARKS_ON_SHIELD: int = 22
+const DUST_PUFFS: int = 8
+const SPARK_SECONDS: float = 0.25
+const DUST_SECONDS: float = 0.5
+## The star: its width (m) at full size and how long it shows. The first try (sparks of 3.5 cm and
+## puffs of 22 cm, no star) did not show at the fight camera's distance (recording of 13/12).
+const STAR_SIZE: float = 0.6
+const STAR_SECONDS: float = 0.1
 ## Spark speed range (m/s) and the cone around the way back to the striker (degrees).
 const SPARK_SPEED: Vector2 = Vector2(3.0, 6.5)
 const SPARK_SPREAD: float = 55.0
@@ -30,7 +35,9 @@ static func burst(world: Node, point: Vector3, direction: Vector3, is_blocked: b
 
 	world.add_child(sparks)
 	sparks.global_position = point
-	sparks.get_tree().create_timer(LIFE_SECONDS).timeout.connect(sparks.queue_free)
+
+	if sparks.is_inside_tree():
+		sparks.get_tree().create_timer(LIFE_SECONDS).timeout.connect(sparks.queue_free)
 
 	return sparks
 
@@ -48,6 +55,8 @@ static func build(direction: Vector3, is_blocked: bool) -> HitSparks:
 	if not is_blocked:
 		sparks.add_child(_dust())
 
+	sparks.add_child(_star())
+
 	return sparks
 
 
@@ -55,7 +64,7 @@ static func _sparks(back: Vector3, amount: int) -> CPUParticles3D:
 	var emitter: CPUParticles3D = _emitter(amount, SPARK_SECONDS, _spark_look())
 	var mesh: QuadMesh = QuadMesh.new()
 
-	mesh.size = Vector2(0.035, 0.035)
+	mesh.size = Vector2(0.08, 0.08)
 	emitter.mesh = mesh
 	emitter.direction = back
 	emitter.spread = SPARK_SPREAD
@@ -73,7 +82,7 @@ static func _dust() -> CPUParticles3D:
 	var emitter: CPUParticles3D = _emitter(DUST_PUFFS, DUST_SECONDS, _dust_look())
 	var mesh: QuadMesh = QuadMesh.new()
 
-	mesh.size = Vector2(0.22, 0.22)
+	mesh.size = Vector2(0.38, 0.38)
 	emitter.mesh = mesh
 	emitter.direction = Vector3.UP
 	emitter.spread = 80.0
@@ -83,6 +92,21 @@ static func _dust() -> CPUParticles3D:
 	emitter.damping_min = 2.0
 	emitter.damping_max = 3.0
 	emitter.scale_amount_curve = _fading(0.5, 1.4)
+	emitter.color_ramp = _thinning()
+
+	return emitter
+
+
+static func _star() -> CPUParticles3D:
+	var emitter: CPUParticles3D = _emitter(1, STAR_SECONDS, _spark_look())
+	var mesh: QuadMesh = QuadMesh.new()
+
+	mesh.size = Vector2(STAR_SIZE, STAR_SIZE)
+	emitter.mesh = mesh
+	emitter.initial_velocity_min = 0.0
+	emitter.initial_velocity_max = 0.0
+	emitter.gravity = Vector3.ZERO
+	emitter.scale_amount_curve = _fading(0.6, 1.0)
 	emitter.color_ramp = _thinning()
 
 	return emitter
@@ -143,14 +167,14 @@ static func _particle_material(color: Color) -> StandardMaterial3D:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	material.albedo_color = color
-	material.albedo_texture = _round_spot()
+	material.albedo_texture = round_spot()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	return material
 
 
 ## A soft round spot, white in the middle and clear at the rim, so sparks and puffs are not squares.
-static func _round_spot() -> GradientTexture2D:
+static func round_spot() -> GradientTexture2D:
 	var spot: GradientTexture2D = GradientTexture2D.new()
 
 	spot.gradient = _thinning()

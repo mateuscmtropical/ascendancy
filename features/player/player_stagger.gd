@@ -27,9 +27,8 @@ const GUARD_SECONDS: float = 0.15
 const GUARD_RECOIL: float = 0.3
 const GUARD_HIT_STOP_SECONDS: float = 0.05
 const GUARD_SHAKE: float = 0.15
-## Sparks where the blow met the shield: how many, how long, and where from the feet.
-const GUARD_SPARKS: int = 14
-const GUARD_SPARK_SECONDS: float = 0.35
+## Where the blow meets the shield, from the feet: the burst of a blow caught on a shield
+## (HitSparks; the dissolve's little squares read as a white bubble, review of 13/12).
 const GUARD_SPARK_SPOT: Vector3 = Vector3(0.0, 1.15, 0.45)
 
 @export var player: PlayerController
@@ -67,8 +66,8 @@ func hold(blow_direction: Vector3) -> void:
 
 	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
 	camera.shake(GUARD_SHAKE)
-	CreatureVanish.spark_at(
-		player, model.global_transform * GUARD_SPARK_SPOT, GUARD_SPARKS, GUARD_SPARK_SECONDS
+	HitSparks.burst(
+		player.get_parent(), model.global_transform * GUARD_SPARK_SPOT, blow_direction, true
 	)
 
 	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():

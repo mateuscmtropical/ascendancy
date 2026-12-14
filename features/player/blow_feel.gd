@@ -31,8 +31,9 @@ var _has_felt_strike: bool = false
 ## its children's): the check sees the pieces before they fall.
 func _ready() -> void:
 	fighter.strike_reached.connect(_on_strike_reached)
-	# The first burst would stall on compiling its materials: light one up hidden at load.
-	EffectPrewarm.keep(HitSparks.build(Vector3.FORWARD, false), get_parent() as Node3D)
+	# The first burst would stall on compiling its materials: one goes off under the ground at load
+	# (after the body is ready: it cannot take children while it sets up its own).
+	_warm_sparks.call_deferred()
 
 
 ## A blow struck by context hurt a creature; only the player's own body carries a BlowFeel.
@@ -67,6 +68,15 @@ func _on_strike_reached(move: UnarmedFighter.Move) -> void:
 
 	if not Destruction.find_pieces_in_reach(impact, body.get_world_3d()).is_empty():
 		_feel(HIT_STOP_SECONDS, HIT_SHAKE)
+
+
+func _warm_sparks() -> void:
+	var body: Node3D = get_parent() as Node3D
+
+	if body != null and body.is_inside_tree():
+		HitSparks.burst(
+			body, body.global_position + Vector3.DOWN * EffectPrewarm.DEPTH, Vector3.FORWARD, false
+		)
 
 
 func _feel(stop_seconds: float, shake: float) -> void:
