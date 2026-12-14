@@ -1,7 +1,8 @@
 class_name SheathSwing
 extends RefCounted
-## The sheathed sword hangs from the belt and swings away when a leg comes into it: about its hanger (the
-## grip), just far enough for the blade to clear the left thigh and calf, then back to its rest more slowly.
+## The scabbard (and the sword in it) hangs from the belt and swings away when a leg comes into it: about its
+## hanger (the grip), just far enough for the blade to clear the left thigh and calf, then back to its rest more
+## slowly.
 ## Rigid on the pelvis, the blade went up to 6 cm through the left thigh in the kick chain (P2, 2026-12-13).
 
 ## leg bone, the next bone down and the radius of the leg round them (m), about the character's mesh plus
@@ -12,27 +13,38 @@ const PUSHES_PER_FRAME: int = 3
 const RETURN_SECONDS: float = 0.3
 
 var _weapon: Node3D
+var _riders: Array[Node3D] = []
 var _rest: Transform3D
 var _grip: Vector3
 var _tip: Vector3
 var _turn: Quaternion = Quaternion.IDENTITY
 
 
-## The sheathed weapon as it was just stowed (its rest), or null when none is sheathed.
-func follow(weapon: Node3D) -> void:
+## The scabbard (or the sheathed weapon) as it was just stowed (its rest), or null when there is none.
+## Its hanger and point are the markers named `hanger` and `point`.
+func follow(
+	weapon: Node3D, hanger: String = WeaponHands.GRIP_MARKER, point: String = WeaponHands.BLADE_TIP_MARKER
+) -> void:
 	_weapon = weapon
+	_riders = []
 	_turn = Quaternion.IDENTITY
 
 	if weapon == null:
 		return
 
 	_rest = weapon.transform
-	_grip = _rest * (weapon.find_child(WeaponHands.GRIP_MARKER, true, false) as Node3D).position
-	_tip = _rest * (weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) as Node3D).position
+	_grip = _rest * (weapon.find_child(hanger, true, false) as Node3D).position
+	_tip = _rest * (weapon.find_child(point, true, false) as Node3D).position
 
 
-## `anchor_of(bone)` gives a node at the bone as drawn (after the modifiers).
-func advance(anchor_of: Callable, delta: float) -> void:
+## Stowed at the same place as the followed one (the sword in its scabbard): turns with it from now on.
+func carry(rider: Node3D) -> void:
+	_riders = [rider]
+
+
+## `anchor_of(bone)` gives a node at the bone as drawn (after the modifiers). A rider is turned too unless
+## `is_rider_free` (something else is placing it, as the hand-over's settle).
+func advance(anchor_of: Callable, delta: float, is_rider_free: bool = false) -> void:
 	if not is_instance_valid(_weapon):
 		return
 
@@ -52,6 +64,9 @@ func advance(anchor_of: Callable, delta: float) -> void:
 		_push_out_of(legs)
 
 	_weapon.transform = Transform3D(Basis(_turn), _grip - Basis(_turn) * _grip) * _rest
+
+	for rider in _riders.filter(func(node: Node3D) -> bool: return is_instance_valid(node) and not is_rider_free):
+		rider.transform = _weapon.transform
 
 
 ## Turns the blade about the grip just enough to take its deepest point out of the leg.

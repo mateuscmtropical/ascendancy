@@ -227,18 +227,18 @@ SHEATH_BLADE = P(-0.84, -0.19, -0.50)
 # degrees to the right and leaning 6 back.
 IDLE_HIPS = {"pelvis": P(0.0, -0.045, -0.079), "hips": T(-13, -6)}
 REACH_HILT = pose(
-    GUARD, **IDLE_HIPS, chest=T(10, 26, 4), head=T(2, 12), sword=P(0.16, 0.30, -0.32), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
+    GUARD, **IDLE_HIPS, chest=T(10, 26, 4), head=T(6, 22), sword=P(0.16, 0.30, -0.32), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
     shield=P(-0.27, -0.13, -0.42), face=P(-0.85, -0.5, 0.2), elbow_l=P(-0.8, -0.5, 0.1),
 )
 GRAB_HILT = pose(
-    REACH_HILT, chest=T(20, 30, 8), head=T(6, 16), sword=P(-0.093, 0.257, -0.190),
+    REACH_HILT, chest=T(20, 30, 8), head=T(10, 30), sword=P(-0.093, 0.257, -0.190),
     shield=P(-0.051, -0.118, -0.083), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.4, -0.1),
 )
 # the hand has run PULL_OUT back up the blade's line from the hilt (the chest has not turned yet, so the line is the
 # same): the sword is out of the sheath and still lies along it
 PULL_OUT = 0.30
 PULLED_OUT = pose(
-    GRAB_HILT, head=T(2, 10), sword=GRAB_HILT["sword"] - SHEATH_BLADE.normalized() * PULL_OUT, elbow_r=P(0.9, -0.3, -0.3),
+    GRAB_HILT, head=T(4, 18), sword=GRAB_HILT["sword"] - SHEATH_BLADE.normalized() * PULL_OUT, elbow_r=P(0.9, -0.3, -0.3),
     shield=P(-0.38, -0.08, -0.24), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.6, -0.7, -0.3),
 )
 # the blade comes round out to the right and rises, point up and forward, before it drops into the guard (tipped
@@ -260,8 +260,14 @@ ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), s
 DRAW_GRAB_FRAME, SHEATHE_GRAB_FRAME = 9, 14
 HANDS_DOWN = pose(ARMS_DOWN, **IDLE_HIPS)
 ARMED_REST = pose(REST, **IDLE_HIPS)
+# Anticipation and settle (blind review of 2026-12-13: the gestures started and ended abruptly, against Elden Ring's
+# gather, throw and settle), in the same frames: before the reach the shoulders gather the other way and the eyes
+# go to the hilt; after it the sword sinks a little past the rest and comes back up to it.
+DRAW_GATHER = pose(HANDS_DOWN, chest=T(-6, 6), head=T(4, 14))
+DRAW_SETTLE = pose(ARMED_REST, chest=T(-4, 6), sword=ARMED_REST["sword"] + P(0.0, 0.03, -0.04))
 CLIPS["Draw"] = [
-    (0, HANDS_DOWN), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD), (30, ARMED_REST),
+    (0, HANDS_DOWN), (2, DRAW_GATHER), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD),
+    (25, DRAW_SETTLE), (30, ARMED_REST),
 ]
 # the hands leave the sheathed hilt and the stowed buckler on their way down to the sides
 LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
@@ -269,9 +275,12 @@ LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
 # 10 cm higher than where the draw has it: at that height it passed low behind the waist on its way up to the back
 BUCKLER_SET_OFF = {**{channel: PULLED_OUT[channel] for channel in ("face", "elbow_l")}, "shield": P(-0.38, -0.10, -0.14)}
 PULLED_BACK = {channel: value for channel, value in PULLED_OUT.items() if channel not in BUCKLER_SET_OFF}
+# the sword lifts a little before it sweeps across, and the empty hands swing a little past the sides before they hang
+SHEATHE_GATHER = pose(ARMED_REST, sword=ARMED_REST["sword"] + P(0.0, 0.02, 0.05), head=T(2, 10))
+HANDS_SWING = pose(HANDS_DOWN, sword=HANDS_DOWN["sword"] + P(0.0, -0.05, 0.01), shield=HANDS_DOWN["shield"] + P(0.0, -0.05, 0.01))
 CLIPS["Sheathe"] = [
-    (0, ARMED_REST), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
-    (20, LET_GO), (28, HANDS_DOWN),
+    (0, ARMED_REST), (2, SHEATHE_GATHER), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
+    (20, LET_GO), (24, HANDS_SWING), (28, HANDS_DOWN),
 ]
 
 

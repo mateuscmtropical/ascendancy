@@ -68,6 +68,8 @@ var _tension: CastTension
 ## Trejeitos, cabeça na curva e joelho no pouso; nasce no primeiro uso (morador: só perto da
 ## câmera e enquanto há trejeito).
 var _accents: BodyAccents
+## knees bent by a gesture over the landing's (WeaponHands: drawing and sheathing), BodyAccents.knee_dip
+var gesture_dip: float = 0.0
 var _gestures: IdleGestures
 ## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
 ## dos modificadores: andando, o gesto no tronco não aparece nela).
@@ -227,7 +229,7 @@ func set_sway(sway: BodySway) -> void:
 	var accents: BodyAccents = body_accents()
 
 	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
-	accents.knee_dip = sway.dip
+	accents.knee_dip = sway.dip + gesture_dip
 	accents.head_lead = sway.head_turn
 	accents.is_still = _is_resting() and sway.is_settled()
 
