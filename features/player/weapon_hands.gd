@@ -324,7 +324,11 @@ func _advance_switch(delta: float) -> void:
 		_model.stop_upper_body()
 
 	_model.gesture_dip = (
-		switch_dip(_switch_clip_seconds - _switch_clip_seconds_left, _switch_grab_seconds, _switch_clip_seconds)
+		switch_dip(
+			_switch_clip_seconds - _switch_clip_seconds_left,
+			_switch_grab_seconds,
+			_switch_clip_seconds
+		)
 		* clampf(1.0 - _ground_speed() / SWITCH_DIP_FADE_SPEED, 0.0, 1.0)
 	)
 
@@ -416,14 +420,16 @@ func _place_weapons() -> void:
 	var sword: Node3D
 
 	# Toda troca de arma passa aqui: guardada, a pegada de duas mãos cai; postura e golpes juntos.
-	_is_two_handed = _is_two_handed and _is_armed and main_weapon != ""
+	_is_two_handed = _is_two_handed and _is_armed and _allows_two_hands(main_weapon)
 	_is_shield_two_handed = (
 		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
 	_refresh_hold()
 
 	# made ahead of the first hand-over, so they already follow their bones when it comes
-	for bone in [MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES:
+	for bone in (
+		[MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES
+	):
 		_anchor(bone)
 
 	sword = WeaponMounts.mount_both(
@@ -465,7 +471,9 @@ func is_two_handed() -> bool:
 
 ## Com as duas armas de fora, a que muda de lugar (o escudo vai às costas ou a espada à cintura, ou
 ## voltam) faz o gesto e troca no instante da pegada, como ao sacar; sem isso a troca é na hora.
-func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
+func _set_grip(wants_two_hands: bool, is_shield_two_handed: bool) -> void:
+	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
+	var is_two_handed: bool = wants_two_hands and _allows_two_hands(main_weapon)
 	var clip: StringName = WeaponPoses.grip_clip(
 		_has_sword() and is_shield_two_handed != _is_shield_two_handed,
 		is_shield_two_handed,
@@ -501,7 +509,10 @@ func _take_grip() -> void:
 
 ## A weapon's attachment, not the scabbard's (which never changes place).
 func _is_weapon(attachment: Node3D) -> bool:
-	return is_instance_valid(attachment) and not WeaponMounts.weapon_of(attachment).has_meta(WeaponMounts.SCABBARD_META)
+	return (
+		is_instance_valid(attachment)
+		and not WeaponMounts.weapon_of(attachment).has_meta(WeaponMounts.SCABBARD_META)
+	)
 
 
 ## The weapon starts where it was (read on the bone's pose now, before the attachment follows it).
@@ -621,6 +632,11 @@ func _refresh_hold() -> void:
 
 	from_seconds = _model.animation_phase() * _model.animation_length(clip_for(asked))
 	_model.play_animation(animation_for(asked), 1.0, HOLD_BLEND_SECONDS, from_seconds)
+
+
+## Duas mãos só numa arma de verdade e que tenha cabo para a segunda mão (a adaga não tem).
+func _allows_two_hands(main_weapon: String) -> bool:
+	return main_weapon != "" and ItemCatalog.allows_two_hands(StringName(main_weapon))
 
 
 ## O nome do glb da arma equipada no lugar, ou vazio se não há.

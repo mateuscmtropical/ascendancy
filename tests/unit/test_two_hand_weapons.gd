@@ -1,10 +1,11 @@
 extends GutTest
 ## Duas mãos nas armas. Clava, machado e maça têm a segunda pegada (grip_off) onde os clipes
 ## melee/*_2H põem a palma esquerda, como as espadas: o braço segue o clipe e a palma fica no
-## cabo sem modificador. A adaga tem a segunda pegada noutro ponto: TwoHandGrip + LeftArmGrip
-## levam a palma até o grip_off no mesmo quadro (sem atraso), alinhando a mão ao cabo e o
-## cotovelo ao tronco. A lança também segue o clipe (segunda pegada fora do alcance): a mão fica
-## na haste.
+## cabo sem modificador. A adaga não entra em duas mãos (ItemCatalog.allows_two_hands). O
+## LeftArmGrip, que leva a palma a uma segunda pegada noutro ponto do cabo no mesmo quadro
+## (sem atraso), alinhando a mão ao cabo e o cotovelo ao tronco, é medido ligado à mão na adaga,
+## a única arma com o grip_off fora do lugar do clipe. A lança segue o clipe (segunda pegada fora
+## do alcance): a mão fica na haste.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const TwoHandClips: GDScript = preload("res://tests/unit/test_two_hand_clips.gd")
@@ -33,20 +34,13 @@ const EXTRA_CLIPS_BY_WEAPON: Dictionary[String, Array] = {
 	"clava": [&"melee/Great_Heavy", &"melee/Great_Run_Slash"],
 	"machado": [&"melee/Great_Smash", &"melee/Great_Heavy", &"melee/Great_Run_Slash"],
 	"maca": [&"melee/Great_Smash", &"melee/Great_Heavy", &"melee/Great_Run_Slash"],
-	"adaga":
-	[
-		&"melee/Great_Thrust",
-		&"melee/Great_Thrust_Long",
-		&"melee/Great_Heavy",
-		&"melee/Great_Run_Slash",
-	],
 }
 
 
 func test_the_left_palm_stays_aligned_on_the_second_grip_through_every_clip(
 	weapon: String = use_parameters(OTHER_WEAPONS)
 ) -> void:
-	var player: PlayerController = await _two_handed_player(weapon)
+	var player: PlayerController = await _player_with_forced_grip(weapon)
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 	var clips: Array[StringName] = _clips_for(weapon)
@@ -93,7 +87,7 @@ func test_the_clip_alone_closes_the_left_palm_on_the_heavy_grips(
 
 
 func test_the_left_hand_tracks_a_fast_cut_without_one_frame_lag() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+	var player: PlayerController = await _player_with_forced_grip("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[UnarmedFighter.Move.GREAT_DIAGONAL]
 
@@ -107,7 +101,7 @@ func test_the_left_hand_tracks_a_fast_cut_without_one_frame_lag() -> void:
 
 
 func test_the_elbow_pole_turns_with_the_chest() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+	var player: PlayerController = await _player_with_forced_grip("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var skeleton: Skeleton3D = model.skeleton()
 	var modifier: LeftArmGrip = skeleton.get_node(MODIFIER_NODE) as LeftArmGrip
@@ -133,13 +127,16 @@ func test_the_elbow_pole_turns_with_the_chest() -> void:
 
 
 func test_the_left_hand_stays_on_the_grip_over_upper_body_and_accents() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+	var player: PlayerController = await _player_with_forced_grip("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var skeleton: Skeleton3D = model.skeleton()
 	var modifier: LeftArmGrip = skeleton.get_node(MODIFIER_NODE) as LeftArmGrip
 
 	model.body_accents()
 	model.play_upper_body(&"melee/Great_Diagonal", 0.0, 0.01, 0.4)
+	# Com o processo da pegada parado (a adaga não entra em duas mãos no jogo) o teste faz o que
+	# TwoHandGrip._process faz a cada quadro: o modificador volta a ser o último.
+	skeleton.move_child(modifier, -1)
 	await wait_process_frames(2)
 
 	assert_eq(modifier.get_index(), skeleton.get_child_count() - 1, "LeftArmGrip runs last")
@@ -147,7 +144,7 @@ func test_the_left_hand_stays_on_the_grip_over_upper_body_and_accents() -> void:
 
 
 func test_the_clips_alone_leave_the_dagger_hand_farther_from_its_grip() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+	var player: PlayerController = await _player_with_forced_grip("adaga")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 	var with_modifier: float = (await _worst_gap_and_alignment(player, &"melee/Idle_Armed_2H")).x
 
@@ -191,49 +188,65 @@ func test_only_weapons_with_the_second_grip_elsewhere_need_the_correction(
 	glb.free()
 
 
-func test_one_hand_sheathing_and_the_shield_let_the_arm_go() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+func test_the_grip_key_the_shield_and_the_sheathe_switch_the_heavy_hold() -> void:
+	var player: PlayerController = await _two_handed_player("machado")
 	var hands: WeaponHands = player.get_node("WeaponHands")
 	var inventory: Inventory = player.get_node("Inventory")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 
-	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
-	await wait_process_frames(2)
-
-	assert_false(grip.is_correcting(), "one hand")
+	assert_true(hands.is_two_handed(), "two hands")
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 	await wait_process_frames(2)
 
-	assert_true(grip.is_correcting(), "two hands again")
+	assert_false(hands.is_two_handed(), "one hand")
+
+	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+	await wait_process_frames(2)
+
+	assert_true(hands.is_two_handed(), "two hands again")
 
 	inventory.equip(&"broquel")
 	await wait_process_frames(2)
 
-	assert_false(grip.is_correcting(), "shield in the left hand")
+	assert_false(hands.is_two_handed(), "shield in the left hand")
 
 	inventory.unequip(&"broquel")
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 	await wait_process_frames(2)
 
-	assert_true(grip.is_correcting(), "two hands without the shield")
+	assert_true(hands.is_two_handed(), "two hands without the shield")
+	assert_false(grip.is_correcting(), "the axe arm follows the clip")
 
 	hands.set_armed(false)
 	await wait_process_frames(2)
 
-	assert_false(grip.is_correcting(), "sheathed")
+	assert_false(hands.is_two_handed(), "sheathed")
+
+
+## Decisão do dono (15/12): a adaga é curta demais para a segunda mão; a tecla de duas mãos não
+## faz nada nela.
+func test_the_dagger_stays_in_one_hand() -> void:
+	var player: PlayerController = await _two_handed_player("adaga")
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
+
+	assert_false(hands.is_two_handed(), "the grip key does nothing on the dagger")
+	assert_false(grip.is_correcting())
+	assert_false(ItemCatalog.allows_two_hands(&"adaga"))
+	assert_true(ItemCatalog.allows_two_hands(&"machado"))
 
 
 ## The sheathe key puts the weapon away with the animation and frees its node while the hold is
 ## still two hands: the arm must let go instead of following a freed weapon.
 func test_sheathing_with_the_key_in_two_hands_lets_the_arm_go(
-	weapon: String = use_parameters(OTHER_WEAPONS)
+	weapon: String = use_parameters(HEAVY_WEAPONS)
 ) -> void:
 	var player: PlayerController = await _two_handed_player(weapon)
 	var hands: WeaponHands = player.get_node("WeaponHands")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 
-	assert_true(grip.is_correcting(), "two hands before the sheathe")
+	assert_true(hands.is_two_handed(), "two hands before the sheathe")
 
 	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
 	await wait_seconds(1.5)
@@ -244,7 +257,7 @@ func test_sheathing_with_the_key_in_two_hands_lets_the_arm_go(
 
 
 func test_changing_weapon_in_two_hands_follows_the_new_weapon() -> void:
-	var player: PlayerController = await _two_handed_player("adaga")
+	var player: PlayerController = await _two_handed_player("maca")
 	var inventory: Inventory = player.get_node("Inventory")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 
@@ -253,11 +266,13 @@ func test_changing_weapon_in_two_hands_follows_the_new_weapon() -> void:
 	await wait_process_frames(3)
 
 	assert_false(grip.is_correcting(), "a sword needs no modifier")
+	inventory.add_item(&"adaga", 1)
 
 	inventory.equip(&"adaga")
 	await wait_process_frames(3)
 
-	assert_eq((player.get_node("WeaponHands") as WeaponHands).is_two_handed(), grip.is_correcting())
+	assert_false((player.get_node("WeaponHands") as WeaponHands).is_two_handed(), "dagger drops it")
+	assert_false(grip.is_correcting())
 
 
 func _clips_for(weapon: String) -> Array[StringName]:
@@ -398,6 +413,20 @@ func _two_handed_player(weapon: String) -> PlayerController:
 	_bone_transform(model, LEFT_HAND)
 	_bone_transform(model, LEFT_ELBOW)
 	_bone_transform(model, LEFT_SHOULDER)
+	await wait_process_frames(2)
+
+	return player
+
+
+## A arma sacada com o LeftArmGrip ligado à mão à força, para medir o modificador numa arma que
+## não entra em duas mãos no jogo (os clipes são tocados direto).
+func _player_with_forced_grip(weapon: String) -> PlayerController:
+	var player: PlayerController = await _two_handed_player(weapon)
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
+
+	grip.set_process(false)
+	grip.attach(_main_weapon(model))
 	await wait_process_frames(2)
 
 	return player

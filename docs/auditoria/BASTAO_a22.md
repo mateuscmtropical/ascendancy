@@ -15,9 +15,8 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
   as três: o braço segue o clipe e o `LeftArmGrip` só liga na adaga. Medido: palma < 3 cm do cabo em todos os clipes de
   duas mãos (Sword_Idle_2H, Idle_Armed_2H, passos, pulo, rolagem, Great_*), alinhamento > 0,98.
 - Geradores: `build_starter_weapons.py` e `build_more_weapons.py` aceitam `-- nome...` (refaz só os pedidos).
-- Testes: test_two_hand_weapons 11/12 (a falha é a ANTIGA da adaga: `adaga in melee/Great_Thrust_Long: left palm off
-  grip_off`, 0,0369 < 0,03; o braço esticado não alcança, a mão teria de ir mais à frente que o braço na estocada longa).
-  test_two_hand_clips, test_starter_weapons, test_heavy_two_hand, test_two_hand_grip, test_weapon_poses, test_equipment,
+- Testes (depois da decisão da adaga): test_two_hand_weapons + test_heavy_two_hand 20/20; a falha antiga da adaga na
+  estocada longa sumiu porque a adaga não tem mais golpes de duas mãos. Antes: test_two_hand_clips, test_starter_weapons, test_heavy_two_hand, test_two_hand_grip, test_weapon_poses, test_equipment,
   test_weapon_movesets, test_weapon_swap, test_shield_grips: 71/71.
 - Ferramentas na nuvem (descoberto nesta rodada): download.blender.org é BLOQUEADO pela rede, mas o Blender como módulo
   Python funciona: `python3 -m venv ~/gd/bpyenv && ~/gd/bpyenv/bin/pip install bpy==5.2.3 numpy` (Python 3.13). Rodar um
@@ -29,11 +28,12 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
 - Visual: conferido só numa folha do Blender (Cycles) com as pegadas marcadas; falta print/vídeo no jogo e revisão cega no PC
   (`fight_reel.tscn --reel=sword` ou a gravação f_weapons_2h com clava, machado e maça em duas mãos).
 
-## Perguntas ao dono
-1. Adaga em duas mãos: a lâmina de um palmo não lê como arma de duas mãos e o braço não alcança na estocada longa
-   (3,7 cm fora). Opções: (a) a tecla de duas mãos não faz nada na adaga; (b) pegada invertida; (c) deixar como está.
-2. Folga embaixo da mão de baixo (8,5 cm clava, 7 cm machado/maça) e o espaço de mãos igual ao da espada (8,75 cm):
-   escolhidos pelo Claude; conferir no print se o cabo lê comprido o bastante (o relatório pedia "cabo longo").
+## Decisões do dono
+- 15/12: o dono disse "pode decidir e só me avise depois". Decidido pelo Claude: (1) a adaga NÃO entra em duas mãos (a
+  tecla não faz nada; `ItemCatalog.allows_two_hands`, campo `one_hand_only` no catálogo; `WeaponHands._set_grip` e
+  `_place_weapons` filtram), como o relatório recomendava; (2) o cabo fica como está (8,5 cm/7 cm embaixo, 8,75 cm entre
+  as mãos), a conferir no print do PC. Sem nenhuma arma do jogo usando o `LeftArmGrip` agora: os testes dele ligam o
+  modificador à força na adaga (`_player_with_forced_grip` em test_two_hand_weapons) e ele fica pronto para arma futura.
 
 ## Próximo passo
 1. `tools_src/heavy_holds.py`: posturas pesadas no ombro para clava/machado/maça (clipes `melee/*_Heavy_2H` listados em
@@ -53,3 +53,5 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
   `test_the_swords_have_their_second_grip_where_the_clips_put_the_left_hand` (ambos falham com os .glb antigos).
 - Testes: test_two_hand_weapons 11/12 (falha antiga da adaga, pergunta 1); 9 outros arquivos de arma 71/71.
 - Pela metade: nada. heavy_holds.py não começado.
+- Mesmo dia, depois: dono mandou decidir; adaga só numa mão (commit seguinte), teste `test_the_dagger_stays_in_one_hand`
+  (falha sem a correção). Testes: 11 arquivos de arma, todos verdes.
