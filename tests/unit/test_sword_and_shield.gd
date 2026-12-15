@@ -239,10 +239,15 @@ func test_armed_attack_button_slashes_and_leaves_a_trail() -> void:
 	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
 	var press: InputEventAction = InputEventAction.new()
 
+	var release: InputEventAction = InputEventAction.new()
+
 	press.action = &"attack_punch"
 	press.pressed = true
+	release.action = press.action
 	hands.set_armed(true)
 	hands.take_input(press, true)
+	# um toque: segurado, o corte vira o golpe carregado antes do acerto e a fita só sai depois
+	hands.take_input(release, true)
 
 	assert_eq(fighter.current_move(), UnarmedFighter.Move.SLASH_DIAGONAL)
 
