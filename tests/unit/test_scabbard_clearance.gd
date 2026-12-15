@@ -16,6 +16,15 @@ const SHARES: Array[float] = [0.0, 0.25, 0.5, 0.75, 1.0]
 const TOLERANCE: float = 0.015
 const GESTURE_SECONDS: float = 1.4
 const SPRINT_SECONDS: float = 1.5
+## the gait's modifier (none: trot) and whether the switch draws (else it sheathes)
+const STOPPING_CASES: Array = [
+	[&"sprint", true],
+	[&"", true],
+	[&"walk", true],
+	[&"sprint", false],
+	[&"", false],
+	[&"walk", false],
+]
 ## a sprint stride (both feet) is under 1 s; how near the hand must be back to its furthest swing
 ## the sweep shows between frames at the game's rate (at 115 frames a second it hid)
 const GAME_FPS: int = 60
@@ -64,20 +73,38 @@ func test_the_forearms_pass_outside_the_scabbard_drawing_and_sheathing() -> void
 		)
 
 
-func test_drawing_as_the_sprint_stops_keeps_the_left_forearm_outside_the_scabbard() -> void:
+func test_switching_as_the_gait_stops_keeps_the_forearms_outside_the_scabbard(
+	case: Array = use_parameters(STOPPING_CASES)
+) -> void:
+	var gait: StringName = case[0]
+	var is_drawing: bool = case[1]
 	var deepest: float
 
 	Engine.max_fps = GAME_FPS
+
+	if not is_drawing:
+		_hands.toggle_drawn()
+		await wait_seconds(GESTURE_SECONDS)
+
 	Input.action_press(&"move_forward")
-	Input.action_press(&"sprint")
+	if gait != &"":
+		Input.action_press(gait)
 	await wait_seconds(SPRINT_SECONDS)
 	await _left_hand_at_its_furthest_forward()
 	Input.action_release(&"move_forward")
 	Input.action_release(&"sprint")
+	Input.action_release(&"walk")
 	_hands.toggle_drawn()
 	deepest = await _deepest_over(GESTURE_SECONDS)
 
-	assert_lt(deepest, TOLERANCE, "a forearm %.1f cm into the scabbard" % [deepest * 100.0])
+	assert_lt(
+		deepest,
+		TOLERANCE,
+		(
+			"%s, draw %s: a forearm %.1f cm in"
+			% [gait if gait else &"trot", is_drawing, deepest * 100.0]
+		)
+	)
 
 
 func after_each() -> void:
