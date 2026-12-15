@@ -65,6 +65,11 @@ const GROUND_BONES: Array[StringName] = [&"ball_l", &"ball_r"]
 const GROUNDED_TOLERANCE: float = 0.03
 ## Pernas do andar armado: as mesmas do clipe sem armas, então o pé não patina mais que antes.
 const LEG_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"thigh_r", &"calf_r"]
+const CALF_BONES: Array[StringName] = [&"calf_l", &"calf_r"]
+## A05 (14/12, dae6e459): the armed run folds the knee of the foot that is up and behind the hips
+## by up to this much more (KICK_DEGREES of tools_src/build_melee_animations.py); the thighs stay
+## the unarmed clip's. Number of Claude, the owner did not choose it.
+const RUN_HEEL_KICK_DEGREES: float = 35.0
 const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 	&"melee/Run_Armed": &"ual1/Jog_Fwd",
 }
@@ -278,8 +283,9 @@ func test_the_armed_run_keeps_the_legs_of_the_unarmed_one(
 
 		for index in LEG_BONES.size():
 			var apart: float = rad_to_deg(armed_turns[index].angle_to(unarmed_turns[index]))
+			var allowed: float = RUN_HEEL_KICK_DEGREES if LEG_BONES[index] in CALF_BONES else 0.0
 
-			assert_lt(apart, 1.0, "%s at %.1f s" % [LEG_BONES[index], seconds])
+			assert_lt(apart, allowed + 1.0, "%s at %.1f s" % [LEG_BONES[index], seconds])
 
 
 func test_the_shield_step_walks_at_the_speed_the_game_plays_it() -> void:
