@@ -332,10 +332,7 @@ func _fill_grid(items: Array[StringName]) -> void:
 
 	for item in items:
 		var card: ItemCard = ItemCard.new(
-			item,
-			inventory.count_of(item),
-			_icons.icon_for(item),
-			inventory.is_equipped(item)
+			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
 		)
 
 		if inventory.marks.is_new(item):
@@ -359,7 +356,9 @@ func _build_rail() -> void:
 
 func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
 	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
-	var button: Button = InventoryStyle.rail_tab(Vector2(RAIL_RECT.position.x + 12.0, top), TAB_SIZE)
+	var button: Button = InventoryStyle.rail_tab(
+		Vector2(RAIL_RECT.position.x + 12.0, top), TAB_SIZE
+	)
 	var symbol: TabSymbol = TabSymbol.new()
 
 	button.pressed.connect(switch_tab.bind(rail_tab))

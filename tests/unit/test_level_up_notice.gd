@@ -155,9 +155,7 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
 	var shown_for: float = (
-		LevelUpBanner.IN_SECONDS
-		+ LevelUpBanner.HOLD_SECONDS
-		+ LevelUpBanner.OUT_SECONDS
+		LevelUpBanner.IN_SECONDS + LevelUpBanner.HOLD_SECONDS + LevelUpBanner.OUT_SECONDS
 	)
 
 	assert_false(_notice.is_banner_shown())
@@ -248,7 +246,9 @@ func _press_key(key: Key) -> void:
 
 
 func _glows_on(player: Node) -> int:
-	return player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
+	return (
+		player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
+	)
 
 
 func _add_world_music() -> FakeSoundscape:

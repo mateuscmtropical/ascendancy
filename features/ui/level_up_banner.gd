@@ -88,7 +88,9 @@ func _add_rule(side: float) -> void:
 	rule.texture = texture
 	rule.stretch_mode = TextureRect.STRETCH_SCALE
 	rule.size = Vector2(RULE_WIDTH, 2.0)
-	rule.position = Vector2(SIZE.x * 0.5 + (RULE_GAP if side > 0.0 else -RULE_GAP - RULE_WIDTH), 48.0)
+	rule.position = Vector2(
+		SIZE.x * 0.5 + (RULE_GAP if side > 0.0 else -RULE_GAP - RULE_WIDTH), 48.0
+	)
 	add_child(rule)
 
 
