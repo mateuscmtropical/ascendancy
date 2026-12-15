@@ -42,4 +42,4 @@ Ferramentas na nuvem: Godot 4.7.2 Linux baixado em /home/user/tools_godot (some 
 
 ### Rodada 1, continuação — 15/12/2026 ~00:35–00:50 UTC (o dono liberou as decisões)
 - Commit do tranco do slime grande (A12) em CreatureBlows; test_creature_feel 12/12.
-- Item 4 investigado (registro acima); test_creature_balance rodado de novo com o tranco: ver resultado na linha seguinte.
+- Item 4 investigado (registro acima); test_creature_balance com o tranco: 16/17, só a falha antiga do escudo contra slimes (idêntica: 4/5, caiu em 42,8 s); o tranco não mudou nenhuma meta.
