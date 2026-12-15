@@ -106,9 +106,16 @@ func _show_view() -> void:
 	view.call()
 
 
+## Out of a fight stamina is free (Vitals.stamina_is_free), so a stand-in hunter puts the hero in
+## one first: without it the spend below does nothing and the stamina ring never shows.
 func _wound_the_hero() -> void:
 	var vitals: Vitals = _player.get_node("Vitals")
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var hunter: Node = Node.new()
 
+	hunter.name = &"StandInHunter"
+	add_child(hunter)
+	combat.feel_fight(hunter)
 	vitals.take_damage(vitals.maximum(Vitals.Pool.HEALTH) * 0.3)
 	vitals.spend(Vitals.Pool.STAMINA, 40.0)
 	vitals.spend(Vitals.Pool.MANA, 25.0)
