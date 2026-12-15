@@ -57,8 +57,10 @@ const PAIR_WALL_ROOM: float = 0.8
 ## Quanto o enquadramento fica parado depois do último hold_framing (um pouco mais que um quadro).
 const FRAMING_HOLD_SECONDS: float = 0.1
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
-## Globais do capim (grass_blades.gdshader): o peito do jogador e o alvo travado, para o capim
-## no caminho da câmera até eles encolher. Altura do peito acima dos pés: número do Claude.
+## Globais do capim (grass_blades.gdshader): o peito do jogador e o foco do combate (o alvo
+## travado, senão o caçador mais perto), para o capim no caminho da câmera até eles encolher: sem
+## trava o lobo que caçava sumia no mato alto (revisão de 13/12). Altura do peito acima dos pés:
+## número do Claude.
 const SIGHT_BODY_GLOBAL: StringName = &"grass_sight_body"
 const SIGHT_TARGET_GLOBAL: StringName = &"grass_sight_target"
 const SIGHT_CHEST_HEIGHT: float = 0.9
@@ -401,10 +403,22 @@ func _is_back_clear(shoulder: float) -> bool:
 	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
 
 
+## O ponto do foco do combate para o capim: o alvo travado, senão o caçador mais perto, na metade
+## da altura do peito; w = 0 sem nenhum (o capim não abre).
+static func sight_target_for(locked: Vector3, hunter: Vector3) -> Vector4:
+	var focus: Vector3 = locked if locked.is_finite() else hunter
+	var target: Vector3 = focus + Vector3.UP * SIGHT_CHEST_HEIGHT * 0.5
+
+	if not focus.is_finite():
+		return Vector4.ZERO
+
+	return Vector4(target.x, target.y, target.z, 1.0)
+
+
 ## Só a câmera ativa fala com o capim (a de teste ou a do mapa não mexem nele).
 func _send_sight() -> void:
 	var body: Vector3 = get_parent_node_3d().global_position + Vector3.UP * SIGHT_CHEST_HEIGHT
-	var target: Vector3 = lock_focus + Vector3.UP * SIGHT_CHEST_HEIGHT * 0.5
+	var target: Vector4 = sight_target_for(lock_focus, hunter_focus)
 
 	if not _camera.current:
 		return
@@ -412,10 +426,7 @@ func _send_sight() -> void:
 	RenderingServer.global_shader_parameter_set(
 		SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0)
 	)
-	RenderingServer.global_shader_parameter_set(
-		SIGHT_TARGET_GLOBAL,
-		Vector4(target.x, target.y, target.z, 1.0) if lock_focus.is_finite() else Vector4.ZERO
-	)
+	RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
 
 
 func _follow_pitch() -> void:

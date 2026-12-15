@@ -171,3 +171,21 @@ func _arm() -> SpringArm3D:
 
 func _shoulder() -> SpringArm3D:
 	return _camera.get_node(^"CameraPitch/ShoulderArm")
+
+
+func test_the_grass_opens_toward_the_nearest_hunter_without_a_lock() -> void:
+	var hunter: Vector3 = Vector3(2.0, 0.0, -5.0)
+	var target: Vector4 = PlayerCamera.sight_target_for(Vector3.INF, hunter)
+
+	assert_eq(target.w, 1.0, "the line is on: the wolf hunting us does not vanish in the grass")
+	assert_almost_eq(
+		Vector3(target.x, target.y, target.z), hunter + Vector3.UP * 0.45, Vector3.ONE * 0.001
+	)
+
+
+func test_the_locked_target_wins_over_the_hunter_and_none_turns_the_line_off() -> void:
+	var locked: Vector3 = Vector3(-3.0, 0.0, 4.0)
+	var with_lock: Vector4 = PlayerCamera.sight_target_for(locked, Vector3(9.0, 0.0, 9.0))
+
+	assert_almost_eq(with_lock.x, locked.x, 0.001)
+	assert_eq(PlayerCamera.sight_target_for(Vector3.INF, Vector3.INF), Vector4.ZERO)
