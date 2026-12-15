@@ -23,6 +23,7 @@ Observação: `features/mobs/creature_body.gd` já passava do limite de 500 linh
 1. F16: a mordida do lobo entra 0,17 s depois de soltar a roda (44,8 de dano) e a cura de 25 não paga. Quer que usar item dê uma janela sem golpe, ou fica assim (estilo Elden Ring: o jogador escolhe a hora)?
 2. A12: o slime grande tem um ataque só, a cada 2,57 s, e nunca leva tranco (0 quadro atordoado). Quer tranco curto (0,4 s) depois de 4 golpes seguidos e um segundo ataque?
 3. A23: alcance da estocada da lança continua 2,4 m (proposta da auditoria: 3,0 m).
+4. test_creature_balance: com escudo e esquiva contra um grupo de slimes o piloto morre aos 42,8 s depois de matar 4 de 5 (a meta pede vencer). Falha já no ramo antes desta rodada. Ajustar o slime ou a meta?
 
 ## Próximo passo
 Rodada 2: na nuvem não resta código seguro nos itens desta frente sem gravação; tudo o que falta é gravar no PC ou decisão do dono. Sugestão: (a) se houver tempo, dividir `creature_body.gd` abaixo de 500 linhas sem mudar comportamento (ex.: barra/cristal/susto para um nó próprio), rodando test_creature_feel, test_creature_flinch, test_creature_leap, test_creature_models, test_creature_stride, test_blow_mark; (b) senão, escrever uma linha no registro e terminar.
@@ -33,6 +34,6 @@ Ferramentas na nuvem: Godot 4.7.2 Linux baixado em /home/user/tools_godot (some 
 
 ### Rodada 1 — 15/12/2026 00:20–01:00 UTC (nuvem)
 - Commit 8f4c7f9f: passo dos bichos pela velocidade real (A11 "desliza em pé"), CreatureStride + teste + ferramenta de medida.
-- Testes (Godot 4.7.2 headless): test_creature_stride 3/3 (sem o conserto: 2/3, falha o do goblin pequeno), test_creature_feel 10/10, test_creature_flinch 3/3, test_creature_leap 6/6, test_creature_models 13/13, test_creature_balance e test_blow_mark: ver linha abaixo.
+- Testes (Godot 4.7.2 headless): test_creature_stride 3/3 (sem o conserto: 2/3, falha o do goblin pequeno), test_creature_feel 10/10, test_creature_flinch 3/3, test_creature_leap 6/6, test_creature_models 13/13, test_blow_mark 8/8, test_creature_balance 16/17: falha `test_shield_and_dodge_cut_through_a_slime_group_with_real_effort` ("slime guard 4/5 caiu em 42.8 s vida perdida 200 (100%)", linha 63) — falha IGUAL sem o conserto (creature_body.gd de e3a46b14), então já vinha de antes; é meta de dificuldade, não mexi (pergunta 4 ao dono).
 - gdformat/gdlint zerados nos arquivos novos; creature_body.gd segue com o aviso antigo de tamanho (já existia).
 - Nada pela metade.
