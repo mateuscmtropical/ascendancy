@@ -1,7 +1,8 @@
 extends Node
-## Measures, in the running game, how far each weapon jumps when a draw or a sheathe moves it between the body and
-## the hand: per frame the grip marker and the weapon's axes in the model's frame; at the frame its bone changes,
-## the difference from the frame before. Run headless with --fixed-fps 60 from the project folder.
+## Measures, in the running game, how far each weapon jumps when a draw or a sheathe moves it
+## between the body and the hand: per frame the grip marker and the weapon's axes in the model's
+## frame; at the frame its bone changes, the difference from the frame before. Run headless with
+## --fixed-fps 60 from the project folder.
 
 const PLAYER_SCENE: String = "res://features/player/player.tscn"
 const SETTLE_FRAMES: int = 30
@@ -13,6 +14,8 @@ var _model: CharacterModel
 var _frame: int = 0
 var _last: Dictionary = {}
 var _phase: String = "draw"
+## Frames still to report after each weapon's hand-over.
+var _after: Dictionary = {}
 
 
 func _ready() -> void:
@@ -69,7 +72,9 @@ func _weapons() -> Dictionary:
 		if grip == null:
 			continue
 
-		var kind: String = "sword" if weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) else "buckler"
+		var kind: String = (
+			"sword" if weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) else "buckler"
+		)
 		var placed: Transform3D = _model.global_transform.affine_inverse() * weapon.global_transform
 
 		placed.origin = _model.global_transform.affine_inverse() * grip.global_position
@@ -79,41 +84,54 @@ func _weapons() -> Dictionary:
 	return found
 
 
-## Frames still to report after each weapon's hand-over.
-var _after: Dictionary = {}
-
-
 func _compare(now: Dictionary) -> void:
 	for kind in now:
 		if _last.has(kind) and _last[kind][0] != now[kind][0]:
 			var before: Transform3D = _last[kind][1]
 			var after: Transform3D = now[kind][1]
 			print(
-				"JUMP %s %s frame %d: %s -> %s, grip %.1f cm, long axis %.0f deg, flat %.0f deg"
-				% [
-					_phase, kind, _frame, _last[kind][0], now[kind][0],
-					before.origin.distance_to(after.origin) * 100.0,
-					rad_to_deg((before.basis * Vector3.UP).angle_to(after.basis * Vector3.UP)),
-					rad_to_deg((before.basis * Vector3.BACK).angle_to(after.basis * Vector3.BACK)),
-				]
+				(
+					"JUMP %s %s frame %d: %s -> %s, grip %.1f cm, long axis %.0f deg, flat %.0f deg"
+					% [
+						_phase,
+						kind,
+						_frame,
+						_last[kind][0],
+						now[kind][0],
+						before.origin.distance_to(after.origin) * 100.0,
+						rad_to_deg((before.basis * Vector3.UP).angle_to(after.basis * Vector3.UP)),
+						rad_to_deg(
+							(before.basis * Vector3.BACK).angle_to(after.basis * Vector3.BACK)
+						),
+					]
+				)
 			)
 			_after[kind] = 12
 		elif _after.get(kind, 0) > 0 and _last.has(kind):
 			_after[kind] -= 1
 			print(
-				"STEP %s %s frame %d: turned %.1f deg, moved %.1f cm"
-				% [
-					_phase, kind, _frame,
-					rad_to_deg(Quaternion(_last[kind][1].basis.orthonormalized()).angle_to(Quaternion(now[kind][1].basis.orthonormalized()))),
-					_last[kind][1].origin.distance_to(now[kind][1].origin) * 100.0,
-				]
+				(
+					"STEP %s %s frame %d: turned %.1f deg, moved %.1f cm"
+					% [
+						_phase,
+						kind,
+						_frame,
+						rad_to_deg(
+							Quaternion(_last[kind][1].basis.orthonormalized()).angle_to(
+								Quaternion(now[kind][1].basis.orthonormalized())
+							)
+						),
+						_last[kind][1].origin.distance_to(now[kind][1].origin) * 100.0,
+					]
+				)
 			)
 
 	_last = now
 	_note_pelvis()
 
 
-## At the frames of the switches, where the pelvis is (in the model's frame, against its rest) and what the body plays.
+## At the frames of the switches, where the pelvis is (in the model's frame, against its rest)
+## and what the body plays.
 func _note_pelvis() -> void:
 	if _frame != SETTLE_FRAMES + 18 and _frame != SETTLE_FRAMES + GESTURE_FRAMES + 28:
 		return
@@ -125,4 +143,6 @@ func _note_pelvis() -> void:
 	var rest: Transform3D = to_model * skeleton.get_bone_global_rest(bone)
 	var turn: Vector3 = (now.basis * rest.basis.inverse()).get_euler() * 180.0 / PI
 
-	print("PELVIS %s frame %d: offset %s turn %s" % [_phase, _frame, now.origin - rest.origin, turn])
+	print(
+		"PELVIS %s frame %d: offset %s turn %s" % [_phase, _frame, now.origin - rest.origin, turn]
+	)
