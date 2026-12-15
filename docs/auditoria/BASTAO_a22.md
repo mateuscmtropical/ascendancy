@@ -7,11 +7,49 @@ primeiro, continua do ponto marcado e, ANTES de terminar, reescreve as seções 
 - A22 clava, machado, maça e adaga em duas mãos (corpo igual ao da espada, cabo curto, segunda mão)
 Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/2026-12-09_comparacao.md`.
 
-## Estado (14/12/2026, fim do dia, escrito pelo orquestrador)
-Último commit afea73ff (WIP: left_arm_grip.gd novo SkeletonModifier3D sem atraso de quadro; weapon_styles.gd estilo HEAVY para clava/machado/maça; ligação mínima em weapon_poses/weapon_hands; testes). Testes rodados: test_two_hand_grip 4 ok, test_weapon_poses 15 ok, test_heavy_two_hand 7 ok, test_two_hand_weapons 10 ok e 1 falha (palma esquerda longe do grip_off, limite 0,03 m: machado Great_Horizontal 0,038, Great_Chop 0,048, Great_Heavy 0,037; adaga Great_Thrust_Long 0,037). Próximo: alongar cabos de clava/machado/maça com grip_off ABAIXO de grip_main (tools_src/build_starter_weapons.py, build_more_weapons.py; centímetros = 'número do Claude, dono não escolheu'); adaga não muda comportamento (pergunta ao dono); clava mantém tempos do Moveset.CUT; depois tools_src/heavy_holds.py com posturas no ombro e golpes pesados com os MESMOS quadros de FighterMoves.
+## Estado (15/12/2026 ~00:45 UTC, fim da rodada 1)
+- FEITO (70cca9af): clava, machado e maça com cabo longo; `grip_off` fica `HILT_SPACING` (8,75 cm) ABAIXO de `grip_main`,
+  onde todo clipe `melee/*_2H` já põe a palma esquerda (como nas espadas). O cabo cresceu para baixo da mão o mesmo tanto
+  que a mão subiu: da mão à cabeça (blade_base/blade_tip, alcance) nada mudou. Mão de baixo a 8,5 cm do pomo (clava) e
+  7 cm do pé (machado, maça): "número do Claude, dono não escolheu". Com isso `TwoHandGrip.needs_correction` é falso para
+  as três: o braço segue o clipe e o `LeftArmGrip` só liga na adaga. Medido: palma < 3 cm do cabo em todos os clipes de
+  duas mãos (Sword_Idle_2H, Idle_Armed_2H, passos, pulo, rolagem, Great_*), alinhamento > 0,98.
+- Geradores: `build_starter_weapons.py` e `build_more_weapons.py` aceitam `-- nome...` (refaz só os pedidos).
+- Testes: test_two_hand_weapons 11/12 (a falha é a ANTIGA da adaga: `adaga in melee/Great_Thrust_Long: left palm off
+  grip_off`, 0,0369 < 0,03; o braço esticado não alcança, a mão teria de ir mais à frente que o braço na estocada longa).
+  test_two_hand_clips, test_starter_weapons, test_heavy_two_hand, test_two_hand_grip, test_weapon_poses, test_equipment,
+  test_weapon_movesets, test_weapon_swap, test_shield_grips: 71/71.
+- Ferramentas na nuvem (descoberto nesta rodada): download.blender.org é BLOQUEADO pela rede, mas o Blender como módulo
+  Python funciona: `python3 -m venv ~/gd/bpyenv && ~/gd/bpyenv/bin/pip install bpy==5.2.3 numpy` (Python 3.13). Rodar um
+  gerador: script de 4 linhas que faz `import bpy`, põe `sys.argv = [script, "--", nomes...]` e `runpy.run_path(script,
+  run_name="__main__")` (o `import bpy` antes é obrigatório, senão falta `bmesh`). Refazer as 4 armas iniciais deu .glb
+  idênticos byte a byte. `build_melee_animations.py` roda em ~1,5 min (REUSED das esquivas/morte, GRIP 0,0 cm em todos),
+  mas o .glb NÃO sai idêntico ao do repositório (md5 diferente; não investiguei; desfeito). Render de conferência: Cycles
+  CPU funciona, Workbench/EEVEE não (sem EGL).
+- Visual: conferido só numa folha do Blender (Cycles) com as pegadas marcadas; falta print/vídeo no jogo e revisão cega no PC
+  (`fight_reel.tscn --reel=sword` ou a gravação f_weapons_2h com clava, machado e maça em duas mãos).
+
+## Perguntas ao dono
+1. Adaga em duas mãos: a lâmina de um palmo não lê como arma de duas mãos e o braço não alcança na estocada longa
+   (3,7 cm fora). Opções: (a) a tecla de duas mãos não faz nada na adaga; (b) pegada invertida; (c) deixar como está.
+2. Folga embaixo da mão de baixo (8,5 cm clava, 7 cm machado/maça) e o espaço de mãos igual ao da espada (8,75 cm):
+   escolhidos pelo Claude; conferir no print se o cabo lê comprido o bastante (o relatório pedia "cabo longo").
 
 ## Próximo passo
-Começar pelo primeiro item da lista acima que não esteja FEITO, conferindo o código atual do ramo.
+1. `tools_src/heavy_holds.py`: posturas pesadas no ombro para clava/machado/maça (clipes `melee/*_Heavy_2H` listados em
+   `features/player/weapon_styles.gd`, `HEAVY_STANCE_CLIPS`/`HEAVY_MOVE_CLIPS`; `WeaponStyles` já cai no clipe padrão
+   enquanto eles não existem). Golpes pesados com os MESMOS tempos de `FighterMoves`/`UnarmedFighter.*_SECONDS_BY_MOVE`
+   (mudar tempo é balanceamento: pergunta ao dono). Mãos no rig com o mesmo `HILT_SPACING` (as três armas agora casam com
+   ele), assar com `build_melee_animations.py` pelo bpy (ver acima) e conferir `GRIP` ≤ 2 cm. Antes de commitar um
+   `melee.glb` novo, entender por que o bake daqui difere do repositório (comparar a lista de clipes e os tempos).
+2. Cena de foto/vídeo para o PC: a gravação f_weapons_2h (relatório A22) com as armas novas.
 
 ## Registro das rodadas
 (cada rodada acrescenta 1 bloco: data/hora UTC, commits, testes rodados com resultado, o que ficou pela metade)
+
+### Rodada 1 — 15/12/2026 00:22–00:50 UTC (rotina na nuvem)
+- 70cca9af A22: cabo longo em clava, machado e maça, grip_off 8,75 cm abaixo da mão direita (mesmo alcance); geradores
+  com `-- nome...`; testes novos `test_the_clip_alone_closes_the_left_palm_on_the_heavy_grips` e as três armas no
+  `test_the_swords_have_their_second_grip_where_the_clips_put_the_left_hand` (ambos falham com os .glb antigos).
+- Testes: test_two_hand_weapons 11/12 (falha antiga da adaga, pergunta 1); 9 outros arquivos de arma 71/71.
+- Pela metade: nada. heavy_holds.py não começado.
