@@ -415,10 +415,16 @@ func _raise_dust_at(seconds: float) -> void:
 
 
 func _raise_dust() -> void:
-	var world: Node = get_tree().current_scene if is_inside_tree() else null
+	if not is_inside_tree():
+		return
 
-	if world != null:
-		FallDust.burst(world, global_position, _top * global_basis.get_scale().y)
+	var world: Node = get_tree().current_scene
+
+	FallDust.burst(
+		world if world != null else get_tree().root,
+		global_position,
+		_top * global_basis.get_scale().y
+	)
 
 
 func _lie_then_vanish(done: Callable) -> void:

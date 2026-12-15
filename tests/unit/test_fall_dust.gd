@@ -99,10 +99,10 @@ func _body(species: Creature.Species) -> CreatureBody:
 
 
 func _dust_count() -> int:
-	return get_tree().current_scene.find_children("*", "FallDust", false, false).size()
+	return get_tree().root.find_children("*", "FallDust", false, false).size()
 
 
 func _last_dust() -> FallDust:
-	var all: Array[Node] = get_tree().current_scene.find_children("*", "FallDust", false, false)
+	var all: Array[Node] = get_tree().root.find_children("*", "FallDust", false, false)
 
 	return all[all.size() - 1] as FallDust
