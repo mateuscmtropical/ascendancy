@@ -77,6 +77,9 @@ var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800
 var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
 var _banner: LevelUpBanner = LevelUpBanner.new()
 var _dim: ColorRect = ColorRect.new()
+## Catches the clicks on the whole window while open (the _dim is scaled with _root and leaves
+## side bands on a wide window).
+var _blocker: ColorRect = ColorRect.new()
 var _footer: Panel
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -87,7 +90,12 @@ var _coins_since_seen: int = 0
 func _ready() -> void:
 	layer = 6
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_blocker.color = Color.TRANSPARENT
+	_blocker.visible = false
+	add_child(_blocker)
 	add_child(_root)
+	add_to_group(AdminPanel.MOUSE_GROUP)
 	_sound.stream = LEVEL_UP_SOUND
 	add_child(_sound)
 	_fanfare.stream = FANFARE
@@ -193,6 +201,7 @@ func set_open(should_open: bool) -> void:
 
 	_panel.visible = should_open
 	_dim.visible = should_open
+	_blocker.visible = should_open
 	_hold_world_music(should_open)
 	_banner.visible = false
 
@@ -201,7 +210,7 @@ func set_open(should_open: bool) -> void:
 		# Closing without Confirm gives the planned points back.
 		_rows.undo()
 		# Only if nothing took the mouse since (a click, another screen on top).
-		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not AdminPanel.others_hold_mouse(self):
 			Input.mouse_mode = _mouse_mode_before
 		# What was seen counts from here; a point still to put keeps the badge up.
 		_remember_now()
@@ -302,8 +311,8 @@ func _build_panel() -> void:
 
 	_dim.color = Color(0.0, 0.0, 0.0, PANEL_DIM_ALPHA)
 	_dim.size = REFERENCE_SIZE
-	# Shown only with the panel open: a click beside it must not hit or capture the mouse.
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Only the shade: _blocker takes the clicks beside the panel.
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.visible = false
 	_root.add_child(_dim)
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)

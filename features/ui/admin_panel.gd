@@ -8,6 +8,9 @@ extends CanvasLayer
 ## editor and jogar.bat); a release build never shows it. It does not pause, like the level panel.
 
 const TOGGLE_KEY: Key = KEY_QUOTELEFT
+## The open screens that free the mouse (this one and the level panel): the last one to close
+## gives it back to the camera.
+const MOUSE_GROUP: StringName = &"frees_mouse"
 const SHIFT_STEP: int = 5
 const COINS_STEP: int = 100
 const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 520.0)
@@ -35,6 +38,7 @@ var _rows: Dictionary[String, Array] = {}
 
 func _ready() -> void:
 	layer = 20
+	add_to_group(MOUSE_GROUP)
 	_rows = {
 		LEVEL_ROW: [func() -> int: return combat.level, _step_level],
 		POINTS_ROW: [func() -> int: return combat.unspent_points, _step_points],
@@ -67,14 +71,23 @@ func set_open(should_open: bool) -> void:
 		_mouse_mode_before = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		refresh()
-	elif Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+	elif Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not others_hold_mouse(self):
 		Input.mouse_mode = _mouse_mode_before
 
 
 ## Steps the row by n (negative goes down), as the − and + buttons do.
 func step(row: String, n: int) -> void:
 	_rows[row][1].call(n)
+	# The level panel, if open, shows the new numbers (and drops a plan the points no longer pay).
+	combat.points_changed.emit()
 	refresh()
+
+
+## Is another screen of MOUSE_GROUP still open (so me closing must leave the mouse free)?
+static func others_hold_mouse(me: Node) -> bool:
+	return me.get_tree().get_nodes_in_group(MOUSE_GROUP).any(
+		func(other: Node) -> bool: return other != me and other.call(&"is_open")
+	)
 
 
 func value_of(row: String) -> int:
@@ -104,8 +117,12 @@ func _step_level(n: int) -> void:
 
 
 func _step_points(n: int) -> void:
+	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
+
 	combat.unspent_points = maxi(0, combat.unspent_points + n)
-	combat.points_changed.emit()
+
+	if notice != null and notice.point_rows().points_left() < 0:
+		notice.point_rows().undo()
 
 
 func _step_coins(n: int) -> void:

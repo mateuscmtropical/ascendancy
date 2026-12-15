@@ -89,6 +89,29 @@ func test_points_and_coins_never_go_below_zero() -> void:
 	assert_eq(_panel.value_of("Coins"), 0)
 
 
+func test_closing_the_level_panel_leaves_the_mouse_free_for_the_open_admin() -> void:
+	var notice: LevelUpNotice = _player.get_node("LevelUpNotice")
+
+	_panel.set_open(true)
+	notice.set_open(true)
+	notice.set_open(false)
+
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+
+
+func test_taking_points_drops_a_plan_they_no_longer_pay() -> void:
+	var notice: LevelUpNotice = _player.get_node("LevelUpNotice")
+
+	_panel.step("Points", 2)
+	notice.set_open(true)
+	notice.point_rows().add(HeroAttributes.Stat.STRENGTH)
+	notice.point_rows().add(HeroAttributes.Stat.STRENGTH)
+	_panel.step("Points", -1)
+
+	assert_eq(notice.point_rows().points_left(), 1, "plan dropped, the point left is free")
+	notice.set_open(false)
+
+
 func _press(key: Key) -> void:
 	var press: InputEventKey = InputEventKey.new()
 

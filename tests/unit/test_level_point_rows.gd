@@ -106,7 +106,8 @@ func test_a_click_beside_the_open_panel_does_not_reach_the_game() -> void:
 	_level_up()
 	_notice.set_open(true)
 
-	assert_eq(_notice._dim.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_true(_notice._blocker.visible, "the whole window catches the click")
+	assert_eq(_notice._blocker.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE, "the mouse is free for the buttons")
 
 
