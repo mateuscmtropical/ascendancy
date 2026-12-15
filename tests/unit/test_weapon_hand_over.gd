@@ -6,8 +6,10 @@ extends GutTest
 ## melee.glb, e no saque ele escorregava 10 cm até a mão.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
-## O bake mede 0,3 cm na espada e 1,0 cm no broquel (GRAB do build_melee_animations.py).
-const HAND_OVER_TOLERANCE: float = 0.03
+## O bake mede 0,3 cm na espada e 1,0 cm no broquel (GRAB do build_melee_animations.py); aqui o
+## quadro do teste tem a duração do relógio e a troca cai até meio quadro antes ou depois da
+## pegada, com a mão andando: 2 a 3,2 cm medidos no saque.
+const HAND_OVER_TOLERANCE: float = 0.05
 const MAX_SWITCH_FRAMES: int = 120
 
 var _player: PlayerController

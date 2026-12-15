@@ -261,7 +261,13 @@ ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), s
 # Both start and end where the body is standing (arms hanging unarmed, the armed rest with the sword out), so no
 # pose is cut into. The grab frames stay (WeaponPoses.DRAW_GRAB_SECONDS, SHEATHE_GRAB_SECONDS).
 DRAW_GRAB_FRAME, SHEATHE_GRAB_FRAME = 9, 14
-HANDS_DOWN = pose(ARMS_DOWN, **IDLE_HIPS)
+# where the library idle hangs the hands, measured in the game against these keys (wrists 9 to 14 cm further out and
+# forward, the left elbow out too; the left hand keyed further, as the solved arm fell short): ending further in and
+# back, the blend into the idle swept the left forearm 4 cm through the scabbard (tests/shots/measure_scabbard.tscn)
+HANDS_DOWN = pose(
+    ARMS_DOWN, **IDLE_HIPS, sword=ARMS_DOWN["sword"] + P(0.14, 0.09, 0.01), shield=ARMS_DOWN["shield"] + P(-0.15, 0.14, -0.01),
+    elbow_l=P(-0.8, -0.6, 0.0),
+)
 ARMED_REST = pose(REST, **IDLE_HIPS)
 # Anticipation and settle (blind review of 2026-12-13: the gestures started and ended abruptly, against Elden Ring's
 # gather, throw and settle), in the same frames: before the reach the shoulders gather the other way and the eyes
@@ -272,7 +278,10 @@ CLIPS["Draw"] = [
     (0, HANDS_DOWN), (2, DRAW_GATHER), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD),
     (25, DRAW_SETTLE), (30, ARMED_REST),
 ]
-# the hands leave the sheathed hilt and the stowed buckler on their way down to the sides
+# the hands leave the sheathed hilt and the stowed buckler on their way down to the sides; the sword hand first rises
+# off the hilt (going straight from the hilt down to the right, the forearm dropped 4 cm through the scabbard's mouth,
+# measured in tests/shots/measure_scabbard.tscn). Número do Claude, o dono não escolheu.
+LIFT_OFF = {"sword": P(0.02, 0.30, -0.13)}
 LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
 # the buckler hand sets off for the back earlier than the sword hand and takes longer on the way
 # by the left flank, the elbow back and out (keyed as the draw's, the fist turned 105 degrees on the way to the back)
@@ -283,7 +292,7 @@ SHEATHE_GATHER = pose(ARMED_REST, sword=ARMED_REST["sword"] + P(0.0, 0.02, 0.05)
 HANDS_SWING = pose(HANDS_DOWN, sword=HANDS_DOWN["sword"] + P(0.0, -0.05, 0.01), shield=HANDS_DOWN["shield"] + P(0.0, -0.05, 0.01))
 CLIPS["Sheathe"] = [
     (0, ARMED_REST), (2, SHEATHE_GATHER), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
-    (20, LET_GO), (24, HANDS_SWING), (28, HANDS_DOWN),
+    (16, LIFT_OFF), (20, LET_GO), (24, HANDS_SWING), (28, HANDS_DOWN),
 ]
 
 
