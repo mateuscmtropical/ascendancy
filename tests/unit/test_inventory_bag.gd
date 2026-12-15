@@ -51,15 +51,25 @@ func test_the_sort_steps_through_quality_type_and_name() -> void:
 
 func test_a_new_piece_is_marked_until_it_is_chosen() -> void:
 	_inventory.add_item(&"espada_longa", 1)
+	_inventory.add_item(&"clava", 1)
 
 	assert_true(_inventory.marks.is_new(&"espada_longa"))
 	assert_false(_inventory.marks.is_new(&"espada_curta"), "what the hero started with is not new")
 
 	_screen.set_open(true)
 	_screen.show_tab(ItemCatalog.Tab.WEAPONS)
-	_screen.choose(&"espada_longa")
 
-	assert_false(_inventory.marks.is_new(&"espada_longa"))
+	var waiting: StringName = (
+		&"clava" if _screen.chosen_item == &"espada_longa" else &"espada_longa"
+	)
+
+	assert_false(_screen.shows_new(_screen.chosen_item), "the card the bag opens on is seen")
+	assert_true(_screen.shows_new(waiting), "the other new card carries the tag")
+
+	_screen.choose(waiting)
+
+	assert_false(_inventory.marks.is_new(waiting))
+	assert_false(_screen.shows_new(waiting), "the chosen card drops the tag at once")
 
 
 func test_a_piece_not_worn_compares_with_the_worn_one() -> void:

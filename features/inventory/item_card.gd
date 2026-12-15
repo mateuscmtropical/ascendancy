@@ -224,6 +224,15 @@ func mark_new() -> void:
 	add_child(_new_tag())
 
 
+## The player looked at the piece: the "New" tag goes.
+func clear_new() -> void:
+	var tag: Node = get_node_or_null(^"NewTag")
+
+	if tag != null:
+		remove_child(tag)
+		tag.queue_free()
+
+
 func is_new_shown() -> bool:
 	return has_node(^"NewTag")
 

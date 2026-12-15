@@ -291,8 +291,16 @@ func choose(item: StringName) -> void:
 
 	inventory.marks.mark_seen(item)
 
+	if _cards.has(item):
+		_cards[item].clear_new()
+
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
+
+
+## Whether the item's card in the grid shows the gold "New" tag.
+func shows_new(item: StringName) -> bool:
+	return _cards.has(item) and _cards[item].is_new_shown()
 
 
 ## The comparison the right panel shows, a line per stat ("Damage  50  »  60").
