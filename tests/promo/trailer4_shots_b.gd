@@ -165,7 +165,7 @@ const SHOTS: Array[Dictionary] = [
 		"name": "tavern_night",
 		"place": Vector2(15.6, -61.5),
 		"facing_deg": 0.0,
-		"time": 0.7,
+		"time": 0.78,
 		"seconds": 3.5,
 		"rig": Trailer4Rigs.LOOK_AROUND,
 		"events": [[0.2, "go", [Vector2(15.4, -59.4)], "walk"]],
