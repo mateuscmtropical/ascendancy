@@ -9,3 +9,6 @@ override.cfg
 /NVIDIA Corporation/
 __pycache__/
 tools_src/_out/
+
+# Godot import sidecars of review images (generated, never tracked)
+revisao/**/*.import
