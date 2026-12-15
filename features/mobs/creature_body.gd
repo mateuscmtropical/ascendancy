@@ -130,6 +130,8 @@ var _flinch_tween: Tween
 ## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
 var _lift: Node3D = Node3D.new()
 var _leap_tween: Tween
+## De onde veio o modelo: o ritmo do passo (CreatureStride) é medido por modelo.
+var _model_path: String = ""
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -137,6 +139,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
 
 	_species = species
+	_model_path = path
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -327,6 +330,7 @@ func die(pick: int, done: Callable) -> void:
 		return
 
 	_leave_fight()
+	_animation_player.speed_scale = 1.0
 	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
 	_animation_player.animation_finished.connect(
 		func(_clip: StringName) -> void: vanish(done), CONNECT_ONE_SHOT
@@ -396,12 +400,17 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
 
+	_animation_player.speed_scale = CreatureStride.speed_scale_for(
+		_model_path, clip, ground_speed, _model.scale.z * scale.z
+	)
+
 
 func _play_once(clip: StringName, speed: float = 1.0) -> void:
 	if _animation_player == null or not _animation_player.has_animation(clip):
 		return
 
 	_is_busy = true
+	_animation_player.speed_scale = 1.0
 	_animation_player.play(clip, BLEND_SECONDS, speed)
 
 
