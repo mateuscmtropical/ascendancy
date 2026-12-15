@@ -9,3 +9,4 @@ override.cfg
 /NVIDIA Corporation/
 __pycache__/
 tools_src/_out/
+tests/shots/fight_probe.*
