@@ -52,13 +52,16 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if damage <= 0.0 or vitals.is_dead() or BlowAuthor.of(context) is Creature:
 		return
 
+	# Every blow, the killing one too, flashes white and jolts the body away from the hit
+	# (P3: the animal fell without the jolt of the blow first).
+	_animal.body.show_hit()
+	_animal.body.jolt(Vector3(chest.x - impact.origin.x, 0.0, chest.z - impact.origin.z))
+	set_process(true)
 	vitals.take_damage(damage)
 
 	if vitals.is_dead():
 		return
 
-	_animal.body.show_hit()
-	set_process(true)
 	_animal.flee_from(impact.origin)
 
 

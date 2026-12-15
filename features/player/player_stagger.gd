@@ -7,6 +7,8 @@ extends Node
 ## owner moves the body (roll, mount, flight) only the stop, the shake and the red happen.
 ## A blow the raised shield held (hold) is felt too: a shorter stop, a lighter shake, sparks on the
 ## shield, and the feet slide back a little with the guard still up and nothing cancelled.
+## A scratch too small to stagger (graze) still shows: the red edges and a light shake, nothing
+## cancelled (a 5-damage bite used to leave no sign on the screen, report of 2026-12-09, A14).
 
 signal staggered(is_heavy: bool)
 
@@ -25,9 +27,8 @@ const GUARD_SECONDS: float = 0.15
 const GUARD_RECOIL: float = 0.3
 const GUARD_HIT_STOP_SECONDS: float = 0.05
 const GUARD_SHAKE: float = 0.15
-## Sparks where the blow met the shield: how many, how long, and where from the feet.
-const GUARD_SPARKS: int = 14
-const GUARD_SPARK_SECONDS: float = 0.35
+## Where the blow meets the shield, from the feet: the burst of a blow caught on a shield
+## (HitSparks; the dissolve's little squares read as a white bubble, review of 13/12).
 const GUARD_SPARK_SPOT: Vector3 = Vector3(0.0, 1.15, 0.45)
 
 @export var player: PlayerController
@@ -65,8 +66,8 @@ func hold(blow_direction: Vector3) -> void:
 
 	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
 	camera.shake(GUARD_SHAKE)
-	CreatureVanish.spark_at(
-		player, model.global_transform * GUARD_SPARK_SPOT, GUARD_SPARKS, GUARD_SPARK_SECONDS
+	HitSparks.burst(
+		player.get_parent(), model.global_transform * GUARD_SPARK_SPOT, blow_direction, true
 	)
 
 	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():
@@ -78,6 +79,12 @@ func hold(blow_direction: Vector3) -> void:
 	_recoil = GUARD_RECOIL
 	_is_guard_slide = true
 	player.set_physics_process(false)
+
+
+## A scratch got through: seen and felt, but the body keeps doing what it was doing.
+func graze() -> void:
+	camera.shake(GUARD_SHAKE)
+	flash.flash(false, HurtFlash.GRAZE_SHARE)
 
 
 ## A blow of damage that travels along blow_direction got through.

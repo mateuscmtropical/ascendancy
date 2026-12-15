@@ -12,3 +12,4 @@ tools_src/_out/
 
 # Godot import sidecars of review images (generated, never tracked)
 revisao/**/*.import
+tests/shots/fight_probe.*

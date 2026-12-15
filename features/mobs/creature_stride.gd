@@ -1,0 +1,38 @@
+class_name CreatureStride
+extends RefCounted
+## A passada do bicho de luta segue a velocidade real: os clipes Walk e Run de cada espécie são
+## gravados no lugar para uma velocidade só (a do pé de apoio indo para trás), e o corpo andando
+## mais devagar ou mais depressa que ela patinava no chão (o goblin "deslizando em pé" da
+## auditoria A11/A13, a fuga ferida a 60% da corrida). O clipe toca na razão entre a velocidade no
+## chão e a dele, no tamanho em que o modelo foi posto.
+## Os slimes ficam de fora: o pulo da caça segue o relógio do Creature (SLIME_HOPS_PER_SECOND).
+
+## Velocidade do pé de apoio de cada clipe no tamanho original do modelo, em m/s, pelo nome do
+## arquivo do modelo vestido (CreatureBody.model_path_for: o goblin de tanguinha sem modelo próprio
+## veste o goblin): a dos geradores (WALK_SPEED/RUN_SPEED de tools_src/build_<espécie>.py) e, no
+## bandido, a dos clipes da UAL que as pernas dele usam (PlayerController.ANIMATION_SPEED_BY_STANCE:
+## 1,03 e 6,20).
+const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
+	"boar": {&"Walk": 1.0, &"Run": 6.5},
+	"wolf": {&"Walk": 1.4, &"Run": 7.5},
+	"goblin": {&"Walk": 1.3, &"Run": 5.0},
+	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
+	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+}
+## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
+## quase congelado lia como travado. Número do Claude, dono não escolheu.
+const SCALE_RANGE: Vector2 = Vector2(0.5, 1.6)
+
+
+## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do
+## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slimes, cápsula).
+static func playback_speed(
+	model_name: String, clip: StringName, ground_speed: float, model_scale: float
+) -> float:
+	var clip_speeds: Dictionary = CLIP_SPEED_BY_MODEL.get(model_name, {})
+	var clip_speed: float = clip_speeds.get(clip, 0.0) * model_scale
+
+	if clip_speed <= 0.0:
+		return 1.0
+
+	return clampf(ground_speed / clip_speed, SCALE_RANGE.x, SCALE_RANGE.y)

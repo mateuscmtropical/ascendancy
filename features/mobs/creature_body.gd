@@ -49,6 +49,9 @@ const HIT_CLIP: StringName = &"Hit"
 const PUSH_SECONDS: float = 0.25
 ## As mortes de cada bicho (pedido do dono: duas ou três, com movimento de verdade).
 const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
+## Caído, o corpo fica quieto no chão isto antes de sumir: sumia assim que tocava o chão (revisão
+## de 13/12, contra o Assassin's Creed, onde o javali fica deitado). Número do Claude.
+const CORPSE_SECONDS: float = 2.0
 const SHOOT_CLIP: StringName = &"Shoot"
 const BLOCK_CLIP: StringName = &"Block"
 ## O passo de quem espera a vez em guarda (o bandido rodeando, de broquel erguido), por passo comum.
@@ -61,11 +64,25 @@ const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
 const BLEND_SECONDS: float = 0.15
 const FLASH_SECONDS: float = 0.12
-const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
+## O branco do golpe: véu fino e borda acesa (creature_flash.gdshader), não um recorte branco
+## chapado.
+const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 const BAR_SECONDS: float = 6.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.25
+## O nome do bicho sobre a barra do alvo travado (revisão de 13/12: barra pequena e sem nome), em
+## inglês como o resto do jogo. Tamanho na tela: número do Claude, dono não escolheu.
+const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
+	Creature.Species.BOAR: "Boar",
+	Creature.Species.SLIME: "Slime",
+	Creature.Species.SLIME_BRUTE: "Great Slime",
+	Creature.Species.WOLF: "Wolf",
+	Creature.Species.GOBLIN_RAGGED: "Ragged Goblin",
+	Creature.Species.GOBLIN: "Goblin",
+	Creature.Species.BANDIT: "Bandit",
+}
+const NAME_PIXEL_SIZE: float = 0.0009
 ## O cristal do carma (KarmaCrystal) flutua este tanto acima da barra; bandidos já nascem matadores.
 const CRYSTAL_ABOVE_BAR: float = 0.3
 const BANDIT_KILLS: int = 6
@@ -88,7 +105,7 @@ const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
 const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
 static var _bar_material: ShaderMaterial
-static var _flash_material: StandardMaterial3D
+static var _flash_material: ShaderMaterial
 
 var _color: Color
 var _flash_seconds: float = 0.0
@@ -98,7 +115,11 @@ var _seconds: float = 0.0
 var _capsule: MeshInstance3D = MeshInstance3D.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
 var _bar: MeshInstance3D = MeshInstance3D.new()
+var _name_tag: Label3D = Label3D.new()
 var _crystal: KarmaCrystal
+## O osso da cabeça do modelo (-1 sem esqueleto ou sem cabeça): barra e cristal ficam sobre ele.
+var _head_skeleton: Skeleton3D
+var _head_bone: int = -1
 var _model: Node3D
 var _animation_player: AnimationPlayer
 var _meshes: Array[GeometryInstance3D] = []
@@ -121,6 +142,11 @@ var _top: float = 0.0
 var _notice_mark: Label3D
 var _notice_seconds: float = 0.0
 var _species: Creature.Species
+## Tamanho do modelo contra o original, sem o do bando (Creature.size, a escala deste nó);
+## a passada dos clipes cresce com os dois (CreatureStride).
+var _model_scale: float = 1.0
+## Nome do arquivo do modelo vestido (CreatureStride.CLIP_SPEED_BY_MODEL).
+var _model_name: String = ""
 ## O modelo em pé, como foi posto: o tranco (CreatureFlinch) entorta a partir daqui.
 var _model_rest: Transform3D
 var _flinch_tween: Tween
@@ -134,6 +160,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
 
 	_species = species
+	_model_name = path.get_file().get_basename() if _model != null else ""
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -142,13 +169,16 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		add_child(_capsule)
 
 	_top_off(top, BANDIT_KILLS if species == Creature.Species.BANDIT else 0)
+	_name_tag.text = SHOWN_NAME_BY_SPECIES[species]
 
 
 ## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, cristal,
 ## trava de mira e morte iguais aos dos bichos de luta. O passo continua com quem trouxe o modelo
-## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco).
+## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco). O tranco do golpe é o
+## do javali, o outro bicho de quatro patas.
 func adopt(model: Node3D, top: float) -> void:
 	_wear(model)
+	_species = Creature.Species.BOAR
 	_is_busy = true
 	_top_off(top, 0)
 
@@ -179,16 +209,27 @@ static func health_color(share: float) -> Color:
 	return HEALTH_HALF_COLOR.lerp(HEALTH_FULL_COLOR, fade)
 
 
-## Alvo travado: a barra fica à mostra e o cristal de cima cresce e gira rápido.
+## Alvo travado: a barra fica à mostra (o ponto branco do alvo é do TargetLock, LockDot).
 func mark(is_marked: bool) -> void:
 	if is_marked == _is_marked:
 		return
 
 	_is_marked = is_marked
+	_name_tag.visible = is_marked
 	# Aqui também, não só em follow: o bicho de pasto sem apanhar não roda follow.
 	_bar.visible = _bar_seconds > 0.0 or is_marked
 	_draw_requests += 1
-	_crystal.set_marked(is_marked)
+
+
+## Altura do corpo (no espaço dele): onde vai a barra, o peito do ponto da trava.
+func height() -> float:
+	return _top
+
+
+## Quanto o bote (CreatureLeap) tirou o modelo do lugar, no espaço do corpo: o ponto da trava sobe
+## junto com o lobo no salto.
+func lift_offset() -> Vector3:
+	return _lift.position
 
 
 func is_marked() -> bool:
@@ -280,11 +321,43 @@ func follow(
 	_show_fill(health_share)
 	_show_flash(is_flashing)
 	_pace(ground_speed, walk_speed, is_wary)
+	_hold_over_head()
 
 	if is_shaking or _capsule.position.z != 0.0:
 		_capsule.position.z = (
 			-SHAKE_DEPTH * absf(sin(_seconds * SHAKE_RATE)) * signf(_windup_seconds)
 		)
+
+
+## Barra e cristal acompanham a cabeça de lado, na mesma altura: ficavam sobre a origem do corpo e
+## pareciam soltos quando o bandido se inclinava (revisão de 13/12).
+func _hold_over_head() -> void:
+	var head: Vector3
+
+	if _head_bone < 0:
+		return
+
+	head = to_local(
+		_head_skeleton.to_global(_head_skeleton.get_bone_global_pose(_head_bone).origin)
+	)
+	_bar.position = Vector3(head.x, _bar.position.y, head.z)
+
+	if _crystal != null:
+		_crystal.position = Vector3(head.x, _crystal.position.y, head.z)
+
+
+func _find_head() -> void:
+	var skeletons: Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+
+	if skeletons.is_empty():
+		return
+
+	_head_skeleton = skeletons[0] as Skeleton3D
+
+	for bone in _head_skeleton.get_bone_count():
+		if _head_skeleton.get_bone_name(bone).to_lower().contains("head"):
+			_head_bone = bone
+			return
 
 
 ## Quantos pedidos de cor, contorno e barra o corpo já mandou ao servidor de desenho (testes).
@@ -309,6 +382,12 @@ func slid(push: Vector3) -> Vector3:
 	return push
 
 
+## O tranco de um golpe vindo de longe para away (no mundo), sem deslizar: o bicho de pasto, que
+## apanha sem o recuo dos bichos de luta.
+func jolt(away: Vector3) -> void:
+	_flinch((get_parent() as Node3D).global_basis.inverse() * away)
+
+
 ## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
 ## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
 ## burned: killed by fire, the body chars instead of the golden fade (CreatureVanish.is_burned).
@@ -319,11 +398,41 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 		vanish(done, burned)
 		return
 
+	var clip: StringName = clips[pick % clips.size()]
+
 	_leave_fight()
-	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
+	_animation_player.speed_scale = 1.0
+	_animation_player.play(clip, BLEND_SECONDS)
+	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
 	_animation_player.animation_finished.connect(
-		func(_clip: StringName) -> void: vanish(done, burned), CONNECT_ONE_SHOT
+		func(_clip: StringName) -> void: _lie_then_vanish(done, burned), CONNECT_ONE_SHOT
 	)
+
+
+## A poeira (FallDust) no chão embaixo do corpo quando ele bate, seconds depois do começo da queda.
+func _raise_dust_at(seconds: float) -> void:
+	if is_inside_tree():
+		get_tree().create_timer(seconds).timeout.connect(_raise_dust)
+
+
+func _raise_dust() -> void:
+	if not is_inside_tree():
+		return
+
+	var world: Node = get_tree().current_scene
+
+	FallDust.burst(
+		world if world != null else get_tree().root,
+		global_position,
+		_top * global_basis.get_scale().y
+	)
+
+
+func _lie_then_vanish(done: Callable, burned: bool = false) -> void:
+	if is_inside_tree():
+		await get_tree().create_timer(CORPSE_SECONDS).timeout
+
+	vanish(done, burned)
 
 
 ## As mortes que o modelo deste bicho tem.
@@ -387,6 +496,10 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	if is_wary and _animation_player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
 		clip = GUARD_CLIP_BY_GAIT[clip]
 
+	_animation_player.speed_scale = CreatureStride.playback_speed(
+		_model_name, clip, ground_speed, _model_scale * scale.x
+	)
+
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
 
@@ -396,6 +509,7 @@ func _play_once(clip: StringName, speed: float = 1.0) -> void:
 		return
 
 	_is_busy = true
+	_animation_player.speed_scale = 1.0
 	_animation_player.play(clip, BLEND_SECONDS, speed)
 
 
@@ -486,7 +600,8 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
-		_model.scale *= CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		_model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		_model.scale *= _model_scale
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	_model_rest = _model.transform
@@ -503,12 +618,11 @@ func _wear(model: Node3D) -> void:
 	_model_rest = _model.transform
 	_animation_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_meshes.assign(_model.find_children("*", "GeometryInstance3D", true, false))
+	_find_head()
 
 	if _flash_material == null:
-		_flash_material = StandardMaterial3D.new()
-		_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flash_material.albedo_color = FLASH_COLOR
+		_flash_material = ShaderMaterial.new()
+		_flash_material.shader = FLASH_SHADER
 
 
 ## O que fica em cima do corpo de altura top (barra e cristal, já com kills mortes) e a entrada nos
@@ -560,3 +674,13 @@ func _build_bar(top: float) -> void:
 	_bar.position.y = top + BAR_ABOVE
 	_bar.visible = false
 	add_child(_bar)
+	_name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name_tag.fixed_size = true
+	_name_tag.pixel_size = NAME_PIXEL_SIZE
+	_name_tag.font_size = 28
+	_name_tag.outline_size = 8
+	_name_tag.no_depth_test = true
+	_name_tag.position.y = BAR_HEIGHT
+	_name_tag.offset = Vector2(0.0, 18.0)
+	_name_tag.visible = false
+	_bar.add_child(_name_tag)

@@ -51,13 +51,13 @@ func after_each() -> void:
 # What stays as it was.
 
 
-func test_a_scratch_does_not_stagger() -> void:
+func test_a_scratch_does_not_stagger_but_shows() -> void:
 	_hit(PlayerCombat.HIT_FLINCH_DAMAGE - 1.0)
 
 	assert_lt(_vitals.value(Vitals.Pool.HEALTH), 200.0, "it still hurts")
 	assert_false(_stagger.is_staggered())
 	assert_eq(_heavy_marks, [])
-	assert_eq(_flash.strength(), 0.0)
+	assert_gt(_flash.strength(), 0.0, "but the red edges show it")
 
 
 func test_a_blow_inside_the_untouchable_start_of_a_roll_does_nothing() -> void:
@@ -79,7 +79,7 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 
 	assert_true(HitStop.is_stopped(), "the world stops for an instant")
 	assert_gt(camera._shake, 0.0, "the camera shakes")
-	assert_eq(_player.find_children("*", "GPUParticles3D", false, false).size(), 1, "sparks")
+	assert_eq(_player.get_parent().get_children().filter(_is_sparks).size(), 1, "sparks")
 
 	HitStop.release()
 	_run(PlayerStagger.HEAVY_SECONDS)
@@ -230,3 +230,7 @@ func _hit(energy: float) -> void:
 func _run(seconds: float, node: Node = _stagger) -> void:
 	for step in ceili(seconds / STEP):
 		node._physics_process(STEP)
+
+
+func _is_sparks(node: Node) -> bool:
+	return node is HitSparks

@@ -1,0 +1,15 @@
+shader_type spatial;
+// The white of a blow on a creature (CreatureBody, material_overlay): a thin even veil plus a bright
+// edge that keeps the shape. A flat white overlay turned the goblin into a white cut-out for a few
+// frames (review of 2026-12-13); the edge glow reads as "hit" and the body still shows through.
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+
+uniform float veil = 0.22;
+uniform float edge = 0.75;
+
+void fragment() {
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+
+	ALBEDO = vec3(1.0);
+	ALPHA = clamp(veil + edge * pow(1.0 - facing, 2.0), 0.0, 1.0);
+}

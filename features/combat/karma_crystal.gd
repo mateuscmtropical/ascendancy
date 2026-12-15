@@ -2,8 +2,8 @@ class_name KarmaCrystal
 extends MeshInstance3D
 ## O cristal em cima da cabeça de todo mundo (jogador, moradores, bichos e bandidos): diz se é de
 ## paz ou matador. Verde sem mortes; cada jogador ou morador que matou puxa a cor para o vermelho
-## (inteiro em RED_KILLS) e, matando muitos, para o preto (BLACK_KILLS). O alvo travado
-## (TargetLock, por CreatureBody.mark) ganha o cristal maior, girando rápido, de borda branca.
+## (inteiro em RED_KILLS) e, matando muitos, para o preto (BLACK_KILLS). Travar no bicho não muda
+## o cristal: quem diz qual está travado é só o ponto branco do TargetLock (LockDot, 13/12).
 ## Gira e flutua no shader (karma_crystal.gdshader): nada por quadro aqui.
 
 const NODE_NAME: StringName = &"KarmaCrystal"
@@ -77,10 +77,6 @@ func _ready() -> void:
 func add_kill() -> void:
 	kills += 1
 	_paint()
-
-
-func set_marked(is_marked: bool) -> void:
-	set_instance_shader_parameter(&"marked", 1.0 if is_marked else 0.0)
 
 
 func _paint() -> void:

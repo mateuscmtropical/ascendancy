@@ -1,6 +1,7 @@
 extends GutTest
-## O lobo se lê como lobo (A15 da comparação com os Souls): pelo escuro em vez do cinza-azulado
-## claro em que veio, e o bote é um salto de 1 m que chega ao alto quando o golpe sai.
+## O lobo se lê como lobo (A15 da comparação com os Souls): pelo de dois tons (lombo escuro,
+## barriga e pernas claras) em vez do cinza-azulado claro em que veio, e o bote é um salto de 1 m
+## que chega ao alto quando o golpe sai.
 
 const WINDUP: float = 0.4
 const HEAVY_WINDUP: float = 0.8
@@ -60,13 +61,22 @@ func test_creatures_that_do_not_leap_stay_on_the_ground() -> void:
 	assert_null(body._leap_tween)
 
 
-func test_the_wolf_fur_is_dark_and_every_wolf_wears_the_same_material() -> void:
+func test_the_wolf_fur_is_two_toned_and_every_wolf_wears_the_same_material() -> void:
 	var first: MeshInstance3D = _body(Creature.Species.WOLF)._meshes[0]
 	var second: MeshInstance3D = _body(Creature.Species.WOLF)._meshes[0]
 	var fur: BaseMaterial3D = first.get_active_material(0)
 	var raw: BaseMaterial3D = first.mesh.surface_get_material(0)
+	var saddle: ShaderMaterial = fur.next_pass as ShaderMaterial
+	var back: Color = fur.albedo_color * saddle.get_shader_parameter(&"saddle")
 
-	assert_lt(fur.albedo_color.get_luminance(), 0.35, "dark against earth and grass")
+	assert_gt(fur.albedo_color.get_luminance(), 0.6, "light belly, legs and chest")
+	assert_lt(back.get_luminance(), 0.35, "dark back against earth and grass")
+	assert_lt(
+		saddle.get_shader_parameter(&"light_below"),
+		saddle.get_shader_parameter(&"dark_from"),
+		"the back darkens from the belly up"
+	)
+	assert_true(fur.rim_enabled, "a lit rim draws the outline")
 	assert_eq(fur.albedo_texture, raw.albedo_texture, "the fur texture is still the model's")
 	assert_same(fur, second.get_active_material(0), "one dyed material for the pack")
 	assert_eq(raw.albedo_color, Color.WHITE, "the model's own material is left alone")

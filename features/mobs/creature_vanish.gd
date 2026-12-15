@@ -2,21 +2,28 @@ class_name CreatureVanish
 extends Node3D
 ## O fim do bicho (pedido do dono: sumir com um efeito em vez de cair tombado): o corpo para no
 ## golpe (a animação desacelera até parar), acende por dentro, sobe um pouco e se desfaz em
-## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero), enquanto um punhado
-## de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em cópias dos materiais dele:
-## os materiais do modelo são divididos entre todos da espécie. Um sopro com brilho
-## (tools_src/compose_lock_sounds.py) acompanha o sumiço.
+## transparente (os materiais passam a ALPHA_DEPTH_PRE_PASS e a cor vai a zero, sem perder a cor
+## dele), enquanto um punhado de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em
+## cópias dos materiais dele: os materiais do modelo são divididos entre todos da espécie. Um sopro
+## com brilho (tools_src/compose_lock_sounds.py) acompanha o sumiço.
 
 ## A animação para nisto; o corpo fica parado este tempo antes de começar a se desfazer.
 const FREEZE_SECONDS: float = 0.25
 const HOLD_SECONDS: float = 0.12
-## Desfazer: duração, quanto sobe e o tamanho no fim.
+## Desfazer: duração, quanto sobe e o tamanho no fim. O corpo encolhendo e subindo 30 cm lia como
+## o goblin murchando (revisão de 13/12): agora sobe pouco e não encolhe (eram 0,3 m e 0,85;
+## números do Claude, dono não escolheu).
 const FADE_SECONDS: float = 0.9
-const RISE: float = 0.3
-const END_SCALE: float = 0.85
-## O brilho de dentro: cor e força no meio do desfazer.
-const GLOW_COLOR: Color = Color(1.0, 0.86, 0.55)
-const GLOW_ENERGY: float = 1.6
+const RISE: float = 0.1
+const END_SCALE: float = 1.0
+## Metade do desfazer em diante o corpo não faz mais sombra: a sombra ficava no chão depois do bicho
+## sumir (revisão de 13/12, porco, vaca, zebra e cavalo).
+const SHADOW_OFF_SHARE: float = 0.5
+## O brilho de dentro, na cor do próprio bicho (a cor e a textura dele acesas), e a força no meio
+## do desfazer. Era um dourado fixo de força 1,6: porco, zebra e cavalo viravam a mesma nuvem
+## creme, quase invisível na estrada de terra (revisão de 13/12; 0,5 é número do Claude, dono não
+## escolheu).
+const GLOW_ENERGY: float = 0.5
 ## Faíscas: quantas, quanto vivem, tamanho e cor.
 const SPARK_COUNT: int = 40
 const SPARK_SECONDS: float = 1.3
@@ -53,6 +60,7 @@ var is_burned: bool = false
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
+var _meshes: Array[GeometryInstance3D] = []
 
 
 ## Toca o fim em body (com os meshes dele e o AnimationPlayer, se tiver) e chama done no fim.
@@ -67,6 +75,8 @@ func play(
 	var tween: Tween = create_tween()
 	var start_position: Vector3 = body.position
 	var start_scale: Vector3 = body.scale
+
+	_meshes = meshes
 
 	for mesh in meshes:
 		_take_materials(mesh)
@@ -145,9 +155,15 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 			continue
 
 		copy = source.duplicate() as BaseMaterial3D
-		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		# Smooth fade, not the hash's pixel noise (it read as squares, review of 13/12); the depth
+		# pre-pass keeps the body from showing its own back through itself.
+		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		copy.emission_enabled = true
-		copy.emission = BURN_GLOW_COLOR if is_burned else GLOW_COLOR
+		if is_burned:
+			copy.emission = BURN_GLOW_COLOR
+		else:
+			copy.emission = Color(copy.albedo_color, 1.0)
+			copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)
 		instance.material_overlay = null
@@ -166,6 +182,11 @@ func _fade(share: float) -> void:
 		color.a = _base_colors[index].a * (1.0 - share)
 		_materials[index].albedo_color = color
 		_materials[index].emission_energy_multiplier = glow
+
+	if share >= SHADOW_OFF_SHARE:
+		for mesh in _meshes:
+			if is_instance_valid(mesh):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _play_sound() -> void:
@@ -195,26 +216,6 @@ func _burst_sparks(height: float) -> void:
 	add_child(sparks)
 	sparks.top_level = true
 	sparks.global_transform = Transform3D(Basis(), global_position + Vector3.UP * height * 0.5)
-	sparks.emitting = true
-
-
-## Um punhado das mesmas faíscas em point (o golpe que o escudo segurou), filhas de host: os
-## recursos são os do sumiço, já aquecidos na carga.
-static func spark_at(host: Node, point: Vector3, count: int, seconds: float) -> void:
-	var sparks: GPUParticles3D = GPUParticles3D.new()
-
-	_ensure_spark_resources()
-	sparks.amount = count
-	sparks.lifetime = seconds
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	sparks.process_material = _spark_process
-	sparks.draw_pass_1 = _spark_mesh
-	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sparks.finished.connect(sparks.queue_free)
-	host.add_child(sparks)
-	sparks.top_level = true
-	sparks.global_transform = Transform3D(Basis().scaled(Vector3.ONE * 0.4), point)
 	sparks.emitting = true
 
 
@@ -250,6 +251,8 @@ static func _ensure_spark_resources() -> void:
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
+	# Round, not square: square sparks read as pixels (review of 13/12).
+	material.albedo_texture = HitSparks.round_spot()
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2.ONE * SPARK_SIZE
 	_spark_mesh.material = material
