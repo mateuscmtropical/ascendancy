@@ -142,6 +142,11 @@ var _top: float = 0.0
 var _notice_mark: Label3D
 var _notice_seconds: float = 0.0
 var _species: Creature.Species
+## Tamanho do modelo contra o original, sem o do bando (Creature.size, a escala deste nó);
+## a passada dos clipes cresce com os dois (CreatureStride).
+var _model_scale: float = 1.0
+## Nome do arquivo do modelo vestido (CreatureStride.CLIP_SPEED_BY_MODEL).
+var _model_name: String = ""
 ## O modelo em pé, como foi posto: o tranco (CreatureFlinch) entorta a partir daqui.
 var _model_rest: Transform3D
 var _flinch_tween: Tween
@@ -155,6 +160,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
 
 	_species = species
+	_model_name = path.get_file().get_basename() if _model != null else ""
 
 	if _model == null:
 		top = _build_capsule(species, is_archer)
@@ -392,6 +398,7 @@ func die(pick: int, done: Callable) -> void:
 		return
 
 	_leave_fight()
+	_animation_player.speed_scale = 1.0
 	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
 	_animation_player.animation_finished.connect(
 		func(_clip: StringName) -> void: _lie_then_vanish(done), CONNECT_ONE_SHOT
@@ -465,6 +472,10 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	if is_wary and _animation_player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
 		clip = GUARD_CLIP_BY_GAIT[clip]
 
+	_animation_player.speed_scale = CreatureStride.playback_speed(
+		_model_name, clip, ground_speed, _model_scale * scale.x
+	)
+
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
 
@@ -474,6 +485,7 @@ func _play_once(clip: StringName, speed: float = 1.0) -> void:
 		return
 
 	_is_busy = true
+	_animation_player.speed_scale = 1.0
 	_animation_player.play(clip, BLEND_SECONDS, speed)
 
 
@@ -564,7 +576,8 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
-		_model.scale *= CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		_model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		_model.scale *= _model_scale
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	_model_rest = _model.transform
