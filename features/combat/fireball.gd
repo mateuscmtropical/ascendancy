@@ -10,7 +10,8 @@ extends Node3D
 ## energia; em qualquer outra superfície, uma mancha de carvão com brasa que esfria (ScorchMark). No
 ## voo solta brasas que ficam no rastro, larga anéis de vento em volta (Wind) e, carregada, incha no
 ## voo até FLIGHT_GROWTH vezes o tamanho da mão e queima a grama por baixo (FireballTrail); o
-## estouro deixa brasas subindo e fumaça. Antes de launch não anda nem bate em nada (EffectPrewarm pode acender tudo). Apaga-se
+## estouro deixa brasas subindo e fumaça. Antes de launch não anda nem bate em nada (EffectPrewarm
+## pode acender tudo). Apaga-se
 ## sozinha quando a última brasa e a fumaça somem.
 
 signal exploded(impact: Impact)
@@ -374,7 +375,8 @@ static func _is_surface(collider: Object) -> bool:
 
 func _ground_below(point: Vector3) -> Vector3:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		point + Vector3.UP * GROUND_PROBE_METERS, point + Vector3.DOWN * GROUND_PROBE_METERS,
+		point + Vector3.UP * GROUND_PROBE_METERS,
+		point + Vector3.DOWN * GROUND_PROBE_METERS,
 		Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
@@ -434,7 +436,8 @@ static func sphere_radius_for(damage_radius: float) -> float:
 
 
 ## Flash, a round ball of fire that opens from the hit point and rolls, a shock ring on the hit
-## surface, light on the surroundings; then the ball cools into smoke and embers and smoke puffs rise.
+## surface, light on the surroundings; then the ball cools into smoke and embers and smoke puffs
+## rise.
 func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
@@ -499,7 +502,8 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 
 
 ## The burst sphere at age (0 to 1 of its life): opens fast from the hit point, white-hot for an
-## instant, then swells and rises while the shader cools it into smoke; the light dies with the fire.
+## instant, then swells and rises while the shader cools it into smoke; the light dies with the
+## fire.
 func _shape_sphere(age: float) -> void:
 	var seconds: float = age * _sphere_seconds
 	var pace: float = _sphere_seconds / SPHERE_SECONDS
@@ -519,7 +523,9 @@ func _shape_sphere(age: float) -> void:
 	_sphere.set_instance_shader_parameter(&"age", age)
 	_sphere.set_instance_shader_parameter(&"heat_boost", white_hot * WHITE_HOT_HEAT)
 	_light.light_energy = (
-		SPHERE_LIGHT_ENERGY * _light_share * (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST)
+		SPHERE_LIGHT_ENERGY
+		* _light_share
+		* (1.0 + white_hot * WHITE_HOT_LIGHT_BOOST)
 		* (1.0 - smoothstep(0.1, 0.7, age))
 	)
 
