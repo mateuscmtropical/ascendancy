@@ -18,20 +18,27 @@ const RETREAT_SPEED: float = 0.1
 
 ## How fast (m/s) the blow of `fighter` steps the body forward now: METERS in all by the strike.
 ## `advanced` is the frame (s) the fighter's clock already ran (PlayerController advances it before
-## it walks): the step goes by the blow's time at the start of the frame, or the first frame of the
-## blow never stepped and the body came 0.26 to 0.28 m short of its 0.3 (game log of 12/12).
+## it walks): the step covers the part of that frame's blow time that came before the strike, or
+## the first frame of the blow never stepped (0.26 to 0.28 m of the 0.3, game log of 12/12) and
+## the frame that crossed the strike stepped whole (0.315 m at 60 frames per second).
 static func speed(fighter: UnarmedFighter, advanced: float = 0.0) -> float:
 	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
 	var is_asked: bool = fighter.aim_point.is_finite()
 	var pace: float = fighter.animation_speed_of(fighter.current_move())
-	var started_at: float = fighter.move_seconds() - advanced * pace
+	var ended_at: float = fighter.move_seconds()
+	var started_at: float = ended_at - advanced * pace
 	var is_on_its_way: bool = fighter.is_attacking() and started_at < strike_seconds
 	var lunges: bool = fighter.current_attack() in LUNGING_ATTACKS and not fighter.is_plunging()
 
 	if not is_on_its_way or not lunges or not is_asked:
 		return 0.0
 
-	return METERS * pace / strike_seconds
+	if advanced <= 0.0:
+		return METERS * pace / strike_seconds
+
+	var before_strike: float = minf(ended_at, strike_seconds) - maxf(started_at, 0.0)
+
+	return METERS * maxf(before_strike, 0.0) / (strike_seconds * advanced)
 
 
 ## The ground velocity with the step in it: at least as fast along `forward` as the step. A body
