@@ -4,7 +4,8 @@ extends "res://tests/shots/inventory_shots.gd"
 ## Argumentos (depois de --): --shot-out=<png>
 ## [--view=shop|shop_sell|badge|level_up|loot|badge_loot|consumables|apparel|equipment|outfit|
 ## boar_loot|death] [--choose=item --qty=n] (loja) [--burned=1] (boar_loot: javali morto no fogo)
-## [--shop=0..6] (ShopCatalog.Shop) [--shot-delay=s]
+## [--shop=0..6] (ShopCatalog.Shop) [--shot-delay=s] [--levels=n --plan=stat,stat] (level_up:
+## n níveis de uma vez e os pontos planejados, HeroAttributes.Stat)
 ## Roupa: [--wear=item,item] (equipa antes) [--female=1] [--anim=<clipe>] [--yaw=graus] (outfit:
 ## câmera de frente ao herói, girada yaw graus em volta dele; o clipe mostra a roupa em movimento).
 
@@ -67,8 +68,14 @@ func _level_up(should_open: bool) -> void:
 	var combat: PlayerCombat = _player.get_node("PlayerCombat")
 	var notice: LevelUpNotice = _player.get_node("LevelUpNotice")
 
-	combat.earn_xp(PlayerCombat.XP_PER_LEVEL)
+	for _level in _arguments.get("--levels", "1").to_int():
+		combat.earn_xp(combat.xp_needed())
+
 	notice.set_open(should_open)
+
+	# --plan=3,4,4: the attributes (HeroAttributes.Stat) with a point planned, not confirmed yet.
+	for stat in _arguments.get("--plan", "").split(",", false):
+		notice.point_rows().add(stat.to_int() as HeroAttributes.Stat)
 
 
 func _pick_up_loot() -> void:
@@ -178,9 +185,7 @@ func _die_to_wolves() -> void:
 		wolf.prey = _player
 		wolf.group = pack
 		wolf.seed_random(index)
-		wolf.position = (
-			_player.global_position + away * 9.0 + away.cross(Vector3.UP) * side
-		)
+		wolf.position = (_player.global_position + away * 9.0 + away.cross(Vector3.UP) * side)
 		pack.append(wolf)
 		add_child(wolf)
 		wolf.alert()

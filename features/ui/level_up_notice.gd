@@ -3,12 +3,14 @@ extends CanvasLayer
 ## A subida de nível sem parar a luta, no jeito da marca de recompensa do Genshin: ao subir, um
 ## "!" amarelo redondo (com a tecla L no canto; pedido do dono) aparece embaixo das barras, com o
 ## som do nível, e fica até o jogador olhar. A tecla level_up (L), ou o clique no selo com o mouse
-## solto, abre o quadro (faixa dourada "LEVEL UP!", o nível novo e a tabela) com o que ganhou
-## desde a última vez (máximos de vida, mana e estamina de antes e de agora, o ganho, moedas);
-## abrir apaga o selo. O quadro não pausa: o jogo segue atrás e L ou Esc fecham. Vários níveis de
-## uma vez somam num selo só. Os números vêm do
-## PlayerCombat e do Vitals; aqui só se lembra os máximos da última olhada para mostrar a
-## diferença. Porquês em docs/review/economia_referencias.md.
+## solto, abre o quadro (faixa dourada, o nível novo, os atributos e as moedas ganhas desde a última
+## olhada) e apaga o selo. O quadro não pausa: o jogo segue atrás e L ou Esc fecham. Vários níveis
+## de uma vez somam num selo só. Porquês em docs/review/economia_referencias.md.
+##
+## The panel's body is LevelPointRows: the player plans where each point goes (keys 1 to 5 or
+## the + buttons, Shift or − takes one back), and only Enter or Confirm spends them; Backspace
+## undoes the plan and closing gives the planned points back. While it is open the mouse is free
+## for the buttons (as in the inventory) and comes back captured on closing.
 ##
 ## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner with
 ## the new level shows at the top of the screen and goes by itself. The panel wears the
@@ -25,7 +27,7 @@ const BADGE_INK: Color = Color("4a2f0c")
 const POP_SECONDS: float = 0.22
 const BADGE_GOLD: Color = Color("e8b64c")
 const BADGE_PULSE_SECONDS: float = 0.9
-const PANEL_SIZE: Vector2 = Vector2(680.0, 540.0)
+const PANEL_SIZE: Vector2 = Vector2(820.0, 640.0)
 ## The panel's parts, top to bottom, like the inventory's item panel (InventoryDetail).
 const PANEL_HEADER_HEIGHT: float = 72.0
 const PANEL_ART_HEIGHT: float = 150.0
@@ -38,26 +40,21 @@ const GAIN_COLUMN_WIDTH: float = 110.0
 const ROW_LINE: Color = Color(0.29, 0.33, 0.4, 0.15)
 const PANEL_FOOTER: Color = Color("e0d7c5")
 ## Gains on the cream body: darker than the green and gold used over the dark world.
-const GAIN_ON_CREAM: Color = Color("2f8a3f")
 const COINS_ON_CREAM: Color = Color("8a5a10")
 const FOOTER_INK: Color = Color("2f3644")
 ## The world behind the open panel goes this dark; a gold frame this far outside the panel.
 const PANEL_DIM_ALPHA: float = 0.5
 const PANEL_FRAME_GAP: float = 6.0
 const PANEL_FRAME_WIDTH: int = 3
-## While the panel is open these keys put a level point on a pool (PlayerCombat.spend_point).
-const POINT_KEYS: Dictionary[Key, Vitals.Pool] = {
-	KEY_1: Vitals.Pool.HEALTH, KEY_2: Vitals.Pool.MANA, KEY_3: Vitals.Pool.STAMINA
+## While the panel is open these keys plan a point on an attribute (with Shift: take one back).
+const POINT_KEYS: Dictionary[Key, HeroAttributes.Stat] = {
+	KEY_1: HeroAttributes.Stat.HEALTH,
+	KEY_2: HeroAttributes.Stat.MANA,
+	KEY_3: HeroAttributes.Stat.STAMINA,
+	KEY_4: HeroAttributes.Stat.STRENGTH,
+	KEY_5: HeroAttributes.Stat.INTELLIGENCE,
 }
 const POINTS_TEXT: String = "%d to spend:"
-const SHORT_POOL_NAMES: Dictionary[Vitals.Pool, String] = {
-	Vitals.Pool.HEALTH: "Health", Vitals.Pool.MANA: "Mana", Vitals.Pool.STAMINA: "Stamina"
-}
-const POOL_NAMES: Dictionary[Vitals.Pool, String] = {
-	Vitals.Pool.HEALTH: "Max Health",
-	Vitals.Pool.MANA: "Max Mana",
-	Vitals.Pool.STAMINA: "Max Stamina",
-}
 ## O sino curto avisa no meio da luta; a fanfarra (8 s, art/audio/music) toca só no quadro.
 const LEVEL_UP_SOUND: AudioStream = preload("res://art/audio/level_up.wav")
 const FANFARE: AudioStream = preload("res://art/audio/music/level_up.ogg")
@@ -73,23 +70,32 @@ var _root: Control = Control.new()
 var _badge: Button = Button.new()
 var _panel: Panel = Panel.new()
 var _table: GridContainer = GridContainer.new()
+var _rows: LevelPointRows = LevelPointRows.new()
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 var _reached: Label = InventoryStyle.label("", 64, Color.WHITE, 900)
 var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800)
 var _next: Label = InventoryStyle.label("", 22, Color(1.0, 1.0, 1.0, 0.85), 700)
 var _banner: LevelUpBanner = LevelUpBanner.new()
 var _dim: ColorRect = ColorRect.new()
-var _footer: Panel = Panel.new()
+## Catches the clicks on the whole window while open (the _dim is scaled with _root and leaves
+## side bands on a wide window).
+var _blocker: ColorRect = ColorRect.new()
+var _footer: Panel
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _fanfare: AudioStreamPlayer = AudioStreamPlayer.new()
 var _seen_level: int = 1
-var _seen_maximums: Dictionary[Vitals.Pool, float] = {}
 var _coins_since_seen: int = 0
 
 
 func _ready() -> void:
 	layer = 6
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_blocker.color = Color.TRANSPARENT
+	_blocker.visible = false
+	add_child(_blocker)
 	add_child(_root)
+	add_to_group(AdminPanel.MOUSE_GROUP)
 	_sound.stream = LEVEL_UP_SOUND
 	add_child(_sound)
 	_fanfare.stream = FANFARE
@@ -125,11 +131,31 @@ func _input(event: InputEvent) -> void:
 
 	var key: InputEventKey = event as InputEventKey
 
-	# 1, 2 and 3 put a point on health, mana or stamina while there is one to put.
-	if is_open() and key != null and key.pressed and not key.echo:
-		if POINT_KEYS.has(key.physical_keycode) and combat.unspent_points > 0:
-			get_viewport().set_input_as_handled()
-			combat.spend_point(POINT_KEYS[key.physical_keycode])
+	# Only with points to put: without them 1 stays the weapon key.
+	if is_open() and key != null and key.pressed and not key.echo and combat.unspent_points > 0:
+		_take_key(key)
+
+
+## 1 to 5 plan a point (Shift + the key takes one back), Enter spends the plan, Backspace undoes it.
+func _take_key(key: InputEventKey) -> void:
+	var code: Key = key.physical_keycode
+	var plan_keys: Dictionary[Key, Callable] = {
+		KEY_ENTER: _rows.confirm, KEY_KP_ENTER: _rows.confirm, KEY_BACKSPACE: _rows.undo
+	}
+
+	if POINT_KEYS.has(code):
+		(_rows.remove if key.shift_pressed else _rows.add).call(POINT_KEYS[code])
+	elif plan_keys.has(code):
+		plan_keys[code].call()
+	else:
+		return
+
+	get_viewport().set_input_as_handled()
+
+
+## The panel's attribute rows (the plan of the points), for the tests.
+func point_rows() -> LevelPointRows:
+	return _rows
 
 
 ## O retângulo do selo numa tela do tamanho dado (a escala segue a altura).
@@ -175,17 +201,25 @@ func set_open(should_open: bool) -> void:
 
 	_panel.visible = should_open
 	_dim.visible = should_open
+	_blocker.visible = should_open
 	_hold_world_music(should_open)
 	_banner.visible = false
 
 	if not should_open:
 		_fanfare.stop()
+		# Closing without Confirm gives the planned points back.
+		_rows.undo()
+		# Only if nothing took the mouse since (a click, another screen on top).
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not AdminPanel.others_hold_mouse(self):
+			Input.mouse_mode = _mouse_mode_before
 		# What was seen counts from here; a point still to put keeps the badge up.
 		_remember_now()
 		_badge.visible = combat.unspent_points > 0
 
 		return
 
+	_mouse_mode_before = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_fill_table()
 	_pop_in()
 	pending_levels = 0
@@ -194,26 +228,9 @@ func set_open(should_open: bool) -> void:
 	opened.emit()
 
 
-## As linhas do quadro: o nível, cada máximo de antes e de agora e as moedas ganhas.
+## The panel's summary since the last look: the level and the coins earned.
 func gained_lines() -> Array[String]:
-	var lines: Array[String] = ["Level  %d  →  %d" % [_seen_level, combat.level]]
-
-	for gain in _pool_gains():
-		lines.append("%s  %d  →  %d" % gain)
-
-	lines.append("Coins  +%d" % _coins_since_seen)
-
-	return lines
-
-
-## [nome, antes, agora] de cada máximo.
-func _pool_gains() -> Array[Array]:
-	var gains: Array[Array] = []
-
-	for pool in POOL_NAMES:
-		gains.append([POOL_NAMES[pool], int(_seen_maximums[pool]), int(vitals.maximum(pool))])
-
-	return gains
+	return ["Level  %d  →  %d" % [_seen_level, combat.level], "Coins  +%d" % _coins_since_seen]
 
 
 func _on_leveled_up(new_level: int) -> void:
@@ -236,9 +253,6 @@ func _hold_world_music(is_held: bool) -> void:
 func _remember_now() -> void:
 	_seen_level = combat.level
 	_coins_since_seen = 0
-
-	for pool in POOL_NAMES:
-		_seen_maximums[pool] = vitals.maximum(pool)
 
 
 func _build_badge() -> void:
@@ -297,6 +311,7 @@ func _build_panel() -> void:
 
 	_dim.color = Color(0.0, 0.0, 0.0, PANEL_DIM_ALPHA)
 	_dim.size = REFERENCE_SIZE
+	# Only the shade: _blocker takes the clicks beside the panel.
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.visible = false
 	_root.add_child(_dim)
@@ -306,7 +321,8 @@ func _build_panel() -> void:
 	_panel.position = (REFERENCE_SIZE - PANEL_SIZE) * 0.5
 	_panel.size = PANEL_SIZE
 	_panel.pivot_offset = PANEL_SIZE * 0.5
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The open panel keeps its clicks: a click on it must not capture the mouse for the camera.
+	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.visible = false
 	_root.add_child(_panel)
 	# A gold line just outside the panel's edge, the frame of the badge's gold.
@@ -342,9 +358,15 @@ func _build_panel() -> void:
 	_next.position = Vector2(PANEL_SIZE.x * 0.5, 98.0)
 	_next.size = Vector2(PANEL_SIZE.x * 0.5 - PANEL_SIDE * 0.75, 36.0)
 	art.add_child(_next)
+	_rows.setup(combat, vitals)
+	_rows.position = Vector2(PANEL_SIDE, body_top + 10.0)
+	_rows.plan_changed.connect(_fill_footer)
+	_panel.add_child(_rows)
 	_table.columns = 3
-	_table.position = Vector2(PANEL_SIDE, body_top + 16.0)
-	_table.size = Vector2(PANEL_SIZE.x - PANEL_SIDE * 2.0, ROW_HEIGHT * 4.0)
+	_table.position = Vector2(
+		PANEL_SIDE, body_top + 10.0 + LevelPointRows.ROW_HEIGHT * HeroAttributes.Stat.size()
+	)
+	_table.size = Vector2(PANEL_SIZE.x - PANEL_SIDE * 2.0, ROW_HEIGHT)
 	# No gaps between cells: the line under each row runs the whole width.
 	_table.add_theme_constant_override(&"h_separation", 0)
 	_table.add_theme_constant_override(&"v_separation", 0)
@@ -356,7 +378,7 @@ func _build_panel() -> void:
 	_footer = footer
 
 
-## A tabela do quadro: cada máximo de antes → agora com o ganho em verde, e as moedas em ouro.
+## The panel's body: the attribute rows (LevelPointRows) and, under them, the coins in gold.
 func _fill_table() -> void:
 	for cell in _table.get_children():
 		cell.queue_free()
@@ -365,21 +387,17 @@ func _fill_table() -> void:
 	# The big line already says the level; this one only speaks up for several at once.
 	_climb.text = climb_text()
 	_next.text = "Next level  %d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
-
-	for gain in _pool_gains():
-		_add_row(
-			gain[0], "%d  »  %d" % [gain[1], gain[2]], "+%d" % (gain[2] - gain[1]), GAIN_ON_CREAM
-		)
-
+	_rows.refresh()
 	_add_row("Coins", "", "+%d" % _coins_since_seen, COINS_ON_CREAM)
 	_fill_footer()
 
 
-## The footer: with a point to put, which key puts it where; then how to close.
+## The footer: with points to put, how many are left, the keys and the Confirm and Undo buttons;
+## then how to close.
 func _fill_footer() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	var close: HBoxContainer = InventoryStyle.key_hint(
-		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "close", 20, FOOTER_INK
+		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "close", 18, FOOTER_INK
 	)
 
 	for old in _footer.get_children():
@@ -387,21 +405,22 @@ func _fill_footer() -> void:
 		old.queue_free()
 
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", 18)
+	row.add_theme_constant_override(&"separation", 14)
 	row.size = _footer.size
 	_footer.add_child(row)
 
 	if combat.unspent_points > 0:
 		row.add_child(
-			InventoryStyle.label(POINTS_TEXT % combat.unspent_points, 20, COINS_ON_CREAM, 900)
+			InventoryStyle.label(POINTS_TEXT % _rows.points_left(), 20, COINS_ON_CREAM, 900)
 		)
-
-		for key in POINT_KEYS:
-			row.add_child(
-				InventoryStyle.key_hint(
-					[OS.get_keycode_string(key)], SHORT_POOL_NAMES[POINT_KEYS[key]], 20, FOOTER_INK
-				)
-			)
+		row.add_child(InventoryStyle.key_hint(["1-5"], "add", 18, FOOTER_INK))
+		row.add_child(InventoryStyle.key_hint(["Shift"], "remove", 18, FOOTER_INK))
+		for button: Button in [
+			LevelPointRows.plan_button("Undo", _rows.undo),
+			LevelPointRows.plan_button("Confirm (Enter)", _rows.confirm),
+		]:
+			button.disabled = _rows.planned_total() <= 0
+			row.add_child(button)
 
 	row.add_child(close)
 
