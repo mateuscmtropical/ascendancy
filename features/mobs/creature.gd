@@ -222,7 +222,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
 	)
 
-	_stagger(is_blocked, BREAK_STUN_SECONDS if is_breaking else 0.0)
+	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
 
 	if is_breaking:
 		_mood = Mood.FLEE

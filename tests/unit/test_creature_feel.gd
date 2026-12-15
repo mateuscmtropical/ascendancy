@@ -45,6 +45,36 @@ func test_a_creature_struck_while_startled_chases_at_once() -> void:
 	assert_eq(slime.mood(), Creature.Mood.HUNT)
 
 
+func test_the_big_slime_shrugs_off_three_blows_and_staggers_on_the_fourth() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(3.0, 0.0, 0.0))
+
+	await wait_physics_frames(2)
+
+	for blow in CreatureBlows.HITS_TO_BREAK[Creature.Species.SLIME_BRUTE] - 1:
+		brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+		_step(brute, 0.5)
+		assert_false(brute.is_stunned(), "blow %d: stands firm" % (blow + 1))
+
+	brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+
+	assert_true(brute.is_stunned(), "the fourth blow in a row breaks its poise")
+
+	_step(brute, CreatureBlows.POISE_BREAK_SECONDS + 0.05)
+
+	assert_false(brute.is_stunned(), "a short stagger")
+
+
+func test_the_big_slime_poise_comes_back_between_slow_blows() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(3.0, 0.0, 0.0))
+
+	await wait_physics_frames(2)
+
+	for blow in CreatureBlows.HITS_TO_BREAK[Creature.Species.SLIME_BRUTE]:
+		brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+		assert_false(brute.is_stunned(), "blow %d, far apart: stands firm" % (blow + 1))
+		_step(brute, CreatureBlows.POISE_CHAIN_SECONDS + 0.2)
+
+
 func test_a_bigger_creature_has_a_bigger_body_hit_capsule_and_reach() -> void:
 	var small: Creature = _spawn(Creature.Species.WOLF, Vector3(40.0, 0.0, 0.0), 0.7)
 	var big: Creature = _spawn(Creature.Species.WOLF, Vector3(60.0, 0.0, 0.0), 1.3)
