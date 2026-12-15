@@ -23,6 +23,9 @@ uniform float band_softness : hint_range(0.0, 0.25) = 0.18;
 uniform float fire_cut : hint_range(0.0, 1.0) = 0.2;
 // Life share over which the last fire goes out (start, end).
 uniform vec2 fire_out_age = vec2(0.42, 0.55);
+// Life share over which the ember cracks in the smoke go out (start, end): a little after the fire,
+// well before the smoke is gone, so no glowing lump is left floating in it.
+uniform vec2 ember_out_age = vec2(0.5, 0.68);
 // Lumps pushed out along the normal, in sphere radii (they grow as it cools), and their noise cells
 // per radius.
 uniform float lump_depth : hint_range(0.0, 0.6) = 0.22;
@@ -155,11 +158,14 @@ void fragment() {
 	float heat = thickness * 0.75 + (noise - 0.5) * 1.6 * (1.15 - thickness * 0.5) + heat_boost
 			- cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
+	float burning = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
 	// Past fire_out_age no patch of fire is left floating in the smoke.
-	float fire = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat)
-			* (1.0 - smoothstep(fire_out_age.x, fire_out_age.y, age));
-	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell.
-	float crack = (1.0 - fire) * smoothstep(fire_cut - 0.2, fire_cut - 0.02, heat);
+	float fire = burning * (1.0 - smoothstep(fire_out_age.x, fire_out_age.y, age));
+	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell. Only at the
+	// edge (fire that went out turns to smoke, not to a lump of cracks), and they die after the fire:
+	// the hottest lumps are also the last smoke left, and they kept glowing until the very end.
+	float crack = (1.0 - burning) * smoothstep(fire_cut - 0.2, fire_cut - 0.02, heat)
+			* (1.0 - smoothstep(ember_out_age.x, ember_out_age.y, age));
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
 	float erosion = smoothstep(0.3, 0.8, age);
 	// Solid while it burns: holes only open once the fire breaks.

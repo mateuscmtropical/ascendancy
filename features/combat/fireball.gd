@@ -466,6 +466,8 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	)
 	_flash.scale = Vector3.ONE * _sphere_radius * SPHERE_FLASH_SHARE
 	_light.omni_range = _sphere_radius * SPHERE_LIGHT_RANGE_SHARE
+	# Before the first shape: it lights the burst with the charge's light share.
+	_set_charge_amounts(FireballSpell.charge_for(energy))
 	_shape_sphere(0.0)
 	_shape_shock(0.0)
 	ember_process.emission_sphere_radius = _sphere_radius * EMBER_SPREAD_SHARE
@@ -482,7 +484,6 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	dust_process.scale_max = _sphere_radius * DUST_SIZE_SHARE * 1.8
 	_sparks.restart()
 	_burst_embers.restart()
-	_set_charge_amounts(FireballSpell.charge_for(energy))
 	_debris.global_position = _burst_origin + normal * 0.3
 	_dust.restart()
 	_debris.restart()
