@@ -7,17 +7,55 @@ primeiro, continua do ponto marcado e, ANTES de terminar, reescreve as seções 
 - F16 roda de itens (desacelerar, animação de curar); F18 aviso de perseguição; A09 bloqueio com escudo recebendo golpe; A10 formas chatas rosa/amarelas na vila; A11 goblin maltrapilho cápsula verde; A12 slime grande em T; A23 lança usada como espada
 Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/2026-12-09_comparacao.md`.
 
-## Estado (15/12/2026 ~03:45 UTC, fim da rodada 2 da nuvem)
-Últimos commits da rodada: 5f60f442 (conserto do recuo do escudo, REVERTIDO em ac7fe196), 79512940 (`SEEDS=` no
-creature_balance.sh) + este bastão. Itens F16, F18, A09, A10, A11, A12, A23: sem mudança desde a rodada 1 (ver lá
-embaixo, no registro da rodada 1, e a lista abaixo). Todos esperam gravação/revisão no PC.
-- F16 roda de itens: feito (f49a43b8, fc9cd41b). Falta gravar e revisão cega no PC.
-- F18 aviso de perseguição: feito (56bbd818, fc9cd41b). Falta gravar a 20 m no PC.
-- A09 bloqueio: feito (b26ba826, 99d8111c). Falta gravar e revisão cega no PC. Ver Decisões 5 (recuo do escudo).
-- A10 formas chatas na vila: só se resolve vendo a vila gravada. Falta gravar uma volta na praça.
-- A11 goblin: "desliza em pé" feito (8f4c7f9f). Falta gravar `creature_fight.tscn -- --creature=goblin_ragged`.
-- A12 slime grande: quebra de postura feita (388666c3). Segundo ataque precisa de Blender + pacotes do Tripo (PC).
-- A23 lança: alcance já é ~3,0 m; pose da haste só no Blender (PC). Falta gravar de lado em câmera lenta.
+## RESUMO PARA O DONO (fim das 3 rodadas da nuvem, 15/12/2026 ~04:50 UTC)
+FEITO no código (todos com teste GUT; nenhum tem prova visual ainda):
+- F16 roda de itens desacelera e cura com animação (f49a43b8, fc9cd41b).
+- F18 "!" e 0,6 s de alerta antes da perseguição (56bbd818, fc9cd41b).
+- A09 bloqueio com escudo recebendo golpe (b26ba826, 99d8111c).
+- A11 goblin maltrapilho não desliza mais em pé: passo pela velocidade real (8f4c7f9f).
+- A12 slime grande: postura quebra no 4º golpe seguido (388666c3).
+- Ferramenta nova: `tools_src/creature_goals_by_seed.gd` (as 16 metas de test_creature_balance em várias
+  sementes; tabela abaixo) e `SEEDS=` em `tools_src/creature_balance.sh` (79512940).
+FALTA no PC (não dá na nuvem: sem tela, sem Blender com os pacotes do Tripo):
+- Gravar e revisão cega: F16 (roda + comer), F18 (bicho a 20 m), A09 (escudo levando golpe), A11
+  (`creature_fight.tscn -- --creature=goblin_ragged`), A23 (lança de lado em câmera lenta).
+- A10 formas chatas rosa/amarelas: só gravando uma volta na praça para achar o que é.
+- A12 segundo ataque do slime grande e A23 pose da haste da lança: Blender + pacotes do Tripo.
+PERGUNTAS AO DONO:
+- P5 (abaixo, em Decisões): recuo do escudo que congela o controle 0,15 s e metas de uma semente só.
+  A tabela desta rodada reforça: 9 das 16 metas passam em 5/5 sementes, 7 não (ver "Rodada 3").
+- P6: dividir `features/mobs/creature_body.gd` (577 linhas, o lint pede 500)? Arquivo dividido com
+  outras frentes; sugestão: barra de vida, cores e "!" para `creature_bar.gd`.
+
+## Estado (15/12/2026 ~04:50 UTC, fim da rodada 3 da nuvem — última)
+Código do jogo sem mudança nesta rodada. Commits: 9959f17b e 1d246a04 (ferramenta de relatório) + este bastão.
+Itens F16, F18, A09, A10, A11, A12, A23 como no resumo acima.
+
+### Rodada 3: as 16 metas em 5 sementes (1100 = a do teste, 1137, 1174, 1211, 1248)
+Comando: `godot --headless --audio-driver Dummy --path . -s tools_src/creature_goals_by_seed.gd`
+(~25 min na nuvem; `-- --seeds=a,b,c --only=nome` para recortar). Código = 1d246a04 (= ac7fe196 no jogo).
+| meta | passa | o que falha |
+|---|---|---|
+| boar_sword_1 (vence, <40%) | 5/5 | — |
+| boar_sword_2 (vence, >27%) | 4/5 | 1248: vence sem perder vida (0%) |
+| slime_sword_1 (vence, <15%) | 5/5 | — |
+| slime_sword_5 (vence, <15%) | 2/5 | 1174 16%, 1211 32%, 1248 95% |
+| slime_guard_5 (vence, >15%) | 2/5 | 1100 cai 4/5 (42,8 s), 1174 cai 1/5, 1248 cai 1/5; vence 19% e 79% |
+| slime_guard_5x2 (cai) | 5/5 | — |
+| wolf_guard_2 (vence, <50%) | 5/5 | — |
+| wolf_guard_4 (vence, >30%) | 4/5 | 1211 cai 2/4 (21,3 s) |
+| wolf_guard_4x2 (cai) | 5/5 | — |
+| goblin_guard_4 (não vence) | 5/5 | — |
+| goblin_guard_1 (vence) | 5/5 | — |
+| goblin_magic_4 (vence) | 5/5 | vence perdendo 107% (o nível ganho no meio enche a barra) |
+| goblin_magic_4x2 (cai) | 5/5 | — |
+| bandit_sword_3 (vence, >60%) | 4/5 | 1137: vence com 27% |
+| bandit_guard_3 (vence, 15–60%) | 5/5 | — |
+| bandit_guard_3x2 (cai) | 4/5 | 1248: vence os 6 perdendo 108% |
+Achados: (1) as lutas de goblin dão o MESMO placar em toda semente (a semente não chega ao goblin:
+a luta não varia); (2) a falha atual do teste (slime_guard_5 na 1100) é das piores sementes dessa
+meta, não um caso isolado; (3) slime_sword_5 "fácil" falha em 3/5 — a meta mais frágil depois do escudo.
+Nenhum número de jogo mudou (regra: dificuldade é do dono).
 
 ### Achado da rodada 2: a meta do escudo contra 5 slimes é cara ou coroa
 - Causa medida: a luta é caótica e o teste usa UMA semente (CreatureFight.FIGHT_SEED 1100). Nova opção `--seed=N` em
@@ -47,19 +85,18 @@ embaixo, no registro da rodada 1, e a lista abaixo). Todos esperam gravação/re
    semente só nenhuma meta mede dificuldade de verdade (a espada sozinha contra 5 slimes passa de 15% em 7 de 10).
 
 ## Próximo passo
-Rodada 3:
-1. Se o dono respondeu a pergunta 5, aplicar. Se não: escrever (sem mudar nenhum número) a versão de várias sementes de
-   `tests/unit/test_creature_balance.gd` só como RELATÓRIO, num teste à parte marcado pendente (`pending()`), ou num
-   script `tools_src/creature_balance.sh` com `SEEDS`, e deixar a tabela das 17 metas x 5 sementes no bastão (cada
-   luta ~8 s headless com `--fixed-fps 60`; 85 lutas ≈ 12 min, rodar em segundo plano).
-2. Dividir `features/mobs/creature_body.gd` (577 linhas, gdlint pede 500) NÃO foi feito: arquivo dividido com outras
-   frentes; só fazer se o dono pedir (sugestão: tirar a barra de vida/cores/"!" para `creature_bar.gd`).
-3. `tests/unit/test_creature_feel.gd` falhou 1 vez em 5 corridas nesta rodada (passou nas outras 4, inclusive no código
-   antigo): intermitente, depende do relógio de parede; não investigado.
-Estado dos testes no fim da rodada (código = ac7fe196): test_creature_balance 16/17 (falha só
-`test_shield_and_dodge_cut_through_a_slime_group_with_real_effort`: "slime guard 4/5 caiu em 42.8 s vida perdida 200
-(100%)"), test_player_stagger 15/15, test_blow_feel 14/14, test_player_combat 18/18, test_creature_feel 12/12.
-Ferramentas na nuvem: Godot 4.7.2 Linux baixado em /home/user/tools_godot (some com o contêiner); import leva ~20 min; depois de criar class_name novo, rodar `--import` de novo para o cache de classes. Apague os .uid/.import que o import cria para arquivos de outras frentes antes de terminar (o gancho de saída reclama de arquivo fora do git).
+As 3 rodadas da nuvem acabaram. Próxima sessão (no PC do dono ou nova rotina):
+1. Respostas do dono às perguntas P5 e P6. Para a P5 a recomendação do Claude segue: trocar as metas de
+   uma semente por "maioria de 5 sementes" (a ferramenta já faz a conta) e depois decidir o recuo do
+   escudo (5f60f442 pronto para voltar com `git revert ac7fe196`).
+2. Gravações e revisões cegas da lista "FALTA no PC" do resumo.
+3. Ver por que a semente não muda a luta de goblin (`tests/shots/creature_fight.gd`, onde a semente é
+   passada aos bichos) — só vale mexer se as metas forem para várias sementes.
+Estado dos testes no fim da rodada 3 (código 1d246a04): test_creature_feel 12/12 em 6 corridas seguidas (a
+falha intermitente da rodada 2 não voltou, nem com a CPU ocupada pelo relatório); test_creature_balance
+como na rodada 2 (16/17, só slime_guard_5, confirmado pela linha da semente 1100 da tabela).
+Ferramentas na nuvem: Godot 4.7.2 Linux em /home/user/tools_godot (some com o contêiner); import ~20 min. Um
+script `-s` que usa classes que dependem de autoload (GameSettings) não compila: ler o placar por texto.
 
 ## Registro das rodadas
 (cada rodada acrescenta 1 bloco: data/hora UTC, commits, testes rodados com resultado, o que ficou pela metade)
@@ -82,3 +119,9 @@ Ferramentas na nuvem: Godot 4.7.2 Linux baixado em /home/user/tools_godot (some 
   ele 16/17 como antes. test_player_stagger 16/16 com o conserto (o teste novo falhava sem ele) e 15/15 depois de
   reverter. test_blow_feel 14/14, test_player_combat 18/18, test_creature_feel 12/12 (uma corrida com 11/12, intermitente).
 - gdformat/gdlint zerados nos arquivos tocados. Nada pela metade.
+
+### Rodada 3 — 15/12/2026 04:00–04:50 UTC (nuvem, última)
+- Dono não respondeu a P5: nada de dificuldade mudou.
+- 9959f17b, 1d246a04: `tools_src/creature_goals_by_seed.gd`, relatório das 16 metas x 5 sementes (tabela acima).
+- Testes: test_creature_feel 12/12 em 6 de 6 corridas. Relatório: 80 lutas, todas com placar, nenhum erro.
+- gdformat/gdlint zerados no arquivo novo. Nada pela metade. Resumo para o dono no topo.
