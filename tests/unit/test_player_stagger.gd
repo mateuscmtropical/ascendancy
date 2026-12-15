@@ -93,20 +93,6 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
 
 
-## The guard slide only nudges the feet: the controller keeps walking, turning and timing the
-## blows meanwhile. Frozen for its 0.15 s, the opening after each held blow was lost, and the
-## shield pilot lost the slime group in half the seeds of the balance fight (round 2, 15/12).
-func test_a_held_blow_never_takes_the_body_from_the_player() -> void:
-	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
-	_fighter.set_blocking(true)
-	_hit(HEAVY_ENERGY)
-	HitStop.release()
-	_run(PlayerStagger.GUARD_SECONDS * 0.5)
-
-	assert_true(_player.is_physics_processing(), "the player still drives the body")
-	assert_false(_fighter.is_staggered, "the blows keep their timing")
-
-
 func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard() -> void:
 	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
 	_fighter.set_blocking(true)

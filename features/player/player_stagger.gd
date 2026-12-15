@@ -77,6 +77,7 @@ func hold(blow_direction: Vector3) -> void:
 	_seconds_left = _seconds
 	_recoil = GUARD_RECOIL
 	_is_guard_slide = true
+	player.set_physics_process(false)
 
 
 ## A blow of damage that travels along blow_direction got through.
@@ -120,14 +121,8 @@ func _slide(delta: float) -> void:
 
 	_seconds_left -= delta
 	speed = (covered_at(1.0 - _seconds_left / _seconds) - before) * _recoil / delta
-
-	# The guard slide only nudges the feet: the controller keeps walking, turning and timing the
-	# blows, so the opening after a held blow is not lost (balance test of the shield vs slimes).
-	if _is_guard_slide:
-		player.move_and_collide(_direction * speed * delta)
-	else:
-		player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
-		player.move_and_slide()
+	player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
+	player.move_and_slide()
 
 	if _seconds_left <= 0.0:
 		_release()
@@ -138,16 +133,12 @@ func _release() -> void:
 
 	_seconds_left = 0.0
 	_is_guard_slide = false
-
-	if was_guard_slide:
-		return
-
 	fighter.is_staggered = false
 	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
 	player.set_physics_process(true)
 
-	# A second blow killed in the meantime: the fall keeps the body.
-	if not vitals.is_dead():
+	# A second blow killed in the meantime: the fall keeps the body. The guard never left its pose.
+	if not vitals.is_dead() and not was_guard_slide:
 		player.replay_stance()
 
 
