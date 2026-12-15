@@ -1,0 +1,230 @@
+class_name FallDust
+extends Node3D
+## The puff of dust where a dying creature's body hits the ground (review of 13/12, P3: the cow
+## fell stiff, with no dust and no bounce, and the fall read as a model toppling over). A low ring
+## of dust rolls out along the ground from under the body and thins, and a few bits of grit hop
+## up. The moment of the hit is read from the death clip itself (thud_seconds): the instant the
+## part of the body that moves most reaches where it ends up. Drawing only: the fall, the corpse
+## time and the vanish do not change. All numbers here are Claude's, the owner chose none.
+
+## Share of the clip used when no track moves enough to tell the hit (a clip of rotations only
+## too small to read, or no clip at all).
+const FALLBACK_SHARE: float = 0.6
+## The hit is when the moving part is this close to where it ends (share of its widest travel).
+const SETTLED_SHARE: float = 0.15
+## Tracks that travel less than this (m, or radians for a turn) do not tell a fall.
+const LEAST_TRAVEL: float = 0.02
+## Ring and puffs sized by the body's height (m): a pig throws less dust than a cow.
+const RING_SHARE: float = 0.55
+const PUFF_SHARE: float = 0.45
+const PUFFS: int = 14
+const GRIT: int = 10
+const PUFF_SECONDS: float = 0.9
+const GRIT_SECONDS: float = 0.45
+## The node leaves the tree once both bursts are over.
+const LIFE_SECONDS: float = 1.0
+const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
+const GRIT_COLOR: Color = Color(0.42, 0.36, 0.28, 0.9)
+
+static var _dust_material: StandardMaterial3D
+static var _grit_material: StandardMaterial3D
+
+
+## Bursts on the ground at point in world, for a body of this height (m).
+static func burst(world: Node, point: Vector3, height: float) -> FallDust:
+	var dust: FallDust = build(height)
+
+	world.add_child(dust)
+	dust.global_position = point
+
+	if dust.is_inside_tree():
+		dust.get_tree().create_timer(LIFE_SECONDS).timeout.connect(dust.queue_free)
+
+	return dust
+
+
+## The burst node, emitting as soon as it enters the tree.
+static func build(height: float) -> FallDust:
+	var dust: FallDust = FallDust.new()
+	var size: float = maxf(height, 0.3)
+
+	dust.add_child(_ring(size))
+	dust.add_child(_grit(size))
+
+	return dust
+
+
+## Seconds into the death clip when the body hits the ground: the position track that travels
+## most (the hips dropping), or failing that the turn that turns most (the body tipping over), at
+## the first key from which it stays near where it ends.
+static func thud_seconds(animation: Animation) -> float:
+	if animation == null:
+		return 0.0
+
+	var thud: float = _settle_of_widest(animation, Animation.TYPE_POSITION_3D)
+
+	if thud < 0.0:
+		thud = _settle_of_widest(animation, Animation.TYPE_ROTATION_3D)
+
+	return thud if thud >= 0.0 else animation.length * FALLBACK_SHARE
+
+
+## Settle time of the track of this kind that travels most; -1 if none travels LEAST_TRAVEL.
+static func _settle_of_widest(animation: Animation, kind: Animation.TrackType) -> float:
+	var widest: float = LEAST_TRAVEL
+	var widest_track: int = -1
+
+	for track: int in animation.get_track_count():
+		var travel: float = (
+			_travel(animation, track) if animation.track_get_type(track) == kind else 0.0
+		)
+
+		if travel > widest:
+			widest = travel
+			widest_track = track
+
+	return _settled_at(animation, widest_track, widest) if widest_track >= 0 else -1.0
+
+
+## Widest gap between any key of the track and its last key.
+static func _travel(animation: Animation, track: int) -> float:
+	var keys: int = animation.track_get_key_count(track)
+	var widest: float = 0.0
+
+	for key: int in keys:
+		widest = maxf(widest, _gap_to_end(animation, track, key))
+
+	return widest
+
+
+## Time of the first key from which every later key stays within SETTLED_SHARE of the end.
+static func _settled_at(animation: Animation, track: int, travel: float) -> float:
+	var settled: float = animation.track_get_key_time(
+		track, animation.track_get_key_count(track) - 1
+	)
+
+	for key: int in range(animation.track_get_key_count(track) - 1, -1, -1):
+		if _gap_to_end(animation, track, key) > travel * SETTLED_SHARE:
+			break
+
+		settled = animation.track_get_key_time(track, key)
+
+	return settled
+
+
+## How far key is from the track's last key: metres for a position, radians for a turn.
+static func _gap_to_end(animation: Animation, track: int, key: int) -> float:
+	var last: Variant = animation.track_get_key_value(
+		track, animation.track_get_key_count(track) - 1
+	)
+	var value: Variant = animation.track_get_key_value(track, key)
+
+	if animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+		return (value as Quaternion).angle_to(last as Quaternion)
+
+	return (value as Vector3).distance_to(last as Vector3)
+
+
+static func _ring(size: float) -> CPUParticles3D:
+	var emitter: CPUParticles3D = _emitter(PUFFS, PUFF_SECONDS, _dust_look())
+	var mesh: QuadMesh = QuadMesh.new()
+
+	mesh.size = Vector2.ONE * size * PUFF_SHARE
+	emitter.mesh = mesh
+	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	emitter.emission_ring_axis = Vector3.UP
+	emitter.emission_ring_radius = size * RING_SHARE * 0.5
+	emitter.emission_ring_inner_radius = size * RING_SHARE * 0.3
+	emitter.emission_ring_height = 0.0
+	emitter.position = Vector3.UP * size * 0.1
+	emitter.direction = Vector3.UP
+	emitter.spread = 90.0
+	emitter.flatness = 0.85
+	emitter.initial_velocity_min = size * 1.2
+	emitter.initial_velocity_max = size * 2.2
+	emitter.gravity = Vector3.UP * 0.2
+	emitter.damping_min = size * 2.0
+	emitter.damping_max = size * 3.0
+	emitter.scale_amount_curve = _fading(0.5, 1.5)
+	emitter.color_ramp = _thinning()
+
+	return emitter
+
+
+static func _grit(size: float) -> CPUParticles3D:
+	var emitter: CPUParticles3D = _emitter(GRIT, GRIT_SECONDS, _grit_look())
+	var mesh: QuadMesh = QuadMesh.new()
+
+	mesh.size = Vector2.ONE * 0.05
+	emitter.mesh = mesh
+	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	emitter.emission_sphere_radius = size * RING_SHARE * 0.4
+	emitter.direction = Vector3.UP
+	emitter.spread = 50.0
+	emitter.initial_velocity_min = 1.5
+	emitter.initial_velocity_max = 3.0
+	emitter.gravity = Vector3.DOWN * 9.8
+	emitter.scale_amount_curve = _fading(1.0, 0.3)
+
+	return emitter
+
+
+static func _emitter(amount: int, seconds: float, look: Material) -> CPUParticles3D:
+	var emitter: CPUParticles3D = CPUParticles3D.new()
+
+	emitter.amount = amount
+	emitter.lifetime = seconds
+	emitter.one_shot = true
+	emitter.explosiveness = 1.0
+	emitter.local_coords = false
+	emitter.material_override = look
+	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	emitter.emitting = true
+
+	return emitter
+
+
+static func _fading(start: float, end: float) -> Curve:
+	var curve: Curve = Curve.new()
+
+	curve.max_value = maxf(start, end)
+	curve.add_point(Vector2(0.0, start))
+	curve.add_point(Vector2(1.0, end))
+
+	return curve
+
+
+static func _thinning() -> Gradient:
+	var gradient: Gradient = Gradient.new()
+
+	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+
+	return gradient
+
+
+static func _dust_look() -> StandardMaterial3D:
+	if _dust_material == null:
+		_dust_material = _particle_material(DUST_COLOR)
+
+	return _dust_material
+
+
+static func _grit_look() -> StandardMaterial3D:
+	if _grit_material == null:
+		_grit_material = _particle_material(GRIT_COLOR)
+
+	return _grit_material
+
+
+static func _particle_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = color
+	material.albedo_texture = HitSparks.round_spot()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	return material

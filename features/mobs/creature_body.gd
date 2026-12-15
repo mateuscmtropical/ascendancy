@@ -397,12 +397,28 @@ func die(pick: int, done: Callable) -> void:
 		vanish(done)
 		return
 
+	var clip: StringName = clips[pick % clips.size()]
+
 	_leave_fight()
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
+	_animation_player.play(clip, BLEND_SECONDS)
+	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
 	_animation_player.animation_finished.connect(
 		func(_clip: StringName) -> void: _lie_then_vanish(done), CONNECT_ONE_SHOT
 	)
+
+
+## A poeira (FallDust) no chão embaixo do corpo quando ele bate, seconds depois do começo da queda.
+func _raise_dust_at(seconds: float) -> void:
+	if is_inside_tree():
+		get_tree().create_timer(seconds).timeout.connect(_raise_dust)
+
+
+func _raise_dust() -> void:
+	var world: Node = get_tree().current_scene if is_inside_tree() else null
+
+	if world != null:
+		FallDust.burst(world, global_position, _top * global_basis.get_scale().y)
 
 
 func _lie_then_vanish(done: Callable) -> void:
