@@ -7,38 +7,42 @@ primeiro, continua do ponto marcado e, ANTES de terminar, reescreve as seções 
 - P3 bichos de fazenda; F10 bichos atacam um por vez; F17 trava e rolamento contra dois lobos; A13 goblin; A14 bandido; A15 lobos; mais os achados da revisão: retorno de golpe, câmera de luta, vinheta de dano, morte, marcadores
 Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/2026-12-09_comparacao.md`.
 
-## Estado (15/12/2026 ~03:00 UTC, fim da rodada 2)
-Da rodada 1 seguem valendo (já no ramo): HitSparks, vermelho só nas bordas, barra/cristal na cabeça, capim abrindo para o
-caçador mais perto (cdbc890b), LootToast 1,4 s (990125a6), LockDot subindo no bote (045b1152). Falta gravar no PC.
-Rodada 2 fez:
-- c430f7b1: passada dos bichos segue a velocidade real (`features/mobs/creature_stride.gd`, `CreatureStride`; chamado em
-  `CreatureBody._pace`). Antes Walk/Run tocavam sempre a 1x e o pé patinava ("goblin desliza em pé", A11/A13). Tabela
-  pelo modelo vestido (boar, wolf, goblin, goblin_ragged, bandit_model) e escala do modelo × Creature.size; slimes fora
-  (pulo no relógio do jogo); Attack/Hit/Death voltam a 1x. Medido headless, ritmo do clipe na velocidade do jogo:
-  javali e lobo 1,00 (passeio e caça), fuga ferida 0,60; goblin (modelo de 1,2 m esticado a 1,55 m) 0,77 no passeio e
-  na caça (antes 1,00 = pé indo 30% rápido demais); goblin de tanguinha (veste o goblin, 1,1 m) 1,17/1,13; bandido
-  1,26 no passeio e 0,89 na corrida. Faixa 0,5..1,6: número do Claude, dono não escolheu. Falta gravar no PC
-  (`tests/shots/creature_fight.tscn -- --creature=goblin --tactic=sword` ou `fight_reel --reel=move`) e revisão cega
-  dos pés (riscas de 1 m).
-- F18 conferido: o "!" e o empinar já saem; mas a espera de 0,6 s só vale com `is_varied` (desligado por decisão do
-  dono): `CreatureRoam.notice` põe `_notice_seconds = 0` fora do variado, então o bicho corre no mesmo quadro com o "!"
-  em cima. É tempo de aggro: virou pergunta ao dono (abaixo), não mexi.
-- A14 "pesado sem pose própria" e "queda dura": precisam de clipe novo no Blender com tools/vendor; não dá na nuvem.
-ATENÇÃO (de antes): creature_body.gd passa dos limites do gdlint (662 linhas, >20 funções públicas); a rodada 2 somou
-~13 linhas e nenhuma função pública (a conta nova foi para creature_stride.gd). Separar barra/nome/cristal num
-CreatureTopMarks quando nenhuma outra frente mexer no arquivo.
-Perguntas ao dono (não mexer sem resposta):
-1. Câmera de luta mais perto (FIGHT_RISE 0,5, FIGHT_REACH 1,0; boneco 12–30% e inimigo 5–15% da altura da tela contra
-   ~45% e 35–45% nas referências).
+## Estado (15/12/2026 ~04:30 UTC, fim da rodada 3 — ÚLTIMA rodada na nuvem)
+### Resumo para o dono
+FEITO no ramo (tudo com teste GUT headless verde; nada gravado em vídeo, a nuvem não tem tela):
+- Rodada 1: faíscas no golpe (HitSparks), vermelho de dano só nas bordas, barra/cristal sobre a cabeça, capim abrindo
+  para o caçador mais perto (cdbc890b), aviso de saque 1,4 s (990125a6), ponto da trava subindo com o lobo no bote
+  (045b1152).
+- Rodada 2: passada dos bichos segue a velocidade real (c430f7b1, `CreatureStride`): goblin parou de "deslizar em pé"
+  (clipe a 0,77x), bandido 1,26x/0,89x, fuga ferida 0,60x. Faixa 0,5..1,6 = número do Claude.
+- Rodada 3: poeira na queda (3376b82c, 0fa681fa; P3 "queda da vaca sem poeira"). `features/mobs/fall_dust.gd`
+  (`FallDust`): o instante em que o corpo bate é lido do próprio clipe de morte (`thud_seconds`: a trilha de posição que
+  mais anda, senão o giro que mais gira, no primeiro quadro a partir do qual fica a 15% do fim; sem nada legível, 60% do
+  clipe), e nesse instante sai no chão embaixo do corpo um anel baixo de poeira que rola para fora e some, mais umas
+  pedrinhas pulando, tudo do tamanho da altura do bicho. Ligado em `CreatureBody.die` (`_raise_dust_at`), então vale
+  para bichos de luta e de fazenda. Medido headless (bate / dura): vaca 0,67/1,29 s, porco 0,67/1,29, cavalo
+  0,60/1,12, javali 0,73–0,87/1,6–1,73, lobo 0,80–1,20/1,5–1,73, goblin 0,97–1,20/1,4–1,9. Tamanho, cor, quantidade e
+  tempo da poeira (anel 0,55×altura, 14 nuvens de 0,9 s, 10 pedrinhas) = número do Claude, dono não escolheu. O
+  "quique" do corpo não foi feito (pede clipe novo no Blender).
+FALTA GRAVAR E REVISÃO CEGA NO PC (por ordem de valor):
+1. Poeira da queda: `tests/shots/creature_fight.tscn -- --creature=boar --tactic=sword` (ver o bicho morrer) e um
+   porco/vaca da fazenda morrendo; conferir se a poeira sai no instante do baque (não antes, não no fim) e se aparece
+   na distância da câmera de luta; à noite ela é sem sombra/sem luz (unshaded, igual às faíscas): ver se não brilha.
+2. Pés dos bichos com as riscas de 1 m (`fight_reel --reel=move` ou `creature_fight --creature=goblin`).
+3. Os itens da rodada 1 (faíscas, bordas vermelhas, barra, LootToast, LockDot) ainda sem vídeo de conferência.
+PENDENTE NO PC (precisa de Blender + tools/vendor): A14 pose própria do pesado e queda dura; quique na queda dos bichos.
+DÍVIDA: creature_body.gd passa dos limites do gdlint (agora ~690 linhas, >20 funções públicas; a rodada 3 somou só
+funções privadas). Separar barra/nome/cristal num `CreatureTopMarks` quando nenhuma outra frente mexer no arquivo.
+### Perguntas ao dono (não mexer sem resposta)
+1. Câmera de luta mais perto? (FIGHT_RISE 0,5, FIGHT_REACH 1,0; boneco 12–30% e inimigo 5–15% da altura da tela contra
+   ~45% e 35–45% nas referências.)
 2. Cristal verde nos bichos de fazenda: manter, baixar para a cabeça ou esconder sem mortes?
 3. F18: ligar os 0,6 s de alerta (NOTICE_SECONDS) também fora do modo variado? Hoje o bicho mostra o "!" e já corre.
-Arquivos .uid soltos de outros arquivos (gerados pelo import) não foram commitados.
+4. Poeira da queda: gostou do tamanho/quantidade depois de ver gravado? Quer também um quique curto (clipe novo)?
 
 ## Próximo passo
-1. Rodada 3: se não houver resposta do dono, procurar no relatório (`2026-12-09_comparacao.md`, A11, A13, A15, P3) outro
-   defeito só de leitura/desenho; candidato: P3 "queda da vaca sem poeira" (poeira no instante em que o corpo bate no
-   chão; achar esse instante no clipe Death, `CreatureBody.die`/`_lie_then_vanish`, e `FarmAnimal.fall`).
-2. Senão, só registrar e dar push. test_creature_balance não foi rodado (lento; a mudança é só visual).
+A frente acabou nas rotinas da nuvem. Falta só: gravar e revisar no PC (lista acima), responder as 4 perguntas e decidir o
+merge do ramo `bichos/leitura-e-luta`. test_creature_balance não foi rodado (lento; as mudanças são só visuais).
 
 ## Registro das rodadas
 (cada rodada acrescenta 1 bloco: data/hora UTC, commits, testes rodados com resultado, o que ficou pela metade)
