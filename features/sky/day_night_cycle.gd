@@ -110,7 +110,7 @@ var sunlight: float = 1.0
 var storm_amount: float = 0.0
 var storm_flash: float = 0.0
 
-var _clear_fog_density: float = 0.0
+var _clear_fog_density: float = -1.0
 var _sky_material: ShaderMaterial
 var _meteors_by_slot: Dictionary[int, Array] = {}
 var _eclipses_by_day: Dictionary[int, SkyEclipse] = {}
@@ -134,13 +134,13 @@ func _ready() -> void:
 	_meteor_tails.resize(METEOR_SLOTS)
 	_interior_probes.assign(get_tree().get_nodes_in_group(INTERIOR_AMBIENCE_GROUP))
 	_sunless_zones.assign(get_tree().get_nodes_in_group(SunlessZone.GROUP))
-	_read_arguments(arguments)
-
-	if world_environment:
+	if world_environment and _clear_fog_density < 0.0:
 		_clear_fog_density = world_environment.environment.fog_density
 
 	if world_environment and world_environment.environment.sky:
 		_sky_material = world_environment.environment.sky.sky_material as ShaderMaterial
+
+	_read_arguments(arguments)
 
 	if forced_event == ForcedEvent.METEOR_SHOWER:
 		_start_shower_next_frame()
@@ -344,6 +344,9 @@ func _tint_environment(day_amount: float, twilight_amount: float, solar_eclipse:
 
 	if environment == null:
 		return
+
+	if _clear_fog_density < 0.0:
+		_clear_fog_density = environment.fog_density
 
 	ambient = ambient.lerp(TWILIGHT_AMBIENT, twilight_amount * 0.45)
 	fog = fog.lerp(TWILIGHT_FOG, twilight_amount * 0.6)
