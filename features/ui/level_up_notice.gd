@@ -54,8 +54,6 @@ const POINT_KEYS: Dictionary[Key, HeroAttributes.Stat] = {
 	KEY_4: HeroAttributes.Stat.STRENGTH,
 	KEY_5: HeroAttributes.Stat.INTELLIGENCE,
 }
-const CONFIRM_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER]
-const UNDO_KEY: Key = KEY_BACKSPACE
 const POINTS_TEXT: String = "%d to spend:"
 ## O sino curto avisa no meio da luta; a fanfarra (8 s, art/audio/music) toca só no quadro.
 const LEVEL_UP_SOUND: AudioStream = preload("res://art/audio/level_up.wav")
@@ -73,8 +71,6 @@ var _badge: Button = Button.new()
 var _panel: Panel = Panel.new()
 var _table: GridContainer = GridContainer.new()
 var _rows: LevelPointRows = LevelPointRows.new()
-var _confirm: Button
-var _undo: Button
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 var _reached: Label = InventoryStyle.label("", 64, Color.WHITE, 900)
 var _climb: Label = InventoryStyle.label("", 26, Color(1.0, 1.0, 1.0, 0.92), 800)
@@ -102,20 +98,11 @@ func _ready() -> void:
 	_build_badge()
 	_root.add_child(_banner)
 	_build_panel()
-	_confirm = LevelPointRows.plan_button("Confirm (Enter)", _rows.confirm)
-	_undo = LevelPointRows.plan_button("Undo", _rows.undo)
 	_remember_now()
 	combat.leveled_up.connect(_on_leveled_up)
 	combat.points_changed.connect(_on_points_changed)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
-
-
-## The Confirm and Undo buttons sit out of the tree while there is no point to put.
-func _exit_tree() -> void:
-	for button: Button in [_confirm, _undo]:
-		if button != null and button.get_parent() == null:
-			button.free()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,22 +123,22 @@ func _input(event: InputEvent) -> void:
 
 	var key: InputEventKey = event as InputEventKey
 
-	if is_open() and key != null and key.pressed and not key.echo:
+	# Only with points to put: without them 1 stays the weapon key.
+	if is_open() and key != null and key.pressed and not key.echo and combat.unspent_points > 0:
 		_take_key(key)
 
 
 ## 1 to 5 plan a point (Shift + the key takes one back), Enter spends the plan, Backspace undoes it.
 func _take_key(key: InputEventKey) -> void:
 	var code: Key = key.physical_keycode
+	var plan_keys: Dictionary[Key, Callable] = {
+		KEY_ENTER: _rows.confirm, KEY_KP_ENTER: _rows.confirm, KEY_BACKSPACE: _rows.undo
+	}
 
-	if POINT_KEYS.has(code) and key.shift_pressed:
-		_rows.remove(POINT_KEYS[code])
-	elif POINT_KEYS.has(code):
-		_rows.add(POINT_KEYS[code])
-	elif code in CONFIRM_KEYS:
-		_rows.confirm()
-	elif code == UNDO_KEY:
-		_rows.undo()
+	if POINT_KEYS.has(code):
+		(_rows.remove if key.shift_pressed else _rows.add).call(POINT_KEYS[code])
+	elif plan_keys.has(code):
+		plan_keys[code].call()
 	else:
 		return
 
@@ -213,7 +200,9 @@ func set_open(should_open: bool) -> void:
 		_fanfare.stop()
 		# Closing without Confirm gives the planned points back.
 		_rows.undo()
-		Input.mouse_mode = _mouse_mode_before
+		# Only if nothing took the mouse since (a click, another screen on top).
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = _mouse_mode_before
 		# What was seen counts from here; a point still to put keeps the badge up.
 		_remember_now()
 		_badge.visible = combat.unspent_points > 0
@@ -313,7 +302,8 @@ func _build_panel() -> void:
 
 	_dim.color = Color(0.0, 0.0, 0.0, PANEL_DIM_ALPHA)
 	_dim.size = REFERENCE_SIZE
-	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Shown only with the panel open: a click beside it must not hit or capture the mouse.
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.visible = false
 	_root.add_child(_dim)
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
@@ -401,11 +391,6 @@ func _fill_footer() -> void:
 		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "close", 18, FOOTER_INK
 	)
 
-	# The two buttons live on: out of the old row before it goes.
-	for button: Button in [_confirm, _undo]:
-		if button.get_parent() != null:
-			button.get_parent().remove_child(button)
-
 	for old in _footer.get_children():
 		_footer.remove_child(old)
 		old.queue_free()
@@ -421,10 +406,12 @@ func _fill_footer() -> void:
 		)
 		row.add_child(InventoryStyle.key_hint(["1-5"], "add", 18, FOOTER_INK))
 		row.add_child(InventoryStyle.key_hint(["Shift"], "remove", 18, FOOTER_INK))
-		_confirm.disabled = _rows.planned_total() <= 0
-		_undo.disabled = _rows.planned_total() <= 0
-		row.add_child(_undo)
-		row.add_child(_confirm)
+		for button: Button in [
+			LevelPointRows.plan_button("Undo", _rows.undo),
+			LevelPointRows.plan_button("Confirm (Enter)", _rows.confirm),
+		]:
+			button.disabled = _rows.planned_total() <= 0
+			row.add_child(button)
 
 	row.add_child(close)
 

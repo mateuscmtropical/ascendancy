@@ -157,7 +157,7 @@ func _detail(stat: HeroAttributes.Stat, now: int, then: int) -> String:
 
 func _effect(stat: HeroAttributes.Stat, level: int, more: int) -> String:
 	if HeroAttributes.POOL_BY_STAT.has(stat):
-		return str(int(_grown(vitals.maximum(HeroAttributes.POOL_BY_STAT[stat]), more)))
+		return str(int(grown(vitals.maximum(HeroAttributes.POOL_BY_STAT[stat]), more)))
 
 	if stat == HeroAttributes.Stat.STRENGTH:
 		return PERCENT_TEXT % roundi((HeroAttributes.damage_scale_at(level + more) - 1.0) * 100.0)
@@ -165,14 +165,16 @@ func _effect(stat: HeroAttributes.Stat, level: int, more: int) -> String:
 	return HeroAttributes.next_spell_text(level + more)
 
 
-## The maximum after more points, rounded at each like Vitals.scale_maximum.
-static func _grown(maximum: float, more: int) -> float:
-	var grown: float = maximum
+## The maximum after more points, rounded at each like Vitals.scale_maximum; with fewer (more
+## below 0, the admin panel) it shrinks the same way.
+static func grown(maximum: float, more: int) -> float:
+	var result: float = maximum
+	var factor: float = PlayerCombat.POINT_GROWTH if more > 0 else 1.0 / PlayerCombat.POINT_GROWTH
 
-	for _point in more:
-		grown = roundf(grown * PlayerCombat.POINT_GROWTH)
+	for _point in absi(more):
+		result = roundf(result * factor)
 
-	return grown
+	return result
 
 
 func _changed() -> void:

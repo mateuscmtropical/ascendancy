@@ -56,6 +56,13 @@ func can_raise(stat: Stat, by: int = 1) -> bool:
 	return _levels[stat] + by <= MAX_LEVEL
 
 
+## Sets stat to level, kept between 1 and MAX_LEVEL (the admin panel); returns what it became.
+func set_level(stat: Stat, level: int) -> int:
+	_levels[stat] = clampi(level, 1, MAX_LEVEL)
+
+	return _levels[stat]
+
+
 func raise(stat: Stat) -> void:
 	_levels[stat] = mini(_levels[stat] + 1, MAX_LEVEL)
 

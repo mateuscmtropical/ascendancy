@@ -91,6 +91,25 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
 
 
+func test_without_points_the_number_keys_stay_with_the_game() -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	_notice.set_open(true)
+	press.physical_keycode = KEY_1
+	press.pressed = true
+	get_viewport().push_input(press)
+
+	assert_false(get_viewport().is_input_handled(), "1 still swaps the weapon")
+
+
+func test_a_click_beside_the_open_panel_does_not_reach_the_game() -> void:
+	_level_up()
+	_notice.set_open(true)
+
+	assert_eq(_notice._dim.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE, "the mouse is free for the buttons")
+
+
 func _press_key(key: Key, with_shift: bool = false) -> void:
 	var press: InputEventKey = InputEventKey.new()
 
