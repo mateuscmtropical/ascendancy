@@ -78,6 +78,23 @@ const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 ## Golpe levado: o tronco vai para trás pelo menos isto além da guarda (o susto antigo mal se via).
 const HIT_THROWN_BACK_DEGREES: float = 20.0
 const HIT_CLIP: StringName = &"melee/Hit"
+## Bloqueio andando e correndo: a pose parada de cada um. Andando, o broquel seguia o giro do
+## peito da passada e ia para o lado (0,28 m da pose parada andando e 0,43 m correndo; item A21).
+const STANDING_BY_MOVING_BLOCK: Dictionary[StringName, StringName] = {
+	&"melee/Block_Walk": &"melee/Blocking",
+	&"melee/Block_Run": &"melee/Blocking",
+	&"melee/Block_Walk_Shield_2H": &"melee/Block_Shield_2H",
+	&"melee/Block_Run_Shield_2H": &"melee/Block_Shield_2H",
+}
+## Quanto a mão do broquel pode sair do lugar da pose parada, medida a partir do peito (m).
+## Correndo o tronco da corrida gira tanto que o broquel segue só metade do caminho (mais que
+## isso o antebraço entra no tronco): sobra uns 0,25 m. Números do Claude, dono não escolheu.
+const MOVING_BLOCK_MAX_DRIFT: Dictionary[StringName, float] = {
+	&"melee/Block_Walk": 0.1,
+	&"melee/Block_Run": 0.3,
+	&"melee/Block_Walk_Shield_2H": 0.1,
+	&"melee/Block_Run_Shield_2H": 0.3,
+}
 const SHIELD_WALK_SPEED: float = 1.03
 const STEP_SPEED_TOLERANCE: float = 0.12
 const PLANTED_HEIGHT: float = 0.02
@@ -270,6 +287,27 @@ func test_the_shield_guard_covers_chest_and_chin_on_bent_knees() -> void:
 	assert_lt(hand.y, _bone_origin(&"Head").y, "below the eyes")
 	assert_lt(_bone_origin(HIPS_BONE).y, guard_hips - 0.03, "lower than the guard")
 	assert_lt(_blade_tip().y, _bone_origin(CHEST_BONE).y, "sword drawn back low")
+
+
+func test_the_buckler_held_up_on_the_move_stays_where_the_standing_block_has_it(
+	moving: StringName = use_parameters(STANDING_BY_MOVING_BLOCK.keys())
+) -> void:
+	var standing: Vector3
+	var farthest: float = 0.0
+
+	_pose(STANDING_BY_MOVING_BLOCK[moving], 0.0)
+	standing = _bone_origin(WeaponHands.OFF_BONE) - _bone_origin(CHEST_BONE)
+
+	for seconds in _moments_of(moving):
+		_pose(moving, seconds)
+		farthest = maxf(
+			farthest,
+			(_bone_origin(WeaponHands.OFF_BONE) - _bone_origin(CHEST_BONE)).distance_to(standing)
+		)
+
+	assert_lt(
+		farthest, MOVING_BLOCK_MAX_DRIFT[moving], "%s: buckler hand off the standing block" % moving
+	)
 
 
 func test_the_armed_run_keeps_the_legs_of_the_unarmed_one(

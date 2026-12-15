@@ -165,6 +165,8 @@ SHIELD_2H_CARRIED = {
 
 CLIPS = {**SHIELD_ONLY_CLIPS, **SHIELD_2H_CLIPS}
 CARRIED_CLIPS = SHIELD_2H_CARRIED
+# the buckler held up on the move stays where the standing wall has it (sword_moves.STEADY_SHIELD)
+STEADY_SHIELD = {"Block_Walk_Shield_2H_Loop": (WALL, 1.0), "Block_Run_Shield_2H_Loop": (WALL, 0.5)}
 HOLDS = {
     **{name: SHIELD_ONLY for name in SHIELD_ONLY_CLIPS},
     **{name: SHIELD_TWO_HANDS for name in (*SHIELD_2H_CLIPS, *SHIELD_2H_CARRIED)},

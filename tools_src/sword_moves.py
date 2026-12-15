@@ -411,3 +411,8 @@ CARRIED_CLIPS = {
     "Block_Walk_Loop": ("ual1.glb", "Walk_Loop", SHIELD_STEP, 1.03),
     "Block_Run_Loop": ("ual1.glb", "Jog_Fwd_Loop", SHIELD_STEP, None),
 }
+# carried clips whose shield arm faces as the chest of a standing pose does, and how much of the way (sword_rig.bake's
+# `steady`): walking, the buckler stays in front of the chest as in the standing block; the library run swings the
+# trunk so far that held all the way the forearm went 3 to 13 cm into it, so it is held half the way (numbers of
+# Claude, the owner did not choose them)
+STEADY_SHIELD = {"Block_Walk_Loop": (BLOCK, 1.0), "Block_Run_Loop": (BLOCK, 0.5)}

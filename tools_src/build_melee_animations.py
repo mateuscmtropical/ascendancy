@@ -35,6 +35,7 @@ sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
 
 import retarget  # noqa: E402
+import shield_holds  # noqa: E402
 import sword_holds  # noqa: E402
 import sword_moves  # noqa: E402
 import sword_review  # noqa: E402
@@ -54,6 +55,7 @@ CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS}
 CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES}
 CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
+STEADY_SHIELD = {**sword_moves.STEADY_SHIELD, **shield_holds.STEADY_SHIELD}
 # The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
 # the hand takes or lets go of them, which of them, and whether they come to the hand.
 BOTH = ("sword", "buckler")
@@ -434,7 +436,11 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
-        sword_rig.bake(rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+        sword_rig.bake(
+            rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD),
+            steady=STEADY_SHIELD.get(name),
+
+        )
 
 
 def bake_authored_clip(rig, name: str) -> None:
