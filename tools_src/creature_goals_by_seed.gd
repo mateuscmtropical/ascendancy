@@ -1,9 +1,11 @@
 extends SceneTree
 ## Relatório das metas de dificuldade do andar 1 em várias sementes: as mesmas lutas e os mesmos
-## limites de tests/unit/test_creature_balance.gd (que roda só CreatureFight.FIGHT_SEED), cada uma
-## com cada semente, e quantas sementes passam em cada meta. Uma meta que só passa numa semente
-## mede sorte, não dificuldade. Não muda nada no jogo nem nas metas: só imprime.
+## limites de tests/unit/test_creature_balance.gd (que roda só a semente fixa da cena, 1100),
+## cada uma com cada semente, e quantas sementes passam em cada meta. Uma meta que só passa
+## numa semente mede sorte, não dificuldade. Não muda nada no jogo nem nas metas: só imprime.
 ## Mudou uma meta no teste: mude a linha dela em GOALS.
+## Lê o placar pelo texto que a luta imprime (LUTA e LUTA_DATA de CreatureFight), sem carregar as
+## classes da luta: num script -s elas não compilam (os autoloads ainda não existem).
 ## Uso: godot --headless --audio-driver Dummy --path . -s tools_src/creature_goals_by_seed.gd
 ##      [-- --seeds=1100,1137,1174,1211,1248] [--only=nome_da_meta]
 
@@ -13,6 +15,8 @@ const SEEDS_ARGUMENT: String = "--seeds="
 const ONLY_ARGUMENT: String = "--only="
 const DEFAULT_SEEDS: PackedInt32Array = [1100, 1137, 1174, 1211, 1248]
 const NL: String = "\n"
+const LINE_PREFIX: String = "LUTA "
+const DATA_PREFIX: String = "LUTA_DATA "
 ## Cada meta: luta (bicho, tática, bando, bandos) e o critério, com os limites do teste.
 const GOALS: Array[Dictionary] = [
 	{
@@ -151,21 +155,28 @@ func _report(goal: Dictionary, seeds: PackedInt32Array) -> void:
 	var passed: int = 0
 
 	for fight_seed in seeds:
-		var summary: FightSummary = _fight(goal, fight_seed)
-		var is_met: bool = summary != null and _checks[goal.check].call(goal, summary)
+		var score: Dictionary = _fight(goal, fight_seed)
+		var is_met: bool = not score.is_empty() and _checks[goal.check].call(goal, score)
 
 		passed += int(is_met)
 		print(
 			(
 				"  %-18s semente %d  %s  %s"
-				% [goal.name, fight_seed, "passa" if is_met else "FALHA", _line_of(summary)]
+				% [
+					goal.name,
+					fight_seed,
+					"passa" if is_met else "FALHA",
+					score.get("line", "sem placar (erro na luta)"),
+				]
 			)
 		)
 
 	print("META %-18s %d/%d sementes" % [goal.name, passed, seeds.size()])
 
 
-func _fight(goal: Dictionary, fight_seed: int) -> FightSummary:
+## O placar da luta (o dicionário de FightSummary.to_data, mais "line", a linha legível); vazio se
+## a luta não imprimiu placar.
+func _fight(goal: Dictionary, fight_seed: int) -> Dictionary:
 	var arguments: PackedStringArray = [
 		"--headless",
 		"--audio-driver",
@@ -183,23 +194,29 @@ func _fight(goal: Dictionary, fight_seed: int) -> FightSummary:
 		"--seed=%d" % fight_seed,
 	]
 	var output: Array = []
-	var lines: Array
+	var lines: PackedStringArray
+	var data: Array
+	var score: Dictionary
 
 	OS.execute(OS.get_executable_path(), arguments, output)
-	lines = Array(str(output[0]).split(NL)).filter(
-		func(line: String) -> bool: return line.begins_with(CreatureFight.DATA_PREFIX)
+	lines = str(output[0]).split(NL)
+	data = _lines_with(lines, DATA_PREFIX)
+
+	if data.size() != 1:
+		return {}
+
+	score = JSON.parse_string(data[0])
+	score["line"] = "".join(_lines_with(lines, LINE_PREFIX))
+
+	return score
+
+
+func _lines_with(lines: PackedStringArray, prefix: String) -> Array:
+	return (
+		Array(lines)
+		. filter(func(line: String) -> bool: return line.begins_with(prefix))
+		. map(func(line: String) -> String: return line.trim_prefix(prefix))
 	)
-
-	if lines.size() != 1:
-		return null
-
-	return FightSummary.from_data(
-		JSON.parse_string(lines[0].trim_prefix(CreatureFight.DATA_PREFIX))
-	)
-
-
-func _line_of(summary: FightSummary) -> String:
-	return summary.line() if summary != null else "sem placar (erro na luta)"
 
 
 func _seeds_in(arguments: PackedStringArray) -> PackedInt32Array:
@@ -219,31 +236,35 @@ func _value_of(arguments: PackedStringArray, prefix: String) -> String:
 	return "" if found.is_empty() else str(found[0]).trim_prefix(prefix)
 
 
-func _wins_under(goal: Dictionary, summary: FightSummary) -> bool:
-	return summary.has_player_won() and summary.health_lost_share < goal.limit
+func _won(score: Dictionary) -> bool:
+	return int(score.kills) == int(score.total) and not score.has_player_died
 
 
-func _wins_over(goal: Dictionary, summary: FightSummary) -> bool:
-	return summary.has_player_won() and summary.health_lost_share > goal.limit
+func _wins_under(goal: Dictionary, score: Dictionary) -> bool:
+	return _won(score) and score.health_lost_share < goal.limit
 
 
-func _wins_between(goal: Dictionary, summary: FightSummary) -> bool:
-	var share: float = summary.health_lost_share
-
-	return summary.has_player_won() and share >= goal.limit and share <= goal.top
+func _wins_over(goal: Dictionary, score: Dictionary) -> bool:
+	return _won(score) and score.health_lost_share > goal.limit
 
 
-func _dies(_goal: Dictionary, summary: FightSummary) -> bool:
-	return summary.has_player_died
+func _wins_between(goal: Dictionary, score: Dictionary) -> bool:
+	var share: float = score.health_lost_share
+
+	return _won(score) and share >= goal.limit and share <= goal.top
 
 
-func _does_not_win(_goal: Dictionary, summary: FightSummary) -> bool:
-	return not summary.has_player_won()
+func _dies(_goal: Dictionary, score: Dictionary) -> bool:
+	return score.has_player_died
 
 
-func _wins(_goal: Dictionary, summary: FightSummary) -> bool:
-	return summary.has_player_won()
+func _does_not_win(_goal: Dictionary, score: Dictionary) -> bool:
+	return not _won(score)
 
 
-func _is_brought_down(_goal: Dictionary, summary: FightSummary) -> bool:
-	return summary.has_player_died or summary.health_lost_share >= 1.0
+func _wins(_goal: Dictionary, score: Dictionary) -> bool:
+	return _won(score)
+
+
+func _is_brought_down(_goal: Dictionary, score: Dictionary) -> bool:
+	return score.has_player_died or score.health_lost_share >= 1.0
