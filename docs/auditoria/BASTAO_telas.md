@@ -42,3 +42,9 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
 - Commits: 4f60666e (cartão escolhido perde o 'New' na hora, com teste), mais este do bastão/relatório.
 - Testes (GUT headless, Godot 4.7.2 Linux): test_inventory 15/15, test_inventory_bag 8/8 (teste reforçado; sem o conserto 7/8, falha 'the chosen card drops the tag at once'), test_equipment 18/18, test_shop_screen 10/10, test_outfit_in_game 9/9, test_inventory_sounds 8/8, test_loot_toast 8/8, test_player_death 14/14, test_level_up_notice 15/15, test_player_combat 18/18. gdlint zero.
 - Prints por software (Xvfb 1920x1080): inventory, hud, loot, bag. SIGILL do bag isolado (ver Estado). Pela metade: nada de código.
+
+### Rodada 3 da nuvem — 15/12/2026 03:50–04:25 UTC (última)
+- Dono sem resposta. Conferida a observação (b): o anel da estamina não aparecia porque o palco gastava fora de luta (estamina de graça). Commit 063a6dd5 (palco `inventory_shots --view=hud` põe o herói em luta antes de gastar), mais 46c4a906 e este do bastão/relatório.
+- Print por software (Xvfb 1920x1080, GLES3) `--view=hud`: o anel aparece gasto (~85%), vida 140/200, mana gasta, XP 0/100. Sem erro.
+- Testes (GUT headless, Godot 4.7.2 Linux): test_vitals_hud 5/5, test_vitals 6/6, test_player_combat 18/18, test_player_death 14/14, test_level_up_notice 15/15, test_inventory 15/15, test_inventory_bag 8/8, test_loot_toast 8/8, test_equipment 18/18. Zero erro de script. gdlint zero.
+- Pela metade: nada. A frente espera o dono.
