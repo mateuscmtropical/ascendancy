@@ -6,7 +6,8 @@ extends Node3D
 ## [--mood=<nome de FaceAnimator.Mood>] [--blink] fecha os olhos.
 ## [--strip=<quantos> --until=<instante final>] põe o clipe em fila, um corpo por instante de
 ## --seconds a --until, visto de lado por uma câmera sem perspectiva ([--strip-view=front]
-## vê de frente).
+## vê de frente). Sem --camera (no shot.sh, câmera ""): a câmera nomeada passaria por cima da
+## da fila.
 ## [--gesture=look_around|shift_weight|roll_shoulders|stretch] põe o trejeito do BodyAccents no
 ## instante --seconds dele (na fila, de --seconds a --until) por cima do descanso parado;
 ## [--dip=<0..1>] dobra os joelhos do pouso e [--head-lead=<rad>] adianta a cabeça na curva.
