@@ -7,38 +7,39 @@ primeiro, continua do ponto marcado e, ANTES de terminar, reescreve as seções 
 - A22 clava, machado, maça e adaga em duas mãos (corpo igual ao da espada, cabo curto, segunda mão)
 Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/2026-12-09_comparacao.md`.
 
-## Estado (15/12/2026 ~02:45 UTC, fim da rodada 2)
-- FEITO (70cca9af, rodada 1): cabo longo em clava, machado e maça, `grip_off` `HILT_SPACING` (8,75 cm) abaixo da mão
-  direita; adaga só numa mão (ffc7a8c8).
-- FEITO (f82f3290, rodada 2): `tools_src/heavy_holds.py` com os 14 clipes `*_Heavy_2H` que `WeaponStyles` já nomeava
-  (guarda, descanso, andar, correr, sprint, pulo, pouso; golpes Diagonal, Sweep, Overhead, Smash, Charged, Run e o
-  mergulho). A arma fica deitada no ombro direito (punho na frente do ombro, cabo uns 30° acima da horizontal para
-  trás, cabeça atrás do ombro) e todo golpe sai de lá; no acerto o tronco vai 6° a mais para a frente e o quadril desce
-  4 cm ("o peso puxa"). Tudo número do Claude, dono não escolheu. Cada golpe tem OS MESMOS quadros do `Great_*` que ele
-  substitui (tempos do lutador intactos). Ligado em `build_melee_animations.py` (`HOLDS` próprio do gerador).
-  Bake: GRIP 0,0 cm em todos os clipes pesados; lâmina no tronco no máximo 1,0 cm (Run/Sprint_Heavy). As linhas
-  `ARMS ... FAILED` do bake também aparecem nos clipes de espada antigos (giro do punho esquerdo > 120°): não é dos
-  pesados.
-- `melee.glb` reassado aqui (bpy 5.2.3). Causa da diferença de md5 achada: o .glb do repositório era de 13/12 19:33 e o
-  código mudou depois sem reassar (ombro da segunda mão em `sword_rig.py`, 67ca85d7, 13/12 21:11; saque/guarda em
-  `sword_moves.py`, 5624e435, 14/12). Medido com quatérnios sem sinal: só Draw/Sheathe/Sword_Out e família (até 48°) e
-  o braço esquerdo dos clipes de duas mãos (até 36°) mudam; os outros 70 clipes ficam abaixo de 0,1°. O .glb novo leva
-  essas mudanças junto (eram o que o código pedia).
-- Teste novo `tests/unit/test_heavy_clips.gd` (falha sem o bake): clipes presentes, palma esquerda no cabo (< 3 cm),
-  mesma duração do golpe de espada, cabo a menos de 20 cm da junta do ombro e cabeça da arma nunca para a frente
-  enquanto carregada.
-- `test_sword_and_shield` "leaves a trail" falhava 2/2 depois do reassado: o teste segurava o botão e o corte virava o
-  carregado aos 0,2 s (igual com o .glb antigo e o novo; passava por sorte do tempo entre quadros). Agora o teste solta
-  o botão (f98defd3).
-- `fight_shots.gd --weapon=clava|machado|maca` segura as três na pegada do jogo (f8e3525e).
-- PRINT NA NUVEM FUNCIONA (descoberto nesta rodada): `xvfb-run -a -s "-screen 0 3840x800x24" ~/gd/Godot... --rendering-driver
-  opengl3 --resolution 3840x800 --path . --audio-driver Dummy res://tests/shots/fight_shots.tscn -- --shot-out=<png>
-  --camera=FightSide --weapon=machado --animation=melee/Heavy_Smash_2H --seconds=0 --until=1.1 --strip=8`. Conferido
-  por mim (só eu, não cego): de lado a clava/machado ficam deitados no ombro com a cabeça atrás; de frente o cabo sobe
-  rente à orelha direita; o Smash sobe por cima da cabeça e desce na frente, o Diagonal termina embaixo à esquerda.
-  A tira começa no meio da imagem e os últimos corpos saem cortados à direita (o palco centraliza a fila errado com
-  essa largura; não mexi).
-- Falta: vídeo no jogo e revisão cega no PC (OpenGL por software não vale como prova final).
+## Estado (15/12/2026 ~05:00 UTC, fim da rodada 3 — ÚLTIMA rodada na nuvem)
+### Resumo para o dono
+- FEITO (rodadas 1–3, tudo no ramo `anim/armas-duas-maos`, sem PR):
+  - Clava, machado e maça têm cabo longo e a segunda mão 8,75 cm abaixo da primeira (70cca9af).
+  - Adaga fica só numa mão: a tecla de duas mãos não faz nada nela (ffc7a8c8; decisão tomada pelo Claude como o dono
+    autorizou).
+  - Postura e golpes próprios em duas mãos para as três (`tools_src/heavy_holds.py`, 14 clipes `*_Heavy_2H`): arma
+    apoiada no ombro direito, golpe sai de lá, no acerto o tronco vai 6° à frente e o quadril desce 4 cm. Os golpes têm
+    os mesmos quadros dos de espada de duas mãos (tempo de luta intacto). `melee.glb` reassado (f82f3290).
+  - Rodada 3: teste no jogador de verdade (`tests/unit/test_heavy_in_game.gd`): em duas mãos o `WeaponHands` escolhe os
+    7 clipes de postura pesados (guarda, descanso, andar, correr, sprint, pulo, pouso) e o `UnarmedFighter` os 7 golpes
+    pesados; trocar para espada longa volta aos clipes de espada, trocar para maça volta aos pesados (e à pegada de uma
+    mão até apertar de novo), guardar volta ao passo sem arma.
+  - Costura do combo medida (salto das mãos entre o instante em que o golpe aceita o próximo e o começo do seguinte):
+    Diagonal→Sweep 0,0 cm, Sweep→Overhead 0,0 cm, Smash→Sweep 39,5 cm. A espada (`Great_*`) já salta 38,7 cm no mesmo
+    par Smash→Sweep: é o combo SMASH (maça) que começa num golpe de cima e segue num corte que parte da pose final do
+    Diagonal. Não mexi (seria animar uma ponte nova ou mudar a ordem do combo; ver pergunta 2). O teste trava que o
+    pesado não salta mais que a espada + 5 cm (número do Claude).
+  - Ângulo do cabo medido no clipe: guarda 38°, descanso e andar 57–58° acima da horizontal (a rodada 2 escreveu
+    "uns 30°": era o alvo, o resultado é mais em pé). Nos prints por software (FightFront, FightBehind, FightSide,
+    FightThree, só eu conferi) o cabo passa rente à orelha direita e atrás da cabeça, sem atravessar.
+  - Prints em tira: com `--camera` a câmera nomeada cobria a câmera da fila (por isso a tira saía cortada na rodada 2).
+    Sem câmera sai certo; doc em `fight_shots.gd` e CLAUDE.md.
+- FALTA no PC: vídeo no jogo (f_weapons_2h com clava, machado e maça, apertando duas mãos depois de cada troca) e
+  revisão cega; o print por OpenGL no Xvfb não vale como prova final. Prints para o dono não foram para Downloads (não
+  há PC aqui); refazer com `bash tools_src/shot.sh res://tests/shots/fight_shots.tscn <saida.png> "" --weapon=machado
+  --animation=melee/Heavy_Smash_2H --seconds=0 --until=1.0 --strip=6`.
+- Perguntas ao dono:
+  1. O cabo no descanso a ~57° (quase em pé, junto da orelha) está bom, ou quer mais deitado no ombro (tipo 30–40°, como
+     a guarda)? Ajuste em `heavy_holds.py` (`REST_HEAVY`/`CARRY_HEAVY`) e reassar (~3 min).
+  2. Salto de ~40 cm no combo da maça (Smash→Sweep, igual ao da espada): aceitar, animar uma ponte, ou trocar a ordem do
+     combo SMASH? A ordem mexe no jogo (é decisão sua).
+  3. Os números do Claude (6° de tronco, 4 cm de quadril no acerto, 5 cm de folga da costura) ficam?
 
 ## Decisões do dono
 - 15/12: o dono disse "pode decidir e só me avise depois". Decidido pelo Claude: (1) a adaga NÃO entra em duas mãos (a
@@ -48,18 +49,9 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
   modificador à força na adaga (`_player_with_forced_grip` em test_two_hand_weapons) e ele fica pronto para arma futura.
 
 ## Próximo passo
-1. Rodada 3: conferir no jogo de verdade (cena com o jogador, `WeaponHands` com clava e duas mãos) que `WeaponPoses`
-   escolhe os clipes pesados em toda troca (parado, andando, correndo, pulo, golpes do moveset CUT e SMASH) e que a
-   mistura guarda -> golpe -> guarda não salta: o combo SMASH começa no `Heavy_Smash_2H` e segue no `Heavy_Sweep_2H`,
-   que parte da pose final do Diagonal (mesmo descasamento que os `Great_*` já tinham; medir o salto na troca).
-2. Prints por software (comando acima) de Idle/Walk/Run_Heavy_2H e dos golpes em FightFront e FightBehind; olhar se o
-   cabo atravessa a cabeça ou o ombro (o bake não mede o cabo contra a cabeça na guarda). Se o print do PC pedir, ajustar
-   em `heavy_holds.py` (`HEAVY_ARMS`, `RUN_HEAVY`, `LAND_HEAVY`, `RAISE_TO_SHOULDER`) e reassar: ~3 min pelo bpy, script
-   em `~/gd/run/bake.py` (refazer como no Estado da rodada 1). Para iterar rápido: um script que apaga de
-   `heavy_holds/sword_holds/sword_moves.CLIPS` e `CARRIED_CLIPS` o que não casa com uma regex antes de `runpy` (o .glb
-   sai só com esses; reassar tudo antes do commit). NÃO chamar arquivo de `inspect.py` (sombreia o módulo do Python e o
-   bpy aborta com "InitGoogleLogging twice").
-3. Para o PC: gravação f_weapons_2h com clava, machado e maça em duas mãos + revisão cega.
+1. Frente encerrada na nuvem. No PC: gravar f_weapons_2h e fazer a revisão cega; responder as 3 perguntas acima.
+2. Se o dono pedir o cabo mais deitado: `heavy_holds.py` + reassar `melee.glb` (bpy 5.2.3 ou Blender 5.2 do PC) e
+   rodar `test_heavy_clips` e `test_heavy_in_game`.
 
 ## Registro das rodadas
 (cada rodada acrescenta 1 bloco: data/hora UTC, commits, testes rodados com resultado, o que ficou pela metade)
@@ -86,3 +78,14 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
   de animação: test_creature_balance `shield_and_dodge... slime group` ("slime guard 4/5 caiu em 42.8 s", IGUAL com o
   melee.glb antigo, conferido; é balanceamento, pergunta de outra frente) e um teste de horário da taverna
   ("tavern_night goes back in the day", 0,7 < 0,78). Rodar a suíte em pedaços na próxima rodada.
+
+### Rodada 3 — 15/12/2026 04:02–05:00 UTC (rotina na nuvem, última)
+- ecaa5a5b + seguinte: `test_heavy_in_game.gd` (clipes pesados em toda troca no jogador; costura do combo medida).
+- Commit da tira: sem `--camera` na tira (doc em fight_shots.gd e CLAUDE.md).
+- Status do A22 no relatório atualizado com o medido.
+- Testes headless (Godot 4.7.2 Linux): test_heavy_in_game 3/3, test_heavy_clips 4, test_heavy_two_hand 7,
+  test_two_hand_clips 9, test_two_hand_weapons 13, test_two_hand_grip 4, test_weapon_poses 15, test_weapon_movesets 9,
+  test_weapon_swap 2, test_equipment 17, test_sword_and_shield 13, test_fighter_moves 10, test_sword_moves 15: todos
+  verdes. Suíte inteira não rodada nesta rodada (na rodada 2 as 2 falhas eram de outras frentes).
+- Pela metade: nada.
+
