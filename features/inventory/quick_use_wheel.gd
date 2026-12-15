@@ -9,7 +9,9 @@ extends CanvasLayer
 ## dentro da vila. Não abre com a roda de magias aberta, carregando ou armada, e fecha se ela abrir.
 ## Sem consumíveis a roda abre mesmo assim, com o aviso da loja no meio. Usar é um gesto de
 ## USE_SECONDS (comer ou beber) com a barra subindo nele e um brilho verde no boneco: no Elden Ring
-## beber o frasco é um gesto que se encaixa entre os golpes, não uma cura no ato.
+## beber o frasco é um gesto que se encaixa entre os golpes, não uma cura no ato. Como o frasco de
+## lá, o item aparece na mão que sobe à boca, e o brilho sobe em volta do corpo (não só no chão),
+## para ler de costas, que é como a câmera vê.
 
 signal opened
 signal closed
@@ -26,7 +28,14 @@ const USE_CLIP: StringName = &"ual2/Consume"
 const USE_BLEND_SECONDS: float = 0.12
 const USE_GLOW_COLOR: Color = Color(0.35, 1.0, 0.45)
 const USE_GLOW_ENERGY: float = 2.5
-const USE_GLOW_RANGE: float = 2.5
+const USE_GLOW_RANGE: float = 1.6
+const USE_GLOW_HEIGHT: float = 1.2
+## Pontos de luz subindo em volta do corpo durante o gesto, e o tamanho do item na mão (m).
+## Números do Claude, dono não escolheu.
+const USE_MOTES: int = 28
+const USE_MOTE_SIZE: float = 0.06
+const USE_MOTE_RING: float = 0.45
+const USE_ITEM_SIZE: float = 0.22
 const MAX_SLICES: int = 8
 ## A partir daqui as fatias ficam estreitas: símbolo e letra menores.
 const CROWDED_FROM: int = 6
@@ -197,21 +206,25 @@ func use_selected() -> void:
 
 	inventory.use_item(item, USE_SECONDS)
 	_sounds.play(InventorySounds.Kind.EQUIP)
-	_show_use()
+	_show_use(item)
 	item_used.emit(item)
 
 
-## O gesto de comer ou beber só no tronco (as pernas seguem andando) e o brilho verde apagando.
-func _show_use() -> void:
+## O gesto de comer ou beber só no tronco (as pernas seguem andando), o item na mão, os pontos de
+## luz subindo em volta do corpo e o brilho verde apagando.
+func _show_use(item: StringName) -> void:
 	var model: CharacterModel = player.get_node_or_null(^"CharacterModel") as CharacterModel
 	var glow: OmniLight3D = OmniLight3D.new()
+	var held: Sprite3D = Sprite3D.new()
 	var fade: Tween
+	var seconds_left: float = USE_SECONDS
 
 	glow.light_color = USE_GLOW_COLOR
 	glow.light_energy = USE_GLOW_ENERGY
 	glow.omni_range = USE_GLOW_RANGE
-	glow.position = Vector3.UP
+	glow.position = Vector3.UP * USE_GLOW_HEIGHT
 	player.add_child(glow)
+	player.add_child(_use_motes())
 	fade = glow.create_tween()
 	fade.tween_property(glow, "light_energy", 0.0, USE_SECONDS).set_ease(Tween.EASE_IN)
 	fade.tween_callback(glow.queue_free)
@@ -222,10 +235,79 @@ func _show_use() -> void:
 	model.play_upper_body(
 		USE_CLIP, model.animation_length(USE_CLIP) / USE_SECONDS, USE_BLEND_SECONDS
 	)
-	await get_tree().create_timer(USE_SECONDS).timeout
+	held.texture = _icons.icon_for(item)
+	held.pixel_size = USE_ITEM_SIZE / maxf(held.texture.get_width(), 1.0) if held.texture else 0.01
+	held.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	held.top_level = true
+	player.add_child(held)
+
+	# O item vai na mão que está mais alta: é a que sobe à boca.
+	while seconds_left > 0.0 and is_instance_valid(model):
+		held.global_position = _higher(model.hand_point(&"hand_l"), model.hand_point(&"hand_r"))
+		await get_tree().process_frame
+		seconds_left -= get_process_delta_time()
+
+	held.queue_free()
 
 	if is_instance_valid(model) and model.is_upper_body_playing(USE_CLIP):
 		model.stop_upper_body()
+
+
+static func _higher(a: Vector3, b: Vector3) -> Vector3:
+	return a if a.y > b.y else b
+
+
+## Pontos verdes que sobem de um anel em volta do corpo durante USE_SECONDS e se apagam sozinhos.
+func _use_motes() -> GPUParticles3D:
+	var motes: GPUParticles3D = GPUParticles3D.new()
+	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	var dot: QuadMesh = QuadMesh.new()
+	var look: StandardMaterial3D = StandardMaterial3D.new()
+
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	process.emission_ring_axis = Vector3.UP
+	process.emission_ring_radius = USE_MOTE_RING
+	process.emission_ring_inner_radius = USE_MOTE_RING * 0.7
+	process.emission_ring_height = 1.4
+	process.direction = Vector3.UP
+	process.spread = 10.0
+	process.initial_velocity_min = 0.6
+	process.initial_velocity_max = 1.2
+	process.gravity = Vector3.ZERO
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	look.albedo_color = USE_GLOW_COLOR
+	look.albedo_texture = _soft_dot()
+	dot.size = Vector2.ONE * USE_MOTE_SIZE
+	dot.material = look
+	motes.amount = USE_MOTES
+	motes.lifetime = USE_SECONDS
+	motes.one_shot = true
+	motes.explosiveness = 0.3
+	motes.process_material = process
+	motes.draw_pass_1 = dot
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.position = Vector3.UP * 0.8
+	motes.finished.connect(motes.queue_free)
+	motes.emitting = true
+
+	return motes
+
+
+## Um ponto redondo de borda macia (sem ele o ponto é um quadrado chapado).
+static func _soft_dot() -> GradientTexture2D:
+	var dot: GradientTexture2D = GradientTexture2D.new()
+
+	dot.gradient = Gradient.new()
+	dot.gradient.set_color(0, Color.WHITE)
+	dot.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+
+	return dot
 
 
 func _can_open() -> bool:

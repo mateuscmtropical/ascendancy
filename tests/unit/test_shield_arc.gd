@@ -57,3 +57,17 @@ func test_with_the_aim_locked_the_raised_shield_faces_the_target_even_walking_aw
 
 	assert_true(fighter.is_blocking(), "o escudo continuou erguido")
 	assert_gt(model.global_basis.z.normalized().x, 0.9, "o corpo virou para o alvo travado")
+
+
+func test_without_a_lock_the_raised_shield_turns_to_where_the_camera_looks() -> void:
+	# 13/12: parado de escudo erguido o corpo ficava virado para onde andou por último, e o lobo
+	# que rodeia mordia por fora do escudo (9 mordidas, 0 defesas). Agora vira para a câmera.
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var model: Node3D = _player.get_node("CharacterModel")
+	var camera: Node3D = _player.get_node("CameraYaw")
+
+	camera.global_rotation.y = -PI * 0.5
+	fighter.set_blocking(true)
+	await wait_physics_frames(40)
+
+	assert_gt(model.global_basis.z.normalized().x, 0.9, "de frente para onde a câmera olha")

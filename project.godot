@@ -176,6 +176,14 @@ grass_pusher={
 "type": "vec4",
 "value": Vector4(0, -10000, 0, 0)
 }
+grass_sight_body={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+grass_sight_target={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 blast_wind={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

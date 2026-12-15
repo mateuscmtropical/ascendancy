@@ -5,7 +5,9 @@ extends Button
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
 ## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
 ## rodapé mostra o preço no lugar da quantidade (footer_text) e, na aba de compra, a faixa azul
-## "Owned xN" (owned_count) no lugar de "Equipped".
+## "Owned xN" (owned_count) no lugar de "Equipped". The footer says how many of the item are in the
+## bag ("x28"; nothing for one). A piece that came in and was not looked at yet (mark_new) carries a
+## gold "New" tag in the top right corner, as in Genshin.
 
 signal equip_requested(item: StringName)
 ## O mouse entrou no cartão.
@@ -19,6 +21,12 @@ const EQUIPPED_GREEN: Color = Color("2f8f5b")
 const OWNED_TEXT: String = "Owned x%d"
 const OWNED_BLUE: Color = Color("3b5b8f")
 const TAG_HEIGHT: float = 28.0
+const NEW_TEXT: String = "New"
+const NEW_GOLD: Color = Color("e8b64c")
+const NEW_INK: Color = Color("4a2f0c")
+const COUNT_TEXT: String = "x%d"
+const LOCKED_TEXT: String = "Locked"
+const LOCKED_INK: Color = Color("2f3644")
 const TAG_CHAR_WIDTH: float = 11.0
 const EQUIP_ACTION: StringName = &"ui_accept"
 
@@ -45,7 +53,7 @@ func _init(
 	var shade: TextureRect = TextureRect.new()
 	var stars: StarRow = StarRow.new()
 	var footer: Label = InventoryStyle.label(
-		footer_text if footer_text else str(count), 22, InventoryStyle.CREAM_TEXT, 800
+		footer_text if footer_text else count_text(count), 22, InventoryStyle.CREAM_TEXT, 800
 	)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
@@ -136,6 +144,11 @@ func _gui_input(event: InputEvent) -> void:
 		equip_requested.emit(item)
 
 
+## The footer for count in the bag: "x28", nothing for a single one.
+static func count_text(count: int) -> String:
+	return COUNT_TEXT % count if count > 1 else ""
+
+
 func set_chosen(is_chosen: bool) -> void:
 	_outline.visible = is_chosen
 
@@ -175,6 +188,71 @@ func _corner_tag() -> Panel:
 	label.position = Vector2(10.0, 0.0)
 	label.size = Vector2(width - 20.0, TAG_HEIGHT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_child(label)
+
+	return tag
+
+
+## A locked piece (ItemMarks.toggle_lock) shows a dark "Locked" tag over its stars.
+func set_locked(is_locked: bool) -> void:
+	var old: Node = get_node_or_null(^"LockedTag")
+
+	if old != null:
+		old.queue_free()
+
+	if not is_locked:
+		return
+
+	var tag: Label = InventoryStyle.label(LOCKED_TEXT, 16, InventoryStyle.CREAM, 900)
+	var tag_style: StyleBoxFlat = InventoryStyle.box(LOCKED_INK, 8)
+
+	tag_style.content_margin_left = 8.0
+	tag_style.content_margin_right = 8.0
+	tag.name = &"LockedTag"
+	tag.add_theme_stylebox_override(&"normal", tag_style)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(6.0, CARD_SIZE.y - FOOTER_HEIGHT - 58.0)
+	add_child(tag)
+
+
+func is_locked_shown() -> bool:
+	return has_node(^"LockedTag") and not get_node(^"LockedTag").is_queued_for_deletion()
+
+
+## Puts the gold "New" tag in the top right corner (a piece not looked at yet).
+func mark_new() -> void:
+	add_child(_new_tag())
+
+
+## The player looked at the piece: the "New" tag goes.
+func clear_new() -> void:
+	var tag: Node = get_node_or_null(^"NewTag")
+
+	if tag != null:
+		remove_child(tag)
+		tag.queue_free()
+
+
+func is_new_shown() -> bool:
+	return has_node(^"NewTag")
+
+
+func _new_tag() -> Panel:
+	var tag: Panel = Panel.new()
+	var tag_style: StyleBoxFlat = InventoryStyle.box(NEW_GOLD, 8)
+	var label: Label = InventoryStyle.label(NEW_TEXT, 18, NEW_INK, 900)
+	var width: float = 56.0
+
+	tag_style.corner_radius_top_right = 0
+	tag_style.corner_radius_bottom_left = 12
+	tag.name = &"NewTag"
+	tag.add_theme_stylebox_override(&"panel", tag_style)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(CARD_SIZE.x - width, 0.0)
+	tag.size = Vector2(width, TAG_HEIGHT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = tag.size
 	tag.add_child(label)
 
 	return tag

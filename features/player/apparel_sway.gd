@@ -40,6 +40,11 @@ const BODY_CAPSULES: Array[Array] = [
 	[&"spine_02", &"spine_03", 0.12, 0.08],
 	[&"spine_03", &"neck_01", 0.12, -0.08],
 	[&"spine_03", &"neck_01", 0.12, 0.08],
+	# The leather skirt flares out round the hips past the skin: standing after a run its edge poked
+	# through the cape at hip height (comparison P4, recorded from behind). Radius of Claude, the
+	# owner did not choose it.
+	[&"pelvis", &"thigh_l", 0.15, 0.0],
+	[&"pelvis", &"thigh_r", 0.15, 0.0],
 	[&"thigh_l", &"calf_l", 0.1, 0.0],
 	[&"thigh_r", &"calf_r", 0.1, 0.0],
 	[&"calf_l", &"foot_l", 0.075, 0.0],

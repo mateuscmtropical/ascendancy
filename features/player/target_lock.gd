@@ -4,10 +4,10 @@ extends Node
 ## da tela e solta de novo. Travada, a câmera segue o alvo sozinha e o mouse, em vez de girar a
 ## câmera, troca o alvo: um empurrão para um lado passa para o bicho mais perto naquele lado da
 ## tela. Parado, o corpo vira para o alvo (PlayerController.lock_facing) e os golpes vão na direção
-## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O cristal do alvo cresce e gira
-## (CreatureBody.mark). Quando o alvo morre a trava passa sozinha para o bicho vivo mais perto do
-## meio da tela, dentro do alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe,
-## solta.
+## dele, mais baixo ou mais alto (UnarmedFighter.aim_point). O alvo leva um ponto branco no
+## peito (LockDot, pedido do dono de 13/12), o único sinal de qual bicho está travado. Quando o
+## alvo morre a trava passa sozinha para o bicho vivo mais perto do meio da tela, dentro do
+## alcance (pedido do dono, 08/12); sem nenhum, ou com o alvo longe, solta.
 
 const GROUP: StringName = &"lock_targets"
 const ACTION: StringName = &"lock_target"
@@ -23,6 +23,10 @@ const TURN_RATE: float = 8.0
 const HIGHEST_PITCH: float = 0.15
 ## Nem baixa o olhar além disto: com o alvo colado a câmera subia até olhar de cima.
 const LOWEST_PITCH: float = -0.35
+## A inclinação conta o alvo a pelo menos PITCH_FLOOR_DISTANCE no chão: perto, cada passo do bicho
+## mudava muito o ângulo e a câmera balançava para cima e para baixo (revisão de 13/12). Número do
+## Claude, dono não escolheu.
+const PITCH_FLOOR_DISTANCE: float = 5.0
 ## Alvo a menos de NEAR_RANGE do jogador: a câmera gira atrás dele cada vez mais devagar (colado,
 ## para). Sem isso, rolar por cima do bicho dava meia-volta num quadro e o bicho tapava a tela.
 const NEAR_RANGE: float = 2.5
@@ -43,11 +47,13 @@ var _target: CreatureBody
 var _push: Vector2 = Vector2.ZERO
 var _look_point: Vector3
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
+var _dot: LockDot = LockDot.new()
 
 
 func _ready() -> void:
 	_sound.bus = SOUND_BUS
 	add_child(_sound)
+	add_child(_dot)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,13 +77,16 @@ func _process(delta: float) -> void:
 	if _target != null and not _is_lockable(_target, RELEASE_RANGE):
 		_lose_target()
 
+	_dot.follow(_target)
+	camera.lock_focus = _target.global_position if _target != null else Vector3.INF
+
 	if _target == null:
 		return
 
 	to_target = _flat(_target.global_position - player.global_position)
 	_look_point = _look_point.lerp(_aim_of(_target), weight)
 	camera.look_toward(
-		_look_point,
+		_steady_pitch_point(_look_point),
 		HIGHEST_PITCH,
 		LOWEST_PITCH,
 		YAW_PER_SECOND * delta * smoothstep(0.0, NEAR_RANGE, to_target.length())
@@ -104,6 +113,7 @@ func release() -> void:
 		_play(RELEASE_SOUND)
 
 	_target = null
+	_dot.follow(null)
 	_push = Vector2.ZERO
 	player.lock_facing = Vector3.ZERO
 	_fighter().aim_point = Vector3.INF
@@ -116,6 +126,11 @@ func aim_point() -> Vector3:
 
 func target() -> CreatureBody:
 	return _target
+
+
+## O ponto branco do alvo (à mostra só com a trava).
+func dot() -> LockDot:
+	return _dot
 
 
 ## Mouse travado: soma o empurrão e, passando de SWITCH_PIXELS, troca para o bicho daquele lado.
@@ -164,6 +179,7 @@ func _lock_on(body: CreatureBody) -> void:
 
 	_target = body
 	_target.mark(true)
+	_dot.follow(body)
 
 
 func _nearest_to_center() -> CreatureBody:
@@ -228,6 +244,17 @@ func _is_lockable(body: CreatureBody, reach: float) -> bool:
 
 func _aim_of(body: CreatureBody) -> Vector3:
 	return body.global_position + Vector3.UP * AIM_HEIGHT
+
+
+## point empurrado no chão para longe da câmera até PITCH_FLOOR_DISTANCE, na mesma altura e direção.
+func _steady_pitch_point(point: Vector3) -> Vector3:
+	var flat: Vector3 = _flat(point - camera.global_position)
+	var flat_length: float = flat.length()
+
+	if flat_length >= PITCH_FLOOR_DISTANCE or flat_length < 0.001:
+		return point
+
+	return point + flat * (PITCH_FLOOR_DISTANCE / flat_length - 1.0)
 
 
 func _flat(vector: Vector3) -> Vector3:

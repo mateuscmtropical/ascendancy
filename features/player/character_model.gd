@@ -68,6 +68,8 @@ var _tension: CastTension
 ## Trejeitos, cabeça na curva e joelho no pouso; nasce no primeiro uso (morador: só perto da
 ## câmera e enquanto há trejeito).
 var _accents: BodyAccents
+## knees bent by a gesture over the landing's (WeaponHands: drawing and sheathing), BodyAccents.knee_dip
+var gesture_dip: float = 0.0
 var _gestures: IdleGestures
 ## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
 ## dos modificadores: andando, o gesto no tronco não aparece nela).
@@ -189,8 +191,14 @@ func animation_length(animation_name: StringName) -> float:
 
 
 ## Toca um clipe só da cintura para cima, por cima da animação do corpo (soco andando).
+## Com from_still_body o clipe parte dos braços parados onde o passo os deixou agora
+## (UpperBodyOverlay.play).
 func play_upper_body(
-	animation_name: StringName, speed: float, blend_seconds: float, from_seconds: float = 0.0
+	animation_name: StringName,
+	speed: float,
+	blend_seconds: float,
+	from_seconds: float = 0.0,
+	from_still_body: bool = false
 ) -> void:
 	var clip: Animation = _animation_player.get_animation(animation_name)
 
@@ -201,7 +209,7 @@ func play_upper_body(
 		_upper_body = UpperBodyOverlay.new()
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
-	_upper_body.play(clip, speed, blend_seconds, from_seconds)
+	_upper_body.play(clip, speed, blend_seconds, from_seconds, from_still_body)
 	_keep_layers_in_order()
 
 
@@ -227,7 +235,7 @@ func set_sway(sway: BodySway) -> void:
 	var accents: BodyAccents = body_accents()
 
 	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
-	accents.knee_dip = sway.dip
+	accents.knee_dip = sway.dip + gesture_dip
 	accents.head_lead = sway.head_turn
 	accents.is_still = _is_resting() and sway.is_settled()
 

@@ -81,8 +81,9 @@ SHIELD_ONLY_CLIPS = {
 ELBOWS_OUT = {"elbow_l": P(-0.8, -0.3, -0.6), "elbow_r": P(0.8, -0.3, -0.6)}
 PUSHED = pose(GUARD, hips=T(-14, 6), chest=T(-6, 14), shield=P(-0.08, 0.34, -0.24), face=P(0.0, 1.0, 0.1), **ELBOWS_OUT)
 PUSHED_BREATH = pose(PUSHED, pelvis=P(0.0, -0.03, -0.16), chest=T(-6, 15.5), shield=P(-0.08, 0.34, -0.25))
-HUNG = pose(PUSHED, shield=P(-0.04, 0.37, -0.30), face=P(0.0, 1.0, 0.2))
-HUNG_BREATH = pose(HUNG, shield=P(-0.04, 0.37, -0.308))
+# further out and to the left than before: the left forearm sat 2.6 cm inside the trunk (ARMS)
+HUNG = pose(PUSHED, shield=P(-0.08, 0.42, -0.30), face=P(0.0, 1.0, 0.2))
+HUNG_BREATH = pose(HUNG, shield=P(-0.08, 0.42, -0.308))
 HELD = pose(PUSHED, shield=P(-0.05, 0.37, -0.26))
 HELD_BOB = pose(HELD, shield=P(-0.05, 0.37, -0.275))
 # running and in the air the trunk leans and folds: the buckler rides higher, in front of the stomach
@@ -164,6 +165,8 @@ SHIELD_2H_CARRIED = {
 
 CLIPS = {**SHIELD_ONLY_CLIPS, **SHIELD_2H_CLIPS}
 CARRIED_CLIPS = SHIELD_2H_CARRIED
+# the buckler held up on the move stays where the standing wall has it (sword_moves.STEADY_SHIELD)
+STEADY_SHIELD = {"Block_Walk_Shield_2H_Loop": WALL, "Block_Run_Shield_2H_Loop": WALL}
 HOLDS = {
     **{name: SHIELD_ONLY for name in SHIELD_ONLY_CLIPS},
     **{name: SHIELD_TWO_HANDS for name in (*SHIELD_2H_CLIPS, *SHIELD_2H_CARRIED)},

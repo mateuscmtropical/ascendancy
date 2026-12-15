@@ -35,15 +35,13 @@ func test_every_creature_wears_one_and_bandits_start_red() -> void:
 	assert_gt(KarmaCrystal.of(boar).position.y, 0.3, "above the head")
 
 
-func test_the_locked_target_grows_its_crystal() -> void:
+func test_the_locked_target_keeps_its_crystal_as_it_was() -> void:
+	# O dono, 13/12: só o ponto branco da trava (LockDot) diz qual bicho está travado.
 	var boar: CreatureBody = _body(Creature.Species.BOAR)
 	var crystal: KarmaCrystal = KarmaCrystal.of(boar)
 
 	boar.mark(true)
-	assert_eq(crystal.get_instance_shader_parameter(&"marked"), 1.0)
-
-	boar.mark(false)
-	assert_eq(crystal.get_instance_shader_parameter(&"marked"), 0.0)
+	assert_ne(crystal.get_instance_shader_parameter(&"marked"), 1.0)
 
 
 func _body(species: Creature.Species) -> CreatureBody:

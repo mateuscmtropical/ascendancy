@@ -71,6 +71,10 @@ func test_a_dying_creature_falls_first_and_vanishes_after() -> void:
 
 	await wait_seconds(player.get_animation(&"Death_B").length + 0.2)
 
+	assert_eq(_vanishes(body), 0, "caído, fica um pouco no chão")
+
+	await wait_seconds(CreatureBody.CORPSE_SECONDS)
+
 	assert_eq(_vanishes(body), 1, "caído, some no efeito")
 	assert_eq(calls[0], 0, "o fim só vem depois do sumiço")
 

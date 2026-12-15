@@ -13,8 +13,23 @@ const SHEATH_BONE: StringName = &"pelvis"
 const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.12, 0.18)
 const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.29, -0.42, -0.86)
 const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
+## the scabbard (scabbard): radii (m) at the mouth and at the point, the share of its width left across the flat,
+## how far past the blade's point it reaches, its colours, and the metal band at the mouth
+const SCABBARD_META: StringName = &"scabbard"
+const SCABBARD_MARKERS: Dictionary[String, String] = {
+	WeaponHands.GRIP_MARKER: "scabbard_hanger",
+	WeaponHands.BLADE_BASE_MARKER: "scabbard_mouth",
+	WeaponHands.BLADE_TIP_MARKER: "scabbard_point",
+}
+const SCABBARD_RADII: Vector2 = Vector2(0.034, 0.02)
+const SCABBARD_FLAT: float = 0.45
+const SCABBARD_TIP_ROOM: float = 0.03
+const SCABBARD_LEATHER: Color = Color(0.3, 0.18, 0.1)
+const SCABBARD_METAL: Color = Color(0.55, 0.5, 0.4)
+const SCABBARD_BAND_RADII: Vector2 = Vector2(0.038, 0.037)
+const SCABBARD_BAND_LENGTH: float = 0.035
 const BACK_BONE: StringName = &"spine_03"
-const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
+const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, -0.1, -0.16)
 const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
@@ -104,6 +119,75 @@ static func sheathe(model: CharacterModel, weapon_name: String) -> BoneAttachmen
 		_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
 		SHEATH_GRIP_OFFSET
 	)
+
+
+## The empty scabbard on the belt where the sword hangs sheathed: it stays there with the sword out, so the blade
+## is seen leaving and entering it, and it covers the sheathed blade (blind review of 2026-12-13: the sheathed sword
+## read as a loose blade sticking out of the body, with no scabbard). Built round the weapon's own blade markers: a
+## dark leather sleeve, flat across the edge, narrowing to the point, with a metal band at the mouth.
+static func scabbard(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	var attachment: BoneAttachment3D = sheathe(model, weapon_name)
+	var holder: Node3D = weapon_of(attachment)
+	var base: Vector3 = (holder.find_child(WeaponHands.BLADE_BASE_MARKER, true, false) as Node3D).position
+	var tip: Vector3 = (holder.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) as Node3D).position
+	var width_axis: Vector3 = _width_axis(holder)
+	var length: float = base.distance_to(tip) + SCABBARD_TIP_ROOM
+	var along: Basis = Basis(width_axis, (tip - base).normalized(), width_axis.cross((tip - base).normalized()))
+
+	holder.set_meta(SCABBARD_META, true)
+
+	# the weapon's markers become the scabbard's: nothing takes it for a weapon (the trail, the hand-over)
+	for marker in SCABBARD_MARKERS:
+		holder.find_child(marker, true, false).name = SCABBARD_MARKERS[marker]
+
+	for mesh in holder.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).visible = false
+
+	var centre: Vector3 = base.lerp(tip, 0.5) + along.y * SCABBARD_TIP_ROOM * 0.5
+
+	holder.add_child(_scabbard_part(SCABBARD_RADII, length, SCABBARD_LEATHER, along, centre))
+	holder.add_child(
+		_scabbard_part(
+			SCABBARD_BAND_RADII, SCABBARD_BAND_LENGTH, SCABBARD_METAL, along, base + along.y * SCABBARD_BAND_LENGTH * 0.5
+		)
+	)
+
+	return attachment
+
+
+## The weapon's crossguard runs across the edge: of its frame's X and Z, the one the meshes reach furthest along.
+static func _width_axis(weapon: Node3D) -> Vector3:
+	var reach: Vector3 = Vector3.ZERO
+
+	for mesh in weapon.find_children("*", "MeshInstance3D", true, false):
+		reach = reach.max((mesh as MeshInstance3D).get_aabb().size)
+
+	return Vector3.RIGHT if reach.x >= reach.z else Vector3.BACK
+
+
+## A tapered sleeve (`radii`: at the mouth, at the point) of `length` along `along.y`, centred on `centre`, flattened
+## across `along.z` to SCABBARD_FLAT of its width.
+static func _scabbard_part(
+	radii: Vector2, length: float, colour: Color, along: Basis, centre: Vector3
+) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	var shape: CylinderMesh = CylinderMesh.new()
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+
+	# the cylinder's top is its +Y, here toward the point
+	shape.top_radius = radii.y
+	shape.bottom_radius = radii.x
+	shape.height = length
+	shape.radial_segments = 12
+	shape.rings = 1
+	material.albedo_color = colour
+	material.roughness = 0.75 if colour == SCABBARD_LEATHER else 0.35
+	material.metallic = 0.0 if colour == SCABBARD_LEATHER else 0.8
+	shape.material = material
+	part.mesh = shape
+	part.transform = Transform3D(along * Basis.from_scale(Vector3(1.0, 1.0, SCABBARD_FLAT)), centre)
+
+	return part
 
 
 ## O escudo nas costas.

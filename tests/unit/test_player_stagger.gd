@@ -51,13 +51,13 @@ func after_each() -> void:
 # What stays as it was.
 
 
-func test_a_scratch_does_not_stagger() -> void:
+func test_a_scratch_does_not_stagger_but_shows() -> void:
 	_hit(PlayerCombat.HIT_FLINCH_DAMAGE - 1.0)
 
 	assert_lt(_vitals.value(Vitals.Pool.HEALTH), 200.0, "it still hurts")
 	assert_false(_stagger.is_staggered())
 	assert_eq(_heavy_marks, [])
-	assert_eq(_flash.strength(), 0.0)
+	assert_gt(_flash.strength(), 0.0, "but the red edges show it")
 
 
 func test_a_blow_inside_the_untouchable_start_of_a_roll_does_nothing() -> void:
@@ -79,7 +79,7 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 
 	assert_true(HitStop.is_stopped(), "the world stops for an instant")
 	assert_gt(camera._shake, 0.0, "the camera shakes")
-	assert_eq(_player.find_children("*", "GPUParticles3D", false, false).size(), 1, "sparks")
+	assert_eq(_player.get_parent().get_children().filter(_is_sparks).size(), 1, "sparks")
 
 	HitStop.release()
 	_run(PlayerStagger.HEAVY_SECONDS)
@@ -91,6 +91,21 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_true(_fighter.is_blocking())
 	assert_true(_player.is_physics_processing(), "the body is the player's again")
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
+
+
+func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard() -> void:
+	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	_fighter.set_blocking(true)
+	_model.play_animation(WeaponPoses.BLOCK_ANIMATION, 1.0, 0.0)
+	_hit(HEAVY_ENERGY)
+
+	assert_true(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "the arm gives")
+
+	HitStop.release()
+	await wait_seconds(PlayerCombat.GUARD_HIT_SECONDS + 0.1)
+
+	assert_false(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "back to the guard")
+	assert_eq(_model.current_animation(), WeaponPoses.BLOCK_ANIMATION, "the legs kept the guard")
 
 
 func test_the_killing_blow_falls_instead_of_staggering() -> void:
@@ -230,3 +245,7 @@ func _hit(energy: float) -> void:
 func _run(seconds: float, node: Node = _stagger) -> void:
 	for step in ceili(seconds / STEP):
 		node._physics_process(STEP)
+
+
+func _is_sparks(node: Node) -> bool:
+	return node is HitSparks

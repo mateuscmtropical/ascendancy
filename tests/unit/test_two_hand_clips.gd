@@ -44,10 +44,10 @@ const FREE_STEP_CLIPS: Array[StringName] = [
 	&"melee/Walk_Armed_Free", &"melee/Run_Armed_Free", &"melee/Sprint_Armed_Free"
 ]
 const FREE_STILL_CLIPS: Array[StringName] = [&"melee/Sword_Idle_Free", &"melee/Idle_Armed_Free"]
-## As espadas têm a segunda pegada (marcador grip_off) onde os clipes põem a mão esquerda. Lança,
-## clava, machado, maça e adaga têm a segunda pegada em outro lugar: os clipes de duas mãos ainda
-## não são feitos para elas.
-const SWORDS: Array[String] = ["espada_curta", "espada_longa"]
+## As espadas, a clava, o machado e a maça (cabo longo, A22) têm a segunda pegada (marcador
+## grip_off) onde os clipes põem a mão esquerda. Lança e adaga têm a segunda pegada em outro lugar:
+## os clipes de duas mãos ainda não são feitos para elas.
+const SWORDS: Array[String] = ["espada_curta", "espada_longa", "clava", "machado", "maca"]
 const MAX_GRIP_MISMATCH: float = 0.02
 const CARRIED_CLIPS: Array[StringName] = [
 	&"melee/Idle_Armed_2H", &"melee/Walk_Armed_2H", &"melee/Run_Armed_2H", &"melee/Sprint_Armed_2H"

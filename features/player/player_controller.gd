@@ -98,6 +98,8 @@ var _last_jump_press_seconds: float = -1.0
 var _ground_collision_mask: int
 var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
+## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
+var _guard_turn: Vector3 = Vector3.ZERO
 
 @onready var _model: CharacterModel = $CharacterModel
 @onready var _fighter: UnarmedFighter = $UnarmedFighter
@@ -236,6 +238,12 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
+	# Escudo erguido sem trava e parado: vira para onde a câmera olha se isso sai do arco do escudo
+	# (o lobo que rodeava mordia por fora: 9 mordidas e 0 defesas, 13/12). Andando, vira para o passo.
+	elif _fighter.is_blocking() and input_vector.is_zero_approx():
+		facing = _guard_facing()
+	else:
+		_guard_turn = Vector3.ZERO
 	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
@@ -252,7 +260,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_gait.leave_ground()
 		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
 
-	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z)
+	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z, delta)
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
 	if stance == travel_stance:
@@ -283,6 +291,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
 	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
 	_apply_stance(stance)
+	if _fighter.is_plunging():
+		PlungeLegs.hold(self, _model, _fighter)
 	_pace_stride(stance)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
@@ -294,6 +304,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 func _aim_spells() -> Vector3:
 	var aim: Vector3 = _caster.aim_at(_camera_yaw.aim_point(_caster.aim_offset()))
 	var to_aim: Vector3 = Vector3(aim.x - global_position.x, 0.0, aim.z - global_position.z)
+
+	_camera_yaw.hold_framing()
 
 	if to_aim.length() < CleaveSpell.MIN_AIM_DISTANCE:
 		return _camera_yaw.global_basis * Vector3.FORWARD
@@ -494,6 +506,19 @@ func _pace_stride(stance: Stance) -> void:
 func _stand_straight() -> void:
 	_sway.reset()
 	_model.set_sway(_sway)
+
+
+## Parado de escudo erguido: o rumo em que a câmera olhava quando saiu do arco do escudo
+## (PlayerCombat.SHIELD_COSINE). Com ela dentro do arco o corpo fica como está: girar sempre para a
+## câmera deixava de fora a segunda mordida de um bando que mordia dos dois lados (13/12).
+func _guard_facing() -> Vector3:
+	var camera_forward: Vector3 = -_camera_yaw.global_basis.z
+	var body_forward: Vector3 = Vector3(_model.global_basis.z.x, 0.0, _model.global_basis.z.z)
+
+	if camera_forward.dot(body_forward.normalized()) < PlayerCombat.SHIELD_COSINE:
+		_guard_turn = camera_forward
+
+	return _guard_turn
 
 
 func _turn_model_toward(direction: Vector3, delta: float, turn_speed: float = TURN_SPEED) -> void:

@@ -1,12 +1,18 @@
 extends Node3D
 ## O inventário e o HUD do jogador num palco leve (chão, céu e uns blocos coloridos atrás), para
 ## prints rápidos até no render por software: o mundo gerado inteiro leva minutos por quadro lá.
-## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud] [--tab=weapons|materials]
-## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud|loot|bag]
+## [--tab=weapons|materials] [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
+## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const HEADLESS_DISPLAY: String = "headless"
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+## Every weapon of the catalog the hero does not start with, for the bag view.
+const MORE_WEAPONS: Array[StringName] = [
+	&"clava", &"lanca", &"adaga", &"machado", &"maca", &"espada_longa"
+]
 const BLOCK_COLORS: Array[Color] = [
 	Color(0.85, 0.55, 0.3),
 	Color(0.35, 0.6, 0.85),
@@ -89,16 +95,52 @@ func _flat_material(color: Color) -> StandardMaterial3D:
 
 
 func _show_view() -> void:
+	var view_by_name: Dictionary[String, Callable] = {
+		"inventory": _open_inventory,
+		"hud": _wound_the_hero,
+		"loot": _pick_up_loot,
+		"bag": _open_full_bag,
+	}
+	var view: Callable = view_by_name[_arguments.get("--view", "inventory")]
+
+	view.call()
+
+
+## Out of a fight stamina is free (Vitals.stamina_is_free), so a stand-in hunter puts the hero in
+## one first: without it the spend below does nothing and the stamina ring never shows.
+func _wound_the_hero() -> void:
 	var vitals: Vitals = _player.get_node("Vitals")
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var hunter: Node = Node.new()
 
-	if _arguments.get("--view", "inventory") == "hud":
-		vitals.take_damage(vitals.maximum(Vitals.Pool.HEALTH) * 0.3)
-		vitals.spend(Vitals.Pool.STAMINA, 40.0)
-		vitals.spend(Vitals.Pool.MANA, 25.0)
+	hunter.name = &"StandInHunter"
+	add_child(hunter)
+	combat.feel_fight(hunter)
+	vitals.take_damage(vitals.maximum(Vitals.Pool.HEALTH) * 0.3)
+	vitals.spend(Vitals.Pool.STAMINA, 40.0)
+	vitals.spend(Vitals.Pool.MANA, 25.0)
 
-		return
 
-	_open_inventory()
+func _pick_up_loot() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+
+	for species in ItemCatalog.LOOT_BY_SPECIES:
+		inventory.pick_up(ItemCatalog.LOOT_BY_SPECIES[species], 1 + species)
+
+	inventory.pickup_refused.emit(&"espada_longa")
+
+
+func _open_full_bag() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var screen: InventoryScreen = _player.get_node("InventoryScreen")
+
+	for weapon in MORE_WEAPONS:
+		inventory.add_item(weapon, 1)
+
+	inventory.marks.toggle_lock(&"espada_longa")
+	screen.set_open(true)
+	screen.show_tab(ItemCatalog.Tab.WEAPONS)
+	screen.choose(&"espada_longa")
 
 
 func _open_inventory() -> void:

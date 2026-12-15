@@ -38,15 +38,16 @@ import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from body_clearance import Trunk
+from body_clearance import HEAD_AND_THIGHS, Trunk
 from build_combat_animations import LIMBS, SIDES, SPINE, Rig, bend_point, settle_offset, stops, turn
 
 FRAMES_PER_SECOND = 30
 # samples per key frame of the authored clips (the file is exported at FRAMES_PER_SECOND * SUBSTEPS)
 SUBSTEPS = 2
 SETTLE_SAMPLES = 16
-# share of the library idle's finger curl the empty hand keeps (1 is the idle's own, 0 a flat hand)
-RELAXED_CURL = 0.5
+# share of the library idle's finger curl the empty hand keeps (1 is the idle's own, 0 a flat hand): at 0.5 it still read
+# as a fist from the game camera (comparison A19). Number of Claude, the owner did not choose it.
+RELAXED_CURL = 0.2
 # Frames (at 30 a second) each channel runs ahead of the keys (negative: behind). The weapon hands keep 0, so the
 # blade crosses the target on the strike frame.
 LEAD_FRAMES = {"pelvis": 1.0, "hips": 1.0, "chest": 0.5, "head": -1.0, "elbow_r": -0.5, "elbow_l": -0.5}
@@ -97,6 +98,12 @@ EDGE_FOLD_DEGREES = 18.0
 # pommel, or the other hand on the hilt or on the rim) that must clear the skin (m). The wrist's target is moved out
 # before the arm is solved, in a fixed number of steps, so the same keys always give the same smooth path.
 HAND_CLEAR, POMMEL_CLEAR = 0.06, 0.03
+# The arm that follows the other onto the hilt (or the rim) brings its shoulder forward round the collarbone, as a
+# reaching arm does, no further than PROTRACT_DEGREES: the least turn that keeps the forearm out of the trunk, found
+# afresh each sample (the depth grows smoothly with the pose, so does the turn; a limit per sample lagged behind a
+# fast cut). With the shoulder fixed the straight left arm ran through the chest in the two-handed cuts (elbow 4.8
+# to 6.8 cm in).
+PROTRACT_DEGREES = 30
 # the forearm's own thickness, for the report of how deep it lies in the trunk (print_arms)
 FOREARM_CLEAR = 0.04
 # where along the forearm that is measured, from the elbow (0) to the wrist (1)
@@ -144,6 +151,19 @@ TOE_LIFT = 0.04
 # 0.09 m; WeaponHands.TWO_HAND_SPACING).
 MAIN_GRIP = Vector((-0.02, 0.08, 0.0))
 OFF_GRIP = Vector((0.02, 0.08, 0.0))
+# Where the game stows each weapon (features/player/weapon_mounts.gd), in the armature's axes (Godot's (x, y, z) is
+# (x, -z, y) here): the bone it rides, its grip from that bone's rest head, its long axis (the blade, the buckler's
+# top) and its flat (the flat of the blade, the buckler's face). A draw or a sheathe moves the weapon between there
+# and the hand at the grab frame: the farther the hand holds it from there, the more it jumps (print_grab).
+STOWED = {
+    "sword": ("pelvis", Vector((0.17, -0.18, 0.12)), Vector((0.29, 0.86, -0.42)), Vector((1.0, 0.0, 0.0))),
+    "buckler": ("spine_03", Vector((0.0, 0.16, -0.10)), Vector((0.0, 0.0, 1.0)), Vector((0.0, 1.0, 0.0))),
+}
+# the same in the hand, in the hand bone's frame (WeaponHands.MAIN_GRIP_BASIS, OFF_GRIP_BASIS)
+HELD = {
+    "sword": ("hand_r", MAIN_GRIP, Vector((0.0, 0.0, 1.0)), Vector((1.0, 0.0, 0.0))),
+    "buckler": ("hand_l", OFF_GRIP, Vector((0.0, 0.0, 1.0)), Vector((-1.0, 0.0, 0.0))),
+}
 HILT_SPACING = 0.0875
 # a two-handed clip whose left hand is left further than this from the hilt is a failed bake
 MAX_OFF_GAP = 0.02
@@ -409,10 +429,19 @@ class SwordRig(Rig):
         # the turn of the sword hand round the blade at the sample being solved (edge_rolls), radians
         self.edge_roll = 0.0
         self.trunk = Trunk(armature)
+        # measured only: how deep the blade goes into the head or a thigh at each sample (0 without the sword out)
+        self.head_and_thighs = Trunk(armature, HEAD_AND_THIGHS)
+        self.blade_body_log = []
         # per arm at the sample being solved: how far its wrist was moved out of the trunk, what was left inside
         self.push = {side: (Vector(), 0.0) for side in SIDES}
         # `push` of every solved sample of the clip being baked
         self.push_log = []
+        # the sample whose solved bones are kept (the grab frame of a draw or a sheathe) and those bones
+        self.capture_sample = None
+        self.captured = None
+        # the chest's turn (from its guard turn) the shield arm's keys are read in, in place of the chest of each
+        # frame, in the clip being baked (bake's `steady`), or None
+        self.steady_turn = None
 
     def restart(self) -> None:
         """Forgets what the samples solved so far left behind: the next one is the first of a clip."""
@@ -421,10 +450,12 @@ class SwordRig(Rig):
         self.wrist_log = []
         self.push_log = []
         self.arm_log = []
+        self.blade_body_log = []
         self.swing = {side: None for side in SIDES}
         self.last_aim = None
         self.sample = 0
         self.swing_due = {}
+        self.captured = None
 
     def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
         self.push = {side: (Vector(), 0.0) for side in SIDES}
@@ -432,9 +463,21 @@ class SwordRig(Rig):
         world = self.solve_once(pose, core, swinging)
         self.push_log.append(self.push)
         self.arm_log.append(self.arms)
+        self.blade_body_log.append(self.blade_in_head_and_thighs(world))
+
+        if self.sample == self.capture_sample:
+            self.captured = world
+
         self.sample += 1
 
         return world
+
+    def blade_in_head_and_thighs(self, world: dict) -> float:
+        hand = world["hand_r"]
+        grip = hand @ MAIN_GRIP
+        tip = grip + hand.to_3x3().col[2].normalized() * BLADE_REACH
+
+        return max(self.head_and_thighs.push_out(world, grip.lerp(tip, share), BLADE_CLEAR).length for share in BLADE_SHARES)
 
     def brought_along(self, side: str, aim: Vector) -> list:
         """What must clear the trunk with this arm, as (offset from the wrist, ball): the hand, and the pommel or the
@@ -468,6 +511,8 @@ class SwordRig(Rig):
         world = self.core_from(core, swinging) if core else self.solve_core(pose)
         chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
         chest = placed(world["spine_03"] @ self.chest_point, chest_turn)
+        shield_chest = placed(chest.translation, self.steady_turn) if self.steady_turn else chest
+        chest_of = {"l": shield_chest, "r": chest}
 
         for name in self.bones:
             if name in world:
@@ -476,7 +521,7 @@ class SwordRig(Rig):
             world[name] = world[self.parent[name]] @ self.rest_local[name] @ self.fingers_of(name)
 
             if name.startswith("upperarm"):
-                self.solve_arm(name[-1], pose, world, chest)
+                self.solve_arm(name[-1], pose, world, chest_of[name[-1]])
 
             if name.startswith("thigh"):
                 self.solve_leg(name[-1], pose, world)
@@ -487,9 +532,9 @@ class SwordRig(Rig):
 
         if self.hold == SHIELD_TWO_HANDS:
             # the face of the buckler is where the keys aim it (the left hand may have been held short by the wrist)
-            face = (chest.to_3x3() @ pose["face"]).normalized()
+            face = (shield_chest.to_3x3() @ pose["face"]).normalized()
             across = face.cross(UP).normalized()
-            self.solve_second_hand("r", world["hand_l"] @ OFF_GRIP + across * RIM_REACH, across.cross(face), pose, world, chest)
+            self.solve_second_hand("r", world["hand_l"] @ OFF_GRIP + across * RIM_REACH, across.cross(face), pose, world, shield_chest)
 
         return world
 
@@ -504,22 +549,42 @@ class SwordRig(Rig):
         the hilt HILT_SPACING below the sword hand. SHIELD_TWO_HANDS: the right palm on the rim of the buckler."""
         upper, lower, hand = LIMBS[f"hand_{side}"]
         grip = OFF_GRIP if side == "l" else MAIN_GRIP
-        shoulder = world[upper].translation.copy()
+        clavicle = f"clavicle_{side}"
+        head = world[clavicle].translation.copy()
         pole = chest.to_3x3() @ pose[f"elbow_{side}"]
-        forearm = (point - shoulder).normalized()
+        forward = chest.to_3x3() @ P(0.0, 1.0, 0.0)
+        axis = (world[upper].translation - head).cross(forward).normalized()
 
-        # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
-        for _ in range(6):
-            hand_turn = sword_hand(blade, forearm)
-            target = point - hand_turn @ grip
-            elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
-            forearm = (wrist - elbow).normalized()
+        def reach(degrees: int) -> tuple:
+            turn = Matrix.Rotation(math.radians(degrees), 4, axis)
+            shoulder = head + turn.to_3x3() @ (world[upper].translation - head)
+            forearm = (point - shoulder).normalized()
+
+            # the wrist sits off the point by the palm, and the palm turns with the forearm: a few rounds settle both
+            for _ in range(6):
+                hand_turn = sword_hand(blade, forearm)
+                target = point - hand_turn @ grip
+                elbow, wrist = bend_point(shoulder, target, *self.lengths[f"hand_{side}"], pole)
+                forearm = (wrist - elbow).normalized()
+
+            sunk = max(self.trunk.push_out(world, elbow.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
+
+            return round(sunk, 3), degrees, turn, shoulder, elbow, wrist, forearm, hand_turn
+
+        _, _, turn, shoulder, elbow, wrist, forearm, hand_turn = min(map(reach, range(PROTRACT_DEGREES + 1)))
+        world[clavicle] = Matrix.Translation(head) @ turn @ Matrix.Translation(-head) @ world[clavicle]
 
         hinge = (elbow - (shoulder + wrist) / 2.0).cross(wrist - shoulder)
         self.off_gap = max(self.off_gap, (wrist + hand_turn @ grip - point).length)
         world[upper] = placed(shoulder, frame_from(hinge, elbow - shoulder))
         world[lower] = placed(elbow, frame_from(hinge, forearm))
         world[hand] = placed(wrist, hand_turn)
+
+        # the report's fist and forearm of this arm are the ones drawn, not those of its first pass (that one followed
+        # the buckler keys and is thrown away: Jump_Chop_2H showed a left forearm 1.4 cm in the trunk that was never seen)
+        if side in self.arms:
+            inside = max(self.trunk.push_out(world, elbow.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
+            self.arms[side] = (fist_turn(hand_turn.col[2], shoulder, elbow, forearm), inside, *self.arms[side][2:])
 
         # the fingers were carried by the hand of the first pass
         for name in self.bones:
@@ -781,11 +846,15 @@ def authored_at(channel: str, keys: list, frame: float, last: float, stops_found
     return value + follow_through(stops_found, at, SETTLE_SHARE.get(channel, 0.0))
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD) -> None:
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD, grab: tuple | None = None, steady: dict | None = None) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
     and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
     blade through the front (over_the_front). An authored clip (no core_frames) is keyed SUBSTEPS times a frame
-    with the overlap, arcs and follow-through of authored_at."""
+    with the overlap, arcs and follow-through of authored_at. A draw or a sheathe gives its `grab` as (frame, the
+    weapons that change place there, whether they come to the hand): that frame is pinned as a chain frame is (no
+    lead: the hands are where the keys put them) and the report says how far the hands hold them from where they
+    are stowed. With a `steady` pose the shield arm's keys are read in that pose's chest turn, not in the chest of
+    each frame: the buckler held up on the move stays in front as it is standing (steady_chest_turn)."""
     action = bpy.data.actions.new(name)
     channels = channel_keys(keys, cut)
 
@@ -793,6 +862,8 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     rig.armature.animation_data.action = action
     rig.hold = hold
     rig.fold_degrees = CUT_FOLD_DEGREES if cut else WRIST_BEND_DEGREES
+    rig.capture_sample = round(grab[0] * SUBSTEPS) if grab else None
+    rig.steady_turn = steady_chest_turn(rig, steady) if steady else None
     rig.restart()
 
     if core_frames:
@@ -800,9 +871,10 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
         last = len(core_frames) - 1
     else:
         last = keys[-1][0]
-        edge = bake_authored(rig, channels, last, pinned, cut)
+        edge = bake_authored(rig, channels, last, (*pinned, grab[0]) if grab else pinned, cut)
 
     rig.armature.animation_data.action = None
+    rig.steady_turn = None
     print(f"CLIP {name}: {last / FRAMES_PER_SECOND:.2f} s, leg overreach {rig.overreach:.3f} m")
     print_wrist(name, rig.wrist_log)
 
@@ -812,15 +884,57 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     print_body(name, rig.push_log)
     print_arms(name, rig.arm_log)
 
-    # only where the sword is in the hand; a draw or a sheathe also counts the samples where it hangs at the hip
-    blade_log = [sample for sample in rig.arm_log if "r" in sample]
+    if grab and rig.captured:
+        print_grab(name, rig, rig.captured, grab)
+
+    # only where the sword is in the hand: a draw or a sheathe leaves out the samples where it hangs at the hip
+    blade_log = {index: sample["r"][5] for index, sample in enumerate(rig.arm_log) if "r" in sample and sword_in_hand(index, grab)}
 
     if hold in SWORD_IN_HAND and blade_log:
-        blade = worst(blade_log, "r", 5)
-        print(f"BLADE {name}: in the trunk up to {blade[0] * 100.0:.1f} cm (sample {blade[1]})")
+        deepest = max(blade_log, key=blade_log.get)
+        print(f"BLADE {name}: in the trunk up to {blade_log[deepest] * 100.0:.1f} cm (sample {deepest})")
+        body_log = {index: rig.blade_body_log[index] for index in blade_log if index < len(rig.blade_body_log)}
+        deepest = max(body_log, key=body_log.get)
+        print(f"BLADE {name}: in the head or a thigh up to {body_log[deepest] * 100.0:.1f} cm (sample {deepest})")
 
     if hold in (TWO_HANDS, SHIELD_TWO_HANDS):
         print(f"GRIP {name}: second hand off its grip by up to {rig.off_gap * 100.0:.1f} cm" + (" FAILED" if rig.off_gap > MAX_OFF_GAP else ""))
+
+
+def sword_in_hand(sample: int, grab: tuple | None) -> bool:
+    """Whether the sword is in the hand at this sample: always, but in a draw before the grab and a sheathe after it."""
+    if not grab or "sword" not in grab[1]:
+        return True
+
+    grab_sample = round(grab[0] * SUBSTEPS)
+
+    return sample >= grab_sample if grab[2] else sample <= grab_sample
+
+
+def print_grab(name: str, rig: SwordRig, world: dict, grab: tuple) -> None:
+    """At the grab frame, per weapon that changes place: how far the hand holds its grip from where it is stowed and
+    how far its long axis and its flat are turned from the stowed ones (the jump the weapon makes there)."""
+    for weapon in grab[1]:
+        stowed_bone, stowed_grip, stowed_long, stowed_flat = STOWED[weapon]
+        held_bone, held_grip, held_long, held_flat = HELD[weapon]
+        carried = world[stowed_bone] @ rig.guard[stowed_bone].inverted()
+        hand = world[held_bone]
+        gap = (carried @ (rig.joint[stowed_bone] + stowed_grip) - hand @ held_grip).length
+        stowed_axes = [(carried.to_3x3().normalized() @ axis).normalized() for axis in (stowed_long, stowed_flat)]
+        held_axes = [(hand.to_3x3().normalized() @ axis).normalized() for axis in (held_long, held_flat)]
+        flats = [flat - long * flat.dot(long) for long, flat in (stowed_axes, held_axes)]
+        # what would close the gap, in the chest space the keys are written in: the wrist moved by `shift` (a key
+        # there needs no push out of the trunk, which jumps), the weapon aimed as stowed (the blade, the buckler's face)
+        to_chest = (world["spine_03"].to_3x3().normalized() @ rig.guard_turn["spine_03"].transposed()).transposed()
+        shift = carried @ (rig.joint[stowed_bone] + stowed_grip) - hand @ held_grip
+        wrist = to_chest @ (hand.translation + shift - world["spine_03"] @ rig.chest_point)
+        aim = to_chest @ stowed_axes[0 if weapon == "sword" else 1]
+        long_off = math.degrees(stowed_axes[0].angle(held_axes[0], 0.0))
+        # the buckler's planks look the same turned half round
+        long_off = min(long_off, 180.0 - long_off) if weapon == "buckler" else long_off
+        print(f"GRAB {name} {weapon}: grip {gap * 100.0:.1f} cm from the stowed one, long axis off by "
+              f"{long_off:.0f} deg, flat by {math.degrees(flats[0].angle(flats[1], 0.0)):.0f} deg; "
+              f"closed by the wrist at P({-wrist.x:.3f}, {-wrist.y:.3f}, {wrist.z:.3f}) aimed P({-aim.x:.2f}, {-aim.y:.2f}, {aim.z:.2f})")
 
 
 def print_body(name: str, log: list) -> None:
@@ -896,6 +1010,15 @@ def print_wrist(name: str, log: list) -> None:
 
     print(f"WRIST {name}: blade along forearm {min(folds):+.2f} (sample {folds.index(min(folds))}) .. {max(folds):+.2f}, "
           f"hand turn per sample up to {max(turns):.0f} deg (sample {turns.index(max(turns))})")
+
+
+def steady_chest_turn(rig: SwordRig, pose: dict) -> Matrix:
+    """The chest's turn from its guard turn in an authored pose. Carried over the library walk and run, the shield
+    arm read its keys in the chest of each frame: that chest faces ahead and swings with the stride, so the buckler of
+    the standing block (keyed in a chest turned with the left shoulder forward) came out by the left side and swept
+    across the body in the run (comparison item A21). Read in this turn, the run's trunk must swing less
+    (build_melee_animations.steadied) or the forearm goes into it."""
+    return rig.solve_core(pose)["spine_03"].to_3x3().normalized() @ rig.guard_turn["spine_03"].transposed()
 
 
 def bake_carried(rig: SwordRig, channels: dict, core_frames: list, swinging: tuple) -> None:

@@ -49,6 +49,43 @@ func test_every_animal_is_a_lock_target_with_a_crystal() -> void:
 		assert_not_null(KarmaCrystal.of(animal), model.resource_path)
 
 
+## P3: the crystal floated 0.67 m over the middle of the back and read as loose from the animal.
+func test_the_crystal_sits_over_the_head() -> void:
+	var old_height: float = (
+		CreatureBody.BAR_ABOVE + CreatureBody.BAR_HEIGHT + CreatureBody.CRYSTAL_ABOVE_BAR
+	)
+
+	for model in MODELS:
+		var animal: FarmAnimal = _animal(model)
+		var crystal: KarmaCrystal = KarmaCrystal.of(animal)
+		var meshes: Array[Node] = animal.find_children("*", "MeshInstance3D", true, false)
+		var tops: Array = meshes.map(func(mesh: Node) -> float: return mesh.get_aabb().end.y)
+
+		assert_gt(crystal.position.z, 0.3, "%s: in front, over the head" % model.resource_path)
+		assert_lt(crystal.position.y, tops.max() + old_height, "%s: lower" % model.resource_path)
+		assert_gt(crystal.position.y, tops.max(), "%s: above the animal" % model.resource_path)
+
+
+## P3: the animal fell without the jolt of the blow; the killing blow jolts it too.
+func test_the_killing_blow_jolts_the_body_away() -> void:
+	var cow: FarmAnimal = _animal(COW)
+	var life: AnimalLife = cow.get_node("AnimalLife")
+	var model: Node3D = cow.body._model
+	var rest: Basis = model.basis
+
+	var has_leaned: bool = false
+
+	await wait_frames(1)
+	life.take_world_impact(_blow_at(cow, 5000.0), add_child_autofree(Node3D.new()))
+	# Watched every frame, not at one instant: on a busy machine one frame can outlast the jolt.
+	for _frame in 10:
+		has_leaned = has_leaned or not model.basis.is_equal_approx(rest)
+		await wait_frames(1)
+
+	assert_true(cow.is_down)
+	assert_true(has_leaned, "the body leans away from the blow")
+
+
 func test_the_locked_animal_shows_its_bar_before_any_hit() -> void:
 	var cow: FarmAnimal = _animal(COW)
 
@@ -93,7 +130,11 @@ func test_a_killed_animal_falls_at_normal_pace_then_vanishes_and_leaves() -> voi
 
 	await wait_seconds(player.get_animation(&"Death").length + 0.3)
 
-	assert_eq(_vanishes(cow), 1, "on the ground, it vanishes in the effect")
+	assert_eq(_vanishes(cow), 0, "on the ground, it lies still a while")
+
+	await wait_seconds(CreatureBody.CORPSE_SECONDS)
+
+	assert_eq(_vanishes(cow), 1, "then it vanishes in the effect")
 
 	await wait_seconds(CreatureVanish.HOLD_SECONDS + CreatureVanish.SPARK_SECONDS + 0.3)
 

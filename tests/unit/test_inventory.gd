@@ -78,7 +78,10 @@ func test_the_quality_sort_flips_the_order_and_keeps_the_chosen_item() -> void:
 
 
 func test_equal_rarities_keep_the_catalog_order_both_ways() -> void:
-	assert_eq(_inventory.items_in(ItemCatalog.Tab.WEAPONS, false), [&"espada_curta", &"broquel"])
+	assert_eq(
+		_inventory.items_in(ItemCatalog.Tab.WEAPONS, Inventory.Order.COMMONEST_FIRST),
+		[&"espada_curta", &"broquel"]
+	)
 
 
 func test_an_empty_tab_says_so_and_shows_no_panel() -> void:

@@ -210,7 +210,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	BlowFeel.landed(context)
 	_was_burned = context is Fireball or context is ExplosionSpell
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-
+	HitSparks.burst(get_parent(), CreatureShape.point_toward(self, impact), push, is_blocked)
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
@@ -222,7 +222,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
 	)
 
-	_stagger(is_blocked, BREAK_STUN_SECONDS if is_breaking else 0.0)
+	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
 
 	if is_breaking:
 		_mood = Mood.FLEE
@@ -298,8 +298,14 @@ func _hunt(delta: float) -> void:
 
 	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
 
-	# Dentro dos muros da vila não se luta: o bicho desiste e volta.
-	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey):
+	# Dentro dos muros da vila não se luta: o bicho desiste e volta. Over a fallen player too: it
+	# leaves the body instead of standing by it.
+	if (
+		prey == null
+		or is_too_far
+		or PlayerCombat.is_at_peace(prey)
+		or PlayerCombat.is_fallen(prey)
+	):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 
@@ -489,7 +495,7 @@ func _die() -> void:
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)
-	_body.die(_random.randi(), queue_free)
+	_body.die(_random.randi(), queue_free, _was_burned)
 
 
 func _distance_to_prey() -> float:

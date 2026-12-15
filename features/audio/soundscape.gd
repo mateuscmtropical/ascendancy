@@ -39,6 +39,11 @@ const OWL_REACH: Vector2 = Vector2(25.0, 60.0)
 const OWL_HEIGHT: float = 9.0
 const OWL_UNIT_SIZE: float = 18.0
 const STINGER_DB: float = -3.0
+## The player's fall lowers the music this much (dB) over FALL_DUCK_SECONDS; waking brings it back
+## over FALL_RETURN_SECONDS.
+const FALL_DUCK_DB: float = -18.0
+const FALL_DUCK_SECONDS: float = 1.0
+const FALL_RETURN_SECONDS: float = 2.0
 
 @export var music_by_mood: Dictionary[Mood, AudioStream] = {}
 @export var ambience_by_layer: Dictionary[Layer, AudioStream] = {}
@@ -74,6 +79,9 @@ var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
 var _stinger_left: float = -1.0
 var _hearing: ExplosionHearing = ExplosionHearing.new()
 var _cleave_hearing: CleaveHearing = CleaveHearing.new()
+## How far the fall has lowered the music now (dB, 0 or negative).
+var _fall_duck_db: float = 0.0
+var _fall_tween: Tween
 
 
 func _ready() -> void:
@@ -157,6 +165,25 @@ static func plays_stinger_for(energy: float) -> bool:
 func hold_music(is_held: bool) -> void:
 	for player in _music_players:
 		player.stream_paused = is_held
+
+
+## The player fell (is_down) or woke: the music goes down under the fall and comes back after.
+func duck_for_fall(is_down: bool) -> void:
+	if _fall_tween != null:
+		_fall_tween.kill()
+
+	_fall_tween = create_tween()
+	_fall_tween.tween_property(
+		self,
+		"_fall_duck_db",
+		FALL_DUCK_DB if is_down else 0.0,
+		FALL_DUCK_SECONDS if is_down else FALL_RETURN_SECONDS
+	)
+
+
+## How far the fall has lowered the music now (dB).
+func fall_duck_db() -> float:
+	return _fall_duck_db
 
 
 ## Liga o acorde do estrondo e o abafado das magias de quem conjura.
@@ -256,7 +283,7 @@ func _silence(index: int) -> void:
 func _set_music_fade(volume_db: float, index: int) -> void:
 	_music_fade_db[index] = volume_db
 	_music_players[index].volume_db = maxf(
-		volume_db + _hearing.music_duck_db() + interior_duck_db, SILENT_DB
+		volume_db + _hearing.music_duck_db() + interior_duck_db + _fall_duck_db, SILENT_DB
 	)
 
 

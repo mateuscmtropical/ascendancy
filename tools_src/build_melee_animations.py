@@ -28,13 +28,15 @@ import tempfile
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
 
+import heavy_holds  # noqa: E402
 import retarget  # noqa: E402
+import shield_holds  # noqa: E402
 import sword_holds  # noqa: E402
 import sword_moves  # noqa: E402
 import sword_review  # noqa: E402
@@ -48,12 +50,27 @@ GRIP_SOURCE = PROJECT_DIR / "art" / "animations" / "ual1.glb"
 GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 # the empty left hand of the clips without a buckler: the loose fingers of the library's idle
 RELAXED_ACTION_BY_SIDE = {"_l": "Idle_Loop"}
-# every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS)
-AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS}
-CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS}
-CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES}
-CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS}
+# every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS), and the heavy
+# two-handed ones of the club, the axe and the mace (heavy_holds)
+AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS}
+CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS, **heavy_holds.CARRIED_CLIPS}
+CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES}
+CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS}
+HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
+STEADY_SHIELD = {**sword_moves.STEADY_SHIELD, **shield_holds.STEADY_SHIELD}
+# The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
+# the hand takes or lets go of them, which of them, and whether they come to the hand.
+BOTH = ("sword", "buckler")
+DRAW_GRAB = sword_moves.DRAW_GRAB_FRAME
+SHEATHE_GRAB = sword_moves.SHEATHE_GRAB_FRAME
+GRABS = {
+    "Draw": (DRAW_GRAB, BOTH, True), "Sheathe": (SHEATHE_GRAB, BOTH, False),
+    "Sword_Out": (DRAW_GRAB, ("sword",), True), "Sword_Away": (SHEATHE_GRAB, ("sword",), False),
+    "Shield_Out": (DRAW_GRAB, ("buckler",), True), "Shield_Away": (SHEATHE_GRAB, ("buckler",), False),
+    "Draw_Free": (DRAW_GRAB, ("sword",), True), "Sheathe_Free": (SHEATHE_GRAB, ("sword",), False),
+    "Draw_Shield_Only": (DRAW_GRAB, ("buckler",), True), "Sheathe_Shield_Only": (SHEATHE_GRAB, ("buckler",), False),
+}
 KAYKIT_DIR = (
     PROJECT_DIR / "tools" / "vendor" / "kaykit" / "KayKit_Character_Animations_1.1" / "Animations" / "gltf" / "Rig_Medium"
 )
@@ -96,6 +113,40 @@ SPEED_BONE = "ball_l"
 PLANTED_HEIGHT = 0.02
 HIPS_BONE = "pelvis"
 GROUND_BONES = ("foot_l", "foot_r", "ball_l", "ball_r")
+# the character faces -Y at rest
+REST_FORWARD = Vector((0.0, -1.0, 0.0))
+# The library roll throws the body out flat at the height of the waist and lands it on its back, legs in the air: a
+# fish dive (comparison A17). Elden Ring's and Dark Souls 3's rolls are a ball on the ground: the trunk curls, the
+# knees come up to the chest and the shoulder takes the ground. Wherever the library trunk is laid over (TUCK_TILT,
+# degrees from upright, fading in) the frame is folded by TUCK_DEGREES and let down until the body touches the ground;
+# standing up at the end the clip is the library's. Numbers of Claude, the owner did not choose them.
+TUCK_TILT = (25.0, 60.0)
+# Degrees each bone (and all below it) turns about the body's side axis, hip to hip, through its joint. The joints of
+# a body bend one way about that axis whatever the body's facing: + curls the spine and folds the knee, - brings
+# the thigh up to the chest (at rest, about the axis from the right hip to the left one).
+TUCK_DEGREES = {
+    "spine_01": 20.0, "spine_02": 20.0, "spine_03": 16.0, "neck_01": 15.0,
+    "thigh_l": -95.0, "thigh_r": -95.0, "calf_l": 80.0, "calf_r": 80.0,
+}
+# how far each of these bones' heads sits inside the body's skin (metres): the lowest of them is let down onto the ground
+SKIN_RADII = {
+    "Head": 0.12, "neck_01": 0.08, "spine_03": 0.14, "spine_01": 0.12, "pelvis": 0.12,
+    "calf_l": 0.06, "calf_r": 0.06, "foot_l": 0.05, "foot_r": 0.05, "ball_l": 0.03, "ball_r": 0.03,
+}
+# The library jog leaves the back leg nearly straight behind the body while the foot is off the ground (comparison
+# A05; Elden Ring's run kicks the heel up under the hips as soon as the toes leave). With the foot up off the ground
+# (KICK_HEIGHT, metres, fading in) and behind the hips (KICK_BEHIND), the knee folds up to KICK_DEGREES more. The
+# planted foot is never moved (+ folds the knee, as in TUCK_DEGREES). Numbers of Claude, the owner did not choose them.
+KICK_HEIGHT = (0.04, 0.14)
+KICK_BEHIND = (0.12, 0.32)
+KICK_DEGREES = 35.0
+# Running with the shield up the trunk keeps facing ahead behind it (comparison A21, the reference walks in guard
+# with the buckler fixed in front): the library jog swings the chest round the vertical with the stride, and the
+# buckler either swept across the body with it or, held in front, met the trunk with the forearm. The chest's swing
+# from ahead is taken out by this share, turning the trunk above the hips about the vertical; the legs stay as they
+# are. Number of Claude, the owner did not choose it.
+STEADY_TRUNK_SHARE = 0.85
+STEADY_TRUNK_ROOT = "spine_01"
 
 
 def import_armature(path: Path):
@@ -316,6 +367,80 @@ def retimed(frames: list, speed: float) -> list:
     return [{name: frames[int(moment)][name].lerp(frames[min(int(moment) + 1, len(frames) - 1)][name], moment - int(moment)) for name in frames[0]} for moment in moments]
 
 
+def smooth(edges: tuple, value: float) -> float:
+    """0 below the first edge, 1 above the second, an S between."""
+    low, high = edges
+    share = min(max((value - low) / (high - low), 0.0), 1.0)
+
+    return share * share * (3.0 - 2.0 * share)
+
+
+def facing(armature, frame: dict) -> Vector:
+    """Where the body faces in a frame: the rest forward turned as the hips are."""
+    rest = armature.data.bones[HIPS_BONE].matrix_local.to_3x3().normalized()
+
+    return (frame[HIPS_BONE].to_3x3().normalized() @ rest.inverted() @ REST_FORWARD).normalized()
+
+
+def folded(armature, frame: dict, bone: str, degrees: float) -> dict:
+    """The frame with `bone` and every bone below it turned `degrees` about the body's side axis (from the right hip
+    to the left one) through its joint."""
+    side = (frame["thigh_l"].translation - frame["thigh_r"].translation).normalized()
+    pivot = frame[bone].translation.copy()
+    names = {bone, *(child.name for child in armature.data.bones[bone].children_recursive)}
+    turn = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(degrees), 4, side) @ Matrix.Translation(-pivot)
+
+    return {name: turn @ matrix if name in names else matrix for name, matrix in frame.items()}
+
+
+def tucked(armature, frame: dict) -> dict:
+    """A frame of the library roll curled into a ball and let down onto the ground (TUCK_DEGREES)."""
+    trunk = frame["neck_01"].translation - frame[HIPS_BONE].translation
+    weight = smooth(TUCK_TILT, math.degrees(trunk.angle(Vector((0.0, 0.0, 1.0)), 0.0)))
+
+    if weight <= 0.0:
+        return frame
+
+    for bone, degrees in TUCK_DEGREES.items():
+        frame = folded(armature, frame, bone, degrees * weight)
+
+    drop = weight * max(min(frame[name].translation.z - radius for name, radius in SKIN_RADII.items()), 0.0)
+    down = Matrix.Translation((0.0, 0.0, -drop))
+
+    return {name: matrix if name == "root" else down @ matrix for name, matrix in frame.items()}
+
+
+def kicked(armature, frame: dict) -> dict:
+    """A frame of the library jog with the knee of a foot that is up and behind the hips folded further (KICK_*)."""
+    forward = facing(armature, frame)
+
+    for side in ("l", "r"):
+        ball = frame[f"ball_{side}"].translation
+        behind = (frame[HIPS_BONE].translation - ball).dot(forward)
+        weight = smooth(KICK_HEIGHT, ball.z) * smooth(KICK_BEHIND, behind)
+        frame = folded(armature, frame, f"calf_{side}", KICK_DEGREES * weight) if weight > 0.0 else frame
+
+    return frame
+
+
+def steadied(armature, frame: dict) -> dict:
+    """A frame with the trunk above the hips turned back toward ahead about the vertical (STEADY_TRUNK_SHARE)."""
+    rest = armature.data.bones["spine_03"].matrix_local.to_3x3().normalized()
+    chest_ahead = (frame["spine_03"].to_3x3().normalized() @ rest.inverted() @ REST_FORWARD).to_2d()
+    swing = chest_ahead.angle_signed(REST_FORWARD.to_2d(), 0.0)
+    pivot = frame[STEADY_TRUNK_ROOT].translation.copy()
+    names = {STEADY_TRUNK_ROOT, *(child.name for child in armature.data.bones[STEADY_TRUNK_ROOT].children_recursive)}
+    turn = Matrix.Translation(pivot) @ Matrix.Rotation(-swing * STEADY_TRUNK_SHARE, 4, "Z") @ Matrix.Translation(-pivot)
+
+    return {name: turn @ matrix if name in names else matrix for name, matrix in frame.items()}
+
+
+# library action: how its frames are reshaped before the weapons are carried over them
+RESHAPE_BY_ACTION = {"Roll": tucked, "Jog_Fwd_Loop": kicked}
+# our clip: how its frames are reshaped after that
+RESHAPE_BY_CLIP = {"Block_Run_Loop": steadied, "Block_Run_Shield_2H_Loop": steadied}
+
+
 def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -> None:
     carried = {}
 
@@ -323,18 +448,33 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
         frames = library_frames(character, libraries, library_file, action_name)
         frames = retimed(frames, speed) if speed else frames
         print(f"STEP {name}: planted foot at {foot_speed(frames):.2f} m/s")
+        # after the step speed: a roll let down onto the ground has no planted foot to measure
+        reshape = RESHAPE_BY_ACTION.get(action_name)
+        frames = [reshape(character, frame) for frame in frames] if reshape else frames
+        own_reshape = RESHAPE_BY_CLIP.get(name)
+        frames = [own_reshape(character, frame) for frame in frames] if own_reshape else frames
         carried[name] = (frames, [(share * (len(frames) - 1), arms) for share, arms in arm_keys])
 
     rig = sword_rig.SwordRig(character, fingers, relaxed)
 
-    for name, keys in AUTHORED.items():
-        drop_action(name)
-        pinned = (CHAIN_FRAMES[name],) if name in CHAIN_FRAMES else ()
-        sword_rig.bake(rig, name, keys, cut=name in CUT_CLIPS, pinned=pinned, hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+    for name in AUTHORED:
+        bake_authored_clip(rig, name)
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
-        sword_rig.bake(rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+        sword_rig.bake(
+            rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=HOLDS.get(name, sword_rig.SHIELD),
+            steady=STEADY_SHIELD.get(name),
+        )
+
+
+def bake_authored_clip(rig, name: str) -> None:
+    drop_action(name)
+    pinned = (CHAIN_FRAMES[name],) if name in CHAIN_FRAMES else ()
+    sword_rig.bake(
+        rig, name, AUTHORED[name], cut=name in CUT_CLIPS, pinned=pinned, hold=HOLDS.get(name, sword_rig.SHIELD),
+        grab=GRABS.get(name),
+    )
 
 
 def review_frames(names: list) -> dict:
@@ -370,8 +510,8 @@ if __name__ == "__main__":
     if "--review" in arguments:
         folder = arguments[arguments.index("--review") + 1]
         sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
-        bare = tuple(name for name, hold in sword_holds.HOLDS.items() if hold in sworded)
-        shield_alone = tuple(name for name, hold in sword_holds.HOLDS.items() if hold not in sworded)
+        bare = tuple(name for name, hold in HOLDS.items() if hold in sworded)
+        shield_alone = tuple(name for name, hold in HOLDS.items() if hold not in sworded)
         sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, bare, shield_alone)
         sys.exit(0)
 

@@ -19,9 +19,24 @@ const GUARD_MAX_ENERGY: float = 100.0
 ## conforme o ponto do corpo em que a borda do golpe pegava).
 const HAND_BLOW_FLOOR_SHARE: float = 0.7
 
+## A postura de quem não leva tranco de golpe comum (relatório de 2026-12-09, A12: o slime grande
+## "não reage a nenhum dos 9 golpes"): HITS_TO_BREAK golpes seguidos, cada um a até
+## POISE_CHAIN_SECONDS do anterior, quebram a postura e ele fica POISE_BREAK_SECONDS atordoado. Os
+## trechos de um corte contam como um golpe só; golpe segurado no broquel não conta. Decidido pelo
+## Claude com o aval do dono de 15/12 ("pode assumir as respostas"): 4 golpes e 0,4 s são da
+## proposta da auditoria; os 2,5 s entre golpes são número do Claude, dono não escolheu.
+const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
+	Creature.Species.SLIME_BRUTE: 4,
+}
+const POISE_CHAIN_SECONDS: float = 2.5
+const POISE_BREAK_SECONDS: float = 0.4
+
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 var _blow: Impact
 var _blow_damage: float = 0.0
+var _is_new_blow: bool = false
+var _poise_hits: int = 0
+var _last_poise_hit: float = -INF
 
 
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
@@ -53,7 +68,33 @@ func damage_through(creature: Creature, impact: Impact, damage: float, is_blocke
 	var taken: float = _blow_damage if blow == _blow else 0.0
 	var share: float = GUARD_SHARE_BY_SPECIES.get(creature.species, 1.0) if is_blocked else 1.0
 
+	_is_new_blow = blow != _blow
 	_blow = blow
 	_blow_damage = maxf(taken, damage)
 
 	return (damage - taken) * share
+
+
+## O atordoamento que passa por cima da imunidade, para o golpe que acabou de passar por
+## damage_through em seconds (o relógio do bicho): o do javali quebrado (is_breaking) ou o da
+## postura quebrada; 0 se nenhum.
+func forced_stun(
+	species: Creature.Species, seconds: float, is_breaking: bool, is_blocked: bool
+) -> float:
+	var needed: int = HITS_TO_BREAK.get(species, 0)
+
+	if is_breaking:
+		return Creature.BREAK_STUN_SECONDS
+
+	if needed <= 0 or is_blocked or not _is_new_blow:
+		return 0.0
+
+	_poise_hits = _poise_hits + 1 if seconds - _last_poise_hit <= POISE_CHAIN_SECONDS else 1
+	_last_poise_hit = seconds
+
+	if _poise_hits < needed:
+		return 0.0
+
+	_poise_hits = 0
+
+	return POISE_BREAK_SECONDS

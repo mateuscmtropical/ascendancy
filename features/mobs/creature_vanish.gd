@@ -2,26 +2,40 @@ class_name CreatureVanish
 extends Node3D
 ## O fim do bicho (pedido do dono: sumir com um efeito em vez de cair tombado): o corpo para no
 ## golpe (a animação desacelera até parar), acende por dentro, sobe um pouco e se desfaz em
-## pontinhos (os materiais passam a TRANSPARENCY_ALPHA_HASH e a cor vai a zero), enquanto um punhado
-## de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em cópias dos materiais dele:
-## os materiais do modelo são divididos entre todos da espécie. Um sopro com brilho
-## (tools_src/compose_lock_sounds.py) acompanha o sumiço.
+## transparente (os materiais passam a ALPHA_DEPTH_PRE_PASS e a cor vai a zero, sem perder a cor
+## dele), enquanto um punhado de faíscas douradas sobe de onde ele estava. Cada bicho mexe só em
+## cópias dos materiais dele: os materiais do modelo são divididos entre todos da espécie. Um sopro
+## com brilho (tools_src/compose_lock_sounds.py) acompanha o sumiço.
 
 ## A animação para nisto; o corpo fica parado este tempo antes de começar a se desfazer.
 const FREEZE_SECONDS: float = 0.25
 const HOLD_SECONDS: float = 0.12
-## Desfazer: duração, quanto sobe e o tamanho no fim.
+## Desfazer: duração, quanto sobe e o tamanho no fim. O corpo encolhendo e subindo 30 cm lia como
+## o goblin murchando (revisão de 13/12): agora sobe pouco e não encolhe (eram 0,3 m e 0,85;
+## números do Claude, dono não escolheu).
 const FADE_SECONDS: float = 0.9
-const RISE: float = 0.3
-const END_SCALE: float = 0.85
-## O brilho de dentro: cor e força no meio do desfazer.
-const GLOW_COLOR: Color = Color(1.0, 0.86, 0.55)
-const GLOW_ENERGY: float = 1.6
+const RISE: float = 0.1
+const END_SCALE: float = 1.0
+## Metade do desfazer em diante o corpo não faz mais sombra: a sombra ficava no chão depois do bicho
+## sumir (revisão de 13/12, porco, vaca, zebra e cavalo).
+const SHADOW_OFF_SHARE: float = 0.5
+## O brilho de dentro, na cor do próprio bicho (a cor e a textura dele acesas), e a força no meio
+## do desfazer. Era um dourado fixo de força 1,6: porco, zebra e cavalo viravam a mesma nuvem
+## creme, quase invisível na estrada de terra (revisão de 13/12; 0,5 é número do Claude, dono não
+## escolheu).
+const GLOW_ENERGY: float = 0.5
 ## Faíscas: quantas, quanto vivem, tamanho e cor.
 const SPARK_COUNT: int = 40
 const SPARK_SECONDS: float = 1.3
 const SPARK_SIZE: float = 0.07
 const SPARK_COLOR: Color = Color(1.0, 0.85, 0.45)
+## Killed by fire (fireball or explosion): the body chars black, glows ember-red from inside and
+## sheds red embers instead of the golden fade, so a fire kill reads as burnt, not as a cream puff.
+const CHAR_COLOR: Color = Color(0.05, 0.035, 0.03)
+const CHAR_SHARE: float = 0.35
+const BURN_GLOW_COLOR: Color = Color(1.0, 0.32, 0.06)
+const BURN_GLOW_ENERGY: float = 3.0
+const EMBER_COLOR: Color = Color(1.0, 0.38, 0.1)
 const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
 const SOUND_VOLUME_DB: float = -6.0
 const SOUND_BUS: StringName = &"Effects"
@@ -32,6 +46,7 @@ const WARM_DEPTH: float = 6.0
 const WARM_SCALE: float = 0.002
 
 static var _spark_process: ParticleProcessMaterial
+static var _ember_process: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
 ## As cópias de material do aquecimento ficam vivas pela sessão: o shader de um material feito em
 ## código só vive enquanto existir algum material daquele jeito (sem isto o aquecimento se perderia
@@ -40,9 +55,12 @@ static var _warm_materials: Array[BaseMaterial3D] = []
 
 ## Sem som (o corpo de aquecimento não pode apitar na carga).
 var is_silent: bool = false
+## Set before play: the fire variant (charred body, red embers).
+var is_burned: bool = false
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
+var _meshes: Array[GeometryInstance3D] = []
 
 
 ## Toca o fim em body (com os meshes dele e o AnimationPlayer, se tiver) e chama done no fim.
@@ -57,6 +75,8 @@ func play(
 	var tween: Tween = create_tween()
 	var start_position: Vector3 = body.position
 	var start_scale: Vector3 = body.scale
+
+	_meshes = meshes
 
 	for mesh in meshes:
 		_take_materials(mesh)
@@ -135,9 +155,15 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 			continue
 
 		copy = source.duplicate() as BaseMaterial3D
-		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		# Smooth fade, not the hash's pixel noise (it read as squares, review of 13/12); the depth
+		# pre-pass keeps the body from showing its own back through itself.
+		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		copy.emission_enabled = true
-		copy.emission = GLOW_COLOR
+		if is_burned:
+			copy.emission = BURN_GLOW_COLOR
+		else:
+			copy.emission = Color(copy.albedo_color, 1.0)
+			copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)
 		instance.material_overlay = null
@@ -147,14 +173,20 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 
 ## share de 0 (inteiro) a 1 (sumido): a cor vai a zero e o brilho sobe e desce no caminho.
 func _fade(share: float) -> void:
-	var glow: float = sin(share * PI) * GLOW_ENERGY
+	var glow: float = sin(share * PI) * (BURN_GLOW_ENERGY if is_burned else GLOW_ENERGY)
+	var char_amount: float = minf(share / CHAR_SHARE, 1.0) if is_burned else 0.0
 
 	for index in _materials.size():
-		var color: Color = _base_colors[index]
+		var color: Color = _base_colors[index].lerp(CHAR_COLOR, char_amount)
 
-		color.a *= 1.0 - share
+		color.a = _base_colors[index].a * (1.0 - share)
 		_materials[index].albedo_color = color
 		_materials[index].emission_energy_multiplier = glow
+
+	if share >= SHADOW_OFF_SHARE:
+		for mesh in _meshes:
+			if is_instance_valid(mesh):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _play_sound() -> void:
@@ -178,32 +210,12 @@ func _burst_sparks(height: float) -> void:
 	sparks.lifetime = SPARK_SECONDS
 	sparks.one_shot = true
 	sparks.explosiveness = 0.7
-	sparks.process_material = _spark_process
+	sparks.process_material = _ember_process if is_burned else _spark_process
 	sparks.draw_pass_1 = _spark_mesh
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
 	sparks.top_level = true
 	sparks.global_transform = Transform3D(Basis(), global_position + Vector3.UP * height * 0.5)
-	sparks.emitting = true
-
-
-## Um punhado das mesmas faíscas em point (o golpe que o escudo segurou), filhas de host: os
-## recursos são os do sumiço, já aquecidos na carga.
-static func spark_at(host: Node, point: Vector3, count: int, seconds: float) -> void:
-	var sparks: GPUParticles3D = GPUParticles3D.new()
-
-	_ensure_spark_resources()
-	sparks.amount = count
-	sparks.lifetime = seconds
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	sparks.process_material = _spark_process
-	sparks.draw_pass_1 = _spark_mesh
-	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sparks.finished.connect(sparks.queue_free)
-	host.add_child(sparks)
-	sparks.top_level = true
-	sparks.global_transform = Transform3D(Basis().scaled(Vector3.ONE * 0.4), point)
 	sparks.emitting = true
 
 
@@ -239,6 +251,15 @@ static func _ensure_spark_resources() -> void:
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
+	# Round, not square: square sparks read as pixels (review of 13/12).
+	material.albedo_texture = HitSparks.round_spot()
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2.ONE * SPARK_SIZE
 	_spark_mesh.material = material
+	_ember_process = _spark_process.duplicate() as ParticleProcessMaterial
+	_ember_process.color_ramp = GradientTexture1D.new()
+	_ember_process.color_ramp.gradient = Gradient.new()
+	_ember_process.color_ramp.gradient.set_color(0, EMBER_COLOR)
+	_ember_process.color_ramp.gradient.set_color(1, Color(EMBER_COLOR.darkened(0.6), 0.0))
+	_ember_process.initial_velocity_max = 2.2
+	_ember_process.gravity = Vector3(0.0, 1.2, 0.0)

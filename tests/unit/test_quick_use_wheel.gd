@@ -89,6 +89,21 @@ func test_releasing_the_key_on_a_lit_slice_uses_that_item() -> void:
 	assert_gt(_vitals.value(Vitals.Pool.HEALTH), 40.0, "the bread healed")
 
 
+func test_the_item_shows_in_the_hand_and_motes_rise_while_it_is_used() -> void:
+	_inventory.add_item(&"bread", 1)
+	_open_wheel()
+	_wheel.point(FIRST_POINT)
+	_wheel.release_key()
+	await wait_process_frames(2)
+
+	assert_eq(_player.find_children("*", "Sprite3D", false, false).size(), 1, "bread in hand")
+	assert_eq(_player.find_children("*", "GPUParticles3D", false, false).size(), 1, "motes")
+
+	await wait_seconds(QuickUseWheel.USE_SECONDS + 0.1)
+
+	assert_eq(_player.find_children("*", "Sprite3D", false, false).size(), 0, "put away")
+
+
 func test_letting_go_with_nothing_lit_uses_nothing() -> void:
 	_inventory.add_item(&"bread", 3)
 	_open_wheel()

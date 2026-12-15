@@ -35,6 +35,34 @@ func test_the_lock_takes_the_creature_in_the_middle_of_the_screen() -> void:
 	assert_eq(_sound().stream, TargetLock.RELEASE_SOUND, "soltar toca o som de soltar")
 
 
+func test_only_a_white_dot_on_the_chest_says_which_one_is_locked() -> void:
+	# O dono, 13/12: o ponto branco no peito, como no Elden Ring; o cristal não muda mais.
+	var crystal: KarmaCrystal = KarmaCrystal.of(_ahead)
+	var crystal_scale: Vector3 = crystal.scale
+
+	_lock.toggle()
+	await wait_physics_frames(1)
+
+	assert_true(_lock.dot().visible, "travado, o ponto aparece")
+	assert_almost_eq(_lock.dot().global_position.x, _ahead.global_position.x, 0.01)
+	assert_between(
+		_lock.dot().global_position.y - _ahead.global_position.y,
+		0.2,
+		_ahead.height(),
+		"no peito: acima dos pés, abaixo do topo"
+	)
+	assert_eq(crystal.scale, crystal_scale, "o cristal fica como estava")
+
+	_lock.push(Vector2(TargetLock.SWITCH_PIXELS, 0.0))
+	await wait_physics_frames(1)
+
+	assert_almost_eq(_lock.dot().global_position.x, _right.global_position.x, 0.01, "vai junto")
+
+	_lock.toggle()
+
+	assert_false(_lock.dot().visible, "solto, o ponto some")
+
+
 func test_pushing_the_mouse_moves_the_lock_and_the_camera_follows() -> void:
 	var camera: PlayerCamera = _player.get_node("CameraYaw")
 
@@ -219,3 +247,28 @@ func _body(spot: Vector3) -> CreatureBody:
 
 func _sound() -> AudioStreamPlayer:
 	return _lock.find_children("*", "AudioStreamPlayer", false, false)[0]
+
+
+func test_the_dot_rises_with_the_wolf_in_its_leap() -> void:
+	var wolf: CreatureBody = CreatureBody.new()
+	var grounded_height: float
+
+	wolf.build(Creature.Species.WOLF, false)
+	add_child_autofree(wolf)
+	wolf.global_position = Vector3(0.0, 0.0, -4.0)
+	_ahead.global_position = Vector3(30.0, 0.0, 30.0)
+	_right.global_position = Vector3(-30.0, 0.0, 30.0)
+	await wait_physics_frames(1)
+	_lock.toggle()
+	await wait_physics_frames(1)
+	grounded_height = _lock.dot().global_position.y
+
+	wolf.wind_up(CreatureLeap.RISE_SECONDS)
+	await wait_seconds(CreatureLeap.RISE_SECONDS)
+
+	assert_eq(_lock.target(), wolf)
+	assert_gt(
+		_lock.dot().global_position.y - grounded_height,
+		0.5,
+		"o ponto sobe com o lobo no ar, não fica no chão"
+	)

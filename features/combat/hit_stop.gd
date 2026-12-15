@@ -20,8 +20,14 @@ static func is_stopped() -> bool:
 
 
 ## Para o mundo por seconds sem escala, depois de delay_seconds (o golpe chega, então o tempo
-## para: vende o acerto).
-static func stop(tree: SceneTree, seconds: float, delay_seconds: float = 0.0) -> void:
+## para: vende o acerto). time_scale: how slow (the blow that kills the player is a slow motion,
+## not a stop).
+static func stop(
+	tree: SceneTree,
+	seconds: float,
+	delay_seconds: float = 0.0,
+	time_scale: float = STOPPED_TIME_SCALE
+) -> void:
 	var generation: int
 
 	if delay_seconds > 0.0:
@@ -29,7 +35,7 @@ static func stop(tree: SceneTree, seconds: float, delay_seconds: float = 0.0) ->
 
 	if not is_stopped():
 		_scale_before = Engine.time_scale
-		Engine.time_scale = STOPPED_TIME_SCALE
+		Engine.time_scale = time_scale
 
 	generation = _generation
 	_open_stops += 1

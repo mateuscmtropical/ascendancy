@@ -5,13 +5,18 @@ extends Node
 ## corrida em estamina e, morto, volta na praça da vila com tudo cheio. Os números de vida, mana e
 ## estamina ficam no Vitals; aqui só as regras.
 ##
-## The fall, as in Elden Ring and Dark Souls 3: the body collapses in FALL_SECONDS with the camera
-## over it, the screen darkens under the words of defeat (DefeatScreen) and is black by
-## RESPAWN_SECONDS, when the body goes home; there the picture clears while the body gets up.
+## The fall, as in Elden Ring and Dark Souls 3: the killing blow plays in slow motion with a toll,
+## the music goes down and the creatures leave the body; it collapses in FALL_SECONDS while the
+## camera swings to its side and looks down on it; from DARKEN_SECONDS the screen dims, shows the
+## words of defeat on a dark band and
+## is black by RESPAWN_SECONDS, when the body goes home; there the picture clears while the body
+## gets up, with a line saying where. The look and sound are DefeatScreen's.
 
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
 signal leveled_up(level: int)
+## A level point was put on a pool (or a new one came): the level panel redraws.
+signal points_changed
 
 ## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
 const CHEST_HEIGHT: float = 1.0
@@ -44,15 +49,52 @@ const FALL_BLEND_SECONDS: float = 0.1
 const FALL_SECONDS: float = 1.0
 const FALLEN_BACK: float = 0.6
 const CAMERA_SLIDE_SECONDS: float = 0.6
+## The screen starts to dim this long after the blow, while the body is still going down: the
+## words of defeat then stay longer inside RESPAWN_SECONDS.
+const DARKEN_SECONDS: float = 0.55
+## Over FALLEN_LOOK_SECONDS the camera swings FALLEN_LOOK_YAW (radians, about 70 degrees) around the
+## body, rises FALLEN_LOOK_LIFT metres, comes FALLEN_LOOK_CLOSER metres nearer and looks down to
+## FALLEN_LOOK_PITCH (about 34 degrees): the body seen from the side, big in the frame, reads as
+## lying (from straight behind and above, far away, it read as standing).
+const FALLEN_LOOK_YAW: float = 1.2
+const FALLEN_LOOK_PITCH: float = -0.6
+const FALLEN_LOOK_LIFT: float = 0.2
+const FALLEN_LOOK_CLOSER: float = 1.6
+const FALLEN_LOOK_SECONDS: float = 1.2
+## The killing blow in slow motion: the world at KILL_SLOW_SCALE for KILL_SLOW_SECONDS of the real
+## clock. Proposal for the owner: it makes the whole fall about 0.35 s longer on the clock (the
+## game-time steps, RESPAWN_SECONDS included, stay as they were); 0 turns it off.
+const KILL_SLOW_SECONDS: float = 0.5
+const KILL_SLOW_SCALE: float = 0.3
+## The line shown on waking, by whether home is inside a safe town.
+const WOKE_IN_TOWN: String = "You wake in the town square"
+const WOKE_OUTSIDE: String = "You wake where your journey began"
+const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
+const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
+## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): the
+## coins stay where the hero fell (CoinStain) and come back if he walks there before falling
+## again; he wakes in the last safe town he walked into (Elden Ring: the last Site of Grace), and
+## there is no choice to make on the way back (Elden Ring has none either).
 ## Getting up in town, from lying on the back to the rest pose.
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
 const HIT_BLEND_SECONDS: float = 0.06
+## A blow held on the raised shield: Shield_Hit from its guard (frame 2) through the arm pulled in
+## (frame 4) to the guard settled (frame 9), at 30 frames a second.
+const GUARD_HIT_CLIP: StringName = &"melee/Shield_Hit"
+const GUARD_HIT_FROM_SECONDS: float = 2.0 / 30.0
+const GUARD_HIT_SECONDS: float = 7.0 / 30.0
 ## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
 const XP_GROUP: StringName = &"xp_earner"
-## O nível n pede XP_PER_LEVEL × n; cada nível sobe os máximos das barras nesta razão.
+## O nível n pede XP_PER_LEVEL × n.
 const XP_PER_LEVEL: float = 100.0
-const LEVEL_GROWTH: float = 1.1
+## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
+## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on health,
+## mana or stamina in the level panel (Elden Ring's Vigor, Mind and Endurance), and each point
+## raises that one maximum by POINT_GROWTH. Claude's numbers, based on Elden Ring (one level, one
+## point, one attribute); the owner did not pick them.
+const POINTS_PER_LEVEL: int = 1
+const POINT_GROWTH: float = 1.25
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
 ## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
 const COINS_PER_LEVEL: int = 20
@@ -87,9 +129,15 @@ const REGEN_DELAY_BY_POOL: Dictionary[Vitals.Pool, float] = {
 var towns: Array[TownZone] = []
 var is_in_town: bool = false
 var level: int = 1
+## Level points not put on a pool yet.
+var unspent_points: int = 0
 var xp: float = 0.0
 
 var _spawn: Transform3D
+## Where the game began (the first town's square); _spawn moves to the last safe town walked into.
+var _start: Transform3D
+## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
+var _stain: CoinStain
 var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
@@ -102,6 +150,7 @@ var _defeat: DefeatScreen = DefeatScreen.new()
 
 func _ready() -> void:
 	_spawn = player.global_transform
+	_start = _spawn
 	vitals.max_by_pool = MAX_BY_POOL.duplicate()
 	vitals.regen_by_pool = REGEN_BY_POOL
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
@@ -127,14 +176,26 @@ func _physics_process(delta: float) -> void:
 
 	if camera != null:
 		camera.is_fighting = is_fighting()
+		camera.hunter_focus = nearest_hunter_position()
 
 	_keep_in_world()
-	is_in_town = TownZone.is_in_safe_town(
-		towns, Vector2(player.global_position.x, player.global_position.z)
+	_remember_town(
+		TownZone.is_in_safe_town(towns, Vector2(player.global_position.x, player.global_position.z))
 	)
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
+
+
+## The player of body is down, between the killing blow and getting up: creatures leave it (and
+## do not notice it again while they walk home).
+static func is_fallen(body: Node) -> bool:
+	if body == null:
+		return false
+
+	var combat: PlayerCombat = body.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat != null and combat._is_out
 
 
 ## O jogador de body está dentro dos muros da vila, onde não se luta.
@@ -159,6 +220,27 @@ func feel_fight(hunter: Node) -> void:
 
 func is_fighting() -> bool:
 	return not _hunters.is_empty()
+
+
+## Onde está o caçador vivo mais perto (o enquadramento de combate o põe ao lado do boneco);
+## Vector3.INF sem nenhum.
+func nearest_hunter_position() -> Vector3:
+	var nearest: Vector3 = Vector3.INF
+
+	for hunter_id: int in _hunters.keys():
+		var hunter: Node3D = instance_from_id(hunter_id) as Node3D
+		var is_nearer: bool
+
+		if hunter == null or not _is_alive(hunter):
+			continue
+
+		is_nearer = (
+			player.global_position.distance_squared_to(hunter.global_position)
+			< player.global_position.distance_squared_to(nearest)
+		)
+		nearest = hunter.global_position if is_nearer else nearest
+
+	return nearest
 
 
 ## O andar é limitado (WildsTerrain.WORLD_HALF_SIZE): o corpo não passa da cordilheira da borda.
@@ -201,9 +283,21 @@ func earn_xp(amount: float) -> void:
 	while xp >= XP_PER_LEVEL * level:
 		xp -= XP_PER_LEVEL * level
 		level += 1
-		vitals.scale_maximums(LEVEL_GROWTH)
+		unspent_points += POINTS_PER_LEVEL
 		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Puts one level point on pool: its maximum grows by POINT_GROWTH. False with no point left.
+func spend_point(pool: Vitals.Pool) -> bool:
+	if unspent_points <= 0:
+		return false
+
+	unspent_points -= 1
+	vitals.scale_maximum(pool, POINT_GROWTH)
+	points_changed.emit()
+
+	return true
 
 
 ## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
@@ -218,7 +312,12 @@ static func coins_for_level(new_level: int) -> int:
 
 ## Quanto do nível atual já foi (barra fina de XP).
 func xp_share() -> float:
-	return xp / (XP_PER_LEVEL * level)
+	return xp / xp_needed()
+
+
+## XP the current level asks for in all (the next level comes at this much).
+func xp_needed() -> float:
+	return XP_PER_LEVEL * level
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
@@ -250,6 +349,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_flinch()
 	elif damage >= HIT_FLINCH_DAMAGE:
 		stagger.start(damage, impact.direction)
+	else:
+		stagger.graze()
 
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
@@ -282,28 +383,90 @@ func _wear_crystal() -> void:
 	KarmaCrystal.attach(player, CRYSTAL_HEIGHT)
 
 
+## The fall's steps count on the physics clock (process_in_physics), as the DefeatScreen fades do.
 func _fall() -> void:
+	var pitch_before: float = camera.pitch()
+	var yaw_before: float = camera.rotation.y
+
 	KarmaCrystal.credit_kill(_last_striker)
+	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false
 	_let_go_of_the_fight()
 	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
+	_mark_the_fall(true)
 	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
-	await get_tree().create_timer(FALL_SECONDS).timeout
+	camera.swing_to(
+		FALLEN_LOOK_PITCH,
+		FALLEN_LOOK_LIFT,
+		FALLEN_LOOK_SECONDS,
+		yaw_before + FALLEN_LOOK_YAW,
+		FALLEN_LOOK_CLOSER
+	)
+	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
-	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS).timeout
+	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
 	camera.slide_pivot(Vector3.ZERO, 0.0)
+	camera.swing_to(pitch_before, 0.0, 0.0, yaw_before, 0.0)
 	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
-	_defeat.clear()
-	await get_tree().create_timer(model.animation_length(RISE_ANIMATION)).timeout
+	_mark_the_fall(false)
+	_defeat.clear(woke_line())
+	await get_tree().create_timer(model.animation_length(RISE_ANIMATION), true, true).timeout
 	model.is_held = false
 	player.is_input_enabled = true
 	player.replay_stance()
 	_is_out = false
+
+
+## Where the player wakes after a fall, in one line.
+func woke_line() -> String:
+	var home: Vector2 = Vector2(_spawn.origin.x, _spawn.origin.z)
+	var place: String = WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, home) else WOKE_OUTSIDE
+
+	if not _spawn.origin.is_equal_approx(_start.origin):
+		place = WOKE_AT_GATE
+
+	if dropped_coins() <= 0:
+		return place
+
+	return "%s\n%s" % [place, COINS_LEFT_LINE % dropped_coins()]
+
+
+## The coins lying where the hero last fell (0 if none).
+func dropped_coins() -> int:
+	return _stain.coins if is_instance_valid(_stain) else 0
+
+
+## Like a Site of Grace in Elden Ring: stepping into a safe town makes that spot the place to wake.
+func _remember_town(is_inside: bool) -> void:
+	if is_inside and not is_in_town and not _is_out:
+		_spawn = player.global_transform
+
+	is_in_town = is_inside
+
+
+## The sound and the time around the fall (is_down) or the waking: at the blow a short slow motion
+## and the toll, the music lowered until the player is up again.
+func _mark_the_fall(is_down: bool) -> void:
+	var hud: CanvasLayer = player.get_node_or_null(^"VitalsHud") as CanvasLayer
+
+	# The bars leave the screen with the fall: only the body and the words are left.
+	if hud != null:
+		hud.visible = not is_down
+
+	get_tree().call_group(Soundscape.GROUP, &"duck_for_fall", is_down)
+
+	if not is_down:
+		return
+
+	_defeat.begin()
+
+	if KILL_SLOW_SECONDS > 0.0:
+		HitStop.stop(get_tree(), KILL_SLOW_SECONDS, 0.0, KILL_SLOW_SCALE)
 
 
 ## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
@@ -340,10 +503,15 @@ func _hold_body_in(clip: StringName, pace: float, blend_seconds: float) -> void:
 func _flinch() -> void:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 	var is_armed: bool = hands != null and hands.is_armed()
+	var is_guard: bool = model.current_animation() == WeaponPoses.BLOCK_ANIMATION
 	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
 	var length: float = model.animation_length(clip)
 
-	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS)
+	# Shield up: the arm gives and comes back with the guard still raised (Shield_Hit, the
+	# bandit's), not the hit clip that pulls the buckler down (A09, review of 13/12).
+	clip = GUARD_HIT_CLIP if is_guard else clip
+	length = GUARD_HIT_SECONDS if is_guard else length
+	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS, GUARD_HIT_FROM_SECONDS if is_guard else 0.0)
 	await get_tree().create_timer(length).timeout
 
 	if not fighter.is_attacking():

@@ -69,21 +69,45 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 ## Começa o clipe (do zero, ou de from_seconds para quem já vinha nele com o corpo todo); se
-## outro ainda está tocando, parte da pose dele.
-func play(clip: Animation, speed: float, blend_seconds: float, from_seconds: float = 0.0) -> void:
+## outro ainda está tocando, parte da pose dele. Com from_still_body, parte do tronco e dos braços
+## como o corpo os mostra agora, parados ali: misturado com o passo que segue tocando, o braço
+## continuaria o balanço da corrida por baixo do clipe (sacando ao frear, a mão esquerda varria da
+## frente para trás pela bainha do cinto).
+func play(
+	clip: Animation,
+	speed: float,
+	blend_seconds: float,
+	from_seconds: float = 0.0,
+	from_still_body: bool = false
+) -> void:
 	var is_cutting_in: bool = active and influence > 0.0
+	var is_taking_over: bool = from_still_body and not is_cutting_in
 
 	if is_cutting_in:
 		_previous_turns.assign(_shown_turns)
+	if is_taking_over:
+		_take_over_body_pose()
 
 	_clip = clip
 	_tracks = _tracks_of(clip)
 	_seconds = from_seconds
 	_speed = speed
 	_blend_seconds = blend_seconds
-	_blend_progress = 0.0 if is_cutting_in else 1.0
+	_blend_progress = 0.0 if is_cutting_in or is_taking_over else 1.0
 	_target_influence = 1.0
 	active = true
+
+
+## O ponto de partida é a pose do corpo de agora (a lida do esqueleto é a de antes dos
+## modificadores: a do passo), já com o peso inteiro.
+func _take_over_body_pose() -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+
+	for index in _upper_count:
+		_previous_turns[index] = skeleton.get_bone_pose_rotation(_bones[index])
+
+	_fade = 1.0
+	influence = 1.0
 
 
 ## O clipe tocando (null parado ou saindo).

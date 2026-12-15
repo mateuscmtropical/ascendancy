@@ -25,6 +25,21 @@ func test_a_blow_with_a_target_locked_steps_its_metres_by_the_strike(
 	assert_eq(BlowStep.speed(_fighter), 0.0, "no step once the blow has struck")
 
 
+func test_the_step_counts_the_first_frame_when_the_clock_runs_before_the_walk() -> void:
+	var metres: float = 0.0
+	var frame: float = 1.0 / 60.0
+
+	_fighter.aim_point = Vector3(0.0, 1.0, 3.0)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+
+	# PlayerController's order: the fighter's clock first, then the walk with the step in it
+	for _step in 120:
+		_fighter.advance(frame)
+		metres += BlowStep.stepped(_fighter, Vector3.ZERO, FORWARD, frame).z * frame
+
+	assert_almost_eq(metres, BlowStep.METERS, 0.01)
+
+
 func test_a_punch_or_a_kick_stands_on_planted_feet(
 	attack: UnarmedFighter.Attack = use_parameters(PLANTED)
 ) -> void:

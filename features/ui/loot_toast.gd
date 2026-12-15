@@ -1,20 +1,25 @@
 class_name LootToast
 extends CanvasLayer
 ## O aviso do que um bicho deixou, no jeito do aviso de coleta do Genshin e do Valheim: uma faixa
-## escura com o ícone e "Boar Tusk  x1" entra à direita do meio da tela (longe das barras e do
-## alvo), fica um instante e some; várias coletas se empilham, a mais nova embaixo, até
-## MAX_ROWS. Toca o som da coleta. Só lê o sinal item_picked_up do Inventory.
+## escura com o ícone e "Boar Tusk  x1" entra presa ao canto de baixo à direita (fora da luta no
+## meio da tela, das barras em cima à esquerda e das missões em cima à direita), fica um instante
+## e some; várias coletas se empilham para cima, a mais nova embaixo, até MAX_ROWS. Toca o som da
+## coleta. Só lê o sinal item_picked_up do Inventory.
 
 const REFERENCE_HEIGHT: float = 1080.0
-## Canto de cima à esquerda da pilha, a partir do meio da tela (pixels de uma tela de 1080).
-const STACK_OFFSET: Vector2 = Vector2(360.0, -40.0)
+## Distance from the bottom right corner of the screen to the stack (pixels of a 1080 screen).
+## Claude's number; the owner did not pick it.
+const CORNER_MARGIN: Vector2 = Vector2(48.0, 64.0)
 const ROW_SIZE: Vector2 = Vector2(330.0, 56.0)
 const ROW_GAP: float = 6.0
 const ICON_SIZE: float = 48.0
 const MAX_ROWS: int = 5
 const FADE_IN_SECONDS: float = 0.15
-const HOLD_SECONDS: float = 2.6
+## Parada na tela: a faixa ficava 3,25 s inteira parada ao lado do bicho da câmera de luta
+## (revisão de 13/12); agora some em ~2 s. Número do Claude, dono não escolheu.
+const HOLD_SECONDS: float = 1.4
 const FADE_OUT_SECONDS: float = 0.5
+const BAG_FULL_TEXT: String = "Bag full: %s"
 const PICKUP_SOUND: AudioStream = preload("res://art/audio/loot_pickup.wav")
 
 @export var inventory: Inventory
@@ -31,24 +36,42 @@ func _ready() -> void:
 	add_child(_sound)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stack.add_theme_constant_override(&"separation", int(ROW_GAP))
+	# The rows sit on the bottom of the stack, so a lone row is in the corner and older ones rise.
+	_stack.alignment = BoxContainer.ALIGNMENT_END
+	_stack.size = _stack_size()
+	# A long line ("Bag full: Knight's Longsword") widens the stack: it grows to the left.
+	_stack.resized.connect(_hold_to_corner)
 	add_child(_stack)
 	inventory.item_picked_up.connect(show_pickup)
+	inventory.pickup_refused.connect(show_refused)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
 
-## O retângulo da pilha cheia (MAX_ROWS faixas) numa tela do tamanho dado; fica à direita do
-## centro, longe do selo de nível do canto de cima à esquerda (LevelUpNotice.badge_rect_for).
+## The full stack (MAX_ROWS rows) on a screen of the given size, held to the bottom right corner,
+## far from the level badge in the top left corner (LevelUpNotice.badge_rect_for).
 static func stack_rect_for(screen: Vector2) -> Rect2:
-	var scale: float = screen.y / REFERENCE_HEIGHT
-	var height: float = ROW_SIZE.y * MAX_ROWS + ROW_GAP * (MAX_ROWS - 1)
+	var size: Vector2 = _stack_size() * screen.y / REFERENCE_HEIGHT
+	var margin: Vector2 = CORNER_MARGIN * screen.y / REFERENCE_HEIGHT
 
-	return Rect2(screen * 0.5 + STACK_OFFSET * scale, Vector2(ROW_SIZE.x, height) * scale)
+	return Rect2(screen - margin - size, size)
+
+
+static func _stack_size() -> Vector2:
+	return Vector2(ROW_SIZE.x, ROW_SIZE.y * MAX_ROWS + ROW_GAP * (MAX_ROWS - 1))
 
 
 ## Mostra uma coleta: a faixa nova entra e a mais velha sai se passou de MAX_ROWS.
 func show_pickup(item: StringName, count: int) -> void:
-	var row: PanelContainer = _build_row(item, count)
+	_show_row(_build_row(item, "%s  x%d" % [ItemCatalog.info(item)["name"], count]))
+
+
+## A pick-up that did not fit: "Bag full: Iron Kettle Helm".
+func show_refused(item: StringName) -> void:
+	_show_row(_build_row(item, BAG_FULL_TEXT % ItemCatalog.info(item)["name"]))
+
+
+func _show_row(row: PanelContainer) -> void:
 	var tween: Tween
 
 	_stack.add_child(row)
@@ -75,13 +98,12 @@ func shown_lines() -> Array[String]:
 	return lines
 
 
-func _build_row(item: StringName, count: int) -> PanelContainer:
+func _build_row(item: StringName, line: String) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	var line_box: HBoxContainer = HBoxContainer.new()
 	var icon: TextureRect = TextureRect.new()
 	var rarity: int = ItemCatalog.info(item)["rarity"]
 	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, int(ROW_SIZE.y * 0.5))
-	var line: String = "%s  x%d" % [ItemCatalog.info(item)["name"], count]
 	var text: Label = InventoryStyle.label(line, 24, InventoryStyle.CREAM, 800)
 
 	style.border_color = InventoryStyle.HEADER_BY_RARITY[rarity]
@@ -117,4 +139,12 @@ func _fit() -> void:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 
 	_stack.scale = Vector2(scale, scale)
-	_stack.position = stack_rect_for(screen).position
+	_hold_to_corner()
+
+
+## The stack's bottom right corner on the corner of the screen, however wide its rows are.
+func _hold_to_corner() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var margin: Vector2 = CORNER_MARGIN * screen.y / REFERENCE_HEIGHT
+
+	_stack.position = screen - margin - _stack.size * _stack.scale

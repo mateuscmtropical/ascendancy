@@ -55,6 +55,16 @@ global uniform vec4 grass_pusher;
 const float PUSH_BEND = 0.55;
 const float PUSH_FLATTEN = 0.45;
 const float PUSH_HEIGHT = 1.2;
+// Linha de visão (PlayerCamera): xyz = peito do jogador e centro do alvo travado, w = 1 ligado.
+// O tufo perto do raio da câmera até eles, ou colado na lente, encolhe: senão o capim alto tapava
+// o lobo travado e entrava na frente da câmera (revisão de 13/12). Só até SIGHT_RANGE da câmera;
+// o raio termina SIGHT_END_ROOM antes do ponto (o capim nos pés deles fica). Números do Claude.
+global uniform vec4 grass_sight_body;
+global uniform vec4 grass_sight_target;
+const float SIGHT_RANGE = 14.0;
+const float SIGHT_RADIUS = 0.55;
+const float SIGHT_END_ROOM = 0.45;
+const float SIGHT_LENS_ROOM = 1.3;
 // Vento de explosão cheio: quanto a ponta vai para o lado e quanto abaixa.
 const float BLAST_BEND = 0.8;
 const float BLAST_FLATTEN = 0.5;
@@ -139,6 +149,36 @@ vec3 pushed_aside(vec3 root_world, float ground_height, float blade_tip) {
 }
 
 
+// 0 colado no raio da câmera até sight.xyz, 1 longe dele (sight.w = 0: desligado).
+float off_sight_line(vec3 point, vec4 sight, vec3 eye) {
+	if (sight.w <= 0.0) {
+		return 1.0;
+	}
+
+	vec3 line = sight.xyz - eye;
+	float length_sq = max(dot(line, line), 0.0001);
+	float end = max(1.0 - SIGHT_END_ROOM / sqrt(length_sq), 0.0);
+	float along = clamp(dot(point - eye, line) / length_sq, 0.0, end);
+	float away = distance(point, eye + line * along);
+
+	return smoothstep(SIGHT_RADIUS * 0.4, SIGHT_RADIUS, away);
+}
+
+
+// Quanto do tufo fica, pela linha de visão até o jogador e o alvo e pela lente.
+// (eye: the camera; the stage built-ins do not reach plain functions.)
+float sight_share(vec3 root_world, float camera_distance, vec3 eye) {
+	if (camera_distance > SIGHT_RANGE) {
+		return 1.0;
+	}
+
+	vec3 middle = root_world + vec3(0.0, 0.35, 0.0);
+
+	return off_sight_line(middle, grass_sight_body, eye) * off_sight_line(middle, grass_sight_target, eye)
+			* smoothstep(SIGHT_LENS_ROOM * 0.5, SIGHT_LENS_ROOM, distance(middle, eye));
+}
+
+
 void vertex() {
 	vec2 ground_uv = INSTANCE_CUSTOM.xy;
 	float draw = INSTANCE_CUSTOM.z;
@@ -157,7 +197,8 @@ void vertex() {
 	float burn = reads_ground ? textureLod(mask_texture, sample_uv, 0.0).r : 0.0;
 	float camera_distance = length(root_world - CAMERA_POSITION_WORLD);
 	float alive = 1.0 - smoothstep(0.12, 0.3, burn);
-	float shown = alive * (1.0 - smoothstep(fade_from, fade_to, camera_distance));
+	float shown = alive * (1.0 - smoothstep(fade_from, fade_to, camera_distance))
+			* sight_share(root_world, camera_distance, CAMERA_POSITION_WORLD);
 
 	tip = COLOR.r > 0.5 ? 1.0 : UV.y;
 	blade_u = UV.x;

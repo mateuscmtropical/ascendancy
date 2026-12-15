@@ -15,8 +15,10 @@ const MIN_DEPTH: float = 0.6
 ## Brilho da brasa logo depois do estouro, quanto ela demora a esfriar e quanto a mancha fica.
 const GLOW_ENERGY: float = 3.0
 const GLOW_SECONDS: float = 5.0
-const LINGER_SECONDS: float = 30.0
-const FADE_SECONDS: float = 6.0
+## Claude's numbers, owner did not choose: the review found the old 30 s mark read as a sticker
+## left on the ground; it now starts fading at 10 s and is gone by 15 s.
+const LINGER_SECONDS: float = 10.0
+const FADE_SECONDS: float = 5.0
 ## Lado das texturas geradas, em pixels.
 const TEXTURE_SIZE: int = 128
 const CHAR_COLOR: Color = Color(0.09, 0.06, 0.07)
@@ -188,7 +190,8 @@ static func _bake_images() -> Array[Image]:
 		var pixel: Vector2i = Vector2i(pixel_index % TEXTURE_SIZE, pixel_index / TEXTURE_SIZE)
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var reach: float = _reach_of(pixel) + (grain - 0.5) * 0.35
-		var cover: float = 1.0 - smoothstep(0.55, 0.95, reach)
+		# Wide soft falloff: the edge melts into the ground instead of a cut-out outline.
+		var cover: float = pow(1.0 - smoothstep(0.25, 1.0, reach), 1.5)
 		var ember: float = smoothstep(0.62, 0.82, grain) * (1.0 - absf(reach - 0.45) / 0.3)
 
 		albedo.set_pixelv(pixel, _char_color(reach, cover))
@@ -208,6 +211,6 @@ static func _reach_of(pixel: Vector2i) -> float:
 static func _char_color(reach: float, cover: float) -> Color:
 	var color: Color = CHAR_COLOR.lerp(SOOT_COLOR, smoothstep(0.2, 0.8, reach))
 
-	color.a = cover * 0.92
+	color.a = cover * 0.85
 
 	return color

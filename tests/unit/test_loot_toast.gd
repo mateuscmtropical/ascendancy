@@ -38,6 +38,41 @@ func test_the_full_stack_never_covers_the_level_up_badge() -> void:
 		assert_false(badge.intersects(stack), "%s: selo %s, pilha %s" % [screen, badge, stack])
 
 
+func test_the_stack_is_held_to_the_bottom_right_corner_on_any_screen() -> void:
+	var screens: Array[Vector2] = [
+		Vector2(1920.0, 1080.0), Vector2(1024.0, 768.0), Vector2(3440.0, 1440.0)
+	]
+
+	for screen in screens:
+		var stack: Rect2 = LootToast.stack_rect_for(screen)
+		var margin: Vector2 = LootToast.CORNER_MARGIN * screen.y / LootToast.REFERENCE_HEIGHT
+
+		assert_almost_eq(stack.end, screen - margin, Vector2.ONE * 0.01, str(screen))
+		assert_gt(stack.position.x, screen.x * 0.5, "%s: off the middle of the fight" % screen)
+
+
+func test_a_lone_row_sits_at_the_bottom_of_the_stack() -> void:
+	_inventory.pick_up(&"boar_tusk", 1)
+	await wait_physics_frames(2)
+
+	var row: Control = _toast._stack.get_child(0)
+
+	assert_almost_eq(row.position.y + row.size.y, _toast._stack.size.y, 0.5)
+
+
+func test_a_long_line_widens_the_stack_to_the_left_never_off_the_screen() -> void:
+	var screen: Vector2 = _toast.get_viewport().get_visible_rect().size
+	var margin: Vector2 = LootToast.CORNER_MARGIN * screen.y / LootToast.REFERENCE_HEIGHT
+	var shown: Rect2
+
+	_inventory.pickup_refused.emit(&"espada_longa")
+	await wait_physics_frames(2)
+	shown = _toast._stack.get_global_rect()
+
+	assert_gt(shown.size.x, LootToast.ROW_SIZE.x * screen.y / LootToast.REFERENCE_HEIGHT)
+	assert_almost_eq(shown.end.x, screen.x - margin.x, 0.5, "right edge held to the corner")
+
+
 func test_the_toast_shows_while_the_badge_is_up() -> void:
 	var combat: PlayerCombat = PlayerCombat.new()
 	var vitals: Vitals = Vitals.new()
@@ -76,3 +111,11 @@ func test_buying_is_not_announced_as_loot() -> void:
 	_inventory.buy(&"bread", 8)
 
 	assert_eq(_toast.shown_lines(), [])
+
+
+func test_a_row_leaves_the_screen_in_about_two_seconds() -> void:
+	_inventory.pick_up(&"boar_tusk", 1)
+
+	await wait_seconds(2.3)
+
+	assert_eq(_toast.shown_lines(), [], "it no longer sits by the fight for 3+ s")
