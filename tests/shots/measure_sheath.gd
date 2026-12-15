@@ -1,7 +1,8 @@
 extends Node
-## Measures, in the running game, how close the sheathed blade comes to the legs while the unarmed fighter punches
-## and kicks (the stance and the raised knee of the kicks). Legs are capsules round the thigh and calf bones; prints
-## the deepest the blade went into one, per gesture. Run headless with --fixed-fps 60 from the project folder.
+## Measures, in the running game, how close the sheathed blade comes to the legs while the
+## unarmed fighter punches and kicks (the stance and the raised knee of the kicks). Legs are
+## capsules round the thigh and calf bones; prints the deepest the blade went into one, per
+## gesture. Run headless with --fixed-fps 60 from the project folder.
 
 const PLAYER_SCENE: String = "res://features/player/player.tscn"
 const SETTLE_FRAMES: int = 30
@@ -9,7 +10,12 @@ const SETTLE_FRAMES: int = 30
 const PRESSES: Array = [["punches", 30, 18, 5], ["kicks", 160, 21, 4]]
 const END_FRAME: int = 300
 ## leg bone, the next bone down and the radius of the leg round it (m), about the character's mesh
-const LEGS: Array = [["thigh_l", "calf_l", 0.085], ["calf_l", "foot_l", 0.06], ["thigh_r", "calf_r", 0.085], ["calf_r", "foot_r", 0.06]]
+const LEGS: Array = [
+	["thigh_l", "calf_l", 0.085],
+	["calf_l", "foot_l", 0.06],
+	["thigh_r", "calf_r", 0.085],
+	["calf_r", "foot_r", 0.06]
+]
 const BLADE_SHARES: Array = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 
 var _hands: WeaponHands
@@ -48,7 +54,17 @@ func _process(_delta: float) -> void:
 
 	if _frame >= END_FRAME:
 		for gesture in _deepest:
-			print("SHEATH %s: blade %.1f cm into the %s at frame %d" % [gesture, _deepest[gesture][0] * 100.0, _deepest[gesture][1], _deepest[gesture][2]])
+			print(
+				(
+					"SHEATH %s: blade %.1f cm into the %s at frame %d"
+					% [
+						gesture,
+						_deepest[gesture][0] * 100.0,
+						_deepest[gesture][1],
+						_deepest[gesture][2]
+					]
+				)
+			)
 		get_tree().quit()
 
 
@@ -73,7 +89,12 @@ func _anchor(bone: String) -> void:
 
 func _measure() -> void:
 	var sheathed: Array = _model.skeleton().get_children().filter(
-		func(child: Node) -> bool: return child is BoneAttachment3D and child.bone_name == WeaponMounts.SHEATH_BONE and child.get_child_count() > 0
+		func(child: Node) -> bool:
+			return (
+				child is BoneAttachment3D
+				and child.bone_name == WeaponMounts.SHEATH_BONE
+				and child.get_child_count() > 0
+			)
 	)
 	var gesture: String = "kicks" if _frame >= int(PRESSES[1][1]) else "punches"
 
@@ -81,8 +102,12 @@ func _measure() -> void:
 		return
 
 	var weapon: Node3D = WeaponMounts.weapon_of(sheathed[0])
-	var grip: Vector3 = (weapon.find_child(WeaponHands.GRIP_MARKER, true, false) as Node3D).global_position
-	var tip: Vector3 = (weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) as Node3D).global_position
+	var grip: Vector3 = (
+		(weapon.find_child(WeaponHands.GRIP_MARKER, true, false) as Node3D).global_position
+	)
+	var tip: Vector3 = (
+		(weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false) as Node3D).global_position
+	)
 
 	for leg in LEGS:
 		_measure_leg(gesture, leg, grip, tip)
@@ -94,12 +119,20 @@ func _measure_leg(gesture: String, leg: Array, grip: Vector3, tip: Vector3) -> v
 	var depths: Array = BLADE_SHARES.map(
 		func(share: float) -> float:
 			var point: Vector3 = grip.lerp(tip, share)
-			return float(leg[2]) - point.distance_to(Geometry3D.get_closest_point_to_segment(point, top, bottom))
+			return (
+				float(leg[2])
+				- point.distance_to(Geometry3D.get_closest_point_to_segment(point, top, bottom))
+			)
 	)
 	var depth: float = depths.max()
 
 	if depth > 0.0:
-		print("IN %s frame %d %s %.1f cm at share %.1f" % [gesture, _frame, leg[0], depth * 100.0, BLADE_SHARES[depths.find(depth)]])
+		print(
+			(
+				"IN %s frame %d %s %.1f cm at share %.1f"
+				% [gesture, _frame, leg[0], depth * 100.0, BLADE_SHARES[depths.find(depth)]]
+			)
+		)
 
 	if depth > _deepest.get(gesture, [-1.0])[0]:
 		_deepest[gesture] = [depth, leg[0], _frame]

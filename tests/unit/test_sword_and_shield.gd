@@ -233,26 +233,37 @@ func test_the_shield_guard_holds_the_buckler_before_the_chest_and_slows_the_step
 	assert_eq(hands.ground_speed_scale(), 1.0, "a buckler does not slow the feet")
 
 
+## Um toque no botão (aperta e solta): segurado, o corte vira o pesado pouco antes do acerto e o
+## clipe recomeça. Pegou o teste que segurava o botão e olhava um instante só: com o primeiro
+## quadro travado (~0,4 s sem tela) ora via o corte leve, ora o pesado no começo, sem rastro.
 func test_armed_attack_button_slashes_and_leaves_a_trail() -> void:
 	var player: PlayerController = _spawn_player()
 	var hands: WeaponHands = _hands_of(player)
 	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
 	var press: InputEventAction = InputEventAction.new()
 	var release: InputEventAction = InputEventAction.new()
+	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[
+		UnarmedFighter.Move.SLASH_DIAGONAL
+	]
+	var saw_ribbon: bool = false
 
 	press.action = &"attack_punch"
 	press.pressed = true
 	release.action = &"attack_punch"
+	release.pressed = false
 	hands.set_armed(true)
+	await wait_frames(2)
 	hands.take_input(press, true)
-	# a click: held, the cut turns into the held swing (P9) and the ribbon is gone by the strike
 	hands.take_input(release, true)
 
 	assert_eq(fighter.current_move(), UnarmedFighter.Move.SLASH_DIAGONAL)
 
-	await wait_seconds(UnarmedFighter.STRIKE_SECONDS_BY_MOVE[UnarmedFighter.Move.SLASH_DIAGONAL])
+	while fighter.is_attacking() and fighter.move_seconds() <= strike_seconds:
+		await get_tree().process_frame
+		saw_ribbon = saw_ribbon or hands._trail.is_fading()
 
-	assert_true(hands._trail.is_fading(), "the blade leaves a ribbon while it cuts")
+	assert_eq(fighter.current_move(), UnarmedFighter.Move.SLASH_DIAGONAL, "a tap stays light")
+	assert_true(saw_ribbon, "the blade leaves a ribbon while it cuts")
 
 
 ## A guarda parada sai do início do corte diagonal, puxada um pouco para a defesa: o golpe sai dela

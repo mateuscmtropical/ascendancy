@@ -252,7 +252,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_gait.leave_ground()
 		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
 
-	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z)
+	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z, delta)
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
 	if stance == travel_stance:
@@ -283,6 +283,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
 	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
 	_apply_stance(stance)
+	if _fighter.is_plunging():
+		PlungeLegs.hold(self, _model, _fighter)
 	_pace_stride(stance)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta

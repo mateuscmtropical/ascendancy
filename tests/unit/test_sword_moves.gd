@@ -65,6 +65,11 @@ const GROUND_BONES: Array[StringName] = [&"ball_l", &"ball_r"]
 const GROUNDED_TOLERANCE: float = 0.03
 ## Pernas do andar armado: as mesmas do clipe sem armas, então o pé não patina mais que antes.
 const LEG_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"thigh_r", &"calf_r"]
+const CALF_BONES: Array[StringName] = [&"calf_l", &"calf_r"]
+## A05 (14/12, dae6e459): the armed run folds the knee of the foot that is up and behind the hips
+## by up to this much more (KICK_DEGREES of tools_src/build_melee_animations.py); the thighs stay
+## the unarmed clip's. Number of Claude, the owner did not choose it.
+const RUN_HEEL_KICK_DEGREES: float = 35.0
 const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 	&"melee/Run_Armed": &"ual1/Jog_Fwd",
 }
@@ -73,6 +78,23 @@ const UNARMED_BY_ARMED: Dictionary[StringName, StringName] = {
 ## Golpe levado: o tronco vai para trás pelo menos isto além da guarda (o susto antigo mal se via).
 const HIT_THROWN_BACK_DEGREES: float = 20.0
 const HIT_CLIP: StringName = &"melee/Hit"
+## Bloqueio andando e correndo: a pose parada de cada um. Andando, o broquel seguia o giro do
+## peito da passada e ia para o lado (0,28 m da pose parada andando e 0,43 m correndo; item A21).
+const STANDING_BY_MOVING_BLOCK: Dictionary[StringName, StringName] = {
+	&"melee/Block_Walk": &"melee/Blocking",
+	&"melee/Block_Run": &"melee/Blocking",
+	&"melee/Block_Walk_Shield_2H": &"melee/Block_Shield_2H",
+	&"melee/Block_Run_Shield_2H": &"melee/Block_Shield_2H",
+}
+## Quanto a mão do broquel pode sair do lugar da pose parada, medida a partir do peito (m).
+## Correndo o peito ainda sobe, desce e balança de lado com a passada. Números do Claude, dono não
+## escolheu.
+const MOVING_BLOCK_MAX_DRIFT: Dictionary[StringName, float] = {
+	&"melee/Block_Walk": 0.1,
+	&"melee/Block_Run": 0.15,
+	&"melee/Block_Walk_Shield_2H": 0.1,
+	&"melee/Block_Run_Shield_2H": 0.15,
+}
 const SHIELD_WALK_SPEED: float = 1.03
 const STEP_SPEED_TOLERANCE: float = 0.12
 const PLANTED_HEIGHT: float = 0.02
@@ -267,6 +289,27 @@ func test_the_shield_guard_covers_chest_and_chin_on_bent_knees() -> void:
 	assert_lt(_blade_tip().y, _bone_origin(CHEST_BONE).y, "sword drawn back low")
 
 
+func test_the_buckler_held_up_on_the_move_stays_where_the_standing_block_has_it(
+	moving: StringName = use_parameters(STANDING_BY_MOVING_BLOCK.keys())
+) -> void:
+	var standing: Vector3
+	var farthest: float = 0.0
+
+	_pose(STANDING_BY_MOVING_BLOCK[moving], 0.0)
+	standing = _bone_origin(WeaponHands.OFF_BONE) - _bone_origin(CHEST_BONE)
+
+	for seconds in _moments_of(moving):
+		_pose(moving, seconds)
+		farthest = maxf(
+			farthest,
+			(_bone_origin(WeaponHands.OFF_BONE) - _bone_origin(CHEST_BONE)).distance_to(standing)
+		)
+
+	assert_lt(
+		farthest, MOVING_BLOCK_MAX_DRIFT[moving], "%s: buckler hand off the standing block" % moving
+	)
+
+
 func test_the_armed_run_keeps_the_legs_of_the_unarmed_one(
 	armed: StringName = use_parameters(UNARMED_BY_ARMED.keys())
 ) -> void:
@@ -278,8 +321,9 @@ func test_the_armed_run_keeps_the_legs_of_the_unarmed_one(
 
 		for index in LEG_BONES.size():
 			var apart: float = rad_to_deg(armed_turns[index].angle_to(unarmed_turns[index]))
+			var allowed: float = RUN_HEEL_KICK_DEGREES if LEG_BONES[index] in CALF_BONES else 0.0
 
-			assert_lt(apart, 1.0, "%s at %.1f s" % [LEG_BONES[index], seconds])
+			assert_lt(apart, allowed + 1.0, "%s at %.1f s" % [LEG_BONES[index], seconds])
 
 
 func test_the_shield_step_walks_at_the_speed_the_game_plays_it() -> void:

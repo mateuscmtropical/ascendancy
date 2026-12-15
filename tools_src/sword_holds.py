@@ -18,7 +18,8 @@ from sword_moves import (
     CUT1_COCK, CUT1_HIT, CUT1_HOLD, CUT1_HOLD_END, CUT1_LEAD, CUT1_THROUGH,
     CUT2_COCK, CUT2_HIT, CUT2_HOLD, CUT2_HOLD_END, CUT2_THROUGH,
     CUT3_HIT, CUT3_HOLD, CUT3_HOLD_END, CUT3_RISING, CUT3_THROUGH, CUT3_TOP,
-    CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED, PLUNGE_UP, REST, REST_BREATH,
+    CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED,
+    PLUNGE_HELD, PLUNGE_REACH, PLUNGE_TUCK, PLUNGE_TUCK_END, PLUNGE_UP, REST, REST_BREATH,
     STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
     THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, LAST_CUT_RISE_SHARE, RISE_SHARE, pose, rising,
 )
@@ -33,8 +34,10 @@ FREE_HAND_HOME = (-0.27, 0.04, -0.48)
 FREE_HAND_FACE = P(-1.0, 0.3, 0.0)
 FREE_ELBOW = P(-0.5, -1.0, -0.1)
 # How much of the sword hand's travel from the guard the empty hand answers: back when the sword goes forward,
-# out when it crosses, up a little when it is raised (the arm that balances a cut).
-FREE_COUNTER = (0.25, 0.45, 0.22)
+# out when it crosses, up a little when it is raised (the arm that balances a cut). Opened up from (0.25, 0.45, 0.22):
+# the arm went back but not wide enough to read as the counterweight of Elden Ring's one-handed cuts (comparison
+# A19). Numbers of Claude, the owner did not choose them.
+FREE_COUNTER = (0.45, 0.8, 0.3)
 
 
 def free_arm(sword) -> dict:
@@ -190,6 +193,7 @@ GREAT_RUN_THROUGH = pose(GREAT1_THROUGH, pelvis=HEAVY_THROUGH["pelvis"], foot_l=
 GREAT_RUN_HOLD = pose(GREAT1_HOLD, pelvis=HEAVY_HOLD["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
 GREAT_RUN_HOLD_END = {**rising(GREAT_RUN_HOLD, GUARD_2H, RISE_SHARE), "sword": GREAT1_HOLD_END["sword"]}
 PLUNGE_UP_2H = pose(PLUNGE_UP, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
+PLUNGE_TUCK_2H = pose(PLUNGE_TUCK, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
 HIT_2H = pose(HIT, sword=P(0.14, 0.20, -0.16), blade=P(0.30, 0.30, 0.90), elbow_r=P(1.0, -0.4, -0.2), elbow_l=P(-1.0, -0.2, -0.4))
 HIT_2H_SETTLED = pose(HIT_SETTLED, sword=P(0.08, 0.28, -0.26), blade=P(0.0, 0.50, 0.86), **ELBOWS_DOWN)
 # On the way back to the guard the trunk turns back under the hands: with them left in the hold, the right forearm
@@ -216,7 +220,8 @@ TWO_HAND_CLIPS = {
     ],
     # the same frames as the one-handed plunge: the fighter waits in the air on the same hold
     "Jump_Chop_2H": [
-        (0, PLUNGE_UP_2H), (19, PLUNGE_UP_2H), (22, GREAT3_HIT), (24, GREAT3_THROUGH), (27, GREAT3_HOLD),
+        (0, PLUNGE_TUCK_2H), (PLUNGE_TUCK_END, PLUNGE_TUCK_2H), (PLUNGE_REACH, PLUNGE_UP_2H), (PLUNGE_HELD, PLUNGE_UP_2H),
+        (22, GREAT3_HIT), (24, GREAT3_THROUGH), (27, GREAT3_HOLD),
         (33, GREAT3_HOLD_END), (36, FEET_BACK), (38, FEET_HOME), (40, GUARD_2H),
     ],
     "Great_Heavy": [
@@ -252,13 +257,14 @@ TUCKED_2H = pose(CARRY_2H, sword=P(-0.05, 0.44, -0.10))
 HELD_2H = [(0.0, TUCKED_2H), (1.0, TUCKED_2H)]
 # Rolling: the blade lies along the axis the body turns over, as with one hand (see ROLL_TUCK), out to the left so
 # the second hand still reaches the hilt.
-ROLL_2H = pose(CARRY_2H, sword=P(-0.03, 0.44, -0.10), blade=P(-0.92, 0.15, 0.35))
+# The hilt held up by the chest, over the knees that come up to it in the curled roll (TUCK_DEGREES).
+ROLL_2H = pose(CARRY_2H, sword=P(0.0, 0.36, 0.12), blade=P(-0.92, 0.15, 0.35))
 TWO_HAND_CARRIED = {
     "Idle_Armed_2H_Loop": ("ual1.glb", "Idle_Loop", [(0.0, REST_2H), (0.5, REST_2H_BREATH), (1.0, REST_2H)], None),
     "Walk_Armed_2H_Loop": ("ual1.glb", "Walk_Loop", STEP_2H, None),
     "Run_Armed_2H_Loop": ("ual1.glb", "Jog_Fwd_Loop", STRIDE_2H, None),
     "Sprint_Armed_2H_Loop": ("ual1.glb", "Sprint_Loop", STRIDE_2H, None),
-    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.15, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
+    "Roll_Armed_2H": ("ual1.glb", "Roll", [(0.0, TUCKED_2H), (0.06, ROLL_2H), (0.8, ROLL_2H), (1.0, TUCKED_2H)], None),
     # in the air and landing the hands stay on the hilt (the unarmed clips threw the arms wide, sword and all)
     "Jump_Air_2H_Loop": ("combat.glb", "Jump_Air_Loop", HELD_2H, None),
     "Jump_Land_2H": ("ual1.glb", "Jump_Land", HELD_2H, None),
