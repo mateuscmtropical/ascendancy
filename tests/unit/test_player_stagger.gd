@@ -93,6 +93,21 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
 
 
+func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard() -> void:
+	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	_fighter.set_blocking(true)
+	_model.play_animation(WeaponPoses.BLOCK_ANIMATION, 1.0, 0.0)
+	_hit(HEAVY_ENERGY)
+
+	assert_true(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "the arm gives")
+
+	HitStop.release()
+	await wait_seconds(PlayerCombat.GUARD_HIT_SECONDS + 0.1)
+
+	assert_false(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "back to the guard")
+	assert_eq(_model.current_animation(), WeaponPoses.BLOCK_ANIMATION, "the legs kept the guard")
+
+
 func test_the_killing_blow_falls_instead_of_staggering() -> void:
 	_vitals.take_damage(190.0)
 	_hit(HEAVY_ENERGY)

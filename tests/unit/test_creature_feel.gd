@@ -24,6 +24,8 @@ func test_a_creature_that_sees_the_player_startles_before_it_gives_chase() -> vo
 
 	assert_eq(slime.mood(), Creature.Mood.NOTICE, "not chasing yet")
 	assert_true(slime._body.is_notice_shown(), "the ! is up")
+	assert_true(slime._body._notice_mark.fixed_size, "the ! keeps its size on screen when far")
+	assert_true(slime._body._notice_mark.no_depth_test, "the ! shows over the tall grass")
 	assert_almost_eq(_flat_distance(slime.global_position, start), 0.0, 0.01, "stands its ground")
 
 	_step(slime, Creature.NOTICE_SECONDS * 0.4)
@@ -41,6 +43,36 @@ func test_a_creature_struck_while_startled_chases_at_once() -> void:
 	slime.take_world_impact(_blow_at(slime, 10.0), _prey)
 
 	assert_eq(slime.mood(), Creature.Mood.HUNT)
+
+
+func test_the_big_slime_shrugs_off_three_blows_and_staggers_on_the_fourth() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(3.0, 0.0, 0.0))
+
+	await wait_physics_frames(2)
+
+	for blow in CreatureBlows.HITS_TO_BREAK[Creature.Species.SLIME_BRUTE] - 1:
+		brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+		_step(brute, 0.5)
+		assert_false(brute.is_stunned(), "blow %d: stands firm" % (blow + 1))
+
+	brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+
+	assert_true(brute.is_stunned(), "the fourth blow in a row breaks its poise")
+
+	_step(brute, CreatureBlows.POISE_BREAK_SECONDS + 0.05)
+
+	assert_false(brute.is_stunned(), "a short stagger")
+
+
+func test_the_big_slime_poise_comes_back_between_slow_blows() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(3.0, 0.0, 0.0))
+
+	await wait_physics_frames(2)
+
+	for blow in CreatureBlows.HITS_TO_BREAK[Creature.Species.SLIME_BRUTE]:
+		brute.take_world_impact(_blow_at(brute, 20.0), _prey)
+		assert_false(brute.is_stunned(), "blow %d, far apart: stands firm" % (blow + 1))
+		_step(brute, CreatureBlows.POISE_CHAIN_SECONDS + 0.2)
 
 
 func test_a_bigger_creature_has_a_bigger_body_hit_capsule_and_reach() -> void:

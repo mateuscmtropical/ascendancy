@@ -6,7 +6,8 @@ extends Node3D
 ## com o bando inteiro morto ou em MAX_SECONDS. Argumentos:
 ## --creature=boar|slime|slime_brute|wolf|goblin_ragged|goblin|bandit,
 ## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie),
-## --groups=N (bandos separados, cada um vindo de um lado; padrão 1).
+## --groups=N (bandos separados, cada um vindo de um lado; padrão 1), --seed=N (outra luta com os
+## mesmos números; padrão FIGHT_SEED).
 ## Rode com --fixed-fps 60: o passo fixo, sem relógio de parede, e as sementes de FIGHT_SEED dão
 ## o mesmo placar em toda corrida. Grava com
 ## --write-movie; sem vídeo, roda headless e só imprime (tools_src/creature_balance.sh roda todas).
@@ -25,6 +26,7 @@ const CREATURE_ARGUMENT: String = "--creature="
 const TACTIC_ARGUMENT: String = "--tactic="
 const PACK_ARGUMENT: String = "--pack="
 const GROUPS_ARGUMENT: String = "--groups="
+const SEED_ARGUMENT: String = "--seed="
 const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"boar": Creature.Species.BOAR,
 	"slime": Creature.Species.SLIME,
@@ -82,6 +84,8 @@ const HELD_ACTIONS: Array[StringName] = [&"move_forward", &"sprint", SHIELD_ACTI
 @export var pack_size: int = 0
 ## Quantos bandos, cada um do tamanho de pack_size e vindo de um lado (puxar dois bandos).
 @export var groups: int = 1
+## Semente dos bichos (FIGHT_SEED por padrão): outra semente é outra luta com os mesmos números.
+@export var fight_seed: int = FIGHT_SEED
 ## Linha de comando: lê os argumentos, imprime o placar e fecha o jogo no fim.
 @export var is_standalone: bool = true
 
@@ -339,6 +343,9 @@ func _read_arguments() -> void:
 		if argument.begins_with(GROUPS_ARGUMENT):
 			groups = int(argument.trim_prefix(GROUPS_ARGUMENT))
 
+		if argument.begins_with(SEED_ARGUMENT):
+			fight_seed = int(argument.trim_prefix(SEED_ARGUMENT))
+
 
 func _spawn_group(group_index: int) -> void:
 	var size: int = pack_size if pack_size > 0 else CreatureRings.GROUP_BY_SPECIES[species].y
@@ -355,7 +362,7 @@ func _spawn_group(group_index: int) -> void:
 		creature.prey = _player
 		creature.position = center + Vector3(sin(angle), 0.0, cos(angle)) * GROUP_SPREAD
 		creature.group = pack
-		creature.seed_random(FIGHT_SEED + _creatures.size())
+		creature.seed_random(fight_seed + _creatures.size())
 		pack.append(creature)
 		creature.died.connect(_on_creature_died)
 		_creatures.append(creature)

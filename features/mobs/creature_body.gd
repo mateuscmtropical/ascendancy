@@ -98,6 +98,9 @@ const RED_SHARE: float = 0.2
 ## empinando para trás e voltando.
 const NOTICE_MARK_ABOVE_BAR: float = 0.75
 const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.15)
+## Tamanho do "!" visto como se estivesse a 1 m (fixed_size): uns 7% da altura da tela (75 px em
+## 1080). A 0,0008 media 50 px na gravação de 14/12. Número do Claude, dono não escolheu.
+const NOTICE_MARK_SCREEN_SIZE: float = 0.0012
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
@@ -281,6 +284,11 @@ func notice(seconds: float) -> void:
 		_notice_mark.outline_size = 24
 		_notice_mark.modulate = NOTICE_COLOR
 		_notice_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		# Do mesmo tamanho na tela a qualquer distância e por cima do capim, como o "!" do Zelda:
+		# a 14-20 m o de tamanho de mundo virava um ponto (revisão de 13/12, F18).
+		_notice_mark.fixed_size = true
+		_notice_mark.pixel_size = NOTICE_MARK_SCREEN_SIZE
+		_notice_mark.no_depth_test = true
 		_notice_mark.position.y = _top + BAR_ABOVE + NOTICE_MARK_ABOVE_BAR
 		add_child(_notice_mark)
 
