@@ -68,8 +68,12 @@ func test_a_heavy_combo_seam_jumps_no_more_than_the_sword_one() -> void:
 			seam[0]
 		)
 
-		gut.p("seam %s -> %s: heavy %.3f m, sword %.3f m" % [seam[0], seam[1], heavy, sword])
-		assert_lt(heavy, sword + SEAM_SLACK, "heavy seam %s" % [seam])
+		var names: String = (
+			"%s -> %s" % [FighterMoves.Move.find_key(seam[0]), FighterMoves.Move.find_key(seam[1])]
+		)
+
+		gut.p("seam %s: heavy %.3f m, sword %.3f m" % [names, heavy, sword])
+		assert_lt(heavy, sword + SEAM_SLACK, "heavy seam %s" % names)
 
 
 ## O quanto as mãos saltam do instante em que o golpe aceita o próximo até o começo dele.
