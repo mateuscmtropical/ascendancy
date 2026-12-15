@@ -6,12 +6,12 @@ extends MeshInstance3D
 ## congela junto com o braço.
 
 ## Quanto tempo cada pedaço da fita vive (arco curto de golpe leve, ~0,26 s na referência).
-const LIFE_SECONDS: float = 0.2
+const LIFE_SECONDS: float = 0.1
 ## Frio e claro, translúcido: aço riscando o ar, não fogo.
-const COLOR: Color = Color(0.86, 0.92, 1.0, 0.4)
+const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
 ## diagonal e parecia uma placa branca colada no corpo.
-const INNER_SHARE: float = 0.5
+const INNER_SHARE: float = 0.8
 const MAX_SAMPLES: int = 24
 ## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
 const LEAD_SECONDS: float = 0.16
@@ -50,6 +50,28 @@ func _init() -> void:
 
 
 ## Segue a lâmina entre os marcadores base e tip da arma.
+func _enter_tree() -> void:
+	RenderingServer.frame_pre_draw.connect(_catch_up)
+
+
+func _exit_tree() -> void:
+	RenderingServer.frame_pre_draw.disconnect(_catch_up)
+
+
+## Just before the frame is drawn, after the skeleton moved the hand: the newest edge goes where the
+## blade is drawn. Read in _process it lagged a frame behind, and in a fast cut the ribbon hung in the
+## air apart from the blade (blind review, 2026-12-13).
+func _catch_up() -> void:
+	var last: int = _tips.size() - 1
+
+	if not _is_cutting or last < 0 or not is_instance_valid(_base) or not is_instance_valid(_tip):
+		return
+
+	_bases[last] = _base.global_position.lerp(_tip.global_position, INNER_SHARE)
+	_tips[last] = _tip.global_position
+	_draw_strip()
+
+
 func follow(base: Node3D, tip: Node3D) -> void:
 	_base = base
 	_tip = tip

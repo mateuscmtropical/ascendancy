@@ -157,7 +157,7 @@ SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P
 # at the belly with the elbow bent and the blade up and forward, ready (the owner: a hanging arm "makes no sense,
 # walking it looks as if he cannot move the arm").
 CARRY = pose(
-    GUARD, shield=P(-0.15, 0.25, -0.14), face=P(-0.4, 1.0, 0.0),
+    GUARD, shield=P(-0.21, 0.25, -0.08), face=P(-0.4, 1.0, 0.0),
     sword=P(0.24, 0.30, -0.22), blade=P(0.1, 0.7, 0.7), elbow_r=P(0.5, -0.5, -0.7),
 )
 # Rolling: the blade is held out to the right, along the axis the body turns over. Any other way it points
@@ -166,7 +166,7 @@ ROLL_TUCK = pose(CARRY, sword=P(0.30, 0.20, -0.10), blade=P(0.92, 0.15, 0.35))
 # Fallen dead on the back: the hands come to rest by the waist, the blade flat on the ground out to the right (the
 # library clip left both arms spread wide, a star on the ground).
 LAID = pose(ROLL_TUCK, shield=P(-0.30, 0.06, -0.32), sword=P(0.30, 0.10, -0.20), blade=P(0.95, 0.0, 0.3))
-CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
+CARRY_BOB = pose(CARRY, shield=P(-0.21, 0.25, -0.095), sword=P(0.24, 0.30, -0.235))
 # Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
 # the sword arm hangs by the right hip, the blade forward and only a little down, so the wrist stays nearly
 # straight (slanted well down, the fist sat 57 degrees off the forearm: the owner's "look at the wrist"); the
@@ -211,49 +211,88 @@ CLIPS = {
 # about 0.3 s to the grab) and a cross draw from the left hip: the right hand crosses the belly to the hilt, pulls the
 # sword out along its own line, as from a scabbard, and only then brings the point round to the front. The weapons change place at
 # the grab frame (WeaponHands.SWITCH_SECONDS_BY_ANIMATION): there the hand holds the blade as the sheath does, down
-# and back along the left hip, and the buckler hand is behind the back under the stowed buckler, facing it backwards
-# (the buckler hand stays about 8 cm under the stowed one, a hand cannot go higher up its own back).
+# and back along the left hip, and the buckler hand is on the stowed buckler's grip behind the back, facing it
+# backwards. The bake's GRAB lines measure it (sword_rig.print_grab); the keys of GRAB_HILT are the wrist places they
+# gave: before, the sword jumped 10.5 cm and turned 71 degrees round its blade at the grab and the buckler 11 cm (in
+# the game 10.6 cm and 66 degrees, and 14 cm); now 0.3 cm and 6 degrees, and 1.4 cm.
 # The hilt hangs at the waist, ahead of the left hip (WeaponMounts.SHEATH_GRIP_OFFSET, moved there with the owner's
 # leave on 2026-12-12): at the side of the hip it was 62 cm from the right shoulder and the arm is 49, so the
-# forearm went 20 cm through the belly on the way to it (the owner, from the side: "o braço some"). Here the grip
-# closes 0.5 cm from the sheathed one with the elbow bent ahead of the belly.
+# forearm went 20 cm through the belly on the way to it (the owner, from the side: "o braço some").
 # (The owner found the old one strange: the buckler fist stopped beside the head with the elbow out sideways, the
 # trunk stood stiff and the blade spun from the hip to the front in three frames.)
-SHEATH_BLADE = P(-0.82, -0.20, -0.54)
+SHEATH_BLADE = P(-0.84, -0.19, -0.50)
+# The draw and the sheathe play over the standing body (UpperBodyOverlay: from spine_01 up) and the sword hangs from
+# its pelvis: keyed on the guard's sunk and turned hips, the hand met the hilt in the bake and missed it by 8 cm in the
+# game. These are the library idle's hips at the grab, measured in the game: 4.5 cm back, 7.9 cm down, turned 13
+# degrees to the right and leaning 6 back.
+IDLE_HIPS = {"pelvis": P(0.0, -0.045, -0.079), "hips": T(-13, -6)}
 REACH_HILT = pose(
-    GUARD, chest=T(10, 26, 4), head=T(2, 12), sword=P(0.06, 0.30, -0.30), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
-    shield=P(-0.27, -0.13, -0.42), face=P(-0.6, -0.8, 0.0), elbow_l=P(-0.8, -0.5, 0.1),
+    GUARD, **IDLE_HIPS, chest=T(10, 26, 4), head=T(6, 22), sword=P(0.16, 0.30, -0.32), blade=SHEATH_BLADE, elbow_r=P(0.9, 0.2, -0.4),
+    shield=P(-0.27, -0.13, -0.42), face=P(-0.85, -0.5, 0.2), elbow_l=P(-0.8, -0.5, 0.1),
 )
 GRAB_HILT = pose(
-    REACH_HILT, chest=T(20, 30, 8), head=T(6, 16), sword=P(-0.07, 0.28, -0.21),
-    shield=P(-0.07, -0.15, -0.17), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.4, -0.1),
+    REACH_HILT, chest=T(20, 30, 8), head=T(10, 30), sword=P(-0.093, 0.257, -0.190),
+    shield=P(-0.034, -0.108, -0.172), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.5, -0.2),
 )
-# the hand has run 0.30 m back up the blade's line from where the arm, at full stretch, held the hilt (the chest has
-# not turned yet, so the line is the same): the sword is out of the sheath and still lies along it
+# the hand has run PULL_OUT back up the blade's line from the hilt (the chest has not turned yet, so the line is the
+# same): the sword is out of the sheath and still lies along it
+PULL_OUT = 0.30
 PULLED_OUT = pose(
-    GRAB_HILT, head=T(2, 10), sword=P(0.18, 0.34, -0.05), elbow_r=P(0.9, -0.3, -0.3),
-    shield=P(-0.38, -0.08, -0.24), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.6, -0.7, -0.3),
+    GRAB_HILT, head=T(4, 18), sword=GRAB_HILT["sword"] - SHEATH_BLADE.normalized() * PULL_OUT, elbow_r=P(0.9, -0.3, -0.3),
+    shield=P(-0.34, -0.02, -0.34), face=P(-0.9, -0.4, 0.1), elbow_l=P(-0.4, -0.5, -0.8),
 )
-# the blade comes round level across the front, palm down (tipped straight down first, the fist had to turn half a
-# turn round the forearm on the way to the front: the owner saw the hand spin)
+# The buckler hangs lower on the back now, between the shoulder blades (blind review of 2026-12-13: it floated above
+# the shoulder with sky between it and the neck), so the hand reaches it behind the back with the elbow back and
+# down instead of over the shoulder with the elbow at the ear, and brings it round the left flank.
+# the blade comes round out to the right and rises, point up and forward, before it drops into the guard (tipped
+# straight down first, the fist had to turn half a turn round the forearm: the owner saw the hand spin). Kept level
+# across the belly it stayed hidden behind the trunk from behind, the game's own camera: the sword seemed to appear in
+# the hand (blind review of 2026-12-13).
 TIP_ACROSS = pose(
-    PULLED_OUT, chest=T(-10, 20), head=T(0, 6), sword=P(0.18, 0.32, -0.14), blade=P(-0.9, 0.25, -0.35),
+    PULLED_OUT, chest=T(-10, 20), head=T(0, 6), sword=P(0.30, 0.26, 0.0), blade=P(-0.6, 0.5, 0.6),
     shield=P(-0.36, 0.14, -0.24), face=P(-0.85, 0.5, 0.05), elbow_l=P(-0.7, -0.5, -0.5),
 )
 TIP_FORWARD = pose(
-    REST, chest=T(-22, 17), sword=P(0.22, 0.32, -0.26), blade=P(-0.2, 0.9, 0.35), elbow_r=P(0.7, -0.6, -0.3),
+    REST, **IDLE_HIPS, chest=T(-22, 17), sword=P(0.22, 0.32, -0.26), blade=P(-0.2, 0.9, 0.35), elbow_r=P(0.7, -0.6, -0.3),
     shield=P(-0.28, 0.26, -0.26), face=P(-0.6, 0.8, 0.0),
 )
 # empty hands hanging by the hips, where the unarmed idle takes over
 ARMS_DOWN = pose(GUARD, sword=P(0.20, 0.02, -0.58), elbow_r=P(0.6, -0.8, 0.0), shield=P(-0.20, 0.02, -0.58), elbow_l=P(-0.6, -0.8, 0.0))
 # Both start and end where the body is standing (arms hanging unarmed, the armed rest with the sword out), so no
 # pose is cut into. The grab frames stay (WeaponPoses.DRAW_GRAB_SECONDS, SHEATHE_GRAB_SECONDS).
+DRAW_GRAB_FRAME, SHEATHE_GRAB_FRAME = 9, 14
+# where the library idle hangs the hands, measured in the game against these keys (wrists 9 to 14 cm further out and
+# forward, the left elbow out too; the left hand keyed further, as the solved arm fell short): ending further in and
+# back, the blend into the idle swept the left forearm 4 cm through the scabbard (tests/shots/measure_scabbard.tscn)
+HANDS_DOWN = pose(
+    ARMS_DOWN, **IDLE_HIPS, sword=ARMS_DOWN["sword"] + P(0.14, 0.09, 0.01), shield=ARMS_DOWN["shield"] + P(-0.15, 0.14, -0.01),
+    elbow_l=P(-0.8, -0.6, 0.0),
+)
+ARMED_REST = pose(REST, **IDLE_HIPS)
+# Anticipation and settle (blind review of 2026-12-13: the gestures started and ended abruptly, against Elden Ring's
+# gather, throw and settle), in the same frames: before the reach the shoulders gather the other way and the eyes
+# go to the hilt; after it the sword sinks a little past the rest and comes back up to it.
+DRAW_GATHER = pose(HANDS_DOWN, chest=T(-6, 6), head=T(4, 14))
+DRAW_SETTLE = pose(ARMED_REST, chest=T(-4, 6), sword=ARMED_REST["sword"] + P(0.0, 0.03, -0.04))
 CLIPS["Draw"] = [
-    (0, ARMS_DOWN), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD), (30, REST),
+    (0, HANDS_DOWN), (2, DRAW_GATHER), (5, REACH_HILT), (9, GRAB_HILT), (13, PULLED_OUT), (16, TIP_ACROSS), (20, TIP_FORWARD),
+    (25, DRAW_SETTLE), (30, ARMED_REST),
 ]
+# the hands leave the sheathed hilt and the stowed buckler on their way down to the sides; the sword hand first rises
+# off the hilt (going straight from the hilt down to the right, the forearm dropped 4 cm through the scabbard's mouth,
+# measured in tests/shots/measure_scabbard.tscn). Número do Claude, o dono não escolheu.
+LIFT_OFF = {"sword": P(0.02, 0.30, -0.13)}
+LET_GO = pose(REACH_HILT, sword=P(0.18, 0.32, -0.36))
+# the buckler hand sets off for the back earlier than the sword hand and takes longer on the way
+# by the left flank, the elbow back and out (keyed as the draw's, the fist turned 105 degrees on the way to the back)
+BUCKLER_SET_OFF = {"face": PULLED_OUT["face"], "elbow_l": P(-0.7, -0.6, -0.4), "shield": P(-0.36, -0.08, -0.26)}
+PULLED_BACK = {channel: value for channel, value in PULLED_OUT.items() if channel not in BUCKLER_SET_OFF}
+# the sword lifts a little before it sweeps across, and the empty hands swing a little past the sides before they hang
+SHEATHE_GATHER = pose(ARMED_REST, sword=ARMED_REST["sword"] + P(0.0, 0.02, 0.05), head=T(2, 10))
+HANDS_SWING = pose(HANDS_DOWN, sword=HANDS_DOWN["sword"] + P(0.0, -0.05, 0.01), shield=HANDS_DOWN["shield"] + P(0.0, -0.05, 0.01))
 CLIPS["Sheathe"] = [
-    (0, REST), (4, TIP_FORWARD), (7, TIP_ACROSS), (10, PULLED_OUT), (14, GRAB_HILT),
-    (20, pose(REACH_HILT, sword=P(0.14, 0.24, -0.40))), (28, ARMS_DOWN),
+    (0, ARMED_REST), (2, SHEATHE_GATHER), (6, TIP_ACROSS), (8, BUCKLER_SET_OFF), (10, PULLED_BACK), (14, GRAB_HILT),
+    (16, LIFT_OFF), (20, LET_GO), (24, HANDS_SWING), (28, HANDS_DOWN),
 ]
 
 

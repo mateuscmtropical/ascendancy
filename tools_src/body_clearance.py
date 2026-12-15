@@ -10,18 +10,22 @@ from mathutils import Vector
 
 # trunk bone: the next bone up, which gives the way the slice runs
 TRUNK = {"pelvis": "spine_01", "spine_01": "spine_02", "spine_02": "spine_03", "spine_03": "neck_01"}
+# what the blade must also stay out of (only measured, never pushed): the neck and head and both thighs; None runs the
+# slice along the bone itself
+HEAD_AND_THIGHS = {"neck_01": "Head", "Head": None, "thigh_l": "calf_l", "thigh_r": "calf_r"}
 # a slice thins out to nothing this far past its ends, so a hand going above the shoulders or below the hips never
 # meets a step
 FADE = 0.08
 
 
 class Slice:
-    def __init__(self, armature, bone: str, points: list) -> None:
+    def __init__(self, armature, bone: str, points: list, toward: str | None) -> None:
         rest = armature.data.bones[bone].matrix_local
         local = [rest.inverted() @ point for point in points]
+        end = armature.data.bones[toward].head_local if toward else armature.data.bones[bone].tail_local
 
         self.bone = bone
-        self.along = (rest.inverted() @ armature.data.bones[TRUNK[bone]].head_local).normalized()
+        self.along = (rest.inverted() @ end).normalized()
         # the ellipse lies as the body does: one axis from side to side, the other from back to front
         sideways = rest.inverted().to_3x3() @ Vector((1.0, 0.0, 0.0))
         self.across = (sideways - self.along * sideways.dot(self.along)).normalized()
@@ -61,9 +65,9 @@ class Slice:
 
 
 class Trunk:
-    def __init__(self, armature) -> None:
+    def __init__(self, armature, parts: dict = TRUNK) -> None:
         to_armature = armature.matrix_world.inverted()
-        points = {bone: [] for bone in TRUNK}
+        points = {bone: [] for bone in parts}
 
         for mesh in (item for item in armature.children_recursive if item.type == "MESH"):
             names = {group.index: group.name for group in mesh.vertex_groups}
@@ -74,7 +78,7 @@ class Trunk:
             for vertex, bone in owned:
                 points.get(bone, []).append(place @ vertex.co)
 
-        self.slices = [Slice(armature, bone, own) for bone, own in points.items() if own]
+        self.slices = [Slice(armature, bone, own, parts[bone]) for bone, own in points.items() if own]
 
     def push_out(self, world: dict, point: Vector, radius: float) -> Vector:
         """The longest push any slice asks for; nothing when the point is clear of the trunk."""

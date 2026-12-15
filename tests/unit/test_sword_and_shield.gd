@@ -238,11 +238,15 @@ func test_armed_attack_button_slashes_and_leaves_a_trail() -> void:
 	var hands: WeaponHands = _hands_of(player)
 	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
 	var press: InputEventAction = InputEventAction.new()
+	var release: InputEventAction = InputEventAction.new()
 
 	press.action = &"attack_punch"
 	press.pressed = true
+	release.action = &"attack_punch"
 	hands.set_armed(true)
 	hands.take_input(press, true)
+	# a click: held, the cut turns into the held swing (P9) and the ribbon is gone by the strike
+	hands.take_input(release, true)
 
 	assert_eq(fighter.current_move(), UnarmedFighter.Move.SLASH_DIAGONAL)
 

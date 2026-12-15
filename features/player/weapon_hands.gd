@@ -59,6 +59,19 @@ const BLOCK_SPEED_SCALE: float = 1.0
 ## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
 ## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
+## At the hand-over a weapon keeps the place and turn it had and slides into its new grip over this
+## time: the buckler's boards turned 45 degrees in one frame (the hand reaches it from below).
+const SETTLE_SECONDS: float = 0.15
+## Drawing and sheathing standing, the knees bend into the reach, deepest at the grab, and straighten as the gesture
+## settles (blind review of 2026-12-13: legs frozen, only the arms worked; Elden Ring's equip and unequip bend the
+## knees and turn the trunk). BodyAccents.knee_dip at the deepest, and the walking speed (m/s) at which none is left.
+## Número do Claude, o dono não escolheu.
+const SWITCH_DIP: float = 0.8
+const SWITCH_DIP_FADE_SPEED: float = 1.5
+## the weapons that hang in a scabbard (WeaponMounts.scabbard)
+const SCABBARD_WEAPONS: Array[String] = ["espada_curta", "espada_longa", "adaga"]
+## the legs the sheathed sword swings away from (SheathSwing)
+const SWING_BONES: Array[StringName] = [&"thigh_l", &"calf_l", &"foot_l"]
 
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
@@ -81,16 +94,25 @@ var _switching_to_armed: bool = false
 var _attack_after_draw: StringName = &""
 var _switch_seconds_left: float = -1.0
 var _switch_clip_seconds_left: float = -1.0
+var _switch_clip_seconds: float = 1.0
+var _switch_grab_seconds: float = 0.0
 var _held: Array[Node3D] = []
 ## A última animação de postura pedida e a que foi mostrada no lugar dela.
 var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
+var _sheath_swing: SheathSwing = SheathSwing.new()
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
 ## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
 var _grip_after_switch: Array[bool] = [false, false]
+## Weapons sliding into their new place: [weapon, local transform it started from, grip transform].
+var _settling: Array[Array] = []
+var _settle_progress: float = 1.0
+## One empty attachment per bone a weapon can hang from: where that bone was after the modifiers
+## (the overlay of draw and sheathe) in the last frame; the skeleton's own pose comes before them.
+var _anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 
 func _init() -> void:
@@ -150,7 +172,9 @@ func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> v
 	_switching_to_armed = should_arm
 	_switch_seconds_left = grab_seconds
 	_switch_clip_seconds_left = _model.animation_length(clip)
-	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS)
+	_switch_clip_seconds = maxf(_switch_clip_seconds_left, 0.001)
+	_switch_grab_seconds = grab_seconds
+	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS, 0.0, true)
 
 
 ## No meio de sacar ou guardar: golpe e escudo esperam.
@@ -258,6 +282,9 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 func _process(delta: float) -> void:
 	_advance_switch(delta)
+	_advance_settle(delta)
+
+	_sheath_swing.advance(_anchor, delta, is_switching() or _settle_progress < 1.0)
 
 	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
 	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):
@@ -280,18 +307,48 @@ func _advance_switch(delta: float) -> void:
 	var was_before_grab: bool = _switch_seconds_left > 0.0
 
 	if not is_switching():
+		_model.gesture_dip = 0.0
 		return
 
 	_switch_seconds_left -= delta
 	_switch_clip_seconds_left -= delta
 
-	if was_before_grab and _switch_seconds_left <= 0.0:
+	# Within half a frame: the countdown and the clip take the same steps, but their sum lands a hair above the
+	# grab second and the hand-over fell a frame late, the hand already pulling away (sword 4.4 cm off, measured).
+	if was_before_grab and _switch_seconds_left <= 0.5 * delta:
 		_is_armed = _switching_to_armed
 		_take_grip()
 		_attack_after_draw_if_asked()
 
 	if not is_switching():
 		_model.stop_upper_body()
+
+	_model.gesture_dip = (
+		switch_dip(
+			_switch_clip_seconds - _switch_clip_seconds_left,
+			_switch_grab_seconds,
+			_switch_clip_seconds
+		)
+		* clampf(1.0 - _ground_speed() / SWITCH_DIP_FADE_SPEED, 0.0, 1.0)
+	)
+
+
+## The knees' bend (BodyAccents.knee_dip) `elapsed` seconds into a draw or a sheathe of `length` seconds whose hand
+## takes the weapon at `grab`: down into the reach, deepest at the grab, back up by the end.
+static func switch_dip(elapsed: float, grab: float, length: float) -> float:
+	if elapsed >= length or elapsed <= 0.0:
+		return 0.0
+
+	if elapsed < grab:
+		return SWITCH_DIP * smoothstep(0.0, grab, elapsed)
+
+	return SWITCH_DIP * (1.0 - smoothstep(grab, length, elapsed))
+
+
+func _ground_speed() -> float:
+	var mover: CharacterBody3D = _body as CharacterBody3D
+
+	return Vector2(mover.velocity.x, mover.velocity.z).length() if mover != null else 0.0
 
 
 ## Um golpe apertado durante o saque não se perde (em Elden Ring o botão fica guardado até o golpe
@@ -368,15 +425,44 @@ func _place_weapons() -> void:
 		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
 	_refresh_hold()
+
+	# made ahead of the first hand-over, so they already follow their bones when it comes
+	for bone in (
+		[MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES
+	):
+		_anchor(bone)
+
 	sword = WeaponMounts.mount_both(
 		_model, _held, off_weapon, _is_shield_in_hand(), main_weapon, _is_sword_in_hand()
 	)
+
+	_hang_scabbard(main_weapon, sword if sword != null and not _is_sword_in_hand() else null)
 
 	if sword != null and _is_sword_in_hand():
 		_trail.follow(
 			sword.find_child(BLADE_BASE_MARKER, true, false),
 			sword.find_child(BLADE_TIP_MARKER, true, false)
 		)
+
+
+## The scabbard on the belt for a sword, whether it is in the hand or in the scabbard; the swing moves both.
+func _hang_scabbard(main_weapon: String, sheathed: Node3D) -> void:
+	var scabbard: BoneAttachment3D
+
+	if not SCABBARD_WEAPONS.has(main_weapon):
+		_sheath_swing.follow(sheathed)
+		return
+
+	scabbard = WeaponMounts.scabbard(_model, main_weapon)
+	_held.append(scabbard)
+	_sheath_swing.follow(
+		WeaponMounts.weapon_of(scabbard),
+		WeaponMounts.SCABBARD_MARKERS[GRIP_MARKER],
+		WeaponMounts.SCABBARD_MARKERS[BLADE_TIP_MARKER]
+	)
+
+	if sheathed != null:
+		_sheath_swing.carry(sheathed)
 
 
 func is_two_handed() -> bool:
@@ -403,9 +489,84 @@ func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
 
 
 func _take_grip() -> void:
+	var before: Dictionary[String, Transform3D] = {}
+
+	for attachment in _held.filter(_is_weapon):
+		var weapon: Node3D = WeaponMounts.weapon_of(attachment)
+		before[weapon.scene_file_path] = weapon.global_transform
+
 	_is_two_handed = _grip_after_switch[0]
 	_is_shield_two_handed = _grip_after_switch[1]
 	_place_weapons()
+	_settling.clear()
+	_settle_progress = 0.0
+
+	for attachment in _held.filter(_is_weapon):
+		_start_settle(attachment as BoneAttachment3D, before)
+
+
+## A weapon's attachment, not the scabbard's (which never changes place).
+func _is_weapon(attachment: Node3D) -> bool:
+	return (
+		is_instance_valid(attachment)
+		and not WeaponMounts.weapon_of(attachment).has_meta(WeaponMounts.SCABBARD_META)
+	)
+
+
+## The weapon starts where it was (read on the bone's pose now, before the attachment follows it).
+func _start_settle(attachment: BoneAttachment3D, before: Dictionary[String, Transform3D]) -> void:
+	var weapon: Node3D = WeaponMounts.weapon_of(attachment)
+	var bone: Transform3D = _anchor(attachment.bone_name).global_transform
+
+	if not before.has(weapon.scene_file_path):
+		return
+
+	var start: Transform3D = bone.affine_inverse() * before[weapon.scene_file_path]
+
+	_settling.append([weapon, start, _nearest_look(weapon, start)])
+	weapon.transform = start
+
+
+## The grip transform, or for the buckler (round, its boards the same either way up) the same turned
+## half round its face if that is nearer: settling the long way, it spun 135 degrees on the back.
+func _nearest_look(weapon: Node3D, start: Transform3D) -> Transform3D:
+	var grip: Vector3 = weapon.find_child(GRIP_MARKER, true, false).position
+	var half_turn: Transform3D = (
+		Transform3D(Basis.IDENTITY, grip)
+		* Transform3D(Basis(Vector3.BACK, PI), Vector3.ZERO)
+		* Transform3D(Basis.IDENTITY, -grip)
+	)
+	var turned: Transform3D = weapon.transform * half_turn
+	var start_turn: Quaternion = start.basis.get_rotation_quaternion()
+	var is_buckler: bool = weapon.find_child(BLADE_TIP_MARKER, true, false) == null
+	var is_nearer: bool = (
+		start_turn.angle_to(turned.basis.get_rotation_quaternion())
+		< start_turn.angle_to(weapon.transform.basis.get_rotation_quaternion())
+	)
+
+	return turned if is_buckler and is_nearer else weapon.transform
+
+
+func _anchor(bone: StringName) -> BoneAttachment3D:
+	if not is_instance_valid(_anchors.get(bone)):
+		_anchors[bone] = BoneAttachment3D.new()
+		_anchors[bone].bone_name = bone
+		_model.skeleton().add_child(_anchors[bone])
+
+	return _anchors[bone]
+
+
+func _advance_settle(delta: float) -> void:
+	if _settle_progress >= 1.0:
+		return
+
+	_settle_progress = minf(_settle_progress + delta / SETTLE_SECONDS, 1.0)
+
+	for entry in _settling.filter(func(item: Array) -> bool: return is_instance_valid(item[0])):
+		var weapon: Node3D = entry[0]
+		weapon.transform = (entry[1] as Transform3D).interpolate_with(
+			entry[2], smoothstep(0.0, 1.0, _settle_progress)
+		)
 
 
 ## E + clique (Elden Ring no PC): troca a pegada e saca, se guardada; o clique não golpeia.
