@@ -1,24 +1,26 @@
 extends Node
 ## Measures, in the running game, the scabbard on the belt against the forearms, the left upper
-## arm and the left thigh, and how far it swings from its rest, phase by phase: standing, trotting
-## and running unarmed, the draw, armed standing, trotting and running, the sheathe. Prints one
+## arm and the left thigh, and how far it swings from its rest, phase by phase: standing, walking,
+## trotting and running unarmed, the draw, the same armed, the sheathe. Prints one
 ## SCABBARD line per phase and an IN line per frame a limb goes into it. Run headless with
 ## --fixed-fps 60.
 
 const PLAYER_SCENE: String = "res://features/player/player.tscn"
-## phase, first frame, move input (forward share, 0 = still), sprint, toggle the weapons at the
-## first frame
+## phase, first frame, move input (forward share, 0 = still), the gait's modifier (walk, sprint or
+## none: trot), toggle the weapons at the first frame
 const PHASES: Array = [
-	["stand", 30, 0.0, false, false],
-	["walk", 90, 1.0, false, false],
-	["run", 210, 1.0, true, false],
-	["draw", 330, 0.0, false, true],
-	["armed_stand", 400, 0.0, false, false],
-	["armed_walk", 460, 1.0, false, false],
-	["armed_run", 580, 1.0, true, false],
-	["sheathe", 700, 0.0, false, true],
+	["stand", 30, 0.0, &"", false],
+	["walk", 90, 1.0, &"walk", false],
+	["trot", 210, 1.0, &"", false],
+	["run", 330, 1.0, &"sprint", false],
+	["draw", 450, 0.0, &"", true],
+	["armed_stand", 520, 0.0, &"", false],
+	["armed_walk", 580, 1.0, &"walk", false],
+	["armed_trot", 700, 1.0, &"", false],
+	["armed_run", 820, 1.0, &"sprint", false],
+	["sheathe", 940, 0.0, &"", true],
 ]
-const END_FRAME: int = 820
+const END_FRAME: int = 1040
 ## limb bone, the next bone down and the limb's radius round them (m), about the character's mesh
 const LIMBS: Array = [
 	["lowerarm_l", "hand_l", 0.045],
@@ -32,7 +34,7 @@ const REPORTED_DEPTH: float = 0.005
 ## the unarmed idle, the end of the sheathe (its last pose) and the idle after it: the wrists
 ## against the chest, in the model's right, forward and up, to key the clip's end where the idle
 ## takes over
-const HAND_FRAMES: Array = [60, 755, 818]
+const HAND_FRAMES: Array = [60, 995, 1038]
 
 var _hands: WeaponHands
 var _model: CharacterModel
@@ -77,7 +79,12 @@ func _process(_delta: float) -> void:
 	if _frame >= END_FRAME:
 		for name in _results:
 			var result: Dictionary = _results[name]
-			print("SCABBARD %s: %s, swing up to %.0f deg" % [name, result.limbs, result.swing])
+			print(
+				(
+					"SCABBARD %s: %s, swing up to %.0f deg, left wrist %.1f cm from the hilt"
+					% [name, result.limbs, result.swing, result.hilt * 100.0]
+				)
+			)
 		get_tree().quit()
 
 
@@ -94,11 +101,12 @@ func _phase() -> Array:
 func _start(phase: Array) -> void:
 	Input.action_release(&"move_forward")
 	Input.action_release(&"sprint")
+	Input.action_release(&"walk")
 
 	if float(phase[2]) > 0.0:
 		Input.action_press(&"move_forward", float(phase[2]))
-	if phase[3]:
-		Input.action_press(&"sprint")
+	if phase[3] != &"":
+		Input.action_press(phase[3])
 	if phase[4]:
 		_hands.toggle_drawn()
 
@@ -145,19 +153,31 @@ func _measure(phase: String) -> void:
 	)
 	var pelvis: Transform3D = (holder.get_parent() as Node3D).global_transform
 	var axis: Vector3 = pelvis.basis.inverse() * (point - top).normalized()
-	var result: Dictionary = _results.get(phase, {"limbs": {}, "swing": 0.0})
+	var hilt_top: Vector3 = (
+		(holder.find_child("scabbard_hanger", true, false) as Node3D).global_position
+	)
+	var result: Dictionary = _results.get(phase, {"limbs": {}, "swing": 0.0, "hilt": 1.0})
 
 	if _rest_axis == Vector3.ZERO:
 		_rest_axis = axis
 
 	result.swing = maxf(result.swing, rad_to_deg(axis.angle_to(_rest_axis)))
+	result.hilt = minf(result.hilt, _hand_to_hilt(top, hilt_top + (hilt_top - top)))
 
 	for limb in LIMBS:
 		var depth: float = _depth(limb, top, point)
-		if depth > result.limbs.get(limb[0], 0.0):
+		if depth * 100.0 > result.limbs.get(limb[0], 0.0):
 			result.limbs[limb[0]] = snappedf(depth * 100.0, 0.1)
 
 	_results[phase] = result
+
+
+## The left hand's wrist to the sheathed hilt (from the scabbard's mouth past the grip to about the
+## pommel), in m.
+func _hand_to_hilt(mouth: Vector3, pommel: Vector3) -> float:
+	var wrist: Vector3 = (_anchors["hand_l"] as Node3D).global_position
+
+	return wrist.distance_to(Geometry3D.get_closest_point_to_segment(wrist, mouth, pommel))
 
 
 func _depth(limb: Array, top: Vector3, point: Vector3) -> float:
