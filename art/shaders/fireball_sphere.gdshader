@@ -26,6 +26,11 @@ uniform vec2 fire_out_age = vec2(0.42, 0.55);
 // Life share over which the ember cracks in the smoke go out (start, end): a little after the fire,
 // well before the smoke is gone, so no glowing lump is left floating in it.
 uniform vec2 ember_out_age = vec2(0.5, 0.68);
+// While the ball breaks up (life share start, end) its top cools first, by up to this much heat per
+// radius above the line half a radius under the middle: the last fire sits at the foot of the
+// smoke, not as a tongue floating in the middle of the grey shell.
+uniform vec2 top_cool_age = vec2(0.3, 0.5);
+uniform float top_cooling = 1.0;
 // Lumps pushed out along the normal, in sphere radii (they grow as it cools), and their noise cells
 // per radius.
 uniform float lump_depth : hint_range(0.0, 0.6) = 0.22;
@@ -152,7 +157,9 @@ void fragment() {
 	// The middle of the ball is the thick hot core, the limb the thin rim.
 	float thickness = pow(facing, 0.6);
 	// The rim cools first, the core last.
-	float cooling = smoothstep(0.1, 0.6, age) * (2.2 - thickness);
+	float cooling = smoothstep(0.1, 0.6, age) * (2.2 - thickness)
+			+ smoothstep(top_cool_age.x, top_cool_age.y, age)
+			* clamp(sphere_point.y + 0.5, 0.0, 1.5) * top_cooling;
 	// The core is hot and solid (noise only ripples it); toward the rim the noise takes over and
 	// soot shows: no dark holes in the middle of the ball.
 	float heat = thickness * 0.75 + (noise - 0.5) * 1.6 * (1.15 - thickness * 0.5) + heat_boost

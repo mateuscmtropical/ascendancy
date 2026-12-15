@@ -53,6 +53,47 @@ func test_fire_that_goes_out_turns_to_smoke_not_to_cracks() -> void:
 	)
 
 
+## Regression (rodada 2 de 15/12): the hot core always faces the camera, so the last fire was a
+## tongue standing in the middle of the ball while the shell around it had turned to thin grey
+## smoke. The top cools first now, so what burns last sits at the foot of the smoke.
+func test_the_last_fire_sits_at_the_foot_of_the_smoke() -> void:
+	var code: String = _sphere_shader_code()
+	var cooling_line: RegEx = RegEx.create_from_string(
+		"float cooling = [^;]*smoothstep\\(top_cool_age\\.x, top_cool_age\\.y, age\\)"
+		+ "[^;]*sphere_point\\.y[^;]*top_cooling;"
+	)
+	var top_cool: Vector2 = _vec2_default(code, "top_cool_age")
+	var fire: Vector2 = _vec2_default(code, "fire_out_age")
+
+	assert_not_null(cooling_line.search(code), "the cooling grows with the height on the ball")
+	assert_lt(top_cool.y, fire.y, "the top is cold before the last fire goes out")
+
+
+## Regression (rodada 2 de 15/12): the smoke puffs stayed near full opacity for ~4 s and kept
+## growing, so a burst 5 m ahead left a dark blot over a third of the screen, hiding the target,
+## well after the fire was gone. They still take over thick when the ball's own smoke breaks up.
+func test_the_smoke_takes_over_from_the_ball_then_clears_in_a_few_seconds() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+
+	assert_gt(_smoke_alpha_after(ball, 1.3), 0.8, "thick when the ball's smoke breaks up")
+	assert_lt(_smoke_alpha_after(ball, 3.0), 0.4, "thin 3 s after the burst")
+	assert_lt(_smoke_alpha_after(ball, 4.5), 0.05, "gone 4.5 s after the burst")
+	ball.free()
+
+
+## Opacity of the full-charge smoke puffs this many seconds after the burst.
+func _smoke_alpha_after(ball: Fireball, seconds: float) -> float:
+	var smoke: GPUParticles3D = ball.get_node("Burst/Smoke")
+	var process: ParticleProcessMaterial = smoke.process_material
+	var ramp: GradientTexture1D = process.color_ramp as GradientTexture1D
+	var start: float = Fireball.SPHERE_SECONDS * Fireball.SMOKE_FROM_SHARE
+	var life_share: float = (seconds - start) / smoke.lifetime
+
+	if life_share < 0.0 or life_share > 1.0:
+		return 0.0
+	return ramp.gradient.sample(life_share).a
+
+
 func _sphere_shader_code() -> String:
 	var ball: Fireball = BALL_SCENE.instantiate()
 	var sphere: MeshInstance3D = ball.get_node("Burst/Sphere")
