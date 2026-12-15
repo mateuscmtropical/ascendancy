@@ -191,8 +191,14 @@ func animation_length(animation_name: StringName) -> float:
 
 
 ## Toca um clipe só da cintura para cima, por cima da animação do corpo (soco andando).
+## Com from_still_body o clipe parte dos braços parados onde o passo os deixou agora
+## (UpperBodyOverlay.play).
 func play_upper_body(
-	animation_name: StringName, speed: float, blend_seconds: float, from_seconds: float = 0.0
+	animation_name: StringName,
+	speed: float,
+	blend_seconds: float,
+	from_seconds: float = 0.0,
+	from_still_body: bool = false
 ) -> void:
 	var clip: Animation = _animation_player.get_animation(animation_name)
 
@@ -203,7 +209,7 @@ func play_upper_body(
 		_upper_body = UpperBodyOverlay.new()
 		_body.get_node(SKELETON_PATH).add_child(_upper_body)
 
-	_upper_body.play(clip, speed, blend_seconds, from_seconds)
+	_upper_body.play(clip, speed, blend_seconds, from_seconds, from_still_body)
 	_keep_layers_in_order()
 
 

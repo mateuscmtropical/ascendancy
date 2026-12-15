@@ -174,7 +174,7 @@ func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> v
 	_switch_clip_seconds_left = _model.animation_length(clip)
 	_switch_clip_seconds = maxf(_switch_clip_seconds_left, 0.001)
 	_switch_grab_seconds = grab_seconds
-	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS)
+	_model.play_upper_body(clip, 1.0, SWITCH_BLEND_SECONDS, 0.0, true)
 
 
 ## No meio de sacar ou guardar: golpe e escudo esperam.
@@ -324,7 +324,11 @@ func _advance_switch(delta: float) -> void:
 		_model.stop_upper_body()
 
 	_model.gesture_dip = (
-		switch_dip(_switch_clip_seconds - _switch_clip_seconds_left, _switch_grab_seconds, _switch_clip_seconds)
+		switch_dip(
+			_switch_clip_seconds - _switch_clip_seconds_left,
+			_switch_grab_seconds,
+			_switch_clip_seconds
+		)
 		* clampf(1.0 - _ground_speed() / SWITCH_DIP_FADE_SPEED, 0.0, 1.0)
 	)
 
@@ -423,7 +427,9 @@ func _place_weapons() -> void:
 	_refresh_hold()
 
 	# made ahead of the first hand-over, so they already follow their bones when it comes
-	for bone in [MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES:
+	for bone in (
+		[MAIN_BONE, OFF_BONE, WeaponMounts.SHEATH_BONE, WeaponMounts.BACK_BONE] + SWING_BONES
+	):
 		_anchor(bone)
 
 	sword = WeaponMounts.mount_both(
@@ -501,7 +507,10 @@ func _take_grip() -> void:
 
 ## A weapon's attachment, not the scabbard's (which never changes place).
 func _is_weapon(attachment: Node3D) -> bool:
-	return is_instance_valid(attachment) and not WeaponMounts.weapon_of(attachment).has_meta(WeaponMounts.SCABBARD_META)
+	return (
+		is_instance_valid(attachment)
+		and not WeaponMounts.weapon_of(attachment).has_meta(WeaponMounts.SCABBARD_META)
+	)
 
 
 ## The weapon starts where it was (read on the bone's pose now, before the attachment follows it).

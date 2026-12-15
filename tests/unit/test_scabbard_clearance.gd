@@ -2,7 +2,9 @@ extends GutTest
 ## Sacando e guardando a espada, os antebraços passam por fora da bainha do cinto. Regressão de
 ## 15/12 (tests/shots/measure_scabbard.tscn): ao soltar o cabo a mão descia direto para a direita e
 ## o antebraço entrava 4 cm na boca da bainha, e no fim da guarda a mão esquerda passava 4 cm por
-## ela na mistura para o descanso.
+## ela na mistura para o descanso. E sacando no instante em que solta a corrida rápida, a mão
+## esquerda saía do balanço da corrida 36 cm à frente e varria para trás por dentro da bainha
+## (5,1 cm num quadro).
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 ## forearm bone, the next bone down and the forearm's radius round them (m), about the character's
@@ -13,6 +15,12 @@ const SHARES: Array[float] = [0.0, 0.25, 0.5, 0.75, 1.0]
 ## what the capsules' guessed radii leave room for (the draw's hand at the hilt measures 1.2 cm)
 const TOLERANCE: float = 0.015
 const GESTURE_SECONDS: float = 1.4
+const SPRINT_SECONDS: float = 1.5
+## a sprint stride (both feet) is under 1 s; how near the hand must be back to its furthest swing
+## the sweep shows between frames at the game's rate (at 115 frames a second it hid)
+const GAME_FPS: int = 60
+const STRIDE_SECONDS: float = 1.0
+const SWING_SLACK: float = 0.01
 
 var _player: PlayerController
 var _hands: WeaponHands
@@ -54,6 +62,50 @@ func test_the_forearms_pass_outside_the_scabbard_drawing_and_sheathing() -> void
 			TOLERANCE,
 			"%s: a forearm %.1f cm into the scabbard" % [gesture, deepest[gesture] * 100.0]
 		)
+
+
+func test_drawing_as_the_sprint_stops_keeps_the_left_forearm_outside_the_scabbard() -> void:
+	var deepest: float
+
+	Engine.max_fps = GAME_FPS
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await wait_seconds(SPRINT_SECONDS)
+	await _left_hand_at_its_furthest_forward()
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+	_hands.toggle_drawn()
+	deepest = await _deepest_over(GESTURE_SECONDS)
+
+	assert_lt(deepest, TOLERANCE, "a forearm %.1f cm into the scabbard" % [deepest * 100.0])
+
+
+func after_each() -> void:
+	Engine.max_fps = 0
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+
+
+## Waits through one stride for the left hand's furthest swing forward, then until it is back
+## there (the worst moment to draw: the hand has the longest way back past the scabbard).
+func _left_hand_at_its_furthest_forward() -> void:
+	var furthest: float = -INF
+	var left: float = STRIDE_SECONDS
+
+	while left > 0.0:
+		await wait_process_frames(1)
+		left -= get_process_delta_time()
+		furthest = maxf(furthest, _left_hand_forward())
+
+	while _left_hand_forward() < furthest - SWING_SLACK:
+		await wait_process_frames(1)
+
+
+func _left_hand_forward() -> float:
+	var wrist: Vector3 = (_anchors["hand_l"] as Node3D).global_position
+	var facing: Vector3 = _model.global_basis.z.normalized()
+
+	return (wrist - _model.global_position).dot(facing)
 
 
 func _deepest_over(seconds: float) -> float:
