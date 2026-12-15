@@ -35,7 +35,10 @@ Receita do bake na nuvem: `python3 -m venv ../bpyenv && ../bpyenv/bin/pip instal
 `../bpyenv/bin/python tools_src/build_melee_animations.py` (~70 s) e `--import` do Godot.
 `features/player/player_controller.gd` continua passando de 500 linhas no gdlint (vem da main).
 
-Suíte inteira da rodada 3: rodando no fim da rodada (resultado no registro abaixo, se chegou a tempo).
+Suíte inteira da rodada 3 (depois de ccb2846c): 1706 testes, 1703 passando. Falham test_creature_balance (slime guard
+4/5, dificuldade) e test_trailer4_shots (tavern_night 0,7 < 0,78), iguais na main, e test_wilds_scene
+("player lands on the generated ground": erros de RID do renderizador falso no meio da suíte; sozinho passou 2 de 2;
+fora desta frente). O rastro do corte de test_sword_and_shield não falha mais.
 
 ## Próximo passo (para o dono, no PC)
 1. Gravar e fazer revisão cega: bloqueio parado, andando e correndo, de frente e dos lados
@@ -77,6 +80,7 @@ Suíte inteira da rodada 3: rodando no fim da rodada (resultado no registro abai
 
 ### Rodada 3 — 15/12/2026, 03:54 a ~04:45 UTC (nuvem, última)
 - Commits: ccb2846c (teste do rastro do corte toca o botão em vez de segurar: causa da instabilidade), e este do bastão.
-- Testes: test_sword_and_shield 13/13 em 8 de 8 execuções. Suíte inteira: ver linha abaixo.
+- Testes: test_sword_and_shield 13/13 em 8 de 8 execuções. Suíte inteira 1706/1703: creature_balance e
+  trailer4_shots (iguais na main) e test_wilds_scene (RID do renderizador falso; sozinho 2/2 passou).
 - A19/A20 olhados: o que falta é gosto ou clipe novo com vídeo; não mexi.
 - Pela metade: nada. Frente encerrada na nuvem; o resto espera o PC e as respostas do dono.
