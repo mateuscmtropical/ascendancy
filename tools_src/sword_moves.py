@@ -157,7 +157,7 @@ SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P
 # at the belly with the elbow bent and the blade up and forward, ready (the owner: a hanging arm "makes no sense,
 # walking it looks as if he cannot move the arm").
 CARRY = pose(
-    GUARD, shield=P(-0.15, 0.25, -0.14), face=P(-0.4, 1.0, 0.0),
+    GUARD, shield=P(-0.21, 0.25, -0.08), face=P(-0.4, 1.0, 0.0),
     sword=P(0.24, 0.30, -0.22), blade=P(0.1, 0.7, 0.7), elbow_r=P(0.5, -0.5, -0.7),
 )
 # Rolling: the blade is held out to the right, along the axis the body turns over. Any other way it points
@@ -166,7 +166,7 @@ ROLL_TUCK = pose(CARRY, sword=P(0.30, 0.20, -0.10), blade=P(0.92, 0.15, 0.35))
 # Fallen dead on the back: the hands come to rest by the waist, the blade flat on the ground out to the right (the
 # library clip left both arms spread wide, a star on the ground).
 LAID = pose(ROLL_TUCK, shield=P(-0.30, 0.06, -0.32), sword=P(0.30, 0.10, -0.20), blade=P(0.95, 0.0, 0.3))
-CARRY_BOB = pose(CARRY, shield=P(-0.15, 0.25, -0.155), sword=P(0.24, 0.30, -0.235))
+CARRY_BOB = pose(CARRY, shield=P(-0.21, 0.25, -0.095), sword=P(0.24, 0.30, -0.235))
 # Arms at rest, standing, as Elden Ring's sword-and-shield idle (studied in espada/referencias/elden_ring_ataques_5fps.jpg):
 # the sword arm hangs by the right hip, the blade forward and only a little down, so the wrist stays nearly
 # straight (slanted well down, the fist sat 57 degrees off the forearm: the owner's "look at the wrist"); the
