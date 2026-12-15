@@ -1,7 +1,7 @@
 class_name LockDot
 extends MeshInstance3D
 ## The one sign of the locked target (owner, 13/12: a white dot on the chest, as in Elden Ring):
-## a small white disc in a dark ring at the chest of the target, the same size on screen at any
+## a small plain white disc at the chest of the target, the same size on screen at any
 ## distance and drawn over everything (lock_dot.gdshader). Several animals with the same green
 ## crystal could not tell which one was locked; the crystal no longer changes when locked.
 
