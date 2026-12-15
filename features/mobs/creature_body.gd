@@ -311,17 +311,18 @@ func slid(push: Vector3) -> Vector3:
 
 ## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
 ## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
-func die(pick: int, done: Callable) -> void:
+## burned: killed by fire, the body chars instead of the golden fade (CreatureVanish.is_burned).
+func die(pick: int, done: Callable, burned: bool = false) -> void:
 	var clips: Array[StringName] = death_clips()
 
 	if clips.is_empty():
-		vanish(done)
+		vanish(done, burned)
 		return
 
 	_leave_fight()
 	_animation_player.play(clips[pick % clips.size()], BLEND_SECONDS)
 	_animation_player.animation_finished.connect(
-		func(_clip: StringName) -> void: vanish(done), CONNECT_ONE_SHOT
+		func(_clip: StringName) -> void: vanish(done, burned), CONNECT_ONE_SHOT
 	)
 
 
@@ -334,7 +335,7 @@ func death_clips() -> Array[StringName]:
 
 
 ## Some no efeito (sai dos alvos da trava e esconde a barra, se ainda não saiu) e chama done.
-func vanish(done: Callable) -> CreatureVanish:
+func vanish(done: Callable, burned: bool = false) -> CreatureVanish:
 	var effect: CreatureVanish = CreatureVanish.new()
 	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
 
@@ -346,6 +347,7 @@ func vanish(done: Callable) -> CreatureVanish:
 
 	_drop_mark()
 	_leave_fight()
+	effect.is_burned = burned
 	add_child(effect)
 	effect.play(self, meshes, _animation_player, _top, done)
 

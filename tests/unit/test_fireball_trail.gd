@@ -114,63 +114,29 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "the swollen ball burns")
 
 
-## Pedido do dono: a explosão grande e redonda, uma bola de fogo de ~9 m com as espirais da carga em
-## volta e a bola de poder que fica e some devagar; o núcleo girando em vórtice (PR #156) tirou a
-## bola redonda e ele pediu de volta.
-func test_the_burst_opens_a_round_fireball_the_size_of_the_blast() -> void:
+## Owner's request (2026-12-13): the burst is a really round ball of fire 9 m across, a sphere mesh
+## that opens from the hit point, white-hot first, then cools away and stops drawing.
+func test_the_burst_opens_a_round_9_m_sphere_from_the_hit_point() -> void:
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
-	var core: MeshInstance3D = ball.get_node("Burst/Core")
-	var fire: MeshInstance3D = ball.get_node("Burst/Fire")
-	var radius: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
+	var sphere: MeshInstance3D = ball.get_node("Burst/Sphere")
+	var hit: Vector3
 
 	await wait_physics_frames(2)
-	ball.explode(ball.global_position, Vector3.UP, null)
-	await wait_seconds(Fireball.BURST_SECONDS * 0.4 + 0.1)
+	hit = ball.global_position
+	ball.explode(hit, Vector3.UP, null)
 
-	assert_true(fire.visible, "the round flipbook fireball")
-	assert_almost_eq(fire.scale.x, radius * Fireball.BURST_SIZE_SHARE, 0.5, "fully open")
-	assert_true(core.visible)
-	assert_almost_eq(core.scale.x / Fireball.ORB_QUAD_SHARE * 2.0, 9.0, 1.0, "~5 heights wide")
-	assert_true(ball.get_node("Burst/BurstSwirl").visible, "the charge spirals wrap the burst")
-	assert_true(core.get_instance_shader_parameter(&"spin") in [null, 0.0], "round, not a vortex")
+	assert_true(sphere.visible)
+	assert_lt(sphere.scale.x, 1.0, "starts small at the hit point")
+	assert_gt(sphere.get_instance_shader_parameter(&"heat_boost"), 0.5, "white-hot first")
 
-	await wait_seconds(Fireball.CORE_HOLD_SECONDS - 0.6)
+	await wait_seconds(Fireball.SPHERE_OPEN_SECONDS + 0.05)
 
-	assert_almost_eq(
-		core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "still a full ball of power"
-	)
-	assert_false(fire.visible, "the flipbook is over: its quad stops drawing")
+	assert_almost_eq(sphere.scale.x * 2.0, 9.0, 0.2, "9 m across once open")
+	assert_gt(sphere.global_position.y, hit.y, "sits out of the surface it hit")
 
+	await wait_seconds(Fireball.SPHERE_SECONDS - Fireball.SPHERE_OPEN_SECONDS)
 
-## A fumaça marrom em que o flipbook redondo esfria (de ~0,2 s a 1,3 s) ficava por cima da bola de
-## poder e a escondia justo na espera que o dono pediu: o flipbook é desenhado atrás dela e das
-## espirais.
-func test_the_round_fire_cools_behind_the_ball_of_power() -> void:
-	var ball: Fireball = BALL_SCENE.instantiate()
-	var fire: Material = ball.get_node("Burst/Fire").mesh.surface_get_material(0)
-	var core: Material = ball.get_node("Burst/Core").mesh.surface_get_material(0)
-	var swirl: Material = ball.get_node("Burst/BurstSwirl").material_override
-
-	add_child_autofree(ball)
-
-	assert_lt(fire.render_priority, core.render_priority, "the ball of power is on top")
-	assert_lt(fire.render_priority, swirl.render_priority, "and so are its spirals")
-
-
-## Por cima do fogo redondo, a bola de poder nasce rala: o miolo branco do clarão aparece primeiro.
-func test_the_ball_of_power_rises_out_of_the_white_flash() -> void:
-	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
-	var core: MeshInstance3D = ball.get_node("Burst/Core")
-
-	await wait_physics_frames(2)
-	ball.explode(ball.global_position, Vector3.UP, null)
-	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.x)
-
-	assert_lt(core.get_instance_shader_parameter(&"opacity"), 0.1, "the flash shows first")
-
-	ball._shape_power_ball(Fireball.CORE_EMERGE_SECONDS.y)
-
-	assert_almost_eq(core.get_instance_shader_parameter(&"opacity"), 1.0, 0.001, "then the ball")
+	assert_false(sphere.visible, "cooled away: the sphere stops drawing")
 
 
 ## Pedido do dono: o rastro tira a grama (fica o chão carbonizado), não só pinta de preto.

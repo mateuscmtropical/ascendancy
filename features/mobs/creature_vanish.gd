@@ -22,6 +22,13 @@ const SPARK_COUNT: int = 40
 const SPARK_SECONDS: float = 1.3
 const SPARK_SIZE: float = 0.07
 const SPARK_COLOR: Color = Color(1.0, 0.85, 0.45)
+## Killed by fire (fireball or explosion): the body chars black, glows ember-red from inside and
+## sheds red embers instead of the golden fade, so a fire kill reads as burnt, not as a cream puff.
+const CHAR_COLOR: Color = Color(0.05, 0.035, 0.03)
+const CHAR_SHARE: float = 0.35
+const BURN_GLOW_COLOR: Color = Color(1.0, 0.32, 0.06)
+const BURN_GLOW_ENERGY: float = 3.0
+const EMBER_COLOR: Color = Color(1.0, 0.38, 0.1)
 const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
 const SOUND_VOLUME_DB: float = -6.0
 const SOUND_BUS: StringName = &"Effects"
@@ -32,6 +39,7 @@ const WARM_DEPTH: float = 6.0
 const WARM_SCALE: float = 0.002
 
 static var _spark_process: ParticleProcessMaterial
+static var _ember_process: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
 ## As cópias de material do aquecimento ficam vivas pela sessão: o shader de um material feito em
 ## código só vive enquanto existir algum material daquele jeito (sem isto o aquecimento se perderia
@@ -40,6 +48,8 @@ static var _warm_materials: Array[BaseMaterial3D] = []
 
 ## Sem som (o corpo de aquecimento não pode apitar na carga).
 var is_silent: bool = false
+## Set before play: the fire variant (charred body, red embers).
+var is_burned: bool = false
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
@@ -137,7 +147,7 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		copy = source.duplicate() as BaseMaterial3D
 		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 		copy.emission_enabled = true
-		copy.emission = GLOW_COLOR
+		copy.emission = BURN_GLOW_COLOR if is_burned else GLOW_COLOR
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)
 		instance.material_overlay = null
@@ -147,12 +157,13 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 
 ## share de 0 (inteiro) a 1 (sumido): a cor vai a zero e o brilho sobe e desce no caminho.
 func _fade(share: float) -> void:
-	var glow: float = sin(share * PI) * GLOW_ENERGY
+	var glow: float = sin(share * PI) * (BURN_GLOW_ENERGY if is_burned else GLOW_ENERGY)
+	var char_amount: float = minf(share / CHAR_SHARE, 1.0) if is_burned else 0.0
 
 	for index in _materials.size():
-		var color: Color = _base_colors[index]
+		var color: Color = _base_colors[index].lerp(CHAR_COLOR, char_amount)
 
-		color.a *= 1.0 - share
+		color.a = _base_colors[index].a * (1.0 - share)
 		_materials[index].albedo_color = color
 		_materials[index].emission_energy_multiplier = glow
 
@@ -178,7 +189,7 @@ func _burst_sparks(height: float) -> void:
 	sparks.lifetime = SPARK_SECONDS
 	sparks.one_shot = true
 	sparks.explosiveness = 0.7
-	sparks.process_material = _spark_process
+	sparks.process_material = _ember_process if is_burned else _spark_process
 	sparks.draw_pass_1 = _spark_mesh
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
@@ -242,3 +253,10 @@ static func _ensure_spark_resources() -> void:
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2.ONE * SPARK_SIZE
 	_spark_mesh.material = material
+	_ember_process = _spark_process.duplicate() as ParticleProcessMaterial
+	_ember_process.color_ramp = GradientTexture1D.new()
+	_ember_process.color_ramp.gradient = Gradient.new()
+	_ember_process.color_ramp.gradient.set_color(0, EMBER_COLOR)
+	_ember_process.color_ramp.gradient.set_color(1, Color(EMBER_COLOR.darkened(0.6), 0.0))
+	_ember_process.initial_velocity_max = 2.2
+	_ember_process.gravity = Vector3(0.0, 1.2, 0.0)

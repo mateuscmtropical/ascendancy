@@ -7,6 +7,8 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 halo_color : source_color = vec3(0.55, 0.88, 1.0);
 uniform vec3 core_color : source_color = vec3(1.0);
 uniform float brightness = 1.8;
+// The thin horizontal streak through the flash (0 = none).
+uniform float streak_strength = 1.0;
 // Metros em que o clarão some macio ao encostar no que está atrás dele: nada corta seco.
 uniform float depth_fade_distance = 0.5;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
@@ -41,6 +43,6 @@ void fragment() {
 	float streak = (1.0 - smoothstep(0.0, 0.06, abs(point.y))) * (1.0 - smoothstep(0.2, 1.0, abs(point.x)));
 
 	ALBEDO = mix(halo_color, core_color, core) * brightness;
-	ALPHA = clamp(core * 1.4 + streak, 0.0, 1.0) * strength
+	ALPHA = clamp(core * 1.4 + streak * streak_strength, 0.0, 1.0) * strength
 			* soft_depth_fade(SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX);
 }

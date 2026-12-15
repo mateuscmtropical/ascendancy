@@ -15,6 +15,8 @@ uniform float trail_strength : hint_range(0.0, 1.0) = 0.3;
 // Quanto o ruído rói o anel (0 = liso).
 uniform float raggedness : hint_range(0.0, 1.0) = 0.3;
 uniform float depth_fade_distance = 3.0;
+// Fades the ring when it is seen edge-on (0 = off), so a low camera sees no hard line on the horizon.
+uniform float edge_on_fade : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 instance uniform float fade = 0.0;
@@ -36,5 +38,6 @@ void fragment() {
 	ALPHA = clamp(front + trail, 0.0, 1.0)
 			* mix(1.0, grain * 1.6, raggedness)
 			* fade
-			* smoothstep(0.0, depth_fade_distance, behind);
+			* smoothstep(0.0, depth_fade_distance, behind)
+			* mix(1.0, smoothstep(0.05, 0.35, abs(dot(NORMAL, VIEW))), edge_on_fade);
 }
