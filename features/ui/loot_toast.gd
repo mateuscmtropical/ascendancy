@@ -37,6 +37,8 @@ func _ready() -> void:
 	# The rows sit on the bottom of the stack, so a lone row is in the corner and older ones rise.
 	_stack.alignment = BoxContainer.ALIGNMENT_END
 	_stack.size = _stack_size()
+	# A long line ("Bag full: Knight's Longsword") widens the stack: it grows to the left.
+	_stack.resized.connect(_hold_to_corner)
 	add_child(_stack)
 	inventory.item_picked_up.connect(show_pickup)
 	inventory.pickup_refused.connect(show_refused)
@@ -135,4 +137,12 @@ func _fit() -> void:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 
 	_stack.scale = Vector2(scale, scale)
-	_stack.position = stack_rect_for(screen).position
+	_hold_to_corner()
+
+
+## The stack's bottom right corner on the corner of the screen, however wide its rows are.
+func _hold_to_corner() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var margin: Vector2 = CORNER_MARGIN * screen.y / REFERENCE_HEIGHT
+
+	_stack.position = screen - margin - _stack.size * _stack.scale

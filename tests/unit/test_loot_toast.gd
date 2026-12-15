@@ -60,6 +60,19 @@ func test_a_lone_row_sits_at_the_bottom_of_the_stack() -> void:
 	assert_almost_eq(row.position.y + row.size.y, _toast._stack.size.y, 0.5)
 
 
+func test_a_long_line_widens_the_stack_to_the_left_never_off_the_screen() -> void:
+	var screen: Vector2 = _toast.get_viewport().get_visible_rect().size
+	var margin: Vector2 = LootToast.CORNER_MARGIN * screen.y / LootToast.REFERENCE_HEIGHT
+	var shown: Rect2
+
+	_inventory.pickup_refused.emit(&"espada_longa")
+	await wait_physics_frames(2)
+	shown = _toast._stack.get_global_rect()
+
+	assert_gt(shown.size.x, LootToast.ROW_SIZE.x * screen.y / LootToast.REFERENCE_HEIGHT)
+	assert_almost_eq(shown.end.x, screen.x - margin.x, 0.5, "right edge held to the corner")
+
+
 func test_the_toast_shows_while_the_badge_is_up() -> void:
 	var combat: PlayerCombat = PlayerCombat.new()
 	var vitals: Vitals = Vitals.new()
