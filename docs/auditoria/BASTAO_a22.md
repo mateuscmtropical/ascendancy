@@ -81,4 +81,8 @@ Texto completo de cada item (evidência, alvo, o que falta): `docs/auditoria/202
   test_two_hand_weapons 13, test_starter_weapons 3, test_two_hand_grip 4, test_weapon_poses 15, test_equipment 17,
   test_weapon_movesets 9, test_weapon_swap 2, test_shield_grips 5, test_sword_moves 15, test_shield_holds 5,
   test_fighter_moves 10, test_blade_edge 1, test_blade_grip 2, test_disney_motion 3, test_melee_clips 1,
-  test_sword_and_shield 13: todos verdes. Suíte inteira: ver linha abaixo.
+  test_sword_and_shield 13: todos verdes.
+- Suíte inteira (-gdir tests/unit, teto de 25 min, parou em test_wilds_hull_forge sem chegar ao fim): 2 falhas, nenhuma
+  de animação: test_creature_balance `shield_and_dodge... slime group` ("slime guard 4/5 caiu em 42.8 s", IGUAL com o
+  melee.glb antigo, conferido; é balanceamento, pergunta de outra frente) e um teste de horário da taverna
+  ("tavern_night goes back in the day", 0,7 < 0,78). Rodar a suíte em pedaços na próxima rodada.
