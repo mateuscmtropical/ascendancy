@@ -41,6 +41,7 @@ func before_each() -> void:
 	_camera_yaw = _player.get_node("CameraYaw")
 	_explosion = _player.get_node("ExplosionSpell")
 	_cleave = _player.get_node("CleaveSpell")
+	_learn_every_spell()
 	await wait_physics_frames(2)
 
 
@@ -308,3 +309,13 @@ func test_wheel_on_q_interact_on_f_inventory_on_e() -> void:
 
 	assert_eq(interact_key.physical_keycode, KEY_F, "interagir é o F")
 	assert_eq(inventory_key.physical_keycode, KEY_E, "o E abre o inventário")
+
+
+## These tests are about the wheel, not intelligence (test_hero_attributes): the hero gets what
+## the explosion asks for.
+func _learn_every_spell() -> void:
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var asks: int = HeroAttributes.intelligence_for(&"ExplosionSpell") - HeroAttributes.START_LEVEL
+
+	combat.unspent_points += asks
+	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: asks})

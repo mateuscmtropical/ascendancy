@@ -20,6 +20,7 @@ func before_each() -> void:
 	_player = PLAYER_SCENE.instantiate()
 	add_child_autofree(_player)
 	_wheel = _player.get_node("SpellWheel")
+	_learn_every_spell()
 
 
 func test_a_tap_on_the_key_never_opens_the_wheel() -> void:
@@ -199,3 +200,13 @@ func test_every_spell_in_the_wheel_has_its_own_symbol() -> void:
 
 	for icon in _wheel.spell_icons:
 		assert_not_null(icon)
+
+
+## These tests are about the wheel, not intelligence (test_hero_attributes): the hero gets what
+## the explosion asks for.
+func _learn_every_spell() -> void:
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var asks: int = HeroAttributes.intelligence_for(&"ExplosionSpell") - HeroAttributes.START_LEVEL
+
+	combat.unspent_points += asks
+	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: asks})

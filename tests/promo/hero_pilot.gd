@@ -90,6 +90,16 @@ func setup(player: PlayerController) -> void:
 	_wheel = player.get_node("SpellWheel") as SpellWheel
 	_model = player.get_node("CharacterModel") as CharacterModel
 	_player.is_input_enabled = true
+	_learn_every_spell(player.get_node("PlayerCombat") as PlayerCombat)
+
+
+## The trailer's hero knows every spell of the wheel (the explosion asks for more intelligence
+## than a new hero has, HeroAttributes.INTELLIGENCE_BY_SPELL).
+static func _learn_every_spell(combat: PlayerCombat) -> void:
+	var asks: int = HeroAttributes.intelligence_for(&"ExplosionSpell") - HeroAttributes.START_LEVEL
+
+	combat.unspent_points += asks
+	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: asks})
 
 
 ## A pé, onde há navmesh (a vila inteira), os pontos são ligados por ela e cada ponto vai para o

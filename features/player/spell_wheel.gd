@@ -9,7 +9,9 @@ extends CanvasLayer
 ## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
 ## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando). Interagir (montar na
 ## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Carregando uma magia
-## mirada sem risco (bola de fogo) aparece uma mira pequena no meio da tela.
+## mirada sem risco (bola de fogo) aparece uma mira pequena no meio da tela. Magia que pede mais
+## inteligência do que o herói tem (HeroAttributes.INTELLIGENCE_BY_SPELL) fica apagada na roda com
+## a inteligência que falta escrita embaixo, e não abre nem gasta mana.
 
 signal opened
 signal closed
@@ -187,7 +189,7 @@ func press_cast() -> void:
 	_close()
 	spell_chosen.emit(index)
 
-	if not can_afford(spells[index]):
+	if not can_use(spells[index]):
 		return
 
 	if spells[index].has_method(&"draw_stroke"):
@@ -209,12 +211,24 @@ func press_armed() -> void:
 	if spell == null:
 		return
 
-	if not can_afford(spell):
+	if not can_use(spell):
 		spell.call(&"disarm")
 
 		return
 
 	_charge(spell)
+
+
+## O herói sabe a magia (inteligência) e a mana paga.
+func can_use(spell: Node3D) -> bool:
+	return knows(spell) and can_afford(spell)
+
+
+## A inteligência do herói chega à que spell pede; sem PlayerCombat, sabe todas.
+func knows(spell: Node3D) -> bool:
+	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat == null or combat.attributes.knows(spell.get_script().get_global_name())
 
 
 ## A mana na barra paga esta magia (MANA_BY_SPELL); sem barra de mana, tudo paga.
@@ -263,7 +277,7 @@ func _press_cast_now() -> void:
 ## A carga só abre se a mana paga a magia (MANA_BY_SPELL); ela sai da barra ao soltar, então
 ## desistir (botão direito) não custa nada.
 func _charge(spell: Node3D) -> void:
-	if not can_afford(spell):
+	if not can_use(spell):
 		return
 
 	charging_spell = spell
@@ -283,6 +297,7 @@ func _open() -> void:
 
 	is_open = true
 	armed_spell = null
+	_dial.notes = spell_notes()
 	_dial.reset()
 	_dial.visible = true
 	opened.emit()
@@ -326,7 +341,19 @@ func _crosshair_center() -> Vector2:
 
 
 func _can_afford_index(index: int) -> bool:
-	return can_afford(spells[index])
+	return can_use(spells[index])
+
+
+## Embaixo do nome de cada magia, a inteligência que ela pede quando o herói ainda não tem.
+func spell_notes() -> PackedStringArray:
+	var notes: PackedStringArray = []
+
+	for spell in spells:
+		var asks: int = HeroAttributes.intelligence_for(spell.get_script().get_global_name())
+
+		notes.append("" if knows(spell) else "Needs Intelligence %d" % asks)
+
+	return notes
 
 
 ## A mana que sai ao soltar spell com a carga que ela tem agora.
