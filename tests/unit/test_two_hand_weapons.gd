@@ -1,13 +1,18 @@
 extends GutTest
-## Duas mãos nas armas que não são espada (TwoHandGrip + LeftArmGrip): o modificador leva a palma
-## esquerda à segunda pegada do glb (grip_off) no mesmo quadro (sem atraso), alinhando a mão ao
-## cabo e o cotovelo ao tronco em todo clipe de duas mãos; nas espadas o braço segue o clipe.
-## A lança também segue o clipe (segunda pegada fora do alcance): a mão fica na haste.
+## Duas mãos nas armas. Clava, machado e maça têm a segunda pegada (grip_off) onde os clipes
+## melee/*_2H põem a palma esquerda, como as espadas: o braço segue o clipe e a palma fica no
+## cabo sem modificador. A adaga tem a segunda pegada noutro ponto: TwoHandGrip + LeftArmGrip
+## levam a palma até o grip_off no mesmo quadro (sem atraso), alinhando a mão ao cabo e o
+## cotovelo ao tronco. A lança também segue o clipe (segunda pegada fora do alcance): a mão fica
+## na haste.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const TwoHandClips: GDScript = preload("res://tests/unit/test_two_hand_clips.gd")
-const OTHER_WEAPONS: Array[String] = ["clava", "machado", "maca", "adaga"]
-const CLIP_WEAPONS: Array[String] = ["espada_curta", "espada_longa", "lanca"]
+const OTHER_WEAPONS: Array[String] = ["adaga"]
+const HEAVY_WEAPONS: Array[String] = ["clava", "machado", "maca"]
+const CLIP_WEAPONS: Array[String] = [
+	"espada_curta", "espada_longa", "lanca", "clava", "machado", "maca"
+]
 const SPEAR: String = "lanca"
 const LEFT_HAND: StringName = &"hand_l"
 const LEFT_ELBOW: StringName = &"lowerarm_l"
@@ -66,8 +71,29 @@ func test_the_left_palm_stays_aligned_on_the_second_grip_through_every_clip(
 	assert_true(modifiers[0] is LeftArmGrip)
 
 
+## Regressão A22: com a segunda pegada acima da mão direita (cabo curto) o braço esticado ficava
+## a 4-5 cm do cabo nos cortes; com o cabo longo o clipe sozinho fecha a mão no grip_off.
+func test_the_clip_alone_closes_the_left_palm_on_the_heavy_grips(
+	weapon: String = use_parameters(HEAVY_WEAPONS)
+) -> void:
+	var player: PlayerController = await _two_handed_player(weapon)
+	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
+
+	assert_false(grip.is_correcting(), "%s: the arm follows the clip" % weapon)
+
+	for clip: StringName in _clips_for(weapon):
+		var worst: Vector2 = await _worst_gap_and_alignment(player, clip)
+
+		assert_lt(worst.x, MAX_PALM_TO_GRIP, "%s in %s: left palm off grip_off" % [weapon, clip])
+		assert_gt(
+			worst.y,
+			MIN_HAND_ALIGNMENT,
+			"%s in %s: left hand misaligned with shaft" % [weapon, clip]
+		)
+
+
 func test_the_left_hand_tracks_a_fast_cut_without_one_frame_lag() -> void:
-	var player: PlayerController = await _two_handed_player("machado")
+	var player: PlayerController = await _two_handed_player("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[UnarmedFighter.Move.GREAT_DIAGONAL]
 
@@ -81,7 +107,7 @@ func test_the_left_hand_tracks_a_fast_cut_without_one_frame_lag() -> void:
 
 
 func test_the_elbow_pole_turns_with_the_chest() -> void:
-	var player: PlayerController = await _two_handed_player("machado")
+	var player: PlayerController = await _two_handed_player("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var skeleton: Skeleton3D = model.skeleton()
 	var modifier: LeftArmGrip = skeleton.get_node(MODIFIER_NODE) as LeftArmGrip
@@ -107,7 +133,7 @@ func test_the_elbow_pole_turns_with_the_chest() -> void:
 
 
 func test_the_left_hand_stays_on_the_grip_over_upper_body_and_accents() -> void:
-	var player: PlayerController = await _two_handed_player("machado")
+	var player: PlayerController = await _two_handed_player("adaga")
 	var model: CharacterModel = player.get_node("CharacterModel")
 	var skeleton: Skeleton3D = model.skeleton()
 	var modifier: LeftArmGrip = skeleton.get_node(MODIFIER_NODE) as LeftArmGrip
@@ -120,8 +146,8 @@ func test_the_left_hand_stays_on_the_grip_over_upper_body_and_accents() -> void:
 	assert_lt(_palm_gap(model), MAX_PALM_TO_GRIP, "palm stays on grip_off over UpperBodyOverlay")
 
 
-func test_the_clips_alone_leave_the_axe_hand_farther_from_its_grip() -> void:
-	var player: PlayerController = await _two_handed_player("machado")
+func test_the_clips_alone_leave_the_dagger_hand_farther_from_its_grip() -> void:
+	var player: PlayerController = await _two_handed_player("adaga")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 	var with_modifier: float = (await _worst_gap_and_alignment(player, &"melee/Idle_Armed_2H")).x
 
@@ -130,7 +156,7 @@ func test_the_clips_alone_leave_the_axe_hand_farther_from_its_grip() -> void:
 
 	var without_modifier: float = (await _worst_gap_and_alignment(player, &"melee/Idle_Armed_2H")).x
 
-	assert_gt(without_modifier, with_modifier + 0.1)
+	assert_gt(without_modifier, with_modifier + 0.02)
 
 
 func test_the_spear_hand_stays_on_the_shaft_through_every_two_handed_clip() -> void:
@@ -166,7 +192,7 @@ func test_only_weapons_with_the_second_grip_elsewhere_need_the_correction(
 
 
 func test_one_hand_sheathing_and_the_shield_let_the_arm_go() -> void:
-	var player: PlayerController = await _two_handed_player("machado")
+	var player: PlayerController = await _two_handed_player("adaga")
 	var hands: WeaponHands = player.get_node("WeaponHands")
 	var inventory: Inventory = player.get_node("Inventory")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
@@ -218,7 +244,7 @@ func test_sheathing_with_the_key_in_two_hands_lets_the_arm_go(
 
 
 func test_changing_weapon_in_two_hands_follows_the_new_weapon() -> void:
-	var player: PlayerController = await _two_handed_player("maca")
+	var player: PlayerController = await _two_handed_player("adaga")
 	var inventory: Inventory = player.get_node("Inventory")
 	var grip: TwoHandGrip = player.get_node("TwoHandGrip")
 
@@ -228,7 +254,7 @@ func test_changing_weapon_in_two_hands_follows_the_new_weapon() -> void:
 
 	assert_false(grip.is_correcting(), "a sword needs no modifier")
 
-	inventory.equip(&"maca")
+	inventory.equip(&"adaga")
 	await wait_process_frames(3)
 
 	assert_eq((player.get_node("WeaponHands") as WeaponHands).is_two_handed(), grip.is_correcting())

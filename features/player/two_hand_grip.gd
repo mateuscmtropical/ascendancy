@@ -1,10 +1,11 @@
 class_name TwoHandGrip
 extends Node
-## A mão esquerda nas duas mãos quando a arma NÃO é espada. Os clipes melee/*_2H põem a palma
-## esquerda CLIP_SPACING abaixo da direita, o lugar certo no cabo das espadas; clava, machado, maça
-## e adaga têm a segunda pegada (marcador grip_off do glb) noutro ponto do cabo, onde o clipe deixa
-## a mão no ar. Nelas o modificador LeftArmGrip (SkeletonModifier3D) resolve o braço esquerdo até o
-## grip_off no mesmo quadro, alinhando a mão ao cabo e o cotovelo ao tronco; nas espadas nada liga
+## A mão esquerda nas duas mãos quando a segunda pegada da arma não cai onde o clipe põe a mão.
+## Os clipes melee/*_2H põem a palma esquerda CLIP_SPACING abaixo da direita, o lugar certo no cabo
+## das espadas e também da clava, do machado e da maça (cabos longos com o grip_off ali). A adaga
+## tem a segunda pegada (marcador grip_off do glb) noutro ponto do cabo, onde o clipe deixa a mão
+## no ar. Nela o modificador LeftArmGrip (SkeletonModifier3D) resolve o braço esquerdo até o
+## grip_off no mesmo quadro, alinhando a mão ao cabo e o cotovelo ao tronco; nas outras nada liga
 ## e o braço segue o clipe.
 ## A lança fica de fora: a segunda pegada dela está 48 cm atrás da mão direita, fora do alcance do
 ## braço nas poses de espada (medido: o IK esticado ainda fica a 21-39 cm). A mão segue o clipe,
