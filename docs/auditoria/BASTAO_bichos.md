@@ -61,3 +61,10 @@ creature_body_draws 4, creature_death 6, creature_feel 10, creature_flinch 3, cr
 creature_night 9, creature_pack 1, creature_push 3, creature_tiers 7, creature_vanish 3, creature_voice 5,
 creature_world 3, farm_animal 10, karma_crystal 4, player_stagger 14, target_lock 12, fight_camera 10, hit_sparks 3,
 loot_toast 6. gdformat limpo; gdlint só os 2 avisos antigos de creature_body.gd. Nada pela metade.
+
+### Rodada 3 — 15/12/2026 03:58–04:40 UTC (nuvem, última)
+Commits 3376b82c (FallDust), uid, 0fa681fa (raiz da árvore sem cena atual), notas. Teste novo test_fall_dust 6/6 (o de
+integração falha sem o gancho: "[0] expected to equal [1]: dust when the body lands"). Suíte headless dos bichos e da luta
+(28 arquivos: blow_*, creature* menos balance, farm_animal, karma_crystal, player_stagger, target_lock, fight_camera,
+hit_sparks, loot_toast, fall_dust): 190/190 testes, 1035 asserts. gdformat limpo; gdlint só os 2 avisos antigos de
+creature_body.gd. Nada pela metade.
