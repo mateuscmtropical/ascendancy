@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-GODOT=tools/Godot_v4.7.2-stable_win64_console.exe
+GODOT="${GODOT:-tools/Godot_v4.7.2-stable_win64_console.exe}"
 SCENE="$1"
 OUTPUT="$(cygpath -m "$(realpath -m "$2")")"
 CAMERA_ARGUMENT="${3:+--camera=$3}"
