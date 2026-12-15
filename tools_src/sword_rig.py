@@ -174,8 +174,6 @@ SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
 SHIELD_ONLY, SHIELD_TWO_HANDS = "shield_only", "shield_two_hands"
 RIM_REACH = 0.17
 UP = Vector((0.0, 0.0, 1.0))
-# ahead of the chest in the channels' space (where the keys put the front foot)
-CHEST_AHEAD = Vector((0.0, 1.0, 0.0))
 FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
 ARM_WORDS = ("clavicle", "upperarm", "lowerarm", "hand", *FINGER_WORDS)
 # the bones of an arm that swings as in the library clip, only its fingers closed on the grip
@@ -441,8 +439,8 @@ class SwordRig(Rig):
         # the sample whose solved bones are kept (the grab frame of a draw or a sheathe) and those bones
         self.capture_sample = None
         self.captured = None
-        # (the chest's turn from its guard turn that the shield arm's keys face as, how much of the way) in the clip
-        # being baked (bake's `steady`), or None
+        # the chest's turn (from its guard turn) the shield arm's keys are read in, in place of the chest of each
+        # frame, in the clip being baked (bake's `steady`), or None
         self.steady_turn = None
 
     def restart(self) -> None:
@@ -513,7 +511,7 @@ class SwordRig(Rig):
         world = self.core_from(core, swinging) if core else self.solve_core(pose)
         chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
         chest = placed(world["spine_03"] @ self.chest_point, chest_turn)
-        shield_chest = placed(chest.translation, headed_as(chest_turn, *self.steady_turn)) if self.steady_turn else chest
+        shield_chest = placed(chest.translation, self.steady_turn) if self.steady_turn else chest
         chest_of = {"l": shield_chest, "r": chest}
 
         for name in self.bones:
@@ -848,16 +846,15 @@ def authored_at(channel: str, keys: list, frame: float, last: float, stops_found
     return value + follow_through(stops_found, at, SETTLE_SHARE.get(channel, 0.0))
 
 
-def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD, grab: tuple | None = None, steady: tuple | None = None) -> None:
+def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, swinging: tuple = (), cut: bool = False, pinned: tuple = (), hold: str = SHIELD, grab: tuple | None = None, steady: dict | None = None) -> None:
     """One action of the clip, a key per frame on every bone. With core_frames the clip lasts as long as they do
     and loops with them (first frame = last); the arms of the `swinging` sides swing as in them. A `cut` turns its
     blade through the front (over_the_front). An authored clip (no core_frames) is keyed SUBSTEPS times a frame
     with the overlap, arcs and follow-through of authored_at. A draw or a sheathe gives its `grab` as (frame, the
     weapons that change place there, whether they come to the hand): that frame is pinned as a chain frame is (no
     lead: the hands are where the keys put them) and the report says how far the hands hold them from where they
-    are stowed. A `steady` (pose, share) reads the shield arm's keys in the chest of each frame turned that share of
-    the way to face as the pose's chest faces: the buckler held up on the move stays in front as it is standing
-    (steady_chest_turn, headed_as)."""
+    are stowed. With a `steady` pose the shield arm's keys are read in that pose's chest turn, not in the chest of
+    each frame: the buckler held up on the move stays in front as it is standing (steady_chest_turn)."""
     action = bpy.data.actions.new(name)
     channels = channel_keys(keys, cut)
 
@@ -866,7 +863,7 @@ def bake(rig: SwordRig, name: str, keys: list, core_frames: list | None = None, 
     rig.hold = hold
     rig.fold_degrees = CUT_FOLD_DEGREES if cut else WRIST_BEND_DEGREES
     rig.capture_sample = round(grab[0] * SUBSTEPS) if grab else None
-    rig.steady_turn = (steady_chest_turn(rig, steady[0]), steady[1]) if steady else None
+    rig.steady_turn = steady_chest_turn(rig, steady) if steady else None
     rig.restart()
 
     if core_frames:
@@ -1019,17 +1016,9 @@ def steady_chest_turn(rig: SwordRig, pose: dict) -> Matrix:
     """The chest's turn from its guard turn in an authored pose. Carried over the library walk and run, the shield
     arm read its keys in the chest of each frame: that chest faces ahead and swings with the stride, so the buckler of
     the standing block (keyed in a chest turned with the left shoulder forward) came out by the left side and swept
-    0.37 m across the body in the run (comparison item A21)."""
+    across the body in the run (comparison item A21). Read in this turn, the run's trunk must swing less
+    (build_melee_animations.steadied) or the forearm goes into it."""
     return rig.solve_core(pose)["spine_03"].to_3x3().normalized() @ rig.guard_turn["spine_03"].transposed()
-
-
-def headed_as(chest_turn: Matrix, steady_turn: Matrix, share: float) -> Matrix:
-    """`chest_turn` turned round the vertical to face where `steady_turn` faces: the lean of the frame's chest
-    (forward in the run) is kept, its swing with the stride is not. Held in the upright chest of the standing block,
-    the buckler forearm went 7 cm into the trunk leaning over the run."""
-    ahead, wanted = (chest_turn @ CHEST_AHEAD).to_2d(), (steady_turn @ CHEST_AHEAD).to_2d()
-
-    return Matrix.Rotation(-ahead.angle_signed(wanted, 0.0) * share, 3, UP) @ chest_turn
 
 
 def bake_carried(rig: SwordRig, channels: dict, core_frames: list, swinging: tuple) -> None:

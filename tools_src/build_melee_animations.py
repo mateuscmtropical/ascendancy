@@ -137,6 +137,13 @@ SKIN_RADII = {
 KICK_HEIGHT = (0.04, 0.14)
 KICK_BEHIND = (0.12, 0.32)
 KICK_DEGREES = 35.0
+# Running with the shield up the trunk keeps facing ahead behind it (comparison A21, the reference walks in guard
+# with the buckler fixed in front): the library jog swings the chest round the vertical with the stride, and the
+# buckler either swept across the body with it or, held in front, met the trunk with the forearm. The chest's swing
+# from ahead is taken out by this share, turning the trunk above the hips about the vertical; the legs stay as they
+# are. Number of Claude, the owner did not choose it.
+STEADY_TRUNK_SHARE = 0.85
+STEADY_TRUNK_ROOT = "spine_01"
 
 
 def import_armature(path: Path):
@@ -413,8 +420,22 @@ def kicked(armature, frame: dict) -> dict:
     return frame
 
 
+def steadied(armature, frame: dict) -> dict:
+    """A frame with the trunk above the hips turned back toward ahead about the vertical (STEADY_TRUNK_SHARE)."""
+    rest = armature.data.bones["spine_03"].matrix_local.to_3x3().normalized()
+    chest_ahead = (frame["spine_03"].to_3x3().normalized() @ rest.inverted() @ REST_FORWARD).to_2d()
+    swing = chest_ahead.angle_signed(REST_FORWARD.to_2d(), 0.0)
+    pivot = frame[STEADY_TRUNK_ROOT].translation.copy()
+    names = {STEADY_TRUNK_ROOT, *(child.name for child in armature.data.bones[STEADY_TRUNK_ROOT].children_recursive)}
+    turn = Matrix.Translation(pivot) @ Matrix.Rotation(-swing * STEADY_TRUNK_SHARE, 4, "Z") @ Matrix.Translation(-pivot)
+
+    return {name: turn @ matrix if name in names else matrix for name, matrix in frame.items()}
+
+
 # library action: how its frames are reshaped before the weapons are carried over them
 RESHAPE_BY_ACTION = {"Roll": tucked, "Jog_Fwd_Loop": kicked}
+# our clip: how its frames are reshaped after that
+RESHAPE_BY_CLIP = {"Block_Run_Loop": steadied, "Block_Run_Shield_2H_Loop": steadied}
 
 
 def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -> None:
@@ -427,6 +448,8 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
         # after the step speed: a roll let down onto the ground has no planted foot to measure
         reshape = RESHAPE_BY_ACTION.get(action_name)
         frames = [reshape(character, frame) for frame in frames] if reshape else frames
+        own_reshape = RESHAPE_BY_CLIP.get(name)
+        frames = [own_reshape(character, frame) for frame in frames] if own_reshape else frames
         carried[name] = (frames, [(share * (len(frames) - 1), arms) for share, arms in arm_keys])
 
     rig = sword_rig.SwordRig(character, fingers, relaxed)

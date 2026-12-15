@@ -87,13 +87,13 @@ const STANDING_BY_MOVING_BLOCK: Dictionary[StringName, StringName] = {
 	&"melee/Block_Run_Shield_2H": &"melee/Block_Shield_2H",
 }
 ## Quanto a mão do broquel pode sair do lugar da pose parada, medida a partir do peito (m).
-## Correndo o tronco da corrida gira tanto que o broquel segue só metade do caminho (mais que
-## isso o antebraço entra no tronco): sobra uns 0,25 m. Números do Claude, dono não escolheu.
+## Correndo o peito ainda sobe, desce e balança de lado com a passada. Números do Claude, dono não
+## escolheu.
 const MOVING_BLOCK_MAX_DRIFT: Dictionary[StringName, float] = {
 	&"melee/Block_Walk": 0.1,
-	&"melee/Block_Run": 0.3,
+	&"melee/Block_Run": 0.15,
 	&"melee/Block_Walk_Shield_2H": 0.1,
-	&"melee/Block_Run_Shield_2H": 0.3,
+	&"melee/Block_Run_Shield_2H": 0.15,
 }
 const SHIELD_WALK_SPEED: float = 1.03
 const STEP_SPEED_TOLERANCE: float = 0.12
