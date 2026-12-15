@@ -59,8 +59,10 @@ func test_fire_that_goes_out_turns_to_smoke_not_to_cracks() -> void:
 func test_the_last_fire_sits_at_the_foot_of_the_smoke() -> void:
 	var code: String = _sphere_shader_code()
 	var cooling_line: RegEx = RegEx.create_from_string(
-		"float cooling = [^;]*smoothstep\\(top_cool_age\\.x, top_cool_age\\.y, age\\)"
-		+ "[^;]*sphere_point\\.y[^;]*top_cooling;"
+		(
+			"float cooling = [^;]*smoothstep\\(top_cool_age\\.x, top_cool_age\\.y, age\\)"
+			+ "[^;]*sphere_point\\.y[^;]*top_cooling;"
+		)
 	)
 	var top_cool: Vector2 = _vec2_default(code, "top_cool_age")
 	var fire: Vector2 = _vec2_default(code, "fire_out_age")
@@ -78,6 +80,25 @@ func test_the_smoke_takes_over_from_the_ball_then_clears_in_a_few_seconds() -> v
 	assert_gt(_smoke_alpha_after(ball, 1.3), 0.8, "thick when the ball's smoke breaks up")
 	assert_lt(_smoke_alpha_after(ball, 3.0), 0.4, "thin 3 s after the burst")
 	assert_lt(_smoke_alpha_after(ball, 4.5), 0.05, "gone 4.5 s after the burst")
+	ball.free()
+
+
+## Regression (rodada 3 de 15/12): the smoke and dust puffs were soft round blots (a radial
+## gradient fading to the edge) next to a ball drawn in hard bands with an outline, so the smoke
+## read as a smudge. They are drawn as lumpy puffs with a hard edge now, and fading raises the cut
+## instead of turning them see-through.
+func test_the_smoke_and_dust_puffs_have_a_hard_lumpy_edge() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var smoke: GPUParticles3D = ball.get_node("Burst/Smoke")
+	var dust: GPUParticles3D = ball.get_node("Burst/Dust")
+	var smoke_material: ShaderMaterial = smoke.draw_pass_1.surface_get_material(0) as ShaderMaterial
+	var dust_material: ShaderMaterial = dust.draw_pass_1.surface_get_material(0) as ShaderMaterial
+	var code: String = smoke_material.shader.code if smoke_material else ""
+
+	assert_not_null(smoke_material, "the smoke is drawn by the puff shader")
+	assert_not_null(dust_material, "and so is the dust on the ground")
+	assert_true(code.contains("float cut = fading"), "fading raises the cut")
+	assert_true(code.contains("ALPHA = coverage"), "the alpha is the cut coverage, not COLOR.a")
 	ball.free()
 
 

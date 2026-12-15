@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://features/combat/fireball_swirl.gd" id="6_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_swirl.gdshader" id="7_swirl"]
 [ext_resource type="Shader" path="res://art/shaders/fireball_wind.gdshader" id="8_wind"]
+[ext_resource type="Shader" path="res://art/shaders/smoke_puff.gdshader" id="12_puff"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -214,26 +215,21 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="smoke_material"]
+[sub_resource type="ShaderMaterial" id="smoke_material"]
 render_priority = 0
-transparency = 1
-cull_mode = 2
-depth_draw_mode = 2
-shading_mode = 1
-specular_mode = 2
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.3, 0.22, 0.24, 0.85)
-albedo_texture = SubResource("smoke_puff_texture")
-billboard_mode = 3
-billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
-proximity_fade_enabled = true
-proximity_fade_distance = 0.8
+shader = ExtResource("12_puff")
 
 [sub_resource type="QuadMesh" id="smoke_mesh"]
 material = SubResource("smoke_material")
+
+[sub_resource type="ShaderMaterial" id="dust_material"]
+render_priority = 0
+shader = ExtResource("12_puff")
+shader_parameter/tint = Color(0.6, 0.5, 0.4, 1)
+shader_parameter/outline_darkness = 0.6
+
+[sub_resource type="QuadMesh" id="dust_mesh"]
+material = SubResource("dust_material")
 
 [sub_resource type="StandardMaterial3D" id="streak_material"]
 render_priority = 4
@@ -331,7 +327,6 @@ scale_curve = SubResource("grow")
 color_ramp = SubResource("smoke_fade")
 
 [sub_resource type="Gradient" id="dust_fade_gradient"]
-offsets = PackedFloat32Array(0, 0.1, 1)
 offsets = PackedFloat32Array(0, 0.06, 0.2, 0.4, 1)
 colors = PackedColorArray(2.4, 1.1, 0.35, 0, 2.2, 0.9, 0.3, 0.9, 0.9, 0.4, 0.18, 0.8, 0.42, 0.34, 0.26, 0.7, 0.48, 0.42, 0.36, 0)
 
@@ -493,7 +488,7 @@ one_shot = true
 explosiveness = 1.0
 visibility_aabb = AABB(-18, -2, -18, 36, 8, 36)
 process_material = SubResource("dust_process")
-draw_pass_1 = SubResource("smoke_mesh")
+draw_pass_1 = SubResource("dust_mesh")
 
 [node name="Light" type="OmniLight3D" parent="Burst"]
 visible = false
