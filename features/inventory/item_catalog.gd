@@ -430,17 +430,17 @@ const SLOT_NAMES: Dictionary[Slot, String] = {
 	Slot.HANDS: "Hands",
 	Slot.LEGS: "Legs",
 }
-## Como cada status aparece no painel; força e velocidade saem em porcentagem (STAT_SCALES).
+## How each stat reads in the panel, in real values (shown_value): the damage of the weapon's
+## first blow, the seconds until it lands and how far from the body it reaches.
 const STAT_FORMATS: Dictionary[Stat, String] = {
 	Stat.DEFENSE: "Defense  +%d",
 	Stat.HEALTH: "Max Health  +%d",
 	Stat.STAMINA: "Max Stamina  +%d",
-	Stat.POWER: "Attack  %d%%",
-	Stat.SPEED: "Speed  %d%%",
-	Stat.REACH: "Reach  %+.1f m",
+	Stat.POWER: "Damage  %d",
+	Stat.SPEED: "Strikes in  %.2f s",
+	Stat.REACH: "Reach  %.1f m",
 	Stat.WEIGHT: "Weight  %d",
 }
-const STAT_SCALES: Dictionary[Stat, float] = {Stat.POWER: 100.0, Stat.SPEED: 100.0}
 
 
 ## O cartão do item (nome, aba, estrelas, status...), também o da roupa sorteada; vazio se não
@@ -474,9 +474,9 @@ static func moveset_of(item: StringName) -> FighterMoves.Moveset:
 	return info(item).get("moveset", FighterMoves.Moveset.CUT)
 
 
-## Uma linha do painel: "Defense  +30", "Attack  120%".
+## One panel line from a shown value: "Defense  +30", "Damage  60".
 static func stat_text(stat: Stat, value: float) -> String:
-	return STAT_FORMATS[stat] % (value * STAT_SCALES.get(stat, 1.0))
+	return STAT_FORMATS[stat] % value
 
 
 ## As linhas de status da peça, na ordem de STAT_FORMATS.
@@ -486,7 +486,7 @@ static func stat_lines(item: StringName) -> PackedStringArray:
 
 	for stat in STAT_FORMATS:
 		if stats.has(stat):
-			lines.append(stat_text(stat, stats[stat]))
+			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat)))
 
 	return lines
 

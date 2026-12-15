@@ -203,3 +203,18 @@ func _is_on_the_music_bus(node: Node) -> bool:
 
 func _plays_while_paused(node: Node) -> bool:
 	return node.process_mode == Node.PROCESS_MODE_ALWAYS
+
+
+func test_the_fall_lowers_the_music_and_waking_brings_it_back() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+
+	add_child_autofree(soundscape)
+	soundscape.duck_for_fall(true)
+	await wait_seconds(Soundscape.FALL_DUCK_SECONDS + 0.1)
+
+	assert_almost_eq(soundscape.fall_duck_db(), Soundscape.FALL_DUCK_DB, 0.01)
+
+	soundscape.duck_for_fall(false)
+	await wait_seconds(Soundscape.FALL_RETURN_SECONDS + 0.1)
+
+	assert_almost_eq(soundscape.fall_duck_db(), 0.0, 0.01)

@@ -65,3 +65,13 @@ func test_the_bars_sit_in_the_top_left_corner() -> void:
 	assert_lt(bar.position.x, screen.x * 0.1, "à esquerda")
 	assert_lt(bar.position.y, screen.y * 0.1, "em cima")
 	assert_lt(bar.end.x, screen.x * 0.5, "não passa do meio")
+
+
+func test_the_xp_numbers_show_what_the_level_asks_for() -> void:
+	var combat: PlayerCombat = _hud.combat
+
+	assert_eq(_hud.xp_text(), "0 / 100 XP")
+
+	combat.earn_xp(130.0)
+
+	assert_eq(_hud.xp_text(), "30 / 200 XP", "the rest carries into level 2")

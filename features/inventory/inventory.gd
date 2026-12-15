@@ -11,8 +11,22 @@ signal changed
 signal equipment_changed
 signal item_picked_up(item: StringName, count: int)
 signal coins_changed(coins: int)
+## A pick-up that did not fit in the bag (the toast says so).
+signal pickup_refused(item: StringName)
+
+## How the bag lists a tab: by quality either way, by type (then quality) or by name.
+enum Order { RAREST_FIRST, COMMONEST_FIRST, BY_TYPE, BY_NAME }
 
 const GROUP: StringName = &"player_inventory"
+## Bag rules as in Zelda Tears of the Kingdom (the owner's 13/12 decision: follow the references):
+## weapons and apparel take one place each and a tab holds BAG_PLACES_BY_TAB of them (TotK ends
+## with 20 weapon places); materials and food stack up to STACK_LIMIT each (TotK's 999). A piece can
+## be locked (Genshin's lock): a locked piece is neither dropped nor sold. Claude's numbers, based
+## on TotK; the owner did not pick them.
+const BAG_PLACES_BY_TAB: Dictionary[ItemCatalog.Tab, int] = {
+	ItemCatalog.Tab.WEAPONS: 20, ItemCatalog.Tab.APPAREL: 20
+}
+const STACK_LIMIT: int = 999
 
 @export var starting_items: Dictionary[StringName, int] = {&"espada_curta": 1, &"broquel": 1}
 @export var starting_coins: int = 50
@@ -20,6 +34,8 @@ const GROUP: StringName = &"player_inventory"
 @export var vitals: Vitals
 
 var coins: int = 0
+## The "New" marks and the locks on the cards.
+var marks: ItemMarks = ItemMarks.new()
 
 var _counts: Dictionary[StringName, int] = {}
 var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
@@ -27,6 +43,7 @@ var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	marks.changed.connect(changed.emit)
 	_counts.merge(starting_items)
 	coins = starting_coins
 
@@ -39,12 +56,20 @@ func _ready() -> void:
 
 
 func add_item(item: StringName, count: int) -> void:
+	if count_of(item) == 0:
+		marks.mark_new(item)
+
 	_counts[item] = _counts.get(item, 0) + count
 	changed.emit()
 
 
 ## O que um bicho deixou: entra na bolsa e avisa a tela (o "+1" com som).
 func pick_up(item: StringName, count: int) -> void:
+	if not can_take(item, count):
+		pickup_refused.emit(item)
+
+		return
+
 	add_item(item, count)
 	item_picked_up.emit(item, count)
 
@@ -72,6 +97,7 @@ func remove_item(item: StringName, count: int) -> void:
 		return
 
 	_counts.erase(item)
+	marks.forget(item)
 	unequip(item)
 	changed.emit()
 
@@ -87,7 +113,7 @@ func add_coins(amount: int) -> void:
 
 ## Compra count pelo preço de cada um, se as moedas pagam o total.
 func buy(item: StringName, price: int, count: int = 1) -> bool:
-	if count <= 0 or price * count > coins:
+	if count <= 0 or price * count > coins or not can_take(item, count):
 		return false
 
 	add_coins(-price * count)
@@ -109,7 +135,21 @@ func sell(item: StringName, price: int, count: int = 1) -> bool:
 
 ## Quantos a loja pode levar: o equipado fica (no Genshin, a arma em uso não vai à venda).
 func sellable_count(item: StringName) -> int:
+	if marks.is_locked(item):
+		return 0
+
 	return count_of(item) - (1 if is_equipped(item) else 0)
+
+
+## There is room for count more of item: a free place in its tab for a new piece, or room in the
+## stack.
+func can_take(item: StringName, count: int) -> bool:
+	var tab: ItemCatalog.Tab = ItemCatalog.info(item)["tab"]
+
+	if not BAG_PLACES_BY_TAB.has(tab):
+		return count_of(item) + count <= STACK_LIMIT
+
+	return count_of(item) > 0 or items_in(tab).size() < BAG_PLACES_BY_TAB[tab]
 
 
 func can_use(item: StringName) -> bool:
@@ -149,6 +189,8 @@ func equip(item: StringName) -> void:
 		return
 
 	_equipped[ItemCatalog.slot_of(item)] = item
+	# Putting it on is looking at it: no "New" mark on what the hero wears.
+	marks.mark_seen(item)
 	equipment_changed.emit()
 
 
@@ -191,9 +233,9 @@ func equipped_in(slot: ItemCatalog.Slot) -> StringName:
 	return _equipped.get(slot, &"")
 
 
-## Os itens da aba pela qualidade, como o Genshin ordena: a raridade maior primeiro (ou a menor, com
-## rarest_first falso); na mesma raridade vale a ordem do catálogo.
-func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringName]:
+## The tab's items in order: by quality as Genshin sorts (rarest first, or commonest first; on equal
+## quality the catalog's order), or by type or name with ties by quality (rarest first).
+func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[StringName]:
 	var items: Array[StringName] = []
 	var catalog_order: Dictionary[StringName, int] = {}
 
@@ -207,9 +249,28 @@ func items_in(tab: ItemCatalog.Tab, rarest_first: bool = true) -> Array[StringNa
 		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)
 
-	items.sort_custom(_comes_first.bind(rarest_first, catalog_order))
+	items.sort_custom(_comes_first.bind(order != Order.COMMONEST_FIRST, catalog_order))
+
+	if order in [Order.BY_TYPE, Order.BY_NAME]:
+		var by_quality: Array[StringName] = items.duplicate()
+		var key: StringName = &"type" if order == Order.BY_TYPE else &"name"
+
+		items.sort_custom(_comes_first_by.bind(key, by_quality))
 
 	return items
+
+
+## Sorts by the item's words under key; equal words keep the order the list already has.
+func _comes_first_by(
+	first: StringName, second: StringName, key: StringName, before: Array[StringName]
+) -> bool:
+	var first_words: String = ItemCatalog.info(first)[key]
+	var second_words: String = ItemCatalog.info(second)[key]
+
+	if first_words == second_words:
+		return before.find(first) < before.find(second)
+
+	return first_words.naturalnocasecmp_to(second_words) < 0
 
 
 func _comes_first(

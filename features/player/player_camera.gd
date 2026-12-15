@@ -45,6 +45,12 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
+## Metres taken off the arm (the fallen body seen up close).
+var pull_in: float = 0.0:
+	set(value):
+		pull_in = value
+		_follow_pitch()
+
 ## Um bicho caça o jogador (PlayerCombat.is_fighting): a câmera vai para o enquadramento de combate.
 var is_fighting: bool = false
 
@@ -178,6 +184,33 @@ func slide_pivot(offset: Vector3, seconds: float) -> void:
 	_slide_tween.tween_property(self, "position:z", local.z, seconds)
 
 
+## Swings the look to pitch and yaw (radians, yaw around the pivot), raises the pivot height
+## metres and brings the camera closer metres over seconds (the fallen body seen from its side, up
+## close); 0 seconds sets them at once. Takes over a mount's rise still under way.
+func swing_to(pitch: float, height: float, seconds: float, yaw: float, closer: float) -> void:
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	if seconds <= 0.0:
+		_pitch.rotation.x = pitch
+		rotation.y = yaw
+		lift = height
+		pull_in = closer
+
+		return
+
+	_rise_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	_rise_tween.tween_property(_pitch, "rotation:x", pitch, seconds)
+	_rise_tween.tween_property(self, "rotation:y", yaw, seconds)
+	_rise_tween.tween_property(self, "lift", height, seconds)
+	_rise_tween.tween_property(self, "pull_in", closer, seconds)
+
+
+## Up and down of the look now (negative looks down).
+func pitch() -> float:
+	return _pitch.rotation.x
+
+
 ## A câmera de verdade, na ponta dos braços.
 func lens() -> Camera3D:
 	return _camera
@@ -254,6 +287,6 @@ func _follow_pitch() -> void:
 
 	var fight: float = smoothstep(0.0, 1.0, _fight)
 
-	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight)
+	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight - pull_in)
 	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
 	_camera.rotation.x = -FIGHT_TILT * fight
