@@ -34,6 +34,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
 
+import heavy_holds  # noqa: E402
 import retarget  # noqa: E402
 import sword_holds  # noqa: E402
 import sword_moves  # noqa: E402
@@ -48,11 +49,13 @@ GRIP_SOURCE = PROJECT_DIR / "art" / "animations" / "ual1.glb"
 GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 # the empty left hand of the clips without a buckler: the loose fingers of the library's idle
 RELAXED_ACTION_BY_SIDE = {"_l": "Idle_Loop"}
-# every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS)
-AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS}
-CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS}
-CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES}
-CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS}
+# every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS), and the heavy
+# two-handed ones of the club, the axe and the mace (heavy_holds)
+AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS}
+CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS, **heavy_holds.CARRIED_CLIPS}
+CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES}
+CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS}
+HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
 # The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
 # the hand takes or lets go of them, which of them, and whether they come to the hand.
@@ -344,14 +347,14 @@ def bake_sword_moves(character, fingers: dict, relaxed: dict, libraries: dict) -
 
     for name, (frames, keys) in carried.items():
         drop_action(name)
-        sword_rig.bake(rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD))
+        sword_rig.bake(rig, name, keys, frames, SWINGING_ARMS.get(name, ()), hold=HOLDS.get(name, sword_rig.SHIELD))
 
 
 def bake_authored_clip(rig, name: str) -> None:
     drop_action(name)
     pinned = (CHAIN_FRAMES[name],) if name in CHAIN_FRAMES else ()
     sword_rig.bake(
-        rig, name, AUTHORED[name], cut=name in CUT_CLIPS, pinned=pinned, hold=sword_holds.HOLDS.get(name, sword_rig.SHIELD),
+        rig, name, AUTHORED[name], cut=name in CUT_CLIPS, pinned=pinned, hold=HOLDS.get(name, sword_rig.SHIELD),
         grab=GRABS.get(name),
     )
 
@@ -389,8 +392,8 @@ if __name__ == "__main__":
     if "--review" in arguments:
         folder = arguments[arguments.index("--review") + 1]
         sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
-        bare = tuple(name for name, hold in sword_holds.HOLDS.items() if hold in sworded)
-        shield_alone = tuple(name for name, hold in sword_holds.HOLDS.items() if hold not in sworded)
+        bare = tuple(name for name, hold in HOLDS.items() if hold in sworded)
+        shield_alone = tuple(name for name, hold in HOLDS.items() if hold not in sworded)
         sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, bare, shield_alone)
         sys.exit(0)
 

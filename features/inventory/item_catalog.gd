@@ -77,6 +77,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 60,
 		"model": "res://art/weapons/adaga.glb",
 		"moveset": FighterMoves.Moveset.THRUST,
+		"one_hand_only": true,
 		"stats": {Stat.POWER: 0.7, Stat.REACH: -0.2, Stat.SPEED: 1.3, Stat.WEIGHT: 1.0},
 		"text": "Short and quick. Weak against hide, but it never leaves you open for long.",
 	},
@@ -461,6 +462,11 @@ static func restores_of(item: StringName) -> Dictionary:
 ## Os status da peça (vazio no que não se veste nem se empunha).
 static func stats_of(item: StringName) -> Dictionary:
 	return info(item).get("stats", {})
+
+
+## Falso na arma curta demais para a segunda mão (a adaga: lâmina de um palmo, cabo de um punho).
+static func allows_two_hands(item: StringName) -> bool:
+	return not info(item).get("one_hand_only", false)
 
 
 ## What the weapon does with the cut button; a sword, or no weapon, cuts.

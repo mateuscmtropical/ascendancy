@@ -6,14 +6,16 @@ extends Node3D
 ## [--mood=<nome de FaceAnimator.Mood>] [--blink] fecha os olhos.
 ## [--strip=<quantos> --until=<instante final>] põe o clipe em fila, um corpo por instante de
 ## --seconds a --until, visto de lado por uma câmera sem perspectiva ([--strip-view=front]
-## vê de frente).
+## vê de frente). Sem --camera (no shot.sh, câmera ""): a câmera nomeada passaria por cima da
+## da fila.
 ## [--gesture=look_around|shift_weight|roll_shoulders|stretch] põe o trejeito do BodyAccents no
 ## instante --seconds dele (na fila, de --seconds a --until) por cima do descanso parado;
 ## [--dip=<0..1>] dobra os joelhos do pouso e [--head-lead=<rad>] adianta a cabeça na curva.
 ## Câmeras: FightSide, FightThree, FightFront, FightBehind (atrás do ombro, como a do jogo),
 ## FaceClose (segue a cabeça).
-## [--weapon=espada_curta|lanca|clava] põe a arma inicial (art/weapons) na mão direita; a espada
-## leva o broquel na esquerda. Só para o print: o jogo ainda não usa essas armas.
+## [--weapon=espada_curta|lanca|clava|machado|maca] põe a arma (art/weapons) na mão direita; a
+## espada leva o broquel na esquerda; clava, machado e maça ficam na pegada do jogo (WeaponHands),
+## para conferir os clipes pesados de duas mãos (--animation=melee/Heavy_Smash_2H).
 
 const BLINK_ARGUMENT: String = "--blink"
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
@@ -56,6 +58,10 @@ const STRIP_EYE_BY_VIEW: Dictionary[String, Vector3] = {
 }
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const OFF_HAND_BY_WEAPON: Dictionary[String, String] = {"espada_curta": "broquel"}
+## Armas presas como no jogo (WeaponHands.MAIN_GRIP_*); as outras vão no encaixe da espada do herói.
+const GAME_GRIP_WEAPONS: Dictionary[String, bool] = {
+	"espada_curta": true, "clava": true, "machado": true, "maca": true
+}
 ## Onde a mão pega cada arma: a lança vai pela pegada de trás, para a haste não cruzar o corpo.
 const HOLD_MARKER_BY_WEAPON: Dictionary[String, String] = {"lanca": "grip_off"}
 const SKELETON_PATH: NodePath = ^"Body/Armature/Skeleton3D"
@@ -176,12 +182,12 @@ func _read_weapon(weapon_name: String) -> void:
 
 ## A espada curta e o broquel ficam na pegada do jogo (WeaponHands); a espada do herói, na dela.
 func _arm_fighter(fighter: CharacterModel) -> void:
-	var is_starter: bool = OFF_HAND_BY_WEAPON.has(_weapon_name)
+	var is_game_grip: bool = GAME_GRIP_WEAPONS.has(_weapon_name)
 
 	if _weapon_name.is_empty():
 		return
 
-	if not is_starter:
+	if not is_game_grip:
 		_hold(
 			fighter,
 			_weapon_name,
@@ -199,6 +205,10 @@ func _arm_fighter(fighter: CharacterModel) -> void:
 		WeaponHands.MAIN_GRIP_BASIS,
 		WeaponHands.MAIN_GRIP_OFFSET
 	)
+
+	if not OFF_HAND_BY_WEAPON.has(_weapon_name):
+		return
+
 	_hold(
 		fighter,
 		OFF_HAND_BY_WEAPON[_weapon_name],

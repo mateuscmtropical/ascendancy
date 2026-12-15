@@ -220,7 +220,7 @@ func clip_for(animation: StringName) -> StringName:
 	if _fighter.is_blocking() and steps.has(animation):
 		return steps[animation]
 
-	return WeaponPoses.stance_clip(hold(), animation)
+	return WeaponPoses.stance_clip(hold(), animation, _weapon_in(ItemCatalog.Slot.MAIN_HAND))
 
 
 ## A pegada de agora: espada e escudo, uma das duas sozinha ou uma delas nas duas mãos.
@@ -420,7 +420,7 @@ func _place_weapons() -> void:
 	var sword: Node3D
 
 	# Toda troca de arma passa aqui: guardada, a pegada de duas mãos cai; postura e golpes juntos.
-	_is_two_handed = _is_two_handed and _is_armed and main_weapon != ""
+	_is_two_handed = _is_two_handed and _is_armed and _allows_two_hands(main_weapon)
 	_is_shield_two_handed = (
 		_is_shield_two_handed and _is_armed and off_weapon != "" and not _is_two_handed
 	)
@@ -471,7 +471,9 @@ func is_two_handed() -> bool:
 
 ## Com as duas armas de fora, a que muda de lugar (o escudo vai às costas ou a espada à cintura, ou
 ## voltam) faz o gesto e troca no instante da pegada, como ao sacar; sem isso a troca é na hora.
-func _set_grip(is_two_handed: bool, is_shield_two_handed: bool) -> void:
+func _set_grip(wants_two_hands: bool, is_shield_two_handed: bool) -> void:
+	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
+	var is_two_handed: bool = wants_two_hands and _allows_two_hands(main_weapon)
 	var clip: StringName = WeaponPoses.grip_clip(
 		_has_sword() and is_shield_two_handed != _is_shield_two_handed,
 		is_shield_two_handed,
@@ -618,17 +620,23 @@ func _refresh_hold() -> void:
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
 	var is_showing_stance: bool = shown != &"" and [_shown_animation, asked].has(shown)
 	var held_now: WeaponPoses.Hold = hold()
+	var main_weapon: String = _weapon_in(ItemCatalog.Slot.MAIN_HAND)
 	var from_seconds: float
 
 	_fighter.is_two_handed = _is_armed and held_now == WeaponPoses.Hold.TWO_HAND
 	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER if _fighter.is_two_handed else 1.0
-	_fighter.clip_by_move.assign(WeaponPoses.MOVE_CLIPS_BY_HOLD[held_now] if _is_armed else {})
+	_fighter.clip_by_move.assign(WeaponPoses.move_clips(held_now, main_weapon) if _is_armed else {})
 
 	if not is_showing_stance or clip_for(asked) == shown:
 		return
 
 	from_seconds = _model.animation_phase() * _model.animation_length(clip_for(asked))
 	_model.play_animation(animation_for(asked), 1.0, HOLD_BLEND_SECONDS, from_seconds)
+
+
+## Duas mãos só numa arma de verdade e que tenha cabo para a segunda mão (a adaga não tem).
+func _allows_two_hands(main_weapon: String) -> bool:
+	return main_weapon != "" and ItemCatalog.allows_two_hands(StringName(main_weapon))
 
 
 ## O nome do glb da arma equipada no lugar, ou vazio se não há.

@@ -154,8 +154,28 @@ static func hold_of(
 
 
 ## O clipe de postura (parado, passo, pulo) na pegada; o que a tabela não troca fica como veio.
-static func stance_clip(hold: Hold, animation: StringName) -> StringName:
-	return STANCE_CLIPS_BY_HOLD[hold].get(animation, animation)
+## Em duas mãos, armas pesadas (WeaponStyles) usam o clipe próprio se ele existir no melee.glb.
+static func stance_clip(hold: Hold, animation: StringName, weapon_name: String = "") -> StringName:
+	var fallback: StringName = STANCE_CLIPS_BY_HOLD[hold].get(animation, animation)
+
+	if hold == Hold.TWO_HAND and weapon_name != "":
+		return WeaponStyles.stance_clip(weapon_name, animation, fallback)
+
+	return fallback
+
+
+## Os clipes de golpe da pegada; em duas mãos, sobrepõe os do estilo da arma se existirem.
+static func move_clips(
+	hold: Hold, weapon_name: String = ""
+) -> Dictionary[FighterMoves.Move, StringName]:
+	var clips: Dictionary[FighterMoves.Move, StringName] = {}
+
+	clips.assign(MOVE_CLIPS_BY_HOLD[hold])
+
+	if hold == Hold.TWO_HAND and weapon_name != "":
+		clips.merge(WeaponStyles.move_clips(weapon_name), true)
+
+	return clips
 
 
 ## Todo clipe de melee.glb que alguma pegada pode pedir (para os testes conferirem que existem).
@@ -176,6 +196,8 @@ static func every_clip() -> Array[StringName]:
 
 	for table in tables:
 		clips.append_array(table.values())
+
+	clips.append_array(WeaponStyles.available_clips())
 
 	return clips
 

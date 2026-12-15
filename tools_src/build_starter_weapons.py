@@ -14,7 +14,7 @@ Madeira e couro usam uma textura pequena pintada aqui (faixas de veio e de tira,
 ferro é cor de vértice no material de metal da cidade, como a espada do herói (build_hero_sword.py).
 
 Uso:
-  blender -b --factory-startup -P tools_src/build_starter_weapons.py
+  blender -b --factory-startup -P tools_src/build_starter_weapons.py [-- nome...]
 """
 
 import itertools
@@ -342,30 +342,38 @@ def knot(b: town.Builder, center: tuple, radius: float) -> None:
     hull(b, points, "madeira", town.WHITE, uv=band_uv("carvalho"))
 
 
-CLUB_MAIN = 0.12
-CLUB_OFF = 0.205
-CLUB_STRIKE = 0.42
-CLUB_LENGTH = 0.725
-BAND_BOTTOM = 0.47
-BAND_TOP = 0.515
+# Duas mãos: a segunda mão (grip_off) fica HILT_SPACING abaixo da primeira, onde os clipes melee/*_2H põem a palma
+# esquerda (tools_src/sword_rig.py), perto do pomo. O cabo cresce para baixo da mão o mesmo tanto que a mão subiu, então
+# da mão à cabeça nada muda (mesmo alcance). Pomo a 8,5 cm da mão de baixo: número do Claude, dono não escolheu.
+HILT_SPACING = 0.0875
+CLUB_OFF = 0.085
+CLUB_MAIN = CLUB_OFF + HILT_SPACING
+CLUB_HANDLE_EXTRA = CLUB_MAIN - 0.12  # a mão ficava a 12 cm do pomo
+CLUB_HEAD = 0.24 + CLUB_HANDLE_EXTRA  # onde o cabo fino vira a cabeça
+CLUB_STRIKE = 0.42 + CLUB_HANDLE_EXTRA
+CLUB_LENGTH = 0.725 + CLUB_HANDLE_EXTRA
+BAND_BOTTOM = 0.47 + CLUB_HANDLE_EXTRA
+BAND_TOP = 0.515 + CLUB_HANDLE_EXTRA
 
 
 def club_radius(s: float) -> float:
     """Raio do corpo da clava ao longo do comprimento: pomo, cabo fino e a cabeça que engrossa."""
-    profile = [(0.0, 0.012), (0.012, 0.024), (0.03, 0.023), (0.05, 0.0175), (0.24, 0.019), (0.32, 0.026), (0.42, 0.036), (0.52, 0.045), (0.6, 0.051), (0.66, 0.05), (0.69, 0.045), (0.708, 0.036), (0.72, 0.02), (CLUB_LENGTH, 0.0)]
+    head = [(0.24, 0.019), (0.32, 0.026), (0.42, 0.036), (0.52, 0.045), (0.6, 0.051), (0.66, 0.05), (0.69, 0.045), (0.708, 0.036), (0.72, 0.02), (0.725, 0.0)]
+    profile = [(0.0, 0.012), (0.012, 0.024), (0.03, 0.023), (0.05, 0.0175)] + [(s + CLUB_HANDLE_EXTRA, radius) for s, radius in head]
 
     return float(numpy.interp(s, [s_ for s_, _ in profile], [radius for _, radius in profile]))
 
 
 def club(b: town.Builder) -> dict:
     generator = random.Random(23)
-    body_s = (0.0, 0.012, 0.03, 0.05, 0.24, 0.28, 0.32, 0.37, 0.42, 0.47, 0.52, 0.56, 0.6, 0.63, 0.66, 0.69, 0.708, 0.72, CLUB_LENGTH)
+    head_s = (0.24, 0.28, 0.32, 0.37, 0.42, 0.47, 0.52, 0.56, 0.6, 0.63, 0.66, 0.69, 0.708, 0.72, 0.725)
+    body_s = (0.0, 0.012, 0.03, 0.05) + tuple(s + CLUB_HANDLE_EXTRA for s in head_s)
     body = [(s, club_radius(s), 0.0, 0.0) for s in body_s[:5]] + [
         (s, club_radius(s), generator.uniform(-0.002, 0.002), generator.uniform(-0.002, 0.002)) for s in body_s[5:]
     ]
     rough_head = round_rings(body[5:], 14, generator, 0.06)
     smooth_handle = round_rings(body[:5], 14)
-    wrap = [(s, club_radius(s) + 0.0028, 0.0, 0.0) for s in (0.055, 0.135, 0.215)]
+    wrap = [(s, club_radius(s) + 0.0028, 0.0, 0.0) for s in (0.055, (0.055 + CLUB_HEAD - 0.025) / 2.0, CLUB_HEAD - 0.025)]
     band = [(s, club_radius(s) * 1.08 + 0.004, 0.0, 0.0) for s in (BAND_BOTTOM, BAND_TOP)]
 
     loft(b, smooth_handle + rough_head, "madeira", NO_TINT, band_uv("carvalho"), smooth=True)
@@ -377,7 +385,8 @@ def club(b: town.Builder) -> dict:
         radius = club_radius((BAND_BOTTOM + BAND_TOP) / 2.0) * 1.08 + 0.006
         gem(b, Matrix.Identity(4), (radius * math.cos(angle), radius * math.sin(angle), (BAND_BOTTOM + BAND_TOP) / 2.0), 0.0055, "metal", IRON_RIVET)
 
-    for s, angle in ((0.36, 0.4), (0.57, 2.3), (0.63, 4.4), (0.44, 3.6), (0.3, 2.9), (0.6, 0.9), (0.4, 5.5)):  # nós da madeira
+    for along, angle in ((0.36, 0.4), (0.57, 2.3), (0.63, 4.4), (0.44, 3.6), (0.3, 2.9), (0.6, 0.9), (0.4, 5.5)):  # nós da madeira
+        s = along + CLUB_HANDLE_EXTRA
         knot(b, (club_radius(s) * 0.98 * math.cos(angle), club_radius(s) * 0.98 * math.sin(angle), s), 0.011)
 
     with_origin(-CLUB_MAIN)
@@ -440,9 +449,16 @@ def export(b: town.Builder, name: str, markers: dict) -> None:
 WEAPONS = {"espada_curta": short_sword, "broquel": buckler, "lanca": spear, "clava": club}
 
 
+def requested(weapons: dict) -> dict:
+    """As armas pedidas depois de `--` (todas sem nome)."""
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+    return {name: build for name, build in weapons.items() if not names or name in names}
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="armas_") as texture_dir:
-        for weapon_name, build in WEAPONS.items():
+        for weapon_name, build in requested(WEAPONS).items():
             builder = town.Builder(weapon_name)
             builder.materials["madeira"] = town.textured_material("M_WeaponWood", painted_texture(Path(texture_dir)), roughness=0.85)
             SMOOTH_PIECES.clear()
