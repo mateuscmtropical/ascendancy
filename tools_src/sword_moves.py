@@ -126,14 +126,23 @@ CUT3_THROUGH = pose(
 )
 CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.34), chest=T(5, 38), blade=P(0.1, 0.86, 0.46))
 CUT3_HOLD_END = rising(CUT3_HOLD, GUARD, LAST_CUT_RISE_SHARE)
-# The plunge waits in the air on this pose (UnarmedFighter.PLUNGE_HOLD_SECONDS): sword high, both knees drawn up
-# under the body (Elden Ring's jump attack closes the body in the air; with the front leg reaching for the ground
-# and the back one trailing the legs hung half open, comparison A18), the front foot a little ahead to land on;
+# The plunge (UnarmedFighter.PLUNGE_*): in the air the body is curled on PLUNGE_TUCK, sword high and both knees
+# drawn up under it (Elden Ring's jump attack closes the body in the air; with the legs hanging half open it read
+# badly, comparison A18); over the last of the fall the game runs the clip on to PLUNGE_UP, front leg reaching for
+# the ground and back leg trailing, so the feet are down when the body lands there (UnarmedFighter.PLUNGE_HOLD_SECONDS);
 # landing is cut 3 from its strike on. How high the feet come up is the Claude's number, the owner did not choose it.
 PLUNGE_UP = pose(
     CUT3_TOP, pelvis=P(0.0, 0.30, -0.14), hips=T(-10, -6), chest=T(-18, -16), head=T(0, 6),
-    foot_l=P(-0.08, 0.50, 0.30), sole_l=T(4, 20), foot_r=P(0.18, 0.08, 0.36), sole_r=T(-25, 55),
+    foot_l=P(-0.08, 0.72, 0.0), sole_l=T(4, 10), foot_r=P(0.20, -0.08, 0.22), sole_r=T(-25, 50),
 )
+PLUNGE_TUCK = pose(
+    PLUNGE_UP, foot_l=P(-0.08, 0.50, 0.30), sole_l=T(4, 20), foot_r=P(0.18, 0.08, 0.36), sole_r=T(-25, 55),
+)
+# the frames of the plunge clip: curled in the air until PLUNGE_TUCK_END, reaching for the ground from PLUNGE_REACH
+# (0.62 s, UnarmedFighter.PLUNGE_HOLD_SECONDS) to the held sword's last frame
+PLUNGE_TUCK_END = 12
+PLUNGE_REACH = 18.5
+PLUNGE_HELD = 19
 
 # Shield up: crouched behind the buckler, over chest and chin, elbow tucked, left shoulder forward, sword
 # drawn back low.
@@ -201,7 +210,7 @@ CLIPS = {
         (27, CUT3_HOLD_END), (32, FEET_BACK), (35, FEET_HOME), (38, GUARD),
     ],
     "Jump_Chop": [
-        (0, PLUNGE_UP), (19, PLUNGE_UP), (22, CUT3_HIT), (24, CUT3_THROUGH), (27, CUT3_HOLD), (33, CUT3_HOLD_END),
+        (0, PLUNGE_TUCK), (PLUNGE_TUCK_END, PLUNGE_TUCK), (PLUNGE_REACH, PLUNGE_UP), (PLUNGE_HELD, PLUNGE_UP), (22, CUT3_HIT), (24, CUT3_THROUGH), (27, CUT3_HOLD), (33, CUT3_HOLD_END),
         (36, FEET_BACK), (38, FEET_HOME), (40, GUARD),
     ],
     "Blocking_Loop": [(0, BLOCK), (13, BLOCK_SETTLED), (26, BLOCK)],

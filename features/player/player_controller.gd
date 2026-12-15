@@ -283,6 +283,8 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
 	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
 	_apply_stance(stance)
+	if _fighter.is_plunging():
+		PlungeLegs.hold(self, _model, _fighter)
 	_pace_stride(stance)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
