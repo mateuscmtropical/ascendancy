@@ -13,7 +13,9 @@ const ROW_GAP: float = 6.0
 const ICON_SIZE: float = 48.0
 const MAX_ROWS: int = 5
 const FADE_IN_SECONDS: float = 0.15
-const HOLD_SECONDS: float = 2.6
+## Parada na tela: a faixa ficava 3,25 s inteira parada ao lado do bicho da câmera de luta
+## (revisão de 13/12); agora some em ~2 s. Número do Claude, dono não escolheu.
+const HOLD_SECONDS: float = 1.4
 const FADE_OUT_SECONDS: float = 0.5
 const PICKUP_SOUND: AudioStream = preload("res://art/audio/loot_pickup.wav")
 

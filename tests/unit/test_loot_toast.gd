@@ -76,3 +76,11 @@ func test_buying_is_not_announced_as_loot() -> void:
 	_inventory.buy(&"bread", 8)
 
 	assert_eq(_toast.shown_lines(), [])
+
+
+func test_a_row_leaves_the_screen_in_about_two_seconds() -> void:
+	_inventory.pick_up(&"boar_tusk", 1)
+
+	await wait_seconds(2.3)
+
+	assert_eq(_toast.shown_lines(), [], "it no longer sits by the fight for 3+ s")
