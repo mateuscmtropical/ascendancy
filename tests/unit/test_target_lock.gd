@@ -247,3 +247,28 @@ func _body(spot: Vector3) -> CreatureBody:
 
 func _sound() -> AudioStreamPlayer:
 	return _lock.find_children("*", "AudioStreamPlayer", false, false)[0]
+
+
+func test_the_dot_rises_with_the_wolf_in_its_leap() -> void:
+	var wolf: CreatureBody = CreatureBody.new()
+	var grounded_height: float
+
+	wolf.build(Creature.Species.WOLF, false)
+	add_child_autofree(wolf)
+	wolf.global_position = Vector3(0.0, 0.0, -4.0)
+	_ahead.global_position = Vector3(30.0, 0.0, 30.0)
+	_right.global_position = Vector3(-30.0, 0.0, 30.0)
+	await wait_physics_frames(1)
+	_lock.toggle()
+	await wait_physics_frames(1)
+	grounded_height = _lock.dot().global_position.y
+
+	wolf.wind_up(CreatureLeap.RISE_SECONDS)
+	await wait_seconds(CreatureLeap.RISE_SECONDS)
+
+	assert_eq(_lock.target(), wolf)
+	assert_gt(
+		_lock.dot().global_position.y - grounded_height,
+		0.5,
+		"o ponto sobe com o lobo no ar, não fica no chão"
+	)

@@ -22,9 +22,13 @@ func _init() -> void:
 	visible = false
 
 
-## On the chest of body, or hidden with null.
+## On the chest of body (lifted with it in a leap: the dot stayed on the ground under the jumping
+## wolf), or hidden with null.
 func follow(body: CreatureBody) -> void:
 	visible = body != null
 
 	if body != null:
-		global_position = body.global_transform * Vector3(0.0, body.height() * CHEST_SHARE, 0.0)
+		global_position = (
+			body.global_transform
+			* (body.lift_offset() + Vector3(0.0, body.height() * CHEST_SHARE, 0.0))
+		)

@@ -220,6 +220,12 @@ func height() -> float:
 	return _top
 
 
+## Quanto o bote (CreatureLeap) tirou o modelo do lugar, no espaço do corpo: o ponto da trava sobe
+## junto com o lobo no salto.
+func lift_offset() -> Vector3:
+	return _lift.position
+
+
 func is_marked() -> bool:
 	return _is_marked
 
