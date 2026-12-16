@@ -93,7 +93,9 @@ static func dug_height(
 ) -> float:
 	var blade: Vector2 = blade_at(impact, point)
 	var depth: float = ground_height - blade.x + blade.y
-	var slit: float = slit_height(impact, Vector3(point.x, ground_height, point.y))
+	# A altura dada menos o que a vala desce, e não a altura que volta de um Vector3: essa vem
+	# arredondada, e o chão que a lâmina nem toca saía "cavado" um décimo de mícron e queimado.
+	var slit: float = ground_height - slit_depth(impact, Vector3(point.x, ground_height, point.y))
 	var wall: float
 
 	if ground_height <= whole.origin.y or blade.x >= ground_height:
@@ -113,6 +115,11 @@ static func dug_height(
 ## (Impact.radius) ou SLIT_REACH no chão para cada lado dela. Devolve a altura nova (a mesma longe
 ## do plano ou fora da lâmina).
 static func slit_height(impact: Impact, ground: Vector3) -> float:
+	return ground.y - slit_depth(impact, ground)
+
+
+## Quanto a vala de slit_height desce em ground: zero longe do plano ou fora da lâmina.
+static func slit_depth(impact: Impact, ground: Vector3) -> float:
 	var plane: Plane = impact.blade_plane()
 	var offset: Vector3 = ground - impact.origin
 	var along: float = offset.dot(impact.direction)
@@ -122,12 +129,12 @@ static func slit_height(impact: Impact, ground: Vector3) -> float:
 	var gap: float = plane.distance_to(ground) / band
 
 	if along < 0.0 or along > impact.length or absf(across) > impact.half_width:
-		return ground.y
+		return 0.0
 
 	if absf(gap) >= 1.0:
-		return ground.y
+		return 0.0
 
-	return ground.y - CENTER_DEPTH * (1.0 - gap * gap)
+	return CENTER_DEPTH * (1.0 - gap * gap)
 
 
 ## O corte leva embora o chão debaixo de foot (o pé de uma planta, no mundo)?

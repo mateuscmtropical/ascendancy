@@ -132,7 +132,6 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 ## chão de cratera que já cobre a lâmina (aberto antes com prepare_blast).
 func cut_trench(impact: Impact, whole: Impact) -> void:
 	var scar: WildsScar = _scar_at(impact.origin)
-	var reach: float = CutTrench.footprint(impact).size.length() / 2.0
 
 	if scar == null:
 		return
@@ -140,7 +139,7 @@ func cut_trench(impact: Impact, whole: Impact) -> void:
 	scar.forget_draft()
 	scar.ground.water_level = streamer.water_level_at
 
-	for slice in WildsScarArea.slices_for(scar, reach):
+	for slice in WildsScarArea.slices_under(scar, CutTrench.footprint(impact)):
 		push(_on_placed.bind(scar, scar.ground.cut_trench.bind(impact, whole, slice)))
 
 	_plants.conform_soon(scar)
