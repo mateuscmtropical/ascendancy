@@ -14,7 +14,7 @@ extends Node3D
 ## Nenhuma partícula troca de visível, nem no golpe nem no que a lâmina cruza: GPUParticles3D que
 ## passa a visível pergunta à thread de desenho se está parada e o jogo espera a resposta. A cena já
 ## nasce à vista com tudo o que se vê escondido (clarão, lâmina, luzes) e as partículas paradas, e
-## os estouros do que ela cruza (MAX_HITS) já estão montados.
+## os estouros do que ela cruza (MAX_HITS) são montados antes, parados e já à vista.
 
 ## Metros por segundo da lâmina: 25 m em meio segundo, devagar o bastante para se ver passar.
 const SLASH_SPEED: float = 50.0
@@ -98,12 +98,6 @@ func _ready() -> void:
 	set_physics_process(false)
 	_bursts.append(_hit)
 
-	for _extra in MAX_HITS - 1:
-		var burst: Node3D = _hit.duplicate()
-
-		add_child(burst)
-		_bursts.append(burst)
-
 
 func _physics_process(delta: float) -> void:
 	var step: float = minf(SLASH_SPEED * delta, _length - _travelled)
@@ -136,6 +130,20 @@ static func hit_shake_energy(energy: float) -> float:
 	return energy * HIT_SHAKE_SHARE
 
 
+## Os MAX_HITS estouros do que a lâmina cruza já estão montados?
+func has_all_bursts() -> bool:
+	return _bursts.size() >= MAX_HITS
+
+
+## Monta mais um estouro (três partículas paradas, já à vista). Quem guarda a lâmina pronta
+## (CleaveEffectStock) chama um por passo; play monta os que faltarem.
+func build_burst() -> void:
+	var burst: Node3D = _hit.duplicate()
+
+	add_child(burst)
+	_bursts.append(burst)
+
+
 ## Solta a lâmina de impact: da saída dela ao longo do rumo (deitado, não vertical) até o fim.
 func play(impact: Impact) -> void:
 	var origin: Vector3 = impact.origin
@@ -154,6 +162,9 @@ func play(impact: Impact) -> void:
 
 	if _has_played:
 		return
+
+	while not has_all_bursts():
+		build_burst()
 
 	_has_played = true
 	_energy = energy

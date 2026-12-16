@@ -8,6 +8,8 @@ const EFFECT_SCENE: PackedScene = preload("res://features/destruction/cleave_eff
 const ENERGY: float = 3000.0
 const SEEN_IN_FLIGHT: PackedStringArray = ["Flash", "Light", "Slash", "Wake/Glow"]
 const HIT_PARTICLES: PackedStringArray = ["Dust", "Chips", "Sparks"]
+## Passos de física para o estoque encher do zero: uma lâmina ou um estouro por passo.
+const FILL_STEPS: int = CleaveEffectStock.SIZE * CleaveEffect.MAX_HITS + 2
 
 var _stage: Node3D
 
@@ -18,7 +20,7 @@ func before_each() -> void:
 
 
 func test_the_blade_flies_and_bursts_without_any_particles_turning_visible() -> void:
-	var effect: CleaveEffect = _effect()
+	var effect: CleaveEffect = _stocked_effect()
 	var particles: Array[Node] = effect.find_children("*", "GPUParticles3D", true, false)
 	var seen_before: Array = particles.map(_is_seen)
 
@@ -89,15 +91,16 @@ func test_each_thing_the_blade_crosses_gets_its_own_burst_and_scar() -> void:
 			assert_true(bursting[index].get_node(particles).emitting, particles + " solta")
 
 
-func test_the_stock_fills_one_blade_a_step_and_the_cut_takes_ready_ones() -> void:
+func test_the_stock_fills_a_little_each_step_and_the_cut_takes_ready_blades() -> void:
 	var stock: CleaveEffectStock = CleaveEffectStock.new()
 	var taken: Array[CleaveEffect] = []
 
 	_stage.add_child(stock)
-	await wait_physics_frames(2)
-	assert_between(stock.waiting_count(), 1, 3, "uma por passo, não todas de uma vez")
-	await wait_physics_frames(CleaveEffectStock.SIZE + 2)
-	assert_eq(stock.waiting_count(), CleaveEffectStock.SIZE, "uma por lâmina do corte riscado")
+	await wait_physics_frames(3)
+	assert_eq(stock.waiting_count(), 1, "uma lâmina ou um estouro por passo, não tudo de uma vez")
+	assert_false(stock.is_full())
+	await wait_physics_frames(FILL_STEPS)
+	assert_true(stock.is_full(), "uma lâmina completa por lâmina do corte riscado")
 	assert_eq(stock.get_child_count(), CleaveEffectStock.SIZE, "e para de fazer mais")
 
 	for _blade_index in CleaveEffectStock.SIZE:
@@ -105,31 +108,47 @@ func test_the_stock_fills_one_blade_a_step_and_the_cut_takes_ready_ones() -> voi
 
 	assert_eq(stock.get_child_count(), CleaveEffectStock.SIZE, "o golpe não monta nenhuma")
 	assert_eq(stock.waiting_count(), 0)
-	assert_true(taken.all(func(effect: CleaveEffect) -> bool: return effect.is_inside_tree()))
+	assert_true(taken.all(func(effect: CleaveEffect) -> bool: return effect.has_all_bursts()))
 
 	taken.append(stock.take())
 	assert_true(taken[-1].is_inside_tree(), "sem estoque, a lâmina é feita na hora")
 
 	taken.map(func(effect: CleaveEffect) -> void: effect.free())
 	stock.refill()
-	await wait_physics_frames(CleaveEffectStock.SIZE + 2)
-	assert_eq(stock.waiting_count(), CleaveEffectStock.SIZE, "a carga seguinte enche de novo")
+	await wait_physics_frames(FILL_STEPS)
+	assert_true(stock.is_full(), "a carga seguinte enche de novo")
+
+
+## Golpe solto antes de o estoque acabar de montar a lâmina: ela termina de se montar no play.
+func test_a_blade_taken_half_built_still_bursts_on_everything_it_crosses() -> void:
+	var effect: CleaveEffect = _effect()
+
+	assert_false(effect.has_all_bursts())
+	effect.play(_blade())
+
+	assert_true(effect.has_all_bursts())
+	assert_eq(effect._bursts.size(), CleaveEffect.MAX_HITS)
 
 
 func test_a_cast_cleave_puts_no_new_blade_in_the_scene() -> void:
 	var spell: CleaveSpell = CleaveSpell.new()
-	var blades_before: int
+	var nodes_before: int
 
 	spell.aim_from = _stage
 	_stage.add_child(spell)
-	await wait_physics_frames(CleaveEffectStock.SIZE + 2)
-	blades_before = _blade_count()
-	assert_eq(blades_before, CleaveEffectStock.SIZE + 1, "as do estoque e a do aquecimento")
+	await wait_physics_frames(FILL_STEPS)
+	nodes_before = _effect_node_count()
+	assert_eq(_blade_count(), CleaveEffectStock.SIZE + 1, "as do estoque e a do aquecimento")
 
 	spell._slash(ENERGY)
 
-	assert_eq(_blade_count(), blades_before, "a lâmina do golpe já estava na cena")
+	assert_eq(_effect_node_count(), nodes_before, "o golpe não monta lâmina nem partícula")
 	assert_eq(spell._effects.waiting_count(), CleaveEffectStock.SIZE - 1)
+
+
+## Lâminas e partículas delas na cena.
+func _effect_node_count() -> int:
+	return _blade_count() + _stage.find_children("*", "GPUParticles3D", true, false).size()
 
 
 func _blade_count() -> int:
@@ -140,6 +159,16 @@ func _effect() -> CleaveEffect:
 	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
 
 	_stage.add_child(effect)
+
+	return effect
+
+
+## Uma lâmina como o estoque a entrega: com todos os estouros montados.
+func _stocked_effect() -> CleaveEffect:
+	var effect: CleaveEffect = _effect()
+
+	for _burst in CleaveEffect.MAX_HITS - 1:
+		effect.build_burst()
 
 	return effect
 
