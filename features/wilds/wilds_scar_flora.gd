@@ -128,6 +128,10 @@ func conform_part(ground: BlastGround, part: Vector2i, area: Rect2 = WildsScar.E
 	var first: int = plant_count() * part.x / part.y
 	var last: int = _groups.size() * (part.x + 1) / part.y
 
+	# Acerto do previsto pela metade (settle_part) ainda na fila: este faz tudo, como antes.
+	if _seen != null:
+		area = WildsScar.EVERYWHERE
+
 	_forget_seen()
 
 	if part.x == 0:

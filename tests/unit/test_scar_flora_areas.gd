@@ -49,6 +49,39 @@ func test_damage_areas_join_until_the_plants_are_settled() -> void:
 	assert_eq(scar.dirty_flora_area(), Rect2(0.0, 0.0, 11.0, 1.0))
 
 
+## O sulco da bola de fogo baixa o chão: as plantas dele descem junto (antes ficavam no ar, a
+## não ser que um talho ou cratera depois acertasse o chão inteiro).
+func test_the_fireball_groove_brings_its_plants_down_with_it() -> void:
+	var from: Vector3 = _spawn + Vector3(-6.0, 0.0, 0.0)
+	var to: Vector3 = _spawn + Vector3(6.0, 0.0, 0.0)
+	var scar: WildsScar
+	var floras: Array[WildsScarFlora] = []
+
+	_scars._marks.open_groove(from, to, 2.0)
+	_scars.flush_jobs()
+	await wait_process_frames(2)
+	_scars._marks.dig_groove(from, to, 2.0, 0.6)
+	_scars._marks.settle_groove()
+
+	for _round in 4:
+		_scars.flush_jobs()
+		await wait_process_frames(2)
+
+	scar = _scars._scar_at(_spawn)
+	floras.assign(scar._flora_by_chunk.values())
+	assert_gt(floras.size(), 0, "o chão do sulco leva plantas")
+
+	for flora in floras:
+		flora.conform(scar.ground)
+
+	assert_true(
+		floras.all(
+			func(flora: WildsScarFlora) -> bool: return flora._content._dirty_groups.is_empty()
+		),
+		"nenhuma planta ficou no ar"
+	)
+
+
 func _blast_at(center: Vector3) -> WildsScar:
 	var radius: float = FIREBALL * ExplosionSpell.CRATER_SHARE
 
