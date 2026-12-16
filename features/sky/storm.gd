@@ -221,11 +221,16 @@ func _shelter(camera: Camera3D, delta: float) -> void:
 
 
 func _has_roof_over(spot: Vector3) -> bool:
+	return has_roof_over(get_world_3d(), spot)
+
+
+## Há telhado (ou outra coisa do mundo) por cima de spot, até ROOF_HEIGHT.
+static func has_roof_over(world: World3D, spot: Vector3) -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		spot, spot + Vector3.UP * ROOF_HEIGHT, Destruction.WORLD_LAYER
 	)
 
-	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return not world.direct_space_state.intersect_ray(query).is_empty()
 
 
 func _count_down_bolt(camera: Camera3D, delta: float) -> void:

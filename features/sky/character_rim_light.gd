@@ -9,15 +9,25 @@ extends DirectionalLight3D
 ## legível à noite de Elden Ring; a cor é a da style-bible (#BFE6FF, oposta ao sol).
 ## Custo: uma luz direcional sem sombra a mais, que fora dos personagens é só um teste de máscara
 ## por pixel. Falta medir no PC do dono.
+## Sem sombra ela atravessaria o telhado: com a câmera debaixo de teto (o mesmo raio da chuva,
+## Storm.has_roof_over) ela apaga devagar, e volta ao sair.
 
 const RIM_COLOR: Color = Color(0.749, 0.902, 1.0)
 ## Fração da força do sol (ou da lua) agora. Número do Claude, dono não escolheu.
 const ENERGY_SHARE: float = 0.35
 ## Altura de onde ela vem, acima do horizonte. Número do Claude, dono não escolheu.
 const ELEVATION_DEGREES: float = 25.0
+## Os mesmos tempos da chuva debaixo de teto (Storm).
+const ROOF_CHECK_SECONDS: float = Storm.ROOF_CHECK_SECONDS
+const ROOF_FADE_PER_SECOND: float = Storm.ROOF_FADE_PER_SECOND
 
 ## A luz do sol e da lua da cena (a mesma, girada pelo DayNightCycle).
 var sun: DirectionalLight3D
+
+## 1 = céu aberto por cima da câmera, 0 = debaixo de teto.
+var _openness: float = 1.0
+var _roof_wait: float = 0.0
+var _is_under_roof: bool = false
 
 
 func _ready() -> void:
@@ -29,7 +39,8 @@ func _ready() -> void:
 	_follow_sun()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_check_roof(delta)
 	_follow_sun()
 
 
@@ -48,7 +59,7 @@ static func energy_for(sun_energy: float) -> float:
 
 
 func _follow_sun() -> void:
-	var is_lit: bool = sun != null and sun.visible
+	var is_lit: bool = sun != null and sun.visible and _openness > 0.0
 	var to_light: Vector3
 
 	visible = is_lit
@@ -57,5 +68,19 @@ func _follow_sun() -> void:
 		return
 
 	to_light = direction_opposite(sun.global_basis.z)
-	light_energy = energy_for(sun.light_energy)
+	light_energy = energy_for(sun.light_energy) * _openness
 	global_basis = Basis.looking_at(-to_light, Vector3.UP)
+
+
+func _check_roof(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+
+	_roof_wait -= delta
+
+	if _roof_wait <= 0.0:
+		_roof_wait = ROOF_CHECK_SECONDS
+		_is_under_roof = (
+			camera != null and Storm.has_roof_over(get_world_3d(), camera.global_position)
+		)
+
+	_openness = move_toward(_openness, float(not _is_under_roof), delta * ROOF_FADE_PER_SECOND)

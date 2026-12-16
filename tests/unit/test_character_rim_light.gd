@@ -68,3 +68,27 @@ func test_without_a_sun_it_stays_dark() -> void:
 	add_child_autofree(lone)
 
 	assert_false(lone.visible)
+
+
+## Sem sombra, ela atravessava o telhado: dentro da taverna e das lojas o corpo ganhava luz fria
+## vinda de lugar nenhum. Debaixo de teto ela apaga; ao sair, volta.
+func test_under_a_roof_it_goes_out_and_comes_back_outside() -> void:
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	var roof: StaticBody3D = add_child_autofree(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = BoxShape3D.new()
+	roof.add_child(shape)
+	roof.collision_layer = Destruction.WORLD_LAYER
+	roof.position = Vector3.UP * 5.0
+	camera.current = true
+	await wait_physics_frames(2)
+	_rim._process(1.0)
+
+	assert_false(_rim.visible, "debaixo do telhado não há recorte")
+
+	camera.position = Vector3(50.0, 0.0, 0.0)
+	_rim._process(1.0)
+
+	assert_true(_rim.visible, "lá fora ele volta")
+	assert_almost_eq(_rim.light_energy, 1.35 * CharacterRimLight.ENERGY_SHARE, 0.0001)
