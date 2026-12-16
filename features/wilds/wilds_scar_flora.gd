@@ -121,9 +121,10 @@ func conform(ground: BlastGround) -> void:
 	conform_part(ground, Vector2i(0, 1))
 
 
-## O mesmo para a parte part.x de part.y partes iguais das plantas (o acerto em vários quadros).
+## O mesmo para a parte part.x de part.y partes iguais das plantas (o acerto em vários quadros),
+## só as que ficam em area (x e z do mundo): fora dela o chão não mexeu desde o último acerto.
 @warning_ignore("integer_division")
-func conform_part(ground: BlastGround, part: Vector2i) -> void:
+func conform_part(ground: BlastGround, part: Vector2i, area: Rect2 = WildsScar.EVERYWHERE) -> void:
 	var first: int = plant_count() * part.x / part.y
 	var last: int = _groups.size() * (part.x + 1) / part.y
 
@@ -133,7 +134,8 @@ func conform_part(ground: BlastGround, part: Vector2i) -> void:
 		_content.remnants.settle(_area, _shift_at.bind(ground))
 
 	for entry in range(first, last):
-		_conform_entry(ground, entry)
+		if area.has_point(Vector2(_spots[entry].x, _spots[entry].z)):
+			_conform_entry(ground, entry)
 
 
 ## As caixas que uma célula de fogo em world_point alcança.

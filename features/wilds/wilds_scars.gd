@@ -10,6 +10,10 @@ signal fire_died
 
 const MAX_SCARS: int = 6
 const JOB_BUDGET_USEC: int = 2000
+## Folga (metros) em volta da pegada do talho para acertar as plantas: a altura entre amostras do
+## chão é interpolada, então a amostra cavada mexe até uma célula do chão largo (2 m) para fora.
+## Número do Claude, dono não escolheu (não muda o que se vê).
+const TRENCH_PLANT_MARGIN: float = 3.0
 
 @export var streamer: WildsStreamer
 ## Grama alta do mundo gerado (null sem ela).
@@ -142,7 +146,7 @@ func cut_trench(impact: Impact, whole: Impact) -> void:
 	for slice in WildsScarArea.slices_under(scar, CutTrench.footprint(impact)):
 		push(_on_placed.bind(scar, scar.ground.cut_trench.bind(impact, whole, slice)))
 
-	_plants.conform_soon(scar)
+	_plants.conform_soon(scar, CutTrench.footprint(impact).grow(TRENCH_PLANT_MARGIN))
 
 
 ## Acende o fogo do chão de cratera em center depois da cratera e do queimado que estão na fila.
