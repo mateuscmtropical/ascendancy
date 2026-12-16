@@ -36,6 +36,7 @@ var _is_groove_dirty: bool = false
 ## do fio e de onde o corte saiu desce até o fundo do talho (CutTrench). slice como em dig_crater.
 func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	var area: Rect2i = _slice_of(trench_area(impact), slice)
+	var blade: TrenchBlade = TrenchBlade.new(impact, whole)
 	var corner: Vector2 = Vector2(global_position.x, global_position.z) - Vector2.ONE * size / 2.0
 
 	for offset in area.size.x * area.size.y:
@@ -45,7 +46,7 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 		var base: float = global_position.y + relief.height_at(meters)
 		var ground_height: float = base + _heights[index]
 		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
-		var dug: float = CutTrench.dug_height(impact, whole, corner + meters, ground_height, rough)
+		var dug: float = CutTrench.dug_by(blade, corner + meters, ground_height, rough)
 
 		if dug >= ground_height:
 			continue

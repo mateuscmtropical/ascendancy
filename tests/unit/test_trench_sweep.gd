@@ -25,6 +25,18 @@ const BLADES: Array[Array] = [
 ## A lâmina de BLADES deitada e sem inclinação que corre na diagonal da grade: fora da faixa dela
 ## nem a vala alcança.
 const LEVEL_DIAGONAL_BLADE: int = 8
+## Resumo das alturas do chão depois do talho de cada lâmina de BLADES (_digest).
+const DUG_DIGESTS: PackedStringArray = [
+	"21717320795db618",
+	"dcedbbbd97c9bde7",
+	"6975d6611d7942f5",
+	"4766c44243aa56fa",
+	"5b6db2827baa1eac",
+	"2e36f297a1ecf1b1",
+	"d9a5c558ccae773b",
+	"a251ae3ef8c97ba3",
+	"fbb624c2638790b4",
+]
 
 
 func test_the_swept_trench_is_the_same_ground_as_sweeping_every_sample() -> void:
@@ -38,6 +50,24 @@ func test_the_swept_trench_is_the_same_ground_as_sweeping_every_sample() -> void
 
 		assert_gt(_differing(expected, flat), 0, "a lâmina %d cava alguma coisa" % blade_index)
 		assert_eq(_differing(ground._heights, expected), 0, "o mesmo chão (%d)" % blade_index)
+
+
+## O que é igual para o trecho inteiro sai do laço das amostras (TrenchBlade): o chão cavado é o
+## mesmo, byte a byte, de quando cada amostra refazia os eixos da lâmina (resumos tirados do código
+## de antes, commit 37cf46a0), com a lâmina inteira e com um trecho de um corte de três lâminas.
+func test_the_prepared_blade_digs_byte_for_byte_the_same_trench() -> void:
+	for blade_index in BLADES.size():
+		var ground: WildsScarGround = _ground()
+		var whole: Impact = _blade(blade_index)
+		var segment: Impact
+
+		whole.parts = [_blade(0), _blade(blade_index), _blade(5)]
+		segment = _segment_of(whole, 11.0)
+		segment.parts = whole.parts
+		ground.cut_trench(_blade(blade_index), _blade(blade_index))
+		ground.cut_trench(segment, whole)
+
+		assert_eq(_digest(ground._heights), DUG_DIGESTS[blade_index], "lâmina %d" % blade_index)
 
 
 ## Na encosta o talho pintava de terra queimada metade das amostras do quadrado em volta da lâmina
@@ -111,6 +141,12 @@ func _dug_everywhere(ground: WildsScarGround, blade: Impact) -> PackedFloat32Arr
 			heights[index] = dug - base
 
 	return heights
+
+
+func _digest(heights: PackedFloat32Array) -> String:
+	var bytes: String = heights.to_byte_array().hex_encode()
+
+	return bytes.sha256_text().left(16)
 
 
 ## Em quantas amostras os dois chãos diferem (comparação exata).
