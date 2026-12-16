@@ -112,6 +112,22 @@ func test_taking_points_drops_a_plan_they_no_longer_pay() -> void:
 	notice.set_open(false)
 
 
+## Como o tgm do console de Skyrim: ligado, o herói não apanha e mana e vigor não gastam.
+func test_god_mode_takes_no_damage_and_spends_nothing() -> void:
+	_vitals.spend(Vitals.Pool.MANA, 90.0)
+	_panel.set_god_mode(true)
+	_vitals.take_damage(150.0)
+
+	assert_true(_vitals.spend(Vitals.Pool.MANA, 60.0))
+	assert_eq(_vitals.value(Vitals.Pool.HEALTH), _vitals.maximum(Vitals.Pool.HEALTH))
+	assert_eq(_vitals.value(Vitals.Pool.MANA), _vitals.maximum(Vitals.Pool.MANA))
+
+	_panel.set_god_mode(false)
+	_vitals.take_damage(150.0)
+
+	assert_lt(_vitals.value(Vitals.Pool.HEALTH), _vitals.maximum(Vitals.Pool.HEALTH), "desligado")
+
+
 func _press(key: Key) -> void:
 	var press: InputEventKey = InputEventKey.new()
 

@@ -4,7 +4,8 @@ extends CanvasLayer
 ## and refills the bars. The owner, 15/12: "um menu do admin/gm pra eu poder mudar meus status a
 ## vontade". References: the Skyrim/Fallout console (the key at the top left, under Esc, and
 ## player.setav to set an attribute) and the debug menus of Nintendo/FromSoftware builds (a plain
-## list of values with − and +). Shift + a button steps by SHIFT_STEP. Only in debug builds (the
+## list of values with − and +), and their god mode (tgm: no damage, nothing spent). Shift + a
+## button steps by SHIFT_STEP. Only in debug builds (the
 ## editor and jogar.bat); a release build never shows it. It does not pause, like the level panel.
 
 const TOGGLE_KEY: Key = KEY_QUOTELEFT
@@ -13,7 +14,7 @@ const TOGGLE_KEY: Key = KEY_QUOTELEFT
 const MOUSE_GROUP: StringName = &"frees_mouse"
 const SHIFT_STEP: int = 5
 const COINS_STEP: int = 100
-const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 520.0)
+const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 570.0)
 const ROW_HEIGHT: float = 44.0
 const TEXT_SIZE: int = 22
 const TITLE: String = "Admin"
@@ -23,6 +24,7 @@ const COINS_ROW: String = "Coins"
 const PANEL_BACK: Color = Color(0.11, 0.13, 0.19, 0.94)
 const PANEL_TEXT: Color = Color("ece5d8")
 const TITLE_INK: Color = Color("e8b64c")
+const GOD_TEXT: String = "God mode (tgm): %s"
 
 @export var combat: PlayerCombat
 @export var vitals: Vitals
@@ -34,6 +36,7 @@ var _values: Dictionary[String, Label] = {}
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 ## Row name → [what it shows, what a step of n does].
 var _rows: Dictionary[String, Array] = {}
+var _god: Button
 
 
 func _ready() -> void:
@@ -88,6 +91,17 @@ static func others_hold_mouse(me: Node) -> bool:
 	return me.get_tree().get_nodes_in_group(MOUSE_GROUP).any(
 		func(other: Node) -> bool: return other != me and other.call(&"is_open")
 	)
+
+
+## Turns god mode on or off (the panel's tgm button); on, the bars start full (a spell needs its
+## mana in the bar even when nothing is spent).
+func set_god_mode(is_on: bool) -> void:
+	vitals.god_mode = is_on
+
+	if is_on:
+		vitals.refill()
+
+	_god.text = GOD_TEXT % ("on" if is_on else "off")
 
 
 func value_of(row: String) -> int:
@@ -171,6 +185,10 @@ func _build() -> void:
 
 	refill.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(refill)
+	_god = _button("", func() -> void: set_god_mode(not vitals.god_mode))
+	_god.custom_minimum_size.y = ROW_HEIGHT
+	list.add_child(_god)
+	set_god_mode(vitals.god_mode)
 
 
 func _row(row: String) -> HBoxContainer:

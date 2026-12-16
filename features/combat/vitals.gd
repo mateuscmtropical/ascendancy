@@ -46,6 +46,8 @@ var regen_scale_by_pool: Dictionary[Pool, float] = {}
 var defense: float = 0.0
 ## Fora de combate a estamina não gasta nem cansa (PlayerCombat liga a cada passo; pedido do dono).
 var stamina_is_free: bool = false
+## Modo deus do painel de admin (o tgm do console de Skyrim e Fallout): não apanha e nada gasta.
+var god_mode: bool = false
 
 var _value_by_pool: Dictionary[Pool, float] = {}
 var _rest_seconds_by_pool: Dictionary[Pool, float] = {}
@@ -126,7 +128,7 @@ func spend(pool: Pool, amount: float) -> bool:
 	if is_dead() or not can_pay:
 		return false
 
-	if pool == Pool.STAMINA and stamina_is_free:
+	if god_mode or (pool == Pool.STAMINA and stamina_is_free):
 		return true
 
 	_set_value(pool, value(pool) - amount)
@@ -138,7 +140,7 @@ func spend(pool: Pool, amount: float) -> bool:
 
 
 func take_damage(amount: float) -> void:
-	if is_dead() or amount <= 0.0:
+	if is_dead() or amount <= 0.0 or god_mode:
 		return
 
 	_set_value(Pool.HEALTH, value(Pool.HEALTH) - amount)
