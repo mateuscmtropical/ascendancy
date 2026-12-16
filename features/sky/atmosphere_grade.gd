@@ -5,7 +5,7 @@ extends RefCounted
 ## bruma mais grossa e virada para o sol na hora dourada, e a cor que a noite perde. Não acrescenta
 ## passe nem luz: são os mesmos campos do Environment e da luz direcional, com outros valores.
 ##
-## Referências: o entardecer de Zelda BotW/TotK e de Genshin Impact (sol âmbar, bruma rosa-malva do
+## Referências: o entardecer de Zelda BotW/TotK e de Genshin Impact (sol âmbar, bruma quente do
 ## lado sem sol e clarão quente em volta do sol, vales em camadas) e a noite de Elden Ring (menos
 ## cor, o mesmo claro). Todos os números daqui: número do Claude, dono não escolheu.
 
@@ -19,13 +19,14 @@ const SUN_COLORS: PackedColorArray = [
 	Color(1.0, 0.79, 0.56),
 	Color(1.0, 0.902, 0.769),
 ]
-## Bruma do nascer e do pôr do sol: rosa-malva (quente, com o roxo do lado sem sol).
-const TWILIGHT_FOG: Color = Color(0.86, 0.6, 0.68)
-const TWILIGHT_FOG_SHARE: float = 0.7
-## Na hora dourada a bruma engrossa (de 4350 m de visibilidade para ~2700 m: os morros ao longe se
-## separam em camadas) e espalha mais a luz do sol (clarão quente em volta dele).
-const TWILIGHT_HAZE_DENSITY: float = 1.6
-const TWILIGHT_SUN_SCATTER: float = 0.5
+## Bruma do nascer e do pôr do sol: pêssego quente, só puxada (a rosa-malva de 0,7 cobria a cena de
+## lilás e tirava o verde da grama no print do PC, 16/12).
+const TWILIGHT_FOG: Color = Color(1.0, 0.72, 0.5)
+const TWILIGHT_FOG_SHARE: float = 0.55
+## Na hora dourada a bruma engrossa um pouco (os morros ao longe se separam em camadas) e espalha
+## mais a luz do sol (clarão quente em volta dele); 1,6 e 0,5 velavam a vila vista de fora.
+const TWILIGHT_HAZE_DENSITY: float = 1.25
+const TWILIGHT_SUN_SCATTER: float = 0.35
 ## De noite o olho perde cor: fração da saturação do dia que sobra na noite fechada.
 const NIGHT_SATURATION_SHARE: float = 0.8
 

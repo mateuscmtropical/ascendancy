@@ -59,7 +59,8 @@ func test_golden_hour_thickens_the_haze_and_turns_it_to_the_sun() -> void:
 	)
 	assert_almost_eq(environment.fog_sun_scatter, AtmosphereGrade.TWILIGHT_SUN_SCATTER, 0.0001)
 	assert_gt(fog.r, fog.b, "bruma do crepúsculo segue quente")
-	assert_gt(fog.b, fog.g, "e puxa para o roxo, não para o laranja")
+	# Pêssego, não lilás: a bruma lilás lavava o verde da grama no print do PC (16/12).
+	assert_gt(fog.g, fog.b, "e puxa para o pêssego, não para o lilás")
 
 
 func test_haze_applied_twice_does_not_pile_up() -> void:
