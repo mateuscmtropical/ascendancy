@@ -26,7 +26,20 @@ sobra na fila é o mesmo talho mais as plantas e a colisão. Medidas inteiras em
 Testes: `test_trench_sweep.gd` 5/5, `test_cleave_effect_stock.gd` 8/8, `test_cut_trench.gd` 17/17,
 `test_cleave_spell`, `test_cleave_drawing`, `test_cleave_ribbon`, `test_spell_feel`,
 `test_render_waits`, `test_effect_prewarm`, `test_wilds_scars`, `test_wilds_scar_joins`,
-`test_every_test_loads` todos passando. Suíte inteira: ver o registro da rodada.
+`test_every_test_loads` todos passando.
+
+Suíte inteira em `de979e43` (16 min): 1802 de 1808 passam, 0 erros de script. As 6 falhas:
+- Já falham igual no commit base `b0245264` (rodados lá, numa worktree separada): `test_creature_balance`
+  (slime com escudo, abaixo), `test_scorch_prewarm`
+  (`test_prepared_scorch_mark_textures_match_synchronous_bake_byte_for_byte`),
+  `test_trailer4_shots` (`test_the_day_passes_only_once`: "tavern_night goes back in the day") e
+  `test_two_hand_clips` (`test_the_empty_hand_swings_with_the_step`, `melee/Run_Armed_Free`).
+  Vieram da main; são de outras frentes.
+- Falharam só dentro da suíte inteira e passam sozinhos neste ramo (e no base):
+  `test_voice_budget` (`test_after_the_gap_the_next_voice_sounds`, depende do relógio) e
+  `test_wilds_scene` (`test_player_lands_on_the_generated_ground_and_stays`: erro do renderizador
+  falso, `Parameter "m" is null` em `mesh_get_surface_count`; sozinho passou 2 de 2). Não rodei a
+  suíte inteira no base para saber se lá também falham em conjunto: **conferir na próxima rodada**.
 
 `test_creature_balance.gd`: 16 de 17. Falha `test_two_slime_groups_bring_down_shield_and_dodge`
 ("slime guard 4/5 caiu em 42,8 s vida perdida 200"). **Já falha igual no commit base `b0245264`**
