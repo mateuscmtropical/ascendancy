@@ -85,9 +85,7 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 
 	assert_eq(rows.bar_shares(HeroAttributes.Stat.STRENGTH), Vector2(10.0 / top, 12.0 / top))
 	assert_eq(rows.bar_shares(HeroAttributes.Stat.HEALTH), Vector2(10.0 / top, 10.0 / top))
-	assert_eq(
-		rows.row_text(HeroAttributes.Stat.STRENGTH), "Strength  10 → 12  +0% damage → +10% damage"
-	)
+	assert_eq(rows.row_text(HeroAttributes.Stat.STRENGTH), "Strength  10 → 12  +10% damage")
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
 
 

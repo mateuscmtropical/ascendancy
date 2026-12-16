@@ -148,11 +148,9 @@ func refresh() -> void:
 		)
 
 
-## What stat does, at level now and at planned (shown as "now → then" when they differ).
+## What stat does with the planned points (the level column already shows "now → then").
 func _detail(stat: HeroAttributes.Stat, now: int, then: int) -> String:
-	var texts: Array[String] = [_effect(stat, now, 0), _effect(stat, now, then - now)]
-
-	return texts[0] if now == then else "%s → %s" % texts
+	return _effect(stat, now, then - now)
 
 
 func _effect(stat: HeroAttributes.Stat, level: int, more: int) -> String:
@@ -243,6 +241,9 @@ func _button(text: String, on_press: Callable) -> Button:
 		&"hover", InventoryStyle.box(InventoryStyle.BEIGE.lightened(0.2), 6)
 	)
 	button.add_theme_stylebox_override(&"pressed", InventoryStyle.box(BAR_PLANNED, 6))
+	button.add_theme_color_override(&"font_color", PLAN_BUTTON_INK)
+	button.add_theme_color_override(&"font_hover_color", PLAN_BUTTON_INK)
+	button.add_theme_color_override(&"font_disabled_color", Color(PLAN_BUTTON_INK, 0.3))
 	button.add_theme_stylebox_override(
 		&"disabled", InventoryStyle.box(Color(InventoryStyle.BEIGE, 0.35), 6)
 	)
@@ -260,9 +261,23 @@ static func plan_button(text: String, on_press: Callable) -> Button:
 	button.add_theme_font_override(&"font", InventoryStyle.font(900))
 	button.add_theme_font_size_override(&"font_size", 18)
 	button.add_theme_color_override(&"font_color", PLAN_BUTTON_INK)
-	button.add_theme_stylebox_override(&"normal", InventoryStyle.box(BAR_PLANNED, 8))
-	button.add_theme_stylebox_override(&"hover", InventoryStyle.box(BAR_PLANNED.lightened(0.2), 8))
-	button.add_theme_stylebox_override(&"disabled", InventoryStyle.box(Color(BAR_PLANNED, 0.35), 8))
+	button.add_theme_color_override(&"font_hover_color", PLAN_BUTTON_INK)
+	button.add_theme_color_override(&"font_disabled_color", Color(PLAN_BUTTON_INK, 0.4))
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.custom_minimum_size = Vector2(0.0, 34.0)
+	button.add_theme_stylebox_override(&"normal", _padded(BAR_PLANNED))
+	button.add_theme_stylebox_override(&"hover", _padded(BAR_PLANNED.lightened(0.2)))
+	button.add_theme_stylebox_override(&"disabled", _padded(Color(BAR_PLANNED, 0.35)))
 	button.pressed.connect(func() -> void: on_press.call())
 
 	return button
+
+
+## The footer buttons' box, with room around the words.
+static func _padded(color: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat = InventoryStyle.box(color, 8)
+
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+
+	return style
