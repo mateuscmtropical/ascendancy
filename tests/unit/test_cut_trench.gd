@@ -274,6 +274,43 @@ func test_a_cut_into_the_generated_hillside_opens_a_trench_and_one_on_level_grou
 	assert_almost_eq(scars.height_at(probe), before, 0.05, "e ele volta com o resto")
 
 
+## As plantas depois do talho são conferidas só na pegada dele (com folga): um acerto do chão
+## inteiro logo depois não acha nenhuma fora do lugar.
+func test_settling_plants_around_the_trench_leaves_none_behind() -> void:
+	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
+	var scars: WildsScars = WildsScars.new()
+	var spawn: Vector3
+	var scar: WildsScar
+	var floras: Array[WildsScarFlora] = []
+
+	streamer.open_world(WORLD_SEED)
+	scars.streamer = streamer
+	add_child_autoqfree(scars)
+	spawn = Wilds.find_spawn(streamer.terrain)
+	streamer.load_around(spawn)
+	spawn.y = streamer.height_at(spawn.x, spawn.z)
+	scars._marks.take_world_impact(_cut_from(spawn, _steepest(streamer, spawn, 1.0)), scars)
+
+	for _round in 4:
+		scars.flush_jobs()
+		await wait_process_frames(2)
+
+	scar = scars.scars()[0]
+	floras.assign(scar._flora_by_chunk.values())
+	assert_gt(floras.size(), 0, "o chão do talho leva plantas")
+	assert_lt(scar.dirty_flora_area().get_area(), 100.0 * 100.0, "só a pegada foi conferida")
+
+	for flora in floras:
+		flora.conform(scar.ground)
+
+	assert_true(
+		floras.all(
+			func(flora: WildsScarFlora) -> bool: return flora._content._dirty_groups.is_empty()
+		),
+		"nenhuma planta ficou fora do lugar"
+	)
+
+
 func _cut_from(spawn: Vector3, direction: Vector3) -> Impact:
 	var origin: Vector3 = spawn + Vector3.UP * CleaveSpell.CUT_HEIGHT
 	var blade: Impact = Impact.new(origin, direction, CleaveSpell.CUT_RADIUS, 3000.0, BLADE_LENGTH)

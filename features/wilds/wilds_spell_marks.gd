@@ -18,7 +18,7 @@ const BLADE_WIND_HEIGHT: float = 1.6
 var scars: WildsScars
 
 ## Chões que o sulco da bola de fogo cavou desde a última subida.
-var _grooved: Dictionary[WildsScar, bool] = {}
+var _grooved: Dictionary[WildsScar, Rect2] = {}
 
 
 func _ready() -> void:
@@ -63,13 +63,18 @@ func dig_groove(from: Vector3, to: Vector3, half_width: float, depth: float) -> 
 	for slice in WildsScarArea.slices_for(scar, reach):
 		scars.push(_dig_if_placed.bind(scar, from, to, half_width, depth, slice))
 
-	_grooved[scar] = true
+	# As plantas do sulco descem com ele (antes só um talho ou cratera depois as acertava).
+	var dug: Rect2 = Rect2(Vector2(from.x, from.z), Vector2.ZERO).expand(Vector2(to.x, to.z))
+
+	dug = dug.grow(half_width + WildsScars.TRENCH_PLANT_MARGIN)
+	_grooved[scar] = _grooved[scar].merge(dug) if _grooved.has(scar) else dug
 
 
 ## Sobe o que o sulco cavou (dig_groove) para a GPU e a colisão.
 func settle_groove() -> void:
 	for scar in _grooved:
 		scars.push(_settle_if_placed.bind(scar))
+		scars.plants.conform_soon(scar, _grooved[scar])
 
 	_grooved.clear()
 

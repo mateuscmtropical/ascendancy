@@ -10,6 +10,10 @@ signal fire_died
 
 const MAX_SCARS: int = 6
 const JOB_BUDGET_USEC: int = 2000
+## Folga (metros) em volta da pegada do talho para acertar as plantas: a altura entre amostras do
+## chão é interpolada, então a amostra cavada mexe até uma célula do chão largo (2 m) para fora.
+## Número do Claude, dono não escolheu (não muda o que se vê).
+const TRENCH_PLANT_MARGIN: float = 3.0
 
 @export var streamer: WildsStreamer
 ## Grama alta do mundo gerado (null sem ela).
@@ -25,7 +29,8 @@ var _scars: Array[WildsScar] = []
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _collision: WildsScarCollision = WildsScarCollision.new()
 var _jobs: FrameJobs = FrameJobs.new()
-var _plants: WildsScarPlants = WildsScarPlants.new(self)
+## As plantas em cima dos chões de cratera (WildsScarPlants): quem mexe no chão pede o acerto.
+var plants: WildsScarPlants = WildsScarPlants.new(self)
 ## Chões que já saíram da cena: só são apagados com a fila vazia, porque ela ainda pode falar deles.
 var _closed: Array[WildsScar] = []
 ## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
@@ -52,7 +57,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_jobs.run(FrameJobs.share_of(JOB_BUDGET_USEC, delta))
-	_plants.retry_late()
+	plants.retry_late()
 
 	if _jobs.is_empty() and not _jobs.is_held():
 		_free_closed()
@@ -93,7 +98,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 
 	if scar.draft != null and scar.draft.digs(fitted, depth):
 		_drafts.show(scar)
-		_plants.conform_soon(scar)
+		plants.conform_soon(scar)
 
 		return
 
@@ -103,7 +108,7 @@ func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	for slice in WildsScarArea.slices_for(scar, fitted * BlastGround.RIM_REACH):
 		push(_on_placed.bind(scar, scar.ground.dig_crater.bind(world_center, fitted, depth, slice)))
 
-	_plants.conform_soon(scar)
+	plants.conform_soon(scar)
 
 
 func scorch(world_center: Vector3, radius: float, amount: float) -> void:
@@ -124,7 +129,7 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 	for slice in WildsScarArea.slices_for(scar, radius):
 		push(_on_placed.bind(scar, scar.ground.scorch.bind(world_center, radius, amount, slice)))
 
-	_plants.conform_soon(scar)
+	plants.conform_soon(scar)
 	_drafts.renew()
 
 
@@ -132,7 +137,6 @@ func scorch(world_center: Vector3, radius: float, amount: float) -> void:
 ## chão de cratera que já cobre a lâmina (aberto antes com prepare_blast).
 func cut_trench(impact: Impact, whole: Impact) -> void:
 	var scar: WildsScar = _scar_at(impact.origin)
-	var reach: float = CutTrench.footprint(impact).size.length() / 2.0
 
 	if scar == null:
 		return
@@ -140,10 +144,10 @@ func cut_trench(impact: Impact, whole: Impact) -> void:
 	scar.forget_draft()
 	scar.ground.water_level = streamer.water_level_at
 
-	for slice in WildsScarArea.slices_for(scar, reach):
+	for slice in WildsScarArea.slices_under(scar, CutTrench.footprint(impact)):
 		push(_on_placed.bind(scar, scar.ground.cut_trench.bind(impact, whole, slice)))
 
-	_plants.conform_soon(scar)
+	plants.conform_soon(scar, CutTrench.footprint(impact).grow(TRENCH_PLANT_MARGIN))
 
 
 ## Acende o fogo do chão de cratera em center depois da cratera e do queimado que estão na fila.
@@ -198,7 +202,7 @@ func burning_cell_count() -> int:
 func flush_jobs() -> void:
 	_jobs.flush()
 
-	while _plants.retry_late():
+	while plants.retry_late():
 		_jobs.flush()
 
 
@@ -206,7 +210,7 @@ func flush_jobs() -> void:
 func restore() -> void:
 	_drafts.clear()
 	_jobs.clear()
-	_plants.clear()
+	plants.clear()
 	_pending_fires = 0
 
 	for scar in _scars.duplicate():
@@ -295,7 +299,7 @@ func _open_scar(scar: WildsScar, replaced: Array[WildsScar], task: int) -> void:
 	# As plantas antes da colisão, que afunda um pedaço por quadro: as threads contam enquanto
 	# isso, e o estouro (0,4 s depois de soltar) já acha todas contadas para ele.
 	for coords in under:
-		push(_plants.track.bind(scar, coords))
+		push(plants.track.bind(scar, coords))
 
 	for coords in under:
 		push(_sink_chunk.bind(scar, coords))
@@ -340,7 +344,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 ## Afunda a colisão do pedaço que acabou de entrar debaixo do chão e entrega as plantas dele.
 func _settle_chunk(scar: WildsScar, coords: Vector2i) -> void:
 	_sink_chunk(scar, coords)
-	push(_plants.track.bind(scar, coords))
+	push(plants.track.bind(scar, coords))
 
 
 func _sink_chunk(scar: WildsScar, coords: Vector2i) -> void:

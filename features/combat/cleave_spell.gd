@@ -77,6 +77,8 @@ var sights: Array[CleaveSight] = []
 ## Raio do olho de cada ponto do risco, na ordem dele (CleaveRibbon).
 var _stroke_rays: Array[Vector3] = []
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+## As lâminas prontas para o golpe (CleaveEffectStock).
+var _effects: CleaveEffectStock = CleaveEffectStock.new()
 
 
 func _ready() -> void:
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 8.0
 	add_child(_charge_player)
+	add_child(_effects)
 	EffectPrewarm.warm(EFFECT_SCENE, self)
 
 
@@ -141,6 +144,7 @@ func begin_charge() -> void:
 	charge_seconds = 0.0
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
+	_effects.refill()
 	charge_started.emit()
 
 
@@ -256,10 +260,9 @@ func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 	var step_seconds: float = step / CleaveEffect.SLASH_SPEED
 	var at: Vector3 = whole.origin
 	var direction: Vector3 = whole.direction
-	var effect: CleaveEffect = EFFECT_SCENE.instantiate()
+	var effect: CleaveEffect = _effects.take()
 
 	effect.shows_blade = sight == null
-	get_tree().root.add_child(effect)
 	effect.homing_target = target
 	effect.play(whole)
 

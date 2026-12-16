@@ -6,11 +6,20 @@ extends "res://tests/shots/standard_bench.gd"
 ## Por etapa: ms de cada quadro (média, mediana, 99%, pior), o pior segundo do jogo (60 quadros
 ## seguidos), tempo de processo e de física do motor, e corpos, ilhas e pares da física.
 ## [--out=arquivo.json] grava tudo; sem ele só imprime as linhas `BENCH cpu`.
+## [--spells] troca o roteiro pelo curto só das magias de corte e bola de fogo, na mata: corte
+## deitado, corte riscado em zigue-zague, bola de fogo de perto e bola de fogo rasante (o rastro).
+## Cada etapa conta também os nós da cena (antes, no pico) e os que ficaram órfãos.
 
 const SIM_FPS: int = 60
 const WORST_SHARE_CPU: float = 0.01
 ## Quantas funções por etapa o perfil por função imprime (o JSON leva todas).
 const PROFILE_LINES: int = 25
+## O zigue-zague do corte riscado (StrokeHand: alturas de tela a partir do meio, y para baixo).
+const ZIGZAG: PackedVector2Array = [
+	Vector2(-0.4, -0.1), Vector2(-0.15, 0.15), Vector2(0.15, -0.15), Vector2(0.4, 0.1)
+]
+## A bola de fogo rasante mira este tanto à frente, no chão: voa baixo e queima o caminho todo.
+const FAR_AIM: float = 60.0
 
 var _results: Array[Dictionary] = []
 ## Quando o quadro de física começou (sinal physics_frame): do começo da física (scripts de física,
@@ -28,8 +37,33 @@ func _on_physics_frame() -> void:
 
 
 func _run_route() -> void:
-	await super._run_route()
+	if _arguments.has("--spells"):
+		await _run_spells()
+	else:
+		await super._run_route()
+
 	_print_wreckage()
+
+
+func _run_spells() -> void:
+	var cleave: CleaveSpell = _player.get_node("CleaveSpell")
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+
+	await _arrive(FOREST, 0.0)
+	await _record("mata_parado", 3.0)
+	_look_near()
+	_cast(cleave, CLEAVE_CHARGE)
+	await _record("corte", 7.0)
+	_look_near()
+	_cast(cleave, CLEAVE_CHARGE)
+	StrokeHand.draw_through(cleave, ZIGZAG)
+	await _record("corte_riscado", 7.0)
+	_look_near()
+	_cast(fireball, FIREBALL_CHARGE)
+	await _record("bola_de_fogo", 9.0)
+	_camera().look_toward(_player.global_position + Vector3(0.0, 0.0, -FAR_AIM))
+	_cast(fireball, FIREBALL_CHARGE)
+	await _record("bola_rasante", 9.0)
 
 
 ## Mede seconds segundos (do jogo, não do relógio) chamando turn(0 a 1) a cada quadro.
@@ -42,7 +76,8 @@ func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
 		"bodies": [],
 		"islands": [],
 		"pairs": [],
-		"physics_phase": []
+		"physics_phase": [],
+		"nodes": []
 	}
 	var last_usec: int = Time.get_ticks_usec()
 
@@ -102,6 +137,7 @@ func _sample_engine(samples: Dictionary[String, PackedFloat64Array]) -> void:
 	samples["bodies"].append(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
 	samples["islands"].append(Performance.get_monitor(Performance.PHYSICS_3D_ISLAND_COUNT))
 	samples["pairs"].append(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS))
+	samples["nodes"].append(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 
 
 func _summarize(step: String, samples: Dictionary[String, PackedFloat64Array]) -> Dictionary:
@@ -130,6 +166,10 @@ func _summarize(step: String, samples: Dictionary[String, PackedFloat64Array]) -
 		"physics_phase_worst_second_ms":
 		snappedf(_worst_window_mean(samples["physics_phase"]), 0.001),
 		"loose_pieces": Destruction.loose_piece_count(),
+		"nodes_start": samples["nodes"][0],
+		"nodes_max": _peak(samples["nodes"]),
+		"nodes_end": samples["nodes"][-1],
+		"orphans_end": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
 		"per_second_ms": _window_means(frames),
 	}
 

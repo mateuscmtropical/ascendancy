@@ -10,6 +10,9 @@ const CELL: float = WildsChunk.CELL
 const MAX_SIDE: float = 512.0
 ## Quantas amostras do chão cada faixa de cratera ou queimado pega.
 const SAMPLES_PER_SLICE: int = 1000
+## Amostras a mais por lado na varredura de uma pegada: o arredondamento das pontas e uma de folga
+## de cada lado.
+const SWEEP_MARGIN: float = 5.0
 
 
 ## Cobre a cratera, o queimado e o fogo de uma explosão em center.
@@ -34,7 +37,24 @@ static func of_ignition(center: Vector3, fireball: float) -> Rect2:
 ## As faixas (x de y) em que se cava uma área de raio reach (metros) no chão de scar.
 static func slices_for(scar: WildsScar, reach: float) -> Array[Vector2i]:
 	var samples_per_side: float = reach * 2.0 * scar.ground.vertices_per_meter
-	var count: int = maxi(ceili(samples_per_side * samples_per_side / SAMPLES_PER_SLICE), 1)
+
+	return slices_of(samples_per_side * samples_per_side)
+
+
+## As faixas (x de y) em que se varre o que fica debaixo de footprint (x, z do mundo) no chão de
+## scar, com a folga de WildsScarGround.trench_area. Só conta com o tamanho: vale antes de o chão
+## entrar na cena.
+static func slices_under(scar: WildsScar, footprint: Rect2) -> Array[Vector2i]:
+	var samples: Vector2 = (
+		footprint.size * scar.ground.vertices_per_meter + Vector2.ONE * SWEEP_MARGIN
+	)
+
+	return slices_of(samples.x * samples.y)
+
+
+## As faixas (x de y) em que se varre uma área de sample_count amostras.
+static func slices_of(sample_count: float) -> Array[Vector2i]:
+	var count: int = maxi(ceili(sample_count / SAMPLES_PER_SLICE), 1)
 	var slices: Array[Vector2i] = []
 
 	for index in count:

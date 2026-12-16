@@ -21,6 +21,8 @@ const FIRE_CELL: float = 1.0
 const WIDE_FIRE_CELL: float = 4.0
 const FINE_SIDE: float = 128.0
 const CELL: float = WildsChunk.CELL
+## Área de estrago que não se sabe onde fica: as plantas do chão inteiro são acertadas.
+const EVERYWHERE: Rect2 = Rect2(-1.0e7, -1.0e7, 2.0e7, 2.0e7)
 
 var rect: Rect2
 var ground: WildsScarGround = WildsScarGround.new()
@@ -39,6 +41,8 @@ var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
 ## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
 var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
+## Onde (x e z do mundo) o chão mexeu desde o último acerto das plantas.
+var _flora_dirty_area: Rect2 = EVERYWHERE
 ## As células que acenderam e ainda esperam a thread, e a leva de plantas queimadas que ela procura
 ## agora (null sem nenhuma). A leva sai no quadro em que as células acendem e o quadro seguinte
 ## esconde as plantas dela: o mesmo quadro de quando a procura era da thread principal.
@@ -247,13 +251,19 @@ func flora_of(coords: Vector2i) -> WildsScarFlora:
 
 ## Marca as plantas para acertar com o chão; devolve se não estavam marcadas (quem chama põe o
 ## acerto na fila uma vez só).
-func mark_flora_dirty() -> bool:
+func mark_flora_dirty(area: Rect2 = EVERYWHERE) -> bool:
 	var was_dirty: bool = _is_flora_dirty
 
 	last_damage_msec = Time.get_ticks_msec()
+	_flora_dirty_area = _flora_dirty_area.merge(area) if was_dirty else area
 	_is_flora_dirty = true
 
 	return not was_dirty
+
+
+## Onde o chão mexeu desde o último acerto (vale até take_dirty_flora).
+func dirty_flora_area() -> Rect2:
+	return _flora_dirty_area
 
 
 ## Pedaços com plantas em cima deste chão; tira a marca de acerto (cada um vai ser acertado).
@@ -271,11 +281,13 @@ func plant_count_of(coords: Vector2i) -> int:
 	return _flora_by_chunk[coords].plant_count() if _flora_by_chunk.has(coords) else 0
 
 
-## Põe as plantas de um pedaço (a parte part.x de part.y) na altura do chão e esconde as
-## queimadas.
-func conform_chunk_flora(coords: Vector2i, part: Vector2i = Vector2i(0, 1)) -> void:
+## Põe as plantas de um pedaço (a parte part.x de part.y) que ficam em area na altura do chão e
+## esconde as queimadas.
+func conform_chunk_flora(
+	coords: Vector2i, part: Vector2i = Vector2i(0, 1), area: Rect2 = EVERYWHERE
+) -> void:
 	if is_inside_tree() and _flora_by_chunk.has(coords):
-		_flora_by_chunk[coords].conform_part(ground, part)
+		_flora_by_chunk[coords].conform_part(ground, part, area)
 
 
 ## Devolve as plantas como eram (o chão vai sair).

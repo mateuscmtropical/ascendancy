@@ -35,9 +35,8 @@ var _is_groove_dirty: bool = false
 ## Abre o talho do trecho impact do corte whole: dentro da faixa da lâmina, o chão que sobe acima
 ## do fio e de onde o corte saiu desce até o fundo do talho (CutTrench). slice como em dig_crater.
 func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
-	var footprint: Rect2 = CutTrench.footprint(impact)
-	var center: Vector2 = _sample_position(_world_point(footprint.get_center()))
-	var area: Rect2i = _slice_of(_sample_area(center, footprint.size.length() / 2.0), slice)
+	var area: Rect2i = _slice_of(trench_area(impact), slice)
+	var blade: TrenchBlade = TrenchBlade.new(impact, whole)
 	var corner: Vector2 = Vector2(global_position.x, global_position.z) - Vector2.ONE * size / 2.0
 
 	for offset in area.size.x * area.size.y:
@@ -47,7 +46,7 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 		var base: float = global_position.y + relief.height_at(meters)
 		var ground_height: float = base + _heights[index]
 		var rough: float = CraterProfile.roughness(sample, vertices_per_meter)
-		var dug: float = CutTrench.dug_height(impact, whole, corner + meters, ground_height, rough)
+		var dug: float = CutTrench.dug_by(blade, corner + meters, ground_height, rough)
 
 		if dug >= ground_height:
 			continue
@@ -69,6 +68,22 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	_record_damage(area)
 	_height_texture.update(_height_image())
 	_body.follow(_heights)
+
+
+## As amostras que cut_trench varre para o trecho impact: as que ficam debaixo da pegada dele
+## (CutTrench.footprint, com uma amostra de folga de cada lado). Fora da pegada a lâmina não passa
+## por cima do chão nem o plano dela o atravessa, e o talho não muda nada; o quadrado em volta da
+## diagonal da pegada, varrido antes, tinha de duas a cinco vezes mais amostras para o mesmo chão.
+func trench_area(impact: Impact) -> Rect2i:
+	var footprint: Rect2 = CutTrench.footprint(impact)
+	var center: Vector2 = _sample_position(_level_point(footprint.get_center()))
+	var around: Rect2i = _sample_area(center, footprint.size.length() / 2.0)
+	var first: Vector2 = _sample_position(_level_point(footprint.position))
+	var last: Vector2 = _sample_position(_level_point(footprint.end))
+	var begin: Vector2i = Vector2i(first.min(last).floor()) - Vector2i.ONE
+	var end: Vector2i = Vector2i(first.max(last).ceil()) + Vector2i.ONE
+
+	return around.intersection(Rect2i(begin, end - begin + Vector2i.ONE))
 
 
 ## O sulco em U que a bola de fogo pesada deixa de from a to (pedido do dono): fundo
@@ -357,6 +372,12 @@ func _clear_circle() -> Vector3:
 	center = _sample_position(_caster_spot)
 
 	return Vector3(center.x, center.y, keep_clear_radius * vertices_per_meter)
+
+
+## O ponto (x, z do mundo) na altura zero: só para achar a amostra dele, e vale antes de o chão
+## entrar na cena (quem pede as faixas do talho ainda não o pôs lá).
+static func _level_point(point: Vector2) -> Vector3:
+	return Vector3(point.x, 0.0, point.y)
 
 
 func _world_point(point: Vector2) -> Vector3:
