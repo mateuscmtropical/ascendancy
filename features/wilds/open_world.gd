@@ -34,6 +34,8 @@ var strikes: LightningStrikes = LightningStrikes.new()
 var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
 ## A água dos rios e lagos: cara do andar, batidas, boiar, cratera que enche, choque da explosão.
 var water: WaterWorld = WaterWorld.new()
+## Luz de recorte fria nos personagens, do lado oposto ao sol.
+var rim_light: CharacterRimLight = CharacterRimLight.new()
 
 var _clearing: WildsClearing
 var _ground_clearing: WildsClearing
@@ -82,6 +84,8 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	rim_light.sun = day_night.sun if day_night != null else null
+	_add(rim_light, "CharacterRimLight")
 	storm.listen_to(_caster().explosion_spell)
 	storm.warm_under(player)
 	see_far(player)
