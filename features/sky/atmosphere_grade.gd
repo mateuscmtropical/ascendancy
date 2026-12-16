@@ -25,7 +25,7 @@ const TWILIGHT_FOG_SHARE: float = 0.7
 ## Na hora dourada a bruma engrossa (de 4350 m de visibilidade para ~2700 m: os morros ao longe se
 ## separam em camadas) e espalha mais a luz do sol (clarão quente em volta dele).
 const TWILIGHT_HAZE_DENSITY: float = 1.6
-const TWILIGHT_SUN_SCATTER: float = 0.6
+const TWILIGHT_SUN_SCATTER: float = 0.5
 ## De noite o olho perde cor: fração da saturação do dia que sobra na noite fechada.
 const NIGHT_SATURATION_SHARE: float = 0.8
 
