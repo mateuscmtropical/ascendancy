@@ -13,6 +13,10 @@ extends GutTest
 const FIGHT_SCENE_PATH: String = "res://tests/shots/creature_fight.tscn"
 const FIXED_FPS: String = "60"
 const NL: String = "\n"
+## Sementes da luta de escudo contra o bando de slimes: numa semente só ela ficava na beira (5 a 7
+## vitórias em 10 sementes), e a meta passa a ser vencer ao menos metade delas. Seis sementes e
+## "metade": números do Claude (o dono deixou decidir, 16/12).
+const SLIME_GUARD_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6]
 const SPECIES_ARGUMENT: Dictionary[Creature.Species, String] = {
 	Creature.Species.BOAR: "boar",
 	Creature.Species.SLIME: "slime",
@@ -58,10 +62,17 @@ func test_a_slime_group_is_an_easy_fight_for_a_plain_sword() -> void:
 
 
 func test_shield_and_dodge_cut_through_a_slime_group_with_real_effort() -> void:
-	var summary: FightSummary = _fight(Creature.Species.SLIME, CreatureFight.Tactic.GUARD, 5)
+	var fights: Array = SLIME_GUARD_SEEDS.map(
+		func(fight_seed: int) -> FightSummary:
+			return _fight(Creature.Species.SLIME, CreatureFight.Tactic.GUARD, 5, 1, fight_seed)
+	)
+	var won: Array = fights.filter(func(fight: FightSummary) -> bool: return fight.has_player_won())
 
-	assert_true(summary.has_player_won(), summary.line())
-	assert_gt(summary.health_lost_share, 0.15, summary.line())
+	assert_gte(won.size() * 2, fights.size(), "vence ao menos metade das lutas")
+	assert_true(
+		won.all(func(fight: FightSummary) -> bool: return fight.health_lost_share > 0.15),
+		"e cada vitória custa esforço"
+	)
 
 
 func test_two_slime_groups_bring_down_shield_and_dodge() -> void:
@@ -148,7 +159,11 @@ func test_the_same_fight_twice_gives_the_same_scoreboard() -> void:
 
 
 func _fight(
-	species: Creature.Species, tactic: CreatureFight.Tactic, pack_size: int, groups: int = 1
+	species: Creature.Species,
+	tactic: CreatureFight.Tactic,
+	pack_size: int,
+	groups: int = 1,
+	fight_seed: int = CreatureFight.FIGHT_SEED
 ) -> FightSummary:
 	var arguments: PackedStringArray = [
 		"--headless",
@@ -164,6 +179,7 @@ func _fight(
 		"--tactic=%s" % TACTIC_ARGUMENT[tactic],
 		"--pack=%d" % pack_size,
 		"--groups=%d" % groups,
+		"%s%d" % [CreatureFight.SEED_ARGUMENT, fight_seed],
 	]
 	var output: Array = []
 	var summary: FightSummary
