@@ -14,9 +14,10 @@ const FIGHT_SCENE_PATH: String = "res://tests/shots/creature_fight.tscn"
 const FIXED_FPS: String = "60"
 const NL: String = "\n"
 ## Sementes da luta de escudo contra o bando de slimes: numa semente só ela ficava na beira (5 a 7
-## vitórias em 10 sementes), e a meta passa a ser vencer ao menos metade delas. Seis sementes e
-## "metade": números do Claude (o dono deixou decidir, 16/12).
-const SLIME_GUARD_SEEDS: Array[int] = [1, 2, 3, 4, 5, 6]
+## vitórias em 10 sementes), e a meta passa a ser vencer ao menos metade delas. Espaçadas: cada
+## bicho sorteia com semente + índice, e sementes vizinhas dividiriam quase todos os sorteios.
+## Seis sementes e "metade": números do Claude (o dono deixou decidir, 16/12).
+const SLIME_GUARD_SEEDS: Array[int] = [1000, 2000, 3000, 4000, 5000, 6000]
 const SPECIES_ARGUMENT: Dictionary[Creature.Species, String] = {
 	Creature.Species.BOAR: "boar",
 	Creature.Species.SLIME: "slime",

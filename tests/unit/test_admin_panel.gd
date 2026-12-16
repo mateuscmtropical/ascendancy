@@ -114,6 +114,7 @@ func test_taking_points_drops_a_plan_they_no_longer_pay() -> void:
 
 ## Como o tgm do console de Skyrim: ligado, o herói não apanha e mana e vigor não gastam.
 func test_god_mode_takes_no_damage_and_spends_nothing() -> void:
+	_vitals.spend(Vitals.Pool.MANA, 90.0)
 	_panel.set_god_mode(true)
 	_vitals.take_damage(150.0)
 

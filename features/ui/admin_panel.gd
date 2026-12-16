@@ -93,9 +93,14 @@ static func others_hold_mouse(me: Node) -> bool:
 	)
 
 
-## Turns god mode on or off (the panel's tgm button).
+## Turns god mode on or off (the panel's tgm button); on, the bars start full (a spell needs its
+## mana in the bar even when nothing is spent).
 func set_god_mode(is_on: bool) -> void:
 	vitals.god_mode = is_on
+
+	if is_on:
+		vitals.refill()
+
 	_god.text = GOD_TEXT % ("on" if is_on else "off")
 
 
