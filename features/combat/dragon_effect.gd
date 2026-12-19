@@ -20,7 +20,7 @@ const CLOSE_FLARE: float = 0.12
 ## ele ficava por baixo da relva. Alto o bastante para o relevo da área e não mais, que pintaria as
 ## copas.
 const GROUND_PICTURE: Texture2D = preload("res://art/vfx/circles/seal_ground.png")
-const GROUND_DEPTH: float = 12.0
+const GROUND_DEPTH: float = 8.0
 const GROUND_ENERGY: float = 2.2
 const GROUND_TURNS_PER_SECOND: float = 0.05
 const GROUND_START_SHARE: float = 0.4
@@ -32,7 +32,7 @@ const RIM_COLOR: Color = Color(1.0, 0.68, 0.14)
 const CIRCLE_ENERGY: float = 1.15
 const CIRCLE_HOT_COLOR: Color = Color(1.0, 0.72, 0.2)
 ## A poeira da cara batendo (FallDust), do tamanho de um bicho desta altura.
-const TOUCH_DUST: float = 20.0
+const TOUCH_DUST: float = 9.0
 ## O pilar do estouro dele é de ouro; o da explosão segue como é.
 const PILLAR_COLOR: Color = Color(1.0, 0.6, 0.1)
 const CLOSE_FLARE_SECONDS: float = 0.5
@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 	_show_at(seconds)
 
 	if was_above and seconds >= DragonClock.TOUCH_AT:
-		FallDust.burst(self, global_position, TOUCH_DUST)
+		_raise_dust()
 
 	if was_flying and has_landed():
 		_land()
@@ -147,6 +147,14 @@ func _land() -> void:
 	_shadow.visible = false
 	_explosion.play_blast(VISUAL_ENERGY)
 	landed.emit()
+
+
+func _raise_dust() -> void:
+	var dust: FallDust = FallDust.burst(self, global_position, TOUCH_DUST)
+
+	# Fora do que o círculo do chão pinta.
+	for puff: VisualInstance3D in dust.get_children():
+		puff.layers = CharacterModel.BODY_LAYER
 
 
 ## A cena inteira no segundo now.
@@ -237,6 +245,7 @@ func _add_rim() -> void:
 	_rim_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_rim_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_rim_material.albedo_texture = fading
+	_rim_material.texture_repeat = false
 	wall.material = _rim_material
 	_rim.mesh = wall
 	_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -7,10 +7,10 @@ extends RefCounted
 ## As costas vão por transporte paralelo, voltando devagar para cima, sem virar de repente.
 
 ## Pontos de controle de uma B-spline cúbica (a curva passa perto deles, e só no primeiro e no
-## último por cima), ajustados para nenhuma volta ser mais fechada que o corpo aguenta, para uma não
-## alcançar a outra nem com as pernas, e para o mergulho (DragonClock.DIVE_METERS) ser reto: a cabeça
-## é dura, e torto ali o focinho erraria o alvo. Ele desce pelo lado e um pouco para quem conjura,
-## que vê de perfil a boca aberta até ela bater.
+## último por cima), ajustados para nenhuma volta ser mais fechada que o corpo aguenta, para uma
+## não alcançar a outra nem com as pernas, e para o mergulho (DragonClock.DIVE_METERS) ser reto:
+## a cabeça é dura, e torto ali o focinho erraria o alvo. Ele desce pelo lado e um pouco para quem
+## conjura, que vê de perfil a boca aberta até ela bater.
 const POINTS: PackedVector3Array = [
 	Vector3(0.0, 44.0, 0.0),
 	Vector3(0.4, 38.1, -0.1),

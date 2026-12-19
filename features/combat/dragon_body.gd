@@ -24,7 +24,7 @@ const BOX_MARGIN: float = 16.0
 ## O comprimento do dragão, do focinho à ponta do rabo: os troncos se repetem até dar (build
 ## arredonda para cima, em passos de TRUNK_METRES). Tem de passar do caminho (DragonPath.length),
 ## para o rabo ainda sair do círculo quando a cara bate.
-var body_metres: float = 177.0
+var body_metres: float = 165.0
 
 ## Um material por pintura do modelo (cabeça e corpo), todos com o mesmo shader.
 var _skins: Dictionary[Material, ShaderMaterial] = {}

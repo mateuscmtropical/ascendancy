@@ -25,7 +25,7 @@ const GONE_AT: float = 3.92
 const DIVE_METERS: float = 33.0
 const PULL_BACK_METERS: float = 4.0
 const CONTACT_METERS: float = 1.4
-const FEED_METERS: float = 182.0
+const FEED_METERS: float = 172.0
 ## O mergulho começa devagar e acelera; o corpo depois da batida também (expoente do tempo).
 const DIVE_RUSH: float = 1.8
 const FEED_RUSH: float = 1.5

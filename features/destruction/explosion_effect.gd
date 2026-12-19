@@ -232,9 +232,10 @@ func _light_strike_ring() -> void:
 	_strike_ring.visible = true
 
 
-## O pilar de fogo do estouro em color (MushroomCloud.tint_pillar).
+## O pilar de fogo do estouro em color, tapando o céu atrás (somado ao azul, o laranja fica rosa).
 func tint_pillar(color: Color) -> void:
-	_mushroom.tint_pillar(color)
+	_mushroom.pillar_material.set_shader_parameter(&"edge_color", color)
+	_mushroom.pillar_material.set_shader_parameter(&"cover", 0.9)
 
 
 ## Capim pegando fogo entre span.x e span.y metros do alvo (só visual; ExplosionSpell dá o
