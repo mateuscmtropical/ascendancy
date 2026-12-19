@@ -62,8 +62,12 @@ static func floor_at(impact: Impact, point: Vector2) -> float:
 ## A lâmina em cima de point (x, z do mundo): altura do fio (y do mundo) e quanto o fundo do talho
 ## desce abaixo dele ali; x = INF onde ela não passa.
 static func blade_at(impact: Impact, point: Vector2) -> Vector2:
+	return _blade_along(impact, impact.side_axis(), point)
+
+
+## blade_at com o eixo de lado da lâmina (Impact.side_axis) já contado.
+static func _blade_along(impact: Impact, side_axis: Vector3, point: Vector2) -> Vector2:
 	var reach: Vector2 = Vector2(impact.direction.x, impact.direction.z)
-	var side_axis: Vector3 = impact.side_axis()
 	var side: Vector2 = Vector2(side_axis.x, side_axis.z)
 	var offset: Vector2 = point - Vector2(impact.origin.x, impact.origin.z)
 	var turn: float = reach.cross(side)
@@ -71,7 +75,7 @@ static func blade_at(impact: Impact, point: Vector2) -> Vector2:
 	var across: float
 
 	if absf(turn) < UPRIGHT_LIMIT:
-		return _upright_blade(impact, offset)
+		return _upright_blade(impact, side_axis, offset)
 
 	along = offset.cross(side) / turn
 	across = reach.cross(offset) / turn
@@ -91,21 +95,35 @@ static func blade_at(impact: Impact, point: Vector2) -> Vector2:
 static func dug_height(
 	impact: Impact, whole: Impact, point: Vector2, ground_height: float, roughness: float = 0.0
 ) -> float:
-	var blade: Vector2 = blade_at(impact, point)
-	var depth: float = ground_height - blade.x + blade.y
-	var slit: float = slit_height(impact, Vector3(point.x, ground_height, point.y))
+	return dug_by(TrenchBlade.new(impact, whole), point, ground_height, roughness)
+
+
+## dug_height para muitas amostras do mesmo trecho: blade leva pronto o que não muda de uma amostra
+## para outra.
+static func dug_by(
+	blade: TrenchBlade, point: Vector2, ground_height: float, roughness: float = 0.0
+) -> float:
+	var over: Vector2 = _blade_along(blade.impact, blade.side_axis, point)
+	var depth: float = ground_height - over.x + over.y
+	# A altura dada menos o que a vala desce, e não a altura que volta de um Vector3: essa vem
+	# arredondada, e o chão que a lâmina nem toca saía "cavado" um décimo de mícron e queimado.
+	var slit: float = (
+		ground_height - _slit_depth_of(blade, Vector3(point.x, ground_height, point.y))
+	)
 	var wall: float
 
-	if ground_height <= whole.origin.y or blade.x >= ground_height:
+	if ground_height <= blade.whole.origin.y or over.x >= ground_height:
 		return slit
 
-	if not carves_slope(impact):
+	if not blade.carves_slope:
 		return slit
 
-	wall = minf(depth / CraterProfile.CLIFF_SLOPE, _half_strip(whole) * WALL_SHARE)
+	wall = minf(depth / CraterProfile.CLIFF_SLOPE, blade.wall_limit)
 	wall *= 1.0 + roughness * WALL_ROUGHNESS
 
-	return minf(slit, ground_height - depth * clampf(_edge_distance(whole, point) / wall, 0.0, 1.0))
+	return minf(
+		slit, ground_height - depth * clampf(_edge_distance(blade.whole, point) / wall, 0.0, 1.0)
+	)
 
 
 ## A vala onde o plano da lâmina atravessa o chão em ground (ponto da superfície, no mundo): funda
@@ -113,21 +131,41 @@ static func dug_height(
 ## (Impact.radius) ou SLIT_REACH no chão para cada lado dela. Devolve a altura nova (a mesma longe
 ## do plano ou fora da lâmina).
 static func slit_height(impact: Impact, ground: Vector3) -> float:
-	var plane: Plane = impact.blade_plane()
+	return ground.y - slit_depth(impact, ground)
+
+
+## Quanto a vala de slit_height desce em ground: zero longe do plano ou fora da lâmina.
+static func slit_depth(impact: Impact, ground: Vector3) -> float:
+	return _slit_depth_of(TrenchBlade.new(impact, impact), ground)
+
+
+## Meia grossura da vala para fora do plano plane da lâmina de impact: a grossura dela, ou
+## SLIT_REACH medido no chão quando ela o cruza de raspão.
+static func slit_band(impact: Impact, plane: Plane) -> float:
+	var steepness: float = Vector2(plane.normal.x, plane.normal.z).length()
+
+	return maxf(minf(impact.radius, steepness * SLIT_REACH), MIN_SLIT_BAND)
+
+
+## Até onde a parede do talho do golpe whole vai para dentro da faixa dele.
+static func wall_limit(whole: Impact) -> float:
+	return _half_strip(whole) * WALL_SHARE
+
+
+static func _slit_depth_of(blade: TrenchBlade, ground: Vector3) -> float:
+	var impact: Impact = blade.impact
 	var offset: Vector3 = ground - impact.origin
 	var along: float = offset.dot(impact.direction)
-	var across: float = offset.dot(impact.side_axis())
-	var steepness: float = Vector2(plane.normal.x, plane.normal.z).length()
-	var band: float = maxf(minf(impact.radius, steepness * SLIT_REACH), MIN_SLIT_BAND)
-	var gap: float = plane.distance_to(ground) / band
+	var across: float = offset.dot(blade.side_axis)
+	var gap: float = blade.plane.distance_to(ground) / blade.slit_band
 
 	if along < 0.0 or along > impact.length or absf(across) > impact.half_width:
-		return ground.y
+		return 0.0
 
 	if absf(gap) >= 1.0:
-		return ground.y
+		return 0.0
 
-	return ground.y - CENTER_DEPTH * (1.0 - gap * gap)
+	return CENTER_DEPTH * (1.0 - gap * gap)
 
 
 ## O corte leva embora o chão debaixo de foot (o pé de uma planta, no mundo)?
@@ -192,7 +230,7 @@ static func _edge_distance(impact: Impact, point: Vector2) -> float:
 
 
 ## Lâmina em pé: a faixa é a grossura dela em volta da linha, e o fio é a ponta de baixo.
-static func _upright_blade(impact: Impact, offset: Vector2) -> Vector2:
+static func _upright_blade(impact: Impact, side_axis: Vector3, offset: Vector2) -> Vector2:
 	var reach: Vector2 = Vector2(impact.direction.x, impact.direction.z)
 	var flat_length: float = reach.length()
 	var along: float = offset.dot(reach) / maxf(flat_length * flat_length, 0.0001)
@@ -202,11 +240,7 @@ static func _upright_blade(impact: Impact, offset: Vector2) -> Vector2:
 		return Vector2(INF, 0.0)
 
 	return Vector2(
-		(
-			impact.origin.y
-			+ impact.direction.y * along
-			- absf(impact.side_axis().y) * impact.half_width
-		),
+		impact.origin.y + impact.direction.y * along - absf(side_axis.y) * impact.half_width,
 		CENTER_DEPTH
 	)
 

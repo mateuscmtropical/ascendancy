@@ -1,0 +1,122 @@
+extends GutTest
+## Força e inteligência (o dono, 15/12): a força deixa os golpes do herói mais fortes; as magias
+## pedem inteligência além da mana. Quem não gasta pontos luta como antes.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const STRENGTH: HeroAttributes.Stat = HeroAttributes.Stat.STRENGTH
+const INTELLIGENCE: HeroAttributes.Stat = HeroAttributes.Stat.INTELLIGENCE
+
+var _player: PlayerController
+var _combat: PlayerCombat
+var _vitals: Vitals
+
+
+func before_each() -> void:
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_combat = _player.get_node("PlayerCombat")
+	_vitals = _player.get_node("Vitals")
+
+
+func test_without_points_a_hand_blow_hurts_as_before() -> void:
+	var impact: Impact = _hand_blow()
+
+	assert_eq(
+		CreatureBlows.damage_of(impact, impact.energy, _player),
+		Vitals.damage_from_energy(impact.energy)
+	)
+
+
+func test_strength_makes_the_heros_hand_blows_hurt_more() -> void:
+	var impact: Impact = _hand_blow()
+	var before: float = CreatureBlows.damage_of(impact, impact.energy, _player)
+
+	_raise(STRENGTH, 2)
+
+	assert_almost_eq(
+		CreatureBlows.damage_of(impact, impact.energy, _player),
+		before * HeroAttributes.damage_scale_at(12),
+		0.001
+	)
+	assert_gt(HeroAttributes.damage_scale_at(12), 1.0)
+
+
+func test_strength_does_not_touch_spells_or_other_hitters() -> void:
+	var spell: Impact = Impact.new(Vector3.ZERO, Vector3.FORWARD, 1.0, 600.0)
+	var blow: Impact = _hand_blow()
+
+	_raise(STRENGTH, 3)
+
+	assert_eq(
+		CreatureBlows.damage_of(spell, spell.energy, _player),
+		Vitals.damage_from_energy(spell.energy),
+		"a magia não cresce com a força"
+	)
+	assert_eq(
+		CreatureBlows.damage_of(blow, blow.energy, null),
+		Vitals.damage_from_energy(blow.energy),
+		"outro golpe (sem herói) também não"
+	)
+
+
+func test_a_spell_short_of_intelligence_does_not_open_or_spend_mana() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var explosion: Node3D = _player.get_node("ExplosionSpell")
+
+	assert_false(wheel.knows(explosion), "a explosão pede mais que a inteligência inicial")
+
+	wheel.call(&"_charge", explosion)
+
+	assert_null(wheel.charging_spell)
+	assert_eq(_vitals.value(Vitals.Pool.MANA), _vitals.maximum(Vitals.Pool.MANA))
+
+
+func test_the_starting_spells_need_no_points() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+
+	assert_true(wheel.knows(_player.get_node("FireballSpell")))
+	assert_true(wheel.knows(_player.get_node("CleaveSpell")))
+
+
+func test_enough_intelligence_opens_the_spell() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var explosion: Node3D = _player.get_node("ExplosionSpell")
+	var asks: int = HeroAttributes.intelligence_for(&"ExplosionSpell")
+
+	_raise(INTELLIGENCE, asks - HeroAttributes.START_LEVEL)
+	wheel.call(&"_charge", explosion)
+
+	assert_eq(wheel.charging_spell, explosion)
+
+	wheel.cancel_cast()
+
+
+func test_the_wheel_says_what_a_locked_spell_needs() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var notes: PackedStringArray = wheel.spell_notes()
+	var index: int = wheel.spells.find(_player.get_node("ExplosionSpell"))
+
+	assert_eq(
+		notes[index], "Needs Intelligence %d" % HeroAttributes.intelligence_for(&"ExplosionSpell")
+	)
+	assert_eq(notes[wheel.spells.find(_player.get_node("FireballSpell"))], "")
+
+
+func test_points_cannot_pass_the_top_and_a_bad_plan_spends_nothing() -> void:
+	var too_many: int = HeroAttributes.MAX_LEVEL - HeroAttributes.START_LEVEL + 1
+
+	_combat.unspent_points = too_many
+
+	assert_false(_combat.spend_points({STRENGTH: too_many}))
+	assert_eq(_combat.unspent_points, too_many, "nothing spent")
+	assert_eq(_combat.attributes.level_of(STRENGTH), HeroAttributes.START_LEVEL)
+
+
+func _raise(stat: HeroAttributes.Stat, times: int) -> void:
+	_combat.unspent_points += times
+	assert_true(_combat.spend_points({stat: times}))
+
+
+## A sword cut of the hero (energy of a hand blow).
+func _hand_blow() -> Impact:
+	return Impact.new(Vector3.ZERO, Vector3.FORWARD, 1.0, 60.0)

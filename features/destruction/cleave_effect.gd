@@ -11,6 +11,10 @@ extends Node3D
 ## Com o golpe inclinado (Impact.roll) a lâmina, as faíscas e o risco inclinam junto; a poeira segue
 ## no chão. Só visual: a quebra é o Impact de quem chama. O nó precisa estar na árvore antes de
 ## play e se apaga sozinho no fim.
+## Nenhuma partícula troca de visível, nem no golpe nem no que a lâmina cruza: GPUParticles3D que
+## passa a visível pergunta à thread de desenho se está parada e o jogo espera a resposta. A cena já
+## nasce à vista com tudo o que se vê escondido (clarão, lâmina, luzes) e as partículas paradas, e
+## os estouros do que ela cruza (MAX_HITS) são montados antes, parados e já à vista.
 
 ## Metros por segundo da lâmina: 25 m em meio segundo, devagar o bastante para se ver passar.
 const SLASH_SPEED: float = 50.0
@@ -72,6 +76,9 @@ var _direction: Vector3 = Vector3.FORWARD
 var _up: Vector3 = Vector3.UP
 var _length: float = 0.0
 var _travelled: float = 0.0
+## Os estouros do que a lâmina cruza, prontos e parados, e quantos já saíram.
+var _bursts: Array[Node3D] = []
+var _used_bursts: int = 0
 
 @onready var _flash: MeshInstance3D = $Flash
 @onready var _light: OmniLight3D = $Light
@@ -89,6 +96,7 @@ var _travelled: float = 0.0
 
 func _ready() -> void:
 	set_physics_process(false)
+	_bursts.append(_hit)
 
 
 func _physics_process(delta: float) -> void:
@@ -122,6 +130,20 @@ static func hit_shake_energy(energy: float) -> float:
 	return energy * HIT_SHAKE_SHARE
 
 
+## Os MAX_HITS estouros do que a lâmina cruza já estão montados?
+func has_all_bursts() -> bool:
+	return _bursts.size() >= MAX_HITS
+
+
+## Monta mais um estouro (três partículas paradas, já à vista). Quem guarda a lâmina pronta
+## (CleaveEffectStock) chama um por passo; play monta os que faltarem.
+func build_burst() -> void:
+	var burst: Node3D = _hit.duplicate()
+
+	add_child(burst)
+	_bursts.append(burst)
+
+
 ## Solta a lâmina de impact: da saída dela ao longo do rumo (deitado, não vertical) até o fim.
 func play(impact: Impact) -> void:
 	var origin: Vector3 = impact.origin
@@ -141,12 +163,17 @@ func play(impact: Impact) -> void:
 	if _has_played:
 		return
 
+	while not has_all_bursts():
+		build_burst()
+
 	_has_played = true
 	_energy = energy
 	_linger_seconds = lerpf(WEAK_LINGER_SECONDS, STRONG_LINGER_SECONDS, strength)
 	_scar_basis = Basis(side, -direction, side.cross(-direction))
 	look_at_from_position(origin, origin + direction, up)
-	visible = true
+	_flash.visible = true
+	_light.visible = true
+	_glow.visible = true
 	_slash.visible = shows_blade
 
 	_slash.scale = Vector3.ONE * width
@@ -239,13 +266,12 @@ func _burst_where_it_crosses(
 
 
 func _burst_at(point: Vector3) -> void:
-	var burst: Node3D = _hit.duplicate()
+	var burst: Node3D = _bursts[_used_bursts]
 	var scar: Decal = _scar.duplicate()
 	var tween: Tween = create_tween().set_parallel(true)
 
-	add_child(burst)
+	_used_bursts += 1
 	burst.global_position = point
-	burst.visible = true
 
 	for particles: GPUParticles3D in burst.get_children():
 		particles.restart()

@@ -240,19 +240,21 @@ scale_curve = SubResource("spark_scale")
 color_ramp = SubResource("spark_fade")
 
 [node name="CleaveEffect" type="Node3D"]
-visible = false
 script = ExtResource("1_effect")
 
 [node name="Flash" type="MeshInstance3D" parent="."]
+visible = false
 cast_shadow = 0
 mesh = SubResource("flash_mesh")
 
 [node name="Light" type="OmniLight3D" parent="."]
+visible = false
 light_color = Color(0.7, 0.92, 1, 1)
 light_energy = 0.0
 omni_range = 14.0
 
 [node name="Slash" type="Node3D" parent="."]
+visible = false
 
 [node name="Crescent" type="MeshInstance3D" parent="Slash"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.25)
@@ -274,6 +276,7 @@ mesh = SubResource("edge_mesh")
 [node name="Wake" type="Node3D" parent="."]
 
 [node name="Glow" type="OmniLight3D" parent="Wake"]
+visible = false
 light_color = Color(0.55, 0.85, 1, 1)
 light_energy = 0.0
 omni_range = 7.0
@@ -297,7 +300,6 @@ process_material = SubResource("sparkle_process")
 draw_pass_1 = SubResource("spark_quad")
 
 [node name="Hit" type="Node3D" parent="."]
-visible = false
 
 [node name="Dust" type="GPUParticles3D" parent="Hit"]
 emitting = false

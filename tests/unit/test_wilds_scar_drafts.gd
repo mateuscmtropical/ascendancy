@@ -196,7 +196,7 @@ func test_the_plant_by_plant_fallback_goes_in_parts() -> void:
 	var queued: int = _scars._jobs._jobs.size()
 	var plants: int = WildsScarPlants.PLANTS_PER_JOB * 2 + 1
 
-	_scars._plants._push_parts(scar.settle_chunk_flora, coords, plants)
+	_scars.plants._push_parts(scar.settle_chunk_flora, coords, plants)
 	assert_eq(_scars._jobs._jobs.size() - queued, 3, "300 plantas por tarefa")
 
 	assert_gt(scar.settle_foreseen_flora(coords), 0, "os grupos mexidos não foram trocados")

@@ -1,0 +1,3195 @@
+{
+	"seed": 7,
+	"steps": [
+		{
+			"bodies_max": 0.0,
+			"fps_mean": 253.1,
+			"fps_worst_second": 242.1,
+			"frame_max_ms": 7.001,
+			"frame_mean_ms": 3.951,
+			"frame_median_ms": 3.921,
+			"frame_p99_ms": 5.59,
+			"frames": 180,
+			"islands_max": 0.0,
+			"loose_pieces": 0,
+			"nodes_end": 42512.0,
+			"nodes_max": 42512.0,
+			"nodes_start": 42512.0,
+			"orphans_end": 93.0,
+			"pairs_max": 0.0,
+			"per_second_ms": [
+				3.866,
+				4.13,
+				3.856
+			],
+			"physics_mean_ms": 3.286,
+			"physics_phase_mean_ms": 2.233,
+			"physics_phase_worst_second_ms": 2.326,
+			"physics_worst_second_ms": 3.402,
+			"process_mean_ms": 6.34,
+			"process_worst_second_ms": 9.495,
+			"profile": {
+				"air_motes._process": [
+					0.017,
+					179,
+					0.08
+				],
+				"animal_sounds._physics_process": [
+					0.059,
+					10620,
+					0.08
+				],
+				"bird_flock._process": [
+					0.004,
+					358,
+					0.02
+				],
+				"blade_trail._process": [
+					0.016,
+					179,
+					0.07
+				],
+				"boitata_lair._physics_process": [
+					0.002,
+					180,
+					0.02
+				],
+				"butterfly_swarm._process": [
+					0.002,
+					179,
+					0.03
+				],
+				"carriage._physics_process": [
+					0.034,
+					360,
+					0.04
+				],
+				"character_model._process": [
+					0.01,
+					358,
+					0.1
+				],
+				"chimney_smoke._process": [
+					0.005,
+					179,
+					0.01
+				],
+				"cleave_spell._physics_process": [
+					0.002,
+					180,
+					0.0
+				],
+				"creature._physics_process": [
+					0.139,
+					720,
+					0.11
+				],
+				"creature_rings._process": [
+					0.031,
+					179,
+					0.93
+				],
+				"day_night_cycle._process": [
+					0.071,
+					179,
+					0.13
+				],
+				"explosion_hearing._process": [
+					0.014,
+					179,
+					0.02
+				],
+				"explosion_spell._physics_process": [
+					0.002,
+					180,
+					0.0
+				],
+				"face_animator._process": [
+					0.017,
+					179,
+					0.17
+				],
+				"fall_rescue._physics_process": [
+					0.003,
+					180,
+					0.01
+				],
+				"farm_animal._physics_process": [
+					0.033,
+					1620,
+					0.04
+				],
+				"fireball_spell._physics_process": [
+					0.002,
+					180,
+					0.0
+				],
+				"footstep_player._physics_process": [
+					0.137,
+					8460,
+					0.05
+				],
+				"fps_counter._process": [
+					0.003,
+					179,
+					0.02
+				],
+				"frame_jobs.run": [
+					0.007,
+					537,
+					0.04
+				],
+				"grass_pusher._process": [
+					0.004,
+					179,
+					0.03
+				],
+				"hand_charge._process": [
+					0.003,
+					179,
+					0.01
+				],
+				"hub._process": [
+					0.011,
+					179,
+					0.03
+				],
+				"lava_marks._process": [
+					0.003,
+					179,
+					0.0
+				],
+				"leaf_fall._process": [
+					0.012,
+					179,
+					0.35
+				],
+				"monjolo._process": [
+					0.003,
+					179,
+					0.01
+				],
+				"mula_sem_cabeca._process": [
+					0.034,
+					179,
+					0.09
+				],
+				"player_camera._process": [
+					0.019,
+					179,
+					0.09
+				],
+				"player_combat._physics_process": [
+					0.015,
+					180,
+					0.04
+				],
+				"player_controller._physics_process": [
+					0.134,
+					180,
+					0.23
+				],
+				"player_controller._process": [
+					0.005,
+					179,
+					0.03
+				],
+				"player_dodge._physics_process": [
+					0.006,
+					180,
+					0.05
+				],
+				"player_stagger._physics_process": [
+					0.003,
+					180,
+					0.01
+				],
+				"quick_use_wheel._process": [
+					0.003,
+					179,
+					0.01
+				],
+				"soundscape._process": [
+					0.045,
+					179,
+					0.11
+				],
+				"spell_grade._process": [
+					0.006,
+					179,
+					0.01
+				],
+				"spell_wheel._process": [
+					0.007,
+					179,
+					0.03
+				],
+				"sun_through_glass._process": [
+					0.011,
+					2148,
+					0.03
+				],
+				"target_lock._process": [
+					0.005,
+					179,
+					0.01
+				],
+				"tavern_crowd._process": [
+					0.064,
+					179,
+					0.11
+				],
+				"two_hand_grip._process": [
+					0.005,
+					179,
+					0.03
+				],
+				"vitals._process": [
+					0.12,
+					11098,
+					0.06
+				],
+				"vitals_hud._process": [
+					0.007,
+					179,
+					0.03
+				],
+				"walking_npc._physics_process": [
+					0.051,
+					2520,
+					0.46
+				],
+				"walking_npc._process": [
+					0.007,
+					358,
+					0.03
+				],
+				"water_crater_refill._process": [
+					0.003,
+					179,
+					0.03
+				],
+				"water_floaters._physics_process": [
+					0.003,
+					180,
+					0.01
+				],
+				"water_voices._process": [
+					0.008,
+					179,
+					0.12
+				],
+				"water_wading._physics_process": [
+					0.02,
+					180,
+					0.05
+				],
+				"water_wheel._process": [
+					0.004,
+					179,
+					0.03
+				],
+				"water_world._process": [
+					0.035,
+					179,
+					0.1
+				],
+				"weapon_hands._process": [
+					0.039,
+					179,
+					0.13
+				],
+				"wilds_debris_ground._physics_process": [
+					0.003,
+					180,
+					0.03
+				],
+				"wilds_far_groves._process": [
+					0.002,
+					179,
+					0.0
+				],
+				"wilds_far_trees._process": [
+					0.01,
+					179,
+					0.04
+				],
+				"wilds_fauna_keeper._physics_process": [
+					0.02,
+					180,
+					0.06
+				],
+				"wilds_fauna_keeper._process": [
+					0.003,
+					179,
+					0.05
+				],
+				"wilds_flower_picker._physics_process": [
+					0.014,
+					180,
+					0.15
+				],
+				"wilds_grass._plant_grown_tile": [
+					0.001,
+					179,
+					0.01
+				],
+				"wilds_grass._process": [
+					0.006,
+					179,
+					0.01
+				],
+				"wilds_horizon._process": [
+					0.019,
+					179,
+					0.09
+				],
+				"wilds_near_clutter._process": [
+					0.003,
+					179,
+					0.03
+				],
+				"wilds_streamer._process": [
+					0.022,
+					179,
+					0.06
+				],
+				"world_life._process": [
+					0.004,
+					179,
+					0.01
+				]
+			},
+			"step": "mata_parado",
+			"worst_second_ms": 4.13
+		},
+		{
+			"bodies_max": 0.0,
+			"fps_mean": 243.5,
+			"fps_worst_second": 218.8,
+			"frame_max_ms": 9.124,
+			"frame_mean_ms": 4.106,
+			"frame_median_ms": 3.98,
+			"frame_p99_ms": 6.982,
+			"frames": 420,
+			"islands_max": 0.0,
+			"loose_pieces": 9,
+			"nodes_end": 42553.0,
+			"nodes_max": 42583.0,
+			"nodes_start": 42513.0,
+			"orphans_end": 94.0,
+			"pairs_max": 0.0,
+			"per_second_ms": [
+				4.301,
+				4.374,
+				4.571,
+				4.023,
+				3.875,
+				3.728,
+				3.873
+			],
+			"physics_mean_ms": 4.671,
+			"physics_phase_mean_ms": 2.318,
+			"physics_phase_worst_second_ms": 2.516,
+			"physics_worst_second_ms": 5.526,
+			"process_mean_ms": 5.158,
+			"process_worst_second_ms": 6.302,
+			"profile": {
+				"air_motes._process": [
+					0.017,
+					420,
+					0.07
+				],
+				"animal_sounds._physics_process": [
+					0.059,
+					24780,
+					0.05
+				],
+				"bird_flock._process": [
+					0.003,
+					840,
+					0.01
+				],
+				"blade_trail._process": [
+					0.016,
+					420,
+					0.06
+				],
+				"boitata_lair._physics_process": [
+					0.002,
+					420,
+					0.02
+				],
+				"breakable_piece._on_body_entered": [
+					0.001,
+					23,
+					0.1
+				],
+				"breakable_piece.break_free": [
+					0.0,
+					9,
+					0.03
+				],
+				"breakable_piece.take_impact": [
+					0.0,
+					1,
+					0.02
+				],
+				"butterfly_swarm._process": [
+					0.002,
+					420,
+					0.12
+				],
+				"carriage._physics_process": [
+					0.034,
+					840,
+					0.07
+				],
+				"character_model._process": [
+					0.009,
+					840,
+					0.06
+				],
+				"chimney_smoke._process": [
+					0.005,
+					420,
+					0.03
+				],
+				"cleave_drawing._process": [
+					0.007,
+					114,
+					0.07
+				],
+				"cleave_effect._burst_where_it_crosses": [
+					0.0,
+					1,
+					0.01
+				],
+				"cleave_effect._lay_dust_on_ground": [
+					0.0,
+					1,
+					0.03
+				],
+				"cleave_effect.play": [
+					0.0,
+					1,
+					0.2
+				],
+				"cleave_hearing._process": [
+					0.003,
+					226,
+					0.03
+				],
+				"cleave_spell._blade": [
+					0.0,
+					6,
+					0.03
+				],
+				"cleave_spell._fly_ribbon": [
+					0.0,
+					1,
+					0.04
+				],
+				"cleave_spell._physics_process": [
+					0.002,
+					420,
+					0.05
+				],
+				"cleave_spell._sights_of_stroke": [
+					0.0,
+					1,
+					0.01
+				],
+				"cleave_spell._slash": [
+					0.004,
+					1,
+					1.84
+				],
+				"cleave_spell._whole_blade": [
+					0.0,
+					1,
+					0.04
+				],
+				"creature._physics_process": [
+					0.136,
+					1680,
+					0.13
+				],
+				"creature_rings._process": [
+					0.03,
+					420,
+					1.02
+				],
+				"day_night_cycle._process": [
+					0.071,
+					420,
+					0.15
+				],
+				"destruction._play_strike_sound": [
+					0.0,
+					5,
+					0.01
+				],
+				"destruction._release_supported": [
+					0.0,
+					5,
+					0.01
+				],
+				"destruction.find_pieces_in_reach": [
+					0.001,
+					5,
+					0.08
+				],
+				"destruction.play_sound_at": [
+					0.001,
+					7,
+					0.07
+				],
+				"destruction.strike": [
+					0.019,
+					5,
+					1.98
+				],
+				"explosion_hearing._process": [
+					0.014,
+					420,
+					0.04
+				],
+				"explosion_spell._physics_process": [
+					0.002,
+					420,
+					0.04
+				],
+				"face_animator._process": [
+					0.016,
+					420,
+					0.08
+				],
+				"fall_rescue._physics_process": [
+					0.003,
+					420,
+					0.05
+				],
+				"farm_animal._physics_process": [
+					0.033,
+					3780,
+					0.05
+				],
+				"fireball_spell._physics_process": [
+					0.002,
+					420,
+					0.01
+				],
+				"footstep_player._physics_process": [
+					0.139,
+					19740,
+					0.21
+				],
+				"fps_counter._process": [
+					0.003,
+					420,
+					0.03
+				],
+				"frame_jobs.run": [
+					0.026,
+					1267,
+					2.59
+				],
+				"grass_pusher._process": [
+					0.004,
+					420,
+					0.07
+				],
+				"hand_charge._process": [
+					0.011,
+					420,
+					0.08
+				],
+				"hand_glow._process": [
+					0.005,
+					153,
+					0.03
+				],
+				"hub._process": [
+					0.01,
+					420,
+					0.04
+				],
+				"lava_marks._process": [
+					0.003,
+					420,
+					0.02
+				],
+				"leaf_fall._process": [
+					0.011,
+					420,
+					0.43
+				],
+				"monjolo._process": [
+					0.004,
+					420,
+					0.01
+				],
+				"mula_sem_cabeca._process": [
+					0.035,
+					420,
+					0.12
+				],
+				"player_camera._process": [
+					0.019,
+					420,
+					0.08
+				],
+				"player_combat._physics_process": [
+					0.016,
+					420,
+					0.07
+				],
+				"player_controller._physics_process": [
+					0.145,
+					420,
+					0.31
+				],
+				"player_controller._process": [
+					0.005,
+					420,
+					0.06
+				],
+				"player_dodge._physics_process": [
+					0.006,
+					420,
+					0.03
+				],
+				"player_stagger._physics_process": [
+					0.003,
+					420,
+					0.03
+				],
+				"quick_use_wheel._process": [
+					0.003,
+					420,
+					0.01
+				],
+				"soundscape._process": [
+					0.045,
+					420,
+					0.11
+				],
+				"spell_caster._physics_process": [
+					0.003,
+					147,
+					0.05
+				],
+				"spell_grade._process": [
+					0.006,
+					420,
+					0.05
+				],
+				"spell_wheel._process": [
+					0.007,
+					420,
+					0.07
+				],
+				"sun_through_glass._process": [
+					0.012,
+					5040,
+					0.05
+				],
+				"target_lock._process": [
+					0.005,
+					420,
+					0.05
+				],
+				"tavern_crowd._process": [
+					0.064,
+					420,
+					0.12
+				],
+				"two_hand_grip._process": [
+					0.005,
+					420,
+					0.03
+				],
+				"vitals._process": [
+					0.12,
+					26040,
+					0.1
+				],
+				"vitals_hud._process": [
+					0.006,
+					420,
+					0.06
+				],
+				"walking_npc._physics_process": [
+					0.049,
+					5880,
+					0.48
+				],
+				"walking_npc._process": [
+					0.007,
+					840,
+					0.03
+				],
+				"water_crater_refill._process": [
+					0.003,
+					420,
+					0.03
+				],
+				"water_floaters._physics_process": [
+					0.006,
+					420,
+					0.09
+				],
+				"water_voices._process": [
+					0.008,
+					420,
+					0.13
+				],
+				"water_wading._physics_process": [
+					0.019,
+					420,
+					0.07
+				],
+				"water_wheel._process": [
+					0.004,
+					420,
+					0.03
+				],
+				"water_world._process": [
+					0.035,
+					420,
+					0.36
+				],
+				"weapon_hands._process": [
+					0.039,
+					420,
+					0.11
+				],
+				"wilds_breakables._break_outward": [
+					0.0,
+					5,
+					0.02
+				],
+				"wilds_breakables._contents_near": [
+					0.0,
+					5,
+					0.03
+				],
+				"wilds_breakables._cut_tree": [
+					0.004,
+					2,
+					0.95
+				],
+				"wilds_breakables._hit_plant": [
+					0.006,
+					4,
+					0.99
+				],
+				"wilds_breakables._hit_shrub": [
+					0.002,
+					2,
+					0.44
+				],
+				"wilds_breakables._hit_standing": [
+					0.006,
+					4,
+					1.0
+				],
+				"wilds_breakables._hit_tree": [
+					0.004,
+					2,
+					0.98
+				],
+				"wilds_breakables._part_tree": [
+					0.011,
+					2,
+					2.48
+				],
+				"wilds_breakables._process": [
+					0.025,
+					7,
+					3.53
+				],
+				"wilds_breakables._sweep": [
+					0.004,
+					5,
+					0.52
+				],
+				"wilds_breakables._sweep_away": [
+					0.0,
+					4,
+					0.05
+				],
+				"wilds_breakables._wipe": [
+					0.0,
+					12,
+					0.1
+				],
+				"wilds_breakables.take_world_impact": [
+					0.005,
+					5,
+					0.66
+				],
+				"wilds_chunk_content._upload_dirty_groups": [
+					0.0,
+					6,
+					0.07
+				],
+				"wilds_chunk_content.place": [
+					0.0,
+					11,
+					0.03
+				],
+				"wilds_chunk_content.remove_obstacle_at": [
+					0.0,
+					2,
+					0.08
+				],
+				"wilds_chunk_content.set_base": [
+					0.0,
+					4,
+					0.06
+				],
+				"wilds_chunk_content.take_out": [
+					0.0,
+					4,
+					0.03
+				],
+				"wilds_chunk_view.set_solid": [
+					0.0,
+					2,
+					0.0
+				],
+				"wilds_debris_ground._physics_process": [
+					0.006,
+					420,
+					0.1
+				],
+				"wilds_far_groves._process": [
+					0.002,
+					420,
+					0.05
+				],
+				"wilds_far_trees._process": [
+					0.01,
+					420,
+					0.05
+				],
+				"wilds_fauna_keeper._physics_process": [
+					0.02,
+					420,
+					0.18
+				],
+				"wilds_fauna_keeper._process": [
+					0.002,
+					420,
+					0.02
+				],
+				"wilds_flora_debris.drop_fruit": [
+					0.003,
+					4,
+					1.03
+				],
+				"wilds_flora_debris.throw": [
+					0.002,
+					4,
+					0.26
+				],
+				"wilds_flower_picker._physics_process": [
+					0.014,
+					420,
+					0.16
+				],
+				"wilds_grass._plant_grown_tile": [
+					0.001,
+					420,
+					0.0
+				],
+				"wilds_grass._process": [
+					0.006,
+					420,
+					0.07
+				],
+				"wilds_grass.cut_along": [
+					0.007,
+					5,
+					0.6
+				],
+				"wilds_horizon._process": [
+					0.019,
+					420,
+					0.08
+				],
+				"wilds_near_clutter._process": [
+					0.003,
+					420,
+					0.03
+				],
+				"wilds_spell_marks._cut_grass": [
+					0.007,
+					5,
+					0.63
+				],
+				"wilds_spell_marks._cut_slope": [
+					0.002,
+					5,
+					0.21
+				],
+				"wilds_spell_marks.take_world_impact": [
+					0.009,
+					5,
+					0.85
+				],
+				"wilds_streamer._process": [
+					0.022,
+					420,
+					0.07
+				],
+				"wilds_tree_cut.finish": [
+					0.005,
+					2,
+					1.35
+				],
+				"wilds_tree_cut.slice": [
+					0.013,
+					2,
+					2.79
+				],
+				"wilds_tree_cut.stand_in": [
+					0.001,
+					2,
+					0.23
+				],
+				"wilds_tree_cut.trim": [
+					0.0,
+					2,
+					0.01
+				],
+				"world_life._process": [
+					0.004,
+					420,
+					0.01
+				]
+			},
+			"step": "corte",
+			"worst_second_ms": 4.571
+		},
+		{
+			"bodies_max": 0.0,
+			"fps_mean": 191.5,
+			"fps_worst_second": 117.2,
+			"frame_max_ms": 14.501,
+			"frame_mean_ms": 5.223,
+			"frame_median_ms": 4.526,
+			"frame_p99_ms": 12.823,
+			"frames": 420,
+			"islands_max": 0.0,
+			"loose_pieces": 28,
+			"nodes_end": 42697.0,
+			"nodes_max": 42786.0,
+			"nodes_start": 42553.0,
+			"orphans_end": 95.0,
+			"pairs_max": 0.0,
+			"per_second_ms": [
+				3.977,
+				4.156,
+				7.632,
+				8.531,
+				4.32,
+				4.259,
+				3.685
+			],
+			"physics_mean_ms": 6.422,
+			"physics_phase_mean_ms": 2.474,
+			"physics_phase_worst_second_ms": 3.028,
+			"physics_worst_second_ms": 8.918,
+			"process_mean_ms": 7.23,
+			"process_worst_second_ms": 10.166,
+			"profile": {
+				"air_motes._process": [
+					0.018,
+					420,
+					0.12
+				],
+				"animal_sounds._physics_process": [
+					0.058,
+					24780,
+					0.05
+				],
+				"bird_flock._process": [
+					0.004,
+					840,
+					0.03
+				],
+				"blade_trail._process": [
+					0.015,
+					420,
+					0.08
+				],
+				"blast_ground._process": [
+					0.002,
+					294,
+					0.04
+				],
+				"blast_ground._ready": [
+					0.003,
+					1,
+					1.06
+				],
+				"blast_ground_body.follow": [
+					0.171,
+					51,
+					1.73
+				],
+				"boitata_lair._physics_process": [
+					0.002,
+					420,
+					0.01
+				],
+				"breakable_piece._on_body_entered": [
+					0.003,
+					33,
+					0.11
+				],
+				"breakable_piece.break_free": [
+					0.001,
+					19,
+					0.04
+				],
+				"breakable_piece.take_impact": [
+					0.0,
+					12,
+					0.03
+				],
+				"butterfly_swarm._process": [
+					0.002,
+					420,
+					0.03
+				],
+				"carriage._physics_process": [
+					0.034,
+					840,
+					0.21
+				],
+				"character_model._process": [
+					0.009,
+					840,
+					0.03
+				],
+				"chimney_smoke._process": [
+					0.005,
+					420,
+					0.03
+				],
+				"cleave_drawing._process": [
+					0.008,
+					99,
+					0.1
+				],
+				"cleave_effect._burst_at": [
+					0.006,
+					3,
+					0.84
+				],
+				"cleave_effect._burst_where_it_crosses": [
+					0.0,
+					3,
+					0.06
+				],
+				"cleave_effect._lay_dust_on_ground": [
+					0.0,
+					3,
+					0.02
+				],
+				"cleave_effect.play": [
+					0.001,
+					3,
+					0.22
+				],
+				"cleave_hearing._process": [
+					0.003,
+					207,
+					0.03
+				],
+				"cleave_ribbon._draw_at": [
+					0.009,
+					125,
+					0.09
+				],
+				"cleave_ribbon.play": [
+					0.0,
+					1,
+					0.14
+				],
+				"cleave_spell._blade": [
+					0.002,
+					54,
+					0.04
+				],
+				"cleave_spell._fly_ribbon": [
+					0.0,
+					1,
+					0.2
+				],
+				"cleave_spell._physics_process": [
+					0.002,
+					420,
+					0.02
+				],
+				"cleave_spell._reach_of": [
+					0.0,
+					3,
+					0.02
+				],
+				"cleave_spell._sights_of_stroke": [
+					0.0,
+					1,
+					0.06
+				],
+				"cleave_spell._slash": [
+					0.008,
+					1,
+					3.16
+				],
+				"cleave_spell._whole_blade": [
+					0.0,
+					3,
+					0.06
+				],
+				"creature._physics_process": [
+					0.139,
+					1680,
+					0.2
+				],
+				"creature_rings._process": [
+					0.029,
+					420,
+					0.96
+				],
+				"day_night_cycle._process": [
+					0.068,
+					420,
+					0.15
+				],
+				"destruction._play_strike_sound": [
+					0.0,
+					51,
+					0.01
+				],
+				"destruction._release_supported": [
+					0.0,
+					51,
+					0.02
+				],
+				"destruction.find_pieces_in_reach": [
+					0.005,
+					51,
+					0.08
+				],
+				"destruction.play_sound_at": [
+					0.002,
+					16,
+					0.08
+				],
+				"destruction.shake_cameras": [
+					0.0,
+					3,
+					0.02
+				],
+				"destruction.strike": [
+					0.179,
+					51,
+					2.93
+				],
+				"explosion_hearing._process": [
+					0.014,
+					420,
+					0.07
+				],
+				"explosion_spell._physics_process": [
+					0.002,
+					420,
+					0.02
+				],
+				"face_animator._process": [
+					0.018,
+					420,
+					0.06
+				],
+				"fall_rescue._physics_process": [
+					0.003,
+					420,
+					0.03
+				],
+				"farm_animal._physics_process": [
+					0.035,
+					3780,
+					0.07
+				],
+				"fire_emitters._process": [
+					0.007,
+					26,
+					0.3
+				],
+				"fire_grid._ready": [
+					0.001,
+					1,
+					0.29
+				],
+				"fireball_spell._physics_process": [
+					0.002,
+					420,
+					0.04
+				],
+				"footstep_player._physics_process": [
+					0.136,
+					19740,
+					0.42
+				],
+				"fps_counter._process": [
+					0.003,
+					420,
+					0.02
+				],
+				"frame_jobs.run": [
+					0.956,
+					1425,
+					7.71
+				],
+				"grass_pusher._process": [
+					0.004,
+					420,
+					0.01
+				],
+				"hand_charge._process": [
+					0.011,
+					420,
+					0.11
+				],
+				"hand_glow._process": [
+					0.005,
+					169,
+					0.04
+				],
+				"hub._process": [
+					0.01,
+					420,
+					0.06
+				],
+				"lava_marks._process": [
+					0.003,
+					420,
+					0.01
+				],
+				"leaf_fall._process": [
+					0.011,
+					420,
+					0.37
+				],
+				"monjolo._process": [
+					0.004,
+					420,
+					0.06
+				],
+				"mula_sem_cabeca._process": [
+					0.034,
+					420,
+					0.14
+				],
+				"player_camera._process": [
+					0.019,
+					420,
+					0.07
+				],
+				"player_combat._physics_process": [
+					0.015,
+					420,
+					0.07
+				],
+				"player_controller._physics_process": [
+					0.132,
+					420,
+					0.26
+				],
+				"player_controller._process": [
+					0.004,
+					420,
+					0.06
+				],
+				"player_dodge._physics_process": [
+					0.005,
+					420,
+					0.01
+				],
+				"player_stagger._physics_process": [
+					0.003,
+					420,
+					0.03
+				],
+				"quick_use_wheel._process": [
+					0.003,
+					420,
+					0.06
+				],
+				"soundscape._process": [
+					0.041,
+					420,
+					0.12
+				],
+				"spell_caster._physics_process": [
+					0.003,
+					163,
+					0.03
+				],
+				"spell_grade._process": [
+					0.006,
+					420,
+					0.05
+				],
+				"spell_wheel._process": [
+					0.006,
+					420,
+					0.07
+				],
+				"sun_through_glass._process": [
+					0.012,
+					5040,
+					0.05
+				],
+				"target_lock._process": [
+					0.004,
+					420,
+					0.05
+				],
+				"tavern_crowd._process": [
+					0.066,
+					420,
+					0.2
+				],
+				"two_hand_grip._process": [
+					0.005,
+					420,
+					0.06
+				],
+				"vitals._process": [
+					0.122,
+					26040,
+					0.07
+				],
+				"vitals_hud._process": [
+					0.006,
+					420,
+					0.06
+				],
+				"walking_npc._physics_process": [
+					0.051,
+					5880,
+					0.55
+				],
+				"walking_npc._process": [
+					0.006,
+					840,
+					0.03
+				],
+				"water_crater_refill._process": [
+					0.002,
+					420,
+					0.01
+				],
+				"water_floaters._physics_process": [
+					0.011,
+					420,
+					0.4
+				],
+				"water_voices._process": [
+					0.008,
+					420,
+					0.12
+				],
+				"water_wading._physics_process": [
+					0.018,
+					420,
+					0.07
+				],
+				"water_wheel._process": [
+					0.004,
+					420,
+					0.05
+				],
+				"water_world._process": [
+					0.03,
+					420,
+					0.1
+				],
+				"weapon_hands._process": [
+					0.038,
+					420,
+					0.12
+				],
+				"wilds_breakables._break_outward": [
+					0.001,
+					51,
+					0.03
+				],
+				"wilds_breakables._contents_near": [
+					0.003,
+					51,
+					0.07
+				],
+				"wilds_breakables._cut_tree": [
+					0.007,
+					8,
+					0.64
+				],
+				"wilds_breakables._hit_plant": [
+					0.013,
+					15,
+					0.69
+				],
+				"wilds_breakables._hit_shrub": [
+					0.005,
+					7,
+					0.47
+				],
+				"wilds_breakables._hit_standing": [
+					0.013,
+					15,
+					0.7
+				],
+				"wilds_breakables._hit_tree": [
+					0.007,
+					8,
+					0.68
+				],
+				"wilds_breakables._part_tree": [
+					0.025,
+					8,
+					1.98
+				],
+				"wilds_breakables._process": [
+					0.066,
+					35,
+					4.2
+				],
+				"wilds_breakables._sweep": [
+					0.028,
+					51,
+					0.43
+				],
+				"wilds_breakables._sweep_away": [
+					0.005,
+					97,
+					0.07
+				],
+				"wilds_breakables._wipe": [
+					0.002,
+					104,
+					0.04
+				],
+				"wilds_breakables.take_world_impact": [
+					0.036,
+					51,
+					0.55
+				],
+				"wilds_chunk_content._upload_dirty_groups": [
+					0.003,
+					56,
+					0.05
+				],
+				"wilds_chunk_content.place": [
+					0.001,
+					65,
+					0.03
+				],
+				"wilds_chunk_content.remove_obstacle_at": [
+					0.0,
+					8,
+					0.06
+				],
+				"wilds_chunk_content.set_base": [
+					0.001,
+					14,
+					0.08
+				],
+				"wilds_chunk_content.set_solid": [
+					0.001,
+					2,
+					0.28
+				],
+				"wilds_chunk_content.take_out": [
+					0.003,
+					97,
+					0.05
+				],
+				"wilds_chunk_view.set_solid": [
+					0.003,
+					2,
+					0.56
+				],
+				"wilds_debris_ground._physics_process": [
+					0.011,
+					420,
+					0.2
+				],
+				"wilds_far_groves._process": [
+					0.003,
+					420,
+					0.07
+				],
+				"wilds_far_trees._process": [
+					0.01,
+					420,
+					0.08
+				],
+				"wilds_fauna_keeper._physics_process": [
+					0.018,
+					420,
+					0.06
+				],
+				"wilds_fauna_keeper._process": [
+					0.002,
+					420,
+					0.05
+				],
+				"wilds_flora_debris.drop_fruit": [
+					0.001,
+					14,
+					0.19
+				],
+				"wilds_flora_debris.throw": [
+					0.006,
+					14,
+					0.25
+				],
+				"wilds_flower_picker._physics_process": [
+					0.012,
+					420,
+					0.14
+				],
+				"wilds_grass._plant_grown_tile": [
+					0.001,
+					420,
+					0.06
+				],
+				"wilds_grass._process": [
+					0.006,
+					420,
+					0.07
+				],
+				"wilds_grass._refresh_materials": [
+					0.002,
+					1,
+					0.67
+				],
+				"wilds_grass.cut_along": [
+					0.075,
+					51,
+					1.07
+				],
+				"wilds_grass.lay_on_ground": [
+					0.002,
+					1,
+					0.93
+				],
+				"wilds_horizon._process": [
+					0.019,
+					420,
+					0.11
+				],
+				"wilds_near_clutter._process": [
+					0.024,
+					420,
+					0.81
+				],
+				"wilds_near_clutter.exclude_scar": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_scar._ready": [
+					0.003,
+					1,
+					1.38
+				],
+				"wilds_scar_flora.conform_part": [
+					0.406,
+					208,
+					3.02
+				],
+				"wilds_scar_ground.cut_trench": [
+					0.457,
+					73,
+					7.69
+				],
+				"wilds_scars._on_placed": [
+					0.458,
+					73,
+					7.7
+				],
+				"wilds_scars._place_scar": [
+					0.007,
+					1,
+					2.87
+				],
+				"wilds_scars._process": [
+					0.897,
+					130,
+					7.72
+				],
+				"wilds_scars._scar_for": [
+					0.009,
+					51,
+					1.31
+				],
+				"wilds_scars._update_cutouts": [
+					0.0,
+					1,
+					0.01
+				],
+				"wilds_scars.cut_trench": [
+					0.003,
+					51,
+					0.05
+				],
+				"wilds_scars.prepare_blast": [
+					0.01,
+					51,
+					1.32
+				],
+				"wilds_scars.push": [
+					0.001,
+					406,
+					0.01
+				],
+				"wilds_spell_marks._cut_grass": [
+					0.077,
+					51,
+					1.08
+				],
+				"wilds_spell_marks._cut_slope": [
+					0.019,
+					51,
+					1.41
+				],
+				"wilds_spell_marks.take_world_impact": [
+					0.097,
+					51,
+					1.95
+				],
+				"wilds_streamer._process": [
+					0.024,
+					420,
+					0.59
+				],
+				"wilds_tree_cut.finish": [
+					0.015,
+					8,
+					1.43
+				],
+				"wilds_tree_cut.slice": [
+					0.068,
+					8,
+					6.39
+				],
+				"wilds_tree_cut.stand_in": [
+					0.003,
+					8,
+					0.25
+				],
+				"wilds_tree_cut.trim": [
+					0.0,
+					8,
+					0.01
+				],
+				"world_life._process": [
+					0.004,
+					420,
+					0.03
+				]
+			},
+			"step": "corte_riscado",
+			"worst_second_ms": 8.531
+		},
+		{
+			"bodies_max": 0.0,
+			"fps_mean": 248.6,
+			"fps_worst_second": 220.2,
+			"frame_max_ms": 18.653,
+			"frame_mean_ms": 4.023,
+			"frame_median_ms": 3.808,
+			"frame_p99_ms": 6.037,
+			"frames": 540,
+			"islands_max": 0.0,
+			"loose_pieces": 28,
+			"nodes_end": 42703.0,
+			"nodes_max": 42729.0,
+			"nodes_start": 42714.0,
+			"orphans_end": 95.0,
+			"pairs_max": 0.0,
+			"per_second_ms": [
+				4.049,
+				4.396,
+				4.542,
+				3.798,
+				3.891,
+				3.776,
+				3.666,
+				3.797,
+				4.289
+			],
+			"physics_mean_ms": 7.112,
+			"physics_phase_mean_ms": 2.26,
+			"physics_phase_worst_second_ms": 2.513,
+			"physics_worst_second_ms": 8.918,
+			"process_mean_ms": 11.506,
+			"process_worst_second_ms": 15.813,
+			"profile": {
+				"air_motes._process": [
+					0.018,
+					540,
+					0.09
+				],
+				"animal_sounds._physics_process": [
+					0.057,
+					31860,
+					0.07
+				],
+				"bird_flock._process": [
+					0.004,
+					1080,
+					0.03
+				],
+				"blade_trail._process": [
+					0.015,
+					540,
+					0.08
+				],
+				"blast_ground._process": [
+					0.004,
+					540,
+					0.03
+				],
+				"blast_ground_body.follow": [
+					0.005,
+					2,
+					1.52
+				],
+				"boitata_lair._physics_process": [
+					0.002,
+					540,
+					0.01
+				],
+				"breakable_piece._launch": [
+					0.0,
+					7,
+					0.01
+				],
+				"breakable_piece._on_body_entered": [
+					0.001,
+					7,
+					0.1
+				],
+				"breakable_piece.take_impact": [
+					0.0,
+					7,
+					0.04
+				],
+				"butterfly_swarm._process": [
+					0.002,
+					540,
+					0.03
+				],
+				"carriage._physics_process": [
+					0.033,
+					1080,
+					0.09
+				],
+				"character_model._process": [
+					0.008,
+					1080,
+					0.03
+				],
+				"chimney_smoke._process": [
+					0.004,
+					540,
+					0.06
+				],
+				"cleave_spell._physics_process": [
+					0.002,
+					540,
+					0.05
+				],
+				"creature._physics_process": [
+					0.138,
+					2160,
+					0.15
+				],
+				"creature_rings._process": [
+					0.029,
+					540,
+					0.99
+				],
+				"day_night_cycle._process": [
+					0.066,
+					540,
+					0.12
+				],
+				"destruction._play_strike_sound": [
+					0.0,
+					1,
+					0.01
+				],
+				"destruction._release_supported": [
+					0.0,
+					1,
+					0.01
+				],
+				"destruction.find_pieces_in_reach": [
+					0.0,
+					2,
+					0.1
+				],
+				"destruction.play_sound_at": [
+					0.001,
+					7,
+					0.07
+				],
+				"destruction.shake_cameras": [
+					0.0,
+					1,
+					0.02
+				],
+				"destruction.strike": [
+					0.002,
+					1,
+					1.13
+				],
+				"explosion_hearing._process": [
+					0.013,
+					540,
+					0.06
+				],
+				"explosion_spell._physics_process": [
+					0.002,
+					540,
+					0.02
+				],
+				"face_animator._process": [
+					0.019,
+					540,
+					0.08
+				],
+				"fall_rescue._physics_process": [
+					0.003,
+					540,
+					0.04
+				],
+				"farm_animal._physics_process": [
+					0.032,
+					4860,
+					0.06
+				],
+				"fire_emitters._process": [
+					0.0,
+					2,
+					0.0
+				],
+				"fire_grid._process": [
+					0.047,
+					503,
+					0.33
+				],
+				"fireball._grow": [
+					0.001,
+					8,
+					0.1
+				],
+				"fireball._mark_surface": [
+					0.006,
+					1,
+					3.31
+				],
+				"fireball._physics_process": [
+					0.013,
+					9,
+					4.97
+				],
+				"fireball._play_boom": [
+					0.0,
+					1,
+					0.09
+				],
+				"fireball._play_burst": [
+					0.0,
+					1,
+					0.15
+				],
+				"fireball._set_ball_radius": [
+					0.006,
+					138,
+					0.09
+				],
+				"fireball._shape_sphere": [
+					0.005,
+					158,
+					0.07
+				],
+				"fireball.explode": [
+					0.009,
+					1,
+					4.82
+				],
+				"fireball.launch": [
+					0.0,
+					1,
+					0.21
+				],
+				"fireball.set_charge": [
+					0.015,
+					130,
+					0.11
+				],
+				"fireball_path.first_hit": [
+					0.001,
+					9,
+					0.13
+				],
+				"fireball_spell._physics_process": [
+					0.031,
+					540,
+					1.22
+				],
+				"fireball_spell._throw": [
+					0.001,
+					1,
+					0.44
+				],
+				"fireball_swirl._process": [
+					0.003,
+					130,
+					0.05
+				],
+				"fireball_swirl.set_charge": [
+					0.002,
+					130,
+					0.04
+				],
+				"fireball_trail._burn_plants_along": [
+					0.0,
+					2,
+					0.02
+				],
+				"fireball_trail._dig_groove": [
+					0.0,
+					1,
+					0.07
+				],
+				"fireball_trail._look_down": [
+					0.002,
+					2,
+					1.07
+				],
+				"fireball_trail.advance": [
+					0.002,
+					8,
+					1.08
+				],
+				"fireball_trail.finish": [
+					0.0,
+					1,
+					0.02
+				],
+				"fireball_trail.open_ground": [
+					0.0,
+					1,
+					0.11
+				],
+				"footstep_player._physics_process": [
+					0.136,
+					25380,
+					0.08
+				],
+				"fps_counter._process": [
+					0.003,
+					540,
+					0.03
+				],
+				"frame_jobs.run": [
+					0.025,
+					1689,
+					1.69
+				],
+				"grass_pusher._process": [
+					0.004,
+					540,
+					0.01
+				],
+				"hand_charge._process": [
+					0.011,
+					540,
+					0.12
+				],
+				"hand_glow._process": [
+					0.004,
+					185,
+					0.04
+				],
+				"hub._process": [
+					0.011,
+					540,
+					0.05
+				],
+				"lava_marks._process": [
+					0.002,
+					540,
+					0.01
+				],
+				"leaf_fall._process": [
+					0.012,
+					540,
+					0.39
+				],
+				"monjolo._process": [
+					0.003,
+					540,
+					0.03
+				],
+				"mula_sem_cabeca._process": [
+					0.033,
+					540,
+					0.13
+				],
+				"player_camera._process": [
+					0.018,
+					540,
+					0.05
+				],
+				"player_combat._physics_process": [
+					0.014,
+					540,
+					0.07
+				],
+				"player_controller._physics_process": [
+					0.122,
+					540,
+					0.25
+				],
+				"player_controller._process": [
+					0.004,
+					540,
+					0.06
+				],
+				"player_dodge._physics_process": [
+					0.005,
+					540,
+					0.03
+				],
+				"player_stagger._physics_process": [
+					0.003,
+					540,
+					0.01
+				],
+				"quick_use_wheel._process": [
+					0.002,
+					540,
+					0.03
+				],
+				"scorch_trail.clear_around": [
+					0.0,
+					1,
+					0.03
+				],
+				"scorch_trail.place": [
+					0.0,
+					1,
+					0.12
+				],
+				"scorch_trail.place_round": [
+					0.002,
+					7,
+					0.17
+				],
+				"soundscape._process": [
+					0.041,
+					540,
+					0.12
+				],
+				"spell_caster._physics_process": [
+					0.003,
+					174,
+					0.04
+				],
+				"spell_grade._process": [
+					0.005,
+					540,
+					0.03
+				],
+				"spell_wheel._process": [
+					0.006,
+					540,
+					0.03
+				],
+				"sun_through_glass._process": [
+					0.012,
+					6480,
+					0.06
+				],
+				"target_lock._process": [
+					0.004,
+					540,
+					0.05
+				],
+				"tavern_crowd._process": [
+					0.061,
+					540,
+					0.13
+				],
+				"two_hand_grip._process": [
+					0.004,
+					540,
+					0.03
+				],
+				"vitals._process": [
+					0.113,
+					33480,
+					0.07
+				],
+				"vitals_hud._process": [
+					0.006,
+					540,
+					0.07
+				],
+				"walking_npc._physics_process": [
+					0.048,
+					7560,
+					0.44
+				],
+				"walking_npc._process": [
+					0.006,
+					1080,
+					0.03
+				],
+				"water_crater_refill._process": [
+					0.002,
+					540,
+					0.03
+				],
+				"water_floaters._physics_process": [
+					0.013,
+					540,
+					0.19
+				],
+				"water_voices._process": [
+					0.008,
+					540,
+					0.16
+				],
+				"water_wading._physics_process": [
+					0.018,
+					540,
+					0.08
+				],
+				"water_wheel._process": [
+					0.003,
+					540,
+					0.01
+				],
+				"water_world._process": [
+					0.03,
+					540,
+					0.11
+				],
+				"weapon_hands._process": [
+					0.036,
+					540,
+					0.11
+				],
+				"wilds_breakables._break_outward": [
+					0.0,
+					1,
+					0.03
+				],
+				"wilds_breakables._contents_near": [
+					0.0,
+					1,
+					0.03
+				],
+				"wilds_breakables._hit_plant": [
+					0.006,
+					39,
+					0.95
+				],
+				"wilds_breakables._hit_shrub": [
+					0.0,
+					4,
+					0.13
+				],
+				"wilds_breakables._hit_standing": [
+					0.0,
+					2,
+					0.17
+				],
+				"wilds_breakables._hit_tree": [
+					0.002,
+					1,
+					0.93
+				],
+				"wilds_breakables._process": [
+					0.017,
+					60,
+					1.05
+				],
+				"wilds_breakables._sweep": [
+					0.001,
+					1,
+					0.44
+				],
+				"wilds_breakables._sweep_away": [
+					0.0,
+					7,
+					0.04
+				],
+				"wilds_breakables._wipe": [
+					0.0,
+					4,
+					0.03
+				],
+				"wilds_breakables.burn_at": [
+					0.001,
+					93,
+					0.06
+				],
+				"wilds_breakables.take_world_impact": [
+					0.001,
+					1,
+					0.54
+				],
+				"wilds_chunk_content._upload_dirty_groups": [
+					0.001,
+					22,
+					0.09
+				],
+				"wilds_chunk_content.place": [
+					0.001,
+					42,
+					0.08
+				],
+				"wilds_chunk_content.remove_obstacle_at": [
+					0.0,
+					28,
+					0.01
+				],
+				"wilds_chunk_content.set_base": [
+					0.001,
+					29,
+					0.09
+				],
+				"wilds_chunk_content.take_out": [
+					0.0,
+					7,
+					0.02
+				],
+				"wilds_debris_ground._physics_process": [
+					0.014,
+					540,
+					0.23
+				],
+				"wilds_far_groves._process": [
+					0.002,
+					540,
+					0.02
+				],
+				"wilds_far_trees._process": [
+					0.009,
+					540,
+					0.04
+				],
+				"wilds_fauna_keeper._physics_process": [
+					0.018,
+					540,
+					0.06
+				],
+				"wilds_fauna_keeper._process": [
+					0.002,
+					540,
+					0.06
+				],
+				"wilds_flora_debris.keep_burning": [
+					0.001,
+					1,
+					0.71
+				],
+				"wilds_flower_picker._physics_process": [
+					0.011,
+					540,
+					0.12
+				],
+				"wilds_grass._plant_grown_tile": [
+					0.001,
+					540,
+					0.0
+				],
+				"wilds_grass._process": [
+					0.006,
+					540,
+					0.07
+				],
+				"wilds_grass.burn_along": [
+					0.01,
+					8,
+					0.83
+				],
+				"wilds_grass.cut_along": [
+					0.003,
+					2,
+					0.81
+				],
+				"wilds_horizon._process": [
+					0.018,
+					540,
+					0.07
+				],
+				"wilds_near_clutter._process": [
+					0.002,
+					540,
+					0.01
+				],
+				"wilds_scar._process": [
+					0.003,
+					50,
+					0.08
+				],
+				"wilds_scar_ground.dig_groove": [
+					0.0,
+					1,
+					0.15
+				],
+				"wilds_scar_ground.settle_groove": [
+					0.003,
+					1,
+					1.67
+				],
+				"wilds_scars._light_fire": [
+					0.0,
+					8,
+					0.02
+				],
+				"wilds_scars._process": [
+					0.004,
+					9,
+					1.71
+				],
+				"wilds_scars._scar_for": [
+					0.0,
+					2,
+					0.05
+				],
+				"wilds_scars.ignite": [
+					0.0,
+					8,
+					0.02
+				],
+				"wilds_scars.prepare_blast": [
+					0.0,
+					2,
+					0.06
+				],
+				"wilds_scars.push": [
+					0.0,
+					10,
+					0.03
+				],
+				"wilds_spell_marks._mark_fireball": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_spell_marks.dig_groove": [
+					0.0,
+					1,
+					0.05
+				],
+				"wilds_spell_marks.ignite": [
+					0.0,
+					8,
+					0.04
+				],
+				"wilds_spell_marks.open_groove": [
+					0.0,
+					2,
+					0.07
+				],
+				"wilds_spell_marks.settle_groove": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_spell_marks.take_world_impact": [
+					0.0,
+					1,
+					0.03
+				],
+				"wilds_streamer._process": [
+					0.02,
+					540,
+					0.08
+				],
+				"world_life._process": [
+					0.004,
+					540,
+					0.01
+				]
+			},
+			"step": "bola_de_fogo",
+			"worst_second_ms": 4.542
+		},
+		{
+			"bodies_max": 0.0,
+			"fps_mean": 223.5,
+			"fps_worst_second": 202.2,
+			"frame_max_ms": 8.351,
+			"frame_mean_ms": 4.474,
+			"frame_median_ms": 4.328,
+			"frame_p99_ms": 6.79,
+			"frames": 540,
+			"islands_max": 0.0,
+			"loose_pieces": 29,
+			"nodes_end": 42723.0,
+			"nodes_max": 42757.0,
+			"nodes_start": 42720.0,
+			"orphans_end": 95.0,
+			"pairs_max": 0.0,
+			"per_second_ms": [
+				4.825,
+				4.861,
+				4.945,
+				4.125,
+				4.445,
+				4.12,
+				4.34,
+				4.33,
+				4.276
+			],
+			"physics_mean_ms": 4.359,
+			"physics_phase_mean_ms": 2.448,
+			"physics_phase_worst_second_ms": 2.682,
+			"physics_worst_second_ms": 5.077,
+			"process_mean_ms": 5.952,
+			"process_worst_second_ms": 7.268,
+			"profile": {
+				"air_motes._process": [
+					0.018,
+					540,
+					0.1
+				],
+				"animal_sounds._physics_process": [
+					0.06,
+					31860,
+					0.09
+				],
+				"bird_flock._process": [
+					0.004,
+					1080,
+					0.01
+				],
+				"blade_trail._process": [
+					0.016,
+					540,
+					0.07
+				],
+				"blast_ground._process": [
+					0.005,
+					540,
+					0.06
+				],
+				"blast_ground_body.follow": [
+					0.005,
+					2,
+					1.45
+				],
+				"boitata_lair._physics_process": [
+					0.002,
+					540,
+					0.01
+				],
+				"breakable_piece._launch": [
+					0.0,
+					8,
+					0.01
+				],
+				"breakable_piece._on_body_entered": [
+					0.001,
+					7,
+					0.08
+				],
+				"breakable_piece.break_free": [
+					0.0,
+					1,
+					0.02
+				],
+				"breakable_piece.take_impact": [
+					0.0,
+					8,
+					0.03
+				],
+				"butterfly_swarm._process": [
+					0.003,
+					540,
+					0.02
+				],
+				"carriage._physics_process": [
+					0.035,
+					1080,
+					0.11
+				],
+				"character_model._process": [
+					0.009,
+					1080,
+					0.05
+				],
+				"chimney_smoke._process": [
+					0.005,
+					540,
+					0.03
+				],
+				"cleave_spell._physics_process": [
+					0.002,
+					540,
+					0.02
+				],
+				"creature._physics_process": [
+					0.15,
+					2160,
+					0.16
+				],
+				"creature_rings._process": [
+					0.03,
+					540,
+					1.01
+				],
+				"day_night_cycle._process": [
+					0.073,
+					540,
+					0.14
+				],
+				"destruction._play_strike_sound": [
+					0.0,
+					1,
+					0.01
+				],
+				"destruction._release_supported": [
+					0.0,
+					1,
+					0.01
+				],
+				"destruction.find_pieces_in_reach": [
+					0.0,
+					1,
+					0.08
+				],
+				"destruction.play_sound_at": [
+					0.001,
+					8,
+					0.07
+				],
+				"destruction.shake_cameras": [
+					0.0,
+					1,
+					0.02
+				],
+				"destruction.strike": [
+					0.002,
+					1,
+					1.04
+				],
+				"explosion_hearing._process": [
+					0.015,
+					540,
+					0.06
+				],
+				"explosion_spell._physics_process": [
+					0.002,
+					540,
+					0.01
+				],
+				"face_animator._process": [
+					0.018,
+					540,
+					0.07
+				],
+				"fall_rescue._physics_process": [
+					0.003,
+					540,
+					0.03
+				],
+				"farm_animal._physics_process": [
+					0.035,
+					4860,
+					0.06
+				],
+				"fire_emitters._process": [
+					0.0,
+					2,
+					0.01
+				],
+				"fire_grid._process": [
+					0.057,
+					540,
+					0.28
+				],
+				"fireball._grow": [
+					0.002,
+					32,
+					0.09
+				],
+				"fireball._mark_surface": [
+					0.0,
+					1,
+					0.14
+				],
+				"fireball._physics_process": [
+					0.023,
+					33,
+					1.72
+				],
+				"fireball._play_boom": [
+					0.0,
+					1,
+					0.06
+				],
+				"fireball._play_burst": [
+					0.0,
+					1,
+					0.17
+				],
+				"fireball._set_ball_radius": [
+					0.009,
+					161,
+					0.09
+				],
+				"fireball._shape_sphere": [
+					0.005,
+					158,
+					0.04
+				],
+				"fireball.explode": [
+					0.003,
+					1,
+					1.57
+				],
+				"fireball.launch": [
+					0.0,
+					1,
+					0.24
+				],
+				"fireball.set_charge": [
+					0.018,
+					130,
+					0.12
+				],
+				"fireball_path.first_hit": [
+					0.005,
+					33,
+					0.13
+				],
+				"fireball_spell._physics_process": [
+					0.04,
+					540,
+					2.21
+				],
+				"fireball_spell._throw": [
+					0.001,
+					1,
+					0.48
+				],
+				"fireball_swirl._process": [
+					0.003,
+					130,
+					0.05
+				],
+				"fireball_swirl.set_charge": [
+					0.003,
+					130,
+					0.04
+				],
+				"fireball_trail._burn_plants_along": [
+					0.0,
+					8,
+					0.02
+				],
+				"fireball_trail._dig_groove": [
+					0.001,
+					7,
+					0.08
+				],
+				"fireball_trail._look_down": [
+					0.012,
+					8,
+					1.08
+				],
+				"fireball_trail.advance": [
+					0.012,
+					32,
+					1.08
+				],
+				"fireball_trail.finish": [
+					0.0,
+					2,
+					0.02
+				],
+				"fireball_trail.open_ground": [
+					0.0,
+					1,
+					0.14
+				],
+				"footstep_player._physics_process": [
+					0.139,
+					25380,
+					0.1
+				],
+				"fps_counter._process": [
+					0.003,
+					540,
+					0.07
+				],
+				"frame_jobs.run": [
+					0.033,
+					1719,
+					1.64
+				],
+				"grass_pusher._process": [
+					0.004,
+					540,
+					0.06
+				],
+				"hand_charge._process": [
+					0.012,
+					540,
+					0.1
+				],
+				"hand_glow._process": [
+					0.004,
+					185,
+					0.06
+				],
+				"hub._process": [
+					0.012,
+					540,
+					0.07
+				],
+				"lava_marks._process": [
+					0.003,
+					540,
+					0.03
+				],
+				"leaf_fall._process": [
+					0.012,
+					540,
+					0.4
+				],
+				"monjolo._process": [
+					0.004,
+					540,
+					0.06
+				],
+				"mula_sem_cabeca._process": [
+					0.036,
+					540,
+					0.12
+				],
+				"player_camera._process": [
+					0.019,
+					540,
+					0.09
+				],
+				"player_combat._physics_process": [
+					0.016,
+					540,
+					0.08
+				],
+				"player_controller._physics_process": [
+					0.139,
+					540,
+					0.24
+				],
+				"player_controller._process": [
+					0.005,
+					540,
+					0.03
+				],
+				"player_dodge._physics_process": [
+					0.006,
+					540,
+					0.06
+				],
+				"player_stagger._physics_process": [
+					0.003,
+					540,
+					0.05
+				],
+				"quick_use_wheel._process": [
+					0.003,
+					540,
+					0.09
+				],
+				"scorch_mark.place": [
+					0.0,
+					1,
+					0.13
+				],
+				"scorch_trail.clear_around": [
+					0.0,
+					1,
+					0.02
+				],
+				"scorch_trail.place": [
+					0.002,
+					7,
+					0.17
+				],
+				"scorch_trail.place_round": [
+					0.004,
+					7,
+					1.25
+				],
+				"soundscape._process": [
+					0.046,
+					540,
+					0.17
+				],
+				"spell_caster._physics_process": [
+					0.003,
+					174,
+					0.03
+				],
+				"spell_grade._process": [
+					0.006,
+					540,
+					0.06
+				],
+				"spell_wheel._process": [
+					0.008,
+					540,
+					0.15
+				],
+				"sun_through_glass._process": [
+					0.012,
+					6480,
+					0.02
+				],
+				"target_lock._process": [
+					0.005,
+					540,
+					0.03
+				],
+				"tavern_crowd._process": [
+					0.066,
+					540,
+					0.18
+				],
+				"two_hand_grip._process": [
+					0.005,
+					540,
+					0.03
+				],
+				"vitals._process": [
+					0.124,
+					33480,
+					0.11
+				],
+				"vitals_hud._process": [
+					0.006,
+					540,
+					0.03
+				],
+				"walking_npc._physics_process": [
+					0.051,
+					7560,
+					0.53
+				],
+				"walking_npc._process": [
+					0.007,
+					1080,
+					0.05
+				],
+				"water_crater_refill._process": [
+					0.002,
+					540,
+					0.01
+				],
+				"water_floaters._physics_process": [
+					0.013,
+					540,
+					0.2
+				],
+				"water_voices._process": [
+					0.009,
+					540,
+					0.16
+				],
+				"water_wading._physics_process": [
+					0.02,
+					540,
+					0.12
+				],
+				"water_wheel._process": [
+					0.004,
+					540,
+					0.1
+				],
+				"water_world._process": [
+					0.032,
+					540,
+					0.13
+				],
+				"weapon_hands._process": [
+					0.04,
+					540,
+					0.11
+				],
+				"wilds_breakables._break_outward": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_breakables._contents_near": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_breakables._hit_plant": [
+					0.004,
+					41,
+					0.34
+				],
+				"wilds_breakables._hit_shrub": [
+					0.0,
+					1,
+					0.1
+				],
+				"wilds_breakables._hit_standing": [
+					0.002,
+					2,
+					0.69
+				],
+				"wilds_breakables._hit_tree": [
+					0.001,
+					1,
+					0.33
+				],
+				"wilds_breakables._process": [
+					0.023,
+					84,
+					1.79
+				],
+				"wilds_breakables._sweep": [
+					0.001,
+					1,
+					0.34
+				],
+				"wilds_breakables._sweep_away": [
+					0.0,
+					7,
+					0.03
+				],
+				"wilds_breakables._wipe": [
+					0.0,
+					2,
+					0.02
+				],
+				"wilds_breakables.burn_at": [
+					0.002,
+					132,
+					0.01
+				],
+				"wilds_breakables.take_world_impact": [
+					0.001,
+					1,
+					0.43
+				],
+				"wilds_chunk_content._upload_dirty_groups": [
+					0.001,
+					17,
+					0.03
+				],
+				"wilds_chunk_content.place": [
+					0.0,
+					25,
+					0.02
+				],
+				"wilds_chunk_content.remove_obstacle_at": [
+					0.0,
+					20,
+					0.01
+				],
+				"wilds_chunk_content.set_base": [
+					0.001,
+					22,
+					0.06
+				],
+				"wilds_chunk_content.take_out": [
+					0.0,
+					7,
+					0.01
+				],
+				"wilds_debris_ground._physics_process": [
+					0.015,
+					540,
+					0.25
+				],
+				"wilds_far_groves._process": [
+					0.003,
+					540,
+					0.03
+				],
+				"wilds_far_trees._process": [
+					0.01,
+					540,
+					0.07
+				],
+				"wilds_fauna_keeper._physics_process": [
+					0.021,
+					540,
+					0.12
+				],
+				"wilds_fauna_keeper._process": [
+					0.002,
+					540,
+					0.03
+				],
+				"wilds_flora_debris.drop_fruit": [
+					0.0,
+					1,
+					0.01
+				],
+				"wilds_flora_debris.keep_burning": [
+					0.001,
+					2,
+					0.2
+				],
+				"wilds_flower_picker._physics_process": [
+					0.012,
+					540,
+					0.13
+				],
+				"wilds_grass._plant_grown_tile": [
+					0.001,
+					540,
+					0.06
+				],
+				"wilds_grass._process": [
+					0.007,
+					540,
+					0.07
+				],
+				"wilds_grass.burn_along": [
+					0.018,
+					14,
+					0.96
+				],
+				"wilds_grass.cut_along": [
+					0.005,
+					3,
+					0.94
+				],
+				"wilds_horizon._process": [
+					0.017,
+					540,
+					0.08
+				],
+				"wilds_near_clutter._process": [
+					0.003,
+					540,
+					0.03
+				],
+				"wilds_scar._process": [
+					0.004,
+					69,
+					0.07
+				],
+				"wilds_scar_ground.dig_groove": [
+					0.003,
+					7,
+					0.24
+				],
+				"wilds_scar_ground.settle_groove": [
+					0.006,
+					2,
+					1.52
+				],
+				"wilds_scars._light_fire": [
+					0.0,
+					14,
+					0.02
+				],
+				"wilds_scars._process": [
+					0.009,
+					15,
+					1.65
+				],
+				"wilds_scars._scar_for": [
+					0.0,
+					2,
+					0.06
+				],
+				"wilds_scars.ignite": [
+					0.0,
+					14,
+					0.03
+				],
+				"wilds_scars.prepare_blast": [
+					0.0,
+					2,
+					0.08
+				],
+				"wilds_scars.push": [
+					0.0,
+					23,
+					0.01
+				],
+				"wilds_spell_marks._mark_fireball": [
+					0.0,
+					1,
+					0.02
+				],
+				"wilds_spell_marks.dig_groove": [
+					0.0,
+					7,
+					0.05
+				],
+				"wilds_spell_marks.ignite": [
+					0.001,
+					14,
+					0.04
+				],
+				"wilds_spell_marks.open_groove": [
+					0.0,
+					2,
+					0.09
+				],
+				"wilds_spell_marks.settle_groove": [
+					0.0,
+					2,
+					0.02
+				],
+				"wilds_spell_marks.take_world_impact": [
+					0.0,
+					1,
+					0.03
+				],
+				"wilds_streamer._process": [
+					0.023,
+					540,
+					0.08
+				],
+				"world_life._process": [
+					0.005,
+					540,
+					0.03
+				]
+			},
+			"step": "bola_rasante",
+			"worst_second_ms": 4.945
+		}
+	]
+}

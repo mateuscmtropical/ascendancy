@@ -1,7 +1,9 @@
 extends GutTest
 ## A subida de nível: o selo aparece sem pausar nem pegar o foco, soma vários níveis, e o quadro
-## (tecla L) lista o nível, os máximos de antes e de agora e as moedas, apaga o selo e não pausa;
-## L ou Esc fecham. No jogador de verdade, o nível novo paga as moedas no Inventory.
+## (tecla L) mostra o nível, os atributos e as moedas, apaga o selo e não pausa; L ou Esc fecham.
+## Os pontos só são planejados (1 a 5, Shift tira) e só saem no Enter; Backspace e fechar devolvem
+## (o dono, 15/12: a tecla gastava na hora, sem volta, e vários pontos iam todos num item só). No
+## jogador de verdade, o nível novo paga as moedas no Inventory.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
@@ -59,13 +61,11 @@ func test_opening_lists_the_gains_and_clears_the_badge() -> void:
 	var lines: Array[String]
 
 	_level_up()
-	_combat.spend_point(Vitals.Pool.HEALTH)
 	lines = _notice.gained_lines()
 	_notice.set_open(true)
 
 	assert_eq(lines[0], "Level  1  →  2")
-	assert_eq(lines[1], "Max Health  200  →  250")
-	assert_eq(lines[4], "Coins  +40")
+	assert_eq(lines[1], "Coins  +40")
 	assert_false(_notice.is_badge_shown(), "abrir apaga o selo")
 	assert_false(get_tree().paused, "o quadro não pausa")
 
@@ -93,7 +93,7 @@ func test_the_next_look_counts_only_what_came_after() -> void:
 	_level_up()
 
 	assert_eq(_notice.gained_lines()[0], "Level  2  →  3")
-	assert_eq(_notice.gained_lines()[4], "Coins  +60")
+	assert_eq(_notice.gained_lines()[1], "Coins  +60")
 
 
 func test_the_world_music_is_held_while_the_panel_is_open() -> void:
@@ -146,11 +146,11 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 	assert_eq(inventory.coins, inventory.starting_coins + 40)
 	assert_true(notice.is_badge_shown())
-	assert_eq(notice.gained_lines()[1], "Max Health  200  →  200", "nothing grows by itself")
+	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 200.0, "nothing grows by itself")
 
-	combat.spend_point(Vitals.Pool.HEALTH)
+	combat.spend_point(HeroAttributes.Stat.HEALTH)
 
-	assert_eq(notice.gained_lines()[1], "Max Health  200  →  250")
+	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 250.0)
 
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
@@ -205,7 +205,7 @@ func test_the_panel_says_the_level_once_and_counts_several_at_once() -> void:
 	assert_eq(_notice.climb_text(), "2 levels at once")
 
 
-func test_with_the_panel_open_the_keys_put_the_point_on_a_pool() -> void:
+func test_with_the_panel_open_a_key_plans_the_point_and_enter_spends_it() -> void:
 	_level_up()
 	_notice.set_open(true)
 
@@ -213,12 +213,19 @@ func test_with_the_panel_open_the_keys_put_the_point_on_a_pool() -> void:
 
 	_press_key(KEY_3)
 
+	assert_eq(_combat.unspent_points, 1, "only planned")
+	assert_eq(_vitals.maximum(Vitals.Pool.STAMINA), 100.0, "nothing grows before Enter")
+	assert_string_contains(_notice.footer_text(), "0 to spend:")
+
+	_press_key(KEY_ENTER)
+
 	assert_eq(_combat.unspent_points, 0)
 	assert_almost_eq(_vitals.maximum(Vitals.Pool.STAMINA), 125.0, 0.01, "stamina 100 x 1.25")
 	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "only the chosen pool grows")
 	assert_false(_notice.footer_text().contains("to spend"))
 
 	_press_key(KEY_1)
+	_press_key(KEY_ENTER)
 
 	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "no point left, nothing grows")
 
@@ -232,15 +239,17 @@ func test_a_point_not_spent_keeps_the_badge_after_closing() -> void:
 
 	_notice.set_open(true)
 	_press_key(KEY_2)
+	_press_key(KEY_ENTER)
 	_notice.set_open(false)
 
 	assert_false(_notice.is_badge_shown())
 
 
-func _press_key(key: Key) -> void:
+func _press_key(key: Key, with_shift: bool = false) -> void:
 	var press: InputEventKey = InputEventKey.new()
 
 	press.physical_keycode = key
+	press.shift_pressed = with_shift
 	press.pressed = true
 	_notice._input(press)
 

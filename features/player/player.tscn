@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://features/player/target_lock.gd" id="42_target_lock"]
 [ext_resource type="Script" path="res://features/ui/loot_toast.gd" id="43_loot_toast"]
 [ext_resource type="Script" path="res://features/ui/level_up_notice.gd" id="44_level_up_notice"]
+[ext_resource type="Script" path="res://features/ui/admin_panel.gd" id="45_admin_panel"]
 [ext_resource type="Script" path="res://features/inventory/quick_use_wheel.gd" id="45_quick_use_wheel"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
@@ -260,3 +261,9 @@ inventory = NodePath("../Inventory")
 script = ExtResource("44_level_up_notice")
 combat = NodePath("../PlayerCombat")
 vitals = NodePath("../Vitals")
+
+[node name="AdminPanel" type="CanvasLayer" parent="." node_paths=PackedStringArray("combat", "vitals", "inventory")]
+script = ExtResource("45_admin_panel")
+combat = NodePath("../PlayerCombat")
+vitals = NodePath("../Vitals")
+inventory = NodePath("../Inventory")

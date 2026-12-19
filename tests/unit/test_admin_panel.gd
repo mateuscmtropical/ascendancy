@@ -1,0 +1,136 @@
+extends GutTest
+## O menu de admin (o dono, 15/12: mudar os status à vontade para testar): a tecla do canto
+## (como o console do Skyrim) abre e fecha, e cada linha sobe e desce o que mostra.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+
+var _player: PlayerController
+var _panel: AdminPanel
+var _combat: PlayerCombat
+var _vitals: Vitals
+
+
+func before_each() -> void:
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_panel = _player.get_node("AdminPanel")
+	_combat = _player.get_node("PlayerCombat")
+	_vitals = _player.get_node("Vitals")
+
+
+func after_each() -> void:
+	_panel.set_open(false)
+
+
+func test_the_corner_key_opens_and_closes_it_with_the_mouse_free() -> void:
+	_press(AdminPanel.TOGGLE_KEY)
+
+	assert_true(_panel.is_open())
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+
+	_press(AdminPanel.TOGGLE_KEY)
+
+	assert_false(_panel.is_open())
+
+
+func test_a_bar_attribute_moves_its_maximum_both_ways() -> void:
+	_panel.step("Health", 2)
+
+	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.HEALTH), 12)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), LevelPointRows.grown(200.0, 2))
+
+	_panel.step("Health", -2)
+
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "back where it began")
+
+
+func test_attributes_stay_between_one_and_the_top() -> void:
+	_panel.step("Strength", 999)
+
+	assert_eq(_panel.value_of("Strength"), HeroAttributes.MAX_LEVEL)
+
+	_panel.step("Intelligence", -999)
+
+	assert_eq(_panel.value_of("Intelligence"), 1)
+
+
+func test_intelligence_from_the_panel_opens_the_explosion() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+
+	_panel.step("Intelligence", AdminPanel.SHIFT_STEP)
+
+	assert_true(wheel.knows(_player.get_node("ExplosionSpell")))
+
+
+func test_a_level_up_comes_as_in_play_and_down_only_lowers_the_number() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var coins: int = inventory.coins
+
+	_panel.step("Level", 2)
+
+	assert_eq(_combat.level, 3)
+	assert_eq(_combat.unspent_points, 2, "a point per level")
+	assert_gt(inventory.coins, coins, "the level pays its coins")
+
+	_panel.step("Level", -5)
+
+	assert_eq(_combat.level, 1)
+
+
+func test_points_and_coins_never_go_below_zero() -> void:
+	_panel.step("Points", 3)
+
+	assert_eq(_combat.unspent_points, 3)
+
+	_panel.step("Points", -10)
+	_panel.step("Coins", -9999)
+
+	assert_eq(_combat.unspent_points, 0)
+	assert_eq(_panel.value_of("Coins"), 0)
+
+
+func test_closing_the_level_panel_leaves_the_mouse_free_for_the_open_admin() -> void:
+	var notice: LevelUpNotice = _player.get_node("LevelUpNotice")
+
+	_panel.set_open(true)
+	notice.set_open(true)
+	notice.set_open(false)
+
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+
+
+func test_taking_points_drops_a_plan_they_no_longer_pay() -> void:
+	var notice: LevelUpNotice = _player.get_node("LevelUpNotice")
+
+	_panel.step("Points", 2)
+	notice.set_open(true)
+	notice.point_rows().add(HeroAttributes.Stat.STRENGTH)
+	notice.point_rows().add(HeroAttributes.Stat.STRENGTH)
+	_panel.step("Points", -1)
+
+	assert_eq(notice.point_rows().points_left(), 1, "plan dropped, the point left is free")
+	notice.set_open(false)
+
+
+## Como o tgm do console de Skyrim: ligado, o herói não apanha e mana e vigor não gastam.
+func test_god_mode_takes_no_damage_and_spends_nothing() -> void:
+	_vitals.spend(Vitals.Pool.MANA, 90.0)
+	_panel.set_god_mode(true)
+	_vitals.take_damage(150.0)
+
+	assert_true(_vitals.spend(Vitals.Pool.MANA, 60.0))
+	assert_eq(_vitals.value(Vitals.Pool.HEALTH), _vitals.maximum(Vitals.Pool.HEALTH))
+	assert_eq(_vitals.value(Vitals.Pool.MANA), _vitals.maximum(Vitals.Pool.MANA))
+
+	_panel.set_god_mode(false)
+	_vitals.take_damage(150.0)
+
+	assert_lt(_vitals.value(Vitals.Pool.HEALTH), _vitals.maximum(Vitals.Pool.HEALTH), "desligado")
+
+
+func _press(key: Key) -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	press.physical_keycode = key
+	press.pressed = true
+	_panel._input(press)

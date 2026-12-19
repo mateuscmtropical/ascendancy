@@ -289,13 +289,13 @@ func _reference_mark_images() -> Array[Image]:
 		var offset: Vector2 = (Vector2(pixel) + Vector2.ONE * 0.5 - Vector2.ONE * half) / half
 		var grain: float = noise.get_noise_2d(pixel.x, pixel.y) * 0.5 + 0.5
 		var reach: float = offset.length() + (grain - 0.5) * 0.35
-		var cover: float = 1.0 - smoothstep(0.55, 0.95, reach)
+		var cover: float = pow(1.0 - smoothstep(0.25, 1.0, reach), 1.5)
 		var ember: float = smoothstep(0.62, 0.82, grain) * (1.0 - absf(reach - 0.45) / 0.3)
 		var color: Color = ScorchMark.CHAR_COLOR.lerp(
 			ScorchMark.SOOT_COLOR, smoothstep(0.2, 0.8, reach)
 		)
 
-		color.a = cover * 0.92
+		color.a = cover * 0.85
 		albedo.set_pixelv(pixel, color)
 		emission.set_pixelv(pixel, ScorchMark.EMBER_COLOR * clampf(ember, 0.0, 1.0) * cover)
 

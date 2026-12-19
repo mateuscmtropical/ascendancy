@@ -89,10 +89,10 @@ const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n.
 const XP_PER_LEVEL: float = 100.0
 ## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
-## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on health,
-## mana or stamina in the level panel (Elden Ring's Vigor, Mind and Endurance), and each point
-## raises that one maximum by POINT_GROWTH. Claude's numbers, based on Elden Ring (one level, one
-## point, one attribute); the owner did not pick them.
+## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on an
+## attribute in the level panel (HeroAttributes), and a point on health, mana or stamina raises that
+## maximum by POINT_GROWTH. Claude's numbers, based on Elden Ring (one level, one point, one
+## attribute); the owner did not pick them.
 const POINTS_PER_LEVEL: int = 1
 const POINT_GROWTH: float = 1.25
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
@@ -131,6 +131,8 @@ var is_in_town: bool = false
 var level: int = 1
 ## Level points not put on a pool yet.
 var unspent_points: int = 0
+## The attribute levels the points went to (strength for blows, intelligence for spells).
+var attributes: HeroAttributes = HeroAttributes.new()
 var xp: float = 0.0
 
 var _spawn: Transform3D
@@ -288,16 +290,21 @@ func earn_xp(amount: float) -> void:
 		leveled_up.emit(level)
 
 
-## Puts one level point on pool: its maximum grows by POINT_GROWTH. False with no point left.
-func spend_point(pool: Vitals.Pool) -> bool:
-	if unspent_points <= 0:
-		return false
+## Spends the planned points (attribute: how many) at once, as the level panel confirms them;
+## false, and nothing spent, past unspent_points or an attribute's top (HeroAttributes.spend).
+func spend_points(plan: Dictionary[HeroAttributes.Stat, int]) -> bool:
+	var spent: int = attributes.spend(plan, unspent_points, vitals, POINT_GROWTH)
 
-	unspent_points -= 1
-	vitals.scale_maximum(pool, POINT_GROWTH)
-	points_changed.emit()
+	unspent_points -= spent
 
-	return true
+	if spent > 0:
+		points_changed.emit()
+
+	return spent > 0
+
+
+func spend_point(stat: HeroAttributes.Stat) -> bool:
+	return spend_points({stat: 1})
 
 
 ## Subir de nível enche vida, mana e estamina até o máximo novo (Diablo e a maioria dos ARPGs).
