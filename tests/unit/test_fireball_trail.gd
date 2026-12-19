@@ -152,7 +152,7 @@ func test_the_trail_burns_the_grass_away_in_few_long_strips() -> void:
 
 	assert_gt(grass.cut_count(), 0, "the grass under the trail is gone")
 	assert_lte(grass.cut_count(), ceili(flight / WildsGrass.BURN_MERGE_LENGTH) + 1, "strips merge")
-	assert_lt(grass._cut_half_widths[0], 0.0, "a burn, not a blade cut")
+	assert_lt(grass._cuts.half_widths[0], 0.0, "a burn, not a blade cut")
 
 
 func test_a_burn_that_goes_on_stretches_the_last_strip_and_a_gap_starts_a_new_one() -> void:
@@ -164,7 +164,7 @@ func test_a_burn_that_goes_on_stretches_the_last_strip_and_a_gap_starts_a_new_on
 	grass.burn_along(Vector3.BACK * 2.5, Vector3.BACK * 5.0, 1.4)
 
 	assert_eq(grass.cut_count(), 1, "continues the same strip")
-	assert_almost_eq(grass._cut_half_widths[0], -1.4, 0.001, "as wide as its widest step")
+	assert_almost_eq(grass._cuts.half_widths[0], -1.4, 0.001, "as wide as its widest step")
 
 	grass.burn_along(Vector3.BACK * 9.0, Vector3.BACK * 11.0, 1.0)
 

@@ -95,7 +95,7 @@ func _cut_grass(impact: Impact) -> void:
 		return
 
 	start += impact.direction.cross(Vector3.UP).normalized() * (reach.x + reach.y) / 2.0
-	scars.grass.cut_along(start, start + impact.direction * impact.length, half_width)
+	scars.grass.cut_along(start, start + impact.direction * impact.length, half_width, impact.whole)
 
 
 ## O trecho que entra no chão abre o talho; o primeiro abre o chão de cratera do corte inteiro
