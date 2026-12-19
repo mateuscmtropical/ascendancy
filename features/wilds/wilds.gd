@@ -62,6 +62,7 @@ func _ready() -> void:
 	_world.open(world_seed)
 	_lair.settle(streamer.terrain)
 	_world.add_lair(_lair, "BoitataLair")
+	CreatureVanish.warm(_fauna)
 	spawn = find_spawn(streamer.terrain)
 	_world.start_at(spawn)
 	_player.global_position = spawn + Vector3.UP * SPAWN_LIFT

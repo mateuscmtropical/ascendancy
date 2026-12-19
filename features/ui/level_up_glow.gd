@@ -22,14 +22,21 @@ const LIGHT_ENERGY: float = 0.8
 const LIGHT_RANGE: float = 4.5
 const LIGHT_HEIGHT: float = 1.0
 
+## Built only for its shaders (warm): it stays, hidden, instead of freeing itself.
+var _is_spare: bool = false
+
 
 func _ready() -> void:
-	var fade: Tween = create_tween()
+	var fade: Tween
 
 	_add_sparks()
 	_add_burst()
 	_add_light()
 
+	if _is_spare:
+		return
+
+	fade = create_tween()
 	fade.tween_interval(SECONDS)
 	fade.tween_callback(queue_free)
 
@@ -41,6 +48,15 @@ static func play_on(body: Node3D) -> LevelUpGlow:
 	body.add_child(glow)
 
 	return glow
+
+
+## Compiles the glow's shaders while the world loads: the first level up comes from a kill, and it
+## held that very frame for 24 ms.
+static func warm(body: Node3D) -> void:
+	var glow: LevelUpGlow = LevelUpGlow.new()
+
+	glow._is_spare = true
+	EffectPrewarm.keep(glow, body)
 
 
 ## Small gold sparks rising around the body from the feet, in place of a solid column (a column

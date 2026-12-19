@@ -112,6 +112,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
+	if combat.player != null:
+		LevelUpGlow.warm.call_deferred(combat.player)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or not event.is_action_pressed(TOGGLE_ACTION):

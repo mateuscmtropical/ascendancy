@@ -141,7 +141,9 @@ func _blast(target: Vector3, effect: DragonEffect) -> void:
 	Destruction.strike(impact, self)
 	blasted.emit(impact)
 
-	# O resto do estrago espera: junto com o cenário quebrando, travava o quadro do estrondo.
+	# O resto do estrago espera o próximo quadro: junto com o cenário quebrando, travava o do
+	# estrondo (a física que vem logo depois ainda é dele).
+	await get_tree().process_frame
 	await get_tree().physics_frame
 
 	if is_instance_valid(effect):
