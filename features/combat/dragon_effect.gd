@@ -1,13 +1,12 @@
 class_name DragonEffect
 extends Node3D
 ## O dragão da magia inteiro na tela, posto no chão do alvo: o círculo gigante no céu e o do chão
-## com a área que ele vai acertar, o portal, o corpo (DragonTube) correndo pelo DragonPath e o
+## com a área que ele vai acertar, o portal, o corpo (DragonBody) correndo pelo DragonPath e o
 ## estouro no fim. Anda no relógio do DragonClock e avisa landed quando a cara bate no chão; só
 ## visual, o estrago é de quem chama. O nó some quando o estouro acaba.
 
 signal landed
 
-const PATH_SHADER: Shader = preload("res://art/shaders/dragon_body.gdshader")
 const EXPLOSION_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 ## Números do Claude, dono não escolheu: 1,6 vez o desenho dele. O círculo do céu tem o raio do
 ## estouro (DragonSpell.BLAST_RADIUS), o mesmo do chão.
@@ -37,9 +36,8 @@ const NOT_BURNT: float = -100.0
 var path: DragonPath
 var seconds: float = 0.0
 
-var _material: ShaderMaterial = ShaderMaterial.new()
 var _turned: Node3D = Node3D.new()
-var _body: DragonTube = DragonTube.new()
+var _body: DragonBody = DragonBody.new()
 var _sky: Node3D
 var _portal: Node3D
 var _ground: Node3D
@@ -55,14 +53,9 @@ func _init(dragon_path: DragonPath) -> void:
 func _ready() -> void:
 	var portal_height: float = path.position_at(0.0).y
 
-	_material.shader = PATH_SHADER
-	_material.set_shader_parameter(&"path_texture", path.texture)
-	_material.set_shader_parameter(&"path_step", path.step)
-	_material.set_shader_parameter(&"path_length", path.length)
-	_material.set_shader_parameter(&"jaw_hinge", DragonTube.jaw_hinge())
 	add_child(_turned)
 	_turned.add_child(_body)
-	_body.build(_material, path.bounds())
+	_body.build(path)
 	_sky = _add_circle(MagicCircles.Kind.SEAL, CIRCLE_RADIUS, portal_height)
 	_portal = _add_circle(MagicCircles.Kind.SUN, PORTAL_RADIUS, portal_height - PORTAL_BELOW)
 	_ground = _add_circle(MagicCircles.Kind.SEAL, CIRCLE_RADIUS, GROUND_LIFT)
@@ -101,12 +94,12 @@ func is_dragon_gone() -> bool:
 	return seconds >= DragonClock.GONE_AT
 
 
-## O focinho, no mundo. A cabeça é dura: vai inteira pela nuca (DragonTube.HEAD_METRES atrás).
+## O focinho, no mundo. A cabeça é dura: vai inteira pela nuca (DragonBody.HEAD_METRES atrás).
 func snout_point() -> Vector3:
-	var nape: float = DragonClock.head_distance(seconds, path.length) - DragonTube.HEAD_METRES
+	var nape: float = DragonClock.head_distance(seconds, path.length) - DragonBody.HEAD_METRES
 
 	return _turned.to_global(
-		path.position_at(nape) + path.forward_at(nape) * DragonTube.HEAD_METRES
+		path.position_at(nape) + path.forward_at(nape) * DragonBody.HEAD_METRES
 	)
 
 
@@ -142,9 +135,9 @@ func _show_at(now: float) -> void:
 		_ground, drawn, 1.0 - DragonClock.share(now, DragonClock.IMPACT_AT, ground_end), 0.0
 	)
 	_body.visible = now >= DragonClock.EXIT_FROM and left > 0.0
-	_material.set_shader_parameter(&"mouth_open", DragonClock.mouth_open(now))
-	_material.set_shader_parameter(&"head_distance", DragonClock.head_distance(now, path.length))
-	_material.set_shader_parameter(
+	_body.paint(&"mouth_open", DragonClock.mouth_open(now))
+	_body.paint(&"head_distance", DragonClock.head_distance(now, path.length))
+	_body.paint(
 		&"burnt_distance",
 		(
 			lerpf(_body.body_metres + BURN_MARGIN, -BURN_MARGIN, left)

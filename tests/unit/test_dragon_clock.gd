@@ -97,6 +97,6 @@ func test_it_roars_once_and_hits_the_ground_with_the_mouth_wide_open() -> void:
 ## O corpo não pode acabar antes do portal se apagar: o rabo apareceria solto no céu.
 func test_the_tail_never_leaves_the_portal() -> void:
 	var path: DragonPath = DragonPath.new()
-	var tube: DragonTube = autofree(DragonTube.new())
+	var body: DragonBody = autofree(DragonBody.new())
 
-	assert_gt(tube.body_metres, DragonClock.head_distance(DragonClock.GONE_AT, path.length))
+	assert_gt(body.body_metres, DragonClock.head_distance(DragonClock.GONE_AT, path.length))

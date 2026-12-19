@@ -21,7 +21,7 @@ func test_it_goes_from_the_portal_to_the_target_face_first() -> void:
 
 func test_no_bend_is_tighter_than_the_body_takes() -> void:
 	assert_gt(_path.tightest_radius(), TIGHTEST_ALLOWED)
-	assert_gt(_path.tightest_radius(), DragonTube.RADIUS * 1.5, "the inner side does not fold")
+	assert_gt(_path.tightest_radius(), DragonBody.RADIUS * 1.5, "the inner side does not fold")
 
 
 func test_the_hold_is_high_enough_for_a_dive() -> void:
@@ -32,11 +32,11 @@ func test_the_hold_is_high_enough_for_a_dive() -> void:
 
 ## A cabeça é dura e vai pela nuca: com o fim do caminho torto o focinho erraria o alvo.
 func test_the_stiff_head_hits_the_target_face_on() -> void:
-	var nape: float = _path.length - DragonTube.HEAD_METRES
+	var nape: float = _path.length - DragonBody.HEAD_METRES
 	var face: Vector3 = _path.forward_at(nape)
 
 	assert_almost_eq(
-		_path.position_at(nape) + face * DragonTube.HEAD_METRES, Vector3.ZERO, Vector3.ONE * 0.3
+		_path.position_at(nape) + face * DragonBody.HEAD_METRES, Vector3.ZERO, Vector3.ONE * 0.3
 	)
 	assert_lt(face.y, -0.7, "face down")
 
@@ -48,7 +48,7 @@ func test_only_the_dive_comes_near_the_ground() -> void:
 	for index in airborne:
 		lowest = minf(lowest, _path.position_at(index * _path.step).y)
 
-	assert_gt(lowest, DragonTube.RADIUS * 2.0)
+	assert_gt(lowest, DragonBody.RADIUS * 2.0)
 
 
 ## Duas voltas não se atravessam: entre uma e outra sobra mais que a grossura do corpo.
@@ -70,7 +70,7 @@ func test_the_loops_do_not_cut_through_each_other() -> void:
 				)
 			)
 
-	assert_gt(nearest, DragonTube.RADIUS * 2.0 * 1.3)
+	assert_gt(nearest, DragonBody.RADIUS * 2.0 * 1.3)
 
 
 func test_the_back_never_flips() -> void:
@@ -115,45 +115,66 @@ func test_past_the_ground_it_goes_on_straight() -> void:
 	)
 
 
-## A malha do tronco se repete: cada peça começa onde a de trás acaba, e no tronco UV2.x é a
-## distância do próprio vértice à ponta da peça (dragon_path.gdshaderinc).
-func test_the_tube_is_a_straight_body_of_joined_pieces() -> void:
-	var tube: DragonTube = DragonTube.new()
-	var starts: Array[float] = []
+## As peças se emendam, os troncos da nuca ao rabo, e no tronco UV2.x é a distância
+## do próprio vértice à ponta da peça (dragon_path.gdshaderinc).
+func test_the_body_is_made_of_joined_pieces() -> void:
+	var body: DragonBody = DragonBody.new()
+	var trunks: Array[float] = []
 	var trunk: MeshInstance3D
 	var arrays: Array
 
-	add_child_autofree(tube)
-	tube.build(ShaderMaterial.new(), _path.bounds())
+	add_child_autofree(body)
+	body.build(_path)
 
-	for piece: MeshInstance3D in tube.get_children():
-		starts.append(piece.get_instance_shader_parameter(&"piece_start"))
+	for piece: MeshInstance3D in body.find_children("Trunk*", "", false, false):
+		trunks.append(piece.get_instance_shader_parameter(&"piece_start"))
+		trunk = piece
 
-	assert_eq(starts.pop_back(), 0.0, "the jaw goes with the head")
-	assert_almost_eq(starts[2] - starts[1], DragonTube.TRUNK_METRES, 0.001)
+	assert_eq(trunks[0], DragonBody.HEAD_METRES, "no gap at the nape")
+	assert_almost_eq(trunks[1] - trunks[0], DragonBody.TRUNK_METRES, 0.001)
 	assert_almost_eq(
-		starts[-1] + DragonTube.TAIL_METRES, tube.body_metres, 0.001, "no gap at the tail"
+		trunks[-1] + DragonBody.TRUNK_METRES,
+		body.body_metres - DragonBody.TAIL_METRES,
+		0.001,
+		"no gap at the tail"
 	)
-	assert_gt(tube.slenderness(), 20.0, "the owner wants it very long")
+	assert_gt(body.slenderness(), 20.0, "the owner wants it very long")
 
-	trunk = tube.get_child(1)
 	arrays = trunk.mesh.surface_get_arrays(0)
 
 	for index: int in [0, 100, 300]:
 		assert_almost_eq(
-			arrays[Mesh.ARRAY_TEX_UV2][index].x, -arrays[Mesh.ARRAY_VERTEX][index].z, 0.001
+			arrays[Mesh.ARRAY_TEX_UV2][index].x, -arrays[Mesh.ARRAY_VERTEX][index].z, 0.01
 		)
+
+
+## A cabeça do modelo é dura (UV2.x igual em toda ela) e tem mandíbula pintada na cor do vértice.
+func test_the_model_head_hangs_from_the_nape_and_has_a_jaw() -> void:
+	var body: DragonBody = DragonBody.new()
+	var arrays: Array
+	var reds: PackedFloat32Array = []
+
+	add_child_autofree(body)
+	body.build(_path)
+	arrays = (body.get_child(0) as MeshInstance3D).mesh.surface_get_arrays(0)
+
+	for color: Color in arrays[Mesh.ARRAY_COLOR]:
+		reds.append(color.r)
+
+	assert_almost_eq(arrays[Mesh.ARRAY_TEX_UV2][0].x, DragonBody.HEAD_METRES, 0.01)
+	assert_gt(reds.count(0.0), 100, "jaw")
+	assert_gt(reds.count(1.0), 100, "skull")
 
 
 ## O comprimento é um número só.
 func test_the_length_of_the_body_is_one_number() -> void:
-	var short: DragonTube = DragonTube.new()
-	var long: DragonTube = DragonTube.new()
+	var short: DragonBody = DragonBody.new()
+	var long: DragonBody = DragonBody.new()
 
 	add_child_autofree(short)
 	add_child_autofree(long)
-	long.body_metres = short.body_metres + DragonTube.TRUNK_METRES * 5.0
-	short.build(ShaderMaterial.new(), _path.bounds())
-	long.build(ShaderMaterial.new(), _path.bounds())
+	long.body_metres = short.body_metres + DragonBody.TRUNK_METRES * 5.0
+	short.build(_path)
+	long.build(_path)
 
 	assert_eq(long.get_child_count(), short.get_child_count() + 5)

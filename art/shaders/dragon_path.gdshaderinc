@@ -5,9 +5,8 @@
 //   sobra em z fica reto.
 // - piece_start soma nessa distância: a mesma malha de tronco se repete (uma instância por trecho,
 //   cada uma com o seu piece_start) entre as pernas da frente e as de trás.
-// - A mandíbula gira em volta de jaw_hinge antes de a cabeça ir para o caminho: malha separada com
-//   jaw_piece = 1, ou, num modelo inteiro, o vermelho da cor do vértice em 0 (malha sem cor é
-//   branca: nada dela é mandíbula).
+// - A mandíbula gira em volta de jaw_hinge antes de a cabeça ir para o caminho: é o que tem o
+//   vermelho da cor do vértice em 0 (malha sem cor é branca: nada dela é mandíbula).
 
 uniform sampler2D path_texture : filter_nearest, repeat_disable, hint_default_black;
 uniform float path_step = 0.5;
@@ -22,7 +21,6 @@ instance uniform float piece_start = 0.0;
 uniform float mouth_open : hint_range(0.0, 1.0) = 0.0;
 uniform float jaw_angle = 0.95;
 uniform vec2 jaw_hinge = vec2(0.0, -6.0);
-instance uniform float jaw_piece : hint_range(0.0, 1.0) = 0.0;
 
 const int PATH_PLACE = 0;
 const int PATH_FORWARD = 1;
@@ -41,8 +39,8 @@ vec3 path_read(int row, float metres) {
 
 
 // A mandíbula desce: gira em volta da dobradiça, pelo peso dela neste vértice.
-void open_jaw(float painted_weight, inout vec3 place, inout vec3 normal, inout vec3 tangent) {
-	float angle = mouth_open * jaw_angle * max(jaw_piece, painted_weight);
+void open_jaw(float weight, inout vec3 place, inout vec3 normal, inout vec3 tangent) {
+	float angle = mouth_open * jaw_angle * weight;
 	mat2 turn = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
 
 	place.yz = turn * (place.yz - jaw_hinge) + jaw_hinge;
