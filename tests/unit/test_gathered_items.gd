@@ -1,5 +1,5 @@
 extends GutTest
-## Madeira, pedra e as duas flores (GatheredItems): cartões da aba Materials, comuns, com modelo.
+## Madeira, pedra, flores e o que o rebanho solta (GatheredItems): aba, qualidade e modelo.
 
 var _inventory: Inventory
 
@@ -8,12 +8,22 @@ func before_each() -> void:
 	_inventory = add_child_autoqfree(Inventory.new())
 
 
-func test_every_gathered_item_is_a_common_material_with_a_model() -> void:
-	for item in GatheredItems.ITEMS:
+func test_what_lies_in_the_world_is_a_common_material() -> void:
+	for item: StringName in [&"wood", &"stone", &"meadow_flower", &"tall_flower"]:
 		var info: Dictionary = ItemCatalog.info(item)
 
 		assert_eq(info["tab"], ItemCatalog.Tab.MATERIALS, item)
 		assert_eq(info["rarity"], 1, item)
+
+
+func test_every_item_has_a_model_and_what_heals_is_food() -> void:
+	for item in GatheredItems.ITEMS:
+		var info: Dictionary = ItemCatalog.info(item)
+		var tab: ItemCatalog.Tab = (
+			ItemCatalog.Tab.CONSUMABLES if info.has("restores") else ItemCatalog.Tab.MATERIALS
+		)
+
+		assert_eq(info["tab"], tab, item)
 		assert_true(ResourceLoader.exists(info["model"]), item)
 
 
