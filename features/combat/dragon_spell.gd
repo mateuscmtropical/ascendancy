@@ -31,6 +31,7 @@ var _effect: DragonEffect
 func _ready() -> void:
 	super()
 	EffectPrewarm.keep(DragonEffect.new(_path), self)
+	EffectPrewarm.keep(FallDust.build(DragonEffect.TOUCH_DUST), self)
 
 
 func _physics_process(delta: float) -> void:

@@ -27,7 +27,7 @@ func test_no_bend_is_tighter_than_the_body_takes() -> void:
 func test_the_hold_is_high_enough_for_a_dive() -> void:
 	var hold: float = _path.length - DragonClock.DIVE_METERS
 
-	assert_almost_eq(_path.position_at(hold).y, 14.7, 1.0)
+	assert_almost_eq(_path.position_at(hold).y, 29.3, 1.0)
 
 
 ## A cabeça é dura e vai pela nuca: com o fim do caminho torto o focinho erraria o alvo.

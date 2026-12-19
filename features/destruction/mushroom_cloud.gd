@@ -95,6 +95,8 @@ const LIGHT_REACH: float = 14.0
 ## A luz alcança quase o mundo todo e, quando anda, o motor refaz a ligação dela com tudo que está
 ## no alcance (3 a 6 ms): sobe em degraus desta altura, em raios.
 const LIGHT_STEP: float = 0.28
+## Quanto o pilar tingido (tint_pillar) tapa o que está atrás.
+const PILLAR_COVER: float = 0.9
 const PILLAR_SHADER: Shader = preload("res://art/shaders/fire_pillar.gdshader")
 const FIREBALL_MATERIAL: Material = preload("res://art/vfx/flipbooks/fireball_material.tres")
 const BODY_MATERIAL: Material = preload("res://art/vfx/flipbooks/mushroom_material.tres")
@@ -222,6 +224,14 @@ static func fireball_share_at(seconds: float, pace: float) -> float:
 ## Quanto tempo o cogumelo dura, do clarão até sumir.
 static func lifetime_for(strength: float) -> float:
 	return CLOUD_SECONDS * pace_for(strength)
+
+
+## O pilar de fogo em color, tapando o céu atrás dele (somado ao azul, o laranja dele fica rosa).
+func tint_pillar(color: Color) -> void:
+	var pillar: ShaderMaterial = (_pillar.mesh as PrimitiveMesh).material
+
+	pillar.set_shader_parameter(&"edge_color", color)
+	pillar.set_shader_parameter(&"cover", PILLAR_COVER)
 
 
 ## Solta o cogumelo de uma explosão de força strength (0 = a mais fraca, 1 = a carga cheia).

@@ -24,7 +24,7 @@ const BOX_MARGIN: float = 16.0
 ## O comprimento do dragão, do focinho à ponta do rabo: os troncos se repetem até dar (build
 ## arredonda para cima, em passos de TRUNK_METRES). Tem de passar do caminho (DragonPath.length),
 ## para o rabo ainda sair do círculo quando a cara bate.
-var body_metres: float = 165.0
+var body_metres: float = 177.0
 
 ## Um material por pintura do modelo (cabeça e corpo), todos com o mesmo shader.
 var _skins: Dictionary[Material, ShaderMaterial] = {}
@@ -43,7 +43,7 @@ func build(path: DragonPath) -> void:
 
 	body_metres = HEAD_METRES + TRUNK_METRES * trunk_count + TAIL_METRES
 	_add_piece(model, ^"Head", 0.0, box)
-	_add_piece(model, ^"Whiskers", 0.0, box)
+	_add_piece(model, ^"Whiskers", 0.0, box).set_instance_shader_parameter(&"sway", 1.0)
 
 	for index in trunk_count:
 		_add_piece(model, ^"Trunk", HEAD_METRES + TRUNK_METRES * index, box)
@@ -66,15 +66,19 @@ func paint(parameter: StringName, value: Variant) -> void:
 		skin.set_shader_parameter(parameter, value)
 
 
-func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> void:
+func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> MeshInstance3D:
 	var piece: MeshInstance3D = MeshInstance3D.new()
 
 	piece.mesh = (model.get_node(part) as MeshInstance3D).mesh
 	piece.material_override = _skin_of(piece.mesh.surface_get_material(0))
 	piece.custom_aabb = box
+	# O círculo e a sombra pintados no chão não pintam o dragão.
+	piece.layers = CharacterModel.BODY_LAYER
 	add_child(piece)
 	piece.name = String(part) + str(get_child_count())
 	piece.set_instance_shader_parameter(&"piece_start", start)
+
+	return piece
 
 
 func _skin_of(original: BaseMaterial3D) -> ShaderMaterial:

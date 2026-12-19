@@ -232,6 +232,11 @@ func _light_strike_ring() -> void:
 	_strike_ring.visible = true
 
 
+## O pilar de fogo do estouro em color (MushroomCloud.tint_pillar).
+func tint_pillar(color: Color) -> void:
+	_mushroom.tint_pillar(color)
+
+
 ## Capim pegando fogo entre span.x e span.y metros do alvo (só visual; ExplosionSpell dá o
 ## alcance, que para antes de quem conjura), sem labareda a menos de clearance m de keep_clear_of.
 func burn_grass(span: Vector2, keep_clear_of: Vector3, clearance: float) -> void:
