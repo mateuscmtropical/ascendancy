@@ -136,6 +136,7 @@ Status: EM ANDAMENTO — referências e plano.
 
 - **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código de cada um no Tripo: A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
 - **Outra referência do dono (19/12):** Punho do Dragão (Dragon Ball, filme 13): https://static.wikia.nocookie.net/dragonball/images/4/42/DragonFistGokuHirudegarnMovie13.png (cópia em `Downloads/jogo`). Todo dourado, corpo muito comprido em laços abertos, placas largas na barriga, crista baixa no lombo inteiro, patas pequenas, dois bigodes longos. Só o estilo: o nosso não copia o personagem.
+- **Modelo escolhido pelo dono (19/12): A, o dourado** (Tripo a4cf16f8). "Ele que eu pensei, mas ele tem que mexer a boca e atacar com a boca aberta, e tem que ser bem alongado". Então: a mandíbula abre e fecha (malha separada ou osso próprio), ele desce e bate no chão de boca aberta, e o corpo é bem mais comprido que o do modelo.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.
