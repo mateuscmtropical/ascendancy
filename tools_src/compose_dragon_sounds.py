@@ -1,4 +1,4 @@
-"""The dragon spell's sounds: its roar far up in the sky as it leaves the portal, the roar of the dive, the blast of
+"""The dragon spell's sounds: the portal tearing open, its roar of arrival up in the sky, the roar of the dive, the blast of
 its face on the ground and the power gathering while the spell is cast. Writes the wavs into art/audio/dragon.
 
 The throats are recordings already in art/audio/src (credited in CREDITS.md): two monster roars and a snarl from a CC0
@@ -38,14 +38,22 @@ from compose_sounds import (
     scattered,
     shaped_noise,
     slow_swell,
+    struck_bell,
     sub_drop,
     timeline,
     write_wav,
 )
 
 OUTPUT_DIR = AUDIO_DIR / "dragon"
-EXIT_SECONDS = 2.5
-EXIT_PEAK = 0.4  # -8 dBFS: the roar of the dive has to stand far above it
+# DragonClock.EXIT_FROM: the portal has torn open and the snout breaks through.
+PORTAL_OPEN = 0.35
+PORTAL_SECONDS = 2.5
+PORTAL_PEAK = 0.6
+PORTAL_BELLS = (146.8, 220.0, 349.2, 587.3)
+EXIT_SECONDS = 3.0
+EXIT_PEAK = 0.75  # -2.5 dBFS: the roar of the dive has to stand above it
+# (delay in seconds, gain, highs kept in Hz) of the arrival roar coming back from the land.
+EXIT_ECHOES = ((0.36, 0.3, 3000.0), (0.78, 0.22, 2200.0), (1.3, 0.16, 1500.0))
 ATTACK_SECONDS = 1.6
 # The dive's roar stops dead here, right before the face hits the ground.
 ATTACK_CUT = 1.45
@@ -84,23 +92,87 @@ def rasp(length: int, low: float, high: float, depth: float, generator: np.rando
     return 1.0 - depth * (0.5 + 0.5 * np.clip(flutter * 2.0, -1.0, 1.0))
 
 
+def bent(length: int, name: str, start: float, until: float, paces: tuple, delay: float = 0.0) -> np.ndarray:
+    """One recorded voice whose pitch slides through paces, evenly spaced over it, as a throat opening and closing."""
+    cut = recording(name, start)[: int((until - start) * RATE)]
+    steps = np.interp(np.linspace(0.0, 1.0, int(len(cut) / np.mean(paces))), np.linspace(0.0, 1.0, len(paces)), paces)
+    places = np.cumsum(steps)
+    voice = np.interp(places, np.arange(len(cut)), cut)[: int(np.searchsorted(places, len(cut) - 1))]
+
+    return placed(level(fade_edges(voice, 0.02, 0.15)), length, int(delay * RATE))
+
+
+def portal_burst() -> np.ndarray:
+    """The portal tears open and the dragon bursts out of it: a rip of energy racing up to PORTAL_OPEN, one deep full
+    blow as the snout breaks through, the long body rushing past and the magic falling apart in glitter. A blow of
+    power and not of powder: bells in place of the crack, and no thunder after it."""
+    generator = np.random.default_rng(2640)
+    length = int(PORTAL_SECONDS * RATE)
+    time = timeline(PORTAL_SECONDS)
+    out = int(PORTAL_OPEN * RATE)
+    opening = np.clip(time / PORTAL_OPEN, 0.0, 1.0)
+    ripping = np.where(time < PORTAL_OPEN, opening**1.3, np.exp(-(time - PORTAL_OPEN) / 0.05))
+    shreds = rasp(length, 45.0, 110.0, 0.85, generator)
+    low_rip = shaped_noise(length, band(300.0, 1200.0, 2.0), generator) * (1.0 - opening)
+    high_rip = shaped_noise(length, band(1200.0, 6000.0, 2.0), generator) * opening
+    climb = glide_tone(160.0, 1500.0, opening) + 0.7 * glide_tone(243.0, 2270.0, opening)
+    tear = (level(low_rip + high_rip) * shreds + 0.35 * climb) * ripping
+    punch = sub_drop(PORTAL_SECONDS, 120.0, 44.0, 0.26)
+    knock = filtered(np.tanh(4.0 * punch), 110.0, 380.0)
+    flare = placed(filtered(recording("rpg_spell_fire_07", 0.0, 0.6), 60.0, 5000.0), length, 0)
+    blow = placed(saturated(1.2 * punch + 0.8 * knock + 0.7 * flare, 1.6), length, out)
+    bells = placed(sum(struck_bell(hertz, time, 0.9) for hertz in PORTAL_BELLS), length, out)
+    since = np.maximum(time - PORTAL_OPEN, 0.0)
+    passing = np.minimum(1.0, since / 0.3) * np.exp(-np.maximum(since - 0.5, 0.0) / 0.55)
+    coils = 0.55 + 0.45 * np.sin(2.0 * np.pi * np.cumsum(5.0 + 4.0 * since) / RATE)
+    gust = placed(recording("fire_whoosh_deep", 0.15, 0.9), length, out)
+    rush = (shaped_noise(length, band(250.0, 1800.0, 2.0), generator) * coils + 0.5 * gust) * passing
+    falling = np.minimum(1.0, since / 0.05) * np.exp(-since / 0.75)
+    dust = shaped_noise(length, band(5000.0, 11000.0, 3.0), generator) * rasp(length, 12.0, 30.0, 0.9, generator)
+    pings = scattered(length, 45, PORTAL_OPEN, 2.1, glass_ping, generator)
+    magic = 0.5 * level(dust) * falling + 1.6 * pings
+    burst_out = 0.9 * tear + 1.15 * blow + 0.3 * bells + 2.2 * rush + 0.4 * magic
+    wide = outdoor_reverb(saturated(burst_out, 1.7), 1.3, 5000.0, 0.22, generator)[:length]
+
+    return normalized(fade_edges(wide, 0.005, 0.6), PORTAL_PEAK)
+
+
+def glass_ping(length: int, generator: np.random.Generator, delay: int = 0) -> np.ndarray:
+    """One splinter of the broken magic: a tiny high bell."""
+    hertz = generator.uniform(2200.0, 5200.0)
+    time = timeline(0.3)
+    # Two clashing steady tones, as glass: gliding ones draw the falling chirps of a toy laser.
+    ping = np.sin(2.0 * np.pi * hertz * time) + 0.5 * np.sin(2.0 * np.pi * 1.59 * hertz * time)
+
+    return placed(fade_edges(ping * decay(0.3, generator.uniform(0.02, 0.07)), 0.001, 0.05), length, delay)
+
+
 def roar_exit() -> np.ndarray:
-    """Out of the portal: the throats at a third of their speed, dulled by the height, rolling over the land."""
+    """The arrival, up in the open sky: lower and longer than the roar of the dive, climbing out of the throat for its
+    first half second, held, then let go over the land, which gives it back three times."""
     generator = np.random.default_rng(2600)
     length = int(EXIT_SECONDS * RATE)
     time = timeline(EXIT_SECONDS)
-    voices = (
-        1.0 * throat(length, "rpg_creature_roar_03", 0.0, 0.4)
-        + 0.8 * throat(length, "rpg_creature_roar_02", 0.08, 0.36, 0.12)
-        + 0.6 * throat(length, "alligator_bellow_1", 0.9, 0.5, 0.0, 2.6)
-        + 0.35 * throat(length, "wolf_growl_joseagudelo", 0.0, 0.5)
+    low = (
+        1.0 * bent(length, "rpg_creature_roar_03", 0.0, 0.75, (0.3, 0.46, 0.4))
+        + 0.9 * bent(length, "rpg_creature_roar_02", 0.1, 0.6, (0.42, 0.4, 0.3), 0.7)
+        + 0.9 * bent(length, "alligator_bellow_1", 0.9, 2.5, (0.42, 0.66, 0.6, 0.45))
+        + 0.5 * bent(length, "wolf_growl_joseagudelo", 0.0, 1.2, (0.36, 0.5, 0.42))
     )
-    envelope = np.minimum(1.0, time / 0.18) * np.clip((EXIT_SECONDS - time) / 1.3, 0.0, 1.0) ** 1.2
-    chest = glide_tone(62.0, 38.0, time / EXIT_SECONDS) + 0.6 * glide_tone(124.0, 76.0, time / EXIT_SECONDS)
-    body = saturated(voices * rasp(length, 14.0, 26.0, 0.45, generator) + 0.7 * chest, 2.2) * envelope
-    far = outdoor_reverb(filtered(body, 30.0, 3000.0), 2.2, 2200.0, 0.6, generator)[:length]
+    call = bent(length, "stallion_call_3", 1.0, 2.3, (0.26, 0.45, 0.44, 0.34))
+    tremble = rasp(length, 16.0, 30.0, 0.5, generator)
+    edge = filtered(np.tanh(3.0 * level(low) * tremble), 900.0, 4000.0)
+    glide = np.interp(time, (0.0, 0.5, EXIT_SECONDS), (0.0, 1.0, 0.2))
+    chest = glide_tone(52.0, 78.0, glide) + 0.6 * glide_tone(104.0, 156.0, glide)
+    voice = level(np.tanh(1.8 * level(low * tremble))) + 1.1 * level(edge) + 0.6 * level(filtered(call, 500.0, 4500.0))
+    swell = np.interp(time, (0.0, 0.12, 0.5, 1.5, 2.4, EXIT_SECONDS), (0.15, 0.45, 1.0, 0.9, 0.3, 0.0))
+    roar = saturated(evened(voice + 0.7 * level(chest), 0.3) * swell, 1.5)
+    echoes = sum(
+        gain * placed(filtered(roar, 80.0, high), length, int(delay * RATE)) for delay, gain, high in EXIT_ECHOES
+    )
+    sky = outdoor_reverb(roar + echoes, 2.4, 3500.0, 0.35, generator)[:length]
 
-    return normalized(fade_edges(far, 0.02, 0.5), EXIT_PEAK)
+    return normalized(fade_edges(filtered(sky, 35.0, 12000.0), 0.01, 0.4), EXIT_PEAK)
 
 
 def roar_attack() -> np.ndarray:
@@ -218,7 +290,13 @@ def cast_loop() -> np.ndarray:
     return normalized(rising, PEAK * 0.8)
 
 
-SOUNDS = {"roar_exit": roar_exit, "roar_attack": roar_attack, "boom": boom, "cast_loop": cast_loop}
+SOUNDS = {
+    "portal_burst": portal_burst,
+    "roar_exit": roar_exit,
+    "roar_attack": roar_attack,
+    "boom": boom,
+    "cast_loop": cast_loop,
+}
 
 
 def main() -> None:
