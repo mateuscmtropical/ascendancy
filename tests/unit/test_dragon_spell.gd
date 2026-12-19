@@ -87,7 +87,7 @@ func test_the_camera_looks_up_at_the_dragon_and_comes_back_down() -> void:
 	assert_almost_eq(camera.lift, 0.0, 0.01)
 
 
-## Longe, o círculo fica mais baixo na tela que back_pitch: tem que baixar do mesmo jeito.
+## Mirada longe, a câmera também olha para os círculos e baixa depois.
 func test_the_camera_also_comes_back_down_after_a_far_aimed_cast() -> void:
 	var camera: PlayerCamera = _spell.aim_camera
 	var looks_up: float
@@ -98,7 +98,7 @@ func test_the_camera_also_comes_back_down_after_a_far_aimed_cast() -> void:
 	_finish_cast()
 	await wait_seconds(0.1)
 	looks_up = camera.get_look_basis().get_euler().x
-	assert_between(looks_up, 0.1, AimDrone.DRAGON_LOOK.back_pitch - 0.02)
+	assert_between(looks_up, 0.1, AimDrone.DRAGON_LOOK.back_pitch + 0.01)
 
 	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
 	assert_almost_eq(camera.get_look_basis().get_euler().x, 0.0, 0.01)

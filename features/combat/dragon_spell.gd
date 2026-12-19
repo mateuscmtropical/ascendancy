@@ -14,11 +14,12 @@ const LOCK_SECONDS: float = 2.7
 const ENERGY: float = 2400.0
 const BLAST_RADIUS: float = 38.0
 ## Perto demais os círculos ficam em cima da cabeça, fora da tela.
-const CAST_DISTANCE: float = 95.0
-const NEAREST_CAST: float = 65.0
+const CAST_DISTANCE: float = 110.0
+const NEAREST_CAST: float = 75.0
 const FARTHEST_CAST: float = 170.0
 ## A voz dele toca no barramento do estrondo (ExplosionHearing.boom_bus), fora do que abaixa e
-## abafa o resto do mundo, e a 100 m ainda não perdeu volume (unit_size).
+## abafa o resto do mundo. Com este unit_size a distância só somaria volume, e o teto (max_db) é o
+## volume pedido: toca igual de perto e a 170 m.
 const VOICE_UNIT_SIZE: float = 400.0
 const CAST_SOUND: AudioStream = preload("res://art/audio/dragon/cast_loop.wav")
 const CAST_DB: float = -6.0
@@ -33,9 +34,9 @@ const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
 const EXIT_ROAR_DB: float = 4.0
 ## O do ataque é o mais alto: só o estouro passa dele.
 const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
-const ATTACK_ROAR_DB: float = 0.0
+const ATTACK_ROAR_DB: float = 3.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/dragon/boom.wav")
-const BOOM_DB: float = 0.0
+const BOOM_DB: float = 6.0
 ## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
 ## tão alta quanto o estouro, e ele sumia nela.
 const CAST_DIP_DB: float = -8.0
@@ -54,6 +55,7 @@ func _ready() -> void:
 	EffectPrewarm.keep(FallDust.build(DragonEffect.TOUCH_DUST), self)
 	_cast_player.stream = CAST_SOUND
 	_cast_player.volume_db = CAST_DB
+	_cast_player.max_db = CAST_DB
 	_cast_player.unit_size = VOICE_UNIT_SIZE
 	add_child(_cast_player)
 
@@ -205,7 +207,7 @@ func _voice(sound: AudioStream, spot: Vector3, volume_db: float) -> void:
 	player.pitch_scale = 1.0
 	player.unit_size = VOICE_UNIT_SIZE
 	player.volume_db = volume_db
-	player.max_db = maxf(volume_db, player.max_db)
+	player.max_db = volume_db
 
 
 func _blast(target: Vector3, effect: DragonEffect) -> void:

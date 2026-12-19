@@ -9,8 +9,8 @@ const PORTAL_FROM: float = 0.0
 ## O focinho sai do portal, com o rugido, e desce em voltas até parar no alto, de boca para o alvo.
 const EXIT_FROM: float = 0.35
 const HOLD_AT: float = 4.45
-## O rugido do ataque: começa um pouco antes da parada e acaba com a cara batendo.
-const ATTACK_ROAR_FROM: float = 4.0
+## O rugido do ataque: começa um pouco antes da parada e cala um instante antes da batida.
+const ATTACK_ROAR_FROM: float = 3.9
 ## Recua, como quem toma impulso.
 const PULLED_AT: float = 4.85
 ## A cara bate no chão, de boca escancarada, e quase para: a batida tem de ser vista...
@@ -37,8 +37,8 @@ const MOUTH: PackedVector2Array = [
 	Vector2(0.9, 1.0),
 	Vector2(1.9, 0.9),
 	Vector2(2.5, 0.15),
-	Vector2(3.8, 0.1),
-	Vector2(4.2, 1.0),
+	Vector2(3.7, 0.1),
+	Vector2(4.1, 1.0),
 ]
 
 
