@@ -81,8 +81,10 @@ func settle_groove() -> void:
 
 ## A explosão que a magia carrega vai cair aqui: o chão dela já vai ficando pronto.
 func foresee_world_impact(impact: Impact, context: Node3D) -> void:
-	if context is ExplosionSpell:
-		scars.foresee_blast(impact.origin, ExplosionEffect.blast_radius_of(impact.energy), context)
+	var blast_radius: float = GroundBlast.radius_of(impact, context)
+
+	if blast_radius > 0.0:
+		scars.foresee_blast(impact.origin, blast_radius, context)
 
 
 func _cut_grass(impact: Impact) -> void:

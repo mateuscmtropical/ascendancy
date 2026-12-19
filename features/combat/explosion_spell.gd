@@ -1,5 +1,5 @@
 class_name ExplosionSpell
-extends Node3D
+extends AreaSpell
 ## Magia de explosão do jogador. Escolhida na roda (SpellWheel), segurar o clique carrega: o zumbido
 ## sobe e os círculos de runas (ChargeCircles) se desenham um sobre o outro no alvo, à frente do
 ## corpo, que no quinto trava no lugar. Soltar dispara: o zumbido corta, um instante de silêncio
@@ -7,14 +7,7 @@ extends Node3D
 ## crescem com a carga. O chão de cratera (grupo `blast_ground`) afunda e queima, e o fogo (grupo
 ## `fire_grid`) pega onde houver um.
 
-signal blasted(impact: Impact)
-## A carga começou, foi solta com força para disparar, ou foi solta cedo demais e apagou: quem
-## anima o corpo (SpellCaster) ouve os três.
-signal charge_started
-signal aim_locked
 signal all_circles_closed
-signal released(energy: float)
-signal fizzled
 
 const MIN_ENERGY: float = 300.0
 const MAX_ENERGY: float = 3000.0
@@ -28,33 +21,19 @@ const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
-const AIM_PROBE_HEIGHT: float = 120.0
 ## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
 ## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
 const HUSH_SECONDS: float = 0.4
-## O estrago passa da bola de fogo: tudo que o fogo engole quebra, e a onda ainda derruba um
-## pouco além dela.
-const IMPACT_SHARE: float = 1.3
-## Altura do centro da explosão acima do chão.
-const BLAST_HEIGHT: float = 0.6
-## Cratera, queimado e fogo medidos pelo tamanho da bola de fogo (ExplosionEffect.blast_radius_of).
-const CRATER_SHARE: float = BlastZones.VAPOR_SHARE
-const CRATER_DEPTH_SHARE: float = 0.18
-const SCORCH_SHARE: float = 1.1
-## Em quantos quadros o quadrado de chão da vila é cavado, e em quantos é queimado.
-const GROUND_SLICES: int = 6
-const FIRE_SHARE: float = BlastZones.BURN_SHARE
-## Até onde os pedaços do cenário saem chamuscados, e quanto: preto junto da explosão.
-const SOOT_SHARE: float = 1.15
-const SOOT_STRENGTH: float = 1.1
-## Em volta de quem conjura nem o chão queima nem o fogo pega, mesmo na carga cheia.
-const CASTER_SAFE_RADIUS: float = 4.0
-## Capim pegando fogo (só visual, ExplosionEffect.burn_grass): corre de GRASS_FIRE_FROM até
-## GRASS_FIRE_REACH vezes o raio do fogo de jogo, mas para GRASS_FIRE_CLEARANCE m antes de quem
-## conjura: na carga cheia a linha de labaredas chega perto dele na tela sem nunca encostar.
-const GRASS_FIRE_FROM: float = 0.6
-const GRASS_FIRE_REACH: float = 1.35
-const GRASS_FIRE_CLEARANCE: float = 26.0
+## As medidas do estrago são do GroundBlast, o mesmo para toda magia de área.
+const IMPACT_SHARE: float = GroundBlast.IMPACT_SHARE
+const BLAST_HEIGHT: float = GroundBlast.BLAST_HEIGHT
+const CRATER_SHARE: float = GroundBlast.CRATER_SHARE
+const CRATER_DEPTH_SHARE: float = GroundBlast.CRATER_DEPTH_SHARE
+const SCORCH_SHARE: float = GroundBlast.SCORCH_SHARE
+const GROUND_SLICES: int = GroundBlast.GROUND_SLICES
+const FIRE_SHARE: float = GroundBlast.FIRE_SHARE
+const CASTER_SAFE_RADIUS: float = GroundBlast.CASTER_SAFE_RADIUS
+const GRASS_FIRE_CLEARANCE: float = GroundBlast.GRASS_FIRE_CLEARANCE
 ## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
 ## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
 ## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
@@ -107,20 +86,7 @@ const HELD_DB: float = -10.0
 const LOCK_PITCH: float = 0.5
 const LOCK_DB: float = 4.0
 const LOCK_UNIT_SIZE: float = 60.0
-const FIRE_SOUND: AudioStream = preload("res://art/audio/fire_loop.wav")
-const FIRE_SOUND_UNIT_SIZE: float = 6.0
 const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
-
-## De onde sai o "para frente" em que a mira começa: a câmera ou, sem ela, o modelo do personagem.
-@export var aim_from: Node3D
-@export var aim_camera: PlayerCamera
-
-var is_charging: bool = false
-var charge_seconds: float = 0.0
-## Onde a explosão vai cair depois que a mira travou (ChargeCircles.AIM_CIRCLES); Vector3.INF antes.
-var locked_target: Vector3 = Vector3.INF
-## Onde a mira está, em metros (x, z) a partir de quem conjura.
-var aim_offset: Vector2 = Vector2.ZERO
 
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
@@ -129,6 +95,7 @@ var _forecast: BlastForecast
 
 
 func _ready() -> void:
+	super()
 	_charge_player.stream = CHARGE_SOUND
 	_charge_player.bus = &"Effects"
 	_charge_player.unit_size = 8.0
@@ -167,13 +134,7 @@ static func strike_sound_for(energy: float) -> AudioStream:
 ## De onde a onde (metros do alvo) o capim pega fogo, com quem conjura a caster_distance metros do
 ## alvo; (0, 0) quando não sobra lugar antes dele.
 static func grass_fire_span_for(energy: float, caster_distance: float) -> Vector2:
-	var fire: float = ExplosionEffect.blast_radius_of(energy) * FIRE_SHARE
-	var outer: float = minf(fire * GRASS_FIRE_REACH, caster_distance - GRASS_FIRE_CLEARANCE)
-
-	if outer <= 0.0:
-		return Vector2.ZERO
-
-	return Vector2(minf(fire * GRASS_FIRE_FROM, outer), outer)
+	return GroundBlast.grass_fire_span(ExplosionEffect.blast_radius_of(energy), caster_distance)
 
 
 ## Raio do estrago, medido pela bola de fogo dessa energia.
@@ -227,7 +188,7 @@ func release() -> void:
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
 	Destruction.play_sound_at(strike_sound_for(energy), target, energy, self)
-	_prepare_ground(target, energy)
+	ground_blast.prepare(target, ExplosionEffect.blast_radius_of(energy))
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_blast(target, energy, effect)
 
@@ -245,14 +206,8 @@ func cancel() -> void:
 	fizzled.emit()
 
 
-## Leva a mira por step metros (x, z). Travada, fica.
-func move_aim(step: Vector2) -> void:
-	if can_move_target():
-		aim_offset = (aim_offset + step).limit_length(MAX_CAST_DISTANCE)
-
-
-func can_move_target() -> bool:
-	return is_charging and not locked_target.is_finite()
+func farthest_cast() -> float:
+	return MAX_CAST_DISTANCE
 
 
 ## Quanto o zumbido baixa (dB) com seconds de carga, para os sinos dos círculos passarem.
@@ -312,23 +267,9 @@ static func nearest_for(ratio: float) -> float:
 	return lerpf(CAST_DISTANCE, FULL_CAST_DISTANCE, clampf(ratio, 0.0, 1.0))
 
 
-## Rumo deitado do olhar.
-func _ahead() -> Vector2:
-	var forward: Vector3 = (
-		-aim_camera.global_basis.z if aim_camera != null else aim_from.global_basis.z
-	)
-
-	return Vector2(forward.x, forward.z).normalized()
-
-
 ## Ponto no chão onde a magia cai com essa força (0 a 1): a mira, sem chegar perto demais.
 func aim_point(strength: float = ChargeCircles.reach_after(charge_seconds)) -> Vector3:
-	var away: Vector2 = aim_offset if aim_offset.length() > 1.0 else _ahead()
-	var reach: Vector2 = away.normalized() * maxf(away.length(), nearest_for(strength))
-	var spot: Vector3 = global_position + Vector3(reach.x, 0.0, reach.y)
-	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
-
-	return ground if ground.is_finite() else spot
+	return _ground_at_aim(nearest_for(strength))
 
 
 ## Onde a explosão cai agora: no lugar travado ou, antes, na mira.
@@ -345,7 +286,7 @@ func _target_after(seconds: float) -> Vector3:
 
 
 static func _impact_at(target: Vector3, energy: float) -> Impact:
-	return Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius_for(energy), energy)
+	return GroundBlast.impact_at(target, ExplosionEffect.blast_radius_of(energy), energy)
 
 
 func _foresee(delta: float) -> void:
@@ -367,11 +308,7 @@ func _settled(target: Vector3, energy: float) -> Vector3:
 
 
 func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
-	var fireball: float = ExplosionEffect.blast_radius_of(energy)
 	var impact: Impact = _impact_at(target, energy)
-	var caster_distance: float = (
-		Vector2(global_position.x - target.x, global_position.z - target.z).length()
-	)
 
 	effect.global_position = target
 	effect.play_blast(energy)
@@ -383,96 +320,16 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	# O resto do estrago espera: junto com o cenário quebrando, travava o quadro do estrondo.
 	await get_tree().physics_frame
 	effect.burn_grass(
-		grass_fire_span_for(energy, caster_distance), global_position, GRASS_FIRE_CLEARANCE
+		grass_fire_span_for(energy, _distance_to_caster(target)),
+		global_position,
+		GRASS_FIRE_CLEARANCE
 	)
-	_scorch_pieces(target, fireball * SOOT_SHARE)
-	_scar_grounds(target, fireball)
-
-
-## Cratera e queimado de cada chão, e o fogo por cima deles depois. O chão do mundo gerado
-## (WildsScars) já tem uma fila que espalha o trabalho.
-func _scar_grounds(target: Vector3, fireball: float) -> void:
-	var crater: Vector2 = Vector2(fireball * CRATER_SHARE, fireball * CRATER_DEPTH_SHARE)
-	var tree: SceneTree = get_tree()
-
-	for ground in tree.get_nodes_in_group(&"blast_ground"):
-		ground.keep_clear_of = self
-		ground.keep_clear_radius = CASTER_SAFE_RADIUS
-
-		if ground is BlastGround:
-			await _blast_in_slices(ground, target, crater, fireball * SCORCH_SHARE)
-		else:
-			ground.dig_crater(target, crater.x, crater.y)
-			ground.scorch(target, fireball * SCORCH_SHARE, 1.0)
-
-		Destruction.release_unsupported(target, crater.x * BlastGround.RIM_REACH, self)
-
-	for fire in tree.get_nodes_in_group(&"fire_grid"):
-		await tree.process_frame
-		_ignite_grid(fire, target, fireball)
-
-
-## Uma faixa do quadrado por quadro: a explosão cheia mexe nele todo, e num quadro só isso travava o
-## estrondo. O clarão cobre a demora.
-func _blast_in_slices(
-	ground: BlastGround, target: Vector3, crater: Vector2, scorch_radius: float
-) -> void:
-	var tree: SceneTree = get_tree()
-
-	for slice in GROUND_SLICES:
-		await tree.process_frame
-		ground.dig_crater(target, crater.x, crater.y, Vector2i(slice, GROUND_SLICES))
-
-	for slice in GROUND_SLICES:
-		await tree.process_frame
-		ground.scorch(target, scorch_radius, 1.0, Vector2i(slice, GROUND_SLICES))
-
-
-func _ignite_grid(fire: Node, target: Vector3, fireball: float) -> void:
-	fire.keep_clear_of = self
-	fire.keep_clear_radius = CASTER_SAFE_RADIUS
-	fire.ignite(target, fireball * FIRE_SHARE)
-
-	# Grade que não pegou fogo nunca avisa que apagou: o som dela ficaria tocando para sempre.
-	if fire.burning_cell_count() > 0:
-		_play_fire_sound(target, fire)
-
-
-## Avisa o chão que precisa se preparar (o do mundo gerado abre o chão de cratera aos poucos)
-## enquanto o raio de lava cai.
-func _prepare_ground(target: Vector3, energy: float) -> void:
-	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
-		if ground.has_method(&"prepare_blast"):
-			ground.prepare_blast(target, ExplosionEffect.blast_radius_of(energy))
+	ground_blast.mark(target, ExplosionEffect.blast_radius_of(energy))
 
 
 ## Efeito e fuligem desenhados uma vez na carga da fase, para a primeira explosão não engasgar.
 func _prewarm() -> void:
 	SootyMaterials.warm_under(EffectPrewarm.warm(EFFECT_SCENE, self))
-
-
-## Fuligem nos pedaços do cenário (presos ou já voando) em volta da explosão, mais preta perto.
-func _scorch_pieces(target: Vector3, radius: float) -> void:
-	var reach: Impact = Impact.new(target + Vector3.UP * BLAST_HEIGHT, Vector3.DOWN, radius, 0.0)
-
-	for piece in Destruction.find_pieces_in_reach(reach, get_world_3d()):
-		var distance: float = piece.closest_point_to(reach.origin).distance_to(reach.origin)
-
-		piece.scorch((1.0 - distance / radius) * SOOT_STRENGTH)
-
-
-## Estalo do fogo no lugar da explosão, até a grade (FireGrid ou quem faz as vezes dela, como o
-## WildsScars) avisar que apagou.
-func _play_fire_sound(target: Vector3, fire: Node) -> void:
-	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-
-	player.stream = FIRE_SOUND
-	player.bus = &"Effects"
-	player.unit_size = FIRE_SOUND_UNIT_SIZE
-	get_tree().root.add_child(player)
-	player.global_position = target
-	player.play()
-	fire.fire_died.connect(player.queue_free, CONNECT_ONE_SHOT)
 
 
 func _play_boom(target: Vector3, energy: float) -> void:

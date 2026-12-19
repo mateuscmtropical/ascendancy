@@ -208,7 +208,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	_last_striker = author
 	BlowFeel.landed(context)
-	_was_burned = context is Fireball or context is ExplosionSpell
+	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
 	HitSparks.burst(get_parent(), CreatureShape.point_toward(self, impact), push, is_blocked)
 	if not is_blocked:
@@ -233,7 +233,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 ## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; o javali,
 ## que não briga sem apanhar, foge e depois volta para casa.
 func _scare(impact: Impact, context: Node3D) -> void:
-	var is_blast: bool = context is Fireball or context is ExplosionSpell
+	var is_blast: bool = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	var is_near: bool = _flat(impact.origin - global_position).length() <= BLAST_SCARE_RANGE
 
 	if not is_blast or not is_near or _mood != Mood.WANDER:
