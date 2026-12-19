@@ -30,8 +30,12 @@ const SEAL_SOUNDS: Array[AudioStream] = [
 	preload("res://art/audio/circle_sealed_12.wav"),
 ]
 const SEAL_DB: float = -6.0
+## Dono, 19/12: "faltou som na hora que ele sai do círculo mágico": o portal rasga ao soltar, bate
+## quando o focinho sai e o rugido vem por cima.
+const PORTAL_SOUND: AudioStream = preload("res://art/audio/dragon/portal_burst.wav")
+const PORTAL_DB: float = 3.0
 const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
-const EXIT_ROAR_DB: float = 4.0
+const EXIT_ROAR_DB: float = 2.0
 ## O do ataque é o mais alto: só o estouro passa dele.
 const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
 const ATTACK_ROAR_DB: float = 6.0
@@ -40,7 +44,7 @@ const BOOM_DB: float = 6.0
 ## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
 ## tão alta quanto o estouro, e ele sumia nela.
 const CAST_DIP_DB: float = -8.0
-const FLIGHT_DIP_DB: float = -15.0
+const FLIGHT_DIP_DB: float = -10.0
 
 var _path: DragonPath = DragonPath.new()
 var _effect: DragonEffect
@@ -189,8 +193,9 @@ func _gather() -> void:
 		_voice(SEAL_SOUNDS[closed - 1], global_position, SEAL_DB)
 
 
-## O rugido saindo do portal e o do ataque, que acaba na batida.
+## O portal abrindo, o rugido da saída e o do ataque, que acaba na batida.
 func _call_out(effect: DragonEffect) -> void:
+	_voice(PORTAL_SOUND, effect.portal_point(), PORTAL_DB)
 	await get_tree().create_timer(DragonClock.EXIT_FROM, false).timeout
 
 	if not is_instance_valid(effect):
