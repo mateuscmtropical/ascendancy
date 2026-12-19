@@ -2,6 +2,10 @@ extends GutTest
 ## Correnteza do rio (WildsRiverFlow, WildsRivers.flow_at) e a cor de vértice que o shader lê.
 
 const SEED: int = 20261128
+## Linhas (z) que cruzam a margem onde o chão caía de 15 a 21 m num passo só, em x = -320.
+const OLD_CLIFF_ROWS: Array[float] = [-1000.0, -950.0, -900.0]
+const STEP: float = 0.1
+const MAX_RISE_PER_STEP: float = 1.0
 
 var _terrain: WildsTerrain
 var _rivers: Array = []
@@ -15,6 +19,25 @@ func before_all() -> void:
 		var region: Vector2i = Vector2i(offset % 3 - 1, offset / 3 - 1)
 
 		_rivers.append_array(_terrain.rivers.rivers_of_region(region))
+
+
+## A margem do rio termina no chão em volta, sem paredão no fim do alcance do trecho.
+func test_the_river_bank_melts_into_the_ground() -> void:
+	for row in OLD_CLIFF_ROWS:
+		assert_lt(_steepest_rise(row), MAX_RISE_PER_STEP, "sem paredão em z = %s" % row)
+
+
+func _steepest_rise(row: float) -> float:
+	var steepest: float = 0.0
+	var before: float = _terrain.height_at(-330.0, row)
+
+	for step in 200:
+		var height: float = _terrain.height_at(-330.0 + (step + 1) * STEP, row)
+
+		steepest = maxf(steepest, absf(height - before))
+		before = height
+
+	return steepest
 
 
 func test_speed_grows_with_slope_and_narrowness() -> void:
