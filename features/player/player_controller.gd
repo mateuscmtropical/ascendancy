@@ -407,6 +407,11 @@ func blade_sweep() -> PackedVector3Array:
 	return _hands.blade_sweep()
 
 
+## Para onde o corpo olha (o mapa vira a flecha dele para lá).
+func model_forward() -> Vector3:
+	return _model.global_basis.z
+
+
 ## No instante do acerto o golpe chega no que estiver à frente: madeira quebra, pedra só soa.
 func _on_strike_reached(move: UnarmedFighter.Move) -> void:
 	var forward: Vector3 = _model.global_basis.z if lock_facing.is_zero_approx() else lock_facing

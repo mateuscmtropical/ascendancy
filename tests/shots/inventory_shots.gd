@@ -1,8 +1,10 @@
 extends Node3D
 ## O inventário e o HUD do jogador num palco leve (chão, céu e uns blocos coloridos atrás), para
 ## prints rápidos até no render por software: o mundo gerado inteiro leva minutos por quadro lá.
-## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud|loot|bag]
+## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud|loot|bag|map|admin]
+## [--walk=x,z;x,z...] [--zoom=passos]
 ## [--tab=weapons|materials] [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all.
 ## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
 ## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
 
@@ -100,6 +102,8 @@ func _show_view() -> void:
 		"hud": _wound_the_hero,
 		"loot": _pick_up_loot,
 		"bag": _open_full_bag,
+		"map": _open_map,
+		"admin": _open_admin,
 	}
 	var view: Callable = view_by_name[_arguments.get("--view", "inventory")]
 
@@ -128,6 +132,38 @@ func _pick_up_loot() -> void:
 		inventory.pick_up(ItemCatalog.LOOT_BY_SPECIES[species], 1 + species)
 
 	inventory.pickup_refused.emit(&"espada_longa")
+
+
+## Anda em linha reta de ponto a ponto, como o jogador andaria, e abre o mapa no último.
+func _open_map() -> void:
+	var screen: WorldMapScreen = _player.get_node("WorldMapScreen")
+	var from: Vector2 = Vector2.ZERO
+
+	for text in _arguments.get("--walk", "0,0").split(";"):
+		var to: Vector2 = Vector2(
+			text.get_slice(",", 0).to_float(), text.get_slice(",", 1).to_float()
+		)
+
+		_walk(screen.explored, from, to)
+		from = to
+
+	_player.global_position = Vector3(from.x, 0.0, from.y)
+	screen.set_open(true)
+	screen.zoom(
+		_arguments.get("--zoom", "0").to_float(), get_viewport().get_visible_rect().size / 2
+	)
+
+
+func _walk(explored: ExploredMap, from: Vector2, to: Vector2) -> void:
+	for step in ceili(from.distance_to(to) / ExploredMap.CELL) + 1:
+		explored.reveal_around(from.move_toward(to, step * ExploredMap.CELL))
+
+
+func _open_admin() -> void:
+	var panel: AdminPanel = _player.get_node("AdminPanel")
+
+	panel.unlock_all()
+	panel.set_open(true)
 
 
 func _open_full_bag() -> void:

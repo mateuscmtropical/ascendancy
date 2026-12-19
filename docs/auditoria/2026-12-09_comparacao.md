@@ -134,7 +134,7 @@ Status: EM ANDAMENTO — referências e plano.
 - **Pedido:** "uma que é tiro único que simplesmente abre um círculo mágico que sai um dragão chinês dele, gigantesco, e ataca a área delimitada, indo de cara no chão mesmo e fazendo uma puta explosão. Pode ver na Tripo se tem um design de dragão chinês nesse nível. E pegue referências dele."
 - **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
-- **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código no Tripo (para reachar): A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
+- **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código de cada um no Tripo: A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.

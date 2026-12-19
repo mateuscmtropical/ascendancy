@@ -5,8 +5,10 @@ extends CanvasLayer
 ## vontade". References: the Skyrim/Fallout console (the key at the top left, under Esc, and
 ## player.setav to set an attribute) and the debug menus of Nintendo/FromSoftware builds (a plain
 ## list of values with − and +), and their god mode (tgm: no damage, nothing spent). Shift + a
-## button steps by SHIFT_STEP. Only in debug builds (the
-## editor and jogar.bat); a release build never shows it. It does not pause, like the level panel.
+## button steps by SHIFT_STEP. "Unlock all" is Skyrim's player.additem and tmm 1 (every map
+## marker): one of every item of the catalogues (a pile of each consumable) and the whole map. Only
+## in debug builds (the editor and jogar.bat); a release build never shows it. It does not
+## pause, like the level panel.
 
 const TOGGLE_KEY: Key = KEY_QUOTELEFT
 ## The open screens that free the mouse (this one and the level panel): the last one to close
@@ -14,7 +16,9 @@ const TOGGLE_KEY: Key = KEY_QUOTELEFT
 const MOUSE_GROUP: StringName = &"frees_mouse"
 const SHIFT_STEP: int = 5
 const COINS_STEP: int = 100
-const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 570.0)
+## How many of each thing that is eaten or drunk the unlock gives.
+const CONSUMABLE_PILE: int = 20
+const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 590.0)
 const ROW_HEIGHT: float = 44.0
 const TEXT_SIZE: int = 22
 const TITLE: String = "Admin"
@@ -29,6 +33,7 @@ const GOD_TEXT: String = "God mode (tgm): %s"
 @export var combat: PlayerCombat
 @export var vitals: Vitals
 @export var inventory: Inventory
+@export var world_map: WorldMapScreen
 
 var _panel: Panel = Panel.new()
 var _blocker: ColorRect = ColorRect.new()
@@ -104,6 +109,21 @@ func set_god_mode(is_on: bool) -> void:
 	_god.text = GOD_TEXT % ("on" if is_on else "off")
 
 
+## One of every item the bag misses (the admin skips the bag's limit) and the whole map open.
+func unlock_all() -> void:
+	var items: Array = ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys()
+
+	for item: StringName in items:
+		var is_eaten: bool = ItemCatalog.info(item)["tab"] == ItemCatalog.Tab.CONSUMABLES
+		var wanted: int = CONSUMABLE_PILE if is_eaten else 1
+
+		if inventory.count_of(item) < wanted:
+			inventory.add_item(item, wanted - inventory.count_of(item))
+
+	if world_map != null:
+		world_map.explored.reveal_all()
+
+
 func value_of(row: String) -> int:
 	return _rows[row][0].call()
 
@@ -162,6 +182,7 @@ func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 func _build() -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	var refill: Button = _button("Refill bars", vitals.refill)
+	var unlock: Button = _button("Unlock all (items, map)", unlock_all)
 
 	# A click beside the open panel must not reach the game (the camera takes the mouse back).
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -185,6 +206,8 @@ func _build() -> void:
 
 	refill.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(refill)
+	unlock.custom_minimum_size.y = ROW_HEIGHT
+	list.add_child(unlock)
 	_god = _button("", func() -> void: set_god_mode(not vitals.god_mode))
 	_god.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(_god)

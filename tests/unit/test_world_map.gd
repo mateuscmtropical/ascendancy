@@ -1,0 +1,119 @@
+extends GutTest
+## O mapa do jogador (pedido do dono, 09/12 e 19/12): em branco até ele passar, e o que abriu fica.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BIG_CITY: Vector2 = Vector2(3650.0, -3650.0)
+const FIRST_CAMP: Vector2 = Vector2(-3950.0, -2260.0)
+
+var _player: PlayerController
+var _map: WorldMapScreen
+
+
+func before_each() -> void:
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_map = _player.get_node("WorldMapScreen")
+
+
+func after_each() -> void:
+	_map.set_open(false)
+
+
+func test_walking_opens_the_map_around_the_hero_and_it_stays_open() -> void:
+	var map: ExploredMap = ExploredMap.new()
+	var here: Vector2 = Vector2(1000.0, -2000.0)
+
+	assert_eq(map.share_at(here), 0.0)
+	assert_true(map.reveal_around(here))
+	assert_eq(map.share_at(here), 1.0)
+	assert_eq(map.share_at(here + Vector2(ExploredMap.REVEAL_RADIUS + 40.0, 0.0)), 0.0)
+
+	map.reveal_around(here + Vector2(900.0, 0.0))
+	assert_eq(map.share_at(here), 1.0, "o que abriu fica")
+
+
+func test_standing_still_costs_nothing() -> void:
+	var map: ExploredMap = ExploredMap.new()
+
+	assert_true(map.reveal_around(Vector2(55.0, 55.0)))
+	assert_false(map.reveal_around(Vector2(58.0, 52.0)), "a mesma casa não redesenha")
+
+
+func test_the_edge_of_the_world_is_safe() -> void:
+	var map: ExploredMap = ExploredMap.new()
+	var corner: Vector2 = Vector2.ONE * WildsTerrain.WORLD_HALF_SIZE
+
+	map.reveal_around(corner)
+	map.reveal_around(-corner)
+
+	assert_eq(map.share_at(-corner), 1.0)
+	assert_eq(map.share_at(corner * 2.0), 0.0)
+
+
+## Os cinco acampamentos têm o mesmo nome: achar um não mostra os outros.
+func test_a_place_is_named_only_after_the_hero_gets_there() -> void:
+	assert_eq(_map.found_places().size(), 0)
+
+	_map.explored.reveal_around(BIG_CITY)
+	assert_eq(_names(), ["Big city"])
+
+	_map.explored.reveal_around(FIRST_CAMP)
+	assert_eq(_names(), ["Big city", "Bandit camp"])
+
+
+func test_the_key_opens_it_paused_on_the_hero_and_closes_it() -> void:
+	_player.global_position = Vector3(700.0, 0.0, 300.0)
+	_press_map()
+
+	assert_true(_map.visible)
+	assert_true(get_tree().paused)
+	assert_eq(_map.center, Vector2(700.0, 300.0))
+	assert_eq(_map.explored.share_at(_map.center), 1.0)
+
+	_press_map()
+
+	assert_false(_map.visible)
+	assert_false(get_tree().paused)
+
+
+func test_it_does_not_open_over_a_paused_screen() -> void:
+	get_tree().paused = true
+	_press_map()
+	get_tree().paused = false
+
+	assert_false(_map.visible)
+
+
+func test_zoom_keeps_the_point_under_the_mouse_and_stops_at_the_ends() -> void:
+	var mouse: Vector2 = Vector2(200.0, 150.0)
+	var under: Vector2
+
+	_map.set_open(true)
+	under = _map.world_at(mouse)
+	_map.zoom(2.0, mouse)
+
+	assert_almost_eq(_map.world_at(mouse).x, under.x, 0.5)
+	assert_almost_eq(_map.world_at(mouse).y, under.y, 0.5)
+
+	_map.zoom(100.0, mouse)
+	assert_eq(_map.meters_high, WorldMapScreen.METERS_CLOSEST)
+
+	_map.zoom(-100.0, mouse)
+	assert_eq(_map.meters_high, WorldMapScreen.METERS_FARTHEST)
+
+
+func _names() -> Array:
+	return _map.found_places().map(func(place: Dictionary) -> String: return place["name"])
+
+
+func _press_map() -> void:
+	var press: InputEventKey = InputEventKey.new()
+
+	press.physical_keycode = KEY_N
+	press.pressed = true
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
+	press = press.duplicate()
+	press.pressed = false
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
