@@ -102,7 +102,9 @@ Status: EM ANDAMENTO — ramo bichos/mapa-cheio.
 ### P18 — Vaca, porco, cavalo e zebra iguais aos outros bichos (pedido do dono, 19/12)
 Status: EM ANDAMENTO
 - **Pedido:** nome, barra de vida e saque como todo bicho.
-- **Hoje:** levam dano, morrem, têm barra depois do golpe e trava de alvo. Faltam nome, saque, XP.
+- **Pedido completo (19/12):** "Os animais devem ser mobs igual javali, lobo, slime, pessoas, etc, tudo deve ser tratado igual, sem diferença. Cada um só tem comportamentos diferentes, mas na função geral são mobs".
+- **Feito (8a038f01):** nome, saque (carne, couro) e XP no sistema próprio deles.
+- **Falta:** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
 
 ### P19 — Mapa do jogador que se preenche por onde ele passa (pedido do dono, 09/12 e 19/12)
 Status: EM ANDAMENTO
@@ -126,6 +128,11 @@ Status: ADIADO pelo dono em 15/12 — "deixar pra depois".
 
 ### P25 — Pedidos do teste de 07/12 a conferir um por um
 Status: ABERTO — parte já foi feita, mas ninguém conferiu a lista inteira no jogo: noite escura demais; músico do coreto sem instrumento e som que não sai dele; arma guardada ao entrar na estalagem; ninguém apanha nem morre na cidade; estamina só gasta em combate; mais variações de armas e roupas com status; cada loja vende só o da especialidade; dinheiro à vista no inventário; primeiras missões (o fazendeiro e os javalis).
+
+### P26 — Magia nova: dragão chinês gigante (pedido do dono, 19/12)
+Status: EM ANDAMENTO — referências e plano.
+- **Pedido:** "uma que é tiro único que simplesmente abre um círculo mágico que sai um dragão chinês dele, gigantesco, e ataca a área delimitada, indo de cara no chão mesmo e fazendo uma puta explosão. Pode ver na Tripo se tem um design de dragão chinês nesse nível. E pegue referências dele."
+- **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
 ### Decisões do dono (abertas em 12/12)
 1. Passo de 0,3 m por golpe: hoje só com alvo travado. Com direção apertada também (como aprovado) as lutas roteirizadas do teste de balanceamento mudam (espada contra 5 slimes: de menos de 15% para 96% de vida perdida). Ligar também com direção?
