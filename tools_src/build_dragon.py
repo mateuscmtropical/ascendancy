@@ -24,6 +24,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
+import dragon_face as face  # noqa: E402
 import dragon_skin as skin  # noqa: E402
 
 OUTPUT = pipeline.ROOT / "art/vfx/dragon/dragon.glb"
@@ -32,7 +33,8 @@ TRUNK_METRES = 12.0
 TAIL_METRES = 24.0
 RING_METRES = 0.75
 SIDES = 32
-HEAD_ANCHOR = 9.0  # the head is rigid and hangs from this point of the path, where the first trunk starts
+FACE_AHEAD = 2.0  # metres the longer muzzle needs in front of where the round one ended
+HEAD_ANCHOR = 9.0 + FACE_AHEAD  # the head is rigid and hangs from this point of the path, where the first trunk starts
 
 # Raw head units: the snout looks at -Y, the neck used to go down.
 RAW_RADIUS = 0.135
@@ -44,8 +46,6 @@ JAW_CLOSE = math.radians(27.0)
 HEAD_TRIANGLES = 16000
 HEAD_VOXEL = 0.0035
 HEAD_IMAGE = 2048
-RAW_EYE = (0.0916, -0.222, 0.727)
-RAW_PUPIL = (0.084, 0.726)
 CUTTERS = (
     # (half width, outline in (y, z)): neck, everything under it, the knob behind the nape
     (0.135, [(-0.155, -0.1), (0.5, -0.1), (0.5, 0.575), (0.15, 0.575), (-0.10, 0.50), (-0.155, 0.505)]),
@@ -58,9 +58,6 @@ CUTTERS = (
 MOUTH = np.array([0.5, 0.07, 0.05])
 TONGUE = np.array([0.8, 0.2, 0.14])
 TOOTH = np.array([0.98, 0.94, 0.8])
-HORN = np.array([0.95, 0.88, 0.7])
-EYE = np.array([1.0, 0.95, 0.72])
-PUPIL = np.array([0.45, 0.03, 0.02])
 
 smoothstep, mix = skin.smoothstep, skin.mix
 
@@ -156,8 +153,9 @@ def paint_mouth(colour: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray,
     return mix(colour, TOOTH * ones, np.maximum.reduce(teeth))
 
 
-def head_paint(mesh) -> np.ndarray:
-    """sRGB colour of every vertex of the raw head, by where it sits."""
+def carve_head(source) -> np.ndarray:
+    """Plates and snarl folds on the raw skin (they end up in the normal image). Returns the sRGB of every vertex."""
+    mesh = source.data
     positions = pipeline.positions_of(mesh)
     normals = np.empty(len(positions) * 3)
     mesh.vertices.foreach_get("normal", normals)
@@ -165,20 +163,22 @@ def head_paint(mesh) -> np.ndarray:
     x, y, z = np.abs(positions[:, 0]), positions[:, 1], positions[:, 2]
     ones = np.ones((len(positions), 3))
     from_axis = np.hypot(x, z - RAW_AXIS)
-    colour = skin.GOLD * ones
     mane = smoothstep(-0.08, 0.02, y)
     crown = smoothstep(0.80, 0.83, z) * (1.0 - smoothstep(0.085, 0.1, x)) * smoothstep(-0.17, -0.15, y)
     horn = smoothstep(0.815, 0.835, z) * smoothstep(0.1, 0.11, x)
     beard = smoothstep(0.49, 0.46, z)
-    tips = smoothstep(0.12, 0.3, from_axis)
-    strands = mix(skin.CREST * ones, skin.LIGHT_GOLD * ones, tips)
-    eye = np.linalg.norm(np.column_stack((x, y, z)) - np.array(RAW_EYE), axis=1)
-    colour = mix(colour, strands, np.maximum(mane, crown))
-    colour = mix(colour, strands, beard)
-    colour = mix(colour, HORN * ones, horn)
-    colour = paint_mouth(colour, x, y, z, normals)
-    colour = mix(colour, EYE * ones, smoothstep(0.034, 0.031, eye))
-    colour = mix(colour, PUPIL * ones, smoothstep(0.034, 0.031, eye) * smoothstep(1.1, 0.9, np.hypot((x - RAW_PUPIL[0]) / 0.0065, (z - RAW_PUPIL[1]) / 0.018)))
+    mouth = np.abs(paint_mouth(np.zeros_like(ones), x, y, z, normals)).sum(axis=1)
+    eye = np.linalg.norm(np.column_stack((x, y, z)) - face.EYE_CENTRE, axis=1)
+    bare = (1.0 - np.maximum.reduce((mane, crown, horn, beard, np.clip(mouth * 3.0, 0.0, 1.0)))) * smoothstep(face.EYE_RADIUS, face.EYE_RADIUS + 0.006, eye)
+    height, crease = face.plates(positions, bare > 0.02)
+    fold = face.wrinkles(x, y, z)
+    colour = face.skin_paint(x, y, z, crease * bare, fold)
+    colour = mix(colour, face.mane_paint(from_axis, y), np.maximum.reduce((mane, crown, beard)))
+    colour = mix(colour, face.horn_paint(z), horn)
+    colour = face.paint_eyes(paint_mouth(colour, x, y, z, normals), x, y, z)
+    carved = positions + normals * ((height * face.PLATE_HEIGHT + fold * 0.004) * bare)[:, None]
+    mesh.vertices.foreach_set("co", carved.ravel())
+    mesh.update()
 
     return colour
 
@@ -248,17 +248,18 @@ def head_image(colour: np.ndarray, shade: np.ndarray) -> np.ndarray:
     return np.clip(mix(lit, painted * 1.08, edge * 0.5), 0.0, 1.0)
 
 
-def close_jaw(game) -> None:
-    positions = pipeline.positions_of(game.data)
-    weights = jaw_weights(positions)
+def close_jaw(target, weights: np.ndarray = None) -> None:
+    """`weights`: how much of the jaw's turn each vertex follows; left out, it is read from where it sits."""
+    positions = pipeline.positions_of(target.data)
+    weights = jaw_weights(positions) if weights is None else weights
     angle = -JAW_CLOSE * weights
     ahead, up = positions[:, 1] - RAW_HINGE[0], positions[:, 2] - RAW_HINGE[1]
     turned = positions.copy()
     # Looking at -Y, closing lifts what lies ahead of the hinge.
     turned[:, 1] = RAW_HINGE[0] + ahead * np.cos(angle) - up * np.sin(angle)
     turned[:, 2] = RAW_HINGE[1] + ahead * np.sin(angle) + up * np.cos(angle)
-    game.data.vertices.foreach_set("co", turned.ravel())
-    set_jaw(game, 1.0 - weights)
+    target.data.vertices.foreach_set("co", face.warp(turned).ravel())
+    set_jaw(target, 1.0 - weights)
 
 
 def set_jaw(target, red: np.ndarray) -> None:
@@ -270,14 +271,14 @@ def set_jaw(target, red: np.ndarray) -> None:
 
 
 def to_metres(target) -> None:
-    target.data.transform(Matrix.Scale(SCALE, 4) @ Matrix.Translation((0.0, -RAW_SNOUT, -RAW_AXIS)))
+    target.data.transform(Matrix.Scale(SCALE, 4) @ Matrix.Translation((0.0, FACE_AHEAD / SCALE - RAW_SNOUT, -RAW_AXIS)))
 
 
 def build_head() -> tuple:
     source = pipeline.load_raw({"species": "dragon_head"})
     cut_head(source)
-    paint_vertices(source.data, head_paint(source.data))
     game = pipeline.build_game_mesh(source, {"species": "head", "voxel_size": HEAD_VOXEL, "smooth_iterations": 1, "triangles": HEAD_TRIANGLES})
+    paint_vertices(source.data, carve_head(source))
     game.name = game.data.name = "Head"
 
     while game.data.color_attributes:
@@ -285,6 +286,7 @@ def build_head() -> tuple:
 
     pipeline.unwrap(game, {})
     colour, normal, shade = bake_head(source, game)
+    game.data.vertices.foreach_set("co", face.sharper_fangs(pipeline.positions_of(game.data)).ravel())
     close_jaw(game)
     to_metres(game)
     bpy.data.objects.remove(source)
@@ -490,9 +492,38 @@ def build_legs(name: str, sweep: float):
 
 
 def whisker(side: float):
-    points = [(side * 1.95, 1.3, 0.6), (side * 3.2, 0.7, 0.95), (side * 4.7, 2.2, 0.3), (side * 5.4, 5.0, 1.1), (side * 6.6, 8.0, 0.1), (side * 6.5, 11.5, 1.3)]
+    points = [(side * 1.55, 2.2, 0.6), (side * 2.9, 1.5, 1.0), (side * 4.5, 3.2, 0.3), (side * 5.3, 6.4, 1.2), (side * 6.6, 9.8, 0.1), (side * 6.5, 13.5, 1.3)]
 
     return rope(points, [0.26, 0.22, 0.17, 0.13, 0.08, 0.02], 7, claw_uv, 7, "Whisker")
+
+
+def tooth_uv(share: float, turn: float) -> tuple:
+    """Plain ivory: the bright part of one belly plate."""
+    return (0.70 * skin.BODY_SHARE + 0.12 * abs(1.0 - 2.0 * turn), (0.45 + 0.4 * share) / skin.PLATE_ROWS)
+
+
+def spike(base: tuple, tip: tuple, radius: float, side: float):
+    """A curved cone in raw head units: thick at the root, hooked towards the tip."""
+    start, end = (Vector((spot[0] * side, spot[1], spot[2])) for spot in (base, tip))
+    root = start - (end - start) * 0.25
+    middle = start.lerp(end, 0.5) + Vector((0.0, (end - start).length * 0.10, 0.0))
+
+    return rope([root, start, middle, end], [radius * 1.1, radius, radius * 0.66, radius * 0.04], 8, tooth_uv if radius < face.TOOTH_RADIUS else claw_uv, 3, "Spike")
+
+
+def build_spikes():
+    """Teeth, brow horns and cheek spikes: rigid with the head, the lower ones turn with the jaw."""
+    skull = [spike(*one, side) for one in face.SKULL_SPIKES for side in (1.0, -1.0)] + [spike(*one, 1.0) for one in face.RIDGE_SPIKES]
+    jaw = [spike(*one, side) for one in face.JAW_SPIKES for side in (1.0, -1.0)]
+    parts = []
+
+    for name, group, weight in (("Spikes", skull, 0.0), ("JawSpikes", jaw, 1.0)):
+        part = join(name, group)
+        close_jaw(part, np.full(len(part.data.vertices), weight))
+        to_metres(part)
+        parts.append(part)
+
+    return join("Spikes", parts)
 
 
 # ---------------------------------------------------------------- materials, export
@@ -540,21 +571,23 @@ def build() -> None:
     head, head_colour, head_normal = build_head()
     body = build_body()
     legs = [build_legs("LegsFront", 1.0), build_legs("LegsBack", -1.0)]
+    spikes = build_spikes()
     whiskers = join("Whiskers", [whisker(1.0), whisker(-1.0)])
     body_material = material_of("M_DragonBody", *skin.paint_body(math.pi * RADIUS, TRUNK_METRES))
 
     wear(head, material_of("M_DragonHead", head_colour, head_normal))
     finish(head, HEAD_ANCHOR)
     finish(whiskers, HEAD_ANCHOR)
+    finish(spikes, HEAD_ANCHOR)
 
     for piece in (*body, *legs):
         finish(piece)
 
-    for piece in (*body, *legs, whiskers):
+    for piece in (*body, *legs, whiskers, spikes):
         wear(piece, body_material)
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    pipeline.say("DRAGON", {piece.name: sum(len(face.vertices) - 2 for face in piece.data.polygons) for piece in (head, whiskers, *body, *legs)})
+    pipeline.say("DRAGON", {piece.name: sum(len(face.vertices) - 2 for face in piece.data.polygons) for piece in (head, whiskers, spikes, *body, *legs)})
     bpy.ops.wm.save_as_mainfile(filepath=str(pipeline.CACHE.parent / "dragon.blend"))
     bpy.ops.export_scene.gltf(
         filepath=str(OUTPUT), export_format="GLB", export_yup=True, export_tangents=True, export_vertex_color="ACTIVE",
