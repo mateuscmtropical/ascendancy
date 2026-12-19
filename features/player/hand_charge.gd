@@ -40,12 +40,21 @@ const FIREBALL_LOOK: Dictionary[StringName, Variant] = {
 	&"orb": false,
 	&"fire_seconds": FireballSpell.THROW_SECONDS,
 }
+const DRAGON_LOOK: Dictionary[StringName, Variant] = {
+	&"hands": [&"hand_l", &"hand_r"],
+	&"ramp": preload("res://art/vfx/charge_ramp_dragon.tres"),
+	&"color": Color(0.91, 0.72, 0.29),
+	&"circle": MagicCircles.Kind.SEAL,
+	&"orb": true,
+	&"fire_seconds": SpellCaster.PUSH_SECONDS,
+}
 const GLOW_SCENE: PackedScene = preload("res://features/player/hand_glow.tscn")
 
 @export var model: CharacterModel
 @export var explosion_spell: ExplosionSpell
 @export var cleave_spell: CleaveSpell
 @export var fireball_spell: FireballSpell
+@export var dragon_spell: DragonSpell
 
 var _spell: Node
 var _look: Dictionary[StringName, Variant] = EXPLOSION_LOOK
@@ -70,6 +79,7 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_LOOK)
 	_listen_to(cleave_spell, CLEAVE_LOOK)
 	_listen_to(fireball_spell, FIREBALL_LOOK)
+	_listen_to(dragon_spell, DRAGON_LOOK)
 
 
 func _process(delta: float) -> void:

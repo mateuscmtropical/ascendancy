@@ -81,10 +81,10 @@ func test_mouse_motion_while_open_lights_slice_without_turning_camera() -> void:
 		_camera_yaw.global_rotation, rotation_before, "camera yaw does not turn while wheel is open"
 	)
 
-	_send_mouse_motion(Vector2(40.0, 240.0))
+	_send_mouse_motion(Vector2(240.0, 140.0))
 	await get_tree().process_frame
 
-	assert_eq(_wheel.selected_index, 1, "pointing down and right lights the second slice")
+	assert_eq(_wheel.selected_index, 1, "pointing right lights the second slice")
 	assert_eq(
 		_camera_yaw.global_rotation,
 		rotation_before,

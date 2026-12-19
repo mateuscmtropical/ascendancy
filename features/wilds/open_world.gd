@@ -82,6 +82,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	_caster().dragon_spell.blasted.connect(water.shock_at)
 	storm.listen_to(_caster().explosion_spell)
 	storm.warm_under(player)
 	see_far(player)

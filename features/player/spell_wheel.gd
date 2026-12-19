@@ -27,6 +27,7 @@ const MANA_BY_SPELL: Dictionary[StringName, float] = {
 	&"FireballSpell": 25.0,
 	&"CleaveSpell": 35.0,
 	&"ExplosionSpell": 100.0,
+	&"DragonSpell": 80.0,
 }
 ## Solta sem carga, a magia custa só esta parte da mana, subindo com a carga até a mana inteira (no
 ## Elden Ring e no Genshin o golpe carregado custa mais): o toque rápido da bola de fogo sai por 8.
@@ -219,9 +220,12 @@ func press_armed() -> void:
 	_charge(spell)
 
 
-## O herói sabe a magia (inteligência) e a mana paga.
+## O herói sabe a magia (inteligência), a mana paga e ela está livre (um dragão por vez:
+## DragonSpell.is_ready).
 func can_use(spell: Node3D) -> bool:
-	return knows(spell) and can_afford(spell)
+	var is_ready: bool = not spell.has_method(&"is_ready") or spell.call(&"is_ready")
+
+	return is_ready and knows(spell) and can_afford(spell)
 
 
 ## A inteligência do herói chega à que spell pede; sem PlayerCombat, sabe todas.

@@ -19,11 +19,13 @@ const INTELLIGENCE_BY_SPELL: Dictionary[StringName, int] = {
 	&"FireballSpell": 10,
 	&"CleaveSpell": 10,
 	&"ExplosionSpell": 14,
+	&"DragonSpell": 16,
 }
 const SPELL_NAMES: Dictionary[StringName, String] = {
 	&"FireballSpell": "Fireball",
 	&"CleaveSpell": "Cleave",
 	&"ExplosionSpell": "Explosion",
+	&"DragonSpell": "Dragon",
 }
 ## The attributes that grow a bar, and which.
 const POOL_BY_STAT: Dictionary[Stat, Vitals.Pool] = {

@@ -37,6 +37,8 @@ const CENTER_MARGIN: float = 0.2
 
 ## A explosão do jogador, cujo estouro acende o quadro.
 @export var explosion_spell: ExplosionSpell
+## O dragão, que acende o mesmo quadro com o sol negro.
+@export var dragon_spell: DragonSpell
 ## O desenho do quadro A; a outra proposta fica a um clique no inspetor.
 @export var design: Design = Design.SHATTERED_SEAL
 
@@ -64,6 +66,9 @@ func _ready() -> void:
 
 	if explosion_spell != null:
 		listen_to(explosion_spell)
+
+	if dragon_spell != null:
+		dragon_spell.blasted.connect(_on_dragon_blasted)
 
 
 ## Fase do shader seconds segundos depois do estouro: 0 a 1 no quadro A, 1 a 2 no B, 2 a 3 no
@@ -139,14 +144,14 @@ func play(point: Vector3, energy: float) -> void:
 		start(point)
 
 
-## Começa o quadro agora no ponto do mundo point.
-func start(point: Vector3) -> void:
+## Começa o quadro agora no ponto do mundo point, com o desenho shown.
+func start(point: Vector3, shown: Design = design) -> void:
 	var duration: float
 
 	_impact_point = point
 	_is_soft = _reduces_flashes()
 	duration = SOFT_SECONDS if _is_soft else total_seconds()
-	_material.set_shader_parameter(&"design", design)
+	_material.set_shader_parameter(&"design", shown)
 	_material.set_shader_parameter(&"plain", _is_soft)
 	_material.set_shader_parameter(&"phase", 0.0)
 	_material.set_shader_parameter(&"cover", 0.0 if _is_soft else 1.0)
@@ -180,6 +185,10 @@ func _prewarm() -> void:
 
 func _on_blasted(impact: Impact) -> void:
 	play(impact.origin, impact.energy)
+
+
+func _on_dragon_blasted(impact: Impact) -> void:
+	start(impact.origin, Design.BLACK_SUN)
 
 
 ## O quadro em clock_seconds no relógio do Tween (sem escala), contado do primeiro desenhado.

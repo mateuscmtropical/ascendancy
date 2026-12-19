@@ -1,15 +1,13 @@
 class_name AimDrone
 extends Camera3D
-## A vista de cima em que quem joga escolhe onde a explosão cai: carregou, a câmera sai do ombro e
+## A vista de cima em que quem joga escolhe onde a magia de área (AreaSpell: a explosão e o dragão)
+## cai: carregou, a câmera sai do ombro e
 ## voa para o alto, em diagonal sobre o alvo; o mouse e as teclas de andar levam o alvo pelo mapa e
 ## ela o segue. Um anel no chão mostra até onde dá para ir e uma barra conta o tempo até a mira
 ## travar (ChargeCircles.AIM_CIRCLES). Travou, soltou ou desistiu: volta ao ombro, já olhando para o
-## alvo. Ouve-se sempre de onde o corpo está.
+## alvo. Ouve-se sempre de onde o corpo está. O jeito de cada magia está nas tabelas *_LOOK.
 
 const PITCH: float = -0.9
-const DISTANCE: float = 190.0
-## O alvo fica um pouco abaixo do meio da tela: os círculos sobem dele.
-const LOOK_HEIGHT: float = 22.0
 const METERS_PER_PIXEL: float = 0.2
 const METERS_PER_SECOND: float = 90.0
 ## Quão depressa a vista alcança o alvo (fração que falta, por segundo, na base e).
@@ -20,11 +18,35 @@ const OUT_SECONDS: float = 0.8
 const LOCKED_BACK_SECONDS: float = 1.1
 ## Solta ou apagada antes de travar, a vista volta a tempo do estrondo.
 const BACK_SECONDS: float = ExplosionSpell.HUSH_SECONDS
-## De volta ao ombro, com a mira travada, a câmera fica mais alta que o capim e olha para o meio da
-## pilha de círculos, sem passar deste tanto para cima.
-const STACK_LOOK_HEIGHT: float = 38.0
+const DOWN_SECONDS: float = 0.8
 const BACK_PITCH_MAX: float = 0.12
 const BACK_LIFT: float = 1.6
+## Cada magia: raio do anel do alvo, distância da câmera a ele, altura para onde ela olha lá de cima
+## (o alvo fica um pouco abaixo do meio da tela: os círculos sobem dele), quanto tempo segurando
+## ela espera para subir, se mostra a barra dos círculos e, de volta ao ombro, para que altura acima
+## do alvo olha e até quanto para cima. held_up_seconds: solta, a câmera do ombro sobe acima do
+## capim e se vira para o céu por esse tempo, mesmo num toque que nem abriu a vista de cima.
+const EXPLOSION_LOOK: Dictionary[StringName, Variant] = {
+	&"target_radius": 64.0,
+	&"distance": 190.0,
+	&"look_height": 22.0,
+	&"wait_seconds": 0.0,
+	&"has_bar": true,
+	&"back_look_height": 38.0,
+	&"back_pitch": BACK_PITCH_MAX,
+	&"held_up_seconds": 0.0,
+}
+## Números do Claude, dono não escolheu: o círculo do dragão está a 44 m de altura.
+const DRAGON_LOOK: Dictionary[StringName, Variant] = {
+	&"target_radius": DragonSpell.BLAST_RADIUS,
+	&"distance": 125.0,
+	&"look_height": 8.0,
+	&"wait_seconds": DragonSpell.AIM_HOLD_SECONDS,
+	&"has_bar": false,
+	&"back_look_height": 44.0,
+	&"back_pitch": 0.44,
+	&"held_up_seconds": DragonClock.GONE_AT + 1.0,
+}
 ## Anéis pintados no chão: o limite do alcance e o lugar do alvo (do tamanho do primeiro círculo).
 const RANGE_COLOR: Color = Color(0.45, 0.75, 1.0)
 const TARGET_COLOR: Color = Color(1.0, 0.45, 0.15)
@@ -32,7 +54,6 @@ const RING_ENERGY: float = 3.0
 const RING_HEIGHT: float = 400.0
 const RING_TEXTURE_SIZE: int = 1024
 const RANGE_LINE_METERS: float = 2.0
-const TARGET_RADIUS: float = 64.0
 const TARGET_LINE_METERS: float = 1.6
 const BAR_SIZE: Vector2 = Vector2(460.0, 12.0)
 const BAR_TOP: float = 56.0
@@ -42,8 +63,11 @@ const BAR_COLOR: Color = Color(1.0, 0.72, 0.35)
 const BAR_EDGE: float = 2.0
 
 @export var explosion_spell: ExplosionSpell
+@export var dragon_spell: DragonSpell
 @export var player_camera: PlayerCamera
 
+var _spell: AreaSpell
+var _look: Dictionary[StringName, Variant] = EXPLOSION_LOOK
 var _yaw: float = 0.0
 var _focus: Vector3
 ## 0 no ombro, 1 lá em cima.
@@ -51,8 +75,10 @@ var _share: float = 0.0
 var _is_out: bool = false
 var _flight_seconds: float = OUT_SECONDS
 var _ears: AudioListener3D = AudioListener3D.new()
-var _range: Decal = _ring(ExplosionSpell.MAX_CAST_DISTANCE, RANGE_LINE_METERS, RANGE_COLOR)
-var _mark: Decal = _ring(TARGET_RADIUS, TARGET_LINE_METERS, TARGET_COLOR)
+## Os anéis de cada magia: até onde ela vai e o lugar do alvo.
+var _range_by_spell: Dictionary[AreaSpell, Decal] = {}
+var _mark_by_spell: Dictionary[AreaSpell, Decal] = {}
+var _look_tween: Tween
 var _layer: CanvasLayer = CanvasLayer.new()
 var _bar: Control = Control.new()
 
@@ -60,14 +86,11 @@ var _bar: Control = Control.new()
 func _ready() -> void:
 	top_level = true
 	set_process(false)
-	add_child(_range)
-	add_child(_mark)
 	_build_bar()
 	player_camera.lens().add_child(_ears)
-	explosion_spell.charge_started.connect(_take_off)
 	explosion_spell.aim_locked.connect(_go_back.bind(LOCKED_BACK_SECONDS, BACK_LIFT))
-	explosion_spell.released.connect(_finish.unbind(1))
-	explosion_spell.fizzled.connect(_finish)
+	_listen_to(explosion_spell, EXPLOSION_LOOK)
+	_listen_to(dragon_spell, DRAGON_LOOK)
 
 
 func _process(delta: float) -> void:
@@ -90,13 +113,13 @@ func _process(delta: float) -> void:
 
 ## O mouse andou motion (pixels): o alvo anda igual na tela.
 func drag(motion: Vector2) -> void:
-	explosion_spell.move_aim(_on_map(motion * METERS_PER_PIXEL))
+	_spell.move_aim(_on_map(motion * METERS_PER_PIXEL))
 
 
 ## De onde a vista de cima olha para focus, acima de qualquer morro que esteja ali.
 func view_of(focus: Vector3) -> Transform3D:
-	var look: Vector3 = focus + Vector3.UP * LOOK_HEIGHT
-	var spot: Vector3 = look + Basis.from_euler(Vector3(PITCH, _yaw, 0.0)).z * DISTANCE
+	var look: Vector3 = focus + Vector3.UP * _look.look_height
+	var spot: Vector3 = look + Basis.from_euler(Vector3(PITCH, _yaw, 0.0)).z * _look.distance
 	var ground: Vector3 = Destruction.ground_under(spot, PROBE_HEIGHT, self)
 
 	if ground.is_finite():
@@ -109,9 +132,9 @@ func _steer(delta: float) -> void:
 	var keys: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	var reached: float = 1.0 - exp(-FOLLOW_SPEED * delta)
 
-	explosion_spell.move_aim(_on_map(keys * METERS_PER_SECOND * delta))
-	_focus = _focus.lerp(explosion_spell.target_now(), reached)
-	_mark.global_position = explosion_spell.target_now()
+	_spell.move_aim(_on_map(keys * METERS_PER_SECOND * delta))
+	_focus = _focus.lerp(_spell.target_now(), reached)
+	_mark_by_spell[_spell].global_position = _spell.target_now()
 
 
 ## Um passo na tela (x para a direita, y para baixo) em metros no mapa (x, z).
@@ -119,28 +142,97 @@ func _on_map(step: Vector2) -> Vector2:
 	return step.rotated(-_yaw)
 
 
+func _listen_to(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void:
+	_range_by_spell[spell] = _ring(spell.farthest_cast(), RANGE_LINE_METERS, RANGE_COLOR)
+	_mark_by_spell[spell] = _ring(look.target_radius, TARGET_LINE_METERS, TARGET_COLOR)
+	add_child(_range_by_spell[spell])
+	add_child(_mark_by_spell[spell])
+	spell.charge_started.connect(_on_charge_started.bind(spell, look))
+	spell.released.connect(_on_released.unbind(1))
+	spell.fizzled.connect(_finish)
+
+
+func _on_charge_started(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void:
+	_spell = spell
+	_look = look
+
+	if look.wait_seconds > 0.0:
+		await get_tree().create_timer(look.wait_seconds, false).timeout
+
+	if spell == _spell and spell.is_charging and not _is_out:
+		_take_off()
+
+
 func _take_off() -> void:
 	var lens: Camera3D = player_camera.lens()
 
 	_yaw = player_camera.global_rotation.y
-	_focus = explosion_spell.target_now()
+	_focus = _spell.target_now()
 	_is_out = true
 	_flight_seconds = OUT_SECONDS
 	far = lens.far
 	near = lens.near
 	fov = lens.fov
 	global_transform = lens.global_transform
-	_range.global_position = explosion_spell.global_position
-	_mark.global_position = _focus
-	_range.visible = true
-	_mark.visible = true
-	_layer.visible = true
+	_range_by_spell[_spell].global_position = _spell.global_position
+	_mark_by_spell[_spell].global_position = _focus
+	_range_by_spell[_spell].visible = true
+	_mark_by_spell[_spell].visible = true
+	_layer.visible = _look.has_bar
 	_ears.make_current()
 	make_current()
 	set_process(true)
 
 
-## Soltou ou desistiu.
+## Soltou: o céu em cima do alvo é o que interessa até a magia cair (held_up_seconds).
+func _on_released() -> void:
+	if _look.held_up_seconds <= 0.0:
+		_finish()
+
+		return
+
+	var held_pitch: float = _look.back_pitch
+
+	if _is_out:
+		_go_back(BACK_SECONDS, BACK_LIFT)
+		held_pitch = _camera_pitch()
+	else:
+		player_camera.rise(BACK_LIFT)
+		_turn_look(_look.back_pitch, BACK_SECONDS)
+
+	await get_tree().create_timer(_look.held_up_seconds, false).timeout
+
+	if _is_out or _spell.is_charging:
+		return
+
+	player_camera.rise(0.0)
+
+	# Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse
+	# fica olhando para onde quis.
+	if is_equal_approx(_camera_pitch(), held_pitch):
+		_turn_look(0.0, DOWN_SECONDS)
+
+
+func _camera_pitch() -> float:
+	return player_camera.get_look_basis().get_euler().x
+
+
+## Vira a câmera do ombro para o alvo, com pitch radianos para cima, em seconds.
+func _turn_look(pitch: float, seconds: float) -> void:
+	if _look_tween != null:
+		_look_tween.kill()
+
+	_look_tween = create_tween()
+	_look_tween.tween_method(_look_at_pitch, _camera_pitch(), pitch, seconds).set_trans(
+		Tween.TRANS_SINE
+	)
+
+
+func _look_at_pitch(pitch: float) -> void:
+	player_camera.look_toward(_back_point(), pitch, pitch)
+
+
+## Desistiu, ou soltou com a vista já de volta.
 func _finish() -> void:
 	if _is_out:
 		_go_back(BACK_SECONDS, 0.0)
@@ -151,12 +243,14 @@ func _finish() -> void:
 func _go_back(seconds: float, lift: float) -> void:
 	_is_out = false
 	_flight_seconds = seconds
-	_range.visible = false
-	_mark.visible = false
+	_range_by_spell[_spell].visible = false
+	_mark_by_spell[_spell].visible = false
 	player_camera.rise(lift)
-	player_camera.look_toward(
-		explosion_spell.target_now() + Vector3.UP * STACK_LOOK_HEIGHT, BACK_PITCH_MAX
-	)
+	player_camera.look_toward(_back_point(), _look.back_pitch)
+
+
+func _back_point() -> Vector3:
+	return _spell.target_now() + Vector3.UP * _look.back_look_height
 
 
 func _land() -> void:

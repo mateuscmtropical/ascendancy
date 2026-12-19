@@ -6,7 +6,8 @@ extends Node3D
 ## rumo em que o alvo cai no campo mais aberto e plano; forest: no meio da mata; mountain: o jogador
 ## vai para o pé da encosta mais alta por perto; [--approach=metros] anda isso em direção a ela)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
-## da carga); [--cleave=t,carga] e [--fireball=t,carga] o mesmo com o corte e a bola de fogo;
+## da carga); [--cleave=t,carga], [--fireball=t,carga] e [--dragon=t,segurando] o mesmo com o corte,
+## a bola de fogo e o dragão (as câmeras side, far e edge passam a olhar para o alvo dele);
 ## [--stroke=x,y,x,y,...] risca o corte durante a carga, passando pelos pontos da tela (em alturas
 ## de tela a partir do meio, y para baixo: StrokeHand; mais de dois dão curva ou zigue-zague);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
@@ -50,6 +51,7 @@ const SPELL_NODES: Dictionary[String, String] = {
 	"--spell": "ExplosionSpell",
 	"--cleave": "CleaveSpell",
 	"--fireball": "FireballSpell",
+	"--dragon": "DragonSpell",
 }
 const IMPACT_DESIGNS: Dictionary[String, ImpactFrame.Design] = {
 	"seal": ImpactFrame.Design.SHATTERED_SEAL,
@@ -162,11 +164,16 @@ func _open_yaw(wants_forest: bool) -> float:
 	var terrain: WildsTerrain = _wilds.streamer.terrain
 	var best_yaw: float = 0.0
 	var best_score: float = -INF
+	var reach: float = (
+		DragonSpell.CAST_DISTANCE
+		if _arguments.has("--dragon")
+		else ExplosionSpell.FULL_CAST_DISTANCE
+	)
 
 	for step in YAW_STEPS:
 		var yaw: float = TAU * step / YAW_STEPS
 		var ahead: Vector3 = Basis(Vector3.UP, yaw) * Vector3.FORWARD
-		var spot: Vector3 = _player.global_position + ahead * ExplosionSpell.FULL_CAST_DISTANCE
+		var spot: Vector3 = _player.global_position + ahead * reach
 		var drop: float = (
 			terrain.height_at(_player.global_position.x, _player.global_position.z)
 			- terrain.height_at(spot.x, spot.z)
@@ -334,6 +341,9 @@ func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 		spell.aim_at(_target)
 
 	spell.release()
+
+	if spell is DragonSpell:
+		_target = spell.locked_target
 
 
 ## Os pontos da tela de --stroke (x,y,x,y,...).

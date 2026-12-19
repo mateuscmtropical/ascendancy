@@ -39,6 +39,8 @@
 [ext_resource type="Script" path="res://features/ui/admin_panel.gd" id="45_admin_panel"]
 [ext_resource type="Script" path="res://features/map/world_map_screen.gd" id="47_world_map"]
 [ext_resource type="Script" path="res://features/inventory/quick_use_wheel.gd" id="45_quick_use_wheel"]
+[ext_resource type="Script" path="res://features/combat/dragon_spell.gd" id="21_dragon"]
+[ext_resource type="Texture2D" path="res://art/ui/spells/dragon.png" id="22_icon_dragon"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -127,28 +129,35 @@ script = ExtResource("10_fireball")
 aim_from = NodePath("../CharacterModel")
 model = NodePath("../CharacterModel")
 
-[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "camera", "drone")]
+[node name="DragonSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "aim_camera")]
+script = ExtResource("21_dragon")
+aim_from = NodePath("../CharacterModel")
+aim_camera = NodePath("../CameraYaw")
+
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell", "camera", "drone")]
 script = ExtResource("8_caster")
 body = NodePath("..")
 model = NodePath("../CharacterModel")
 explosion_spell = NodePath("../ExplosionSpell")
 cleave_spell = NodePath("../CleaveSpell")
 fireball_spell = NodePath("../FireballSpell")
+dragon_spell = NodePath("../DragonSpell")
 camera = NodePath("../CameraYaw")
 drone = NodePath("../AimDrone")
 
-[node name="HandCharge" parent="." node_paths=PackedStringArray("model", "explosion_spell", "cleave_spell", "fireball_spell") instance=ExtResource("14_hand_charge")]
+[node name="HandCharge" parent="." node_paths=PackedStringArray("model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell") instance=ExtResource("14_hand_charge")]
 model = NodePath("../CharacterModel")
 explosion_spell = NodePath("../ExplosionSpell")
 cleave_spell = NodePath("../CleaveSpell")
 fireball_spell = NodePath("../FireballSpell")
+dragon_spell = NodePath("../DragonSpell")
 
 [node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player")]
 script = ExtResource("9_wheel")
-spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell")]
-spell_names = PackedStringArray("Explosion", "Cleave", "Fireball")
-spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1)
-spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball")])
+spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell"), NodePath("../DragonSpell")]
+spell_names = PackedStringArray("Explosion", "Cleave", "Fireball", "Dragon")
+spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1, 0.91, 0.72, 0.29, 1)
+spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball"), ExtResource("22_icon_dragon")])
 player = NodePath("..")
 
 [node name="SpellGrade" type="CanvasLayer" parent="." node_paths=PackedStringArray("explosion_spell")]
@@ -156,10 +165,11 @@ layer = 3
 script = ExtResource("16_spell_grade")
 explosion_spell = NodePath("../ExplosionSpell")
 
-[node name="ImpactFrame" type="CanvasLayer" parent="." node_paths=PackedStringArray("explosion_spell")]
+[node name="ImpactFrame" type="CanvasLayer" parent="." node_paths=PackedStringArray("explosion_spell", "dragon_spell")]
 layer = 4
 script = ExtResource("17_impact_frame")
 explosion_spell = NodePath("../ExplosionSpell")
+dragon_spell = NodePath("../DragonSpell")
 
 [node name="CleaveDrawing" type="CanvasLayer" parent="." node_paths=PackedStringArray("cleave_spell")]
 layer = 3
@@ -171,9 +181,10 @@ layer = 4
 script = ExtResource("19_cleave_frame")
 cleave_spell = NodePath("../CleaveSpell")
 
-[node name="AimDrone" type="Camera3D" parent="." node_paths=PackedStringArray("explosion_spell", "player_camera")]
+[node name="AimDrone" type="Camera3D" parent="." node_paths=PackedStringArray("explosion_spell", "dragon_spell", "player_camera")]
 script = ExtResource("20_aim_drone")
 explosion_spell = NodePath("../ExplosionSpell")
+dragon_spell = NodePath("../DragonSpell")
 player_camera = NodePath("../CameraYaw")
 
 [node name="GrassPusher" type="Node3D" parent="." node_paths=PackedStringArray("player")]

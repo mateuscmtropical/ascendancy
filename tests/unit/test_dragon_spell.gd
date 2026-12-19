@@ -1,0 +1,195 @@
+extends GutTest
+## A magia do dragão como quem joga a usa: toque, mira, desistir, um por vez, e o golpe.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+
+var _player: PlayerController
+var _spell: DragonSpell
+var _wheel: SpellWheel
+var _vitals: Vitals
+
+
+func before_each() -> void:
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var combat: PlayerCombat
+
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_spell = _player.get_node("DragonSpell")
+	_wheel = _player.get_node("SpellWheel")
+	_vitals = _player.get_node("Vitals")
+	combat = _player.get_node("PlayerCombat")
+	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, HeroAttributes.MAX_LEVEL)
+	await wait_physics_frames(2)
+
+
+func after_each() -> void:
+	if is_instance_valid(_spell._effect):
+		_spell._effect.free()
+
+
+func test_a_tap_casts_ahead_without_the_view_from_above() -> void:
+	var ahead: Vector3 = -_spell.aim_camera.global_basis.z
+	var flat: Vector3 = Vector3(ahead.x, 0.0, ahead.z).normalized()
+
+	_spell.begin_charge()
+	_spell.release()
+
+	assert_true(_spell.is_dragon_out())
+	assert_almost_eq(
+		_spell.target_now(),
+		_spell.global_position * Vector3(1.0, 0.0, 1.0) + flat * DragonSpell.CAST_DISTANCE,
+		Vector3.ONE * 0.1
+	)
+
+	await wait_seconds(DragonSpell.AIM_HOLD_SECONDS + 0.2)
+	assert_false(_player.get_node("AimDrone").current)
+
+
+func test_holding_opens_the_view_and_the_mouse_moves_the_area() -> void:
+	var caster: SpellCaster = _player.get_node("SpellCaster")
+	var before: Vector3
+
+	_spell.begin_charge()
+	assert_eq(caster.take_mouse(Vector2(40.0, 0.0)), Vector2(40.0, 0.0), "not yet: the camera's")
+	await wait_seconds(DragonSpell.AIM_HOLD_SECONDS + 0.2)
+	before = _spell.target_now()
+
+	assert_true(_player.get_node("AimDrone").current)
+	assert_eq(caster.take_mouse(Vector2(60.0, 0.0)), Vector2.ZERO)
+	assert_gt(_spell.target_now().distance_to(before), 5.0)
+
+	_spell.cancel()
+
+
+## Baixando a câmera ainda virada para o céu ela entrava no capim.
+func test_the_camera_looks_up_at_the_dragon_and_comes_back_down() -> void:
+	var camera: PlayerCamera = _spell.aim_camera
+	var looks_up: float = AimDrone.DRAGON_LOOK.back_pitch
+
+	_spell.begin_charge()
+	_spell.release()
+	await wait_seconds(AimDrone.BACK_SECONDS + 0.2)
+	assert_almost_eq(camera.get_look_basis().get_euler().x, looks_up, 0.01)
+	assert_gt(camera.lift, 0.5)
+
+	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
+	assert_almost_eq(camera.get_look_basis().get_euler().x, 0.0, 0.01)
+	assert_almost_eq(camera.lift, 0.0, 0.01)
+
+
+## Longe, o círculo fica mais baixo na tela que back_pitch: tem que baixar do mesmo jeito.
+func test_the_camera_also_comes_back_down_after_a_far_aimed_cast() -> void:
+	var camera: PlayerCamera = _spell.aim_camera
+	var looks_up: float
+
+	_spell.begin_charge()
+	await wait_seconds(DragonSpell.AIM_HOLD_SECONDS + 0.2)
+	_spell.move_aim(Vector2(0.0, -1.0e5))
+	_spell.release()
+	await wait_seconds(0.1)
+	looks_up = camera.get_look_basis().get_euler().x
+	assert_between(looks_up, 0.1, AimDrone.DRAGON_LOOK.back_pitch - 0.02)
+
+	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
+	assert_almost_eq(camera.get_look_basis().get_euler().x, 0.0, 0.01)
+	assert_almost_eq(camera.lift, 0.0, 0.01)
+
+
+func test_the_area_stays_within_reach() -> void:
+	_spell.begin_charge()
+	_spell.charge_seconds = 1.0
+	_spell.move_aim(Vector2(1.0e5, 0.0))
+	assert_almost_eq(
+		Vector2(_spell.target_now().x, _spell.target_now().z).length(),
+		DragonSpell.FARTHEST_CAST,
+		0.5
+	)
+	_spell.aim_offset = Vector2(5.0, 0.0)
+	assert_almost_eq(
+		Vector2(_spell.target_now().x, _spell.target_now().z).length(),
+		DragonSpell.NEAREST_CAST,
+		0.5
+	)
+	_spell.cancel()
+
+
+func test_giving_up_costs_nothing_and_sends_nothing() -> void:
+	watch_signals(_spell)
+	_wheel.call(&"_charge", _spell)
+	_wheel.cancel_cast()
+
+	assert_signal_emitted(_spell, "fizzled")
+	assert_signal_not_emitted(_spell, "released")
+	assert_false(_spell.is_dragon_out())
+	assert_eq(_vitals.value(Vitals.Pool.MANA), _vitals.maximum(Vitals.Pool.MANA))
+
+
+func test_only_one_dragon_at_a_time_and_the_refused_one_is_free() -> void:
+	_wheel.call(&"_charge", _spell)
+	_wheel.release_cast()
+	assert_almost_eq(
+		_vitals.value(Vitals.Pool.MANA),
+		_vitals.maximum(Vitals.Pool.MANA) - SpellWheel.MANA_BY_SPELL[&"DragonSpell"],
+		0.01
+	)
+
+	_vitals.refill()
+	_wheel.call(&"_charge", _spell)
+
+	assert_null(_wheel.charging_spell, "the first dragon is still in the sky")
+	assert_eq(_vitals.value(Vitals.Pool.MANA), _vitals.maximum(Vitals.Pool.MANA))
+
+
+func test_it_lands_once_at_its_time_and_spares_the_caster() -> void:
+	var blasts: Array[Impact] = []
+	var clock: float = 0.0
+
+	_spell.blasted.connect(func(impact: Impact) -> void: blasts.append(impact))
+	_spell.begin_charge()
+	_spell.release()
+
+	while blasts.is_empty() and clock < DragonClock.GONE_AT:
+		await get_tree().process_frame
+		clock = _spell._effect.seconds
+
+	assert_almost_eq(clock, DragonClock.IMPACT_AT, 0.1)
+	assert_almost_eq(
+		_spell._effect.snout_point(), _spell.target_now(), Vector3.ONE * 2.0, "face on the ground"
+	)
+	assert_eq(blasts[0].energy, DragonSpell.ENERGY)
+	assert_eq(blasts[0].blast_radius, DragonSpell.BLAST_RADIUS)
+
+	await wait_seconds(0.4)
+	assert_eq(blasts.size(), 1, "a single blow")
+	assert_eq(_vitals.value(Vitals.Pool.HEALTH), _vitals.maximum(Vitals.Pool.HEALTH))
+
+
+func test_the_blow_is_full_in_the_middle_and_nothing_outside() -> void:
+	var impact: Impact = GroundBlast.impact_at(
+		Vector3.ZERO, DragonSpell.BLAST_RADIUS, DragonSpell.ENERGY
+	)
+
+	assert_almost_eq(
+		impact.energy_at(impact.origin), DragonSpell.ENERGY, 0.01, "all of it in the middle"
+	)
+	assert_gt(impact.energy_at(Vector3(DragonSpell.BLAST_RADIUS, 0.0, 0.0)), 0.0)
+	assert_eq(impact.energy_at(Vector3(impact.radius + 1.0, 0.0, 0.0)), 0.0)
+
+
+func test_leaving_halfway_takes_the_dragon_along() -> void:
+	var effect: DragonEffect
+
+	_spell.begin_charge()
+	_spell.release()
+	effect = _spell._effect
+	await wait_seconds(0.3)
+	_player.remove_child(_spell)
+	await wait_process_frames(2)
+
+	assert_false(is_instance_valid(effect))
+	_player.add_child(_spell)
