@@ -174,7 +174,7 @@ func release() -> void:
 	if not is_charging:
 		return
 
-	if charge_seconds < MIN_CHARGE_SECONDS:
+	if not is_ready_to_fire():
 		cancel()
 
 		return
@@ -204,6 +204,14 @@ func cancel() -> void:
 	_effect.cancel()
 	_effect = null
 	fizzled.emit()
+
+
+func is_ready_to_fire() -> bool:
+	return charge_seconds >= MIN_CHARGE_SECONDS
+
+
+func flight_seconds() -> float:
+	return HUSH_SECONDS
 
 
 func farthest_cast() -> float:

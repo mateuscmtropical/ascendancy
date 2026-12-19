@@ -36,14 +36,14 @@ const EXPLOSION_LOOK: Dictionary[StringName, Variant] = {
 	&"back_pitch": BACK_PITCH_MAX,
 	&"held_up_seconds": 0.0,
 }
-## Números do Claude, dono não escolheu: o círculo do dragão está a 44 m de altura.
+## Números do Claude, dono não escolheu: os círculos do dragão estão a 100 m de altura.
 const DRAGON_LOOK: Dictionary[StringName, Variant] = {
 	&"target_radius": DragonSpell.BLAST_RADIUS,
-	&"distance": 125.0,
+	&"distance": 165.0,
 	&"look_height": 8.0,
-	&"wait_seconds": DragonSpell.AIM_HOLD_SECONDS,
+	&"wait_seconds": 0.0,
 	&"has_bar": false,
-	&"back_look_height": 44.0,
+	&"back_look_height": 100.0,
 	&"back_pitch": 0.44,
 	&"held_up_seconds": DragonClock.GONE_AT + 1.0,
 }
@@ -90,7 +90,6 @@ func _ready() -> void:
 	set_process(false)
 	_build_bar()
 	player_camera.lens().add_child(_ears)
-	explosion_spell.aim_locked.connect(_go_back.bind(LOCKED_BACK_SECONDS, BACK_LIFT))
 	_listen_to(explosion_spell, EXPLOSION_LOOK)
 	_listen_to(dragon_spell, DRAGON_LOOK)
 
@@ -150,6 +149,7 @@ func _listen_to(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void
 	add_child(_range_by_spell[spell])
 	add_child(_mark_by_spell[spell])
 	spell.charge_started.connect(_on_charge_started.bind(spell, look))
+	spell.aim_locked.connect(_go_back.bind(LOCKED_BACK_SECONDS, BACK_LIFT))
 	spell.released.connect(_on_released.unbind(1))
 	spell.fizzled.connect(_finish)
 
@@ -223,8 +223,8 @@ func _camera_pitch() -> float:
 	return player_camera.get_look_basis().get_euler().x
 
 
-## Leva a câmera do ombro a pitch radianos para cima, em seconds, virando para o alvo (yaw_step 0: sem
-## girar para os lados).
+## Leva a câmera do ombro a pitch radianos para cima, em seconds, virando para o alvo (yaw_step 0:
+## sem girar para os lados).
 func _turn_look(pitch: float, seconds: float, yaw_step: float = TAU) -> void:
 	if _look_tween != null:
 		_look_tween.kill()

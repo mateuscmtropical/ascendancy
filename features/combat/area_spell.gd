@@ -37,6 +37,25 @@ func farthest_cast() -> float:
 	return 0.0
 
 
+## Solta agora, ela dispara? Antes disso só apaga, sem custar mana.
+func is_ready_to_fire() -> bool:
+	return true
+
+
+## Segundos entre soltar e o estouro.
+func flight_seconds() -> float:
+	return 0.0
+
+
+## Quanto o resto do mundo abaixa (dB) agora, para se ouvir a magia (ExplosionHearing).
+func world_dip_db() -> float:
+	return 0.0
+
+
+func charge_ratio() -> float:
+	return 0.0
+
+
 ## Onde a magia cai agora: no lugar travado ou, antes, na mira.
 func target_now() -> Vector3:
 	return locked_target

@@ -1,6 +1,8 @@
 class_name DragonPath
 extends RefCounted
-## O caminho do dragão, do portal no céu até o alvo: uma volta grande e o mergulho de cara.
+## O caminho do dragão, do portal no céu até o alvo: uma volta e meia em espiral descendo em roda do
+## alvo, uma volta grande de frente para quem conjura e o mergulho de cara (dono, 19/12: "tem que
+## dar mais voltas").
 ## Em metros a partir do alvo, com z para quem conjura e x para a direita dele. É assado uma vez
 ## numa textura pequena (linhas: lugar, rumo e costas) que o shader do corpo lê para dobrar a malha
 ## reta (dragon_path.gdshaderinc); aqui a mesma conta serve para a luz, o som e os testes.
@@ -12,12 +14,25 @@ extends RefCounted
 ## a cabeça é dura, e torto ali o focinho erraria o alvo. Ele desce pelo lado e um pouco para quem
 ## conjura, que vê de perfil a boca aberta até ela bater.
 const POINTS: PackedVector3Array = [
-	Vector3(0.0, 44.0, 0.0),
-	Vector3(0.4, 38.1, -0.1),
-	Vector3(-6.7, 32.3, 2.8),
-	Vector3(-16.0, 31.0, 5.3),
-	Vector3(-23.0, 27.0, 3.0),
-	Vector3(-25.0, 20.0, 0.0),
+	Vector3(0.0, 80.0, 0.0),
+	Vector3(0.3, 74.0, 0.0),
+	Vector3(5.0, 69.0, -3.0),
+	Vector3(14.0, 66.5, -6.0),
+	Vector3(24.1, 65.0, 2.5),
+	Vector3(15.7, 63.7, 15.4),
+	Vector3(1.2, 62.4, 21.0),
+	Vector3(-13.7, 61.1, 16.9),
+	Vector3(-23.4, 59.8, 4.8),
+	Vector3(-24.1, 58.5, -10.6),
+	Vector3(-15.6, 57.2, -23.5),
+	Vector3(-1.1, 56.0, -29.0),
+	Vector3(13.8, 54.7, -24.8),
+	Vector3(23.4, 53.4, -12.7),
+	Vector3(24.1, 50.4, 2.8),
+	Vector3(15.5, 46.8, 15.6),
+	Vector3(0.9, 41.4, 21.0),
+	Vector3(-14.0, 34.2, 16.7),
+	Vector3(-23.5, 27.0, 4.6),
 	Vector3(-20.0, 13.5, -3.0),
 	Vector3(-11.0, 11.5, -9.0),
 	Vector3(-1.1, 11.9, -15.1),

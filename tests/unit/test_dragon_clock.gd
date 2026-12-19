@@ -1,16 +1,15 @@
 extends GutTest
 ## O relógio do dragão: a ordem das fases e o focinho no caminho.
 
-const LENGTH: float = 161.6
+const LENGTH: float = 371.1
 const TICK: float = 1.0 / 60.0
 
 
 func test_the_phases_come_in_order() -> void:
 	var moments: Array[float] = [
-		DragonClock.CIRCLE_FROM,
 		DragonClock.PORTAL_FROM,
-		DragonClock.CIRCLE_TO,
 		DragonClock.EXIT_FROM,
+		DragonClock.ATTACK_ROAR_FROM,
 		DragonClock.HOLD_AT,
 		DragonClock.PULLED_AT,
 		DragonClock.TOUCH_AT,
@@ -85,7 +84,8 @@ func test_the_phases_join_without_a_jump() -> void:
 		)
 
 
-func test_it_roars_once_and_hits_the_ground_with_the_mouth_wide_open() -> void:
+## Ruge saindo do portal, fecha a boca nas voltas e a escancara no rugido do ataque, até o chão.
+func test_it_roars_out_of_the_portal_and_hits_the_ground_with_the_mouth_wide_open() -> void:
 	var peaks: int = 0
 	var was_wide: bool = false
 
@@ -96,20 +96,21 @@ func test_it_roars_once_and_hits_the_ground_with_the_mouth_wide_open() -> void:
 		was_wide = is_wide
 
 	assert_between(DragonClock.mouth_open(DragonClock.EXIT_FROM), 0.3, 0.6, "half open out")
-	assert_eq(peaks, 1, "one roar on the way")
-	assert_lt(DragonClock.mouth_open(DragonClock.HOLD_AT), 0.5, "closed again before the dive")
+	assert_eq(peaks, 2, "the roar out of the portal and the one of the attack")
+	assert_lt(DragonClock.mouth_open(3.0), 0.3, "closed on the way round")
+	assert_eq(DragonClock.mouth_open(DragonClock.HOLD_AT), 1.0)
 	assert_eq(DragonClock.mouth_open(DragonClock.TOUCH_AT), 1.0)
 	assert_eq(DragonClock.mouth_open(DragonClock.IMPACT_AT), 1.0)
 	assert_eq(DragonClock.mouth_open(DragonClock.GONE_AT), 1.0)
 
 
-## Na batida o rabo ainda está no portal; no fim o corpo inteiro já entrou no chão.
+## Dá as voltas por inteiro fora do portal; no fim o corpo inteiro já entrou no chão.
 func test_the_whole_body_follows_the_face_into_the_ground() -> void:
 	var path: DragonPath = DragonPath.new()
 	var body: DragonBody = autofree(DragonBody.new())
 
 	body.build(path)
-	assert_gt(body.body_metres, DragonClock.head_distance(DragonClock.IMPACT_AT, path.length))
+	assert_lt(body.body_metres, DragonClock.head_distance(DragonClock.HOLD_AT, path.length))
 	assert_gt(
 		DragonClock.head_distance(DragonClock.GONE_AT, path.length), path.length + body.body_metres
 	)

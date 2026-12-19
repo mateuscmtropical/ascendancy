@@ -2,7 +2,7 @@ extends GutTest
 ## O caminho do dragão: do portal ao alvo, sem volta mais fechada que o corpo aguenta, e a textura
 ## que o shader lê igual à conta do script.
 
-const PORTAL_HEIGHT: float = 44.0
+const PORTAL_HEIGHT: float = 80.0
 const TIGHTEST_ALLOWED: float = 5.0
 
 var _path: DragonPath
@@ -17,6 +17,20 @@ func test_it_goes_from_the_portal_to_the_target_face_first() -> void:
 	assert_almost_eq(_path.position_at(_path.length), Vector3.ZERO, Vector3.ONE * 0.01)
 	assert_lt(_path.forward_at(0.0).y, -0.9, "straight out of the portal")
 	assert_lt(_path.forward_at(_path.length).y, -0.7, "face down on the ground")
+
+
+## Dono, 19/12: "o círculo tem que ser mais alto" e "o dragão tem que dar mais voltas".
+func test_the_portal_is_very_high_and_it_goes_round_more_than_twice() -> void:
+	var turned: float = 0.0
+
+	for index in _path.sample_count() - 1:
+		var here: Vector3 = _path.position_at(index * _path.step)
+		var next: Vector3 = _path.position_at((index + 1) * _path.step)
+
+		turned += absf(Vector2(here.x, here.z + 4.0).angle_to(Vector2(next.x, next.z + 4.0)))
+
+	assert_gt(PORTAL_HEIGHT * DragonEffect.FLIGHT_SCALE, 95.0)
+	assert_gt(turned / TAU, 2.0)
 
 
 func test_no_bend_is_tighter_than_the_body_takes() -> void:

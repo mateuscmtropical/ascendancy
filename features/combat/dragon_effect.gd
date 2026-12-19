@@ -1,18 +1,32 @@
 class_name DragonEffect
 extends Node3D
-## O dragão da magia inteiro na tela, posto no chão do alvo: o círculo gigante no céu e o do chão
-## com a área que ele vai acertar, o portal, o corpo (DragonBody) correndo pelo DragonPath e o
-## estouro no fim. Anda no relógio do DragonClock e avisa landed quando a cara bate no chão; só
-## visual, o estrago é de quem chama. O nó some quando o estouro acaba.
+## O dragão da magia inteiro na tela, posto no chão do alvo. Na conjuração (gather) os círculos do
+## céu se desenham um depois do outro, com a área no chão; solto (start), o portal abre, o corpo
+## (DragonBody) corre pelo DragonPath e o estouro vem no fim. O voo anda no relógio do DragonClock e
+## avisa landed quando a cara bate no chão; só visual, o estrago é de quem chama. O nó some quando o
+## estouro acaba.
 
 signal landed
 
 const EXPLOSION_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
-## Números do Claude, dono não escolheu: 1,6 vez o desenho dele. O círculo do céu tem o raio do
-## estouro (DragonSpell.BLAST_RADIUS), o mesmo do chão.
-const CIRCLE_RADIUS: float = 30.0
+## Números do Claude, dono não escolheu ("o círculo tem que ser mais alto", 19/12). Tudo que voa
+## é maior que o modelo este tanto, e o portal fica a 100 m do chão.
+const FLIGHT_SCALE: float = 1.25
+## Os círculos do céu, do de cima para o do portal, na ordem em que a conjuração os desenha: tipo,
+## raio e quanto abaixo do primeiro (metros do modelo).
+const SKY_CIRCLES: Array[Array] = [
+	[MagicCircles.Kind.SEAL, 36.0, 0.0],
+	[MagicCircles.Kind.GRAVITY, 23.0, 5.0],
+	[MagicCircles.Kind.LIGHTNING, 13.0, 9.0],
+]
+## O do chão tem o raio do estouro.
+const CIRCLE_RADIUS: float = DragonSpell.BLAST_RADIUS
 const PORTAL_RADIUS: float = 4.65
-const PORTAL_BELOW: float = 0.5
+const PORTAL_SECONDS: float = 0.3
+## O portal fecha enquanto estes metros passam depois do rabo.
+const PORTAL_CLOSE_METERS: float = 25.0
+## Desistindo, os círculos se apagam neste tempo.
+const FIZZLE_SECONDS: float = 0.5
 const CIRCLE_BEACON: float = 0.2
 ## Pouco: o clarão dos círculos (magic_circle.gdshader) leva tudo ao branco, e este é dourado.
 const CLOSE_FLARE: float = 0.12
@@ -32,22 +46,23 @@ const RIM_COLOR: Color = Color(1.0, 0.68, 0.14)
 const CIRCLE_ENERGY: float = 1.15
 const CIRCLE_HOT_COLOR: Color = Color(1.0, 0.72, 0.2)
 ## A poeira da cara batendo (FallDust), do tamanho de um bicho desta altura.
-const TOUCH_DUST: float = 9.0
+const TOUCH_DUST: float = 11.0
 ## O pilar do estouro dele é de ouro; o da explosão segue como é.
 const PILLAR_COLOR: Color = Color(1.0, 0.6, 0.1)
 const CLOSE_FLARE_SECONDS: float = 0.5
 const GROUND_FADE_SECONDS: float = 0.12
 ## Energia do estouro só para a vista (ExplosionEffect): bola de fogo do tamanho da área.
-const VISUAL_ENERGY: float = 1265.0
+const VISUAL_ENERGY: float = 1600.0
 ## Ele ilumina o lugar: uma luz parada no alto do alvo, que acende com ele saindo do portal (até
 ## LIGHT_OUT_SHARE) e cresce na descida: mexer uma luz larga custa vários ms por passo.
 const LIGHT_COLOR: Color = Color(1.0, 0.74, 0.3)
 const LIGHT_ENERGY: float = 14.0
+const LIGHT_CAST_SHARE: float = 0.25
 const LIGHT_OUT_SHARE: float = 0.6
-const LIGHT_RANGE: float = 75.0
-const LIGHT_HEIGHT: float = 16.0
+const LIGHT_RANGE: float = 95.0
+const LIGHT_HEIGHT: float = 20.0
 ## A sombra do dragão chegando, pintada no chão (a do sol só vai até 60 m).
-const SHADOW_RADIUS: float = 11.0
+const SHADOW_RADIUS: float = 14.0
 const SHADOW_DEPTH: float = 40.0
 const SHADOW_STRENGTH: float = 0.75
 ## Depois da batida o corpo se desfaz este tanto abaixo do chão (a cratera se abre em volta dele).
@@ -61,7 +76,9 @@ var seconds: float = 0.0
 
 var _turned: Node3D = Node3D.new()
 var _body: DragonBody = DragonBody.new()
-var _sky: Node3D
+## Quanto da conjuração já foi (0 a 1).
+var _cast: float = 0.0
+var _sky: Array[Node3D] = []
 var _portal: Node3D
 var _ground: Decal = Decal.new()
 var _rim: MeshInstance3D = MeshInstance3D.new()
@@ -79,10 +96,13 @@ func _ready() -> void:
 	var portal_height: float = path.position_at(0.0).y
 
 	add_child(_turned)
+	_turned.scale = Vector3.ONE * FLIGHT_SCALE
 	_turned.add_child(_body)
 	_body.build(path)
-	_sky = _add_circle(MagicCircles.Kind.SEAL, CIRCLE_RADIUS, portal_height)
-	_portal = _add_circle(MagicCircles.Kind.SUN, PORTAL_RADIUS, portal_height - PORTAL_BELOW)
+	for circle in SKY_CIRCLES:
+		_sky.append(_add_circle(circle[0], circle[1], portal_height - circle[2]))
+
+	_portal = _add_circle(MagicCircles.Kind.SUN, PORTAL_RADIUS, portal_height)
 	_add_ground_circle()
 	_add_light()
 	_add_shadow()
@@ -104,9 +124,24 @@ func _process(delta: float) -> void:
 		_land()
 
 
-## Começa agora, virado yaw radianos (z do caminho para quem conjura).
-func start(yaw: float) -> void:
+## A conjuração em share (0 a 1), com o caminho virado yaw radianos (z para quem conjura).
+func gather(share: float, yaw: float) -> void:
 	_turned.rotation.y = yaw
+	_cast = share
+	_show_at(0.0)
+
+
+## Desistiu: os círculos se desfazem e o nó some.
+func fizzle() -> void:
+	var fading: Tween = create_tween()
+
+	fading.tween_method(gather.bind(_turned.rotation.y), _cast, 0.0, FIZZLE_SECONDS)
+	fading.tween_callback(queue_free)
+
+
+## Solto: o dragão sai agora.
+func start() -> void:
+	_cast = 1.0
 	# Pronto antes do golpe: partícula que nasce no estouro espera a thread de desenho.
 	_explosion = EXPLOSION_SCENE.instantiate()
 	_explosion.tree_exited.connect(queue_free)
@@ -159,19 +194,31 @@ func _raise_dust() -> void:
 		puff.layers = CharacterModel.BODY_LAYER
 
 
-## A cena inteira no segundo now.
+## A cena inteira no segundo now do voo (0 na conjuração).
 func _show_at(now: float) -> void:
-	var drawn: float = DragonClock.share(now, DragonClock.CIRCLE_FROM, DragonClock.CIRCLE_TO)
-	var open: float = DragonClock.share(now, DragonClock.PORTAL_FROM, DragonClock.EXIT_FROM)
+	var opening_end: float = DragonClock.PORTAL_FROM + PORTAL_SECONDS
+	var open: float = DragonClock.share(now, DragonClock.PORTAL_FROM, opening_end)
 	var sky_end: float = DragonClock.GONE_AT - SKY_FADE_SECONDS
 	var left: float = 1.0 - DragonClock.share(now, sky_end, DragonClock.GONE_AT)
 	var falling: float = DragonClock.share(now, DragonClock.HOLD_AT, DragonClock.TOUCH_AT)
 	var out: float = DragonClock.share(now, DragonClock.EXIT_FROM, DragonClock.HOLD_AT)
 	var snout: float = DragonClock.head_distance(now, path.length)
+	var tail: float = snout - _body.body_metres
 
-	_show_circle(_sky, drawn, left, _flare_since(now - DragonClock.CIRCLE_TO))
-	_show_circle(_portal, open, left, _flare_since(now - DragonClock.EXIT_FROM))
-	_show_ground_circle(now, drawn)
+	for index in _sky.size():
+		var closed_at: float = float(index + 1) / _sky.size()
+		var drawn: float = DragonClock.share(_cast, float(index) / _sky.size(), closed_at)
+		var since: float = (_cast - closed_at) * DragonSpell.CAST_SECONDS + now
+
+		_show_circle(_sky[index], drawn, left, _flare_since(since))
+
+	_show_circle(
+		_portal,
+		open,
+		1.0 - DragonClock.share(tail, 0.0, PORTAL_CLOSE_METERS),
+		_flare_since(now - opening_end)
+	)
+	_show_ground_circle(now, _cast)
 	_body.visible = now >= DragonClock.EXIT_FROM and now < DragonClock.GONE_AT
 	_body.paint(&"mouth_open", DragonClock.mouth_open(now))
 	_body.paint(&"head_distance", snout)
@@ -181,7 +228,10 @@ func _show_at(now: float) -> void:
 	)
 
 	if not has_landed():
-		_light.light_energy = LIGHT_ENERGY * lerpf(LIGHT_OUT_SHARE * out, 1.0, falling)
+		_light.light_energy = (
+			LIGHT_ENERGY
+			* lerpf(lerpf(LIGHT_CAST_SHARE * _cast, LIGHT_OUT_SHARE, out), 1.0, falling)
+		)
 		_shadow.modulate.a = SHADOW_STRENGTH * falling
 		_shadow.visible = falling > 0.0
 

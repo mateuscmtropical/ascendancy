@@ -244,6 +244,30 @@ func test_the_held_full_charge_loops_its_last_second() -> void:
 	)
 
 
+## No vídeo v2 a chuva tocava tão alta quanto o estouro do dragão, e ele sumia nela: no voo o resto
+## abaixa, e cala de vez só no instante antes da batida.
+func test_the_rain_steps_back_for_the_dragon_and_hushes_right_before_the_blow() -> void:
+	var hearing: ExplosionHearing = add_child_autofree(ExplosionHearing.new())
+	var spell: DragonSpell = autofree(DragonSpell.new())
+
+	hearing.set_process(false)
+	hearing.listen_to(spell)
+	spell.is_charging = true
+	spell.charge_seconds = DragonSpell.CAST_SECONDS
+	spell.charge_started.emit()
+	hearing._process(0.1)
+	assert_almost_eq(hearing.effects_db(), DragonSpell.CAST_DIP_DB, 0.01)
+
+	spell.released.emit(DragonSpell.ENERGY)
+	hearing._process(DragonClock.IMPACT_AT - 1.0)
+	assert_gt(hearing.effects_db(), ExplosionHearing.SILENT_DB, "still raining")
+	hearing._process(0.95)
+	assert_eq(hearing.effects_db(), ExplosionHearing.SILENT_DB)
+
+	spell.blasted.emit(_impact(DragonSpell.ENERGY))
+	assert_true(hearing.is_muffling())
+
+
 func _hearing_with_spell() -> Array:
 	var hearing: ExplosionHearing = ExplosionHearing.new()
 	var spell: ExplosionSpell = ExplosionSpell.new()

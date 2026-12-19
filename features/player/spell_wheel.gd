@@ -360,11 +360,15 @@ func spell_notes() -> PackedStringArray:
 	return notes
 
 
-## A mana que sai ao soltar spell com a carga que ela tem agora.
+## A mana que sai ao soltar spell com a carga que ela tem agora; solta cedo demais para disparar,
+## nenhuma.
 func release_cost(spell: Node3D) -> float:
 	var spell_name: StringName = spell.get_script().get_global_name()
 	var share: float = QUICK_MANA_SHARE_BY_SPELL.get(spell_name, 1.0)
 	var charge: float = spell.call(&"charge_ratio") if spell.has_method(&"charge_ratio") else 1.0
+
+	if spell is AreaSpell and not (spell as AreaSpell).is_ready_to_fire():
+		return 0.0
 
 	return _mana_cost(spell) * lerpf(share, 1.0, charge)
 

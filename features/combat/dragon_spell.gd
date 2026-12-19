@@ -1,31 +1,50 @@
 class_name DragonSpell
 extends AreaSpell
-## Magia do dragão: um tiro só, sem carga. Um toque conjura à frente do olhar; segurando, a câmera
-## sobe (AimDrone) e quem joga leva a área pelo mapa até soltar. Solta, um círculo gigante se abre
-## no céu em cima do alvo, o dragão sai dele dando voltas e cai de cara na área, com um Impact só,
-## e o estouro deixa cratera, queimado e fogo (GroundBlast). Um dragão por vez.
-## Números do Claude, dono não escolheu (tempos em DragonClock, tamanhos em DragonEffect).
+## Magia do dragão: um tiro só, de conjuração longa. Segurando, a câmera sobe (AimDrone) e quem
+## joga leva a área pelo mapa; em LOCK_SECONDS a mira trava e a vista volta ao ombro, para o céu,
+## onde os círculos gigantes se fecham um depois do outro e o tempo fecha junto (Storm). Solta
+## antes de CAST_SECONDS, apaga sem custo; completa, o dragão sai dos círculos, desce em voltas e
+## cai de cara na área, com um Impact só, e o estouro deixa cratera, queimado e fogo (GroundBlast).
+## Um dragão por vez. Dono, 19/12: "tem que demorar mais pra conseguir fazer o casting dela".
+## Números do Claude, dono não escolheu (tempos do voo em DragonClock, tamanhos em DragonEffect).
 
-## Estrago no meio e raio da área: menos que a explosão cheia (3000 e 136 m), sem a carga dela.
+const CAST_SECONDS: float = 8.0
+const LOCK_SECONDS: float = 2.7
+## Estrago no meio e raio da área: menos que a explosão cheia (3000 e 136 m), que carrega 22 s.
 const ENERGY: float = 2400.0
-const BLAST_RADIUS: float = 30.0
-## Perto demais o círculo fica em cima da cabeça, fora da tela.
-const CAST_DISTANCE: float = 66.0
-const NEAREST_CAST: float = 45.0
-const FARTHEST_CAST: float = 120.0
-## Segurando mais que isto a vista de cima abre e o mouse leva o alvo.
-const AIM_HOLD_SECONDS: float = 0.2
-## Em quanto tempo de segurar o brilho nas mãos enche (só a vista).
-const GLOW_SECONDS: float = 0.6
-const CIRCLE_SOUND: AudioStream = preload("res://art/audio/circle_sealed_12.wav")
-# ponytail: rugido do Boitatá mais grave, até o dragão ter o dele.
-const ROAR_SOUND: AudioStream = preload("res://art/audio/creatures/boitata_roar.tres")
-const ROAR_PITCH: float = 0.7
-const ROAR_DB: float = 10.0
-const ROAR_UNIT_SIZE: float = 90.0
+const BLAST_RADIUS: float = 38.0
+## Perto demais os círculos ficam em cima da cabeça, fora da tela.
+const CAST_DISTANCE: float = 95.0
+const NEAREST_CAST: float = 65.0
+const FARTHEST_CAST: float = 170.0
+## A voz dele toca no barramento do estrondo (ExplosionHearing.boom_bus), fora do que abaixa e
+## abafa o resto do mundo, e a 100 m ainda não perdeu volume (unit_size).
+const VOICE_UNIT_SIZE: float = 400.0
+const CAST_SOUND: AudioStream = preload("res://art/audio/dragon/cast_loop.wav")
+const CAST_DB: float = -6.0
+## Cada círculo do céu que fecha bate um sino mais cheio; o último é o acorde inteiro: está pronta.
+const SEAL_SOUNDS: Array[AudioStream] = [
+	preload("res://art/audio/circle_sealed_3.wav"),
+	preload("res://art/audio/circle_sealed_7.wav"),
+	preload("res://art/audio/circle_sealed_12.wav"),
+]
+const SEAL_DB: float = -6.0
+const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
+const EXIT_ROAR_DB: float = 4.0
+## O do ataque é o mais alto: só o estouro passa dele.
+const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
+const ATTACK_ROAR_DB: float = 0.0
+const BOOM_SOUND: AudioStream = preload("res://art/audio/dragon/boom.wav")
+const BOOM_DB: float = 0.0
+## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
+## tão alta quanto o estouro, e ele sumia nela.
+const CAST_DIP_DB: float = -8.0
+const FLIGHT_DIP_DB: float = -15.0
 
 var _path: DragonPath = DragonPath.new()
 var _effect: DragonEffect
+var _closed_circles: int = 0
+var _cast_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 
 func _ready() -> void:
@@ -33,15 +52,21 @@ func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
 	EffectPrewarm.keep(DragonEffect.new(_path), self)
 	EffectPrewarm.keep(FallDust.build(DragonEffect.TOUCH_DUST), self)
+	_cast_player.stream = CAST_SOUND
+	_cast_player.volume_db = CAST_DB
+	_cast_player.unit_size = VOICE_UNIT_SIZE
+	add_child(_cast_player)
 
 
 func _physics_process(delta: float) -> void:
 	if is_charging:
 		charge_seconds += delta
+		_gather()
 
 
 func _exit_tree() -> void:
 	# Trocou de andar no meio do voo: ninguém mais ouve o golpe, e o dragão não fica para trás.
+	cancel()
 	_call_off()
 
 
@@ -60,16 +85,24 @@ func farthest_cast() -> float:
 	return FARTHEST_CAST
 
 
-func can_move_target() -> bool:
-	return super() and charge_seconds >= AIM_HOLD_SECONDS
-
-
 func target_now() -> Vector3:
 	return locked_target if locked_target.is_finite() else _ground_at_aim(NEAREST_CAST)
 
 
 func charge_ratio() -> float:
-	return clampf(charge_seconds / GLOW_SECONDS, 0.0, 1.0)
+	return clampf(charge_seconds / CAST_SECONDS, 0.0, 1.0)
+
+
+func is_ready_to_fire() -> bool:
+	return charge_seconds >= CAST_SECONDS
+
+
+func flight_seconds() -> float:
+	return DragonClock.IMPACT_AT
+
+
+func world_dip_db() -> float:
+	return FLIGHT_DIP_DB if is_dragon_out() else CAST_DIP_DB * charge_ratio()
 
 
 ## Dá para conjurar agora? (SpellWheel.can_use)
@@ -78,7 +111,7 @@ func is_ready() -> bool:
 
 
 func is_dragon_out() -> bool:
-	return is_instance_valid(_effect) and not _effect.is_dragon_gone()
+	return not is_charging and is_instance_valid(_effect) and not _effect.is_dragon_gone()
 
 
 func begin_charge() -> void:
@@ -87,68 +120,98 @@ func begin_charge() -> void:
 
 	is_charging = true
 	charge_seconds = 0.0
+	_closed_circles = 0
 	locked_target = Vector3.INF
 	aim_offset = _ahead() * CAST_DISTANCE
+	_effect = DragonEffect.new(_path)
+	get_tree().root.add_child(_effect)
+	_gather()
+	_cast_player.bus = ExplosionHearing.boom_bus()
+	_cast_player.play()
 	charge_started.emit()
 
 
 func release() -> void:
-	var target: Vector3
-	var to_caster: Vector3
-
 	if not is_charging:
 		return
 
-	target = target_now()
-	to_caster = global_position - target
+	if not is_ready_to_fire():
+		cancel()
+
+		return
+
 	is_charging = false
-	locked_target = target
+	_cast_player.stop()
 	released.emit(ENERGY)
-	_effect = DragonEffect.new(_path)
-	_effect.landed.connect(_blast.bind(target, _effect))
-	get_tree().root.add_child(_effect)
-	_effect.global_position = target
-	_effect.start(atan2(to_caster.x, to_caster.z))
-	_play_calls(_effect)
+	_effect.landed.connect(_blast.bind(locked_target, _effect))
+	_effect.start()
+	_call_out(_effect)
 	# O voo inteiro para o mundo adiantar as contas do estouro.
-	Destruction.foresee(GroundBlast.impact_at(target, BLAST_RADIUS, ENERGY), self)
-	ground_blast.prepare(target, BLAST_RADIUS)
+	Destruction.foresee(GroundBlast.impact_at(locked_target, BLAST_RADIUS, ENERGY), self)
+	ground_blast.prepare(locked_target, BLAST_RADIUS)
 
 
-## Desiste (botão direito): nada sai.
+## Desiste (botão direito, ou solta antes da hora): os círculos se desfazem, nada sai.
 func cancel() -> void:
 	if not is_charging:
 		return
 
 	is_charging = false
+	_cast_player.stop()
+	_effect.fizzle()
+	_effect = null
 	fizzled.emit()
 
 
-## O acorde do círculo e, com o portal, o rugido lá em cima.
-func _play_calls(effect: DragonEffect) -> void:
-	var roar: AudioStreamPlayer3D
+## Os círculos no céu do alvo, que anda até a mira travar, e o sino de cada um que fecha.
+func _gather() -> void:
+	var target: Vector3 = target_now()
+	var to_caster: Vector3 = global_position - target
+	var closed: int = floori(charge_ratio() * SEAL_SOUNDS.size() + 0.001)
 
-	Destruction.play_sound_at(CIRCLE_SOUND, global_position, ENERGY, self)
-	await get_tree().create_timer(DragonClock.PORTAL_FROM, false).timeout
+	_effect.global_position = target
+	_effect.gather(charge_ratio(), atan2(to_caster.x, to_caster.z))
+
+	if charge_seconds >= LOCK_SECONDS and not locked_target.is_finite():
+		locked_target = target
+		aim_locked.emit()
+
+	if closed > _closed_circles:
+		_closed_circles = closed
+		_voice(SEAL_SOUNDS[closed - 1], global_position, SEAL_DB)
+
+
+## O rugido saindo do portal e o do ataque, que acaba na batida.
+func _call_out(effect: DragonEffect) -> void:
+	await get_tree().create_timer(DragonClock.EXIT_FROM, false).timeout
 
 	if not is_instance_valid(effect):
 		return
 
-	roar = Destruction.play_sound_at(ROAR_SOUND, effect.portal_point(), ENERGY, self)
-	roar.pitch_scale = ROAR_PITCH
-	roar.unit_size = ROAR_UNIT_SIZE
-	Destruction.boost(roar, ROAR_DB)
+	_voice(EXIT_ROAR, effect.portal_point(), EXIT_ROAR_DB)
+	await (
+		get_tree().create_timer(DragonClock.ATTACK_ROAR_FROM - DragonClock.EXIT_FROM, false).timeout
+	)
+
+	if is_instance_valid(effect):
+		_voice(ATTACK_ROAR, effect.snout_point(), ATTACK_ROAR_DB)
+
+
+## Um som dele, no volume pedido, sem o tom e o volume que Destruction sorteia pela energia.
+func _voice(sound: AudioStream, spot: Vector3, volume_db: float) -> void:
+	var player: AudioStreamPlayer3D = Destruction.play_sound_at(sound, spot, ENERGY, self)
+
+	player.bus = ExplosionHearing.boom_bus()
+	player.pitch_scale = 1.0
+	player.unit_size = VOICE_UNIT_SIZE
+	player.volume_db = volume_db
+	player.max_db = maxf(volume_db, player.max_db)
 
 
 func _blast(target: Vector3, effect: DragonEffect) -> void:
 	var impact: Impact = GroundBlast.impact_at(target, BLAST_RADIUS, ENERGY)
-	var boom: AudioStreamPlayer3D = Destruction.play_sound_at(
-		ExplosionSpell.MAX_BOOM_SOUND, target, ENERGY, self
-	)
 
-	boom.bus = ExplosionHearing.boom_bus()
-	boom.unit_size = ExplosionSpell.MAX_BOOM_UNIT_SIZE
-	Destruction.boost(boom, ExplosionSpell.BOOM_BOOST_DB)
+	_voice(BOOM_SOUND, target, BOOM_DB)
 	Destruction.shake_cameras(target, ENERGY, self)
 	Destruction.strike(impact, self)
 	blasted.emit(impact)

@@ -29,9 +29,8 @@ const JAW_ANGLE: float = 0.75
 const BOX_MARGIN: float = 16.0
 
 ## O comprimento do dragão, do focinho à ponta do rabo: os troncos se repetem até dar (build
-## arredonda para cima, em passos de TRUNK_METRES). Tem de passar do caminho (DragonPath.length),
-## para o rabo ainda sair do círculo quando a cara bate.
-var body_metres: float = 165.0
+## arredonda para cima, em passos de TRUNK_METRES).
+var body_metres: float = 263.0
 
 ## De carne, escama e ouro (o bicho guardado para ser lendário) em vez de energia (a magia). Antes
 ## de build.
