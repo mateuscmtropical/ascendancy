@@ -217,8 +217,9 @@ func look_toward(
 	_follow_pitch()
 
 
-## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre.
-func rise(height: float) -> void:
+## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre. Devolve quanto
+## ele vai subir.
+func rise(height: float) -> float:
 	var rest: Vector3 = global_position + Vector3.DOWN * lift
 	var room: Vector3 = ray_aim_point(
 		get_world_3d().direct_space_state, rest, Vector3.UP, height + HEADROOM
@@ -230,6 +231,8 @@ func rise(height: float) -> void:
 
 	_rise_tween = create_tween()
 	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
+
+	return target
 
 
 ## Slides the pivot to offset from the body (flat, in the world) over seconds, keeping its height

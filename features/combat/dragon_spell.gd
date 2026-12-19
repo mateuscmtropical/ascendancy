@@ -30,6 +30,7 @@ var _effect: DragonEffect
 
 func _ready() -> void:
 	super()
+	add_to_group(Destruction.RESTORABLE_GROUP)
 	EffectPrewarm.keep(DragonEffect.new(_path), self)
 	EffectPrewarm.keep(FallDust.build(DragonEffect.TOUCH_DUST), self)
 
@@ -41,8 +42,18 @@ func _physics_process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	# Trocou de andar no meio do voo: ninguém mais ouve o golpe, e o dragão não fica para trás.
+	_call_off()
+
+
+## "Restaurar mundo" com ele no ar: o golpe quebraria o mundo refeito.
+func restore() -> void:
+	_call_off()
+
+
+func _call_off() -> void:
 	if is_dragon_out() and not _effect.has_landed():
 		_effect.queue_free()
+		_effect = null
 
 
 func farthest_cast() -> float:

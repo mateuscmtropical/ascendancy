@@ -27,6 +27,12 @@ var _seconds_to_check: float = 0.0
 var _wander_seed: int = 0
 
 
+func _ready() -> void:
+	# O dragão compilava o shader no quadro em que aparecia.
+	if prey != null:
+		EffectPrewarm.keep(GoldenDragon.new(), prey)
+
+
 func _physics_process(delta: float) -> void:
 	_seconds_to_check -= delta
 

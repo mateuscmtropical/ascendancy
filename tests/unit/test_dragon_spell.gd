@@ -193,3 +193,44 @@ func test_leaving_halfway_takes_the_dragon_along() -> void:
 
 	assert_false(is_instance_valid(effect))
 	_player.add_child(_spell)
+
+
+## Montar na mula logo depois de soltar o dragão deixava a câmera baixa a cavalgada inteira.
+func test_the_view_is_left_alone_if_something_else_took_the_camera() -> void:
+	var camera: PlayerCamera = _spell.aim_camera
+
+	_spell.begin_charge()
+	_spell.release()
+	await wait_seconds(PlayerCamera.RISE_SECONDS + 0.2)
+	camera.lift = RideTuning.CAMERA_LIFT
+	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + PlayerCamera.RISE_SECONDS)
+
+	assert_almost_eq(camera.lift, RideTuning.CAMERA_LIFT, 0.01)
+
+
+## Quem andou sem mexer o mouse levava um giro de lado quando a câmera baixava.
+func test_lowering_the_view_does_not_turn_it_sideways() -> void:
+	var camera: PlayerCamera = _spell.aim_camera
+	var yaw: float
+
+	_spell.begin_charge()
+	_spell.release()
+	await wait_seconds(AimDrone.BACK_SECONDS + 0.3)
+	_player.global_position += camera.global_basis.x * 20.0
+	yaw = camera.global_rotation.y
+	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
+
+	assert_almost_eq(camera.pitch(), 0.0, 0.02, "baixou")
+	assert_almost_eq(camera.global_rotation.y, yaw, 0.01)
+
+
+func test_restoring_the_world_calls_off_a_dragon_in_the_air() -> void:
+	watch_signals(_spell)
+	_spell.begin_charge()
+	_spell.release()
+	await wait_seconds(0.5)
+	Destruction.restore_world(get_tree())
+
+	assert_false(_spell.is_dragon_out())
+	await wait_seconds(DragonClock.IMPACT_AT)
+	assert_signal_not_emitted(_spell, "blasted")

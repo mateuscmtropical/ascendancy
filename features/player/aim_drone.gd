@@ -79,6 +79,8 @@ var _ears: AudioListener3D = AudioListener3D.new()
 var _range_by_spell: Dictionary[AreaSpell, Decal] = {}
 var _mark_by_spell: Dictionary[AreaSpell, Decal] = {}
 var _look_tween: Tween
+## Quantas cargas já começaram: a câmera segura pela anterior não mexe mais.
+var _charge_count: int = 0
 var _layer: CanvasLayer = CanvasLayer.new()
 var _bar: Control = Control.new()
 
@@ -155,6 +157,7 @@ func _listen_to(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void
 func _on_charge_started(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void:
 	_spell = spell
 	_look = look
+	_charge_count += 1
 
 	if look.wait_seconds > 0.0:
 		await get_tree().create_timer(look.wait_seconds, false).timeout
@@ -192,17 +195,20 @@ func _on_released() -> void:
 		return
 
 	var held_pitch: float = _look.back_pitch
+	var held_lift: float
+	var charge: int = _charge_count
 
 	if _is_out:
-		_go_back(BACK_SECONDS, BACK_LIFT)
+		held_lift = _go_back(BACK_SECONDS, BACK_LIFT)
 		held_pitch = _camera_pitch()
 	else:
-		player_camera.rise(BACK_LIFT)
+		held_lift = player_camera.rise(BACK_LIFT)
 		_turn_look(_look.back_pitch, BACK_SECONDS)
 
 	await get_tree().create_timer(_look.held_up_seconds, false).timeout
 
-	if _is_out or _spell.is_charging:
+	# Outra magia, a montaria ou a queda já mexeram na câmera: ela é deles.
+	if charge != _charge_count or not is_equal_approx(player_camera.lift, held_lift):
 		return
 
 	player_camera.rise(0.0)
@@ -210,26 +216,25 @@ func _on_released() -> void:
 	# Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse
 	# fica olhando para onde quis.
 	if is_equal_approx(_camera_pitch(), held_pitch):
-		_turn_look(0.0, DOWN_SECONDS)
+		_turn_look(0.0, DOWN_SECONDS, 0.0)
 
 
 func _camera_pitch() -> float:
 	return player_camera.get_look_basis().get_euler().x
 
 
-## Vira a câmera do ombro para o alvo, com pitch radianos para cima, em seconds.
-func _turn_look(pitch: float, seconds: float) -> void:
+## Leva a câmera do ombro a pitch radianos para cima, em seconds, virando para o alvo (yaw_step 0: sem
+## girar para os lados).
+func _turn_look(pitch: float, seconds: float, yaw_step: float = TAU) -> void:
 	if _look_tween != null:
 		_look_tween.kill()
 
-	_look_tween = create_tween()
-	_look_tween.tween_method(_look_at_pitch, _camera_pitch(), pitch, seconds).set_trans(
-		Tween.TRANS_SINE
-	)
+	_look_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_look_tween.tween_method(_look_at_pitch.bind(yaw_step), _camera_pitch(), pitch, seconds)
 
 
-func _look_at_pitch(pitch: float) -> void:
-	player_camera.look_toward(_back_point(), pitch, pitch)
+func _look_at_pitch(pitch: float, yaw_step: float) -> void:
+	player_camera.look_toward(_back_point(), pitch, pitch, yaw_step)
 
 
 ## Desistiu, ou soltou com a vista já de volta.
@@ -240,13 +245,15 @@ func _finish() -> void:
 		player_camera.rise(0.0)
 
 
-func _go_back(seconds: float, lift: float) -> void:
+## Devolve quanto a câmera do ombro vai subir.
+func _go_back(seconds: float, lift: float) -> float:
 	_is_out = false
 	_flight_seconds = seconds
 	_range_by_spell[_spell].visible = false
 	_mark_by_spell[_spell].visible = false
-	player_camera.rise(lift)
 	player_camera.look_toward(_back_point(), _look.back_pitch)
+
+	return player_camera.rise(lift)
 
 
 func _back_point() -> Vector3:
