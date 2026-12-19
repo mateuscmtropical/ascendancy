@@ -209,12 +209,13 @@ func test_precomputed_cut_axes_match_shader_segment_math() -> void:
 func test_a_widening_cut_spares_the_grass_beside_its_start() -> void:
 	var grass: WildsGrass = WildsGrass.new()
 	var material: ShaderMaterial = grass._material
+	var blade: Impact = Impact.new(Vector3.ZERO, Vector3.RIGHT, 1.0, 100.0)
 	var shares: Array[float] = []
 
 	_stage.add_child(grass)
-	grass.cut_along(Vector3.ZERO, Vector3.RIGHT * 5.0, 1.0)
-	grass.cut_along(Vector3.RIGHT * 5.0, Vector3.RIGHT * 10.0, 2.0)
-	grass.cut_along(Vector3.RIGHT * 10.0, Vector3.RIGHT * 15.0, 3.0)
+	grass.cut_along(Vector3.ZERO, Vector3.RIGHT * 5.0, 1.0, blade)
+	grass.cut_along(Vector3.RIGHT * 5.0, Vector3.RIGHT * 10.0, 2.0, blade)
+	grass.cut_along(Vector3.RIGHT * 10.0, Vector3.RIGHT * 15.0, 3.0, blade)
 
 	for x: float in [0.5, 14.5]:
 		var share: Vector2 = _cpu_cut_share(

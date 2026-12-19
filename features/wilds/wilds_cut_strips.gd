@@ -1,8 +1,9 @@
 class_name WildsCutStrips
 extends RefCounted
 ## As faixas que a grama perdeu (WildsGrass): onde cada uma começa e acaba, a meia largura e quando
-## nasceu. A lâmina chega em trechos de 5,5 m e abre com a distância: o trecho que segue um corte
-## guardado estica ele, e a faixa abre do começo para o fim. Sem isto um zigue-zague passava de
+## nasceu. A lâmina chega em trechos de 5,5 m, e a largura e o meio da parte que roça a relva mudam
+## com a distância e o chão: o trecho que segue a faixa da mesma lâmina estica ela, com uma largura
+## em cada ponta. Sem isto um zigue-zague passava de
 ## WildsGrass.MAX_CUTS e a relva do começo dele voltava na hora.
 
 ## Quanto (m) a faixa esticada pode sair do lugar ou da largura do trecho que já estava lá, além da
@@ -11,12 +12,14 @@ const JOIN_SLACK: float = 0.25
 
 ## (x, z) do começo e do fim.
 var lines: PackedVector4Array = PackedVector4Array()
-## Meia largura no fim da faixa (a maior dela); negativa = queimado da bola de fogo.
+## Meia largura no fim da faixa; negativa = queimado da bola de fogo.
 var half_widths: PackedFloat32Array = PackedFloat32Array()
-## Quanto a meia largura cresce do começo ao fim (0: faixa reta).
+## Quanto a meia largura cresce do começo ao fim (0: faixa reta; negativo: estreita).
 var widenings: PackedFloat32Array = PackedFloat32Array()
 
 var _msecs: PackedInt64Array = PackedInt64Array()
+## A lâmina inteira de onde cada faixa veio (Impact.whole), ou null.
+var _blades: Array[Impact] = []
 
 
 func count() -> int:
@@ -28,15 +31,23 @@ func clear() -> void:
 	half_widths.clear()
 	widenings.clear()
 	_msecs.clear()
+	_blades.clear()
 
 
-## Guarda o trecho start-end, esticando o corte que ele continua; saem as faixas mais velhas que
-## regrow_seconds e as que passam de max_count.
+## Guarda o trecho start-end, esticando a faixa da mesma blade que ele continua; saem as faixas mais
+## velhas que regrow_seconds e as que passam de max_count.
 func add(
-	start: Vector3, end: Vector3, half_width: float, max_count: int, regrow_seconds: float
+	start: Vector3,
+	end: Vector3,
+	half_width: float,
+	max_count: int,
+	regrow_seconds: float,
+	blade: Impact = null
 ) -> void:
 	var now: int = Time.get_ticks_msec()
-	var joined: int = _joined_by(Vector2(start.x, start.z), Vector2(end.x, end.z), half_width)
+	var joined: int = _joined_by(
+		blade, Vector2(start.x, start.z), Vector2(end.x, end.z), half_width
+	)
 
 	if joined >= 0:
 		widenings[joined] += half_width - half_widths[joined]
@@ -50,12 +61,14 @@ func add(
 	half_widths.append(half_width)
 	widenings.append(0.0)
 	_msecs.append(now)
+	_blades.append(blade)
 
 	while lines.size() > max_count or now - _msecs[0] > regrow_seconds * 1000.0:
 		lines.remove_at(0)
 		half_widths.remove_at(0)
 		widenings.remove_at(0)
 		_msecs.remove_at(0)
+		_blades.remove_at(0)
 
 
 ## Funde o queimado start-end no último, se ele o continua ou o cobre (WildsGrassCuts.merged_burn).
@@ -79,38 +92,38 @@ func merge_burn(start: Vector3, end: Vector3, half_width: float, merge_length: f
 	return true
 
 
-## O corte que o trecho continua, o de ponta mais perto; -1 sem nenhum. Perto de quem corta, as
-## lâminas de um risco saem quase juntas.
-func _joined_by(start: Vector2, end: Vector2, half_width: float) -> int:
-	var best: int = -1
-	var best_gap: float = INF
+## A meia largura de cada faixa no ponto mais largo dela (as máscaras dos ladrilhos).
+func widest() -> PackedFloat32Array:
+	var found: PackedFloat32Array = half_widths.duplicate()
 
-	for index in lines.size():
-		var gap: float = Vector2(lines[index].z, lines[index].w).distance_to(start)
+	for index in found.size():
+		found[index] = maxf(found[index], found[index] - widenings[index])
 
-		if gap < best_gap and _continues(index, start, end, half_width):
-			best = index
-			best_gap = gap
+	return found
 
-	return best
+
+## A faixa da mesma lâmina que o trecho continua, a mais nova; -1 sem nenhuma.
+func _joined_by(blade: Impact, start: Vector2, end: Vector2, half_width: float) -> int:
+	var last: int = _blades.rfind(blade) if blade != null else -1
+
+	return last if last >= 0 and _continues(last, start, end, half_width) else -1
 
 
 ## Diz se a faixa index, esticada até end e aberta até half_width, ainda cobre o que cobria: a ponta
-## de antes cai no lugar e na largura de antes. Só corte que não estreita (queimado não conta).
+## de antes cai no lugar e na largura de antes. Um trecho que pulou chão (a lâmina passou por cima
+## da relva) não emenda.
 func _continues(index: int, start: Vector2, end: Vector2, half_width: float) -> bool:
 	var line: Vector4 = lines[index]
 	var line_start: Vector2 = Vector2(line.x, line.y)
 	var line_end: Vector2 = Vector2(line.z, line.w)
-	var step: float = half_width - half_widths[index]
 	var side: float = line_end.distance_to(start)
+	var step: float = absf(half_width - half_widths[index])
 	var share: float = line_start.distance_to(line_end) / maxf(line_start.distance_to(end), 0.001)
 	var width_there: float = lerpf(half_widths[index] - widenings[index], half_width, share)
 
 	return (
-		half_widths[index] > 0.0
-		and step >= 0.0
-		and share < 1.0
-		and side <= JOIN_SLACK + step
+		share < 1.0
+		and side <= start.distance_to(end)
 		and line_start.lerp(end, share).distance_to(line_end) <= JOIN_SLACK + side / 2.0
 		and absf(width_there - half_widths[index]) <= JOIN_SLACK + step / 2.0
 	)

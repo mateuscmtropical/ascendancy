@@ -146,9 +146,10 @@ func lift_off_ground(area: Rect2) -> void:
 
 
 ## A lâmina passou de start a end com half_width de cada lado: os tufos ali viram toco (voltam em
-## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes).
-func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
-	_cuts.add(start, end, half_width, MAX_CUTS, CUT_REGROW_SECONDS)
+## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes). Os trechos da mesma blade
+## (a lâmina inteira, Impact.whole) que seguem reto são uma faixa só.
+func cut_along(start: Vector3, end: Vector3, half_width: float, blade: Impact = null) -> void:
+	_cuts.add(start, end, half_width, MAX_CUTS, CUT_REGROW_SECONDS, blade)
 	_show_cuts()
 
 
@@ -206,7 +207,7 @@ func _show_cuts() -> void:
 	for material: ShaderMaterial in [_material] + _ground_materials.values():
 		WildsGrassCuts.apply_to_material(material, lines, axes, half_widths, count)
 
-	_cut_masks.show_all(_tiles, _cuts.lines, _cuts.half_widths, count, TILE_SIZE)
+	_cut_masks.show_all(_tiles, _cuts.lines, _cuts.widest(), count, TILE_SIZE)
 
 	WildsFarGrass.show_cuts(get_tree(), lines, axes, half_widths, count)
 
@@ -327,7 +328,7 @@ func _put_tile(coords: Vector2i, is_near: bool, tile: MultiMeshInstance3D) -> vo
 
 	_tiles[coords] = tile
 	_tile_is_near[coords] = is_near
-	_cut_masks.show_new(coords, tile, _cuts.lines, _cuts.half_widths, _cuts.count(), TILE_SIZE)
+	_cut_masks.show_new(coords, tile, _cuts.lines, _cuts.widest(), _cuts.count(), TILE_SIZE)
 	add_child(tile)
 
 
