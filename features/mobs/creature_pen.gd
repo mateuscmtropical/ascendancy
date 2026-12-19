@@ -1,0 +1,18 @@
+class_name CreaturePen
+extends Node3D
+## Um cercado da vila e os bichos que moram nele: vira um lugar de bando do CreatureRings como os do
+## mato (some de longe, volta depois de morto), só que os bichos não saem de area. Escrito na cena
+## por tools_src/build_hub_scene.py.
+
+@export var species: Creature.Species = Creature.Species.COW
+## Chão (x, z) em que o bicho anda, já afastado da cerca.
+@export var area: Rect2
+## Altura do piso do cercado: o relevo gerado embaixo da vila fica mais fundo que ele.
+@export var floor_height: float = 0.0
+## Onde (x, z) cada um nasce, longe das árvores e dos cochos.
+@export var spots: PackedVector2Array = PackedVector2Array()
+
+
+## O chão dos bichos daqui (o Creature.ground deles).
+func floor_at(_x: float, _z: float) -> float:
+	return floor_height

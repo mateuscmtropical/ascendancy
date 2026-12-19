@@ -113,13 +113,6 @@ func test_outside_pen_and_below_ground_respect_margin_and_unloaded_ground() -> v
 	assert_false(SimChecks.is_below_ground(-50.0, NAN, 0.6), "chão não carregado não acusa")
 
 
-func test_herd_spread_is_the_widest_distance_to_the_center() -> void:
-	var members: Array[Vector3] = [Vector3(-10.0, 0.0, 0.0), Vector3(10.0, 0.0, 0.0)]
-
-	assert_almost_eq(SimChecks.herd_spread(members), 10.0, 0.001)
-	assert_eq(SimChecks.herd_spread([Vector3.ONE] as Array[Vector3]), 0.0)
-
-
 func test_options_parse_values_flags_and_defaults() -> void:
 	var options: SimOptions = SimOptions.parse(
 		PackedStringArray(["--seed=77", "--minutes=1.5", "--scene=wilds", "--cost-probe=false"])
@@ -163,7 +156,7 @@ func test_report_json_roundtrips_through_the_file() -> void:
 	var path: String = "user://sim_test_report.json"
 	var parsed: Dictionary
 
-	report.add_finding("stuck", "cow", "farm_animal", 12.34, Vector3(1.0, 2.0, 3.0))
+	report.add_finding("stuck", "cow", "herd", 12.34, Vector3(1.0, 2.0, 3.0))
 	report.write_json(path, [])
 	parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	DirAccess.remove_absolute(path)
@@ -193,9 +186,9 @@ func test_travel_log_flags_active_actors_that_never_left_the_spot() -> void:
 	var idle: Array[Dictionary]
 
 	for step in 100:
-		log.add("stuck_cow", "farm_animal", Vector3(2.0, 0.0, 2.0), true, 2.0)
+		log.add("stuck_cow", "herd", Vector3(2.0, 0.0, 2.0), true, 2.0)
 		log.add("walker", "npc", Vector3(float(step), 0.0, 0.0), true, 2.0)
-		log.add("far_cow", "wild_animal", Vector3(5.0, 0.0, 5.0), false, 2.0)
+		log.add("far_cow", "herd", Vector3(5.0, 0.0, 5.0), false, 2.0)
 
 	idle = log.idle(120.0, 1.0)
 

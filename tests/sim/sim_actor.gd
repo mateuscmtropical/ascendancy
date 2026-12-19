@@ -3,20 +3,18 @@ extends RefCounted
 ## Um ator da simulação (morador, bicho, carroça, Boitatá) lido de fora: sem mexer no jogo, só
 ## pergunta ao nó onde está, se quer andar e em que estado está. Cada tipo tem seu leitor.
 
-enum Kind { NPC, FARM_ANIMAL, WILD_ANIMAL, CARRIAGE, BOITATA }
+enum Kind { NPC, HERD, CARRIAGE, BOITATA }
 
 const KIND_NAMES: Dictionary[Kind, String] = {
 	Kind.NPC: "npc",
-	Kind.FARM_ANIMAL: "farm_animal",
-	Kind.WILD_ANIMAL: "wild_animal",
+	Kind.HERD: "herd",
 	Kind.CARRIAGE: "carriage",
 	Kind.BOITATA: "boitata",
 }
 ## Altura (m) da esfera que confere se o corpo está enfiado em colisão sólida.
 const PROBE_HEIGHT_BY_KIND: Dictionary[Kind, float] = {
 	Kind.NPC: 1.0,
-	Kind.FARM_ANIMAL: 0.9,
-	Kind.WILD_ANIMAL: 0.9,
+	Kind.HERD: 0.9,
 	Kind.CARRIAGE: 1.2,
 	Kind.BOITATA: 1.0,
 }
@@ -32,8 +30,7 @@ var node: Node3D
 
 var _readers: Dictionary[Kind, Callable] = {
 	Kind.NPC: _read_npc,
-	Kind.FARM_ANIMAL: _read_animal,
-	Kind.WILD_ANIMAL: _read_animal,
+	Kind.HERD: _read_herd,
 	Kind.CARRIAGE: _read_carriage,
 	Kind.BOITATA: _read_boitata,
 }
@@ -72,23 +69,23 @@ func _read_npc() -> Dictionary:
 	}
 
 
-func _read_animal() -> Dictionary:
-	var mood: int = node.get("_mood")
-	var is_moving: bool = mood != FarmAnimal.Mood.GRAZING
-	var is_frozen: bool = node is WildAnimal and (node as WildAnimal).is_frozen()
+## Vaca, cavalo, porco ou zebra (CreatureHerd).
+func _read_herd() -> Dictionary:
+	var creature: Creature = node as Creature
+	var to_target: Vector3 = creature._flat(creature._wander_target - node.global_position)
+	var is_grazing: bool = creature.mood() == Creature.Mood.WANDER
+	var is_still: bool = is_grazing and to_target.length() <= CreatureHerd.ARRIVAL_DISTANCE
 	var sample: Dictionary = {
 		"position": node.global_position,
-		"wants_move": is_moving and not is_frozen,
-		"state": FarmAnimal.Mood.keys()[mood].to_lower(),
-		"blockers": node.obstacles,
-		"pen": node.pen,
-		"is_frozen": is_frozen,
+		"wants_move": not is_still,
+		"state": Creature.Mood.keys()[creature.mood()].to_lower(),
 	}
 
-	if node is WildAnimal and (node as WildAnimal).ground.is_valid():
-		sample["ground"] = (node as WildAnimal).ground.call(
-			node.global_position.x, node.global_position.z
-		)
+	if creature.pen.has_area():
+		sample["pen"] = creature.pen
+
+	if creature.ground.is_valid():
+		sample["ground"] = creature.ground.call(node.global_position.x, node.global_position.z)
 
 	return sample
 

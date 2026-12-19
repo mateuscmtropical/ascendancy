@@ -14,7 +14,8 @@ func test_a_second_voice_in_the_gap_stays_quiet() -> void:
 
 func test_after_the_gap_the_next_voice_sounds() -> void:
 	assert_true(VoiceBudget.claim(&"growl", 0.1))
-	await wait_seconds(0.15)
+	# O canal conta o relógio; a espera em quadros acaba cedo se a máquina engasgou antes dela.
+	OS.delay_msec(150)
 
 	assert_true(VoiceBudget.claim(&"growl", 0.1))
 

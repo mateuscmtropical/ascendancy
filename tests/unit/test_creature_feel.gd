@@ -97,7 +97,7 @@ func test_the_world_spawns_creatures_of_varied_size_within_thirty_percent() -> v
 	add_child_autofree(rings)
 	rings.set_process(false)
 
-	for site in rings.sites():
+	for site in rings.ring_sites():
 		_prey.global_position = FAR_AWAY
 		rings._process(CreatureRings.CHECK_SECONDS + 0.01)
 		_prey.global_position = site.spot
@@ -226,6 +226,23 @@ func test_a_fire_blast_nearby_that_does_not_hurt_scares_whoever_was_strolling() 
 	_step(boar, Creature.FLEE_SECONDS + 0.1)
 
 	assert_eq(boar.mood(), Creature.Mood.GO_HOME, "and comes home, not back for a fight")
+
+
+## A água no caminho de casa: parado na margem ele desistia de toda briga e sarava a cada golpe.
+func test_a_wolf_that_cannot_get_home_settles_where_it_is_and_fights() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3.ZERO)
+
+	wolf.home = Vector3(Creature.LEASH_DISTANCE + 20.0, 0.0, 0.0)
+	wolf.is_water = func(x: float, _z: float) -> bool: return x > 1.0
+	wolf._mood = Creature.Mood.GO_HOME
+	_step(wolf, 2.0)
+	assert_ne(wolf.mood(), Creature.Mood.GO_HOME)
+
+	_prey.global_position = wolf.global_position + Vector3(-6.0, 0.0, 0.0)
+	wolf.take_world_impact(_blow_at(wolf, 40.0), _prey)
+	_step(wolf, 1.0)
+	assert_eq(wolf.mood(), Creature.Mood.HUNT)
+	assert_lt(wolf.vitals.share(Vitals.Pool.HEALTH), 1.0, "a ferida fica")
 
 
 func _spawn(species: Creature.Species, spot: Vector3, size: float = 1.0) -> Creature:

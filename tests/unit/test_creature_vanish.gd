@@ -43,12 +43,12 @@ func test_it_glows_in_its_own_colour_while_dissolving() -> void:
 		assert_eq(material.emission_texture, material.albedo_texture, "and its own coat")
 
 
-func test_the_warm_up_covers_every_species_and_the_grazing_animals() -> void:
+func test_the_warm_up_covers_every_species() -> void:
 	var host: Node3D = add_child_autofree(Node3D.new())
 
 	CreatureVanish.warm(host)
 
-	assert_eq(host.get_child_count(), Creature.Species.size() + AnimalLife.HEALTH_BY_MODEL.size())
+	assert_eq(host.get_child_count(), Creature.Species.size())
 	assert_eq(get_tree().get_nodes_in_group(TargetLock.GROUP).size(), 0, "none is a lock target")
 
 

@@ -48,9 +48,6 @@ var obstacle_feet: PackedVector2Array = PackedVector2Array()
 var grass_relief: Image
 var grass_flowers: Image
 var height_range: Vector2
-## Bichos que nascem aqui: espécie (WildsFauna.Species) e ponto no mundo de cada um.
-var animal_species: PackedInt32Array = PackedInt32Array()
-var animal_spots: PackedVector3Array = PackedVector3Array()
 
 
 func _init(chunk_coords: Vector2i) -> void:
@@ -92,7 +89,7 @@ static func write_transform(buffer: PackedFloat32Array, offset: int, placed: Tra
 	buffer[offset + 11] = origin.z
 
 
-## Troncos e pedras do pedaço no mundo, no formato do FarmAnimal e do Boitatá:
+## Troncos e pedras do pedaço no mundo, no formato do Boitatá:
 ## (x, z, raio) de cada círculo. Só o que está de pé (planta quebrada sai de `obstacles`).
 func world_obstacles() -> PackedVector3Array:
 	var corner: Vector3 = origin()

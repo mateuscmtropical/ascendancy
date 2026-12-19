@@ -403,15 +403,6 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"text": "Crush it in your fist and the power flows back. Restores 100 mana.",
 	},
 }
-const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
-	Creature.Species.BOAR: &"boar_meat",
-	Creature.Species.SLIME: &"slime_jelly",
-	Creature.Species.SLIME_BRUTE: &"slime_jelly",
-	Creature.Species.WOLF: &"wolf_pelt",
-	Creature.Species.GOBLIN_RAGGED: &"goblin_charm",
-	Creature.Species.GOBLIN: &"goblin_charm",
-	Creature.Species.BANDIT: &"espada_curta",
-}
 ## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.
 const TAB_NAMES: Dictionary[Tab, String] = {
 	Tab.WEAPONS: "Weapons",

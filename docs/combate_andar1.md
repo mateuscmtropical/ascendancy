@@ -60,9 +60,9 @@ acampamentos de goblin 2, o goblin comum de tanguinha apresenta a silhueta e a b
 grupos pequenos (2–3) antes de o jogador encarar o goblin 2 organizado com escudo e arqueiros.
 
 Renascer: cada bando tem um lugar fixo no anel (sorteado pela semente do mundo, fora da água); nasce
-quando o jogador chega a 130 m, some acima de 180 m e, morto inteiro, só volta 90 s depois. A vila
+quando o jogador chega a 130 m, some acima de 150 m e, morto inteiro, só volta 60 s depois. A vila
 tem uns 100 m de meia largura, por isso o anel conta da borda dela (lavouras e ruínas inclusas).
-Teto: no máximo 24 bichos inimigos vivos ao mesmo tempo (fps: medir antes e depois).
+Teto: no máximo 48 bichos vivos ao mesmo tempo de dia e 60 de noite, rebanhos inclusos (fps: medir antes e depois).
 
 Alvo de dificuldade (conferido pelo piloto roteirizado de `tests/shots/creature_fight.tscn`, placar
 de todas as lutas em `tools_src/creature_balance.sh`, metas travadas em

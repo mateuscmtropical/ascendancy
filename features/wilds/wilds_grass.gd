@@ -53,10 +53,7 @@ var _material: ShaderMaterial = _make_material()
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
 var _blades: ArrayMesh
-## Faixas cortadas (x, z do começo e do fim), meia largura e quando cada uma foi cortada (ms).
-var _cut_lines: PackedVector4Array = PackedVector4Array()
-var _cut_half_widths: PackedFloat32Array = PackedFloat32Array()
-var _cut_msecs: PackedInt64Array = PackedInt64Array()
+var _cuts: WildsCutStrips = WildsCutStrips.new()
 var _last_center: Vector2 = Vector2.INF
 var _has_pending: bool = true
 ## O ladrilho que uma thread está enchendo de tufos (_start_tile) e a tarefa dela (-1 sem nenhuma).
@@ -149,19 +146,10 @@ func lift_off_ground(area: Rect2) -> void:
 
 
 ## A lâmina passou de start a end com half_width de cada lado: os tufos ali viram toco (voltam em
-## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes).
-func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
-	var now: int = Time.get_ticks_msec()
-
-	_cut_lines.append(Vector4(start.x, start.z, end.x, end.z))
-	_cut_half_widths.append(half_width)
-	_cut_msecs.append(now)
-
-	while _cut_lines.size() > MAX_CUTS or now - _cut_msecs[0] > CUT_REGROW_SECONDS * 1000.0:
-		_cut_lines.remove_at(0)
-		_cut_half_widths.remove_at(0)
-		_cut_msecs.remove_at(0)
-
+## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes). Os trechos da mesma blade
+## (a lâmina inteira, Impact.whole) que seguem reto são uma faixa só.
+func cut_along(start: Vector3, end: Vector3, half_width: float, blade: Impact = null) -> void:
+	_cuts.add(start, end, half_width, MAX_CUTS, CUT_REGROW_SECONDS, blade)
 	_show_cuts()
 
 
@@ -169,18 +157,7 @@ func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
 ## sobra na beira fica carvão, em faixa de pontas redondas (volta em CUT_REGROW_SECONDS). Trecho que
 ## começa onde o último queimado acabou estica ele (até BURN_MERGE_LENGTH).
 func burn_along(start: Vector3, end: Vector3, half_width: float) -> void:
-	var last: int = _cut_lines.size() - 1
-	var merged: Array = (
-		WildsGrassCuts.merged_burn(
-			_cut_lines[last], _cut_half_widths[last], start, end, half_width, BURN_MERGE_LENGTH
-		)
-		if last >= 0
-		else []
-	)
-
-	if not merged.is_empty():
-		_cut_lines[last] = merged[0]
-		_cut_half_widths[last] = merged[1]
+	if _cuts.merge_burn(start, end, half_width, BURN_MERGE_LENGTH):
 		_show_cuts()
 
 		return
@@ -189,14 +166,12 @@ func burn_along(start: Vector3, end: Vector3, half_width: float) -> void:
 
 
 func restore() -> void:
-	_cut_lines.clear()
-	_cut_half_widths.clear()
-	_cut_msecs.clear()
+	_cuts.clear()
 	_show_cuts()
 
 
 func cut_count() -> int:
-	return _cut_lines.size()
+	return _cuts.count()
 
 
 func material_of(coords: Vector2i) -> ShaderMaterial:
@@ -220,19 +195,19 @@ static func _make_material() -> ShaderMaterial:
 
 
 func _show_cuts() -> void:
-	var lines: PackedVector4Array = _cut_lines.duplicate()
-	var half_widths: PackedFloat32Array = _cut_half_widths.duplicate()
-	var count: int = _cut_lines.size()
+	var lines: PackedVector4Array = _cuts.lines.duplicate()
+	var half_widths: PackedFloat32Array = _cuts.half_widths.duplicate()
+	var count: int = _cuts.count()
 	var axes: PackedVector4Array
 
 	lines.resize(MAX_CUTS)
 	half_widths.resize(MAX_CUTS)
-	axes = WildsGrassCuts.axes_for(lines, count)
+	axes = WildsGrassCuts.axes_for(lines, count, _cuts.widenings)
 
 	for material: ShaderMaterial in [_material] + _ground_materials.values():
 		WildsGrassCuts.apply_to_material(material, lines, axes, half_widths, count)
 
-	_cut_masks.show_all(_tiles, _cut_lines, _cut_half_widths, count, TILE_SIZE)
+	_cut_masks.show_all(_tiles, _cuts.lines, _cuts.widest(), count, TILE_SIZE)
 
 	WildsFarGrass.show_cuts(get_tree(), lines, axes, half_widths, count)
 
@@ -353,7 +328,7 @@ func _put_tile(coords: Vector2i, is_near: bool, tile: MultiMeshInstance3D) -> vo
 
 	_tiles[coords] = tile
 	_tile_is_near[coords] = is_near
-	_cut_masks.show_new(coords, tile, _cut_lines, _cut_half_widths, _cut_lines.size(), TILE_SIZE)
+	_cut_masks.show_new(coords, tile, _cuts.lines, _cuts.widest(), _cuts.count(), TILE_SIZE)
 	add_child(tile)
 
 

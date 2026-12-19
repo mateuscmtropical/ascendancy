@@ -39,8 +39,6 @@ const MAX_QUALITY: Dictionary[GameSettings.Setting, int] = {
 	GameSettings.Setting.INDIRECT_LIGHT: 1,
 	GameSettings.Setting.GLOW: 1,
 }
-const HERD_ATTEMPTS: int = 60
-const HERD_MIN_SIZE: int = 3
 
 var _arguments: Dictionary[String, String] = {}
 var _views: Dictionary[String, Transform3D] = {}
@@ -266,8 +264,7 @@ func _find_views(terrain: WildsTerrain) -> void:
 	var mouth: Vector3 = river[river.size() - 1]
 	var forest: Vector3 = _search(terrain, spawn, _is_deep_forest)
 	var highland: Vector3 = _search(terrain, spawn, _is_highland)
-	var herd: Vector3 = _nearest_herd(terrain, spawn)
-	var stops: Array[Vector3] = [spawn, herd, bend, mouth, forest, highland]
+	var stops: Array[Vector3] = [spawn, bend, mouth, forest, highland]
 
 	_views["spawn"] = _eye_at(terrain, spawn + Vector3(6.0, 0.0, 6.0), spawn, 2.4)
 	_views["river"] = _eye_at(
@@ -287,7 +284,6 @@ func _find_views(terrain: WildsTerrain) -> void:
 		Transform3D(Basis.IDENTITY, spawn + Vector3(AERIAL_BACK, AERIAL_HEIGHT, AERIAL_BACK))
 		. looking_at(spawn)
 	)
-	_views["animals"] = _eye_at(terrain, herd + Vector3(9.0, 0.0, 7.0), herd, 2.2)
 
 	for stop in stops:
 		_route.add_point(Vector3(stop.x, terrain.height_at(stop.x, stop.z) + FLIGHT_HEIGHT, stop.z))
@@ -391,23 +387,6 @@ func _nearest_river(terrain: WildsTerrain, from: Vector3) -> PackedVector3Array:
 			nearest_distance = distance
 
 	return nearest
-
-
-## Ponto do primeiro rebanho achado nos pedaços em volta do nascimento (em espiral).
-func _nearest_herd(terrain: WildsTerrain, from: Vector3) -> Vector3:
-	var home: Vector2i = WildsChunk.coords_of(from.x, from.z)
-	var herd: Vector3 = from
-
-	for attempt in HERD_ATTEMPTS:
-		var step: Vector2 = Vector2.from_angle(attempt * SEARCH_TURN) * sqrt(attempt)
-		var chunk: WildsChunk = WildsChunkBuilder.build(terrain, home + Vector2i(step.round()))
-
-		if chunk.animal_spots.size() >= HERD_MIN_SIZE:
-			herd = chunk.animal_spots[0]
-
-			break
-
-	return herd
 
 
 func _search(terrain: WildsTerrain, from: Vector3, is_wanted: Callable) -> Vector3:

@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func test_every_species_has_a_windup_and_a_strike_set_of_three() -> void:
-	for species in Creature.Species.values():
+	for species in _fighters():
 		_assert_phase_set(species, CreatureVoice.Phase.WINDUP)
 		_assert_phase_set(species, CreatureVoice.Phase.STRIKE)
 
@@ -37,7 +37,7 @@ func test_the_species_do_not_all_sound_the_same() -> void:
 
 
 func test_a_close_creature_warns_and_then_strikes() -> void:
-	for species in Creature.Species.values():
+	for species in _fighters():
 		var creature: Creature = _spawn(species, CLOSE, false)
 
 		_heard.clear()
@@ -94,3 +94,10 @@ func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool) -> Creatu
 func _step(creature: Creature, seconds: float) -> void:
 	for tick in ceili(seconds * STEPS_PER_SECOND):
 		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+## Os de rebanho não atacam: não têm grito de golpe.
+func _fighters() -> Array:
+	return Creature.Species.values().filter(
+		func(species: Creature.Species) -> bool: return not CreatureHerd.has(species)
+	)

@@ -17,11 +17,17 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"wolf": {&"Walk": 1.4, &"Run": 7.5},
 	"goblin": {&"Walk": 1.3, &"Run": 5.0},
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
+	"cow": {&"WalkSlow": 0.7},
+	"horse": {&"WalkSlow": 0.65, &"Run": 5.2},
+	"pig": {&"Walk": 0.6},
+	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.
 const SCALE_RANGE: Vector2 = Vector2(0.5, 1.6)
+## Vaca e porco não têm clipe de corrida: fogem no passo do andar, bem mais depressa.
+const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0}
 
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do
@@ -35,4 +41,6 @@ static func playback_speed(
 	if clip_speed <= 0.0:
 		return 1.0
 
-	return clampf(ground_speed / clip_speed, SCALE_RANGE.x, SCALE_RANGE.y)
+	return clampf(
+		ground_speed / clip_speed, SCALE_RANGE.x, TROT_MAX_BY_MODEL.get(model_name, SCALE_RANGE.y)
+	)

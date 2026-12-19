@@ -28,10 +28,11 @@ const RING_EXTRA_SLOPE: float = 0.5
 const RAMP_SLOPE: float = 0.6
 const SLOPE_STEP: float = 2.0
 const SLOPE_LINES: int = 7
-## Alturas do mundo antes dos lugares, em pontos longe deles (sem vila): não podem mudar.
+## Alturas do mundo antes dos lugares, em pontos longe deles (sem vila): não podem mudar. O segundo
+## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7).
 const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 	Vector2(300.0, 250.0): 23.341825,
-	Vector2(-900.0, 700.0): 57.270600,
+	Vector2(-900.0, 700.0): 36.931778,
 	Vector2(1200.0, -2600.0): 29.156736,
 	Vector2(-2000.0, -1500.0): 18.032610,
 	Vector2(2600.0, 3300.0): 2.291695,

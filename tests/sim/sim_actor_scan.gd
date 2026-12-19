@@ -1,7 +1,7 @@
 class_name SimActorScan
 extends RefCounted
 ## Acha os atores com IA que existem agora no mundo: moradores de ronda, bichos fixos da cena
-## (fazenda, carroças), bichos do mundo gerado (guardados pelo WildsFaunaKeeper) e o Boitatá
+## (carroças), bichos de rebanho (guardados pelo CreatureRings) e o Boitatá
 ## acordado. Chamado de tempos em tempos porque o mundo gerado cria e tira bichos sozinho.
 
 const NPC_GROUP: StringName = &"townsfolk"
@@ -20,9 +20,9 @@ static func scan(
 		_add_static_children(found, world.get_node_or_null(root_name), world)
 
 	for animal in fauna.get_children():
-		_add_if(
-			found, animal, "wild:" + animal.name, SimActor.Kind.WILD_ANIMAL, animal is WildAnimal
-		)
+		var is_herd: bool = animal is Creature and CreatureHerd.has((animal as Creature).species)
+
+		_add_if(found, animal, "herd:" + animal.name, SimActor.Kind.HERD, is_herd)
 
 	if lair != null and lair.call("boitata") != null:
 		found[BOITATA_ID] = SimActor.new(BOITATA_ID, SimActor.Kind.BOITATA, lair.call("boitata"))
@@ -45,13 +45,13 @@ static func _add_static_children(
 		return
 
 	for child in parent.get_children():
-		var kind: SimActor.Kind = SimActor.Kind.CARRIAGE
-		var is_known: bool = child is Carriage or child is FarmAnimal
-
-		if child is FarmAnimal:
-			kind = SimActor.Kind.FARM_ANIMAL
-
-		_add_if(found, child, "static:" + str(world.get_path_to(child)), kind, is_known)
+		_add_if(
+			found,
+			child,
+			"static:" + str(world.get_path_to(child)),
+			SimActor.Kind.CARRIAGE,
+			child is Carriage
+		)
 
 
 static func _add_if(

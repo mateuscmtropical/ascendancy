@@ -12,7 +12,6 @@ const CAMERA_FAR: float = 7000.0
 ## Peças da cena do andar, dadas antes de open.
 var streamer: WildsStreamer
 var horizon: WildsHorizon
-var fauna: WildsFaunaKeeper
 var player: PlayerController
 var day_night: DayNightCycle
 ## As cidades do andar (várias por andar), cada uma segura ou não; o andar as dá antes de open.
@@ -22,6 +21,9 @@ var towns: Array[TownZone] = []
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
 var far_trees: WildsFarTrees = WildsFarTrees.new()
+## Todos os bichos do andar; pens são os cercados da vila, dados antes de open.
+var creatures: CreatureRings = CreatureRings.new()
+var pens: Array[CreaturePen] = []
 ## Crateras e queimado das magias no chão gerado.
 var scars: WildsScars = WildsScars.new()
 ## Borboletas, revoadas e folhas caindo em volta do foco.
@@ -54,9 +56,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_ground_clearing = streamer.terrain.clearing
 	streamer.focus = player
 	horizon.streamer = streamer
-	_open_fauna(world_seed, floor_index)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
-	streamer.chunk_unloaded.connect(fauna.remove_chunk)
 	streamer.chunk_unloaded.connect(life.remove_chunk)
 	_open_plants(world_seed)
 	scars.streamer = streamer
@@ -84,6 +84,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_add(water, "Water")
 	storm.listen_to(_caster().explosion_spell)
 	storm.warm_under(player)
+	_open_creatures(world_seed)
 	see_far(player)
 
 
@@ -131,11 +132,18 @@ static func see_far(node: Node) -> void:
 		camera.far = CAMERA_FAR
 
 
-func _open_fauna(world_seed: int, floor_index: int) -> void:
-	fauna.ground = ground_at
-	fauna.is_water = streamer.is_water_at
-	fauna.world_seed = world_seed
-	fauna.floor_index = floor_index
+func _open_creatures(world_seed: int) -> void:
+	creatures.ground = ground_at
+	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
+	creatures.is_water = streamer.terrain.is_water_at
+	creatures.clearing = _clearing
+	creatures.prey = player
+	creatures.day_night = day_night
+	creatures.pens = pens
+	creatures.place_sites(world_seed)
+	creatures.is_water = streamer.is_water_at
+	_add(creatures, "Creatures")
+	CreatureVanish.warm(creatures)
 
 
 func _open_plants(world_seed: int) -> void:
@@ -162,5 +170,4 @@ func _caster() -> SpellCaster:
 
 
 func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
-	fauna.add_chunk(chunk)
 	life.add_chunk(chunk)

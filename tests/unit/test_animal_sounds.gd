@@ -9,7 +9,7 @@ func test_the_mula_has_hooves_for_every_kind_of_ground() -> void:
 
 
 func test_every_farm_animal_has_a_call() -> void:
-	var sounds: Array = FarmAnimal.SOUNDS_BY_MODEL.values()
+	var sounds: Array = CreatureHerd.SOUNDS_BY_SPECIES.values()
 
 	assert_eq(sounds.size(), FARM_SOUND_COUNT)
 

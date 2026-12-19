@@ -1,6 +1,7 @@
 // Faixas que a grama perdeu (WildsGrass.cut_along / burn_along), lidas pela grama de perto
 // (grass_blades.gdshader) e pela de longe (far_grass.gdshader): (x, z do começo, x, z do fim),
-// eixo pré-calculado (heading.x, heading.y, reach, 0) e meia largura de cada uma. Meia largura
+// eixo pré-calculado (heading.x, heading.y, reach, quanto a meia largura cresce do começo ao fim) e
+// meia largura no fim de cada uma (a lâmina riscada abre com a distância). Meia largura
 // negativa = faixa queimada pela bola de fogo: pontas redondas e beira em ondas.
 const int MAX_CUTS = 32;
 const float CUT_EDGE = 0.35;
@@ -48,6 +49,7 @@ vec2 cut_share_masked(vec2 point, uint mask) {
 		// Beira do queimado em ondas, não reta.
 		float wave = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7);
 		float half_width = abs(cut_half_widths[index]) * (1.0 + wave * is_burn);
+		half_width -= axis.w * (1.0 - clamp(along / reach, 0.0, 1.0));
 		float capsule = length(vec2(max(past_ends, 0.0), across));
 		float distance_out = mix(across, capsule, is_burn);
 		float beside = smoothstep(half_width - CUT_EDGE, half_width, distance_out);

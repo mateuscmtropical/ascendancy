@@ -14,8 +14,11 @@ const POINT_BURN_MAX_LENGTH: float = 0.5
 const MASK_HALF_BITS: int = 16
 
 
-## Eixo normalizado (x, y) e comprimento (z) de cada faixa, prontos para o shader sem sqrt/divisão.
-static func axes_for(lines: PackedVector4Array, count: int) -> PackedVector4Array:
+## Eixo normalizado (x, y) e comprimento (z) de cada faixa, prontos para o shader sem sqrt/divisão,
+## e quanto a meia largura dela cresce do começo ao fim (w; sem widenings, nada).
+static func axes_for(
+	lines: PackedVector4Array, count: int, widenings: PackedFloat32Array = PackedFloat32Array()
+) -> PackedVector4Array:
 	var axes: PackedVector4Array = PackedVector4Array()
 	var total: int = mini(count, lines.size())
 	var cut: Vector4
@@ -30,7 +33,9 @@ static func axes_for(lines: PackedVector4Array, count: int) -> PackedVector4Arra
 		segment = Vector2(cut.z - cut.x, cut.w - cut.y)
 		reach = maxf(segment.length(), 0.001)
 		heading = segment / reach
-		axes[index] = Vector4(heading.x, heading.y, reach, 0.0)
+		axes[index] = Vector4(
+			heading.x, heading.y, reach, widenings[index] if index < widenings.size() else 0.0
+		)
 
 	return axes
 

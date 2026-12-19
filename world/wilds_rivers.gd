@@ -127,7 +127,7 @@ func carve(point: Vector2, ground: float) -> float:
 	var height: float
 
 	for segment in segments:
-		bank = maxf(bank, _levee_of(segment, point))
+		bank = maxf(bank, _levee_of(segment, point, ground))
 
 	height = bank
 
@@ -231,14 +231,18 @@ func _spot_on_segment(point: Vector2, segment: int) -> Vector2:
 
 
 ## Altura mínima da margem deste trecho no ponto: um pouco acima da água junto ao canal, caindo
-## para longe dele.
-func _levee_of(segment: int, point: Vector2) -> float:
+## para longe dele até encontrar o chão no fim do vale. Sem esse encontro, onde o chão ao lado é bem
+## mais baixo que o rio a margem seguia como represa e acabava num paredão reto de até 20 m, no fim
+## do balde do trecho.
+func _levee_of(segment: int, point: Vector2, ground: float) -> float:
 	var spot: Vector2 = _spot_on_segment(point, segment)
 	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
 	var beyond_bank: float = maxf(spot.x - half_width * BANK_REACH, 0.0)
 
-	return water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
+	var levee: float = water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
+
+	return lerpf(levee, ground, smoothstep(0.0, VALLEY_REACH, beyond_bank))
 
 
 func _carved_by(segment: int, point: Vector2, bank: float) -> float:

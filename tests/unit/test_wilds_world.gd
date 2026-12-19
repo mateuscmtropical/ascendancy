@@ -33,7 +33,6 @@ func test_same_seed_builds_the_same_chunk() -> void:
 	assert_eq(first.water_vertices, again.water_vertices)
 	assert_eq(first.flora, again.flora)
 	assert_eq(first.fruit, again.fruit)
-	assert_eq(first.animal_spots, again.animal_spots)
 
 
 func test_other_seed_builds_another_world() -> void:

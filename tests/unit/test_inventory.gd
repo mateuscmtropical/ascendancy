@@ -146,8 +146,8 @@ func _press(action: StringName) -> void:
 ## Bicho novo sem saque no catálogo dava erro de script ao morrer (Creature._die).
 func test_every_species_drops_an_item_of_the_catalog() -> void:
 	for species in Creature.Species.values():
-		assert_true(ItemCatalog.LOOT_BY_SPECIES.has(species), "saque de %s" % species)
-		assert_true(ItemCatalog.ITEMS.has(ItemCatalog.LOOT_BY_SPECIES.get(species, &"")))
+		assert_true(CreatureLoot.LOOT_BY_SPECIES.has(species), "saque de %s" % species)
+		assert_false(ItemCatalog.info(CreatureLoot.LOOT_BY_SPECIES.get(species, &"")).is_empty())
 
 
 func test_the_sword_and_buckler_start_equipped_one_per_hand() -> void:
