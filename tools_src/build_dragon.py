@@ -1,4 +1,5 @@
-"""The dragon of the dragon spell: `art/vfx/dragon/dragon.glb` (audit item P26). Run in Blender 5.2:
+"""The golden dragon: `art/vfx/dragon/dragon.glb`, solid and painted (a legendary creature to be), and the two
+`dragon_light_*.png` that turn the same model into the energy dragon of the spell (audit item P26). In Blender 5.2:
 
     blender -b --factory-startup --python-exit-code 1 -P tools_src/build_dragon.py
 
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import creature_pipeline as pipeline  # noqa: E402
 import dragon_face as face  # noqa: E402
+import dragon_light as energy  # noqa: E402
 import dragon_skin as skin  # noqa: E402
 
 OUTPUT = pipeline.ROOT / "art/vfx/dragon/dragon.glb"
@@ -129,9 +131,8 @@ def within(value: np.ndarray, low, high, soft: float = 0.002) -> np.ndarray:
     return np.clip((value - low) / soft + 0.5, 0.0, 1.0) * np.clip((high - value) / soft + 0.5, 0.0, 1.0)
 
 
-def paint_mouth(colour: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray, normals: np.ndarray) -> np.ndarray:
-    """Palate, tongue and teeth, read off the raw head with a ruler (side view: y along, z up)."""
-    ones = np.ones_like(colour)
+def mouth_masks(x: np.ndarray, y: np.ndarray, z: np.ndarray, normals: np.ndarray) -> tuple:
+    """Inside, tongue and teeth, read off the raw head with a ruler (side view: y along, z up)."""
     lip = np.interp(y, (-0.36, -0.30, -0.25, -0.21), (0.602, 0.617, 0.638, 0.63))
     lower_gum = np.interp(y, (-0.335, -0.30, -0.27, -0.22), (0.495, 0.528, 0.549, 0.571))
     tongue_low = np.interp(y, (-0.315, -0.20, -0.165), (0.505, 0.555, 0.58))
@@ -147,14 +148,12 @@ def paint_mouth(colour: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray,
         within(x, 0.062, 0.1) * within(y, -0.34, -0.212) * within(z, lower_gum, lower_gum + 0.03),  # lower sides
     )
 
-    colour = mix(colour, MOUTH * ones, np.maximum(palate, floor))
-    colour = mix(colour, TONGUE * ones, tongue)
-
-    return mix(colour, TOOTH * ones, np.maximum.reduce(teeth))
+    return np.maximum(palate, floor), tongue, np.maximum.reduce(teeth)
 
 
-def carve_head(source) -> np.ndarray:
-    """Plates and snarl folds on the raw skin (they end up in the normal image). Returns the sRGB of every vertex."""
+def carve_head(source) -> tuple:
+    """Plates and snarl folds on the raw skin (they end up in the normal image). Returns the sRGB and
+    the light (dragon_light) of every vertex."""
     mesh = source.data
     positions = pipeline.positions_of(mesh)
     normals = np.empty(len(positions) * 3)
@@ -167,27 +166,33 @@ def carve_head(source) -> np.ndarray:
     crown = smoothstep(0.80, 0.83, z) * (1.0 - smoothstep(0.085, 0.1, x)) * smoothstep(-0.17, -0.15, y)
     horn = smoothstep(0.815, 0.835, z) * smoothstep(0.1, 0.11, x)
     beard = smoothstep(0.49, 0.46, z)
-    mouth = np.abs(paint_mouth(np.zeros_like(ones), x, y, z, normals)).sum(axis=1)
+    mouth = mouth_masks(x, y, z, normals)
     eye = np.linalg.norm(np.column_stack((x, y, z)) - face.EYE_CENTRE, axis=1)
-    bare = (1.0 - np.maximum.reduce((mane, crown, horn, beard, np.clip(mouth * 3.0, 0.0, 1.0)))) * smoothstep(face.EYE_RADIUS, face.EYE_RADIUS + 0.006, eye)
+    bare = (1.0 - np.maximum.reduce((mane, crown, horn, beard, *mouth))) * smoothstep(face.EYE_RADIUS, face.EYE_RADIUS + 0.006, eye)
     height, crease = face.plates(positions, bare > 0.02)
     fold = face.wrinkles(x, y, z)
     colour = face.skin_paint(x, y, z, crease * bare, fold)
     colour = mix(colour, face.mane_paint(from_axis, y), np.maximum.reduce((mane, crown, beard)))
     colour = mix(colour, face.horn_paint(z), horn)
-    colour = face.paint_eyes(paint_mouth(colour, x, y, z, normals), x, y, z)
+
+    for value, mask in zip((MOUTH, TONGUE, TOOTH), mouth):
+        colour = mix(colour, value * ones, mask)
+
+    colour = face.paint_eyes(colour, x, y, z)
+    glow = energy.head(x, y, z, crease * bare, fold, np.maximum.reduce((mane, crown, beard)), horn, mouth)
     carved = positions + normals * ((height * face.PLATE_HEIGHT + fold * 0.004) * bare)[:, None]
     mesh.vertices.foreach_set("co", carved.ravel())
     mesh.update()
 
-    return colour
+    return colour, glow
 
 
-def paint_vertices(mesh, colour: np.ndarray) -> None:
-    attribute = mesh.color_attributes.new("Paint", "FLOAT_COLOR", "POINT")
-    linear = np.where(colour <= 0.04045, colour / 12.92, ((colour + 0.055) / 1.055) ** 2.4)
+def paint_vertices(mesh, name: str, values: np.ndarray) -> None:
+    mesh.color_attributes.new(name, "FLOAT_COLOR", "POINT").data.foreach_set("color", np.column_stack((values, np.ones(len(values)))).ravel())
 
-    attribute.data.foreach_set("color", np.column_stack((linear, np.ones(len(colour)))).ravel())
+
+def linear_of(colour: np.ndarray) -> np.ndarray:
+    return np.where(colour <= 0.04045, colour / 12.92, ((colour + 0.055) / 1.055) ** 2.4)
 
 
 def bake(source, game, kind: str, samples: int) -> np.ndarray:
@@ -218,7 +223,7 @@ def bake_head(source, game) -> tuple:
     paint.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
     source.data.materials.clear()
     source.data.materials.append(paint)
-    target = bpy.data.materials.new("M_DragonHead")
+    target = bpy.data.materials.new("Bake")
     target.use_nodes = True
     game.data.materials.clear()
     game.data.materials.append(target)
@@ -232,10 +237,12 @@ def bake_head(source, game) -> tuple:
     pipeline.activate(game)
     source.select_set(True)
     colour = bake(source, game, "EMIT", 4)
+    attribute.layer_name = "Light"
+    glow = bake(source, game, "EMIT", 4)
     normal = bake(source, game, "NORMAL", 4)
     shade = bake(source, game, "AO", 48)
 
-    return colour, normal, shade
+    return colour, glow, normal, shade
 
 
 def head_image(colour: np.ndarray, shade: np.ndarray) -> np.ndarray:
@@ -262,11 +269,25 @@ def close_jaw(target, weights: np.ndarray = None) -> None:
     set_jaw(target, 1.0 - weights)
 
 
+def set_flame(target, weights: np.ndarray) -> None:
+    """How much each vertex flickers when the dragon is energy (tips of the crest, mane and whiskers)."""
+    target.data.attributes.new("Flame", "FLOAT", "POINT").data.foreach_set("value", weights)
+
+
 def set_jaw(target, red: np.ndarray) -> None:
+    """Vertex colour: red 0 = jaw, green 0 = flickers."""
     colours = np.ones((len(target.data.vertices), 4))
     colours[:, 0] = red
     attribute = target.data.color_attributes.new("Jaw", "FLOAT_COLOR", "POINT")
     attribute.data.foreach_set("color", colours.ravel())
+    weight = target.data.attributes.get("Flame")
+
+    if weight is not None:
+        values = np.empty(len(target.data.vertices))
+        weight.data.foreach_get("value", values)
+        colours[:, 1] = 1.0 - values
+        attribute.data.foreach_set("color", colours.ravel())
+
     target.data.color_attributes.render_color_index = target.data.color_attributes.active_color_index = 0
 
 
@@ -278,21 +299,26 @@ def build_head() -> tuple:
     source = pipeline.load_raw({"species": "dragon_head"})
     cut_head(source)
     game = pipeline.build_game_mesh(source, {"species": "head", "voxel_size": HEAD_VOXEL, "smooth_iterations": 1, "triangles": HEAD_TRIANGLES})
-    paint_vertices(source.data, carve_head(source))
+    colour, glow = carve_head(source)
+    paint_vertices(source.data, "Paint", linear_of(colour))
+    paint_vertices(source.data, "Light", glow)
     game.name = game.data.name = "Head"
 
     while game.data.color_attributes:
         game.data.color_attributes.remove(game.data.color_attributes[0])
 
     pipeline.unwrap(game, {})
-    colour, normal, shade = bake_head(source, game)
+    colour, glow, normal, shade = bake_head(source, game)
     game.data.vertices.foreach_set("co", face.sharper_fangs(pipeline.positions_of(game.data)).ravel())
+    raw = pipeline.positions_of(game.data)
+    lock = smoothstep(0.2, 0.32, np.hypot(raw[:, 0], raw[:, 2] - RAW_AXIS)) * smoothstep(-0.08, 0.02, raw[:, 1]) * (np.abs(raw[:, 0]) > 0.14)
+    set_flame(game, lock)
     close_jaw(game)
     to_metres(game)
     bpy.data.objects.remove(source)
     bpy.context.view_layer.update()
 
-    return game, head_image(colour, shade), normal
+    return game, head_image(colour, shade), energy.head_image(glow, shade), normal
 
 
 # ---------------------------------------------------------------- body
@@ -348,6 +374,7 @@ def flame(root: Vector, along: Vector, up: Vector, length: float, width: float, 
     uv[:, 0] = skin.BODY_SHARE + uv[:, 0] * (1.0 - skin.BODY_SHARE)
     uv[:, 1] = 0.02 + uv[:, 1] * 0.96
     set_uv(made, uv)
+    set_flame(made, np.repeat(shares, 4) ** 1.5)
 
     return made
 
@@ -526,6 +553,30 @@ def build_spikes():
     return join("Spikes", parts)
 
 
+def build_aura():
+    """Two ribbons winding round one trunk, half a turn each, so the next trunk carries them on (energy dragon only)."""
+    steps = 32
+    vertices, faces, uv = [], [], []
+
+    for strand in (0, 1):
+        for step in range(steps + 1):
+            share = step / steps
+            turn = math.pi * (share + strand)
+            away = RADIUS * (1.75 + 0.35 * math.sin(2 * math.pi * share))
+            middle = Vector((math.sin(turn) * away, share * TRUNK_METRES, math.cos(turn) * away))
+            vertices += [tuple(middle + Vector((0, half, 0))) for half in (-0.9, 0.9)]
+            uv += [(0.0, strand), (1.0, strand)]
+
+        start = strand * 2 * (steps + 1)
+        faces += [(start + 2 * k, start + 2 * k + 1, start + 2 * k + 3, start + 2 * k + 2) for k in range(steps)]
+
+    made = new_object("Aura", vertices, faces)
+    set_uv(made, np.array(uv, dtype=float))
+    bend_everywhere(made)
+
+    return made
+
+
 # ---------------------------------------------------------------- materials, export
 
 def image_of(name: str, pixels: np.ndarray, is_data: bool):
@@ -568,10 +619,11 @@ def finish(target, bend: float = None) -> None:
 
 
 def build() -> None:
-    head, head_colour, head_normal = build_head()
+    head, head_colour, head_light, head_normal = build_head()
     body = build_body()
     legs = [build_legs("LegsFront", 1.0), build_legs("LegsBack", -1.0)]
     spikes = build_spikes()
+    aura = build_aura()
     whiskers = join("Whiskers", [whisker(1.0), whisker(-1.0)])
     body_material = material_of("M_DragonBody", *skin.paint_body(math.pi * RADIUS, TRUNK_METRES))
 
@@ -580,13 +632,20 @@ def build() -> None:
     finish(whiskers, HEAD_ANCHOR)
     finish(spikes, HEAD_ANCHOR)
 
-    for piece in (*body, *legs):
+    for piece in (*body, *legs, aura):
         finish(piece)
 
-    for piece in (*body, *legs, whiskers, spikes):
+    for piece in (*body, *legs, whiskers, spikes, aura):
         wear(piece, body_material)
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+
+    for name, pixels in (("head", head_light), ("body", energy.body())):
+        image = image_of(f"dragon_light_{name}", pixels, True)
+        image.filepath_raw = str(OUTPUT.parent / f"{image.name}.png")
+        image.file_format = "PNG"
+        image.save()
+
     pipeline.say("DRAGON", {piece.name: sum(len(face.vertices) - 2 for face in piece.data.polygons) for piece in (head, whiskers, spikes, *body, *legs)})
     bpy.ops.wm.save_as_mainfile(filepath=str(pipeline.CACHE.parent / "dragon.blend"))
     bpy.ops.export_scene.gltf(

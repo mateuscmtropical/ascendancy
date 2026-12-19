@@ -7,16 +7,22 @@ extends Node3D
 
 const MODEL: PackedScene = preload("res://art/vfx/dragon/dragon.glb")
 const SHADER: Shader = preload("res://art/shaders/dragon_body.gdshader")
+const AURA_SHADER: Shader = preload("res://art/shaders/dragon_aura.gdshader")
+const SOLID_SHADER: Shader = preload("res://art/shaders/dragon_solid.gdshader")
+## As linhas de luz de cada pintura do modelo, pelo nome do material dela.
+const HEAD_MATERIAL: String = "M_DragonHead"
+const HEAD_LIGHT: Texture2D = preload("res://art/vfx/dragon/dragon_light_head.png")
+const BODY_LIGHT: Texture2D = preload("res://art/vfx/dragon/dragon_light_body.png")
 const RADIUS: float = 2.8
 ## A cabeça é dura: vai inteira pelo ponto do caminho que está isto atrás do focinho.
-const HEAD_METRES: float = 9.0
+const HEAD_METRES: float = 11.0
 const TRUNK_METRES: float = 12.0
 const TAIL_METRES: float = 24.0
 ## Onde as pernas nascem: as da frente contadas do focinho, as de trás da ponta do rabo.
 const FRONT_LEGS_AT: float = 22.0
 const BACK_LEGS_BEFORE_END: float = 40.0
 ## A dobradiça da mandíbula (altura e z) e quanto ela desce escancarada, medidas no modelo.
-const JAW_HINGE: Vector2 = Vector2(-0.415, -6.12)
+const JAW_HINGE: Vector2 = Vector2(-0.415, -8.12)
 const JAW_ANGLE: float = 0.75
 ## Folga em volta do caminho para a câmera nunca esconder o corpo dobrado no vértice.
 const BOX_MARGIN: float = 16.0
@@ -26,7 +32,11 @@ const BOX_MARGIN: float = 16.0
 ## para o rabo ainda sair do círculo quando a cara bate.
 var body_metres: float = 165.0
 
-## Um material por pintura do modelo (cabeça e corpo), todos com o mesmo shader.
+## De carne, escama e ouro (o bicho guardado para ser lendário) em vez de energia (a magia). Antes
+## de build.
+var is_solid: bool = false
+
+## Um material por pintura do modelo (cabeça e corpo), todos com o mesmo shader, e o dos rastros.
 var _skins: Dictionary[Material, ShaderMaterial] = {}
 
 
@@ -44,9 +54,15 @@ func build(path: DragonPath) -> void:
 	body_metres = HEAD_METRES + TRUNK_METRES * trunk_count + TAIL_METRES
 	_add_piece(model, ^"Head", 0.0, box)
 	_add_piece(model, ^"Whiskers", 0.0, box)
+	_add_piece(model, ^"Spikes", 0.0, box)
 
 	for index in trunk_count:
 		_add_piece(model, ^"Trunk", HEAD_METRES + TRUNK_METRES * index, box)
+
+		if not is_solid:
+			_add_piece(model, ^"Aura", HEAD_METRES + TRUNK_METRES * index, box).material_override = (
+				_aura_skin()
+			)
 
 	_add_piece(model, ^"Tail", body_metres - TAIL_METRES, box)
 	_add_piece(model, ^"LegsFront", FRONT_LEGS_AT, box)
@@ -66,24 +82,46 @@ func paint(parameter: StringName, value: Variant) -> void:
 		skin.set_shader_parameter(parameter, value)
 
 
-func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> void:
+func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> MeshInstance3D:
 	var piece: MeshInstance3D = MeshInstance3D.new()
 
 	piece.mesh = (model.get_node(part) as MeshInstance3D).mesh
 	piece.material_override = _skin_of(piece.mesh.surface_get_material(0))
 	piece.custom_aabb = box
+
+	if not is_solid:
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 	add_child(piece)
 	piece.name = String(part) + str(get_child_count())
 	piece.set_instance_shader_parameter(&"piece_start", start)
+
+	return piece
+
+
+## Os rastros, desenhados depois do corpo, que tampa a metade de trás deles.
+func _aura_skin() -> ShaderMaterial:
+	if not _skins.has(null):
+		var skin: ShaderMaterial = ShaderMaterial.new()
+
+		skin.shader = AURA_SHADER
+		skin.render_priority = 1
+		_skins[null] = skin
+
+	return _skins[null]
 
 
 func _skin_of(original: BaseMaterial3D) -> ShaderMaterial:
 	if not _skins.has(original):
 		var skin: ShaderMaterial = ShaderMaterial.new()
 
-		skin.shader = SHADER
+		skin.shader = SOLID_SHADER if is_solid else SHADER
 		skin.set_shader_parameter(&"skin_texture", original.albedo_texture)
 		skin.set_shader_parameter(&"skin_normal", original.normal_texture)
+		skin.set_shader_parameter(
+			&"light_texture",
+			HEAD_LIGHT if original.resource_name == HEAD_MATERIAL else BODY_LIGHT
+		)
 		_skins[original] = skin
 
 	return _skins[original]

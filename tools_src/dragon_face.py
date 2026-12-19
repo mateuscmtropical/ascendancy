@@ -194,19 +194,27 @@ def skin_paint(x: np.ndarray, y: np.ndarray, z: np.ndarray, crease: np.ndarray, 
     return mix(colour, SKIN_DARK * ones, (1.0 - fold) * bump(y, -0.305, 0.06) * smoothstep(0.65, 0.67, z) * 0.55)
 
 
-def paint_eyes(colour: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
-    """A burning eye with a slit, in a socket black with shadow that runs back like war paint."""
-    ones = np.ones_like(colour)
+def eye_masks(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> tuple:
+    """Dark socket that runs back like war paint, the eyeball, and its slit."""
     away = np.linalg.norm(np.column_stack((x, y, z)) - EYE_CENTRE, axis=1)
     streak = np.hypot((y - EYE_CENTRE[1] - 0.03) / 0.085, (z - EYE_CENTRE[2] - 0.004 - 0.25 * (y - EYE_CENTRE[1])) / 0.034)
-    eye = smoothstep(EYE_RADIUS + 0.001, EYE_RADIUS - 0.002, away)
-    across, up = x - PUPIL_CENTRE[0], z - PUPIL_CENTRE[1]
-    fire = mix(EYE_HOT * ones, EYE_RIM * ones, smoothstep(0.004, 0.022, np.hypot(across, up)))
-    fire = mix(fire, PUPIL * ones, smoothstep(1.15, 0.85, np.hypot(across / 0.0042, up / 0.024)))
-    colour = mix(colour, SOCKET * ones, (1.0 - smoothstep(0.75, 1.15, streak)) * smoothstep(0.06, 0.075, x) * 0.9)
-    colour = mix(colour, SOCKET * ones, 1.0 - smoothstep(EYE_RADIUS + 0.006, EYE_RADIUS + 0.02, away))
+    socket = np.maximum(
+        (1.0 - smoothstep(0.75, 1.15, streak)) * smoothstep(0.06, 0.075, x) * 0.9,
+        1.0 - smoothstep(EYE_RADIUS + 0.006, EYE_RADIUS + 0.02, away),
+    )
+    slit = smoothstep(1.15, 0.85, np.hypot((x - PUPIL_CENTRE[0]) / 0.0042, (z - PUPIL_CENTRE[1]) / 0.024))
 
-    return mix(colour, fire, eye)
+    return socket, smoothstep(EYE_RADIUS + 0.001, EYE_RADIUS - 0.002, away), slit
+
+
+def paint_eyes(colour: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """A burning eye with a slit, in its dark socket."""
+    ones = np.ones_like(colour)
+    socket, eye, slit = eye_masks(x, y, z)
+    fire = mix(EYE_HOT * ones, EYE_RIM * ones, smoothstep(0.004, 0.022, np.hypot(x - PUPIL_CENTRE[0], z - PUPIL_CENTRE[1])))
+    colour = mix(colour, SOCKET * ones, socket)
+
+    return mix(colour, mix(fire, PUPIL * ones, slit), eye)
 
 
 def mane_paint(from_axis: np.ndarray, y: np.ndarray) -> np.ndarray:
