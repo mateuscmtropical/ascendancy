@@ -30,7 +30,7 @@ const BOX_MARGIN: float = 16.0
 
 ## O comprimento do dragão, do focinho à ponta do rabo: os troncos se repetem até dar (build
 ## arredonda para cima, em passos de TRUNK_METRES).
-var body_metres: float = 263.0
+var body_metres: float = 371.0
 
 ## De carne, escama e ouro (o bicho guardado para ser lendário) em vez de energia (a magia). Antes
 ## de build.

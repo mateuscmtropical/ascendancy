@@ -1,7 +1,7 @@
 extends GutTest
 ## O relógio do dragão: a ordem das fases e o focinho no caminho.
 
-const LENGTH: float = 371.1
+const LENGTH: float = 657.0
 const TICK: float = 1.0 / 60.0
 
 
@@ -9,9 +9,9 @@ func test_the_phases_come_in_order() -> void:
 	var moments: Array[float] = [
 		DragonClock.PORTAL_FROM,
 		DragonClock.EXIT_FROM,
-		DragonClock.ATTACK_ROAR_FROM,
 		DragonClock.HOLD_AT,
 		DragonClock.PULLED_AT,
+		DragonClock.ATTACK_ROAR_FROM,
 		DragonClock.TOUCH_AT,
 		DragonClock.IMPACT_AT,
 		DragonClock.GONE_AT,
@@ -89,7 +89,7 @@ func test_it_roars_out_of_the_portal_and_hits_the_ground_with_the_mouth_wide_ope
 	var peaks: int = 0
 	var was_wide: bool = false
 
-	for tick in ceili(DragonClock.HOLD_AT / TICK):
+	for tick in ceili(DragonClock.TOUCH_AT / TICK):
 		var is_wide: bool = DragonClock.mouth_open(tick * TICK) > 0.8
 
 		peaks += int(is_wide and not was_wide)
@@ -98,7 +98,8 @@ func test_it_roars_out_of_the_portal_and_hits_the_ground_with_the_mouth_wide_ope
 	assert_between(DragonClock.mouth_open(DragonClock.EXIT_FROM), 0.3, 0.6, "half open out")
 	assert_eq(peaks, 2, "the roar out of the portal and the one of the attack")
 	assert_lt(DragonClock.mouth_open(3.0), 0.3, "closed on the way round")
-	assert_eq(DragonClock.mouth_open(DragonClock.HOLD_AT), 1.0)
+	assert_lt(DragonClock.mouth_open(DragonClock.HOLD_AT), 0.3, "it opens to roar")
+	assert_gt(DragonClock.mouth_open(DragonClock.ATTACK_ROAR_FROM + 0.1), 0.9)
 	assert_eq(DragonClock.mouth_open(DragonClock.TOUCH_AT), 1.0)
 	assert_eq(DragonClock.mouth_open(DragonClock.IMPACT_AT), 1.0)
 	assert_eq(DragonClock.mouth_open(DragonClock.GONE_AT), 1.0)

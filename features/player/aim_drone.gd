@@ -81,6 +81,8 @@ var _mark_by_spell: Dictionary[AreaSpell, Decal] = {}
 var _look_tween: Tween
 ## Quantas cargas já começaram: a câmera segura pela anterior não mexe mais.
 var _charge_count: int = 0
+## Para onde a vista voltou a olhar; diferente disso, quem joga mexeu o mouse.
+var _held_pitch: float = 0.0
 var _layer: CanvasLayer = CanvasLayer.new()
 var _bar: Control = Control.new()
 
@@ -151,7 +153,7 @@ func _listen_to(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void
 	spell.charge_started.connect(_on_charge_started.bind(spell, look))
 	spell.aim_locked.connect(_go_back.bind(LOCKED_BACK_SECONDS, BACK_LIFT))
 	spell.released.connect(_on_released.unbind(1))
-	spell.fizzled.connect(_finish)
+	spell.fizzled.connect(_on_fizzled)
 
 
 func _on_charge_started(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void:
@@ -194,15 +196,14 @@ func _on_released() -> void:
 
 		return
 
-	var held_pitch: float = _look.back_pitch
 	var held_lift: float
 	var charge: int = _charge_count
 
 	if _is_out:
 		held_lift = _go_back(BACK_SECONDS, BACK_LIFT)
-		held_pitch = _camera_pitch()
 	else:
 		held_lift = player_camera.rise(BACK_LIFT)
+		_held_pitch = _look.back_pitch
 		_turn_look(_look.back_pitch, BACK_SECONDS)
 
 	await get_tree().create_timer(_look.held_up_seconds, false).timeout
@@ -212,10 +213,25 @@ func _on_released() -> void:
 		return
 
 	player_camera.rise(0.0)
+	_lower_look()
 
-	# Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse
-	# fica olhando para onde quis.
-	if is_equal_approx(_camera_pitch(), held_pitch):
+
+## Desistiu, ou a magia foi chamada de volta no ar.
+func _on_fizzled() -> void:
+	# Trocando de andar, o jogador inteiro está saindo da cena.
+	if not (is_inside_tree() and player_camera.is_inside_tree()):
+		return
+
+	_finish()
+
+
+## ower_look()
+
+
+## Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse fica
+## olhando para onde quis.
+func _lower_look() -> void:
+	if is_equal_approx(_camera_pitch(), _held_pitch):
 		_turn_look(0.0, DOWN_SECONDS, 0.0)
 
 
@@ -237,7 +253,7 @@ func _look_at_pitch(pitch: float, yaw_step: float) -> void:
 	player_camera.look_toward(_back_point(), pitch, pitch, yaw_step)
 
 
-## Desistiu, ou soltou com a vista já de volta.
+## A vista volta ao ombro.
 func _finish() -> void:
 	if _is_out:
 		_go_back(BACK_SECONDS, 0.0)
@@ -252,6 +268,7 @@ func _go_back(seconds: float, lift: float) -> float:
 	_range_by_spell[_spell].visible = false
 	_mark_by_spell[_spell].visible = false
 	player_camera.look_toward(_back_point(), _look.back_pitch)
+	_held_pitch = _camera_pitch()
 
 	return player_camera.rise(lift)
 

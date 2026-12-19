@@ -33,12 +33,17 @@ func _init(
 ## mapa) e daí em diante guia a mula, que passa a ir onde o corpo for (ver advance).
 func start(new_mount: MulaSemCabeca) -> void:
 	var to_mount: Vector3 = new_mount.global_position - _body.global_position
+	var wheel: SpellWheel = _body.get_node_or_null(^"SpellWheel") as SpellWheel
+
+	# Montado não se conjura: a magia na mão se desfaz antes de a montaria levar a câmera.
+	if wheel != null:
+		wheel.cancel_cast()
 
 	mount = new_mount
 	mount.has_rider = true
 	is_flying = false
 	stance = PlayerController.Stance.AIRBORNE
-	_camera.lift = RideTuning.CAMERA_LIFT
+	_camera.rise(RideTuning.CAMERA_LIFT)
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(to_mount)
 	_heading = new_mount.global_rotation.y
@@ -57,7 +62,7 @@ func stop() -> void:
 	mount = null
 	is_flying = false
 	_turbo_seconds_left = 0.0
-	_camera.lift = 0.0
+	_camera.rise(0.0)
 	_model.transform = Transform3D(Basis(Vector3.UP, _heading), Vector3.ZERO)
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(side_step)

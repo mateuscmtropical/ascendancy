@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 	var real_delta: float = delta / maxf(Engine.time_scale, MIN_TIME_SCALE)
 	var levels: Callable = _levels_by_phase[phase]
 
-	_clock += real_delta
+	_clock += delta if _is_far_from_blow() else real_delta
 	levels.call()
 	_advance_muffle(real_delta)
 	_advance_tinnitus(real_delta)
@@ -205,6 +205,14 @@ func listen_to(spell: AreaSpell) -> void:
 	spell.blasted.connect(_on_blasted)
 
 
+## O voo até perto do estouro anda no tempo do jogo: a roda de itens, que o deixa lento, não adianta
+## o silêncio.
+func _is_far_from_blow() -> bool:
+	return (
+		phase == Phase.RELEASED and _clock < _spell.flight_seconds() - ExplosionSpell.HUSH_SECONDS
+	)
+
+
 ## Abaixar (dB) que a música soma ao volume dela agora: o Soundscape aplica nos tocadores, para o
 ## acorde do estrondo, no mesmo barramento, não abaixar junto.
 func music_duck_db() -> float:
@@ -285,7 +293,7 @@ func _released_levels() -> void:
 	)
 
 	if _clock > _spell.flight_seconds() + RELEASE_TIMEOUT_SECONDS:
-		_enter(Phase.FIZZLED)
+		_on_fizzled()
 
 
 func _blasted_levels() -> void:

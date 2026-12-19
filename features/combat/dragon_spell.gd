@@ -34,7 +34,7 @@ const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
 const EXIT_ROAR_DB: float = 4.0
 ## O do ataque é o mais alto: só o estouro passa dele.
 const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
-const ATTACK_ROAR_DB: float = 3.0
+const ATTACK_ROAR_DB: float = 6.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/dragon/boom.wav")
 const BOOM_DB: float = 6.0
 ## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
@@ -81,6 +81,8 @@ func _call_off() -> void:
 	if is_dragon_out() and not _effect.has_landed():
 		_effect.queue_free()
 		_effect = null
+		# O som e a câmera que esperavam o estouro voltam já.
+		fizzled.emit()
 
 
 func farthest_cast() -> float:
@@ -97,6 +99,10 @@ func charge_ratio() -> float:
 
 func is_ready_to_fire() -> bool:
 	return charge_seconds >= CAST_SECONDS
+
+
+func is_in_flight() -> bool:
+	return is_dragon_out()
 
 
 func flight_seconds() -> float:

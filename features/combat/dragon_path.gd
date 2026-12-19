@@ -1,50 +1,68 @@
 class_name DragonPath
 extends RefCounted
-## O caminho do dragão, do portal no céu até o alvo: uma volta e meia em espiral descendo em roda do
-## alvo, uma volta grande de frente para quem conjura e o mergulho de cara (dono, 19/12: "tem que
-## dar mais voltas").
+## O caminho do dragão, do portal no céu até o alvo. Referência do dono (19/12): o Shenlong, com
+## as voltas largas, tortas e quase deitadas lá em cima ("mais ao redor em cima, não descendo
+## tanto"). Elas fecham para dentro; "pra atacar ele sobe perto do círculo mágico", passa por
+## cima delas, encara quem conjura e desce serpenteando ("reto demais é estranho, seria mais
+## curvo") até o meio do círculo do chão.
 ## Em metros a partir do alvo, com z para quem conjura e x para a direita dele. É assado uma vez
-## numa textura pequena (linhas: lugar, rumo e costas) que o shader do corpo lê para dobrar a malha
-## reta (dragon_path.gdshaderinc); aqui a mesma conta serve para a luz, o som e os testes.
+## numa textura pequena (linhas: lugar, rumo e costas) que o shader do corpo lê para dobrar a
+## malha reta (dragon_path.gdshaderinc); aqui a mesma conta serve para a luz, o som e os testes.
 ## As costas vão por transporte paralelo, voltando devagar para cima, sem virar de repente.
 
 ## Pontos de controle de uma B-spline cúbica (a curva passa perto deles, e só no primeiro e no
-## último por cima), ajustados para nenhuma volta ser mais fechada que o corpo aguenta, para uma
-## não alcançar a outra nem com as pernas, e para o mergulho (DragonClock.DIVE_METERS) ser reto:
-## a cabeça é dura, e torto ali o focinho erraria o alvo. Ele desce pelo lado e um pouco para quem
-## conjura, que vê de perfil a boca aberta até ela bater.
+## último por cima), ajustados por busca para nenhuma volta ser mais fechada que o corpo aguenta,
+## para uma não alcançar a outra nem com as pernas, e para os últimos metros serem retos: a
+## cabeça é dura, e torto ali o focinho erraria o alvo. Números do Claude, dono não escolheu.
 const POINTS: PackedVector3Array = [
 	Vector3(0.0, 80.0, 0.0),
-	Vector3(0.3, 74.0, 0.0),
-	Vector3(5.0, 69.0, -3.0),
-	Vector3(14.0, 66.5, -6.0),
-	Vector3(24.1, 65.0, 2.5),
-	Vector3(15.7, 63.7, 15.4),
-	Vector3(1.2, 62.4, 21.0),
-	Vector3(-13.7, 61.1, 16.9),
-	Vector3(-23.4, 59.8, 4.8),
-	Vector3(-24.1, 58.5, -10.6),
-	Vector3(-15.6, 57.2, -23.5),
-	Vector3(-1.1, 56.0, -29.0),
-	Vector3(13.8, 54.7, -24.8),
-	Vector3(23.4, 53.4, -12.7),
-	Vector3(24.1, 50.4, 2.8),
-	Vector3(15.5, 46.8, 15.6),
-	Vector3(0.9, 41.4, 21.0),
-	Vector3(-14.0, 34.2, 16.7),
-	Vector3(-23.5, 27.0, 4.6),
-	Vector3(-20.0, 13.5, -3.0),
-	Vector3(-11.0, 11.5, -9.0),
-	Vector3(-1.1, 11.9, -15.1),
-	Vector3(9.9, 12.8, -16.8),
-	Vector3(20.0, 16.0, -15.1),
-	Vector3(26.9, 22.0, -13.5),
-	Vector3(29.0, 29.0, -12.2),
-	Vector3(25.9, 35.0, -11.1),
-	Vector3(19.7, 36.3, -9.4),
-	Vector3(15.0, 32.8, -7.8),
-	Vector3(11.3, 24.7, -5.9),
-	Vector3(5.7, 12.5, -3.0),
+	Vector3(-4.4, 72.1, -1.6),
+	Vector3(-9.1, 71.2, -13.7),
+	Vector3(-9.6, 71.3, -19.9),
+	Vector3(-16.3, 75.6, -33.2),
+	Vector3(-9.6, 70.1, -46.3),
+	Vector3(25.3, 65.3, -44.5),
+	Vector3(45.0, 67.2, -31.9),
+	Vector3(55.7, 68.9, -14.6),
+	Vector3(56.0, 69.7, 3.9),
+	Vector3(46.2, 69.5, 20.3),
+	Vector3(28.5, 68.2, 31.7),
+	Vector3(6.7, 66.1, 36.4),
+	Vector3(-15.3, 63.6, 34.0),
+	Vector3(-33.4, 61.1, 25.2),
+	Vector3(-44.6, 59.2, 12.1),
+	Vector3(-47.2, 58.3, -2.6),
+	Vector3(-41.2, 58.4, -16.2),
+	Vector3(-28.1, 59.2, -26.3),
+	Vector3(-10.8, 60.5, -31.2),
+	Vector3(7.4, 61.5, -30.5),
+	Vector3(23.1, 61.7, -24.6),
+	Vector3(33.7, 60.7, -14.9),
+	Vector3(37.6, 58.3, -3.6),
+	Vector3(34.5, 55.0, 7.3),
+	Vector3(25.4, 51.6, 15.8),
+	Vector3(12.5, 48.3, 20.6),
+	Vector3(-1.6, 46.3, 21.1),
+	Vector3(-14.4, 46.1, 17.8),
+	Vector3(-23.5, 48.4, 11.6),
+	Vector3(-27.6, 52.8, 4.0),
+	Vector3(-26.5, 58.9, -3.4),
+	Vector3(-6.7, 56.6, -18.2),
+	Vector3(-0.3, 61.6, -15.7),
+	Vector3(5.0, 68.1, -14.1),
+	Vector3(3.8, 73.5, -9.5),
+	Vector3(0.0, 74.5, -3.0),
+	Vector3(-1.4, 73.8, 3.4),
+	Vector3(0.1, 73.6, 6.0),
+	Vector3(0.5, 67.9, 16.7),
+	Vector3(-1.4, 59.0, 27.0),
+	Vector3(-5.0, 51.0, 31.0),
+	Vector3(-13.1, 39.4, 29.4),
+	Vector3(-9.5, 33.0, 20.1),
+	Vector3(7.5, 31.3, 11.8),
+	Vector3(10.7, 24.0, 2.9),
+	Vector3(7.1, 15.8, 1.9),
+	Vector3(3.5, 7.9, 1.0),
 	Vector3(0.0, 0.0, 0.0),
 ]
 ## Distância pedida entre duas amostras da textura (a de verdade, step, divide a curva certinho).

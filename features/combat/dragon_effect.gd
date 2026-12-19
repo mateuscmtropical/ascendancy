@@ -12,12 +12,12 @@ const EXPLOSION_SCENE: PackedScene = preload("res://features/destruction/explosi
 ## Números do Claude, dono não escolheu ("o círculo tem que ser mais alto", 19/12). Tudo que voa
 ## é maior que o modelo este tanto, e o portal fica a 100 m do chão.
 const FLIGHT_SCALE: float = 1.25
-## Os círculos do céu, do de cima para o do portal, na ordem em que a conjuração os desenha: tipo,
-## raio e quanto abaixo do primeiro (metros do modelo).
+## Os círculos do céu, na ordem em que a conjuração os desenha: tipo, raio e quanto acima do portal
+## (metros do modelo). Os menores ficam por dentro e por cima do grande: o dragão sai e ataca livre.
 const SKY_CIRCLES: Array[Array] = [
 	[MagicCircles.Kind.SEAL, 36.0, 0.0],
-	[MagicCircles.Kind.GRAVITY, 23.0, 5.0],
-	[MagicCircles.Kind.LIGHTNING, 13.0, 9.0],
+	[MagicCircles.Kind.GRAVITY, 23.0, 6.0],
+	[MagicCircles.Kind.LIGHTNING, 13.0, 11.0],
 ]
 ## O do chão tem o raio do estouro.
 const CIRCLE_RADIUS: float = DragonSpell.BLAST_RADIUS
@@ -100,7 +100,7 @@ func _ready() -> void:
 	_turned.add_child(_body)
 	_body.build(path)
 	for circle in SKY_CIRCLES:
-		_sky.append(_add_circle(circle[0], circle[1], portal_height - circle[2]))
+		_sky.append(_add_circle(circle[0], circle[1], portal_height + circle[2]))
 
 	_portal = _add_circle(MagicCircles.Kind.SUN, PORTAL_RADIUS, portal_height)
 	_add_ground_circle()

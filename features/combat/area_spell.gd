@@ -42,6 +42,12 @@ func is_ready_to_fire() -> bool:
 	return true
 
 
+## Solta, ainda no ar: até acabar, nenhuma outra magia de área começa (SpellWheel.can_use), senão as
+## duas disputam a câmera e o silêncio.
+func is_in_flight() -> bool:
+	return false
+
+
 ## Segundos entre soltar e o estouro.
 func flight_seconds() -> float:
 	return 0.0

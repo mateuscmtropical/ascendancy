@@ -244,9 +244,9 @@ func test_the_held_full_charge_loops_its_last_second() -> void:
 	)
 
 
-## No vídeo v2 a chuva tocava tão alta quanto o estouro do dragão, e ele sumia nela: no voo o resto
-## abaixa, e cala de vez só no instante antes da batida.
-func test_the_rain_steps_back_for_the_dragon_and_hushes_right_before_the_blow() -> void:
+## Cala de vez só no instante antes da batida, no tempo do jogo: com a roda de itens aberta (tudo
+## lento) o silêncio vinha segundos antes.
+func test_the_hush_waits_for_the_dragon_to_strike() -> void:
 	var hearing: ExplosionHearing = add_child_autofree(ExplosionHearing.new())
 	var spell: DragonSpell = autofree(DragonSpell.new())
 
@@ -259,7 +259,9 @@ func test_the_rain_steps_back_for_the_dragon_and_hushes_right_before_the_blow() 
 	assert_almost_eq(hearing.effects_db(), DragonSpell.CAST_DIP_DB, 0.01)
 
 	spell.released.emit(DragonSpell.ENERGY)
+	Engine.time_scale = 0.2
 	hearing._process(DragonClock.IMPACT_AT - 1.0)
+	Engine.time_scale = 1.0
 	assert_gt(hearing.effects_db(), ExplosionHearing.SILENT_DB, "still raining")
 	hearing._process(0.95)
 	assert_eq(hearing.effects_db(), ExplosionHearing.SILENT_DB)

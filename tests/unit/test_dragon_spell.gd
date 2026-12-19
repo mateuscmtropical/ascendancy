@@ -226,6 +226,47 @@ func test_lowering_the_view_does_not_turn_it_sideways() -> void:
 	assert_almost_eq(camera.global_rotation.y, yaw, 0.01)
 
 
+## Desistir depois da trava deixava a câmera virada para o céu, descendo para dentro do capim.
+func test_giving_up_after_the_aim_locks_lowers_the_look() -> void:
+	_spell.begin_charge()
+	await wait_seconds(0.2)
+	_spell.charge_seconds = DragonSpell.LOCK_SECONDS
+	await wait_seconds(AimDrone.LOCKED_BACK_SECONDS + 0.2)
+	assert_gt(_spell.aim_camera.pitch(), 0.3)
+	_spell.cancel()
+	await wait_seconds(maxf(AimDrone.DOWN_SECONDS, PlayerCamera.RISE_SECONDS) + 0.2)
+
+	assert_almost_eq(_spell.aim_camera.pitch(), 0.0, 0.02)
+	assert_almost_eq(_spell.aim_camera.lift, 0.0, 0.01)
+
+
+## No vídeo v2 a chuva tocava tão alta quanto o estouro do dragão, e ele sumia nela. Chamado de
+## volta no ar, o som volta também, em vez de calar esperando um golpe que não vem.
+func test_the_rain_steps_back_while_it_flies_and_returns_if_called_off() -> void:
+	var hearing: ExplosionHearing = add_child_autofree(ExplosionHearing.new())
+
+	hearing.listen_to(_spell)
+	_cast()
+	await wait_seconds(0.3)
+	assert_almost_eq(hearing.effects_db(), DragonSpell.FLIGHT_DIP_DB, 0.01)
+
+	Destruction.restore_world(get_tree())
+	await wait_seconds(ExplosionHearing.FIZZLE_RETURN_SECONDS + 0.2)
+	assert_eq(hearing.phase, ExplosionHearing.Phase.IDLE)
+	assert_eq(hearing.effects_db(), 0.0)
+
+
+## As duas no ar disputavam a câmera e o silêncio.
+func test_no_explosion_starts_while_the_dragon_flies() -> void:
+	var explosion: ExplosionSpell = _player.get_node("ExplosionSpell")
+
+	_player.get_node("Vitals").refill()
+	assert_true(_wheel.can_use(explosion))
+	_cast()
+	_player.get_node("Vitals").refill()
+	assert_false(_wheel.can_use(explosion))
+
+
 func test_restoring_the_world_calls_off_a_dragon_in_the_air() -> void:
 	watch_signals(_spell)
 	_cast()

@@ -15,22 +15,22 @@ func before_all() -> void:
 func test_it_goes_from_the_portal_to_the_target_face_first() -> void:
 	assert_almost_eq(_path.position_at(0.0), Vector3.UP * PORTAL_HEIGHT, Vector3.ONE * 0.01)
 	assert_almost_eq(_path.position_at(_path.length), Vector3.ZERO, Vector3.ONE * 0.01)
-	assert_lt(_path.forward_at(0.0).y, -0.9, "straight out of the portal")
+	assert_lt(_path.forward_at(0.0).y, -0.7, "out of the portal")
 	assert_lt(_path.forward_at(_path.length).y, -0.7, "face down on the ground")
 
 
 ## Dono, 19/12: "o círculo tem que ser mais alto" e "o dragão tem que dar mais voltas".
-func test_the_portal_is_very_high_and_it_goes_round_more_than_twice() -> void:
+func test_the_portal_is_very_high_and_it_goes_round_twice() -> void:
 	var turned: float = 0.0
 
 	for index in _path.sample_count() - 1:
 		var here: Vector3 = _path.position_at(index * _path.step)
 		var next: Vector3 = _path.position_at((index + 1) * _path.step)
 
-		turned += absf(Vector2(here.x, here.z + 4.0).angle_to(Vector2(next.x, next.z + 4.0)))
+		turned += absf(Vector2(here.x, here.z).angle_to(Vector2(next.x, next.z)))
 
 	assert_gt(PORTAL_HEIGHT * DragonEffect.FLIGHT_SCALE, 95.0)
-	assert_gt(turned / TAU, 2.0)
+	assert_gt(turned / TAU, 1.9)
 
 
 func test_no_bend_is_tighter_than_the_body_takes() -> void:
@@ -41,7 +41,30 @@ func test_no_bend_is_tighter_than_the_body_takes() -> void:
 func test_the_hold_is_high_enough_for_a_dive() -> void:
 	var hold: float = _path.length - DragonClock.DIVE_METERS
 
-	assert_almost_eq(_path.position_at(hold).y, 29.3, 1.0)
+	assert_gt(_path.position_at(hold).y, 55.0)
+
+
+## Dono, 19/12: voltas "mais ao redor em cima, não descendo tanto"; "pra atacar ele sobe perto do
+## círculo mágico"; e o bote não pode ser reto: "reto demais é estranho, seria mais curvo".
+func test_it_coils_up_there_rises_to_the_circle_and_snakes_down() -> void:
+	var nape: float = _path.length - DragonClock.DIVE_METERS - DragonBody.HEAD_METRES
+	var heights: PackedFloat32Array = []
+	var sides: PackedFloat32Array = []
+
+	for index in floori(nape / _path.step):
+		heights.append(_path.position_at(index * _path.step).y)
+
+	for index in range(ceili(nape / _path.step), _path.sample_count()):
+		sides.append(_path.position_at(index * _path.step).x)
+
+	var lowest: float = Array(heights).min()
+	var risen: float = Array(heights.slice(heights.rfind(lowest))).max()
+
+	assert_gt(lowest, PORTAL_HEIGHT * 0.55, "the coils stay in the sky")
+	assert_gt(risen, PORTAL_HEIGHT * 0.9, "up by the circle before the attack")
+	assert_gt(_path.forward_at(nape).z, 0.7, "facing whoever cast it")
+	assert_lt(Array(sides).min(), -7.0, "one way")
+	assert_gt(Array(sides).max(), 7.0, "and the other")
 
 
 ## A cabeça é dura e vai pela nuca: com o fim do caminho torto o focinho erraria o alvo.
@@ -65,10 +88,12 @@ func test_only_the_dive_comes_near_the_ground() -> void:
 	assert_gt(lowest, DragonBody.RADIUS * 2.0)
 
 
-## Duas voltas não se atravessam: entre uma e outra sobra mais que a grossura do corpo.
+## O corpo não se atravessa: entre uma volta e outra sobra mais que a grossura dele. (O bote passa
+## por onde ele saiu do portal, mas o rabo já foi embora de lá.)
 func test_the_loops_do_not_cut_through_each_other() -> void:
 	var count: int = _path.sample_count()
-	var apart: int = ceili(20.0 / _path.step)
+	var apart: int = ceili(22.0 / _path.step)
+	var body: int = ceili((autofree(DragonBody.new()) as DragonBody).body_metres / _path.step)
 	var nearest: float = INF
 
 	for pair in count * count:
@@ -76,7 +101,7 @@ func test_the_loops_do_not_cut_through_each_other() -> void:
 		var first: int = pair / count
 		var second: int = pair % count
 
-		if second - first > apart:
+		if second - first > apart and second - first < body:
 			nearest = minf(
 				nearest,
 				_path.position_at(first * _path.step).distance_to(

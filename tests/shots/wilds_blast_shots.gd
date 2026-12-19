@@ -7,8 +7,9 @@ extends Node3D
 ## vai para o pé da encosta mais alta por perto; [--approach=metros] anda isso em direção a ela)
 ## [--spell=t,carga em segundos] dispara a magia de verdade do jogador (carrega em t, solta depois
 ## da carga); [--cleave=t,carga], [--fireball=t,carga] e [--dragon=t,segurando] o mesmo com o corte,
-## a bola de fogo e o dragão (as câmeras side, far e edge passam a olhar para o alvo dele);
-## [--stroke=x,y,x,y,...] risca o corte durante a carga, passando pelos pontos da tela (em alturas
+## a bola de fogo e o dragão (só sai com DragonSpell.CAST_SECONDS segurados; as câmeras side, far e
+## edge passam a olhar para o alvo dele); [--stroke=x,y,x,y,...] risca o corte durante a carga,
+## passando pelos pontos da tela (em alturas
 ## de tela a partir do meio, y para baixo: StrokeHand; mais de dois dão curva ou zigue-zague);
 ## [--scar=t,raio da bola de fogo] só abre um chão de cratera intacto no alvo (conferir a emenda);
 ## [--view=player|current|side|far|edge,...] câmera de cada print (current: a que o jogo mostra,
@@ -343,7 +344,7 @@ func _cast_later(spell: Node, values: PackedFloat64Array) -> void:
 	spell.release()
 
 	if spell is DragonSpell:
-		_target = spell.locked_target
+		_target = spell.target_now()
 
 
 ## Os pontos da tela de --stroke (x,y,x,y,...).

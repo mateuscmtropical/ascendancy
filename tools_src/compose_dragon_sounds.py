@@ -182,7 +182,8 @@ def boom() -> np.ndarray:
 
 def cast_loop() -> np.ndarray:
     """The power gathering: from a whisper of wind to the full circle, a heartbeat that runs faster and faster, a
-    chord climbing an octave, fire and glitter joining in the second half. Only rises; it does not loop."""
+    chord climbing an octave, fire and glitter joining in the second half. Its last second loops (see the .import) while the full spell is held:
+    that second ends fading into what comes right before it."""
     generator = np.random.default_rng(2630)
     length = int(CAST_SECONDS * RATE)
     progress = timeline(CAST_SECONDS) / CAST_SECONDS
@@ -209,7 +210,12 @@ def cast_loop() -> np.ndarray:
     )
     drive = np.tanh(gathered * (0.35 + 0.5 * progress))
 
-    return normalized(fade_edges(drive * 10.0 ** (-26.0 * (1.0 - progress) / 20.0), 0.2, 0.01), PEAK * 0.8)
+    rising = fade_edges(drive * 10.0 ** (-26.0 * (1.0 - progress) / 20.0), 0.2, 0.0)
+    blend = np.linspace(0.0, 1.0, int(0.15 * RATE))
+    lead_in = rising[length - RATE - len(blend) : length - RATE]
+    rising[-len(blend) :] = rising[-len(blend) :] * np.sqrt(1.0 - blend) + lead_in * np.sqrt(blend)
+
+    return normalized(rising, PEAK * 0.8)
 
 
 SOUNDS = {"roar_exit": roar_exit, "roar_attack": roar_attack, "boom": boom, "cast_loop": cast_loop}
