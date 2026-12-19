@@ -5,12 +5,12 @@ extends RefCounted
 ## (WildsTerrain.WORLD_HALF_SIZE, sem a cordilheira da borda); cada casa tem um bando com chance
 ## SITE_CHANCE, num ponto sorteado dentro dela. A espécie sai da faixa de distância da vila: perto,
 ## javali e slime; longe, lobo e goblin. Fora as casas coladas na vila e nos bandos dos anéis dela
-## (CreatureRings) e as dentro de cidade e posto (FloorLayout). Os focos de bandido do plano ganham
-## bandos de bandido fixos, e o posto tomado vira um acampamento deles. Água só se confere na hora
-## de nascer (o terreno longe ainda não carregou).
+## (CreatureRings) e as dentro de cidade, posto e foco de bandido (FloorLayout). Os focos do plano
+## ganham bandos de bandido fixos, e o posto tomado vira um acampamento deles. Água só se confere na
+## hora de nascer (o terreno longe ainda não carregou).
 
-## Um bando a cada ~100 m, como os campos de caça dos MMOs (World of Warcraft, Ragnarok), o molde do
-## andar: de qualquer lugar há uns 5 bandos a CreatureRings.WAKE_DISTANCE do jogador. Com casas de
+## Um bando a cada ~75 m, como os campos de caça dos MMOs (World of Warcraft, Ragnarok), o molde do
+## andar: de qualquer lugar há uns 8 bandos a CreatureRings.WAKE_DISTANCE do jogador. Com casas de
 ## 240 m havia 0,7 e se andava no vazio (o dono, 19/12: "o mapa inteiro deve estar repleto de
 ## mobs"). Números do Claude, dono não escolheu.
 const CELL: float = 75.0
@@ -72,7 +72,7 @@ static func _is_free(
 ) -> bool:
 	var reach: float = spot.length()
 
-	if reach <= RINGS_REACH or layout.is_settled_at(spot):
+	if reach <= RINGS_REACH or layout.is_settled_at(spot) or layout.is_in_camp(spot):
 		return false
 
 	return reach > RINGS_END or not ring_sites.any(_is_beside.bind(spot))

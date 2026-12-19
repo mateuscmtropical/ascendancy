@@ -138,7 +138,7 @@ func _spawn_packs(heading: float) -> void:
 
 	var ahead: Vector3 = Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, heading)
 	var side: Vector3 = Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, heading)
-	var rings: CreatureRings = _hub.get("_creatures") as CreatureRings
+	var rings: CreatureRings = _hub.get_node("OpenWorld/Creatures") as CreatureRings
 
 	for pack_index in names.size():
 		var shift: float = (pack_index - (names.size() - 1) * 0.5) * PACK_GAP
@@ -205,9 +205,12 @@ func _step_level() -> void:
 	_arguments["_leveled"] = ""
 	(_player.get_node("PlayerCombat") as PlayerCombat).earn_xp(PlayerCombat.XP_PER_LEVEL)
 	print("LEVEL frame=%d" % Engine.get_frames_drawn())
-	get_tree().create_timer(
-		_arguments.get("--open-level-at", "-1").to_float() - at_seconds
-	).timeout.connect(_open_level_panel)
+	(
+		get_tree()
+		. create_timer(_arguments.get("--open-level-at", "-1").to_float() - at_seconds)
+		. timeout
+		. connect(_open_level_panel)
+	)
 
 
 func _open_level_panel() -> void:

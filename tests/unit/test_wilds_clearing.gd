@@ -123,19 +123,17 @@ func test_flora_ramps_gradually_across_outer_blend_ring() -> void:
 	assert_gt(counts["outside_flora"], 200, "fora do anel o mato continua nascendo normalmente")
 
 
-func test_no_fauna_inside_footprint_and_ring() -> void:
-	var intruding_animals: int = _count_intruding_animals(_ring_chunks)
-	var outside_animals: int = _count_outside_animals(_ring_chunks)
+## Nem com o bando espalhado em volta do lugar. Na faixa de mistura pode: os anéis começam a 40 m.
+func test_no_creature_group_lives_in_town() -> void:
+	var rings: CreatureRings = autofree(CreatureRings.new())
+	var intruding: Array
 
-	for extra_seed in EXTRA_SEEDS:
-		var terrain: WildsTerrain = WildsTerrain.new(extra_seed, 0, _clearing)
-		var chunks: Array[WildsChunk] = _build_ring_chunks(terrain)
+	rings.clearing = _clearing
+	rings.place_sites(SEED)
+	intruding = rings.sites().filter(_is_in_town)
 
-		intruding_animals += _count_intruding_animals(chunks)
-		outside_animals += _count_outside_animals(chunks)
-
-	assert_eq(intruding_animals, 0, "nenhum bicho selvagem nasce na pegada + anel")
-	assert_gt(outside_animals, 0, "bichos selvagens continuam nascendo fora do anel")
+	assert_gt(rings.sites().size(), 1000)
+	assert_eq(intruding.size(), 0)
 
 
 func test_no_rivers_or_lakes_inside_footprint_and_ring() -> void:
@@ -358,35 +356,6 @@ func _count_inner_obstacles(chunk: WildsChunk) -> int:
 	return intruding
 
 
-func _count_intruding_animals(chunks: Array[WildsChunk]) -> int:
-	var intruding: int = 0
-
-	for chunk in chunks:
-		intruding += _count_chunk_animals(chunk, true)
-
-	return intruding
-
-
-func _count_outside_animals(chunks: Array[WildsChunk]) -> int:
-	var outside: int = 0
-
-	for chunk in chunks:
-		outside += _count_chunk_animals(chunk, false)
-
-	return outside
-
-
-func _count_chunk_animals(chunk: WildsChunk, count_inside: bool) -> int:
-	var matches: int = 0
-
-	for spot in chunk.animal_spots:
-		var is_inside: bool = _clearing.is_excluded(spot.x, spot.z)
-
-		matches += int(is_inside == count_inside)
-
-	return matches
-
-
 func _count_wet_samples_in_clearing(terrain: WildsTerrain) -> int:
 	var wet_count: int = 0
 	var total: int = WATER_GRID_SPAN.x * WATER_GRID_SPAN.y
@@ -445,3 +414,7 @@ func _count_cutout_triangles(chunk: WildsChunk) -> int:
 		intruding += int(_clearing.is_in_cutout(corner.x + center.x, corner.z + center.z))
 
 	return intruding
+
+
+func _is_in_town(site: CreatureRings.Site) -> bool:
+	return _clearing.distance_to_footprint(site.spot.x, site.spot.z) < CreatureRings.GROUP_SPREAD

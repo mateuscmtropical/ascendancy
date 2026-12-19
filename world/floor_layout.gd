@@ -47,6 +47,14 @@ func is_settled_at(point: Vector2) -> bool:
 	return in_lake or towns.any(_covers.bind(point)) or posts.any(_covers.bind(point))
 
 
+## O ponto cai num foco de bandidos (só bandido nasce ali).
+func is_in_camp(point: Vector2) -> bool:
+	return bandit_camps.any(
+		func(camp: Dictionary) -> bool:
+			return point.distance_to(spot_of(camp)) <= camp.get("radius", 0.0)
+	)
+
+
 static func _covers(entry: Dictionary, point: Vector2) -> bool:
 	var half: float = entry.get("size", 0.0) / 2.0
 	var offset: Vector2 = (point - spot_of(entry)).abs()

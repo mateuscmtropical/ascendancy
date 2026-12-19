@@ -240,6 +240,10 @@ func _wake_site(rings: CreatureRings, site: CreatureRings.Site) -> void:
 	_prey.global_position = site.spot
 	rings._process(step)
 
+	# Um bicho por quadro.
+	for frame in CreatureRings.MAX_ALIVE:
+		rings._process(0.0)
+
 
 func _loaded_scene_path(body: CreatureBody) -> String:
 	return body._model.scene_file_path if body.has_model() else ""

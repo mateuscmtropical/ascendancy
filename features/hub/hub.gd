@@ -43,7 +43,6 @@ var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _world: OpenWorld = OpenWorld.new()
 ## Javalis, slimes, lobos e goblins em anéis em volta da vila.
-var _creatures: CreatureRings = CreatureRings.new()
 ## Fumaça das chaminés da vila.
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 var _lair: BoitataLair = BoitataLair.new()
@@ -176,6 +175,7 @@ func _open_wilds() -> void:
 	_world.horizon = _horizon
 	_world.player = _player
 	_world.day_night = _day_night
+	_world.pens.assign($FarmAnimals.get_children())
 	_world.life.add_town_trees($Trees)
 	add_child(_world)
 	_world.open(world_seed, 0, clearing)
@@ -183,22 +183,8 @@ func _open_wilds() -> void:
 	_world.add_lair(_lair, "BoitataLair")
 	_world.start_at(_player.global_position)
 	_world.open_audio(_world_audio)
-	_open_creatures(clearing)
 	_open_tavern()
 	_select_camera.far = OpenWorld.CAMERA_FAR
-
-
-func _open_creatures(clearing: WildsClearing) -> void:
-	_creatures.name = "Creatures"
-	_creatures.ground = _world.ground_at
-	_creatures.is_water = _streamer.is_water_at
-	_creatures.clearing = clearing
-	_creatures.prey = _player
-	_creatures.day_night = _day_night
-	_creatures.pens.assign($FarmAnimals.get_children())
-	_creatures.place_sites(world_seed)
-	add_child(_creatures)
-	CreatureVanish.warm(_creatures)
 
 
 ## Os fregueses da noite entram como filhos da taverna (o espaço local é o do plano dela).

@@ -46,7 +46,7 @@ func _run() -> void:
 	_hub.start_playing(CharacterSelect.Choice.MALE)
 	_hub.set_time_of_day(_arguments.get("--time-of-day", "0.35").to_float())
 	_player = _hub.get_node("Player") as PlayerController
-	_rings = _hub.get("_creatures") as CreatureRings
+	_rings = _hub.get_node("OpenWorld/Creatures") as CreatureRings
 	_player.set_physics_process(false)
 	_player.global_position = _start_of(species) + Vector3.UP * PROBE_HEIGHT
 	await _wait_until_settled()

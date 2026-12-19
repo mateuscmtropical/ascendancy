@@ -132,6 +132,18 @@ func test_a_penned_one_never_crosses_the_fence_even_scared() -> void:
 		)
 
 
+## A velocidade é a do passo dado: presa no canto, a vaca corria parada.
+func test_the_fence_stops_the_legs_too() -> void:
+	var cow: Creature = _spawn(Creature.Species.COW, Vector3(3.0, 0.0, 2.0))
+
+	cow.pen = Rect2(-3.0, -2.0, 6.0, 4.0)
+	cow._move_along(Vector3(1.0, 0.0, 1.0), 5.0, STEP)
+	assert_eq(cow._ground_speed, 0.0)
+
+	cow._move_along(Vector3(-1.0, 0.0, -1.0), 5.0, STEP)
+	assert_almost_eq(cow._ground_speed, 5.0, 0.01)
+
+
 func test_it_stops_at_the_water() -> void:
 	var zebra: Creature = _spawn(Creature.Species.ZEBRA, Vector3.ZERO)
 	var shore: float = 2.0
@@ -171,21 +183,87 @@ func test_a_pen_is_a_group_like_any_other() -> void:
 	var site: CreatureRings.Site
 
 	pen.species = Creature.Species.PIG
+	pen.floor_height = 0.03
 	pen.area = Rect2(-4.0, -4.0, 8.0, 8.0)
 	pen.spots = PackedVector2Array([Vector2(-2.0, 1.0), Vector2(3.0, -2.0)])
 	rings.pens = [pen] as Array[CreaturePen]
-	rings.ground = func(_x: float, _z: float) -> float: return 0.0
+	rings.ground = func(_x: float, _z: float) -> float: return -0.12
 	rings.prey = _prey
 	add_child_autofree(rings)
 	rings.set_process(false)
 	site = rings._site_of_pen(pen)
 	rings.use_sites([site] as Array[CreatureRings.Site])
-	rings._process(CreatureRings.CHECK_SECONDS + 0.01)
+	_let_them_be_born(rings)
 
 	assert_eq(site.members.size(), 2)
+	assert_almost_eq(site.members[0].global_position.y, 0.03, 0.001, "no piso, não no relevo")
 	assert_eq(site.members[1].species, Creature.Species.PIG)
 	assert_eq(site.members[1].pen, pen.area)
-	assert_almost_eq(site.members[1].home, Vector3(3.0, 0.0, -2.0), Vector3.ONE * 0.01)
+	assert_almost_eq(site.members[0].home, Vector3(3.0, 0.03, -2.0), Vector3.ONE * 0.01)
+
+
+## Montar o bando inteiro de uma vez engasgava o jogo; indo embora no meio, a conta fecha.
+func test_a_group_is_born_one_by_one() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var site: CreatureRings.Site = CreatureRings.Site.new(Creature.Species.ZEBRA, Vector3.ZERO)
+
+	rings.ground = func(_x: float, _z: float) -> float: return 0.0
+	rings.prey = _prey
+	add_child_autofree(rings)
+	rings.set_process(false)
+	rings.use_sites([site] as Array[CreatureRings.Site])
+	rings._process(CreatureRings.CHECK_SECONDS + 0.01)
+	assert_eq(site.members.size(), 1)
+	assert_gte(rings.alive_count(), 3, "o lugar de todos já está guardado")
+
+	rings._process(0.0)
+	assert_eq(site.members.size(), 2)
+	assert_same(site.members[0].group, site.members)
+
+	_prey.global_position += Vector3.RIGHT * 1000.0
+	rings._process(CreatureRings.CHECK_SECONDS + 0.01)
+	assert_eq(rings.alive_count(), 0)
+
+
+## Só o meio do bando é conferido; quem cairia na água ficava preso nela.
+func test_nobody_is_born_in_the_water_beside_the_group() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var site: CreatureRings.Site = CreatureRings.Site.new(Creature.Species.ZEBRA, Vector3.ZERO)
+
+	rings.ground = func(_x: float, _z: float) -> float: return 0.0
+	rings.is_water = func(x: float, _z: float) -> bool: return x > 0.5
+	rings.prey = _prey
+	add_child_autofree(rings)
+	rings.set_process(false)
+	rings.use_sites([site] as Array[CreatureRings.Site])
+	_let_them_be_born(rings)
+
+	assert_gte(site.members.size(), 3)
+	assert_true(site.members.all(func(one: Creature) -> bool: return one.home.x <= 0.5))
+
+
+## Recolhia os de longe mesmo sem caber e eles renasciam na mesma conferida, sem parar.
+func test_a_group_that_will_not_fit_sends_nobody_away() -> void:
+	var rings: CreatureRings = autofree(CreatureRings.new())
+	var far: CreatureRings.Site = CreatureRings.Site.new(
+		Creature.Species.COW, Vector3(0.0, 0.0, 130.0)
+	)
+
+	rings.prey = _prey
+	far.members = [null] as Array[Creature]
+	rings._awake = [far] as Array[CreatureRings.Site]
+	rings._alive = CreatureRings.MAX_ALIVE
+
+	assert_false(rings._make_room(3, 20.0))
+	assert_eq(far.members.size(), 1)
+
+
+## Uma conferida dos lugares e os quadros que o teto inteiro leva para nascer (um bicho por quadro).
+func _let_them_be_born(rings: CreatureRings) -> void:
+	rings._process(CreatureRings.CHECK_SECONDS + 0.01)
+
+	for frame in CreatureRings.MAX_ALIVE:
+		rings._process(0.0)
 
 
 func _spawn(species: Creature.Species, spot: Vector3) -> Creature:

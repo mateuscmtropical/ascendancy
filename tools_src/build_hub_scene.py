@@ -1928,6 +1928,7 @@ def add_farm_animals(scene: SceneWriter) -> None:
             "script": f'ExtResource("{script}")',
             "species": f"{species}",
             "area": f"Rect2({area[0]:.2f}, {area[1]:.2f}, {area[2]:.2f}, {area[3]:.2f})",
+            "floor_height": "0.03",  # topo do chão de farm_yard.gltf
             "spots": f"PackedVector2Array({spot_text})",
         })
 

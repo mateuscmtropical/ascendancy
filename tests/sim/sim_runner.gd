@@ -136,7 +136,7 @@ func _begin_run() -> void:
 	var player: Node3D = _world.get_node(_profile["player"]) as Node3D
 	var streamer: Node = _world.get_node(_profile["streamer"])
 
-	_fauna = _world.get_node_or_null(_profile["fauna"])
+	_fauna = _world.get_node(_profile["fauna"])
 	_lair = _world.get_node_or_null("OpenWorld/BoitataLair")
 	_bot = SimPlayerBot.new(options.world_seed)
 	_bot.player = player

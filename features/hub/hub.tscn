@@ -7393,12 +7393,14 @@ shape = SubResource("collider_tree_bloom")
 script = ExtResource("131_ext")
 species = 7
 area = Rect2(78.50, 5.50, 20.50, 21.00)
+floor_height = 0.03
 spots = PackedVector2Array(80.70, 5.62, 84.29, 20.86, 96.77, 16.27, 86.39, 10.27)
 
 [node name="Pigs" type="Node3D" parent="FarmAnimals"]
 script = ExtResource("131_ext")
 species = 9
 area = Rect2(86.50, 32.50, 12.50, 9.50)
+floor_height = 0.03
 spots = PackedVector2Array(87.98, 38.09, 96.17, 34.30, 96.06, 36.22, 90.50, 35.74, 87.75, 33.66)
 
 [node name="FarmMachines" type="Node3D" parent="."]

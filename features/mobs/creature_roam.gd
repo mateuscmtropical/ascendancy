@@ -8,7 +8,6 @@ extends RefCounted
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
 const HOME_REACHED: float = 2.0
-const HERD_HOMING_SHARE: float = 0.3
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
@@ -93,10 +92,15 @@ static func go_home(delta: float, creature: Creature) -> void:
 
 	creature._move_along(to_home, speeds.y * _homing_share(creature), delta)
 
+	# Água ou parede no caminho: fica por ali mesmo, senão parava de frente para ela para sempre.
+	if is_zero_approx(creature._ground_speed):
+		creature._mood = Creature.Mood.WANDER
+		creature.vitals.refill()
 
-## Quem desistiu da caça volta correndo; o rebanho, já sem susto, a passo apertado.
+
+## Quem desistiu da caça volta correndo; o rebanho, no mesmo trote da fuga.
 static func _homing_share(creature: Creature) -> float:
-	return HERD_HOMING_SHARE if CreatureHerd.has(creature.species) else 1.0
+	return FLEE_SPEED_SHARE if CreatureHerd.has(creature.species) else 1.0
 
 
 ## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; quem não

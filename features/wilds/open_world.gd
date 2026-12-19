@@ -21,6 +21,9 @@ var towns: Array[TownZone] = []
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
 var far_trees: WildsFarTrees = WildsFarTrees.new()
+## Todos os bichos do andar; pens são os cercados da vila, dados antes de open.
+var creatures: CreatureRings = CreatureRings.new()
+var pens: Array[CreaturePen] = []
 ## Crateras e queimado das magias no chão gerado.
 var scars: WildsScars = WildsScars.new()
 ## Borboletas, revoadas e folhas caindo em volta do foco.
@@ -81,6 +84,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_add(water, "Water")
 	storm.listen_to(_caster().explosion_spell)
 	storm.warm_under(player)
+	_open_creatures(world_seed)
 	see_far(player)
 
 
@@ -126,6 +130,18 @@ func is_settled() -> bool:
 static func see_far(node: Node) -> void:
 	for camera: Camera3D in node.find_children("*", "Camera3D", true, false):
 		camera.far = CAMERA_FAR
+
+
+func _open_creatures(world_seed: int) -> void:
+	creatures.ground = ground_at
+	creatures.is_water = streamer.is_water_at
+	creatures.clearing = _clearing
+	creatures.prey = player
+	creatures.day_night = day_night
+	creatures.pens = pens
+	creatures.place_sites(world_seed)
+	_add(creatures, "Creatures")
+	CreatureVanish.warm(creatures)
 
 
 func _open_plants(world_seed: int) -> void:

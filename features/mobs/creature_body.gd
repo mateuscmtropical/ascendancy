@@ -127,6 +127,9 @@ const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
 static var _bar_material: ShaderMaterial
 static var _flash_material: ShaderMaterial
+## Seguram os modelos já abertos: sem isto o último bicho da espécie a sumir os levava, e o próximo
+## bando lia tudo do disco de novo (100 ms; bandido, mais de 1 s).
+static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 
 var _color: Color
 var _flash_seconds: float = 0.0
@@ -178,7 +181,11 @@ var _leap_tween: Tween
 
 func build(species: Creature.Species, is_archer: bool) -> void:
 	var path: String = model_path_for(species)
-	var top: float = _build_model(load(path), species) if ResourceLoader.exists(path) else 0.0
+	var top: float = 0.0
+
+	if ResourceLoader.exists(path):
+		_scenes_in_use[path] = load(path)
+		top = _build_model(_scenes_in_use[path], species)
 
 	_species = species
 	_model_name = path.get_file().get_basename() if _model != null else ""

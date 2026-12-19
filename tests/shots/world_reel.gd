@@ -84,7 +84,7 @@ func _ready() -> void:
 	_model = _player.get_node("CharacterModel")
 	_camera_yaw = _player.get_node("CameraYaw")
 	_camera_pitch = _camera_yaw.get_node("CameraPitch")
-	_rings = hub.get_node("Creatures")
+	_rings = hub.get_node("OpenWorld/Creatures")
 	_side_camera.fov = FIXED_CAMERA_FOV
 	_side_basis = Basis(Vector3.UP, _camera_yaw.global_rotation.y)
 	_camera_pitch.rotation.x = CAMERA_PITCH

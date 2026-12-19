@@ -435,6 +435,7 @@ func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool
 		return
 
 	step = CreatureShape.slide_past_walls(self, step)
+	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
 
 	if step.is_zero_approx():
 		_wander_target = global_position

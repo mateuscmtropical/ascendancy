@@ -19,7 +19,7 @@ static func scan(
 	for root_name: String in static_roots:
 		_add_static_children(found, world.get_node_or_null(root_name), world)
 
-	for animal in fauna.get_children() if fauna != null else []:
+	for animal in fauna.get_children():
 		var is_herd: bool = animal is Creature and CreatureHerd.has((animal as Creature).species)
 
 		_add_if(found, animal, "herd:" + animal.name, SimActor.Kind.HERD, is_herd)
