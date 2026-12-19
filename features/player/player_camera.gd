@@ -235,6 +235,14 @@ func rise(height: float) -> float:
 	return target
 
 
+## Põe o pivô height metros acima de vez, com ou sem teto, e cala a subida que ainda corria (rise).
+func settle_lift(height: float) -> void:
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	lift = height
+
+
 ## Slides the pivot to offset from the body (flat, in the world) over seconds, keeping its height
 ## and where it looks: a fallen body lies beside the feet, and this keeps it in the frame.
 ## Vector3.ZERO brings the pivot back over the feet.

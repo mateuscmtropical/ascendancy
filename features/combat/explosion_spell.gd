@@ -91,6 +91,8 @@ const EFFECT_SCENE: PackedScene = preload("res://features/destruction/explosion_
 var _charge_player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _closed_circles: int = 0
 var _effect: ExplosionEffect
+## Solta, esperando o estrondo.
+var _is_in_flight: bool = false
 var _forecast: BlastForecast
 
 
@@ -184,12 +186,14 @@ func release() -> void:
 	_charge_player.stop()
 	target = _settled(target, energy)
 	locked_target = target
+	_is_in_flight = true
 	released.emit(energy)
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
 	Destruction.play_sound_at(strike_sound_for(energy), target, energy, self)
 	ground_blast.prepare(target, ExplosionEffect.blast_radius_of(energy))
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
+	_is_in_flight = false
 	_blast(target, energy, effect)
 
 
@@ -208,6 +212,10 @@ func cancel() -> void:
 
 func is_ready_to_fire() -> bool:
 	return charge_seconds >= MIN_CHARGE_SECONDS
+
+
+func is_in_flight() -> bool:
+	return _is_in_flight
 
 
 func flight_seconds() -> float:

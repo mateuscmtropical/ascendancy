@@ -43,7 +43,7 @@ func start(new_mount: MulaSemCabeca) -> void:
 	mount.has_rider = true
 	is_flying = false
 	stance = PlayerController.Stance.AIRBORNE
-	_camera.rise(RideTuning.CAMERA_LIFT)
+	_camera.settle_lift(RideTuning.CAMERA_LIFT)
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(to_mount)
 	_heading = new_mount.global_rotation.y
@@ -62,7 +62,7 @@ func stop() -> void:
 	mount = null
 	is_flying = false
 	_turbo_seconds_left = 0.0
-	_camera.rise(0.0)
+	_camera.settle_lift(0.0)
 	_model.transform = Transform3D(Basis(Vector3.UP, _heading), Vector3.ZERO)
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(side_step)

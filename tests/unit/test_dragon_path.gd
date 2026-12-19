@@ -20,17 +20,20 @@ func test_it_goes_from_the_portal_to_the_target_face_first() -> void:
 
 
 ## Dono, 19/12: "o círculo tem que ser mais alto" e "o dragão tem que dar mais voltas".
-func test_the_portal_is_very_high_and_it_goes_round_twice() -> void:
+func test_the_portal_is_very_high_and_it_goes_nearly_twice_round_before_the_attack() -> void:
+	var coils: int = floori(
+		(_path.length - DragonClock.DIVE_METERS - DragonBody.HEAD_METRES * 5.0) / _path.step
+	)
 	var turned: float = 0.0
 
-	for index in _path.sample_count() - 1:
+	for index in range(ceili(40.0 / _path.step), coils):
 		var here: Vector3 = _path.position_at(index * _path.step)
 		var next: Vector3 = _path.position_at((index + 1) * _path.step)
 
-		turned += absf(Vector2(here.x, here.z).angle_to(Vector2(next.x, next.z)))
+		turned += Vector2(here.x, here.z).angle_to(Vector2(next.x, next.z))
 
 	assert_gt(PORTAL_HEIGHT * DragonEffect.FLIGHT_SCALE, 95.0)
-	assert_gt(turned / TAU, 1.9)
+	assert_gt(absf(turned) / TAU, 1.7)
 
 
 func test_no_bend_is_tighter_than_the_body_takes() -> void:

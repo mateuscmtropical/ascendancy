@@ -229,12 +229,11 @@ func can_use(spell: Node3D) -> bool:
 
 
 func _is_area_taken(spell: Node3D) -> bool:
-	return (
-		spell is AreaSpell
-		and spells.any(
-			func(other: Node3D) -> bool: return other is AreaSpell and other.is_in_flight()
-		)
-	)
+	return spell is AreaSpell and spells.any(_is_other_in_flight.bind(spell))
+
+
+static func _is_other_in_flight(other: Node3D, spell: Node3D) -> bool:
+	return other != spell and other is AreaSpell and (other as AreaSpell).is_in_flight()
 
 
 ## A inteligência do herói chega à que spell pede; sem PlayerCombat, sabe todas.

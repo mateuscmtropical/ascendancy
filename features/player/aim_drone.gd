@@ -223,9 +223,7 @@ func _on_fizzled() -> void:
 		return
 
 	_finish()
-
-
-## ower_look()
+	_lower_look()
 
 
 ## Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse fica

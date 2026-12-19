@@ -73,6 +73,7 @@ var _energy: float = 0.0
 var _held_duck_db: float = 0.0
 ## O mesmo com o que a magia abaixou dos outros efeitos.
 var _held_dip_db: float = 0.0
+var _held_ambient_db: float = 0.0
 var _ambient_duck_db: float = 0.0
 var _music_duck_db: float = 0.0
 var _hush_db: float = 0.0
@@ -239,6 +240,10 @@ func is_muffling() -> bool:
 
 func _on_charge_started(spell: AreaSpell) -> void:
 	_spell = spell
+	# O que a magia de antes ainda abaixava segue voltando por baixo desta carga.
+	_held_duck_db = _music_duck_db
+	_held_ambient_db = _ambient_duck_db
+	_held_dip_db = _hush_db
 	_enter(Phase.CHARGING)
 
 
@@ -279,9 +284,12 @@ func _idle_levels() -> void:
 func _charging_levels() -> void:
 	var ratio: float = _spell.charge_ratio() if _spell != null else 0.0
 
-	_ambient_duck_db = duck_db_for(ratio)
-	_music_duck_db = _ambient_duck_db
-	_hush_db = _spell.world_dip_db() if _spell != null else 0.0
+	var duck_db: float = duck_db_for(ratio)
+	var dip_db: float = _spell.world_dip_db() if _spell != null else 0.0
+
+	_ambient_duck_db = minf(duck_db, returning_db(_held_ambient_db, _clock, AMBIENT_RETURN_SECONDS))
+	_music_duck_db = minf(duck_db, returning_db(_held_duck_db, _clock, MUSIC_RETURN_SECONDS))
+	_hush_db = minf(dip_db, returning_db(_held_dip_db, _clock, DIP_RETURN_SECONDS))
 
 
 func _released_levels() -> void:

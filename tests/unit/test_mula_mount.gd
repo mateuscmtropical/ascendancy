@@ -52,6 +52,25 @@ func test_riding_carries_the_mula_along() -> void:
 	assert_false(_mount.get_node("Prompt").visible, "no prompt while riding")
 
 
+## Montar conjurando deixava a câmera baixa a cavalgada inteira, e a magia presa na mão.
+func test_mounting_drops_the_spell_in_hand_and_keeps_the_riding_view() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var spell: DragonSpell = _player.get_node("DragonSpell")
+	var camera: PlayerCamera = spell.aim_camera
+
+	wheel.charging_spell = spell
+	spell.begin_charge()
+	spell.charge_seconds = DragonSpell.LOCK_SECONDS
+	await wait_seconds(AimDrone.LOCKED_BACK_SECONDS + 0.2)
+	_mount.toggle_ride(_player)
+	await wait_seconds(PlayerCamera.RISE_SECONDS + AimDrone.DOWN_SECONDS)
+
+	assert_true(_player.is_riding())
+	assert_false(spell.is_charging)
+	assert_almost_eq(camera.lift, RideTuning.CAMERA_LIFT, 0.01)
+	assert_lt(camera.pitch(), 0.05, "no longer at the sky")
+
+
 func test_one_jump_tap_hops_and_lands() -> void:
 	_mount.toggle_ride(_player)
 	await wait_physics_frames(2)
