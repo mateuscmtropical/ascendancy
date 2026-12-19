@@ -6,7 +6,8 @@ extends Node3D
 ## de slime além do mais perto levam um slime forte de líder; goblins comuns e bandidos ficam entre
 ## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
 ## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
-## RESPAWN_SECONDS depois. Nunca mais que MAX_ALIVE vivos.
+## RESPAWN_SECONDS depois, com o jogador a RESPAWN_MIN_DISTANCE ou mais. Nunca mais que MAX_ALIVE
+## vivos: quem está mais perto do jogador tem a vez, e o bando mais longe dele cede o lugar.
 ##
 ## À noite há mais bicho (como o Valheim, que também engrossa os bandos ao anoitecer, e o Minecraft
 ## e o Terraria, onde a noite eleva o teto de monstros): os bandos nascem maiores, o teto de vivos
@@ -83,8 +84,13 @@ const NIGHT_MIN_DISTANCE: float = 70.0
 const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
 const WAKE_DISTANCE: float = 130.0
-const SLEEP_DISTANCE: float = 180.0
+const SLEEP_DISTANCE: float = 150.0
 const RESPAWN_SECONDS: float = 60.0
+## Bando morto não volta na cara do jogador. Número do Claude, dono não escolheu.
+const RESPAWN_MIN_DISTANCE: float = 60.0
+## Lado (m) das casas em que os lugares ficam guardados: só se olham as do jogador e as vizinhas,
+## não os ~8 mil do andar. Nunca menor que WAKE_DISTANCE.
+const INDEX_CELL: float = 150.0
 ## Mais javali perto da vila e mais slime nas flores (pedido do dono, 07/12): o teto subiu junto.
 const MAX_ALIVE: int = 36
 const CHECK_SECONDS: float = 0.5
@@ -101,6 +107,9 @@ var prey: Node3D
 var day_night: DayNightCycle
 
 var _sites: Array[Site] = []
+var _sites_by_cell: Dictionary[Vector2i, Array] = {}
+## Os lugares com bando vivo.
+var _awake: Array[Site] = []
 ## Quantos de _sites, do começo, são dos anéis da vila (o resto é do andar inteiro).
 var _ring_site_count: int = 0
 var _alive: int = 0
@@ -117,8 +126,11 @@ func _process(delta: float) -> void:
 
 	_seconds_to_check = CHECK_SECONDS
 
-	for site in _sites:
-		_update_site(site)
+	for site: Site in _awake.duplicate():
+		_retire_site(site)
+
+	for site in _sites_near_prey():
+		_wake_site(site)
 
 
 ## Sorteia os lugares de todos os bandos: cada espécie dá a volta inteira na vila (os bandos dela
@@ -144,7 +156,17 @@ func place_sites(world_seed: int) -> void:
 
 	_assign_leaders()
 	_ring_site_count = _sites.size()
-	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random))
+	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites))
+	use_sites(_sites)
+
+
+## Troca os lugares dos bandos por estes (os testes põem um só).
+func use_sites(new_sites: Array[Site]) -> void:
+	_sites = new_sites
+	_sites_by_cell.clear()
+
+	for site in _sites:
+		_sites_by_cell.get_or_add(_cell_of(site.spot), []).append(site)
 
 
 ## Quanto é noite agora (0 dia claro, 1 noite fechada), do mesmo céu que o jogador vê.
@@ -254,26 +276,90 @@ func _distance_to_village(spot: Vector3) -> float:
 	return Vector2(spot.x, spot.z).length()
 
 
-func _update_site(site: Site) -> void:
-	var distance: float = Vector2(prey.global_position.x, prey.global_position.z).distance_to(
+static func _cell_of(spot: Vector3) -> Vector2i:
+	return Vector2i(floori(spot.x / INDEX_CELL), floori(spot.z / INDEX_CELL))
+
+
+func _distance_to_prey(site: Site) -> float:
+	return Vector2(prey.global_position.x, prey.global_position.z).distance_to(
 		Vector2(site.spot.x, site.spot.z)
 	)
-	var is_empty: bool = site.members.is_empty()
-	var is_asleep: bool = site.is_night_only and night_amount() < NIGHT_SITE_THRESHOLD
 
-	if not is_empty and (distance > SLEEP_DISTANCE or _is_dawn_retreat(site, distance)):
+
+## Do jogador ao vivo mais perto do bando: quem o persegue longe de casa conta onde está.
+func _distance_to_group(site: Site) -> float:
+	var nearest: float = _distance_to_prey(site)
+
+	for member in site.members:
+		if is_instance_valid(member):
+			nearest = minf(nearest, member.global_position.distance_to(prey.global_position))
+
+	return nearest
+
+
+## Os lugares da casa do jogador e das oito vizinhas, do mais perto para o mais longe dele.
+func _sites_near_prey() -> Array[Site]:
+	var center: Vector2i = _cell_of(prey.global_position)
+	var found: Array[Site] = []
+
+	for index in 9:
+		@warning_ignore("integer_division")
+		var cell: Vector2i = center + Vector2i(index % 3 - 1, index / 3 - 1)
+
+		found.append_array(_sites_by_cell.get(cell, []))
+
+	found.sort_custom(
+		func(one: Site, other: Site) -> bool:
+			return _distance_to_prey(one) < _distance_to_prey(other)
+	)
+
+	return found
+
+
+func _retire_site(site: Site) -> void:
+	var distance: float = _distance_to_group(site)
+
+	if distance > SLEEP_DISTANCE or _is_dawn_retreat(site, distance):
 		_send_away(site)
 
+
+func _wake_site(site: Site) -> void:
+	var distance: float = _distance_to_prey(site)
+	var is_asleep: bool = site.is_night_only and night_amount() < NIGHT_SITE_THRESHOLD
+	var nearest: float = 0.0
+
+	if not site.members.is_empty() or distance > WAKE_DISTANCE or is_asleep:
 		return
 
-	if is_asleep:
-		return
+	if site.is_night_only:
+		nearest = NIGHT_MIN_DISTANCE
+	elif site.back_at_seconds > 0.0:
+		nearest = RESPAWN_MIN_DISTANCE
 
-	if site.is_night_only and distance < NIGHT_MIN_DISTANCE:
-		return
-
-	if is_empty and distance <= WAKE_DISTANCE and _seconds >= site.back_at_seconds:
+	if distance >= nearest and _seconds >= site.back_at_seconds:
 		_spawn_group(site, distance)
+
+
+## Abre vaga para size bichos a distance do jogador: recolhem os bandos mais longes que isso, fora
+## da vista de perto (NIGHT_MIN_DISTANCE). false se nem assim cabem.
+func _make_room(size: int, distance: float) -> bool:
+	var farther: Array[Site] = _awake.filter(
+		func(site: Site) -> bool:
+			return _distance_to_group(site) > maxf(distance, NIGHT_MIN_DISTANCE)
+	)
+
+	farther.sort_custom(
+		func(one: Site, other: Site) -> bool:
+			return _distance_to_group(one) > _distance_to_group(other)
+	)
+
+	for site in farther:
+		if _alive + size <= max_alive():
+			break
+
+		_send_away(site)
+
+	return _alive + size <= max_alive()
 
 
 ## Amanheceu: o bando extra da noite recolhe, mas só longe do jogador (nunca some à vista dele).
@@ -287,7 +373,7 @@ func _spawn_group(site: Site, distance: float) -> void:
 	var size: int = group_size(site.species, distance)
 	var height: float = ground.call(site.spot.x, site.spot.z) if ground.is_valid() else 0.0
 
-	if is_nan(height) or _alive + size > max_alive():
+	if is_nan(height):
 		return
 
 	# Os lugares longe da vila foram sorteados sem terreno carregado: caiu na água, fica vazio.
@@ -295,6 +381,11 @@ func _spawn_group(site: Site, distance: float) -> void:
 		site.back_at_seconds = INF
 
 		return
+
+	if not _make_room(size, distance):
+		return
+
+	_awake.append(site)
 
 	for index in size:
 		site.members.append(_spawn_one(site, index, height))
@@ -335,6 +426,7 @@ func _send_away(site: Site) -> void:
 			member.queue_free()
 
 	site.members.clear()
+	_awake.erase(site)
 
 
 func _on_died(creature: Creature, site: Site) -> void:
@@ -343,3 +435,4 @@ func _on_died(creature: Creature, site: Site) -> void:
 
 	if site.members.is_empty():
 		site.back_at_seconds = _seconds + RESPAWN_SECONDS
+		_awake.erase(site)

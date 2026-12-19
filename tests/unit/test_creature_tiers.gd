@@ -236,7 +236,7 @@ func _wake_site(rings: CreatureRings, site: CreatureRings.Site) -> void:
 	rings._process(step)
 	# Só este lugar acorda: com os vizinhos acordando juntos, os vivos batiam no teto
 	# (MAX_ALIVE) conforme o sorteio do tamanho dos bandos e o bando testado não nascia.
-	rings._sites.assign([site])
+	rings.use_sites([site] as Array[CreatureRings.Site])
 	_prey.global_position = site.spot
 	rings._process(step)
 
