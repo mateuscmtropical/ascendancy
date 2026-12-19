@@ -12,15 +12,13 @@ const BURN_WAVE_MAX: float = 1.3
 const POINT_BURN_MAX_LENGTH: float = 0.5
 ## Quantos bits cabem em cada metade do ivec2 enviado ao shader (16 + 16 = 32 = MAX_CUTS).
 const MASK_HALF_BITS: int = 16
-## Um trecho de lâmina continua um corte guardado quando começa a até isto (m) da ponta dele, com
-## largura parecida (m) e no mesmo rumo (cosseno, ~0,8°). Números do Claude, dono não escolheu.
-const JOIN_GAP: float = 0.5
-const JOIN_WIDTH_GAP: float = 0.25
-const JOIN_COSINE: float = 0.9999
 
 
-## Eixo normalizado (x, y) e comprimento (z) de cada faixa, prontos para o shader sem sqrt/divisão.
-static func axes_for(lines: PackedVector4Array, count: int) -> PackedVector4Array:
+## Eixo normalizado (x, y) e comprimento (z) de cada faixa, prontos para o shader sem sqrt/divisão,
+## e quanto a meia largura dela cresce do começo ao fim (w; sem widenings, nada).
+static func axes_for(
+	lines: PackedVector4Array, count: int, widenings: PackedFloat32Array = PackedFloat32Array()
+) -> PackedVector4Array:
 	var axes: PackedVector4Array = PackedVector4Array()
 	var total: int = mini(count, lines.size())
 	var cut: Vector4
@@ -35,7 +33,9 @@ static func axes_for(lines: PackedVector4Array, count: int) -> PackedVector4Arra
 		segment = Vector2(cut.z - cut.x, cut.w - cut.y)
 		reach = maxf(segment.length(), 0.001)
 		heading = segment / reach
-		axes[index] = Vector4(heading.x, heading.y, reach, 0.0)
+		axes[index] = Vector4(
+			heading.x, heading.y, reach, widenings[index] if index < widenings.size() else 0.0
+		)
 
 	return axes
 
@@ -172,46 +172,6 @@ static func merged_burn(
 		return [Vector4(line.x, line.y, end.x, end.z), -maxf(-old_half_width, half_width)]
 
 	return []
-
-
-## Estica, em lines e half_widths, o corte que o trecho start-end continua em linha reta; false se
-## não há nenhum. As lâminas de um risco chegam intercaladas, em trechos de 5,5 m: sem isto um
-## zigue-zague passa de WildsGrass.MAX_CUTS e a relva do começo dele volta na hora.
-static func extend_cut(
-	lines: PackedVector4Array,
-	half_widths: PackedFloat32Array,
-	start: Vector3,
-	end: Vector3,
-	half_width: float
-) -> bool:
-	var flat_start: Vector2 = Vector2(start.x, start.z)
-	var flat_end: Vector2 = Vector2(end.x, end.z)
-
-	for index in range(lines.size() - 1, -1, -1):
-		if continues_cut(lines[index], half_widths[index], flat_start, flat_end, half_width):
-			lines[index] = Vector4(lines[index].x, lines[index].y, end.x, end.z)
-			half_widths[index] = maxf(half_widths[index], half_width)
-
-			return true
-
-	return false
-
-
-## Diz se o trecho de lâmina start-end segue reto o corte line (queimados não contam).
-static func continues_cut(
-	line: Vector4, old_half_width: float, start: Vector2, end: Vector2, half_width: float
-) -> bool:
-	var line_start: Vector2 = Vector2(line.x, line.y)
-	var line_end: Vector2 = Vector2(line.z, line.w)
-	var heading: Vector2 = line_start.direction_to(line_end)
-
-	return (
-		minf(old_half_width, half_width) > 0.0
-		and absf(old_half_width - half_width) <= JOIN_WIDTH_GAP
-		and line_end.distance_to(start) <= JOIN_GAP
-		and heading.dot(start.direction_to(end)) >= JOIN_COSINE
-		and heading.dot(line_start.direction_to(end)) >= JOIN_COSINE
-	)
 
 
 ## Diz se o novo queimado continua o trecho anterior (rastro em voo até merge_length).

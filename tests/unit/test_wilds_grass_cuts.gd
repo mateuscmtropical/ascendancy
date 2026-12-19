@@ -86,39 +86,6 @@ func test_per_tile_cut_mask_is_zero_on_distant_tiles_and_sets_bits_on_touched_ti
 	assert_eq(tile_late.get_instance_shader_parameter(&"cut_mask"), Vector2i.ZERO)
 
 
-## Um zigue-zague de 10 lâminas chega em 50 trechos intercalados, mais que MAX_CUTS: cada lâmina
-## vira uma faixa só, do começo ao fim, e nenhuma sai da relva antes da hora.
-func test_a_zigzag_in_many_segments_keeps_every_blade_cut_from_end_to_end() -> void:
-	var grass: WildsGrass = WildsGrass.new()
-	var step: Vector3 = Vector3(3.3, 0.0, 4.4)
-	var blade_count: int = 10
-	var segment_count: int = 5
-
-	_stage.add_child(grass)
-
-	for index in blade_count * segment_count:
-		var blade_start: Vector3 = Vector3(4.0 * (index % blade_count), 0.0, 0.0)
-		var at: Vector3 = blade_start + step * floori(float(index) / blade_count)
-
-		grass.cut_along(at, at + step, 1.0)
-
-	assert_eq(grass.cut_count(), blade_count, "uma faixa por lâmina")
-	assert_almost_eq(grass._cut_lines[0], Vector4(0.0, 0.0, 16.5, 22.0), Vector4.ONE * 0.001)
-
-
-func test_a_turn_another_width_or_a_burn_is_not_joined_to_the_cut() -> void:
-	var line: Vector4 = Vector4(0.0, 0.0, 5.0, 0.0)
-	var corner: Vector2 = Vector2(5.0, 0.0)
-	var ahead: Vector2 = Vector2(10.0, 0.0)
-
-	assert_true(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, 1.0), "reto: junta")
-	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, Vector2(9.0, 3.0), 1.0), "curva")
-	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, Vector2.ZERO, 1.0), "de volta")
-	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, 2.0), "mais larga")
-	assert_false(WildsGrassCuts.continues_cut(line, -1.0, corner, ahead, 1.0), "queimado")
-	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, -1.0), "queimando")
-
-
 ## far_grass só usa o canal de queimado (.y): cortes de lâmina deixam cut_count = 0 em todos os
 ## pedaços, e queimados só ativam nos pedaços que eles tocam (mantendo o índice original da onda).
 func test_far_grass_skips_blade_cuts_and_filters_burns_per_chunk() -> void:
@@ -237,6 +204,34 @@ func test_precomputed_cut_axes_match_shader_segment_math() -> void:
 	assert_almost_eq(shader_axes[0].z, 5.0, 0.0001)
 
 
+## A lâmina que abre com a distância vai ao shader com a largura do fim e quanto ela cresceu: perto
+## de quem corta a relva do lado fica de pé, lá na ponta ela some.
+func test_a_widening_cut_spares_the_grass_beside_its_start() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var material: ShaderMaterial = grass._material
+	var shares: Array[float] = []
+
+	_stage.add_child(grass)
+	grass.cut_along(Vector3.ZERO, Vector3.RIGHT * 5.0, 1.0)
+	grass.cut_along(Vector3.RIGHT * 5.0, Vector3.RIGHT * 10.0, 2.0)
+	grass.cut_along(Vector3.RIGHT * 10.0, Vector3.RIGHT * 15.0, 3.0)
+
+	for x: float in [0.5, 14.5]:
+		var share: Vector2 = _cpu_cut_share(
+			Vector2(x, 2.0),
+			material.get_shader_parameter(&"cut_lines"),
+			material.get_shader_parameter(&"cut_axes"),
+			material.get_shader_parameter(&"cut_half_widths"),
+			grass.cut_count(),
+			FULL_MASK
+		)
+
+		shares.append(share.x)
+
+	assert_eq(grass.cut_count(), 1)
+	assert_eq(shares, [0.0, 1.0] as Array[float])
+
+
 ## Na carga da bola de fogo, a palma avança ~6,5 cm por passo enquanto a bola incha: antes isso
 ## falhava o limite de 5 cm e abria 8 faixas no mesmo lugar; agora fica em 1 faixa do raio final.
 func test_growing_charge_burns_with_hand_drift_stay_in_one_slot() -> void:
@@ -256,7 +251,7 @@ func test_growing_charge_burns_with_hand_drift_stay_in_one_slot() -> void:
 
 	assert_eq(grass.cut_count(), 1, "os 8 passos da carga cabem em 1 faixa")
 	assert_almost_eq(
-		-grass._cut_half_widths[0],
+		-grass._cuts.half_widths[0],
 		FireballChargeBurn.ground_radius_for(1.0),
 		0.001,
 		"mantém o raio final inteiro da carga"
@@ -381,6 +376,7 @@ func _cpu_cut_share(
 		is_burn = 1.0 if half_widths[index] <= 0.0 else 0.0
 		wave = 0.2 * sin(along * 0.8 + float(index)) + 0.1 * sin(along * 2.1 + 1.7)
 		half_width = absf(half_widths[index]) * (1.0 + wave * is_burn)
+		half_width -= axes[index].w * (1.0 - clampf(along / reach, 0.0, 1.0))
 		capsule = Vector2(maxf(past_ends, 0.0), across).length()
 		distance_out = lerpf(across, capsule, is_burn)
 		beside = smoothstep(half_width - WildsGrassCuts.CUT_EDGE, half_width, distance_out)
