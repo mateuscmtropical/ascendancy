@@ -95,23 +95,23 @@ Status: FEITO, falta o dono ver — 15/12 (rodada 3, 7322c933): fumaça e poeira
 - **Para o dono decidir:** os 9 m valem para a carga cheia ou para todo disparo? O raio de DANO (hoje 8,0 m na carga cheia) muda para 4,5 m junto, ou fica como está? Não mexo no dano sem a resposta.
 
 ### P17 — Mapa inteiro cheio de bichos (pedido do dono, 08/12 e 19/12)
-Status: EM ANDAMENTO — ramo bichos/mapa-cheio.
+Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. Um bando a cada ~75 m em todo o andar, até a borda; três de cada dez são rebanho; teto de vivos 48 de dia e 60 de noite (números do Claude, dono não escolheu).
 - **Pedido (19/12):** "o mapa inteiro deve estar repleto de mobs [...] conforme for chegando perto, mas o local de spawn está muito estranho e escasso". Hoje há muito javali perto da vila e quase nada longe.
 - **Causa:** um bando a cada 240 m no resto do mapa e nenhum até 560 m do centro fora dos anéis da vila; e os javalis, primeiros da lista, enchiam o teto de vivos e barravam lobos e bandidos.
 
 ### P18 — Vaca, porco, cavalo e zebra iguais aos outros bichos (pedido do dono, 19/12)
-Status: EM ANDAMENTO
+Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. O sistema próprio foi apagado: vaca, porco, cavalo e zebra são espécies de `Creature` (mesma vida, barra, nome, trava de mira, golpe, morte, saque, XP e volta). Só o comportamento muda: pastam e, se um apanha, o rebanho foge. Os da fazenda são um bando preso ao cercado.
 - **Pedido:** nome, barra de vida e saque como todo bicho.
 - **Pedido completo (19/12):** "Os animais devem ser mobs igual javali, lobo, slime, pessoas, etc, tudo deve ser tratado igual, sem diferença. Cada um só tem comportamentos diferentes, mas na função geral são mobs".
 - **Feito (8a038f01):** nome, saque (carne, couro) e XP no sistema próprio deles.
-- **Falta:** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
+- **Era o que faltava (feito):** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
 
 ### P19 — Mapa do jogador que se preenche por onde ele passa (pedido do dono, 09/12 e 19/12)
-Status: EM ANDAMENTO
-- **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude; não existe nada no jogo.
+Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. Tecla N abre o mapa do andar; só aparece o que fica a 240 m de onde ele passou (número do Claude). Sem save no jogo, o mapa aberto vale só a partida.
+- **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude.
 
 ### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
-Status: FEITO em parte — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. Falta "liberar tudo": todos os itens e o mapa inteiro.
+Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, ramo bichos/mapa-cheio).
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
@@ -135,6 +135,7 @@ Status: EM ANDAMENTO — referências e plano.
 - **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
 - **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código de cada um no Tripo: A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
+- **Outra referência do dono (19/12):** Punho do Dragão (Dragon Ball, filme 13): https://static.wikia.nocookie.net/dragonball/images/4/42/DragonFistGokuHirudegarnMovie13.png (cópia em `Downloads/jogo`). Todo dourado, corpo muito comprido em laços abertos, placas largas na barriga, crista baixa no lombo inteiro, patas pequenas, dois bigodes longos. Só o estilo: o nosso não copia o personagem.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.

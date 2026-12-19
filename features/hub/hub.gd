@@ -63,7 +63,6 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 @onready var _light_shafts: Node3D = _cathedral.find_child("LightShafts", true, false)
 @onready var _streamer: WildsStreamer = $WildsStreamer
 @onready var _horizon: WildsHorizon = $WildsHorizon
-@onready var _fauna: WildsFaunaKeeper = $WildsFauna
 @onready var _world_audio: Node = $HubAudio/WorldAudio
 @onready var _townsfolk: Node3D = $Townsfolk
 
@@ -175,7 +174,6 @@ func _open_wilds() -> void:
 	_world.name = "OpenWorld"
 	_world.streamer = _streamer
 	_world.horizon = _horizon
-	_world.fauna = _fauna
 	_world.player = _player
 	_world.day_night = _day_night
 	_world.life.add_town_trees($Trees)
@@ -197,6 +195,7 @@ func _open_creatures(clearing: WildsClearing) -> void:
 	_creatures.clearing = clearing
 	_creatures.prey = _player
 	_creatures.day_night = _day_night
+	_creatures.pens.assign($FarmAnimals.get_children())
 	_creatures.place_sites(world_seed)
 	add_child(_creatures)
 	CreatureVanish.warm(_creatures)

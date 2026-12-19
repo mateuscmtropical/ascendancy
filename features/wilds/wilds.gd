@@ -34,7 +34,6 @@ var _lair: BoitataLair = BoitataLair.new()
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
-@onready var _fauna: WildsFaunaKeeper = $Fauna
 @onready var _player: PlayerController = $Player
 @onready var _fps_counter: FpsCounter = $FpsCounter
 @onready var _settings_menu: SettingsMenu = $SettingsMenu
@@ -55,7 +54,6 @@ func _ready() -> void:
 	_world.name = "OpenWorld"
 	_world.streamer = streamer
 	_world.horizon = _horizon
-	_world.fauna = _fauna
 	_world.player = _player
 	_world.day_night = _day_night
 	add_child(_world)

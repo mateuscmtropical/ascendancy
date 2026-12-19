@@ -7,8 +7,7 @@ extends Node3D
 ## barra de vida (aparece por BAR_SECONDS depois de apanhar, ou enquanto o bicho é o alvo travado,
 ## com o triângulo dourado); no golpe, o branco; no aviso do
 ## ataque, o clipe Attack (a cápsula recua e treme); na morte, some num efeito (CreatureVanish).
-## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer. O bicho de pasto
-## (FarmAnimal) veste este mesmo corpo em volta do modelo dele (adopt).
+## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer.
 
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -19,10 +18,18 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.GOBLIN_RAGGED: "goblin_ragged",
 	Creature.Species.GOBLIN: "goblin",
 	Creature.Species.BANDIT: "bandit",
+	Creature.Species.COW: "cow",
+	Creature.Species.HORSE: "horse",
+	Creature.Species.PIG: "pig",
+	Creature.Species.ZEBRA: "zebra",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
+	Creature.Species.COW: "res://art/town/farm/animals/cow.gltf",
+	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
+	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
+	Creature.Species.ZEBRA: "res://art/town/farm/animals/zebra.gltf",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
 ## CreatureStats.HEIGHT_BY_SPECIES: o goblin de tanguinha veste o goblin 2, menor.
@@ -37,11 +44,18 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.GOBLIN_RAGGED: Color(0.68, 0.74, 0.34),
 	Creature.Species.GOBLIN: Color(0.55, 0.62, 0.2),
 	Creature.Species.BANDIT: Color(0.45, 0.2, 0.18),
+	Creature.Species.COW: Color(0.9, 0.87, 0.82),
+	Creature.Species.HORSE: Color(0.45, 0.28, 0.18),
+	Creature.Species.PIG: Color(0.9, 0.65, 0.62),
+	Creature.Species.ZEBRA: Color(0.85, 0.83, 0.8),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const IDLE_CLIP: StringName = &"Idle"
 const WALK_CLIP: StringName = &"Walk"
 const RUN_CLIP: StringName = &"Run"
+## O andar da vaca, do cavalo e da zebra, que não têm Walk.
+const SLOW_WALK_CLIP: StringName = &"WalkSlow"
+const GAIT_CLIPS: Array[StringName] = [IDLE_CLIP, WALK_CLIP, RUN_CLIP, SLOW_WALK_CLIP]
 const ATTACK_CLIP: StringName = &"Attack"
 const HIT_CLIP: StringName = &"Hit"
 ## O recuo do golpe leva isto, rápido no começo e freando (nos Souls e no Monster Hunter o inimigo
@@ -81,6 +95,10 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.GOBLIN_RAGGED: "Ragged Goblin",
 	Creature.Species.GOBLIN: "Goblin",
 	Creature.Species.BANDIT: "Bandit",
+	Creature.Species.COW: "Cow",
+	Creature.Species.HORSE: "Horse",
+	Creature.Species.PIG: "Pig",
+	Creature.Species.ZEBRA: "Zebra",
 }
 const NAME_PIXEL_SIZE: float = 0.0009
 ## O cristal do carma (KarmaCrystal) flutua este tanto acima da barra; bandidos já nascem matadores.
@@ -175,18 +193,6 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	_name_tag.text = SHOWN_NAME_BY_SPECIES[species]
 
 
-## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, nome,
-## cristal, trava de mira e morte iguais aos dos bichos de luta. O passo é de quem trouxe o modelo
-## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco). O tranco do golpe é o
-## do javali, o outro bicho de quatro patas.
-func adopt(model: Node3D, top: float, shown_name: String = "") -> void:
-	_wear(model)
-	_species = Creature.Species.BOAR
-	_is_busy = true
-	_top_off(top, 0)
-	_name_tag.text = shown_name
-
-
 func has_model() -> bool:
 	return _model != null
 
@@ -220,7 +226,6 @@ func mark(is_marked: bool) -> void:
 
 	_is_marked = is_marked
 	_name_tag.visible = is_marked
-	# Aqui também, não só em follow: o bicho de pasto sem apanhar não roda follow.
 	_bar.visible = _bar_seconds > 0.0 or is_marked
 	_draw_requests += 1
 
@@ -391,12 +396,6 @@ func slid(push: Vector3) -> Vector3:
 	return push
 
 
-## O tranco de um golpe vindo de longe para away (no mundo), sem deslizar: o bicho de pasto, que
-## apanha sem o recuo dos bichos de luta.
-func jolt(away: Vector3) -> void:
-	_flinch((get_parent() as Node3D).global_basis.inverse() * away)
-
-
 ## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
 ## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
 ## burned: killed by fire, the body chars instead of the golden fade (CreatureVanish.is_burned).
@@ -502,6 +501,8 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	elif ground_speed > STILL_SPEED:
 		clip = WALK_CLIP
 
+	clip = _gait_it_has(clip)
+
 	if is_wary and _animation_player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
 		clip = GUARD_CLIP_BY_GAIT[clip]
 
@@ -511,6 +512,20 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
 		_animation_player.play(clip, BLEND_SECONDS)
+
+
+## Sem Run (vaca, porco) corre no passo do andar; sem Walk, anda no WalkSlow.
+func _gait_it_has(clip: StringName) -> StringName:
+	if clip == IDLE_CLIP or _animation_player.has_animation(clip):
+		return clip
+
+	return WALK_CLIP if _animation_player.has_animation(WALK_CLIP) else SLOW_WALK_CLIP
+
+
+## Parado e passos repetem: os modelos da fazenda não trazem os clipes em laço.
+func _loop_gaits() -> void:
+	for clip in GAIT_CLIPS.filter(_animation_player.has_animation):
+		_animation_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
 
 func _play_once(clip: StringName, speed: float = 1.0) -> void:
@@ -604,6 +619,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 
 	if _animation_player != null:
 		_animation_player.animation_finished.connect(_on_clip_finished)
+		_loop_gaits()
 
 	for mesh in _meshes:
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
@@ -615,6 +631,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 
 	_model_rest = _model.transform
 	CreatureCoat.dye(_meshes, species)
+	SingleShadow.cast_from(_model)
 
 	return top
 

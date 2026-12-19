@@ -72,7 +72,7 @@ func _ready() -> void:
 	_body_probe.shape = SphereShape3D.new()
 	_body_probe.collision_mask = WORLD_COLLISION_MASK
 	_residents = director.hub.find_children("*", "WalkingNpc", true, false)
-	_animals = director.hub.find_children("*", "FarmAnimal", true, false)
+	_animals = director.hub.find_children("*", "Creature", true, false)
 
 
 func _process(_delta: float) -> void:

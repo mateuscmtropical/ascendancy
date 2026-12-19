@@ -101,12 +101,11 @@ func test_every_animal_of_a_species_shares_the_shadow_mesh() -> void:
 
 
 func test_farm_animals_cast_one_shadow() -> void:
-	var animal: FarmAnimal = FarmAnimal.new()
+	var animal: CreatureBody = add_child_autofree(CreatureBody.new())
 
-	animal.model_scene = COW
-	add_child_autofree(animal)
+	animal.build(Creature.Species.COW, false)
 
-	assert_eq(_shadow_surfaces(animal), 1)
+	assert_eq(_shadow_surfaces(animal._model), 1)
 
 
 ## Superfícies que o mapa de sombra desenha.

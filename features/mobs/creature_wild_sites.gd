@@ -13,7 +13,7 @@ extends RefCounted
 ## andar: de qualquer lugar há uns 5 bandos a CreatureRings.WAKE_DISTANCE do jogador. Com casas de
 ## 240 m havia 0,7 e se andava no vazio (o dono, 19/12: "o mapa inteiro deve estar repleto de
 ## mobs"). Números do Claude, dono não escolheu.
-const CELL: float = 90.0
+const CELL: float = 75.0
 const SITE_CHANCE: float = 0.85
 ## Parte da casa que fica livre em cada beira: bandos vizinhos não nascem um em cima do outro.
 const CELL_MARGIN: float = 0.2
@@ -33,6 +33,9 @@ const WEIGHTS_BY_REACH: Array = [
 	],
 	[INF, {"SLIME": 2.0, "WOLF": 3.0, "GOBLIN_RAGGED": 1.0, "GOBLIN": 3.0, "BANDIT": 0.7}],
 ]
+## Parte dos bandos que é rebanho (CreatureHerd) e o peso de cada um, em qualquer distância.
+const HERD_SHARE: float = 0.3
+const HERD_WEIGHTS: Dictionary = {"COW": 1.0, "HORSE": 1.0, "PIG": 1.0, "ZEBRA": 1.0}
 ## Bandos de bandido em cada foco do plano (pelo raio dele) e no posto tomado.
 const BANDIT_GROUPS_PER_100M: float = 1.5
 const TAKEN_POST_GROUPS: int = 4
@@ -81,7 +84,8 @@ static func _is_beside(site: CreatureRings.Site, spot: Vector2) -> bool:
 
 ## Espécie sorteada pelos pesos da faixa de distância da vila em que spot cai.
 static func species_at(spot: Vector2, random: RandomNumberGenerator) -> Creature.Species:
-	var weights: Dictionary = _weights_at(spot.length())
+	var is_herd: bool = random.randf() < HERD_SHARE
+	var weights: Dictionary = HERD_WEIGHTS if is_herd else _weights_at(spot.length())
 	var total: float = weights.values().reduce(
 		func(sum: float, w: float) -> float: return sum + w, 0.0
 	)

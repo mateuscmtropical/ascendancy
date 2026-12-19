@@ -26,6 +26,8 @@ class Site:
 	var is_night_only: bool = false
 	var members: Array[Creature] = []
 	var back_at_seconds: float = 0.0
+	## Cercado da vila: os pontos em que nascem e a área de onde não saem.
+	var pen: CreaturePen
 
 	func _init(site_species: Creature.Species, site_spot: Vector3) -> void:
 		species = site_species
@@ -51,6 +53,15 @@ const SITES_BY_SPECIES: Dictionary[Creature.Species, int] = {
 	Creature.Species.GOBLIN: 3,
 	Creature.Species.BANDIT: 3,
 }
+## Rebanhos em volta da vila, entre os bandos: faixa de distância da borda e quantos. Postos depois
+## deles, não mudam o lugar de nenhum. Números do Claude, dono não escolheu.
+const HERD_RING_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
+	Creature.Species.COW: Vector2(40.0, 180.0),
+	Creature.Species.HORSE: Vector2(80.0, 260.0),
+	Creature.Species.PIG: Vector2(40.0, 200.0),
+	Creature.Species.ZEBRA: Vector2(120.0, 300.0),
+}
+const HERDS_PER_SPECIES: int = 4
 ## Tamanho do bando (mínimo, máximo).
 const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.BOAR: Vector2i(3, 4),
@@ -60,6 +71,10 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.GOBLIN_RAGGED: Vector2i(2, 3),
 	Creature.Species.GOBLIN: Vector2i(4, 4),
 	Creature.Species.BANDIT: Vector2i(3, 3),
+	Creature.Species.COW: Vector2i(2, 4),
+	Creature.Species.HORSE: Vector2i(2, 4),
+	Creature.Species.PIG: Vector2i(2, 4),
+	Creature.Species.ZEBRA: Vector2i(3, 5),
 }
 ## Líder mais forte que acompanha os bandos da espécie, menos no local mais perto da vila.
 const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
@@ -77,7 +92,7 @@ const NIGHT_SITE_THRESHOLD: float = 0.5
 ## De noite o bando cresce até esta parte do tamanho máximo a mais (arredondada) e o teto de
 ## vivos sobe até este valor.
 const NIGHT_GROUP_BONUS: float = 0.5
-const NIGHT_MAX_ALIVE: int = 48
+const NIGHT_MAX_ALIVE: int = 60
 ## Bando que acorda mais perto que isto do jogador nasce do tamanho do dia, e o extra da noite
 ## só recolhe longe dele.
 const NIGHT_MIN_DISTANCE: float = 70.0
@@ -89,10 +104,11 @@ const RESPAWN_SECONDS: float = 60.0
 ## Bando morto não volta na cara do jogador. Número do Claude, dono não escolheu.
 const RESPAWN_MIN_DISTANCE: float = 60.0
 ## Lado (m) das casas em que os lugares ficam guardados: só se olham as do jogador e as vizinhas,
-## não os ~8 mil do andar. Nunca menor que WAKE_DISTANCE.
+## não os ~12 mil do andar. Nunca menor que WAKE_DISTANCE.
 const INDEX_CELL: float = 150.0
 ## Mais javali perto da vila e mais slime nas flores (pedido do dono, 07/12): o teto subiu junto.
-const MAX_ALIVE: int = 36
+## 19/12: os bichos de rebanho entraram na mesma conta (eram até 24 à parte). Número do Claude.
+const MAX_ALIVE: int = 48
 const CHECK_SECONDS: float = 0.5
 ## Até onde se procura um lugar: a vila tem uns 100 m de meia largura.
 const TOWN_HALF_SIDE: float = 105.0
@@ -103,6 +119,8 @@ var ground: Callable
 var is_water: Callable
 var clearing: WildsClearing
 var prey: Node3D
+## Os cercados da vila (ponha antes de place_sites).
+var pens: Array[CreaturePen] = []
 ## O relógio do céu: sem ele é sempre dia e não há lugares só da noite (ponha antes de place_sites).
 var day_night: DayNightCycle
 
@@ -154,9 +172,13 @@ func place_sites(world_seed: int) -> void:
 	if day_night != null:
 		_place_night_sites(random)
 
+	for species in HERD_RING_BY_SPECIES:
+		_place_species(species, HERDS_PER_SPECIES, random.randf() * TAU, random)
+
 	_assign_leaders()
 	_ring_site_count = _sites.size()
 	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites))
+	_sites.append_array(pens.map(_site_of_pen))
 	use_sites(_sites)
 
 
@@ -206,6 +228,15 @@ func alive_count() -> int:
 	return _alive
 
 
+func _site_of_pen(pen: CreaturePen) -> Site:
+	var middle: Vector2 = pen.area.get_center()
+	var site: Site = Site.new(pen.species, Vector3(middle.x, 0.0, middle.y))
+
+	site.pen = pen
+
+	return site
+
+
 func _place_species(
 	species: Creature.Species, count: int, phase: float, random: RandomNumberGenerator
 ) -> void:
@@ -232,7 +263,7 @@ func _mark_night_only(first: int) -> void:
 func _place_site(
 	species: Creature.Species, base_angle: float, random: RandomNumberGenerator
 ) -> void:
-	var ring: Vector2 = RING_BY_SPECIES[species]
+	var ring: Vector2 = RING_BY_SPECIES.get(species, HERD_RING_BY_SPECIES.get(species))
 
 	for attempt in SPOT_TRIES:
 		var angle: float = base_angle + random.randf_range(-0.4, 0.4)
@@ -370,7 +401,9 @@ func _is_dawn_retreat(site: Site, distance: float) -> bool:
 
 
 func _spawn_group(site: Site, distance: float) -> void:
-	var size: int = group_size(site.species, distance)
+	var size: int = (
+		group_size(site.species, distance) if site.pen == null else site.pen.spots.size()
+	)
 	var height: float = ground.call(site.spot.x, site.spot.z) if ground.is_valid() else 0.0
 
 	if is_nan(height):
@@ -411,6 +444,14 @@ func _spawn_one(site: Site, index: int, height: float) -> Creature:
 	creature.is_water = is_water
 	creature.prey = prey
 	creature.position = Vector3(site.spot.x, height, site.spot.z) + offset
+	creature.rotation.y = randf() * TAU
+
+	if site.pen != null:
+		var place: Vector2 = site.pen.spots[index]
+
+		creature.pen = site.pen.area
+		creature.position = Vector3(place.x, height, place.y)
+
 	creature.died.connect(_on_died.bind(site))
 	add_child(creature)
 	_alive += 1

@@ -1,7 +1,7 @@
 class_name GatheredItems
 ## O que o jogador junta do mundo gerado: madeira e pedra que sobram das árvores e pedras que ele
 ## destrói (WildsHarvest), as flores que ele colhe a pé (WildsFlowerPicker) e a carne e o couro dos
-## bichos de pasto (AnimalLife). Cartões no mesmo
+## bichos de rebanho (CreatureHerd). Cartões no mesmo
 ## formato do ItemCatalog, que não comporta mais linhas; ItemCatalog.info e GearRoll.info_of olham
 ## aqui também. Textos em inglês.
 

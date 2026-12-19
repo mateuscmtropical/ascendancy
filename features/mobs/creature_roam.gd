@@ -8,11 +8,17 @@ extends RefCounted
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
 const HOME_REACHED: float = 2.0
+const HERD_HOMING_SHARE: float = 0.3
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
 
 static func wander(delta: float, creature: Creature) -> void:
+	if CreatureHerd.has(creature.species):
+		CreatureHerd.graze(delta, creature)
+
+		return
+
 	var aggro: float = CreatureStats.AGGRO_BY_SPECIES[creature.species]
 	var flat_to_target: Vector3 = creature._flat(creature._wander_target - creature.global_position)
 	var is_prey_fallen: bool = PlayerCombat.is_fallen(creature.prey)
@@ -65,15 +71,18 @@ static func flee(delta: float, creature: Creature) -> void:
 		away, CreatureStats.SPEED_BY_SPECIES[creature.species].y * FLEE_SPEED_SHARE, delta
 	)
 
-	# Quem fugiu de um susto sem ter apanhado de ninguém não volta para brigar.
+	# Quem fugiu de um susto sem ter apanhado de ninguém não volta para brigar; o rebanho, nunca.
 	if creature._flee_seconds <= 0.0:
-		creature._mood = (
-			Creature.Mood.HUNT if creature._last_striker != null else Creature.Mood.GO_HOME
+		var is_angry: bool = (
+			creature._last_striker != null and not CreatureHerd.has(creature.species)
 		)
+
+		creature._mood = Creature.Mood.HUNT if is_angry else Creature.Mood.GO_HOME
 
 
 static func go_home(delta: float, creature: Creature) -> void:
 	var to_home: Vector3 = creature._flat(creature.home - creature.global_position)
+	var speeds: Vector2 = CreatureStats.SPEED_BY_SPECIES[creature.species]
 
 	if to_home.length() <= HOME_REACHED:
 		creature._mood = Creature.Mood.WANDER
@@ -82,4 +91,43 @@ static func go_home(delta: float, creature: Creature) -> void:
 
 		return
 
-	creature._move_along(to_home, CreatureStats.SPEED_BY_SPECIES[creature.species].y, delta)
+	creature._move_along(to_home, speeds.y * _homing_share(creature), delta)
+
+
+## Quem desistiu da caça volta correndo; o rebanho, já sem susto, a passo apertado.
+static func _homing_share(creature: Creature) -> float:
+	return HERD_HOMING_SHARE if CreatureHerd.has(creature.species) else 1.0
+
+
+## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; quem não
+## briga sem apanhar (o javali) ou nunca briga (o rebanho) foge e depois volta para casa.
+static func scare(creature: Creature, impact: Impact, context: Node3D) -> void:
+	var is_blast: bool = context is Fireball or context is ExplosionSpell
+	var distance: float = creature._flat(impact.origin - creature.global_position).length()
+
+	if not is_blast or distance > Creature.BLAST_SCARE_RANGE:
+		return
+
+	if creature.mood() != Creature.Mood.WANDER:
+		return
+
+	if CreatureStats.AGGRO_BY_SPECIES[creature.species] > 0.0:
+		notice(creature)
+
+		return
+
+	creature._mood = Creature.Mood.FLEE
+	creature._flee_seconds = Creature.FLEE_SECONDS
+
+
+## O susto de quem viu o jogador: encara e, passado NOTICE_SECONDS, sai com o bando atrás dele.
+static func face_prey(delta: float, creature: Creature) -> void:
+	creature._notice_seconds -= delta
+
+	if creature.prey != null:
+		creature._face(
+			creature._flat(creature.prey.global_position - creature.global_position), delta
+		)
+
+	if creature._notice_seconds <= 0.0:
+		creature._alert_group()

@@ -143,11 +143,11 @@ func _open_inventory() -> void:
 		else ItemCatalog.Tab.WEAPONS
 	)
 
-	for species in ItemCatalog.LOOT_BY_SPECIES:
+	for species in CreatureLoot.LOOT_BY_SPECIES:
 		if _arguments.get("--loot", "1") == "0":
 			break
 
-		inventory.add_item(ItemCatalog.LOOT_BY_SPECIES[species], 3 + species * 4)
+		inventory.add_item(CreatureLoot.LOOT_BY_SPECIES[species], 3 + species * 4)
 
 	screen.set_open(true)
 	screen.show_tab(shown_tab)

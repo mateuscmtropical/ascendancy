@@ -32,9 +32,26 @@ float grain(vec2 at) {
 	);
 }
 
+// Cinco tamanhos de mancha, cada um girado: num eixo só, de perto, via-se a grade das casas.
+float stains(vec2 at) {
+	const mat2 TURN = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float sum = 0.0;
+	float share = 0.5;
+
+	at *= 40.0;
+
+	for (int octave = 0; octave < 5; octave++) {
+		at = TURN * at * 2.3;
+		sum += grain(at) * share;
+		share *= 0.6;
+	}
+
+	return sum / 1.153;
+}
+
 void fragment() {
 	vec2 at = center + (UV - 0.5) * extent;
-	float stain = grain(at * 60.0) * 0.6 + grain(at * 240.0) * 0.4;
+	float stain = stains(at);
 	vec3 blank = paper * mix(0.86, 1.06, stain);
 	bool is_outside = any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)));
 	float seen = is_outside ? 0.0 : texture(explored, at).r;

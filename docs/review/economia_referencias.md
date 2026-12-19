@@ -16,7 +16,7 @@ Pesquisa feita em 2026-12-07 para os bichos deixarem coisas, as lojas da praça,
 **Decisão: o bicho deixa material, sem moeda crua. O material se vende por moedas em qualquer loja.** Quatro das seis referências (Monster Hunter, Ragnarok, Stardew, Valheim) fazem assim. As outras duas misturam dinheiro com XP (Elden Ring) ou servem a um mercado de MMO (BDO, Albion). Vender dá motivo para voltar à vila e falar com os lojistas, deixa o material pronto para uma forja futura (como no Monster Hunter) e segura a inflação: o dinheiro só entra quando o jogador escolhe vender.
 
 - A coleta é automática, como já era (`Creature._die`), com um aviso na tela, ícone, "+1 Boar Tusk" e som de coleta. É o aviso de coleta do Genshin e do Valheim, no lado direito do meio da tela, que não cobre as barras. Não há objeto no chão para catar: a luta não para para catar.
-- Cada espécie deixa um tipo de material, como já estava em `ItemCatalog.LOOT_BY_SPECIES`. O valor sobe com a força do bicho (javali 12, slime 16, lobo 30, goblin 50), no jeito do Stardew. O bandido continua deixando a espada curta.
+- Cada espécie deixa um tipo de material, como já estava em `CreatureLoot.LOOT_BY_SPECIES`. O valor sobe com a força do bicho (javali 12, slime 16, lobo 30, goblin 50), no jeito do Stardew. O bandido continua deixando a espada curta.
 
 ## 2. Lojas da praça
 

@@ -1,6 +1,6 @@
 extends GutTest
-## Regras do que nasce sobre o mundo gerado: plantas (world/wilds_flora.gd), bichos
-## (world/wilds_fauna.gd) e quem desenha e cuida deles (features/wilds/).
+## Regras do que nasce sobre o mundo gerado: plantas (world/wilds_flora.gd) e quem as desenha
+## (features/wilds/).
 
 const SEED: int = 20261128
 const OTHER_SEED: int = 7
@@ -11,8 +11,6 @@ const FRUIT_BY_KIND: Dictionary[WildsFlora.Kind, WildsFlora.Fruit] = {
 	WildsFlora.Kind.ORANGE_TREE: WildsFlora.Fruit.ORANGE,
 	WildsFlora.Kind.BERRY_BUSH: WildsFlora.Fruit.BERRY,
 }
-const NEAR_SPOT: Vector3 = Vector3(6.0, 0.0, 4.0)
-const FAR_SPOT: Vector3 = Vector3(400.0, 0.0, 4.0)
 
 var _terrain: WildsTerrain
 var _survey: Array[WildsChunk] = []
@@ -28,7 +26,7 @@ func before_all() -> void:
 		_survey.append(WildsChunkBuilder.build(_terrain, coords * 3))
 
 
-func test_same_seed_places_the_same_flora_and_animals() -> void:
+func test_same_seed_places_the_same_flora() -> void:
 	var first: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(SEED), Vector2i(-3, 5))
 	var again: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(SEED), Vector2i(-3, 5))
 	var other: WildsChunk = WildsChunkBuilder.build(WildsTerrain.new(OTHER_SEED), Vector2i(-3, 5))
@@ -37,8 +35,6 @@ func test_same_seed_places_the_same_flora_and_animals() -> void:
 	assert_eq(first.flora, again.flora)
 	assert_eq(first.fruit, again.fruit)
 	assert_eq(first.obstacles, again.obstacles)
-	assert_eq(first.animal_species, again.animal_species)
-	assert_eq(first.animal_spots, again.animal_spots)
 	assert_ne(first.flora, other.flora, "outra semente, outro mato")
 
 
@@ -177,72 +173,17 @@ func test_obstacles_collide_only_when_solid() -> void:
 	assert_false(content.is_solid())
 
 
-func test_animal_cap_holds() -> void:
-	var alive: int = 0
+func test_chunk_world_obstacles_are_shifted_to_the_world_and_follow_what_still_stands() -> void:
+	var chunk: WildsChunk = WildsChunk.new(Vector2i(2, -1))
 
-	for chunk: WildsChunk in _survey:
-		alive += WildsFauna.admitted_count(alive, chunk.animal_species.size())
+	chunk.obstacles = PackedVector3Array([Vector3(5.0, 0.5, 7.0), Vector3(9.0, 1.0, 3.0)])
+	chunk.obstacles.remove_at(1)
 
-	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP, 4), 0)
-	assert_eq(WildsFauna.admitted_count(WildsFauna.CAP - 1, 4), 1)
-	assert_eq(WildsFauna.admitted_count(0, 4), 4)
-	assert_between(alive, 1, WildsFauna.CAP)
-
-
-func test_keeper_holds_the_animal_cap() -> void:
-	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
-	var herd_size: int = 5
-	@warning_ignore("integer_division")
-	var chunk_count: int = WildsFauna.CAP / herd_size + 3
-
-	for chunk_index in chunk_count:
-		keeper.add_chunk(_herd_chunk(Vector2i(chunk_index, 0), herd_size, NEAR_SPOT))
-
-	assert_eq(keeper.alive_count(), WildsFauna.CAP)
-	assert_false(keeper.waiting_herds().is_empty(), "quem não coube espera")
-	keeper.remove_chunk(Vector2i(0, 0))
-	assert_eq(keeper.alive_count(), WildsFauna.CAP, "nunca passa do teto")
-
-
-func test_freed_room_goes_to_the_nearest_waiting_herd() -> void:
-	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
-	var herd_size: int = 6
-	@warning_ignore("integer_division")
-	var full_chunks: int = WildsFauna.CAP / herd_size
-	var far_chunk: WildsChunk = _herd_chunk(Vector2i(40, 40), herd_size, FAR_SPOT)
-	var near_chunk: WildsChunk = _herd_chunk(Vector2i(0, 1), herd_size, NEAR_SPOT)
-
-	for chunk_index in full_chunks:
-		keeper.add_chunk(_herd_chunk(Vector2i(chunk_index + 2, 0), herd_size, NEAR_SPOT))
-
-	keeper.add_chunk(far_chunk)
-	keeper.add_chunk(near_chunk)
-	keeper.remove_chunk(Vector2i(2, 0))
-
-	assert_eq(keeper.alive_count(), WildsFauna.CAP, "a vaga não fica parada")
-	assert_eq(keeper.waiting_herds(), [far_chunk.coords] as Array[Vector2i], "o de perto entra")
-
-
-func test_animals_stop_at_the_water() -> void:
-	var animal: WildAnimal = WildAnimal.new()
-	var shore: float = 2.0
-	var farthest: float = 0.0
-
-	animal.pen = Rect2(Vector2(6.0, -2.0), Vector2(6.0, 4.0))
-	animal.is_water = func(x: float, _z: float) -> bool: return x > shore
-	animal.wander_seed = 3
-	animal.sync_to_physics = false
-	add_child_autofree(animal)
-	Engine.time_scale = 20.0
-
-	for check in 60:
-		await wait_physics_frames(3)
-		farthest = maxf(farthest, animal.global_position.x)
-
-	Engine.time_scale = 1.0
-
-	assert_gt(farthest, 0.2, "o bicho saiu andando para o pasto")
-	assert_lt(farthest, shore, "e parou antes da água")
+	assert_eq(
+		chunk.world_obstacles(),
+		PackedVector3Array([Vector3(2.0 * WildsChunk.SIZE + 5.0, -WildsChunk.SIZE + 7.0, 0.5)]),
+		"(x, z, raio) no mundo; o tronco que caiu já não está"
+	)
 
 
 func test_chunk_knows_its_water_without_the_terrain() -> void:
@@ -257,53 +198,6 @@ func test_chunk_knows_its_water_without_the_terrain() -> void:
 
 	assert_gt(water_points, 20, "a varredura acha rio ou lago")
 	assert_gt(float(wet_points) / water_points, 0.9, "o pedaço sabe onde é água")
-	assert_false(_survey.any(_has_wet_herd_spot), "bicho não nasce na água")
-
-
-## Pelo passo da física, num quadro lento da explosão (três passos por quadro) nasciam três bichos
-## de uma vez: um quadro de 43 ms no PC do dono.
-func test_animals_hatch_one_per_drawn_frame_at_a_steady_pace() -> void:
-	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
-	var spacing: float = 1.0 / WildsFaunaKeeper.SPAWNS_PER_SECOND
-
-	keeper.set_process(false)
-	keeper.set_physics_process(false)
-	keeper.add_chunk(_herd_chunk(Vector2i.ZERO, 3, NEAR_SPOT))
-	assert_eq(keeper.get_child_count(), 0, "nada nasce no quadro em que o pedaço chega")
-
-	for physics_step in 3:
-		keeper._physics_process(1.0 / 60.0)
-
-	assert_eq(keeper.get_child_count(), 0, "o passo da física não faz nascer")
-	keeper._process(spacing * 3.0)
-	assert_eq(keeper.get_child_count(), 1, "um só, mesmo num quadro longo")
-	keeper._process(spacing * 0.5)
-	assert_eq(keeper.get_child_count(), 1, "o próximo espera a vez")
-	keeper._process(spacing * 0.5)
-	assert_eq(keeper.get_child_count(), 2)
-
-
-func test_far_animals_freeze_and_near_ones_roam() -> void:
-	var keeper: WildsFaunaKeeper = add_child_autofree(WildsFaunaKeeper.new())
-	var camera: Camera3D = add_child_autofree(Camera3D.new())
-	var chunk: WildsChunk = _herd_chunk(Vector2i.ZERO, 1, NEAR_SPOT)
-	var near: WildAnimal
-	var far: WildAnimal
-
-	camera.make_current()
-	chunk.animal_species.append(WildsFauna.Species.HORSE)
-	chunk.animal_spots.append(FAR_SPOT)
-	keeper.add_chunk(chunk)
-	await wait_seconds(3.0 / WildsFaunaKeeper.SPAWNS_PER_SECOND)
-	await wait_physics_frames(2)
-	near = keeper.get_child(0) as WildAnimal
-	far = keeper.get_child(1) as WildAnimal
-
-	assert_false(near.is_frozen(), "perto passeia")
-	assert_true(near.is_physics_processing())
-	assert_true(far.is_frozen(), "longe congela")
-	assert_false(far.is_physics_processing(), "congelado não roda IA")
-	assert_false(far.visible, "bem longe nem desenha")
 
 
 ## Pedaço da varredura com mais espécies diferentes.
@@ -360,16 +254,6 @@ func _count_fruit_mismatches(chunk: WildsChunk) -> int:
 		expected_keys += int(not plants.is_empty())
 
 	return mismatches + absi(chunk.fruit.size() - expected_keys)
-
-
-func _herd_chunk(coords: Vector2i, herd_size: int, spot: Vector3) -> WildsChunk:
-	var chunk: WildsChunk = WildsChunk.new(coords)
-
-	for member in herd_size:
-		chunk.animal_species.append(WildsFauna.Species.COW)
-		chunk.animal_spots.append(spot + Vector3(member * 3.0, 0.0, 0.0))
-
-	return chunk
 
 
 func _count_chunk_strays(chunk: WildsChunk) -> int:
@@ -445,9 +329,3 @@ func _water_hits(chunk: WildsChunk) -> Vector2i:
 		hits += Vector2i(int(is_deep), int(is_deep and chunk.is_wet_at(point.x, point.y)))
 
 	return hits
-
-
-func _has_wet_herd_spot(chunk: WildsChunk) -> bool:
-	return Array(chunk.animal_spots).any(
-		func(spot: Vector3) -> bool: return chunk.is_wet_at(spot.x, spot.z)
-	)

@@ -12,7 +12,6 @@ const CAMERA_FAR: float = 7000.0
 ## Peças da cena do andar, dadas antes de open.
 var streamer: WildsStreamer
 var horizon: WildsHorizon
-var fauna: WildsFaunaKeeper
 var player: PlayerController
 var day_night: DayNightCycle
 ## As cidades do andar (várias por andar), cada uma segura ou não; o andar as dá antes de open.
@@ -54,9 +53,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_ground_clearing = streamer.terrain.clearing
 	streamer.focus = player
 	horizon.streamer = streamer
-	_open_fauna(world_seed, floor_index)
 	streamer.chunk_loaded.connect(_on_chunk_loaded)
-	streamer.chunk_unloaded.connect(fauna.remove_chunk)
 	streamer.chunk_unloaded.connect(life.remove_chunk)
 	_open_plants(world_seed)
 	scars.streamer = streamer
@@ -131,13 +128,6 @@ static func see_far(node: Node) -> void:
 		camera.far = CAMERA_FAR
 
 
-func _open_fauna(world_seed: int, floor_index: int) -> void:
-	fauna.ground = ground_at
-	fauna.is_water = streamer.is_water_at
-	fauna.world_seed = world_seed
-	fauna.floor_index = floor_index
-
-
 func _open_plants(world_seed: int) -> void:
 	grass.world_seed = world_seed
 	grass.streamer = streamer
@@ -162,5 +152,4 @@ func _caster() -> SpellCaster:
 
 
 func _on_chunk_loaded(chunk: WildsChunk, _view: WildsChunkView) -> void:
-	fauna.add_chunk(chunk)
 	life.add_chunk(chunk)

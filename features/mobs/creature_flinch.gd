@@ -16,6 +16,10 @@ const LEAN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.GOBLIN_RAGGED: 0.5,
 	Creature.Species.GOBLIN: 0.42,
 	Creature.Species.BANDIT: 0.2,
+	Creature.Species.COW: 0.12,
+	Creature.Species.HORSE: 0.14,
+	Creature.Species.PIG: 0.22,
+	Creature.Species.ZEBRA: 0.14,
 }
 const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.08,
@@ -25,6 +29,10 @@ const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.GOBLIN_RAGGED: 0.12,
 	Creature.Species.GOBLIN: 0.12,
 	Creature.Species.BANDIT: 0.04,
+	Creature.Species.COW: 0.05,
+	Creature.Species.HORSE: 0.05,
+	Creature.Species.PIG: 0.08,
+	Creature.Species.ZEBRA: 0.05,
 }
 ## A volta: uma passada do ponto, ou as várias da gelatina.
 const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {

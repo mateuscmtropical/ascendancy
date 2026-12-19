@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0iqt78ig40wr"
-path.s3tc="res://.godot/imported/floor1.webp-6d5d5edbbbac5ebd4cd3ff43549b7c7c.s3tc.ctex"
+path="res://.godot/imported/floor1.webp-6d5d5edbbbac5ebd4cd3ff43549b7c7c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://art/map/floor1.webp"
-dest_files=["res://.godot/imported/floor1.webp-6d5d5edbbbac5ebd4cd3ff43549b7c7c.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor1.webp-6d5d5edbbbac5ebd4cd3ff43549b7c7c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

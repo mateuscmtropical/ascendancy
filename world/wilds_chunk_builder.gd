@@ -67,7 +67,6 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	WildsFlora.scatter(chunk, terrain)
 	WildsPlacePlan.fill(chunk, terrain)
 	apply_canopy_shade(chunk)
-	WildsFauna.scatter(chunk, terrain)
 
 	return chunk
 

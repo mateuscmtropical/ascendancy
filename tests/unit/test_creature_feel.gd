@@ -97,7 +97,7 @@ func test_the_world_spawns_creatures_of_varied_size_within_thirty_percent() -> v
 	add_child_autofree(rings)
 	rings.set_process(false)
 
-	for site in rings.sites():
+	for site in rings.ring_sites():
 		_prey.global_position = FAR_AWAY
 		rings._process(CreatureRings.CHECK_SECONDS + 0.01)
 		_prey.global_position = site.spot

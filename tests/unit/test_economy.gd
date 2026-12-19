@@ -61,8 +61,8 @@ func test_every_item_has_a_price_a_model_and_every_loot_is_sellable() -> void:
 		assert_gt(ItemCatalog.buy_price(item), 0, item)
 		assert_true(ResourceLoader.exists(ItemCatalog.ITEMS[item]["model"]), item)
 
-	for species in ItemCatalog.LOOT_BY_SPECIES:
-		assert_gt(ItemCatalog.sell_price(ItemCatalog.LOOT_BY_SPECIES[species]), 0)
+	for species in CreatureLoot.LOOT_BY_SPECIES:
+		assert_gt(ItemCatalog.sell_price(CreatureLoot.LOOT_BY_SPECIES[species]), 0)
 
 
 func test_a_pickup_fills_the_bag_and_tells_the_screen() -> void:
