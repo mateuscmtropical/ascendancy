@@ -105,6 +105,8 @@ static func for_prewarm() -> WildsScar:
 	var colors: Image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
 
 	FireLook.for_cell_size(WIDE_FIRE_CELL)
+	# A primeira árvore a pegar fogo gerava o ruído das labaredas no quadro do golpe (30 ms).
+	FireLook.for_cell_size(WildsTreeFire.LOOK_CELL)
 	scar._lay_out(Rect2(0.0, 0.0, CELL, CELL), PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), colors)
 
 	return scar

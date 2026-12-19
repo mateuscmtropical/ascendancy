@@ -255,8 +255,14 @@ func _press_key(key: Key, with_shift: bool = false) -> void:
 
 
 func _glows_on(player: Node) -> int:
+	# The one kept for its shaders (LevelUpGlow.warm) lights nothing.
 	return (
-		player.get_children().filter(func(child: Node) -> bool: return child is LevelUpGlow).size()
+		player
+		. get_children()
+		. filter(
+			func(child: Node) -> bool: return child is LevelUpGlow and not child._is_spare
+		)
+		. size()
 	)
 
 

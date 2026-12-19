@@ -111,9 +111,7 @@ func _ready() -> void:
 	combat.points_changed.connect(_on_points_changed)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
-
-	if combat.player != null:
-		LevelUpGlow.warm.call_deferred(combat.player)
+	_warm_glow.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -246,6 +244,11 @@ func _on_leveled_up(new_level: int) -> void:
 
 	if combat.player != null:
 		LevelUpGlow.play_on(combat.player)
+
+
+func _warm_glow() -> void:
+	if is_instance_valid(combat) and is_instance_valid(combat.player):
+		LevelUpGlow.warm(combat.player)
 
 
 ## A fanfarra toca sozinha: a música do mundo fica parada até ela acabar ou o quadro fechar.

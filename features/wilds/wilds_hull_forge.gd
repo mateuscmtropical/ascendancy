@@ -26,8 +26,9 @@ var _points_by_sweep: Dictionary[WildsFloraSweep, Array] = {}
 ## Cantos dos cascos à espera da vez, e os já montados por eles.
 var _waiting: Array[PackedVector3Array] = []
 var _hull_by_points: Dictionary[PackedVector3Array, ConvexPolygonShape3D] = {}
-## Os de contas largadas, à espera da vez de sair (as chaves; a conta nova que pede um o salva).
-var _dropping: Dictionary[PackedVector3Array, bool] = {}
+## A última conta que pediu cada casco, e os de contas largadas à espera da vez de sair.
+var _sweep_by_points: Dictionary[PackedVector3Array, WildsFloraSweep] = {}
+var _dropping: Array[PackedVector3Array] = []
 var _anvil: CollisionShape3D = CollisionShape3D.new()
 
 
@@ -44,9 +45,8 @@ func _process(_delta: float) -> void:
 	for hull in mini(HULLS_PER_FRAME, _waiting.size()):
 		_forge(_waiting.pop_back())
 
-	for points: PackedVector3Array in _dropping.keys().slice(0, DROPS_PER_FRAME):
-		_hull_by_points.erase(points)
-		_dropping.erase(points)
+	for drop in mini(DROPS_PER_FRAME, _dropping.size()):
+		_drop(_dropping.pop_back())
 
 	if _dropping.is_empty() and _sweeps.is_empty() and _waiting.is_empty():
 		_rest()
@@ -70,6 +70,7 @@ func hull_for(points: PackedVector3Array) -> ConvexPolygonShape3D:
 
 	taken_count += 1
 	_hull_by_points.erase(points)
+	_sweep_by_points.erase(points)
 
 	return hull
 
@@ -89,6 +90,7 @@ func clear() -> void:
 	stop()
 	_points_by_sweep.clear()
 	_dropping.clear()
+	_sweep_by_points.clear()
 	_hull_by_points.clear()
 	_rest()
 
@@ -112,7 +114,7 @@ func _is_still_counting(sweep: WildsFloraSweep) -> bool:
 	_points_by_sweep[sweep] = sweep.hit.thrown_from.values().map(_hull_points_of)
 
 	for points: PackedVector3Array in _points_by_sweep[sweep]:
-		_dropping.erase(points)
+		_sweep_by_points[points] = sweep
 
 		if not _hull_by_points.has(points):
 			_waiting.append(points)
@@ -124,15 +126,18 @@ func _hull_points_of(thrown: WildsThrownPlant) -> PackedVector3Array:
 	return thrown.hull_points
 
 
-func _drop_later(points: PackedVector3Array) -> void:
-	_dropping[points] = true
+## O casco que outra conta, ainda de pé, pediu depois fica.
+func _drop(points: PackedVector3Array) -> void:
+	if not _sweep_by_points.has(points) or _sweep_by_points[points].is_cancelled():
+		_hull_by_points.erase(points)
+		_sweep_by_points.erase(points)
 
 
 ## Os cascos prontos das contas largadas vão sair, uns poucos por quadro.
 func _drop_cancelled() -> void:
 	for sweep: WildsFloraSweep in _points_by_sweep.keys():
 		if sweep.is_cancelled():
-			_points_by_sweep[sweep].map(_drop_later)
+			_dropping.append_array(_points_by_sweep[sweep])
 			_points_by_sweep.erase(sweep)
 
 

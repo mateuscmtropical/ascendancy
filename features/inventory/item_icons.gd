@@ -5,6 +5,9 @@ extends Node
 ## O ícone nasce vazio e o modelo chega depois: uma thread lê o arquivo (o do caixote leva 0,6 s) e
 ## cada quadro monta um só, senão o saque de uma explosão travava o estouro.
 
+## Chegou a imagem de mais um ícone (quem desenha à mão, sem TextureRect, redesenha).
+signal picture_taken
+
 const ICON_SIZE: Vector2i = Vector2i(256, 256)
 const FRAME_MARGIN: float = 1.15
 ## Arma deitada na diagonal, ponta para cima e para a direita, como nos cartões de arma.
@@ -21,10 +24,9 @@ const TILT_BY_SLOT: Dictionary[ItemCatalog.Slot, Vector3] = {
 	ItemCatalog.Slot.HANDS: Vector3(0.1, 1.4, 0.0),
 }
 
-var _textures: Dictionary[StringName, Texture2D] = {}
+var _textures: Dictionary[StringName, AtlasTexture] = {}
 ## Ícones à espera do modelo, o mais antigo na frente, e o que a thread está lendo (0: nenhum).
 var _waiting: Array[StringName] = []
-var _viewports: Dictionary[StringName, SubViewport] = {}
 var _task: int = 0
 var _model: PackedScene
 
@@ -53,26 +55,21 @@ func _exit_tree() -> void:
 ## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
 func icon_for(rolled_item: StringName) -> Texture2D:
 	var item: StringName = GearRoll.kind_of(rolled_item)
-	var viewport: SubViewport
+	var icon: AtlasTexture
 
 	if _textures.has(item):
 		return _textures[item]
 
-	viewport = SubViewport.new()
-	viewport.size = ICON_SIZE
-	viewport.transparent_bg = true
-	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_4X
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(viewport)
-	_textures[item] = viewport.get_texture()
-	_viewports[item] = viewport
+	# Vazio até ter a imagem: montar o SubViewport já aqui esperava a thread de desenho.
+	icon = AtlasTexture.new()
+	icon.region = Rect2(Vector2.ZERO, ICON_SIZE)
+	_textures[item] = icon
 	_waiting.append(item)
 
 	if _task == 0:
 		_load_next()
 
-	return _textures[item]
+	return icon
 
 
 ## Ainda falta modelo em algum ícone já pedido?
@@ -94,16 +91,22 @@ func _load(path: String) -> void:
 
 func _take_picture(item: StringName, scene: PackedScene) -> void:
 	var info: Dictionary = ItemCatalog.info(item)
-	var viewport: SubViewport = _viewports[item]
+	var viewport: SubViewport = SubViewport.new()
 	var model: Node3D = scene.instantiate()
 
-	_viewports.erase(item)
+	viewport.size = ICON_SIZE
+	viewport.transparent_bg = true
+	viewport.own_world_3d = true
+	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(viewport)
 	viewport.add_child(model)
 	model.rotation = TILT_BY_SLOT.get(
 		info.get("slot", ItemCatalog.Slot.NONE), TILT_BY_TAB.get(info["tab"], MATERIAL_TILT)
 	)
 	_light_and_frame(viewport, _bounds_of(model))
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_textures[item].atlas = viewport.get_texture()
+	picture_taken.emit()
 
 
 func _bounds_of(model: Node3D) -> AABB:
