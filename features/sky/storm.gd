@@ -1,10 +1,10 @@
 class_name Storm
 extends Node3D
 ## Tempestade: o tempo fecha (gather), chove forte com vento, raio e trovão, e abre de novo (clear).
-## Serve para o clima de qualquer andar e para a magia de explosão (listen_to), que fecha o tempo
-## enquanto carrega. Escurece o dia pelo DayNightCycle, fecha as nuvens pelos globais `storm_amount`
-## e `storm_flash` (sky.gdshader) e leva junto da câmera a chuva (RainFall), o granizo
-## (HailFall) e os raios (StormBolts).
+## Serve para o clima de qualquer andar, para a magia de explosão (listen_to), que fecha o tempo
+## enquanto carrega, e para o dragão (listen_to_dragon), que o traz de uma vez. Escurece o dia pelo
+## DayNightCycle, fecha as nuvens pelos globais `storm_amount` e `storm_flash` (sky.gdshader) e leva
+## junto da câmera a chuva (RainFall), o granizo (HailFall) e os raios (StormBolts).
 ## Com o céu aberto nada disso roda.
 ## Os sons tocam em Efeitos, não em Ambiente: o ambiente some na carga da explosão, e é justo aí que
 ## o temporal tem de ser ouvido; o silêncio antes do estrondo e o abafado valem para ele também.
@@ -13,6 +13,8 @@ const AMOUNT_GLOBAL: StringName = &"storm_amount"
 const FLASH_GLOBAL: StringName = &"storm_flash"
 const GATHER_SECONDS: float = 2.2
 const CLEAR_SECONDS: float = 18.0
+## O dragão não tem carga: o céu já está fechado quando ele sai do portal (número do Claude).
+const DRAGON_GATHER_SECONDS: float = 1.0
 ## Depois do estouro cheio o temporal ainda cai inteiro por este tempo.
 const HOLD_SECONDS: float = 14.0
 ## O temporal em degraus, pelo quanto as nuvens fecharam: chove, relampeja dentro das nuvens, o raio
@@ -57,6 +59,7 @@ var _weather: float = 0.0
 var _spell: ExplosionSpell
 var _blast_strength: float = 0.0
 var _hold_left: float = 0.0
+var _gather_seconds: float = GATHER_SECONDS
 var _flash: float = 0.0
 var _flash_direction: Vector3 = Vector3.UP
 var _bolt_wait: float = 0.0
@@ -91,7 +94,7 @@ func _process(delta: float) -> void:
 
 	_hold_left = maxf(_hold_left - delta, 0.0)
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
-	amount = amount_after(amount, wanted(), delta)
+	amount = amount_after(amount, wanted(), delta, _gather_seconds)
 
 	if camera != null:
 		_shelter(camera, delta)
@@ -146,6 +149,12 @@ func listen_to(spell: ExplosionSpell) -> void:
 	spell.blasted.connect(_on_blasted)
 
 
+## O temporal fecha de uma vez com o dragão solto, cai durante o voo e segue depois do estouro.
+func listen_to_dragon(spell: DragonSpell) -> void:
+	spell.released.connect(_on_dragon_called)
+	spell.blasted.connect(_on_blasted)
+
+
 ## Quanto o tempo quer fechar agora: o maior entre o clima, a carga e o que sobrou do estouro.
 func wanted() -> float:
 	var from_spell: float = _spell.charge_ratio() if _is_charging() else 0.0
@@ -155,8 +164,10 @@ func wanted() -> float:
 
 
 ## Próximo valor de amount rumo a target: fecha depressa, abre devagar.
-static func amount_after(now: float, target: float, delta: float) -> float:
-	var seconds: float = GATHER_SECONDS if target > now else CLEAR_SECONDS
+static func amount_after(
+	now: float, target: float, delta: float, gather_seconds: float = GATHER_SECONDS
+) -> float:
+	var seconds: float = gather_seconds if target > now else CLEAR_SECONDS
 
 	return move_toward(now, target, delta / seconds)
 
@@ -203,7 +214,15 @@ func _is_charging() -> bool:
 	return is_instance_valid(_spell) and _spell.is_charging
 
 
+func _on_dragon_called(_energy: float) -> void:
+	_blast_strength = 1.0
+	_hold_left = DragonClock.GONE_AT
+	_gather_seconds = DRAGON_GATHER_SECONDS
+	_wake()
+
+
 func _on_blasted(impact: Impact) -> void:
+	_gather_seconds = GATHER_SECONDS
 	_blast_strength = ExplosionEffect.strength_of(impact.energy)
 	_hold_left = HOLD_SECONDS * _blast_strength
 	_wake()

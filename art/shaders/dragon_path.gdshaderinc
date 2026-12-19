@@ -22,6 +22,11 @@ uniform float mouth_open : hint_range(0.0, 1.0) = 0.0;
 uniform float jaw_angle = 0.95;
 uniform vec2 jaw_hinge = vec2(0.0, -6.0);
 
+// Os bigodes (sway 1) balançam numa onda que corre da raiz, perto do focinho, para a ponta.
+instance uniform float sway = 0.0;
+uniform float sway_root = 1.8;
+uniform float sway_metres = 0.28;
+
 const int PATH_PLACE = 0;
 const int PATH_FORWARD = 1;
 const int PATH_UP = 2;
@@ -46,6 +51,15 @@ void open_jaw(float weight, inout vec3 place, inout vec3 normal, inout vec3 tang
 	place.yz = turn * (place.yz - jaw_hinge) + jaw_hinge;
 	normal.yz = turn * normal.yz;
 	tangent.yz = turn * tangent.yz;
+}
+
+
+void sway_whiskers(inout vec3 place) {
+	float out_along = max(abs(place.x) - sway_root, 0.0);
+	float wave = TIME * 9.0 - out_along * 1.1;
+
+	place.y += sin(wave) * out_along * sway_metres * sway;
+	place.z += cos(wave) * out_along * sway_metres * 0.6 * sway;
 }
 
 

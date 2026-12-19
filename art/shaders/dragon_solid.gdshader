@@ -16,10 +16,6 @@ uniform float rim_energy = 0.35;
 uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.08);
 uniform float ember_energy = 7.0;
 uniform float ember_metres = 3.0;
-// Os bigodes (sway 1) balançam numa onda que corre da raiz, perto do focinho, para a ponta.
-instance uniform float sway = 0.0;
-uniform float sway_root = 1.8;
-uniform float sway_metres = 0.28;
 
 // Aqui z é a distância ao focinho.
 varying vec3 body_place;
@@ -27,15 +23,6 @@ varying vec3 body_place;
 
 float soft_bands(float lit) {
 	return smoothstep(0.3, 0.42, lit) * 0.55 + smoothstep(0.6, 0.74, lit) * 0.45;
-}
-
-
-void sway_whiskers(inout vec3 place) {
-	float out_along = max(abs(place.x) - sway_root, 0.0);
-	float wave = TIME * 9.0 - out_along * 1.1;
-
-	place.y += sin(wave) * out_along * sway_metres * sway;
-	place.z += cos(wave) * out_along * sway_metres * 0.6 * sway;
 }
 
 

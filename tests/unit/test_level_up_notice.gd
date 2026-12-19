@@ -259,9 +259,7 @@ func _glows_on(player: Node) -> int:
 	return (
 		player
 		. get_children()
-		. filter(
-			func(child: Node) -> bool: return child is LevelUpGlow and not child._is_spare
-		)
+		. filter(func(child: Node) -> bool: return child is LevelUpGlow and not child._is_spare)
 		. size()
 	)
 

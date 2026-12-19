@@ -1,34 +1,35 @@
 class_name DragonPath
 extends RefCounted
-## O caminho do dragão, do portal no céu até o alvo: grandes voltas abertas e o mergulho de cara.
+## O caminho do dragão, do portal no céu até o alvo: uma volta grande e o mergulho de cara.
 ## Em metros a partir do alvo, com z para quem conjura e x para a direita dele. É assado uma vez
 ## numa textura pequena (linhas: lugar, rumo e costas) que o shader do corpo lê para dobrar a malha
 ## reta (dragon_path.gdshaderinc); aqui a mesma conta serve para a luz, o som e os testes.
 ## As costas vão por transporte paralelo, voltando devagar para cima, sem virar de repente.
 
 ## Pontos de controle de uma B-spline cúbica (a curva passa perto deles, e só no primeiro e no
-## último por cima), ajustados para nenhuma volta ser mais fechada que o corpo aguenta e para o
-## mergulho ser quase reto: a cabeça é dura, e torto ali o focinho erraria o alvo. Ele cai de trás
-## do alvo para quem conjura, que vê a boca aberta vindo.
+## último por cima), ajustados para nenhuma volta ser mais fechada que o corpo aguenta, para uma
+## não alcançar a outra nem com as pernas, e para o mergulho (DragonClock.DIVE_METERS) ser reto:
+## a cabeça é dura, e torto ali o focinho erraria o alvo. Ele desce pelo lado e um pouco para quem
+## conjura, que vê de perfil a boca aberta até ela bater.
 const POINTS: PackedVector3Array = [
 	Vector3(0.0, 44.0, 0.0),
-	Vector3(-0.4, 39.2, -0.1),
-	Vector3(5.8, 33.0, 1.8),
-	Vector3(15.2, 32.3, 2.7),
-	Vector3(19.7, 29.3, -0.4),
-	Vector3(20.0, 26.6, -5.4),
-	Vector3(17.2, 27.7, -11.7),
-	Vector3(7.4, 34.3, -13.6),
-	Vector3(-6.1, 30.3, -2.2),
-	Vector3(-16.5, 27.1, 2.6),
-	Vector3(-20.7, 21.9, 0.9),
-	Vector3(-19.3, 15.5, -1.8),
-	Vector3(-11.0, 12.8, -5.1),
-	Vector3(-3.0, 22.2, -9.3),
-	Vector3(8.0, 24.5, -11.7),
-	Vector3(13.2, 18.1, -9.6),
-	Vector3(11.8, 13.6, -6.6),
-	Vector3(9.9, 12.3, -5.5),
+	Vector3(0.4, 38.1, -0.1),
+	Vector3(-6.7, 32.3, 2.8),
+	Vector3(-16.0, 31.0, 5.3),
+	Vector3(-23.0, 27.0, 3.0),
+	Vector3(-25.0, 20.0, 0.0),
+	Vector3(-20.0, 13.5, -3.0),
+	Vector3(-11.0, 11.5, -9.0),
+	Vector3(-1.1, 11.9, -15.1),
+	Vector3(9.9, 12.8, -16.8),
+	Vector3(20.0, 16.0, -15.1),
+	Vector3(26.9, 22.0, -13.5),
+	Vector3(29.0, 29.0, -12.2),
+	Vector3(25.9, 35.0, -11.1),
+	Vector3(19.7, 36.3, -9.4),
+	Vector3(15.0, 32.8, -7.8),
+	Vector3(11.3, 24.7, -5.9),
+	Vector3(5.7, 12.5, -3.0),
 	Vector3(0.0, 0.0, 0.0),
 ]
 ## Distância pedida entre duas amostras da textura (a de verdade, step, divide a curva certinho).
@@ -48,8 +49,9 @@ var _forwards: PackedVector3Array = []
 var _ups: PackedVector3Array = []
 
 
-func _init() -> void:
-	_resample(_draft())
+## points: outro caminho, para o dragão que não é o da magia.
+func _init(points: PackedVector3Array = POINTS) -> void:
+	_resample(_draft(points))
 	_aim_forwards()
 	_carry_ups()
 	texture = ImageTexture.create_from_image(_image())
@@ -103,14 +105,14 @@ func _read(row: PackedVector3Array, distance: float) -> Vector3:
 
 
 ## A curva em pontos bem juntos, ainda sem passo certo.
-func _draft() -> PackedVector3Array:
-	var last: int = POINTS.size() - 1
+func _draft(points: PackedVector3Array) -> PackedVector3Array:
+	var last: int = points.size() - 1
 	var draft: PackedVector3Array = []
-	var controls: PackedVector3Array = POINTS.duplicate()
+	var controls: PackedVector3Array = points.duplicate()
 
 	# Pontos fantasmas: a curva começa no portal e acaba no alvo.
-	controls.insert(0, POINTS[0] * 2.0 - POINTS[1])
-	controls.append(POINTS[last] * 2.0 - POINTS[last - 1])
+	controls.insert(0, points[0] * 2.0 - points[1])
+	controls.append(points[last] * 2.0 - points[last - 1])
 
 	for tick in last * DRAFT_STEPS_PER_SPAN + 1:
 		var along: float = float(tick) / DRAFT_STEPS_PER_SPAN

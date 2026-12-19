@@ -8,6 +8,7 @@ extends Node3D
 const MODEL: PackedScene = preload("res://art/vfx/dragon/dragon.glb")
 const SHADER: Shader = preload("res://art/shaders/dragon_body.gdshader")
 const AURA_SHADER: Shader = preload("res://art/shaders/dragon_aura.gdshader")
+const HALO_SHADER: Shader = preload("res://art/shaders/dragon_halo.gdshader")
 const SOLID_SHADER: Shader = preload("res://art/shaders/dragon_solid.gdshader")
 ## As linhas de luz de cada pintura do modelo, pelo nome do material dela.
 const HEAD_MATERIAL: String = "M_DragonHead"
@@ -36,8 +37,11 @@ var body_metres: float = 165.0
 ## de build.
 var is_solid: bool = false
 
-## Um material por pintura do modelo (cabeça e corpo), todos com o mesmo shader, e o dos rastros.
+## Um material por pintura do modelo (cabeça e corpo).
 var _skins: Dictionary[Material, ShaderMaterial] = {}
+## O dos rastros e o do clarão em volta: vêm depois do corpo, que tampa a parte de trás deles.
+var _aura: ShaderMaterial = _glow_of(AURA_SHADER)
+var _halo: ShaderMaterial = _glow_of(HALO_SHADER)
 
 
 ## Quantas vezes o corpo é mais comprido que grosso.
@@ -53,18 +57,16 @@ func build(path: DragonPath) -> void:
 
 	body_metres = HEAD_METRES + TRUNK_METRES * trunk_count + TAIL_METRES
 	_add_piece(model, ^"Head", 0.0, box)
-	_add_piece(model, ^"Whiskers", 0.0, box)
+	_add_piece(model, ^"Whiskers", 0.0, box).set_instance_shader_parameter(&"sway", 1.0)
 	_add_piece(model, ^"Spikes", 0.0, box)
 
 	for index in trunk_count:
-		_add_piece(model, ^"Trunk", HEAD_METRES + TRUNK_METRES * index, box)
+		_light_up(_add_piece(model, ^"Trunk", HEAD_METRES + TRUNK_METRES * index, box))
 
 		if not is_solid:
-			_add_piece(model, ^"Aura", HEAD_METRES + TRUNK_METRES * index, box).material_override = (
-				_aura_skin()
-			)
+			_add_aura(model, HEAD_METRES + TRUNK_METRES * index, box)
 
-	_add_piece(model, ^"Tail", body_metres - TAIL_METRES, box)
+	_light_up(_add_piece(model, ^"Tail", body_metres - TAIL_METRES, box))
 	_add_piece(model, ^"LegsFront", FRONT_LEGS_AT, box)
 	_add_piece(model, ^"LegsBack", body_metres - BACK_LEGS_BEFORE_END, box)
 	model.free()
@@ -78,7 +80,7 @@ func build(path: DragonPath) -> void:
 
 ## Muda um valor do shader no corpo inteiro.
 func paint(parameter: StringName, value: Variant) -> void:
-	for skin: ShaderMaterial in _skins.values():
+	for skin: ShaderMaterial in _skins.values() + [_aura, _halo]:
 		skin.set_shader_parameter(parameter, value)
 
 
@@ -88,6 +90,8 @@ func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> MeshIns
 	piece.mesh = (model.get_node(part) as MeshInstance3D).mesh
 	piece.material_override = _skin_of(piece.mesh.surface_get_material(0))
 	piece.custom_aabb = box
+	# O círculo e a sombra pintados no chão não pintam o dragão.
+	piece.layers = CharacterModel.BODY_LAYER
 
 	if not is_solid:
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -99,16 +103,23 @@ func _add_piece(model: Node, part: NodePath, start: float, box: AABB) -> MeshIns
 	return piece
 
 
-## Os rastros, desenhados depois do corpo, que tampa a metade de trás deles.
-func _aura_skin() -> ShaderMaterial:
-	if not _skins.has(null):
-		var skin: ShaderMaterial = ShaderMaterial.new()
+## O clarão em volta: só no tronco e no rabo, que na cabeça e nas pernas as cascas se somavam e
+## lavavam o desenho.
+func _light_up(piece: MeshInstance3D) -> void:
+	piece.material_overlay = null if is_solid else _halo
 
-		skin.shader = AURA_SHADER
-		skin.render_priority = 1
-		_skins[null] = skin
 
-	return _skins[null]
+func _add_aura(model: Node, start: float, box: AABB) -> void:
+	_add_piece(model, ^"Aura", start, box).material_override = _aura
+
+
+static func _glow_of(shader: Shader) -> ShaderMaterial:
+	var glow: ShaderMaterial = ShaderMaterial.new()
+
+	glow.shader = shader
+	glow.render_priority = 1
+
+	return glow
 
 
 func _skin_of(original: BaseMaterial3D) -> ShaderMaterial:
@@ -119,8 +130,7 @@ func _skin_of(original: BaseMaterial3D) -> ShaderMaterial:
 		skin.set_shader_parameter(&"skin_texture", original.albedo_texture)
 		skin.set_shader_parameter(&"skin_normal", original.normal_texture)
 		skin.set_shader_parameter(
-			&"light_texture",
-			HEAD_LIGHT if original.resource_name == HEAD_MATERIAL else BODY_LIGHT
+			&"light_texture", HEAD_LIGHT if original.resource_name == HEAD_MATERIAL else BODY_LIGHT
 		)
 		_skins[original] = skin
 

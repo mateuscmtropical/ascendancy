@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_always, shadows_disabled;
+render_mode unshaded, cull_back, depth_draw_always, shadows_disabled, fog_disabled;
 
 #include "dragon_path.gdshaderinc"
 
@@ -7,6 +7,7 @@ render_mode unshaded, cull_back, depth_draw_always, shadows_disabled;
 // contorno em brasa e escamas, rosto e dentes desenhados em linhas de luz que correm da cabeça ao
 // rabo. A imagem é dado, não cor (tools_src/dragon_light.py): vermelho = linha de luz, verde = calor
 // por dentro, azul = ponto em branco (olhos, dentes). O dragão sólido é dragon_solid.gdshader.
+// Ele é a luz da cena: as linhas e o miolo passam do limiar do halo (glow) mesmo com o céu fechado.
 // O fundo vem da tela já pintada: assim só aparece a frente do corpo, em qualquer ordem de desenho.
 
 uniform sampler2D light_texture : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -14,14 +15,14 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_l
 uniform vec3 glass_color : source_color = vec3(1.0, 0.66, 0.2);
 uniform float glass_share = 0.7;
 uniform float bend_of_light = 0.02;
-uniform vec3 deep_color : source_color = vec3(1.0, 0.5, 0.02);
+uniform vec3 deep_color : source_color = vec3(1.0, 0.4, 0.01);
 uniform vec3 hot_color : source_color = vec3(1.0, 0.78, 0.22);
-uniform float heat_energy = 0.95;
+uniform float heat_energy = 1.2;
 uniform vec3 line_color : source_color = vec3(1.0, 0.88, 0.5);
-uniform float line_energy = 1.5;
+uniform float line_energy = 2.3;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.2);
-uniform float rim_energy = 3.0;
-uniform float spark_energy = 2.2;
+uniform float rim_energy = 4.5;
+uniform float spark_energy = 4.0;
 uniform vec3 ember_color : source_color = vec3(1.0, 0.6, 0.2);
 uniform float ember_energy = 7.0;
 uniform float ember_metres = 3.0;
@@ -39,6 +40,7 @@ void vertex() {
 
 	body_place = vec3(VERTEX.xy, piece_start - VERTEX.z);
 	VERTEX += vec3(sin(wave), cos(wave * 0.7) * 0.5, sin(wave * 0.6)) * flame * flicker_metres;
+	sway_whiskers(VERTEX);
 	open_jaw(1.0 - COLOR.r, VERTEX, NORMAL, TANGENT);
 	bend_along_path(UV2.x + piece_start, VERTEX, NORMAL, TANGENT);
 }
@@ -55,7 +57,7 @@ void fragment() {
 	// Pulsos de luz que correm da cabeça ao rabo, sobre uma fervura mais lenta.
 	float pulse = pow(0.5 + 0.5 * sin(body_place.z * 0.32 - TIME * 9.0), 4.0);
 	float boil = ember_noise(vec3(body_place.xy * 0.5, body_place.z * 0.3 - TIME * 3.0));
-	float heat = 0.12 + data.g * (0.5 + 0.9 * boil);
+	float heat = 0.2 + data.g * (0.45 + 0.8 * boil);
 	vec3 behind = textureLod(screen_texture, SCREEN_UV - NORMAL.xy * bend_of_light, 0.0).rgb;
 
 	if (left < 0.0) {
