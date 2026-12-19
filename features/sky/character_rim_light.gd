@@ -24,6 +24,10 @@ const ELEVATION_DEGREES: float = 25.0
 ## que passa de todo personagem à vista. Números do Claude, dono não escolheu.
 const DISTANCE: float = 300.0
 const REACH: float = 3000.0
+## Ela só muda de lugar quando o lugar certo está a isto dela (~2° visto da câmera): mexer uma luz
+## de ponto faz o motor refazer a lista de tudo o que ela alcança. Número do Claude, dono não
+## escolheu.
+const MOVE_STEP: float = 10.0
 ## Os mesmos tempos da chuva debaixo de teto (Storm).
 const ROOF_CHECK_SECONDS: float = Storm.ROOF_CHECK_SECONDS
 const ROOF_FADE_PER_SECOND: float = Storm.ROOF_FADE_PER_SECOND
@@ -70,7 +74,7 @@ static func energy_for(sun_energy: float) -> float:
 func _follow_sun() -> void:
 	var is_lit: bool = sun != null and sun.visible and _openness > 0.0
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	var center: Vector3 = camera.global_position if camera != null else Vector3.ZERO
+	var spot: Vector3 = camera.global_position if camera != null else Vector3.ZERO
 
 	visible = is_lit
 
@@ -78,7 +82,10 @@ func _follow_sun() -> void:
 		return
 
 	light_energy = energy_for(sun.light_energy) * _openness
-	global_position = center + direction_opposite(sun.global_basis.z) * DISTANCE
+	spot += direction_opposite(sun.global_basis.z) * DISTANCE
+
+	if global_position.distance_to(spot) > MOVE_STEP:
+		global_position = spot
 
 
 func _check_roof(delta: float) -> void:

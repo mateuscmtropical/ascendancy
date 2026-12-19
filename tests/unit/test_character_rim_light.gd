@@ -59,6 +59,12 @@ func test_it_goes_along_with_the_camera() -> void:
 
 	assert_almost_eq(_rim.global_position - before, camera.position, Vector3.ONE * 0.01)
 
+	before = _rim.global_position
+	camera.position += Vector3.RIGHT * CharacterRimLight.MOVE_STEP * 0.5
+	_rim._process(0.0)
+
+	assert_eq(_rim.global_position, before, "alguns passos não mexem nela")
+
 
 func test_it_follows_the_strength_of_the_sun() -> void:
 	_sun.light_energy = 0.4
