@@ -42,7 +42,6 @@ var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
 var _is_playing: bool = false
 var _world: OpenWorld = OpenWorld.new()
-## Javalis, slimes, lobos e goblins em anéis em volta da vila.
 ## Fumaça das chaminés da vila.
 var _chimney_smoke: ChimneySmoke = ChimneySmoke.new()
 var _lair: BoitataLair = BoitataLair.new()

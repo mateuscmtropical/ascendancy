@@ -92,10 +92,10 @@ static func go_home(delta: float, creature: Creature) -> void:
 
 	creature._move_along(to_home, speeds.y * _homing_share(creature), delta)
 
-	# Água ou parede no caminho: fica por ali mesmo, senão parava de frente para ela para sempre.
+	# Água ou parede no caminho: a casa passa a ser ali, senão parava de frente para ela para sempre
+	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).
 	if is_zero_approx(creature._ground_speed):
-		creature._mood = Creature.Mood.WANDER
-		creature.vitals.refill()
+		creature.home = creature.global_position
 
 
 ## Quem desistiu da caça volta correndo; o rebanho, no mesmo trote da fuga.

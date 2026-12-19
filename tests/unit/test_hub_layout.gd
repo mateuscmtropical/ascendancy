@@ -87,6 +87,7 @@ func test_the_pens_hold_their_animals_away_from_the_fence() -> void:
 		assert_true(CreatureHerd.has(pen.species), pen.name)
 		assert_gte(pen.spots.size(), 4, pen.name)
 		assert_true(Array(pen.spots).all(pen.area.has_point), "%s nascem dentro" % pen.name)
+		assert_gt(pen.floor_height, 0.0, "%s pisam no chão do curral, não no relevo" % pen.name)
 
 
 func test_patrol_routes_avoid_fountains_and_stay_in_city() -> void:

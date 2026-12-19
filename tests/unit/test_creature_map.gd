@@ -56,15 +56,15 @@ func test_wild_groups_keep_clear_of_the_village_and_of_its_rings() -> void:
 		assert_gte(_nearest_distance(site, ring_sites), CreatureWildSites.RING_SITE_GAP)
 
 
-## Catorze bandos de javali longe e um de lobo perto: o lobo nasce, mesmo último da lista.
+## Dezesseis bandos de javali longe e um de lobo perto: o lobo nasce, mesmo último da lista.
 func test_the_nearest_groups_have_the_turn_when_the_cap_is_full() -> void:
 	var sites: Array[CreatureRings.Site] = []
 	var wolves: CreatureRings.Site = CreatureRings.Site.new(
 		Creature.Species.WOLF, Vector3(2080.0, 0.0, 0.0)
 	)
 
-	for index in 14:
-		var spot: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * index / 14.0) * 110.0
+	for index in 16:
+		var spot: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * index / 16.0) * 110.0
 
 		sites.append(CreatureRings.Site.new(Creature.Species.BOAR, Vector3(2000, 0, 0) + spot))
 

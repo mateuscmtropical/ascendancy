@@ -134,12 +134,14 @@ static func see_far(node: Node) -> void:
 
 func _open_creatures(world_seed: int) -> void:
 	creatures.ground = ground_at
-	creatures.is_water = streamer.is_water_at
+	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
+	creatures.is_water = streamer.terrain.is_water_at
 	creatures.clearing = _clearing
 	creatures.prey = player
 	creatures.day_night = day_night
 	creatures.pens = pens
 	creatures.place_sites(world_seed)
+	creatures.is_water = streamer.is_water_at
 	_add(creatures, "Creatures")
 	CreatureVanish.warm(creatures)
 
