@@ -1,10 +1,11 @@
 class_name Creature
 extends Node3D
-## Bicho de luta do primeiro andar (javali, slime, slime forte, lobo, goblin comum, goblin 2,
+## Bicho do primeiro andar: de luta (javali, slime, slime forte, lobo, goblin comum, goblin 2,
 ## bandido) ou de rebanho (CreatureHerd: vaca, cavalo, porco e zebra, que não atacam). Passeia perto
 ## de casa, caça o jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou
-## sair da frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado chama o bando inteiro. Números em CreatureStats; porquês em
-## docs/combate_andar1.md e, do bandido (broquel, CreatureBlows), docs/combate_bandidos.md.
+## sair da frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado
+## chama o bando inteiro. Números em CreatureStats; porquês em docs/combate_andar1.md e, do bandido
+## (broquel, CreatureBlows), docs/combate_bandidos.md.
 
 signal died(creature: Creature)
 
