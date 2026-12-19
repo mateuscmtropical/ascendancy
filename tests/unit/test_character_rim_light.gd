@@ -19,7 +19,7 @@ func before_each() -> void:
 
 func test_it_comes_from_the_side_away_from_the_sun_and_from_above() -> void:
 	var to_sun: Vector3 = _sun.global_basis.z
-	var to_rim: Vector3 = _rim.global_basis.z
+	var to_rim: Vector3 = _rim.global_position.normalized()
 	var sun_side: Vector2 = Vector2(to_sun.x, to_sun.z).normalized()
 	var rim_side: Vector2 = Vector2(to_rim.x, to_rim.z).normalized()
 
@@ -32,8 +32,32 @@ func test_it_comes_from_the_side_away_from_the_sun_and_from_above() -> void:
 func test_it_lights_only_the_character_layer_and_casts_no_shadow() -> void:
 	assert_eq(_rim.light_cull_mask, CharacterModel.BODY_LAYER)
 	assert_false(_rim.shadow_enabled)
-	assert_eq(_rim.sky_mode, DirectionalLight3D.SKY_MODE_LIGHT_ONLY, "não entra no céu")
 	assert_almost_eq(_rim.light_specular, 0.0, 0.0001)
+
+
+## A neblina soma o clarão de toda luz direcional sem olhar a máscara: o horizonte acendia do lado
+## oposto ao sol e piscava ao passar debaixo de um teto.
+func test_it_is_no_directional_light_so_the_fog_does_not_glow() -> void:
+	assert_false((_rim as Light3D) is DirectionalLight3D)
+
+
+func test_it_reaches_far_characters_as_strong_as_near_ones() -> void:
+	var farthest: float = CharacterRimLight.DISTANCE * 2.0
+	var window: float = pow(1.0 - pow(farthest / _rim.omni_range, 4.0), 2.0)
+
+	assert_almost_eq(_rim.omni_attenuation, 0.0, 0.0001, "sem queda com a distância")
+	assert_gt(window, 0.95)
+
+
+func test_it_goes_along_with_the_camera() -> void:
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	var before: Vector3 = _rim.global_position
+
+	camera.position = Vector3(500.0, 0.0, 200.0)
+	camera.current = true
+	_rim._process(0.0)
+
+	assert_almost_eq(_rim.global_position - before, camera.position, Vector3.ONE * 0.01)
 
 
 func test_it_follows_the_strength_of_the_sun() -> void:

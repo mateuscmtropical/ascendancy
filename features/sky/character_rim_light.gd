@@ -1,14 +1,17 @@
 class_name CharacterRimLight
-extends DirectionalLight3D
-## Luz de recorte dos personagens: uma luz direcional fria, sem sombra, vinda do lado oposto ao
+extends OmniLight3D
+## Luz de recorte dos personagens: uma luz fria, sem sombra, vinda de longe do lado oposto ao
 ## sol (ou à lua) e só nas malhas da camada do corpo (CharacterModel.BODY_LAYER). O lado sem sol
 ## do herói e dos moradores ganha um azul-claro em vez de sombra chapada e a silhueta se solta do
 ## fundo; o cenário não muda (a máscara da luz o deixa de fora).
 ##
+## É uma luz de ponto a DISTANCE da câmera, sem queda, e não uma direcional: a neblina soma o
+## clarão de toda direcional sem olhar a máscara (fog_sun_scatter), e o horizonte acendia do lado
+## oposto ao sol e piscava ao passar debaixo de um teto.
+##
 ## Referências: a luz de borda dos personagens de Genshin Impact e de Hi-Fi Rush e a silhueta
 ## legível à noite de Elden Ring; a cor é a da style-bible (#BFE6FF, oposta ao sol).
-## Custo: uma luz direcional sem sombra a mais, que fora dos personagens é só um teste de máscara
-## por pixel. Falta medir no PC do dono.
+## Custo: uma luz sem sombra a mais, que fora dos personagens é só um teste de máscara por pixel.
 ## Sem sombra ela atravessaria o telhado: com a câmera debaixo de teto (o mesmo raio da chuva,
 ## Storm.has_roof_over) ela apaga devagar, e volta ao sair.
 
@@ -17,6 +20,10 @@ const RIM_COLOR: Color = Color(0.749, 0.902, 1.0)
 const ENERGY_SHARE: float = 0.35
 ## Altura de onde ela vem, acima do horizonte. Número do Claude, dono não escolheu.
 const ELEVATION_DEGREES: float = 25.0
+## Longe o bastante para os raios chegarem quase paralelos a quem está perto da câmera, com alcance
+## que passa de todo personagem à vista. Números do Claude, dono não escolheu.
+const DISTANCE: float = 300.0
+const REACH: float = 3000.0
 ## Os mesmos tempos da chuva debaixo de teto (Storm).
 const ROOF_CHECK_SECONDS: float = Storm.ROOF_CHECK_SECONDS
 const ROOF_FADE_PER_SECOND: float = Storm.ROOF_FADE_PER_SECOND
@@ -33,9 +40,11 @@ var _is_under_roof: bool = false
 func _ready() -> void:
 	light_color = RIM_COLOR
 	light_specular = 0.0
+	light_volumetric_fog_energy = 0.0
 	light_cull_mask = CharacterModel.BODY_LAYER
 	shadow_enabled = false
-	sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	omni_range = REACH
+	omni_attenuation = 0.0
 	_follow_sun()
 
 
@@ -60,16 +69,16 @@ static func energy_for(sun_energy: float) -> float:
 
 func _follow_sun() -> void:
 	var is_lit: bool = sun != null and sun.visible and _openness > 0.0
-	var to_light: Vector3
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var center: Vector3 = camera.global_position if camera != null else Vector3.ZERO
 
 	visible = is_lit
 
 	if not is_lit:
 		return
 
-	to_light = direction_opposite(sun.global_basis.z)
 	light_energy = energy_for(sun.light_energy) * _openness
-	global_basis = Basis.looking_at(-to_light, Vector3.UP)
+	global_position = center + direction_opposite(sun.global_basis.z) * DISTANCE
 
 
 func _check_roof(delta: float) -> void:
