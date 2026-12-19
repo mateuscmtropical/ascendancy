@@ -24,6 +24,7 @@ const LEFT_TOP: float = 10.0
 const RIGHT_TOP: float = 100.0
 const SLOT_STEP: float = 150.0
 const FIGURE_RECT: Rect2 = Rect2(110.0, 20.0, 200.0, 640.0)
+const PLATE_RADIUS: int = 18
 ## The portrait camera: this far in front of the hero, at this height, looking at his middle.
 const CAMERA_DISTANCE: float = 4.2
 const CAMERA_HEIGHT: float = 1.1
@@ -45,8 +46,9 @@ func _init(icons: ItemIcons) -> void:
 
 func _ready() -> void:
 	var frame: SubViewportContainer = SubViewportContainer.new()
+	var mask: Panel = Panel.new()
 	var plate: Panel = Panel.new()
-	var plate_style: StyleBoxFlat = InventoryStyle.box(Color(0.0, 0.0, 0.0, 0.25), 18)
+	var plate_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, PLATE_RADIUS)
 
 	position = DOLL_RECT.position
 	size = DOLL_RECT.size
@@ -57,18 +59,24 @@ func _ready() -> void:
 	plate.position = FIGURE_RECT.position
 	plate.size = FIGURE_RECT.size
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(plate)
 	_figure.size = Vector2i(FIGURE_RECT.size)
 	_figure.transparent_bg = false
 	_figure.msaa_3d = Viewport.MSAA_4X
 	_camera.fov = CAMERA_FOV_DEGREES
 	_figure.add_child(_camera)
 	frame.stretch = true
-	frame.position = FIGURE_RECT.position
 	frame.size = FIGURE_RECT.size
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_figure)
-	add_child(frame)
+	# The world behind the hero keeps the plate's round corners.
+	mask.add_theme_stylebox_override(&"panel", InventoryStyle.box(Color.WHITE, PLATE_RADIUS))
+	mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	mask.position = FIGURE_RECT.position
+	mask.size = FIGURE_RECT.size
+	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mask.add_child(frame)
+	add_child(mask)
+	add_child(plate)
 	add_child(_tiles)
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary.position = Vector2(0.0, SUMMARY_TOP)

@@ -86,6 +86,39 @@ func test_per_tile_cut_mask_is_zero_on_distant_tiles_and_sets_bits_on_touched_ti
 	assert_eq(tile_late.get_instance_shader_parameter(&"cut_mask"), Vector2i.ZERO)
 
 
+## Um zigue-zague de 10 lâminas chega em 50 trechos intercalados, mais que MAX_CUTS: cada lâmina
+## vira uma faixa só, do começo ao fim, e nenhuma sai da relva antes da hora.
+func test_a_zigzag_in_many_segments_keeps_every_blade_cut_from_end_to_end() -> void:
+	var grass: WildsGrass = WildsGrass.new()
+	var step: Vector3 = Vector3(3.3, 0.0, 4.4)
+	var blade_count: int = 10
+	var segment_count: int = 5
+
+	_stage.add_child(grass)
+
+	for index in blade_count * segment_count:
+		var blade_start: Vector3 = Vector3(4.0 * (index % blade_count), 0.0, 0.0)
+		var at: Vector3 = blade_start + step * floori(float(index) / blade_count)
+
+		grass.cut_along(at, at + step, 1.0)
+
+	assert_eq(grass.cut_count(), blade_count, "uma faixa por lâmina")
+	assert_almost_eq(grass._cut_lines[0], Vector4(0.0, 0.0, 16.5, 22.0), Vector4.ONE * 0.001)
+
+
+func test_a_turn_another_width_or_a_burn_is_not_joined_to_the_cut() -> void:
+	var line: Vector4 = Vector4(0.0, 0.0, 5.0, 0.0)
+	var corner: Vector2 = Vector2(5.0, 0.0)
+	var ahead: Vector2 = Vector2(10.0, 0.0)
+
+	assert_true(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, 1.0), "reto: junta")
+	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, Vector2(9.0, 3.0), 1.0), "curva")
+	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, Vector2.ZERO, 1.0), "de volta")
+	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, 2.0), "mais larga")
+	assert_false(WildsGrassCuts.continues_cut(line, -1.0, corner, ahead, 1.0), "queimado")
+	assert_false(WildsGrassCuts.continues_cut(line, 1.0, corner, ahead, -1.0), "queimando")
+
+
 ## far_grass só usa o canal de queimado (.y): cortes de lâmina deixam cut_count = 0 em todos os
 ## pedaços, e queimados só ativam nos pedaços que eles tocam (mantendo o índice original da onda).
 func test_far_grass_skips_blade_cuts_and_filters_burns_per_chunk() -> void:

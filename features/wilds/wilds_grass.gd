@@ -149,13 +149,15 @@ func lift_off_ground(area: Rect2) -> void:
 
 
 ## A lâmina passou de start a end com half_width de cada lado: os tufos ali viram toco (voltam em
-## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes).
+## CUT_REGROW_SECONDS; passando de MAX_CUTS a faixa mais velha sai antes). O trecho que segue reto
+## um corte guardado estica ele.
 func cut_along(start: Vector3, end: Vector3, half_width: float) -> void:
 	var now: int = Time.get_ticks_msec()
 
-	_cut_lines.append(Vector4(start.x, start.z, end.x, end.z))
-	_cut_half_widths.append(half_width)
-	_cut_msecs.append(now)
+	if not WildsGrassCuts.extend_cut(_cut_lines, _cut_half_widths, start, end, half_width):
+		_cut_lines.append(Vector4(start.x, start.z, end.x, end.z))
+		_cut_half_widths.append(half_width)
+		_cut_msecs.append(now)
 
 	while _cut_lines.size() > MAX_CUTS or now - _cut_msecs[0] > CUT_REGROW_SECONDS * 1000.0:
 		_cut_lines.remove_at(0)
