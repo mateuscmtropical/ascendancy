@@ -94,6 +94,39 @@ Status: FEITO, falta o dono ver — 15/12 (rodada 3, 7322c933): fumaça e poeira
 - **A fazer (só o visual):** esfera de fogo de 9 m de diâmetro que abre a partir do ponto de impacto, com clarão, onda e fumaça, medida no vídeo contra uma régua no chão.
 - **Para o dono decidir:** os 9 m valem para a carga cheia ou para todo disparo? O raio de DANO (hoje 8,0 m na carga cheia) muda para 4,5 m junto, ou fica como está? Não mexo no dano sem a resposta.
 
+### P17 — Mapa inteiro cheio de bichos (pedido do dono, 08/12 e 19/12)
+Status: EM ANDAMENTO — ramo bichos/mapa-cheio.
+- **Pedido (19/12):** "o mapa inteiro deve estar repleto de mobs [...] conforme for chegando perto, mas o local de spawn está muito estranho e escasso". Hoje há muito javali perto da vila e quase nada longe.
+- **Causa:** um bando a cada 240 m no resto do mapa e nenhum até 560 m do centro fora dos anéis da vila; e os javalis, primeiros da lista, enchiam o teto de vivos e barravam lobos e bandidos.
+
+### P18 — Vaca, porco, cavalo e zebra iguais aos outros bichos (pedido do dono, 19/12)
+Status: EM ANDAMENTO
+- **Pedido:** nome, barra de vida e saque como todo bicho.
+- **Hoje:** levam dano, morrem, têm barra depois do golpe e trava de alvo. Faltam nome, saque, XP.
+
+### P19 — Mapa do jogador que se preenche por onde ele passa (pedido do dono, 09/12 e 19/12)
+Status: EM ANDAMENTO
+- **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude; não existe nada no jogo.
+
+### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
+Status: FEITO em parte — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. Falta "liberar tudo": todos os itens e o mapa inteiro.
+
+### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
+Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
+- **Falta:** gente e lojas funcionando, ruas calçadas (o chão é terra batida), zona segura, música; degraus no lugar das rampas (a cidade média tem duas faixas vazias de uns 48 m); casarão aberto por trás; fps medido dentro da cidade grande; vídeo no jogo de verdade.
+
+### P22 — Chefes, mini chefes, chave do andar e ilha do lago (pedido do dono, 08/12)
+Status: ABERTO — os lugares estão no plano do andar (`world/floors/floor1_layout.json`), mas não há nenhum chefe no jogo: nem modelo, nem luta, nem saque raro/épico, nem chave.
+
+### P23 — Gráficos novos (ramo graficos/fable)
+Status: ADIADO pelo dono em 19/12 — "não consegui ver diferença gráfica, mas isso é pra depois, os atuais já estão ok". O ramo fica guardado, sem merge.
+
+### P24 — Giro do corpo na esquiva
+Status: ADIADO pelo dono em 15/12 — "deixar pra depois".
+
+### P25 — Pedidos do teste de 07/12 a conferir um por um
+Status: ABERTO — parte já foi feita, mas ninguém conferiu a lista inteira no jogo: noite escura demais; músico do coreto sem instrumento e som que não sai dele; arma guardada ao entrar na estalagem; ninguém apanha nem morre na cidade; estamina só gasta em combate; mais variações de armas e roupas com status; cada loja vende só o da especialidade; dinheiro à vista no inventário; primeiras missões (o fazendeiro e os javalis).
+
 ### Decisões do dono (abertas em 12/12)
 1. Passo de 0,3 m por golpe: hoje só com alvo travado. Com direção apertada também (como aprovado) as lutas roteirizadas do teste de balanceamento mudam (espada contra 5 slimes: de menos de 15% para 96% de vida perdida). Ligar também com direção?
 2. Pancada pesada do escudo: a leve acerta 0,16 s depois do clique, então o tempo de segurar caiu para 0,12 s só no escudo (o corte de espada segue 0,18 s). Clique lento pode sair pesado. Alternativa: atrasar o acerto da pancada leve para uns 0,3 s (no Elden Ring o preparo dela dura uns 0,4 s) e voltar o tempo de segurar para 0,18 s; isso muda a velocidade do golpe, por isso não mexi.
