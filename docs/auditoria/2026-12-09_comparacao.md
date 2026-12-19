@@ -134,6 +134,15 @@ Status: EM ANDAMENTO — referências e plano.
 - **Pedido:** "uma que é tiro único que simplesmente abre um círculo mágico que sai um dragão chinês dele, gigantesco, e ataca a área delimitada, indo de cara no chão mesmo e fazendo uma puta explosão. Pode ver na Tripo se tem um design de dragão chinês nesse nível. E pegue referências dele."
 - **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
+- **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código no Tripo (para reachar): A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
+
+### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
+Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.
+- **Pedido:** "esse modelo aqui podemos salvar pra definir como uma criatura lendário ou divino futuramente".
+- **Modelo:** "mythical dragon 3d model", de sawrino, no Tripo (19.456 faces, 4K, PBR, Tripo H3.1): https://studio.tripo3d.ai/3d-model/mythical-dragon-with-ornate-gold-armor-and-blue-gems-celestial-and-et-cf86e07e-be8f-4913-a6e6-07b44fc819c9
+- **Foto:** `docs/auditoria/refs/P27_criatura_lendaria_tripo.jpg`. Corpo branco de quatro patas com cascos dourados, galhada de ouro, asas de pena lilás, armadura dourada com gemas azuis, cauda de fitas.
+- **Falta decidir:** nome, onde vive, como luta.
+
 ### Decisões do dono (abertas em 12/12)
 1. Passo de 0,3 m por golpe: hoje só com alvo travado. Com direção apertada também (como aprovado) as lutas roteirizadas do teste de balanceamento mudam (espada contra 5 slimes: de menos de 15% para 96% de vida perdida). Ligar também com direção?
 2. Pancada pesada do escudo: a leve acerta 0,16 s depois do clique, então o tempo de segurar caiu para 0,12 s só no escudo (o corte de espada segue 0,18 s). Clique lento pode sair pesado. Alternativa: atrasar o acerto da pancada leve para uns 0,3 s (no Elden Ring o preparo dela dura uns 0,4 s) e voltar o tempo de segurar para 0,18 s; isso muda a velocidade do golpe, por isso não mexi.
