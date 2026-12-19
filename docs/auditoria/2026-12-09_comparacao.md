@@ -95,23 +95,24 @@ Status: FEITO, falta o dono ver — 15/12 (rodada 3, 7322c933): fumaça e poeira
 - **Para o dono decidir:** os 9 m valem para a carga cheia ou para todo disparo? O raio de DANO (hoje 8,0 m na carga cheia) muda para 4,5 m junto, ou fica como está? Não mexo no dano sem a resposta.
 
 ### P17 — Mapa inteiro cheio de bichos (pedido do dono, 08/12 e 19/12)
-Status: EM ANDAMENTO — ramo bichos/mapa-cheio.
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Um bando a cada ~75 m em todo o andar, até a borda; três de cada dez são rebanho; teto de vivos 48 de dia e 60 de noite (números do Claude, dono não escolheu).
 - **Pedido (19/12):** "o mapa inteiro deve estar repleto de mobs [...] conforme for chegando perto, mas o local de spawn está muito estranho e escasso". Hoje há muito javali perto da vila e quase nada longe.
 - **Causa:** um bando a cada 240 m no resto do mapa e nenhum até 560 m do centro fora dos anéis da vila; e os javalis, primeiros da lista, enchiam o teto de vivos e barravam lobos e bandidos.
+- **Medida de fps:** deixada para depois por decisão do dono em 19/12 ("não é prioridade agora").
 
 ### P18 — Vaca, porco, cavalo e zebra iguais aos outros bichos (pedido do dono, 19/12)
-Status: EM ANDAMENTO
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). O sistema próprio foi apagado: vaca, porco, cavalo e zebra são espécies de `Creature` (mesma vida, barra, nome, trava de mira, golpe, morte, saque, XP e volta). Só o comportamento muda: pastam e, se um apanha, o rebanho foge. Os da fazenda são um bando preso ao cercado.
 - **Pedido:** nome, barra de vida e saque como todo bicho.
 - **Pedido completo (19/12):** "Os animais devem ser mobs igual javali, lobo, slime, pessoas, etc, tudo deve ser tratado igual, sem diferença. Cada um só tem comportamentos diferentes, mas na função geral são mobs".
 - **Feito (8a038f01):** nome, saque (carne, couro) e XP no sistema próprio deles.
-- **Falta:** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
+- **Era o que faltava (feito):** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
 
 ### P19 — Mapa do jogador que se preenche por onde ele passa (pedido do dono, 09/12 e 19/12)
-Status: EM ANDAMENTO
-- **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude; não existe nada no jogo.
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Tecla N abre o mapa do andar; só aparece o que fica a 240 m de onde ele passou (número do Claude). Sem save no jogo, o mapa aberto vale só a partida.
+- **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude.
 
 ### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
-Status: FEITO em parte — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. Falta "liberar tudo": todos os itens e o mapa inteiro.
+Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, PR #195).
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
@@ -130,11 +131,20 @@ Status: ADIADO pelo dono em 15/12 — "deixar pra depois".
 Status: ABERTO — parte já foi feita, mas ninguém conferiu a lista inteira no jogo: noite escura demais; músico do coreto sem instrumento e som que não sai dele; arma guardada ao entrar na estalagem; ninguém apanha nem morre na cidade; estamina só gasta em combate; mais variações de armas e roupas com status; cada loja vende só o da especialidade; dinheiro à vista no inventário; primeiras missões (o fazendeiro e os javalis).
 
 ### P26 — Magia nova: dragão chinês gigante (pedido do dono, 19/12)
-Status: EM ANDAMENTO — referências e plano.
+Status: FEITO, falta o dono jogar — 19/12, ramo magia/dragao-cara. O dono viu a versão de energia nas fotos: "Boa, ficou massa". Magia na roda; um toque solta, segurando mira de cima.
 - **Pedido:** "uma que é tiro único que simplesmente abre um círculo mágico que sai um dragão chinês dele, gigantesco, e ataca a área delimitada, indo de cara no chão mesmo e fazendo uma puta explosão. Pode ver na Tripo se tem um design de dragão chinês nesse nível. E pegue referências dele."
 - **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
-- **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código de cada um no Tripo: A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: pendente.
+- **Modelo (19/12):** "me pergunte antes de sair baixando e decidindo, escolha alguns modelos e me mostre". Nada é baixado nem gerado no Tripo sem o dono escolher. Opções mostradas: `docs/auditoria/refs/P26_opcoes_de_dragao.jpg`. Código de cada um no Tripo: A dourado a4cf16f8, B marfim 63641b9a, C branco 9ce67ca4, D azul 1f6a52c4, E preto 8915ecef, F violeta e23cbbd6. Escolha do dono: A.
+- **Cabeça (19/12):** baixar o A exige plano pago. O dono respondeu "Pode gerar" à proposta de gerar, com os créditos gratuitos dele, uma cabeça dourada própria no estilo do A, já de boca aberta. Gerada por texto no Tripo (H2.5 Legacy, código d731dae9, 25 créditos; sobraram 15), vistas em `docs/auditoria/refs/P26_cabeca_do_dragao.jpg`. Pedidos dele para o dragão: mexer a boca, atacar de boca aberta e ser bem alongado. Só entra no jogo depois de ele ver.
+- **Dragão montado (19/12):** cabeça do Tripo limpa e pintada (dentes, língua, pupila), mandíbula que abre e fecha, corpo, patas, crista e bigodes feitos no Blender (`tools_src/build_dragon.py`, ramo magia/dragao), uns 165 m de comprimento (número do Claude, dono não escolheu). Mostrado ao dono em `Downloads/jogo/P26_dragao_montado.jpg`; espera o ok dele para entrar no jogo.
+- **Outra referência do dono (19/12):** Punho do Dragão (Dragon Ball, filme 13): https://static.wikia.nocookie.net/dragonball/images/4/42/DragonFistGokuHirudegarnMovie13.png (cópia em `Downloads/jogo`). Todo dourado, corpo muito comprido em laços abertos, placas largas na barriga, crista baixa no lombo inteiro, patas pequenas, dois bigodes longos. Só o estilo: o nosso não copia o personagem.
+- **Modelo escolhido pelo dono (19/12): A, o dourado** (Tripo a4cf16f8). "Ele que eu pensei, mas ele tem que mexer a boca e atacar com a boca aberta, e tem que ser bem alongado". Então: a mandíbula abre e fecha (malha separada ou osso próprio), ele desce e bate no chão de boca aberta, e o corpo é bem mais comprido que o do modelo.
+- **Trava (19/12):** exportar o modelo A exige assinatura do Tripo (Starter R$ 25 no primeiro mês, depois R$ 50; visto na tela em 19/12). Nada foi assinado nem gasto. Página: https://studio.tripo3d.ai/3d-model/a-long-serpentine-dragon-with-shimmering-golden-scales-intricate-hor-30cef3c4-d400-4283-90ef-5ab4612db411. Alternativa sem pagar: gerar no modelo H2.5 (exporta de graça) uma cabeça nossa no estilo do A, já de boca aberta, e fazer o corpo no Blender. Espera o dono escolher.
+- **Cara reprovada (19/12):** "achei a cara muito amistosa, não é uma cara foda ameaçadora". Refeita: focinho comprido, sobrancelha baixa, olho em fenda, placas, espinhos e presas maiores.
+- **Espectral (19/12):** "falta o aspecto espectral dele, pois meio que é energia, não um ser mesmo". Referência do dono: `Downloads/jogo/P26_referencia_dragao_espectral.jpg` (arte de terceiros, fora do repositório). O da magia virou energia: ouro translúcido, escamas e rosto em linhas de luz, contorno aceso e rastros girando em volta.
+- **Tempestade e luz (19/12):** "Ele deve ter a chuva também e ficar escuro, igual na explosão. E ele deve ser luminoso". O céu fecha com chuva e raios em 1 s quando ele é chamado e segue fechado depois do estouro; o corpo brilha com halo e ilumina o chão em volta. Números do Claude, dono não escolheu.
+- **Versão sólida = mob lendário futuro (19/12):** "Pode deixar esse modelo, mas ele vai ser um mob lendário mais pra frente", "deixar ele inclusive junto do boi tata, essa versao sólida", "Pra sempre lembrar de ver no jogo". Está lá (`GoldenDragon`): paira em cima da toca do Boitatá, nas casas abandonadas, com a cara nova. Só aparece; luta, vida e saque ficam para quando o dono pedir.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.

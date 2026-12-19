@@ -730,9 +730,9 @@ FARM_PEN_PROPS = {
 }
 FRONT_ANCHORED_PROPS = {"rancho"}
 PEN_PROP_WALL = 0.12  # folga da pegada: as paredes do rancho passam um pouco dos esteios, a borda do cocho dos pés
-FARM_ANIMALS = {  # cercado -> (modelo convertido por convert_farm_animals.py, quantos, velocidade em m/s)
-    "cows": ("res://art/town/farm/animals/cow.gltf", 4, 0.55),
-    "pigs": ("res://art/town/farm/animals/pig.gltf", 5, 0.5),
+FARM_ANIMALS = {  # cercado -> (Creature.Species, quantos)
+    "cows": (7, 4),
+    "pigs": (9, 5),
 }
 FARM_ANIMAL_SEED = 5150
 FARM_ANIMAL_GAP = 1.6  # distância mínima entre bichos ao nascer, em comprimentos do corpo
@@ -1751,9 +1751,6 @@ def add_wilds(scene: SceneWriter) -> None:
     scene.add_node("WildsHorizon", ".", "MeshInstance3D", properties={
         "script": f'ExtResource("{scene.external_id("Script", "res://features/wilds/wilds_horizon.gd")}")',
     })
-    scene.add_node("WildsFauna", ".", "Node3D", properties={
-        "script": f'ExtResource("{scene.external_id("Script", "res://features/wilds/wilds_fauna_keeper.gd")}")',
-    })
 
 
 # ---------- farm ----------
@@ -1915,39 +1912,25 @@ def check_shade_trees() -> None:
 
 
 def add_farm_animals(scene: SceneWriter) -> None:
-    script = scene.external_id("Script", "res://features/hub/farm_animal.gd")
+    """One CreaturePen per pen: the cows and pigs are Creature mobs born from it by CreatureRings."""
+    script = scene.external_id("Script", "res://features/mobs/creature_pen.gd")
     generator = random.Random(FARM_ANIMAL_SEED)
-    herds = [(pen, model, count, speed) for pen, (model, count, speed) in FARM_ANIMALS.items() if model_exists(model)]
 
-    if len(herds) < len(FARM_ANIMALS):
-        print("AVISO: bichos da fazenda ausentes; rode tools_src/convert_farm_animals.py no Blender")
+    scene.add_node("FarmAnimals", ".", "Node3D")  # fora do grupo da navmesh: bicho anda, não é obstáculo fixo
 
-    if herds:
-        scene.add_node("FarmAnimals", ".", "Node3D")  # fora do grupo da navmesh: bicho anda, não é obstáculo fixo
-
-    for pen, model, count, speed in herds:
+    for pen, (species, count) in FARM_ANIMALS.items():
         min_x, max_x, min_z, max_z = FARM_PENS[pen]
         area = (min_x + FARM_ANIMAL_MARGIN, min_z + FARM_ANIMAL_MARGIN, max_x - min_x - 2.0 * FARM_ANIMAL_MARGIN, max_z - min_z - 2.0 * FARM_ANIMAL_MARGIN)
-        model_id = scene.external_id("PackedScene", model)
-        trunks = pen_trunks(pen)
-        spawn_points = spread_points(generator, area, count, FARM_ANIMAL_BODY[pen][2] * FARM_ANIMAL_GAP, trunks)
-        trunk_text = ", ".join(f"{x:.2f}, {z:.2f}, {radius:.2f}" for x, z, radius in trunks)
+        spots = spread_points(generator, area, count, FARM_ANIMAL_BODY[pen][2] * FARM_ANIMAL_GAP, pen_trunks(pen))
+        spot_text = ", ".join(f"{x:.2f}, {z:.2f}" for x, z in spots)
 
-        for index, (x, z) in enumerate(spawn_points):
-            scene.add_node(f"{pen.title()}{index}", "FarmAnimals", "AnimatableBody3D", properties={
-                "position": vector(x, 0.03, z),
-                "rotation": vector(0.0, generator.uniform(-math.pi, math.pi), 0.0),
-                "collision_layer": "4",
-                "collision_mask": "0",
-                "sync_to_physics": "false",  # o script move o corpo direto a cada quadro de física
-                "script": f'ExtResource("{script}")',
-                "model_scene": f'ExtResource("{model_id}")',
-                "pen": f"Rect2({area[0]:.2f}, {area[1]:.2f}, {area[2]:.2f}, {area[3]:.2f})",
-                "walk_speed": f"{speed}",
-                "wander_seed": f"{generator.randrange(1, 1 << 30)}",
-                "body_size": vector(*FARM_ANIMAL_BODY[pen]),
-                "obstacles": f"PackedVector3Array({trunk_text})",
-            })
+        scene.add_node(pen.title(), "FarmAnimals", "Node3D", properties={
+            "script": f'ExtResource("{script}")',
+            "species": f"{species}",
+            "area": f"Rect2({area[0]:.2f}, {area[1]:.2f}, {area[2]:.2f}, {area[3]:.2f})",
+            "floor_height": "0.03",  # topo do chão de farm_yard.gltf
+            "spots": f"PackedVector2Array({spot_text})",
+        })
 
 
 def add_farm_machines(scene: SceneWriter) -> None:

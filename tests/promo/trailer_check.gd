@@ -58,7 +58,6 @@ var _problem_frames: Dictionary[String, int] = {}
 var _problem_details: Dictionary[String, String] = {}
 var _camera_probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 var _residents: Array[Node] = []
-var _animals: Array[Node] = []
 var _body_probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 
@@ -72,7 +71,6 @@ func _ready() -> void:
 	_body_probe.shape = SphereShape3D.new()
 	_body_probe.collision_mask = WORLD_COLLISION_MASK
 	_residents = director.hub.find_children("*", "WalkingNpc", true, false)
-	_animals = director.hub.find_children("*", "FarmAnimal", true, false)
 
 
 func _process(_delta: float) -> void:
@@ -156,7 +154,7 @@ func _check_bodies(shot_index: int) -> void:
 			shot_index, Problem.RESIDENT_IN_SOLID, resident, RESIDENT_RADIUS, RESIDENT_CENTER_HEIGHT
 		)
 
-	for animal: Node3D in _animals:
+	for animal: Node3D in director.hub.find_children("*", "Creature", true, false):
 		_report_if_seen_inside_solid(
 			shot_index, Problem.ANIMAL_IN_SOLID, animal, ANIMAL_RADIUS, ANIMAL_CENTER_HEIGHT
 		)

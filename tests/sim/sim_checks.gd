@@ -27,22 +27,3 @@ static func is_outside_pen(position: Vector3, pen: Rect2, margin: float) -> bool
 ## Verdadeiro se o corpo está `tolerance` abaixo do chão; chão NAN (não carregado) nunca conta.
 static func is_below_ground(height: float, ground_height: float, tolerance: float) -> bool:
 	return not is_nan(ground_height) and height < ground_height - tolerance
-
-
-## Maior distância de um membro ao centro do grupo (0 com menos de dois).
-static func herd_spread(positions: Array[Vector3]) -> float:
-	var center: Vector3 = Vector3.ZERO
-	var widest: float = 0.0
-
-	if positions.size() < 2:
-		return 0.0
-
-	for position in positions:
-		center += position
-
-	center /= float(positions.size())
-
-	for position in positions:
-		widest = maxf(widest, position.distance_to(center))
-
-	return widest

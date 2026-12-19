@@ -1,14 +1,27 @@
 class_name Creature
 extends Node3D
-## Bicho de luta do primeiro andar (javali, slime, slime forte, lobo, goblin comum, goblin 2,
-## bandido): passeia perto de casa, caça o jogador do jeito da espécie, avisa antes de golpear
-## (tempo de erguer o escudo ou sair da frente), apanha pelo grupo world_impact como todo o resto,
-## morre e some. Um bicho atacado chama o bando inteiro. Números em CreatureStats; porquês em
-## docs/combate_andar1.md e, do bandido (broquel, CreatureBlows), docs/combate_bandidos.md.
+## Bicho do primeiro andar: de luta (javali, slime, slime forte, lobo, goblin comum, goblin 2,
+## bandido) ou de rebanho (CreatureHerd: vaca, cavalo, porco e zebra, que não atacam). Passeia perto
+## de casa, caça o jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou
+## sair da frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado
+## chama o bando inteiro. Números em CreatureStats; porquês em docs/combate_andar1.md e, do bandido
+## (broquel, CreatureBlows), docs/combate_bandidos.md.
 
 signal died(creature: Creature)
 
-enum Species { BOAR, SLIME, SLIME_BRUTE, WOLF, GOBLIN_RAGGED, GOBLIN, BANDIT }
+enum Species {
+	BOAR,
+	SLIME,
+	SLIME_BRUTE,
+	WOLF,
+	GOBLIN_RAGGED,
+	GOBLIN,
+	BANDIT,
+	COW,
+	HORSE,
+	PIG,
+	ZEBRA,
+}
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
 ## Viu o jogador: vira para ele e se assusta por isto antes de sair correndo (no Zelda o "!", no
@@ -66,6 +79,8 @@ var prey: Node3D
 ## O bando (inclusive ele): um atacado chama todos; lobos avançam um de cada vez.
 var group: Array[Creature] = []
 var home: Vector3
+## Cercado (x, z) de onde não sai (CreaturePen); vazio, anda solto.
+var pen: Rect2
 var vitals: Vitals = Vitals.new()
 
 var _mood: Mood = Mood.WANDER
@@ -109,7 +124,7 @@ var _hunt_by_species: Dictionary[Species, Callable] = {
 }
 var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.WANDER: CreatureRoam.wander.bind(self),
-	Mood.NOTICE: _notice,
+	Mood.NOTICE: CreatureRoam.face_prey.bind(self),
 	Mood.HUNT: _hunt,
 	Mood.FLEE: CreatureRoam.flee.bind(self),
 	Mood.GO_HOME: CreatureRoam.go_home.bind(self),
@@ -128,6 +143,7 @@ func _ready() -> void:
 	add_child(_body)
 	_voice.species = species
 	add_child(_voice)
+	CreatureHerd.give_voice(self)
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 
 
@@ -197,7 +213,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	if damage <= 0.0:
-		_scare(impact, context)
+		CreatureRoam.scare(self, impact, context)
 
 		return
 
@@ -230,24 +246,6 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_windup = 0.0
 
 
-## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; o javali,
-## que não briga sem apanhar, foge e depois volta para casa.
-func _scare(impact: Impact, context: Node3D) -> void:
-	var is_blast: bool = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
-	var is_near: bool = _flat(impact.origin - global_position).length() <= BLAST_SCARE_RANGE
-
-	if not is_blast or not is_near or _mood != Mood.WANDER:
-		return
-
-	if CreatureStats.AGGRO_BY_SPECIES[species] > 0.0:
-		CreatureRoam.notice(self)
-
-		return
-
-	_mood = Mood.FLEE
-	_flee_seconds = FLEE_SECONDS
-
-
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
 func is_stunned() -> bool:
 	return _stun > 0.0
@@ -268,8 +266,15 @@ func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
 	_body.stagger()
 
 
-## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo).
+## Este e o bando todo saem atrás do jogador (quem estiver fugindo continua fugindo); o rebanho
+## foge.
 func alert() -> void:
+	if CreatureHerd.has(species):
+		_mood = Mood.FLEE
+		_flee_seconds = FLEE_SECONDS
+
+		return
+
 	if _mood in [Mood.WANDER, Mood.NOTICE, Mood.GO_HOME]:
 		_mood = Mood.HUNT
 
@@ -282,17 +287,6 @@ func _alert_group() -> void:
 			member.alert()
 
 
-## O susto de quem viu o jogador: encara e, passado NOTICE_SECONDS, sai com o bando atrás dele.
-func _notice(delta: float) -> void:
-	_notice_seconds -= delta
-
-	if prey != null:
-		_face(_flat(prey.global_position - global_position), delta)
-
-	if _notice_seconds <= 0.0:
-		_alert_group()
-
-
 func _hunt(delta: float) -> void:
 	var hunt: Callable = _hunt_by_species[species]
 
@@ -300,12 +294,7 @@ func _hunt(delta: float) -> void:
 
 	# Dentro dos muros da vila não se luta: o bicho desiste e volta. Over a fallen player too: it
 	# leaves the body instead of standing by it.
-	if (
-		prey == null
-		or is_too_far
-		or PlayerCombat.is_at_peace(prey)
-		or PlayerCombat.is_fallen(prey)
-	):
+	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 
@@ -446,6 +435,7 @@ func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool
 		return
 
 	step = CreatureShape.slide_past_walls(self, step)
+	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
 
 	if step.is_zero_approx():
 		_wander_target = global_position
@@ -466,7 +456,9 @@ func _face(direction: Vector3, delta: float) -> void:
 
 
 func _keep_apart() -> void:
-	global_position += CreatureShape.push_apart(self, group, prey)
+	global_position = CreatureHerd.keep_in_pen(
+		global_position + CreatureShape.push_apart(self, group, prey), pen
+	)
 
 
 func _stick_to_ground() -> void:

@@ -105,24 +105,17 @@ func test_grass_and_clutter_stay_out_of_the_cores_only() -> void:
 	assert_false(WildsClutter._is_excluded_by_clearing(Vector2(300.0, 250.0), clearing))
 
 
-func test_no_herd_is_born_on_cleared_ground() -> void:
-	var probe: WildsPlaceProbe = WildsPlaceProbe.new(_terrain, _camp)
-	var clear: Rect2 = _camp.clear()
-	var herds_outside: int = 0
-
-	for chunk in probe.chunks:
-		for spot in chunk.animal_spots:
-			assert_false(
-				clear.has_point(Vector2(spot.x, spot.z)), "animal inside the cleared ground"
+func test_only_bandits_are_born_inside_a_camp() -> void:
+	var layout: FloorLayout = FloorLayout.of_floor(1)
+	var strays: Array = CreatureWildSites.place(layout, RandomNumberGenerator.new()).filter(
+		func(site: CreatureRings.Site) -> bool:
+			return (
+				site.species != Creature.Species.BANDIT
+				and layout.is_in_camp(Vector2(site.spot.x, site.spot.z))
 			)
+	)
 
-	for index in 36:
-		@warning_ignore("integer_division")
-		var coords: Vector2i = Vector2i(index % 6, index / 6) + Vector2i(3, 3)
-
-		herds_outside += WildsChunkBuilder.build(_terrain, coords).animal_spots.size()
-
-	assert_gt(herds_outside, 0, "herds still roam away from the places")
+	assert_eq(strays.size(), 0)
 
 
 func test_bandit_bands_still_stand_at_every_camp_and_inside_its_cleared_ground() -> void:

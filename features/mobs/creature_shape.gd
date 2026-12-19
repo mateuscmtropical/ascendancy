@@ -4,7 +4,14 @@ extends RefCounted
 ## frente nos de quatro patas, em pé nos outros). Diz onde um golpe chega nela, quanto o bicho sai
 ## de dentro dos outros do bando e do jogador e como o passo dele contorna parede, cerca e pedra.
 
-const LYING_SPECIES: Array[Creature.Species] = [Creature.Species.BOAR, Creature.Species.WOLF]
+const LYING_SPECIES: Array[Creature.Species] = [
+	Creature.Species.BOAR,
+	Creature.Species.WOLF,
+	Creature.Species.COW,
+	Creature.Species.HORSE,
+	Creature.Species.PIG,
+	Creature.Species.ZEBRA,
+]
 ## Ninguém entra no outro: o bando se afasta até as cápsulas só encostarem, e ninguém entra no
 ## jogador (raio do corpo dele). Sem isso o bando todo se empilhava num ponto dentro do jogador,
 ## batia no mesmo instante e um corte só acertava todos.
@@ -44,7 +51,8 @@ static func _axis(creature: Creature) -> PackedVector3Array:
 	var size: Vector2 = creature.body_size()
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
-	var lift: float = size.x if is_lying else size.y * 0.5
+	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
+	var lift: float = maxf(belly, size.x) if is_lying else size.y * 0.5
 	var center: Vector3 = creature.global_position + Vector3.UP * lift
 	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
 
@@ -54,14 +62,10 @@ static func _axis(creature: Creature) -> PackedVector3Array:
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = creature.body_size()
-	var is_lying: bool = creature.species in LYING_SPECIES
-	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
-	var lift: float = size.x if is_lying else size.y * 0.5
-	var center: Vector3 = creature.global_position + Vector3.UP * lift
-	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
+	var axis: PackedVector3Array = _axis(creature)
 	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
-		center - axis * half_axis, center + axis * half_axis, impact.origin, impact_end
+		axis[0], axis[1], impact.origin, impact_end
 	)
 
 	return closest[0] + (closest[1] - closest[0]).limit_length(size.x)

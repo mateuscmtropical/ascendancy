@@ -56,27 +56,27 @@ func test_wild_groups_keep_clear_of_the_village_and_of_its_rings() -> void:
 		assert_gte(_nearest_distance(site, ring_sites), CreatureWildSites.RING_SITE_GAP)
 
 
-## Oito bandos de javali longe e um de lobo perto: o lobo nasce, mesmo último da lista.
+## Dezesseis bandos de javali longe e um de lobo perto: o lobo nasce, mesmo último da lista.
 func test_the_nearest_groups_have_the_turn_when_the_cap_is_full() -> void:
 	var sites: Array[CreatureRings.Site] = []
 	var wolves: CreatureRings.Site = CreatureRings.Site.new(
 		Creature.Species.WOLF, Vector3(2080.0, 0.0, 0.0)
 	)
 
-	for index in 14:
-		var spot: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * index / 14.0) * 110.0
+	for index in 16:
+		var spot: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * index / 16.0) * 110.0
 
 		sites.append(CreatureRings.Site.new(Creature.Species.BOAR, Vector3(2000, 0, 0) + spot))
 
 	_rings.use_sites(sites)
 	_prey.global_position = Vector3(2000.0, 0.0, 0.0)
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 
 	assert_gt(_rings.alive_count(), CreatureRings.MAX_ALIVE - 4, "o teto encheu de javali")
 
 	sites.append(wolves)
 	_rings.use_sites(sites)
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 
 	assert_false(wolves.members.is_empty(), "o bando mais perto toma a vez")
 	assert_lte(_rings.alive_count(), CreatureRings.MAX_ALIVE)
@@ -91,12 +91,12 @@ func test_a_group_by_the_player_stays_even_far_from_home() -> void:
 
 	_rings.use_sites([site] as Array[CreatureRings.Site])
 	_prey.global_position = site.spot
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 	_prey.global_position += Vector3.RIGHT * (CreatureRings.SLEEP_DISTANCE + 30.0)
 	site.members[0].global_position = _prey.global_position + Vector3.RIGHT * 5.0
 
 	assert_false(_rings._make_room(CreatureRings.MAX_ALIVE, 10.0), "não abre vaga com ele")
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 	assert_false(site.members.is_empty())
 
 
@@ -107,16 +107,16 @@ func test_a_dead_group_does_not_come_back_in_the_players_face() -> void:
 
 	_rings.use_sites([site] as Array[CreatureRings.Site])
 	_prey.global_position = site.spot
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 
 	for member in site.members.duplicate():
 		_rings._on_died(member, site)
 
-	_rings._process(CreatureRings.RESPAWN_SECONDS + STEP)
+	_let_them_be_born(CreatureRings.RESPAWN_SECONDS + STEP)
 	assert_true(site.members.is_empty(), "com o jogador em cima, não")
 
 	_prey.global_position += Vector3.RIGHT * (CreatureRings.RESPAWN_MIN_DISTANCE + 5.0)
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 	assert_false(site.members.is_empty(), "com ele afastado, sim")
 
 
@@ -129,12 +129,20 @@ func test_a_group_left_far_behind_goes_away() -> void:
 
 	_rings.use_sites([site] as Array[CreatureRings.Site])
 	_prey.global_position = site.spot
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 	assert_gt(_rings.alive_count(), 0)
 
 	_prey.global_position = Vector3(-3000.0, 0.0, 0.0)
-	_rings._process(STEP)
+	_let_them_be_born(STEP)
 	assert_eq(_rings.alive_count(), 0)
+
+
+## Uma conferida dos lugares e os quadros que o teto inteiro leva para nascer (um bicho por quadro).
+func _let_them_be_born(seconds: float) -> void:
+	_rings._process(seconds)
+
+	for frame in CreatureRings.MAX_ALIVE:
+		_rings._process(0.0)
 
 
 func _groups_around(spot: Vector2) -> int:

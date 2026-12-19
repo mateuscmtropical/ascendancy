@@ -17,13 +17,12 @@ const FLAP_COUNT: int = 4
 const FLAP_WINDOW_SECONDS: float = 60.0
 const PEN_MARGIN: float = 1.0
 const BELOW_GROUND: float = 0.6
-const HERD_SPREAD_LIMIT: float = 30.0
 const MAX_EPISODES_LISTED: int = 40
 const PROGRESS_SECONDS: float = 60.0
 ## Ativo por tanto tempo sem andar tanto: nunca passeou (vale para moradores e bichos).
 const IDLE_MIN_ACTIVE_SECONDS: float = 120.0
 const IDLE_MAX_TRAVEL: float = 1.0
-const IDLE_KINDS: Array[String] = ["npc", "farm_animal", "wild_animal"]
+const IDLE_KINDS: Array[String] = ["npc", "herd"]
 
 var options: SimOptions
 var report: SimReport = SimReport.new()
@@ -45,7 +44,6 @@ var _cost_probe: SimCostProbe
 var _actors: Dictionary[String, SimActor] = {}
 var _last_state: Dictionary[String, String] = {}
 var _active: Dictionary[String, bool] = {}
-var _herd_peak: Dictionary[String, float] = {}
 var _now: float = 0.0
 var _end_seconds: float = 0.0
 var _sample_timer: float = 0.0
@@ -191,7 +189,6 @@ func _advance_timers(delta: float) -> void:
 	if _rescan_timer >= RESCAN_SECONDS:
 		_rescan_timer = 0.0
 		_rescan_actors()
-		_check_herds()
 
 	if _sample_timer < SAMPLE_SECONDS:
 		return
@@ -385,35 +382,7 @@ func _on_boitata_state(actor: SimActor, state: String, sample: Dictionary) -> vo
 	_encounters.on_state(actor.id, _now, state, sample["position"])
 
 
-## Rebanho do mundo gerado: o mais espalhado de cada um e quem passou do limite.
-func _check_herds() -> void:
-	var members: Dictionary[String, Array] = {}
-
-	for actor: SimActor in _actors.values():
-		if actor.kind == SimActor.Kind.WILD_ANIMAL and actor.is_alive():
-			var herd_id: String = actor.node.name.rsplit("_", true, 1)[0]
-
-			members.get_or_add(herd_id, []).append(actor.node.global_position)
-
-	for herd_id in members:
-		var spread: float = SimChecks.herd_spread(Array(members[herd_id], TYPE_VECTOR3, "", null))
-
-		_herd_peak[herd_id] = maxf(_herd_peak.get(herd_id, 0.0), spread)
-
-		if spread > HERD_SPREAD_LIMIT and not _active.has("herd|" + herd_id):
-			_active["herd|" + herd_id] = true
-			report.add_finding(
-				"herd_scattered",
-				herd_id,
-				"wild_animal",
-				_now,
-				members[herd_id][0],
-				{"spread": snappedf(spread, 0.1), "members": members[herd_id].size()}
-			)
-
-
 func _fill_meta(wall_seconds: float) -> void:
-	var peaks: Array = _herd_peak.values()
 	var meta_now: Dictionary = report.meta
 	var run_meta: Dictionary = {
 		"scene": options.scene_name,
@@ -431,7 +400,6 @@ func _fill_meta(wall_seconds: float) -> void:
 		"bot_skirmishes": _bot.skirmishes,
 	}
 
-	peaks.sort()
 	meta_now.merge(run_meta, true)
 	report.extra["trips"] = {
 		"completed": _npc_trips.ledger.completed,
@@ -439,7 +407,6 @@ func _fill_meta(wall_seconds: float) -> void:
 		"worst_ratio": snappedf(_npc_trips.ledger.worst_ratio, 0.01),
 	}
 	report.extra["still_stuck_at_end"] = _detector.stuck_ids()
-	report.extra["herd_spread_max"] = snappedf(peaks[-1], 0.1) if not peaks.is_empty() else 0.0
 
 
 func _count_by_kind() -> Dictionary:

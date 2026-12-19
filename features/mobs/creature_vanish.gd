@@ -100,13 +100,10 @@ func play(
 ## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
 ## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
 ## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
-## meio do golpe que acabou de matar). Os bichos de pasto (AnimalLife) somem igual e aquecem junto.
+## meio do golpe que acabou de matar).
 static func warm(host: Node3D) -> void:
 	for species in Creature.Species.values():
 		_warm_species(species, host)
-
-	for model_path: String in AnimalLife.HEALTH_BY_MODEL:
-		_warm_animal(load(model_path), host)
 
 
 static func _warm_species(species: Creature.Species, host: Node3D) -> void:
@@ -114,14 +111,6 @@ static func _warm_species(species: Creature.Species, host: Node3D) -> void:
 
 	host.add_child(body)
 	body.build(species, false)
-	_warm_body(body)
-
-
-static func _warm_animal(model: PackedScene, host: Node3D) -> void:
-	var body: CreatureBody = CreatureBody.new()
-
-	host.add_child(body)
-	body.adopt(model.instantiate(), 1.0)
 	_warm_body(body)
 
 
