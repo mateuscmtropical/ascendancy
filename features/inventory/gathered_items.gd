@@ -1,6 +1,7 @@
 class_name GatheredItems
 ## O que o jogador junta do mundo gerado: madeira e pedra que sobram das árvores e pedras que ele
-## destrói (WildsHarvest) e as flores que ele colhe a pé (WildsFlowerPicker). Cartões no mesmo
+## destrói (WildsHarvest), as flores que ele colhe a pé (WildsFlowerPicker) e a carne e o couro dos
+## bichos de pasto (AnimalLife). Cartões no mesmo
 ## formato do ItemCatalog, que não comporta mais linhas; ItemCatalog.info e GearRoll.info_of olham
 ## aqui também. Textos em inglês.
 
@@ -50,5 +51,48 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 3,
 		"model": "res://art/nature/Flower_4_Group.gltf",
 		"text": "Long-stemmed blooms that stand above the grass. Picked by hand.",
+	},
+	# Modelos provisórios: a carne e a pele do javali e do lobo, até haver próprios.
+	&"raw_beef":
+	{
+		"name": "Raw Beef",
+		"type": "Food",
+		"tab": ItemCatalog.Tab.CONSUMABLES,
+		"rarity": 1,
+		"value": 10,
+		"restores": {Vitals.Pool.HEALTH: 20.0},
+		"model": "res://art/items/boar_meat.glb",
+		"text": "A heavy cut of beef. Better roasted. Restores 20 health.",
+	},
+	&"raw_pork":
+	{
+		"name": "Raw Pork",
+		"type": "Food",
+		"tab": ItemCatalog.Tab.CONSUMABLES,
+		"rarity": 1,
+		"value": 8,
+		"restores": {Vitals.Pool.HEALTH: 15.0},
+		"model": "res://art/items/boar_meat.glb",
+		"text": "Fatty and pink. Better roasted. Restores 15 health.",
+	},
+	&"hide":
+	{
+		"name": "Thick Hide",
+		"type": "Material",
+		"tab": ItemCatalog.Tab.MATERIALS,
+		"rarity": 1,
+		"value": 12,
+		"model": "res://art/items/wolf_pelt.glb",
+		"text": "A tough hide from a grazing animal. Any tanner would take it.",
+	},
+	&"zebra_hide":
+	{
+		"name": "Zebra Hide",
+		"type": "Material",
+		"tab": ItemCatalog.Tab.MATERIALS,
+		"rarity": 2,
+		"value": 18,
+		"model": "res://art/items/wolf_pelt.glb",
+		"text": "Striped black and white. No two are the same.",
 	},
 }

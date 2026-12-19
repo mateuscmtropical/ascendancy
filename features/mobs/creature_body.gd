@@ -175,15 +175,16 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	_name_tag.text = SHOWN_NAME_BY_SPECIES[species]
 
 
-## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, cristal,
-## trava de mira e morte iguais aos dos bichos de luta. O passo continua com quem trouxe o modelo
+## Veste um modelo que já existe (o bicho de pasto, FarmAnimal), de altura top: barra, nome,
+## cristal, trava de mira e morte iguais aos dos bichos de luta. O passo é de quem trouxe o modelo
 ## (o corpo fica ocupado para sempre: follow só cuida da barra e do branco). O tranco do golpe é o
 ## do javali, o outro bicho de quatro patas.
-func adopt(model: Node3D, top: float) -> void:
+func adopt(model: Node3D, top: float, shown_name: String = "") -> void:
 	_wear(model)
 	_species = Creature.Species.BOAR
 	_is_busy = true
 	_top_off(top, 0)
+	_name_tag.text = shown_name
 
 
 func has_model() -> bool:

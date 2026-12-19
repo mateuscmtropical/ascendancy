@@ -96,6 +96,45 @@ func test_the_locked_animal_shows_its_bar_before_any_hit() -> void:
 	assert_false(cow.body.is_bar_shown(), "released: the bar goes")
 
 
+## Dono, 19/12: "não estão sendo tratados como mobs normais, que aparecem o nome e tem barra de
+## vida e dropam coisas".
+func test_every_animal_shows_its_name_and_leaves_loot_and_xp_to_the_player() -> void:
+	var player: PlayerController = autofree(PlayerController.new())
+	var bag: Inventory = _player_bag()
+
+	for model in MODELS:
+		var animal: FarmAnimal = _animal(model)
+		var life: AnimalLife = animal.get_node("AnimalLife")
+		var path: String = model.resource_path
+
+		animal.body.mark(true)
+		assert_eq(animal.body._name_tag.text, AnimalLife.NAME_BY_MODEL[path])
+		assert_true(animal.body._name_tag.is_visible_in_tree(), path)
+		assert_gt(AnimalLife.XP_BY_MODEL[path], 0.0)
+
+		life.take_world_impact(_blow_at(animal, 5000.0), player)
+
+		for item: StringName in AnimalLife.LOOT_BY_MODEL[path]:
+			assert_false(ItemCatalog.info(item).is_empty(), item)
+			assert_true(bag.count_of(item) > 0 or AnimalLife.LOOT_BY_MODEL[path][item] < 1.0, item)
+
+
+func test_an_animal_the_player_did_not_kill_leaves_nothing() -> void:
+	var bag: Inventory = _player_bag()
+	var life: AnimalLife = _animal(COW).get_node("AnimalLife")
+
+	life.take_world_impact(_blow_at(life.get_parent(), 5000.0), add_child_autofree(Node3D.new()))
+
+	assert_true(life.vitals.is_dead())
+	assert_eq(bag.count_of(&"raw_beef"), 0)
+
+
+func test_burned_meat_comes_out_roasted() -> void:
+	assert_eq(CreatureLoot.as_left(&"raw_beef", true), &"roast_meat")
+	assert_eq(CreatureLoot.as_left(&"raw_pork", true), &"roast_meat")
+	assert_eq(CreatureLoot.as_left(&"hide", true), &"hide")
+
+
 func test_every_animal_has_a_death_that_ends_on_the_ground() -> void:
 	for model in MODELS:
 		var animal: FarmAnimal = _animal(model)
@@ -160,6 +199,16 @@ func _animal(model: PackedScene) -> FarmAnimal:
 	add_child_autofree(animal)
 
 	return animal
+
+
+func _player_bag() -> Inventory:
+	var body: Node = Node.new()
+	var bag: Inventory = Inventory.new()
+
+	body.add_child(bag)
+	add_child_autofree(body)
+
+	return bag
 
 
 func _player(animal: FarmAnimal) -> AnimationPlayer:

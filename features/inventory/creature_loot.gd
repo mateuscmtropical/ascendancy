@@ -6,7 +6,11 @@ class_name CreatureLoot
 ## o mesmo saque.
 
 ## O material que o fogo já entrega cozido.
-const COOKED_BY_ITEM: Dictionary[StringName, StringName] = {&"boar_meat": &"roasted_boar_meat"}
+const COOKED_BY_ITEM: Dictionary[StringName, StringName] = {
+	&"boar_meat": &"roasted_boar_meat",
+	&"raw_beef": &"roast_meat",
+	&"raw_pork": &"roast_meat",
+}
 ## O extra raro de cada espécie e a chance dele em cada morte.
 const EXTRA_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.BOAR: {"item": &"boar_tusk", "chance": 0.15},
@@ -18,7 +22,7 @@ static func drops_of(
 ) -> Array[StringName]:
 	var material: StringName = ItemCatalog.LOOT_BY_SPECIES[species]
 	var extra: Dictionary = EXTRA_BY_SPECIES.get(species, {})
-	var drops: Array[StringName] = [COOKED_BY_ITEM.get(material, material) if burned else material]
+	var drops: Array[StringName] = [as_left(material, burned)]
 	var gear: StringName
 
 	if not extra.is_empty() and rng.randf() < extra["chance"]:
@@ -30,3 +34,8 @@ static func drops_of(
 		drops.append(gear)
 
 	return drops
+
+
+## O item como o bicho o deixa: a carne de quem morreu queimado já sai assada.
+static func as_left(item: StringName, burned: bool) -> StringName:
+	return COOKED_BY_ITEM.get(item, item) if burned else item

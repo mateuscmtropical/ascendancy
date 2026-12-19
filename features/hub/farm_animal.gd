@@ -100,7 +100,7 @@ func _ready() -> void:
 	if model == null:
 		return
 
-	body.adopt(model, body_size.y)
+	body.adopt(model, body_size.y, life.shown_name())
 	_crown_head(model)
 	SingleShadow.cast_from(model)
 	_stop_animating_off_screen(model)
