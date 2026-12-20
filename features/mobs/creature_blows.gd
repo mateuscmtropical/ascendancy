@@ -11,7 +11,8 @@ const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
-## Golpe de mão (a espada vai até 75); as magias começam em 300 e o broquel não as segura.
+## O broquel segura até aqui: o golpe leve de mão (até 75). O forte passa de 100 e as magias começam
+## em 300.
 const GUARD_MAX_ENERGY: float = 100.0
 
 ## O golpe de mão do jogador que encosta no bicho tira pelo menos isto do dano cheio dele: como nos
@@ -44,7 +45,7 @@ var _last_poise_hit: float = -INF
 ## The player's hand blows grow with strength and the spells with intelligence
 ## (HeroAttributes.damage_scale).
 static func damage_of(impact: Impact, energy: float, context: Node) -> float:
-	var is_hand_blow: bool = context is PlayerController and impact.energy <= GUARD_MAX_ENERGY
+	var is_hand_blow: bool = context is PlayerController
 	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
 	var damage: float = Vitals.damage_from_energy(
 		maxf(energy, floor_energy) if energy > 0.0 else 0.0

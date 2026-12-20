@@ -89,7 +89,7 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
 	assert_eq(
 		rows.row_text(HeroAttributes.Stat.INTELLIGENCE),
-		"Intelligence  10  +0% damage · Explosion at 14"
+		"Intelligence  10  +0% damage\nExplosion at 14"
 	)
 
 
@@ -101,6 +101,23 @@ func test_the_label_fits_the_plan_up_to_the_top() -> void:
 	var width: float = font.get_string_size("99 → 100", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 	assert_lte(width, LevelPointRows.LEVEL_WIDTH)
+
+
+## The spell that opens next was cut off by the column once the damage came in front of it.
+func test_what_intelligence_does_fits_its_column_at_every_level() -> void:
+	var stat: HeroAttributes.Stat = HeroAttributes.Stat.INTELLIGENCE
+	var rows: LevelPointRows = _notice.point_rows()
+	var label: Label = rows._details[stat]
+	var font: Font = label.get_theme_font(&"font")
+	var font_size: int = label.get_theme_font_size(&"font_size")
+
+	for level in range(HeroAttributes.START_LEVEL, HeroAttributes.MAX_LEVEL + 1):
+		var size: Vector2 = font.get_multiline_string_size(
+			rows._effect(stat, level, 0), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
+		)
+
+		assert_lte(size.x, LevelPointRows.DETAIL_WIDTH, "level %d" % level)
+		assert_lte(size.y - 4.0, LevelPointRows.ROW_HEIGHT, "level %d" % level)
 
 
 func test_without_points_the_number_keys_stay_with_the_game() -> void:

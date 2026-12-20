@@ -168,7 +168,7 @@ func _effect(stat: HeroAttributes.Stat, level: int, more: int) -> String:
 	)
 
 	if stat == HeroAttributes.Stat.INTELLIGENCE:
-		return "%s · %s" % [damage, HeroAttributes.next_spell_text(level + more)]
+		return "%s\n%s" % [damage, HeroAttributes.next_spell_text(level + more)]
 
 	return damage
 
@@ -206,6 +206,7 @@ func _row(stat: HeroAttributes.Stat) -> HBoxContainer:
 	row.add_child(_levels[stat])
 	_details[stat] = _cell("", DETAIL_WIDTH, 700)
 	_details[stat].add_theme_font_size_override(&"font_size", TEXT_SIZE - 6)
+	_details[stat].add_theme_constant_override(&"line_spacing", -4)
 	row.add_child(_details[stat])
 	_minus[stat] = _button("−", remove.bind(stat))
 	_plus[stat] = _button("+", add.bind(stat))
