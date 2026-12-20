@@ -48,7 +48,10 @@ func test_a_spell_still_falls_off_with_distance() -> void:
 func test_the_floor_is_only_for_hand_blows_of_the_player() -> void:
 	var blast: Impact = Impact.new(Vector3.ZERO, Vector3.FORWARD, 4.0, 400.0)
 
-	assert_eq(CreatureBlows.damage_of(blast, 10.0, _player), Vitals.damage_from_energy(10.0))
+	assert_eq(
+		CreatureBlows.damage_of(blast, 10.0, _player.get_node("ExplosionSpell")),
+		Vitals.damage_from_energy(10.0)
+	)
 
 
 ## Dano que um golpe redondo de by, com o centro a away metros da pele do bicho, tira de um slime

@@ -61,6 +61,10 @@ var clearing: WildsClearing
 var combat: PlayerCombat
 ## Quanto a trilha abaixa (dB, negativo) enquanto outra música toca por cima: a da taverna.
 var interior_duck_db: float = 0.0
+## O mesmo para a musicista do coreto (BandstandBard), conforme o jogador chega perto dela.
+var street_duck_db: float = 0.0
+## The world's music is held still (hold_music): whoever plays a tune in the street stops too.
+var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
@@ -165,6 +169,8 @@ static func plays_stinger_for(energy: float) -> bool:
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
 func hold_music(is_held: bool) -> void:
+	is_music_held = is_held
+
 	for player in _music_players:
 		player.stream_paused = is_held
 
@@ -292,7 +298,8 @@ func _silence(index: int) -> void:
 func _set_music_fade(volume_db: float, index: int) -> void:
 	_music_fade_db[index] = volume_db
 	_music_players[index].volume_db = maxf(
-		volume_db + _hearing.music_duck_db() + interior_duck_db + _fall_duck_db, SILENT_DB
+		volume_db + _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db,
+		SILENT_DB
 	)
 
 

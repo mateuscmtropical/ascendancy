@@ -44,6 +44,10 @@ const TWO_HAND_BLOCK_CLIP_BY_ANIMATION: Dictionary[StringName, StringName] = {
 }
 ## The block and the blocking step by whether the buckler is in both hands (WeaponHands).
 const BLOCK_BY_TWO_HAND: Dictionary = {false: WeaponPoses.BLOCK_ANIMATION, true: TWO_HAND_BLOCK}
+## A blow held on it: the buckler is driven back and up, the trunk thrown back, the guard still up.
+const HIT_BY_TWO_HAND: Dictionary[bool, StringName] = {
+	false: &"melee/Shield_Hit", true: &"melee/Shield_Hit_2H"
+}
 const BLOCK_STEPS_BY_TWO_HAND: Dictionary = {
 	false: WeaponPoses.BLOCK_CLIP_BY_ANIMATION,
 	true: TWO_HAND_BLOCK_CLIP_BY_ANIMATION,
@@ -57,6 +61,8 @@ static func every_clip() -> Array[StringName]:
 	var tables: Array[Dictionary] = [
 		ONLY_STANCE_CLIPS, ONLY_MOVE_CLIPS, TWO_HAND_STANCE_CLIPS, TWO_HAND_BLOCK_CLIP_BY_ANIMATION
 	]
+
+	clips.append_array(HIT_BY_TWO_HAND.values())
 
 	for table in tables:
 		clips.append_array(table.values())

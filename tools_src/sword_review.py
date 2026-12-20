@@ -16,7 +16,7 @@ HELD = {
     "broquel": ("hand_l", Matrix(((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))), Vector((0.02, 0.08, 0.0))),
 }
 # view: (camera position, point it looks at); the character faces -Y
-VIEWS = {"behind": (Vector((-0.9, 3.6, 1.9)), Vector((0.0, -0.3, 1.0))), "side": (Vector((-4.2, -0.3, 1.1)), Vector((0.0, -0.3, 0.95)))}
+VIEWS = {"behind": (Vector((-0.9, 3.6, 1.9)), Vector((0.0, -0.3, 1.0))), "side": (Vector((-4.2, -0.3, 1.1)), Vector((0.0, -0.3, 0.95))), "front": (Vector((0.0, -4.4, 1.4)), Vector((0.0, -0.3, 1.0)))}
 SIZE = (360, 420)
 OFF_WEAPON = "broquel"
 

@@ -285,6 +285,9 @@ func _process(delta: float) -> void:
 	_advance_settle(delta)
 
 	_sheath_swing.advance(_anchor, delta, is_switching() or _settle_progress < 1.0)
+	_model.body_accents().left_arm_out = _sheath_swing.arm_out(
+		&"" if is_switching() else _model.current_animation(), delta
+	)
 
 	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
 	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):

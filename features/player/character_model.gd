@@ -53,10 +53,15 @@ const FIDGET_ANIMATIONS: Dictionary[StringName, bool] = {
 @export var fidget_seed: int = 0
 @export var fidget_first_seconds: float = 4.0
 @export var fidget_gap_seconds: Vector2 = Vector2(4.0, 8.0)
+## Os trejeitos que este corpo faz parado.
+var fidget_choices: Array[IdleGestures.Gesture] = IdleGestures.GESTURES
 
 ## The clip playing now keeps the whole body (the fall of the dead, getting up again): while held,
 ## no other owner (stance, roll, landing, spell, weapon draw) swaps, paces or layers over it.
 var is_held: bool = false
+## Knees bent by a gesture over the landing's (WeaponHands: drawing and sheathing),
+## BodyAccents.knee_dip.
+var gesture_dip: float = 0.0
 
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
@@ -68,8 +73,6 @@ var _tension: CastTension
 ## Trejeitos, cabeça na curva e joelho no pouso; nasce no primeiro uso (morador: só perto da
 ## câmera e enquanto há trejeito).
 var _accents: BodyAccents
-## knees bent by a gesture over the landing's (WeaponHands: drawing and sheathing), BodyAccents.knee_dip
-var gesture_dip: float = 0.0
 var _gestures: IdleGestures
 ## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
 ## dos modificadores: andando, o gesto no tronco não aparece nela).
@@ -252,6 +255,7 @@ func body_accents() -> BodyAccents:
 
 	if _gestures == null:
 		_gestures = IdleGestures.new(fidget_seed, fidget_first_seconds, fidget_gap_seconds)
+		_gestures.choices = fidget_choices
 
 	_accents = BodyAccents.new()
 	_accents.gestures = _gestures
@@ -447,11 +451,14 @@ func _hide_from_afar(body: Node) -> void:
 	var meshes: Array[Node] = body.find_children("*", "GeometryInstance3D", true, false)
 
 	for mesh in meshes:
-		var geometry: GeometryInstance3D = mesh as GeometryInstance3D
+		hide_from_afar(mesh as GeometryInstance3D)
 
-		geometry.visibility_range_end = HIDE_DISTANCE
-		geometry.visibility_range_end_margin = HIDE_FADE_MARGIN
-		geometry.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+## Some à distância em que o corpo de um morador some (roupa e arma postas nele).
+static func hide_from_afar(geometry: GeometryInstance3D) -> void:
+	geometry.visibility_range_end = HIDE_DISTANCE
+	geometry.visibility_range_end_margin = HIDE_FADE_MARGIN
+	geometry.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 func _is_hair_mesh(mesh_instance: MeshInstance3D) -> bool:

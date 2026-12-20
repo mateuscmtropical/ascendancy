@@ -93,19 +93,27 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
 
 
-func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard() -> void:
+## Walking behind the shield the body used to play the open hit, which pulls the buckler down.
+func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard(
+	legs: StringName = use_parameters([WeaponPoses.BLOCK_ANIMATION, &"melee/Block_Walk"])
+) -> void:
+	var clip: StringName = ShieldPoses.HIT_BY_TWO_HAND[false]
+
 	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
 	_fighter.set_blocking(true)
-	_model.play_animation(WeaponPoses.BLOCK_ANIMATION, 1.0, 0.0)
+	_model.play_animation(legs, 1.0, 0.0)
 	_hit(HEAVY_ENERGY)
 
-	assert_true(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "the arm gives")
+	assert_true(_model.is_upper_body_playing(clip), "the arm gives")
 
 	HitStop.release()
 	await wait_seconds(PlayerCombat.GUARD_HIT_SECONDS + 0.1)
 
-	assert_false(_model.is_upper_body_playing(PlayerCombat.GUARD_HIT_CLIP), "back to the guard")
-	assert_eq(_model.current_animation(), WeaponPoses.BLOCK_ANIMATION, "the legs kept the guard")
+	assert_false(_model.is_upper_body_playing(clip), "back to the guard")
+	# The body stands still in the test: the stance may already have brought its legs to the halt.
+	assert_has(
+		[legs, WeaponPoses.BLOCK_ANIMATION], _model.current_animation(), "the legs kept the guard"
+	)
 
 
 func test_the_killing_blow_falls_instead_of_staggering() -> void:
@@ -205,7 +213,8 @@ func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> 
 	assert_almost_eq(camera._shake, PlayerStagger.LIGHT_SHAKE, 0.001)
 	assert_almost_eq(_flash.strength(), HurtFlash.LIGHT_ALPHA, 0.05)
 
-	await get_tree().create_timer(HurtFlash.FADE_SECONDS + 0.3, true, false, true).timeout
+	# Not by a timer: on a busy machine one long frame ends it before the fade takes a step.
+	await wait_until(func() -> bool: return _flash.strength() == 0.0, 5.0)
 
 	assert_eq(_flash.strength(), 0.0, "the red leaves by itself")
 	assert_false(HitStop.is_stopped(), "and so does the stop")
