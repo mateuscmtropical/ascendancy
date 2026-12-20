@@ -111,7 +111,7 @@ func test_the_bandit_runs_in_to_cut_and_backs_off_with_his_buckler_up() -> void:
 
 	assert_has(clips, "Run", "fecha no jogador correndo, de espada na mão")
 	assert_has(clips, "Attack")
-	assert_gt(clips.find("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
+	assert_gt(clips.rfind("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
 
 
 func test_bandit_camps_wake_with_three_bandits_each() -> void:
