@@ -18,12 +18,18 @@ const OWNER_GRAPHICS: Dictionary[GameSettings.Setting, int] = {
 	GameSettings.Setting.INDIRECT_LIGHT: 1,
 	GameSettings.Setting.GLOW: 1,
 }
+## O campo tem esse tempo para carregar inteiro: com o mundo ainda montando pedaços numa thread,
+## uma máquina de poucos núcleos mede a carga do mundo, não a ação.
+const WORLD_LIMIT_MSEC: int = 240000
 const WORST_FRAMES_SHARE: float = 0.05
 const AFTER_CAST_SECONDS: float = 8.0
 const DODGE_PERIOD: float = 0.9
 const PACK_SIZE: int = 3
 const PACK_AHEAD: float = 6.0
 const PACK_GAP: float = 2.0
+## Até onde procurar a árvore a cortar, e de que distância do pé dela.
+const TREE_SEARCH: float = 40.0
+const TREE_REACH: float = 1.6
 ## O campo: o lugar mais plano e seco, com pouca mata, na volta da vila; a explosão vai para leste
 ## dele e o dragão para oeste, cada um num chão ainda inteiro.
 const FIELD_PROBES: int = 400
@@ -38,6 +44,7 @@ var _actions: Dictionary[String, Callable] = {
 	"correr": _run_around,
 	"espada": _swing_sword,
 	"pulo_esquiva": _jump_and_dodge,
+	"arvore": _chop_tree,
 	"luta": _fight_pack,
 	"corte": _cast_near.bind("corte", "CleaveSpell", CLEAVE_CHARGE),
 	"bola_de_fogo": _cast_near.bind("bola_de_fogo", "FireballSpell", FIREBALL_CHARGE),
@@ -73,6 +80,19 @@ func _run_route() -> void:
 			await _actions[action].call()
 
 	_print_wreckage()
+
+
+func _wait_until_settled() -> void:
+	var started_msec: int = Time.get_ticks_msec()
+
+	await get_tree().create_timer(1.0).timeout
+
+	while not _hub.is_settled() and Time.get_ticks_msec() - started_msec < WORLD_LIMIT_MSEC:
+		await get_tree().process_frame
+
+	print(
+		"BENCH mundo pronto=%s em_ms=%d" % [_hub.is_settled(), Time.get_ticks_msec() - started_msec]
+	)
 
 
 func _find_field() -> Vector2:
@@ -121,6 +141,20 @@ func _swing_sword() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_repeat(&"attack_punch", 7, BLOWS_PERIOD)
 	await _record("espada", 5.0)
+	_tap(&"toggle_weapon")
+
+
+## Golpes de espada no tronco da árvore mais alta do campo, até ela cair.
+func _chop_tree() -> void:
+	var tree: Vector3 = _hub._streamer.breakables.tallest_tree_near(
+		_player.global_position, TREE_SEARCH
+	)
+
+	_place_player(Vector2(tree.x, tree.z + TREE_REACH))
+	_tap(&"toggle_weapon")
+	await get_tree().create_timer(1.0).timeout
+	_repeat(&"attack_punch", 12, BLOWS_PERIOD)
+	await _record("arvore", 9.0)
 	_tap(&"toggle_weapon")
 
 
