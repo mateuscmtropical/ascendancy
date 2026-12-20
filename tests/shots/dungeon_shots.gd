@@ -2,8 +2,8 @@ extends Node3D
 ## Prints de uma masmorra de chefe no mundo de verdade, várias vistas numa rodada só.
 ## Argumentos (depois de --): --shot-out=<png> (vira <nome>_<vista>.png), [--boss=boss_2],
 ## [--time-of-day=0.4], [--wake-from=x,y,z: o herói, invisível, ali acorda os guardas],
-## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta do lugar (o olho fica EYE_HEIGHT acima) e os ângulos em graus. Imprime desenhos e
-## triângulos de cada vista.
+## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta do lugar (o olho fica
+## EYE_HEIGHT acima) e os ângulos em graus. Imprime desenhos e triângulos de cada vista.
 
 const EYE_HEIGHT: float = 1.6
 const SETTLE_SECONDS: float = 1.0
