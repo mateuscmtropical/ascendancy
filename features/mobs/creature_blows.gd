@@ -40,6 +40,43 @@ var _poise_hits: int = 0
 var _last_poise_hit: float = -INF
 
 
+## Entrega XP, espólio e contagem de missão quando o jogador mata o bicho.
+static func credit_kill(
+	creature: Creature, striker: Node, loot_seed: int, was_burned: bool
+) -> void:
+	var tree: SceneTree = creature.get_tree()
+	var xp: float = CreatureStats.XP_BY_SPECIES[creature.species]
+
+	if not (striker is PlayerController):
+		return
+
+	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
+	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned)
+	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species)
+
+
+## Javali chegou no corte da fuga (FLEE_SHARE) sem estar fugindo ainda?
+static func is_breaking_boar(creature: Creature) -> bool:
+	return (
+		creature.species == Creature.Species.BOAR
+		and creature.mood() != Creature.Mood.FLEE
+		and creature.vitals.share(Vitals.Pool.HEALTH) <= Creature.FLEE_SHARE
+	)
+
+
+## O golpe do bicho (esfera à frente dele) para passar a Destruction.strike.
+static func strike_impact(creature: Creature, is_heavy: bool) -> Impact:
+	var forward: Vector3 = creature.global_basis.z
+	var reach: float = CreatureStats.REACH_BY_SPECIES[creature.species] * creature.size
+	var energy: float = (
+		CreatureStats.ENERGY_BY_SPECIES[creature.species]
+		* (Creature.HEAVY_ENERGY_SHARE if is_heavy else 1.0)
+	)
+	var point: Vector3 = creature.global_position + forward * reach * 0.7 + Vector3.UP * 0.9
+
+	return Impact.new(point, forward, Creature.STRIKE_RADIUS, energy)
+
+
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
 ## golpe de mão; a magia, nas magias, que continuam caindo com a distância).
 ## The player's hand blows grow with strength and the spells with intelligence

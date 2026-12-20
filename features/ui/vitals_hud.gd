@@ -79,11 +79,27 @@ const CAP_POINTS: int = 10
 @export var combat: PlayerCombat
 
 var _bars: Control = Control.new()
+## O anel de estamina fica num controle à parte: gastar estamina não redesenha barras nem textos.
+var _ring: Control = Control.new()
 var _font: FontVariation = FontVariation.new()
 var _health_trail: float = 1.0
 var _health_hold: float = 0.0
 var _stamina_full_seconds: float = 0.0
 var _seconds: float = 0.0
+var _drawn_bars_size: Vector2 = Vector2(-1.0, -1.0)
+var _drawn_health: float = -1.0
+var _drawn_health_max: float = -1.0
+var _drawn_health_trail: float = -1.0
+var _drawn_mana: float = -1.0
+var _drawn_mana_max: float = -1.0
+var _drawn_xp: float = -1.0
+var _drawn_level: int = -1
+var _drawn_ring_size: Vector2 = Vector2(-1.0, -1.0)
+var _drawn_ring_opacity: float = 0.0
+var _drawn_stamina_share: float = -1.0
+var _drawn_stamina_tired_blink: bool = false
+var _bars_redraw_requests: int = 0
+var _stamina_redraw_requests: int = 0
 
 
 func _ready() -> void:
@@ -93,17 +109,24 @@ func _ready() -> void:
 	_font.variation_opentype = {weight_tag: FONT_WEIGHT}
 	_bars.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bars.draw.connect(_draw_hud)
+	_bars.draw.connect(_draw_bars)
 	add_child(_bars)
+	_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.draw.connect(_draw_stamina_ring)
+	add_child(_ring)
 	_health_trail = vitals.share(Vitals.Pool.HEALTH)
 	_stamina_full_seconds = STAMINA_FULL_HOLD_SECONDS + STAMINA_FADE_SECONDS
+	_remember_bars()
+	_remember_ring(0.0, vitals.share(Vitals.Pool.STAMINA), false)
 
 
 func _process(delta: float) -> void:
 	_seconds += delta
 	_follow_health_trail(delta)
 	_follow_stamina(delta)
-	_bars.queue_redraw()
+	_redraw_bars_if_changed()
+	_redraw_ring_if_changed()
 
 
 ## Retângulo da barra de vida na tela, para o tamanho de tela screen.
@@ -154,6 +177,16 @@ func stamina_ring_opacity() -> float:
 	return 1.0 - clampf(fade, 0.0, 1.0)
 
 
+## Quantas vezes as barras e textos pediram redesenho desde o início (testes).
+func bars_redraw_requests() -> int:
+	return _bars_redraw_requests
+
+
+## Quantas vezes o anel da estamina pediu redesenho desde o início (testes).
+func stamina_redraw_requests() -> int:
+	return _stamina_redraw_requests
+
+
 func _follow_health_trail(delta: float) -> void:
 	var share: float = vitals.share(Vitals.Pool.HEALTH)
 
@@ -175,19 +208,97 @@ func _follow_stamina(delta: float) -> void:
 	_stamina_full_seconds = _stamina_full_seconds + delta if is_full else 0.0
 
 
-func _draw_hud() -> void:
+func _redraw_bars_if_changed() -> void:
+	var health: Vitals.Pool = Vitals.Pool.HEALTH
+	var mana: Vitals.Pool = Vitals.Pool.MANA
+	var has_changed: bool = (
+		_bars.size != _drawn_bars_size
+		or vitals.value(health) != _drawn_health
+		or vitals.maximum(health) != _drawn_health_max
+		or _health_trail != _drawn_health_trail
+		or vitals.value(mana) != _drawn_mana
+		or vitals.maximum(mana) != _drawn_mana_max
+		or combat.xp != _drawn_xp
+		or combat.level != _drawn_level
+	)
+
+	if not has_changed:
+		return
+
+	_remember_bars()
+	_bars_redraw_requests += 1
+	_bars.queue_redraw()
+
+
+func _remember_bars() -> void:
+	var health: Vitals.Pool = Vitals.Pool.HEALTH
+	var mana: Vitals.Pool = Vitals.Pool.MANA
+
+	_drawn_bars_size = _bars.size
+	_drawn_health = vitals.value(health)
+	_drawn_health_max = vitals.maximum(health)
+	_drawn_health_trail = _health_trail
+	_drawn_mana = vitals.value(mana)
+	_drawn_mana_max = vitals.maximum(mana)
+	_drawn_xp = combat.xp
+	_drawn_level = combat.level
+
+
+func _redraw_ring_if_changed() -> void:
+	var opacity: float = stamina_ring_opacity()
+	var share: float
+	var is_tired_blink: bool
+	var has_changed: bool
+
+	if opacity <= 0.0:
+		if _drawn_ring_opacity > 0.0:
+			_drawn_ring_opacity = 0.0
+			_stamina_redraw_requests += 1
+			_ring.queue_redraw()
+
+		return
+
+	share = vitals.share(Vitals.Pool.STAMINA)
+	is_tired_blink = vitals.is_tired() and _is_tired_blink_on()
+	has_changed = (
+		_ring.size != _drawn_ring_size
+		or opacity != _drawn_ring_opacity
+		or share != _drawn_stamina_share
+		or is_tired_blink != _drawn_stamina_tired_blink
+	)
+
+	if not has_changed:
+		return
+
+	_remember_ring(opacity, share, is_tired_blink)
+	_stamina_redraw_requests += 1
+	_ring.queue_redraw()
+
+
+func _remember_ring(opacity: float, share: float, is_tired_blink: bool) -> void:
+	_drawn_ring_size = _ring.size
+	_drawn_ring_opacity = opacity
+	_drawn_stamina_share = share
+	_drawn_stamina_tired_blink = is_tired_blink
+
+
+func _is_tired_blink_on() -> bool:
+	return fmod(_seconds * TIRED_BLINK_PER_SECOND, 1.0) < 0.5
+
+
+func _draw_bars() -> void:
 	var scale: float = _bars.size.y / REFERENCE_HEIGHT
 	var health_rect: Rect2 = health_bar_rect(_bars.size)
 	var mana_rect: Rect2 = mana_bar_rect(_bars.size)
 	var xp_top: float = mana_rect.end.y + BAR_GAP * scale
 	var xp_rect: Rect2 = Rect2(mana_rect.position.x, xp_top, XP_WIDTH * scale, XP_HEIGHT * scale)
 
+	_remember_bars()
 	_draw_bar(health_rect, Vitals.Pool.HEALTH, _health_trail, scale)
 	_draw_bar(mana_rect, Vitals.Pool.MANA, vitals.share(Vitals.Pool.MANA), scale)
 	_draw_xp(xp_rect)
 	_draw_texts(health_rect, scale)
 	_draw_xp_text(xp_rect, scale)
-	_draw_stamina_ring(scale)
 
 
 func _draw_bar(rect: Rect2, pool: Vitals.Pool, trail_share: float, scale: float) -> void:
@@ -283,24 +394,27 @@ func _draw_outlined(text: String, spot: Vector2, size: int, outline: int, color:
 	_bars.draw_string(_font, spot, text, align, -1, size, color)
 
 
-func _draw_stamina_ring(scale: float) -> void:
+func _draw_stamina_ring() -> void:
+	var scale: float = _ring.size.y / REFERENCE_HEIGHT
 	var opacity: float = stamina_ring_opacity()
-	var center: Vector2 = _bars.size * 0.5 + STAMINA_OFFSET * scale
+	var center: Vector2 = _ring.size * 0.5 + STAMINA_OFFSET * scale
 	var radius: float = STAMINA_RADIUS * scale
 	var thickness: float = STAMINA_THICKNESS * scale
 	var share: float = vitals.share(Vitals.Pool.STAMINA)
-	var blink_on: bool = fmod(_seconds * TIRED_BLINK_PER_SECOND, 1.0) < 0.5
-	var color: Color = STAMINA_TIRED_COLOR if vitals.is_tired() and blink_on else STAMINA_COLOR
+	var is_tired_blink: bool = vitals.is_tired() and _is_tired_blink_on()
+	var color: Color = STAMINA_TIRED_COLOR if is_tired_blink else STAMINA_COLOR
 	var track: Color = STAMINA_TRACK_COLOR
 	var start: float = -PI * 0.5
 	var end: float = start + TAU * share
+
+	_remember_ring(opacity, share, is_tired_blink)
 
 	if opacity <= 0.0:
 		return
 
 	track.a *= opacity
 	color.a *= opacity
-	_bars.draw_arc(center, radius, 0.0, TAU, RING_POINTS, track, thickness + 3.0 * scale, true)
+	_ring.draw_arc(center, radius, 0.0, TAU, RING_POINTS, track, thickness + 3.0 * scale, true)
 
 	if share > 0.0:
-		_bars.draw_arc(center, radius, start, end, RING_POINTS, color, thickness, true)
+		_ring.draw_arc(center, radius, start, end, RING_POINTS, color, thickness, true)

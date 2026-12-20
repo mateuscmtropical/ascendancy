@@ -301,6 +301,27 @@ func test_player_punch_breaks_the_crate_in_front() -> void:
 	assert_gt(_loose_count(planks), 0, "the jab lands on the crate in front of the body")
 
 
+func test_reach_shape_builds_the_matching_shape_for_each_impact_kind() -> void:
+	var sphere: Shape3D = Destruction._reach_shape(
+		Impact.new(Vector3.ZERO, Vector3.FORWARD, 0.85, 50.0)
+	)
+	var line: Shape3D = Destruction._reach_shape(
+		Impact.new(Vector3.ZERO, Vector3.FORWARD, 0.5, 50.0, 1.5)
+	)
+	var wide: Impact = Impact.new(Vector3.ZERO, Vector3.FORWARD, 0.7, 500.0, 12.0)
+	var slab: Shape3D
+
+	wide.half_width = 3.0
+	slab = Destruction._reach_shape(wide)
+
+	assert_true(sphere is SphereShape3D)
+	assert_almost_eq((sphere as SphereShape3D).radius, 0.85, 0.001)
+	assert_true(line is CapsuleShape3D)
+	assert_almost_eq((line as CapsuleShape3D).height, 2.5, 0.001)
+	assert_true(slab is BoxShape3D)
+	assert_almost_eq((slab as BoxShape3D).size, Vector3(7.4, 13.4, 1.4), Vector3.ONE * 0.001)
+
+
 func _pieces_broken_by(energy: float) -> int:
 	var ruin: BlockRuin = BlockRuin.new()
 

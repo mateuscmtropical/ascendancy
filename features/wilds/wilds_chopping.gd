@@ -54,8 +54,8 @@ func clear() -> void:
 
 func _chop_in(content: WildsChunkContent, hit: WildsFloraHit, context: Node3D) -> void:
 	var center: Vector2 = Vector2(hit.impact.origin.x, hit.impact.origin.z)
-	var plants: Array[Vector2i] = _index_of.call(content.chunk()).plants_within(
-		center, hit.impact.radius + CHOP_MARGIN
+	var plants: Array[Vector2i] = WildsFloraIndex.trees_within(
+		content.chunk().flora, content.chunk().origin(), center, hit.impact.radius + CHOP_MARGIN
 	)
 
 	plants.map(_chop_plant.bind(content, hit, context))

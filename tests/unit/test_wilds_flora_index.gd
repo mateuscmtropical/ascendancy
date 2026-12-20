@@ -54,6 +54,24 @@ func test_a_plant_the_fire_took_is_not_looked_at_again_until_the_world_is_restor
 	assert_has(_breakables._index_of(_view.chunk).plants_within(foot, REACH), plant, "voltou")
 
 
+func test_hidden_plants_are_detected_without_slicing_and_skipped_in_index() -> void:
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	var index: WildsFloraIndex
+
+	buffer.resize(WildsFloraIndex.FLOATS * 2)
+	WildsChunk.write_transform(buffer, 0, Transform3D(Basis.IDENTITY, Vector3(2.0, 0.0, 2.0)))
+	WildsChunk.write_transform(buffer, WildsFloraIndex.FLOATS, WildsChunkContent.NOTHING)
+
+	assert_false(WildsFloraIndex.is_hidden(buffer, 0))
+	assert_true(WildsFloraIndex.is_hidden(buffer, WildsFloraIndex.FLOATS))
+
+	index = WildsFloraIndex.new({WildsFlora.Kind.FLOWER_SMALL: buffer}, Vector3.ZERO)
+	assert_eq(
+		index.plants_near(Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE)),
+		[Vector2i(WildsFlora.Kind.FLOWER_SMALL, 0)] as Array[Vector2i]
+	)
+
+
 ## Primeira planta miúda de chão do pedaço (chave de chunk.flora e índice).
 func _low_plant() -> Vector2i:
 	for key: int in _view.chunk.flora:

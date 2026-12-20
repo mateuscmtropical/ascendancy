@@ -66,3 +66,34 @@ func test_a_new_level_raises_the_tops_and_keeps_the_filled_share() -> void:
 
 	assert_almost_eq(_vitals.maximum(HEALTH), 220.0, 0.01)
 	assert_almost_eq(_vitals.value(HEALTH), 110.0, 0.01)
+
+
+func test_vitals_idles_when_nothing_can_regenerate_and_wakes_on_every_change() -> void:
+	var mob_vitals: Vitals = Vitals.new()
+
+	mob_vitals.max_by_pool = {HEALTH: 100.0}
+	add_child_autofree(mob_vitals)
+
+	assert_false(mob_vitals.is_processing(), "bicho sem regeneração nasce parado")
+	mob_vitals.take_damage(20.0)
+	assert_false(mob_vitals.is_processing(), "bicho ferido sem regeneração segue parado")
+
+	assert_false(_vitals.is_processing(), "jogador cheio fica parado")
+
+	_vitals.take_damage(30.0)
+	assert_true(_vitals.is_processing(), "dano religa a regeneração")
+
+	_vitals._process(30.0)
+	assert_false(_vitals.is_processing(), "voltou ao máximo: para de novo")
+
+	_vitals.spend(MANA, 20.0)
+	assert_true(_vitals.is_processing(), "gasto de mana religa")
+
+	_vitals.refill()
+	assert_false(_vitals.is_processing(), "refill para de novo")
+
+	_vitals.set_bonus(HEALTH, 50.0)
+	assert_true(_vitals.is_processing(), "bônus que sobe o máximo religa")
+
+	_vitals.take_damage(999.0)
+	assert_false(_vitals.is_processing(), "morto para")
