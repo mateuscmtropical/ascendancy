@@ -34,6 +34,7 @@ var _level: float = 0.0
 
 func _ready() -> void:
 	_lute = TavernLute.equip((get_parent() as WalkingNpc).model(), STANDING_POSE)
+	(TUNE as AudioStreamOggVorbis).loop = true
 	_tune.stream = TUNE
 	_tune.bus = &"Music"
 	_tune.unit_size = TUNE_UNIT_SIZE
