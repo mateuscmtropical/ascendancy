@@ -138,9 +138,11 @@ func road_share(x: float, z: float) -> float:
 	return 0.0 if roads == null else roads.share_at(x, z)
 
 
-## Verdadeiro quando o ponto cai sobre uma estrada da vila (+ folga opcional).
+## Verdadeiro quando o ponto cai sobre uma estrada da vila ou rua de um lugar (+ folga opcional).
 func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
-	return roads != null and roads.is_on_road(x, z, extra_margin)
+	var is_on_dirt: bool = roads != null and roads.is_on_road(x, z, extra_margin)
+
+	return is_on_dirt or pads.is_street(x, z, extra_margin)
 
 
 ## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).

@@ -16,8 +16,13 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		return
 
 	for place: WildsPlace in terrain.clearing.pads.places_in(area):
-		if place.core().grow(REACH).intersects(area):
+		if place.core().grow(reach_of(place)).intersects(area):
 			generators[place.kind].call(WildsPlaceSink.new(place, chunk, terrain))
+
+
+## Até onde fora do miolo o gerador do lugar põe peças.
+static func reach_of(place: WildsPlace) -> float:
+	return REACH if place.layout == null else WildsVillagePlan.OUTSKIRTS
 
 
 ## O lado do miolo (direção de fora) virado para `target`: onde fica o portão principal.

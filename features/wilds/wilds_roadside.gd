@@ -9,6 +9,8 @@ const VERGE_RAGGEDNESS: float = 0.7
 const STRIP_FROM: float = 40.0
 const STRIP_HALF_WIDTH: float = 0.4
 const STRIP_HEIGHT: float = 0.32
+## Quanto da altura do campo tem a relva dentro de uma vila (número do Claude).
+const LAWN_HEIGHT: float = 0.45
 ## Do meio do ladrilho de relva até onde a beira de uma estrada ainda o alcança.
 const TILE_REACH: float = WildsGrass.TILE_SIZE * 0.71 + VERGE_WIDTH + VERGE_RAGGEDNESS
 
@@ -17,10 +19,21 @@ const TILE_REACH: float = WildsGrass.TILE_SIZE * 0.71 + VERGE_WIDTH + VERGE_RAGG
 static func map_near(clearing: WildsClearing, corner: Vector2) -> WildsRoadMap:
 	var middle: Vector2 = corner + Vector2.ONE * WildsGrass.TILE_SIZE / 2.0
 
+	var town: WildsPlaceLayout
+
 	if clearing == null or not clearing.is_road(middle.x, middle.y, TILE_REACH):
 		return null
 
-	return clearing.road_map
+	town = clearing.pads.street_layout(middle, TILE_REACH)
+
+	return clearing.road_map if town == null else town.street_map
+
+
+## O gramado aparado de cidade ou vila que cobre o ladrilho de relva com esse canto.
+static func lawn_near(clearing: WildsClearing, corner: Vector2) -> Rect2:
+	var middle: Vector2 = corner + Vector2.ONE * WildsGrass.TILE_SIZE / 2.0
+
+	return Rect2() if clearing == null else clearing.pads.lawn_at(middle)
 
 
 ## Quanto da altura o tufo tem (0 = não nasce). road_spot: WildsRoadMap.spot_at; draw: o sorteio

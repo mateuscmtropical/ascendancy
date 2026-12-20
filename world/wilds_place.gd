@@ -8,11 +8,12 @@ extends RefCounted
 enum Kind { CITY_BIG, CITY_MEDIUM, VILLAGE, POST, POST_TAKEN, CAMP, STRONGHOLD }
 
 ## Metade do lado do miolo construído (pedido do dono, 08/12: cidade grande ~700 m, média ~450 m,
-## vila ~160 m, posto ~120 m). Acampamento e forte saem do raio do foco de bandidos.
+## posto ~120 m; a vila encolheu de 160 para 130 m em 20/12, quando ganhou ruas: menor e cheia,
+## número do Claude). Acampamento e forte saem do raio do foco de bandidos.
 const CORE_HALF_BY_KIND: Dictionary[Kind, float] = {
 	Kind.CITY_BIG: 350.0,
 	Kind.CITY_MEDIUM: 225.0,
-	Kind.VILLAGE: 80.0,
+	Kind.VILLAGE: 65.0,
 	Kind.POST: 60.0,
 	Kind.POST_TAKEN: 60.0,
 }
@@ -47,6 +48,9 @@ var levels: PackedFloat32Array = PackedFloat32Array([0.0])
 var terrace_axis: Vector2 = Vector2.RIGHT
 ## Largura da rampa entre dois patamares.
 var ramp: float = 0.0
+## A planta com ruas, casas e quintais (WildsVillagePlan); null onde o gerador ainda não tem uma.
+## Com planta o miolo é um patamar só, e o chão entre as casas é gramado em vez de terra batida.
+var layout: WildsPlaceLayout
 
 
 ## Todos os lugares do plano, na ordem: cidades e vilas, postos, focos de bandido.

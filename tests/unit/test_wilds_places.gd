@@ -1,14 +1,15 @@
 extends GutTest
 ## O chão dos lugares do plano do andar 1 (world/wilds_place.gd, world/wilds_pads.gd): miolo plano
 ## (ou em patamares), anel sem paredão, emenda exata entre pedaços, nada de planta, pedra ou água no
-## miolo, a mesma semente dando os mesmos pedaços, e o mundo fora dos lugares igual ao de antes.
+## miolo (a vila tem o próprio teste: test_wilds_village.gd), a mesma semente
+## dando os mesmos pedaços, e o mundo fora dos lugares igual ao de antes.
 ## Os números saem de tools_src/place_relief.gd.
 
 const SEED: int = Wilds.DEFAULT_SEED
 const CORE_SIDE_BY_KIND: Dictionary[WildsPlace.Kind, float] = {
 	WildsPlace.Kind.CITY_BIG: 700.0,
 	WildsPlace.Kind.CITY_MEDIUM: 450.0,
-	WildsPlace.Kind.VILLAGE: 160.0,
+	WildsPlace.Kind.VILLAGE: 130.0,
 	WildsPlace.Kind.POST: 120.0,
 	WildsPlace.Kind.POST_TAKEN: 120.0,
 }
@@ -149,7 +150,7 @@ func test_neighbor_chunks_meet_exactly_on_cores_and_rings() -> void:
 
 
 func test_no_plant_rock_or_water_stands_in_a_core() -> void:
-	for place in _places:
+	for place in _places.filter(_has_no_layout):
 		var probe: WildsPlaceProbe = WildsPlaceProbe.new(_terrain, place)
 		var core: Rect2 = place.core()
 		var inside: Array = probe.flora_spots().filter(core.has_point)
@@ -164,7 +165,7 @@ func test_no_plant_rock_or_water_stands_in_a_core() -> void:
 func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 
-	for place in _places:
+	for place in _places.filter(_has_no_layout):
 		var center: Vector2 = place.center
 		var color: Color = WildsChunkBuilder.ground_color(
 			_terrain, center.x, center.y, _terrain.height_at(center.x, center.y)
@@ -296,6 +297,10 @@ func test_flora_thins_out_only_at_the_edge_of_the_cleared_ground() -> void:
 	assert_false(
 		_terrain.is_cleared(edge.x + 1.0, edge.y), "fauna and lairs come back right outside"
 	)
+
+
+func _has_no_layout(place: WildsPlace) -> bool:
+	return place.layout == null
 
 
 func _place_at(spot: Vector2) -> WildsPlace:

@@ -12,6 +12,8 @@ const WORLD_LAYER: int = 1
 var chunk: WildsChunk
 
 var _shadow_casters: Array[GeometryInstance3D] = []
+## A sombra das casas: a massa de longe delas, invisível, no lugar das oito ou dez superfícies.
+var _shadow_masses: Array[GeometryInstance3D] = []
 var _scene_bodies: Dictionary[CollisionObject3D, int] = {}
 var _body: StaticBody3D
 
@@ -26,6 +28,9 @@ static func build(chunk_data: WildsChunk) -> WildsPlaceView:
 	view = WildsPlaceView.new()
 	view.chunk = chunk_data
 	view.name = "Places"
+
+	if chunk_data.street_map != null:
+		WildsRoadMap.show_place(chunk_data.street_map)
 
 	for part: int in chunk_data.places:
 		view._add_part(part, chunk_data.places[part])
@@ -45,6 +50,9 @@ func set_shadowed(is_shadowed: bool) -> void:
 
 	for caster in _shadow_casters:
 		caster.cast_shadow = setting
+
+	for mass in _shadow_masses:
+		mass.visible = is_shadowed
 
 
 func set_solid(is_solid: bool) -> void:
@@ -79,7 +87,15 @@ func draws() -> Array[Node]:
 
 
 func _add_part(part: int, transforms: PackedFloat32Array) -> void:
-	if WildsPlaceParts.is_scene(part):
+	var is_scene: bool = WildsPlaceParts.is_scene(part)
+
+	if WildsPlaceParts.has_far_mass(part):
+		_add_multimesh(WildsPlaceParts.Part.PROXY, WildsPlaceModels.far_mesh_of(part), transforms)
+
+	if WildsPlaceParts.has_far_mass(part) and not is_scene:
+		_add_shadow_mass(part, transforms)
+
+	if is_scene:
 		_add_scenes(part, transforms)
 
 		return
@@ -88,7 +104,18 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
 
 
-func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+func _add_shadow_mass(part: int, transforms: PackedFloat32Array) -> void:
+	var mass: MultiMeshInstance3D = _add_multimesh(
+		part, WildsPlaceModels.far_mesh_of(part), transforms
+	)
+
+	_shadow_casters.erase(mass)
+	_shadow_masses.append(mass)
+	mass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	mass.name = "Shadow_%s" % mass.name
+
+
+func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -104,8 +131,10 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> vo
 	add_child(instance)
 	instance.set_meta(&"part", part)
 
-	if WildsPlaceParts.has_shadow(part):
+	if WildsPlaceParts.has_shadow(part) and not WildsPlaceParts.has_far_mass(part):
 		_shadow_casters.append(instance)
+
+	return instance
 
 
 func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
@@ -127,17 +156,19 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 			_scene_bodies[body] = body.collision_layer
 
 
-## Alcance da peça (do meio do pedaço) com sumiço aos poucos nas duas pontas.
+## Alcance da peça (do meio do pedaço) com sumiço aos poucos nas duas pontas. A casa e a massa de
+## longe dela valem juntas no meio da troca: senão as duas ficariam transparentes ao mesmo tempo.
 static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	var near: float = WildsPlaceParts.near_of(part)
+	var margin: float = WildsPlaceParts.fade_of(part)
 
 	shown.visibility_range_end = WildsPlaceParts.range_of(part) + WildsChunk.SIZE * 0.5
-	shown.visibility_range_end_margin = WildsPlaceParts.FADE_MARGIN
+	shown.visibility_range_end_margin = margin
 	shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 	if near > 0.0:
-		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
-		shown.visibility_range_begin_margin = WildsPlaceParts.FADE_MARGIN
+		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5 - margin * 2.0
+		shown.visibility_range_begin_margin = margin
 
 
 ## As transformações com a malha no lugar dela dentro do modelo (a maioria já está na origem).

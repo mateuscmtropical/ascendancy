@@ -411,6 +411,7 @@ func _tuft_buffer(
 	var heights: PackedFloat32Array = samples["heights"]
 	var accepts: PackedByteArray = samples["accepts"]
 	var road_map: WildsRoadMap = WildsRoadside.map_near(clearing, corner)
+	var lawn: Rect2 = WildsRoadside.lawn_near(clearing, corner)
 	var written: int = 0
 
 	buffer.resize(per_side * per_side * stride)
@@ -439,6 +440,9 @@ func _tuft_buffer(
 			var road_spot: Vector3 = road_map.spot_at(corner.x + spot.x, corner.y + spot.y)
 
 			height *= WildsRoadside.tuft_height(road_spot, draw)
+
+		if lawn.has_point(corner + spot):
+			height *= WildsRoadside.LAWN_HEIGHT
 
 		if height <= 0.0:
 			continue

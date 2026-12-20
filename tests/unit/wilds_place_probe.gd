@@ -10,7 +10,7 @@ var chunks: Array[WildsChunk] = []
 
 
 func _init(of_terrain: WildsTerrain, place: WildsPlace) -> void:
-	var core: Rect2 = place.core().grow(WildsPlacePlan.REACH)
+	var core: Rect2 = place.core().grow(WildsPlacePlan.reach_of(place))
 	var first: Vector2i = Vector2i((core.position / WildsChunk.SIZE).floor())
 	var last: Vector2i = Vector2i((core.end / WildsChunk.SIZE).floor())
 	var span: Vector2i = last - first + Vector2i.ONE

@@ -112,24 +112,17 @@ func test_the_stronghold_has_a_double_palisade_wooden_towers_and_a_gate() -> voi
 	)
 
 
-func test_a_village_has_a_low_fence_two_gates_a_fountain_and_a_few_houses() -> void:
+func test_a_village_has_a_low_stone_wall_with_two_gates() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.VILLAGE)
 	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.VILLAGE)
-	var rect: Rect2 = place.core().grow(-WildsPlaceVillage.FENCE_INSET)
-	var fence: Array[Transform3D] = probe.pieces(WildsPlaceParts.Part.WOOD_BOX)
-	var open: Array[int] = WildsPlaceProbe.open_meters(rect, fence)
+	var spec: WildsPlaceWall.Spec = WildsVillagePlan.wall_of(place)
+	var wall: Array[Transform3D] = probe.pieces(WildsPlaceParts.Part.STONE_BOX)
+	var open: Array[int] = WildsPlaceProbe.open_meters(spec.rect, wall)
 	var gated: Array = open.filter(func(meters: int) -> bool: return meters > SEAM_SLACK)
-	var houses: int = 0
-
-	for part: int in WildsPlaceVillage.PALETTE:
-		houses += probe.count(part)
 
 	assert_eq(gated.size(), 2, "two gates, on opposite sides")
-	assert_lt(fence[0].basis.get_scale().y, 3.0, "low fence")
-	assert_eq(probe.count(WildsPlaceParts.Part.FOUNTAIN_SMALL), 1)
-	assert_between(houses, 8, 18)
-	assert_eq(probe.count(WildsPlaceParts.Part.PROXY), houses, "one far mass per house")
-	assert_lte(WildsPlaceVillage.PALETTE.size(), 5, "small palette")
+	assert_lt(wall[0].basis.get_scale().y, 2.0, "low wall")
+	assert_eq(probe.count(WildsPlaceParts.Part.VILLAGE_GATE), 2, "an arch in each gap")
 
 
 func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> void:
@@ -210,7 +203,7 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 
 	add_child_autofree(view)
 	assert_gt(houses.size(), 0)
-	assert_eq(masses.size(), 1, "one MultiMesh for every far mass of the chunk")
+	assert_eq(masses.size(), _house_models_in(chunk), "one MultiMesh per house model")
 	assert_gt((masses[0] as MultiMeshInstance3D).multimesh.instance_count, 0)
 
 	for draw: GeometryInstance3D in view.draws():
@@ -219,16 +212,24 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 			draw.visibility_range_end, LOADED_REACH + WildsChunk.SIZE * 2.0, "past the loaded rings"
 		)
 		assert_eq(draw.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF)
-		assert_eq(draw.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "far: no shadow")
+		assert_true(
+			not draw.visible or draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"far: no shadow"
+		)
 
 	assert_almost_eq(
-		masses[0].visibility_range_begin, houses[0].visibility_range_end, 0.01, "mass takes over"
+		masses[0].visibility_range_begin + masses[0].visibility_range_begin_margin,
+		houses[0].visibility_range_end - houses[0].visibility_range_end_margin,
+		0.01,
+		"the mass is whole before the house starts to fade"
 	)
+	assert_gt(_shadow_masses_in(view).size(), 0)
 	view.set_shadowed(true)
-	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	assert_true(_shadow_masses_in(view).all(func(mass: Node3D) -> bool: return mass.visible))
+	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert_eq(masses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	view.set_shadowed(false)
-	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_false(_shadow_masses_in(view).any(func(mass: Node3D) -> bool: return mass.visible))
 
 
 func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
@@ -326,6 +327,18 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 
 	assert_lte(worst_out, 0.0, "%s piece outside its chunk" % place.name)
 	assert_lt(worst_lift, WildsPlaceKit.BANNER_LIFT + 0.1, "%s piece floating" % place.name)
+
+
+func _house_models_in(chunk: WildsChunk) -> int:
+	return chunk.places.keys().filter(WildsPlaceParts.has_far_mass).size()
+
+
+## Quem faz a sombra das casas no lugar delas.
+func _shadow_masses_in(view: WildsPlaceView) -> Array:
+	return view.draws().filter(
+		func(draw: GeometryInstance3D) -> bool:
+			return draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	)
 
 
 func _is_part(draw: Node, part: int) -> bool:

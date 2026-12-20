@@ -162,6 +162,29 @@ func scatter_kind(kind: Kind) -> void:
 		_chunk.fruit[rule.fruit] = fruits
 
 
+## Planta posta a dedo (rua, quintal, largo): mesmo modelo, tronco, fruta e detalhe por distância
+## das sorteadas. spot: x e z no pedaço; size: a escala dela.
+static func stand(chunk: WildsChunk, kind: Kind, spot: Vector2, size: float, turn: float) -> void:
+	var rule: WildsFloraRule = rules()[kind]
+	var world: Vector2 = spot + chunk.area().position
+	var foot: float = chunk.height_at(world.x, world.y) - rule.sink * size
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	var planter: WildsFlora = WildsFlora.new(chunk, null)
+
+	append_transform(buffer, Vector3(spot.x, foot, spot.y), turn, Vector3.ONE * size)
+	planter._store_plants(kind, buffer, rule.cells)
+
+	if rule.trunk_radius > 0.0:
+		chunk.obstacles.append(Vector3(spot.x, rule.trunk_radius * size, spot.y))
+		chunk.obstacle_feet.append(spot)
+
+	if rule.fruit >= 0:
+		var fruits: PackedFloat32Array = chunk.fruit.get(rule.fruit, PackedFloat32Array())
+
+		fruits.append_array(buffer)
+		chunk.fruit[rule.fruit] = fruits
+
+
 ## Chave de chunk.flora para a espécie numa célula do pedaço.
 static func kind_key(kind: Kind, cell: int) -> int:
 	return kind + Kind.size() * (cell + 1)
@@ -242,6 +265,18 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 
 static func _rule(per_hectare: Vector3, scale_range: Vector2) -> WildsFloraRule:
 	return WildsFloraRule.new(per_hectare, scale_range)
+
+
+func _store_plants(kind: Kind, plants: PackedFloat32Array, cells: int) -> void:
+	var group: PackedFloat32Array = _chunk.flora.get(kind, PackedFloat32Array())
+
+	if cells > 1:
+		_store_in_cells(kind, plants, cells)
+
+		return
+
+	group.append_array(plants)
+	_chunk.flora[kind] = group
 
 
 ## Reparte as plantas pela célula do pedaço em que caem (cells por lado).

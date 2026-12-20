@@ -44,6 +44,9 @@ var _cells: Dictionary[Vector2i, Array] = {}
 ## WildsPads, numa cópia só dele da clareira, e chama isto uma vez, antes de qualquer leitura.
 func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
+		if place.kind == WildsPlace.Kind.VILLAGE:
+			place.layout = WildsVillagePlan.of(place)
+
 		_measure(place, ground_at)
 		_register(place, _cells)
 
@@ -61,14 +64,43 @@ func blend_height(x: float, z: float, natural_height: float) -> float:
 	return natural_height
 
 
-## Quanto o chão é terra batida de um lugar: 1 no miolo, 0 a EARTH_FADE metros dele.
+## Quanto o chão é terra batida de um lugar: 1 no miolo, 0 a EARTH_FADE metros dele. Onde há planta
+## desenhada, só em volta das casas.
 func earth_share(x: float, z: float) -> float:
 	var share: float = 0.0
 
 	for place: WildsPlace in near(x, z):
-		share = maxf(share, 1.0 - smoothstep(0.0, EARTH_FADE, place.distance_to_core(x, z)))
+		var away: float = place.distance_to_core(x, z)
+
+		if away < EARTH_FADE and place.layout != null:
+			share = maxf(share, place.layout.earth_share(Vector2(x, z)))
+		elif away < EARTH_FADE:
+			share = maxf(share, 1.0 - smoothstep(0.0, EARTH_FADE, away))
 
 	return share
+
+
+## O ponto está numa rua de cidade ou vila, ou a menos de `margin` metros dela.
+func is_street(x: float, z: float, margin: float) -> bool:
+	return street_layout(Vector2(x, z), margin) != null
+
+
+## A planta do lugar que tem rua a menos de `margin` metros do ponto (null sem nenhuma).
+func street_layout(point: Vector2, margin: float) -> WildsPlaceLayout:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout != null and place.layout.streets.is_on_road(point.x, point.y, margin):
+			return place.layout
+
+	return null
+
+
+## O gramado aparado do lugar que cobre o ponto: o miolo dele (vazio onde a relva é a do campo).
+func lawn_at(point: Vector2) -> Rect2:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout != null and place.core().has_point(point):
+			return place.core()
+
+	return Rect2()
 
 
 ## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
@@ -100,14 +132,19 @@ func covers_area(area: Rect2, margin: float) -> bool:
 
 func is_built(x: float, z: float) -> bool:
 	return near(x, z).any(
-		func(place: WildsPlace) -> bool: return place.distance_to_core(x, z) < BUILT_MARGIN
+		func(place: WildsPlace) -> bool:
+			if place.distance_to_core(x, z) >= BUILT_MARGIN:
+				return false
+
+			return place.layout == null or place.layout.is_house_ground(Vector2(x, z))
 	)
 
 
 ## O retângulo inteiro está sobre o miolo construído de um lugar.
 func is_area_built(area: Rect2) -> bool:
 	return _places_near(area).any(
-		func(place: WildsPlace) -> bool: return place.core().grow(BUILT_MARGIN).encloses(area)
+		func(place: WildsPlace) -> bool:
+			return place.layout == null and place.core().grow(BUILT_MARGIN).encloses(area)
 	)
 
 
@@ -182,7 +219,7 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 	place.levels = PackedFloat32Array([_median(heights)])
 	place.ramp = 0.0
 
-	if relief > TERRACE_RELIEF:
+	if relief > TERRACE_RELIEF and place.layout == null:
 		_terrace(place, points, heights, mini(ceili(relief / TERRACE_RELIEF), MAX_LEVELS))
 
 	for index in heights.size():

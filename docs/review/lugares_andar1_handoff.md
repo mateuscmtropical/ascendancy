@@ -106,3 +106,16 @@ comportamento antigo deve continuar valendo perto da vila:
 
 As outras falhas (two_hand_grip, sword_and_shield, wilds_chopping, combat_state, quick_use_wheel,
 vitals_hud) são da rotina da espada; não mexer.
+
+## Vila nova (20/12, ramo mundo/cidades-vivas)
+
+O dono achou as cidades "ridículas". O plano do conjunto está em `cidades_plano.md`; a vila já está no
+padrão novo e substitui o que este documento diz dela:
+- `WildsVillagePlan` desenha a planta uma vez por vila (ruas, lotes, quintais), `WildsVillageDressing` e
+  `WildsVillageYards` enchem, `WildsPlaceLayout` guarda e responde se cabe. O pedaço só copia o que cai nele.
+- Rua é pintada pelo shader do chão: `WildsPlaceStreets` vira grade (`WildsRoadMap`), que vai nos globais
+  `place_map` e `place_rect`. O chão entre as casas é gramado; terra batida só no rodapé delas.
+- Massa de longe para todos os lugares: `WildsPlaceModels.far_mesh_of`, do próprio modelo, com a cor no
+  vértice. A caixa branca acabou. A mesma malha faz a sombra das casas de perto.
+- `GENERATOR_VERSION` 8. Cidade grande, média e postos ainda são os antigos, só com a massa nova.
+- Falta refazer a imagem do mapa do jogador: as vilas mudaram de forma.

@@ -49,10 +49,28 @@ enum Part {
 	FLAME,
 	PROXY,
 	COLLIDER,
+	VILLAGE_GATE,
+	WINDMILL,
+	FENCE,
+	CLOTHESLINE,
+	CROP_ROW,
+	WOODPILE,
+	HAYSTACK,
+	WELL,
+	NOTICE_BOARD,
+	SCARECROW,
+	STALL_CART,
+	BARREL_APPLES,
+	BUCKET,
+	SIGNPOST,
+	SIDE_WINDOW,
+	FLOWER_TUB,
+	BUNTING,
 }
 
-## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa simples.
-const DETAIL_RANGE: float = 150.0
+## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
+## (PROXY: paredes, telhado e janelas do mesmo modelo numa malha só, WildsPlaceModels.far_mesh_of).
+const DETAIL_RANGE: float = 100.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
@@ -60,12 +78,15 @@ const WALL_RANGE: float = 460.0
 const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
 const FADE_MARGIN: float = 24.0
+const HOUSE_FADE: float = 8.0
 
 ## `scene`: prédio único de muitas malhas (loja, catedral, casarão): entra na cena como o modelo
 ## inteiro, com a colisão que ele já traz, em vez de um MultiMesh por malha.
-## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `size`: largura, altura e fundo da
-## casa. `range`: até onde se vê. `shadow`: faz sombra nos anéis perto. `solid`: tem colisão (a
-## caixa é o `size` da casa, ou a forma simples inteira). Casa (HOUSES) ganha massa de longe.
+## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `painted`: formas com cor por vértice
+## (WildsPlaceForms). `box`: caixa de colisão do tamanho dado, com o meio da base na origem.
+## `size`: largura, altura e fundo da casa. `range`: até onde se vê. `shadow`: faz
+## sombra nos anéis perto. `solid`: tem colisão (a caixa é o `size` da casa, ou a forma simples
+## inteira). Casa (HOUSES) ganha massa de longe.
 const SPECS: Dictionary[Part, Dictionary] = {
 	Part.HOUSE_SOBRADO_10:
 	{"model": "res://art/town/houses/sobrado_w10_0.gltf", "size": Vector3(10.0, 10.5, 10.0)},
@@ -242,13 +263,34 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"material": &"flame",
 		"range": 140.0,
 	},
-	Part.PROXY:
+	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
+	Part.WINDMILL:
 	{
-		"shape": &"box",
-		"material": &"plaster",
-		"range": FAR_RANGE,
-		"near": DETAIL_RANGE,
+		"painted": &"windmill",
+		"range": 380.0,
+		"shadow": true,
+		"box": Vector3(6.4, 10.0, 6.4),
 	},
+	Part.FENCE:
+	{"painted": &"fence", "range": 130.0, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
+	Part.CLOTHESLINE: {"painted": &"clothesline", "range": 110.0, "shadow": true},
+	Part.CROP_ROW: {"painted": &"crop_row", "range": 130.0},
+	Part.WOODPILE:
+	{"painted": &"woodpile", "range": SMALL_RANGE, "shadow": true, "box": Vector3(1.8, 0.95, 1.5)},
+	Part.HAYSTACK:
+	{"painted": &"haystack", "range": 200.0, "shadow": true, "box": Vector3(2.4, 2.4, 2.4)},
+	Part.WELL: {"painted": &"well", "range": 130.0, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
+	Part.NOTICE_BOARD:
+	{"painted": &"notice_board", "range": 110.0, "shadow": true, "box": Vector3(2.2, 2.2, 0.2)},
+	Part.SIDE_WINDOW: {"painted": &"side_window", "range": DETAIL_RANGE},
+	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": SMALL_RANGE, "shadow": true},
+	Part.BUNTING: {"painted": &"bunting", "range": 130.0},
+	Part.SCARECROW: {"painted": &"scarecrow", "range": 110.0, "shadow": true},
+	Part.STALL_CART: {"model": "res://art/props/Stall_Cart_Empty.gltf", "range": SMALL_RANGE},
+	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},
+	Part.BUCKET: {"model": "res://art/props/Bucket_Wooden_1.gltf", "range": 40.0},
+	Part.SIGNPOST: {"model": "res://art/town/signpost.gltf", "range": SMALL_RANGE},
+	Part.PROXY: {"range": FAR_RANGE, "near": DETAIL_RANGE},
 	Part.COLLIDER:
 	{
 		"solid": true,
@@ -298,9 +340,18 @@ static func range_of(part: int) -> float:
 	return SPECS[part].get("range", DETAIL_RANGE)
 
 
+static func fade_of(part: int) -> float:
+	return HOUSE_FADE if has_far_mass(part) or part == Part.PROXY else FADE_MARGIN
+
+
 ## A partir de que distância a peça aparece (a massa de longe das casas).
 static func near_of(part: int) -> float:
 	return SPECS[part].get("near", 0.0)
+
+
+## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre e catedral não são).
+static func has_far_mass(part: int) -> bool:
+	return is_house(part) and range_of(part) <= DETAIL_RANGE
 
 
 static func has_shadow(part: int) -> bool:
@@ -317,6 +368,9 @@ static func collider_of(part: int) -> Array[Vector3]:
 
 	if is_house(part):
 		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]
+
+	if SPECS[part].has("box"):
+		return [SPECS[part]["box"], Vector3(0.0, SPECS[part]["box"].y * 0.5, 0.0)]
 
 	if SPECS[part].get("solid", false):
 		return [Vector3.ONE, Vector3(0.0, 0.5, 0.0)]
