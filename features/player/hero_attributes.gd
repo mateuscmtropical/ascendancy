@@ -2,7 +2,8 @@ class_name HeroAttributes
 extends RefCounted
 ## What the level points buy (owner, 15/12): health, mana and stamina (Elden Ring's Vigor, Mind
 ## and Endurance, each point growing that bar), Strength for harder blows and Intelligence, which
-## the spells ask for besides the mana. Every attribute has a level and a point raises it by one;
+## the spells ask for besides the mana and which makes them hit harder, as in Elden Ring (20/12:
+## the owner left the choice to Claude). Every attribute has a level and a point raises it by one;
 ## the level panel (LevelPointRows) plans the points and PlayerCombat.spend_points spends them.
 ##
 ## A point adds a fixed amount, never a share of the total (the owner, 20/12), as in Elden Ring:
@@ -20,12 +21,14 @@ const MAX_LEVEL: int = 100
 const FIRST_SOFT_CAP: int = 40
 const SECOND_SOFT_CAP: int = 60
 ## What a point adds up to the first soft cap, up to the second and up to the top: health, mana and
-## stamina points, and for strength a share of the hero's starting damage.
+## stamina points, and for strength and intelligence a share of the starting damage of the blows and
+## of the spells: the same curve, so neither build outgrows the other.
 const GAIN_BY_STAT: Dictionary[Stat, Vector3] = {
 	Stat.HEALTH: Vector3(16.0, 10.0, 3.0),
 	Stat.MANA: Vector3(7.0, 7.0, 3.0),
 	Stat.STAMINA: Vector3(2.0, 1.0, 1.0),
 	Stat.STRENGTH: Vector3(0.05, 0.03, 0.01),
+	Stat.INTELLIGENCE: Vector3(0.05, 0.03, 0.01),
 }
 const INTELLIGENCE_BY_SPELL: Dictionary[StringName, int] = {
 	&"FireballSpell": 10,
@@ -114,13 +117,13 @@ func spend(plan: Dictionary[Stat, int], points: int, vitals: Vitals) -> int:
 	return total
 
 
-## What the player's own blows are multiplied by.
-func damage_scale() -> float:
-	return damage_scale_at(level_of(Stat.STRENGTH))
+## What the player's own blows (stat STRENGTH) or spells (INTELLIGENCE) are multiplied by.
+func damage_scale(stat: Stat) -> float:
+	return damage_scale_at(stat, level_of(stat))
 
 
-static func damage_scale_at(strength: int) -> float:
-	return 1.0 + gained(Stat.STRENGTH, strength)
+static func damage_scale_at(stat: Stat, level: int) -> float:
+	return 1.0 + gained(stat, level)
 
 
 ## The intelligence spell_name (a spell's class_name) asks for; 0 = none.

@@ -334,6 +334,33 @@ func test_player_walks_into_the_inn_from_the_side_street() -> void:
 	assert_gt(reached.x, TAVERN_INN_INSIDE, "player walked through the inn's door")
 
 
+## Pedido do dono (07/12): a arma se guarda sozinha ao entrar na estalagem, e lá não se saca.
+func test_the_drawn_sword_goes_back_to_its_sheath_inside_the_inn() -> void:
+	var player: PlayerController = _hub.get_node("Player")
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	var tavern: Node3D = get_tree().get_first_node_in_group("shop_tavern")
+	var draw: InputEventAction = InputEventAction.new()
+
+	player.global_position = Vector3(125.0, 0.3, 0.0)
+	await wait_physics_frames(3)
+	hands.toggle_drawn()
+	await wait_seconds(2.0)
+
+	assert_true(hands.is_armed(), "fora dos muros a espada fica na mão")
+
+	player.global_position = tavern.global_transform * INN_STAIR_FOOT
+	await wait_seconds(2.0)
+
+	assert_false(hands.is_armed(), "na estalagem ela volta à bainha")
+
+	draw.action = WeaponHands.TOGGLE_ACTION
+	draw.pressed = true
+	hands.take_input(draw, true)
+	await wait_seconds(1.0)
+
+	assert_false(hands.is_armed(), "e não sai de lá")
+
+
 func test_player_climbs_the_inn_stair_to_the_guest_floor() -> void:
 	var tavern: Node3D = get_tree().get_first_node_in_group("shop_tavern")
 	var legs: Array[Vector3] = await _walk_in_tavern(

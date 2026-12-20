@@ -26,10 +26,11 @@ Números do Claude, dono não escolheu. Todo atributo começa no 10 e para no 10
 | Vida | +16 | +10 | +3 | 200 | 680 | 880 | 1000 |
 | Mana | +7 | +7 | +3 | 100 | 310 | 450 | 570 |
 | Estamina | +2 | +1 | +1 | 100 | 160 | 180 | 220 |
-| Força (do dano inicial) | +5% | +3% | +1% | 1x | 2,5x | 3,1x | 3,5x |
+| Força e Inteligência (do dano inicial dos golpes e das magias) | +5% | +3% | +1% | 1x | 2,5x | 3,1x | 3,5x |
 
 - Vida e mana seguem as proporções do Elden Ring a partir do nível 10: vida 3,5x no 40, 4,6x no 60 e 5,1x no 99
   (nosso 3,4x, 4,4x e 5x); mana 3x, 4,5x e 5,8x (nosso 3,1x, 4,5x e 5,7x).
 - A estamina sobe um pouco mais que a de lá (2,2x contra 1,8x) para nenhum ponto dar zero.
 - A força até o 40 ficou como era; o porcento é do dano inicial, então cada ponto já somava sempre o mesmo.
-- Inteligência só libera magias: o dano delas não cresce com atributo nenhum.
+- Inteligência libera magias e sobe o dano delas, com a mesma curva da força (20/12; o dono deixou a decisão
+  com o Claude). No Elden Ring a inteligência também faz as duas coisas.

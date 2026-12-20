@@ -43,14 +43,17 @@ var _strum: Node3D = Node3D.new()
 var _ik: TwoBoneIK3D = TwoBoneIK3D.new()
 var _clock: float = 0.0
 var _is_playing: bool = false
+## A pose tocando: no colo (sentado) ou a de quem toca de pé (BandstandBard).
+var _playing_pose: Array[Vector3] = LAP_POSE
 
 
-## Prende um alaúde ao esqueleto do corpo e põe os braços nele.
-static func equip(model: CharacterModel) -> TavernLute:
+## Prende um alaúde ao esqueleto do corpo e põe os braços nele; tocando, fica em playing_pose.
+static func equip(model: CharacterModel, playing_pose: Array[Vector3] = LAP_POSE) -> TavernLute:
 	var skeleton: Skeleton3D = model.skeleton()
 	var lute: TavernLute = TavernLute.new()
 
 	lute.name = "TavernLute"
+	lute._playing_pose = playing_pose
 	skeleton.add_child(lute)
 	lute.bone_name = HIP_BONE
 	lute.build(skeleton)
@@ -72,14 +75,14 @@ static func strum_offset(seconds: float) -> Vector3:
 	return Vector3(beat * accent * STRUM_SWING.x, 0.0, absf(beat) * STRUM_SWING.y)
 
 
-## Tocando (sentado: no colo, braços nele, dedilhando) ou não (a pé: nas costas, braços soltos).
+## Tocando (na pose de tocar, braços nele, dedilhando) ou não (a pé: nas costas, braços soltos).
 func set_playing(is_playing: bool) -> void:
 	if is_playing == _is_playing:
 		return
 
 	_is_playing = is_playing
 	_ik.active = is_playing
-	_lute.transform = pose_transform(LAP_POSE if is_playing else BACK_POSE)
+	_lute.transform = pose_transform(_playing_pose if is_playing else BACK_POSE)
 
 
 func is_playing() -> bool:

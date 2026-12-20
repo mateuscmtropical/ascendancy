@@ -128,6 +128,11 @@ func _physics_process(delta: float) -> void:
 	patrol_step.call(delta)
 
 
+## O corpo do morador (para prender nele o que ele carrega).
+func model() -> CharacterModel:
+	return _model
+
+
 static func is_talk_turn(seconds: float, turn_seconds: float, is_first_speaker: bool) -> bool:
 	var is_first_turn: bool = posmod(floori(seconds / turn_seconds), 2) == 0
 

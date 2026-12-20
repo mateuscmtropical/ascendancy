@@ -14,6 +14,8 @@ extends Node
 
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
+## The fallen hero is about to stand at spot, maybe far away: the world loads the ground there.
+signal waking(spot: Vector3)
 signal leveled_up(level: int)
 ## A level point was put on a pool (or a new one came): the level panel redraws.
 signal points_changed
@@ -411,6 +413,7 @@ func _fall() -> void:
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
+	waking.emit(_spawn.origin)
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
@@ -486,6 +489,7 @@ func let_go_of_the_fight() -> void:
 	fighter.set_blocking(false)
 	fighter.is_slash_held = false
 	model.stop_upper_body()
+	(player.get_node(^"SpellCaster") as SpellCaster).give_body_up()
 	player.dismount()
 
 	if wheel != null:
