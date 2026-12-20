@@ -300,7 +300,7 @@ func test_wilds_grass_over_a_scar_reads_its_damage_and_goes_back_after() -> void
 func test_no_scar_next_to_the_ground_of_a_fixed_scene() -> void:
 	var city: Rect2 = WildsClearing.HUB_CITY_CUTOUT
 	var farm: Rect2 = WildsClearing.HUB_FARM_FOOTPRINT
-	var by_the_wall: Vector3 = Vector3(city.position.x - 6.0, 0.0, city.get_center().y)
+	var by_the_wall: Vector3 = Vector3(city.position.x - 1.0, 0.0, city.get_center().y)
 	var in_the_fields: Vector3 = Vector3(farm.get_center().x, 0.0, farm.get_center().y)
 
 	assert_eq(_hub_blast_at(by_the_wall).scars().size(), 0, "o chão da cidade fica com a cidade")
@@ -308,7 +308,7 @@ func test_no_scar_next_to_the_ground_of_a_fixed_scene() -> void:
 
 
 func test_a_blast_near_town_opens_a_scar_that_stays_out_of_the_footprint() -> void:
-	var city: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT
+	var city: Rect2 = WildsClearing.HUB_CITY_CUTOUT
 	var near_wall: Vector3 = Vector3(city.position.x - 6.0, 0.0, city.get_center().y)
 	var scars: WildsScars = _hub_blast_at(near_wall)
 	var scar: WildsScar = scars._scar_at(near_wall)

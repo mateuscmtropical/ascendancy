@@ -232,15 +232,15 @@ func _show_step() -> void:
 		cells_ignited.emit(lit)
 
 
-## Se alguém mais mexeu no chão enquanto a thread contava (cratera, bola de fogo), as pinceladas vão
-## uma a uma por cima do chão de agora.
+## Se alguém mais mexeu no chão enquanto a thread contava (cratera, bola de fogo, outro fogo), as
+## pinceladas vão uma a uma por cima do chão de agora.
 func _paint_ground() -> void:
 	var reach: float = cell_size * FireCells.KINDLE_REACH
 
 	if _cells.lit_cells.is_empty() and _cells.burnt_out.is_empty():
 		return
 
-	if ground.mask_version == _seen_version:
+	if ground.mask_version == _seen_version and is_same(_seen_mask, ground.mask()):
 		ground.take_fire(_cells.mask)
 		_seen_mask = ground.mask()
 

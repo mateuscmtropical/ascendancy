@@ -242,6 +242,7 @@ static func _own_clearing(shared: WildsClearing) -> WildsClearing:
 		null,
 		shared.open_rects
 	)
+	own.gate_rects = shared.gate_rects
 	own.roads = shared.roads
 	own.road_map = shared.road_map
 

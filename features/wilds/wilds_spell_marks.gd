@@ -10,6 +10,8 @@ extends Node
 const GROUND_REACH: float = 1.5
 ## Até onde o fogo da bola pega, pelo raio do estouro dela.
 const FIRE_SHARE: float = 1.1
+## De quanto em quanto (metros) o caminho da bola é olhado (open_groove).
+const PATH_STEP: float = 2.0
 
 ## A lâmina deita a relva por onde passa até esta altura do chão (o vento dela). Inclinada, só o
 ## lado baixo dela chega lá.
@@ -35,13 +37,39 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 ## A bola de fogo baixa vai passar de start a end: abre já um chão de cratera só (MAX_SCARS) que
-## cobre o caminho todo, para dig_groove cavar o sulco nele.
+## cobre o caminho todo, para dig_groove cavar o sulco nele. Na cidade não há o que cavar: vale
+## só o caminho fora dela, até o primeiro muro.
 func open_groove(start: Vector3, end: Vector3, half_width: float) -> void:
-	var area: Rect2 = Rect2(Vector2(start.x, start.z), Vector2.ZERO).expand(Vector2(end.x, end.z))
+	var steps: int = maxi(ceili(start.distance_to(end) / PATH_STEP), 1)
+	var spots: Array = range(steps + 1).map(
+		func(step: int) -> Vector3: return start.lerp(end, step / float(steps))
+	)
+	var first: int = spots.find_custom(scars.covers)
+
+	if first == -1:
+		return
+
+	var area: Rect2 = Rect2(Vector2(spots[first].x, spots[first].z), Vector2.ZERO)
+
+	for spot: Vector3 in spots.slice(first):
+		if not scars.covers(spot):
+			break
+
+		area = area.expand(Vector2(spot.x, spot.z))
+
 	var center: Vector2 = area.grow(half_width).get_center()
 	var reach: float = maxf(area.size.x, area.size.y) * 0.5 + half_width
 
 	scars.prepare_blast(Vector3(center.x, 0.0, center.y), reach / ExplosionSpell.FIRE_SHARE)
+
+
+## Uma bola de fogo carrega em point: num chão já aberto, as chamas dela vão ficando prontas, umas
+## poucas por quadro. Feitas todas na primeira célula que acendia, travavam o jogo (150 ms).
+func expect_fire(point: Vector3) -> void:
+	var scar: WildsScar = _scar_under(point)
+
+	if scar != null and scar.get_parent() == scars:
+		scar.fires.for_radius(FIRE_SHARE).expect_fire()
 
 
 ## O fogo vivo do chão de cratera (o mesmo da explosão) em point, num chão já aberto (open_groove):
@@ -136,7 +164,7 @@ static func grass_reach(impact: Impact, clearance: float) -> Vector2:
 	return Vector2(clampf(spare / slope, -half_width, half_width), half_width)
 
 
-## No chão de cratera que já existe quem cava é a própria bola (Fireball._mark_ground).
+## No chão de cratera que já existe quem cava é a própria bola (Fireball): aqui só o fogo.
 func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 	var point: Vector3 = impact.origin
 	var radius: float = impact.radius
@@ -146,14 +174,23 @@ func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 		func(scar: WildsScar) -> bool: return scar.rect.has_point(spot)
 	)
 
-	if is_on_scar or absf(point.y - ground_height) > GROUND_REACH:
+	if is_on_scar:
+		ground_height = scars.height_at(point)
+
+	if absf(point.y - ground_height) > GROUND_REACH:
+		return
+
+	scars.keep_clear_of = fireball.live_caster()
+	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
+
+	if is_on_scar:
+		scars.ignite(point, radius * FIRE_SHARE)
+
 		return
 
 	if not scars.opens_small(point, radius):
 		return
 
-	scars.keep_clear_of = fireball.live_caster()
-	scars.keep_clear_radius = Fireball.CASTER_SAFE_RADIUS
 	scars.prepare_blast(point, radius)
 	scars.dig_crater(point, radius * Fireball.CRATER_SHARE, radius * Fireball.CRATER_DEPTH_SHARE)
 	scars.scorch(point, radius * Fireball.SCORCH_SHARE, Fireball.SCORCH_AMOUNT)

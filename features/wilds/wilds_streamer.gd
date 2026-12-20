@@ -102,6 +102,7 @@ func load_around(spawn: Vector3) -> void:
 	var center: Vector2i = WildsChunk.coords_of(spawn.x, spawn.z)
 	var side: int = solid_radius * 2 + 1
 
+	_drop_running_build()
 	_focus_coords = center
 	_eye_coords = center
 
@@ -112,6 +113,12 @@ func load_around(spawn: Vector3) -> void:
 		var built_chunk: WildsChunk
 
 		if _is_hidden_chunk(coords):
+			continue
+
+		# Teletransporte: um pedaço que já está na cena ficaria dobrado, e a cratera só fura um.
+		if _views.has(coords):
+			_views[coords].set_solid(true)
+
 			continue
 
 		built_chunk = WildsChunkBuilder.build(terrain, coords)
@@ -328,6 +335,17 @@ func _build_in_background(coords: Vector2i) -> void:
 	WildsFarGrass.prepare(_built)
 
 
+## Espera e joga fora o pedaço em montagem: o relevo não é dividido entre threads, e quem vai montar
+## na principal (load_around) leria os rios que a outra ainda escreve. _plan_around o repõe na fila.
+func _drop_running_build() -> void:
+	if _task < 0:
+		return
+
+	OwnThreads.wait_for(_task)
+	_task = -1
+	_built = null
+
+
 func _collect_built_chunk() -> void:
 	var away: Vector2i
 
@@ -338,7 +356,7 @@ func _collect_built_chunk() -> void:
 	_task = -1
 	away = (_built.coords - _focus_coords).abs()
 
-	if maxi(away.x, away.y) <= view_radius + unload_margin:
+	if maxi(away.x, away.y) <= view_radius + unload_margin and not _views.has(_built.coords):
 		_show_chunk(_built)
 
 	_built = null

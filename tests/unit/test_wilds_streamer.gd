@@ -46,6 +46,34 @@ func test_every_chunk_in_reach_ends_up_loaded() -> void:
 	assert_eq(_streamer.complete_rings(), VIEW_RADIUS)
 
 
+## Teletransporte para perto: o pedaço dobrado ficava por cima da cratera cavada no outro.
+func test_loading_around_again_does_not_double_the_chunks() -> void:
+	var views: int = 0
+
+	_streamer.load_around(_spawn)
+	_streamer.load_around(_spawn)
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+
+	for child in _streamer.get_children():
+		views += int(child is WildsChunkView)
+
+	assert_eq(views, _streamer.loaded_chunk_count())
+
+
+## Teletransporte com um pedaço ainda em montagem: duas threads mexeriam no mesmo relevo.
+func test_loading_around_waits_for_the_chunk_being_built() -> void:
+	var side: int = VIEW_RADIUS * 2 + 1
+
+	await wait_until(func() -> bool: return _streamer._task >= 0, SETTLE_SECONDS)
+	_streamer.load_around(_spawn)
+
+	assert_eq(_streamer._task, -1, "nada em montagem enquanto a principal monta")
+
+	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
+
+	assert_eq(_streamer.loaded_chunk_count(), side * side, "o descartado voltou para a fila")
+
+
 func test_chunks_left_behind_are_dropped() -> void:
 	var side: int = VIEW_RADIUS * 2 + 1
 

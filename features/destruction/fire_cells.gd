@@ -185,9 +185,11 @@ func clear() -> void:
 
 ## Grama recuperada volta a poder pegar fogo numa próxima explosão.
 func forget_burnt() -> void:
-	for cell_index in states.size():
-		if states[cell_index] == CellState.BURNT:
-			states[cell_index] = CellState.FRESH
+	var cell_index: int = states.find(CellState.BURNT)
+
+	while cell_index != -1:
+		states[cell_index] = CellState.FRESH
+		cell_index = states.find(CellState.BURNT, cell_index)
 
 
 ## Queima as células do tique até a fração share delas; inteiro (1), acerta a luz e fecha o tique.

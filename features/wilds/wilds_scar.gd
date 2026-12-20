@@ -27,6 +27,8 @@ const EVERYWHERE: Rect2 = Rect2(-1.0e7, -1.0e7, 2.0e7, 2.0e7)
 var rect: Rect2
 var ground: WildsScarGround = WildsScarGround.new()
 var fire: FireGrid = FireGrid.new()
+## O fire e o miúdo do chão largo: quem acende pede a ele (for_radius).
+var fires: WildsScarFires = WildsScarFires.new(self)
 ## Último estrago (Time.get_ticks_msec): quando faltar lugar, sai o chão quieto há mais tempo.
 var last_damage_msec: int = 0
 ## Clareira das cenas fixas (null sem ela): dentro da pegada o chão não aparece nem pega fogo.
@@ -38,6 +40,8 @@ var draft: WildsScarDraft
 var shown: WildsForeseenGround
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
+## As plantas que ainda estão como um chão juntado aqui as deixou, até o pedaço delas ser pego.
+var _inherited_by_chunk: Dictionary[Vector2i, Array] = {}
 ## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
 var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
@@ -57,12 +61,15 @@ var _is_shown_burnt: bool = false
 
 
 ## Chão de cratera em area (cantos na grade de 2 m dos pedaços, quadrado) com o relevo e a cor
-## dos pedaços carregados; null se falta algum pedaço embaixo.
-static func create(area: Rect2, views: Dictionary[Vector2i, WildsChunkView]) -> WildsScar:
+## dos pedaços carregados; null se falta algum pedaço embaixo (o escondido pela cidade de town não
+## falta: nunca é carregado).
+static func create(
+	area: Rect2, views: Dictionary[Vector2i, WildsChunkView], town: WildsClearing = null
+) -> WildsScar:
 	var per_side: int = roundi(area.size.x / CELL) + 1
 	var first: Vector2i = WildsChunk.coords_of(area.position.x, area.position.y)
 	var last: Vector2i = WildsChunk.coords_of(area.end.x, area.end.y)
-	var chunks: Array[WildsChunk] = _chunks_between(first, last, views)
+	var chunks: Array[WildsChunk] = _chunks_between(first, last, views, town)
 	var corner: Vector2 = (area.position - Vector2(first) * WildsChunk.SIZE) / CELL
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	var colors: PackedColorArray = PackedColorArray()
@@ -114,10 +121,7 @@ static func for_prewarm() -> WildsScar:
 
 func _ready() -> void:
 	add_child(ground)
-	fire.ground = ground
-	fire.has_fuel_at = _is_dry_at
-	add_child(fire)
-	fire.cells_ignited.connect(_burn_flora)
+	add_fire(fire)
 	ground.healed.connect(_on_ground_healed)
 	set_process(false)
 
@@ -169,8 +173,7 @@ static func quietest_of(scars: Array[WildsScar], opened: WildsScar) -> WildsScar
 func keep_clear(caster: Node3D, radius: float) -> void:
 	ground.keep_clear_of = caster
 	ground.keep_clear_radius = radius
-	fire.keep_clear_of = caster
-	fire.keep_clear_radius = radius
+	fires.keep_clear(caster, radius)
 
 
 ## Não aparece nem pega fogo na pegada das cenas fixas da clareira (WildsTownEdge).
@@ -193,6 +196,7 @@ func track_flora(view: WildsChunkView) -> void:
 	if seen != null:
 		seen = seen.seen_over(ground.mask().duplicate())
 
+	_give_back(view.chunk.coords)
 	forget_flora(view.chunk.coords)
 	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.track_on_thread(view.content(), rect, seen)
 
@@ -203,6 +207,7 @@ func forget_flora(coords: Vector2i) -> void:
 		_flora_by_chunk[coords].finish()
 
 	_flora_by_chunk.erase(coords)
+	_inherited_by_chunk.erase(coords)
 
 
 ## A conta das plantas do pedaço já acabou (ou ele não tem plantas aqui)?
@@ -298,6 +303,27 @@ func restore_flora() -> void:
 
 	for coords in _flora_by_chunk:
 		_flora_by_chunk[coords].restore()
+
+	_inherited_by_chunk.keys().map(_give_back)
+
+
+## As plantas de old, que este chão cobre todo, voltam ao lugar quando o pedaço delas for pego
+## (track_flora), um por vez: todas de uma vez eram metade do tranco da troca.
+func inherit_flora(old: WildsScar) -> void:
+	old._forget_burnt()
+
+	for coords in old._flora_by_chunk:
+		_inherited_by_chunk.get_or_add(coords, []).append(old._flora_by_chunk[coords])
+
+	for coords in old._inherited_by_chunk:
+		_inherited_by_chunk.get_or_add(coords, []).append_array(old._inherited_by_chunk[coords])
+
+
+func add_fire(grid: FireGrid) -> void:
+	grid.ground = ground
+	grid.has_fuel_at = _is_dry_at
+	add_child(grid)
+	grid.cells_ignited.connect(_burn_flora)
 
 
 func _lay_out(area: Rect2, heights: PackedFloat32Array, colors: Image) -> void:
@@ -406,6 +432,14 @@ func _take_ready_bins() -> Dictionary[Vector2i, bool]:
 	return ready
 
 
+## Devolve as plantas herdadas do pedaço (inherit_flora) ao lugar delas.
+func _give_back(coords: Vector2i) -> void:
+	for flora: WildsScarFlora in _inherited_by_chunk.get(coords, []):
+		flora.restore()
+
+	_inherited_by_chunk.erase(coords)
+
+
 ## Larga o que o fogo alcançou, depois da thread que procura nele.
 func _forget_burnt() -> void:
 	_burn_thread.stop()
@@ -436,7 +470,10 @@ func _on_ground_healed() -> void:
 
 ## Os pedaços de first a last, linha por linha; vazio se falta algum.
 static func _chunks_between(
-	first: Vector2i, last: Vector2i, views: Dictionary[Vector2i, WildsChunkView]
+	first: Vector2i,
+	last: Vector2i,
+	views: Dictionary[Vector2i, WildsChunkView],
+	town: WildsClearing
 ) -> Array[WildsChunk]:
 	var span: Vector2i = last - first + Vector2i.ONE
 	var chunks: Array[WildsChunk] = []
@@ -444,10 +481,15 @@ static func _chunks_between(
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
 		var step: Vector2i = Vector2i(offset % span.x, offset / span.x)
+		var chunk: WildsChunk = (
+			views[first + step].chunk
+			if views.has(first + step)
+			else WildsTownEdge.hidden_chunk(town, first + step)
+		)
 
-		if not views.has(first + step):
+		if chunk == null:
 			return []
 
-		chunks.append(views[first + step].chunk)
+		chunks.append(chunk)
 
 	return chunks

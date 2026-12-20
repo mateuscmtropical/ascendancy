@@ -53,6 +53,8 @@ func start(new_mount: MulaSemCabeca) -> void:
 ## Desce pela esquerda da mula, que fica parada onde está.
 func stop() -> void:
 	var side_step: Vector3 = Basis(Vector3.UP, _heading).x * RideTuning.DISMOUNT_SIDE_OFFSET
+	var left_mount: MulaSemCabeca = mount
+	var was_airborne: bool = mount.is_airborne
 
 	mount.is_airborne = false
 	mount.has_rider = false
@@ -66,6 +68,7 @@ func stop() -> void:
 	_model.transform = Transform3D(Basis(Vector3.UP, _heading), Vector3.ZERO)
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(side_step)
+	left_mount.rider_left.emit(was_airborne)
 
 
 ## Guia a mula: no chão anda como a pé (bem mais rápido, gira devagar, passa por cima de banco

@@ -4,7 +4,13 @@ extends CanvasLayer
 ## onde o jogador passa (pedido do dono, 09/12 e 19/12). Referências: Valheim (a névoa abre em
 ## círculo à volta dele e a roda do mouse aproxima) e Skyrim (o nome do lugar só aparece depois de
 ## descoberto). Pausa o jogo, como o inventário. O que se viu é do ExploredMap; o desenho
-## (art/map/floor1.webp) sai de tools_src/world_map.gd e só vale para a semente padrão.
+## (art/map/floor1.webp) sai de tools_src/world_map.gd e só vale para a semente padrão. Para testar
+## (o dono, 20/12: "ficar andando tudo isso é uma merda"), o botão direito leva o herói até o ponto,
+## como o .go do GM de World of Warcraft e o marcador dos menus de teste de GTA V; como o painel de
+## admin, só existe na versão de desenvolvimento.
+
+## O botão direito escolheu ir para spot (x e z do mundo); o mapa já fechou.
+signal travel_chosen(spot: Vector2)
 
 const TOGGLE_ACTION: StringName = &"map"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -24,6 +30,8 @@ const INK: Color = Color("3a2a14")
 const HALO: Color = Color("f3e6c4")
 const KEYS_BACK: Color = Color(0.95, 0.9, 0.77, 0.75)
 const HERO_COLOR: Color = Color("c8321e")
+const KEYS_TEXT: String = "Drag: move     Wheel: zoom     N / Esc: close"
+const TRAVEL_TEXT: String = "     Right click: teleport (admin)"
 const TOWN_NAME: String = "Home Town"
 const LAKE_NAME: String = "Great Lake"
 ## Um lugar conta como descoberto quando o meio dele já clareou mais que isto.
@@ -186,8 +194,20 @@ func _on_paper_input(event: InputEvent) -> void:
 
 	if button != null and button.pressed and steps_by_button.has(button.button_index):
 		zoom(steps_by_button[button.button_index], button.position)
+	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
+		_travel_to(button.position)
 	elif motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		pan(motion.relative)
+
+
+func _travel_to(at: Vector2) -> void:
+	var spot: Vector2 = WildsTerrain.keep_inside(world_at(at))
+
+	if not OS.is_debug_build():
+		return
+
+	set_open(false)
+	travel_chosen.emit(spot)
 
 
 func _draw_marks() -> void:
@@ -228,7 +248,7 @@ func _draw_keys(scale: float) -> void:
 
 	_marks.draw_rect(strip, KEYS_BACK)
 	_write(
-		"Drag: move     Wheel: zoom     N / Esc: close",
+		KEYS_TEXT + (TRAVEL_TEXT if OS.is_debug_build() else ""),
 		strip.get_center() + Vector2(0.0, TEXT_SIZE * 0.35 * scale),
 		scale
 	)
