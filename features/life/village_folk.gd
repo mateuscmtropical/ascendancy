@@ -13,6 +13,12 @@ const STALLS: Array[int] = [WildsPlaceParts.Part.STALL, WildsPlaceParts.Part.STA
 ## Do meio da banca: o feirante atrás, o freguês na frente.
 const VENDOR_BACK: float = 1.05
 const SHOPPER_AHEAD: float = 1.5
+## O que cada banca vende (um lojista por ofício, como em Kakariko e na feira de Novigrad): as duas
+## vilas têm o armazém; o resto muda de uma para a outra.
+const SHOPS: Array[Array] = [
+	[ShopCatalog.Shop.GENERAL, ShopCatalog.Shop.ALCHEMY, ShopCatalog.Shop.TAILOR],
+	[ShopCatalog.Shop.GENERAL, ShopCatalog.Shop.SMITH, ShopCatalog.Shop.ARMOR],
+]
 const VENDOR_ANIMATIONS: Array[StringName] = [
 	&"ual1/Idle_Talking", &"ual2/Idle_FoldArms", &"ual1/Idle_Talking"
 ]
@@ -108,10 +114,35 @@ func _man_stall(village: WildsPlace, crew: Node3D, stall: Array, index: int) -> 
 	var behind: Vector2 = spot - front * VENDOR_BACK
 	var before: Vector2 = spot + front * SHOPPER_AHEAD
 
-	_recruits.append(_stand.bind(crew, village, behind, before, VENDOR_ANIMATIONS[index]))
+	_recruits.append(
+		_sell.bind(
+			crew,
+			village,
+			behind,
+			before,
+			VENDOR_ANIMATIONS[index],
+			SHOPS[places.find(village) % SHOPS.size()][index]
+		)
+	)
 
 	if VENDOR_ANIMATIONS[index] == WalkingNpc.CHAT_ANIMATION:
 		_recruits.append(_stand.bind(crew, village, before, behind, &"ual1/Idle"))
+
+
+## O feirante, com o balcão dele (a loja da praça, ShopScreen).
+func _sell(
+	crew: Node3D,
+	village: WildsPlace,
+	here: Vector2,
+	facing: Vector2,
+	animation: StringName,
+	shop: ShopCatalog.Shop
+) -> void:
+	var keeper: BeatWalker = _stand(crew, village, here, facing, animation)
+	var screen: ShopScreen = get_tree().get_first_node_in_group(ShopScreen.GROUP) as ShopScreen
+
+	if screen != null:
+		keeper.add_child(ShopCounter.new(shop, screen))
 
 
 func _seat(village: WildsPlace, crew: Node3D, bench: Array, animation: StringName) -> void:

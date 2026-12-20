@@ -241,7 +241,11 @@ func _day_amount() -> float:
 	return DayNightCycle.day_amount_for(SkyClock.sun_direction(day_night.time_of_day()).y)
 
 
+## Na vila da clareira ou em qualquer outra cidade segura do andar (PlayerCombat sabe de todas).
 func _is_in_town() -> bool:
+	if combat != null and combat.is_in_town:
+		return true
+
 	if listener == null or clearing == null:
 		return listener == null
 

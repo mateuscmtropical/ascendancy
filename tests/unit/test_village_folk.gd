@@ -57,13 +57,31 @@ func test_the_still_ones_stand_clear_of_walls() -> void:
 		assert_gt(layout.house_distance(here), CLEARANCE, villager.name)
 
 
+func test_every_stall_sells_its_own_trade() -> void:
+	var screen: ShopScreen = add_child_autofree(ShopScreen.new())
+
+	for village in _folk.places:
+		var counters: Array[Node]
+		var trades: Array
+
+		await _visit(village)
+		counters = _folk.find_children("ShopCounter", "ShopCounter", true, false)
+		trades = counters.map(func(counter: ShopCounter) -> int: return counter.shop)
+
+		assert_eq(counters.size(), 3, village.name)
+		assert_has(trades, ShopCatalog.Shop.GENERAL)
+		assert_eq(counters[0].screen, screen)
+
+
 func test_neighbours_dress_in_different_colours() -> void:
 	var dyes: Dictionary[Color, bool] = {}
 
 	await _visit(_folk.places[0])
 
 	for villager: BeatWalker in _folk.members():
-		for part: MeshInstance3D in villager.model().find_children("*Body", "MeshInstance3D"):
+		for part: MeshInstance3D in villager.model().find_children(
+			"*Body", "MeshInstance3D", true, false
+		):
 			dyes[(part.get_active_material(0) as StandardMaterial3D).albedo_color] = true
 
 	assert_gt(dyes.size(), 3)

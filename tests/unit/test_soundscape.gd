@@ -35,6 +35,16 @@ func test_ambience_is_the_town_inside_and_meadow_or_crickets_outside() -> void:
 	assert_eq(midnight[Soundscape.Layer.TOWN], 0.0)
 
 
+func test_any_safe_town_counts_not_only_the_one_of_the_clearing() -> void:
+	var soundscape: Soundscape = autofree(Soundscape.new())
+
+	soundscape.listener = autofree(Node3D.new())
+	soundscape.combat = autofree(PlayerCombat.new())
+	soundscape.combat.is_in_town = true
+
+	assert_true(soundscape._is_in_town())
+
+
 func test_combat_switches_to_the_action_music_and_peace_brings_it_back() -> void:
 	var soundscape: Soundscape = Soundscape.new()
 	var combat: PlayerCombat = autofree(PlayerCombat.new())
