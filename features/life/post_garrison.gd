@@ -27,8 +27,8 @@ var ground: Callable
 
 ## Posto -> o nó com os soldados dele, só dos acordados.
 var _garrisons: Dictionary[int, Node3D] = {}
-## Quem falta entrar no posto acordado por último. Os postos ficam a quilômetros um do outro: nunca
-## há dois acordando juntos.
+## Quem falta entrar no posto acordado por último. Os postos ficam a quilômetros um do outro, e
+## look_around esvazia os de longe antes de acordar o de perto: nunca há dois acordando juntos.
 var _recruits: Array[Callable] = []
 var _kit: Array[Resource] = []
 
@@ -57,17 +57,15 @@ static func held_posts(places: Array[WildsPlace]) -> Array[WildsPlace]:
 ## Acorda a guarnição do posto de que o jogador chegou perto e desfaz a de que ele se afastou.
 func look_around() -> void:
 	for post in posts:
-		var away: float = post.distance_to_core(
-			listener.global_position.x, listener.global_position.z
-		)
-
-		if away < WAKE_DISTANCE and not _garrisons.has(post.id):
-			_garrisons[post.id] = _muster(post)
-		elif away > SLEEP_DISTANCE and _garrisons.has(post.id):
+		if _garrisons.has(post.id) and _away_from(post) > SLEEP_DISTANCE:
 			_garrisons[post.id].queue_free()
 			_garrisons.erase(post.id)
 			_recruits.clear()
 			set_process(false)
+
+	for post in posts:
+		if not _garrisons.has(post.id) and _away_from(post) < WAKE_DISTANCE:
+			_garrisons[post.id] = _muster(post)
 
 	for soldier: PostSoldier in soldiers():
 		soldier.let_cape_swing(
@@ -78,6 +76,10 @@ func look_around() -> void:
 ## Os soldados de pé agora (testes).
 func soldiers() -> Array[Node]:
 	return find_children("*", "PostSoldier", true, false)
+
+
+func _away_from(post: WildsPlace) -> float:
+	return post.distance_to_core(listener.global_position.x, listener.global_position.z)
 
 
 func _muster(post: WildsPlace) -> Node3D:
