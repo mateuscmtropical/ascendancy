@@ -62,7 +62,6 @@ static func _dress_house(layout: WildsPlaceLayout, lot: WildsPlaceLot, index: in
 
 	for side: float in [-1.0, 1.0]:
 		layout.put_on_street(part, lot.at((lot.half.x - 1.1) * side, -0.5), yaw, 0.45)
-		_flowers(layout, lot.at((lot.half.x - 0.5) * side, -0.75))
 		_flowers(layout, lot.at((lot.half.x + 0.75) * side, 1.6))
 
 	for depth in YARD_DEPTHS:

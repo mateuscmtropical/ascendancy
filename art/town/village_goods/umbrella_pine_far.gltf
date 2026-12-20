@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "tools_src/village_sculpt.py",
   "extras": {
-   "buffer_md5": "a0ca1fe6226f7fc11816952c2db46d38"
+   "buffer_md5": "9a29928053abc78bfb4ea2e4b2f19459"
   }
  },
  "scene": 0,
@@ -48,29 +48,29 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 1068,
+   "count": 816,
    "type": "VEC3",
    "min": [
-    -5.211075305938721,
+    -5.393542766571045,
     -0.30000001192092896,
-    -6.234885215759277
+    -6.145871639251709
    ],
    "max": [
-    5.642364025115967,
+    5.634148597717285,
     15.699999809265137,
-    5.551600456237793
+    5.461877346038818
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 1068,
+   "count": 816,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 1068,
+   "count": 816,
    "type": "VEC4"
   }
  ],
@@ -78,26 +78,26 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 12816,
+   "byteLength": 9792,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 12816,
-   "byteLength": 12816,
+   "byteOffset": 9792,
+   "byteLength": 9792,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 25632,
-   "byteLength": 17088,
+   "byteOffset": 19584,
+   "byteLength": 13056,
    "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "umbrella_pine_far.bin",
-   "byteLength": 42720
+   "byteLength": 32640
   }
  ]
 }

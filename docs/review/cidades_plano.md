@@ -75,7 +75,7 @@ Tamanho de casa, de marco e de largo: números do Claude, o dono não escolheu.
   esculpidos por código (tools_src/build_village_goods.py), com a cor no vértice: o pedaço junta todos
   num desenho só.
 - Árvore da vila: inteira até 30 m do pedaço; depois, e na sombra, uma forma simples da mesma copa
-  (220 triângulos a de copa redonda, 150 a de fruta, 356 o pinheiro), como a troca de LOD de Breath of the Wild.
+  (160 triângulos a de copa redonda, 110 a de fruta, 272 o pinheiro), como a troca de LOD de Breath of the Wild.
 - A travada do primeiro pedaço era leitura de modelo e de textura na thread principal; agora tudo o
   que o pedaço vai mostrar é lido na thread que monta o pedaço.
 

@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "tools_src/village_sculpt.py",
   "extras": {
-   "buffer_md5": "b6f92e78f2e529f87ee9d57fb8144dbe"
+   "buffer_md5": "1196d3d9f12d64b3ba223cd0b831e3fc"
   }
  },
  "scene": 0,
@@ -48,29 +48,29 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 660,
+   "count": 480,
    "type": "VEC3",
    "min": [
-    -3.4230871200561523,
+    -3.572924852371216,
     -0.20000000298023224,
-    -3.4292492866516113
+    -3.394343614578247
    ],
    "max": [
-    3.346896171569824,
+    3.3182973861694336,
     8.04800033569336,
-    3.346830129623413
+    3.2004811763763428
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 660,
+   "count": 480,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 660,
+   "count": 480,
    "type": "VEC4"
   }
  ],
@@ -78,26 +78,26 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 7920,
+   "byteLength": 5760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 7920,
-   "byteLength": 7920,
+   "byteOffset": 5760,
+   "byteLength": 5760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 15840,
-   "byteLength": 10560,
+   "byteOffset": 11520,
+   "byteLength": 7680,
    "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "shade_tree_far.bin",
-   "byteLength": 26400
+   "byteLength": 19200
   }
  ]
 }

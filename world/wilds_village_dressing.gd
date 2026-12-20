@@ -26,7 +26,7 @@ const BUSHES: Array[int] = [WildsFlora.Kind.FLOWER_BUSH, WildsFlora.Kind.BUSH]
 ## Moita custa tanto quanto casa (4 a 5 mil triângulos com a sombra): pouca, e junto das casas.
 const BUSH_SHARE: float = 0.03
 ## Passo da grade em que se tenta pôr árvore e moita no chão que sobrou.
-const TREE_STEP: float = 8.0
+const TREE_STEP: float = 10.0
 const BUSH_STEP: float = 4.2
 ## Lavouras fora do muro: meio (fora do portão, de lado) e metade do tamanho nos dois sentidos.
 const FIELDS: Array[Vector4] = [
@@ -72,7 +72,9 @@ static func dress(layout: WildsPlaceLayout) -> void:
 
 	_tall_trees(layout)
 	_fill_inside(layout, TREE_STEP, _plant_tree)
-	_fill_inside(layout, BUSH_STEP, _plant_bush)
+	# Vila de canteiro e tina não tem moita: a flor já está neles.
+	if not WildsVillageTheme.of(layout.place)[&"has_beds"]:
+		_fill_inside(layout, BUSH_STEP, _plant_bush)
 	_grove(layout)
 
 

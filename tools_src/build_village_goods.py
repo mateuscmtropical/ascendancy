@@ -377,7 +377,7 @@ def build_umbrella_pine_far(s: Sculpt) -> None:
 
 
 def pine_disc(s: Sculpt, middle, size: float) -> None:
-    rim = [middle + round_point(math.tau * index / 8.0 + size, size * s.dice.uniform(0.8, 1.0), 0.0) for index in range(8)]
+    rim = [middle + round_point(math.tau * index / 6.0 + size, size * s.dice.uniform(0.85, 1.0), 0.0) for index in range(6)]
 
     for start, end in zip(rim, [*rim[1:], rim[0]]):
         out = unit((start + end) / 2.0 - middle)
@@ -450,27 +450,27 @@ def build_fruit_tree_far(s: Sculpt) -> None:
 
 
 def crown_ball(s: Sculpt, x: float, y: float, z: float, size: float) -> None:
-    """Faceted lump of a far crown: three rings of seven and a tip, each face its own green."""
-    rows = [[point(x, y, z) + round_point(math.tau * (side + 0.5 * row) / 7.0, reach * size * s.dice.uniform(0.92, 1.1), height * size) for side in range(7)] for row, (reach, height) in enumerate(((0.62, -0.62), (1.06, -0.12), (0.82, 0.5)))]
-    crown = [*zip(rows, rows[1:]), (rows[2], [point(x, y + size * 0.92, z)] * 7)]
+    """Faceted lump of a far crown: three rings of five and a tip, each face its own green."""
+    rows = [[point(x, y, z) + round_point(math.tau * (side + 0.5 * row) / 5.0, reach * size * s.dice.uniform(0.92, 1.1), height * size) for side in range(5)] for row, (reach, height) in enumerate(((0.62, -0.62), (1.1, -0.12), (0.86, 0.5)))]
+    crown = [*zip(rows, rows[1:]), (rows[2], [point(x, y + size * 0.92, z)] * 5)]
 
-    for row, side in itertools.product(range(3), range(7)):
+    for row, side in itertools.product(range(3), range(5)):
         low, high = crown[row]
-        after = (side + 1) % 7
+        after = (side + 1) % 5
         corners = [low[after], low[side], high[side], high[after]][:4 if row < 2 else 3]
         s.face(corners, s.dice.choice(TREE_TONES[row:row + 3]), unit(sum(corners) / len(corners) - point(0.0, y - 0.4, 0.0)) + UP * 0.5)
 
 
 def foliage_lump(s: Sculpt, middle, size: float, heart) -> None:
     """Dark ball under a skin of ragged leaf stars that overlap like shingles; light comes from the heart of the crown."""
-    s.ball(tuple(middle), (size * 0.84, size * 0.74, size * 0.84), "35602C", 7, 2)
+    s.ball(tuple(middle), (size * 0.84, size * 0.74, size * 0.84), "35602C", 6, 2)
 
-    for index in range(11):
-        height = 1.0 - (index + 0.5) * 2.0 / 13.0
+    for index in range(6):
+        height = 1.0 - (index + 0.5) * 2.0 / 7.2
         way = round_point(index * 2.4 + size, math.sqrt(1.0 - height * height), height)
         root = middle + way * size * (0.9, 0.78, 0.9)
         light = way + unit(root - heart) * 0.8 + UP * 0.5
-        leaf_star(s, root, way, size * s.dice.uniform(0.5, 0.66), TREE_TONES[min(int((height + 0.75) * 3.2), 4)], light)
+        leaf_star(s, root, way, size * s.dice.uniform(0.74, 0.92), TREE_TONES[min(int((height + 0.75) * 3.2), 4)], light)
 
 
 def leaf_star(s: Sculpt, root, way, reach: float, tone: str, light) -> None:
