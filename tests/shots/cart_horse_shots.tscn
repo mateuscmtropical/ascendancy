@@ -1,0 +1,44 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://tests/shots/cart_horse_shots.gd" id="1_ext"]
+[ext_resource type="Script" path="res://features/hub/carriage.gd" id="2_ext"]
+[ext_resource type="PackedScene" path="res://art/town/farm/farm_wagon.gltf" id="3_ext"]
+[ext_resource type="PackedScene" path="res://art/town/farm/animals/horse_harness.gltf" id="4_ext"]
+[ext_resource type="PackedScene" path="res://art/characters/villager_male.gltf" id="5_ext"]
+
+[sub_resource type="Environment" id="1_env"]
+background_mode = 1
+background_color = Color(0.62, 0.76, 0.92, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.66, 0.78, 0.94, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="PlaneMesh" id="2_ground"]
+size = Vector2(160, 160)
+
+[node name="CartHorseShots" type="Node3D"]
+script = ExtResource("1_ext")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("1_env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, 0.6, 0.0)
+light_color = Color(1, 0.902, 0.769, 1)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("2_ground")
+
+[node name="Carriage" type="AnimatableBody3D" parent="."]
+script = ExtResource("2_ext")
+wagon_scene = ExtResource("3_ext")
+horse_scene = ExtResource("4_ext")
+driver_body = ExtResource("5_ext")
+driver_seat = Vector3(0, 1.01, 1.02)
+route = PackedVector3Array(0, 0, -40, 0, 0, 40, 6, 0, 40, 6, 0, -40)
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 50.0

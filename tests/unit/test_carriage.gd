@@ -72,7 +72,7 @@ func test_a_struck_horse_bolts_with_the_cart_and_stays_in_the_shafts() -> void:
 	var horse: CartHorse = carriage.horse()
 	var before: float
 
-	horse.take_world_impact(_blow_on(horse), self)
+	horse.take_world_impact(_blow_on(horse), carriage)
 	before = carriage.get_travelled()
 	await wait_physics_frames(60)
 
