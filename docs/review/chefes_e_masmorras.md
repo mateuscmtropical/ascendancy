@@ -50,3 +50,31 @@ Fontes: [Stormveil (GameSpot)](https://gamespot.com/articles/how-stormveil-castl
 - Encaixe entre os dois trabalhos: `Dungeon` (cena do lugar) expõe `boss_id: StringName`,
   `arena_center() -> Vector3`, `arena_radius: float` e o sinal `arena_entered`; `BossFight` recebe
   `setup(boss_id, center, radius, prey)`, com os sinais `started`, `won` e `reset`.
+
+## Números dos chefes de referência
+
+Pesquisa de 20/12. Onde a fonte não dá o número, está escrito: nenhuma das fontes abertas publica a
+duração do aviso em segundos nem quantos golpes do jogador matam o chefe.
+
+| Chefe | Vida e postura | Golpes | Abertura | Segunda fase e guardas | Prêmio |
+|---|---|---|---|---|---|
+| [Margit](https://eldenring.wiki.gg/wiki/Margit,_the_Fell_Omen) (Elden Ring) | 4.174; postura 80 | cerca de 10, mais 6 na fase 2; sequências de até 5 ou 6; [golpes que esperam no alto](https://automaton-media.com/en/news/20220316-10577/) para pegar quem rola cedo; [mata em 1 ou 2 golpes](https://www.tomsguide.com/opinion/elden-ring-margit-fell-omen) quem chega fraco | 2 ou 3 golpes bons depois da sequência de três e do golpe de cima | perto de 60 a 65% da vida ([60%](https://eldenring.wiki.gg/wiki/Margit,_the_Fell_Omen), [menos de 65%](https://eldenring.wiki.fextralife.com/Margit+the+Fell+Omen)); martelo novo; sem guardas | bolsa de talismã, 12.000 runas |
+| [Cavaleiro do Crisol](https://eldenring.wiki.fextralife.com/Crucible+Knight) (Elden Ring, espada de duas mãos) | 2.782; postura 80; segura 40% da magia | 7 na fase 1; a fase 2 soma o mergulho e o giro | depois do pisão e do mergulho | entra com um pisão sempre seguido do mergulho; giro maior abaixo de 40%; sem guardas | um encantamento próprio, 2.100 runas |
+| [Leonino disforme](https://eldenring.wiki.gg/wiki/Misbegotten_Warrior) (Elden Ring) | 2.199 | botes e sequências rápidas | cambaleia fácil | não tem | espada grande própria, 3.800 runas |
+| [Homem-fera de caverna](https://game8.co/games/Elden-Ring/archives/353818) (Elden Ring) | 1.417 | poucos, de espada curta | depois de cada sequência | não tem | talismã, 1.000 runas |
+| [Patches](https://eldenring.wiki.fextralife.com/Patches) (Elden Ring) | 2.404 | 4 | depois do salto | rende-se perto de 50% | lança, roupa, 800 runas |
+| [Chefes semi-humanos](https://game8.co/games/Elden-Ring/archives/353678) (Elden Ring) | 1.218 cada um | saltos e mordidas | depois do salto | são dois, com o bando comum em volta | 1.200 runas e itens de costura |
+| [Illfang](https://2upskill.com/echoes-of-aincrad-illfang-boss-guide-how-to-beat-the-kobold-lord/) (Sword Art Online, andar 1) | não publicada | machado e escudo; no fim troca de arma e de golpes | quando a arma nova erra | guardas que voltam a aparecer; três etapas no jogo | abre o andar seguinte |
+| [Lynel](https://www.zeldadungeon.net/wiki/Lynel) e Talus (Zelda BOTW) | Lynel vermelho 2.000; Talus 300 a 900 | investida, golpe de cima, fogo | depois da investida que erra | muda de golpe com pouca vida | arma própria dele |
+
+**O que entra nos nossos:** poucos golpes e bem diferentes entre si (3 nos mini chefes, 4 a 6 nos
+grandes); um golpe que espera no alto; a abertura mais longa depois do golpe mais forte; a fase 2 na
+metade da vida, anunciada por um gesto, com golpes novos e não só mais depressa; guardas só onde a
+história pede (Rei Goblin); arma com nome próprio em cada um. Os avisos em segundos são números do
+Claude: os bichos comuns avisam de 0,4 a 0,8 s, então chefe avisa de 0,7 a 1,3 s, porque acerta mais
+forte e de mais longe.
+
+## Os oito em números
+
+Tudo em `features/floor/boss_catalog.gd` (um lugar só). Números do Claude, o dono não escolheu. A
+força segue a ordem do dono: sudeste, sudoeste, oeste e depois os mini chefes.

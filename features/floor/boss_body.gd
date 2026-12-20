@@ -1,0 +1,70 @@
+class_name BossBody
+extends CreatureBody
+## O corpo do chefe (Boss). Com cena própria no BossCatalog (o cavaleiro), veste a cena; sem ela, o
+## corpo da espécie ampliado. A vida fica na barra grande embaixo da tela (BossBar), então a
+## barrinha e o nome em cima da cabeça nunca aparecem, e o golpe que ele leva não corta o golpe
+## dele.
+
+## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
+var scene_path: String = ""
+
+
+func build(species: Creature.Species, is_archer: bool) -> void:
+	_bar.layers = 0
+	_name_tag.layers = 0
+
+	if scene_path.is_empty():
+		super(species, is_archer)
+
+		return
+
+	_species = species
+	_top_off(_build_model(load(scene_path) as PackedScene, species), BANDIT_KILLS)
+	_capsule.visible = false
+	add_child(_capsule)
+
+
+## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
+## dando).
+func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
+	_windup_seconds = maxf(_windup_seconds, FLASH_SECONDS)
+	super(is_blocked, mark)
+
+
+## Chefe não é empurrado: só o corpo acusa o golpe.
+func slid(push: Vector3) -> Vector3:
+	_flinch((get_parent() as Node3D).global_basis.inverse() * push)
+
+	return Vector3.ZERO
+
+
+## Toca o clipe do golpe; quem não o tem estica o ataque da espécie até windup segundos.
+func perform(clip: StringName, windup: float) -> void:
+	if _animation_player != null and _animation_player.has_animation(clip):
+		_play_once(clip)
+
+		return
+
+	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
+
+
+## Larga o clipe de uma vez que estiver tocando: volta ao passo.
+func settle() -> void:
+	_is_busy = false
+
+
+## Altura do salto agora, em metros do mundo.
+func hop(height: float) -> void:
+	_lift.position.y = height / scale.y
+
+
+## A lâmina risca o ar (só o modelo que sabe).
+func cut(is_cutting: bool) -> void:
+	if _model != null and _model.has_method(&"cut"):
+		_model.call(&"cut", is_cutting)
+
+
+## Segunda fase: o modelo acende.
+func kindle() -> void:
+	if _model != null and _model.has_method(&"kindle"):
+		_model.call(&"kindle")
