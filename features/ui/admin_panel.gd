@@ -5,7 +5,8 @@ extends CanvasLayer
 ## vontade". References: the Skyrim/Fallout console (the key at the top left, under Esc, and
 ## player.setav to set an attribute) and the debug menus of Nintendo/FromSoftware builds (a plain
 ## list of values with − and +), and their god mode (tgm: no damage, nothing spent). Shift + a
-## button steps by SHIFT_STEP. "Unlock all" is Skyrim's player.additem and tmm 1 (every map
+## button steps by SHIFT_STEP, a button held down goes on by itself and a click on the number lets
+## it be typed (the owner, 20/12). "Unlock all" is Skyrim's player.additem and tmm 1 (every map
 ## marker): one of every item of the catalogues (a pile of each consumable) and the whole map. Only
 ## in debug builds (the editor and jogar.bat); a release build never shows it. It does not
 ## pause, like the level panel.
@@ -19,6 +20,9 @@ const GROUP: StringName = &"admin_panel"
 const MOUSE_GROUP: StringName = &"frees_mouse"
 const SHIFT_STEP: int = 5
 const COINS_STEP: int = 100
+## A held button: the wait before it repeats, then the time between steps (about a key's repeat).
+const HOLD_DELAY_SECONDS: float = 0.4
+const HOLD_EVERY_SECONDS: float = 0.06
 ## How many of each thing that is eaten or drunk the unlock gives.
 const CONSUMABLE_PILE: int = 20
 const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 590.0)
@@ -28,7 +32,11 @@ const TITLE: String = "Admin"
 const LEVEL_ROW: String = "Level"
 const POINTS_ROW: String = "Points"
 const COINS_ROW: String = "Coins"
+## The most that can be typed; the levels stop at HeroAttributes.MAX_LEVEL.
+const TOP_BY_ROW: Dictionary[String, int] = {POINTS_ROW: 999, COINS_ROW: 999999}
 const PANEL_BACK: Color = Color(0.11, 0.13, 0.19, 0.94)
+const FIELD_BACK: Color = Color(1.0, 1.0, 1.0, 0.08)
+const FIELD_TYPING: Color = Color(1.0, 1.0, 1.0, 0.22)
 const PANEL_TEXT: Color = Color("ece5d8")
 const TITLE_INK: Color = Color("e8b64c")
 const GOD_TEXT: String = "God mode (tgm): %s"
@@ -40,11 +48,14 @@ const GOD_TEXT: String = "God mode (tgm): %s"
 
 var _panel: Panel = Panel.new()
 var _blocker: ColorRect = ColorRect.new()
-var _values: Dictionary[String, Label] = {}
+var _values: Dictionary[String, NumberField] = {}
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 ## Row name → [what it shows, what a step of n does].
 var _rows: Dictionary[String, Array] = {}
 var _god: Button
+var _hold: Timer = Timer.new()
+## What the held button does at each repeat.
+var _held_step: Callable
 
 
 func _ready() -> void:
@@ -63,6 +74,9 @@ func _ready() -> void:
 		]
 
 	_build()
+	_hold.one_shot = true
+	_hold.timeout.connect(_repeat_step.bind(HOLD_EVERY_SECONDS))
+	add_child(_hold)
 	_panel.visible = false
 	_blocker.visible = false
 	set_process_input(OS.is_debug_build())
@@ -76,6 +90,7 @@ func set_open(should_open: bool) -> void:
 	if should_open == is_open():
 		return
 
+	_hold.stop()
 	_panel.visible = should_open
 	_blocker.visible = should_open
 
@@ -140,7 +155,7 @@ func value_of(row: String) -> int:
 
 func refresh() -> void:
 	for row in _values:
-		_values[row].text = str(value_of(row))
+		_values[row].show_amount(value_of(row))
 
 
 ## Esc closes the open panel before the options menu sees it: opened over the panel, the menu took
@@ -160,10 +175,14 @@ func _input(event: InputEvent) -> void:
 ## Up: real level-ups (XP), so the badge, the point and the coins come as in play. Down: only the
 ## number goes back.
 func _step_level(n: int) -> void:
-	for _level in maxi(n, 0):
+	for _level in clampi(n, 0, maxi(0, HeroAttributes.MAX_LEVEL - combat.level)):
 		combat.earn_xp(combat.xp_needed() - combat.xp)
 
 	combat.level = maxi(1, combat.level + mini(n, 0))
+
+	# XP of the higher level would jump several levels back up on the next kill.
+	if combat.xp >= combat.xp_needed():
+		combat.xp = 0.0
 
 
 func _step_points(n: int) -> void:
@@ -176,7 +195,7 @@ func _step_points(n: int) -> void:
 
 
 func _step_coins(n: int) -> void:
-	inventory.add_coins(maxi(n * COINS_STEP, -inventory.coins))
+	inventory.add_coins(maxi(n, -inventory.coins))
 
 
 ## Sets the attribute; a bar's maximum follows, as if every point had been put by hand.
@@ -231,19 +250,54 @@ func _row(row: String) -> HBoxContainer:
 
 	line.custom_minimum_size.y = ROW_HEIGHT
 	name_label.custom_minimum_size.x = 170.0
-	_values[row] = InventoryStyle.label("", TEXT_SIZE, PANEL_TEXT, 900)
-	_values[row].custom_minimum_size.x = 90.0
-	_values[row].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_values[row] = _field(row)
 	line.add_child(name_label)
+	line.add_child(_step_button("−", row, -1))
 	line.add_child(_values[row])
-	line.add_child(_button("−", _press_step.bind(row, -1)))
-	line.add_child(_button("+", _press_step.bind(row, 1)))
+	line.add_child(_step_button("+", row, 1))
 
 	return line
 
 
+func _field(row: String) -> NumberField:
+	var field: NumberField = NumberField.new(TOP_BY_ROW.get(row, HeroAttributes.MAX_LEVEL))
+
+	field.custom_minimum_size = Vector2(110.0, 36.0)
+	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	field.add_theme_font_override(&"font", InventoryStyle.font(900))
+	field.add_theme_font_size_override(&"font_size", TEXT_SIZE)
+	field.add_theme_color_override(&"font_color", PANEL_TEXT)
+	field.add_theme_stylebox_override(&"normal", InventoryStyle.box(FIELD_BACK, 6))
+	field.add_theme_stylebox_override(&"focus", InventoryStyle.box(FIELD_TYPING, 6))
+	field.chosen.connect(func(amount: int) -> void: step(row, amount - value_of(row)))
+
+	return field
+
+
+## Steps at once when pressed, then goes on while it is held.
+func _step_button(text: String, row: String, sign: int) -> Button:
+	var button: Button = _button(text, Callable())
+
+	button.button_down.connect(_hold_step.bind(_press_step.bind(row, sign)))
+	button.button_up.connect(_hold.stop)
+
+	return button
+
+
+func _hold_step(held_step: Callable) -> void:
+	_held_step = held_step
+	_repeat_step(HOLD_DELAY_SECONDS)
+
+
+func _repeat_step(next_in_seconds: float) -> void:
+	_held_step.call()
+	_hold.start(next_in_seconds)
+
+
 func _press_step(row: String, sign: int) -> void:
-	step(row, sign * (SHIFT_STEP if Input.is_key_pressed(KEY_SHIFT) else 1))
+	var unit: int = COINS_STEP if row == COINS_ROW else 1
+
+	step(row, sign * unit * (SHIFT_STEP if Input.is_key_pressed(KEY_SHIFT) else 1))
 
 
 func _button(text: String, on_press: Callable) -> Button:
@@ -255,6 +309,8 @@ func _button(text: String, on_press: Callable) -> Button:
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_override(&"font", InventoryStyle.font(900))
 	button.add_theme_font_size_override(&"font_size", TEXT_SIZE)
-	button.pressed.connect(func() -> void: on_press.call())
+
+	if on_press.is_valid():
+		button.pressed.connect(func() -> void: on_press.call())
 
 	return button

@@ -12,6 +12,9 @@ const TRENCH_BURN: float = BlastGround.SOIL_BURN
 ## pedaço de água de beiradas retas no fundo do buraco.
 const WATER_CLEARANCE: float = 0.25
 
+## O sulco tem pelo menos isto de amostras para cada lado.
+const GROOVE_SAMPLES: float = 1.25
+
 ## Canto do quadrado no mundo (x, z), para as contas de antes de entrar na cena.
 var world_corner: Vector2
 ## Nível da água no ponto do mundo (x, z -> y; WildsRivers.NO_WATER sem rio nem lago), que o
@@ -92,6 +95,9 @@ func trench_area(impact: Impact) -> Rect2i:
 func dig_groove(
 	from: Vector3, to: Vector3, half_width: float, depth: float, slice: Vector2i = WHOLE
 ) -> void:
+	# No chão largo o sulco fino passava entre duas amostras sem cavar nada.
+	half_width = maxf(half_width, GROOVE_SAMPLES / vertices_per_meter)
+
 	var middle: Vector2 = _sample_position((from + to) * 0.5)
 	var reach: float = from.distance_to(to) * 0.5 + half_width
 	var area: Rect2i = _slice_of(_sample_area(middle, reach), slice)

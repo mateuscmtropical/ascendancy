@@ -18,14 +18,15 @@ Os dois somam pontos fixos, dão menos depois de certo nível e param no 99.
 
 ## O que ficou no nosso (`HeroAttributes.GAIN_BY_STAT`)
 
-Números do Claude, dono não escolheu. Todo atributo começa no 10 e para no 99.
+Números do Claude, dono não escolheu. Todo atributo começa no 10 e para no 100
+(o máximo foi o dono que pediu, 20/12).
 
-| Atributo | por ponto até 40 | 41 a 60 | 61 a 99 | no 10 | no 40 | no 60 | no 99 |
+| Atributo | por ponto até 40 | 41 a 60 | 61 a 100 | no 10 | no 40 | no 60 | no 100 |
 |---|---|---|---|---|---|---|---|
-| Vida | +16 | +10 | +3 | 200 | 680 | 880 | 997 |
-| Mana | +7 | +7 | +3 | 100 | 310 | 450 | 567 |
-| Estamina | +2 | +1 | +1 | 100 | 160 | 180 | 219 |
-| Força (do dano inicial) | +5% | +3% | +1% | 1x | 2,5x | 3,1x | 3,49x |
+| Vida | +16 | +10 | +3 | 200 | 680 | 880 | 1000 |
+| Mana | +7 | +7 | +3 | 100 | 310 | 450 | 570 |
+| Estamina | +2 | +1 | +1 | 100 | 160 | 180 | 220 |
+| Força (do dano inicial) | +5% | +3% | +1% | 1x | 2,5x | 3,1x | 3,5x |
 
 - Vida e mana seguem as proporções do Elden Ring a partir do nível 10: vida 3,5x no 40, 4,6x no 60 e 5,1x no 99
   (nosso 3,4x, 4,4x e 5x); mana 3x, 4,5x e 5,8x (nosso 3,1x, 4,5x e 5,7x).

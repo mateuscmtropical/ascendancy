@@ -42,6 +42,7 @@ func _init(ball: Node3D, caster: Node3D = null) -> void:
 	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsSpellMarks:
 			_marks = node
+			_marks.expect_fire(ball.global_position)
 
 
 ## Raio (m) do chão queimado embaixo da bola nessa carga.

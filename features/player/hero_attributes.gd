@@ -6,7 +6,8 @@ extends RefCounted
 ## the level panel (LevelPointRows) plans the points and PlayerCombat.spend_points spends them.
 ##
 ## A point adds a fixed amount, never a share of the total (the owner, 20/12), as in Elden Ring:
-## less past the soft caps, and nothing past 99. Sources: docs/review/atributos_referencias.md.
+## less past the soft caps, up to 100 (the owner's top; there it is 99). Sources:
+## docs/review/atributos_referencias.md.
 ##
 ## Claude's numbers, the owner did not pick them: GAIN_BY_STAT, and INTELLIGENCE_BY_SPELL, what each
 ## spell asks for. The fireball and the cut need only the starting intelligence, so a hero who
@@ -15,7 +16,7 @@ extends RefCounted
 enum Stat { HEALTH, MANA, STAMINA, STRENGTH, INTELLIGENCE }
 
 const START_LEVEL: int = 10
-const MAX_LEVEL: int = 99
+const MAX_LEVEL: int = 100
 const FIRST_SOFT_CAP: int = 40
 const SECOND_SOFT_CAP: int = 60
 ## What a point adds up to the first soft cap, up to the second and up to the top: health, mana and
