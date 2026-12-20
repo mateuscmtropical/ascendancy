@@ -113,6 +113,7 @@ Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Tecla N abre o map
 
 ### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
 Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, PR #195).
+- **Não achado no jogo (20/12):** "Cade o modo admin/gm que eu pedi? Não consigo soltar as magias com o nivel 1". Só abria na tecla embaixo do Esc, e o "Unlock all" não liberava magia. Agora abre também no F1 e num botão do menu do Esc, e o "Unlock all" sobe a inteligência até a da magia mais cara.
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.

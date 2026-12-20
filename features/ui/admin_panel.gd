@@ -10,7 +10,10 @@ extends CanvasLayer
 ## in debug builds (the editor and jogar.bat); a release build never shows it. It does not
 ## pause, like the level panel.
 
-const TOGGLE_KEY: Key = KEY_QUOTELEFT
+## The corner key is missing on compact keyboards (the owner did not find the panel, 20/12): F1 and
+## the Esc menu's button open it too.
+const TOGGLE_KEYS: Array[Key] = [KEY_QUOTELEFT, KEY_F1]
+const GROUP: StringName = &"admin_panel"
 ## The open screens that free the mouse (this one and the level panel): the last one to close
 ## gives it back to the camera.
 const MOUSE_GROUP: StringName = &"frees_mouse"
@@ -47,6 +50,7 @@ var _god: Button
 func _ready() -> void:
 	layer = 20
 	add_to_group(MOUSE_GROUP)
+	add_to_group(GROUP)
 	_rows = {
 		LEVEL_ROW: [func() -> int: return combat.level, _step_level],
 		POINTS_ROW: [func() -> int: return combat.unspent_points, _step_points],
@@ -109,9 +113,15 @@ func set_god_mode(is_on: bool) -> void:
 	_god.text = GOD_TEXT % ("on" if is_on else "off")
 
 
-## One of every item the bag misses (the admin skips the bag's limit) and the whole map open.
+## One of every item the bag misses (the admin skips the bag's limit), the whole map open and
+## intelligence for every spell.
 func unlock_all() -> void:
 	var items: Array = ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys()
+	var wanted_mind: int = HeroAttributes.INTELLIGENCE_BY_SPELL.values().max()
+	var mind: String = HeroAttributes.NAME_BY_STAT[HeroAttributes.Stat.INTELLIGENCE]
+
+	step(mind, maxi(0, wanted_mind - value_of(mind)))
+	vitals.refill()
 
 	for item: StringName in items:
 		var is_eaten: bool = ItemCatalog.info(item)["tab"] == ItemCatalog.Tab.CONSUMABLES
@@ -133,10 +143,16 @@ func refresh() -> void:
 		_values[row].text = str(value_of(row))
 
 
+## Esc closes the open panel before the options menu sees it: opened over the panel, the menu took
+## the mouse back on closing and left the panel without a pointer.
 func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 
-	if key != null and key.pressed and not key.echo and key.physical_keycode == TOGGLE_KEY:
+	if is_open() and event.is_action_pressed(LevelUpNotice.CLOSE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(false)
+
+	if key != null and key.pressed and not key.echo and key.physical_keycode in TOGGLE_KEYS:
 		get_viewport().set_input_as_handled()
 		set_open(not is_open())
 
@@ -167,6 +183,11 @@ func _step_coins(n: int) -> void:
 ## (PlayerCombat.POINT_GROWTH on the starting maximum).
 func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 	var level: int = combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n)
+	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
+
+	# A plan that now passes the top would leave the level panel's Confirm dead.
+	if notice != null and not combat.attributes.can_raise(stat, notice.point_rows().planned(stat)):
+		notice.point_rows().undo()
 
 	if not HeroAttributes.POOL_BY_STAT.has(stat):
 		return
@@ -182,7 +203,7 @@ func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 func _build() -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	var refill: Button = _button("Refill bars", vitals.refill)
-	var unlock: Button = _button("Unlock all (items, map)", unlock_all)
+	var unlock: Button = _button("Unlock all (spells, items, map)", unlock_all)
 
 	# A click beside the open panel must not reach the game (the camera takes the mouse back).
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -197,7 +218,7 @@ func _build() -> void:
 	_panel.add_child(list)
 	list.add_child(
 		InventoryStyle.label(
-			"%s   (` to close, Shift ×%d)" % [TITLE, SHIFT_STEP], 22, TITLE_INK, 900
+			"%s   (F1 to close, Shift ×%d)" % [TITLE, SHIFT_STEP], 22, TITLE_INK, 900
 		)
 	)
 
