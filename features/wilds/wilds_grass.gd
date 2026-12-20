@@ -343,6 +343,12 @@ func _is_town_ground(point: Vector2) -> bool:
 	return clearing != null and clearing.is_built(point.x, point.y)
 
 
+## Sobre a terra batida de um lugar a cor do chão não é de relva: a lâmina que nasce na beira dela
+## sairia avermelhada.
+func _is_bare_earth(point: Vector2) -> bool:
+	return clearing != null and clearing.pads.earth_share(point.x, point.y) > 0.0
+
+
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.
 func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	var heights: PackedFloat32Array = PackedFloat32Array()
@@ -360,7 +366,7 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		var is_grassland: bool = color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT
 
 		heights.append(chunk.heights[vertex])
-		colors.append(color)
+		colors.append(WildsChunkBuilder.MEADOW_GRASS if _is_bare_earth(world) else color)
 		accepts.append(int(is_grassland and not _is_town_ground(world)))
 
 	return {"heights": heights, "accepts": accepts, "colors": colors}

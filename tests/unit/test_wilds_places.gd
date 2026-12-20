@@ -21,6 +21,7 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 	WildsPlace.Kind.POST_TAKEN: 1,
 	WildsPlace.Kind.CAMP: 5,
 	WildsPlace.Kind.STRONGHOLD: 1,
+	WildsPlace.Kind.DUNGEON: 1,
 }
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).
@@ -153,7 +154,7 @@ func test_no_plant_rock_or_water_stands_in_a_core() -> void:
 	for place in _places.filter(_has_no_layout):
 		var probe: WildsPlaceProbe = WildsPlaceProbe.new(_terrain, place)
 		var core: Rect2 = place.core()
-		var inside: Array = probe.flora_spots().filter(core.has_point)
+		var inside: Array = probe.flora_spots().filter(core.intersection(place.bare()).has_point)
 		var wet: Array = _grid_over(core).filter(
 			func(point: Vector2) -> bool: return _terrain.is_water_at(point.x, point.y)
 		)
@@ -166,11 +167,14 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 
 	for place in _places.filter(_has_no_layout):
-		var center: Vector2 = place.center
+		var center: Vector2 = place.built_rects()[-1].get_center()
+		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
+		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
 		var color: Color = WildsChunkBuilder.ground_color(
-			_terrain, center.x, center.y, _terrain.height_at(center.x, center.y)
+			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
-		var outside: Vector2 = center + Vector2(place.core_half + WildsPads.EARTH_FADE + 2.0, 0.0)
+		var edge: float = place.built_rects()[-1].end.x + WildsPlace.EARTH_FADE + 2.0
+		var outside: Vector2 = Vector2(edge, center.y)
 
 		assert_gt(color.a, 0.3, "%s: above the grass and clutter limit" % place.name)
 		assert_lt(color.a, WildsChunk.WET_SHORE, "not wet ground")

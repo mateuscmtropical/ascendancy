@@ -1,0 +1,231 @@
+extends GutTest
+## A luta numa arena (BossFight) com o herói de verdade: começa quando ele entra, recomeça inteira
+## quando ele cai, rolar e defender funcionam, o chefe vencido não volta, o prêmio sai uma vez só
+## e a chave do andar fica guardada em disco.
+
+const PLAYER: PackedScene = preload("res://features/player/player.tscn")
+const LEDGER_PATH: String = "user://test_boss_progress.cfg"
+const RADIUS: float = 12.0
+
+var _fight: BossFight
+var _player: PlayerController
+var _inventory: Inventory
+var _vitals: Vitals
+var _real_path: String
+
+
+func before_each() -> void:
+	_real_path = BossLedger.path
+	BossLedger.path = LEDGER_PATH
+	DirAccess.remove_absolute(LEDGER_PATH)
+	_player = PLAYER.instantiate()
+	add_child_autofree(_player)
+	_player.set_physics_process(false)
+	_player.position = Vector3(0.0, 0.0, 40.0)
+	_inventory = _player.get_node(^"Inventory")
+	_vitals = _player.get_node(^"Vitals")
+	_fight = _new_fight(&"boss_2")
+
+
+func after_each() -> void:
+	DirAccess.remove_absolute(LEDGER_PATH)
+	BossLedger.path = _real_path
+
+
+func test_the_fight_starts_when_the_hero_is_well_inside() -> void:
+	watch_signals(_fight)
+	_fight._physics_process(0.016)
+	assert_signal_not_emitted(_fight, "started")
+	_enter_arena()
+
+	assert_signal_emit_count(_fight, "started", 1)
+	assert_eq(_fight.boss.state(), Boss.State.RISING)
+	assert_eq(_fight._bar.shown_text, "Aldric, the Forsworn Knight")
+	assert_true(_fight._fog.visible)
+
+
+func test_the_fog_holds_the_hero_inside() -> void:
+	_enter_arena()
+	_player.position = Vector3(0.0, 0.0, RADIUS + 1.0)
+	_fight._physics_process(0.016)
+
+	assert_almost_eq(_player.position.z, RADIUS - BossFight.EDGE, 0.01)
+
+
+func test_the_fallen_hero_starts_the_whole_fight_over() -> void:
+	var first: Boss = _fight.boss
+
+	watch_signals(_fight)
+	_enter_arena()
+	first.vitals.take_damage(200.0)
+	_vitals.take_damage(9999.0)
+	_fight._physics_process(0.016)
+	assert_eq(first.state(), Boss.State.WAITING, "he stops where he is")
+	assert_signal_not_emitted(_fight, "reset", "until the hero wakes")
+	_player.get_node(^"PlayerCombat")._is_out = false
+	_vitals.refill()
+	_player.position = Vector3(0.0, 0.0, 40.0)
+	_fight._physics_process(0.016)
+
+	assert_signal_emit_count(_fight, "reset", 1)
+	assert_ne(_fight.boss, first)
+	assert_eq(_fight.boss.vitals.share(Vitals.Pool.HEALTH), 1.0)
+	_enter_arena()
+	assert_signal_emit_count(_fight, "started", 2)
+
+
+func test_the_hero_taken_away_ends_the_fight_too() -> void:
+	watch_signals(_fight)
+	_enter_arena()
+	_player.position = Vector3(500.0, 0.0, 0.0)
+	_fight._physics_process(0.016)
+	_fight._physics_process(0.016)
+
+	assert_almost_eq(_player.position.x, 500.0, 0.01, "not dragged back")
+	assert_signal_emitted(_fight, "reset")
+
+
+func test_the_beaten_boss_pays_once_and_never_comes_back() -> void:
+	var again: BossFight
+
+	watch_signals(_fight)
+	_enter_arena()
+	_beat(_fight.boss)
+
+	assert_signal_emit_count(_fight, "won", 1)
+	assert_eq(_inventory.count_of(&"oathbreaker"), 1)
+	await wait_seconds(BossFog.FADE_SECONDS + 0.2)
+	assert_false(_fight._fog.visible, "the fog lifts")
+	again = _new_fight(&"boss_2")
+	assert_null(again.boss, "the arena stays empty")
+	again._physics_process(0.016)
+	assert_eq(_inventory.count_of(&"oathbreaker"), 1)
+
+
+func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
+	_fight = _new_fight(&"floor_boss")
+	_enter_arena()
+
+	assert_eq(_fight._guards.members().size(), 2)
+	assert_true(_fight._guards.members().all(_is_goblin))
+
+	_fight.boss._start_vow()
+	assert_eq(_fight._guards.members().size(), 4)
+
+	_beat(_fight.boss)
+	await wait_physics_frames(2)
+	assert_eq(_fight._guards.members().size(), 0, "they go with the fight")
+
+
+func test_a_blow_does_not_reach_the_hero_high_above() -> void:
+	_player.position = Vector3(0.0, 6.0, 2.0)
+	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)
+
+	assert_eq(_lost(), 0.0)
+
+
+func test_flying_over_the_fog_leaves_the_fight() -> void:
+	_enter_arena()
+	_player.position = Vector3(0.0, BossFight.CEILING + 1.0, 0.0)
+	_fight._physics_process(0.016)
+
+	assert_false(_fight.is_fighting())
+
+
+func test_the_floor_key_is_kept_and_comes_back_with_the_game() -> void:
+	var other: Inventory = Inventory.new()
+	var fight: BossFight = _new_fight(&"floor_boss")
+
+	add_child_autofree(other)
+	_fight = fight
+	_enter_arena()
+	_beat(fight.boss)
+	assert_eq(_inventory.count_of(BossCatalog.FLOOR_KEY), 1)
+	assert_true(_inventory.marks.is_locked(BossCatalog.FLOOR_KEY))
+	assert_has(_inventory.items_in(ItemCatalog.Tab.MATERIALS), BossCatalog.FLOOR_KEY)
+	BossLedger.give_back(other)
+
+	assert_eq(other.count_of(BossCatalog.FLOOR_KEY), 1, "read from the disk")
+	assert_eq(other.count_of(&"crownsplitter"), 1)
+	BossLedger.give_back(other)
+	assert_eq(other.count_of(BossCatalog.FLOOR_KEY), 1, "once")
+
+
+func test_the_prize_comes_even_with_a_full_bag() -> void:
+	for item in ItemCatalog.ITEMS:
+		if ItemCatalog.ITEMS[item]["tab"] == ItemCatalog.Tab.WEAPONS:
+			_inventory.add_item(item, 1)
+
+	BossLedger.pay(&"mini_island", _inventory)
+
+	assert_eq(_inventory.count_of(&"tidewarden"), 1)
+
+
+func test_rolling_through_a_blow_costs_nothing_and_standing_does() -> void:
+	var dodge: PlayerDodge = _player.get_node(^"PlayerDodge")
+	var strike: Vector4 = Vector4(0.0, 60.0, 3.5, 360.0)
+
+	_player.position = Vector3(0.0, 0.0, 2.0)
+	dodge.start(Vector3.RIGHT)
+	assert_true(dodge.is_invulnerable())
+	_fight.boss._land(strike, false)
+	assert_eq(_vitals.share(Vitals.Pool.HEALTH), 1.0)
+	dodge.set_physics_process(false)
+	dodge._seconds_left = 0.0
+	_fight.boss._land(strike, false)
+	assert_almost_eq(_lost(), 60.0, 0.5)
+
+
+func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
+	var fighter: UnarmedFighter = _player.get_node(^"UnarmedFighter")
+	var model: Node3D = _player.get_node(^"CharacterModel")
+
+	_player.position = Vector3(0.0, 0.0, 2.0)
+	model.global_rotation.y = PI
+	fighter.set_blocking(true)
+	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)
+
+	assert_almost_eq(_lost(), 60.0 * (1.0 - PlayerCombat.SHIELD_CUT), 0.5)
+
+
+func test_the_prize_weapon_goes_to_the_hand() -> void:
+	BossLedger.pay(&"boss_2", _inventory)
+	_inventory.equip(&"oathbreaker")
+
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
+	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+
+
+func _is_goblin(guard: Creature) -> bool:
+	return guard.species == Creature.Species.GOBLIN
+
+
+func _hands() -> WeaponHands:
+	return _player.find_children("*", "WeaponHands", true, false)[0] as WeaponHands
+
+
+func _new_fight(id: StringName) -> BossFight:
+	var fight: BossFight = BossFight.new()
+
+	add_child_autofree(fight)
+	fight.set_physics_process(false)
+	fight.setup(id, Vector3.ZERO, RADIUS, _player)
+
+	if fight.boss != null:
+		fight.boss.set_physics_process(false)
+
+	return fight
+
+
+func _enter_arena() -> void:
+	_player.position = Vector3(0.0, 0.0, RADIUS * 0.5)
+	_fight._physics_process(0.016)
+
+
+func _beat(boss: Boss) -> void:
+	for blow in 40:
+		boss.vitals.take_damage(9999.0)
+
+
+func _lost() -> float:
+	return _vitals.maximum(Vitals.Pool.HEALTH) - _vitals.value(Vitals.Pool.HEALTH)

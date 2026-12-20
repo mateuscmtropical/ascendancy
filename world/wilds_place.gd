@@ -1,11 +1,11 @@
 class_name WildsPlace
 extends RefCounted
 ## Um lugar construído do plano do andar (world/floors/floorN_layout.json): cidade, vila, posto
-## militar, acampamento ou forte de bandidos. `core` é o chão achatado onde se constrói (muro,
-## casas, tendas); em volta dele o relevo volta ao natural em `ring` metros; `clear` é o chão
-## limpo (nada de planta, rio ou bicho solto) que o dono desenhou (`size` do JSON).
+## militar, acampamento, forte de bandidos ou masmorra. `core` é o chão achatado onde se
+## constrói (muro, casas, tendas); em volta dele o relevo volta ao natural em `ring` metros;
+## `clear` é o chão limpo (nada de planta, rio ou bicho solto) que o dono desenhou (`size` do JSON).
 
-enum Kind { CITY_BIG, CITY_MEDIUM, VILLAGE, POST, POST_TAKEN, CAMP, STRONGHOLD }
+enum Kind { CITY_BIG, CITY_MEDIUM, VILLAGE, POST, POST_TAKEN, CAMP, STRONGHOLD, DUNGEON }
 
 ## Metade do lado do miolo construído (pedido do dono, 08/12: cidade grande ~700 m, média ~450 m,
 ## posto ~120 m; a vila encolheu de 160 para 130 m em 20/12, quando ganhou ruas: menor e cheia,
@@ -32,6 +32,11 @@ const KIND_BY_TOWN: Dictionary[String, Kind] = {
 	"city_medium": Kind.CITY_MEDIUM,
 	"village": Kind.VILLAGE,
 }
+## Metros fora do chão construído em que a terra batida volta a ser relva.
+const EARTH_FADE: float = 5.0
+const DUNGEON_EARTH_FADE: float = 2.0
+## Metros sem mato em volta das paredes da masmorra.
+const BARE_FOOT: float = 3.0
 ## Foco de bandidos com raio daqui para cima é o forte.
 const STRONGHOLD_RADIUS: float = 200.0
 
@@ -51,9 +56,16 @@ var ramp: float = 0.0
 ## A planta com ruas, casas e quintais (WildsVillagePlan); null onde o gerador ainda não tem uma.
 ## Com planta o miolo é um patamar só, e o chão entre as casas é gramado em vez de terra batida.
 var layout: WildsPlaceLayout
+## Só a masmorra: o contorno das paredes dela (o chão achatado em volta segue mato) e o chefe.
+var outline: Rect2 = Rect2()
+var floors: Array[Rect2] = []
+var boss_id: StringName
+var earth_fade: float = EARTH_FADE
+## Onde o chão da masmorra é terra pisada (pé dos muros, estrada); nos outros lugares, o miolo.
+var trodden: Array[Rect2] = []
 
 
-## Todos os lugares do plano, na ordem: cidades e vilas, postos, focos de bandido.
+## Todos os lugares do plano, na ordem: cidades e vilas, postos, focos de bandido, masmorras.
 static func all_of(layout: FloorLayout) -> Array[WildsPlace]:
 	var found: Array[WildsPlace] = []
 
@@ -70,6 +82,11 @@ static func all_of(layout: FloorLayout) -> Array[WildsPlace]:
 
 		found.append(_make(found.size(), Kind.STRONGHOLD if is_fort else Kind.CAMP, camp))
 
+	var spots: Dictionary[StringName, Vector2] = DungeonCatalog.spots(layout)
+
+	for id: StringName in spots:
+		found.append(_make_dungeon(found.size(), id, spots[id]))
+
 	return found
 
 
@@ -80,6 +97,45 @@ func core() -> Rect2:
 ## O chão limpo: o `size` do plano, sempre pelo menos até o fim do anel de mistura.
 func clear() -> Rect2:
 	return Rect2(center - Vector2.ONE * clear_half, Vector2.ONE * clear_half * 2.0)
+
+
+## O chão construído: o miolo, ou só os pisos e as paredes da masmorra (o pátio dela é relva).
+func built_rects() -> Array[Rect2]:
+	# Sem o tipo escrito, o literal dentro do `if` sai como Array solto e quem o recebe recusa.
+	var whole: Array[Rect2] = [core()]
+
+	return whole if floors.is_empty() else floors
+
+
+## Metros do ponto ao chão construído (0 sobre ele).
+func distance_to_built(x: float, z: float) -> float:
+	return _distance_to_any(built_rects(), x, z)
+
+
+## Metros do ponto à terra batida (0 sobre ela).
+func distance_to_earth(x: float, z: float) -> float:
+	return distance_to_built(x, z) if trodden.is_empty() else _distance_to_any(trodden, x, z)
+
+
+static func _distance_to_any(rects: Array[Rect2], x: float, z: float) -> float:
+	var nearest: float = INF
+
+	for rect in rects:
+		nearest = minf(nearest, distance_to_rect(rect, x, z))
+
+	return nearest
+
+
+## Metros do ponto ao retângulo, lado a lado (0 dentro dele).
+static func distance_to_rect(rect: Rect2, x: float, z: float) -> float:
+	var offset: Vector2 = (Vector2(x, z) - rect.get_center()).abs() - rect.size * 0.5
+
+	return maxf(maxf(offset.x, offset.y), 0.0)
+
+
+## O chão sem planta nenhuma: o limpo inteiro, ou só o pé das paredes da masmorra.
+func bare() -> Rect2:
+	return outline.grow(BARE_FOOT) if outline.has_area() else clear()
 
 
 ## Quanto o ponto (x, z) está fora do miolo, em metros (0 dentro dele).
@@ -107,6 +163,32 @@ func floor_at(x: float, z: float) -> float:
 		return levels[0]
 
 	return lerpf(levels[edge - 1], levels[edge], smoothstep(-ramp * 0.5, ramp * 0.5, past))
+
+
+static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsPlace:
+	var place: WildsPlace = WildsPlace.new()
+	var entry: Dictionary = DungeonCatalog.BY_BOSS[boss]
+	var plan: GDScript = entry["plan"]
+
+	place.id = index
+	place.kind = Kind.DUNGEON
+	place.boss_id = boss
+	place.center = spot
+	place.core_half = entry["core_half"]
+	place.ring = MIN_RING
+	place.clear_half = place.core_half + place.ring
+	place.outline = plan.OUTLINE
+	place.outline.position += DungeonCatalog.origin_of(boss, spot)
+	place.earth_fade = DUNGEON_EARTH_FADE
+
+	place.floors.assign(plan.PAVED.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
+	place.trodden.assign(plan.TRODDEN.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
+
+	return place
+
+
+static func _moved(rect: Rect2, origin: Vector2) -> Rect2:
+	return Rect2(rect.position + origin, rect.size)
 
 
 static func _make(index: int, place_kind: Kind, entry: Dictionary) -> WildsPlace:

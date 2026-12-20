@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/floor/knight_model.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://art/bosses/forsworn_knight.glb" id="2_body"]
+
+[node name="KnightModel" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Body" parent="." instance=ExtResource("2_body")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Body")

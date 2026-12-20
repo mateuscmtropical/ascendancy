@@ -61,4 +61,6 @@ static func _generators() -> Dictionary:
 		WildsPlace.Kind.POST_TAKEN: WildsPlacePost.fill_taken,
 		WildsPlace.Kind.CAMP: WildsPlaceCamp.fill,
 		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill_stronghold,
+		# A masmorra é uma cena inteira (Dungeon), não peças por pedaço.
+		WildsPlace.Kind.DUNGEON: func(_sink: WildsPlaceSink) -> void: pass,
 	}
