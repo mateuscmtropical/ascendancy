@@ -53,6 +53,8 @@ const FIDGET_ANIMATIONS: Dictionary[StringName, bool] = {
 @export var fidget_seed: int = 0
 @export var fidget_first_seconds: float = 4.0
 @export var fidget_gap_seconds: Vector2 = Vector2(4.0, 8.0)
+## Os trejeitos que este corpo faz parado.
+var fidget_choices: Array[IdleGestures.Gesture] = IdleGestures.GESTURES
 
 ## The clip playing now keeps the whole body (the fall of the dead, getting up again): while held,
 ## no other owner (stance, roll, landing, spell, weapon draw) swaps, paces or layers over it.
@@ -253,6 +255,7 @@ func body_accents() -> BodyAccents:
 
 	if _gestures == null:
 		_gestures = IdleGestures.new(fidget_seed, fidget_first_seconds, fidget_gap_seconds)
+		_gestures.choices = fidget_choices
 
 	_accents = BodyAccents.new()
 	_accents.gestures = _gestures

@@ -4,12 +4,13 @@ extends Node3D
 ## duas sentinelas de lança no portão, dois soldados treinando espada e escudo no pátio com o
 ## oficial olhando, e dois de ronda por dentro do muro, um em cada sentido. É a guarda dos fortes
 ## de Skyrim e das guarnições de The Witcher 3: de longe a sentinela diz que o lugar é seguro, de
-## perto a rotina mostra que ali se vive. Só existem perto do jogador. Quantos são e onde ficam:
-## números do Claude.
+## perto a rotina mostra que ali se vive. Só existem perto do jogador e entram um por quadro: os
+## sete juntos travavam o jogo na chegada. Quantos são e onde ficam: números do Claude.
 
 const WAKE_DISTANCE: float = 130.0
 const SLEEP_DISTANCE: float = 155.0
 const LOOK_SECONDS: float = 0.4
+const SEEN_DISTANCE: float = CharacterModel.HIDE_DISTANCE + CharacterModel.HIDE_FADE_MARGIN
 ## Lugares no posto: (metros do centro para o portão, metros para o lado).
 const SENTRIES: Array[Vector2] = [Vector2(62.0, 5.2), Vector2(62.0, -5.2)]
 const DRILL: Array[Vector2] = [Vector2(24.0, -26.0), Vector2(24.0, -28.1)]
@@ -26,15 +27,26 @@ var ground: Callable
 
 ## Posto -> o nó com os soldados dele, só dos acordados.
 var _garrisons: Dictionary[int, Node3D] = {}
+## Quem falta entrar no posto acordado por último. Os postos ficam a quilômetros um do outro: nunca
+## há dois acordando juntos.
+var _recruits: Array[Callable] = []
+var _kit: Array[Resource] = []
 
 
 func _ready() -> void:
 	var clock: Timer = Timer.new()
 
+	_kit = PostSoldier.kit()
+	set_process(false)
 	clock.wait_time = LOOK_SECONDS
 	clock.autostart = true
 	clock.timeout.connect(look_around)
 	add_child(clock)
+
+
+func _process(_delta: float) -> void:
+	(_recruits.pop_front() as Callable).call()
+	set_process(not _recruits.is_empty())
 
 
 ## Só os postos que ainda são dos soldados.
@@ -54,6 +66,13 @@ func look_around() -> void:
 		elif away > SLEEP_DISTANCE and _garrisons.has(post.id):
 			_garrisons[post.id].queue_free()
 			_garrisons.erase(post.id)
+			_recruits.clear()
+			set_process(false)
+
+	for soldier: PostSoldier in soldiers():
+		soldier.let_cape_swing(
+			listener.global_position.distance_to(soldier.global_position) < SEEN_DISTANCE
+		)
 
 
 ## Os soldados de pé agora (testes).
@@ -70,24 +89,31 @@ func _muster(post: WildsPlace) -> Node3D:
 	add_child(garrison)
 
 	for spot in SENTRIES:
-		_enlist(garrison, _sentry(), post, gate, spot, spot + Vector2.RIGHT)
+		_recruits.append(_enlist.bind(garrison, _sentry, post, gate, spot, spot + Vector2.RIGHT))
 
 	for index in DRILL.size():
-		drill.pair.append(_enlist(garrison, _fencer(), post, gate, DRILL[index], DRILL[1 - index]))
+		_recruits.append(_enlist_fencer.bind(garrison, drill, post, gate, index))
 
-	garrison.add_child(drill)
-	_enlist(garrison, _officer(), post, gate, OFFICER, (DRILL[0] + DRILL[1]) * 0.5)
+	_recruits.append(garrison.add_child.bind(drill))
+	_recruits.append(
+		_enlist.bind(garrison, _officer, post, gate, OFFICER, (DRILL[0] + DRILL[1]) * 0.5)
+	)
 
 	for index in BEATS.size():
-		var soldier: PostSoldier = PostSoldier.new_soldier()
 		var corners: Array[Vector2] = _beat(BEATS[index], index % 2 == 1)
+		var walker: Callable = _walker.bind(post, gate, corners)
 
-		soldier.beat = PackedVector2Array(
-			corners.map(func(corner: Vector2) -> Vector2: return spot_at(post, gate, corner))
-		)
-		_enlist(garrison, soldier, post, gate, corners[-1], corners[0])
+		_recruits.append(_enlist.bind(garrison, walker, post, gate, corners[-1], corners[0]))
+
+	set_process(true)
 
 	return garrison
+
+
+func _enlist_fencer(
+	garrison: Node3D, drill: SoldierDrill, post: WildsPlace, gate: Vector2, index: int
+) -> void:
+	drill.pair.append(_enlist(garrison, _fencer, post, gate, DRILL[index], DRILL[1 - index]))
 
 
 ## Do lugar no posto (para o portão, para o lado) para o (x, z) do mundo.
@@ -123,6 +149,15 @@ func _fencer() -> PostSoldier:
 	return soldier
 
 
+func _walker(post: WildsPlace, gate: Vector2, corners: Array[Vector2]) -> PostSoldier:
+	var soldier: PostSoldier = PostSoldier.new_soldier()
+
+	for corner in corners:
+		soldier.beat.append(spot_at(post, gate, corner))
+
+	return soldier
+
+
 func _officer() -> PostSoldier:
 	var soldier: PostSoldier = PostSoldier.new_soldier()
 
@@ -134,12 +169,13 @@ func _officer() -> PostSoldier:
 
 func _enlist(
 	garrison: Node3D,
-	soldier: PostSoldier,
+	new_soldier: Callable,
 	post: WildsPlace,
 	gate: Vector2,
 	spot: Vector2,
 	facing: Vector2
 ) -> PostSoldier:
+	var soldier: PostSoldier = new_soldier.call()
 	var number: int = garrison.get_child_count()
 	var here: Vector2 = spot_at(post, gate, spot)
 	var ahead: Vector2 = spot_at(post, gate, facing) - here

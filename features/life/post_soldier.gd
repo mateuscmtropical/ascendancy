@@ -24,6 +24,12 @@ const SHIELD: String = "broquel"
 ## Com a lança em pé ao lado do corpo, o pé dela fica a esta altura do chão.
 const SPEAR_FOOT: float = 0.02
 const ARRIVED: float = 0.3
+## Os trejeitos de quem segura a lança no chão: os de ombro e de braço levavam a lança junto.
+const SPEAR_GESTURES: Array[IdleGestures.Gesture] = [
+	IdleGestures.Gesture.LOOK_AROUND,
+	IdleGestures.Gesture.SHIFT_WEIGHT,
+]
+const WALKER_SCENE: String = "res://features/hub/walking_npc.tscn"
 
 var sex: String = "male"
 var arm: Arm = Arm.SHEATHED_SWORD
@@ -42,8 +48,23 @@ var _arming: Dictionary[Arm, Callable] = {
 }
 
 
+## Tudo que um soldado veste e segura. Quem cria os soldados guarda: sem dono, o Godot solta a cena
+## e cada soldado lia os arquivos de novo (guarnição de 220 a 310 ms; guardando, uns 60).
+static func kit() -> Array[Resource]:
+	var scenes: Array[Resource] = [load(WALKER_SCENE)]
+
+	for piece in ARMOR + ([HELMET] as Array[StringName]):
+		scenes.append(load(PlayerOutfit.WORN_PATH % [piece, "male"]))
+		scenes.append(load(PlayerOutfit.WORN_PATH % [piece, "female"]))
+
+	for weapon: String in [SPEAR, SWORD, SHIELD]:
+		scenes.append(load(WeaponHands.WEAPON_PATH % weapon))
+
+	return scenes
+
+
 static func new_soldier() -> PostSoldier:
-	var soldier: Node = load("res://features/hub/walking_npc.tscn").instantiate()
+	var soldier: Node = load(WALKER_SCENE).instantiate()
 
 	soldier.set_script(PostSoldier)
 
@@ -56,6 +77,10 @@ func _ready() -> void:
 	super()
 	_put_armor_on()
 	_arming[arm].call()
+
+	if arm == Arm.SPEAR:
+		_model.fidget_choices = SPEAR_GESTURES
+
 	set_physics_process(not beat.is_empty())
 
 	if not beat.is_empty():
@@ -84,6 +109,12 @@ func _physics_process(delta: float) -> void:
 
 func model() -> CharacterModel:
 	return _model
+
+
+## O pano da capa só balança onde o corpo aparece: o simulador refaz o esqueleto todo quadro.
+func let_cape_swing(is_swinging: bool) -> void:
+	for sway: ApparelSway in _model.skeleton().find_children("*", "ApparelSway", true, false):
+		sway.active = is_swinging
 
 
 func _step_to(spot: Vector3) -> void:
