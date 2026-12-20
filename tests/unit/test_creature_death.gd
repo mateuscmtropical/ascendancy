@@ -90,6 +90,8 @@ func test_a_burnt_creature_shows_over_the_flames_while_it_falls() -> void:
 	var cut: CreatureBody = _body(Creature.Species.BOAR)
 	var overlay: ShaderMaterial
 
+	# the sword's red streak still fading must not take the silhouette with it when it goes
+	burnt.show_hit(false, BlowMark.new())
 	burnt.die(0, func() -> void: pass, true)
 	cut.die(0, func() -> void: pass)
 	overlay = burnt._meshes[0].material_overlay as ShaderMaterial
@@ -100,7 +102,11 @@ func test_a_burnt_creature_shows_over_the_flames_while_it_falls() -> void:
 	assert_gt(burnt._meshes[0].get_instance_shader_parameter(&"strength"), 0.5)
 	assert_null(cut._meshes[0].material_overlay)
 
-	await wait_seconds(CreatureVanish.IN_FIRE_SECONDS + CreatureVanish.IN_FIRE_FADE_SECONDS + 0.1)
+	await wait_seconds(BlowMark.SECONDS + BlowMark.flash_seconds() + 0.1)
+
+	assert_eq(burnt._meshes[0].material_overlay, overlay)
+
+	await wait_seconds(CreatureVanish.IN_FIRE_SECONDS + CreatureVanish.IN_FIRE_FADE_SECONDS)
 
 	assert_null(burnt._meshes[0].material_overlay, "the body itself once the fire is smoke")
 
