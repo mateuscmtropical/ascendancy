@@ -432,7 +432,7 @@ func _take_ready_bins() -> Dictionary[Vector2i, bool]:
 	return ready
 
 
-## Larga o que o fogo alcançou, depois da thread que procura nele.
+## Devolve as plantas herdadas do pedaço (inherit_flora) ao lugar delas.
 func _give_back(coords: Vector2i) -> void:
 	for flora: WildsScarFlora in _inherited_by_chunk.get(coords, []):
 		flora.restore()
@@ -440,6 +440,7 @@ func _give_back(coords: Vector2i) -> void:
 	_inherited_by_chunk.erase(coords)
 
 
+## Larga o que o fogo alcançou, depois da thread que procura nele.
 func _forget_burnt() -> void:
 	_burn_thread.stop()
 	_burnt = null

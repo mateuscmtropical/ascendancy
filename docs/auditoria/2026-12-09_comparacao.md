@@ -579,7 +579,7 @@ Status: FEITO, falta o dono ver
 - **Em aberto:** o dano das magias não cresce com atributo nenhum (a inteligência só libera).
 
 ### P29 — Bola de fogo não queima as plantas nem cava o chão ao sair (dono, 20/12, com print)
-Status: PENDENTE
+Status: FEITO, falta o dono ver (20/12)
 
 - **Relato:** "alterou algumas coisas, não vi as plantas pegando fogo e cavando o chão quando a bola de fogo sai". No print: rastro de brasa liso no chão, capim inteiro ao lado, sem chama nem vala.
 - **Causas achadas (20/12):**
