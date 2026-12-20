@@ -107,8 +107,8 @@ func _ready() -> void:
 	dragon_spell.blasted.connect(_on_area_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
-	dodge.rolled.connect(_give_body_up)
-	stagger.staggered.connect(_give_body_up.unbind(1))
+	dodge.rolled.connect(give_body_up)
+	stagger.staggered.connect(give_body_up.unbind(1))
 
 	if camera != null:
 		cleave_spell.view = camera.sight_of
@@ -137,6 +137,13 @@ func _exit_tree() -> void:
 
 func is_casting() -> bool:
 	return _phase != Phase.IDLE
+
+
+## A rolagem, o empurrão, a queda, a montaria ou o teletransporte levou o corpo: o gesto de soltar
+## acaba ali. A magia já saiu e segue sozinha.
+func give_body_up() -> void:
+	if _phase == Phase.RELEASE:
+		_leave_gesture()
 
 
 ## O ponto da tela por onde a mira passa, em alturas de tela a partir do meio: o do risco do corte.
@@ -197,10 +204,13 @@ func _on_released(_energy: float, gesture: Dictionary[StringName, Variant]) -> v
 	if _gesture != gesture or _phase != Phase.CHARGE:
 		return
 
-	if _is_on_upper_body:
-		_is_on_upper_body = false
-		model.stop_upper_body()
+	# Solta no meio da rolagem ou do empurrão, a magia sai sem o gesto.
+	if _is_body_taken():
+		_leave_gesture()
 
+		return
+
+	_drop_upper_body()
 	_phase = Phase.RELEASE
 	_seconds = 0.0
 	_has_struck = false
@@ -211,13 +221,6 @@ func _on_released(_energy: float, gesture: Dictionary[StringName, Variant]) -> v
 func _on_fizzled(gesture: Dictionary[StringName, Variant]) -> void:
 	if _gesture == gesture and _phase == Phase.CHARGE:
 		_leave_gesture()
-
-
-## A rolagem ou o empurrão levou o corpo: o gesto de soltar acaba ali e quem levou põe o clipe dele.
-## A magia já saiu e segue sozinha.
-func _give_body_up() -> void:
-	if _phase == Phase.RELEASE:
-		_end_gesture()
 
 
 ## O golpe sai: o tronco leva o coice e a câmera abre, do tamanho da carga.
@@ -275,6 +278,11 @@ func _keep_in_gesture(blend_seconds: float) -> void:
 	var ground_speed: float = Vector2(body.velocity.x, body.velocity.z).length()
 	var is_still: bool = ground_speed < STILL_SPEED and body.is_on_floor()
 
+	if _is_body_taken():
+		_drop_upper_body()
+
+		return
+
 	if is_still and model.current_animation() != clip:
 		_take_body(clip, blend_seconds)
 
@@ -286,14 +294,16 @@ func _keep_in_gesture(blend_seconds: float) -> void:
 		model.play_upper_body(clip, 1.0, blend_seconds, _clip_seconds_now())
 
 
+## Rolando ou empurrado, o corpo é de quem o levou: a carga espera ele voltar.
+func _is_body_taken() -> bool:
+	return dodge.is_rolling() or stagger.is_staggered()
+
+
 func _take_body(clip: StringName, blend_seconds: float) -> void:
 	if not _owns_body():
 		_resume_animation = model.current_animation()
 
-	if _is_on_upper_body:
-		_is_on_upper_body = false
-		model.stop_upper_body()
-
+	_drop_upper_body()
 	model.play_animation(clip, 1.0, blend_seconds, _clip_seconds_now())
 
 
@@ -304,18 +314,18 @@ func _owns_body() -> bool:
 	return animation in clips
 
 
-func _leave_gesture() -> void:
-	if _owns_body():
-		model.play_animation(_resume_animation)
-
-	_end_gesture()
-
-
-func _end_gesture() -> void:
+func _drop_upper_body() -> void:
 	if _is_on_upper_body:
 		model.stop_upper_body()
 
 	_is_on_upper_body = false
+
+
+func _leave_gesture() -> void:
+	if _owns_body():
+		model.play_animation(_resume_animation)
+
+	_drop_upper_body()
 	_phase = Phase.IDLE
 	model.cast_tension().charge = 0.0
 	set_physics_process(false)

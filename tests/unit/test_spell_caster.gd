@@ -2,6 +2,7 @@ extends GutTest
 
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const MULA_SCENE: PackedScene = preload("res://features/mobs/mula_sem_cabeca.tscn")
 const CLIP_KEYS: Array[StringName] = [&"charge", &"hold", &"release"]
 
 
@@ -114,6 +115,65 @@ func test_a_roll_or_a_shove_ends_the_release_but_not_the_spell(
 	assert_eq(model.current_animation(), resting, "back on its feet, not in the gesture")
 	assert_signal_emitted(spell, "blasted")
 	HitStop.release()
+
+
+## Rola ainda carregando e solta no meio da rolagem: a pose de conjurar não entra por cima dela, e
+## a magia sai igual.
+func test_a_roll_while_charging_keeps_the_body_and_lets_the_spell_out() -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var caster: SpellCaster = player.get_node("SpellCaster")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var resting: StringName
+
+	watch_signals(spell)
+	await wait_physics_frames(10)
+	resting = model.current_animation()
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.MIN_CHARGE_SECONDS
+	await wait_physics_frames(2)
+	caster.dodge.start(Vector3.BACK)
+	await wait_physics_frames(20)
+	assert_true(caster.is_casting(), "still charging under the roll")
+	assert_eq(model.current_animation(), PlayerDodge.ROLL_ANIMATION)
+	assert_false(caster._is_on_upper_body)
+
+	spell.release()
+	assert_false(caster.is_casting(), "no gesture over the roll")
+	await wait_physics_frames(5)
+	assert_eq(model.current_animation(), PlayerDodge.ROLL_ANIMATION)
+	await wait_seconds(PlayerDodge.ROLL_SECONDS)
+	assert_eq(model.current_animation(), resting)
+	assert_signal_emitted(spell, "blasted")
+
+
+## Morrer, ser levado pelo mapa ou montar logo depois de soltar não deixa o herói no gesto.
+func test_falling_or_mounting_ends_the_release(
+	leave: Array = use_parameters([[&"fall"], [&"mount"]])
+) -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var caster: SpellCaster = player.get_node("SpellCaster")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var mula: MulaSemCabeca = MULA_SCENE.instantiate()
+
+	add_child_autofree(mula)
+	mula.position = Vector3(0.0, 0.0, -1.5)
+	await wait_physics_frames(10)
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.MIN_CHARGE_SECONDS
+	await wait_physics_frames(2)
+	spell.release()
+	await wait_physics_frames(3)
+
+	if leave[0] == &"fall":
+		(player.get_node("PlayerCombat") as PlayerCombat).let_go_of_the_fight()
+	else:
+		player.ride(mula)
+
+	assert_false(caster.is_casting())
+	await wait_physics_frames(3)
+	assert_ne(model.current_animation(), SpellCaster.EXPLOSION_GESTURE.release)
 
 
 func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
