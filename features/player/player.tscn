@@ -134,7 +134,7 @@ script = ExtResource("21_dragon")
 aim_from = NodePath("../CharacterModel")
 aim_camera = NodePath("../CameraYaw")
 
-[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell", "camera", "drone")]
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell", "camera", "drone", "dodge", "stagger")]
 script = ExtResource("8_caster")
 body = NodePath("..")
 model = NodePath("../CharacterModel")
@@ -144,6 +144,8 @@ fireball_spell = NodePath("../FireballSpell")
 dragon_spell = NodePath("../DragonSpell")
 camera = NodePath("../CameraYaw")
 drone = NodePath("../AimDrone")
+dodge = NodePath("../PlayerDodge")
+stagger = NodePath("../PlayerStagger")
 
 [node name="HandCharge" parent="." node_paths=PackedStringArray("model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell") instance=ExtResource("14_hand_charge")]
 model = NodePath("../CharacterModel")
