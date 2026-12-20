@@ -22,15 +22,34 @@ func after_each() -> void:
 	_panel.set_open(false)
 
 
-func test_the_corner_key_opens_and_closes_it_with_the_mouse_free() -> void:
-	_press(AdminPanel.TOGGLE_KEY)
+func test_each_key_opens_and_closes_it_with_the_mouse_free() -> void:
+	for key: Key in [KEY_QUOTELEFT, KEY_F1]:
+		_press(key)
 
+		assert_true(_panel.is_open())
+		assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+
+		_press(key)
+
+		assert_false(_panel.is_open())
+
+
+## Dono, 20/12: "Cade o modo admin/gm que eu pedi?": a tecla do canto não se acha sozinha.
+func test_the_esc_menu_opens_it_and_leaves_the_mouse_free() -> void:
+	var menu: SettingsMenu = load("res://features/ui/settings_menu.tscn").instantiate()
+
+	add_child_autofree(menu)
+	menu.visibility_changed.connect(
+		func() -> void:
+			if not menu.visible:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	)
+	menu.show()
+	menu.get_node("%AdminButton").pressed.emit()
+
+	assert_false(menu.visible)
 	assert_true(_panel.is_open())
 	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
-
-	_press(AdminPanel.TOGGLE_KEY)
-
-	assert_false(_panel.is_open())
 
 
 func test_a_bar_attribute_moves_its_maximum_both_ways() -> void:
@@ -129,7 +148,8 @@ func test_god_mode_takes_no_damage_and_spends_nothing() -> void:
 
 
 ## Dono, 19/12: "um modo admin/gm pra eu poder liberar tudo".
-func test_unlock_all_gives_every_item_and_the_whole_map() -> void:
+func test_unlock_all_gives_every_spell_item_and_the_whole_map() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
 	var bag: Inventory = _player.get_node("Inventory")
 	var map: WorldMapScreen = _player.get_node("WorldMapScreen")
 
@@ -141,6 +161,8 @@ func test_unlock_all_gives_every_item_and_the_whole_map() -> void:
 
 	assert_eq(bag.count_of(&"bread"), AdminPanel.CONSUMABLE_PILE, "a second click adds nothing")
 	assert_eq(map.explored.share_at(Vector2(-4000.0, 4000.0)), 1.0)
+	assert_eq(_combat.level, 1)
+	assert_true(wheel.spells.all(wheel.can_use), "every spell, at level 1")
 
 
 func _press(key: Key) -> void:
