@@ -118,6 +118,7 @@ Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do 
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
+- **Soldados nos postos (20/12, ramo mundo/soldados):** os dois postos que os bandidos não tomaram (norte e leste) têm guarnição: dois lanceiros no portão, dois treinando espada e escudo no pátio com o oficial olhando, e dois de ronda por dentro do muro, um em cada sentido (`post_garrison.gd`; referência: guardas dos fortes de Skyrim e guarnições de The Witcher 3). Só existem a menos de 130 m do jogador. Quantos são, onde ficam e o ritmo do treino: números do Claude, dono não escolheu. Ainda não lutam com bicho nem bandido. O peitoral de ferro furava a capa nas costas, no soldado e no jogador: consertado na malha da capa.
 - **Falta:** gente e lojas funcionando, ruas calçadas (o chão é terra batida), zona segura, música; degraus no lugar das rampas (a cidade média tem duas faixas vazias de uns 48 m); casarão aberto por trás; fps medido dentro da cidade grande; vídeo no jogo de verdade.
 
 ### P22 — Chefes, mini chefes e masmorras do mapa do dono (pedido de 08/12, cobrado em 20/12)

@@ -18,9 +18,12 @@ const VIEWS: Dictionary[String, Array] = {
 	"inside": [Vector3(0.55, 0.12, 0.0), Vector3(-0.4, 0.0, 0.05)],
 	"above": [Vector3(1.5, 0.9, 1.3), Vector3(0.0, 0.0, 0.0)],
 	"sentries": [Vector3(1.2, 0.0, 0.03), Vector3(1.03, 0.0, 0.0)],
-	"drill": [Vector3(0.52, 0.0, -0.36), Vector3(0.4, -0.01, -0.45)],
+	"drill": [Vector3(0.5, 0.0, -0.36), Vector3(0.4, -0.01, -0.45)],
 	"street": [Vector3(0.5, 0.0, 0.0), Vector3(0.0, 0.0, 0.0)],
 }
+
+## Guardado: os soldados perguntam a altura do chão a ele.
+var _terrain: WildsTerrain
 
 @onready var _camera: Camera3D = $Camera
 
@@ -59,6 +62,7 @@ func _garrison(terrain: WildsTerrain) -> void:
 
 	garrison.posts = PostGarrison.held_posts(terrain.clearing.pads.places)
 	garrison.listener = _camera
+	_terrain = terrain
 	garrison.ground = terrain.height_at
 	add_child(garrison)
 	garrison.look_around()
