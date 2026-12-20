@@ -36,6 +36,15 @@ const CHAR_SHARE: float = 0.35
 const BURN_GLOW_COLOR: Color = Color(1.0, 0.32, 0.06)
 const BURN_GLOW_ENERGY: float = 3.0
 const EMBER_COLOR: Color = Color(1.0, 0.38, 0.1)
+## Caindo dentro do fogo que o matou, a silhueta do corpo aparece por cima das chamas (no Genshin o
+## inimigo continua visível sob o efeito): inteira por IN_FIRE_SECONDS, quase toda a queda, e some
+## em IN_FIRE_FADE_SECONDS, quando o fogo já virou fumaça. Número do Claude, dono não escolheu.
+const IN_FIRE_SHADER: Shader = preload("res://features/mobs/creature_burn.gdshader")
+const IN_FIRE_SECONDS: float = 0.8
+const IN_FIRE_FADE_SECONDS: float = 0.5
+const IN_FIRE_STRENGTH: float = 0.85
+## Depois de todo fogo e fumaça (a maior prioridade deles é 5).
+const IN_FIRE_PRIORITY: int = 10
 const SOUND: AudioStream = preload("res://art/audio/creature_vanish.tres")
 const SOUND_VOLUME_DB: float = -6.0
 const SOUND_BUS: StringName = &"Effects"
@@ -45,6 +54,7 @@ const SOUND_BUS: StringName = &"Effects"
 const WARM_DEPTH: float = 6.0
 const WARM_SCALE: float = 0.002
 
+static var _in_fire_material: ShaderMaterial
 static var _spark_process: ParticleProcessMaterial
 static var _ember_process: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
@@ -96,6 +106,35 @@ func play(
 	tween.tween_callback(done)
 
 
+## A silhueta de body, que o fogo acabou de matar, por cima das chamas enquanto ele cai.
+static func show_in_fire(body: Node3D, meshes: Array[GeometryInstance3D]) -> void:
+	var tween: Tween = body.create_tween()
+	var draw: Callable = func(strength: float) -> void:
+		for mesh in meshes:
+			mesh.set_instance_shader_parameter(&"strength", strength)
+
+	for mesh in meshes:
+		mesh.material_overlay = _in_fire()
+
+	draw.call(IN_FIRE_STRENGTH)
+	tween.tween_interval(IN_FIRE_SECONDS)
+	tween.tween_method(draw, IN_FIRE_STRENGTH, 0.0, IN_FIRE_FADE_SECONDS)
+	tween.tween_callback(
+		func() -> void:
+			for mesh in meshes:
+				mesh.material_overlay = null
+	)
+
+
+static func _in_fire() -> ShaderMaterial:
+	if _in_fire_material == null:
+		_in_fire_material = ShaderMaterial.new()
+		_in_fire_material.shader = IN_FIRE_SHADER
+		_in_fire_material.render_priority = IN_FIRE_PRIORITY
+
+	return _in_fire_material
+
+
 ## Aquece o sumiço de todas as espécies antes da primeira morte: cada uma desfaz um corpo dela,
 ## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
 ## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
@@ -122,6 +161,8 @@ static func _warm_body(body: CreatureBody) -> void:
 	effect = body.vanish(body.queue_free)
 	effect.is_silent = true
 	_warm_materials.append_array(effect.materials())
+	# The sinking took the overlay off: the first death by fire must not compile it mid-blast.
+	show_in_fire(body, effect._meshes)
 
 
 ## Os materiais que este fim está desfazendo (cópias, só deste bicho).
