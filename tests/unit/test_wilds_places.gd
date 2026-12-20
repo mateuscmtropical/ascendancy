@@ -167,8 +167,10 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 
 	for place in _places:
 		var center: Vector2 = place.built_rects()[-1].get_center()
+		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
+		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
 		var color: Color = WildsChunkBuilder.ground_color(
-			_terrain, center.x, center.y, _terrain.height_at(center.x, center.y)
+			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
 		var edge: float = place.built_rects()[-1].end.x + WildsPlace.EARTH_FADE + 2.0
 		var outside: Vector2 = Vector2(edge, center.y)
