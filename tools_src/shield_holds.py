@@ -97,6 +97,9 @@ SPRINTED_BOB = pose(TUCKED_BOB, face=P(0.0, 1.0, 1.0))
 WALL = pose(BLOCK, hips=T(-20, 8), chest=T(-12, 24), shield=P(-0.08, 0.40, 0.04), face=P(0.0, 1.0, 0.1), **ELBOWS_OUT)
 WALL_SETTLED = pose(WALL, pelvis=P(0.0, -0.03, -0.23), shield=P(-0.08, 0.39, 0.03))
 
+# a blow held on the buckler in both hands: driven back to the face, the trunk thrown back, the knees give
+WALL_HIT = pose(WALL, pelvis=P(0.0, -0.14, -0.27), hips=T(-20, 2), chest=T(-16, -1), shield=P(-0.08, 0.28, 0.12), face=P(0.0, 0.9, 0.45))
+
 # Bash 1: wound up over the right shoulder, swatted forward at the height of the face through a short lunge.
 BASH1_COCK = pose(
     PUSHED, pelvis=P(0.02, -0.08, -0.14), hips=T(-30, 2), chest=T(-48, 6), shield=P(0.12, 0.19, 0.16),
@@ -139,6 +142,7 @@ SLAM_HOLD_END = pose(SLAM_HOLD, pelvis=P(0.0, 0.40, -0.38), chest=T(14, 36))
 SHIELD_2H_CLIPS = {
     "Sword_Idle_Shield_2H_Loop": [(0, PUSHED), (45, PUSHED_BREATH), (90, PUSHED)],
     "Block_Shield_2H_Loop": [(0, WALL), (13, WALL_SETTLED), (26, WALL)],
+    "Shield_Hit_2H": [(0, PUSHED), (2, WALL), (4, WALL_HIT), (9, WALL_SETTLED), (18, PUSHED)],
     "Bash_Shield_1": [(0, PUSHED), (3, BASH1_COCK), (6, BASH1_HIT), (9, BASH1_HOLD), (13, BASH1_HOLD), (19, STEP_BACK), (26, PUSHED)],
     "Bash_Shield_2": [(0, BASH1_HOLD), (4, BASH2_COCK), (9, BASH2_HIT), (13, BASH2_HOLD), (22, STEP_BACK), (30, PUSHED)],
     "Bash_Shield_Heavy": [

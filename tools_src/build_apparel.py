@@ -53,6 +53,7 @@ CAPE_CHAINS = (-0.8, 0.0, 0.8)  # onde fica cada corrente na largura do pano (-1
 CAPE_LINKS = 4  # ossos por corrente, do fim da parte presa até a barra
 CAPE_PINNED = 0.1  # metros do alto do pano presos no peito (spine_03), sem balançar
 CAPE_CLEARANCE = 0.042  # folga do pano sobre a pele: passa por cima do mantelete e do peitoral de ferro
+CAPE_OVER_PLATE = 0.03  # folga a mais, depois do mantelete: a placa das costas do peitoral de ferro furava o pano
 CAPE_MANTLE = 0.03  # folga do mantelete dos ombros
 CAPE_PROFILE_STEPS = 8  # medidas do perfil das costas entre duas linhas da malha do pano
 
@@ -297,7 +298,7 @@ def cape(armature, sources: list, name: str, cloth: str, hem_height: float, fron
     widths = [shoulder * (0.92 + 0.45 * step / (fine - 1)) for step in range(fine)]
     sides = [-1.0 + 2.0 * column / (columns - 1) for column in range(columns)]
     # depths[coluna][passo]: o pano pendurado naquela faixa das costas
-    depths = [hanging([rear_at(tree, u * widths[step], heights[step], front) + CAPE_CLEARANCE for step in range(fine)]) for u in sides]
+    depths = [hanging([rear_at(tree, u * widths[step], heights[step], front) + CAPE_CLEARANCE + CAPE_OVER_PLATE * min((top - heights[step]) / 0.08, 1.0) for step in range(fine)]) for u in sides]
     link_length = (free - hem_height) / CAPE_LINKS
 
     def point(row: int, column: int) -> Vector:

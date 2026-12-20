@@ -51,6 +51,12 @@ const BODY_CAPSULES: Array[Array] = [
 	[&"calf_r", &"foot_r", 0.075, 0.0],
 ]
 
+## The cloth never swings round to the front of the body: a wall across the hips, this far (m) in
+## front of the pelvis bone, keeps it at the back. Stopping from a run and landing from a jump threw
+## it through the flank to the belly (recording of 20/12). As in Elden Ring, a cape overshoots
+## against the legs and settles. Number of Claude, the owner did not choose it.
+const FRONT_WALL: float = 0.02
+
 
 ## Põe em body os ossos soltos que a peça (esqueleto piece) traz e devolve o simulador que os
 ## balança, já filho de body; null se a peça não traz nenhum.
@@ -112,6 +118,8 @@ func _hang(bones: Array) -> void:
 	for capsule: Array in BODY_CAPSULES:
 		_add_capsule(capsule[0], capsule[1], capsule[2], capsule[3])
 
+	_add_front_wall()
+
 
 func _hang_chain(index: int, root: String, bones: Array) -> void:
 	var chain: String = root.trim_suffix(ROOT_SUFFIX)
@@ -137,6 +145,24 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_drag_damping_curve(index, drag_down_the_cloth)
 	set_gravity(index, GRAVITY)
 	set_gravity_direction(index, Vector3.DOWN)
+
+
+## The plane (its +Y side is where the cloth may be) facing backwards; the model looks to +Z.
+func _add_front_wall() -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+	var wall: SpringBoneCollisionPlane3D = SpringBoneCollisionPlane3D.new()
+	var to_pelvis: Basis = (
+		skeleton
+		. get_bone_global_rest(skeleton.find_bone(&"pelvis"))
+		. basis
+		. orthonormalized()
+		. inverse()
+	)
+
+	add_child(wall)
+	wall.bone_name = &"pelvis"
+	wall.position_offset = to_pelvis * Vector3.BACK * FRONT_WALL
+	wall.rotation_offset = Quaternion(to_pelvis * Basis(Vector3.RIGHT, -PI * 0.5))
 
 
 ## Uma cápsula do corpo, do osso from até o osso to e side para o lado, que o pano não atravessa.
