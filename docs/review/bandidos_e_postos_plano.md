@@ -4,9 +4,11 @@ Régua: a vila inicial. Referências: fotos reais de um parque de arenito esculp
 e fotos de pouso de tropeiro e de casa de pau a pique (guardadas fora do repositório), e jogos: os
 acampamentos de bandidos de The Witcher 3 (carroça saqueada na estrada, gaiola de preso) e de Skyrim
 (pedra alta nas costas, fogo no meio), os acampamentos de Zelda Breath of the Wild (vigia de madeira
-sobre a roda, caveira na entrada) e o Fort Haight de Elden Ring (forte pequeno que se lê de longe).
+sobre a roda, caveira na entrada), o Fort Haight de Elden Ring (forte que se lê de longe, casa
+forte no alto) e a cidade das forjas de Princesa Mononoke (paliçada de toras com passarela, torres,
+forja de barro debaixo de um telhado grande de tábuas).
 
-## Acampamento (feito neste turno)
+## Acampamento (feito)
 
 | Elemento | Medida | De onde vem |
 | --- | --- | --- |
@@ -28,10 +30,31 @@ A planta nasce do sorteio de cada lugar (WildsCampLayout): ordem dos paredões, 
 e lugar de cada barraca, pedras e pinheiros de fora. Onde o relevo pede patamares, nada grande cai na
 rampa.
 
+Turno 2: miudeza no terreiro (lenha empilhada, banquinhos de tora com balde e corda, ossos, pano no
+chão com tigela), cerca de 15 a 25 por acampamento; charque marrom-escuro; a carroça tombada mostra a
+lona para quem sobe a estrada; e o bando que caía dentro de pedra ou barraca nasce no chão livre mais
+perto (WildsPads.free_spot).
+
+## Forte (feito no turno 2)
+
+| Elemento | Medida | De onde vem |
+| --- | --- | --- |
+| Muro em polígono de 8 lados, paliçada dupla: toras apontadas por fora, fileira baixa por dentro, passarela de tábuas entre elas | raio de 78 m, pedaços de 8 m, 6 m por fora, passarela a 3,5 m, escada a cada 5 pedaços | cidade das forjas de Princesa Mononoke |
+| Torre em cada canto, base de blocos de arenito, tablado com parapeito e telhado de tábuas em quatro águas | 5,2 m de lado, 11,4 m até a ponta, 14 m com a bandeira | idem; Fort Haight |
+| Vala cavada no chão em volta do muro, estacas na beira de fora | 9 m de largura, 2,4 m de fundo | fortes de paliçada; Fort Haight |
+| Portão com duas torres, passarela coberta por cima, caveiras de boi, portas pesadas abertas para dentro, ponte de tábuas sobre a vala | 15 m de largura, vão de 5 m; ponte de 15 x 4 m | Mononoke; porteira dos acampamentos |
+| Casa do chefe no morro de arenito do fundo: casa comprida de tábuas sobre pedras, telhado íngreme com chifres cruzados, varanda, braseiros | 15 x 8 m, cumeeira a 8,2 m, morro de 5 m com paredões nas costas | Fort Haight (casa forte no alto); arenito dos acampamentos |
+| Forja com forno de barro e chaminé, fole, bigorna, tina, rebolo, carvão e barras | telhado de 11 x 9 m | as forjas de Mononoke |
+| Curral de varas com feno, cocho e abrigo das selas | 16 x 11 m | pouso de tropeiro |
+| Galpões de saque encostados no muro | 9 x 5 m, um por lado | The Witcher 3 |
+| Pátio: largo com a fogueira grande, ranchos, barracas, toldos, carga, gaiolas, armas, fogueiras, miudeza | ~70 peças de miudeza | os acampamentos |
+
+A planta é do WildsFortLayout: cantos, estrada, galpões e barracas saem do sorteio do lugar. A vala e o
+morro são relevo de verdade (WildsPlaceLayout.relief).
+
 ## Falta (próximos turnos)
 
 | Lugar | Ideia |
 | --- | --- |
-| Posto | muralha caiada inclinada com cunhais de pedra escura, guarita redonda de cúpula, portal com frontão, quartel comprido de telha, canhões |
-| Posto tomado | o mesmo posto saqueado: muro caído, barricada, as barracas e a carga deste acampamento |
-| Forte | os paredões e a paliçada do acampamento em duas rodas, com casa do chefe |
+| Posto | muralha baixa e grossa de pedra, guaritas nos cantos, canhões, quartel caiado, portão de arco |
+| Posto tomado | o mesmo posto saqueado: guarita caída, portão arrombado, fogo apagado, restos de luta, bandeira trocada |

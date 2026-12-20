@@ -5,8 +5,8 @@ extends RefCounted
 ## para a massa de longe, e até onde se vê com detalhe. Só dados, sem nó.
 ## Casa: origem no meio da fachada, o corpo vai para -Z (frente = +Z), como os lotes da vila.
 ## Forma simples: origem no meio da base, tamanho 1 (a escala da transformação dá o tamanho).
-## Pendente: tenda, paliçada, fogueira e torre de madeira do posto e do forte ainda são formas
-## simples com material liso; o acampamento tem modelos próprios (CAMP_*, art/outlaw_camp).
+## Pendente: tenda, paliçada, fogueira e torre de madeira do posto ainda são formas simples com
+## material liso; acampamento e forte dos bandidos têm modelos próprios (WildsOutlawParts).
 ## O streamer carrega 6 anéis de 64 m (~384 m): nenhum alcance daqui vale além disso.
 
 enum Part {
@@ -80,28 +80,6 @@ enum Part {
 	SIDE_WINDOW,
 	FLOWER_TUB,
 	BUNTING,
-	CAMP_ROCK_LONG,
-	CAMP_ROCK_SHORT,
-	CAMP_ROCK_GOBLET,
-	CAMP_ROCK_TOWER,
-	CAMP_ROCK_SLAB,
-	CAMP_RANCHO,
-	CAMP_WATCH_TOWER,
-	CAMP_GATE,
-	CAMP_PALISADE,
-	CAMP_STAKES,
-	CAMP_TENT_RIDGE,
-	CAMP_TENT_ROUND,
-	CAMP_AWNING,
-	CAMP_WAGON_WRECK,
-	CAMP_LOOT_CART,
-	CAMP_LOOT_PILE,
-	CAMP_SADDLES,
-	CAMP_FIRE,
-	CAMP_MEAT_RACK,
-	CAMP_CAGE,
-	CAMP_TORCH,
-	CAMP_WEAPON_RACK,
 }
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
@@ -349,60 +327,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},
 	Part.BUCKET: {"model": "res://art/props/Bucket_Wooden_1.gltf", "range": 40.0},
 	Part.SIGNPOST: {"model": "res://art/town/signpost.gltf", "range": SMALL_RANGE},
-	Part.CAMP_ROCK_LONG:
-	{"model": "res://art/outlaw_camp/rock_wall_long.gltf", "range": 420.0, "scene": true},
-	Part.CAMP_ROCK_SHORT:
-	{"model": "res://art/outlaw_camp/rock_wall_short.gltf", "range": 420.0, "scene": true},
-	Part.CAMP_ROCK_GOBLET:
-	{"model": "res://art/outlaw_camp/rock_goblet.gltf", "range": 420.0, "scene": true},
-	Part.CAMP_ROCK_TOWER:
-	{"model": "res://art/outlaw_camp/rock_tower.gltf", "range": 420.0, "scene": true},
-	Part.CAMP_ROCK_SLAB:
-	{"model": "res://art/outlaw_camp/rock_slab.gltf", "range": 380.0, "scene": true},
-	Part.CAMP_RANCHO: {"model": "res://art/outlaw_camp/rancho.gltf", "range": 380.0, "scene": true},
-	Part.CAMP_WATCH_TOWER:
-	{"model": "res://art/outlaw_camp/watch_tower.gltf", "range": 420.0, "scene": true},
-	Part.CAMP_GATE: {"model": "res://art/outlaw_camp/gate.gltf", "range": 380.0, "scene": true},
-	Part.CAMP_PALISADE:
-	{
-		"model": "res://art/outlaw_camp/palisade.gltf",
-		"range": 380.0,
-		"shadow": true,
-		"box": Vector3(4.1, 3.2, 0.5)
-	},
-	Part.CAMP_STAKES:
-	{
-		"model": "res://art/outlaw_camp/stakes.gltf",
-		"range": 200.0,
-		"shadow": true,
-		"box": Vector3(3.2, 1.3, 1.4)
-	},
-	Part.CAMP_TENT_RIDGE:
-	{"model": "res://art/outlaw_camp/ridge_tent.gltf", "range": 300.0, "scene": true},
-	Part.CAMP_TENT_ROUND:
-	{"model": "res://art/outlaw_camp/round_tent.gltf", "range": 300.0, "scene": true},
-	Part.CAMP_AWNING: {"model": "res://art/outlaw_camp/awning.gltf", "range": 200.0, "scene": true},
-	Part.CAMP_WAGON_WRECK:
-	{"model": "res://art/outlaw_camp/wagon_wreck.gltf", "range": 260.0, "scene": true},
-	Part.CAMP_LOOT_CART:
-	{"model": "res://art/outlaw_camp/loot_cart.gltf", "range": 200.0, "scene": true},
-	Part.CAMP_LOOT_PILE:
-	{"model": "res://art/outlaw_camp/loot_pile.gltf", "range": 130.0, "scene": true},
-	Part.CAMP_SADDLES:
-	{"model": "res://art/outlaw_camp/pack_saddles.gltf", "range": 130.0, "scene": true},
-	Part.CAMP_FIRE: {"model": "res://features/wilds/camp_fire.tscn", "range": 260.0, "scene": true},
-	Part.CAMP_MEAT_RACK:
-	{"model": "res://art/outlaw_camp/meat_rack.gltf", "range": 130.0, "scene": true},
-	Part.CAMP_CAGE: {"model": "res://art/outlaw_camp/cage.gltf", "range": 160.0, "scene": true},
-	Part.CAMP_TORCH:
-	{
-		"model": "res://art/outlaw_camp/torch.gltf",
-		"range": 200.0,
-		"shadow": true,
-		"box": Vector3(0.25, 2.3, 0.25)
-	},
-	Part.CAMP_WEAPON_RACK:
-	{"model": "res://art/outlaw_camp/weapon_rack.gltf", "range": 130.0, "scene": true},
 	Part.PROXY: {"range": FAR_RANGE, "near": DETAIL_RANGE},
 	Part.COLLIDER:
 	{
@@ -442,9 +366,19 @@ const HOUSES: Array[Part] = [
 ]
 
 
+## Os dados da peça: daqui ou, as dos bandidos, de WildsOutlawParts.
+static func spec_of(part: int) -> Dictionary:
+	return SPECS[part] if SPECS.has(part) else WildsOutlawParts.SPECS[part]
+
+
+## Nome da peça no enum dela (para o nome do nó).
+static func name_of(part: int) -> String:
+	return str(Part.find_key(part) if SPECS.has(part) else WildsOutlawParts.Part.find_key(part))
+
+
 ## Prédio único posto na cena como modelo inteiro (com a colisão dele).
 static func is_scene(part: int) -> bool:
-	return SPECS[part].get("scene", false)
+	return spec_of(part).get("scene", false)
 
 
 static func is_house(part: int) -> bool:
@@ -453,12 +387,12 @@ static func is_house(part: int) -> bool:
 
 ## Largura, altura e fundo da casa; ZERO para o que não é casa.
 static func size_of(part: int) -> Vector3:
-	return SPECS[part].get("size", Vector3.ZERO)
+	return spec_of(part).get("size", Vector3.ZERO)
 
 
 ## Até que distância a peça se vê (a casa, só até onde a massa de longe a substitui).
 static func range_of(part: int) -> float:
-	return SPECS[part].get("range", DETAIL_RANGE)
+	return spec_of(part).get("range", DETAIL_RANGE)
 
 
 static func fade_of(part: int) -> float:
@@ -467,7 +401,7 @@ static func fade_of(part: int) -> float:
 
 ## A partir de que distância a peça aparece (a massa de longe das casas).
 static func near_of(part: int) -> float:
-	return SPECS[part].get("near", 0.0)
+	return spec_of(part).get("near", 0.0)
 
 
 ## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre e catedral não são).
@@ -476,7 +410,7 @@ static func has_far_mass(part: int) -> bool:
 
 
 static func has_shadow(part: int) -> bool:
-	return is_house(part) or SPECS[part].get("shadow", false)
+	return is_house(part) or spec_of(part).get("shadow", false)
 
 
 ## Colisão da peça: caixa (tamanho, centro no espaço da peça) ou (ZERO, ZERO) sem colisão.
@@ -490,10 +424,10 @@ static func collider_of(part: int) -> Array[Vector3]:
 	if is_house(part):
 		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]
 
-	if SPECS[part].has("box"):
-		return [SPECS[part]["box"], Vector3(0.0, SPECS[part]["box"].y * 0.5, 0.0)]
+	if spec_of(part).has("box"):
+		return [spec_of(part)["box"], Vector3(0.0, spec_of(part)["box"].y * 0.5, 0.0)]
 
-	if SPECS[part].get("solid", false):
+	if spec_of(part).get("solid", false):
 		return [Vector3.ONE, Vector3(0.0, 0.5, 0.0)]
 
 	return [Vector3.ZERO, Vector3.ZERO]

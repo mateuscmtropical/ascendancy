@@ -49,9 +49,11 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 
 		_measure(place, ground_at)
 
-		# A do acampamento vem depois da medida: ela foge da rampa entre os patamares do miolo.
+		# A dos bandidos vem depois da medida: ela foge da rampa entre os patamares do miolo.
 		if place.kind == WildsPlace.Kind.CAMP:
 			place.layout = WildsCampLayout.of(place)
+		elif place.kind == WildsPlace.Kind.STRONGHOLD:
+			place.layout = WildsFortLayout.of(place)
 
 		_register(place, _cells)
 
@@ -62,6 +64,12 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 func blend_height(x: float, z: float, natural_height: float) -> float:
 	for place: WildsPlace in near(x, z):
 		var away: float = place.distance_to_core(x, z)
+
+		if away < place.ring and place.layout != null:
+			return (
+				lerpf(place.floor_at(x, z), natural_height, smoothstep(0.0, place.ring, away))
+				+ place.layout.relief(Vector2(x, z))
+			)
 
 		if away < place.ring:
 			return lerpf(place.floor_at(x, z), natural_height, smoothstep(0.0, place.ring, away))
@@ -106,6 +114,17 @@ func lawn_at(point: Vector2) -> Rect2:
 			return place.layout.lawn()
 
 	return Rect2()
+
+
+## O ponto mais perto de `point` com `radius` metros livres das peças do lugar dos bandidos que o
+## cobre (o próprio ponto fora deles): onde um bando pode nascer sem cair dentro de pedra ou
+## barraca.
+func free_spot(point: Vector2, radius: float) -> Vector2:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout is WildsOutlawLayout and place.clear().has_point(point):
+			return (place.layout as WildsOutlawLayout).free_spot(point, radius)
+
+	return point
 
 
 ## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.

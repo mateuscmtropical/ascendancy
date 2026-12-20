@@ -1,7 +1,8 @@
 extends GutTest
 ## A planta dos acampamentos de bandidos (world/wilds_camp_layout.gd): cinco diferentes, cada um com
 ## a fogueira, o rancho, a vigia, a carroça tombada e a carga; nada em cima de nada; o portal
-## aberto; e de qualquer ponto onde um bando pode nascer se chega à fogueira andando.
+## aberto; de qualquer ponto onde um bando pode nascer se chega à fogueira andando; o terreiro tem
+## miudeza; e o bando nunca nasce dentro de pedra ou barraca.
 
 ## Corpo de um bandido (m) e o passo da grade em que se procura caminho.
 const BODY: float = 0.5
@@ -23,12 +24,12 @@ func before_all() -> void:
 
 func test_every_camp_has_its_whole_story() -> void:
 	var wanted: Array[int] = [
-		WildsPlaceParts.Part.CAMP_FIRE,
-		WildsPlaceParts.Part.CAMP_GATE,
-		WildsPlaceParts.Part.CAMP_RANCHO,
-		WildsPlaceParts.Part.CAMP_WATCH_TOWER,
-		WildsPlaceParts.Part.CAMP_WAGON_WRECK,
-		WildsPlaceParts.Part.CAMP_ROCK_GOBLET,
+		WildsOutlawParts.Part.FIRE,
+		WildsOutlawParts.Part.GATE,
+		WildsOutlawParts.Part.RANCHO,
+		WildsOutlawParts.Part.WATCH_TOWER,
+		WildsOutlawParts.Part.WAGON_WRECK,
+		WildsOutlawParts.Part.ROCK_GOBLET,
 	]
 
 	assert_eq(_camps.size(), 5)
@@ -41,14 +42,12 @@ func test_every_camp_has_its_whole_story() -> void:
 		)
 
 		assert_gt(
-			_count(
-				camp, [WildsPlaceParts.Part.CAMP_TENT_RIDGE, WildsPlaceParts.Part.CAMP_TENT_ROUND]
-			),
+			_count(camp, [WildsOutlawParts.Part.TENT_RIDGE, WildsOutlawParts.Part.TENT_ROUND]),
 			2,
 			"%s sleeps a band" % camp.name
 		)
-		assert_gt(_count(camp, [WildsPlaceParts.Part.CAMP_LOOT_PILE]), 0)
-		assert_gt(_count(camp, [WildsPlaceParts.Part.CAMP_PALISADE]), 12)
+		assert_gt(_count(camp, [WildsOutlawParts.Part.LOOT_PILE]), 0)
+		assert_gt(_count(camp, [WildsOutlawParts.Part.PALISADE]), 12)
 
 
 func test_no_two_camps_are_alike() -> void:
@@ -101,6 +100,47 @@ func test_the_ground_is_worn_at_the_fire_and_grassy_by_the_palisade() -> void:
 		assert_eq(_terrain.clearing.pads.earth_share(camp.center.x, camp.center.y), 1.0)
 		assert_true(_terrain.clearing.pads.is_built(camp.center.x, camp.center.y))
 		assert_false(_terrain.clearing.pads.is_built(edge.x, edge.y), "grass at the corner")
+
+
+func test_the_yard_is_lived_in() -> void:
+	var clutter: Array[int] = [
+		WildsOutlawParts.Part.WOODPILE,
+		WildsOutlawParts.Part.STOOLS,
+		WildsOutlawParts.Part.CLOTH_HEAP,
+		WildsOutlawParts.Part.BONES,
+		WildsPlaceParts.Part.BUCKET,
+	]
+
+	for camp in _camps:
+		assert_gt(_count(camp, clutter), 10, "%s: firewood, stools, bones, cloth" % camp.name)
+
+
+func test_the_fallen_wagon_shows_its_canvas_to_whoever_comes_up_the_road() -> void:
+	for camp in _camps:
+		var gate: Vector2 = WildsPlacePlan.side_toward(camp, Vector2.ZERO)
+		var wreck: Array = _pieces(camp, WildsOutlawParts.Part.WAGON_WRECK)[0]
+		# O lado +X do modelo (lona e carga) no mundo, para o giro em Y da peça.
+		var canvas: Vector2 = Vector2(cos(wreck[2]), -sin(wreck[2]))
+
+		assert_gt(canvas.dot(gate), 0.8, camp.name)
+
+
+func test_a_band_is_never_born_inside_a_tent_or_a_rock() -> void:
+	for camp in _camps:
+		var layout: WildsCampLayout = camp.layout
+		var moved: Array = layout.houses.map(
+			func(lot: WildsPlaceLot) -> Vector2: return layout.free_spot(lot.center, 4.0)
+		)
+
+		assert_eq(
+			moved.filter(func(spot: Vector2) -> bool: return layout.house_distance(spot) < 4.0),
+			[],
+			camp.name
+		)
+
+
+func _pieces(camp: WildsPlace, part: int) -> Array:
+	return camp.layout.pieces.filter(func(piece: Array) -> bool: return piece[0] == part)
 
 
 func _count(camp: WildsPlace, parts: Array) -> int:

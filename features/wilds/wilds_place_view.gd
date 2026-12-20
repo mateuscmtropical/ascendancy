@@ -109,7 +109,7 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 
 		return
 
-	if WildsPlaceParts.SPECS[part].has("painted"):
+	if WildsPlaceParts.spec_of(part).has("painted"):
 		var shade: Shade = Shade.CASTS if WildsPlaceParts.has_shadow(part) else Shade.NONE
 
 		_join(part, WildsPlaceModels.meshes_of(part)[0][0], transforms, shade)
@@ -173,7 +173,7 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> Mu
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
+	instance.name = "%s_%d" % [WildsPlaceParts.name_of(part), get_child_count()]
 	_fade(instance, part)
 	add_child(instance)
 	instance.set_meta(&"part", part)

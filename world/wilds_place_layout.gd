@@ -63,6 +63,11 @@ func lawn() -> Rect2:
 	return place.core()
 
 
+## Metros que a planta cava (negativo) ou ergue no chão achatado do miolo: vala, morro.
+func relief(_spot: Vector2) -> float:
+	return 0.0
+
+
 ## Quanto o chão é terra batida: só o rodapé das casas.
 func earth_share(spot: Vector2) -> float:
 	return 1.0 - smoothstep(APRON.x, APRON.y, house_distance(spot))

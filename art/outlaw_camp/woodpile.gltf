@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "063e32424b9d6513c9f9bc6c321a207b"
+   "buffer_md5": "c17d0e952c375d24e80d0a3f260768a9"
   }
  },
  "scene": 0,
@@ -19,7 +19,7 @@
  "nodes": [
   {
    "mesh": 0,
-   "name": "Body31-convcolonly"
+   "name": "Body71-convcolonly"
   },
   {
    "mesh": 1,
@@ -38,7 +38,7 @@
  ],
  "meshes": [
   {
-   "name": "Body31-convcolonly",
+   "name": "Body71-convcolonly",
    "primitives": [
     {
      "attributes": {
@@ -107,10 +107,10 @@
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 1109,
+   "count": 2709,
    "max": [
     2.0899999141693115,
-    1.3128184080123901,
+    1.31269109249115,
     0.9541322588920593
    ],
    "min": [
@@ -123,26 +123,26 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 1109,
+   "count": 2709,
    "type": "VEC3"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1109,
+   "count": 2709,
    "type": "VEC2"
   },
   {
    "bufferView": 6,
    "componentType": 5123,
-   "count": 1109,
+   "count": 2709,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 7,
    "componentType": 5123,
-   "count": 2160,
+   "count": 5280,
    "type": "SCALAR"
   },
   {
@@ -208,68 +208,68 @@
   },
   {
    "buffer": 0,
-   "byteLength": 13308,
+   "byteLength": 32508,
    "byteOffset": 648,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 13308,
-   "byteOffset": 13956,
+   "byteLength": 32508,
+   "byteOffset": 33156,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8872,
-   "byteOffset": 27264,
+   "byteLength": 21672,
+   "byteOffset": 65664,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8872,
-   "byteOffset": 36136,
+   "byteLength": 21672,
+   "byteOffset": 87336,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 4320,
-   "byteOffset": 45008,
+   "byteLength": 10560,
+   "byteOffset": 109008,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 288,
-   "byteOffset": 49328,
+   "byteOffset": 119568,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 288,
-   "byteOffset": 49616,
+   "byteOffset": 119856,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 192,
-   "byteOffset": 49904,
+   "byteOffset": 120144,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 192,
-   "byteOffset": 50096,
+   "byteOffset": 120336,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 72,
-   "byteOffset": 50288,
+   "byteOffset": 120528,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 50360,
+   "byteLength": 120600,
    "uri": "woodpile.bin"
   }
  ]

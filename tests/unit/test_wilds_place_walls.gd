@@ -1,8 +1,8 @@
 extends GutTest
 ## As peças dos lugares do plano (world/wilds_place_*.gd) e a vista delas
 ## (features/wilds/wilds_place_view.gd): muro fechado fora os portões, posto tomado com trechos
-## caídos e bandeira de bandido, forte de paliçada dupla, cidade por quarteirão sem peça repetida,
-## desenho com alcance e sumiço, sombra só perto e colisão só com o pedaço sólido.
+## caídos e bandeira de bandido, forte com modelos próprios, cidade por quarteirão sem peça
+## repetida, desenho com alcance e sumiço, sombra só perto e colisão só com o pedaço sólido.
 
 const SEED: int = Wilds.DEFAULT_SEED
 ## O streamer carrega 6 anéis de 64 m: além disso nenhuma peça está na cena.
@@ -74,13 +74,13 @@ func test_a_camp_is_drawn_with_its_own_models() -> void:
 		WildsPlaceParts.Part.STONE_BOX,
 	]
 
-	assert_eq(probe.count(WildsPlaceParts.Part.CAMP_FIRE), 1)
-	assert_gt(probe.count(WildsPlaceParts.Part.CAMP_ROCK_LONG), 2, "sandstone at its back")
+	assert_eq(probe.count(WildsOutlawParts.Part.FIRE), 1)
+	assert_gt(probe.count(WildsOutlawParts.Part.ROCK_LONG), 2, "sandstone at its back")
 
 	for part in simple:
 		assert_eq(probe.count(part), 0, "no plain shapes left")
 
-	for part: int in [WildsPlaceParts.Part.CAMP_PALISADE, WildsPlaceParts.Part.CAMP_STAKES]:
+	for part: int in [WildsOutlawParts.Part.PALISADE, WildsOutlawParts.Part.STAKES]:
 		var planned: Array = place.layout.pieces.filter(
 			func(piece: Array) -> bool: return piece[0] == part
 		)
@@ -88,28 +88,29 @@ func test_a_camp_is_drawn_with_its_own_models() -> void:
 		assert_eq(probe.count(part), planned.size(), "the chunks together hold the whole plan")
 
 
-func test_the_stronghold_has_a_double_palisade_wooden_towers_and_a_gate() -> void:
+func test_the_stronghold_is_drawn_with_its_own_models() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.STRONGHOLD)
 	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.STRONGHOLD)
-	var outer: Rect2 = place.core().grow(-WildsPlaceCamp.WALL_INSET)
-	var inner: Rect2 = place.core().grow(-WildsPlaceCamp.INNER_INSET)
-	var gate: int = ceili(WildsPlaceCamp.FORT_GATE)
+	var simple: Array[int] = [
+		WildsPlaceParts.Part.TOWER_WOOD,
+		WildsPlaceParts.Part.TENT_A,
+		WildsPlaceParts.Part.TENT_B,
+		WildsPlaceParts.Part.WOOD_BOX,
+	]
 
-	for rect: Rect2 in [outer, inner]:
-		var open: Array[int] = WildsPlaceProbe.open_meters(rect, _on_line(rect, probe))
-		var open_total: int = open.reduce(
-			func(sum: int, meters: int) -> int: return sum + meters, 0
+	assert_eq(probe.count(WildsOutlawParts.Part.FORT_GATEHOUSE), 1)
+	assert_eq(probe.count(WildsOutlawParts.Part.FORT_HALL), 1)
+
+	for part in simple:
+		assert_eq(probe.count(part), 0, "no plain shapes left")
+
+	for part: int in [WildsOutlawParts.Part.FORT_WALL, WildsOutlawParts.Part.FORT_TOWER]:
+		var planned: Array = place.layout.pieces.filter(
+			func(piece: Array) -> bool: return piece[0] == part
 		)
 
-		assert_between(open_total, gate - SEAM_SLACK, gate + SEAM_SLACK * 4, "one gate per ring")
+		assert_eq(probe.count(part), planned.size(), "the chunks together hold the whole plan")
 
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TOWER_WOOD), 11, "corners, gates and along the outer ring"
-	)
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TENT_A) + probe.count(WildsPlaceParts.Part.TENT_B), 20
-	)
-	assert_gt(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 1)
 	assert_gt(
 		place.core_half, WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CAMP).core_half * 2.0
 	)
@@ -295,22 +296,6 @@ func _corner_chunk(kind: WildsPlace.Kind) -> WildsChunk:
 	var corner: Vector2 = place.center - Vector2.ONE * (place.core_half - 6.0)
 
 	return WildsChunkBuilder.build(_terrain, Vector2i((corner / WildsChunk.SIZE).floor()))
-
-
-## As caixas de colisão que estão sobre a linha do retângulo (as da paliçada, não as das tendas).
-func _on_line(rect: Rect2, probe: WildsPlaceProbe) -> Array[Transform3D]:
-	var found: Array[Transform3D] = []
-	var inside: Rect2 = rect.grow(-1.0)
-	var outside: Rect2 = rect.grow(1.0)
-
-	for piece in probe.pieces(WildsPlaceParts.Part.COLLIDER):
-		var spot: Vector2 = Vector2(piece.origin.x, piece.origin.z)
-		var is_long: bool = piece.basis.get_scale().x > piece.basis.get_scale().z * 3.0
-
-		if is_long and outside.has_point(spot) and not inside.has_point(spot):
-			found.append(piece)
-
-	return found
 
 
 func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:

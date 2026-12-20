@@ -84,7 +84,7 @@ func test_the_core_is_flat_at_the_height_of_its_level() -> void:
 		var worst: float = 0.0
 
 		for point in _grid_over(place.core()):
-			var height: float = _terrain.height_at(point.x, point.y)
+			var height: float = _flat_height(point.x, point.y)
 
 			worst = maxf(worst, absf(height - place.floor_at(point.x, point.y)))
 
@@ -324,6 +324,17 @@ func _grid_over(rect: Rect2) -> Array[Vector2]:
 
 
 ## A maior inclinação no miolo (`in_core`), ou no anel além da inclinação natural do mesmo passo.
+## A altura do chão sem o que a planta cava ou ergue (a vala e o morro do forte têm o teste deles).
+func _flat_height(x: float, z: float) -> float:
+	var height: float = _terrain.height_at(x, z)
+
+	for place: WildsPlace in _terrain.clearing.pads.near(x, z):
+		if place.layout != null and place.distance_to_core(x, z) < place.ring:
+			height -= place.layout.relief(Vector2(x, z))
+
+	return height
+
+
 func _steepest(place: WildsPlace, in_core: bool) -> float:
 	var reach: float = place.core_half + place.ring
 	var steps: int = int(reach * 2.0 / SLOPE_STEP)
@@ -343,7 +354,7 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 			place.distance_to_core(from.x, from.y) == 0.0
 			and place.distance_to_core(to.x, to.y) == 0.0
 		)
-		var slope: float = absf(_rise(_terrain.height_at, from, to))
+		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
 		if is_core == in_core:
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))

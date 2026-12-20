@@ -18,14 +18,13 @@ def woodpile(m: Model) -> None:
         for y in (-0.28, 0.28):
             m.log((x, y, -0.1), (x + m.random.uniform(-0.04, 0.04), y, 1.15), 0.045, GREY_WOOD, 0.85, 5)
 
-    for row, column in ((row, column) for row in range(4) for column in range(5 - row % 2)):
-        y = -0.2 + column * 0.1 + (0.05 if row % 2 else 0.0)
-        z = 0.12 + row * 0.2
-        length = m.random.uniform(1.6, 1.85)
-        start = m.random.uniform(-0.1, 0.1)
+    for row, column in ((row, column) for row in range(5) for column in range(12 - row % 2)):
+        x = -0.83 + column * 0.15 + (0.075 if row % 2 else 0.0) + m.random.uniform(-0.02, 0.02)
+        z = 0.09 + row * 0.165
+        reach = m.random.uniform(0.2, 0.26)
 
-        with at(m, start, (column - 2.0) * 0.12, z, 0.0, tilted(m.random.uniform(0.0, 360.0), "X")):
-            m.log((-length / 2, 0.0, 0.0), (length / 2, 0.0, 0.0), 0.085, m.tone(BROWN_WOOD, 0.15), 0.95, 5, bend=0.01)
+        with at(m, x, m.random.uniform(-0.04, 0.04), z, 0.0, tilted(m.random.uniform(0.0, 360.0), "Y")):
+            m.log((0.0, -reach, 0.0), (0.0, reach, 0.0), m.random.uniform(0.07, 0.085), m.tone(SPLIT if (row + column) % 3 else BROWN_WOOD, 0.15), 0.95, 5, bend=0.0)
 
     m.log((1.55, -0.6, 0.0), (1.55, -0.6, 0.5), 0.26, GREY_WOOD, 0.95, 9, bend=0.0)
 

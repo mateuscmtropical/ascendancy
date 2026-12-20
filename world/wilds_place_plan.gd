@@ -46,8 +46,8 @@ static func side_toward(place: WildsPlace, target: Vector2) -> Vector2:
 static func _load_model(part: int) -> void:
 	_lock.lock()
 
-	if WildsPlaceParts.SPECS[part].has("model") and not _models.has(part):
-		_models[part] = load(WildsPlaceParts.SPECS[part]["model"])
+	if WildsPlaceParts.spec_of(part).has("model") and not _models.has(part):
+		_models[part] = load(WildsPlaceParts.spec_of(part)["model"])
 
 	_lock.unlock()
 
@@ -60,5 +60,5 @@ static func _generators() -> Dictionary:
 		WildsPlace.Kind.POST: WildsPlacePost.fill,
 		WildsPlace.Kind.POST_TAKEN: WildsPlacePost.fill_taken,
 		WildsPlace.Kind.CAMP: WildsPlaceCamp.fill,
-		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill_stronghold,
+		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill,
 	}
