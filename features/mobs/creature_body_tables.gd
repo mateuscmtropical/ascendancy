@@ -1,0 +1,304 @@
+class_name CreatureBodyTables
+extends RefCounted
+## Tabelas de modelos, nomes, cores e montagem dos enfeites do corpo do bicho (CreatureBody).
+## Separado do CreatureBody para o arquivo dele caber no limite de linhas.
+
+const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
+const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
+	Creature.Species.BOAR: "boar",
+	Creature.Species.SLIME: "slime_blob",
+	Creature.Species.SLIME_BRUTE: "slime",
+	Creature.Species.WOLF: "wolf",
+	Creature.Species.GOBLIN_RAGGED: "goblin_ragged",
+	Creature.Species.GOBLIN: "goblin",
+	Creature.Species.BANDIT: "bandit",
+	Creature.Species.COW: "cow",
+	Creature.Species.HORSE: "horse",
+	Creature.Species.PIG: "pig",
+	Creature.Species.ZEBRA: "zebra",
+}
+## Corpo montado em cena própria em vez do glb da espécie.
+const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
+	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
+	Creature.Species.COW: "res://art/town/farm/animals/cow.gltf",
+	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
+	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
+	Creature.Species.ZEBRA: "res://art/town/farm/animals/zebra.gltf",
+}
+## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
+## CreatureStats.HEIGHT_BY_SPECIES: o goblin de tanguinha veste o goblin 2, menor.
+const STAND_IN_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
+	Creature.Species.GOBLIN_RAGGED: Creature.Species.GOBLIN,
+}
+const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
+	Creature.Species.BOAR: Color(0.45, 0.28, 0.16),
+	Creature.Species.SLIME: Color(0.35, 0.85, 0.3),
+	Creature.Species.SLIME_BRUTE: Color(0.18, 0.58, 0.22),
+	Creature.Species.WOLF: Color(0.5, 0.52, 0.58),
+	Creature.Species.GOBLIN_RAGGED: Color(0.68, 0.74, 0.34),
+	Creature.Species.GOBLIN: Color(0.55, 0.62, 0.2),
+	Creature.Species.BANDIT: Color(0.45, 0.2, 0.18),
+	Creature.Species.COW: Color(0.9, 0.87, 0.82),
+	Creature.Species.HORSE: Color(0.45, 0.28, 0.18),
+	Creature.Species.PIG: Color(0.9, 0.65, 0.62),
+	Creature.Species.ZEBRA: Color(0.85, 0.83, 0.8),
+}
+const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
+const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
+	Creature.Species.BOAR: "Boar",
+	Creature.Species.SLIME: "Slime",
+	Creature.Species.SLIME_BRUTE: "Great Slime",
+	Creature.Species.WOLF: "Wolf",
+	Creature.Species.GOBLIN_RAGGED: "Ragged Goblin",
+	Creature.Species.GOBLIN: "Goblin",
+	Creature.Species.BANDIT: "Bandit",
+	Creature.Species.COW: "Cow",
+	Creature.Species.HORSE: "Horse",
+	Creature.Species.PIG: "Pig",
+	Creature.Species.ZEBRA: "Zebra",
+}
+const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
+	&"Walk": &"Guard_Walk",
+	&"Run": &"Guard_Run",
+}
+const BAR_WIDTH: float = 1.0
+const BAR_HEIGHT: float = 0.12
+const BAR_ABOVE: float = 0.25
+const NAME_PIXEL_SIZE: float = 0.0009
+const CRYSTAL_ABOVE_BAR: float = 0.3
+const HEALTH_FULL_COLOR: Color = Color(0.42, 0.8, 0.22)
+const HEALTH_HALF_COLOR: Color = Color(0.96, 0.8, 0.18)
+const HEALTH_LOW_COLOR: Color = Color(0.88, 0.16, 0.13)
+const GREEN_SHARE: float = 0.6
+const YELLOW_SHARE: float = 0.3
+const RED_SHARE: float = 0.2
+const NOTICE_MARK_ABOVE_BAR: float = 0.75
+const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.15)
+const NOTICE_MARK_SCREEN_SIZE: float = 0.0012
+const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
+
+static var _bar_material: ShaderMaterial
+
+
+## Caminho do modelo da espécie (cena própria ou glb).
+static func model_path_for(species: Creature.Species) -> String:
+	var model_name: String = NAME_BY_SPECIES[species]
+	var glb_path: String = MODEL_PATH % [model_name, model_name]
+	var is_missing: bool = not ResourceLoader.exists(glb_path)
+
+	if is_missing and STAND_IN_BY_SPECIES.has(species):
+		return model_path_for(STAND_IN_BY_SPECIES[species])
+
+	return MODEL_PATH_BY_SPECIES.get(species, glb_path)
+
+
+## Cor da barra para esta parte da vida (0 a 1).
+static func health_color(share: float) -> Color:
+	var fade: float = smoothstep(YELLOW_SHARE, GREEN_SHARE, share)
+
+	if share <= RED_SHARE:
+		return HEALTH_LOW_COLOR
+
+	return HEALTH_HALF_COLOR.lerp(HEALTH_FULL_COLOR, fade)
+
+
+## Monta a barra de vida e o rótulo do nome sobre top e prende em owner.
+static func build_bar(owner: Node3D, bar: MeshInstance3D, name_tag: Label3D, top: float) -> void:
+	var quad: QuadMesh = QuadMesh.new()
+
+	if _bar_material == null:
+		_bar_material = ShaderMaterial.new()
+		_bar_material.shader = BAR_SHADER
+
+	quad.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
+	quad.material = _bar_material
+	bar.mesh = quad
+	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar.position.y = top + BAR_ABOVE
+	bar.visible = false
+	owner.add_child(bar)
+	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_tag.fixed_size = true
+	name_tag.pixel_size = NAME_PIXEL_SIZE
+	name_tag.font_size = 28
+	name_tag.outline_size = 8
+	name_tag.no_depth_test = true
+	name_tag.position.y = BAR_HEIGHT
+	name_tag.offset = Vector2(0.0, 18.0)
+	name_tag.visible = false
+	bar.add_child(name_tag)
+
+
+## O "!" amarelo que aparece quando o bicho vê o jogador.
+static func make_notice_mark(top: float) -> Label3D:
+	var label: Label3D = Label3D.new()
+
+	label.text = "!"
+	label.font_size = 96
+	label.outline_size = 24
+	label.modulate = NOTICE_COLOR
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = NOTICE_MARK_SCREEN_SIZE
+	label.no_depth_test = true
+	label.position.y = top + BAR_ABOVE + NOTICE_MARK_ABOVE_BAR
+
+	return label
+
+
+## Monta a cápsula provisória da espécie e devolve a altura dela (para a barra).
+static func build_capsule(
+	owner: Node3D,
+	capsule_node: MeshInstance3D,
+	material: StandardMaterial3D,
+	species: Creature.Species,
+	is_archer: bool
+) -> Dictionary:
+	var size: Vector2 = CreatureStats.BODY_BY_SPECIES[species]
+	var is_lying: bool = species in CreatureShape.LYING_SPECIES
+	var capsule: CapsuleMesh = CapsuleMesh.new()
+	var nose: MeshInstance3D = MeshInstance3D.new()
+	var nose_mesh: BoxMesh = BoxMesh.new()
+	var top: float = size.x * 2.0 if is_lying else size.y
+	var color: Color = ARCHER_COLOR if is_archer else COLOR_BY_SPECIES[species]
+
+	material.albedo_color = color
+	capsule.radius = size.x
+	capsule.height = maxf(size.y, size.x * 2.0)
+	capsule.material = material
+	capsule_node.mesh = capsule
+	capsule_node.rotation.x = PI * 0.5 if is_lying else 0.0
+	capsule_node.position.y = size.x if is_lying else size.y * 0.5
+	nose_mesh.size = Vector3.ONE * size.x * 0.5
+	nose_mesh.material = material
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0.0, top * 0.7, size.y * 0.5 if is_lying else size.x)
+	owner.add_child(nose)
+	owner.add_child(capsule_node)
+
+	return {"top": top, "color": color}
+
+
+## Acha o esqueleto e o osso da cabeça do modelo (bone -1 sem esqueleto ou sem cabeça).
+static func find_head(model: Node3D) -> Dictionary:
+	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D
+
+	if skeletons.is_empty():
+		return {"skeleton": null, "bone": -1}
+
+	skeleton = skeletons[0] as Skeleton3D
+
+	for bone in skeleton.get_bone_count():
+		if skeleton.get_bone_name(bone).to_lower().contains("head"):
+			return {"skeleton": skeleton, "bone": bone}
+
+	return {"skeleton": skeleton, "bone": -1}
+
+
+## Ajusta a altura do modelo para a espécie, tinge o pelo e junta a sombra numa malha só.
+static func prepare_model(
+	model: Node3D, meshes: Array[GeometryInstance3D], species: Creature.Species
+) -> Dictionary:
+	var top: float = 0.0
+	var model_scale: float = 1.0
+
+	for mesh in meshes:
+		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
+
+	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
+		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		model.scale *= model_scale
+		top = CreatureStats.HEIGHT_BY_SPECIES[species]
+
+	CreatureCoat.dye(meshes, species)
+	SingleShadow.cast_from(model)
+
+	return {"top": top, "scale": model_scale}
+
+
+## Parado e passos repetem: os modelos da fazenda não trazem os clipes em laço.
+static func loop_gaits(player: AnimationPlayer) -> void:
+	for clip in CreatureBody.GAIT_CLIPS.filter(player.has_animation):
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+
+
+## Escolhe o clipe de passo pela velocidade no chão (e de guarda quando rodeando com broquel).
+static func gait_clip(
+	player: AnimationPlayer, ground_speed: float, walk_speed: float, is_wary: bool
+) -> StringName:
+	var clip: StringName = CreatureBody.IDLE_CLIP
+
+	if ground_speed > walk_speed * CreatureBody.RUN_SHARE:
+		clip = CreatureBody.RUN_CLIP
+	elif ground_speed > CreatureBody.STILL_SPEED:
+		clip = CreatureBody.WALK_CLIP
+
+	if clip != CreatureBody.IDLE_CLIP and not player.has_animation(clip):
+		clip = (
+			CreatureBody.WALK_CLIP
+			if player.has_animation(CreatureBody.WALK_CLIP)
+			else CreatureBody.SLOW_WALK_CLIP
+		)
+
+	if is_wary and player.has_animation(GUARD_CLIP_BY_GAIT.get(clip, &"")):
+		return GUARD_CLIP_BY_GAIT[clip]
+
+	return clip
+
+
+## Solta a poeira da queda no chão embaixo de body (FallDust).
+static func raise_dust(body: Node3D, top: float) -> void:
+	var world: Node
+
+	if not body.is_inside_tree():
+		return
+
+	world = body.get_tree().current_scene
+	FallDust.burst(
+		world if world != null else body.get_tree().root,
+		body.global_position,
+		top * body.global_basis.get_scale().y
+	)
+
+
+## Inicia o efeito de sumiço (CreatureVanish) sobre body e devolve o nó dele.
+static func start_vanish(
+	body: Node3D,
+	meshes: Array[GeometryInstance3D],
+	player: AnimationPlayer,
+	top: float,
+	done: Callable,
+	burned: bool
+) -> CreatureVanish:
+	var effect: CreatureVanish = CreatureVanish.new()
+
+	effect.is_burned = burned
+	body.add_child(effect)
+	effect.play(body, meshes, player, top, done)
+
+	return effect
+
+
+## A barra ou o cristal aparecem para a câmera agora (ou sem câmera, em teste)?
+static func should_hold_over_head(
+	body: Node3D, head_bone: int, bar: MeshInstance3D, crystal: KarmaCrystal
+) -> bool:
+	var camera: Camera3D
+	var reach: float = CreatureBody.CRYSTAL_FOLLOW_DISTANCE
+
+	if head_bone < 0:
+		return false
+
+	if bar.visible:
+		return true
+
+	if crystal == null or not crystal.visible:
+		return false
+
+	camera = body.get_viewport().get_camera_3d() if body.is_inside_tree() else null
+
+	if camera == null:
+		return true
+
+	return camera.global_position.distance_squared_to(body.global_position) <= reach * reach

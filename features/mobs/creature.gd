@@ -240,11 +240,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	vitals.take_damage(damage)
 	_alert_group()
-	var is_breaking: bool = (
-		species == Species.BOAR
-		and _mood != Mood.FLEE
-		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
-	)
+
+	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
 
 	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
 
@@ -458,34 +455,31 @@ func _face(direction: Vector3, delta: float) -> void:
 
 
 func _keep_apart() -> void:
-	global_position = CreatureHerd.keep_in_pen(
+	var target: Vector3 = CreatureHerd.keep_in_pen(
 		global_position + CreatureShape.push_apart(self, group, prey), pen
 	)
+
+	if target != global_position:
+		global_position = target
 
 
 func _stick_to_ground() -> void:
 	var height: float = (
 		ground.call(global_position.x, global_position.z) if ground.is_valid() else NAN
 	)
-	var is_hopping: bool = species == Species.SLIME and _mood == Mood.HUNT
-	var hop: float = absf(sin(_seconds * SLIME_HOPS_PER_SECOND * PI)) * SLIME_HOP_HEIGHT
+	var target_y: float
 
 	if is_nan(height):
 		return
 
-	global_position.y = height + (hop if is_hopping else 0.0)
+	target_y = CreatureShape.ground_y_for(self, height, _seconds)
+
+	if target_y != global_position.y:
+		global_position.y = target_y
 
 
 func _die() -> void:
-	var xp: float = CreatureStats.XP_BY_SPECIES[species]
-
-	if _last_striker is PlayerController:
-		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(
-			Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned
-		)
-		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
-
+	CreatureBlows.credit_kill(self, _last_striker, _random.randi(), _was_burned)
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)

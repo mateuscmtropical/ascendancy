@@ -75,6 +75,17 @@ static func is_within_impact_reach(creature: Creature, impact: Impact) -> bool:
 	return creature.global_position.distance_squared_to(impact.origin) <= reach * reach
 
 
+## Altura de chão que o bicho ocupa neste instante (com o pulo do slime na caça).
+static func ground_y_for(creature: Creature, height: float, seconds: float) -> float:
+	if creature.species == Creature.Species.SLIME and creature.mood() == Creature.Mood.HUNT:
+		return (
+			height
+			+ absf(sin(seconds * Creature.SLIME_HOPS_PER_SECOND * PI)) * Creature.SLIME_HOP_HEIGHT
+		)
+
+	return height
+
+
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = creature.body_size()

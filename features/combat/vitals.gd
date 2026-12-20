@@ -24,13 +24,19 @@ const DEFENSE_SCALE: float = 100.0
 	Pool.HEALTH: 100.0,
 	Pool.MANA: 0.0,
 	Pool.STAMINA: 0.0,
-}
+}:
+	set(value):
+		max_by_pool = value
+		_refresh_process()
 ## Quanto volta por segundo.
 @export var regen_by_pool: Dictionary[Pool, float] = {
 	Pool.HEALTH: 0.0,
 	Pool.MANA: 0.0,
 	Pool.STAMINA: 0.0,
-}
+}:
+	set(value):
+		regen_by_pool = value
+		_refresh_process()
 ## Segundos sem gastar (ou sem apanhar, na vida) antes de começar a voltar.
 @export var regen_delay_by_pool: Dictionary[Pool, float] = {
 	Pool.HEALTH: 0.0,
@@ -41,7 +47,10 @@ const DEFENSE_SCALE: float = 100.0
 ## Somado ao máximo de cada barra (roupa); o nível sobe só max_by_pool.
 var bonus_by_pool: Dictionary[Pool, float] = {}
 ## Quanto da volta por segundo vale (roupa pesada freia a estamina).
-var regen_scale_by_pool: Dictionary[Pool, float] = {}
+var regen_scale_by_pool: Dictionary[Pool, float] = {}:
+	set(value):
+		regen_scale_by_pool = value
+		_refresh_process()
 ## Defesa de quem apanha (after_defense); 0 sem roupa.
 var defense: float = 0.0
 ## Fora de combate a estamina não gasta nem cansa (PlayerCombat liga a cada passo; pedido do dono).
@@ -62,6 +71,8 @@ func _process(delta: float) -> void:
 	var was_changed: bool = false
 
 	if is_dead():
+		set_process(false)
+
 		return
 
 	for pool in max_by_pool:
@@ -72,6 +83,8 @@ func _process(delta: float) -> void:
 
 	if was_changed:
 		changed.emit()
+
+	_refresh_process()
 
 
 static func damage_from_energy(energy: float) -> float:
@@ -94,6 +107,7 @@ static func passing_share(defense_points: float) -> float:
 func set_bonus(pool: Pool, amount: float) -> void:
 	bonus_by_pool[pool] = amount
 	_value_by_pool[pool] = minf(value(pool), maximum(pool))
+	_refresh_process()
 	changed.emit()
 
 
@@ -135,6 +149,7 @@ func spend(pool: Pool, amount: float) -> bool:
 
 	if pool == Pool.STAMINA and value(pool) <= 0.0:
 		_is_tired = true
+		_refresh_process()
 
 	return true
 
@@ -146,6 +161,7 @@ func take_damage(amount: float) -> void:
 	_set_value(Pool.HEALTH, value(Pool.HEALTH) - amount)
 
 	if is_dead():
+		set_process(false)
 		died.emit()
 
 
@@ -155,6 +171,7 @@ func refill() -> void:
 		_rest_seconds_by_pool[pool] = 0.0
 
 	_is_tired = false
+	_refresh_process()
 	changed.emit()
 
 
@@ -180,13 +197,35 @@ func set_base_maximum(pool: Pool, amount: float) -> void:
 
 	max_by_pool[pool] = roundf(amount)
 	_value_by_pool[pool] = clampf(maximum(pool) * kept_share, 0.0, maximum(pool))
+	_refresh_process()
 	changed.emit()
 
 
 func _set_value(pool: Pool, amount: float) -> void:
 	_value_by_pool[pool] = clampf(amount, 0.0, maximum(pool))
 	_rest_seconds_by_pool[pool] = 0.0
+	_refresh_process()
 	changed.emit()
+
+
+func _refresh_process() -> void:
+	set_process(_needs_process())
+
+
+func _needs_process() -> bool:
+	if is_dead():
+		return false
+
+	if _is_tired and value(Pool.STAMINA) >= TIRED_RECOVERY:
+		return true
+
+	for pool in max_by_pool:
+		var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
+
+		if regen > 0.0 and value(pool) < maximum(pool):
+			return true
+
+	return false
 
 
 func _regenerate(pool: Pool, delta: float) -> bool:
