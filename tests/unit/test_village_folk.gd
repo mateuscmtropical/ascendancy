@@ -94,28 +94,28 @@ func _is_on_a_walk(villager: BeatWalker) -> bool:
 	return not villager.beat.is_empty()
 
 
-## Os pontos do caminho dentro de uma casa ou encostados numa peça de colisão.
-func _blocked_on(layout: WildsPlaceLayout, beat: PackedVector2Array) -> Array:
-	var solids: Array = layout.pieces.filter(
-		func(piece: Array) -> bool:
-			return piece[0] in [WildsPlaceParts.Part.COLLIDER, WildsPlaceParts.Part.LAMP_POST]
-	)
+## Os pontos do caminho (a partir do centro da vila) dentro de uma casa ou encostados numa peça.
+func _blocked_on(layout: WildsPlaceLayout, beat: PackedVector2Array) -> Array[Vector2]:
 	var curve: Curve2D = Curve2D.new()
-	var lots: Array = layout.houses + solids.map(_lot_of)
+	var lots: Array = layout.houses + layout.pieces.filter(_is_solid).map(_lot_of)
+	var blocked: Array[Vector2] = []
 
 	for point in beat:
 		curve.add_point(point)
 
-	return (
-		Array(curve.tessellate_even_length(8, STEP_METERS))
-		. filter(
-			func(spot: Vector2) -> bool:
-				return lots.any(
-					func(lot: WildsPlaceLot) -> bool: return lot.distance_to(spot) < CLEARANCE
-				)
-		)
-		. map(func(spot: Vector2) -> Vector2: return (spot - layout.place.center).round())
-	)
+	for spot in curve.tessellate_even_length(8, STEP_METERS):
+		if lots.any(_is_touching.bind(spot)):
+			blocked.append((spot - layout.place.center).round())
+
+	return blocked
+
+
+func _is_touching(lot: WildsPlaceLot, spot: Vector2) -> bool:
+	return lot.distance_to(spot) < CLEARANCE
+
+
+func _is_solid(piece: Array) -> bool:
+	return piece[0] in [WildsPlaceParts.Part.COLLIDER, WildsPlaceParts.Part.LAMP_POST]
 
 
 func _lot_of(piece: Array) -> WildsPlaceLot:
