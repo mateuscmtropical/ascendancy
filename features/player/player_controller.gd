@@ -305,8 +305,6 @@ func _aim_spells() -> Vector3:
 	var aim: Vector3 = _caster.aim_at(_camera_yaw.aim_point(_caster.aim_offset()))
 	var to_aim: Vector3 = Vector3(aim.x - global_position.x, 0.0, aim.z - global_position.z)
 
-	_camera_yaw.hold_framing()
-
 	if to_aim.length() < CleaveSpell.MIN_AIM_DISTANCE:
 		return _camera_yaw.global_basis * Vector3.FORWARD
 

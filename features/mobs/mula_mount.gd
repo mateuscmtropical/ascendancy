@@ -42,6 +42,7 @@ func _ready() -> void:
 	_prompt.text = InputHints.prompt(PROMPT_ACTION, PROMPT_TEXT)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+	_mula.rider_left.connect(_on_rider_left)
 	_refresh_prompt()
 
 
@@ -57,15 +58,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Monta o jogador na mula ou, se ele já está montado, apeia.
 func toggle_ride(player: PlayerController) -> void:
-	var was_airborne: bool = _mula.is_airborne
-
 	if _rider != null:
 		_rider.dismount()
-		_rider = null
-		_refresh_prompt()
-
-		if was_airborne:
-			_descend_to_ground()
 
 		return
 
@@ -156,6 +150,15 @@ static func summon_flight_point(
 	start: Vector3, target: Vector3, arc: float, progress: float
 ) -> Vector3:
 	return start.lerp(target, progress) + Vector3.UP * arc * sin(progress * PI)
+
+
+## Quem apeia nem sempre passa por toggle_ride: a morte e o teletransporte também tiram da mula.
+func _on_rider_left(was_airborne: bool) -> void:
+	_rider = null
+	_refresh_prompt()
+
+	if was_airborne:
+		_descend_to_ground()
 
 
 func _on_body_entered(body: Node3D) -> void:
