@@ -21,6 +21,23 @@ func test_a_pickup_shows_its_name_and_count() -> void:
 	assert_eq(_toast.shown_lines(), ["Boar Tusk  x1", "Wolf Pelt  x2"])
 
 
+## O primeiro ícone de cada coisa montado no quadro do estouro eram 50 a 84 ms.
+func test_everything_creatures_trees_and_rocks_leave_has_its_icon_ready() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var left: Array[StringName] = []
+
+	rng.seed = 7
+
+	for draw in 40 * Creature.Species.size():
+		left.append_array(CreatureLoot.drops_of(draw % Creature.Species.size(), rng, draw % 3 == 0))
+
+	left.append_array(WildsHarvest.ITEM_BY_SORT.values())
+	_toast.prepare_icons()
+
+	for item in left:
+		assert_has(_toast._icons._textures, GearRoll.kind_of(item))
+
+
 func test_the_full_stack_never_covers_the_level_up_badge() -> void:
 	var screens: Array[Vector2] = [
 		Vector2(1920.0, 1080.0),
