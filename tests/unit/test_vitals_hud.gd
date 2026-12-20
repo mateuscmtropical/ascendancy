@@ -67,6 +67,41 @@ func test_the_bars_sit_in_the_top_left_corner() -> void:
 	assert_lt(bar.end.x, screen.x * 0.5, "não passa do meio")
 
 
+## Dono, 20/12: "eu cresci a de vida e a de mana cresceu junto".
+func test_each_bar_grows_only_with_its_own_attribute() -> void:
+	var screen: Vector2 = Vector2(1920.0, 1080.0)
+	var panel: AdminPanel = _hud.get_parent().get_node("AdminPanel")
+	var health: float = _hud.health_bar_rect(screen).size.x
+	var mana: float = _hud.mana_bar_rect(screen).size.x
+
+	panel.step("Health", 1)
+	assert_gt(_hud.health_bar_rect(screen).size.x, health + 15.0, "one point is seen")
+	assert_eq(_hud.mana_bar_rect(screen).size.x, mana)
+
+	health = _hud.health_bar_rect(screen).size.x
+	panel.step("Mana", 1)
+	assert_gt(_hud.mana_bar_rect(screen).size.x, mana + 15.0)
+	assert_eq(_hud.health_bar_rect(screen).size.x, health)
+
+
+func test_the_bars_start_short_and_never_pass_the_middle_of_the_screen() -> void:
+	var panel: AdminPanel = _hud.get_parent().get_node("AdminPanel")
+
+	for screen: Vector2 in [
+		Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0), Vector2(1600.0, 1200.0)
+	]:
+		assert_lt(_hud.health_bar_rect(screen).end.x, screen.x * 0.2)
+
+	panel.step("Health", HeroAttributes.MAX_LEVEL)
+	panel.step("Mana", HeroAttributes.MAX_LEVEL)
+
+	for screen: Vector2 in [
+		Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0), Vector2(1600.0, 1200.0)
+	]:
+		assert_almost_eq(_hud.health_bar_rect(screen).end.x, screen.x * 0.5, 0.5)
+		assert_almost_eq(_hud.mana_bar_rect(screen).end.x, screen.x * 0.5, 0.5)
+
+
 func test_the_xp_numbers_show_what_the_level_asks_for() -> void:
 	var combat: PlayerCombat = _hud.combat
 

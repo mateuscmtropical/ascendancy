@@ -24,7 +24,7 @@ uniform float fade = 1.0;
 void fragment() {
 	float across = abs(UV.y * 2.0 - 1.0);
 	float core = smoothstep(0.35, 0.0, across);
-	float halo = pow(1.0 - across, 2.0);
+	float halo = pow(max(1.0 - across, 0.0), 2.0);
 
 	ALBEDO = (core_color.rgb * core + halo_color.rgb * halo) * fade;
 }

@@ -26,7 +26,8 @@ void vertex() {
 }
 
 void fragment() {
-	float center = 1.0 - abs(UV.x * 2.0 - 1.0);
+	// max: com MSAA a UV passa da beirada (dragon_aura.gdshader).
+	float center = max(1.0 - abs(UV.x * 2.0 - 1.0), 0.0);
 	float core = smoothstep(1.0 - 1.6 / halo, 1.0 - 0.5 / halo, center);
 	float glow = pow(center, 3.0) * 0.3;
 

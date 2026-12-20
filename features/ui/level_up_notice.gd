@@ -21,8 +21,9 @@ signal opened
 const TOGGLE_ACTION: StringName = &"level_up"
 const CLOSE_ACTION: StringName = &"toggle_menu"
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
-## Selo embaixo das barras do canto de cima à esquerda (VitalsHud.CORNER_MARGIN).
-const BADGE_RECT: Rect2 = Rect2(48.0, 96.0, 64.0, 64.0)
+## Selo embaixo das barras do canto de cima à esquerda (VitalsHud.CORNER_MARGIN) e do número
+## do XP, com folga para o brilho dele.
+const BADGE_RECT: Rect2 = Rect2(48.0, 122.0, 64.0, 64.0)
 const BADGE_INK: Color = Color("4a2f0c")
 const POP_SECONDS: float = 0.22
 const BADGE_GOLD: Color = Color("e8b64c")

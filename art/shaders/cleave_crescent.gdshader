@@ -38,7 +38,7 @@ void fragment() {
 	vec2 point = (UV - 0.5) * 2.0;
 	float bend = point.x * point.x;
 	float front = -1.0 + sweep * bend;
-	float back = front + middle * pow(1.0 - bend, 0.7);
+	float back = front + middle * pow(max(1.0 - bend, 0.0), 0.7);
 	float depth = (point.y - front) / max(back - front, 0.001);
 	float inside = step(0.0, depth) * step(depth, 1.0) * step(bend, 1.0);
 	float edge = 1.0 - smoothstep(0.0, edge_share, depth);

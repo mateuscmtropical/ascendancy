@@ -27,7 +27,8 @@ void fragment() {
 	float left = metres_to_burn(body_place.z, body_place);
 	float along = body_place.z - TIME * run_speed;
 	float streak = smoothstep(0.32, 0.62, ember_noise(vec3(along * 0.07, UV.y * 7.0, 0.0)));
-	float across = 1.0 - abs(UV.x * 2.0 - 1.0);
+	// Com MSAA a UV passa da beirada: negativo em pow vira NaN, e o glow espalhava em branco.
+	float across = max(1.0 - abs(UV.x * 2.0 - 1.0), 0.0);
 
 	if (left < 0.0) {
 		discard;

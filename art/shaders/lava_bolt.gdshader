@@ -50,7 +50,8 @@ void vertex() {
 }
 
 void fragment() {
-	float center = 1.0 - abs(UV.x * 2.0 - 1.0);
+	// max: com MSAA a UV passa da beirada (dragon_aura.gdshader).
+	float center = max(1.0 - abs(UV.x * 2.0 - 1.0), 0.0);
 	float core = clamp((center - 1.0 + 1.0 / halo) * halo, 0.0, 1.0);
 	float lava = texture(noise_texture, vec2(UV.x * 1.5, height * 6.0 + TIME * flow_speed)).r;
 	float fine = texture(noise_texture, vec2(UV.x * 4.0 + 0.3, height * 14.0 + TIME * flow_speed * 1.8)).r;

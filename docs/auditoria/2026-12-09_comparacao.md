@@ -152,6 +152,7 @@ Status: EM ANDAMENTO — 19/12, ramo magia/dragao-cara. Visual de energia aprova
 - **Feito no v4 (19/12, espera o dono ver):** duas voltas largas e tortas em volta do círculo, sobe até ele, passa por cima das voltas e encara quem conjura, abre a boca e desce em S rugindo o bote inteiro (1,5 s), silêncio e estouro. Corpo de 371 m de modelo (era 263), voo de 8,6 s. Números do Claude, dono não escolheu. Vídeo: `Downloads/jogo/P26_dragao_v4.mp4`.
 - **Pedido depois do v4 (19/12):** "Acho que faltou som na hora que ele sai do círculo mágico". Medido: o rugido de saída toca no nível da chuva e some. Refazer com o portal rasgando, a saída com peso e um rugido audível. Feito no v5 (espera o dono ouvir): portal rasga ao soltar, golpe grave na saída e rugido novo, uns 10 dB acima da chuva. Vídeo: `Downloads/jogo/P26_dragao_v5.mp4`.
 - **Travadas, medidas em 20/12 (número do Claude: meta de 50 ms no pior quadro):** dragão com chuva 16 a 39 ms em 5 de 5 rodadas. A explosão de 23 s trava logo depois do estouro: na main 180 a 312 ms em 5 de 5, mais 650 a 890 ms uns 6 a 8 s depois em 4 de 5; neste ramo 50 a 196 ms, e a segunda travada não apareceu. É anterior ao dragão: consertar separado.
+- **Corpo branco no jogo do dono (20/12, com print):** com o antisserrilhado (MSAA) ligado, a beirada das fitas de luz dava um valor inválido e o brilho da tela o espalhava. Os vídeos eram gravados sem MSAA, por isso não aparecia. Consertado nas fitas e, pela mesma causa, no raio de lava, no raio da tempestade, nos dois efeitos do corte e na chuva. A cena de gravação agora usa MSAA 2x como o jogo dele.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.
@@ -567,6 +568,13 @@ Elden Ring, tranco do jogador: pequeno 233 ms até atacar / 500 ms até andar; m
 | Bandido | 4 | 24 a 33 | 2,97 s |
 
 Rolando na hora do golpe, ainda entraram: javali 1, lobo 2, goblin maltrapilho 1. O intervalo é fixo por bicho (ver F10): depois do segundo golpe o jogador já sabe o ritmo de cor.
+
+### P28 — Barras de vida e mana (pedido do dono, 20/12)
+Status: FEITO, falta o dono ver
+
+- **Pedido:** "eu cresci a de vida e a de mana cresceu junto, então nem preciso dizer que está errado, certo? E acho que o limite deveria ser até metade da tela, e talvez começar com a barra de vida ocupando menos espaço seja melhor pra dar uma sensação de progressão maior, junto da mana também".
+- **Feito:** cada barra cresce só com o atributo dela, um passo igual por ponto (uns 24 px numa tela de 1080), e chega ao meio da tela no nível 40. A vida começa com 200 px (eram 350) e a mana com 130. O fio de XP tem tamanho fixo. Larguras: número do Claude, dono não escolheu.
+- **Em aberto:** a vida máxima sobe 25% por ponto em cima do total: de 200 no nível 10 vai a 161.876 no 40. A barra não depende mais disso, mas o equilíbrio precisa de decisão.
 
 ---
 
