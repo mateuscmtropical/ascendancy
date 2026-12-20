@@ -60,7 +60,8 @@ func advance(delta: float, is_day: bool) -> void:
 
 	_tune.stream_paused = soundscape.is_music_held
 
-	if _level > 0.0 and not _tune.playing:
+	# Um player pausado diz que não está tocando: play() aqui recomeçaria a música do zero.
+	if _level > 0.0 and not _tune.playing and not _tune.stream_paused:
 		_tune.play()
 
 	if _level <= 0.0 and _tune.playing:
