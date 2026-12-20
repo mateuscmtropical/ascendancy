@@ -11,6 +11,7 @@ Blender axes: the body faces -Y, its left is +X. Measures in metres at the hero'
 import math
 import random
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -30,6 +31,7 @@ apparel.CLOTH.update({
 })
 PLATE_THICKNESS = 0.012
 CREASE = math.radians(38.0)
+TRINKET_SIZE = 0.075
 
 
 # ---------- sheets ----------
@@ -241,6 +243,41 @@ def shoulder(armature, side: str) -> list:
 
 # ---------- trunk ----------
 
+def drop_trinkets(obj) -> None:
+    """Deletes the loose bits of the hero's clothes smaller than TRINKET_SIZE (buckles, studs): grown into plates they
+    floated on the breastplate."""
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    # the GLB splits vertices along every seam: welded, an island is one piece of cloth again
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=0.0001)
+    seen, loose = set(), []
+
+    for start in mesh.verts:
+        if start in seen:
+            continue
+
+        island, frontier = [], [start]
+        seen.add(start)
+
+        while frontier:
+            vertex = frontier.pop()
+            island.append(vertex)
+            fresh = {edge.other_vert(vertex) for edge in vertex.link_edges} - seen
+            seen |= fresh
+            frontier += fresh
+
+        points = [obj.matrix_world @ vertex.co for vertex in island]
+        size = max(max(point[axis] for point in points) - min(point[axis] for point in points) for axis in range(3))
+
+        if size < TRINKET_SIZE:
+            loose += island
+
+    print(f"BUILT trinkets dropped: {len(loose)} of {len(mesh.verts)} vertices of {obj.name}")
+    bmesh.ops.delete(mesh, geom=loose, context="VERTS")
+    mesh.to_mesh(obj.data)
+    mesh.free()
+
+
 def trunk(armature, body, legs) -> list:
     """Breastplate over the body's own shape with a raised keel, gorget, three lames of fauld and a belt."""
     chest = ("spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01")
@@ -251,14 +288,15 @@ def trunk(armature, body, legs) -> list:
     waist_center, waist_x, waist_y = apparel.body_ring([body], waist + 0.05, 0.04)
     throat = only("spine_03", "neck_01")
     chest_front, waist_front = chest_center.y - chest_y - 0.032, waist_center.y - waist_y - 0.034
+    # the ridge down the middle of the breastplate, sunk at its sides so only the edge shows
     keel = [
-        [Vector((chest_center.x + x, chest_front + (waist_front - chest_front) * share + (0.02 if x else -0.022), neck.z - 0.09 - share * (neck.z - waist - 0.15))) for x in (-0.05, 0.0, 0.05)]
+        [Vector((chest_center.x + x, chest_front + (waist_front - chest_front) * share + (0.03 if x else -0.016), neck.z - 0.09 - share * (neck.z - waist - 0.15))) for x in (-0.06, 0.0, 0.06)]
         for share in (0.0, 0.35, 0.7, 1.0)
     ]
 
     return [
         apparel.shell(armature, body, "peitoral", 0.030, lambda g, p, s: g.startswith(chest), PLATE),
-        plate(armature, "quilha", keel, lambda p, r: {"spine_03": 1.0 - r / 3.0, "spine_01": r / 3.0}, RIM, False),
+        plate(armature, "quilha", keel, lambda p, r: {"spine_03": 1.0 - r / 3.0, "spine_01": r / 3.0}, PLATE, False),
         plate(armature, "gorjal", [hoop(neck, 0.125, 0.125, neck.z - 0.055), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
         plate(armature, "gorjal_aro", [hoop(neck, 0.11, 0.116, neck.z + 0.05), hoop(neck, 0.112, 0.118, neck.z + 0.066)], throat, RIM),
         plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),

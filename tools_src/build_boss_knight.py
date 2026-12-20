@@ -138,6 +138,9 @@ def build_prop(name: str, recipe, folder: Path) -> None:
 def build_body() -> None:
     armature, meshes = apparel.load_body("Male")
     body, sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Body", "Arms", "Legs", "Feet")]
+
+    armor.drop_trinkets(body)
+
     made = [
         *armor.trunk(armature, body, legs), *armor.limbs(armature, sleeves, legs, feet), *armor.shoulders(armature),
         *armor.helm(armature, meshes), *armor.cloths(armature, body, sleeves, legs),
