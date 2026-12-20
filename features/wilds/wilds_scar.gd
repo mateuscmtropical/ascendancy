@@ -40,6 +40,8 @@ var draft: WildsScarDraft
 var shown: WildsForeseenGround
 
 var _flora_by_chunk: Dictionary[Vector2i, WildsScarFlora] = {}
+## As plantas que ainda estão como um chão juntado aqui as deixou, até o pedaço delas ser pego.
+var _inherited_by_chunk: Dictionary[Vector2i, Array] = {}
 ## Cor do chão a cada CELL metros do canto de rect: a transparência diz onde é água e areia molhada.
 var _colors: PackedColorArray = PackedColorArray()
 var _is_flora_dirty: bool = false
@@ -194,6 +196,7 @@ func track_flora(view: WildsChunkView) -> void:
 	if seen != null:
 		seen = seen.seen_over(ground.mask().duplicate())
 
+	_give_back(view.chunk.coords)
 	forget_flora(view.chunk.coords)
 	_flora_by_chunk[view.chunk.coords] = WildsScarFlora.track_on_thread(view.content(), rect, seen)
 
@@ -204,6 +207,7 @@ func forget_flora(coords: Vector2i) -> void:
 		_flora_by_chunk[coords].finish()
 
 	_flora_by_chunk.erase(coords)
+	_inherited_by_chunk.erase(coords)
 
 
 ## A conta das plantas do pedaço já acabou (ou ele não tem plantas aqui)?
@@ -299,6 +303,20 @@ func restore_flora() -> void:
 
 	for coords in _flora_by_chunk:
 		_flora_by_chunk[coords].restore()
+
+	_inherited_by_chunk.keys().map(_give_back)
+
+
+## As plantas de old, que este chão cobre todo, voltam ao lugar quando o pedaço delas for pego
+## (track_flora), um por vez: todas de uma vez eram metade do tranco da troca.
+func inherit_flora(old: WildsScar) -> void:
+	old._forget_burnt()
+
+	for coords in old._flora_by_chunk:
+		_inherited_by_chunk.get_or_add(coords, []).append(old._flora_by_chunk[coords])
+
+	for coords in old._inherited_by_chunk:
+		_inherited_by_chunk.get_or_add(coords, []).append_array(old._inherited_by_chunk[coords])
 
 
 func add_fire(grid: FireGrid) -> void:
@@ -415,6 +433,13 @@ func _take_ready_bins() -> Dictionary[Vector2i, bool]:
 
 
 ## Larga o que o fogo alcançou, depois da thread que procura nele.
+func _give_back(coords: Vector2i) -> void:
+	for flora: WildsScarFlora in _inherited_by_chunk.get(coords, []):
+		flora.restore()
+
+	_inherited_by_chunk.erase(coords)
+
+
 func _forget_burnt() -> void:
 	_burn_thread.stop()
 	_burnt = null

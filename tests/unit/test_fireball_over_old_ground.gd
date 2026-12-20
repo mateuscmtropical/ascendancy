@@ -56,6 +56,28 @@ func test_two_fires_on_one_ground_keep_each_other_s_marks() -> void:
 	assert_gt(scar.ground.burn_at(start), 0.0)
 
 
+## Duas explosões cheias seguidas: o fogo da primeira segue em células largas no chão juntado.
+func test_wide_fire_stays_wide_when_craters_join() -> void:
+	var start: Vector3 = _open_world_at(null, Vector3.ZERO)
+	var old: WildsScarFires
+	var joined: WildsScarFires
+
+	_scars.prepare_blast(start, ExplosionEffect.STRONG_RADIUS)
+	_scars.flush_jobs()
+	old = _scars.scars()[0].fires
+	old.for_radius(ExplosionEffect.STRONG_RADIUS).ignite(start, 30.0)
+	old.for_radius(1.0).ignite(start + Vector3.LEFT * BESIDE, 2.0)
+	_scars.prepare_blast(start + Vector3.RIGHT * 60.0, ExplosionEffect.STRONG_RADIUS)
+	_scars.flush_jobs()
+	assert_eq(_scars.scars().size(), 1, "juntou")
+	joined = _scars.scars()[0].fires
+
+	assert_ne(joined, old)
+	assert_eq(joined.all()[0].cell_size, WildsScar.WIDE_FIRE_CELL)
+	assert_gt(joined.all()[0].burning_cell_count(), 0, "o largo no largo")
+	assert_gt(joined.small.burning_cell_count(), 0, "o miúdo no miúdo")
+
+
 ## Junto num chão maior, o antigo não devolve as plantas antes: elas acabam onde o maior as põe.
 func test_plants_of_a_joined_crater_end_where_the_new_ground_puts_them() -> void:
 	var start: Vector3 = _open_world_at(null, Vector3.ZERO)
@@ -137,6 +159,57 @@ func test_a_big_blast_by_the_town_opens_over_its_hidden_chunks() -> void:
 	assert_almost_eq(
 		_scars.height_at(near), _streamer.height_at(near.x, near.z), 0.01, "na altura do mundo"
 	)
+	assert_true(is_nan(_scars.height_at(Vector3(44.0, 0.0, 11.0))), "a cidade tem o próprio chão")
+	assert_lt(
+		WildsTownEdge.hidden_chunk(clearing, WildsChunk.coords_of(44.0, 11.0)).heights[0],
+		-6.0,
+		"o chão de cratera não corta a cripta"
+	)
+
+
+## As alas, os barris e o banco dos portões são da cena fixa: não descem com a cratera.
+func test_the_ground_around_the_gates_stays() -> void:
+	var clearing: WildsClearing = WildsClearing.hub_default()
+	var outside: Vector3 = Vector3(-125.0, 0.0, -57.0)
+	var bench: Vector3 = Vector3(-107.2, 0.0, -46.9)
+
+	_open_world_at(clearing, outside)
+	_scars.prepare_blast(outside, 30.0)
+	_scars.dig_crater(outside, 20.0, 5.0)
+	_scars.flush_jobs()
+
+	assert_lt(_scars.height_at(outside), _streamer.height_at(outside.x, outside.z) - 1.0)
+	assert_almost_eq(_scars.scars()[0].ground.height_at(bench), clearing.ground_height, 0.05)
+	assert_false(_scars.covers(bench), "nem queima")
+	assert_lte(
+		WildsTownEdge.kept_rects(clearing).size(), WildsTownEdge.SHADER_RECTS, "cabem no shader"
+	)
+
+
+## Restaurar o mundo no meio da troca de chão devolve as plantas do antigo.
+func test_restoring_midway_through_a_join_gives_the_plants_back() -> void:
+	var start: Vector3 = _open_world_at(null, Vector3.ZERO)
+	var floras: Array = []
+	var moved: int = 0
+
+	_scars.prepare_blast(start, 6.0)
+	_scars.dig_crater(start, 4.0, 1.5)
+	_scars.flush_jobs()
+	floras = _scars.scars()[0]._flora_by_chunk.values()
+
+	for flora: WildsScarFlora in floras:
+		moved += range(flora.plant_count()).filter(_is_moved.bind(flora)).size()
+
+	assert_gt(moved, 0, "a cratera mexeu nas plantas")
+	_scars.prepare_blast(start + Vector3.RIGHT * 20.0, 6.0)
+	_scars._place_scar(_scars.scars()[-1], [_scars.scars()[0]] as Array[WildsScar])
+	_scars.restore()
+	moved = 0
+
+	for flora: WildsScarFlora in floras:
+		moved += range(flora.plant_count()).filter(_is_moved.bind(flora)).size()
+
+	assert_eq(moved, 0)
 
 
 ## Abre o mundo com clearing e devolve onde começar (spot, ou o nascimento do mundo sem clareira).
@@ -173,6 +246,10 @@ func _fly_over(start: Vector3) -> void:
 
 	for grid: FireGrid in _scars.scars()[0].fires.all():
 		grid.advance(1.0)
+
+
+func _is_moved(entry: int, flora: WildsScarFlora) -> bool:
+	return flora._hidden[entry] != 0 or absf(flora._shifts[entry]) > 0.001
 
 
 ## A planta à vista está fora da altura do chão, ou está escondida sem queimado embaixo?

@@ -31,9 +31,14 @@ const WALL_FOOT: float = 1.5
 ## Recortes com bordas em múltiplos de WildsChunk.CELL (2 m): emenda sem fresta nem z-fighting.
 const HUB_CITY_CUTOUT: Rect2 = Rect2(-102.0, -96.0, 204.0, 184.0)
 
+## Fora do muro, o que a cena fixa pousa em volta dos portões da avenida (alas, barris, banco e
+## caixas: GATE_WINGS e GATE_ROADSIDE de tools_src/build_hub_scene.py). Ele não desce com o chão.
+const HUB_GATES: Array[Rect2] = [Rect2(-110.0, -72.0, 8.0, 30.0), Rect2(102.0, -72.0, 8.0, 26.0)]
+
 var footprint_rects: Array[Rect2] = []
 var open_rects: Array[Rect2] = []
 var cutout_rects: Array[Rect2] = []
+var gate_rects: Array[Rect2] = []
 var ground_height: float = 0.0
 var blend_width: float = HUB_BLEND_WIDTH
 var roads: WildsRoads
@@ -74,10 +79,13 @@ static func hub_default() -> WildsClearing:
 	var open_fields: Array[Rect2] = [HUB_RUINS_FIELD]
 	var cutouts: Array[Rect2] = [HUB_CITY_CUTOUT]
 	var hub_roads: WildsRoads = WildsRoads.hub_default()
-
-	return WildsClearing.new(
+	var hub: WildsClearing = WildsClearing.new(
 		footprints, HUB_GROUND_HEIGHT, HUB_BLEND_WIDTH, cutouts, hub_roads, open_fields
 	)
+
+	hub.gate_rects = HUB_GATES
+
+	return hub
 
 
 ## Distância euclidiana do ponto (x, z) até o chão achatado (0 dentro da vila ou do campo aberto).
@@ -165,9 +173,9 @@ func is_built(x: float, z: float) -> bool:
 	return _nearest_of(_built_rects, x, z) < WALL_FOOT or pads.is_built(x, z)
 
 
-## Distância (x, z) até o pé do muro ou das lavouras das cenas fixas; 0 ou menos lá dentro.
-func distance_to_built(x: float, z: float) -> float:
-	return _nearest_of(_built_rects, x, z) - WALL_FOOT
+## Distância (x, z) até onde o chão não pode mudar (WildsTownEdge.kept_rects); 0 ou menos lá dentro.
+func distance_to_kept(x: float, z: float) -> float:
+	return minf(_nearest_of(_built_rects, x, z) - WALL_FOOT, _nearest_of(gate_rects, x, z))
 
 
 ## Os retângulos sem grama do mundo: o chão das cenas fixas e o pé do muro delas.

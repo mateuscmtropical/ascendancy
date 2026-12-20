@@ -10,9 +10,8 @@ signal fire_died
 
 const MAX_SCARS: int = 6
 const JOB_BUDGET_USEC: int = 2000
-## Folga (metros) em volta da pegada do talho para acertar as plantas: a altura entre amostras do
-## chão é interpolada, então a amostra cavada mexe até uma célula do chão largo (2 m) para fora.
-## Número do Claude, dono não escolheu (não muda o que se vê).
+## Folga (metros) em volta do talho para acertar as plantas: a amostra cavada mexe até uma célula do
+## chão largo (2 m) para fora. Número do Claude, dono não escolheu (não muda o que se vê).
 const TRENCH_PLANT_MARGIN: float = 3.0
 
 @export var streamer: WildsStreamer
@@ -31,7 +30,7 @@ var _scars: Array[WildsScar] = []
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _collision: WildsScarCollision = WildsScarCollision.new()
 var _jobs: FrameJobs = FrameJobs.new()
-## Chões que já saíram da cena: só são apagados com a fila vazia, porque ela ainda pode falar deles.
+## Chões que já saíram da cena: apagados com a fila vazia, porque ela ainda pode falar deles.
 var _closed: Array[WildsScar] = []
 ## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
 var _pending_fires: int = 0
@@ -164,14 +163,10 @@ func ignite(world_center: Vector3, radius: float, is_queued: bool = false) -> vo
 
 ## Há mundo gerado carregado embaixo do ponto (fora da pegada das cenas fixas)?
 func covers(world_point: Vector3) -> bool:
-	return (
-		streamer.chunk_at(world_point.x, world_point.z) != null
-		and not WildsTownEdge.contains(town(), Vector2(world_point.x, world_point.z))
-	)
+	return streamer.chunk_at(world_point.x, world_point.z) != null and not _is_in_town(world_point)
 
 
-## Um estouro pequeno em center abre (ou junta) um chão pequeno? Na beira da cratera de uma explosão
-## cheia ele refaria as centenas de metros dela.
+## Um estouro pequeno em center abre (ou junta) um chão pequeno? Juntar o largo o refaria todo.
 func opens_small(center: Vector3, fireball: float) -> bool:
 	var needed: Rect2 = WildsScarArea.covering(center, fireball)
 	var joined: Rect2 = WildsScarArea.joining(WildsScarArea.touching(_scars, needed), needed)
@@ -183,7 +178,7 @@ func opens_small(center: Vector3, fireball: float) -> bool:
 func height_at(world_point: Vector3) -> float:
 	var scar: WildsScar = _scar_at(world_point)
 
-	if scar != null and _is_placed(scar):
+	if scar != null and _is_placed(scar) and not _is_in_town(world_point):
 		return scar.ground.height_at(world_point)
 
 	return streamer.height_at(world_point.x, world_point.z)
@@ -275,8 +270,7 @@ func _scar_for(center: Vector3, fireball: float) -> WildsScar:
 		return null if _is_fixed_ground_at(center) else _scar_at(center)
 
 	scar.draft = draft
-	# ponytail: o quadrado juntado pode pegar só parte de um terceiro chão; o estrago dele fora
-	# do quadrado se perde. Raro (explosões fortes coladas); resolver crescendo até fechar.
+	# ponytail: de um terceiro chão pego só em parte, o estrago fora do quadrado se perde (raro).
 	_open_scar(
 		scar, replaced, draft.task if draft != null else OwnThreads.start(scar.ground.prepare)
 	)
@@ -366,9 +360,11 @@ func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 	if clutter:
 		clutter.restore_scar(scar.rect)
 
-	# O chão que cobre este todo já leva cada planta de onde está (metade do tranco da troca).
+	# A explosão prevista conta as plantas antes do estouro: precisa delas já no lugar.
 	if cover == null or cover.draft != null or not cover.rect.encloses(scar.rect):
 		scar.restore_flora()
+	else:
+		cover.inherit_flora(scar)
 
 	scar.fires.restore()
 	WildsCraterWater.remove_inside(scar.rect)
@@ -437,8 +433,12 @@ func _scar_at(world_point: Vector3) -> WildsScar:
 	return null
 
 
+func _is_in_town(world_point: Vector3) -> bool:
+	return WildsTownEdge.contains(town(), Vector2(world_point.x, world_point.z))
+
+
 func _is_fixed_ground_at(world_point: Vector3) -> bool:
-	if WildsTownEdge.contains(town(), Vector2(world_point.x, world_point.z)):
+	if _is_in_town(world_point):
 		return true
 
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):

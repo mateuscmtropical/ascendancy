@@ -64,7 +64,12 @@ func restore() -> void:
 ## O fogo de old, que este chão substitui, segue aqui em células do mesmo tamanho.
 func adopt(old: WildsScarFires) -> void:
 	for grid in old.all():
-		if grid.burning_cell_count() > 0:
+		if grid.burning_cell_count() == 0:
+			continue
+
+		if grid.cell_size == _scar.fire.cell_size:
+			_scar.fire.adopt_fire(grid)
+		else:
 			for_radius(grid.cell_size).adopt_fire(grid)
 
 
