@@ -189,6 +189,88 @@ func test_unlock_all_gives_every_spell_item_and_the_whole_map() -> void:
 	assert_true(wheel.spells.all(wheel.can_use), "every spell, at level 1")
 
 
+## Dono, 20/12: "dar pra segurar os botões + - pra ele ir subindo sozinho".
+func test_a_held_button_goes_on_by_itself_until_released() -> void:
+	var plus: Button = _button_of("Strength", "+")
+	var stopped_at: int
+
+	_panel.set_open(true)
+	plus.button_down.emit()
+
+	assert_eq(_panel.value_of("Strength"), 11, "a click is one step")
+
+	await wait_seconds(AdminPanel.HOLD_DELAY_SECONDS + AdminPanel.HOLD_EVERY_SECONDS * 5.0)
+	plus.button_up.emit()
+	stopped_at = _panel.value_of("Strength")
+
+	assert_gt(stopped_at, 12)
+
+	await wait_seconds(AdminPanel.HOLD_DELAY_SECONDS)
+
+	assert_eq(_panel.value_of("Strength"), stopped_at)
+
+
+func test_a_number_can_be_typed_only_digits_and_up_to_100() -> void:
+	_panel.set_open(true)
+
+	for row: String in ["Level", "Health"]:
+		for typed: Array in [["4a2", 42], ["250", 100], ["-7", 7], ["", 7], ["0", 1]]:
+			_type(row, typed[0])
+			assert_eq(_panel.value_of(row), typed[1], "%s: %s" % [row, typed[0]])
+
+	_type("Coins", "1234")
+
+	assert_eq(_panel.value_of("Coins"), 1234)
+
+
+func test_esc_while_typing_gives_the_number_back_and_keeps_the_panel_open() -> void:
+	var field: NumberField = _panel._values["Mana"]
+	var esc: InputEventAction = InputEventAction.new()
+
+	esc.action = LevelUpNotice.CLOSE_ACTION
+	esc.pressed = true
+	_panel.set_open(true)
+	field.grab_focus()
+	field.text = "55"
+	field._input(esc)
+
+	assert_false(field.has_focus())
+	assert_eq(field.text, "10")
+	assert_eq(_panel.value_of("Mana"), 10)
+	assert_true(_panel.is_open())
+
+
+func test_a_hundred_levels_at_once_light_a_single_glow() -> void:
+	await wait_physics_frames(2)
+	_panel.step("Level", 99)
+
+	assert_eq(_combat.level, 100)
+	assert_eq(
+		(
+			_player
+			. get_children()
+			. filter(func(child: Node) -> bool: return child is LevelUpGlow and not child._is_spare)
+			. size()
+		),
+		1
+	)
+
+
+func _type(row: String, text: String) -> void:
+	var field: NumberField = _panel._values[row]
+
+	field.grab_focus()
+	field.text = text
+	field.text_changed.emit(text)
+	field.text_submitted.emit(field.text)
+
+
+func _button_of(row: String, text: String) -> Button:
+	var buttons: Array = _panel._values[row].get_parent().get_children()
+
+	return buttons.filter(func(c: Node) -> bool: return c is Button and c.text == text)[0]
+
+
 func _press(key: Key) -> void:
 	var press: InputEventKey = InputEventKey.new()
 

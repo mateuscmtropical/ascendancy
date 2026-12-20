@@ -140,7 +140,8 @@ func _input(event: InputEvent) -> void:
 
 ## 1 to 5 plan a point (Shift + the key takes one back), Enter spends the plan, Backspace undoes it.
 func _take_key(key: InputEventKey) -> void:
-	var code: Key = key.physical_keycode
+	# A number being typed in the admin panel is not a key of this one.
+	var code: Key = KEY_NONE if NumberField.is_typing(self) else key.physical_keycode
 	var plan_keys: Dictionary[Key, Callable] = {
 		KEY_ENTER: _rows.confirm, KEY_KP_ENTER: _rows.confirm, KEY_BACKSPACE: _rows.undo
 	}
