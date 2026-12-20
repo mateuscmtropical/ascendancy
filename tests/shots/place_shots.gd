@@ -25,6 +25,9 @@ const VIEWS: Dictionary[String, Array] = {
 ## As mesmas vistas em metros a partir do centro do lugar (para fora do portão, de lado, acima do
 ## chão), com a altura dos olhos já somada: comparam o lugar antes e depois de mudar de tamanho.
 const VIEWS_IN_METERS: Dictionary[String, Array] = {
+	"folk": [Vector3(13.0, -4.0, 0.2), Vector3(0.0, -8.0, 0.0)],
+	"sitters": [Vector3(-1.0, -2.6, 0.0), Vector3(-6.5, -7.5, 0.0)],
+	"chat": [Vector3(-5.0, 2.0, 0.0), Vector3(-10.0, 5.1, 0.0)],
 	"arrive": [Vector3(100.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0)],
 	"main": [Vector3(53.0, -4.6, 0.0), Vector3(0.0, 0.0, 2.0)],
 	"square": [Vector3(16.0, -2.0, 0.0), Vector3(-20.0, -4.0, 3.0)],
@@ -79,18 +82,17 @@ func _ready() -> void:
 		add_child(chunk_view)
 		chunk_view.set_shadowed(true)
 
-	_garrison()
+	_people(PostGarrison.new(), WildsPlace.Kind.POST)
+	_people(VillageFolk.new(), WildsPlace.Kind.VILLAGE)
 
 
-## Os soldados do posto, se o lugar é um que os bandidos não tomaram.
-func _garrison() -> void:
-	var garrison: PostGarrison = PostGarrison.new()
-
-	garrison.posts = PostGarrison.held_posts(_terrain.clearing.pads.places)
-	garrison.listener = _camera
-	garrison.ground = _terrain.height_at
-	add_child(garrison)
-	garrison.look_around()
+## A gente do lugar: os soldados do posto, o povo da vila.
+func _people(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
+	crew.places = PlaceCrew.places_of(kind, _terrain.clearing.pads.places)
+	crew.listener = _camera
+	crew.ground = _terrain.height_at
+	add_child(crew)
+	crew.look_around()
 
 
 func _process(delta: float) -> void:
