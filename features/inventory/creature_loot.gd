@@ -32,6 +32,19 @@ const EXTRA_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 }
 
 
+## Todo material e extra que um bicho pode deixar, cru ou cozido (sem as roupas sorteadas).
+static func every_material() -> Array[StringName]:
+	var found: Dictionary[StringName, bool] = {}
+	var extras: Array = EXTRA_BY_SPECIES.values().map(
+		func(extra: Dictionary) -> StringName: return extra["item"]
+	)
+
+	for item: StringName in LOOT_BY_SPECIES.values() + COOKED_BY_ITEM.values() + extras:
+		found[item] = true
+
+	return found.keys()
+
+
 static func drops_of(
 	species: Creature.Species, rng: RandomNumberGenerator, burned: bool
 ) -> Array[StringName]:

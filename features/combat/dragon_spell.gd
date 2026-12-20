@@ -17,6 +17,9 @@ const BLAST_RADIUS: float = 38.0
 const CAST_DISTANCE: float = 110.0
 const NEAREST_CAST: float = 75.0
 const FARTHEST_CAST: float = 170.0
+## Quanto antes da batida o chão de cratera abre (a explosão abre 0,4 s antes). Número do Claude,
+## dono não escolheu (não muda o que se vê).
+const GROUND_AHEAD_SECONDS: float = 1.0
 ## A voz dele toca no barramento do estrondo (ExplosionHearing.boom_bus), fora do que abaixa e
 ## abafa o resto do mundo. Com este unit_size a distância só somaria volume, e o teto (max_db) é o
 ## volume pedido: toca igual de perto e a 170 m.
@@ -159,9 +162,18 @@ func release() -> void:
 	_effect.landed.connect(_blast.bind(locked_target, _effect))
 	_effect.start()
 	_call_out(_effect)
-	# O voo inteiro para o mundo adiantar as contas do estouro.
+	# Quase o voo inteiro para o mundo adiantar as contas do estouro.
 	Destruction.foresee(GroundBlast.impact_at(locked_target, BLAST_RADIUS, ENERGY), self)
-	ground_blast.prepare(locked_target, BLAST_RADIUS)
+	_open_ground_later(_effect, locked_target)
+
+
+## O chão de cratera só abre com a conta dele pronta: aberto já ao soltar, ela ainda nem começou, e
+## as plantas iam uma a uma para o lugar depois do estouro.
+func _open_ground_later(effect: DragonEffect, target: Vector3) -> void:
+	await get_tree().create_timer(DragonClock.IMPACT_AT - GROUND_AHEAD_SECONDS, false).timeout
+
+	if is_instance_valid(effect) and not effect.is_queued_for_deletion():
+		ground_blast.prepare(target, BLAST_RADIUS)
 
 
 ## Desiste (botão direito, ou solta antes da hora): os círculos se desfazem, nada sai.

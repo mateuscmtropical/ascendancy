@@ -32,10 +32,11 @@ func _process(delta: float) -> void:
 
 
 func _look_at(boss: Boss) -> void:
-	var size: float = BossCatalog.of(boss.boss_id)["size"]
-	var middle: Vector3 = boss.global_position + Vector3.UP * size * 0.8
+	var body: CreatureBody = boss._boss_body()
+	var tall: float = body._top * body.scale.y
+	var middle: Vector3 = boss.global_position + Vector3.UP * tall * 0.5
 
-	(_eyes[1] as Camera3D).look_at_from_position(middle + Vector3(0.0, 0.3, 3.2) * size, middle)
+	(_eyes[1] as Camera3D).look_at_from_position(middle + Vector3(0.0, 0.2, 1.8) * tall, middle)
 
 
 func _stand(id: StringName, at: float) -> void:

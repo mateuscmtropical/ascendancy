@@ -103,10 +103,10 @@ func _brightest(piece: MeshInstance3D) -> float:
 func test_the_guardian_is_stone_with_a_lance_and_swings_the_hero_clips() -> void:
 	var body: BossBody = _body_of(&"mini_island")
 	var player: AnimationPlayer = body._animation_player
-	var lance: Node = body.find_child("lanca", true, false)
+	var trident: Node = body.find_child("weapon__trident", true, false)
 
-	assert_not_null(lance, "the lance in the hand")
-	assert_not_null(lance.find_child("weapon__trident", true, false), "the trident on its tip")
+	assert_eq(trident.get_parent().name, &"blade_tip", "the trident on the weapon's tip")
+	assert_string_contains(str(trident.get_path()), "/lanca", "and the weapon is the lance")
 	assert_true(player.has_animation(&"spear_rush_0"))
 	body.perform(&"spear_rush", 0.95)
 	assert_eq(player.current_animation, "spear_rush_0")

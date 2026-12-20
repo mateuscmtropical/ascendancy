@@ -611,7 +611,7 @@ Status: FEITO, falta o dono ouvir (20/12)
 - **Volume do dono:** com o volume geral em 25 e os efeitos em 88, tudo sai uns 13 dB abaixo dos vídeos.
 
 ### P31 — FPS nas magias e nas ações em geral (dono, 20/12)
-Status: PENDENTE
+Status: FEITO em parte, falta o dono ver (20/12) — os travões caíram muito, a média quase não mudou. Medido do jeito pedido: teleporta, faz a ação, grava; 3 gravações de cada lado na mesma máquina (T4 do Colab), mediana. Pior quadro (ms), antes → depois: explosão 183 → 107, corte 54 → 37, luta 38 → 22, árvore 32 → 23, corte carregado 45 → 22, espada 30 → 28, bola de fogo 33 → 30. Pior 1% de quadros (fps): explosão 19 → 25, corte 42 → 45, luta 45 → 48, corte carregado 34 → 47. Média de fps: igual dentro do ruído (46 a 72 nas duas), porque o que pesa no resto do quadro é desenho, não código. O que mudou: a cratera, o fogo nas plantas e o chão aberto saem aos poucos em vez de num quadro só; ícones do saque prontos antes. Falta: a média em si (desenho), e decidir o ramo do agy (perf/acoes-neon), em medição.
 
 - **Pedido:** "quero que melhore o FPS, tanto nas magias que está baixo quanto nas ações em geral. E não quero medições demoradas [...] só teleporta ele pra algum lugar, solta a magia/faz a ação, e grava. 3 gravações, mede FPS medio ou mediana e tá bom".
 - **De novo (20/12):** "O FPS está baixo". Depois de jogar a versão com a bola de fogo consertada (ainda sem as otimizações).
