@@ -11,6 +11,9 @@ extends Node3D
 ## (esqueleto parado poupa o skinning e o arrasto das ~40 partículas presas aos ossos) e o fogo
 ## preso ao corpo some (partícula escondida não é processada); a luz dele já esmaeceu antes disso.
 
+## O cavaleiro saiu (apeou, morreu ou foi levado pelo mapa); was_airborne: ela ficou no ar.
+signal rider_left(was_airborne: bool)
+
 const IDLE_ANIMATION: StringName = &"Idle"
 const WALK_ANIMATION: StringName = &"Walk"
 const RUN_ANIMATION: StringName = &"Run"

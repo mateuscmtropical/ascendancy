@@ -231,6 +231,19 @@ func test_dismount_leaves_the_mula_and_frees_the_player() -> void:
 	assert_gt(_player.global_position.distance_to(_mula.global_position), 1.0, "stepped off")
 
 
+## A morte e o teletransporte apeiam pelo jogador, sem passar pela montaria: ela seguia achando que
+## tinha cavaleiro, não atendia à chamada e ficava parada no ar.
+func test_a_player_taken_off_in_the_air_frees_the_mula_and_she_lands() -> void:
+	await _fly_up()
+	_player.dismount()
+
+	assert_false(_mount.is_ridden())
+
+	await wait_until(func() -> bool: return not _mount.is_flying_to_caller(), 5.0)
+
+	assert_almost_eq(_mula.global_position.y, 0.0, 0.1, "desceu ao chão")
+
+
 ## Monta, levanta voo com dois toques no pulo e fica pairando.
 func _fly_up() -> void:
 	_mount.toggle_ride(_player)

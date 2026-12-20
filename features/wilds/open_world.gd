@@ -88,11 +88,40 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.warm_under(player)
 	_open_creatures(world_seed)
 	see_far(player)
+	_listen_to_map()
 
 
 ## Carrega o mundo em volta de spot, de uma vez (o jogador nasce ali).
 func start_at(spot: Vector3) -> void:
 	streamer.load_around(spot)
+
+
+## Leva o jogador já nascido para o lugar livre mais perto de spot (x e z do mundo): o botão direito
+## do mapa, para testar. Na espera o herói fica parado e fora da física: solto, o combate guardava o
+## ponto no alto como lugar de acordar depois da morte.
+func travel_to(spot: Vector2) -> void:
+	(player.get_node("PlayerCombat") as PlayerCombat).let_go_of_the_fight()
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	start_at(Vector3(spot.x, 0.0, spot.y))
+	_put_player(Vector3(spot.x, _street_at(spot.x, spot.y) + TravelLanding.LOOK_FROM, spot.y))
+	# A colisão dos pedaços novos só vale a partir do passo de física seguinte.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_put_player(TravelLanding.near(player.get_world_3d().direct_space_state, spot, _street_at))
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _put_player(here: Vector3) -> void:
+	player.velocity = Vector3.ZERO
+	player.global_position = here
+	player.reset_physics_interpolation()
+
+
+## Como ground_at, e dentro da cidade murada, onde nenhum pedaço carrega, o chão dela.
+func _street_at(x: float, z: float) -> float:
+	var height: float = ground_at(x, z)
+
+	return streamer.terrain.clearing.ground_height if is_nan(height) else height
 
 
 ## O covil de uma criatura do andar: sabe do chão, das marcas e de quem perseguir; onde ela mora é
@@ -132,6 +161,13 @@ func is_settled() -> bool:
 static func see_far(node: Node) -> void:
 	for camera: Camera3D in node.find_children("*", "Camera3D", true, false):
 		camera.far = CAMERA_FAR
+
+
+func _listen_to_map() -> void:
+	var map: WorldMapScreen = player.get_node_or_null(^"WorldMapScreen") as WorldMapScreen
+
+	if map != null:
+		map.travel_chosen.connect(travel_to)
 
 
 func _open_creatures(world_seed: int) -> void:

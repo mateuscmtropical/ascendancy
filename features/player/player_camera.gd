@@ -32,30 +32,13 @@ const HEADROOM: float = 0.4
 const AIM_RANGE: float = 150.0
 ## Em combate a câmera sobe, afasta e inclina para baixo, como a de Elden Ring e Dark Souls 3: o
 ## bicho baixo na frente do boneco (javali, lobo) aparece por cima do ombro em vez de ficar tapado
-## pelo corpo. Entra e sai em FIGHT_BLEND_SECONDS.
+## pelo corpo. Entra e sai em FIGHT_BLEND_SECONDS e é a mesma contra qualquer bicho: abrir o ombro
+## e girar a lente para o caçador mais perto deixava a câmera torta e trocando de lado contra
+## goblins e bandidos (o dono, 20/12: "está horrível. Contra javalis está boa até").
 const FIGHT_RISE: float = 0.5
 const FIGHT_REACH: float = 1.0
 const FIGHT_TILT: float = 0.1
 const FIGHT_BLEND_SECONDS: float = 0.6
-## Em combate a câmera enquadra o par, não só o boneco: o bicho de frente, que a câmera via bem
-## atrás das costas dele (goblin, bandido e lobo tapados em mais da metade dos golpes, relatório de
-## 2026-12-09, A13 e A14), passa a aparecer ao lado. O ombro abre para a direita só o que falta para
-## a folga PAIR_GAP (em tangente, na tela) entre o boneco e o bicho, até FIGHT_SHOULDER; com o ombro
-## sempre aberto (13/12) o boneco ia para a borda esquerda e metade da tela era grama vazia. Depois
-## a lente gira um pouco (até PAIR_TURN_MAX) para o meio do par ficar no meio da tela. Ombro e giro
-## andam a PAIR_SHOULDER_RATE e PAIR_TURN_RATE por segundo. Números do Claude, dono não escolheu.
-const FIGHT_SHOULDER: float = 1.25
-const PAIR_GAP: float = 0.14
-const PAIR_TURN_MAX: float = 0.18
-const PAIR_SHOULDER_RATE: float = 1.5
-const PAIR_TURN_RATE: float = 0.5
-## Com parede ou árvore à direita o ombro abre só até ficar a PAIR_WALL_ROOM dela: encostado, o
-## braço de trás raspava na parede e a câmera vinha para a nuca do boneco (gravação de 13/12). Se a
-## direita não dá a folga inteira e a esquerda dá, a câmera passa para o ombro esquerdo, pelo meio,
-## na mesma velocidade (com o ombro de sempre o goblin ficava atrás do boneco, 13/12).
-const PAIR_WALL_ROOM: float = 0.8
-## Quanto o enquadramento fica parado depois do último hold_framing (um pouco mais que um quadro).
-const FRAMING_HOLD_SECONDS: float = 0.1
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Globais do capim (grass_blades.gdshader): o peito do jogador e o foco do combate (o alvo
 ## travado, senão o caçador mais perto), para o capim no caminho da câmera até eles encolher: sem
@@ -81,18 +64,10 @@ var pull_in: float = 0.0:
 
 ## Um bicho caça o jogador (PlayerCombat.is_fighting): a câmera vai para o enquadramento de combate.
 var is_fighting: bool = false
-## Quem o enquadramento de combate põe ao lado do boneco: o alvo travado (TargetLock), senão o
-## caçador mais perto (PlayerCombat); Vector3.INF sem nenhum.
+## Até quem o capim no caminho encolhe: o alvo travado (TargetLock), senão o caçador mais perto
+## (PlayerCombat); Vector3.INF sem nenhum.
 var lock_focus: Vector3 = Vector3.INF
 var hunter_focus: Vector3 = Vector3.INF
-
-## Ombro inteiro (x, metros; negativo é o esquerdo) e giro da lente (y, radianos) do enquadramento
-## do par.
-var _pair: Vector2 = Vector2.ZERO
-## Mirando uma magia o enquadramento do par para onde está (hold_framing): senão a mira do meio da
-## tela escorregaria do bicho enquanto ele anda.
-var _framing_hold: float = 0.0
-var _body_rid: RID
 
 var _fight: float = 0.0
 var _rise_tween: Tween
@@ -102,7 +77,6 @@ var _shake: float = 0.0
 var _shake_seconds: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
-var _shoulder_length: float
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -113,8 +87,6 @@ var _shoulder_length: float
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
 	_base_fov = _camera.fov
-	_shoulder_length = _shoulder_arm.spring_length
-	_pair.x = _shoulder_length
 	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
 
@@ -123,22 +95,8 @@ func _process(delta: float) -> void:
 	var strength: float
 	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
 
-	var pair: Vector2 = Vector2(_shoulder_length, 0.0).lerp(
-		_pair_framing(), smoothstep(0.0, 1.0, fight)
-	)
-
-	if _framing_hold > 0.0:
-		pair = _pair
-
-	_framing_hold = maxf(_framing_hold - delta, 0.0)
-	pair = Vector2(
-		move_toward(_pair.x, pair.x, PAIR_SHOULDER_RATE * delta),
-		move_toward(_pair.y, pair.y, PAIR_TURN_RATE * delta)
-	)
-
-	if fight != _fight or pair != _pair:
+	if fight != _fight:
 		_fight = fight
-		_pair = pair
 		_follow_pitch()
 
 	_send_sight()
@@ -170,11 +128,6 @@ func kick(strength: float) -> void:
 	_kick = clampf(maxf(_kick, strength), 0.0, 1.0)
 	_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
 	shake(strength * KICK_SHAKE)
-
-
-## Segura o enquadramento do par neste quadro (quem mira uma magia chama a cada quadro).
-func hold_framing() -> void:
-	_framing_hold = FRAMING_HOLD_SECONDS
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.
@@ -297,7 +250,6 @@ func lens() -> Camera3D:
 
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
-	_body_rid = body_rid
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 
@@ -359,100 +311,6 @@ func distance_to_pivot() -> float:
 	return _camera.global_position.distance_to(global_position)
 
 
-## Ombro (negativo é o esquerdo) e giro da lente para o foco do combate aparecer ao lado do boneco,
-## com o par no meio da tela. Conta na tela em tangentes: o boneco está a arm à frente da câmera, o
-## foco a arm + ahead, e o ombro s afasta os dois de s * ahead / (arm * (arm + ahead)).
-func _pair_framing() -> Vector2:
-	var focus: Vector3 = lock_focus if lock_focus.is_finite() else hunter_focus
-	var calm: Vector2 = Vector2(_shoulder_length, 0.0)
-	var near: Vector3
-	var arm: float = _spring_arm.spring_length
-	var depth: float
-	var shoulder: float
-
-	if not focus.is_finite() or not is_node_ready():
-		return calm
-
-	near = global_basis.inverse() * (focus - global_position)
-
-	if -near.z <= 0.0:
-		return calm
-
-	depth = arm - near.z
-	shoulder = _pair_shoulder(near, arm, depth)
-
-	return Vector2(
-		shoulder,
-		clampf(
-			-atan((-shoulder / arm + (near.x - shoulder) / depth) * 0.5),
-			-PAIR_TURN_MAX,
-			PAIR_TURN_MAX
-		)
-	)
-
-
-## O ombro que dá a folga PAIR_GAP, ou a maior que couber: o direito ou o esquerdo, o que deixar o
-## par mais separado (empate: fica o lado onde a câmera já está, para não ficar trocando).
-func _pair_shoulder(near: Vector3, arm: float, depth: float) -> float:
-	var spread: float = arm * depth / -near.z
-	var base: float = near.x / depth
-	var right: float = _side_shoulder(1.0, (PAIR_GAP - base) * spread)
-	var left: float = _side_shoulder(-1.0, (-PAIR_GAP - base) * spread)
-	var right_gap: float = minf(absf(base + right / spread), PAIR_GAP)
-	var left_gap: float = minf(absf(base + left / spread), PAIR_GAP) if left < 0.0 else 0.0
-
-	if absf(base + _shoulder_length / spread) >= PAIR_GAP:
-		return _shoulder_length
-
-	if left_gap > right_gap or (_pair.x < 0.0 and is_equal_approx(left_gap, right_gap)):
-		return left
-
-	return right
-
-
-## O ombro para side (1 direita, -1 esquerda) até wanted, sem passar da parede; se o braço de trás
-## bateria num contraforte ali, o de sempre (direita) ou nenhum (esquerda).
-func _side_shoulder(side: float, wanted: float) -> float:
-	var reach: float = minf(absf(wanted), _shoulder_room(side))
-	var calm: float = _shoulder_length if side > 0.0 else 0.0
-
-	if side > 0.0:
-		reach = maxf(reach, _shoulder_length)
-
-	return side * reach if _is_back_clear(side * reach) else calm
-
-
-## Até onde o ombro vai para side (1 direita, -1 esquerda) sem chegar a PAIR_WALL_ROOM do que
-## está ali; o de sempre nunca é cortado.
-func _shoulder_room(side: float) -> float:
-	var reach: float = _shoulder_length + FIGHT_SHOULDER + PAIR_WALL_ROOM
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		global_position,
-		global_position + global_basis.x * side * reach,
-		_collision_mask,
-		[_body_rid]
-	)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	var free: float = reach if hit.is_empty() else global_position.distance_to(hit["position"])
-
-	return clampf(free - PAIR_WALL_ROOM, 0.0, _shoulder_length + FIGHT_SHOULDER)
-
-
-## O braço de trás, com o ombro em shoulder (negativo à esquerda), vai até o fim sem bater em nada?
-func _is_back_clear(shoulder: float) -> bool:
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-
-	query.shape = _spring_arm.shape
-	query.transform = Transform3D(
-		Basis(), _pitch.global_position + _pitch.global_basis.x * shoulder
-	)
-	query.motion = _pitch.global_basis.z * _spring_arm.spring_length
-	query.collision_mask = _collision_mask
-	query.exclude = [_body_rid]
-
-	return get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
-
-
 ## O ponto do foco do combate para o capim: o alvo travado, senão o caçador mais perto, na metade
 ## da altura do peito; w = 0 sem nenhum (o capim não abre).
 static func sight_target_for(locked: Vector3, hunter: Vector3) -> Vector4:
@@ -488,9 +346,5 @@ func _follow_pitch() -> void:
 	var fight: float = smoothstep(0.0, 1.0, _fight)
 
 	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight - pull_in)
-	_shoulder_arm.spring_length = absf(_pair.x)
-	_shoulder_arm.rotation.y = signf(_pair.x + 0.0001) * PI / 2.0
-	_spring_arm.rotation.y = -_shoulder_arm.rotation.y
 	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
 	_camera.rotation.x = -FIGHT_TILT * fight
-	_camera.rotation.y = _pair.y

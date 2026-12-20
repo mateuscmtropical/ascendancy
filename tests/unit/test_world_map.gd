@@ -102,6 +102,24 @@ func test_zoom_keeps_the_point_under_the_mouse_and_stops_at_the_ends() -> void:
 	assert_eq(_map.meters_high, WorldMapScreen.METERS_FARTHEST)
 
 
+## Dono, 20/12: "ficar andando tudo isso é uma merda": o botão direito leva o herói até ali.
+func test_the_right_button_asks_to_travel_there_and_closes_the_map() -> void:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	var wanted: Vector2
+
+	_map.set_open(true)
+	watch_signals(_map)
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = _map.screen_at(_map.center + Vector2(300.0, -200.0))
+	wanted = _map.world_at(click.position)
+	_map._paper.gui_input.emit(click)
+
+	assert_signal_emitted_with_parameters(_map, "travel_chosen", [wanted])
+	assert_false(_map.visible)
+	assert_false(get_tree().paused)
+
+
 func _names() -> Array:
 	return _map.found_places().map(func(place: Dictionary) -> String: return place["name"])
 
