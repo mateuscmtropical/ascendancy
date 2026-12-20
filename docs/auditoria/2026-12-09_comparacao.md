@@ -121,8 +121,12 @@ Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (
 - **Falta:** gente e lojas funcionando, ruas calçadas (o chão é terra batida), zona segura, música; degraus no lugar das rampas (a cidade média tem duas faixas vazias de uns 48 m); casarão aberto por trás; fps medido dentro da cidade grande; vídeo no jogo de verdade.
 - **20/12, refeitas por pedido do dono ("ridículas"):** plano em `docs/review/cidades_plano.md`. No ramo `mundo/cidades-vivas`, ainda fora da main: as duas vilas com rua calçada, casas viradas para a rua, quintais, árvores, praça e pórtico; e a massa de longe com telhado e cor em todos os lugares. Cidade grande, cidade média e postos seguem no desenho antigo.
 
-### P22 — Chefes, mini chefes, chave do andar e ilha do lago (pedido do dono, 08/12)
-Status: ABERTO — os lugares estão no plano do andar (`world/floors/floor1_layout.json`), mas não há nenhum chefe no jogo: nem modelo, nem luta, nem saque raro/épico, nem chave.
+### P22 — Chefes, mini chefes e masmorras do mapa do dono (pedido de 08/12, cobrado em 20/12)
+Status: EM ANDAMENTO (20/12) — nada disso existia no jogo: os 8 pontos estavam só no arquivo do plano (`world/floors/floor1_layout.json`). Falha do Claude: ficou marcado ABERTO desde 08/12 e não foi feito.
+- **Cobrança (20/12):** "Eu tinha mandado um mapa com a localização de onde deveria estar cada coisa de mob, bos, bandidos, etc, e tu não fez isso. Os mini boss e bosses deveriam estar em dungeons especficas, como castelos, cidadelas, masmorras, etc, nada disso foi feito. Parece que tu nem pegou referencia externa".
+- **Pedido original (08/12):** 3 chefes (o do sudeste é o mais forte e dá a chave para subir de andar; sudoeste é o 2º; oeste é o 3º), 4 mini chefes e um na ilha do lago. Arma rara em todos, épica na ilha.
+- **Plano com referências:** `docs/review/chefes_e_masmorras.md`.
+- **Conferência do resto do mapa:** existem a cidade grande, a média, 2 vilas, 3 postos (o do meio tomado), 5 acampamentos, o forte, o lago com a ilha e bandos no mapa todo, com bandidos espalhados. Faltam: os 8 lugares e chefes, a chave, gente nas cidades, soldados nos postos. As cidades estão sendo refeitas (P34).
 
 ### P23 — Gráficos novos (ramo graficos/fable)
 Status: ADIADO pelo dono em 19/12 — "não consegui ver diferença gráfica, mas isso é pra depois, os atuais já estão ok". O ramo fica guardado, sem merge.
@@ -590,9 +594,12 @@ Status: FEITO, falta o dono ver (20/12)
 - **Conserto:** fogo miúdo (1 m) também no chão largo, sulco com largura mínima de 1,25 amostra, limite no pé do muro e chão aberto mesmo encostado na cidade. O estouro da bola também acende fogo em chão já aberto. Teste: `test_fireball_over_old_ground`.
 
 ### P30 — Som das magias baixo e sem peso (dono, 20/12)
-Status: PENDENTE
+Status: FEITO, falta o dono ouvir (20/12)
 
 - **Relato:** "o som dos efeitos das magias está muito baixo mesmo, não é aquele som magestoso e estrondoso, de algo foda saindo. Acho que falta tu medir som de anime pra comparar os efeitos".
+- **Feito:** medido contra som de anime (estouro com corpo acima de 150 Hz, não só grave). Menos grave que o limitador comia, silêncio curto antes do estouro, música e ambiente abaixam, carga mais baixa que o estouro. A explosão cheia passou de +0,6 para +11,4 dB de contraste; a de carga parcial ficou 3 a 4 dB mais alta. Vídeos: `Downloads/jogo/som_magia_1..4`.
+- **Custo:** a explosão estoura 0,3 s mais tarde depois de soltar, pelo silêncio. Número do Claude, dono não escolheu.
+- **Volume do dono:** com o volume geral em 25 e os efeitos em 88, tudo sai uns 13 dB abaixo dos vídeos.
 
 ### P31 — FPS nas magias e nas ações em geral (dono, 20/12)
 Status: PENDENTE
@@ -614,9 +621,11 @@ Status: FEITO, falta o dono ver (20/12)
 - **Feito:** mapa (N), botão direito em qualquer ponto. O herói pousa no chão livre mais perto, não em telhado nem encosta. Referências: o .go do GM de World of Warcraft, o marcador dos menus de teste de GTA V e a viagem rápida do Skyrim. Só na versão de desenvolvimento, como o painel de admin. Limite: clicar no azul do lago grande deixa o herói no fundo (não há nado); clicar de novo em terra resolve.
 
 ### P34 — Cidades ridículas (dono, 20/12)
-Status: PENDENTE
+Status: EM ANDAMENTO (20/12)
 
 - **Relato:** "as cidades que fez estão ridiculas". Vale para as cidades, vilas e postos do andar 1 (P21).
+- **Direção do dono (20/12):** "As cidades tem que pegar referencia real ou então de animes pra construir, e tem que ser bonita. Se comparar as cidades, a questão dos bandidos com a cidade inicial tu vê o tamanho da merda que é". A régua é a vila inicial. Vale também para os acampamentos e o forte dos bandidos.
+- **Regra:** cada lugar copia UMA cidade real, com os marcos que a fazem ser reconhecida, e um anime ou jogo só para o clima. A lista de qual cidade é qual fica fora do repositório, que é público (`Downloads/jogo/cidades_referencias.md`); no jogo e no código, nomes próprios inventados.
 
 ---
 
