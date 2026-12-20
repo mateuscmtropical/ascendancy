@@ -6,12 +6,10 @@ extends RefCounted
 ## peça chama "<osso>__<peça>", foi feita no lugar com o corpo em repouso, e fica presa ao osso.
 
 const BONE_SEPARATOR: String = "__"
-## Pedaços do corpo que saem, como Vector4(ponta, raio) aos pares: a cimitarra e o escudo do goblin
-## fazem uma malha só com ele (build_goblin.CONFIG, "rigid"), e duas armas na mesma mão não dá.
+## O que sai do corpo do goblin: a cimitarra (um segmento com raio) e o escudo (um disco) fazem uma
+## malha só com ele (build_goblin.CONFIG, "rigid"), e duas armas na mesma mão não dá.
 const GOBLIN_BLADE: PackedVector3Array = [Vector3(-0.465, 0.56, 0.18), Vector3(-0.24, 0.75, 0.7)]
 const BLADE_RADIUS: float = 0.085
-const BLADE_BONE: StringName = &"hand_R"
-const SHIELD_BONE: StringName = &"forearm_L"
 const SHIELD_CENTER: Vector3 = Vector3(0.2, 0.64, 0.39)
 const SHIELD_WAY: Vector3 = Vector3(0.411, 0.0, 0.911)
 const SHIELD_SIZE: Vector2 = Vector2(0.29, 0.085)
@@ -72,9 +70,17 @@ static func _kindle_piece(piece: MeshInstance3D) -> void:
 			piece.set_surface_override_material(surface, material)
 
 
+## O osso da peça: o nome de nó troca o ponto de "arm.L" por "_", o do osso não.
+static func bone_of(piece: Node) -> String:
+	var bone: String = String(piece.name).get_slice(BONE_SEPARATOR, 0)
+	var side: String = bone.right(2)
+
+	return bone.trim_suffix(side) + side.replace("_", ".") if side in ["_L", "_R"] else bone
+
+
 static func _hang(piece: MeshInstance3D, skeleton: Skeleton3D, inside: Transform3D) -> void:
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	var bone: String = String(piece.name).get_slice(BONE_SEPARATOR, 0)
+	var bone: String = bone_of(piece)
 	var rest: Transform3D = inside * skeleton.get_bone_global_rest(skeleton.find_bone(bone))
 
 	attachment.bone_name = bone

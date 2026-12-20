@@ -16,7 +16,7 @@ func test_every_piece_hangs_on_its_bone(id: StringName = use_parameters(DRESSED)
 	for piece: Node in pieces:
 		var attachment: BoneAttachment3D = piece.get_parent()
 
-		assert_eq(attachment.bone_name, String(piece.name).get_slice("__", 0))
+		assert_eq(attachment.bone_name, BossTrappings.bone_of(piece))
 		assert_gt(attachment.bone_idx, -1, piece.name)
 
 
