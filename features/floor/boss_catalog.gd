@@ -317,6 +317,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 1,
 		"guards": {1: 2},
 		"prize": &"alphas_fang",
+		"outfit": {"coat": [Color(1.0, 1.04, 1.12), Color(0.82, 0.86, 0.94)]},
 		"moves":
 		{
 			&"double_bite":

@@ -1,11 +1,12 @@
 class_name BossOutfit
 extends RefCounted
-## Os chefes de gente no corpo do bandido (BanditModel), BossCatalog "outfit": "weapon" (a arma da
-## direita), "stone" (o corpo inteiro vira pedra com limo, o guardião afundado, como a armadura de
-## pedra do Havel em Dark Souls), "wears" (peças de art/apparel por cima, o casaco do capitão) e
-## "clips" (golpe -> [clipe do herói, segundo do acerto] por acerto: o corte vira estocada, chute,
-## varrida de verdade, não o ataque do bandido esticado). As peças "weapon__*" das trappings vão na
-## ponta da arma.
+## Os chefes de corpo emprestado, BossCatalog "outfit". No corpo do bandido (BanditModel):
+## "weapon", a arma da direita; "stone", o corpo inteiro em pedra com limo (o guardião afundado,
+## como a armadura de pedra do Havel em Dark Souls); "wears", peças de art/apparel por cima (o
+## casaco do capitão); "clips", golpe -> [clipe do herói, segundo do acerto] por acerto (estocada,
+## chute e varrida de verdade, não o ataque do bandido esticado). No lobo: "coat", [claro, lombo],
+## o alfa branco de gelo e não marrom como o bando (o lobo de gelo do Skyrim, a Moro de Mononoke).
+## As peças "weapon__*" das trappings vão na ponta da arma.
 
 const WEAPON_PIECE: String = "weapon"
 const WEAPON_TIP: String = "blade_tip"
@@ -24,6 +25,9 @@ static func fit(model: Node3D, outfit: Dictionary, trappings: Array[MeshInstance
 
 	if outfit.has("weapon"):
 		model.set(&"main_weapon", outfit["weapon"])
+
+	if outfit.has("coat"):
+		_recoat(model, outfit["coat"])
 
 	for item: StringName in outfit.get("wears", []):
 		worn.append(PlayerOutfit.put_on(item, skeleton, "male"))
@@ -58,7 +62,9 @@ static func clip_name(move: StringName, index: int) -> StringName:
 static func _on_ready(
 	model: Node3D, outfit: Dictionary, trappings: Array[MeshInstance3D], worn: Array
 ) -> void:
-	_add_clips(model.get_node(^"AnimationPlayer") as AnimationPlayer, outfit.get("clips", {}))
+	if outfit.has("clips"):
+		_add_clips(model.get_node(^"AnimationPlayer") as AnimationPlayer, outfit["clips"])
+
 	_tip_weapon(model, trappings)
 
 	if outfit.get("stone", false):
@@ -96,6 +102,28 @@ static func _tip_weapon(model: Node3D, trappings: Array[MeshInstance3D]) -> void
 
 static func _is_weapon_piece(piece: MeshInstance3D) -> bool:
 	return BossTrappings.bone_of(piece) == WEAPON_PIECE
+
+
+## O pelo tingido (CreatureCoat) noutra cor: claro e lombo.
+static func _recoat(model: Node3D, coat: Array) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var dyed: BaseMaterial3D = mesh.get_active_material(surface) as BaseMaterial3D
+
+			if dyed != null:
+				mesh.set_surface_override_material(surface, _recolored(dyed, coat))
+
+
+static func _recolored(dyed: BaseMaterial3D, coat: Array) -> BaseMaterial3D:
+	var pale: BaseMaterial3D = dyed.duplicate()
+
+	pale.albedo_color = coat[0]
+
+	if pale.next_pass is ShaderMaterial:
+		pale.next_pass = pale.next_pass.duplicate()
+		(pale.next_pass as ShaderMaterial).set_shader_parameter(&"saddle", coat[1])
+
+	return pale
 
 
 ## Cada material do corpo e das armas na cor da pedra, guardando o claro e escuro dele.

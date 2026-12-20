@@ -540,8 +540,20 @@ def elder_boar() -> None:
     spears.finish()
 
     face = Piece("head", "face")
-    face.box((0.02, -0.565, 0.625), (0.15, 0.22, 0.02), "iron", turned(x=38.0), 0.006)
-    face.box((0.02, -0.575, 0.648), (0.035, 0.22, 0.02), "rust", turned(x=38.0), 0.005)
+    tilt = turned(x=38.0).to_3x3()
+    middle, across, along, out = Vector((0.02, -0.565, 0.625)), tilt @ Vector((1, 0, 0)), tilt @ Vector((0, 1, 0)), \
+        tilt @ Vector((0, 0, 1))
+
+    def on_brow(u: float, v: float, lift: float) -> Vector:
+        """The point of the forehead under (u, v) of the plate, lifted off the hide (the old flat plate floated)."""
+        spot = middle + across * u + along * v
+        hit = skin.ray_cast(spot + out * 0.3, -out)
+
+        return (hit[0] if hit[0] else spot) + out * lift
+
+    for half_width, lift, cloth in ((0.075, 0.012, "iron"), (0.018, 0.024, "rust")):
+        rows = [[on_brow(u * half_width, v * 0.11, lift) for v in (-1, -0.6, -0.2, 0.2, 0.6, 1)] for u in (-1, -0.5, 0, 0.5, 1)]
+        face.sheet(rows, cloth, 0.006)
     face.cone((0.02, -0.60, 0.63), (0.02, -0.74, 0.80), 0.032, 0.001, "iron_dark", 6)
 
     for side in (-1, 1):  # the second tusks, capped in iron

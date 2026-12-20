@@ -8,8 +8,9 @@ extends RefCounted
 const BONE_SEPARATOR: String = "__"
 ## O que sai do corpo do goblin: a cimitarra (um segmento com raio) e o escudo (um disco) fazem uma
 ## malha só com ele (build_goblin.CONFIG, "rigid"), e duas armas na mesma mão não dá.
-const GOBLIN_BLADE: PackedVector3Array = [Vector3(-0.465, 0.56, 0.18), Vector3(-0.24, 0.75, 0.7)]
-const BLADE_RADIUS: float = 0.085
+## A ponta vai além da lâmina: com o segmento justo sobravam cacos na mão (foto de 20/12).
+const GOBLIN_BLADE: PackedVector3Array = [Vector3(-0.465, 0.56, 0.18), Vector3(-0.22, 0.77, 0.76)]
+const BLADE_RADIUS: float = 0.12
 const SHIELD_CENTER: Vector3 = Vector3(0.2, 0.64, 0.39)
 const SHIELD_WAY: Vector3 = Vector3(0.411, 0.0, 0.911)
 const SHIELD_SIZE: Vector2 = Vector2(0.29, 0.085)
