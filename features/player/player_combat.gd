@@ -483,6 +483,7 @@ func let_go_of_the_fight() -> void:
 	fighter.set_blocking(false)
 	fighter.is_slash_held = false
 	model.stop_upper_body()
+	(player.get_node(^"SpellCaster") as SpellCaster).give_body_up()
 	player.dismount()
 
 	if wheel != null:
