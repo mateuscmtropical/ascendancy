@@ -145,6 +145,16 @@ func test_the_rhythm_between_blows_varies_within_thirty_percent() -> void:
 	assert_gt(gaps.max() - gaps.min(), base * 0.2, "not the same beat every time")
 
 
+## A12: the big slime slams with both fists, its own clip, not the light blow in slow motion.
+func test_the_big_slime_has_its_own_heavy_blow() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(8.0, 0.0, 0.0))
+	var light: float = CreatureStats.WINDUP_BY_SPECIES[Creature.Species.SLIME_BRUTE]
+
+	brute._body.wind_up(Creature.HEAVY_WINDUP, light / Creature.HEAVY_WINDUP)
+
+	assert_eq(brute._body._animation_player.current_animation, String(CreatureBody.HEAVY_CLIP))
+
+
 func test_a_creature_that_is_not_varied_fights_as_it_always_did() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
 	var beats: Dictionary[Vector2, bool] = {}
