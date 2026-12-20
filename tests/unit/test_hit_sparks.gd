@@ -32,11 +32,12 @@ func test_a_blow_on_a_shield_throws_more_sparks_and_no_dust() -> void:
 ## 20/12: the burst left at the origin of the world, set in place a moment too late.
 func test_the_sparks_come_out_where_the_blow_landed() -> void:
 	var point: Vector3 = Vector3(60.0, 2.0, -30.0)
-	var sparks: HitSparks = HitSparks.burst(self, point, Vector3.FORWARD, false)
-	var emitter: CPUParticles3D = sparks.find_children("*", "CPUParticles3D", false, false)[0]
-	var cloud: AABB
+	var places: Array[Vector3] = []
 
-	await wait_process_frames(3)
-	cloud = emitter.global_transform * emitter.capture_aabb()
+	# The engine gives off the first burst as the node enters the tree.
+	child_entered_tree.connect(
+		func(node: Node) -> void: places.append((node as Node3D).global_position), CONNECT_ONE_SHOT
+	)
+	HitSparks.burst(self, point, Vector3.FORWARD, false).queue_free()
 
-	assert_lt(cloud.get_center().distance_to(point), 3.0)
+	assert_eq(places, [point] as Array[Vector3])

@@ -57,15 +57,15 @@ func test_a_bigger_body_throws_a_wider_ring() -> void:
 ## 20/12: the dust of every fall came out at the origin of the world.
 func test_the_dust_comes_out_under_the_body() -> void:
 	var point: Vector3 = Vector3(60.0, 2.0, -30.0)
-	var dust: FallDust = FallDust.burst(self, point, 1.6)
-	var ring: CPUParticles3D = dust.get_child(0)
-	var cloud: AABB
+	var places: Array[Vector3] = []
 
-	await wait_process_frames(5)
-	cloud = ring.global_transform * ring.capture_aabb()
+	# The engine gives off the first burst as the node enters the tree.
+	child_entered_tree.connect(
+		func(node: Node) -> void: places.append((node as Node3D).global_position), CONNECT_ONE_SHOT
+	)
+	FallDust.burst(self, point, 1.6).queue_free()
 
-	assert_gt(cloud.size.x, 1.0, "it is out")
-	assert_lt(cloud.get_center().distance_to(point), 2.0)
+	assert_eq(places, [point] as Array[Vector3])
 
 
 func test_every_modelled_death_lands_inside_its_clip() -> void:
