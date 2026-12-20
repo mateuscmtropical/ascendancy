@@ -71,6 +71,8 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
+## Para onde lift vai, por quem o mexeu por último: quem o ergueu só o baixa se ainda for seu.
+var lift_goal: float = 0.0
 ## Metres taken off the arm (the fallen body seen up close).
 var pull_in: float = 0.0:
 	set(value):
@@ -217,8 +219,9 @@ func look_toward(
 	_follow_pitch()
 
 
-## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre.
-func rise(height: float) -> void:
+## Sobe o pivô height metros, menos se houver teto; 0 volta à altura de sempre. Devolve quanto
+## ele vai subir.
+func rise(height: float) -> float:
 	var rest: Vector3 = global_position + Vector3.DOWN * lift
 	var room: Vector3 = ray_aim_point(
 		get_world_3d().direct_space_state, rest, Vector3.UP, height + HEADROOM
@@ -228,8 +231,20 @@ func rise(height: float) -> void:
 	if _rise_tween != null:
 		_rise_tween.kill()
 
+	lift_goal = target
 	_rise_tween = create_tween()
 	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
+
+	return target
+
+
+## Põe o pivô height metros acima de vez, com ou sem teto, e cala a subida que ainda corria (rise).
+func settle_lift(height: float) -> void:
+	if _rise_tween != null:
+		_rise_tween.kill()
+
+	lift_goal = height
+	lift = height
 
 
 ## Slides the pivot to offset from the body (flat, in the world) over seconds, keeping its height
@@ -252,6 +267,8 @@ func slide_pivot(offset: Vector3, seconds: float) -> void:
 func swing_to(pitch: float, height: float, seconds: float, yaw: float, closer: float) -> void:
 	if _rise_tween != null:
 		_rise_tween.kill()
+
+	lift_goal = height
 
 	if seconds <= 0.0:
 		_pitch.rotation.x = pitch

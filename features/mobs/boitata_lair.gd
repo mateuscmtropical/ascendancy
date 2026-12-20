@@ -4,7 +4,8 @@ extends Node3D
 ## o bicho na cena quando o jogador chega perto e o chão dali já carregou; quando o jogador vai
 ## embora, tira (longe ele não custa nada e, na volta, está em casa de novo). Dá ao bicho o chão
 ## por onde rasteja (os pedaços do WildsStreamer, ou o chão de cratera onde uma explosão cavou) e
-## queima as plantas onde o sopro de fogo cai.
+## queima as plantas onde o sopro de fogo cai. O dragão dourado (GoldenDragon), que ainda vai ser um
+## mob lendário, paira em cima da toca e aparece e some com o Boitatá.
 
 const BOITATA_SCENE: PackedScene = preload("res://features/mobs/boitata.tscn")
 const WAKE_DISTANCE: float = 240.0
@@ -21,8 +22,15 @@ var wander_reach: float = BoitataBrain.DEFAULT_WANDER_REACH
 var leash: float = BoitataBrain.DEFAULT_LEASH
 
 var _boitata: Boitata
+var _dragon: GoldenDragon
 var _seconds_to_check: float = 0.0
 var _wander_seed: int = 0
+
+
+func _ready() -> void:
+	# O dragão compilava o shader no quadro em que aparecia.
+	if prey != null:
+		EffectPrewarm.keep(GoldenDragon.new(), prey)
 
 
 func _physics_process(delta: float) -> void:
@@ -88,6 +96,8 @@ func _wake_or_sleep(prey_position: Vector3) -> void:
 	if _boitata != null and should_sleep(distance):
 		_boitata.queue_free()
 		_boitata = null
+		_dragon.queue_free()
+		_dragon = null
 
 
 func _wake() -> void:
@@ -101,3 +111,7 @@ func _wake() -> void:
 	_boitata.position = home
 	add_child(_boitata)
 	_boitata.ground_burned.connect(streamer.breakables.burn_at)
+	_dragon = GoldenDragon.new()
+	_dragon.name = "GoldenDragon"
+	_dragon.position = home
+	add_child(_dragon)

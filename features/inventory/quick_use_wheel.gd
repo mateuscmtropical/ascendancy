@@ -83,6 +83,7 @@ func _ready() -> void:
 	_dial.is_available = _can_use_slice
 	add_child(_dial)
 	add_child(_icons)
+	_icons.picture_taken.connect(_dial.queue_redraw)
 	add_child(_sounds)
 	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

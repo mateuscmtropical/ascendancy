@@ -1,13 +1,13 @@
 class_name Storm
 extends Node3D
-## Tempestade: o tempo fecha (gather), chove forte com vento, raio e trovão, e abre de novo (clear).
-## Serve para o clima de qualquer andar e para a magia de explosão (listen_to), que fecha o tempo
-## enquanto carrega. Escurece o dia pelo DayNightCycle, fecha as nuvens pelos globais `storm_amount`
-## e `storm_flash` (sky.gdshader) e leva junto da câmera a chuva (RainFall), o granizo
-## (HailFall) e os raios (StormBolts).
-## Com o céu aberto nada disso roda.
-## Os sons tocam em Efeitos, não em Ambiente: o ambiente some na carga da explosão, e é justo aí que
-## o temporal tem de ser ouvido; o silêncio antes do estrondo e o abafado valem para ele também.
+## Tempestade: o tempo fecha (gather), chove forte com vento, raio e trovão, e abre de novo
+## (clear). Serve para o clima de qualquer andar e para as magias de área (listen_to: a explosão e
+## o dragão), que fecham o tempo enquanto carregam. Escurece o dia pelo DayNightCycle, fecha as
+## nuvens pelos globais `storm_amount` e `storm_flash` (sky.gdshader) e leva junto da câmera a
+## chuva (RainFall), o granizo (HailFall) e os raios (StormBolts). Com o céu aberto nada disso
+## roda. Os sons tocam em Efeitos, não em Ambiente: o ambiente some na carga da explosão, e é justo
+## aí que o temporal tem de ser ouvido; o silêncio antes do estrondo e o abafado valem para ele
+## também.
 
 const AMOUNT_GLOBAL: StringName = &"storm_amount"
 const FLASH_GLOBAL: StringName = &"storm_flash"
@@ -54,7 +54,7 @@ var strikes: LightningStrikes
 var amount: float = 0.0
 
 var _weather: float = 0.0
-var _spell: ExplosionSpell
+var _spell: AreaSpell
 var _blast_strength: float = 0.0
 var _hold_left: float = 0.0
 var _flash: float = 0.0
@@ -139,10 +139,10 @@ func restore() -> void:
 	amount = _weather
 
 
-## O tempo fecha com a carga da explosão, segue fechado depois do estouro e abre devagar.
-func listen_to(spell: ExplosionSpell) -> void:
-	_spell = spell
-	spell.charge_started.connect(_wake)
+## O tempo fecha com a carga da magia, segue fechado até o estouro e depois dele, e abre devagar.
+func listen_to(spell: AreaSpell) -> void:
+	spell.charge_started.connect(_on_charge_started.bind(spell))
+	spell.released.connect(_on_released.bind(spell))
 	spell.blasted.connect(_on_blasted)
 
 
@@ -201,6 +201,16 @@ func _rest() -> void:
 
 func _is_charging() -> bool:
 	return is_instance_valid(_spell) and _spell.is_charging
+
+
+func _on_charge_started(spell: AreaSpell) -> void:
+	_spell = spell
+	_wake()
+
+
+func _on_released(_energy: float, spell: AreaSpell) -> void:
+	_blast_strength = spell.charge_ratio()
+	_hold_left = spell.flight_seconds()
 
 
 func _on_blasted(impact: Impact) -> void:

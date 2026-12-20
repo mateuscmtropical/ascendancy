@@ -244,6 +244,51 @@ func test_the_held_full_charge_loops_its_last_second() -> void:
 	)
 
 
+## Cala de vez só no instante antes da batida, no tempo do jogo: com a roda de itens aberta (tudo
+## lento) o silêncio vinha segundos antes.
+func test_the_hush_waits_for_the_dragon_to_strike() -> void:
+	var hearing: ExplosionHearing = add_child_autofree(ExplosionHearing.new())
+	var spell: DragonSpell = autofree(DragonSpell.new())
+
+	hearing.set_process(false)
+	hearing.listen_to(spell)
+	spell.is_charging = true
+	spell.charge_seconds = DragonSpell.CAST_SECONDS
+	spell.charge_started.emit()
+	hearing._process(0.1)
+	assert_almost_eq(hearing.effects_db(), DragonSpell.CAST_DIP_DB, 0.01)
+
+	spell.released.emit(DragonSpell.ENERGY)
+	Engine.time_scale = 0.2
+	hearing._process(DragonClock.IMPACT_AT - 1.0)
+	Engine.time_scale = 1.0
+	assert_gt(hearing.effects_db(), ExplosionHearing.SILENT_DB, "still raining")
+	hearing._process(0.95)
+	assert_eq(hearing.effects_db(), ExplosionHearing.SILENT_DB)
+
+	spell.blasted.emit(_impact(DragonSpell.ENERGY))
+	assert_true(hearing.is_muffling())
+
+
+## Recomeçar a carga logo depois do estrondo trazia a música de volta de uma vez.
+func test_a_new_charge_does_not_snap_the_music_back() -> void:
+	var setup: Array = _hearing_with_spell()
+	var hearing: ExplosionHearing = setup[0]
+	var spell: ExplosionSpell = setup[1]
+	var before: float
+
+	_charge_and_release(hearing, spell, FULL)
+	spell.blasted.emit(_impact(FULL))
+	hearing._process(1.0)
+	before = hearing.music_duck_db()
+	spell.charge_seconds = 0.0
+	spell.charge_started.emit()
+	hearing._process(FRAME)
+
+	assert_lt(before, -20.0)
+	assert_almost_eq(hearing.music_duck_db(), before, 3.0)
+
+
 func _hearing_with_spell() -> Array:
 	var hearing: ExplosionHearing = ExplosionHearing.new()
 	var spell: ExplosionSpell = ExplosionSpell.new()

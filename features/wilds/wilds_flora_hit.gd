@@ -48,9 +48,10 @@ static func of_spell(strike: Impact, context: Node3D) -> WildsFloraHit:
 
 	hit.is_by_player = BlowAuthor.of(context) is PlayerController
 
-	if context is ExplosionSpell:
-		hit.blast_radius = ExplosionEffect.blast_radius_of(strike.energy)
-		hit.fire_reach = hit.blast_radius * ExplosionSpell.FIRE_SHARE
+	hit.blast_radius = GroundBlast.radius_of(strike, context)
+
+	if hit.blast_radius > 0.0:
+		hit.fire_reach = hit.blast_radius * GroundBlast.FIRE_SHARE
 
 	return hit
 

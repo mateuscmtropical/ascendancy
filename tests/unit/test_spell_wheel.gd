@@ -1,10 +1,12 @@
 extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
-## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo.
-const EXPLOSION_POINT: Vector2 = Vector2(0, -SpellWheel.AIM_REACH)
-const CLEAVE_POINT: Vector2 = Vector2(0.866, 0.5) * SpellWheel.AIM_REACH
-const FIREBALL_POINT: Vector2 = Vector2(-0.866, 0.5) * SpellWheel.AIM_REACH
+## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo,
+## dragão.
+const EXPLOSION_POINT: Vector2 = Vector2.UP * SpellWheel.AIM_REACH
+const CLEAVE_POINT: Vector2 = Vector2.RIGHT * SpellWheel.AIM_REACH
+const FIREBALL_POINT: Vector2 = Vector2.DOWN * SpellWheel.AIM_REACH
+const DRAGON_POINT: Vector2 = Vector2.LEFT * SpellWheel.AIM_REACH
 
 var _player: PlayerController
 var _wheel: SpellWheel
@@ -39,13 +41,17 @@ func test_pointing_lights_the_spell_on_that_side() -> void:
 
 	_wheel.point(CLEAVE_POINT - EXPLOSION_POINT)
 
-	assert_eq(_wheel.selected_index, 1, "lower right is the second")
+	assert_eq(_wheel.selected_index, 1, "right is the second")
 
 	_wheel.point(FIREBALL_POINT - CLEAVE_POINT)
 
-	assert_eq(_wheel.selected_index, 2, "lower left is the third")
+	assert_eq(_wheel.selected_index, 2, "down is the third")
 
-	_wheel.point(-FIREBALL_POINT)
+	_wheel.point(DRAGON_POINT - FIREBALL_POINT)
+
+	assert_eq(_wheel.selected_index, 3, "left is the fourth")
+
+	_wheel.point(-DRAGON_POINT)
 
 	assert_eq(_wheel.selected_index, -1, "back in the middle lights nothing")
 
@@ -203,10 +209,10 @@ func test_every_spell_in_the_wheel_has_its_own_symbol() -> void:
 
 
 ## These tests are about the wheel, not intelligence (test_hero_attributes): the hero gets what
-## the explosion asks for.
+## the dragon, the dearest spell, asks for.
 func _learn_every_spell() -> void:
 	var combat: PlayerCombat = _player.get_node("PlayerCombat")
-	var asks: int = HeroAttributes.intelligence_for(&"ExplosionSpell") - HeroAttributes.START_LEVEL
+	var asks: int = HeroAttributes.intelligence_for(&"DragonSpell") - HeroAttributes.START_LEVEL
 
 	combat.unspent_points += asks
 	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: asks})

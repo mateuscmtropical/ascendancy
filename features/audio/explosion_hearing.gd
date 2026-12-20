@@ -1,12 +1,12 @@
 class_name ExplosionHearing
 extends Node
-## Como a explosão de quem conjura chega ao ouvido. Na carga a música e o ambiente somem aos poucos
-## (pouco na carga fraca, até o silêncio perto da cheia); soltou a carga cheia, depois de
-## HUSH_START_SECONDS tudo emudece até o estrondo (carga menor só abaixa); no estrondo o ouvido
-## "estoura": o resto do mundo passa por um passa-baixa que abre devagar (de MUFFLE_START_HZ até
-## aberto em MUFFLE_SECONDS na carga cheia; mais curto e mais aberto nas menores), um apito
-## (TINNITUS_SOUND) toca por cima, e a música só volta depois de MUSIC_RETURN_DELAY_SECONDS.
-## O estrondo e o apito tocam no barramento BLAST_BUS (criado aqui, segue o volume de Efeitos), fora
+## Como a explosão (e o dragão) de quem conjura chega ao ouvido. Na carga a música e o ambiente
+## somem aos poucos (pouco na carga fraca, até o silêncio perto da cheia); soltou a carga cheia,
+## depois de HUSH_START_SECONDS tudo emudece até o estrondo (carga menor só abaixa); no estrondo o
+## ouvido "estoura": o resto do mundo passa por um passa-baixa que abre devagar (de MUFFLE_START_HZ
+## até aberto em MUFFLE_SECONDS na carga cheia; mais curto e mais aberto nas menores), um apito
+## (TINNITUS_SOUND) toca por cima, e a música só volta depois de MUSIC_RETURN_DELAY_SECONDS. O
+## estrondo e o apito tocam no barramento BLAST_BUS (criado aqui, segue o volume de Efeitos), fora
 ## do silêncio e do abafado. Os efeitos entram nos barramentos em tempo de execução
 ## (AudioServer.add_bus_effect) e saem quando voltam ao normal: o default_bus_layout.tres não muda.
 ## Tudo corre no tempo dos quadros sem a escala do Engine.time_scale: a parada do estrondo
@@ -32,8 +32,11 @@ const NEUTRAL_DB: float = -0.05
 ## Carga menor que a cheia só abaixa, até HUSH_DIP_DB perto dela.
 const HUSH_START_SECONDS: float = 0.2
 const HUSH_DIP_DB: float = -12.0
-## Se o estrondo não vier (a magia sumiu no meio), o som volta mesmo assim.
-const RELEASE_TIMEOUT_SECONDS: float = 1.5
+## Se o estrondo não vier (a magia sumiu no meio), o som volta mesmo assim, este tanto depois da
+## hora dele.
+const RELEASE_TIMEOUT_SECONDS: float = 1.1
+## Volta dos outros efeitos que a magia abaixou (AreaSpell.world_dip_db), depois do estrondo.
+const DIP_RETURN_SECONDS: float = 2.5
 ## Volta do som depois de cancelar ou apagar a carga.
 const FIZZLE_RETURN_SECONDS: float = 1.0
 ## Volta do ambiente depois do estrondo (já pelo abafado) e da música (só depois do atraso, na
@@ -63,11 +66,14 @@ const MIN_TIME_SCALE: float = 0.001
 
 var phase: Phase = Phase.IDLE
 
-var _spell: ExplosionSpell
+var _spell: AreaSpell
 var _clock: float = 0.0
 var _energy: float = 0.0
 ## Abaixar no instante em que a carga acabou (soltou ou apagou), de onde o som volta.
 var _held_duck_db: float = 0.0
+## O mesmo com o que a magia abaixou dos outros efeitos.
+var _held_dip_db: float = 0.0
+var _held_ambient_db: float = 0.0
 var _ambient_duck_db: float = 0.0
 var _music_duck_db: float = 0.0
 var _hush_db: float = 0.0
@@ -107,7 +113,7 @@ func _process(delta: float) -> void:
 	var real_delta: float = delta / maxf(Engine.time_scale, MIN_TIME_SCALE)
 	var levels: Callable = _levels_by_phase[phase]
 
-	_clock += real_delta
+	_clock += delta if _is_far_from_blow() else real_delta
 	levels.call()
 	_advance_muffle(real_delta)
 	_advance_tinnitus(real_delta)
@@ -192,12 +198,20 @@ static func music_db_after_blast(held_db: float, seconds: float, energy: float) 
 
 
 ## Passa a ouvir a explosão de quem conjura.
-func listen_to(spell: ExplosionSpell) -> void:
+func listen_to(spell: AreaSpell) -> void:
 	_spell = spell
-	spell.charge_started.connect(_on_charge_started)
+	spell.charge_started.connect(_on_charge_started.bind(spell))
 	spell.released.connect(_on_released)
 	spell.fizzled.connect(_on_fizzled)
 	spell.blasted.connect(_on_blasted)
+
+
+## O voo até perto do estouro anda no tempo do jogo: a roda de itens, que o deixa lento, não adianta
+## o silêncio.
+func _is_far_from_blow() -> bool:
+	return (
+		phase == Phase.RELEASED and _clock < _spell.flight_seconds() - ExplosionSpell.HUSH_SECONDS
+	)
 
 
 ## Abaixar (dB) que a música soma ao volume dela agora: o Soundscape aplica nos tocadores, para o
@@ -224,7 +238,12 @@ func is_muffling() -> bool:
 	return _is_muffling
 
 
-func _on_charge_started() -> void:
+func _on_charge_started(spell: AreaSpell) -> void:
+	_spell = spell
+	# O que a magia de antes ainda abaixava segue voltando por baixo desta carga.
+	_held_duck_db = _music_duck_db
+	_held_ambient_db = _ambient_duck_db
+	_held_dip_db = _hush_db
 	_enter(Phase.CHARGING)
 
 
@@ -236,11 +255,13 @@ func _on_released(energy: float) -> void:
 
 func _on_fizzled() -> void:
 	_held_duck_db = _music_duck_db
+	_held_dip_db = _hush_db
 	_enter(Phase.FIZZLED)
 
 
 func _on_blasted(impact: Impact) -> void:
 	_energy = impact.energy
+	_held_dip_db = _spell.world_dip_db() if _spell != null else 0.0
 	_enter(Phase.BLASTED)
 	_hush_db = 0.0
 	_muffle_clock = 0.0
@@ -263,24 +284,30 @@ func _idle_levels() -> void:
 func _charging_levels() -> void:
 	var ratio: float = _spell.charge_ratio() if _spell != null else 0.0
 
-	_ambient_duck_db = duck_db_for(ratio)
-	_music_duck_db = _ambient_duck_db
-	_hush_db = 0.0
+	var duck_db: float = duck_db_for(ratio)
+	var dip_db: float = _spell.world_dip_db() if _spell != null else 0.0
+
+	_ambient_duck_db = minf(duck_db, returning_db(_held_ambient_db, _clock, AMBIENT_RETURN_SECONDS))
+	_music_duck_db = minf(duck_db, returning_db(_held_duck_db, _clock, MUSIC_RETURN_SECONDS))
+	_hush_db = minf(dip_db, returning_db(_held_dip_db, _clock, DIP_RETURN_SECONDS))
 
 
 func _released_levels() -> void:
 	_ambient_duck_db = _held_duck_db
 	_music_duck_db = _held_duck_db
-	_hush_db = hush_db_at(_clock, _energy)
+	_hush_db = minf(
+		_spell.world_dip_db(),
+		hush_db_at(_clock + ExplosionSpell.HUSH_SECONDS - _spell.flight_seconds(), _energy)
+	)
 
-	if _clock > RELEASE_TIMEOUT_SECONDS:
-		_enter(Phase.FIZZLED)
+	if _clock > _spell.flight_seconds() + RELEASE_TIMEOUT_SECONDS:
+		_on_fizzled()
 
 
 func _blasted_levels() -> void:
 	_ambient_duck_db = returning_db(_held_duck_db, _clock, AMBIENT_RETURN_SECONDS)
 	_music_duck_db = music_db_after_blast(_held_duck_db, _clock, _energy)
-	_hush_db = 0.0
+	_hush_db = returning_db(_held_dip_db, _clock, DIP_RETURN_SECONDS)
 
 	if _music_duck_db == 0.0 and _ambient_duck_db == 0.0:
 		_enter(Phase.IDLE)
@@ -289,9 +316,9 @@ func _blasted_levels() -> void:
 func _fizzled_levels() -> void:
 	_ambient_duck_db = returning_db(_held_duck_db, _clock, FIZZLE_RETURN_SECONDS)
 	_music_duck_db = _ambient_duck_db
-	_hush_db = 0.0
+	_hush_db = returning_db(_held_dip_db, _clock, FIZZLE_RETURN_SECONDS)
 
-	if _ambient_duck_db == 0.0:
+	if _clock >= FIZZLE_RETURN_SECONDS:
 		_enter(Phase.IDLE)
 
 

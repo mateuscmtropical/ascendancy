@@ -175,6 +175,26 @@ func test_a_cancelled_count_builds_nothing() -> void:
 	assert_true(_hulls.is_idle())
 
 
+## Os cascos de uma conta largada saem aos poucos: todos no quadro do estouro eram um soluço.
+func test_a_dropped_count_lets_its_hulls_go_a_few_per_frame() -> void:
+	var ready: int
+
+	_breakables.foresee_world_impact(_blast(), _spell)
+	await _wait_for_the_forge()
+	ready = _hulls.ready_count()
+	_breakables._foresight.clear()
+	_hulls.stop()
+	assert_eq(_hulls.ready_count(), ready, "nada sai no golpe")
+
+	_hulls._process(0.0)
+	assert_eq(_hulls.ready_count(), maxi(ready - WildsHullForge.DROPS_PER_FRAME, 0))
+
+	while not _hulls.is_idle():
+		_hulls._process(0.0)
+
+	assert_eq(_hulls.ready_count(), 0)
+
+
 ## Restaurar o mundo joga fora os cascos que nenhum golpe levou.
 func test_restoring_the_world_drops_the_unused_hulls() -> void:
 	_breakables.foresee_world_impact(_blast(), _spell)

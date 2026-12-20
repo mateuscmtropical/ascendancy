@@ -224,7 +224,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	_last_striker = author
 	BlowFeel.landed(context)
-	_was_burned = context is Fireball or context is ExplosionSpell
+	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
 	HitSparks.burst(get_parent(), CreatureShape.point_toward(self, impact), push, is_blocked)
 	if not is_blocked:

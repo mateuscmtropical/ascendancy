@@ -95,24 +95,24 @@ Status: FEITO, falta o dono ver — 15/12 (rodada 3, 7322c933): fumaça e poeira
 - **Para o dono decidir:** os 9 m valem para a carga cheia ou para todo disparo? O raio de DANO (hoje 8,0 m na carga cheia) muda para 4,5 m junto, ou fica como está? Não mexo no dano sem a resposta.
 
 ### P17 — Mapa inteiro cheio de bichos (pedido do dono, 08/12 e 19/12)
-Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. Um bando a cada ~75 m em todo o andar, até a borda; três de cada dez são rebanho; teto de vivos 48 de dia e 60 de noite (números do Claude, dono não escolheu).
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Um bando a cada ~75 m em todo o andar, até a borda; três de cada dez são rebanho; teto de vivos 48 de dia e 60 de noite (números do Claude, dono não escolheu).
 - **Pedido (19/12):** "o mapa inteiro deve estar repleto de mobs [...] conforme for chegando perto, mas o local de spawn está muito estranho e escasso". Hoje há muito javali perto da vila e quase nada longe.
 - **Causa:** um bando a cada 240 m no resto do mapa e nenhum até 560 m do centro fora dos anéis da vila; e os javalis, primeiros da lista, enchiam o teto de vivos e barravam lobos e bandidos.
 - **Medida de fps:** deixada para depois por decisão do dono em 19/12 ("não é prioridade agora").
 
 ### P18 — Vaca, porco, cavalo e zebra iguais aos outros bichos (pedido do dono, 19/12)
-Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. O sistema próprio foi apagado: vaca, porco, cavalo e zebra são espécies de `Creature` (mesma vida, barra, nome, trava de mira, golpe, morte, saque, XP e volta). Só o comportamento muda: pastam e, se um apanha, o rebanho foge. Os da fazenda são um bando preso ao cercado.
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). O sistema próprio foi apagado: vaca, porco, cavalo e zebra são espécies de `Creature` (mesma vida, barra, nome, trava de mira, golpe, morte, saque, XP e volta). Só o comportamento muda: pastam e, se um apanha, o rebanho foge. Os da fazenda são um bando preso ao cercado.
 - **Pedido:** nome, barra de vida e saque como todo bicho.
 - **Pedido completo (19/12):** "Os animais devem ser mobs igual javali, lobo, slime, pessoas, etc, tudo deve ser tratado igual, sem diferença. Cada um só tem comportamentos diferentes, mas na função geral são mobs".
 - **Feito (8a038f01):** nome, saque (carne, couro) e XP no sistema próprio deles.
 - **Era o que faltava (feito):** acabar com o sistema próprio: vaca, porco, cavalo e zebra virarem espécies de `Creature` (nascem, vivem, apanham, morrem e voltam pelo mesmo código), só com comportamento de manso (pasta e foge).
 
 ### P19 — Mapa do jogador que se preenche por onde ele passa (pedido do dono, 09/12 e 19/12)
-Status: FEITO, falta o dono ver — 19/12, ramo bichos/mapa-cheio. Tecla N abre o mapa do andar; só aparece o que fica a 240 m de onde ele passou (número do Claude). Sem save no jogo, o mapa aberto vale só a partida.
+Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Tecla N abre o mapa do andar; só aparece o que fica a 240 m de onde ele passou (número do Claude). Sem save no jogo, o mapa aberto vale só a partida.
 - **Pedido (09/12):** "um mapa, que vai sendo liberado o desenho do mapa conforme vamos passando nos locais". Ficou anotado para depois e só na memória do Claude.
 
 ### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
-Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, ramo bichos/mapa-cheio).
+Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, PR #195).
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
@@ -131,7 +131,7 @@ Status: ADIADO pelo dono em 15/12 — "deixar pra depois".
 Status: ABERTO — parte já foi feita, mas ninguém conferiu a lista inteira no jogo: noite escura demais; músico do coreto sem instrumento e som que não sai dele; arma guardada ao entrar na estalagem; ninguém apanha nem morre na cidade; estamina só gasta em combate; mais variações de armas e roupas com status; cada loja vende só o da especialidade; dinheiro à vista no inventário; primeiras missões (o fazendeiro e os javalis).
 
 ### P26 — Magia nova: dragão chinês gigante (pedido do dono, 19/12)
-Status: EM ANDAMENTO — referências e plano.
+Status: EM ANDAMENTO — 19/12, ramo magia/dragao-cara. Visual de energia aprovado ("Boa, ficou massa"); faltam os ajustes do vídeo v2, no fim da lista. Magia na roda; um toque solta, segurando mira de cima.
 - **Pedido:** "uma que é tiro único que simplesmente abre um círculo mágico que sai um dragão chinês dele, gigantesco, e ataca a área delimitada, indo de cara no chão mesmo e fazendo uma puta explosão. Pode ver na Tripo se tem um design de dragão chinês nesse nível. E pegue referências dele."
 - **Desenho do dono:** `docs/auditoria/refs/P26_dragao_desenho_do_dono.png`. Círculo mágico enorme, deitado no céu, com um portal menor no meio de onde sai o corpo; corpo comprido de cobra em dois S; patas com garras; cabeça com bigodes compridos, crina e boca aberta, descendo para o chão; tudo amarelo/dourado. O jogador é minúsculo ao lado: o círculo tem umas 20 vezes a altura dele ou mais, e o dragão pende dele até quase o chão.
 
@@ -141,6 +141,16 @@ Status: EM ANDAMENTO — referências e plano.
 - **Outra referência do dono (19/12):** Punho do Dragão (Dragon Ball, filme 13): https://static.wikia.nocookie.net/dragonball/images/4/42/DragonFistGokuHirudegarnMovie13.png (cópia em `Downloads/jogo`). Todo dourado, corpo muito comprido em laços abertos, placas largas na barriga, crista baixa no lombo inteiro, patas pequenas, dois bigodes longos. Só o estilo: o nosso não copia o personagem.
 - **Modelo escolhido pelo dono (19/12): A, o dourado** (Tripo a4cf16f8). "Ele que eu pensei, mas ele tem que mexer a boca e atacar com a boca aberta, e tem que ser bem alongado". Então: a mandíbula abre e fecha (malha separada ou osso próprio), ele desce e bate no chão de boca aberta, e o corpo é bem mais comprido que o do modelo.
 - **Trava (19/12):** exportar o modelo A exige assinatura do Tripo (Starter R$ 25 no primeiro mês, depois R$ 50; visto na tela em 19/12). Nada foi assinado nem gasto. Página: https://studio.tripo3d.ai/3d-model/a-long-serpentine-dragon-with-shimmering-golden-scales-intricate-hor-30cef3c4-d400-4283-90ef-5ab4612db411. Alternativa sem pagar: gerar no modelo H2.5 (exporta de graça) uma cabeça nossa no estilo do A, já de boca aberta, e fazer o corpo no Blender. Espera o dono escolher.
+- **Cara reprovada (19/12):** "achei a cara muito amistosa, não é uma cara foda ameaçadora". Refeita: focinho comprido, sobrancelha baixa, olho em fenda, placas, espinhos e presas maiores.
+- **Espectral (19/12):** "falta o aspecto espectral dele, pois meio que é energia, não um ser mesmo". Referência do dono: `Downloads/jogo/P26_referencia_dragao_espectral.jpg` (arte de terceiros, fora do repositório). O da magia virou energia: ouro translúcido, escamas e rosto em linhas de luz, contorno aceso e rastros girando em volta.
+- **Tempestade e luz (19/12):** "Ele deve ter a chuva também e ficar escuro, igual na explosão. E ele deve ser luminoso". O céu fecha com chuva e raios durante a conjuração e segue fechado depois do estouro; o corpo brilha com halo e ilumina o chão em volta. Números do Claude, dono não escolheu.
+- **Versão sólida = mob lendário futuro (19/12):** "Pode deixar esse modelo, mas ele vai ser um mob lendário mais pra frente", "deixar ele inclusive junto do boi tata, essa versao sólida", "Pra sempre lembrar de ver no jogo". Está lá (`GoldenDragon`): paira em cima da toca do Boitatá, nas casas abandonadas, com a cara nova. Só aparece; luta, vida e saque ficam para quando o dono pedir.
+- **Ajustes pedidos depois do vídeo v2 (19/12):** "Tá meio brochante ainda, acho que o círculo tem que ser mais alto, a magia tem que demorar mais pra conseguir fazer o casting dela, o dragão tem que dar mais voltas e o rugido no ataque tem que ser mais alto, o som de explosão também está brochante". Medido no v2: o som fica parado em −9 dB da chuva ao fim, então o estouro não passa da chuva; precisa de contraste além de som novo.
+- **Feito no v3 (19/12, espera o dono ver):** círculos a 100 m do chão (eram 44), três, fechando um depois do outro; segurar 8 s para conjurar (era um toque), soltar antes apaga sem gastar mana; mais de duas voltas antes do mergulho, voo de 5,5 s (era 3,1); rugido do ataque novo, uns 10 dB acima da chuva; chuva abaixa no voo, tudo cala um instante e vem um estouro novo, de ataque seco. Sons medidos, não ouvidos. Números do Claude, dono não escolheu. Vídeo: `Downloads/jogo/P26_dragao_v3.mp4`.
+- **Voo pedido depois do v3 (19/12):** "As voltas dele estão estranhas, acho que deveria ser mais voltado ao redor em cima, não descendo tanto", com o Shenlong de referência (`Downloads/jogo/P26_referencia_voltas_shenlong.png`, arte de terceiros, fora do repositório); "pra atacar ele sobe perto do círculo mágico e desce de cara com tudo no centro do círculo"; "reto demais é estranho, seria mais curvo, mas no final ele descendo abre a boca, dá um rugido bem alto, desce com a boca aberta rugindo e explode no chão".
+- **Feito no v4 (19/12, espera o dono ver):** duas voltas largas e tortas em volta do círculo, sobe até ele, passa por cima das voltas e encara quem conjura, abre a boca e desce em S rugindo o bote inteiro (1,5 s), silêncio e estouro. Corpo de 371 m de modelo (era 263), voo de 8,6 s. Números do Claude, dono não escolheu. Vídeo: `Downloads/jogo/P26_dragao_v4.mp4`.
+- **Pedido depois do v4 (19/12):** "Acho que faltou som na hora que ele sai do círculo mágico". Medido: o rugido de saída toca no nível da chuva e some. Refazer com o portal rasgando, a saída com peso e um rugido audível. Feito no v5 (espera o dono ouvir): portal rasga ao soltar, golpe grave na saída e rugido novo, uns 10 dB acima da chuva. Vídeo: `Downloads/jogo/P26_dragao_v5.mp4`.
+- **Travadas, medidas em 20/12 (número do Claude: meta de 50 ms no pior quadro):** dragão com chuva 16 a 39 ms em 5 de 5 rodadas. A explosão de 23 s trava logo depois do estouro: na main 180 a 312 ms em 5 de 5, mais 650 a 890 ms uns 6 a 8 s depois em 4 de 5; neste ramo 50 a 196 ms, e a segunda travada não apareceu. É anterior ao dragão: consertar separado.
 
 ### P27 — Criatura lendária ou divina (pedido do dono, 19/12)
 Status: GUARDADO PARA O FUTURO — só a referência; modelo não baixado.

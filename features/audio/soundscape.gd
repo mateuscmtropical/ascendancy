@@ -192,6 +192,10 @@ func listen_to_spells(caster: SpellCaster) -> void:
 		caster.explosion_spell.blasted.connect(_on_explosion_blasted)
 		_hearing.listen_to(caster.explosion_spell)
 
+	if caster.dragon_spell != null:
+		caster.dragon_spell.blasted.connect(_on_explosion_blasted)
+		_hearing.listen_to(caster.dragon_spell)
+
 	if caster.cleave_spell != null:
 		_cleave_hearing.listen_to(caster.cleave_spell)
 

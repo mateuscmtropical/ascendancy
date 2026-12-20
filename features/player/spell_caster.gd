@@ -64,6 +64,7 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 @export var explosion_spell: ExplosionSpell
 @export var cleave_spell: CleaveSpell
 @export var fireball_spell: FireballSpell
+@export var dragon_spell: DragonSpell
 @export var camera: PlayerCamera
 @export var drone: AimDrone
 
@@ -86,9 +87,12 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
+	# ponytail: o gesto da explosão, até o dragão ter o dele.
+	_listen_to(dragon_spell, EXPLOSION_GESTURE)
 	explosion_spell.aim_locked.connect(_kick_camera.bind(WEAKEST_KICK))
 	explosion_spell.all_circles_closed.connect(_kick_camera.bind(COMPLETE_KICK))
-	explosion_spell.blasted.connect(_on_explosion_blasted)
+	explosion_spell.blasted.connect(_on_area_blasted)
+	dragon_spell.blasted.connect(_on_area_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
 
 	if camera != null:
@@ -125,10 +129,12 @@ func aim_offset() -> Vector2:
 	return cleave_spell.stroke.middle() if _gesture == CLEAVE_GESTURE else Vector2.ZERO
 
 
-## O mouse andou motion: enquanto a mira da explosão está solta, quem anda é o alvo dela. Devolve o
-## que sobra para a câmera.
+## O mouse andou motion: enquanto a mira da magia de área está solta, quem anda é o alvo dela.
+## Devolve o que sobra para a câmera.
 func take_mouse(motion: Vector2) -> Vector2:
-	if drone == null or not explosion_spell.can_move_target():
+	var area: AreaSpell = _spell as AreaSpell
+
+	if drone == null or area == null or not area.can_move_target():
 		return motion
 
 	drone.drag(motion)
@@ -138,7 +144,7 @@ func take_mouse(motion: Vector2) -> Vector2:
 
 ## Ponto do mundo para onde as magias miradas (corte, bola de fogo) vão: o do meio da tela, ou o do
 ## alvo travado (TargetLock irmã), e aí elas curvam de leve atrás dele. Devolve para onde o corpo
-## vira: o ponto, ou o alvo da explosão.
+## vira: o ponto, ou o alvo da magia de área.
 func aim_at(screen_point: Vector3) -> Vector3:
 	var lock: TargetLock = get_parent().get_node_or_null(^"TargetLock") as TargetLock
 	var locked: Vector3 = lock.aim_point() if lock != null else Vector3.INF
@@ -150,7 +156,7 @@ func aim_at(screen_point: Vector3) -> Vector3:
 	fireball_spell.aim_at(point)
 	fireball_spell.aim_body = target
 
-	return explosion_spell.target_now() if _gesture == EXPLOSION_GESTURE else point
+	return (_spell as AreaSpell).target_now() if _spell is AreaSpell else point
 
 
 func _listen_to(spell: Node, gesture: Dictionary[StringName, Variant]) -> void:
@@ -211,7 +217,7 @@ func _kick_camera(strength: float) -> void:
 		camera.kick(strength)
 
 
-func _on_explosion_blasted(impact: Impact) -> void:
+func _on_area_blasted(impact: Impact) -> void:
 	if impact.energy >= ExplosionSpell.MAX_BOOM_ENERGY:
 		_stop_the_world(HIT_STOP_SECONDS)
 

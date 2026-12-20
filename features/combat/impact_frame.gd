@@ -37,6 +37,8 @@ const CENTER_MARGIN: float = 0.2
 
 ## A explosão do jogador, cujo estouro acende o quadro.
 @export var explosion_spell: ExplosionSpell
+## O dragão, que acende o mesmo quadro com o sol negro.
+@export var dragon_spell: DragonSpell
 ## O desenho do quadro A; a outra proposta fica a um clique no inspetor.
 @export var design: Design = Design.SHATTERED_SEAL
 
@@ -47,6 +49,8 @@ var _tween: Tween
 ## do estouro, e o quadro A tem de ter os 4 quadros inteiros.
 var _first_seconds: float = NO_TIME
 var _is_soft: bool = false
+## O quadro do dragão é curto (brief_phase_at).
+var _is_brief: bool = false
 var _impact_point: Vector3 = Vector3.ZERO
 
 
@@ -65,6 +69,9 @@ func _ready() -> void:
 	if explosion_spell != null:
 		listen_to(explosion_spell)
 
+	if dragon_spell != null:
+		dragon_spell.blasted.connect(_on_dragon_blasted)
+
 
 ## Fase do shader seconds segundos depois do estouro: 0 a 1 no quadro A, 1 a 2 no B, 2 a 3 no
 ## sumiço, NO_PHASE antes e depois.
@@ -82,6 +89,17 @@ static func phase_at(seconds: float) -> float:
 		return 1.0 + after_a / B_SECONDS
 
 	return 2.0 + after_b / FADE_SECONDS
+
+
+## Fase do quadro curto do dragão: a segunda metade do A e o sumiço, sem o creme de B. O corpo dele
+## ainda está entrando no chão, e o quadro não pode esconder isso.
+static func brief_phase_at(seconds: float) -> float:
+	var skipped: float = A_SECONDS * 0.5
+
+	if seconds < 0.0:
+		return NO_PHASE
+
+	return phase_at(seconds + skipped + (B_SECONDS if seconds + skipped >= A_SECONDS else 0.0))
 
 
 ## Quanto dura o quadro inteiro, do estouro até o mundo à vista de novo.
@@ -139,14 +157,15 @@ func play(point: Vector3, energy: float) -> void:
 		start(point)
 
 
-## Começa o quadro agora no ponto do mundo point.
-func start(point: Vector3) -> void:
+## Começa o quadro agora no ponto do mundo point, com o desenho shown (is_brief: brief_phase_at).
+func start(point: Vector3, shown: Design = design, is_brief: bool = false) -> void:
 	var duration: float
 
 	_impact_point = point
 	_is_soft = _reduces_flashes()
+	_is_brief = is_brief
 	duration = SOFT_SECONDS if _is_soft else total_seconds()
-	_material.set_shader_parameter(&"design", design)
+	_material.set_shader_parameter(&"design", shown)
 	_material.set_shader_parameter(&"plain", _is_soft)
 	_material.set_shader_parameter(&"phase", 0.0)
 	_material.set_shader_parameter(&"cover", 0.0 if _is_soft else 1.0)
@@ -182,6 +201,10 @@ func _on_blasted(impact: Impact) -> void:
 	play(impact.origin, impact.energy)
 
 
+func _on_dragon_blasted(impact: Impact) -> void:
+	start(impact.origin, Design.BLACK_SUN, true)
+
+
 ## O quadro em clock_seconds no relógio do Tween (sem escala), contado do primeiro desenhado.
 func _show_at(clock_seconds: float) -> void:
 	var seconds: float
@@ -194,7 +217,11 @@ func _show_at(clock_seconds: float) -> void:
 		_first_seconds = clock_seconds
 
 	seconds = clock_seconds - _first_seconds
-	phase = soft_phase_at(seconds) if _is_soft else phase_at(seconds)
+	phase = (
+		soft_phase_at(seconds)
+		if _is_soft
+		else brief_phase_at(seconds) if _is_brief else phase_at(seconds)
+	)
 
 	if phase == NO_PHASE:
 		_rect.visible = false

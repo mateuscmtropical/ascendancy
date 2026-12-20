@@ -108,6 +108,8 @@ const CONDENSATION_MATERIAL: Material = preload(
 ## Ruído das línguas do pilar de fogo.
 @export var noise_texture: Texture2D
 
+var pillar_material: ShaderMaterial = ShaderMaterial.new()
+
 var _fireball: MeshInstance3D
 var _body: MeshInstance3D
 var _pillar: MeshInstance3D
@@ -133,14 +135,12 @@ var _elapsed: float = 0.0
 
 
 func _ready() -> void:
-	var pillar: ShaderMaterial = ShaderMaterial.new()
-
-	pillar.shader = PILLAR_SHADER
-	pillar.set_shader_parameter(&"noise_texture", noise_texture)
+	pillar_material.shader = PILLAR_SHADER
+	pillar_material.set_shader_parameter(&"noise_texture", noise_texture)
 	add_child(_look)
 	_body = _add_billboard(BODY_MATERIAL)
 	_fireball = _add_billboard(FIREBALL_MATERIAL)
-	_pillar = _add_mesh(_tube(pillar))
+	_pillar = _add_mesh(_tube(pillar_material))
 	_shock = _add_mesh(_ring(SHOCK_MATERIAL))
 	_condensation = _add_mesh(_ring(CONDENSATION_MATERIAL))
 	_look.add_child(_cap_anchor)

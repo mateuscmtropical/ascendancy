@@ -152,6 +152,16 @@ func test_the_camera_looks_at_the_body_from_its_side_and_back_in_town() -> void:
 	assert_almost_eq(_camera.lift, 0.0, 0.01)
 
 
+## Caindo com a vista no céu (a magia do dragão), acordar assim punha a câmera dentro do capim.
+func test_falling_while_looking_at_the_sky_does_not_wake_looking_up() -> void:
+	_camera.look_toward(_camera.global_position + Vector3(0.0, 50.0, -50.0), 0.44)
+	assert_gt(_camera.pitch(), 0.3)
+	_kill()
+	await _wait_until_up()
+
+	assert_lt(_camera.pitch(), 0.05)
+
+
 func test_the_killing_blow_slows_the_world_and_tolls() -> void:
 	_kill()
 

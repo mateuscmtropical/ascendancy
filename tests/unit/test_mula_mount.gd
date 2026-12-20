@@ -52,6 +52,59 @@ func test_riding_carries_the_mula_along() -> void:
 	assert_false(_mount.get_node("Prompt").visible, "no prompt while riding")
 
 
+## Montar conjurando deixava a câmera baixa a cavalgada inteira, e a magia presa na mão.
+func test_mounting_drops_the_spell_in_hand_and_keeps_the_riding_view() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+	var spell: DragonSpell = _player.get_node("DragonSpell")
+	var camera: PlayerCamera = spell.aim_camera
+
+	wheel.charging_spell = spell
+	spell.begin_charge()
+	spell.charge_seconds = DragonSpell.LOCK_SECONDS
+	await wait_seconds(AimDrone.LOCKED_BACK_SECONDS + 0.2)
+	_mount.toggle_ride(_player)
+	await wait_seconds(PlayerCamera.RISE_SECONDS + AimDrone.DOWN_SECONDS)
+
+	assert_true(_player.is_riding())
+	assert_false(spell.is_charging)
+	assert_almost_eq(camera.lift, RideTuning.CAMERA_LIFT, 0.01)
+	assert_lt(camera.pitch(), 0.05, "no longer at the sky")
+
+
+func test_the_riding_view_is_the_same_under_a_low_roof() -> void:
+	var camera: PlayerCamera = _player.get_node("CameraYaw")
+	var roof: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(20.0, 0.2, 20.0)
+	roof.add_child(shape)
+	add_child_autofree(roof)
+	roof.global_position = camera.global_position + Vector3.UP * 0.8
+	await wait_physics_frames(2)
+	assert_lt(camera.rise(RideTuning.CAMERA_LIFT), RideTuning.CAMERA_LIFT, "the roof is low")
+	_mount.toggle_ride(_player)
+
+	assert_almost_eq(camera.lift, RideTuning.CAMERA_LIFT, 0.01)
+
+
+## Restaurar o mundo com o dragão no ar baixava a câmera de quem já tinha montado.
+func test_calling_the_dragon_off_leaves_the_riding_view() -> void:
+	var spell: DragonSpell = _player.get_node("DragonSpell")
+
+	spell.begin_charge()
+	spell.charge_seconds = DragonSpell.CAST_SECONDS
+	spell._gather()
+	spell.release()
+	await wait_seconds(0.5)
+	_mount.toggle_ride(_player)
+	Destruction.restore_world(get_tree())
+	await wait_seconds(PlayerCamera.RISE_SECONDS + 0.2)
+
+	assert_false(spell.is_dragon_out())
+	assert_almost_eq(spell.aim_camera.lift, RideTuning.CAMERA_LIFT, 0.01)
+
+
 func test_one_jump_tap_hops_and_lands() -> void:
 	_mount.toggle_ride(_player)
 	await wait_physics_frames(2)

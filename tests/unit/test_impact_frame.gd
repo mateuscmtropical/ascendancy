@@ -34,6 +34,14 @@ func test_a_starts_on_the_blast_b_four_frames_later_and_the_world_returns_after(
 	assert_eq(ImpactFrame.phase_at(-0.01), ImpactFrame.NO_PHASE, "nothing before the blast")
 
 
+## O do dragão pula o creme: o corpo dele ainda está entrando no chão.
+func test_the_dragon_frame_is_brief() -> void:
+	assert_between(ImpactFrame.brief_phase_at(0.0), 0.4, 0.6, "half way into A")
+	assert_between(ImpactFrame.brief_phase_at(0.07), 2.0, 3.0, "A goes straight to the fade")
+	assert_eq(ImpactFrame.brief_phase_at(0.17), ImpactFrame.NO_PHASE, "gone")
+	assert_eq(ImpactFrame.brief_phase_at(-0.01), ImpactFrame.NO_PHASE)
+
+
 func test_only_the_full_charge_stops_the_world() -> void:
 	assert_true(ImpactFrame.shows_for(ExplosionSpell.MAX_ENERGY), "full charge")
 	assert_true(ImpactFrame.shows_for(ExplosionSpell.MAX_BOOM_ENERGY), "from the giant boom up")

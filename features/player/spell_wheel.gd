@@ -27,6 +27,7 @@ const MANA_BY_SPELL: Dictionary[StringName, float] = {
 	&"FireballSpell": 25.0,
 	&"CleaveSpell": 35.0,
 	&"ExplosionSpell": 100.0,
+	&"DragonSpell": 80.0,
 }
 ## Solta sem carga, a magia custa só esta parte da mana, subindo com a carga até a mana inteira (no
 ## Elden Ring e no Genshin o golpe carregado custa mais): o toque rápido da bola de fogo sai por 8.
@@ -219,9 +220,20 @@ func press_armed() -> void:
 	_charge(spell)
 
 
-## O herói sabe a magia (inteligência) e a mana paga.
+## O herói sabe a magia (inteligência), a mana paga e ela está livre (um dragão por vez:
+## DragonSpell.is_ready).
 func can_use(spell: Node3D) -> bool:
-	return knows(spell) and can_afford(spell)
+	var is_ready: bool = not spell.has_method(&"is_ready") or spell.call(&"is_ready")
+
+	return is_ready and not _is_area_taken(spell) and knows(spell) and can_afford(spell)
+
+
+func _is_area_taken(spell: Node3D) -> bool:
+	return spell is AreaSpell and spells.any(_is_other_in_flight.bind(spell))
+
+
+static func _is_other_in_flight(other: Node3D, spell: Node3D) -> bool:
+	return other != spell and other is AreaSpell and (other as AreaSpell).is_in_flight()
 
 
 ## A inteligência do herói chega à que spell pede; sem PlayerCombat, sabe todas.
@@ -356,11 +368,15 @@ func spell_notes() -> PackedStringArray:
 	return notes
 
 
-## A mana que sai ao soltar spell com a carga que ela tem agora.
+## A mana que sai ao soltar spell com a carga que ela tem agora; solta cedo demais para disparar,
+## nenhuma.
 func release_cost(spell: Node3D) -> float:
 	var spell_name: StringName = spell.get_script().get_global_name()
 	var share: float = QUICK_MANA_SHARE_BY_SPELL.get(spell_name, 1.0)
 	var charge: float = spell.call(&"charge_ratio") if spell.has_method(&"charge_ratio") else 1.0
+
+	if spell is AreaSpell and not (spell as AreaSpell).is_ready_to_fire():
+		return 0.0
 
 	return _mana_cost(spell) * lerpf(share, 1.0, charge)
 

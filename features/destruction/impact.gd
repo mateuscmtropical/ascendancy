@@ -31,6 +31,9 @@ var parts: Array[Impact] = []
 ## Golpe de lâmina (o corte da espada): o machado das árvores do mundo (WildsChopping). Não é o
 ## corte mágico (is_cut), que tem plano de lâmina.
 var is_edged: bool = false
+## Estouro de magia de área: raio da bola de fogo, que abre os anéis (BlastZones) nas plantas e o
+## chão de cratera; 0 = não é um estouro (GroundBlast.impact_at).
+var blast_radius: float = 0.0
 
 
 func _init(
@@ -56,6 +59,7 @@ func is_like(other: Impact, slack: float) -> bool:
 			Vector4(other.radius, other.energy, other.length, other.half_width)
 		)
 		and is_equal_approx(roll, other.roll)
+		and is_equal_approx(blast_radius, other.blast_radius)
 	)
 
 

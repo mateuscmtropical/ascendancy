@@ -124,8 +124,24 @@ func test_no_boitata_exists_until_the_player_comes() -> void:
 
 	assert_not_null(lair.boitata(), "the player came close")
 	assert_almost_eq(lair.boitata().chest_point(), lair.home, Vector3.ONE * 0.05)
+	assert_not_null(lair.get_node_or_null(^"GoldenDragon"), "e o dragão dourado junto")
 
 	player.global_position = lair.home + Vector3(BoitataLair.SLEEP_DISTANCE + 50.0, 0.0, 0.0)
 	lair._wake_or_sleep(player.global_position)
 
 	assert_null(lair.boitata(), "the player left: gone again")
+	assert_true(lair.get_node(^"GoldenDragon").is_queued_for_deletion(), "o dragão também")
+
+
+## Dono, 19/12: a versão sólida do dragão fica junto do Boitatá. O corpo cabe na volta (senão o
+## rabo some) e passa acima das casas.
+func test_the_golden_dragon_fits_its_coil_above_the_roofs() -> void:
+	var path: DragonPath = DragonPath.new(GoldenDragon.coil())
+	var dragon: GoldenDragon = GoldenDragon.new()
+
+	add_child_autofree(dragon)
+
+	assert_true(dragon._body.is_solid)
+	assert_lt(dragon._body.body_metres, path.length)
+	assert_gt(path.tightest_radius(), DragonBody.RADIUS * 2.0, "sem dobra que amasse o corpo")
+	assert_gt(path.bounds().position.y, 10.0, "acima dos telhados")

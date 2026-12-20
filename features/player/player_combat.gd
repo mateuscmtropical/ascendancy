@@ -392,7 +392,7 @@ func _wear_crystal() -> void:
 
 ## The fall's steps count on the physics clock (process_in_physics), as the DefeatScreen fades do.
 func _fall() -> void:
-	var pitch_before: float = camera.pitch()
+	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
 
 	KarmaCrystal.credit_kill(_last_striker)

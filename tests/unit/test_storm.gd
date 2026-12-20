@@ -93,6 +93,29 @@ func test_the_blast_charge_closes_the_sky_and_it_stays_closed_after_the_blast() 
 	assert_eq(_storm.amount, 0.0, "e o céu abre")
 
 
+## Dono, 19/12: o dragão "deve ter a chuva também e ficar escuro, igual na explosão".
+func test_the_dragon_brings_the_storm_while_it_casts_and_flies_and_it_stays_after() -> void:
+	var spell: DragonSpell = autofree(DragonSpell.new())
+	var blow: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 10.0, DragonSpell.ENERGY)
+
+	_storm.listen_to(spell)
+	spell.is_charging = true
+	spell.charge_seconds = DragonSpell.CAST_SECONDS
+	spell.charge_started.emit()
+	_run(Storm.GATHER_SECONDS + 0.2)
+	assert_eq(_storm.amount, 1.0, "escuro quando os círculos se fecham")
+	assert_true(_storm._rain._streaks.visible, "e chove")
+
+	spell.is_charging = false
+	spell.released.emit(DragonSpell.ENERGY)
+	_run(DragonClock.IMPACT_AT - 0.1)
+	assert_eq(_storm.amount, 1.0, "o voo inteiro")
+
+	spell.blasted.emit(blow)
+	_run(5.0)
+	assert_gt(_storm.amount, 0.7, "segue fechado depois do estouro")
+
+
 ## Depois do botão "restaurar mundo" os raios do temporal quebrariam o mundo refeito.
 func test_restore_world_ends_the_storm_of_a_blast() -> void:
 	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 10.0, ExplosionSpell.MAX_ENERGY)
