@@ -102,6 +102,11 @@ func overlay_material() -> Material:
 	return _material if _is_shown else null
 
 
+## A marca de golpe está visível no corpo agora.
+func is_shown() -> bool:
+	return _is_shown
+
+
 ## Acende a marca sobre body e apaga em SECONDS; on_changed atualiza o material_overlay das malhas.
 func show_on(body: Node3D, mark: BlowMark, on_changed: Callable) -> void:
 	if _material == null:

@@ -67,6 +67,9 @@ var _is_busy: bool = false
 var _push_tween: Tween
 var _is_flash_shown: bool = false
 var _blow_mark: BlowMark = BlowMark.new()
+var _is_mark_shown: bool:
+	get:
+		return _blow_mark.is_shown()
 var _is_marked: bool = false
 ## A vida que a barra mostra (-1 = nenhuma ainda).
 var _shown_fill: float = -1.0
