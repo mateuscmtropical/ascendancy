@@ -61,6 +61,13 @@ static func _stack_size() -> Vector2:
 	return Vector2(ROW_SIZE.x, ROW_SIZE.y * MAX_ROWS + ROW_GAP * (MAX_ROWS - 1))
 
 
+## Os ícones do que bicho, árvore e pedra deixam já ficam prontos na carga do mundo: montar o
+## primeiro de cada um no quadro do estouro eram 50 a 84 ms.
+func prepare_icons() -> void:
+	for item: StringName in CreatureLoot.every_material() + WildsHarvest.ITEM_BY_SORT.values():
+		_icons.icon_for(item)
+
+
 ## Mostra uma coleta: a faixa nova entra e a mais velha sai se passou de MAX_ROWS.
 func show_pickup(item: StringName, count: int) -> void:
 	_show_row(_build_row(item, "%s  x%d" % [ItemCatalog.info(item)["name"], count]))
