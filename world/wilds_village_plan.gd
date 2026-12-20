@@ -154,13 +154,16 @@ static func _line_street(layout: WildsPlaceLayout, street: Array, is_main: bool)
 	var points: PackedVector2Array = _placed(layout, street)
 
 	for index in points.size() - 1:
-		_row_of_houses(layout, points[index], points[index + 1], 1.0, is_main)
-		_row_of_houses(layout, points[index], points[index + 1], -1.0, is_main)
+		var pick: int = layout.random.randi() % 1000
+
+		# Começos diferentes na paleta: a rua não abre com duas casas iguais, uma de cada lado.
+		_row_of_houses(layout, points[index], points[index + 1], 1.0, is_main, pick)
+		_row_of_houses(layout, points[index], points[index + 1], -1.0, is_main, pick + 2)
 
 
 ## Casas lado a lado de um lado do trecho, cada uma no primeiro vão em que couber.
 static func _row_of_houses(
-	layout: WildsPlaceLayout, start: Vector2, finish: Vector2, side: float, is_main: bool
+	layout: WildsPlaceLayout, start: Vector2, finish: Vector2, side: float, is_main: bool, pick: int
 ) -> void:
 	var along: Vector2 = start.direction_to(finish)
 	var out: Vector2 = along.orthogonal() * side
@@ -168,7 +171,6 @@ static func _row_of_houses(
 	var palette: Array = WildsVillageTheme.of(layout.place)[&"main" if is_main else &"lane"]
 	var gaps: Vector2 = MAIN_GAP if is_main else LANE_GAP
 	var cursor: float = 0.0
-	var pick: int = layout.random.randi()
 
 	while cursor < start.distance_to(finish):
 		var part: int = palette[pick % palette.size()]
