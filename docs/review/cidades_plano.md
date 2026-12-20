@@ -1,7 +1,7 @@
 # Cidades, vilas e postos do andar 1: plano novo
 
 Pedido do dono (20/12): as cidades feitas em 09/12 "estão ridículas". Este plano vale para a cidade
-grande, a média, as duas vilas e os três postos. A vila inicial (cena fixa) não muda: é a régua.
+grande, a média e as duas vilas (postos, acampamentos e forte saíram: outro ramo os refaz). A vila inicial (cena fixa) não muda: é a régua.
 **Todo número de design abaixo é do Claude; o dono não escolheu nenhum.**
 
 ## O que as referências ensinam
@@ -29,8 +29,8 @@ Leyndell, Oxenfurt e as vilas de Dragon Quest XI ficaram de fora: não achamos m
 | Rua principal | 12 m, calçada de 3 m | 9 m, calçada de 2,5 m | 6 m, 9 m de fachada a fachada | pátio de 24 m |
 | Rua menor | 6 m | 5 m | 3 m, de terra | nenhuma |
 | Chão | pedra escura e calçada clara | a mesma pedra, ruelas de terra | laje assentada na terra, ruelas com sulco | terra batida com caminho de laje |
-| Marco | catedral no degrau de cima | torre e mercado coberto | moinho fora do muro e torre no fim do largo | torre de vigia |
-| Do portão se vê | avenida subindo até a catedral | a rua dobrando com a torre por cima | a rua dobrando, copa da árvore do largo e torre | o pátio inteiro e o mastro |
+| Marco | ver "Cada lugar tem um modelo real" | idem | idem | torre de vigia |
+| Do portão se vê | avenida subindo até o marco | avenida reta com o cone no fim | a rua dobrando, e a cúpula ou a torre por cima das casas | o pátio inteiro e o mastro |
 | Vazios | horta murada, pátio com poço, pomar, mercado | idem, menos mercado | quintal cercado, horta, varal, lenha, pomar, lavoura fora | feno, barris, alvo de treino, cavalos |
 
 1. O chão limpo em volta continua o que o dono desenhou (tamanhos do JSON); só o miolo encolhe. O que
@@ -42,13 +42,34 @@ Leyndell, Oxenfurt e as vilas de Dragon Quest XI ficaram de fora: não achamos m
 4. Casa sempre de frente para a rua. Empena cega só aparece entre vizinhas.
 5. Vila é um patamar só. Cidade em degraus fica com escada e muro de arrimo, sem rampa de 48 m vazia.
 6. Massa de longe: parede, telhado e janela do próprio modelo numa malha só, com a cor no vértice e um
-   material para todas as casas. Troca a 110 m (era 150 m). Vale para todos os lugares.
+   material para todas as casas. Troca a 70 m (era 150 m). Vale para todos os lugares.
 7. Tudo em MultiMesh por pedaço, com alcance próprio; sombra só nos anéis perto.
 8. Gente andando na rua fica para depois: precisa de rotina de aldeão, que não existe no mundo aberto.
 
+## Cada lugar tem um modelo real
+
+Direção nova do dono (20/12): cidade parte de cidade real ou de anime, e tem de ser bonita. Cada lugar
+copia uma cidade que existe, por foto; o nome dela e as fotos ficam fora do repositório. Cada um tem o
+próprio conjunto de casas e de marcos (world/wilds_village_theme.gd): trocar a cor não faz outra cidade.
+
+| | Vila das cúpulas (oeste) | Vila do rio (leste) | Cidade da estufa (grande) | Cidade do cone (média) |
+|---|---|---|---|---|
+| Traçado | rua principal entre dois portais, largo com a igreja no fundo | rua na margem do rio, largo do coreto, igreja no alto de uma escadaria | centro histórico de pedra em ladeira, avenidas, parques com lago | cidade-jardim planejada: avenidas largas de canteiro no meio, praça redonda, esplanada do marco |
+| Cores | tábua verde-água, rosa, amarelo, azul, branca com vermelho | reboco rosa, amarelo, azul e branco, moldura branca | branco com verde, ocre, pedra cinza; ferro branco na estufa | concreto claro, branco, areia; a cor vem das árvores em flor |
+| Telhado | duas águas a 42 graus de telha de barro; tabuinha na igreja, zinco na cúpula | telha de barro baixa, beiral curto, parede-meia | telha de barro e mansarda de ardósia | baixo e escondido por platibanda; telha nas casas de jardim |
+| Janela | branca de vidro miúdo, folha de tábua pintada, floreira | porta e janela altas em arco abatido, moldura branca | em arco, folha verde | larga, com varanda e toldo |
+| Material | tábua e mata-junta, tora escura, pedra no pé | reboco, pedra redonda no calçamento, ferro na ponte | pedra, reboco, vidro e ferro | reboco liso, concreto, vitral |
+| Planta | pinheiro de copa alta, flor vermelha em canteiro, trigo e feijão | palmeira-imperial, mata e serra atrás | pinheiro de copa alta, canteiro desenhado, gramado | copa fechada sobre a avenida, ipê, palmeira |
+| Marcos | igreja de madeira de cúpula em pera; torre do sino à parte; portal com cúpula; ovo pintado | ponte de ferro; igreja amarela na escadaria; coreto de oito lados; casario colorido na margem | estufa de vidro de três cúpulas; largo de pedra com a casa branca de arcos verdes; fonte da cabeça de cavalo; paço com relógio; calçada preta e branca | catedral em cone com capelas em ponta no pé; esplanada; avenida de copa fechada; praça redonda |
+
+O que a busca não confirmou saiu: a vila oeste não tem moinho. Avenida em leque e a espécie do canteiro
+da cidade do cone não foram confirmadas e ficam marcadas até alguém achar a fonte.
+
+Tamanho de casa, de marco e de largo: números do Claude, o dono não escolheu.
+
 ## Ordem
 
-1. Vila completa no padrão novo, mais a massa de longe para todos (feito neste ramo).
-2. Cidade média, depois cidade grande, com o mesmo traçador de ruas e lotes.
-3. Postos.
+1. Vila das cúpulas completa, mais a massa de longe para todos (feito neste ramo).
+2. Vila do rio: rio, ponte, escadaria e o casario dela.
+3. Cidade do cone, depois cidade da estufa, com o mesmo traçador de ruas e lotes.
 4. Refazer a imagem do mapa do jogador e o guia.

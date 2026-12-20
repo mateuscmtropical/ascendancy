@@ -122,7 +122,7 @@ func test_a_village_has_a_low_stone_wall_with_two_gates() -> void:
 
 	assert_eq(gated.size(), 2, "two gates, on opposite sides")
 	assert_lt(wall[0].basis.get_scale().y, 2.0, "low wall")
-	assert_eq(probe.count(WildsPlaceParts.Part.VILLAGE_GATE), 2, "an arch in each gap")
+	assert_eq(probe.count(WildsVillageTheme.of(place)[&"gate"]), 2, "an arch in each gap")
 
 
 func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> void:
@@ -203,8 +203,9 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 
 	add_child_autofree(view)
 	assert_gt(houses.size(), 0)
-	assert_eq(masses.size(), _house_models_in(chunk), "one MultiMesh per house model")
-	assert_gt((masses[0] as MultiMeshInstance3D).multimesh.instance_count, 0)
+	assert_eq(masses.size(), 1, "every far house of the chunk in one mesh")
+	assert_eq(_shadow_masses_in(view).size(), 1, "and their shadow in another")
+	assert_gt((masses[0] as MeshInstance3D).mesh.get_faces().size(), 0)
 
 	for draw: GeometryInstance3D in view.draws():
 		assert_gt(draw.visibility_range_end, 0.0)
@@ -223,7 +224,6 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 		0.01,
 		"the mass is whole before the house starts to fade"
 	)
-	assert_gt(_shadow_masses_in(view).size(), 0)
 	view.set_shadowed(true)
 	assert_true(_shadow_masses_in(view).all(func(mass: Node3D) -> bool: return mass.visible))
 	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -327,10 +327,6 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 
 	assert_lte(worst_out, 0.0, "%s piece outside its chunk" % place.name)
 	assert_lt(worst_lift, WildsPlaceKit.BANNER_LIFT + 0.1, "%s piece floating" % place.name)
-
-
-func _house_models_in(chunk: WildsChunk) -> int:
-	return chunk.places.keys().filter(WildsPlaceParts.has_far_mass).size()
 
 
 ## Quem faz a sombra das casas no lugar delas.

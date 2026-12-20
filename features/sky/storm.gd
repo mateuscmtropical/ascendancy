@@ -31,6 +31,10 @@ const SOUND_SPEED: float = 340.0
 const NEAR_THUNDER: float = 320.0
 const NEAR_THUNDER_DB: float = 0.0
 const FAR_THUNDER_DB: float = -5.0
+## Enquanto a magia toca e THUNDER_HUSH_SECONDS depois do estouro o trovão baixa isto: tão alto
+## quanto o estouro, ele sumia no meio.
+const THUNDER_HUSH_DB: float = -9.0
+const THUNDER_HUSH_SECONDS: float = 5.0
 const ROOF_CHECK_SECONDS: float = 0.25
 const ROOF_HEIGHT: float = 60.0
 const ROOF_FADE_PER_SECOND: float = 4.0
@@ -57,6 +61,7 @@ var _weather: float = 0.0
 var _spell: AreaSpell
 var _blast_strength: float = 0.0
 var _hold_left: float = 0.0
+var _thunder_hush_left: float = 0.0
 var _flash: float = 0.0
 var _flash_direction: Vector3 = Vector3.UP
 var _bolt_wait: float = 0.0
@@ -90,6 +95,7 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 
 	_hold_left = maxf(_hold_left - delta, 0.0)
+	_thunder_hush_left = maxf(_thunder_hush_left - delta, 0.0)
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
 	amount = amount_after(amount, wanted(), delta)
 
@@ -211,11 +217,13 @@ func _on_charge_started(spell: AreaSpell) -> void:
 func _on_released(_energy: float, spell: AreaSpell) -> void:
 	_blast_strength = spell.charge_ratio()
 	_hold_left = spell.flight_seconds()
+	_thunder_hush_left = spell.flight_seconds() + THUNDER_HUSH_SECONDS
 
 
 func _on_blasted(impact: Impact) -> void:
 	_blast_strength = ExplosionEffect.strength_of(impact.energy)
 	_hold_left = HOLD_SECONDS * _blast_strength
+	_thunder_hush_left = THUNDER_HUSH_SECONDS
 	_wake()
 
 
@@ -286,11 +294,20 @@ func _light_up(foot: Vector3, viewer: Vector3, strength: float) -> void:
 	)
 
 
+## Volume do trovão agora: baixo enquanto uma magia carrega, voa ou acabou de estourar.
+func thunder_db(is_near: bool) -> float:
+	var is_hushed: bool = _is_charging() or _thunder_hush_left > 0.0
+
+	return (
+		(NEAR_THUNDER_DB if is_near else FAR_THUNDER_DB) + (THUNDER_HUSH_DB if is_hushed else 0.0)
+	)
+
+
 func _thunder(is_near: bool) -> void:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
 
 	player.stream = NEAR_THUNDER_SOUND if is_near else FAR_THUNDER_SOUND
-	player.volume_db = NEAR_THUNDER_DB if is_near else FAR_THUNDER_DB
+	player.volume_db = thunder_db(is_near)
 	player.bus = SOUND_BUS
 	player.finished.connect(player.queue_free)
 	add_child(player)

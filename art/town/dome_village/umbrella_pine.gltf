@@ -1,0 +1,241 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "c53c0cc552deadc4f5cf164d7eb9fbc2"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "umbrella_pine"
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_TallBark",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicFactor": 0,
+    "roughnessFactor": 0.949999988079071
+   }
+  },
+  {
+   "name": "M_TownPaint",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0,
+    "roughnessFactor": 0.75
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "P1",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "COLOR_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "sampler": 0,
+   "source": 0
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/png",
+   "name": "Bark_NormalTree.png",
+   "uri": "../../nature/Bark_NormalTree.png"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1096,
+   "max": [
+    4.2816386222839355,
+    14.995022773742676,
+    4.219470024108887
+   ],
+   "min": [
+    -4.585274696350098,
+    -0.30000001192092896,
+    -4.150332450866699
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1096,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1096,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1096,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 1650,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 8856,
+   "max": [
+    5.73370885848999,
+    15.88599967956543,
+    5.676953315734863
+   ],
+   "min": [
+    -6.034955024719238,
+    10.865500450134277,
+    -5.610350131988525
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 8856,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 8856,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 8856,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 8856,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 13152,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 13152,
+   "byteOffset": 13152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8768,
+   "byteOffset": 26304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8768,
+   "byteOffset": 35072,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3300,
+   "byteOffset": 43840,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 106272,
+   "byteOffset": 47140,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 106272,
+   "byteOffset": 153412,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 70848,
+   "byteOffset": 259684,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 70848,
+   "byteOffset": 330532,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 17712,
+   "byteOffset": 401380,
+   "target": 34963
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 419092,
+   "uri": "umbrella_pine.bin"
+  }
+ ]
+}

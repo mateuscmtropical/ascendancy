@@ -7,7 +7,11 @@ const YARD_DEPTHS: Array[float] = [9.0, 6.5, 4.5]
 const FENCE_PIECE: float = 2.4
 const FENCE_HEIGHT: float = 1.0
 const CROP_PIECE: float = 2.4
-const CROP_STEP: float = 1.35
+## Metros de uma fileira à outra.
+const ROW_STEPS: Dictionary[int, float] = {
+	WildsPlaceParts.Part.CROP_ROW: 1.35,
+	WildsPlaceParts.Part.WHEAT: 1.15,
+}
 ## Janela nas paredes lisas do modelo (as dos lados e a de trás), que sem ela viram empena cega:
 ## metros da fachada; quanto a parede recua do tamanho da casa (lado, fundo); altura do andar.
 const WINDOW_DEPTHS: Array[float] = [2.7, 6.1]
@@ -30,12 +34,14 @@ static func dress(layout: WildsPlaceLayout) -> void:
 		_dress_house(layout, layout.houses[index], index)
 
 
-## Fileiras de horta no terreno inteiro, ao longo da largura.
-static func plough(layout: WildsPlaceLayout, lot: WildsPlaceLot) -> void:
-	for row in maxi(floori((lot.half.y * 2.0 - 1.6) / CROP_STEP), 1):
-		var back: float = 1.3 + row * CROP_STEP
+## Fileiras de horta ou de trigo no terreno inteiro, ao longo da largura.
+static func plough(
+	layout: WildsPlaceLayout, lot: WildsPlaceLot, part: int = WildsPlaceParts.Part.CROP_ROW
+) -> void:
+	for row in maxi(floori((lot.half.y * 2.0 - 1.6) / ROW_STEPS[part]), 1):
+		var back: float = 1.3 + row * ROW_STEPS[part]
 
-		_crop_row(layout, lot.at(0.9 - lot.half.x, back), lot.at(lot.half.x - 0.9, back))
+		_crop_row(layout, lot.at(0.9 - lot.half.x, back), lot.at(lot.half.x - 0.9, back), part)
 
 
 static func fence_around(layout: WildsPlaceLayout, lot: WildsPlaceLot) -> void:
@@ -47,7 +53,11 @@ static func _dress_house(layout: WildsPlaceLayout, lot: WildsPlaceLot, index: in
 	var yaw: float = WildsPlaceSink.yaw_toward(lot.facing)
 	var part: int = DOORSTEP[index % DOORSTEP.size()]
 
-	_windows(layout, lot, layout.house_parts[index])
+	if not WildsPlaceParts.is_house(layout.house_parts[index]):
+		return
+
+	if WildsVillageTheme.of(layout.place)[&"has_blank_walls"]:
+		_windows(layout, lot, layout.house_parts[index])
 
 	for side: float in [-1.0, 1.0]:
 		layout.put_on_street(part, lot.at((lot.half.x - 1.1) * side, -0.5), yaw, 0.45)
@@ -135,13 +145,14 @@ static func _fence(layout: WildsPlaceLayout, from: Vector2, to: Vector2) -> void
 		layout.put(WildsPlaceParts.Part.FENCE, spot, yaw, Vector3(piece.z, FENCE_HEIGHT, 1.0))
 
 
-static func _crop_row(layout: WildsPlaceLayout, from: Vector2, to: Vector2) -> void:
+static func _crop_row(layout: WildsPlaceLayout, from: Vector2, to: Vector2, part: int) -> void:
 	for piece in _pieces_between(from, to, CROP_PIECE):
 		var spot: Vector2 = Vector2(piece.x, piece.y)
-		var size: Vector3 = Vector3(piece.z, 1.0, 1.0)
+		# A horta tem 1 m de comprimento e estica; o trigo já tem o da peça.
+		var stretch: float = piece.z if part == WildsPlaceParts.Part.CROP_ROW else 1.0
 
 		layout.take(spot, 0.8)
-		layout.put(WildsPlaceParts.Part.CROP_ROW, spot, _yaw_along(from, to), size)
+		layout.put(part, spot, _yaw_along(from, to), Vector3(stretch, 1.0, 1.0))
 
 
 ## Corta a linha em peças iguais de perto de `length` metros: x e z do meio e o comprimento.
@@ -168,19 +179,16 @@ static func _washing(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
 
 	layout.put_free(WildsPlaceParts.Part.CLOTHESLINE, yard.at(0.0, yard.half.y), yaw, 1.4)
 	layout.put_free(WildsPlaceParts.Part.BUCKET, yard.at(1.6, yard.half.y - 1.8), yaw, 0.3)
-	layout.plant_free(WildsFlora.Kind.APPLE_TREE, corner, 0.7, 1.2)
+	layout.plant_free(
+		WildsVillageDressing.kind_at(corner, WildsVillageDressing.ORCHARD), corner, 0.7, 1.2
+	)
 
 
 static func _orchard(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
-	var kinds: Array[int] = WildsVillageDressing.ORCHARD
+	var kind: int = WildsVillageDressing.kind_at(yard.center, WildsVillageDressing.ORCHARD)
 
 	for side: float in [-0.5, 0.5]:
-		layout.plant_free(
-			kinds[layout.random.randi() % kinds.size()],
-			yard.at(yard.half.x * side, yard.half.y * 1.1),
-			0.8,
-			1.4
-		)
+		layout.plant_free(kind, yard.at(yard.half.x * side, yard.half.y * 1.1), 0.8, 1.4)
 
 
 static func _woodshed(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:

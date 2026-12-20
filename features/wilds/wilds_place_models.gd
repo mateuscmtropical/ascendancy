@@ -49,6 +49,7 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownAzulejo": Color(0.7, 0.74, 0.8),
 	&"M_TownGlass": Color(0.2, 0.28, 0.4),
 	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
+	&"M_BoardWall": Color(0.8, 0.8, 0.8),
 }
 const FAR_WOOD_TRIANGLES: int = 700
 
@@ -75,7 +76,7 @@ static func far_mesh_of(part: int) -> ArrayMesh:
 		for entry: Array in _model_meshes(load(WildsPlaceParts.SPECS[part]["model"])):
 			_add_far_surfaces(painted, entry[0], entry[1])
 
-		_far_mesh_by_part[part] = painted.commit()
+		_far_mesh_by_part[part] = painted.commit(true)
 
 	return _far_mesh_by_part[part]
 

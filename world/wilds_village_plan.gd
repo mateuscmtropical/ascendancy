@@ -2,7 +2,8 @@ class_name WildsVillagePlan
 extends RefCounted
 ## A planta da vila: rua de pedra que entra pelo pórtico, dobra de leve, abre num largo redondo e
 ## sai do outro lado; duas ruelas de terra que dão a volta por trás; casas de frente para a rua,
-## coladas na rua principal e soltas na ruela; quintal cercado atrás de cada uma.
+## coladas na rua principal e soltas na ruela; quintal cercado atrás de cada uma. Quais casas e
+## quais marcos, quem diz é o tema da vila (WildsVillageTheme).
 ## Medidas: a rua principal tem 124 m de porta a porta (a de Hateno, em Zelda Breath of the Wild,
 ## tem 200 m e 24 prédios), e a rua é larga o bastante para a altura das casas fechá-la (1 para
 ## 1,2). Números do Claude, o dono não escolheu.
@@ -23,18 +24,6 @@ const MAIN_SETBACK: float = 0.8
 const LANE_SETBACK: float = 2.6
 const MAIN_GAP: Vector2 = Vector2(0.9, 2.2)
 const LANE_GAP: Vector2 = Vector2(4.0, 8.0)
-const PALETTE: Array[int] = [
-	WildsPlaceParts.Part.HOUSE_PEDRA,
-	WildsPlaceParts.Part.HOUSE_CHALE,
-	WildsPlaceParts.Part.HOUSE_TERREA,
-	WildsPlaceParts.Part.HOUSE_TUDOR,
-	WildsPlaceParts.Part.HOUSE_TERREA_B,
-]
-const LANE_PALETTE: Array[int] = [
-	WildsPlaceParts.Part.HOUSE_TERREA,
-	WildsPlaceParts.Part.HOUSE_PEDRA,
-	WildsPlaceParts.Part.HOUSE_TERREA_B,
-]
 ## Ruas em metros para fora do portão (x) e de lado (y).
 const MAIN_STREET: Array[Vector2] = [
 	Vector2(66.0, 0.0),
@@ -68,22 +57,9 @@ const LANES: Array[Array] = [
 		Vector2(-46.0, -22.0),
 		Vector2(-46.0, 1.8),
 	],
-	[Vector2(1.0, 15.8), Vector2(5.0, 27.0), Vector2(4.0, 41.0)],
+	[Vector2(10.2, 12.4), Vector2(13.0, 26.0), Vector2(8.0, 41.0)],
 	[Vector2(-2.0, -15.8), Vector2(-5.0, -26.0), Vector2(-2.0, -41.0)],
 ]
-## Casas em roda do largo: ângulo a partir da porta principal; a torre fica no fim da vista de
-## quem entra.
-const SQUARE_HOUSES: Dictionary[float, int] = {
-	157.0: WildsPlaceParts.Part.TOWER_STONE,
-	28.0: WildsPlaceParts.Part.HOUSE_CHALE,
-	64.0: WildsPlaceParts.Part.HOUSE_TUDOR,
-	118.0: WildsPlaceParts.Part.HOUSE_PEDRA,
-	-31.0: WildsPlaceParts.Part.HOUSE_PEDRA,
-	-66.0: WildsPlaceParts.Part.HOUSE_TERREA,
-	-120.0: WildsPlaceParts.Part.HOUSE_CHALE,
-	-154.0: WildsPlaceParts.Part.HOUSE_TERREA_B,
-}
-
 static var _plans: Dictionary[Vector2, WildsPlaceLayout] = {}
 static var _lock: Mutex = Mutex.new()
 
@@ -149,13 +125,28 @@ static func _lay_streets(layout: WildsPlaceLayout) -> void:
 	layout.settle_streets()
 
 
+## Casas e marcos em roda do largo, pelo ângulo a partir da porta principal.
 static func _ring_the_square(layout: WildsPlaceLayout) -> void:
-	for degrees in SQUARE_HOUSES:
+	var ring: Dictionary = WildsVillageTheme.of(layout.place)[&"square"]
+
+	for degrees: float in ring:
 		var angle: float = deg_to_rad(degrees)
 		var out: Vector2 = layout.way(cos(angle), sin(angle))
 		var front: Vector2 = layout.place.center + out * (SQUARE_RADIUS + 1.4)
 
-		layout.put_house(SQUARE_HOUSES[degrees], front, -out, 0.2)
+		if layout.put_house(ring[degrees], front, -out, 0.2):
+			_block(layout, ring[degrees], layout.houses.back())
+
+
+## As caixas de colisão de um marco.
+static func _block(layout: WildsPlaceLayout, part: int, lot: WildsPlaceLot) -> void:
+	for block: Array in WildsVillageTheme.BLOCKS.get(part, []):
+		layout.put(
+			WildsPlaceParts.Part.COLLIDER,
+			lot.at(block[0].x, block[0].y),
+			WildsPlaceSink.yaw_toward(lot.facing),
+			block[1]
+		)
 
 
 ## Casas dos dois lados de cada trecho reto da rua.
@@ -174,7 +165,7 @@ static func _row_of_houses(
 	var along: Vector2 = start.direction_to(finish)
 	var out: Vector2 = along.orthogonal() * side
 	var setback: float = MAIN_HALF + MAIN_SETBACK if is_main else LANE_HALF + LANE_SETBACK
-	var palette: Array[int] = PALETTE if is_main else LANE_PALETTE
+	var palette: Array = WildsVillageTheme.of(layout.place)[&"main" if is_main else &"lane"]
 	var gaps: Vector2 = MAIN_GAP if is_main else LANE_GAP
 	var cursor: float = 0.0
 	var pick: int = layout.random.randi()

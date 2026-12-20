@@ -7,6 +7,9 @@ extends RefCounted
 ## Quanto uma peça pode passar do miolo (torre de canto, portão).
 const REACH: float = 16.0
 
+static var _models: Dictionary[int, Resource] = {}
+static var _lock: Mutex = Mutex.new()
+
 
 static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var area: Rect2 = chunk.area()
@@ -18,6 +21,9 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	for place: WildsPlace in terrain.clearing.pads.places_in(area):
 		if place.core().grow(reach_of(place)).intersects(area):
 			generators[place.kind].call(WildsPlaceSink.new(place, chunk, terrain))
+
+	for part: int in chunk.places:
+		_load_model(part)
 
 
 ## Até onde fora do miolo o gerador do lugar põe peças.
@@ -33,6 +39,17 @@ static func side_toward(place: WildsPlace, target: Vector2) -> Vector2:
 		return Vector2(signf(toward.x), 0.0)
 
 	return Vector2(0.0, signf(toward.y) if toward.y != 0.0 else 1.0)
+
+
+## Lê do disco aqui, na thread, o modelo que o pedaço vai mostrar: lido só na hora de desenhar, a
+## primeira casa de cada tipo travava o jogo.
+static func _load_model(part: int) -> void:
+	_lock.lock()
+
+	if WildsPlaceParts.SPECS[part].has("model") and not _models.has(part):
+		_models[part] = load(WildsPlaceParts.SPECS[part]["model"])
+
+	_lock.unlock()
 
 
 static func _generators() -> Dictionary:

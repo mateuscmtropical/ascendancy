@@ -49,8 +49,22 @@ enum Part {
 	FLAME,
 	PROXY,
 	COLLIDER,
+	DOME_PORCH_A,
+	DOME_PORCH_B,
+	DOME_LONG_A,
+	DOME_LONG_B,
+	DOME_TALL_A,
+	DOME_TALL_B,
+	DOME_SMALL_A,
+	DOME_SMALL_B,
+	DOME_CHURCH,
+	DOME_BELL_TOWER,
+	DOME_PORTAL,
+	DOME_EGG,
+	UMBRELLA_PINE,
+	WHEAT,
+	FLOWER_BED,
 	VILLAGE_GATE,
-	WINDMILL,
 	FENCE,
 	CLOTHESLINE,
 	CROP_ROW,
@@ -74,6 +88,8 @@ const DETAIL_RANGE: float = 70.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
+## As peças pintadas miúdas: um alcance só, para o pedaço desenhar todas numa malha.
+const PAINTED_RANGE: float = 130.0
 ## Catedral e casarão: vistos inteiros de longe, sem massa simples (são um de cada).
 const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
@@ -264,28 +280,84 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"range": 140.0,
 	},
 	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
-	Part.WINDMILL:
+	Part.DOME_PORCH_A:
+	{"model": "res://art/town/dome_village/dome_porch_a.gltf", "size": Vector3(9.0, 8.2, 10.8)},
+	Part.DOME_PORCH_B:
+	{"model": "res://art/town/dome_village/dome_porch_b.gltf", "size": Vector3(9.0, 8.2, 10.8)},
+	Part.DOME_LONG_A:
+	{"model": "res://art/town/dome_village/dome_long_a.gltf", "size": Vector3(11.0, 7.6, 7.9)},
+	Part.DOME_LONG_B:
+	{"model": "res://art/town/dome_village/dome_long_b.gltf", "size": Vector3(11.0, 7.6, 7.9)},
+	Part.DOME_TALL_A:
+	{"model": "res://art/town/dome_village/dome_tall_a.gltf", "size": Vector3(8.4, 9.9, 9.9)},
+	Part.DOME_TALL_B:
+	{"model": "res://art/town/dome_village/dome_tall_b.gltf", "size": Vector3(8.4, 9.9, 9.9)},
+	Part.DOME_SMALL_A:
+	{"model": "res://art/town/dome_village/dome_small_a.gltf", "size": Vector3(7.2, 7.0, 8.2)},
+	Part.DOME_SMALL_B:
+	{"model": "res://art/town/dome_village/dome_small_b.gltf", "size": Vector3(7.2, 7.0, 8.2)},
+	Part.DOME_CHURCH:
 	{
-		"painted": &"windmill",
+		"model": "res://art/town/dome_village/dome_church.gltf",
+		"size": Vector3(17.0, 29.0, 19.6),
+		"range": 420.0,
+		"shadow": true,
+	},
+	Part.DOME_BELL_TOWER:
+	{
+		"model": "res://art/town/dome_village/dome_bell_tower.gltf",
+		"size": Vector3(6.4, 14.0, 6.2),
 		"range": 380.0,
 		"shadow": true,
-		"box": Vector3(6.4, 10.0, 6.4),
 	},
+	Part.DOME_PORTAL:
+	{
+		"model": "res://art/town/dome_village/dome_portal.gltf",
+		"range": 380.0,
+		"shadow": true,
+	},
+	Part.DOME_EGG:
+	{
+		"model": "res://art/town/dome_village/dome_egg.gltf",
+		"range": 200.0,
+		"shadow": true,
+		"box": Vector3(3.0, 4.4, 3.0),
+	},
+	Part.UMBRELLA_PINE:
+	{
+		"model": "res://art/town/dome_village/umbrella_pine.gltf",
+		"range": 420.0,
+		"shadow": true,
+		"box": Vector3(0.8, 8.0, 0.8),
+	},
+	Part.WHEAT: {"model": "res://art/town/dome_village/wheat_patch.gltf", "range": 160.0},
+	Part.FLOWER_BED: {"painted": &"flower_bed", "range": PAINTED_RANGE},
 	Part.FENCE:
-	{"painted": &"fence", "range": 130.0, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
-	Part.CLOTHESLINE: {"painted": &"clothesline", "range": 110.0, "shadow": true},
-	Part.CROP_ROW: {"painted": &"crop_row", "range": 130.0},
+	{"painted": &"fence", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
+	Part.CLOTHESLINE: {"painted": &"clothesline", "range": PAINTED_RANGE, "shadow": true},
+	Part.CROP_ROW: {"painted": &"crop_row", "range": PAINTED_RANGE},
 	Part.WOODPILE:
-	{"painted": &"woodpile", "range": SMALL_RANGE, "shadow": true, "box": Vector3(1.8, 0.95, 1.5)},
+	{
+		"painted": &"woodpile",
+		"range": PAINTED_RANGE,
+		"shadow": true,
+		"box": Vector3(1.8, 0.95, 1.5)
+	},
 	Part.HAYSTACK:
-	{"painted": &"haystack", "range": 200.0, "shadow": true, "box": Vector3(2.4, 2.4, 2.4)},
-	Part.WELL: {"painted": &"well", "range": 130.0, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
+	{"painted": &"haystack", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(2.4, 2.4, 2.4)},
+	Part.WELL:
+	{"painted": &"well", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
 	Part.NOTICE_BOARD:
-	{"painted": &"notice_board", "range": 110.0, "shadow": true, "box": Vector3(2.2, 2.2, 0.2)},
-	Part.SIDE_WINDOW: {"painted": &"side_window", "range": 140.0},
-	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": SMALL_RANGE, "shadow": true},
-	Part.BUNTING: {"painted": &"bunting", "range": 130.0},
-	Part.SCARECROW: {"painted": &"scarecrow", "range": 110.0, "shadow": true},
+	{
+		"painted": &"notice_board",
+		"range": PAINTED_RANGE,
+		"shadow": true,
+		"box": Vector3(2.2, 2.2, 0.2)
+	},
+	Part.SIDE_WINDOW: {"painted": &"side_window", "range": PAINTED_RANGE},
+	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": PAINTED_RANGE, "shadow": true},
+	Part.BUNTING: {"painted": &"bunting", "range": PAINTED_RANGE},
+	Part.SCARECROW: {"painted": &"scarecrow", "range": PAINTED_RANGE, "shadow": true},
 	Part.STALL_CART: {"model": "res://art/props/Stall_Cart_Empty.gltf", "range": SMALL_RANGE},
 	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},
 	Part.BUCKET: {"model": "res://art/props/Bucket_Wooden_1.gltf", "range": 40.0},
@@ -316,6 +388,14 @@ const HOUSES: Array[Part] = [
 	Part.SHOP_ARMOR,
 	Part.SHOP_GUILD,
 	Part.TOWER_STONE,
+	Part.DOME_PORCH_A,
+	Part.DOME_PORCH_B,
+	Part.DOME_LONG_A,
+	Part.DOME_LONG_B,
+	Part.DOME_TALL_A,
+	Part.DOME_TALL_B,
+	Part.DOME_SMALL_A,
+	Part.DOME_SMALL_B,
 	Part.CATHEDRAL,
 	Part.CASARAO,
 ]
