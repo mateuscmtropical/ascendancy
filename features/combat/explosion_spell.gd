@@ -21,9 +21,10 @@ const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
-## O instante entre soltar e o estrondo: o raio de lava cai do céu no alvo
-## (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
-const HUSH_SECONDS: float = 0.4
+## O instante entre soltar e o estrondo: 0,2 s da magia partindo e 0,5 s de silêncio
+## (ExplosionHearing.HUSH_START_SECONDS), para o estouro cair no nada. O raio de lava cai do céu no
+## alvo (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
+const HUSH_SECONDS: float = 0.7
 ## As medidas do estrago são do GroundBlast, o mesmo para toda magia de área.
 const IMPACT_SHARE: float = GroundBlast.IMPACT_SHARE
 const BLAST_HEIGHT: float = GroundBlast.BLAST_HEIGHT
@@ -35,22 +36,24 @@ const FIRE_SHARE: float = GroundBlast.FIRE_SHARE
 const CASTER_SAFE_RADIUS: float = GroundBlast.CASTER_SAFE_RADIUS
 const GRASS_FIRE_CLEARANCE: float = GroundBlast.GRASS_FIRE_CLEARANCE
 ## O zumbido da carga sobe com o próprio som (tons, pulsos e brilho escritos para os
-## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada) e o volume com a carga.
-## O próprio som já sobe ~12 dB e chega cheio e denso; o volume soma mais um pouco.
-const CHARGE_QUIET_DB: float = -1.0
-const CHARGE_LOUD_DB: float = 1.0
+## FULL_CHARGE_SECONDS, e um trecho em laço para a carga cheia segurada).
+## O próprio som já sobe ~16 dB e chega cheio e denso; o volume segura o fim dele.
+## Baixo de propósito (dono, 20/12: "não é aquele som majestoso"): no máximo, a carga tocava tão
+## alta quanto o estouro, e ele não crescia sobre nada.
+const CHARGE_QUIET_DB: float = -13.0
+const CHARGE_LOUD_DB: float = -17.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
-## Da carga quase cheia para cima toca o estrondo gigante (explosões e trovão gravados por cima do
-## sub-grave sintetizado, ronco grave por ~8 s), mais alto que qualquer outro som do jogo; o
-## limitador do Master segura o pico. Os estrondos tocam no barramento próprio
-## (ExplosionHearing.boom_bus), fora do silêncio e do abafado que eles mesmos causam. Ouve-se de
-## longe como uma detonação de verdade: a 30-60 m quase não perde volume (unit_size grande) e o
-## teto do player (max_db, 3 dB por padrão) sobe junto.
+## Da carga quase cheia para cima toca o estrondo gigante (estalo, explosões e trovão gravados e uma
+## parede de fogo, caindo aos poucos por 10 s), mais alto que qualquer outro som do jogo. O arquivo
+## já vem no teto: cada dB daqui é um dB que o limitador do Master corta. Os estrondos tocam no
+## barramento próprio (ExplosionHearing.boom_bus), fora do silêncio e do abafado que eles mesmos
+## causam. Ouve-se de longe como uma detonação de verdade: a 30-60 m quase não perde volume
+## (unit_size grande) e o teto do player (max_db, 3 dB por padrão) sobe junto.
 const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
 const MAX_BOOM_ENERGY: float = 2400.0
-const MAX_BOOM_VOLUME_DB: float = 14.0
+const MAX_BOOM_VOLUME_DB: float = 3.5
 ## O dono achou o estouro baixo: todos sobem isso acima dos outros estrondos.
-const BOOM_BOOST_DB: float = 8.0
+const BOOM_BOOST_DB: float = 6.0
 const MAX_BOOM_UNIT_SIZE: float = 400.0
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
@@ -72,8 +75,8 @@ const SEAL_SOUNDS: Array[AudioStream] = [
 	preload("res://art/audio/circle_sealed_11.wav"),
 	preload("res://art/audio/circle_sealed_12.wav"),
 ]
-const SEAL_QUIET_DB: float = -8.0
-const SEAL_LOUD_DB: float = 4.0
+const SEAL_QUIET_DB: float = -12.0
+const SEAL_LOUD_DB: float = -11.0
 const SEAL_DUCK_DB: Vector2 = Vector2(-5.0, -12.0)
 const SEAL_DUCK_SECONDS: float = 0.9
 ## No último o zumbido prende o fôlego um instante antes, some e volta mais baixo: está pronto.
@@ -111,6 +114,7 @@ func _physics_process(delta: float) -> void:
 		_charge_player.volume_db = (
 			lerpf(CHARGE_QUIET_DB, CHARGE_LOUD_DB, charge_ratio()) + duck_at(charge_seconds)
 		)
+		_charge_player.max_db = _charge_player.volume_db
 		_effect.global_position = _target_after(charge_seconds)
 		_seal_circles()
 		_foresee(delta)
@@ -256,8 +260,8 @@ func _seal_circles() -> void:
 	_closed_circles = closed
 	bell = Destruction.play_sound_at(SEAL_SOUNDS[closed - 1], global_position, MIN_ENERGY, self)
 	bell.pitch_scale = 1.0
-	bell.max_db = SEAL_LOUD_DB
 	bell.volume_db = lerpf(SEAL_QUIET_DB, SEAL_LOUD_DB, ChargeCircles.strength_of(closed))
+	bell.max_db = bell.volume_db
 
 	if closed >= ChargeCircles.AIM_CIRCLES and not locked_target.is_finite():
 		_lock_aim()
@@ -274,6 +278,7 @@ func _lock_aim() -> void:
 	thud = Destruction.play_sound_at(SEAL_SOUNDS[0], locked_target, MIN_ENERGY, self)
 	thud.pitch_scale = LOCK_PITCH
 	thud.volume_db = LOCK_DB
+	thud.max_db = SEAL_LOUD_DB
 	thud.unit_size = LOCK_UNIT_SIZE
 	aim_locked.emit()
 

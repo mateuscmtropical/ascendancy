@@ -44,8 +44,9 @@ const STRIKE_WIDTH: float = 16.0
 const STRIKE_LIGHT_ENERGY: float = 12.0
 const STRIKE_LIGHT_RANGE: float = 160.0
 const STRIKE_HOLD_SECONDS: float = 0.25
-## O raio chega ao chão nesta fração do tempo de queda e fica plantado até o estouro.
-const STRIKE_LAND_SHARE: float = 0.6
+## O raio chega ao chão nesta fração do tempo de queda (com ExplosionSpell.HUSH_SECONDS, 0,24 s: o
+## trovão do som dele bate aí) e fica plantado até o estouro.
+const STRIKE_LAND_SHARE: float = 0.34
 const STRIKE_FADE_SECONDS: float = 0.6
 ## Raio branco-quente (carga cheia): da fração WHITE_HOT_FROM da queda em diante o raio clareia até
 ## o branco e afina até WHITE_HOT_WIDTH_SHARE da largura, um risco fino contra a cena magenta.
