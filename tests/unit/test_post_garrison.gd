@@ -30,7 +30,7 @@ func test_the_garrison_wakes_near_the_player_and_goes_when_he_leaves() -> void:
 	_garrison.look_around()
 	assert_eq(_garrison.soldiers().size(), 0, "longe não há ninguém")
 
-	_stand_in_post()
+	await _stand_in_post()
 	assert_eq(_garrison.soldiers().size(), 7)
 
 	_garrison.look_around()
@@ -45,7 +45,7 @@ func test_the_garrison_wakes_near_the_player_and_goes_when_he_leaves() -> void:
 func test_soldiers_wear_iron_and_only_the_officer_shows_his_hair() -> void:
 	var bare: Array
 
-	_stand_in_post()
+	await _stand_in_post()
 	bare = _garrison.soldiers().filter(
 		func(soldier: PostSoldier) -> bool: return not soldier.has_helmet
 	)
@@ -53,12 +53,18 @@ func test_soldiers_wear_iron_and_only_the_officer_shows_his_hair() -> void:
 	assert_eq(bare.size(), 1)
 	assert_true(_garrison.soldiers().all(_has_breastplate))
 
+	for soldier: PostSoldier in _garrison.soldiers():
+		var strands: Array = soldier.model().skeleton().get_children().filter(PlayerOutfit.is_hair)
+
+		assert_false(strands.is_empty())
+		assert_eq(strands[0].visible, not soldier.has_helmet, "the helmet hides the hair")
+
 
 func test_the_rounds_walk_inside_the_wall_on_the_ground() -> void:
 	var walkers: Array
 	var starts: Array
 
-	_stand_in_post()
+	await _stand_in_post()
 	walkers = _garrison.soldiers().filter(
 		func(soldier: PostSoldier) -> bool: return not soldier.beat.is_empty()
 	)
@@ -84,11 +90,42 @@ func test_the_sentry_spear_stands_on_the_ground() -> void:
 	var sentry: PostSoldier
 	var spear: Node3D
 
-	_stand_in_post()
+	await _stand_in_post()
 	sentry = _garrison.soldiers().filter(_has_spear)[0]
 	spear = sentry.find_child("lanca*", true, false)
 
 	assert_gt(spear.global_basis.y.normalized().dot(Vector3.UP), 0.98)
+	assert_does_not_have(sentry.model().fidget_choices, IdleGestures.Gesture.STRETCH)
+	assert_does_not_have(sentry.model().fidget_choices, IdleGestures.Gesture.ROLL_SHOULDERS)
+
+
+func test_the_garrison_comes_in_one_soldier_a_frame() -> void:
+	var post: WildsPlace = _garrison.posts[0]
+
+	_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
+	_garrison.look_around()
+
+	assert_eq(_garrison.soldiers().size(), 0)
+
+	await wait_process_frames(2)
+
+	assert_between(_garrison.soldiers().size(), 1, 3)
+
+
+func test_far_capes_hang_still() -> void:
+	var sways: Array[Node]
+
+	await _stand_in_post()
+	_garrison.look_around()
+	sways = _garrison.find_children("*", "ApparelSway", true, false)
+
+	assert_eq(sways.size(), 7)
+	assert_true(sways.all(func(sway: ApparelSway) -> bool: return sway.active))
+
+	_listener.global_position.x += PostGarrison.SEEN_DISTANCE + 65.0
+	_garrison.look_around()
+
+	assert_false(sways.any(func(sway: ApparelSway) -> bool: return sway.active))
 
 
 func _stand_in_post() -> void:
@@ -96,6 +133,8 @@ func _stand_in_post() -> void:
 
 	_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 	_garrison.look_around()
+	# One recruit a frame: seven soldiers and the drill between the two fencers.
+	await wait_process_frames(10)
 
 
 func _has_spear(soldier: PostSoldier) -> bool:
