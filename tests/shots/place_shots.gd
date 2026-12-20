@@ -3,7 +3,7 @@ extends Node3D
 ## só os pedaços em volta da câmera (chão, plantas e as peças do lugar), com sol e céu simples, sem
 ## relva, bichos nem o resto do mundo aberto, para o print sair também pelo Vulkan por software.
 ## Argumentos (depois de --): --place=<pedaço do nome ou índice>
-## [--view=gate|inside|above|street ou uma de VIEWS_IN_METERS; várias com vírgula]
+## [--view=gate|inside|above|sentries|drill|street ou uma de VIEWS_IN_METERS; várias com vírgula]
 ## [--rings=<anéis de pedaços, padrão 3>] [--seed=<semente>] mais os do ShotCapture.
 ## Imprime `PLACE` com o nome, o centro e a altura do chão.
 
@@ -18,6 +18,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"gate": [Vector3(1.55, 0.0, 0.25), Vector3(0.0, 0.08, 0.0)],
 	"inside": [Vector3(0.55, 0.0, 0.12), Vector3(-0.4, 0.05, 0.0)],
 	"above": [Vector3(1.5, 1.3, 0.9), Vector3(0.0, 0.0, 0.0)],
+	"sentries": [Vector3(1.2, 0.03, 0.0), Vector3(1.03, 0.0, 0.0)],
+	"drill": [Vector3(0.5, -0.36, 0.0), Vector3(0.4, -0.45, -0.01)],
 	"street": [Vector3(0.5, 0.0, 0.0), Vector3(0.0, 0.0, 0.0)],
 }
 ## As mesmas vistas em metros a partir do centro do lugar (para fora do portão, de lado, acima do
@@ -82,6 +84,18 @@ func _ready() -> void:
 		_chunk_views.append(chunk_view)
 
 	_dress_rings()
+	_garrison()
+
+
+## Os soldados do posto, se o lugar é um que os bandidos não tomaram.
+func _garrison() -> void:
+	var garrison: PostGarrison = PostGarrison.new()
+
+	garrison.posts = PostGarrison.held_posts(_terrain.clearing.pads.places)
+	garrison.listener = _camera
+	garrison.ground = _terrain.height_at
+	add_child(garrison)
+	garrison.look_around()
 
 
 func _process(delta: float) -> void:
