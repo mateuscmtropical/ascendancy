@@ -19,7 +19,8 @@ var ground: Callable
 ## Lugar -> o nó com a gente dele, só dos acordados.
 var _crews: Dictionary[int, Node3D] = {}
 ## Quem falta entrar no lugar acordado por último. Os lugares do mesmo tipo ficam a quilômetros um
-## do outro: nunca há dois acordando juntos.
+## do outro, e look_around esvazia os de longe antes de acordar o de perto: nunca há dois
+## acordando juntos.
 var _recruits: Array[Callable] = []
 
 
@@ -45,22 +46,24 @@ static func places_of(kind: WildsPlace.Kind, places_in: Array[WildsPlace]) -> Ar
 ## Acorda a gente do lugar de que o jogador chegou perto e desfaz a de que ele se afastou.
 func look_around() -> void:
 	for place in places:
-		var away: float = place.distance_to_core(
-			listener.global_position.x, listener.global_position.z
-		)
-
-		if away < WAKE_DISTANCE and not _crews.has(place.id):
-			_wake(place)
-		elif away > SLEEP_DISTANCE and _crews.has(place.id):
+		if _crews.has(place.id) and _away_from(place) > SLEEP_DISTANCE:
 			_crews[place.id].queue_free()
 			_crews.erase(place.id)
 			_recruits.clear()
 			set_process(false)
 
+	for place in places:
+		if not _crews.has(place.id) and _away_from(place) < WAKE_DISTANCE:
+			_wake(place)
+
 
 ## Quem está de pé agora (testes).
 func members() -> Array[Node]:
 	return find_children("*", "BeatWalker", true, false)
+
+
+func _away_from(place: WildsPlace) -> float:
+	return place.distance_to_core(listener.global_position.x, listener.global_position.z)
 
 
 func _wake(place: WildsPlace) -> void:
