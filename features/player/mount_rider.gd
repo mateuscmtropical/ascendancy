@@ -39,6 +39,7 @@ func start(new_mount: MulaSemCabeca) -> void:
 	if wheel != null:
 		wheel.cancel_cast()
 
+	(_body.get_node(^"SpellCaster") as SpellCaster).give_body_up()
 	mount = new_mount
 	mount.has_rider = true
 	is_flying = false
