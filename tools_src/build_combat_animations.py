@@ -760,6 +760,11 @@ CAST_CLIPS = {
         (0.80, {"open_l": SHUT_HAND, "pelvis": V(0.0, 0.0, -0.035), "hips": V(-2.0, 0.0, 0.0), "chest": V(-2.0, 4.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(0.0, 0.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(0.0, 0.0, -0.03)}),
     ], NO_BASE),
 }
+# The dragon leaves its portal at once (DragonClock.EXIT_FROM, 0.35 s): the blast's push, without the hold through the
+# silence (0.38 to 0.68 s).
+CAST_CLIPS["Cast_Dragon_Release"] = (1.15, EXPLOSION_COILED, [
+    (moment if moment < 0.68 else moment - 0.3, pose) for moment, pose in CAST_CLIPS["Cast_Explosion_Release"][2] if moment != 0.68
+], NO_BASE)
 # The charged pose held for as long as the player keeps charging: a tremble of the hands and a short breath.
 LOOP_CLIPS["Cast_Explosion_Hold_Loop"] = (0.5, EXPLOSION_COILED, [
     (0.12, {"pelvis": V(0.004, 0.0, -0.006), "hand_l": V(0.006, 0.004, 0.008), "hand_r": V(-0.006, 0.0, 0.006), "chest": V(0.0, 1.0, 0.0)}),
