@@ -729,17 +729,19 @@ CAST_CLIPS = {
         (1.40, {**EXPLOSION_STANCE, **BOTH_HANDS_OPEN, "pelvis": V(0.0, 0.04, -0.12), "chest": V(0.0, -9.0, 0.0), "head": V(0.0, -10.0, 0.0), "hand_l": reach("hand_l", 0.52, 0.03, 1.7), "elbow_l": V(1.0, 0.5, -0.3), "hand_r": reach("hand_r", -0.52, 0.03, 1.7), "elbow_r": V(-1.0, 0.5, -0.3)}),
     ], EXPLOSION_COILED),
     # one last lift of the arms and arch, then both palms are brought down and thrown at the target with the whole
-    # trunk behind them (the push lands at 0.28 s, ExplosionSpell.HUSH_SECONDS); the blast answers with a recoil
-    # that throws the rear foot a step back under the weight, then it steps in again and settles into the guard
-    "Cast_Explosion_Release": (1.15, EXPLOSION_COILED, [
+    # trunk behind them (the push lands at 0.28 s, SpellCaster.PUSH_SECONDS) and held out, leaning a little further
+    # in, through the silence; the blast (0.70 s, ExplosionSpell.HUSH_SECONDS) answers with a recoil that throws the
+    # rear foot a step back under the weight, then it steps in again and settles into the guard
+    "Cast_Explosion_Release": (1.45, EXPLOSION_COILED, [
         (0.12, {**EXPLOSION_STANCE, "pelvis": V(0.0, 0.07, -0.15), "chest": V(0.0, -17.0, 0.0), "head": V(0.0, -16.0, 0.0), "hand_l": reach("hand_l", 0.56, 0.1, 1.92), "elbow_l": V(1.0, 0.5, -0.2), "hand_r": reach("hand_r", -0.56, 0.1, 1.92), "elbow_r": V(-1.0, 0.5, -0.2)}),
         (0.20, {**EXPLOSION_STANCE, "pelvis": V(0.0, -0.08, -0.12), "chest": V(0.0, 14.0, 0.0), "head": V(0.0, 4.0, 0.0), "hand_l": reach("hand_l", 0.3, -0.5, 1.6), "elbow_l": V(1.0, 0.3, -0.5), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.3, -0.5, 1.6), "elbow_r": V(-1.0, 0.3, -0.5), "fist_r": V(0.0, -55.0, 0.0)}),
         (0.28, {**EXPLOSION_STANCE, "pelvis": V(0.0, -0.2, -0.12), "chest": V(0.0, 34.0, 0.0), "head": V(0.0, 10.0, 0.0), "hand_l": reach("hand_l", 0.14, -0.98, 1.3), "elbow_l": V(0.8, 0.2, -0.7), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.14, -0.98, 1.3), "elbow_r": V(-0.8, 0.2, -0.7), "fist_r": V(0.0, -55.0, 0.0)}),
         (0.38, {**EXPLOSION_STANCE, **BOTH_HANDS_OPEN, "pelvis": V(0.0, -0.21, -0.12), "chest": V(0.0, 36.0, 0.0), "head": V(0.0, 10.0, 0.0), "hand_l": reach("hand_l", 0.14, -1.0, 1.3), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.14, -1.0, 1.3), "fist_r": V(0.0, -55.0, 0.0)}),
-        (0.46, {**EXPLOSION_STANCE, "foot_r": V(-0.21, 0.04, 0.08), "sole_r": V(-35.0, 0.0, 0.0), "pelvis": V(0.0, -0.06, -0.11), "chest": V(0.0, 14.0, 0.0), "head": V(0.0, 4.0, 0.0), "hand_l": reach("hand_l", 0.2, -0.8, 1.38), "elbow_l": V(0.9, 0.25, -0.6), "fist_l": V(0.0, -40.0, 0.0), "hand_r": reach("hand_r", -0.2, -0.8, 1.38), "elbow_r": V(-0.9, 0.25, -0.6), "fist_r": V(0.0, -40.0, 0.0)}),
-        (0.58, {**EXPLOSION_STANCE, "foot_r": V(-0.2, 0.2, 0.0), "pelvis": V(0.0, 0.12, -0.13), "chest": V(0.0, -14.0, 0.0), "head": V(0.0, -9.0, 0.0), "hand_l": reach("hand_l", 0.3, -0.5, 1.5), "elbow_l": V(1.0, 0.3, -0.5), "fist_l": V(0.0, -25.0, 0.0), "hand_r": reach("hand_r", -0.3, -0.5, 1.48), "elbow_r": V(-1.0, 0.3, -0.5), "fist_r": V(0.0, -25.0, 0.0)}),
-        (0.80, {**BOTH_HANDS_SHUT, "pelvis": V(0.0, 0.0, -0.06), "chest": V(0.0, 5.0, 0.0), "head": V(0.0, 0.0, 0.0), "foot_l": V(0.08, -0.01, 0.0), "foot_r": V(-0.15, 0.08, 0.06), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "knee_l": V(0.5, -1.0, 0.0), "knee_r": V(-0.5, -1.0, 0.0), "hand_l": V(0.03, 0.0, -0.05), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(-0.03, 0.0, -0.05), "fist_r": V(0.0, 0.0, 0.0)}),
-        (0.96, {"pelvis": V(0.0, 0.0, -0.035), "chest": V(0.0, 3.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(-0.05, -0.02, 0.0), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
+        (0.68, {**EXPLOSION_STANCE, **BOTH_HANDS_OPEN, "pelvis": V(0.0, -0.22, -0.125), "chest": V(0.0, 38.0, 0.0), "head": V(0.0, 10.0, 0.0), "hand_l": reach("hand_l", 0.14, -1.02, 1.3), "fist_l": V(0.0, -55.0, 0.0), "hand_r": reach("hand_r", -0.14, -1.02, 1.3), "fist_r": V(0.0, -55.0, 0.0)}),
+        (0.76, {**EXPLOSION_STANCE, "foot_r": V(-0.21, 0.04, 0.08), "sole_r": V(-35.0, 0.0, 0.0), "pelvis": V(0.0, -0.06, -0.11), "chest": V(0.0, 14.0, 0.0), "head": V(0.0, 4.0, 0.0), "hand_l": reach("hand_l", 0.2, -0.8, 1.38), "elbow_l": V(0.9, 0.25, -0.6), "fist_l": V(0.0, -40.0, 0.0), "hand_r": reach("hand_r", -0.2, -0.8, 1.38), "elbow_r": V(-0.9, 0.25, -0.6), "fist_r": V(0.0, -40.0, 0.0)}),
+        (0.88, {**EXPLOSION_STANCE, "foot_r": V(-0.2, 0.2, 0.0), "pelvis": V(0.0, 0.12, -0.13), "chest": V(0.0, -14.0, 0.0), "head": V(0.0, -9.0, 0.0), "hand_l": reach("hand_l", 0.3, -0.5, 1.5), "elbow_l": V(1.0, 0.3, -0.5), "fist_l": V(0.0, -25.0, 0.0), "hand_r": reach("hand_r", -0.3, -0.5, 1.48), "elbow_r": V(-1.0, 0.3, -0.5), "fist_r": V(0.0, -25.0, 0.0)}),
+        (1.10, {**BOTH_HANDS_SHUT, "pelvis": V(0.0, 0.0, -0.06), "chest": V(0.0, 5.0, 0.0), "head": V(0.0, 0.0, 0.0), "foot_l": V(0.08, -0.01, 0.0), "foot_r": V(-0.15, 0.08, 0.06), "sole_l": V(8.0, 0.0, 0.0), "sole_r": V(-30.0, 0.0, 0.0), "knee_l": V(0.5, -1.0, 0.0), "knee_r": V(-0.5, -1.0, 0.0), "hand_l": V(0.03, 0.0, -0.05), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(-0.03, 0.0, -0.05), "fist_r": V(0.0, 0.0, 0.0)}),
+        (1.26, {"pelvis": V(0.0, 0.0, -0.035), "chest": V(0.0, 3.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(-0.05, -0.02, 0.0), "hand_l": V(0.0, 0.0, -0.03), "hand_r": V(0.0, 0.0, -0.03)}),
     ], NO_BASE),
     # the stance drops and widens, the weight goes back, the trunk winds away and the leading hand is drawn down past
     # the far hip while the other arm reaches out toward the target
@@ -758,6 +760,11 @@ CAST_CLIPS = {
         (0.80, {"open_l": SHUT_HAND, "pelvis": V(0.0, 0.0, -0.035), "hips": V(-2.0, 0.0, 0.0), "chest": V(-2.0, 4.0, 0.0), "foot_l": V(0.0, 0.0, 0.0), "foot_r": V(0.0, 0.0, 0.0), "hand_l": V(0.0, 0.0, -0.03), "fist_l": V(0.0, 0.0, 0.0), "hand_r": V(0.0, 0.0, -0.03)}),
     ], NO_BASE),
 }
+# The dragon leaves its portal at once (DragonClock.EXIT_FROM, 0.35 s): the blast's push, without the hold through the
+# silence (0.38 to 0.68 s).
+CAST_CLIPS["Cast_Dragon_Release"] = (1.15, EXPLOSION_COILED, [
+    (moment if moment < 0.68 else moment - 0.3, pose) for moment, pose in CAST_CLIPS["Cast_Explosion_Release"][2] if moment != 0.68
+], NO_BASE)
 # The charged pose held for as long as the player keeps charging: a tremble of the hands and a short breath.
 LOOP_CLIPS["Cast_Explosion_Hold_Loop"] = (0.5, EXPLOSION_COILED, [
     (0.12, {"pelvis": V(0.004, 0.0, -0.006), "hand_l": V(0.006, 0.004, 0.008), "hand_r": V(-0.006, 0.0, 0.006), "chest": V(0.0, 1.0, 0.0)}),

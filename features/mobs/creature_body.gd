@@ -313,6 +313,12 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 	var clip: StringName = clips[pick % clips.size()]
 
 	_leave_fight()
+
+	if burned:
+		# The fading mark of an earlier blow would take the silhouette off with it.
+		_drop_mark()
+		CreatureVanish.show_in_fire(self, _meshes)
+
 	_animation_player.speed_scale = 1.0
 	_animation_player.play(clip, BLEND_SECONDS)
 	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))

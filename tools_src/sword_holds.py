@@ -21,7 +21,8 @@ from sword_moves import (
     CUTS as SHIELD_CUTS, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, HIT, HIT_SETTLED,
     PLUNGE_HELD, PLUNGE_REACH, PLUNGE_TUCK, PLUNGE_TUCK_END, PLUNGE_UP, REST, REST_BREATH,
     STEP_BACK, HEAVY_HIT, HEAVY_HOLD, HEAVY_HOLD_END, HEAVY_LEAD, HEAVY_THROUGH,
-    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, LAST_CUT_RISE_SHARE, RISE_SHARE, pose, rising,
+    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, FOOT_STEPPED_IN, LAST_CUT_RISE_SHARE, PLUNGE_LANDED, PLUNGE_SUNK, RISE_SHARE,
+    pose, rising, stepping_in,
 )
 import shield_holds
 from sword_rig import FREE, P, T, TWO_HANDS
@@ -166,7 +167,7 @@ GREAT3_HIT = pose(
 )
 GREAT3_THROUGH = pose(CUT3_THROUGH, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.84, 0.54), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
 GREAT3_HOLD = pose(CUT3_HOLD, sword=P(0.04, 0.44, -0.04), blade=P(0.0, 0.85, 0.52), elbow_r=P(0.8, -0.2, -0.6), elbow_l=P(-0.8, -0.2, -0.6))
-GREAT3_HOLD_END = rising(GREAT3_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE)
+GREAT3_HOLD_END = {**rising(GREAT3_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE), **FOOT_STEPPED_IN}
 # The heavy great cut: the overhead one held at the top, the trunk arched back and the blade hanging down the back,
 # then a longer step and the blade all the way to the ground.
 GREAT_HEAVY_TOP = pose(GREAT3_TOP, pelvis=P(0.0, 0.02, -0.10), chest=T(-18, -26), blade=P(0.0, -0.85, 0.50))
@@ -174,7 +175,7 @@ GREAT_HEAVY_HIT = pose(GREAT3_HIT, pelvis=P(0.0, 0.36, -0.34), foot_l=P(-0.08, 0
 GREAT_HEAVY_THROUGH = pose(GREAT3_THROUGH, pelvis=P(0.0, 0.50, -0.47), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.05))
 GREAT_HEAVY_HOLD = pose(GREAT3_HOLD, pelvis=P(0.0, 0.50, -0.50), foot_l=P(-0.08, 0.94, 0.0), blade=P(0.0, 0.98, 0.02))
 # the same for the heavy cut; the blade lifted a little more, or the fist turned over (ARMS, 146 degrees)
-GREAT_HEAVY_HOLD_END = {**rising(GREAT_HEAVY_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE), "sword": P(0.04, 0.50, -0.08), "blade": P(0.0, 0.9, 0.4)}
+GREAT_HEAVY_HOLD_END = {**rising(GREAT_HEAVY_HOLD, GUARD_2H, LAST_CUT_RISE_SHARE), **FOOT_STEPPED_IN, "sword": P(0.04, 0.50, -0.08), "blade": P(0.0, 0.9, 0.4)}
 # The thrusts with both hands on the shaft: the same body as the one-handed ones, the hands lower and closer in.
 ARMS_BACK_2H = {"elbow_r": P(0.8, -0.8, 0.2), "elbow_l": P(-0.5, -0.3, -0.8)}
 ARMS_OUT_2H = {"elbow_r": P(0.7, -0.2, -0.7), "elbow_l": P(-0.7, -0.2, -0.7)}
@@ -194,6 +195,9 @@ GREAT_RUN_HOLD = pose(GREAT1_HOLD, pelvis=HEAVY_HOLD["pelvis"], foot_l=HEAVY_HOL
 GREAT_RUN_HOLD_END = {**rising(GREAT_RUN_HOLD, GUARD_2H, RISE_SHARE), "sword": GREAT1_HOLD_END["sword"]}
 PLUNGE_UP_2H = pose(PLUNGE_UP, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
 PLUNGE_TUCK_2H = pose(PLUNGE_TUCK, sword=GREAT3_TOP["sword"], blade=GREAT3_TOP["blade"], elbow_r=GREAT3_TOP["elbow_r"], elbow_l=GREAT3_TOP["elbow_l"])
+# the landing of sword_moves.PLUNGE_LANDED with both hands on the hilt
+PLUNGE_LANDED_2H = pose(GREAT3_THROUGH, **{part: PLUNGE_LANDED[part] for part in ("pelvis", "hips", "chest", "head")})
+PLUNGE_SUNK_2H = pose(PLUNGE_LANDED_2H, pelvis=PLUNGE_SUNK["pelvis"], chest=PLUNGE_SUNK["chest"])
 HIT_2H = pose(HIT, sword=P(0.14, 0.20, -0.16), blade=P(0.30, 0.30, 0.90), elbow_r=P(1.0, -0.4, -0.2), elbow_l=P(-1.0, -0.2, -0.4))
 HIT_2H_SETTLED = pose(HIT_SETTLED, sword=P(0.08, 0.28, -0.26), blade=P(0.0, 0.50, 0.86), **ELBOWS_DOWN)
 # On the way back to the guard the trunk turns back under the hands: with them left in the hold, the right forearm
@@ -216,23 +220,22 @@ TWO_HAND_CLIPS = {
     ],
     "Great_Chop": [
         (0, GREAT2_HOLD_END), (7, GREAT3_RISING), (12, GREAT3_TOP), (14, GREAT3_LAG), (16, GREAT3_HIT), (18, GREAT3_THROUGH),
-        (21, GREAT3_HOLD), (31, GREAT3_HOLD_END), (37, FEET_BACK), (40, FEET_HOME), (44, GUARD_2H),
+        (21, GREAT3_HOLD), *stepping_in(21, 31, GREAT3_HOLD_END), (37, FEET_BACK), (40, FEET_HOME), (44, GUARD_2H),
     ],
     # the same frames as the one-handed plunge: the fighter waits in the air on the same hold
     "Jump_Chop_2H": [
         (0, PLUNGE_TUCK_2H), (PLUNGE_TUCK_END, PLUNGE_TUCK_2H), (PLUNGE_REACH, PLUNGE_UP_2H), (PLUNGE_HELD, PLUNGE_UP_2H),
-        (22, GREAT3_HIT), (24, GREAT3_THROUGH), (27, GREAT3_HOLD),
-        (33, GREAT3_HOLD_END), (36, FEET_BACK), (38, FEET_HOME), (40, GUARD_2H),
+        (22, GREAT3_HIT), (24, PLUNGE_LANDED_2H), (26, PLUNGE_SUNK_2H), *stepping_in(26, 33, GREAT3_HOLD_END), (36, FEET_BACK), (38, FEET_HOME), (40, GUARD_2H),
     ],
     "Great_Heavy": [
         (0, GUARD_2H), (9, GREAT3_RISING), (16, GREAT3_TOP), (27, GREAT_HEAVY_TOP), (29, GREAT3_LAG), (31, GREAT_HEAVY_HIT),
-        (34, GREAT_HEAVY_THROUGH), (38, GREAT_HEAVY_HOLD), (48, GREAT_HEAVY_HOLD_END), (54, GREAT_HEAVY_RECOVER), (57, FEET_HOME),
+        (34, GREAT_HEAVY_THROUGH), (38, GREAT_HEAVY_HOLD), *stepping_in(38, 48, GREAT_HEAVY_HOLD_END), (54, GREAT_HEAVY_RECOVER), (57, FEET_HOME),
         (62, GUARD_2H),
     ],
     # the overhead great cut from the guard (mace and axe)
     "Great_Smash": [
         (0, GUARD_2H), (8, GREAT3_RISING), (13, GREAT3_TOP), (15, GREAT3_LAG), (17, GREAT3_HIT), (19, GREAT3_THROUGH),
-        (22, GREAT3_HOLD), (32, GREAT3_HOLD_END), (38, FEET_BACK), (41, FEET_HOME), (45, GUARD_2H),
+        (22, GREAT3_HOLD), *stepping_in(22, 32, GREAT3_HOLD_END), (38, FEET_BACK), (41, FEET_HOME), (45, GUARD_2H),
     ],
     "Great_Thrust": [
         (0, GUARD_2H), (3.5, THRUST_2H_ROUND), (7, THRUST_2H_COCK), (10.5, THRUST_2H_HIT), (14, THRUST_2H_HOLD),

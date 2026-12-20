@@ -61,6 +61,10 @@ var clearing: WildsClearing
 var combat: PlayerCombat
 ## Quanto a trilha abaixa (dB, negativo) enquanto outra música toca por cima: a da taverna.
 var interior_duck_db: float = 0.0
+## O mesmo para a musicista do coreto (BandstandBard), conforme o jogador chega perto dela.
+var street_duck_db: float = 0.0
+## The world's music is held still (hold_music): whoever plays a tune in the street stops too.
+var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
@@ -79,6 +83,7 @@ var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
 var _stinger_left: float = -1.0
 var _hearing: ExplosionHearing = ExplosionHearing.new()
 var _cleave_hearing: CleaveHearing = CleaveHearing.new()
+var _fireball_hearing: FireballHearing = FireballHearing.new()
 ## How far the fall has lowered the music now (dB, 0 or negative).
 var _fall_duck_db: float = 0.0
 var _fall_tween: Tween
@@ -106,6 +111,7 @@ func _ready() -> void:
 	add_child(_stinger_player)
 	add_child(_hearing)
 	add_child(_cleave_hearing)
+	add_child(_fireball_hearing)
 	_play_music(music_by_mood.get(mood))
 
 
@@ -163,6 +169,8 @@ static func plays_stinger_for(energy: float) -> bool:
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
 func hold_music(is_held: bool) -> void:
+	is_music_held = is_held
+
 	for player in _music_players:
 		player.stream_paused = is_held
 
@@ -198,6 +206,9 @@ func listen_to_spells(caster: SpellCaster) -> void:
 
 	if caster.cleave_spell != null:
 		_cleave_hearing.listen_to(caster.cleave_spell)
+
+	if caster.fireball_spell != null:
+		_fireball_hearing.listen_to(caster.fireball_spell)
 
 
 ## Quem cuida do silêncio e do abafado da explosão.
@@ -287,7 +298,8 @@ func _silence(index: int) -> void:
 func _set_music_fade(volume_db: float, index: int) -> void:
 	_music_fade_db[index] = volume_db
 	_music_players[index].volume_db = maxf(
-		volume_db + _hearing.music_duck_db() + interior_duck_db + _fall_duck_db, SILENT_DB
+		volume_db + _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db,
+		SILENT_DB
 	)
 
 

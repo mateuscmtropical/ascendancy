@@ -86,7 +86,7 @@ func _apply_stats() -> void:
 ## Tira a roupa posta e veste o que está equipado, com o cabelo escondido sob elmo ou capuz.
 func _dress() -> void:
 	var skeleton: Skeleton3D = model.skeleton()
-	var hair: Array[Node] = skeleton.get_children().filter(_is_hair)
+	var hair: Array[Node] = skeleton.get_children().filter(is_hair)
 	var sex: String = "female" if skeleton.get_children().any(_is_female_part) else "male"
 	var hides_hair: bool = false
 
@@ -107,33 +107,32 @@ func _dress() -> void:
 		strand.visible = not hides_hair
 
 
+func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
+	if ResourceLoader.exists(WORN_PATH % [item, sex]):
+		_worn.append(put_on(item, skeleton, sex))
+
+
 ## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos. Os ossos de
 ## pano solto que a peça traz entram antes dela, e o balanço deles sai junto com a malha.
-func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
-	var path: String = WORN_PATH % [item, sex]
-	var scene: Node
-	var mesh: MeshInstance3D
-	var sway: ApparelSway
+static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshInstance3D:
+	var scene: Node = (load(WORN_PATH % [item, sex]) as PackedScene).instantiate()
+	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	var sway: ApparelSway = ApparelSway.attach(mesh.get_parent() as Skeleton3D, skeleton)
 
-	if not ResourceLoader.exists(path):
-		return
-
-	scene = (load(path) as PackedScene).instantiate()
-	mesh = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	sway = ApparelSway.attach(mesh.get_parent() as Skeleton3D, skeleton)
 	mesh.get_parent().remove_child(mesh)
 	scene.free()
 	mesh.owner = null
 	skeleton.add_child(mesh)
 	mesh.skeleton = NodePath("..")
 	mesh.layers = CharacterModel.BODY_LAYER
-	_worn.append(mesh)
 
 	if sway != null:
 		mesh.tree_exited.connect(sway.queue_free)
 
+	return mesh
 
-func _is_hair(child: Node) -> bool:
+
+static func is_hair(child: Node) -> bool:
 	return child is MeshInstance3D and child.name.begins_with(HAIR_PREFIX)
 
 

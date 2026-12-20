@@ -14,6 +14,8 @@ extends Node
 
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
+## The fallen hero is about to stand at spot, maybe far away: the world loads the ground there.
+signal waking(spot: Vector3)
 signal leveled_up(level: int)
 ## A level point was put on a pool (or a new one came): the level panel redraws.
 signal points_changed
@@ -37,9 +39,6 @@ const SPRINT_STAMINA_PER_SECOND: float = 12.0
 const FIGHT_HOLD_SECONDS: float = 3.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
-## Clipe do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco. O golpe que passa
-## inteiro é do PlayerStagger (corpo todo, recuo e trava).
-const HIT_ANIMATION: StringName = &"melee/Hit"
 ## The fall: the knees give and the body drops on its back, arms down (the KayKit death jumped
 ## half a meter with the arms spread). At FALL_PACE it is on the ground in FALL_SECONDS; its
 ## middle then lies FALLEN_BACK behind the feet, where the camera slides to.
@@ -79,9 +78,9 @@ const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
 const HIT_BLEND_SECONDS: float = 0.06
-## A blow held on the raised shield: Shield_Hit from its guard (frame 2) through the arm pulled in
-## (frame 4) to the guard settled (frame 9), at 30 frames a second.
-const GUARD_HIT_CLIP: StringName = &"melee/Shield_Hit"
+## A blow held on the raised shield, only from the waist up (the one that passes is of the
+## PlayerStagger): ShieldPoses.HIT_BY_TWO_HAND from its guard (frame 2) through the arm driven
+## back (frame 4) to the guard settled (frame 9), at 30 frames a second.
 const GUARD_HIT_FROM_SECONDS: float = 2.0 / 30.0
 const GUARD_HIT_SECONDS: float = 7.0 / 30.0
 ## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
@@ -222,7 +221,7 @@ func is_fighting() -> bool:
 	return not _hunters.is_empty()
 
 
-## Onde está o caçador vivo mais perto (o enquadramento de combate o põe ao lado do boneco);
+## Onde está o caçador vivo mais perto (o capim se abre entre ele e a câmera);
 ## Vector3.INF sem nenhum.
 func nearest_hunter_position() -> Vector3:
 	var nearest: Vector3 = Vector3.INF
@@ -397,7 +396,7 @@ func _fall() -> void:
 	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false
-	_let_go_of_the_fight()
+	let_go_of_the_fight()
 	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
 	_mark_the_fall(true)
 	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
@@ -411,6 +410,7 @@ func _fall() -> void:
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
+	waking.emit(_spawn.origin)
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
@@ -477,8 +477,8 @@ func _mark_the_fall(is_down: bool) -> void:
 ## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
 ## while the input is off and is missed; only the sheathing of a safe town lowered the shield), the
 ## spell wheel and the spell being charged, the mount and the target lock (it would keep turning
-## the body and the camera to the creature) all go.
-func _let_go_of_the_fight() -> void:
+## the body and the camera to the creature) all go. So does a hero sent away by the map.
+func let_go_of_the_fight() -> void:
 	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
 	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
 
@@ -486,6 +486,7 @@ func _let_go_of_the_fight() -> void:
 	fighter.set_blocking(false)
 	fighter.is_slash_held = false
 	model.stop_upper_body()
+	(player.get_node(^"SpellCaster") as SpellCaster).give_body_up()
 	player.dismount()
 
 	if wheel != null:
@@ -504,20 +505,17 @@ func _hold_body_in(clip: StringName, pace: float, blend_seconds: float) -> void:
 	model.is_held = true
 
 
-## O tronco leva o tranco e volta sozinho no fim do clipe.
+## The shield held the blow: the arm gives and comes back with the guard still raised, standing or
+## on the move. (Only the standing guard used to; walking behind the shield, or with it in both
+## hands, the body played the clip of an open hit, which pulls the buckler down: A09.)
 func _flinch() -> void:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
-	var is_armed: bool = hands != null and hands.is_armed()
-	var is_guard: bool = model.current_animation() == WeaponPoses.BLOCK_ANIMATION
-	var clip: StringName = WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else HIT_ANIMATION
-	var length: float = model.animation_length(clip)
+	var is_two_handed: bool = hands != null and hands.hold() == WeaponPoses.Hold.SHIELD_TWO_HAND
 
-	# Shield up: the arm gives and comes back with the guard still raised (Shield_Hit, the
-	# bandit's), not the hit clip that pulls the buckler down (A09, review of 13/12).
-	clip = GUARD_HIT_CLIP if is_guard else clip
-	length = GUARD_HIT_SECONDS if is_guard else length
-	model.play_upper_body(clip, 1.0, HIT_BLEND_SECONDS, GUARD_HIT_FROM_SECONDS if is_guard else 0.0)
-	await get_tree().create_timer(length).timeout
+	model.play_upper_body(
+		ShieldPoses.HIT_BY_TWO_HAND[is_two_handed], 1.0, HIT_BLEND_SECONDS, GUARD_HIT_FROM_SECONDS
+	)
+	await get_tree().create_timer(GUARD_HIT_SECONDS).timeout
 
 	if not fighter.is_attacking():
 		model.stop_upper_body()

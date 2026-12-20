@@ -73,6 +73,21 @@ func test_the_forearms_pass_outside_the_scabbard_drawing_and_sheathing() -> void
 		)
 
 
+## P2: unarmed, the left forearm swung 3.9 cm (walk) and 1.4 cm (trot) through the scabbard.
+func test_the_left_arm_swings_outside_the_scabbard(
+	gait: StringName = use_parameters([&"walk", &""])
+) -> void:
+	var deepest: float
+
+	Input.action_press(&"move_forward")
+	if gait != &"":
+		Input.action_press(gait)
+	await wait_seconds(1.0)
+	deepest = await _deepest_over(STRIDE_SECONDS * 2.0)
+
+	assert_lt(deepest, TOLERANCE, "%s: a forearm %.1f cm in" % [gait, deepest * 100.0])
+
+
 func test_switching_as_the_gait_stops_keeps_the_forearms_outside_the_scabbard(
 	case: Array = use_parameters(STOPPING_CASES)
 ) -> void:
@@ -111,6 +126,7 @@ func after_each() -> void:
 	Engine.max_fps = 0
 	Input.action_release(&"move_forward")
 	Input.action_release(&"sprint")
+	Input.action_release(&"walk")
 
 
 ## Waits through one stride for the left hand's furthest swing forward, then until it is back

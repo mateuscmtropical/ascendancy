@@ -17,6 +17,9 @@ const BLAST_RADIUS: float = 38.0
 const CAST_DISTANCE: float = 110.0
 const NEAREST_CAST: float = 75.0
 const FARTHEST_CAST: float = 170.0
+## Quanto antes da batida o chão de cratera abre (a explosão abre 0,4 s antes). Número do Claude,
+## dono não escolheu (não muda o que se vê).
+const GROUND_AHEAD_SECONDS: float = 1.0
 ## A voz dele toca no barramento do estrondo (ExplosionHearing.boom_bus), fora do que abaixa e
 ## abafa o resto do mundo. Com este unit_size a distância só somaria volume, e o teto (max_db) é o
 ## volume pedido: toca igual de perto e a 170 m.
@@ -36,11 +39,12 @@ const PORTAL_SOUND: AudioStream = preload("res://art/audio/dragon/portal_burst.w
 const PORTAL_DB: float = 3.0
 const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
 const EXIT_ROAR_DB: float = 2.0
-## O do ataque é o mais alto: só o estouro passa dele.
+## O do ataque é o mais alto (dono: "um rugido bem alto"); cala 0,27 s antes da batida, e o estouro
+## cai no silêncio.
 const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
 const ATTACK_ROAR_DB: float = 6.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/dragon/boom.wav")
-const BOOM_DB: float = 6.0
+const BOOM_DB: float = 3.5
 ## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
 ## tão alta quanto o estouro, e ele sumia nela.
 const CAST_DIP_DB: float = -8.0
@@ -158,9 +162,18 @@ func release() -> void:
 	_effect.landed.connect(_blast.bind(locked_target, _effect))
 	_effect.start()
 	_call_out(_effect)
-	# O voo inteiro para o mundo adiantar as contas do estouro.
+	# Quase o voo inteiro para o mundo adiantar as contas do estouro.
 	Destruction.foresee(GroundBlast.impact_at(locked_target, BLAST_RADIUS, ENERGY), self)
-	ground_blast.prepare(locked_target, BLAST_RADIUS)
+	_open_ground_later(_effect, locked_target)
+
+
+## O chão de cratera só abre com a conta dele pronta: aberto já ao soltar, ela ainda nem começou, e
+## as plantas iam uma a uma para o lugar depois do estouro.
+func _open_ground_later(effect: DragonEffect, target: Vector3) -> void:
+	await get_tree().create_timer(DragonClock.IMPACT_AT - GROUND_AHEAD_SECONDS, false).timeout
+
+	if is_instance_valid(effect) and not effect.is_queued_for_deletion():
+		ground_blast.prepare(target, BLAST_RADIUS)
 
 
 ## Desiste (botão direito, ou solta antes da hora): os círculos se desfazem, nada sai.

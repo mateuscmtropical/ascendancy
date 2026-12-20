@@ -28,6 +28,8 @@ const MIN_VIGOR: float = 0.8
 const MAX_VIGOR: float = 1.2
 
 var gesture: Gesture = Gesture.NONE
+## Os trejeitos que entram no sorteio (quem segura algo encostado no chão não mexe os braços).
+var choices: Array[Gesture] = GESTURES
 ## Onde o trejeito está, de 0 a 1.
 var progress: float = 0.0
 ## Para que lado o trejeito começa (1 = esquerda do corpo, -1 = direita).
@@ -116,10 +118,10 @@ func _count_down(delta: float) -> void:
 		return
 
 	# Do último, anda de 1 a n-1 casas: nunca repete. O primeiro sai de qualquer um.
-	offset = _rng.randi_range(1, GESTURES.size() - 1) if _last_index >= 0 else _rng.randi()
+	offset = _rng.randi_range(1, choices.size() - 1) if _last_index >= 0 else _rng.randi()
 	new_side = 1.0 if _rng.randf() < 0.5 else -1.0
-	_last_index = posmod(_last_index + offset, GESTURES.size())
-	start(GESTURES[_last_index], new_side)
+	_last_index = posmod(_last_index + offset, choices.size())
+	start(choices[_last_index], new_side)
 
 
 func _release(delta: float) -> void:

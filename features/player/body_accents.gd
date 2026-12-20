@@ -96,6 +96,11 @@ var head_lead: float = 0.0:
 	set(value):
 		head_lead = value
 		active = active or absf(value) > REST
+## Braço esquerdo afastado do corpo (rad): passa por fora da bainha (SheathSwing.arm_out).
+var left_arm_out: float = 0.0:
+	set(value):
+		left_arm_out = value
+		active = active or value > REST
 ## Joelho dobrado no pouso, de 0 a ~1.
 var knee_dip: float = 0.0:
 	set(value):
@@ -120,7 +125,12 @@ func _ready() -> void:
 
 
 func is_at_rest() -> bool:
-	return gestures.is_resting() and knee_dip <= REST and absf(head_lead) <= REST
+	return (
+		gestures.is_resting()
+		and knee_dip <= REST
+		and absf(head_lead) <= REST
+		and left_arm_out <= REST
+	)
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -144,6 +154,9 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	if absf(head_lead) > REST:
 		_pose_head_lead(skeleton)
+
+	if left_arm_out > REST:
+		CastTension.turn_in_body(skeleton, &"upperarm_l", Vector3.BACK, left_arm_out)
 
 	if knee_dip > REST:
 		_pose_knee_dip(skeleton)
