@@ -68,7 +68,8 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 var size: float = 1.0
 ## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
 ## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
-## dono deixou a decisão com o Claude. Sem ela o "!" do susto aparece com o bicho já correndo.
+## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) só tem o susto: com o
+## resto, cinco tiravam 80% da vida do nível 1. Sem ela o "!" aparece com o bicho já correndo.
 var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
@@ -332,7 +333,7 @@ func _hunt_close(delta: float) -> void:
 	_face(to_prey, delta)
 
 	if _cooldown > 0.0:
-		if is_varied:
+		if is_varied and species != Species.SLIME:
 			_strafe(to_prey, delta)
 
 		return
@@ -410,7 +411,7 @@ func _strike() -> void:
 
 	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
 
-	if is_varied:
+	if is_varied and species != Species.SLIME:
 		_cooldown *= _random.randf_range(1.0 - COOLDOWN_SPREAD, 1.0 + COOLDOWN_SPREAD)
 		_strafe_side = -1.0 if _random.randf() < 0.5 else 1.0
 
