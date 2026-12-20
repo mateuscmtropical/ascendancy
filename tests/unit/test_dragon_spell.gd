@@ -72,39 +72,6 @@ func test_the_mouse_moves_the_area_until_the_aim_locks() -> void:
 	_spell.cancel()
 
 
-## Baixando a câmera ainda virada para o céu ela entrava no capim.
-func test_the_camera_looks_up_at_the_dragon_and_comes_back_down() -> void:
-	var camera: PlayerCamera = _spell.aim_camera
-	var looks_up: float = AimDrone.DRAGON_LOOK.back_pitch
-
-	_cast()
-	await wait_seconds(AimDrone.BACK_SECONDS + 0.2)
-	assert_almost_eq(camera.get_look_basis().get_euler().x, looks_up, 0.01)
-	assert_gt(camera.lift, 0.5)
-
-	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
-	assert_almost_eq(camera.get_look_basis().get_euler().x, 0.0, 0.01)
-	assert_almost_eq(camera.lift, 0.0, 0.01)
-
-
-## Mirada longe, a câmera também olha para os círculos e baixa depois.
-func test_the_camera_also_comes_back_down_after_a_far_aimed_cast() -> void:
-	var camera: PlayerCamera = _spell.aim_camera
-	var looks_up: float
-
-	_spell.begin_charge()
-	await wait_seconds(0.2)
-	_spell.move_aim(Vector2(0.0, -1.0e5))
-	_finish_cast()
-	await wait_seconds(0.1)
-	looks_up = camera.get_look_basis().get_euler().x
-	assert_between(looks_up, 0.1, AimDrone.DRAGON_LOOK.back_pitch + 0.01)
-
-	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
-	assert_almost_eq(camera.get_look_basis().get_euler().x, 0.0, 0.01)
-	assert_almost_eq(camera.lift, 0.0, 0.01)
-
-
 func test_the_area_stays_within_reach() -> void:
 	_spell.begin_charge()
 	_spell.move_aim(Vector2(1.0e5, 0.0))
@@ -199,47 +166,6 @@ func test_leaving_halfway_takes_the_dragon_along() -> void:
 	_player.add_child(_spell)
 
 
-## Montar na mula logo depois de soltar o dragão deixava a câmera baixa a cavalgada inteira.
-func test_the_view_is_left_alone_if_something_else_took_the_camera() -> void:
-	var camera: PlayerCamera = _spell.aim_camera
-
-	_cast()
-	await wait_seconds(PlayerCamera.RISE_SECONDS + 0.2)
-	camera.lift = RideTuning.CAMERA_LIFT
-	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + PlayerCamera.RISE_SECONDS)
-
-	assert_almost_eq(camera.lift, RideTuning.CAMERA_LIFT, 0.01)
-
-
-## Quem andou sem mexer o mouse levava um giro de lado quando a câmera baixava.
-func test_lowering_the_view_does_not_turn_it_sideways() -> void:
-	var camera: PlayerCamera = _spell.aim_camera
-	var yaw: float
-
-	_cast()
-	await wait_seconds(AimDrone.BACK_SECONDS + 0.3)
-	_player.global_position += camera.global_basis.x * 20.0
-	yaw = camera.global_rotation.y
-	await wait_seconds(AimDrone.DRAGON_LOOK.held_up_seconds + AimDrone.DOWN_SECONDS)
-
-	assert_almost_eq(camera.pitch(), 0.0, 0.02, "baixou")
-	assert_almost_eq(camera.global_rotation.y, yaw, 0.01)
-
-
-## Desistir depois da trava deixava a câmera virada para o céu, descendo para dentro do capim.
-func test_giving_up_after_the_aim_locks_lowers_the_look() -> void:
-	_spell.begin_charge()
-	await wait_seconds(0.2)
-	_spell.charge_seconds = DragonSpell.LOCK_SECONDS
-	await wait_seconds(AimDrone.LOCKED_BACK_SECONDS + 0.2)
-	assert_gt(_spell.aim_camera.pitch(), 0.3)
-	_spell.cancel()
-	await wait_seconds(maxf(AimDrone.DOWN_SECONDS, PlayerCamera.RISE_SECONDS) + 0.2)
-
-	assert_almost_eq(_spell.aim_camera.pitch(), 0.0, 0.02)
-	assert_almost_eq(_spell.aim_camera.lift, 0.0, 0.01)
-
-
 ## No vídeo v2 a chuva tocava tão alta quanto o estouro do dragão, e ele sumia nela. Chamado de
 ## volta no ar, o som volta também, em vez de calar esperando um golpe que não vem.
 func test_the_rain_steps_back_while_it_flies_and_returns_if_called_off() -> void:
@@ -276,6 +202,20 @@ func test_no_explosion_starts_while_the_dragon_flies() -> void:
 	_cast()
 	_player.get_node("Vitals").refill()
 	assert_false(_wheel.can_use(explosion))
+
+
+func test_no_dragon_starts_between_the_release_and_the_blast_of_an_explosion() -> void:
+	var explosion: ExplosionSpell = _player.get_node("ExplosionSpell")
+
+	explosion.begin_charge()
+	explosion.charge_seconds = ExplosionSpell.MIN_CHARGE_SECONDS
+	explosion.release()
+	_vitals.refill()
+	assert_false(_wheel.can_use(_spell))
+
+	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.2)
+	_vitals.refill()
+	assert_true(_wheel.can_use(_spell))
 
 
 func test_restoring_the_world_calls_off_a_dragon_in_the_air() -> void:

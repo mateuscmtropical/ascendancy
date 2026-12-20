@@ -71,6 +71,8 @@ var lift: float = 0.0:
 		lift = value
 		_follow_pitch()
 
+## Para onde lift vai, por quem o mexeu por último: quem o ergueu só o baixa se ainda for seu.
+var lift_goal: float = 0.0
 ## Metres taken off the arm (the fallen body seen up close).
 var pull_in: float = 0.0:
 	set(value):
@@ -229,6 +231,7 @@ func rise(height: float) -> float:
 	if _rise_tween != null:
 		_rise_tween.kill()
 
+	lift_goal = target
 	_rise_tween = create_tween()
 	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
 
@@ -240,6 +243,7 @@ func settle_lift(height: float) -> void:
 	if _rise_tween != null:
 		_rise_tween.kill()
 
+	lift_goal = height
 	lift = height
 
 
@@ -263,6 +267,8 @@ func slide_pivot(offset: Vector3, seconds: float) -> void:
 func swing_to(pitch: float, height: float, seconds: float, yaw: float, closer: float) -> void:
 	if _rise_tween != null:
 		_rise_tween.kill()
+
+	lift_goal = height
 
 	if seconds <= 0.0:
 		_pitch.rotation.x = pitch

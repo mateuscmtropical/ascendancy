@@ -83,6 +83,8 @@ var _look_tween: Tween
 var _charge_count: int = 0
 ## Para onde a vista voltou a olhar; diferente disso, quem joga mexeu o mouse.
 var _held_pitch: float = 0.0
+## Quanto ela ergueu a câmera do ombro; outro valor lá, a montaria ou a queda mexeram depois.
+var _held_lift: float = 0.0
 var _layer: CanvasLayer = CanvasLayer.new()
 var _bar: Control = Control.new()
 
@@ -196,20 +198,19 @@ func _on_released() -> void:
 
 		return
 
-	var held_lift: float
 	var charge: int = _charge_count
 
 	if _is_out:
-		held_lift = _go_back(BACK_SECONDS, BACK_LIFT)
+		_go_back(BACK_SECONDS, BACK_LIFT)
 	else:
-		held_lift = player_camera.rise(BACK_LIFT)
+		_held_lift = player_camera.rise(BACK_LIFT)
 		_held_pitch = _look.back_pitch
 		_turn_look(_look.back_pitch, BACK_SECONDS)
 
 	await get_tree().create_timer(_look.held_up_seconds, false).timeout
 
 	# Outra magia, a montaria ou a queda já mexeram na câmera: ela é deles.
-	if charge != _charge_count or not is_equal_approx(player_camera.lift, held_lift):
+	if charge != _charge_count or not _is_lift_mine():
 		return
 
 	player_camera.rise(0.0)
@@ -229,7 +230,9 @@ func _on_fizzled() -> void:
 ## Baixa sem olhar para cima, senão a câmera desce para dentro do capim; quem já mexeu o mouse fica
 ## olhando para onde quis.
 func _lower_look() -> void:
-	if is_equal_approx(_camera_pitch(), _held_pitch):
+	var is_turning: bool = _look_tween != null and _look_tween.is_running()
+
+	if is_turning or is_equal_approx(_camera_pitch(), _held_pitch):
 		_turn_look(0.0, DOWN_SECONDS, 0.0)
 
 
@@ -255,20 +258,22 @@ func _look_at_pitch(pitch: float, yaw_step: float) -> void:
 func _finish() -> void:
 	if _is_out:
 		_go_back(BACK_SECONDS, 0.0)
-	else:
+	elif _is_lift_mine():
 		player_camera.rise(0.0)
 
 
-## Devolve quanto a câmera do ombro vai subir.
-func _go_back(seconds: float, lift: float) -> float:
+func _is_lift_mine() -> bool:
+	return is_equal_approx(player_camera.lift_goal, _held_lift)
+
+
+func _go_back(seconds: float, lift: float) -> void:
 	_is_out = false
 	_flight_seconds = seconds
 	_range_by_spell[_spell].visible = false
 	_mark_by_spell[_spell].visible = false
 	player_camera.look_toward(_back_point(), _look.back_pitch)
 	_held_pitch = _camera_pitch()
-
-	return player_camera.rise(lift)
+	_held_lift = player_camera.rise(lift)
 
 
 func _back_point() -> Vector3:
