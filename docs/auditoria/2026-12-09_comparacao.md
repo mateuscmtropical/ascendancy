@@ -579,14 +579,24 @@ Status: FEITO, falta o dono ver
 - **Em aberto:** o dano das magias não cresce com atributo nenhum (a inteligência só libera).
 
 ### P29 — Bola de fogo não queima as plantas nem cava o chão ao sair (dono, 20/12, com print)
-Status: PENDENTE
+Status: FEITO, falta o dono ver (20/12)
 
 - **Relato:** "alterou algumas coisas, não vi as plantas pegando fogo e cavando o chão quando a bola de fogo sai". No print: rastro de brasa liso no chão, capim inteiro ao lado, sem chama nem vala.
+- **Causas achadas (20/12):**
+  1. Chão já aberto por uma explosão cheia usa fogo em células de 4 m: o rastro virava brasa lisa, quase sem labareda. O sulco fino caía entre duas amostras (2 m) e não cavava.
+  2. Os 6 m de grama ao lado do muro contavam como cidade: nada queimava nem cavava ali.
+  3. Perto da cidade o chão de cratera nem abria: faltavam os pedaços escondidos debaixo dela, ou o meio do caminho da bola caía na cidade.
+- **Conserto:** fogo miúdo (1 m) também no chão largo, sulco com largura mínima de 1,25 amostra, limite no pé do muro e chão aberto mesmo encostado na cidade. O estouro da bola também acende fogo em chão já aberto. Teste: `test_fireball_over_old_ground`.
 
 ### P30 — Som das magias baixo e sem peso (dono, 20/12)
 Status: PENDENTE
 
 - **Relato:** "o som dos efeitos das magias está muito baixo mesmo, não é aquele som magestoso e estrondoso, de algo foda saindo. Acho que falta tu medir som de anime pra comparar os efeitos".
+
+### P31 — FPS nas magias e nas ações em geral (dono, 20/12)
+Status: PENDENTE
+
+- **Pedido:** "quero que melhore o FPS, tanto nas magias que está baixo quanto nas ações em geral. E não quero medições demoradas [...] só teleporta ele pra algum lugar, solta a magia/faz a ação, e grava. 3 gravações, mede FPS medio ou mediana e tá bom".
 
 ---
 
