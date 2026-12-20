@@ -222,7 +222,7 @@ func is_fighting() -> bool:
 	return not _hunters.is_empty()
 
 
-## Onde está o caçador vivo mais perto (o enquadramento de combate o põe ao lado do boneco);
+## Onde está o caçador vivo mais perto (o capim se abre entre ele e a câmera);
 ## Vector3.INF sem nenhum.
 func nearest_hunter_position() -> Vector3:
 	var nearest: Vector3 = Vector3.INF
@@ -397,7 +397,7 @@ func _fall() -> void:
 	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false
-	_let_go_of_the_fight()
+	let_go_of_the_fight()
 	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
 	_mark_the_fall(true)
 	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
@@ -477,8 +477,8 @@ func _mark_the_fall(is_down: bool) -> void:
 ## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
 ## while the input is off and is missed; only the sheathing of a safe town lowered the shield), the
 ## spell wheel and the spell being charged, the mount and the target lock (it would keep turning
-## the body and the camera to the creature) all go.
-func _let_go_of_the_fight() -> void:
+## the body and the camera to the creature) all go. So does a hero sent away by the map.
+func let_go_of_the_fight() -> void:
 	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
 	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
 

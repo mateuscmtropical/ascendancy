@@ -396,7 +396,7 @@ Status: FEITO em parte — 15/12, rodada 1 da nuvem: quebra de postura no 4º go
 - **Nota: 5/10.**
 
 ### A13 — Goblin: pequeno demais para o quanto aguenta, e some atrás do boneco
-Status: FEITO em parte — 13/12, commits c5ee643c, dc719be5 e 52670bb5 (substituem o ombro fixo de 8ea4906c). A câmera de luta enquadra o par: o ombro abre só o que falta para o bicho de frente aparecer ao lado do boneco (folga PAIR_GAP 0,14 em tangente na tela, até FIGHT_SHOULDER 1,25) e a lente gira até PAIR_TURN_MAX 0,18 rad para o meio do par ficar no meio da tela; bicho já ao lado fica com o ombro de sempre (0,35 m). Ombro anda 1,5 m/s, giro 0,5 rad/s; mirando magia o enquadramento fica parado (FRAMING_HOLD_SECONDS 0,1). Parede à direita: o ombro para a 0,8 m dela (PAIR_WALL_ROOM) e não abre se o braço de trás bateria num contraforte; antes a câmera ia para a nuca do boneco (2026-12-13_A13_parede_antes_depois_quadros.jpg, braço de trás de 0,42 m para 5,20 m). Todos números do Claude, dono não escolheu. Medido no log da câmera, goblin: entrada em 0,6 s (fight 0 a 1) e ombro cheio em 1,0 s, saída em 0,9 s, com rampa, sem salto. Bola de fogo com o enquadramento: acertou o goblin (194 de dano a 3,0 m). Arquivos: 2026-12-13_A13_camera_par_goblin.mp4, 2026-12-13_A13_camera_parede_a_direita.mp4, 2026-12-13_A13_camera_bola_de_fogo_mira.mp4. Testes no Colab: test_fight_camera 7, test_target_lock 11, test_camera_overhangs 5, test_spell_feel 11. Ainda ruim: encostado na parede o goblin volta para trás do boneco (o ombro fica no de sempre); a câmera de luta é alta e longe (FIGHT_RISE 0,5 e FIGHT_REACH 1,0 de antes) e os bonecos ficam pequenos — pergunta para o dono; o mato alto esconde bichos baixos. 15/12 (rotina na nuvem, commit c430f7b1): a passada dos bichos segue a velocidade no chão (CreatureStride); o goblin, modelo de 1,2 m esticado a 1,55 m, tocava o passo a 1x com o pé indo 30% rápido demais; agora 0,77x (medido headless). Falta gravar e revisão cega no PC.
+Status: SUBSTITUÍDO pelo P32 (20/12): o dono achou a câmera horrível e o enquadramento do par saiu. Antes: FEITO em parte — 13/12, commits c5ee643c, dc719be5 e 52670bb5 (substituem o ombro fixo de 8ea4906c). A câmera de luta enquadra o par: o ombro abre só o que falta para o bicho de frente aparecer ao lado do boneco (folga PAIR_GAP 0,14 em tangente na tela, até FIGHT_SHOULDER 1,25) e a lente gira até PAIR_TURN_MAX 0,18 rad para o meio do par ficar no meio da tela; bicho já ao lado fica com o ombro de sempre (0,35 m). Ombro anda 1,5 m/s, giro 0,5 rad/s; mirando magia o enquadramento fica parado (FRAMING_HOLD_SECONDS 0,1). Parede à direita: o ombro para a 0,8 m dela (PAIR_WALL_ROOM) e não abre se o braço de trás bateria num contraforte; antes a câmera ia para a nuca do boneco (2026-12-13_A13_parede_antes_depois_quadros.jpg, braço de trás de 0,42 m para 5,20 m). Todos números do Claude, dono não escolheu. Medido no log da câmera, goblin: entrada em 0,6 s (fight 0 a 1) e ombro cheio em 1,0 s, saída em 0,9 s, com rampa, sem salto. Bola de fogo com o enquadramento: acertou o goblin (194 de dano a 3,0 m). Arquivos: 2026-12-13_A13_camera_par_goblin.mp4, 2026-12-13_A13_camera_parede_a_direita.mp4, 2026-12-13_A13_camera_bola_de_fogo_mira.mp4. Testes no Colab: test_fight_camera 7, test_target_lock 11, test_camera_overhangs 5, test_spell_feel 11. Ainda ruim: encostado na parede o goblin volta para trás do boneco (o ombro fica no de sempre); a câmera de luta é alta e longe (FIGHT_RISE 0,5 e FIGHT_REACH 1,0 de antes) e os bonecos ficam pequenos — pergunta para o dono; o mato alto esconde bichos baixos. 15/12 (rotina na nuvem, commit c430f7b1): a passada dos bichos segue a velocidade no chão (CreatureStride); o goblin, modelo de 1,2 m esticado a 1,55 m, tocava o passo a 1x com o pé indo 30% rápido demais; agora 0,77x (medido headless). Falta gravar e revisão cega no PC.
 - **Evidência:** `out/creatures/f_attack_shield_goblin.mp4` de 3,2 a 8,4 s: o goblin (elmo e escudo redondo, modelo bom) bate na altura da cintura do boneco e fica tapado por ele em metade dos quadros (4,6 a 5,4 s). Leva 8 golpes de espada para morrer (200 de vida, mais que o bandido com 150), piscando branco a cada um, sem mudar de pose que se veja. Morre em faíscas aos 8,33 s.
 - **Referência:** inimigo pequeno nos Souls e no Zelda morre em 2 a 3 golpes e é jogado longe; quem aguenta 8 golpes é grande e mostra isso.
 - **Conserto:** ou aumentar o modelo em uns 30% e dar a ele uma reação visível a cada golpe, ou baixar a vida para 3 a 4 golpes. Decisão de equilíbrio do dono; a parte de animação (reação visível) vale nos dois casos.
@@ -589,14 +589,36 @@ Status: FEITO, falta o dono ver (20/12)
 - **Conserto:** fogo miúdo (1 m) também no chão largo, sulco com largura mínima de 1,25 amostra, limite no pé do muro e chão aberto mesmo encostado na cidade. O estouro da bola também acende fogo em chão já aberto. Teste: `test_fireball_over_old_ground`.
 
 ### P30 — Som das magias baixo e sem peso (dono, 20/12)
-Status: PENDENTE
+Status: FEITO, falta o dono ouvir (20/12)
 
 - **Relato:** "o som dos efeitos das magias está muito baixo mesmo, não é aquele som magestoso e estrondoso, de algo foda saindo. Acho que falta tu medir som de anime pra comparar os efeitos".
+- **Feito:** medido contra som de anime (estouro com corpo acima de 150 Hz, não só grave). Menos grave que o limitador comia, silêncio curto antes do estouro, música e ambiente abaixam, carga mais baixa que o estouro. A explosão cheia passou de +0,6 para +11,4 dB de contraste; a de carga parcial ficou 3 a 4 dB mais alta. Vídeos: `Downloads/jogo/som_magia_1..4`.
+- **Custo:** a explosão estoura 0,3 s mais tarde depois de soltar, pelo silêncio. Número do Claude, dono não escolheu.
+- **Volume do dono:** com o volume geral em 25 e os efeitos em 88, tudo sai uns 13 dB abaixo dos vídeos.
 
 ### P31 — FPS nas magias e nas ações em geral (dono, 20/12)
 Status: PENDENTE
 
 - **Pedido:** "quero que melhore o FPS, tanto nas magias que está baixo quanto nas ações em geral. E não quero medições demoradas [...] só teleporta ele pra algum lugar, solta a magia/faz a ação, e grava. 3 gravações, mede FPS medio ou mediana e tá bom".
+- **De novo (20/12):** "O FPS está baixo". Depois de jogar a versão com a bola de fogo consertada (ainda sem as otimizações).
+
+### P32 — Câmera de luta diferente contra bandidos e goblins (dono, 20/12)
+Status: FEITO, falta o dono ver (20/12)
+
+- **Relato:** "nas lutas contra bandidos e goblins a câmera está diferente de quando luto contra javalis, não faz sentido, está horrível. Contra javalis está boa até".
+- **Causa:** o enquadramento do par (A13 e A14, 13/12) abria o ombro e girava a lente para o caçador mais perto. Medido no simulador de luta: javali, ombro no meio das medidas 0,87 m e giro 5,7°; bandido, 1,60 m e 10,3° (o máximo), com troca de lado.
+- **Conserto:** enquadramento retirado. Contra qualquer bicho a câmera só sobe, afasta e inclina um pouco, atrás do boneco, como em Elden Ring e Dark Souls. Custo: um bicho bem na frente pode ficar em parte tapado pelo corpo (era o que o A13 atacava).
+
+### P33 — Teletransporte pelo mapa no modo admin (dono, 20/12)
+Status: FEITO, falta o dono ver (20/12)
+
+- **Pedido:** "acho que poderia ter um TP pelo mapa, ficar andando tudo isso é uma merda. Isso no modo gm/admin".
+- **Feito:** mapa (N), botão direito em qualquer ponto. O herói pousa no chão livre mais perto, não em telhado nem encosta. Referências: o .go do GM de World of Warcraft, o marcador dos menus de teste de GTA V e a viagem rápida do Skyrim. Só na versão de desenvolvimento, como o painel de admin. Limite: clicar no azul do lago grande deixa o herói no fundo (não há nado); clicar de novo em terra resolve.
+
+### P34 — Cidades ridículas (dono, 20/12)
+Status: PENDENTE
+
+- **Relato:** "as cidades que fez estão ridiculas". Vale para as cidades, vilas e postos do andar 1 (P21).
 
 ---
 
