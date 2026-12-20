@@ -41,6 +41,16 @@ const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
 	&"release_seconds": 1.45,
 	&"strike_seconds": ExplosionSpell.HUSH_SECONDS,
 }
+## O dragão carrega como a explosão, mas sai do portal logo: o mesmo empurrão sem segurar a pose, e
+## o coice quando ele aparece.
+const DRAGON_GESTURE: Dictionary[StringName, Variant] = {
+	&"charge": EXPLOSION_GESTURE.charge,
+	&"hold": EXPLOSION_GESTURE.hold,
+	&"release": &"combat/Cast_Dragon_Release",
+	&"charge_seconds": EXPLOSION_GESTURE.charge_seconds,
+	&"release_seconds": 1.15,
+	&"strike_seconds": DragonClock.EXIT_FROM,
+}
 const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Cleave_Charge",
 	&"hold": &"combat/Cast_Cleave_Hold",
@@ -68,6 +78,8 @@ const FIREBALL_GESTURE: Dictionary[StringName, Variant] = {
 @export var dragon_spell: DragonSpell
 @export var camera: PlayerCamera
 @export var drone: AimDrone
+@export var dodge: PlayerDodge
+@export var stagger: PlayerStagger
 
 var _phase: Phase = Phase.IDLE
 var _gesture: Dictionary[StringName, Variant] = EXPLOSION_GESTURE
@@ -88,13 +100,15 @@ func _ready() -> void:
 	_listen_to(explosion_spell, EXPLOSION_GESTURE)
 	_listen_to(cleave_spell, CLEAVE_GESTURE)
 	_listen_to(fireball_spell, FIREBALL_GESTURE)
-	# ponytail: o gesto da explosão, até o dragão ter o dele.
-	_listen_to(dragon_spell, EXPLOSION_GESTURE)
+	_listen_to(dragon_spell, DRAGON_GESTURE)
 	explosion_spell.aim_locked.connect(_kick_camera.bind(WEAKEST_KICK))
 	explosion_spell.all_circles_closed.connect(_kick_camera.bind(COMPLETE_KICK))
 	explosion_spell.blasted.connect(_on_area_blasted)
 	dragon_spell.blasted.connect(_on_area_blasted)
 	cleave_spell.slashed.connect(_on_cleave_slashed)
+
+	dodge.rolled.connect(_give_body_up)
+	stagger.staggered.connect(_give_body_up.unbind(1))
 
 	if camera != null:
 		cleave_spell.view = camera.sight_of
@@ -199,6 +213,13 @@ func _on_fizzled(gesture: Dictionary[StringName, Variant]) -> void:
 		_leave_gesture()
 
 
+## A rolagem ou o empurrão levou o corpo: o gesto de soltar acaba ali e quem levou põe o clipe dele.
+## A magia já saiu e segue sozinha.
+func _give_body_up() -> void:
+	if _phase == Phase.RELEASE:
+		_end_gesture()
+
+
 ## O golpe sai: o tronco leva o coice e a câmera abre, do tamanho da carga.
 func _strike() -> void:
 	var strength: float = lerpf(WEAKEST_KICK, 1.0, _charge)
@@ -284,11 +305,15 @@ func _owns_body() -> bool:
 
 
 func _leave_gesture() -> void:
-	if _is_on_upper_body:
-		model.stop_upper_body()
-
 	if _owns_body():
 		model.play_animation(_resume_animation)
+
+	_end_gesture()
+
+
+func _end_gesture() -> void:
+	if _is_on_upper_body:
+		model.stop_upper_body()
 
 	_is_on_upper_body = false
 	_phase = Phase.IDLE

@@ -14,8 +14,9 @@ func test_every_gesture_clip_exists_under_its_imported_name() -> void:
 	animation_player = model.get_node("AnimationPlayer")
 	clips.append_array(_clips_of(SpellCaster.EXPLOSION_GESTURE))
 	clips.append_array(_clips_of(SpellCaster.CLEAVE_GESTURE))
+	clips.append_array(_clips_of(SpellCaster.DRAGON_GESTURE))
 
-	assert_eq(clips.size(), 6)
+	assert_eq(clips.size(), 9)
 	assert_eq(
 		clips.filter(
 			func(clip: StringName) -> bool: return not animation_player.has_animation(clip)
@@ -51,6 +52,68 @@ func test_the_body_recoils_with_the_blast_not_before_it() -> void:
 	assert_gt(absf(after - push), 0.25, "thrown back by the blast")
 	assert_eq(SpellCaster.EXPLOSION_GESTURE.strike_seconds, ExplosionSpell.HUSH_SECONDS)
 	assert_almost_eq(release.length, SpellCaster.EXPLOSION_GESTURE.release_seconds, 0.02)
+
+
+## O dragão não espera o silêncio da explosão: o corpo leva o coice quando ele sai do portal.
+func test_the_body_recoils_when_the_dragon_leaves_the_portal() -> void:
+	var player: PlayerController = _spawn_player()
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var caster: SpellCaster = player.get_node("SpellCaster")
+	var step: float = 1.0 / 60.0
+	var seconds: float = 0.0
+
+	await wait_physics_frames(2)
+	caster._on_charge_started(caster.dragon_spell, SpellCaster.DRAGON_GESTURE)
+	caster._on_released(DragonSpell.ENERGY, SpellCaster.DRAGON_GESTURE)
+
+	while not caster._has_struck and seconds < 2.0:
+		caster._physics_process(step)
+		seconds += step
+
+	gut.p("recoil %.3f s after the release" % seconds)
+	assert_almost_eq(seconds, DragonClock.EXIT_FROM, step * 1.5)
+	assert_eq(model.current_animation(), SpellCaster.DRAGON_GESTURE.release)
+	assert_almost_eq(
+		model.animation_length(SpellCaster.DRAGON_GESTURE.release),
+		SpellCaster.DRAGON_GESTURE.release_seconds,
+		0.02
+	)
+
+
+## Solta a magia, a rolagem ou o empurrão leva o corpo: ele não volta para o gesto depois, e a
+## magia que já saiu estoura do mesmo jeito.
+func test_a_roll_or_a_shove_ends_the_release_but_not_the_spell(
+	take_the_body: Array = use_parameters([[&"roll"], [&"shove"]])
+) -> void:
+	var player: PlayerController = _spawn_player()
+	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
+	var caster: SpellCaster = player.get_node("SpellCaster")
+	var model: CharacterModel = player.get_node("CharacterModel")
+	var clip: StringName = PlayerDodge.ROLL_ANIMATION
+	var resting: StringName
+
+	watch_signals(spell)
+	await wait_physics_frames(10)
+	resting = model.current_animation()
+	spell.begin_charge()
+	spell.charge_seconds = ExplosionSpell.MIN_CHARGE_SECONDS
+	await wait_physics_frames(2)
+	spell.release()
+	await wait_physics_frames(3)
+	assert_eq(model.current_animation(), SpellCaster.EXPLOSION_GESTURE.release)
+
+	if take_the_body[0] == &"roll":
+		caster.dodge.start(Vector3.BACK)
+	else:
+		clip = caster.stagger._clip()
+		caster.stagger.start(1.0, Vector3.BACK)
+
+	assert_false(caster.is_casting(), "free at once")
+	assert_eq(model.current_animation(), clip)
+	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.1)
+	assert_eq(model.current_animation(), resting, "back on its feet, not in the gesture")
+	assert_signal_emitted(spell, "blasted")
+	HitStop.release()
 
 
 func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
