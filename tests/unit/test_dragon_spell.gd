@@ -256,6 +256,17 @@ func test_the_rain_steps_back_while_it_flies_and_returns_if_called_off() -> void
 	assert_eq(hearing.effects_db(), 0.0)
 
 
+## Dono, 19/12: "faltou som na hora que ele sai do círculo mágico". O do ataque segue o mais alto.
+func test_the_portal_and_the_roar_are_heard_as_it_leaves_the_circle() -> void:
+	_cast()
+	assert_true(_is_heard(DragonSpell.PORTAL_SOUND), "the portal tears open at once")
+	assert_false(_is_heard(DragonSpell.EXIT_ROAR))
+
+	await wait_seconds(DragonClock.EXIT_FROM + 0.1)
+	assert_true(_is_heard(DragonSpell.EXIT_ROAR), "as the snout comes out")
+	assert_lt(DragonSpell.EXIT_ROAR_DB, DragonSpell.ATTACK_ROAR_DB)
+
+
 ## As duas no ar disputavam a câmera e o silêncio.
 func test_no_explosion_starts_while_the_dragon_flies() -> void:
 	var explosion: ExplosionSpell = _player.get_node("ExplosionSpell")
@@ -287,3 +298,9 @@ func _finish_cast() -> void:
 	_spell.charge_seconds = DragonSpell.CAST_SECONDS
 	_spell._gather()
 	_spell.release()
+
+
+func _is_heard(sound: AudioStream) -> bool:
+	return get_tree().root.get_children().any(
+		func(node: Node) -> bool: return node is AudioStreamPlayer3D and node.stream == sound
+	)
