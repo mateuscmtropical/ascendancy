@@ -10,6 +10,7 @@ from outlaw_camp_kit import Model
 SIDES = (-1.0, 1.0)
 HIDES = tuple(srgb(value) for value in ("B98A5E", "8F6340", "D0A878", "A87650", "C49A6C"))
 TAN, CANVAS, MEAT, STEEL = (srgb(value) for value in ("D8BE94", "E6D6B4", "8E3A2C", "B8BCC0"))
+JERKY = srgb("5A3322")  # charque seco: marrom-avermelhado escuro (dono, 20/12)
 
 
 # ---------- tents ----------
@@ -273,7 +274,7 @@ def meat_rack(m: Model) -> None:
 
     for lift, y, step in ((lift, y, step) for lift, y in ((1.85, 0.0), (1.2, 0.26), (1.2, -0.26)) for step in range(9)):
         x, drop = -2.2 + step * 0.25, m.random.uniform(0.42, 0.62)
-        m.sheet("hide", lambda u, v: (x + (u - 0.5) * 0.15, y + 0.03 * math.sin(v * 5.0 + step), lift + 0.02 - v * drop), 2, 4, m.tone(MEAT, 0.2), 0.03)
+        m.sheet("hide", lambda u, v: (x + (u - 0.5) * 0.15, y + 0.03 * math.sin(v * 5.0 + step), lift + 0.02 - v * drop), 2, 4, m.tone(JERKY, 0.18), 0.03)
 
     for x in (0.95, 2.45):
         m.log((x, 0.0, -0.1), (x + m.random.uniform(-0.1, 0.1), 0.25, 2.2), 0.06, GREY_WOOD, 0.85, 7)
