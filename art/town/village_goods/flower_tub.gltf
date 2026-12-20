@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "2078adbcd396a03720498a528b6bfd0d"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "flower_tub"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "flower_tub",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1884,
+   "type": "VEC3",
+   "min": [
+    -0.6457923054695129,
+    0.0,
+    -0.6333263516426086
+   ],
+   "max": [
+    0.637859582901001,
+    0.9036730527877808,
+    0.6218909621238708
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1884,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1884,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 22608,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22608,
+   "byteLength": 22608,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 45216,
+   "byteLength": 30144,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "flower_tub.bin",
+   "byteLength": 75360
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "ff77692258549f0ea40ce2bc9603c2fd"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "well"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "well",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3087,
+   "type": "VEC3",
+   "min": [
+    -1.340000033378601,
+    0.0,
+    -1.0780309438705444
+   ],
+   "max": [
+    1.3600000143051147,
+    2.8570632934570312,
+    1.0780309438705444
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 3087,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 3087,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 37044,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 37044,
+   "byteLength": 37044,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 74088,
+   "byteLength": 49392,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "well.bin",
+   "byteLength": 123480
+  }
+ ]
+}

@@ -12,6 +12,8 @@ extends Node3D
 enum Shade { NONE, CASTS, ONLY }
 
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+## A sombra da forma simples fica por dentro da copa inteira: do tamanho dela, escurecia as folhas.
+const SHADOW_FIT: Vector3 = Vector3(0.86, 0.9, 0.86)
 const WORLD_LAYER: int = 1
 const MASS_NAME: String = "FarMass"
 
@@ -114,6 +116,7 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 		var shade: Shade = Shade.CASTS if WildsPlaceParts.has_shadow(part) else Shade.NONE
 
 		_join(part, WildsPlaceModels.meshes_of(part)[0][0], transforms, shade)
+		_join_far(part, transforms)
 
 		return
 
@@ -121,9 +124,25 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
 
 
+## Peça pintada com forma simples própria: ela entra de longe e, de perto, só faz a sombra.
+func _join_far(part: int, transforms: PackedFloat32Array) -> void:
+	if not WildsPlaceParts.SPECS[part].has("far"):
+		return
+
+	var far: int = WildsPlaceParts.SPECS[part]["far"]
+	var mesh: Mesh = WildsPlaceModels.meshes_of(far)[0][0]
+
+	_join(far, mesh, transforms, Shade.CASTS)
+	_join(part, mesh, transforms, Shade.ONLY, SHADOW_FIT)
+
+
 ## Guarda as cópias de uma malha pintada no grupo do alcance e da sombra dela.
 func _join(
-	part: int, mesh: Mesh, transforms: PackedFloat32Array, shade: Shade = Shade.NONE
+	part: int,
+	mesh: Mesh,
+	transforms: PackedFloat32Array,
+	shade: Shade = Shade.NONE,
+	fit: Vector3 = Vector3.ONE
 ) -> void:
 	var key: Vector3i = Vector3i(
 		roundi(WildsPlaceParts.range_of(part)), roundi(WildsPlaceParts.near_of(part)), shade
@@ -135,7 +154,8 @@ func _join(
 	@warning_ignore("integer_division")
 	for index in transforms.size() / FLOATS:
 		group.add_copy(
-			mesh.get_meta(WildsPaintedMesh.ARRAYS_META), _transform_at(transforms, index)
+			mesh.get_meta(WildsPaintedMesh.ARRAYS_META),
+			_transform_at(transforms, index).scaled_local(fit)
 		)
 
 
@@ -147,7 +167,11 @@ func _draw_painted() -> void:
 		}
 
 		shown.mesh = _painted[key].commit()
-		shown.name = MASS_NAME if key.y > 0 else "Painted_%d_%d" % [key.x, key.z]
+		shown.name = "Painted_%d_%d_%d" % [key.x, key.y, key.z]
+
+		if _painted_part[key] == WildsPlaceParts.Part.PROXY:
+			shown.name = MASS_NAME
+
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 		if key.z == Shade.ONLY:

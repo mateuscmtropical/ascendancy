@@ -1,7 +1,7 @@
 """Landmarks of the village of the domes, built by build_dome_village.py: log church with pear dome and onion, its
-separate bell tower, the domed portal, the painted egg and the tall umbrella pine.
+separate bell tower, the domed portal, and the painted egg.
 
-Church and bell tower: origin in the middle of the front, body toward +Y. Portal, egg and pine: origin at the centre."""
+Church and bell tower: origin in the middle of the front, body toward +Y. Portal and egg: origin at the centre."""
 
 import itertools
 import math
@@ -234,48 +234,6 @@ def build_egg(b, _colors) -> None:
             b.cell([low, high_next, high], srgb(EGG_COLORS[second]))
 
 
-def build_umbrella_pine(b, _colors) -> None:
-    """Tall bare trunk with candle-holder branches that curve up to flat tufts (16 m, crown 11 m wide)."""
-    dice = random.Random(31)
-    tiers = [(height, reach, (index + dice.uniform(-0.2, 0.2)) / count) for height, count, reach in ((10.6, 8, 4.4), (12.2, 7, 4.3), (13.7, 5, 2.8)) for index in range(count)]
-
-    lathe(b, [(0.5, -0.3), (0.36, 0.6), (0.3, 5.0), (0.24, 10.5), (0.14, 14.6)], 8, "bark", WHITE, smooth=True, uv=("world", 2.0))
-    tuft(b, Vector((0.0, 0.0, 14.9)), 1.7, dice)
-
-    for height, reach, share in tiers:
-        angle = math.tau * share + height
-        length = reach * dice.uniform(0.85, 1.1)
-        away = Vector((math.cos(angle), math.sin(angle), 0.0))
-        root = Vector((0.0, 0.0, height))
-        knee = root + away * length * 0.6 - Vector((0.0, 0.0, 0.1))
-        tip = root + away * length + Vector((0.0, 0.0, 1.25))
-        b.beam(root, knee, 0.15, 0.15, "bark", WHITE, uv=("world", 2.0))
-        b.beam(knee, tip, 0.1, 0.1, "bark", WHITE, uv=("world", 2.0))
-        tuft(b, tip, 1.5, dice)
-        tuft(b, knee.lerp(tip, 0.45) + away.cross(Vector((0.0, 0.0, 1.0))) * 0.9, 1.1, dice)
-
-
-def tuft(b, center, size: float, dice) -> None:
-    """Pompom of the umbrella pine: two spiky layers, dark under and light on top. Solid on purpose: cards with
-    cut-out needles thin out and flicker far away."""
-    layers = ((0.0, 1.0, -0.22, 0.12, "2E5230"), (0.16, 0.68, 0.0, 0.42, "5C8A3C"))
-
-    for rise, reach, under, top, tint in layers:
-        turn = dice.uniform(0.0, math.tau)
-        rim = [center + Vector((math.cos(angle) * long, math.sin(angle) * long, (rise + 0.06 * (index % 2)) * size)) for index, angle, long in spikes(turn, reach * size)]
-
-        for cap, order in ((under, -1), (top, 1)):
-            tip = center + Vector((0.0, 0.0, (rise + cap) * size))
-
-            for start, end in zip(rim, rim[1:] + rim[:1]):
-                b.cell([tip, start, end][::order], srgb(tint))
-
-
-def spikes(turn: float, reach: float) -> list:
-    """(index, angle, length) of the 18 corners of a nine-point star."""
-    return [(index, turn + math.tau * index / 18.0, reach * (1.0 if index % 2 == 0 else 0.66)) for index in range(18)]
-
-
 def build_wheat(b, _colors) -> None:
     """Patch of ripe wheat, 2.4 x 1.2 m, repeated over the field."""
     dice = random.Random(7)
@@ -295,5 +253,4 @@ MODELS = {
     "dome_bell_tower": build_bell_tower,
     "dome_portal": build_portal,
     "dome_egg": build_egg,
-    "umbrella_pine": build_umbrella_pine,
 }

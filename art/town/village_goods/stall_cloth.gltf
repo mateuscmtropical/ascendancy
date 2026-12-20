@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "30aa81af22fd19dd93c944d30e1268db"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "stall_cloth"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "stall_cloth",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1662,
+   "type": "VEC3",
+   "min": [
+    -0.8180000185966492,
+    0.28999999165534973,
+    -0.3799999952316284
+   ],
+   "max": [
+    0.8899999856948853,
+    1.1979999542236328,
+    0.5220000147819519
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1662,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1662,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 19944,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19944,
+   "byteLength": 19944,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39888,
+   "byteLength": 26592,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "stall_cloth.bin",
+   "byteLength": 66480
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 """Wooden village of the domes (west village of floor 1): the painted board houses. The landmarks (church, bell
-tower, portal, painted egg, umbrella pine) are in dome_village_landmarks.py.
+tower, portal, painted egg) are in dome_village_landmarks.py.
 
 Outputs art/town/dome_village/<name>.gltf. House: origin in the middle of the facade, the body goes to +Y here
 (Godot -Z), the street is toward -Y (Godot +Z). The lot of each model is its "size" in world/wilds_place_parts.gd.

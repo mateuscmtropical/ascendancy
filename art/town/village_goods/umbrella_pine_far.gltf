@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "a0ca1fe6226f7fc11816952c2db46d38"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "umbrella_pine_far"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "umbrella_pine_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1068,
+   "type": "VEC3",
+   "min": [
+    -5.211075305938721,
+    -0.30000001192092896,
+    -6.234885215759277
+   ],
+   "max": [
+    5.642364025115967,
+    15.699999809265137,
+    5.551600456237793
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1068,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1068,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 12816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12816,
+   "byteLength": 12816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25632,
+   "byteLength": 17088,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "umbrella_pine_far.bin",
+   "byteLength": 42720
+  }
+ ]
+}

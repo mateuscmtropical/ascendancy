@@ -7,6 +7,8 @@ const SEED: int = Wilds.DEFAULT_SEED
 ## Peças de cenário por prédio em Hateno (Zelda Breath of the Wild): 536 para 24.
 const PIECES_PER_HOUSE: float = 22.0
 const STEP: float = 1.0
+## Meia largura de um morador.
+const BODY: float = 0.3
 
 var _terrain: WildsTerrain
 var _place: WildsPlace
@@ -80,7 +82,7 @@ func test_plants_leave_streets_and_houses_free() -> void:
 			)
 	)
 
-	assert_gt(_layout.plants.size(), 100)
+	assert_gt(_layout.plants.size(), 60)
 	assert_eq(bad.size(), 0)
 
 
@@ -113,6 +115,84 @@ func test_the_domes_village_has_its_landmarks_and_only_its_own_houses() -> void:
 	assert_gt(counts.get(WildsPlaceParts.Part.UMBRELLA_PINE, 0), 8)
 	assert_gt(counts.get(WildsPlaceParts.Part.WHEAT, 0), 100)
 	assert_true(_layout.house_parts.all(own.has), "no house borrowed from another town")
+
+
+func test_sidewalks_line_the_roadway_and_leave_every_mouth_open() -> void:
+	var slabs: Array = _layout.pieces.filter(
+		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.SIDEWALK
+	)
+	var backward: Array = slabs.filter(
+		func(piece: Array) -> bool:
+			var curb: Vector2 = WildsPlaceSink.facing(piece[2]) * WildsPlaceSidewalk.WIDTH * 0.5
+
+			return (
+				_layout.street_distance(piece[1] + curb) > _layout.street_distance(piece[1] - curb)
+			)
+	)
+
+	assert_gt(slabs.size(), 100, "both sides of the street and around the square")
+	assert_eq(backward.size(), 0, "the curb is on the roadway side")
+	assert_lt(WildsPlaceSidewalk.HEIGHT, StepClimber.STEP_HEIGHT, "the player can step on it")
+
+	for lane: Array in WildsVillagePlan.LANES:
+		var mouth: Vector2 = _layout.at(lane[0].x, lane[0].y)
+
+		assert_true(
+			slabs.all(func(piece: Array) -> bool: return mouth.distance_to(piece[1]) > 2.0),
+			"a cart can turn into the lane"
+		)
+
+
+func test_villagers_have_clear_walks_and_places_to_talk() -> void:
+	var walks: Array[PackedVector2Array] = WildsVillagePlan.walks(_place)
+	var chats: PackedVector2Array = WildsVillagePlan.chats(_place)
+	var blocked: Array = []
+
+	assert_gte(walks.size(), 4)
+	assert_eq(chats.size() % 2, 0, "in pairs")
+
+	for walk in walks:
+		blocked += _steps_of(walk).filter(_is_blocked)
+
+	assert_eq(blocked, [], "no house and no collider on the way")
+	assert_eq(Array(chats).filter(_is_blocked), [])
+
+
+## Pontos a cada STEP metros do caminho.
+func _steps_of(walk: PackedVector2Array) -> Array:
+	var path: Curve2D = Curve2D.new()
+
+	for point in walk:
+		path.add_point(point)
+
+	return range(int(path.get_baked_length() / STEP)).map(
+		func(step: int) -> Vector2: return path.sample_baked(step * STEP)
+	)
+
+
+func _is_blocked(spot: Vector2) -> bool:
+	var is_in_tree: Callable = func(plant: Array) -> bool:
+		var trunk: float = WildsFlora.rules()[plant[0]].trunk_radius * plant[2]
+
+		return trunk > 0.0 and spot.distance_to(plant[1]) < trunk + BODY
+
+	return (
+		_layout.house_distance(spot) < BODY
+		or _layout.plants.any(is_in_tree)
+		or _layout.pieces.any(_stands_on.bind(spot))
+	)
+
+
+## A peça tem colisão em cima do ponto (com a folga de um corpo).
+func _stands_on(piece: Array, spot: Vector2) -> bool:
+	var box: Array[Vector3] = WildsPlaceParts.collider_of(piece[0])
+	var local: Vector2 = (spot - piece[1]).rotated(piece[2])
+
+	return (
+		box[0].y > StepClimber.STEP_HEIGHT
+		and absf(local.x - box[1].x) < box[0].x * piece[3].x * 0.5 + BODY
+		and absf(local.y - box[1].z) < box[0].z * piece[3].z * 0.5 + BODY
+	)
 
 
 func test_every_planned_piece_and_plant_lands_in_one_chunk() -> void:

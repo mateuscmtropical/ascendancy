@@ -207,7 +207,9 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	add_child_autofree(view)
 	assert_gt(houses.size(), 0)
 	assert_eq(masses.size(), 1, "every far house of the chunk in one mesh")
-	assert_eq(_shadow_masses_in(view).size(), 1, "and their shadow in another")
+	assert_eq(
+		_shadow_masses_in(view).filter(_is_house_draw).size(), 1, "and their shadow in another"
+	)
 	assert_gt((masses[0] as MeshInstance3D).mesh.get_faces().size(), 0)
 
 	for house: Node3D in houses:
@@ -228,7 +230,15 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 		assert_lte(
 			draw.visibility_range_end, LOADED_REACH + WildsChunk.SIZE * 2.0, "past the loaded rings"
 		)
-		assert_eq(draw.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF)
+		assert_eq(
+			draw.visibility_range_fade_mode,
+			(
+				GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+				if WildsPlaceParts.near_of(draw.get_meta(&"part")) > 0.0
+				else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			),
+			"the far shape of a tree comes in at once, under the leaving tree"
+		)
 		assert_true(
 			not draw.visible or draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 			"far: no shadow"
@@ -345,6 +355,10 @@ func _shadow_masses_in(view: WildsPlaceView) -> Array:
 		func(draw: GeometryInstance3D) -> bool:
 			return draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	)
+
+
+func _is_house_draw(draw: Node) -> bool:
+	return WildsPlaceParts.is_house(draw.get_meta(&"part"))
 
 
 func _is_part(draw: Node, part: int) -> bool:

@@ -80,6 +80,15 @@ enum Part {
 	SIDE_WINDOW,
 	FLOWER_TUB,
 	BUNTING,
+	SIDEWALK,
+	SHADE_TREE,
+	UMBRELLA_PINE_FAR,
+	SHADE_TREE_FAR,
+	FRUIT_TREE,
+	FRUIT_TREE_FAR,
+	GOODS_FRUIT,
+	GOODS_BREAD,
+	GOODS_CLOTH,
 }
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
@@ -88,8 +97,11 @@ const DETAIL_RANGE: float = 70.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
-## As peças pintadas miúdas: um alcance só, para o pedaço desenhar todas numa malha.
+## As peças pintadas miúdas: poucos alcances (este, DETAIL_RANGE e SMALL_RANGE), um desenho por
+## alcance e pedaço.
 const PAINTED_RANGE: float = 130.0
+## Até onde a árvore da vila é a inteira; depois, e na sombra, vale a forma simples ("far").
+const TREE_RANGE: float = 30.0
 ## Catedral e casarão: vistos inteiros de longe, sem massa simples (são um de cada).
 const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
@@ -99,7 +111,7 @@ const HOUSE_FADE: float = 8.0
 ## `scene`: prédio único de muitas malhas (loja, catedral, casarão): entra na cena como o modelo
 ## inteiro, com a colisão que ele já traz, em vez de um MultiMesh por malha.
 ## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `painted`: formas com cor por vértice
-## (WildsPlaceForms). `box`: caixa de colisão do tamanho dado, com o meio da base na origem.
+## (WildsPlaceShapes). `box`: caixa de colisão do tamanho dado, com o meio da base na origem.
 ## `size`: largura, altura e fundo da casa. `range`: até onde se vê. `shadow`: faz
 ## sombra nos anéis perto. `solid`: tem colisão (a caixa é o `size` da casa, ou a forma simples
 ## inteira). Casa (HOUSES) ganha massa de longe.
@@ -325,17 +337,16 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	},
 	Part.UMBRELLA_PINE:
 	{
-		"model": "res://art/town/dome_village/umbrella_pine.gltf",
-		"range": 420.0,
-		"shadow": true,
+		"painted": &"umbrella_pine",
+		"far": Part.UMBRELLA_PINE_FAR,
+		"range": TREE_RANGE,
 		"box": Vector3(0.8, 8.0, 0.8),
 	},
 	Part.WHEAT: {"model": "res://art/town/dome_village/wheat_patch.gltf", "range": 160.0},
-	Part.FLOWER_BED: {"painted": &"flower_bed", "range": PAINTED_RANGE},
-	Part.FENCE:
-	{"painted": &"fence", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
+	Part.FLOWER_BED: {"painted": &"flower_bed", "range": DETAIL_RANGE},
+	Part.FENCE: {"painted": &"fence", "range": SMALL_RANGE, "box": Vector3(1.0, 1.0, 0.15)},
 	Part.CLOTHESLINE: {"painted": &"clothesline", "range": PAINTED_RANGE, "shadow": true},
-	Part.CROP_ROW: {"painted": &"crop_row", "range": PAINTED_RANGE},
+	Part.CROP_ROW: {"painted": &"crop_row", "range": DETAIL_RANGE},
 	Part.WOODPILE:
 	{
 		"painted": &"woodpile",
@@ -355,8 +366,32 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"box": Vector3(2.2, 2.2, 0.2)
 	},
 	Part.SIDE_WINDOW: {"painted": &"side_window", "range": PAINTED_RANGE},
-	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": PAINTED_RANGE, "shadow": true},
+	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": DETAIL_RANGE},
 	Part.BUNTING: {"painted": &"bunting", "range": PAINTED_RANGE},
+	Part.SIDEWALK: {"painted": &"sidewalk", "range": PAINTED_RANGE, "box": WildsPlaceSidewalk.BOX},
+	Part.SHADE_TREE:
+	{
+		"painted": &"shade_tree",
+		"far": Part.SHADE_TREE_FAR,
+		"range": TREE_RANGE,
+		"box": Vector3(0.6, 4.0, 0.6),
+	},
+	Part.FRUIT_TREE:
+	{
+		"painted": &"fruit_tree",
+		"far": Part.FRUIT_TREE_FAR,
+		"range": TREE_RANGE,
+		"box": Vector3(0.4, 2.4, 0.4),
+	},
+	Part.FRUIT_TREE_FAR:
+	{"painted": &"fruit_tree_far", "range": FAR_RANGE, "near": TREE_RANGE, "shadow": true},
+	Part.UMBRELLA_PINE_FAR:
+	{"painted": &"umbrella_pine_far", "range": FAR_RANGE, "near": TREE_RANGE, "shadow": true},
+	Part.SHADE_TREE_FAR:
+	{"painted": &"shade_tree_far", "range": FAR_RANGE, "near": TREE_RANGE, "shadow": true},
+	Part.GOODS_FRUIT: {"painted": &"stall_fruit", "range": DETAIL_RANGE},
+	Part.GOODS_BREAD: {"painted": &"stall_bread", "range": DETAIL_RANGE},
+	Part.GOODS_CLOTH: {"painted": &"stall_cloth", "range": DETAIL_RANGE},
 	Part.SCARECROW: {"painted": &"scarecrow", "range": PAINTED_RANGE, "shadow": true},
 	Part.STALL_CART: {"model": "res://art/props/Stall_Cart_Empty.gltf", "range": SMALL_RANGE},
 	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},

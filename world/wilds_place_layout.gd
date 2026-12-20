@@ -116,11 +116,14 @@ func put_free(
 	return true
 
 
-## Como put_free, para o que fica em cima da calçada.
+## Como put_free, para o que fica em cima da calçada (ou na soleira, fora dela).
 func put_on_street(part: int, spot: Vector2, yaw: float, radius: float) -> void:
 	if house_distance(spot) >= radius and not _is_taken(spot, radius):
+		var away: float = street_distance(spot)
+		var is_up: bool = away < 0.0 and away > -WildsPlaceSidewalk.WIDTH
+
 		_taken.append(Vector3(spot.x, spot.y, radius))
-		put(part, spot, yaw)
+		put(part, spot, yaw, Vector3.ONE, WildsPlaceSidewalk.HEIGHT if is_up else 0.0)
 
 
 ## Planta com `radius` metros livres em volta do pé.

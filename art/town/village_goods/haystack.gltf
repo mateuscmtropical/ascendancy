@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "d5b68c8443cc69603bf16b5d6b8a667e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "haystack"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "haystack",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2817,
+   "type": "VEC3",
+   "min": [
+    -2.0981030464172363,
+    -0.2198570817708969,
+    -2.0705370903015137
+   ],
+   "max": [
+    2.010490655899048,
+    2.7529425621032715,
+    2.0459258556365967
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2817,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2817,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 33804,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33804,
+   "byteLength": 33804,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 67608,
+   "byteLength": 45072,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "haystack.bin",
+   "byteLength": 112680
+  }
+ ]
+}

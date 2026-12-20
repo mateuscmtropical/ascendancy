@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "ae7b60c3004077ec64246d4e89b87ae8"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "shade_tree"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "shade_tree",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2826,
+   "type": "VEC3",
+   "min": [
+    -3.058602809906006,
+    -0.20000000298023224,
+    -3.213536024093628
+   ],
+   "max": [
+    3.2628397941589355,
+    7.865350723266602,
+    3.060577392578125
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2826,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2826,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 33912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33912,
+   "byteLength": 33912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 67824,
+   "byteLength": 45216,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "shade_tree.bin",
+   "byteLength": 113040
+  }
+ ]
+}
