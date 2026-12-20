@@ -341,7 +341,7 @@ func _hunt_close(delta: float) -> void:
 
 
 ## O aviso de um golpe: o da espécie ou, às vezes, o pesado. O slime comum não tem pesado: é o
-## bicho de quem começa, e cinco deles passavam a tirar 48% da vida (eram menos de 15%).
+## bicho de quem começa, e o dono quer que o nível 1 ganhe dele.
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 

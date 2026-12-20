@@ -77,6 +77,7 @@ var _shake: float = 0.0
 var _shake_seconds: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
+var _clearer: SightClearer = SightClearer.new()
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -88,6 +89,7 @@ func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
 	_base_fov = _camera.fov
 	add_to_group(Destruction.SHAKE_GROUP)
+	add_child(_clearer)
 	_follow_pitch()
 
 
@@ -100,6 +102,7 @@ func _process(delta: float) -> void:
 		_follow_pitch()
 
 	_send_sight()
+	_clearer.look(delta, _camera.global_position, _chest())
 
 	if _kick > 0.0:
 		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
@@ -324,8 +327,12 @@ static func sight_target_for(locked: Vector3, hunter: Vector3) -> Vector4:
 
 
 ## Só a câmera ativa fala com o capim (a de teste ou a do mapa não mexem nele).
+func _chest() -> Vector3:
+	return get_parent_node_3d().global_position + Vector3.UP * SIGHT_CHEST_HEIGHT
+
+
 func _send_sight() -> void:
-	var body: Vector3 = get_parent_node_3d().global_position + Vector3.UP * SIGHT_CHEST_HEIGHT
+	var body: Vector3 = _chest()
 	var target: Vector4 = sight_target_for(lock_focus, hunter_focus)
 
 	if not _camera.current:

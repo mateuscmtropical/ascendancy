@@ -9,8 +9,13 @@ instance uniform float fill = 1.0;
 instance uniform vec4 fill_color : source_color = vec4(0.42, 0.8, 0.22, 1.0);
 uniform vec4 back_color : source_color = vec4(0.05, 0.04, 0.06, 0.75);
 uniform float border = 0.06;
+// Mais perto da câmera que isto (m) a barra encolhe para não crescer na tela.
+uniform float full_size_from = 4.0;
 
 void vertex() {
+	float away = -(VIEW_MATRIX * MODEL_MATRIX[3]).z;
+
+	VERTEX *= clamp(away / full_size_from, 0.0, 1.0);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
 		INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]
 	);
