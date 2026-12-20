@@ -19,6 +19,8 @@ const START_HEIGHT: float = 4.0
 const EDGE: float = 0.7
 ## Longe assim do círculo o herói não andou, foi levado (teleporte): a luta recomeça.
 const TAKEN_AWAY: float = 4.0
+## Mais alto que isto sobre a arena o herói saiu dela.
+const CEILING: float = 9.0
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -32,10 +34,12 @@ var _stage: Stage = Stage.EMPTY
 var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
+var _guards: BossGuards = BossGuards.new()
 
 
 func _ready() -> void:
 	add_child(_bar)
+	add_child(_guards)
 
 
 func _exit_tree() -> void:
@@ -91,6 +95,7 @@ func _await_hero(offset: Vector3) -> void:
 	_bar.open(BossCatalog.of(boss_id)["name"], BossCatalog.of(boss_id)["phases"] > 1)
 	_take_music()
 	boss.rouse()
+	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
 	started.emit()
 
 
@@ -101,7 +106,8 @@ func _referee(offset: Vector3) -> void:
 
 	_bar.show_share(boss.vitals.share(Vitals.Pool.HEALTH))
 
-	if PlayerCombat.is_fallen(prey) or outside > TAKEN_AWAY:
+	# Voando acima da névoa (montaria, modo GM) também sai da luta.
+	if PlayerCombat.is_fallen(prey) or outside > TAKEN_AWAY or offset.y > CEILING:
 		_stage = Stage.LOST
 		boss.stand_down()
 		_close_arena()
@@ -129,6 +135,7 @@ func _place_boss() -> void:
 	boss.arena_radius = arena_radius
 	boss.ground = ground if ground.is_valid() else _flat_ground
 	boss.died.connect(_on_boss_died)
+	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
 	_stage = Stage.WAITING
 
@@ -159,7 +166,12 @@ func _show_rewards(inventory: Inventory) -> void:
 		inventory.item_picked_up.emit(item, 1)
 
 
+func _on_phase_changed(phase: int) -> void:
+	_guards.call_in(boss_id, phase, arena_radius, prey, boss.ground)
+
+
 func _close_arena() -> void:
+	_guards.dismiss()
 	_fog.lift()
 	_bar.close()
 	_give_music_back()

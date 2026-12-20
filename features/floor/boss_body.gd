@@ -55,6 +55,13 @@ func perform(clip: StringName, windup: float) -> void:
 	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
 
 
+## O próximo acerto de um golpe sem clipe próprio, daqui a windup segundos: o ataque da espécie de
+## novo (sem isso o segundo acerto chegava sem gesto nenhum, revisão de 20/12).
+func warn_again(clip: StringName, windup: float) -> void:
+	if _animation_player != null and not _animation_player.has_animation(clip):
+		_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / maxf(windup, 0.1))
+
+
 ## Fica numa pose até o próximo golpe (o cavaleiro ajoelhado à espera); quem não a tem fica parado.
 func rest(clip: StringName) -> void:
 	_play_once(clip)

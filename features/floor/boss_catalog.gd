@@ -16,7 +16,8 @@ extends RefCounted
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
-## escudo do goblin; magic_share, quanto da magia passa.
+## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
+## guard_species; magic_share, quanto da magia passa.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -35,7 +36,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 0.7,
 		"phases": 2,
 		# Como o Illfang: dois guardas, que voltam uma vez na fase 2.
-		"guards": 2,
+		"guards": {1: 2, 2: 2},
 		"prize": &"crownsplitter",
 		"gives_key": true,
 		"moves":
@@ -176,7 +177,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 1.0,
 		"phases": 2,
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
-		"guards": 0,
+		"guards": {2: 3},
+		"guard_species": Creature.Species.SLIME,
 		"prize": &"mireglass",
 		"moves":
 		{
@@ -288,7 +290,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(2.0, 7.0),
 		"magic_share": 1.0,
 		"phases": 1,
-		"guards": 2,
+		"guards": {1: 2},
 		"prize": &"alphas_fang",
 		"moves":
 		{

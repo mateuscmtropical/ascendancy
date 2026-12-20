@@ -94,11 +94,42 @@ func test_the_beaten_boss_pays_once_and_never_comes_back() -> void:
 
 	assert_signal_emit_count(_fight, "won", 1)
 	assert_eq(_inventory.count_of(&"oathbreaker"), 1)
-	assert_false(_fight._fog.visible and _fight.is_fighting())
+	await wait_seconds(BossFog.FADE_SECONDS + 0.2)
+	assert_false(_fight._fog.visible, "the fog lifts")
 	again = _new_fight(&"boss_2")
 	assert_null(again.boss, "the arena stays empty")
 	again._physics_process(0.016)
 	assert_eq(_inventory.count_of(&"oathbreaker"), 1)
+
+
+func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
+	_fight = _new_fight(&"floor_boss")
+	_enter_arena()
+
+	assert_eq(_fight._guards.members().size(), 2)
+	assert_true(_fight._guards.members().all(_is_goblin))
+
+	_fight.boss._start_vow()
+	assert_eq(_fight._guards.members().size(), 4)
+
+	_beat(_fight.boss)
+	await wait_physics_frames(2)
+	assert_eq(_fight._guards.members().size(), 0, "they go with the fight")
+
+
+func test_a_blow_does_not_reach_the_hero_high_above() -> void:
+	_player.position = Vector3(0.0, 6.0, 2.0)
+	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)
+
+	assert_eq(_lost(), 0.0)
+
+
+func test_flying_over_the_fog_leaves_the_fight() -> void:
+	_enter_arena()
+	_player.position = Vector3(0.0, BossFight.CEILING + 1.0, 0.0)
+	_fight._physics_process(0.016)
+
+	assert_false(_fight.is_fighting())
 
 
 func test_the_floor_key_is_kept_and_comes_back_with_the_game() -> void:
@@ -163,6 +194,10 @@ func test_the_prize_weapon_goes_to_the_hand() -> void:
 
 	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
 	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+
+
+func _is_goblin(guard: Creature) -> bool:
+	return guard.species == Creature.Species.GOBLIN
 
 
 func _hands() -> WeaponHands:

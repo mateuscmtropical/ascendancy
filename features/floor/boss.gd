@@ -299,10 +299,17 @@ func _perform(delta: float) -> void:
 	if until_strike <= 0.0:
 		_land(_next_strike(), _move.get("slams", false) and _strikes_done == strikes.size() - 1)
 		_strikes_done += 1
+		_warn_again(strikes)
 
 	if _strikes_done >= strikes.size() and _clock >= strikes[-1].x + CUT_SPAN.y:
 		_boss_body().cut(false)
 		_open_for(State.OPEN, _move["recover"] * _recover_share() - CUT_SPAN.y)
+
+
+## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
+func _warn_again(strikes: Array) -> void:
+	if _strikes_done < strikes.size():
+		_boss_body().warn_again(_last_move, strikes[_strikes_done].x - _clock)
 
 
 ## A lâmina corta perto de cada acerto, antes e depois.
@@ -360,6 +367,10 @@ func _land(strike: Vector4, is_slam: bool) -> void:
 		_raise_dust(global_position + (Vector3.ZERO if is_ring else forward * strike.z * 0.7))
 
 	if to_prey.length() > strike.z or not is_in_arc or PlayerCombat.is_fallen(prey):
+		return
+
+	# Lá no alto (pulo de montaria, voo do modo GM) o golpe passa por baixo.
+	if absf(prey.global_position.y - global_position.y) > strike.z:
 		return
 
 	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), self)
