@@ -125,6 +125,8 @@ const NOTICE_MARK_SCREEN_SIZE: float = 0.0012
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
+## Metros fora da tela em que a barra ainda é desenhada.
+const BAR_CULL_MARGIN: float = 4.0
 const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
 const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
@@ -511,6 +513,9 @@ func _leave_fight() -> void:
 	_bar.visible = false
 	_is_busy = true
 
+	if _crystal != null:
+		_crystal.visible = false
+
 
 func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	var clip: StringName = IDLE_CLIP
@@ -720,6 +725,8 @@ func _build_bar(top: float) -> void:
 	_bar.mesh = quad
 	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bar.position.y = top + BAR_ABOVE
+	# O shader segura a barra na borda de cima da tela: sem a folga, ela some antes disso.
+	_bar.extra_cull_margin = BAR_CULL_MARGIN
 	_bar.visible = false
 	add_child(_bar)
 	_name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

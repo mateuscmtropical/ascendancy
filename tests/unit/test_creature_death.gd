@@ -63,6 +63,7 @@ func test_a_dying_creature_falls_first_and_vanishes_after() -> void:
 
 	assert_false(body.is_in_group(TargetLock.GROUP), "sai dos alvos da trava na hora")
 	assert_false(body.is_bar_shown(), "a barra some na hora")
+	assert_false(body.get_node(^"KarmaCrystal").visible, "o cristal também")
 	assert_eq(player.current_animation, "Death_B")
 	assert_eq(_vanishes(body), 0, "ainda não some: está caindo")
 
