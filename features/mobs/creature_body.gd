@@ -4,10 +4,8 @@ extends Node3D
 ## virado para +Z, pés na origem, clipes Idle, Walk, Run, Attack, Hit, Death e, no goblin, Shoot),
 ## a cena de MODEL_PATH_BY_SPECIES (o bandido, com Block) ou, enquanto não há modelo, uma cápsula
 ## na cor da espécie (deitada nos de quatro patas) com um focinho mostrando a frente. Em cima, a
-## barra de vida (aparece por BAR_SECONDS depois de apanhar, ou enquanto o bicho é o alvo travado,
-## com o triângulo dourado); no golpe, o branco; no aviso do
-## ataque, o clipe Attack (a cápsula recua e treme); na morte, some num efeito (CreatureVanish).
-## Entra no grupo dos alvos da trava de mira (TargetLock) e sai dele ao morrer.
+## barra de vida (BAR_SECONDS depois de apanhar, ou enquanto é o alvo travado); no golpe, o branco;
+## no aviso, Attack (a cápsula treme); na morte, CreatureVanish. Entra e sai dos alvos da trava.
 
 const MODEL_PATH: String = CreatureBodyTables.MODEL_PATH
 const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = CreatureBodyTables.COLOR_BY_SPECIES
@@ -40,10 +38,8 @@ const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
-
 static var _flash_material: ShaderMaterial
-## Seguram os modelos já abertos: sem isto o último bicho da espécie a sumir os levava, e o próximo
-## bando lia tudo do disco de novo (100 ms; bandido, mais de 1 s).
+## Seguram os modelos abertos: sem isto o próximo bando lia do disco de novo (bandido, mais de 1 s).
 static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 
 var _color: Color
@@ -316,7 +312,7 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 
 	if burned:
 		# The fading mark of an earlier blow would take the silhouette off with it.
-		_drop_mark()
+		_blow_mark.clear(_lay_over)
 		CreatureVanish.show_in_fire(self, _meshes)
 
 	_animation_player.speed_scale = 1.0
