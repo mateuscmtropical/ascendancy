@@ -198,7 +198,10 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	var view: WildsPlaceView = WildsPlaceView.build(chunk)
 	var masses: Array = view.draws().filter(_is_part.bind(WildsPlaceParts.Part.PROXY))
 	var houses: Array = view.draws().filter(
-		func(draw: Node) -> bool: return WildsPlaceParts.is_house(draw.get_meta(&"part"))
+		func(draw: Node) -> bool:
+			return (
+				WildsPlaceParts.has_far_mass(draw.get_meta(&"part")) and draw is MultiMeshInstance3D
+			)
 	)
 
 	add_child_autofree(view)
@@ -207,7 +210,20 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	assert_eq(_shadow_masses_in(view).size(), 1, "and their shadow in another")
 	assert_gt((masses[0] as MeshInstance3D).mesh.get_faces().size(), 0)
 
-	for draw: GeometryInstance3D in view.draws():
+	for house: Node3D in houses:
+		assert_eq(
+			house.get_node(house.visibility_parent), masses[0], "shown while the mass is too near"
+		)
+
+	assert_eq(
+		masses[0].visibility_range_fade_mode,
+		GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED,
+		"swapped at once: no see-through house"
+	)
+
+	for draw: GeometryInstance3D in view.draws().filter(
+		func(draw: Node) -> bool: return not houses.has(draw) and not masses.has(draw)
+	):
 		assert_gt(draw.visibility_range_end, 0.0)
 		assert_lte(
 			draw.visibility_range_end, LOADED_REACH + WildsChunk.SIZE * 2.0, "past the loaded rings"
@@ -218,12 +234,6 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 			"far: no shadow"
 		)
 
-	assert_almost_eq(
-		masses[0].visibility_range_begin + masses[0].visibility_range_begin_margin,
-		houses[0].visibility_range_end - houses[0].visibility_range_end_margin,
-		0.01,
-		"the mass is whole before the house starts to fade"
-	)
 	view.set_shadowed(true)
 	assert_true(_shadow_masses_in(view).all(func(mass: Node3D) -> bool: return mass.visible))
 	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)

@@ -12,6 +12,9 @@ const LAMP_STEP: float = 15.0
 const BUNTING_STEP: float = 22.0
 const BUNTING_HEIGHT: float = 5.2
 const ORCHARD: Array[int] = [WildsFlora.Kind.APPLE_TREE, WildsFlora.Kind.ORANGE_TREE]
+const BUSHES: Array[int] = [WildsFlora.Kind.FLOWER_BUSH, WildsFlora.Kind.BUSH]
+## Moita custa tanto quanto casa (4 a 5 mil triângulos com a sombra): pouca, e junto das casas.
+const BUSH_SHARE: float = 0.3
 ## Passo da grade em que se tenta pôr árvore e moita no chão que sobrou.
 const TREE_STEP: float = 7.0
 const BUSH_STEP: float = 4.2
@@ -43,7 +46,7 @@ const TALL_TREES: Array[Vector2] = [
 ]
 const TALL_TREE_SIZE: Vector2 = Vector2(0.85, 1.2)
 ## Em volta do miolo: quantas árvores se tenta plantar.
-const GROVE_TRIES: int = 150
+const GROVE_TRIES: int = 110
 ## De cada lado da estrada de chegada, nada de arvoredo: dali se vê a vila inteira.
 const OPEN_VIEW: float = 26.0
 
@@ -255,13 +258,10 @@ static func _plant_tree(layout: WildsPlaceLayout, spot: Vector2) -> void:
 
 
 static func _plant_bush(layout: WildsPlaceLayout, spot: Vector2) -> void:
-	var kind: int = WildsFlora.Kind.FLOWER_BUSH
+	var kind: int = kind_at(spot, BUSHES)
 	var size: float = layout.random.randf_range(0.5, 0.95)
 
-	if layout.random.randf() < 0.5:
-		kind = WildsFlora.Kind.BUSH
-
-	if layout.random.randf() < 0.55:
+	if layout.random.randf() < BUSH_SHARE:
 		layout.plant_free(kind, spot, size, 1.0)
 
 

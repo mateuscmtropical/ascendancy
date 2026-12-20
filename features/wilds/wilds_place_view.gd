@@ -13,6 +13,7 @@ enum Shade { NONE, CASTS, ONLY }
 
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const WORLD_LAYER: int = 1
+const MASS_NAME: String = "FarMass"
 
 var chunk: WildsChunk
 
@@ -146,7 +147,7 @@ func _draw_painted() -> void:
 		}
 
 		shown.mesh = _painted[key].commit()
-		shown.name = "Painted_%d_%d" % [key.x, key.z]
+		shown.name = MASS_NAME if key.y > 0 else "Painted_%d_%d" % [key.x, key.z]
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 		if key.z == Shade.ONLY:
@@ -175,6 +176,11 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> Mu
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
 	_fade(instance, part)
+
+	if WildsPlaceParts.has_far_mass(part):
+		instance.visibility_range_end = 0.0
+		instance.visibility_parent = NodePath("../" + MASS_NAME)
+
 	add_child(instance)
 	instance.set_meta(&"part", part)
 
@@ -203,8 +209,8 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 			_scene_bodies[body] = body.collision_layer
 
 
-## Alcance da peça (do meio do pedaço) com sumiço aos poucos nas duas pontas. A casa e a massa de
-## longe dela valem juntas no meio da troca: senão as duas ficariam transparentes ao mesmo tempo.
+## Alcance da peça (do meio do pedaço) com sumiço aos poucos. A massa de longe entra de uma vez, e a
+## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro.
 static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	var near: float = WildsPlaceParts.near_of(part)
 	var margin: float = WildsPlaceParts.fade_of(part)
@@ -214,7 +220,8 @@ static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 	if near > 0.0:
-		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5 - margin * 2.0
+		shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
 		shown.visibility_range_begin_margin = margin
 
 

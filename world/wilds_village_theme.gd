@@ -41,13 +41,8 @@ const DOMES: Dictionary[StringName, Variant] = {
 	&"tall_tree": WildsPlaceParts.Part.UMBRELLA_PINE,
 	&"has_beds": true,
 	&"has_blank_walls": false,
-	&"grove":
-	[
-		WildsFlora.Kind.BROADLEAF_ROUND,
-		WildsFlora.Kind.BROADLEAF_FULL,
-		WildsFlora.Kind.BROADLEAF_WIDE,
-		WildsFlora.Kind.BROADLEAF_TALL,
-	],
+	# As duas copas mais leves das quatro: o pinheiro já dá a silhueta.
+	&"grove": [WildsFlora.Kind.BROADLEAF_FULL, WildsFlora.Kind.BROADLEAF_WIDE],
 }
 ## Vila ainda com as casas da vila inicial (leste), até ganhar as dela.
 const PLAIN: Dictionary[StringName, Variant] = {
