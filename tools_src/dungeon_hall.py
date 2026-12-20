@@ -28,7 +28,7 @@ def floor_hall(piece: Piece, loss: float) -> None:
 
 def floor_rosette(piece: Piece) -> None:
     """Round medallion in the middle of the arena, 12 m across: rings of wedges around a star."""
-    rings = ((0.9, 1.9, 8), (1.95, 3.1, 16), (3.15, 3.7, 24), (3.75, 5.2, 24), (5.25, 6.0, 32))
+    rings = ((0.9, 1.9, 8), (1.95, 3.1, 16), (3.15, 3.45, 24), (3.5, 5.2, 24), (5.25, 6.0, 32))
     wedges = [(number, inner, outer, count, index) for number, (inner, outer, count) in enumerate(rings) for index in range(count)]
 
     for number, inner, outer, count, index in wedges:
@@ -37,11 +37,28 @@ def floor_rosette(piece: Piece) -> None:
         low, high = math.tau * index / count + 0.02 / outer, math.tau * (index + 1) / count - 0.02 / outer
         outline = [(radius * math.cos(angle), radius * math.sin(angle)) for radius, angle in ((inner, low), (outer, low), (outer, high), (inner, high))]
         dark = number in (2, 4) or (index % 2 and number != 3)
-        piece.prism("flag", outline, -0.1, 0.11 + piece.random.uniform(-0.012, 0.008), "Z", shade=(0.55 if dark else 1.02) * piece.random.uniform(0.93, 1.05))
+        metal = number == 2 and index % 5  # a ring of old brass, some of it gone
+        piece.prism("gold" if metal else "flag", outline, -0.1, 0.11 + piece.random.uniform(-0.012, 0.008), "Z", shade=(1.0 if metal else 0.45 if dark else 1.25) * piece.random.uniform(0.93, 1.05))
 
     star = [((0.86 if index % 2 == 0 else 0.4) * math.cos(math.tau * index / 16), (0.86 if index % 2 == 0 else 0.4) * math.sin(math.tau * index / 16)) for index in range(16)]
     piece.prism("gold", star, 0.0, 0.12, "Z")
     piece.lathe("flag", [(0.87, 0.0), (0.87, 0.105)], 16, shade=0.5)
+
+
+def carpet(piece: Piece) -> None:
+    """4 m of the old red runner to the throne: wavy, frayed, with gold borders and holes worn through."""
+    columns, rows, half = 8, 10, 1.15
+    edges = [(piece.random.uniform(0.0, 0.16), piece.random.uniform(0.0, 0.16)) for _ in range(rows + 1)]
+    gone = {(piece.random.randrange(rows), piece.random.choice((0, 1, 6, 7))) for _ in range(9)}
+
+    def spot(row: int, column: int) -> tuple:
+        left, right = edges[row]
+        share = column / columns
+        return (-half + left + share * (2 * half - left - right), -2.0 + 4.0 * row / rows, 0.125 + 0.018 * math.sin(row * 1.7 + column) + 0.012 * math.sin(column * 2.3))
+
+    for row, column in ((row, column) for row in range(rows) for column in range(columns) if (row, column) not in gone):
+        corners = [spot(row, column), spot(row, column + 1), spot(row + 1, column + 1), spot(row + 1, column)]
+        piece.add("gold" if column in (1, 6) else "cloth", corners, [(0, 1, 2, 3)], piece.random.uniform(0.85, 1.0) if column not in (1, 6) else 0.8)
 
 
 def tracery(piece: Piece, width: float, sill: float, spring: float, point: float, lights: int, bar: float) -> None:
@@ -210,6 +227,7 @@ HALL = {
     "hall_floor_a": lambda p: floor_hall(p, 0.02),
     "hall_floor_b": lambda p: floor_hall(p, 0.16),
     "floor_rosette": floor_rosette,
+    "floor_carpet": carpet,
     "hall_wall_a": lambda p: hall_wall(p, lambda x: HALL_TOP, True),
     "hall_wall_b": lambda p: hall_wall(p, lambda x: 9.8 - 0.35 * x, False),
     "hall_wall_c": lambda p: hall_wall(p, lambda x: 6.2 - 1.3 * x, False, False),

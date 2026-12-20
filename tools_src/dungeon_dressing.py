@@ -287,11 +287,11 @@ def ivy(piece: Piece, width: float, height: float, count: int) -> None:
             loop[piece.uv].uv = uv
 
 
-def tuft(piece: Piece, count: int, reach: float, height: float) -> None:
+def tuft(piece: Piece, count: int, reach: float, height: float, center: tuple = (0.0, 0.0)) -> None:
     """Grass and weeds between the stones: bent blades, two triangles each."""
     for _ in range(count):
         away, turn, lean = piece.random.random() ** 0.7 * reach, piece.random.uniform(0, math.tau), piece.random.uniform(0, math.tau)
-        x, y, tall = away * math.cos(turn), away * math.sin(turn), height * piece.random.uniform(0.5, 1.15) * (1.15 - 0.5 * away / reach)
+        x, y, tall = center[0] + away * math.cos(turn), center[1] + away * math.sin(turn), height * piece.random.uniform(0.5, 1.15) * (1.15 - 0.5 * away / reach)
         across = (0.022 * math.cos(lean + 1.57), 0.022 * math.sin(lean + 1.57))
         bend = (math.cos(lean) * tall * 0.35, math.sin(lean) * tall * 0.35)
         points = [(x - across[0], y - across[1], 0.0), (x + across[0], y + across[1], 0.0), (x + across[0] + bend[0] * 0.35, y + across[1] + bend[1] * 0.35, tall * 0.6), (x + bend[0], y + bend[1], tall), (x - across[0] + bend[0] * 0.35, y - across[1] + bend[1] * 0.35, tall * 0.6)]
@@ -328,4 +328,5 @@ DRESSING = {
     "ivy_b": lambda p: ivy(p, 2.6, 3.2, 80),
     "tuft_a": lambda p: tuft(p, 70, 0.8, 0.34),
     "tuft_b": lambda p: tuft(p, 34, 0.4, 0.5),
+    "tuft_c": lambda p: tuft(p, 80, 0.9, 0.95),
 }

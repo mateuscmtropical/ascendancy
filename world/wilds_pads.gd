@@ -64,7 +64,7 @@ func earth_share(x: float, z: float) -> float:
 	var share: float = 0.0
 
 	for place: WildsPlace in near(x, z):
-		share = maxf(share, 1.0 - smoothstep(0.0, place.earth_fade, place.distance_to_built(x, z)))
+		share = maxf(share, 1.0 - smoothstep(0.0, place.earth_fade, place.distance_to_earth(x, z)))
 
 	return share
 

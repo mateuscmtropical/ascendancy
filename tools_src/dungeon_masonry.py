@@ -127,7 +127,14 @@ class Piece:
             triangle = [corners[index, 0], corners[index, 1], corners[index, 2]]
             faces.append(triangle if bin(index).count("1") % 2 else triangle[::-1])
 
-        self.add(material, points, faces, shade, where)
+        # convex: every face looks away from the middle, or its chamfer is culled and the sky shows through
+        outward = []
+        for face in faces:
+            a, b, c = (Vector(points[index]) for index in face[:3])
+            middle = sum((Vector(points[index]) for index in face), Vector()) / len(face)
+            outward.append(face if (b - a).cross(c - a).dot(middle) > 0.0 else face[::-1])
+
+        self.add(material, points, outward, shade, where)
 
     def span(self, material: str, low: tuple, high: tuple, chamfer: float = 0.04, shade: float = 1.0, jitter: float = 0.0) -> None:
         self.block(material, [(a + b) / 2.0 for a, b in zip(low, high)], [b - a for a, b in zip(low, high)], chamfer=chamfer, shade=shade, jitter=jitter)
@@ -216,6 +223,11 @@ class Piece:
         curve = []
 
         for side in (1, -1):
+            for index in [index for index in range(count) if (side, index) not in missing]:  # mortar behind the stones
+                turns = [top_angle * (index + step) / count for step in (0, 1)]
+                corners = ((turns[0], radius + 0.03), (turns[1], radius + 0.03), (turns[1], radius + thickness - 0.05), (turns[0], radius + thickness - 0.05))
+                ring = [(side * (reach * math.cos(turn) - center_x), spring + reach * math.sin(turn)) for turn, reach in corners]
+                self.prism(material, ring, front + 0.06, back - 0.06, shade=0.6)
             for index in range(count):
                 low, high = top_angle * index / count, top_angle * (index + 1) / count
                 middle = (low + high) / 2.0
@@ -330,5 +342,5 @@ def shield(piece: Piece, at: tuple, size: float = 1.0) -> None:
 
 def export_kit(file_name: str) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUTPUT_DIR / file_name), export_format="GLB", export_yup=True, export_materials="PLACEHOLDER", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+    bpy.ops.export_scene.gltf(filepath=str(OUTPUT_DIR / file_name), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     print(f"BUILT {file_name} {(OUTPUT_DIR / file_name).stat().st_size // 1024} KB")

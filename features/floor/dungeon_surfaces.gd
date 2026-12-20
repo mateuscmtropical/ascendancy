@@ -6,7 +6,9 @@ extends RefCounted
 
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
-const LEAF_CARD: Material = preload("res://art/materials/tree_leaf_card.tres")
+const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/tree_leaf_card.tres")
+## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
+const IVY: Color = Color(0.3, 0.46, 0.16)
 
 ## albedo, normal e os parâmetros do ruin_stone que mudam do padrão.
 const STONES: Dictionary[String, Dictionary] = {
@@ -14,36 +16,36 @@ const STONES: Dictionary[String, Dictionary] = {
 	{
 		"albedo": "T_TownStone_BaseColor.png",
 		"normal": "T_UnevenBrick_Normal.png",
-		"tint": Color(0.84, 0.63, 0.5),
+		"tint": Color(0.85, 0.59, 0.43),
 	},
 	"ashlar":
 	{
 		"albedo": "T_TownBrick_BaseColor.png",
 		"normal": "T_Brick_Normal.png",
-		"tint": Color(0.86, 0.62, 0.48),
+		"tint": Color(0.85, 0.56, 0.4),
 		"moss_amount": 0.5,
 	},
 	"trim":
 	{
 		"albedo": "T_FarmSoil_BaseColor.png",
 		"normal": "T_Plaster_Normal.png",
-		"tint": Color(0.76, 0.62, 0.47),
+		"tint": Color(0.84, 0.7, 0.5),
 		"moss_amount": 0.5,
 	},
 	"flag":
 	{
 		"albedo": "T_FarmSoil_BaseColor.png",
 		"normal": "T_Plaster_Normal.png",
-		"tint": Color(0.6, 0.53, 0.44),
-		"moss_amount": 0.45,
+		"tint": Color(0.95, 0.85, 0.68),
+		"moss_amount": 0.3,
 		"damp_amount": 0.0,
 	},
 	"soil":
 	{
 		"albedo": "T_FarmSoil_BaseColor.png",
 		"normal": "T_Plaster_Normal.png",
-		"tint": Color(0.36, 0.29, 0.2),
-		"moss_amount": 0.85,
+		"tint": Color(0.66, 0.53, 0.35),
+		"moss_amount": 0.7,
 		"damp_amount": 0.0,
 	},
 	"rock":
@@ -63,7 +65,7 @@ const PLAIN: Dictionary[String, Array] = {
 	"bone": [Color(0.8, 0.75, 0.62), 0.8, 0.0],
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
-	"grass": [Color(0.4, 0.5, 0.19), 0.95, 0.0],
+	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
@@ -91,7 +93,7 @@ static func _build(slot: String) -> Material:
 		return _stone(STONES[slot])
 
 	if slot == "leaf":
-		return LEAF_CARD
+		return _ivy()
 
 	if WOOD.has(slot):
 		return _wood(WOOD[slot])
@@ -109,6 +111,14 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	for parameter: String in look:
 		if parameter not in ["albedo", "normal"]:
 			material.set_shader_parameter(parameter, look[parameter])
+
+	return material
+
+
+static func _ivy() -> BaseMaterial3D:
+	var material: BaseMaterial3D = LEAF_CARD.duplicate()
+
+	material.albedo_color = IVY
 
 	return material
 

@@ -15,6 +15,9 @@ const UPPER: float = 3.2
 const WALK: float = 6.4
 const ARENA_CENTER: Vector3 = Vector3(0.0, UPPER, 30.0)
 const ARENA_RADIUS: float = 13.0
+## O vão da porta do salão, onde cabe a névoa do chefe: o pé dele e o tamanho (largura, altura).
+const FOG_DOOR_SPOT: Vector3 = Vector3(0.0, UPPER, 14.0)
+const FOG_DOOR_SIZE: Vector2 = Vector2(4.4, 6.6)
 ## Onde a grade fecha a escada, e o quanto ela sobe.
 const GATE_SPOT: Vector3 = Vector3(0.0, UPPER, -1.2)
 const GATE_RISE: float = 2.7
@@ -25,12 +28,28 @@ const CHEST_TURN: float = 180.0
 const OUTLINE: Rect2 = Rect2(-30.0, -38.0, 61.0, 86.0)
 const PAVED: Array[Rect2] = [
 	Rect2(-1.0, -46.0, 2.0, 40.0),
+	Rect2(-1.6, -60.0, 3.2, 16.0),
+	Rect2(-3.4, -72.0, 3.4, 13.0),
+	Rect2(-5.6, -82.0, 3.6, 11.0),
 	Rect2(-29.0, -36.0, 58.0, 4.0),
 	Rect2(-27.5, -36.0, 16.5, 34.0),
 	Rect2(22.5, -36.0, 5.0, 34.0),
 	Rect2(-28.0, -2.5, 58.0, 18.0),
 	Rect2(-28.0, 14.0, 12.0, 11.0),
 	Rect2(-17.0, 13.5, 34.0, 34.0),
+]
+## Terra pisada no mundo: a estrada que chega ao portão, o largo dele e o pé dos muros.
+const TRODDEN: Array[Rect2] = [
+	Rect2(-1.6, -60.0, 3.2, 16.0),
+	Rect2(-3.4, -72.0, 3.4, 13.0),
+	Rect2(-5.6, -82.0, 3.6, 11.0),
+	Rect2(-5.0, -45.0, 10.0, 7.0),
+	Rect2(-30.0, -39.0, 61.0, 2.5),
+	Rect2(-30.0, -38.0, 2.5, 64.0),
+	Rect2(28.0, -38.0, 2.5, 54.0),
+	Rect2(-18.5, 26.0, 2.0, 22.0),
+	Rect2(16.5, 16.0, 2.0, 32.0),
+	Rect2(-18.0, 47.0, 36.0, 2.0),
 ]
 
 ## Fileiras: [peças que se revezam, primeira posição, passo, giro].
@@ -124,6 +143,9 @@ const WALLS: Array = [
 	["rib_arch_broken", Vector3(-18.4, 0, -12), 0],
 	["hall_wall_c", Vector3(-12, 0, -32), 90],
 	["floor_rosette", Vector3(0, UPPER, 30), 0],
+	["floor_carpet", Vector3(0, UPPER, 17.6), 0],
+	["floor_carpet", Vector3(0, UPPER, 21.6), 180],
+	["floor_carpet", Vector3(0, UPPER, 38.4), 180],
 	["column", Vector3(-11.6, UPPER, 19), 0],
 	["column_broken", Vector3(11.6, UPPER, 19), 40],
 	["column_broken", Vector3(-12.6, UPPER, 30), 110],
@@ -145,6 +167,19 @@ const DRESSING: Array = [
 	["rubble_l", Vector3(12.6, 0, -38.2), 20],
 	["rubble_m", Vector3(8.8, 0, -40.4), 80],
 	["rubble_s", Vector3(-8.8, 0, -40.2), 10],
+	["column_broken", Vector3(-4.8, -0.1, -46.6), 20],
+	["column_broken", Vector3(5.0, -0.1, -47.4), 130],
+	["rubble_s", Vector3(3.2, -0.1, -51.0), 70],
+	# o que caiu para fora dos muros
+	["rubble_l", Vector3(-30.4, 0, -14.6), 45],
+	["rubble_m", Vector3(-30.2, 0, 9.0), 0],
+	["rubble_s", Vector3(-29.8, 0, -26.0), 130],
+	["rubble_m", Vector3(30.2, 0, -10.4), 200],
+	["rubble_s", Vector3(29.8, 0, 3.4), 15],
+	["rubble_l", Vector3(19.4, 0, 35.0), 80],
+	["rubble_m", Vector3(-19.2, 0, 39.0), 250],
+	["rubble_m", Vector3(-6.4, 0, 49.6), 310],
+	["rubble_s", Vector3(9.0, 0, 49.0), 0],
 	["campfire", Vector3(-9.2, 0, -42.8), 0],
 	["torch", Vector3(-2.75, 2.7, -36.75), 180],
 	["torch", Vector3(2.75, 2.7, -36.75), 180],
@@ -226,6 +261,8 @@ const DRESSING: Array = [
 	["brazier", Vector3(4.6, UPPER, 41.4), 0],
 	["brazier", Vector3(-13.6, UPPER, 24.6), 0],
 	["brazier", Vector3(13.6, UPPER, 35.6), 0],
+	["brazier", Vector3(-13.6, UPPER, 35.4), 0],
+	["brazier", Vector3(13.6, UPPER, 24.8), 0],
 	["rubble_l", Vector3(13.2, UPPER, 16.6), 100],
 	["rubble_m", Vector3(-13.4, UPPER, 28.4), 60],
 	["rubble_m", Vector3(13.4, UPPER, 32.6), 10],
@@ -262,11 +299,11 @@ const IVY: Array = [
 	["ivy_a", Vector3(16.1, 0, 30.0), 90],
 ]
 
-## Chamas: [posição, tamanho, acende luz]. Saem das tochas, braseiros e fogueiras de DRESSING.
+## Chamas das tochas, braseiros e fogueiras: [posição na peça, tamanho, alcance da luz em m].
 const FLAME_BY_PIECE: Dictionary[String, Array] = {
-	"torch": [Vector3(0.0, 0.5, 0.36), 0.34, true],
-	"brazier": [Vector3(0.0, 1.08, 0.0), 0.8, true],
-	"campfire": [Vector3(0.0, 0.12, 0.0), 0.9, true],
+	"torch": [Vector3(0.0, 0.5, 0.36), 0.34, 8.0],
+	"brazier": [Vector3(0.0, 1.08, 0.0), 0.8, 15.0],
+	"campfire": [Vector3(0.0, 0.12, 0.0), 0.9, 11.0],
 }
 
 ## Guardas: cada posto é um cercado (CreaturePen) num chão livre. Quantidades do Claude, o dono não
@@ -308,6 +345,15 @@ const WEEDS: Array = [
 	[["tuft_a", "tuft_b"], Vector3(-24.2, 0, -31), Vector3(0, 0, 2.6), 10],
 	[["tuft_b", "tuft_a"], Vector3(-2.1, 0.03, -43), Vector3(0, 0, 2.9), 12],
 	[["tuft_a", "tuft_b"], Vector3(2.1, 0.03, -42), Vector3(0, 0, 3.1), 11],
+	[["tuft_c", "tuft_a", "tuft_c"], Vector3(-28.8, 0, -36), Vector3(0, 0, 1.7), 36],
+	[["tuft_c", "tuft_c", "tuft_a"], Vector3(29.0, 0, -36), Vector3(0, 0, 1.7), 31],
+	[["tuft_c", "tuft_a", "tuft_c"], Vector3(12.5, 0, -37.4), Vector3(1.6, 0, 0), 9],
+	[["tuft_c", "tuft_a", "tuft_c"], Vector3(-12.5, 0, -37.4), Vector3(-1.6, 0, 0), 8],
+	[["tuft_c", "tuft_a"], Vector3(-17.4, 0, 27), Vector3(0, 0, 1.7), 12],
+	[["tuft_c", "tuft_a"], Vector3(17.4, 0, 17), Vector3(0, 0, 1.7), 18],
+	[["tuft_c", "tuft_a"], Vector3(-16, 0, 47.8), Vector3(1.8, 0, 0), 18],
+	[["tuft_a", "tuft_c"], Vector3(-2.6, -0.1, -47), Vector3(-0.1, 0, -2.3), 5],
+	[["tuft_c", "tuft_a"], Vector3(2.7, -0.1, -46), Vector3(-0.1, 0, -2.4), 5],
 ]
 const WEED_SPREAD: float = 0.5
 

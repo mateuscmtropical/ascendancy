@@ -3,7 +3,8 @@ extends Node3D
 ## O lugar de um chefe montado no mundo a partir da planta dele (DungeonCatalog): as peças do kit, a
 ## colisão num corpo só, as chamas, a grade do atalho com a alavanca, o baú e os postos de guarda.
 ## É uma cena à parte dos pedaços do mundo, para o marco se ver de longe. O encaixe com a luta
-## (BossFight): `boss_id`, `arena_center()`, `arena_radius` e o sinal `arena_entered`.
+## (BossFight): `boss_id`, `arena_center()`, `arena_radius` e o sinal `arena_entered`; no mundo, os
+## nós ArenaCenter (o meio da arena) e ArenaFogDoor (o vão da porta dela, +z para dentro).
 
 signal arena_entered
 
@@ -30,6 +31,7 @@ const SMALL_PIECES: Array[String] = [
 	"banner_short",
 	"tuft_a",
 	"tuft_b",
+	"tuft_c",
 	"ivy_b",
 ]
 const PLAYER_LAYER: int = 2
@@ -93,6 +95,8 @@ func _build() -> void:
 
 	add_child(DungeonFlames.make(_plan.pieces(), _plan.FLAME_BY_PIECE))
 	_add_arena()
+	_mark("ArenaCenter", _plan.ARENA_CENTER)
+	_mark("ArenaFogDoor", _plan.FOG_DOOR_SPOT)
 	gate = DungeonGate.make(_kit, _plan.GATE_SPOT, _plan.LEVER_SPOT, _plan.GATE_RISE)
 	add_child(gate)
 	chest = DungeonChest.make(_kit)
@@ -164,6 +168,14 @@ func _add_arena() -> void:
 	arena.add_child(solid)
 	arena.body_entered.connect(func(_hero: Node3D) -> void: arena_entered.emit())
 	add_child(arena)
+
+
+func _mark(called: String, spot: Vector3) -> void:
+	var marker: Marker3D = Marker3D.new()
+
+	marker.name = called
+	marker.position = spot
+	add_child(marker)
 
 
 func _pen_of(post: Dictionary) -> CreaturePen:

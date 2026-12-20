@@ -19,7 +19,7 @@ from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from dungeon_dressing import DRESSING  # noqa: E402
+from dungeon_dressing import DRESSING, tuft  # noqa: E402
 from dungeon_hall import HALL  # noqa: E402
 from dungeon_masonry import SINK, Piece, arched_wall, export_kit, shield, window  # noqa: E402
 
@@ -37,7 +37,7 @@ def curtain(piece: Piece, merlons: tuple, slit: bool) -> None:
     h = CURTAIN_HALF
     piece.prism("rubble", [(-h - 0.35, SINK), (-h - 0.35, 0.8), (-h, 1.7), (-h, WALK), (h, WALK), (h, SINK)], -2.0, 2.0, "X")
     piece.span("trim", (-2.0, -h - 0.12, 5.9), (2.0, -h + 0.1, 6.15))
-    piece.span("rubble", (-2.0, -h - 0.02, WALK - 0.1), (2.0, -h + 0.46, WALK + 0.85), 0.03)
+    piece.span("rubble", (-2.04, -h - 0.02, WALK - 0.3), (2.04, -h + 0.46, WALK + 0.85), 0.03)
 
     for x in (-1.5, -0.5, 0.5, 1.5):
         piece.block("trim", (x, -h - 0.16, 5.7), (0.28, 0.4, 0.42), chamfer=0.08)
@@ -363,6 +363,7 @@ def floor_tile(piece: Piece, loss: float, wild: float) -> None:
 
     for (left, right), (low, high) in slabs:
         if piece.random.random() < loss:
+            tuft(piece, 5, 0.3, 0.3, ((left + right) / 2.0, (low + high) / 2.0))
             continue
         tilt = [piece.random.uniform(-wild, wild) for _ in range(3)]
         piece.block("flag", ((left + right) / 2.0, (low + high) / 2.0, piece.random.uniform(-0.02, 0.015)), (right - left - 0.05, high - low - 0.05, 0.16), tilt, 0.035, 0.025)
@@ -376,6 +377,9 @@ def floor_wild(piece: Piece) -> None:
 
     for _ in range(7):
         piece.block("flag", (piece.random.uniform(-1.6, 1.6), piece.random.uniform(-1.6, 1.6), 0.0), (piece.random.uniform(0.4, 0.9), piece.random.uniform(0.4, 0.8), 0.14), (piece.random.uniform(-5, 5), piece.random.uniform(-5, 5), piece.random.uniform(0, 90)), 0.04, 0.04)
+
+    for _ in range(9):
+        tuft(piece, 6, 0.35, 0.34, (piece.random.uniform(-1.7, 1.7), piece.random.uniform(-1.7, 1.7)))
 
     piece.scatter("rubble", 16, (1.9, 1.9), (0.08, 0.2))
     piece.solid((-2, -2, -0.5), (2, 2, 0.05))

@@ -126,6 +126,11 @@ func test_the_arena_tells_when_the_hero_comes_in() -> void:
 		Vector3.ONE * 0.01
 	)
 
+	assert_eq(
+		(_dungeon.get_node(^"ArenaCenter") as Marker3D).global_position, _dungeon.arena_center()
+	)
+	assert_lt((_dungeon.get_node(^"ArenaFogDoor") as Marker3D).position.z, 17.0)
+
 	_hero.global_position = _dungeon.arena_center() + Vector3.UP * 0.2
 	await wait_physics_frames(3)
 	assert_signal_emitted(_dungeon, "arena_entered")
@@ -166,6 +171,22 @@ func test_the_guards_stand_on_the_castle_floors() -> void:
 
 	assert_gt(pens.size(), 2)
 	assert_eq(strays, [], "every guard is born inside his post")
+
+
+func test_every_surface_of_the_kit_has_a_game_material() -> void:
+	var scene: Node = autofree((load(CastleRuinsPlan.KIT) as PackedScene).instantiate())
+	var slots: Array = scene.find_children("*", "MeshInstance3D", true, false).map(
+		func(piece: MeshInstance3D) -> Array:
+			return range(piece.mesh.get_surface_count()).map(
+				func(surface: int) -> bool:
+					var look: Material = piece.mesh.surface_get_material(surface)
+
+					return look is ShaderMaterial or look.albedo_color != Color.MAGENTA
+			)
+	)
+
+	assert_gt(slots.size(), 40)
+	assert_false(slots.any(func(known: Array) -> bool: return false in known))
 
 
 ## Anda de ponto em ponto; devolve "" se chegou a todos ou onde parou.

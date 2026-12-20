@@ -8,11 +8,11 @@ uniform sampler2D albedo_texture : source_color, hint_default_white, repeat_enab
 uniform sampler2D normal_texture : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(1.0);
 // O arenito varia do avermelhado (tint) ao acinzentado do tempo.
-uniform vec3 aged_tint : source_color = vec3(0.9, 1.0, 1.06);
-uniform vec3 moss_color : source_color = vec3(0.33, 0.42, 0.17);
+uniform vec3 aged_tint : source_color = vec3(1.08, 1.12, 1.04);
+uniform vec3 moss_color : source_color = vec3(0.4, 0.52, 0.18);
 uniform float normal_strength = 0.8;
 uniform float blotch_amount = 0.35;
-uniform float streak_amount = 0.35;
+uniform float streak_amount = 0.22;
 uniform float moss_amount = 0.6;
 uniform float damp_amount = 0.45;
 uniform float roughness = 0.95;
@@ -43,8 +43,14 @@ float value_noise(vec2 point) {
 }
 
 
+// Cada oitava gira: sem isso a grade do ruído vira xadrez na parede.
+const mat2 TURN = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+
+
 float cloud_noise(vec2 point) {
-	return value_noise(point) * 0.6 + value_noise(point * 2.7 + 11.3) * 0.28 + value_noise(point * 7.1 + 5.7) * 0.12;
+	point = TURN * point;
+
+	return value_noise(point) * 0.6 + value_noise(TURN * point * 2.7 + 11.3) * 0.28 + value_noise(point * 7.1 + 5.7) * 0.12;
 }
 
 
@@ -61,8 +67,8 @@ void fragment() {
 	float along = abs(facing.x) > abs(facing.z) ? world_point.z : world_point.x;
 	vec2 patch_point = upward > 0.6 ? world_point.xz : vec2(along + world_point.x * 0.3, world_point.y);
 	float blotch = cloud_noise(patch_point * 0.22);
-	float streak = value_noise(vec2(patch_point.x * 1.7, patch_point.y * 0.16 + 3.0)) * (1.0 - upward);
-	float fine = value_noise(patch_point * 2.3 + 20.0);
+	float streak = value_noise(vec2(patch_point.x * 1.1 + blotch * 2.0, patch_point.y * 0.16 + 3.0)) * (1.0 - upward);
+	float fine = value_noise(TURN * patch_point * 2.3 + 20.0);
 	float damp = 1.0 - COLOR.a;
 	vec3 stone = texture(albedo_texture, UV).rgb * tint * COLOR.rgb;
 	float luminance = dot(stone, vec3(0.3, 0.6, 0.1));
@@ -73,7 +79,7 @@ void fragment() {
 	stone *= 1.0 - streak_amount * smoothstep(0.5, 0.95, streak);
 	stone *= 1.0 - damp_amount * damp * damp;
 	moss *= moss_amount * (0.3 + 0.7 * max(upward, damp));
-	stone = mix(stone, moss_color * (0.55 + luminance * 1.1) * (0.8 + fine * 0.4), moss);
+	stone = mix(stone, moss_color * (0.5 + luminance * 1.2) * (0.6 + fine * 0.8), moss);
 
 	ALBEDO = stone;
 	ROUGHNESS = roughness;

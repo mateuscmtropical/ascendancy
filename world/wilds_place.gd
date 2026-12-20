@@ -33,7 +33,7 @@ const KIND_BY_TOWN: Dictionary[String, Kind] = {
 }
 ## Metros fora do chão construído em que a terra batida volta a ser relva.
 const EARTH_FADE: float = 5.0
-const DUNGEON_EARTH_FADE: float = 1.5
+const DUNGEON_EARTH_FADE: float = 2.0
 ## Metros sem mato em volta das paredes da masmorra.
 const BARE_FOOT: float = 3.0
 ## Foco de bandidos com raio daqui para cima é o forte.
@@ -57,6 +57,8 @@ var outline: Rect2 = Rect2()
 var floors: Array[Rect2] = []
 var boss_id: StringName
 var earth_fade: float = EARTH_FADE
+## Onde o chão da masmorra é terra pisada (pé dos muros, estrada); nos outros lugares, o miolo.
+var trodden: Array[Rect2] = []
 
 
 ## Todos os lugares do plano, na ordem: cidades e vilas, postos, focos de bandido, masmorras.
@@ -100,9 +102,18 @@ func built_rects() -> Array[Rect2]:
 
 ## Metros do ponto ao chão construído (0 sobre ele).
 func distance_to_built(x: float, z: float) -> float:
+	return _distance_to_any(built_rects(), x, z)
+
+
+## Metros do ponto à terra batida (0 sobre ela).
+func distance_to_earth(x: float, z: float) -> float:
+	return _distance_to_any(built_rects() if trodden.is_empty() else trodden, x, z)
+
+
+static func _distance_to_any(rects: Array[Rect2], x: float, z: float) -> float:
 	var nearest: float = INF
 
-	for rect in built_rects():
+	for rect in rects:
 		nearest = minf(nearest, distance_to_rect(rect, x, z))
 
 	return nearest
@@ -163,10 +174,14 @@ static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsP
 	place.outline.position += DungeonCatalog.origin_of(boss, spot)
 	place.earth_fade = DUNGEON_EARTH_FADE
 
-	for rect: Rect2 in plan.PAVED:
-		place.floors.append(Rect2(rect.position + DungeonCatalog.origin_of(boss, spot), rect.size))
+	place.floors.assign(plan.PAVED.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
+	place.trodden.assign(plan.TRODDEN.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
 
 	return place
+
+
+static func _moved(rect: Rect2, origin: Vector2) -> Rect2:
+	return Rect2(rect.position + origin, rect.size)
 
 
 static func _make(index: int, place_kind: Kind, entry: Dictionary) -> WildsPlace:
