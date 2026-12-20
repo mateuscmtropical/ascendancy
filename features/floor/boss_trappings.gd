@@ -82,7 +82,16 @@ static func bone_of(piece: Node) -> String:
 static func _hang(piece: MeshInstance3D, skeleton: Skeleton3D, inside: Transform3D) -> void:
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
 	var bone: String = bone_of(piece)
-	var rest: Transform3D = inside * skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var rest: Transform3D
+
+	# Sem osso desse nome (a ponta da arma, BossOutfit): fica no esqueleto até achar onde ir.
+	if skeleton.find_bone(bone) < 0:
+		piece.owner = null
+		piece.reparent(skeleton, false)
+
+		return
+
+	rest = inside * skeleton.get_bone_global_rest(skeleton.find_bone(bone))
 
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
