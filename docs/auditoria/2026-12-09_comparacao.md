@@ -597,6 +597,25 @@ Status: PENDENTE
 Status: PENDENTE
 
 - **Pedido:** "quero que melhore o FPS, tanto nas magias que está baixo quanto nas ações em geral. E não quero medições demoradas [...] só teleporta ele pra algum lugar, solta a magia/faz a ação, e grava. 3 gravações, mede FPS medio ou mediana e tá bom".
+- **De novo (20/12):** "O FPS está baixo". Depois de jogar a versão com a bola de fogo consertada (ainda sem as otimizações).
+
+### P32 — Câmera de luta diferente contra bandidos e goblins (dono, 20/12)
+Status: FEITO, falta o dono ver (20/12)
+
+- **Relato:** "nas lutas contra bandidos e goblins a câmera está diferente de quando luto contra javalis, não faz sentido, está horrível. Contra javalis está boa até".
+- **Causa:** o enquadramento do par (A13 e A14, 13/12) abria o ombro e girava a lente para o caçador mais perto. Medido no simulador de luta: javali, ombro no meio das medidas 0,87 m e giro 5,7°; bandido, 1,60 m e 10,3° (o máximo), com troca de lado.
+- **Conserto:** enquadramento retirado. Contra qualquer bicho a câmera só sobe, afasta e inclina um pouco, atrás do boneco, como em Elden Ring e Dark Souls. Custo: um bicho bem na frente pode ficar em parte tapado pelo corpo (era o que o A13 atacava).
+
+### P33 — Teletransporte pelo mapa no modo admin (dono, 20/12)
+Status: FEITO, falta o dono ver (20/12)
+
+- **Pedido:** "acho que poderia ter um TP pelo mapa, ficar andando tudo isso é uma merda. Isso no modo gm/admin".
+- **Feito:** mapa (N), botão direito em qualquer ponto. O herói pousa no chão livre mais perto, não em telhado nem encosta. Referências: o .go do GM de World of Warcraft, o marcador dos menus de teste de GTA V e a viagem rápida do Skyrim. Só na versão de desenvolvimento, como o painel de admin.
+
+### P34 — Cidades ridículas (dono, 20/12)
+Status: PENDENTE
+
+- **Relato:** "as cidades que fez estão ridiculas". Vale para as cidades, vilas e postos do andar 1 (P21).
 
 ---
 

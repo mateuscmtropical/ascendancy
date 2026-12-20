@@ -32,30 +32,13 @@ const HEADROOM: float = 0.4
 const AIM_RANGE: float = 150.0
 ## Em combate a câmera sobe, afasta e inclina para baixo, como a de Elden Ring e Dark Souls 3: o
 ## bicho baixo na frente do boneco (javali, lobo) aparece por cima do ombro em vez de ficar tapado
-## pelo corpo. Entra e sai em FIGHT_BLEND_SECONDS.
+## pelo corpo. Entra e sai em FIGHT_BLEND_SECONDS e é a mesma contra qualquer bicho: abrir o ombro
+## e girar a lente para o caçador mais perto deixava a câmera torta e trocando de lado contra
+## goblins e bandidos (o dono, 20/12: "está horrível. Contra javalis está boa até").
 const FIGHT_RISE: float = 0.5
 const FIGHT_REACH: float = 1.0
 const FIGHT_TILT: float = 0.1
 const FIGHT_BLEND_SECONDS: float = 0.6
-## Em combate a câmera enquadra o par, não só o boneco: o bicho de frente, que a câmera via bem
-## atrás das costas dele (goblin, bandido e lobo tapados em mais da metade dos golpes, relatório de
-## 2026-12-09, A13 e A14), passa a aparecer ao lado. O ombro abre para a direita só o que falta para
-## a folga PAIR_GAP (em tangente, na tela) entre o boneco e o bicho, até FIGHT_SHOULDER; com o ombro
-## sempre aberto (13/12) o boneco ia para a borda esquerda e metade da tela era grama vazia. Depois
-## a lente gira um pouco (até PAIR_TURN_MAX) para o meio do par ficar no meio da tela. Ombro e giro
-## andam a PAIR_SHOULDER_RATE e PAIR_TURN_RATE por segundo. Números do Claude, dono não escolheu.
-const FIGHT_SHOULDER: float = 1.25
-const PAIR_GAP: float = 0.14
-const PAIR_TURN_MAX: float = 0.18
-const PAIR_SHOULDER_RATE: float = 1.5
-const PAIR_TURN_RATE: float = 0.5
-## Com parede ou árvore à direita o ombro abre só até ficar a PAIR_WALL_ROOM dela: encostado, o
-## braço de trás raspava na parede e a câmera vinha para a nuca do boneco (gravação de 13/12). Se a
-## direita não dá a folga inteira e a esquerda dá, a câmera passa para o ombro esquerdo, pelo meio,
-## na mesma velocidade (com o ombro de sempre o goblin ficava atrás do boneco, 13/12).
-const PAIR_WALL_ROOM: float = 0.8
-## Quanto o enquadramento fica parado depois do último hold_framing (um pouco mais que um quadro).
-const FRAMING_HOLD_SECONDS: float = 0.1
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Globais do capim (grass_blades.gdshader): o peito do jogador e o foco do combate (o alvo
 ## travado, senão o caçador mais perto), para o capim no caminho da câmera até eles encolher: sem
@@ -64,8 +47,6 @@ const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const SIGHT_BODY_GLOBAL: StringName = &"grass_sight_body"
 const SIGHT_TARGET_GLOBAL: StringName = &"grass_sight_target"
 const SIGHT_CHEST_HEIGHT: float = 0.9
-
-static var _aim_ray: PhysicsRayQueryParameters3D
 
 ## Altura somada ao pivô (montado na mula a câmera sobe junto com o cavaleiro).
 var lift: float = 0.0:
@@ -83,22 +64,10 @@ var pull_in: float = 0.0:
 
 ## Um bicho caça o jogador (PlayerCombat.is_fighting): a câmera vai para o enquadramento de combate.
 var is_fighting: bool = false
-## Quem o enquadramento de combate põe ao lado do boneco: o alvo travado (TargetLock), senão o
-## caçador mais perto (PlayerCombat); Vector3.INF sem nenhum.
+## Até quem o capim no caminho encolhe: o alvo travado (TargetLock), senão o caçador mais perto
+## (PlayerCombat); Vector3.INF sem nenhum.
 var lock_focus: Vector3 = Vector3.INF
 var hunter_focus: Vector3 = Vector3.INF
-
-## Ombro inteiro (x, metros; negativo é o esquerdo) e giro da lente (y, radianos) do enquadramento
-## do par.
-var _pair: Vector2 = Vector2.ZERO
-## Mirando uma magia o enquadramento do par para onde está (hold_framing): senão a mira do meio da
-## tela escorregaria do bicho enquanto ele anda.
-var _framing_hold: float = 0.0
-var _pair_framing: CameraPairFraming = CameraPairFraming.new()
-var _has_sent_sight: bool = false
-var _last_sight_body: Vector4 = Vector4.ZERO
-var _last_sight_target: Vector4 = Vector4.ZERO
-var _sight_writes: int = 0
 
 var _fight: float = 0.0
 var _rise_tween: Tween
@@ -108,7 +77,6 @@ var _shake: float = 0.0
 var _shake_seconds: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
-var _shoulder_length: float
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -119,9 +87,6 @@ var _shoulder_length: float
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
 	_base_fov = _camera.fov
-	_shoulder_length = _shoulder_arm.spring_length
-	_pair.x = _shoulder_length
-	_pair_framing.setup(self, _pitch, _spring_arm, _shoulder_length)
 	add_to_group(Destruction.SHAKE_GROUP)
 	_follow_pitch()
 
@@ -129,28 +94,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var strength: float
 	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
-	var pair: Vector2 = _pair
 
-	if _framing_hold <= 0.0:
-		var goal: Vector2 = Vector2(_shoulder_length, 0.0)
-
-		if fight > 0.0:
-			var focus: Vector3 = lock_focus if lock_focus.is_finite() else hunter_focus
-			var framed: Vector2 = _pair_framing.framing(focus, _pair.x, _collision_mask)
-
-			goal = goal.lerp(framed, smoothstep(0.0, 1.0, fight))
-
-		pair = goal
-
-	_framing_hold = maxf(_framing_hold - delta, 0.0)
-	pair = Vector2(
-		move_toward(_pair.x, pair.x, PAIR_SHOULDER_RATE * delta),
-		move_toward(_pair.y, pair.y, PAIR_TURN_RATE * delta)
-	)
-
-	if fight != _fight or pair != _pair:
+	if fight != _fight:
 		_fight = fight
-		_pair = pair
 		_follow_pitch()
 
 	_send_sight()
@@ -182,11 +128,6 @@ func kick(strength: float) -> void:
 	_kick = clampf(maxf(_kick, strength), 0.0, 1.0)
 	_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
 	shake(strength * KICK_SHAKE)
-
-
-## Segura o enquadramento do par neste quadro (quem mira uma magia chama a cada quadro).
-func hold_framing() -> void:
-	_framing_hold = FRAMING_HOLD_SECONDS
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.
@@ -309,7 +250,6 @@ func lens() -> Camera3D:
 
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
-	_pair_framing.set_excluded_body(body_rid)
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 
@@ -348,15 +288,10 @@ static func ray_aim_point(
 	space: PhysicsDirectSpaceState3D, origin: Vector3, direction: Vector3, reach: float
 ) -> Vector3:
 	var end: Vector3 = origin + direction * reach
-	var hit: Dictionary
-
-	if _aim_ray == null:
-		_aim_ray = PhysicsRayQueryParameters3D.new()
-		_aim_ray.collision_mask = AIM_MASK
-
-	_aim_ray.from = origin
-	_aim_ray.to = end
-	hit = space.intersect_ray(_aim_ray)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin, end, AIM_MASK
+	)
+	var hit: Dictionary = space.intersect_ray(query)
 
 	return hit.get("position", end)
 
@@ -376,16 +311,6 @@ func distance_to_pivot() -> float:
 	return _camera.global_position.distance_to(global_position)
 
 
-## Quantas consultas de física o enquadramento do par fez até agora (testes).
-func pair_query_count() -> int:
-	return _pair_framing.query_count()
-
-
-## Quantos envios de parâmetros globais do capim esta câmera já fez (testes).
-func sight_write_count() -> int:
-	return _sight_writes
-
-
 ## O ponto do foco do combate para o capim: o alvo travado, senão o caçador mais perto, na metade
 ## da altura do peito; w = 0 sem nenhum (o capim não abre).
 static func sight_target_for(locked: Vector3, hunter: Vector3) -> Vector4:
@@ -400,28 +325,16 @@ static func sight_target_for(locked: Vector3, hunter: Vector3) -> Vector4:
 
 ## Só a câmera ativa fala com o capim (a de teste ou a do mapa não mexem nele).
 func _send_sight() -> void:
-	var body_origin: Vector3 = (
-		get_parent_node_3d().global_position + Vector3.UP * SIGHT_CHEST_HEIGHT
-	)
-	var body: Vector4 = Vector4(body_origin.x, body_origin.y, body_origin.z, 1.0)
+	var body: Vector3 = get_parent_node_3d().global_position + Vector3.UP * SIGHT_CHEST_HEIGHT
 	var target: Vector4 = sight_target_for(lock_focus, hunter_focus)
 
 	if not _camera.current:
-		_has_sent_sight = false
-
 		return
 
-	if not _has_sent_sight or body != _last_sight_body:
-		_last_sight_body = body
-		_sight_writes += 1
-		RenderingServer.global_shader_parameter_set(SIGHT_BODY_GLOBAL, body)
-
-	if not _has_sent_sight or target != _last_sight_target:
-		_last_sight_target = target
-		_sight_writes += 1
-		RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
-
-	_has_sent_sight = true
+	RenderingServer.global_shader_parameter_set(
+		SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0)
+	)
+	RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
 
 
 func _follow_pitch() -> void:
@@ -433,9 +346,5 @@ func _follow_pitch() -> void:
 	var fight: float = smoothstep(0.0, 1.0, _fight)
 
 	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight - pull_in)
-	_shoulder_arm.spring_length = absf(_pair.x)
-	_shoulder_arm.rotation.y = signf(_pair.x + 0.0001) * PI / 2.0
-	_spring_arm.rotation.y = -_shoulder_arm.rotation.y
 	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
 	_camera.rotation.x = -FIGHT_TILT * fight
-	_camera.rotation.y = _pair.y
