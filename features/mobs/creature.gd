@@ -340,11 +340,12 @@ func _hunt_close(delta: float) -> void:
 	_wind_up_blow()
 
 
-## O aviso de um golpe: o da espécie ou, às vezes, o pesado (o clipe Attack mais lento).
+## O aviso de um golpe: o da espécie ou, às vezes, o pesado. O slime comum não tem pesado: é o
+## bicho de quem começa, e cinco deles passavam a tirar 48% da vida (eram menos de 15%).
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 
-	_is_heavy = is_varied and _random.randf() < HEAVY_CHANCE
+	_is_heavy = is_varied and species != Species.SLIME and _random.randf() < HEAVY_CHANCE
 	_windup = HEAVY_WINDUP if _is_heavy else species_windup
 	_body.wind_up(_windup, species_windup / _windup)
 	_voice.sound(CreatureVoice.Phase.WINDUP)

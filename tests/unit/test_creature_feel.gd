@@ -155,6 +155,17 @@ func test_the_big_slime_has_its_own_heavy_blow() -> void:
 	assert_eq(brute._body._animation_player.current_animation, String(CreatureBody.HEAVY_CLIP))
 
 
+func test_the_plain_slime_never_winds_up_a_heavy_blow() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
+	var heavies: int = 0
+
+	for blow in 40:
+		slime._wind_up_blow()
+		heavies += int(slime._is_heavy)
+
+	assert_eq(heavies, 0)
+
+
 func test_a_creature_that_is_not_varied_fights_as_it_always_did() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
 	var beats: Dictionary[Vector2, bool] = {}
