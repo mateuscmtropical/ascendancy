@@ -116,6 +116,25 @@ func test_a_carriage_waits_behind_the_one_stopped_ahead() -> void:
 	assert_almost_eq(stopped.get_travelled() - behind.get_travelled(), Carriage.QUEUE_GAP, 0.2)
 
 
+func test_a_bolting_carriage_keeps_pace_behind_a_slower_one() -> void:
+	var ahead: Carriage = _build_moving_carriage()
+	var behind: Carriage = _build_moving_carriage()
+	var paces: Array[float] = []
+
+	ahead._travelled = 30.0
+	behind._travelled = 30.0 - Carriage.QUEUE_GAP + 0.5
+	behind.horse().take_world_impact(_blow_on(behind.horse()), behind)
+
+	for frame in 20:
+		await wait_physics_frames(1)
+		paces.append(behind.speed_now)
+
+	assert_eq(
+		paces.slice(5).filter(func(pace: float) -> bool: return pace < 0.1), [] as Array[float]
+	)
+	assert_lt(paces.max(), ahead.speed * 1.01, "no faster than the one ahead")
+
+
 func _bodies_to_lock(horse: CartHorse) -> int:
 	return (
 		horse

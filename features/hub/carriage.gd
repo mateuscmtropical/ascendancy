@@ -37,6 +37,8 @@ const HOOVES_ON_STONE: AudioStream = preload("res://art/audio/creatures/hoof_sto
 @export var start_distance: float = 0.0
 ## Caixa que cobre carroça e cavalo (largura, altura, comprimento até o focinho).
 @export var body_size: Vector3 = Vector3(2.0, 2.3, 7.6)
+## Quanto a carroça andou no último quadro, em m/s (quem vem atrás não passa disto).
+var speed_now: float = 0.0
 
 var _travelled: float = 0.0
 var _wheels: Array[MeshInstance3D] = []
@@ -167,13 +169,16 @@ func _seat_driver() -> void:
 	add_child(driver)
 
 
-## Velocidade agora (m/s): a do passo, mais com o cavalo em disparada, nenhuma atrás de outra
-## carroça parada (a do cavalo morto).
+## Velocidade agora (m/s): a do passo, mais com o cavalo em disparada, e colada atrás de outra
+## carroça nunca mais que a dela (parada, a do cavalo morto, segura a fila). Como no trânsito de
+## GTA e Red Dead, quem alcança acompanha: zerar e disparar a cada quadro fazia o cavalo engasgar.
 func _pace() -> float:
 	var pace: float = speed * (_horse.haste() if _horse != null else 1.0)
 
-	if get_tree().get_nodes_in_group(GROUP).any(_is_just_ahead):
-		pace = 0.0
+	for ahead: Carriage in get_tree().get_nodes_in_group(GROUP).filter(_is_just_ahead):
+		pace = minf(pace, ahead.speed_now)
+
+	speed_now = pace
 
 	if _horse != null:
 		_horse.cart_speed = pace
