@@ -48,9 +48,24 @@ func test_a_bigger_body_throws_a_wider_ring() -> void:
 	var cow_ring: CPUParticles3D = cow.get_child(0) as CPUParticles3D
 
 	assert_gt(cow_ring.emission_ring_radius, pig_ring.emission_ring_radius)
+	assert_gt(cow_ring.emission_ring_radius, 1.1, "a cow 2.3 m long does not hide its own dust")
 	assert_true(cow_ring.emitting and cow_ring.one_shot)
 	pig.free()
 	cow.free()
+
+
+## 20/12: the dust of every fall came out at the origin of the world.
+func test_the_dust_comes_out_under_the_body() -> void:
+	var point: Vector3 = Vector3(60.0, 2.0, -30.0)
+	var places: Array[Vector3] = []
+
+	# The engine gives off the first burst as the node enters the tree.
+	child_entered_tree.connect(
+		func(node: Node) -> void: places.append((node as Node3D).global_position), CONNECT_ONE_SHOT
+	)
+	FallDust.burst(self, point, 1.6).queue_free()
+
+	assert_eq(places, [point] as Array[Vector3])
 
 
 func test_every_modelled_death_lands_inside_its_clip() -> void:

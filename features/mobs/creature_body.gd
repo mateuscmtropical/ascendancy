@@ -57,6 +57,9 @@ const RUN_CLIP: StringName = &"Run"
 const SLOW_WALK_CLIP: StringName = &"WalkSlow"
 const GAIT_CLIPS: Array[StringName] = [IDLE_CLIP, WALK_CLIP, RUN_CLIP, SLOW_WALK_CLIP]
 const ATTACK_CLIP: StringName = &"Attack"
+## O golpe pesado de quem tem clipe próprio (o bandido), e quando ele acerta no clipe (s).
+const HEAVY_CLIP: StringName = &"Attack_Heavy"
+const HEAVY_CLIP_HIT_SECONDS: float = 1.0
 const HIT_CLIP: StringName = &"Hit"
 ## O recuo do golpe leva isto, rápido no começo e freando (nos Souls e no Monster Hunter o inimigo
 ## desliza de 0,2 a 0,4 s dentro do tranco; antes o bicho mudava de lugar num quadro só).
@@ -122,6 +125,8 @@ const NOTICE_MARK_SCREEN_SIZE: float = 0.0012
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
+## Metros fora da tela em que a barra ainda é desenhada.
+const BAR_CULL_MARGIN: float = 4.0
 const BAR_SHADER: Shader = preload("res://features/mobs/creature_bar.gdshader")
 const MARK_SHADER: Shader = preload("res://features/mobs/blow_mark.gdshader")
 
@@ -130,6 +135,9 @@ static var _flash_material: ShaderMaterial
 ## Seguram os modelos já abertos: sem isto o último bicho da espécie a sumir os levava, e o próximo
 ## bando lia tudo do disco de novo (100 ms; bandido, mais de 1 s).
 static var _scenes_in_use: Dictionary[String, PackedScene] = {}
+
+## Another model for this one body (the cart horse wears its harness); empty, the species' own.
+var model_path: String = ""
 
 var _color: Color
 var _flash_seconds: float = 0.0
@@ -180,7 +188,7 @@ var _leap_tween: Tween
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	var path: String = model_path_for(species)
+	var path: String = model_path if model_path != "" else model_path_for(species)
 	var top: float = 0.0
 
 	if ResourceLoader.exists(path):
@@ -279,10 +287,16 @@ func stagger() -> void:
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
-## speed < 1 estica o clipe para o aviso longo do golpe pesado.
+## speed < 1 é o golpe pesado: o clipe dele ou, sem um, o Attack esticado para o aviso longo.
 func wind_up(seconds: float, speed: float = 1.0) -> void:
 	_windup_seconds = seconds
 	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
+
+	if speed < 1.0 and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
+		_play_once(HEAVY_CLIP, HEAVY_CLIP_HIT_SECONDS / seconds)
+
+		return
+
 	_play_once(ATTACK_CLIP, speed)
 
 
@@ -502,6 +516,9 @@ func _leave_fight() -> void:
 	_bar.visible = false
 	_is_busy = true
 
+	if _crystal != null:
+		_crystal.visible = false
+
 
 func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	var clip: StringName = IDLE_CLIP
@@ -711,6 +728,8 @@ func _build_bar(top: float) -> void:
 	_bar.mesh = quad
 	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bar.position.y = top + BAR_ABOVE
+	# O shader segura a barra na borda de cima da tela: sem a folga, ela some antes disso.
+	_bar.extra_cull_margin = BAR_CULL_MARGIN
 	_bar.visible = false
 	add_child(_bar)
 	_name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

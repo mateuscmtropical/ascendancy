@@ -67,10 +67,10 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
 ## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
-## que muda (relatório de 2026-12-09, F10 e F18). Cada um deles sozinho tira uma luta das faixas
-## de tests/unit/test_creature_balance.gd, e dificuldade é decisão do dono: desligada até ele
-## decidir. Sem ela o "!" do susto aparece do mesmo jeito, com o bicho já correndo.
-var is_varied: bool = false
+## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
+## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) fica sem: até o susto
+## juntava cinco num ataque só e eles tiravam 92% da vida do nível 1 (test_creature_balance).
+var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
 var ground: Callable
@@ -133,6 +133,7 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 
 func _ready() -> void:
 	home = global_position
+	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
@@ -341,7 +342,8 @@ func _hunt_close(delta: float) -> void:
 	_wind_up_blow()
 
 
-## O aviso de um golpe: o da espécie ou, às vezes, o pesado (o clipe Attack mais lento).
+## O aviso de um golpe: o da espécie ou, às vezes, o pesado. O slime comum não tem pesado: é o
+## bicho de quem começa, e o dono quer que o nível 1 ganhe dele.
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 

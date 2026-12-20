@@ -27,3 +27,17 @@ func test_a_blow_on_a_shield_throws_more_sparks_and_no_dust() -> void:
 	assert_eq(emitters.size(), 2, "sparks and the star")
 	assert_eq((emitters[0] as CPUParticles3D).amount, HitSparks.SPARKS_ON_SHIELD)
 	sparks.free()
+
+
+## 20/12: the burst left at the origin of the world, set in place a moment too late.
+func test_the_sparks_come_out_where_the_blow_landed() -> void:
+	var point: Vector3 = Vector3(60.0, 2.0, -30.0)
+	var places: Array[Vector3] = []
+
+	# The engine gives off the first burst as the node enters the tree.
+	child_entered_tree.connect(
+		func(node: Node) -> void: places.append((node as Node3D).global_position), CONNECT_ONE_SHOT
+	)
+	HitSparks.burst(self, point, Vector3.FORWARD, false).queue_free()
+
+	assert_eq(places, [point] as Array[Vector3])

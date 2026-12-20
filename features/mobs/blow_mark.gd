@@ -7,7 +7,7 @@ extends RefCounted
 ## (blow_mark.gdshader, material_overlay), sem textura por bicho. Magia, flecha e mordida não têm
 ## lâmina: seguem com o branco de sempre. Só desenho: dano, empurrão e atordoamento não mudam.
 
-## As três versões para o dono escolher no vídeo. `mode` é o único interruptor.
+## As três versões comparadas em vídeo. `mode` é o único interruptor.
 enum Mode {
 	## O clarão branco de CreatureBody.FLASH_SECONDS, nada mais.
 	COMO_HOJE,
@@ -17,8 +17,9 @@ enum Mode {
 	CLARAO_E_RISCO,
 }
 
-## O dono ainda não escolheu: o jogo segue como hoje até ele ver as três.
-const DEFAULT_MODE: Mode = Mode.COMO_HOJE
+## Escolhido pelo Claude em 20/12 (o dono deixou a decisão com ele): é o pedido ao pé da letra, e o
+## clarão curto quase não se percebia no vídeo.
+const DEFAULT_MODE: Mode = Mode.SO_RISCO
 ## Ponto de partida de quem coordenou o pedido (clarão de 1 a 2 quadros, risco some em ~0,3 s),
 ## não medida nem número do dono.
 const SHORT_FLASH_SECONDS: float = 2.0 / 60.0
@@ -27,6 +28,9 @@ const SECONDS: float = 0.3
 ## pequeno na grama).
 const STREAK_HALF_WIDTH: float = 0.05
 const BLOT_RADIUS: float = 0.2
+## O risco não passa disto a partir do golpe: no slime grande ele dava a volta no corpo e nos braços
+## e parecia listra pintada (visto em vídeo, 20/12). Número do Claude.
+const MAX_STREAK_REACH: float = 0.9
 ## A ponta que anda menos que isto de lado (parte do caminho dela) é estocada: mancha, não risco.
 const THRUST_SIDE_SHARE: float = 0.5
 
@@ -36,7 +40,7 @@ static var mode: Mode = DEFAULT_MODE
 var center: Vector3
 ## Normal do plano que a lâmina varreu; zero na mancha.
 var normal: Vector3
-## Até onde a marca vai a partir de center (m): o corpo inteiro no risco, BLOT_RADIUS na mancha.
+## Até onde a marca vai a partir de center (m): MAX_STREAK_REACH no risco, BLOT_RADIUS na mancha.
 var reach: float
 
 
@@ -60,7 +64,7 @@ static func of(creature: Creature, impact: Impact, context: Node) -> BlowMark:
 	mark.reach = BLOT_RADIUS
 
 	if not mark.normal.is_zero_approx():
-		mark.reach = maxf(size.x * 2.0, size.y)
+		mark.reach = minf(maxf(size.x * 2.0, size.y), MAX_STREAK_REACH)
 
 	return mark
 

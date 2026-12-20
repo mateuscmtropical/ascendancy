@@ -16,6 +16,8 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	&"Guard_Run": &"melee/Block_Run",
 	# O corte 1 saindo da guarda, com a preparação longa: acerta quando o aviso do bandido acaba.
 	&"Attack": &"melee/Slash_Windup",
+	# O pesado do jogador: agacha, arma a espada atrás do ombro e avança (F10, a pose própria dele).
+	&"Attack_Heavy": &"melee/Heavy_Slash",
 	&"Hit": &"melee/Hit",
 	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
 	&"Block": &"melee/Shield_Hit",

@@ -10,6 +10,9 @@ uniform vec3 dark_color : source_color = vec3(0.25, 0.54, 0.31);
 // Voltas por segundo do rodopio e quanto a folha balança de lado (radianos).
 uniform float spin_speed = 0.9;
 uniform float sway_angle = 1.1;
+// Rente à lente uma pétala de 10 cm cobre a tela como uma forma chata (relatório de 2026-12-09,
+// A10): encolhe e some por inteiro a camera_clearance metros, como a borboleta.
+uniform float camera_clearance = 2.0;
 
 varying float leaf_pick;
 
@@ -35,7 +38,11 @@ void vertex() {
 	mat3 rotation = tumble_rotation(phase);
 
 	leaf_pick = hash_of(float(INSTANCE_ID) + 7.1);
-	VERTEX = rotation * VERTEX;
+	VERTEX = rotation * VERTEX * smoothstep(
+		camera_clearance,
+		camera_clearance + 1.0,
+		distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD)
+	);
 	NORMAL = rotation * NORMAL;
 }
 

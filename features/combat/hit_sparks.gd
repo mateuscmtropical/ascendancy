@@ -33,8 +33,11 @@ static var _dust_material: StandardMaterial3D
 static func burst(world: Node, point: Vector3, direction: Vector3, is_blocked: bool) -> HitSparks:
 	var sparks: HitSparks = build(direction, is_blocked)
 
+	# Placed before it enters the tree, where the burst leaves at once: set afterwards every spark of
+	# every blow came out at the origin of the world (20/12).
+	sparks.top_level = true
+	sparks.position = point
 	world.add_child(sparks)
-	sparks.global_position = point
 
 	if sparks.is_inside_tree():
 		sparks.get_tree().create_timer(LIFE_SECONDS).timeout.connect(sparks.queue_free)

@@ -4,7 +4,7 @@ extends Node3D
 ## jogador (vai até o bicho mais perto e corta com a espada) com uma das táticas de Tactic, e no fim
 ## emite finished com o placar e o imprime numa linha. A luta acaba no primeiro tombo do jogador,
 ## com o bando inteiro morto ou em MAX_SECONDS. Argumentos:
-## --creature=boar|slime|slime_brute|wolf|goblin_ragged|goblin|bandit,
+## --creature=<nome de SPECIES_BY_NAME>,
 ## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie),
 ## --groups=N (bandos separados, cada um vindo de um lado; padrão 1), --seed=N (outra luta com os
 ## mesmos números; padrão FIGHT_SEED).
@@ -35,6 +35,10 @@ const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"goblin_ragged": Creature.Species.GOBLIN_RAGGED,
 	"goblin": Creature.Species.GOBLIN,
 	"bandit": Creature.Species.BANDIT,
+	"pig": Creature.Species.PIG,
+	"cow": Creature.Species.COW,
+	"horse": Creature.Species.HORSE,
+	"zebra": Creature.Species.ZEBRA,
 }
 const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"sword": Tactic.SWORD,
@@ -44,6 +48,8 @@ const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 ## Linha com o placar em JSON, para quem roda a luta em outro processo (test_creature_balance).
 const DATA_PREFIX: String = "LUTA_DATA "
 const ARCHERS: int = 2
+## Bicho que não ataca (fazenda) não tem alcance próprio: o piloto corta daqui (mais 0,6 m).
+const TAME_REACH: float = 1.2
 ## Semente do sorteio de cada bicho (mais o número dele): a mesma luta sai igual em toda corrida.
 const FIGHT_SEED: int = 1100
 const GROUP_DISTANCE: float = 14.0
@@ -154,7 +160,7 @@ func summary() -> FightSummary:
 func _fight(target: Creature, delta: float) -> void:
 	var to_target: Vector3 = target.global_position - _player.global_position
 	var distance: float = Vector2(to_target.x, to_target.z).length()
-	var reach: float = CreatureStats.REACH_BY_SPECIES[species] + 0.6
+	var reach: float = CreatureStats.REACH_BY_SPECIES.get(species, TAME_REACH) + 0.6
 	var is_guarding: bool = tactic != Tactic.SWORD
 	var threat: Creature = _threat()
 
@@ -201,7 +207,7 @@ func _look_at(point: Vector3) -> void:
 
 ## O bicho perto que avisa um golpe que vale o escudo.
 func _threat() -> Creature:
-	if CreatureStats.ENERGY_BY_SPECIES[species] < BLOCK_WORTH_ENERGY:
+	if CreatureStats.ENERGY_BY_SPECIES.get(species, 0.0) < BLOCK_WORTH_ENERGY:
 		return null
 
 	for creature in _creatures:
