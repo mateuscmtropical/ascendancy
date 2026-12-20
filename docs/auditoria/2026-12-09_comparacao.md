@@ -119,6 +119,7 @@ Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
 - **Falta:** gente e lojas funcionando, ruas calçadas (o chão é terra batida), zona segura, música; degraus no lugar das rampas (a cidade média tem duas faixas vazias de uns 48 m); casarão aberto por trás; fps medido dentro da cidade grande; vídeo no jogo de verdade.
+- **20/12, refeitas por pedido do dono ("ridículas"):** plano em `docs/review/cidades_plano.md`. No ramo `mundo/cidades-vivas`, ainda fora da main: as duas vilas com rua calçada, casas viradas para a rua, quintais, árvores, praça e pórtico; e a massa de longe com telhado e cor em todos os lugares. Cidade grande, cidade média e postos seguem no desenho antigo.
 
 ### P22 — Chefes, mini chefes, chave do andar e ilha do lago (pedido do dono, 08/12)
 Status: ABERTO — os lugares estão no plano do andar (`world/floors/floor1_layout.json`), mas não há nenhum chefe no jogo: nem modelo, nem luta, nem saque raro/épico, nem chave.

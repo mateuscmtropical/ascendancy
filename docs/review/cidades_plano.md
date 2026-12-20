@@ -42,7 +42,7 @@ Leyndell, Oxenfurt e as vilas de Dragon Quest XI ficaram de fora: não achamos m
 4. Casa sempre de frente para a rua. Empena cega só aparece entre vizinhas.
 5. Vila é um patamar só. Cidade em degraus fica com escada e muro de arrimo, sem rampa de 48 m vazia.
 6. Massa de longe: parede, telhado e janela do próprio modelo numa malha só, com a cor no vértice e um
-   material para todas as casas. Troca a 110 m (era 150 m). Vale para todos os lugares.
+   material para todas as casas. Troca a 70 m (era 150 m). Vale para todos os lugares.
 7. Tudo em MultiMesh por pedaço, com alcance próprio; sombra só nos anéis perto.
 8. Gente andando na rua fica para depois: precisa de rotina de aldeão, que não existe no mundo aberto.
 
