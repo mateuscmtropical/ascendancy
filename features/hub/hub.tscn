@@ -6792,7 +6792,7 @@ hair_color = Color(0.550, 0.270, 0.150, 1)
 position = Vector3(-46.000, 1.200, -13.000)
 rotation = Vector3(0.000, 1.571, 0.000)
 activity = 1
-idle_animation = &"ual1/Idle_Talking"
+idle_animation = &"ual1/Idle"
 animation_offset_seconds = 0.2
 
 [node name="Guard" parent="Townsfolk" instance=ExtResource("120_ext")]
