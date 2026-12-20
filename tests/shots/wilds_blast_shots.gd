@@ -76,7 +76,7 @@ var _last_frame_usec: int = 0
 
 func _ready() -> void:
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
-	# Como o dono joga (MSAA 2x nas opções): sem isto o dragão branco do dono (20/12) não saía no vídeo.
+	# Como o dono joga (MSAA 2x): sem isto o dragão branco dele (20/12) não saía no vídeo.
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 	_read_arguments()
 	_aim_player.call_deferred()
