@@ -189,3 +189,54 @@ func test_the_locked_target_wins_over_the_hunter_and_none_turns_the_line_off() -
 
 	assert_almost_eq(with_lock.x, locked.x, 0.001)
 	assert_eq(PlayerCamera.sight_target_for(Vector3.INF, Vector3.INF), Vector4.ZERO)
+
+
+func test_calm_and_held_framing_skip_pair_physics_queries() -> void:
+	var before: int
+
+	_camera.is_fighting = false
+	_camera.lock_focus = _player.global_position + Vector3(0.0, 0.0, -3.0)
+	before = _camera.pair_query_count()
+
+	for _frame in 10:
+		_camera._process(1.0 / 60.0)
+
+	assert_eq(_camera.pair_query_count(), before, "fora de combate não consulta física")
+
+	_camera.is_fighting = true
+	_camera.hold_framing()
+	before = _camera.pair_query_count()
+	_camera._process(1.0 / 60.0)
+
+	assert_eq(_camera.pair_query_count(), before, "com hold_framing não consulta física")
+
+
+func test_a_creature_already_beside_the_body_skips_pair_physics_queries() -> void:
+	var before: int
+
+	_camera.is_fighting = true
+	_camera.hunter_focus = _player.global_position + Vector3(2.0, 0.0, -3.0)
+	before = _camera.pair_query_count()
+
+	for _frame in 10:
+		_camera._process(1.0 / 60.0)
+
+	assert_eq(_camera.pair_query_count(), before, "ombro calmo já satisfaz PAIR_GAP")
+
+
+func test_sight_globals_are_sent_only_when_body_or_target_moves() -> void:
+	var before: int
+
+	_camera.make_current()
+	_camera._process(1.0 / 60.0)
+	before = _camera.sight_write_count()
+
+	for _frame in 10:
+		_camera._process(1.0 / 60.0)
+
+	assert_eq(_camera.sight_write_count(), before, "parado não reenvia globais")
+
+	_camera.hunter_focus = _player.global_position + Vector3(0.0, 0.0, -4.0)
+	_camera._process(1.0 / 60.0)
+
+	assert_eq(_camera.sight_write_count(), before + 1, "só o alvo mudou")
