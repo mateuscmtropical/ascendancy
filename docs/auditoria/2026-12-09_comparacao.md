@@ -574,7 +574,7 @@ Status: FEITO, falta o dono ver
 
 - **Pedido:** "eu cresci a de vida e a de mana cresceu junto, então nem preciso dizer que está errado, certo? E acho que o limite deveria ser até metade da tela, e talvez começar com a barra de vida ocupando menos espaço seja melhor pra dar uma sensação de progressão maior, junto da mana também".
 - **Feito:** cada barra cresce só com o atributo dela, até o meio da tela. A vida começa com 200 px (eram 350) e a mana com 130. O fio de XP tem tamanho fixo. Larguras: número do Claude, dono não escolheu.
-- **Ganho por ponto (20/12):** o dono escolheu ganho fixo: "Acho que fixo é melhor mesmo. Pesquise referencias de como os jogos fizeram isso e aplique no nosso. Inclusive do máximo". Feito pelas tabelas do Elden Ring: todo atributo para no 99 (era 40) e dá menos depois do 40 e do 60. Vida: 200 no começo, 680 no 40, 880 no 60, 997 no 99 (era 161.876 no 40). Tabela e fontes: `docs/review/atributos_referencias.md`. A barra se alonga com o máximo dela e chega ao meio da tela no 99.
+- **Ganho por ponto (20/12):** o dono escolheu ganho fixo: "Acho que fixo é melhor mesmo. Pesquise referencias de como os jogos fizeram isso e aplique no nosso. Inclusive do máximo". Feito pelas tabelas do Elden Ring: todo atributo para no 99 (era 40) e dá menos nos níveis altos (a mana só a partir do 60, a estamina do 40, vida e força nos dois). Vida: 200 no começo, 680 no 40, 880 no 60, 997 no 99 (era 161.876 no 40). Tabela e fontes: `docs/review/atributos_referencias.md`. A barra se alonga com o máximo dela e chega ao meio da tela no 99.
 - **Em aberto:** o dano das magias não cresce com atributo nenhum (a inteligência só libera).
 
 ---

@@ -6,7 +6,7 @@ extends RefCounted
 ## the level panel (LevelPointRows) plans the points and PlayerCombat.spend_points spends them.
 ##
 ## A point adds a fixed amount, never a share of the total (the owner, 20/12), as in Elden Ring:
-## less past each soft cap, and nothing past 99. Sources: docs/review/atributos_referencias.md.
+## less past the soft caps, and nothing past 99. Sources: docs/review/atributos_referencias.md.
 ##
 ## Claude's numbers, the owner did not pick them: GAIN_BY_STAT, and INTELLIGENCE_BY_SPELL, what each
 ## spell asks for. The fireball and the cut need only the starting intelligence, so a hero who
