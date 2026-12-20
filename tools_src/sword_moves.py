@@ -14,7 +14,7 @@ from sword_rig import P, T
 
 # how far back to the guard a cut already is when the next one may start
 RISE_SHARE = 0.4
-LAST_CUT_RISE_SHARE = 0.5
+LAST_CUT_RISE_SHARE = 0.75
 KEPT_RISING = ("foot", "sole", "sword", "blade", "elbow_r")
 
 GUARD = {
@@ -38,6 +38,17 @@ def rising(held: dict, guard: dict, share: float) -> dict:
     kept = {channel: value for channel, value in held.items() if channel.startswith(KEPT_RISING)}
 
     return {**{channel: value.lerp(guard[channel], share) for channel, value in held.items()}, **kept}
+
+
+def stepping_in(held_frame: float, end_frame: float, hold_end: dict) -> list:
+    """The keys of the way up from the long lunge that ends a combo: the front foot lifts and steps back in under the
+    rising hips, down again by the frame the next cut may start. With that foot left out in the lunge the hips could
+    not come up, and the body stayed crouched for half a second after the last cut (comparison A02). Numbers of Claude,
+    the owner did not choose them."""
+    middle = (held_frame + end_frame) * 0.5
+    foot = hold_end["foot_l"]
+
+    return [(middle, {"foot_l": P(foot.x, foot.y + 0.2, 0.07)}), (end_frame, hold_end)]
 
 
 # Cut 1, right to left: the body rises and winds back, the left foot lunges, the hips sink low and the sword
@@ -125,7 +136,9 @@ CUT3_THROUGH = pose(
     sword=P(0.22, 0.42, -0.16), blade=P(0.1, 0.85, 0.5), shield=P(-0.16, 0.14, -0.14), sole_r=T(-20, 55),
 )
 CUT3_HOLD = pose(CUT3_THROUGH, pelvis=P(0.0, 0.46, -0.34), chest=T(5, 38), blade=P(0.1, 0.86, 0.46))
-CUT3_HOLD_END = rising(CUT3_HOLD, GUARD, LAST_CUT_RISE_SHARE)
+# where the front foot stands after the last cut's step back in (stepping_in)
+FOOT_STEPPED_IN = {"foot_l": P(-0.10, 0.50, 0.0)}
+CUT3_HOLD_END = {**rising(CUT3_HOLD, GUARD, LAST_CUT_RISE_SHARE), **FOOT_STEPPED_IN}
 # The plunge (UnarmedFighter.PLUNGE_*): in the air the body is curled on PLUNGE_TUCK, sword high and both knees
 # drawn up under it (Elden Ring's jump attack closes the body in the air; with the legs hanging half open it read
 # badly, comparison A18); over the last of the fall the game runs the clip on to PLUNGE_UP, front leg reaching for
@@ -138,6 +151,13 @@ PLUNGE_UP = pose(
 PLUNGE_TUCK = pose(
     PLUNGE_UP, foot_l=P(-0.08, 0.50, 0.30), sole_l=T(4, 20), foot_r=P(0.18, 0.08, 0.36), sole_r=T(-25, 55),
 )
+# landing the body takes the whole fall: the hips sink lower than in the cut on foot and the trunk goes down over the
+# front knee with the blade (Elden Ring's lands in a deep crouch), then it comes up as after the overhead cut
+PLUNGE_LANDED = pose(
+    CUT3_THROUGH, pelvis=P(0.0, 0.42, -0.46), hips=T(0, 20), chest=T(4, 46), head=T(0, 4),
+    sword=P(0.22, 0.44, -0.12), blade=P(0.1, 0.92, 0.36),
+)
+PLUNGE_SUNK = pose(PLUNGE_LANDED, pelvis=P(0.0, 0.42, -0.49), chest=T(5, 48))
 # the frames of the plunge clip: curled in the air until PLUNGE_TUCK_END, reaching for the ground from PLUNGE_REACH
 # (0.62 s, UnarmedFighter.PLUNGE_HOLD_SECONDS) to the held sword's last frame
 PLUNGE_TUCK_END = 12
@@ -162,8 +182,13 @@ HIT = pose(
 # the weight comes back over the front foot, the head still trailing the trunk
 HIT_SETTLED = pose(HIT, pelvis=P(0.02, -0.14, -0.20), hips=T(-34, 0), chest=T(-42, -4, -4), head=T(-8, 2, -2),
                    shield=P(-0.14, 0.22, -0.10), sword=P(0.34, 0.02, -0.34))
-# A blow caught on the buckler: it is driven back into the chest and the knees give.
-SHIELD_HIT = pose(BLOCK, pelvis=P(0.0, -0.10, -0.27), chest=T(-40, 16), shield=P(-0.20, 0.19, 0.08), head=T(-4, 12))
+# A blow caught on the buckler: it is driven back to the shoulder and tips up, the trunk is thrown back behind it and
+# the knees give. (Pulled in by 8 cm only, the arm did not read as struck: comparison A09; in Elden Ring the shield
+# jumps and the shoulders go with it.) Numbers of Claude, the owner did not choose them.
+SHIELD_HIT = pose(
+    BLOCK, pelvis=P(0.0, -0.14, -0.27), hips=T(-36, 2), chest=T(-52, 2, -8), head=T(-8, 2),
+    shield=P(-0.26, 0.17, 0.16), face=P(-0.5, 0.75, 0.5), elbow_l=P(-0.8, -0.2, -0.8),
+)
 # Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, the sword hand held
 # at the belly with the elbow bent and the blade up and forward, ready (the owner: a hanging arm "makes no sense,
 # walking it looks as if he cannot move the arm").
@@ -207,10 +232,11 @@ CLIPS = {
     ],
     "Chop": [
         (0, CUT2_HOLD_END), (5, CUT3_RISING), (9, CUT3_TOP), (10.5, CUT3_LAG), (12, CUT3_HIT), (14, CUT3_THROUGH), (17, CUT3_HOLD),
-        (27, CUT3_HOLD_END), (32, FEET_BACK), (35, FEET_HOME), (38, GUARD),
+        *stepping_in(17, 27, CUT3_HOLD_END), (32, FEET_BACK), (35, FEET_HOME), (38, GUARD),
     ],
     "Jump_Chop": [
-        (0, PLUNGE_TUCK), (PLUNGE_TUCK_END, PLUNGE_TUCK), (PLUNGE_REACH, PLUNGE_UP), (PLUNGE_HELD, PLUNGE_UP), (22, CUT3_HIT), (24, CUT3_THROUGH), (27, CUT3_HOLD), (33, CUT3_HOLD_END),
+        (0, PLUNGE_TUCK), (PLUNGE_TUCK_END, PLUNGE_TUCK), (PLUNGE_REACH, PLUNGE_UP), (PLUNGE_HELD, PLUNGE_UP), (22, CUT3_HIT),
+        (24, PLUNGE_LANDED), (26, PLUNGE_SUNK), *stepping_in(26, 33, CUT3_HOLD_END),
         (36, FEET_BACK), (38, FEET_HOME), (40, GUARD),
     ],
     "Blocking_Loop": [(0, BLOCK), (13, BLOCK_SETTLED), (26, BLOCK)],
@@ -361,7 +387,7 @@ CLIPS["Run_Slash"] = [
 # The overhead cut from the guard, for the mace and the axe (FighterMoves.Moveset.SMASH): cut 3 with its own way up.
 CLIPS["Smash"] = [
     (0, GUARD), (6, CUT3_RISING), (10, CUT3_TOP), (11.5, CUT3_LAG), (13, CUT3_HIT), (15, CUT3_THROUGH), (18, CUT3_HOLD),
-    (28, CUT3_HOLD_END), (33, FEET_BACK), (36, FEET_HOME), (39, GUARD),
+    *stepping_in(18, 28, CUT3_HOLD_END), (33, FEET_BACK), (36, FEET_HOME), (39, GUARD),
 ]
 # The thrusts of the spear and the dagger (Moveset.THRUST), in a straight line: the hand draws back to the right hip
 # with the point at the target and the trunk wound, then the front foot lunges and the arm goes out straight. The
