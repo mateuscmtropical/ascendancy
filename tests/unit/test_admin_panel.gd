@@ -120,6 +120,15 @@ func test_a_level_up_comes_as_in_play_and_down_only_lowers_the_number() -> void:
 	assert_eq(_combat.level, 1)
 
 
+func test_a_lower_level_stays_after_the_next_kill() -> void:
+	_panel.step("Level", 39)
+	_combat.earn_xp(3000.0)
+	_panel.step("Level", -35)
+	_combat.earn_xp(1.0)
+
+	assert_eq(_combat.level, 5)
+
+
 func test_points_and_coins_never_go_below_zero() -> void:
 	_panel.step("Points", 3)
 

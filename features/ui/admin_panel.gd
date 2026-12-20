@@ -180,6 +180,10 @@ func _step_level(n: int) -> void:
 
 	combat.level = maxi(1, combat.level + mini(n, 0))
 
+	# XP of the higher level would jump several levels back up on the next kill.
+	if combat.xp >= combat.xp_needed():
+		combat.xp = 0.0
+
 
 func _step_points(n: int) -> void:
 	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
