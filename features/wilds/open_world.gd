@@ -15,7 +15,7 @@ var horizon: WildsHorizon
 var player: PlayerController
 var day_night: DayNightCycle
 ## As cidades do andar (várias por andar), cada uma segura ou não; o andar as dá antes de open.
-## Vazio com clareira de vila: a vila do andar, segura.
+## Sem elas: a vila da clareira e as cidades e vilas do plano do andar, todas seguras.
 var towns: Array[TownZone] = []
 
 var grass: WildsGrass = WildsGrass.new()
@@ -44,11 +44,12 @@ var _ground_clearing: WildsClearing
 func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
 	_clearing = clearing
 
-	if clearing != null and towns.is_empty():
-		towns.append(TownZone.new(WildsClearing.HUB_CITY_CUTOUT))
+	if towns.is_empty():
+		towns = _safe_towns(floor_index, clearing)
 
 	if player != null:
 		(player.get_node(^"PlayerCombat") as PlayerCombat).towns = towns
+		(player.get_node(^"PlayerCombat") as PlayerCombat).waking.connect(start_at)
 	streamer.open_world(world_seed, floor_index, clearing)
 	## O relevo lê uma cópia da clareira com os lugares do plano do andar (cidades, postos,
 	## acampamentos), também no mundo sem vila: relva e miudezas leem essa, para não nascerem nos
@@ -109,6 +110,20 @@ func travel_to(spot: Vector2) -> void:
 	await get_tree().physics_frame
 	_put_player(TravelLanding.near(player.get_world_3d().direct_space_state, spot, _street_at))
 	player.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## A vila murada da clareira e cada cidade ou vila do plano, pela área construída (WildsPlace.core).
+static func _safe_towns(floor_index: int, clearing: WildsClearing) -> Array[TownZone]:
+	var safe: Array[TownZone] = []
+
+	if clearing != null:
+		safe.append(TownZone.new(WildsClearing.HUB_CITY_CUTOUT))
+
+	for place in WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1)):
+		if place.kind in WildsPlace.KIND_BY_TOWN.values():
+			safe.append(TownZone.new(place.core()))
+
+	return safe
 
 
 func _put_player(here: Vector3) -> void:

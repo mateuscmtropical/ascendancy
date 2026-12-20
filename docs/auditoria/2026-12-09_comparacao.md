@@ -134,7 +134,16 @@ Status: ADIADO pelo dono em 19/12 — "não consegui ver diferença gráfica, ma
 Status: ADIADO pelo dono em 15/12 — "deixar pra depois".
 
 ### P25 — Pedidos do teste de 07/12 a conferir um por um
-Status: ABERTO — parte já foi feita, mas ninguém conferiu a lista inteira no jogo: noite escura demais; músico do coreto sem instrumento e som que não sai dele; arma guardada ao entrar na estalagem; ninguém apanha nem morre na cidade; estamina só gasta em combate; mais variações de armas e roupas com status; cada loja vende só o da especialidade; dinheiro à vista no inventário; primeiras missões (o fazendeiro e os javalis).
+Status: FEITO, falta o dono ver (20/12, ramo jogo/lista-0712) — conferido ponto a ponto no código e em prints de hoje.
+- **Noite escura demais:** em prints à meia-noite (praça, avenida e fora do portão) dá para ver chão, rua e casas. Nada mudou hoje.
+- **Músico do coreto:** não tinha instrumento e a música era a trilha da vila. Agora a musicista segura um alaúde e dedilha, e o som sai dela e some com a distância (45 m); perto dela a trilha abaixa. De noite ela descansa (`bandstand_bard.gd`; referência: os bardos de Skyrim e The Witcher 3). Distâncias, volumes e horário: números do Claude, dono não escolheu.
+- **Arma guardada na estalagem:** já valia em toda a vila: entrou, a arma vai para a bainha (`weapon_hands.gd`).
+- **Ninguém apanha nem morre na cidade:** só valia na vila inicial; agora vale em toda cidade e vila do mapa (postos e acampamentos continuam perigosos).
+- **Estamina só em combate:** já estava (`Vitals.stamina_is_free`).
+- **Armas e roupas:** oito armas, cada tipo com os próprios status fixos (`item_catalog.gd`); roupas com status, e as que caem de bicho vêm com defesa sorteada pela raridade (`gear_roll.gd`). Arma ainda não cai de bicho com status sorteado.
+- **Loja só da especialidade:** já estava (`shop_catalog.gd`), na venda e na compra.
+- **Dinheiro à vista no inventário:** já estava (`inventory_screen.gd`).
+- **Primeiras missões:** quatro, a do fazendeiro com os javalis e mais slimes, lobos e bandidos (`quest_catalog.gd`).
 
 ### P26 — Magia nova: dragão chinês gigante (pedido do dono, 19/12)
 Status: EM ANDAMENTO — 19/12, ramo magia/dragao-cara. Visual de energia aprovado ("Boa, ficou massa"); faltam os ajustes do vídeo v2, no fim da lista. Magia na roda; um toque solta, segurando mira de cima.
