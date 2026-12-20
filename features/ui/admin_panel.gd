@@ -143,8 +143,14 @@ func refresh() -> void:
 		_values[row].text = str(value_of(row))
 
 
+## Esc closes the open panel before the options menu sees it: opened over the panel, the menu took
+## the mouse back on closing and left the panel without a pointer.
 func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
+
+	if is_open() and event.is_action_pressed(LevelUpNotice.CLOSE_ACTION):
+		get_viewport().set_input_as_handled()
+		set_open(false)
 
 	if key != null and key.pressed and not key.echo and key.physical_keycode in TOGGLE_KEYS:
 		get_viewport().set_input_as_handled()
@@ -177,6 +183,11 @@ func _step_coins(n: int) -> void:
 ## (PlayerCombat.POINT_GROWTH on the starting maximum).
 func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 	var level: int = combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n)
+	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
+
+	# A plan that now passes the top would leave the level panel's Confirm dead.
+	if notice != null and not combat.attributes.can_raise(stat, notice.point_rows().planned(stat)):
+		notice.point_rows().undo()
 
 	if not HeroAttributes.POOL_BY_STAT.has(stat):
 		return

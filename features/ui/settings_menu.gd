@@ -153,5 +153,6 @@ func _on_restore_world_pressed() -> void:
 ## O menu fecha antes: ao fechar ele prende o mouse, e o painel o solta de novo.
 func _on_admin_pressed() -> void:
 	_play_interface_sound(CLICK_SOUND)
+	get_tree().call_group(AdminPanel.GROUP, &"set_open", false)
 	hide()
 	get_tree().call_group(AdminPanel.GROUP, &"set_open", true)
