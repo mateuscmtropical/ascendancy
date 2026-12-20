@@ -90,18 +90,28 @@ func test_the_village_is_as_dressed_as_the_reference() -> void:
 	var lamps: Array = dressing.filter(
 		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.LAMP_POST
 	)
-	var fountains: Array = dressing.filter(
-		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.FOUNTAIN_SMALL
-	)
-	var mills: Array = dressing.filter(
-		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.WINDMILL
-	)
 
 	assert_gt(float(dressing.size()) / _layout.houses.size(), PIECES_PER_HOUSE)
 	assert_gt(lamps.size(), 8)
 	assert_gt(_layout.yards.size(), 10)
-	assert_eq(fountains.size(), 1)
-	assert_eq(mills.size(), 1, "a landmark outside the wall")
+
+
+func test_the_domes_village_has_its_landmarks_and_only_its_own_houses() -> void:
+	var theme: Dictionary = WildsVillageTheme.DOMES
+	var counts: Dictionary[int, int] = {}
+	var own: Array = theme[&"main"] + theme[&"lane"] + theme[&"square"].values()
+
+	for piece: Array in _layout.pieces:
+		counts[piece[0]] = counts.get(piece[0], 0) + 1
+
+	assert_eq(WildsVillageTheme.of(_place), theme)
+	assert_eq(counts.get(WildsPlaceParts.Part.DOME_CHURCH, 0), 1)
+	assert_eq(counts.get(WildsPlaceParts.Part.DOME_BELL_TOWER, 0), 1)
+	assert_eq(counts.get(WildsPlaceParts.Part.DOME_EGG, 0), 1)
+	assert_eq(counts.get(WildsPlaceParts.Part.DOME_PORTAL, 0), 2, "one at each end")
+	assert_gt(counts.get(WildsPlaceParts.Part.UMBRELLA_PINE, 0), 8)
+	assert_gt(counts.get(WildsPlaceParts.Part.WHEAT, 0), 100)
+	assert_true(_layout.house_parts.all(own.has), "no house borrowed from another town")
 
 
 func test_every_planned_piece_and_plant_lands_in_one_chunk() -> void:
@@ -150,7 +160,7 @@ func test_both_villages_have_their_own_plan_and_no_seed_changes_it() -> void:
 
 
 func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
-	for part: int in WildsVillagePlan.PALETTE:
+	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsVillageTheme.DOMES[&"main"]:
 		var mass: ArrayMesh = WildsPlaceModels.far_mesh_of(part)
 		var colors: PackedColorArray = mass.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var tones: Dictionary[Color, bool] = {}

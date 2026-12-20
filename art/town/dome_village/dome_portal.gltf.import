@@ -1,0 +1,9 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[params]
+
+import_script/path="res://features/audio/tag_ground_surfaces.gd"

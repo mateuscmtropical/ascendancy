@@ -1,8 +1,8 @@
 class_name WildsPlaceForms
 extends RefCounted
 ## As medidas e as cores das peças de cidade e vila feitas de formas simples, onde a arte ainda não
-## tem modelo: cerca, pórtico, moinho, varal, fileira de horta, lenha, meda de feno, poço, quadro de
-## avisos, janela, tina de flores e espantalho. Só dados; quem monta a malha é WildsPlaceShapes.
+## tem modelo: cerca, pórtico, canteiro, varal, fileira de horta, lenha, meda de feno, poço, quadro
+## de avisos, janela, tina de flores e espantalho. Só dados; quem monta a malha é WildsPlaceShapes.
 
 enum Form { BOX, PRISM, CYLINDER, CONE, BALL }
 
@@ -23,6 +23,7 @@ const LINEN: Color = Color(0.95, 0.93, 0.88)
 const BLUE_CLOTH: Color = Color(0.33, 0.5, 0.68)
 const RED_CLOTH: Color = Color(0.74, 0.28, 0.22)
 const FLOWER: Color = Color(0.82, 0.3, 0.38)
+const SALVIA: Color = Color(0.82, 0.12, 0.12)
 const PALE_FLOWER: Color = Color(0.98, 0.82, 0.4)
 const SHUTTER: Color = Color(0.2, 0.42, 0.4)
 const GLASS: Color = Color(0.2, 0.29, 0.42)
@@ -83,59 +84,26 @@ const FORMS: Dictionary[StringName, Array] = {
 		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(-2.75, 4.15, 0.0), DARK_WOOD],
 		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(2.75, 4.15, 0.0), DARK_WOOD],
 	],
-	&"windmill":
+	&"flower_bed":
 	[
-		[Form.CYLINDER, Vector3(7.0, 1.6, 7.0), Vector3(0.0, 0.4, 0.0), STONE],
-		[Form.CYLINDER, Vector3(6.2, 4.6, 6.2), Vector3(0.0, 3.4, 0.0), PLASTER],
-		[Form.CYLINDER, Vector3(5.3, 4.4, 5.3), Vector3(0.0, 7.4, 0.0), PLASTER],
-		[Form.CYLINDER, Vector3(6.4, 0.3, 6.4), Vector3(0.0, 5.5, 0.0), WOOD],
-		[Form.CYLINDER, Vector3(5.7, 0.35, 5.7), Vector3(0.0, 9.6, 0.0), DARK_WOOD],
-		[Form.CONE, Vector3(6.4, 3.2, 6.4), Vector3(0.0, 11.3, 0.0), ROOF],
-		[Form.BOX, Vector3(1.3, 2.3, 0.4), Vector3(0.0, 1.6, 3.15), DARK_WOOD],
-		[Form.BOX, Vector3(0.8, 1.0, 0.4), Vector3(0.0, 6.7, 2.5), SLATE],
-		[Form.BOX, Vector3(0.5, 0.5, 2.2), Vector3(0.0, 9.0, 3.1), DARK_WOOD],
-		[
-			Form.BOX,
-			Vector3(0.24, 13.0, 0.2),
-			Vector3(0.0, 9.0, 3.95),
-			WOOD,
-			Vector3(0.0, 0.0, 35.0)
-		],
-		[
-			Form.BOX,
-			Vector3(0.24, 13.0, 0.2),
-			Vector3(0.0, 9.0, 3.95),
-			WOOD,
-			Vector3(0.0, 0.0, 125.0)
-		],
-		[
-			Form.BOX,
-			Vector3(1.5, 4.8, 0.08),
-			Vector3(-2.82, 11.4, 4.05),
-			LINEN,
-			Vector3(0.0, 0.0, 35.0)
-		],
-		[
-			Form.BOX,
-			Vector3(1.5, 4.8, 0.08),
-			Vector3(2.82, 6.6, 4.05),
-			LINEN,
-			Vector3(0.0, 0.0, 35.0)
-		],
-		[
-			Form.BOX,
-			Vector3(1.5, 4.8, 0.08),
-			Vector3(-2.4, 6.18, 4.05),
-			LINEN,
-			Vector3(0.0, 0.0, 125.0)
-		],
-		[
-			Form.BOX,
-			Vector3(1.5, 4.8, 0.08),
-			Vector3(2.4, 11.82, 4.05),
-			LINEN,
-			Vector3(0.0, 0.0, 125.0)
-		],
+		[Form.BOX, Vector3(2.3, 0.2, 0.9), Vector3(0.0, 0.08, 0.0), STONE],
+		[Form.BOX, Vector3(2.1, 0.06, 0.7), Vector3(0.0, 0.18, 0.0), SOIL],
+		[Form.BALL, Vector3(0.5, 0.34, 0.66), Vector3(-0.84, 0.28, 0.0), LEAF],
+		[Form.BALL, Vector3(0.5, 0.34, 0.66), Vector3(-0.42, 0.28, 0.0), DARK_LEAF],
+		[Form.BALL, Vector3(0.5, 0.34, 0.66), Vector3(0.0, 0.28, 0.0), LEAF],
+		[Form.BALL, Vector3(0.5, 0.34, 0.66), Vector3(0.42, 0.28, 0.0), DARK_LEAF],
+		[Form.BALL, Vector3(0.5, 0.34, 0.66), Vector3(0.84, 0.28, 0.0), LEAF],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(-0.95, 0.56, 0.18), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(-0.76, 0.56, -0.2), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(-0.57, 0.56, 0.0), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(-0.38, 0.56, 0.18), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(-0.19, 0.56, -0.2), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.0, 0.56, 0.0), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.19, 0.56, 0.18), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.38, 0.56, -0.2), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.57, 0.56, 0.0), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.76, 0.56, 0.18), SALVIA],
+		[Form.CONE, Vector3(0.17, 0.4, 0.17), Vector3(0.95, 0.56, -0.2), SALVIA],
 	],
 	&"clothesline":
 	[

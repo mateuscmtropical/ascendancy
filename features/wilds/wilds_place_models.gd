@@ -49,6 +49,7 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownAzulejo": Color(0.7, 0.74, 0.8),
 	&"M_TownGlass": Color(0.2, 0.28, 0.4),
 	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
+	&"M_BoardWall": Color(0.8, 0.8, 0.8),
 }
 const FAR_WOOD_TRIANGLES: int = 700
 

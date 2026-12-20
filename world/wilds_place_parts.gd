@@ -49,8 +49,22 @@ enum Part {
 	FLAME,
 	PROXY,
 	COLLIDER,
+	DOME_PORCH_A,
+	DOME_PORCH_B,
+	DOME_LONG_A,
+	DOME_LONG_B,
+	DOME_TALL_A,
+	DOME_TALL_B,
+	DOME_SMALL_A,
+	DOME_SMALL_B,
+	DOME_CHURCH,
+	DOME_BELL_TOWER,
+	DOME_PORTAL,
+	DOME_EGG,
+	UMBRELLA_PINE,
+	WHEAT,
+	FLOWER_BED,
 	VILLAGE_GATE,
-	WINDMILL,
 	FENCE,
 	CLOTHESLINE,
 	CROP_ROW,
@@ -264,13 +278,58 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"range": 140.0,
 	},
 	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
-	Part.WINDMILL:
+	Part.DOME_PORCH_A:
+	{"model": "res://art/town/dome_village/dome_porch_a.gltf", "size": Vector3(9.0, 8.2, 10.8)},
+	Part.DOME_PORCH_B:
+	{"model": "res://art/town/dome_village/dome_porch_b.gltf", "size": Vector3(9.0, 8.2, 10.8)},
+	Part.DOME_LONG_A:
+	{"model": "res://art/town/dome_village/dome_long_a.gltf", "size": Vector3(11.0, 7.6, 7.9)},
+	Part.DOME_LONG_B:
+	{"model": "res://art/town/dome_village/dome_long_b.gltf", "size": Vector3(11.0, 7.6, 7.9)},
+	Part.DOME_TALL_A:
+	{"model": "res://art/town/dome_village/dome_tall_a.gltf", "size": Vector3(8.4, 9.9, 9.9)},
+	Part.DOME_TALL_B:
+	{"model": "res://art/town/dome_village/dome_tall_b.gltf", "size": Vector3(8.4, 9.9, 9.9)},
+	Part.DOME_SMALL_A:
+	{"model": "res://art/town/dome_village/dome_small_a.gltf", "size": Vector3(7.2, 7.0, 8.2)},
+	Part.DOME_SMALL_B:
+	{"model": "res://art/town/dome_village/dome_small_b.gltf", "size": Vector3(7.2, 7.0, 8.2)},
+	Part.DOME_CHURCH:
 	{
-		"painted": &"windmill",
+		"model": "res://art/town/dome_village/dome_church.gltf",
+		"size": Vector3(17.0, 29.0, 19.6),
+		"range": 420.0,
+		"shadow": true,
+	},
+	Part.DOME_BELL_TOWER:
+	{
+		"model": "res://art/town/dome_village/dome_bell_tower.gltf",
+		"size": Vector3(6.4, 14.0, 6.2),
 		"range": 380.0,
 		"shadow": true,
-		"box": Vector3(6.4, 10.0, 6.4),
 	},
+	Part.DOME_PORTAL:
+	{
+		"model": "res://art/town/dome_village/dome_portal.gltf",
+		"range": 380.0,
+		"shadow": true,
+	},
+	Part.DOME_EGG:
+	{
+		"model": "res://art/town/dome_village/dome_egg.gltf",
+		"range": 200.0,
+		"shadow": true,
+		"box": Vector3(3.0, 4.4, 3.0),
+	},
+	Part.UMBRELLA_PINE:
+	{
+		"model": "res://art/town/dome_village/umbrella_pine.gltf",
+		"range": 420.0,
+		"shadow": true,
+		"box": Vector3(0.8, 8.0, 0.8),
+	},
+	Part.WHEAT: {"model": "res://art/town/dome_village/wheat_patch.gltf", "range": 160.0},
+	Part.FLOWER_BED: {"painted": &"flower_bed", "range": 130.0},
 	Part.FENCE:
 	{"painted": &"fence", "range": 130.0, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
 	Part.CLOTHESLINE: {"painted": &"clothesline", "range": 110.0, "shadow": true},
@@ -316,6 +375,14 @@ const HOUSES: Array[Part] = [
 	Part.SHOP_ARMOR,
 	Part.SHOP_GUILD,
 	Part.TOWER_STONE,
+	Part.DOME_PORCH_A,
+	Part.DOME_PORCH_B,
+	Part.DOME_LONG_A,
+	Part.DOME_LONG_B,
+	Part.DOME_TALL_A,
+	Part.DOME_TALL_B,
+	Part.DOME_SMALL_A,
+	Part.DOME_SMALL_B,
 	Part.CATHEDRAL,
 	Part.CASARAO,
 ]

@@ -30,6 +30,8 @@ const VIEWS_IN_METERS: Dictionary[String, Array] = {
 	"yard": [Vector3(22.0, -60.0, 0.4), Vector3(-10.0, -44.0, 0.0)],
 	"over": [Vector3(88.0, 62.0, 52.0), Vector3(0.0, 0.0, 0.0)],
 	"far": [Vector3(250.0, 60.0, 12.0), Vector3(0.0, 0.0, 6.0)],
+	"church": [Vector3(10.0, -6.5, 0.0), Vector3(-14.0, 17.0, 7.0)],
+	"gate": [Vector3(81.0, -3.0, 0.0), Vector3(60.0, 0.0, 3.6)],
 }
 
 ## Várias vistas numa rodada (--view=a,b,c com --shot-times=2,4,6): cada uma dura isto.
