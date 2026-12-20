@@ -31,12 +31,11 @@ func test_everything_creatures_trees_and_rocks_leave_has_its_icon_ready() -> voi
 	for draw in 40 * Creature.Species.size():
 		left.append_array(CreatureLoot.drops_of(draw % Creature.Species.size(), rng, draw % 3 == 0))
 
-	left = left.filter(func(item: StringName) -> bool: return GearRoll.kind_of(item) == item)
 	left.append_array(WildsHarvest.ITEM_BY_SORT.values())
 	_toast.prepare_icons()
 
 	for item in left:
-		assert_has(_toast._icons._textures, item)
+		assert_has(_toast._icons._textures, GearRoll.kind_of(item))
 
 
 func test_the_full_stack_never_covers_the_level_up_badge() -> void:
