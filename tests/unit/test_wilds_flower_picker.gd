@@ -88,6 +88,18 @@ func test_breaking_flowers_with_a_blow_gives_none() -> void:
 		assert_eq(_inventory.count_of(item), 0)
 
 
+func test_refresh_finds_flowers_without_building_the_whole_chunk_index() -> void:
+	var plant: Dictionary = _flower()
+
+	assert_true(_breakables._index_by_chunk.is_empty())
+
+	_player.global_position = _spot(plant)
+	_picker.refresh()
+
+	assert_true(GatheredItems.FLOWER_BY_KIND.values().has(_picker.target_item()), "achou a flor")
+	assert_true(_breakables._index_by_chunk.is_empty(), "não indexou a relva do pedaço inteiro")
+
+
 func _flower() -> Dictionary:
 	for view: WildsChunkView in _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4)):
 		for key: int in view.chunk.flora:

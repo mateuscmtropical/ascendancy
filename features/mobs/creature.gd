@@ -204,29 +204,37 @@ func mood() -> Mood:
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var author: Node = BlowAuthor.of(context)
-	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
-	var damage: float = CreatureBlows.damage_of(impact, energy, context)
-	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
-	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
+	var hit_point: Vector3 = Vector3.ZERO
+	var energy: float = 0.0
+	var damage: float = 0.0
+	var push: Vector3
+	var is_blocked: bool
 
 	if author is Creature or vitals.is_dead():
 		return
+
+	if CreatureShape.is_within_impact_reach(self, impact):
+		hit_point = CreatureShape.point_toward(self, impact)
+		energy = impact.energy_at(hit_point)
+		damage = CreatureBlows.damage_of(impact, energy, context)
 
 	if damage <= 0.0:
 		CreatureRoam.scare(self, impact, context)
 
 		return
 
+	is_blocked = CreatureBlows.is_guarded(self, impact)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
 
 	if damage <= 0.0:
 		return
 
+	push = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	_last_striker = author
 	BlowFeel.landed(context)
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	HitSparks.burst(get_parent(), CreatureShape.point_toward(self, impact), push, is_blocked)
+	HitSparks.burst(get_parent(), hit_point, push, is_blocked)
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
@@ -400,13 +408,7 @@ func _wind_up(delta: float) -> void:
 
 
 func _strike() -> void:
-	var forward: Vector3 = global_basis.z
-	var reach: float = CreatureStats.REACH_BY_SPECIES[species] * size
-	var energy: float = (
-		CreatureStats.ENERGY_BY_SPECIES[species] * (HEAVY_ENERGY_SHARE if _is_heavy else 1.0)
-	)
-	var point: Vector3 = global_position + forward * reach * 0.7 + Vector3.UP * 0.9
-	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, energy)
+	var impact: Impact = CreatureBlows.strike_impact(self, _is_heavy)
 
 	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
 
@@ -416,7 +418,7 @@ func _strike() -> void:
 
 	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
-	global_position += forward * 0.4
+	global_position += global_basis.z * 0.4
 	_voice.sound(CreatureVoice.Phase.STRIKE)
 	Destruction.strike(impact, self)
 

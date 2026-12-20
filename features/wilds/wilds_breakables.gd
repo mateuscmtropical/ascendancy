@@ -52,6 +52,7 @@ var _hulls: WildsHullForge = WildsHullForge.new()
 var _chopping: WildsChopping
 var _harvest: WildsHarvest = WildsHarvest.new()
 var _fire: WildsFloraFire
+var _sweep_count: int = 0
 var _sort_handlers: Dictionary[WildsFloraBreaker.Sort, Callable] = {
 	WildsFloraBreaker.Sort.TREE: _hit_tree,
 	WildsFloraBreaker.Sort.SHRUB: _hit_shrub,
@@ -117,14 +118,34 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	sweep = _foresight.take(hit, contents, _id_of(context))
 
+	if sweep == null and WildsFloraIndex.is_small_hit(hit):
+		hit.struck_msec = Time.get_ticks_msec()
+		WildsFloraIndex.queue_small_hit(contents, hit, _jobs, _hit_plant, _wipe)
+		set_process(
+			not _jobs.is_empty() or not _harvest.is_empty() or not _unprepared_kinds.is_empty()
+		)
+		_hulls.stop()
+
+		return
+
 	if sweep == null:
 		sweep = _sweep(hit, contents)
 
 	sweep.hit.struck_msec = Time.get_ticks_msec()
 	_queue(sweep)
-	contents.map(func(content: WildsChunkContent) -> void: _jobs.push(_wipe.bind(content, hit)))
-	_debris.put_out(hit, self)
+
+	if hit.has_zones() or hit.impact.is_cut():
+		contents.map(func(content: WildsChunkContent) -> void: _jobs.push(_wipe.bind(content, hit)))
+
+	if hit.has_zones():
+		_debris.put_out(hit, self)
+
 	_hulls.stop()
+
+
+## Quantas vezes um golpe abriu WildsFloraSweep em thread (testes).
+func sweep_count() -> int:
+	return _sweep_count
 
 
 ## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita e
@@ -158,11 +179,14 @@ func _queue(sweep: WildsFloraSweep) -> void:
 func _sweep(hit: WildsFloraHit, contents: Array[WildsChunkContent]) -> WildsFloraSweep:
 	var damages: Array[Dictionary] = []
 
+	_sweep_count += 1
 	# A thread só lê as malhas e os cacos das espécies: têm de estar prontos, e com eles as malhas de
 	# queda e de sumiço, que copiar no estouro esperaria a thread de desenho.
 	_unprepared_kinds.map(_falls.prepare)
 	_unprepared_kinds.clear()
-	hit.ground = streamer.ground_of(hit.area(hit.standing_reach() + FALL_ROOM))
+
+	if hit.has_zones():
+		hit.ground = streamer.ground_of(hit.area(hit.standing_reach() + FALL_ROOM))
 
 	for content in contents:
 		damages.append(damage_of(content.chunk().coords))

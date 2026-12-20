@@ -8,9 +8,12 @@ extends RefCounted
 const BIN_SIZE: float = 4.0
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const BASIS_Y: int = 4
-const HIDDEN: PackedFloat32Array = [0.0, 0.0, 0.0]
 const ORIGIN_X: int = 3
+const ORIGIN_Y: int = 7
 const ORIGIN_Z: int = 11
+## Golpe pequeno sem zonas (espada, soco, bicho): cabe sem abrir thread nem copiar a flora toda.
+const SMALL_HIT_REACH: float = 4.0
+const SMALL_HIT_LENGTH: float = 2.0
 
 ## Caixa -> plantas dela (chave de chunk.flora e índice).
 var _bins: Dictionary[Vector2i, Array] = {}
@@ -71,16 +74,113 @@ func whole_trees(content: WildsChunkContent, damage: Dictionary, area: Rect2) ->
 	return trees
 
 
+## A instância em offset está escondida (WildsChunkContent.NOTHING)? Sem alocar fatia.
+static func is_hidden(buffer: PackedFloat32Array, offset: int) -> bool:
+	return (
+		buffer[offset + BASIS_Y] == 0.0
+		and buffer[offset + BASIS_Y + 1] == 0.0
+		and buffer[offset + BASIS_Y + 2] == 0.0
+	)
+
+
+## Golpe curto e sem anéis de explosão: não precisa copiar o pedaço nem abrir thread.
+static func is_small_hit(hit: WildsFloraHit) -> bool:
+	return (
+		not hit.has_zones()
+		and hit.standing_reach() <= SMALL_HIT_REACH
+		and hit.impact.length <= SMALL_HIT_LENGTH
+	)
+
+
+## Enfileira em jobs as plantas alcançadas por um golpe pequeno sem zonas (sem copiar flora nem
+## abrir thread).
+static func queue_small_hit(
+	contents: Array[WildsChunkContent],
+	hit: WildsFloraHit,
+	jobs: FrameJobs,
+	on_plant: Callable,
+	on_wipe: Callable
+) -> void:
+	for content in contents:
+		var plants: Array[Vector2i] = plants_in_hit(
+			content.chunk().flora, content.chunk().origin(), hit
+		)
+
+		plants.map(
+			func(plant: Vector2i) -> void: jobs.push(on_plant.bind(content, plant.x, plant.y, hit))
+		)
+
+		if hit.impact.is_cut():
+			jobs.push(on_wipe.bind(content, hit))
+
+
+## Plantas de flora cujos pés estão no alcance de um golpe pequeno sem zonas (sem copiar flora nem
+## montar o índice inteiro do pedaço).
+static func plants_in_hit(
+	flora: Dictionary, origin: Vector3, hit: WildsFloraHit
+) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var reach: float = hit.standing_reach()
+	var low_reach: float = minf(reach, hit.low_reach())
+	var tall_area: Rect2 = hit.area(reach)
+	var low_area: Rect2 = hit.area(low_reach)
+	var corner: Vector2 = Vector2(origin.x, origin.z)
+
+	for key: int in flora:
+		var sort: WildsFloraBreaker.Sort = WildsFloraBreaker.sort_of(WildsFlora.kind_of(key))
+		var is_low: bool = sort == WildsFloraBreaker.Sort.LOW
+		var area: Rect2 = low_area if is_low else tall_area
+		var group_reach: float = low_reach if is_low else reach
+
+		if not WildsFloraSweep._cell_is_near(key, corner, area):
+			continue
+
+		if (
+			hit.fire_reach <= 0.0
+			and not hit.impact.is_cut()
+			and hit.impact.energy <= WildsBreakables.RESISTANCE_BY_SORT[sort]
+		):
+			continue
+
+		_collect_in_hit(key, flora[key], corner, hit, group_reach, found)
+
+	return found
+
+
+## Árvores de flora a até reach metros de center (para o machado da espada, sem indexar a relva).
+static func trees_within(
+	flora: Dictionary, origin: Vector3, center: Vector2, reach: float
+) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var area: Rect2 = Rect2(center, Vector2.ZERO).grow(reach)
+	var corner: Vector2 = Vector2(origin.x, origin.z)
+	var reach_squared: float = reach * reach
+
+	for key: int in flora:
+		if WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) != WildsFloraBreaker.Sort.TREE:
+			continue
+
+		if not WildsFloraSweep._cell_is_near(key, corner, area):
+			continue
+
+		_collect_within(key, flora[key], corner, center, reach_squared, found)
+
+	return found
+
+
 @warning_ignore("integer_division")
 func _add_group(key: int, buffer: PackedFloat32Array, corner: Vector2) -> void:
 	for index in buffer.size() / FLOATS:
 		var offset: int = index * FLOATS
-		var spot: Vector2 = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
-		var bin: Vector2i = _bin_of(spot)
+		var spot: Vector2
+		var bin: Vector2i
 
 		# Escondida (WildsChunkContent.NOTHING): não há o que achar.
-		if buffer.slice(offset + BASIS_Y, offset + BASIS_Y + 3) == HIDDEN:
+		if is_hidden(buffer, offset):
 			continue
+
+		spot = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
+		bin = _bin_of(spot)
 
 		if not _bins.has(bin):
 			_bins[bin] = []
@@ -88,6 +188,50 @@ func _add_group(key: int, buffer: PackedFloat32Array, corner: Vector2) -> void:
 
 		_bins[bin].append(Vector2i(key, index))
 		_spots[bin].append(spot)
+
+
+@warning_ignore("integer_division")
+static func _collect_in_hit(
+	key: int,
+	buffer: PackedFloat32Array,
+	corner: Vector2,
+	hit: WildsFloraHit,
+	reach: float,
+	found: Array[Vector2i]
+) -> void:
+	for index in buffer.size() / FLOATS:
+		var offset: int = index * FLOATS
+		var spot: Vector2
+
+		if is_hidden(buffer, offset):
+			continue
+
+		spot = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
+
+		if hit.reaches(spot, reach):
+			found.append(Vector2i(key, index))
+
+
+@warning_ignore("integer_division")
+static func _collect_within(
+	key: int,
+	buffer: PackedFloat32Array,
+	corner: Vector2,
+	center: Vector2,
+	reach_squared: float,
+	found: Array[Vector2i]
+) -> void:
+	for index in buffer.size() / FLOATS:
+		var offset: int = index * FLOATS
+		var spot: Vector2
+
+		if is_hidden(buffer, offset):
+			continue
+
+		spot = corner + Vector2(buffer[offset + ORIGIN_X], buffer[offset + ORIGIN_Z])
+
+		if spot.distance_squared_to(center) <= reach_squared:
+			found.append(Vector2i(key, index))
 
 
 func _forget(plant: Vector2i, bins: Array[Vector2i]) -> void:

@@ -26,6 +26,7 @@ const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 const WALKABLE_NORMAL_Y: float = 0.6
 
 static var _wall_probe: PhysicsRayQueryParameters3D
+static var _point_toward_calls: int = 0
 
 
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
@@ -59,12 +60,30 @@ static func _axis(creature: Creature) -> PackedVector3Array:
 	return PackedVector3Array([center - axis * half_axis, center + axis * half_axis])
 
 
+## Quantas vezes point_toward mediu a cápsula de um bicho (testes).
+static func point_toward_calls() -> int:
+	return _point_toward_calls
+
+
+## Corte barato pela distância antes de medir a cápsula: nunca deixa de fora quem o golpe alcança.
+static func is_within_impact_reach(creature: Creature, impact: Impact) -> bool:
+	var size: Vector2 = creature.body_size()
+	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
+	var body_reach: float = size.x + size.y + belly
+	var reach: float = impact.length + impact.half_width + impact.radius + body_reach
+
+	return creature.global_position.distance_squared_to(impact.origin) <= reach * reach
+
+
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = creature.body_size()
 	var axis: PackedVector3Array = _axis(creature)
 	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
-	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
+	var closest: PackedVector3Array
+
+	_point_toward_calls += 1
+	closest = Geometry3D.get_closest_points_between_segments(
 		axis[0], axis[1], impact.origin, impact_end
 	)
 

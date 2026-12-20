@@ -106,13 +106,18 @@ static func _homing_share(creature: Creature) -> float:
 ## O estrondo de fogo que não feriu: quem passeava encara o jogador e sai atrás dele; quem não
 ## briga sem apanhar (o javali) ou nunca briga (o rebanho) foge e depois volta para casa.
 static func scare(creature: Creature, impact: Impact, context: Node3D) -> void:
-	var is_blast: bool = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
-	var distance: float = creature._flat(impact.origin - creature.global_position).length()
-
-	if not is_blast or distance > Creature.BLAST_SCARE_RANGE:
-		return
+	var flat: Vector3 = creature._flat(impact.origin - creature.global_position)
+	var is_blast: bool
 
 	if creature.mood() != Creature.Mood.WANDER:
+		return
+
+	if flat.length_squared() > Creature.BLAST_SCARE_RANGE * Creature.BLAST_SCARE_RANGE:
+		return
+
+	is_blast = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
+
+	if not is_blast:
 		return
 
 	if CreatureStats.AGGRO_BY_SPECIES[creature.species] > 0.0:
