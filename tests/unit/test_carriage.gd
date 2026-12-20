@@ -109,7 +109,7 @@ func _bodies_to_lock(horse: CartHorse) -> int:
 
 
 func _blow_on(horse: CartHorse) -> Impact:
-	return Impact.new(horse.global_position + Vector3.UP, Vector3.RIGHT, 1.0, 1500.0)
+	return Impact.new(horse.global_position + Vector3.UP, Vector3.RIGHT, 1.0, 300.0)
 
 
 func _build_moving_carriage() -> Carriage:

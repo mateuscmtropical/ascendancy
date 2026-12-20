@@ -28,11 +28,15 @@ func _physics_process(delta: float) -> void:
 	_bolt_seconds = maxf(_bolt_seconds - delta, 0.0)
 	# The blow knocks the body back (CreatureBody.slid) but the shafts hold the horse.
 	position = hitch
-	_body.follow(
-		delta,
-		vitals.share(Vitals.Pool.HEALTH),
-		cart_speed,
-		CreatureStats.SPEED_BY_SPECIES[species].x
+	(
+		_body
+		. follow(
+			delta,
+			vitals.share(Vitals.Pool.HEALTH),
+			cart_speed,
+			# In the shafts it walks at the pace of the cart, faster than at grass; it runs only bolting.
+			cart_speed if _bolt_seconds <= 0.0 else CreatureStats.SPEED_BY_SPECIES[species].x
+		)
 	)
 
 
