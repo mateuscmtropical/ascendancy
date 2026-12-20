@@ -184,11 +184,13 @@ func test_the_same_seed_gives_the_same_place_chunks() -> void:
 
 	for place in [_places[0], _places[4], _places[7], _places[12]]:
 		var corner: Vector2 = place.center - Vector2.ONE * (place.core_half - 6.0)
-		var coords: Vector2i = Vector2i((corner / WildsChunk.SIZE).floor())
+		# Acampamento e forte são redondos: o canto do miolo pode ficar vazio, o meio nunca.
+		var spot: Vector2 = place.center if place.layout is WildsOutlawLayout else corner
+		var coords: Vector2i = Vector2i((spot / WildsChunk.SIZE).floor())
 		var first: WildsChunk = WildsChunkBuilder.build(_terrain, coords)
 		var second: WildsChunk = WildsChunkBuilder.build(again, coords)
 
-		assert_false(first.places.is_empty(), "%s has pieces at its corner" % place.name)
+		assert_false(first.places.is_empty(), "%s has pieces there" % place.name)
 		assert_eq(first.places, second.places)
 		assert_eq(first.heights, second.heights)
 

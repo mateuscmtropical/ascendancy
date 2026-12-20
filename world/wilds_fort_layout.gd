@@ -29,27 +29,40 @@ const DITCH_DEPTH: float = 2.0
 const MOUND_BACK: float = 0.5
 const MOUND_TOP: float = 13.0
 const MOUND_FOOT: float = 25.0
-const MOUND_HEIGHT: float = 5.0
+const MOUND_HEIGHT: float = 6.0
 const ROAD_HALF: float = 2.2
 const ROAD_REACH: float = 60.0
 ## Terra gasta: cheia a mais de x metros para dentro do muro, nenhuma a menos de y.
 const WORN_INSIDE: Vector2 = Vector2(16.0, 6.0)
 ## O que vai no pátio: [peça, quantas]. As maiores primeiro.
 const YARD: Array[Array] = [
-	[WildsOutlawParts.Part.RANCHO, 3],
-	[WildsOutlawParts.Part.TENT_ROUND, 5],
-	[WildsOutlawParts.Part.TENT_RIDGE, 6],
-	[WildsOutlawParts.Part.AWNING, 3],
-	[WildsOutlawParts.Part.LOOT_CART, 2],
-	[WildsOutlawParts.Part.SADDLES, 2],
-	[WildsOutlawParts.Part.LOOT_PILE, 5],
-	[WildsOutlawParts.Part.MEAT_RACK, 2],
-	[WildsOutlawParts.Part.CAGE, 2],
-	[WildsOutlawParts.Part.WEAPON_RACK, 4],
-	[WildsOutlawParts.Part.FIRE, 3],
+	[WildsOutlawParts.Part.RANCHO, 6],
+	[WildsOutlawParts.Part.TENT_ROUND, 8],
+	[WildsOutlawParts.Part.TENT_RIDGE, 10],
+	[WildsOutlawParts.Part.AWNING, 5],
+	[WildsOutlawParts.Part.LOOT_CART, 3],
+	[WildsOutlawParts.Part.SADDLES, 3],
+	[WildsOutlawParts.Part.LOOT_PILE, 8],
+	[WildsOutlawParts.Part.MEAT_RACK, 4],
+	[WildsOutlawParts.Part.CAGE, 3],
+	[WildsOutlawParts.Part.WEAPON_RACK, 6],
+	[WildsOutlawParts.Part.FIRE, 5],
 ]
+## A rua do portão ao largo, ladeada como a da cidade das forjas: o que vai de cada lado, em ordem,
+## um a cada STREET_PITCH metros.
+const STREET: Array[int] = [
+	WildsOutlawParts.Part.RANCHO,
+	WildsOutlawParts.Part.LOOT_PILE,
+	WildsOutlawParts.Part.TENT_RIDGE,
+	WildsOutlawParts.Part.AWNING,
+	WildsOutlawParts.Part.RANCHO,
+	WildsOutlawParts.Part.WEAPON_RACK,
+]
+const STREET_PITCH: float = 11.0
+## Galpões encostados em cada lado do muro (partes do lado, a partir do meio).
+const SHEDS_ALONG: Array[float] = [-0.24, 0.24]
 const TRIES: int = 40
-const LOOSE_CLUTTER: int = 70
+const LOOSE_CLUTTER: int = 130
 const PINES: int = 16
 const BUSHES: int = 40
 
@@ -107,11 +120,14 @@ func wall_distance(spot: Vector2) -> float:
 ## Terra gasta no pátio inteiro (menos o pé do muro e as manchas de capim) e nas trilhas.
 func earth_share(spot: Vector2) -> float:
 	var edge: float = sin(spot.x * 0.7) * sin(spot.y * 0.9) * 0.8
-	var share: float = smoothstep(-WORN_INSIDE.y, -WORN_INSIDE.x, wall_distance(spot) + edge)
+	var wall: float = wall_distance(spot)
+	var share: float = smoothstep(-WORN_INSIDE.y, -WORN_INSIDE.x, wall + edge)
+	# O fundo da vala é barro pisado: lê-se de longe como vala, não como relva afundada.
+	var ditch: float = 1.0 - smoothstep(DITCH_FLAT, DITCH_HALF * 0.75, absf(wall - DITCH_OUT))
 
 	share -= _tuft_cut(spot) * (0.4 + 0.6 * smoothstep(0.0, MOUND_FOOT, spot.distance_to(_plaza)))
 
-	return maxf(share, _trail_share(spot, edge))
+	return maxf(maxf(share, ditch), _trail_share(spot, edge))
 
 
 func _draw() -> void:
@@ -296,17 +312,32 @@ func _raise_works() -> void:
 	_find_room(WildsOutlawParts.Part.FORT_FORGE, _forge_spot)
 	_find_room(WildsOutlawParts.Part.FORT_CORRAL, _corral_spot)
 
-	for index in range(1, CORNERS):
-		var middle: Vector2 = (_corners[index - 1] + _corners[index]) * 0.5
-		var inward: Vector2 = -_side_out(index, middle - place.center)
-		var across: float = random.randf_range(-radius, radius) * 0.2
+	for index in (CORNERS - 1) * SHEDS_ALONG.size():
+		@warning_ignore("integer_division")
+		var edge: int = 1 + index / SHEDS_ALONG.size()
+		var from: Vector2 = _corners[edge - 1]
+		var along: float = SHEDS_ALONG[index % SHEDS_ALONG.size()] + random.randf_range(-0.05, 0.05)
+		var spot: Vector2 = from.lerp(_corners[edge], 0.5 + along)
+		var inward: Vector2 = -_side_out(edge, spot - place.center)
 
-		_try_lot(
-			WildsOutlawParts.Part.FORT_SHED,
-			middle + inward * 8.5 + inward.orthogonal() * across,
-			inward,
-			_plaza
-		)
+		_try_lot(WildsOutlawParts.Part.FORT_SHED, spot + inward * 8.5, inward, _plaza)
+
+	_line_street(radius)
+
+
+## Os dois lados da rua do portão ao largo, cada peça virada para ela.
+func _line_street(radius: float) -> void:
+	var start: float = (_gate_spot() - place.center).length() - 16.0
+	var count: int = floori((start - radius * 0.2) / STREET_PITCH)
+
+	for index in count * 2:
+		var side: float = -1.0 if index % 2 == 0 else 1.0
+		@warning_ignore("integer_division")
+		var slot: int = index / 2
+		var part: int = STREET[(slot * 2 + index % 2) % STREET.size()]
+		var off: float = ROAD_HALF + 1.4 + HALF_BY_PART[part].y
+
+		_try_lot(part, at(start - slot * STREET_PITCH, side * off), -_side * side, _plaza)
 
 
 func _forge_spot() -> Vector2:
@@ -358,7 +389,7 @@ func _scatter_outside() -> void:
 	]
 	var outside: float = radius + DITCH_OUT + DITCH_HALF + 8.0
 
-	var across: float = random.randf_range(18.0, 26.0) * (1.0 if random.randf() < 0.5 else -1.0)
+	var across: float = random.randf_range(32.0, 40.0) * (1.0 if random.randf() < 0.5 else -1.0)
 
 	_put_lot(
 		WildsOutlawParts.Part.ROCK_GOBLET, at(outside + 12.0, across), _gate, Vector3.ONE, -0.4

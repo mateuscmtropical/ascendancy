@@ -56,7 +56,7 @@ const BARE_SHARE: float = 0.6
 ## Maior desnível (m) debaixo de uma peça grande.
 const LEVEL_TOLERANCE: float = 0.3
 ## Ponto livre para um bando: os primeiros SPIRAL pontos de uma espiral de passo SPIRAL_STEP.
-const SPIRAL: int = 160
+const SPIRAL: int = 400
 const SPIRAL_STEP: float = 1.3
 
 var _tufts: FastNoiseLite = FastNoiseLite.new()
