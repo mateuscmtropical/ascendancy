@@ -7,6 +7,10 @@ named "<bone>__<piece>": BossTrappings (features/floor) hangs it on that bone.
   alpha_wolf    ice grown along the back, the mane and the tail
   elder_boar    riveted plates strapped to the back, broken spears still in it, capped tusks
   mire_slime    what it swallowed and did not finish: a crown, swords, a skull, ribs, a barrel hoop
+  sunken_guard  (on the hero's skeleton, under stone-dyed iron) coral crest, barnacled pauldrons, kelp, glowing
+                eyes, and a trident head for the spear ("weapon__": hung on the weapon's blade tip, built along +Z)
+  bandit_captain (on the hero's skeleton, over the long coat) tricorn hat with a plume, eye patch, bandolier,
+                sash, one steel pauldron
 
 Usage:
   blender -b --factory-startup -P tools_src/build_boss_trappings.py [-- goblin_king ...]
@@ -45,6 +49,15 @@ MATERIALS = {
     "lamp": ("FFC45A", 0.0, 0.4, 6.0),
     "ore": ("3FD0FF", 0.1, 0.2, 2.2),
     "stone": ("5C5A58", 0.0, 0.9, 0.0),
+    "stone_sea": ("4E6659", 0.0, 0.95, 0.0),
+    "coral": ("D9735A", 0.0, 0.8, 0.0),
+    "coral_pale": ("E8B79A", 0.0, 0.8, 0.0),
+    "kelp": ("2E4A2A", 0.0, 0.85, 0.0),
+    "shell": ("C9C2B0", 0.0, 0.6, 0.0),
+    "sea_glow": ("5CF2FF", 0.0, 0.3, 5.0),
+    "felt": ("1C1A1E", 0.0, 0.95, 0.0),
+    "plume": ("B3162A", 0.0, 0.9, 0.0),
+    "sash": ("8C1E1E", 0.0, 0.9, 0.0),
     "ice": ("BFEAFF", 0.1, 0.12, 0.35),
     "ice_deep": ("5FB6E8", 0.1, 0.15, 0.6),
 }
@@ -589,12 +602,155 @@ def mire_slime() -> None:
     hoop.finish()
 
 
+def coral_branch(piece: Piece, root: Vector, way: Vector, length: float, dice: random.Random, depth: int = 0) -> None:
+    """A branch of coral that forks twice, thinning."""
+    way = Vector(way).normalized()
+    tip = Vector(root) + way * length
+    piece.cone(root, tip, 0.016 * (1.0 - depth * 0.3), 0.009 * (1.0 - depth * 0.3), "coral" if depth < 2 else "coral_pale", 6,
+               smooth=True)
+
+    if depth >= 2:
+        piece.ball(tip, (0.012, 0.012, 0.012), "coral_pale", detail=1)
+        return
+
+    for side in (-1, 1):
+        fork = (way + Vector((dice.uniform(-0.6, 0.6), dice.uniform(-0.6, 0.6), 0.2)) * 0.8 * side).normalized()
+        coral_branch(piece, tip, fork, length * dice.uniform(0.55, 0.75), dice, depth + 1)
+
+
+def barnacles(piece: Piece, centre: Vector, spread: Vector, count: int, dice: random.Random) -> None:
+    for _ in range(count):
+        spot = Vector(centre) + Vector([dice.uniform(-1, 1) * spread[i] for i in range(3)])
+        size = dice.uniform(0.012, 0.024)
+        piece.cone(spot, spot + (spot - Vector(centre)).normalized() * size * 1.1, size, size * 0.45, "shell", 7)
+
+
+def sunken_guard() -> None:
+    dice = random.Random(17)
+    crest = Piece("Head", "crest")
+
+    for angle, lean, length in ((0, 0.0, 0.16), (-28, -0.35, 0.12), (28, 0.35, 0.12), (180, 0.1, 0.1), (-70, -0.7, 0.09),
+                                (70, 0.7, 0.09)):
+        way = Vector((math.sin(math.radians(lean * 60)), 0.25 * math.cos(math.radians(angle)), 1.0))
+        coral_branch(crest, Vector((lean * 0.12, 0.02, 1.86)), way, length, dice)
+
+    barnacles(crest, Vector((0.0, 0.0, 1.80)), Vector((0.2, 0.2, 0.05)), 14, dice)
+
+    for side in (-1, 1):  # eyes behind the visor
+        crest.ball(Vector((side * 0.038, -0.205, 1.725)), (0.018, 0.008, 0.009), "sea_glow", detail=1)
+        crest.cone(Vector((side * 0.20, 0.0, 1.80)), Vector((side * 0.31, 0.06, 1.90)), 0.05, 0.002, "stone_sea", 4, 0.25)
+
+    crest.finish()
+
+    for side, bone in ((1, "upperarm_l"), (-1, "upperarm_r")):
+        shoulder = Piece(bone, "pauldron")
+        centre = Vector((side * 0.235, 0.04, 1.53))
+        lean = turned(y=side * 24.0)
+
+        for layer in range(3):
+            shoulder.ball(centre + Vector((side * 0.035 * layer, 0.0, -0.045 * layer)), (0.13 - 0.01 * layer, 0.13, 0.06),
+                          "stone_sea", lean, 2)
+
+        barnacles(shoulder, centre + Vector((0, 0, 0.03)), Vector((0.1, 0.1, 0.03)), 16, dice)
+        coral_branch(shoulder, centre + Vector((side * 0.04, 0.03, 0.05)), Vector((side * 0.5, 0.2, 1.0)), 0.09, dice)
+        shoulder.finish()
+
+    kelp = Piece("spine_03", "kelp")
+
+    for i in range(11):
+        x = -0.2 + 0.4 * i / 10
+        top = Vector((x, 0.13 if i % 2 else -0.15, 1.42 + 0.05 * math.cos(x * 6)))
+        rows = []
+
+        for step in range(7):
+            share = step / 6
+            sway = 0.03 * math.sin(share * 5 + i)
+            rows.append([top + Vector((sway + w, (0.03 if i % 2 else -0.03) * share, -share * dice.uniform(0.35, 0.6)))
+                         for w in (-0.018, 0.018)])
+
+        kelp.sheet([list(row) for row in zip(*rows)], "kelp", 0.004)
+
+    kelp.finish()
+
+    trident = Piece("weapon", "trident")
+    trident.cone((0, 0, -0.03), (0, 0, 0.32), 0.03, 0.002, "stone_sea", 4, 0.35)
+    trident.box((0, 0, 0.0), (0.30, 0.04, 0.04), "stone_sea", Matrix(), 0.008)
+
+    for side in (-1, 1):
+        last = Vector((side * 0.14, 0, 0.0))
+        trident.cone(last, last + Vector((side * 0.02, 0, 0.22)), 0.025, 0.002, "stone_sea", 4, 0.35)
+
+    barnacles(trident, Vector((0, 0, 0.02)), Vector((0.12, 0.03, 0.03)), 8, dice)
+    trident.finish()
+
+
+def bandit_captain() -> None:
+    dice = random.Random(23)
+    hat = Piece("Head", "hat")
+    crown = Vector((0.0, 0.01, 1.80))
+    hat.ball(crown + Vector((0, 0, 0.035)), (0.11, 0.12, 0.075), "felt", turned(x=-6.0), 2)
+    hat.band(crown, (0.115, 0.125), -0.02, 0.03, 0.006, "leather", turned(x=-6.0), sides=20)
+    outline = []
+
+    for i in range(36):  # the brim, turned up into three corners (a tricorn)
+        around = math.tau * i / 36
+        corner = abs(math.cos(1.5 * (around + math.pi / 2)))
+        out = 0.19 + 0.04 * corner
+        outline.append(crown + Vector((math.cos(around) * out, math.sin(around) * out, -0.018 + 0.09 * corner ** 2)))
+
+    inner = [crown + Vector((math.cos(math.tau * i / 36) * 0.11, math.sin(math.tau * i / 36) * 0.12, -0.02)) for i in range(36)]
+    hat.sheet([inner + inner[:1], outline + outline[:1]], "felt", 0.008)
+    rows = []
+
+    for step in range(8):  # the plume over the left corner, curling back
+        share = step / 7
+        spine = crown + Vector((0.12 + 0.04 * share, 0.02 + 0.22 * share, 0.06 + 0.16 * math.sin(share * 2.4)))
+        rows.append([spine + Vector((w * (1.0 - share * 0.6), 0, 0)) for w in (-0.04, 0.0, 0.04)])
+
+    hat.sheet([list(row) for row in zip(*rows)], "plume", 0.004)
+    hat.finish()
+
+    patch = Piece("Head", "patch")
+    patch.ball(Vector((-0.032, -0.088, 1.70)), (0.024, 0.008, 0.02), "felt", turned(z=12.0), 1)
+    patch.band(Vector((0.0, 0.01, 1.715)), (0.098, 0.112), -0.004, 0.004, 0.003, "felt", turned(x=-8.0, y=14.0), sides=20)
+    patch.finish()
+
+    chest = Piece("spine_03", "bandolier")
+    chest.band(Vector((0.0, 0.01, 1.30)), (0.20, 0.155), -0.022, 0.022, 0.012, "leather", turned(y=38.0), sides=24)
+
+    for i in range(5):
+        share = i / 4
+        spot = Vector((-0.12 + 0.24 * share, -0.17, 1.17 + 0.25 * share))
+        chest.box(spot, (0.04, 0.03, 0.05), "leather", turned(y=38.0), 0.006)
+        chest.cone(spot + Vector((0, -0.01, 0.025)), spot + Vector((0, -0.012, 0.09)), 0.008, 0.006, "edge", 6)
+
+    chest.finish()
+
+    sash = Piece("pelvis", "sash")
+    sash.band(Vector((0.0, 0.02, 1.03)), (0.175, 0.15), -0.04, 0.04, 0.01, "sash", turned(x=4.0), sides=24)
+    rows = [[Vector((0.14 + w, -0.10 - 0.02 * share, 1.0 - 0.32 * share)) for w in (-0.035, 0.035)] for share in
+            (0.0, 0.33, 0.66, 1.0)]
+    sash.sheet([list(row) for row in zip(*rows)], "sash", 0.004)
+    sash.finish()
+
+    shoulder = Piece("upperarm_l", "pauldron")
+    centre = Vector((0.22, 0.04, 1.52))
+
+    for layer in range(3):
+        shoulder.ball(centre + Vector((0.03 * layer, 0.0, -0.04 * layer)), (0.11 - 0.008 * layer, 0.115, 0.05),
+                      "iron" if layer % 2 == 0 else "brass", turned(y=26.0), 2)
+
+    shoulder.finish()
+
+
 BUILDERS = {
     "goblin_king": goblin_king,
     "mine_foreman": mine_foreman,
     "alpha_wolf": alpha_wolf,
     "elder_boar": elder_boar,
     "mire_slime": mire_slime,
+    "sunken_guard": sunken_guard,
+    "bandit_captain": bandit_captain,
 }
 
 

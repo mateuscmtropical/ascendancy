@@ -98,3 +98,38 @@ func _brightest(piece: MeshInstance3D) -> float:
 	)
 
 	return glows.max()
+
+
+func test_the_guardian_is_stone_with_a_lance_and_swings_the_hero_clips() -> void:
+	var body: BossBody = _body_of(&"mini_island")
+	var player: AnimationPlayer = body._animation_player
+	var lance: Node = body.find_child("lanca", true, false)
+
+	assert_not_null(lance, "the lance in the hand")
+	assert_not_null(lance.find_child("weapon__trident", true, false), "the trident on its tip")
+	assert_true(player.has_animation(&"spear_rush_0"))
+	body.perform(&"spear_rush", 0.95)
+	assert_eq(player.current_animation, "spear_rush_0")
+	assert_almost_eq(player.get_playing_speed(), (12.0 / 30.0) / 0.95, 0.01)
+
+
+func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
+	var body: BossBody = _body_of(&"mini_east")
+	var player: AnimationPlayer = body._animation_player
+
+	assert_true(body.find_children("*", "MeshInstance3D", true, false).any(_is_coat))
+	body.warn_again(&"quick_cuts", 0.45, 1)
+	assert_eq(player.current_animation, "quick_cuts_1", "the second cut has its own swing")
+
+
+func _body_of(id: StringName) -> BossBody:
+	var boss: Boss = Boss.new(id)
+
+	add_child_autofree(boss)
+	boss.set_physics_process(false)
+
+	return boss._boss_body()
+
+
+func _is_coat(mesh: MeshInstance3D) -> bool:
+	return mesh.mesh != null and mesh.mesh.resource_name.contains("sobretudo")

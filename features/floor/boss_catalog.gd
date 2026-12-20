@@ -17,7 +17,8 @@ extends RefCounted
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
-## guard_species; magic_share, quanto da magia passa.
+## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
+## magic_share, quanto da magia passa.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -219,6 +220,18 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 0.8,
 		"phases": 1,
 		"prize": &"tidewarden",
+		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
+		"outfit":
+		{
+			"weapon": "lanca",
+			"stone": true,
+			"clips":
+			{
+				&"stone_sweep": [["melee/Great_Horizontal", 10.0 / 30.0]],
+				&"spear_rush": [["melee/Great_Thrust_Long", 12.0 / 30.0]],
+				&"tide_stomp": [["melee/Great_Smash", 17.0 / 30.0]],
+			},
+		},
 		"moves":
 		{
 			&"stone_sweep":
@@ -255,6 +268,18 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 1.0,
 		"phases": 1,
 		"prize": &"captains_warrant",
+		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
+		"outfit":
+		{
+			"weapon": "espada_longa",
+			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
+			"clips":
+			{
+				&"quick_cuts": [["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23]],
+				&"dust_kick": [["combat/Kick_Front", 0.36]],
+				&"running_cut": [["melee/Run_Slash", 12.0 / 30.0]],
+			},
+		},
 		"moves":
 		{
 			&"quick_cuts":

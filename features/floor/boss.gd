@@ -86,6 +86,7 @@ func _init(id: StringName = &"boss_2") -> void:
 	boss_body.scene_path = _info.get("scene", "")
 	boss_body.trappings_path = _info.get("trappings", "")
 	boss_body.sheds_shield = _info.get("sheds_shield", false)
+	boss_body.outfit = _info.get("outfit", {})
 	_body.free()
 	_body = boss_body
 	vitals.free()
@@ -309,7 +310,7 @@ func _perform(delta: float) -> void:
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
 func _warn_again(strikes: Array) -> void:
 	if _strikes_done < strikes.size():
-		_boss_body().warn_again(_last_move, strikes[_strikes_done].x - _clock)
+		_boss_body().warn_again(_last_move, strikes[_strikes_done].x - _clock, _strikes_done)
 
 
 ## A lâmina corta perto de cada acerto, antes e depois.

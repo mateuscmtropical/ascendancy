@@ -11,6 +11,8 @@ var scene_path: String = ""
 var trappings_path: String = ""
 ## O goblin larga o escudo com a cimitarra.
 var sheds_shield: bool = false
+## Gente de corpo de bandido (BossOutfit): arma, pele, roupa e os clipes do herói por golpe.
+var outfit: Dictionary = {}
 
 var _trappings: Array[MeshInstance3D] = []
 
@@ -47,6 +49,9 @@ func slid(push: Vector3) -> Vector3:
 
 ## Toca o clipe do golpe; quem não o tem estica o ataque da espécie até windup segundos.
 func perform(clip: StringName, windup: float) -> void:
+	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
+		return
+
 	if _animation_player != null and _animation_player.has_animation(clip):
 		_play_once(clip)
 
@@ -57,7 +62,10 @@ func perform(clip: StringName, windup: float) -> void:
 
 ## O próximo acerto de um golpe sem clipe próprio, daqui a windup segundos: o ataque da espécie de
 ## novo (sem isso o segundo acerto chegava sem gesto nenhum, revisão de 20/12).
-func warn_again(clip: StringName, windup: float) -> void:
+func warn_again(clip: StringName, windup: float, strike: int) -> void:
+	if BossOutfit.strike(self, _animation_player, clip, strike, windup):
+		return
+
 	if _animation_player != null and not _animation_player.has_animation(clip):
 		_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / maxf(windup, 0.1))
 
@@ -101,3 +109,6 @@ func _put_on_trappings() -> void:
 
 	_trappings = BossTrappings.dress(_model, load(trappings_path) as PackedScene)
 	_meshes.append_array(_trappings)
+
+	if not outfit.is_empty():
+		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
