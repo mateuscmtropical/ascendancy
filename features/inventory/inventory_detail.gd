@@ -164,10 +164,10 @@ func _show_compare(lines: Array[Array], worn_name: String) -> void:
 	if lines.is_empty():
 		return
 
-	_add_compare_row(COMPARE_HEADING % worn_name, 22, Color(InventoryStyle.CREAM_TEXT, 0.75))
+	_add_compare_row(COMPARE_HEADING % worn_name, 20, Color(InventoryStyle.CREAM_TEXT, 0.75))
 
 	for line in lines:
-		_add_compare_row(line[0], 26, INK_BY_SIGN[line[1]])
+		_add_compare_row(line[0], 24, INK_BY_SIGN[line[1]])
 
 
 func _add_compare_row(text: String, font_size: int, ink: Color) -> void:
