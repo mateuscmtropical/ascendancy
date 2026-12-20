@@ -83,6 +83,28 @@ func test_a_dying_creature_falls_first_and_vanishes_after() -> void:
 	assert_eq(calls[0], 1, "avisou o fim uma vez")
 
 
+## Morto pelo fogo, o bicho cai dentro da bola: a silhueta dele aparece por cima das chamas e some
+## com elas. Morto de outro jeito, nada muda.
+func test_a_burnt_creature_shows_over_the_flames_while_it_falls() -> void:
+	var burnt: CreatureBody = _body(Creature.Species.BOAR)
+	var cut: CreatureBody = _body(Creature.Species.BOAR)
+	var overlay: ShaderMaterial
+
+	burnt.die(0, func() -> void: pass, true)
+	cut.die(0, func() -> void: pass)
+	overlay = burnt._meshes[0].material_overlay as ShaderMaterial
+
+	assert_not_null(overlay)
+	assert_eq(overlay.shader, CreatureVanish.IN_FIRE_SHADER)
+	assert_gt(overlay.render_priority, _highest_fire_priority(), "drawn after every flame")
+	assert_gt(burnt._meshes[0].get_instance_shader_parameter(&"strength"), 0.5)
+	assert_null(cut._meshes[0].material_overlay)
+
+	await wait_seconds(CreatureVanish.IN_FIRE_SECONDS + CreatureVanish.IN_FIRE_FADE_SECONDS + 0.1)
+
+	assert_null(burnt._meshes[0].material_overlay, "the body itself once the fire is smoke")
+
+
 ## Toda espécie tem modelo hoje: a cápsula de antes do modelo, montada à mão.
 func test_a_creature_without_a_model_vanishes_at_once() -> void:
 	var body: CreatureBody = CreatureBody.new()
@@ -119,6 +141,26 @@ func test_a_killed_creature_falls_before_it_is_freed() -> void:
 
 	assert_true(is_instance_valid(creature), "o corpo fica enquanto cai")
 	assert_eq(creature.find_children("*", "CreatureVanish", true, false).size(), 0)
+
+
+## A maior prioridade de desenho entre os materiais da bola de fogo.
+func _highest_fire_priority() -> int:
+	var fireball: Node = autofree(
+		(load("res://features/combat/fireball.tscn") as PackedScene).instantiate()
+	)
+	var highest: int = 0
+
+	for node in fireball.find_children("*", "GeometryInstance3D", true, false):
+		var particles: GPUParticles3D = node as GPUParticles3D
+		var material: Material = (node as GeometryInstance3D).material_override
+
+		if particles != null and particles.draw_pass_1 != null:
+			material = particles.draw_pass_1.surface_get_material(0)
+
+		if material != null:
+			highest = maxi(highest, material.render_priority)
+
+	return highest
 
 
 func _body(species: Creature.Species) -> CreatureBody:
