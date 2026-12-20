@@ -56,9 +56,11 @@ func test_pieces_two_rings_away_draw_without_collision_or_shadow() -> void:
 	assert_not_null(views[0].places())
 	assert_false(views[0].places().is_solid(), "past solid_radius: no boxes")
 
-	for draw: Node in views[0].places().draws():
+	for draw: GeometryInstance3D in views[0].places().find_children(
+		"*", "GeometryInstance3D", true, false
+	):
 		assert_eq(
-			(draw as GeometryInstance3D).cast_shadow,
+			draw.cast_shadow,
 			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 			"past shadow_radius: no shadow"
 		)

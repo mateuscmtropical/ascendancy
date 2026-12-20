@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "9108c6b0e30e91fac68c5cb611c07937"
+   "buffer_md5": "264db0898fba9bc1d73750f40d70f514"
   }
  },
  "extensionsUsed": [
@@ -177,14 +177,14 @@
    "componentType": 5126,
    "count": 180,
    "max": [
-    0.20000000298023224,
-    2.3499999046325684,
-    0.19021129608154297
+    0.14000000059604645,
+    2.2200000286102295,
+    0.13314791023731232
    ],
    "min": [
-    -0.20000000298023224,
+    -0.14000000059604645,
     2.049999952316284,
-    -0.19021129608154297
+    -0.13314791023731232
    ],
    "type": "VEC3"
   },
@@ -216,42 +216,42 @@
   {
    "bufferView": 13,
    "componentType": 5126,
-   "count": 60,
+   "count": 126,
    "max": [
-    0.10284329950809479,
-    2.416555881500244,
-    0.10283077508211136
+    0.11999999731779099,
+    2.620000123977661,
+    0.11699134856462479
    ],
    "min": [
-    -0.12788459658622742,
-    2.209465503692627,
-    -0.10217694938182831
+    -0.1081162616610527,
+    2.1600000858306885,
+    -0.11699134856462479
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 14,
    "componentType": 5126,
-   "count": 60,
+   "count": 126,
    "type": "VEC3"
   },
   {
    "bufferView": 15,
    "componentType": 5126,
-   "count": 60,
+   "count": 126,
    "type": "VEC2"
   },
   {
    "bufferView": 16,
    "componentType": 5123,
-   "count": 60,
+   "count": 126,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 17,
    "componentType": 5123,
-   "count": 60,
+   "count": 198,
    "type": "SCALAR"
   }
  ],
@@ -336,38 +336,38 @@
   },
   {
    "buffer": 0,
-   "byteLength": 720,
+   "byteLength": 1512,
    "byteOffset": 14944,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 720,
-   "byteOffset": 15664,
+   "byteLength": 1512,
+   "byteOffset": 16456,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 480,
-   "byteOffset": 16384,
+   "byteLength": 1008,
+   "byteOffset": 17968,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 480,
-   "byteOffset": 16864,
+   "byteLength": 1008,
+   "byteOffset": 18976,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 120,
-   "byteOffset": 17344,
+   "byteLength": 396,
+   "byteOffset": 19984,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 17464,
+   "byteLength": 20380,
    "uri": "torch.bin"
   }
  ]

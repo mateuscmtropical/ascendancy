@@ -23,7 +23,7 @@ from outlaw_camp_gear import HIDES, SIDES  # noqa: E402
 from outlaw_camp_goods import BROWN_WOOD, CLOTHS, DARK_WOOD, GREY_WOOD, IRON, at, barrel, cloth_tint, crate, ragged_banner, ring, sack, skull  # noqa: E402
 from outlaw_camp_kit import OUTPUT_DIR, Model, hex_mix  # noqa: E402
 
-CLAY, PALE_CLAY, STRAW, OLD_STRAW = (srgb(value) for value in ("C98A5C", "E0B184", "D8D0B8", "8F8870"))
+CLAY, PALE_CLAY, STRAW, OLD_STRAW = (srgb(value) for value in ("C98A5C", "E0B184", "F2DCB8", "B09478"))
 
 
 def thatch_slope(m: Model, ridge: tuple, eave: tuple, half: float, courses: int = 6) -> None:

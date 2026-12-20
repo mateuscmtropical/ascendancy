@@ -10,7 +10,7 @@ from mathutils import Vector, noise
 from build_town_houses import srgb
 from outlaw_camp_kit import Model, hex_mix
 
-RED, RUST, SAND, LICHEN, SOOT = (srgb(value) for value in ("C4673F", "8E452C", "DDA679", "9C9886", "4F4640"))
+RED, RUST, SAND, LICHEN, SOOT = (srgb(value) for value in ("CB7038", "94502A", "E0AC78", "9C9886", "4F4640"))
 
 PILLAR = ((0.0, 1.32), (0.05, 1.18), (0.16, 1.03), (0.45, 0.95), (0.7, 0.98), (0.88, 1.0), (0.97, 0.86), (1.0, 0.62))
 BLUFF = ((0.0, 1.45), (0.06, 1.25), (0.2, 1.0), (0.4, 0.84), (0.6, 0.86), (0.78, 1.0), (0.9, 1.06), (0.97, 0.94), (1.0, 0.7))

@@ -62,7 +62,7 @@ const TRIES: int = 40
 const YARD_GAP: float = 0.9
 ## Terra gasta: cheia até a primeira parte da roda, nenhuma a partir da segunda; a trilha até cada
 ## barraca, cheia até x metros do meio dela e nenhuma a partir de y.
-const WORN_SHARE: Vector2 = Vector2(0.3, 0.52)
+const WORN_SHARE: Vector2 = Vector2(0.52, 0.8)
 const TRAIL_HALF: Vector2 = Vector2(0.7, 2.1)
 const BARE_SHARE: float = 0.6
 const ROAD_HALF: float = 1.7
@@ -71,6 +71,7 @@ const ROAD_REACH: float = 58.0
 const LEVEL_TOLERANCE: float = 0.3
 const PINES: int = 9
 const BUSHES: int = 26
+const PEBBLES: int = 30
 
 var _ring: float
 var _phases: Vector2
@@ -152,7 +153,7 @@ func _ripple(angle: float) -> float:
 
 ## A estrada vem do lado da vila inicial, entra pelo portal numa curva leve e acaba no terreiro.
 func _lay_road() -> void:
-	var bend: float = random.randf_range(5.0, 11.0)
+	var bend: float = random.randf_range(5.0, 11.0) * _hand()
 	var gate_out: float = _ring_at(0.0)
 
 	(
@@ -171,24 +172,35 @@ func _lay_road() -> void:
 			false
 		)
 	)
+	# A carroça saiu da estrada até onde tombou: o capim não cobre a carga derramada.
+	streets.add_street(
+		PackedVector2Array([at(gate_out + 14.0, bend * 0.8), at(gate_out + 9.5, -5.0 * _hand())]),
+		ROAD_HALF * 1.4,
+		false
+	)
 	settle_streets()
+
+
+## +1 ou -1: a carroça tombada mostra a lona e a carga para a estrada só quando fica à esquerda de
+## quem sai, no acampamento espelhado também.
+func _hand() -> float:
+	return signf(_side.dot(_gate.orthogonal()))
 
 
 func _raise_gate() -> void:
 	var out: float = _ring_at(0.0)
 	var tower: Vector2 = at(out - 4.6, 7.4)
+	var wreck: Vector2 = at(out + 9.5, -7.6 * _hand())
 
 	_put(WildsPlaceParts.Part.CAMP_GATE, at(out, 0.0), _gate)
 	_put_lot(WildsPlaceParts.Part.CAMP_WATCH_TOWER, tower, -_gate)
-	_put_lot(
-		WildsPlaceParts.Part.CAMP_WAGON_WRECK, at(out + 9.5, -7.6), way(0.35, 0.9).normalized()
-	)
+	_put_lot(WildsPlaceParts.Part.CAMP_WAGON_WRECK, wreck, _gate.rotated(-0.3))
 
 	for index in 4:
 		var side: float = -1.0 if index % 2 == 0 else 1.0
 
 		@warning_ignore("integer_division")
-		_put(WildsPlaceParts.Part.CAMP_TORCH, at(out + [1.2, -10.0][index / 2], side * 3.9), _gate)
+		_put(WildsPlaceParts.Part.CAMP_TORCH, at(out + [1.2, -13.0][index / 2], side * 4.6), _gate)
 		@warning_ignore("integer_division")
 		_put_lot(
 			WildsPlaceParts.Part.CAMP_STAKES, at(out + 3.4, side * (6.2 + index / 2 * 3.8)), _gate
@@ -268,7 +280,7 @@ func _put_on_ring(part: int, angle: float) -> void:
 		part,
 		spot + out * random.randf_range(0.6, 2.2),
 		-out.rotated(random.randf_range(-0.12, 0.12)),
-		Vector3(1.0, random.randf_range(0.88, 1.14), 1.0)
+		Vector3(1.0, random.randf_range(1.05, 1.36), 1.0)
 	)
 
 
@@ -366,6 +378,14 @@ func _scatter_outside() -> void:
 		]
 
 		plant_free(kind, spot, random.randf_range(0.8, 1.5), 0.9)
+
+	for index in PEBBLES:
+		plant_free(
+			WildsFlora.Kind.PEBBLE,
+			_polar(random.randf() * TAU, random.randf_range(0.2, 0.95)),
+			random.randf_range(0.8, 1.6),
+			0.4
+		)
 
 
 func _has_space(lot: WildsPlaceLot) -> bool:
