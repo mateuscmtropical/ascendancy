@@ -138,11 +138,8 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.is_input_enabled = true
 	_player.make_camera_current()
 	_streamer.focus = _player
-<<<<<<< HEAD
 	BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
-=======
 	_loot_toast.prepare_icons()
->>>>>>> origin/main
 	_is_playing = true
 
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
