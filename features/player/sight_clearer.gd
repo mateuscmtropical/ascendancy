@@ -53,12 +53,16 @@ func _judge(creature: Creature, eye: Vector3, chest: Vector3) -> void:
 
 	if is_blocking:
 		_faded[creature] = creature.find_children("*", "GeometryInstance3D", true, false)
-		creature.tree_exiting.connect(_faded.erase.bind(creature), CONNECT_ONE_SHOT)
+		creature.tree_exiting.connect(_forget.bind(creature), CONNECT_ONE_SHOT)
 
 	_fade(_faded[creature], SEE_THROUGH if is_blocking else 0.0)
 
 	if not is_blocking:
 		_faded.erase(creature)
+
+
+func _forget(creature: Creature) -> void:
+	_faded.erase(creature)
 
 
 func _fade(meshes: Array, share: float) -> void:
