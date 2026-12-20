@@ -323,9 +323,11 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 
 func _raise_dust_at(seconds: float) -> void:
 	if is_inside_tree():
-		get_tree().create_timer(seconds).timeout.connect(
-			CreatureBodyTables.raise_dust.bind(self, _top)
-		)
+		get_tree().create_timer(seconds).timeout.connect(_raise_dust)
+
+
+func _raise_dust() -> void:
+	CreatureBodyTables.raise_dust(self, _top)
 
 
 func _lie_then_vanish(done: Callable, burned: bool = false) -> void:
