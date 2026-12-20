@@ -50,6 +50,20 @@ const WALKS: Array[Array] = [
 	[Vector2(-46.0, -22.0), Vector2(-28.0, -38.0), Vector2(0.0, -41.0), Vector2(32.0, -39.0)],
 ]
 const WALK_SPEEDS: Array[float] = [1.25, 1.1, 1.35, 1.0]
+## O tecido da roupa de camponês (o mesmo em corpo, mangas e calça) e as tintas dele: cada morador
+## com a sua, nas cores das casas da vila. Números do Claude.
+const CLOTH: String = "MI_Peasant"
+const DYES: Array[Color] = [
+	Color(1.0, 1.0, 1.0),
+	Color(1.0, 0.62, 0.55),
+	Color(0.62, 0.8, 1.0),
+	Color(0.72, 0.95, 0.66),
+	Color(1.0, 0.86, 0.52),
+	Color(0.86, 0.7, 0.95),
+]
+
+## Tinta -> o tecido tingido, um só para todos que a vestem.
+static var _cloth_by_dye: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _muster(village: WildsPlace, crew: Node3D) -> void:
@@ -139,7 +153,25 @@ func _walk(crew: Node3D, village: WildsPlace, beat: PackedVector2Array, index: i
 
 func _new_villager(crew: Node3D) -> BeatWalker:
 	var villager: BeatWalker = BeatWalker.new_walker(BeatWalker)
+	var number: int = crew.get_child_count()
 
-	villager.body_scene = BODIES[crew.get_child_count() % BODIES.size()]
+	villager.body_scene = BODIES[number % BODIES.size()]
+	villager.ready.connect(_dress.bind(villager, DYES[number % DYES.size()]))
 
 	return villager
+
+
+static func _dress(villager: BeatWalker, dye: Color) -> void:
+	for part: MeshInstance3D in villager.model().find_children("*", "MeshInstance3D", true, false):
+		var cloth: StandardMaterial3D = part.get_active_material(0) as StandardMaterial3D
+
+		if cloth != null and cloth.resource_name.begins_with(CLOTH):
+			part.set_surface_override_material(0, _dyed(cloth, dye))
+
+
+static func _dyed(cloth: StandardMaterial3D, dye: Color) -> StandardMaterial3D:
+	if not _cloth_by_dye.has(dye):
+		_cloth_by_dye[dye] = cloth.duplicate()
+		_cloth_by_dye[dye].albedo_color = dye
+
+	return _cloth_by_dye[dye]

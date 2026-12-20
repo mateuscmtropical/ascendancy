@@ -57,6 +57,18 @@ func test_the_still_ones_stand_clear_of_walls() -> void:
 		assert_gt(layout.house_distance(here), CLEARANCE, villager.name)
 
 
+func test_neighbours_dress_in_different_colours() -> void:
+	var dyes: Dictionary[Color, bool] = {}
+
+	await _visit(_folk.places[0])
+
+	for villager: BeatWalker in _folk.members():
+		for part: MeshInstance3D in villager.model().find_children("*Body", "MeshInstance3D"):
+			dyes[(part.get_active_material(0) as StandardMaterial3D).albedo_color] = true
+
+	assert_gt(dyes.size(), 3)
+
+
 func test_a_walker_goes_back_and_forth_and_yields_to_the_player() -> void:
 	var village: WildsPlace = _folk.places[0]
 	var walker: BeatWalker
