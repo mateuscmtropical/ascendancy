@@ -68,8 +68,8 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 var size: float = 1.0
 ## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
 ## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
-## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) só tem o susto: com o
-## resto, cinco tiravam 80% da vida do nível 1. Sem ela o "!" aparece com o bicho já correndo.
+## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) fica sem: até o susto
+## juntava cinco num ataque só e eles tiravam 92% da vida do nível 1 (test_creature_balance).
 var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
@@ -133,6 +133,7 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 
 func _ready() -> void:
 	home = global_position
+	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
@@ -333,7 +334,7 @@ func _hunt_close(delta: float) -> void:
 	_face(to_prey, delta)
 
 	if _cooldown > 0.0:
-		if is_varied and species != Species.SLIME:
+		if is_varied:
 			_strafe(to_prey, delta)
 
 		return
@@ -346,7 +347,7 @@ func _hunt_close(delta: float) -> void:
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 
-	_is_heavy = is_varied and species != Species.SLIME and _random.randf() < HEAVY_CHANCE
+	_is_heavy = is_varied and _random.randf() < HEAVY_CHANCE
 	_windup = HEAVY_WINDUP if _is_heavy else species_windup
 	_body.wind_up(_windup, species_windup / _windup)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
@@ -411,7 +412,7 @@ func _strike() -> void:
 
 	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
 
-	if is_varied and species != Species.SLIME:
+	if is_varied:
 		_cooldown *= _random.randf_range(1.0 - COOLDOWN_SPREAD, 1.0 + COOLDOWN_SPREAD)
 		_strafe_side = -1.0 if _random.randf() < 0.5 else 1.0
 

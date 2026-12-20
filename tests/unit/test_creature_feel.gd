@@ -16,7 +16,7 @@ func before_each() -> void:
 
 
 func test_a_creature_that_sees_the_player_startles_before_it_gives_chase() -> void:
-	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
+	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(8.0, 0.0, 0.0))
 	var start: Vector3 = slime.global_position
 
 	await wait_physics_frames(2)
@@ -35,7 +35,7 @@ func test_a_creature_that_sees_the_player_startles_before_it_gives_chase() -> vo
 
 
 func test_a_creature_struck_while_startled_chases_at_once() -> void:
-	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
+	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(8.0, 0.0, 0.0))
 
 	await wait_physics_frames(2)
 	assert_eq(slime.mood(), Creature.Mood.NOTICE)
@@ -155,9 +155,11 @@ func test_the_big_slime_has_its_own_heavy_blow() -> void:
 	assert_eq(brute._body._animation_player.current_animation, String(CreatureBody.HEAVY_CLIP))
 
 
-func test_the_plain_slime_never_winds_up_a_heavy_blow() -> void:
+func test_the_plain_slime_never_fights_varied() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
 	var heavies: int = 0
+
+	assert_false(slime.is_varied, "the beginner's creature fights as it always did")
 
 	for blow in 40:
 		slime._wind_up_blow()
