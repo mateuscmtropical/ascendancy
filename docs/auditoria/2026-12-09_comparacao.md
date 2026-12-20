@@ -620,9 +620,11 @@ Status: FEITO, falta o dono ver (20/12)
 - **Feito:** mapa (N), botão direito em qualquer ponto. O herói pousa no chão livre mais perto, não em telhado nem encosta. Referências: o .go do GM de World of Warcraft, o marcador dos menus de teste de GTA V e a viagem rápida do Skyrim. Só na versão de desenvolvimento, como o painel de admin. Limite: clicar no azul do lago grande deixa o herói no fundo (não há nado); clicar de novo em terra resolve.
 
 ### P34 — Cidades ridículas (dono, 20/12)
-Status: PENDENTE
+Status: EM ANDAMENTO (20/12)
 
 - **Relato:** "as cidades que fez estão ridiculas". Vale para as cidades, vilas e postos do andar 1 (P21).
+- **Direção do dono (20/12):** "As cidades tem que pegar referencia real ou então de animes pra construir, e tem que ser bonita. Se comparar as cidades, a questão dos bandidos com a cidade inicial tu vê o tamanho da merda que é". A régua é a vila inicial. Vale também para os acampamentos e o forte dos bandidos.
+- **Regra:** cada lugar copia UMA cidade real, com os marcos que a fazem ser reconhecida, e um anime ou jogo só para o clima. A lista de qual cidade é qual fica fora do repositório, que é público (`Downloads/jogo/cidades_referencias.md`); no jogo e no código, nomes próprios inventados.
 
 ---
 
