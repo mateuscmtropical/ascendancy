@@ -150,7 +150,7 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 	combat.spend_point(HeroAttributes.Stat.HEALTH)
 
-	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 250.0)
+	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 216.0)
 
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:
@@ -220,7 +220,7 @@ func test_with_the_panel_open_a_key_plans_the_point_and_enter_spends_it() -> voi
 	_press_key(KEY_ENTER)
 
 	assert_eq(_combat.unspent_points, 0)
-	assert_almost_eq(_vitals.maximum(Vitals.Pool.STAMINA), 125.0, 0.01, "stamina 100 x 1.25")
+	assert_eq(_vitals.maximum(Vitals.Pool.STAMINA), 102.0)
 	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "only the chosen pool grows")
 	assert_false(_notice.footer_text().contains("to spend"))
 

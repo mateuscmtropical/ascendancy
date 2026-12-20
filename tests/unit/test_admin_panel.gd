@@ -80,7 +80,7 @@ func test_a_bar_attribute_moves_its_maximum_both_ways() -> void:
 	_panel.step("Health", 2)
 
 	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.HEALTH), 12)
-	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), LevelPointRows.grown(200.0, 2))
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 232.0)
 
 	_panel.step("Health", -2)
 

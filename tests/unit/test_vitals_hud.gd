@@ -75,12 +75,12 @@ func test_each_bar_grows_only_with_its_own_attribute() -> void:
 	var mana: float = _hud.mana_bar_rect(screen).size.x
 
 	panel.step("Health", 1)
-	assert_gt(_hud.health_bar_rect(screen).size.x, health + 15.0, "one point is seen")
+	assert_gt(_hud.health_bar_rect(screen).size.x, health + 10.0, "one point is seen")
 	assert_eq(_hud.mana_bar_rect(screen).size.x, mana)
 
 	health = _hud.health_bar_rect(screen).size.x
 	panel.step("Mana", 1)
-	assert_gt(_hud.mana_bar_rect(screen).size.x, mana + 15.0)
+	assert_gt(_hud.mana_bar_rect(screen).size.x, mana + 10.0)
 	assert_eq(_hud.health_bar_rect(screen).size.x, health)
 
 

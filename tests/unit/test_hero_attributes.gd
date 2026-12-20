@@ -102,6 +102,29 @@ func test_the_wheel_says_what_a_locked_spell_needs() -> void:
 	assert_eq(notes[wheel.spells.find(_player.get_node("FireballSpell"))], "")
 
 
+## O dono, 20/12: ganho fixo, como o Elden Ring (docs/review/atributos_referencias.md), e não 25%
+## em cima do total, que levava a vida a 161.876.
+func test_a_point_adds_a_fixed_amount_that_shrinks_at_the_soft_caps() -> void:
+	var health: HeroAttributes.Stat = HeroAttributes.Stat.HEALTH
+	var expected: Dictionary[int, float] = {10: 200.0, 11: 216.0, 40: 680.0, 60: 880.0, 99: 997.0}
+
+	for level in expected:
+		_combat.attributes.set_level(health, level, _vitals)
+		assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), expected[level], "level %d" % level)
+
+	_combat.attributes.set_level(health, 10, _vitals)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 200.0, "and back")
+
+
+func test_every_point_up_to_the_top_gives_something() -> void:
+	for stat in HeroAttributes.GAIN_BY_STAT:
+		var gain: Vector3 = HeroAttributes.GAIN_BY_STAT[stat]
+
+		assert_gt(gain.z, 0.0)
+		assert_gte(gain.y, gain.z)
+		assert_gte(gain.x, gain.y)
+
+
 func test_points_cannot_pass_the_top_and_a_bad_plan_spends_nothing() -> void:
 	var too_many: int = HeroAttributes.MAX_LEVEL - HeroAttributes.START_LEVEL + 1
 

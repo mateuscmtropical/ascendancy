@@ -5,16 +5,27 @@ extends RefCounted
 ## the spells ask for besides the mana. Every attribute has a level and a point raises it by one;
 ## the level panel (LevelPointRows) plans the points and PlayerCombat.spend_points spends them.
 ##
-## Claude's numbers, the owner did not pick them: every attribute starts at START_LEVEL and stops
-## at MAX_LEVEL (the panel's bar fills to it); a level of strength adds STRENGTH_DAMAGE_PER_LEVEL
-## to the player's own blows; INTELLIGENCE_BY_SPELL is what each spell asks for. The fireball and
-## the cut need only the starting intelligence, so a hero who spends nothing fights as before.
+## A point adds a fixed amount, never a share of the total (the owner, 20/12), as in Elden Ring:
+## less past each soft cap, and nothing past 99. Sources: docs/review/atributos_referencias.md.
+##
+## Claude's numbers, the owner did not pick them: GAIN_BY_STAT, and INTELLIGENCE_BY_SPELL, what each
+## spell asks for. The fireball and the cut need only the starting intelligence, so a hero who
+## spends nothing fights as before.
 
 enum Stat { HEALTH, MANA, STAMINA, STRENGTH, INTELLIGENCE }
 
 const START_LEVEL: int = 10
-const MAX_LEVEL: int = 40
-const STRENGTH_DAMAGE_PER_LEVEL: float = 0.05
+const MAX_LEVEL: int = 99
+const FIRST_SOFT_CAP: int = 40
+const SECOND_SOFT_CAP: int = 60
+## What a point adds up to the first soft cap, up to the second and up to the top: health, mana and
+## stamina points, and for strength a share of the hero's starting damage.
+const GAIN_BY_STAT: Dictionary[Stat, Vector3] = {
+	Stat.HEALTH: Vector3(16.0, 10.0, 3.0),
+	Stat.MANA: Vector3(7.0, 7.0, 3.0),
+	Stat.STAMINA: Vector3(2.0, 1.0, 1.0),
+	Stat.STRENGTH: Vector3(0.05, 0.03, 0.01),
+}
 const INTELLIGENCE_BY_SPELL: Dictionary[StringName, int] = {
 	&"FireballSpell": 10,
 	&"CleaveSpell": 10,
@@ -58,20 +69,33 @@ func can_raise(stat: Stat, by: int = 1) -> bool:
 	return _levels[stat] + by <= MAX_LEVEL
 
 
-## Sets stat to level, kept between 1 and MAX_LEVEL (the admin panel); returns what it became.
-func set_level(stat: Stat, level: int) -> int:
+## Sets stat to level, kept between 1 and MAX_LEVEL; a bar's maximum in vitals follows.
+func set_level(stat: Stat, level: int, vitals: Vitals) -> void:
+	var before: float = gained(stat, _levels[stat])
+
 	_levels[stat] = clampi(level, 1, MAX_LEVEL)
 
-	return _levels[stat]
+	if POOL_BY_STAT.has(stat):
+		var pool: Vitals.Pool = POOL_BY_STAT[stat]
+
+		vitals.set_base_maximum(
+			pool, vitals.max_by_pool[pool] + gained(stat, _levels[stat]) - before
+		)
 
 
-func raise(stat: Stat) -> void:
-	_levels[stat] = mini(_levels[stat] + 1, MAX_LEVEL)
+## What stat adds at level over its START_LEVEL (below it, what it takes away).
+static func gained(stat: Stat, level: int) -> float:
+	var gain: Vector3 = GAIN_BY_STAT.get(stat, Vector3.ZERO)
+
+	return (
+		gain.x * (mini(level, FIRST_SOFT_CAP) - START_LEVEL)
+		+ gain.y * clampi(level - FIRST_SOFT_CAP, 0, SECOND_SOFT_CAP - FIRST_SOFT_CAP)
+		+ gain.z * maxi(level - SECOND_SOFT_CAP, 0)
+	)
 
 
-## Spends plan (attribute: points) out of points, all or nothing, and returns how many went: a
-## point on a bar grows its maximum in vitals by growth (one at a time, as Vitals rounds).
-func spend(plan: Dictionary[Stat, int], points: int, vitals: Vitals, growth: float) -> int:
+## Spends plan (attribute: points) out of points, all or nothing, and returns how many went.
+func spend(plan: Dictionary[Stat, int], points: int, vitals: Vitals) -> int:
 	var total: int = 0
 
 	for stat in plan:
@@ -84,17 +108,9 @@ func spend(plan: Dictionary[Stat, int], points: int, vitals: Vitals, growth: flo
 		return 0
 
 	for stat in plan:
-		_raise(stat, plan[stat], vitals, growth)
+		set_level(stat, _levels[stat] + plan[stat], vitals)
 
 	return total
-
-
-func _raise(stat: Stat, times: int, vitals: Vitals, growth: float) -> void:
-	for _time in times:
-		raise(stat)
-
-		if POOL_BY_STAT.has(stat):
-			vitals.scale_maximum(POOL_BY_STAT[stat], growth)
 
 
 ## What the player's own blows are multiplied by.
@@ -103,7 +119,7 @@ func damage_scale() -> float:
 
 
 static func damage_scale_at(strength: int) -> float:
-	return 1.0 + STRENGTH_DAMAGE_PER_LEVEL * (strength - START_LEVEL)
+	return 1.0 + gained(Stat.STRENGTH, strength)
 
 
 ## The intelligence spell_name (a spell's class_name) asks for; 0 = none.

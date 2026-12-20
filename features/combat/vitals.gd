@@ -171,14 +171,14 @@ func restore(pool: Pool, amount: float) -> void:
 ## mostrava 221/220) e a vida nunca passa dele.
 func scale_maximums(factor: float) -> void:
 	for pool in max_by_pool:
-		scale_maximum(pool, factor)
+		set_base_maximum(pool, max_by_pool[pool] * factor)
 
 
-## The same for one pool (a level point put on it), keeping how full it is.
-func scale_maximum(pool: Pool, factor: float) -> void:
+## One pool's maximum before the clothes' bonus (a level point put on it), keeping how full it is.
+func set_base_maximum(pool: Pool, amount: float) -> void:
 	var kept_share: float = share(pool)
 
-	max_by_pool[pool] = roundf(max_by_pool[pool] * factor)
+	max_by_pool[pool] = roundf(amount)
 	_value_by_pool[pool] = clampf(maximum(pool) * kept_share, 0.0, maximum(pool))
 	changed.emit()
 

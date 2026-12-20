@@ -17,10 +17,10 @@ const TEXT_OUTLINE: int = 7
 const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TEXT_OUTLINE_COLOR: Color = Color(0.1, 0.09, 0.14, 0.85)
 const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
-## Largura de cada barra com o atributo dela no começo (HeroAttributes.START_LEVEL). Cada ponto
-## posto nele a alonga o mesmo tanto, até o meio da tela no nível mais alto (dono, 20/12: a mana
-## crescia com a vida, e as duas passavam da tela; começar curta dá mais sensação de progresso).
-## Pelo nível e não pelos pontos de vida, que crescem 25% a cada um. Larguras: número do Claude.
+## Largura de cada barra no começo do jogo. Ela se alonga com o máximo da própria barra, como no
+## Elden Ring, até o meio da tela com o atributo no topo (dono, 20/12: a mana crescia com a vida, e
+## as duas passavam da tela; começar curta dá mais sensação de progresso). Larguras: número do
+## Claude.
 const START_WIDTH_BY_POOL: Dictionary[Vitals.Pool, float] = {
 	Vitals.Pool.HEALTH: 200.0,
 	Vitals.Pool.MANA: 130.0,
@@ -129,12 +129,10 @@ func mana_bar_rect(screen: Vector2) -> Rect2:
 func _width_of(pool: Vitals.Pool, screen: Vector2) -> float:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 	var widest: float = screen.x * MOST_OF_SCREEN - CORNER_MARGIN.x * scale
-	var level: int = combat.attributes.level_of(STAT_BY_POOL[pool])
-	var grown: float = clampf(
-		inverse_lerp(HeroAttributes.START_LEVEL, HeroAttributes.MAX_LEVEL, level), 0.0, 1.0
-	)
+	var most: float = HeroAttributes.gained(STAT_BY_POOL[pool], HeroAttributes.MAX_LEVEL)
+	var grown: float = (vitals.maximum(pool) - PlayerCombat.MAX_BY_POOL[pool]) / most
 
-	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, grown)
+	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, clampf(grown, 0.0, 1.0))
 
 
 ## "atual/máximo" da vida, como aparece em cima da barra.

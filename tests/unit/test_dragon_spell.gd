@@ -23,7 +23,9 @@ func before_each() -> void:
 	_wheel = _player.get_node("SpellWheel")
 	_vitals = _player.get_node("Vitals")
 	combat = _player.get_node("PlayerCombat")
-	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, HeroAttributes.MAX_LEVEL)
+	combat.attributes.set_level(
+		HeroAttributes.Stat.INTELLIGENCE, HeroAttributes.MAX_LEVEL, combat.vitals
+	)
 	await wait_physics_frames(2)
 
 
