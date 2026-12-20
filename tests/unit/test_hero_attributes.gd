@@ -106,7 +106,7 @@ func test_the_wheel_says_what_a_locked_spell_needs() -> void:
 ## em cima do total, que levava a vida a 161.876.
 func test_a_point_adds_a_fixed_amount_that_shrinks_at_the_soft_caps() -> void:
 	var health: HeroAttributes.Stat = HeroAttributes.Stat.HEALTH
-	var expected: Dictionary[int, float] = {10: 200.0, 11: 216.0, 40: 680.0, 60: 880.0, 99: 997.0}
+	var expected: Dictionary[int, float] = {10: 200.0, 11: 216.0, 40: 680.0, 60: 880.0, 100: 1000.0}
 
 	for level in expected:
 		_combat.attributes.set_level(health, level, _vitals)

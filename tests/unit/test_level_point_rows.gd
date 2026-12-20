@@ -89,6 +89,16 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
 
 
+func test_the_label_fits_the_plan_up_to_the_top() -> void:
+	var stat: HeroAttributes.Stat = HeroAttributes.Stat.STRENGTH
+	var label: Label = _notice.point_rows()._levels[stat]
+	var font: Font = label.get_theme_font(&"font")
+	var font_size: int = label.get_theme_font_size(&"font_size")
+	var width: float = font.get_string_size("99 → 100", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+	assert_lte(width, LevelPointRows.LEVEL_WIDTH)
+
+
 func test_without_points_the_number_keys_stay_with_the_game() -> void:
 	var press: InputEventKey = InputEventKey.new()
 

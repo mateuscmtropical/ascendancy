@@ -114,6 +114,7 @@ Status: FEITO, falta o dono ver — na main (PR #195, 19/12). Tecla N abre o map
 ### P20 — Modo admin/GM: liberar tudo e escolher os status (pedido do dono, 15/12, 16/12 e 19/12)
 Status: FEITO, falta o dono ver — na main (PRs #191 e #193): tecla embaixo do Esc abre o painel com nível, pontos, moedas, cada atributo, encher barras e modo deus. "Unlock all" dá todos os itens e abre o mapa inteiro (19/12, PR #195).
 - **Não achado no jogo (20/12):** "Cade o modo admin/gm que eu pedi? Não consigo soltar as magias com o nivel 1". Só abria na tecla embaixo do Esc, e o "Unlock all" não liberava magia. Agora abre também no F1 e num botão do menu do Esc, e o "Unlock all" sobe a inteligência até a da magia mais cara.
+- **Segurar e digitar (20/12):** "dar pra segurar os botões + - pra ele ir subindo sozinho. E acho que poderia ser assim - 10 + , e se clicar no número abra pra eu digitar o level que eu quero, sendo apenas número, obviamente, e no máximo 100". Feito: linha no formato − 10 +, segurar repete sozinho, clicar no número abre para digitar (só número; Enter ou clicar fora confirma, Esc desiste), nível e atributos até 100.
 
 ### P21 — Cidades, vilas, postos e acampamentos do andar 1 (pedido do dono, 08/12)
 Status: FEITO em parte — na main desde 13/12. Existem no mapa: cidade grande (x 3650, z -3650), cidade média (-3810, -4000), duas vilas, três postos (o do meio tomado), cinco acampamentos e o forte.
@@ -574,8 +575,18 @@ Status: FEITO, falta o dono ver
 
 - **Pedido:** "eu cresci a de vida e a de mana cresceu junto, então nem preciso dizer que está errado, certo? E acho que o limite deveria ser até metade da tela, e talvez começar com a barra de vida ocupando menos espaço seja melhor pra dar uma sensação de progressão maior, junto da mana também".
 - **Feito:** cada barra cresce só com o atributo dela, até o meio da tela. A vida começa com 200 px (eram 350) e a mana com 130. O fio de XP tem tamanho fixo. Larguras: número do Claude, dono não escolheu.
-- **Ganho por ponto (20/12):** o dono escolheu ganho fixo: "Acho que fixo é melhor mesmo. Pesquise referencias de como os jogos fizeram isso e aplique no nosso. Inclusive do máximo". Feito pelas tabelas do Elden Ring: todo atributo para no 99 (era 40) e dá menos nos níveis altos (a mana só a partir do 60, a estamina do 40, vida e força nos dois). Vida: 200 no começo, 680 no 40, 880 no 60, 997 no 99 (era 161.876 no 40). Tabela e fontes: `docs/review/atributos_referencias.md`. A barra se alonga com o máximo dela e chega ao meio da tela no 99.
+- **Ganho por ponto (20/12):** o dono escolheu ganho fixo: "Acho que fixo é melhor mesmo. Pesquise referencias de como os jogos fizeram isso e aplique no nosso. Inclusive do máximo". Feito pelas tabelas do Elden Ring: todo atributo para no 100, pedido do dono (era 40; lá é 99) e dá menos nos níveis altos (a mana só a partir do 60, a estamina do 40, vida e força nos dois). Vida: 200 no começo, 680 no 40, 880 no 60, 1000 no 100 (era 161.876 no 40). Tabela e fontes: `docs/review/atributos_referencias.md`. A barra se alonga com o máximo dela e chega ao meio da tela no 100.
 - **Em aberto:** o dano das magias não cresce com atributo nenhum (a inteligência só libera).
+
+### P29 — Bola de fogo não queima as plantas nem cava o chão ao sair (dono, 20/12, com print)
+Status: PENDENTE
+
+- **Relato:** "alterou algumas coisas, não vi as plantas pegando fogo e cavando o chão quando a bola de fogo sai". No print: rastro de brasa liso no chão, capim inteiro ao lado, sem chama nem vala.
+
+### P30 — Som das magias baixo e sem peso (dono, 20/12)
+Status: PENDENTE
+
+- **Relato:** "o som dos efeitos das magias está muito baixo mesmo, não é aquele som magestoso e estrondoso, de algo foda saindo. Acho que falta tu medir som de anime pra comparar os efeitos".
 
 ---
 

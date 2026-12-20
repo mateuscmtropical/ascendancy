@@ -7,6 +7,7 @@ extends Node3D
 
 const GOLD: Color = Color(1.0, 0.9, 0.68)
 const SECONDS: float = 1.6
+const PLAYING_NAME: String = "LevelUpGlow"
 const LIGHT_IN_SECONDS: float = 0.25
 const SPARK_COUNT: int = 70
 const SPARK_SIZE: float = 0.16
@@ -41,10 +42,16 @@ func _ready() -> void:
 	fade.tween_callback(queue_free)
 
 
-## Puts a glow on body (at its feet) and returns it.
+## Puts a glow on body (at its feet) and returns it; one at a time, as the admin panel can give a
+## hundred levels in one frame.
 static func play_on(body: Node3D) -> LevelUpGlow:
-	var glow: LevelUpGlow = LevelUpGlow.new()
+	var glow: LevelUpGlow = body.get_node_or_null(PLAYING_NAME)
 
+	if glow != null:
+		return glow
+
+	glow = LevelUpGlow.new()
+	glow.name = PLAYING_NAME
 	body.add_child(glow)
 
 	return glow
