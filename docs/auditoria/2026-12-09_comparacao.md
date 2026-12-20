@@ -632,7 +632,7 @@ Status: EM ANDAMENTO (20/12)
 ---
 
 ### P35 — O cavalo da carroça também é um bicho normal (dono, 20/12)
-Status: FEITO, falta o dono ver (20/12)
+Status: FEITO, falta o dono ver (20/12) — o cavalo da carroça é um bicho como os outros (vida, golpe, morte, poeira, some como o resto), só que preso: apanha e acusa o tranco sem ser empurrado, e anda no passo da carroça (antes galopava em câmera lenta). Morto, a carroça para e o vão dele abre (sem parede invisível); a de trás espera na fila a 13 m (número do Claude) em vez de pular por cima. Revisão cega achou três falhas (parede fantasma, pulo da fila, poeira invisível): as três corrigidas, com teste. A poeira e as faíscas de todo golpe saíam no zero do mundo (a origem), por isso nunca apareciam: agora saem no lugar. Vídeo conferido: anda, cai com poeira, some, a carroça fica.
 
 - **Pedido:** "o cavalo na carroça na cidade parece não estar sendo um mob normal também, corrija isso".
 - **Causa:** era só um enfeite preso na carroça (`carriage.gd`), sem vida, barra, nome nem trava de alvo; os outros cavalos já eram bichos desde o P18.
