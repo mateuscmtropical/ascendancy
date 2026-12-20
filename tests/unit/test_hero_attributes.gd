@@ -1,6 +1,7 @@
 extends GutTest
 ## Força e inteligência (o dono, 15/12): a força deixa os golpes do herói mais fortes; as magias
-## pedem inteligência além da mana. Quem não gasta pontos luta como antes.
+## pedem inteligência além da mana e ficam mais fortes com ela. Quem não gasta pontos luta como
+## antes.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const STRENGTH: HeroAttributes.Stat = HeroAttributes.Stat.STRENGTH
@@ -35,10 +36,36 @@ func test_strength_makes_the_heros_hand_blows_hurt_more() -> void:
 
 	assert_almost_eq(
 		CreatureBlows.damage_of(impact, impact.energy, _player),
-		before * HeroAttributes.damage_scale_at(12),
+		before * HeroAttributes.damage_scale_at(STRENGTH, 12),
 		0.001
 	)
-	assert_gt(HeroAttributes.damage_scale_at(12), 1.0)
+	assert_gt(HeroAttributes.damage_scale_at(STRENGTH, 12), 1.0)
+
+
+func test_intelligence_makes_every_spell_hurt_more_and_leaves_the_hand_alone() -> void:
+	var spell: Impact = Impact.new(Vector3.ZERO, Vector3.FORWARD, 1.0, 600.0)
+	var blow: Impact = _hand_blow()
+	var ball: Fireball = autofree(Fireball.new())
+
+	_raise(INTELLIGENCE, 10)
+	ball.caster = _player
+
+	for source: Node in [
+		_player.get_node("CleaveSpell"),
+		_player.get_node("ExplosionSpell"),
+		_player.get_node("DragonSpell"),
+		ball,
+	]:
+		assert_almost_eq(
+			CreatureBlows.damage_of(spell, spell.energy, source),
+			Vitals.damage_from_energy(spell.energy) * 1.5,
+			0.001,
+			str(source)
+		)
+
+	assert_eq(
+		CreatureBlows.damage_of(blow, blow.energy, _player), Vitals.damage_from_energy(blow.energy)
+	)
 
 
 func test_strength_does_not_touch_spells_or_other_hitters() -> void:

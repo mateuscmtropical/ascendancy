@@ -163,10 +163,14 @@ func _effect(stat: HeroAttributes.Stat, level: int, more: int) -> String:
 
 		return str(int(maximum + gain))
 
-	if stat == HeroAttributes.Stat.STRENGTH:
-		return PERCENT_TEXT % roundi((HeroAttributes.damage_scale_at(level + more) - 1.0) * 100.0)
+	var damage: String = (
+		PERCENT_TEXT % roundi((HeroAttributes.damage_scale_at(stat, level + more) - 1.0) * 100.0)
+	)
 
-	return HeroAttributes.next_spell_text(level + more)
+	if stat == HeroAttributes.Stat.INTELLIGENCE:
+		return "%s · %s" % [damage, HeroAttributes.next_spell_text(level + more)]
+
+	return damage
 
 
 func _changed() -> void:

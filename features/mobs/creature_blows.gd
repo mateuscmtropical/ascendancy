@@ -41,7 +41,8 @@ var _last_poise_hit: float = -INF
 
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
 ## golpe de mão; a magia, nas magias, que continuam caindo com a distância).
-## The player's hand blows grow with strength (HeroAttributes.damage_scale).
+## The player's hand blows grow with strength and the spells with intelligence
+## (HeroAttributes.damage_scale).
 static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 	var is_hand_blow: bool = context is PlayerController and impact.energy <= GUARD_MAX_ENERGY
 	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
@@ -49,13 +50,23 @@ static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 		maxf(energy, floor_energy) if energy > 0.0 else 0.0
 	)
 
-	return damage * _strength_scale(context) if is_hand_blow else damage
+	return (
+		damage
+		* _hero_scale(
+			BlowAuthor.of(context),
+			HeroAttributes.Stat.STRENGTH if is_hand_blow else HeroAttributes.Stat.INTELLIGENCE
+		)
+	)
 
 
-static func _strength_scale(player: Node) -> float:
-	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+## 1.0 when author is not the hero (another creature, or nobody).
+static func _hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
+	var combat: PlayerCombat = null
 
-	return combat.attributes.damage_scale() if combat != null else 1.0
+	if author is PlayerController:
+		combat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return combat.attributes.damage_scale(stat) if combat != null else 1.0
 
 
 ## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura).

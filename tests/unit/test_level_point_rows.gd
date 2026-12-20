@@ -87,6 +87,10 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 	assert_eq(rows.bar_shares(HeroAttributes.Stat.HEALTH), Vector2(10.0 / top, 10.0 / top))
 	assert_eq(rows.row_text(HeroAttributes.Stat.STRENGTH), "Strength  10 → 12  +10% damage")
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
+	assert_eq(
+		rows.row_text(HeroAttributes.Stat.INTELLIGENCE),
+		"Intelligence  10  +0% damage · Explosion at 14"
+	)
 
 
 func test_the_label_fits_the_plan_up_to_the_top() -> void:
