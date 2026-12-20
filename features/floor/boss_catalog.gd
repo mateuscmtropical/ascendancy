@@ -15,7 +15,8 @@ extends RefCounted
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
-## vestem o da espécie até o turno deles); magic_share, quanto da magia passa.
+## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
+## escudo do goblin; magic_share, quanto da magia passa.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -28,6 +29,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"health": 2700.0,
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
+		"trappings": "res://art/bosses/trappings_goblin_king.glb",
 		"size": 2.1,
 		"speed": Vector2(1.6, 4.6),
 		"magic_share": 0.7,
@@ -168,6 +170,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"health": 1700.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
+		"trappings": "res://art/bosses/trappings_mire_slime.glb",
 		"size": 2.0,
 		"speed": Vector2(1.2, 3.4),
 		"magic_share": 1.0,
@@ -280,6 +283,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"health": 1000.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
+		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
 		"size": 1.9,
 		"speed": Vector2(2.0, 7.0),
 		"magic_share": 1.0,
@@ -317,6 +321,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"health": 920.0,
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
+		"trappings": "res://art/bosses/trappings_elder_boar.glb",
 		"size": 1.9,
 		"speed": Vector2(1.6, 6.5),
 		"magic_share": 1.0,
@@ -353,6 +358,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"health": 820.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
+		"trappings": "res://art/bosses/trappings_mine_foreman.glb",
+		"sheds_shield": true,
 		"size": 1.45,
 		"speed": Vector2(1.3, 4.2),
 		"magic_share": 1.0,

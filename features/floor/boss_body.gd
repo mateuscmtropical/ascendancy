@@ -7,6 +7,12 @@ extends CreatureBody
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
+## O que veste por cima do corpo da espécie (BossTrappings); vazia, nada.
+var trappings_path: String = ""
+## O goblin larga o escudo com a cimitarra.
+var sheds_shield: bool = false
+
+var _trappings: Array[MeshInstance3D] = []
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -15,6 +21,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 
 	if scene_path.is_empty():
 		super(species, is_archer)
+		_put_on_trappings()
 
 		return
 
@@ -73,3 +80,17 @@ func cut(is_cutting: bool) -> void:
 func kindle() -> void:
 	if _model != null and _model.has_method(&"kindle"):
 		_model.call(&"kindle")
+
+	BossTrappings.kindle(_trappings)
+
+
+## As peças entram nas malhas do corpo: piscam no golpe e somem com ele.
+func _put_on_trappings() -> void:
+	if trappings_path.is_empty():
+		return
+
+	if _species == Creature.Species.GOBLIN:
+		BossTrappings.disarm(_model, sheds_shield)
+
+	_trappings = BossTrappings.dress(_model, load(trappings_path) as PackedScene)
+	_meshes.append_array(_trappings)

@@ -84,6 +84,8 @@ func _init(id: StringName = &"boss_2") -> void:
 	species = _info["species"]
 	size = _info["size"]
 	boss_body.scene_path = _info.get("scene", "")
+	boss_body.trappings_path = _info.get("trappings", "")
+	boss_body.sheds_shield = _info.get("sheds_shield", false)
 	_body.free()
 	_body = boss_body
 	vitals.free()
