@@ -1,13 +1,12 @@
 class_name WildsPlaceCamp
 extends RefCounted
-## Acampamento de bandidos (paliçada de toras, tendas em roda de uma fogueira, bandeira) e o forte
-## deles (paliçada dupla, torres de madeira, portão, fileiras de tendas, tenda do chefe). Os bandos
-## em si são do CreatureWildSites; aqui só o cenário. Tudo forma simples, pendente de modelo.
+## Acampamento de bandidos (a planta é do WildsCampLayout; aqui só se copia o que cai no pedaço) e o
+## forte deles (paliçada dupla, torres de madeira, portão, fileiras de tendas, tenda do chefe). Os
+## bandos em si são do CreatureWildSites; aqui só o cenário. O forte ainda é forma simples, pendente
+## de modelo.
 
 const WALL_INSET: float = 2.0
 const PALISADE_HEIGHT: float = 3.6
-const CAMP_GATE: float = 6.0
-const TENT_RING_SHARE: float = 0.55
 const TENT_SPACING: float = 9.0
 ## Forte: a segunda paliçada fica este tanto para dentro, mais alta.
 const INNER_INSET: float = 16.0
@@ -21,20 +20,11 @@ const FIRE_EVERY: int = 4
 
 
 static func fill(sink: WildsPlaceSink) -> void:
-	var place: WildsPlace = sink.place
-	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
-	var ring: float = (place.core_half - WALL_INSET) * TENT_RING_SHARE
-	var tents: int = maxi(floori(TAU * ring / TENT_SPACING), 3)
+	var layout: WildsPlaceLayout = sink.place.layout
 
-	WildsPlaceWall.fill(sink, _palisade(place, WALL_INSET, PALISADE_HEIGHT, gate, CAMP_GATE, -1))
-	WildsPlaceKit.campfire(sink, place.center)
-	WildsPlaceKit.banner(sink, place.center + gate * 5.0, 0.0, WildsPlaceParts.Part.BANNER_BANDIT)
-	WildsPlaceKit.supplies(sink, place.center - gate * (ring + 6.0), 5)
-
-	for index in tents:
-		var angle: float = TAU * (index + 0.5) / tents
-
-		WildsPlaceKit.tent(sink, place.center + Vector2.from_angle(angle) * ring, place.center)
+	sink.chunk.street_map = layout.street_map
+	layout.pieces.map(sink.put_planned)
+	layout.plants.map(sink.plant)
 
 
 static func fill_stronghold(sink: WildsPlaceSink) -> void:

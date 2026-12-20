@@ -93,12 +93,13 @@ func test_a_crater_opens_on_a_flattened_core_like_anywhere_else() -> void:
 func test_grass_and_clutter_stay_out_of_the_cores_only() -> void:
 	var grass: WildsGrass = autofree(WildsGrass.new())
 	var clearing: WildsClearing = _terrain.clearing
-	var inside: Vector2 = _camp.center - Vector2.ONE * WildsGrass.TILE_SIZE * 0.5
+	var post: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST)
+	var inside: Vector2 = post.center - Vector2.ONE * WildsGrass.TILE_SIZE * 0.5
 	var outside: Vector2 = _camp.center + Vector2(_camp.core_half + 20.0, 0.0)
 
 	grass.clearing = clearing
-	assert_true(grass._is_town_tile(inside), "no grass tile inside the palisade")
-	assert_true(grass._is_town_ground(_camp.center))
+	assert_true(grass._is_town_tile(inside), "no grass tile inside the post's wall")
+	assert_true(grass._is_town_ground(_camp.center), "nor on the worn ground by the fire")
 	assert_false(grass._is_town_tile(outside), "grass on the cleared ground around")
 	assert_false(grass._is_town_ground(outside))
 	assert_true(WildsClutter._is_excluded_by_clearing(_camp.center, clearing))

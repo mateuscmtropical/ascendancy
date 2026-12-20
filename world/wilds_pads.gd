@@ -48,6 +48,11 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 			place.layout = WildsVillagePlan.of(place)
 
 		_measure(place, ground_at)
+
+		# A do acampamento vem depois da medida: ela foge da rampa entre os patamares do miolo.
+		if place.kind == WildsPlace.Kind.CAMP:
+			place.layout = WildsCampLayout.of(place)
+
 		_register(place, _cells)
 
 	places = layout_places
@@ -94,11 +99,11 @@ func street_layout(point: Vector2, margin: float) -> WildsPlaceLayout:
 	return null
 
 
-## O gramado aparado do lugar que cobre o ponto: o miolo dele (vazio onde a relva é a do campo).
+## O gramado aparado do lugar que cobre o ponto (vazio onde a relva é a do campo).
 func lawn_at(point: Vector2) -> Rect2:
 	for place: WildsPlace in near(point.x, point.y):
-		if place.layout != null and place.core().has_point(point):
-			return place.core()
+		if place.layout != null and place.layout.lawn().has_point(point):
+			return place.layout.lawn()
 
 	return Rect2()
 

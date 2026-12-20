@@ -730,13 +730,13 @@ def write_godot_material(material_name: str) -> str:
     return f"res://art/materials/{file_name}.tres"
 
 
-def link_godot_materials(gltf_path: Path) -> None:
+def link_godot_materials(gltf_path: Path, write_material=write_godot_material) -> None:
     """Point each glTF material of the model at its .tres through the sibling .import file."""
     document = json.loads(gltf_path.read_text(encoding="utf-8"))
     entries = []
 
     for material in document["materials"]:
-        resource_path = write_godot_material(material["name"])
+        resource_path = write_material(material["name"])
         entries.append(f'"{material["name"]}": {{\n"use_external/enabled": true,\n"use_external/fallback_path": "{resource_path}",\n"use_external/path": "{resource_path}"\n}}')
 
     block = '_subresources={\n"materials": {\n' + ",\n".join(entries) + "\n}\n}"

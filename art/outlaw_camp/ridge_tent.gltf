@@ -1,0 +1,361 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "09cde998358b1de1c1d9e14527094f5e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Body31-convcolonly"
+  },
+  {
+   "mesh": 1,
+   "name": "ridge_tent"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_hide"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_iron"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Body31-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "ridge_tent",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4,
+      "TEXCOORD_0": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 13,
+      "NORMAL": 14,
+      "TEXCOORD_0": 15,
+      "COLOR_0": 16
+     },
+     "indices": 17,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 18,
+   "max": [
+    1.899999976158142,
+    2.3499999046325684,
+    0.4000000059604645
+   ],
+   "min": [
+    -1.899999976158142,
+    0,
+    -2.4000000953674316
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 18,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 24,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1258,
+   "max": [
+    1.9728585481643677,
+    2.389751434326172,
+    2.6913719177246094
+   ],
+   "min": [
+    -1.9728585481643677,
+    -0.01887345500290394,
+    -2.4009976387023926
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 1258,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1258,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 1258,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 6240,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 1088,
+   "max": [
+    2.7445802688598633,
+    2.9955787658691406,
+    2.7501394748687744
+   ],
+   "min": [
+    -2.746795654296875,
+    -0.1794343888759613,
+    -2.7501299381256104
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 1088,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 1088,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 1088,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 1974,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 288,
+   "max": [
+    0.39901313185691833,
+    0.5155739784240723,
+    -1.5220030546188354
+   ],
+   "min": [
+    -0.3927912712097168,
+    0,
+    -2.1095705032348633
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 288,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 288,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5123,
+   "count": 288,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5123,
+   "count": 312,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 216,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 216,
+   "byteOffset": 216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 48,
+   "byteOffset": 432,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 15096,
+   "byteOffset": 480,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 15096,
+   "byteOffset": 15576,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10064,
+   "byteOffset": 30672,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10064,
+   "byteOffset": 40736,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12480,
+   "byteOffset": 50800,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 13056,
+   "byteOffset": 63280,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 13056,
+   "byteOffset": 76336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8704,
+   "byteOffset": 89392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8704,
+   "byteOffset": 98096,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3948,
+   "byteOffset": 106800,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3456,
+   "byteOffset": 110748,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3456,
+   "byteOffset": 114204,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2304,
+   "byteOffset": 117660,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2304,
+   "byteOffset": 119964,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 624,
+   "byteOffset": 122268,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 122892,
+   "uri": "ridge_tent.bin"
+  }
+ ]
+}

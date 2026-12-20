@@ -1,0 +1,276 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "302f34ceab774abfdf752bc1109c50c5"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Body22-convcolonly"
+  },
+  {
+   "mesh": 1,
+   "name": "round_tent"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_hide"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Body22-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "round_tent",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4,
+      "TEXCOORD_0": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 32,
+   "max": [
+    2.375,
+    3.9000000953674316,
+    1.100000023841858
+   ],
+   "min": [
+    -2.375,
+    0,
+    -2.2587592601776123
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 42,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1912,
+   "max": [
+    2.5077145099639893,
+    3.9462649822235107,
+    2.681283712387085
+   ],
+   "min": [
+    -2.5077145099639893,
+    -0.01887345500290394,
+    -2.389676332473755
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 1912,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1912,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 1912,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 8244,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 612,
+   "max": [
+    2.310535430908203,
+    4.665855884552002,
+    3.3101446628570557
+   ],
+   "min": [
+    -2.310234785079956,
+    -0.02173435688018799,
+    -2.2758915424346924
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 612,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 612,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 612,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 1254,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 384,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 384,
+   "byteOffset": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 84,
+   "byteOffset": 768,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 22944,
+   "byteOffset": 852,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 22944,
+   "byteOffset": 23796,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 15296,
+   "byteOffset": 46740,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 15296,
+   "byteOffset": 62036,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 16488,
+   "byteOffset": 77332,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 7344,
+   "byteOffset": 93820,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 7344,
+   "byteOffset": 101164,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4896,
+   "byteOffset": 108508,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4896,
+   "byteOffset": 113404,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2508,
+   "byteOffset": 118300,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 120808,
+   "uri": "round_tent.bin"
+  }
+ ]
+}

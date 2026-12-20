@@ -5,8 +5,8 @@ extends RefCounted
 ## para a massa de longe, e até onde se vê com detalhe. Só dados, sem nó.
 ## Casa: origem no meio da fachada, o corpo vai para -Z (frente = +Z), como os lotes da vila.
 ## Forma simples: origem no meio da base, tamanho 1 (a escala da transformação dá o tamanho).
-## Pendente (sem modelo na arte): tenda, paliçada, fogueira e torre de vigia de madeira são formas
-## simples com material liso; trocar por modelos quando houver.
+## Pendente: tenda, paliçada, fogueira e torre de madeira do posto e do forte ainda são formas
+## simples com material liso; o acampamento tem modelos próprios (CAMP_*, art/outlaw_camp).
 ## O streamer carrega 6 anéis de 64 m (~384 m): nenhum alcance daqui vale além disso.
 
 enum Part {
@@ -80,6 +80,28 @@ enum Part {
 	SIDE_WINDOW,
 	FLOWER_TUB,
 	BUNTING,
+	CAMP_ROCK_LONG,
+	CAMP_ROCK_SHORT,
+	CAMP_ROCK_GOBLET,
+	CAMP_ROCK_TOWER,
+	CAMP_ROCK_SLAB,
+	CAMP_RANCHO,
+	CAMP_WATCH_TOWER,
+	CAMP_GATE,
+	CAMP_PALISADE,
+	CAMP_STAKES,
+	CAMP_TENT_RIDGE,
+	CAMP_TENT_ROUND,
+	CAMP_AWNING,
+	CAMP_WAGON_WRECK,
+	CAMP_LOOT_CART,
+	CAMP_LOOT_PILE,
+	CAMP_SADDLES,
+	CAMP_FIRE,
+	CAMP_MEAT_RACK,
+	CAMP_CAGE,
+	CAMP_TORCH,
+	CAMP_WEAPON_RACK,
 }
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
@@ -224,27 +246,9 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"shadow": true,
 		"solid": true,
 	},
-	Part.WOOD_BOX:
-	{
-		"shape": &"box",
-		"material": &"wood",
-		"range": 260.0,
-		"shadow": true,
-	},
-	Part.LOG:
-	{
-		"shape": &"log",
-		"material": &"wood",
-		"range": 380.0,
-		"shadow": true,
-	},
-	Part.TOWER_WOOD:
-	{
-		"shape": &"watchtower",
-		"material": &"wood",
-		"range": 380.0,
-		"shadow": true,
-	},
+	Part.WOOD_BOX: {"shape": &"box", "material": &"wood", "range": 260.0, "shadow": true},
+	Part.LOG: {"shape": &"log", "material": &"wood", "range": 380.0, "shadow": true},
+	Part.TOWER_WOOD: {"shape": &"watchtower", "material": &"wood", "range": 380.0, "shadow": true},
 	Part.CATHEDRAL:
 	{
 		"model": "res://art/town/cathedral.gltf",
@@ -259,26 +263,9 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"scene": true,
 		"range": LANDMARK_RANGE,
 	},
-	Part.TENT_A:
-	{
-		"shape": &"tent",
-		"material": &"cloth_ochre",
-		"range": 300.0,
-		"shadow": true,
-	},
-	Part.TENT_B:
-	{
-		"shape": &"tent",
-		"material": &"cloth_red",
-		"range": 300.0,
-		"shadow": true,
-	},
-	Part.FLAME:
-	{
-		"shape": &"flame",
-		"material": &"flame",
-		"range": 140.0,
-	},
+	Part.TENT_A: {"shape": &"tent", "material": &"cloth_ochre", "range": 300.0, "shadow": true},
+	Part.TENT_B: {"shape": &"tent", "material": &"cloth_red", "range": 300.0, "shadow": true},
+	Part.FLAME: {"shape": &"flame", "material": &"flame", "range": 140.0},
 	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
 	Part.DOME_PORCH_A:
 	{"model": "res://art/town/dome_village/dome_porch_a.gltf", "size": Vector3(9.0, 8.2, 10.8)},
@@ -362,6 +349,60 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},
 	Part.BUCKET: {"model": "res://art/props/Bucket_Wooden_1.gltf", "range": 40.0},
 	Part.SIGNPOST: {"model": "res://art/town/signpost.gltf", "range": SMALL_RANGE},
+	Part.CAMP_ROCK_LONG:
+	{"model": "res://art/outlaw_camp/rock_wall_long.gltf", "range": 420.0, "scene": true},
+	Part.CAMP_ROCK_SHORT:
+	{"model": "res://art/outlaw_camp/rock_wall_short.gltf", "range": 420.0, "scene": true},
+	Part.CAMP_ROCK_GOBLET:
+	{"model": "res://art/outlaw_camp/rock_goblet.gltf", "range": 420.0, "scene": true},
+	Part.CAMP_ROCK_TOWER:
+	{"model": "res://art/outlaw_camp/rock_tower.gltf", "range": 420.0, "scene": true},
+	Part.CAMP_ROCK_SLAB:
+	{"model": "res://art/outlaw_camp/rock_slab.gltf", "range": 380.0, "scene": true},
+	Part.CAMP_RANCHO: {"model": "res://art/outlaw_camp/rancho.gltf", "range": 380.0, "scene": true},
+	Part.CAMP_WATCH_TOWER:
+	{"model": "res://art/outlaw_camp/watch_tower.gltf", "range": 420.0, "scene": true},
+	Part.CAMP_GATE: {"model": "res://art/outlaw_camp/gate.gltf", "range": 380.0, "scene": true},
+	Part.CAMP_PALISADE:
+	{
+		"model": "res://art/outlaw_camp/palisade.gltf",
+		"range": 380.0,
+		"shadow": true,
+		"box": Vector3(4.1, 3.2, 0.5)
+	},
+	Part.CAMP_STAKES:
+	{
+		"model": "res://art/outlaw_camp/stakes.gltf",
+		"range": 200.0,
+		"shadow": true,
+		"box": Vector3(3.2, 1.3, 1.4)
+	},
+	Part.CAMP_TENT_RIDGE:
+	{"model": "res://art/outlaw_camp/ridge_tent.gltf", "range": 300.0, "scene": true},
+	Part.CAMP_TENT_ROUND:
+	{"model": "res://art/outlaw_camp/round_tent.gltf", "range": 300.0, "scene": true},
+	Part.CAMP_AWNING: {"model": "res://art/outlaw_camp/awning.gltf", "range": 200.0, "scene": true},
+	Part.CAMP_WAGON_WRECK:
+	{"model": "res://art/outlaw_camp/wagon_wreck.gltf", "range": 260.0, "scene": true},
+	Part.CAMP_LOOT_CART:
+	{"model": "res://art/outlaw_camp/loot_cart.gltf", "range": 200.0, "scene": true},
+	Part.CAMP_LOOT_PILE:
+	{"model": "res://art/outlaw_camp/loot_pile.gltf", "range": 130.0, "scene": true},
+	Part.CAMP_SADDLES:
+	{"model": "res://art/outlaw_camp/pack_saddles.gltf", "range": 130.0, "scene": true},
+	Part.CAMP_FIRE: {"model": "res://features/wilds/camp_fire.tscn", "range": 260.0, "scene": true},
+	Part.CAMP_MEAT_RACK:
+	{"model": "res://art/outlaw_camp/meat_rack.gltf", "range": 130.0, "scene": true},
+	Part.CAMP_CAGE: {"model": "res://art/outlaw_camp/cage.gltf", "range": 160.0, "scene": true},
+	Part.CAMP_TORCH:
+	{
+		"model": "res://art/outlaw_camp/torch.gltf",
+		"range": 200.0,
+		"shadow": true,
+		"box": Vector3(0.25, 2.3, 0.25)
+	},
+	Part.CAMP_WEAPON_RACK:
+	{"model": "res://art/outlaw_camp/weapon_rack.gltf", "range": 130.0, "scene": true},
 	Part.PROXY: {"range": FAR_RANGE, "near": DETAIL_RANGE},
 	Part.COLLIDER:
 	{

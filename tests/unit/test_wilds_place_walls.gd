@@ -63,26 +63,29 @@ func test_the_taken_post_has_fallen_stretches_and_bandit_banners() -> void:
 	assert_gt(probe.count(WildsPlaceParts.Part.FLAME), 1, "campfires")
 
 
-func test_a_camp_is_a_palisade_ring_with_tents_around_a_fire() -> void:
+func test_a_camp_is_drawn_with_its_own_models() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CAMP)
 	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.CAMP)
-	var rect: Rect2 = place.core().grow(-WildsPlaceCamp.WALL_INSET)
-	var open: Array[int] = WildsPlaceProbe.open_meters(rect, _on_line(rect, probe))
-	var open_total: int = open.reduce(func(sum: int, meters: int) -> int: return sum + meters, 0)
+	var simple: Array[int] = [
+		WildsPlaceParts.Part.LOG,
+		WildsPlaceParts.Part.TENT_A,
+		WildsPlaceParts.Part.TENT_B,
+		WildsPlaceParts.Part.FLAME,
+		WildsPlaceParts.Part.STONE_BOX,
+	]
 
-	assert_between(
-		open_total,
-		floori(WildsPlaceCamp.CAMP_GATE) - SEAM_SLACK,
-		ceili(WildsPlaceCamp.CAMP_GATE) + SEAM_SLACK * 4,
-		"only the gate is open"
-	)
-	assert_gt(probe.count(WildsPlaceParts.Part.LOG), 300, "a log every 0.75 m")
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TENT_A) + probe.count(WildsPlaceParts.Part.TENT_B), 2
-	)
-	assert_eq(probe.count(WildsPlaceParts.Part.FLAME), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.STONE_BOX), 0)
+	assert_eq(probe.count(WildsPlaceParts.Part.CAMP_FIRE), 1)
+	assert_gt(probe.count(WildsPlaceParts.Part.CAMP_ROCK_LONG), 2, "sandstone at its back")
+
+	for part in simple:
+		assert_eq(probe.count(part), 0, "no plain shapes left")
+
+	for part: int in [WildsPlaceParts.Part.CAMP_PALISADE, WildsPlaceParts.Part.CAMP_STAKES]:
+		var planned: Array = place.layout.pieces.filter(
+			func(piece: Array) -> bool: return piece[0] == part
+		)
+
+		assert_eq(probe.count(part), planned.size(), "the chunks together hold the whole plan")
 
 
 func test_the_stronghold_has_a_double_palisade_wooden_towers_and_a_gate() -> void:
