@@ -25,6 +25,34 @@ Fontes: [Stormveil (GameSpot)](https://gamespot.com/articles/how-stormveil-castl
 [Illfang (guia)](https://2upskill.com/echoes-of-aincrad-illfang-boss-guide-how-to-beat-the-kobold-lord/),
 [peças modulares de Skyrim](https://gamedeveloper.com/design/skyrim-s-modular-approach-to-level-design).
 
+### Como são montados os lugares pequenos (lido em 20/12)
+
+| Lugar | Planta e número de ambientes | Atalho e volta | Baú fora do caminho | Porta do chefe | Como se lê de longe |
+|---|---|---|---|---|---|
+| Castle Morne (Elden Ring) | ~6: entrada por elevador, pátio cheio (dá para ir por fora, à esquerda), escada até a muralha que se anda, torre, arsenal, telhados e ponte de madeira que descem até a arena | Cerca quebrada da muralha pula para trás do castelo; 3 pontos de descanso | No topo de uma torre, por escada de mão, e outro no arsenal | Névoa na arena, atrás e abaixo do castelo | Castelo inteiro na ponta da península |
+| Fort Haight (Elden Ring) | ~4: rampa, portão vigiado do alto, pátio com emboscada numa sala vazia, muralha, torre | Nenhum: volta pelo mesmo caminho | Topo da torre, o objetivo do lugar | Não tem chefe com arena; um cavaleiro guarda a muralha | Muro e torre no alto do penhasco |
+| Murkwater Cave (Elden Ring) | ~4: sala com armadilha de alarme, corredor, sala lateral, arena | Nenhum, de tão curta | Sala lateral com 3 guardas | Saída direta da 1ª sala: quem conhece chega logo | Boca na parede do rio |
+| Limgrave Tunnels (Elden Ring) | ~5: elevador, túneis com mineiros, barraco, becos com minério, arena; 3 elevadores em fila | Vencer abre um portal de volta à entrada | Becos com minério | Portão fechado no fundo | Boca escorada na rocha |
+| Bleak Falls Barrow (Skyrim) | ~10 a 12: torre na subida, ruína no cume, salão, enigma de 3 pilares, escada em espiral, minichefe, cripta, cachoeira, caverna do chefe | Escada, túnel e alavanca que abre a parede por dentro e devolve à superfície | Atrás do chefe e nas salas laterais | Porta de 3 anéis | Arcos de pedra no cume, vistos da vila |
+| Labirinto do andar 1 (SAO) | Torre de muitos níveis, chefe na sala do último | Não se aplica | Não achei | Porta dupla no último nível | Torre enorme ao norte da cidade |
+
+**Não achado:** nenhuma fonte dá medida em metros nem tempo de travessia de cada lugar do Elden Ring
+e do Skyrim; as contagens de ambientes acima são minhas, tiradas dos passo a passo. Da obra, o
+grupo leva cerca de 1h30 do começo do labirinto à sala do chefe (wiki de fãs).
+
+**O que vira regra aqui:** um marco alto no caminho de quem chega; pátio apertado com mais de uma
+saída; o caminho de cima passa pela muralha e dá no baú; a porta trancada se vê logo na entrada e
+só abre por dentro; a arena fica no fundo, com a entrada marcada.
+
+Fontes: [Castle Morne](https://eldenring.wiki.fextralife.com/Castle+Morne),
+[Fort Haight](https://eldenring.wiki.fextralife.com/Fort+Haight) e
+[passo a passo](https://thenerdstash.com/elden-ring-fort-haight-walkthrough/),
+[Murkwater Cave](https://eldenring.wiki.fextralife.com/Murkwater+Cave),
+[Limgrave Tunnels](https://eldenring.wiki.fextralife.com/Limgrave+Tunnels),
+[Bleak Falls Barrow](https://www.gamepressure.com/theelderscrollsvskyrim/heading-to-bleak-falls-barrow/ze3317) e
+[guia](https://www.thegamer.com/skyrim-bleak-falls-barrow-dungeon-guide-enemies-loot-secrets-more/),
+[SAO Progressive 1](https://swordartonline.fandom.com/wiki/Sword_Art_Online_Progressive_Volume_01).
+
 ## Os oito
 
 | id | Ponto no mapa | Lugar | Guardas no caminho | Chefe | Prêmio |
