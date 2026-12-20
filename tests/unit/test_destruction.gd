@@ -319,7 +319,7 @@ func test_reach_shape_builds_the_matching_shape_for_each_impact_kind() -> void:
 	assert_true(line is CapsuleShape3D)
 	assert_almost_eq((line as CapsuleShape3D).height, 2.5, 0.001)
 	assert_true(slab is BoxShape3D)
-	assert_almost_eq((slab as BoxShape3D).size, Vector3(7.4, 13.4, 1.4), 0.001)
+	assert_almost_eq((slab as BoxShape3D).size, Vector3(7.4, 13.4, 1.4), Vector3.ONE * 0.001)
 
 
 func _pieces_broken_by(energy: float) -> int:
