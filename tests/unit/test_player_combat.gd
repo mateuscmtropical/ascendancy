@@ -108,7 +108,7 @@ func test_a_level_up_refills_health_mana_and_stamina_to_the_new_maximum() -> voi
 
 	assert_eq(_combat.unspent_points, 1, "the level gives a point to put")
 	assert_true(_combat.spend_point(HeroAttributes.Stat.HEALTH))
-	assert_almost_eq(_vitals.maximum(HEALTH), 250.0, 0.01, "the point raised health by 25%")
+	assert_eq(_vitals.maximum(HEALTH), 216.0, "the point raised health")
 	assert_eq(_vitals.value(HEALTH), _vitals.maximum(HEALTH), "still full")
 	assert_false(_combat.spend_point(HeroAttributes.Stat.MANA), "no point left")
 

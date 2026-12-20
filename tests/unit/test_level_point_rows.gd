@@ -47,7 +47,7 @@ func test_several_levels_spread_their_points_on_different_attributes() -> void:
 	_press_key(KEY_ENTER)
 
 	assert_eq(_combat.unspent_points, 0)
-	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 250.0)
+	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), 216.0)
 	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.STRENGTH), 11)
 	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE), 11)
 	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.MANA), 10, "untouched")

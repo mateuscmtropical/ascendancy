@@ -90,11 +90,9 @@ const XP_GROUP: StringName = &"xp_earner"
 const XP_PER_LEVEL: float = 100.0
 ## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
 ## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on an
-## attribute in the level panel (HeroAttributes), and a point on health, mana or stamina raises that
-## maximum by POINT_GROWTH. Claude's numbers, based on Elden Ring (one level, one point, one
-## attribute); the owner did not pick them.
+## attribute in the level panel (HeroAttributes, which says what a point adds). Claude's number,
+## based on Elden Ring (one level, one point, one attribute); the owner did not pick it.
 const POINTS_PER_LEVEL: int = 1
-const POINT_GROWTH: float = 1.25
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
 ## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
 const COINS_PER_LEVEL: int = 20
@@ -293,7 +291,7 @@ func earn_xp(amount: float) -> void:
 ## Spends the planned points (attribute: how many) at once, as the level panel confirms them;
 ## false, and nothing spent, past unspent_points or an attribute's top (HeroAttributes.spend).
 func spend_points(plan: Dictionary[HeroAttributes.Stat, int]) -> bool:
-	var spent: int = attributes.spend(plan, unspent_points, vitals, POINT_GROWTH)
+	var spent: int = attributes.spend(plan, unspent_points, vitals)
 
 	unspent_points -= spent
 

@@ -179,25 +179,15 @@ func _step_coins(n: int) -> void:
 	inventory.add_coins(maxi(n * COINS_STEP, -inventory.coins))
 
 
-## Sets the attribute; a bar's maximum follows, as if every point had been put by hand
-## (PlayerCombat.POINT_GROWTH on the starting maximum).
+## Sets the attribute; a bar's maximum follows, as if every point had been put by hand.
 func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
-	var level: int = combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n)
 	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
+
+	combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n, vitals)
 
 	# A plan that now passes the top would leave the level panel's Confirm dead.
 	if notice != null and not combat.attributes.can_raise(stat, notice.point_rows().planned(stat)):
 		notice.point_rows().undo()
-
-	if not HeroAttributes.POOL_BY_STAT.has(stat):
-		return
-
-	var pool: Vitals.Pool = HeroAttributes.POOL_BY_STAT[stat]
-	var target: float = LevelPointRows.grown(
-		PlayerCombat.MAX_BY_POOL[pool], level - HeroAttributes.START_LEVEL
-	)
-
-	vitals.scale_maximum(pool, target / vitals.max_by_pool[pool])
 
 
 func _build() -> void:

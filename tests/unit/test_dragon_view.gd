@@ -19,7 +19,9 @@ func before_each() -> void:
 	add_child_autofree(_player)
 	_spell = _player.get_node("DragonSpell")
 	combat = _player.get_node("PlayerCombat")
-	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, HeroAttributes.MAX_LEVEL)
+	combat.attributes.set_level(
+		HeroAttributes.Stat.INTELLIGENCE, HeroAttributes.MAX_LEVEL, combat.vitals
+	)
 	await wait_physics_frames(2)
 
 

@@ -39,7 +39,8 @@ escudo cede e o golpe passa inteiro.
 Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 100 (precisa da barra
 cheia: é o golpe final).
 
-Nível: XP dos bichos; cada nível pede 100 × nível de XP e dá +10% em vida, mana e estamina máximas.
+Nível: XP dos bichos; cada nível pede 100 × nível de XP e dá 1 ponto de atributo (ganhos fixos por ponto:
+`docs/review/atributos_referencias.md`).
 Barra fina de XP embaixo das três.
 
 ## Bichos (anéis contados da borda da vila)
