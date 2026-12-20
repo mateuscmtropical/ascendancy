@@ -65,6 +65,20 @@ func test_the_town_music_gives_way_near_her_only() -> void:
 	assert_eq(_bard.soundscape.street_duck_db, 0.0)
 
 
+## The level-up fanfare and the shops hold the world's music to play alone; hers stops with it.
+func test_her_tune_stops_while_the_world_music_is_held() -> void:
+	_hear_from(5.0, true)
+	_bard.soundscape.hold_music(true)
+	_hear_from(5.0, true)
+
+	assert_true(_bard.tune_player().stream_paused)
+
+	_bard.soundscape.hold_music(false)
+	_hear_from(5.0, true)
+
+	assert_false(_bard.tune_player().stream_paused)
+
+
 func test_at_night_she_rests_with_the_lute_on_her_back() -> void:
 	_hear_from(5.0, false)
 

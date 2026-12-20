@@ -58,6 +58,8 @@ func advance(delta: float, is_day: bool) -> void:
 	_tune.volume_db = TUNE_DB + linear_to_db(maxf(_level, 0.0001))
 	soundscape.street_duck_db = duck_db_at(distance) * _level
 
+	_tune.stream_paused = soundscape.is_music_held
+
 	if _level > 0.0 and not _tune.playing:
 		_tune.play()
 

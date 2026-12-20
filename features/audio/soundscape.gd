@@ -63,6 +63,8 @@ var combat: PlayerCombat
 var interior_duck_db: float = 0.0
 ## O mesmo para a musicista do coreto (BandstandBard), conforme o jogador chega perto dela.
 var street_duck_db: float = 0.0
+## The world's music is held still (hold_music): whoever plays a tune in the street stops too.
+var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
@@ -167,6 +169,8 @@ static func plays_stinger_for(energy: float) -> bool:
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
 func hold_music(is_held: bool) -> void:
+	is_music_held = is_held
+
 	for player in _music_players:
 		player.stream_paused = is_held
 
