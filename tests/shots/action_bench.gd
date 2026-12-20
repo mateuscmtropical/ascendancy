@@ -23,6 +23,8 @@ const OWNER_GRAPHICS: Dictionary[GameSettings.Setting, int] = {
 const WORLD_LIMIT_MSEC: int = 240000
 const WORST_FRAMES_SHARE: float = 0.05
 const AFTER_CAST_SECONDS: float = 8.0
+## O voo do dragão acaba de ser medido este tanto antes da batida.
+const DRAGON_MARGIN: float = 0.3
 const DODGE_PERIOD: float = 0.9
 const PACK_SIZE: int = 3
 const PACK_AHEAD: float = 6.0
@@ -50,7 +52,7 @@ var _actions: Dictionary[String, Callable] = {
 	"bola_de_fogo": _cast_near.bind("bola_de_fogo", "FireballSpell", FIREBALL_CHARGE),
 	"explosao":
 	_cast_far.bind("explosao", "ExplosionSpell", ExplosionSpell.FULL_CHARGE_SECONDS, EAST),
-	"dragao": _cast_far.bind("dragao", "DragonSpell", DragonSpell.CAST_SECONDS + 0.2, WEST),
+	"dragao": _call_dragon,
 }
 
 
@@ -209,6 +211,18 @@ func _cast_far(step: String, spell: String, charge: float, heading: float) -> vo
 ## _look_near do roteiro padrão mira um ponto fixo do mundo; aqui é à frente do herói, no chão.
 func _look_near() -> void:
 	_camera().look_toward(_player.global_position + Vector3(0.0, 0.0, -NEAR_AIM))
+
+
+## O dragão voa antes de bater: o voo sai numa linha e o estouro noutra.
+func _call_dragon() -> void:
+	var dragon: DragonSpell = _player.get_node("DragonSpell")
+
+	_face(WEST)
+	dragon.begin_charge()
+	await _record("dragao_carga", DragonSpell.CAST_SECONDS + 0.2)
+	dragon.release()
+	await _record("dragao_voo", dragon.flight_seconds() - DRAGON_MARGIN)
+	await _record("dragao_estouro", AFTER_CAST_SECONDS + DRAGON_MARGIN)
 
 
 func _cast_and_record(step: String, spell: Node, charge: float) -> void:
