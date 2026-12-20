@@ -97,7 +97,10 @@ func clear() -> Rect2:
 
 ## O chão construído: o miolo, ou só os pisos e as paredes da masmorra (o pátio dela é relva).
 func built_rects() -> Array[Rect2]:
-	return [core()] if floors.is_empty() else floors
+	# Sem o tipo escrito, o literal dentro do `if` sai como Array solto e quem o recebe recusa.
+	var whole: Array[Rect2] = [core()]
+
+	return whole if floors.is_empty() else floors
 
 
 ## Metros do ponto ao chão construído (0 sobre ele).
