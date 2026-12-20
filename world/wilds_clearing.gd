@@ -130,7 +130,7 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Verdadeiro quando o retângulo inteiro fica antes do início da flora (nenhuma espécie nasce ali).
 func is_area_without_flora(area: Rect2) -> bool:
-	return is_area_in_town(area, FLORA_BUSH_START) or pads.covers_area(area, 0.0)
+	return is_area_in_town(area, FLORA_BUSH_START) or pads.is_area_bare(area)
 
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).

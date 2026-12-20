@@ -37,6 +37,9 @@ var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
 ## A água dos rios e lagos: cara do andar, batidas, boiar, cratera que enche, choque da explosão.
 var water: WaterWorld = WaterWorld.new()
 
+## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
+var dungeons: Array[Dungeon] = []
+
 var _clearing: WildsClearing
 var _ground_clearing: WildsClearing
 
@@ -86,6 +89,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
+	_open_dungeons()
 	_open_creatures(world_seed)
 	see_far(player)
 	_listen_to_map()
@@ -168,6 +172,14 @@ func _listen_to_map() -> void:
 
 	if map != null:
 		map.travel_chosen.connect(travel_to)
+
+
+func _open_dungeons() -> void:
+	for place: WildsPlace in _ground_clearing.pads.places:
+		if place.kind == WildsPlace.Kind.DUNGEON:
+			dungeons.append(Dungeon.make(place))
+			pens.append_array(dungeons.back().guard_pens())
+			add_child(dungeons.back())
 
 
 func _open_creatures(world_seed: int) -> void:

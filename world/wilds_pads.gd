@@ -29,8 +29,6 @@ const RAMP_PER_METER: float = 3.0
 const MIN_RAMP: float = 10.0
 ## Parte da faixa de um patamar que a rampa pode tomar.
 const MAX_RAMP_SHARE: float = 0.6
-## Metros fora do miolo em que a terra batida dele volta a ser relva.
-const EARTH_FADE: float = 5.0
 ## Metros fora do chão limpo em que a flora volta à densidade normal.
 const FLORA_RING: float = 30.0
 
@@ -66,14 +64,19 @@ func earth_share(x: float, z: float) -> float:
 	var share: float = 0.0
 
 	for place: WildsPlace in near(x, z):
-		share = maxf(share, 1.0 - smoothstep(0.0, EARTH_FADE, place.distance_to_core(x, z)))
+		share = maxf(share, 1.0 - smoothstep(0.0, place.earth_fade, place.distance_to_built(x, z)))
 
 	return share
 
 
 ## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
 func flora_share(x: float, z: float) -> float:
-	return smoothstep(0.0, FLORA_RING, distance_to_clear(x, z))
+	var nearest: float = INF
+
+	for place: WildsPlace in near(x, z):
+		nearest = minf(nearest, WildsPlace.distance_to_rect(place.bare(), x, z))
+
+	return smoothstep(0.0, FLORA_RING, nearest)
 
 
 ## Lugares cuja grade cobre o ponto.
@@ -98,16 +101,26 @@ func covers_area(area: Rect2, margin: float) -> bool:
 	)
 
 
+## O retângulo inteiro cai onde nenhuma planta nasce.
+func is_area_bare(area: Rect2) -> bool:
+	return _places_near(area).any(
+		func(place: WildsPlace) -> bool: return place.bare().encloses(area)
+	)
+
+
 func is_built(x: float, z: float) -> bool:
 	return near(x, z).any(
-		func(place: WildsPlace) -> bool: return place.distance_to_core(x, z) < BUILT_MARGIN
+		func(place: WildsPlace) -> bool: return place.distance_to_built(x, z) < BUILT_MARGIN
 	)
 
 
 ## O retângulo inteiro está sobre o miolo construído de um lugar.
 func is_area_built(area: Rect2) -> bool:
 	return _places_near(area).any(
-		func(place: WildsPlace) -> bool: return place.core().grow(BUILT_MARGIN).encloses(area)
+		func(place: WildsPlace) -> bool:
+			return place.built_rects().any(
+				func(rect: Rect2) -> bool: return rect.grow(BUILT_MARGIN).encloses(area)
+			)
 	)
 
 
