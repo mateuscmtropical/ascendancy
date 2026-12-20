@@ -98,6 +98,9 @@ static func info_of(item: StringName) -> Dictionary:
 	if GatheredItems.ITEMS.has(item):
 		return GatheredItems.ITEMS[item]
 
+	if BossPrizes.ITEMS.has(item):
+		return BossPrizes.ITEMS[item]
+
 	if not _info_by_item.has(item):
 		_info_by_item[item] = _rolled_info(item)
 

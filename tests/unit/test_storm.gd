@@ -117,6 +117,31 @@ func test_the_dragon_brings_the_storm_while_it_casts_and_flies_and_it_stays_afte
 
 
 ## Depois do botão "restaurar mundo" os raios do temporal quebrariam o mundo refeito.
+## O trovão batia tão alto quanto o estouro, por cima dele.
+func test_the_thunder_stays_low_under_a_spell_and_five_seconds_after_its_blast() -> void:
+	var spell: DragonSpell = autofree(DragonSpell.new())
+	var low: float = Storm.NEAR_THUNDER_DB + Storm.THUNDER_HUSH_DB
+
+	_storm.listen_to(spell)
+	_storm.gather()
+	assert_eq(_storm.thunder_db(true), Storm.NEAR_THUNDER_DB, "a storm alone thunders in full")
+
+	spell.is_charging = true
+	spell.charge_started.emit()
+	assert_eq(_storm.thunder_db(true), low)
+
+	spell.is_charging = false
+	spell.released.emit(DragonSpell.ENERGY)
+	_run(spell.flight_seconds())
+	assert_eq(_storm.thunder_db(true), low)
+
+	spell.blasted.emit(Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, DragonSpell.ENERGY))
+	_run(Storm.THUNDER_HUSH_SECONDS - 0.5)
+	assert_eq(_storm.thunder_db(false), Storm.FAR_THUNDER_DB + Storm.THUNDER_HUSH_DB)
+	_run(1.0)
+	assert_eq(_storm.thunder_db(true), Storm.NEAR_THUNDER_DB)
+
+
 func test_restore_world_ends_the_storm_of_a_blast() -> void:
 	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 10.0, ExplosionSpell.MAX_ENERGY)
 

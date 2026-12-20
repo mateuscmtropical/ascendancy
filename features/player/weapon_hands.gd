@@ -644,7 +644,8 @@ func _weapon_in(slot: ItemCatalog.Slot) -> String:
 	if _inventory == null:
 		return DEFAULT_WEAPON_BY_SLOT[slot]
 
-	return String(_inventory.equipped_in(slot))
+	# O nome do modelo, não o do item: a arma de um chefe (BossPrizes) pode usar o da arma comum.
+	return ItemCatalog.info(_inventory.equipped_in(slot)).get("model", "").get_file().get_basename()
 
 
 func _has_weapon() -> bool:

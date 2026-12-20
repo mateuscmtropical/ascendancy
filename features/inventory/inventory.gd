@@ -245,6 +245,9 @@ func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[
 	for item in GatheredItems.ITEMS:
 		catalog_order[item] = catalog_order.size()
 
+	for item in BossPrizes.ITEMS:
+		catalog_order[item] = catalog_order.size()
+
 	for item in _counts:
 		if ItemCatalog.info(item)["tab"] == tab:
 			items.append(item)

@@ -36,11 +36,12 @@ const PORTAL_SOUND: AudioStream = preload("res://art/audio/dragon/portal_burst.w
 const PORTAL_DB: float = 3.0
 const EXIT_ROAR: AudioStream = preload("res://art/audio/dragon/roar_exit.wav")
 const EXIT_ROAR_DB: float = 2.0
-## O do ataque é o mais alto: só o estouro passa dele.
+## O do ataque é o mais alto (dono: "um rugido bem alto"); cala 0,27 s antes da batida, e o estouro
+## cai no silêncio.
 const ATTACK_ROAR: AudioStream = preload("res://art/audio/dragon/roar_attack.wav")
 const ATTACK_ROAR_DB: float = 6.0
 const BOOM_SOUND: AudioStream = preload("res://art/audio/dragon/boom.wav")
-const BOOM_DB: float = 6.0
+const BOOM_DB: float = 3.5
 ## A chuva e o resto dos efeitos abaixam isto no fim da conjuração e no voo: no vídeo v2 ela estava
 ## tão alta quanto o estouro, e ele sumia nela.
 const CAST_DIP_DB: float = -8.0

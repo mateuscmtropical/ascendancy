@@ -157,7 +157,7 @@ func test_each_circle_has_its_own_sound_louder_than_the_last() -> void:
 	spell.cancel()
 
 
-func test_the_hum_gives_way_to_each_circle_and_settles_lower_when_complete() -> void:
+func test_the_hum_gives_way_to_each_circle_and_comes_back_whole_when_complete() -> void:
 	var sixth: float = ChargeCircles.closes_at(5)
 	var full: float = ChargeCircles.FULL_SECONDS
 
@@ -165,7 +165,7 @@ func test_the_hum_gives_way_to_each_circle_and_settles_lower_when_complete() -> 
 	assert_lt(ExplosionSpell.duck_at(sixth), -6.0)
 	assert_eq(ExplosionSpell.duck_at(sixth + ExplosionSpell.SEAL_DUCK_SECONDS), 0.0)
 	assert_lt(ExplosionSpell.duck_at(full), ExplosionSpell.duck_at(full - 0.1))
-	assert_eq(ExplosionSpell.duck_at(full + 60.0), ExplosionSpell.HELD_DB)
+	assert_eq(ExplosionSpell.duck_at(full + 60.0), 0.0, "held, the rain must not bury it")
 
 
 func _bells() -> Array[Node]:
