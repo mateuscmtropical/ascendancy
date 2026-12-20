@@ -6,7 +6,8 @@ extends GutTest
 const GREAT_BOSSES: Array[StringName] = [&"floor_boss", &"boss_2", &"boss_3"]
 const RARE: int = 3
 const EPIC: int = 4
-const LEAST_WARNING: float = 0.7
+## 0.699: o Vector2 guarda 0.7 em 32 bits (0.69999999).
+const LEAST_WARNING: float = 0.699
 const LEAST_OPENING: float = 0.9
 
 
