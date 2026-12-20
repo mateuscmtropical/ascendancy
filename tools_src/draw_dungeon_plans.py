@@ -44,7 +44,7 @@ def path(kind, width, *points):
 
 PLANS = [
     {
-        "title": "boss_2 Castelo em ruínas (SO)", "size": "58 x 86 m, 3 alturas", "half": 50,
+        "title": "boss_2 Castelo em ruínas (SO)", "size": "61 x 86 m, 3 alturas", "half": 50,
         "shapes": [
             box("wall", -29, -38, 29, 10), box("room", -11, -35, 24, -7, "pátio de baixo\n(acampamento)"), box("room", -24, -32, -13, -7, "capela"),
             box("upper", -24, -7, 23, 9, "pátio de cima +3,2"), box("top", 24.5, -32, 27.5, 4), box("wall", -16, 9, 16, 42), box("arena", -14.5, 10, 14.5, 41, "salão sem teto\nARENA r 13"),

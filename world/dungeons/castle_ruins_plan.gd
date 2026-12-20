@@ -107,8 +107,8 @@ const WALLS: Array = [
 	["keep", Vector3(-22.5, 0, 19), 180],
 	["curtain_stub", Vector3(-16.4, UPPER, 15.2), 180],
 	["inner_gate", Vector3(0, UPPER, -1.2), 180],
-	["stairs_wide", Vector3(0, 0, -4.64), 180],
-	["stairs_narrow", Vector3(-20, 0, -4.64), 180],
+	["stairs_wide", Vector3(0, 0, -5.14), 180],
+	["stairs_narrow", Vector3(-20, 0, -5.14), 180],
 	["stairs_narrow", Vector3(23.6, 0, -25.36), 180],
 	["stair_landing", Vector3(23.6, 0, -21.62), 0],
 	["stair_base", Vector3(23.6, 0, -17.88), 0],
@@ -290,7 +290,7 @@ const FLOORS: Array = [
 	[Vector2(4, -28), 5, 1, 0.0, ["floor_worn", "floor_b", "floor_worn"]],
 	[Vector2(-22, -32), 3, 8, 0.0, ["floor_worn", "floor_b", "floor_wild", "floor_b"]],
 	[Vector2(-24, 0), 13, 4, UPPER, ["floor_b", "floor_a", "floor_worn", "floor_b"]],
-	[Vector2(-14, 18), 8, 7, UPPER, ["hall_floor_a", "hall_floor_a", "hall_floor_b"]],
+	[Vector2(-14, 16), 8, 8, UPPER, ["hall_floor_a", "hall_floor_a", "hall_floor_b"]],
 ]
 const TILE: float = 4.0
 

@@ -41,6 +41,8 @@ const DOWN_TO_THE_WARD: Array[Vector3] = [
 	Vector3(0, 3.2, 7.4),
 ]
 const TO_THE_CHEST: Array[Vector3] = [Vector3(26, 6.4, 6), Vector3(26, 6.4, 12.4)]
+## O que é pátio de cima e salão: ali o chão nunca fica abaixo dele.
+const RAISED: Array[Rect2] = [Rect2(-24, -1, 48, 13), Rect2(-15, 12, 30, 33)]
 const UP_THE_GREAT_STAIR: Array[Vector3] = [
 	Vector3(0, 0, -30), Vector3(0, 0, -8), Vector3(0, 3.2, 2)
 ]
@@ -142,7 +144,12 @@ func test_there_is_a_floor_under_every_step() -> void:
 			)
 			var hit: Dictionary = space.intersect_ray(ray)
 
-			return hit.is_empty() or hit["position"].y < -0.05
+			var is_raised: bool = RAISED.any(
+				func(rect: Rect2) -> bool: return rect.has_point(Vector2(x, z))
+			)
+			var lowest: float = (CastleRuinsPlan.UPPER if is_raised else 0.0) - 0.05
+
+			return hit.is_empty() or hit["position"].y < lowest
 	)
 
 	assert_eq(holes, [])

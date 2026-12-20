@@ -18,7 +18,12 @@ const BOSS_IDS: Array[StringName] = [
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
 ## core_half: metade do lado do chão achatado.
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
-	&"boss_2": {"plan": CastleRuinsPlan, "shift": Vector2(0.0, -5.0), "core_half": 48.0},
+	&"boss_2":
+	{
+		"plan": preload("res://world/dungeons/castle_ruins_plan.gd"),
+		"shift": Vector2(0.0, -5.0),
+		"core_half": 48.0,
+	},
 }
 ## Bicho solto não mora a menos disto do ponto de um chefe com lugar montado.
 const KEEP_OUT: float = 90.0
