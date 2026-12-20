@@ -13,6 +13,7 @@ signal move_started(move: StringName)
 
 enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
 
+const WAITING_CLIP: StringName = &"Waiting"
 const RISE_CLIP: StringName = &"Rise"
 const BROKEN_CLIP: StringName = &"Broken"
 const VOW_CLIP: StringName = &"Vow"
@@ -94,6 +95,7 @@ func _ready() -> void:
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: _info["health"]}
 	vitals.refill()
 	_poise = _info["health"] * POISE_SHARE
+	_boss_body().rest(WAITING_CLIP)
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +131,7 @@ func stand_down() -> void:
 	_enter(State.WAITING)
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
+	_boss_body().settle()
 
 
 func state() -> State:
@@ -153,6 +156,22 @@ func seconds_to_strike() -> float:
 		return INF
 
 	return _next_strike().x - _clock
+
+
+## Até onde chega o próximo acerto, contando o que ele ainda vai avançar até lá.
+func strike_reach() -> float:
+	var reach: float = VOW_BLAST.z
+
+	if _state == State.VOW or seconds_to_strike() == INF:
+		return reach
+
+	reach = _next_strike().z
+
+	for step: Vector3 in _move.get("steps", []):
+		if step.y > _clock and step.y <= _next_strike().x:
+			reach += step.z
+
+	return reach
 
 
 func is_winding_up() -> bool:

@@ -48,6 +48,11 @@ func perform(clip: StringName, windup: float) -> void:
 	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
 
 
+## Fica numa pose até o próximo golpe (o cavaleiro ajoelhado à espera); quem não a tem fica parado.
+func rest(clip: StringName) -> void:
+	_play_once(clip)
+
+
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.
 func settle() -> void:
 	_is_busy = false
