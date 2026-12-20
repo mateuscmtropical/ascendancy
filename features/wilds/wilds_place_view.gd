@@ -109,7 +109,6 @@ func _add_shadow_mass(part: int, transforms: PackedFloat32Array) -> void:
 		part, WildsPlaceModels.far_mesh_of(part), transforms
 	)
 
-	_shadow_casters.erase(mass)
 	_shadow_masses.append(mass)
 	mass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	mass.name = "Shadow_%s" % mass.name

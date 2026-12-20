@@ -105,7 +105,7 @@ static func _ball() -> SphereMesh:
 
 	mesh.radius = 0.5
 	mesh.height = 1.0
-	mesh.radial_segments = 6
+	mesh.radial_segments = 8
 	mesh.rings = BALL_RINGS - 1
 
 	return mesh

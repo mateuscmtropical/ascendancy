@@ -70,7 +70,7 @@ enum Part {
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
 ## (PROXY: paredes, telhado e janelas do mesmo modelo numa malha só, WildsPlaceModels.far_mesh_of).
-const DETAIL_RANGE: float = 100.0
+const DETAIL_RANGE: float = 70.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
@@ -282,7 +282,7 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.WELL: {"painted": &"well", "range": 130.0, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
 	Part.NOTICE_BOARD:
 	{"painted": &"notice_board", "range": 110.0, "shadow": true, "box": Vector3(2.2, 2.2, 0.2)},
-	Part.SIDE_WINDOW: {"painted": &"side_window", "range": DETAIL_RANGE},
+	Part.SIDE_WINDOW: {"painted": &"side_window", "range": 140.0},
 	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": SMALL_RANGE, "shadow": true},
 	Part.BUNTING: {"painted": &"bunting", "range": 130.0},
 	Part.SCARECROW: {"painted": &"scarecrow", "range": 110.0, "shadow": true},

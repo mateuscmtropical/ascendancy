@@ -17,6 +17,9 @@ const GROVE: Array[int] = [
 	WildsFlora.Kind.BROADLEAF_FULL,
 	WildsFlora.Kind.BROADLEAF_WIDE,
 	WildsFlora.Kind.BROADLEAF_TALL,
+	WildsFlora.Kind.BROADLEAF_ROUND,
+	WildsFlora.Kind.BROADLEAF_FULL,
+	WildsFlora.Kind.BROADLEAF_WIDE,
 	WildsFlora.Kind.BLOOM_TREE,
 ]
 ## Passo da grade em que se tenta pôr árvore e moita no chão que sobrou.
@@ -29,9 +32,10 @@ const FIELDS: Array[Vector4] = [
 	Vector4(-86.0, 22.0, 10.0, 12.0),
 ]
 ## Moinho fora do muro, no lado que se vê de quem chega (fora do portão, de lado).
-const WINDMILL: Vector2 = Vector2(-34.0, -84.0)
+const WINDMILL: Vector2 = Vector2(0.0, -76.0)
+const WINDMILL_SCALE: float = 1.3
 ## Em volta do miolo: quantas árvores se tenta plantar.
-const GROVE_TRIES: int = 170
+const GROVE_TRIES: int = 230
 ## De cada lado da estrada de chegada, nada de arvoredo: dali se vê a vila inteira.
 const OPEN_VIEW: float = 26.0
 
@@ -50,8 +54,9 @@ static func dress(layout: WildsPlaceLayout) -> void:
 	layout.put_free(
 		WildsPlaceParts.Part.WINDMILL,
 		layout.at(WINDMILL.x, WINDMILL.y),
-		_facing(layout, 1.0, 0.45),
-		3.6
+		_facing(layout, 1.0, 0.5),
+		3.6,
+		Vector3.ONE * WINDMILL_SCALE
 	)
 	_grove(layout)
 
@@ -148,13 +153,15 @@ static func _lamps(layout: WildsPlaceLayout) -> void:
 		var spot: Vector2 = street.sample_baked(along)
 		var way: Vector2 = spot.direction_to(street.sample_baked(along + 1.0))
 
-		layout.put(
-			WildsPlaceParts.Part.BUNTING,
-			spot,
-			WildsPlaceSink.yaw_toward(way),
-			Vector3.ONE * 1.12,
-			BUNTING_HEIGHT
-		)
+		# Só entre fachadas: no largo não há onde amarrar.
+		if spot.distance_to(layout.place.center) > WildsVillagePlan.SQUARE_RADIUS + 4.0:
+			layout.put(
+				WildsPlaceParts.Part.BUNTING,
+				spot,
+				WildsPlaceSink.yaw_toward(way),
+				Vector3.ONE * 1.12,
+				BUNTING_HEIGHT
+			)
 
 
 ## Lavoura cercada na chegada, com espantalho no meio.

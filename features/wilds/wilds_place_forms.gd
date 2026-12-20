@@ -16,12 +16,13 @@ const ROOF: Color = Color(0.66, 0.29, 0.18)
 const SLATE: Color = Color(0.33, 0.38, 0.5)
 const SOIL: Color = Color(0.36, 0.25, 0.17)
 const LEAF: Color = Color(0.36, 0.58, 0.2)
+const DARK_LEAF: Color = Color(0.2, 0.4, 0.15)
 const PALE_LEAF: Color = Color(0.58, 0.72, 0.3)
 const HAY: Color = Color(0.86, 0.7, 0.34)
 const LINEN: Color = Color(0.95, 0.93, 0.88)
 const BLUE_CLOTH: Color = Color(0.33, 0.5, 0.68)
 const RED_CLOTH: Color = Color(0.74, 0.28, 0.22)
-const FLOWER: Color = Color(0.9, 0.36, 0.5)
+const FLOWER: Color = Color(0.82, 0.3, 0.38)
 const PALE_FLOWER: Color = Color(0.98, 0.82, 0.4)
 const SHUTTER: Color = Color(0.2, 0.42, 0.4)
 const GLASS: Color = Color(0.2, 0.29, 0.42)
@@ -348,17 +349,26 @@ const FORMS: Dictionary[StringName, Array] = {
 		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(-0.86, 1.8, 0.0), SHUTTER],
 		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(0.86, 1.8, 0.0), SHUTTER],
 		[Form.BOX, Vector3(1.3, 0.24, 0.34), Vector3(0.0, 1.0, 0.14), WOOD],
-		[Form.BALL, Vector3(0.5, 0.34, 0.34), Vector3(-0.4, 1.2, 0.16), LEAF],
-		[Form.BALL, Vector3(0.46, 0.36, 0.34), Vector3(0.02, 1.22, 0.17), FLOWER],
-		[Form.BALL, Vector3(0.48, 0.32, 0.34), Vector3(0.42, 1.2, 0.16), LEAF],
+		[Form.BALL, Vector3(0.74, 0.34, 0.36), Vector3(-0.3, 1.14, 0.15), DARK_LEAF],
+		[Form.BALL, Vector3(0.74, 0.3, 0.36), Vector3(0.32, 1.14, 0.16), LEAF],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.5, 1.27, 0.15), FLOWER],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.26, 1.32, 0.27), LINEN],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.02, 1.27, 0.15), PALE_FLOWER],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.24, 1.32, 0.27), FLOWER],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.48, 1.27, 0.15), LINEN],
 	],
 	&"flower_tub":
 	[
 		[Form.CYLINDER, Vector3(0.8, 0.5, 0.8), Vector3(0.0, 0.25, 0.0), WOOD],
 		[Form.CYLINDER, Vector3(0.86, 0.07, 0.86), Vector3(0.0, 0.4, 0.0), DARK_STONE],
-		[Form.BALL, Vector3(0.6, 0.5, 0.6), Vector3(0.1, 0.6, 0.1), LEAF],
-		[Form.BALL, Vector3(0.46, 0.42, 0.46), Vector3(-0.2, 0.66, 0.12), FLOWER],
-		[Form.BALL, Vector3(0.42, 0.4, 0.42), Vector3(0.08, 0.72, -0.18), PALE_FLOWER],
+		[Form.BALL, Vector3(0.86, 0.5, 0.86), Vector3(0.0, 0.6, 0.0), DARK_LEAF],
+		[Form.BALL, Vector3(0.5, 0.44, 0.5), Vector3(0.12, 0.74, 0.08), LEAF],
+		[Form.BALL, Vector3(0.16, 0.16, 0.16), Vector3(-0.24, 0.82, 0.18), FLOWER],
+		[Form.BALL, Vector3(0.15, 0.15, 0.15), Vector3(0.1, 0.96, 0.16), LINEN],
+		[Form.BALL, Vector3(0.16, 0.16, 0.16), Vector3(0.3, 0.84, -0.08), FLOWER],
+		[Form.BALL, Vector3(0.15, 0.15, 0.15), Vector3(-0.12, 0.84, -0.22), PALE_FLOWER],
+		[Form.BALL, Vector3(0.15, 0.15, 0.15), Vector3(0.02, 0.78, 0.36), PALE_FLOWER],
+		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.36, 0.7, -0.02), LINEN],
 	],
 	&"scarecrow":
 	[

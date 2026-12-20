@@ -26,8 +26,8 @@ const VIEWS_IN_METERS: Dictionary[String, Array] = {
 	"arrive": [Vector3(100.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0)],
 	"main": [Vector3(52.0, -1.0, 0.0), Vector3(0.0, 0.0, 2.0)],
 	"square": [Vector3(17.0, 3.0, 0.0), Vector3(-20.0, -4.0, 3.0)],
-	"lane": [Vector3(8.0, 52.0, 0.0), Vector3(-2.0, 0.0, 2.0)],
-	"yard": [Vector3(27.0, 27.0, 0.0), Vector3(40.0, 18.0, 1.0)],
+	"lane": [Vector3(24.0, 38.4, 0.0), Vector3(-12.0, 41.0, 1.0)],
+	"yard": [Vector3(22.0, -60.0, 0.4), Vector3(-10.0, -44.0, 0.0)],
 	"over": [Vector3(88.0, 62.0, 52.0), Vector3(0.0, 0.0, 0.0)],
 	"far": [Vector3(250.0, 60.0, 12.0), Vector3(0.0, 0.0, 6.0)],
 }

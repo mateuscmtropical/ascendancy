@@ -48,27 +48,28 @@ const APPROACHES: Array[Array] = [
 	[Vector2(65.0, 0.0), Vector2(84.0, 2.0), Vector2(104.0, 9.0), Vector2(122.0, 12.0)],
 	[Vector2(-65.0, 0.0), Vector2(-84.0, -5.0), Vector2(-108.0, -6.0)],
 ]
+## A ruela começa na beira da pedra, não no meio dela.
 const LANES: Array[Array] = [
 	[
-		Vector2(48.0, -4.0),
+		Vector2(48.0, 0.8),
 		Vector2(49.0, 20.0),
 		Vector2(39.0, 36.0),
 		Vector2(8.0, 41.0),
 		Vector2(-22.0, 39.0),
 		Vector2(-44.0, 30.0),
-		Vector2(-47.0, 7.0),
+		Vector2(-47.0, 12.2),
 	],
 	[
-		Vector2(47.0, -4.0),
+		Vector2(47.0, -10.0),
 		Vector2(47.0, -24.0),
 		Vector2(32.0, -39.0),
 		Vector2(0.0, -41.0),
 		Vector2(-28.0, -38.0),
 		Vector2(-46.0, -22.0),
-		Vector2(-46.0, 6.0),
+		Vector2(-46.0, 1.8),
 	],
-	[Vector2(1.0, 13.0), Vector2(5.0, 27.0), Vector2(4.0, 41.0)],
-	[Vector2(-2.0, -13.0), Vector2(-5.0, -26.0), Vector2(-2.0, -41.0)],
+	[Vector2(1.0, 15.8), Vector2(5.0, 27.0), Vector2(4.0, 41.0)],
+	[Vector2(-2.0, -15.8), Vector2(-5.0, -26.0), Vector2(-2.0, -41.0)],
 ]
 ## Casas em roda do largo: ângulo a partir da porta principal; a torre fica no fim da vista de
 ## quem entra.
