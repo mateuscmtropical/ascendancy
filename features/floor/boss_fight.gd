@@ -35,6 +35,11 @@ var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
 var _guards: BossGuards = BossGuards.new()
+var _act_by_stage: Dictionary[Stage, Callable] = {
+	Stage.WAITING: _await_hero,
+	Stage.FIGHTING: _referee,
+	Stage.LOST: _start_over,
+}
 
 
 func _ready() -> void:
@@ -70,18 +75,10 @@ func is_fighting() -> bool:
 
 
 func _physics_process(_delta: float) -> void:
-	var offset: Vector3
-	var act: Dictionary[Stage, Callable] = {
-		Stage.WAITING: _await_hero,
-		Stage.FIGHTING: _referee,
-		Stage.LOST: _start_over,
-	}
-
-	if prey == null or not act.has(_stage):
+	if prey == null or not _act_by_stage.has(_stage):
 		return
 
-	offset = prey.global_position - global_position
-	act[_stage].call(offset)
+	_act_by_stage[_stage].call(prey.global_position - global_position)
 
 
 func _await_hero(offset: Vector3) -> void:

@@ -37,6 +37,7 @@ static func record(boss_id: StringName) -> bool:
 	names.append(String(boss_id))
 	file.set_value(SECTION, DEFEATED, names)
 
+	# Sem disco o prêmio sai mesmo assim (a luta foi ganha); só a lembrança se perde.
 	if file.save(path) != OK:
 		push_error("Could not save the defeated bosses to %s" % path)
 
