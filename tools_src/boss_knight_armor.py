@@ -32,6 +32,7 @@ apparel.CLOTH.update({
 PLATE_THICKNESS = 0.012
 CREASE = math.radians(38.0)
 TRINKET_SIZE = 0.075
+CUIRASS_SIDES = 28
 
 
 # ---------- sheets ----------
@@ -278,27 +279,73 @@ def drop_trinkets(obj) -> None:
     mesh.free()
 
 
+def keeled(center: Vector, half_x: float, half_y: float, height: float, keel: float) -> list:
+    """A hoop of the cuirass: squarer than an ellipse at the sides, the front drawn out to a keel."""
+    points = []
+
+    for point in hoop(center, 1.0, 1.0, height, CUIRASS_SIDES):
+        x, y = point.x - center.x, point.y - center.y
+        front = max(0.0, -y) ** 5
+        points.append(Vector((center.x + half_x * math.copysign(abs(x) ** 0.85, x), center.y + half_y * math.copysign(abs(y) ** 0.85, y) - keel * front, height)))
+
+    return points
+
+
+def cuirass(armature, body, low: float, high: float) -> list:
+    """Two plates, as on a gothic harness: a smooth shell round the chest, full at the breast and drawn in at the
+    waist, and the belly plate over it, rising to a point under the sternum with a brass edge. Grown out of the hero's
+    shirt instead, the plate kept every fold and buckle of it (seen on 2026-12-20)."""
+    joint = abs(apparel.bone_head(armature, "upperarm_l").x)
+    rings, rows = [], 7
+
+    for step in range(rows):
+        share = step / (rows - 1)
+        height = low + (high - low) * share
+        center, half_x, half_y = apparel.body_ring([body], height, 0.035)
+        center = Vector((0.0, center.y, height))
+        full = math.sin(math.pi * min(share * 0.85 + 0.12, 1.0))
+        rings.append((center, min(half_x, joint - 0.012) + 0.022 + 0.012 * full, half_y + 0.026 + 0.020 * full, 0.014 + 0.022 * full))
+
+    def around(share: float, grow: float) -> list:
+        spot = min(share * (rows - 1), rows - 1.001)
+        one, two, blend = rings[int(spot)], rings[int(spot) + 1], spot % 1.0
+        center, half_x, half_y, keel = (one[part] + (two[part] - one[part]) * blend for part in range(4))
+
+        return keeled(center, half_x + grow, half_y + grow, center.z, keel)
+
+    def hold(_point, row: int, count: int = 13) -> dict:
+        share = row / (count - 1)
+
+        return {"spine_01": max(0.0, 1.0 - 2.0 * share), "spine_02": 1.0 - abs(1.0 - 2.0 * share), "spine_03": max(0.0, 2.0 * share - 1.0)}
+
+    def belly(share: float, grow: float, lift: float = 0.0) -> list:
+        """Round the body at `share` of the way up to an edge that peaks in front."""
+        peaks = [0.20 + 0.36 * max(0.0, math.cos(2.0 * math.pi * side / CUIRASS_SIDES)) ** 3 for side in range(CUIRASS_SIDES)]
+
+        return [around(peak * share + lift, grow)[side] for side, peak in enumerate(peaks)]
+
+    low_hold = only("spine_01", "spine_02")
+
+    return [
+        plate(armature, "couraca", [around(step / 12.0, 0.0) for step in range(13)], hold, PLATE),
+        plate(armature, "ventre", [belly(step / 5.0, 0.012) for step in range(6)], low_hold, PLATE),
+        plate(armature, "ventre_aro", [belly(1.0, 0.017, lift) for lift in (-0.012, 0.012)], low_hold, RIM),
+    ]
+
+
 def trunk(armature, body, legs) -> list:
-    """Breastplate over the body's own shape with a raised keel, gorget, three lames of fauld and a belt."""
-    chest = ("spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01")
+    """Cuirass, gorget, three lames of fauld and a belt."""
     neck = apparel.bone_head(armature, "neck_01")
     waist = apparel.bone_head(armature, "spine_01").z
     pelvis = apparel.bone_head(armature, "pelvis").z
-    chest_center, _, chest_y = apparel.body_ring([body], apparel.bone_head(armature, "spine_03").z + 0.04, 0.05)
     waist_center, waist_x, waist_y = apparel.body_ring([body], waist + 0.05, 0.04)
     throat = only("spine_03", "neck_01")
-    chest_front, waist_front = chest_center.y - chest_y - 0.032, waist_center.y - waist_y - 0.034
-    # the ridge down the middle of the breastplate, sunk at its sides so only the edge shows
-    keel = [
-        [Vector((chest_center.x + x, chest_front + (waist_front - chest_front) * share + (0.03 if x else -0.016), neck.z - 0.09 - share * (neck.z - waist - 0.15))) for x in (-0.06, 0.0, 0.06)]
-        for share in (0.0, 0.35, 0.7, 1.0)
-    ]
 
     return [
-        apparel.shell(armature, body, "peitoral", 0.030, lambda g, p, s: g.startswith(chest), PLATE),
-        plate(armature, "quilha", keel, lambda p, r: {"spine_03": 1.0 - r / 3.0, "spine_01": r / 3.0}, PLATE, False),
-        plate(armature, "gorjal", [hoop(neck, 0.125, 0.125, neck.z - 0.055), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
+        *cuirass(armature, body, pelvis + 0.15, neck.z - 0.045),
+        plate(armature, "gorjal", [hoop(neck, 0.150, 0.150, neck.z - 0.075), hoop(neck, 0.125, 0.128, neck.z - 0.03), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
         plate(armature, "gorjal_aro", [hoop(neck, 0.11, 0.116, neck.z + 0.05), hoop(neck, 0.112, 0.118, neck.z + 0.066)], throat, RIM),
+        plate(armature, "gorjal_barra", [hoop(neck, 0.155, 0.155, neck.z - 0.082), hoop(neck, 0.152, 0.152, neck.z - 0.066)], throat, RIM),
         plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),
         *fauld(armature, legs, (waist_center, waist_x, waist_y), pelvis),
     ]
