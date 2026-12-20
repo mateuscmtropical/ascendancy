@@ -3,6 +3,17 @@ extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
+
+## Um chão que só anota onde pediram para abrir.
+class PreparedGround:
+	extends Node3D
+
+	var targets: Array[Vector3] = []
+
+	func prepare_blast(target: Vector3, _blast_radius: float) -> void:
+		targets.append(target)
+
+
 var _player: PlayerController
 var _spell: DragonSpell
 var _wheel: SpellWheel
@@ -218,6 +229,26 @@ func test_no_dragon_starts_between_the_release_and_the_blast_of_an_explosion() -
 	await wait_seconds(ExplosionSpell.HUSH_SECONDS + 0.2)
 	_vitals.refill()
 	assert_true(_wheel.can_use(_spell))
+
+
+## Aberto já ao soltar, o chão vinha sem a conta da cratera, e as plantas iam uma a uma para o
+## lugar depois do estouro (trancos de 139 ms).
+func test_the_ground_opens_close_to_the_blow_and_never_for_a_called_off_dragon() -> void:
+	var ground: PreparedGround = add_child_autofree(PreparedGround.new())
+
+	ground.add_to_group(&"blast_ground")
+	_cast()
+	assert_eq(ground.targets.size(), 0, "not yet: the crater is still being worked out")
+	await wait_seconds(DragonClock.IMPACT_AT - DragonSpell.GROUND_AHEAD_SECONDS + 0.2)
+	assert_eq(ground.targets, [_spell.locked_target], "open before the blow")
+
+	_spell._effect.free()
+	_vitals.refill()
+	_cast()
+	await wait_seconds(0.3)
+	Destruction.restore_world(get_tree())
+	await wait_seconds(DragonClock.IMPACT_AT)
+	assert_eq(ground.targets.size(), 1, "nothing opens for a dragon that will not land")
 
 
 func test_restoring_the_world_calls_off_a_dragon_in_the_air() -> void:

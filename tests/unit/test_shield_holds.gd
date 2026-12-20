@@ -18,6 +18,7 @@ const TWO_HAND_CLIPS: Array[StringName] = [
 	&"melee/Block_Shield_2H",
 	&"melee/Block_Walk_Shield_2H",
 	&"melee/Block_Run_Shield_2H",
+	&"melee/Shield_Hit_2H",
 	&"melee/Bash_Shield_1",
 	&"melee/Bash_Shield_2",
 	&"melee/Bash_Shield_Heavy",
