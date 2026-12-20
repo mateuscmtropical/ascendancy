@@ -186,7 +186,7 @@ HIT_SETTLED = pose(HIT, pelvis=P(0.02, -0.14, -0.20), hips=T(-34, 0), chest=T(-4
 # the knees give. (Pulled in by 8 cm only, the arm did not read as struck: comparison A09; in Elden Ring the shield
 # jumps and the shoulders go with it.) Numbers of Claude, the owner did not choose them.
 SHIELD_HIT = pose(
-    BLOCK, pelvis=P(0.0, -0.14, -0.27), hips=T(-36, 2), chest=T(-52, 2, -8), head=T(-8, 2),
+    BLOCK, pelvis=P(0.0, -0.14, -0.27), hips=T(-36, 2), chest=T(-52, -1, -8), head=T(-8, 2),
     shield=P(-0.26, 0.17, 0.16), face=P(-0.5, 0.75, 0.5), elbow_l=P(-0.8, -0.2, -0.8),
 )
 # Arms of the armed walk and run, over the library's legs and trunk: buckler by the chest, the sword hand held
@@ -269,7 +269,7 @@ REACH_HILT = pose(
 )
 GRAB_HILT = pose(
     REACH_HILT, chest=T(20, 30, 8), head=T(10, 30), sword=P(-0.093, 0.257, -0.190),
-    shield=P(-0.034, -0.108, -0.172), face=P(0.0, -1.0, 0.0), elbow_l=P(-0.9, -0.5, -0.2),
+    shield=P(-0.070, -0.054, -0.228), face=P(-0.22, -0.96, -0.19), elbow_l=P(-0.9, -0.5, -0.2),
 )
 # the hand has run PULL_OUT back up the blade's line from the hilt (the chest has not turned yet, so the line is the
 # same): the sword is out of the sheath and still lies along it

@@ -157,7 +157,7 @@ OFF_GRIP = Vector((0.02, 0.08, 0.0))
 # and the hand at the grab frame: the farther the hand holds it from there, the more it jumps (print_grab).
 STOWED = {
     "sword": ("pelvis", Vector((0.17, -0.18, 0.12)), Vector((0.29, 0.86, -0.42)), Vector((1.0, 0.0, 0.0))),
-    "buckler": ("spine_03", Vector((0.0, 0.16, -0.10)), Vector((0.0, 0.0, 1.0)), Vector((0.0, 1.0, 0.0))),
+    "buckler": ("spine_02", Vector((0.0, 0.122, 0.0)), Vector((0.0, 0.0, 1.0)), Vector((0.0, 1.0, 0.0))),
 }
 # the same in the hand, in the hand bone's frame (WeaponHands.MAIN_GRIP_BASIS, OFF_GRIP_BASIS)
 HELD = {

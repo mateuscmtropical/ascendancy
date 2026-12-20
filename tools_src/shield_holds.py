@@ -98,7 +98,7 @@ WALL = pose(BLOCK, hips=T(-20, 8), chest=T(-12, 24), shield=P(-0.08, 0.40, 0.04)
 WALL_SETTLED = pose(WALL, pelvis=P(0.0, -0.03, -0.23), shield=P(-0.08, 0.39, 0.03))
 
 # a blow held on the buckler in both hands: driven back to the face, the trunk thrown back, the knees give
-WALL_HIT = pose(WALL, pelvis=P(0.0, -0.14, -0.27), hips=T(-20, 2), chest=T(-16, 2), shield=P(-0.08, 0.28, 0.12), face=P(0.0, 0.9, 0.45))
+WALL_HIT = pose(WALL, pelvis=P(0.0, -0.14, -0.27), hips=T(-20, 2), chest=T(-16, -1), shield=P(-0.08, 0.28, 0.12), face=P(0.0, 0.9, 0.45))
 
 # Bash 1: wound up over the right shoulder, swatted forward at the height of the face through a short lunge.
 BASH1_COCK = pose(
