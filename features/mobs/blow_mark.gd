@@ -7,7 +7,7 @@ extends RefCounted
 ## (blow_mark.gdshader, material_overlay), sem textura por bicho. Magia, flecha e mordida não têm
 ## lâmina: seguem com o branco de sempre. Só desenho: dano, empurrão e atordoamento não mudam.
 
-## As três versões para o dono escolher no vídeo. `mode` é o único interruptor.
+## As três versões comparadas em vídeo. `mode` é o único interruptor.
 enum Mode {
 	## O clarão branco de CreatureBody.FLASH_SECONDS, nada mais.
 	COMO_HOJE,
@@ -17,8 +17,9 @@ enum Mode {
 	CLARAO_E_RISCO,
 }
 
-## O dono ainda não escolheu: o jogo segue como hoje até ele ver as três.
-const DEFAULT_MODE: Mode = Mode.COMO_HOJE
+## Escolhido pelo Claude em 20/12 (o dono deixou a decisão com ele): é o pedido ao pé da letra, e o
+## clarão curto quase não se percebia no vídeo.
+const DEFAULT_MODE: Mode = Mode.SO_RISCO
 ## Ponto de partida de quem coordenou o pedido (clarão de 1 a 2 quadros, risco some em ~0,3 s),
 ## não medida nem número do dono.
 const SHORT_FLASH_SECONDS: float = 2.0 / 60.0

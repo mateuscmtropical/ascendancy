@@ -67,10 +67,9 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
 ## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
-## que muda (relatório de 2026-12-09, F10 e F18). Cada um deles sozinho tira uma luta das faixas
-## de tests/unit/test_creature_balance.gd, e dificuldade é decisão do dono: desligada até ele
-## decidir. Sem ela o "!" do susto aparece do mesmo jeito, com o bicho já correndo.
-var is_varied: bool = false
+## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
+## dono deixou a decisão com o Claude. Sem ela o "!" do susto aparece com o bicho já correndo.
+var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
 var ground: Callable
