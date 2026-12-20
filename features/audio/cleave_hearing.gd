@@ -68,8 +68,8 @@ func _on_charge_started() -> void:
 		return
 
 	for index in BUSES.size():
-		_attach(BUSES[index], _filters[index])
-		_attach(BUSES[index], _amplifiers[index])
+		attach(BUSES[index], _filters[index])
+		attach(BUSES[index], _amplifiers[index])
 
 	_apply()
 	set_process(true)
@@ -89,18 +89,18 @@ func _free_buses() -> void:
 	set_process(false)
 
 	for index in BUSES.size():
-		_detach(BUSES[index], _filters[index])
-		_detach(BUSES[index], _amplifiers[index])
+		detach(BUSES[index], _filters[index])
+		detach(BUSES[index], _amplifiers[index])
 
 
-static func _attach(bus: StringName, effect: AudioEffect) -> void:
+static func attach(bus: StringName, effect: AudioEffect) -> void:
 	var bus_index: int = AudioServer.get_bus_index(bus)
 
 	if bus_index >= 0:
 		AudioServer.add_bus_effect(bus_index, effect)
 
 
-static func _detach(bus: StringName, effect: AudioEffect) -> void:
+static func detach(bus: StringName, effect: AudioEffect) -> void:
 	var bus_index: int = AudioServer.get_bus_index(bus)
 
 	for effect_index in AudioServer.get_bus_effect_count(bus_index) if bus_index >= 0 else 0:
