@@ -36,3 +36,18 @@ func test_the_hero_lands_on_the_ground_wherever_the_map_sends() -> void:
 
 		if not is_nan(ground):
 			assert_almost_eq(here.y, ground, 1.5, "no chão, não no telhado")
+
+
+## O lugar de acordar depois da morte era guardado no alto, no meio da viagem.
+func test_the_town_remembers_the_landing_and_not_the_sky() -> void:
+	var combat: PlayerCombat = _player.get_node("PlayerCombat")
+	var map: WorldMapScreen = _player.get_node("WorldMapScreen")
+
+	map.travel_chosen.emit(HILLS)
+	await wait_physics_frames(FALL_FRAMES)
+	map.travel_chosen.emit(Vector2.ZERO)
+	await wait_physics_frames(FALL_FRAMES)
+
+	assert_true(combat.is_in_town)
+	assert_almost_eq(combat._spawn.origin.y, _player.global_position.y, 1.5)
+	assert_lt(Vector2(combat._spawn.origin.x, combat._spawn.origin.z).length(), NEAR)

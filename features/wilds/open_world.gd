@@ -97,15 +97,18 @@ func start_at(spot: Vector3) -> void:
 
 
 ## Leva o jogador já nascido para o lugar livre mais perto de spot (x e z do mundo): o botão direito
-## do mapa, para testar.
+## do mapa, para testar. Na espera o herói fica parado e fora da física: solto, o combate guardava o
+## ponto no alto como lugar de acordar depois da morte.
 func travel_to(spot: Vector2) -> void:
-	player.dismount()
+	(player.get_node("PlayerCombat") as PlayerCombat).let_go_of_the_fight()
+	player.process_mode = Node.PROCESS_MODE_DISABLED
 	start_at(Vector3(spot.x, 0.0, spot.y))
 	_put_player(Vector3(spot.x, _street_at(spot.x, spot.y) + TravelLanding.LOOK_FROM, spot.y))
 	# A colisão dos pedaços novos só vale a partir do passo de física seguinte.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_put_player(TravelLanding.near(player.get_world_3d().direct_space_state, spot, _street_at))
+	player.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _put_player(here: Vector3) -> void:
