@@ -48,6 +48,8 @@ BOOM_BODY_BY_VARIANT = {1: "cannon_blast", 2: "distant_explosion", 3: "synthetic
 SWISH_BY_VARIANT = {1: "swish_1", 2: "swish_5", 3: "swish_1"}
 BOOM_FALL = ((0.0, 0.0), (0.25, 0.0), (2.5, -10.0), (5.0, -24.0), (8.0, -50.0))
 BOOM_TILT = (-12.0, 6.0)
+# How hard each variant is pressed under the same peak, so the three come out equally loud (within 0.1 LU).
+BOOM_DRIVE_BY_VARIANT = {1: 2.18, 2: 2.0, 3: 2.8}
 BOOM_MAX_SECONDS = 10.0
 # Full for half a second, 10 dB down by 3.5 s, then the mountains roll it away.
 BOOM_MAX_FALL = ((0.0, 0.0), (0.5, 0.0), (3.5, -10.0), (7.0, -20.0), (BOOM_MAX_SECONDS, -36.0))
@@ -70,7 +72,7 @@ def echoed(sound: np.ndarray, echoes: tuple) -> np.ndarray:
     return sound + sum(back)
 
 
-def explosion_boom(variant: int) -> np.ndarray:
+def explosion_boom(variant: int, drive: float = 1.6) -> np.ndarray:
     """The blast (~8 s): a sharp crack and a punch over a sub-bass drop, a recorded explosion as the body, the
     pressure wave of air, a long rumble and roar, then recorded rock and debris raining down and crackling, all in a
     wide outdoor reverb. The game plays it louder the stronger the spell; a full charge plays explosion_boom_max."""
@@ -92,7 +94,7 @@ def explosion_boom(variant: int) -> np.ndarray:
     layered = blast + 0.25 * rain + 0.3 * rocks + 0.15 * sizzle
     wide = outdoor_reverb(layered, 3.2, 3500.0, 0.5, generator)
 
-    return blasted(wide, crack, BOOM_FALL, BOOM_TILT, PEAK)
+    return blasted(wide, crack, BOOM_FALL, BOOM_TILT, PEAK, drive)
 
 
 def explosion_boom_max() -> np.ndarray:
@@ -173,7 +175,7 @@ def write_set(directory: Path, name: str, make, pitch_spread: float, volume_spre
 def main() -> None:
     directory = Path(sys.argv[1]) if len(sys.argv) > 1 else OUTPUT_DIR
     directory.mkdir(parents=True, exist_ok=True)
-    write_set(directory, "explosion_boom", explosion_boom, 1.04, 1.0)
+    write_set(directory, "explosion_boom", lambda variant: explosion_boom(variant, BOOM_DRIVE_BY_VARIANT[variant]), 1.04, 1.0)
     write_set(directory, "cleave_slash", cleave_slash, 1.05, 1.0)
     write_wav(directory / "explosion_boom_max.wav", explosion_boom_max())
 

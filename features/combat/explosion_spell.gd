@@ -55,6 +55,9 @@ const MAX_BOOM_VOLUME_DB: float = 3.5
 ## O dono achou o estouro baixo: todos sobem isso acima dos outros estrondos.
 const BOOM_BOOST_DB: float = 6.0
 const MAX_BOOM_UNIT_SIZE: float = 400.0
+## As outras ouvem-se mais longe que um estrondo comum: a 110 m perdem 3 dB a menos, sem subir nada
+## de perto, onde já batem no teto.
+const BOOM_REACH: float = 1.45
 const STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike.tres")
 ## O raio da carga cheia só chia e assobia até o silêncio antes do estrondo (sem estalo nem trovão).
 const FULL_STRIKE_SOUND: AudioStream = preload("res://art/audio/explosion_strike_full.wav")
@@ -79,12 +82,12 @@ const SEAL_QUIET_DB: float = -12.0
 const SEAL_LOUD_DB: float = -11.0
 const SEAL_DUCK_DB: Vector2 = Vector2(-5.0, -12.0)
 const SEAL_DUCK_SECONDS: float = 0.9
-## No último o zumbido prende o fôlego um instante antes, some e volta mais baixo: está pronto.
+## No último o zumbido prende o fôlego um instante antes, some sob o acorde e volta inteiro:
+## segurada, a carga cheia ouve-se por cima da chuva dela.
 const BREATH_SECONDS: float = 0.25
 const BREATH_DB: float = -12.0
-const COMPLETE_DUCK_DB: float = -24.0
+const COMPLETE_DUCK_DB: float = -14.0
 const COMPLETE_DUCK_SECONDS: float = 3.0
-const HELD_DB: float = -10.0
 ## A mira travou: o sino do primeiro círculo, grave, no lugar do alvo.
 const LOCK_PITCH: float = 0.5
 const LOCK_DB: float = 4.0
@@ -241,7 +244,7 @@ static func duck_at(seconds: float) -> float:
 		return 0.0
 
 	if closed == ChargeCircles.COUNT:
-		return lerpf(COMPLETE_DUCK_DB, HELD_DB, clampf(since / COMPLETE_DUCK_SECONDS, 0.0, 1.0))
+		return lerpf(COMPLETE_DUCK_DB, 0.0, clampf(since / COMPLETE_DUCK_SECONDS, 0.0, 1.0))
 
 	if until_full < BREATH_SECONDS:
 		return BREATH_DB
@@ -361,6 +364,7 @@ func _play_boom(target: Vector3, energy: float) -> void:
 
 	player.bus = ExplosionHearing.boom_bus()
 	Destruction.boost(player, BOOM_BOOST_DB)
+	player.unit_size *= BOOM_REACH
 
 	if sound == MAX_BOOM_SOUND:
 		player.volume_db = MAX_BOOM_VOLUME_DB
