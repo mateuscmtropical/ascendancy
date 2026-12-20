@@ -589,9 +589,12 @@ Status: FEITO, falta o dono ver (20/12)
 - **Conserto:** fogo miúdo (1 m) também no chão largo, sulco com largura mínima de 1,25 amostra, limite no pé do muro e chão aberto mesmo encostado na cidade. O estouro da bola também acende fogo em chão já aberto. Teste: `test_fireball_over_old_ground`.
 
 ### P30 — Som das magias baixo e sem peso (dono, 20/12)
-Status: PENDENTE
+Status: FEITO, falta o dono ouvir (20/12)
 
 - **Relato:** "o som dos efeitos das magias está muito baixo mesmo, não é aquele som magestoso e estrondoso, de algo foda saindo. Acho que falta tu medir som de anime pra comparar os efeitos".
+- **Feito:** medido contra som de anime (estouro com corpo acima de 150 Hz, não só grave). Menos grave que o limitador comia, silêncio curto antes do estouro, música e ambiente abaixam, carga mais baixa que o estouro. A explosão cheia passou de +0,6 para +11,4 dB de contraste; a de carga parcial ficou 3 a 4 dB mais alta. Vídeos: `Downloads/jogo/som_magia_1..4`.
+- **Custo:** a explosão estoura 0,3 s mais tarde depois de soltar, pelo silêncio. Número do Claude, dono não escolheu.
+- **Volume do dono:** com o volume geral em 25 e os efeitos em 88, tudo sai uns 13 dB abaixo dos vídeos.
 
 ### P31 — FPS nas magias e nas ações em geral (dono, 20/12)
 Status: PENDENTE
