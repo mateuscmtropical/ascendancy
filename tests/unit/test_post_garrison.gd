@@ -54,16 +54,6 @@ func test_jumping_from_post_to_post_finds_the_other_garrison_whole() -> void:
 		assert_eq(_garrison.members().size(), 7, post.name)
 
 
-## O teleporte do mapa troca de posto na mesma olhada: a guarnição nova não some com a velha.
-func test_jumping_from_post_to_post_finds_the_other_garrison_whole() -> void:
-	for post: WildsPlace in [_garrison.posts[1], _garrison.posts[0], _garrison.posts[1]]:
-		_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
-		_garrison.look_around()
-		await wait_process_frames(12)
-
-		assert_eq(_garrison.soldiers().size(), 7, post.name)
-
-
 func test_soldiers_wear_iron_and_only_the_officer_shows_his_hair() -> void:
 	var bare: Array
 
