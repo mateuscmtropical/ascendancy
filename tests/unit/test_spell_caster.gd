@@ -25,6 +25,34 @@ func test_every_gesture_clip_exists_under_its_imported_name() -> void:
 	)
 
 
+## O corpo segura o empurrão pelo silêncio e só recua quando a explosão estoura.
+func test_the_body_recoils_with_the_blast_not_before_it() -> void:
+	var model: CharacterModel = MODEL_SCENE.instantiate()
+	var release: Animation
+	var paths: Array
+	var hips: int
+	var push: float
+	var at_blast: float
+	var after: float
+
+	add_child_autofree(model)
+	release = (model.get_node("AnimationPlayer") as AnimationPlayer).get_animation(
+		SpellCaster.EXPLOSION_GESTURE.release
+	)
+	paths = range(release.get_track_count()).map(release.track_get_path)
+	paths = paths.filter(func(path: NodePath) -> bool: return str(path).ends_with(":pelvis"))
+	hips = release.find_track(paths[0], Animation.TYPE_POSITION_3D)
+	push = release.position_track_interpolate(hips, SpellCaster.PUSH_SECONDS).y
+	at_blast = release.position_track_interpolate(hips, ExplosionSpell.HUSH_SECONDS - 0.03).y
+	after = release.position_track_interpolate(hips, ExplosionSpell.HUSH_SECONDS + 0.18).y
+
+	gut.p("hips: push %.3f, at the blast %.3f, after %.3f" % [push, at_blast, after])
+	assert_almost_eq(at_blast, push, 0.04, "still held")
+	assert_gt(absf(after - push), 0.25, "thrown back by the blast")
+	assert_eq(SpellCaster.EXPLOSION_GESTURE.strike_seconds, ExplosionSpell.HUSH_SECONDS)
+	assert_almost_eq(release.length, SpellCaster.EXPLOSION_GESTURE.release_seconds, 0.02)
+
+
 func test_charging_plants_the_feet_and_takes_the_whole_body() -> void:
 	var player: PlayerController = _spawn_player()
 	var spell: ExplosionSpell = player.get_node("ExplosionSpell")

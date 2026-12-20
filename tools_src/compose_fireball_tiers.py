@@ -9,8 +9,8 @@ cue is short, bright and tonal so it stands out from the noisy fire.
 
 small   throw: a short light whoosh and a little ignition puff (0.7 s); burst: a dry pop with crackle (1 s).
 medium  throw: a fuller surge with a crack (1.5 s); burst: a round thump, a bright blast and frying (2.2 s).
-full    throw: the big fireball throw (compose_fireball_sounds.throw) with an extra sub under it; burst: the
-        bomb boom of the explosion (compose_sounds.explosion_boom) with an extra sub that rings after it.
+full    throw: the big fireball throw (compose_fireball_sounds.throw) with a short sub knock under it; burst: the
+        bomb boom of the explosion (compose_spell_blasts.explosion_boom) torn open by a wall of fire.
 cue     fireball_full_charge: a bright inharmonic bell with a rising spark sweep and a small sub knock.
 
 Usage: python tools_src/compose_fireball_tiers.py [output_dir]   (default art/audio)
@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from blast_shape import blasted, level
 from compose_fireball_sounds import (
     SPECTRUM,
     bright_recording,
@@ -42,7 +43,6 @@ from compose_sounds import (
     RATE,
     band,
     burst,
-    explosion_boom,
     fade_edges,
     filtered,
     normalized,
@@ -55,16 +55,22 @@ from compose_sounds import (
     write_randomizer,
     write_wav,
 )
+from compose_spell_blasts import explosion_boom
 
 VARIANTS = 3
 TIERS = ("small", "medium", "full")
 SEED = 6100
 # Peak of each tier (the full tier keeps the old peak, the others sit well under it so the difference is heard).
 THROW_PEAK_BY_TIER = {"small": 0.4, "medium": 0.72, "full": 0.76}
-BURST_PEAK_BY_TIER = {"small": 0.45, "medium": 0.7, "full": 0.891}
+BURST_PEAK_BY_TIER = {"small": 0.45, "medium": 0.8, "full": 0.891}
 # The extra sub of the full tier: (start Hz, end Hz, seconds, decay constant, level relative to unit RMS body).
-FULL_THROW_SUB = (62.0, 34.0, 1.4, 0.45, 0.7)
-FULL_BURST_SUB = (52.0, 28.0, 3.2, 0.9, 0.9)
+FULL_THROW_SUB = (72.0, 44.0, 1.0, 0.25, 0.4)
+# How the bursts die away, (second, dB), and their (low, middle) tilt in dB: see blast_shape.
+MEDIUM_BURST_FALL = ((0.0, 0.0), (0.12, 0.0), (1.2, -12.0), (2.2, -30.0))
+MEDIUM_BURST_TILT = (-6.0, 4.0)
+FULL_BURST_SECONDS = 4.0
+FULL_BURST_FALL = ((0.0, 0.0), (0.3, 0.0), (3.0, -10.0), (FULL_BURST_SECONDS, -22.0))
+FULL_BURST_TILT = (-6.0, 4.0)
 
 
 def generator_for(kind: int, variant: int) -> np.random.Generator:
@@ -117,8 +123,8 @@ def medium_throw(variant: int) -> np.ndarray:
 
 # Review by ear (2026-12-07): the full throw ran 3.3 s with a metallic screech on top, the full burst 8.2 s of tail and
 # the medium throw 2 s. A throw is a flick and a burst a punch: cut each to (seconds, release fade). Each tier still
-# outgrows the one below (the full burst stays over the medium's 3.4 s, test_fireball_tiers).
-TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.8, 0.6), "full_burst": (3.6, 1.3)}
+# outgrows the one below (test_fireball_tiers). 2026-12-20: the full throw shorter still, it ran into its own burst.
+TIGHT = {"medium_throw": (1.3, 0.4), "full_throw": (1.4, 0.7)}
 # The screech of the full throw: a gentle low-pass from 4.5 kHz took the hiss, and the metallic clang left at the attack
 # (1.5-4 kHz, second ear review) is dipped with a wide bell, so the roar and the sub carry it.
 FULL_THROW_TOP_HZ = 4500.0
@@ -183,14 +189,24 @@ def medium_burst(variant: int) -> np.ndarray:
     out = np.zeros(len(wet))
     out[:length] = dry
 
-    return normalized(fade_edges(leveled(out + wet, 0.4), 0.0005, 0.5), BURST_PEAK_BY_TIER["medium"])
+    return blasted(leveled(out + wet, 0.4), crack, MEDIUM_BURST_FALL, MEDIUM_BURST_TILT, BURST_PEAK_BY_TIER["medium"], 2.6)
 
 
 def full_burst(variant: int) -> np.ndarray:
-    """The bomb boom of the explosion with an extra sub that outlasts its first punch."""
-    big = tightened(explosion_boom(variant), "full_burst")
+    """The bomb boom of the explosion under a crack of its own and a wall of fire: the fireball bursting open, flames
+    roaring out of it and frying away."""
+    generator = generator_for(5, variant)
+    length = len(timeline(FULL_BURST_SECONDS))
+    time = timeline(FULL_BURST_SECONDS)
+    boom = placed(explosion_boom(variant), length, 0)
+    crack = snap(length, 900.0, 8000.0, generator) + 0.8 * burst(length, 400.0, 3000.0, 0.05, generator)
+    blast = bright_recording("rpg_spell_fire_04", 0.0, 0.7, length, SPECTRUM["boom"]) * np.exp(-time / 0.7)
+    jet = placed(recording("flamethrower_blast", 0.08, 0.75 + 0.05 * variant), length, int(0.03 * RATE)) * np.exp(-time / 1.0)
+    flames = placed(recording("flamethrower_roar", 0.5 * variant, 0.9), length, int(0.05 * RATE)) * np.exp(-time / 1.6)
+    fry = pops(length, 190, 0.1, 3.2, 0.9, 1800.0, 8000.0, generator)
+    body = level(boom) + gain(-2.0) * level(blast) + gain(-3.0) * level(jet) + gain(-5.0) * level(flames) + gain(-10.0) * level(fry)
 
-    return normalized(big + extra_sub(len(big), FULL_BURST_SUB, float(np.abs(big).max())), BURST_PEAK_BY_TIER["full"])
+    return blasted(body, crack, FULL_BURST_FALL, FULL_BURST_TILT, BURST_PEAK_BY_TIER["full"], 2.2)
 
 
 def full_charge_cue() -> np.ndarray:

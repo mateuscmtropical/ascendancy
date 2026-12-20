@@ -20,7 +20,8 @@ const HOLD_BLEND_SECONDS: float = 0.15
 ## Abaixo disto o corpo conta como parado e planta os pés.
 const STILL_SPEED: float = 0.2
 const RELEASE_FACE_SECONDS: float = 0.45
-## O empurrão das mãos no gesto da explosão (Cast_Explosion_Release).
+## O empurrão das mãos no gesto da explosão (Cast_Explosion_Release): a magia sai delas aqui; o
+## corpo segura a pose pelo silêncio e só leva o coice com o estrondo (strike_seconds).
 const PUSH_SECONDS: float = 0.28
 ## Coice da carga mais fraca; a cheia dá 1.
 const WEAKEST_KICK: float = 0.25
@@ -37,8 +38,8 @@ const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
 	&"hold": &"combat/Cast_Explosion_Hold",
 	&"release": &"combat/Cast_Explosion_Release",
 	&"charge_seconds": 2.5,
-	&"release_seconds": 1.15,
-	&"strike_seconds": PUSH_SECONDS,
+	&"release_seconds": 1.45,
+	&"strike_seconds": ExplosionSpell.HUSH_SECONDS,
 }
 const CLEAVE_GESTURE: Dictionary[StringName, Variant] = {
 	&"charge": &"combat/Cast_Cleave_Charge",

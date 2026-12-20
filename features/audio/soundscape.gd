@@ -81,6 +81,7 @@ var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
 var _stinger_left: float = -1.0
 var _hearing: ExplosionHearing = ExplosionHearing.new()
 var _cleave_hearing: CleaveHearing = CleaveHearing.new()
+var _fireball_hearing: FireballHearing = FireballHearing.new()
 ## How far the fall has lowered the music now (dB, 0 or negative).
 var _fall_duck_db: float = 0.0
 var _fall_tween: Tween
@@ -108,6 +109,7 @@ func _ready() -> void:
 	add_child(_stinger_player)
 	add_child(_hearing)
 	add_child(_cleave_hearing)
+	add_child(_fireball_hearing)
 	_play_music(music_by_mood.get(mood))
 
 
@@ -200,6 +202,9 @@ func listen_to_spells(caster: SpellCaster) -> void:
 
 	if caster.cleave_spell != null:
 		_cleave_hearing.listen_to(caster.cleave_spell)
+
+	if caster.fireball_spell != null:
+		_fireball_hearing.listen_to(caster.fireball_spell)
 
 
 ## Quem cuida do silêncio e do abafado da explosão.
