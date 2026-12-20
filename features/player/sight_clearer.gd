@@ -26,6 +26,10 @@ func look(delta: float, eye: Vector3, chest: Vector3) -> void:
 
 	_left = LOOK_SECONDS
 
+	# O morto sai do grupo da trava: sem isto caía e sumia quase invisível.
+	for dead: Creature in _faded.keys().filter(_is_dead):
+		_clear(dead)
+
 	for body in get_tree().get_nodes_in_group(TargetLock.GROUP):
 		_judge(body.get_parent() as Creature, eye, chest)
 
@@ -51,18 +55,28 @@ func _judge(creature: Creature, eye: Vector3, chest: Vector3) -> void:
 	if creature == null or is_blocking == _faded.has(creature):
 		return
 
-	if is_blocking:
-		_faded[creature] = creature.find_children("*", "GeometryInstance3D", true, false)
-		creature.tree_exiting.connect(_forget.bind(creature), CONNECT_ONE_SHOT)
-
-	_fade(_faded[creature], SEE_THROUGH if is_blocking else 0.0)
-
 	if not is_blocking:
-		_faded.erase(creature)
+		_clear(creature)
+
+		return
+
+	_faded[creature] = creature.find_children("*", "GeometryInstance3D", true, false)
+	creature.tree_exiting.connect(_forget.bind(creature))
+	_fade(_faded[creature], SEE_THROUGH)
+
+
+func _clear(creature: Creature) -> void:
+	_fade(_faded[creature], 0.0)
+	_forget(creature)
 
 
 func _forget(creature: Creature) -> void:
+	creature.tree_exiting.disconnect(_forget)
 	_faded.erase(creature)
+
+
+func _is_dead(creature: Creature) -> bool:
+	return creature.vitals.is_dead()
 
 
 func _fade(meshes: Array, share: float) -> void:

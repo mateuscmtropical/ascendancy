@@ -15,6 +15,12 @@ const DRIVER_ANIMATION: StringName = &"ual1/Sitting_Idle"
 const LOOK_AHEAD_DISTANCE: float = 2.5
 ## A traseira da carroça fica 1,4 m atrás do eixo; a caixa começa ali.
 const WAGON_REAR: float = 1.4
+## Onde acaba a carroça e começa o cavalo, do eixo para a frente.
+const WAGON_FRONT: float = 2.7
+## Distância de eixo a eixo da carroça da frente na mesma rota: mais perto, espera atrás dela.
+## Número do Claude, dono não escolheu.
+const QUEUE_GAP: float = 13.0
+const GROUP: StringName = &"carriages"
 const HOOVES_ON_STONE: AudioStream = preload("res://art/audio/creatures/hoof_stone.tres")
 
 @export var wagon_scene: PackedScene
@@ -36,6 +42,9 @@ var _travelled: float = 0.0
 var _wheels: Array[MeshInstance3D] = []
 var _wheel_radius: float = 1.0
 var _horse: CartHorse
+## A parte da caixa do cavalo: sem ele, some com ele.
+var _horse_box: CollisionShape3D
+var _obstacle: NavigationObstacle3D = NavigationObstacle3D.new()
 ## Segundos até outro cavalo poder aparecer no lugar do morto.
 var _next_horse_seconds: float = 0.0
 
@@ -43,9 +52,12 @@ var _next_horse_seconds: float = 0.0
 func _ready() -> void:
 	var wagon: Node3D = wagon_scene.instantiate() if wagon_scene else null
 
+	add_to_group(GROUP)
 	_travelled = start_distance
-	_add_body_collision()
-	_add_navigation_obstacle()
+	_add_box(-WAGON_REAR, WAGON_FRONT)
+	_horse_box = _add_box(WAGON_FRONT, body_size.z - WAGON_REAR)
+	_obstacle.avoidance_enabled = true
+	add_child(_obstacle)
 	_seat_driver()
 
 	if wagon:
@@ -117,24 +129,27 @@ func _follow_route() -> void:
 	_roll_wheels()
 
 
-func _add_body_collision() -> void:
+## Caixa do fundo back até a frente front, medidos do eixo.
+func _add_box(back: float, front: float) -> CollisionShape3D:
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 
-	box.size = body_size
+	box.size = Vector3(body_size.x, body_size.y, front - back)
 	collision.shape = box
-	collision.position = Vector3(0.0, body_size.y / 2.0, body_size.z / 2.0 - WAGON_REAR)
+	collision.position = Vector3(0.0, body_size.y / 2.0, (back + front) / 2.0)
 	add_child(collision)
 
+	return collision
 
-## Moradores com avoidance contornam a carroça em vez de bater nela.
-func _add_navigation_obstacle() -> void:
-	var obstacle: NavigationObstacle3D = NavigationObstacle3D.new()
 
-	obstacle.radius = body_size.z / 2.0
-	obstacle.position.z = body_size.z / 2.0 - WAGON_REAR
-	obstacle.avoidance_enabled = true
-	add_child(obstacle)
+## Corpo e desvio do tamanho do que está lá: com o cavalo morto sobrava uma parede invisível na
+## frente da carroça. Moradores com avoidance contornam o obstáculo em vez de bater nela.
+func _fit_body(has_horse: bool) -> void:
+	var length: float = body_size.z if has_horse else WAGON_REAR + WAGON_FRONT
+
+	_horse_box.set_deferred(&"disabled", not has_horse)
+	_obstacle.radius = length / 2.0
+	_obstacle.position.z = length / 2.0 - WAGON_REAR
 
 
 func _seat_driver() -> void:
@@ -152,9 +167,13 @@ func _seat_driver() -> void:
 	add_child(driver)
 
 
-## Velocidade agora (m/s): a do passo, ou mais com o cavalo em disparada.
+## Velocidade agora (m/s): a do passo, mais com o cavalo em disparada, nenhuma atrás de outra
+## carroça parada (a do cavalo morto).
 func _pace() -> float:
 	var pace: float = speed * (_horse.haste() if _horse != null else 1.0)
+
+	if get_tree().get_nodes_in_group(GROUP).any(_is_just_ahead):
+		pace = 0.0
 
 	if _horse != null:
 		_horse.cart_speed = pace
@@ -162,9 +181,17 @@ func _pace() -> float:
 	return pace
 
 
+func _is_just_ahead(other: Carriage) -> bool:
+	var gap: float = fposmod(other.get_travelled() - _travelled, route_length(route))
+
+	return other != self and other.route == route and gap < QUEUE_GAP
+
+
 ## Atrela um cavalo; os cascos dele batem na pedra das ruas, não na terra do pasto.
 func _harness_horse() -> void:
 	var sounds: Array[Node]
+
+	_fit_body(horse_scene != null)
 
 	if horse_scene == null:
 		return
@@ -178,6 +205,7 @@ func _harness_horse() -> void:
 
 func _on_horse_died(_dead: Creature) -> void:
 	_horse = null
+	_fit_body(false)
 	_next_horse_seconds = CreatureRings.RESPAWN_SECONDS
 
 

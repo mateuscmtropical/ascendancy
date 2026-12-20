@@ -44,3 +44,20 @@ func test_it_turns_see_through_and_comes_back() -> void:
 
 	assert_false(clearer.is_faded(_creature))
 	assert_eq(mesh.transparency, 0.0)
+
+
+func test_the_one_that_dies_see_through_is_seen_again() -> void:
+	var clearer: SightClearer = SightClearer.new()
+	var mesh: GeometryInstance3D
+
+	add_child_autofree(clearer)
+	mesh = _creature.find_children("*", "MeshInstance3D", true, false)[0]
+	_creature.global_position = Vector3(0.0, 0.0, 3.5)
+	clearer.look(1.0, EYE, CHEST)
+	await wait_until(func() -> bool: return mesh.transparency >= SightClearer.SEE_THROUGH, 3.0)
+	_creature.vitals.take_damage(100000.0)
+	clearer.look(1.0, EYE, CHEST)
+	await wait_seconds(SightClearer.FADE_SECONDS * 2.0)
+
+	assert_false(clearer.is_faded(_creature))
+	assert_eq(mesh.transparency, 0.0)

@@ -18,6 +18,8 @@ var _bolt_seconds: float = 0.0
 
 ## model: the horse wearing the harness.
 func _init(model: String = "", hitched_at: Vector3 = Vector3.ZERO) -> void:
+	_body.free()
+	_body = HarnessedBody.new()
 	species = Species.HORSE
 	hitch = hitched_at
 	position = hitched_at
@@ -26,8 +28,6 @@ func _init(model: String = "", hitched_at: Vector3 = Vector3.ZERO) -> void:
 
 func _physics_process(delta: float) -> void:
 	_bolt_seconds = maxf(_bolt_seconds - delta, 0.0)
-	# The blow knocks the body back (CreatureBody.slid) but the shafts hold the horse.
-	position = hitch
 	(
 		_body
 		. follow(
@@ -47,3 +47,13 @@ func haste() -> float:
 
 func alert() -> void:
 	_bolt_seconds = BOLT_SECONDS
+
+
+## The shafts hold the horse: a blow rocks it but does not push it (BossBody does the same).
+class HarnessedBody:
+	extends CreatureBody
+
+	func slid(push: Vector3) -> Vector3:
+		_flinch((get_parent() as Node3D).global_basis.inverse() * push)
+
+		return Vector3.ZERO

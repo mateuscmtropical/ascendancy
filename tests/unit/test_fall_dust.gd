@@ -54,6 +54,20 @@ func test_a_bigger_body_throws_a_wider_ring() -> void:
 	cow.free()
 
 
+## 20/12: the dust of every fall came out at the origin of the world.
+func test_the_dust_comes_out_under_the_body() -> void:
+	var point: Vector3 = Vector3(60.0, 2.0, -30.0)
+	var dust: FallDust = FallDust.burst(self, point, 1.6)
+	var ring: CPUParticles3D = dust.get_child(0)
+	var cloud: AABB
+
+	await wait_process_frames(5)
+	cloud = ring.global_transform * ring.capture_aabb()
+
+	assert_gt(cloud.size.x, 1.0, "it is out")
+	assert_lt(cloud.get_center().distance_to(point), 2.0)
+
+
 func test_every_modelled_death_lands_inside_its_clip() -> void:
 	for species: Creature.Species in [
 		Creature.Species.BOAR, Creature.Species.WOLF, Creature.Species.GOBLIN

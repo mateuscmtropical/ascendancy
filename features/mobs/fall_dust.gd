@@ -15,8 +15,7 @@ const SETTLED_SHARE: float = 0.15
 ## Tracks that travel less than this (m, or radians for a turn) do not tell a fall.
 const LEAST_TRAVEL: float = 0.02
 ## Ring and puffs sized by the body's height (m): a pig throws less dust than a cow. The ring is as
-## wide as the body lying down is long (about one and a half times its height): at a third of that
-## all the dust stayed hidden under the cow (recording of 20/12).
+## wide as the body lying down is long (one and a half times its height), or the body hides it.
 const RING_SHARE: float = 1.5
 const PUFF_SHARE: float = 0.55
 const PUFFS: int = 26
@@ -36,8 +35,11 @@ static var _grit_material: StandardMaterial3D
 static func burst(world: Node, point: Vector3, height: float) -> FallDust:
 	var dust: FallDust = build(height)
 
+	# Placed before it enters the tree: the burst leaves the moment it does, and set afterwards it all
+	# came out at the origin of the world (seen in the recording of the cart, 20/12).
+	dust.top_level = true
+	dust.position = point
 	world.add_child(dust)
-	dust.global_position = point
 
 	if dust.is_inside_tree():
 		dust.get_tree().create_timer(LIFE_SECONDS).timeout.connect(dust.queue_free)

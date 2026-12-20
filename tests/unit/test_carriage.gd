@@ -74,6 +74,7 @@ func test_a_struck_horse_bolts_with_the_cart_and_stays_in_the_shafts() -> void:
 
 	horse.take_world_impact(_blow_on(horse), carriage)
 	before = carriage.get_travelled()
+	assert_eq(horse._body.position, Vector3.ZERO, "the model does not jump at whoever struck it")
 	await wait_physics_frames(60)
 
 	assert_lt(horse.vitals.share(Vitals.Pool.HEALTH), 1.0)
@@ -91,12 +92,28 @@ func test_the_cart_stops_when_the_horse_dies_and_gets_another_later() -> void:
 
 	assert_null(carriage.horse())
 	assert_eq(carriage.get_travelled(), stopped_at)
+	assert_true(carriage._horse_box.disabled, "no wall where the horse stood")
 
 	carriage._next_horse_seconds = 0.0
 	await wait_physics_frames(10)
 
 	assert_not_null(carriage.horse(), "another horse, with nobody looking")
 	assert_gt(carriage.get_travelled(), stopped_at)
+
+
+## As duas carroças da cidade andam na mesma rota: a de trás atravessava a parada.
+func test_a_carriage_waits_behind_the_one_stopped_ahead() -> void:
+	var stopped: Carriage = _build_moving_carriage()
+	var behind: Carriage = _build_moving_carriage()
+
+	stopped._travelled = 20.0
+	stopped.horse().vitals.take_damage(10000.0)
+	await wait_physics_frames(10)
+	assert_gt(behind.get_travelled(), 0.0, "20 m de folga: anda")
+
+	behind._travelled = stopped.get_travelled() - Carriage.QUEUE_GAP + 0.1
+	await wait_physics_frames(10)
+	assert_almost_eq(stopped.get_travelled() - behind.get_travelled(), Carriage.QUEUE_GAP, 0.2)
 
 
 func _bodies_to_lock(horse: CartHorse) -> int:
