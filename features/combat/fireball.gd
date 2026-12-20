@@ -126,7 +126,7 @@ const LINGER_SECONDS: float = 3.6
 ## (o dono não ouvia o estouro: a 100 m o filtro de distância comia todo o agudo).
 const BOOM_UNIT_SIZE: float = MAX_RANGE
 ## O dono achou o estouro baixo: acima dos outros estrondos (o limitador do Master segura o pico).
-const BOOM_BOOST_DB: float = 8.0
+const BOOM_BOOST_DB: float = 7.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 

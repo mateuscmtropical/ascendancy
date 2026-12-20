@@ -24,7 +24,7 @@ func test_only_the_full_charge_goes_silent_and_only_after_its_hush_starts() -> v
 func test_the_silence_window_ends_before_the_blast_lands() -> void:
 	var silence: float = ExplosionSpell.HUSH_SECONDS - ExplosionHearing.HUSH_START_SECONDS
 
-	assert_almost_eq(silence, 0.2, 0.001, "0.2 s of silence, like the reference")
+	assert_almost_eq(silence, 0.5, 0.001, "half a second of nothing before the blast")
 
 
 func test_the_full_blast_muffle_opens_from_600_hz_to_open_in_8_s_slow_first() -> void:
