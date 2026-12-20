@@ -1,0 +1,45 @@
+class_name CartHorse
+extends Creature
+## The horse that pulls a Carriage: a Creature like every other horse (life, bar, name, lock, blows,
+## loot, XP, death), asked by the owner on 20/12, only it goes where the shafts go. Struck, it bolts
+## with the cart for a while, like the wagon horses of Red Dead Redemption 2; dead, the cart stops
+## where it is (Carriage). Numbers of Claude, the owner did not choose them.
+
+const BOLT_SECONDS: float = 6.0
+const BOLT_SPEED_SHARE: float = 2.5
+
+## Where it stands, in the space of the cart.
+var hitch: Vector3
+## Ground speed (m/s) of the cart, for the gait.
+var cart_speed: float = 0.0
+
+var _bolt_seconds: float = 0.0
+
+
+## model: the horse wearing the harness.
+func _init(model: String = "", hitched_at: Vector3 = Vector3.ZERO) -> void:
+	species = Species.HORSE
+	hitch = hitched_at
+	position = hitched_at
+	_body.model_path = model
+
+
+func _physics_process(delta: float) -> void:
+	_bolt_seconds = maxf(_bolt_seconds - delta, 0.0)
+	# The blow knocks the body back (CreatureBody.slid) but the shafts hold the horse.
+	position = hitch
+	_body.follow(
+		delta,
+		vitals.share(Vitals.Pool.HEALTH),
+		cart_speed,
+		CreatureStats.SPEED_BY_SPECIES[species].x
+	)
+
+
+## How much faster than its walk it pulls now.
+func haste() -> float:
+	return BOLT_SPEED_SHARE if _bolt_seconds > 0.0 else 1.0
+
+
+func alert() -> void:
+	_bolt_seconds = BOLT_SECONDS

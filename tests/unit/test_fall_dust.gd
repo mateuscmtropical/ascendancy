@@ -48,6 +48,7 @@ func test_a_bigger_body_throws_a_wider_ring() -> void:
 	var cow_ring: CPUParticles3D = cow.get_child(0) as CPUParticles3D
 
 	assert_gt(cow_ring.emission_ring_radius, pig_ring.emission_ring_radius)
+	assert_gt(cow_ring.emission_ring_radius, 1.1, "a cow 2.3 m long does not hide its own dust")
 	assert_true(cow_ring.emitting and cow_ring.one_shot)
 	pig.free()
 	cow.free()

@@ -136,6 +136,9 @@ static var _flash_material: ShaderMaterial
 ## bando lia tudo do disco de novo (100 ms; bandido, mais de 1 s).
 static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 
+## Another model for this one body (the cart horse wears its harness); empty, the species' own.
+var model_path: String = ""
+
 var _color: Color
 var _flash_seconds: float = 0.0
 var _bar_seconds: float = 0.0
@@ -185,7 +188,7 @@ var _leap_tween: Tween
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	var path: String = model_path_for(species)
+	var path: String = model_path if model_path != "" else model_path_for(species)
 	var top: float = 0.0
 
 	if ResourceLoader.exists(path):

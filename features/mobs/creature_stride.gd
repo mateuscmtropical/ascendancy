@@ -19,6 +19,7 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
 	"cow": {&"WalkSlow": 0.7},
 	"horse": {&"WalkSlow": 0.65, &"Run": 5.2},
+	"horse_harness": {&"WalkSlow": 0.65, &"Run": 5.2},
 	"pig": {&"Walk": 0.6},
 	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},

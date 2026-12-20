@@ -631,6 +631,13 @@ Status: EM ANDAMENTO (20/12)
 
 ---
 
+### P35 — O cavalo da carroça também é um bicho normal (dono, 20/12)
+Status: FEITO, falta o dono ver (20/12)
+
+- **Pedido:** "o cavalo na carroça na cidade parece não estar sendo um mob normal também, corrija isso".
+- **Causa:** era só um enfeite preso na carroça (`carriage.gd`), sem vida, barra, nome nem trava de alvo; os outros cavalos já eram bichos desde o P18.
+- **Agora (`cart_horse.gd`):** é o mesmo cavalo do mundo (vida, barra, nome, trava, golpe, saque, XP, morte), de arreio. Ferido, dispara puxando a carroça (2,5 vezes mais rápido, por 6 s), como em Red Dead Redemption 2; morto, a carroça para, e outro cavalo aparece atrelado depois de 60 s com o jogador a 60 m ou mais, como os outros bichos. Números do Claude, dono não escolheu. Dentro dos muros da vila continua não havendo luta, igual para todos.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).

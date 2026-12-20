@@ -3,30 +3,22 @@ extends AnimatableBody3D
 ## Carroça puxada a cavalo rodando devagar em laço por uma rota fixa nas ruas rebaixadas.
 ## O corpo empurra o jogador e o NavigationObstacle3D filho faz os moradores desviarem.
 ## A posição vem só da distância percorrida (início + velocidade x tempo): duas máquinas com o
-## mesmo relógio veem a carroça no mesmo lugar (e as rodas no mesmo ângulo). O cavalo anda no
-## passo da carroça. Um condutor vai sentado no banco da frente.
+## mesmo relógio veem a carroça no mesmo lugar (e as rodas no mesmo ângulo), enquanto ninguém
+## ferir o cavalo. Ele é um bicho como os outros (CartHorse): ferido, dispara com a carroça; morto,
+## ela para, e outro cavalo aparece atrelado no tempo e na distância em que os bichos voltam
+## (CreatureRings). Um condutor vai sentado no banco da frente.
 
 const CHARACTER_MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
-## O "Walk" do pacote do cavalo congela as pernas na segunda metade do ciclo: o passo lento anda
-## o ciclo todo.
-const WALK_ANIMATION: StringName = &"WalkSlow"
-const IDLE_ANIMATION: StringName = &"Idle"
-## Velocidade (m/s) em que o passo lento do cavalo, tocado em 1x, assenta os cascos sem patinar.
-const HORSE_STRIDE_SPEED: float = 0.72
 const WHEEL_PREFIX: String = "Wheel"
 const DRIVER_ANIMATION: StringName = &"ual1/Sitting_Idle"
 ## O cavalo e a carroça viram olhando um pouco à frente: a curva sai suave mesmo na quina da rota.
 const LOOK_AHEAD_DISTANCE: float = 2.5
 ## A traseira da carroça fica 1,4 m atrás do eixo; a caixa começa ali.
 const WAGON_REAR: float = 1.4
-const HORSE_CALLS: AudioStream = preload("res://art/audio/creatures/horse_calls.tres")
 const HOOVES_ON_STONE: AudioStream = preload("res://art/audio/creatures/hoof_stone.tres")
-## No passo as quatro patas batem ~3,6 vezes por segundo a 1,4 m/s.
-const HOOF_BEATS_PER_METER: float = 2.5
-## Os cascos saem dos pés do cavalo, não da carroça.
-const HOOF_SOUND_HEIGHT: float = 0.2
 
 @export var wagon_scene: PackedScene
+## O cavalo com o arreio: o corpo do CartHorse.
 @export var horse_scene: PackedScene
 ## Do eixo da carroça até as patas do cavalo, para a frente (+Z do modelo).
 @export var horse_offset: float = 3.9
@@ -43,11 +35,13 @@ const HOOF_SOUND_HEIGHT: float = 0.2
 var _travelled: float = 0.0
 var _wheels: Array[MeshInstance3D] = []
 var _wheel_radius: float = 1.0
+var _horse: CartHorse
+## Segundos até outro cavalo poder aparecer no lugar do morto.
+var _next_horse_seconds: float = 0.0
 
 
 func _ready() -> void:
 	var wagon: Node3D = wagon_scene.instantiate() if wagon_scene else null
-	var horse: Node3D = horse_scene.instantiate() if horse_scene else null
 
 	_travelled = start_distance
 	_add_body_collision()
@@ -58,23 +52,27 @@ func _ready() -> void:
 		add_child(wagon)
 		_find_wheels(wagon)
 
-	if horse:
-		horse.position = Vector3(0.0, 0.0, horse_offset)
-		add_child(horse)
-		_animate_horse(horse)
-		_give_horse_a_voice(horse)
+	_harness_horse()
 
-	set_physics_process(route.size() > 1)
+	if route.size() > 1:
+		_follow_route()
+
+
+func _physics_process(delta: float) -> void:
+	if horse_scene != null and _horse == null:
+		_wait_for_horse(delta)
+
+		return
 
 	if route.size() < 2:
 		return
 
+	_travelled += _pace() * delta
 	_follow_route()
 
 
-func _physics_process(delta: float) -> void:
-	_travelled += speed * delta
-	_follow_route()
+func horse() -> CartHorse:
+	return _horse
 
 
 ## Distância já percorrida na rota, em metros.
@@ -154,32 +152,49 @@ func _seat_driver() -> void:
 	add_child(driver)
 
 
-## O cavalo anda no passo da carroça (a animação acompanha a velocidade) ou, sem rota, fica parado.
-func _animate_horse(horse: Node3D) -> void:
-	var animation_player: AnimationPlayer = (
-		horse.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	)
-	var is_moving: bool = route.size() > 1
-	var animation_name: StringName = WALK_ANIMATION if is_moving else IDLE_ANIMATION
+## Velocidade agora (m/s): a do passo, ou mais com o cavalo em disparada.
+func _pace() -> float:
+	var pace: float = speed * (_horse.haste() if _horse != null else 1.0)
 
-	if animation_player == null or not animation_player.has_animation(animation_name):
+	if _horse != null:
+		_horse.cart_speed = pace
+
+	return pace
+
+
+## Atrela um cavalo; os cascos dele batem na pedra das ruas, não na terra do pasto.
+func _harness_horse() -> void:
+	var sounds: Array[Node]
+
+	if horse_scene == null:
 		return
 
-	animation_player.get_animation(animation_name).loop_mode = Animation.LOOP_LINEAR
-	animation_player.speed_scale = speed / HORSE_STRIDE_SPEED if is_moving else 1.0
-	animation_player.play(animation_name)
+	_horse = CartHorse.new(horse_scene.resource_path, Vector3(0.0, 0.0, horse_offset))
+	_horse.died.connect(_on_horse_died)
+	add_child(_horse)
+	sounds = _horse.find_children("*", "AnimalSounds", false, false)
+	sounds.map(func(sound: AnimalSounds) -> void: sound.steps = HOOVES_ON_STONE)
 
 
-## Relincha de vez em quando e os cascos batem na pedra das ruas no passo da carroça.
-func _give_horse_a_voice(horse: Node3D) -> void:
-	var sounds: AnimalSounds = AnimalSounds.new()
+func _on_horse_died(_dead: Creature) -> void:
+	_horse = null
+	_next_horse_seconds = CreatureRings.RESPAWN_SECONDS
 
-	sounds.calls = HORSE_CALLS
-	sounds.call_gap_seconds = Vector2(30.0, 75.0)
-	sounds.steps = HOOVES_ON_STONE
-	sounds.steps_per_meter = HOOF_BEATS_PER_METER if route.size() > 1 else 0.0
-	sounds.position = Vector3.UP * HOOF_SOUND_HEIGHT
-	horse.add_child(sounds)
+
+## A carroça espera parada; o cavalo novo não aparece na frente de ninguém.
+func _wait_for_horse(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+
+	_next_horse_seconds -= delta
+
+	if _next_horse_seconds > 0.0:
+		return
+
+	if (
+		eye == null
+		or eye.global_position.distance_to(global_position) >= CreatureRings.RESPAWN_MIN_DISTANCE
+	):
+		_harness_horse()
 
 
 ## As rodas do modelo (WheelL, WheelR) têm a origem no eixo: girar em X as faz rolar sem sair

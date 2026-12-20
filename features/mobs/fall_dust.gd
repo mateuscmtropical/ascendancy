@@ -14,16 +14,18 @@ const FALLBACK_SHARE: float = 0.6
 const SETTLED_SHARE: float = 0.15
 ## Tracks that travel less than this (m, or radians for a turn) do not tell a fall.
 const LEAST_TRAVEL: float = 0.02
-## Ring and puffs sized by the body's height (m): a pig throws less dust than a cow.
-const RING_SHARE: float = 0.55
-const PUFF_SHARE: float = 0.45
-const PUFFS: int = 14
-const GRIT: int = 10
+## Ring and puffs sized by the body's height (m): a pig throws less dust than a cow. The ring is as
+## wide as the body lying down is long (about one and a half times its height): at a third of that
+## all the dust stayed hidden under the cow (recording of 20/12).
+const RING_SHARE: float = 1.5
+const PUFF_SHARE: float = 0.55
+const PUFFS: int = 26
+const GRIT: int = 18
 const PUFF_SECONDS: float = 0.9
 const GRIT_SECONDS: float = 0.45
 ## The node leaves the tree once both bursts are over.
 const LIFE_SECONDS: float = 1.0
-const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
+const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.75)
 const GRIT_COLOR: Color = Color(0.42, 0.36, 0.28, 0.9)
 
 static var _dust_material: StandardMaterial3D
@@ -134,7 +136,7 @@ static func _ring(size: float) -> CPUParticles3D:
 	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	emitter.emission_ring_axis = Vector3.UP
 	emitter.emission_ring_radius = size * RING_SHARE * 0.5
-	emitter.emission_ring_inner_radius = size * RING_SHARE * 0.3
+	emitter.emission_ring_inner_radius = size * RING_SHARE * 0.35
 	emitter.emission_ring_height = 0.0
 	emitter.position = Vector3.UP * size * 0.1
 	emitter.direction = Vector3.UP
