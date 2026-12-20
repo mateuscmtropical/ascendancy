@@ -165,6 +165,11 @@ func is_built(x: float, z: float) -> bool:
 	return _nearest_of(_built_rects, x, z) < WALL_FOOT or pads.is_built(x, z)
 
 
+## Distância (x, z) até o pé do muro ou das lavouras das cenas fixas; 0 ou menos lá dentro.
+func distance_to_built(x: float, z: float) -> float:
+	return _nearest_of(_built_rects, x, z) - WALL_FOOT
+
+
 ## Os retângulos sem grama do mundo: o chão das cenas fixas e o pé do muro delas.
 func built_rects() -> Array[Rect2]:
 	var grown: Array[Rect2] = []

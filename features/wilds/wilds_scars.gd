@@ -24,13 +24,13 @@ var clutter: WildsNearClutter
 ## Quem fica de fora do queimado e do fogo (a conjuradora) e a folga em volta, como no BlastGround.
 var keep_clear_of: Node3D
 var keep_clear_radius: float = 0.0
+## As plantas em cima dos chões de cratera (WildsScarPlants): quem mexe no chão pede o acerto.
+var plants: WildsScarPlants = WildsScarPlants.new(self)
 
 var _scars: Array[WildsScar] = []
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _collision: WildsScarCollision = WildsScarCollision.new()
 var _jobs: FrameJobs = FrameJobs.new()
-## As plantas em cima dos chões de cratera (WildsScarPlants): quem mexe no chão pede o acerto.
-var plants: WildsScarPlants = WildsScarPlants.new(self)
 ## Chões que já saíram da cena: só são apagados com a fila vazia, porque ela ainda pode falar deles.
 var _closed: Array[WildsScar] = []
 ## Fogos pedidos que ainda esperam a cratera na fila (contam como acesos para a magia).
@@ -193,7 +193,7 @@ func burning_cell_count() -> int:
 	var burning: int = _pending_fires
 
 	for scar in _scars:
-		burning += scar.fire.burning_cell_count()
+		burning += scar.fires.burning_cell_count()
 
 	return burning
 
@@ -230,7 +230,7 @@ func area_to_open(center: Vector3, fireball: float) -> Rect2:
 
 ## Um chão de cratera em area, ainda fora da cena; null sem pedaço embaixo dele todo.
 func make_scar(area: Rect2) -> WildsScar:
-	var scar: WildsScar = WildsScar.create(area, _views) if area.has_area() else null
+	var scar: WildsScar = WildsScar.create(area, _views, town()) if area.has_area() else null
 
 	if scar != null:
 		scar.stay_out_of(town())
@@ -258,8 +258,7 @@ func scars() -> Array[WildsScar]:
 	return _scars
 
 
-## Os furos que o chão dos pedaços tem agora (x mínimo, z mínimo, x máximo, z máximo): os chões
-## de cratera já postos na cena.
+## Os furos que o chão dos pedaços tem agora (WildsGroundCutouts.of).
 func cutouts() -> PackedVector4Array:
 	return WildsGroundCutouts.of(_placed_scars())
 
@@ -320,7 +319,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 	scar.ground.adopt_damage_of(placed)
 
 	for old in placed:
-		scar.fire.adopt_fire(old.fire)
+		scar.fires.adopt(old.fires)
 		_close_scar(old, scar)
 
 	if grass:
@@ -330,10 +329,7 @@ func _place_scar(scar: WildsScar, replaced: Array[WildsScar]) -> void:
 		clutter.exclude_scar(scar.rect)
 
 	scar.healed.connect(_close_scar, CONNECT_DEFERRED)
-	scar.fire.fire_died.connect(_report_if_fire_died)
-	scar.fire.cells_ignited.connect(
-		WildsFloraFire.burn_cells.bind(streamer.breakables, scar.fire.cell_size)
-	)
+	scar.fires.follow(streamer.breakables, _report_if_fire_died)
 	_make_room(scar)
 	_update_cutouts()
 
@@ -370,8 +366,11 @@ func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 	if clutter:
 		clutter.restore_scar(scar.rect)
 
-	scar.restore_flora()
-	scar.fire.restore()
+	# O chão que cobre este todo já leva cada planta de onde está (metade do tranco da troca).
+	if cover == null or cover.draft != null or not cover.rect.encloses(scar.rect):
+		scar.restore_flora()
+
+	scar.fires.restore()
 	WildsCraterWater.remove_inside(scar.rect)
 	remove_child(scar)
 	_update_cutouts()
@@ -404,10 +403,12 @@ func _light_fire(scar: WildsScar, center: Vector3, radius: float, is_queued: boo
 	_pending_fires -= 1
 
 	if _is_placed(scar):
+		var grid: FireGrid = scar.fires.for_radius(radius)
+
 		if is_queued:
-			scar.fire.queue_ignite(center, radius)
+			grid.queue_ignite(center, radius)
 		else:
-			scar.fire.ignite(center, radius)
+			grid.ignite(center, radius)
 
 	_report_if_fire_died()
 
