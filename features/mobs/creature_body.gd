@@ -57,6 +57,9 @@ const RUN_CLIP: StringName = &"Run"
 const SLOW_WALK_CLIP: StringName = &"WalkSlow"
 const GAIT_CLIPS: Array[StringName] = [IDLE_CLIP, WALK_CLIP, RUN_CLIP, SLOW_WALK_CLIP]
 const ATTACK_CLIP: StringName = &"Attack"
+## O golpe pesado de quem tem clipe próprio (o bandido), e quando ele acerta no clipe (s).
+const HEAVY_CLIP: StringName = &"Attack_Heavy"
+const HEAVY_CLIP_HIT_SECONDS: float = 1.0
 const HIT_CLIP: StringName = &"Hit"
 ## O recuo do golpe leva isto, rápido no começo e freando (nos Souls e no Monster Hunter o inimigo
 ## desliza de 0,2 a 0,4 s dentro do tranco; antes o bicho mudava de lugar num quadro só).
@@ -279,10 +282,16 @@ func stagger() -> void:
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
-## speed < 1 estica o clipe para o aviso longo do golpe pesado.
+## speed < 1 é o golpe pesado: o clipe dele ou, sem um, o Attack esticado para o aviso longo.
 func wind_up(seconds: float, speed: float = 1.0) -> void:
 	_windup_seconds = seconds
 	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
+
+	if speed < 1.0 and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
+		_play_once(HEAVY_CLIP, HEAVY_CLIP_HIT_SECONDS / seconds)
+
+		return
+
 	_play_once(ATTACK_CLIP, speed)
 
 
