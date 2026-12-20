@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from blast_shape import blasted, evened, level
 from compose_sounds import (
     OUTPUT_DIR as AUDIO_DIR,
     PEAK,
@@ -54,10 +55,13 @@ EXIT_SECONDS = 3.0
 EXIT_PEAK = 0.75  # -2.5 dBFS: the roar of the dive has to stand above it
 # (delay in seconds, gain, highs kept in Hz) of the arrival roar coming back from the land.
 EXIT_ECHOES = ((0.36, 0.3, 3000.0), (0.78, 0.22, 2200.0), (1.3, 0.16, 1500.0))
-ATTACK_SECONDS = 1.6
-# The dive's roar stops dead here, right before the face hits the ground.
-ATTACK_CUT = 1.45
+# The dive's roar stops dead here: 0.27 s of nothing before the blast (DragonClock.ATTACK_ROAR_FROM and IMPACT_AT), so
+# the blast falls into silence and not on a roar as loud as itself.
+ATTACK_CUT = 1.33
+ATTACK_SECONDS = ATTACK_CUT + 0.01
 BOOM_SECONDS = 7.0
+BOOM_FALL = ((0.0, 0.0), (0.4, 0.0), (3.5, -10.0), (BOOM_SECONDS, -28.0))
+BOOM_TILT = (-8.0, 5.0)
 CAST_SECONDS = 8.0
 # Beats a second of the gathering, from its first whisper to the full circle.
 CAST_BEATS = (1.2, 9.0)
@@ -65,24 +69,11 @@ CAST_BEATS = (1.2, 9.0)
 BOOM_ECHOES = ((0.42, 0.16, 1400.0), (0.95, 0.11, 900.0), (1.7, 0.07, 600.0))
 
 
-def level(sound: np.ndarray) -> np.ndarray:
-    """Sound at RMS 1, so layers mix by how loud they are and not by their tallest spike."""
-    return sound / (np.sqrt(np.mean(sound**2)) + 1e-9)
-
-
 def throat(length: int, name: str, start: float, pace: float, delay: float = 0.0, until: float = 60.0) -> np.ndarray:
     """One recorded voice slowed down to pace, from start seconds of the recording to until."""
     voice = recording(name, start, pace)[: int((until - start) / pace * RATE)]
 
     return placed(level(fade_edges(voice, 0.01, 0.08)), length, int(delay * RATE))
-
-
-def evened(sound: np.ndarray, seconds: float) -> np.ndarray:
-    """Sound held at one loudness (averaged over seconds), so only the swell laid over it grows or dies."""
-    window = np.hanning(int(seconds * RATE))
-    near = np.convolve(np.ones(len(sound)), window, mode="same")
-
-    return sound / (np.sqrt(np.convolve(sound**2, window, mode="same") / near) + 0.05 * np.sqrt(np.mean(sound**2)))
 
 
 def rasp(length: int, low: float, high: float, depth: float, generator: np.random.Generator) -> np.ndarray:
@@ -211,8 +202,7 @@ def roar_attack() -> np.ndarray:
 
 def boom() -> np.ndarray:
     """The face hits the ground. First a dry crack with nothing before it, at full height; right under it the punch,
-    with the harmonics a small speaker needs; then the fire, and the thunder rolling away and coming back. The crack
-    is laid over the rest after its saturation, so it stands above it."""
+    with the harmonics a small speaker needs; then the fire, and the thunder rolling away and coming back."""
     generator = np.random.default_rng(2620)
     length = int(BOOM_SECONDS * RATE)
     time = timeline(BOOM_SECONDS)
@@ -248,8 +238,7 @@ def boom() -> np.ndarray:
     )
     wide = outdoor_reverb(blast + echoes, 3.2, 1600.0, 0.22, generator)[:length]
 
-    # Only the tallest spikes give way, so the rest comes up without flattening the hit against the tail.
-    return normalized(fade_edges(saturated(wide + 1.8 * crack, 2.0), 0.0, 1.2), PEAK)
+    return blasted(wide, crack, BOOM_FALL, BOOM_TILT, PEAK, 2.2)
 
 
 def cast_loop() -> np.ndarray:
