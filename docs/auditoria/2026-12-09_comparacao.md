@@ -626,6 +626,7 @@ Status: EM ANDAMENTO (20/12)
 - **Relato:** "as cidades que fez estão ridiculas". Vale para as cidades, vilas e postos do andar 1 (P21).
 - **Direção do dono (20/12):** "As cidades tem que pegar referencia real ou então de animes pra construir, e tem que ser bonita. Se comparar as cidades, a questão dos bandidos com a cidade inicial tu vê o tamanho da merda que é". A régua é a vila inicial. Vale também para os acampamentos e o forte dos bandidos.
 - **Regra:** cada lugar copia UMA cidade real, com os marcos que a fazem ser reconhecida, e um anime ou jogo só para o clima. A lista de qual cidade é qual fica fora do repositório, que é público (`Downloads/jogo/cidades_referencias.md`); no jogo e no código, nomes próprios inventados.
+- **Feito no ramo `mundo/cidades-vivas` (20/12), ainda fora da main:** a vila das cúpulas (oeste) com casas e marcos próprios: igreja de madeira de cúpula, torre do sino, portal, ovo pintado, casas de tábua pintada, pinheiros de copa alta e trigal. Plano dos quatro lugares em `docs/review/cidades_plano.md`. Faltam a vila do rio, a cidade do cone e a cidade da estufa.
 
 ---
 
