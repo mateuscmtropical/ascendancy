@@ -1,8 +1,8 @@
 extends Node3D
 ## Prints de uma masmorra de chefe no mundo de verdade, várias vistas numa rodada só.
 ## Argumentos (depois de --): --shot-out=<png> (vira <nome>_<vista>.png), [--boss=boss_2],
-## [--time-of-day=0.4], --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta do
-## lugar (o olho fica EYE_HEIGHT acima) e os ângulos em graus. Imprime desenhos e
+## [--time-of-day=0.4], [--wake-from=x,y,z: o herói, invisível, ali acorda os guardas],
+## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta do lugar (o olho fica EYE_HEIGHT acima) e os ângulos em graus. Imprime desenhos e
 ## triângulos de cada vista.
 
 const EYE_HEIGHT: float = 1.6
@@ -26,7 +26,18 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## Os bichos acordam em volta do herói, não da câmera.
+func _wake_guards(spot: PackedFloat64Array) -> void:
+	var hero: Node3D = _wilds.open_world().player
+
+	hero.visible = false
+	hero.global_position = _dungeon().to_global(Vector3(spot[0], spot[1], spot[2]))
+
+
 func _run() -> void:
+	if _arguments.has("--wake-from"):
+		_wake_guards(_arguments["--wake-from"].split_floats(","))
+
 	for view in _arguments["--views"].split(";", false):
 		await _shoot(view.get_slice(":", 0), view.get_slice(":", 1).split_floats(","))
 

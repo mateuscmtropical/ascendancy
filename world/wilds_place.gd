@@ -107,7 +107,7 @@ func distance_to_built(x: float, z: float) -> float:
 
 ## Metros do ponto à terra batida (0 sobre ela).
 func distance_to_earth(x: float, z: float) -> float:
-	return _distance_to_any(built_rects() if trodden.is_empty() else trodden, x, z)
+	return distance_to_built(x, z) if trodden.is_empty() else _distance_to_any(trodden, x, z)
 
 
 static func _distance_to_any(rects: Array[Rect2], x: float, z: float) -> float:
