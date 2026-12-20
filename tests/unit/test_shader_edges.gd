@@ -14,3 +14,5 @@ func test_the_distance_to_a_ribbon_edge_never_goes_below_zero() -> void:
 			var code: String = FileAccess.get_file_as_string(SHADERS.path_join(file))
 
 			assert_null(loose.search(code), file)
+
+	assert_string_contains(CleaveRibbon.SHADER_CODE, "max(1.0 - across, 0.0)")
