@@ -73,6 +73,17 @@ func arena_center() -> Vector3:
 	return to_global(_plan.ARENA_CENTER)
 
 
+## Põe o chefe do lugar à espera no meio da arena (chame com o lugar já na cena).
+func station_boss(hero: Node3D) -> BossFight:
+	var fight: BossFight = BossFight.new()
+
+	fight.name = "BossFight"
+	add_child(fight)
+	fight.setup(boss_id, arena_center(), arena_radius, hero)
+
+	return fight
+
+
 ## Os postos de guarda, em metros do mundo: dê ao CreatureRings antes do sorteio dos bandos.
 func guard_pens() -> Array[CreaturePen]:
 	var pens: Array[CreaturePen] = []

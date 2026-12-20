@@ -4,7 +4,8 @@ extends Node3D
 ## herói no nível esperado do chefe (BossCatalog) e imprime o placar numa linha JSON. O piloto anda
 ## com a mira travada, rola ou ergue o escudo no aviso e corta nas aberturas; a reação dele varia e
 ## às vezes chega tarde, como a de gente (REACTION). Argumentos:
-## --boss=boss_2, --tactic=roll|guard|sword|magic, --seed=N, --level=N (padrão: o do chefe).
+## --boss=boss_2, --tactic=roll|guard|sword|magic, --seed=N, --level=N (padrão: o do chefe),
+## --in-place (a luta na arena do lugar dele, no DungeonCatalog, em vez do chão liso).
 ## Simulação: --headless --fixed-fps 60. Gravação: --write-movie com --fixed-fps 60.
 
 signal finished(report: Dictionary)
@@ -16,6 +17,7 @@ const BOSS_ARGUMENT: String = "--boss="
 const TACTIC_ARGUMENT: String = "--tactic="
 const SEED_ARGUMENT: String = "--seed="
 const LEVEL_ARGUMENT: String = "--level="
+const IN_PLACE_ARGUMENT: String = "--in-place"
 const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"roll": Tactic.ROLL,
 	"guard": Tactic.GUARD,
@@ -326,6 +328,25 @@ func _read_arguments() -> void:
 
 		if argument.begins_with(LEVEL_ARGUMENT):
 			level = int(argument.trim_prefix(LEVEL_ARGUMENT))
+
+		if argument == IN_PLACE_ARGUMENT:
+			_raise_place()
+
+
+## Monta o lugar do chefe em volta, com o meio da arena no zero da cena.
+func _raise_place() -> void:
+	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
+	var dungeon: Dungeon = Dungeon.make(
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)]
+	)
+
+	arena_radius = dungeon.arena_radius
+	add_child(dungeon)
+	dungeon.position = Vector3.ZERO
+	dungeon.position = -dungeon.arena_center()
+	_player.position = Vector3(0.0, 0.1, 2.0 - arena_radius)
+	_player.rotation.y = PI
+	$Ground.hide()
 
 
 func _on_hurt(damage: float, _from_point: Vector3) -> void:

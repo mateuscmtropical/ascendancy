@@ -180,6 +180,7 @@ func _open_dungeons() -> void:
 			dungeons.append(Dungeon.make(place))
 			pens.append_array(dungeons.back().guard_pens())
 			add_child(dungeons.back())
+			dungeons.back().station_boss(player)
 
 
 func _open_creatures(world_seed: int) -> void:

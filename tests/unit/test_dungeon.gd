@@ -136,6 +136,26 @@ func test_the_arena_tells_when_the_hero_comes_in() -> void:
 	assert_signal_emitted(_dungeon, "arena_entered")
 
 
+func test_the_boss_waits_on_the_arena_floor_and_wakes_to_the_hero() -> void:
+	var usual_ledger: String = BossLedger.path
+	var fight: BossFight
+
+	BossLedger.path = "user://test_dungeon_progress.cfg"
+	DirAccess.remove_absolute(BossLedger.path)
+	fight = _dungeon.station_boss(_hero)
+	await wait_physics_frames(3)
+
+	assert_almost_eq(fight.boss.global_position, _dungeon.arena_center(), Vector3.ONE * 0.1)
+	assert_false(fight.is_fighting(), "he waits while the hero is at the gate")
+
+	_hero.global_position = _dungeon.arena_center() + Vector3(0.0, 0.2, -8.0)
+	await wait_physics_frames(3)
+	assert_true(fight.is_fighting())
+
+	fight.free()
+	BossLedger.path = usual_ledger
+
+
 func test_there_is_a_floor_under_every_step() -> void:
 	var space: PhysicsDirectSpaceState3D = _dungeon.get_world_3d().direct_space_state
 	var outline: Rect2 = CastleRuinsPlan.OUTLINE
