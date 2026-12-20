@@ -58,7 +58,7 @@ const SILENT_DB: float = -60.0
 const CUE_VOLUME_DB: float = 0.0
 const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
 ## O dono achou o disparo baixo: acima dos outros estrondos (o limitador do Master segura o pico).
-const THROW_BOOST_DB: float = 8.0
+const THROW_BOOST_DB: float = 7.0
 const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
