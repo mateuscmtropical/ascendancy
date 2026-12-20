@@ -18,3 +18,18 @@ escolha do Claude, o dono não escolheu. Referência de cada regra em `../chefes
 ## Medidas das alturas (todas)
 Degrau de escada 0,20 m (o herói sobe andando até 0,20), lance de 3,2 m, caminho de muralha a
 6,4 m, porta de passagem com 1,8 m ou mais, portão com 4 m. Módulo de parede e de piso: 4 m.
+
+## O terreno em cada ponto (medido no gerador, versão 8)
+Altura do chão em 81 pontos de um quadrado do tamanho do lugar, sem o achatamento. "Melhor" é o
+menor relevo achado a até 150 m, de 50 em 50 m.
+
+| id | Lado | Relevo | Inclinação média | Melhor perto | Decisão |
+|---|---|---|---|---|---|
+| floor_boss | 120 m | 85 m | 41° | 70 m, a 71 m dali | fica no ponto; os patamares sobem a encosta (uns 8 m cada) em vez de achatar tudo |
+| boss_2 | 90 m | 11 m | 6° | 5 m, a 112 m dali | fica no ponto, campo achatado |
+| boss_3 | 50 m | 35 m | 35° | 23 m, a 100 m dali | fica no ponto: é interno, boca virada para o oeste, que desce |
+| mini_north | 40 m | 24 m | 35° | 20 m, a 150 m dali | fica no ponto: interno, boca para o norte |
+| mini_south | 40 m | 58 m | 47° | 16 m, a 112 m dali | fica no ponto: interno, boca para o norte, que desce 15 m em 60 m |
+| mini_southwest | 90 m | 65 m | 46° | 32 m, a 112 m dali | fica no ponto: já é um fundo de vale (norte, leste e oeste sobem 38 a 55 m), entrada pelo sul |
+| mini_east | 60 m | 62 m | 40° | 19 m, a 112 m dali | **precisa de 112 m de folga** (50 m a oeste, 100 m ao sul): é um cume 27 m mais alto, lugar de torre de vigia |
+| mini_island | 70 m | 0 m | 0° | 0 m | fica no ponto, ilha já plana |
