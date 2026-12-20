@@ -49,6 +49,7 @@ var _lair: BoitataLair = BoitataLair.new()
 var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
 @onready var _player: PlayerController = $Player
+@onready var _loot_toast: LootToast = $Player/LootToast
 @onready var _ruins_field: Node3D = $RuinsField
 @onready var _character_select: CharacterSelect = $CharacterSelect
 @onready var _select_camera: Camera3D = $SelectCamera
@@ -137,6 +138,7 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.is_input_enabled = true
 	_player.make_camera_current()
 	_streamer.focus = _player
+	_loot_toast.prepare_icons()
 	_is_playing = true
 
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
@@ -183,6 +185,7 @@ func _open_wilds() -> void:
 	_world.start_at(_player.global_position)
 	_world.open_audio(_world_audio)
 	_open_tavern()
+	_open_bandstand()
 	_select_camera.far = OpenWorld.CAMERA_FAR
 
 
@@ -195,6 +198,17 @@ func _open_tavern() -> void:
 	crowd.listener = _player
 	crowd.soundscape = _world_audio.get_node("Soundscape")
 	$Shops/Shop04Tavern.add_child(crowd)
+
+
+## A musicista do coreto toca alaúde e a música sai dele.
+func _open_bandstand() -> void:
+	var bard: BandstandBard = BandstandBard.new()
+
+	bard.name = "Bandstand"
+	bard.day_night = _day_night
+	bard.listener = _player
+	bard.soundscape = _world_audio.get_node("Soundscape")
+	_townsfolk.get_node(^"Bard").add_child(bard)
 
 
 func _open_chimneys() -> void:

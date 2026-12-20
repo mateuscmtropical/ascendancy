@@ -276,9 +276,11 @@ func place(group: MultiMeshInstance3D, index: int, placed: Transform3D) -> void:
 	_mark_dirty(group)
 
 
-## Troca o desenho de group de was para now (iguais: nada sobe); false se não é was ou cai árvore.
+## Troca o desenho de group de was (vazio: seja qual for) para now (iguais: nada sobe); false se
+## não é was ou cai árvore.
 func swap(group: MultiMeshInstance3D, was: PackedFloat32Array, now: PackedFloat32Array) -> bool:
-	var is_drawn: bool = not _falling.has(group) and _live_by_group[group] == was
+	var is_was: bool = was.is_empty() or _live_by_group[group] == was
+	var is_drawn: bool = not _falling.has(group) and is_was
 
 	if is_drawn and now != was:
 		_live_by_group[group] = now.duplicate()

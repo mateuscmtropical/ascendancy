@@ -11,6 +11,11 @@ const LEGS: Array = [[&"thigh_l", &"calf_l", 0.11], [&"calf_l", &"foot_l", 0.085
 const BLADE_SHARES: Array[float] = [0.2, 0.4, 0.6, 0.8, 1.0]
 const PUSHES_PER_FRAME: int = 3
 const RETURN_SECONDS: float = 0.3
+## Walking and trotting with the sword on the belt, the left forearm swung through the scabbard
+## (3.9 and 1.4 cm): how far the arm hangs out from the body in each step (rad).
+## Número do Claude, o dono não escolheu.
+const ARM_OUT_BY_STEP: Dictionary[StringName, float] = {&"ual1/Walk": 0.14, &"ual1/Jog_Fwd": 0.07}
+const ARM_OUT_PER_SECOND: float = 0.6
 
 var _weapon: Node3D
 var _riders: Array[Node3D] = []
@@ -18,12 +23,15 @@ var _rest: Transform3D
 var _grip: Vector3
 var _tip: Vector3
 var _turn: Quaternion = Quaternion.IDENTITY
+var _arm_out: float = 0.0
 
 
 ## The scabbard (or the sheathed weapon) as it was just stowed (its rest), or null when there is none.
 ## Its hanger and point are the markers named `hanger` and `point`.
 func follow(
-	weapon: Node3D, hanger: String = WeaponHands.GRIP_MARKER, point: String = WeaponHands.BLADE_TIP_MARKER
+	weapon: Node3D,
+	hanger: String = WeaponHands.GRIP_MARKER,
+	point: String = WeaponHands.BLADE_TIP_MARKER
 ) -> void:
 	_weapon = weapon
 	_riders = []
@@ -65,8 +73,19 @@ func advance(anchor_of: Callable, delta: float, is_rider_free: bool = false) -> 
 
 	_weapon.transform = Transform3D(Basis(_turn), _grip - Basis(_turn) * _grip) * _rest
 
-	for rider in _riders.filter(func(node: Node3D) -> bool: return is_instance_valid(node) and not is_rider_free):
+	for rider in _riders.filter(
+		func(node: Node3D) -> bool: return is_instance_valid(node) and not is_rider_free
+	):
 		rider.transform = _weapon.transform
+
+
+## How far out the left arm hangs now (BodyAccents.left_arm_out) while the body plays `step`.
+func arm_out(step: StringName, delta: float) -> float:
+	var target: float = ARM_OUT_BY_STEP.get(step, 0.0) if is_instance_valid(_weapon) else 0.0
+
+	_arm_out = move_toward(_arm_out, target, ARM_OUT_PER_SECOND * delta)
+
+	return _arm_out
 
 
 ## Turns the blade about the grip just enough to take its deepest point out of the leg.

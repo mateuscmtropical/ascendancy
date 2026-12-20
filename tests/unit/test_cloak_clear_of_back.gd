@@ -13,6 +13,8 @@ const SIDE_WINDOW: float = 0.03
 const TOUCH: float = 0.01
 const RUN_FRAMES: int = 40
 const SETTLE_FRAMES: int = 45
+## The springs throw the cloth farther the fewer the frames: this is the pace of a struggling PC.
+const SLOW_FPS: int = 30
 
 var _player: PlayerController
 var _skeleton: Skeleton3D
@@ -48,6 +50,42 @@ func test_the_cloth_stays_behind_the_back_when_the_hero_stops_dead() -> void:
 	gut.p("cloth deepest into the back: %.1f cm" % (_deepest * 100.0))
 	assert_gt(_deepest, -INF, "there is skin of the back behind the cloth to measure against")
 	assert_lt(_deepest, TOUCH, "no loose bone of the cloth in front of the skin of the back")
+
+
+## Stopping and landing, the cloth used to swing through the flank to the front of the belly.
+func test_the_cloth_never_swings_round_to_the_front() -> void:
+	var ahead: Array[float] = [-INF]
+
+	Engine.max_fps = SLOW_FPS
+	_skeleton.skeleton_updated.connect(func() -> void: ahead[0] = maxf(ahead[0], _cloth_ahead()))
+	await _move(Vector3.BACK * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN])
+	await wait_process_frames(SETTLE_FRAMES)
+	await _move(Vector3.DOWN * 8.0)
+	await wait_process_frames(SETTLE_FRAMES)
+	Engine.max_fps = 0
+
+	gut.p("cloth farthest to the front of the pelvis: %.1f cm" % (ahead[0] * 100.0))
+	assert_lt(ahead[0], 0.1, "the cloth stays at the back of the hips")
+
+
+func _move(velocity: Vector3) -> void:
+	for frame in SLOW_FPS:
+		_player.global_position += velocity / SLOW_FPS
+		await wait_process_frames(1)
+
+
+## How far (m) the loose bone nearest the front is ahead of the pelvis.
+func _cloth_ahead() -> float:
+	var pelvis: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone("pelvis")).origin
+	var gaps: Array = ApparelSway.sway_bones(_skeleton).map(_gap_behind.bind(pelvis))
+
+	return -(gaps.min() as float)
+
+
+func _gap_behind(bone_name: String, pelvis: Vector3) -> float:
+	var cloth: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone(bone_name)).origin
+
+	return (cloth - pelvis).dot(_behind)
 
 
 func _run(heading: Vector3) -> void:
