@@ -47,23 +47,26 @@ const BACK_ROCKS: Array[int] = [
 ## O que fica em volta da fogueira: [peça, raio (partes da metade do miolo), ângulo a partir do
 ## portal (graus, para qualquer lado), quantas]. As maiores primeiro, para terem onde caber.
 const YARD: Array[Array] = [
-	[WildsPlaceParts.Part.CAMP_RANCHO, Vector2(0.46, 0.58), Vector2(130.0, 178.0), 1],
-	[WildsPlaceParts.Part.CAMP_TENT_ROUND, Vector2(0.42, 0.6), Vector2(50.0, 150.0), 2],
-	[WildsPlaceParts.Part.CAMP_TENT_RIDGE, Vector2(0.4, 0.64), Vector2(35.0, 180.0), 3],
-	[WildsPlaceParts.Part.CAMP_AWNING, Vector2(0.36, 0.62), Vector2(30.0, 180.0), 2],
-	[WildsPlaceParts.Part.CAMP_LOOT_CART, Vector2(0.3, 0.62), Vector2(30.0, 180.0), 1],
-	[WildsPlaceParts.Part.CAMP_SADDLES, Vector2(0.3, 0.62), Vector2(25.0, 110.0), 1],
-	[WildsPlaceParts.Part.CAMP_LOOT_PILE, Vector2(0.28, 0.64), Vector2(40.0, 180.0), 3],
-	[WildsPlaceParts.Part.CAMP_MEAT_RACK, Vector2(0.28, 0.6), Vector2(40.0, 180.0), 1],
-	[WildsPlaceParts.Part.CAMP_CAGE, Vector2(0.4, 0.66), Vector2(30.0, 180.0), 1],
-	[WildsPlaceParts.Part.CAMP_WEAPON_RACK, Vector2(0.24, 0.6), Vector2(25.0, 180.0), 2],
+	[WildsPlaceParts.Part.CAMP_RANCHO, Vector2(0.42, 0.54), Vector2(130.0, 178.0), 1],
+	[WildsPlaceParts.Part.CAMP_TENT_ROUND, Vector2(0.4, 0.56), Vector2(50.0, 150.0), 2],
+	[WildsPlaceParts.Part.CAMP_TENT_RIDGE, Vector2(0.36, 0.58), Vector2(35.0, 180.0), 3],
+	[WildsPlaceParts.Part.CAMP_AWNING, Vector2(0.3, 0.5), Vector2(30.0, 180.0), 2],
+	[WildsPlaceParts.Part.CAMP_LOOT_CART, Vector2(0.24, 0.46), Vector2(30.0, 180.0), 1],
+	[WildsPlaceParts.Part.CAMP_SADDLES, Vector2(0.24, 0.46), Vector2(25.0, 110.0), 1],
+	[WildsPlaceParts.Part.CAMP_LOOT_PILE, Vector2(0.2, 0.5), Vector2(40.0, 180.0), 3],
+	[WildsPlaceParts.Part.CAMP_MEAT_RACK, Vector2(0.2, 0.4), Vector2(40.0, 180.0), 1],
+	[WildsPlaceParts.Part.CAMP_CAGE, Vector2(0.3, 0.55), Vector2(30.0, 180.0), 1],
+	[WildsPlaceParts.Part.CAMP_WEAPON_RACK, Vector2(0.2, 0.46), Vector2(25.0, 180.0), 2],
 ]
 const TRIES: int = 40
 const YARD_GAP: float = 0.9
 ## Terra gasta: cheia até a primeira parte da roda, nenhuma a partir da segunda; a trilha até cada
 ## barraca, cheia até x metros do meio dela e nenhuma a partir de y.
-const WORN_SHARE: Vector2 = Vector2(0.52, 0.8)
+const WORN_SHARE: Vector2 = Vector2(0.46, 0.76)
 const TRAIL_HALF: Vector2 = Vector2(0.7, 2.1)
+## Manchas de capim na terra gasta: quanto tiram dela, e o tamanho delas (frequência do ruído).
+const TUFT_CUT: float = 1.1
+const TUFT_FREQUENCY: float = 0.085
 const BARE_SHARE: float = 0.6
 const ROAD_HALF: float = 1.7
 const ROAD_REACH: float = 58.0
@@ -71,9 +74,9 @@ const ROAD_REACH: float = 58.0
 const LEVEL_TOLERANCE: float = 0.3
 const PINES: int = 9
 const BUSHES: int = 26
-const PEBBLES: int = 30
 
 var _ring: float
+var _tufts: FastNoiseLite = FastNoiseLite.new()
 var _phases: Vector2
 ## Trilhas pisadas: de (x, y) até (z, w).
 var _trails: Array[Vector4] = []
@@ -109,6 +112,9 @@ func earth_share(spot: Vector2) -> float:
 	)
 	var share: float = 1.0 - smoothstep(WORN_SHARE.x, WORN_SHARE.y, away.length() / _ring + edge)
 
+	if away.length() > _ring * WORN_SHARE.x * 0.4:
+		share -= TUFT_CUT * smoothstep(0.12, 0.4, _tufts.get_noise_2dv(spot))
+
 	for trail in _trails:
 		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(
 			spot, Vector2(trail.x, trail.y), Vector2(trail.z, trail.w)
@@ -129,6 +135,8 @@ func is_house_ground(spot: Vector2) -> bool:
 
 func _draw() -> void:
 	_ring = place.core_half * RING_SHARE
+	_tufts.seed = random.randi()
+	_tufts.frequency = TUFT_FREQUENCY
 	_phases = Vector2(random.randf(), random.randf()) * TAU
 	_lay_road()
 	_put_lot(WildsPlaceParts.Part.CAMP_FIRE, place.center, _gate)
@@ -378,14 +386,6 @@ func _scatter_outside() -> void:
 		]
 
 		plant_free(kind, spot, random.randf_range(0.8, 1.5), 0.9)
-
-	for index in PEBBLES:
-		plant_free(
-			WildsFlora.Kind.PEBBLE,
-			_polar(random.randf() * TAU, random.randf_range(0.2, 0.95)),
-			random.randf_range(0.8, 1.6),
-			0.4
-		)
 
 
 func _has_space(lot: WildsPlaceLot) -> bool:
