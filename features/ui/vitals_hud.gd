@@ -17,8 +17,20 @@ const TEXT_OUTLINE: int = 7
 const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TEXT_OUTLINE_COLOR: Color = Color(0.1, 0.09, 0.14, 0.85)
 const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
-## Vida: largura por ponto do máximo (a barra cresce com o nível), altura, distância do pé da tela.
-const HEALTH_WIDTH_PER_POINT: float = 1.75
+## Largura de cada barra com o atributo dela no começo (HeroAttributes.START_LEVEL). Cada ponto
+## posto nele a alonga o mesmo tanto, até o meio da tela no nível mais alto (dono, 20/12: a mana
+## crescia com a vida, e as duas passavam da tela; começar curta dá mais sensação de progresso).
+## Pelo nível e não pelos pontos de vida, que crescem 25% a cada um. Larguras: número do Claude.
+const START_WIDTH_BY_POOL: Dictionary[Vitals.Pool, float] = {
+	Vitals.Pool.HEALTH: 200.0,
+	Vitals.Pool.MANA: 130.0,
+}
+const STAT_BY_POOL: Dictionary[Vitals.Pool, HeroAttributes.Stat] = {
+	Vitals.Pool.HEALTH: HeroAttributes.Stat.HEALTH,
+	Vitals.Pool.MANA: HeroAttributes.Stat.MANA,
+}
+const MOST_OF_SCREEN: float = 0.5
+const XP_WIDTH: float = 200.0
 const HEALTH_HEIGHT: float = 11.0
 ## Distância do canto de cima à esquerda da tela até a barra (o texto vai em cima dela).
 const CORNER_MARGIN: Vector2 = Vector2(48.0, 52.0)
@@ -97,9 +109,32 @@ func _process(delta: float) -> void:
 ## Retângulo da barra de vida na tela, para o tamanho de tela screen.
 func health_bar_rect(screen: Vector2) -> Rect2:
 	var scale: float = screen.y / REFERENCE_HEIGHT
-	var width: float = vitals.maximum(Vitals.Pool.HEALTH) * HEALTH_WIDTH_PER_POINT * scale
+	var width: float = _width_of(Vitals.Pool.HEALTH, screen)
 
 	return Rect2(CORNER_MARGIN * scale, Vector2(width, HEALTH_HEIGHT * scale))
+
+
+## O da mana, logo abaixo.
+func mana_bar_rect(screen: Vector2) -> Rect2:
+	var scale: float = screen.y / REFERENCE_HEIGHT
+	var health: Rect2 = health_bar_rect(screen)
+	var width: float = _width_of(Vitals.Pool.MANA, screen)
+
+	return Rect2(
+		Vector2(health.position.x, health.end.y + BAR_GAP * scale),
+		Vector2(width, MANA_HEIGHT * scale)
+	)
+
+
+func _width_of(pool: Vitals.Pool, screen: Vector2) -> float:
+	var scale: float = screen.y / REFERENCE_HEIGHT
+	var widest: float = screen.x * MOST_OF_SCREEN - CORNER_MARGIN.x * scale
+	var level: int = combat.attributes.level_of(STAT_BY_POOL[pool])
+	var grown: float = clampf(
+		inverse_lerp(HeroAttributes.START_LEVEL, HeroAttributes.MAX_LEVEL, level), 0.0, 1.0
+	)
+
+	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, grown)
 
 
 ## "atual/máximo" da vida, como aparece em cima da barra.
@@ -145,12 +180,9 @@ func _follow_stamina(delta: float) -> void:
 func _draw_hud() -> void:
 	var scale: float = _bars.size.y / REFERENCE_HEIGHT
 	var health_rect: Rect2 = health_bar_rect(_bars.size)
-	var left: float = health_rect.position.x
-	var width: float = health_rect.size.x
-	var mana_top: float = health_rect.end.y + BAR_GAP * scale
-	var mana_rect: Rect2 = Rect2(left, mana_top, width, MANA_HEIGHT * scale)
+	var mana_rect: Rect2 = mana_bar_rect(_bars.size)
 	var xp_top: float = mana_rect.end.y + BAR_GAP * scale
-	var xp_rect: Rect2 = Rect2(left, xp_top, width, XP_HEIGHT * scale)
+	var xp_rect: Rect2 = Rect2(mana_rect.position.x, xp_top, XP_WIDTH * scale, XP_HEIGHT * scale)
 
 	_draw_bar(health_rect, Vitals.Pool.HEALTH, _health_trail, scale)
 	_draw_bar(mana_rect, Vitals.Pool.MANA, vitals.share(Vitals.Pool.MANA), scale)
