@@ -39,14 +39,14 @@ def palette(wall_hex: str, accent: str, trim: str, shutter: str, base: str, roof
 
 # A primeira cor de cada modelo sai de casa fotografada quando há foto: verde-água com varanda rosa, amarela com verde.
 COLORS = {
-    "dome_porch_a": palette("8FD3BE", "E0728C", "4FA38C", "23584A", "A9CF5A", "C9805C"),
-    "dome_porch_b": palette("F0E6CE", "5E9CC8", "FFFFFF", "2F5F94", "C9BBA2", "B86B4C"),
-    "dome_long_a": palette("F2CF68", "F2CF68", "3E9A72", "2F7D5C", "E0A45C", "C0714F"),
-    "dome_long_b": palette("E58F6C", "E58F6C", "FBF3E2", "7A3B2E", "CDBFA6", "B4674A"),
-    "dome_tall_a": palette("7FB2DC", "F4EEDF", "FFFFFF", "2C5688", "B9B2A6", "A95F45"),
-    "dome_tall_b": palette("A9CC86", "F2DE9A", "FBF3E2", "8E3B32", "C9BBA2", "BE6E4E"),
-    "dome_small_a": palette("F6F0E2", "F6F0E2", "B4473C", "A63D34", "B4473C", "C27450"),
-    "dome_small_b": palette("D98CA6", "F3E3D3", "FBF3E2", "4A6B8A", "B9B2A6", "B0644A"),
+    "dome_porch_a": palette("8FD3BE", "E0728C", "4FA38C", "23584A", "A9CF5A", "EADCCB"),
+    "dome_porch_b": palette("F0E6CE", "5E9CC8", "FFFFFF", "2F5F94", "C9BBA2", "B9A899"),
+    "dome_long_a": palette("F2CF68", "F2CF68", "3E9A72", "2F7D5C", "E0A45C", "F0DCC4"),
+    "dome_long_b": palette("E58F6C", "E58F6C", "FBF3E2", "7A3B2E", "CDBFA6", "C9B8A8"),
+    "dome_tall_a": palette("7FB2DC", "F4EEDF", "FFFFFF", "2C5688", "B9B2A6", "A89C92"),
+    "dome_tall_b": palette("A9CC86", "F2DE9A", "FBF3E2", "8E3B32", "C9BBA2", "E6D2BC"),
+    "dome_small_a": palette("F6F0E2", "F6F0E2", "B4473C", "A63D34", "B4473C", "D8C4B0"),
+    "dome_small_b": palette("D98CA6", "F3E3D3", "FBF3E2", "4A6B8A", "B9B2A6", "BDAFA2"),
 }
 
 
@@ -121,11 +121,11 @@ def side_windows(b, half: float, front: float, back: float, colors: dict, floors
     walls = [(frame_at(side * half, middle, 90.0 * side), depth * 0.26) for side in SIDES] + [(frame_at(0.0, back, 180.0), half * 0.5)]
 
     for floor, (frame, away), side in itertools.product(floors, walls, SIDES):
-        window(b, side * away, floor + 0.95, 1.05, 1.35, colors, frame, flowers=floor > 1.0)
+        window(b, side * away, floor + 0.95, 1.05, 1.35, colors, frame)
 
 
 def chimney(b, u: float, d: float, bottom: float, top: float) -> None:
-    b.box((u - 0.32, d - 0.32, bottom), (u + 0.32, d + 0.32, top), "brick", srgb("B45A44"))
+    b.box((u - 0.32, d - 0.32, bottom), (u + 0.32, d + 0.32, top), "stone", srgb("B4614A"))
     b.box((u - 0.4, d - 0.4, top), (u + 0.4, d + 0.4, top + 0.14), "stone", srgb("C9BBA2"))
 
 

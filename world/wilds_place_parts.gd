@@ -88,6 +88,8 @@ const DETAIL_RANGE: float = 70.0
 const FAR_RANGE: float = 420.0
 const SMALL_RANGE: float = 90.0
 const WALL_RANGE: float = 460.0
+## As peças pintadas miúdas: um alcance só, para o pedaço desenhar todas numa malha.
+const PAINTED_RANGE: float = 130.0
 ## Catedral e casarão: vistos inteiros de longe, sem massa simples (são um de cada).
 const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
@@ -329,22 +331,33 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"box": Vector3(0.8, 8.0, 0.8),
 	},
 	Part.WHEAT: {"model": "res://art/town/dome_village/wheat_patch.gltf", "range": 160.0},
-	Part.FLOWER_BED: {"painted": &"flower_bed", "range": 130.0},
+	Part.FLOWER_BED: {"painted": &"flower_bed", "range": PAINTED_RANGE},
 	Part.FENCE:
-	{"painted": &"fence", "range": 130.0, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
-	Part.CLOTHESLINE: {"painted": &"clothesline", "range": 110.0, "shadow": true},
-	Part.CROP_ROW: {"painted": &"crop_row", "range": 130.0},
+	{"painted": &"fence", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(1.0, 1.0, 0.15)},
+	Part.CLOTHESLINE: {"painted": &"clothesline", "range": PAINTED_RANGE, "shadow": true},
+	Part.CROP_ROW: {"painted": &"crop_row", "range": PAINTED_RANGE},
 	Part.WOODPILE:
-	{"painted": &"woodpile", "range": SMALL_RANGE, "shadow": true, "box": Vector3(1.8, 0.95, 1.5)},
+	{
+		"painted": &"woodpile",
+		"range": PAINTED_RANGE,
+		"shadow": true,
+		"box": Vector3(1.8, 0.95, 1.5)
+	},
 	Part.HAYSTACK:
-	{"painted": &"haystack", "range": 200.0, "shadow": true, "box": Vector3(2.4, 2.4, 2.4)},
-	Part.WELL: {"painted": &"well", "range": 130.0, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
+	{"painted": &"haystack", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(2.4, 2.4, 2.4)},
+	Part.WELL:
+	{"painted": &"well", "range": PAINTED_RANGE, "shadow": true, "box": Vector3(2.0, 1.1, 2.0)},
 	Part.NOTICE_BOARD:
-	{"painted": &"notice_board", "range": 110.0, "shadow": true, "box": Vector3(2.2, 2.2, 0.2)},
-	Part.SIDE_WINDOW: {"painted": &"side_window", "range": 140.0},
-	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": SMALL_RANGE, "shadow": true},
-	Part.BUNTING: {"painted": &"bunting", "range": 130.0},
-	Part.SCARECROW: {"painted": &"scarecrow", "range": 110.0, "shadow": true},
+	{
+		"painted": &"notice_board",
+		"range": PAINTED_RANGE,
+		"shadow": true,
+		"box": Vector3(2.2, 2.2, 0.2)
+	},
+	Part.SIDE_WINDOW: {"painted": &"side_window", "range": PAINTED_RANGE},
+	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": PAINTED_RANGE, "shadow": true},
+	Part.BUNTING: {"painted": &"bunting", "range": PAINTED_RANGE},
+	Part.SCARECROW: {"painted": &"scarecrow", "range": PAINTED_RANGE, "shadow": true},
 	Part.STALL_CART: {"model": "res://art/props/Stall_Cart_Empty.gltf", "range": SMALL_RANGE},
 	Part.BARREL_APPLES: {"model": "res://art/props/Barrel_Apples.gltf", "range": 50.0},
 	Part.BUCKET: {"model": "res://art/props/Bucket_Wooden_1.gltf", "range": 40.0},

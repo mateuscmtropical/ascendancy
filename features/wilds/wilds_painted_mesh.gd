@@ -9,6 +9,7 @@ const GRAIN_TEXTURE: Texture2D = preload("res://art/town/textures/T_TownPlaster_
 const GRAIN_SCALE: float = 0.35
 ## Cor média dela (sRGB), tirada da cor pedida para o resultado sair na cor pedida.
 const GRAIN_AVERAGE: Color = Color(0.9, 0.89, 0.87)
+const ARRAYS_META: StringName = &"arrays"
 
 static var _material: StandardMaterial3D
 
@@ -56,7 +57,19 @@ func add_surface(arrays: Array, placed: Transform3D, tint: Color) -> void:
 		_colors.append(tint * arrays[Mesh.ARRAY_COLOR][vertex] if has_colors else tint)
 
 
-func commit() -> ArrayMesh:
+## Mais uma cópia de uma malha pintada inteira (as arrays dela, sem índice), posta em `placed`. Tudo
+## em conta nativa: juntar as centenas de peças de um pedaço não pode travar o quadro.
+func add_copy(arrays: Array, placed: Transform3D) -> void:
+	var upright: Transform3D = Transform3D(placed.basis.inverse().transposed(), Vector3.ZERO)
+
+	_vertices.append_array(placed * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	_normals.append_array(upright * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+	_colors.append_array(arrays[Mesh.ARRAY_COLOR])
+
+
+## keeps_arrays: guarda as arrays na própria malha, para quem for copiá-la (add_copy) não ter de
+## pedi-las de volta à placa, o que trava o quadro.
+func commit(keeps_arrays: bool = false) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	var arrays: Array = []
 
@@ -66,5 +79,8 @@ func commit() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, material())
+
+	if keeps_arrays:
+		mesh.set_meta(ARRAYS_META, arrays)
 
 	return mesh

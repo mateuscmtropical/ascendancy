@@ -179,19 +179,16 @@ static func _washing(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
 
 	layout.put_free(WildsPlaceParts.Part.CLOTHESLINE, yard.at(0.0, yard.half.y), yaw, 1.4)
 	layout.put_free(WildsPlaceParts.Part.BUCKET, yard.at(1.6, yard.half.y - 1.8), yaw, 0.3)
-	layout.plant_free(WildsFlora.Kind.APPLE_TREE, corner, 0.7, 1.2)
+	layout.plant_free(
+		WildsVillageDressing.kind_at(corner, WildsVillageDressing.ORCHARD), corner, 0.7, 1.2
+	)
 
 
 static func _orchard(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
-	var kinds: Array[int] = WildsVillageDressing.ORCHARD
+	var kind: int = WildsVillageDressing.kind_at(yard.center, WildsVillageDressing.ORCHARD)
 
 	for side: float in [-0.5, 0.5]:
-		layout.plant_free(
-			kinds[layout.random.randi() % kinds.size()],
-			yard.at(yard.half.x * side, yard.half.y * 1.1),
-			0.8,
-			1.4
-		)
+		layout.plant_free(kind, yard.at(yard.half.x * side, yard.half.y * 1.1), 0.8, 1.4)
 
 
 static func _woodshed(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:

@@ -76,7 +76,7 @@ static func far_mesh_of(part: int) -> ArrayMesh:
 		for entry: Array in _model_meshes(load(WildsPlaceParts.SPECS[part]["model"])):
 			_add_far_surfaces(painted, entry[0], entry[1])
 
-		_far_mesh_by_part[part] = painted.commit()
+		_far_mesh_by_part[part] = painted.commit(true)
 
 	return _far_mesh_by_part[part]
 

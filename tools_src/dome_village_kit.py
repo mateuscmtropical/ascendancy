@@ -24,7 +24,6 @@ SHINGLE_COLUMNS = 12
 BOARD_TILE = ("world", 2.0)
 SHINGLE_TILE = ("world", 2.4)
 ROOF_TILE = ("world", 1.5)
-LEAF_PATH = TEXTURE_DIR.parent.parent / "nature" / "Leaf_Pine_C.png"
 CROP_PATH = TEXTURE_DIR / "T_FarmCrops_BaseColor.png"
 BARK_PATH = TEXTURE_DIR.parent.parent / "nature" / "Bark_NormalTree.png"
 
@@ -45,9 +44,11 @@ def smooth_noise(generator, columns: int, rows: int):
 
 
 def save_texture(name: str, rgb, is_color: bool) -> Path:
+    """Save an RGB or RGBA picture in the town texture folder."""
     path = TEXTURE_DIR / f"{name}.png"
-    rgba = numpy.concatenate([numpy.clip(rgb, 0.0, 1.0), numpy.ones((TEXTURE_SIZE, TEXTURE_SIZE, 1))], axis=-1)
-    image = bpy.data.images.new(name, TEXTURE_SIZE, TEXTURE_SIZE, alpha=False)
+    has_alpha = rgb.shape[-1] == 4
+    rgba = rgb if has_alpha else numpy.concatenate([numpy.clip(rgb, 0.0, 1.0), numpy.ones((TEXTURE_SIZE, TEXTURE_SIZE, 1))], axis=-1)
+    image = bpy.data.images.new(name, TEXTURE_SIZE, TEXTURE_SIZE, alpha=has_alpha)
 
     image.colorspace_settings.name = "sRGB" if is_color else "Non-Color"
     image.pixels.foreach_set(rgba.astype(numpy.float32).ravel())
@@ -106,8 +107,37 @@ def shingle_maps() -> tuple:
     return numpy.repeat(value[..., None], 3, axis=-1), normal_from_height(height, 2.2)
 
 
+def wheat_map():
+    """Picture of a tuft of ripe wheat (RGBA): blades and several ears of the crops atlas, all in gold. One picture
+    with the colour in it, because a card model has no untinted material to lead the import."""
+    image = load_image(CROP_PATH, True)
+    width, height = image.size
+    atlas = numpy.array(image.pixels[:], dtype=numpy.float32).reshape(height, width, 4)
+    canvas = numpy.zeros((TEXTURE_SIZE, TEXTURE_SIZE, 4), dtype=numpy.float32)
+    gold, ripe = numpy.array([0.74, 0.55, 0.2]), numpy.array([0.96, 0.72, 0.3])
+    stamps = [((0.26, 0.41, 0.49, 0.83), (u, 0.0, 0.5, 0.72), gold) for u in (0.0, 0.25, 0.5)]
+    stamps += [((0.0, 0.41, 0.25, 0.9), (u, v, 0.42, 0.55), ripe) for u, v in ((0.0, 0.3), (0.3, 0.42), (0.58, 0.33), (0.14, 0.45), (0.46, 0.36))]
+
+    for cut, (left, bottom, wide, tall), tint in stamps:
+        columns, rows = int(wide * TEXTURE_SIZE), int(tall * TEXTURE_SIZE)
+        across = ((cut[0] + (cut[2] - cut[0]) * numpy.linspace(0.0, 0.999, columns)) * width).astype(int)
+        up = ((cut[1] + (cut[3] - cut[1]) * numpy.linspace(0.0, 0.999, rows)) * height).astype(int)
+        stamp = atlas[numpy.ix_(up, across)]
+        area = canvas[int(bottom * TEXTURE_SIZE):, int(left * TEXTURE_SIZE):][:rows, :columns]
+        stamp = stamp[: area.shape[0], : area.shape[1]]
+        is_drawn = stamp[..., 3] > 0.5
+        value = stamp[..., :3].max(axis=-1, keepdims=True)
+        area[is_drawn] = numpy.concatenate([value * tint, numpy.ones_like(value)], axis=-1)[is_drawn]
+
+    # Fundo transparente na mesma cor: o mipmap não puxa a borda para o preto.
+    canvas[canvas[..., 3] < 0.5] = (*ripe * 0.8, 0.0)
+
+    return canvas
+
+
 def card_material(name: str, path: Path):
     """Plant card, cut out by alpha and seen from both sides."""
+    load_image(path, True).alpha_mode = "STRAIGHT"
     material = textured_material(name, path, None, 0.95)
     nodes, links = material.node_tree.nodes, material.node_tree.links
     image_node = next(node for node in nodes if node.type == "TEX_IMAGE")
@@ -117,7 +147,6 @@ def card_material(name: str, path: Path):
     cut.inputs[1].default_value = 0.5
     links.new(image_node.outputs["Alpha"], cut.inputs[0])
     links.new(cut.outputs[0], nodes["Principled BSDF"].inputs["Alpha"])
-    material.use_backface_culling = False
 
     return material
 
@@ -132,12 +161,6 @@ class WoodBuilder(Builder):
         cell_bmesh.faces.new([cell_bmesh.verts.new(point) for point in points])
 
         return self._link(cell_bmesh, "paint", tint, None, Matrix.Identity(4), recalc_normals=False)
-
-    def leaf_card(self, root, out, size: float, tint: tuple):
-        """Leaf card growing from `root` along `out`, lit as part of a ball: its normals point outward."""
-        across = out.cross(Vector((0.0, 0.0, 1.0))).normalized() * size * 0.5
-
-        return self.card(root, across, out * size, (0.1, 0.03, 0.9, 0.97), "leaf", tint, out + Vector((0.0, 0.0, 0.8)))
 
     def card(self, root, across, rise, cut: tuple, material_key: str, tint: tuple, normal):
         """Plant card standing on `root`: half width `across`, height `rise`, `cut` = (u, v, u, v) of its picture."""
@@ -165,12 +188,10 @@ def make_builder(name: str) -> Builder:
         b.materials[key] = textured_material(f"M_{key}", paths[0], paths[1], 0.9)
 
     b.materials["bark"] = textured_material("M_TallBark", BARK_PATH, None, 0.95)
-    b.materials["leaf"] = card_material("M_TuftLeaf", LEAF_PATH)
-    b.materials["crop"] = card_material("M_WheatCard", CROP_PATH)
-    b.materials["blade"] = card_material("M_WheatBlade", CROP_PATH)
+    b.materials["crop"] = card_material("M_WheatCard", save_texture("T_WheatCard", wheat_map(), True))
 
     for material in b.materials.values():
-        material.use_backface_culling = material.name not in ("M_TuftLeaf", "M_WheatCard", "M_WheatBlade")
+        material.use_backface_culling = material.name != "M_WheatCard"
 
     return b
 
@@ -287,7 +308,7 @@ def door(b: Builder, u: float, bottom: float, width: float, height: float, color
         b.box((u + side * half * 0.5 - half * 0.34, front - 0.13, bottom + height * 0.5), (u + side * half * 0.5 + half * 0.34, front - 0.1, top - 0.16), "paint", colors["shutter"], frame)
 
     b.box((u - 0.02, front - 0.14, bottom), (u + 0.02, front - 0.1, top), "paint", colors["trim"], frame)
-    b.sphere((u + 0.12, front - 0.15, bottom + 1.0), 0.05, "metal", srgb("C9A24A"), WHITE, frame, 6)
+    b.sphere((u + 0.12, front - 0.15, bottom + 1.0), 0.05, "paint", srgb("C9A24A"), WHITE, frame, 6)
 
 
 def steps(b: Builder, u: float, width: float, top: float, front: float, count: int = 3) -> None:

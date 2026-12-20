@@ -24,10 +24,10 @@ const VIEWS: Dictionary[String, Array] = {
 ## chão), com a altura dos olhos já somada: comparam o lugar antes e depois de mudar de tamanho.
 const VIEWS_IN_METERS: Dictionary[String, Array] = {
 	"arrive": [Vector3(100.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0)],
-	"main": [Vector3(52.0, -1.0, 0.0), Vector3(0.0, 0.0, 2.0)],
-	"square": [Vector3(17.0, 3.0, 0.0), Vector3(-20.0, -4.0, 3.0)],
+	"main": [Vector3(53.0, -4.6, 0.0), Vector3(0.0, 0.0, 2.0)],
+	"square": [Vector3(16.0, -2.0, 0.0), Vector3(-20.0, -4.0, 3.0)],
 	"lane": [Vector3(24.0, 38.4, 0.0), Vector3(-12.0, 41.0, 1.0)],
-	"yard": [Vector3(22.0, -60.0, 0.4), Vector3(-10.0, -44.0, 0.0)],
+	"yard": [Vector3(25.0, -60.5, 0.9), Vector3(5.0, -48.0, 0.2)],
 	"over": [Vector3(88.0, 62.0, 52.0), Vector3(0.0, 0.0, 0.0)],
 	"far": [Vector3(250.0, 60.0, 12.0), Vector3(0.0, 0.0, 6.0)],
 	"church": [Vector3(10.0, -6.5, 0.0), Vector3(-14.0, 17.0, 7.0)],

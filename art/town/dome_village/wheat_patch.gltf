@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "14ace40b3d47bf5b644d7bb19d217e77"
+   "buffer_md5": "c57ca41c3ba780720a5ad8c2037dc11d"
   }
  },
  "scene": 0,
@@ -61,82 +61,82 @@
  "images": [
   {
    "mimeType": "image/png",
-   "name": "T_FarmCrops_BaseColor.png",
-   "uri": "../textures/T_FarmCrops_BaseColor.png"
+   "name": "T_WheatCard",
+   "uri": "../textures/T_WheatCard.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 80,
+   "count": 60,
    "max": [
-    1.3717460632324219,
-    1.0399999618530273,
-    0.6144099235534668
+    1.4856033325195312,
+    1.1095417737960815,
+    0.7684476375579834
    ],
    "min": [
-    -1.460847020149231,
+    -1.6093865633010864,
     -0.029999999329447746,
-    -0.530197024345398
+    -0.83005690574646
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 80,
+   "count": 60,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 80,
+   "count": 60,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 80,
+   "count": 60,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 120,
+   "count": 90,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 960,
+   "byteLength": 720,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 960,
-   "byteOffset": 960,
+   "byteLength": 720,
+   "byteOffset": 720,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 640,
+   "byteLength": 480,
+   "byteOffset": 1440,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
    "byteOffset": 1920,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 640,
-   "byteOffset": 2560,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteLength": 240,
-   "byteOffset": 3200,
+   "byteLength": 180,
+   "byteOffset": 2400,
    "target": 34963
   }
  ],
@@ -148,7 +148,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 3440,
+   "byteLength": 2580,
    "uri": "wheat_patch.bin"
   }
  ]

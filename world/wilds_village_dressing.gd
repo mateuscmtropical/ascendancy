@@ -43,7 +43,7 @@ const TALL_TREES: Array[Vector2] = [
 ]
 const TALL_TREE_SIZE: Vector2 = Vector2(0.85, 1.2)
 ## Em volta do miolo: quantas árvores se tenta plantar.
-const GROVE_TRIES: int = 230
+const GROVE_TRIES: int = 150
 ## De cada lado da estrada de chegada, nada de arvoredo: dali se vê a vila inteira.
 const OPEN_VIEW: float = 26.0
 
@@ -85,7 +85,7 @@ static func _fill_square(layout: WildsPlaceLayout) -> void:
 
 	_stall(layout, layout.at(8.5, -8.5), monument, WildsPlaceParts.Part.STALL)
 	_stall(layout, layout.at(3.0, -11.5), monument, WildsPlaceParts.Part.STALL_CART)
-	_stall(layout, layout.at(4.5, 11.0), monument, WildsPlaceParts.Part.STALL)
+	_stall(layout, layout.at(9.0, 7.6), monument, WildsPlaceParts.Part.STALL)
 	layout.put(WildsPlaceParts.Part.NOTICE_BOARD, layout.at(-12.0, -2.8), _facing(layout, 1.0, 0.3))
 	layout.put(WildsPlaceParts.Part.SIGNPOST, layout.at(12.2, 4.2), _facing(layout, 1.0, 0.0))
 
@@ -239,9 +239,15 @@ static func _fill_inside(layout: WildsPlaceLayout, step: float, plant: Callable)
 		plant.call(layout, layout.at(spot.x, spot.y))
 
 
+## A espécie daquele pedaço do mundo: cada uma a mais no pedaço é mais um desenho por superfície e
+## por cascata de sombra. De um pedaço para o outro ela muda.
+static func kind_at(spot: Vector2, kinds: Array) -> int:
+	return kinds[posmod(hash(Vector2i((spot / WildsChunk.SIZE).floor())), kinds.size())]
+
+
 static func _plant_tree(layout: WildsPlaceLayout, spot: Vector2) -> void:
 	var kinds: Array = WildsVillageTheme.of(layout.place)[&"grove"] + ORCHARD
-	var kind: int = kinds[layout.random.randi() % kinds.size()]
+	var kind: int = kind_at(spot, kinds)
 	var size: float = layout.random.randf_range(0.75, 1.05)
 
 	if not layout.yards.any(func(yard: WildsPlaceLot) -> bool: return yard.distance_to(spot) < 1.0):
@@ -265,11 +271,11 @@ static func _grove(layout: WildsPlaceLayout) -> void:
 
 	for _try in GROVE_TRIES:
 		var out: Vector2 = _grove_spot(layout)
-		var kind: int = kinds[layout.random.randi() % kinds.size()]
+		var spot: Vector2 = layout.at(out.x, out.y)
 		var size: float = layout.random.randf_range(1.1, 1.7)
 
 		if out.x < layout.place.core_half or absf(out.y) > OPEN_VIEW:
-			layout.plant_free(kind, layout.at(out.x, out.y), size, 3.0)
+			layout.plant_free(kind_at(spot, kinds), spot, size, 3.0)
 
 
 ## Um ponto sorteado fora do muro, num dos quatro lados (metros fora do portão e de lado).

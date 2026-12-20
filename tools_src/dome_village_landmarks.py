@@ -20,7 +20,6 @@ RIB = srgb("D2BC94")
 STONE = srgb("B8AFA0")
 ZINC = srgb("A9B7C0")
 GOLD = srgb("D9B04A")
-BARK = srgb("AEBFC4")  # esfria a casca avermelhada da textura
 DARK_TRIM = {"trim": WOOD_DARK, "door": srgb("5A3A24"), "shutter": srgb("6E4A2E")}
 STAR = ("..#...#..", ".###.###.", "####.####", "..#.#.#..", "####.####", ".###.###.", "..#...#..")
 EGG_COLORS = {"red": "C2322E", "black": "26222A", "gold": "F0B93A", "white": "F6F1E4"}
@@ -124,8 +123,8 @@ def build_bell_tower(b, _colors) -> None:
     wall(b, (-1.9, 1.1, 0.4), (1.9, 4.9, 3.2), WOOD)
     door(b, 0.0, 0.4, 1.1, 1.9, DARK_TRIM, front=1.1)
     b.box((-2.75, 0.25, 3.2), (2.75, 5.75, 3.4), "paint", WOOD_DARK)
-    lathe(b, [(4.55, 6.0), (4.0, 6.5), (2.9, 7.7), (1.55, 9.3)], 4, "WoodShingles", SHINGLE, center, uv=SHINGLE_TILE)
-    lathe(b, [(2.0, 10.6), (1.35, 11.3), (0.75, 11.6), (0.8, 11.8), (0.05, 13.0)], 4, "WoodShingles", SHINGLE, center, uv=SHINGLE_TILE)
+    lathe(b, [(0.02, 6.06), (4.55, 6.0), (4.0, 6.5), (2.9, 7.7), (1.55, 9.3)], 4, "WoodShingles", SHINGLE, center, uv=SHINGLE_TILE)
+    lathe(b, [(0.02, 10.66), (2.0, 10.6), (1.35, 11.3), (0.75, 11.6), (0.8, 11.8), (0.05, 13.0)], 4, "WoodShingles", SHINGLE, center, uv=SHINGLE_TILE)
     lathe(b, [(0.75, 4.35), (0.6, 4.55), (0.42, 5.1), (0.3, 5.4), (0.08, 5.5)], 12, "metal", srgb("B98A3E"), center, smooth=True)
     b.box((-2.4, 2.9, 5.5), (2.4, 3.1, 5.7), "paint", WOOD_DARK)
     cross(b, center, 12.8, 1.3)
@@ -221,7 +220,8 @@ def egg_point(ring: int, side: int) -> tuple:
 
 def build_egg(b, _colors) -> None:
     """Painted egg monument on a mound of cut stone (3.7 m wide, 4.5 m tall)."""
-    lathe(b, [(1.85, 0.0), (1.7, 0.35), (1.0, 1.1), (0.55, 1.28)], 16, "stone", WHITE)
+    lathe(b, [(1.85, 0.0), (1.7, 0.35), (1.0, 1.1), (0.55, 1.28)], 16, "stone", srgb("B5A68E"))
+    b.box((-0.1, -0.1, 0.5), (0.1, 0.1, 0.7), "glass", WHITE)  # escondida: material sem tinta que puxa a fila
 
     for ring, side in itertools.product(range(EGG_RINGS), range(EGG_SIDES)):
         low, low_next, high_next, high = egg_point(ring, side), egg_point(ring, side + 1), egg_point(ring + 1, side + 1), egg_point(ring + 1, side)
@@ -239,8 +239,8 @@ def build_umbrella_pine(b, _colors) -> None:
     dice = random.Random(31)
     tiers = [(height, reach, (index + dice.uniform(-0.2, 0.2)) / count) for height, count, reach in ((10.6, 8, 4.4), (12.2, 7, 4.3), (13.7, 5, 2.8)) for index in range(count)]
 
-    lathe(b, [(0.5, -0.3), (0.36, 0.6), (0.3, 5.0), (0.24, 10.5), (0.14, 14.6)], 8, "bark", BARK, smooth=True, uv=("world", 2.0))
-    tuft(b, Vector((0.0, 0.0, 15.0)), 2.0, dice)
+    lathe(b, [(0.5, -0.3), (0.36, 0.6), (0.3, 5.0), (0.24, 10.5), (0.14, 14.6)], 8, "bark", WHITE, smooth=True, uv=("world", 2.0))
+    tuft(b, Vector((0.0, 0.0, 14.9)), 1.7, dice)
 
     for height, reach, share in tiers:
         angle = math.tau * share + height
@@ -249,32 +249,44 @@ def build_umbrella_pine(b, _colors) -> None:
         root = Vector((0.0, 0.0, height))
         knee = root + away * length * 0.6 - Vector((0.0, 0.0, 0.1))
         tip = root + away * length + Vector((0.0, 0.0, 1.25))
-        b.beam(root, knee, 0.15, 0.15, "bark", BARK, uv=("world", 2.0))
-        b.beam(knee, tip, 0.1, 0.1, "bark", BARK, uv=("world", 2.0))
-        tuft(b, tip, 1.85, dice)
-        tuft(b, knee.lerp(tip, 0.45) + away.cross(Vector((0.0, 0.0, 1.0))) * 0.8, 1.4, dice)
+        b.beam(root, knee, 0.15, 0.15, "bark", WHITE, uv=("world", 2.0))
+        b.beam(knee, tip, 0.1, 0.1, "bark", WHITE, uv=("world", 2.0))
+        tuft(b, tip, 1.5, dice)
+        tuft(b, knee.lerp(tip, 0.45) + away.cross(Vector((0.0, 0.0, 1.0))) * 0.9, 1.1, dice)
 
 
 def tuft(b, center, size: float, dice) -> None:
-    """Leaf cards standing out of one point like a flat pompom, shaded as a ball."""
-    for index in range(10):
-        angle = math.tau * index / 10.0 + dice.uniform(-0.2, 0.2)
-        out = Vector((math.cos(angle), math.sin(angle), (0.15, 0.55, 1.0)[index % 3])).normalized()
-        b.leaf_card(center, out, size * dice.uniform(0.85, 1.1), WHITE)
+    """Pompom of the umbrella pine: two spiky layers, dark under and light on top. Solid on purpose: cards with
+    cut-out needles thin out and flicker far away."""
+    layers = ((0.0, 1.0, -0.22, 0.12, "2E5230"), (0.16, 0.68, 0.0, 0.42, "5C8A3C"))
+
+    for rise, reach, under, top, tint in layers:
+        turn = dice.uniform(0.0, math.tau)
+        rim = [center + Vector((math.cos(angle) * long, math.sin(angle) * long, (rise + 0.06 * (index % 2)) * size)) for index, angle, long in spikes(turn, reach * size)]
+
+        for cap, order in ((under, -1), (top, 1)):
+            tip = center + Vector((0.0, 0.0, (rise + cap) * size))
+
+            for start, end in zip(rim, rim[1:] + rim[:1]):
+                b.cell([tip, start, end][::order], srgb(tint))
+
+
+def spikes(turn: float, reach: float) -> list:
+    """(index, angle, length) of the 18 corners of a nine-point star."""
+    return [(index, turn + math.tau * index / 18.0, reach * (1.0 if index % 2 == 0 else 0.66)) for index in range(18)]
 
 
 def build_wheat(b, _colors) -> None:
-    """Patch of ripe wheat, 2.4 x 1.2 m, repeated over the field: blades below, ears on top."""
+    """Patch of ripe wheat, 2.4 x 1.2 m, repeated over the field."""
     dice = random.Random(7)
     up = Vector((0.0, 0.0, 1.0))
 
-    for column, row in itertools.product(range(5), range(2)):
-        root = Vector(((column - 2.0) * 0.48 + dice.uniform(-0.1, 0.1), (row - 0.5) * 0.6 + dice.uniform(-0.1, 0.1), -0.03))
-        angle = dice.uniform(-0.6, 0.6)
-        across = Vector((math.cos(angle), math.sin(angle), 0.0))
-        lean = Vector((dice.uniform(-0.08, 0.08), dice.uniform(-0.08, 0.08), 0.0))
-        b.card(root, across * 0.4, up * 0.85 + lean, (0.26, 0.41, 0.49, 0.83), "blade", srgb(("D9B048", "C99C3C")[column % 2]), up)
-        b.card(root + up * 0.32, across * 0.36, up * 0.75 + lean, (0.0, 0.41, 0.25, 0.9), "crop", WHITE, up)
+    for column, row in itertools.product(range(5), range(3)):
+        root = Vector(((column - 2.0) * 0.48 + dice.uniform(-0.1, 0.1), (row - 1.0) * 0.4 + dice.uniform(-0.1, 0.1), -0.03))
+        angle = dice.uniform(-0.9, 0.9)
+        across = Vector((math.cos(angle), math.sin(angle), 0.0)) * 0.46
+        lean = Vector((dice.uniform(-0.2, 0.2), dice.uniform(-0.3, 0.3), 0.0))
+        b.card(root, across, up * dice.uniform(0.95, 1.15) + lean, (0.02, 0.0, 0.98, 0.99), "crop", WHITE, up)
 
 
 MODELS = {

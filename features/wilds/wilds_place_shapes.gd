@@ -24,7 +24,7 @@ static func mesh_of(shape: StringName) -> ArrayMesh:
 	for form: Array in _forms_of(shape):
 		_add_form(painted, form)
 
-	return painted.commit()
+	return painted.commit(true)
 
 
 static func _forms_of(shape: StringName) -> Array:

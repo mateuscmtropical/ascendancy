@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "686f42684f990a751b08354e81cdf94a"
+   "buffer_md5": "c53c0cc552deadc4f5cf164d7eb9fbc2"
   }
  },
  "scene": 0,
@@ -33,15 +33,10 @@
    }
   },
   {
-   "alphaMode": "MASK",
-   "doubleSided": true,
-   "name": "M_TuftLeaf",
+   "name": "M_TownPaint",
    "pbrMetallicRoughness": {
-    "baseColorTexture": {
-     "index": 1
-    },
     "metallicFactor": 0,
-    "roughnessFactor": 0.949999988079071
+    "roughnessFactor": 0.75
    }
   }
  ],
@@ -76,10 +71,6 @@
   {
    "sampler": 0,
    "source": 0
-  },
-  {
-   "sampler": 0,
-   "source": 1
   }
  ],
  "images": [
@@ -87,156 +78,151 @@
    "mimeType": "image/png",
    "name": "Bark_NormalTree.png",
    "uri": "../../nature/Bark_NormalTree.png"
-  },
-  {
-   "mimeType": "image/png",
-   "name": "Leaf_Pine_C.png",
-   "uri": "../../nature/Leaf_Pine_C.png"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 1000,
+   "count": 1096,
    "max": [
-    3.880079507827759,
-    14.996898651123047,
-    4.782956123352051
+    4.2816386222839355,
+    14.995022773742676,
+    4.219470024108887
    ],
    "min": [
-    -4.461738109588623,
+    -4.585274696350098,
     -0.30000001192092896,
-    -4.472438812255859
+    -4.150332450866699
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 1000,
+   "count": 1096,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 1000,
+   "count": 1096,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 1000,
+   "count": 1096,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 1506,
+   "count": 1650,
    "type": "SCALAR"
   },
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 1332,
+   "count": 8856,
    "max": [
-    5.289624214172363,
-    16.154823303222656,
-    6.149726867675781
+    5.73370885848999,
+    15.88599967956543,
+    5.676953315734863
    ],
    "min": [
-    -5.724272727966309,
-    10.907499313354492,
-    -6.050288677215576
+    -6.034955024719238,
+    10.865500450134277,
+    -5.610350131988525
    ],
    "type": "VEC3"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 1332,
+   "count": 8856,
    "type": "VEC3"
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 1332,
+   "count": 8856,
    "type": "VEC2"
   },
   {
    "bufferView": 8,
    "componentType": 5123,
-   "count": 1332,
+   "count": 8856,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 9,
    "componentType": 5123,
-   "count": 1998,
+   "count": 8856,
    "type": "SCALAR"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 12000,
+   "byteLength": 13152,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 12000,
-   "byteOffset": 12000,
+   "byteLength": 13152,
+   "byteOffset": 13152,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8000,
-   "byteOffset": 24000,
+   "byteLength": 8768,
+   "byteOffset": 26304,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 8000,
-   "byteOffset": 32000,
+   "byteLength": 8768,
+   "byteOffset": 35072,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3012,
-   "byteOffset": 40000,
+   "byteLength": 3300,
+   "byteOffset": 43840,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteLength": 15984,
-   "byteOffset": 43012,
+   "byteLength": 106272,
+   "byteOffset": 47140,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 15984,
-   "byteOffset": 58996,
+   "byteLength": 106272,
+   "byteOffset": 153412,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 10656,
-   "byteOffset": 74980,
+   "byteLength": 70848,
+   "byteOffset": 259684,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 10656,
-   "byteOffset": 85636,
+   "byteLength": 70848,
+   "byteOffset": 330532,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 3996,
-   "byteOffset": 96292,
+   "byteLength": 17712,
+   "byteOffset": 401380,
    "target": 34963
   }
  ],
@@ -248,7 +234,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 100288,
+   "byteLength": 419092,
    "uri": "umbrella_pine.bin"
   }
  ]
