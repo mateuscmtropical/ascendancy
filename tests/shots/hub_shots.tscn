@@ -122,6 +122,11 @@ position = Vector3(-43.500, 2.000, -16.500)
 rotation = Vector3(0.000, 2.176, 0.000)
 fov = 65.0
 
+[node name="CoretoBard" type="Camera3D" parent="."]
+position = Vector3(-43.700, 3.050, -12.100)
+rotation = Vector3(-0.276, 1.198, 0.000)
+fov = 60.0
+
 [node name="SaintsClose" type="Camera3D" parent="."]
 position = Vector3(12.500, 2.200, 7.000)
 rotation = Vector3(0.023, -2.210, 0.000)

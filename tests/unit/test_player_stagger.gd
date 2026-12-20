@@ -205,7 +205,8 @@ func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> 
 	assert_almost_eq(camera._shake, PlayerStagger.LIGHT_SHAKE, 0.001)
 	assert_almost_eq(_flash.strength(), HurtFlash.LIGHT_ALPHA, 0.05)
 
-	await get_tree().create_timer(HurtFlash.FADE_SECONDS + 0.3, true, false, true).timeout
+	# Not by a timer: on a busy machine one long frame ends it before the fade takes a step.
+	await wait_until(func() -> bool: return _flash.strength() == 0.0, 5.0)
 
 	assert_eq(_flash.strength(), 0.0, "the red leaves by itself")
 	assert_false(HitStop.is_stopped(), "and so does the stop")
