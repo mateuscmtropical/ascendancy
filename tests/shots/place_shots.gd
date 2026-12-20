@@ -17,6 +17,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"gate": [Vector3(1.55, 0.25, 0.0), Vector3(0.0, 0.0, 0.08)],
 	"inside": [Vector3(0.55, 0.12, 0.0), Vector3(-0.4, 0.0, 0.05)],
 	"above": [Vector3(1.5, 0.9, 1.3), Vector3(0.0, 0.0, 0.0)],
+	"sentries": [Vector3(1.2, 0.0, 0.03), Vector3(1.03, 0.0, 0.0)],
+	"drill": [Vector3(0.52, 0.0, -0.36), Vector3(0.4, -0.01, -0.45)],
 	"street": [Vector3(0.5, 0.0, 0.0), Vector3(0.0, 0.0, 0.0)],
 }
 
@@ -47,6 +49,19 @@ func _ready() -> void:
 
 		add_child(chunk_view)
 		chunk_view.set_shadowed(true)
+
+	_garrison(terrain)
+
+
+## Os soldados do posto, se o lugar é um que os bandidos não tomaram.
+func _garrison(terrain: WildsTerrain) -> void:
+	var garrison: PostGarrison = PostGarrison.new()
+
+	garrison.posts = PostGarrison.held_posts(terrain.clearing.pads.places)
+	garrison.listener = _camera
+	garrison.ground = terrain.height_at
+	add_child(garrison)
+	garrison.look_around()
 
 
 ## Ponto do mundo a partir do centro do lugar: `share` em partes da metade do miolo, medido para
