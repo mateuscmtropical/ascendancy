@@ -15,6 +15,12 @@ const LIBRARIES: Dictionary[String, AnimationLibrary] = {
 	"combat": preload("res://art/animations/combat.glb"),
 }
 const STONE_ROUGHNESS: float = 0.95
+## A textura da roupa por baixo da tinta lia como roupa escura (foto de 20/12): a pedra do penhasco
+## por cima, presa ao corpo em três eixos (sem costura de UV no corpo skinado).
+const STONE_TEXTURE: Texture2D = preload("res://art/town/textures/T_RockTrim_BaseColor.png")
+const STONE_NORMAL: Texture2D = preload("res://art/town/textures/T_RockTrim_Normal.png")
+const STONE_TINT: Color = Color(0.62, 0.74, 0.64)
+const STONE_SCALE: float = 2.5
 
 
 ## Arma, roupa e clipes no modelo; devolve as malhas novas (a roupa). O resto entra quando o
@@ -128,17 +134,15 @@ static func _recolored(dyed: BaseMaterial3D, coat: Array) -> BaseMaterial3D:
 
 ## Cada material do corpo e das armas na cor da pedra, guardando o claro e escuro dele.
 static func _turn_to_stone(model: Node3D, trappings: Array[MeshInstance3D], worn: Array) -> void:
-	var tint: Color = Color(0.36, 0.44, 0.38)
-
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mesh in trappings or mesh in worn:
 			continue
 
 		for surface in mesh.mesh.get_surface_count():
-			mesh.set_surface_override_material(surface, _stone_of(mesh, surface, tint))
+			mesh.set_surface_override_material(surface, _stone_of(mesh, surface))
 
 
-static func _stone_of(mesh: MeshInstance3D, surface: int, tint: Color) -> Material:
+static func _stone_of(mesh: MeshInstance3D, surface: int) -> Material:
 	var material: StandardMaterial3D = mesh.get_active_material(surface) as StandardMaterial3D
 	var stone: StandardMaterial3D
 
@@ -146,7 +150,12 @@ static func _stone_of(mesh: MeshInstance3D, surface: int, tint: Color) -> Materi
 		return null
 
 	stone = material.duplicate()
-	stone.albedo_color = tint * (0.55 + material.albedo_color.get_luminance() * 0.6)
+	stone.albedo_texture = STONE_TEXTURE
+	stone.albedo_color = STONE_TINT
+	stone.normal_enabled = true
+	stone.normal_texture = STONE_NORMAL
+	stone.uv1_triplanar = true
+	stone.uv1_scale = Vector3.ONE * STONE_SCALE
 	stone.metallic = 0.0
 	stone.roughness = STONE_ROUGHNESS
 
