@@ -121,6 +121,11 @@ REST_FORWARD = Vector((0.0, -1.0, 0.0))
 # degrees from upright, fading in) the frame is folded by TUCK_DEGREES and let down until the body touches the ground;
 # standing up at the end the clip is the library's. Numbers of Claude, the owner did not choose them.
 TUCK_TILT = (25.0, 60.0)
+# On the way down the thighs wait for the body to be going over the shoulder (degrees the trunk has turned from
+# upright, 180 = head down): folded up at once, they stood the feet on the ground under hips held up high, and for
+# a quarter of a second the body was bent double on straight legs instead of diving (recording of 20/12). Until then
+# the body goes down flat with the knees bent and the feet trailing, as in Elden Ring's roll. Once over, the fold is whole.
+THIGH_TURN = (95.0, 165.0)
 # Degrees each bone (and all below it) turns about the body's side axis, hip to hip, through its joint. The joints of
 # a body bend one way about that axis whatever the body's facing: + curls the spine and folds the knee, - brings
 # the thigh up to the chest (at rest, about the axis from the right hip to the left one).
@@ -401,8 +406,12 @@ def tucked(armature, frame: dict) -> dict:
     if weight <= 0.0:
         return frame
 
+    # how far round the trunk is: 0 upright, 90 flat on the chest, 180 head down, 270 flat on the back
+    turned = math.degrees(math.atan2(-trunk.y, trunk.z)) % 360.0
+    thigh_weight = weight * smooth(THIGH_TURN, turned)
+
     for bone, degrees in TUCK_DEGREES.items():
-        frame = folded(armature, frame, bone, degrees * weight)
+        frame = folded(armature, frame, bone, degrees * (thigh_weight if bone.startswith("thigh") else weight))
 
     drop = weight * max(min(frame[name].translation.z - radius for name, radius in SKIN_RADII.items()), 0.0)
     down = Matrix.Translation((0.0, 0.0, -drop))
