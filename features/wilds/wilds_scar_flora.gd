@@ -392,6 +392,10 @@ func _restore_group(source_index: int) -> void:
 	if _content.swap(group, real, real):
 		return
 
+	# O chão cobre o grupo todo (quase sempre): um vetor só, em vez de planta por planta.
+	if (span.y - span.x) * FLOATS == real.size() and _content.swap(group, [], real):
+		return
+
 	for entry in range(span.x, span.y):
 		_content.place(group, _instance_indices[entry], _base_of(entry))
 
@@ -440,15 +444,21 @@ func _add_entry(
 
 ## A planta é guardada nas coordenadas do pedaço; a altura (y) já é a do mundo e o pedaço fica no
 ## y zero, então o ponto do mundo só soma o canto do pedaço em x e z.
+## Quase todas já estão no lugar: só a que muda lê a transformação, o mais caro daqui.
 func _conform_entry(ground: BlastGround, entry: int) -> void:
-	var placed: Transform3D = _base_of(entry)
-	var world: Vector3 = _chunk_origin + placed.origin
-	var is_burnt: bool = _burns[entry] and ground.burn_at(world) > HIDDEN_BURN
-	var shift: float = 0.0 if is_burnt else ground.height_at(world) - _resting_heights[entry]
+	var spot: Vector3 = _spots[entry]
+	var is_burnt: bool = _burns[entry] and ground.burn_at(spot) > HIDDEN_BURN
+	var shift: float = 0.0 if is_burnt else ground.height_at(spot) - _resting_heights[entry]
 	var is_in_place: bool = is_burnt or absf(shift - _shifts[entry]) < SHIFT_STEP
+	var placed: Transform3D
 
-	# A que o golpe tirou já está escondida; a que o chão não mudou fica como está.
-	if placed.basis == HIDDEN_BASIS or (int(is_burnt) == _hidden[entry] and is_in_place):
+	if int(is_burnt) == _hidden[entry] and is_in_place:
+		return
+
+	placed = _base_of(entry)
+
+	# A que o golpe tirou já está escondida.
+	if placed.basis == HIDDEN_BASIS:
 		return
 
 	_hidden[entry] = int(is_burnt)

@@ -38,6 +38,18 @@ func test_settling_a_far_area_touches_no_plant() -> void:
 	assert_false(content._dirty_groups.is_empty(), "em volta da cratera as plantas descem")
 
 
+## Ao fechar a cratera cada grupo volta inteiro de uma vez (planta por planta eram 97 ms), igual
+## ao que o pedaço guarda como de verdade.
+func test_closing_the_ground_brings_every_plant_back() -> void:
+	var content: WildsChunkContent = _view_at(WildsChunk.coords_of(_spawn.x, _spawn.z)).content()
+	var scar: WildsScar = _blast_at(_spawn)
+	var moved: int = _moved_groups(content).size()
+
+	scar.restore_flora()
+	assert_gt(moved, 0, "a cratera levou plantas")
+	assert_eq(_moved_groups(content), [], "todas de volta")
+
+
 func test_damage_areas_join_until_the_plants_are_settled() -> void:
 	var scar: WildsScar = _blast_at(_spawn)
 
@@ -90,6 +102,14 @@ func _blast_at(center: Vector3) -> WildsScar:
 	_scars.flush_jobs()
 
 	return _scars._scar_at(center)
+
+
+## Os grupos desenhados diferente de como o pedaço os guarda.
+func _moved_groups(content: WildsChunkContent) -> Array:
+	return content.flora_groups().keys().filter(
+		func(group: MultiMeshInstance3D) -> bool:
+			return content._live_by_group[group] != content.chunk().flora[content.key_of(group)]
+	)
 
 
 func _view_at(coords: Vector2i) -> WildsChunkView:
