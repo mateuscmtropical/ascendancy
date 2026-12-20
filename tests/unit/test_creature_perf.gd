@@ -13,7 +13,7 @@ func before_each() -> void:
 func test_creature_blows_far_hits_and_dead_mobs_skip_capsule_math() -> void:
 	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(10.0, 0.0, 0.0))
 	var other: Creature = _spawn(Creature.Species.BOAR, Vector3(11.0, 0.0, 0.0))
-	var fire: Fireball = add_child_autofree(Fireball.new())
+	var fire: Fireball = autofree(Fireball.new())
 	var before: int = CreatureShape.point_toward_calls()
 	var health_before: float = wolf.vitals.value(Vitals.Pool.HEALTH)
 
@@ -76,24 +76,30 @@ func test_still_creature_skips_transform_writes_and_still_follows_crater_ground(
 	boar.ground = func(_x: float, _z: float) -> float: return floor_height[0]
 	boar.group = [boar]
 	add_child_autofree(boar)
+	boar.set_physics_process(false)
 	boar._wander_pause = 60.0
 	boar._physics_process(1.0 / 60.0)
 	boar.add_child(spy)
+	await wait_process_frames(1)
 	spy.changes = 0
 
 	for _tick in 30:
 		boar._physics_process(1.0 / 60.0)
 
+	await wait_process_frames(1)
 	assert_eq(spy.changes, 0, "parado no chão igual não reescreve global_position")
 
 	floor_height[0] = -3.5
 	boar._physics_process(1.0 / 60.0)
+	await wait_process_frames(1)
 	assert_almost_eq(boar.global_position.y, -3.5, 0.001, "acompanha cratera abrindo")
 	assert_eq(spy.changes, 1)
 
 	floor_height[0] = FLAT_GROUND
 	boar._physics_process(1.0 / 60.0)
+	await wait_process_frames(1)
 	assert_almost_eq(boar.global_position.y, FLAT_GROUND, 0.001, "acompanha cratera sarando")
+	assert_eq(spy.changes, 2)
 
 
 func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
