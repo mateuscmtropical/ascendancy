@@ -174,7 +174,7 @@ func test_rolling_through_a_blow_costs_nothing_and_standing_does() -> void:
 	dodge.set_physics_process(false)
 	dodge._seconds_left = 0.0
 	_fight.boss._land(strike, false)
-	assert_almost_eq(_lost(), 60.0, 0.5)
+	assert_almost_eq(_lost(), 60.0 * HeroLevel.blow_scale(_fight.boss), 0.5)
 
 
 func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
@@ -186,7 +186,9 @@ func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
 	fighter.set_blocking(true)
 	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)
 
-	assert_almost_eq(_lost(), 60.0 * (1.0 - PlayerCombat.SHIELD_CUT), 0.5)
+	assert_almost_eq(
+		_lost(), 60.0 * HeroLevel.blow_scale(_fight.boss) * (1.0 - PlayerCombat.SHIELD_CUT), 0.5
+	)
 
 
 func test_the_prize_weapon_goes_to_the_hand() -> void:

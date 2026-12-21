@@ -12,9 +12,8 @@ extends CanvasLayer
 ## undoes the plan and closing gives the planned points back. While it is open the mouse is free
 ## for the buttons (as in the inventory) and comes back captured on closing.
 ##
-## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner with
-## the new level shows at the top of the screen and goes by itself. The panel wears the
-## inventory's look (coloured name band, gradient, cream body), so the two read as one game.
+## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner shows
+## the new level and goes by itself. The panel wears the inventory's look: the two read as one game.
 
 signal opened
 
@@ -261,6 +260,7 @@ func forget_levels() -> void:
 	_seen_level = combat.level
 	_coins_since_seen = 0
 	pending_levels = 0
+	_banner.visible = false
 	_badge.visible = combat.unspent_points > 0
 
 
