@@ -215,7 +215,7 @@ blender -b --factory-startup -P tools_src/build_old_barrow.py -- --preview <past
 # passeio da Old Barrow com o herói de verdade, sem tela
 godot --headless --audio-driver Dummy --path . --fixed-fps 60 res://tests/shots/barrow_day.tscn -- --ride=ramp,board,raid
 # fotos de pontos do andar (precisa de Vulkan; o de software serve, uns 5 min por mundo)
-xvfb-run godot --path . res://tests/shots/floor_tour.tscn -- --stops=nome:x,z,altura,alvo_x,alvo_z,alvo_altura --time=0.25 --wait=240
+xvfb-run godot --path . res://tests/shots/floor_tour.tscn -- --shot-out=/tmp/tour.png --stops=nome:x,z,altura,alvo_x,alvo_z,alvo_altura --time=0.25 --wait=60
 ```
 
 Dia: 0 nascer do sol, 0,25 meio-dia, 0,5 pôr do sol, 0,75 meia-noite.
