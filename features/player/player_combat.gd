@@ -333,9 +333,10 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var chest: Vector3 = player.global_position + Vector3.UP * CHEST_HEIGHT
 	var toward_strike: Vector3 = impact.nearest_point_to(chest) - chest
 	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
-	var damage: float = Vitals.damage_from_energy(energy)
+	var author: Node = BlowAuthor.of(context)
+	var damage: float = Vitals.damage_from_energy(energy) * HeroLevel.blow_scale(author)
 
-	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
+	if _is_out or author == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
 
 	if is_in_town:
@@ -345,7 +346,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var is_held: bool = through_shield < damage
 
 	damage = vitals.after_defense(through_shield)
-	_last_striker = BlowAuthor.of(context)
+	_last_striker = author
 	feel_fight(_last_striker if _last_striker != null else self)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)

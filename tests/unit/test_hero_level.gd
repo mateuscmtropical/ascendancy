@@ -67,6 +67,51 @@ func test_a_bigger_bar_takes_the_same_time_to_fill() -> void:
 	assert_eq(PlayerCombat.REGEN_BY_POOL[MANA], 4.0, "the table stays")
 
 
+func test_a_boss_met_at_his_level_takes_and_gives_as_before() -> void:
+	var level: int = BossCatalog.of(&"boss_2")["level"]
+	var boss: Boss = autofree(Boss.new(&"boss_2"))
+
+	assert_almost_eq(
+		HeroLevel.damage_scale(level) * HeroLevel.boss_share(&"boss_2"), 1.0, 0.0001, "o golpe nele"
+	)
+	assert_almost_eq(
+		HeroLevel.blow_scale(boss),
+		_health_with_half_the_points(level, true) / _health_with_half_the_points(level, false),
+		0.05,
+		"o golpe dele contra a vida do herói"
+	)
+	assert_eq(HeroLevel.blow_scale(_bandit()), 1.0, "bicho comum fica como era")
+
+
+func test_a_potion_fills_the_same_part_of_a_bigger_bar() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var shares: Array[float] = []
+
+	inventory.add_item(&"health_potion", 2)
+
+	for level: int in [1, 100]:
+		_combat.set_level(level)
+		_vitals.take_damage(_vitals.maximum(HEALTH) * 0.9)
+		inventory.use_item(&"health_potion")
+		shares.append(_vitals.share(HEALTH))
+
+	assert_gt(shares[0], 0.1, "a poção enche")
+	assert_almost_eq(shares[1], shares[0], 0.01)
+
+
+## A vida do herói com metade dos pontos nela, com ou sem o que o nível dá sozinho.
+func _health_with_half_the_points(level: int, with_level: bool) -> float:
+	var points: float = HeroAttributes.gained(
+		HeroAttributes.Stat.HEALTH, HeroAttributes.START_LEVEL + ceili((level - 1) * 0.5)
+	)
+
+	return (
+		PlayerCombat.MAX_BY_POOL[HEALTH]
+		+ points
+		+ (HeroLevel.gained(HEALTH, level) if with_level else 0.0)
+	)
+
+
 func _bandit() -> Creature:
 	var bandit: Creature = Creature.new()
 

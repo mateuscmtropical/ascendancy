@@ -154,6 +154,7 @@ func unlock_all() -> void:
 ## is nowhere to put them.
 func set_everything(is_max: bool) -> void:
 	var level: int = HeroAttributes.MAX_LEVEL if is_max else 1
+	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
 
 	for row: String in [LEVEL_ROW] + HeroAttributes.NAME_BY_STAT.values():
 		step(row, level - value_of(row))
@@ -161,6 +162,9 @@ func set_everything(is_max: bool) -> void:
 	step(POINTS_ROW, -value_of(POINTS_ROW))
 	step(COINS_ROW, (TOP_BY_ROW[COINS_ROW] if is_max else 0) - value_of(COINS_ROW))
 	vitals.refill()
+
+	if notice != null:
+		notice.forget_levels()
 
 
 func value_of(row: String) -> int:

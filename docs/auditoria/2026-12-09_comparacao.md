@@ -724,6 +724,9 @@ Status: FEITO (21/12), PR #217
 - **O que mudou (números do Claude):** cada nível soma 10% do dano inicial (golpe e magia), 20 de vida, 3 de mana e 1 de estamina, além do ponto. No 100, sem gastar ponto: dano 10,9x, vida 2.180, mana 397, estamina 199. O soco de 30 vira 327 e derruba o bandido (150 de vida), mesmo com o broquel erguido, que não segura mais golpe acima de 100. As barras maiores enchem no mesmo tempo. O nível 1 fica igual, e a dificuldade do começo também.
 - **Botão:** "Max everything" e "Min everything" levam nível, atributos e moedas ao máximo ou ao mínimo.
 - **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
+- **Chefes:** encarados no nível deles, continuam como eram: recebem a parte do golpe que o nível somou e batem 7% mais forte por nível deles. Acima do nível deles, ficam mais fáceis.
+- **Poções e comida:** enchem a mesma parte da barra em qualquer nível.
+- **Falta:** o dano mostrado na mochila é o da arma no nível 1; entra com o inventário novo (P51).
 - **Para depois:** os bichos dos próximos andares seguem a mesma conta.
 
 ## 5. Pendente (entra nas próximas versões)
