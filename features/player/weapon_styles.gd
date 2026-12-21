@@ -31,6 +31,10 @@ const HEAVY_MOVE_CLIPS: Dictionary[FighterMoves.Move, StringName] = {
 	FighterMoves.Move.GREAT_HEAVY: &"melee/Heavy_Charged_2H",
 	FighterMoves.Move.GREAT_RUNNING: &"melee/Heavy_Run_2H",
 	FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Heavy_2H",
+	FighterMoves.Move.GREAT_RISING: &"melee/Heavy_Rising_2H",
+	FighterMoves.Move.GREAT_CHOP_HIGH: &"melee/Heavy_Chop_High_2H",
+	FighterMoves.Move.GREAT_SMASH_SIDE: &"melee/Heavy_Side_2H",
+	FighterMoves.Move.GREAT_ROLL: &"melee/Heavy_Roll_2H",
 }
 const STANCE_CLIPS_BY_STYLE: Dictionary[Style, Dictionary] = {
 	Style.STANDARD: {},

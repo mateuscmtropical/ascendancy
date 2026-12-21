@@ -57,7 +57,7 @@ func test_the_one_handed_cuts_keep_their_rows(
 	assert_almost_eq(UnarmedFighter.STAMINA_BY_MOVE[move], float(row[5]), 0.001)
 
 
-func test_one_hand_chains_the_three_one_handed_cuts() -> void:
+func test_one_hand_climbs_into_the_rising_cut_on_the_third() -> void:
 	_chain_three_slashes()
 
 	assert_eq(
@@ -65,12 +65,12 @@ func test_one_hand_chains_the_three_one_handed_cuts() -> void:
 		[
 			UnarmedFighter.Move.SLASH_DIAGONAL,
 			UnarmedFighter.Move.SLASH_HORIZONTAL,
-			UnarmedFighter.Move.SLASH_CHOP,
+			UnarmedFighter.Move.SLASH_RISING,
 		]
 	)
 
 
-func test_two_hands_chain_the_three_great_cuts() -> void:
+func test_two_hands_climb_into_the_great_rising_cut_on_the_third() -> void:
 	_fighter.is_two_handed = true
 	_chain_three_slashes()
 
@@ -79,7 +79,7 @@ func test_two_hands_chain_the_three_great_cuts() -> void:
 		[
 			UnarmedFighter.Move.GREAT_DIAGONAL,
 			UnarmedFighter.Move.GREAT_HORIZONTAL,
-			UnarmedFighter.Move.GREAT_CHOP,
+			UnarmedFighter.Move.GREAT_RISING,
 		]
 	)
 
