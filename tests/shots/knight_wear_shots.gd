@@ -27,7 +27,7 @@ const SHOTS: Array[Array] = [
 	[&"ual1/Sitting_Idle", 0.6, 0.0, false, false, 60.0],
 	[&"ual1/Idle", 0.6, 0.0, false, false, 180.0],
 ]
-## Segundos no passo antes da tomada, para a capa assentar; os gestos de uma vez só partem da guarda.
+## Segundos no passo antes da tomada, para a capa assentar; gestos de uma vez só partem da guarda.
 const SETTLE_SECONDS: float = 1.8
 const ONE_SHOT_CLIPS: Dictionary[StringName, StringName] = {
 	&"melee/Roll_Armed": &"melee/Run_Armed",
@@ -100,6 +100,7 @@ func _wear() -> void:
 func _shoot(shot: Array) -> Image:
 	var seconds: float = shot[1]
 	var settled_at: float
+	var before: float
 
 	_hands.set_armed(shot[3])
 	_hands._grip_after_switch = [shot[4], false]
@@ -113,7 +114,11 @@ func _shoot(shot: Array) -> Image:
 	if ONE_SHOT_CLIPS.has(shot[0]):
 		_model.play_animation(shot[0], 1.0, 0.1)
 
-	while absf(_model.animation_seconds() - seconds) > 0.02:
+	# até o quadro em que o clipe cruza o instante (num laço, a volta seguinte também serve)
+	before = _model.animation_seconds()
+
+	while before >= seconds or _model.animation_seconds() < seconds:
+		before = _model.animation_seconds()
 		await _step(shot)
 
 	await RenderingServer.frame_post_draw

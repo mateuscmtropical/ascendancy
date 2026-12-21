@@ -36,6 +36,7 @@ SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "esc
 CAPE_ROWS, CAPE_COLUMNS = 15, 9  # os de build_apparel.cape
 CAPE_FLARE = 1.6  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
 CAPE_HEM = 0.1  # metros do chão
+CAPE_LINKS = 7  # elos curtos: os 4 da capa de viagem, nesta mais comprida, cortavam a curva das costas na corrida
 CAPE_ROOM = 0.022  # folga do pano sobre as placas
 
 
@@ -152,7 +153,7 @@ def cape(armature, body, sleeves, legs) -> list:
     barra em farrapos."""
     # moldada sobre as placas (a couraça e o fraldão furavam o pano), que só servem de forma e saem
     plates = trunk(armature, body, legs)
-    apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE = CAPE_ROOM, 0.0
+    apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE, apparel.CAPE_LINKS = CAPE_ROOM, 0.0, CAPE_LINKS
     cloak = apparel.cape(armature, [*plates, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
 
     for obj in plates:

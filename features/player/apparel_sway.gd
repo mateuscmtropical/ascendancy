@@ -58,6 +58,8 @@ const BODY_CAPSULES: Array[Array] = [
 const FRONT_WALL: float = 0.02
 ## Quanto as placas do cavaleiro passam do corpo.
 const KNIGHT_PADDING: float = 0.05
+## A capa sobre placas abre mais na corrida: com DRAG ela caía por dentro das costas inclinadas.
+const KNIGHT_DRAG: float = 0.4
 
 var _padding: float = 0.0
 
@@ -147,7 +149,7 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_end_bone_length(index, last_rest.origin.length())
 	set_radius(index, CLOTH_RADIUS)
 	set_stiffness(index, STIFFNESS)
-	set_drag(index, DRAG)
+	set_drag(index, KNIGHT_DRAG if _padding > 0.0 else DRAG)
 	set_drag_damping_curve(index, drag_down_the_cloth)
 	set_gravity(index, GRAVITY)
 	set_gravity_direction(index, Vector3.DOWN)
