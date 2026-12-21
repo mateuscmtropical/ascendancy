@@ -475,15 +475,14 @@ static func stat_text(stat: Stat, value: float) -> String:
 	return STAT_FORMATS[stat] % value
 
 
-## As linhas de status da peça, na ordem de STAT_FORMATS; o dano, com o nível e a força do herói
-## (ItemStats.blow_scale_of).
-static func stat_lines(item: StringName, blow_scale: float = 1.0) -> PackedStringArray:
+## As linhas de status da peça, na ordem de STAT_FORMATS; o dano é o de hero com ela.
+static func stat_lines(item: StringName, hero: Node = null) -> PackedStringArray:
 	var stats: Dictionary = stats_of(item)
 	var lines: PackedStringArray = []
 
 	for stat in STAT_FORMATS:
 		if stats.has(stat):
-			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat, blow_scale)))
+			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat, hero)))
 
 	return lines
 

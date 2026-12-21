@@ -53,6 +53,8 @@ func _ready() -> void:
 	_build_stage()
 	visibility_changed.connect(_follow_visibility)
 	_follow_visibility()
+	# Deferred: the bag fits itself to the new window first (InventoryScreen).
+	get_viewport().size_changed.connect(_fit_world, CONNECT_DEFERRED)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -145,7 +147,7 @@ static func _model_name(item: StringName) -> String:
 func _follow_visibility() -> void:
 	var is_shown: bool = is_visible_in_tree()
 
-	_world.size = Vector2i(size * get_global_transform().get_scale()).max(Vector2i.ONE)
+	_fit_world()
 	_world.process_mode = Node.PROCESS_MODE_INHERIT if is_shown else Node.PROCESS_MODE_DISABLED
 	_world.render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if is_shown else SubViewport.UPDATE_DISABLED
@@ -153,6 +155,11 @@ func _follow_visibility() -> void:
 
 	if is_shown and _figure != null:
 		_figure.rotation.y = FIRST_TURN
+
+
+## As many pixels as he takes on the screen.
+func _fit_world() -> void:
+	_world.size = Vector2i(size * get_global_transform().get_scale()).max(Vector2i.ONE)
 
 
 func _build_stage() -> void:

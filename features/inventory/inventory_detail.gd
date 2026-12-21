@@ -114,13 +114,9 @@ func _ready() -> void:
 	_build_buttons()
 
 
-## blow_scale: what the hero who looks makes of a blow (ItemStats.blow_scale_of).
+## hero: who would strike with it, for the damage shown (ItemStats).
 func show_item(
-	item: StringName,
-	count: int,
-	icon_texture: Texture2D,
-	blow_scale: float,
-	is_equipped: bool = false
+	item: StringName, count: int, icon_texture: Texture2D, hero: Node, is_equipped: bool = false
 ) -> void:
 	var info: Dictionary = ItemCatalog.info(item)
 
@@ -135,7 +131,7 @@ func show_item(
 	_name.text = info["name"]
 	_shade.texture = InventoryStyle.gradient(info["rarity"])
 	_type.text = info["type"]
-	_stats.text = "\n".join(ItemCatalog.stat_lines(item, blow_scale))
+	_stats.text = "\n".join(ItemCatalog.stat_lines(item, hero))
 	_picture.texture = icon_texture
 	_stars.rarity = info["rarity"]
 	_amount.text = "Owned: %d" % count
@@ -239,6 +235,10 @@ func set_action(text: String, is_enabled: bool) -> void:
 ## A linha em cima do texto ("Owned: 3", na loja também o preço).
 func set_amount_text(text: String) -> void:
 	_amount.text = text
+
+
+func amount_text() -> String:
+	return _amount.text
 
 
 func action_text() -> String:

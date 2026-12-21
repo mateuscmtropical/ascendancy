@@ -162,6 +162,25 @@ func test_until_the_left_hand_can_strike_the_bag_offers_it_only_shields() -> voi
 	assert_eq(_inventory.equipped_in(LEFT), &"broquel", "and on as always")
 
 
+func test_the_arrows_reach_the_places_and_enter_opens_one() -> void:
+	_screen.show_tab(ItemCatalog.Tab.APPAREL)
+	await wait_process_frames(2)
+	_card(_screen.shown_items()[-1]).grab_focus()
+	_press(&"ui_right")
+
+	var owner: Control = _screen.get_viewport().gui_get_focus_owner()
+
+	assert_true(_doll.is_ancestor_of(owner), "a place has the keyboard")
+
+	_press(&"ui_accept")
+
+	assert_ne(_doll.lit_place(), NONE)
+
+	_click(ItemCatalog.Slot.CLOAK)
+
+	assert_true(_doll.is_ancestor_of(_screen.get_viewport().gui_get_focus_owner()), "no cards")
+
+
 func test_a_weapon_is_weighed_against_the_hand_pointed_at() -> void:
 	_inventory.add_item(&"espada_longa", 1)
 	_inventory.equip(&"adaga", LEFT)
@@ -223,6 +242,16 @@ func test_the_load_past_the_limit_is_a_warning() -> void:
 	assert_gt(_inventory.total_stat(ItemCatalog.Stat.WEIGHT), PlayerOutfit.LOAD_LIMIT)
 	assert_true(load[2])
 	assert_string_ends_with(load[1], "Heavy")
+
+
+func _press(action: StringName) -> void:
+	for is_down: bool in [true, false]:
+		var press: InputEventAction = InputEventAction.new()
+
+		press.action = action
+		press.pressed = is_down
+		Input.parse_input_event(press)
+		Input.flush_buffered_events()
 
 
 func _click(slot: ItemCatalog.Slot) -> void:

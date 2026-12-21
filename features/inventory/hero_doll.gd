@@ -5,8 +5,9 @@ extends Control
 ## Dogma 2 put the figure in the middle): head, body, hands and legs on the left of the plate, the
 ## right hand, the left hand and the cloak on the right. Each place carries its name and the piece
 ## worn there (its icon on the rarity colour), or nothing. Clicking a place, empty or not, asks the
-## bag for what goes in it (as Elden Ring does), and it stays lit while the bag shows only that; a
-## drag on the figure turns him. Under him, what everything he wears adds up to (HeroTotals).
+## bag for what goes in it (as Elden Ring does), and it stays lit while the bag shows only that;
+## the arrows reach the places from the grid. A drag on the figure turns him. Under him, what
+## everything he wears adds up to (HeroTotals).
 
 signal place_chosen(place: ItemCatalog.Slot)
 
@@ -103,6 +104,14 @@ func lit_place() -> ItemCatalog.Slot:
 	return ItemCatalog.Slot.NONE
 
 
+## Gives a place the keyboard (the grid beside it does it with the arrows; this, when it is empty).
+func focus_place(place: ItemCatalog.Slot) -> void:
+	var cell: Node = _tiles.get_node_or_null(NodePath(str(place)))
+
+	if cell != null:
+		(cell.get_child(1) as Button).grab_focus()
+
+
 ## The item shown in a place ("" if empty), for the tests.
 func item_in_tile(slot: ItemCatalog.Slot) -> StringName:
 	var tile: Node = _tiles.get_node_or_null(NodePath(str(slot)))
@@ -150,7 +159,7 @@ func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> voi
 	cell.add_child(name_label)
 	tile.position = Vector2(0.0, TILE_LABEL_HEIGHT)
 	tile.size = Vector2.ONE * TILE_SIZE
-	tile.focus_mode = Control.FOCUS_NONE
+	tile.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	empty_style.border_color = Color(InventoryStyle.BEIGE, 0.4)
 	empty_style.set_border_width_all(2)
 
@@ -191,7 +200,7 @@ func _dress_tile(tile: Button, item: StringName) -> void:
 	tile.add_child(picture)
 
 
-## The gold frame round a place: whole when lit, faint under the mouse.
+## The gold frame round a place: whole when lit, faint under the mouse or with the keyboard on it.
 func _frame_of(tile: Button) -> Panel:
 	var frame: Panel = Panel.new()
 	var gold: StyleBoxFlat = InventoryStyle.box(LIT, 15)
@@ -208,6 +217,8 @@ func _frame_of(tile: Button) -> Panel:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.mouse_entered.connect(_point_at.bind(frame, true))
 	tile.mouse_exited.connect(_point_at.bind(frame, false))
+	tile.focus_entered.connect(_point_at.bind(frame, true))
+	tile.focus_exited.connect(_point_at.bind(frame, false))
 
 	return frame
 

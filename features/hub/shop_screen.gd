@@ -202,9 +202,7 @@ func choose(item: StringName) -> void:
 	var shortage: String = "   Not enough coins" if is_short else ""
 
 	chosen_item = item
-	_detail.show_item(
-		item, count, _icons.icon_for(item) if item else null, ItemStats.blow_scale_of(_inventory)
-	)
+	_detail.show_item(item, count, _icons.icon_for(item) if item else null, _inventory.get_parent())
 	_quantity.visible = not item.is_empty()
 
 	for card_item in _cards:

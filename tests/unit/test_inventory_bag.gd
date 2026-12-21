@@ -138,6 +138,33 @@ func test_a_locked_piece_is_neither_dropped_nor_sold() -> void:
 	assert_false(_inventory.marks.is_locked(&"espada_longa"), "the lock goes with the last one")
 
 
+func test_what_the_hero_wears_is_not_thrown_away() -> void:
+	var detail: InventoryDetail = _screen.find_children("*", "InventoryDetail", true, false)[0]
+
+	_screen.set_open(true)
+	_screen.show_place(ItemCatalog.Slot.MAIN_HAND)
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+	assert_string_contains(detail.amount_text(), "Unequip it first")
+
+	_inventory.add_item(&"espada_curta", 1)
+	_press_key(InventoryScreen.DROP_KEY)
+
+	assert_eq(_inventory.count_of(&"espada_curta"), 1, "the spare one goes")
+	assert_true(_inventory.is_equipped(&"espada_curta"))
+
+
+func test_enter_or_a_double_click_eats_the_food() -> void:
+	_inventory.vitals = add_child_autofree(Vitals.new())
+	_inventory.add_item(&"bread", 2)
+	_screen.set_open(true)
+	_screen.show_tab(ItemCatalog.Tab.CONSUMABLES)
+	(_screen.get("_grid") as BagGrid).card_of(&"bread").equip_requested.emit(&"bread")
+
+	assert_eq(_inventory.count_of(&"bread"), 1)
+
+
 func test_the_keys_lock_and_drop_the_chosen_piece() -> void:
 	_inventory.add_item(&"bread", 3)
 	_screen.set_open(true)

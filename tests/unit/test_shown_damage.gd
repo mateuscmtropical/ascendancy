@@ -46,6 +46,36 @@ func test_strength_counts_too() -> void:
 	assert_gt(ItemStats.right_hand_damage(_inventory), 50.0)
 
 
+## Both hands on the hilt: another first blow, and stronger (grip_power).
+func test_the_grip_of_now_counts() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var one_hand: float = ItemStats.right_hand_damage(_inventory)
+
+	fighter.is_two_handed = true
+	fighter.grip_power = WeaponPoses.TWO_HAND_POWER
+
+	assert_gt(ItemStats.right_hand_damage(_inventory), one_hand)
+	assert_almost_eq(
+		ItemStats.right_hand_damage(_inventory),
+		_taken(
+			FighterMoves.GREAT_CHAIN_BY_MOVESET[FighterMoves.Moveset.CUT][0],
+			UnarmedFighter.Attack.SLASH
+		),
+		0.5
+	)
+
+	var dagger: float = ItemStats.shown_value_of(&"adaga", ItemCatalog.Stat.POWER, _player)
+
+	fighter.is_two_handed = false
+	fighter.grip_power = 1.0
+
+	assert_eq(
+		ItemStats.shown_value_of(&"adaga", ItemCatalog.Stat.POWER, _player),
+		dagger,
+		"the dagger has no room for the second hand"
+	)
+
+
 func test_bare_hands_show_the_punch() -> void:
 	_inventory.unequip(&"espada_curta")
 

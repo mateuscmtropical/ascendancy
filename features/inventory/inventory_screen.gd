@@ -32,6 +32,7 @@ const PLACE_TAG_HEIGHT: float = 46.0
 const PLACE_TAG_PADDING: float = 48.0
 const PLACE_TAG_ROOM: float = 50.0
 const PLACE_TAG_TEXT: String = "%s  ×"
+const WORN_TEXT: String = "Owned: %d   ·   Unequip it first"
 const EMPTY_PLACE_TEXT: String = "Nothing in your bag\ngoes here yet."
 const HAND_PLACES: Array[ItemCatalog.Slot] = [ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND]
 const SORT_RECT: Rect2 = Rect2(186.0, 958.0, 340.0, 52.0)
@@ -231,7 +232,12 @@ func _refresh() -> void:
 
 	choose(chosen_item)
 
-	if visible:
+	if not visible:
+		return
+
+	if items.is_empty():
+		_doll.focus_place(place)
+	else:
 		_grid.focus(chosen_item)
 
 
@@ -265,11 +271,21 @@ static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
 	return PLACES_TEXT % [name, count, places] if places > 0 else "%s %d" % [name, count]
 
 
-## Throws one of the chosen item away (not a locked one), with the unequip sound.
+## Throws one of the chosen item away, with the unequip sound; not a locked one, nor the worn one,
+## and then the panel says why.
 func drop_chosen() -> void:
-	if not inventory.marks.is_locked(chosen_item) and inventory.count_of(chosen_item) > 0:
-		inventory.remove_item(chosen_item, 1)
-		_sounds.play(InventorySounds.Kind.UNEQUIP)
+	var owned: int = inventory.count_of(chosen_item)
+
+	if inventory.marks.is_locked(chosen_item) or owned <= 0:
+		return
+
+	if inventory.sellable_count(chosen_item) <= 0:
+		_detail.set_amount_text(WORN_TEXT % owned)
+
+		return
+
+	inventory.remove_item(chosen_item, 1)
+	_sounds.play(InventorySounds.Kind.UNEQUIP)
 
 
 ## Steps to the next order (quality highest, lowest, type, name), keeping the chosen item.
@@ -294,7 +310,7 @@ func choose(item: StringName) -> void:
 		item,
 		inventory.count_of(item),
 		_icons.icon_for(item) if item else null,
-		ItemStats.blow_scale_of(inventory),
+		inventory.get_parent(),
 		inventory.is_equipped(item)
 	)
 
@@ -353,9 +369,12 @@ func stats_text() -> String:
 	return _detail.stats_text()
 
 
-## A double click or Enter on a card: in the place on show, or in the item's own.
+## A double click or Enter on a card: food is used; gear goes in the place on show, or in its own.
 func _equip_here(item: StringName) -> void:
-	toggle_equip(item, place)
+	if inventory.can_use(item):
+		act_on(item)
+	else:
+		toggle_equip(item, place)
 
 
 ## The panel weighs the chosen item against what is worn in that place (NONE, or a place it does not
@@ -370,7 +389,7 @@ func _compare_in(asked: ItemCatalog.Slot) -> void:
 		(
 			[] as Array[Array]
 			if worn.is_empty()
-			else ItemStats.compare_lines(chosen_item, worn, ItemStats.blow_scale_of(inventory))
+			else ItemStats.compare_lines(chosen_item, worn, inventory.get_parent())
 		),
 		ItemCatalog.info(worn).get("name", "")
 	)
