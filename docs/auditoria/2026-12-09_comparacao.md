@@ -701,14 +701,29 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: FEITO, falta o dono ver (21/12), PR #218
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
+- **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
+- **Feito no código (números do Claude), falta ver as poses e testar:** sequência própria por tipo de arma, com uma e com duas mãos.
+  - Espada: diagonal, lado, subindo, de cima.
+  - Lança: três estocadas.
+  - Adaga: duas estocadas e dois cortes (com uma mão só).
+  - Machado e maça: de cima, volta pelo lado, subindo, de cima.
+  - Clava: diagonal, lado, de cima, volta pelo lado.
+- **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
+- **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
+- **Defeitos achados olhando os golpes prontos:** as estocadas longas apontavam 28° para o chão (as antigas também); o punho dava quase meia volta num quadro no golpe subindo de duas mãos e no da rolagem. Poses refeitas e um teste para cada um (`test_thrust_level.gd`, `test_wrist_snap.gd`).
+- **Força fora do combo (números do Claude):** o golpe segurado do machado, da maça e da clava bate mais e cansa mais (108 → 122 de energia, 18 → 20 de estamina); o da lança e da adaga bate menos (108 → 90 com uma mão, 126 → 108 com duas), cansa menos e alcança 0,6 m a mais. A estocada correndo dá o mesmo por segundo que o combo.
+- **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
+- **Facilitava demais, consertado (21/12):** o terceiro corte da espada batia 0,13 s antes do antigo e interrompia toda investida. Em 12 lutas contra dois javalis, o jogador perdia 5% da vida em média; na main são 34%. O corte que sobe ganhou mais preparo (bate em 0,40 s) e, com esses tempos, a perda voltou a 34%. A força não mudou.
+- **Medido com as sete armas, uma e duas mãos (dois javalis, 8 lutas cada, main contra ramo):** o corte que sobe com duas mãos também saía cedo (0,17 s) e ganhou o mesmo preparo; as espadas com duas mãos voltaram aos 12% da main. O corte curto da adaga não alcançava o bicho e ganhou o avanço da estocada. A pancada de volta com duas mãos atrasava a sequência da maça e ganhou o tempo do golpe que substituiu.
+- **Bandidos (três, espada simples, 12 lutas):** main 68% da vida em média, ramo 61%; de 26% a 99% conforme a luta. O teste usava uma luta só e pedia mais de 60%; agora usa as 12 e pede média acima de 50%, com no máximo duas derrotas (números do Claude).
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
@@ -716,6 +731,25 @@ Status: FEITO (21/12), PR #217
 - **Relato:** "a esquiva está muito estranha, mudou alguma coisa recentemente que não deveria… A animação mesmo".
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
+
+### P50 — Uma arma em cada mão (dono, 21/12)
+Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+
+- **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
+- **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.
+- **Hoje:** o lugar da mão esquerda só aceita escudo (`ItemCatalog.Slot.OFF_HAND`), e `WeaponHands` supõe espada à direita e escudo à esquerda.
+- **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
+- **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
+
+### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
+
+**Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.
+
+- **Lâmina:** o miolo escuro é aço. O fio azul e os desenhos viram energia: o brilho corre do cabo para a ponta, a borda ondula e línguas de energia se soltam e somem.
+- **Onde vale:** na espada do chefe e na mesma espada quando o jogador a usa; parada, guardada nas costas e no golpe.
+- **No golpe:** a energia fica para trás do corte e cresce; no modo furioso do chefe, mais forte (número do Claude).
+- **Como conferir:** vídeo curto da espada parada e em golpe, além das fotos, porque foto não mostra o movimento.
+- **Estado:** pedido passado à frente de arte.
 
 ## 5. Pendente (entra nas próximas versões)
 

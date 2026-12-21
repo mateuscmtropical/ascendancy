@@ -183,12 +183,12 @@ THRUST_2H_COCK = pose(THRUST_COCK, sword=P(0.26, -0.10, -0.20), blade=P(-0.10, 1
 # between the guard and the right hip the hands go round the side of the waist, not through it
 THRUST_2H_ROUND = {"sword": P(0.27, 0.15, -0.23)}
 # the trunk stays square at the hit: turned as in the one-handed thrust, the left hand could not follow the hilt
-THRUST_2H_HIT = pose(THRUST_HIT, chest=T(2, 24, 2), sword=P(0.04, 0.56, -0.10), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
-THRUST_2H_HOLD = pose(THRUST_HOLD, chest=T(2, 24, 2), sword=P(0.04, 0.58, -0.11), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+THRUST_2H_HIT = pose(THRUST_HIT, chest=T(2, 24, 2), sword=P(0.04, 0.56, -0.06), blade=P(-0.03, 0.98, 0.18), **ARMS_OUT_2H)
+THRUST_2H_HOLD = pose(THRUST_HOLD, chest=T(2, 24, 2), sword=P(0.04, 0.58, -0.07), blade=P(-0.03, 0.98, 0.18), **ARMS_OUT_2H)
 THRUST_2H_BACK = pose(THRUST_BACK, sword=P(0.24, -0.02, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
 THRUST_2H_LONG_COCK = pose(THRUST_LONG_COCK, sword=P(0.27, -0.10, -0.20), blade=P(-0.10, 1.0, 0.02), **ARMS_BACK_2H)
-THRUST_2H_LONG_HIT = pose(THRUST_LONG_HIT, chest=T(-4, 34, 2), sword=P(0.03, 0.52, -0.08), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
-THRUST_2H_LONG_HOLD = pose(THRUST_LONG_HOLD, chest=T(-4, 34, 2), sword=P(0.03, 0.54, -0.09), blade=P(-0.03, 1.0, 0.02), **ARMS_OUT_2H)
+THRUST_2H_LONG_HIT = pose(THRUST_LONG_HIT, chest=T(-4, 34, 2), sword=P(0.03, 0.52, 0.04), blade=P(-0.03, 0.89, 0.45), **ARMS_OUT_2H)
+THRUST_2H_LONG_HOLD = pose(THRUST_LONG_HOLD, chest=T(-4, 34, 2), sword=P(0.03, 0.54, 0.04), blade=P(-0.03, 0.89, 0.45), **ARMS_OUT_2H)
 GREAT_RUN_HIT = pose(GREAT1_HIT, pelvis=HEAVY_HIT["pelvis"], foot_l=HEAVY_HIT["foot_l"])
 GREAT_RUN_THROUGH = pose(GREAT1_THROUGH, pelvis=HEAVY_THROUGH["pelvis"], foot_l=HEAVY_THROUGH["foot_l"])
 GREAT_RUN_HOLD = pose(GREAT1_HOLD, pelvis=HEAVY_HOLD["pelvis"], foot_l=HEAVY_HOLD["foot_l"])
