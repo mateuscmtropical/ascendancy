@@ -130,7 +130,7 @@ BLADE_REACH = 0.85
 # a change of height of the tip smaller than this is not a turn of its path
 TIP_TURN = 0.12
 CLEAR_ROUNDS = 2
-SWORD_IN_HAND = ("shield", "free", "two_hands")
+SWORD_IN_HAND = ("shield", "free", "two_hands", "dual")
 # the arm that takes its place from the other one (solve_second_hand), per hold
 SECOND_HAND = {"two_hands": "l", "shield_two_hands": "r"}
 DIRECTION_CHANNELS = ("blade", "face")
@@ -172,6 +172,8 @@ SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
 # The buckler alone (the right hand a fist: solved as SHIELD, drawn without the sword) and the buckler in both hands
 # (the right hand on its rim, RIM_REACH to the right of the left fist that holds it by the middle).
 SHIELD_ONLY, SHIELD_TWO_HANDS = "shield_only", "shield_two_hands"
+# A blade in each hand (the knight's daggers): the `shield` wrist holds the second one and `face` is where it points.
+DUAL = "dual"
 RIM_REACH = 0.17
 UP = Vector((0.0, 0.0, 1.0))
 FINGER_WORDS = ("thumb", "index", "middle", "ring", "pinky")
@@ -538,6 +540,10 @@ class SwordRig(Rig):
 
         return world
 
+    def hand_turn(self, side: str):
+        """How that hand holds its weapon along its aim channel."""
+        return sword_hand if self.hold == DUAL else HAND_TURN[side]
+
     def fingers_of(self, name: str) -> Matrix:
         grip = self.relaxed if self.hold == FREE and name.endswith("_l") else self.grip
 
@@ -628,7 +634,7 @@ class SwordRig(Rig):
         def strain(elbow_now: Vector) -> float:
             forearm_now = (wrist - elbow_now).normalized()
             along = aim.dot(forearm_now)
-            grip = HAND_TURN[side](within_wrist(aim, forearm_now, fold_degrees), forearm_now).col[2]
+            grip = self.hand_turn(side)(within_wrist(aim, forearm_now, fold_degrees), forearm_now).col[2]
             wrung = max(fist_turn(grip, shoulder, elbow_now, forearm_now) - SWING_FIST_DEGREES, 0.0) / 90.0
             sunk = max(self.trunk.push_out(world, elbow_now.lerp(wrist, share), FOREARM_CLEAR).length for share in FOREARM_SHARES)
 
@@ -645,7 +651,7 @@ class SwordRig(Rig):
         if side == "r" and self.fold_degrees < WRIST_BEND_DEGREES:
             aim = twist_limited(aim, forearm, self.last_aim)
 
-        hand_turn, kept = HAND_TURN[side](aim, forearm), 0.0
+        hand_turn, kept = self.hand_turn(side)(aim, forearm), 0.0
 
         # the buckler faces where the key says: it is strapped to the arm, and where it is stowed it must lie as the
         # back carries it

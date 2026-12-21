@@ -5,6 +5,8 @@ and a body that the blade drags along. Same channels and solver as the hero's tw
 the key poses of sword_holds.py and heavy_holds.py; what is new is the timing and the poses of the kneeling wait,
 the salute of the second phase, the spin, the broken posture and the death on his knees.
 
+The first phase fights with two daggers: those clips are in knight_dagger_moves.py, baked here with the rest.
+
 The strike of each blow falls on the frame of features/floor/boss_catalog.gd (seconds x 30);
 tests/unit/test_boss_knight.gd holds the lengths together. Numbers of the Claude, the owner did not choose them.
 
@@ -16,10 +18,12 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_melee_animations as melee  # noqa: E402
+import knight_dagger_moves as daggers  # noqa: E402
 import sword_review  # noqa: E402
 import sword_rig  # noqa: E402
 from heavy_holds import (  # noqa: E402
@@ -32,7 +36,7 @@ from sword_holds import (  # noqa: E402
     GREAT_HEAVY_RECOVER, GREAT_HEAVY_TOP, GUARD_2H, PLUNGE_TUCK_2H, PLUNGE_UP_2H, THRUST_2H_LONG_COCK,
     THRUST_2H_LONG_HIT, THRUST_2H_LONG_HOLD, THRUST_2H_ROUND, pose,
 )
-from sword_rig import P, T, TWO_HANDS  # noqa: E402
+from sword_rig import DUAL, P, T, TWO_HANDS  # noqa: E402
 
 OUTPUT_PATH = melee.PROJECT_DIR / "art" / "animations" / "boss_knight.glb"
 WEAPON = "espada_renegada"
@@ -159,18 +163,38 @@ CLIPS = {
 CUTS = {"cross_cuts", "held_overhead", "broken_vow", "falling_judgement"}
 
 
-def bake(character, fingers: dict) -> None:
+def bake(character, library, fingers: dict) -> None:
     rig = sword_rig.SwordRig(character, fingers)
+
+    for name, keys in daggers.CLIPS.items():
+        sword_rig.bake(rig, name, keys, cut=name in daggers.CUTS, hold=DUAL)
+
+    for name, (step, arms) in daggers.CARRIED.items():
+        frames = melee.library_frames(character, {melee.GRIP_SOURCE.name: library}, melee.GRIP_SOURCE.name, step)
+        reshape = melee.RESHAPE_BY_ACTION.get(step)
+        frames = [reshape(character, frame) for frame in frames] if reshape else frames
+        sword_rig.bake(rig, name, [(0, arms), (len(frames) - 1, arms)], frames, hold=DUAL)
 
     for name, keys in CLIPS.items():
         sword_rig.bake(rig, name, keys, cut=name in CUTS, hold=TWO_HANDS)
 
 
-def hold_great_sword() -> None:
-    """The working sheets with his sword in the hand, not the hero's."""
+def hold_his_weapons() -> None:
+    """The working sheets with his weapons in the hands, not the hero's."""
     _, basis, offset = sword_review.HELD["espada_curta"]
+    mirrored = Matrix(((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0)))
     sword_review.HELD.clear()
     sword_review.HELD[WEAPON] = ("hand_r", basis, offset)
+    sword_review.HELD[daggers.WEAPON] = ("hand_r", basis, offset)
+    sword_review.HELD[daggers.WEAPON + ":off"] = ("hand_l", mirrored, Vector((-offset.x, offset.y, offset.z)))
+
+
+def is_put_away(clip: str, frame: float, weapon: str) -> bool:
+    """Whether the weapon is out of the hands then: each clip has its own, and the change of weapon has both."""
+    if clip == daggers.DRAW_CLIP:
+        return frame < daggers.SWORD_OUT if weapon == WEAPON else frame > daggers.DAGGERS_AWAY
+
+    return (weapon == WEAPON) == (clip in daggers.CLIPS or clip in daggers.CARRIED)
 
 
 if __name__ == "__main__":
@@ -184,19 +208,22 @@ if __name__ == "__main__":
     melee.reset_pose(character)
     character.animation_data_create()
     character.animation_data.action = None
-    bake(character, finger_grip)
+    bake(character, library, finger_grip)
     melee.reset_pose(character)
 
     if "--review" in arguments:
         at = arguments.index("--review")
         names = arguments[at + 2 :] or list(CLIPS)
+        body = melee.import_armature(melee.PROJECT_DIR / "art" / "bosses" / "forsworn_knight.glb")
+        body.animation_data_create()
         lasts = {name: int(bpy.data.actions[name].frame_range[1]) for name in names}
-        hold_great_sword()
-        sword_review.render(character, {name: [round(last * tile / 11) for tile in range(12)] for name, last in lasts.items()}, arguments[at + 1])
+        hold_his_weapons()
+        frames = {name: [round(last * tile / 11) for tile in range(12)] for name, last in lasts.items()}
+        sword_review.render(body, frames, arguments[at + 1], hides=is_put_away)
         sys.exit(0)
 
     for action in list(bpy.data.actions):
-        if action.name not in CLIPS:
+        if action.name not in (*CLIPS, *daggers.CLIPS, *daggers.CARRIED):
             bpy.data.actions.remove(action)
 
     melee.OUTPUT_PATH = OUTPUT_PATH

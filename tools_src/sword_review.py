@@ -22,12 +22,13 @@ OFF_WEAPON = "broquel"
 
 
 def hold_weapons() -> list:
+    """The weapons of HELD in the scene; "adaga:off" is a second adaga."""
     held = []
 
     for weapon, (bone, basis, offset) in HELD.items():
         before = set(bpy.data.objects)
 
-        bpy.ops.import_scene.gltf(filepath=str(PROJECT_DIR / "art" / "weapons" / f"{weapon}.glb"))
+        bpy.ops.import_scene.gltf(filepath=str(PROJECT_DIR / "art" / "weapons" / f"{weapon.split(':')[0]}.glb"))
         mesh = next(item for item in set(bpy.data.objects) - before if item.type == "MESH")
         mesh.name = weapon
         held.append((mesh, bone, Matrix.Translation(offset) @ (basis @ TO_GLTF).to_4x4()))
@@ -49,9 +50,9 @@ def add_cameras() -> dict:
     return cameras
 
 
-def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = (), without_sword: tuple = ()) -> None:
+def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = (), without_sword: tuple = (), hides=None) -> None:
     """clip_frames: {action name: [frames]}; the clips named in without_buckler are drawn with the sword alone and
-    those in without_sword with the buckler alone."""
+    those in without_sword with the buckler alone; hides(clip, frame, weapon), if given, says so frame by frame."""
     scene = bpy.context.scene
     cameras = add_cameras()
 
@@ -83,6 +84,7 @@ def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = ()
             bpy.context.view_layer.update()
 
             for mesh, bone, local in held:
+                mesh.hide_render = hides(name, frame, mesh.name) if hides else mesh.hide_render
                 mesh.matrix_world = armature.matrix_world @ armature.pose.bones[bone].matrix @ local
 
             for view, camera in cameras.items():
