@@ -67,6 +67,18 @@ da cidade do cone não foram confirmadas e ficam marcadas até alguém achar a f
 
 Tamanho de casa, de marco e de largo: números do Claude, o dono não escolheu.
 
+## Acabamento que vale para todos os lugares
+
+- Rua calçada com calçada de laje e meio-fio de 12 cm (world/wilds_place_sidewalk.gd), aberta na boca
+  de cada ruela; tem colisão e o jogador sobe o degrau. Referência: Novigrad (The Witcher 3).
+- Feno, mercadoria das bancas, poço, varal, canteiro, tina de flor, cerca e as árvores da vila são
+  esculpidos por código (tools_src/build_village_goods.py), com a cor no vértice: o pedaço junta todos
+  num desenho só.
+- Árvore da vila: inteira até 30 m do pedaço; depois, e na sombra, uma forma simples da mesma copa
+  (160 triângulos a de copa redonda, 110 a de fruta, 272 o pinheiro), como a troca de LOD de Breath of the Wild.
+- A travada do primeiro pedaço era leitura de modelo e de textura na thread principal; agora tudo o
+  que o pedaço vai mostrar é lido na thread que monta o pedaço.
+
 ## Ordem
 
 1. Vila das cúpulas completa, mais a massa de longe para todos (feito neste ramo).

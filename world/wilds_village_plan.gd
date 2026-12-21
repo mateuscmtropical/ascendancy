@@ -15,12 +15,13 @@ const WALL_HEIGHT: float = 1.0
 const GATE_GAP: float = 10.0
 ## Metros fora do miolo até onde há lavoura e arvoredo.
 const OUTSKIRTS: float = 62.0
-const MAIN_HALF: float = 3.8
+## Metade da rua: pista de 5,6 m e 1,4 m de calçada de cada lado (WildsPlaceSidewalk).
+const MAIN_HALF: float = 4.2
 const LANE_HALF: float = 1.5
 const APPROACH_HALF: float = 2.3
 const SQUARE_RADIUS: float = 14.5
 ## Da beira da rua à fachada: a pedra chega na soleira na principal; jardim na ruela.
-const MAIN_SETBACK: float = 0.8
+const MAIN_SETBACK: float = 0.6
 const LANE_SETBACK: float = 2.6
 const MAIN_GAP: Vector2 = Vector2(0.9, 2.2)
 const LANE_GAP: Vector2 = Vector2(4.0, 8.0)
@@ -60,6 +61,35 @@ const LANES: Array[Array] = [
 	[Vector2(10.2, 12.4), Vector2(13.0, 26.0), Vector2(8.0, 41.0)],
 	[Vector2(-2.0, -15.8), Vector2(-5.0, -26.0), Vector2(-2.0, -41.0)],
 ]
+## Caminhos a pé dos moradores, de ida (metros para fora do portão, de lado): sem casa nem colisão.
+const WALKS: Array[Array] = [
+	[
+		Vector2(59.0, 0.0),
+		Vector2(46.0, -2.9),
+		Vector2(14.0, 2.0),
+		Vector2(5.0, 4.4),
+		Vector2(-5.0, 4.4),
+		Vector2(-14.0, 4.0),
+		Vector2(-46.0, 9.0),
+		Vector2(-58.0, 4.8),
+	],
+	[
+		Vector2(-58.0, 0.6),
+		Vector2(-46.0, 5.0),
+		Vector2(-14.0, 0.2),
+		Vector2(-4.0, -2.6),
+		Vector2(1.5, -5.2),
+		Vector2(14.0, -2.0),
+		Vector2(46.0, -7.0),
+		Vector2(59.0, -4.4),
+	],
+	[Vector2(49.0, 20.0), Vector2(39.0, 36.0), Vector2(8.0, 41.0), Vector2(-22.0, 39.0)],
+	[Vector2(-46.0, -22.0), Vector2(-28.0, -38.0), Vector2(0.0, -41.0), Vector2(32.0, -39.0)],
+]
+## Onde dois moradores param de frente um para o outro: dois a dois.
+const CHATS: Array[Vector2] = [
+	Vector2(-9.6, 4.6), Vector2(-10.4, 5.6), Vector2(31.0, -0.4), Vector2(32.2, -1.0)
+]
 static var _plans: Dictionary[Vector2, WildsPlaceLayout] = {}
 static var _lock: Mutex = Mutex.new()
 
@@ -78,6 +108,20 @@ static func of(place: WildsPlace) -> WildsPlaceLayout:
 	_lock.unlock()
 
 	return layout
+
+
+## Os caminhos a pé da vila no mundo, cada um só de ida.
+static func walks(place: WildsPlace) -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+
+	found.assign(WALKS.map(_placed.bind(of(place))))
+
+	return found
+
+
+## Os pontos de conversa da vila no mundo, dois a dois.
+static func chats(place: WildsPlace) -> PackedVector2Array:
+	return _placed(CHATS, of(place))
 
 
 static func gate_of(place: WildsPlace) -> Vector2:
@@ -101,6 +145,7 @@ static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
 
 static func _draw(layout: WildsPlaceLayout) -> WildsPlaceLayout:
 	_lay_streets(layout)
+	_lay_sidewalks(layout)
 	_ring_the_square(layout)
 	_line_street(layout, MAIN_STREET, true)
 
@@ -114,15 +159,30 @@ static func _draw(layout: WildsPlaceLayout) -> WildsPlaceLayout:
 
 static func _lay_streets(layout: WildsPlaceLayout) -> void:
 	layout.streets.add_square(layout.at(0.0, 0.0), SQUARE_RADIUS)
-	layout.streets.add_street(_placed(layout, MAIN_STREET), MAIN_HALF, true)
+	layout.streets.add_street(_placed(MAIN_STREET, layout), MAIN_HALF, true)
 
 	for lane: Array in LANES:
-		layout.streets.add_street(_placed(layout, lane), LANE_HALF, false)
+		layout.streets.add_street(_placed(lane, layout), LANE_HALF, false)
 
 	for approach: Array in APPROACHES:
-		layout.streets.add_street(_placed(layout, approach), APPROACH_HALF, false)
+		layout.streets.add_street(_placed(approach, layout), APPROACH_HALF, false)
 
 	layout.settle_streets()
+
+
+## As calçadas, abertas na boca de cada ruela.
+static func _lay_sidewalks(layout: WildsPlaceLayout) -> void:
+	var gaps: PackedVector3Array = PackedVector3Array()
+
+	for lane: Array in LANES:
+		var mouths: PackedVector2Array = _placed([lane[0], lane[-1]], layout)
+
+		gaps.append(Vector3(mouths[0].x, mouths[0].y, LANE_HALF + WildsPlaceSidewalk.WIDTH))
+		gaps.append(Vector3(mouths[1].x, mouths[1].y, LANE_HALF + WildsPlaceSidewalk.WIDTH))
+
+	WildsPlaceSidewalk.ring_square(layout, layout.at(0.0, 0.0), SQUARE_RADIUS, gaps)
+	gaps.append(Vector3(layout.place.center.x, layout.place.center.y, SQUARE_RADIUS + 0.4))
+	WildsPlaceSidewalk.line_street(layout, _placed(MAIN_STREET, layout), MAIN_HALF, gaps)
 
 
 ## Casas e marcos em roda do largo, pelo ângulo a partir da porta principal.
@@ -151,7 +211,7 @@ static func _block(layout: WildsPlaceLayout, part: int, lot: WildsPlaceLot) -> v
 
 ## Casas dos dois lados de cada trecho reto da rua.
 static func _line_street(layout: WildsPlaceLayout, street: Array, is_main: bool) -> void:
-	var points: PackedVector2Array = _placed(layout, street)
+	var points: PackedVector2Array = _placed(street, layout)
 
 	for index in points.size() - 1:
 		var pick: int = layout.random.randi() % 1000
@@ -185,7 +245,7 @@ static func _row_of_houses(
 			pick += int(layout.random.randf() < 0.3)
 
 
-static func _placed(layout: WildsPlaceLayout, points: Array) -> PackedVector2Array:
+static func _placed(points: Array, layout: WildsPlaceLayout) -> PackedVector2Array:
 	var found: PackedVector2Array = PackedVector2Array()
 
 	for point: Vector2 in points:

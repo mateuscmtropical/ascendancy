@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "56168b6902a239e825eaa632133450a3"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "clothesline"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "clothesline",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2658,
+   "type": "VEC3",
+   "min": [
+    -3.0143775939941406,
+    -0.10233823955059052,
+    -0.05999999865889549
+   ],
+   "max": [
+    3.0143775939941406,
+    2.121948480606079,
+    1.0545307397842407
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2658,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2658,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 31896,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 31896,
+   "byteLength": 31896,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63792,
+   "byteLength": 42528,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "clothesline.bin",
+   "byteLength": 106320
+  }
+ ]
+}

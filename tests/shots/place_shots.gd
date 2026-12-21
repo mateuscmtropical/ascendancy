@@ -3,7 +3,7 @@ extends Node3D
 ## só os pedaços em volta da câmera (chão, plantas e as peças do lugar), com sol e céu simples, sem
 ## relva, bichos nem o resto do mundo aberto, para o print sair também pelo Vulkan por software.
 ## Argumentos (depois de --): --place=<pedaço do nome ou índice>
-## [--view=gate|inside|above|street ou uma de VIEWS_IN_METERS; várias com vírgula]
+## [--view=gate|inside|above|sentries|drill|street ou uma de VIEWS_IN_METERS; várias com vírgula]
 ## [--rings=<anéis de pedaços, padrão 3>] [--seed=<semente>] mais os do ShotCapture.
 ## Imprime `PLACE` com o nome, o centro e a altura do chão.
 
@@ -44,12 +44,16 @@ const VIEW_SECONDS: float = 2.0
 ## Instante da vista em que se lê o que a placa desenhou.
 const MEASURE_AT: float = 1.0
 
+## Os mesmos anéis de WildsStreamer.shadow_radius.
+const SHADOW_RINGS: int = 2
+
 var _terrain: WildsTerrain
 var _place: WildsPlace
 var _views: PackedStringArray
 var _clock: float = 0.0
 var _shown: int = -1
 var _measured: int = -1
+var _chunk_views: Array[WildsChunkView] = []
 
 @onready var _camera: Camera3D = $Camera
 
@@ -80,8 +84,9 @@ func _ready() -> void:
 		)
 
 		add_child(chunk_view)
-		chunk_view.set_shadowed(true)
+		_chunk_views.append(chunk_view)
 
+	_dress_rings()
 	_people(PostGarrison.new(), WildsPlace.Kind.POST)
 	_people(VillageFolk.new(), WildsPlace.Kind.VILLAGE)
 
@@ -117,6 +122,21 @@ func _show_view(index: int) -> void:
 	unit = 1.0 if in_meters else _place.core_half
 	_shown = index
 	_camera.look_at_from_position(_spot(view[0] * unit), _spot(view[1] * unit))
+	_dress_rings()
+
+
+## Sombra, copa e chão miúdo de cada pedaço pela distância até a câmera, como o WildsStreamer faz no
+## jogo: sem isto a conta da placa sai muito maior que a do jogo.
+func _dress_rings() -> void:
+	var eye: Vector2i = WildsChunk.coords_of(_camera.position.x, _camera.position.z)
+
+	for chunk_view in _chunk_views:
+		var away: Vector2i = (chunk_view.chunk.coords - eye).abs()
+		var rings: int = maxi(away.x, away.y)
+
+		chunk_view.set_shadowed(rings <= SHADOW_RINGS)
+		chunk_view.set_crown(WildsThinCrown.use_at(rings))
+		chunk_view.show_ground_plants(rings <= WildsStreamer.GROUND_RINGS)
 
 
 ## O que a placa desenha nesta vista, com sombra e pré-passe.

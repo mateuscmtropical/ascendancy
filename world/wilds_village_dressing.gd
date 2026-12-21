@@ -6,17 +6,27 @@ extends RefCounted
 ## A conta de referência é Hateno (Zelda Breath of the Wild): 536 peças de cenário para 24
 ## prédios, das quais 199 trechos de cerca e 167 lampiões.
 
+## Bancas da feira do largo (para fora do portão, de lado); a do meio é uma carroça.
+const STALLS: Array[Vector2] = [Vector2(7.6, -7.6), Vector2(2.6, -10.4), Vector2(8.2, 6.9)]
+## A banca e o que ela vende, na ordem de STALLS.
+const STALL_PARTS: Array[Array] = [
+	[WildsPlaceParts.Part.STALL, WildsPlaceParts.Part.GOODS_FRUIT],
+	[WildsPlaceParts.Part.STALL_CART, WildsPlaceParts.Part.GOODS_BREAD],
+	[WildsPlaceParts.Part.STALL, WildsPlaceParts.Part.GOODS_CLOTH],
+]
 const LAMP_EDGE: float = -0.45
 const LAMP_STEP: float = 15.0
 ## Cordões de bandeirinhas de fachada a fachada: um a cada tantos metros da rua, nesta altura.
 const BUNTING_STEP: float = 22.0
 const BUNTING_HEIGHT: float = 5.2
 const ORCHARD: Array[int] = [WildsFlora.Kind.APPLE_TREE, WildsFlora.Kind.ORANGE_TREE]
+## Parte das árvores de dentro do muro que é de fruta (as do quintal à parte).
+const ORCHARD_SHARE: float = 0.12
 const BUSHES: Array[int] = [WildsFlora.Kind.FLOWER_BUSH, WildsFlora.Kind.BUSH]
 ## Moita custa tanto quanto casa (4 a 5 mil triângulos com a sombra): pouca, e junto das casas.
-const BUSH_SHARE: float = 0.3
+const BUSH_SHARE: float = 0.03
 ## Passo da grade em que se tenta pôr árvore e moita no chão que sobrou.
-const TREE_STEP: float = 7.0
+const TREE_STEP: float = 10.0
 const BUSH_STEP: float = 4.2
 ## Lavouras fora do muro: meio (fora do portão, de lado) e metade do tamanho nos dois sentidos.
 const FIELDS: Array[Vector4] = [
@@ -62,7 +72,9 @@ static func dress(layout: WildsPlaceLayout) -> void:
 
 	_tall_trees(layout)
 	_fill_inside(layout, TREE_STEP, _plant_tree)
-	_fill_inside(layout, BUSH_STEP, _plant_bush)
+	# Vila de canteiro e tina não tem moita: a flor já está neles.
+	if not WildsVillageTheme.of(layout.place)[&"has_beds"]:
+		_fill_inside(layout, BUSH_STEP, _plant_bush)
 	_grove(layout)
 
 
@@ -86,9 +98,9 @@ static func _fill_square(layout: WildsPlaceLayout) -> void:
 
 		layout.put(WildsPlaceParts.Part.BENCH, tree + out * 2.9, WildsPlaceSink.yaw_toward(out))
 
-	_stall(layout, layout.at(8.5, -8.5), monument, WildsPlaceParts.Part.STALL)
-	_stall(layout, layout.at(3.0, -11.5), monument, WildsPlaceParts.Part.STALL_CART)
-	_stall(layout, layout.at(9.0, 7.6), monument, WildsPlaceParts.Part.STALL)
+	for index in STALLS.size():
+		_stall(layout, layout.at(STALLS[index].x, STALLS[index].y), monument, index)
+
 	layout.put(WildsPlaceParts.Part.NOTICE_BOARD, layout.at(-12.0, -2.8), _facing(layout, 1.0, 0.3))
 	layout.put(WildsPlaceParts.Part.SIGNPOST, layout.at(12.2, 4.2), _facing(layout, 1.0, 0.0))
 
@@ -131,13 +143,15 @@ static func _tall_trees(layout: WildsPlaceLayout) -> void:
 		)
 
 
-## Banca com mercadoria do lado.
-static func _stall(layout: WildsPlaceLayout, spot: Vector2, toward: Vector2, part: int) -> void:
+## Banca com a mercadoria em cima e do lado.
+static func _stall(layout: WildsPlaceLayout, spot: Vector2, toward: Vector2, index: int) -> void:
 	var front: Vector2 = spot.direction_to(toward)
 	var yaw: float = WildsPlaceSink.yaw_toward(front)
 	var side: Vector2 = front.orthogonal()
 
-	layout.put(part, spot, yaw)
+	for part: int in STALL_PARTS[index]:
+		layout.put(part, spot, yaw)
+
 	layout.put(WildsPlaceParts.Part.COLLIDER, spot, yaw, Vector3(2.0, 1.1, 1.0))
 	layout.put(WildsPlaceParts.Part.BARREL_APPLES, spot + side * 1.9, yaw)
 	layout.put(WildsPlaceParts.Part.CRATE, spot - side * 2.4 - front * 0.5, yaw + 0.2)
@@ -249,12 +263,15 @@ static func kind_at(spot: Vector2, kinds: Array) -> int:
 
 
 static func _plant_tree(layout: WildsPlaceLayout, spot: Vector2) -> void:
-	var kinds: Array = WildsVillageTheme.of(layout.place)[&"grove"] + ORCHARD
-	var kind: int = kind_at(spot, kinds)
 	var size: float = layout.random.randf_range(0.75, 1.05)
 
-	if not layout.yards.any(func(yard: WildsPlaceLot) -> bool: return yard.distance_to(spot) < 1.0):
-		layout.plant_free(kind, spot, size, 2.4)
+	if layout.yards.any(func(yard: WildsPlaceLot) -> bool: return yard.distance_to(spot) < 1.0):
+		return
+
+	if layout.random.randf() < ORCHARD_SHARE:
+		fruit_tree(layout, spot, size, 2.4)
+	else:
+		_grow(layout, spot, size, 2.4)
 
 
 static func _plant_bush(layout: WildsPlaceLayout, spot: Vector2) -> void:
@@ -265,17 +282,44 @@ static func _plant_bush(layout: WildsPlaceLayout, spot: Vector2) -> void:
 		layout.plant_free(kind, spot, size, 1.0)
 
 
+## Uma árvore da vila: a de copa cheia do tema (peça pintada: o pedaço desenha todas juntas) ou uma
+## das espécies do mundo.
+static func _grow(layout: WildsPlaceLayout, spot: Vector2, size: float, radius: float) -> void:
+	var theme: Dictionary = WildsVillageTheme.of(layout.place)
+
+	if not theme.has(&"shade_tree"):
+		layout.plant_free(kind_at(spot, theme[&"grove"]), spot, size, radius)
+
+		return
+
+	layout.put_free(
+		theme[&"shade_tree"], spot, layout.random.randf() * TAU, radius, Vector3.ONE * size
+	)
+
+
+## Árvore de fruta: a pintada do tema (forma simples de longe) ou macieira e laranjeira do mundo.
+static func fruit_tree(layout: WildsPlaceLayout, spot: Vector2, size: float, radius: float) -> void:
+	var theme: Dictionary = WildsVillageTheme.of(layout.place)
+
+	if not theme.has(&"fruit_tree"):
+		layout.plant_free(kind_at(spot, ORCHARD), spot, size, radius)
+
+		return
+
+	layout.put_free(
+		theme[&"fruit_tree"], spot, layout.random.randf() * TAU, radius, Vector3.ONE * size * 1.3
+	)
+
+
 ## Arvoredo em volta do muro, mais cheio perto dele.
 static func _grove(layout: WildsPlaceLayout) -> void:
-	var kinds: Array = WildsVillageTheme.of(layout.place)[&"grove"]
-
 	for _try in GROVE_TRIES:
 		var out: Vector2 = _grove_spot(layout)
 		var spot: Vector2 = layout.at(out.x, out.y)
 		var size: float = layout.random.randf_range(1.1, 1.7)
 
 		if out.x < layout.place.core_half or absf(out.y) > OPEN_VIEW:
-			layout.plant_free(kind_at(spot, kinds), spot, size, 3.0)
+			_grow(layout, spot, size, 3.0)
 
 
 ## Um ponto sorteado fora do muro, num dos quatro lados (metros fora do portão e de lado).

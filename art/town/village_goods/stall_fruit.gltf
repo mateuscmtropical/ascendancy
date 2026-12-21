@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "54d156376c0ba33f4e6b0d46a7119428"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "stall_fruit"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "stall_fruit",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 6309,
+   "type": "VEC3",
+   "min": [
+    -0.9200000166893005,
+    -0.00800000037997961,
+    -0.3946516215801239
+   ],
+   "max": [
+    0.8659999966621399,
+    1.2681488990783691,
+    0.9200000166893005
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 6309,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 6309,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 75708,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 75708,
+   "byteLength": 75708,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 151416,
+   "byteLength": 100944,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "stall_fruit.bin",
+   "byteLength": 252360
+  }
+ ]
+}

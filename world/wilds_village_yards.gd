@@ -26,7 +26,8 @@ const DOORSTEP: Array[int] = [
 	WildsPlaceParts.Part.FLOWER_TUB,
 	WildsPlaceParts.Part.CRATE,
 ]
-const FLOWER_SIZE: Vector2 = Vector2(0.42, 0.62)
+## Flor do mundo ao pé da casa: sem sombra e um terço dos triângulos da moita florida.
+const FLOWER_SIZE: Vector2 = Vector2(0.3, 0.42)
 
 
 static func dress(layout: WildsPlaceLayout) -> void:
@@ -61,9 +62,7 @@ static func _dress_house(layout: WildsPlaceLayout, lot: WildsPlaceLot, index: in
 
 	for side: float in [-1.0, 1.0]:
 		layout.put_on_street(part, lot.at((lot.half.x - 1.1) * side, -0.5), yaw, 0.45)
-		_flowers(layout, lot.at((lot.half.x - 0.5) * side, -0.75))
 		_flowers(layout, lot.at((lot.half.x + 0.75) * side, 1.6))
-		_flowers(layout, lot.at((lot.half.x + 0.8) * side, lot.half.y * 1.2))
 
 	for depth in YARD_DEPTHS:
 		if _make_yard(layout, lot, depth, index):
@@ -99,12 +98,8 @@ static func _window(layout: WildsPlaceLayout, spot: Vector2, out: Vector2, lift:
 
 static func _flowers(layout: WildsPlaceLayout, spot: Vector2) -> void:
 	var size: float = layout.random.randf_range(FLOWER_SIZE.x, FLOWER_SIZE.y)
-	var kind: int = WildsFlora.Kind.FLOWER_BUSH
 
-	if layout.random.randf() > 0.65:
-		kind = WildsFlora.Kind.BUSH
-
-	layout.plant_free(kind, spot, size, 0.3)
+	layout.plant_free(WildsFlora.Kind.FLOWER_SMALL, spot, size, 0.3)
 
 
 ## Quintal cercado atrás da casa, se o chão de trás está livre até `depth` metros.
@@ -179,16 +174,14 @@ static func _washing(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
 
 	layout.put_free(WildsPlaceParts.Part.CLOTHESLINE, yard.at(0.0, yard.half.y), yaw, 1.4)
 	layout.put_free(WildsPlaceParts.Part.BUCKET, yard.at(1.6, yard.half.y - 1.8), yaw, 0.3)
-	layout.plant_free(
-		WildsVillageDressing.kind_at(corner, WildsVillageDressing.ORCHARD), corner, 0.7, 1.2
-	)
+	WildsVillageDressing.fruit_tree(layout, corner, 0.7, 1.2)
 
 
 static func _orchard(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:
-	var kind: int = WildsVillageDressing.kind_at(yard.center, WildsVillageDressing.ORCHARD)
-
 	for side: float in [-0.5, 0.5]:
-		layout.plant_free(kind, yard.at(yard.half.x * side, yard.half.y * 1.1), 0.8, 1.4)
+		WildsVillageDressing.fruit_tree(
+			layout, yard.at(yard.half.x * side, yard.half.y * 1.1), 0.8, 1.4
+		)
 
 
 static func _woodshed(layout: WildsPlaceLayout, yard: WildsPlaceLot) -> void:

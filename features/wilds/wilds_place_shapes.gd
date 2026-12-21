@@ -2,6 +2,10 @@ class_name WildsPlaceShapes
 extends RefCounted
 ## Monta a malha das peças de WildsPlaceForms: cada forma com a cor no vértice, tudo numa malha só
 ## (WildsPaintedMesh). Origem no meio da base; o cordão de bandeirinhas, no meio da linha dos nós.
+## O que pede escultura (feno, mercadoria, flor, pinheiro) vem de um glTF com a cor no vértice
+## (tools_src/build_village_goods.py) e entra na mesma malha.
+
+const SCULPTED_FOLDER: String = "res://art/town/village_goods/"
 
 const ROUND_SIDES: int = 10
 const BALL_RINGS: int = 4
@@ -21,10 +25,34 @@ const SAG: float = 0.5
 static func mesh_of(shape: StringName) -> ArrayMesh:
 	var painted: WildsPaintedMesh = WildsPaintedMesh.new()
 
-	for form: Array in _forms_of(shape):
-		_add_form(painted, form)
+	if is_sculpted(shape):
+		_add_sculpted(painted, load(sculpted_path(shape)))
+
+	else:
+		for form: Array in _forms_of(shape):
+			_add_form(painted, form)
 
 	return painted.commit(true)
+
+
+static func is_sculpted(shape: StringName) -> bool:
+	return shape != &"bunting" and not WildsPlaceForms.FORMS.has(shape)
+
+
+static func sculpted_path(shape: StringName) -> String:
+	return SCULPTED_FOLDER + shape + ".gltf"
+
+
+static func _add_sculpted(painted: WildsPaintedMesh, scene: PackedScene) -> void:
+	var model: Node = scene.instantiate()
+	var shown: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
+
+	painted.add_surface(
+		shown.mesh.surface_get_arrays(0),
+		Transform3D.IDENTITY,
+		WildsPaintedMesh.tint_of(Color.WHITE)
+	)
+	model.free()
 
 
 static func _forms_of(shape: StringName) -> Array:
