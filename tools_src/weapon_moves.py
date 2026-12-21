@@ -45,6 +45,9 @@ RISE_THROUGH = pose(
 )
 RISE_HOLD = pose(RISE_THROUGH, pelvis=P(-0.03, 0.31, -0.14), sword=P(0.05, 0.36, 0.32), blade=P(-0.60, -0.10, 0.80))
 RISE_HOLD_END = rising(RISE_HOLD, GUARD, RISE_SHARE)
+# the blade goes round over the head and the trunk winds back under it: straight down from the rising cut it was an arm's
+# blow (the shoulders turned 43 degrees, the other cuts 70 and more)
+HIGH_TOP = pose(CUT3_TOP, hips=T(-30, -6), chest=T(-44, -26, -4))
 # the dagger's slice comes off the hand drawn back by a stab, short and flat
 SLICE_COCK = pose(
     THRUST_BACK, chest=T(-60, 8, -4), sword=P(0.40, 0.06, -0.02), blade=P(0.45, 0.50, 0.55), elbow_r=P(1.0, -0.4, -0.2),
@@ -68,7 +71,7 @@ SHIELD_CLIPS = {
         (18, RISE_HOLD_END), (21, FEET_BACK), (23, FRONT_FOOT_HOME), (25, FEET_HOME), (28, GUARD),
     ],
     "Chop_High": [
-        (0, RISE_HOLD_END), (7, CUT3_TOP), (8.5, CUT3_LAG), (10, CUT3_HIT), (12, CUT3_THROUGH), (15, CUT3_HOLD),
+        (0, RISE_HOLD_END), (6.5, HIGH_TOP), (8.5, CUT3_LAG), (10, CUT3_HIT), (12, CUT3_THROUGH), (15, CUT3_HOLD),
         *stepping_in(15, 25, CUT3_HOLD_END), (30, FEET_BACK), (33, FEET_HOME), (36, GUARD),
     ],
     "Stab_Quick": [

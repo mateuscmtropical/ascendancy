@@ -25,6 +25,13 @@ const CUTS: Array[UnarmedFighter.Move] = [
 	UnarmedFighter.Move.SLASH_CHOP_HIGH,
 	UnarmedFighter.Move.SMASH_SIDE,
 ]
+const LUNGING_CUTS: Array[UnarmedFighter.Move] = [
+	UnarmedFighter.Move.SLASH_DIAGONAL,
+	UnarmedFighter.Move.SLASH_HORIZONTAL,
+	UnarmedFighter.Move.SLASH_CHOP,
+	UnarmedFighter.Move.SLASH_CHOP_HIGH,
+	UnarmedFighter.Move.SMASH_SIDE,
+]
 ## Todo clipe em que o broquel tem de ficar junto do peito, do começo ao fim.
 const SHIELD_CLIPS: Array[StringName] = [
 	&"melee/Sword_Idle",
@@ -185,8 +192,9 @@ func test_the_blade_is_out_in_front_at_the_strike(
 	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
 
 
+## The rising cut ends with the body already up: it has no lunge to rise from.
 func test_the_follow_through_rises_from_the_lunge_still_far_from_the_guard(
-	cut: UnarmedFighter.Move = use_parameters(CUTS)
+	cut: UnarmedFighter.Move = use_parameters(LUNGING_CUTS)
 ) -> void:
 	var clip: StringName = UnarmedFighter.ANIMATION_BY_MOVE[cut]
 	var chain_seconds: float = UnarmedFighter.CHAIN_SECONDS_BY_MOVE[cut]
