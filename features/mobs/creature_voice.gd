@@ -30,6 +30,7 @@ const SETS_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.GOBLIN_RAGGED: &"goblin",
 	Creature.Species.GOBLIN: &"goblin",
 	Creature.Species.BANDIT: &"bandit",
+	Creature.Species.LIVING_ARMOR: &"armor",
 }
 const SET_NAME_BY_PHASE: Dictionary[Phase, String] = {
 	Phase.WINDUP: "windup",

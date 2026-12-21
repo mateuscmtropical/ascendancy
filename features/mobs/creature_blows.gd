@@ -8,6 +8,7 @@ extends RefCounted
 ## Parte do golpe que passa pelo broquel.
 const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BANDIT: 0.25,
+	Creature.Species.LIVING_ARMOR: 0.3,
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
@@ -28,6 +29,7 @@ const HAND_BLOW_FLOOR_SHARE: float = 0.7
 ## proposta da auditoria; os 2,5 s entre golpes são número do Claude, dono não escolheu.
 const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
 	Creature.Species.SLIME_BRUTE: 4,
+	Creature.Species.LIVING_ARMOR: 3,
 }
 const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4

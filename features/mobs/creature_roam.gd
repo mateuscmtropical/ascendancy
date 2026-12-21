@@ -27,6 +27,10 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
+	# Sem passeio (a armadura viva) fica como estátua: nem anda nem se vira até ver alguém.
+	if is_zero_approx(CreatureStats.SPEED_BY_SPECIES[creature.species].x):
+		return
+
 	if flat_to_target.length() > 0.3:
 		creature._move_along(
 			flat_to_target, CreatureStats.SPEED_BY_SPECIES[creature.species].x, delta

@@ -21,6 +21,7 @@ enum Species {
 	HORSE,
 	PIG,
 	ZEBRA,
+	LIVING_ARMOR,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
@@ -121,6 +122,7 @@ var _hunt_by_species: Dictionary[Species, Callable] = {
 	Species.GOBLIN_RAGGED: _hunt_close,
 	Species.GOBLIN: _hunt_close,
 	Species.BANDIT: _hunt_in_pack,
+	Species.LIVING_ARMOR: _hunt_in_pack,
 }
 var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.WANDER: CreatureRoam.wander.bind(self),
