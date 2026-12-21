@@ -736,6 +736,18 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
 - **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
 
+### P51 — Inventário mais fácil, com o boneco se vestindo na hora (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `combate/duas-armas`
+
+- **Pedido:** "altere o inventário pra ficar mais fácil de entender e de usar. O boneco 3D… alterar em tempo real conforme vai equipando, a não pegar uma imagem do boneco no mundo, ser o boneco normal, e conforme for editando as coisas o boneco vai equipando/desequipando".
+- **Causa (lida em `features/inventory/hero_doll.gd`):** o retrato é uma segunda câmera apontada para o herói no mundo. Aparece o cenário atrás dele, e ele fica parado na pose do instante em que o jogo pausou.
+- **Referências:** Diablo 4 e Witcher 3 (herói no meio, lugares do corpo em volta), Elden Ring (escolher o lugar mostra só o que cabe nele).
+- **Plano (decisão do Claude):**
+  - Boneco próprio, num palco com luz própria e sem o mundo atrás, respirando com o jogo pausado; arrastar o mouse gira. Cada peça posta ou tirada aparece nele na hora.
+  - Clicar num lugar do corpo, mesmo vazio, mostra só o que cabe nele.
+  - Abas com nome escrito, não só desenho. A aba Equipment sai: os totais ficam sob o herói.
+  - Mão direita e mão esquerda como dois lugares, por causa do P50.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
