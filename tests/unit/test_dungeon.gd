@@ -3,6 +3,9 @@ extends GutTest
 ## arena pelos dois caminhos, a grade do atalho só abre por dentro, e ninguém cai do mundo. O trono
 ## olha para a porta do salão, e o "Restore world" fecha o baú cheio de novo.
 
+const ARMORY_PIECES: Array[String] = [
+	"anvil", "forge_hearth", "ore_pile", "niche_wall", "bridge_span", "bridge_pier"
+]
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BOSS: StringName = &"boss_2"
 const SPEED: float = 4.0
@@ -293,3 +296,11 @@ func _place() -> WildsPlace:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 
 	return places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)]
+
+
+func test_the_armory_kit_brings_every_new_piece_with_its_collision() -> void:
+	var kit: DungeonKit = DungeonKit.of("res://art/dungeons/armory_kit.glb")
+
+	for piece: String in ARMORY_PIECES:
+		assert_true(kit.has_piece(piece), piece)
+		assert_gt(kit.shapes_of(piece).size() if kit.has_piece(piece) else 0, 0, piece)
