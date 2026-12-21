@@ -21,17 +21,18 @@ import boss_knight_helm as helm  # noqa: E402
 import boss_knight_limbs as limbs  # noqa: E402
 import build_apparel as apparel  # noqa: E402
 from boss_knight_armor import TABARD, collar, light_up, shoulders, tongues, torn, torso_surface, trunk  # noqa: E402
-from boss_knight_shapes import Rig  # noqa: E402
+from boss_knight_shapes import Rig, charge  # noqa: E402
 
 HAND_TRIANGLES = 1400  # as luvas (cascas das mãos do herói) passam de 3 mil
 MAX_TRIANGLES = 16000
-CAPE_ROWS, CAPE_COLUMNS = 17, 45  # malha mais fina que a da capa de viagem: a barra é toda rasgada
+CAPE_ROWS, CAPE_COLUMNS = 19, 61  # malha mais fina que a da capa de viagem: a barra é toda rasgada
 # as línguas da barra, de um lado ao outro (boss_knight_armor.tongues): larguras e pontas desiguais, curvas para fora
 CAPE_RAGS = (
-    (0.17, 0.11, 0.06, 0.52, -0.09), (0.33, 0.23, 0.0, 0.46, -0.08), (0.44, 0.39, 0.22, 0.26, 0.05), (0.62, 0.50, 0.02, 0.40, -0.06),
-    (0.72, 0.68, 0.24, 0.24, 0.05), (0.88, 0.80, 0.0, 0.46, 0.08), (1.0, 0.92, 0.09, 0.50, 0.09),
+    (0.11, 0.08, 0.16, 0.50, -0.10), (0.23, 0.15, 0.02, 0.58, -0.09), (0.31, 0.28, 0.26, 0.34, 0.06), (0.45, 0.36, 0.0, 0.52, -0.08), (0.53, 0.50, 0.30, 0.26, 0.05),
+    (0.66, 0.60, 0.04, 0.56, 0.10), (0.75, 0.71, 0.26, 0.36, 0.07), (0.88, 0.82, 0.0, 0.58, 0.14), (1.0, 0.95, 0.14, 0.52, 0.16),
 )
-CAPE_FLARE = 1.6  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
+CAPE_FLARE = 2.1  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
+CAPE_BLOWN = 0.26  # metros que a barra voa para a esquerda dele, como na figura
 CAPE_HEM = 0.1  # metros do chão
 CAPE_LINKS = 5  # elos da parte solta
 CAPE_UNDER_BOARD = 0.20  # a capa vai presa nas costas até isto abaixo de spine_02: o broquel guardado fica por fora dela
@@ -69,8 +70,20 @@ def cape(armature, body, sleeves, legs) -> list:
 
     follow_spine(armature, cloak)
     torn(cloak, CAPE_ROWS, CAPE_COLUMNS, tongues(CAPE_COLUMNS, CAPE_RAGS))
+    blow(armature, cloak)
 
     return [cloak]
+
+
+def blow(armature, cloak) -> None:
+    """O pano solto pende torto, a barra levada para a esquerda: os ossos ficam retos, o vento está na malha."""
+    top = apparel.bone_head(armature, "spine_02").z
+    to_local = cloak.matrix_world.inverted()
+
+    for vertex in cloak.data.vertices:
+        point = cloak.matrix_world @ vertex.co
+        fall = min(1.0, max(0.0, (top - point.z) / (top - CAPE_HEM)))
+        vertex.co = to_local @ (point + Vector((CAPE_BLOWN * fall ** 1.7, 0.0, 0.05 * fall ** 2)))
 
 
 def follow_spine(armature, cloak) -> None:
@@ -124,6 +137,7 @@ def thin_shells(made: list) -> None:
 
 def main() -> None:
     apparel.MAX_TRIANGLES = MAX_TRIANGLES
+    apparel.slim = lambda piece: None  # o poder precisa do UV, que slim apaga; as peças já saem no limite
     apparel.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     for sex in apparel.SEXES:
@@ -134,6 +148,7 @@ def main() -> None:
             heaviest = sorted(((sum(len(p.vertices) - 2 for p in obj.data.polygons), obj.name) for obj in made), reverse=True)[:6]
             print(f"BUILT partes de {piece}_{sex}: {heaviest}")
             light_up()
+            charge(made)
             apparel.export_piece(armature, made, apparel.OUTPUT_DIR / f"{piece}_{sex.lower()}.glb")
 
 

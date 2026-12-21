@@ -2,8 +2,7 @@
 
 Elmo estreito, menor que a cabeça do herói (que some sob ele: PlayerOutfit.COVERED_BY), afinando para o queixo e
 puxado em quilha no rosto. As placas do rosto nascem da fenda dos olhos, um V largo que desce em bico e segue num fio
-até o queixo; as da testa sobem e viram a coroa de pontas. Do cume sai a crina azul, como nos cavaleiros de jogos do
-gênero, de poucas mechas largas: um arco preso na cabeça e a queda até o ombro em ossos soltos (PLUME_BONE), que o
+até o queixo; as da testa sobem e viram a coroa de pontas. Do cume sai a crina vermelha, de muitos fios finos: um arco preso na cabeça e a queda até o ombro em ossos soltos (PLUME_BONE), que o
 jogo balança (ApparelSway).
 
 Eixos do Blender: o corpo olha para -Y, a esquerda dele é +X. Medidas em metros no tamanho do herói.
@@ -15,8 +14,8 @@ import random
 import bpy
 from mathutils import Matrix, Vector
 
-from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, SIDES, VEINS
-from boss_knight_shapes import FRONT, SCALE, SHIELD, SMOOTH, TORN, Rig, Surface, blade, hoop, leaf, only, tube
+from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, SIDES
+from boss_knight_shapes import FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, Rig, Surface, blade, hoop, leaf, only, tube, vein
 
 HEAD_Y = 0.004
 # o casco: altura de desenho, frente, trás, meia largura
@@ -31,11 +30,14 @@ PLUME_CHAINS = (-0.8, 0.0, 0.8)
 PLUME_LINKS = 3
 # a crina de lado: (para trás, para cima) a partir do cume, e a meia largura da mecha em cada ponto
 PLUME_PATH = ((0.0, -0.015), (0.008, 0.120), (0.065, 0.225), (0.170, 0.225), (0.245, 0.120), (0.265, -0.02), (0.250, -0.16), (0.290, -0.30))
-PLUME_WIDTH = (0.012, 0.024, 0.044, 0.052, 0.044, 0.032, 0.018, 0.001)
+PLUME_WIDTH = (0.012, 0.022, 0.036, 0.042, 0.038, 0.030, 0.018, 0.001)
 PLUME_TURN = math.radians(-32.0)  # o arco cai para trás e para a direita dele: da frente, a coroa fica livre
 PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
 # cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda, largura
-LOCK_COUNT = 34
+LOCK_COUNT = 64
+# a segunda mecha, que sai por trás do ombro esquerdo: pontos a partir do pescoço, a corrente de ossos dela e os fios
+TAIL_PATH = ((0.03, 0.085, 0.02), (0.10, 0.135, 0.045), (0.19, 0.165, 0.030), (0.275, 0.175, -0.015), (0.345, 0.170, -0.085), (0.375, 0.160, -0.170), (0.360, 0.150, -0.245), (0.395, 0.140, -0.310))
+TAIL_CHAIN, TAIL_LOCKS = 3, 12
 
 
 def helm(rig: Rig) -> list:
@@ -62,19 +64,23 @@ def helm(rig: Rig) -> list:
     low, high = slit(0.0065, 0.004)
     chin = [skull.point(0.0, rig.z(height)) + FRONT * 0.026 for height in (1.664, 1.640, 1.600, 1.560)]
 
+    # a máscara: uma placa grande por lado, da têmpora ao queixo, que afina em V e desce até o alto do peito
+    face = [
+        *put("elmo_queixada", 100.0, -30.0, 1.735, 1.600, 0.046, 0.012, shape=SMOOTH, low=0.002),
+        *put("elmo_face", 66.0, -60.0, 1.700, 1.545, 0.044, 0.014, keel=0.010, low=0.006, shape=SMOOTH),
+    ]
+
     return [
         tube(rig, "elmo_casco", skull.rows([ring[0] for ring in rings], 20), head, MAIL),
         tube(rig, "pescoco", [hoop(neck, 0.052, 0.056, neck.z - 0.03), hoop(neck, 0.046, 0.050, rig.z(1.64))], lambda point, _row=None: {"Head": 1.0} if point.z > neck.z else {"neck_01": 1.0}, MAIL),
         tube(rig, "olhos", [[one, two, two - FRONT * -0.004] for one, two in zip(low, high)], head, EYES, True),
-        blade(rig, "elmo_bico", chin, [0.0045, 0.0035, 0.003, 0.0], FRONT, head, VEINS, 0.5),
-        # a máscara: uma placa grande por lado, da têmpora ao queixo, que afina em V e desce até o alto do peito
-        *put("elmo_queixada", 100.0, -30.0, 1.735, 1.600, 0.046, 0.012, shape=SMOOTH, low=0.002),
-        *put("elmo_face", 66.0, -60.0, 1.700, 1.545, 0.044, 0.014, keel=0.010, low=0.006, shape=SMOOTH),
+        blade(rig, "elmo_bico", chin, [0.0045, 0.0035, 0.003, 0.0], FRONT, head, POWER, 0.5),
         blade(rig, "elmo_nariz", [skull.point(0.0, rig.z(height)) + FRONT * rise for height, rise in ((1.672, 0.006), (1.640, 0.014), (1.590, 0.018), (1.535, 0.016))], [0.004, 0.013, 0.010, 0.0], FRONT, head, PLATE, 0.6),
         # a nuca, em telhas
         *(piece for step, top in enumerate((1.800, 1.750, 1.700)) for piece in put("elmo_nuca", 146.0, 8.0, top, top - 0.095, 0.040, 0.016 + 0.005 * step, shape=TORN)),
         *(leaf(rig, "elmo_espinha", skull, 180.0, rig.z(top), rig.z(top - 0.085), 0.022, head, RIM, lift=(0.008, 0.024), keel=0.010, shape=SHIELD, columns=3) for top in (1.805, 1.755, 1.705, 1.655)),
-        *crown(rig, skull), *plume(rig, Vector((0.0, HEAD_Y + 0.020, rig.z(1.798)))),
+        *(vein(rig, "elmo_fenda", face, skull, tuple((sign * turn, rig.z(height)) for turn, height in path), width, head) for path, width in ((((58.0, 1.665), (30.0, 1.630), (10.0, 1.590)), 0.0028), (((40.0, 1.735), (24.0, 1.712), (8.0, 1.690)), 0.0024)) for sign in SIDES.values()),
+        *face, *crown(rig, skull), *plume(rig, Vector((0.0, HEAD_Y + 0.020, rig.z(1.798)))),
     ]
 
 
@@ -100,15 +106,15 @@ def crown(rig: Rig, skull: Surface) -> list:
 
 def locks() -> list:
     """Muitas mechas finas: lado (-1 a 1), tamanho do arco, tamanho da queda, largura. As de fora do arco são as mais
-    compridas; uma em cada quatro é um fio solto."""
+    compridas; uma em cada três é um fio solto."""
     generator = random.Random(5)
     shapes = []
 
     for index in range(LOCK_COUNT):
         side = -1.0 + 2.0 * ((index * 0.618) % 1.0)
         full = generator.uniform(0.66, 1.2) - 0.18 * side * side
-        is_stray = index % 4 == 3
-        shapes.append((side, full, generator.uniform(0.6, 1.1) + 0.3 * is_stray + 0.12 * full, 0.2 if is_stray else generator.uniform(0.4, 0.62)))
+        is_stray = index % 3 == 2
+        shapes.append((side, full, generator.uniform(0.6, 1.1) + 0.35 * is_stray + 0.12 * full, 0.13 if is_stray else generator.uniform(0.26, 0.42)))
 
     return shapes
 
@@ -126,9 +132,18 @@ def plume(rig: Rig, top: Vector) -> list:
         return points
 
     joints = {chain: path(side, 1.0, 1.0)[PLUME_HELD:] for chain, side in enumerate(PLUME_CHAINS)}
+    neck = rig.head("neck_01")
+    tail = [neck + Vector(point) for point in TAIL_PATH]
+    joints[TAIL_CHAIN] = tail[PLUME_HELD:]
     add_plume_bones(rig.armature, joints)
+    generator = random.Random(9)
+    strays = []
 
-    return [lock(rig, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in locks()]
+    for _ in range(TAIL_LOCKS):
+        shift, reach = Vector([generator.uniform(-1.0, 1.0) for _ in range(3)]), generator.uniform(0.82, 1.08)
+        strays.append(lock(rig, [tail[0].lerp(point, reach) + shift * 0.004 * index for index, point in enumerate(tail)], TAIL_CHAIN, generator.uniform(0.18, 0.36)))
+
+    return strays + [lock(rig, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in locks()]
 
 
 def add_plume_bones(armature, joints: dict) -> None:

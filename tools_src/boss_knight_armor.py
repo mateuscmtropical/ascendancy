@@ -16,26 +16,24 @@ from mathutils import Vector
 
 import build_apparel as apparel
 from boss_knight_shapes import (
-    CRESCENT, DIAMOND, FRONT, RISING, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, lame, leaf, only, swag, tube,
+    CRESCENT, DIAMOND, FRONT, RISING, SCALE, SHIELD, SMOOTH, TORN, UP, POWER, Rig, Surface, blade, groove, lame, leaf, only, swag, tube, vein,
 )
 
 PLATE, RIM, MAIL, TABARD, LEATHER = "M_KnightPlate", "M_KnightRim", "M_KnightMail", "M_KnightCloth", "M_KnightLeather"
-EYES, VEINS, CREST, PANELS = "M_KnightEyes", "M_KnightVeins", "M_KnightCrest", "M_KnightPanels"
+EYES, CREST = "M_KnightEyes", "M_KnightCrest"
 # cor linear, rugosidade, metal (a tabela que build_apparel.py lê)
 apparel.CLOTH.update({
-    PLATE: ((0.020, 0.028, 0.065), 0.34, 0.85),
-    RIM: ((0.035, 0.05, 0.11), 0.3, 0.9),
-    MAIL: ((0.012, 0.014, 0.024), 0.6, 0.6),
+    PLATE: ((0.010, 0.014, 0.036), 0.33, 0.85),
+    RIM: ((0.022, 0.034, 0.095), 0.26, 0.9),
+    MAIL: ((0.008, 0.010, 0.020), 0.6, 0.6),
     TABARD: ((0.006, 0.010, 0.040), 0.9, 0.0),
     LEATHER: ((0.014, 0.014, 0.022), 0.7, 0.0),
     EYES: ((0.05, 0.40, 1.0), 0.4, 0.0),
-    VEINS: ((0.05, 0.40, 1.0), 0.4, 0.0),
-    CREST: ((0.015, 0.09, 0.55), 0.8, 0.0),
-    PANELS: ((0.01, 0.05, 0.14), 0.5, 0.0),
+    POWER: ((0.05, 0.40, 1.0), 0.4, 0.0),
+    CREST: ((0.62, 0.012, 0.010), 0.55, 0.0),
 })
-# força da emissão no .glb (o Godot importa como emission); o KnightModel ainda a sobe na segunda fase
-GLOW = {EYES: 4.0, VEINS: 4.0, CREST: 0.12, PANELS: 0.9}
-PANELS_LIGHT = (0.07, 0.42, 1.0)  # a luz das placas inteiras: sobre base escura, para o sol não as levar ao branco
+# força da emissão no .glb; a do POWER só vale no Blender, no jogo ele é outro material
+GLOW = {EYES: 4.0, POWER: 2.5, CREST: 0.55}
 SIDES = {"l": 1.0, "r": -1.0}
 CORE_Y = 0.028  # o meio do tronco, entre o peito e as costas
 # altura de desenho, meia largura, frente, costas
@@ -56,7 +54,7 @@ def light_up() -> None:
     """Põe a emissão de GLOW nos materiais acesos, antes de exportar."""
     for material in filter(None, map(bpy.data.materials.get, GLOW)):
         shader = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-        shader.inputs["Emission Color"].default_value = (*PANELS_LIGHT, 1.0) if material.name == PANELS else shader.inputs["Base Color"].default_value
+        shader.inputs["Emission Color"].default_value = shader.inputs["Base Color"].default_value
         shader.inputs["Emission Strength"].default_value = GLOW[material.name]
 
 
@@ -79,15 +77,16 @@ def cuirass(rig: Rig, body: Surface) -> list:
 
     suit = [rig.z(SUIT_FROM + (1.60 - SUIT_FROM) * step / 14.0) for step in range(15)]
 
-    return [
-        tube(rig, "malha_tronco", body.rows(suit, 20), rig.spine, MAIL),
+    plates = [
+        # o fundo das fendas é poder: aparece onde uma placa não chega na outra
+        tube(rig, "malha_tronco", body.rows(suit, 20), rig.spine, POWER),
         *pair("peitoral", 66.0, 1.485, 1.290, 0.088, -56.0, lift=(0.010, 0.030), keel=0.016, shape=TORN, thick=0.008),
         *pair("peitoral_alto", 34.0, 1.485, 1.385, 0.052, -26.0, lift=(0.022, 0.034), keel=0.010, shape=SHIELD, thick=0.007),
         *pair("costela", 90.0, 1.405, 1.200, 0.070, -60.0, lift=(0.006, 0.024), keel=0.012, shape=TORN, thick=0.007),
         *pair("costela_baixa", 102.0, 1.325, 1.135, 0.056, -58.0, lift=(0.004, 0.018), keel=0.010, shape=TORN, thick=0.006),
         *pair("flanco", 114.0, 1.255, 1.090, 0.050, -50.0, lift=(0.002, 0.016), keel=0.009, shape=TORN, thick=0.006),
         # a espinha de peixe: folhas claras que sobem do meio para os lados, e a lâmina escura que as parte
-        *(piece for step in range(4) for piece in pair("espinha", 3.0, 1.135 + 0.040 * step, 1.215 + 0.042 * step, 0.014 + 0.0025 * step, 30.0 + 5.0 * step, cloth=PANELS, lift=(0.018, 0.016), keel=0.005, shape=CRESCENT, columns=3)),
+        *(piece for step in range(4) for piece in pair("espinha", 3.0, 1.135 + 0.040 * step, 1.215 + 0.042 * step, 0.014 + 0.0025 * step, 30.0 + 5.0 * step, cloth=POWER, lift=(0.018, 0.016), keel=0.005, shape=CRESCENT, columns=3)),
         leaf(rig, "quilha", body, 0.0, rig.z(1.330), rig.z(1.085), 0.013, rig.spine, RIM, lift=(0.030, 0.018), keel=0.010, shape=DIAMOND),
         # costas
         *pair("omoplata", 128.0, 1.490, 1.290, 0.092, 40.0, lift=(0.008, 0.024), keel=0.014, shape=TORN, thick=0.007),
@@ -95,6 +94,18 @@ def cuirass(rig: Rig, body: Surface) -> list:
         *pair("dorso_baixo", 124.0, 1.265, 1.105, 0.056, 42.0, lift=(0.002, 0.014), keel=0.009, shape=TORN, thick=0.006),
         *(leaf(rig, "vertebra", body, 180.0, rig.z(high), rig.z(high - 0.085), 0.024, rig.spine, RIM, lift=(0.010, 0.030), keel=0.010, shape=SHIELD, columns=3) for high in (1.47, 1.40, 1.33, 1.26, 1.19)),
         *(piece for sign in SIDES.values() for piece in star(rig, body, sign)),
+    ]
+    # (caminho pela esquerda, meia largura): os V do peito, das costelas e das costas
+    lines = (
+        (((40.0, 1.405), (22.0, 1.355), (5.0, 1.300)), 0.0042), (((24.0, 1.440), (13.0, 1.395), (4.0, 1.350)), 0.0038), (((62.0, 1.420), (52.0, 1.350), (30.0, 1.305)), 0.0030),
+        (((76.0, 1.330), (56.0, 1.270), (34.0, 1.235)), 0.0032), (((88.0, 1.255), (66.0, 1.200), (44.0, 1.165)), 0.0028),
+        (((150.0, 1.440), (162.0, 1.380), (171.0, 1.310)), 0.0038), (((128.0, 1.360), (148.0, 1.280), (168.0, 1.220)), 0.0030),
+    )
+
+    return plates + [
+        vein(rig, "fenda", plates, body, tuple((sign * turn, rig.z(height)) for turn, height in path), width, rig.spine)
+        for path, width in lines
+        for sign in SIDES.values()
     ]
 
 
@@ -119,7 +130,7 @@ def collar(rig: Rig, body: Surface) -> list:
     """Escamas claras do peito ao queixo, em V, e em volta delas a gola alta de lâminas irregulares, aberta na frente."""
     scales = [
         leaf(
-            rig, "escama", body, (index - (count - 1) / 2.0) * spread, rig.z(high), rig.z(high - drop + abs(index - (count - 1) / 2.0) * 0.010), width, rig.spine, PANELS,
+            rig, "escama", body, (index - (count - 1) / 2.0) * spread, rig.z(high), rig.z(high - drop + abs(index - (count - 1) / 2.0) * 0.010), width, rig.spine, POWER,
             lift=(0.004, 0.013), keel=0.004, shape=SHIELD, thick=0.004, columns=3,
         )
         for high, count, spread, width, drop in ((1.605, 3, 30.0, 0.017, 0.045), (1.578, 4, 27.0, 0.018, 0.045), (1.550, 5, 24.0, 0.021, 0.048), (1.520, 4, 24.0, 0.023, 0.052), (1.488, 3, 19.0, 0.024, 0.060), (1.450, 2, 15.0, 0.023, 0.062))
@@ -158,18 +169,24 @@ def shoulder(rig: Rig, side: str) -> list:
     ]
     dome = Surface(rings, FRONT, Vector((sign, 0.0, 0.0)))
 
-    def tier(name: str, swing: float, high: float, tips: tuple, bay: float) -> object:
+    def tier(name: str, swing: float, high: float, tips: tuple, bay: float) -> list:
         hold = {f"clavicle_{side}": 1.0 - swing, f"upperarm_{side}": swing}
         points = [(turn, rig.z(height) + lifted, out) for turn, height, out in tips]
 
-        return lame(rig, name, dome, rig.z(high) + lifted, points, lambda _point: hold, PLATE, bay, 0.008, move=lambda point: rig.settle(point, side, swing))
+        def settled(point: Vector) -> Vector:
+            return rig.settle(point, side, swing)
+
+        return [
+            lame(rig, name, dome, rig.z(high) + lifted, points, lambda _point: hold, PLATE, bay, 0.008, move=settled),
+            groove(rig, "ombreira_fenda", dome, rig.z(high) + lifted, points[1:-1], lambda _point: hold, bay, move=settled),
+        ]
 
     # cada andar tem a ponta grande para fora (90 graus) noutra altura e outro tamanho
     return [
         tube(rig, "ombreira_base", [[rig.settle(point, side, 0.4) for point in row] for row in dome.rows([ring[0] for ring in rings[:-1]], 12, -0.014)], lambda _point: {f"clavicle_{side}": 0.6, f"upperarm_{side}": 0.4}, MAIL),
-        tier("ombreira_a", 0.65, 1.470, ((0.0, 1.400, 0.004), (34.0, 1.330, 0.022), (76.0, 1.318, 0.108), (108.0, 1.345, 0.092), (146.0, 1.325, 0.036), (182.0, 1.400, 0.004)), 0.42),
-        tier("ombreira_b", 0.40, 1.548, ((-38.0, 1.450, 0.006), (26.0, 1.390, 0.026), (70.0, 1.408, 0.104), (106.0, 1.432, 0.086), (134.0, 1.398, 0.050), (172.0, 1.410, 0.034), (222.0, 1.470, 0.006)), 0.44),
-        tier("ombreira_c", 0.20, 1.6115, ((-62.0, 1.520, 0.010), (16.0, 1.462, 0.028), (62.0, 1.482, 0.078), (100.0, 1.512, 0.062), (150.0, 1.480, 0.040), (242.0, 1.530, 0.010)), 0.40),
+        *tier("ombreira_a", 0.65, 1.470, ((0.0, 1.400, 0.004), (34.0, 1.330, 0.022), (76.0, 1.318, 0.108), (108.0, 1.345, 0.092), (146.0, 1.325, 0.036), (182.0, 1.400, 0.004)), 0.42),
+        *tier("ombreira_b", 0.40, 1.548, ((-38.0, 1.450, 0.006), (26.0, 1.390, 0.026), (70.0, 1.408, 0.104), (106.0, 1.432, 0.086), (134.0, 1.398, 0.050), (172.0, 1.410, 0.034), (222.0, 1.470, 0.006)), 0.44),
+        *tier("ombreira_c", 0.20, 1.6115, ((-62.0, 1.520, 0.010), (16.0, 1.462, 0.028), (62.0, 1.482, 0.078), (100.0, 1.512, 0.062), (150.0, 1.480, 0.040), (242.0, 1.530, 0.010)), 0.40),
         *spears(rig, side, Vector((joint.x, joint.y - 0.01, rig.z(1.575) + lifted))),
     ]
 
@@ -206,13 +223,13 @@ def hips(rig: Rig, body: Surface) -> list:
 
         return lame(rig, "cinto", body, rig.z(high), whole, rig.spine, cloth, 0.38, 0.007, 0.008, 3)
 
-    return [
+    skirt = [
         belt(1.095, ((0.0, 0.985, 0.022), (46.0, 1.010, 0.022), (96.0, 0.985, 0.040), (140.0, 1.005, 0.026), (180.0, 0.985, 0.022))),
         belt(1.135, ((0.0, 1.035, 0.022), (34.0, 1.060, 0.022), (78.0, 1.035, 0.034), (128.0, 1.050, 0.024), (180.0, 1.035, 0.022))),
         belt(1.175, ((0.0, 1.090, 0.022), (56.0, 1.112, 0.022), (108.0, 1.092, 0.030), (180.0, 1.100, 0.022)), LEATHER),
         leaf(rig, "lingueta", body, 0.0, rig.z(1.150), rig.z(0.960), 0.030, rig.spine, RIM, lift=(0.032, 0.038), keel=0.016, shape=DIAMOND, thick=0.008),
         # a peça central: arcos claros um sob o outro, fechando em ponta
-        *(swag(rig, "arco", body, 40.0 - 7.0 * step, rig.z(1.010 - 0.030 * step), rig.z(0.945 - 0.040 * step), 0.014, 0.014 - 0.003 * step, only("pelvis"), PANELS) for step in range(3)),
+        *(swag(rig, "arco", body, 40.0 - 7.0 * step, rig.z(1.010 - 0.030 * step), rig.z(0.945 - 0.040 * step), 0.014, 0.014 - 0.003 * step, only("pelvis"), POWER) for step in range(3)),
         leaf(rig, "tanga", body, 0.0, rig.z(0.985), rig.z(0.800), 0.046, only("pelvis"), PLATE, lift=(0.002, 0.006), keel=0.012, shape=SCALE, thick=0.005),
         leaf(rig, "cauda", body, 180.0, rig.z(1.000), rig.z(0.800), 0.050, only("pelvis"), PLATE, lift=(0.010, 0.040), keel=0.016, shape=SHIELD, thick=0.007),
         *(
@@ -224,6 +241,14 @@ def hips(rig: Rig, body: Surface) -> list:
             )
         ),
     ]
+    # um V aceso em cada escudo do lado
+    marks = [
+        vein(rig, "fenda", skirt, body, tuple((sign * turn, rig.z(height)) for turn, height in path), width, hang)
+        for path, width in ((((74.0, 0.965), (90.0, 0.900), (108.0, 0.960)), 0.0030), (((44.0, 0.930), (54.0, 0.850), (66.0, 0.925)), 0.0026))
+        for sign in SIDES.values()
+    ]
+
+    return skirt + marks
 
 
 def trunk(rig: Rig) -> list:

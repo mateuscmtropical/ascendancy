@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/flame_ribbon.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/knight_power_noise.tres" id="2_noise"]
+[ext_resource type="Texture2D" path="res://art/vfx/knight_power_ramp.tres" id="3_ramp"]
+
+[resource]
+resource_name = "M_KnightWisps"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/heat_ramp = ExtResource("3_ramp")
+shader_parameter/energy = 1.1
+shader_parameter/scroll_speed = 1.1
+shader_parameter/lick_reach = 0.45
+shader_parameter/lick_speed = 5.0
+shader_parameter/release_rate = 1.5
+shader_parameter/release_reach = 0.55

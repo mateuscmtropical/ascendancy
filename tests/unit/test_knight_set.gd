@@ -1,8 +1,8 @@
 extends GutTest
 ## O set do cavaleiro renegado (tools_src/build_knight_set.py): as cinco peças existem nos dois
 ## corpos, entram skinadas no esqueleto do herói pelo PlayerOutfit, o elmo esconde o cabelo, a capa
-## traz o pano solto e os veios azuis chegam acesos do .glb, com a emissão acima de 1 (o limiar do
-## brilho dos ambientes), sem o jogo precisar acender nada.
+## traz o pano solto e o azul das placas é poder que corre, já no .glb importado, sem o jogo
+## precisar acender nada.
 
 const PIECES: Array[StringName] = [
 	&"elmo_cavaleiro",
@@ -19,7 +19,6 @@ const LIT_PIECES: Array[StringName] = [
 	&"grevas_cavaleiro",
 ]
 const HERO: PackedScene = preload("res://art/characters/adventurer_male.gltf")
-const VEINS: String = "M_KnightVeins"
 const SWAY_ROOT: String = "sway_0_0"
 
 var _skeleton: Skeleton3D
@@ -73,22 +72,24 @@ func test_the_plume_hangs_loose_from_the_head() -> void:
 	assert_eq(_skeleton.find_children("*", "ApparelSway", false, false).size(), 0)
 
 
-func test_the_veins_come_lit_from_the_model() -> void:
+func test_the_blue_of_every_plate_is_running_power() -> void:
 	for piece in LIT_PIECES:
 		var mesh: MeshInstance3D = PlayerOutfit.put_on(piece, _skeleton, "male")
-		var veins: BaseMaterial3D = _material_named(mesh, VEINS)
+		var surface: int = PowerWisps.surface_of(mesh.mesh)
 
-		assert_not_null(veins, piece)
-		assert_true(veins.emission_enabled, piece)
-		assert_gt(veins.emission_energy_multiplier, 1.0, piece)
-		assert_gt(veins.emission.b, veins.emission.r, "%s glows blue" % piece)
+		assert_gte(surface, 0, piece)
+		assert_true(mesh.get_active_material(surface) is ShaderMaterial, piece)
 
 
-func _material_named(mesh: MeshInstance3D, material_name: String) -> BaseMaterial3D:
-	for surface in mesh.mesh.get_surface_count():
-		var material: BaseMaterial3D = mesh.get_active_material(surface) as BaseMaterial3D
+func test_the_wisps_follow_the_bone_of_whoever_wears_the_helm() -> void:
+	var helm: MeshInstance3D = PlayerOutfit.put_on(&"elmo_cavaleiro", _skeleton, "male")
+	var wisps: PowerWisps = helm.find_children("*", "PowerWisps", false, false)[0]
+	var before: Transform3D
+	var head: int = _skeleton.find_bone("Head")
 
-		if material != null and material.resource_name == material_name:
-			return material
+	await wait_process_frames(2)
+	before = wisps.global_transform
+	_skeleton.set_bone_pose_rotation(head, Quaternion(Vector3.UP, 1.0))
+	await wait_process_frames(2)
 
-	return null
+	assert_false(wisps.global_transform.is_equal_approx(before))

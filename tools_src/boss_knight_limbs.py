@@ -11,8 +11,8 @@ import math
 from mathutils import Vector
 
 import build_apparel as apparel
-from boss_knight_armor import MAIL, PANELS, PLATE, RIM, SIDES
-from boss_knight_shapes import DIAMOND, FRONT, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, leaf, sheet, thorn, tube
+from boss_knight_armor import MAIL, PLATE, RIM, SIDES
+from boss_knight_shapes import DIAMOND, FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, leaf, sheet, thorn, tube, vein
 
 # t e raios: frente, trás, fora, dentro
 ARM = (
@@ -26,7 +26,7 @@ LEG = (
 )
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 # o pé: y a partir do tornozelo (frente negativa), meia largura, altura do peito do pé
-FOOT = ((0.056, 0.022, 0.050), (0.036, 0.034, 0.100), (-0.024, 0.037, 0.130), (-0.072, 0.040, 0.106), (-0.122, 0.042, 0.080), (-0.166, 0.037, 0.058), (-0.206, 0.024, 0.038), (-0.258, 0.002, 0.012))
+FOOT = ((0.056, 0.022, 0.050), (0.036, 0.034, 0.100), (-0.024, 0.037, 0.130), (-0.072, 0.040, 0.106), (-0.122, 0.042, 0.080), (-0.166, 0.037, 0.058), (-0.206, 0.025, 0.042), (-0.246, 0.013, 0.030), (-0.290, 0.002, 0.012))
 FOOT_BEND = -0.143  # a dobra dos dedos (ball)
 
 
@@ -61,6 +61,10 @@ class Limb:
             for turn, lean, start, end, width, tip in spots
         ]
 
+    def veins(self, rig: Rig, plates: list, lines: tuple) -> list:
+        """Fendas de poder sobre as placas: (caminho em (ângulo, t), meia largura)."""
+        return [vein(rig, "fenda", plates, self.surface, path, width, self.hold) for path, width in lines]
+
 
 # ---------- braços ----------
 
@@ -76,7 +80,7 @@ def upper_arm(rig: Rig, arm: Limb) -> list:
     """Escamas claras na frente do braço e placas escuras por fora e por trás."""
     return [
         arm.suit(rig, "malha_braco", -0.08, 1.12, 9),
-        *arm.plates(rig, "braco_escama", tuple((turn, 0.0, 0.36 + 0.13 * step, 0.55 + 0.13 * step, 0.020, 0.013) for step in range(4) for turn in (-14.0 + 10.0 * (step % 2), 26.0 + 10.0 * (step % 2))), PANELS, keel=0.004, shape=SHIELD, columns=3),
+        *arm.plates(rig, "braco_escama", tuple((turn, 0.0, 0.36 + 0.13 * step, 0.55 + 0.13 * step, 0.020, 0.013) for step in range(4) for turn in (-14.0 + 10.0 * (step % 2), 26.0 + 10.0 * (step % 2))), POWER, keel=0.004, shape=SHIELD, columns=3),
         *arm.plates(rig, "braco_placa", ((92.0, 0.0, 0.22, 0.62, 0.040, 0.016), (150.0, 0.0, 0.20, 0.64, 0.038, 0.016), (104.0, 4.0, 0.48, 0.92, 0.036, 0.014), (164.0, 0.0, 0.50, 0.94, 0.034, 0.014))),
     ]
 
@@ -107,7 +111,7 @@ def forearm(rig: Rig, arm: Limb) -> list:
         for spot, length in ((1.34, 0.055), (1.50, 0.048), (1.66, 0.042))
     ]
 
-    return [
+    plates = [
         arm.suit(rig, "malha_antebraco", 0.88, 2.06, 9),
         # a cotoveleira: folhas abertas para cima e para baixo da dobra, e a estrela de espinhos por fora
         *arm.plates(rig, "cotovelo", ((20.0, 0.0, 1.06, 0.76, 0.036, 0.026), (88.0, 0.0, 1.06, 0.70, 0.038, 0.034), (156.0, 0.0, 1.06, 0.74, 0.036, 0.030)), low=0.012, keel=0.010),
@@ -118,6 +122,8 @@ def forearm(rig: Rig, arm: Limb) -> list:
         *arm.plates(rig, "punho", ((84.0, 0.0, 2.02, 1.62, 0.030, 0.040), (140.0, 0.0, 2.02, 1.66, 0.028, 0.032), (28.0, 0.0, 2.02, 1.68, 0.027, 0.026), (-40.0, 0.0, 2.02, 1.74, 0.026, 0.018), (212.0, 0.0, 2.02, 1.74, 0.026, 0.020)), low=0.006, keel=0.008),
         *barbs,
     ]
+
+    return plates + arm.veins(rig, plates, ((((62.0, 1.06), (88.0, 1.18), (116.0, 1.06)), 0.0034), (((-20.0, 1.30), (4.0, 1.52), (22.0, 1.80)), 0.0026), (((128.0, 1.34), (118.0, 1.55), (112.0, 1.80)), 0.0026), (((40.0, 1.88), (70.0, 1.78), (100.0, 1.88)), 0.0030)))
 
 
 def hand(rig: Rig, side: str) -> list:
@@ -165,12 +171,14 @@ def leg(rig: Rig, side: str) -> list:
 
         return thorn(rig, "gancho", root, way, UP, length, 0.013, way.cross(UP), leg.hold, RIM)
 
-    return [
+    plates = [
         leg.suit(rig, "malha_perna", 0.04, 2.0, 15),
         # a coxa: poucas placas grandes e lisas, a de fora por cima da da frente, com uma fenda em diagonal entre elas
         *leg.plates(rig, "coxa_tras", ((184.0, 0.0, 0.08, 0.66, 0.072, 0.010), (-88.0, 0.0, 0.14, 0.74, 0.056, 0.008), (186.0, 0.0, 0.52, 0.90, 0.052, 0.010)), shape=SMOOTH),
         *leg.plates(rig, "coxa", ((-14.0, 6.0, 0.08, 0.80, 0.072, 0.012),), keel=0.014, shape=SMOOTH),
         *leg.plates(rig, "coxa_fora", ((104.0, -22.0, 0.10, 0.70, 0.074, 0.014), (96.0, -58.0, 0.46, 0.88, 0.056, 0.016)), keel=0.012, shape=SMOOTH, low=0.007),
+        # os V das placas do tronco seguem pela coxa: lâminas dos dois lados que se encontram na frente
+        *leg.plates(rig, "coxa_lamina", tuple((sided * 70.0, sided * -60.0, start, start + 0.34, 0.044, 0.020) for sided in (1.0, -1.0) for start in (0.12, 0.32, 0.50)), keel=0.009, low=0.010),
         # o joelho: uma ponta larga sobre outra, e a asa grande do lado de fora
         *leg.plates(rig, "joelho", ((0.0, 0.0, 0.94, 1.40, 0.052, 0.012), (0.0, 0.0, 0.74, 1.18, 0.062, 0.028)), keel=0.026, shape=DIAMOND, low=0.010),
         *leg.plates(rig, "joelho_asa", ((82.0, 14.0, 0.84, 1.30, 0.056, 0.050), (-78.0, -10.0, 0.88, 1.22, 0.040, 0.014)), low=0.002, keel=0.014, shape=DIAMOND),
@@ -183,6 +191,9 @@ def leg(rig: Rig, side: str) -> list:
         hook(96.0, 1.22, 0.075, out), hook(100.0, 1.70, 0.130, out), hook(-92.0, 1.84, 0.055, -out),
         hook(168.0, 1.34, 0.085, -FRONT + out * 0.3), hook(180.0, 1.76, 0.095, -FRONT),
     ]
+    creases = tuple((((sided * 58.0, start), (sided * 30.0, start + 0.13), (sided * 6.0, start + 0.27)), width) for sided in (1.0, -1.0) for start, width in ((0.16, 0.0028), (0.38, 0.0026), (1.22, 0.0024), (1.44, 0.0022), (1.66, 0.0020)))
+
+    return plates + leg.veins(rig, plates, (*creases, (((-26.0, 0.94), (0.0, 1.12), (26.0, 0.94)), 0.0030)))
 
 
 def foot(rig: Rig, side: str) -> list:
@@ -219,10 +230,15 @@ def foot(rig: Rig, side: str) -> list:
         center = base + Vector((0.0, (start + end) / 2.0, 0.02))
         lames.append(sheet(rig, "escarpe", rows, [[(center - point).normalized() * 0.005 for point in row] for row in rows], hold, PLATE))
 
+    # o bico e as garras: do alto dos dedos avançam e descem em gancho
+    claws = [
+        blade(rig, "bota_garra", [base + Vector((aside, back, up)) for back, up in ((start, tall), (start - reach * 0.45, tall + 0.008), (start - reach * 0.82, tall * 0.62), (start - reach, 0.005))], [0.011, 0.012, 0.007, 0.0], UP, hold, RIM, 0.75)
+        for aside, start, reach, tall in ((0.0, -0.218, 0.105, 0.040), (0.026, -0.180, 0.092, 0.036), (-0.026, -0.180, 0.092, 0.036))
+    ]
     crest = base + Vector((0.0, -0.046, 0.116))
 
     return [
-        tube(rig, "bota", [section(*ring) for ring in FOOT], hold, PLATE, True), *lames,
+        tube(rig, "bota", [section(*ring) for ring in FOOT], hold, PLATE, True), *lames, *claws,
         thorn(rig, "bota_gancho", crest, FRONT * 0.6 + UP * 0.5, UP, 0.075, 0.012, Vector((1.0, 0.0, 0.0)), hold, RIM),
         thorn(rig, "bota_gancho", crest + Vector((0.0, -0.100, -0.044)), FRONT * 0.5 + UP * 0.6, UP + FRONT * -0.3, 0.075, 0.010, Vector((1.0, 0.0, 0.0)), hold, RIM),
         thorn(rig, "bota_espora", base + Vector((0.0, 0.050, 0.050)), -FRONT, UP, 0.060, 0.012, Vector((1.0, 0.0, 0.0)), hold, RIM),

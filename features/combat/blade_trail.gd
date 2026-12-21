@@ -59,8 +59,8 @@ func _exit_tree() -> void:
 
 
 ## Just before the frame is drawn, after the skeleton moved the hand: the newest edge goes where the
-## blade is drawn. Read in _process it lagged a frame behind, and in a fast cut the ribbon hung in the
-## air apart from the blade (blind review, 2026-12-13).
+## blade is drawn. Read in _process it lagged a frame behind, and in a fast cut the ribbon hung in
+## the air apart from the blade (blind review, 2026-12-13).
 func _catch_up() -> void:
 	var last: int = _tips.size() - 1
 
@@ -83,6 +83,10 @@ func start_cut() -> void:
 
 func stop_cut() -> void:
 	_is_cutting = false
+
+
+func is_cutting_now() -> bool:
+	return _is_cutting
 
 
 func is_fading() -> bool:

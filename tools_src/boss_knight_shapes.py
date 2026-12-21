@@ -18,9 +18,11 @@ from bisect import bisect_right
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import build_apparel as apparel
 
+POWER = "M_KnightPower"  # o azul que corre: no jogo vira art/vfx/knight_power.tres (knight_power_import.gd)
 CREASE = math.radians(24.0)  # arestas vivas: só o que é quase plano fica liso
 HANG_DEGREES = 80.0  # quanto o braço desce da pose do esqueleto até a pose da figura
 FRONT, UP = Vector((0.0, -1.0, 0.0)), Vector((0.0, 0.0, 1.0))
@@ -249,10 +251,8 @@ def moved(rows: list, inner: list, move) -> tuple:
     return rows, [[deep - point for deep, point in zip(low, row)] for low, row in zip(inner, rows)]
 
 
-def lame(rig: Rig, name: str, surface: Surface, high: float, tips: list, weights, cloth: str, bay: float = 0.4, thick: float = 0.007, low: float = 0.004, steps: int = 4, move=None):
-    """Uma lâmina larga que abraça o corpo, de borda curva entre pontas: tips = (ângulo, altura, quanto abre). Entre
-    duas pontas a borda recua em arco, `bay` do caminho até o alto, e abre menos. A abertura cresce para a borda, então
-    a ponta sai para fora como um bico."""
+def hem_rows(surface: Surface, high: float, tips: list, bay: float, low: float, steps: int, shares: tuple) -> list:
+    """As linhas de uma lâmina larga (lame), do alto à borda: em cada uma, (ponto do corpo, normal, altura)."""
     hem = []
 
     for one, two in zip(tips, tips[1:]):
@@ -263,14 +263,67 @@ def lame(rig: Rig, name: str, surface: Surface, high: float, tips: list, weights
             hem.append((turn, spot + (high - spot) * bay * arc, flare * (1.0 - 0.45 * arc)))
 
     hem.append(tips[-1])
+
+    return [[(surface.point(turn, high + (spot - high) * share), surface.normal(turn, high + (spot - high) * share), low + flare * share ** 2.2) for turn, spot, flare in hem] for share in shares]
+
+
+def lame(rig: Rig, name: str, surface: Surface, high: float, tips: list, weights, cloth: str, bay: float = 0.4, thick: float = 0.007, low: float = 0.004, steps: int = 4, move=None):
+    """Uma lâmina larga que abraça o corpo, de borda curva entre pontas: tips = (ângulo, altura, quanto abre). Entre
+    duas pontas a borda recua em arco, `bay` do caminho até o alto, e abre menos. A abertura cresce para a borda, então
+    a ponta sai para fora como um bico."""
+    rows = hem_rows(surface, high, tips, bay, low, steps, (0.0, 0.35, 0.7, 1.0))
+    outer = [[point + normal * lift for point, normal, lift in row] for row in rows]
+    inner = [[point + normal * (lift - thick) for point, normal, lift in row] for row in rows]
+
+    return sheet(rig, name, *moved(outer, inner, move), weights, cloth)
+
+
+def groove(rig: Rig, name: str, surface: Surface, high: float, tips: list, weights, bay: float = 0.4, low: float = 0.004, steps: int = 4, move=None, shares: tuple = (0.80, 0.865)):
+    """O sulco de poder que acompanha a borda da lâmina de mesmas medidas (lame), um fio acima dela."""
+    rows = hem_rows(surface, high, tips, bay, low, steps, shares)
+    outer = [[point + normal * (lift + 0.0035) for point, normal, lift in row] for row in rows]
+    inner = [[point + normal * (lift - 0.003) for point, normal, lift in row] for row in rows]
+
+    return sheet(rig, name, *moved(outer, inner, move), weights, POWER)
+
+
+def vein(rig: Rig, name: str, plates: list, surface: Surface, path: tuple, width: float, weights, steps: int = 5):
+    """Uma fenda de poder que corre sobre as placas já feitas: path = (ângulo, altura) na superfície. Cada ponto é
+    lançado de fora contra elas, então a fenda assenta em qualquer camada; afina nas duas pontas."""
+    trees = [BVHTree.FromPolygons([obj.matrix_world @ vertex.co for vertex in obj.data.vertices], [polygon.vertices[:] for polygon in obj.data.polygons]) for obj in plates]
+    spots = [(one[0] + (two[0] - one[0]) * step / steps, one[1] + (two[1] - one[1]) * step / steps) for one, two in zip(path, path[1:]) for step in range(steps)] + [path[-1]]
+    points, normals = [], []
+
+    for turn, spot in spots:
+        normal, base = surface.normal(turn, spot), surface.point(turn, spot)
+        hits = [hit[0] for hit in (tree.ray_cast(base + normal * 0.20, -normal, 0.20) for tree in trees) if hit[0]]
+        points.append(max(hits, key=lambda hit: (hit - base).dot(normal), default=base) + normal * 0.0012)
+        normals.append(normal)
+
     rows, inner = [], []
 
-    for share in (0.0, 0.35, 0.7, 1.0):
-        row = [(surface.point(turn, high + (spot - high) * share), surface.normal(turn, high + (spot - high) * share), low + flare * share ** 2.2) for turn, spot, flare in hem]
-        rows.append([point + normal * lift for point, normal, lift in row])
-        inner.append([point + normal * (lift - thick) for point, normal, lift in row])
+    for index, (point, normal) in enumerate(zip(points, normals)):
+        along = (points[min(index + 1, len(points) - 1)] - points[max(index - 1, 0)]).normalized()
+        side = along.cross(normal).normalized() * max(width * math.sin(math.pi * (0.06 + 0.88 * index / (len(points) - 1))), 0.0006)
+        rows.append([point - side, point + normal * 0.0012, point + side])
+        inner.append([deep - normal * 0.004 for deep in rows[-1]])
 
-    return sheet(rig, name, *moved(rows, inner, move), weights, cloth)
+    return sheet(rig, name, *moved(rows, inner, None), weights, POWER)
+
+
+def charge(pieces: list) -> None:
+    """Escreve em toda malha o UV que blade_energy.gdshader lê no poder da armadura: x = a altura no corpo mais 1 e
+    y abaixo de -0,5, que muda em volta dele. O exportador glTF vira o V."""
+    for obj in pieces:
+        for layer in list(obj.data.uv_layers):
+            obj.data.uv_layers.remove(layer)
+
+        layer = obj.data.uv_layers.new(name="UVMap")
+        spots = [obj.matrix_world @ vertex.co for vertex in obj.data.vertices]
+
+        for loop in obj.data.loops:
+            spot = spots[loop.vertex_index]
+            layer.data[loop.index].uv = (1.0 + spot.z, 1.0 + 1.6 + 0.5 * (spot.x + spot.y))
 
 
 def swag(rig: Rig, name: str, surface: Surface, half: float, side_spot: float, middle_spot: float, width: float, lift: float, weights, cloth: str, thick: float = 0.006):

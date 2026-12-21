@@ -4,10 +4,10 @@ floor key (art/bosses/floor_key.glb). The armour itself is in boss_knight_armor.
 
 The body is the adventurer's, on the same 65-bone skeleton, so every two-handed clip of the hero fits him; nothing
 of the hero shows: the skin under the plate is dyed as mail and every plate is made here, the same plates as the set
-he leaves (build_knight_set.py). He is made at the hero's size; the game grows him (BossCatalog "size"). The eyes, the
-veins of light on the plates have their own materials (M_KnightEyes, M_KnightVeins), already lit blue in the .glb:
-KnightModel lights them brighter in the second phase. The edges and the drawing of the blade (M_KnightRunes) are
-energy, not steel: blade_energy_import.gd hangs BladeEnergy on the imported sword, which animates them.
+he leaves (build_knight_set.py). He is made at the hero's size; the game grows him (BossCatalog "size"). The eyes
+have their own material (M_KnightEyes), lit blue in the .glb. The slits between the plates, the pale scales and the
+edges and drawing of the blade (M_KnightPower) are power, not paint: knight_power_import.gd swaps in the animated
+material and hangs the wisps (PowerWisps, BladeEnergy).
 
 Usage:
   blender -b --factory-startup -P tools_src/build_boss_knight.py [-- espada chave corpo]
@@ -28,6 +28,7 @@ import build_apparel as apparel  # noqa: E402
 import build_knight_set as knight_set  # noqa: E402
 import build_starter_weapons as arms  # noqa: E402
 import build_town_houses as town  # noqa: E402
+from boss_knight_shapes import charge  # noqa: E402
 from boss_knight_sword import build_sword  # noqa: E402
 from shop_props_common import lathe, ring  # noqa: E402
 
@@ -91,7 +92,7 @@ def build_prop(name: str, recipe, folder: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="chefe_") as texture_dir:
         builder = town.Builder(name)
         builder.materials["madeira"] = town.textured_material("M_WeaponWood", arms.painted_texture(Path(texture_dir)), roughness=0.85)
-        builder.materials["runas"] = town.plain_material("M_KnightRunes", town.srgb(RUNE_BLUE), 0.4, 0.0, RUNE_GLOW)
+        builder.materials["runas"] = town.plain_material("M_KnightPower", town.srgb(RUNE_BLUE), 0.4, 0.0, RUNE_GLOW)
         arms.SMOOTH_PIECES.clear()
         arms.IRON_EDGE, arms.IRON_FLAT = STEEL_EDGE, STEEL_FLAT
         arms.OUTPUT_DIR = folder
@@ -109,6 +110,7 @@ def build_body() -> None:
         bpy.data.objects.remove(obj, do_unlink=True)
 
     armor.light_up()
+    charge(made)
     # mais alto e mais esguio que o herói: a escala é do esqueleto inteiro, então os clipes dele continuam valendo
     armature.scale = [size * slim for size, slim in zip(armature.scale, SLIM)]
     export_body(armature, made)
@@ -116,9 +118,6 @@ def build_body() -> None:
 
 def export_body(armature, pieces: list) -> None:
     for obj in pieces:
-        for layer in list(obj.data.uv_layers):
-            obj.data.uv_layers.remove(layer)
-
         for attribute in list(obj.data.color_attributes):
             obj.data.color_attributes.remove(attribute)
 

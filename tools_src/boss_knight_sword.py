@@ -1,7 +1,7 @@
 """A espada grande do cavaleiro renegado (build_boss_knight.py): lâmina larguíssima na base, que abre em duas asas
 para trás em V, e o cabo sai do meio delas, sem guarda em cruz. Os dois fios têm degraus e dentes curvos perto da
 base, desiguais entre si, e correm lisos do meio até a ponta comprida. O miolo é de aço escuro; os fios e o galho de luz em
-curva do miolo são energia, não aço: um material só (POWER), que o jogo anima (blade_energy.gdshader). A UV diz ao
+curva do miolo são energia, não aço: um material só (POWER), que o jogo anima (knight_power.tres). A UV diz ao
 shader onde está cada ponto: U é a parte do comprimento e V, a largura do fio (POWER_V). Proporção: a lâmina vai quase do ombro dele ao chão.
 
 A pegada fica na origem e a lâmina sobe em +Z, larga em X. `build_sword` serve a qualquer tamanho.
