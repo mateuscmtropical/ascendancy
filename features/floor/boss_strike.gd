@@ -34,6 +34,22 @@ static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> 
 	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), boss)
 
 
+## A lâmina corta perto de cada acerto: de span.x segundos antes até span.y depois.
+static func is_cutting(strikes: Array, clock: float, span: Vector2) -> bool:
+	return strikes.any(
+		func(strike: Vector4) -> bool:
+			return clock >= strike.x - span.x and clock <= strike.x + span.y
+	)
+
+
+## O acerto com a força do berserk (rage no BossCatalog), sem passar do teto dele.
+static func angered(strike: Vector4, rage: Dictionary) -> Vector4:
+	if not rage.is_empty():
+		strike.y = minf(strike.y * rage["damage"], rage["most"])
+
+	return strike
+
+
 ## O golpe do herói bate no chefe que está trocando de fase e não entra: só a faísca do broquel.
 static func ward_off(boss: Creature, impact: Impact) -> void:
 	if CreatureShape.is_within_impact_reach(boss, impact):

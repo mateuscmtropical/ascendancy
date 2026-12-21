@@ -23,8 +23,6 @@ const RISE_SECONDS: float = 2.4
 const COMMIT_SECONDS: float = 0.3
 ## Quanto vira por segundo acompanhando o herói no aviso (rad).
 const TRACK_TURN: float = 3.6
-## O avanço do golpe para a isto do herói, para a lâmina e não o corpo chegar nele.
-const STOP_SHORT: float = 1.9
 ## Espera entre a abertura e o próximo golpe (pause no BossCatalog troca).
 const PAUSE_SECONDS: Vector2 = Vector2(0.35, 0.9)
 ## Perto disto ele anda; de mais longe, corre.
@@ -57,7 +55,11 @@ var _last_move: StringName = &""
 var _strikes_done: int = 0
 var _open_seconds: float = 0.0
 var _pause: float = 0.0
-var _step_speeds: Array[float] = []
+var _steps: BossSteps = BossSteps.new()
+## Acertos deste golpe cuja lâmina já soou.
+var _cuts_heard: int = 0
+## A arma nas mãos (arms no BossCatalog, draws no golpe); vazia em quem só tem uma.
+var _weapon: StringName = &""
 var _poise: float = 0.0
 var _health_before: float = 0.0
 var _has_blasted: bool = false
@@ -99,6 +101,11 @@ func _init(id: StringName = &"boss_2") -> void:
 	_body = boss_body
 	vitals.free()
 	vitals = BossVitals.new()
+	_weapon = _info.get("arms", {}).get(phase, &"")
+
+	if _info.has("voice"):
+		_voice.free()
+		_voice = (load(_info["voice"]) as GDScript).new()
 
 
 func _ready() -> void:
@@ -213,6 +220,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	if boss_vitals.is_warded:
 		BossStrike.ward_off(self, impact)
+		_voice.cue(&"ward")
 
 		return
 
@@ -238,6 +246,7 @@ func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
 	_poise = _full_poise()
 	_open_for(State.BROKEN, BROKEN_SECONDS)
 	_boss_body().hop(0.0)
+	_boss_body().arm(_weapon)
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
 
 
@@ -276,21 +285,25 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
-	var names: Array = BossCatalog.moves_in_reach(boss_id, phase, distance, _wants_punish)
+	var names: Array = BossCatalog.moves_in_reach(boss_id, phase, distance, _wants_punish, _weapon)
 
 	return BossChain.pick(names, _info["moves"], _last_move, _random)
 
 
 func _start_move(move: StringName, is_chained: bool = false) -> void:
+	var before: StringName = _last_move if is_chained else &""
+
 	_move = _info["moves"][move]
 	_last_move = move
+	_weapon = _move.get("draws", _weapon)
 	_chain = _chain + 1 if is_chained else 1
 	_wants_punish = false
 	_strikes_done = 0
-	_step_speeds.clear()
+	_cuts_heard = 0
+	_steps.restart()
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
-	_boss_body().perform(move, _next_strike().x - _clock, _clock)
+	_boss_body().perform(move, _next_strike().x - _clock, _clock, before)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	move_started.emit(move)
 
@@ -299,16 +312,24 @@ func _perform(delta: float) -> void:
 	var strikes: Array = _move["strikes"]
 	var until_strike: float = seconds_to_strike()
 	var carry: float = _move.get("carry", CUT_SPAN.y)
+	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 
-	_advance(delta)
+	_steps.advance(self, _boss_body(), _move, _clock, delta, _distance_to_prey())
 
 	if until_strike > COMMIT_SECONDS and until_strike < INF:
 		_track(delta)
 
-	_boss_body().cut(_is_blade_cutting())
+	_boss_body().cut(BossStrike.is_cutting(strikes, _clock, CUT_SPAN))
+
+	if until_strike <= CUT_SPAN.x and _cuts_heard == _strikes_done:
+		_cuts_heard += 1
+		_voice.cue(&"cut")
 
 	if until_strike <= 0.0:
-		_land(_next_strike(), _move.get("slams", false) and _strikes_done == strikes.size() - 1)
+		_land(
+			BossStrike.angered(_next_strike(), rage),
+			_move.get("slams", false) and _strikes_done == strikes.size() - 1
+		)
 		_strikes_done += 1
 		_warn_again(strikes)
 
@@ -322,14 +343,16 @@ func _follow_up() -> void:
 	var options: Array = _move.get("then", {}).get(phase, [])
 	var move: StringName = _last_move
 	var next: StringName = &""
+	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 
 	if _chain < _info.get("chain", {}).get(phase, 1):
 		next = BossChain.follow(
 			options,
-			BossCatalog.moves_in_reach(boss_id, phase, _distance_to_prey(), _wants_punish),
+			BossCatalog.moves_in_reach(boss_id, phase, _distance_to_prey(), _wants_punish, _weapon),
 			_info["moves"],
 			_links.get(move, &""),
-			_random
+			_random,
+			rage.get("go_on", BossChain.GO_ON)
 		)
 
 	if next != &"":
@@ -338,7 +361,19 @@ func _follow_up() -> void:
 
 		return
 
+	if not rage.is_empty():
+		_lose_breath(rage)
+
+		return
+
 	_open_for(State.OPEN, _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
+
+
+## O fim da corrente no berserk: ele perde o fôlego e fica aberto.
+func _lose_breath(rage: Dictionary) -> void:
+	_open_for(State.OPEN, rage["opening"])
+	_boss_body().perform(rage["winded"][_weapon], rage["opening"], 0.0, _last_move)
+	_voice.cue(&"winded")
 
 
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
@@ -347,56 +382,17 @@ func _warn_again(strikes: Array) -> void:
 		_boss_body().warn_again(_last_move, strikes[_strikes_done].x - _clock, _strikes_done)
 
 
-## A lâmina corta perto de cada acerto, antes e depois.
-func _is_blade_cutting() -> bool:
-	for strike: Vector4 in _move["strikes"]:
-		if _clock >= strike.x - CUT_SPAN.x and _clock <= strike.x + CUT_SPAN.y:
-			return true
-
-	return false
-
-
-## Os avanços do golpe: cada um leva o chefe até perto do herói, sem passar da distância dele; a
-## velocidade sai de onde o herói está quando o avanço começa.
-func _advance(delta: float) -> void:
-	var steps: Array = _move.get("steps", [])
-
-	for index in steps.size():
-		var step: Vector3 = steps[index]
-
-		if _clock < step.x or _clock - delta >= step.y:
-			continue
-
-		if index >= _step_speeds.size():
-			_step_speeds.append(_gap_to(step.z) / (step.y - step.x))
-
-		global_position += CreatureShape.slide_past_walls(
-			self, global_basis.z * _step_speeds[index] * delta
-		)
-		_hop_along(step)
-
-
-## Quanto o avanço anda; negativo, ele recua isso inteiro.
-func _gap_to(furthest: float) -> float:
-	var stop: float = _move.get("stop", STOP_SHORT)
-
-	return clampf(_distance_to_prey() - stop, 0.0, furthest) if furthest > 0.0 else furthest
-
-
-func _hop_along(step: Vector3) -> void:
-	var share: float = clampf(inverse_lerp(step.x, step.y, _clock), 0.0, 1.0)
-
-	if _move.has("hop"):
-		_boss_body().hop(sin(share * PI) * _move["hop"])
-
-
 func _land(strike: Vector4, is_slam: bool) -> void:
 	_voice.sound(CreatureVoice.Phase.STRIKE)
 	BossStrike.land(self, prey, strike, is_slam)
 
+	if is_slam:
+		_voice.cue(&"slam")
+
 
 func _stay_open(_delta: float) -> void:
-	var pause: Vector2 = _info.get("pause", PAUSE_SECONDS)
+	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
+	var pause: Vector2 = rage.get("pause", _info.get("pause", PAUSE_SECONDS))
 
 	if _clock < _open_seconds:
 		return
@@ -431,6 +427,7 @@ func _swear(_delta: float) -> void:
 	if not _has_blasted and _clock >= VOW_BLAST.x:
 		_has_blasted = true
 		_boss_body().kindle()
+		_voice.cue(&"roar")
 		_land(VOW_BLAST, true)
 
 	if _clock >= _vow.get("seconds", VOW_SECONDS):
@@ -440,7 +437,8 @@ func _swear(_delta: float) -> void:
 func _end_vow() -> void:
 	(vitals as BossVitals).is_warded = false
 	(vitals as BossVitals).hold(boss_id, phase)
-	_boss_body().arm(_info.get("arms", {}).get(phase, &""))
+	_weapon = _info.get("arms", {}).get(phase, &"")
+	_boss_body().arm(_weapon)
 	_boss_body().settle()
 	_enter(State.CHASE)
 
@@ -488,6 +486,7 @@ func _boss_body() -> BossBody:
 
 
 func _die() -> void:
+	_voice.cue(&"fall")
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
 	get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", _info["xp"])

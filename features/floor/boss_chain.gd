@@ -26,11 +26,16 @@ static func pick(
 
 
 ## O golpe que emenda, entre options, com names os que alcançam o herói agora; vazio, a corrente
-## acaba. last é o que emendou aqui da última vez.
+## acaba. last é o que emendou aqui da última vez; go_on, a chance de seguir.
 static func follow(
-	options: Array, names: Array, moves: Dictionary, last: StringName, random: RandomNumberGenerator
+	options: Array,
+	names: Array,
+	moves: Dictionary,
+	last: StringName,
+	random: RandomNumberGenerator,
+	go_on: float = GO_ON
 ) -> StringName:
-	if options.is_empty() or random.randf() > GO_ON:
+	if options.is_empty() or random.randf() > go_on:
 		return &""
 
 	return pick(options.filter(names.has), moves, last, random)

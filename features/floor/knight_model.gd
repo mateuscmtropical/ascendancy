@@ -8,6 +8,9 @@ extends Node3D
 ## dele e os da espada, os da arma pesada do herói, no mesmo esqueleto. Na última fase (kindle) os
 ## olhos e as runas da lâmina acendem.
 
+## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
+signal drew(weapon: StringName)
+
 const MELEE: AnimationLibrary = preload("res://art/animations/melee.glb")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
@@ -35,13 +38,22 @@ const SWORD: PackedScene = preload("res://art/weapons/espada_renegada.glb")
 const DAGGER: PackedScene = preload("res://art/weapons/adaga.glb")
 ## O corpo dá a volta inteira entre estes segundos dos clipes de giro.
 const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
-	&"wide_spin": Vector2(0.6, 1.0),
+	&"wide_spin": Vector2(0.7, 1.1),
 	&"whirling_fangs": Vector2(0.7, 1.25),
 }
-## A troca de arma: quando as adagas saem das mãos e quando a espada entra (os quadros do clipe em
-## tools_src/knight_dagger_moves.py).
 const DRAW_CLIP: StringName = &"Draw_Sword"
-const DRAW_SECONDS: Vector2 = Vector2(0.9, 1.4)
+## Clipes em que ele troca de arma: a que entra, e quando uma sai das mãos e a outra entra (os
+## quadros em tools_src/knight_dagger_moves.py e knight_sword_moves.py).
+const SWAP_WEAPONS: Dictionary[StringName, StringName] = {
+	DRAW_CLIP: KnightArms.SWORD,
+	&"drawn_judgement": KnightArms.SWORD,
+	&"drawn_fangs": KnightArms.DAGGERS,
+}
+const SWAP_SECONDS: Dictionary[StringName, Vector2] = {
+	DRAW_CLIP: Vector2(0.9, 1.4),
+	&"drawn_judgement": Vector2(8.0 / 30.0, 0.5),
+	&"drawn_fangs": Vector2(8.0 / 30.0, 0.5),
+}
 const EYES_MATERIAL: String = "M_KnightEyes"
 const RUNES_MATERIAL: String = "M_KnightRunes"
 const EMBER: Color = Color(1.0, 0.36, 0.08)
@@ -55,6 +67,7 @@ var _eyes: StandardMaterial3D
 var _runes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
 var _embers: CPUParticles3D = CPUParticles3D.new()
+var _rage: KnightRage = KnightRage.new()
 var _arms: KnightArms
 
 @onready var _body: Node3D = $Body
@@ -73,6 +86,7 @@ func _ready() -> void:
 	_runes = _own_material(sword, RUNES_MATERIAL)
 	_glow(_eyes, EYES_GLOW)
 	_add_embers(sword)
+	add_child(_rage)
 	_animation_player.play(&"Idle")
 
 
@@ -85,8 +99,8 @@ func _process(_delta: float) -> void:
 
 	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
 
-	if clip == DRAW_CLIP:
-		_change_arms(seconds)
+	if SWAP_WEAPONS.has(clip):
+		_change_arms(SWAP_WEAPONS[clip], SWAP_SECONDS[clip], seconds)
 
 
 ## Põe a arma nas mãos (KnightArms), com a guarda, o passo e as quedas dela.
@@ -119,6 +133,7 @@ func kindle() -> void:
 	var tween: Tween = create_tween()
 
 	_embers.emitting = true
+	_rage.flare()
 	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, KINDLE_SECONDS)
 	_glow(_runes, KINDLED_GLOW)
 	_glow(_eyes, KINDLED_GLOW)
@@ -141,10 +156,14 @@ func _source_of(clip: StringName) -> Animation:
 	return MOVES.get_animation(clip) if MOVES.has_animation(clip) else MELEE.get_animation(clip)
 
 
-func _change_arms(seconds: float) -> void:
-	if seconds >= DRAW_SECONDS.y:
-		arm(KnightArms.SWORD)
-	elif seconds >= DRAW_SECONDS.x and _arms.in_hand != &"":
+func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
+	if _arms.in_hand == weapon:
+		return
+
+	if seconds >= times.y:
+		arm(weapon)
+		drew.emit(weapon)
+	elif seconds >= times.x and _arms.in_hand != &"":
 		_arms.take(&"")
 
 

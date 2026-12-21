@@ -3,8 +3,15 @@ extends GutTest
 ## que os tempos pedem, a espada na mão, a lâmina que alcança na hora do acerto e o fogo da fase 2.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
-const BOSS_CLIPS: Array[StringName] = [&"Waiting", &"Rise", &"Vow", &"Broken", &"Death"]
+const BOSS_CLIPS: Array[StringName] = [
+	&"Waiting", &"Rise", &"Vow", &"Broken", &"Death", &"Winded", &"Dagger_Winded"
+]
 ## A ponta da lâmina chega ao menos a isto do meio do corpo em cada acerto (m, no tamanho do herói).
+## O antebraço não vira mais que isto entre dois quadros (o corte que nasceu com o punho do avesso
+## no ramo da rolada, P45), e o corpo não pula mais que SEAM entre um clipe e o que ele emenda.
+const MAX_TURN_DEGREES: float = 80.0
+const SAMPLE_SECONDS: float = 1.0 / 60.0
+const SEAM_DEGREES: float = 20.0
 const LEAST_REACH: Dictionary[StringName, float] = {KnightArms.SWORD: 1.0, KnightArms.DAGGERS: 0.7}
 
 var _model: KnightModel
@@ -45,7 +52,7 @@ func test_the_blade_reaches_out_when_each_blow_lands() -> void:
 	var moves: Dictionary = BossCatalog.of(&"boss_2")["moves"]
 
 	for move: StringName in moves:
-		var weapon: StringName = BossCatalog.of(&"boss_2")["arms"][moves[move]["phases"][0]]
+		var weapon: StringName = moves[move].get("draws", moves[move]["with"])
 
 		_model.arm(weapon)
 		_player.play(move)
@@ -85,12 +92,41 @@ func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
 	assert_eq(_player.get_animation(&"Idle"), KnightModel.MELEE.get_animation(&"Guard_Heavy_2H"))
 
 
+func test_every_chain_starts_in_the_pose_the_blow_before_stopped_in() -> void:
+	for before: StringName in KnightMoves.MOVES:
+		for next: StringName in _followers_of(before):
+			_assert_joined(before, next)
+
+
+func test_the_forearms_never_snap() -> void:
+	for clip in KnightModel.MOVES.get_animation_list():
+		var animation: Animation = KnightModel.MOVES.get_animation(clip)
+
+		assert_lt(_fastest_turn(animation, "lowerarm_r"), MAX_TURN_DEGREES, "%s, right" % clip)
+		assert_lt(_fastest_turn(animation, "lowerarm_l"), MAX_TURN_DEGREES, "%s, left" % clip)
+
+
+func test_he_changes_weapons_within_a_blow() -> void:
+	watch_signals(_model)
+	_model.arm(KnightArms.SWORD)
+	_player.play(&"drawn_fangs")
+	_player.seek(0.1, true)
+	_model._process(0.0)
+	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
+	_player.seek(0.6, true)
+	_model._process(0.0)
+
+	assert_eq(_model.arms().in_hand, KnightArms.DAGGERS)
+	assert_signal_emitted_with_parameters(_model, "drew", [KnightArms.DAGGERS])
+
+
 func test_the_last_phase_lights_him_up() -> void:
 	assert_false(_model.is_kindled())
 	assert_lt(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
 	_model.kindle()
 
 	assert_true(_model.is_kindled())
+	assert_true(_model._rage.is_burning())
 	assert_eq(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
 
 
@@ -100,3 +136,80 @@ func test_the_prize_is_the_sword_he_fights_with() -> void:
 
 func _reach_of(tip: Node3D) -> float:
 	return Vector2(tip.global_position.x, tip.global_position.z).length()
+
+
+## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente.
+func _followers_of(move: StringName) -> Array:
+	var info: Dictionary = KnightMoves.MOVES[move]
+	var winded: Dictionary = BossCatalog.of(&"boss_2")["rage"]["winded"]
+	var followers: Array = [winded[info.get("draws", info["with"])]]
+
+	for options: Array in info.get("then", {}).values():
+		followers.append_array(options)
+
+	return followers
+
+
+## O clipe de ligação sai de onde before parou e chega aonde next segue.
+func _assert_joined(before: StringName, next: StringName) -> void:
+	var library: AnimationLibrary = KnightModel.MOVES
+	var link: StringName = StringName("%s_from_%s" % [next, before])
+	var info: Dictionary = KnightMoves.MOVES[before]
+	var skipped: float = KnightMoves.MOVES.get(next, {}).get("link", 0.0)
+
+	assert_true(library.has_animation(link), link)
+
+	if not library.has_animation(link):
+		return
+
+	var length: float = library.get_animation(link).length
+	var stop: float = info["strikes"][-1].x + info["carry"]
+
+	assert_lt(_apart([before, stop], [link, 0.0]), SEAM_DEGREES, "%s starts" % link)
+	assert_lt(_apart([link, length], [next, skipped + length]), SEAM_DEGREES, "%s ends" % link)
+
+
+## O maior ângulo entre os ossos dos braços e do tronco em dois instantes ([clipe, segundos]).
+func _apart(one: Array, other: Array) -> float:
+	var turns: Array = ["pelvis", "spine_03", "upperarm_r", "lowerarm_r", "hand_r", "lowerarm_l"].map(
+		func(bone: String) -> float:
+			return rad_to_deg(_turn_at(one, bone).angle_to(_turn_at(other, bone)))
+	)
+
+	return turns.max()
+
+
+func _turn_at(when: Array, bone: String) -> Quaternion:
+	var animation: Animation = KnightModel.MOVES.get_animation(when[0])
+
+	return animation.rotation_track_interpolate(_track_of(animation, bone), when[1])
+
+
+func _fastest_turn(animation: Animation, bone: String) -> float:
+	var track: int = _track_of(animation, bone)
+
+	return (
+		range(int(animation.length / SAMPLE_SECONDS))
+		. map(
+			func(sample: int) -> float:
+				var seconds: float = sample * SAMPLE_SECONDS
+				var from: Quaternion = animation.rotation_track_interpolate(track, seconds)
+
+				return rad_to_deg(
+					from.angle_to(
+						animation.rotation_track_interpolate(track, seconds + SAMPLE_SECONDS)
+					)
+				)
+		)
+		. max()
+	)
+
+
+func _track_of(animation: Animation, bone: String) -> int:
+	for track in animation.get_track_count():
+		var is_of_bone: bool = animation.track_get_path(track).get_concatenated_subnames() == bone
+
+		if is_of_bone and animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			return track
+
+	return -1

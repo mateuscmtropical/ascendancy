@@ -704,6 +704,9 @@ Status: FEITO, falta o dono ver (21/12)
 Status: EM ANDAMENTO (21/12), junto do P48, no ramo `chefe/cavaleiro-fases`
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
+- **Golpes:** 8 com a espada (eram 6: entram a ceifada baixa e o corte de baixo para cima), 7 com as adagas e 2 que trocam a arma no meio. Os da espada foram refeitos: o peso vai para trás, o pé cai, o quadril abre com a lâmina ainda atrás, e só então ela corta e arrasta o corpo.
+- **Fluidez:** cada emenda tem um clipe de ligação que sai da pose exata em que o golpe anterior parou (`tools_src/knight_chains.py`), conferido por teste (`test_boss_knight.gd`), que também não deixa o antebraço virar mais de 80° num quadro.
+- **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
 Status: ANOTADO (21/12), esperando o dono mandar fazer
@@ -728,6 +731,8 @@ Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
 
 - **Pedido:** "ela começa lutando com 2 adagas, depois, quando chega em 70% da vida troca pra espada grande (igual a da foto), e em 40% da vida liga o modo berserk e ataca bastante e dá bastante dano". "Ele tem que ter variações de combo com todas as armas e modo. No berserk acho que poderia inclusive fazer ele trocar entre espada grande e adagas conforme for conveniente".
 - **Fases:** 100 a 70%, duas adagas; 70 a 40%, espada grande; 40 a 0%, berserk, trocando de arma conforme a distância.
+- **Berserk:** dano x1,25 com teto de 99 por golpe (nenhum mata de vida cheia), correntes de até 5 golpes que só param se nada alcança o herói, troca de arma no meio da corrente (perto, saca as adagas; longe, salta sacando a espada) e 1,9 s sem fôlego no fim de cada uma. Começa com o grito, um anel de fogo no chão, uma coluna de brasa e o corpo em chamas até o fim. Números do Claude, dono não escolheu.
+- **Postura:** quebra com 25% da vida (era 35%). Número do Claude, aprovado pela sessão que coordena, dono não escolheu: com fases de 30% da vida, 35% nunca quebraria antes da troca.
 
 ### P49 — Vida do cavaleiro em cima dele, em três barras (dono, 21/12)
 Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`

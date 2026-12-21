@@ -1,0 +1,47 @@
+class_name BossSteps
+extends RefCounted
+## Os avanços de um golpe de chefe (Boss): cada um leva o chefe até perto do herói, sem passar da
+## distância dele, e o salto (hop) sobe e desce no meio. A velocidade sai de onde o herói está
+## quando o avanço começa.
+
+## O avanço do golpe para a isto do herói, para a lâmina e não o corpo chegar nele (stop no
+## BossCatalog troca).
+const STOP_SHORT: float = 1.9
+
+var _speeds: Array[float] = []
+
+
+func restart() -> void:
+	_speeds.clear()
+
+
+## Anda o que o golpe move pede em delta segundos, com clock segundos dele; distance é a do herói.
+func advance(
+	boss: Node3D, body: BossBody, move: Dictionary, clock: float, delta: float, distance: float
+) -> void:
+	var steps: Array = move.get("steps", [])
+
+	for index in steps.size():
+		var step: Vector3 = steps[index]
+
+		if clock < step.x or clock - delta >= step.y:
+			continue
+
+		if index >= _speeds.size():
+			_speeds.append(_gap_to(step.z, move, distance) / (step.y - step.x))
+
+		boss.global_position += CreatureShape.slide_past_walls(
+			boss, boss.global_basis.z * _speeds[index] * delta
+		)
+
+		if move.has("hop"):
+			var share: float = clampf(inverse_lerp(step.x, step.y, clock), 0.0, 1.0)
+
+			body.hop(sin(share * PI) * move["hop"])
+
+
+## Quanto o avanço anda; negativo, ele recua isso inteiro.
+func _gap_to(furthest: float, move: Dictionary, distance: float) -> float:
+	var stop: float = move.get("stop", STOP_SHORT)
+
+	return clampf(distance - stop, 0.0, furthest) if furthest > 0.0 else furthest

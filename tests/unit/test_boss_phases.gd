@@ -70,7 +70,7 @@ func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
 		_boss._follow_up()
 		seen[_boss.current_move()] = true
 
-	assert_eq(seen.size(), 3, "two ways to go on, and the opening right away: %s" % seen)
+	assert_eq(seen.size(), 4, "three ways to go on, and the opening right away: %s" % seen)
 
 
 func test_a_chain_ends_in_an_opening_at_the_length_of_its_phase() -> void:

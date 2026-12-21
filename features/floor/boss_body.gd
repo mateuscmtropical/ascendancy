@@ -26,6 +26,9 @@ var shown_name: String = ""
 var _trappings: Array[MeshInstance3D] = []
 ## Lutando, a barra de três linhas não some.
 var _keeps_bar: bool = false
+## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
+var _next_clip: StringName = &""
+var _next_seconds: float = 0.0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -85,9 +88,21 @@ func slid(push: Vector3) -> Vector3:
 
 
 ## Toca o clipe do golpe, a partir de from segundos dele (o golpe emendado pula o começo); quem não
-## o tem estica o ataque da espécie até windup segundos.
-func perform(clip: StringName, windup: float, from: float = 0.0) -> void:
+## o tem estica o ataque da espécie até windup segundos. Emendado em before, começa pelo clipe de
+## ligação (tools_src/knight_chains.py), que sai da pose em que before parou.
+func perform(clip: StringName, windup: float, from: float = 0.0, before: StringName = &"") -> void:
+	var link: StringName = StringName("%s_from_%s" % [clip, before])
+
+	_next_clip = &""
+
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
+		return
+
+	if _animation_player != null and _animation_player.has_animation(link):
+		_play_once(link)
+		_next_clip = clip
+		_next_seconds = from + _animation_player.get_animation(link).length
+
 		return
 
 	if _animation_player != null and _animation_player.has_animation(clip):
@@ -99,6 +114,19 @@ func perform(clip: StringName, windup: float, from: float = 0.0) -> void:
 		return
 
 	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
+
+
+## O clipe de ligação acabou na pose armada do golpe: o golpe segue dali.
+func _on_clip_finished(clip: StringName) -> void:
+	super(clip)
+
+	if _next_clip == &"":
+		return
+
+	_is_busy = true
+	_animation_player.play(_next_clip, 0.0)
+	_animation_player.seek(_next_seconds, true)
+	_next_clip = &""
 
 
 ## O próximo acerto de um golpe sem clipe próprio, daqui a windup segundos: o ataque da espécie de
@@ -113,11 +141,13 @@ func warn_again(clip: StringName, windup: float, strike: int) -> void:
 
 ## Fica numa pose até o próximo golpe (o cavaleiro ajoelhado à espera); quem não a tem fica parado.
 func rest(clip: StringName) -> void:
+	_next_clip = &""
 	_play_once(clip)
 
 
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.
 func settle() -> void:
+	_next_clip = &""
 	_is_busy = false
 
 

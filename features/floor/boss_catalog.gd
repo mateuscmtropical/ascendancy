@@ -27,7 +27,10 @@ extends RefCounted
 ## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
 ## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
 ## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
-## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro).
+## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
+## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
+## no fim dela, com o clipe de cada arma); voice, os sons próprios. No golpe, with é a arma que ele
+## pede e draws a que fica nas mãos.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -112,9 +115,22 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"pause": Vector2(0.1, 0.4),
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
-		"chain": {1: 2, 2: 3, 3: 4},
+		"chain": {1: 2, 2: 3, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
+		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
+		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
+		"rage":
+		{
+			"phase": 3,
+			"damage": 1.25,
+			"most": 99.0,
+			"go_on": 1.0,
+			"pause": Vector2(0.0, 0.1),
+			"opening": 1.9,
+			"winded": {KnightArms.DAGGERS: &"Dagger_Winded", KnightArms.SWORD: &"Winded"},
+		},
+		"voice": "res://features/floor/knight_voice.gd",
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,
@@ -393,13 +409,18 @@ static func moves_in_phase(boss_id: StringName, phase: int) -> Dictionary:
 
 
 ## Os golpes da fase que alcançam a esta distância; com punish, só os que punem, se algum alcança.
-static func moves_in_reach(id: StringName, phase: int, distance: float, punish: bool) -> Array:
+## weapon é a que ele tem nas mãos: golpe de outra (with) não sai.
+static func moves_in_reach(
+	id: StringName, phase: int, distance: float, punish: bool, weapon: StringName = &""
+) -> Array:
 	var moves: Dictionary = moves_in_phase(id, phase)
 	var names: Array = moves.keys().filter(
 		func(move: StringName) -> bool:
 			var reach: Vector2 = moves[move]["range"]
 
-			return distance >= reach.x and distance <= reach.y
+			var is_at_hand: bool = weapon == &"" or moves[move].get("with", weapon) == weapon
+
+			return is_at_hand and distance >= reach.x and distance <= reach.y
 	)
 	var punishing: Array = names.filter(
 		func(move: StringName) -> bool: return moves[move].get("punishes", false)
@@ -418,6 +439,13 @@ static func punishes_heals(id: StringName) -> bool:
 ## A parte da vida em que começa a fase (a segunda em diante).
 static func share_of_phase(id: StringName, phase: int) -> float:
 	return of(id).get("phase_shares", [SECOND_PHASE_SHARE])[phase - 2]
+
+
+## O berserk do chefe nesta fase (rage); vazio fora dela.
+static func rage_of(id: StringName, phase: int) -> Dictionary:
+	var rage: Dictionary = of(id).get("rage", {})
+
+	return rage if rage.get("phase", 0) == phase else {}
 
 
 ## Se a vida dele fica em cima da cabeça, uma linha por fase (senão, na barra embaixo da tela).
