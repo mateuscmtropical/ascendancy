@@ -46,15 +46,16 @@ def hold_weapons() -> list:
 
 
 def seen_share(mesh, body: list, eye: Vector) -> float:
-    """Share of the blade the body leaves in sight of the camera at eye."""
+    """Share of the blade outside the outline of the body for the camera at eye: not behind it, and not over it either,
+    where a short blade is lost against the clothes."""
     points = [vertex.co for vertex in mesh.data.vertices if vertex.co.z > BLADE_FROM]
     points = [mesh.matrix_world @ point for point in points[:: max(1, len(points) // SEEN_POINTS)]]
 
-    def hidden(point: Vector) -> bool:
-        rays = ((tree, inverse @ point, inverse @ eye) for tree, inverse in body)
-        return any(tree.ray_cast(start, end - start, (end - start).length)[0] for tree, start, end in rays)
+    def is_over_the_body(point: Vector) -> bool:
+        rays = ((tree, inverse @ eye, inverse @ point) for tree, inverse in body)
+        return any(tree.ray_cast(start, end - start)[0] for tree, start, end in rays)
 
-    return 1.0 - sum(map(hidden, points)) / len(points)
+    return 1.0 - sum(map(is_over_the_body, points)) / len(points)
 
 
 def body_trees(parts: list) -> list:
@@ -64,15 +65,15 @@ def body_trees(parts: list) -> list:
 
 
 def print_seen(clip: str, shares: dict) -> None:
-    """One line a weapon: per cent of the blade in sight from behind at every frame drawn."""
+    """One line a weapon: per cent of the blade outside the body seen from behind, at every frame drawn."""
     for weapon, by_frame in shares.items():
         print(f"SEEN {clip} ({weapon}): " + " ".join(f"{frame:g}:{share * 100:.0f}" for frame, share in by_frame))
 
 
-def add_cameras() -> dict:
+def add_cameras(views: list) -> dict:
     cameras = {}
 
-    for view, (position, target) in VIEWS.items():
+    for view, (position, target) in ((view, VIEWS[view]) for view in views):
         camera = bpy.data.objects.new(view, bpy.data.cameras.new(view))
         camera.location = position
         camera.rotation_euler = (target - position).to_track_quat("-Z", "Y").to_euler()
@@ -83,11 +84,12 @@ def add_cameras() -> dict:
     return cameras
 
 
-def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = (), without_sword: tuple = (), hides=None) -> None:
+def render(armature, clip_frames: dict, folder: str, without_buckler: tuple = (), without_sword: tuple = (), hides=None, views=tuple(VIEWS)) -> None:
     """clip_frames: {action name: [frames]}; the clips named in without_buckler are drawn with the sword alone and
-    those in without_sword with the buckler alone; hides(clip, frame, weapon), if given, says so frame by frame."""
+    those in without_sword with the buckler alone; hides(clip, frame, weapon), if given, says so frame by frame. No
+    views: the SEEN lines alone."""
     scene = bpy.context.scene
-    cameras = add_cameras()
+    cameras = add_cameras(views)
 
     own = {armature, *armature.children_recursive}
     skin = [part for part in own if part.type == "MESH" and not part.hide_render]

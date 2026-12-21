@@ -2,8 +2,8 @@
 hold: `sword` and `blade` are the right wrist and weapon, `shield` and `face` the left ones. Baked by
 build_melee_animations.py next to the other holds.
 
-One guard for every pair, and the game's camera is behind the hero: the elbows stay out and the blades end their way beside
-the body, not in front of it, or the back hides the blow. The blows of both weapons together are built from the one-handed cuts of sword_moves.py, so
+One guard for every pair, and the game's camera is behind the hero: the elbows stay out and the blades end their way
+beside the body, not in front of it, or the back hides the blow (the SEEN lines of a review measure it). The blows of both weapons together are built from the one-handed cuts of sword_moves.py, so
 the feet, the hips and the trunk are the ones already approved: where the right arm cuts forehand, the left one does the
 backhand of the other side (other_arm), because the trunk turns the same way in both. The mirroring and the hold come
 from the forsworn knight (branch chefe/cavaleiro-fases, tools_src/knight_dagger_moves.py). Frames at 30 a second; as in
@@ -68,7 +68,9 @@ GUARD_DUAL_BREATH = pose(
 # ---------------------------------------------------------------------------------------------------------------
 SWEEP_COCK = pose(CUT1_COCK, **other_arm(CUT2_COCK))
 SWEEP_LEAD = {**CUT1_LEAD, "face": P(0.8, -0.2, 0.6)}
-SWEEP_HIT = pose(CUT1_HIT, **other_arm(CUT2_HIT))
+# the left blade leads and is past the body when the right one lands: together ahead of the chest the back hid both
+SWEEP_AHEAD = {**other_arm(CUT2_HIT), "shield": P(-0.36, 0.42, 0.02), "face": P(-0.55, 0.76, 0.35)}
+SWEEP_HIT = pose(CUT1_HIT, **SWEEP_AHEAD)
 SWEEP_THROUGH = pose(CUT1_THROUGH, **other_arm(CUT2_THROUGH))
 SWEEP_HOLD = pose(CUT1_HOLD, **other_arm(CUT2_HOLD))
 SWEEP_HOLD_END = rising(SWEEP_HOLD)
@@ -176,12 +178,11 @@ JAB_HOLD_END = {
 }
 LUNGE_COCK = pose(THRUST_LONG_COCK, hips=T(-16, 10), chest=T(-8, 16), head=T(0, 0), **SPEARS_BACK, foot_r=P(0.19, -0.20, 0.0))
 LUNGE_HIT = pose(
-    THRUST_LONG_HIT, hips=T(2, 16), chest=T(4, 30), head=T(0, 6), foot_r=P(0.19, -0.20, 0.0),
-    **both_arms(P(0.28, 0.47, 0.09), P(0.0, 0.84, 0.54), P(1.0, -0.4, 0.1)),
+    THRUST_LONG_HIT, hips=T(2, 16), chest=T(4, 28), head=T(0, 6), foot_r=P(0.19, -0.20, 0.0), **SPEARS_OUT,
 )
 LUNGE_HOLD = pose(LUNGE_HIT, pelvis=THRUST_LONG_HOLD["pelvis"])
 LUNGE_HOLD_END = {
-    **rising(LUNGE_HOLD, 0.5), **both_arms(P(0.37, 0.25, -0.04), P(0.0, 0.84, 0.54), P(1.0, -0.8, 0.2)), "foot_l": P(-0.10, 0.66, 0.0),
+    **rising(LUNGE_HOLD, 0.5), **both_arms(P(0.37, 0.24, -0.06), P(0.0, 0.84, 0.54), P(1.0, -0.8, 0.2)), "foot_l": P(-0.10, 0.66, 0.0),
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -198,8 +199,8 @@ def heavier(cut: dict) -> dict:
 SMASH_TOP = pose(CUT3_TOP, **both_arms(P(0.25, 0.04, 0.42), P(0.08, -0.72, 0.69), P(0.9, 0.3, 0.3)))
 SMASH_LAG = {"blade": P(0.05, -0.45, 0.89), "face": P(-0.05, -0.45, 0.89)}
 # the heads land apart, outside the feet: side by side they fell behind the legs
-SMASH_HIT = pose(CUT3_HIT, **both_arms(P(0.29, 0.43, 0.02), P(0.26, 0.76, 0.60), P(0.9, -0.2, -0.5)))
-SMASH_THROUGH = pose(CUT3_THROUGH, **both_arms(P(0.36, 0.34, -0.14), P(0.50, 0.72, 0.48), P(0.9, -0.4, -0.3)))
+SMASH_HIT = pose(CUT3_HIT, **both_arms(P(0.29, 0.43, 0.02), P(0.20, 0.78, 0.59), P(0.9, -0.2, -0.5)))
+SMASH_THROUGH = pose(CUT3_THROUGH, **both_arms(P(0.35, 0.36, -0.12), P(0.42, 0.75, 0.51), P(0.9, -0.4, -0.3)))
 SMASH_HOLD = pose(SMASH_THROUGH, pelvis=CUT3_HOLD["pelvis"], chest=CUT3_HOLD["chest"])
 SMASH_HOLD_END = {**rising(SMASH_HOLD, 0.75), "foot_l": P(-0.10, 0.50, 0.0)}
 SMASH_SWEEP_HOLD_END = rising(heavier(SWEEP_HOLD))
@@ -210,17 +211,20 @@ SMASH_RETURN_HOLD_END = rising(heavier(RETURN_HOLD))
 # ---------------------------------------------------------------------------------------------------------------
 SWEEP_ARMS_BACK, SWEEP_ARMS_LEAD = other_arm(CUT2_COCK), {"face": SWEEP_LEAD["face"]}
 HELD_CUT_COCK, HELD_CUT_DEEP = pose(HEAVY_COCK, **SWEEP_ARMS_BACK), pose(HEAVY_COCK_DEEP, **SWEEP_ARMS_BACK)
-HELD_CUT_HIT = pose(HEAVY_HIT, **other_arm(CUT2_HIT))
+HELD_CUT_HIT = pose(HEAVY_HIT, **SWEEP_AHEAD)
 HELD_CUT_THROUGH = pose(HEAVY_THROUGH, **other_arm(CUT2_THROUGH))
 HELD_CUT_HOLD = pose(HEAVY_HOLD, **other_arm(CUT2_HOLD))
-# the front thigh is still level: the left blade comes up before the foot goes back
-HELD_CUT_HOLD_END = {**rising(HELD_CUT_HOLD), "shield": P(-0.42, 0.14, -0.16), "face": P(-0.15, 0.76, 0.63)}
+# the front thigh is still level: both blades come up before the foot goes back
+HELD_CUT_HOLD_END = {
+    **rising(HELD_CUT_HOLD), "shield": P(-0.42, 0.14, -0.16), "face": P(-0.15, 0.76, 0.63), "sword": P(0.08, 0.38, -0.08),
+    "blade": P(-0.80, 0.52, 0.25),
+}
 HELD_THRUST_DEEP = pose(
     SPEAR_COCK, pelvis=P(0.02, -0.16, -0.32), hips=T(-18, 10), chest=T(-8, 24), head=T(0, -8),
     **both_arms(P(0.39, -0.12, -0.16), P(0.0, 0.96, 0.28), P(0.8, -1.0, 0.3)), foot_l=P(-0.11, 0.36, 0.0),
 )
 HELD_SMASH_ARCHED = pose(weapon_moves.SMASH_ARCHED, **both_arms(SMASH_TOP["sword"], SMASH_TOP["blade"], SMASH_TOP["elbow_r"]))
-HELD_SMASH_LANDED = pose(PLUNGE_LANDED, **both_arms(P(0.36, 0.36, -0.10), P(0.50, 0.75, 0.43), P(0.9, -0.4, -0.3)))
+HELD_SMASH_LANDED = pose(PLUNGE_LANDED, **both_arms(P(0.34, 0.38, -0.08), P(0.35, 0.80, 0.49), P(0.9, -0.4, -0.3)))
 HELD_SMASH_SUNK = pose(HELD_SMASH_LANDED, pelvis=PLUNGE_SUNK["pelvis"], chest=PLUNGE_SUNK["chest"])
 RUN_CUT_COCK = pose(RUN_COCK, **SWEEP_ARMS_BACK)
 RUN_THRUST_COCK = pose(LUNGE_COCK, pelvis=P(0.0, 0.06, -0.20), foot_l=P(-0.11, 0.40, 0.10))
@@ -315,6 +319,12 @@ CHAIN_FRAMES = {
     "Twin_Jab": 16, "Twin_Lunge": 23, "Twin_Smash": 31, "Twin_Smash_Sweep": 25, "Twin_Smash_Return": 25, "Twin_Heavy_Cut": 46,
     "Twin_Heavy_Thrust": 46, "Twin_Heavy_Smash": 46, "Twin_Run_Cut": 27, "Twin_Run_Thrust": 23, "Twin_Roll_Cut": 19,
 }
+# Metres past the weapon's own, for FighterMoves.EXTRA_REACH_BY_MOVE when the game plays these: the short blades and
+# the points as far as the one-handed thrust, the lunges as far as the one-handed ones (without it a dagger falls short).
+EXTRA_REACH = {
+    "Twin_Scissor": 0.3, "Twin_Open": 0.3, "Twin_Stab": 0.3, "Twin_Thrust": 0.3, "Twin_Jab": 0.3, "Twin_Lunge": 0.6,
+    "Twin_Heavy_Thrust": 0.6, "Twin_Run_Thrust": 0.6, "Twin_Run_Cut": 0.3,
+}
 CUTS = set(STRIKE_FRAMES)
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -347,6 +357,30 @@ def off_key(key: dict) -> dict:
 
 
 OFF_CLIPS = {f"{clip}_Off": [(frame, off_key(key)) for frame, key in ONE_HANDED[clip]] for clip in OFF_BLOWS}
+
+# The left dagger has poses of its own, in the frames of the right one: so short a blade, mirrored, never left the
+# hero's back. The elbow opens, the stab goes in outside the shoulder and the slice ends out to the left (the left half
+# of the paired blows).
+OFF_STAB_COCK = pose(
+    STAB_COCK, **RIGHT_WAITS, chest=T(8, 10), shield=P(-0.46, 0.04, 0.02), face=P(-0.32, 0.60, 0.73), elbow_l=P(-1.0, -0.6, -0.1),
+)
+OFF_STAB_HIT = pose(
+    STAB_HIT, **RIGHT_WAITS, hips=T(-4, 12), chest=T(-12, 14), shield=P(-0.42, 0.38, 0.14), face=P(-0.22, 0.75, 0.62),
+)
+OFF_STAB_HOLD = pose(OFF_STAB_HIT, pelvis=STAB_HOLD["pelvis"], chest=T(-12, 17))
+OFF_STAB_HOLD_END = {**rising(OFF_STAB_HOLD, 0.6), "shield": P(-0.43, 0.31, 0.06), "face": P(-0.24, 0.70, 0.67), "foot_l": P(-0.10, 0.60, 0.0)}
+OFF_SLICE_COCK = pose(OPEN_COCK, **RIGHT_WAITS, chest=T(-10, 14))
+OFF_SLICE_HIT = pose(OPEN_HIT, **RIGHT_WAITS, chest=T(4, 12), shield=P(-0.33, 0.42, 0.12), face=P(-0.12, 0.75, 0.65))
+OFF_SLICE_THROUGH = pose(OPEN_THROUGH, **RIGHT_WAITS, hips=T(4, 2), chest=T(12, 0))
+OFF_SLICE_HOLD_END = rising(OFF_SLICE_THROUGH)
+OFF_CLIPS["Stab_Quick_Off"] = [
+    (0, off_key(ONE_HANDED["Stab_Quick"][0][1])), (3, OFF_STAB_COCK), (6, OFF_STAB_HIT), (8, OFF_STAB_HOLD), (13, OFF_STAB_HOLD_END),
+    (18, STEP_BACK), (23, GUARD_DUAL),
+]
+OFF_CLIPS["Slice_Off"] = [
+    (0, OFF_STAB_HOLD_END), (4, OFF_SLICE_COCK), (7, OFF_SLICE_HIT), (9, OFF_SLICE_THROUGH), (15, OFF_SLICE_HOLD_END), (18, FEET_BACK),
+    (20, FRONT_FOOT_HOME), (22, FEET_HOME), (24, GUARD_DUAL),
+]
 CLIPS.update(OFF_CLIPS)
 CHAIN_FRAMES.update({f"{clip}_Off": ONE_HANDED_CHAIN[clip] for clip in OFF_BLOWS})
 CUTS.update(f"{clip}_Off" for clip in OFF_BLOWS if clip in ONE_HANDED_CUTS)

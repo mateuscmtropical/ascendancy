@@ -16,9 +16,10 @@ Every clip is one action on the character armature, exported per action; Godot i
 AnimationLibrary and makes a clip named *_Loop loop under the name without the suffix.
 
 Usage:
-  blender -b --factory-startup -P tools_src/build_melee_animations.py [-- --review <folder> [clip...]]
+  blender -b --factory-startup -P tools_src/build_melee_animations.py [-- --review <folder> [view...] [clip...]]
 Needs: python tools_src/fetch_assets.py (KayKit pack in tools/vendor/kaykit); without it the KayKit clips are
-reused from the last melee.glb. --review writes working sheets (tools_src/sword_review.py) and exports nothing.
+reused from the last melee.glb. --review writes working sheets (tools_src/sword_review.py) and exports nothing; the
+view "none" draws nothing and prints the measures alone.
 """
 
 import json
@@ -516,6 +517,8 @@ if __name__ == "__main__":
 
     # a review bakes only the clips it was asked for: a pose is seen in a minute instead of ten
     asked = arguments[arguments.index("--review") + 2 :] if "--review" in arguments else []
+    views = [name for name in asked if name in (*sword_review.VIEWS, "none")] or list(sword_review.VIEWS)
+    asked = [name for name in asked if name not in views]
 
     for name in [name for name in (*AUTHORED, *CARRIED) if asked and name not in asked]:
         AUTHORED.pop(name, None)
@@ -529,7 +532,7 @@ if __name__ == "__main__":
 
     if "--review" in arguments:
         folder = arguments[arguments.index("--review") + 1]
-        sword_review.render(character, review_frames(asked), folder, hides=lambda clip, _frame, weapon: weapon not in drawn_in(clip))
+        sword_review.render(character, review_frames(asked), folder, hides=lambda clip, _frame, weapon: weapon not in drawn_in(clip), views=[view for view in views if view != "none"])
         sys.exit(0)
 
     for action in list(bpy.data.actions):
