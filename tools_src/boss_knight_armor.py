@@ -206,13 +206,13 @@ def shoulder(armature, side: str) -> list:
     low_aim = (out + Vector((0.0, 0.0, -0.25))).normalized()
 
     return [
-        dome(armature, "ombro_a", top, up, 0.15, 0.095, held, PLATE, sides=10),
-        dome(armature, "ombro_b", second, up.lerp(out, 0.45), 0.115, 0.07, swung, PLATE, sides=10),
-        dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.092, 0.056, swung, PLATE, sides=10),
-        *(crack(armature, top, up, 0.15, 0.095, held, spin, seed) for spin, seed in ((-0.9 * sign, 1), (2.6, 2))),
-        crack(armature, second, up.lerp(out, 0.45), 0.115, 0.07, swung, -1.2 * sign, 3),
+        dome(armature, "ombro_a", top, up, 0.165, 0.10, held, PLATE, sides=10),
+        dome(armature, "ombro_b", second, up.lerp(out, 0.45), 0.125, 0.075, swung, PLATE, sides=10),
+        dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.10, 0.06, swung, PLATE, sides=10),
+        *(crack(armature, top, up, 0.165, 0.10, held, spin, seed) for spin, seed in ((-0.9 * sign, 1), (2.6, 2))),
+        crack(armature, second, up.lerp(out, 0.45), 0.125, 0.075, swung, -1.2 * sign, 3),
         plate(armature, "ombro_gorjal", neck_guard, held, RIM, False),
-        *(spike(armature, "ombro_ponta", top + aim * 0.095, aim, 0.03, length, held, RIM, squash=0.4, sides=6) for aim, length in aims),
+        *(spike(armature, "ombro_ponta", top + aim * 0.105, aim, 0.03, length, held, RIM, squash=0.4, sides=6) for aim, length in aims),
         *(spike(armature, "ombro_ponta", second + low_aim * 0.11 + Vector((0.0, tilt, 0.0)), low_aim, 0.016, 0.09, swung, RIM, squash=0.4, sides=6) for tilt in (-0.035, 0.035)),
     ]
 

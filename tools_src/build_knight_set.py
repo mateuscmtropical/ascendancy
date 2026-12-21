@@ -65,7 +65,7 @@ def breastplate(armature, body, sleeves, legs) -> list:
     return [
         *trunk(armature, body, legs), *shoulders(armature),
         apparel.shell(armature, body, "cota", 0.008, lambda g, p, s: True, MAIL),
-        apparel.shell(armature, sleeves, "bracais", 0.01, lambda g, p, s: g.startswith("upperarm"), MAIL),
+        apparel.shell(armature, sleeves, "bracais", 0.014, lambda g, p, s: g.startswith("upperarm"), MAIL),
         *(piece for side, step in ((side, step) for side in hip for step in range(2)) for piece in tasset(armature, side, hip[side], step)),
         hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.08), 0.105, calf - 0.05, 9),
         hanging_sheet(armature, "saia", pelvis, hip_y + 0.08, 0.16, calf - 0.10, 12),
@@ -75,7 +75,7 @@ def breastplate(armature, body, sleeves, legs) -> list:
 def gauntlets(armature, sleeves) -> list:
     """Manoplas: avambraços e manoplas (cascas do braço), punhos em sino, cotoveleiras com espinho, uma aleta atrás do
     punho e uma rachadura de luz com um galho no antebraço."""
-    forearms = apparel.shell(armature, sleeves, "avambracos", 0.014, lambda g, p, s: g.startswith("lowerarm"), PLATE)
+    forearms = apparel.shell(armature, sleeves, "avambracos", 0.020, lambda g, p, s: g.startswith("lowerarm"), PLATE)
     tree = apparel.back_tree([forearms])
 
     return [
