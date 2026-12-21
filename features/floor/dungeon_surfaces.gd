@@ -56,6 +56,14 @@ const STONES: Dictionary[String, Dictionary] = {
 		"moss_amount": 0.4,
 		"blotch_amount": 0.6,
 	},
+	"slate":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.3, 0.42, 0.56),
+		"moss_amount": 0.3,
+		"damp_amount": 0.0,
+	},
 }
 ## Cor, aspereza e metal dos lisos.
 const PLAIN: Dictionary[String, Array] = {

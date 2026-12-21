@@ -1,0 +1,96 @@
+extends Node3D
+## Prints da masmorra das armaduras vivas (DungeonKeep) fora do mundo: o morro da planta, o céu e as
+## armaduras paradas nos postos. Argumentos (depois de --): --shot-out=<png>, [--regions=ABH],
+## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta (o olho fica EYE_HEIGHT
+## acima) e os ângulos em graus. A vista de nome "topo" é de cima, sem perspectiva: x, altura, z e o
+## tamanho em metros no lugar do giro. Imprime desenhos e triângulos de cada vista.
+
+const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
+const EYE_HEIGHT: float = 1.6
+const SETTLE_SECONDS: float = 1.0
+const TOP_VIEW: String = "topo"
+
+var _arguments: Dictionary[String, String] = {}
+var _keep: DungeonKeep
+
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
+
+	_keep = DungeonKeep.make(_arguments.get("--regions", "ABH"))
+	add_child(_keep)
+	_add_ground(Rect2(-600, -600, 1600, 1600), 0.0)
+	_keep.plan.data["ground"].map(_add_hill)
+	_keep.plan.data["posts"].map(_add_armors)
+	_run.call_deferred()
+
+
+func _add_hill(at: Array) -> void:
+	var area: Rect2 = Rect2(
+		Vector2(at[0], at[1]) * KeepPlan.TILE, Vector2(at[2], at[3]) * KeepPlan.TILE
+	)
+
+	_add_ground(area, at[4] * KeepPlan.LEVEL)
+
+
+func _add_ground(area: Rect2, top: float) -> void:
+	var ground: CSGBox3D = CSGBox3D.new()
+	var tall: float = top + 1.0
+
+	ground.material = DungeonSurfaces.of("soil")
+	ground.size = Vector3(area.size.x, tall, area.size.y)
+	ground.position = Vector3(area.get_center().x, top - tall * 0.5 - 0.06, area.get_center().y)
+	add_child(ground)
+
+
+func _add_armors(post: Dictionary) -> void:
+	var room: Dictionary = _keep.plan.room_named(post["room"])
+
+	if not room.is_empty():
+		post["who"].map(_add_armor.bind(room["level"]))
+
+
+func _add_armor(who: Array, level: int) -> void:
+	var armor: Node3D = STATUE_SCENE.instantiate()
+
+	armor.position = KeepPlan.spot_of(KeepPlan.to_cell(who[0], level))
+	armor.basis = KeepRooms.turn_to(Vector2(who[2][0], who[2][1]))
+	add_child(armor)
+
+
+func _run() -> void:
+	for view in _arguments["--views"].split(";", false):
+		await _shoot(view.get_slice(":", 0), view.get_slice(":", 1).split_floats(","))
+
+	get_tree().quit()
+
+
+func _shoot(view: String, eye: PackedFloat64Array) -> void:
+	var path: String = _arguments["--shot-out"].get_basename() + "_" + view + ".png"
+	var is_top: bool = view.begins_with(TOP_VIEW)
+
+	_camera.projection = (
+		Camera3D.PROJECTION_ORTHOGONAL if is_top else Camera3D.PROJECTION_PERSPECTIVE
+	)
+	_camera.position = Vector3(eye[0], eye[1] + (0.0 if is_top else EYE_HEIGHT), eye[2])
+	_camera.rotation_degrees = Vector3(-90, 0, 0) if is_top else Vector3(eye[4], eye[3], 0)
+
+	if is_top:
+		_camera.size = eye[3]
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print(
+		(
+			"SHOT %s calls=%d tris_m=%.2f"
+			% [
+				view,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0,
+			]
+		)
+	)

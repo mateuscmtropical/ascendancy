@@ -1,5 +1,5 @@
 {
-"note": "The living armours' keep (boss_2), traced room by room from the map the owner sent (P36, 2026-12-21). Squares of 4 m: x east, z south; levels of 3.2 m. at: [x, z, width, depth] of each part. Stairs: level is the top, low the foot, down the side they go down to. cut: the outer corners are chamfered; inlay: the round-cornered pit drawn on the floor. paths: walked both ways; drops: [from, to, square one lands on], one way; gates: [room, room, room of the lever]; posts: up to four armours that wake together, who: [square, class, side it faces]; chests, rest: [room, square]. Not built yet.",
+"note": "The living armours' keep (boss_2), traced room by room from the map the owner sent (P36, 2026-12-21). Squares of 4 m: x east, z south; levels of 3.2 m. at: [x, z, width, depth] of each part. Stairs: level is the top, low the foot, down the side they go down to. cut: the outer corners are chamfered; inlay: the round-cornered pit drawn on the floor. paths: walked both ways; drops: [from, to, square one lands on], one way; gates: [room, room, room of the lever]; posts: up to four armours that wake together, who: [square, class, side it faces]; chests, rest: [room, square]. ground: the hill the north half stands on ([x, z, width, height, level]), the rest is at 0. climbs: ways up not drawn as stairs yet.",
 "start": [0, 5],
 "throne": [39, 82],
 "rooms": [
@@ -106,8 +106,8 @@
   {"name": "Long cabin", "region": "G", "level": 3, "kind": "wood", "at": [[11, 64, 2, 3], [13, 64, 4, 3]]},
   {"name": "Feast loft", "region": "G", "level": 4, "kind": "wood", "at": [[13, 65, 4, 2]]},
   {"name": "Feast stair", "region": "G", "level": 4, "kind": "stairs", "at": [[13, 67, 1, 2]], "low": 3, "down": [0, 1]},
-  {"name": "Feast hall", "region": "G", "level": 3, "kind": "wood", "at": [[14, 67, 3, 2], [13, 69, 1, 1]]},
-  {"name": "Roof stair", "region": "G", "level": 4, "kind": "stairs", "at": [[14, 69, 2, 1]], "low": 3, "down": [-1, 0]},
+  {"name": "Feast hall", "region": "G", "level": 3, "kind": "wood", "at": [[14, 67, 3, 2], [13, 69, 2, 1]]},
+  {"name": "Roof stair", "region": "G", "level": 4, "kind": "stairs", "at": [[15, 69, 1, 1]], "low": 3, "down": [-1, 0]},
   {"name": "Roof landing", "region": "G", "level": 4, "kind": "wood", "at": [[16, 69, 1, 2], [13, 70, 3, 1]]},
   {"name": "Great roof", "region": "G", "level": 4, "kind": "roof", "at": [[13, 71, 4, 6]]},
   {"name": "Side balcony", "region": "G", "level": 4, "kind": "wood", "at": [[17, 72, 1, 1]]},
@@ -171,6 +171,10 @@
   ["Cell door", "Drain cells", "Cell door"],
   ["Lift hall", "Chained lane", "Chained lane"]
 ],
+"climbs": [
+  ["Lift ring", "Tower top"]
+],
+"ground": [[-12, -6, 56, 43, 4]],
 "lift": {"square": [19, 50], "stops": ["Lift foot", "Lift hall", "Lift ledge", "Lift ring"]},
 "posts": [
   {"room": "Long yard", "elite": false, "who": [[[0, 9], "warrior", [0, -1]]]},
