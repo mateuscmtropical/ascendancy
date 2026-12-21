@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "4411f565e773a30da5524531bfcd2fc2"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "tent_blue"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "tent_blue",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1494,
+   "type": "VEC3",
+   "min": [
+    -1.4500000476837158,
+    0.0,
+    -1.25
+   ],
+   "max": [
+    1.4500000476837158,
+    3.0,
+    1.25
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1494,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1494,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 17928,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17928,
+   "byteLength": 17928,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35856,
+   "byteLength": 23904,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "tent_blue.bin",
+   "byteLength": 59760
+  }
+ ]
+}

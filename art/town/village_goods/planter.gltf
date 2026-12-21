@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "871aada203bece2bdcae6e6b3706f937"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "planter"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "planter",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 390,
+   "type": "VEC3",
+   "min": [
+    -0.47938084602355957,
+    0.02500000037252903,
+    -0.6488054394721985
+   ],
+   "max": [
+    0.46863698959350586,
+    1.1053937673568726,
+    0.6534640192985535
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 390,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 390,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4680,
+   "byteLength": 4680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9360,
+   "byteLength": 6240,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "planter.bin",
+   "byteLength": 15600
+  }
+ ]
+}

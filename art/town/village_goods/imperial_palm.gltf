@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "bf0b686b11fa7a0376b392f80701d220"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "imperial_palm"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "imperial_palm",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3312,
+   "type": "VEC3",
+   "min": [
+    -3.1249282360076904,
+    -0.20000000298023224,
+    -3.5492310523986816
+   ],
+   "max": [
+    3.5235595703125,
+    13.8396635055542,
+    3.3736207485198975
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 3312,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 3312,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 39744,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39744,
+   "byteLength": 39744,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 79488,
+   "byteLength": 52992,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "imperial_palm.bin",
+   "byteLength": 132480
+  }
+ ]
+}
