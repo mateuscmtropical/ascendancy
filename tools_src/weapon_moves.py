@@ -68,8 +68,8 @@ ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4))
 
 SHIELD_CLIPS = {
     "Slash_Rising": [
-        (0, CUT2_HOLD_END), (4, RISE_COCK), (6, RISE_LEAD), (8, RISE_HIT), (10, RISE_THROUGH), (13, RISE_HOLD),
-        (18, RISE_HOLD_END), (21, FEET_BACK), (23, FRONT_FOOT_HOME), (25, FEET_HOME), (28, GUARD),
+        (0, CUT2_HOLD_END), (7, RISE_COCK), (10, RISE_LEAD), (12, RISE_HIT), (14, RISE_THROUGH), (17, RISE_HOLD),
+        (22, RISE_HOLD_END), (25, FEET_BACK), (27, FRONT_FOOT_HOME), (29, FEET_HOME), (32, GUARD),
     ],
     "Chop_High": [
         (0, RISE_HOLD_END), (6.5, HIGH_TOP), (8.5, CUT3_LAG), (10, CUT3_HIT), (12, CUT3_THROUGH), (15, CUT3_HOLD),
@@ -101,10 +101,10 @@ SHIELD_CLIPS = {
         (19, CUT1_HOLD_END), (24, STEP_BACK), (30, GUARD),
     ],
 }
-STRIKE_FRAMES = {"Slash_Rising": 8, "Chop_High": 10, "Slice": 7, "Smash_Side": 11, "Heavy_Smash": 30, "Roll_Slash": 8}
+STRIKE_FRAMES = {"Slash_Rising": 12, "Chop_High": 10, "Slice": 7, "Smash_Side": 11, "Heavy_Smash": 30, "Roll_Slash": 8}
 THRUST_FRAMES = {"Stab_Quick": 6, "Heavy_Thrust": 30}
 SHIELD_CHAIN_FRAMES = {
-    "Slash_Rising": 18, "Chop_High": 25, "Stab_Quick": 13, "Slice": 15, "Smash_Side": 24, "Heavy_Thrust": 46,
+    "Slash_Rising": 22, "Chop_High": 25, "Stab_Quick": 13, "Slice": 15, "Smash_Side": 24, "Heavy_Thrust": 46,
     "Heavy_Smash": 46, "Roll_Slash": 19,
 }
 # The same strings with both hands on the hilt: the body of the one-handed cut, the hands closer in front of the chest.

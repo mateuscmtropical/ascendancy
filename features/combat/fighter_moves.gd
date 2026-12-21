@@ -257,7 +257,9 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_2: 0.29,
 	Move.BASH_HEAVY: 30.0 / 30.0,
 	# STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths of tools_src/weapon_moves.py.
-	Move.SLASH_RISING: 8.0 / 30.0,
+	# As late as the third cut it replaced: 0.13 s sooner, it broke every charge of two boars
+	# (twelve fights: 5% of the health lost instead of 34%).
+	Move.SLASH_RISING: 12.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 10.0 / 30.0,
 	Move.STAB_QUICK: 6.0 / 30.0,
 	Move.SLICE: 7.0 / 30.0,
@@ -309,7 +311,7 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 0.36,
 	Move.BASH_2: 0.46,
 	Move.BASH_HEAVY: 46.0 / 30.0,
-	Move.SLASH_RISING: 18.0 / 30.0,
+	Move.SLASH_RISING: 22.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 25.0 / 30.0,
 	Move.STAB_QUICK: 13.0 / 30.0,
 	Move.SLICE: 15.0 / 30.0,
@@ -357,7 +359,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 0.87,
 	Move.BASH_2: 1.0,
 	Move.BASH_HEAVY: 60.0 / 30.0,
-	Move.SLASH_RISING: 28.0 / 30.0,
+	Move.SLASH_RISING: 32.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 36.0 / 30.0,
 	Move.STAB_QUICK: 23.0 / 30.0,
 	Move.SLICE: 24.0 / 30.0,
@@ -411,10 +413,8 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 30.0,
 	Move.BASH_2: 36.0,
 	Move.BASH_HEAVY: 30.0 * HEAVY_POWER,
-	# A fourth cut as strong as the old third fell on the next creature and it died in two: twelve
-	# fights against two boars cost 5% of the health instead of 34%.
-	Move.SLASH_RISING: 50.0,
-	Move.SLASH_CHOP_HIGH: 66.0,
+	Move.SLASH_RISING: 58.0,
+	Move.SLASH_CHOP_HIGH: 75.0,
 	Move.STAB_QUICK: 42.0,
 	Move.SLICE: 46.0,
 	Move.SMASH_SIDE: 66.0,
