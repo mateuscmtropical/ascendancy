@@ -60,6 +60,9 @@ const FRONT_WALL: float = 0.02
 const KNIGHT_PADDING: float = 0.05
 ## A capa sobre placas abre mais na corrida: com DRAG ela caía por dentro das costas inclinadas.
 const KNIGHT_DRAG: float = 0.4
+## A parede dela fica atrás do quadril, dentro do fraldão: o pano que entrava entre as cápsulas
+## ficava preso nas placas. Mais para trás (-0.16) ele furava o broquel guardado.
+const KNIGHT_WALL: float = -0.12
 
 var _padding: float = 0.0
 
@@ -169,7 +172,9 @@ func _add_front_wall() -> void:
 
 	add_child(wall)
 	wall.bone_name = &"pelvis"
-	wall.position_offset = to_pelvis * Vector3.BACK * FRONT_WALL
+	wall.position_offset = (
+		to_pelvis * Vector3.BACK * (KNIGHT_WALL if _padding > 0.0 else FRONT_WALL)
+	)
 	wall.rotation_offset = Quaternion(to_pelvis * Basis(Vector3.RIGHT, -PI * 0.5))
 
 
