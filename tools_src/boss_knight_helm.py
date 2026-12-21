@@ -30,7 +30,7 @@ PLUME_CHAINS = (-0.8, 0.0, 0.8)
 PLUME_LINKS = 3
 # a crina de lado: (para trás, para cima) a partir do cume, e a meia largura da mecha em cada ponto
 PLUME_PATH = ((0.0, -0.015), (0.025, 0.085), (0.09, 0.145), (0.17, 0.135), (0.225, 0.055), (0.24, -0.06), (0.225, -0.17), (0.235, -0.285))
-PLUME_WIDTH = (0.018, 0.034, 0.043, 0.044, 0.040, 0.034, 0.024, 0.002)
+PLUME_WIDTH = (0.020, 0.036, 0.046, 0.048, 0.045, 0.038, 0.026, 0.002)
 PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
 # cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda
 LOCKS = (
@@ -63,11 +63,11 @@ def helm(armature, meshes: dict) -> list:
         spots = [step / 8.0 for step in range(-8, 9)]
 
         return [
-            [face(VISOR_LOW + lift + VISOR_LIFT * abs(spot) ** 0.85 + side * (half * (1.0 - spot * spot) + 0.0015), spot * reach, 0.004) for spot in spots]
+            [face(VISOR_LOW + lift + VISOR_LIFT * abs(spot) ** 0.85 + side * (half * (1.0 - spot * spot) + 0.0015), spot * reach, 0.011) for spot in spots]
             for side in (-1.0, 1.0)
         ]
 
-    beak = [[face(VISOR_LOW - 0.092 * step / 3.0, side * (3.0 - step * 0.7), 0.005) for step in range(4)] for side in (-1.0, 1.0)]
+    beak = [[face(VISOR_LOW - 0.092 * step / 3.0, side * (3.6 - step * 0.8), 0.011) for step in range(4)] for side in (-1.0, 1.0)]
 
     return [
         plate(armature, "elmo_casco", [[face(row[0], 360.0 * side / SIDES) for side in range(SIDES)] for row in SHELL], head, PLATE, True, 0.008),
@@ -83,7 +83,7 @@ def helm(armature, meshes: dict) -> list:
 def crown(armature, face) -> list:
     """Três pontas finas da testa: as dos lados mais altas, a do meio na quilha."""
     return [
-        spike(armature, "coroa", face(-0.06, degrees, -0.012), Vector((math.sin(math.radians(degrees)) * 0.12, -0.10, 1.0)), 0.027, length, only("Head"), PLATE, Vector((0.0, 0.03, 0.0)), 4, 0.6)
+        spike(armature, "coroa", face(-0.06, degrees, -0.012), Vector((math.sin(math.radians(degrees)) * 0.12, -0.10, 1.0)), 0.036, length, only("Head"), PLATE, Vector((0.0, 0.03, 0.0)), 4, 0.6)
         for degrees, length in ((0.0, 0.20), (-52.0, 0.235), (52.0, 0.235))
     ]
 
@@ -95,8 +95,8 @@ def plume(armature, top: Vector) -> list:
 
         for index, (back, lift) in enumerate(PLUME_PATH):
             drop = PLUME_PATH[PLUME_HELD - 1][1] * arc + (lift - PLUME_PATH[PLUME_HELD - 1][1]) * fall if index >= PLUME_HELD else lift * arc
-            spread = 0.012 + 0.052 * min(index / 4.0, 1.0) + 0.012 * max(0, index - 5)
-            points.append(top + Vector((side * spread, back * (0.72 + 0.28 * arc), drop)))
+            spread = 0.014 + 0.078 * min(index / 3.0, 1.0) + 0.016 * max(0, index - 5)
+            points.append(top + Vector((side * spread, back * (0.7 + 0.45 * arc), drop)))
 
         return points
 
@@ -127,7 +127,7 @@ def lock(armature, points: list, chain: int):
         along = (points[min(index + 1, len(points) - 1)] - points[max(index - 1, 0)]).normalized()
         wide = PLUME_WIDTH[index]
         out = along.cross(Vector((1.0, 0.0, 0.0))).normalized()
-        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.42 * math.sin(turn) for turn in (math.pi * step / 3.0 for step in range(6))])
+        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 3.0 for step in range(6))])
 
     def hold(_point, row: int) -> dict:
         link = row - PLUME_HELD

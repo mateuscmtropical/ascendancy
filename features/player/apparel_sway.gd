@@ -16,6 +16,9 @@ extends SpringBoneSimulator3D
 const BONE_PREFIX: String = "sway_"
 ## Os do penacho do elmo do cavaleiro, que pendem da cabeça e não têm parede no quadril.
 const PLUME_PREFIX: String = "plume_"
+## Mais pesado e menos preso ao ar que a capa: com os valores dela a crina ficava reta no golpe.
+const PLUME_DRAG: float = 0.08
+const PLUME_GRAVITY: float = 2.4
 const ROOT_SUFFIX: String = "_0"
 ## Quanto o pano volta ao lugar de descanso, quanto pesa e quanto o ar o freia.
 const STIFFNESS: float = 0.3
@@ -160,6 +163,11 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_drag(index, KNIGHT_DRAG if _padding > 0.0 else DRAG)
 	set_drag_damping_curve(index, drag_down_the_cloth)
 	set_gravity(index, GRAVITY)
+
+	if root.begins_with(PLUME_PREFIX):
+		set_drag(index, PLUME_DRAG)
+		set_gravity(index, PLUME_GRAVITY)
+
 	set_gravity_direction(index, Vector3.DOWN)
 
 

@@ -32,10 +32,11 @@ apparel.CLOTH.update({
     EYES: ((0.05, 0.40, 1.0), 0.4, 0.0),
     VEINS: ((0.05, 0.40, 1.0), 0.4, 0.0),
     CREST: ((0.015, 0.09, 0.55), 0.8, 0.0),
-    PANELS: ((0.10, 0.48, 1.0), 0.35, 0.0),
+    PANELS: ((0.01, 0.05, 0.14), 0.5, 0.0),
 })
 # força da emissão no .glb (o Godot importa como emission); o KnightModel ainda a sobe na segunda fase
-GLOW = {EYES: 4.0, VEINS: 4.0, CREST: 0.35, PANELS: 1.3}  # PANELS: placas inteiras, claras sem estourar no branco
+GLOW = {EYES: 4.0, VEINS: 4.0, CREST: 0.12, PANELS: 0.9}
+PANELS_LIGHT = (0.07, 0.42, 1.0)  # a luz das placas inteiras: sobre base escura, para o sol não as levar ao branco
 VEIN_RISE = 0.003  # quanto a rachadura acesa sai da chapa
 VEIN_WIDTH = 0.004
 PLATE_THICKNESS = 0.012
@@ -126,7 +127,7 @@ def light_up() -> None:
     """Põe a emissão de GLOW nos materiais acesos, antes de exportar."""
     for material in filter(None, map(bpy.data.materials.get, GLOW)):
         shader = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-        shader.inputs["Emission Color"].default_value = shader.inputs["Base Color"].default_value
+        shader.inputs["Emission Color"].default_value = (*PANELS_LIGHT, 1.0) if material.name == PANELS else shader.inputs["Base Color"].default_value
         shader.inputs["Emission Strength"].default_value = GLOW[material.name]
 
 
@@ -360,7 +361,7 @@ def trunk(armature, body, legs) -> list:
     return [
         *cuirass(armature, body, pelvis + 0.15, neck.z - 0.045),
         plate(armature, "gorjal", [hoop(neck, 0.150, 0.150, neck.z - 0.075), hoop(neck, 0.125, 0.128, neck.z - 0.03), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
-        plate(armature, "gorjal_luz", [hoop(neck, 0.158, 0.158, neck.z - 0.066, 7, -0.42, 0.84, False), hoop(neck, 0.135, 0.139, neck.z - 0.034, 7, -0.6, 1.2, False)], throat, PANELS, False, 0.0),
+        plate(armature, "gorjal_luz", [hoop(neck, 0.158, 0.158, neck.z - 0.072, 7, -0.08, 0.16, False), hoop(neck, 0.135, 0.139, neck.z - 0.034, 7, -0.6, 1.2, False)], throat, PANELS, False, 0.0),
         plate(armature, "gorjal_barra", [hoop(neck, 0.155, 0.155, neck.z - 0.082), hoop(neck, 0.152, 0.152, neck.z - 0.066)], throat, RIM),
         plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),
         *fauld(armature, legs, (waist_center, waist_x, waist_y), pelvis),
@@ -382,7 +383,7 @@ def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
         hold = only("pelvis") if step else only("spine_01", "pelvis")
         # as faixas acesas do quadril, dos dois lados do pano
         pieces += [
-            plate(armature, "fraldao_luz", [hoop(middle, wide + grown, deep + grown, low + lift, 7, turn, 0.62, False) for grown, lift in ((0.008, 0.044), (0.019, 0.012))], hold, PANELS, False, 0.0)
+            plate(armature, "fraldao_luz", [hoop(middle, wide + grown, deep + grown, low + lift, 7, turn, 0.62, False) for grown, lift in ((0.014, 0.044), (0.025, 0.012))], hold, PANELS, False, 0.0)
             for turn in (0.42, -1.04)
         ]
         pieces.append(plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE))
