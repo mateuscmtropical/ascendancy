@@ -2,11 +2,11 @@ extends "res://tests/shots/action_bench.gd"
 ## A Old Barrow no jogo de verdade, com o herói de verdade. Argumentos (depois de --):
 ## --views=<nome:relógio,x,y,z,alvo x,alvo y,alvo z;...> --shot-out=<png>: fotos. O relógio vai em
 ## segundos desde o nascer do sol do primeiro dia; olho e alvo, no rumo dela, com a altura a partir
-## do chão. [--hero=x,z] põe o herói de pé ao lado dela, no mesmo rumo, para dar escala.
+## do chão. [--hero=x,z[,altura]] põe o herói de pé ao lado dela, no mesmo rumo, para dar escala.
 ## --ride=<board,ramp,raid,pass>: o herói corre atrás e pula no cesto, sobe pela cauda na parada,
 ## luta com os goblins de noite, vê passar. Imprime RIDE com o lugar dele no tronco e CUE com os
 ## quadros de cada cena (gravar com --write-movie e cortar por eles).
-## --measure: fps longe dela, ao lado dela andando e em cima dela.
+## --measure: fps longe dela, na parada com e sem ela, ao lado dela andando e em cima dela.
 
 const NOON_WALK: float = 500.0
 const HOME_REST: float = 310.0
@@ -45,8 +45,11 @@ func _run_route() -> void:
 	_eye.fov = 70.0
 	_eye.far = OpenWorld.CAMERA_FAR
 
-	for layer in _player.find_children("*", "CanvasLayer", true, false):
+	for layer in _hub.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).hide()
+
+	# Bicho entre o herói e a câmera DELE fica transparente; a câmera da foto é outra.
+	(_camera().find_children("*", "SightClearer", true, false)[0] as SightClearer)._left = INF
 
 	for view in _arguments.get("--views", "").split(";", false):
 		await _photograph(view.split(":")[0], view.split(":")[1].split_floats(","))
@@ -102,7 +105,7 @@ func _photograph(shot_name: String, numbers: PackedFloat64Array) -> void:
 func _hero_spot() -> Vector3:
 	var spot: PackedFloat64Array = _arguments["--hero"].split_floats(",")
 
-	return Vector3(spot[0], 0.3, spot[1])
+	return Vector3(spot[0], spot[2] if spot.size() > 2 else 0.3, spot[1])
 
 
 func _board() -> void:
@@ -203,6 +206,13 @@ func _fight_nearest() -> void:
 func _measure_barrow() -> void:
 	await _start_scene(NOON_WALK, Vector3(400.0, 0.0, 0.0))
 	await _record("longe_dela", 8.0, _look_around)
+	await _start_scene(HOME_REST, Vector3(30.0, 0.0, 10.0))
+	await _record("na_parada", 8.0, func(_share: float) -> void: _look_at_her())
+	_barrow.hide()
+	_barrow.process_mode = Node.PROCESS_MODE_DISABLED
+	await _record("na_parada_sem_ela", 8.0, func(_share: float) -> void: _look_at_her())
+	_barrow.show()
+	_barrow.process_mode = Node.PROCESS_MODE_INHERIT
 	await _start_scene(NOON_WALK, Vector3(22.0, 0.0, 10.0))
 	await _record("ao_lado", 8.0, func(_share: float) -> void: _look_at_her())
 	await _start_scene(NOON_WALK, Vector3(1.9, 17.2, -3.0))

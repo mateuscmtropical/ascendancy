@@ -136,9 +136,9 @@ const KETTLE_MOUTH: Vector3 = Vector3(3.75, 18.0, 2.05)
 ## O banco da frente é uma tábua de caixote: a guardiã deixa quem viaja sentar de olho na estrada.
 const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
-## Alta e de copa estreita: a feira se vê por baixo dela, da câmera do herói.
-const TREE: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_TALL
-const TREE_SIZE: Vector3 = Vector3(1.2, 1.55, 1.2)
+## A árvore velha de copa aberta do campo, menor: 3,2 m livres embaixo, e a feira se vê sob ela.
+const TREE: WildsFlora.Kind = WildsFlora.Kind.OLD_TREE_WIDE
+const TREE_SIZE: Vector3 = Vector3(0.6, 0.8, 0.6)
 const TREE_AT: Vector3 = Vector3(0.0, 16.3, 1.2)
 const TREE_BOX: Vector3 = Vector3(0.7, 4.0, 0.7)
 const LANTERNS: Array[Vector3] = [
