@@ -657,8 +657,9 @@ Status: FEITO, falta o dono ver (20/12) — o cavalo da carroça é um bicho com
 Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
 
 - **Pedido:** "a dungeon está muito pequena e fácil. Acho que a desse cavaleiro seria legal armaduras sem gente dentro e uma puta dungeon linear onde tenha que vencer várias delas indo em linha reta mesmo". Depois o dono explicou melhor: "armaduras vivas sem ninguém dentro delas, e elas sejam os mobs da dungeon com o cavaleiro aí como chefe final que dropa o set dele. E dentro da dungeon tendo alguns baús pra loot".
-- **Planta:** o dono mandou uma planta isométrica (portal, pátio, salão das sentinelas, forja, ponte sobre a lava, corredor das estátuas, antecâmara, arena do chefe e câmara de recompensas). A imagem fica fora do repositório.
-- **Decisão do Claude:** um caminho principal linear, com salas laterais curtas e opcionais onde ficam os baús. O chefe da arena é o Aldric, não a armadura colossal da planta.
+- **Planta (decisão do dono, 21/12):** "eu falei que aquela última planta era a da dungeon". A planta é a do mapa de Dark Souls 3 que ele mandou, seguida cômodo por cômodo: mesma sequência, ligações, níveis, becos, atalhos e lugar da arena. A imagem e os nomes do jogo ficam fora do repositório; tema, nomes, peças e inimigos são nossos.
+- **Descartada:** a versão em três terraços em volta da lava (`armor_vault_plan.gd`), feita da planta isométrica anterior. O código dela continua no ramo, fora do catálogo.
+- **Agora:** os dados da planta nova estão em `world/dungeons/armor_keep.json` (só dados, ainda não montada nem testada no jogo). O chefe da arena é o Aldric, com o trono de frente para a porta.
 
 ### P37 — O cavaleiro está fácil demais (dono, 21/12)
 Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-premio`
