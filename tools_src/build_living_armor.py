@@ -21,7 +21,7 @@ from pathlib import Path
 
 import bpy
 import numpy
-from mathutils import Vector
+from mathutils import Vector, noise
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -33,8 +33,8 @@ REVIEW = apparel.PROJECT_DIR / "docs" / "review" / "armaduras"
 VOID, EYES = "M_ArmorVoid", "M_ArmorEyes"
 # linear colour, roughness, metal; the knight's own module globals are pointed at these before his plates are made
 apparel.CLOTH.update({
-    "M_ArmorPlate": ((0.075, 0.078, 0.085), 0.62, 0.75),
-    "M_ArmorRim": ((0.07, 0.03, 0.012), 0.8, 0.45),
+    "M_ArmorPlate": ((0.17, 0.172, 0.18), 0.62, 0.75),  # the wear (vertex colour) darkens it to about half
+    "M_ArmorRim": ((0.14, 0.06, 0.024), 0.8, 0.45),
     "M_ArmorMail": ((0.04, 0.04, 0.045), 0.75, 0.5),
     "M_ArmorCloth": ((0.025, 0.03, 0.022), 0.95, 0.0),
     "M_ArmorLeather": ((0.04, 0.025, 0.015), 0.8, 0.0),
@@ -45,6 +45,11 @@ armor.PLATE, armor.RIM, armor.MAIL = "M_ArmorPlate", "M_ArmorRim", "M_ArmorMail"
 armor.TABARD, armor.LEATHER, armor.EYES = "M_ArmorCloth", "M_ArmorLeather", EYES
 EYE_GLOW = 2.0
 EYE_HALF = (0.008, 0.004)  # half width and half height of each spark, m
+TRIANGLE_BUDGET = 9800
+SMALL_PIECE = 260  # triangles; lighter pieces are left alone
+DENT_DEPTH = 0.03  # m, at the peak of the noise
+UV_METERS = 0.6
+NORMAL = apparel.PROJECT_DIR / "art" / "town" / "textures" / "T_Plaster_Normal.png"
 SLIT = -0.105
 SLIT_HALF = 0.012
 
@@ -61,15 +66,15 @@ def helm(armature, meshes: dict) -> list:
     def wall(height: float, grow: float) -> list:
         return armor.hoop(center, half_x * grow, half_y * grow, top + height, 24)
 
-    lower = [wall(-0.29, 0.86), wall(-0.2, 0.98), wall(SLIT - SLIT_HALF, 1.0)]
-    upper = [wall(SLIT + SLIT_HALF, 1.0), wall(-0.01, 1.0), wall(0.028, 0.92), wall(0.042, 0.55), wall(0.046, 0.05)]
+    lower = [wall(-0.235, 0.88), wall(-0.17, 0.98), wall(SLIT - SLIT_HALF, 1.0)]
+    upper = [wall(SLIT + SLIT_HALF, 1.0), wall(-0.01, 1.0), wall(0.018, 0.92), wall(0.03, 0.55), wall(0.034, 0.05)]
 
     return [
         armor.plate(armature, "elmo_baixo", lower, head, armor.PLATE),
         armor.plate(armature, "elmo_alto", upper, head, armor.PLATE),
         armor.plate(armature, "elmo_fundo", [wall(SLIT - 0.03, 0.9), wall(SLIT + 0.03, 0.9)], head, VOID, True, 0.0),
         armor.plate(armature, "elmo_aro", [wall(SLIT + SLIT_HALF, 1.03), wall(SLIT + 0.03, 1.035)], head, armor.RIM),
-        armor.plate(armature, "elmo_gola", [wall(-0.296, 0.88), wall(-0.276, 0.9)], head, armor.RIM),
+        armor.plate(armature, "elmo_gola", [wall(-0.241, 0.9), wall(-0.221, 0.92)], head, armor.RIM),
         *eyes(armature, center, half_y, top + SLIT),
     ]
 
@@ -122,15 +127,88 @@ def build() -> list:
     for obj in mail + list(meshes.values()):
         bpy.data.objects.remove(obj, do_unlink=True)
 
-    sabatons = next(piece for piece in made if piece.name.startswith("escarpes"))
+    lighten(made)
 
-    with bpy.context.temp_override(object=sabatons, active_object=sabatons):
-        modifier = sabatons.modifiers.new("Decimate", "DECIMATE")
-        modifier.ratio = 0.22
-        bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
-        bpy.ops.object.modifier_apply(modifier="Decimate")
+    for piece in made:
+        dent(piece)
 
     return [armature, export(armature, made)]
+
+
+def triangles_of(obj) -> int:
+    return sum(len(polygon.vertices) - 2 for polygon in obj.data.polygons)
+
+
+def lighten(pieces: list) -> None:
+    """Brings the whole shell to about TRIANGLE_BUDGET: the heavy pieces share what the small ones leave."""
+    heavy = [piece for piece in pieces if triangles_of(piece) > SMALL_PIECE]
+    left = TRIANGLE_BUDGET - sum(triangles_of(piece) for piece in pieces if piece not in heavy)
+    # the square root spares the middling pieces: the sabatons, by far the heaviest, give the most
+    weight = sum(math.sqrt(triangles_of(piece)) for piece in heavy)
+
+    for piece in heavy:
+        before = triangles_of(piece)
+        modifier = piece.modifiers.new("Decimate", "DECIMATE")
+        modifier.ratio = min(1.0, left * math.sqrt(before) / weight / before)
+
+        with bpy.context.temp_override(object=piece, active_object=piece):
+            armor.apply_first("Decimate")
+
+        print(f"PIECE {piece.name} {before} -> {triangles_of(piece)}")
+
+
+def dent(piece) -> None:
+    """Shallow dents: the sheet sinks toward its own middle where a slow noise peaks."""
+    if piece.data.materials[0].name != armor.PLATE:
+        return
+
+    points = [vertex.co for vertex in piece.data.vertices]
+    middle = sum(points, Vector()) / len(points)
+
+    for vertex in piece.data.vertices:
+        depth = max(0.0, noise.noise(vertex.co * 11.0) - 0.25) * DENT_DEPTH
+        vertex.co += (middle - vertex.co).normalized() * depth
+
+
+def wear(shell) -> None:
+    """Vertex colour (times the material's): dull iron, bare metal along the edges, rust in patches and running down."""
+    mesh = shell.data
+    colors = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    counted = {}
+
+    for key in (key for polygon in mesh.polygons for key in polygon.edge_keys):
+        counted[key] = counted.get(key, 0) + 1
+
+    on_edge = {index for key, uses in counted.items() if uses == 1 for index in key}
+    clean = {index for polygon in mesh.polygons if shell.material_slots[polygon.material_index].name in (VOID, EYES) for index in polygon.vertices}
+
+    for vertex in mesh.vertices:
+        colors.data[vertex.index].color = (1.0, 1.0, 1.0, 1.0) if vertex.index in clean else worn(vertex.co, vertex.index in on_edge)
+
+    mesh.color_attributes.active_color = colors
+    mesh.color_attributes.render_color_index = 0
+
+
+def worn(spot: Vector, is_edge: bool) -> tuple:
+    rust = noise.noise(spot * 9.0) + 0.5 * noise.noise(Vector((spot.x * 34.0, spot.y * 34.0, spot.z * 7.0)))
+    share = min(1.0, max(0.0, (rust - 0.12) * 3.0))
+    iron = (0.95 if is_edge else 0.5) + 0.16 * noise.noise(spot * 23.0)
+    base, stain = Vector((iron, iron, iron)), Vector((0.52, 0.27, 0.13))
+
+    return (*[min(1.0, max(0.05, value)) for value in base.lerp(stain, share)], 1.0)
+
+
+def unwrap(shell) -> None:
+    """Box mapping in repeats of UV_METERS, for the game's dent and scratch texture (LivingArmorModel)."""
+    mesh = shell.data
+    layer = mesh.uv_layers.new(name="UVMap")
+
+    for polygon in mesh.polygons:
+        axis = max(range(3), key=lambda index: abs(polygon.normal[index]))
+        across, up = [(1, 2), (0, 2), (0, 1)][axis]
+        for loop in polygon.loop_indices:
+            spot = mesh.vertices[mesh.loops[loop].vertex_index].co
+            layer.data[loop].uv = (spot[across] / UV_METERS, spot[up] / UV_METERS)
 
 
 def export(armature, pieces: list):
@@ -146,6 +224,9 @@ def export(armature, pieces: list):
 
     shell = pieces[0]
     shell.name = "LivingArmor"
+    unwrap(shell)
+    wear(shell)
+    bpy.data.materials[VOID].node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.0
     glow = bpy.data.materials[EYES].node_tree.nodes["Principled BSDF"]
     glow.inputs["Emission Color"].default_value = (*apparel.CLOTH[EYES][0], 1.0)
     glow.inputs["Emission Strength"].default_value = EYE_GLOW
@@ -155,9 +236,9 @@ def export(armature, pieces: list):
     armature.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=str(OUTPUT), export_format="GLB", use_selection=True, export_skins=True, export_animations=False,
-        export_yup=True,
+        export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
     )
-    triangles = sum(len(polygon.vertices) - 2 for polygon in shell.data.polygons)
+    triangles = triangles_of(shell)
     print(f"BUILT living_armor_body: {triangles} triangles, {len(shell.material_slots)} materials")
 
     return shell
@@ -184,6 +265,24 @@ def light(name: str, kind: str, spot: Vector, energy: float, color: tuple, size:
     lamp.location = spot
     lamp.rotation_euler = (-spot).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(lamp)
+
+
+def show_wear() -> None:
+    """Only for the render: the vertex colour and the normal texture the game adds."""
+    for name in (armor.PLATE, armor.RIM):
+        nodes, links = bpy.data.materials[name].node_tree.nodes, bpy.data.materials[name].node_tree.links
+        shader = nodes["Principled BSDF"]
+        tint, mix = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeMix")
+        image, bump = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeNormalMap")
+        mix.data_type, mix.blend_type, mix.inputs["Factor"].default_value = "RGBA", "MULTIPLY", 1.0
+        mix.inputs[6].default_value = shader.inputs["Base Color"].default_value
+        tint.layer_name = "Color"
+        image.image = bpy.data.images.load(str(NORMAL))
+        image.image.colorspace_settings.name = "Non-Color"
+        links.new(tint.outputs["Color"], mix.inputs[7])
+        links.new(mix.outputs[2], shader.inputs["Base Color"])
+        links.new(image.outputs["Color"], bump.inputs["Color"])
+        links.new(bump.outputs["Normal"], shader.inputs["Normal"])
 
 
 def preview() -> None:
@@ -243,4 +342,5 @@ if __name__ == "__main__":
     build()
 
     if "no-preview" not in sys.argv:
+        show_wear()
         preview()

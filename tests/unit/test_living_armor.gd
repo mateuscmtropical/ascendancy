@@ -211,6 +211,33 @@ func test_a_pen_sets_the_way_each_one_faces_and_they_are_all_one_size() -> void:
 		assert_eq(born[index].size, 1.0)
 
 
+## São 26 na masmorra e mais as de enfeite: a casca fica perto de 10 mil triângulos.
+func test_the_shell_is_light_worn_and_black_inside() -> void:
+	var statue: LivingArmorModel = add_child_autofree(STATUE_SCENE.instantiate())
+	var shells: Array = statue.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: MeshInstance3D) -> bool: return mesh.skin != null
+	)
+	var looks: Dictionary[String, StandardMaterial3D] = {}
+	var triangles: int = 0
+
+	for shell: MeshInstance3D in shells:
+		@warning_ignore("integer_division")
+		triangles += shell.mesh.get_faces().size() / 3
+		for surface in shell.mesh.get_surface_count():
+			var look: StandardMaterial3D = shell.mesh.surface_get_material(surface)
+
+			looks[look.resource_name] = look
+
+	assert_between(triangles, 1000, 10500)
+	assert_true(looks["M_ArmorPlate"].vertex_color_use_as_albedo, "the rust shows")
+	assert_not_null(looks["M_ArmorPlate"].normal_texture, "and the dents")
+	assert_eq(
+		looks["M_ArmorVoid"].shading_mode,
+		BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"black in any light"
+	)
+
+
 func test_a_wild_pack_of_them_has_a_size() -> void:
 	assert_true(CreatureRings.GROUP_BY_SPECIES.has(ARMOR))
 

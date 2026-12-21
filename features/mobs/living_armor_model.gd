@@ -9,6 +9,10 @@ extends BanditModel
 ## (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
 
 const EYES_MATERIAL: String = "M_ArmorEyes"
+const VOID_MATERIAL: String = "M_ArmorVoid"
+const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
+## Os amassados e riscos do ferro: a textura de reboco que as casas já carregam.
+const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5
 
@@ -27,6 +31,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
 	_eyes.emission_energy_multiplier = 0.0
 	_animation_player.advance(0.0)
@@ -75,6 +80,25 @@ func _offer_to_lock(is_offered: bool) -> void:
 
 func is_awake() -> bool:
 	return _is_awake
+
+
+## A casca, e não as armas presas nas mãos.
+func _is_shell(mesh: MeshInstance3D) -> bool:
+	return mesh.skin != null
+
+
+## O material é um só para todas as armaduras (o do arquivo): amassa o ferro e apaga o fundo do
+## elmo, que com luz de frente saía cinza.
+func _weather(mesh: MeshInstance3D) -> void:
+	for surface in mesh.mesh.get_surface_count():
+		var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
+
+		if look.resource_name in METALS:
+			look.normal_enabled = true
+			look.normal_texture = DENTS
+		elif look.resource_name == VOID_MATERIAL:
+			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			look.albedo_color = Color.BLACK
 
 
 ## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
