@@ -33,10 +33,11 @@ from shop_props_common import lathe, ring  # noqa: E402
 BOSS_DIR = town.PROJECT_DIR / "art" / "bosses"
 SWORD = "espada_renegada"
 # aço azul quase preto; os fios da lâmina são da cor das runas, acesos
-STEEL_EDGE, STEEL_FLAT, GUARD = "8FA6C8", "1E2638", "2A3550"
+STEEL_EDGE, STEEL_FLAT, GUARD, GRIP = "8FA6C8", "1E2638", "2A3550", "141824"
 STEEL_DARK, BRASS = "3A3844", "9A7436"  # a chave do andar
 RUNE_BLUE = "3FA2FF"
 RUNE_GLOW = 4.0
+BOOT_TRIANGLES = 2000
 
 
 # ---------- the great sword ----------
@@ -74,7 +75,8 @@ def great_sword(b: town.Builder) -> dict:
     grip += [(0.017, GRIP_TOP), (0.0, GRIP_TOP)]
     lit_blade(b, [(base + share * SWORD_BLADE, *rest) for share, *rest in stations])
     arms.bar(b, guard, GUARD)
-    arms.SMOOTH_PIECES.append(lathe(b, grip, 12, "madeira", arms.NO_TINT, Matrix.Identity(4), uv=arms.band_uv("couro")))
+    # o cabo enrolado em couro preto-azulado, não marrom
+    arms.SMOOTH_PIECES.append(lathe(b, grip, 12, "metal", GRIP, Matrix.Identity(4)))
     arms.SMOOTH_PIECES.append(ring(b, (0.0, 0.0, GRIP_BOTTOM - 0.035), 0.026, 0.0095, "metal", GUARD, Matrix.Identity(4), 18, 8, "Y"))
     rune_marks(b, base + 0.17 * SWORD_BLADE, base + 0.72 * SWORD_BLADE)
 
@@ -159,6 +161,7 @@ def build_body() -> None:
     sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Arms", "Legs", "Feet")]
 
     made = [piece for make in knight_set.slots(armature, meshes, "Male").values() for piece in make()]
+    knight_set.thin_shells(made)
 
     for obj in [obj for obj in meshes.values() if obj not in kept]:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -169,13 +172,8 @@ def build_body() -> None:
         obj.data.materials.append(apparel.material(armor.MAIL))
         obj.data.polygons.foreach_set("material_index", [0] * len(obj.data.polygons))
 
-    # the boots alone are 9 thousand triangles and hide under the sabatons
-    for obj in (feet, next(piece for piece in made if piece.name.startswith("escarpes"))):
-        with bpy.context.temp_override(object=obj, active_object=obj):
-            modifier = obj.modifiers.new("Decimate", "DECIMATE")
-            modifier.ratio = 0.22
-            bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
-            bpy.ops.object.modifier_apply(modifier="Decimate")
+    # as botas sozinhas têm 9 mil triângulos e ficam sob os escarpes (já reduzidos com as outras cascas)
+    knight_set.thin(feet, BOOT_TRIANGLES)
 
     armor.light_up()
     export_body(armature, [*kept, *made])

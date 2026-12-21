@@ -1,9 +1,10 @@
 """O elmo do cavaleiro renegado (boss_knight_armor.py), do chefe e da peça elmo_cavaleiro do jogador.
 
-Elmo fechado e estreito: queixo fino, rosto puxado em quilha com a fresta dos olhos, uma linha de luz azul
-descendo a quilha (o T aceso do rosto), uma coroa de pontas altas na testa e, no cume, a crista de crina azul
-caindo para trás até as escápulas (o penacho dos elmos de torneio, como o do Artorias de Dark Souls, só que
-azul). Tudo preso no osso Head.
+Elmo fechado, alto e pontudo: queixo fino, rosto puxado em quilha com a fresta dos olhos acesa, uma rachadura de
+luz azul descendo a quilha (o T aceso do rosto), o casco estreitando até uma ponta bem acima da cabeça, com pontas
+de coroa que nascem do próprio casco em duas fileiras, e uma crina azul densa presa na crista de trás, caindo em
+volume até as costas (o penacho dos elmos de torneio, como o do Artorias de Dark Souls, só que azul). Tudo preso no
+osso Head.
 
 Eixos do Blender: o corpo olha para -Y, a esquerda dele é +X. Medidas em metros no tamanho do herói.
 """
@@ -15,11 +16,14 @@ from mathutils import Vector
 
 from boss_knight_armor import CREST, EYES, PLATE, RIM, VEINS, dome, hoop, only, plate, spike
 
-CREST_STRANDS = 17
+CREST_STRANDS = 38
+# o casco de cima, da fresta à ponta: (altura acima do alto da cabeça, quanto da largura dela, quilha da frente)
+DOME = ((0.0, 1.0, 0.046), (0.065, 0.99, 0.042), (0.125, 0.90, 0.034), (0.185, 0.74, 0.026), (0.245, 0.52, 0.016),
+        (0.295, 0.28, 0.008), (0.335, 0.04, 0.0))
 
 
 def helm(armature, meshes: dict) -> list:
-    """O elmo inteiro: casco, fundo escuro atrás da fresta, nasal aceso, aro, gola, olhos, cravos, coroa e crista."""
+    """O elmo inteiro: casco, fresta acesa, quilha acesa, aro, gola, cravos, coroa e crina."""
     heads = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith("Head") for vertex in obj.data.vertices]
     low = Vector([min(point[axis] for point in heads) for axis in range(3)])
     high = Vector([max(point[axis] for point in heads) for axis in range(3)])
@@ -36,34 +40,25 @@ def helm(armature, meshes: dict) -> list:
         return [point - Vector((0.0, keel * max(0.0, math.cos(2.0 * math.pi * index / count)) ** 6, 0.0)) for index, point in enumerate(points)]
 
     lower = [wall(-0.285, 0.80, 0.012), wall(-0.23, 0.93, 0.034), wall(slit - 0.012, 1.0, 0.046)]
-    upper = [
-        wall(slit + 0.010, 1.0, 0.046), wall(-0.05, 1.0, 0.036), wall(0.01, 0.93, 0.02), wall(0.045, 0.66, 0.008),
-        wall(0.058, 0.05, 0.0),
-    ]
-    # a linha acesa da quilha, da testa ao queixo, cruzando a fresta acesa: o T do rosto
+    upper = [wall(slit + 0.010 + lift, grow, keel) for lift, grow, keel in DOME]
+    # a rachadura acesa da quilha, do queixo à testa, cruzando a fresta acesa: o T do rosto
     keel_line = [
-        [wall(height, grow, keel)[0] + Vector((side * 0.008, -0.01, 0.0)) for side in (-1.0, 1.0)]
-        for height, grow, keel in ((-0.23, 0.93, 0.034), (slit - 0.012, 1.0, 0.046), (slit + 0.010, 1.0, 0.046), (-0.05, 1.0, 0.036))
+        [wall(height, grow, keel)[0] + Vector((side * 0.0025 + bend, -0.009, 0.0)) for side in (-1.0, 1.0)]
+        for height, grow, keel, bend in (
+            (-0.23, 0.93, 0.034, 0.0), (-0.17, 0.965, 0.04, 0.004), (slit - 0.012, 1.0, 0.046, -0.002), (slit + 0.010, 1.0, 0.046, 0.0),
+            (slit + 0.06, 0.99, 0.042, 0.003), (slit + 0.11, 0.91, 0.035, -0.002),
+        )
     ]
 
     return [
         plate(armature, "elmo_baixo", lower, head, PLATE), plate(armature, "elmo_alto", upper, head, PLATE),
         # atrás da fresta: a luz de dentro do elmo, que acende a fresta inteira
         plate(armature, "elmo_fundo", [wall(slit - 0.03, 0.9, 0.03), wall(slit + 0.03, 0.9, 0.03)], head, EYES, True, 0.0),
-        plate(armature, "elmo_quilha", keel_line, head, VEINS, False, 0.004),
+        plate(armature, "elmo_quilha", keel_line, head, VEINS, False, 0.0),
         plate(armature, "elmo_aro", [wall(slit + 0.012, 1.04, 0.05), wall(slit + 0.034, 1.05, 0.05)], head, RIM),
         plate(armature, "elmo_gola", [wall(-0.292, 0.84, 0.014), wall(-0.272, 0.87, 0.016)], head, RIM),
-        *eyes(armature, center, half_y, top + slit), *studs(armature, center, half_x, half_y, top - 0.18),
-        *crown(armature, center, half_x, half_y, top + slit + 0.03), *crest(armature, center, top),
-    ]
-
-
-def eyes(armature, center: Vector, half_y: float, height: float) -> list:
-    spots = [Vector((center.x + side * 0.036, center.y - half_y * 0.9 - 0.012, height)) for side in (-1.0, 1.0)]
-
-    return [
-        plate(armature, "olho", [[spot + Vector((x * 0.017, abs(x) * 0.006, z)) for x in (-1.0, 0.0, 1.0)] for z in (-0.0055, 0.0055)], only("Head"), EYES, False, 0.0)
-        for spot in spots
+        *studs(armature, center, half_x, half_y, top - 0.18),
+        *crown(armature, wall, top + slit + 0.01), *crest(armature, center, half_y, top + slit + 0.01),
     ]
 
 
@@ -76,33 +71,37 @@ def studs(armature, center: Vector, half_x: float, half_y: float, height: float)
     ]
 
 
-def crown(armature, center: Vector, half_x: float, half_y: float, height: float) -> list:
-    """Doze pontas em volta da testa, quase em pé, a da frente a mais alta e as de trás as mais baixas."""
+def crown(armature, wall, base: float) -> list:
+    """Pontas de coroa que nascem do casco em duas fileiras: doze na de baixo, a da frente a mais alta, e seis mais
+    acima, mais em pé; as de trás ficam baixas para a crina passar. A raiz fica um pouco para dentro do casco."""
     points = []
 
-    for index in range(12):
-        angle = 2.0 * math.pi * index / 12.0
-        keel = 0.05 * max(0.0, math.cos(angle)) ** 6
-        spot = Vector((center.x + half_x * 1.05 * math.sin(angle), center.y - half_y * 1.05 * math.cos(angle) - keel, height))
-        axis = Vector((math.sin(angle) * 0.15, -math.cos(angle) * 0.15, 1.0))
-        length = 0.07 + 0.11 * max(0.0, math.cos(angle)) ** 2
-        points.append(spike(armature, "coroa", spot, axis, 0.016, length, only("Head"), RIM))
+    for row, (lift, grow, keel) in enumerate((DOME[2], DOME[4])):
+        ring = wall(base + lift, grow * 0.97, keel * 0.9)
+
+        for index in range(0, 24, 2 + 2 * row):
+            angle = 2.0 * math.pi * index / 24.0
+            out = Vector((math.sin(angle), -math.cos(angle), 0.0))
+            length = (0.05 + (0.16 - 0.03 * row) * max(0.0, math.cos(angle)) ** 2) * (0.6 if math.cos(angle) < -0.3 else 1.0)
+            points.append(spike(armature, "coroa", ring[index], out * (0.35 - 0.15 * row) + Vector((0.0, 0.0, 1.0)), 0.016, length, only("Head"), RIM, sides=6))
 
     return points
 
 
-def crest(armature, center: Vector, top: float) -> list:
-    """A crina: mechas grossas presas numa fileira do alto da testa à nuca, que sobem, fazem a curva e voam para trás
-    abrindo em leque, como um rabo de cavalo ao vento."""
+def crest(armature, center: Vector, half_y: float, base: float) -> list:
+    """A crina: mechas grossas presas na crista de trás do casco, da ponta até a nuca, que saem para trás, fazem a
+    curva e caem em volume até as costas, abrindo um pouco em leque."""
     generator = random.Random(21)
     strands = []
 
     for index in range(CREST_STRANDS):
         along = index / (CREST_STRANDS - 1)
+        height = base + DOME[-1][0] * (1.0 - along) * 0.85
+        reach = half_y * (0.15 + 0.85 * along)
         across = generator.uniform(-1.0, 1.0)
-        root = Vector((center.x + across * 0.012, center.y - 0.04 + 0.10 * along, top + 0.045 - 0.035 * along * along))
-        rise = Vector((across * 0.2, 0.35, 1.0))
-        fall = Vector((across * 0.14, 0.40 + generator.uniform(0.0, 0.08), -0.46 - generator.uniform(0.0, 0.10)))
-        strands.append(spike(armature, "crista", root, rise, 0.038, 0.16, only("Head"), CREST, fall, 8))
+        root = Vector((center.x + across * 0.025, center.y + reach * 0.9, height))
+        rise = Vector((across * 0.2, 0.8, 0.45 - 0.3 * along))
+        fall = Vector((across * 0.16, 0.12 + generator.uniform(0.0, 0.12), -0.50 - generator.uniform(0.0, 0.18) + 0.2 * along))
+        strands.append(spike(armature, "crina", root, rise, 0.042, 0.1, only("Head"), CREST, fall, 6, sides=6))
 
     return strands
