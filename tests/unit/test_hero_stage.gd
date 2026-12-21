@@ -13,6 +13,7 @@ var _stage: HeroStage
 
 
 func before_each() -> void:
+	WornGear.left_hand_takes_weapons = true
 	_player = PLAYER_SCENE.instantiate()
 	add_child_autofree(_player)
 	_inventory = _player.get_node("Inventory")
@@ -24,6 +25,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_screen.set_open(false)
 	get_tree().paused = false
+	WornGear.left_hand_takes_weapons = WornGear.LEFT_HAND_TAKES_WEAPONS
 
 
 func test_the_figure_is_a_body_of_its_own_with_no_world_behind_it() -> void:

@@ -114,8 +114,13 @@ func _ready() -> void:
 	_build_buttons()
 
 
+## blow_scale: what the hero who looks makes of a blow (ItemStats.blow_scale_of).
 func show_item(
-	item: StringName, count: int, icon_texture: Texture2D, is_equipped: bool = false
+	item: StringName,
+	count: int,
+	icon_texture: Texture2D,
+	blow_scale: float,
+	is_equipped: bool = false
 ) -> void:
 	var info: Dictionary = ItemCatalog.info(item)
 
@@ -130,7 +135,7 @@ func show_item(
 	_name.text = info["name"]
 	_shade.texture = InventoryStyle.gradient(info["rarity"])
 	_type.text = info["type"]
-	_stats.text = "\n".join(ItemCatalog.stat_lines(item))
+	_stats.text = "\n".join(ItemCatalog.stat_lines(item, blow_scale))
 	_picture.texture = icon_texture
 	_stars.rarity = info["rarity"]
 	_amount.text = "Owned: %d" % count

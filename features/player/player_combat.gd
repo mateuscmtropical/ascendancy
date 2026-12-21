@@ -87,9 +87,8 @@ const GUARD_HIT_SECONDS: float = 7.0 / 30.0
 const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n.
 const XP_PER_LEVEL: float = 100.0
-## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
-## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on an
-## attribute in the level panel (HeroAttributes, which says what a point adds). Claude's number,
+## A level grows the bars and the damage by itself (HeroLevel) and gives POINTS_PER_LEVEL point,
+## which the player puts on an attribute in the level panel (HeroAttributes). Claude's number,
 ## based on Elden Ring (one level, one point, one attribute); the owner did not pick it.
 const POINTS_PER_LEVEL: int = 1
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
@@ -151,7 +150,7 @@ func _ready() -> void:
 	_spawn = player.global_transform
 	_start = _spawn
 	vitals.max_by_pool = MAX_BY_POOL.duplicate()
-	vitals.regen_by_pool = REGEN_BY_POOL
+	vitals.regen_by_pool = REGEN_BY_POOL.duplicate()
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
 	vitals.refill()
 	fighter.vitals = vitals
@@ -281,10 +280,16 @@ func earn_xp(amount: float) -> void:
 
 	while xp >= XP_PER_LEVEL * level:
 		xp -= XP_PER_LEVEL * level
-		level += 1
+		set_level(level + 1)
 		unspent_points += POINTS_PER_LEVEL
 		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Sets the level; the bars' maximums follow (HeroLevel).
+func set_level(new_level: int) -> void:
+	HeroLevel.move_bars(vitals, level, new_level)
+	level = new_level
 
 
 ## Spends the planned points (attribute: how many) at once, as the level panel confirms them;
@@ -328,9 +333,10 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var chest: Vector3 = player.global_position + Vector3.UP * CHEST_HEIGHT
 	var toward_strike: Vector3 = impact.nearest_point_to(chest) - chest
 	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
-	var damage: float = Vitals.damage_from_energy(energy)
+	var author: Node = BlowAuthor.of(context)
+	var damage: float = Vitals.damage_from_energy(energy) * HeroLevel.blow_scale(author)
 
-	if _is_out or BlowAuthor.of(context) == player or damage <= 0.0 or dodge.is_invulnerable():
+	if _is_out or author == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
 
 	if is_in_town:
@@ -340,7 +346,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var is_held: bool = through_shield < damage
 
 	damage = vitals.after_defense(through_shield)
-	_last_striker = BlowAuthor.of(context)
+	_last_striker = author
 	feel_fight(_last_striker if _last_striker != null else self)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)

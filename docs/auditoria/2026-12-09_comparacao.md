@@ -701,12 +701,12 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
+Status: FEITO, falta o dono ver (21/12), PR #218
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
 - **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
@@ -719,6 +719,11 @@ Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
 - **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
 - **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
 - **Defeitos achados olhando os golpes prontos:** as estocadas longas apontavam 28° para o chão (as antigas também); o punho dava quase meia volta num quadro no golpe subindo de duas mãos e no da rolagem. Poses refeitas e um teste para cada um (`test_thrust_level.gd`, `test_wrist_snap.gd`).
+- **Força fora do combo (números do Claude):** o golpe segurado do machado, da maça e da clava bate mais e cansa mais (108 → 122 de energia, 18 → 20 de estamina); o da lança e da adaga bate menos (108 → 90 com uma mão, 126 → 108 com duas), cansa menos e alcança 0,6 m a mais. A estocada correndo dá o mesmo por segundo que o combo.
+- **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
+- **Facilitava demais, consertado (21/12):** o terceiro corte da espada batia 0,13 s antes do antigo e interrompia toda investida. Em 12 lutas contra dois javalis, o jogador perdia 5% da vida em média; na main são 34%. O corte que sobe ganhou mais preparo (bate em 0,40 s) e, com esses tempos, a perda voltou a 34%. A força não mudou.
+- **Medido com as sete armas, uma e duas mãos (dois javalis, 8 lutas cada, main contra ramo):** o corte que sobe com duas mãos também saía cedo (0,17 s) e ganhou o mesmo preparo; as espadas com duas mãos voltaram aos 12% da main. O corte curto da adaga não alcançava o bicho e ganhou o avanço da estocada. A pancada de volta com duas mãos atrasava a sequência da maça e ganhou o tempo do golpe que substituiu.
+- **Bandidos (três, espada simples, 12 lutas):** main 68% da vida em média, ramo 61%; de 26% a 99% conforme a luta. O teste usava uma luta só e pedia mais de 60%; agora usa as 12 e pede média acima de 50%, com no máximo duas derrotas (números do Claude).
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
@@ -737,7 +742,7 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
 
 ### P51 — Inventário mais fácil, com o boneco se vestindo na hora (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `combate/duas-armas`
+Status: FEITO (21/12), no ramo `ui/boneco-na-bolsa`; falta o dono testar
 
 - **Pedido:** "altere o inventário pra ficar mais fácil de entender e de usar. O boneco 3D… alterar em tempo real conforme vai equipando, a não pegar uma imagem do boneco no mundo, ser o boneco normal, e conforme for editando as coisas o boneco vai equipando/desequipando".
 - **Causa (lida em `features/inventory/hero_doll.gd`):** o retrato é uma segunda câmera apontada para o herói no mundo. Aparece o cenário atrás dele, e ele fica parado na pose do instante em que o jogo pausou.
@@ -746,7 +751,30 @@ Status: EM ANDAMENTO (21/12), no ramo `combate/duas-armas`
   - Boneco próprio, num palco com luz própria e sem o mundo atrás, respirando com o jogo pausado; arrastar o mouse gira. Cada peça posta ou tirada aparece nele na hora.
   - Clicar num lugar do corpo, mesmo vazio, mostra só o que cabe nele.
   - Abas com nome escrito, não só desenho. A aba Equipment sai: os totais ficam sob o herói.
-  - Mão direita e mão esquerda como dois lugares, por causa do P50.
+  - Mão direita e mão esquerda como dois lugares, por causa do P50. Arma na esquerda só aparece quando o P50 entrar: até lá, `WornGear.LEFT_HAND_TAKES_WEAPONS` fica desligada.
+
+### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
+
+**Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.
+
+- **Lâmina:** o miolo escuro é aço. O fio azul e os desenhos viram energia: o brilho corre do cabo para a ponta, a borda ondula e línguas de energia se soltam e somem.
+- **Onde vale:** na espada do chefe e na mesma espada quando o jogador a usa; parada, guardada nas costas e no golpe.
+- **No golpe:** a energia fica para trás do corte e cresce; no modo furioso do chefe, mais forte (número do Claude).
+- **Como conferir:** vídeo curto da espada parada e em golpe, além das fotos, porque foto não mostra o movimento.
+- **Estado:** pedido passado à frente de arte.
+
+### P54 — O nível tem de valer por si; o botão de máximo e mínimo leva tudo (dono, 21/12)
+
+- **Pedido:** "eu no nível 100 dou um soco nos bandidos do andar 1 e não mata eles, acho que deveria matar. O scalling de poder, vida, mana, tudo, está zoado"; e o botão de maximizar e minimizar "não troca o nível, apenas os pontos, sendo que o nível máximo também precisa e o dinheiro também".
+- **Causa:** o nível só dava 1 ponto para distribuir (regra do Elden Ring, 13/12). Lá quem compensa é a arma melhorada, que aqui não existe: quem não gastava os pontos batia no nível 100 igual ao nível 1.
+- **O que mudou (números do Claude):** cada nível soma 10% do dano inicial (golpe e magia), 20 de vida, 3 de mana e 1 de estamina, além do ponto. No 100, sem gastar ponto: dano 10,9x, vida 2.180, mana 397, estamina 199. O soco de 30 vira 327 e derruba o bandido (150 de vida), mesmo com o broquel erguido, que não segura mais golpe acima de 100. As barras maiores enchem no mesmo tempo. O nível 1 fica igual, e a dificuldade do começo também.
+- **Botão:** "Max everything" e "Min everything" levam nível, atributos e moedas ao máximo ou ao mínimo.
+- **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
+- **Chefes:** encarados no nível deles, continuam como eram: recebem a parte do golpe que o nível somou e batem 7% mais forte por nível deles. Acima do nível deles, ficam mais fáceis.
+- **Poções e comida:** enchem a mesma parte da barra em qualquer nível.
+- **Mochila:** o dano mostrado já conta o nível e a força (P51).
+- **Para depois:** os bichos dos próximos andares seguem a mesma conta.
+
 
 ## 5. Pendente (entra nas próximas versões)
 

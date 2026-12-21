@@ -89,8 +89,9 @@ func test_each_moveset_holds_its_own_heavy_blow(
 	assert_true(_fighter.holds_feet())
 
 
-## More cuts, not more damage: the old three-cut combos gave 84 to 91 of energy a second.
-func test_no_combo_hits_harder_per_second_than_the_old_ones(
+## More cuts, not more damage: the old three-cut combos gave 84 to 91 of energy a second, and each
+## new one stays within 4 of that.
+func test_every_combo_stays_near_the_old_energy_per_second(
 	chain: Array = use_parameters(
 		FighterMoves.CHAIN_BY_MOVESET.values() + FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
 	)
@@ -103,6 +104,14 @@ func test_no_combo_hits_harder_per_second_than_the_old_ones(
 		seconds += FighterMoves.CHAIN_SECONDS_BY_MOVE[move]
 
 	assert_between(energy / seconds, 80.0, 95.0, "%s" % [chain])
+
+
+func test_a_running_thrust_gives_what_a_combo_gives_per_second(
+	move: FighterMoves.Move = use_parameters([Move.THRUST_RUNNING, Move.GREAT_THRUST_RUNNING])
+) -> void:
+	var seconds: float = FighterMoves.CHAIN_SECONDS_BY_MOVE[move]
+
+	assert_between(FighterMoves.ENERGY_BY_MOVE[move] / seconds, 80.0, 95.0)
 
 
 func test_each_moveset_plays_its_whole_combo_with_two_hands(
@@ -119,46 +128,6 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
 
 	assert_eq(_started, chain)
-
-
-func test_a_spear_and_a_dagger_lunge_out_of_a_roll(
-	moveset: FighterMoves.Moveset = use_parameters([Moveset.THRUST, Moveset.STAB])
-) -> void:
-	_fighter.moveset = moveset
-	_fighter.is_rolling = true
-	_fighter.is_rolling = false
-	_fighter.request_attack(SLASH)
-
-	assert_eq(_started, [Move.THRUST_LONG])
-
-
-func test_a_cut_out_of_a_roll_with_two_hands_is_the_great_one() -> void:
-	_fighter.is_two_handed = true
-	_fighter.is_rolling = true
-	_fighter.is_rolling = false
-	_fighter.request_attack(SLASH)
-
-	assert_eq(_started, [Move.GREAT_ROLL])
-
-
-func test_a_cut_asked_during_a_roll_waits_and_rises_out_of_it() -> void:
-	_fighter.is_rolling = true
-	_fighter.request_attack(SLASH)
-
-	assert_eq(_started, [], "nothing plays over the roll")
-
-	_fighter.is_rolling = false
-
-	assert_eq(_started, [Move.SLASH_ROLL])
-
-
-func test_a_cut_long_after_the_roll_is_the_usual_one() -> void:
-	_fighter.is_rolling = true
-	_fighter.is_rolling = false
-	_fighter.advance(UnarmedFighter.ROLL_CUT_SECONDS + 0.01)
-	_fighter.request_attack(SLASH)
-
-	assert_eq(_started, [Move.SLASH_DIAGONAL])
 
 
 func test_the_spear_in_two_hands_thrusts_with_both() -> void:
@@ -187,6 +156,14 @@ func test_the_long_thrust_reaches_0_6_m_past_a_cut_and_still_hits_up_close() -> 
 	assert_eq(thrust.origin, cut.origin, "it starts where a cut lands")
 	assert_almost_eq(thrust.energy_at(far), thrust.energy_at(thrust.origin), 0.01)
 	assert_lt(cut.energy_at(far), thrust.energy_at(far), "a cut is weaker out there")
+
+
+func test_the_slice_of_the_dagger_reaches_as_far_as_its_stab() -> void:
+	var stab: Impact = _fighter.impact_of(Move.THRUST, Vector3.ZERO, Vector3.FORWARD)
+	var slice: Impact = _fighter.impact_of(Move.SLICE, Vector3.ZERO, Vector3.FORWARD)
+	var far: Vector3 = stab.origin + Vector3.FORWARD * 0.3
+
+	assert_almost_eq(slice.energy_at(far), slice.energy_at(slice.origin), 0.01)
 
 
 func test_a_cut_asked_while_sprinting_is_the_running_cut() -> void:

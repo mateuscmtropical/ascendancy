@@ -294,13 +294,14 @@ func choose(item: StringName) -> void:
 		item,
 		inventory.count_of(item),
 		_icons.icon_for(item) if item else null,
+		ItemStats.blow_scale_of(inventory),
 		inventory.is_equipped(item)
 	)
 
 	if inventory.marks.is_locked(item):
 		_detail.set_amount_text("Owned: %d   ·   Locked" % inventory.count_of(item))
 
-	if ItemCatalog.slot_of(item) == ItemCatalog.Slot.MAIN_HAND:
+	if HAND_PLACES.all(func(hand: ItemCatalog.Slot) -> bool: return WornGear.fits(item, hand)):
 		_detail.offer_hands(
 			HAND_PLACES.filter(
 				func(hand: ItemCatalog.Slot) -> bool: return inventory.equipped_in(hand) == item
@@ -366,7 +367,11 @@ func _compare_in(asked: ItemCatalog.Slot) -> void:
 	)
 
 	_detail.show_compare(
-		[] as Array[Array] if worn.is_empty() else ItemStats.compare_lines(chosen_item, worn),
+		(
+			[] as Array[Array]
+			if worn.is_empty()
+			else ItemStats.compare_lines(chosen_item, worn, ItemStats.blow_scale_of(inventory))
+		),
 		ItemCatalog.info(worn).get("name", "")
 	)
 

@@ -206,6 +206,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	boss_vitals.passing = 1.0 if context is PlayerController else _info["magic_share"]
+	boss_vitals.passing *= HeroLevel.boss_share(boss_id)
 	_health_before = vitals.value(Vitals.Pool.HEALTH)
 	_is_taking_blow = true
 	super(impact, context)

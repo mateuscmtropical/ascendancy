@@ -34,6 +34,8 @@ const ROLL_ANIMATION: StringName = &"ual1/Roll"
 ## A roll gets out of a blow only this soon after it starts or this long after its strike: in
 ## between the blow is a commitment (whoever swings at the wrong time takes the hit).
 const ROLL_OUT_SECONDS: float = 0.1
+## The ground this near below (m) at the end of a roll is a slope or a step, not an edge.
+const EDGE_DROP: float = 0.6
 
 @export var player: PlayerController
 @export var model: Node3D
@@ -124,6 +126,13 @@ func _roll(delta: float) -> void:
 		)
 		player.set_physics_process(true)
 		player.replay_stance()
+
+		# Rolled off an edge: the blow asked on the ground does not come out in the air. A frame off
+		# the ground on the way down a slope is not an edge.
+		if not player.test_move(player.global_transform, Vector3.DOWN * EDGE_DROP):
+			fighter.cancel()
+
+		fighter.is_on_the_move = carry > 0.0
 		fighter.is_rolling = false
 
 

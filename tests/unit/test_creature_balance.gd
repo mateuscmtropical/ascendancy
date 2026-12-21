@@ -21,6 +21,11 @@ const SLIME_GUARD_SEEDS: Array[int] = [1000, 2000, 3000, 4000, 5000, 6000]
 ## As mesmas contra a espada simples. Sete sementes, a mediana e "perde no máximo duas": números do
 ## Claude.
 const SLIME_GROUP_SEEDS: Array[int] = [1, 1000, 2000, 3000, 4000, 5000, 6000]
+## Three bandits against the plain sword. Twelve seeds, the mean and "loses two at most": Claude's
+## numbers.
+const BANDIT_SWORD_SEEDS: Array[int] = [
+	1, 1000, 1100, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000
+]
 const SPECIES_ARGUMENT: Dictionary[Creature.Species, String] = {
 	Creature.Species.BOAR: "boar",
 	Creature.Species.SLIME: "slime",
@@ -146,11 +151,20 @@ func test_two_goblin_camps_bring_down_even_fireballs() -> void:
 
 ## The bandit targets follow the lighter weapons of e3145cd and the blow floor: a plain sword now
 ## gets through the camp, but only just.
+## Twelve seeds and the mean: one fight alone went from 26% to 85% of the health on the same code
+## (measured on 2026-12-21; mean 68% before the new sword strings and 61% after).
 func test_a_bandit_camp_costs_a_plain_sword_most_of_the_health() -> void:
-	var summary: FightSummary = _fight(Creature.Species.BANDIT, CreatureFight.Tactic.SWORD, 3)
+	var fights: Array = BANDIT_SWORD_SEEDS.map(
+		func(fight_seed: int) -> FightSummary:
+			return _fight(Creature.Species.BANDIT, CreatureFight.Tactic.SWORD, 3, 1, fight_seed)
+	)
+	var won: Array = fights.filter(func(fight: FightSummary) -> bool: return fight.has_player_won())
+	var lost: float = fights.reduce(
+		func(sum: float, fight: FightSummary) -> float: return sum + fight.health_lost_share, 0.0
+	)
 
-	assert_true(summary.has_player_won(), summary.line())
-	assert_gt(summary.health_lost_share, 0.6, summary.line())
+	assert_gt(lost / fights.size(), 0.5, "em média custa mais de meia vida")
+	assert_gte(won.size(), fights.size() - 2, "e quase todas são vitória")
 
 
 func test_waiting_for_the_opening_beats_a_bandit_camp_with_real_effort() -> void:

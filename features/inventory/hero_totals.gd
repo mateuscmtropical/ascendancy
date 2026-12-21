@@ -35,7 +35,7 @@ static func totals_of(inventory: Inventory) -> Array[Array]:
 
 	return [
 		["Health", _pool_text(inventory, Vitals.Pool.HEALTH, ItemCatalog.Stat.HEALTH), false],
-		["Damage", "%d" % _right_hand_damage(inventory), false],
+		["Damage", "%d" % ItemStats.right_hand_damage(inventory), false],
 		["Stamina", _pool_text(inventory, Vitals.Pool.STAMINA, ItemCatalog.Stat.STAMINA), false],
 		["Damage taken", "%d%%" % roundi(100.0 * Vitals.passing_share(defense)), false],
 		["Defense", "%d" % defense, false],
@@ -59,13 +59,6 @@ static func _pool_text(inventory: Inventory, pool: Vitals.Pool, stat: ItemCatalo
 	var own: float = 0.0 if inventory.vitals == null else inventory.vitals.max_by_pool[pool]
 
 	return "%d" % (own + inventory.total_stat(stat))
-
-
-static func _right_hand_damage(inventory: Inventory) -> float:
-	var weapon: StringName = inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)
-	var power: float = ItemCatalog.stats_of(weapon).get(ItemCatalog.Stat.POWER, 1.0)
-
-	return ItemStats.shown_value(ItemCatalog.Stat.POWER, power, ItemCatalog.moveset_of(weapon))
 
 
 func _add_line(total_name: String, value: String, ink: Color) -> void:

@@ -199,6 +199,7 @@ func _dress_the_figure(inventory: Inventory, screen: InventoryScreen) -> void:
 		inventory.equip(item)
 
 	if off != &"":
+		WornGear.left_hand_takes_weapons = true
 		inventory.add_item(off, 1)
 		inventory.equip(off, ItemCatalog.Slot.OFF_HAND)
 

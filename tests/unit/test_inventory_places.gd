@@ -17,6 +17,7 @@ var _detail: InventoryDetail
 
 
 func before_each() -> void:
+	WornGear.left_hand_takes_weapons = true
 	_inventory = Inventory.new()
 	_screen = InventoryScreen.new()
 	_screen.inventory = _inventory
@@ -34,6 +35,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_screen.set_open(false)
 	get_tree().paused = false
+	WornGear.left_hand_takes_weapons = WornGear.LEFT_HAND_TAKES_WEAPONS
 
 
 func test_an_empty_place_shows_only_what_goes_in_it_and_stays_lit() -> void:
@@ -134,6 +136,30 @@ func test_a_weapon_has_a_button_for_each_hand_and_the_rest_just_one() -> void:
 
 	assert_eq(_detail.hand_texts(), [])
 	assert_eq(_detail.action_text(), "Equip")
+
+
+func test_until_the_left_hand_can_strike_the_bag_offers_it_only_shields() -> void:
+	WornGear.left_hand_takes_weapons = false
+	_screen.choose(&"adaga")
+
+	assert_eq(_detail.hand_texts(), [], "no button for each hand")
+	assert_eq(_detail.action_text(), "Equip")
+
+	_detail.action_requested.emit(&"adaga")
+
+	assert_eq(_inventory.equipped_in(RIGHT), &"adaga")
+
+	_click(LEFT)
+
+	assert_eq(_screen.shown_items(), [&"broquel"])
+
+	_card(&"broquel").equip_requested.emit(&"broquel")
+
+	assert_eq(_inventory.equipped_in(LEFT), &"", "the shield goes off")
+
+	_card(&"broquel").equip_requested.emit(&"broquel")
+
+	assert_eq(_inventory.equipped_in(LEFT), &"broquel", "and on as always")
 
 
 func test_a_weapon_is_weighed_against_the_hand_pointed_at() -> void:
