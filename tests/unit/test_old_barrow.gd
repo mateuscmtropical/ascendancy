@@ -166,7 +166,7 @@ func test_the_goblins_board_at_night_and_only_with_someone_aboard() -> void:
 	assert_lt(_barrow.moment.halt, 0, "andando")
 	_run_raid(20.0, false)
 	assert_eq(_barrow.raid.raiders().size(), 0, "ninguém a bordo, ninguém ataca")
-	_run_raid(26.0, true)
+	_run_raid(34.0, true)
 	assert_eq(_barrow.raid.raiders().size(), BarrowRaid.RAIDERS)
 
 	tail = _on_her(_barrow.raid.raiders()[0].global_position)

@@ -14,6 +14,8 @@ const RAIL_THICK: float = 0.12
 const RAIL_LAYER: int = 4
 const STAIR_WIDTH: float = 2.1
 const RAMP_WIDTH: float = 1.9
+## Quanto o pé da escada entra por baixo do piso seguinte: rente a ele, a quina prende o herói.
+const STAIR_TUCK: float = 1.2
 ## Meio do chão (x, y do topo, z) e tamanho (x, z). A beira para de frente para a escada um palmo
 ## antes do topo dela: passando dali, vira um degrau que prende o herói.
 const FLOORS: Array[Array] = [
@@ -69,7 +71,9 @@ static func shape(hull: AnimatableBody3D) -> void:
 		)
 
 	for stair in FLIGHTS:
-		hull.add_child(_slope(stair[0], stair[1], STAIR_WIDTH))
+		var down: Vector3 = (stair[1] as Vector3) - stair[0]
+
+		hull.add_child(_slope(stair[0], stair[1] + down.normalized() * STAIR_TUCK, STAIR_WIDTH))
 
 	hull.add_child(_rails())
 

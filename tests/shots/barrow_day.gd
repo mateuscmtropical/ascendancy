@@ -62,6 +62,7 @@ func _photograph(shot_name: String, numbers: PackedFloat64Array) -> void:
 	var eye: Vector3
 
 	_set_clock(numbers[0])
+	_barrow.settle()
 	_player.set_physics_process(false)
 	_player.visible = _arguments.has("--hero")
 	eye = _beside(Vector3(numbers[1], numbers[2], numbers[3]))
@@ -113,6 +114,8 @@ func _board() -> void:
 	await _follow_way(DECK_WAY, false)
 	_report("ao lado da guardia")
 	_look_ahead()
+	await _stay(1.0)
+	_report("parou")
 	await _stay(8.0)
 	_report("8 s parado")
 	_end_scene("board")
@@ -156,7 +159,16 @@ func _raid() -> void:
 		await get_tree().physics_frame
 
 	Input.action_release(&"move_forward")
-	_report("sobraram %d goblins" % _barrow.raid.raiders().size())
+	_report(
+		(
+			"sobraram %d goblins em %.0f s, vida %.0f"
+			% [
+				_barrow.raid.raiders().size(),
+				_seconds_since(started),
+				(_player.get_node("Vitals") as Vitals).value(Vitals.Pool.HEALTH)
+			]
+		)
+	)
 	await _stay(2.0)
 	_end_scene("raid")
 
@@ -205,7 +217,8 @@ func _start_scene(clock: float, at: Vector3) -> void:
 	_set_clock(clock)
 	_player.set_physics_process(false)
 	_player.show()
-	_player.global_position = _beside(at)
+	# Fora dela enquanto o mundo carrega: a bordo de noite, os goblins já viriam.
+	_player.global_position = _beside(Vector3(24.0, 1.0, 0.0))
 	await _wait_until_settled()
 	await get_tree().create_timer(1.0).timeout
 	_player.global_position = _beside(at)

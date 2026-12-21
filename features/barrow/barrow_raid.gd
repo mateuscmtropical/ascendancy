@@ -6,7 +6,8 @@ extends Node3D
 ## sempre (Creature), com o convés no lugar do chão. Números do Claude, dono não escolheu.
 
 const RAIDERS: int = 3
-const GAP_SECONDS: float = 2.6
+## Um de cada vez: é herói de primeiro andar.
+const GAP_SECONDS: float = 6.0
 ## O jogador precisa estar a bordo, com ela no passo cheio, há este tempo.
 const CALM_SECONDS: float = 14.0
 const BELL_STROKES: int = 4
