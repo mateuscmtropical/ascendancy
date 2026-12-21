@@ -109,6 +109,7 @@ func test_a_potion_fills_the_same_part_of_a_bigger_bar() -> void:
 
 	for level: int in [1, 100]:
 		_combat.set_level(level)
+		_vitals.refill()
 		_vitals.take_damage(_vitals.maximum(HEALTH) * 0.9)
 		inventory.use_item(&"health_potion")
 		shares.append(_vitals.share(HEALTH))
