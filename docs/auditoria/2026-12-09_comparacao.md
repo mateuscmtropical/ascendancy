@@ -680,6 +680,7 @@ Status: EM ANDAMENTO (21/12), nos ramos `arte/cavaleiro-azul` (modelos) e `chefe
 
 - **Pedido:** "Acho que o set dele seria legal e ele ser assim: [imagem] Só que ao invés da crista vermelha, uma crista azul mesmo".
 - **A imagem:** armadura azul-escura com veios de luz azul, espinhos nos ombros, capa rasgada, espada longa brilhante. É arte de terceiros: fica fora do repositório e serve só de referência.
+- **Reforço do dono (21/12):** "a armadura do cavaleiro vai ser dropada o set inteiro, ou seja, não é apenas o design, tem que ser jogável com a armadura". O set só fica pronto com as cinco peças vestidas no herói (homem e mulher) sem atravessar o corpo em corrida, rolagem, golpe alto e guarda.
 
 ### P41 — 10 andares em vez de 100 (dono, 21/12)
 Status: FEITO na documentação (21/12)
@@ -698,6 +699,23 @@ Status: FEITO, falta o dono ver (21/12)
 
 - **Pedido:** "in the admin or GM screen it needs to have a button so I can maximize or minimize all my attributes. So I don't need to put everything manually".
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
+
+### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
+Status: ANOTADO (21/12), esperando o dono mandar fazer
+
+- **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
+
+### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
+Status: ANOTADO (21/12), esperando o dono mandar fazer
+
+- **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
+
+### P46 — Esquiva com animação estranha (dono, 21/12)
+Status: FEITO (21/12), PR #217
+
+- **Relato:** "a esquiva está muito estranha, mudou alguma coisa recentemente que não deveria… A animação mesmo".
+- **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
+- **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
 
 ## 5. Pendente (entra nas próximas versões)
 
