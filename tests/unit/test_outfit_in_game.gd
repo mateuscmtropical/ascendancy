@@ -124,6 +124,8 @@ func test_the_whole_knight_set_replaces_the_clothes_and_comes_off() -> void:
 	for worn in _outfit.worn_meshes():
 		assert_true(worn.visible and worn.get_parent() == skeleton, worn.name)
 
+	assert_gt(skeleton.get_meta(WeaponMounts.BACK_ROOM_META), 0.0, "the buckler lies on the cape")
+
 	_inventory.unequip(&"manoplas_cavaleiro")
 
 	assert_true(clothes.any(is_shown), "bare arms show his sleeves again")
@@ -137,6 +139,7 @@ func test_the_whole_knight_set_replaces_the_clothes_and_comes_off() -> void:
 	assert_eq(_vitals.defense, 0.0)
 	assert_true(clothes.all(is_shown))
 	assert_true(hair.all(is_shown))
+	assert_eq(skeleton.get_meta(WeaponMounts.BACK_ROOM_META), 0.0, "the buckler is back in place")
 
 
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o

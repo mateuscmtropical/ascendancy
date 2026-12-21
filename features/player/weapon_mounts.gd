@@ -35,6 +35,9 @@ const SCABBARD_BAND_LENGTH: float = 0.035
 const BACK_BONE: StringName = &"spine_02"
 const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.122)
 const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
+## Skeleton meta: how far (m) the worn cape stands off the body, set by PlayerOutfit; the slung
+## buckler moves back as much, so it lies on the cape and not in it.
+const BACK_ROOM_META: StringName = &"back_room"
 
 const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 	WeaponHands.MAIN_BONE: WeaponHands.MAIN_GRIP_OFFSET,
@@ -209,8 +212,14 @@ static func _scabbard_part(
 
 ## O escudo nas costas.
 static func sling(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	var room: float = model.skeleton().get_meta(BACK_ROOM_META, 0.0)
+
 	return _stow(
-		model, weapon_name, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET
+		model,
+		weapon_name,
+		BACK_BONE,
+		_facing(Vector3.UP, BACK_FACE_DIRECTION),
+		BACK_GRIP_OFFSET + BACK_FACE_DIRECTION * room
 	)
 
 

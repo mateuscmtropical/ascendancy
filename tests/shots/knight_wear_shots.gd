@@ -27,8 +27,12 @@ const SHOTS: Array[Array] = [
 	[&"ual1/Sitting_Idle", 0.6, 0.0, false, false, 60.0],
 	[&"ual1/Idle", 0.6, 0.0, false, false, 180.0],
 ]
-## Voltas do clipe em laço (e quadros parados) antes da tomada, para a capa assentar no gesto.
-const SETTLE_FRAMES: int = 50
+## Segundos no passo antes da tomada, para a capa assentar; os gestos de uma vez só partem da guarda.
+const SETTLE_SECONDS: float = 1.8
+const ONE_SHOT_CLIPS: Dictionary[StringName, StringName] = {
+	&"melee/Roll_Armed": &"melee/Run_Armed",
+	&"melee/Heavy_Overhead_2H": &"melee/Idle_Armed_2H",
+}
 const COLUMNS: int = 6
 const TILE: Vector2i = Vector2i(560, 756)
 
@@ -95,20 +99,21 @@ func _wear() -> void:
 
 func _shoot(shot: Array) -> Image:
 	var seconds: float = shot[1]
+	var settled_at: float
 
-	_player.global_position = Vector3.ZERO
 	_hands.set_armed(shot[3])
 	_hands._grip_after_switch = [shot[4], false]
 	_hands._take_grip()
-	_model.play_animation(shot[0], 1.0, 0.0)
+	_model.play_animation(ONE_SHOT_CLIPS.get(shot[0], shot[0]))
+	settled_at = Time.get_ticks_msec() + SETTLE_SECONDS * 1000.0
 
-	for frame in SETTLE_FRAMES:
+	while Time.get_ticks_msec() < settled_at:
 		await _step(shot)
 
-	_model.play_animation(&"ual1/Idle", 1.0, 0.0)
-	_model.play_animation(shot[0], 1.0, 0.0)
+	if ONE_SHOT_CLIPS.has(shot[0]):
+		_model.play_animation(shot[0], 1.0, 0.1)
 
-	while _model.animation_seconds() < seconds:
+	while absf(_model.animation_seconds() - seconds) > 0.02:
 		await _step(shot)
 
 	await RenderingServer.frame_post_draw

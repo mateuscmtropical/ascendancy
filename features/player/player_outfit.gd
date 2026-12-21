@@ -126,6 +126,11 @@ func _dress() -> void:
 	for strand: Node3D in hair:
 		strand.visible = not hides_hair
 
+	skeleton.set_meta(
+		WeaponMounts.BACK_ROOM_META,
+		items.map(func(item: StringName) -> float: return CLOTH_PADDING.get(item, 0.0)).max()
+	)
+
 	for cloth: Node3D in skeleton.get_children().filter(_is_hero_cloth):
 		cloth.visible = not is_covered(cloth.name, items)
 
