@@ -158,6 +158,14 @@ func test_the_long_thrust_reaches_0_6_m_past_a_cut_and_still_hits_up_close() -> 
 	assert_lt(cut.energy_at(far), thrust.energy_at(far), "a cut is weaker out there")
 
 
+func test_the_slice_of_the_dagger_reaches_as_far_as_its_stab() -> void:
+	var stab: Impact = _fighter.impact_of(Move.THRUST, Vector3.ZERO, Vector3.FORWARD)
+	var slice: Impact = _fighter.impact_of(Move.SLICE, Vector3.ZERO, Vector3.FORWARD)
+	var far: Vector3 = stab.origin + Vector3.FORWARD * 0.3
+
+	assert_almost_eq(slice.energy_at(far), slice.energy_at(slice.origin), 0.01)
+
+
 func test_a_cut_asked_while_sprinting_is_the_running_cut() -> void:
 	await _run_at(8.0)
 	_fighter.request_attack(SLASH)

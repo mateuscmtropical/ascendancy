@@ -125,6 +125,8 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_RUNNING: 0.3,
 	Move.GREAT_RUNNING: 0.3,
 	Move.STAB_QUICK: 0.3,
+	# Only the dagger slices: without the step in, its blade fell short of what the stab touched.
+	Move.SLICE: 0.3,
 	Move.THRUST_HEAVY: 0.6,
 	Move.GREAT_STAB: 0.3,
 	Move.GREAT_THRUST_HEAVY: 0.6,
