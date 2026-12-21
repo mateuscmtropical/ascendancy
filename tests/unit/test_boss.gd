@@ -81,14 +81,14 @@ func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 
 
 func test_the_second_phase_comes_at_its_share_of_the_health_with_new_moves() -> void:
-	var share: float = BossCatalog.second_phase_of(&"boss_2")
+	var share: float = BossCatalog.share_of_phase(&"boss_2", 2)
 
 	watch_signals(_boss)
 	_wake()
 	_lose_down_to(share + 0.02)
 	assert_eq(_boss.phase, 1)
 	assert_signal_not_emitted(_boss, "phase_changed")
-	_lose_down_to(share - 0.01)
+	_lose_down_to(share)
 
 	assert_eq(_boss.phase, 2)
 	assert_eq(_boss.state(), Boss.State.VOW)
@@ -130,22 +130,75 @@ func test_his_posture_holds_more_than_the_usual_share() -> void:
 	assert_ne(_boss.state(), Boss.State.BROKEN)
 
 
-func test_the_double_cut_runs_into_the_held_overhead() -> void:
+func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
+	var seen: Dictionary[StringName, bool] = {}
+
+	_target.position = Vector3(0.0, 0.0, 2.5)
 	_wake()
+	_boss.phase = 2
+
+	for turn in 40:
+		_boss._start_move(&"cross_cuts")
+		_boss._follow_up()
+		seen[_boss.current_move()] = true
+
+	assert_eq(seen.size(), 3, "two ways to go on, and the opening right away: %s" % seen)
+
+
+func test_a_chain_ends_in_an_opening_at_the_length_of_its_phase() -> void:
+	_wake()
+	_boss.phase = 2
 	_boss._start_move(&"cross_cuts")
-	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
-	assert_eq(_boss.current_move(), &"held_overhead", "no opening between them")
-	_step(1.25 + Boss.CUT_SPAN.y + 0.05)
-
-	assert_true(_boss.is_recovering(), "the opening comes after the chain")
-
-
-func test_a_chained_move_never_chains_again() -> void:
-	_wake()
-	_boss._start_move(&"cross_cuts", true)
-	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
+	_boss._chain = BossCatalog.of(&"boss_2")["chain"][2]
+	_boss._follow_up()
 
 	assert_true(_boss.is_recovering())
+
+
+func test_no_blow_skips_a_phase_and_nothing_enters_while_he_changes() -> void:
+	watch_signals(_boss)
+	_wake()
+
+	for blow in 60:
+		_boss.vitals.take_damage(9999.0)
+
+	assert_eq(_boss.phase, 2)
+	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001)
+	_hit(60.0)
+	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001, "only the spark")
+	_step(Boss.VOW_SECONDS + 0.1)
+
+	for blow in 60:
+		_boss.vitals.take_damage(9999.0)
+
+	assert_eq(_boss.phase, 3)
+	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.001)
+	_step(Boss.VOW_SECONDS + 0.1)
+	_hit(60.0)
+	assert_lt(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4)
+	assert_signal_emit_count(_boss, "phase_changed", 2)
+
+
+func test_his_health_stays_over_his_head_for_the_whole_fight() -> void:
+	var body: BossBody = _boss._boss_body()
+
+	assert_false(body.is_bar_shown(), "waiting, none")
+	_wake()
+	_step(CreatureBody.BAR_SECONDS + 1.0)
+	assert_true(body.is_bar_shown())
+	assert_eq(body._bar.layers, 1)
+	assert_true(body._name_tag.visible)
+	assert_eq(body._name_tag.text, "Aldric, the Forsworn Knight")
+	body.mark(true)
+	body.mark(false)
+	assert_true(body._name_tag.visible, "losing the lock keeps the name")
+	_boss.stand_down()
+	assert_false(body._name_tag.visible)
+
+
+func test_the_other_bosses_keep_the_bar_at_the_bottom() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		assert_eq(BossCatalog.has_stacked_bar(id), id == &"boss_2", id)
 
 
 func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
@@ -181,7 +234,10 @@ func test_he_stays_inside_the_arena() -> void:
 func test_he_dies_once_and_says_so() -> void:
 	watch_signals(_boss)
 	_wake()
-	_lose_down_to(0.0)
+
+	for phase in 3:
+		_lose_down_to(0.0)
+		_boss._end_vow()
 
 	assert_signal_emit_count(_boss, "died", 1)
 	assert_false(_boss.is_fighting())
@@ -211,7 +267,10 @@ func _hit(energy: float) -> void:
 ## Golpes de mão pequenos até a vida chegar a esta parte.
 func _lose_down_to(share: float) -> void:
 	for turn in 400:
-		if _boss.vitals.share(Vitals.Pool.HEALTH) <= share:
+		if (
+			_boss.vitals.share(Vitals.Pool.HEALTH) <= share
+			or (_boss.vitals as BossVitals).is_warded
+		):
 			return
 
 		_hit(30.0)

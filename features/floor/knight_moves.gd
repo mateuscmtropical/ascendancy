@@ -12,7 +12,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 0.9,
 		"range": Vector2(0.0, 3.8),
 		"weight": 3.0,
-		"then": {1: &"held_overhead"},
+		"then": {1: [&"held_overhead"], 2: [&"held_overhead", &"wide_spin"]},
 	},
 	# O golpe que espera no alto (Margit): quem rola cedo leva.
 	&"held_overhead":
@@ -40,7 +40,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 0.9,
 		"range": Vector2(0.0, 3.0),
 		"weight": 1.5,
-		"then": {2: &"lunging_thrust"},
+		"then": {2: [&"lunging_thrust", &"held_overhead"], 3: [&"lunging_thrust"]},
 	},
 	# O terceiro corte atrasa de propósito: a sequência da fase 1 acabava no segundo. Emenda
 	# no salto: quatro tempos, como o Artorias.
@@ -63,7 +63,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"weight": 3.0,
 		"phase": 2,
 		"slams": true,
-		"then": {2: &"falling_judgement"},
+		"then": {2: [&"falling_judgement"], 3: [&"falling_judgement"]},
 	},
 	&"falling_judgement":
 	{

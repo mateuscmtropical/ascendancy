@@ -43,7 +43,7 @@ func test_only_the_great_ones_have_a_second_phase_and_it_brings_new_moves() -> v
 		var first: int = BossCatalog.moves_in_phase(id, 1).size()
 		var second: int = BossCatalog.moves_in_phase(id, 2).size()
 
-		assert_eq(BossCatalog.of(id)["phases"] == 2, GREAT_BOSSES.has(id), id)
+		assert_eq(BossCatalog.of(id)["phases"] > 1, GREAT_BOSSES.has(id), id)
 		assert_eq(second > first, GREAT_BOSSES.has(id), id)
 
 

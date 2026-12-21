@@ -2,8 +2,14 @@ class_name BossBody
 extends CreatureBody
 ## O corpo do chefe (Boss). Com cena própria no BossCatalog (o cavaleiro), veste a cena; sem ela, o
 ## corpo da espécie ampliado. A vida fica na barra grande embaixo da tela (BossBar), então a
-## barrinha e o nome em cima da cabeça nunca aparecem, e o golpe que ele leva não corta o golpe
-## dele.
+## barrinha e o nome em cima da cabeça não aparecem; menos no chefe de fases contadas
+## (phase_shares), que a tem em cima da cabeça, uma linha por fase (dono, 21/12). O golpe que ele
+## leva não corta o golpe dele.
+
+const STACK_SHADER: Shader = preload("res://features/floor/boss_stack_bar.gdshader")
+## Largura e altura das três linhas juntas (m) e quanto o nome fica acima delas. Números do Claude.
+const STACK_SIZE: Vector2 = Vector2(1.7, 0.36)
+const NAME_ABOVE_STACK: float = 0.24
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -13,13 +19,19 @@ var trappings_path: String = ""
 var sheds_shield: bool = false
 ## Gente de corpo de bandido (BossOutfit): arma, pele, roupa e os clipes do herói por golpe.
 var outfit: Dictionary = {}
+## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
+var phase_shares: Array = []
+var shown_name: String = ""
 
 var _trappings: Array[MeshInstance3D] = []
+## Lutando, a barra de três linhas não some.
+var _keeps_bar: bool = false
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	_bar.layers = 0
-	_name_tag.layers = 0
+	if phase_shares.is_empty():
+		_bar.layers = 0
+		_name_tag.layers = 0
 
 	if scene_path.is_empty():
 		super(species, is_archer)
@@ -31,6 +43,30 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	_top_off(_build_model(load(scene_path) as PackedScene, species), BANDIT_KILLS)
 	_capsule.visible = false
 	add_child(_capsule)
+
+	if not phase_shares.is_empty():
+		_stack_bar()
+
+
+## A luta começou ou parou: a barra de três linhas e o nome ficam à mostra ou somem.
+func keep_bar(is_kept: bool) -> void:
+	_keeps_bar = is_kept and not phase_shares.is_empty()
+	_name_tag.visible = _keeps_bar or _is_marked
+
+
+func follow(
+	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
+) -> void:
+	if _keeps_bar:
+		_bar_seconds = BAR_SECONDS
+
+	super(delta, health_share, ground_speed, walk_speed, is_wary)
+
+
+## O alvo solto no meio da luta não apaga o nome.
+func mark(is_target: bool) -> void:
+	super(is_target)
+	_name_tag.visible = _keeps_bar or is_target
 
 
 ## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
@@ -112,3 +148,17 @@ func _put_on_trappings() -> void:
 
 	if not outfit.is_empty():
 		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
+
+
+## A barra dos bichos vira a de três linhas, com o nome dele em cima.
+func _stack_bar() -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var quad: QuadMesh = QuadMesh.new()
+
+	material.shader = STACK_SHADER
+	material.set_shader_parameter(&"cuts", Vector2(phase_shares[0], phase_shares[1]))
+	quad.size = STACK_SIZE
+	quad.material = material
+	_bar.mesh = quad
+	_name_tag.text = shown_name
+	_name_tag.position.y = NAME_ABOVE_STACK

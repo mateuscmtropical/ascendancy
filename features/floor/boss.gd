@@ -5,9 +5,9 @@ extends Creature
 ## cabeça. Espera sentado, levanta quando a luta começa (rouse), anda até o herói e escolhe um golpe
 ## pela distância, sem repetir o último. Cada golpe acompanha o herói até pouco antes de sair
 ## (COMMIT_SECONDS) e aí não vira mais: é o que faz a rolada para o lado funcionar. Depois vem a
-## abertura. Apanhar muito quebra a postura; na metade da vida os grandes juram de novo (VOW) e
-## ganham golpes. Um golpe pode emendar noutro sem abertura (then), e quem se cura no meio da luta
-## é punido (punish). Porquês em docs/review/chefes_e_masmorras.md.
+## abertura. Apanhar muito quebra a postura; na vida em que a fase troca os grandes juram de novo
+## (VOW) e ganham golpes. Um golpe pode emendar noutro sem abertura (then), e quem se cura no meio
+## da luta é punido (punish). Porquês em docs/review/chefes_e_masmorras.md.
 
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
@@ -34,11 +34,11 @@ const STAND_WITHIN: float = 2.4
 ## BossCatalog troca a parte.
 const POISE_SHARE: float = 0.2
 const BROKEN_SECONDS: float = 2.4
-## O juramento da fase 2: o estouro no chão em VOW_BLAST.x segundos, dano y, raio z.
+## O juramento de cada fase nova: o estouro no chão em VOW_BLAST.x segundos, dano y, raio z.
 const VOW_SECONDS: float = 2.6
 const VOW_BLAST: Vector4 = Vector4(1.5, 40.0, 4.5, 360.0)
-## Na fase 2 a abertura encurta para isto; os avisos ficam iguais.
-const SECOND_PHASE_RECOVER: float = 0.85
+## Na última fase a abertura encurta para isto; os avisos ficam iguais.
+const LAST_PHASE_RECOVER: float = 0.85
 ## A lâmina risca o ar deste tempo antes do acerto até este depois.
 const CUT_SPAN: Vector2 = Vector2(0.18, 0.12)
 
@@ -61,8 +61,10 @@ var _step_speeds: Array[float] = []
 var _poise: float = 0.0
 var _health_before: float = 0.0
 var _has_blasted: bool = false
-## O golpe de agora veio emendado: ele não emenda de novo.
-var _is_chained: bool = false
+## Golpes na corrente de agora, contando este.
+var _chain: int = 0
+## O que emendou em cada golpe da última vez.
+var _links: Dictionary[StringName, StringName] = {}
 ## O herói se curou: o próximo golpe sai sem espera e, se algum alcança, é um que fecha distância.
 var _wants_punish: bool = false
 ## Enquanto um golpe chega: chefe não tem broquel (CreatureBlows só o dá a quem não está ocupado).
@@ -89,6 +91,8 @@ func _init(id: StringName = &"boss_2") -> void:
 	boss_body.trappings_path = _info.get("trappings", "")
 	boss_body.sheds_shield = _info.get("sheds_shield", false)
 	boss_body.outfit = _info.get("outfit", {})
+	boss_body.phase_shares = _info.get("phase_shares", [])
+	boss_body.shown_name = _info["name"]
 	_body.free()
 	_body = boss_body
 	vitals.free()
@@ -99,6 +103,8 @@ func _ready() -> void:
 	super()
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: _info["health"]}
 	vitals.refill()
+	vitals.changed.connect(_watch_health)
+	(vitals as BossVitals).hold(boss_id, phase)
 	_poise = _full_poise()
 	_boss_body().rest(WAITING_CLIP)
 
@@ -127,6 +133,7 @@ func rouse() -> void:
 		return
 
 	_enter(State.RISING)
+	_boss_body().keep_bar(true)
 	_boss_body().perform(RISE_CLIP, RISE_SECONDS)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 
@@ -141,6 +148,7 @@ func punish() -> void:
 ## O herói caiu: para onde está, sem bater em mais ninguém.
 func stand_down() -> void:
 	_enter(State.WAITING)
+	_boss_body().keep_bar(false)
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
 	_boss_body().settle()
@@ -201,14 +209,16 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if not is_fighting():
 		return
 
+	if boss_vitals.is_warded:
+		BossStrike.ward_off(self, impact)
+
+		return
+
 	boss_vitals.passing = 1.0 if context is PlayerController else _info["magic_share"]
 	_health_before = vitals.value(Vitals.Pool.HEALTH)
 	_is_taking_blow = true
 	super(impact, context)
 	_is_taking_blow = false
-
-	if not vitals.is_dead() and _is_due_to_swear():
-		_start_vow()
 
 
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
@@ -272,7 +282,7 @@ func pick_move(distance: float) -> StringName:
 func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_move = _info["moves"][move]
 	_last_move = move
-	_is_chained = is_chained
+	_chain = _chain + 1 if is_chained else 1
 	_wants_punish = false
 	_strikes_done = 0
 	_step_speeds.clear()
@@ -305,9 +315,21 @@ func _perform(delta: float) -> void:
 
 ## Depois do último acerto: o golpe emendado (then) sai na hora; sem ele, a abertura.
 func _follow_up() -> void:
-	var next: StringName = &"" if _is_chained else _move.get("then", {}).get(phase, &"")
+	var options: Array = _move.get("then", {}).get(phase, [])
+	var move: StringName = _last_move
+	var next: StringName = &""
+
+	if _chain < _info.get("chain", {}).get(phase, 1):
+		next = BossChain.follow(
+			options,
+			BossCatalog.moves_in_reach(boss_id, phase, _distance_to_prey(), _wants_punish),
+			_info["moves"],
+			_links.get(move, &""),
+			_random
+		)
 
 	if next != &"":
+		_links[move] = next
 		_start_move(next, true)
 
 		return
@@ -377,17 +399,16 @@ func _stay_open(_delta: float) -> void:
 	_enter(State.CHASE)
 
 
-func _is_due_to_swear() -> bool:
-	var is_hurt_enough: bool = (
-		vitals.share(Vitals.Pool.HEALTH) <= BossCatalog.second_phase_of(boss_id)
-	)
-
-	return phase < _info["phases"] and is_hurt_enough
+## A vida mudou: na parte que o catálogo marca, a fase troca, seja qual for o golpe que a tirou.
+func _watch_health() -> void:
+	if is_fighting() and (vitals as BossVitals).is_phase_over(boss_id, phase):
+		_start_vow()
 
 
-## A segunda fase: ele jura de novo, o chão estoura em volta e a arma acende.
+## A fase nova: ele jura de novo, o chão estoura em volta e a arma acende.
 func _start_vow() -> void:
-	phase = 2
+	phase += 1
+	(vitals as BossVitals).is_warded = BossCatalog.has_stacked_bar(boss_id)
 	_has_blasted = false
 	_poise = _full_poise()
 	_boss_body().cut(false)
@@ -405,12 +426,18 @@ func _swear(_delta: float) -> void:
 		_land(VOW_BLAST, true)
 
 	if _clock >= VOW_SECONDS:
-		_boss_body().settle()
-		_enter(State.CHASE)
+		_end_vow()
+
+
+func _end_vow() -> void:
+	(vitals as BossVitals).is_warded = false
+	(vitals as BossVitals).hold(boss_id, phase)
+	_boss_body().settle()
+	_enter(State.CHASE)
 
 
 func _recover_share() -> float:
-	return SECOND_PHASE_RECOVER if phase > 1 else 1.0
+	return LAST_PHASE_RECOVER if phase > 1 and phase == _info["phases"] else 1.0
 
 
 func _open_for(open_state: State, seconds: float) -> void:

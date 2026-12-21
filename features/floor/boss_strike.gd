@@ -1,6 +1,7 @@
 class_name BossStrike
 extends RefCounted
-## O acerto de um golpe de chefe (Boss) no mundo: quem ele pega e a poeira onde a arma bate.
+## O acerto de um golpe de chefe (Boss) no mundo: quem ele pega e a poeira onde a arma bate; e a
+## faísca do golpe do herói que não entra (ward_off).
 
 const STRIKE_HEIGHT: float = 1.0
 ## Com folga, para a energia chegar inteira ao peito do herói.
@@ -31,3 +32,11 @@ static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> 
 		return
 
 	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), boss)
+
+
+## O golpe do herói bate no chefe que está trocando de fase e não entra: só a faísca do broquel.
+static func ward_off(boss: Creature, impact: Impact) -> void:
+	if CreatureShape.is_within_impact_reach(boss, impact):
+		var point: Vector3 = CreatureShape.point_toward(boss, impact)
+
+		HitSparks.burst(boss.get_parent(), point, impact.direction, true)

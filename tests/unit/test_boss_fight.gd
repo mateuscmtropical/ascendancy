@@ -268,9 +268,13 @@ func _enter_arena() -> void:
 	_fight._physics_process(0.016)
 
 
+## Vence de uma vez, sem esperar a troca de cada fase.
 func _beat(boss: Boss) -> void:
-	for blow in 40:
+	for blow in 60:
 		boss.vitals.take_damage(9999.0)
+
+		if boss.state() == Boss.State.VOW:
+			boss._end_vow()
 
 
 func _lost() -> float:

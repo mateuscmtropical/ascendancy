@@ -14,14 +14,16 @@ extends RefCounted
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
-## - then: fase -> golpe que emenda logo depois, sem abertura (uma emenda por vez);
+## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
-## poise_share (vida que quebra a postura), pause (espera entre golpes) e second_phase.
+## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
+## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
+## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -100,10 +102,12 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(1.8, 5.2),
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
-		"phases": 2,
+		"phases": 3,
 		"poise_share": 0.35,
 		"pause": Vector2(0.1, 0.4),
-		"second_phase": 0.6,
+		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
+		"phase_shares": [0.7, 0.4],
+		"chain": {1: 2, 2: 3, 3: 4},
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,
@@ -367,7 +371,7 @@ static func of(boss_id: StringName) -> Dictionary:
 	return BOSSES.get(boss_id, {})
 
 
-## Os golpes que o chefe usa nesta fase (1 ou 2).
+## Os golpes que o chefe usa nesta fase.
 static func moves_in_phase(boss_id: StringName, phase: int) -> Dictionary:
 	var moves: Dictionary = of(boss_id).get("moves", {})
 	var usable: Dictionary = {}
@@ -402,9 +406,14 @@ static func punishes_heals(id: StringName) -> bool:
 	)
 
 
-## A parte da vida em que o chefe jura de novo.
-static func second_phase_of(id: StringName) -> float:
-	return of(id).get("second_phase", SECOND_PHASE_SHARE)
+## A parte da vida em que começa a fase (a segunda em diante).
+static func share_of_phase(id: StringName, phase: int) -> float:
+	return of(id).get("phase_shares", [SECOND_PHASE_SHARE])[phase - 2]
+
+
+## Se a vida dele fica em cima da cabeça, uma linha por fase (senão, na barra embaixo da tela).
+static func has_stacked_bar(id: StringName) -> bool:
+	return of(id).has("phase_shares")
 
 
 ## O que se ganha ao vencer: a arma do chefe, o set dele (se tem) e, no do andar, a chave.
