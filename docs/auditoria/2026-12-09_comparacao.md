@@ -701,7 +701,7 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: EM ANDAMENTO (21/12), junto do P48, no ramo `chefe/cavaleiro-fases`
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 - **Golpes:** 8 com a espada (eram 6: entram a ceifada baixa e o corte de baixo para cima), 7 com as adagas e 2 que trocam a arma no meio. Os da espada foram refeitos: o peso vai para trás, o pé cai, o quadril abre com a lâmina ainda atrás, e só então ela corta e arrasta o corpo.
@@ -742,7 +742,7 @@ Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
 - **Regra:** o mago só cura armaduras, e dá para interromper a cura. Quantas de cada e os números são do Claude.
 
 ### P48 — Cavaleiro em três fases, com troca de arma (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
 
 - **Pedido:** "ela começa lutando com 2 adagas, depois, quando chega em 70% da vida troca pra espada grande (igual a da foto), e em 40% da vida liga o modo berserk e ataca bastante e dá bastante dano". "Ele tem que ter variações de combo com todas as armas e modo. No berserk acho que poderia inclusive fazer ele trocar entre espada grande e adagas conforme for conveniente".
 - **Fases:** 100 a 70%, duas adagas; 70 a 40%, espada grande; 40 a 0%, berserk, trocando de arma conforme a distância.
@@ -750,10 +750,10 @@ Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
 - **Postura:** quebra com 25% da vida (era 35%). Número do Claude, aprovado pela sessão que coordena, dono não escolheu: com fases de 30% da vida, 35% nunca quebraria antes da troca.
 
 ### P49 — Vida do cavaleiro em cima dele, em três barras (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
 
 - **Pedido:** "A barra de vida eu gostaria de manter em cima do boss, igual mobs normais. Só que nesse boss ele vai ser diferente, com 3 barras de vida, uma em cima da outra. A primeira referente de 100 a 70%, a segunda referente a 70 a 40 e a última referente a 40 a 0%".
-- **Hoje:** a barra do chefe fica embaixo da tela (`features/floor/boss_bar.gd`).
+- **Feito:** três linhas do mesmo tamanho em cima dele, com o nome; a de cima esvazia primeiro, a linha vazia fica, e a barra sobe com ele no salto. Embaixo da tela não aparece mais.
 
 ### P50 — Uma arma em cada mão (dono, 21/12)
 Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)

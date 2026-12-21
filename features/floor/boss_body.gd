@@ -151,9 +151,15 @@ func settle() -> void:
 	_is_busy = false
 
 
-## Altura do salto agora, em metros do mundo.
+## Altura do salto agora, em metros do mundo; a vida e o cristal em cima dele sobem junto.
 func hop(height: float) -> void:
-	_lift.position.y = height / scale.y
+	var risen: float = height / scale.y - _lift.position.y
+
+	_lift.position.y += risen
+	_bar.position.y += risen
+
+	if _crystal != null:
+		_crystal.position.y += risen
 
 
 ## A lâmina risca o ar (só o modelo que sabe).
