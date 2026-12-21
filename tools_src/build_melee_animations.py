@@ -502,6 +502,13 @@ if __name__ == "__main__":
     elif "--review" not in arguments:
         reuse_baked_clips()
 
+    # a review bakes only the clips it was asked for: a pose is seen in a minute instead of ten
+    asked = arguments[arguments.index("--review") + 2 :] if "--review" in arguments else []
+
+    for table in (AUTHORED, CARRIED) if asked else ():
+        for name in table.keys() - set(asked):
+            del table[name]
+
     character.animation_data_create()
     character.animation_data.action = None
     reset_pose(character)
@@ -513,7 +520,7 @@ if __name__ == "__main__":
         sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
         bare = tuple(name for name, hold in HOLDS.items() if hold in sworded)
         shield_alone = tuple(name for name, hold in HOLDS.items() if hold not in sworded)
-        sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, bare, shield_alone)
+        sword_review.render(character, review_frames(asked), folder, bare, shield_alone)
         sys.exit(0)
 
     for action in list(bpy.data.actions):

@@ -30,9 +30,9 @@ from sword_rig import FREE, TWO_HANDS, P, T
 # body up through it and the sword ends over the left shoulder.
 RISE_COCK = pose(
     CUT2_HOLD_END, pelvis=P(0.07, 0.18, -0.33), hips=T(-42, 14), chest=T(-74, 30, -8), head=T(-14, 6),
-    sword=P(0.42, 0.02, -0.30), blade=P(0.25, 0.10, -0.90),
+    sword=P(0.42, 0.02, -0.28), blade=P(0.70, 0.05, -0.65),
 )
-RISE_LEAD = {"hips": T(-12, 8), "pelvis": P(0.04, 0.24, -0.28)}
+RISE_LEAD = {"hips": T(-12, 8), "pelvis": P(0.04, 0.24, -0.28), "blade": P(0.65, 0.70, -0.20)}
 RISE_HIT = pose(
     RISE_COCK, pelvis=P(0.0, 0.28, -0.20), hips=T(4, 4), chest=T(14, 8, 4), head=T(4, 2),
     sword=P(0.20, 0.52, 0.02), blade=P(-0.10, 0.92, 0.35), elbow_r=P(0.7, -0.2, -0.7),
@@ -59,6 +59,7 @@ THRUST_DEEP = pose(
 SMASH_ARCHED = pose(CUT3_TOP, pelvis=P(0.0, 0.0, -0.13), chest=T(-20, -34), foot_l=P(-0.10, 0.42, 0.14))
 # out of a roll the body is still low: the blade sweeps up from the ground's height as the legs open
 ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-78, 26, -6), sword=P(0.44, 0.0, -0.20), blade=P(0.55, -0.35, 0.10))
+ROLL_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.10, -0.40), "blade": P(0.80, 0.55, 0.05)}
 ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.52, -0.12), blade=P(-0.05, 0.98, 0.10))
 
 SHIELD_CLIPS = {
@@ -92,7 +93,7 @@ SHIELD_CLIPS = {
         (60, GUARD),
     ],
     "Roll_Slash": [
-        (0, ROLL_COCK), (5, ROLL_COCK), (6.5, CUT1_LEAD), (8, ROLL_HIT), (10, CUT1_THROUGH), (13, CUT1_HOLD),
+        (0, ROLL_COCK), (5, ROLL_COCK), (6.5, ROLL_LEAD), (8, ROLL_HIT), (10, CUT1_THROUGH), (13, CUT1_HOLD),
         (19, CUT1_HOLD_END), (24, STEP_BACK), (30, GUARD),
     ],
 }
@@ -104,7 +105,7 @@ SHIELD_CHAIN_FRAMES = {
 }
 # The same strings with both hands on the hilt: the body of the one-handed cut, the hands closer in front of the chest.
 GREAT_RISE_COCK = pose(
-    RISE_COCK, sword=P(0.14, 0.44, -0.24), blade=P(0.20, 0.45, -0.85), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9),
+    RISE_COCK, sword=P(0.26, 0.26, -0.26), blade=P(0.80, 0.05, -0.50), elbow_r=P(0.9, -0.4, -0.3), elbow_l=P(-0.4, 0.1, -0.9),
 )
 GREAT_RISE_HIT = pose(
     RISE_HIT, sword=P(0.03, 0.44, 0.0), blade=P(-0.10, 0.94, 0.30), elbow_r=P(0.7, -0.2, -0.7), elbow_l=P(-0.7, -0.2, -0.7),
