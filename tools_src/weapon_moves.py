@@ -129,8 +129,8 @@ GREAT_ROLL_HIT = pose(GREAT1_HIT, pelvis=ROLL_HIT["pelvis"])
 FEET_COME_HOME = [(28, FEET_BACK), (30, FRONT_FOOT_HOME), (32, FEET_HOME)]
 TWO_HAND_CLIPS = {
     "Great_Rising": [
-        (0, GREAT2_HOLD_END), (6, GREAT_RISE_COCK), (9, RISE_LEAD), (11, GREAT_RISE_HIT), (13, GREAT_RISE_THROUGH),
-        (16, GREAT_RISE_HOLD), (22, GREAT_RISE_HOLD_END), (26, FEET_BACK), (28, FRONT_FOOT_HOME), (30, FEET_HOME), (33, GUARD_2H),
+        (0, GREAT2_HOLD_END), (10, GREAT_RISE_COCK), (14, RISE_LEAD), (16, GREAT_RISE_HIT), (18, GREAT_RISE_THROUGH),
+        (21, GREAT_RISE_HOLD), (27, GREAT_RISE_HOLD_END), (31, FEET_BACK), (33, FRONT_FOOT_HOME), (35, FEET_HOME), (38, GUARD_2H),
     ],
     "Great_Chop_High": [
         (0, GREAT_RISE_HOLD_END), (10, GREAT3_TOP), (12, GREAT3_LAG), (14, GREAT3_HIT), (16, GREAT3_THROUGH), (19, GREAT3_HOLD),
@@ -155,9 +155,9 @@ TWO_HAND_CLIPS = {
     ],
     # the club, the axe and the mace carried on the shoulder: the frames of the three cuts above
     "Heavy_Rising_2H": [
-        (0, HEAVY2_HOLD_END), (6, GREAT_RISE_COCK), (9, RISE_LEAD), (11, HEAVY_RISE_HIT), (13, weighted(GREAT_RISE_THROUGH)),
-        (16, HEAVY_RISE_HOLD), (22, HEAVY_RISE_HOLD_END), (26, FEET_BACK), (28, FRONT_FOOT_HOME), (30, RAISE_TO_SHOULDER),
-        (33, GUARD_HEAVY),
+        (0, HEAVY2_HOLD_END), (10, GREAT_RISE_COCK), (14, RISE_LEAD), (16, HEAVY_RISE_HIT), (18, weighted(GREAT_RISE_THROUGH)),
+        (21, HEAVY_RISE_HOLD), (27, HEAVY_RISE_HOLD_END), (31, FEET_BACK), (33, FRONT_FOOT_HOME), (35, RAISE_TO_SHOULDER),
+        (38, GUARD_HEAVY),
     ],
     "Heavy_Chop_High_2H": [
         (0, HEAVY_RISE_HOLD_END), (10, GREAT3_TOP), (12, GREAT3_LAG), (14, HEAVY3_HIT), (16, HEAVY3_THROUGH), (19, HEAVY3_HOLD),
@@ -173,13 +173,13 @@ TWO_HAND_CLIPS = {
     ],
 }
 TWO_HAND_STRIKE_FRAMES = {
-    "Great_Rising": 11, "Great_Chop_High": 14, "Great_Smash_Side": 13, "Heavy_Rising_2H": 11, "Heavy_Chop_High_2H": 14,
+    "Great_Rising": 16, "Great_Chop_High": 14, "Great_Smash_Side": 13, "Heavy_Rising_2H": 16, "Heavy_Chop_High_2H": 14,
     "Heavy_Side_2H": 13, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
 }
 TWO_HAND_THRUST_FRAMES = {"Great_Stab": 7.5, "Great_Heavy_Thrust": 31}
 TWO_HAND_CHAIN_FRAMES = {
-    "Great_Rising": 22, "Great_Chop_High": 29, "Great_Smash_Side": 25, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
-    "Heavy_Rising_2H": 22, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 25,
+    "Great_Rising": 27, "Great_Chop_High": 29, "Great_Smash_Side": 25, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
+    "Heavy_Rising_2H": 27, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 25,
     "Great_Roll_Slash": 22, "Heavy_Roll_2H": 22,
 }
 
