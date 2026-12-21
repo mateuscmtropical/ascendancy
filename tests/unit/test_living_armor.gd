@@ -4,6 +4,7 @@ extends GutTest
 ## tremer, mas três seguidos quebram a postura. Tem saque, voz e nome como os outros bichos.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
+const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const FLAT_GROUND: float = 0.0
 const STEPS_PER_SECOND: int = 60
 
@@ -74,6 +75,40 @@ func test_it_has_loot_a_voice_and_a_name() -> void:
 	assert_eq(CreatureBodyTables.SHOWN_NAME_BY_SPECIES[ARMOR], "Living Armor")
 	assert_not_null(CreatureVoice.stream_for(ARMOR, CreatureVoice.Phase.WINDUP))
 	assert_not_null(CreatureVoice.stream_for(ARMOR, CreatureVoice.Phase.STRIKE))
+
+
+func test_the_statue_stands_frozen_with_its_eyes_out_until_it_wakes() -> void:
+	var armor: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
+	var model: LivingArmorModel
+
+	await wait_physics_frames(2)
+	model = armor._body._model as LivingArmorModel
+	assert_not_null(model, "the hollow shell, not the capsule")
+
+	_step(armor, 1.0)
+	assert_false(model.is_awake())
+	assert_false(model._animation_player.active, "frozen in its guard")
+	assert_eq(model._eyes.emission_energy_multiplier, 0.0, "eyes out")
+
+	_prey.global_position = armor.global_position + Vector3(2.0, 0.0, 0.0)
+	_step(armor, 0.1)
+	await wait_process_frames(2)
+	assert_true(model.is_awake(), "it wakes with the creature")
+	assert_true(model._animation_player.active)
+
+	await wait_seconds(LivingArmorModel.WAKE_SECONDS + 0.1)
+	assert_almost_eq(model._eyes.emission_energy_multiplier, LivingArmorModel.EYES_GLOW, 0.01)
+
+
+func test_a_dungeon_statue_never_wakes() -> void:
+	var statue: LivingArmorModel = autofree(STATUE_SCENE.instantiate())
+
+	statue.is_statue = true
+	add_child(statue)
+	await wait_seconds(0.3)
+
+	assert_false(statue.is_awake())
+	assert_false(statue._animation_player.active)
 
 
 func _spawn(spot: Vector3) -> Creature:

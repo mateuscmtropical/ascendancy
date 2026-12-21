@@ -21,6 +21,7 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 ## Corpo montado em cena própria em vez do glb da espécie.
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
+	Creature.Species.LIVING_ARMOR: "res://features/mobs/living_armor_model.tscn",
 	Creature.Species.COW: "res://art/town/farm/animals/cow.gltf",
 	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
 	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
