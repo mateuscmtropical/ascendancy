@@ -149,6 +149,13 @@ REEL_D = pose(
 SLUMP_D = pose(KNEEL_D, pelvis=P(0.03, -0.16, -0.48), chest=T(-18, 36, -6), head=T(-8, 34), **both_arms(P(0.28, 0.24, -0.38), P(-0.10, 0.90, -0.30)))
 SLUMP_D_BREATH = pose(SLUMP_D, chest=T(-16, 28, -5), head=T(-6, 20))
 
+# out of breath after a chain of the last phase: the arms hanging, the back heaving
+WINDED_D = pose(
+    GUARD_D, pelvis=P(0.0, 0.02, -0.34), hips=T(-16, 14), chest=T(-12, 42), head=T(0, 24),
+    **both_arms(P(0.28, 0.26, -0.40), P(-0.10, 0.90, -0.05)), foot_l=P(-0.12, 0.40, 0.0), sole_r=T(-35, 20),
+)
+WINDED_D_BREATH = pose(WINDED_D, pelvis=P(0.0, 0.01, -0.31), chest=T(-12, 31), head=T(0, 12))
+
 # ---------------------------------------------------------------------------------------------------------------
 # The change of weapon at 70%: the daggers crossed before the face, put away at the hips, the great sword off the back
 # ---------------------------------------------------------------------------------------------------------------
@@ -175,6 +182,9 @@ CLIPS = {
     "Dagger_Idle_Loop": [(0, GUARD_D), (36, GUARD_D_BREATH), (72, GUARD_D)],
     "Dagger_Broken": [
         (0, GUARD_D), (4, REEL_D), (9, REEL_D), (17, SLUMP_D), (30, SLUMP_D_BREATH), (42, SLUMP_D), (54, KNEEL_D_LOOK), (62, PUSH_UP_D), (72, GUARD_D),
+    ],
+    "Dagger_Winded": [
+        (0, GUARD_D), (8, WINDED_D), (17, WINDED_D_BREATH), (27, WINDED_D), (36, WINDED_D_BREATH), (44, WINDED_D), (57, GUARD_D),
     ],
     # 0.75 and 1.05 s
     "twin_fangs": [
