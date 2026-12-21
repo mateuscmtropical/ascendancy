@@ -169,13 +169,12 @@ func test_the_knights_great_sword_hangs_on_the_back_outside_the_shield() -> void
 
 	assert_eq(swords.size(), 1)
 	assert_eq(swords[0].bone_name, WeaponMounts.BACK_BONE)
-	assert_false(
-		holders.any(
-			func(holder: Node) -> bool:
-				return WeaponMounts.weapon_of(holder).has_meta(WeaponMounts.SCABBARD_META)
-		),
-		"no scabbard on the belt"
+	var has_scabbard: bool = holders.any(
+		func(holder: Node) -> bool:
+			return WeaponMounts.weapon_of(holder).has_meta(WeaponMounts.SCABBARD_META)
 	)
+
+	assert_false(has_scabbard, "none on the belt")
 
 	hands.set_armed(true)
 	await wait_frames(2)
@@ -193,6 +192,34 @@ func test_the_knights_great_sword_hangs_on_the_back_outside_the_shield() -> void
 	var tip: Node3D = swords[0].find_child("blade_tip", true, false)
 
 	assert_gt(tip.global_position.y - _player.global_position.y, -0.02, "the point stays out")
+
+
+# Coordenação, 21/12: na rolagem a barra comprida da capa do cavaleiro atravessava o chão.
+func test_the_knights_cape_stays_above_the_ground_in_a_roll() -> void:
+	var model: CharacterModel = _player.get_node("CharacterModel")
+	var skeleton: Skeleton3D = model.skeleton()
+	var lowest: Array[float] = [INF]
+
+	_player.set_physics_process(false)
+	_put_on(&"capa_cavaleiro")
+
+	var hems: Array = ApparelSway.sway_bones(skeleton).filter(
+		func(bone: String) -> bool: return bone.ends_with("_4")
+	)
+
+	assert_eq(hems.size(), 3)
+	await wait_seconds(0.5)
+	skeleton.skeleton_updated.connect(
+		func() -> void: lowest[0] = minf(lowest[0], _lowest_of(skeleton, hems))
+	)
+	model.play_animation(&"melee/Roll_Armed")
+
+	for frame in 50:
+		_player.global_position += Vector3.BACK * 5.0 / 60.0
+		await wait_process_frames(1)
+
+	gut.p("lowest hem bone in the roll: %.3f m" % lowest[0])
+	assert_gt(lowest[0], -0.05)
 
 
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
@@ -290,3 +317,13 @@ func _hem_from_hero(skeleton: Skeleton3D, hem: int) -> Vector3:
 func _put_on(item: StringName) -> void:
 	_inventory.add_item(item, 1)
 	_inventory.equip(item)
+
+
+## A altura do mais baixo destes ossos, no quadro do esqueleto (0 = os pés).
+func _lowest_of(skeleton: Skeleton3D, bones: Array) -> float:
+	var heights: Array = bones.map(
+		func(bone: String) -> float:
+			return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin.y
+	)
+
+	return heights.min()

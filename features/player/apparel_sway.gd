@@ -138,6 +138,7 @@ func _hang(bones: Array) -> void:
 
 	if roots[0].begins_with(BONE_PREFIX):
 		_add_front_wall()
+		_add_floor()
 
 
 func _hang_chain(index: int, root: String, bones: Array) -> void:
@@ -189,6 +190,12 @@ func _add_front_wall() -> void:
 		to_pelvis * Vector3.BACK * (KNIGHT_WALL if _padding > 0.0 else FRONT_WALL)
 	)
 	wall.rotation_offset = Quaternion(to_pelvis * Basis(Vector3.RIGHT, -PI * 0.5))
+
+
+## O chão sob os pés, que a barra não atravessa: na rolagem as pontas da capa saíam por baixo dele.
+## Preso ao esqueleto e não a um osso (a origem dele são os pés); a face de cima já é o +Y.
+func _add_floor() -> void:
+	add_child(SpringBoneCollisionPlane3D.new())
 
 
 ## Uma cápsula do corpo, do osso from até o osso to e side para o lado, que o pano não atravessa.
