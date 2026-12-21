@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/wilds/camp_fire.gd" id="1_fire"]
+[ext_resource type="PackedScene" path="res://art/outlaw_camp/fire_pit.gltf" id="2_pit"]
+
+[node name="CampFire" type="Node3D"]
+script = ExtResource("1_fire")
+
+[node name="Pit" parent="." instance=ExtResource("2_pit")]

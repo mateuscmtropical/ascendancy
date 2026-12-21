@@ -25,8 +25,8 @@ enum Layer {
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
-## 9: as vilas com ruas e as masmorras entraram juntas (20/12), cada uma tinha subido para 8.
-const GENERATOR_VERSION: int = 9
+## 10: vilas acabadas, masmorras, forte e acampamento novos juntos (21/12).
+const GENERATOR_VERSION: int = 10
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

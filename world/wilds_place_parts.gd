@@ -5,8 +5,8 @@ extends RefCounted
 ## para a massa de longe, e até onde se vê com detalhe. Só dados, sem nó.
 ## Casa: origem no meio da fachada, o corpo vai para -Z (frente = +Z), como os lotes da vila.
 ## Forma simples: origem no meio da base, tamanho 1 (a escala da transformação dá o tamanho).
-## Pendente (sem modelo na arte): tenda, paliçada, fogueira e torre de vigia de madeira são formas
-## simples com material liso; trocar por modelos quando houver.
+## Pendente: tenda, paliçada, fogueira e torre de madeira do posto ainda são formas simples com
+## material liso; acampamento e forte dos bandidos têm modelos próprios (WildsOutlawParts).
 ## O streamer carrega 6 anéis de 64 m (~384 m): nenhum alcance daqui vale além disso.
 
 enum Part {
@@ -236,27 +236,9 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"shadow": true,
 		"solid": true,
 	},
-	Part.WOOD_BOX:
-	{
-		"shape": &"box",
-		"material": &"wood",
-		"range": 260.0,
-		"shadow": true,
-	},
-	Part.LOG:
-	{
-		"shape": &"log",
-		"material": &"wood",
-		"range": 380.0,
-		"shadow": true,
-	},
-	Part.TOWER_WOOD:
-	{
-		"shape": &"watchtower",
-		"material": &"wood",
-		"range": 380.0,
-		"shadow": true,
-	},
+	Part.WOOD_BOX: {"shape": &"box", "material": &"wood", "range": 260.0, "shadow": true},
+	Part.LOG: {"shape": &"log", "material": &"wood", "range": 380.0, "shadow": true},
+	Part.TOWER_WOOD: {"shape": &"watchtower", "material": &"wood", "range": 380.0, "shadow": true},
 	Part.CATHEDRAL:
 	{
 		"model": "res://art/town/cathedral.gltf",
@@ -271,26 +253,9 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"scene": true,
 		"range": LANDMARK_RANGE,
 	},
-	Part.TENT_A:
-	{
-		"shape": &"tent",
-		"material": &"cloth_ochre",
-		"range": 300.0,
-		"shadow": true,
-	},
-	Part.TENT_B:
-	{
-		"shape": &"tent",
-		"material": &"cloth_red",
-		"range": 300.0,
-		"shadow": true,
-	},
-	Part.FLAME:
-	{
-		"shape": &"flame",
-		"material": &"flame",
-		"range": 140.0,
-	},
+	Part.TENT_A: {"shape": &"tent", "material": &"cloth_ochre", "range": 300.0, "shadow": true},
+	Part.TENT_B: {"shape": &"tent", "material": &"cloth_red", "range": 300.0, "shadow": true},
+	Part.FLAME: {"shape": &"flame", "material": &"flame", "range": 140.0},
 	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
 	Part.DOME_PORCH_A:
 	{"model": "res://art/town/dome_village/dome_porch_a.gltf", "size": Vector3(9.0, 8.2, 10.8)},
@@ -436,9 +401,19 @@ const HOUSES: Array[Part] = [
 ]
 
 
+## Os dados da peça: daqui ou, as dos bandidos, de WildsOutlawParts.
+static func spec_of(part: int) -> Dictionary:
+	return SPECS[part] if SPECS.has(part) else WildsOutlawParts.SPECS[part]
+
+
+## Nome da peça no enum dela (para o nome do nó).
+static func name_of(part: int) -> String:
+	return str(Part.find_key(part) if SPECS.has(part) else WildsOutlawParts.Part.find_key(part))
+
+
 ## Prédio único posto na cena como modelo inteiro (com a colisão dele).
 static func is_scene(part: int) -> bool:
-	return SPECS[part].get("scene", false)
+	return spec_of(part).get("scene", false)
 
 
 static func is_house(part: int) -> bool:
@@ -447,12 +422,12 @@ static func is_house(part: int) -> bool:
 
 ## Largura, altura e fundo da casa; ZERO para o que não é casa.
 static func size_of(part: int) -> Vector3:
-	return SPECS[part].get("size", Vector3.ZERO)
+	return spec_of(part).get("size", Vector3.ZERO)
 
 
 ## Até que distância a peça se vê (a casa, só até onde a massa de longe a substitui).
 static func range_of(part: int) -> float:
-	return SPECS[part].get("range", DETAIL_RANGE)
+	return spec_of(part).get("range", DETAIL_RANGE)
 
 
 static func fade_of(part: int) -> float:
@@ -461,7 +436,7 @@ static func fade_of(part: int) -> float:
 
 ## A partir de que distância a peça aparece (a massa de longe das casas).
 static func near_of(part: int) -> float:
-	return SPECS[part].get("near", 0.0)
+	return spec_of(part).get("near", 0.0)
 
 
 ## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre e catedral não são).
@@ -470,7 +445,7 @@ static func has_far_mass(part: int) -> bool:
 
 
 static func has_shadow(part: int) -> bool:
-	return is_house(part) or SPECS[part].get("shadow", false)
+	return is_house(part) or spec_of(part).get("shadow", false)
 
 
 ## Colisão da peça: caixa (tamanho, centro no espaço da peça) ou (ZERO, ZERO) sem colisão.
@@ -484,10 +459,10 @@ static func collider_of(part: int) -> Array[Vector3]:
 	if is_house(part):
 		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]
 
-	if SPECS[part].has("box"):
-		return [SPECS[part]["box"], Vector3(0.0, SPECS[part]["box"].y * 0.5, 0.0)]
+	if spec_of(part).has("box"):
+		return [spec_of(part)["box"], Vector3(0.0, spec_of(part)["box"].y * 0.5, 0.0)]
 
-	if SPECS[part].get("solid", false):
+	if spec_of(part).get("solid", false):
 		return [Vector3.ONE, Vector3(0.0, 0.5, 0.0)]
 
 	return [Vector3.ZERO, Vector3.ZERO]

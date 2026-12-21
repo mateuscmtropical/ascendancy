@@ -1,0 +1,213 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "c9f5e19ae9ca822e5a5290c41c8e3fdc"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "fort_wall"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_iron"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "fort_wall",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "COLOR_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2591,
+   "max": [
+    4.10112190246582,
+    6.247349262237549,
+    1.4789347648620605
+   ],
+   "min": [
+    -4.101399898529053,
+    -0.604591429233551,
+    -1.4502804279327393
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2591,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2591,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2591,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 6732,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 290,
+   "max": [
+    0.1188628077507019,
+    4.51500129699707,
+    1.63631272315979
+   ],
+   "min": [
+    -0.8671072125434875,
+    3.811999797821045,
+    1.475000023841858
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 290,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 290,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 290,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 480,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 31092,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 31092,
+   "byteOffset": 31092,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 20728,
+   "byteOffset": 62184,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 20728,
+   "byteOffset": 82912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 13464,
+   "byteOffset": 103640,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3480,
+   "byteOffset": 117104,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3480,
+   "byteOffset": 120584,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2320,
+   "byteOffset": 124064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2320,
+   "byteOffset": 126384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 960,
+   "byteOffset": 128704,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 129664,
+   "uri": "fort_wall.bin"
+  }
+ ]
+}

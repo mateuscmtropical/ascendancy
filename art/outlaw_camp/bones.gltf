@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "1d5204f57c32a1dd58612144d408423e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "bones"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_iron"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bones",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1052,
+   "max": [
+    1.098044991493225,
+    0.33897969126701355,
+    0.4898821711540222
+   ],
+   "min": [
+    -1.2323310375213623,
+    -0.01569659262895584,
+    -1.043472409248352
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1052,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1052,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1052,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 1512,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 12624,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12624,
+   "byteOffset": 12624,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8416,
+   "byteOffset": 25248,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 8416,
+   "byteOffset": 33664,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3024,
+   "byteOffset": 42080,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 45104,
+   "uri": "bones.bin"
+  }
+ ]
+}

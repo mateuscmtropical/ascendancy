@@ -26,7 +26,7 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		return
 
 	for part: int in chunk.places:
-		_load_part(WildsPlaceParts.SPECS[part])
+		_load_part(WildsPlaceParts.spec_of(part))
 
 	for key: int in chunk.flora:
 		_load_once(WildsChunkContent.MODEL_BY_KIND[WildsFlora.kind_of(key)])
@@ -63,7 +63,7 @@ static func _load_part(spec: Dictionary) -> void:
 		_load_once(textures[0])
 
 	if spec.has("far"):
-		_load_part(WildsPlaceParts.SPECS[spec["far"]])
+		_load_part(WildsPlaceParts.spec_of(spec["far"]))
 
 
 static func _load_once(path: String) -> void:
@@ -83,7 +83,7 @@ static func _generators() -> Dictionary:
 		WildsPlace.Kind.POST: WildsPlacePost.fill,
 		WildsPlace.Kind.POST_TAKEN: WildsPlacePost.fill_taken,
 		WildsPlace.Kind.CAMP: WildsPlaceCamp.fill,
-		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill_stronghold,
+		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill,
 		# A masmorra é uma cena inteira (Dungeon), não peças por pedaço.
 		WildsPlace.Kind.DUNGEON: func(_sink: WildsPlaceSink) -> void: pass,
 	}

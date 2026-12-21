@@ -112,7 +112,7 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 
 		return
 
-	if WildsPlaceParts.SPECS[part].has("painted"):
+	if WildsPlaceParts.spec_of(part).has("painted"):
 		var shade: Shade = Shade.CASTS if WildsPlaceParts.has_shadow(part) else Shade.NONE
 
 		_join(part, WildsPlaceModels.meshes_of(part)[0][0], transforms, shade)
@@ -126,10 +126,10 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 
 ## Peça pintada com forma simples própria: ela entra de longe e, de perto, só faz a sombra.
 func _join_far(part: int, transforms: PackedFloat32Array) -> void:
-	if not WildsPlaceParts.SPECS[part].has("far"):
+	if not WildsPlaceParts.spec_of(part).has("far"):
 		return
 
-	var far: int = WildsPlaceParts.SPECS[part]["far"]
+	var far: int = WildsPlaceParts.spec_of(part)["far"]
 	var mesh: Mesh = WildsPlaceModels.meshes_of(far)[0][0]
 
 	_join(far, mesh, transforms, Shade.CASTS)
@@ -198,7 +198,7 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> Mu
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
+	instance.name = "%s_%d" % [WildsPlaceParts.name_of(part), get_child_count()]
 	_fade(instance, part)
 
 	if WildsPlaceParts.has_far_mass(part):

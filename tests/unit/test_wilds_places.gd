@@ -85,7 +85,7 @@ func test_the_core_is_flat_at_the_height_of_its_level() -> void:
 		var worst: float = 0.0
 
 		for point in _grid_over(place.core()):
-			var height: float = _terrain.height_at(point.x, point.y)
+			var height: float = _flat_height(point.x, point.y)
 
 			worst = maxf(worst, absf(height - place.floor_at(point.x, point.y)))
 
@@ -188,11 +188,13 @@ func test_the_same_seed_gives_the_same_place_chunks() -> void:
 
 	for place in [_places[0], _places[4], _places[7], _places[12]]:
 		var corner: Vector2 = place.center - Vector2.ONE * (place.core_half - 6.0)
-		var coords: Vector2i = Vector2i((corner / WildsChunk.SIZE).floor())
+		# Acampamento e forte são redondos: o canto do miolo pode ficar vazio, o meio nunca.
+		var spot: Vector2 = place.center if place.layout is WildsOutlawLayout else corner
+		var coords: Vector2i = Vector2i((spot / WildsChunk.SIZE).floor())
 		var first: WildsChunk = WildsChunkBuilder.build(_terrain, coords)
 		var second: WildsChunk = WildsChunkBuilder.build(again, coords)
 
-		assert_false(first.places.is_empty(), "%s has pieces at its corner" % place.name)
+		assert_false(first.places.is_empty(), "%s has pieces there" % place.name)
 		assert_eq(first.places, second.places)
 		assert_eq(first.heights, second.heights)
 
@@ -328,6 +330,17 @@ func _grid_over(rect: Rect2) -> Array[Vector2]:
 
 
 ## A maior inclinação no miolo (`in_core`), ou no anel além da inclinação natural do mesmo passo.
+## A altura do chão sem o que a planta cava ou ergue (a vala e o morro do forte têm o teste deles).
+func _flat_height(x: float, z: float) -> float:
+	var height: float = _terrain.height_at(x, z)
+
+	for place: WildsPlace in _terrain.clearing.pads.near(x, z):
+		if place.layout != null and place.distance_to_core(x, z) < place.ring:
+			height -= place.layout.relief(Vector2(x, z))
+
+	return height
+
+
 func _steepest(place: WildsPlace, in_core: bool) -> float:
 	var reach: float = place.core_half + place.ring
 	var steps: int = int(reach * 2.0 / SLOPE_STEP)
@@ -347,7 +360,7 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 			place.distance_to_core(from.x, from.y) == 0.0
 			and place.distance_to_core(to.x, to.y) == 0.0
 		)
-		var slope: float = absf(_rise(_terrain.height_at, from, to))
+		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
 		if is_core == in_core:
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))

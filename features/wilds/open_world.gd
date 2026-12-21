@@ -213,6 +213,7 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.day_night = day_night
 	creatures.pens = pens
 	creatures.place_sites(world_seed)
+	_free_bandit_sites()
 	creatures.is_water = streamer.is_water_at
 	_add(creatures, "Creatures")
 	CreatureVanish.warm(creatures)
@@ -223,6 +224,19 @@ func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
 	crew.listener = player
 	crew.ground = ground_at
 	_add(crew, "Crew%s" % WildsPlace.Kind.find_key(kind).to_pascal_case())
+
+
+## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
+## mais perto (WildsPads.free_spot): ali dentro ele nascia preso.
+func _free_bandit_sites() -> void:
+	for site: CreatureRings.Site in creatures.sites():
+		var spot: Vector2 = streamer.terrain.clearing.pads.free_spot(
+			Vector2(site.spot.x, site.spot.z), CreatureRings.GROUP_SPREAD
+		)
+
+		site.spot = Vector3(spot.x, site.spot.y, spot.y)
+
+	creatures.use_sites(creatures.sites())
 
 
 func _open_plants(world_seed: int) -> void:

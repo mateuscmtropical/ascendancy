@@ -1,0 +1,276 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "ea65b2778e4b6657fa45541667e44dbf"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Body17-convcolonly"
+  },
+  {
+   "mesh": 1,
+   "name": "weapon_rack"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_iron"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Body17-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "weapon_rack",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4,
+      "TEXCOORD_0": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    1.2000000476837158,
+    1.2999999523162842,
+    0.4000000059604645
+   ],
+   "min": [
+    -1.2000000476837158,
+    0,
+    -0.3499999940395355
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 844,
+   "max": [
+    1.3899999856948853,
+    2.38754940032959,
+    0.5844992399215698
+   ],
+   "min": [
+    -1.2531987428665161,
+    -0.11789365857839584,
+    -0.4021035432815552
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 844,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 844,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 844,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1536,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 532,
+   "max": [
+    1.0799999237060547,
+    2.7436232566833496,
+    0.602945864200592
+   ],
+   "min": [
+    -0.8050000071525574,
+    0.32713526487350464,
+    -0.14763140678405762
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 532,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 532,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 532,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 864,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10128,
+   "byteOffset": 648,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10128,
+   "byteOffset": 10776,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6752,
+   "byteOffset": 20904,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6752,
+   "byteOffset": 27656,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3072,
+   "byteOffset": 34408,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6384,
+   "byteOffset": 37480,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6384,
+   "byteOffset": 43864,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4256,
+   "byteOffset": 50248,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4256,
+   "byteOffset": 54504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1728,
+   "byteOffset": 58760,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 60488,
+   "uri": "weapon_rack.bin"
+  }
+ ]
+}

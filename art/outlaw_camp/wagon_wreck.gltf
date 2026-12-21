@@ -1,0 +1,412 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "dbd5cb2160e53584aadd25802c30b264"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Body112-convcolonly"
+  },
+  {
+   "mesh": 1,
+   "name": "Body113-convcolonly"
+  },
+  {
+   "mesh": 2,
+   "name": "wagon_wreck"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_hide"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_camp_iron"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Body112-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "Body113-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "wagon_wreck",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "COLOR_0": 8
+     },
+     "indices": 9,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11,
+      "TEXCOORD_0": 12,
+      "COLOR_0": 13
+     },
+     "indices": 14,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 15,
+      "NORMAL": 16,
+      "TEXCOORD_0": 17,
+      "COLOR_0": 18
+     },
+     "indices": 19,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    2.200000047683716,
+    2,
+    1.7999999523162842
+   ],
+   "min": [
+    -0.10000000149011612,
+    0,
+    -2.200000047683716
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    3.799999952316284,
+    0.550000011920929,
+    0.800000011920929
+   ],
+   "min": [
+    2.200000047683716,
+    0,
+    -1.600000023841858
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 4772,
+   "max": [
+    4.015633583068848,
+    2.4292855262756348,
+    3.810492753982544
+   ],
+   "min": [
+    -0.8746541738510132,
+    -0.23619487881660461,
+    -2.2355589866638184
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 4772,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 4772,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 4772,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 9270,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 1580,
+   "max": [
+    3.552849054336548,
+    2.2553064823150635,
+    1.5029836893081665
+   ],
+   "min": [
+    0.9472172260284424,
+    -0.06252911686897278,
+    -1.1189857721328735
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 1580,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 1580,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5123,
+   "count": 1580,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5123,
+   "count": 3276,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 1360,
+   "max": [
+    3.37520694732666,
+    2.3742363452911377,
+    2.8803329467773438
+   ],
+   "min": [
+    -0.8907929062843323,
+    -0.181145578622818,
+    -2.2532784938812256
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 1360,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 1360,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5123,
+   "count": 1360,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5123,
+   "count": 2928,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 648,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 936,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 57264,
+   "byteOffset": 1224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 57264,
+   "byteOffset": 58488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 38176,
+   "byteOffset": 115752,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 38176,
+   "byteOffset": 153928,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 18540,
+   "byteOffset": 192104,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 18960,
+   "byteOffset": 210644,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 18960,
+   "byteOffset": 229604,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12640,
+   "byteOffset": 248564,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12640,
+   "byteOffset": 261204,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6552,
+   "byteOffset": 273844,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 16320,
+   "byteOffset": 280396,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 16320,
+   "byteOffset": 296716,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10880,
+   "byteOffset": 313036,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10880,
+   "byteOffset": 323916,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5856,
+   "byteOffset": 334796,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 340652,
+   "uri": "wagon_wreck.bin"
+  }
+ ]
+}

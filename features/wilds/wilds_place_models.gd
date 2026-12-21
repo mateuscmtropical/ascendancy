@@ -73,7 +73,7 @@ static func far_mesh_of(part: int) -> ArrayMesh:
 	var painted: WildsPaintedMesh = WildsPaintedMesh.new()
 
 	if not _far_mesh_by_part.has(part):
-		for entry: Array in _model_meshes(load(WildsPlaceParts.SPECS[part]["model"])):
+		for entry: Array in _model_meshes(load(WildsPlaceParts.spec_of(part)["model"])):
 			_add_far_surfaces(painted, entry[0], entry[1])
 
 		_far_mesh_by_part[part] = painted.commit(true)
@@ -100,7 +100,7 @@ static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Tra
 ## O modelo inteiro de um prédio único (WildsPlaceParts.is_scene).
 static func scene_of(part: int) -> PackedScene:
 	if not _scenes_by_part.has(part):
-		_scenes_by_part[part] = load(WildsPlaceParts.SPECS[part]["model"])
+		_scenes_by_part[part] = load(WildsPlaceParts.spec_of(part)["model"])
 
 	return _scenes_by_part[part]
 
@@ -159,7 +159,7 @@ static func _material_named(mesh: Mesh, wanted: String) -> BaseMaterial3D:
 
 
 static func _load_meshes(part: int) -> Array:
-	var spec: Dictionary = WildsPlaceParts.SPECS[part]
+	var spec: Dictionary = WildsPlaceParts.spec_of(part)
 	var shapes: Dictionary = _shapes()
 
 	if spec.has("painted"):

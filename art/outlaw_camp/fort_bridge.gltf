@@ -1,0 +1,305 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "abf9c6d72c3b62688a4f6efeb5f316fe"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Body70-convcolonly"
+  },
+  {
+   "mesh": 1,
+   "name": "Body78-convcolonly"
+  },
+  {
+   "mesh": 2,
+   "name": "Deck79-convcolonly"
+  },
+  {
+   "mesh": 3,
+   "name": "fort_bridge"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Body70-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "Body78-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4
+     },
+     "indices": 2
+    }
+   ]
+  },
+  {
+   "name": "Deck79-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6
+     },
+     "indices": 7
+    }
+   ]
+  },
+  {
+   "name": "fort_bridge",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    -1.9800000190734863,
+    1.2999999523162842,
+    7.199999809265137
+   ],
+   "min": [
+    -2.2200000286102295,
+    0,
+    -7.199999809265137
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    2.2200000286102295,
+    1.2999999523162842,
+    7.199999809265137
+   ],
+   "min": [
+    1.9800000190734863,
+    0,
+    -7.199999809265137
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 36,
+   "max": [
+    2.0999999046325684,
+    0.3799999952316284,
+    7.599999904632568
+   ],
+   "min": [
+    -2.0999999046325684,
+    -0.30000001192092896,
+    -7.599999904632568
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 36,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 60,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 2598,
+   "max": [
+    2.2531182765960693,
+    1.578423261642456,
+    7.500609397888184
+   ],
+   "min": [
+    -2.4612538814544678,
+    -3.413428544998169,
+    -7.500607490539551
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 2598,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 2598,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 2598,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 5274,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 648,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 936,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 432,
+   "byteOffset": 1224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 432,
+   "byteOffset": 1656,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 120,
+   "byteOffset": 2088,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 31176,
+   "byteOffset": 2208,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 31176,
+   "byteOffset": 33384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 20784,
+   "byteOffset": 64560,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 20784,
+   "byteOffset": 85344,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10548,
+   "byteOffset": 106128,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 116676,
+   "uri": "fort_bridge.bin"
+  }
+ ]
+}
