@@ -33,7 +33,11 @@ SHELL_TRIANGLES = {"cota": 500, "bracais": 350}
 LIMB_TRIANGLES = 1400
 MAX_TRIANGLES = 14000
 SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "escarpes")
-CAPE_ROWS, CAPE_COLUMNS = 15, 9  # os de build_apparel.cape
+CAPE_ROWS, CAPE_COLUMNS = 17, 21  # malha mais fina que a da capa de viagem: a barra é toda rasgada
+# quanto (m) cada coluna da barra sobe, de um lado ao outro: pontas compridas e desiguais, com rasgos fundos entre elas
+CAPE_RAGS = (
+    0.16, 0.0, 0.34, 0.50, 0.24, 0.05, 0.30, 0.58, 0.42, 0.12, 0.0, 0.26, 0.46, 0.20, 0.54, 0.36, 0.08, 0.40, 0.62, 0.22, 0.03,
+)
 CAPE_FLARE = 1.6  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
 CAPE_HEM = 0.1  # metros do chão
 CAPE_LINKS = 5  # elos da parte solta
@@ -168,13 +172,14 @@ def cape(armature, body, sleeves, legs) -> list:
     plates = trunk(armature, body, legs)
     apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE, apparel.CAPE_LINKS = CAPE_ROOM, 0.0, CAPE_LINKS
     apparel.CAPE_PINNED = apparel.bone_head(armature, "neck_01").z + 0.01 - apparel.bone_head(armature, "spine_02").z + CAPE_UNDER_BOARD
+    apparel.CAPE_ROWS, apparel.CAPE_COLUMNS = CAPE_ROWS, CAPE_COLUMNS
     cloak = apparel.cape(armature, [*plates, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
 
     for obj in plates:
         bpy.data.objects.remove(obj, do_unlink=True)
 
     follow_spine(armature, cloak)
-    torn(cloak, CAPE_ROWS, CAPE_COLUMNS, 0.35, 4)
+    torn(cloak, CAPE_ROWS, CAPE_COLUMNS, CAPE_RAGS)
 
     return [cloak]
 

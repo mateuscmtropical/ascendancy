@@ -36,6 +36,8 @@ PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
 LOCKS = (
     (-1.0, 0.74, 0.86, 0.75), (-0.62, 0.95, 1.18, 1.15), (-0.3, 1.12, 0.92, 0.9), (0.0, 1.18, 1.26, 1.25), (0.33, 1.05, 1.02, 0.85),
     (0.62, 0.97, 1.22, 1.2), (1.0, 0.78, 0.8, 0.7), (-0.2, 0.84, 0.66, 1.0), (0.28, 0.66, 0.56, 1.1), (0.8, 0.6, 1.05, 0.55),
+    # fios soltos, finos, que passam das mechas
+    (-0.8, 1.02, 1.38, 0.32), (-0.45, 1.2, 1.3, 0.3), (0.16, 1.26, 1.42, 0.34), (0.48, 1.16, 1.34, 0.3), (0.9, 0.92, 1.36, 0.3),
 )
 
 
@@ -129,17 +131,33 @@ def add_plume_bones(armature, joints: dict) -> None:
 
 
 def lock(armature, points: list, chain: int, width: float):
-    """Uma mecha: tubo achatado pelo caminho, largo no arco e em ponta no fim."""
+    """Uma mecha: tubo achatado pela curva que passa pelos pontos, largo no arco e em ponta no fim."""
+    last = len(points) - 1
+    curve, widths = [], []
+
+    for step in range(2 * last + 1):
+        index = step // 2
+
+        if step % 2 == 0:
+            curve.append(points[index])
+            widths.append(PLUME_WIDTH[index])
+            continue
+
+        # o meio do trecho, na curva de Catmull-Rom
+        before, after = points[max(index - 1, 0)], points[min(index + 2, last)]
+        curve.append((points[index] + points[index + 1]) * 0.5625 - (before + after) * 0.0625)
+        widths.append((PLUME_WIDTH[index] + PLUME_WIDTH[index + 1]) * 0.5)
+
     rows = []
 
-    for index, point in enumerate(points):
-        along = (points[min(index + 1, len(points) - 1)] - points[max(index - 1, 0)]).normalized()
-        wide = PLUME_WIDTH[index] * width
+    for index, point in enumerate(curve):
+        along = (curve[min(index + 1, len(curve) - 1)] - curve[max(index - 1, 0)]).normalized()
+        wide = widths[index] * width
         out = along.cross(Vector((1.0, 0.0, 0.0))).normalized()
         rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 3.0 for step in range(6))])
 
-    def hold(_point, row: int) -> dict:
-        link = row - PLUME_HELD
+    def at_joint(joint: int) -> dict:
+        link = joint - PLUME_HELD
 
         if link < 0:
             return {"Head": 1.0}
@@ -147,5 +165,14 @@ def lock(armature, points: list, chain: int, width: float):
         above = PLUME_BONE.format(chain, link - 1) if link else "Head"
 
         return {above: 0.5, PLUME_BONE.format(chain, link): 0.5} if link < PLUME_LINKS else {above: 1.0}
+
+    def hold(_point, row: int) -> dict:
+        shares = {}
+
+        for joint in (row // 2, (row + 1) // 2):
+            for bone, weight in at_joint(joint).items():
+                shares[bone] = shares.get(bone, 0.0) + weight * 0.5
+
+        return shares
 
     return plate(armature, "crina", rows, hold, CREST, True, 0.0)

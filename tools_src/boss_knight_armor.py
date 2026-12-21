@@ -63,9 +63,11 @@ def plate(armature, name: str, rows: list, weights, cloth: str, closed: bool = T
             solid.use_quality_normals = True
             apply_first("Solidify")
 
-        edge = obj.modifiers.new("Edge", "EDGE_SPLIT")
-        edge.split_angle = CREASE
-        apply_first("Edge")
+        # a crina é o único pano roliço: com as arestas partidas ela lia em blocos
+        if cloth != CREST:
+            edge = obj.modifiers.new("Edge", "EDGE_SPLIT")
+            edge.split_angle = CREASE
+            apply_first("Edge")
 
     return obj
 
@@ -424,14 +426,19 @@ def tasset(armature, side: str, hip: Vector, step: int) -> list:
 SHEET_ROWS, SHEET_COLUMNS = 9, 9
 
 
-def torn(obj, rows: int, columns: int, depth: float, seed: int) -> None:
-    """Puxa a barra de um pano pendurado para cima em mordidas desiguais (farrapos); as linhas de cima sobem menos e
-    nunca passam umas das outras."""
+def rags(columns: int, depth: float, seed: int) -> list:
+    """Mordidas sorteadas, uma por coluna: fundas nas ímpares, rasas nas pares."""
     generator = random.Random(seed)
+
+    return [generator.uniform(0.0, depth) * (1.0 if column % 2 else 0.35) for column in range(columns)]
+
+
+def torn(obj, rows: int, columns: int, bites) -> None:
+    """Puxa a barra de um pano pendurado para cima, `bites[coluna]` metros (farrapos); as linhas de cima sobem menos e
+    nunca passam umas das outras."""
     scale = obj.matrix_world.to_scale().z
     vertices = obj.data.vertices
     gap = (vertices[(rows - 2) * columns].co.z - vertices[(rows - 1) * columns].co.z) * scale
-    bites = [generator.uniform(0.0, depth) * (1.0 if column % 2 else 0.35) for column in range(columns)]
 
     for row, column in ((row, column) for row in range(rows) for column in range(columns)):
         lift = max(0.0, bites[column] - (rows - 1 - row) * gap * 0.8)
@@ -452,6 +459,6 @@ def hanging_sheet(armature, name: str, pelvis: Vector, depth: float, half_width:
         shares.append({"pelvis": 1.0 - swing, "thigh_l": swing * (0.5 + 0.5 * across), "thigh_r": swing * (0.5 - 0.5 * across)})
 
     sheet = apparel.add_weighted_mesh(armature, name, points, apparel.grid_faces(SHEET_ROWS, SHEET_COLUMNS, False), shares, TABARD, True)
-    torn(sheet, SHEET_ROWS, SHEET_COLUMNS, 0.16, seed)
+    torn(sheet, SHEET_ROWS, SHEET_COLUMNS, rags(SHEET_COLUMNS, 0.16, seed))
 
     return sheet

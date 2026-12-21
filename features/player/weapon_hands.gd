@@ -453,7 +453,7 @@ func _hang_scabbard(main_weapon: String, sheathed: Node3D) -> void:
 	var scabbard: BoneAttachment3D
 
 	if not SCABBARD_WEAPONS.has(main_weapon):
-		_sheath_swing.follow(sheathed)
+		_sheath_swing.follow(null if WeaponMounts.BACK_WEAPONS.has(main_weapon) else sheathed)
 		return
 
 	scabbard = WeaponMounts.scabbard(_model, main_weapon)

@@ -94,7 +94,8 @@ func _shoot_body(sex: String, path: String) -> void:
 func _wear() -> void:
 	var inventory: Inventory = _player.get_node("Inventory")
 
-	for piece in BossPrizes.KNIGHT_SET:
+	# com a espada dele: guardada, vai nas costas junto do broquel
+	for piece: StringName in BossPrizes.KNIGHT_SET + [&"oathbreaker"]:
 		inventory.add_item(piece, 1)
 		inventory.equip(piece)
 

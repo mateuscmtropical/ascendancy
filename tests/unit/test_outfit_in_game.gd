@@ -143,6 +143,58 @@ func test_the_whole_knight_set_replaces_the_clothes_and_comes_off() -> void:
 	assert_eq(skeleton.get_meta(WeaponMounts.BACK_ROOM_META), 0.0, "the buckler is back in place")
 
 
+# A espada do cavaleiro (21/12) é larga e comprida demais para a cintura: guardada vai nas costas,
+# sem bainha, por fora do broquel e da capa; sacada vai à mão e a ponta não entra no chão.
+func test_the_knights_great_sword_hangs_on_the_back_outside_the_shield() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var hands: WeaponHands = _player.get_node("WeaponHands")
+	var slung: Callable = func(child: Node) -> bool:
+		return (
+			child is BoneAttachment3D
+			and child.get_child_count() > 0
+			and not child.is_queued_for_deletion()
+		)
+
+	for piece in BossPrizes.KNIGHT_SET:
+		_put_on(piece)
+
+	_put_on(&"oathbreaker")
+	hands.set_armed(false)
+	await wait_frames(2)
+
+	var holders: Array = skeleton.get_children().filter(slung)
+	var swords: Array = holders.filter(
+		func(holder: Node) -> bool: return holder.find_child("blade_tip", true, false) != null
+	)
+
+	assert_eq(swords.size(), 1)
+	assert_eq(swords[0].bone_name, WeaponMounts.BACK_BONE)
+	assert_false(
+		holders.any(
+			func(holder: Node) -> bool:
+				return WeaponMounts.weapon_of(holder).has_meta(WeaponMounts.SCABBARD_META)
+		),
+		"no scabbard on the belt"
+	)
+
+	hands.set_armed(true)
+	await wait_frames(2)
+
+	swords = skeleton.get_children().filter(slung).filter(
+		func(holder: Node) -> bool: return holder.find_child("blade_tip", true, false) != null
+	)
+
+	assert_eq(swords.size(), 1)
+	assert_eq(swords[0].bone_name, WeaponHands.MAIN_BONE)
+
+	(_player.get_node("CharacterModel") as CharacterModel).play_animation(&"melee/Idle_Armed")
+	await wait_seconds(0.6)
+
+	var tip: Node3D = swords[0].find_child("blade_tip", true, false)
+
+	assert_gt(tip.global_position.y - _player.global_position.y, -0.02, "the point stays out")
+
+
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
 ## corpo (o pano fica para trás de quem anda) e o balanço sai junto com a capa.
 func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() -> void:

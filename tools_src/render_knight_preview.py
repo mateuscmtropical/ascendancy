@@ -176,14 +176,14 @@ def boss() -> None:
 
     # fincada no chão à direita dele, a ponta para baixo
     for obj in (obj for obj in sword if obj.parent is None):
-        obj.matrix_world = Matrix.Translation((size.x * 0.5 + 0.25, -0.1, 1.2)) @ Matrix.Rotation(math.pi, 4, "X") @ obj.matrix_world
+        obj.matrix_world = Matrix.Translation((size.x * 0.5 + 0.25, -0.1, 1.47)) @ Matrix.Rotation(math.pi, 4, "X") @ obj.matrix_world
 
     armature = next(obj for obj in knight if obj.type == "ARMATURE")
     head = armature.matrix_world @ armature.pose.bones["Head"].head
     shots = [whole(knight + sword, f"chefe_{view}", view) for view in VIEWS]
     shots.append(shoot("chefe_elmo", head + Vector((0.0, 0.05, 0.12)), 0.85, "tres_quartos"))
     shots.append(shoot("chefe_elmo_frente", head + Vector((0.0, 0.0, 0.12)), 0.85, "frente"))
-    shots.append(shoot("chefe_espada", Vector((size.x * 0.5 + 0.25, -0.1, 0.62)), 1.45, "frente"))
+    shots.append(shoot("chefe_espada", Vector((size.x * 0.5 + 0.25, -0.1, 0.86)), 1.75, "frente"))
     sheet(shots, 4, "chefe")
 
 

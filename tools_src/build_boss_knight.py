@@ -13,7 +13,6 @@ Usage:
 """
 
 import math
-import random
 import sys
 import tempfile
 from pathlib import Path
@@ -28,15 +27,16 @@ import build_apparel as apparel  # noqa: E402
 import build_knight_set as knight_set  # noqa: E402
 import build_starter_weapons as arms  # noqa: E402
 import build_town_houses as town  # noqa: E402
+from boss_knight_sword import build_sword  # noqa: E402
 from shop_props_common import lathe, ring  # noqa: E402
 
 BOSS_DIR = town.PROJECT_DIR / "art" / "bosses"
 SWORD = "espada_renegada"
-# aço azul quase preto; os fios da lâmina são da cor das runas, acesos
-STEEL_EDGE, STEEL_FLAT, GUARD, GRIP = "8FA6C8", "1E2638", "2A3550", "141824"
+STEEL_EDGE, STEEL_FLAT = "8FA6C8", "1E2638"
 STEEL_DARK, BRASS = "3A3844", "9A7436"  # a chave do andar
 RUNE_BLUE = "3FA2FF"
-RUNE_GLOW = 4.0
+RUNE_GLOW = 2.2
+EDGE_BLUE, EDGE_GLOW = "2C6FB4", 0.55  # the dimmer of the two edges
 BOOT_TRIANGLES = 2000
 
 
@@ -44,74 +44,19 @@ BOOT_TRIANGLES = 2000
 
 GRIP_TOP = 0.07
 OFF_HAND_Z = -0.0875  # sword_rig.HILT_SPACING
-GRIP_BOTTOM = -0.20
-SWORD_BLADE = 1.06
+GRIP_BOTTOM = -0.21
+SWORD_BASE = 0.115  # the wings fall 7 cm back from here, clear of the hand
+SWORD_BLADE = 1.30
 
 
 def great_sword(b: town.Builder) -> dict:
-    """A broad two-edged blade, notched, over a wrapped ricasso with two hooked lugs; the dark flat carries lit edges
-    of blue light, as the blade of the reference; the cross guard drops its arms like a bent wing, the left one broken
-    short; runes run up the fuller."""
-    guard_z = GRIP_TOP + 0.02
-    base = guard_z + 0.02
-    stations = [  # share of the blade, half width left, right, thickness, ridge; notches on both edges
-        (0.0, 0.030, 0.030, 0.0085, 0.6), (0.10, 0.030, 0.030, 0.0085, 0.6), (0.115, 0.062, 0.062, 0.0085, 0.6),
-        (0.135, 0.046, 0.046, 0.008, 0.55), (0.30, 0.050, 0.050, 0.0078, 0.5), (0.335, 0.050, 0.043, 0.0078, 0.5),
-        (0.36, 0.051, 0.051, 0.0078, 0.5), (0.52, 0.052, 0.052, 0.0074, 0.5), (0.56, 0.042, 0.052, 0.0074, 0.52),
-        (0.585, 0.052, 0.052, 0.0074, 0.55), (0.74, 0.053, 0.053, 0.007, 0.65), (0.765, 0.053, 0.046, 0.007, 0.7),
-        (0.79, 0.052, 0.052, 0.0068, 0.8), (0.90, 0.044, 0.044, 0.006, 1.0), (1.0, 0.0, 0.0, 0.0, 1.0),
-    ]
-    guard = [  # x, middle z, half height, half thickness: right arm whole, left one snapped
-        (-0.10, guard_z - 0.004, 0.017, 0.011), (-0.07, guard_z + 0.004, 0.013, 0.012), (-0.03, guard_z + 0.008, 0.016, 0.016),
-        (0.0, guard_z + 0.008, 0.022, 0.02), (0.03, guard_z + 0.008, 0.016, 0.016), (0.08, guard_z + 0.003, 0.013, 0.012),
-        (0.13, guard_z - 0.018, 0.012, 0.011), (0.165, guard_z - 0.045, 0.016, 0.01), (0.18, guard_z - 0.064, 0.004, 0.004),
-    ]
-    grip = [(0.0, GRIP_BOTTOM), (0.017, GRIP_BOTTOM)]
-
-    for turn in range(8):
-        middle = GRIP_BOTTOM + 0.022 + turn * 0.03
-        grip += [(0.0165, middle - 0.011), (0.0195, middle), (0.0165, middle + 0.011)]
-
-    grip += [(0.017, GRIP_TOP), (0.0, GRIP_TOP)]
-    lit_blade(b, [(base + share * SWORD_BLADE, *rest) for share, *rest in stations])
-    arms.bar(b, guard, GUARD)
-    # o cabo enrolado em couro preto-azulado, não marrom
-    arms.SMOOTH_PIECES.append(lathe(b, grip, 12, "metal", GRIP, Matrix.Identity(4)))
-    arms.SMOOTH_PIECES.append(ring(b, (0.0, 0.0, GRIP_BOTTOM - 0.035), 0.026, 0.0095, "metal", GUARD, Matrix.Identity(4), 18, 8, "Y"))
-    rune_marks(b, base + 0.17 * SWORD_BLADE, base + 0.72 * SWORD_BLADE)
+    """The winged great sword of boss_knight_sword.py, at the size of the hero's body."""
+    build_sword(b, SWORD_BASE, SWORD_BLADE, GRIP_TOP, GRIP_BOTTOM)
 
     return {
-        "grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, base),
-        "blade_tip": (0.0, 0.0, base + SWORD_BLADE),
+        "grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, SWORD_BASE),
+        "blade_tip": (0.0, 0.0, SWORD_BASE + SWORD_BLADE),
     }
-
-
-def lit_blade(b: town.Builder, stations: list) -> None:
-    """A lâmina de arms.blade com os dois fios no material das runas: o lado escuro e o fio aceso."""
-    first = b.count
-    arms.blade(b, stations)
-
-    # o miolo é a primeira peça de arms.blade, os fios as duas seguintes
-    for piece in (bpy.data.objects[f"P{first + 2}"], bpy.data.objects[f"P{first + 3}"]):
-        piece.data.materials[0] = b.materials["runas"]
-        piece["tint"] = town.WHITE
-
-
-def rune_marks(b: town.Builder, bottom: float, top: float) -> None:
-    """Angular strokes in the fuller of both faces, lit in the second phase."""
-    generator = random.Random(11)
-    count = 9
-
-    for index in range(count):
-        z = bottom + (top - bottom) * index / (count - 1)
-        slant = generator.choice((-1.0, 1.0))
-        strokes = [(0.0, 0.0), (0.011 * slant, 0.013), (-0.009 * slant, generator.uniform(-0.014, 0.0))]
-
-        for (x, lift), side in ((stroke, side) for stroke in strokes for side in (-1.0, 1.0)):
-            lean = math.radians(math.copysign(38.0, x)) if x else 0.0
-            frame = Matrix.Translation((x, side * 0.0052, z + lift)) @ Matrix.Rotation(lean, 4, "Y")
-            length = 0.011 if x else 0.021
-            b.box((-0.0024, -0.0015, -length), (0.0024, 0.0015, length), "runas", town.WHITE, frame)
 
 
 # ---------- the floor key ----------
@@ -147,6 +92,7 @@ def build_prop(name: str, recipe, folder: Path) -> None:
         builder = town.Builder(name)
         builder.materials["madeira"] = town.textured_material("M_WeaponWood", arms.painted_texture(Path(texture_dir)), roughness=0.85)
         builder.materials["runas"] = town.plain_material("M_KnightRunes", town.srgb(RUNE_BLUE), 0.4, 0.0, RUNE_GLOW)
+        builder.materials["fio"] = town.plain_material("M_KnightEdge", town.srgb(EDGE_BLUE), 0.3, 0.4, EDGE_GLOW)
         arms.SMOOTH_PIECES.clear()
         arms.IRON_EDGE, arms.IRON_FLAT = STEEL_EDGE, STEEL_FLAT
         arms.OUTPUT_DIR = folder

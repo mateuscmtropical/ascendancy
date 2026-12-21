@@ -55,6 +55,7 @@ CAPE_PINNED = 0.1  # metros do alto do pano presos no peito (spine_03), sem bala
 CAPE_CLEARANCE = 0.042  # folga do pano sobre a pele: passa por cima do mantelete e do peitoral de ferro
 CAPE_OVER_PLATE = 0.03  # folga a mais, depois do mantelete: a placa das costas do peitoral de ferro furava o pano
 CAPE_MANTLE = 0.03  # folga do mantelete dos ombros
+CAPE_ROWS, CAPE_COLUMNS = 15, 9  # a malha do pano
 CAPE_PROFILE_STEPS = 8  # medidas do perfil das costas entre duas linhas da malha do pano
 
 
@@ -293,7 +294,7 @@ def cape(armature, sources: list, name: str, cloth: str, hem_height: float, fron
     free = top - CAPE_PINNED
     shoulder = abs(bone_head(armature, "upperarm_l").x)
     tree = back_tree(sources)
-    rows, columns = 15, 9
+    rows, columns = CAPE_ROWS, CAPE_COLUMNS
     fine = CAPE_PROFILE_STEPS * (rows - 1) + 1  # o perfil das costas é medido mais fino que a malha: o cinto cabe entre duas linhas
     heights = [top + (hem_height - top) * step / (fine - 1) for step in range(fine)]
     widths = [shoulder * (0.92 + flare * step / (fine - 1)) for step in range(fine)]
