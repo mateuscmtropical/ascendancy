@@ -16,6 +16,7 @@ const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const SHADOW_FIT: Vector3 = Vector3(0.86, 0.9, 0.86)
 const WORLD_LAYER: int = 1
 const MASS_NAME: String = "FarMass"
+const NOWHERE: Transform3D = Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 var chunk: WildsChunk
 
@@ -27,6 +28,9 @@ var _painted: Dictionary[Vector3i, WildsPaintedMesh] = {}
 var _painted_part: Dictionary[Vector3i, int] = {}
 var _scene_bodies: Dictionary[CollisionObject3D, int] = {}
 var _body: StaticBody3D
+var _is_shadowed: bool = false
+## What a blow took down here: Vector2i(part, index) (WildsCampBreakables).
+var _gone: Dictionary[Vector2i, bool] = {}
 
 
 ## A vista das peças do pedaço; null se ele não tem nenhuma (o caso de quase todo o mundo).
@@ -53,18 +57,24 @@ static func build(chunk_data: WildsChunk) -> WildsPlaceView:
 	return view
 
 
-func set_shadowed(is_shadowed: bool) -> void:
+func set_shadowed(is_near: bool) -> void:
 	var setting: GeometryInstance3D.ShadowCastingSetting = (
 		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if is_shadowed
+		if is_near
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	)
+
+	_is_shadowed = is_near
 
 	for caster in _shadow_casters:
 		caster.cast_shadow = setting
 
 	for mass in _shadow_masses:
-		mass.visible = is_shadowed
+		mass.visible = is_near
+
+
+func is_shadowed() -> bool:
+	return _is_shadowed
 
 
 func set_solid(is_solid: bool) -> void:
@@ -96,6 +106,49 @@ func box_count() -> int:
 ## Os desenhos (MultiMesh e modelos inteiros) deste pedaço.
 func draws() -> Array[Node]:
 	return get_children().filter(func(child: Node) -> bool: return child != _body)
+
+
+## How many copies of part the chunk was born with.
+func count_of(part: int) -> int:
+	@warning_ignore("integer_division")
+	return chunk.places[part].size() / FLOATS
+
+
+## Where the copy index of part stands, in the chunk's space.
+func place_of(part: int, index: int) -> Transform3D:
+	return _transform_at(chunk.places[part], index)
+
+
+## Takes the copy index of part out of the scene, with its collision and its shadow.
+func take_out(part: int, index: int) -> void:
+	_gone[Vector2i(part, index)] = true
+
+	for shown in draws():
+		if shown.get_meta(&"part", -1) != part:
+			continue
+
+		if shown is MultiMeshInstance3D:
+			(shown as MultiMeshInstance3D).multimesh.set_instance_transform(index, NOWHERE)
+		elif shown.get_meta(&"index", -1) == index:
+			_drop_model(shown)
+
+	if _body != null:
+		set_solid(false)
+		set_solid(true)
+
+
+func _drop_model(model: Node) -> void:
+	_shadow_casters.assign(
+		_shadow_casters.filter(
+			func(caster: GeometryInstance3D) -> bool: return not model.is_ancestor_of(caster)
+		)
+	)
+
+	for body: CollisionObject3D in model.find_children("*", "CollisionObject3D", true, false):
+		_scene_bodies.erase(body)
+
+	remove_child(model)
+	model.queue_free()
 
 
 func _add_part(part: int, transforms: PackedFloat32Array) -> void:
@@ -221,6 +274,7 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 
 		model.transform = _transform_at(transforms, index)
 		model.set_meta(&"part", part)
+		model.set_meta(&"index", index)
 		add_child(model)
 
 		for shown: GeometryInstance3D in model.find_children(
@@ -321,6 +375,9 @@ func _add_boxes(body: StaticBody3D, part: int, transforms: PackedFloat32Array) -
 		var scale: Vector3 = placed.basis.get_scale()
 		var shape_node: CollisionShape3D = CollisionShape3D.new()
 		var shape: BoxShape3D = BoxShape3D.new()
+
+		if _gone.has(Vector2i(part, index)):
+			continue
 
 		shape.size = collider[0] * scale
 		shape_node.shape = shape
