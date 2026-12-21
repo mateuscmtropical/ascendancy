@@ -224,6 +224,7 @@ func _settle_places() -> void:
 		return
 
 	clearing = _own_clearing(clearing)
+	clearing.trails = WildsTrails.of_floor(floor_index + 1, world_seed)
 	clearing.pads.settle(places, _ground_without_lake)
 
 

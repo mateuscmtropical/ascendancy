@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "7661b1c0d6dd82d00560b1ac7f4df361"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "basket"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "basket",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2972,
+   "max": [
+    1.2329350709915161,
+    3.1162641048431396,
+    0.9869765043258667
+   ],
+   "min": [
+    -1.2329350709915161,
+    -0.1318330019712448,
+    -1.2357182502746582
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2972,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2972,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2972,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 7740,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 35664,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 35664,
+   "byteOffset": 35664,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 23776,
+   "byteOffset": 71328,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 23776,
+   "byteOffset": 95104,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 15480,
+   "byteOffset": 118880,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 134360,
+   "uri": "basket.bin"
+  }
+ ]
+}

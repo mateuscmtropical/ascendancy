@@ -44,6 +44,9 @@ var blend_width: float = HUB_BLEND_WIDTH
 var roads: WildsRoads
 ## As estradas na grade que o shader do chão e a relva leem (null sem estradas).
 var road_map: WildsRoadMap
+## As estradas que ligam os lugares do andar (null onde não foram traçadas); o WildsTerrain põe na
+## cópia dele, como os pads.
+var trails: WildsTrails
 ## Os chãos achatados dos lugares do plano do andar (cidades, postos, acampamentos), cada um com a
 ## própria altura. Vazio na clareira que o andar dá; o WildsTerrain mede os dele numa cópia
 ## da clareira (as alturas dependem da semente, e a mesma clareira serve a vários relevos).
@@ -111,8 +114,9 @@ func share_beyond_town(x: float, z: float) -> float:
 ## Mistura a altura natural com `ground_height` conforme a distância até a pegada.
 func blend_height(x: float, z: float, natural_height: float) -> float:
 	var share: float = wilds_share(x, z)
+	var trodden: float = natural_height if trails == null else trails.graded(x, z, natural_height)
 
-	return pads.blend_height(x, z, lerpf(ground_height, natural_height, share))
+	return pads.blend_height(x, z, lerpf(ground_height, trodden, share))
 
 
 ## Fração da densidade normal de flora a partir de `start_distance` fora da pegada até o anel.
@@ -135,14 +139,22 @@ func is_area_without_flora(area: Rect2) -> bool:
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share(x: float, z: float) -> float:
-	return 0.0 if roads == null else roads.share_at(x, z)
+	var share: float = 0.0 if roads == null else roads.share_at(x, z)
+
+	if trails == null:
+		return share
+
+	return maxf(share, 1.0 - smoothstep(0.0, WildsRoads.EDGE_BLEND_WIDTH, trails.spot_at(x, z).x))
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada da vila ou rua de um lugar (+ folga opcional).
 func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	var is_on_dirt: bool = roads != null and roads.is_on_road(x, z, extra_margin)
 
-	return is_on_dirt or pads.is_street(x, z, extra_margin)
+	if is_on_dirt or pads.is_street(x, z, extra_margin):
+		return true
+
+	return trails != null and trails.is_on_trail(x, z, extra_margin)
 
 
 ## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).

@@ -41,6 +41,9 @@ var garrison: PostGarrison = PostGarrison.new()
 ## O povo das vilas do plano do andar.
 var villagers: VillageFolk = VillageFolk.new()
 
+## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
+var barrow: OldBarrow
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -98,6 +101,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_creatures(world_seed)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
+	_open_barrow()
 	see_far(player)
 	_listen_to_map()
 
@@ -224,6 +228,21 @@ func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
 	crew.listener = player
 	crew.ground = ground_at
 	_add(crew, "Crew%s" % WildsPlace.Kind.find_key(kind).to_pascal_case())
+
+
+## O chão dela é o do terreno inteiro: ela anda também onde nenhum pedaço carregou.
+func _open_barrow() -> void:
+	var trails: WildsTrails = _ground_clearing.trails
+
+	if trails == null or trails.halts.is_empty() or day_night == null:
+		return
+
+	barrow = OldBarrow.new(trails, day_night.cycle_seconds())
+	barrow.clock = func() -> float:
+		return day_night.game_seconds + day_night.start_time_of_day * day_night.cycle_seconds()
+	barrow.ground = streamer.terrain.height_at
+	barrow.listener = player
+	add_child(barrow)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre

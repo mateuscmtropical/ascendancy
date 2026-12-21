@@ -26,7 +26,13 @@ static func map_near(clearing: WildsClearing, corner: Vector2) -> WildsRoadMap:
 
 	town = clearing.pads.street_layout(middle, TILE_REACH)
 
-	return clearing.road_map if town == null else town.street_map
+	if town != null:
+		return town.street_map
+
+	if clearing.trails != null and clearing.trails.is_on_trail(middle.x, middle.y, TILE_REACH):
+		return clearing.trails
+
+	return clearing.road_map
 
 
 ## O gramado aparado de cidade ou vila que cobre o ladrilho de relva com esse canto.

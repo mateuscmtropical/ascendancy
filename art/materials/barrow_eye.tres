@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
+
+
+[resource]
+resource_name = "M_barrow_eye"
+vertex_color_use_as_albedo = true
+roughness = 0.12
+metallic_specular = 0.25
