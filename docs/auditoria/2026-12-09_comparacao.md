@@ -701,7 +701,7 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), junto do P48, no ramo `chefe/cavaleiro-fases`
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
@@ -716,6 +716,24 @@ Status: FEITO (21/12), PR #217
 - **Relato:** "a esquiva está muito estranha, mudou alguma coisa recentemente que não deveria… A animação mesmo".
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
+
+### P47 — Classes das armaduras vivas (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
+
+- **Pedido:** "as armaduras na dungeon poderiam ter algumas classes: Classe guerreiro: vai pro combate com espadas. Classe assassino: vai de forma furtiva com adagas. Classe arqueiro: fica de longe disparando flechas. Classe mago: fica de longe jogando magia e curando as armaduras".
+- **Regra:** o mago só cura armaduras, e dá para interromper a cura. Quantas de cada e os números são do Claude.
+
+### P48 — Cavaleiro em três fases, com troca de arma (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
+
+- **Pedido:** "ela começa lutando com 2 adagas, depois, quando chega em 70% da vida troca pra espada grande (igual a da foto), e em 40% da vida liga o modo berserk e ataca bastante e dá bastante dano". "Ele tem que ter variações de combo com todas as armas e modo. No berserk acho que poderia inclusive fazer ele trocar entre espada grande e adagas conforme for conveniente".
+- **Fases:** 100 a 70%, duas adagas; 70 a 40%, espada grande; 40 a 0%, berserk, trocando de arma conforme a distância.
+
+### P49 — Vida do cavaleiro em cima dele, em três barras (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
+
+- **Pedido:** "A barra de vida eu gostaria de manter em cima do boss, igual mobs normais. Só que nesse boss ele vai ser diferente, com 3 barras de vida, uma em cima da outra. A primeira referente de 100 a 70%, a segunda referente a 70 a 40 e a última referente a 40 a 0%".
+- **Hoje:** a barra do chefe fica embaixo da tela (`features/floor/boss_bar.gd`).
 
 ## 5. Pendente (entra nas próximas versões)
 
