@@ -137,8 +137,8 @@ TWO_HAND_CLIPS = {
         *stepping_in(19, 29, GREAT3_HOLD_END), (35, FEET_BACK), (38, FEET_HOME), (42, GUARD_2H),
     ],
     "Great_Smash_Side": [
-        (0, GREAT3_HOLD_END), (10, GREAT2_COCK), (11.5, SIDE_LEAD_2H), (13, GREAT2_HIT), (16, GREAT2_THROUGH), (18, GREAT2_HOLD),
-        (25, GREAT2_HOLD_END), *FEET_COME_HOME, (36, GUARD_2H),
+        (0, GREAT3_HOLD_END), (7, GREAT2_COCK), (8.5, SIDE_LEAD_2H), (10, GREAT2_HIT), (13, GREAT2_THROUGH), (15, GREAT2_HOLD),
+        (21, GREAT2_HOLD_END), *FEET_COME_HOME, (36, GUARD_2H),
     ],
     "Great_Stab": [
         (0, THRUST_2H_BACK), (4, pose(THRUST_2H_COCK, foot_l=P(-0.10, 0.60, 0.0))), (7.5, THRUST_2H_HIT), (10, THRUST_2H_HOLD),
@@ -168,18 +168,18 @@ TWO_HAND_CLIPS = {
         (15, HEAVY1_HOLD), (22, HEAVY1_HOLD_END), (27, HEAVY_RECOVER), (31, RAISE_TO_SHOULDER), (34, GUARD_HEAVY),
     ],
     "Heavy_Side_2H": [
-        (0, HEAVY3_HOLD_END), (10, HEAVY2_COCK), (11.5, SIDE_LEAD_2H), (13, HEAVY2_HIT), (16, HEAVY2_THROUGH), (18, HEAVY2_HOLD),
-        (25, HEAVY2_HOLD_END), *FEET_COME_HOME, (33, RAISE_TO_SHOULDER), (36, GUARD_HEAVY),
+        (0, HEAVY3_HOLD_END), (7, HEAVY2_COCK), (8.5, SIDE_LEAD_2H), (10, HEAVY2_HIT), (13, HEAVY2_THROUGH), (15, HEAVY2_HOLD),
+        (21, HEAVY2_HOLD_END), *FEET_COME_HOME, (33, RAISE_TO_SHOULDER), (36, GUARD_HEAVY),
     ],
 }
 TWO_HAND_STRIKE_FRAMES = {
-    "Great_Rising": 16, "Great_Chop_High": 14, "Great_Smash_Side": 13, "Heavy_Rising_2H": 16, "Heavy_Chop_High_2H": 14,
-    "Heavy_Side_2H": 13, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
+    "Great_Rising": 16, "Great_Chop_High": 14, "Great_Smash_Side": 10, "Heavy_Rising_2H": 16, "Heavy_Chop_High_2H": 14,
+    "Heavy_Side_2H": 10, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
 }
 TWO_HAND_THRUST_FRAMES = {"Great_Stab": 7.5, "Great_Heavy_Thrust": 31}
 TWO_HAND_CHAIN_FRAMES = {
-    "Great_Rising": 27, "Great_Chop_High": 29, "Great_Smash_Side": 25, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
-    "Heavy_Rising_2H": 27, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 25,
+    "Great_Rising": 27, "Great_Chop_High": 29, "Great_Smash_Side": 21, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
+    "Heavy_Rising_2H": 27, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 21,
     "Great_Roll_Slash": 22, "Heavy_Roll_2H": 22,
 }
 
