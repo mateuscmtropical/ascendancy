@@ -9,10 +9,13 @@ const LEFT_HAND: StringName = &"hand_l"
 const RIGHT_HAND: StringName = &"hand_r"
 ## Folga sobre a costura da espada: o pesado pode saltar até isto a mais (número do Claude).
 const SEAM_SLACK: float = 0.05
-## Pares de golpes que encadeiam nas correntes CUT e SMASH (FighterMoves.GREAT_CHAIN_BY_MOVESET).
+## Pares de golpes que encadeiam nas correntes CLUB e SMASH (FighterMoves.GREAT_CHAIN_BY_MOVESET).
 const HEAVY_SEAMS: Array[Array] = [
 	[FighterMoves.Move.GREAT_DIAGONAL, FighterMoves.Move.GREAT_HORIZONTAL],
-	[FighterMoves.Move.GREAT_SMASH, FighterMoves.Move.GREAT_HORIZONTAL],
+	[FighterMoves.Move.GREAT_CHOP, FighterMoves.Move.GREAT_SMASH_SIDE],
+	[FighterMoves.Move.GREAT_SMASH, FighterMoves.Move.GREAT_SMASH_SIDE],
+	[FighterMoves.Move.GREAT_SMASH_SIDE, FighterMoves.Move.GREAT_RISING],
+	[FighterMoves.Move.GREAT_RISING, FighterMoves.Move.GREAT_CHOP_HIGH],
 	[FighterMoves.Move.GREAT_HORIZONTAL, FighterMoves.Move.GREAT_CHOP],
 ]
 
