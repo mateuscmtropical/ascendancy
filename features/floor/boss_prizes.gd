@@ -17,16 +17,6 @@ const KNIGHT_SET: Array[StringName] = [
 	&"grevas_cavaleiro",
 	&"capa_cavaleiro",
 ]
-## Ponto único da troca de modelo: enquanto o modelo próprio da peça não existe, ela veste e mostra
-## no ícone o da peça comum daqui. Chegou o .glb próprio, o corpo já o usa (PlayerOutfit); o ícone
-## muda trocando o "model" da ficha.
-const STAND_IN_BY_PIECE: Dictionary[StringName, StringName] = {
-	&"elmo_cavaleiro": &"elmo_ferro",
-	&"peitoral_cavaleiro": &"peitoral_ferro",
-	&"manoplas_cavaleiro": &"manoplas_ferro",
-	&"grevas_cavaleiro": &"grevas_ferro",
-	&"capa_cavaleiro": &"capa_viagem",
-}
 
 const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"crownsplitter":
@@ -186,7 +176,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.HEAD,
 		"rarity": 3,
 		"value": 210,
-		"model": "res://art/apparel/elmo_ferro_male.glb",
+		"model": "res://art/apparel/elmo_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 19.0, ItemCatalog.Stat.WEIGHT: 5.0},
 		"text": "A blue crest still rises from it, the one colour Aldric never betrayed.",
 	},
@@ -198,7 +188,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.BODY,
 		"rarity": 3,
 		"value": 340,
-		"model": "res://art/apparel/peitoral_ferro_male.glb",
+		"model": "res://art/apparel/peitoral_cavaleiro_male.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.DEFENSE: 24.0,
@@ -215,7 +205,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.HANDS,
 		"rarity": 3,
 		"value": 180,
-		"model": "res://art/apparel/manoplas_ferro_male.glb",
+		"model": "res://art/apparel/manoplas_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 17.0, ItemCatalog.Stat.WEIGHT: 3.0},
 		"text": "The fingers close on their own around any hilt, out of old habit.",
 	},
@@ -227,7 +217,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.LEGS,
 		"rarity": 3,
 		"value": 210,
-		"model": "res://art/apparel/grevas_ferro_male.glb",
+		"model": "res://art/apparel/grevas_cavaleiro_male.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.DEFENSE: 19.0,
@@ -244,7 +234,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.CLOAK,
 		"rarity": 3,
 		"value": 160,
-		"model": "res://art/apparel/capa_viagem_male.glb",
+		"model": "res://art/apparel/capa_cavaleiro_male.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.DEFENSE: 12.0,

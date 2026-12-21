@@ -91,7 +91,7 @@ func test_the_knight_leaves_a_rare_set_for_every_place_of_the_body() -> void:
 		assert_eq(card["tab"], ItemCatalog.Tab.APPAREL, piece)
 		assert_eq(card["rarity"], RARE, piece)
 		assert_true(ResourceLoader.exists(card["model"]), card["model"])
-		assert_true(BossPrizes.STAND_IN_BY_PIECE.has(piece), piece)
+		assert_eq(card["model"], PlayerOutfit.WORN_PATH % [piece, "male"], "its own model")
 
 	assert_eq(slots.size(), PlayerOutfit.APPAREL_SLOTS.size())
 

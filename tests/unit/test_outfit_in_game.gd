@@ -90,9 +90,9 @@ func test_every_piece_of_clothing_shows_on_the_body() -> void:
 		assert_true(ResourceLoader.exists(PlayerOutfit.WORN_PATH % [item, "female"]), item)
 
 
-# O set do cavaleiro sem modelo próprio ainda veste o da peça comum (BossPrizes.STAND_IN_BY_PIECE),
-# e os status são os dele. Revisão de 21/12: o cabelo atravessava o elmo provisório.
-func test_the_knight_set_shows_on_the_body_before_its_own_models_arrive() -> void:
+# O set do cavaleiro veste os modelos dele (tools_src/build_knight_set.py), um por lugar, com os
+# status dele. Revisão de 21/12: o cabelo atravessava o elmo provisório.
+func test_the_knight_set_shows_on_the_body() -> void:
 	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
 	var hair: Array = skeleton.get_children().filter(PlayerOutfit.is_hair)
 
