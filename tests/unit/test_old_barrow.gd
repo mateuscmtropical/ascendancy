@@ -171,6 +171,9 @@ func test_the_goblins_board_at_night_and_only_with_someone_aboard() -> void:
 
 	tail = _on_her(_barrow.raid.raiders()[0].global_position)
 	assert_between(tail.y, 7.0, 17.5, "em cima dela, não no chão")
+	_rider.global_position = _barrow.body.hull.global_transform * Vector3(0.0, 17.1, -3.0)
+	await _ride(90)
+	assert_eq(_barrow.raid.raiders().size(), BarrowRaid.RAIDERS, "seguem vivos em cima dela")
 
 
 func test_the_halt_sign_tells_when_she_comes() -> void:

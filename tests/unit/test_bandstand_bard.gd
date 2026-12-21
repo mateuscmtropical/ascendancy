@@ -104,6 +104,10 @@ func test_every_first_quest_has_its_giver_standing_in_town() -> void:
 	assert_eq(asked, QuestCatalog.QUESTS.keys())
 
 	for giver: QuestGiver in givers:
+		# A guardiã da Old Barrow anda com ela.
+		if QuestCatalog.QUESTS[giver.quest].has("aboard"):
+			continue
+
 		var spot: Vector2 = Vector2(giver.global_position.x, giver.global_position.z)
 
 		assert_true(WildsClearing.HUB_CITY_CUTOUT.has_point(spot), "%s na vila" % giver.quest)

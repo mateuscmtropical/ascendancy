@@ -1,17 +1,18 @@
 extends "res://tests/shots/action_bench.gd"
 ## A Old Barrow no jogo de verdade, com o herói de verdade. Argumentos (depois de --):
-## --views=<nome:relógio,x,y,z,alvo x,alvo y,alvo z;...> --shot-out=<png>: fotos (relógio em
-## segundos desde o nascer do sol do primeiro dia; olho e alvo no rumo dela, altura a partir do chão);
+## --views=<nome:relógio,x,y,z,alvo x,alvo y,alvo z;...> --shot-out=<png>: fotos. O relógio vai em
+## segundos desde o nascer do sol do primeiro dia; olho e alvo, no rumo dela, com a altura a partir
+## do chão. [--hero=x,z] põe o herói de pé ao lado dela, no mesmo rumo, para dar escala.
 ## --ride=<board,ramp,raid,pass>: o herói corre atrás e pula no cesto, sobe pela cauda na parada,
-## luta com os goblins de noite, vê passar; imprime RIDE com o lugar dele no tronco, e CUE com os
-## quadros de cada cena (gravar com --write-movie e cortar por eles);
+## luta com os goblins de noite, vê passar. Imprime RIDE com o lugar dele no tronco e CUE com os
+## quadros de cada cena (gravar com --write-movie e cortar por eles).
 ## --measure: fps longe dela, ao lado dela andando e em cima dela.
 
-const NOON_WALK: float = 640.0
+const NOON_WALK: float = 500.0
 const HOME_REST: float = 310.0
 const NIGHT_WALK: float = 860.0
 const STEP_LIMIT_SECONDS: float = 25.0
-const NEAR: float = 0.7
+const NEAR: float = 0.45
 const FIGHT_REACH: float = 1.9
 const FIGHT_SECONDS: float = 45.0
 const DECK_WAY: Array[Vector2] = [
@@ -21,8 +22,8 @@ const DECK_WAY: Array[Vector2] = [
 	Vector2(0.0, -5.6),
 	Vector2(1.9, -3.0),
 	Vector2(1.9, 5.0),
-	Vector2(0.3, 6.3),
-	Vector2(0.4, 9.2)
+	Vector2(0.0, 6.3),
+	Vector2(0.3, 9.0)
 ]
 const TAIL_WAY: Array[Vector2] = [
 	Vector2(0.0, -40.0), Vector2(0.0, -20.0), Vector2(0.0, -12.8), Vector2(0.0, -5.6)
@@ -62,9 +63,14 @@ func _photograph(shot_name: String, numbers: PackedFloat64Array) -> void:
 
 	_set_clock(numbers[0])
 	_player.set_physics_process(false)
-	_player.hide()
+	_player.visible = _arguments.has("--hero")
 	eye = _beside(Vector3(numbers[1], numbers[2], numbers[3]))
 	_player.global_position = eye + Vector3.DOWN * 3.0
+
+	if _player.visible:
+		_player.global_position = _beside(_hero_spot())
+		_player.set_physics_process(true)
+
 	await _wait_until_settled()
 	await get_tree().create_timer(2.0).timeout
 	_eye.look_at_from_position(eye, _beside(Vector3(numbers[4], numbers[5], numbers[6])))
@@ -90,6 +96,12 @@ func _photograph(shot_name: String, numbers: PackedFloat64Array) -> void:
 			]
 		)
 	)
+
+
+func _hero_spot() -> Vector3:
+	var spot: PackedFloat64Array = _arguments["--hero"].split_floats(",")
+
+	return Vector3(spot[0], 0.3, spot[1])
 
 
 func _board() -> void:
@@ -136,7 +148,7 @@ func _raid() -> void:
 	await _start_scene(NIGHT_WALK, Vector3(0.0, 17.2, -3.0))
 	_tap(&"toggle_weapon")
 	await _until(func() -> bool: return not _barrow.raid.raiders().is_empty())
-	_report("goblins subiram")
+	_report("goblins subiram: %d calmo=%.1f" % [_barrow.raid.raiders().size(), _barrow.raid._calm])
 	started = _clock()
 
 	while _seconds_since(started) < FIGHT_SECONDS and not _is_raid_over():
@@ -240,6 +252,14 @@ func _go_until(where: Callable, is_there: Callable, is_running: bool) -> void:
 
 	if not is_there.call():
 		_report("NAO CHEGOU")
+		_print_bumps()
+
+
+func _print_bumps() -> void:
+	for index in _player.get_slide_collision_count():
+		var hit: KinematicCollision3D = _player.get_slide_collision(index)
+
+		print("RIDE bate em %s normal %s" % [hit.get_collider(), hit.get_normal()])
 
 
 func _until(is_true: Callable) -> void:

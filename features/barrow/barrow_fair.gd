@@ -136,7 +136,9 @@ const KETTLE_MOUTH: Vector3 = Vector3(3.75, 18.0, 2.05)
 ## O banco da frente é uma tábua de caixote: a guardiã deixa quem viaja sentar de olho na estrada.
 const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
-const TREE: StringName = &"shade_tree"
+## Alta e de copa estreita: a feira se vê por baixo dela, da câmera do herói.
+const TREE: WildsFlora.Kind = WildsFlora.Kind.BROADLEAF_TALL
+const TREE_SIZE: Vector3 = Vector3(1.2, 1.55, 1.2)
 const TREE_AT: Vector3 = Vector3(0.0, 16.3, 1.2)
 const TREE_BOX: Vector3 = Vector3(0.7, 4.0, 0.7)
 const LANTERNS: Array[Vector3] = [
@@ -193,7 +195,7 @@ func _ready() -> void:
 
 ## A árvore fica fora da feira: ela é parte do perfil da colina, vista de longe.
 static func tree() -> Node3D:
-	var found: Node3D = _painted(TREE)
+	var found: Node3D = Node3D.new()
 	var trunk: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
@@ -204,6 +206,13 @@ static func tree() -> Node3D:
 	trunk.add_child(shape)
 	found.add_child(trunk)
 	found.position = TREE_AT
+
+	for mesh: Mesh in WildsChunkContent.meshes_of(TREE):
+		var part: MeshInstance3D = MeshInstance3D.new()
+
+		part.mesh = mesh
+		part.scale = TREE_SIZE
+		found.add_child(part)
 
 	return found
 

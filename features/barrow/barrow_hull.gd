@@ -14,12 +14,13 @@ const RAIL_THICK: float = 0.12
 const RAIL_LAYER: int = 4
 const STAIR_WIDTH: float = 2.1
 const RAMP_WIDTH: float = 1.9
-## Meio do chão (x, y do topo, z) e tamanho (x, z).
+## Meio do chão (x, y do topo, z) e tamanho (x, z). A beira para de frente para a escada um palmo
+## antes do topo dela: passando dali, vira um degrau que prende o herói.
 const FLOORS: Array[Array] = [
 	[Vector3(0.0, DECK_Y, 0.0), Vector2(11.0, 9.6)],
-	[Vector3(0.0, DECK_Y, 0.0), Vector2(8.0, 13.8)],
-	[Vector3(1.8, LANDING_Y, -13.0), Vector2(9.6, 2.1)],
-	[Vector3(5.2, LANDING_Y, -16.4), Vector2(1.4, 4.9)],
+	[Vector3(0.0, DECK_Y, 0.0), Vector2(8.0, 13.3)],
+	[Vector3(1.8, LANDING_Y, -12.93), Vector2(9.6, 1.9)],
+	[Vector3(5.2, LANDING_Y, -16.35), Vector2(1.4, 5.1)],
 	[Vector3(0.0, PERCH_Y, 9.95), Vector2(3.8, 2.9)],
 ]
 ## Escadas: topo e pé.
@@ -84,7 +85,17 @@ static func _rails() -> AnimatableBody3D:
 	for rail in RAILS:
 		fence.add_child(_rail(rail[0], rail[1]))
 
+	for stair in FLIGHTS:
+		_fence_stair(fence, stair[0], stair[1])
+
 	return fence
+
+
+static func _fence_stair(fence: Node3D, top: Vector3, foot: Vector3) -> void:
+	var aside: Vector3 = Vector3.RIGHT * (STAIR_WIDTH + RAIL_THICK) * 0.5
+
+	fence.add_child(_rail(top + aside, foot + aside))
+	fence.add_child(_rail(top - aside, foot - aside))
 
 
 ## A rampa da cauda, do pé da escada até um pouco dentro do chão com ela deitada (drop de altura).
