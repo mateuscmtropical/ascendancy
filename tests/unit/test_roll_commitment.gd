@@ -64,7 +64,7 @@ func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
 func test_a_blow_asked_in_a_roll_that_ends_in_the_air_is_dropped() -> void:
 	_dodge.start(Vector3.RIGHT)
 	_fighter.request_attack(SLASH)
-	_player.global_position.y += 10.0
+	_player.global_position.y += 30.0
 
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.1)
 

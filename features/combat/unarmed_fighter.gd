@@ -29,11 +29,6 @@ const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.SLASH: FighterMoves.CHAIN_BY_MOVESET[FighterMoves.Moveset.CUT],
 	Attack.BASH: [Move.BASH_1, Move.BASH_2],
 }
-## Com as duas mãos no cabo (is_two_handed) o corte é outro combo: três golpes mais pesados e
-## mais lentos, as duas mãos no cabo do começo ao fim (clipes melee/Great_*).
-const TWO_HAND_SLASH_CHAIN: Array[Move] = [
-	Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_CHOP
-]
 ## Peso (ItemCatalog.Stat.WEIGHT) da arma pesada: os 5 do machado e da espada longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
 const SLASH_MOVES: Dictionary[Move, bool] = FighterMoves.SLASH_MOVES
@@ -116,7 +111,7 @@ var weapon_speed: float = 1.0
 var weapon_weight: float = 3.0
 ## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
 var grip_power: float = 1.0
-## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
+## As duas mãos no cabo: o corte é outro combo (FighterMoves.GREAT_CHAIN_BY_MOVESET).
 var is_two_handed: bool = false
 ## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy. The
 ## same goes for the bash of a shield held in two hands.
@@ -204,6 +199,7 @@ func holds_feet() -> bool:
 
 	var is_rooted: bool = (
 		FighterMoves.HEAVY_MOVES.has(_move)
+		or FighterMoves.ROLL_MOVES.has(_move)
 		or (FighterMoves.RUNNING_MOVES.has(_move) and _has_struck)
 	)
 
@@ -389,8 +385,11 @@ func _set_rolling(rolling: bool) -> void:
 	_pending_attacks.clear()
 	_roll_cut_seconds_left = 0.0 if rolling else ROLL_CUT_SECONDS
 
-	if not rolling and not asked.is_empty():
-		request_attack(asked[0])
+	if rolling:
+		return
+
+	for attack in asked:
+		request_attack(attack)
 
 
 ## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou.
@@ -423,12 +422,16 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	return true
 
 
-## A light cut of the combo, on the ground, that has not reached its strike.
-## A light cut or a light bash that has not landed yet: holding the button turns it heavy.
+## A light cut (of the combo or out of a roll) or a light bash that has not landed yet: holding the
+## button turns it heavy.
 func _is_light_cut_on_its_way() -> bool:
 	var chain: Array = CHAIN_BY_ATTACK[Attack.BASH] if _attack == Attack.BASH else _slash_chain()
 
-	return _is_attacking and chain.has(_move) and not _has_struck
+	var is_light: bool = (
+		chain.has(_move) or _move == _by_grip(MovesetBlows.ROLL, MovesetBlows.GREAT_ROLL)
+	)
+
+	return _is_attacking and is_light and not _has_struck
 
 
 func _heavy_hold_seconds() -> float:

@@ -719,6 +719,8 @@ Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
 - **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
 - **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
 - **Defeitos achados olhando os golpes prontos:** as estocadas longas apontavam 28° para o chão (as antigas também); o punho dava quase meia volta num quadro no golpe subindo de duas mãos e no da rolagem. Poses refeitas e um teste para cada um (`test_thrust_level.gd`, `test_wrist_snap.gd`).
+- **Força fora do combo (números do Claude):** o golpe segurado do machado, da maça e da clava bate mais e cansa mais (108 → 122 de energia, 18 → 20 de estamina); o da lança e da adaga bate menos (108 → 90 com uma mão, 126 → 108 com duas), cansa menos e alcança 0,6 m a mais. A estocada correndo dá o mesmo por segundo que o combo.
+- **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217

@@ -18,6 +18,8 @@ func test_the_forearm_never_snaps(
 	if WeaponStyles.HEAVY_MOVE_CLIPS.has(move):
 		_assert_smooth(WeaponStyles.HEAVY_MOVE_CLIPS[move])
 
+	_assert_smooth(WeaponPoses.MOVE_CLIPS_BY_HOLD[WeaponPoses.Hold.FREE].get(move, clip))
+
 
 func _assert_smooth(clip: StringName) -> void:
 	var animation: Animation = MeleePoser.MELEE_LIBRARY.get_animation(clip.trim_prefix("melee/"))

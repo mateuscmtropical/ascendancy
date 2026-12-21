@@ -425,8 +425,9 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 50.0,
 	Move.GREAT_THRUST_HEAVY: 60.0 * HEAVY_POWER,
 	Move.GREAT_ROLL: 70.0,
-	Move.THRUST_RUNNING: 70.0,
-	Move.GREAT_THRUST_RUNNING: 82.0,
+	# Quicker than the running cut and 0.3 m longer: less in each, the same per second.
+	Move.THRUST_RUNNING: 60.0,
+	Move.GREAT_THRUST_RUNNING: 75.0,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {
