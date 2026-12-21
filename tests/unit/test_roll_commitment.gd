@@ -61,6 +61,27 @@ func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
 	assert_true(_fighter.current_move() in MovesetBlows.ROLL.values(), "and it is the roll's own")
 
 
+func test_a_blow_asked_in_a_roll_that_ends_in_the_air_is_dropped() -> void:
+	_dodge.start(Vector3.RIGHT)
+	_fighter.request_attack(SLASH)
+	_player.global_position.y += 10.0
+
+	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.1)
+
+	assert_false(_dodge.is_rolling())
+	assert_false(_fighter.is_attacking())
+
+
+func test_a_cancel_in_a_roll_drops_the_blow_that_waited() -> void:
+	_dodge.start(Vector3.RIGHT)
+	_fighter.request_attack(SLASH)
+	_fighter.cancel()
+
+	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.1)
+
+	assert_false(_fighter.is_attacking())
+
+
 func test_a_roll_in_the_first_instants_of_a_blow_cancels_it() -> void:
 	_fighter.request_attack(SLASH)
 	_fighter.advance(PlayerDodge.ROLL_OUT_SECONDS * 0.5)

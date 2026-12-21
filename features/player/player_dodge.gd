@@ -124,6 +124,11 @@ func _roll(delta: float) -> void:
 		)
 		player.set_physics_process(true)
 		player.replay_stance()
+
+		# Rolled off an edge: the blow asked on the ground does not come out in the air.
+		if not player.is_on_floor():
+			fighter.cancel()
+
 		fighter.is_rolling = false
 
 

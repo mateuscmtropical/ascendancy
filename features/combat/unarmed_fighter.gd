@@ -330,12 +330,14 @@ func request_attack(attack: Attack) -> void:
 
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
 func cancel() -> void:
+	# asked during a roll, a blow waits with none under way
+	_pending_attacks.clear()
+
 	if not _is_attacking:
 		return
 
 	_is_attacking = false
 	_is_waiting_for_ground = false
-	_pending_attacks.clear()
 	move_finished.emit()
 
 
