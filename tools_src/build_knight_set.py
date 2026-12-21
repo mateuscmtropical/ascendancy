@@ -29,7 +29,7 @@ from boss_knight_armor import (  # noqa: E402
 
 # as cascas do corpo passam de 2000 triângulos cada; reduzidas antes de juntar, as rachaduras acesas e os espinhos
 # ficam inteiros (o slim do build_apparel reduziria a peça toda junta)
-SHELL_TRIANGLES = {"cota": 700, "bracais": 500}
+SHELL_TRIANGLES = {"cota": 500, "bracais": 350}
 LIMB_TRIANGLES = 1400
 MAX_TRIANGLES = 14000
 SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "escarpes")

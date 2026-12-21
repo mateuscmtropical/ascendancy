@@ -107,14 +107,6 @@ def dome(armature, name: str, at: Vector, axis: Vector, size: float, depth: floa
     return plate(armature, name, rings, weights, cloth, True, thickness)
 
 
-def rim(armature, at: Vector, axis: Vector, size: float, depth: float, weights, reach: float = 1.35):
-    """A borda escura em volta de uma cúpula das mesmas medidas."""
-    turn = facing(axis)
-    rings = [cup_ring(at, turn, size * grow, depth, reach + lean, 18) for grow, lean in ((1.035, -0.12), (1.045, 0.06))]
-
-    return plate(armature, "aro", rings, weights, RIM)
-
-
 def spike(armature, name: str, at: Vector, axis: Vector, radius: float, length: float, weights, cloth: str, bend: Vector = Vector(), rows: int = 2, squash: float = 1.0, sides: int = 8):
     """Um cone, ou um chifre quando curvo: cada linha anda mais por bend. Com squash < 1 vira lâmina chata, com o lado
     largo para a frente quando o eixo atravessa o corpo (os espinhos das ombreiras)."""
@@ -214,14 +206,14 @@ def shoulder(armature, side: str) -> list:
     low_aim = (out + Vector((0.0, 0.0, -0.25))).normalized()
 
     return [
-        dome(armature, "ombro_a", top, up, 0.15, 0.095, held, PLATE, sides=12), rim(armature, top, up, 0.15, 0.095, held),
-        dome(armature, "ombro_b", second, up.lerp(out, 0.45), 0.115, 0.07, swung, PLATE, sides=12), rim(armature, second, up.lerp(out, 0.45), 0.115, 0.07, swung),
-        dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.092, 0.056, swung, PLATE, sides=12),
+        dome(armature, "ombro_a", top, up, 0.15, 0.095, held, PLATE, sides=10),
+        dome(armature, "ombro_b", second, up.lerp(out, 0.45), 0.115, 0.07, swung, PLATE, sides=10),
+        dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.092, 0.056, swung, PLATE, sides=10),
         *(crack(armature, top, up, 0.15, 0.095, held, spin, seed) for spin, seed in ((-0.9 * sign, 1), (2.6, 2))),
         crack(armature, second, up.lerp(out, 0.45), 0.115, 0.07, swung, -1.2 * sign, 3),
         plate(armature, "ombro_gorjal", neck_guard, held, RIM, False),
-        *(spike(armature, "ombro_ponta", top + aim * 0.095, aim, 0.03, length, held, RIM, squash=0.4) for aim, length in aims),
-        *(spike(armature, "ombro_ponta", second + low_aim * 0.11 + Vector((0.0, tilt, 0.0)), low_aim, 0.016, 0.09, swung, RIM, squash=0.4) for tilt in (-0.035, 0.035)),
+        *(spike(armature, "ombro_ponta", top + aim * 0.095, aim, 0.03, length, held, RIM, squash=0.4, sides=6) for aim, length in aims),
+        *(spike(armature, "ombro_ponta", second + low_aim * 0.11 + Vector((0.0, tilt, 0.0)), low_aim, 0.016, 0.09, swung, RIM, squash=0.4, sides=6) for tilt in (-0.035, 0.035)),
     ]
 
 
@@ -296,7 +288,7 @@ def cuirass(armature, body, low: float, high: float) -> list:
 
         return keeled(center, half_x + grow, half_y + grow, center.z, keel)
 
-    def hold(_point, row: int, count: int = 13) -> dict:
+    def hold(_point, row: int, count: int = 9) -> dict:
         share = row / (count - 1)
 
         return {"spine_01": max(0.0, 1.0 - 2.0 * share), "spine_02": 1.0 - abs(1.0 - 2.0 * share), "spine_03": max(0.0, 2.0 * share - 1.0)}
@@ -318,8 +310,8 @@ def cuirass(armature, body, low: float, high: float) -> list:
     low_hold, chest_hold = only("spine_01", "spine_02"), only("spine_02", "spine_03")
 
     return [
-        plate(armature, "couraca", [around(step / 12.0, 0.0) for step in range(13)], hold, PLATE),
-        plate(armature, "ventre", [belly(step / 5.0, 0.012) for step in range(6)], low_hold, PLATE),
+        plate(armature, "couraca", [around(step / 8.0, 0.0) for step in range(9)], hold, PLATE),
+        plate(armature, "ventre", [belly(step / 3.0, 0.012) for step in range(4)], low_hold, PLATE),
         plate(armature, "ventre_aro", [belly(1.0, 0.017, lift) for lift in (-0.012, 0.012)], low_hold, RIM),
         *(plate(armature, "costela", rib(share, 0.009, 4, 0.22, seed), chest_hold, VEINS, False, 0.0) for seed, share in enumerate((0.60, 0.69, 0.78))),
         *(plate(armature, "costela", rib(share, 0.021, 3, 0.12, seed + 5), low_hold, VEINS, False, 0.0) for seed, share in enumerate((0.16, 0.26, 0.36))),
@@ -337,7 +329,6 @@ def trunk(armature, body, legs) -> list:
     return [
         *cuirass(armature, body, pelvis + 0.15, neck.z - 0.045),
         plate(armature, "gorjal", [hoop(neck, 0.150, 0.150, neck.z - 0.075), hoop(neck, 0.125, 0.128, neck.z - 0.03), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
-        plate(armature, "gorjal_aro", [hoop(neck, 0.11, 0.116, neck.z + 0.05), hoop(neck, 0.112, 0.118, neck.z + 0.066)], throat, RIM),
         plate(armature, "gorjal_barra", [hoop(neck, 0.155, 0.155, neck.z - 0.082), hoop(neck, 0.152, 0.152, neck.z - 0.066)], throat, RIM),
         plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),
         *fauld(armature, legs, (waist_center, waist_x, waist_y), pelvis),
@@ -357,10 +348,7 @@ def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
         middle = center.lerp(hip_center, share)
         wide, deep = half_x + (hip_x - half_x) * share + grow, half_y + (hip_y - half_y) * share + grow
         hold = only("pelvis") if step else only("spine_01", "pelvis")
-        pieces += [
-            plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE),
-            plate(armature, "fraldao_aro", [hoop(middle, wide + 0.014, deep + 0.014, low + 0.006), hoop(middle, wide + 0.017, deep + 0.017, low - 0.006)], hold, RIM, True, 0.006),
-        ]
+        pieces.append(plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE))
 
     return pieces
 
