@@ -44,7 +44,7 @@ gdformat --check features/floor tests/unit && gdlint features/floor tests/unit
 xvfb-run godot --path . res://tests/shots/knight_shots.tscn -- --only=6_grito --shot-out=saida
 ```
 
-Testes do chefe: `test_boss`, `_fight`, `_catalog`, `_prize`, `_trappings`, `_dungeon`, `_knight`, `_rage`, `_phases` (.gd em `tests/unit`). Os prints pedem Vulkan de processador (lavapipe).
+Testes do chefe: `tests/unit/test_boss.gd`, `tests/unit/test_boss_catalog.gd`, `tests/unit/test_boss_fight.gd`, `tests/unit/test_boss_knight.gd`, `tests/unit/test_boss_phases.gd`, `tests/unit/test_boss_prize.gd`, `tests/unit/test_boss_rage.gd`, `tests/unit/test_boss_trappings.gd`, `tests/unit/test_dungeon.gd`, `tests/unit/test_hero_level.gd`. Os prints pedem Vulkan de processador (lavapipe).
 
 ## Armadilhas
 
