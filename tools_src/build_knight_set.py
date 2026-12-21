@@ -36,7 +36,8 @@ SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "esc
 CAPE_ROWS, CAPE_COLUMNS = 15, 9  # os de build_apparel.cape
 CAPE_FLARE = 1.6  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
 CAPE_HEM = 0.1  # metros do chão
-CAPE_LINKS = 7  # elos curtos: os 4 da capa de viagem, nesta mais comprida, cortavam a curva das costas na corrida
+CAPE_LINKS = 5  # elos da parte solta
+CAPE_UNDER_BOARD = 0.20  # a capa vai presa nas costas até isto abaixo de spine_02: o broquel guardado fica por fora dela
 CAPE_ROOM = 0.022  # folga do pano sobre as placas
 
 
@@ -166,14 +167,44 @@ def cape(armature, body, sleeves, legs) -> list:
     # moldada sobre as placas (a couraça e o fraldão furavam o pano), que só servem de forma e saem
     plates = trunk(armature, body, legs)
     apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE, apparel.CAPE_LINKS = CAPE_ROOM, 0.0, CAPE_LINKS
+    apparel.CAPE_PINNED = apparel.bone_head(armature, "neck_01").z + 0.01 - apparel.bone_head(armature, "spine_02").z + CAPE_UNDER_BOARD
     cloak = apparel.cape(armature, [*plates, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
 
     for obj in plates:
         bpy.data.objects.remove(obj, do_unlink=True)
 
+    follow_spine(armature, cloak)
     torn(cloak, CAPE_ROWS, CAPE_COLUMNS, 0.35, 4)
 
     return [cloak]
+
+
+def follow_spine(armature, cloak) -> None:
+    """A parte presa, que build_apparel põe toda em spine_03, passa a dobrar com a coluna, como a couraça, e as
+    correntes soltas nascem da cintura."""
+    spine = [(name, apparel.bone_head(armature, name).z) for name in ("spine_01", "spine_02", "spine_03")]
+    groups = {name: cloak.vertex_groups.get(name) or cloak.vertex_groups.new(name=name) for name, _ in spine}
+    chest = groups["spine_03"].index
+
+    for vertex in cloak.data.vertices:
+        held = next((group.weight for group in vertex.groups if group.group == chest), 0.0)
+        height = (cloak.matrix_world @ vertex.co).z
+        step = 0 if height < spine[1][1] else 1
+        (low, low_z), (high, high_z) = spine[step], spine[step + 1]
+        share = min(1.0, max(0.0, (height - low_z) / (high_z - low_z)))
+
+        if held:
+            groups["spine_03"].remove([vertex.index])
+            groups[low].add([vertex.index], held * (1.0 - share), "ADD")
+            groups[high].add([vertex.index], held * share, "ADD")
+
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    for chain in range(len(apparel.CAPE_CHAINS)):
+        armature.data.edit_bones[apparel.SWAY_BONE.format(chain, 0)].parent = armature.data.edit_bones["spine_01"]
+
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 # ---------- exportar ----------

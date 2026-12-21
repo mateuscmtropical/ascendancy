@@ -327,14 +327,14 @@ def cuirass(armature, body, low: float, high: float) -> list:
 
         return [[around(share - slope * abs(column) / reach + bends[column] + lift, grow)[column % CUIRASS_SIDES] for column in bends] for lift in (0.0, 0.011)]
 
-    def leaf(share: float, reach: int, slope: float, height: float) -> list:
+    def leaf(share: float, reach: int, slope: float, height: float, rise: float = 0.0) -> list:
         """Uma folha acesa em V: grossa no meio, subindo e afinando para os lados, rente à placa de baixo dela."""
         rows = []
 
         for edge in (-0.5, 0.5):
             spots = [(column, share + slope * abs(column) / reach + edge * (height * (1.0 - (column / reach) ** 2) + 0.006)) for column in range(-reach, reach + 1)]
             peaks = [0.20 + 0.36 * max(0.0, math.cos(2.0 * math.pi * column / CUIRASS_SIDES)) ** 3 for column, _spot in spots]
-            rows.append([around(spot, 0.022 if spot < peak + 0.02 else 0.010)[column % CUIRASS_SIDES] for (column, spot), peak in zip(spots, peaks)])
+            rows.append([around(spot, (0.022 if spot < peak + 0.02 else 0.010) + rise)[column % CUIRASS_SIDES] for (column, spot), peak in zip(spots, peaks)])
 
         return rows
 
@@ -346,6 +346,8 @@ def cuirass(armature, body, low: float, high: float) -> list:
         plate(armature, "ventre_aro", [belly(1.0, 0.017, lift) for lift in (-0.012, 0.012)], low_hold, RIM),
         *(plate(armature, "costela", rib(share, 0.009, 4, 0.22, seed), chest_hold, VEINS, False, 0.0) for seed, share in enumerate((0.60, 0.68))),
         *(plate(armature, "folha", leaf(share, reach, 0.13, 0.082), low_hold, PANELS, False, 0.0) for share, reach in ((0.11, 2), (0.21, 3), (0.31, 3), (0.41, 4))),
+        # o veio escuro no meio de cada folha
+        *(plate(armature, "folha_veio", leaf(share, reach, slope, 0.006, 0.002), hold_by, PLATE, False, 0.0) for share, reach, slope, hold_by in ((0.11, 2, 0.13, low_hold), (0.21, 3, 0.13, low_hold), (0.31, 3, 0.13, low_hold), (0.41, 4, 0.13, low_hold), (0.74, 2, 0.05, chest_hold), (0.82, 2, 0.05, chest_hold))),
         *(plate(armature, "folha", leaf(share, 2, 0.05, 0.06), chest_hold, PANELS, False, 0.0) for share in (0.74, 0.82)),
     ]
 
@@ -384,7 +386,7 @@ def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
         # as faixas acesas do quadril, dos dois lados do pano
         pieces += [
             plate(armature, "fraldao_luz", [hoop(middle, wide + grown, deep + grown, low + lift, 7, turn, 0.62, False) for grown, lift in ((0.014, 0.044), (0.025, 0.012))], hold, PANELS, False, 0.0)
-            for turn in (0.42, -1.04)
+            for turn in ((0.42, -1.04) if step == 0 else ())
         ]
         pieces.append(plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE))
 
@@ -405,7 +407,16 @@ def tasset(armature, side: str, hip: Vector, step: int) -> list:
     def hold(_point, _row) -> dict:
         return {"pelvis": share, f"thigh_{side}": 1.0 - share}
 
-    return [plate(armature, "escarcela", rows, hold, PLATE, False), plate(armature, "escarcela_aro", edge, hold, RIM, False, 0.006)]
+    pieces = [plate(armature, "escarcela", rows, hold, PLATE, False), plate(armature, "escarcela_aro", edge, hold, RIM, False, 0.006)]
+
+    # as folhas acesas do quadril, em V como as da barriga, só na lâmina de cima
+    for drop in (0.035, 0.075) if step == 0 else ():
+        arcs = [hoop(middle, reach + 0.022, reach + 0.032, 0.0, 9, start, 1.9, False)[1:8] for _ in range(2)]
+        bend = [(abs(column) / 3.0, 0.012 * (1.0 - (column / 3.0) ** 2) + 0.001) for column in range(-3, 4)]
+        lit = [[Vector((spot.x, spot.y, high - drop + 0.018 * rise + side * half)) for spot, (rise, half) in zip(arc, bend)] for side, arc in zip((-1.0, 1.0), arcs)]
+        pieces.append(plate(armature, "escarcela_luz", lit, hold, PANELS, False, 0.0))
+
+    return pieces
 
 
 # ---------- cloth ----------

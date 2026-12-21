@@ -16,9 +16,9 @@ extends SpringBoneSimulator3D
 const BONE_PREFIX: String = "sway_"
 ## Os do penacho do elmo do cavaleiro, que pendem da cabeça e não têm parede no quadril.
 const PLUME_PREFIX: String = "plume_"
-## Mais pesado e menos preso ao ar que a capa: com os valores dela a crina ficava reta no golpe.
-const PLUME_DRAG: float = 0.08
-const PLUME_GRAVITY: float = 2.4
+## Bem mais pesado que a capa, para cair logo: com os valores dela a crina ficava reta no golpe.
+const PLUME_DRAG: float = 0.3
+const PLUME_GRAVITY: float = 6.0
 const ROOT_SUFFIX: String = "_0"
 ## Quanto o pano volta ao lugar de descanso, quanto pesa e quanto o ar o freia.
 const STIFFNESS: float = 0.3

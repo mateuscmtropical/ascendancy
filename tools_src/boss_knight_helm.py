@@ -29,13 +29,13 @@ PLUME_BONE = "plume_{}_{}"
 PLUME_CHAINS = (-0.8, 0.0, 0.8)
 PLUME_LINKS = 3
 # a crina de lado: (para trás, para cima) a partir do cume, e a meia largura da mecha em cada ponto
-PLUME_PATH = ((0.0, -0.015), (0.025, 0.085), (0.09, 0.145), (0.17, 0.135), (0.225, 0.055), (0.24, -0.06), (0.225, -0.17), (0.235, -0.285))
+PLUME_PATH = ((0.0, -0.015), (0.025, 0.085), (0.09, 0.145), (0.17, 0.135), (0.225, 0.055), (0.24, -0.06), (0.225, -0.18), (0.265, -0.30))
 PLUME_WIDTH = (0.020, 0.036, 0.046, 0.048, 0.045, 0.038, 0.026, 0.002)
 PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
-# cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda
+# cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda, largura
 LOCKS = (
-    (-0.9, 0.80, 0.80), (-0.6, 0.96, 1.08), (-0.3, 1.10, 0.90), (0.0, 1.16, 1.14), (0.3, 1.06, 0.98), (0.6, 0.98, 1.12),
-    (0.9, 0.82, 0.76), (-0.2, 0.84, 0.70), (0.25, 0.72, 0.62),
+    (-1.0, 0.74, 0.86, 0.75), (-0.62, 0.95, 1.18, 1.15), (-0.3, 1.12, 0.92, 0.9), (0.0, 1.18, 1.26, 1.25), (0.33, 1.05, 1.02, 0.85),
+    (0.62, 0.97, 1.22, 1.2), (1.0, 0.78, 0.8, 0.7), (-0.2, 0.84, 0.66, 1.0), (0.28, 0.66, 0.56, 1.1), (0.8, 0.6, 1.05, 0.55),
 )
 
 
@@ -67,6 +67,13 @@ def helm(armature, meshes: dict) -> list:
             for side in (-1.0, 1.0)
         ]
 
+    # a aresta do cume, da testa à nuca, e as três lâminas da nuca, cada uma saindo por cima da de baixo
+    ridge = [(height, 0.0) for height in (-0.03, 0.0, 0.03)] + [(height, 180.0) for height in (0.045, 0.02, -0.02, -0.07, -0.12)]
+    comb = [[face(height, degrees, rise) + Vector((side * 0.011, 0.0, rise * 0.8)) for height, degrees in ridge] for side, rise in ((-1.0, 0.002), (0.0, 0.017), (1.0, 0.002))]
+    nape = [
+        [[face(top - drop, degrees, rise) for degrees in range(100, 261, 16)] for drop, rise in ((0.0, 0.006 + 0.004 * step), (0.035, 0.012 + 0.005 * step), (0.066, 0.021 + 0.006 * step))]
+        for step, top in enumerate((-0.075, -0.125, -0.175))
+    ]
     beak = [[face(VISOR_LOW - 0.092 * step / 3.0, side * (3.6 - step * 0.8), 0.011) for step in range(4)] for side in (-1.0, 1.0)]
 
     return [
@@ -76,6 +83,8 @@ def helm(armature, meshes: dict) -> list:
         plate(armature, "olhos", slash(0.0, 0.0105, VISOR_DEGREES), head, EYES, False, 0.0),
         plate(armature, "elmo_fio", slash(0.027, 0.001, 48.0), head, VEINS, False, 0.0),
         plate(armature, "elmo_bico", beak, head, VEINS, False, 0.0),
+        plate(armature, "elmo_aresta", comb, head, RIM, False, 0.0),
+        *(plate(armature, "elmo_nuca", rows, head, PLATE, False, 0.006) for rows in nape),
         *crown(armature, face), *plume(armature, Vector((center.x, center.y, high.z + 0.05))),
     ]
 
@@ -90,7 +99,7 @@ def crown(armature, face) -> list:
 
 def plume(armature, top: Vector) -> list:
     """As mechas da crina e as três correntes de ossos soltos em que a queda delas pende."""
-    def path(side: float, arc: float, fall: float) -> list:
+    def path(side: float, arc: float, fall: float, _width: float = 1.0) -> list:
         points = []
 
         for index, (back, lift) in enumerate(PLUME_PATH):
@@ -103,7 +112,7 @@ def plume(armature, top: Vector) -> list:
     joints = {chain: path(side, 1.0, 1.0)[PLUME_HELD:] for chain, side in enumerate(PLUME_CHAINS)}
     add_plume_bones(armature, joints)
 
-    return [lock(armature, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0]))) for shape in LOCKS]
+    return [lock(armature, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in LOCKS]
 
 
 def add_plume_bones(armature, joints: dict) -> None:
@@ -119,13 +128,13 @@ def add_plume_bones(armature, joints: dict) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def lock(armature, points: list, chain: int):
+def lock(armature, points: list, chain: int, width: float):
     """Uma mecha: tubo achatado pelo caminho, largo no arco e em ponta no fim."""
     rows = []
 
     for index, point in enumerate(points):
         along = (points[min(index + 1, len(points) - 1)] - points[max(index - 1, 0)]).normalized()
-        wide = PLUME_WIDTH[index]
+        wide = PLUME_WIDTH[index] * width
         out = along.cross(Vector((1.0, 0.0, 0.0))).normalized()
         rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 3.0 for step in range(6))])
 

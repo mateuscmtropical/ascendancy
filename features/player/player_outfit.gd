@@ -35,8 +35,8 @@ const FEMALE_PREFIX: String = "Female_"
 const CLOTH_PADDING: Dictionary[StringName, float] = {
 	&"capa_cavaleiro": ApparelSway.KNIGHT_PADDING,
 }
-## O broquel nas costas afasta-se isto vezes a folga da capa: na corrida ela sobe até ele.
-const BACK_ROOM_SHARE: float = 1.6
+## O broquel nas costas afasta-se isto vezes a folga da capa: o pano assenta entre os dois.
+const BACK_ROOM_SHARE: float = 1.2
 ## A roupa (e a cabeça) do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha
 ## -> peças que juntas a cobrem inteira. Sem isso a ombreira, as braçadeiras e o cinto dele furavam
 ## as placas.
