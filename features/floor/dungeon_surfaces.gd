@@ -5,6 +5,8 @@ extends RefCounted
 ## escorrido, musgo e umidade pela posição no mundo); o resto é material comum com a cor do vértice.
 
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
+const CAVE_SHADER: Shader = preload("res://art/shaders/cave_rock.gdshader")
+const GRAIN: String = "res://art/wilds/textures/T_SpireGrain.png"
 const TEXTURES: String = "res://art/town/textures/"
 const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/tree_leaf_card.tres")
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
@@ -45,7 +47,7 @@ const STONES: Dictionary[String, Dictionary] = {
 		"albedo": "T_FarmSoil_BaseColor.png",
 		"normal": "T_Plaster_Normal.png",
 		"tint": Color(0.66, 0.53, 0.35),
-		"moss_amount": 0.7,
+		"moss_amount": 0.3,
 		"damp_amount": 0.0,
 	},
 	"rock":
@@ -57,6 +59,46 @@ const STONES: Dictionary[String, Dictionary] = {
 		"blotch_amount": 0.6,
 	},
 }
+## A rocha das masmorras cavadas (cave_rock): os parâmetros que mudam do padrão. Arenito rosado com
+## musgo, como a furna da referência; xisto escuro e molhado com veios de ferro, como a mina.
+const CAVES: Dictionary[String, Dictionary] = {
+	"sandstone_wall":
+	{
+		"color_a": Color(0.74, 0.6, 0.5),
+		"color_b": Color(0.56, 0.45, 0.38),
+		"color_c": Color(0.84, 0.72, 0.56),
+		"moss_amount": 0.6,
+	},
+	"sandstone_floor":
+	{
+		"color_a": Color(0.74, 0.6, 0.5),
+		"color_b": Color(0.56, 0.45, 0.38),
+		"floor_mode": 1.0,
+		"floor_color": Color(0.8, 0.62, 0.5),
+		"moss_amount": 0.3,
+	},
+	"schist_wall":
+	{
+		"color_a": Color(0.26, 0.27, 0.3),
+		"color_b": Color(0.17, 0.17, 0.2),
+		"color_c": Color(0.36, 0.33, 0.31),
+		"vein_amount": 0.5,
+		"layer_axis": Vector3(0.55, 0.72, 0.42),
+		"layer_spacing": 0.5,
+		"moss_amount": 0.04,
+		"roughness": 0.42,
+		"specular": 0.55,
+	},
+	"schist_floor":
+	{
+		"color_a": Color(0.26, 0.27, 0.3),
+		"color_b": Color(0.17, 0.17, 0.2),
+		"floor_mode": 1.0,
+		"floor_color": Color(0.38, 0.29, 0.21),
+		"moss_amount": 0.0,
+		"roughness": 0.6,
+	},
+}
 ## Cor, aspereza e metal dos lisos.
 const PLAIN: Dictionary[String, Array] = {
 	"iron": [Color(0.16, 0.15, 0.15), 0.55, 0.7],
@@ -66,6 +108,9 @@ const PLAIN: Dictionary[String, Array] = {
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
+	"ore": [Color(0.55, 0.28, 0.12), 0.6, 0.3],
+	"straw": [Color(0.6, 0.5, 0.28), 1.0, 0.0],
+	"ice": [Color(0.75, 0.88, 0.95), 0.15, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
@@ -76,6 +121,8 @@ const TWO_SIDED: Array[String] = ["cloth", "canvas", "grass"]
 const GLOWS: Dictionary[String, Array] = {
 	"ember": [Color(1.0, 0.42, 0.1), 2.4],
 	"crystal": [Color(0.35, 0.62, 0.9), 0.7],
+	"lamp": [Color(1.0, 0.72, 0.38), 4.0],
+	"glowcap": [Color(0.45, 0.95, 0.8), 1.6],
 }
 
 static var _by_slot: Dictionary[String, Material] = {}
@@ -91,6 +138,12 @@ static func of(slot: String) -> Material:
 static func _build(slot: String) -> Material:
 	if STONES.has(slot):
 		return _stone(STONES[slot])
+
+	if CAVES.has(slot):
+		return _cave(CAVES[slot])
+
+	if slot == "turf":
+		return WildsChunkView.GROUND_MATERIAL
 
 	if slot == "leaf":
 		return _ivy()
@@ -111,6 +164,19 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	for parameter: String in look:
 		if parameter not in ["albedo", "normal"]:
 			material.set_shader_parameter(parameter, look[parameter])
+
+	return material
+
+
+static func _cave(look: Dictionary) -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+
+	material.shader = CAVE_SHADER
+	material.set_shader_parameter(&"grain_texture", load(GRAIN))
+	material.set_shader_parameter(&"detail_texture", load(TEXTURES + "T_FarmSoil_BaseColor.png"))
+
+	for parameter: String in look:
+		material.set_shader_parameter(parameter, look[parameter])
 
 	return material
 

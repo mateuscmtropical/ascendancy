@@ -388,7 +388,13 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 		ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
 	}
 
-	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
+	// Terra batida (pátio dos lugares): tom que varia, pedrinhas e a sombra delas, como na estrada.
+	vec3 earth = biome_color * (0.8 + 0.3 * fine) * (0.82 + 0.36 * detail.g);
+	float earth_stone = smoothstep(0.56, 0.62, detail.b) * turf_fade;
+
+	earth *= 1.0 - 0.32 * (1.0 - smoothstep(0.3, 0.44, detail.b)) * turf_fade;
+	earth = mix(earth, pebble_color * detail.b, earth_stone * 0.75);
+	ground = mix(ground, earth, ground_color.a);
 	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
 	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);
 

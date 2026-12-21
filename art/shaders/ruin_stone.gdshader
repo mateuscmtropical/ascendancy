@@ -70,7 +70,13 @@ void fragment() {
 	float streak = value_noise(vec2(patch_point.x * 1.1 + blotch * 2.0, patch_point.y * 0.16 + 3.0)) * (1.0 - upward);
 	float fine = value_noise(TURN * patch_point * 2.3 + 20.0);
 	float damp = 1.0 - COLOR.a;
-	vec3 stone = texture(albedo_texture, UV).rgb * tint * COLOR.rgb;
+	// Duas leituras da textura (a segunda girada e noutra escala), trocadas por manchas largas: de
+	// perto a mesma pedra não se repete pela parede toda.
+	vec2 other_uv = TURN * UV * 0.63 + vec2(0.37, 0.71);
+	float pick = smoothstep(0.4, 0.6, value_noise(patch_point * 0.35 + 7.0));
+	vec3 stone = mix(texture(albedo_texture, UV).rgb, texture(albedo_texture, other_uv).rgb, pick);
+
+	stone *= tint * COLOR.rgb;
 	float luminance = dot(stone, vec3(0.3, 0.6, 0.1));
 	float moss = smoothstep(0.42, 0.72, blotch + upward * 0.22 + damp * 0.3 + (fine - 0.5) * 0.35 - (1.0 - moss_amount) * 0.5);
 
@@ -84,6 +90,6 @@ void fragment() {
 	ALBEDO = stone;
 	ROUGHNESS = roughness;
 	SPECULAR = 0.25;
-	NORMAL_MAP = texture(normal_texture, UV).rgb;
+	NORMAL_MAP = mix(texture(normal_texture, UV).rgb, texture(normal_texture, other_uv).rgb, pick);
 	NORMAL_MAP_DEPTH = normal_strength * (1.0 - moss * 0.6);
 }

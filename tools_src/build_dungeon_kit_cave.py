@@ -192,6 +192,132 @@ def lift(piece: Piece) -> None:
     piece.solid((-1.3, -1.3, -0.1), (1.3, 1.3, 0.0))
 
 
+def lantern(piece: Piece) -> None:
+    """Mine lamp on a wall (y = 0): iron arm out to -Y and a lamp of warm glass hanging from it."""
+    piece.block("iron", (0, 0.03, 1.95), (0.14, 0.06, 0.3), chamfer=0.01)
+    piece.beam("iron", (0, 0.0, 2.02), (0, -0.46, 2.02), 0.035)
+    piece.beam("iron", (0, -0.42, 2.02), (0, -0.42, 1.86), 0.012)
+    piece.prism("iron", [(-0.11, 1.84), (0.11, 1.84), (0.08, 1.88), (-0.08, 1.88)], -0.53, -0.31)
+    piece.prism("lamp", [(-0.08, 1.56), (0.08, 1.56), (0.08, 1.82), (-0.08, 1.82)], -0.5, -0.34)
+    piece.block("iron", (0, -0.42, 1.55), (0.2, 0.2, 0.04), chamfer=0.01)
+    for x, y in ((-0.09, -0.33), (0.09, -0.33), (-0.09, -0.51), (0.09, -0.51)):
+        piece.beam("iron", (x, y, 1.55), (x, y, 1.86), 0.018)
+
+
+def headframe(piece: Piece) -> None:
+    """Timber headframe over the old shaft, 13 m: four leaning legs, X braces, the sheave and its back stay."""
+    top = 12.6
+    feet, heads = [(-1.8, -1.8), (1.8, -1.8), (1.8, 1.8), (-1.8, 1.8)], [(-0.95, -0.95), (0.95, -0.95), (0.95, 0.95), (-0.95, 0.95)]
+    for (fx, fy), (hx, hy) in zip(feet, heads):
+        piece.beam("wood", (fx, fy, -0.3), (hx, hy, top), 0.3, shade=0.8)
+        piece.solid((fx - 0.2, fy - 0.2, 0), (fx + 0.2, fy + 0.2, 3.0))
+    for level in range(4):
+        low, high = level * top / 4.0 + 0.6, (level + 1) * top / 4.0
+        for side in range(4):
+            a, b = side, (side + 1) % 4
+            at = lambda corner, z: tuple(feet[corner][i] + (heads[corner][i] - feet[corner][i]) * z / top for i in (0, 1)) + (z,)
+            piece.beam("wood", at(a, low), at(b, high), 0.14, shade=0.7)
+            piece.beam("wood", at(a, high), at(b, high), 0.18, shade=0.75)
+    for index in range(9):
+        piece.block("plank", (-1.0 + index * 0.25, 0, top + 0.1), (0.23, 2.2, 0.07), chamfer=0.01)
+    for side in (-1, 1):
+        piece.beam("wood", (side * 0.6, -0.9, top + 0.1), (side * 0.6, -0.9, top + 1.4), 0.16)
+        piece.beam("wood", (side * 0.6, 0.9, top + 0.1), (side * 0.6, 0.9, top + 1.4), 0.16)
+        piece.beam("wood", (side * 0.6, -0.9, top + 1.4), (side * 0.6, 0.9, top + 1.4), 0.16)
+    wheel = Matrix.Translation((0, 0, top + 1.55)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    piece.lathe("iron", [(1.35, -0.09), (1.45, -0.06), (1.45, 0.06), (1.35, 0.09)], 28, frame=wheel)
+    piece.lathe("iron", [(0.18, -0.12), (0.18, 0.12)], 10, frame=wheel)
+    for spoke in range(8):
+        turn = math.tau * spoke / 8
+        piece.beam("iron", (0, 0.16 * math.cos(turn), top + 1.55 + 0.16 * math.sin(turn)), (0, 1.36 * math.cos(turn), top + 1.55 + 1.36 * math.sin(turn)), 0.05)
+    piece.beam("wood", (0, 6.5, -0.3), (0, 0.9, top - 1.0), 0.32, shade=0.75)
+    piece.solid((-0.25, 5.6, 0), (0.25, 6.9, 1.2))
+    piece.beam("iron", (0, -1.35, top + 1.55), (0, -1.35, 2.0), 0.03)
+    for rung in range(int(top / 0.4)):
+        z = 0.4 + rung * 0.4
+        piece.beam("wood", (-0.35, -1.85 + 0.85 * z / top, z), (0.35, -1.85 + 0.85 * z / top, z), 0.05)
+
+
+def winch_house(piece: Piece) -> None:
+    """Open shed of the winch: four posts, a plank roof and the drum with its great flywheel (the photo's)."""
+    for x in (-2.2, 2.2):
+        for y in (-1.6, 1.6):
+            piece.beam("wood", (x, y, 0), (x, y, 2.9 + (0.5 if y < 0 else 0.0)), 0.2, shade=0.75)
+            piece.solid((x - 0.14, y - 0.14, 0), (x + 0.14, y + 0.14, 2.8))
+    for index in range(12):
+        x = -2.5 + index * 0.455
+        piece.block("plank", (x, 0, 3.35), (0.43, 3.9, 0.07), (math.degrees(math.atan2(0.5, 3.2)), 0, 0), 0.01)
+    drum = Matrix.Translation((0, 0.2, 1.0)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    piece.lathe("wood", [(0.42, -1.2), (0.45, -1.15), (0.45, 1.15), (0.42, 1.2)], 14, frame=drum, shade=0.8)
+    piece.lathe("iron", [(0.1, -1.7), (0.1, 1.7)], 8, frame=drum)
+    wheel = Matrix.Translation((1.55, 0.2, 1.0)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    piece.lathe("iron", [(0.82, -0.07), (0.9, -0.05), (0.9, 0.05), (0.82, 0.07)], 26, frame=wheel)
+    for spoke in range(6):
+        turn = math.tau * spoke / 6
+        piece.beam("iron", (1.55, 0.2 + 0.1 * math.cos(turn), 1.0 + 0.1 * math.sin(turn)), (1.55, 0.2 + 0.84 * math.cos(turn), 1.0 + 0.84 * math.sin(turn)), 0.05)
+    for x in (-1.3, 1.3):
+        piece.prism("wood", [(-0.15, 0), (0.15, 0), (0.1, 1.1), (-0.1, 1.1)], x - 0.12, x + 0.12, axis="X", shade=0.7)
+    piece.solid((-1.4, -0.4, 0), (1.9, 0.8, 1.5))
+
+
+def ore_heap(piece: Piece) -> None:
+    piece.scatter("rock", 70, (2.4, 1.9), (0.12, 0.42), 1.3)
+    piece.scatter("ore", 18, (1.6, 1.2), (0.1, 0.24), 1.1)
+    piece.ring_solid(1.8, 0, 0.9, 10)
+
+
+def log_ramp(piece: Piece) -> None:
+    """The den's shortcut: eight lashed logs 3.6 m long from the hinge (origin) out to -Y, as wide as the
+    ledge's tunnel; the collision is a thin slab so its far end meets the floor under a step's height."""
+    for index in range(8):
+        x = -1.47 + index * 0.42
+        piece.lathe("wood", [(0.19, 0.0), (0.21, 0.3), (0.2, 3.3), (0.17, 3.6)], 9, frame=Matrix.Translation((x, 0, 0.2)) @ Matrix.Rotation(math.pi / 2, 4, "X"), shade=piece.random.uniform(0.55, 0.8))
+    for y in (-0.5, -3.1):
+        piece.beam("wood", (-1.7, y, 0.42), (1.7, y, 0.42), 0.12, shade=0.5)
+    piece.solid((-1.65, -3.6, 0.0), (1.65, 0.0, 0.3))
+
+
+def nest(piece: Piece) -> None:
+    """Where the wolves sleep: a ring of sticks and dry grass, gnawed bones in it."""
+    for index in range(26):
+        turn, away = piece.random.uniform(0, math.tau), piece.random.uniform(0.8, 1.5)
+        lean = turn + piece.random.uniform(1.2, 1.9)
+        x, y = away * math.cos(turn), away * math.sin(turn)
+        reach = piece.random.uniform(0.3, 0.7)
+        piece.beam("wood", (x - reach * math.cos(lean), y - reach * math.sin(lean), 0.05), (x + reach * math.cos(lean), y + reach * math.sin(lean), piece.random.uniform(0.05, 0.25)), 0.05, shade=0.5)
+    piece.scatter("straw", 40, (1.3, 1.1), (0.15, 0.3), 0.18)
+
+
+def glowcaps(piece: Piece, count: int) -> None:
+    """Pale mushrooms that glow faintly in the dark of the den."""
+    for _ in range(count):
+        x, y, tall = piece.random.gauss(0, 0.3), piece.random.gauss(0, 0.3), piece.random.uniform(0.08, 0.3)
+        cap = tall * piece.random.uniform(0.5, 0.9)
+        piece.lathe("bone", [(0.025, 0.0), (0.02, tall)], 6, (x, y, 0.0))
+        piece.lathe("glowcap", [(0.01, tall - 0.02), (cap, tall), (cap * 0.7, tall + cap * 0.35), (0.01, tall + cap * 0.45)], 9, (x, y, 0.0))
+
+
+def fern(piece: Piece, count: int, length: float) -> None:
+    """A clump of fronds arching out of a crack (leaf cards, two-sided)."""
+    corners = ((0, 0), (1, 0), (1, 1), (0, 1))
+    for index in range(count):
+        turn = math.tau * index / count + piece.random.uniform(-0.2, 0.2)
+        for segment in range(3):
+            rise, size = 0.5 - segment * 0.55, length / 3.0
+            frame = Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation((0, segment * size * 0.92, 0.05 + segment * 0.12)) @ Matrix.Rotation(rise, 4, "X")
+            start = len(piece.mesh.faces)
+            piece.add("leaf", [((a - 0.5) * size * 0.8, b * size, 0.0) for a, b in corners], [(0, 1, 2, 3)], piece.random.uniform(0.7, 1.0), frame)
+            piece.mesh.faces.ensure_lookup_table()
+            for loop, uv in zip(piece.mesh.faces[start].loops, corners):
+                loop[piece.uv].uv = uv
+
+
+def icicles(piece: Piece) -> None:
+    for _ in range(14):
+        x, y, tall = piece.random.uniform(-1.2, 1.2), piece.random.uniform(-0.3, 0.3), piece.random.uniform(0.3, 1.2)
+        piece.lathe("ice", [(0.01, -tall), (0.05, -tall * 0.5), (0.09, 0.0)], 6, (x, y, 0.0))
+
+
 PIECES = {
     "tunnel_a": tunnel,
     "tunnel_b": tunnel,
@@ -212,6 +338,15 @@ PIECES = {
     "crystals_a": lambda p: crystals(p, 9),
     "crystals_b": lambda p: crystals(p, 5),
     "lift": lift,
+    "lantern": lantern,
+    "headframe": headframe,
+    "winch_house": winch_house,
+    "ore_heap": ore_heap,
+    "log_ramp": log_ramp,
+    "nest": nest,
+    "glowcaps": lambda p: glowcaps(p, 14),
+    "fern": lambda p: fern(p, 9, 1.4),
+    "icicles": icicles,
 }
 
 

@@ -181,6 +181,12 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 	var deviation: float = 0.0
 	var relief: float
 
+	if place.level_spot.is_finite():
+		place.levels = PackedFloat32Array([ground_at.call(place.level_spot.x, place.level_spot.y)])
+		place.ramp = 0.0
+
+		return
+
 	for index in SAMPLES * SAMPLES:
 		@warning_ignore("integer_division")
 		var unit: Vector2 = (

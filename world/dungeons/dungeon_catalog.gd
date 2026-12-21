@@ -16,13 +16,30 @@ const BOSS_IDS: Array[StringName] = [
 	&"mini_island",
 ]
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
-## core_half: metade do lado do chão achatado.
+## core_half: metade do lado do chão achatado. Lugar cavado no morro: level_at, o ponto da planta
+## (a boca) cuja altura natural vira o chão do miolo, e ring, o anel fixo (a rocha cobre o corte).
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"boss_2":
 	{
 		"plan": preload("res://world/dungeons/castle_ruins_plan.gd"),
 		"shift": Vector2(0.0, -5.0),
 		"core_half": 48.0,
+	},
+	&"mini_north":
+	{
+		"plan": preload("res://world/dungeons/wolf_den_plan.gd"),
+		"shift": Vector2(8.0, 0.0),
+		"core_half": 42.0,
+		"level_at": Vector2(-48.0, 8.0),
+		"ring": 14.0,
+	},
+	&"mini_south":
+	{
+		"plan": preload("res://world/dungeons/abandoned_mine_plan.gd"),
+		"shift": Vector2(3.0, 5.5),
+		"core_half": 45.0,
+		"level_at": Vector2(0.0, -27.0),
+		"ring": 14.0,
 	},
 }
 ## Bicho solto não mora a menos disto do ponto de um chefe com lugar montado.

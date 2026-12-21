@@ -4,6 +4,7 @@ import math
 
 from mathutils import Matrix
 
+from dungeon_dressing import tuft
 from dungeon_masonry import SINK, Piece, arched_wall, shield, window
 
 HALL_TOP = 10.6
@@ -19,6 +20,11 @@ def floor_hall(piece: Piece, loss: float) -> None:
     for index in range(16):
         column, row = index % 4, index // 4
         if piece.random.random() < loss:
+            # where a slab is gone: its broken half sunk in the earth, chips and a few weeds
+            middle = (-1.5 + column, -1.5 + row)
+            piece.block("flag", (middle[0] + piece.random.uniform(-0.2, 0.2), middle[1] + piece.random.uniform(-0.2, 0.2), -0.06), (0.55, 0.4, 0.14), (piece.random.uniform(-6, 6), piece.random.uniform(-6, 6), piece.random.uniform(0, 90)), 0.03, 0.03, 0.8)
+            piece.scatter("flag", 6, (0.4, 0.4), (0.06, 0.14), center=(middle[0], middle[1], -0.02))
+            tuft(piece, 4, 0.35, 0.22, middle)
             continue
         shade = (0.62 if (column + row) % 2 else 1.0) * piece.random.uniform(0.92, 1.06)
         piece.block("flag", (-1.5 + column, -1.5 + row, piece.random.uniform(-0.015, 0.01)), (0.97, 0.97, 0.16), (piece.random.uniform(-0.8, 0.8), piece.random.uniform(-0.8, 0.8), 0), 0.03, 0.012, shade)

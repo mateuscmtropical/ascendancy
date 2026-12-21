@@ -4,7 +4,9 @@ extends Node3D
 ## colisão num corpo só, as chamas, a grade do atalho com a alavanca, o baú e os postos de guarda.
 ## É uma cena à parte dos pedaços do mundo, para o marco se ver de longe. O encaixe com a luta
 ## (BossFight): `boss_id`, `arena_center()`, `arena_radius` e o sinal `arena_entered`; no mundo, os
-## nós ArenaCenter (o meio da arena) e ArenaFogDoor (o vão da porta dela, +z para dentro).
+## nós ArenaCenter (o meio da arena) e ArenaFogDoor (o vão da porta dela, +z para dentro). Lugar
+## cavado no morro traz ainda a rocha esculpida (peças shell_*), o escuro, a água (DungeonCave) e,
+## no lugar da grade, pode ter o elevador (DungeonLift).
 
 signal arena_entered
 
@@ -46,6 +48,7 @@ const TRUNK_HEIGHT: float = 4.0
 var boss_id: StringName
 var arena_radius: float = 0.0
 var gate: DungeonGate
+var lift: DungeonLift
 var chest: DungeonChest
 
 var _plan: GDScript
@@ -94,12 +97,19 @@ func guard_pens() -> Array[CreaturePen]:
 
 
 func _build() -> void:
-	_kit = DungeonKit.of(_plan.KIT)
+	var constants: Dictionary = _plan.get_script_constant_map()
+
+	_kit = (
+		DungeonKit.of_all(constants["KITS"]) if constants.has("KITS") else DungeonKit.of(_plan.KIT)
+	)
 	_body.name = "Solid"
 	add_child(_body)
 
 	for piece: Array in _plan.pieces():
 		_place(piece[0], Transform3D(Basis(Vector3.UP, deg_to_rad(piece[2])), piece[1]))
+
+	for piece: String in _kit.pieces_named("shell_"):
+		_place(piece, Transform3D.IDENTITY)
 
 	for tree: Array in _plan.TREES:
 		_plant(tree)
@@ -108,12 +118,26 @@ func _build() -> void:
 	_add_arena()
 	_mark("ArenaCenter", _plan.ARENA_CENTER)
 	_mark("ArenaFogDoor", _plan.FOG_DOOR_SPOT)
-	gate = DungeonGate.make(_kit, _plan.GATE_SPOT, _plan.LEVER_SPOT, _plan.GATE_RISE)
-	add_child(gate)
+	_add_shortcut(constants)
+	DungeonCave.dress(self, constants)
 	chest = DungeonChest.make(_kit)
 	chest.position = _plan.CHEST_SPOT
 	chest.rotation_degrees.y = _plan.CHEST_TURN
 	add_child(chest)
+
+
+## O atalho: a grade (ou a rampa de toras) com a alavanca, ou o elevador.
+func _add_shortcut(constants: Dictionary) -> void:
+	if constants.has("LIFT"):
+		lift = DungeonLift.make(_kit, _plan.LIFT[0], _plan.LIFT[1], _plan.LEVER_SPOT)
+		add_child(lift)
+
+		return
+
+	gate = DungeonGate.make(
+		_kit, _plan.GATE_SPOT, _plan.LEVER_SPOT, _plan.GATE_RISE, constants.get("GATE_STYLE", {})
+	)
+	add_child(gate)
 
 
 func _place(piece: String, where: Transform3D) -> void:
