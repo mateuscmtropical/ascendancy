@@ -126,7 +126,22 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_THRUST_HEAVY: 0.6,
 }
 ## The cut out of a roll (UnarmedFighter.ROLL_CUT_SECONDS), with one hand and with two.
+## A spear and a dagger lunge out of it: a sword cut there was what made every weapon feel the same.
 const ROLL_MOVES: Dictionary[Move, bool] = {Move.SLASH_ROLL: true, Move.GREAT_ROLL: true}
+const ROLL_BY_MOVESET: Dictionary[Moveset, Move] = {
+	Moveset.CUT: Move.SLASH_ROLL,
+	Moveset.THRUST: Move.THRUST_LONG,
+	Moveset.SMASH: Move.SLASH_ROLL,
+	Moveset.STAB: Move.THRUST_LONG,
+	Moveset.CLUB: Move.SLASH_ROLL,
+}
+const GREAT_ROLL_BY_MOVESET: Dictionary[Moveset, Move] = {
+	Moveset.CUT: Move.GREAT_ROLL,
+	Moveset.THRUST: Move.GREAT_THRUST_LONG,
+	Moveset.SMASH: Move.GREAT_ROLL,
+	Moveset.STAB: Move.GREAT_THRUST_LONG,
+	Moveset.CLUB: Move.GREAT_ROLL,
+}
 ## The cut of who comes sprinting (UnarmedFighter.runner): the body keeps its speed into the
 ## strike and stops there.
 const RUNNING_MOVES: Dictionary[Move, bool] = {Move.SLASH_RUNNING: true, Move.GREAT_RUNNING: true}

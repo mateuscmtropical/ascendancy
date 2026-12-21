@@ -439,11 +439,15 @@ func _heavy_move() -> Move:
 	if _attack == Attack.BASH:
 		return Move.BASH_HEAVY
 
-	return (
-		FighterMoves.GREAT_HEAVY_BY_MOVESET[moveset]
-		if is_two_handed
-		else FighterMoves.HEAVY_BY_MOVESET[moveset]
-	)
+	return _by_grip(FighterMoves.HEAVY_BY_MOVESET, FighterMoves.GREAT_HEAVY_BY_MOVESET)
+
+
+## The row of the weapon in hand, from the table of the grip.
+func _by_grip(
+	one_hand: Dictionary[FighterMoves.Moveset, Move],
+	two_hands: Dictionary[FighterMoves.Moveset, Move]
+) -> Move:
+	return two_hands[moveset] if is_two_handed else one_hand[moveset]
 
 
 func _is_running() -> bool:
@@ -468,7 +472,7 @@ func _opening_move(attack: Attack) -> Move:
 		return _next_in_chain(attack)
 
 	if _roll_cut_seconds_left > 0.0:
-		return Move.GREAT_ROLL if is_two_handed else Move.SLASH_ROLL
+		return _by_grip(FighterMoves.ROLL_BY_MOVESET, FighterMoves.GREAT_ROLL_BY_MOVESET)
 
 	if _is_running():
 		return Move.GREAT_RUNNING if is_two_handed else Move.SLASH_RUNNING

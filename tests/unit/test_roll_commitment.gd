@@ -48,6 +48,21 @@ func test_a_roll_with_no_blow_under_way_starts_at_once() -> void:
 	assert_true(_dodge.is_rolling())
 
 
+func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
+	_dodge.start(Vector3.RIGHT)
+	_fighter.request_attack(SLASH)
+
+	assert_false(_fighter.is_attacking(), "nothing plays over the roll")
+
+	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.2)
+
+	assert_false(_dodge.is_rolling())
+	assert_true(_fighter.is_attacking(), "the blow was kept")
+	assert_true(
+		_fighter.current_move() in FighterMoves.ROLL_BY_MOVESET.values(), "and it is the roll's own"
+	)
+
+
 func test_a_roll_in_the_first_instants_of_a_blow_cancels_it() -> void:
 	_fighter.request_attack(SLASH)
 	_fighter.advance(PlayerDodge.ROLL_OUT_SECONDS * 0.5)

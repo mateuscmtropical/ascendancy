@@ -121,6 +121,17 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 	assert_eq(_started, chain)
 
 
+func test_a_spear_and_a_dagger_lunge_out_of_a_roll(
+	moveset: FighterMoves.Moveset = use_parameters([Moveset.THRUST, Moveset.STAB])
+) -> void:
+	_fighter.moveset = moveset
+	_fighter.is_rolling = true
+	_fighter.is_rolling = false
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_started, [Move.THRUST_LONG])
+
+
 func test_a_cut_out_of_a_roll_with_two_hands_is_the_great_one() -> void:
 	_fighter.is_two_handed = true
 	_fighter.is_rolling = true
