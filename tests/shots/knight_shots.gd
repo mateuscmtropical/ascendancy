@@ -7,20 +7,20 @@ extends Node3D
 
 const BOSS_ID: StringName = &"boss_2"
 const STEP: float = 1.0 / 60.0
-const SETTLE_FRAMES: int = 6
+const SETTLE_FRAMES: int = 4
 const SETTLE_LIMIT_SECONDS: float = 240.0
 const LEDGER_PATH: String = "user://knight_shots_progress.cfg"
 ## Cena -> fase, golpe (vazio: o que faz a fase começar), segundos dele, onde o alvo está e onde
 ## fica a câmera (direita dele, altura, frente dele), em metros.
 const SCENES: Dictionary[String, Array] = {
 	"1_costas": [1, &"", 0.3, 4.0, Vector3(1.9, 1.9, -3.0)],
-	"2_adagas": [1, &"twin_fangs", 0.78, 2.2, Vector3(-2.6, 1.5, 2.6)],
+	"2_adagas": [1, &"twin_fangs", 0.74, 2.2, Vector3(-0.9, 1.5, 3.4)],
 	"3_troca": [2, &"vow", 1.2, 5.0, Vector3(-1.8, 1.6, 3.2)],
-	"4_espada": [2, &"cross_cuts", 0.92, 2.6, Vector3(-3.0, 1.5, 3.0)],
+	"4_espada": [2, &"cross_cuts", 0.88, 2.6, Vector3(1.6, 1.5, 3.6)],
 	"5_alto": [2, &"held_overhead", 1.2, 2.6, Vector3(-3.4, 1.4, 1.8)],
 	"6_grito": [3, &"vow", 1.75, 5.0, Vector3(-2.4, 1.7, 6.5)],
 	"7_grito_longe": [3, &"vow", 1.75, 9.0, Vector3(-2.0, 2.4, 11.0)],
-	"8_saque_adagas": [3, &"drawn_fangs", 0.87, 2.0, Vector3(-2.6, 1.5, 2.6)],
+	"8_saque_adagas": [3, &"drawn_fangs", 0.87, 2.0, Vector3(1.0, 1.5, 3.2)],
 	"9_salto": [3, &"drawn_judgement", 0.95, 6.0, Vector3(-4.2, 1.5, 3.4)],
 	"10_folego": [3, &"winded", 0.7, 3.0, Vector3(-2.8, 1.4, 2.6)],
 }

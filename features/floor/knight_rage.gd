@@ -5,8 +5,8 @@ extends Node3D
 ## corpo dele até o fim da luta. Só desenho. Números do Claude, dono não escolheu.
 
 const COLOR: Color = Color(1.0, 0.3, 0.06)
-const FLAMES: int = 46
-const PILLAR: int = 110
+const FLAMES: int = 90
+const PILLAR: int = 260
 const RING_METRES: float = 11.0
 const RING_SECONDS: float = 0.55
 ## Clarão no estouro, luz que fica e quanto demora de um ao outro.
@@ -22,9 +22,9 @@ var _light: OmniLight3D = OmniLight3D.new()
 
 
 func _ready() -> void:
-	_flames = _emitter(FLAMES, 0.75, 0.2, Vector3(0.32, 0.65, 0.24), Vector2(0.9, 2.0))
+	_flames = _emitter(FLAMES, 0.7, 0.11, Vector3(0.34, 0.65, 0.26), Vector2(1.0, 2.4))
 	_flames.position.y = 0.95
-	_pillar = _emitter(PILLAR, 1.2, 0.42, Vector3(0.7, 0.2, 0.7), Vector2(3.0, 9.0))
+	_pillar = _emitter(PILLAR, 1.1, 0.17, Vector3(0.75, 0.3, 0.75), Vector2(3.0, 9.0))
 	_pillar.one_shot = true
 	_pillar.explosiveness = 0.75
 	_ring.mesh = _ring_mesh()
@@ -64,11 +64,17 @@ func _emitter(
 	var emitter: CPUParticles3D = CPUParticles3D.new()
 	var quad: QuadMesh = QuadMesh.new()
 	var fading: Gradient = Gradient.new()
+	var dying: Curve = Curve.new()
 
-	fading.set_color(0, Color.WHITE)
-	fading.set_color(1, Color(0.5, 0.1, 0.05, 0.0))
-	quad.size = Vector2(width, width * 1.7)
+	# amarela embaixo, vermelha em cima, e cada labareda afina até sumir
+	fading.set_color(0, Color(1.0, 2.2, 2.5))
+	fading.set_color(1, Color(0.7, 0.25, 0.3, 0.0))
+	dying.add_point(Vector2(0.0, 1.0))
+	dying.add_point(Vector2(1.0, 0.15))
+	quad.size = Vector2(width, width * 3.2)
 	quad.material = _look(BaseMaterial3D.BILLBOARD_PARTICLES)
+	# somado ao céu claro o fogo ficava rosa
+	(quad.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	emitter.mesh = quad
 	emitter.amount = amount
 	emitter.lifetime = seconds
@@ -82,6 +88,7 @@ func _emitter(
 	emitter.initial_velocity_min = speed.x
 	emitter.initial_velocity_max = speed.y
 	emitter.scale_amount_min = 0.45
+	emitter.scale_amount_curve = dying
 	emitter.color_ramp = fading
 	add_child(emitter)
 
