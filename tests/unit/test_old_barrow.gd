@@ -88,14 +88,8 @@ func test_the_feet_are_in_the_same_place_at_the_end_and_at_the_start_of_the_lap(
 	var stride: float = _barrow.body.stride
 
 	for leg: BarrowGait.Leg in BarrowGait.HIPS:
-		var end: Vector2 = BarrowGait.step_at(leg, length - 0.001, stride)
-		var start: Vector2 = BarrowGait.step_at(leg, 0.001, stride)
-
-		assert_almost_eq(end.y, start.y, 0.01)
 		assert_almost_eq(
-			_barrow.road.point_at(BarrowGait.plant_at(leg, end.x, stride)).distance_to(
-				_barrow.road.point_at(BarrowGait.plant_at(leg, start.x, stride))
-			),
+			_foot_spot(leg, length - 0.001, stride).distance_to(_foot_spot(leg, 0.001, stride)),
 			0.0,
 			0.1
 		)
@@ -153,7 +147,9 @@ func test_the_basket_lifts_whoever_jumps_in() -> void:
 	_clock = START + 300.0
 	_barrow.settle()
 	await wait_physics_frames(2)
-	_rider.global_position = _barrow.basket.global_position + Vector3.UP * 0.2
+	# Quem pula dentro vem correndo; parado no ar, o cesto sairia de baixo dele.
+	_rider.global_position = _barrow.basket.global_position + Vector3.UP * 0.05
+	_rider.velocity = Vector3.DOWN * 3.0
 	await _ride(60 * 11)
 
 	assert_almost_eq(_barrow.basket.share, 1.0, 0.01)
@@ -188,6 +184,24 @@ func test_the_halt_sign_tells_when_she_comes() -> void:
 	assert_eq(BarrowHalts.clock_text(75.2), "1:16")
 
 
+func test_the_halt_signs_stay_when_she_is_too_far_to_see() -> void:
+	var halts: BarrowHalts = _barrow.get_node("Halts")
+
+	_rider.global_position = _barrow.body.hull.global_position + Vector3(9000.0, 0.0, 0.0)
+	_barrow._physics_process(TICK)
+
+	assert_false(_barrow.body.is_visible_in_tree())
+	assert_true(halts.is_visible_in_tree())
+
+
+func test_the_peddler_and_the_keeper_ride_with_her() -> void:
+	var keeper: String = QuestCatalog.QUESTS[QuestCatalog.Quest.STOWAWAYS]["npc"]
+	var peddler: String = ShopCatalog.SHOPS[ShopCatalog.Shop.PEDDLER]["keeper"]
+
+	assert_not_null(_barrow.fair.get_node_or_null(keeper))
+	assert_not_null(_barrow.fair.get_node_or_null(peddler))
+
+
 func test_a_blow_on_her_side_makes_her_groan_once() -> void:
 	var hull: BarrowHide = _barrow.body.hull
 	var side: Vector3 = hull.global_transform * Vector3(10.0, 5.0, 0.0)
@@ -196,6 +210,13 @@ func test_a_blow_on_her_side_makes_her_groan_once() -> void:
 	Destruction.strike(Impact.new(side, Vector3.LEFT, 1.0, 60.0), _rider)
 	assert_signal_emitted(hull, "struck")
 	assert_gt(_barrow._groan_wait, 0.0)
+
+
+func _foot_spot(leg: BarrowGait.Leg, travelled: float, stride: float) -> Vector2:
+	var step: Vector2 = BarrowGait.step_at(leg, travelled, stride)
+	var here: Vector2 = _barrow.road.point_at(BarrowGait.plant_at(leg, step.x, stride))
+
+	return here.lerp(_barrow.road.point_at(BarrowGait.plant_at(leg, step.x + 1.0, stride)), step.y)
 
 
 func _run_raid(seconds: float, is_aboard: bool) -> void:

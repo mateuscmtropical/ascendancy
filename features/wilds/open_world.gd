@@ -198,6 +198,9 @@ func _listen_to_map() -> void:
 	if map != null:
 		map.travel_chosen.connect(travel_to)
 
+		if barrow != null:
+			map.barrow_spot = barrow.whereabouts
+
 
 func _open_dungeons() -> void:
 	for place: WildsPlace in _ground_clearing.pads.places:

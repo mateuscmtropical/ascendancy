@@ -1,14 +1,15 @@
 class_name ShopCatalog
 ## As lojas da praça que vendem: o nome na tela, quem atende (o nó do lojista em Townsfolk, no
-## hub.tscn), o prefixo das falas dele (art/audio/voices/<voz>_<fala>.ogg, de
-## tools_src/generate_shop_voices.py) e a vitrine, na ordem da tela. Cada loja vende só o que é
-## do ofício dela e nenhum item está em duas vitrines (o ferreiro as armas, o armeiro o ferro de
-## vestir, o alfaiate a roupa, como as lojas de armas, armaduras e itens do Dragon Quest), e cada
-## uma só compra o que faz sentido para ela: as categorias de "buys" (TRADE_BY_ITEM diz a de cada
-## item; a roupa sorteada vale pela do tipo dela). Porquês em
+## hub.tscn; com "aboard", o da feira da Old Barrow, BarrowFair), o prefixo das falas dele
+## (art/audio/voices/<voz>_<fala>.ogg, de tools_src/generate_shop_voices.py) e a vitrine, na ordem
+## da tela. Cada loja vende só o que é do ofício dela e nenhum item está em duas vitrines (o
+## ferreiro as armas, o armeiro o ferro de vestir, o alfaiate a roupa, como as lojas de armas,
+## armaduras e itens do Dragon Quest), e cada uma só compra o que faz sentido para ela: as
+## categorias de "buys" (TRADE_BY_ITEM diz a de cada item; a roupa sorteada vale pela do tipo dela).
+## Porquês em
 ## docs/review/economia_referencias.md e docs/review/equipamento_referencias.md.
 
-enum Shop { SMITH, INN, MAGIC, ALCHEMY, GENERAL, ARMOR, TAILOR }
+enum Shop { SMITH, INN, MAGIC, ALCHEMY, GENERAL, ARMOR, TAILOR, PEDDLER }
 ## As falas de cada lojista: ao abrir, ao fechar, ao vender para o jogador, ao comprar dele e
 ## quando as moedas não pagam.
 enum Line { GREETING, FAREWELL, BUY, SELL, POOR }
@@ -88,6 +89,28 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"buys": [&"cloth", &"hide"],
 		"stock":
 		[&"luvas_couro", &"botas_couro", &"capuz", &"capa_viagem", &"gibao", &"sobretudo_couro"],
+	},
+	# O mascate compra de tudo: é quem passa onde não há loja. A voz é emprestada até gravar a dele.
+	Shop.PEDDLER:
+	{
+		"name": "Barrow Fair",
+		"keeper": &"BarrowPeddler",
+		"aboard": true,
+		"voice": "general",
+		"buys":
+		[
+			&"weapon",
+			&"metal",
+			&"cloth",
+			&"bone",
+			&"hide",
+			&"reagent",
+			&"magic",
+			&"food",
+			&"medicine",
+			&"potion"
+		],
+		"stock": [&"roasted_boar_meat"],
 	},
 }
 

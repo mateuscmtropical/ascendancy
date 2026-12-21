@@ -60,26 +60,26 @@ const PEOPLE: Array[Dictionary] = [
 		"idle": &"ual1/Sitting_Talking",
 	},
 ]
-## Cena, lugar, giro em graus e tamanho.
+## Cena (ou peça pintada da vila, WildsPlaceShapes), lugar, giro em graus e tamanho.
 const GOODS: Array[Array] = [
 	["res://art/props/Stall_Empty.gltf", Vector3(-3.7, 17.0, -0.4), 90.0, 1.0],
-	["res://art/town/village_goods/stall_fruit.gltf", Vector3(-3.7, 17.0, -0.4), 90.0, 1.0],
+	[&"stall_fruit", Vector3(-3.7, 17.0, -0.4), 90.0, 1.0],
 	["res://art/props/Stall_Empty.gltf", Vector3(3.7, 17.0, -1.6), -90.0, 1.0],
-	["res://art/town/village_goods/stall_cloth.gltf", Vector3(3.7, 17.0, -1.6), -90.0, 1.0],
+	[&"stall_cloth", Vector3(3.7, 17.0, -1.6), -90.0, 1.0],
 	["res://art/props/Barrel_Apples.gltf", Vector3(-4.6, 17.0, 1.5), 20.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", Vector3(4.6, 17.0, 0.6), 12.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", Vector3(-2.3, 13.2, -12.7), -8.0, 1.0],
 	["res://art/props/Barrel.gltf", Vector3(-1.6, 13.2, -12.5), 0.0, 1.0],
-	["res://art/town/village_goods/flower_tub.gltf", Vector3(-2.6, 17.0, -5.3), 0.0, 0.8],
-	["res://art/town/village_goods/flower_tub.gltf", Vector3(2.6, 17.0, -5.3), 40.0, 0.8],
-	["res://art/town/village_goods/flower_tub.gltf", Vector3(-4.4, 17.0, 3.2), 70.0, 0.8],
-	["res://art/town/village_goods/flower_tub.gltf", Vector3(4.4, 17.0, 3.2), 10.0, 0.8],
+	[&"flower_tub", Vector3(-2.6, 17.0, -5.3), 0.0, 0.8],
+	[&"flower_tub", Vector3(2.6, 17.0, -5.3), 40.0, 0.8],
+	[&"flower_tub", Vector3(-4.4, 17.0, 3.2), 70.0, 0.8],
+	[&"flower_tub", Vector3(4.4, 17.0, 3.2), 10.0, 0.8],
 	["res://art/old_barrow/bell.gltf", Vector3(0.0, 16.0, 10.6), 0.0, 1.0],
 ]
 ## O banco da frente é uma tábua de caixote: a guardiã deixa quem viaja sentar de olho na estrada.
 const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
-const TREE: String = "res://art/town/village_goods/shade_tree.gltf"
+const TREE: StringName = &"shade_tree"
 const TREE_AT: Vector3 = Vector3(0.0, 16.3, 1.2)
 const TREE_BOX: Vector3 = Vector3(0.7, 4.0, 0.7)
 const LANTERNS: Array[Vector3] = [
@@ -135,7 +135,7 @@ func _ready() -> void:
 
 ## A árvore fica fora da feira: ela é parte do perfil da colina, vista de longe.
 static func tree() -> Node3D:
-	var found: Node3D = (load(TREE) as PackedScene).instantiate()
+	var found: Node3D = _painted(TREE)
 	var trunk: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
@@ -206,13 +206,23 @@ func _person(person: Dictionary) -> WalkingNpc:
 	return npc
 
 
-func _put(path: String, at: Vector3, turn: float, size: float) -> void:
-	var item: Node3D = (load(path) as PackedScene).instantiate()
+func _put(what: Variant, at: Vector3, turn: float, size: float) -> void:
+	var item: Node3D = (
+		_painted(what) if what is StringName else (load(what) as PackedScene).instantiate()
+	)
 
 	item.position = at
 	item.rotation.y = deg_to_rad(turn)
 	item.scale *= size
 	add_child(item)
+
+
+static func _painted(shape: StringName) -> MeshInstance3D:
+	var item: MeshInstance3D = MeshInstance3D.new()
+
+	item.mesh = WildsPlaceShapes.mesh_of(shape)
+
+	return item
 
 
 func _light(light: Vector4) -> void:

@@ -4,8 +4,10 @@ extends Node3D
 ## banco e uma lanterna. A placa conta o tempo de verdade (BarrowTimetable), para ninguém esperar
 ## à toa. Números do Claude, dono não escolheu.
 
-## Do meio da estrada para o lado, fora da pista dela.
-const ASIDE: float = 12.5
+## Do meio da estrada para o lado, fora da pista dela, e quanto atrás do meio dela: ao pé da cauda,
+## por onde se embarca.
+const ASIDE: float = 13.0
+const BEHIND: float = 31.0
 const SIGHT: float = 140.0
 const READ_DISTANCE: float = 26.0
 const TICK_SECONDS: float = 0.5
@@ -25,7 +27,7 @@ func _init(walker: OldBarrow) -> void:
 
 func _ready() -> void:
 	for halt in barrow.road.halts:
-		_stops.append(_stop(halt["travelled"]))
+		_stops.append(_stop(float(halt["travelled"]) - BEHIND))
 		add_child(_stops.back())
 
 

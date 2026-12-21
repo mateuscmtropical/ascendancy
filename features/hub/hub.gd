@@ -242,7 +242,21 @@ func _open_quests() -> void:
 	add_child(QuestTracker.new(quest_log))
 
 	for quest in QuestCatalog.QUESTS:
-		_quest_giver_of(quest).add_child(QuestGiver.new(quest, quest_log, dialog))
+		var giver: Node3D = _quest_giver_of(quest)
+
+		if giver != null:
+			giver.add_child(QuestGiver.new(quest, quest_log, dialog))
+
+
+## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
+## Barrow (nulo no mundo que não tem a estrada dela).
+func _someone(data: Dictionary, role: String) -> Node3D:
+	var crowd: Node3D = _townsfolk
+
+	if data.has("aboard"):
+		crowd = null if _world.barrow == null else _world.barrow.fair
+
+	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 
 
 func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
@@ -250,7 +264,7 @@ func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
 	var npc: WalkingNpc = null
 
 	if data.has("npc"):
-		return _townsfolk.get_node(String(data["npc"]))
+		return _someone(data, "npc")
 
 	npc = WALKING_NPC_SCENE.instantiate()
 	npc.name = String(data["voice"]).capitalize() + "Quest"
@@ -264,7 +278,7 @@ func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
 
 
 func _open_counter(shop: ShopCatalog.Shop, screen: ShopScreen) -> void:
-	var keeper: Node3D = _townsfolk.get_node_or_null(String(ShopCatalog.SHOPS[shop]["keeper"]))
+	var keeper: Node3D = _someone(ShopCatalog.SHOPS[shop], "keeper")
 
 	if keeper == null:
 		return

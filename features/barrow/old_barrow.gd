@@ -75,10 +75,16 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	moment = timetable.moment_at(clock.call())
 	_groan_wait = maxf(_groan_wait - delta, 0.0)
-	visible = _away() < SIGHT
+	_show(_away() < SIGHT)
 
-	if visible:
+	if body.visible:
 		_move(delta)
+
+
+## As placas das paradas ficam: é longe dela que se quer saber quando ela vem.
+func _show(is_in_sight: bool) -> void:
+	for part: Node3D in [body, basket, raid]:
+		part.visible = is_in_sight
 
 
 ## Põe tudo em pose neste instante, sem esperar a física (nascimento, testes, prints).

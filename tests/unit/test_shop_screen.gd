@@ -117,7 +117,12 @@ func test_every_keeper_has_all_lines_and_stands_in_the_hub() -> void:
 	var hub_text: String = FileAccess.get_file_as_string(HUB_SCENE_PATH)
 
 	for shop in ShopCatalog.SHOPS:
-		assert_true(hub_text.contains('name="%s"' % ShopCatalog.SHOPS[shop]["keeper"]), str(shop))
+		var keeper: String = ShopCatalog.SHOPS[shop]["keeper"]
+
+		assert_true(
+			hub_text.contains('name="%s"' % keeper) or ShopCatalog.SHOPS[shop].has("aboard"),
+			str(shop)
+		)
 		_assert_all_lines(shop)
 
 

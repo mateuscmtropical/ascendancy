@@ -30,7 +30,7 @@ DECK_HALF = (5.6, 7.0)
 LANDING_Y = 13.2
 LANDING = (-3.0, 6.6, -14.0, -12.0)
 TAIL_TOP = (9.3, -19.0)
-WOOD = [srgb(tone) for tone in ("8A5F3B", "7A5232", "9C7048")]
+WOOD = [srgb(tone) for tone in ("D9B48A", "C49C70", "E6C69C")]
 ROPE = srgb("B99B66")
 
 
