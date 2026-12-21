@@ -73,6 +73,10 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 
 `tools_src/compose_dragon_sounds.py` makes the dragon spell's sounds in `art/audio/dragon/` (`portal_burst`, `roar_exit`, `roar_attack`, `boom`, `cast_loop`) from recordings already listed in the tables above, slowed down, distorted and layered with synthesised sub-bass, noise and tones: `rpg_creature_roar_02`, `rpg_creature_roar_03` (rubberduck), `alligator_bellow_1` (public domain), `wolf_growl_joseagudelo`, `wolf_snarl_qubodup`, `goblin_snarl_windup_qubodup`, `cannon_blast`, `distant_explosion`, `synthetic_explosion`, `thunder_crack`, `thunder_roll`, `earthquake_rumble`, `rock_falling`, `rock_breaking`, `fire_burst_flash`, `fire_whoosh_deep`, `rpg_spell_fire_07`, `flamethrower_blast`, `flamethrower_roar` (all CC0 1.0) and `stallion_call_3`, `stallion_call_4` (Lemasson et al., CC BY 4.0, changed: cut, slowed down and mixed into `roar_attack` and, the first one, `roar_exit`). No new recording was added.
 
+### The forsworn knight
+
+`tools_src/compose_knight_sounds.py` layers CC0 recordings already listed above into the boss's own sounds in `art/audio/knight/` (steps, effort, the cut of the daggers and of the sword, each weapon drawn, a blow turned away by the steel, the slam, the roar, the lost breath, the fall): `rpg_item_stone_02`, `rpg_chain_01`–`03`, `rpg_metal_02`, `rpg_metal_03`, `rpg_creature_roar_02`, `rpg_creature_roar_03`, `swish_1`, `swish_5`, `bandit_grunt_haeldb_1`–`2`, `bandit_yell_haeldb_1`–`2`, `creature80_nose`, `cannon_blast`, `rock_breaking`, `rock_falling`. Nothing is synthesised but the reverb.
+
 ### Economy sounds and NPC voices
 
 `tools_src/compose_shop_sounds.py` mixes the coin recordings `rpg_item_coins_01.wav`–`rpg_item_coins_04.wav` and `rpg_item_misc_03.wav` (from "80 CC0 RPG SFX" by rubberduck, CC0 1.0, https://opengameart.org/content/80-cc0-rpg-sfx, checked 2026-12-07) into `art/audio/coin.wav`, `shop_buy.wav`, `shop_sell.wav` and `loot_pickup.wav`; the shop door bell (`shop_open.wav`, `shop_close.wav`) and `level_up.wav` are synthesised there (original work, MIT).
