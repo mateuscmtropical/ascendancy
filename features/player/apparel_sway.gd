@@ -56,11 +56,16 @@ const BODY_CAPSULES: Array[Array] = [
 ## it through the flank to the belly (recording of 20/12). As in Elden Ring, a cape overshoots
 ## against the legs and settles. Number of Claude, the owner did not choose it.
 const FRONT_WALL: float = 0.02
+## Quanto as placas do cavaleiro passam do corpo.
+const KNIGHT_PADDING: float = 0.05
+
+var _padding: float = 0.0
 
 
 ## Põe em body os ossos soltos que a peça (esqueleto piece) traz e devolve o simulador que os
-## balança, já filho de body; null se a peça não traz nenhum.
-static func attach(piece: Skeleton3D, body: Skeleton3D) -> ApparelSway:
+## balança, já filho de body; null se a peça não traz nenhum. padding: quanto a armadura sob o pano
+## passa do corpo (as cápsulas crescem isso).
+static func attach(piece: Skeleton3D, body: Skeleton3D, padding: float = 0.0) -> ApparelSway:
 	var bones: Array = sway_bones(piece)
 	var sway: ApparelSway
 
@@ -71,6 +76,7 @@ static func attach(piece: Skeleton3D, body: Skeleton3D) -> ApparelSway:
 		_graft(bone_name, piece, body)
 
 	sway = ApparelSway.new()
+	sway._padding = padding
 	body.add_child(sway)
 	sway._hang(bones)
 
@@ -116,7 +122,7 @@ func _hang(bones: Array) -> void:
 		_hang_chain(index, roots[index], bones)
 
 	for capsule: Array in BODY_CAPSULES:
-		_add_capsule(capsule[0], capsule[1], capsule[2], capsule[3])
+		_add_capsule(capsule[0], capsule[1], capsule[2] + _padding, capsule[3])
 
 	_add_front_wall()
 

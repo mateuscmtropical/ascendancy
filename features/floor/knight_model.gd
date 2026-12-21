@@ -46,7 +46,7 @@ func _ready() -> void:
 
 	_add_clips()
 	_hold(sword, skeleton)
-	ApparelSway.attach(skeleton, skeleton)
+	ApparelSway.attach(skeleton, skeleton, ApparelSway.KNIGHT_PADDING)
 	_eyes = _own_material(_body, EYES_MATERIAL)
 	_veins = _own_material(_body, VEINS_MATERIAL)
 	_runes = _own_material(sword, RUNES_MATERIAL)

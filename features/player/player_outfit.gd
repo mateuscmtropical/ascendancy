@@ -31,6 +31,10 @@ const HIDES_HAIR: Dictionary[StringName, bool] = {
 }
 const HAIR_PREFIX: String = "Hair_"
 const FEMALE_PREFIX: String = "Female_"
+## Capas feitas para cair sobre placas: as cápsulas do balanço crescem isto.
+const CLOTH_PADDING: Dictionary[StringName, float] = {
+	&"capa_cavaleiro": ApparelSway.KNIGHT_PADDING,
+}
 ## A roupa do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha -> peças que
 ## juntas a cobrem inteira. Sem isso a ombreira, as braçadeiras e o cinto dele furavam as placas.
 const COVERED_BY: Dictionary[String, Array] = {
@@ -136,7 +140,9 @@ func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
 static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshInstance3D:
 	var scene: Node = (load(WORN_PATH % [item, sex]) as PackedScene).instantiate()
 	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	var sway: ApparelSway = ApparelSway.attach(mesh.get_parent() as Skeleton3D, skeleton)
+	var sway: ApparelSway = ApparelSway.attach(
+		mesh.get_parent() as Skeleton3D, skeleton, CLOTH_PADDING.get(item, 0.0)
+	)
 
 	mesh.get_parent().remove_child(mesh)
 	scene.free()

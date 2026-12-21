@@ -36,6 +36,7 @@ SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "esc
 CAPE_ROWS, CAPE_COLUMNS = 15, 9  # os de build_apparel.cape
 CAPE_FLARE = 1.6  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
 CAPE_HEM = 0.1  # metros do chão
+CAPE_ROOM = 0.022  # folga do pano sobre as placas
 
 
 def slots(armature, meshes: dict, sex: str) -> dict:
@@ -45,7 +46,7 @@ def slots(armature, meshes: dict, sex: str) -> dict:
     return {
         "elmo_cavaleiro": lambda: helm.helm(armature, meshes),
         "peitoral_cavaleiro": lambda: breastplate(armature, body, sleeves, legs),
-        "capa_cavaleiro": lambda: cape(armature, body, sleeves),
+        "capa_cavaleiro": lambda: cape(armature, body, sleeves, legs),
         "manoplas_cavaleiro": lambda: gauntlets(armature, sleeves),
         "grevas_cavaleiro": lambda: greaves(armature, legs, feet),
     }
@@ -55,7 +56,7 @@ def slots(armature, meshes: dict, sex: str) -> dict:
 
 def breastplate(armature, body, sleeves, legs) -> list:
     """Peitoral: couraça, gorjal, fraldão, ombreiras, a cota por baixo (tronco e braços: a roupa do herói não aparece
-    nas frestas), as escarcelas e os panos da cintura."""
+    nas frestas), as escarcelas e o pano da frente (atrás, um pano preso no quadril furava a capa)."""
     drop_trinkets(body)
     pelvis = apparel.bone_head(armature, "pelvis")
     calf = apparel.bone_head(armature, "calf_l").z
@@ -69,7 +70,6 @@ def breastplate(armature, body, sleeves, legs) -> list:
         apparel.shell(armature, legs, "calcao", 0.008, lambda g, p, s: not g.startswith(("thigh", "calf", "foot")), MAIL),
         *(piece for side, step in ((side, step) for side in hip for step in range(2)) for piece in tasset(armature, side, hip[side], step)),
         hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.08), 0.105, calf - 0.05, 9),
-        hanging_sheet(armature, "saia", pelvis, hip_y + 0.08, 0.16, calf - 0.10, 12),
     ]
 
 
@@ -147,10 +147,16 @@ def leg(armature, side: str, tree) -> list:
     ]
 
 
-def cape(armature, body, sleeves) -> list:
+def cape(armature, body, sleeves, legs) -> list:
     """Capa: a de build_apparel (pano das costas em ossos soltos), azul-marinho, larga e até perto do chão, com a
     barra em farrapos."""
-    cloak = apparel.cape(armature, [body, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
+    # moldada sobre as placas (a couraça e o fraldão furavam o pano), que só servem de forma e saem
+    plates = trunk(armature, body, legs)
+    apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE = CAPE_ROOM, 0.0
+    cloak = apparel.cape(armature, [*plates, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
+
+    for obj in plates:
+        bpy.data.objects.remove(obj, do_unlink=True)
 
     torn(cloak, CAPE_ROWS, CAPE_COLUMNS, 0.35, 4)
 

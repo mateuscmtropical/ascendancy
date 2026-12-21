@@ -202,7 +202,12 @@ def hero(sex: str) -> tuple:
 
 
 def full_set(sex: str) -> None:
-    _, _, everything = hero(sex)
+    body, _, everything = hero(sex)
+
+    # como o PlayerOutfit: a roupa dele some sob o set fechado
+    for cloth in (obj for obj in body if "_Ranger_" in obj.name):
+        cloth.hide_render = True
+
     sheet([whole(everything, f"set_{sex}_{view}", view) for view in VIEWS], 4, f"set_{sex}")
 
 
