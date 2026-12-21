@@ -1,0 +1,68 @@
+class_name HandGear
+extends RefCounted
+## What the Inventory puts in each hand, as WeaponHands asks for it: the names of the models and
+## what the left hand has (a shield, a weapon or nothing).
+
+## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
+const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
+	ItemCatalog.Slot.MAIN_HAND: WeaponHands.MAIN_WEAPON,
+	ItemCatalog.Slot.OFF_HAND: WeaponHands.OFF_WEAPON,
+}
+
+var inventory: Inventory
+
+
+func has_any() -> bool:
+	return has_main() or off_weapon() != ""
+
+
+func has_main() -> bool:
+	return main_weapon() != ""
+
+
+## O nome do glb da arma da direita, ou vazio se não há.
+func main_weapon() -> String:
+	return _model_in(ItemCatalog.Slot.MAIN_HAND)
+
+
+## O da esquerda: um escudo ou uma arma.
+func off_weapon() -> String:
+	return _model_in(ItemCatalog.Slot.OFF_HAND)
+
+
+func has_shield() -> bool:
+	return off_weapon() != "" and not has_off_blade()
+
+
+## A weapon, not a shield, in the left hand.
+func has_off_blade() -> bool:
+	return ItemCatalog.slot_of(_item_in(ItemCatalog.Slot.OFF_HAND)) == ItemCatalog.Slot.MAIN_HAND
+
+
+## A weapon in each hand, both of a kind: they strike together.
+func is_pair() -> bool:
+	var right: StringName = _item_in(ItemCatalog.Slot.MAIN_HAND)
+	var left: StringName = _item_in(ItemCatalog.Slot.OFF_HAND)
+
+	return (
+		right != &""
+		and has_off_blade()
+		and ItemCatalog.moveset_of(right) == ItemCatalog.moveset_of(left)
+	)
+
+
+## Duas mãos só numa arma de verdade e que tenha cabo para a segunda mão (a adaga não tem).
+func allows_two_hands() -> bool:
+	return has_main() and ItemCatalog.allows_two_hands(StringName(main_weapon()))
+
+
+func _item_in(slot: ItemCatalog.Slot) -> StringName:
+	return inventory.equipped_in(slot) if inventory != null else &""
+
+
+func _model_in(slot: ItemCatalog.Slot) -> String:
+	if inventory == null:
+		return DEFAULT_WEAPON_BY_SLOT[slot]
+
+	# O nome do modelo, não o do item: a arma de um chefe (BossPrizes) pode usar o da arma comum.
+	return ItemCatalog.info(_item_in(slot)).get("model", "").get_file().get_basename()

@@ -123,7 +123,7 @@ func test_two_hands_on_the_hilt_stop_the_world_longer() -> void:
 func test_a_heavy_weapon_stops_the_world_longer() -> void:
 	_spawn_boar(CREATURE_AHEAD)
 	_hands.set_armed(true)
-	_fighter.weapon_weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
+	_fighter.weapon.weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
 	_press_and_strike()
 
 	assert_eq(_felt, [HEAVY_FEEL])

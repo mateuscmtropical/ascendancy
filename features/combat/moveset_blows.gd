@@ -4,6 +4,9 @@ extends RefCounted
 ## held, out of a roll and at a sprint. A spear and a dagger lunge in all three: the sword cut they
 ## shared there was part of what made every weapon feel the same (P45).
 
+## How a blow holds the weapons: one hand, both on one hilt, or one in each striking together.
+enum Grip { ONE_HAND, TWO_HANDS, TWIN }
+
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
 const Moveset = FighterMoves.Moveset
@@ -49,4 +52,19 @@ const GREAT_RUNNING: Dictionary[Moveset, Move] = {
 	Moveset.SMASH: Move.GREAT_RUNNING,
 	Moveset.STAB: Move.GREAT_THRUST_RUNNING,
 	Moveset.CLUB: Move.GREAT_RUNNING,
+}
+## ponytail: two weapons together play the blows of one until the twin ones are baked (P50).
+const CHAIN_BY_GRIP: Dictionary[Grip, Dictionary] = {
+	Grip.ONE_HAND: FighterMoves.CHAIN_BY_MOVESET,
+	Grip.TWO_HANDS: FighterMoves.GREAT_CHAIN_BY_MOVESET,
+	Grip.TWIN: FighterMoves.CHAIN_BY_MOVESET,
+}
+const HEAVY_BY_GRIP: Dictionary[Grip, Dictionary] = {
+	Grip.ONE_HAND: HEAVY, Grip.TWO_HANDS: GREAT_HEAVY, Grip.TWIN: HEAVY
+}
+const ROLL_BY_GRIP: Dictionary[Grip, Dictionary] = {
+	Grip.ONE_HAND: ROLL, Grip.TWO_HANDS: GREAT_ROLL, Grip.TWIN: ROLL
+}
+const RUNNING_BY_GRIP: Dictionary[Grip, Dictionary] = {
+	Grip.ONE_HAND: RUNNING, Grip.TWO_HANDS: GREAT_RUNNING, Grip.TWIN: RUNNING
 }

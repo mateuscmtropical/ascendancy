@@ -260,7 +260,7 @@ func test_armed_attack_button_slashes_and_leaves_a_trail() -> void:
 
 	while fighter.is_attacking() and fighter.move_seconds() <= strike_seconds:
 		await get_tree().process_frame
-		saw_ribbon = saw_ribbon or hands._trail.is_fading()
+		saw_ribbon = saw_ribbon or hands._carried.main_trail.is_fading()
 
 	assert_eq(fighter.current_move(), UnarmedFighter.Move.SLASH_DIAGONAL, "a tap stays light")
 	assert_true(saw_ribbon, "the blade leaves a ribbon while it cuts")

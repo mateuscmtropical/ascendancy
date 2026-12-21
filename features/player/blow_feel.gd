@@ -56,7 +56,7 @@ func _on_strike_reached(move: UnarmedFighter.Move) -> void:
 
 	_has_felt_strike = false
 
-	if fighter.current_attack() != UnarmedFighter.Attack.SLASH:
+	if not UnarmedFighter.BLADES_BY_ATTACK.has(fighter.current_attack()):
 		return
 
 	if move == UnarmedFighter.Move.SLASH_PLUNGE:

@@ -59,7 +59,7 @@ enum Move {
 enum Moveset { CUT, THRUST, SMASH, STAB, CLUB }
 
 ## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
-## Os golpes da lâmina: só eles mudam com a arma (weapon_speed).
+## Os golpes da lâmina: só eles mudam com a arma (WieldedWeapon.speed).
 const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.SLASH_DIAGONAL: true,
 	Move.SLASH_HORIZONTAL: true,

@@ -194,7 +194,7 @@ func test_the_prize_weapon_goes_to_the_hand() -> void:
 	_inventory.equip(&"oathbreaker")
 
 	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
-	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+	assert_eq(_hands()._gear.main_weapon(), "espada_renegada")
 
 
 # Revisão de 21/12: punir pela barra deixava passar a carne crua (0,476 por quadro), punia a subida

@@ -33,7 +33,7 @@ static func is_cutting(fighter: UnarmedFighter) -> bool:
 	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
 	var from_strike: float = fighter.move_seconds() - strike_seconds
 	var is_slashing: bool = (
-		fighter.is_attacking() and fighter.current_attack() == UnarmedFighter.Attack.SLASH
+		fighter.is_attacking() and UnarmedFighter.BLADES_BY_ATTACK.has(fighter.current_attack())
 	)
 
 	return is_slashing and from_strike >= -LEAD_SECONDS and from_strike <= TAIL_SECONDS
@@ -58,9 +58,9 @@ func _exit_tree() -> void:
 	RenderingServer.frame_pre_draw.disconnect(_catch_up)
 
 
-## Just before the frame is drawn, after the skeleton moved the hand: the newest edge goes where the
-## blade is drawn. Read in _process it lagged a frame behind, and in a fast cut the ribbon hung in the
-## air apart from the blade (blind review, 2026-12-13).
+## Just before the frame is drawn, after the skeleton moved the hand: the newest edge goes where
+## the blade is drawn. Read in _process it lagged a frame behind, and in a fast cut the ribbon
+## hung in the air apart from the blade (blind review, 2026-12-13).
 func _catch_up() -> void:
 	var last: int = _tips.size() - 1
 
