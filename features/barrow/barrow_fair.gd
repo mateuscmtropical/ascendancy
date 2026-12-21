@@ -6,6 +6,7 @@ extends Node3D
 
 const KEEPER: String = "BarrowKeeper"
 const PEDDLER: String = "BarrowPeddler"
+const MINSTREL: String = "BarrowMinstrel"
 const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 const BODY_PATH: String = "res://art/characters/%s.gltf"
 ## Até aqui a gente e as miudezas aparecem; volta a sumir com folga.
@@ -59,6 +60,54 @@ const PEOPLE: Array[Dictionary] = [
 		"facing": 0.0,
 		"idle": &"ual1/Sitting_Talking",
 	},
+	{
+		"name": "BarrowBaker",
+		"body": "villager_female",
+		"hair": Color("5b2f1a"),
+		"spot": Vector3(-4.6, 17.0, -3.0),
+		"facing": 90.0,
+		"idle": &"ual1/Idle",
+	},
+	{
+		"name": "BarrowGlassblower",
+		"body": "villager_male",
+		"hair": Color("2a2420"),
+		"spot": Vector3(4.65, 17.0, -3.6),
+		"facing": -90.0,
+		"idle": &"ual2/Idle_FoldArms",
+	},
+	{
+		"name": "BarrowCook",
+		"body": "adventurer_male",
+		"hair": Color("b06a2c"),
+		"spot": Vector3(4.65, 17.0, 2.1),
+		"facing": -90.0,
+		"idle": &"ual1/Idle_Talking",
+	},
+	{
+		"name": "BarrowEater",
+		"body": "villager_female",
+		"hair": Color("c99a4e"),
+		"spot": Vector3(2.35, 17.0, 3.95),
+		"facing": 150.0,
+		"idle": &"ual1/Sitting_Talking",
+	},
+	{
+		"name": MINSTREL,
+		"body": "adventurer_male",
+		"hair": Color("3a2a22"),
+		"spot": Vector3(-3.7, 17.0, 3.9),
+		"facing": 125.0,
+		"idle": &"ual1/Idle",
+	},
+	{
+		"name": "BarrowListener",
+		"body": "adventurer_female",
+		"hair": Color("8a4a2a"),
+		"spot": Vector3(-2.0, 17.0, 2.9),
+		"facing": -60.0,
+		"idle": &"ual1/Idle_Talking",
+	},
 ]
 ## Cena (ou peça pintada da vila, WildsPlaceShapes), lugar, giro em graus e tamanho.
 const GOODS: Array[Array] = [
@@ -66,7 +115,13 @@ const GOODS: Array[Array] = [
 	[&"stall_fruit", Vector3(-3.7, 17.0, -0.4), 90.0, 1.0],
 	["res://art/props/Stall_Empty.gltf", Vector3(3.7, 17.0, -1.6), -90.0, 1.0],
 	[&"stall_cloth", Vector3(3.7, 17.0, -1.6), -90.0, 1.0],
-	["res://art/props/Barrel_Apples.gltf", Vector3(-4.6, 17.0, 1.5), 20.0, 1.0],
+	["res://art/props/Stall_Empty.gltf", Vector3(-3.7, 17.0, -3.0), 90.0, 1.0],
+	[&"stall_bread", Vector3(-3.7, 17.0, -3.0), 90.0, 1.0],
+	["res://art/props/Stall_Empty.gltf", Vector3(3.7, 17.0, -3.75), -90.0, 1.0],
+	["res://art/old_barrow/wares.gltf", Vector3.ZERO, 0.0, 1.0],
+	["res://art/props/Stool.gltf", Vector3(2.35, 17.0, 3.95), 0.0, 0.8],
+	["res://art/props/Stool.gltf", Vector3(3.8, 17.0, 3.4), 0.0, 0.8],
+	["res://art/props/Barrel_Apples.gltf", Vector3(-4.75, 17.0, 0.75), 20.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", Vector3(4.6, 17.0, 0.6), 12.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", Vector3(-2.3, 13.2, -12.7), -8.0, 1.0],
 	["res://art/props/Barrel.gltf", Vector3(-1.6, 13.2, -12.5), 0.0, 1.0],
@@ -76,6 +131,8 @@ const GOODS: Array[Array] = [
 	[&"flower_tub", Vector3(4.4, 17.0, 3.2), 10.0, 0.8],
 	["res://art/old_barrow/bell.gltf", Vector3(0.0, 16.0, 10.6), 0.0, 1.0],
 ]
+## A fumaça do caldeirão sai daqui (ChimneySmoke acha pelo grupo) e fica para trás com ela andando.
+const KETTLE_MOUTH: Vector3 = Vector3(3.75, 18.0, 2.05)
 ## O banco da frente é uma tábua de caixote: a guardiã deixa quem viaja sentar de olho na estrada.
 const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
@@ -126,6 +183,7 @@ func _init() -> void:
 		_light(light)
 
 	_seat()
+	_smoke()
 
 
 func _ready() -> void:
@@ -238,6 +296,15 @@ func _light(light: Vector4) -> void:
 	lamp.distance_fade_length = 40.0
 	lamp.add_to_group(DayNightCycle.NIGHT_LIGHTS_GROUP)
 	add_child(lamp)
+
+
+func _smoke() -> void:
+	var mouth: Marker3D = Marker3D.new()
+
+	mouth.position = KETTLE_MOUTH
+	mouth.scale = Vector3.ONE * 0.4
+	mouth.add_to_group(ChimneySmoke.CHIMNEY_GROUP)
+	add_child(mouth)
 
 
 func _seat() -> void:

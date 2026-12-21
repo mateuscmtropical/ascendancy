@@ -203,13 +203,20 @@ func _open_tavern() -> void:
 
 ## A musicista do coreto toca alaúde e a música sai dele.
 func _open_bandstand() -> void:
+	_give_lute(_townsfolk.get_node(^"Bard"))
+
+	if _world.barrow != null:
+		_give_lute(_world.barrow.fair.get_node(BarrowFair.MINSTREL))
+
+
+func _give_lute(minstrel: Node3D) -> void:
 	var bard: BandstandBard = BandstandBard.new()
 
 	bard.name = "Bandstand"
 	bard.day_night = _day_night
 	bard.listener = _player
 	bard.soundscape = _world_audio.get_node("Soundscape")
-	_townsfolk.get_node(^"Bard").add_child(bard)
+	minstrel.add_child(bard)
 
 
 func _open_chimneys() -> void:

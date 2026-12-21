@@ -60,6 +60,7 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 	add_child(basket)
 	add_child(raid)
 	body.hull.add_child(BarrowFair.tree())
+	body.hull.add_child(BarrowGreens.new())
 	body.hull.add_child(fair)
 	body.hull.struck.connect(feel_blow)
 	raid.hull = body.hull

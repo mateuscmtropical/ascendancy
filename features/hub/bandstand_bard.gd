@@ -4,7 +4,8 @@ extends Node3D
 ## sai dele (som posicional), sumindo com a distância, como os bardos de Skyrim e de The Witcher 3.
 ## Perto dela a trilha da vila abaixa, para só se ouvir o alaúde; de noite ela descansa, com ele nas
 ## costas (a música da noite é a da taverna). A peça é só de alaúde, com a melodia da vila
-## (tools_src/compose_bandstand_lute.py). Filho do morador que está no coreto (Hub).
+## (tools_src/compose_bandstand_lute.py). Filho do morador que está no coreto (Hub) e do menestrel
+## da feira da Old Barrow; a trilha só obedece a quem está sendo ouvido.
 ## Distâncias, volumes e horário: números do Claude, dono não escolheu.
 
 const TUNE: AudioStream = preload("res://art/audio/music/bandstand_lute.ogg")
@@ -52,11 +53,14 @@ func _process(delta: float) -> void:
 func advance(delta: float, is_day: bool) -> void:
 	var distance: float = listener.global_position.distance_to(global_position)
 	var is_heard: bool = is_day and distance < HEARING_DISTANCE
+	var was_heard: bool = _level > 0.0
 
 	_lute.set_playing(is_day)
 	_level = move_toward(_level, float(is_heard), delta / FADE_SECONDS)
 	_tune.volume_db = TUNE_DB + linear_to_db(maxf(_level, 0.0001))
-	soundscape.street_duck_db = duck_db_at(distance) * _level
+
+	if was_heard or is_heard:
+		soundscape.street_duck_db = duck_db_at(distance) * _level
 
 	_tune.stream_paused = soundscape.is_music_held
 

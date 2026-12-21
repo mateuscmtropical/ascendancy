@@ -7,7 +7,9 @@ bony plates, the fair is planks, logs and rope from the camp kit.
 
 Game axes, metres: she walks towards +z; y = 0 is the ground under her when she stands."""
 
+import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -20,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import barrow_kit as kit  # noqa: E402
 import outlaw_camp_kit as camp  # noqa: E402
 from barrow_kit import Part, ball, blend, bone, carve, join, mix, step, wobble  # noqa: E402
+from barrow_wares import wares  # noqa: E402
 from build_town_houses import srgb  # noqa: E402
 
 HALF_WIDTH, FRONT, REAR = 12.0, 16.0, 17.0
@@ -32,6 +35,16 @@ LANDING = (-3.0, 6.6, -14.0, -12.0)
 TAIL_TOP = (9.3, -19.0)
 WOOD = [srgb(tone) for tone in ("D9B48A", "C49C70", "E6C69C")]
 ROPE = srgb("B99B66")
+# Plant of the floor (WildsFlora.Kind) -> how many, sizes, room it needs and how mossy the spot must be. Trees first.
+GREENS = {
+    "BROADLEAF_SLIM": (4, (0.34, 0.46), 5.0, 0.55),
+    "BUSH": (26, (0.7, 1.25), 1.1, 0.45),
+    "FLOWER_BUSH": (16, (0.7, 1.15), 1.1, 0.5),
+    "FLOWER_TALL": (20, (0.3, 0.45), 0.5, 0.5),
+    "FLOWER_SMALL": (44, (0.32, 0.52), 0.4, 0.45),
+    "GRASS_WISPY": (110, (0.6, 1.05), 0.2, 0.42),
+}
+WOODY = ("BROADLEAF_SLIM", "BUSH", "FLOWER_BUSH")
 
 
 # ---------- shell ----------
@@ -127,16 +140,62 @@ def shell() -> None:
         tone = mix(tone, kit.BONE[2], 0.6 * math.exp(-((near / 0.42) ** 2)))
         tone = mix(kit.GROOVE, tone, 0.12 + 0.88 * on_plate)
         # Moss runs down from the crown by the grooves and lies on whatever looks up.
-        wet = height * 1.25 + 0.55 * wobble(point, 0.16, 5.0) + 0.3 * wobble(point, 0.7, 2.0) - 0.24 * on_plate
+        wet = wetness(point, on_plate)
         moss = mix(kit.MOSS[1], kit.MOSS[0], 0.5 + wobble(point, 0.45, 8.0))
         moss = mix(moss, kit.MOSS[2], max(0.0, wobble(point, 0.9, 12.0)))
-        tone = mix(tone, moss, step(0.42, 0.66, wet) * step(-0.1, 0.35, normal[2]))
+        tone = mix(tone, moss, step(0.4, 0.62, wet) * step(-0.25, 0.2, normal[2]))
         tone = mix(tone, kit.MUD, 0.85 * step(0.13, -0.05, height + 0.09 * wobble(point, 0.6, 1.0)))
 
         return mix(tone, kit.GROOVE, 0.6) if is_under else tone
 
     model.body("shell", points, faces, tint)
+    plant(points, faces, plates)
     print("SHELL", len(plates.seeds), "plates", model.finish(), "triangles")
+
+
+def wetness(point: tuple, on_plate: float) -> float:
+    """Where moss holds (Blender axes), about 0 on the bare rim to 1.4 at the crown: down the grooves first."""
+    height = (point[2] - RIM) / RISE
+
+    return height * 1.05 + 0.3 + 0.5 * wobble(point, 0.16, 5.0) + 0.3 * wobble(point, 0.7, 2.0) - 0.26 * on_plate
+
+
+def is_built(x: float, z: float) -> bool:
+    """Under the deck, the stairs, the landing or the perch: nothing grows there."""
+    is_deck = (abs(x) / (DECK_HALF[0] + 0.3)) ** 2.6 + (abs(z) / (DECK_HALF[1] + 0.3)) ** 2.6 < 1.0
+    is_stair = z < -5.0 and abs(x) < 1.7
+    is_landing = LANDING[0] - 0.5 < x < LANDING[1] + 0.5 and -15.2 < z < LANDING[3] + 0.6
+
+    return is_deck or is_stair or is_landing or (abs(x) < 2.6 and 6.0 < z < 12.4)
+
+
+def plant(points: list, faces: list, plates: "kit.Plates") -> None:
+    """Real plants of the floor rooted on the moss: greens.json, one [x, y, z, normal, turn, size] per plant."""
+    tree = kit.BVHTree.FromPolygons([blend(point) for point in points], faces)
+    chance = random.Random(11)
+    found = {name: [] for name in GREENS}
+
+    for name, (count, sizes, gap, least) in GREENS.items():
+        for _ in range(6000):
+            if len(found[name]) == count:
+                break
+
+            angle, share = chance.uniform(0.0, math.tau), math.sqrt(chance.uniform(0.08, 0.93))
+            x, _, z = dome(angle, share)
+            hit, normal, _, _ = tree.ray_cast(blend((x, 40.0, z)), Vector((0.0, 0.0, -1.0)))
+
+            if hit is None or is_built(x, z) or normal[2] < 0.3 or wetness(hit, plates.at((x, hit[2], z))[1]) < least:
+                continue
+
+            spot = (x, hit[2], z)
+
+            if any(math.dist(spot, other[:3]) < gap + other[7] * 0.5 * (name in WOODY) for kind in WOODY for other in found[kind]):
+                continue
+
+            found[name].append([round(value, 3) for value in (*spot, normal[0], normal[2], -normal[1], chance.uniform(0.0, math.tau), chance.uniform(*sizes))])
+
+    (kit.camp.OUTPUT_DIR / "greens.json").write_text(json.dumps(found, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print("GREENS", {name: len(spots) for name, spots in found.items()})
 
 
 def belly() -> None:
@@ -609,7 +668,7 @@ def bell() -> None:
     print("BELL", model.finish(), "triangles")
 
 
-PARTS = (shell, belly, head, jaw, lid, neck, leg_upper, leg_lower, foot, tail, tail_steps, tail_club, deck, basket, lantern, bell)
+PARTS = (shell, belly, head, jaw, lid, neck, leg_upper, leg_lower, foot, tail, tail_steps, tail_club, deck, basket, lantern, bell, wares)
 
 
 def main() -> None:
