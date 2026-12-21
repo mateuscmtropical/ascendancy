@@ -13,11 +13,26 @@ const VOID_MATERIAL: String = "M_ArmorVoid"
 const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
 ## Os amassados e riscos do ferro: a textura de reboco que as casas já carregam.
 const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
+const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
+const MOVES_2: AnimationLibrary = preload("res://art/animations/ual2.glb")
+## Em que pose ela espera, além da guarda ("").
+const REST_CLIPS: Dictionary[String, Array] = {
+	"sit": [MOVES_1, &"Sitting_Idle_Loop"],
+	"kneel": [MOVES_1, &"Fixing_Kneeling"],
+	"crouch": [MOVES_1, &"Crouch_Idle_Loop"],
+	"attention": [MOVES_1, &"Idle_Loop"],
+	"slump": [MOVES_2, &"Zombie_Idle_Loop"],
+	# Caída de vez: o fim do clipe.
+	"fallen": [MOVES_1, &"Death01", true],
+	"lean": [MOVES_2, &"Idle_Rail_Loop"],
+}
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5
 
 ## Enfeite da masmorra: fica parada para sempre.
 var is_statue: bool = false
+## Uma das REST_CLIPS; dada antes de entrar na árvore.
+var rest_pose: String = ""
 
 var _is_awake: bool = false
 var _eyes: StandardMaterial3D
@@ -34,6 +49,10 @@ func _ready() -> void:
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
 	_eyes.emission_energy_multiplier = 0.0
+
+	if REST_CLIPS.has(rest_pose):
+		_take_rest_pose(REST_CLIPS[rest_pose])
+
 	_animation_player.advance(0.0)
 	_animation_player.active = false
 	_creature = _find_creature()
@@ -52,10 +71,24 @@ func _process(_delta: float) -> void:
 		_rouse(is_called)
 
 
+func _take_rest_pose(clip: Array) -> void:
+	_animation_player.get_animation_library(&"").add_animation(
+		&"Rest", (clip[0] as AnimationLibrary).get_animation(clip[1])
+	)
+	_animation_player.play(&"Rest")
+
+	if clip.size() > 2:
+		_animation_player.seek(_animation_player.current_animation_length - 0.02, true)
+
+
 ## Acorda (is_up) ou volta a ser estátua.
 func _rouse(is_up: bool) -> void:
 	_is_awake = is_up
 	_animation_player.active = is_up
+
+	if is_up and _animation_player.current_animation == "Rest":
+		_animation_player.play(&"Idle", WAKE_SECONDS)
+
 	_offer_to_lock(is_up)
 
 	if _glow != null:

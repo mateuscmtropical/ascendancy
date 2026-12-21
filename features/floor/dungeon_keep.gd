@@ -1,17 +1,32 @@
 class_name DungeonKeep
 extends Node3D
 ## A masmorra das armaduras vivas montada a partir da planta (KeepPlan): um nó por trecho, com um
-## desenho por peça e cômodo (MultiMesh) e um corpo sólido, mais as grades, os baús e o trono. Os
+## desenho por peça (MultiMesh) e um corpo sólido, mais as grades, os baús e o trono. Os
 ## trechos são nós separados para o mundo ligar e desligar pela distância. Ainda fora do catálogo.
 
 const KITS: Array[String] = [DungeonKit.CASTLE, "res://art/dungeons/keep_kit.glb"]
+const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const GATE_RISE: float = 3.0
 const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
 ## Do meio do quadrado à parede em que o baú encosta.
 const CHEST_BACK: float = 0.9
-const FLOOR_RANGE: float = 140.0
-const FLOOR_PIECES: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
+## O trono (keep_throne) fica em cima do estrado (keep_dais), encostado na parede do fundo.
+const THRONE_RISE: float = 1.44
+const THRONE_BACK: float = 7.2
+const THRONE_SCALE: float = 1.4
+## O luar que cai sobre o trono por cima do muro: de onde, abertura e força da luz.
+const MOONBEAM_FROM: Vector3 = Vector3(-5.0, 21.0, -13.0)
+const MOONBEAM_ANGLE: float = 19.0
+const MOONBEAM_ENERGY: float = 14.0
+const MOONBEAM_COLOR: Color = Color(0.7, 0.78, 0.92)
+const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
+## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
+const FIRES: Dictionary[String, Array] = {
+	"torch": [Vector3(0.0, 0.5, 0.36), 0.42, 11.0],
+	"brazier": [Vector3(0.0, 1.08, 0.0), 1.3, 18.0],
+	"campfire": [Vector3(0.0, 0.12, 0.0), 1.3, 16.0],
+}
 
 var plan: KeepPlan
 var regions: Dictionary[String, Node3D] = {}
@@ -19,6 +34,7 @@ var chests: Array[DungeonChest] = []
 var gates: Array[DungeonGate] = []
 
 var _kit: DungeonKit
+var _pieces_by_region: Dictionary[String, Array] = {}
 
 
 ## letters: os trechos a montar ("ABH"); vazio, todos.
@@ -49,9 +65,12 @@ func back_to_wall(cell: Vector3i) -> Vector2i:
 func _build() -> void:
 	var rooms: KeepRooms = KeepRooms.new(plan)
 
-	for room in plan.rooms:
-		_show_room(room, rooms.raise_room(room))
+	plan.rooms.map(_raise_room.bind(rooms))
+	plan.data["dressing"].map(_dress)
+	_pieces_by_region.keys().map(_show_region)
 
+	plan.data["props"].map(_add_prop)
+	plan.data["statues"].map(_add_statue)
 	plan.gates.keys().map(_add_gate)
 	plan.data["chests"].map(_add_chest)
 	_add_throne()
@@ -71,21 +90,26 @@ func _region(letter: String) -> Node3D:
 	return regions[letter]
 
 
-func _show_room(room: Dictionary, raised: Dictionary) -> void:
-	var region: Node3D = _region(room["region"])
+## Um desenho por peça no trecho inteiro: poucas chamadas valem mais que esconder por cômodo.
+func _show_region(letter: String) -> void:
+	var region: Node3D = _region(letter)
+	var pieces: Array = _pieces_by_region[letter]
 	var places: Dictionary[String, Array] = {}
 
-	for piece: Array in raised["pieces"]:
+	for piece: Array in pieces:
 		places.get_or_add(piece[0], []).append(piece[1])
 
 	for piece in places:
-		region.add_child(_drawing(piece, places[piece]), true)
+		region.add_child(_drawing(piece, places[piece]))
 
-	for solid: Array in raised["solids"]:
-		_add_solid(region.get_node(^"Solid"), solid)
+	region.add_child(_flames(pieces.filter(func(one: Array) -> bool: return one[0] in FIRES)))
 
-	if places.has("torch"):
-		region.add_child(_flames(places["torch"]), true)
+
+func _raise_room(room: Dictionary, rooms: KeepRooms) -> void:
+	var raised: Dictionary = rooms.raise_room(room)
+
+	_pieces_by_region.get_or_add(room["region"], []).append_array(raised["pieces"])
+	DungeonGate.add_solids(_region(room["region"]).get_node(^"Solid"), raised["solids"])
 
 
 func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
@@ -94,33 +118,97 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 	shown.name = piece.to_pascal_case()
 	shown.multimesh = MultiMesh.new()
 	shown.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shown.multimesh.mesh = _kit.mesh_of(piece)
+	shown.multimesh.mesh = _cold(_kit.mesh_of(piece))
 	shown.multimesh.instance_count = places.size()
 
 	for index in places.size():
 		shown.multimesh.set_instance_transform(index, places[index])
 
-	if FLOOR_PIECES.any(func(start: String) -> bool: return piece.begins_with(start)):
+	if NO_SHADOW.any(func(start: String) -> bool: return piece.begins_with(start)):
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		shown.visibility_range_end = FLOOR_RANGE
 
 	return shown
 
 
-static func _flames(torches: Array) -> DungeonFlames:
-	var listed: Array = torches.map(
-		func(place: Transform3D) -> Array:
-			return ["torch", place.origin, rad_to_deg(place.basis.get_euler().y)]
+static func _flames(burning: Array) -> DungeonFlames:
+	var listed: Array = burning.map(
+		func(piece: Array) -> Array:
+			return [piece[0], piece[1].origin, rad_to_deg(piece[1].basis.get_euler().y)]
 	)
 
-	return DungeonFlames.make(listed, {"torch": CastleRuinsPlan.FLAME_BY_PIECE["torch"]})
+	return DungeonFlames.make(listed, FIRES)
 
 
-static func _add_solid(body: StaticBody3D, solid: Array) -> void:
-	var holder: int = body.create_shape_owner(body)
+## A malha do kit com a pedra fria desta masmorra; a do castelo fica como é.
+static func _cold(mesh: Mesh) -> Mesh:
+	var own: Mesh = mesh.duplicate()
 
-	body.shape_owner_set_transform(holder, solid[1])
-	body.shape_owner_add_shape(holder, solid[0])
+	for surface in own.get_surface_count():
+		own.surface_set_material(surface, DungeonSurfaces.cold(mesh.surface_get_material(surface)))
+
+	return own
+
+
+## Peça de enfeite do kit: [trecho, peça, [x, y, z] em metros, giro, tamanho].
+func _dress(listed: Array) -> void:
+	if not regions.has(listed[0]):
+		return
+
+	var where: Transform3D = _place(listed)
+	var solids: Array = _kit.shapes_of(listed[1]).map(
+		func(solid: Array) -> Array: return [solid[0], where * solid[1]]
+	)
+
+	_pieces_by_region[listed[0]].append([listed[1], where])
+	DungeonGate.add_solids(regions[listed[0]].get_node(^"Solid"), solids)
+
+
+## Objeto de cena com o corpo sólido dele (carroça, jaula, estacas): como _dress, com o caminho.
+func _add_prop(listed: Array) -> void:
+	if not regions.has(listed[0]):
+		return
+
+	var prop: Node3D = (load(listed[1]) as PackedScene).instantiate()
+
+	prop.transform = _place(listed)
+	regions[listed[0]].add_child(prop, true)
+
+	if prop.find_children("*", "CollisionObject3D", true, false).is_empty():
+		_box_in(prop, regions[listed[0]].get_node(^"Solid"))
+
+
+## Corpo para o objeto que veio sem: uma caixa em volta da malha dele.
+static func _box_in(prop: Node3D, body: StaticBody3D) -> void:
+	for shown: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+		var box: BoxShape3D = BoxShape3D.new()
+		var around: AABB = prop.transform * shown.transform * shown.get_aabb()
+
+		box.size = around.size
+		DungeonGate.add_solids(body, [[box, Transform3D(Basis(), around.get_center())]])
+
+
+## Armadura vazia de enfeite, que nunca acorda: [trecho, pose, [x, y, z], giro, tamanho].
+func _add_statue(listed: Array) -> void:
+	if not regions.has(listed[0]):
+		return
+
+	var statue: LivingArmorModel = STATUE_SCENE.instantiate()
+
+	statue.is_statue = true
+	statue.rest_pose = listed[1]
+	statue.transform = _place(listed)
+	regions[listed[0]].add_child(statue, true)
+
+
+## O giro é só em volta de si, ou [x, y, z] para o que está tombado ou fincado.
+static func _place(listed: Array) -> Transform3D:
+	var turn: Array = listed[3] if listed[3] is Array else [0.0, listed[3], 0.0]
+	var angles: Vector3 = Vector3(turn[0], turn[1], turn[2]) * PI / 180.0
+
+	return Transform3D(
+		Basis.from_euler(angles).scaled(Vector3.ONE * listed[4]),
+		Vector3(listed[2][0], listed[2][1], listed[2][2])
+	)
 
 
 ## A grade na divisa e a alavanca do lado do cômodo dela, ao pé da ombreira.
@@ -169,10 +257,30 @@ func _add_throne() -> void:
 
 	spot.x = middle.get_center().x * KeepPlan.TILE
 	throne.name = "Throne"
-	throne.mesh = _kit.mesh_of("throne")
-	throne.position = spot
-	throne.basis = KeepRooms.turn_to(Vector2(0.0, signf(door.z * 0.5 - cell.z)))
+	throne.mesh = _cold(_kit.mesh_of("keep_throne"))
+	throne.position = spot + Vector3(0.0, THRONE_RISE, THRONE_BACK)
+	throne.basis = KeepRooms.turn_to(Vector2(0.0, signf(door.z * 0.5 - cell.z))).scaled(
+		Vector3.ONE * THRONE_SCALE
+	)
 	_region("H").add_child(throne)
 
-	for solid: Array in _kit.shapes_of("throne"):
-		_add_solid(_region("H").get_node(^"Solid"), [solid[0], throne.transform * solid[1]])
+	DungeonGate.add_solids(
+		_region("H").get_node(^"Solid"),
+		_kit.shapes_of("keep_throne").map(
+			func(solid: Array) -> Array: return [solid[0], throne.transform * solid[1]]
+		)
+	)
+	_region("H").add_child(_moonbeam(throne.position))
+
+
+static func _moonbeam(target: Vector3) -> SpotLight3D:
+	var light: SpotLight3D = SpotLight3D.new()
+
+	light.look_at_from_position(target + MOONBEAM_FROM, target)
+	light.light_color = MOONBEAM_COLOR
+	light.light_energy = MOONBEAM_ENERGY
+	light.spot_range = MOONBEAM_FROM.length() * 1.5
+	light.spot_angle = MOONBEAM_ANGLE
+	light.shadow_enabled = true
+
+	return light

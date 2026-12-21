@@ -7,6 +7,8 @@ extends RefCounted
 var plan: KeepPlan
 ## Grades abertas (divisas).
 var unlocked: Dictionary[Vector3i, bool] = {}
+## Se há passagem reta entre dois quadrados vizinhos (enfeites no caminho); vazio, sempre há.
+var is_clear: Callable
 
 
 func _init(of_plan: KeepPlan) -> void:
@@ -60,7 +62,9 @@ func next_to(cell: Vector3i) -> Array:
 
 		found.append_array(KeepPlan.SIDES.filter(_is_open.bind(here)).map(_beyond.bind(here)))
 
-	return found.filter(_is_walkable)
+	return found.filter(_is_walkable).filter(
+		func(one: Vector3i) -> bool: return not is_clear.is_valid() or is_clear.call(cell, one)
+	)
 
 
 ## Um quadrado firme do cômodo (nem canto chanfrado, nem buraco).

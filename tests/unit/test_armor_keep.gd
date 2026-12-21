@@ -13,6 +13,7 @@ const ARRIVE: float = 0.4
 const STALL_STEPS: int = 90
 const HEIGHT_SLACK: float = 0.6
 const CHEST_HEIGHT: float = 1.2
+const OPEN_RUN: float = 18.0
 const REACH: float = 2.6
 
 var _keep: DungeonKeep
@@ -31,6 +32,7 @@ func before_all() -> void:
 	add_child(_keep)
 	_walk = KeepWalk.new(_keep.plan)
 	await wait_physics_frames(2)
+	_walk.is_clear = _is_way_clear
 
 
 func after_all() -> void:
@@ -66,6 +68,21 @@ func test_no_shut_edge_lets_the_hero_out() -> void:
 	assert_true(leaks.is_empty(), str(leaks))
 
 
+## Pedido do dono: nenhum pátio vazio. Reta livre máxima, em metros, do meio de cada quadrado.
+func test_the_first_yard_has_no_long_empty_run() -> void:
+	var yard: Dictionary = _keep.plan.room_named("Long yard")
+	var long: Array = []
+
+	for cell: Vector3i in yard["cells"].filter(_is_standable):
+		for side in KeepPlan.SIDES:
+			var from: Vector3 = KeepPlan.spot_of(cell) + Vector3.UP * 0.6
+
+			if not _hits(from, from + Vector3(side.x, 0, side.y) * OPEN_RUN):
+				long.append([cell, side])
+
+	assert_true(long.is_empty(), str(long))
+
+
 func test_every_square_has_its_floor() -> void:
 	var gaps: Array = _firm_squares().filter(_has_no_floor)
 
@@ -97,7 +114,7 @@ func test_the_throne_faces_the_arena_door() -> void:
 	var door: Vector3 = _walk.foot_of(_walk.inside(_keep.plan.room_named("Short hall")))
 	var arena: Vector3 = _walk.foot_of(_walk.inside(_keep.plan.room_named("Arena")))
 
-	assert_gt(throne.basis.z.dot((door - throne.position).normalized()), 0.95)
+	assert_gt(throne.basis.z.normalized().dot((door - throne.position).normalized()), 0.95)
 	assert_lt(arena.y, 0.1, "the arena is on the ground")
 
 
@@ -128,16 +145,14 @@ func test_every_lever_is_reached_with_its_own_gate_still_shut() -> void:
 		)
 
 	assert_eq(walk.unlocked.size(), 3, "every gate opens in the end")
-	assert_eq(
-		(
-			walk
-			. plan
-			. rooms
-			. map(func(room: Dictionary) -> String: return room["name"])
-			. filter(func(called: String) -> bool: return not _rooms_reached(walk).has(called))
-		),
-		[]
+	reached = _rooms_reached(walk)
+
+	var missed: Array = walk.plan.rooms.filter(
+		func(room: Dictionary) -> bool:
+			return not room.has("sealed") and not reached.has(room["name"])
 	)
+
+	assert_true(missed.is_empty(), str(missed))
 
 
 func test_the_towers_have_their_corners_cut() -> void:
@@ -222,9 +237,9 @@ func _walk_through(letters: String, start: Vector3i) -> Array:
 	await wait_physics_frames(2)
 
 	for room in _keep.plan.rooms.filter(
-		func(one: Dictionary) -> bool: return one["region"] in letters
+		func(one: Dictionary) -> bool: return one["region"] in letters and not one.has("sealed")
 	):
-		var goal: Vector3i = _walk.inside(room)
+		var goal: Vector3i = _goal_in(room, at)
 		var route: Array[Vector3i] = _walk.way(at, goal)
 		var failure: String = "no way" if route.is_empty() else _follow(hero, route)
 
@@ -235,6 +250,17 @@ func _walk_through(letters: String, start: Vector3i) -> Array:
 		at = goal
 
 	return failures
+
+
+## Um quadrado do cômodo a que se chega sem esbarrar em enfeite; sem nenhum, o do meio dele.
+func _goal_in(room: Dictionary, from: Vector3i) -> Vector3i:
+	var came: Dictionary[Vector3i, Vector3i] = _walk.spread(from)
+	var near: Array = room["cells"].map(_walk._grounded).filter(
+		func(cell: Vector3i) -> bool: return came.has(cell)
+	)
+
+	@warning_ignore("integer_division")
+	return _walk.inside(room) if near.is_empty() else near[near.size() / 2]
 
 
 func _follow(hero: PlayerController, route: Array[Vector3i]) -> String:
@@ -306,6 +332,29 @@ func _is_passage(cell: Vector3i, side: Vector2i) -> bool:
 	)
 
 
+## O corpo passa reto de um quadrado ao outro? Escada e desnível não contam.
+func _is_way_clear(from: Vector3i, to: Vector3i) -> bool:
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var body: CapsuleShape3D = CapsuleShape3D.new()
+
+	body.radius = 0.45
+	body.height = 1.3
+	query.shape = body
+	query.collision_mask = 1
+	query.transform.origin = _walk.foot_of(from) + Vector3.UP * 1.1
+	query.motion = _walk.foot_of(to) - _walk.foot_of(from)
+
+	return (
+		_is_on_stairs(from)
+		or _is_on_stairs(to)
+		or _keep.get_world_3d().direct_space_state.cast_motion(query)[0] >= 1.0
+	)
+
+
+func _is_on_stairs(cell: Vector3i) -> bool:
+	return KeepPlan.is_stairs(_keep.plan.rooms[_keep.plan.room_at(cell)])
+
+
 func _has_no_floor(cell: Vector3i) -> bool:
 	var foot: Vector3 = _walk.foot_of(cell)
 
@@ -329,6 +378,10 @@ func _is_crowded(cell: Vector3i) -> bool:
 		_keep.plan.cuts.has(cell)
 		or not _keep.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 	)
+
+
+func _is_standable(cell: Vector3i) -> bool:
+	return not _is_crowded(cell)
 
 
 func _hits(from: Vector3, to: Vector3) -> bool:

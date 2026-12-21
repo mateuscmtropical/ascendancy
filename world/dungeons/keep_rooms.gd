@@ -14,8 +14,9 @@ const FLOORS: Dictionary[String, Array] = {
 const WALLS: Dictionary[String, Array] = {
 	"wall": ["keep_wall_a", "keep_wall_a", "keep_wall_b"],
 	"timber": ["keep_timber_a", "keep_timber_b"],
+	"loft": ["keep_timber_up"],
 	"parapet": ["keep_parapet"],
-	"hall": ["hall_wall_plain", "hall_wall_c", "hall_wall_b"],
+	"hall": ["hall_wall_plain", "hall_wall_b"],
 	"footing": ["keep_footing"],
 	"back": ["keep_footing"],
 }
@@ -23,6 +24,7 @@ const WALLS: Dictionary[String, Array] = {
 const WALL_SIZES: Dictionary[String, Vector2] = {
 	"wall": Vector2(3.4, 0.8),
 	"timber": Vector2(3.2, 0.5),
+	"loft": Vector2(3.2, 0.5),
 	"parapet": Vector2(1.36, 0.6),
 	"hall": Vector2(9.0, 1.2),
 	"footing": Vector2(3.2, 0.4),
@@ -36,6 +38,10 @@ const HOLE_HALF: float = 1.5
 const CORNER_TURN: float = 135.0
 const TORCH_EVERY: int = 6
 const BANNER_EVERY: int = 9
+const RACK_EVERY: int = 7
+const RACK_SIZE: Vector3 = Vector3(1.8, 1.6, 0.5)
+## Pátio: o cômodo de pedra com um retângulo deste lado ou mais. Tem muro de dois andares.
+const YARD_SIDE: int = 4
 const TORCH_HEIGHT: float = 1.9
 const BANNER_HEIGHT: float = 2.9
 const WALL_FACE: float = 0.4
@@ -64,6 +70,9 @@ func raise_room(room: Dictionary) -> Dictionary:
 		_raise_stairs(room)
 	else:
 		room["cells"].map(_lay_floor.bind(room))
+
+		if room["kind"] == "wood":
+			_roof_house(room)
 
 	for index in room["cells"].size() * KeepPlan.SIDES.size():
 		@warning_ignore("integer_division")
@@ -189,6 +198,7 @@ func _close_edge(room: Dictionary, cell: Vector3i, side: Vector2i) -> void:
 	if not _plan.cuts.has(cell):
 		_put_wall(style, edge, where)
 		_hang(style, edge, where)
+		_heighten(style, room, cell, side)
 	elif side.x != 0:
 		_put_wall(style, edge, _corner_place(cell, _plan.cuts[cell]))
 
@@ -213,16 +223,26 @@ func _style_of(room: Dictionary, cell: Vector3i, side: Vector2i) -> String:
 		if side != room["down"] and cell.y < room["level"]:
 			return "" if other.is_empty() else "back"
 
-	if _is_stairwell(room, cell) or (not other.is_empty() and _is_stairwell(other, cell)):
-		return "parapet"
-
-	if other.is_empty() and not _is_mass(beyond) and _looks_down(room, cell, beyond):
+	if (
+		_is_stairwell(room, cell)
+		or (not other.is_empty() and _is_stairwell(other, cell))
+		or (other.is_empty() and not _is_mass(beyond) and _looks_down(room, cell, beyond))
+	):
 		return "parapet"
 
 	if room.has("walls") or other.has("walls"):
 		return "hall"
 
-	return "timber" if "wood" in [room["kind"], other.get("kind", "")] else "wall"
+	if "wood" not in [room["kind"], other.get("kind", "")]:
+		return "wall"
+
+	return "loft" if _is_over_a_house(cell) else "timber"
+
+
+func _is_over_a_house(cell: Vector3i) -> bool:
+	var below: int = _plan.room_at(cell + Vector3i.DOWN)
+
+	return below != KeepPlan.NOBODY and _plan.rooms[below]["kind"] == "wood"
 
 
 func _is_stairwell(room: Dictionary, cell: Vector3i) -> bool:
@@ -295,6 +315,82 @@ func _hang(style: String, edge: Vector3i, where: Transform3D) -> void:
 		_pieces.append(["torch", inside.translated(Vector3.UP * TORCH_HEIGHT)])
 	elif draw % BANNER_EVERY == 0 and style != "timber":
 		_pieces.append(["banner_short", inside.translated(Vector3.UP * BANNER_HEIGHT)])
+	elif draw % RACK_EVERY == 0:
+		_stand("weapon_rack", RACK_SIZE, inside.translated_local(Vector3.BACK * RACK_SIZE.z))
+
+
+## O muro do pátio sobe mais um andar onde não há nada em cima de nenhum dos lados.
+func _heighten(style: String, room: Dictionary, cell: Vector3i, side: Vector2i) -> void:
+	var above: Vector3i = cell + Vector3i.UP
+
+	if (
+		style == "wall"
+		and _is_yard(room)
+		and _plan.room_at(above) == KeepPlan.NOBODY
+		and _plan.room_at(KeepPlan.beside(above, side)) == KeepPlan.NOBODY
+	):
+		_put_wall(style, KeepPlan.edge_of(above, side), _edge_place(above, side))
+
+
+static func _is_yard(room: Dictionary) -> bool:
+	return (
+		room["kind"] == "stone"
+		and not (room.has("walls") or room.has("cut"))
+		and room["at"].any(
+			func(rect: Rect2i) -> bool: return mini(rect.size.x, rect.size.y) >= YARD_SIDE
+		)
+	)
+
+
+## Telhado de duas águas em cada retângulo da casa em que ninguém pisa em cima, com a cumeeira ao
+## longo do lado maior: meia água por quadrado de comprimento, esticada até a meia largura.
+func _roof_house(room: Dictionary) -> void:
+	room["at"].filter(_is_open_above.bind(room["level"] + 1)).map(_roof_rect.bind(room["level"]))
+
+
+func _is_open_above(rect: Rect2i, level: int) -> bool:
+	return KeepPlan.squares_of(rect).all(
+		func(at: Vector2i) -> bool:
+			return _plan.room_at(Vector3i(at.x, level, at.y)) == KeepPlan.NOBODY
+	)
+
+
+func _roof_rect(rect: Rect2i, level: int) -> void:
+	var is_long: bool = rect.size.y >= rect.size.x
+	var wide: float = minf(rect.size.x, rect.size.y) * 0.5
+	var length: int = maxi(rect.size.x, rect.size.y)
+	var middle: Vector2 = (Vector2(rect.position) + Vector2(rect.size) * 0.5) * TILE
+	var ridge: Transform3D = Transform3D(
+		Basis(Vector3.UP, 0.0 if is_long else PI * 0.5),
+		Vector3(middle.x, (level + 1) * LEVEL, middle.y)
+	)
+	var slope: Basis = Basis.from_scale(Vector3(wide, wide, 1.0))
+
+	for index in length * 2:
+		@warning_ignore("integer_division")
+		var along: float = (index / 2 - (length - 1) * 0.5) * TILE
+		var side: Basis = Basis(Vector3.UP, PI * (index % 2))
+
+		_pieces.append(
+			[
+				"keep_gable",
+				ridge * Transform3D(side * slope, Vector3(0, 0, along) + side.x * wide * TILE * 0.5)
+			]
+		)
+
+	for index in 4:
+		@warning_ignore("integer_division")
+		var end: Vector3 = Vector3(0, 0, (index / 2 - 0.5) * length * TILE)
+		var side: Basis = Basis(Vector3.UP, PI * (index % 2))
+
+		_pieces.append(
+			["keep_gable_end", ridge * Transform3D(side * slope, end + side.x * wide * TILE * 0.5)]
+		)
+
+
+func _stand(piece: String, size: Vector3, where: Transform3D) -> void:
+	_pieces.append([piece, where])
+	_solids.append([_box(piece, size), where.translated(Vector3.UP * size.y * 0.5)])
 
 
 ## A escada: um lance por andar, esticado até o vão, e uma rampa só para os pés.

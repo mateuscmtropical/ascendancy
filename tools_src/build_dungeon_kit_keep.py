@@ -18,12 +18,18 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from dungeon_masonry import SINK, Piece, export_kit  # noqa: E402
+from dungeon_masonry import SINK, UV_SIZES, Piece, export_kit  # noqa: E402
+
+UV_SIZES["rubble"] = 1.0  # small stones: these walls are seen from two steps away
+UV_SIZES["wood"] = (0.44, 0.66, 1.2, 0.27)  # both ways 1.2 m to the texture: the grain keeps its shape
+UV_SIZES["plank"] = (0.74, 0.96, 1.2, 0.27)
 
 STOREY = 3.2
 THICK = 0.35  # half the thickness of a wall
 SLAB = 0.45
 STEPS = 10
+# From the kerb inward: dark stone with pale bands, so the pit reads from the throne to the door.
+INLAY_RINGS = (("rock", 0.45), ("trim", 0.8), ("rock", 0.55), ("rock", 0.4), ("trim", 0.7), ("rock", 0.5))
 INLAY = (24.0, 40.0, 7.6)  # the arena's pit: width, depth, radius of its corners
 
 
@@ -81,6 +87,112 @@ def slate_roof(piece: Piece) -> None:
             piece.block("slate", (x, y, -0.04), (0.63, 0.66, 0.05), (4.0 + piece.random.uniform(-1, 1), piece.random.uniform(-1.2, 1.2), piece.random.uniform(-2, 2)), 0.0)
 
 
+def gable_slope(piece: Piece) -> None:
+    """One square of a gabled roof, eave at +X, ridge over x=-2; the generator stretches it to the house's half width."""
+    rise, eave = 2.1, 0.45
+    lean = math.degrees(math.atan2(rise, 4.0))
+    piece.prism("wood", [(-2.0, rise), (2.0 + eave, -eave * rise / 4.0), (2.0 + eave, -eave * rise / 4.0 - 0.1), (-2.0, rise - 0.12)], -2.05, 2.05, "Y", 0.6)
+
+    for row in range(5):
+        x = -1.62 + row * 0.92
+        for column in range(4):
+            y = -1.53 + column * 1.02
+            tilt = (piece.random.uniform(-1.5, 1.5), lean - 3.0 + piece.random.uniform(-1, 1), piece.random.uniform(-2, 2))
+            piece.block("slate", (x, y, rise * (2.0 - x) / 4.0 + 0.06), (1.1, 1.0, 0.06), tilt, 0.0)
+
+    piece.beam("wood", (-2.0, -2.0, rise + 0.08), (-2.0, 2.0, rise + 0.08), 0.24, 0.2, 0.6, 0.0)
+    piece.beam("wood", (-2.0, 0, 0.0), (2.0, 0, 0.0), 0.2, 0.22, 0.6, 0.0)
+
+
+def gable_end(piece: Piece) -> None:
+    """Half of the boarded triangle under a gable, tall side at x=-2."""
+    piece.prism("plank", [(-2.0, 0.0), (2.0, 0.0), (-2.0, 2.0)], -0.07, 0.07, "Y", 0.8)
+    piece.beam("wood", (-2.0, 0, 2.02), (2.2, 0, -0.08), 0.3, 0.2, 0.65, 0.0)
+    piece.beam("wood", (-2.0, 0, 0.0), (2.0, 0, 0.0), 0.3, 0.22, 0.65, 0.0)
+
+
+def dead_tree(piece: Piece) -> None:
+    """Dry and leafless, leaning, 6 m."""
+    trunk = [((0, 0, SINK), (0.1, 0.05, 1.6), 0.62), ((0.1, 0.05, 1.5), (-0.25, 0.2, 3.2), 0.44), ((-0.25, 0.2, 3.1), (0.15, 0.1, 4.8), 0.27), ((0.15, 0.1, 4.7), (0.6, -0.2, 6.2), 0.12)]
+    for start, end, thick in trunk:
+        piece.beam("wood", start, end, thick, thick, 0.45, thick * 0.25)
+
+    for index in range(9):
+        angle, height = index * 2.4, 2.0 + index * 0.42
+        reach = 2.3 - index * 0.14
+        elbow = (reach * 0.55 * math.cos(angle), reach * 0.55 * math.sin(angle), height + 0.5)
+        tip = (reach * math.cos(angle + 0.4), reach * math.sin(angle + 0.4), height + 1.4)
+        piece.beam("wood", (0, 0.1, height), elbow, 0.17, 0.15, 0.45, 0.0)
+        piece.beam("wood", elbow, tip, 0.09, 0.08, 0.45, 0.0)
+        piece.beam("wood", elbow, (elbow[0] * 1.5, elbow[1] * 1.1, height + 0.3), 0.07, 0.06, 0.45, 0.0)
+
+    piece.solid((-0.4, -0.4, 0.0), (0.4, 0.4, 3.0))
+
+
+def dais(piece: Piece) -> None:
+    """The steps of the throne, 18 m wide against the back wall (+Y), climbed from -Y: low treads the hero's foot takes."""
+    for step in range(6):
+        front, half, top = -5.5 + step * 0.75, 9.0 - step * 0.55, 0.24 * (step + 1)
+        cuts = [-half + index * half / 3.0 for index in range(7)]
+        for left, right in zip(cuts, cuts[1:]):
+            piece.block("trim", ((left + right) / 2.0, front + 0.45, top - 0.13), (right - left - 0.03, 0.9, 0.26), (0, piece.random.uniform(-0.3, 0.3), 0), 0.03)
+        piece.span("ashlar", (-half + 0.04, front + 0.1, SINK), (half - 0.04, 5.5, top - 0.03), 0.0, 0.9)
+        piece.solid((-half, front, top - 0.5), (half, 5.5, top))
+
+
+def throne(piece: Piece) -> None:
+    """The knight's seat (he is 2.4 m): a tall slab back crowned with a fan of the blades he took. Front -Y."""
+    piece.span("trim", (-1.7, -1.5, SINK), (1.7, 1.2, 0.22), 0.05)
+    piece.span("ashlar", (-0.95, -0.95, 0.2), (0.95, 0.9, 0.62), 0.05)
+    piece.span("cloth", (-0.85, -1.0, 0.6), (0.85, 0.5, 0.72), 0.04)
+    for side in (-1, 1):
+        low, high = sorted((side * 0.95, side * 1.4))
+        piece.span("trim", (low, -1.0, 0.2), (high, 0.9, 1.3), 0.06)
+        piece.span("gold", (low - 0.03, -1.08, 1.28), (high + 0.03, 0.2, 1.4), 0.03)
+        piece.prism("trim", [(side * 1.15, 0.2), (side * 1.75, 0.2), (side * 1.6, 4.2), (side * 1.4, 5.3), (side * 1.15, 4.4)], 0.45, 1.1, "Y")
+    piece.prism("ashlar", [(-1.2, 0.2), (1.2, 0.2), (1.2, 4.4), (0.0, 5.6), (-1.2, 4.4)], 0.55, 1.0, "Y")
+    piece.span("cloth", (-0.7, 0.44, 0.7), (0.7, 0.57, 3.9), 0.0)
+
+    for index in range(11):
+        angle = math.radians(-65 + index * 13)
+        reach = 7.4 - abs(index - 5) * 0.32
+        root = (math.sin(angle) * 0.8, 0.85, 3.6 + math.cos(angle) * 0.6)
+        tip = (math.sin(angle) * (reach - 3.4), 0.85, 3.6 + math.cos(angle) * (reach - 3.4))
+        cross = tuple(a + (b - a) * 0.86 for a, b in zip(root, tip))
+        piece.beam("iron", root, tip, 0.05, 0.17, 1.6, 0.0)
+        piece.beam("gold", (cross[0] - math.cos(angle) * 0.3, 0.85, cross[2] + math.sin(angle) * 0.3), (cross[0] + math.cos(angle) * 0.3, 0.85, cross[2] - math.sin(angle) * 0.3), 0.08, 0.09, 1.0, 0.0)
+
+    piece.solid((-1.75, -1.0, 0.0), (1.75, 1.2, 5.0))
+
+
+def carpet(piece: Piece) -> None:
+    """Four metres of one whole cloth; only its long hems are torn. It lies over the kerb of the pit."""
+    hem = [(1.35 + (piece.random.uniform(-0.12, 0.02) if 0 < index < 16 else 0.0), -2.0 + index * 0.25) for index in range(17)]
+    other = [(-1.35 - (piece.random.uniform(-0.12, 0.02) if 0 < index < 16 else 0.0), -2.0 + index * 0.25) for index in range(17)]
+    piece.prism("cloth", hem + other[::-1], 0.0, 0.07, "Z")
+    for side in (-1, 1):
+        low, high = sorted((side * 1.0, side * 1.1))
+        piece.span("gold", (low, -2.0, 0.05), (high, 2.0, 0.076), 0.0)
+
+
+def standard(piece: Piece) -> None:
+    """A war standard planted in the paving: 4.6 m, its cloth torn."""
+    piece.lathe("rubble", [(0.42, 0.0), (0.3, 0.22), (0.0, 0.26)], 6)
+    piece.beam("wood", (0, 0, 0.0), (0, 0, 4.6), 0.09, 0.09, 0.8, 0.0)
+    piece.beam("wood", (-0.75, 0, 4.2), (0.75, 0, 4.2), 0.07, 0.07, 0.8, 0.0)
+    piece.prism("cloth", [(-0.68, 4.2), (-0.7, 2.1), (-0.42, 2.5), (-0.2, 1.5), (0.05, 2.3), (0.3, 1.2), (0.45, 2.0), (0.7, 1.7), (0.68, 4.2)], -0.02, 0.02, "Y")
+    piece.lathe("iron", [(0.0, 4.55), (0.09, 4.65), (0.0, 5.0)], 5)
+    piece.solid((-0.15, -0.15, 0.0), (0.15, 0.15, 4.5))
+
+
+def crow(piece: Piece) -> None:
+    """Perched, still."""
+    piece.prism("dark", [(-0.2, 0.16), (-0.02, 0.1), (0.12, 0.17), (0.13, 0.3), (0.02, 0.29), (-0.34, 0.09)], -0.07, 0.07, "X")
+    piece.prism("dark", [(0.08, 0.26), (0.2, 0.25), (0.33, 0.29), (0.2, 0.35), (0.1, 0.35)], -0.045, 0.045, "X")
+    for side in (-0.03, 0.03):
+        piece.beam("dark", (side, 0, 0.0), (side, 0, 0.13), 0.015, 0.015, 1.0, 0.0)
+
+
 def wall(piece: Piece, has_slit: bool) -> None:
     """One storey of curtain: coursed rubble, a dressed foot and coping, a pilaster at one end."""
     piece.prism("rubble", [(-THICK - 0.12, SINK), (-THICK - 0.12, 0.45), (-THICK, 0.6), (-THICK, STOREY), (THICK, STOREY), (THICK, SINK)], -2.0, 2.0, "X")
@@ -90,8 +202,6 @@ def wall(piece: Piece, has_slit: bool) -> None:
         left = -1.62 + index * 1.21
         piece.block("trim", (left + 0.6, 0, STOREY + 0.1), (1.17, 0.92, 0.22), (0, piece.random.uniform(-1, 1), piece.random.uniform(-1, 1)), 0.0)
 
-    for side in (-1, 1):
-        piece.proud_stones(-1.5, 1.9, 0.8, 2.9, side * THICK, 4, side)
 
     if has_slit:
         for side in (-1, 1):
@@ -113,7 +223,6 @@ def footing(piece: Piece) -> None:
     """A storey of the mass under a floor, seen from outside: battered rubble with a string course."""
     piece.prism("rubble", [(0.3, 0.0), (-0.12, 0.0), (-0.02, STOREY), (0.3, STOREY)], -2.0, 2.0, "X")
     piece.span("trim", (-2.0, -0.16, STOREY - 0.62), (2.0, 0.1, STOREY - 0.44), 0.0)
-    piece.proud_stones(-1.8, 1.8, 0.4, 2.3, -0.08, 5)
 
 
 def timber_wall(piece: Piece, has_window: bool) -> None:
@@ -139,6 +248,19 @@ def timber_wall(piece: Piece, has_window: bool) -> None:
 
     for side in (-0.12, 0.12):
         piece.beam("wood", (-1.8, side, 0.9), (-0.45, side, STOREY - 0.25), 0.16, 0.06, 0.65, 0.0)
+
+
+def timber_upper(piece: Piece) -> None:
+    """The storey over another: boards all the way down, no stone sill."""
+    for index in range(9):
+        x = -1.78 + index * 0.445
+        piece.span("plank", (x - 0.215, -0.07, 0.0), (x + 0.215, 0.07, STOREY - piece.random.uniform(0.0, 0.12)), 0.0, piece.random.uniform(0.7, 1.0))
+
+    for x in (-1.98, 1.98):
+        piece.beam("wood", (x, 0, 0.0), (x, 0, STOREY), 0.24, 0.32, 0.75, 0.0)
+
+    for height in (0.1, 1.6, STOREY - 0.12):
+        piece.beam("wood", (-2.0, 0, height), (2.0, 0, height), 0.2, 0.28, 0.7, 0.0)
 
 
 def timber_door(piece: Piece) -> None:
@@ -178,14 +300,12 @@ def arena_inlay(piece: Piece) -> None:
 
     for index in range(count):
         after = (index + 1) % count
-        piece.prism("trim", [outer[index], outer[after], inner[after], inner[index]], -0.1, 0.03, "Z", piece.random.uniform(0.8, 1.05))
+        piece.prism("trim", [outer[index], outer[after], inner[after], inner[index]], -0.1, 0.05, "Z", piece.random.uniform(0.8, 1.05))
 
-    piece.prism("rock", inner, -0.1, 0.015, "Z", 0.8)
-
-    for ring, shade in enumerate((0.55, 0.95, 0.6, 0.9)):
-        inset = 3.0 + ring * 2.2
+    for ring, (material, shade) in enumerate(INLAY_RINGS):
+        inset = 1.6 + ring * 1.7
         shape = pit_ring(width - inset, depth - inset, max(0.6, radius - inset / 2.0))
-        piece.prism("rock", shape, -0.1, 0.018 + ring * 0.003, "Z", shade)
+        piece.prism(material, shape, -0.1, 0.015 + ring * 0.004, "Z", shade)
 
 
 PIECES = {
@@ -196,12 +316,21 @@ PIECES = {
     "keep_floor_hole": floor_hole,
     "keep_plank": plank_floor,
     "keep_slate": slate_roof,
+    "keep_gable": gable_slope,
+    "keep_gable_end": gable_end,
+    "keep_dead_tree": dead_tree,
+    "keep_dais": dais,
+    "keep_throne": throne,
+    "keep_standard": standard,
+    "keep_carpet": carpet,
+    "keep_crow": crow,
     "keep_wall_a": lambda p: wall(p, False),
     "keep_wall_b": lambda p: wall(p, True),
     "keep_parapet": parapet,
     "keep_footing": footing,
     "keep_timber_a": lambda p: timber_wall(p, False),
     "keep_timber_b": lambda p: timber_wall(p, True),
+    "keep_timber_up": timber_upper,
     "keep_door": timber_door,
     "keep_stair": stair,
     "keep_inlay": arena_inlay,

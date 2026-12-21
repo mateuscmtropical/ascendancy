@@ -36,7 +36,7 @@ static func read(regions: String = "") -> KeepPlan:
 
 	plan.data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	plan._read_rooms(regions)
-	plan._yield_to_stairs()
+	plan._settle_shared_squares()
 	plan.data["paths"].map(plan._open_path)
 	plan.data["drops"].map(plan._open_drop)
 	plan.rooms.filter(func(room: Dictionary) -> bool: return room.has("cut")).map(plan._cut_corners)
@@ -130,7 +130,7 @@ func _add_room(room: Dictionary) -> void:
 	)
 
 	for rect: Rect2i in room["at"]:
-		flat.append_array(_squares_of(rect))
+		flat.append_array(squares_of(rect))
 
 	room["cells"] = []
 
@@ -146,10 +146,12 @@ func _add_room(room: Dictionary) -> void:
 	rooms.append(room)
 
 
-## Onde uma escada passa por dentro de um cômodo, o quadrado é da escada: o piso dele abre ali.
-func _yield_to_stairs() -> void:
+## Onde dois cômodos se cruzam no mesmo andar, o quadrado é da escada, senão do último da lista (a
+## casa dentro do pátio): o piso e as paredes do outro abrem ali.
+func _settle_shared_squares() -> void:
 	for room in rooms.filter(is_stairs):
-		_claim_cells(room)
+		for cell: Vector3i in room["cells"]:
+			room_by_cell[cell] = _index_by_name[room["name"]]
 
 	for index in rooms.size():
 		rooms[index]["cells"] = rooms[index]["cells"].filter(
@@ -157,13 +159,7 @@ func _yield_to_stairs() -> void:
 		)
 
 
-func _claim_cells(room: Dictionary) -> void:
-	room["cells"].map(
-		func(cell: Vector3i) -> void: room_by_cell[cell] = _index_by_name[room["name"]]
-	)
-
-
-static func _squares_of(rect: Rect2i) -> Array:
+static func squares_of(rect: Rect2i) -> Array:
 	return range(rect.get_area()).map(
 		func(index: int) -> Vector2i:
 			@warning_ignore("integer_division")

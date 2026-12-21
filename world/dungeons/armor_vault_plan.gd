@@ -10,7 +10,7 @@ extends RefCounted
 ## - y 3,2: margem da lava, passagem sob a ponte, antecâmara;
 ## - y 0: corredor do poço, com a grade que só abre por dentro para o campo, e a arena redonda.
 ## Um caminho só, e os cantos sem saída guardam os baús. A estrutura (laço em volta de um vazio,
-## degraus, queda sem volta, atalho no fim) é a do Undead Settlement do Dark Souls 3, sem copiar o
+## degraus, queda sem volta, atalho no fim) é a do mapa que o dono mandou, sem copiar o
 ## traçado; a armadura que parece estátua é o Armos do Zelda. Medidas e quantidades do Claude.
 ## Ainda não é a planta do catálogo: test_armor_vault a monta à parte.
 

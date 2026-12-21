@@ -77,11 +77,16 @@ class Piece:
                 continue
 
             if isinstance(size, tuple):
-                low, high, metres = size
+                low, high, metres = size[:3]
                 u_long = max((edge.verts[1].co - edge.verts[0].co for edge in face.edges), key=lambda side: side.length)
                 along = u_long.normalized()
                 cross = normal.cross(along)
-                loop[self.uv].uv = (point.dot(along) / metres + offset.x, low + (high - low) * (0.5 + 0.5 * math.sin(point.dot(cross) * 2.2 + offset.y)))
+                sway = 0.5 + 0.5 * math.sin(point.dot(cross) * 2.2 + offset.y)
+
+                if len(size) > 3:  # the strip's true width in metres: the grain goes back and forth unstretched
+                    sway = abs((point.dot(cross) / size[3] + offset.y) % 2.0 - 1.0)
+
+                loop[self.uv].uv = (point.dot(along) / metres + offset.x, low + (high - low) * sway)
                 continue
 
             loop[self.uv].uv = (point.dot(u_axis) / size + offset.x, point.dot(v_axis) / size + offset.y)
