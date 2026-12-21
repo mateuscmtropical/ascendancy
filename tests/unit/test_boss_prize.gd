@@ -1,7 +1,8 @@
 extends GutTest
 ## O prêmio do chefe com o herói de verdade: a lista na barra, o set do cavaleiro junto com a
 ## espada, a vitória sem bolsa que não gasta o prêmio e "Restaurar mundo", que põe o chefe vencido
-## de pé e paga de novo (a chave do andar continua uma só).
+## de pé e paga de novo (a chave do andar continua uma só), mesmo no meio da luta; o que ele já deu
+## volta ao abrir o jogo mesmo depois de restaurar.
 
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER_PATH: String = "user://test_boss_prize_progress.cfg"
@@ -90,6 +91,78 @@ func test_restoring_keeps_a_single_floor_key() -> void:
 
 	assert_eq(_inventory.count_of(BossCatalog.FLOOR_KEY), 1)
 	assert_eq(_inventory.count_of(&"crownsplitter"), 2)
+
+
+# Revisão de 21/12: restaurar tirava o chefe do único registro do give_back, e quem fechava o jogo
+# antes de vencer de novo perdia prêmio, set e chave.
+func test_what_he_gave_still_comes_back_after_a_restore() -> void:
+	var other: Inventory = Inventory.new()
+
+	add_child_autofree(other)
+	_enter_arena()
+	_beat(_fight.boss)
+	Destruction.restore_world(get_tree())
+	BossLedger.record(&"floor_boss")
+	BossLedger.forget(&"floor_boss")
+	BossLedger.give_back(other)
+
+	assert_false(BossLedger.is_defeated(&"boss_2"))
+	assert_eq(other.count_of(BossCatalog.FLOOR_KEY), 1)
+	assert_eq(other.count_of(&"crownsplitter"), 1)
+	assert_eq(other.count_of(&"oathbreaker"), 1)
+	assert_eq(other.count_of(&"capa_cavaleiro"), 1)
+
+
+# Revisão de 21/12: vencer de novo com a chave na bolsa anunciava a chave sem dar.
+func test_a_second_key_is_neither_given_nor_announced() -> void:
+	var king: BossFight = _new_fight(&"floor_boss")
+
+	BossLedger.pay(&"floor_boss", _inventory)
+	_fight = king
+	watch_signals(_inventory)
+	_enter_arena()
+	_beat(king.boss)
+
+	assert_eq(_inventory.count_of(BossCatalog.FLOOR_KEY), 1)
+	assert_false(king._bar.prize_text.contains("First Floor Key"), king._bar.prize_text)
+	assert_string_contains(king._bar.prize_text, "Crownsplitter")
+	assert_signal_emit_count(_inventory, "item_picked_up", 1, "only the axe in the corner")
+
+
+func test_restoring_in_the_middle_of_the_fight_puts_everything_back() -> void:
+	var sound: Soundscape = Soundscape.new()
+	var usual: AudioStream = AudioStreamWAV.new()
+	var first: Boss
+
+	sound.music_by_mood[Soundscape.Mood.BATTLE] = usual
+	add_child_autofree(sound)
+	_fight = _new_fight(&"floor_boss")
+	first = _fight.boss
+	_enter_arena()
+	assert_true(_fight.is_fighting())
+	assert_eq(_fight._guards.members().size(), 2)
+	assert_eq(sound.music_by_mood[Soundscape.Mood.BATTLE], BossFight.MUSIC)
+	_fight.restore()
+	await wait_seconds(BossFog.FADE_SECONDS + 0.2)
+
+	assert_false(_fight.is_fighting())
+	assert_ne(_fight.boss, first)
+	assert_eq(_fight.boss.state(), Boss.State.WAITING)
+	assert_eq(_fight._guards.members().size(), 0, "the guards go")
+	assert_false(_fight._fog.visible, "the fog lifts")
+	assert_false(_fight._bar.is_shown(), "the bar closes")
+	assert_eq(sound.music_by_mood[Soundscape.Mood.BATTLE], usual, "the usual music is back")
+
+
+func _new_fight(id: StringName) -> BossFight:
+	var fight: BossFight = BossFight.new()
+
+	add_child_autofree(fight)
+	fight.set_physics_process(false)
+	fight.setup(id, Vector3.ZERO, RADIUS, _player)
+	fight.boss.set_physics_process(false)
+
+	return fight
 
 
 func _enter_arena() -> void:

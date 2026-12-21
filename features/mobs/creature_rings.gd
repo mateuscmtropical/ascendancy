@@ -18,7 +18,7 @@ extends Node3D
 ##
 ## "Restaurar mundo" (Destruction.restore_world) chama restore(): os bandos voltam inteiros, os
 ## mortos também, sem esperar RESPAWN_SECONDS (dono, 21/12: tudo no mundo volta, para testar de
-## novo).
+## novo), mas nada nasce nem some à vista: só a RESPAWN_MIN_DISTANCE ou mais do jogador.
 
 
 ## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
@@ -208,14 +208,24 @@ func sites() -> Array[Site]:
 	return _sites
 
 
-## Recolhe os bandos acordados e libera a volta dos mortos: na conferida seguinte todos renascem
-## inteiros (lugar na água, INF, continua vazio).
+## Os bandos acordados longe do jogador renascem inteiros, e os mortos voltam já, sem esperar o
+## minuto; os de perto dele ficam como estão e voltam quando ele se afasta (RESPAWN_MIN_DISTANCE,
+## a mesma regra da volta de sempre). Lugar na água (INF) continua vazio.
 func restore() -> void:
-	for site: Site in _awake.duplicate():
-		_send_away(site)
+	var far_away: Array[Site] = _awake.filter(
+		func(site: Site) -> bool: return _distance_to_group(site) >= RESPAWN_MIN_DISTANCE
+	)
+	var waiting: Array[Site] = _sites.filter(
+		func(site: Site) -> bool:
+			return site.back_at_seconds > _seconds and site.back_at_seconds < INF
+	)
 
-	for site: Site in _sites.filter(func(one: Site) -> bool: return one.back_at_seconds < INF):
-		site.back_at_seconds = 0.0
+	for site in far_away:
+		_send_away(site)
+		site.back_at_seconds = _seconds
+
+	for site in waiting:
+		site.back_at_seconds = _seconds
 
 	_seconds_to_check = 0.0
 

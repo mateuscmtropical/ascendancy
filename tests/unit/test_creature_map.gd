@@ -138,9 +138,11 @@ func test_a_group_left_far_behind_goes_away() -> void:
 	assert_eq(_rings.alive_count(), 0)
 
 
-# Pedido do dono (21/12): "Restaurar mundo" traz de volta também os bichos mortos, na hora.
-func test_restoring_the_world_brings_a_dead_group_back_at_once() -> void:
+# Pedido do dono (21/12): "Restaurar mundo" traz de volta também os bichos mortos sem esperar o
+# minuto, mas nada nasce nem some na frente do herói (RESPAWN_MIN_DISTANCE).
+func test_restoring_the_world_brings_the_dead_back_out_of_sight() -> void:
 	var site: CreatureRings.Site = _rings.ring_sites()[0]
+	var away: Vector3 = Vector3(CreatureRings.RESPAWN_MIN_DISTANCE + 10.0, 0.0, 0.0)
 
 	_prey.global_position = site.spot
 	_let_them_be_born(STEP)
@@ -149,11 +151,26 @@ func test_restoring_the_world_brings_a_dead_group_back_at_once() -> void:
 	for member in site.members.duplicate():
 		member.vitals.take_damage(99999.0)
 
-	assert_gt(site.back_at_seconds, 0.0, "dead: back only in a minute")
+	Destruction.restore_world(get_tree())
+	_let_them_be_born(STEP)
+	assert_true(site.members.is_empty(), "not born under the hero's nose")
+	_prey.global_position = site.spot + away
+	_let_them_be_born(STEP)
+
+	assert_false(site.members.is_empty(), "back without waiting the minute")
+
+
+func test_restoring_the_world_leaves_a_group_by_the_hero_alone() -> void:
+	var site: CreatureRings.Site = _rings.ring_sites()[0]
+	var first: Array[Creature] = []
+
+	_prey.global_position = site.spot
+	_let_them_be_born(STEP)
+	first.assign(site.members)
 	Destruction.restore_world(get_tree())
 	_let_them_be_born(STEP)
 
-	assert_false(site.members.is_empty(), "back without waiting")
+	assert_eq(site.members, first, "nobody vanishes in front of him")
 
 
 ## Uma conferida dos lugares e os quadros que o teto inteiro leva para nascer (um bicho por quadro).

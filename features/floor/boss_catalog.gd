@@ -20,9 +20,8 @@ extends RefCounted
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa; set, as peças de roupa que ele deixa além da arma; e, para
-## quem foge do comum de Boss, poise_share (parte da vida que quebra a postura), pause (espera entre
-## dois golpes, mínima e máxima) e second_phase (parte da vida em que jura de novo).
+## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
+## poise_share (vida que quebra a postura), pause (espera entre golpes) e second_phase.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -86,12 +85,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			},
 		},
 	},
-	# Cavaleiro mais difícil (dono, 21/12: fácil demais). Números do Claude, o dono não escolheu, a
-	# partir do Cavaleiro do Crisol (Elden Ring: 2.782 de vida, postura alta, pisão sempre seguido
-	# do mergulho), da Margit (golpe que espera no alto, sequências longas, adaga em quem bebe o
-	# frasco) e do Artorias (Dark Souls: sem pausa, salta em quem bebe Estus). Abaixo do Rei Goblin
-	# na vida e no golpe mais forte (ordem do dono); a dificuldade vem do ritmo, da postura, das
-	# emendas e de punir a cura. As aberturas ficam no mínimo que os clipes do corpo permitem.
+	# Mais difícil (dono, 21/12); números do Claude a partir do Cavaleiro do Crisol, da Margit e do
+	# Artorias (docs/review/chefes_e_masmorras.md). Abaixo do Rei Goblin (ordem do dono): o ritmo,
+	# a postura, as emendas e a cura punida fazem a dificuldade; aberturas no mínimo dos clipes.
 	&"boss_2":
 	{
 		"name": "Aldric, the Forsworn Knight",
@@ -472,6 +468,13 @@ static func moves_in_reach(id: StringName, phase: int, distance: float, punish: 
 	)
 
 	return punishing if punish and not punishing.is_empty() else names
+
+
+## Se o chefe tem golpe que pune a cura (só ele pune quem se cura).
+static func punishes_heals(id: StringName) -> bool:
+	return of(id).get("moves", {}).values().any(
+		func(move: Dictionary) -> bool: return move.get("punishes", false)
+	)
 
 
 ## A parte da vida em que o chefe jura de novo.

@@ -24,9 +24,9 @@ const EDGE: float = 0.7
 const TAKEN_AWAY: float = 4.0
 ## Mais alto que isto sobre a arena o herói saiu dela.
 const CEILING: float = 9.0
-## Vida a mais num quadro que já é cura (poção, comida): a volta sozinha da vida dá 2 por segundo,
-## e a poção da roda, 120 em 0,7 s. Número do Claude.
-const HEAL_JUMP: float = 0.5
+## Segundos mínimos entre duas punições de cura (dois goles seguidos não são duas punições).
+## Número do Claude.
+const PUNISH_GAP: float = 4.0
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -41,8 +41,8 @@ var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
 var _guards: BossGuards = BossGuards.new()
-## A vida do herói no quadro anterior da luta: subiu, ele se curou.
-var _hero_health: float = INF
+## Segundos desde a última punição de cura.
+var _since_punish: float = INF
 var _act_by_stage: Dictionary[Stage, Callable] = {
 	Stage.WAITING: _await_hero,
 	Stage.FIGHTING: _referee,
@@ -66,6 +66,7 @@ func setup(id: StringName, center: Vector3, radius: float, hero: Node3D) -> void
 	arena_radius = radius
 	prey = hero
 	global_position = center
+	_listen_to_the_bag()
 
 	if BossLedger.is_defeated(id):
 		_stage = Stage.OVER
@@ -89,14 +90,16 @@ func restore() -> void:
 		boss.queue_free()
 
 	_place_boss()
-	_hero_health = INF
+	_since_punish = INF
 
 
 func is_fighting() -> bool:
 	return _stage == Stage.FIGHTING
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_since_punish += delta
+
 	if prey == null or not _act_by_stage.has(_stage):
 		return
 
@@ -124,7 +127,6 @@ func _referee(offset: Vector3) -> void:
 	var outside: float = flat.length() - (arena_radius - EDGE)
 
 	_bar.show_share(boss.vitals.share(Vitals.Pool.HEALTH))
-	_watch_healing()
 
 	# Voando acima da névoa (montaria, modo GM) também sai da luta.
 	if PlayerCombat.is_fallen(prey) or outside > TAKEN_AWAY or offset.y > CEILING:
@@ -145,7 +147,7 @@ func _start_over(_offset: Vector3) -> void:
 
 	boss.queue_free()
 	_place_boss()
-	_hero_health = INF
+	_since_punish = INF
 	reset.emit()
 
 
@@ -169,48 +171,54 @@ func _flat_ground(_x: float, _z: float) -> float:
 	return global_position.y
 
 
+func _listen_to_the_bag() -> void:
+	var bag: Inventory = prey.get_node_or_null(^"Inventory") as Inventory
+
+	if bag != null and not bag.item_used.is_connected(_on_item_used):
+		bag.item_used.connect(_on_item_used)
+
+
 func _notch() -> float:
 	return BossCatalog.second_phase_of(boss_id) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
 
 
-## A vida do herói subiu (poção, comida) no meio da luta: o chefe pune.
-func _watch_healing() -> void:
-	var hero_vitals: Vitals = prey.get_node_or_null(^"Vitals") as Vitals
-	var health: float = hero_vitals.value(Vitals.Pool.HEALTH) if hero_vitals != null else 0.0
+## O herói comeu ou bebeu algo que cura no meio da luta: o chefe que sabe punir pune, uma vez por
+## gole e não de novo antes de PUNISH_GAP (as adagas da Margit, o salto do Artorias).
+func _on_item_used(item: StringName) -> void:
+	var heals: bool = ItemCatalog.restores_of(item).has(Vitals.Pool.HEALTH)
 
-	if health > _hero_health + HEAL_JUMP:
+	if not heals or _stage != Stage.FIGHTING or _since_punish < PUNISH_GAP:
+		return
+
+	if BossCatalog.punishes_heals(boss_id):
 		boss.punish()
-
-	_hero_health = health
+		_since_punish = 0.0
 
 
 func _on_boss_died(_boss: Creature) -> void:
 	var inventory: Inventory = get_tree().get_first_node_in_group(Inventory.GROUP) as Inventory
 	# Sem bolsa ele não fica anotado: a vitória não gasta o prêmio sem pagar.
 	var is_first_time: bool = inventory != null and BossLedger.record(boss_id)
-	var prizes: Array[StringName] = []
-
-	if is_first_time:
-		prizes = BossCatalog.rewards_of(boss_id)
+	var given: Array[StringName] = []
 
 	_stage = Stage.OVER
 	_bar.show_share(0.0)
 	_close_arena()
-	_bar.announce_defeat(prizes)
 
 	if inventory == null:
 		push_error("No hero bag to pay the prize of %s" % boss_id)
 
 	if is_first_time:
-		BossLedger.pay(boss_id, inventory)
-		_show_rewards(inventory)
+		given = BossLedger.pay(boss_id, inventory)
+		_show_rewards(inventory, given)
 
+	_bar.announce_defeat(given)
 	won.emit()
 
 
-## O aviso de coleta na tela, um por prêmio.
-func _show_rewards(inventory: Inventory) -> void:
-	for item in BossCatalog.rewards_of(boss_id):
+## O aviso de coleta na tela, um por prêmio que entrou de fato.
+func _show_rewards(inventory: Inventory, given: Array[StringName]) -> void:
+	for item in given:
 		inventory.item_picked_up.emit(item, 1)
 
 
