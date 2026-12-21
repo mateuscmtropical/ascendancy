@@ -63,7 +63,7 @@ SMASH_ARCHED = pose(CUT3_TOP, pelvis=P(0.0, 0.0, -0.13), chest=T(-20, -34), foot
 # out of a roll the body is still low: the blade sweeps up from the ground's height as the legs open
 ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-78, 26, -6), sword=P(0.44, 0.0, -0.20), blade=P(0.55, -0.35, 0.10))
 ROLL_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.10, -0.40), "blade": P(0.80, 0.55, 0.05)}
-ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.52, -0.12), blade=P(-0.05, 0.98, 0.10))
+ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.50, -0.08), blade=P(-0.02, 0.86, 0.48))
 
 SHIELD_CLIPS = {
     "Slash_Rising": [
