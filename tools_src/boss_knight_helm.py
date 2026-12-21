@@ -13,9 +13,9 @@ import random
 
 from mathutils import Vector
 
-from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, VEINS, dome, hoop, only, plate, spike
+from boss_knight_armor import CREST, EYES, PLATE, RIM, VEINS, dome, hoop, only, plate, spike
 
-CREST_STRANDS = 11
+CREST_STRANDS = 15
 
 
 def helm(armature, meshes: dict) -> list:
@@ -40,16 +40,17 @@ def helm(armature, meshes: dict) -> list:
         wall(slit + 0.010, 1.0, 0.046), wall(-0.05, 1.0, 0.036), wall(0.01, 0.93, 0.02), wall(0.045, 0.66, 0.008),
         wall(0.058, 0.05, 0.0),
     ]
-    nose = [
-        [Vector((center.x + side * 0.008, center.y - half_y - 0.052 - bulge, top + height)) for side in (-1.0, 0.0, 1.0)]
-        for height, bulge in ((-0.27, -0.03), (-0.12, 0.004), (-0.02, -0.01))
+    # a linha acesa da quilha, da testa ao queixo, cruzando a fresta acesa: o T do rosto
+    keel_line = [
+        [wall(height, grow, keel)[0] + Vector((side * 0.008, -0.01, 0.0)) for side in (-1.0, 1.0)]
+        for height, grow, keel in ((-0.23, 0.93, 0.034), (slit - 0.012, 1.0, 0.046), (slit + 0.010, 1.0, 0.046), (-0.05, 1.0, 0.036))
     ]
 
     return [
         plate(armature, "elmo_baixo", lower, head, PLATE), plate(armature, "elmo_alto", upper, head, PLATE),
-        # atrás da fresta: o escuro de dentro do elmo
-        plate(armature, "elmo_fundo", [wall(slit - 0.03, 0.9, 0.03), wall(slit + 0.03, 0.9, 0.03)], head, MAIL, True, 0.0),
-        plate(armature, "elmo_nasal", nose, head, VEINS, False),
+        # atrás da fresta: a luz de dentro do elmo, que acende a fresta inteira
+        plate(armature, "elmo_fundo", [wall(slit - 0.03, 0.9, 0.03), wall(slit + 0.03, 0.9, 0.03)], head, EYES, True, 0.0),
+        plate(armature, "elmo_quilha", keel_line, head, VEINS, False, 0.004),
         plate(armature, "elmo_aro", [wall(slit + 0.012, 1.04, 0.05), wall(slit + 0.034, 1.05, 0.05)], head, RIM),
         plate(armature, "elmo_gola", [wall(-0.292, 0.84, 0.014), wall(-0.272, 0.87, 0.016)], head, RIM),
         *eyes(armature, center, half_y, top + slit), *studs(armature, center, half_x, half_y, top - 0.18),
@@ -84,22 +85,24 @@ def crown(armature, center: Vector, half_x: float, half_y: float, height: float)
         keel = 0.05 * max(0.0, math.cos(angle)) ** 6
         spot = Vector((center.x + half_x * 1.05 * math.sin(angle), center.y - half_y * 1.05 * math.cos(angle) - keel, height))
         axis = Vector((math.sin(angle) * 0.15, -math.cos(angle) * 0.15, 1.0))
-        length = 0.05 + 0.07 * max(0.0, math.cos(angle)) ** 2
+        length = 0.07 + 0.11 * max(0.0, math.cos(angle)) ** 2
         points.append(spike(armature, "coroa", spot, axis, 0.016, length, only("Head"), RIM))
 
     return points
 
 
 def crest(armature, center: Vector, top: float) -> list:
-    """A crina: mechas que sobem do cume, fazem a curva e caem para trás até as escápulas, abrindo em leque."""
+    """A crina: mechas grossas presas numa fileira do alto da testa à nuca, que sobem, fazem a curva e voam para trás
+    abrindo em leque, como um rabo de cavalo ao vento."""
     generator = random.Random(21)
     strands = []
 
     for index in range(CREST_STRANDS):
-        across = -1.0 + 2.0 * index / (CREST_STRANDS - 1)
-        root = Vector((center.x + across * 0.03, center.y + 0.025 + abs(across) * 0.012, top + 0.04 - abs(across) * 0.012))
-        rise = Vector((across * 0.25, 0.55, 1.0))
-        fall = Vector((across * 0.11, 0.30 + generator.uniform(0.0, 0.06), -0.56 - generator.uniform(0.0, 0.08)))
-        strands.append(spike(armature, "crista", root, rise, 0.017, 0.12, only("Head"), CREST, fall, 8))
+        along = index / (CREST_STRANDS - 1)
+        across = generator.uniform(-1.0, 1.0)
+        root = Vector((center.x + across * 0.012, center.y - 0.04 + 0.10 * along, top + 0.045 - 0.035 * along * along))
+        rise = Vector((across * 0.2, 0.35, 1.0))
+        fall = Vector((across * 0.14, 0.40 + generator.uniform(0.0, 0.08), -0.46 - generator.uniform(0.0, 0.10)))
+        strands.append(spike(armature, "crista", root, rise, 0.03, 0.16, only("Head"), CREST, fall, 8))
 
     return strands
