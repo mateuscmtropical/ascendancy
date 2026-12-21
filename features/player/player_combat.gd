@@ -87,9 +87,8 @@ const GUARD_HIT_SECONDS: float = 7.0 / 30.0
 const XP_GROUP: StringName = &"xp_earner"
 ## O nível n pede XP_PER_LEVEL × n.
 const XP_PER_LEVEL: float = 100.0
-## Level rules as in Elden Ring (the owner's 13/12 decision: follow the references): a level does
-## not grow the bars by itself; it gives POINTS_PER_LEVEL point, which the player puts on an
-## attribute in the level panel (HeroAttributes, which says what a point adds). Claude's number,
+## A level grows the bars and the damage by itself (HeroLevel) and gives POINTS_PER_LEVEL point,
+## which the player puts on an attribute in the level panel (HeroAttributes). Claude's number,
 ## based on Elden Ring (one level, one point, one attribute); the owner did not pick it.
 const POINTS_PER_LEVEL: int = 1
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
@@ -151,7 +150,7 @@ func _ready() -> void:
 	_spawn = player.global_transform
 	_start = _spawn
 	vitals.max_by_pool = MAX_BY_POOL.duplicate()
-	vitals.regen_by_pool = REGEN_BY_POOL
+	vitals.regen_by_pool = REGEN_BY_POOL.duplicate()
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
 	vitals.refill()
 	fighter.vitals = vitals
@@ -281,10 +280,16 @@ func earn_xp(amount: float) -> void:
 
 	while xp >= XP_PER_LEVEL * level:
 		xp -= XP_PER_LEVEL * level
-		level += 1
+		set_level(level + 1)
 		unspent_points += POINTS_PER_LEVEL
 		_refill_to_maximum()
 		leveled_up.emit(level)
+
+
+## Sets the level; the bars' maximums follow (HeroLevel).
+func set_level(new_level: int) -> void:
+	HeroLevel.move_bars(vitals, level, new_level)
+	level = new_level
 
 
 ## Spends the planned points (attribute: how many) at once, as the level panel confirms them;

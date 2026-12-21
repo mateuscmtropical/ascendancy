@@ -80,7 +80,7 @@ static func strike_impact(creature: Creature, is_heavy: bool) -> Impact:
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
 ## golpe de mão; a magia, nas magias, que continuam caindo com a distância).
 ## The player's hand blows grow with strength and the spells with intelligence
-## (HeroAttributes.damage_scale).
+## (HeroAttributes.damage_scale), and both with the level (HeroLevel).
 static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 	var is_hand_blow: bool = context is PlayerController
 	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
@@ -104,18 +104,22 @@ static func _hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
 	if author is PlayerController:
 		combat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
 
-	return combat.attributes.damage_scale(stat) if combat != null else 1.0
+	if combat == null:
+		return 1.0
+
+	return combat.attributes.damage_scale(stat) * HeroLevel.damage_scale(combat.level)
 
 
-## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura).
-static func is_guarded(creature: Creature, impact: Impact) -> bool:
+## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura). Um
+## golpe leve de herói forte (damage, já com nível e força) também passa por cima dele.
+static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) -> bool:
 	var is_busy: bool = creature.is_winding_up() or creature.is_recovering()
 	var toward_front: float = -impact.direction.dot(creature.global_basis.z)
 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
 		return false
 
-	if impact.energy > GUARD_MAX_ENERGY:
+	if maxf(impact.energy, damage) > GUARD_MAX_ENERGY:
 		return false
 
 	return toward_front >= GUARD_COVER_COS

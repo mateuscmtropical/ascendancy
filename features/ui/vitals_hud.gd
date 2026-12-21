@@ -152,7 +152,8 @@ func mana_bar_rect(screen: Vector2) -> Rect2:
 func _width_of(pool: Vitals.Pool, screen: Vector2) -> float:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 	var widest: float = screen.x * MOST_OF_SCREEN - CORNER_MARGIN.x * scale
-	var most: float = HeroAttributes.gained(STAT_BY_POOL[pool], HeroAttributes.MAX_LEVEL)
+	var top: int = HeroAttributes.MAX_LEVEL
+	var most: float = HeroAttributes.gained(STAT_BY_POOL[pool], top) + HeroLevel.gained(pool, top)
 	var grown: float = (vitals.maximum(pool) - PlayerCombat.MAX_BY_POOL[pool]) / most
 
 	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, clampf(grown, 0.0, 1.0))

@@ -149,11 +149,18 @@ func unlock_all() -> void:
 		world_map.explored.reveal_all()
 
 
-## Every attribute at level at once (the owner, 21/12: a button to max or min them all, instead
-## of typing each one).
-func set_all_attributes(level: int) -> void:
-	for row: String in HeroAttributes.NAME_BY_STAT.values():
+## The whole hero at the top or at the bottom at once: level, every attribute and coins (the
+## owner, 21/12: the button moved only the attributes). No points are left to put: at the top there
+## is nowhere to put them.
+func set_everything(is_max: bool) -> void:
+	var level: int = HeroAttributes.MAX_LEVEL if is_max else 1
+
+	for row: String in [LEVEL_ROW] + HeroAttributes.NAME_BY_STAT.values():
 		step(row, level - value_of(row))
+
+	step(POINTS_ROW, -value_of(POINTS_ROW))
+	step(COINS_ROW, (TOP_BY_ROW[COINS_ROW] if is_max else 0) - value_of(COINS_ROW))
+	vitals.refill()
 
 
 func value_of(row: String) -> int:
@@ -179,13 +186,13 @@ func _input(event: InputEvent) -> void:
 		set_open(not is_open())
 
 
-## Up: real level-ups (XP), so the badge, the point and the coins come as in play. Down: only the
-## number goes back.
+## Up: real level-ups (XP), so the badge, the point and the coins come as in play. Down: the number
+## and what the level gave (HeroLevel) go back; points and coins stay.
 func _step_level(n: int) -> void:
 	for _level in clampi(n, 0, maxi(0, HeroAttributes.MAX_LEVEL - combat.level)):
 		combat.earn_xp(combat.xp_needed() - combat.xp)
 
-	combat.level = maxi(1, combat.level + mini(n, 0))
+	combat.set_level(maxi(1, combat.level + mini(n, 0)))
 
 	# XP of the higher level would jump several levels back up on the next kill.
 	if combat.xp >= combat.xp_needed():
@@ -241,7 +248,7 @@ func _build() -> void:
 	for row in _rows:
 		list.add_child(_row(row))
 
-	list.add_child(_all_attributes_row())
+	list.add_child(_everything_row())
 	refill.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(refill)
 	unlock.custom_minimum_size.y = ROW_HEIGHT
@@ -252,12 +259,12 @@ func _build() -> void:
 	set_god_mode(vitals.god_mode)
 
 
-func _all_attributes_row() -> HBoxContainer:
+func _everything_row() -> HBoxContainer:
 	var line: HBoxContainer = HBoxContainer.new()
 
 	line.custom_minimum_size.y = ROW_HEIGHT
-	line.add_child(_button("Max attributes", set_all_attributes.bind(HeroAttributes.MAX_LEVEL)))
-	line.add_child(_button("Min attributes", set_all_attributes.bind(1)))
+	line.add_child(_button("Max everything", set_everything.bind(true)))
+	line.add_child(_button("Min everything", set_everything.bind(false)))
 
 	for button: Node in line.get_children():
 		(button as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL

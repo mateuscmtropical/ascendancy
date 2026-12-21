@@ -717,6 +717,15 @@ Status: FEITO (21/12), PR #217
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
 
+### P54 — O nível tem de valer por si; o botão de máximo e mínimo leva tudo (dono, 21/12)
+
+- **Pedido:** "eu no nível 100 dou um soco nos bandidos do andar 1 e não mata eles, acho que deveria matar. O scalling de poder, vida, mana, tudo, está zoado"; e o botão de maximizar e minimizar "não troca o nível, apenas os pontos, sendo que o nível máximo também precisa e o dinheiro também".
+- **Causa:** o nível só dava 1 ponto para distribuir (regra do Elden Ring, 13/12). Lá quem compensa é a arma melhorada, que aqui não existe: quem não gastava os pontos batia no nível 100 igual ao nível 1.
+- **O que mudou (números do Claude):** cada nível soma 10% do dano inicial (golpe e magia), 20 de vida, 3 de mana e 1 de estamina, além do ponto. No 100, sem gastar ponto: dano 10,9x, vida 2.180, mana 397, estamina 199. O soco de 30 vira 327 e derruba o bandido (150 de vida), mesmo com o broquel erguido, que não segura mais golpe acima de 100. As barras maiores enchem no mesmo tempo. O nível 1 fica igual, e a dificuldade do começo também.
+- **Botão:** "Max everything" e "Min everything" levam nível, atributos e moedas ao máximo ou ao mínimo.
+- **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
+- **Para depois:** os bichos dos próximos andares seguem a mesma conta.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
