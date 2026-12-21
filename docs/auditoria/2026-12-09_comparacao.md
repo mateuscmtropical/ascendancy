@@ -701,12 +701,12 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
+Status: FEITO, falta o dono ver (21/12), PR #218
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
 - **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
