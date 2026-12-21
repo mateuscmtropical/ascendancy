@@ -82,9 +82,10 @@ func is_awake() -> bool:
 	return _is_awake
 
 
-## A casca, e não as armas presas nas mãos.
+## A casca, e não as armas presas nas mãos nem a malha só de sombra (SingleShadow), que tem o
+## esqueleto mas nenhum material.
 func _is_shell(mesh: MeshInstance3D) -> bool:
-	return mesh.skin != null
+	return mesh.skin != null and mesh.mesh.surface_get_material(0) != null
 
 
 ## O material é um só para todas as armaduras (o do arquivo): amassa o ferro e apaga o fundo do
@@ -94,6 +95,8 @@ func _weather(mesh: MeshInstance3D) -> void:
 		var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
 
 		if look.resource_name in METALS:
+			# O importador só liga isto da segunda superfície em diante.
+			look.vertex_color_use_as_albedo = true
 			look.normal_enabled = true
 			look.normal_texture = DENTS
 		elif look.resource_name == VOID_MATERIAL:

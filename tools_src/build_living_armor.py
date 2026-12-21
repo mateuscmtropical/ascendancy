@@ -19,6 +19,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy
 from mathutils import Vector, noise
@@ -47,6 +48,8 @@ EYE_GLOW = 2.0
 EYE_HALF = (0.008, 0.004)  # half width and half height of each spark, m
 TRIANGLE_BUDGET = 9800
 SMALL_PIECE = 260  # triangles; lighter pieces are left alone
+SMALL_ISLAND = 200  # vertices; a buckle or a strap of the boot
+KEPT = ("greva", "coxotes")  # the body's own few faces: any fewer and their ends turn into spikes
 DENT_DEPTH = 0.03  # m, at the peak of the noise
 UV_METERS = 0.6
 NORMAL = apparel.PROJECT_DIR / "art" / "town" / "textures" / "T_Plaster_Normal.png"
@@ -120,9 +123,11 @@ def build() -> list:
         *armor.trunk(armature, body, legs), *armor.limbs(armature, sleeves, legs, feet), *shoulders(armature),
         *helm(armature, meshes), armor.hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.088), 0.115, calf - 0.05, 9),
     ]
-    # hollow: the upper arms' mail and the whole body under the plates go
-    mail = [piece for piece in made if piece.name.startswith("bracais")]
-    made = [piece for piece in made if piece not in mail]
+    # hollow: the upper arms' mail and the whole body under the plates go; the trousers' end that
+    # passed for greaves too, under the ones made here
+    mail = [piece for piece in made if piece.name.startswith(("bracais", "grevas"))]
+    made = [piece for piece in made if piece not in mail] + [greave(armature, feet, side) for side in ("l", "r")]
+    cut_boots(next(piece for piece in made if piece.name.startswith("escarpes")), apparel.bone_head(armature, "foot_l").z + 0.06)
 
     for obj in mail + list(meshes.values()):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -135,24 +140,80 @@ def build() -> list:
     return [armature, export(armature, made)]
 
 
+def greave(armature, boots, side: str):
+    """A closed plate round the shin, from under the knee to the ankle, sized on the body's own boot."""
+    knee, ankle = apparel.bone_head(armature, f"calf_{side}"), apparel.bone_head(armature, f"foot_{side}")
+    spots = [boots.matrix_world @ vertex.co for vertex in boots.data.vertices]
+    leg = [spot for spot in spots if spot.x * knee.x > 0.0]
+    rows = [shin_hoop(leg, knee.lerp(ankle, share).z) for share in (0.04, 0.2, 0.42, 0.66, 0.84)]
+
+    return armor.plate(armature, "greva", rows, armor.only(f"calf_{side}"), armor.PLATE)
+
+
+def shin_hoop(leg: list, height: float) -> list:
+    near = [spot for spot in leg if abs(spot.z - height) < 0.035]
+    low_x, high_x = min(spot.x for spot in near), max(spot.x for spot in near)
+    low_y, high_y = min(spot.y for spot in near), max(spot.y for spot in near)
+    center = Vector(((low_x + high_x) / 2.0, (low_y + high_y) / 2.0, height))
+
+    return armor.hoop(center, (high_x - low_x) / 2.0, (high_y - low_y) / 2.0, height, 14)
+
+
+def cut_boots(boots, height: float) -> None:
+    """Keeps only the foot: the boot's shaft and its loose buckles and straps, crushed into spikes by the decimation, go."""
+    mesh = bmesh.new()
+    mesh.from_mesh(boots.data)
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=0.0005)
+    left = set(mesh.verts)
+    doomed = []
+
+    while left:
+        island = island_of(left.pop())
+        left -= island
+        doomed += [vertex for vertex in island if len(island) < SMALL_ISLAND or (boots.matrix_world @ vertex.co).z > height]
+
+    bmesh.ops.delete(mesh, geom=doomed, context="VERTS")
+    # only now the seam the shell pushed open: sooner, it would glue the buckles to the boot
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=0.008 / boots.matrix_world.to_scale().x)
+    mesh.to_mesh(boots.data)
+    mesh.free()
+
+
+def island_of(seed) -> set:
+    found, edge = {seed}, [seed]
+
+    while edge:
+        edge = [edge_.other_vert(vertex) for vertex in edge for edge_ in vertex.link_edges if edge_.other_vert(vertex) not in found]
+        found.update(edge)
+
+    return found
+
+
 def triangles_of(obj) -> int:
     return sum(len(polygon.vertices) - 2 for polygon in obj.data.polygons)
 
 
 def lighten(pieces: list) -> None:
     """Brings the whole shell to about TRIANGLE_BUDGET: the heavy pieces share what the small ones leave."""
-    heavy = [piece for piece in pieces if triangles_of(piece) > SMALL_PIECE]
+    heavy = [piece for piece in pieces if triangles_of(piece) > SMALL_PIECE and not piece.name.startswith(KEPT)]
     left = TRIANGLE_BUDGET - sum(triangles_of(piece) for piece in pieces if piece not in heavy)
     # the square root spares the middling pieces: the sabatons, by far the heaviest, give the most
     weight = sum(math.sqrt(triangles_of(piece)) for piece in heavy)
 
     for piece in heavy:
         before = triangles_of(piece)
-        modifier = piece.modifiers.new("Decimate", "DECIMATE")
-        modifier.ratio = min(1.0, left * math.sqrt(before) / weight / before)
+        # the crisp edges come split: decimating them apart tears the sheet open, so they are welded first
+        weld = piece.modifiers.new("Weld", "WELD")
+        weld.merge_threshold = 0.0005
 
         with bpy.context.temp_override(object=piece, active_object=piece):
+            armor.apply_first("Weld")
+            modifier = piece.modifiers.new("Decimate", "DECIMATE")
+            modifier.ratio = min(1.0, left * math.sqrt(before) / weight / before)
             armor.apply_first("Decimate")
+            edge = piece.modifiers.new("Edge", "EDGE_SPLIT")
+            edge.split_angle = armor.CREASE
+            armor.apply_first("Edge")
 
         print(f"PIECE {piece.name} {before} -> {triangles_of(piece)}")
 
@@ -251,6 +312,7 @@ VIEWS = {  # name: camera spot, aim, lens (mm)
     "three_quarter": (Vector((2.9, -3.2, 1.35)), Vector((0.0, 0.0, 0.92)), 50.0),
     "side": (Vector((4.4, 0.0, 1.15)), Vector((0.0, 0.0, 0.95)), 50.0),
     "visor": (Vector((0.35, -1.25, 1.66)), Vector((0.0, 0.0, 1.6)), 70.0),
+    "knees": (Vector((1.1, 1.3, 0.75)), Vector((0.0, 0.0, 0.5)), 60.0),
 }
 
 
@@ -329,7 +391,7 @@ def read_pixels(path: str):
 
 
 def write_sheet(tiles: list, path: Path) -> None:
-    """The four views side by side in one picture (one file to bring back from the Colab)."""
+    """The views side by side in one picture (one file to bring back from the Colab)."""
     strip = numpy.concatenate(tiles, axis=1)
     sheet = bpy.data.images.new("sheet", strip.shape[1], strip.shape[0], alpha=True)
     sheet.pixels.foreach_set(strip.ravel())
