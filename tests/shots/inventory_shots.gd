@@ -179,6 +179,8 @@ func _open_full_bag() -> void:
 	inventory.marks.toggle_lock(&"espada_longa")
 	if _arguments.get("--body", "") == "female":
 		_player.set_appearance(FEMALE_BODY, Color("5a3a28"))
+		# The weapons go to the new body on its next frame.
+		await get_tree().create_timer(0.2, true).timeout
 
 	screen.set_open(true)
 	screen.show_tab(ItemCatalog.Tab.WEAPONS)

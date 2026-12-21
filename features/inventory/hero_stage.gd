@@ -17,12 +17,12 @@ const LOOK_AT: Vector3 = Vector3(0.0, 0.88, 0.0)
 ## sun falls on the hero outside, so the folds of white cloth show (from the front they vanished); a
 ## faint cool fill on the other side and a rim from behind that cuts him out of the dark plate.
 const LIGHTS: Array[Array] = [
-	[Vector3(-2.2, 3.0, 1.7), Color(1.0, 0.95, 0.87), 0.85, true],
-	[Vector3(2.4, 1.0, 2.0), Color(0.7, 0.8, 1.0), 0.15, false],
+	[Vector3(-1.9, 2.4, 2.1), Color(1.0, 0.95, 0.87), 0.8, true],
+	[Vector3(2.4, 1.0, 2.0), Color(0.8, 0.87, 1.0), 0.3, false],
 	[Vector3(1.6, 2.0, -2.6), Color(1.0, 0.86, 0.66), 0.8, false],
 ]
 const SHADOW_REACH: float = 9.0
-const AMBIENT_ENERGY: float = 0.45
+const AMBIENT_ENERGY: float = 0.65
 ## The game's own tone (hub.tscn), so cloth and iron keep the colours they have outside.
 const TONEMAP_EXPOSURE: float = 0.95
 const TONEMAP_WHITE: float = 1.4
