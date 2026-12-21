@@ -47,7 +47,7 @@ RISE_HOLD = pose(RISE_THROUGH, pelvis=P(-0.03, 0.31, -0.14), sword=P(0.05, 0.36,
 RISE_HOLD_END = rising(RISE_HOLD, GUARD, RISE_SHARE)
 # the blade goes round over the head and the trunk winds back under it: straight down from the rising cut it was an arm's
 # blow (the shoulders turned 43 degrees, the other cuts 70 and more)
-HIGH_TOP = pose(CUT3_TOP, hips=T(-30, -6), chest=T(-44, -26, -4))
+HIGH_TOP = pose(CUT3_TOP, hips=T(-36, -6), chest=T(-56, -26, -4))
 # the dagger's slice comes off the hand drawn back by a stab, short and flat
 SLICE_COCK = pose(
     THRUST_BACK, chest=T(-60, 8, -4), sword=P(0.40, 0.06, -0.02), blade=P(0.45, 0.50, 0.55), elbow_r=P(1.0, -0.4, -0.2),
