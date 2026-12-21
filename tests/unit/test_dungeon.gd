@@ -157,6 +157,18 @@ func test_the_shortcut_opens_only_from_inside() -> void:
 	_hero.global_position = GATE_FOOT + Vector3.UP * 0.2
 	assert_eq(_walk(UP_THE_GREAT_STAIR + INTO_THE_ARENA), "", "the short way is open now")
 
+	# "Restore world" fecha a grade e rearma a alavanca (achado da revisão, 21/12).
+	Destruction.restore_world(get_tree())
+	assert_false(_dungeon.gate.is_open())
+	await wait_physics_frames(3)
+	assert_almost_eq(_dungeon.gate.lift(), 0.0, 0.01, "the bars are down")
+	_hero.global_position = GATE_FOOT + Vector3.UP * 0.2
+	assert_ne(_walk(UP_THE_GREAT_STAIR), "", "closed again")
+
+	_hero.global_position = lever + Vector3(0.0, 0.3, 1.0)
+	await wait_physics_frames(3)
+	assert_true(_dungeon.gate.lever.is_in_reach(), "and the lever can be pulled again")
+
 
 func test_the_arena_tells_when_the_hero_comes_in() -> void:
 	watch_signals(_dungeon)
