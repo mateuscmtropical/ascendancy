@@ -89,6 +89,22 @@ func test_each_moveset_holds_its_own_heavy_blow(
 	assert_true(_fighter.holds_feet())
 
 
+## More cuts, not more damage: the old three-cut combos gave 84 to 91 of energy a second.
+func test_no_combo_hits_harder_per_second_than_the_old_ones(
+	chain: Array = use_parameters(
+		FighterMoves.CHAIN_BY_MOVESET.values() + FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+	)
+) -> void:
+	var energy: float = 0.0
+	var seconds: float = 0.0
+
+	for move: UnarmedFighter.Move in chain:
+		energy += FighterMoves.ENERGY_BY_MOVE[move]
+		seconds += FighterMoves.CHAIN_SECONDS_BY_MOVE[move]
+
+	assert_between(energy / seconds, 80.0, 95.0, "%s" % [chain])
+
+
 func test_each_moveset_plays_its_whole_combo_with_two_hands(
 	moveset: FighterMoves.Moveset = use_parameters(FighterMoves.GREAT_CHAIN_BY_MOVESET.keys())
 ) -> void:
