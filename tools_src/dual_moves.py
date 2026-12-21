@@ -69,7 +69,7 @@ GUARD_DUAL_BREATH = pose(
 SWEEP_COCK = pose(CUT1_COCK, **other_arm(CUT2_COCK))
 SWEEP_LEAD = {**CUT1_LEAD, "face": P(0.8, -0.2, 0.6)}
 # the left blade leads and is past the body when the right one lands: together ahead of the chest the back hid both
-SWEEP_AHEAD = {**other_arm(CUT2_HIT), "shield": P(-0.36, 0.42, 0.02), "face": P(-0.55, 0.76, 0.35)}
+SWEEP_AHEAD = {**other_arm(CUT2_HIT), "shield": P(-0.35, 0.43, 0.02), "face": P(-0.10, 0.93, 0.32)}
 SWEEP_HIT = pose(CUT1_HIT, **SWEEP_AHEAD)
 SWEEP_THROUGH = pose(CUT1_THROUGH, **other_arm(CUT2_THROUGH))
 SWEEP_HOLD = pose(CUT1_HOLD, **other_arm(CUT2_HOLD))
