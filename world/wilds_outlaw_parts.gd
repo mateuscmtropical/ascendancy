@@ -1,7 +1,7 @@
 class_name WildsOutlawParts
 extends RefCounted
-## As peças dos bandidos: acampamentos e forte, modelos de tools_src/build_outlaw_camp.py em
-## art/outlaw_camp. Os mesmos dados de WildsPlaceParts.SPECS (lá está o que cada chave quer dizer),
+## As peças dos bandidos e dos postos dos soldados: acampamentos, forte e postos, modelos de
+## tools_src/build_outlaw_camp.py em art/outlaw_camp. Os mesmos dados de WildsPlaceParts.SPECS (lá está o que cada chave quer dizer),
 ## à parte para caber; os números começam em 1000 para não cruzar com WildsPlaceParts.Part, e
 ## WildsPlaceParts.spec_of acha aqui o que não acha lá. Alcances e caixas: números do Claude, dono
 ## não escolheu.
@@ -42,6 +42,25 @@ enum Part {
 	FORT_CORRAL,
 	FORT_FORGE,
 	FORT_HALL,
+	POST_WALL,
+	POST_WALL_BREACH,
+	POST_BASTION,
+	POST_BASTION_RUIN,
+	POST_GATE,
+	POST_GATE_BROKEN,
+	POST_CANNON,
+	POST_FLAG,
+	POST_FLAG_BANDIT,
+	POST_BARRIER,
+	POST_BARRIER_BROKEN,
+	POST_STABLE,
+	POST_TRAINING,
+	POST_TABLE,
+	POST_FIRE_OUT,
+	POST_DEBRIS,
+	COBBLES,
+	BOARDWALK,
+	GRAVEL,
 }
 
 const DIR: String = "res://art/outlaw_camp/"
@@ -98,4 +117,25 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.FORT_CORRAL: {"model": DIR + "fort_corral.gltf", "range": 260.0, "scene": true},
 	Part.FORT_FORGE: {"model": DIR + "fort_forge.gltf", "range": 380.0, "scene": true},
 	Part.FORT_HALL: {"model": DIR + "fort_hall.gltf", "range": FAR, "scene": true},
+	Part.POST_WALL:
+	{"model": DIR + "post_wall.gltf", "range": FAR, "shadow": true, "box": Vector3(8.0, 4.4, 3.1)},
+	Part.POST_WALL_BREACH: {"model": DIR + "post_wall_breach.gltf", "range": FAR, "scene": true},
+	Part.POST_BASTION: {"model": DIR + "post_bastion.gltf", "range": FAR, "scene": true},
+	Part.POST_BASTION_RUIN: {"model": DIR + "post_bastion_ruin.gltf", "range": FAR, "scene": true},
+	Part.POST_GATE: {"model": DIR + "post_gate.gltf", "range": FAR, "scene": true},
+	Part.POST_GATE_BROKEN: {"model": DIR + "post_gate_broken.gltf", "range": FAR, "scene": true},
+	Part.POST_CANNON: {"model": DIR + "post_cannon.gltf", "range": 200.0, "shadow": true},
+	Part.POST_FLAG: {"model": DIR + "post_flag.gltf", "range": FAR, "scene": true},
+	Part.POST_FLAG_BANDIT: {"model": DIR + "post_flag_bandit.gltf", "range": FAR, "scene": true},
+	Part.POST_BARRIER: {"model": DIR + "post_barrier.gltf", "range": 260.0, "scene": true},
+	Part.POST_BARRIER_BROKEN:
+	{"model": DIR + "post_barrier_broken.gltf", "range": 260.0, "scene": true},
+	Part.POST_STABLE: {"model": DIR + "post_stable.gltf", "range": 300.0, "scene": true},
+	Part.POST_TRAINING: {"model": DIR + "post_training.gltf", "range": 160.0, "scene": true},
+	Part.POST_TABLE: {"model": DIR + "post_table.gltf", "range": 130.0, "scene": true},
+	Part.POST_FIRE_OUT: {"model": DIR + "post_fire_out.gltf", "range": 130.0},
+	Part.POST_DEBRIS: {"model": DIR + "post_debris.gltf", "range": 90.0},
+	Part.COBBLES: {"model": DIR + "cobbles.gltf", "range": 240.0},
+	Part.BOARDWALK: {"model": DIR + "boardwalk.gltf", "range": 160.0, "shadow": true},
+	Part.GRAVEL: {"model": DIR + "gravel.gltf", "range": 160.0},
 }

@@ -20,6 +20,8 @@ import outlaw_camp_clutter as clutter  # noqa: E402
 import outlaw_camp_gear as gear  # noqa: E402
 import outlaw_fort as fort  # noqa: E402
 import outlaw_camp_rocks as rocks  # noqa: E402
+import post_fort  # noqa: E402
+import post_yard  # noqa: E402
 from build_town_houses import srgb  # noqa: E402
 from outlaw_camp_gear import HIDES, SIDES  # noqa: E402
 from outlaw_camp_goods import BROWN_WOOD, CLOTHS, DARK_WOOD, GREY_WOOD, IRON, at, barrel, cloth_tint, crate, ragged_banner, ring, sack, skull  # noqa: E402
@@ -226,7 +228,7 @@ def stakes(m: Model) -> None:
     m.collider([(x, y, z) for x in (-1.6, 1.6) for y, z in ((0.7, 0.0), (-0.2, 0.0), (-0.95, 1.4), (0.2, 0.7))])
 
 
-MODELS = {**rocks.MODELS, **gear.MODELS, **clutter.MODELS, **fort.MODELS, "rancho": rancho, "watch_tower": watch_tower, "gate": gate, "palisade": palisade, "stakes": stakes}
+MODELS = {**rocks.MODELS, **gear.MODELS, **clutter.MODELS, **fort.MODELS, **post_fort.MODELS, **post_yard.MODELS, "rancho": rancho, "watch_tower": watch_tower, "gate": gate, "palisade": palisade, "stakes": stakes}
 
 
 def preview(path: Path, model_name: str) -> None:

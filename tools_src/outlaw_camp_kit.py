@@ -42,6 +42,13 @@ MATERIALS = {
     "thatch": ("camp_thatch", "T_FarmHay_BaseColor", None, None, 1.0, 0.0, None, True),
     "iron": ("camp_iron", None, None, None, 0.55, 0.6, None, False),
     "ember": ("camp_ember", None, None, None, 1.0, 0.0, "FF6A1E", False),
+    # pedra e cal dos postos dos soldados
+    "stone": ("camp_stone", "T_TownStone_BaseColor", None, 0.33, 0.95, 0.0, None, False),
+    "ashlar": ("camp_ashlar", "T_CathedralStone_BaseColor", None, 0.45, 0.9, 0.0, None, False),
+    "plaster": ("camp_plaster", "T_TownPlaster_BaseColor", "T_Plaster_Normal", 0.45, 1.0, 0.0, None, False),
+    "tiles": ("camp_tiles", "T_RoundTiles_BaseColor", "T_RoundTiles_Normal", None, 0.85, 0.0, None, True),
+    "paving": ("camp_paving", "T_Pavement_BaseColor", None, 0.5, 0.95, 0.0, None, False),
+    "gravel": ("camp_gravel", "T_TownStone_BaseColor", None, 1.6, 1.0, 0.0, None, False),
 }
 
 
