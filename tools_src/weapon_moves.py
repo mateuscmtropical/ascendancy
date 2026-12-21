@@ -60,10 +60,11 @@ THRUST_DEEP = pose(
 )
 # the held smash arches back under the raised head of the weapon before it drops
 SMASH_ARCHED = pose(CUT3_TOP, pelvis=P(0.0, 0.0, -0.13), chest=T(-20, -34), foot_l=P(-0.10, 0.42, 0.14))
-# out of a roll the body is still low: the blade sweeps up from the ground's height as the legs open
-ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-78, 26, -6), sword=P(0.44, 0.0, -0.20), blade=P(0.55, -0.35, 0.10))
-ROLL_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.10, -0.40), "blade": P(0.80, 0.55, 0.05)}
-ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.50, -0.08), blade=P(-0.02, 0.86, 0.48))
+# out of a roll the body is still low: the first cut's arms over a crouch, the legs opening into it. Swept from beside the
+# hip, the blade lay along the forearm at the hit and the fist turned over (163 degrees in a frame)
+ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-86, 20, -6))
+ROLL_LEAD = {**CUT1_LEAD, "pelvis": P(0.02, 0.12, -0.40)}
+ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4))
 
 SHIELD_CLIPS = {
     "Slash_Rising": [
