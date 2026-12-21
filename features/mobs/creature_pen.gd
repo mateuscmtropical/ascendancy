@@ -12,6 +12,9 @@ extends Node3D
 ## Onde (x, z) cada um nasce, longe das árvores e dos cochos.
 @export var spots: PackedVector2Array = PackedVector2Array()
 
+## Para onde cada um olha ao nascer (giro em graus, 0 = +z), na ordem de spots; vazio, sorteado.
+@export var facings: PackedFloat32Array = PackedFloat32Array()
+
 
 ## O chão dos bichos daqui (o Creature.ground deles).
 func floor_at(_x: float, _z: float) -> float:

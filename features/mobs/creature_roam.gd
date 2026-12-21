@@ -8,6 +8,9 @@ extends RefCounted
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
 const HOME_REACHED: float = 2.0
+## A estátua volta ao ponto exato e só congela virada como nasceu (radianos de folga).
+const STATUE_REACHED: float = 0.1
+const STATUE_TURNED: float = 0.02
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
@@ -27,8 +30,8 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
-	# Sem passeio (a armadura viva) fica como estátua: nem anda nem se vira até ver alguém.
-	if is_zero_approx(CreatureStats.SPEED_BY_SPECIES[creature.species].x):
+	# A estátua (a armadura viva) nem anda nem se vira até ver alguém.
+	if creature.species in CreatureStats.STATUES:
 		return
 
 	if flat_to_target.length() > 0.3:
@@ -86,8 +89,12 @@ static func flee(delta: float, creature: Creature) -> void:
 static func go_home(delta: float, creature: Creature) -> void:
 	var to_home: Vector3 = creature._flat(creature.home - creature.global_position)
 	var speeds: Vector2 = CreatureStats.SPEED_BY_SPECIES[creature.species]
+	var is_statue: bool = creature.species in CreatureStats.STATUES
 
-	if to_home.length() <= HOME_REACHED:
+	if to_home.length() <= (STATUE_REACHED if is_statue else HOME_REACHED):
+		if is_statue and not _is_back_in_place(delta, creature):
+			return
+
 		creature._mood = Creature.Mood.WANDER
 		creature._wander_target = creature.home
 		creature.vitals.refill()
@@ -100,6 +107,22 @@ static func go_home(delta: float, creature: Creature) -> void:
 	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).
 	if is_zero_approx(creature._ground_speed):
 		creature.home = creature.global_position
+
+
+## Põe a estátua no ponto dela e a vira para onde olhava ao nascer; true quando está como nasceu.
+static func _is_back_in_place(delta: float, creature: Creature) -> bool:
+	var yaw: float = creature.home_yaw
+
+	creature.global_position.x = creature.home.x
+	creature.global_position.z = creature.home.z
+	creature._face(Vector3(sin(yaw), 0.0, cos(yaw)), delta)
+
+	if absf(angle_difference(creature.rotation.y, yaw)) > STATUE_TURNED:
+		return false
+
+	creature.rotation.y = yaw
+
+	return true
 
 
 ## Quem desistiu da caça volta correndo; o rebanho, no mesmo trote da fuga.

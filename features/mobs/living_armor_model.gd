@@ -3,8 +3,9 @@ extends BanditModel
 ## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): a casca oca de
 ## art/creatures/living_armor/living_armor_body.glb (tools_src/build_living_armor.py) no esqueleto
 ## do herói, com a espada longa e o broquel e os clipes do bandido. Nasce congelada na guarda e de
-## olhos apagados, como estátua (o Armos do Zelda, a Animated Armor do D&D): acorda quando o
-## Creature dela sai do passeio, e então anima e os olhos acendem em azul-frio. Estátua de enfeite
+## olhos apagados, como estátua (o Armos do Zelda, a Animated Armor do D&D), e fora dos alvos da
+## trava de mira, que a entregaria de longe: acorda quando o Creature dela sai do passeio, e então
+## anima e os olhos acendem em azul-frio. De volta ao lugar, congela de novo. Estátua de enfeite
 ## (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
 
 const EYES_MATERIAL: String = "M_ArmorEyes"
@@ -16,6 +17,8 @@ var is_statue: bool = false
 
 var _is_awake: bool = false
 var _eyes: StandardMaterial3D
+var _creature: Creature
+var _glow: Tween
 
 
 func _init() -> void:
@@ -28,22 +31,46 @@ func _ready() -> void:
 	_eyes.emission_energy_multiplier = 0.0
 	_animation_player.advance(0.0)
 	_animation_player.active = false
+	_creature = _find_creature()
+	_offer_to_lock(false)
 
 
 func _process(_delta: float) -> void:
-	var creature: Creature = _creature()
+	var is_called: bool
 
-	if is_statue or creature == null or creature.mood() == Creature.Mood.WANDER:
+	if is_statue or _creature == null or _creature.vitals.is_dead():
 		return
 
-	wake()
+	is_called = _creature.mood() != Creature.Mood.WANDER
+
+	if is_called != _is_awake:
+		_rouse(is_called)
 
 
-func wake() -> void:
-	_is_awake = true
-	_animation_player.active = true
-	create_tween().tween_property(_eyes, "emission_energy_multiplier", EYES_GLOW, WAKE_SECONDS)
-	set_process(false)
+## Acorda (is_up) ou volta a ser estátua.
+func _rouse(is_up: bool) -> void:
+	_is_awake = is_up
+	_animation_player.active = is_up
+	_offer_to_lock(is_up)
+
+	if _glow != null:
+		_glow.kill()
+
+	_glow = create_tween()
+	_glow.tween_property(
+		_eyes, "emission_energy_multiplier", EYES_GLOW if is_up else 0.0, WAKE_SECONDS
+	)
+
+
+## Dormindo, não é alvo da trava.
+func _offer_to_lock(is_offered: bool) -> void:
+	if _creature == null:
+		return
+
+	if is_offered:
+		_creature._body.add_to_group(TargetLock.GROUP)
+	else:
+		_creature._body.remove_from_group(TargetLock.GROUP)
 
 
 func is_awake() -> bool:
@@ -51,7 +78,7 @@ func is_awake() -> bool:
 
 
 ## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
-func _creature() -> Creature:
+func _find_creature() -> Creature:
 	var above: Node = get_parent()
 
 	while above != null and not above is Creature:

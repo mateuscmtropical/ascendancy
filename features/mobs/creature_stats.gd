@@ -57,7 +57,20 @@ const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.HORSE: Vector2(0.7, 8.0),
 	Creature.Species.PIG: Vector2(0.5, 4.5),
 	Creature.Species.ZEBRA: Vector2(0.7, 7.5),
-	Creature.Species.LIVING_ARMOR: Vector2(0.0, 3.8),
+	Creature.Species.LIVING_ARMOR: Vector2(1.4, 3.8),
+}
+## Estátuas: não passeiam; esperam paradas no lugar e, quando desistem da caça, voltam ao ponto e ao
+## giro exatos dele (CreatureRoam). Nascem todas do mesmo tamanho.
+const STATUES: Array[Creature.Species] = [Creature.Species.LIVING_ARMOR]
+## Quem rodeia a presa num passo próprio (m/s), e não numa parte da corrida: a armadura anda
+## (os 2,09 m/s da conta caíam entre o passo e a corrida, e os pés patinavam). Número do Claude.
+const CIRCLE_SPEED_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.LIVING_ARMOR: 1.4,
+}
+## Ritmo do clipe Attack de quem veste clipe feito para outro aviso: o corte do bandido acerta aos
+## 0,45 s, e o aviso da armadura dura 0,6 s.
+const ATTACK_PACE_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.LIVING_ARMOR: 0.45 / 0.6,
 }
 ## Distância em que vê o jogador e vem; 0 = só quando apanha (o javali).
 const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -172,3 +185,10 @@ const HEIGHT_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.GOBLIN_RAGGED: 1.1,
 	Creature.Species.GOBLIN: 1.55,
 }
+
+
+## A velocidade (m/s) com que a espécie rodeia a presa à espera da vez.
+static func circle_speed(species: Creature.Species) -> float:
+	return CIRCLE_SPEED_BY_SPECIES.get(
+		species, SPEED_BY_SPECIES[species].y * Creature.CIRCLE_SPEED_SHARE
+	)

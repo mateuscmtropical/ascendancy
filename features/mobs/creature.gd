@@ -80,6 +80,7 @@ var prey: Node3D
 ## O bando (inclusive ele): um atacado chama todos; lobos avançam um de cada vez.
 var group: Array[Creature] = []
 var home: Vector3
+var home_yaw: float
 ## Cercado (x, z) de onde não sai (CreaturePen); vazio, anda solto.
 var pen: Rect2
 var vitals: Vitals = Vitals.new()
@@ -135,6 +136,7 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 
 func _ready() -> void:
 	home = global_position
+	home_yaw = rotation.y
 	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	_circle_angle = _random.randf() * TAU
@@ -385,7 +387,7 @@ func _hunt_in_pack(delta: float) -> void:
 	_circle_angle += CIRCLE_TURNS_PER_SECOND * TAU * delta
 	around = Vector3(sin(_circle_angle), 0.0, cos(_circle_angle)) * CIRCLE_RADIUS
 	to_spot = _flat(prey.global_position + around - global_position)
-	_move_along(to_spot, CreatureStats.SPEED_BY_SPECIES[species].y * CIRCLE_SPEED_SHARE, delta)
+	_move_along(to_spot, CreatureStats.circle_speed(species), delta)
 	_face(to_prey, delta)
 
 
