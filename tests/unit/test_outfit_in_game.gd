@@ -218,8 +218,7 @@ func test_the_knights_cape_stays_above_the_ground_in_a_roll() -> void:
 		_player.global_position += Vector3.BACK * 5.0 / 60.0
 		await wait_process_frames(1)
 
-	gut.p("lowest hem bone in the roll: %.3f m" % lowest[0])
-	assert_gt(lowest[0], -0.05)
+	assert_gt(lowest[0], 0.0, "the hem in the roll")
 
 
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
