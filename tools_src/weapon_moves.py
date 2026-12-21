@@ -1,0 +1,100 @@
+"""The cuts that tell one weapon from another (audit P45), in the channels of tools_src/sword_rig.py.
+
+Every weapon used to share three cuts, so an axe fought like a sword and a dagger closed on a sword's sweep. These clips
+give each type its own string: the sword climbs into a rising cut before the overhead one, the dagger stabs fast and
+slices, the mace and the axe swing back across after the blow from above, and each family has its own held blow. As in
+sword_moves.py, a cut starts on the pose the one before it holds at the frame the next may start. Frames at 30 a second.
+STRIKE_FRAMES, CHAIN_FRAMES and the lengths are the fighter's times (features/combat/fighter_moves.gd). Numbers of
+Claude, the owner did not choose them.
+"""
+
+from sword_holds import freed, named
+from sword_moves import (
+    CUT1_COCK, CUT1_HIT, CUT1_HOLD, CUT1_HOLD_END, CUT1_LEAD, CUT1_THROUGH, CUT2_COCK, CUT2_HIT, CUT2_HOLD,
+    CUT2_HOLD_END, CUT2_LEAD, CUT2_THROUGH, CUT3_HIT, CUT3_HOLD, CUT3_HOLD_END, CUT3_LAG, CUT3_RISING, CUT3_THROUGH,
+    CUT3_TOP, FEET_BACK, FEET_HOME, FRONT_FOOT_HOME, GUARD, PLUNGE_LANDED, PLUNGE_SUNK, RISE_SHARE, STEP_BACK,
+    THRUST_BACK, THRUST_COCK, THRUST_HIT, THRUST_HOLD, THRUST_LONG_COCK, THRUST_LONG_HIT, THRUST_LONG_HOLD, pose, rising,
+    stepping_in,
+)
+from sword_rig import FREE, P, T
+
+# Rising cut, low right to high left: the hips sink under the blade left behind by cut 2, then the legs push the whole
+# body up through it and the sword ends over the left shoulder.
+RISE_COCK = pose(
+    CUT2_HOLD_END, pelvis=P(0.07, 0.18, -0.33), hips=T(-42, 14), chest=T(-74, 30, -8), head=T(-14, 6),
+    sword=P(0.42, 0.02, -0.30), blade=P(0.25, 0.10, -0.90),
+)
+RISE_LEAD = {"hips": T(-12, 8), "pelvis": P(0.04, 0.24, -0.28)}
+RISE_HIT = pose(
+    RISE_COCK, pelvis=P(0.0, 0.28, -0.20), hips=T(4, 4), chest=T(14, 8, 4), head=T(4, 2),
+    sword=P(0.20, 0.52, 0.02), blade=P(-0.10, 0.92, 0.35), elbow_r=P(0.7, -0.2, -0.7),
+    shield=P(-0.16, 0.20, -0.16), face=P(-0.4, 0.9, 0.0), foot_l=P(-0.10, 0.66, 0.0), sole_r=T(-25, 35),
+)
+RISE_THROUGH = pose(
+    RISE_HIT, pelvis=P(-0.03, 0.32, -0.13), hips=T(24, -2), chest=T(52, -4, 6), head=T(18, -4),
+    sword=P(0.06, 0.40, 0.30), blade=P(-0.60, 0.10, 0.80), elbow_r=P(0.6, 0.5, -0.4),
+    shield=P(-0.24, 0.10, -0.18), face=P(-0.7, 0.7, 0.0), elbow_l=P(-0.8, -0.6, -0.6), sole_r=T(-15, 45),
+)
+RISE_HOLD = pose(RISE_THROUGH, pelvis=P(-0.03, 0.31, -0.14), sword=P(0.05, 0.36, 0.32), blade=P(-0.60, -0.10, 0.80))
+RISE_HOLD_END = rising(RISE_HOLD, GUARD, RISE_SHARE)
+# the dagger's slice comes off the hand drawn back by a stab, short and flat
+SLICE_COCK = pose(
+    THRUST_BACK, chest=T(-60, 8, -4), sword=P(0.40, 0.06, -0.02), blade=P(0.45, 0.50, 0.55), elbow_r=P(1.0, -0.4, -0.2),
+)
+SLICE_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.22, -0.24), sword=P(0.14, 0.54, -0.02), blade=P(-0.10, 0.96, 0.15))
+# the held thrust gathers over the back leg, the point still on the target
+THRUST_DEEP = pose(
+    THRUST_LONG_COCK, pelvis=P(0.03, -0.14, -0.30), hips=T(-56, 4), chest=T(-80, 8, -6), sword=P(0.34, -0.20, -0.20),
+    foot_l=P(-0.11, 0.36, 0.0),
+)
+# the held smash arches back under the raised head of the weapon before it drops
+SMASH_ARCHED = pose(CUT3_TOP, pelvis=P(0.0, 0.0, -0.13), chest=T(-20, -34), foot_l=P(-0.10, 0.42, 0.14))
+# out of a roll the body is still low: the blade sweeps up from the ground's height as the legs open
+ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-78, 26, -6), sword=P(0.44, 0.0, -0.20), blade=P(0.55, -0.35, 0.10))
+ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.52, -0.12), blade=P(-0.05, 0.98, 0.10))
+
+SHIELD_CLIPS = {
+    "Slash_Rising": [
+        (0, CUT2_HOLD_END), (4, RISE_COCK), (6, RISE_LEAD), (8, RISE_HIT), (10, RISE_THROUGH), (13, RISE_HOLD),
+        (18, RISE_HOLD_END), (21, FEET_BACK), (23, FRONT_FOOT_HOME), (25, FEET_HOME), (28, GUARD),
+    ],
+    "Chop_High": [
+        (0, RISE_HOLD_END), (7, CUT3_TOP), (8.5, CUT3_LAG), (10, CUT3_HIT), (12, CUT3_THROUGH), (15, CUT3_HOLD),
+        *stepping_in(15, 25, CUT3_HOLD_END), (30, FEET_BACK), (33, FEET_HOME), (36, GUARD),
+    ],
+    "Stab_Quick": [
+        (0, THRUST_BACK), (3, pose(THRUST_COCK, foot_l=P(-0.10, 0.60, 0.0))), (6, THRUST_HIT), (8, THRUST_HOLD),
+        (13, THRUST_BACK), (18, STEP_BACK), (23, GUARD),
+    ],
+    "Slice": [
+        (0, THRUST_BACK), (4, SLICE_COCK), (5.5, CUT1_LEAD), (7, SLICE_HIT), (9, CUT1_THROUGH), (11, CUT1_HOLD),
+        (15, CUT1_HOLD_END), (19, STEP_BACK), (24, GUARD),
+    ],
+    "Smash_Side": [
+        (0, CUT3_HOLD_END), (8, CUT2_COCK), (9.5, CUT2_LEAD), (11, CUT2_HIT), (14, CUT2_THROUGH), (17, CUT2_HOLD),
+        (24, CUT2_HOLD_END), (28, FEET_BACK), (31, FRONT_FOOT_HOME), (33, FEET_HOME), (36, GUARD),
+    ],
+    "Heavy_Thrust": [
+        (0, GUARD), (8, THRUST_COCK), (18, THRUST_DEEP), (27, THRUST_DEEP), (30, THRUST_LONG_HIT), (34, THRUST_LONG_HOLD),
+        (46, pose(THRUST_LONG_HOLD, pelvis=P(0.0, 0.36, -0.30))), (53, STEP_BACK), (60, GUARD),
+    ],
+    "Heavy_Smash": [
+        (0, GUARD), (8, CUT3_RISING), (18, CUT3_TOP), (26, SMASH_ARCHED), (28.5, CUT3_LAG), (30, CUT3_HIT),
+        (32, PLUNGE_LANDED), (35, PLUNGE_SUNK), *stepping_in(35, 46, CUT3_HOLD_END), (52, FEET_BACK), (56, FEET_HOME),
+        (60, GUARD),
+    ],
+    "Roll_Slash": [
+        (0, ROLL_COCK), (5, ROLL_COCK), (6.5, CUT1_LEAD), (8, ROLL_HIT), (10, CUT1_THROUGH), (13, CUT1_HOLD),
+        (19, CUT1_HOLD_END), (24, STEP_BACK), (30, GUARD),
+    ],
+}
+STRIKE_FRAMES = {"Slash_Rising": 8, "Chop_High": 10, "Slice": 7, "Smash_Side": 11, "Heavy_Smash": 30, "Roll_Slash": 8}
+THRUST_FRAMES = {"Stab_Quick": 6, "Heavy_Thrust": 30}
+SHIELD_CHAIN_FRAMES = {
+    "Slash_Rising": 18, "Chop_High": 25, "Stab_Quick": 13, "Slice": 15, "Smash_Side": 24, "Heavy_Thrust": 46,
+    "Heavy_Smash": 46, "Roll_Slash": 19,
+}
+CLIPS = {**SHIELD_CLIPS, **{named(clip, "Free"): freed(keys) for clip, keys in SHIELD_CLIPS.items()}}
+CHAIN_FRAMES = {**SHIELD_CHAIN_FRAMES, **{named(clip, "Free"): frame for clip, frame in SHIELD_CHAIN_FRAMES.items()}}
+CUTS = {*STRIKE_FRAMES, *(named(clip, "Free") for clip in STRIKE_FRAMES)}
+HOLDS = {named(clip, "Free"): FREE for clip in SHIELD_CLIPS}

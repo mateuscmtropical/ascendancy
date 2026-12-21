@@ -41,6 +41,7 @@ import sword_holds  # noqa: E402
 import sword_moves  # noqa: E402
 import sword_review  # noqa: E402
 import sword_rig  # noqa: E402
+import weapon_moves  # noqa: E402
 from build_combat_animations import copy_library_pose, play_on_library, sample_action  # noqa: E402
 
 RIG_SOURCE = PROJECT_DIR / "art" / "characters" / "adventurer_male.gltf"
@@ -52,11 +53,11 @@ GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 RELAXED_ACTION_BY_SIDE = {"_l": "Idle_Loop"}
 # every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS), and the heavy
 # two-handed ones of the club, the axe and the mace (heavy_holds)
-AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS}
+AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS, **weapon_moves.CLIPS}
 CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS, **heavy_holds.CARRIED_CLIPS}
-CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES}
-CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS}
-HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS}
+CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES, **weapon_moves.CHAIN_FRAMES}
+CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS, *weapon_moves.CUTS}
+HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS, **weapon_moves.HOLDS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
 STEADY_SHIELD = {**sword_moves.STEADY_SHIELD, **shield_holds.STEADY_SHIELD}
 # The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame

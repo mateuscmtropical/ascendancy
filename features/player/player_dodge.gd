@@ -94,6 +94,7 @@ func start(direction: Vector3) -> void:
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
 	fighter.cancel()
+	fighter.is_rolling = true
 	player.set_physics_process(false)
 	model.global_basis = Basis.looking_at(-flat, Vector3.UP)
 	model.play_animation(_roll_animation(), _roll_pace(), BLEND_SECONDS)
@@ -123,6 +124,7 @@ func _roll(delta: float) -> void:
 		)
 		player.set_physics_process(true)
 		player.replay_stance()
+		fighter.is_rolling = false
 
 
 ## Committed to the blow under way: no roll gets out of it now (ROLL_OUT_SECONDS).

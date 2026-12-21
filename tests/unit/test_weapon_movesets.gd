@@ -1,7 +1,8 @@
 extends GutTest
-## Each weapon class has its own cuts (F07 and A23 of the comparison with Elden Ring): the spear
-## and the dagger thrust twice in a straight line and close with a sweep, the mace and the axe
-## open from overhead, and who comes sprinting gets the running cut. The sword keeps its combo.
+## Each weapon class has its own cuts (F07 and A23 of the comparison with Elden Ring; P45, the
+## owner on 21/12: the weapons varied too little): the spear only thrusts, the dagger stabs and
+## slices, the mace and the axe open from overhead, the sword cuts four ways. Each family holds its
+## own heavy blow, who comes sprinting gets the running cut and who comes out of a roll the low one.
 
 # gdlint: disable=constant-name
 const Move = UnarmedFighter.Move
@@ -13,7 +14,7 @@ const MOVESET_BY_ITEM: Dictionary[StringName, FighterMoves.Moveset] = {
 	&"espada_longa": Moveset.CUT,
 	&"clava": Moveset.CUT,
 	&"lanca": Moveset.THRUST,
-	&"adaga": Moveset.THRUST,
+	&"adaga": Moveset.STAB,
 	&"machado": Moveset.SMASH,
 	&"maca": Moveset.SMASH,
 }
@@ -48,11 +49,64 @@ func test_each_weapon_says_its_moveset(
 	assert_eq(ItemCatalog.moveset_of(item), MOVESET_BY_ITEM[item])
 
 
-func test_the_spear_thrusts_twice_and_closes_with_a_sweep() -> void:
-	_fighter.moveset = Moveset.THRUST
-	_chain_three()
+func test_no_two_movesets_share_their_combo_or_all_but_one_cut() -> void:
+	var chains: Array = FighterMoves.CHAIN_BY_MOVESET.values()
 
-	assert_eq(_started, [Move.THRUST, Move.THRUST_LONG, Move.SLASH_HORIZONTAL])
+	for index in chains.size() * chains.size():
+		var first: Array = chains[index % chains.size()]
+		var second: Array = chains[floori(float(index) / chains.size())]
+		var shared: Array = first.filter(second.has)
+
+		if first != second:
+			assert_lte(shared.size(), 2, "%s and %s" % [first, second])
+
+
+func test_each_moveset_plays_its_whole_combo(
+	moveset: FighterMoves.Moveset = use_parameters(FighterMoves.CHAIN_BY_MOVESET.keys())
+) -> void:
+	var chain: Array = FighterMoves.CHAIN_BY_MOVESET[moveset]
+
+	_fighter.moveset = moveset
+	_fighter.request_attack(SLASH)
+
+	for step in chain.size() - 1:
+		_fighter.request_attack(SLASH)
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
+
+	assert_eq(_started, chain)
+
+
+func test_each_moveset_holds_its_own_heavy_blow(
+	moveset: FighterMoves.Moveset = use_parameters(FighterMoves.HEAVY_BY_MOVESET.keys())
+) -> void:
+	_fighter.moveset = moveset
+	_fighter.is_slash_held = true
+	_fighter.request_attack(SLASH)
+	_fighter.advance(0.1)
+	_fighter.advance(0.1)
+
+	assert_eq(_started[1], FighterMoves.HEAVY_BY_MOVESET[moveset])
+	assert_true(_fighter.holds_feet())
+
+
+func test_a_cut_asked_during_a_roll_waits_and_rises_out_of_it() -> void:
+	_fighter.is_rolling = true
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_started, [], "nothing plays over the roll")
+
+	_fighter.is_rolling = false
+
+	assert_eq(_started, [Move.SLASH_ROLL])
+
+
+func test_a_cut_long_after_the_roll_is_the_usual_one() -> void:
+	_fighter.is_rolling = true
+	_fighter.is_rolling = false
+	_fighter.advance(UnarmedFighter.ROLL_CUT_SECONDS + 0.01)
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_started, [Move.SLASH_DIAGONAL])
 
 
 func test_the_spear_in_two_hands_thrusts_with_both() -> void:

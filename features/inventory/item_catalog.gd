@@ -76,7 +76,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 2,
 		"value": 60,
 		"model": "res://art/weapons/adaga.glb",
-		"moveset": FighterMoves.Moveset.THRUST,
+		"moveset": FighterMoves.Moveset.STAB,
 		"one_hand_only": true,
 		"stats": {Stat.POWER: 0.7, Stat.REACH: -0.2, Stat.SPEED: 1.3, Stat.WEIGHT: 1.0},
 		"text": "Short and quick. Weak against hide, but it never leaves you open for long.",
