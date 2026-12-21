@@ -156,7 +156,8 @@ func _width_of(pool: Vitals.Pool, screen: Vector2) -> float:
 	var most: float = HeroAttributes.gained(STAT_BY_POOL[pool], top) + HeroLevel.gained(pool, top)
 	var grown: float = (vitals.maximum(pool) - PlayerCombat.MAX_BY_POOL[pool]) / most
 
-	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, clampf(grown, 0.0, 1.0))
+	# The square root: the first points are seen, though the top is ten times the start.
+	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, sqrt(clampf(grown, 0.0, 1.0)))
 
 
 ## "atual/máximo" da vida, como aparece em cima da barra.
