@@ -709,9 +709,24 @@ Status: EM ANDAMENTO (21/12), junto do P48, no ramo `chefe/cavaleiro-fases`
 - **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: FEITO, falta o dono ver (21/12), PR #218
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
+- **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
+- **Feito no código (números do Claude), falta ver as poses e testar:** sequência própria por tipo de arma, com uma e com duas mãos.
+  - Espada: diagonal, lado, subindo, de cima.
+  - Lança: três estocadas.
+  - Adaga: duas estocadas e dois cortes (com uma mão só).
+  - Machado e maça: de cima, volta pelo lado, subindo, de cima.
+  - Clava: diagonal, lado, de cima, volta pelo lado.
+- **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
+- **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
+- **Defeitos achados olhando os golpes prontos:** as estocadas longas apontavam 28° para o chão (as antigas também); o punho dava quase meia volta num quadro no golpe subindo de duas mãos e no da rolagem. Poses refeitas e um teste para cada um (`test_thrust_level.gd`, `test_wrist_snap.gd`).
+- **Força fora do combo (números do Claude):** o golpe segurado do machado, da maça e da clava bate mais e cansa mais (108 → 122 de energia, 18 → 20 de estamina); o da lança e da adaga bate menos (108 → 90 com uma mão, 126 → 108 com duas), cansa menos e alcança 0,6 m a mais. A estocada correndo dá o mesmo por segundo que o combo.
+- **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
+- **Facilitava demais, consertado (21/12):** o terceiro corte da espada batia 0,13 s antes do antigo e interrompia toda investida. Em 12 lutas contra dois javalis, o jogador perdia 5% da vida em média; na main são 34%. O corte que sobe ganhou mais preparo (bate em 0,40 s) e, com esses tempos, a perda voltou a 34%. A força não mudou.
+- **Medido com as sete armas, uma e duas mãos (dois javalis, 8 lutas cada, main contra ramo):** o corte que sobe com duas mãos também saía cedo (0,17 s) e ganhou o mesmo preparo; as espadas com duas mãos voltaram aos 12% da main. O corte curto da adaga não alcançava o bicho e ganhou o avanço da estocada. A pancada de volta com duas mãos atrasava a sequência da maça e ganhou o tempo do golpe que substituiu.
+- **Bandidos (três, espada simples, 12 lutas):** main 68% da vida em média, ramo 61%; de 26% a 99% conforme a luta. O teste usava uma luta só e pedia mais de 60%; agora usa as 12 e pede média acima de 50%, com no máximo duas derrotas (números do Claude).
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
@@ -739,6 +754,45 @@ Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`
 
 - **Pedido:** "A barra de vida eu gostaria de manter em cima do boss, igual mobs normais. Só que nesse boss ele vai ser diferente, com 3 barras de vida, uma em cima da outra. A primeira referente de 100 a 70%, a segunda referente a 70 a 40 e a última referente a 40 a 0%".
 - **Hoje:** a barra do chefe fica embaixo da tela (`features/floor/boss_bar.gd`).
+
+### P50 — Uma arma em cada mão (dono, 21/12)
+Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+
+- **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
+- **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.
+- **Hoje:** o lugar da mão esquerda só aceita escudo (`ItemCatalog.Slot.OFF_HAND`), e `WeaponHands` supõe espada à direita e escudo à esquerda.
+- **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
+- **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
+
+### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
+
+**Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.
+
+- **Lâmina:** o miolo escuro é aço. O fio azul e os desenhos viram energia: o brilho corre do cabo para a ponta, a borda ondula e línguas de energia se soltam e somem.
+- **Onde vale:** na espada do chefe e na mesma espada quando o jogador a usa; parada, guardada nas costas e no golpe.
+- **No golpe:** a energia fica para trás do corte e cresce; no modo furioso do chefe, mais forte (número do Claude).
+- **Como conferir:** vídeo curto da espada parada e em golpe, além das fotos, porque foto não mostra o movimento.
+- **Estado:** pedido passado à frente de arte.
+
+### P54 — O nível tem de valer por si; o botão de máximo e mínimo leva tudo (dono, 21/12)
+
+- **Pedido:** "eu no nível 100 dou um soco nos bandidos do andar 1 e não mata eles, acho que deveria matar. O scalling de poder, vida, mana, tudo, está zoado"; e o botão de maximizar e minimizar "não troca o nível, apenas os pontos, sendo que o nível máximo também precisa e o dinheiro também".
+- **Causa:** o nível só dava 1 ponto para distribuir (regra do Elden Ring, 13/12). Lá quem compensa é a arma melhorada, que aqui não existe: quem não gastava os pontos batia no nível 100 igual ao nível 1.
+- **O que mudou (números do Claude):** cada nível soma 10% do dano inicial (golpe e magia), 20 de vida, 3 de mana e 1 de estamina, além do ponto. No 100, sem gastar ponto: dano 10,9x, vida 2.180, mana 397, estamina 199. O soco de 30 vira 327 e derruba o bandido (150 de vida), mesmo com o broquel erguido, que não segura mais golpe acima de 100. As barras maiores enchem no mesmo tempo. O nível 1 fica igual, e a dificuldade do começo também.
+- **Botão:** "Max everything" e "Min everything" levam nível, atributos e moedas ao máximo ou ao mínimo.
+- **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
+- **Chefes:** encarados no nível deles, continuam como eram: recebem a parte do golpe que o nível somou e batem 7% mais forte por nível deles. Acima do nível deles, ficam mais fáceis; abaixo, mais difíceis que antes, de propósito. O escudo paga em estamina o mesmo de antes. Os guardas do Rei Goblin são goblins comuns e não entram na conta: no nível 12, caem mais rápido.
+- **Poções e comida:** enchem a mesma parte da barra em qualquer nível.
+- **Falta:** o dano mostrado na mochila é o da arma no nível 1; entra com o inventário novo (P51).
+- **Para depois:** os bichos dos próximos andares seguem a mesma conta.
+
+### P55 — O mapa do andar 1 tem de ser bonito e legal; o Claude decide (dono, 21/12)
+
+- **Pedido:** "Não precisa depender de mim, vai fazendo. Só tem que ser bonito o mapa, e tem que ser legal. Não deve ser aqueles 3D vagabundos que tu já fez na versão das cidades".
+- **Como fica:** a cidade em níveis com aqueduto e a vila sob a muralha com a corrente estão liberadas (P52). As maquetes valem como posição e escala, não como qualidade; a régua é a vila inicial.
+- **Ordem:** um trecho de rua pronto de verdade, com fotos à altura dos olhos, antes de espalhar para o resto.
+- **Legal de jogar:** cada lugar com caminho que revela a vista, rota alternativa, segredo com prêmio e algo vivo acontecendo.
+
 
 ## 5. Pendente (entra nas próximas versões)
 

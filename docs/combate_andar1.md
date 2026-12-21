@@ -40,7 +40,8 @@ Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 10
 cheia: é o golpe final).
 
 Nível: XP dos bichos; cada nível pede 100 × nível de XP e dá 1 ponto de atributo (ganhos fixos por ponto:
-`docs/review/atributos_referencias.md`).
+`docs/review/atributos_referencias.md`). Sozinho, cada nível também soma 10% do dano inicial, 20 de vida,
+3 de mana e 1 de estamina (`HeroLevel`; pedido do dono em 21/12, números do Claude).
 Barra fina de XP embaixo das três.
 
 ## Bichos (anéis contados da borda da vila)

@@ -120,6 +120,9 @@ SPIN_OUT = pose(
 SPIN_SINK = pose(SPIN_OUT, pelvis=P(-0.03, 0.10, -0.40), hips=T(24, 18), chest=T(48, 32, 4), sword=P(0.02, 0.45, -0.18), blade=P(-0.70, 0.65, -0.10))
 # the thrust drawn back past the hip, less than the hero's: the left arm crosses the belly to follow the hilt
 THRUST_COCK = pose(THRUST_2H_LONG_COCK, sword=P(0.28, 0.0, -0.18), **ARMS_BACK_2H)
+# level with the chest: the hero's own (sword_holds.py) points higher
+THRUST_LEVEL = pose(THRUST_2H_LONG_HIT, sword=P(0.03, 0.52, -0.08), blade=P(-0.03, 1.0, 0.02))
+THRUST_HELD = pose(THRUST_2H_LONG_HOLD, sword=P(0.03, 0.54, -0.09), blade=P(-0.03, 1.0, 0.02))
 # reaped at the shins, from the left
 REAP_COCK = pose(COCK_B, pelvis=P(-0.06, 0.06, -0.40), hips=T(40, 18), chest=T(92, 36, 6), head=T(10, -10), sword=P(-0.04, 0.36, 0.02), blade=P(-0.80, -0.20, 0.45))
 REAP_DRIVE = pose(REAP_COCK, pelvis=P(0.0, 0.26, -0.44), hips=T(8, 22), chest=T(74, 40, 5), foot_r=P(0.22, 0.02, 0.0), sole_r=T(-28))
@@ -199,8 +202,8 @@ CLIPS = {
     # 0.95 s
     "lunging_thrust": [
         (0, GUARD_HEAVY), (8, SWEEP_LOW), (13, THRUST_2H_ROUND), (19, THRUST_COCK), (24, pose(THRUST_COCK, pelvis=P(0.03, -0.02, -0.32))),
-        (26.5, {"pelvis": P(0.01, 0.24, -0.34), "hips": T(-14, 16)}), (28.5, THRUST_2H_LONG_HIT), (33, THRUST_2H_LONG_HOLD),
-        (45, THRUST_2H_LONG_HOLD), (51, HEAVY_RECOVER), (56, RAISE_TO_SHOULDER), (61, GUARD_HEAVY),
+        (26.5, {"pelvis": P(0.01, 0.24, -0.34), "hips": T(-14, 16)}), (28.5, THRUST_LEVEL), (33, THRUST_HELD),
+        (45, THRUST_HELD), (51, HEAVY_RECOVER), (56, RAISE_TO_SHOULDER), (61, GUARD_HEAVY),
     ],
     # 0.9 s; the model turns right round between 0.7 and 1.1 s (KnightModel.SPIN_SECONDS)
     "wide_spin": [

@@ -101,7 +101,7 @@ func test_chained_blow_waits_for_the_strike_of_the_current_one() -> void:
 	assert_eq(_started_moves.back(), UnarmedFighter.Move.ROUNDHOUSE_KICK)
 
 
-func test_three_quick_taps_are_the_three_cuts_of_the_combo() -> void:
+func test_three_quick_taps_are_the_first_three_cuts_of_the_combo() -> void:
 	for tap in 3:
 		_fighter.request_attack(UnarmedFighter.Attack.SLASH)
 		_advance(0.25)
@@ -113,7 +113,7 @@ func test_three_quick_taps_are_the_three_cuts_of_the_combo() -> void:
 		[
 			UnarmedFighter.Move.SLASH_DIAGONAL,
 			UnarmedFighter.Move.SLASH_HORIZONTAL,
-			UnarmedFighter.Move.SLASH_CHOP,
+			UnarmedFighter.Move.SLASH_RISING,
 		]
 	)
 	assert_eq(_struck_moves, _started_moves, "each one landed before the next")

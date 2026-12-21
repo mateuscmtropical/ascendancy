@@ -108,7 +108,7 @@ func test_a_level_up_refills_health_mana_and_stamina_to_the_new_maximum() -> voi
 
 	assert_eq(_combat.unspent_points, 1, "the level gives a point to put")
 	assert_true(_combat.spend_point(HeroAttributes.Stat.HEALTH))
-	assert_eq(_vitals.maximum(HEALTH), 216.0, "the point raised health")
+	assert_eq(_vitals.maximum(HEALTH), 236.0, "the level gave 20 and the point 16")
 	assert_eq(_vitals.value(HEALTH), _vitals.maximum(HEALTH), "still full")
 	assert_false(_combat.spend_point(HeroAttributes.Stat.MANA), "no point left")
 
@@ -217,7 +217,7 @@ func test_xp_raises_the_level_and_the_bars() -> void:
 
 	assert_eq(_combat.level, 2)
 	assert_almost_eq(_combat.xp, 30.0, 0.01)
-	assert_almost_eq(_vitals.maximum(HEALTH), 200.0, 0.01, "the bars wait for the point")
+	assert_almost_eq(_vitals.maximum(HEALTH), 220.0, 0.01, "the level grows the bar")
 	assert_eq(_combat.unspent_points, PlayerCombat.POINTS_PER_LEVEL)
 
 

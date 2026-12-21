@@ -92,8 +92,7 @@ func test_the_bars_start_short_and_never_pass_the_middle_of_the_screen() -> void
 	]:
 		assert_lt(_hud.health_bar_rect(screen).end.x, screen.x * 0.2)
 
-	panel.step("Health", HeroAttributes.MAX_LEVEL)
-	panel.step("Mana", HeroAttributes.MAX_LEVEL)
+	panel.set_everything(true)
 
 	for screen: Vector2 in [
 		Vector2(1920.0, 1080.0), Vector2(1280.0, 720.0), Vector2(1600.0, 1200.0)

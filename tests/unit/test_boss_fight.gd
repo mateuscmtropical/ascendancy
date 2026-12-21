@@ -7,6 +7,7 @@ extends GutTest
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER_PATH: String = "user://test_boss_progress.cfg"
 const RADIUS: float = 12.0
+const PHASE_BLOWS: Array = [[1, &"parting_cut"], [2, &"low_reap"], [3, &"low_reap"]]
 
 var _fight: BossFight
 var _player: PlayerController
@@ -174,7 +175,29 @@ func test_rolling_through_a_blow_costs_nothing_and_standing_does() -> void:
 	dodge.set_physics_process(false)
 	dodge._seconds_left = 0.0
 	_fight.boss._land(strike, false)
-	assert_almost_eq(_lost(), 60.0, 0.5)
+	assert_almost_eq(_lost(), 60.0 * HeroLevel.blow_scale(_fight.boss), 0.5)
+
+
+## O golpe inteiro, do aviso ao acerto, tira do herói o dano do catálogo vezes o nível do chefe:
+## adagas, espada e berserk (fase, golpe) chegam nele com o chefe como autor.
+func test_a_blow_of_each_phase_counts_the_level_of_the_boss(
+	case: Array = use_parameters(PHASE_BLOWS)
+) -> void:
+	var boss: Boss = _fight.boss
+	var strike: Vector4 = KnightMoves.MOVES[case[1]]["strikes"][0]
+	var anger: float = BossCatalog.rage_of(&"boss_2", case[0]).get("damage", 1.0)
+
+	_player.position = Vector3(0.0, 0.0, 2.0)
+	boss.rouse()
+	boss.phase = case[0]
+	boss._end_vow()
+	boss._start_move(case[1])
+
+	for tick in ceili((strike.x + 0.05) * 60.0):
+		boss._physics_process(1.0 / 60.0)
+
+	assert_gt(HeroLevel.blow_scale(boss), 1.0)
+	assert_almost_eq(_lost(), strike.y * anger * HeroLevel.blow_scale(boss), 0.5)
 
 
 func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
@@ -186,7 +209,9 @@ func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
 	fighter.set_blocking(true)
 	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)
 
-	assert_almost_eq(_lost(), 60.0 * (1.0 - PlayerCombat.SHIELD_CUT), 0.5)
+	assert_almost_eq(
+		_lost(), 60.0 * HeroLevel.blow_scale(_fight.boss) * (1.0 - PlayerCombat.SHIELD_CUT), 0.5
+	)
 
 
 func test_the_prize_weapon_goes_to_the_hand() -> void:

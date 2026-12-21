@@ -399,21 +399,23 @@ THRUST_COCK = pose(
 )
 THRUST_HIT = pose(
     GUARD, pelvis=P(0.0, 0.24, -0.26), hips=T(6, 12), chest=T(30, 24, 2), head=T(6, 4),
-    sword=P(0.10, 0.70, -0.06), blade=P(-0.04, 1.0, 0.02), elbow_r=P(0.5, -0.3, -0.8),
+    sword=P(0.10, 0.70, -0.02), blade=P(-0.04, 0.98, 0.18), elbow_r=P(0.5, -0.3, -0.8),
     shield=P(-0.20, 0.10, -0.18), face=P(-0.6, 0.8, 0.0), foot_l=P(-0.10, 0.68, 0.0), sole_l=T(6), sole_r=T(-25, 35),
 )
-THRUST_HOLD = pose(THRUST_HIT, pelvis=P(0.0, 0.26, -0.29), sword=P(0.10, 0.72, -0.07))
+THRUST_HOLD = pose(THRUST_HIT, pelvis=P(0.0, 0.26, -0.29), sword=P(0.10, 0.72, -0.03))
 THRUST_BACK = pose(
     THRUST_HIT, pelvis=P(0.0, 0.12, -0.24), hips=T(-36, 6), chest=T(-52, 10, -2), head=T(-6, 2),
     sword=P(0.30, -0.06, -0.22), blade=P(-0.08, 1.0, 0.04), elbow_r=P(0.5, -1.0, 0.3), shield=P(-0.08, 0.28, -0.12),
     face=P(-0.2, 1.0, 0.0), foot_l=P(-0.10, 0.62, 0.0),
 )
 THRUST_LONG_COCK = pose(THRUST_BACK, pelvis=P(0.02, 0.06, -0.27), chest=T(-66, 8, -4), sword=P(0.33, -0.14, -0.22))
+# The trunk leans 36 degrees into the long one: the blade is raised as much in chest space, or it pointed at the
+# ground (28 degrees down) with the hand by the belly.
 THRUST_LONG_HIT = pose(
-    THRUST_HIT, pelvis=P(0.0, 0.40, -0.36), chest=T(40, 36, 2), head=T(8, 10), sword=P(0.08, 0.80, -0.02),
+    THRUST_HIT, pelvis=P(0.0, 0.40, -0.36), chest=T(40, 36, 2), head=T(8, 10), sword=P(0.08, 0.77, 0.15), blade=P(-0.04, 0.88, 0.47),
     foot_l=P(-0.10, 0.92, 0.0),
 )
-THRUST_LONG_HOLD = pose(THRUST_LONG_HIT, pelvis=P(0.0, 0.42, -0.39), sword=P(0.08, 0.82, -0.03))
+THRUST_LONG_HOLD = pose(THRUST_LONG_HIT, pelvis=P(0.0, 0.42, -0.39), sword=P(0.08, 0.79, 0.15))
 CLIPS["Thrust"] = [(0, GUARD), (5, THRUST_COCK), (8, THRUST_HIT), (11, THRUST_HOLD), (16, THRUST_BACK), (21, STEP_BACK), (26, GUARD)]
 CLIPS["Thrust_Long"] = [
     (0, THRUST_BACK), (6, THRUST_LONG_COCK), (10, THRUST_LONG_HIT), (13, THRUST_LONG_HOLD),
