@@ -1,16 +1,15 @@
 class_name HeroDoll
 extends Control
-## The middle of the inventory: the hero seen from the front, sharp, with the seven places of the
-## body around him (as Witcher 3, Diablo 4 and Dragon's Dogma 2 put the figure in the middle):
-## head, body, hands and legs on his left, the weapon, the shield and the cloak on his right. Each
-## place shows the piece worn there (its icon on the rarity colour) or its own name when empty.
-## Clicking a place opens the piece's tab with it chosen. Under the figure, defense and load.
-## The figure is the real hero in the world: a second camera in front of him, in the same world
-## (outfit changes show at once). Without a body to look at (a bag in a test) the frame is empty.
+## The middle of the inventory: the hero's own figure (HeroStage), which dresses as things are
+## equipped, with the seven places of the body around him (as Witcher 3, Diablo 4 and Dragon's
+## Dogma 2 put the figure in the middle): head, body, hands and legs on his left, the weapon, the
+## shield and the cloak on his right. Each place shows the piece worn there (its icon on the rarity
+## colour) or its own name when empty. Clicking a place opens the piece's tab with it chosen; a drag
+## on the figure turns him. Under him, defense and load.
 
 signal item_chosen(item: StringName)
 
-const DOLL_RECT: Rect2 = Rect2(850.0, 130.0, 420.0, 830.0)
+const DOLL_RECT: Rect2 = Rect2(700.0, 130.0, 560.0, 860.0)
 const TILE_SIZE: float = 96.0
 const TILE_LABEL_HEIGHT: float = 26.0
 ## Tile tops (from DOLL_RECT's top) on each side; the left one has four places, the right three.
@@ -20,23 +19,22 @@ const LEFT_SLOTS: Array[ItemCatalog.Slot] = [
 const RIGHT_SLOTS: Array[ItemCatalog.Slot] = [
 	ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND, ItemCatalog.Slot.CLOAK
 ]
-const LEFT_TOP: float = 10.0
+const TILE_MARGIN: float = 20.0
+const LEFT_TOP: float = 24.0
 const RIGHT_TOP: float = 100.0
 const SLOT_STEP: float = 150.0
-const FIGURE_RECT: Rect2 = Rect2(110.0, 20.0, 200.0, 640.0)
+const FIGURE_RECT: Rect2 = Rect2(2.0, 2.0, 556.0, 720.0)
 const PLATE_RADIUS: int = 18
-## The portrait camera: this far in front of the hero, at this height, looking at his middle.
-const CAMERA_DISTANCE: float = 4.2
-const CAMERA_HEIGHT: float = 1.1
-const LOOK_HEIGHT: float = 0.92
-const CAMERA_FOV_DEGREES: float = 30.0
-const SUMMARY_TOP: float = 690.0
+## The light on the wall behind the figure: warm in the middle, gone before the plate's edge.
+const GLOW: Color = Color(0.83, 0.74, 0.56, 0.34)
+const TURN_HINT: String = "Drag to turn"
+const HINT_TOP: float = 726.0
+const SUMMARY_TOP: float = 766.0
 const LOAD_NAMES: Dictionary[bool, String] = {false: "Light", true: "Heavy"}
 
 var _icons: ItemIcons
 var _tiles: Control = Control.new()
-var _figure: SubViewport = SubViewport.new()
-var _camera: Camera3D = Camera3D.new()
+var _stage: HeroStage = HeroStage.new()
 var _summary: Label = InventoryStyle.label("", 24, InventoryStyle.BEIGE, 800)
 
 
@@ -45,10 +43,9 @@ func _init(icons: ItemIcons) -> void:
 
 
 func _ready() -> void:
-	var frame: SubViewportContainer = SubViewportContainer.new()
-	var mask: Panel = Panel.new()
 	var plate: Panel = Panel.new()
-	var plate_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, PLATE_RADIUS)
+	var plate_style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.NIGHT, PLATE_RADIUS)
+	var hint: Label = InventoryStyle.label(TURN_HINT, 18, Color(InventoryStyle.BEIGE, 0.6))
 
 	position = DOLL_RECT.position
 	size = DOLL_RECT.size
@@ -56,50 +53,34 @@ func _ready() -> void:
 	plate_style.border_color = Color(InventoryStyle.BEIGE, 0.35)
 	plate_style.set_border_width_all(2)
 	plate.add_theme_stylebox_override(&"panel", plate_style)
-	plate.position = FIGURE_RECT.position
-	plate.size = FIGURE_RECT.size
+	plate.size = DOLL_RECT.size
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_figure.size = Vector2i(FIGURE_RECT.size)
-	_figure.transparent_bg = false
-	_figure.msaa_3d = Viewport.MSAA_4X
-	_camera.fov = CAMERA_FOV_DEGREES
-	_figure.add_child(_camera)
-	frame.stretch = true
-	frame.size = FIGURE_RECT.size
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_figure)
-	# The world behind the hero keeps the plate's round corners.
-	mask.add_theme_stylebox_override(&"panel", InventoryStyle.box(Color.WHITE, PLATE_RADIUS))
-	mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	mask.position = FIGURE_RECT.position
-	mask.size = FIGURE_RECT.size
-	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mask.add_child(frame)
-	add_child(mask)
 	add_child(plate)
+	add_child(_glow())
+	_stage.position = FIGURE_RECT.position
+	_stage.size = FIGURE_RECT.size
+	add_child(_stage)
 	add_child(_tiles)
-	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_summary.position = Vector2(0.0, SUMMARY_TOP)
-	_summary.size = Vector2(DOLL_RECT.size.x, 70.0)
-	add_child(_summary)
+	_add_line(hint, HINT_TOP, 28.0)
+	_add_line(_summary, SUMMARY_TOP, 70.0)
 
 
-## Fills the places with what inventory wears and points the camera at the body that carries it.
+## Fills the places with what inventory wears and dresses the figure as the body that carries it.
 func show_inventory(inventory: Inventory) -> void:
 	for tile in _tiles.get_children():
 		_tiles.remove_child(tile)
 		tile.queue_free()
 
 	for index in LEFT_SLOTS.size():
-		_add_tile(LEFT_SLOTS[index], inventory, Vector2(0.0, LEFT_TOP + SLOT_STEP * index))
+		_add_tile(LEFT_SLOTS[index], inventory, Vector2(TILE_MARGIN, LEFT_TOP + SLOT_STEP * index))
 
 	for index in RIGHT_SLOTS.size():
-		var left: float = DOLL_RECT.size.x - TILE_SIZE
+		var left: float = DOLL_RECT.size.x - TILE_SIZE - TILE_MARGIN
 
 		_add_tile(RIGHT_SLOTS[index], inventory, Vector2(left, RIGHT_TOP + SLOT_STEP * index))
 
 	_summary.text = summary_text(inventory)
-	_aim_at(inventory.get_parent() as Node3D)
+	_stage.mirror(inventory, inventory.get_parent().get_node_or_null(^"CharacterModel"))
 
 
 ## The two lines under the figure: "Defense 20" and "Load 15 / 30 (Light)".
@@ -124,20 +105,33 @@ func item_in_tile(slot: ItemCatalog.Slot) -> StringName:
 	return tile.get_meta(&"item", &"") if tile != null else &""
 
 
-func _aim_at(body: Node3D) -> void:
-	var model: Node3D = body.get_node_or_null(^"CharacterModel") as Node3D if body != null else null
+## A centred line of words across the plate.
+func _add_line(line: Label, top: float, height: float) -> void:
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.position = Vector2(0.0, top)
+	line.size = Vector2(DOLL_RECT.size.x, height)
+	add_child(line)
 
-	_camera.current = model != null
 
-	if model == null:
-		return
+func _glow() -> TextureRect:
+	var glow: TextureRect = TextureRect.new()
+	var light: GradientTexture2D = GradientTexture2D.new()
 
-	var feet: Vector3 = model.global_position
-	var front: Vector3 = Vector3(model.global_basis.z.x, 0.0, model.global_basis.z.z).normalized()
+	light.gradient = Gradient.new()
+	light.gradient.set_color(0, GLOW)
+	light.gradient.set_color(1, Color(GLOW, 0.0))
+	light.fill = GradientTexture2D.FILL_RADIAL
+	light.fill_from = Vector2(0.5, 0.45)
+	light.fill_to = Vector2(1.0, 0.45)
+	light.width = 256
+	light.height = 256
+	glow.texture = light
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.position = FIGURE_RECT.position
+	glow.size = FIGURE_RECT.size
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_figure.world_3d = model.get_world_3d()
-	_camera.global_position = feet + front * CAMERA_DISTANCE + Vector3.UP * CAMERA_HEIGHT
-	_camera.look_at(feet + Vector3.UP * LOOK_HEIGHT)
+	return glow
 
 
 func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> void:

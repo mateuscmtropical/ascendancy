@@ -27,9 +27,9 @@ const RAIL_TOP: float = 150.0
 const RAIL_STEP: float = 116.0
 const TAB_SIZE: float = 76.0
 ## The left zone: the grid scrolls inside this rectangle (the margin keeps the chosen card's glow).
-const GRID_RECT: Rect2 = Rect2(176.0, 120.0, 680.0, 830.0)
+const GRID_RECT: Rect2 = Rect2(176.0, 120.0, 510.0, 830.0)
 const GRID_MARGIN: int = 10
-const GRID_COLUMNS: int = 4
+const GRID_COLUMNS: int = 3
 const GRID_GAP: float = 16.0
 const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
 const SORT_RECT: Rect2 = Rect2(186.0, 958.0, 340.0, 52.0)

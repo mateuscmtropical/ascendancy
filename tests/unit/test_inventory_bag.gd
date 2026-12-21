@@ -86,6 +86,7 @@ func test_a_piece_not_worn_compares_with_the_worn_one() -> void:
 
 
 func test_a_stack_says_how_many_and_a_single_piece_says_nothing() -> void:
+	assert_eq(ItemCard.name_text(&"bread", 28), "%s x28" % ItemCatalog.info(&"bread")["name"])
 	assert_eq(ItemCard.count_text(28), "x28")
 	assert_eq(ItemCard.count_text(1), "")
 
@@ -158,3 +159,32 @@ func _press_key(key: Key) -> void:
 	press.physical_keycode = key
 	press.pressed = true
 	_screen._input(press)
+
+
+func test_every_name_fits_its_card_whole_with_the_largest_count() -> void:
+	var items: Array = (
+		ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys() + BossPrizes.ITEMS.keys()
+	)
+
+	for item: StringName in items:
+		var is_piece: bool = Inventory.BAG_PLACES_BY_TAB.has(ItemCatalog.info(item)["tab"])
+		var card: ItemCard = ItemCard.new(item, 9 if is_piece else Inventory.STACK_LIMIT, null)
+		var footer: Label = card.footer()
+		var words: PackedStringArray = footer.text.split(" ")
+		var font: Font = footer.get_theme_font(&"font")
+		var widths: Array = Array(words).map(
+			func(word: String) -> float:
+				return (
+					font
+					. get_string_size(
+						word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, ItemCard.NAME_FONT_SIZE
+					)
+					. x
+				)
+		)
+
+		add_child_autofree(card)
+
+		assert_lt(widths.max(), footer.size.x, "%s: no word is cut" % footer.text)
+		assert_lte(footer.get_line_count(), 2, footer.text)
+		assert_lte(footer.get_minimum_size().y, ItemCard.FOOTER_HEIGHT, footer.text)
