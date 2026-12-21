@@ -341,7 +341,9 @@ def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
 # ---------- the set: breastplate, gauntlets, greaves, cape ----------
 
 def breastplate(armature, body, sleeves, legs) -> list:
-    """Peitoral do set: couraça, gorjal, fraldão, ombreiras, a cota dos braços, as escarcelas e os panos da cintura."""
+    """Peitoral do set: couraça, gorjal, fraldão, ombreiras, a cota por baixo (tronco e braços: a roupa do herói não
+    aparece nas frestas), as escarcelas e os panos da cintura."""
+    drop_trinkets(body)
     pelvis = apparel.bone_head(armature, "pelvis")
     calf = apparel.bone_head(armature, "calf_l").z
     hip = {side: apparel.bone_head(armature, f"thigh_{side}") for side in ("l", "r")}
@@ -349,6 +351,7 @@ def breastplate(armature, body, sleeves, legs) -> list:
 
     return [
         *trunk(armature, body, legs), *shoulders(armature),
+        apparel.shell(armature, body, "cota", 0.008, lambda g, p, s: True, MAIL),
         apparel.shell(armature, sleeves, "bracais", 0.012, lambda g, p, s: g.startswith("upperarm"), MAIL),
         *(piece for side, step in ((side, step) for side in hip for step in range(2)) for piece in tasset(armature, side, hip[side], step)),
         hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.088), 0.115, calf - 0.05, 9),
@@ -440,6 +443,7 @@ def tasset(armature, side: str, hip: Vector, step: int) -> list:
 # ---------- cloth ----------
 
 CAPE_ROWS, CAPE_COLUMNS = 15, 9  # of build_apparel.cape
+CAPE_FLARE = 1.0  # a barra abre o dobro da de viagem: a capa grande da referência
 SHEET_ROWS, SHEET_COLUMNS = 9, 9
 
 
@@ -458,9 +462,10 @@ def torn(obj, rows: int, columns: int, depth: float, seed: int) -> None:
 
 
 def cape(armature, body, sleeves):
-    """A capa do set: a de build_apparel (pano das costas em ossos soltos), azul-marinho, com a barra em farrapos."""
+    """A capa do set: a de build_apparel (pano das costas em ossos soltos), azul-marinho, bem mais larga embaixo que
+    a de viagem e com a barra em farrapos."""
     calf = apparel.bone_head(armature, "calf_l").z
-    cloak = apparel.cape(armature, [body, sleeves], "capa", TABARD, calf - 0.26, -1.0)
+    cloak = apparel.cape(armature, [body, sleeves], "capa", TABARD, calf - 0.26, -1.0, CAPE_FLARE)
 
     torn(cloak, CAPE_ROWS, CAPE_COLUMNS, 0.42, 4)
 

@@ -23,7 +23,7 @@ import build_apparel as apparel  # noqa: E402
 # ficam inteiros (o slim do build_apparel reduziria a peça toda junta)
 SHELL_TRIANGLES = 1600
 MAX_TRIANGLES = 14000
-SHELLS = ("bracais", "avambracos", "manoplas", "coxotes", "grevas", "escarpes")
+SHELLS = ("cota", "bracais", "avambracos", "manoplas", "coxotes", "grevas", "escarpes")
 
 
 def slots(armature, meshes: dict, sex: str) -> dict:

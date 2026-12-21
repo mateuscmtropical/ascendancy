@@ -15,7 +15,7 @@ from mathutils import Vector
 
 from boss_knight_armor import CREST, EYES, PLATE, RIM, VEINS, dome, hoop, only, plate, spike
 
-CREST_STRANDS = 15
+CREST_STRANDS = 17
 
 
 def helm(armature, meshes: dict) -> list:
@@ -103,6 +103,6 @@ def crest(armature, center: Vector, top: float) -> list:
         root = Vector((center.x + across * 0.012, center.y - 0.04 + 0.10 * along, top + 0.045 - 0.035 * along * along))
         rise = Vector((across * 0.2, 0.35, 1.0))
         fall = Vector((across * 0.14, 0.40 + generator.uniform(0.0, 0.08), -0.46 - generator.uniform(0.0, 0.10)))
-        strands.append(spike(armature, "crista", root, rise, 0.03, 0.16, only("Head"), CREST, fall, 8))
+        strands.append(spike(armature, "crista", root, rise, 0.038, 0.16, only("Head"), CREST, fall, 8))
 
     return strands

@@ -155,9 +155,8 @@ def build_prop(name: str, recipe, folder: Path) -> None:
 
 def build_body() -> None:
     armature, meshes = apparel.load_body("Male")
-    body, sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Body", "Arms", "Legs", "Feet")]
-
-    armor.drop_trinkets(body)
+    # o tronco do herói fica sob a cota do peitoral (build_knight_set.slots) e sai; mangas, pernas e pés viram malha
+    sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Arms", "Legs", "Feet")]
 
     made = [piece for make in knight_set.slots(armature, meshes, "Male").values() for piece in make()]
 
