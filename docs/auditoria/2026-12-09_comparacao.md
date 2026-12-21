@@ -782,6 +782,18 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Posto tomado:** barracas, fogueiras, bandeiras, barris e caixas dos bandidos caem; o muro e as casas de pedra ficam, como as ruínas do Breath of the Wild. Golpe de bicho ou de bandido não derruba o acampamento (número e escolha do Claude).
 
 
+### P57 — Sons do cavaleiro: variação de verdade e voz de gente (dono, 21/12)
+
+- **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
+- **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
+- **Situação:** em andamento no ramo do chefe.
+
+### P58 — Vídeo apresentando o jogo (dono, 21/12)
+
+- **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
+- **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
