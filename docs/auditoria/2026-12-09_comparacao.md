@@ -706,9 +706,11 @@ Status: ANOTADO (21/12), esperando o dono mandar fazer
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
+- **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
+- **Plano (números do Claude):** sequência própria para cada tipo de arma, com 4 ou 5 golpes; golpe segurado do jeito da arma; golpe ao sair da rolagem.
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
