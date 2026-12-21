@@ -105,6 +105,15 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 	assert_eq(_started, chain)
 
 
+func test_a_cut_out_of_a_roll_with_two_hands_is_the_great_one() -> void:
+	_fighter.is_two_handed = true
+	_fighter.is_rolling = true
+	_fighter.is_rolling = false
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_started, [Move.GREAT_ROLL])
+
+
 func test_a_cut_asked_during_a_roll_waits_and_rises_out_of_it() -> void:
 	_fighter.is_rolling = true
 	_fighter.request_attack(SLASH)

@@ -406,7 +406,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 		or move == Move.SLASH_PLUNGE
 		or FighterMoves.HEAVY_MOVES.has(move)
 		or FighterMoves.RUNNING_MOVES.has(move)
-		or move == Move.SLASH_ROLL
+		or FighterMoves.ROLL_MOVES.has(move)
 	)
 	_move_seconds = 0.0
 	_has_struck = false
@@ -467,8 +467,8 @@ func _opening_move(attack: Attack) -> Move:
 	if attack != Attack.SLASH:
 		return _next_in_chain(attack)
 
-	if _roll_cut_seconds_left > 0.0 and not is_two_handed:
-		return Move.SLASH_ROLL
+	if _roll_cut_seconds_left > 0.0:
+		return Move.GREAT_ROLL if is_two_handed else Move.SLASH_ROLL
 
 	if _is_running():
 		return Move.GREAT_RUNNING if is_two_handed else Move.SLASH_RUNNING

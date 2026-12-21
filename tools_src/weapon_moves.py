@@ -9,11 +9,11 @@ Claude, the owner did not choose them.
 """
 
 from heavy_holds import (
-    GUARD_HEAVY, HEAVY2_COCK, HEAVY2_HIT, HEAVY2_HOLD, HEAVY2_HOLD_END, HEAVY2_THROUGH, HEAVY3_HIT, HEAVY3_HOLD,
+    GUARD_HEAVY, HEAVY1_HIT, HEAVY1_HOLD, HEAVY1_HOLD_END, HEAVY1_THROUGH, HEAVY_RECOVER, HEAVY2_COCK, HEAVY2_HIT, HEAVY2_HOLD, HEAVY2_HOLD_END, HEAVY2_THROUGH, HEAVY3_HIT, HEAVY3_HOLD,
     HEAVY3_HOLD_END, HEAVY3_THROUGH, RAISE_TO_SHOULDER, rising_to_shoulder, weighted,
 )
 from sword_holds import (
-    ARMS_BACK_2H, GREAT2_COCK, GREAT2_HIT, GREAT2_HOLD, GREAT2_HOLD_END, GREAT2_THROUGH, GREAT3_HIT, GREAT3_HOLD,
+    ARMS_BACK_2H, GREAT1_COCK, GREAT1_HIT, GREAT1_HOLD, GREAT1_HOLD_END, GREAT1_RECOVER, GREAT1_THROUGH, GREAT2_COCK, GREAT2_HIT, GREAT2_HOLD, GREAT2_HOLD_END, GREAT2_THROUGH, GREAT3_HIT, GREAT3_HOLD,
     GREAT3_HOLD_END, GREAT3_LAG, GREAT3_THROUGH, GREAT3_TOP, GUARD_2H, THRUST_2H_BACK, THRUST_2H_COCK, THRUST_2H_HIT,
     THRUST_2H_HOLD, THRUST_2H_LONG_HIT, THRUST_2H_LONG_HOLD, THRUST_2H_LONG_RECOVER, THRUST_2H_ROUND, freed, named,
 )
@@ -118,6 +118,9 @@ GREAT_THRUST_DEEP = pose(THRUST_DEEP, sword=P(0.27, -0.12, -0.20), blade=P(-0.10
 SIDE_LEAD_2H = {"hips": T(10, 10), "blade": P(-0.8, -0.15, 0.6)}
 HEAVY_RISE_HIT, HEAVY_RISE_HOLD = weighted(GREAT_RISE_HIT), weighted(GREAT_RISE_HOLD)
 HEAVY_RISE_HOLD_END = rising_to_shoulder(HEAVY_RISE_HOLD, RISE_SHARE)
+# out of the roll: the crouch of the one-handed cut, the hands of the first great cut
+GREAT_ROLL_COCK = pose(GREAT1_COCK, pelvis=ROLL_COCK["pelvis"], chest=ROLL_COCK["chest"])
+GREAT_ROLL_HIT = pose(GREAT1_HIT, pelvis=ROLL_HIT["pelvis"])
 FEET_COME_HOME = [(28, FEET_BACK), (30, FRONT_FOOT_HOME), (32, FEET_HOME)]
 TWO_HAND_CLIPS = {
     "Great_Rising": [
@@ -141,6 +144,10 @@ TWO_HAND_CLIPS = {
         (31, THRUST_2H_LONG_HIT), (35, THRUST_2H_LONG_HOLD), (48, pose(THRUST_2H_LONG_HOLD, pelvis=P(0.0, 0.36, -0.30))),
         (55, THRUST_2H_LONG_RECOVER), (62, GUARD_2H),
     ],
+    "Great_Roll_Slash": [
+        (0, GREAT_ROLL_COCK), (6, GREAT_ROLL_COCK), (8, CUT1_LEAD), (10, GREAT_ROLL_HIT), (12, GREAT1_THROUGH), (15, GREAT1_HOLD),
+        (22, GREAT1_HOLD_END), (27, GREAT1_RECOVER), (34, GUARD_2H),
+    ],
     # the club, the axe and the mace carried on the shoulder: the frames of the three cuts above
     "Heavy_Rising_2H": [
         (0, HEAVY2_HOLD_END), (6, GREAT_RISE_COCK), (9, RISE_LEAD), (11, HEAVY_RISE_HIT), (13, weighted(GREAT_RISE_THROUGH)),
@@ -151,6 +158,10 @@ TWO_HAND_CLIPS = {
         (0, HEAVY_RISE_HOLD_END), (10, GREAT3_TOP), (12, GREAT3_LAG), (14, HEAVY3_HIT), (16, HEAVY3_THROUGH), (19, HEAVY3_HOLD),
         *stepping_in(19, 29, HEAVY3_HOLD_END), (35, FEET_BACK), (38, FEET_HOME), (42, GUARD_HEAVY),
     ],
+    "Heavy_Roll_2H": [
+        (0, GREAT_ROLL_COCK), (6, GREAT_ROLL_COCK), (8, CUT1_LEAD), (10, weighted(GREAT_ROLL_HIT)), (12, HEAVY1_THROUGH),
+        (15, HEAVY1_HOLD), (22, HEAVY1_HOLD_END), (27, HEAVY_RECOVER), (31, RAISE_TO_SHOULDER), (34, GUARD_HEAVY),
+    ],
     "Heavy_Side_2H": [
         (0, HEAVY3_HOLD_END), (10, HEAVY2_COCK), (11.5, SIDE_LEAD_2H), (13, HEAVY2_HIT), (16, HEAVY2_THROUGH), (18, HEAVY2_HOLD),
         (25, HEAVY2_HOLD_END), *FEET_COME_HOME, (33, RAISE_TO_SHOULDER), (36, GUARD_HEAVY),
@@ -158,12 +169,13 @@ TWO_HAND_CLIPS = {
 }
 TWO_HAND_STRIKE_FRAMES = {
     "Great_Rising": 11, "Great_Chop_High": 14, "Great_Smash_Side": 13, "Heavy_Rising_2H": 11, "Heavy_Chop_High_2H": 14,
-    "Heavy_Side_2H": 13,
+    "Heavy_Side_2H": 13, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
 }
 TWO_HAND_THRUST_FRAMES = {"Great_Stab": 7.5, "Great_Heavy_Thrust": 31}
 TWO_HAND_CHAIN_FRAMES = {
     "Great_Rising": 22, "Great_Chop_High": 29, "Great_Smash_Side": 25, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
     "Heavy_Rising_2H": 22, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 25,
+    "Great_Roll_Slash": 22, "Heavy_Roll_2H": 22,
 }
 
 FREE_CLIPS = {named(clip, "Free"): freed(keys) for clip, keys in SHIELD_CLIPS.items()}

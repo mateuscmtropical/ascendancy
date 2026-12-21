@@ -49,6 +49,7 @@ enum Move {
 	GREAT_SMASH_SIDE,
 	GREAT_STAB,
 	GREAT_THRUST_HEAVY,
+	GREAT_ROLL,
 }
 ## What the weapon does with the cut button (ItemCatalog "moveset"): a sword cuts four ways, a spear
 ## thrusts three times, a mace and an axe come down from overhead and swing back across, a dagger
@@ -88,6 +89,7 @@ const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.GREAT_SMASH_SIDE: true,
 	Move.GREAT_STAB: true,
 	Move.GREAT_THRUST_HEAVY: true,
+	Move.GREAT_ROLL: true,
 }
 ## The cuts of the cut button, by moveset: with one hand and with both on the hilt. A cut starts on
 ## the pose the one before it holds (tools_src/weapon_moves.py), so the order is the clips' order.
@@ -123,6 +125,8 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 0.3,
 	Move.GREAT_THRUST_HEAVY: 0.6,
 }
+## The cut out of a roll (UnarmedFighter.ROLL_CUT_SECONDS), with one hand and with two.
+const ROLL_MOVES: Dictionary[Move, bool] = {Move.SLASH_ROLL: true, Move.GREAT_ROLL: true}
 ## The cut of who comes sprinting (UnarmedFighter.runner): the body keeps its speed into the
 ## strike and stops there.
 const RUNNING_MOVES: Dictionary[Move, bool] = {Move.SLASH_RUNNING: true, Move.GREAT_RUNNING: true}
@@ -204,6 +208,7 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.GREAT_SMASH_SIDE: &"melee/Great_Smash_Side",
 	Move.GREAT_STAB: &"melee/Great_Stab",
 	Move.GREAT_THRUST_HEAVY: &"melee/Great_Heavy_Thrust",
+	Move.GREAT_ROLL: &"melee/Great_Roll_Slash",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
@@ -265,6 +270,7 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_SMASH_SIDE: 13.0 / 30.0,
 	Move.GREAT_STAB: 7.5 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 31.0 / 30.0,
+	Move.GREAT_ROLL: 10.0 / 30.0,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -314,6 +320,7 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_SMASH_SIDE: 25.0 / 30.0,
 	Move.GREAT_STAB: 16.0 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 48.0 / 30.0,
+	Move.GREAT_ROLL: 22.0 / 30.0,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -359,6 +366,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_SMASH_SIDE: 36.0 / 30.0,
 	Move.GREAT_STAB: 28.0 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 62.0 / 30.0,
+	Move.GREAT_ROLL: 34.0 / 30.0,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -410,6 +418,7 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_SMASH_SIDE: 76.0,
 	Move.GREAT_STAB: 50.0,
 	Move.GREAT_THRUST_HEAVY: 60.0 * HEAVY_POWER,
+	Move.GREAT_ROLL: 70.0,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {
@@ -456,4 +465,5 @@ const STAMINA_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_SMASH_SIDE: 13.0,
 	Move.GREAT_STAB: 8.0,
 	Move.GREAT_THRUST_HEAVY: 20.0,
+	Move.GREAT_ROLL: 13.0,
 }
