@@ -727,6 +727,15 @@ Status: FEITO (21/12), PR #217
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
 
+### P50 — Uma arma em cada mão (dono, 21/12)
+Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+
+- **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
+- **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.
+- **Hoje:** o lugar da mão esquerda só aceita escudo (`ItemCatalog.Slot.OFF_HAND`), e `WeaponHands` supõe espada à direita e escudo à esquerda.
+- **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
+- **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
