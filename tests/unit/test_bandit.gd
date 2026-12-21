@@ -44,6 +44,23 @@ func test_the_buckler_does_not_hold_a_spell() -> void:
 	assert_true(CreatureBlows.is_guarded(bandit, _blow_toward(bandit, -bandit.global_basis.z)))
 
 
+func test_his_heavy_blow_has_its_own_pose_and_lands_when_the_warning_ends() -> void:
+	var bandit: Creature = _spawn(Vector3(50.0, 0.0, 0.0))
+	var player: AnimationPlayer = bandit._body._animation_player
+	var light: float = CreatureStats.WINDUP_BY_SPECIES[Creature.Species.BANDIT]
+
+	bandit._body.wind_up(light)
+	assert_eq(player.current_animation, String(CreatureBody.ATTACK_CLIP))
+
+	bandit._body.wind_up(Creature.HEAVY_WINDUP, light / Creature.HEAVY_WINDUP)
+	assert_eq(player.current_animation, String(CreatureBody.HEAVY_CLIP))
+	assert_almost_eq(
+		player.get_playing_speed() * Creature.HEAVY_WINDUP,
+		CreatureBody.HEAVY_CLIP_HIT_SECONDS,
+		0.001
+	)
+
+
 func test_after_his_cut_the_bandit_is_open_from_the_front() -> void:
 	var bandit: Creature = _spawn(Vector3(1.5, 0.0, 0.0))
 	var full: float = CreatureStats.HEALTH_BY_SPECIES[Creature.Species.BANDIT]
@@ -94,7 +111,7 @@ func test_the_bandit_runs_in_to_cut_and_backs_off_with_his_buckler_up() -> void:
 
 	assert_has(clips, "Run", "fecha no jogador correndo, de espada na mão")
 	assert_has(clips, "Attack")
-	assert_gt(clips.find("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
+	assert_gt(clips.rfind("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
 
 
 func test_bandit_camps_wake_with_three_bandits_each() -> void:

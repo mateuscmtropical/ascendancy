@@ -12,15 +12,17 @@ func before_each() -> void:
 	_listener = add_child_autofree(Node3D.new())
 	_garrison = PostGarrison.new()
 	_garrison.listener = _listener
-	_garrison.posts = PostGarrison.held_posts(WildsPlace.all_of(FloorLayout.of_floor(1)))
+	_garrison.places = PlaceCrew.places_of(
+		WildsPlace.Kind.POST, WildsPlace.all_of(FloorLayout.of_floor(1))
+	)
 	_garrison.ground = func(_x: float, _z: float) -> float: return FLOOR_HEIGHT
 	add_child_autofree(_garrison)
 
 
 func test_only_the_posts_still_held_have_soldiers() -> void:
-	assert_eq(_garrison.posts.size(), 2)
+	assert_eq(_garrison.places.size(), 2)
 	assert_true(
-		_garrison.posts.all(
+		_garrison.places.all(
 			func(post: WildsPlace) -> bool: return post.kind == WildsPlace.Kind.POST
 		)
 	)
@@ -28,42 +30,42 @@ func test_only_the_posts_still_held_have_soldiers() -> void:
 
 func test_the_garrison_wakes_near_the_player_and_goes_when_he_leaves() -> void:
 	_garrison.look_around()
-	assert_eq(_garrison.soldiers().size(), 0, "longe não há ninguém")
+	assert_eq(_garrison.members().size(), 0, "longe não há ninguém")
 
 	await _stand_in_post()
-	assert_eq(_garrison.soldiers().size(), 7)
+	assert_eq(_garrison.members().size(), 7)
 
 	_garrison.look_around()
-	assert_eq(_garrison.soldiers().size(), 7, "não dobra")
+	assert_eq(_garrison.members().size(), 7, "não dobra")
 
 	_listener.global_position = Vector3.ZERO
 	_garrison.look_around()
 	await wait_physics_frames(2)
-	assert_eq(_garrison.soldiers().size(), 0)
+	assert_eq(_garrison.members().size(), 0)
 
 
 ## O teleporte do mapa troca de posto na mesma olhada: a guarnição nova não some com a velha.
 func test_jumping_from_post_to_post_finds_the_other_garrison_whole() -> void:
-	for post: WildsPlace in [_garrison.posts[1], _garrison.posts[0], _garrison.posts[1]]:
+	for post: WildsPlace in [_garrison.places[1], _garrison.places[0], _garrison.places[1]]:
 		_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 		_garrison.look_around()
 		await wait_process_frames(12)
 
-		assert_eq(_garrison.soldiers().size(), 7, post.name)
+		assert_eq(_garrison.members().size(), 7, post.name)
 
 
 func test_soldiers_wear_iron_and_only_the_officer_shows_his_hair() -> void:
 	var bare: Array
 
 	await _stand_in_post()
-	bare = _garrison.soldiers().filter(
+	bare = _garrison.members().filter(
 		func(soldier: PostSoldier) -> bool: return not soldier.has_helmet
 	)
 
 	assert_eq(bare.size(), 1)
-	assert_true(_garrison.soldiers().all(_has_breastplate))
+	assert_true(_garrison.members().all(_has_breastplate))
 
-	for soldier: PostSoldier in _garrison.soldiers():
+	for soldier: PostSoldier in _garrison.members():
 		var strands: Array = soldier.model().skeleton().get_children().filter(PlayerOutfit.is_hair)
 
 		assert_false(strands.is_empty())
@@ -75,7 +77,7 @@ func test_the_rounds_walk_inside_the_wall_on_the_ground() -> void:
 	var starts: Array
 
 	await _stand_in_post()
-	walkers = _garrison.soldiers().filter(
+	walkers = _garrison.members().filter(
 		func(soldier: PostSoldier) -> bool: return not soldier.beat.is_empty()
 	)
 	starts = walkers.map(func(soldier: PostSoldier) -> Vector3: return soldier.global_position)
@@ -89,7 +91,7 @@ func test_the_rounds_walk_inside_the_wall_on_the_ground() -> void:
 
 		assert_gt(Vector2(here.x - start.x, here.z - start.z).length(), 1.0, "andou")
 		assert_almost_eq(here.y, FLOOR_HEIGHT, 0.01)
-		assert_true(_garrison.posts[0].core().grow(-8.0).has_point(Vector2(here.x, here.z)))
+		assert_true(_garrison.places[0].core().grow(-8.0).has_point(Vector2(here.x, here.z)))
 
 
 func test_the_drill_swaps_roles_after_three_blows() -> void:
@@ -101,7 +103,7 @@ func test_the_sentry_spear_stands_on_the_ground() -> void:
 	var spear: Node3D
 
 	await _stand_in_post()
-	sentry = _garrison.soldiers().filter(_has_spear)[0]
+	sentry = _garrison.members().filter(_has_spear)[0]
 	spear = sentry.find_child("lanca*", true, false)
 
 	assert_gt(spear.global_basis.y.normalized().dot(Vector3.UP), 0.98)
@@ -110,16 +112,16 @@ func test_the_sentry_spear_stands_on_the_ground() -> void:
 
 
 func test_the_garrison_comes_in_one_soldier_a_frame() -> void:
-	var post: WildsPlace = _garrison.posts[0]
+	var post: WildsPlace = _garrison.places[0]
 
 	_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 	_garrison.look_around()
 
-	assert_eq(_garrison.soldiers().size(), 0)
+	assert_eq(_garrison.members().size(), 0)
 
 	await wait_process_frames(2)
 
-	assert_between(_garrison.soldiers().size(), 1, 3)
+	assert_between(_garrison.members().size(), 1, 3)
 
 
 func test_far_capes_hang_still() -> void:
@@ -139,7 +141,7 @@ func test_far_capes_hang_still() -> void:
 
 
 func _stand_in_post() -> void:
-	var post: WildsPlace = _garrison.posts[0]
+	var post: WildsPlace = _garrison.places[0]
 
 	_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 	_garrison.look_around()

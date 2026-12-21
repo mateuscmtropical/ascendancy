@@ -7,8 +7,8 @@ and every stop overshoots and wobbles out.
 Walk is a quick waddle keyed for the game's wander speed (`CreatureStats.SPEED_BY_SPECIES`: 1.5 m/s), so the
 stubby feet do not slide. Run is the hop the game gives the hunting slime (`Creature.SLIME_HOPS_PER_SECOND`
 2.5, so one hop every 0.4 s; the game lifts the body, the clip squashes on the landing and stretches in the
-air). Attack: 0.45 s squash (the game's warning time), hop, body slam at 0.62 s, wobble out by 1.3 s. Death
-melts into a puddle.
+air). Attack: 0.45 s squash (the game's warning time), hop, body slam at 0.62 s, wobble out by 1.3 s. Attack_Heavy:
+both fists over the head for the long warning, down at 1 s. Death melts into a puddle.
 """
 
 import math
@@ -134,6 +134,35 @@ def attack(time: float) -> dict:
     }
 
 
+def attack_heavy(time: float) -> dict:
+    """The heavy blow: grows tall while both fists rise through the front and join over the head, leans back and holds there
+    quivering (the long warning), then throws the whole body down on both fists at 1 s
+    (CreatureBody.HEAVY_CLIP_HIT_SECONDS) and spreads flat, ringing, until 2 s."""
+    coil = ramp(time, 0.0, 0.5) * (1.0 - ramp(time, 0.84, 0.92))
+    quiver = coil * wave(time, 0.09) * ramp(time, 0.45, 0.6)
+    rise = pulse(time, 0.82, 0.92, 1.0)
+    slam = ramp(time, 0.95, 1.0) * (1.0 - ramp(time, 1.3, 1.8))
+    ring = wobble(time, 1.0, 0.26, 0.7)
+    cock = ramp(time, 0.08, 0.5) * (1.0 - ramp(time, 0.92, 1.0))
+    reach = ramp(time, 0.84, 0.98) * (1.0 - ramp(time, 1.4, 1.9))
+    height = 1.0 + 0.08 * coil + 0.24 * rise - 0.5 * slam + 0.12 * ring + 0.02 * quiver
+    feet = {"loc": (0.0, -0.2 * reach, 0.2 * rise), "rot": (-20.0 * rise, 0.0, 0.0)}
+    pitch, close = 150.0 * cock + 62.0 * slam, 24.0 * cock + 10.0 * slam
+
+    return {
+        "ik.leg.L": feet,
+        "ik.leg.R": feet,
+        "hips": {"loc": (0.008 * quiver, 0.06 * coil - 0.26 * reach, -0.03 * coil + 0.2 * rise - 0.17 * slam), "rot": (8.0 * coil - 16.0 * rise - 26.0 * slam, 0.0, 0.0)},
+        "spine": {"scale": jelly(height), "rot": (8.0 * coil - 14.0 * slam, 0.0, 2.0 * quiver)},
+        "chest": {"rot": (10.0 * coil - 16.0 * slam + 8.0 * ring, 0.0, 0.0)},
+        "head": {"rot": (-16.0 * coil + 12.0 * rise - 6.0 * slam - 12.0 * ring, 0.0, 0.0), "scale": jelly(1.0 - 0.14 * slam + 0.1 * ring)},
+        "arm.L": {"rot": (pitch, 0.0, ARMS_DOWN + close + 14.0 * ring)},
+        "forearm.L": {"rot": (35.0 * cock + 10.0 * slam, 0.0, 12.0 + 20.0 * cock)},
+        "arm.R": {"rot": (pitch, 0.0, -ARMS_DOWN - close - 14.0 * ring)},
+        "forearm.R": {"rot": (35.0 * cock + 10.0 * slam, 0.0, -12.0 - 20.0 * cock)},
+    }
+
+
 def hit(time: float) -> dict:
     """The blow dents the jelly backwards and it rings back and forth twice."""
     dent = ramp(time, 0.0, 0.06) * (1.0 - ramp(time, 0.08, 0.2))
@@ -229,7 +258,7 @@ CONFIG = {
     "legs": {
         "leg": {"bones": ("thigh", "shin", "foot"), "parent": "hips", "top": (0.11, 0.0, 0.33), "ankle_height": 0.07, "bend": -0.03},
     },
-    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Hit": (0.5, hit), 
+    "clips": {"Idle": (2.4, idle), "Walk": (WALK_SECONDS, walk), "Run": (HOP_SECONDS, run), "Attack": (1.3, attack), "Attack_Heavy": (2.0, attack_heavy), "Hit": (0.5, hit), 
               "Death": (1.4, death), "Death_B": (1.5, death_burst), "Death_C": (1.6, death_thrown)},
 }
 

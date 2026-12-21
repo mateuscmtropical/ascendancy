@@ -1,0 +1,89 @@
+extends GutTest
+## Os oito chefes do andar 1 como dados: a ordem de força e os prêmios que o dono pediu, e golpes
+## que dão para ler (aviso, abertura).
+
+## Do mais forte ao mais fraco, na ordem do dono: sudeste, sudoeste, oeste e os mini chefes.
+const GREAT_BOSSES: Array[StringName] = [&"floor_boss", &"boss_2", &"boss_3"]
+const RARE: int = 3
+const EPIC: int = 4
+## 0.699: o Vector2 guarda 0.7 em 32 bits (0.69999999).
+const LEAST_WARNING: float = 0.699
+const LEAST_OPENING: float = 0.9
+
+
+func test_there_are_three_great_bosses_four_mini_bosses_and_the_one_on_the_island() -> void:
+	var minis: Array = BossCatalog.BOSSES.keys().filter(
+		func(id: StringName) -> bool: return not GREAT_BOSSES.has(id)
+	)
+
+	assert_eq(BossCatalog.BOSSES.size(), 8)
+	assert_eq(minis.size(), 5)
+	assert_has(minis, &"mini_island")
+
+
+func test_the_strength_follows_the_owner_order() -> void:
+	var weakest_great: Dictionary = BossCatalog.of(&"boss_3")
+
+	for index in GREAT_BOSSES.size() - 1:
+		var stronger: Dictionary = BossCatalog.of(GREAT_BOSSES[index])
+		var weaker: Dictionary = BossCatalog.of(GREAT_BOSSES[index + 1])
+
+		assert_gt(stronger["health"], weaker["health"])
+		assert_gt(_hardest_blow(stronger), _hardest_blow(weaker))
+		assert_gt(stronger["level"], weaker["level"])
+
+	for id: StringName in BossCatalog.BOSSES:
+		if not GREAT_BOSSES.has(id):
+			assert_lt(BossCatalog.of(id)["health"], weakest_great["health"], id)
+			assert_lt(_hardest_blow(BossCatalog.of(id)), _hardest_blow(weakest_great), id)
+
+
+func test_only_the_great_ones_have_a_second_phase_and_it_brings_new_moves() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		var first: int = BossCatalog.moves_in_phase(id, 1).size()
+		var second: int = BossCatalog.moves_in_phase(id, 2).size()
+
+		assert_eq(BossCatalog.of(id)["phases"] == 2, GREAT_BOSSES.has(id), id)
+		assert_eq(second > first, GREAT_BOSSES.has(id), id)
+
+
+func test_every_blow_warns_and_leaves_an_opening() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		var moves: Dictionary = BossCatalog.of(id)["moves"]
+
+		for move: StringName in moves:
+			assert_gte(moves[move]["strikes"][0].x, LEAST_WARNING, "%s %s" % [id, move])
+			assert_gte(moves[move]["recover"], LEAST_OPENING, "%s %s" % [id, move])
+
+
+func test_every_boss_gives_its_own_named_weapon_rare_and_epic_on_the_island() -> void:
+	var names: Dictionary[String, bool] = {}
+
+	for id: StringName in BossCatalog.BOSSES:
+		var prize: Dictionary = ItemCatalog.info(BossCatalog.of(id)["prize"])
+
+		names[prize["name"]] = true
+		assert_eq(prize["tab"], ItemCatalog.Tab.WEAPONS, id)
+		assert_eq(prize["rarity"], EPIC if id == &"mini_island" else RARE, id)
+		assert_true(ResourceLoader.exists(prize["model"]), prize["model"])
+
+	assert_eq(names.size(), BossCatalog.BOSSES.size(), "no two bosses give the same weapon")
+
+
+func test_only_the_floor_boss_gives_the_floor_key() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		var rewards: Array[StringName] = BossCatalog.rewards_of(id)
+
+		assert_eq(rewards.has(BossCatalog.FLOOR_KEY), id == &"floor_boss", id)
+
+	assert_true(ResourceLoader.exists(ItemCatalog.info(BossCatalog.FLOOR_KEY)["model"]))
+
+
+func _hardest_blow(boss: Dictionary) -> float:
+	var hardest: float = 0.0
+
+	for move: Dictionary in boss["moves"].values():
+		for strike: Vector4 in move["strikes"]:
+			hardest = maxf(hardest, strike.y)
+
+	return hardest

@@ -110,3 +110,61 @@ func test_the_xp_numbers_show_what_the_level_asks_for() -> void:
 	combat.earn_xp(130.0)
 
 	assert_eq(_hud.xp_text(), "30 / 200 XP", "the rest carries into level 2")
+
+
+func test_idle_hud_does_not_redraw_when_nothing_changes() -> void:
+	var bars_before: int = _hud.bars_redraw_requests()
+	var ring_before: int = _hud.stamina_redraw_requests()
+
+	for _frame in 30:
+		_hud._process(1.0 / 60.0)
+
+	assert_eq(_hud.bars_redraw_requests(), bars_before)
+	assert_eq(_hud.stamina_redraw_requests(), ring_before)
+
+
+func test_spending_stamina_redraws_only_the_ring_and_stops_after_fading() -> void:
+	var bars_before: int = _hud.bars_redraw_requests()
+	var ring_before: int = _hud.stamina_redraw_requests()
+	var ring_after_fade: int
+
+	_vitals.stamina_is_free = false
+	_vitals.spend(Vitals.Pool.STAMINA, 40.0)
+	_hud._process(1.0 / 60.0)
+
+	assert_eq(_hud.bars_redraw_requests(), bars_before, "barras não redesenham pela estamina")
+	assert_gt(_hud.stamina_redraw_requests(), ring_before, "anel aparece na hora")
+
+	_vitals.refill()
+	_hud._process(VitalsHud.STAMINA_FULL_HOLD_SECONDS + VitalsHud.STAMINA_FADE_SECONDS + 0.1)
+	ring_after_fade = _hud.stamina_redraw_requests()
+
+	for _frame in 20:
+		_hud._process(1.0 / 60.0)
+
+	assert_eq(_hud.stamina_redraw_requests(), ring_after_fade, "anel some e para de redesenhar")
+	assert_eq(_hud.bars_redraw_requests(), bars_before)
+
+
+func test_health_damage_and_xp_redraw_bars_until_settled() -> void:
+	var bars_before: int
+	var bars_after_settle: int
+
+	_vitals.take_damage(40.0)
+	bars_before = _hud.bars_redraw_requests()
+	_hud._process(0.1)
+
+	assert_gt(_hud.bars_redraw_requests(), bars_before, "dano redesenha a barra")
+
+	_hud._process(VitalsHud.TRAIL_HOLD_SECONDS + 2.0)
+	bars_after_settle = _hud.bars_redraw_requests()
+
+	for _frame in 20:
+		_hud._process(1.0 / 60.0)
+
+	assert_eq(_hud.bars_redraw_requests(), bars_after_settle, "parado depois do rastro assentar")
+
+	_hud.combat.earn_xp(25.0)
+	_hud._process(1.0 / 60.0)
+
+	assert_gt(_hud.bars_redraw_requests(), bars_after_settle, "XP novo redesenha a barra")

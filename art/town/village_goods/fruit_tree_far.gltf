@@ -1,0 +1,103 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools_src/village_sculpt.py",
+  "extras": {
+   "buffer_md5": "fd0d7066bddde77dcd0d3a9d7da2332a"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "fruit_tree_far"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "fruit_tree_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_Painted",
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC3",
+   "min": [
+    -2.191652297973633,
+    -0.20000000298023224,
+    -2.196375846862793
+   ],
+   "max": [
+    2.0699596405029297,
+    5.050000190734863,
+    1.6160274744033813
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC4"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3960,
+   "byteLength": 3960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7920,
+   "byteLength": 5280,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "fruit_tree_far.bin",
+   "byteLength": 13200
+  }
+ ]
+}

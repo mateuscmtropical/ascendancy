@@ -1,9 +1,7 @@
 class_name PostSoldier
-extends WalkingNpc
+extends BeatWalker
 ## Soldado da guarnição de um posto (PostGarrison): um morador de armadura de ferro, capa na cor da
-## bandeira do posto e arma, parado no lugar dele ou de ronda. Longe da vila não há navmesh: a ronda
-## anda em linha reta de ponto em ponto, por um caminho que o posto deixa livre, com a altura do
-## chão do mundo.
+## bandeira do posto e arma, de sentinela ou de ronda.
 
 enum Arm { SPEAR, SWORD_AND_SHIELD, SHEATHED_SWORD }
 
@@ -23,24 +21,15 @@ const SWORD: String = "espada_longa"
 const SHIELD: String = "broquel"
 ## Com a lança em pé ao lado do corpo, o pé dela fica a esta altura do chão.
 const SPEAR_FOOT: float = 0.02
-const ARRIVED: float = 0.3
 ## Os trejeitos de quem segura a lança no chão: os de ombro e de braço levavam a lança junto.
 const SPEAR_GESTURES: Array[IdleGestures.Gesture] = [
 	IdleGestures.Gesture.LOOK_AROUND,
 	IdleGestures.Gesture.SHIFT_WEIGHT,
 ]
-const WALKER_SCENE: String = "res://features/hub/walking_npc.tscn"
 
 var sex: String = "male"
 var arm: Arm = Arm.SHEATHED_SWORD
 var has_helmet: bool = true
-## Os cantos da ronda, em laço (vazio = de sentinela).
-var beat: PackedVector2Array = PackedVector2Array()
-## Altura do chão em (x, z).
-var ground: Callable = Callable()
-
-var _corner: int = 0
-var _rest_left: float = 0.0
 var _arming: Dictionary[Arm, Callable] = {
 	Arm.SPEAR: _stand_spear,
 	Arm.SWORD_AND_SHIELD: _draw_sword_and_shield,
@@ -64,15 +53,10 @@ static func kit() -> Array[Resource]:
 
 
 static func new_soldier() -> PostSoldier:
-	var soldier: Node = load(WALKER_SCENE).instantiate()
-
-	soldier.set_script(PostSoldier)
-
-	return soldier as PostSoldier
+	return new_walker(PostSoldier) as PostSoldier
 
 
 func _ready() -> void:
-	activity = Activity.STAND
 	body_scene = BODIES[sex]
 	super()
 	_put_armor_on()
@@ -81,67 +65,11 @@ func _ready() -> void:
 	if arm == Arm.SPEAR:
 		_model.fidget_choices = SPEAR_GESTURES
 
-	set_physics_process(not beat.is_empty())
-
-	if not beat.is_empty():
-		_set_off()
-
-
-func _physics_process(delta: float) -> void:
-	var to_corner: Vector2
-
-	if _rest_left > 0.0:
-		_rest(delta)
-
-		return
-
-	to_corner = beat[_corner] - Vector2(global_position.x, global_position.z)
-
-	if to_corner.length() < ARRIVED:
-		_arrive()
-
-		return
-
-	velocity = Vector3(to_corner.x, 0.0, to_corner.y).normalized() * walk_speed
-	rotation.y = lerp_angle(rotation.y, atan2(velocity.x, velocity.z), TURN_SPEED * delta)
-	_step_to(global_position + velocity * delta)
-
-
-func model() -> CharacterModel:
-	return _model
-
 
 ## O pano da capa só balança onde o corpo aparece: o simulador refaz o esqueleto todo quadro.
 func let_cape_swing(is_swinging: bool) -> void:
 	for sway: ApparelSway in _model.skeleton().find_children("*", "ApparelSway", true, false):
 		sway.active = is_swinging
-
-
-func _step_to(spot: Vector3) -> void:
-	var height: float = ground.call(spot.x, spot.z)
-
-	# O pedaço de chão debaixo dele ainda não carregou: segue na altura em que vinha.
-	spot.y = spot.y if is_nan(height) else height
-	global_position = spot
-
-
-func _set_off() -> void:
-	_model.play_animation(walk_animation)
-	_pace_walk()
-
-
-func _arrive() -> void:
-	_corner = next_route_index(_corner, beat.size())
-	_rest_left = pause_seconds * _rng.randf_range(1.0 - PAUSE_SPREAD, 1.0 + PAUSE_SPREAD)
-	velocity = Vector3.ZERO
-	_model.play_animation(idle_animation)
-
-
-func _rest(delta: float) -> void:
-	_rest_left -= delta
-
-	if _rest_left <= 0.0:
-		_set_off()
 
 
 func _put_armor_on() -> void:

@@ -38,6 +38,11 @@ var debris_ground: WildsDebrisGround = WildsDebrisGround.new()
 var water: WaterWorld = WaterWorld.new()
 ## Os soldados dos postos que os bandidos não tomaram.
 var garrison: PostGarrison = PostGarrison.new()
+## O povo das vilas do plano do andar.
+var villagers: VillageFolk = VillageFolk.new()
+
+## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
+var dungeons: Array[Dungeon] = []
 
 var _clearing: WildsClearing
 var _ground_clearing: WildsClearing
@@ -89,8 +94,10 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
+	_open_dungeons()
 	_open_creatures(world_seed)
-	_open_garrison()
+	_open_crew(garrison, WildsPlace.Kind.POST)
+	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	see_far(player)
 	_listen_to_map()
 
@@ -188,6 +195,15 @@ func _listen_to_map() -> void:
 		map.travel_chosen.connect(travel_to)
 
 
+func _open_dungeons() -> void:
+	for place: WildsPlace in _ground_clearing.pads.places:
+		if place.kind == WildsPlace.Kind.DUNGEON:
+			dungeons.append(Dungeon.make(place))
+			pens.append_array(dungeons.back().guard_pens())
+			add_child(dungeons.back())
+			dungeons.back().station_boss(player)
+
+
 func _open_creatures(world_seed: int) -> void:
 	creatures.ground = ground_at
 	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
@@ -197,16 +213,30 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.day_night = day_night
 	creatures.pens = pens
 	creatures.place_sites(world_seed)
+	_free_bandit_sites()
 	creatures.is_water = streamer.is_water_at
 	_add(creatures, "Creatures")
 	CreatureVanish.warm(creatures)
 
 
-func _open_garrison() -> void:
-	garrison.posts = PostGarrison.held_posts(_ground_clearing.pads.places)
-	garrison.listener = player
-	garrison.ground = ground_at
-	_add(garrison, "PostGarrison")
+func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
+	crew.places = PlaceCrew.places_of(kind, _ground_clearing.pads.places)
+	crew.listener = player
+	crew.ground = ground_at
+	_add(crew, "Crew%s" % WildsPlace.Kind.find_key(kind).to_pascal_case())
+
+
+## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
+## mais perto (WildsPads.free_spot): ali dentro ele nascia preso.
+func _free_bandit_sites() -> void:
+	for site: CreatureRings.Site in creatures.sites():
+		var spot: Vector2 = streamer.terrain.clearing.pads.free_spot(
+			Vector2(site.spot.x, site.spot.z), CreatureRings.GROUP_SPREAD
+		)
+
+		site.spot = Vector3(spot.x, site.spot.y, spot.y)
+
+	creatures.use_sites(creatures.sites())
 
 
 func _open_plants(world_seed: int) -> void:

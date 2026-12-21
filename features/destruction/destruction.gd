@@ -393,16 +393,16 @@ static func _play_strike_sound(
 
 
 static func _reach_shape(impact: Impact) -> Shape3D:
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	var sphere: SphereShape3D = SphereShape3D.new()
-	var slab: BoxShape3D = BoxShape3D.new()
-
 	if impact.length <= 0.0:
+		var sphere: SphereShape3D = SphereShape3D.new()
+
 		sphere.radius = impact.radius
 
 		return sphere
 
 	if impact.half_width > 0.0:
+		var slab: BoxShape3D = BoxShape3D.new()
+
 		slab.size = Vector3(
 			(impact.half_width + impact.radius) * 2.0,
 			impact.length + impact.radius * 2.0,
@@ -410,6 +410,8 @@ static func _reach_shape(impact: Impact) -> Shape3D:
 		)
 
 		return slab
+
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
 
 	capsule.radius = impact.radius
 	capsule.height = impact.length + impact.radius * 2.0

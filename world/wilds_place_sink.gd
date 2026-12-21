@@ -79,8 +79,27 @@ func drop_along(spot: Vector2, along: Vector2, half_length: float) -> float:
 	return maxf(place.floor_at(spot.x, spot.y) - lowest, 0.0)
 
 
-## Casa ou loja: a peça mais a massa simples que a substitui de longe. Na rampa entre dois
-## patamares não se constrói (a casa ficaria enterrada de um lado e no ar do outro).
+## Peça da planta de um lugar (WildsPlaceLayout.pieces), no chão de verdade do ponto: fora do miolo
+## ele já voltou ao relevo natural.
+func put_planned(piece: Array) -> void:
+	var spot: Vector2 = piece[1]
+
+	if area.has_point(spot):
+		var rise: float = chunk.height_at(spot.x, spot.y) - place.floor_at(spot.x, spot.y)
+
+		put(piece[0], spot, piece[2], piece[3], piece[4] + rise)
+
+
+## Planta da planta do lugar (WildsPlaceLayout.plants), com as do mundo.
+func plant(entry: Array) -> void:
+	var spot: Vector2 = entry[1]
+
+	if area.has_point(spot):
+		WildsFlora.stand(chunk, entry[0], spot - area.position, entry[2], spot.x + spot.y)
+
+
+## Casa ou loja. Na rampa entre dois patamares não se constrói (a casa ficaria enterrada de um lado
+## e no ar do outro). A massa de longe quem desenha é a vista (WildsPlaceView).
 func put_house(part: int, spot: Vector2, yaw: float) -> void:
 	var size: Vector3 = WildsPlaceParts.size_of(part)
 	var middle: Vector2 = spot - Vector2(sin(yaw), cos(yaw)) * size.z * 0.5
@@ -89,9 +108,6 @@ func put_house(part: int, spot: Vector2, yaw: float) -> void:
 		return
 
 	put(part, spot, yaw)
-
-	if WildsPlaceParts.range_of(part) <= WildsPlaceParts.DETAIL_RANGE:
-		put(WildsPlaceParts.Part.PROXY, middle, yaw, size * Vector3(0.96, 0.85, 0.96), -0.1)
 
 
 ## Prédio que não pode faltar (torre de menagem, catedral): se `spot` cai numa rampa, vai para o

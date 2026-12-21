@@ -1,8 +1,8 @@
 extends GutTest
 ## As peças dos lugares do plano (world/wilds_place_*.gd) e a vista delas
 ## (features/wilds/wilds_place_view.gd): muro fechado fora os portões, posto tomado com trechos
-## caídos e bandeira de bandido, forte de paliçada dupla, cidade por quarteirão sem peça repetida,
-## desenho com alcance e sumiço, sombra só perto e colisão só com o pedaço sólido.
+## caídos e bandeira de bandido, forte com modelos próprios, cidade por quarteirão sem peça
+## repetida, desenho com alcance e sumiço, sombra só perto e colisão só com o pedaço sólido.
 
 const SEED: int = Wilds.DEFAULT_SEED
 ## O streamer carrega 6 anéis de 64 m: além disso nenhuma peça está na cena.
@@ -63,73 +63,70 @@ func test_the_taken_post_has_fallen_stretches_and_bandit_banners() -> void:
 	assert_gt(probe.count(WildsPlaceParts.Part.FLAME), 1, "campfires")
 
 
-func test_a_camp_is_a_palisade_ring_with_tents_around_a_fire() -> void:
+func test_a_camp_is_drawn_with_its_own_models() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CAMP)
 	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.CAMP)
-	var rect: Rect2 = place.core().grow(-WildsPlaceCamp.WALL_INSET)
-	var open: Array[int] = WildsPlaceProbe.open_meters(rect, _on_line(rect, probe))
-	var open_total: int = open.reduce(func(sum: int, meters: int) -> int: return sum + meters, 0)
+	var simple: Array[int] = [
+		WildsPlaceParts.Part.LOG,
+		WildsPlaceParts.Part.TENT_A,
+		WildsPlaceParts.Part.TENT_B,
+		WildsPlaceParts.Part.FLAME,
+		WildsPlaceParts.Part.STONE_BOX,
+	]
 
-	assert_between(
-		open_total,
-		floori(WildsPlaceCamp.CAMP_GATE) - SEAM_SLACK,
-		ceili(WildsPlaceCamp.CAMP_GATE) + SEAM_SLACK * 4,
-		"only the gate is open"
-	)
-	assert_gt(probe.count(WildsPlaceParts.Part.LOG), 300, "a log every 0.75 m")
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TENT_A) + probe.count(WildsPlaceParts.Part.TENT_B), 2
-	)
-	assert_eq(probe.count(WildsPlaceParts.Part.FLAME), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.STONE_BOX), 0)
+	assert_eq(probe.count(WildsOutlawParts.Part.FIRE), 1)
+	assert_gt(probe.count(WildsOutlawParts.Part.ROCK_LONG), 2, "sandstone at its back")
 
+	for part in simple:
+		assert_eq(probe.count(part), 0, "no plain shapes left")
 
-func test_the_stronghold_has_a_double_palisade_wooden_towers_and_a_gate() -> void:
-	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.STRONGHOLD)
-	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.STRONGHOLD)
-	var outer: Rect2 = place.core().grow(-WildsPlaceCamp.WALL_INSET)
-	var inner: Rect2 = place.core().grow(-WildsPlaceCamp.INNER_INSET)
-	var gate: int = ceili(WildsPlaceCamp.FORT_GATE)
-
-	for rect: Rect2 in [outer, inner]:
-		var open: Array[int] = WildsPlaceProbe.open_meters(rect, _on_line(rect, probe))
-		var open_total: int = open.reduce(
-			func(sum: int, meters: int) -> int: return sum + meters, 0
+	for part: int in [WildsOutlawParts.Part.PALISADE, WildsOutlawParts.Part.STAKES]:
+		var planned: Array = place.layout.pieces.filter(
+			func(piece: Array) -> bool: return piece[0] == part
 		)
 
-		assert_between(open_total, gate - SEAM_SLACK, gate + SEAM_SLACK * 4, "one gate per ring")
+		assert_eq(probe.count(part), planned.size(), "the chunks together hold the whole plan")
 
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TOWER_WOOD), 11, "corners, gates and along the outer ring"
-	)
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TENT_A) + probe.count(WildsPlaceParts.Part.TENT_B), 20
-	)
-	assert_gt(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 1)
+
+func test_the_stronghold_is_drawn_with_its_own_models() -> void:
+	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.STRONGHOLD)
+	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.STRONGHOLD)
+	var simple: Array[int] = [
+		WildsPlaceParts.Part.TOWER_WOOD,
+		WildsPlaceParts.Part.TENT_A,
+		WildsPlaceParts.Part.TENT_B,
+		WildsPlaceParts.Part.WOOD_BOX,
+	]
+
+	assert_eq(probe.count(WildsOutlawParts.Part.FORT_GATEHOUSE), 1)
+	assert_eq(probe.count(WildsOutlawParts.Part.FORT_HALL), 1)
+
+	for part in simple:
+		assert_eq(probe.count(part), 0, "no plain shapes left")
+
+	for part: int in [WildsOutlawParts.Part.FORT_WALL, WildsOutlawParts.Part.FORT_TOWER]:
+		var planned: Array = place.layout.pieces.filter(
+			func(piece: Array) -> bool: return piece[0] == part
+		)
+
+		assert_eq(probe.count(part), planned.size(), "the chunks together hold the whole plan")
+
 	assert_gt(
 		place.core_half, WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CAMP).core_half * 2.0
 	)
 
 
-func test_a_village_has_a_low_fence_two_gates_a_fountain_and_a_few_houses() -> void:
+func test_a_village_has_a_low_stone_wall_with_two_gates() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.VILLAGE)
 	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.VILLAGE)
-	var rect: Rect2 = place.core().grow(-WildsPlaceVillage.FENCE_INSET)
-	var fence: Array[Transform3D] = probe.pieces(WildsPlaceParts.Part.WOOD_BOX)
-	var open: Array[int] = WildsPlaceProbe.open_meters(rect, fence)
+	var spec: WildsPlaceWall.Spec = WildsVillagePlan.wall_of(place)
+	var wall: Array[Transform3D] = probe.pieces(WildsPlaceParts.Part.STONE_BOX)
+	var open: Array[int] = WildsPlaceProbe.open_meters(spec.rect, wall)
 	var gated: Array = open.filter(func(meters: int) -> bool: return meters > SEAM_SLACK)
-	var houses: int = 0
-
-	for part: int in WildsPlaceVillage.PALETTE:
-		houses += probe.count(part)
 
 	assert_eq(gated.size(), 2, "two gates, on opposite sides")
-	assert_lt(fence[0].basis.get_scale().y, 3.0, "low fence")
-	assert_eq(probe.count(WildsPlaceParts.Part.FOUNTAIN_SMALL), 1)
-	assert_between(houses, 8, 18)
-	assert_eq(probe.count(WildsPlaceParts.Part.PROXY), houses, "one far mass per house")
-	assert_lte(WildsPlaceVillage.PALETTE.size(), 5, "small palette")
+	assert_lt(wall[0].basis.get_scale().y, 2.0, "low wall")
+	assert_eq(probe.count(WildsVillageTheme.of(place)[&"gate"]), 2, "an arch in each gap")
 
 
 func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> void:
@@ -205,30 +202,58 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	var view: WildsPlaceView = WildsPlaceView.build(chunk)
 	var masses: Array = view.draws().filter(_is_part.bind(WildsPlaceParts.Part.PROXY))
 	var houses: Array = view.draws().filter(
-		func(draw: Node) -> bool: return WildsPlaceParts.is_house(draw.get_meta(&"part"))
+		func(draw: Node) -> bool:
+			return (
+				WildsPlaceParts.has_far_mass(draw.get_meta(&"part")) and draw is MultiMeshInstance3D
+			)
 	)
 
 	add_child_autofree(view)
 	assert_gt(houses.size(), 0)
-	assert_eq(masses.size(), 1, "one MultiMesh for every far mass of the chunk")
-	assert_gt((masses[0] as MultiMeshInstance3D).multimesh.instance_count, 0)
+	assert_eq(masses.size(), 1, "every far house of the chunk in one mesh")
+	assert_eq(
+		_shadow_masses_in(view).filter(_is_house_draw).size(), 1, "and their shadow in another"
+	)
+	assert_gt((masses[0] as MeshInstance3D).mesh.get_faces().size(), 0)
 
-	for draw: GeometryInstance3D in view.draws():
+	for house: Node3D in houses:
+		assert_eq(
+			house.get_node(house.visibility_parent), masses[0], "shown while the mass is too near"
+		)
+
+	assert_eq(
+		masses[0].visibility_range_fade_mode,
+		GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED,
+		"swapped at once: no see-through house"
+	)
+
+	for draw: GeometryInstance3D in view.draws().filter(
+		func(draw: Node) -> bool: return not houses.has(draw) and not masses.has(draw)
+	):
 		assert_gt(draw.visibility_range_end, 0.0)
 		assert_lte(
 			draw.visibility_range_end, LOADED_REACH + WildsChunk.SIZE * 2.0, "past the loaded rings"
 		)
-		assert_eq(draw.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF)
-		assert_eq(draw.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "far: no shadow")
+		assert_eq(
+			draw.visibility_range_fade_mode,
+			(
+				GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+				if WildsPlaceParts.near_of(draw.get_meta(&"part")) > 0.0
+				else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			),
+			"the far shape of a tree comes in at once, under the leaving tree"
+		)
+		assert_true(
+			not draw.visible or draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"far: no shadow"
+		)
 
-	assert_almost_eq(
-		masses[0].visibility_range_begin, houses[0].visibility_range_end, 0.01, "mass takes over"
-	)
 	view.set_shadowed(true)
-	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	assert_true(_shadow_masses_in(view).all(func(mass: Node3D) -> bool: return mass.visible))
+	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert_eq(masses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	view.set_shadowed(false)
-	assert_eq(houses[0].cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_false(_shadow_masses_in(view).any(func(mass: Node3D) -> bool: return mass.visible))
 
 
 func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
@@ -293,22 +318,6 @@ func _corner_chunk(kind: WildsPlace.Kind) -> WildsChunk:
 	return WildsChunkBuilder.build(_terrain, Vector2i((corner / WildsChunk.SIZE).floor()))
 
 
-## As caixas de colisão que estão sobre a linha do retângulo (as da paliçada, não as das tendas).
-func _on_line(rect: Rect2, probe: WildsPlaceProbe) -> Array[Transform3D]:
-	var found: Array[Transform3D] = []
-	var inside: Rect2 = rect.grow(-1.0)
-	var outside: Rect2 = rect.grow(1.0)
-
-	for piece in probe.pieces(WildsPlaceParts.Part.COLLIDER):
-		var spot: Vector2 = Vector2(piece.origin.x, piece.origin.z)
-		var is_long: bool = piece.basis.get_scale().x > piece.basis.get_scale().z * 3.0
-
-		if is_long and outside.has_point(spot) and not inside.has_point(spot):
-			found.append(piece)
-
-	return found
-
-
 func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 	var worst_out: float = 0.0
 	var worst_lift: float = 0.0
@@ -326,6 +335,18 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 
 	assert_lte(worst_out, 0.0, "%s piece outside its chunk" % place.name)
 	assert_lt(worst_lift, WildsPlaceKit.BANNER_LIFT + 0.1, "%s piece floating" % place.name)
+
+
+## Quem faz a sombra das casas no lugar delas.
+func _shadow_masses_in(view: WildsPlaceView) -> Array:
+	return view.draws().filter(
+		func(draw: GeometryInstance3D) -> bool:
+			return draw.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	)
+
+
+func _is_house_draw(draw: Node) -> bool:
+	return WildsPlaceParts.is_house(draw.get_meta(&"part"))
 
 
 func _is_part(draw: Node, part: int) -> bool:

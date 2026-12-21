@@ -29,8 +29,6 @@ const RAMP_PER_METER: float = 3.0
 const MIN_RAMP: float = 10.0
 ## Parte da faixa de um patamar que a rampa pode tomar.
 const MAX_RAMP_SHARE: float = 0.6
-## Metros fora do miolo em que a terra batida dele volta a ser relva.
-const EARTH_FADE: float = 5.0
 ## Metros fora do chão limpo em que a flora volta à densidade normal.
 const FLORA_RING: float = 30.0
 
@@ -44,7 +42,17 @@ var _cells: Dictionary[Vector2i, Array] = {}
 ## WildsPads, numa cópia só dele da clareira, e chama isto uma vez, antes de qualquer leitura.
 func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
+		if place.kind == WildsPlace.Kind.VILLAGE:
+			place.layout = WildsVillagePlan.of(place)
+
 		_measure(place, ground_at)
+
+		# A dos bandidos vem depois da medida: ela foge da rampa entre os patamares do miolo.
+		if place.kind == WildsPlace.Kind.CAMP:
+			place.layout = WildsCampLayout.of(place)
+		elif place.kind == WildsPlace.Kind.STRONGHOLD:
+			place.layout = WildsFortLayout.of(place)
+
 		_register(place, _cells)
 
 	places = layout_places
@@ -55,25 +63,76 @@ func blend_height(x: float, z: float, natural_height: float) -> float:
 	for place: WildsPlace in near(x, z):
 		var away: float = place.distance_to_core(x, z)
 
+		if away < place.ring and place.layout != null:
+			return (
+				lerpf(place.floor_at(x, z), natural_height, smoothstep(0.0, place.ring, away))
+				+ place.layout.relief(Vector2(x, z))
+			)
+
 		if away < place.ring:
 			return lerpf(place.floor_at(x, z), natural_height, smoothstep(0.0, place.ring, away))
 
 	return natural_height
 
 
-## Quanto o chão é terra batida de um lugar: 1 no miolo, 0 a EARTH_FADE metros dele.
+## Quanto o chão é terra batida de um lugar: 1 no miolo, 0 a EARTH_FADE metros dele. Onde há planta
+## desenhada, só em volta das casas.
 func earth_share(x: float, z: float) -> float:
 	var share: float = 0.0
 
 	for place: WildsPlace in near(x, z):
-		share = maxf(share, 1.0 - smoothstep(0.0, EARTH_FADE, place.distance_to_core(x, z)))
+		var away: float = place.distance_to_earth(x, z)
+
+		if away < place.earth_fade and place.layout != null:
+			share = maxf(share, place.layout.earth_share(Vector2(x, z)))
+		elif away < place.earth_fade:
+			share = maxf(share, 1.0 - smoothstep(0.0, place.earth_fade, away))
 
 	return share
 
 
+## O ponto está numa rua de cidade ou vila, ou a menos de `margin` metros dela.
+func is_street(x: float, z: float, margin: float) -> bool:
+	return street_layout(Vector2(x, z), margin) != null
+
+
+## A planta do lugar que tem rua a menos de `margin` metros do ponto (null sem nenhuma).
+func street_layout(point: Vector2, margin: float) -> WildsPlaceLayout:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout != null and place.layout.streets.is_on_road(point.x, point.y, margin):
+			return place.layout
+
+	return null
+
+
+## O gramado aparado do lugar que cobre o ponto (vazio onde a relva é a do campo).
+func lawn_at(point: Vector2) -> Rect2:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout != null and place.layout.lawn().has_point(point):
+			return place.layout.lawn()
+
+	return Rect2()
+
+
+## O ponto mais perto de `point` com `radius` metros livres das peças do lugar dos bandidos que o
+## cobre (o próprio ponto fora deles): onde um bando pode nascer sem cair dentro de pedra ou
+## barraca.
+func free_spot(point: Vector2, radius: float) -> Vector2:
+	for place: WildsPlace in near(point.x, point.y):
+		if place.layout is WildsOutlawLayout and place.clear().has_point(point):
+			return (place.layout as WildsOutlawLayout).free_spot(point, radius)
+
+	return point
+
+
 ## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
 func flora_share(x: float, z: float) -> float:
-	return smoothstep(0.0, FLORA_RING, distance_to_clear(x, z))
+	var nearest: float = INF
+
+	for place: WildsPlace in near(x, z):
+		nearest = minf(nearest, WildsPlace.distance_to_rect(place.bare(), x, z))
+
+	return smoothstep(0.0, FLORA_RING, nearest)
 
 
 ## Lugares cuja grade cobre o ponto.
@@ -98,16 +157,33 @@ func covers_area(area: Rect2, margin: float) -> bool:
 	)
 
 
+## O retângulo inteiro cai onde nenhuma planta nasce.
+func is_area_bare(area: Rect2) -> bool:
+	return _places_near(area).any(
+		func(place: WildsPlace) -> bool: return place.bare().encloses(area)
+	)
+
+
 func is_built(x: float, z: float) -> bool:
 	return near(x, z).any(
-		func(place: WildsPlace) -> bool: return place.distance_to_core(x, z) < BUILT_MARGIN
+		func(place: WildsPlace) -> bool:
+			if place.distance_to_built(x, z) >= BUILT_MARGIN:
+				return false
+
+			return place.layout == null or place.layout.is_house_ground(Vector2(x, z))
 	)
 
 
 ## O retângulo inteiro está sobre o miolo construído de um lugar.
 func is_area_built(area: Rect2) -> bool:
 	return _places_near(area).any(
-		func(place: WildsPlace) -> bool: return place.core().grow(BUILT_MARGIN).encloses(area)
+		func(place: WildsPlace) -> bool:
+			return (
+				place.layout == null
+				and place.built_rects().any(
+					func(rect: Rect2) -> bool: return rect.grow(BUILT_MARGIN).encloses(area)
+				)
+			)
 	)
 
 
@@ -182,7 +258,7 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 	place.levels = PackedFloat32Array([_median(heights)])
 	place.ramp = 0.0
 
-	if relief > TERRACE_RELIEF:
+	if relief > TERRACE_RELIEF and place.layout == null:
 		_terrace(place, points, heights, mini(ceili(relief / TERRACE_RELIEF), MAX_LEVELS))
 
 	for index in heights.size():

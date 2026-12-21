@@ -161,6 +161,28 @@ func test_a_bush_or_grass_gives_nothing() -> void:
 	assert_true(harvest.is_empty())
 
 
+func test_small_melee_hits_skip_threaded_sweeps_and_chunk_indexing() -> void:
+	var tree: Dictionary = _tree()
+	var grass: Dictionary = _plant_of(WildsFloraBreaker.Sort.LOW)
+	var sweeps_before: int = _breakables.sweep_count()
+	var punch: Impact = Impact.new(_spot(tree) + Vector3.UP, Vector3.RIGHT, 0.5, 30.0)
+	var low_slash: Impact = Impact.new(
+		_spot(grass) + Vector3.UP * 0.4, Vector3.RIGHT, 0.85, SWORD_ENERGY
+	)
+
+	low_slash.is_edged = true
+	_breakables.take_world_impact(punch, _player)
+	_breakables.flush_jobs()
+	_chop(tree, 4)
+	_breakables.take_world_impact(low_slash, _player)
+	_breakables.flush_jobs()
+
+	assert_eq(_breakables.sweep_count(), sweeps_before, "nenhum WildsFloraSweep em golpe pequeno")
+	assert_true(_breakables._index_by_chunk.is_empty(), "nem indexou o pedaço todo")
+	assert_eq(_damage_of(tree), WildsBreakables.Damage.STUMP, "árvore ainda cai no quarto golpe")
+	assert_eq(_damage_of(grass), WildsBreakables.Damage.GONE, "relva ainda some no corte baixo")
+
+
 func _chop(plant: Dictionary, slashes: int) -> void:
 	for slash in slashes:
 		_slash(_spot(plant))

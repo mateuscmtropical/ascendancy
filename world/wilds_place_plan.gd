@@ -7,6 +7,9 @@ extends RefCounted
 ## Quanto uma peça pode passar do miolo (torre de canto, portão).
 const REACH: float = 16.0
 
+static var _models: Dictionary[String, Resource] = {}
+static var _lock: Mutex = Mutex.new()
+
 
 static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var area: Rect2 = chunk.area()
@@ -16,8 +19,22 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		return
 
 	for place: WildsPlace in terrain.clearing.pads.places_in(area):
-		if place.core().grow(REACH).intersects(area):
+		if place.core().grow(reach_of(place)).intersects(area):
 			generators[place.kind].call(WildsPlaceSink.new(place, chunk, terrain))
+
+	if chunk.places.is_empty():
+		return
+
+	for part: int in chunk.places:
+		_load_part(WildsPlaceParts.spec_of(part))
+
+	for key: int in chunk.flora:
+		_load_once(WildsChunkContent.MODEL_BY_KIND[WildsFlora.kind_of(key)])
+
+
+## Até onde fora do miolo o gerador do lugar põe peças.
+static func reach_of(place: WildsPlace) -> float:
+	return REACH if place.layout == null else WildsVillagePlan.OUTSKIRTS
 
 
 ## O lado do miolo (direção de fora) virado para `target`: onde fica o portão principal.
@@ -30,6 +47,34 @@ static func side_toward(place: WildsPlace, target: Vector2) -> Vector2:
 	return Vector2(0.0, signf(toward.y) if toward.y != 0.0 else 1.0)
 
 
+## Lê do disco aqui, na thread, o que o pedaço vai mostrar (modelos, as texturas do muro, plantas):
+## lido só na hora de desenhar, o primeiro de cada tipo travava o jogo.
+static func _load_part(spec: Dictionary) -> void:
+	var material: StringName = spec.get("material", &"")
+	var textures: Array = WildsPlaceModels.TEXTURE_SOURCE_BY_MATERIAL.get(material, [])
+
+	if spec.has("model"):
+		_load_once(spec["model"])
+
+	if spec.has("painted") and WildsPlaceShapes.is_sculpted(spec["painted"]):
+		_load_once(WildsPlaceShapes.sculpted_path(spec["painted"]))
+
+	if not textures.is_empty():
+		_load_once(textures[0])
+
+	if spec.has("far"):
+		_load_part(WildsPlaceParts.spec_of(spec["far"]))
+
+
+static func _load_once(path: String) -> void:
+	_lock.lock()
+
+	if not _models.has(path):
+		_models[path] = load(path)
+
+	_lock.unlock()
+
+
 static func _generators() -> Dictionary:
 	return {
 		WildsPlace.Kind.CITY_BIG: WildsPlaceTown.fill_city,
@@ -38,5 +83,7 @@ static func _generators() -> Dictionary:
 		WildsPlace.Kind.POST: WildsPlacePost.fill,
 		WildsPlace.Kind.POST_TAKEN: WildsPlacePost.fill_taken,
 		WildsPlace.Kind.CAMP: WildsPlaceCamp.fill,
-		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill_stronghold,
+		WildsPlace.Kind.STRONGHOLD: WildsPlaceCamp.fill,
+		# A masmorra é uma cena inteira (Dungeon), não peças por pedaço.
+		WildsPlace.Kind.DUNGEON: func(_sink: WildsPlaceSink) -> void: pass,
 	}

@@ -11,7 +11,6 @@ const COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"wood": Color(0.42, 0.3, 0.19),
 	&"cloth_ochre": Color(0.74, 0.62, 0.4),
 	&"cloth_red": Color(0.56, 0.22, 0.17),
-	&"plaster": Color(0.76, 0.7, 0.6),
 	&"flame": Color(1.0, 0.56, 0.16),
 }
 ## Texturas que a arte já tem e que vestem uma forma simples: [modelo, nome do material].
@@ -38,6 +37,23 @@ const TOWER_BOXES: Array[Array] = [
 ]
 const TOWER_ROOF: Array[Vector3] = [Vector3(1.15, 0.2, 1.15), Vector3(0.0, 0.9, 0.0)]
 
+## Cor média (sRGB) das texturas dos materiais da vila que fazem a massa de longe das casas: a casa
+## de longe sai da mesma cor da de perto. Madeira miúda (grade, viga), ferragem e moldura não vão.
+const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
+	&"M_TownPlaster": Color(0.9, 0.89, 0.87),
+	&"M_TownStone": Color(0.78, 0.77, 0.76),
+	&"M_TownBrick": Color(0.8, 0.79, 0.78),
+	&"M_TownSlate": Color(0.37, 0.4, 0.47),
+	&"M_TownTiles": Color(0.7, 0.33, 0.19),
+	&"M_TownWood": Color(0.55, 0.42, 0.3),
+	&"M_TownAzulejo": Color(0.7, 0.74, 0.8),
+	&"M_TownGlass": Color(0.2, 0.28, 0.4),
+	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
+	&"M_BoardWall": Color(0.8, 0.8, 0.8),
+}
+const FAR_WOOD_TRIANGLES: int = 700
+
+static var _far_mesh_by_part: Dictionary[int, ArrayMesh] = {}
 static var _meshes_by_part: Dictionary[int, Array] = {}
 static var _scenes_by_part: Dictionary[int, PackedScene] = {}
 static var _materials: Dictionary[StringName, StandardMaterial3D] = {}
@@ -51,10 +67,40 @@ static func meshes_of(part: int) -> Array:
 	return _meshes_by_part[part]
 
 
+## A massa de longe de uma casa ou loja: parede, telhado e janela do próprio modelo numa malha só,
+## com a cor no vértice e um material para todas. Um desenho por modelo e pedaço.
+static func far_mesh_of(part: int) -> ArrayMesh:
+	var painted: WildsPaintedMesh = WildsPaintedMesh.new()
+
+	if not _far_mesh_by_part.has(part):
+		for entry: Array in _model_meshes(load(WildsPlaceParts.spec_of(part)["model"])):
+			_add_far_surfaces(painted, entry[0], entry[1])
+
+		_far_mesh_by_part[part] = painted.commit(true)
+
+	return _far_mesh_by_part[part]
+
+
+static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Transform3D) -> void:
+	for surface in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(surface)
+		var material_name: StringName = &"" if material == null else material.resource_name
+		@warning_ignore("integer_division")
+		var triangles: int = mesh.surface_get_array_index_len(surface) / 3
+		var is_small_wood: bool = material_name == &"M_TownWood" and triangles > FAR_WOOD_TRIANGLES
+
+		if FAR_COLOR_BY_MATERIAL.has(material_name) and not is_small_wood:
+			painted.add_surface(
+				mesh.surface_get_arrays(surface),
+				placed,
+				WildsPaintedMesh.tint_of(FAR_COLOR_BY_MATERIAL[material_name])
+			)
+
+
 ## O modelo inteiro de um prédio único (WildsPlaceParts.is_scene).
 static func scene_of(part: int) -> PackedScene:
 	if not _scenes_by_part.has(part):
-		_scenes_by_part[part] = load(WildsPlaceParts.SPECS[part]["model"])
+		_scenes_by_part[part] = load(WildsPlaceParts.spec_of(part)["model"])
 
 	return _scenes_by_part[part]
 
@@ -113,10 +159,11 @@ static func _material_named(mesh: Mesh, wanted: String) -> BaseMaterial3D:
 
 
 static func _load_meshes(part: int) -> Array:
-	var spec: Dictionary = WildsPlaceParts.SPECS[part]
+	var spec: Dictionary = WildsPlaceParts.spec_of(part)
 	var shapes: Dictionary = _shapes()
-	var found: Array = []
-	var model: Node3D
+
+	if spec.has("painted"):
+		return [[WildsPlaceShapes.mesh_of(spec["painted"]), Transform3D.IDENTITY]]
 
 	if spec.has("shape"):
 		return [[shapes[spec["shape"]].call(material_of(spec["material"])), Transform3D.IDENTITY]]
@@ -124,7 +171,12 @@ static func _load_meshes(part: int) -> Array:
 	if not spec.has("model"):
 		return []
 
-	model = (load(spec["model"]) as PackedScene).instantiate()
+	return _model_meshes(load(spec["model"]))
+
+
+static func _model_meshes(scene: PackedScene) -> Array:
+	var model: Node3D = scene.instantiate()
+	var found: Array = []
 
 	for instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		found.append([instance.mesh, _transform_in(model, instance)])

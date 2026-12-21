@@ -100,28 +100,79 @@ func pick() -> bool:
 
 func _look_in(view: WildsChunkView, center: Vector2, height: float) -> void:
 	var content: WildsChunkContent = view.content()
-	var index: WildsFloraIndex
+	var area: Rect2
 
 	if content == null or content.chunk() == null:
 		return
 
-	index = index_of.call(content.chunk())
-	index.plants_within(center, PICK_REACH).map(_consider.bind(content, center, height))
+	area = Rect2(center, Vector2.ZERO).grow(PICK_REACH)
+
+	for kind: WildsFlora.Kind in GatheredItems.FLOWER_BY_KIND:
+		_look_kind(content, kind, area, center, height)
 
 
-func _consider(plant: Vector2i, content: WildsChunkContent, center: Vector2, height: float) -> void:
-	var placed: Transform3D = content.base_transform(plant.x, plant.y)
-	var spot: Vector3 = content.chunk().origin() + placed.origin
-	var distance: float = center.distance_to(Vector2(spot.x, spot.z))
-	var is_flower: bool = GatheredItems.FLOWER_BY_KIND.has(WildsFlora.kind_of(plant.x))
+func _look_kind(
+	content: WildsChunkContent, kind: WildsFlora.Kind, area: Rect2, center: Vector2, height: float
+) -> void:
+	var chunk: WildsChunk = content.chunk()
+	var cells: int = WildsFlora.rules()[kind].cells
+	var cell_size: float
+	var corner: Vector2
+	var first: Vector2i
+	var last: Vector2i
+	var span: Vector2i
 
-	if not is_flower or placed.basis == WildsChunkContent.NOTHING.basis:
+	if cells <= 1:
+		if chunk.flora.has(kind):
+			_scan_key(content, kind, center, height)
+
 		return
 
-	if distance >= _best_distance or absf(spot.y - height) > PICK_HEIGHT:
-		return
+	cell_size = WildsChunk.SIZE / cells
+	corner = Vector2(chunk.origin().x, chunk.origin().z)
+	first = Vector2i(((area.position - corner) / cell_size).floor()).clampi(0, cells - 1)
+	last = Vector2i(((area.end - corner) / cell_size).floor()).clampi(0, cells - 1)
+	span = last - first + Vector2i.ONE
 
-	_best_distance = distance
-	_content = content
-	_plant = plant
-	_spot = spot
+	for offset in span.x * span.y:
+		@warning_ignore("integer_division")
+		var cell: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
+		var key: int = WildsFlora.kind_key(kind, cell.y * cells + cell.x)
+
+		if chunk.flora.has(key):
+			_scan_key(content, key, center, height)
+
+
+@warning_ignore("integer_division")
+func _scan_key(content: WildsChunkContent, key: int, center: Vector2, height: float) -> void:
+	var chunk: WildsChunk = content.chunk()
+	var buffer: PackedFloat32Array = chunk.flora[key]
+	var origin: Vector3 = chunk.origin()
+
+	for index in buffer.size() / WildsFloraIndex.FLOATS:
+		var offset: int = index * WildsFloraIndex.FLOATS
+		var spot: Vector3
+		var distance: float
+
+		if WildsFloraIndex.is_hidden(buffer, offset):
+			continue
+
+		spot = (
+			origin
+			+ Vector3(
+				buffer[offset + WildsFloraIndex.ORIGIN_X],
+				buffer[offset + WildsFloraIndex.ORIGIN_Y],
+				buffer[offset + WildsFloraIndex.ORIGIN_Z]
+			)
+		)
+		distance = center.distance_to(Vector2(spot.x, spot.z))
+
+		if (
+			distance <= PICK_REACH
+			and distance < _best_distance
+			and absf(spot.y - height) <= PICK_HEIGHT
+		):
+			_best_distance = distance
+			_content = content
+			_plant = Vector2i(key, index)
+			_spot = spot

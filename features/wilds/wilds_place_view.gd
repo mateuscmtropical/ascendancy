@@ -1,17 +1,30 @@
 class_name WildsPlaceView
 extends Node3D
 ## As peças dos lugares do plano (cidade, posto, acampamento) de um pedaço, na cena: um MultiMesh
-## por malha de cada peça (WildsPlaceModels), cada um com o alcance dele e sumiço aos poucos; os
+## por malha de cada peça (WildsPlaceModels), cada um com o alcance dele e sumiço aos poucos; as
+## peças pintadas e as massas de longe, que têm o mesmo material, entram juntas numa malha só por
+## alcance. Os
 ## prédios únicos (loja, catedral) entram como modelo inteiro; a sombra só liga nos anéis de perto
 ## e a colisão (caixas num corpo só) só existe com o pedaço sólido. Os dados vêm de chunk.places.
 ## O streamer carrega 6 anéis de 64 m (~384 m): alcance maior que isso não tem efeito.
 
+## Como um grupo de peças pintadas entra na sombra.
+enum Shade { NONE, CASTS, ONLY }
+
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+## A sombra da forma simples fica por dentro da copa inteira: do tamanho dela, escurecia as folhas.
+const SHADOW_FIT: Vector3 = Vector3(0.86, 0.9, 0.86)
 const WORLD_LAYER: int = 1
+const MASS_NAME: String = "FarMass"
 
 var chunk: WildsChunk
 
 var _shadow_casters: Array[GeometryInstance3D] = []
+## A sombra das casas: a massa de longe delas, invisível, no lugar das oito ou dez superfícies.
+var _shadow_masses: Array[GeometryInstance3D] = []
+## As peças pintadas por [alcance, início do alcance, Shade], e uma peça de cada grupo.
+var _painted: Dictionary[Vector3i, WildsPaintedMesh] = {}
+var _painted_part: Dictionary[Vector3i, int] = {}
 var _scene_bodies: Dictionary[CollisionObject3D, int] = {}
 var _body: StaticBody3D
 
@@ -27,9 +40,13 @@ static func build(chunk_data: WildsChunk) -> WildsPlaceView:
 	view.chunk = chunk_data
 	view.name = "Places"
 
+	if chunk_data.street_map != null:
+		WildsRoadMap.show_place(chunk_data.street_map)
+
 	for part: int in chunk_data.places:
 		view._add_part(part, chunk_data.places[part])
 
+	view._draw_painted()
 	view.set_shadowed(false)
 	view.set_solid(false)
 
@@ -45,6 +62,9 @@ func set_shadowed(is_shadowed: bool) -> void:
 
 	for caster in _shadow_casters:
 		caster.cast_shadow = setting
+
+	for mass in _shadow_masses:
+		mass.visible = is_shadowed
 
 
 func set_solid(is_solid: bool) -> void:
@@ -79,8 +99,24 @@ func draws() -> Array[Node]:
 
 
 func _add_part(part: int, transforms: PackedFloat32Array) -> void:
-	if WildsPlaceParts.is_scene(part):
+	var is_scene: bool = WildsPlaceParts.is_scene(part)
+
+	if WildsPlaceParts.has_far_mass(part):
+		_join(WildsPlaceParts.Part.PROXY, WildsPlaceModels.far_mesh_of(part), transforms)
+
+	if WildsPlaceParts.has_far_mass(part) and not is_scene:
+		_join(part, WildsPlaceModels.far_mesh_of(part), transforms, Shade.ONLY)
+
+	if is_scene:
 		_add_scenes(part, transforms)
+
+		return
+
+	if WildsPlaceParts.spec_of(part).has("painted"):
+		var shade: Shade = Shade.CASTS if WildsPlaceParts.has_shadow(part) else Shade.NONE
+
+		_join(part, WildsPlaceModels.meshes_of(part)[0][0], transforms, shade)
+		_join_far(part, transforms)
 
 		return
 
@@ -88,7 +124,70 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
 
 
-func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> void:
+## Peça pintada com forma simples própria: ela entra de longe e, de perto, só faz a sombra.
+func _join_far(part: int, transforms: PackedFloat32Array) -> void:
+	if not WildsPlaceParts.spec_of(part).has("far"):
+		return
+
+	var far: int = WildsPlaceParts.spec_of(part)["far"]
+	var mesh: Mesh = WildsPlaceModels.meshes_of(far)[0][0]
+
+	_join(far, mesh, transforms, Shade.CASTS)
+	_join(part, mesh, transforms, Shade.ONLY, SHADOW_FIT)
+
+
+## Guarda as cópias de uma malha pintada no grupo do alcance e da sombra dela.
+func _join(
+	part: int,
+	mesh: Mesh,
+	transforms: PackedFloat32Array,
+	shade: Shade = Shade.NONE,
+	fit: Vector3 = Vector3.ONE
+) -> void:
+	var key: Vector3i = Vector3i(
+		roundi(WildsPlaceParts.range_of(part)), roundi(WildsPlaceParts.near_of(part)), shade
+	)
+	var group: WildsPaintedMesh = _painted.get_or_add(key, WildsPaintedMesh.new())
+
+	_painted_part.get_or_add(key, part)
+
+	@warning_ignore("integer_division")
+	for index in transforms.size() / FLOATS:
+		group.add_copy(
+			mesh.get_meta(WildsPaintedMesh.ARRAYS_META),
+			_transform_at(transforms, index).scaled_local(fit)
+		)
+
+
+func _draw_painted() -> void:
+	for key in _painted:
+		var shown: MeshInstance3D = MeshInstance3D.new()
+		var lists: Dictionary[int, Array] = {
+			Shade.CASTS: _shadow_casters, Shade.ONLY: _shadow_masses
+		}
+
+		shown.mesh = _painted[key].commit()
+		shown.name = "Painted_%d_%d_%d" % [key.x, key.y, key.z]
+
+		if _painted_part[key] == WildsPlaceParts.Part.PROXY:
+			shown.name = MASS_NAME
+
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+		if key.z == Shade.ONLY:
+			shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+		if lists.has(key.z):
+			lists[key.z].append(shown)
+
+		_fade(shown, _painted_part[key])
+		shown.set_meta(&"part", _painted_part[key])
+		add_child(shown)
+
+	_painted.clear()
+
+
+func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> MultiMeshInstance3D:
 	var multimesh: MultiMesh = MultiMesh.new()
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
@@ -99,13 +198,20 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> vo
 	multimesh.buffer = transforms
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.name = "%s_%d" % [WildsPlaceParts.Part.find_key(part), get_child_count()]
+	instance.name = "%s_%d" % [WildsPlaceParts.name_of(part), get_child_count()]
 	_fade(instance, part)
+
+	if WildsPlaceParts.has_far_mass(part):
+		instance.visibility_range_end = 0.0
+		instance.visibility_parent = NodePath("../" + MASS_NAME)
+
 	add_child(instance)
 	instance.set_meta(&"part", part)
 
-	if WildsPlaceParts.has_shadow(part):
+	if WildsPlaceParts.has_shadow(part) and not WildsPlaceParts.has_far_mass(part):
 		_shadow_casters.append(instance)
+
+	return instance
 
 
 func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
@@ -127,17 +233,20 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 			_scene_bodies[body] = body.collision_layer
 
 
-## Alcance da peça (do meio do pedaço) com sumiço aos poucos nas duas pontas.
+## Alcance da peça (do meio do pedaço) com sumiço aos poucos. A massa de longe entra de uma vez, e a
+## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro.
 static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	var near: float = WildsPlaceParts.near_of(part)
+	var margin: float = WildsPlaceParts.fade_of(part)
 
 	shown.visibility_range_end = WildsPlaceParts.range_of(part) + WildsChunk.SIZE * 0.5
-	shown.visibility_range_end_margin = WildsPlaceParts.FADE_MARGIN
+	shown.visibility_range_end_margin = margin
 	shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 	if near > 0.0:
+		shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
-		shown.visibility_range_begin_margin = WildsPlaceParts.FADE_MARGIN
+		shown.visibility_range_begin_margin = margin
 
 
 ## As transformações com a malha no lugar dela dentro do modelo (a maioria já está na origem).

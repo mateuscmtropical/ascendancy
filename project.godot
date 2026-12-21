@@ -216,6 +216,18 @@ road_rect={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+place_map={
+"type": "sampler2D",
+"value": ""
+}
+place_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+place_paving={
+"type": "sampler2D",
+"value": "res://art/town/textures/T_Pavement_BaseColor.png"
+}
 ground_detail={
 "type": "sampler2D",
 "value": "res://art/wilds/T_GroundDetail.png"

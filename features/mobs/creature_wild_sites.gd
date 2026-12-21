@@ -64,7 +64,11 @@ static func place(
 
 	_place_bandits(layout, random, found)
 
-	return found
+	# Depois do sorteio, para os bandos do resto do andar ficarem onde estavam.
+	return found.filter(
+		func(site: CreatureRings.Site) -> bool:
+			return not DungeonCatalog.is_near_one(layout, Vector2(site.spot.x, site.spot.z))
+	)
 
 
 static func _is_free(

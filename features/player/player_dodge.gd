@@ -18,7 +18,9 @@ const ACTION: StringName = &"dodge"
 ## está com animação muito rápida"); a 1,47x ainda é ágil, perto do rolar médio de Elden Ring.
 const ROLL_DISTANCE: float = 5.0
 const ROLL_SECONDS: float = 1.0
-const INVULNERABLE_SECONDS: float = 0.4
+## Os 14 quadros (a 30 por segundo) da rolagem média de Elden Ring: com 0,4 s, metade das rolagens
+## contra dois lobos levava mordida (relatório de 2026-12-09, F17).
+const INVULNERABLE_SECONDS: float = 0.47
 const STAMINA_COST: float = 20.0
 ## Com o direcional apertado a rolagem nunca fica abaixo do passo pedido (corrida, disparada) e
 ## entrega essa velocidade no fim; passada esta parte dela, o direcional já devolve o corpo

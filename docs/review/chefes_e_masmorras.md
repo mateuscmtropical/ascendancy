@@ -25,6 +25,34 @@ Fontes: [Stormveil (GameSpot)](https://gamespot.com/articles/how-stormveil-castl
 [Illfang (guia)](https://2upskill.com/echoes-of-aincrad-illfang-boss-guide-how-to-beat-the-kobold-lord/),
 [peças modulares de Skyrim](https://gamedeveloper.com/design/skyrim-s-modular-approach-to-level-design).
 
+### Como são montados os lugares pequenos (lido em 20/12)
+
+| Lugar | Planta e número de ambientes | Atalho e volta | Baú fora do caminho | Porta do chefe | Como se lê de longe |
+|---|---|---|---|---|---|
+| Castle Morne (Elden Ring) | ~6: entrada por elevador, pátio cheio (dá para ir por fora, à esquerda), escada até a muralha que se anda, torre, arsenal, telhados e ponte de madeira que descem até a arena | Cerca quebrada da muralha pula para trás do castelo; 3 pontos de descanso | No topo de uma torre, por escada de mão, e outro no arsenal | Névoa na arena, atrás e abaixo do castelo | Castelo inteiro na ponta da península |
+| Fort Haight (Elden Ring) | ~4: rampa, portão vigiado do alto, pátio com emboscada numa sala vazia, muralha, torre | Nenhum: volta pelo mesmo caminho | Topo da torre, o objetivo do lugar | Não tem chefe com arena; um cavaleiro guarda a muralha | Muro e torre no alto do penhasco |
+| Murkwater Cave (Elden Ring) | ~4: sala com armadilha de alarme, corredor, sala lateral, arena | Nenhum, de tão curta | Sala lateral com 3 guardas | Saída direta da 1ª sala: quem conhece chega logo | Boca na parede do rio |
+| Limgrave Tunnels (Elden Ring) | ~5: elevador, túneis com mineiros, barraco, becos com minério, arena; 3 elevadores em fila | Vencer abre um portal de volta à entrada | Becos com minério | Portão fechado no fundo | Boca escorada na rocha |
+| Bleak Falls Barrow (Skyrim) | ~10 a 12: torre na subida, ruína no cume, salão, enigma de 3 pilares, escada em espiral, minichefe, cripta, cachoeira, caverna do chefe | Escada, túnel e alavanca que abre a parede por dentro e devolve à superfície | Atrás do chefe e nas salas laterais | Porta de 3 anéis | Arcos de pedra no cume, vistos da vila |
+| Labirinto do andar 1 (SAO) | Torre de muitos níveis, chefe na sala do último | Não se aplica | Não achei | Porta dupla no último nível | Torre enorme ao norte da cidade |
+
+**Não achado:** nenhuma fonte dá medida em metros nem tempo de travessia de cada lugar do Elden Ring
+e do Skyrim; as contagens de ambientes acima são minhas, tiradas dos passo a passo. Da obra, o
+grupo leva cerca de 1h30 do começo do labirinto à sala do chefe (wiki de fãs).
+
+**O que vira regra aqui:** um marco alto no caminho de quem chega; pátio apertado com mais de uma
+saída; o caminho de cima passa pela muralha e dá no baú; a porta trancada se vê logo na entrada e
+só abre por dentro; a arena fica no fundo, com a entrada marcada.
+
+Fontes: [Castle Morne](https://eldenring.wiki.fextralife.com/Castle+Morne),
+[Fort Haight](https://eldenring.wiki.fextralife.com/Fort+Haight) e
+[passo a passo](https://thenerdstash.com/elden-ring-fort-haight-walkthrough/),
+[Murkwater Cave](https://eldenring.wiki.fextralife.com/Murkwater+Cave),
+[Limgrave Tunnels](https://eldenring.wiki.fextralife.com/Limgrave+Tunnels),
+[Bleak Falls Barrow](https://www.gamepressure.com/theelderscrollsvskyrim/heading-to-bleak-falls-barrow/ze3317) e
+[guia](https://www.thegamer.com/skyrim-bleak-falls-barrow-dungeon-guide-enemies-loot-secrets-more/),
+[SAO Progressive 1](https://swordartonline.fandom.com/wiki/Sword_Art_Online_Progressive_Volume_01).
+
 ## Os oito
 
 | id | Ponto no mapa | Lugar | Guardas no caminho | Chefe | Prêmio |
@@ -50,3 +78,31 @@ Fontes: [Stormveil (GameSpot)](https://gamespot.com/articles/how-stormveil-castl
 - Encaixe entre os dois trabalhos: `Dungeon` (cena do lugar) expõe `boss_id: StringName`,
   `arena_center() -> Vector3`, `arena_radius: float` e o sinal `arena_entered`; `BossFight` recebe
   `setup(boss_id, center, radius, prey)`, com os sinais `started`, `won` e `reset`.
+
+## Números dos chefes de referência
+
+Pesquisa de 20/12. Onde a fonte não dá o número, está escrito: nenhuma das fontes abertas publica a
+duração do aviso em segundos nem quantos golpes do jogador matam o chefe.
+
+| Chefe | Vida e postura | Golpes | Abertura | Segunda fase e guardas | Prêmio |
+|---|---|---|---|---|---|
+| [Margit](https://eldenring.wiki.gg/wiki/Margit,_the_Fell_Omen) (Elden Ring) | 4.174; postura 80 | cerca de 10, mais 6 na fase 2; sequências de até 5 ou 6; [golpes que esperam no alto](https://automaton-media.com/en/news/20220316-10577/) para pegar quem rola cedo; [mata em 1 ou 2 golpes](https://www.tomsguide.com/opinion/elden-ring-margit-fell-omen) quem chega fraco | 2 ou 3 golpes bons depois da sequência de três e do golpe de cima | perto de 60 a 65% da vida ([60%](https://eldenring.wiki.gg/wiki/Margit,_the_Fell_Omen), [menos de 65%](https://eldenring.wiki.fextralife.com/Margit+the+Fell+Omen)); martelo novo; sem guardas | bolsa de talismã, 12.000 runas |
+| [Cavaleiro do Crisol](https://eldenring.wiki.fextralife.com/Crucible+Knight) (Elden Ring, espada de duas mãos) | 2.782; postura 80; segura 40% da magia | 7 na fase 1; a fase 2 soma o mergulho e o giro | depois do pisão e do mergulho | entra com um pisão sempre seguido do mergulho; giro maior abaixo de 40%; sem guardas | um encantamento próprio, 2.100 runas |
+| [Leonino disforme](https://eldenring.wiki.gg/wiki/Misbegotten_Warrior) (Elden Ring) | 2.199 | botes e sequências rápidas | cambaleia fácil | não tem | espada grande própria, 3.800 runas |
+| [Homem-fera de caverna](https://game8.co/games/Elden-Ring/archives/353818) (Elden Ring) | 1.417 | poucos, de espada curta | depois de cada sequência | não tem | talismã, 1.000 runas |
+| [Patches](https://eldenring.wiki.fextralife.com/Patches) (Elden Ring) | 2.404 | 4 | depois do salto | rende-se perto de 50% | lança, roupa, 800 runas |
+| [Chefes semi-humanos](https://game8.co/games/Elden-Ring/archives/353678) (Elden Ring) | 1.218 cada um | saltos e mordidas | depois do salto | são dois, com o bando comum em volta | 1.200 runas e itens de costura |
+| [Illfang](https://2upskill.com/echoes-of-aincrad-illfang-boss-guide-how-to-beat-the-kobold-lord/) (Sword Art Online, andar 1) | não publicada | machado e escudo; no fim troca de arma e de golpes | quando a arma nova erra | guardas que voltam a aparecer; três etapas no jogo | abre o andar seguinte |
+| [Lynel](https://www.zeldadungeon.net/wiki/Lynel) e Talus (Zelda BOTW) | Lynel vermelho 2.000; Talus 300 a 900 | investida, golpe de cima, fogo | depois da investida que erra | muda de golpe com pouca vida | arma própria dele |
+
+**O que entra nos nossos:** poucos golpes e bem diferentes entre si (3 nos mini chefes, 4 a 6 nos
+grandes); um golpe que espera no alto; a abertura mais longa depois do golpe mais forte; a fase 2 na
+metade da vida, anunciada por um gesto, com golpes novos e não só mais depressa; guardas só onde a
+história pede (Rei Goblin); arma com nome próprio em cada um. Os avisos em segundos são números do
+Claude: os bichos comuns avisam de 0,4 a 0,8 s, então chefe avisa de 0,7 a 1,3 s, porque acerta mais
+forte e de mais longe.
+
+## Os oito em números
+
+Tudo em `features/floor/boss_catalog.gd` (um lugar só). Números do Claude, o dono não escolheu. A
+força segue a ordem do dono: sudeste, sudoeste, oeste e depois os mini chefes.

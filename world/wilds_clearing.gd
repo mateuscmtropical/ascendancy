@@ -130,7 +130,7 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Verdadeiro quando o retângulo inteiro fica antes do início da flora (nenhuma espécie nasce ali).
 func is_area_without_flora(area: Rect2) -> bool:
-	return is_area_in_town(area, FLORA_BUSH_START) or pads.covers_area(area, 0.0)
+	return is_area_in_town(area, FLORA_BUSH_START) or pads.is_area_bare(area)
 
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
@@ -138,9 +138,11 @@ func road_share(x: float, z: float) -> float:
 	return 0.0 if roads == null else roads.share_at(x, z)
 
 
-## Verdadeiro quando o ponto cai sobre uma estrada da vila (+ folga opcional).
+## Verdadeiro quando o ponto cai sobre uma estrada da vila ou rua de um lugar (+ folga opcional).
 func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
-	return roads != null and roads.is_on_road(x, z, extra_margin)
+	var is_on_dirt: bool = roads != null and roads.is_on_road(x, z, extra_margin)
+
+	return is_on_dirt or pads.is_street(x, z, extra_margin)
 
 
 ## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).

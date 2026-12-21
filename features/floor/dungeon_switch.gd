@@ -1,0 +1,69 @@
+class_name DungeonSwitch
+extends Area3D
+## Um ponto de uso único da masmorra (alavanca, baú): com o herói perto mostra o aviso, e a tecla de
+## interagir o usa. Usado, cala.
+
+signal used
+
+const PLAYER_LAYER: int = 2
+
+var is_used: bool = false
+
+var _heroes_near: int = 0
+var _what: String = ""
+var _prompt: Label3D = Label3D.new()
+
+
+static func make(what: String, reach: float, prompt_height: float) -> DungeonSwitch:
+	var switch: DungeonSwitch = DungeonSwitch.new()
+	var solid: CollisionShape3D = CollisionShape3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+
+	ball.radius = reach
+	solid.shape = ball
+	solid.position.y = 1.0
+	switch._what = what
+	switch._prompt.position.y = prompt_height
+	switch.collision_layer = 0
+	switch.collision_mask = PLAYER_LAYER
+	switch.add_child(solid)
+
+	return switch
+
+
+func _ready() -> void:
+	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prompt.no_depth_test = true
+	_prompt.font_size = 40
+	_prompt.outline_size = 10
+	_prompt.pixel_size = 0.003
+	_prompt.visible = false
+	_prompt.text = InputHints.prompt(&"interact", _what)
+	add_child(_prompt)
+	body_entered.connect(_count.bind(1))
+	body_exited.connect(_count.bind(-1))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_in_reach() and event.is_action_pressed(&"interact"):
+		get_viewport().set_input_as_handled()
+		use()
+
+
+## O herói alcança e ainda há o que usar.
+func is_in_reach() -> bool:
+	return _heroes_near > 0 and not is_used
+
+
+func use() -> void:
+	if is_used:
+		return
+
+	is_used = true
+	_prompt.visible = false
+	used.emit()
+
+
+func _count(_hero: Node3D, change: int) -> void:
+	_heroes_near = maxi(_heroes_near + change, 0)
+	_prompt.visible = is_in_reach()

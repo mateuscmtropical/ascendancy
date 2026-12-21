@@ -15,6 +15,16 @@ global uniform sampler2D ground_detail : repeat_enable, filter_linear_mipmap_ani
 // a boca da estrada; um texel por metro a partir do canto road_rect.xy, road_rect.zw texels.
 global uniform sampler2D road_map : repeat_disable, filter_linear;
 global uniform vec4 road_rect;
+// As ruas do lugar do plano (cidade, vila) mais perto, na mesma grade; b = 0 na rua de pedra e
+// depois das lajes na ruela de terra (WildsPlaceStreets). a = 1 marca que o ponto é de lugar.
+global uniform sampler2D place_map : repeat_disable, filter_linear;
+global uniform vec4 place_rect;
+global uniform sampler2D place_paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+// Pedra da rua: repetições por metro, largura do meio-fio (m) e a cor dele.
+uniform float place_paving_scale = 0.3;
+uniform float place_curb_width = 0.26;
+uniform vec3 place_curb_color : source_color = vec3(0.66, 0.62, 0.55);
+uniform vec3 place_moss_color : source_color = vec3(0.4, 0.5, 0.24);
 // Textura pintada do chão: repetições por metro, média do capim nela e quanto ela pesa.
 uniform float detail_scale = 0.27;
 uniform float turf_mean = 0.54;
@@ -282,12 +292,48 @@ vec3 apply_distant_haze(vec3 base_color, vec3 point, float camera_distance) {
 }
 
 
-// O ponto na grade das estradas; longe de todas, só a distância (o resto não importa).
+bool is_in_grid(vec2 texel, vec4 rect) {
+	return all(greaterThan(texel, vec2(0.0))) && all(lessThan(texel, rect.zw - vec2(1.0)));
+}
+
+
+// O ponto na grade das estradas da vila inicial ou na das ruas do lugar mais perto; longe de todas,
+// só a distância (o resto não importa).
 vec4 road_at(vec2 world_xz) {
 	vec2 texel = world_xz - road_rect.xy;
-	bool is_inside = all(greaterThan(texel, vec2(0.0))) && all(lessThan(texel, road_rect.zw - vec2(1.0)));
+	vec2 place_texel = world_xz - place_rect.xy;
 
-	return is_inside ? textureLod(road_map, (texel + 0.5) / road_rect.zw, 0.0) : vec4(4.0, 0.0, 0.0, 0.0);
+	if (is_in_grid(texel, road_rect)) {
+		return textureLod(road_map, (texel + 0.5) / road_rect.zw, 0.0);
+	}
+
+	if (is_in_grid(place_texel, place_rect)) {
+		return vec4(textureLod(place_map, (place_texel + 0.5) / place_rect.zw, 0.0).rgb, 1.0);
+	}
+
+	return vec4(4.0, 0.0, 0.0, 0.0);
+}
+
+
+// Rua de pedra de cidade e vila: lajes assentadas na terra, meio-fio claro, o meio mais
+// gasto que a beira e musgo nas juntas perto dela. road: road_at (r negativo dentro).
+vec3 apply_street(vec3 ground, vec3 worn_meadow, vec4 road, vec2 world_xz, float wobble, float fine) {
+	float edge = road.r + (fine - 0.5) * 0.06;
+	float softness = max(0.05, fwidth(road.r));
+	float inside = 1.0 - smoothstep(-softness, softness, edge);
+	float verge = 1.0 - smoothstep(0.1, 1.3, edge + (wobble - 0.5) * 0.8);
+	vec3 paving = texture(place_paving, world_xz * place_paving_scale).rgb;
+	float stone = smoothstep(0.13, 0.22, dot(paving, vec3(0.3, 0.6, 0.1)));
+	float near_edge = smoothstep(-1.9, -0.3, road.r);
+	float curb = smoothstep(-place_curb_width - softness, -place_curb_width + softness, edge);
+
+	paving *= mix(1.5, 1.12, near_edge) * (0.82 + 0.36 * wobble);
+	paving = mix(paving, place_moss_color * 0.5, (1.0 - stone) * near_edge * (0.35 + 0.65 * fine));
+	paving = mix(paving, place_curb_color * (0.7 + 0.5 * fine), curb);
+	paving *= mix(0.62, 1.0, smoothstep(0.0, 0.09, abs(edge + place_curb_width)));
+	ground = mix(ground, worn_meadow, verge * 0.9);
+
+	return mix(ground, paving, inside);
 }
 
 
@@ -385,7 +431,11 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 	if (road.r < ROAD_REACH) {
 		vec3 worn_meadow = mix(meadow, bare_soil_color * (0.9 + detail.g * 0.7), 0.3 + 0.3 * mid_mottle);
 
-		ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
+		if (road.a > 0.5 && road.b < paving_until) {
+			ground = apply_street(ground, worn_meadow, road, world_xz, mid_mottle, fine);
+		} else {
+			ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
+		}
 	}
 
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);

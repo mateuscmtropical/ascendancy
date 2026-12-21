@@ -16,6 +16,8 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	&"Guard_Run": &"melee/Block_Run",
 	# O corte 1 saindo da guarda, com a preparação longa: acerta quando o aviso do bandido acaba.
 	&"Attack": &"melee/Slash_Windup",
+	# O pesado do jogador: agacha, arma a espada atrás do ombro e avança (F10, a pose própria dele).
+	&"Attack_Heavy": &"melee/Heavy_Slash",
 	&"Hit": &"melee/Hit",
 	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
 	&"Block": &"melee/Shield_Hit",
@@ -33,6 +35,9 @@ const CLOTH_TINT: Color = Color(0.5, 0.24, 0.2)
 
 static var _cloth_material: StandardMaterial3D
 
+## A arma da direita (art/weapons/<nome>.glb); dada antes de entrar na árvore.
+var main_weapon: String = WeaponHands.MAIN_WEAPON
+
 @onready var _body: Node3D = $Body
 @onready var _animation_player: AnimationPlayer = $AnimationPlayer
 
@@ -41,7 +46,7 @@ func _ready() -> void:
 	_add_clips()
 	_dye_cloth()
 	_hold(
-		WeaponHands.MAIN_WEAPON,
+		main_weapon,
 		WeaponHands.MAIN_BONE,
 		WeaponHands.MAIN_GRIP_BASIS,
 		WeaponHands.MAIN_GRIP_OFFSET

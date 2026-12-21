@@ -1,14 +1,15 @@
 extends GutTest
 ## O chão dos lugares do plano do andar 1 (world/wilds_place.gd, world/wilds_pads.gd): miolo plano
 ## (ou em patamares), anel sem paredão, emenda exata entre pedaços, nada de planta, pedra ou água no
-## miolo, a mesma semente dando os mesmos pedaços, e o mundo fora dos lugares igual ao de antes.
+## miolo (a vila tem o próprio teste: test_wilds_village.gd), a mesma semente
+## dando os mesmos pedaços, e o mundo fora dos lugares igual ao de antes.
 ## Os números saem de tools_src/place_relief.gd.
 
 const SEED: int = Wilds.DEFAULT_SEED
 const CORE_SIDE_BY_KIND: Dictionary[WildsPlace.Kind, float] = {
 	WildsPlace.Kind.CITY_BIG: 700.0,
 	WildsPlace.Kind.CITY_MEDIUM: 450.0,
-	WildsPlace.Kind.VILLAGE: 160.0,
+	WildsPlace.Kind.VILLAGE: 130.0,
 	WildsPlace.Kind.POST: 120.0,
 	WildsPlace.Kind.POST_TAKEN: 120.0,
 }
@@ -20,6 +21,7 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 	WildsPlace.Kind.POST_TAKEN: 1,
 	WildsPlace.Kind.CAMP: 5,
 	WildsPlace.Kind.STRONGHOLD: 1,
+	WildsPlace.Kind.DUNGEON: 1,
 }
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).
@@ -83,7 +85,7 @@ func test_the_core_is_flat_at_the_height_of_its_level() -> void:
 		var worst: float = 0.0
 
 		for point in _grid_over(place.core()):
-			var height: float = _terrain.height_at(point.x, point.y)
+			var height: float = _flat_height(point.x, point.y)
 
 			worst = maxf(worst, absf(height - place.floor_at(point.x, point.y)))
 
@@ -149,10 +151,10 @@ func test_neighbor_chunks_meet_exactly_on_cores_and_rings() -> void:
 
 
 func test_no_plant_rock_or_water_stands_in_a_core() -> void:
-	for place in _places:
+	for place in _places.filter(_has_no_layout):
 		var probe: WildsPlaceProbe = WildsPlaceProbe.new(_terrain, place)
 		var core: Rect2 = place.core()
-		var inside: Array = probe.flora_spots().filter(core.has_point)
+		var inside: Array = probe.flora_spots().filter(core.intersection(place.bare()).has_point)
 		var wet: Array = _grid_over(core).filter(
 			func(point: Vector2) -> bool: return _terrain.is_water_at(point.x, point.y)
 		)
@@ -164,12 +166,15 @@ func test_no_plant_rock_or_water_stands_in_a_core() -> void:
 func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 
-	for place in _places:
-		var center: Vector2 = place.center
+	for place in _places.filter(_has_no_layout):
+		var center: Vector2 = place.built_rects()[-1].get_center()
+		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
+		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
 		var color: Color = WildsChunkBuilder.ground_color(
-			_terrain, center.x, center.y, _terrain.height_at(center.x, center.y)
+			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
-		var outside: Vector2 = center + Vector2(place.core_half + WildsPads.EARTH_FADE + 2.0, 0.0)
+		var edge: float = place.built_rects()[-1].end.x + WildsPlace.EARTH_FADE + 2.0
+		var outside: Vector2 = Vector2(edge, center.y)
 
 		assert_gt(color.a, 0.3, "%s: above the grass and clutter limit" % place.name)
 		assert_lt(color.a, WildsChunk.WET_SHORE, "not wet ground")
@@ -183,11 +188,13 @@ func test_the_same_seed_gives_the_same_place_chunks() -> void:
 
 	for place in [_places[0], _places[4], _places[7], _places[12]]:
 		var corner: Vector2 = place.center - Vector2.ONE * (place.core_half - 6.0)
-		var coords: Vector2i = Vector2i((corner / WildsChunk.SIZE).floor())
+		# Acampamento e forte são redondos: o canto do miolo pode ficar vazio, o meio nunca.
+		var spot: Vector2 = place.center if place.layout is WildsOutlawLayout else corner
+		var coords: Vector2i = Vector2i((spot / WildsChunk.SIZE).floor())
 		var first: WildsChunk = WildsChunkBuilder.build(_terrain, coords)
 		var second: WildsChunk = WildsChunkBuilder.build(again, coords)
 
-		assert_false(first.places.is_empty(), "%s has pieces at its corner" % place.name)
+		assert_false(first.places.is_empty(), "%s has pieces there" % place.name)
 		assert_eq(first.places, second.places)
 		assert_eq(first.heights, second.heights)
 
@@ -298,6 +305,10 @@ func test_flora_thins_out_only_at_the_edge_of_the_cleared_ground() -> void:
 	)
 
 
+func _has_no_layout(place: WildsPlace) -> bool:
+	return place.layout == null
+
+
 func _place_at(spot: Vector2) -> WildsPlace:
 	for place in _places:
 		if place.center.is_equal_approx(spot):
@@ -319,6 +330,17 @@ func _grid_over(rect: Rect2) -> Array[Vector2]:
 
 
 ## A maior inclinação no miolo (`in_core`), ou no anel além da inclinação natural do mesmo passo.
+## A altura do chão sem o que a planta cava ou ergue (a vala e o morro do forte têm o teste deles).
+func _flat_height(x: float, z: float) -> float:
+	var height: float = _terrain.height_at(x, z)
+
+	for place: WildsPlace in _terrain.clearing.pads.near(x, z):
+		if place.layout != null and place.distance_to_core(x, z) < place.ring:
+			height -= place.layout.relief(Vector2(x, z))
+
+	return height
+
+
 func _steepest(place: WildsPlace, in_core: bool) -> float:
 	var reach: float = place.core_half + place.ring
 	var steps: int = int(reach * 2.0 / SLOPE_STEP)
@@ -338,7 +360,7 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 			place.distance_to_core(from.x, from.y) == 0.0
 			and place.distance_to_core(to.x, to.y) == 0.0
 		)
-		var slope: float = absf(_rise(_terrain.height_at, from, to))
+		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
 		if is_core == in_core:
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))

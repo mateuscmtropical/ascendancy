@@ -67,10 +67,10 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
 ## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
-## que muda (relatório de 2026-12-09, F10 e F18). Cada um deles sozinho tira uma luta das faixas
-## de tests/unit/test_creature_balance.gd, e dificuldade é decisão do dono: desligada até ele
-## decidir. Sem ela o "!" do susto aparece do mesmo jeito, com o bicho já correndo.
-var is_varied: bool = false
+## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
+## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) fica sem: até o susto
+## juntava cinco num ataque só e eles tiravam 92% da vida do nível 1 (test_creature_balance).
+var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
 var ground: Callable
@@ -133,6 +133,7 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 
 func _ready() -> void:
 	home = global_position
+	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
@@ -204,39 +205,44 @@ func mood() -> Mood:
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var author: Node = BlowAuthor.of(context)
-	var energy: float = impact.energy_at(CreatureShape.point_toward(self, impact))
-	var damage: float = CreatureBlows.damage_of(impact, energy, context)
-	var push: Vector3 = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
-	var is_blocked: bool = CreatureBlows.is_guarded(self, impact)
+	var hit_point: Vector3 = Vector3.ZERO
+	var energy: float = 0.0
+	var damage: float = 0.0
+	var push: Vector3
+	var is_blocked: bool
 
 	if author is Creature or vitals.is_dead():
 		return
+
+	if CreatureShape.is_within_impact_reach(self, impact):
+		hit_point = CreatureShape.point_toward(self, impact)
+		energy = impact.energy_at(hit_point)
+		damage = CreatureBlows.damage_of(impact, energy, context)
 
 	if damage <= 0.0:
 		CreatureRoam.scare(self, impact, context)
 
 		return
 
+	is_blocked = CreatureBlows.is_guarded(self, impact)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
 
 	if damage <= 0.0:
 		return
 
+	push = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	_last_striker = author
 	BlowFeel.landed(context)
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	HitSparks.burst(get_parent(), CreatureShape.point_toward(self, impact), push, is_blocked)
+	HitSparks.burst(get_parent(), hit_point, push, is_blocked)
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
 	vitals.take_damage(damage)
 	_alert_group()
-	var is_breaking: bool = (
-		species == Species.BOAR
-		and _mood != Mood.FLEE
-		and vitals.share(Vitals.Pool.HEALTH) <= FLEE_SHARE
-	)
+
+	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
 
 	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
 
@@ -341,7 +347,8 @@ func _hunt_close(delta: float) -> void:
 	_wind_up_blow()
 
 
-## O aviso de um golpe: o da espécie ou, às vezes, o pesado (o clipe Attack mais lento).
+## O aviso de um golpe: o da espécie ou, às vezes, o pesado. O slime comum não tem pesado: é o
+## bicho de quem começa, e o dono quer que o nível 1 ganhe dele.
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 
@@ -400,13 +407,7 @@ func _wind_up(delta: float) -> void:
 
 
 func _strike() -> void:
-	var forward: Vector3 = global_basis.z
-	var reach: float = CreatureStats.REACH_BY_SPECIES[species] * size
-	var energy: float = (
-		CreatureStats.ENERGY_BY_SPECIES[species] * (HEAVY_ENERGY_SHARE if _is_heavy else 1.0)
-	)
-	var point: Vector3 = global_position + forward * reach * 0.7 + Vector3.UP * 0.9
-	var impact: Impact = Impact.new(point, forward, STRIKE_RADIUS, energy)
+	var impact: Impact = CreatureBlows.strike_impact(self, _is_heavy)
 
 	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
 
@@ -416,7 +417,7 @@ func _strike() -> void:
 
 	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
 	_is_closing = false
-	global_position += forward * 0.4
+	global_position += global_basis.z * 0.4
 	_voice.sound(CreatureVoice.Phase.STRIKE)
 	Destruction.strike(impact, self)
 
@@ -456,34 +457,31 @@ func _face(direction: Vector3, delta: float) -> void:
 
 
 func _keep_apart() -> void:
-	global_position = CreatureHerd.keep_in_pen(
+	var target: Vector3 = CreatureHerd.keep_in_pen(
 		global_position + CreatureShape.push_apart(self, group, prey), pen
 	)
+
+	if target != global_position:
+		global_position = target
 
 
 func _stick_to_ground() -> void:
 	var height: float = (
 		ground.call(global_position.x, global_position.z) if ground.is_valid() else NAN
 	)
-	var is_hopping: bool = species == Species.SLIME and _mood == Mood.HUNT
-	var hop: float = absf(sin(_seconds * SLIME_HOPS_PER_SECOND * PI)) * SLIME_HOP_HEIGHT
+	var target_y: float
 
 	if is_nan(height):
 		return
 
-	global_position.y = height + (hop if is_hopping else 0.0)
+	target_y = CreatureShape.ground_y_for(self, height, _seconds)
+
+	if target_y != global_position.y:
+		global_position.y = target_y
 
 
 func _die() -> void:
-	var xp: float = CreatureStats.XP_BY_SPECIES[species]
-
-	if _last_striker is PlayerController:
-		get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-		get_tree().call_group(
-			Inventory.GROUP, &"pick_up_loot", species, _random.randi(), _was_burned
-		)
-		get_tree().call_group(QuestLog.GROUP, &"count_kill", species)
-
+	CreatureBlows.credit_kill(self, _last_striker, _random.randi(), _was_burned)
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)

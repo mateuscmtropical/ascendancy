@@ -19,6 +19,7 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
 	"cow": {&"WalkSlow": 0.7},
 	"horse": {&"WalkSlow": 0.65, &"Run": 5.2},
+	"horse_harness": {&"WalkSlow": 0.65, &"Run": 5.2},
 	"pig": {&"Walk": 0.6},
 	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
@@ -26,8 +27,9 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.
 const SCALE_RANGE: Vector2 = Vector2(0.5, 1.6)
-## Vaca e porco não têm clipe de corrida: fogem no passo do andar, bem mais depressa.
-const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0}
+## Vaca e porco não têm clipe de corrida: fogem no passo do andar, bem mais depressa. O cavalo da
+## carroça só tem o passo lento do pasto, e a carroça anda a mais do dobro dele.
+const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0, "horse_harness": 2.5}
 
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do

@@ -11,6 +11,10 @@ const CELL: float = 1.0
 const REACH: float = 4.0
 const MAP_GLOBAL: StringName = &"road_map"
 const RECT_GLOBAL: StringName = &"road_rect"
+## As ruas do lugar do plano (cidade, vila) mais perto do jogador: uma segunda grade, porque os
+## lugares ficam a quilômetros uns dos outros e das estradas da vila inicial.
+const PLACE_MAP_GLOBAL: StringName = &"place_map"
+const PLACE_RECT_GLOBAL: StringName = &"place_rect"
 
 ## Canto e tamanho da grade no mundo (x, z).
 var area: Rect2
@@ -37,7 +41,18 @@ static func measure(roads: WildsRoads) -> WildsRoadMap:
 
 
 ## Entrega as estradas do mundo aberto ao shader do chão; sem estradas (null), nenhuma é pintada.
+## Mundo novo: some a rua do lugar que estava na cena.
 static func show_on_ground(map: WildsRoadMap) -> void:
+	_show(map, MAP_GLOBAL, RECT_GLOBAL)
+	show_place(null)
+
+
+## Entrega ao shader do chão as ruas do lugar que está entrando na cena.
+static func show_place(map: WildsRoadMap) -> void:
+	_show(map, PLACE_MAP_GLOBAL, PLACE_RECT_GLOBAL)
+
+
+static func _show(map: WildsRoadMap, map_global: StringName, rect_global: StringName) -> void:
 	var rect: Vector4 = Vector4.ZERO
 	var texture: ImageTexture = null
 
@@ -45,8 +60,8 @@ static func show_on_ground(map: WildsRoadMap) -> void:
 		rect = Vector4(map.area.position.x, map.area.position.y, map.area.size.x, map.area.size.y)
 		texture = map.ground_texture()
 
-	RenderingServer.global_shader_parameter_set(MAP_GLOBAL, texture)
-	RenderingServer.global_shader_parameter_set(RECT_GLOBAL, rect)
+	RenderingServer.global_shader_parameter_set(map_global, texture)
+	RenderingServer.global_shader_parameter_set(rect_global, rect)
 
 
 ## A textura da grade (a mesma sempre: o global do shader não segura a referência dela).

@@ -39,6 +39,8 @@ var fruit: Dictionary[int, PackedFloat32Array] = {}
 ## Peças dos lugares do plano (WildsPlaceParts.Part) -> transformações, no mesmo formato da
 ## flora: casas, muros, tendas e as caixas de colisão. Vazio fora de cidades, postos e acampamentos.
 var places: Dictionary[int, PackedFloat32Array] = {}
+## As ruas da cidade ou vila deste pedaço, para o shader do chão (null na maior parte do mundo).
+var street_map: WildsRoadMap
 ## Troncos e pedras em que se esbarra: x e z no pedaço, raio em y.
 var obstacles: PackedVector3Array = PackedVector3Array()
 ## O pé (x, z) de cada um de obstacles, na mesma ordem: o mesmo, até a última casa, da planta dele.
