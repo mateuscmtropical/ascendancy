@@ -717,7 +717,7 @@ Status: EM ANDAMENTO (21/12), no ramo `combate/golpes-das-armas`
   - Machado e maça: de cima, volta pelo lado, subindo, de cima.
   - Clava: diagonal, lado, de cima, volta pelo lado.
 - **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
-- **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos.
+- **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217

@@ -78,6 +78,7 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Free",
 		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
 		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
+		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
 	},
 	Hold.TWO_HAND:
 	{

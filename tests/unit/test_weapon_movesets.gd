@@ -77,7 +77,7 @@ func test_each_moveset_plays_its_whole_combo(
 
 
 func test_each_moveset_holds_its_own_heavy_blow(
-	moveset: FighterMoves.Moveset = use_parameters(FighterMoves.HEAVY_BY_MOVESET.keys())
+	moveset: FighterMoves.Moveset = use_parameters(MovesetBlows.HEAVY.keys())
 ) -> void:
 	_fighter.moveset = moveset
 	_fighter.is_slash_held = true
@@ -85,7 +85,7 @@ func test_each_moveset_holds_its_own_heavy_blow(
 	_fighter.advance(0.1)
 	_fighter.advance(0.1)
 
-	assert_eq(_started[1], FighterMoves.HEAVY_BY_MOVESET[moveset])
+	assert_eq(_started[1], MovesetBlows.HEAVY[moveset])
 	assert_true(_fighter.holds_feet())
 
 
@@ -200,6 +200,15 @@ func test_a_cut_asked_while_sprinting_is_the_running_cut() -> void:
 	_fighter.advance(UnarmedFighter.STRIKE_SECONDS_BY_MOVE[Move.SLASH_RUNNING] + 0.01)
 
 	assert_true(_fighter.holds_feet(), "and stops there")
+
+
+func test_a_spear_asked_while_sprinting_lunges() -> void:
+	_fighter.moveset = Moveset.THRUST
+	await _run_at(8.0)
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_started, [Move.THRUST_RUNNING])
+	assert_false(_fighter.holds_feet(), "the body keeps its speed into the strike")
 
 
 func test_a_cut_asked_while_jogging_is_the_usual_one() -> void:

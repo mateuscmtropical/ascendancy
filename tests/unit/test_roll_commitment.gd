@@ -58,9 +58,7 @@ func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
 
 	assert_false(_dodge.is_rolling())
 	assert_true(_fighter.is_attacking(), "the blow was kept")
-	assert_true(
-		_fighter.current_move() in FighterMoves.ROLL_BY_MOVESET.values(), "and it is the roll's own"
-	)
+	assert_true(_fighter.current_move() in MovesetBlows.ROLL.values(), "and it is the roll's own")
 
 
 func test_a_roll_in_the_first_instants_of_a_blow_cancels_it() -> void:

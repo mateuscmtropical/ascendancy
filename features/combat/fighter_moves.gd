@@ -50,6 +50,8 @@ enum Move {
 	GREAT_STAB,
 	GREAT_THRUST_HEAVY,
 	GREAT_ROLL,
+	THRUST_RUNNING,
+	GREAT_THRUST_RUNNING,
 }
 ## What the weapon does with the cut button (ItemCatalog "moveset"): a sword cuts four ways, a spear
 ## thrusts three times, a mace and an axe come down from overhead and swing back across, a dagger
@@ -90,6 +92,8 @@ const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.GREAT_STAB: true,
 	Move.GREAT_THRUST_HEAVY: true,
 	Move.GREAT_ROLL: true,
+	Move.THRUST_RUNNING: true,
+	Move.GREAT_THRUST_RUNNING: true,
 }
 ## The cuts of the cut button, by moveset: with one hand and with both on the hilt. A cut starts on
 ## the pose the one before it holds (tools_src/weapon_moves.py), so the order is the clips' order.
@@ -124,30 +128,22 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.THRUST_HEAVY: 0.6,
 	Move.GREAT_STAB: 0.3,
 	Move.GREAT_THRUST_HEAVY: 0.6,
+	Move.THRUST_RUNNING: 0.6,
+	Move.GREAT_THRUST_RUNNING: 0.6,
 }
 ## The cut out of a roll (UnarmedFighter.ROLL_CUT_SECONDS), with one hand and with two.
-## A spear and a dagger lunge out of it: a sword cut there was what made every weapon feel the same.
 const ROLL_MOVES: Dictionary[Move, bool] = {Move.SLASH_ROLL: true, Move.GREAT_ROLL: true}
-const ROLL_BY_MOVESET: Dictionary[Moveset, Move] = {
-	Moveset.CUT: Move.SLASH_ROLL,
-	Moveset.THRUST: Move.THRUST_LONG,
-	Moveset.SMASH: Move.SLASH_ROLL,
-	Moveset.STAB: Move.THRUST_LONG,
-	Moveset.CLUB: Move.SLASH_ROLL,
-}
-const GREAT_ROLL_BY_MOVESET: Dictionary[Moveset, Move] = {
-	Moveset.CUT: Move.GREAT_ROLL,
-	Moveset.THRUST: Move.GREAT_THRUST_LONG,
-	Moveset.SMASH: Move.GREAT_ROLL,
-	Moveset.STAB: Move.GREAT_THRUST_LONG,
-	Moveset.CLUB: Move.GREAT_ROLL,
-}
 ## The cut of who comes sprinting (UnarmedFighter.runner): the body keeps its speed into the
 ## strike and stops there.
-const RUNNING_MOVES: Dictionary[Move, bool] = {Move.SLASH_RUNNING: true, Move.GREAT_RUNNING: true}
+const RUNNING_MOVES: Dictionary[Move, bool] = {
+	Move.SLASH_RUNNING: true,
+	Move.GREAT_RUNNING: true,
+	Move.THRUST_RUNNING: true,
+	Move.GREAT_THRUST_RUNNING: true,
+}
 ## The heavy cut of holding the button (UnarmedFighter.is_slash_held): a long wind-up, then
-## HEAVY_POWER times the damage of a light cut. Each moveset holds its own way (HEAVY_BY_MOVESET,
-## GREAT_HEAVY_BY_MOVESET), and the shield held in two hands has the bash.
+## HEAVY_POWER times the damage of a light cut. Each moveset holds its own way (MovesetBlows), and
+## the shield held in two hands has the bash.
 const HEAVY_MOVES: Dictionary[Move, bool] = {
 	Move.SLASH_HEAVY: true,
 	Move.THRUST_HEAVY: true,
@@ -155,20 +151,6 @@ const HEAVY_MOVES: Dictionary[Move, bool] = {
 	Move.GREAT_HEAVY: true,
 	Move.BASH_HEAVY: true,
 	Move.GREAT_THRUST_HEAVY: true,
-}
-const HEAVY_BY_MOVESET: Dictionary[Moveset, Move] = {
-	Moveset.CUT: Move.SLASH_HEAVY,
-	Moveset.THRUST: Move.THRUST_HEAVY,
-	Moveset.SMASH: Move.SMASH_HEAVY,
-	Moveset.STAB: Move.THRUST_HEAVY,
-	Moveset.CLUB: Move.SMASH_HEAVY,
-}
-const GREAT_HEAVY_BY_MOVESET: Dictionary[Moveset, Move] = {
-	Moveset.CUT: Move.GREAT_HEAVY,
-	Moveset.THRUST: Move.GREAT_THRUST_HEAVY,
-	Moveset.SMASH: Move.GREAT_HEAVY,
-	Moveset.STAB: Move.GREAT_THRUST_HEAVY,
-	Moveset.CLUB: Move.GREAT_HEAVY,
 }
 const HEAVY_POWER: float = 1.8
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
@@ -224,6 +206,9 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.GREAT_STAB: &"melee/Great_Stab",
 	Move.GREAT_THRUST_HEAVY: &"melee/Great_Heavy_Thrust",
 	Move.GREAT_ROLL: &"melee/Great_Roll_Slash",
+	# The running lunge is the long thrust with the body's speed behind it.
+	Move.THRUST_RUNNING: &"melee/Thrust_Long",
+	Move.GREAT_THRUST_RUNNING: &"melee/Great_Thrust_Long",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
@@ -286,6 +271,8 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 7.5 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 31.0 / 30.0,
 	Move.GREAT_ROLL: 10.0 / 30.0,
+	Move.THRUST_RUNNING: 10.0 / 30.0,
+	Move.GREAT_THRUST_RUNNING: 12.0 / 30.0,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -336,6 +323,8 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 16.0 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 48.0 / 30.0,
 	Move.GREAT_ROLL: 22.0 / 30.0,
+	Move.THRUST_RUNNING: 20.0 / 30.0,
+	Move.GREAT_THRUST_RUNNING: 24.0 / 30.0,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -382,6 +371,8 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 28.0 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 62.0 / 30.0,
 	Move.GREAT_ROLL: 34.0 / 30.0,
+	Move.THRUST_RUNNING: 32.0 / 30.0,
+	Move.GREAT_THRUST_RUNNING: 38.0 / 30.0,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -434,6 +425,8 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 50.0,
 	Move.GREAT_THRUST_HEAVY: 60.0 * HEAVY_POWER,
 	Move.GREAT_ROLL: 70.0,
+	Move.THRUST_RUNNING: 70.0,
+	Move.GREAT_THRUST_RUNNING: 82.0,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {
@@ -481,4 +474,6 @@ const STAMINA_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 8.0,
 	Move.GREAT_THRUST_HEAVY: 20.0,
 	Move.GREAT_ROLL: 13.0,
+	Move.THRUST_RUNNING: 12.0,
+	Move.GREAT_THRUST_RUNNING: 15.0,
 }

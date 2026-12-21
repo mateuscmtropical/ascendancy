@@ -439,7 +439,7 @@ func _heavy_move() -> Move:
 	if _attack == Attack.BASH:
 		return Move.BASH_HEAVY
 
-	return _by_grip(FighterMoves.HEAVY_BY_MOVESET, FighterMoves.GREAT_HEAVY_BY_MOVESET)
+	return _by_grip(MovesetBlows.HEAVY, MovesetBlows.GREAT_HEAVY)
 
 
 ## The row of the weapon in hand, from the table of the grip.
@@ -472,10 +472,10 @@ func _opening_move(attack: Attack) -> Move:
 		return _next_in_chain(attack)
 
 	if _roll_cut_seconds_left > 0.0:
-		return _by_grip(FighterMoves.ROLL_BY_MOVESET, FighterMoves.GREAT_ROLL_BY_MOVESET)
+		return _by_grip(MovesetBlows.ROLL, MovesetBlows.GREAT_ROLL)
 
 	if _is_running():
-		return Move.GREAT_RUNNING if is_two_handed else Move.SLASH_RUNNING
+		return _by_grip(MovesetBlows.RUNNING, MovesetBlows.GREAT_RUNNING)
 
 	return _next_in_chain(attack)
 
