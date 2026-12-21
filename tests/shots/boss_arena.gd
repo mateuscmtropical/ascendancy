@@ -28,6 +28,7 @@ const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 ## O progresso da simulação nunca toca no de quem joga.
 const LEDGER_PATH: String = "user://boss_arena_progress.cfg"
 const MAX_SECONDS: float = 420.0
+const CLEAN_SECONDS: float = 13.0
 const END_HOLD_SECONDS: float = 5.0
 const SLASH_EVERY_SECONDS: float = 0.4
 ## Quanto antes do acerto o piloto reage: a rolada livra nos primeiros 0,4 s, então quem reage antes
@@ -111,6 +112,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_seconds += delta
+
+	if "--clean" in OS.get_cmdline_user_args():
+		_film_clean()
 	_slash_wait = maxf(_slash_wait - delta, 0.0)
 
 	if _report.has("won"):
@@ -331,6 +335,19 @@ func _read_arguments() -> void:
 
 		if argument == IN_PLACE_ARGUMENT:
 			_raise_place()
+
+
+## Tomada de vídeo: nenhuma interface na tela, herói sem cair, e fecha depois de CLEAN_SECONDS.
+func _film_clean() -> void:
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if not layer.name in [&"SpellGrade", &"ImpactFrame", &"CleaveFrame"]:
+			(layer as CanvasLayer).hide()
+
+	if _vitals.share(Vitals.Pool.HEALTH) < 0.5:
+		_vitals.restore(Vitals.Pool.HEALTH, _vitals.maximum(Vitals.Pool.HEALTH))
+
+	if _seconds > CLEAN_SECONDS:
+		get_tree().quit()
 
 
 ## Monta o lugar do chefe em volta, com o meio da arena no zero da cena.

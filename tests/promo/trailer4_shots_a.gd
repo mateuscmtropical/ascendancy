@@ -69,6 +69,7 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "boar_charge",
+		"weapon": &"lanca",
 		"place": Vector2(118.0, -57.0),
 		"facing_deg": 90.0,
 		"time": 0.25,

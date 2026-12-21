@@ -46,7 +46,11 @@ const PITCH_RATE: float = 2.0
 const TAP_SECONDS: float = 0.08
 const WHEEL_OPEN_WAIT: float = SpellWheel.OPEN_HOLD_SECONDS + 0.05
 ## Direção do ponteiro na roda para cada fatia (topo = 0, em volta do relógio).
-const SLICE_POINTER: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(0.87, 0.5), Vector2(-0.87, 0.5)]
+const SLICE_POINTER: Array[Vector2] = [
+	Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT
+]
+const CLEAVE_SLICE: int = 1
+const STROKE_STEPS: int = 20
 const EYE_HEIGHT: float = 1.6
 const MOOD_BY_NAME: Dictionary[String, FaceAnimator.Mood] = {
 	"neutral": FaceAnimator.Mood.NEUTRAL,
@@ -185,8 +189,36 @@ func cast(slice_index: int, target: Vector3, charge_seconds: float) -> void:
 		{"at": WHEEL_OPEN_WAIT, "do": _point_wheel.bind(slice_index)},
 		{"at": WHEEL_OPEN_WAIT + 0.02, "do": _send_action.bind(SpellWheel.CAST_ACTION, true)},
 		{"at": WHEEL_OPEN_WAIT + 0.04, "do": _send_action.bind(SpellWheel.WHEEL_ACTION, false)},
-		{"at": WHEEL_OPEN_WAIT + charge_seconds, "do": _release_cast},
 	]
+
+	if slice_index == CLEAVE_SLICE:
+		_draw_cleave(charge_seconds)
+
+	_cast_steps.append({"at": WHEEL_OPEN_WAIT + charge_seconds, "do": _release_cast})
+
+
+## O corte se desenha: o primeiro clique arma, o segundo segura e o mouse risca de lado a lado.
+func _draw_cleave(charge_seconds: float) -> void:
+	var from: float = WHEEL_OPEN_WAIT + 0.3
+
+	_cast_steps.append({"at": from - 0.2, "do": _send_action.bind(SpellWheel.CAST_ACTION, false)})
+	_cast_steps.append({"at": from - 0.1, "do": _aim_stroke})
+	_cast_steps.append({"at": from, "do": _send_action.bind(SpellWheel.CAST_ACTION, true)})
+
+	for step in STROKE_STEPS:
+		var at: float = lerpf(from + 0.05, WHEEL_OPEN_WAIT + charge_seconds - 0.1, step / 20.0)
+
+		_cast_steps.append({"at": at, "do": _stroke})
+
+
+func _aim_stroke() -> void:
+	if _wheel.armed_spell != null:
+		_wheel.armed_spell.call(&"aim_stroke", Vector2(-420.0, -120.0))
+
+
+func _stroke() -> void:
+	if _wheel.draws_stroke():
+		_wheel.charging_spell.call(&"draw_stroke", Vector2(42.0, 12.0))
 
 
 ## Solta tudo. Uma magia ainda carregando apaga (como o botão direito no jogo) em vez de disparar:

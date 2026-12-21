@@ -73,13 +73,26 @@ func _ready() -> void:
 	hub.add_child(_rig)
 	_player.make_camera_current()
 
+	GameSettings._is_saving_enabled = false  # a gravação não mexe nas configurações de quem joga
+
 	for setting in RECORDING_QUALITY:
 		GameSettings.choose(setting, RECORDING_QUALITY[setting])
 
+	_teach_spells()
 	_collect_hud_layers()
 	_shots = _wanted_shots()
 	_cues = _load_cues()
 	_next_shot()
+
+
+## Nível e inteligência para todas as magias da roda.
+func _teach_spells() -> void:
+	var combat: PlayerCombat = _player.get_node("PlayerCombat") as PlayerCombat
+
+	for past_level in range(1, 12):
+		combat.earn_xp(PlayerCombat.XP_PER_LEVEL * past_level)
+
+	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: 8})
 
 
 func _physics_process(delta: float) -> void:
@@ -150,7 +163,15 @@ func _next_shot() -> void:
 	_shot = _shots[_index]
 	_elapsed = 0.0
 	_action_started_at = -1.0
+	(_player.get_node("PlayerCombat") as PlayerCombat).vitals.refill()
 	hub.set_time_of_day(float(_shot["time"]))
+
+	if _shot.has("weapon"):
+		var inventory: Inventory = _player.get_node(^"Inventory") as Inventory
+
+		inventory.add_item(_shot["weapon"], 1)
+		inventory.equip(_shot["weapon"])
+
 	_set_camera(_shot)
 
 

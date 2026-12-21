@@ -121,6 +121,7 @@ const SHOTS: Array[Dictionary] = [
 	},
 	{
 		"name": "goblins_night",
+		"weapon": &"machado",
 		"place": Vector2(364.0, -36.0),
 		"facing_deg": -90.0,
 		"time": 0.73,
