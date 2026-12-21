@@ -687,6 +687,18 @@ Status: FEITO na documentação (21/12)
 - **Pedido:** "acho que 100 andares são muitos. Vamos diminuir pra 10 e trabalhar melhor cada um".
 - **Feito:** a meta no CLAUDE.md passou de ~100 para 10 andares, cada um mais trabalhado. O código só tem o andar 1, então nada no jogo dependia do número 100.
 
+### P42 — "Restaurar mundo" tem que voltar tudo, inclusive o chefe (dono, 21/12)
+Status: EM ANDAMENTO (21/12), nos ramos `chefe/cavaleiro-premio` (chefe e bichos) e `masmorra/armaduras` (baús)
+
+- **Pedido:** "if I click to restore the world, he didn't show up again… It must show up again if I am restoring the whole world"; "everything was restored to normal except my attributes in GM mode"; "the items that I get… I don't need to restore it again. I need just everything in the world restore so I can test it and take it again".
+- **Regra:** o botão volta o mundo inteiro (chefe vivo, bichos, baús cheios, estruturas). O que é do herói fica: atributos, nível e itens já pegos. Vencer de novo dá o prêmio de novo. Nada de apagar o arquivo de progresso.
+
+### P43 — Botão no admin para todos os atributos no máximo ou no mínimo (dono, 21/12)
+Status: FEITO, falta o dono ver (21/12)
+
+- **Pedido:** "in the admin or GM screen it needs to have a button so I can maximize or minimize all my attributes. So I don't need to put everything manually".
+- **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
