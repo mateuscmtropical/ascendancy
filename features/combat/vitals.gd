@@ -194,8 +194,14 @@ func scale_maximums(factor: float) -> void:
 ## One pool's maximum before the clothes' bonus (a level point put on it), keeping how full it is.
 func set_base_maximum(pool: Pool, amount: float) -> void:
 	var kept_share: float = share(pool)
+	var before: float = max_by_pool[pool]
 
 	max_by_pool[pool] = roundf(amount)
+
+	# A bigger bar takes the same time to fill, or a high level would wait minutes for it.
+	if before > 0.0:
+		regen_by_pool[pool] = regen_by_pool.get(pool, 0.0) * max_by_pool[pool] / before
+
 	_value_by_pool[pool] = clampf(maximum(pool) * kept_share, 0.0, maximum(pool))
 	_refresh_process()
 	changed.emit()

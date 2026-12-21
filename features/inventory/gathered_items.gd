@@ -62,7 +62,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 10,
 		"restores": {Vitals.Pool.HEALTH: 20.0},
 		"model": "res://art/items/boar_meat.glb",
-		"text": "A heavy cut of beef. Better roasted. Restores 20 health.",
+		"text": "A heavy cut of beef. Better roasted. Restores 20 health, more at higher levels.",
 	},
 	&"raw_pork":
 	{
@@ -73,7 +73,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 8,
 		"restores": {Vitals.Pool.HEALTH: 15.0},
 		"model": "res://art/items/boar_meat.glb",
-		"text": "Fatty and pink. Better roasted. Restores 15 health.",
+		"text": "Fatty and pink. Better roasted. Restores 15 health, more at higher levels.",
 	},
 	&"hide":
 	{
