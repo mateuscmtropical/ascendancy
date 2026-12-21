@@ -25,7 +25,7 @@ const HOLD_DELAY_SECONDS: float = 0.4
 const HOLD_EVERY_SECONDS: float = 0.06
 ## How many of each thing that is eaten or drunk the unlock gives.
 const CONSUMABLE_PILE: int = 20
-const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 590.0)
+const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 640.0)
 const ROW_HEIGHT: float = 44.0
 const TEXT_SIZE: int = 22
 const TITLE: String = "Admin"
@@ -149,6 +149,13 @@ func unlock_all() -> void:
 		world_map.explored.reveal_all()
 
 
+## Every attribute at level at once (the owner, 21/12: a button to max or min them all, instead
+## of typing each one).
+func set_all_attributes(level: int) -> void:
+	for row: String in HeroAttributes.NAME_BY_STAT.values():
+		step(row, level - value_of(row))
+
+
 func value_of(row: String) -> int:
 	return _rows[row][0].call()
 
@@ -234,6 +241,7 @@ func _build() -> void:
 	for row in _rows:
 		list.add_child(_row(row))
 
+	list.add_child(_all_attributes_row())
 	refill.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(refill)
 	unlock.custom_minimum_size.y = ROW_HEIGHT
@@ -242,6 +250,19 @@ func _build() -> void:
 	_god.custom_minimum_size.y = ROW_HEIGHT
 	list.add_child(_god)
 	set_god_mode(vitals.god_mode)
+
+
+func _all_attributes_row() -> HBoxContainer:
+	var line: HBoxContainer = HBoxContainer.new()
+
+	line.custom_minimum_size.y = ROW_HEIGHT
+	line.add_child(_button("Max attributes", set_all_attributes.bind(HeroAttributes.MAX_LEVEL)))
+	line.add_child(_button("Min attributes", set_all_attributes.bind(1)))
+
+	for button: Node in line.get_children():
+		(button as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	return line
 
 
 func _row(row: String) -> HBoxContainer:
