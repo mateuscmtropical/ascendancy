@@ -411,8 +411,10 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 30.0,
 	Move.BASH_2: 36.0,
 	Move.BASH_HEAVY: 30.0 * HEAVY_POWER,
-	Move.SLASH_RISING: 58.0,
-	Move.SLASH_CHOP_HIGH: 75.0,
+	# A fourth cut as strong as the old third fell on the next creature and it died in two: twelve
+	# fights against two boars cost 5% of the health instead of 34%.
+	Move.SLASH_RISING: 50.0,
+	Move.SLASH_CHOP_HIGH: 66.0,
 	Move.STAB_QUICK: 42.0,
 	Move.SLICE: 46.0,
 	Move.SMASH_SIDE: 66.0,
