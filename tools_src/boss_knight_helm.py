@@ -58,7 +58,7 @@ def helm(armature, meshes: dict) -> list:
         plate(armature, "elmo_aro", [wall(slit + 0.012, 1.04, 0.05), wall(slit + 0.034, 1.05, 0.05)], head, RIM),
         plate(armature, "elmo_gola", [wall(-0.292, 0.84, 0.014), wall(-0.272, 0.87, 0.016)], head, RIM),
         *studs(armature, center, half_x, half_y, top - 0.18),
-        *crown(armature, wall, top + slit + 0.01), *crest(armature, center, half_y, top + slit + 0.01),
+        *crown(armature, wall, slit + 0.01), *crest(armature, center, half_y, top + slit + 0.01),
     ]
 
 
