@@ -45,7 +45,7 @@ func test_switching_tabs_makes_the_tab_sound() -> void:
 
 
 func test_choosing_another_card_clicks_but_the_same_one_is_silent() -> void:
-	var cards: Dictionary = _screen.get("_cards")
+	var cards: Dictionary = _screen.get("_grid").get("_cards")
 	var first: StringName
 
 	_screen.set_open(true)
@@ -62,7 +62,7 @@ func test_choosing_another_card_clicks_but_the_same_one_is_silent() -> void:
 
 
 func test_hovering_a_card_ticks() -> void:
-	var cards: Dictionary = _screen.get("_cards")
+	var cards: Dictionary = _screen.get("_grid").get("_cards")
 
 	_screen.set_open(true)
 	_heard.clear()

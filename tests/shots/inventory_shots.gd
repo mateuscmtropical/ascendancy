@@ -9,6 +9,7 @@ extends Node3D
 ## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
 ## [--wear=item,item] veste (com a bolsa já aberta: o boneco se troca na hora); [--off=item] põe a
 ## arma na mão esquerda; [--body=female]; [--turn=graus] gira o boneco.
+## [--place=HEAD] clica nesse lugar do corpo (nomes de ItemCatalog.Slot); [--choose=item] escolhe.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const FEMALE_BODY: PackedScene = preload("res://art/characters/adventurer_female.gltf")
@@ -201,7 +202,14 @@ func _dress_the_figure(inventory: Inventory, screen: InventoryScreen) -> void:
 		inventory.add_item(off, 1)
 		inventory.equip(off, ItemCatalog.Slot.OFF_HAND)
 
-	stage.figure().rotation.y = deg_to_rad(_arguments.get("--turn", "0").to_float())
+	if _arguments.has("--turn"):
+		stage.figure().rotation.y = deg_to_rad(_arguments["--turn"].to_float())
+
+	if _arguments.has("--place"):
+		screen.show_place(ItemCatalog.Slot[_arguments["--place"]])
+
+	if _arguments.has("--choose"):
+		screen.choose(StringName(_arguments["--choose"]))
 
 
 func _open_inventory() -> void:

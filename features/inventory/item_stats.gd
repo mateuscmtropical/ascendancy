@@ -19,18 +19,19 @@ static func shown_value(stat: ItemCatalog.Stat, raw: float, moveset: FighterMove
 	var real_by_stat: Dictionary[ItemCatalog.Stat, Callable] = {
 		ItemCatalog.Stat.POWER:
 		func() -> float: return Vitals.damage_from_energy(FighterMoves.ENERGY_BY_MOVE[first] * raw),
-		ItemCatalog.Stat.REACH:
-		func() -> float:
-			return (
-				UnarmedFighter.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.SLASH]
-				+ FighterMoves.EXTRA_REACH_BY_MOVE.get(first, 0.0)
-				+ raw
-			),
+		ItemCatalog.Stat.REACH: func() -> float: return _reach_of(first) + raw,
 		ItemCatalog.Stat.SPEED:
 		func() -> float: return FighterMoves.STRIKE_SECONDS_BY_MOVE[first] / pace,
 	}
 
 	return real_by_stat[stat].call() if real_by_stat.has(stat) else raw
+
+
+static func _reach_of(first: FighterMoves.Move) -> float:
+	return (
+		UnarmedFighter.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.SLASH]
+		+ FighterMoves.EXTRA_REACH_BY_MOVE.get(first, 0.0)
+	)
 
 
 ## The shown value of stat on item (0 if the item does not have it).
@@ -45,16 +46,22 @@ static func shown_value_of(item: StringName, stat: ItemCatalog.Stat) -> float:
 
 ## The item against the one worn in its place: [line, sign] per stat either has, in STAT_FORMATS
 ## order, with "worn » this" and sign 1 if the change is better, -1 if worse, 0 if equal. Empty for
-## an item that is not worn gear, or that is the worn one.
+## an item that is not worn gear, or that is the worn one. A blade against a shield (the left hand)
+## compares only what both have: a shield has no blow to be slower than.
 static func compare_lines(item: StringName, worn: StringName) -> Array[Array]:
 	var lines: Array[Array] = []
-	var stats: Dictionary = ItemCatalog.stats_of(item).merged(ItemCatalog.stats_of(worn))
+	var own: Dictionary = ItemCatalog.stats_of(item)
+	var worn_stats: Dictionary = ItemCatalog.stats_of(worn)
+	var stats: Dictionary = own.merged(worn_stats)
+	var is_same_kind: bool = (
+		worn.is_empty() or ItemCatalog.slot_of(item) == ItemCatalog.slot_of(worn)
+	)
 
 	if ItemCatalog.slot_of(item) == ItemCatalog.Slot.NONE or item == worn:
 		return lines
 
 	for stat in ItemCatalog.STAT_FORMATS:
-		if stats.has(stat):
+		if stats.has(stat) and (is_same_kind or own.has(stat) and worn_stats.has(stat)):
 			lines.append(
 				_compare_line(stat, shown_value_of(worn, stat), shown_value_of(item, stat))
 			)

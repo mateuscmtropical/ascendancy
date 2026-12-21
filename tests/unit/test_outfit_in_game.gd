@@ -2,7 +2,7 @@ extends GutTest
 ## A roupa no herói de verdade (a cena do jogador): começa sem nada por cima, com a defesa zero e
 ## a espada curta valendo 1 (o dano e o golpe de antes); vestir põe a malha skinada no esqueleto,
 ## o elmo esconde o cabelo, a defesa e a vida a mais chegam ao Vitals e a arma ao lutador; tirar
-## devolve tudo. O inventário mostra as moedas, a aba Apparel e a aba Equipment com os totais.
+## devolve tudo. O inventário mostra as moedas, a aba Apparel e os totais embaixo do boneco.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 
@@ -172,14 +172,13 @@ func test_the_apparel_tab_lists_clothes_with_their_stats() -> void:
 	assert_eq(_screen.stats_text(), "Defense  +6\nMax Health  +10\nWeight  4")
 
 
-func test_the_equipment_tab_sums_what_is_worn() -> void:
+func test_the_totals_under_the_figure_sum_what_is_worn() -> void:
 	_put_on(&"peitoral_ferro")
 	_screen.set_open(true)
-	_screen.show_tab(ItemCatalog.Tab.EQUIPMENT)
 
 	assert_string_contains(_screen.totals_text(), "Defense  20")
 	assert_string_contains(_screen.totals_text(), "Damage taken  83%")
-	assert_string_contains(_screen.totals_text(), "Load  15 / 30  (Light)")
+	assert_string_contains(_screen.totals_text(), "Load  15 / 30  Light")
 
 
 func _sways(skeleton: Skeleton3D) -> Array[Node]:

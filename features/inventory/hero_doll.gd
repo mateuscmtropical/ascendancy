@@ -2,12 +2,13 @@ class_name HeroDoll
 extends Control
 ## The middle of the inventory: the hero's own figure (HeroStage), which dresses as things are
 ## equipped, with the seven places of the body around him (as Witcher 3, Diablo 4 and Dragon's
-## Dogma 2 put the figure in the middle): head, body, hands and legs on his left, the weapon, the
-## shield and the cloak on his right. Each place shows the piece worn there (its icon on the rarity
-## colour) or its own name when empty. Clicking a place opens the piece's tab with it chosen; a drag
-## on the figure turns him. Under him, defense and load.
+## Dogma 2 put the figure in the middle): head, body, hands and legs on the left of the plate, the
+## right hand, the left hand and the cloak on the right. Each place carries its name and the piece
+## worn there (its icon on the rarity colour), or nothing. Clicking a place, empty or not, asks the
+## bag for what goes in it (as Elden Ring does), and it stays lit while the bag shows only that; a
+## drag on the figure turns him. Under him, what everything he wears adds up to (HeroTotals).
 
-signal item_chosen(item: StringName)
+signal place_chosen(place: ItemCatalog.Slot)
 
 const DOLL_RECT: Rect2 = Rect2(700.0, 130.0, 560.0, 860.0)
 const TILE_SIZE: float = 96.0
@@ -23,19 +24,23 @@ const TILE_MARGIN: float = 20.0
 const LEFT_TOP: float = 24.0
 const RIGHT_TOP: float = 100.0
 const SLOT_STEP: float = 150.0
-const FIGURE_RECT: Rect2 = Rect2(2.0, 2.0, 556.0, 720.0)
+const FIGURE_RECT: Rect2 = Rect2(2.0, 2.0, 556.0, 700.0)
 const PLATE_RADIUS: int = 18
 ## The light on the wall behind the figure: warm in the middle, gone before the plate's edge.
 const GLOW: Color = Color(0.83, 0.74, 0.56, 0.34)
 const TURN_HINT: String = "Drag to turn"
-const HINT_TOP: float = 726.0
-const SUMMARY_TOP: float = 766.0
-const LOAD_NAMES: Dictionary[bool, String] = {false: "Light", true: "Heavy"}
+const HINT_TOP: float = 704.0
+const TOTALS_POSITION: Vector2 = Vector2(30.0, 746.0)
+## An empty place is solid too: what the figure holds goes behind it, never across its name.
+const EMPTY_PLACE: Color = Color("2b3244")
+const LIT: Color = InventoryStyle.COIN_GOLD
+const FRAME_REACH: float = 4.0
+const POINTED_ALPHA: float = 0.45
 
 var _icons: ItemIcons
 var _tiles: Control = Control.new()
 var _stage: HeroStage = HeroStage.new()
-var _summary: Label = InventoryStyle.label("", 24, InventoryStyle.BEIGE, 800)
+var _totals: HeroTotals = HeroTotals.new()
 
 
 func _init(icons: ItemIcons) -> void:
@@ -61,12 +66,17 @@ func _ready() -> void:
 	_stage.size = FIGURE_RECT.size
 	add_child(_stage)
 	add_child(_tiles)
-	_add_line(hint, HINT_TOP, 28.0)
-	_add_line(_summary, SUMMARY_TOP, 70.0)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.position = Vector2(0.0, HINT_TOP)
+	hint.size = Vector2(DOLL_RECT.size.x, 28.0)
+	add_child(hint)
+	_totals.position = TOTALS_POSITION
+	add_child(_totals)
 
 
-## Fills the places with what inventory wears and dresses the figure as the body that carries it.
-func show_inventory(inventory: Inventory) -> void:
+## Fills the places with what inventory wears, lights lit_place (NONE for no place) and dresses the
+## figure as the body that carries it.
+func show_inventory(inventory: Inventory, lit_place: ItemCatalog.Slot) -> void:
 	for tile in _tiles.get_children():
 		_tiles.remove_child(tile)
 		tile.queue_free()
@@ -79,23 +89,18 @@ func show_inventory(inventory: Inventory) -> void:
 
 		_add_tile(RIGHT_SLOTS[index], inventory, Vector2(left, RIGHT_TOP + SLOT_STEP * index))
 
-	_summary.text = summary_text(inventory)
+	_light(lit_place)
+	_totals.show_inventory(inventory)
 	_stage.mirror(inventory, inventory.get_parent().get_node_or_null(^"CharacterModel"))
 
 
-## The two lines under the figure: "Defense 20" and "Load 15 / 30 (Light)".
-static func summary_text(inventory: Inventory) -> String:
-	var load: float = inventory.total_stat(ItemCatalog.Stat.WEIGHT)
+## The place lit (NONE if none is), for the tests.
+func lit_place() -> ItemCatalog.Slot:
+	for cell in _tiles.get_children():
+		if cell.get_meta(&"is_lit", false):
+			return cell.name.to_int() as ItemCatalog.Slot
 
-	return (
-		"Defense  %d\nLoad  %d / %d  (%s)"
-		% [
-			inventory.total_stat(ItemCatalog.Stat.DEFENSE),
-			load,
-			PlayerOutfit.LOAD_LIMIT,
-			LOAD_NAMES[PlayerOutfit.is_heavy(load)],
-		]
-	)
+	return ItemCatalog.Slot.NONE
 
 
 ## The item shown in a place ("" if empty), for the tests.
@@ -103,14 +108,6 @@ func item_in_tile(slot: ItemCatalog.Slot) -> StringName:
 	var tile: Node = _tiles.get_node_or_null(NodePath(str(slot)))
 
 	return tile.get_meta(&"item", &"") if tile != null else &""
-
-
-## A centred line of words across the plate.
-func _add_line(line: Label, top: float, height: float) -> void:
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.position = Vector2(0.0, top)
-	line.size = Vector2(DOLL_RECT.size.x, height)
-	add_child(line)
 
 
 func _glow() -> TextureRect:
@@ -141,14 +138,14 @@ func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> voi
 	var name_label: Label = InventoryStyle.label(
 		ItemCatalog.SLOT_NAMES[slot], 18, InventoryStyle.BEIGE, 800
 	)
-	var empty_style: StyleBoxFlat = InventoryStyle.box(Color(1.0, 1.0, 1.0, 0.08), 12)
+	var empty_style: StyleBoxFlat = InventoryStyle.box(EMPTY_PLACE, 12)
 
 	cell.name = str(slot)
 	cell.set_meta(&"item", item)
 	cell.position = at
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.position = Vector2(-12.0, 0.0)
+	name_label.position = Vector2(-12.0, -6.0)
 	name_label.size = Vector2(TILE_SIZE + 24.0, TILE_LABEL_HEIGHT)
 	cell.add_child(name_label)
 	tile.position = Vector2(0.0, TILE_LABEL_HEIGHT)
@@ -163,11 +160,13 @@ func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> voi
 	if not item.is_empty():
 		_dress_tile(tile, item)
 
+	tile.pressed.connect(place_chosen.emit.bind(slot))
 	cell.add_child(tile)
+	cell.add_child(_frame_of(tile))
 	_tiles.add_child(cell)
 
 
-## A worn piece: its rarity colour behind its icon, and a click opens it.
+## A worn piece: its rarity colour behind its icon.
 func _dress_tile(tile: Button, item: StringName) -> void:
 	var shade: TextureRect = TextureRect.new()
 	var picture: TextureRect = TextureRect.new()
@@ -190,4 +189,41 @@ func _dress_tile(tile: Button, item: StringName) -> void:
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(picture)
-	tile.pressed.connect(func() -> void: item_chosen.emit(item))
+
+
+## The gold frame round a place: whole when lit, faint under the mouse.
+func _frame_of(tile: Button) -> Panel:
+	var frame: Panel = Panel.new()
+	var gold: StyleBoxFlat = InventoryStyle.box(LIT, 15)
+
+	gold.draw_center = false
+	gold.border_color = LIT
+	gold.set_border_width_all(int(FRAME_REACH))
+	gold.shadow_color = Color(LIT, 0.4)
+	gold.shadow_size = 12
+	frame.name = &"Frame"
+	frame.add_theme_stylebox_override(&"panel", gold)
+	frame.position = tile.position - Vector2.ONE * FRAME_REACH
+	frame.size = tile.size + Vector2.ONE * FRAME_REACH * 2.0
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.mouse_entered.connect(_point_at.bind(frame, true))
+	tile.mouse_exited.connect(_point_at.bind(frame, false))
+
+	return frame
+
+
+func _light(place: ItemCatalog.Slot) -> void:
+	for cell in _tiles.get_children():
+		var is_lit: bool = cell.name == str(place)
+
+		cell.set_meta(&"is_lit", is_lit)
+		(cell.get_child(0) as Label).add_theme_color_override(
+			&"font_color", LIT if is_lit else InventoryStyle.BEIGE
+		)
+		_point_at(cell.get_node(^"Frame"), false)
+
+
+func _point_at(frame: Panel, is_pointed: bool) -> void:
+	var rest: float = POINTED_ALPHA if is_pointed else 0.0
+
+	frame.modulate.a = 1.0 if frame.get_parent().get_meta(&"is_lit", false) else rest

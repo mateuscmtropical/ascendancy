@@ -1,0 +1,80 @@
+class_name HeroTotals
+extends GridContainer
+## What all the worn pieces add up to, under the hero's figure: health, stamina and defense on the
+## left; the right hand's damage, how much of a blow still gets through and the load on the right.
+## Past the limit the load is written in a warning colour (it slows the stamina, PlayerOutfit).
+
+const LOAD_NAMES: Dictionary[bool, String] = {false: "Light", true: "Heavy"}
+const FONT_SIZE: int = 22
+const LINE_SIZE: Vector2 = Vector2(232.0, 32.0)
+const COLUMN_GAP: int = 36
+const WARNING: Color = Color("ff8f66")
+
+
+func _ready() -> void:
+	columns = 2
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override(&"h_separation", COLUMN_GAP)
+	add_theme_constant_override(&"v_separation", 0)
+
+
+func show_inventory(inventory: Inventory) -> void:
+	for line in get_children():
+		remove_child(line)
+		line.queue_free()
+
+	for total in totals_of(inventory):
+		_add_line(total[0], total[1], WARNING if total[2] else InventoryStyle.CREAM)
+
+
+## Each total as [name, value, is a warning], row by row.
+static func totals_of(inventory: Inventory) -> Array[Array]:
+	var defense: float = inventory.total_stat(ItemCatalog.Stat.DEFENSE)
+	var load: float = inventory.total_stat(ItemCatalog.Stat.WEIGHT)
+	var is_heavy: bool = PlayerOutfit.is_heavy(load)
+
+	return [
+		["Health", _pool_text(inventory, Vitals.Pool.HEALTH, ItemCatalog.Stat.HEALTH), false],
+		["Damage", "%d" % _right_hand_damage(inventory), false],
+		["Stamina", _pool_text(inventory, Vitals.Pool.STAMINA, ItemCatalog.Stat.STAMINA), false],
+		["Damage taken", "%d%%" % roundi(100.0 * Vitals.passing_share(defense)), false],
+		["Defense", "%d" % defense, false],
+		["Load", "%d / %d  %s" % [load, PlayerOutfit.LOAD_LIMIT, LOAD_NAMES[is_heavy]], is_heavy],
+	]
+
+
+## The totals as text, one per line ("Defense  20").
+static func text_of(inventory: Inventory) -> String:
+	var lines: PackedStringArray = []
+
+	for total in totals_of(inventory):
+		lines.append("%s  %s" % [total[0], total[1]])
+
+	return "\n".join(lines)
+
+
+## The bar's full size: the hero's own plus what the worn pieces add. Summed here and not read from
+## Vitals, which hears of a change of clothes in the same moment, maybe later.
+static func _pool_text(inventory: Inventory, pool: Vitals.Pool, stat: ItemCatalog.Stat) -> String:
+	var own: float = 0.0 if inventory.vitals == null else inventory.vitals.max_by_pool[pool]
+
+	return "%d" % (own + inventory.total_stat(stat))
+
+
+static func _right_hand_damage(inventory: Inventory) -> float:
+	var weapon: StringName = inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)
+	var power: float = ItemCatalog.stats_of(weapon).get(ItemCatalog.Stat.POWER, 1.0)
+
+	return ItemStats.shown_value(ItemCatalog.Stat.POWER, power, ItemCatalog.moveset_of(weapon))
+
+
+func _add_line(total_name: String, value: String, ink: Color) -> void:
+	var line: HBoxContainer = HBoxContainer.new()
+	var name_label: Label = InventoryStyle.label(total_name, FONT_SIZE, InventoryStyle.BEIGE, 700)
+
+	line.custom_minimum_size = LINE_SIZE
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(name_label)
+	line.add_child(InventoryStyle.label(value, FONT_SIZE, ink, 800))
+	add_child(line)

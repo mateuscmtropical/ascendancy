@@ -141,12 +141,14 @@ func test_a_drag_turns_him_and_a_plain_move_does_not() -> void:
 	_screen.set_open(true)
 	_stage._gui_input(motion)
 
-	assert_eq(_stage.figure().rotation.y, 0.0)
+	assert_almost_eq(_stage.figure().rotation.y, HeroStage.FIRST_TURN, 0.001)
 
 	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 	_stage._gui_input(motion)
 
-	assert_almost_eq(_stage.figure().rotation.y, 100.0 * HeroStage.TURN_PER_PIXEL, 0.001)
+	assert_almost_eq(
+		_stage.figure().rotation.y - HeroStage.FIRST_TURN, 100.0 * HeroStage.TURN_PER_PIXEL, 0.001
+	)
 
 
 func _put_on(item: StringName) -> void:

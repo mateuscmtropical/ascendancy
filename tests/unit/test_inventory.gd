@@ -188,21 +188,21 @@ func test_the_detail_button_equips_and_unequips() -> void:
 	var button: Button
 
 	_screen.set_open(true)
-	_screen.choose(&"espada_curta")
+	_screen.choose(&"broquel")
 	button = _equip_button()
 
 	assert_eq(button.text, "Unequip")
 
 	button.pressed.emit()
 
-	assert_false(_inventory.is_equipped(&"espada_curta"))
+	assert_false(_inventory.is_equipped(&"broquel"))
 	assert_eq(_equip_button().text, "Equip", "o painel acompanha")
-	assert_false(_card(&"espada_curta").equipped, "a faixa do cartão some")
-	assert_true(_card(&"broquel").equipped)
+	assert_false(_card(&"broquel").equipped, "a faixa do cartão some")
+	assert_true(_card(&"espada_curta").equipped)
 
 	_equip_button().pressed.emit()
 
-	assert_true(_inventory.is_equipped(&"espada_curta"))
+	assert_true(_inventory.is_equipped(&"broquel"))
 
 
 func test_a_second_copy_still_fills_just_one_hand() -> void:

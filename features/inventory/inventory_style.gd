@@ -197,19 +197,19 @@ static func rail(rect: Rect2) -> Panel:
 	return panel
 
 
-## A round tab of the rail at spot: faint until chosen, a cream pill when chosen.
-static func rail_tab(spot: Vector2, side: float) -> Button:
+## A tab of the rail filling rect: faint until chosen, a cream plate when chosen.
+static func rail_tab(rect: Rect2) -> Button:
 	var button: Button = Button.new()
-	var pill: StyleBoxFlat = box(CREAM, int(side * 0.5))
+	var pill: StyleBoxFlat = box(CREAM, 18)
 
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override(&"normal", box(Color(1, 1, 1, 0.08), 38))
-	button.add_theme_stylebox_override(&"hover", box(Color(1, 1, 1, 0.18), 38))
+	button.add_theme_stylebox_override(&"normal", box(Color(1, 1, 1, 0.06), 18))
+	button.add_theme_stylebox_override(&"hover", box(Color(1, 1, 1, 0.16), 18))
 	button.add_theme_stylebox_override(&"pressed", pill)
 	button.add_theme_stylebox_override(&"hover_pressed", pill)
-	button.position = spot
-	button.size = Vector2(side, side)
+	button.position = rect.position
+	button.size = rect.size
 
 	return button
 

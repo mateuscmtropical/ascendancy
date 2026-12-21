@@ -13,6 +13,9 @@ const TURN_PER_PIXEL: float = 0.012
 const CAMERA_FOV_DEGREES: float = 26.0
 const CAMERA_POSITION: Vector3 = Vector3(0.0, 1.2, 4.9)
 const LOOK_AT: Vector3 = Vector3(0.0, 0.88, 0.0)
+## He opens turned a little to his left: from straight ahead the scabbard at his hip stuck out
+## sideways as far as the places round him; from here it points away behind him.
+const FIRST_TURN: float = 0.33
 ## Each light: where it shines from, colour, energy, casts a shadow. A key high on one side, as the
 ## sun falls on the hero outside, so the folds of white cloth show (from the front they vanished); a
 ## faint cool fill on the other side and a rim from behind that cuts him out of the dark plate.
@@ -95,6 +98,7 @@ func _take_body_of(hero: CharacterModel) -> void:
 		_figure = MODEL_SCENE.instantiate()
 		_figure.body_scene = hero.body_scene
 		_figure.hair_color = hero.hair_color
+		_figure.rotation.y = FIRST_TURN
 		_world.add_child(_figure)
 
 		return
@@ -115,7 +119,8 @@ func _hold(main: String, off: String) -> void:
 
 	_held.clear()
 	_held_names = [main, off]
-	WeaponMounts.mount_both(_figure, _held, off, true, main, true)
+	_mount(off, WeaponHands.OFF_BONE, WeaponHands.OFF_GRIP_BASIS)
+	_mount(main, WeaponHands.MAIN_BONE, WeaponHands.MAIN_GRIP_BASIS)
 
 	if WeaponHands.SCABBARD_WEAPONS.has(main):
 		_held.append(WeaponMounts.scabbard(_figure, main))
@@ -127,11 +132,16 @@ func _hold(main: String, off: String) -> void:
 	)
 
 
+## A weapon in the hand of that bone (none for ""). Always in the hand, so it is never slung.
+func _mount(weapon: String, bone: StringName, grip_basis: Basis) -> void:
+	WeaponMounts.mount(_figure, _held, weapon, true, WeaponMounts.sling, bone, grip_basis)
+
+
 static func _model_name(item: StringName) -> String:
 	return ItemCatalog.info(item).get("model", "").get_file().get_basename()
 
 
-## Open: drawn every frame, as sharp as the screen, facing front again. Closed: nothing runs.
+## Open: drawn every frame, as sharp as the screen, turned as at first. Closed: nothing runs.
 func _follow_visibility() -> void:
 	var is_shown: bool = is_visible_in_tree()
 
@@ -142,7 +152,7 @@ func _follow_visibility() -> void:
 	)
 
 	if is_shown and _figure != null:
-		_figure.rotation.y = 0.0
+		_figure.rotation.y = FIRST_TURN
 
 
 func _build_stage() -> void:

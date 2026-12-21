@@ -6,9 +6,13 @@ extends Control
 ## item, a faixa "Equipped". Roupa e arma mostram os status (defesa, força...) no degradê, à
 ## esquerda do ícone, como o atributo principal no painel do Genshin. A piece not worn shows, in
 ## place of its text, each stat against the piece worn in its place: green if better, red if worse
-## (Elden Ring and Dragon's Dogma 2 show the same before and after on choosing a piece).
+## (Elden Ring and Dragon's Dogma 2 show the same before and after on choosing a piece). A weapon
+## has two buttons, one for each hand (offer_hands), and the band says in which hand it is.
 
 signal action_requested(item: StringName)
+signal hand_requested(item: StringName, hand: ItemCatalog.Slot)
+## The mouse is over the button of that hand (NONE: it left).
+signal hand_pointed(hand: ItemCatalog.Slot)
 
 const PANEL_RECT: Rect2 = Rect2(1246.0, 150.0, 616.0, 780.0)
 const HEADER_HEIGHT: float = 72.0
@@ -18,6 +22,11 @@ const HERO_NAME: String = "Hero"
 const BUTTON_HEIGHT: float = 64.0
 const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equip", true: "Unequip"}
 const USE_TEXT: String = "Use"
+const HAND_TEXT: String = "%s %s"
+const HAND_FONT_SIZE: int = 23
+const HAND_GAP: float = 14.0
+## The left hand's button on the left, the right hand's on the right.
+const HANDS: Array[ItemCatalog.Slot] = [ItemCatalog.Slot.OFF_HAND, ItemCatalog.Slot.MAIN_HAND]
 const BETTER_INK: Color = Color("2f8a3f")
 const WORSE_INK: Color = Color("b0362a")
 const INK_BY_SIGN: Dictionary[int, Color] = {
@@ -37,7 +46,8 @@ var _text: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT)
 var _amount: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT, 800)
 var _band: Panel = Panel.new()
 var _band_text: Label = InventoryStyle.label("", 28, InventoryStyle.CREAM_TEXT, 800)
-var _equip: Button = Button.new()
+var _equip: Button
+var _hand_buttons: Dictionary[ItemCatalog.Slot, Button] = {}
 var _item: StringName = &""
 var _compare: VBoxContainer = VBoxContainer.new()
 
@@ -101,7 +111,7 @@ func _ready() -> void:
 	add_child(_band)
 	_band_text.position = Vector2(30.0, 16.0)
 	_band.add_child(_band_text)
-	_build_equip_button()
+	_build_buttons()
 
 
 func show_item(
@@ -133,10 +143,46 @@ func show_item(
 	_equip.disabled = false
 	_equip.visible = ItemCatalog.slot_of(item) != ItemCatalog.Slot.NONE
 	_equip.text = EQUIP_TEXT_BY_STATE[is_equipped]
+	_show_hands(false)
 
 	if not ItemCatalog.restores_of(item).is_empty():
 		_equip.visible = count > 0
 		_equip.text = USE_TEXT
+
+
+## In place of the one button, one for each hand; holding are the hands the item is in now.
+func offer_hands(holding: Array[ItemCatalog.Slot]) -> void:
+	var names: Array = holding.map(
+		func(hand: ItemCatalog.Slot) -> String: return ItemCatalog.SLOT_NAMES[hand]
+	)
+
+	_equip.visible = false
+	_show_hands(true)
+	_band_text.text = "Equipped: %s" % " and ".join(PackedStringArray(names)).to_lower()
+
+	for hand in HANDS:
+		_hand_buttons[hand].text = (
+			HAND_TEXT
+			% [EQUIP_TEXT_BY_STATE[holding.has(hand)], ItemCatalog.SLOT_NAMES[hand].to_lower()]
+		)
+
+
+## The words on the hands' buttons, left then right; none for what is not a weapon.
+func hand_texts() -> Array:
+	return (
+		HANDS
+		. map(func(hand: ItemCatalog.Slot) -> String: return _hand_buttons[hand].text)
+		. filter(func(_text: String) -> bool: return _hand_buttons[HANDS[0]].visible)
+	)
+
+
+func hand_button(hand: ItemCatalog.Slot) -> Button:
+	return _hand_buttons[hand]
+
+
+func _show_hands(is_shown: bool) -> void:
+	for hand in _hand_buttons:
+		_hand_buttons[hand].visible = is_shown
 
 
 ## Puts lines ([text, sign] from ItemStats.compare_lines) against the worn piece named worn_name
@@ -203,28 +249,50 @@ func stats_text() -> String:
 	return _stats.text if visible else ""
 
 
-## O botão grande acima da faixa: Equipar, ou Desequipar se o item já está equipado.
-func _build_equip_button() -> void:
-	var pill: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM_TEXT, int(BUTTON_HEIGHT * 0.5))
-	var pill_hover: StyleBoxFlat = InventoryStyle.box(
-		InventoryStyle.CREAM_TEXT.lightened(0.2), int(BUTTON_HEIGHT * 0.5)
+## O botão grande acima da faixa (Equipar, ou Desequipar se o item já está equipado) e, no mesmo
+## lugar, os dois das mãos.
+func _build_buttons() -> void:
+	var row: Rect2 = Rect2(
+		30.0, size.y - BAND_HEIGHT - BUTTON_HEIGHT - 16.0, size.x - 60.0, BUTTON_HEIGHT
 	)
-	var pill_disabled: StyleBoxFlat = InventoryStyle.box(
-		Color(InventoryStyle.CREAM_TEXT, 0.4), int(BUTTON_HEIGHT * 0.5)
-	)
+	var half: Vector2 = Vector2((row.size.x - HAND_GAP) * 0.5, BUTTON_HEIGHT)
 
-	_equip.focus_mode = Control.FOCUS_NONE
-	_equip.add_theme_font_override(&"font", InventoryStyle.font(800))
-	_equip.add_theme_font_size_override(&"font_size", 28)
-	_equip.add_theme_color_override(&"font_color", Color.WHITE)
-	_equip.add_theme_color_override(&"font_hover_color", Color.WHITE)
-	_equip.add_theme_color_override(&"font_pressed_color", Color.WHITE)
-	_equip.add_theme_stylebox_override(&"normal", pill)
-	_equip.add_theme_stylebox_override(&"hover", pill_hover)
-	_equip.add_theme_stylebox_override(&"pressed", pill)
-	_equip.position = Vector2(30.0, size.y - BAND_HEIGHT - BUTTON_HEIGHT - 16.0)
-	_equip.size = Vector2(size.x - 60.0, BUTTON_HEIGHT)
-	_equip.add_theme_stylebox_override(&"disabled", pill_disabled)
-	_equip.add_theme_color_override(&"font_disabled_color", Color(1.0, 1.0, 1.0, 0.6))
+	_equip = _add_pill(row, 28)
 	_equip.pressed.connect(func() -> void: action_requested.emit(_item))
-	add_child(_equip)
+
+	for hand in HANDS:
+		var spot: Vector2 = row.position + Vector2((half.x + HAND_GAP) * _hand_buttons.size(), 0.0)
+		var button: Button = _add_pill(Rect2(spot, half), HAND_FONT_SIZE)
+
+		button.pressed.connect(func() -> void: hand_requested.emit(_item, hand))
+		button.mouse_entered.connect(hand_pointed.emit.bind(hand))
+		button.mouse_exited.connect(hand_pointed.emit.bind(ItemCatalog.Slot.NONE))
+		_hand_buttons[hand] = button
+
+
+func _add_pill(rect: Rect2, font_size: int) -> Button:
+	var button: Button = Button.new()
+	var radius: int = int(BUTTON_HEIGHT * 0.5)
+	var ink: Color = InventoryStyle.CREAM_TEXT
+	var fill_by_state: Dictionary[StringName, Color] = {
+		&"normal": ink,
+		&"hover": ink.lightened(0.2),
+		&"pressed": ink,
+		&"disabled": Color(ink, 0.4),
+	}
+
+	for state in fill_by_state:
+		button.add_theme_stylebox_override(state, InventoryStyle.box(fill_by_state[state], radius))
+
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		button.add_theme_color_override(state, Color.WHITE)
+
+	button.add_theme_color_override(&"font_disabled_color", Color(1.0, 1.0, 1.0, 0.6))
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override(&"font", InventoryStyle.font(800))
+	button.add_theme_font_size_override(&"font_size", font_size)
+	button.position = rect.position
+	button.size = rect.size
+	add_child(button)
+
+	return button

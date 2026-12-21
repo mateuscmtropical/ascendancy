@@ -30,7 +30,6 @@ var _views: Dictionary[String, Callable] = {
 	"badge_loot": _badge_and_loot,
 	"consumables": _show_consumables,
 	"apparel": _show_tab.bind(ItemCatalog.Tab.APPAREL),
-	"equipment": _show_tab.bind(ItemCatalog.Tab.EQUIPMENT),
 	"outfit": _show_outfit,
 	"boar_loot": _boar_loot,
 	"death": _die_to_wolves,
