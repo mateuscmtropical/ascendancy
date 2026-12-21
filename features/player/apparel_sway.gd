@@ -14,6 +14,8 @@ extends SpringBoneSimulator3D
 # interpolação de física do projeto.
 
 const BONE_PREFIX: String = "sway_"
+## Os do penacho do elmo do cavaleiro, que pendem da cabeça e não têm parede no quadril.
+const PLUME_PREFIX: String = "plume_"
 const ROOT_SUFFIX: String = "_0"
 ## Quanto o pano volta ao lugar de descanso, quanto pesa e quanto o ar o freia.
 const STIFFNESS: float = 0.3
@@ -70,8 +72,10 @@ var _padding: float = 0.0
 ## Põe em body os ossos soltos que a peça (esqueleto piece) traz e devolve o simulador que os
 ## balança, já filho de body; null se a peça não traz nenhum. padding: quanto a armadura sob o pano
 ## passa do corpo (as cápsulas crescem isso).
-static func attach(piece: Skeleton3D, body: Skeleton3D, padding: float = 0.0) -> ApparelSway:
-	var bones: Array = sway_bones(piece)
+static func attach(
+	piece: Skeleton3D, body: Skeleton3D, padding: float = 0.0, prefix: String = BONE_PREFIX
+) -> ApparelSway:
+	var bones: Array = sway_bones(piece, prefix)
 	var sway: ApparelSway
 
 	if bones.is_empty():
@@ -89,9 +93,9 @@ static func attach(piece: Skeleton3D, body: Skeleton3D, padding: float = 0.0) ->
 
 
 ## Os ossos soltos de um esqueleto, em ordem (corrente a corrente, de cima para baixo).
-static func sway_bones(skeleton: Skeleton3D) -> Array:
+static func sway_bones(skeleton: Skeleton3D, prefix: String = BONE_PREFIX) -> Array:
 	var bones: Array = range(skeleton.get_bone_count()).map(skeleton.get_bone_name).filter(
-		func(bone_name: String) -> bool: return bone_name.begins_with(BONE_PREFIX)
+		func(bone_name: String) -> bool: return bone_name.begins_with(prefix)
 	)
 
 	bones.sort()
@@ -129,7 +133,8 @@ func _hang(bones: Array) -> void:
 	for capsule: Array in BODY_CAPSULES:
 		_add_capsule(capsule[0], capsule[1], capsule[2] + _padding, capsule[3])
 
-	_add_front_wall()
+	if roots[0].begins_with(BONE_PREFIX):
+		_add_front_wall()
 
 
 func _hang_chain(index: int, root: String, bones: Array) -> void:

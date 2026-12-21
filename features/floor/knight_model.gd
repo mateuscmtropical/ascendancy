@@ -21,16 +21,20 @@ const SPIN_CLIP: StringName = &"wide_spin"
 const SPIN_SECONDS: Vector2 = Vector2(0.6, 1.0)
 const EYES_MATERIAL: String = "M_KnightEyes"
 const VEINS_MATERIAL: String = "M_KnightVeins"
+const PANELS_MATERIAL: String = "M_KnightPanels"
 const RUNES_MATERIAL: String = "M_KnightRunes"
 const GLOW_COLOR: Color = Color(0.3, 0.65, 1.0)
 const CALM_GLOW: float = 2.0
 const KINDLED_GLOW: float = 7.0
+## As placas inteiras acesas brilham menos que os fios, para não virarem branco.
+const PANELS_SHARE: float = 0.55
 const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
 const SPARKS: int = 28
 
 var _eyes: StandardMaterial3D
 var _veins: StandardMaterial3D
+var _panels: StandardMaterial3D
 var _runes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
 var _sparks: CPUParticles3D = CPUParticles3D.new()
@@ -47,12 +51,16 @@ func _ready() -> void:
 	_add_clips()
 	_hold(sword, skeleton)
 	ApparelSway.attach(skeleton, skeleton, ApparelSway.KNIGHT_PADDING)
+	ApparelSway.attach(skeleton, skeleton, 0.0, ApparelSway.PLUME_PREFIX)
 	_eyes = _own_material(_body, EYES_MATERIAL)
 	_veins = _own_material(_body, VEINS_MATERIAL)
+	_panels = _own_material(_body, PANELS_MATERIAL)
 	_runes = _own_material(sword, RUNES_MATERIAL)
 
 	for material in [_eyes, _veins, _runes]:
 		_glow(material, CALM_GLOW)
+
+	_glow(_panels, CALM_GLOW * PANELS_SHARE)
 
 	_add_sparks(sword)
 	add_child(_trail)
@@ -87,6 +95,8 @@ func kindle() -> void:
 
 	for material in [_eyes, _veins, _runes]:
 		_glow(material, KINDLED_GLOW)
+
+	_glow(_panels, KINDLED_GLOW * PANELS_SHARE)
 
 
 func is_kindled() -> bool:

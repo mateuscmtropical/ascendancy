@@ -59,6 +59,20 @@ func test_the_cape_brings_its_loose_cloth() -> void:
 	assert_gte(_skeleton.find_bone(SWAY_ROOT), 0)
 
 
+func test_the_plume_hangs_loose_from_the_head() -> void:
+	var helm: MeshInstance3D = PlayerOutfit.put_on(&"elmo_cavaleiro", _skeleton, "male")
+	var root: int = _skeleton.find_bone("plume_0_0")
+
+	assert_gte(root, 0)
+	assert_eq(_skeleton.get_bone_name(_skeleton.get_bone_parent(root)), &"Head")
+	assert_eq(_skeleton.find_children("*", "ApparelSway", false, false).size(), 1)
+
+	helm.queue_free()
+	await wait_frames(2)
+
+	assert_eq(_skeleton.find_children("*", "ApparelSway", false, false).size(), 0)
+
+
 func test_the_veins_come_lit_from_the_model() -> void:
 	for piece in LIT_PIECES:
 		var mesh: MeshInstance3D = PlayerOutfit.put_on(piece, _skeleton, "male")

@@ -110,7 +110,8 @@ func test_the_knight_set_shows_on_the_body() -> void:
 func test_the_whole_knight_set_replaces_the_clothes_and_comes_off() -> void:
 	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
 	var clothes: Array = skeleton.get_children().filter(
-		func(child: Node) -> bool: return child.name.contains("_Ranger_")
+		func(child: Node) -> bool:
+			return child.name.contains("_Ranger_") or child.name == &"Head_Skin"
 	)
 	var hair: Array = skeleton.get_children().filter(PlayerOutfit.is_hair)
 	var is_shown: Callable = func(part: Node3D) -> bool: return part.visible

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boss_knight_helm as helm  # noqa: E402
 import build_apparel as apparel  # noqa: E402
 from boss_knight_armor import (  # noqa: E402
-    MAIL, PLATE, RIM, TABARD, cup_ring, dome, drop_trinkets, facing, hanging_sheet, hoop, light_up, only, plate,
+    MAIL, PLATE, RIM, TABARD, cup_ring, dome, drop_trinkets, facing, hanging_sheet, hoop, light_up, only, plate, scales,
     shoulders, spike, tasset, torn, trunk, vein, zigzag,
 )
 
@@ -63,11 +63,12 @@ def breastplate(armature, body, sleeves, legs) -> list:
     calf = apparel.bone_head(armature, "calf_l").z
     hip = {side: apparel.bone_head(armature, f"thigh_{side}") for side in ("l", "r")}
     _, _, hip_y = apparel.body_ring([legs], pelvis.z, 0.05)
+    bracers = apparel.shell(armature, sleeves, "bracais", 0.014, lambda g, p, s: not apparel.is_hand(g) and not g.startswith("lowerarm"), MAIL)
 
     return [
         *trunk(armature, body, legs), *shoulders(armature),
         apparel.shell(armature, body, "cota", 0.008, lambda g, p, s: True, MAIL),
-        apparel.shell(armature, sleeves, "bracais", 0.014, lambda g, p, s: not apparel.is_hand(g) and not g.startswith("lowerarm"), MAIL),
+        bracers, *arm_scales(armature, bracers, ("upperarm", "lowerarm"), (0.60, 0.72)),
         apparel.shell(armature, legs, "calcao", 0.008, lambda g, p, s: not g.startswith(("thigh", "calf", "foot")), MAIL),
         *(piece for side, step in ((side, step) for side in hip for step in range(2)) for piece in tasset(armature, side, hip[side], step)),
         hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.08), 0.105, calf - 0.05, 9),
@@ -79,6 +80,16 @@ def near(armature, point: Vector, joint: str, reach: float = 0.07) -> bool:
     return any((point - apparel.bone_head(armature, f"{joint}_{side}")).length < reach for side in ("l", "r"))
 
 
+def arm_scales(armature, shell, bones: tuple, shares: tuple) -> list:
+    """As escamas acesas do lado de fora dos dois braços, sobre a casca deles."""
+    tree = apparel.back_tree([shell])
+
+    return [
+        piece for side in ("l", "r")
+        for piece in scales(armature, tree, *(apparel.bone_head(armature, f"{bone}_{side}") for bone in bones), shares, only(f"{bones[0]}_{side}"))
+    ]
+
+
 def gauntlets(armature, sleeves) -> list:
     """Manoplas: avambraços e manoplas (cascas do braço), punhos em sino, cotoveleiras com espinho, uma aleta atrás do
     punho e uma rachadura de luz com um galho no antebraço."""
@@ -86,7 +97,8 @@ def gauntlets(armature, sleeves) -> list:
     tree = apparel.back_tree([forearms])
 
     return [
-        forearms, apparel.shell(armature, sleeves, "manoplas", 0.008, lambda g, p, s: apparel.is_hand(g) or near(armature, p, "hand"), PLATE),
+        forearms, *arm_scales(armature, forearms, ("lowerarm", "hand"), (0.24, 0.36, 0.48)),
+        apparel.shell(armature, sleeves, "manoplas", 0.008, lambda g, p, s: apparel.is_hand(g) or near(armature, p, "hand"), PLATE),
         *(piece for side in ("l", "r") for piece in arm(armature, side, tree)),
     ]
 

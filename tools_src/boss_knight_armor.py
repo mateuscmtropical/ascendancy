@@ -21,7 +21,7 @@ from mathutils import Vector
 import build_apparel as apparel
 
 PLATE, RIM, MAIL, TABARD, LEATHER = "M_KnightPlate", "M_KnightRim", "M_KnightMail", "M_KnightCloth", "M_KnightLeather"
-EYES, VEINS, CREST = "M_KnightEyes", "M_KnightVeins", "M_KnightCrest"
+EYES, VEINS, CREST, PANELS = "M_KnightEyes", "M_KnightVeins", "M_KnightCrest", "M_KnightPanels"
 # cor linear, rugosidade, metal (a tabela que build_apparel.py lê)
 apparel.CLOTH.update({
     PLATE: ((0.020, 0.028, 0.065), 0.34, 0.85),
@@ -32,9 +32,10 @@ apparel.CLOTH.update({
     EYES: ((0.05, 0.40, 1.0), 0.4, 0.0),
     VEINS: ((0.05, 0.40, 1.0), 0.4, 0.0),
     CREST: ((0.015, 0.09, 0.55), 0.8, 0.0),
+    PANELS: ((0.10, 0.48, 1.0), 0.35, 0.0),
 })
 # força da emissão no .glb (o Godot importa como emission); o KnightModel ainda a sobe na segunda fase
-GLOW = {EYES: 4.0, VEINS: 4.0, CREST: 0.35}
+GLOW = {EYES: 4.0, VEINS: 4.0, CREST: 0.35, PANELS: 1.3}  # PANELS: placas inteiras, claras sem estourar no branco
 VEIN_RISE = 0.003  # quanto a rachadura acesa sai da chapa
 VEIN_WIDTH = 0.004
 PLATE_THICKNESS = 0.012
@@ -155,6 +156,29 @@ def crack(armature, at: Vector, axis: Vector, size: float, depth: float, weights
     return strip(armature, "racha", spots, weights)
 
 
+def scales(armature, tree, start: Vector, end: Vector, shares: tuple, weights) -> list:
+    """Escamas acesas em V no lado de fora de um braço (o de cima, com ele aberto): levadas à superfície da árvore."""
+    axis = (end - start).normalized()
+    out = (Vector((0.0, 0.0, 1.0)) - axis * axis.z).normalized()
+    side = axis.cross(out)
+    made = []
+
+    for share in shares:
+        rows = [[], []]
+
+        for column, edge in ((column, edge) for column in range(-3, 4) for edge in (0, 1)):
+            turn = column * 0.30
+            way = out * math.cos(turn) + side * math.sin(turn)
+            half = 0.013 * (1.0 - (column / 3.0) ** 2) + 0.002
+            base = start.lerp(end, share) + axis * ((edge * 2 - 1) * half - 0.006 * abs(column))
+            hit = tree.ray_cast(base + way * 0.25, -way)[0] or base + way * 0.065
+            rows[edge].append(hit + way * 0.006)
+
+        made.append(plate(armature, "escama", rows, weights, PANELS, False, 0.0))
+
+    return made
+
+
 def strip(armature, name: str, spots: list, weights):
     """Faixa fina acesa por pontos (ponto, normal) sobre uma chapa."""
     rows = [[], []]
@@ -178,8 +202,8 @@ def zigzag(start: Vector, end: Vector, steps: int, reach: float, seed: int) -> l
 # ---------- shoulders ----------
 
 def shoulders(armature) -> list:
-    """Três cúpulas de cada lado, mais largas que o braço; a de cima com uma guarda em pé ao lado do pescoço e um
-    leque de cinco espinhos em lâmina, mais dois na segunda: a silhueta da figura está aqui."""
+    """Três cúpulas em camadas de cada lado, mais largas que o braço, e na de cima os espinhos longos: a silhueta da
+    figura está aqui."""
     return [piece for side in ("l", "r") for piece in shoulder(armature, side)]
 
 
@@ -198,12 +222,9 @@ def shoulder(armature, side: str) -> list:
     top = joint + Vector((sign * 0.012, 0.0, 0.055))
     up = (Vector((0.0, 0.0, 1.0)) + out * 0.55).normalized()
     second, third = joint + along * 0.085 + out * 0.01, joint + along * 0.15 + out * 0.008
-    neck_guard = [
-        [top + Vector((sign * (0.025 * lift - 0.055), -0.10 * math.cos(math.pi * step / 8.0), 0.05 + 0.10 * lift * math.sin(math.pi * (step + 0.6) / 9.2))) for step in range(9)]
-        for lift in (0.0, 0.5, 1.0)
-    ]
-    aims = [((up + out * 0.2 + Vector((0.0, tilt, 0.0))).normalized(), length) for tilt, length in ((-0.7, 0.14), (-0.35, 0.22), (0.0, 0.32), (0.35, 0.22), (0.7, 0.14))]
-    low_aim = (out + Vector((0.0, 0.0, -0.25))).normalized()
+    # à direita um espinho grande, à esquerda dois, longos e limpos
+    spikes = {"r": ((0.62, 0.0, 0.36),), "l": ((0.45, -0.12, 0.33), (1.15, 0.18, 0.30))}[side]
+    aims = [(Vector((sign * lean, tilt, 1.0)).normalized(), length) for lean, tilt, length in spikes]
 
     return [
         dome(armature, "ombro_a", top, up, 0.165, 0.10, held, PLATE, sides=10),
@@ -211,9 +232,7 @@ def shoulder(armature, side: str) -> list:
         dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.10, 0.06, swung, PLATE, sides=10),
         *(crack(armature, top, up, 0.165, 0.10, held, spin, seed) for spin, seed in ((-0.9 * sign, 1), (2.6, 2))),
         crack(armature, second, up.lerp(out, 0.45), 0.125, 0.075, swung, -1.2 * sign, 3),
-        plate(armature, "ombro_gorjal", neck_guard, held, RIM, False),
-        *(spike(armature, "ombro_ponta", top + aim * 0.105, aim, 0.03, length, held, RIM, squash=0.4, sides=6) for aim, length in aims),
-        *(spike(armature, "ombro_ponta", second + low_aim * 0.11 + Vector((0.0, tilt, 0.0)), low_aim, 0.016, 0.09, swung, RIM, squash=0.4, sides=6) for tilt in (-0.035, 0.035)),
+        *(spike(armature, "ombro_ponta", top + aim * 0.085, aim, 0.03, length, held, RIM, rows=3, squash=0.7, sides=6) for aim, length in aims),
     ]
 
 
@@ -307,14 +326,26 @@ def cuirass(armature, body, low: float, high: float) -> list:
 
         return [[around(share - slope * abs(column) / reach + bends[column] + lift, grow)[column % CUIRASS_SIDES] for column in bends] for lift in (0.0, 0.011)]
 
+    def leaf(share: float, reach: int, slope: float, height: float) -> list:
+        """Uma folha acesa em V: grossa no meio, subindo e afinando para os lados, rente à placa de baixo dela."""
+        rows = []
+
+        for edge in (-0.5, 0.5):
+            spots = [(column, share + slope * abs(column) / reach + edge * (height * (1.0 - (column / reach) ** 2) + 0.006)) for column in range(-reach, reach + 1)]
+            peaks = [0.20 + 0.36 * max(0.0, math.cos(2.0 * math.pi * column / CUIRASS_SIDES)) ** 3 for column, _spot in spots]
+            rows.append([around(spot, 0.022 if spot < peak + 0.02 else 0.010)[column % CUIRASS_SIDES] for (column, spot), peak in zip(spots, peaks)])
+
+        return rows
+
     low_hold, chest_hold = only("spine_01", "spine_02"), only("spine_02", "spine_03")
 
     return [
         plate(armature, "couraca", [around(step / 8.0, 0.0) for step in range(9)], hold, PLATE),
         plate(armature, "ventre", [belly(step / 3.0, 0.012) for step in range(4)], low_hold, PLATE),
         plate(armature, "ventre_aro", [belly(1.0, 0.017, lift) for lift in (-0.012, 0.012)], low_hold, RIM),
-        *(plate(armature, "costela", rib(share, 0.009, 4, 0.22, seed), chest_hold, VEINS, False, 0.0) for seed, share in enumerate((0.60, 0.69, 0.78))),
-        *(plate(armature, "costela", rib(share, 0.021, 3, 0.12, seed + 5), low_hold, VEINS, False, 0.0) for seed, share in enumerate((0.16, 0.26, 0.36))),
+        *(plate(armature, "costela", rib(share, 0.009, 4, 0.22, seed), chest_hold, VEINS, False, 0.0) for seed, share in enumerate((0.60, 0.68))),
+        *(plate(armature, "folha", leaf(share, reach, 0.13, 0.082), low_hold, PANELS, False, 0.0) for share, reach in ((0.11, 2), (0.21, 3), (0.31, 3), (0.41, 4))),
+        *(plate(armature, "folha", leaf(share, 2, 0.05, 0.06), chest_hold, PANELS, False, 0.0) for share in (0.74, 0.82)),
     ]
 
 
@@ -329,6 +360,7 @@ def trunk(armature, body, legs) -> list:
     return [
         *cuirass(armature, body, pelvis + 0.15, neck.z - 0.045),
         plate(armature, "gorjal", [hoop(neck, 0.150, 0.150, neck.z - 0.075), hoop(neck, 0.125, 0.128, neck.z - 0.03), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
+        plate(armature, "gorjal_luz", [hoop(neck, 0.158, 0.158, neck.z - 0.066, 7, -0.42, 0.84, False), hoop(neck, 0.135, 0.139, neck.z - 0.034, 7, -0.6, 1.2, False)], throat, PANELS, False, 0.0),
         plate(armature, "gorjal_barra", [hoop(neck, 0.155, 0.155, neck.z - 0.082), hoop(neck, 0.152, 0.152, neck.z - 0.066)], throat, RIM),
         plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),
         *fauld(armature, legs, (waist_center, waist_x, waist_y), pelvis),
@@ -348,6 +380,11 @@ def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
         middle = center.lerp(hip_center, share)
         wide, deep = half_x + (hip_x - half_x) * share + grow, half_y + (hip_y - half_y) * share + grow
         hold = only("pelvis") if step else only("spine_01", "pelvis")
+        # as faixas acesas do quadril, dos dois lados do pano
+        pieces += [
+            plate(armature, "fraldao_luz", [hoop(middle, wide + grown, deep + grown, low + lift, 7, turn, 0.62, False) for grown, lift in ((0.008, 0.044), (0.019, 0.012))], hold, PANELS, False, 0.0)
+            for turn in (0.42, -1.04)
+        ]
         pieces.append(plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE))
 
     return pieces

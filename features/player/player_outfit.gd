@@ -35,9 +35,12 @@ const FEMALE_PREFIX: String = "Female_"
 const CLOTH_PADDING: Dictionary[StringName, float] = {
 	&"capa_cavaleiro": ApparelSway.KNIGHT_PADDING,
 }
-## A roupa do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha -> peças que
+## A roupa (e a cabeça) do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha -> peças que
 ## juntas a cobrem inteira. Sem isso a ombreira, as braçadeiras e o cinto dele furavam as placas.
 const COVERED_BY: Dictionary[String, Array] = {
+	"Head_Skin": [&"elmo_cavaleiro"],
+	"Eyes": [&"elmo_cavaleiro"],
+	"Eyebrows": [&"elmo_cavaleiro"],
 	"_Ranger_Body": [&"peitoral_cavaleiro"],
 	"_Ranger_Acc_": [&"peitoral_cavaleiro"],
 	"_Ranger_Arms_Bracer": [&"manoplas_cavaleiro"],
@@ -145,8 +148,11 @@ func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
 static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshInstance3D:
 	var scene: Node = (load(WORN_PATH % [item, sex]) as PackedScene).instantiate()
 	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	var sway: ApparelSway = ApparelSway.attach(
-		mesh.get_parent() as Skeleton3D, skeleton, CLOTH_PADDING.get(item, 0.0)
+	var loose: Skeleton3D = mesh.get_parent()
+	var padding: float = CLOTH_PADDING.get(item, 0.0)
+	var sways: Array = [ApparelSway.BONE_PREFIX, ApparelSway.PLUME_PREFIX].map(
+		func(prefix: String) -> ApparelSway:
+			return ApparelSway.attach(loose, skeleton, padding, prefix)
 	)
 
 	mesh.get_parent().remove_child(mesh)
@@ -156,7 +162,7 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 	mesh.skeleton = NodePath("..")
 	mesh.layers = CharacterModel.BODY_LAYER
 
-	if sway != null:
+	for sway: ApparelSway in sways.filter(is_instance_valid):
 		mesh.tree_exited.connect(sway.queue_free)
 
 	return mesh
@@ -170,7 +176,7 @@ static func is_covered(cloth: String, items: Array[StringName]) -> bool:
 
 
 func _is_hero_cloth(child: Node) -> bool:
-	return child is MeshInstance3D and child.name.contains("_Ranger_")
+	return child is MeshInstance3D and COVERED_BY.keys().any(child.name.contains)
 
 
 static func is_hair(child: Node) -> bool:

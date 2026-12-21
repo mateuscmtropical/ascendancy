@@ -14,6 +14,8 @@ const OUTPUT_ARGUMENT: String = "--shot-out="
 ## clipe, instante (s), velocidade (m/s), arma na mão, duas mãos, ângulo da câmera (graus; 0 =
 ## frente, 90 = lado esquerdo, 180 = costas)
 const SHOTS: Array[Array] = [
+	[&"ual1/Idle", 0.6, 0.0, false, false, 0.0],
+	[&"ual1/Idle", 0.6, 0.0, false, false, 40.0],
 	[&"melee/Idle_Armed", 0.5, 0.0, true, false, 25.0],
 	[&"combat/Run", 0.45, 5.0, false, false, 90.0],
 	[&"combat/Run", 0.7, 5.0, false, false, 150.0],
@@ -33,7 +35,7 @@ const ONE_SHOT_CLIPS: Dictionary[StringName, StringName] = {
 	&"melee/Roll_Armed": &"melee/Run_Armed",
 	&"melee/Heavy_Overhead_2H": &"melee/Idle_Armed_2H",
 }
-const COLUMNS: int = 6
+const COLUMNS: int = 7
 const TILE: Vector2i = Vector2i(560, 756)
 
 var _player: PlayerController
