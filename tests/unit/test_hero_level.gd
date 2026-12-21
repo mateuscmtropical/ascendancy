@@ -83,6 +83,24 @@ func test_a_boss_met_at_his_level_takes_and_gives_as_before() -> void:
 	assert_eq(HeroLevel.blow_scale(_bandit()), 1.0, "bicho comum fica como era")
 
 
+func test_the_shield_pays_for_a_boss_blow_what_it_pays_for_any_other() -> void:
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+	var toward: Vector3 = (_player.get_node("CharacterModel") as Node3D).global_basis.z
+	var origin: Vector3 = _player.global_position + Vector3.UP + toward * 0.5
+	var spent: Array[float] = []
+
+	fighter.set_blocking(true)
+
+	for author: Creature in [_bandit(), autofree(Boss.new(&"boss_2"))]:
+		var before: float = _vitals.value(Vitals.Pool.STAMINA)
+
+		_combat.take_world_impact(Impact.new(origin, -toward, 1.2, 50.0), author)
+		spent.append(before - _vitals.value(Vitals.Pool.STAMINA))
+
+	assert_gt(spent[0], 10.0, "o escudo segurou")
+	assert_almost_eq(spent[1], spent[0], 1.0, "o nível do chefe não cansa mais o braço")
+
+
 func test_a_potion_fills_the_same_part_of_a_bigger_bar() -> void:
 	var inventory: Inventory = _player.get_node("Inventory")
 	var shares: Array[float] = []

@@ -29,6 +29,7 @@ func test_the_button_leaves_no_level_up_to_show() -> void:
 	_panel.set_everything(true)
 	_panel.set_everything(false)
 
+	assert_false(notice.is_banner_shown(), 'no "Level 100" left on the screen')
 	assert_eq(notice.pending_levels, 0)
 	assert_eq(notice.gained_lines(), ["Level  1  →  1", "Coins  +0"])
 

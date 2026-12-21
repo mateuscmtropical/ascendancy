@@ -334,7 +334,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var toward_strike: Vector3 = impact.nearest_point_to(chest) - chest
 	var energy: float = impact.energy_at(chest + toward_strike.limit_length(BODY_RADIUS))
 	var author: Node = BlowAuthor.of(context)
-	var damage: float = Vitals.damage_from_energy(energy) * HeroLevel.blow_scale(author)
+	var level_scale: float = HeroLevel.blow_scale(author)
+	var damage: float = Vitals.damage_from_energy(energy) * level_scale
 
 	if _is_out or author == player or damage <= 0.0 or dodge.is_invulnerable():
 		return
@@ -342,7 +343,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_in_town:
 		return
 
-	var through_shield: float = _through_shield(damage, -impact.direction)
+	var through_shield: float = _through_shield(damage, -impact.direction, level_scale)
 	var is_held: bool = through_shield < damage
 
 	damage = vitals.after_defense(through_shield)
@@ -365,8 +366,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
 ## golpe vem é o contrário do rumo dele, não a origem: a mordida de um bicho colado passa do peito
-## e a origem cai atrás das costas.
-func _through_shield(damage: float, toward_attacker: Vector3) -> float:
+## e a origem cai atrás das costas. A stamina paga o golpe sem level_scale: a barra dela quase não
+## cresce com o nível, e o chefe cansaria o escudo em dois golpes.
+func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float) -> float:
 	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
 	var facing: Vector3 = model.global_basis.z
 	var is_facing: bool = (
@@ -377,7 +379,7 @@ func _through_shield(damage: float, toward_attacker: Vector3) -> float:
 	if not fighter.is_blocking() or not is_facing:
 		return damage
 
-	if not vitals.spend(Vitals.Pool.STAMINA, held * SHIELD_STAMINA_SHARE):
+	if not vitals.spend(Vitals.Pool.STAMINA, held / level_scale * SHIELD_STAMINA_SHARE):
 		return damage
 
 	blocked.emit(held)
