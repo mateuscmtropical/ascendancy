@@ -41,10 +41,6 @@ const VOW_BLAST: Vector4 = Vector4(1.5, 40.0, 4.5, 360.0)
 const SECOND_PHASE_RECOVER: float = 0.85
 ## A lâmina risca o ar deste tempo antes do acerto até este depois.
 const CUT_SPAN: Vector2 = Vector2(0.18, 0.12)
-const STRIKE_HEIGHT: float = 1.0
-## Com folga, para a energia chegar inteira ao peito do herói.
-const HIT_RADIUS: float = 0.6
-const SLAM_DUST_HEIGHT: float = 2.2
 
 var boss_id: StringName
 var phase: int = 1
@@ -269,17 +265,8 @@ func _chase(delta: float) -> void:
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
 	var names: Array = BossCatalog.moves_in_reach(boss_id, phase, distance, _wants_punish)
-	var fresh: Array = names.filter(func(move: StringName) -> bool: return move != _last_move)
-	var choices: Array = fresh if not fresh.is_empty() else names
-	var weights: PackedFloat32Array = PackedFloat32Array()
 
-	if choices.is_empty():
-		return &""
-
-	for move: StringName in choices:
-		weights.append(_info["moves"][move].get("weight", 1.0))
-
-	return choices[_random.rand_weighted(weights)]
+	return BossChain.pick(names, _info["moves"], _last_move, _random)
 
 
 func _start_move(move: StringName, is_chained: bool = false) -> void:
@@ -374,32 +361,9 @@ func _hop_along(step: Vector3) -> void:
 		_boss_body().hop(sin(share * PI) * _move["hop"])
 
 
-## O acerto: pega o herói se ele está no alcance e dentro do arco; a poeira sobe onde a arma bate.
 func _land(strike: Vector4, is_slam: bool) -> void:
-	var to_prey: Vector3 = _flat(prey.global_position - global_position)
-	var forward: Vector3 = global_basis.z
-	var is_ring: bool = strike.w >= 360.0
-	var is_in_arc: bool = is_ring or forward.angle_to(to_prey) <= deg_to_rad(strike.w * 0.5)
-	var direction: Vector3 = to_prey.normalized() if not to_prey.is_zero_approx() else forward
-	var chest: Vector3 = prey.global_position + Vector3.UP * STRIKE_HEIGHT
-
 	_voice.sound(CreatureVoice.Phase.STRIKE)
-
-	if is_slam:
-		_raise_dust(global_position + (Vector3.ZERO if is_ring else forward * strike.z * 0.7))
-
-	if to_prey.length() > strike.z or not is_in_arc or PlayerCombat.is_fallen(prey):
-		return
-
-	# Lá no alto (pulo de montaria, voo do modo GM) o golpe passa por baixo.
-	if absf(prey.global_position.y - global_position.y) > strike.z:
-		return
-
-	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), self)
-
-
-func _raise_dust(point: Vector3) -> void:
-	FallDust.burst(get_parent(), point, SLAM_DUST_HEIGHT)
+	BossStrike.land(self, prey, strike, is_slam)
 
 
 func _stay_open(_delta: float) -> void:

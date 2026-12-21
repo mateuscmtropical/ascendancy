@@ -1,0 +1,33 @@
+class_name BossStrike
+extends RefCounted
+## O acerto de um golpe de chefe (Boss) no mundo: quem ele pega e a poeira onde a arma bate.
+
+const STRIKE_HEIGHT: float = 1.0
+## Com folga, para a energia chegar inteira ao peito do herói.
+const HIT_RADIUS: float = 0.6
+const SLAM_DUST_HEIGHT: float = 2.2
+
+
+## Pega o herói se ele está no alcance e dentro do arco de strike (BossCatalog); is_slam levanta
+## poeira.
+static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> void:
+	var offset: Vector3 = prey.global_position - boss.global_position
+	var to_prey: Vector3 = Vector3(offset.x, 0.0, offset.z)
+	var forward: Vector3 = boss.global_basis.z
+	var is_ring: bool = strike.w >= 360.0
+	var is_in_arc: bool = is_ring or forward.angle_to(to_prey) <= deg_to_rad(strike.w * 0.5)
+	var direction: Vector3 = to_prey.normalized() if not to_prey.is_zero_approx() else forward
+	var chest: Vector3 = prey.global_position + Vector3.UP * STRIKE_HEIGHT
+	var ahead: Vector3 = Vector3.ZERO if is_ring else forward * strike.z * 0.7
+
+	if is_slam:
+		FallDust.burst(boss.get_parent(), boss.global_position + ahead, SLAM_DUST_HEIGHT)
+
+	if to_prey.length() > strike.z or not is_in_arc or PlayerCombat.is_fallen(prey):
+		return
+
+	# Lá no alto (pulo de montaria, voo do modo GM) o golpe passa por baixo.
+	if absf(offset.y) > strike.z:
+		return
+
+	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), boss)
