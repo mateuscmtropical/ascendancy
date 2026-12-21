@@ -64,6 +64,7 @@ func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
 	_target.position = Vector3(0.0, 0.0, 2.5)
 	_wake()
 	_boss.phase = 2
+	_boss._end_vow()
 
 	for turn in 40:
 		_boss._start_move(&"cross_cuts")

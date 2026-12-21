@@ -65,7 +65,8 @@ func test_every_blow_can_go_on_near_and_far() -> void:
 		var info: Dictionary = KnightMoves.MOVES[move]
 
 		_boss._weapon = info.get("draws", info["with"])
-		assert_gt(_ways_on(move, 2.5).size(), 0, "%s, near" % move)
+		# quem recua no golpe (parting_cut) acaba longe do herói
+		assert_gt(_ways_on(move, 2.5 + _retreat(info)).size(), 0, "%s, near" % move)
 		assert_gt(_ways_on(move, 5.0).size(), 0, "%s, far" % move)
 
 
@@ -134,6 +135,12 @@ func _followers(move: StringName, distance: float) -> Dictionary[StringName, boo
 	_boss._weapon = KnightMoves.MOVES[move]["with"]
 
 	return seen
+
+
+func _retreat(info: Dictionary) -> float:
+	return info.get("steps", []).reduce(
+		func(sum: float, step: Vector3) -> float: return sum - minf(step.z, 0.0), 0.0
+	)
 
 
 func _ways_on(move: StringName, distance: float) -> Array:

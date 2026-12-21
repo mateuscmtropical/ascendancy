@@ -12,6 +12,9 @@ const BOSS_CLIPS: Array[StringName] = [
 const MAX_TURN_DEGREES: float = 80.0
 const SAMPLE_SECONDS: float = 1.0 / 60.0
 const SEAM_DEGREES: float = 20.0
+const SEAM_BONES: Array[String] = [
+	"pelvis", "spine_03", "upperarm_r", "lowerarm_r", "hand_r", "lowerarm_l", "hand_l"
+]
 const LEAST_REACH: Dictionary[StringName, float] = {KnightArms.SWORD: 1.0, KnightArms.DAGGERS: 0.7}
 
 var _model: KnightModel
@@ -171,12 +174,11 @@ func _assert_joined(before: StringName, next: StringName) -> void:
 
 ## O maior ângulo entre os ossos dos braços e do tronco em dois instantes ([clipe, segundos]).
 func _apart(one: Array, other: Array) -> float:
-	var turns: Array = ["pelvis", "spine_03", "upperarm_r", "lowerarm_r", "hand_r", "lowerarm_l"].map(
-		func(bone: String) -> float:
-			return rad_to_deg(_turn_at(one, bone).angle_to(_turn_at(other, bone)))
-	)
+	return SEAM_BONES.map(_angle_of.bind(one, other)).max()
 
-	return turns.max()
+
+func _angle_of(bone: String, one: Array, other: Array) -> float:
+	return rad_to_deg(_turn_at(one, bone).angle_to(_turn_at(other, bone)))
 
 
 func _turn_at(when: Array, bone: String) -> Quaternion:
@@ -186,23 +188,17 @@ func _turn_at(when: Array, bone: String) -> Quaternion:
 
 
 func _fastest_turn(animation: Animation, bone: String) -> float:
-	var track: int = _track_of(animation, bone)
+	var samples: Array = range(int(animation.length / SAMPLE_SECONDS))
 
-	return (
-		range(int(animation.length / SAMPLE_SECONDS))
-		. map(
-			func(sample: int) -> float:
-				var seconds: float = sample * SAMPLE_SECONDS
-				var from: Quaternion = animation.rotation_track_interpolate(track, seconds)
+	return samples.map(_turn_after.bind(animation, _track_of(animation, bone))).max()
 
-				return rad_to_deg(
-					from.angle_to(
-						animation.rotation_track_interpolate(track, seconds + SAMPLE_SECONDS)
-					)
-				)
-		)
-		. max()
-	)
+
+## Quanto o osso vira do quadro sample ao seguinte.
+func _turn_after(sample: int, animation: Animation, track: int) -> float:
+	var from: Quaternion = animation.rotation_track_interpolate(track, sample * SAMPLE_SECONDS)
+	var to: Quaternion = animation.rotation_track_interpolate(track, (sample + 1) * SAMPLE_SECONDS)
+
+	return rad_to_deg(from.angle_to(to))
 
 
 func _track_of(animation: Animation, bone: String) -> int:
