@@ -24,7 +24,11 @@ const APPAREL_SLOTS: Array[ItemCatalog.Slot] = [
 ## A malha da peça no corpo de cada sexo (o mesmo esqueleto, proporções diferentes).
 const WORN_PATH: String = "res://art/apparel/%s_%s.glb"
 ## Elmo e capuz cobrem o cabelo (as sobrancelhas ficam).
-const HIDES_HAIR: Dictionary[StringName, bool] = {&"elmo_ferro": true, &"capuz": true}
+const HIDES_HAIR: Dictionary[StringName, bool] = {
+	&"elmo_ferro": true,
+	&"capuz": true,
+	&"elmo_cavaleiro": true,
+}
 const HAIR_PREFIX: String = "Hair_"
 const FEMALE_PREFIX: String = "Female_"
 
