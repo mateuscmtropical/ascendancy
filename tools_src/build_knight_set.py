@@ -65,21 +65,27 @@ def breastplate(armature, body, sleeves, legs) -> list:
     return [
         *trunk(armature, body, legs), *shoulders(armature),
         apparel.shell(armature, body, "cota", 0.008, lambda g, p, s: True, MAIL),
-        apparel.shell(armature, sleeves, "bracais", 0.014, lambda g, p, s: g.startswith("upperarm"), MAIL),
+        apparel.shell(armature, sleeves, "bracais", 0.014, lambda g, p, s: not apparel.is_hand(g) and not g.startswith("lowerarm"), MAIL),
+        apparel.shell(armature, legs, "calcao", 0.008, lambda g, p, s: not g.startswith(("thigh", "calf", "foot")), MAIL),
         *(piece for side, step in ((side, step) for side in hip for step in range(2)) for piece in tasset(armature, side, hip[side], step)),
         hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.08), 0.105, calf - 0.05, 9),
         hanging_sheet(armature, "saia", pelvis, hip_y + 0.08, 0.16, calf - 0.10, 12),
     ]
 
 
+def near(armature, point: Vector, joint: str, reach: float = 0.07) -> bool:
+    """Perto da junta: as cascas vizinhas se sobrepõem ali, porque o jogo esconde a roupa do herói sob o set."""
+    return any((point - apparel.bone_head(armature, f"{joint}_{side}")).length < reach for side in ("l", "r"))
+
+
 def gauntlets(armature, sleeves) -> list:
     """Manoplas: avambraços e manoplas (cascas do braço), punhos em sino, cotoveleiras com espinho, uma aleta atrás do
     punho e uma rachadura de luz com um galho no antebraço."""
-    forearms = apparel.shell(armature, sleeves, "avambracos", 0.020, lambda g, p, s: g.startswith("lowerarm"), PLATE)
+    forearms = apparel.shell(armature, sleeves, "avambracos", 0.020, lambda g, p, s: g.startswith("lowerarm") or near(armature, p, "lowerarm"), PLATE)
     tree = apparel.back_tree([forearms])
 
     return [
-        forearms, apparel.shell(armature, sleeves, "manoplas", 0.008, lambda g, p, s: apparel.is_hand(g), PLATE),
+        forearms, apparel.shell(armature, sleeves, "manoplas", 0.008, lambda g, p, s: apparel.is_hand(g) or near(armature, p, "hand"), PLATE),
         *(piece for side in ("l", "r") for piece in arm(armature, side, tree)),
     ]
 
@@ -110,7 +116,7 @@ def arm(armature, side: str, tree) -> list:
 def greaves(armature, legs, feet) -> list:
     """Grevas: coxotes, grevas e escarpes (cascas da perna), joelheiras com espinho, aba sob o joelho, uma aleta na
     canela e rachaduras de luz na coxa e na canela, a da canela com um galho."""
-    thighs = apparel.shell(armature, legs, "coxotes", 0.012, lambda g, p, s: g.startswith("thigh"), PLATE)
+    thighs = apparel.shell(armature, legs, "coxotes", 0.012, lambda g, p, s: g.startswith("thigh") or near(armature, p, "calf", 0.09), PLATE)
     shins = apparel.shell(armature, legs, "grevas", 0.016, lambda g, p, s: g.startswith(("calf", "foot")), PLATE)
     tree = apparel.back_tree([thighs, shins])
 

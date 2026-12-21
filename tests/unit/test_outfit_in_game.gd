@@ -105,6 +105,40 @@ func test_the_knight_set_shows_on_the_body() -> void:
 	assert_false(hair.any(func(strand: Node3D) -> bool: return strand.visible), "o elmo cobre")
 
 
+# Pedido do dono (21/12): o set inteiro tem de ser jogável. Sob ele a roupa do herói some (furava as
+# placas), e tirar tudo devolve o herói como estava.
+func test_the_whole_knight_set_replaces_the_clothes_and_comes_off() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var clothes: Array = skeleton.get_children().filter(
+		func(child: Node) -> bool: return child.name.contains("_Ranger_")
+	)
+	var hair: Array = skeleton.get_children().filter(PlayerOutfit.is_hair)
+	var is_shown: Callable = func(part: Node3D) -> bool: return part.visible
+
+	for piece in BossPrizes.KNIGHT_SET:
+		_put_on(piece)
+
+	assert_false(clothes.is_empty())
+	assert_false(clothes.any(is_shown), "nothing of his clothes under the plates")
+
+	for worn in _outfit.worn_meshes():
+		assert_true(worn.visible and worn.get_parent() == skeleton, worn.name)
+
+	_inventory.unequip(&"manoplas_cavaleiro")
+
+	assert_true(clothes.any(is_shown), "bare arms show his sleeves again")
+
+	for piece in BossPrizes.KNIGHT_SET:
+		_inventory.unequip(piece)
+
+	await wait_frames(2)
+
+	assert_eq(_outfit.worn_meshes(), [])
+	assert_eq(_vitals.defense, 0.0)
+	assert_true(clothes.all(is_shown))
+	assert_true(hair.all(is_shown))
+
+
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
 ## corpo (o pano fica para trás de quem anda) e o balanço sai junto com a capa.
 func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() -> void:

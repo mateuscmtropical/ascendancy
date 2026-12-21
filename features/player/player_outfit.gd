@@ -31,6 +31,16 @@ const HIDES_HAIR: Dictionary[StringName, bool] = {
 }
 const HAIR_PREFIX: String = "Hair_"
 const FEMALE_PREFIX: String = "Female_"
+## A roupa do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha -> peças que
+## juntas a cobrem inteira. Sem isso a ombreira, as braçadeiras e o cinto dele furavam as placas.
+const COVERED_BY: Dictionary[String, Array] = {
+	"_Ranger_Body": [&"peitoral_cavaleiro"],
+	"_Ranger_Acc_": [&"peitoral_cavaleiro"],
+	"_Ranger_Arms_Bracer": [&"manoplas_cavaleiro"],
+	"_Ranger_Arms": [&"peitoral_cavaleiro", &"manoplas_cavaleiro"],
+	"_Ranger_Feet": [&"grevas_cavaleiro"],
+	"_Ranger_Legs": [&"peitoral_cavaleiro", &"grevas_cavaleiro"],
+}
 
 var inventory: Inventory
 var vitals: Vitals
@@ -93,6 +103,7 @@ func _dress() -> void:
 	var hair: Array[Node] = skeleton.get_children().filter(is_hair)
 	var sex: String = "female" if skeleton.get_children().any(_is_female_part) else "male"
 	var hides_hair: bool = false
+	var items: Array[StringName] = []
 
 	for worn in worn_meshes():
 		worn.queue_free()
@@ -102,6 +113,7 @@ func _dress() -> void:
 	for slot in APPAREL_SLOTS:
 		var item: StringName = GearRoll.kind_of(inventory.equipped_in(slot))
 
+		items.append(item)
 		hides_hair = hides_hair or HIDES_HAIR.has(item)
 
 		if not item.is_empty():
@@ -109,6 +121,9 @@ func _dress() -> void:
 
 	for strand: Node3D in hair:
 		strand.visible = not hides_hair
+
+	for cloth: Node3D in skeleton.get_children().filter(_is_hero_cloth):
+		cloth.visible = not is_covered(cloth.name, items)
 
 
 func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
@@ -134,6 +149,17 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 		mesh.tree_exited.connect(sway.queue_free)
 
 	return mesh
+
+
+## Se as peças vestidas cobrem inteira a malha da roupa do herói com este nome.
+static func is_covered(cloth: String, items: Array[StringName]) -> bool:
+	return COVERED_BY.keys().any(
+		func(part: String) -> bool: return cloth.contains(part) and COVERED_BY[part].all(items.has)
+	)
+
+
+func _is_hero_cloth(child: Node) -> bool:
+	return child is MeshInstance3D and child.name.contains("_Ranger_")
 
 
 static func is_hair(child: Node) -> bool:
