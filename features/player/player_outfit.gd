@@ -96,7 +96,7 @@ func _dress() -> void:
 	_worn.clear()
 
 	for slot in APPAREL_SLOTS:
-		var item: StringName = GearRoll.kind_of(inventory.equipped_in(slot))
+		var item: StringName = _shown_as(GearRoll.kind_of(inventory.equipped_in(slot)), sex)
 
 		hides_hair = hides_hair or HIDES_HAIR.has(item)
 
@@ -105,6 +105,15 @@ func _dress() -> void:
 
 	for strand: Node3D in hair:
 		strand.visible = not hides_hair
+
+
+## A peça cuja malha vai no corpo: a de chefe ainda sem modelo próprio veste a da peça comum
+## (BossPrizes.STAND_IN_BY_PIECE), e é ela que diz se o cabelo some.
+func _shown_as(item: StringName, sex: String) -> StringName:
+	if item.is_empty() or ResourceLoader.exists(WORN_PATH % [item, sex]):
+		return item
+
+	return BossPrizes.STAND_IN_BY_PIECE.get(item, item)
 
 
 func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:

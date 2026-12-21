@@ -5,7 +5,28 @@ extends RefCounted
 ## ItemCatalog, que não comporta mais linhas; GearRoll.info_of olha aqui também. Cada arma é de um
 ## tipo do catálogo, melhor que a da loja: 15 a 25% mais força pelo mesmo peso. Números do Claude,
 ## o dono não escolheu. Sete ainda usam o modelo da arma comum do tipo; a do cavaleiro tem modelo
-## próprio.
+## próprio. O cavaleiro deixa também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais
+## defesa que a peça de ferro da loja pelo mesmo peso.
+
+## As peças do set do cavaleiro (BossCatalog "set"); o id é o nome do modelo vestido,
+## art/apparel/<id>_<male|female>.glb, como o elmo_ferro.
+const KNIGHT_SET: Array[StringName] = [
+	&"elmo_cavaleiro",
+	&"peitoral_cavaleiro",
+	&"manoplas_cavaleiro",
+	&"grevas_cavaleiro",
+	&"capa_cavaleiro",
+]
+## Ponto único da troca de modelo: enquanto o modelo próprio da peça não existe, ela veste e mostra
+## no ícone o da peça comum daqui. Chegou o .glb próprio, o corpo já o usa (PlayerOutfit); o ícone
+## muda trocando o "model" da ficha.
+const STAND_IN_BY_PIECE: Dictionary[StringName, StringName] = {
+	&"elmo_cavaleiro": &"elmo_ferro",
+	&"peitoral_cavaleiro": &"peitoral_ferro",
+	&"manoplas_cavaleiro": &"manoplas_ferro",
+	&"grevas_cavaleiro": &"grevas_ferro",
+	&"capa_cavaleiro": &"capa_viagem",
+}
 
 const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"crownsplitter":
@@ -156,6 +177,81 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.WEIGHT: 6.0,
 		},
 		"text": "Grubnik counted the hours with it, mostly on other people's helmets.",
+	},
+	&"elmo_cavaleiro":
+	{
+		"name": "Forsworn Helm",
+		"type": "Helm",
+		"tab": ItemCatalog.Tab.APPAREL,
+		"slot": ItemCatalog.Slot.HEAD,
+		"rarity": 3,
+		"value": 210,
+		"model": "res://art/apparel/elmo_ferro_male.glb",
+		"stats": {ItemCatalog.Stat.DEFENSE: 19.0, ItemCatalog.Stat.WEIGHT: 5.0},
+		"text": "A blue crest still rises from it, the one colour Aldric never betrayed.",
+	},
+	&"peitoral_cavaleiro":
+	{
+		"name": "Forsworn Cuirass",
+		"type": "Chest armor",
+		"tab": ItemCatalog.Tab.APPAREL,
+		"slot": ItemCatalog.Slot.BODY,
+		"rarity": 3,
+		"value": 340,
+		"model": "res://art/apparel/peitoral_ferro_male.glb",
+		"stats":
+		{
+			ItemCatalog.Stat.DEFENSE: 24.0,
+			ItemCatalog.Stat.HEALTH: 20.0,
+			ItemCatalog.Stat.WEIGHT: 10.0,
+		},
+		"text": "Dark steel veined with a cold blue light that beats like a second heart.",
+	},
+	&"manoplas_cavaleiro":
+	{
+		"name": "Forsworn Gauntlets",
+		"type": "Gauntlets",
+		"tab": ItemCatalog.Tab.APPAREL,
+		"slot": ItemCatalog.Slot.HANDS,
+		"rarity": 3,
+		"value": 180,
+		"model": "res://art/apparel/manoplas_ferro_male.glb",
+		"stats": {ItemCatalog.Stat.DEFENSE: 17.0, ItemCatalog.Stat.WEIGHT: 3.0},
+		"text": "The fingers close on their own around any hilt, out of old habit.",
+	},
+	&"grevas_cavaleiro":
+	{
+		"name": "Forsworn Greaves",
+		"type": "Greaves",
+		"tab": ItemCatalog.Tab.APPAREL,
+		"slot": ItemCatalog.Slot.LEGS,
+		"rarity": 3,
+		"value": 210,
+		"model": "res://art/apparel/grevas_ferro_male.glb",
+		"stats":
+		{
+			ItemCatalog.Stat.DEFENSE: 19.0,
+			ItemCatalog.Stat.STAMINA: 10.0,
+			ItemCatalog.Stat.WEIGHT: 5.0,
+		},
+		"text": "Spiked at the knee. They walked away from an oath and never slowed down.",
+	},
+	&"capa_cavaleiro":
+	{
+		"name": "Forsworn Tattered Cape",
+		"type": "Cloak",
+		"tab": ItemCatalog.Tab.APPAREL,
+		"slot": ItemCatalog.Slot.CLOAK,
+		"rarity": 3,
+		"value": 160,
+		"model": "res://art/apparel/capa_viagem_male.glb",
+		"stats":
+		{
+			ItemCatalog.Stat.DEFENSE: 12.0,
+			ItemCatalog.Stat.HEALTH: 20.0,
+			ItemCatalog.Stat.WEIGHT: 2.0,
+		},
+		"text": "Torn by every battle since the vow broke. Nobody has dared to mend it.",
 	},
 	&"floor_key_1":
 	{

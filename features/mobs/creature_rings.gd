@@ -15,6 +15,10 @@ extends Node3D
 ## night_amount(), que sobe e desce com o sol, então o anoitecer engrossa aos poucos. Nada nasce
 ## à vista: o bônus de noite só vale para bando que acorda a NIGHT_MIN_DISTANCE ou mais do jogador
 ## e os bandos extras amanhecem recolhidos longe dele (nunca somem na frente dele).
+##
+## "Restaurar mundo" (Destruction.restore_world) chama restore(): os bandos voltam inteiros, os
+## mortos também, sem esperar RESPAWN_SECONDS (dono, 21/12: tudo no mundo volta, para testar de
+## novo), mas nada nasce nem some à vista: só a RESPAWN_MIN_DISTANCE ou mais do jogador.
 
 
 ## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
@@ -128,6 +132,10 @@ var _seconds: float = 0.0
 var _seconds_to_check: float = 0.0
 
 
+func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
 func _process(delta: float) -> void:
 	_seconds += delta
 	_seconds_to_check -= delta
@@ -198,6 +206,28 @@ func group_size(species: Creature.Species, distance: float) -> int:
 
 func sites() -> Array[Site]:
 	return _sites
+
+
+## Os bandos acordados longe do jogador renascem inteiros, e os mortos voltam já, sem esperar o
+## minuto; os de perto dele ficam como estão e voltam quando ele se afasta (RESPAWN_MIN_DISTANCE,
+## a mesma regra da volta de sempre). Lugar na água (INF) continua vazio.
+func restore() -> void:
+	var far_away: Array[Site] = _awake.filter(
+		func(site: Site) -> bool: return _distance_to_group(site) >= RESPAWN_MIN_DISTANCE
+	)
+	var waiting: Array[Site] = _sites.filter(
+		func(site: Site) -> bool:
+			return site.back_at_seconds > _seconds and site.back_at_seconds < INF
+	)
+
+	for site in far_away:
+		_send_away(site)
+		site.back_at_seconds = _seconds
+
+	for site in waiting:
+		site.back_at_seconds = _seconds
+
+	_seconds_to_check = 0.0
 
 
 ## Só os bandos dos anéis em volta da vila (sem os do resto do andar, de CreatureWildSites).
