@@ -125,6 +125,8 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_RUNNING: 0.3,
 	Move.GREAT_RUNNING: 0.3,
 	Move.STAB_QUICK: 0.3,
+	# Only the dagger slices: without the step in, its blade fell short of what the stab touched.
+	Move.SLICE: 0.3,
 	Move.THRUST_HEAVY: 0.6,
 	Move.GREAT_STAB: 0.3,
 	Move.GREAT_THRUST_HEAVY: 0.6,
@@ -257,7 +259,9 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_2: 0.29,
 	Move.BASH_HEAVY: 30.0 / 30.0,
 	# STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths of tools_src/weapon_moves.py.
-	Move.SLASH_RISING: 8.0 / 30.0,
+	# As late as the third cut it replaced: 0.13 s sooner, it broke every charge of two boars
+	# (twelve fights: 5% of the health lost instead of 34%).
+	Move.SLASH_RISING: 12.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 10.0 / 30.0,
 	Move.STAB_QUICK: 6.0 / 30.0,
 	Move.SLICE: 7.0 / 30.0,
@@ -265,9 +269,9 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.THRUST_HEAVY: 30.0 / 30.0,
 	Move.SMASH_HEAVY: 30.0 / 30.0,
 	Move.SLASH_ROLL: 8.0 / 30.0,
-	Move.GREAT_RISING: 11.0 / 30.0,
+	Move.GREAT_RISING: 16.0 / 30.0,
 	Move.GREAT_CHOP_HIGH: 14.0 / 30.0,
-	Move.GREAT_SMASH_SIDE: 13.0 / 30.0,
+	Move.GREAT_SMASH_SIDE: 10.0 / 30.0,
 	Move.GREAT_STAB: 7.5 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 31.0 / 30.0,
 	Move.GREAT_ROLL: 10.0 / 30.0,
@@ -309,7 +313,7 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 0.36,
 	Move.BASH_2: 0.46,
 	Move.BASH_HEAVY: 46.0 / 30.0,
-	Move.SLASH_RISING: 18.0 / 30.0,
+	Move.SLASH_RISING: 22.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 25.0 / 30.0,
 	Move.STAB_QUICK: 13.0 / 30.0,
 	Move.SLICE: 15.0 / 30.0,
@@ -317,9 +321,9 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.THRUST_HEAVY: 46.0 / 30.0,
 	Move.SMASH_HEAVY: 46.0 / 30.0,
 	Move.SLASH_ROLL: 19.0 / 30.0,
-	Move.GREAT_RISING: 22.0 / 30.0,
+	Move.GREAT_RISING: 27.0 / 30.0,
 	Move.GREAT_CHOP_HIGH: 29.0 / 30.0,
-	Move.GREAT_SMASH_SIDE: 25.0 / 30.0,
+	Move.GREAT_SMASH_SIDE: 21.0 / 30.0,
 	Move.GREAT_STAB: 16.0 / 30.0,
 	Move.GREAT_THRUST_HEAVY: 48.0 / 30.0,
 	Move.GREAT_ROLL: 22.0 / 30.0,
@@ -357,7 +361,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.BASH_1: 0.87,
 	Move.BASH_2: 1.0,
 	Move.BASH_HEAVY: 60.0 / 30.0,
-	Move.SLASH_RISING: 28.0 / 30.0,
+	Move.SLASH_RISING: 32.0 / 30.0,
 	Move.SLASH_CHOP_HIGH: 36.0 / 30.0,
 	Move.STAB_QUICK: 23.0 / 30.0,
 	Move.SLICE: 24.0 / 30.0,
@@ -365,7 +369,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.THRUST_HEAVY: 60.0 / 30.0,
 	Move.SMASH_HEAVY: 60.0 / 30.0,
 	Move.SLASH_ROLL: 30.0 / 30.0,
-	Move.GREAT_RISING: 33.0 / 30.0,
+	Move.GREAT_RISING: 38.0 / 30.0,
 	Move.GREAT_CHOP_HIGH: 42.0 / 30.0,
 	Move.GREAT_SMASH_SIDE: 36.0 / 30.0,
 	Move.GREAT_STAB: 28.0 / 30.0,
@@ -425,8 +429,9 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.GREAT_STAB: 50.0,
 	Move.GREAT_THRUST_HEAVY: 60.0 * HEAVY_POWER,
 	Move.GREAT_ROLL: 70.0,
-	Move.THRUST_RUNNING: 70.0,
-	Move.GREAT_THRUST_RUNNING: 82.0,
+	# Quicker than the running cut and 0.3 m longer: less in each, the same per second.
+	Move.THRUST_RUNNING: 60.0,
+	Move.GREAT_THRUST_RUNNING: 75.0,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {

@@ -67,7 +67,7 @@ const BLOCK_CLIP_BY_ANIMATION: Dictionary[StringName, StringName] = {
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
 ## Os golpes que trocam de clipe com a pegada (UnarmedFighter.clip_by_move). Os três cortes de
-## duas mãos são golpes à parte (UnarmedFighter.TWO_HAND_SLASH_CHAIN), com clipes só deles.
+## duas mãos são golpes à parte (FighterMoves.GREAT_CHAIN_BY_MOVESET), com clipes só deles.
 const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	Hold.SHIELD: {},
 	Hold.FREE:

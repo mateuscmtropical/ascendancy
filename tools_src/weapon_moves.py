@@ -47,7 +47,7 @@ RISE_HOLD = pose(RISE_THROUGH, pelvis=P(-0.03, 0.31, -0.14), sword=P(0.05, 0.36,
 RISE_HOLD_END = rising(RISE_HOLD, GUARD, RISE_SHARE)
 # the blade goes round over the head and the trunk winds back under it: straight down from the rising cut it was an arm's
 # blow (the shoulders turned 43 degrees, the other cuts 70 and more)
-HIGH_TOP = pose(CUT3_TOP, hips=T(-30, -6), chest=T(-44, -26, -4))
+HIGH_TOP = pose(CUT3_TOP, hips=T(-36, -6), chest=T(-56, -26, -4))
 # the dagger's slice comes off the hand drawn back by a stab, short and flat
 SLICE_COCK = pose(
     THRUST_BACK, chest=T(-60, 8, -4), sword=P(0.40, 0.06, -0.02), blade=P(0.45, 0.50, 0.55), elbow_r=P(1.0, -0.4, -0.2),
@@ -60,15 +60,16 @@ THRUST_DEEP = pose(
 )
 # the held smash arches back under the raised head of the weapon before it drops
 SMASH_ARCHED = pose(CUT3_TOP, pelvis=P(0.0, 0.0, -0.13), chest=T(-20, -34), foot_l=P(-0.10, 0.42, 0.14))
-# out of a roll the body is still low: the blade sweeps up from the ground's height as the legs open
-ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-78, 26, -6), sword=P(0.44, 0.0, -0.20), blade=P(0.55, -0.35, 0.10))
-ROLL_LEAD = {"hips": T(-14, 8), "pelvis": P(0.02, 0.10, -0.40), "blade": P(0.80, 0.55, 0.05)}
-ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4), sword=P(0.20, 0.52, -0.12), blade=P(-0.05, 0.98, 0.10))
+# out of a roll the body is still low: the first cut's arms over a crouch, the legs opening into it. Swept from beside the
+# hip, the blade lay along the forearm at the hit and the fist turned over (163 degrees in a frame)
+ROLL_COCK = pose(CUT1_COCK, pelvis=P(0.03, 0.04, -0.42), chest=T(-86, 20, -6))
+ROLL_LEAD = {**CUT1_LEAD, "pelvis": P(0.02, 0.12, -0.40)}
+ROLL_HIT = pose(CUT1_HIT, pelvis=P(0.0, 0.30, -0.36), chest=T(18, 32, 4))
 
 SHIELD_CLIPS = {
     "Slash_Rising": [
-        (0, CUT2_HOLD_END), (4, RISE_COCK), (6, RISE_LEAD), (8, RISE_HIT), (10, RISE_THROUGH), (13, RISE_HOLD),
-        (18, RISE_HOLD_END), (21, FEET_BACK), (23, FRONT_FOOT_HOME), (25, FEET_HOME), (28, GUARD),
+        (0, CUT2_HOLD_END), (7, RISE_COCK), (10, RISE_LEAD), (12, RISE_HIT), (14, RISE_THROUGH), (17, RISE_HOLD),
+        (22, RISE_HOLD_END), (25, FEET_BACK), (27, FRONT_FOOT_HOME), (29, FEET_HOME), (32, GUARD),
     ],
     "Chop_High": [
         (0, RISE_HOLD_END), (6.5, HIGH_TOP), (8.5, CUT3_LAG), (10, CUT3_HIT), (12, CUT3_THROUGH), (15, CUT3_HOLD),
@@ -100,10 +101,10 @@ SHIELD_CLIPS = {
         (19, CUT1_HOLD_END), (24, STEP_BACK), (30, GUARD),
     ],
 }
-STRIKE_FRAMES = {"Slash_Rising": 8, "Chop_High": 10, "Slice": 7, "Smash_Side": 11, "Heavy_Smash": 30, "Roll_Slash": 8}
+STRIKE_FRAMES = {"Slash_Rising": 12, "Chop_High": 10, "Slice": 7, "Smash_Side": 11, "Heavy_Smash": 30, "Roll_Slash": 8}
 THRUST_FRAMES = {"Stab_Quick": 6, "Heavy_Thrust": 30}
 SHIELD_CHAIN_FRAMES = {
-    "Slash_Rising": 18, "Chop_High": 25, "Stab_Quick": 13, "Slice": 15, "Smash_Side": 24, "Heavy_Thrust": 46,
+    "Slash_Rising": 22, "Chop_High": 25, "Stab_Quick": 13, "Slice": 15, "Smash_Side": 24, "Heavy_Thrust": 46,
     "Heavy_Smash": 46, "Roll_Slash": 19,
 }
 # The same strings with both hands on the hilt: the body of the one-handed cut, the hands closer in front of the chest.
@@ -128,16 +129,16 @@ GREAT_ROLL_HIT = pose(GREAT1_HIT, pelvis=ROLL_HIT["pelvis"])
 FEET_COME_HOME = [(28, FEET_BACK), (30, FRONT_FOOT_HOME), (32, FEET_HOME)]
 TWO_HAND_CLIPS = {
     "Great_Rising": [
-        (0, GREAT2_HOLD_END), (6, GREAT_RISE_COCK), (9, RISE_LEAD), (11, GREAT_RISE_HIT), (13, GREAT_RISE_THROUGH),
-        (16, GREAT_RISE_HOLD), (22, GREAT_RISE_HOLD_END), (26, FEET_BACK), (28, FRONT_FOOT_HOME), (30, FEET_HOME), (33, GUARD_2H),
+        (0, GREAT2_HOLD_END), (10, GREAT_RISE_COCK), (14, RISE_LEAD), (16, GREAT_RISE_HIT), (18, GREAT_RISE_THROUGH),
+        (21, GREAT_RISE_HOLD), (27, GREAT_RISE_HOLD_END), (31, FEET_BACK), (33, FRONT_FOOT_HOME), (35, FEET_HOME), (38, GUARD_2H),
     ],
     "Great_Chop_High": [
         (0, GREAT_RISE_HOLD_END), (10, GREAT3_TOP), (12, GREAT3_LAG), (14, GREAT3_HIT), (16, GREAT3_THROUGH), (19, GREAT3_HOLD),
         *stepping_in(19, 29, GREAT3_HOLD_END), (35, FEET_BACK), (38, FEET_HOME), (42, GUARD_2H),
     ],
     "Great_Smash_Side": [
-        (0, GREAT3_HOLD_END), (10, GREAT2_COCK), (11.5, SIDE_LEAD_2H), (13, GREAT2_HIT), (16, GREAT2_THROUGH), (18, GREAT2_HOLD),
-        (25, GREAT2_HOLD_END), *FEET_COME_HOME, (36, GUARD_2H),
+        (0, GREAT3_HOLD_END), (7, GREAT2_COCK), (8.5, SIDE_LEAD_2H), (10, GREAT2_HIT), (13, GREAT2_THROUGH), (15, GREAT2_HOLD),
+        (21, GREAT2_HOLD_END), *FEET_COME_HOME, (36, GUARD_2H),
     ],
     "Great_Stab": [
         (0, THRUST_2H_BACK), (4, pose(THRUST_2H_COCK, foot_l=P(-0.10, 0.60, 0.0))), (7.5, THRUST_2H_HIT), (10, THRUST_2H_HOLD),
@@ -154,9 +155,9 @@ TWO_HAND_CLIPS = {
     ],
     # the club, the axe and the mace carried on the shoulder: the frames of the three cuts above
     "Heavy_Rising_2H": [
-        (0, HEAVY2_HOLD_END), (6, GREAT_RISE_COCK), (9, RISE_LEAD), (11, HEAVY_RISE_HIT), (13, weighted(GREAT_RISE_THROUGH)),
-        (16, HEAVY_RISE_HOLD), (22, HEAVY_RISE_HOLD_END), (26, FEET_BACK), (28, FRONT_FOOT_HOME), (30, RAISE_TO_SHOULDER),
-        (33, GUARD_HEAVY),
+        (0, HEAVY2_HOLD_END), (10, GREAT_RISE_COCK), (14, RISE_LEAD), (16, HEAVY_RISE_HIT), (18, weighted(GREAT_RISE_THROUGH)),
+        (21, HEAVY_RISE_HOLD), (27, HEAVY_RISE_HOLD_END), (31, FEET_BACK), (33, FRONT_FOOT_HOME), (35, RAISE_TO_SHOULDER),
+        (38, GUARD_HEAVY),
     ],
     "Heavy_Chop_High_2H": [
         (0, HEAVY_RISE_HOLD_END), (10, GREAT3_TOP), (12, GREAT3_LAG), (14, HEAVY3_HIT), (16, HEAVY3_THROUGH), (19, HEAVY3_HOLD),
@@ -167,18 +168,18 @@ TWO_HAND_CLIPS = {
         (15, HEAVY1_HOLD), (22, HEAVY1_HOLD_END), (27, HEAVY_RECOVER), (31, RAISE_TO_SHOULDER), (34, GUARD_HEAVY),
     ],
     "Heavy_Side_2H": [
-        (0, HEAVY3_HOLD_END), (10, HEAVY2_COCK), (11.5, SIDE_LEAD_2H), (13, HEAVY2_HIT), (16, HEAVY2_THROUGH), (18, HEAVY2_HOLD),
-        (25, HEAVY2_HOLD_END), *FEET_COME_HOME, (33, RAISE_TO_SHOULDER), (36, GUARD_HEAVY),
+        (0, HEAVY3_HOLD_END), (7, HEAVY2_COCK), (8.5, SIDE_LEAD_2H), (10, HEAVY2_HIT), (13, HEAVY2_THROUGH), (15, HEAVY2_HOLD),
+        (21, HEAVY2_HOLD_END), *FEET_COME_HOME, (33, RAISE_TO_SHOULDER), (36, GUARD_HEAVY),
     ],
 }
 TWO_HAND_STRIKE_FRAMES = {
-    "Great_Rising": 11, "Great_Chop_High": 14, "Great_Smash_Side": 13, "Heavy_Rising_2H": 11, "Heavy_Chop_High_2H": 14,
-    "Heavy_Side_2H": 13, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
+    "Great_Rising": 16, "Great_Chop_High": 14, "Great_Smash_Side": 10, "Heavy_Rising_2H": 16, "Heavy_Chop_High_2H": 14,
+    "Heavy_Side_2H": 10, "Great_Roll_Slash": 10, "Heavy_Roll_2H": 10,
 }
 TWO_HAND_THRUST_FRAMES = {"Great_Stab": 7.5, "Great_Heavy_Thrust": 31}
 TWO_HAND_CHAIN_FRAMES = {
-    "Great_Rising": 22, "Great_Chop_High": 29, "Great_Smash_Side": 25, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
-    "Heavy_Rising_2H": 22, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 25,
+    "Great_Rising": 27, "Great_Chop_High": 29, "Great_Smash_Side": 21, "Great_Stab": 16, "Great_Heavy_Thrust": 48,
+    "Heavy_Rising_2H": 27, "Heavy_Chop_High_2H": 29, "Heavy_Side_2H": 21,
     "Great_Roll_Slash": 22, "Heavy_Roll_2H": 22,
 }
 

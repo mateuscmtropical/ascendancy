@@ -18,12 +18,19 @@ const MAX_TILT_DEGREES: float = 12.0
 
 
 func test_a_thrust_strikes_level(move: FighterMoves.Move = use_parameters(THRUSTS)) -> void:
+	var clip: StringName = FighterMoves.ANIMATION_BY_MOVE[move]
+
+	_assert_level(move, clip)
+	_assert_level(move, WeaponPoses.MOVE_CLIPS_BY_HOLD[WeaponPoses.Hold.FREE].get(move, clip))
+
+
+func _assert_level(move: FighterMoves.Move, clip: StringName) -> void:
 	var poser: MeleePoser = MeleePoser.new()
 	var tilt: float
 
 	add_child_autofree(poser)
-	poser.pose(FighterMoves.ANIMATION_BY_MOVE[move], FighterMoves.STRIKE_SECONDS_BY_MOVE[move])
+	poser.pose(clip, FighterMoves.STRIKE_SECONDS_BY_MOVE[move])
 	tilt = rad_to_deg(asin(poser.blade_direction().normalized().y))
-	gut.p("%s tilts %.1f degrees" % [FighterMoves.Move.find_key(move), tilt])
+	gut.p("%s tilts %.1f degrees" % [clip, tilt])
 
 	assert_between(tilt, -MAX_TILT_DEGREES, MAX_TILT_DEGREES)

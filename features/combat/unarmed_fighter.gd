@@ -36,11 +36,6 @@ const BLADES_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.OFF_SLASH: [ItemCatalog.Slot.OFF_HAND],
 	Attack.TWIN: [ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND],
 }
-## Com as duas mãos no cabo (is_two_handed) o corte é outro combo: três golpes mais pesados e
-## mais lentos, as duas mãos no cabo do começo ao fim (clipes melee/Great_*).
-const TWO_HAND_SLASH_CHAIN: Array[Move] = [
-	Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_CHOP
-]
 ## Peso (ItemCatalog.Stat.WEIGHT) da arma pesada: os 5 do machado e da espada longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
 const SLASH_MOVES: Dictionary[Move, bool] = FighterMoves.SLASH_MOVES
@@ -124,7 +119,7 @@ var weapon: WieldedWeapon = WieldedWeapon.new()
 var weapon_by_attack: Dictionary[Attack, WieldedWeapon] = {}
 ## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
 var grip_power: float = 1.0
-## As duas mãos no cabo: o botão do corte puxa TWO_HAND_SLASH_CHAIN.
+## As duas mãos no cabo: o corte é outro combo (FighterMoves.GREAT_CHAIN_BY_MOVESET).
 var is_two_handed: bool = false
 ## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy. The
 ## same goes for the bash of a shield held in two hands.
@@ -210,6 +205,7 @@ func holds_feet() -> bool:
 
 	var is_rooted: bool = (
 		FighterMoves.HEAVY_MOVES.has(_move)
+		or FighterMoves.ROLL_MOVES.has(_move)
 		or (FighterMoves.RUNNING_MOVES.has(_move) and _has_struck)
 	)
 
@@ -340,12 +336,14 @@ func request_attack(attack: Attack) -> void:
 
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
 func cancel() -> void:
+	# asked during a roll, a blow waits with none under way
+	_pending_attacks.clear()
+
 	if not _is_attacking:
 		return
 
 	_is_attacking = false
 	_is_waiting_for_ground = false
-	_pending_attacks.clear()
 	move_finished.emit()
 
 
@@ -397,8 +395,11 @@ func _set_rolling(rolling: bool) -> void:
 	_pending_attacks.clear()
 	_roll_cut_seconds_left = 0.0 if rolling else ROLL_CUT_SECONDS
 
-	if not rolling and not asked.is_empty():
-		request_attack(asked[0])
+	if rolling:
+		return
+
+	for attack in asked:
+		request_attack(attack)
 
 
 ## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou.
@@ -431,11 +432,13 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	return true
 
 
-## A light cut or a light bash that has not landed yet: holding the button turns it heavy.
+## A light blow (combo, roll or bash) that has not landed yet: holding the button turns it heavy.
 func _is_light_cut_on_its_way() -> bool:
-	var turns_heavy: bool = _attack == Attack.BASH or BLADES_BY_ATTACK.has(_attack)
+	var is_blade: bool = BLADES_BY_ATTACK.has(_attack)
+	var is_rolled: bool = is_blade and _move == _by_grip(_attack, MovesetBlows.ROLL_BY_GRIP)
+	var is_combo: bool = _chain_of(_attack).has(_move) and (is_blade or _attack == Attack.BASH)
 
-	return _is_attacking and turns_heavy and _chain_of(_attack).has(_move) and not _has_struck
+	return _is_attacking and (is_rolled or is_combo) and not _has_struck
 
 
 func _heavy_hold_seconds() -> float:
@@ -457,10 +460,7 @@ func _weapon_of(attack: Attack) -> WieldedWeapon:
 
 ## What the weapon behind that attack does, from a table of MovesetBlows by grip and moveset.
 func _by_grip(attack: Attack, blows: Dictionary[MovesetBlows.Grip, Dictionary]) -> Variant:
-	var one_weapon: MovesetBlows.Grip = (
-		MovesetBlows.Grip.TWO_HANDS if is_two_handed else MovesetBlows.Grip.ONE_HAND
-	)
-	var grip: MovesetBlows.Grip = MovesetBlows.Grip.TWIN if attack == Attack.TWIN else one_weapon
+	var grip: MovesetBlows.Grip = MovesetBlows.grip_of(attack == Attack.TWIN, is_two_handed)
 
 	return blows[grip][_weapon_of(attack).moveset]
 

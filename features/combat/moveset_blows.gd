@@ -68,3 +68,10 @@ const ROLL_BY_GRIP: Dictionary[Grip, Dictionary] = {
 const RUNNING_BY_GRIP: Dictionary[Grip, Dictionary] = {
 	Grip.ONE_HAND: RUNNING, Grip.TWO_HANDS: GREAT_RUNNING, Grip.TWIN: RUNNING
 }
+
+
+static func grip_of(is_twin: bool, is_two_handed: bool) -> Grip:
+	if is_twin:
+		return Grip.TWIN
+
+	return Grip.TWO_HANDS if is_two_handed else Grip.ONE_HAND

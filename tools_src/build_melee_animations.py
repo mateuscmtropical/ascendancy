@@ -517,9 +517,9 @@ if __name__ == "__main__":
     # a review bakes only the clips it was asked for: a pose is seen in a minute instead of ten
     asked = arguments[arguments.index("--review") + 2 :] if "--review" in arguments else []
 
-    for table in (AUTHORED, CARRIED) if asked else ():
-        for name in table.keys() - set(asked):
-            del table[name]
+    for name in [name for name in (*AUTHORED, *CARRIED) if asked and name not in asked]:
+        AUTHORED.pop(name, None)
+        CARRIED.pop(name, None)
 
     character.animation_data_create()
     character.animation_data.action = None
