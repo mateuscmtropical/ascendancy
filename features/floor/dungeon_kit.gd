@@ -19,7 +19,26 @@ static func of(path: String) -> DungeonKit:
 	return _by_path[path]
 
 
+## Um kit só com as peças de todos os arquivos (os nomes não se repetem entre eles).
+static func of_all(paths: Array) -> DungeonKit:
+	var key: String = ",".join(paths)
+
+	if not _by_path.has(key):
+		var joined: DungeonKit = DungeonKit.new("")
+
+		for path: String in paths:
+			joined._meshes.merge(of(path)._meshes)
+			joined._shapes.merge(of(path)._shapes)
+
+		_by_path[key] = joined
+
+	return _by_path[key]
+
+
 func _init(path: String) -> void:
+	if path.is_empty():
+		return
+
 	var scene: Node = (load(path) as PackedScene).instantiate()
 
 	for piece: Node in scene.find_children("*", "MeshInstance3D", true, false):

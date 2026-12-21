@@ -14,6 +14,9 @@ extends Node3D
 
 ## Para onde cada um olha ao nascer (giro em graus, 0 = +z), na ordem de spots; vazio, sorteado.
 @export var facings: PackedFloat32Array = PackedFloat32Array()
+## A classe de cada um, na ordem de spots (as armaduras vivas: warrior, assassin, archer, mage);
+## vazio, a espécie não tem classes. Ainda ninguém lê: o jeito de lutar de cada classe vem a seguir.
+@export var roles: PackedStringArray = PackedStringArray()
 
 
 ## O chão dos bichos daqui (o Creature.ground deles).

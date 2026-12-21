@@ -4,7 +4,8 @@ extends Node3D
 ## colisão num corpo só, as chamas, a grade do atalho com a alavanca, o baú e os postos de guarda.
 ## É uma cena à parte dos pedaços do mundo, para o marco se ver de longe. O encaixe com a luta
 ## (BossFight): `boss_id`, `arena_center()`, `arena_radius` e o sinal `arena_entered`; no mundo, os
-## nós ArenaCenter (o meio da arena) e ArenaFogDoor (o vão da porta dela, +z para dentro).
+## nós ArenaCenter (o meio da arena) e ArenaFogDoor (o vão da porta dela, +z para dentro). O que só
+## alguns lugares têm (lava, estátuas, mais baús e grades) é do DungeonExtras.
 
 signal arena_entered
 
@@ -33,6 +34,8 @@ const SMALL_PIECES: Array[String] = [
 	"tuft_b",
 	"tuft_c",
 	"ivy_b",
+	"anvil",
+	"ore_pile",
 ]
 const PLAYER_LAYER: int = 2
 ## A entrada da arena conta um passo para dentro, com folga de altura para cima.
@@ -54,14 +57,15 @@ var _body: StaticBody3D = StaticBody3D.new()
 
 
 ## O lugar do chefe id no ponto `place` do mundo, com o zero da planta na altura do chão de lá.
-static func make(place: WildsPlace) -> Dungeon:
+## plan: outra planta no lugar da do catálogo (testes de planta nova).
+static func make(place: WildsPlace, plan: GDScript = null) -> Dungeon:
 	var dungeon: Dungeon = Dungeon.new()
 	var origin: Vector2 = DungeonCatalog.origin_of(place.boss_id, place.center)
 
 	dungeon.boss_id = place.boss_id
 	dungeon.name = String(place.boss_id).to_pascal_case()
 	dungeon.position = Vector3(origin.x, place.levels[0] + LIFT, origin.y)
-	dungeon._plan = DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
+	dungeon._plan = plan if plan != null else DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
 	dungeon.arena_radius = dungeon._plan.ARENA_RADIUS
 	dungeon._build()
 
@@ -94,7 +98,9 @@ func guard_pens() -> Array[CreaturePen]:
 
 
 func _build() -> void:
-	_kit = DungeonKit.of(_plan.KIT)
+	var constants: Dictionary = _plan.get_script_constant_map()
+
+	_kit = DungeonKit.of_all([_plan.KIT] + constants.get("MORE_KITS", []))
 	_body.name = "Solid"
 	add_child(_body)
 
@@ -114,6 +120,7 @@ func _build() -> void:
 	chest.position = _plan.CHEST_SPOT
 	chest.rotation_degrees.y = _plan.CHEST_TURN
 	add_child(chest)
+	DungeonExtras.dress(self, _kit, constants)
 
 
 func _place(piece: String, where: Transform3D) -> void:
@@ -199,6 +206,8 @@ func _pen_of(post: Dictionary) -> CreaturePen:
 	pen.area.position += corner
 	pen.floor_height = position.y + post["floor"]
 	pen.spots = Transform2D(0.0, corner) * spots
+	pen.facings = PackedFloat32Array(post.get("facings", []))
+	pen.roles = PackedStringArray(post.get("roles", []))
 	pen.name = "Guards"
 	add_child(pen, true)
 
