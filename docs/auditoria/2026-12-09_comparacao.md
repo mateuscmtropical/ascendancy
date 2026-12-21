@@ -701,12 +701,15 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`: golpes prontos, sons refeitos e ainda não ouvidos pelo dono
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 - **Golpes:** 8 com a espada (eram 6: entram a ceifada baixa e o corte de baixo para cima), 7 com as adagas e 2 que trocam a arma no meio. Os da espada foram refeitos: o peso vai para trás, o pé cai, o quadril abre com a lâmina ainda atrás, e só então ela corta e arrasta o corpo.
 - **Fluidez:** cada emenda tem um clipe de ligação que sai da pose exata em que o golpe anterior parou (`tools_src/knight_chains.py`), conferido por teste (`test_boss_knight.gd`), que também não deixa o antebraço virar mais de 80° num quadro.
 - **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
+- **O dono ouviu a primeira versão (21/12):** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação noutro ritmo, e a voz era grito a 0,42 a 0,82 da velocidade com rugido de criatura por baixo.
+- **Refeito (falta o dono ouvir):** 43 sons (eram 27); cada variação sai de outra gravação ou de outro trecho; voz de homem entre 0,92 e 1,05 da velocidade, dentro do elmo, sem criatura. Falta gravação CC0 de respiração, brado e último suspiro (`docs/nuvem/chefe.md`).
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
 Status: FEITO, falta o dono ver (21/12), PR #218

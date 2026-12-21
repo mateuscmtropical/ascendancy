@@ -75,7 +75,7 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 
 ### The forsworn knight
 
-`tools_src/compose_knight_sounds.py` layers CC0 recordings already listed above into the boss's own sounds in `art/audio/knight/` (steps, effort, the cut of the daggers and of the sword, each weapon drawn, a blow turned away by the steel, the slam, the roar, the lost breath, the fall): `rpg_item_stone_02`, `rpg_chain_01`–`03`, `rpg_metal_02`, `rpg_metal_03`, `rpg_creature_roar_02`, `rpg_creature_roar_03`, `swish_1`, `swish_5`, `bandit_grunt_haeldb_1`–`2`, `bandit_yell_haeldb_1`–`2`, `creature80_nose`, `cannon_blast`, `rock_breaking`, `rock_falling`. Nothing is synthesised but the reverb.
+`tools_src/compose_knight_sounds.py` layers CC0 recordings already listed above into the boss's own sounds in `art/audio/knight/` (steps, effort, the cut of the daggers and of the sword, each weapon drawn, a blow turned away by the steel, the slam, the war cry, the lost breath, the fall): `bandit_grunt_haeldb_2`, `bandit_yell_haeldb_1`, `bandit_yell_haeldb_2`, `bow_release_saturdaysoundguy`, `cannon_blast`, `distant_explosion`, `fireball_whoosh`, `rock_breaking`, `rock_falling`, `rpg_chain_01`, `rpg_chain_02`, `rpg_chain_03`, `rpg_item_coins_01`, `rpg_item_coins_02`, `rpg_item_coins_04`, `rpg_item_misc_03`, `rpg_item_stone_02`, `rpg_metal_02`, `rpg_metal_03`, `swish_1`, `swish_5`, `tree_fall`. Synthesised there: the reverb, the ring of the helmet, and the breaths (noise shaped by the spectrum of the `bandit_yell_haeldb` vowels).
 
 ### Economy sounds and NPC voices
 

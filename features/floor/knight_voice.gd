@@ -1,7 +1,7 @@
 class_name KnightVoice
 extends CreatureVoice
 ## O som do Cavaleiro renegado (Boss): a armadura a cada passo, o corte de cada arma, o saque, o
-## aço quando o golpe do herói não entra, o baque no chão, o grito do berserk, o fôlego perdido e a
+## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk, o fôlego perdido e a
 ## queda. Gravações CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do
 ## grito de bandido a cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o esforço
 ## do começo do golpe. Volumes e passada são números do Claude.

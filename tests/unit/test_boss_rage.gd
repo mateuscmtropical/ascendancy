@@ -16,6 +16,8 @@ class Target:
 		blows.append(impact)
 
 
+const OFTEN_HEARD: Array[StringName] = [&"step", &"effort", &"cut_daggers", &"cut_sword", &"ward"]
+
 var _boss: Boss
 var _target: Target
 var _rage: Dictionary = BossCatalog.of(&"boss_2")["rage"]
@@ -114,6 +116,14 @@ func test_his_health_goes_up_with_him_in_the_leap() -> void:
 	assert_almost_eq(body._bar.global_position.y, standing + 2.0, 0.01)
 	body.hop(0.0)
 	assert_almost_eq(body._bar.global_position.y, standing, 0.01)
+
+
+## Dono, 21/12: "as variações de cada som parecem o mesmo som".
+func test_no_sound_of_his_is_always_the_same_one() -> void:
+	for sound: StringName in KnightVoice.VOLUMES:
+		var heard: AudioStreamRandomizer = load(KnightVoice.SET_PATH % sound)
+
+		assert_gte(heard.streams_count, 5 if sound in OFTEN_HEARD else 3, sound)
 
 
 func test_every_sound_of_his_is_there_and_plays() -> void:
