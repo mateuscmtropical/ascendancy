@@ -31,6 +31,8 @@ var _body: StaticBody3D
 var _is_shadowed: bool = false
 ## What a blow took down here: Vector2i(part, index) (WildsCampBreakables).
 var _gone: Dictionary[Vector2i, bool] = {}
+## Vector2i(part, index) -> its box in _body.
+var _boxes: Dictionary[Vector2i, CollisionShape3D] = {}
 
 
 ## A vista das peças do pedaço; null se ele não tem nenhuma (o caso de quase todo o mundo).
@@ -92,6 +94,7 @@ func set_solid(is_solid: bool) -> void:
 
 	_body.queue_free()
 	_body = null
+	_boxes.clear()
 
 
 func is_solid() -> bool:
@@ -119,6 +122,23 @@ func place_of(part: int, index: int) -> Transform3D:
 	return _transform_at(chunk.places[part], index)
 
 
+## The copies of part up to reach metres from the foot spot, looked at from above, whatever their
+## height (a banner hangs from the top of its pole).
+func copies_at(part: int, spot: Vector3, reach: float) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+
+	if not chunk.places.has(part):
+		return found
+
+	for index in count_of(part):
+		var away: Vector3 = (place_of(part, index).origin - spot) * Vector3(1.0, 0.0, 1.0)
+
+		if away.length() <= reach:
+			found.append(Vector2i(part, index))
+
+	return found
+
+
 ## Takes the copy index of part out of the scene, with its collision and its shadow.
 func take_out(part: int, index: int) -> void:
 	_gone[Vector2i(part, index)] = true
@@ -132,9 +152,10 @@ func take_out(part: int, index: int) -> void:
 		elif shown.get_meta(&"index", -1) == index:
 			_drop_model(shown)
 
-	if _body != null:
-		set_solid(false)
-		set_solid(true)
+	if _boxes.has(Vector2i(part, index)):
+		_body.remove_child(_boxes[Vector2i(part, index)])
+		_boxes[Vector2i(part, index)].queue_free()
+		_boxes.erase(Vector2i(part, index))
 
 
 func _drop_model(model: Node) -> void:
@@ -383,3 +404,4 @@ func _add_boxes(body: StaticBody3D, part: int, transforms: PackedFloat32Array) -
 		shape_node.shape = shape
 		shape_node.transform = Transform3D(placed.basis.orthonormalized(), placed * collider[1])
 		body.add_child(shape_node)
+		_boxes[Vector2i(part, index)] = shape_node

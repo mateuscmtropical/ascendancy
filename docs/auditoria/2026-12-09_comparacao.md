@@ -779,6 +779,7 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Quanto cada uma aguenta (números do Claude):** pano e miudeza 40 a 60, estacas e lenha 90, paliçada e carroça 140, torre e portão 220 a 260, forte 280 a 500, rochas 1.000 a 1.400 (só explosão grande).
 - **Memória:** o que caiu continua caído ao se afastar e voltar; "restaurar o mundo" levanta tudo de novo.
 - **Referências:** Small Magic (a do projeto para destruição) e Zelda Breath of the Wild, em que o acampamento dos inimigos quebra e queima e só volta quando o mundo é restaurado.
+- **Posto tomado:** barracas, fogueiras, bandeiras, barris e caixas dos bandidos caem; o muro e as casas de pedra ficam, como as ruínas do Breath of the Wild. Golpe de bicho ou de bandido não derruba o acampamento (número e escolha do Claude).
 
 
 ## 5. Pendente (entra nas próximas versões)
