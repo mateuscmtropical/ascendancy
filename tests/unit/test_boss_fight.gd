@@ -208,7 +208,7 @@ func test_eating_or_drinking_mid_fight_is_punished_once_per_gap() -> void:
 	_inventory.use_item(&"boar_meat", 0.7)
 
 	assert_eq(_fight.boss._pause, 0.0, "raw meat is a heal too")
-	assert_eq(_fight.boss.pick_move(3.6), &"lunging_thrust", "he closes in")
+	assert_eq(_fight.boss.pick_move(3.3), &"viper_lunge", "he closes in")
 	_fight.boss._start_move(&"cross_cuts")
 	_fight.boss._pause = 0.8
 	_inventory.use_item(&"health_potion", 0.7)

@@ -40,6 +40,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		return
 
 	_species = species
+	_model_name = scene_path.get_file().get_basename()
 	_top_off(_build_model(load(scene_path) as PackedScene, species), BANDIT_KILLS)
 	_capsule.visible = false
 	add_child(_capsule)
@@ -83,13 +84,17 @@ func slid(push: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
-## Toca o clipe do golpe; quem não o tem estica o ataque da espécie até windup segundos.
-func perform(clip: StringName, windup: float) -> void:
+## Toca o clipe do golpe, a partir de from segundos dele (o golpe emendado pula o começo); quem não
+## o tem estica o ataque da espécie até windup segundos.
+func perform(clip: StringName, windup: float, from: float = 0.0) -> void:
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
 		return
 
 	if _animation_player != null and _animation_player.has_animation(clip):
 		_play_once(clip)
+
+		if from > 0.0:
+			_animation_player.seek(from)
 
 		return
 
@@ -127,7 +132,13 @@ func cut(is_cutting: bool) -> void:
 		_model.call(&"cut", is_cutting)
 
 
-## Segunda fase: o modelo acende.
+## A arma da fase nas mãos (só o modelo que troca de arma).
+func arm(weapon: StringName) -> void:
+	if _model != null and _model.has_method(&"arm"):
+		_model.call(&"arm", weapon)
+
+
+## Última fase: o modelo acende.
 func kindle() -> void:
 	if _model != null and _model.has_method(&"kindle"):
 		_model.call(&"kindle")

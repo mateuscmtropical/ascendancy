@@ -1,7 +1,7 @@
 extends GutTest
 ## A cabeça do chefe (Boss), passo a passo, contra um alvo de mentira: aviso antes de cada golpe,
-## sair da linha livra, a fase 2 na vida do catálogo, a postura que quebra, a magia que ele segura,
-## os golpes que emendam e a cura punida.
+## sair da linha livra, a postura que quebra, a magia que ele segura e a cura punida. As fases e as
+## correntes ficam em test_boss_phases.gd.
 
 const STEP: float = 1.0 / 60.0
 
@@ -80,30 +80,6 @@ func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 	assert_true(_boss.is_recovering(), "long enough for two or three cuts")
 
 
-func test_the_second_phase_comes_at_its_share_of_the_health_with_new_moves() -> void:
-	var share: float = BossCatalog.share_of_phase(&"boss_2", 2)
-
-	watch_signals(_boss)
-	_wake()
-	_lose_down_to(share + 0.02)
-	assert_eq(_boss.phase, 1)
-	assert_signal_not_emitted(_boss, "phase_changed")
-	_lose_down_to(share)
-
-	assert_eq(_boss.phase, 2)
-	assert_eq(_boss.state(), Boss.State.VOW)
-	assert_signal_emit_count(_boss, "phase_changed", 1)
-	_step(Boss.VOW_SECONDS + 0.1)
-	assert_true(_picks(5.0).has(&"falling_judgement"))
-
-
-func test_the_first_phase_never_uses_the_second_phase_moves() -> void:
-	_wake()
-
-	assert_false(_picks(5.0).has(&"falling_judgement"))
-	assert_false(_picks(2.5).has(&"broken_vow"))
-
-
 func test_he_does_not_repeat_a_move_while_another_reaches() -> void:
 	_wake()
 
@@ -130,75 +106,9 @@ func test_his_posture_holds_more_than_the_usual_share() -> void:
 	assert_ne(_boss.state(), Boss.State.BROKEN)
 
 
-func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
-	var seen: Dictionary[StringName, bool] = {}
-
-	_target.position = Vector3(0.0, 0.0, 2.5)
-	_wake()
-	_boss.phase = 2
-
-	for turn in 40:
-		_boss._start_move(&"cross_cuts")
-		_boss._follow_up()
-		seen[_boss.current_move()] = true
-
-	assert_eq(seen.size(), 3, "two ways to go on, and the opening right away: %s" % seen)
-
-
-func test_a_chain_ends_in_an_opening_at_the_length_of_its_phase() -> void:
-	_wake()
-	_boss.phase = 2
-	_boss._start_move(&"cross_cuts")
-	_boss._chain = BossCatalog.of(&"boss_2")["chain"][2]
-	_boss._follow_up()
-
-	assert_true(_boss.is_recovering())
-
-
-func test_no_blow_skips_a_phase_and_nothing_enters_while_he_changes() -> void:
-	watch_signals(_boss)
-	_wake()
-
-	for blow in 60:
-		_boss.vitals.take_damage(9999.0)
-
-	assert_eq(_boss.phase, 2)
-	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001)
-	_hit(60.0)
-	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001, "only the spark")
-	_step(Boss.VOW_SECONDS + 0.1)
-
-	for blow in 60:
-		_boss.vitals.take_damage(9999.0)
-
-	assert_eq(_boss.phase, 3)
-	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.001)
-	_step(Boss.VOW_SECONDS + 0.1)
-	_hit(60.0)
-	assert_lt(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4)
-	assert_signal_emit_count(_boss, "phase_changed", 2)
-
-
-func test_his_health_stays_over_his_head_for_the_whole_fight() -> void:
-	var body: BossBody = _boss._boss_body()
-
-	assert_false(body.is_bar_shown(), "waiting, none")
-	_wake()
-	_step(CreatureBody.BAR_SECONDS + 1.0)
-	assert_true(body.is_bar_shown())
-	assert_eq(body._bar.layers, 1)
-	assert_true(body._name_tag.visible)
-	assert_eq(body._name_tag.text, "Aldric, the Forsworn Knight")
-	body.mark(true)
-	body.mark(false)
-	assert_true(body._name_tag.visible, "losing the lock keeps the name")
-	_boss.stand_down()
-	assert_false(body._name_tag.visible)
-
-
-func test_the_other_bosses_keep_the_bar_at_the_bottom() -> void:
-	for id: StringName in BossCatalog.BOSSES:
-		assert_eq(BossCatalog.has_stacked_bar(id), id == &"boss_2", id)
+# O corpo com cena própria não dizia o nome do modelo, e o passo tocava sempre no mesmo ritmo.
+func test_his_steps_follow_the_speed_on_the_ground() -> void:
+	assert_true(CreatureStride.CLIP_SPEED_BY_MODEL.has(_boss._boss_body()._model_name))
 
 
 func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
@@ -208,7 +118,7 @@ func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
 	_boss.punish()
 	_step(0.3)
 
-	assert_eq(_boss.current_move(), &"lunging_thrust")
+	assert_eq(_boss.current_move(), &"viper_lunge")
 
 
 func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
@@ -278,13 +188,3 @@ func _lose_down_to(share: float) -> void:
 
 func _lost() -> float:
 	return _boss.vitals.maximum(Vitals.Pool.HEALTH) - _boss.vitals.value(Vitals.Pool.HEALTH)
-
-
-## Todos os golpes que ele sorteia a esta distância.
-func _picks(distance: float) -> Dictionary[StringName, bool]:
-	var picked: Dictionary[StringName, bool] = {}
-
-	for turn in 80:
-		picked[_boss.pick_move(distance)] = true
-
-	return picked

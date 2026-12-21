@@ -40,11 +40,13 @@ func test_the_strength_follows_the_owner_order() -> void:
 
 func test_only_the_great_ones_have_a_second_phase_and_it_brings_new_moves() -> void:
 	for id: StringName in BossCatalog.BOSSES:
-		var first: int = BossCatalog.moves_in_phase(id, 1).size()
-		var second: int = BossCatalog.moves_in_phase(id, 2).size()
+		var first: Dictionary = BossCatalog.moves_in_phase(id, 1)
+		var new_moves: Array = BossCatalog.moves_in_phase(id, 2).keys().filter(
+			func(move: StringName) -> bool: return not first.has(move)
+		)
 
 		assert_eq(BossCatalog.of(id)["phases"] > 1, GREAT_BOSSES.has(id), id)
-		assert_eq(second > first, GREAT_BOSSES.has(id), id)
+		assert_eq(not new_moves.is_empty(), GREAT_BOSSES.has(id), id)
 
 
 func test_every_blow_warns_and_leaves_an_opening() -> void:
@@ -97,9 +99,21 @@ func test_the_knight_leaves_a_rare_set_for_every_place_of_the_body() -> void:
 
 
 func test_only_moves_that_close_in_punish_a_heal() -> void:
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, true), [&"lunging_thrust"])
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, false).size(), 3)
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 3, "none reaches: any")
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, true), [&"viper_lunge"])
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, false).size(), 5)
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 5, "none reaches: any")
+
+
+func test_a_chained_blow_never_warns_for_less_than_half_a_second() -> void:
+	for move: StringName in KnightMoves.MOVES:
+		var info: Dictionary = KnightMoves.MOVES[move]
+
+		assert_gte(info["strikes"][0].x - info.get("link", 0.0), 0.499, move)
+
+
+func test_the_knight_has_six_blows_or_more_with_each_weapon() -> void:
+	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 1).size(), 6)
+	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 2).size(), 6)
 
 
 func _hardest_blow(boss: Dictionary) -> float:

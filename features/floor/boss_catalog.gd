@@ -14,7 +14,10 @@ extends RefCounted
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
-## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia);
+## - phases: as fases em que ele sai (em vez de phase); stop: a quanto do herói o avanço para;
+## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia); carry:
+##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
+##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
@@ -23,7 +26,8 @@ extends RefCounted
 ## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
 ## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
 ## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
-## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca.
+## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
+## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -103,11 +107,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
 		"phases": 3,
-		"poise_share": 0.35,
+		# Quebra uma vez por fase (cada uma tem 30% da vida ou mais, e a troca devolve a postura).
+		"poise_share": 0.25,
 		"pause": Vector2(0.1, 0.4),
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 2, 2: 3, 3: 4},
+		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
+		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,
@@ -377,8 +384,10 @@ static func moves_in_phase(boss_id: StringName, phase: int) -> Dictionary:
 	var usable: Dictionary = {}
 
 	for move: StringName in moves:
-		if moves[move].get("phase", 1) <= phase:
-			usable[move] = moves[move]
+		var info: Dictionary = moves[move]
+
+		if info["phases"].has(phase) if info.has("phases") else info.get("phase", 1) <= phase:
+			usable[move] = info
 
 	return usable
 

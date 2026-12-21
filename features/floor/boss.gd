@@ -61,6 +61,8 @@ var _step_speeds: Array[float] = []
 var _poise: float = 0.0
 var _health_before: float = 0.0
 var _has_blasted: bool = false
+## Como ele entra na fase de agora (vows no BossCatalog).
+var _vow: Dictionary = {}
 ## Golpes na corrente de agora, contando este.
 var _chain: int = 0
 ## O que emendou em cada golpe da última vez.
@@ -287,7 +289,8 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_strikes_done = 0
 	_step_speeds.clear()
 	_enter(State.MOVE)
-	_boss_body().perform(move, _next_strike().x)
+	_clock = _move.get("link", 0.0) if is_chained else 0.0
+	_boss_body().perform(move, _next_strike().x - _clock, _clock)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	move_started.emit(move)
 
@@ -295,6 +298,7 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 func _perform(delta: float) -> void:
 	var strikes: Array = _move["strikes"]
 	var until_strike: float = seconds_to_strike()
+	var carry: float = _move.get("carry", CUT_SPAN.y)
 
 	_advance(delta)
 
@@ -308,7 +312,7 @@ func _perform(delta: float) -> void:
 		_strikes_done += 1
 		_warn_again(strikes)
 
-	if _strikes_done >= strikes.size() and _clock >= strikes[-1].x + CUT_SPAN.y:
+	if _strikes_done >= strikes.size() and _clock >= strikes[-1].x + carry:
 		_boss_body().cut(false)
 		_follow_up()
 
@@ -334,7 +338,7 @@ func _follow_up() -> void:
 
 		return
 
-	_open_for(State.OPEN, _move["recover"] * _recover_share() - CUT_SPAN.y)
+	_open_for(State.OPEN, _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
 
 
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
@@ -372,8 +376,11 @@ func _advance(delta: float) -> void:
 		_hop_along(step)
 
 
+## Quanto o avanço anda; negativo, ele recua isso inteiro.
 func _gap_to(furthest: float) -> float:
-	return clampf(_distance_to_prey() - STOP_SHORT, 0.0, furthest)
+	var stop: float = _move.get("stop", STOP_SHORT)
+
+	return clampf(_distance_to_prey() - stop, 0.0, furthest) if furthest > 0.0 else furthest
 
 
 func _hop_along(step: Vector3) -> void:
@@ -409,12 +416,13 @@ func _watch_health() -> void:
 func _start_vow() -> void:
 	phase += 1
 	(vitals as BossVitals).is_warded = BossCatalog.has_stacked_bar(boss_id)
-	_has_blasted = false
+	_vow = _info.get("vows", {}).get(phase, {})
+	_has_blasted = _vow.get("is_quiet", false)
 	_poise = _full_poise()
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
 	_enter(State.VOW)
-	_boss_body().perform(VOW_CLIP, VOW_BLAST.x)
+	_boss_body().perform(_vow.get("clip", VOW_CLIP), VOW_BLAST.x)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	phase_changed.emit(phase)
 
@@ -425,13 +433,14 @@ func _swear(_delta: float) -> void:
 		_boss_body().kindle()
 		_land(VOW_BLAST, true)
 
-	if _clock >= VOW_SECONDS:
+	if _clock >= _vow.get("seconds", VOW_SECONDS):
 		_end_vow()
 
 
 func _end_vow() -> void:
 	(vitals as BossVitals).is_warded = false
 	(vitals as BossVitals).hold(boss_id, phase)
+	_boss_body().arm(_info.get("arms", {}).get(phase, &""))
 	_boss_body().settle()
 	_enter(State.CHASE)
 

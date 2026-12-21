@@ -98,6 +98,7 @@ func test_restoring_in_the_last_phase_brings_him_back_to_the_first() -> void:
 	assert_eq(_fight.boss.phase, 1)
 	assert_eq(_fight.boss.vitals.share(Vitals.Pool.HEALTH), 1.0)
 	assert_false((_fight.boss.vitals as BossVitals).is_warded)
+	assert_eq(_fight.boss._boss_body()._model.arms().in_hand, KnightArms.DAGGERS)
 
 
 # Dono, 21/12: a vida fica em cima do cavaleiro; embaixo da tela, só a notícia e o prêmio.
