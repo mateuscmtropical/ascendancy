@@ -651,6 +651,54 @@ Status: FEITO, falta o dono ver (20/12) — o cavalo da carroça é um bicho com
 - **Causa:** era só um enfeite preso na carroça (`carriage.gd`), sem vida, barra, nome nem trava de alvo; os outros cavalos já eram bichos desde o P18.
 - **Agora (`cart_horse.gd`):** é o mesmo cavalo do mundo (vida, barra, nome, trava, golpe, saque, XP, morte), de arreio. Ferido, dispara puxando a carroça (2,5 vezes mais rápido, por 6 s), como em Red Dead Redemption 2; morto, a carroça para, e outro cavalo aparece atrelado depois de 60 s com o jogador a 60 m ou mais, como os outros bichos. Números do Claude, dono não escolheu. Dentro dos muros da vila continua não havendo luta, igual para todos.
 
+---
+
+### P36 — Masmorra do cavaleiro: grande, linear, com armaduras vivas (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
+
+- **Pedido:** "a dungeon está muito pequena e fácil. Acho que a desse cavaleiro seria legal armaduras sem gente dentro e uma puta dungeon linear onde tenha que vencer várias delas indo em linha reta mesmo". Depois o dono explicou melhor: "armaduras vivas sem ninguém dentro delas, e elas sejam os mobs da dungeon com o cavaleiro aí como chefe final que dropa o set dele. E dentro da dungeon tendo alguns baús pra loot".
+- **Planta:** o dono mandou uma planta isométrica (portal, pátio, salão das sentinelas, forja, ponte sobre a lava, corredor das estátuas, antecâmara, arena do chefe e câmara de recompensas). A imagem fica fora do repositório.
+- **Decisão do Claude:** um caminho principal linear, com salas laterais curtas e opcionais onde ficam os baús. O chefe da arena é o Aldric, não a armadura colossal da planta.
+
+### P37 — O cavaleiro está fácil demais (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-premio`
+
+- **Pedido:** "E ele está muito fácil".
+
+### P38 — O trono do castelo está virado ao contrário (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
+
+- **Pedido:** "Outra coisa que o trono estava ao contrário".
+
+### P39 — O cavaleiro não deu recompensa ao morrer (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-premio`
+
+- **Pedido:** "Outra coisa que ele não deu recompensa quando morreu".
+
+### P40 — Visual e set do cavaleiro: armadura azul com crista azul (dono, 21/12)
+Status: EM ANDAMENTO (21/12), nos ramos `arte/cavaleiro-azul` (modelos) e `chefe/cavaleiro-premio` (itens e drop)
+
+- **Pedido:** "Acho que o set dele seria legal e ele ser assim: [imagem] Só que ao invés da crista vermelha, uma crista azul mesmo".
+- **A imagem:** armadura azul-escura com veios de luz azul, espinhos nos ombros, capa rasgada, espada longa brilhante. É arte de terceiros: fica fora do repositório e serve só de referência.
+
+### P41 — 10 andares em vez de 100 (dono, 21/12)
+Status: FEITO na documentação (21/12)
+
+- **Pedido:** "acho que 100 andares são muitos. Vamos diminuir pra 10 e trabalhar melhor cada um".
+- **Feito:** a meta no CLAUDE.md passou de ~100 para 10 andares, cada um mais trabalhado. O código só tem o andar 1, então nada no jogo dependia do número 100.
+
+### P42 — "Restaurar mundo" tem que voltar tudo, inclusive o chefe (dono, 21/12)
+Status: EM ANDAMENTO (21/12), nos ramos `chefe/cavaleiro-premio` (chefe e bichos) e `masmorra/armaduras` (baús)
+
+- **Pedido:** "if I click to restore the world, he didn't show up again… It must show up again if I am restoring the whole world"; "everything was restored to normal except my attributes in GM mode"; "the items that I get… I don't need to restore it again. I need just everything in the world restore so I can test it and take it again".
+- **Regra:** o botão volta o mundo inteiro (chefe vivo, bichos, baús cheios, estruturas). O que é do herói fica: atributos, nível e itens já pegos. Vencer de novo dá o prêmio de novo. Nada de apagar o arquivo de progresso.
+
+### P43 — Botão no admin para todos os atributos no máximo ou no mínimo (dono, 21/12)
+Status: FEITO, falta o dono ver (21/12)
+
+- **Pedido:** "in the admin or GM screen it needs to have a button so I can maximize or minimize all my attributes. So I don't need to put everything manually".
+- **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).

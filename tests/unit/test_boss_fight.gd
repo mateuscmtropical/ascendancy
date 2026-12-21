@@ -1,7 +1,8 @@
 extends GutTest
 ## A luta numa arena (BossFight) com o herói de verdade: começa quando ele entra, recomeça inteira
 ## quando ele cai, rolar e defender funcionam, o chefe vencido não volta, o prêmio sai uma vez só
-## e a chave do andar fica guardada em disco.
+## e a chave do andar fica guardada em disco; quem se cura no meio da luta é punido. O prêmio
+## (barra, set, restaurar o mundo) fica em test_boss_prize.gd.
 
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER_PATH: String = "user://test_boss_progress.cfg"
@@ -194,6 +195,51 @@ func test_the_prize_weapon_goes_to_the_hand() -> void:
 
 	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
 	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+
+
+# Revisão de 21/12: punir pela barra deixava passar a carne crua (0,476 por quadro), punia a subida
+# de nível e podia punir duas vezes um gole só. Agora é o uso do item, uma vez por PUNISH_GAP.
+func test_eating_or_drinking_mid_fight_is_punished_once_per_gap() -> void:
+	_inventory.add_item(&"boar_meat", 1)
+	_inventory.add_item(&"health_potion", 2)
+	_enter_arena()
+	_vitals.take_damage(80.0)
+	_fight.boss._pause = 0.8
+	_inventory.use_item(&"boar_meat", 0.7)
+
+	assert_eq(_fight.boss._pause, 0.0, "raw meat is a heal too")
+	assert_eq(_fight.boss.pick_move(3.6), &"lunging_thrust", "he closes in")
+	_fight.boss._start_move(&"cross_cuts")
+	_fight.boss._pause = 0.8
+	_inventory.use_item(&"health_potion", 0.7)
+	assert_eq(_fight.boss._pause, 0.8, "not again so soon")
+	_fight._physics_process(BossFight.PUNISH_GAP)
+	_inventory.use_item(&"health_potion", 0.7)
+	assert_eq(_fight.boss._pause, 0.0)
+
+
+func test_a_level_up_mid_fight_is_no_heal() -> void:
+	var combat: PlayerCombat = _player.get_node(^"PlayerCombat")
+
+	_enter_arena()
+	_vitals.take_damage(80.0)
+	_fight.boss._pause = 0.8
+	combat.earn_xp(PlayerCombat.XP_PER_LEVEL * 3.0)
+	_fight._physics_process(0.016)
+
+	assert_gt(combat.level, 1)
+	assert_eq(_fight.boss._pause, 0.8)
+	assert_false(_fight.boss._wants_punish)
+
+
+func test_a_boss_with_no_punishing_move_lets_the_hero_heal() -> void:
+	_fight = _new_fight(&"mini_north")
+	_inventory.add_item(&"health_potion", 1)
+	_enter_arena()
+	_inventory.use_item(&"health_potion")
+
+	assert_false(BossCatalog.punishes_heals(&"mini_north"))
+	assert_false(_fight.boss._wants_punish)
 
 
 func _is_goblin(guard: Creature) -> bool:

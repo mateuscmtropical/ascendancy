@@ -106,3 +106,27 @@ forte e de mais longe.
 
 Tudo em `features/floor/boss_catalog.gd` (um lugar só). Números do Claude, o dono não escolheu. A
 força segue a ordem do dono: sudeste, sudoeste, oeste e depois os mini chefes.
+
+### O cavaleiro mais difícil (21/12)
+
+O dono venceu Aldric no castelo e achou fácil, e disse que ele não deu prêmio. O prêmio tinha ido
+para a bolsa, mas o único aviso era a faixa de coleta do canto, a mesma de um dente de javali; agora
+a barra mostra a lista ("Obtained: …") por 6 s, como a caixa do item depois do "ENEMY FELLED" do
+Elden Ring. Ele deixa também o set dele (elmo, peitoral, manoplas, grevas e capa, raros, 20% mais
+defesa que o ferro da loja). Números do Claude:
+
+- vida 2150 → 2600 e golpe mais forte 95 → 99, ainda abaixo do Rei Goblin (ordem do dono);
+- postura 20% → 35% da vida (Cavaleiro do Crisol: postura alta), pausa entre golpes 0,35-0,9 s →
+  0,1-0,4 s (Artorias), segunda fase em 60% (Margit, perto de 60%), corre 4,4 → 5,2 m/s;
+- aberturas no mínimo que os clipes deixam (0,9 a 1,2 s);
+- emendas sem abertura: os dois cortes viram o golpe que espera no alto (fase 1); o giro vira o
+  mergulho e o juramento quebrado vira o salto (fase 2), como o pisão sempre seguido do mergulho do
+  Crisol;
+- cura punida: comer ou beber algo que cura no meio da luta zera a espera e ele escolhe o golpe
+  que fecha distância (as adagas da Margit e o salto do Artorias em quem bebe), uma vez por gole e
+  no máximo uma a cada 4 s; só chefe com golpe que pune faz isso (hoje, só ele).
+
+"Restaurar mundo" põe o chefe vencido de pé de novo e, vencido outra vez, ele paga outra vez (a
+chave do andar continua uma só). O que ele já deu fica anotado à parte (`earned` no
+`user://progress.cfg`) e volta para a bolsa ao abrir o jogo mesmo se o jogo fechar antes da nova
+vitória.

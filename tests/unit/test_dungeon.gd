@@ -156,6 +156,29 @@ func test_the_boss_waits_on_the_arena_floor_and_wakes_to_the_hero() -> void:
 	BossLedger.path = usual_ledger
 
 
+# O caminho do mundo (castelo, DungeonCatalog) paga como a arena: o dono venceu ali em 21/12.
+func test_the_knight_beaten_in_the_castle_pays_into_the_bag() -> void:
+	var usual_ledger: String = BossLedger.path
+	var bag: Inventory = _hero.get_node(^"Inventory")
+	var fight: BossFight
+
+	BossLedger.path = "user://test_dungeon_progress.cfg"
+	DirAccess.remove_absolute(BossLedger.path)
+	fight = _dungeon.station_boss(_hero)
+	_hero.global_position = _dungeon.arena_center() + Vector3(0.0, 0.2, -8.0)
+	await wait_physics_frames(3)
+
+	for blow in 40:
+		fight.boss.vitals.take_damage(99999.0)
+
+	for item in BossCatalog.rewards_of(&"boss_2"):
+		assert_eq(bag.count_of(item), 1, item)
+
+	fight.free()
+	DirAccess.remove_absolute(BossLedger.path)
+	BossLedger.path = usual_ledger
+
+
 func test_there_is_a_floor_under_every_step() -> void:
 	var space: PhysicsDirectSpaceState3D = _dungeon.get_world_3d().direct_space_state
 	var outline: Rect2 = CastleRuinsPlan.OUTLINE

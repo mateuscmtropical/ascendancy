@@ -13,6 +13,8 @@ signal item_picked_up(item: StringName, count: int)
 signal coins_changed(coins: int)
 ## A pick-up that did not fit in the bag (the toast says so).
 signal pickup_refused(item: StringName)
+## Comeu ou bebeu um (o chefe pune quem se cura no meio da luta).
+signal item_used(item: StringName)
 
 ## How the bag lists a tab: by quality either way, by type (then quality) or by name.
 enum Order { RAREST_FIRST, COMMONEST_FIRST, BY_TYPE, BY_NAME }
@@ -171,6 +173,7 @@ func use_item(item: StringName, seconds: float = 0.0) -> void:
 			vitals.restore(pool, restores[pool])
 
 	remove_item(item, 1)
+	item_used.emit(item)
 
 
 func _restore_over(pool: Vitals.Pool, amount: float, seconds: float) -> void:

@@ -1,6 +1,7 @@
 extends GutTest
 ## A cabeça do chefe (Boss), passo a passo, contra um alvo de mentira: aviso antes de cada golpe,
-## sair da linha livra, a fase 2 na metade da vida, a postura que quebra e a magia que ele segura.
+## sair da linha livra, a fase 2 na vida do catálogo, a postura que quebra, a magia que ele segura,
+## os golpes que emendam e a cura punida.
 
 const STEP: float = 1.0 / 60.0
 
@@ -79,13 +80,15 @@ func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 	assert_true(_boss.is_recovering(), "long enough for two or three cuts")
 
 
-func test_the_second_phase_comes_at_half_the_health_with_new_moves() -> void:
+func test_the_second_phase_comes_at_its_share_of_the_health_with_new_moves() -> void:
+	var share: float = BossCatalog.second_phase_of(&"boss_2")
+
 	watch_signals(_boss)
 	_wake()
-	_lose_down_to(0.52)
+	_lose_down_to(share + 0.02)
 	assert_eq(_boss.phase, 1)
 	assert_signal_not_emitted(_boss, "phase_changed")
-	_lose_down_to(0.49)
+	_lose_down_to(share - 0.01)
 
 	assert_eq(_boss.phase, 2)
 	assert_eq(_boss.state(), Boss.State.VOW)
@@ -113,11 +116,46 @@ func test_he_does_not_repeat_a_move_while_another_reaches() -> void:
 
 func test_enough_blows_break_his_posture() -> void:
 	_wake()
-	_lose_down_to(1.0 - Boss.POISE_SHARE - 0.03)
+	_lose_down_to(1.0 - BossCatalog.of(&"boss_2")["poise_share"] - 0.03)
 
 	assert_eq(_boss.state(), Boss.State.BROKEN)
 	_step(Boss.BROKEN_SECONDS - 0.1)
 	assert_true(_boss.is_recovering())
+
+
+func test_his_posture_holds_more_than_the_usual_share() -> void:
+	_wake()
+	_lose_down_to(1.0 - Boss.POISE_SHARE - 0.03)
+
+	assert_ne(_boss.state(), Boss.State.BROKEN)
+
+
+func test_the_double_cut_runs_into_the_held_overhead() -> void:
+	_wake()
+	_boss._start_move(&"cross_cuts")
+	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
+	assert_eq(_boss.current_move(), &"held_overhead", "no opening between them")
+	_step(1.25 + Boss.CUT_SPAN.y + 0.05)
+
+	assert_true(_boss.is_recovering(), "the opening comes after the chain")
+
+
+func test_a_chained_move_never_chains_again() -> void:
+	_wake()
+	_boss._start_move(&"cross_cuts", true)
+	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
+
+	assert_true(_boss.is_recovering())
+
+
+func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
+	_target.position = Vector3(0.0, 0.0, 3.7)
+	_wake()
+	_boss._open_for(Boss.State.OPEN, 0.2)
+	_boss.punish()
+	_step(0.3)
+
+	assert_eq(_boss.current_move(), &"lunging_thrust")
 
 
 func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
