@@ -489,7 +489,7 @@ def review_frames(names: list) -> dict:
 
 def drawn_in(clip: str) -> tuple:
     """The weapons of sword_review.HELD a sheet of this clip shows."""
-    pair = "adaga" if clip in dual_moves.DAGGER_CLIPS else "espada_curta"
+    pair = dual_moves.REVIEW_WEAPONS.get(clip, "espada_curta")
     by_hold = {
         sword_rig.SHIELD: ("espada_curta", "broquel"), sword_rig.FREE: ("espada_curta",), sword_rig.TWO_HANDS: ("espada_curta",),
         sword_rig.DUAL: (pair, f"{pair}:off"),
