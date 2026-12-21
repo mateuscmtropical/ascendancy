@@ -1,11 +1,13 @@
 """A espada grande do cavaleiro renegado (build_boss_knight.py): lâmina larguíssima na base, que abre em duas asas
 para trás em V, e o cabo sai do meio delas, sem guarda em cruz. Os dois fios têm degraus e dentes curvos perto da
-base, desiguais entre si, e correm lisos do meio até a ponta comprida; um lado brilha mais que o outro. No miolo
-escuro, um galho de luz em curva com volutas. Proporção: a lâmina vai quase do ombro dele ao chão.
+base, desiguais entre si, e correm lisos do meio até a ponta comprida. O miolo é de aço escuro; os fios e o galho de luz em
+curva do miolo são energia, não aço: um material só (POWER), que o jogo anima (blade_energy.gdshader). A UV diz ao
+shader onde está cada ponto: U é a parte do comprimento e V, a largura do fio (POWER_V). Proporção: a lâmina vai quase do ombro dele ao chão.
 
 A pegada fica na origem e a lâmina sobe em +Z, larga em X. `build_sword` serve a qualquer tamanho.
 """
 
+import json
 import math
 
 import bmesh
@@ -16,7 +18,9 @@ import build_town_houses as town
 from shop_props_common import lathe
 
 STEEL_FLAT, GRIP, SOCKET = "10151F", "141824", "1C2434"
-BRIGHT, DIM = "runas", "fio"  # materiais: o fio forte (e o galho do miolo) e o fio fraco
+POWER = "runas"
+POWER_V = {1.0: 0.0, -1.0: 2.0}  # V na raiz do fio forte e do fraco (+1 na borda); no galho do miolo, DRAWING_V
+DRAWING_V = -1.0
 WING_BACK = 0.058  # quanto as pontas das asas voltam para o cabo, em partes do comprimento
 WING_END = 0.17  # onde a linha da lâmina já é reta de lado a lado
 RIDGE = 0.72  # o sulco raso do meio
@@ -60,7 +64,7 @@ def stations() -> list:
     after = [spot + 0.006 for spot in teeth]
     even = [step * 0.0165 for step in range(1, 21) if min(abs(step * 0.0165 - spot) for spot in teeth + after) > 0.005]
 
-    return sorted({*teeth, *after, *even, *(spot for spot, _ in SMOOTH), 0.45, 0.66, 0.82, 0.915, 0.975})
+    return sorted({*teeth, *after, *even, *(spot for spot, _ in SMOOTH), *(0.36 + 0.03 * step for step in range(21))})
 
 
 class Blade:
@@ -116,9 +120,23 @@ class Blade:
         return core, edges
 
 
+def mark(piece, places: list):
+    """Grava a UV da energia: places[vértice] = (parte do comprimento, V)."""
+    layer = piece.data.uv_layers.new(name="UVMap")
+
+    for loop in piece.data.loops:
+        share, across = places[loop.vertex_index]
+        layer.data[loop.index].uv = (share, 1.0 - across)  # o exportador glTF vira o V
+
+    piece["uv"] = json.dumps(("keep",))
+
+    return piece
+
+
 def ribbon(b: town.Builder, blade: Blade, line: list, width: float) -> None:
     """Um traço de luz nas duas faces, por pontos (x, parte do comprimento), fino nas pontas."""
     mesh = bmesh.new()
+    places = []
 
     for face in (-1.0, 1.0):
         spots = [blade.face(x, share, face) for x, share in line]
@@ -129,11 +147,12 @@ def ribbon(b: town.Builder, blade: Blade, line: list, width: float) -> None:
             half = width * 0.5 * (0.25 + 0.75 * math.sin(math.pi * (index + 0.6) / (len(spots) + 0.2)))
             across = Vector((-way.z, 0.0, way.x)) * half
             pairs.append((mesh.verts.new(spot - across), mesh.verts.new(spot + across)))
+            places += [(line[index][1], DRAWING_V)] * 2
 
         for (one, two), (three, four) in zip(pairs, pairs[1:]):
             mesh.faces.new((one, two, four, three) if face < 0.0 else (three, four, two, one))
 
-    b._link(mesh, BRIGHT, town.WHITE, None, Matrix.Identity(4))
+    mark(b._link(mesh, POWER, town.WHITE, None, Matrix.Identity(4)), places)
 
 
 def branch(b: town.Builder, blade: Blade, curls: int) -> None:
@@ -167,8 +186,11 @@ def build_sword(b: town.Builder, base: float, length: float, grip_top: float, gr
     blade = Blade(base, length)
     core, edges = blade.rings()
     arms.loft(b, core, "metal", STEEL_FLAT)
-    arms.loft(b, edges[1.0], BRIGHT, "FFFFFF")
-    arms.loft(b, edges[-1.0], DIM, "FFFFFF")
+
+    for side, rows in edges.items():
+        places = [(share, POWER_V[side] + float(point[1] == 0.0)) for share, row in zip(stations(), rows) for point in row]
+        mark(arms.loft(b, rows, POWER, "FFFFFF"), places)
+
     branch(b, blade, curls)
 
     # o cabo enrolado: voltas de couro escuro, um remate curto embaixo e o encaixe que some entre as asas

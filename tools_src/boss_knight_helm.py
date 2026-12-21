@@ -1,120 +1,134 @@
 """O elmo do cavaleiro renegado (boss_knight_armor.py), do chefe e da peça elmo_cavaleiro do jogador.
 
-Elmo justo ao crânio, que afina para o queixo e se puxa em quilha no rosto: a luz dos olhos é um V largo que desce
-em bico até o nariz e segue num fio até o queixo. Três pontas altas saem da testa. Do cume sobe a crina azul (o
-penacho do Artorias de Dark Souls), de poucas mechas largas: um arco preso na cabeça e a queda até o ombro em ossos
-soltos (PLUME_BONE), que o jogo balança (ApparelSway). A cabeça do herói some sob ele (PlayerOutfit.COVERED_BY), e
-um tubo de malha faz o pescoço.
+Elmo estreito, menor que a cabeça do herói (que some sob ele: PlayerOutfit.COVERED_BY), afinando para o queixo e
+puxado em quilha no rosto. As placas do rosto nascem da fenda dos olhos, um V largo que desce em bico e segue num fio
+até o queixo; as da testa sobem e viram a coroa de pontas. Do cume sai a crina azul, como nos cavaleiros de jogos do
+gênero, de poucas mechas largas: um arco preso na cabeça e a queda até o ombro em ossos soltos (PLUME_BONE), que o
+jogo balança (ApparelSway).
 
 Eixos do Blender: o corpo olha para -Y, a esquerda dele é +X. Medidas em metros no tamanho do herói.
 """
 
 import math
+import random
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
-import build_apparel as apparel
-from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, VEINS, hoop, only, plate, spike
+from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, SIDES, VEINS
+from boss_knight_shapes import FRONT, SCALE, SHIELD, SMOOTH, TORN, Rig, Surface, blade, hoop, leaf, only, tube
 
-SIDES = 24
-# o casco, do queixo ao cume: altura a partir do alto da cabeça, quanto da largura e do fundo dela, quilha da frente
+HEAD_Y = 0.004
+# o casco: altura de desenho, frente, trás, meia largura
 SHELL = (
-    (-0.262, 0.68, 0.66, 0.030), (-0.220, 0.76, 0.74, 0.048), (-0.170, 0.86, 0.84, 0.050), (-0.120, 0.94, 0.93, 0.044),
-    (-0.070, 0.97, 0.98, 0.034), (-0.020, 0.93, 0.95, 0.022), (0.018, 0.76, 0.78, 0.010), (0.042, 0.45, 0.46, 0.0),
-    (0.050, 0.04, 0.04, 0.0),
+    (1.590, 0.074, 0.040, 0.026), (1.625, 0.088, 0.066, 0.042), (1.665, 0.092, 0.086, 0.054), (1.710, 0.088, 0.094, 0.060), (1.750, 0.076, 0.092, 0.057),
+    (1.785, 0.052, 0.072, 0.044), (1.808, 0.026, 0.042, 0.024), (1.818, 0.004, 0.006, 0.004),
 )
-VISOR_DEGREES, VISOR_LOW, VISOR_LIFT = 64.0, -0.158, 0.066  # meia abertura do V, o bico dele e quanto as pontas sobem
+KEEL = 0.018
+EYE_LOW, EYE_LIFT, EYE_REACH = 1.660, 0.052, 66.0  # o bico do V dos olhos, quanto as pontas sobem e até onde vão
 PLUME_BONE = "plume_{}_{}"
 PLUME_CHAINS = (-0.8, 0.0, 0.8)
 PLUME_LINKS = 3
 # a crina de lado: (para trás, para cima) a partir do cume, e a meia largura da mecha em cada ponto
-PLUME_PATH = ((0.0, -0.015), (0.025, 0.085), (0.09, 0.145), (0.17, 0.135), (0.225, 0.055), (0.24, -0.06), (0.225, -0.18), (0.265, -0.30))
-PLUME_WIDTH = (0.020, 0.036, 0.046, 0.048, 0.045, 0.038, 0.026, 0.002)
+PLUME_PATH = ((0.0, -0.015), (0.008, 0.120), (0.065, 0.225), (0.170, 0.225), (0.245, 0.120), (0.265, -0.02), (0.250, -0.16), (0.290, -0.30))
+PLUME_WIDTH = (0.012, 0.024, 0.044, 0.052, 0.044, 0.032, 0.018, 0.001)
+PLUME_TURN = math.radians(-32.0)  # o arco cai para trás e para a direita dele: da frente, a coroa fica livre
 PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
 # cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda, largura
-LOCKS = (
-    (-1.0, 0.74, 0.86, 0.75), (-0.62, 0.95, 1.18, 1.15), (-0.3, 1.12, 0.92, 0.9), (0.0, 1.18, 1.26, 1.25), (0.33, 1.05, 1.02, 0.85),
-    (0.62, 0.97, 1.22, 1.2), (1.0, 0.78, 0.8, 0.7), (-0.2, 0.84, 0.66, 1.0), (0.28, 0.66, 0.56, 1.1), (0.8, 0.6, 1.05, 0.55),
-    # fios soltos, finos, que passam das mechas
-    (-0.8, 1.02, 1.38, 0.32), (-0.45, 1.2, 1.3, 0.3), (0.16, 1.26, 1.42, 0.34), (0.48, 1.16, 1.34, 0.3), (0.9, 0.92, 1.36, 0.3),
-)
+LOCK_COUNT = 34
 
 
-def helm(armature, meshes: dict) -> list:
-    """O elmo inteiro: casco, pescoço, V aceso, fio até o queixo, coroa e crina."""
-    heads = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith("Head") for vertex in obj.data.vertices]
-    low = Vector([min(point[axis] for point in heads) for axis in range(3)])
-    high = Vector([max(point[axis] for point in heads) for axis in range(3)])
-    center = (low + high) / 2.0
-    half_x, half_y = (high.x - low.x) / 2.0, (high.y - low.y) / 2.0
-    head, neck = only("Head"), apparel.bone_head(armature, "neck_01")
+def helm(rig: Rig) -> list:
+    """O elmo inteiro: casco, pescoço, fenda dos olhos, placas do rosto, coroa, nuca e crina."""
+    rings = [(rig.z(height), Vector((0.0, HEAD_Y, rig.z(height))), front, back, half, half) for height, front, back, half in SHELL]
+    skull = Surface(rings, FRONT, Vector((1.0, 0.0, 0.0)), KEEL, 0.92)
+    head, neck = only("Head"), rig.head("neck_01")
 
-    def face(height: float, degrees: float, rise: float = 0.0) -> Vector:
-        """O ponto do casco nesta altura e neste rumo (0 = frente), `rise` para fora."""
-        index = max(0, min(len(SHELL) - 2, sum(1 for row in SHELL if row[0] <= height) - 1))
-        one, two = SHELL[index], SHELL[index + 1]
-        wide, deep, keel = (one[part] + (two[part] - one[part]) * (height - one[0]) / (two[0] - one[0]) for part in (1, 2, 3))
-        turn = math.radians(degrees)
-        front = keel * max(0.0, math.cos(turn)) ** 6
+    def put(name: str, turn: float, lean: float, start: float, end: float, width: float, tip: float, cloth: str = PLATE, **more) -> list:
+        """A mesma folha dos dois lados do rosto."""
+        return [
+            leaf(rig, name, skull, sign * turn, rig.z(start), rig.z(end), width, head, cloth, sign * lean, lift=(more.get("low", 0.003), tip), keel=more.get("keel", 0.007), shape=more.get("shape", SCALE), thick=0.005, columns=more.get("columns", 5))
+            for sign in SIDES.values()
+        ]
 
-        return Vector((center.x + (half_x * wide + rise) * math.sin(turn), center.y - (half_y * deep + rise) * math.cos(turn) - front, high.z + height))
-
-    def slash(lift: float, half: float, reach: float) -> list:
-        """Um V de luz de lado a lado do rosto, grosso no bico e fino nas pontas."""
+    def slit(half: float, rise: float) -> list:
         spots = [step / 8.0 for step in range(-8, 9)]
 
         return [
-            [face(VISOR_LOW + lift + VISOR_LIFT * abs(spot) ** 0.85 + side * (half * (1.0 - spot * spot) + 0.0015), spot * reach, 0.011) for spot in spots]
+            [skull.point(spot * EYE_REACH, height) + skull.normal(spot * EYE_REACH, height) * rise for spot in spots for height in [rig.z(EYE_LOW + EYE_LIFT * abs(spot) ** 0.9 + side * (half * (1.0 - 0.6 * spot * spot)))]]
             for side in (-1.0, 1.0)
         ]
 
-    # a aresta do cume, da testa à nuca, e as três lâminas da nuca, cada uma saindo por cima da de baixo
-    ridge = [(height, 0.0) for height in (-0.03, 0.0, 0.03)] + [(height, 180.0) for height in (0.045, 0.02, -0.02, -0.07, -0.12)]
-    comb = [[face(height, degrees, rise) + Vector((side * 0.011, 0.0, rise * 0.8)) for height, degrees in ridge] for side, rise in ((-1.0, 0.002), (0.0, 0.017), (1.0, 0.002))]
-    nape = [
-        [[face(top - drop, degrees, rise) for degrees in range(100, 261, 16)] for drop, rise in ((0.0, 0.006 + 0.004 * step), (0.035, 0.012 + 0.005 * step), (0.066, 0.021 + 0.006 * step))]
-        for step, top in enumerate((-0.075, -0.125, -0.175))
-    ]
-    beak = [[face(VISOR_LOW - 0.092 * step / 3.0, side * (3.6 - step * 0.8), 0.011) for step in range(4)] for side in (-1.0, 1.0)]
+    low, high = slit(0.0065, 0.004)
+    chin = [skull.point(0.0, rig.z(height)) + FRONT * 0.026 for height in (1.664, 1.640, 1.600, 1.560)]
 
     return [
-        plate(armature, "elmo_casco", [[face(row[0], 360.0 * side / SIDES) for side in range(SIDES)] for row in SHELL], head, PLATE, True, 0.008),
-        plate(armature, "elmo_gola", [[face(height, 360.0 * side / SIDES, rise) for side in range(SIDES)] for height, rise in ((-0.262, 0.006), (-0.246, 0.008))], head, RIM, True, 0.006),
-        plate(armature, "pescoco", [hoop(neck, 0.074, 0.08, neck.z - 0.03), hoop(neck, 0.054, 0.058, high.z - 0.2)], lambda _point, row: {"Head": 1.0} if row else {"neck_01": 1.0}, MAIL, True, 0.0),
-        plate(armature, "olhos", slash(0.0, 0.0105, VISOR_DEGREES), head, EYES, False, 0.0),
-        plate(armature, "elmo_fio", slash(0.027, 0.001, 48.0), head, VEINS, False, 0.0),
-        plate(armature, "elmo_bico", beak, head, VEINS, False, 0.0),
-        plate(armature, "elmo_aresta", comb, head, RIM, False, 0.0),
-        *(plate(armature, "elmo_nuca", rows, head, PLATE, False, 0.006) for rows in nape),
-        *crown(armature, face), *plume(armature, Vector((center.x, center.y, high.z + 0.05))),
+        tube(rig, "elmo_casco", skull.rows([ring[0] for ring in rings], 20), head, MAIL),
+        tube(rig, "pescoco", [hoop(neck, 0.052, 0.056, neck.z - 0.03), hoop(neck, 0.046, 0.050, rig.z(1.64))], lambda point, _row=None: {"Head": 1.0} if point.z > neck.z else {"neck_01": 1.0}, MAIL),
+        tube(rig, "olhos", [[one, two, two - FRONT * -0.004] for one, two in zip(low, high)], head, EYES, True),
+        blade(rig, "elmo_bico", chin, [0.0045, 0.0035, 0.003, 0.0], FRONT, head, VEINS, 0.5),
+        # a máscara: uma placa grande por lado, da têmpora ao queixo, que afina em V e desce até o alto do peito
+        *put("elmo_queixada", 100.0, -30.0, 1.735, 1.600, 0.046, 0.012, shape=SMOOTH, low=0.002),
+        *put("elmo_face", 66.0, -60.0, 1.700, 1.545, 0.044, 0.014, keel=0.010, low=0.006, shape=SMOOTH),
+        blade(rig, "elmo_nariz", [skull.point(0.0, rig.z(height)) + FRONT * rise for height, rise in ((1.672, 0.006), (1.640, 0.014), (1.590, 0.018), (1.535, 0.016))], [0.004, 0.013, 0.010, 0.0], FRONT, head, PLATE, 0.6),
+        # a nuca, em telhas
+        *(piece for step, top in enumerate((1.800, 1.750, 1.700)) for piece in put("elmo_nuca", 146.0, 8.0, top, top - 0.095, 0.040, 0.016 + 0.005 * step, shape=TORN)),
+        *(leaf(rig, "elmo_espinha", skull, 180.0, rig.z(top), rig.z(top - 0.085), 0.022, head, RIM, lift=(0.008, 0.024), keel=0.010, shape=SHIELD, columns=3) for top in (1.805, 1.755, 1.705, 1.655)),
+        *crown(rig, skull), *plume(rig, Vector((0.0, HEAD_Y + 0.020, rig.z(1.798)))),
     ]
 
 
-def crown(armature, face) -> list:
-    """Três pontas finas da testa: as dos lados mais altas, a do meio na quilha."""
-    return [
-        spike(armature, "coroa", face(-0.06, degrees, -0.012), Vector((math.sin(math.radians(degrees)) * 0.12, -0.10, 1.0)), 0.036, length, only("Head"), PLATE, Vector((0.0, 0.03, 0.0)), 4, 0.6)
-        for degrees, length in ((0.0, 0.20), (-52.0, 0.235), (52.0, 0.235))
-    ]
+def crown(rig: Rig, skull: Surface) -> list:
+    """As pontas da coroa: a do meio na quilha, as dos lados mais altas, nascendo largas da testa, e duas menores
+    atrás. O vão entre elas é um U."""
+    pieces = []
+
+    # (rumo, pé na testa, ponta, meia largura, quanto cai para trás, quanto abre de lado)
+    for turn, foot, top, width, back, spread in (
+        (-112.0, 1.735, 1.850, 0.030, 0.030, 1.10), (112.0, 1.735, 1.850, 0.030, 0.030, 1.10), (-54.0, 1.698, 1.930, 0.034, 0.006, 1.22), (54.0, 1.698, 1.930, 0.034, 0.006, 1.22), (0.0, 1.676, 1.985, 0.031, 0.016, 1.0),
+    ):
+        normal = skull.normal(turn, rig.z(1.73))
+        flat = Vector((normal.x, normal.y, 0.0)).normalized()
+        # rente ao casco na testa, larga; acima dele sobe solta e afina depressa: o vão entre as pontas é um U
+        path = [skull.point(turn, rig.z(foot + (1.755 - foot) * share)) + flat * 0.009 for share in (0.0, 0.4, 1.0)]
+        stem = path[-1]
+        path += [Vector((stem.x * (1.0 + (spread - 1.0) * share), stem.y + back * share, stem.z + (rig.z(top) - stem.z) * share)) for share in (0.22, 0.45, 1.0)]
+        pieces.append(blade(rig, "coroa", path, [0.004, width * 0.8, width, width * 0.66, width * 0.36, 0.0], flat, only("Head"), PLATE, 0.42))
+
+    return pieces
 
 
-def plume(armature, top: Vector) -> list:
+def locks() -> list:
+    """Muitas mechas finas: lado (-1 a 1), tamanho do arco, tamanho da queda, largura. As de fora do arco são as mais
+    compridas; uma em cada quatro é um fio solto."""
+    generator = random.Random(5)
+    shapes = []
+
+    for index in range(LOCK_COUNT):
+        side = -1.0 + 2.0 * ((index * 0.618) % 1.0)
+        full = generator.uniform(0.66, 1.2) - 0.18 * side * side
+        is_stray = index % 4 == 3
+        shapes.append((side, full, generator.uniform(0.6, 1.1) + 0.3 * is_stray + 0.12 * full, 0.2 if is_stray else generator.uniform(0.4, 0.62)))
+
+    return shapes
+
+
+def plume(rig: Rig, top: Vector) -> list:
     """As mechas da crina e as três correntes de ossos soltos em que a queda delas pende."""
     def path(side: float, arc: float, fall: float, _width: float = 1.0) -> list:
         points = []
 
         for index, (back, lift) in enumerate(PLUME_PATH):
             drop = PLUME_PATH[PLUME_HELD - 1][1] * arc + (lift - PLUME_PATH[PLUME_HELD - 1][1]) * fall if index >= PLUME_HELD else lift * arc
-            spread = 0.014 + 0.078 * min(index / 3.0, 1.0) + 0.016 * max(0, index - 5)
-            points.append(top + Vector((side * spread, back * (0.7 + 0.45 * arc), drop)))
+            spread = 0.008 + 0.074 * min(index / 3.0, 1.0) ** 2 + 0.016 * max(0, index - 5)
+            points.append(top + Matrix.Rotation(-PLUME_TURN, 3, "Z") @ Vector((side * spread, back * (0.7 + 0.45 * arc), drop)))
 
         return points
 
     joints = {chain: path(side, 1.0, 1.0)[PLUME_HELD:] for chain, side in enumerate(PLUME_CHAINS)}
-    add_plume_bones(armature, joints)
+    add_plume_bones(rig.armature, joints)
 
-    return [lock(armature, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in LOCKS]
+    return [lock(rig, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in locks()]
 
 
 def add_plume_bones(armature, joints: dict) -> None:
@@ -130,7 +144,7 @@ def add_plume_bones(armature, joints: dict) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def lock(armature, points: list, chain: int, width: float):
+def lock(rig: Rig, points: list, chain: int, width: float):
     """Uma mecha: tubo achatado pela curva que passa pelos pontos, largo no arco e em ponta no fim."""
     last = len(points) - 1
     curve, widths = [], []
@@ -154,7 +168,7 @@ def lock(armature, points: list, chain: int, width: float):
         along = (curve[min(index + 1, len(curve) - 1)] - curve[max(index - 1, 0)]).normalized()
         wide = widths[index] * width
         out = along.cross(Vector((1.0, 0.0, 0.0))).normalized()
-        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 3.0 for step in range(6))])
+        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 2.5 for step in range(5))])
 
     def at_joint(joint: int) -> dict:
         link = joint - PLUME_HELD
@@ -175,4 +189,11 @@ def lock(armature, points: list, chain: int, width: float):
 
         return shares
 
-    return plate(armature, "crina", rows, hold, CREST, True, 0.0)
+    return strand(rig, rows, hold)
+
+
+def strand(rig: Rig, rows: list, hold):
+    """O tubo da mecha com o peso de cada anel (dois anéis podem passar pela mesma altura: o peso é pela linha)."""
+    share = {tuple(point): hold(point, index) for index, row in enumerate(rows) for point in row}
+
+    return tube(rig, "crina", rows, lambda point: share[tuple(point)], CREST)

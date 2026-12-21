@@ -5,8 +5,9 @@ floor key (art/bosses/floor_key.glb). The armour itself is in boss_knight_armor.
 The body is the adventurer's, on the same 65-bone skeleton, so every two-handed clip of the hero fits him; nothing
 of the hero shows: the skin under the plate is dyed as mail and every plate is made here, the same plates as the set
 he leaves (build_knight_set.py). He is made at the hero's size; the game grows him (BossCatalog "size"). The eyes, the
-veins of light on the plates and the edges and runes of the blade have their own materials (M_KnightEyes,
-M_KnightVeins, M_KnightRunes), already lit blue in the .glb: KnightModel lights them brighter in the second phase.
+veins of light on the plates have their own materials (M_KnightEyes, M_KnightVeins), already lit blue in the .glb:
+KnightModel lights them brighter in the second phase. The edges and the drawing of the blade (M_KnightRunes) are
+energy, not steel: blade_energy_import.gd hangs BladeEnergy on the imported sword, which animates them.
 
 Usage:
   blender -b --factory-startup -P tools_src/build_boss_knight.py [-- espada chave corpo]
@@ -36,8 +37,7 @@ STEEL_EDGE, STEEL_FLAT = "8FA6C8", "1E2638"
 STEEL_DARK, BRASS = "3A3844", "9A7436"  # a chave do andar
 RUNE_BLUE = "3FA2FF"
 RUNE_GLOW = 2.2
-EDGE_BLUE, EDGE_GLOW = "2C6FB4", 0.55  # the dimmer of the two edges
-BOOT_TRIANGLES = 2000
+SLIM = (0.94, 0.94, 1.06)  # largura, fundo e altura do corpo do chefe
 
 
 # ---------- the great sword ----------
@@ -92,7 +92,6 @@ def build_prop(name: str, recipe, folder: Path) -> None:
         builder = town.Builder(name)
         builder.materials["madeira"] = town.textured_material("M_WeaponWood", arms.painted_texture(Path(texture_dir)), roughness=0.85)
         builder.materials["runas"] = town.plain_material("M_KnightRunes", town.srgb(RUNE_BLUE), 0.4, 0.0, RUNE_GLOW)
-        builder.materials["fio"] = town.plain_material("M_KnightEdge", town.srgb(EDGE_BLUE), 0.3, 0.4, EDGE_GLOW)
         arms.SMOOTH_PIECES.clear()
         arms.IRON_EDGE, arms.IRON_FLAT = STEEL_EDGE, STEEL_FLAT
         arms.OUTPUT_DIR = folder
@@ -103,26 +102,16 @@ def build_prop(name: str, recipe, folder: Path) -> None:
 
 def build_body() -> None:
     armature, meshes = apparel.load_body("Male")
-    # o tronco do herói fica sob a cota do peitoral (build_knight_set.slots) e sai; mangas, pernas e pés viram malha
-    sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Arms", "Legs", "Feet")]
-
     made = [piece for make in knight_set.slots(armature, meshes, "Male").values() for piece in make()]
     knight_set.thin_shells(made)
 
-    for obj in [obj for obj in meshes.values() if obj not in kept]:
+    for obj in meshes.values():
         bpy.data.objects.remove(obj, do_unlink=True)
 
-    # what is left of the hero's clothes is the mail under the plates
-    for obj in kept:
-        obj.data.materials.clear()
-        obj.data.materials.append(apparel.material(armor.MAIL))
-        obj.data.polygons.foreach_set("material_index", [0] * len(obj.data.polygons))
-
-    # as botas sozinhas têm 9 mil triângulos e ficam sob os escarpes (já reduzidos com as outras cascas)
-    knight_set.thin(feet, BOOT_TRIANGLES)
-
     armor.light_up()
-    export_body(armature, [*kept, *made])
+    # mais alto e mais esguio que o herói: a escala é do esqueleto inteiro, então os clipes dele continuam valendo
+    armature.scale = [size * slim for size, slim in zip(armature.scale, SLIM)]
+    export_body(armature, made)
 
 
 def export_body(armature, pieces: list) -> None:
