@@ -146,11 +146,11 @@ func test_in_the_real_player_a_level_pays_coins_and_lights_the_badge() -> void:
 
 	assert_eq(inventory.coins, inventory.starting_coins + 40)
 	assert_true(notice.is_badge_shown())
-	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 200.0, "nothing grows by itself")
+	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 220.0, "the level alone is worth health")
 
 	combat.spend_point(HeroAttributes.Stat.HEALTH)
 
-	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 216.0)
+	assert_eq(combat.vitals.maximum(Vitals.Pool.HEALTH), 236.0)
 
 
 func test_a_level_up_shows_a_banner_with_the_new_level_that_goes_by_itself() -> void:

@@ -224,7 +224,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 		return
 
-	is_blocked = CreatureBlows.is_guarded(self, impact)
+	is_blocked = CreatureBlows.is_guarded(self, impact, damage)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
 
 	if damage <= 0.0:

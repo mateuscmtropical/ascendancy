@@ -171,11 +171,13 @@ func use_item(item: StringName, seconds: float = 0.0) -> void:
 	if not can_use(item):
 		return
 
-	for pool in restores:
+	for pool: Vitals.Pool in restores:
+		var amount: float = HeroLevel.restored(vitals, pool, restores[pool])
+
 		if seconds > 0.0:
-			_restore_over(pool, restores[pool], seconds)
+			_restore_over(pool, amount, seconds)
 		else:
-			vitals.restore(pool, restores[pool])
+			vitals.restore(pool, amount)
 
 	remove_item(item, 1)
 	item_used.emit(item)
