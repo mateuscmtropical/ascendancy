@@ -723,6 +723,7 @@ Status: FEITO, falta o dono ver (21/12), PR #218
 - **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
 - **Facilitava demais, consertado (21/12):** o terceiro corte da espada batia 0,13 s antes do antigo e interrompia toda investida. Em 12 lutas contra dois javalis, o jogador perdia 5% da vida em média; na main são 34%. O corte que sobe ganhou mais preparo (bate em 0,40 s) e, com esses tempos, a perda voltou a 34%. A força não mudou.
 - **Medido com as sete armas, uma e duas mãos (dois javalis, 8 lutas cada, main contra ramo):** o corte que sobe com duas mãos também saía cedo (0,17 s) e ganhou o mesmo preparo; as espadas com duas mãos voltaram aos 12% da main. O corte curto da adaga não alcançava o bicho e ganhou o avanço da estocada. A pancada de volta com duas mãos atrasava a sequência da maça e ganhou o tempo do golpe que substituiu.
+- **Bandidos (três, espada simples, 12 lutas):** main 68% da vida em média, ramo 61%; de 26% a 99% conforme a luta. O teste usava uma luta só e pedia mais de 60%; agora usa as 12 e pede média acima de 50%, com no máximo duas derrotas (números do Claude).
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
