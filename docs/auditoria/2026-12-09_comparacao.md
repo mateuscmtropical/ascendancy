@@ -740,6 +740,16 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
 - **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
 
+### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
+
+**Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.
+
+- **Lâmina:** o miolo escuro é aço. O fio azul e os desenhos viram energia: o brilho corre do cabo para a ponta, a borda ondula e línguas de energia se soltam e somem.
+- **Onde vale:** na espada do chefe e na mesma espada quando o jogador a usa; parada, guardada nas costas e no golpe.
+- **No golpe:** a energia fica para trás do corte e cresce; no modo furioso do chefe, mais forte (número do Claude).
+- **Como conferir:** vídeo curto da espada parada e em golpe, além das fotos, porque foto não mostra o movimento.
+- **Estado:** pedido passado à frente de arte.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
