@@ -225,6 +225,7 @@ func _measure_barrow() -> void:
 func _start_scene(clock: float, at: Vector3) -> void:
 	_sky.time_scale = 0.0
 	_set_clock(clock)
+	_barrow.settle()
 	_player.set_physics_process(false)
 	_player.show()
 	# Fora dela enquanto o mundo carrega: a bordo de noite, os goblins já viriam.
