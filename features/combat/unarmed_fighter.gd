@@ -439,7 +439,11 @@ func _heavy_move() -> Move:
 	if _attack == Attack.BASH:
 		return Move.BASH_HEAVY
 
-	return Move.GREAT_HEAVY if is_two_handed else FighterMoves.HEAVY_BY_MOVESET[moveset]
+	return (
+		FighterMoves.GREAT_HEAVY_BY_MOVESET[moveset]
+		if is_two_handed
+		else FighterMoves.HEAVY_BY_MOVESET[moveset]
+	)
 
 
 func _is_running() -> bool:

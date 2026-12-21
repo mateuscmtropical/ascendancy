@@ -51,6 +51,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 1,
 		"value": 45,
 		"model": "res://art/weapons/clava.glb",
+		"moveset": FighterMoves.Moveset.CLUB,
 		"stats": {Stat.POWER: 1.1, Stat.REACH: -0.1, Stat.SPEED: 0.9, Stat.WEIGHT: 4.0},
 		"text": "Hard oak with an iron band. Crude, cheap and honest.",
 	},

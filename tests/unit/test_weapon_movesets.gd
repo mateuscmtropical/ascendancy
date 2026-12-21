@@ -12,7 +12,7 @@ const SLASH: UnarmedFighter.Attack = UnarmedFighter.Attack.SLASH
 const MOVESET_BY_ITEM: Dictionary[StringName, FighterMoves.Moveset] = {
 	&"espada_curta": Moveset.CUT,
 	&"espada_longa": Moveset.CUT,
-	&"clava": Moveset.CUT,
+	&"clava": Moveset.CLUB,
 	&"lanca": Moveset.THRUST,
 	&"adaga": Moveset.STAB,
 	&"machado": Moveset.SMASH,
@@ -89,6 +89,22 @@ func test_each_moveset_holds_its_own_heavy_blow(
 	assert_true(_fighter.holds_feet())
 
 
+func test_each_moveset_plays_its_whole_combo_with_two_hands(
+	moveset: FighterMoves.Moveset = use_parameters(FighterMoves.GREAT_CHAIN_BY_MOVESET.keys())
+) -> void:
+	var chain: Array = FighterMoves.GREAT_CHAIN_BY_MOVESET[moveset]
+
+	_fighter.moveset = moveset
+	_fighter.is_two_handed = true
+	_fighter.request_attack(SLASH)
+
+	for step in chain.size() - 1:
+		_fighter.request_attack(SLASH)
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
+
+	assert_eq(_started, chain)
+
+
 func test_a_cut_asked_during_a_roll_waits_and_rises_out_of_it() -> void:
 	_fighter.is_rolling = true
 	_fighter.request_attack(SLASH)
@@ -114,7 +130,7 @@ func test_the_spear_in_two_hands_thrusts_with_both() -> void:
 	_fighter.is_two_handed = true
 	_chain_three()
 
-	assert_eq(_started, [Move.GREAT_THRUST, Move.GREAT_THRUST_LONG, Move.GREAT_HORIZONTAL])
+	assert_eq(_started, [Move.GREAT_THRUST, Move.GREAT_STAB, Move.GREAT_THRUST_LONG])
 
 
 func test_the_mace_opens_from_overhead_with_one_hand_and_with_two() -> void:
