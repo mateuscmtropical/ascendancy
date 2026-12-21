@@ -4,7 +4,8 @@ extends Node3D
 ## esqueleto do herói, com a espada de duas mãos dele na mão e a capa rasgada em ossos soltos
 ## (ApparelSway). Os golpes têm o nome do BossCatalog e são clipes só dele (tools_src/
 ## boss_knight_moves.py); guarda, passo e corrida são os da arma pesada do herói, no mesmo
-## esqueleto. Na segunda fase (kindle) os olhos e as runas da lâmina acendem.
+## esqueleto. Olhos, veios das placas e fios da lâmina brilham azul (o aço azul-escuro com
+## frestas de luz); na segunda fase (kindle) brilham mais forte e a lâmina solta faíscas.
 
 const MELEE: AnimationLibrary = preload("res://art/animations/melee.glb")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
@@ -19,18 +20,20 @@ const SPIN_CLIP: StringName = &"wide_spin"
 ## O corpo dá a volta inteira entre estes segundos do clipe do giro; o acerto cai no meio.
 const SPIN_SECONDS: Vector2 = Vector2(0.6, 1.0)
 const EYES_MATERIAL: String = "M_KnightEyes"
+const VEINS_MATERIAL: String = "M_KnightVeins"
 const RUNES_MATERIAL: String = "M_KnightRunes"
-const EMBER: Color = Color(1.0, 0.36, 0.08)
-const EYES_GLOW: float = 2.0
+const GLOW_COLOR: Color = Color(0.3, 0.65, 1.0)
+const CALM_GLOW: float = 2.0
 const KINDLED_GLOW: float = 7.0
 const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
-const EMBERS: int = 28
+const SPARKS: int = 28
 
 var _eyes: StandardMaterial3D
+var _veins: StandardMaterial3D
 var _runes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
-var _embers: CPUParticles3D = CPUParticles3D.new()
+var _sparks: CPUParticles3D = CPUParticles3D.new()
 var _trail: BladeTrail = BladeTrail.new()
 
 @onready var _body: Node3D = $Body
@@ -45,9 +48,13 @@ func _ready() -> void:
 	_hold(sword, skeleton)
 	ApparelSway.attach(skeleton, skeleton)
 	_eyes = _own_material(_body, EYES_MATERIAL)
+	_veins = _own_material(_body, VEINS_MATERIAL)
 	_runes = _own_material(sword, RUNES_MATERIAL)
-	_glow(_eyes, EYES_GLOW)
-	_add_embers(sword)
+
+	for material in [_eyes, _veins, _runes]:
+		_glow(material, CALM_GLOW)
+
+	_add_sparks(sword)
 	add_child(_trail)
 	_trail.follow(
 		sword.find_child(WeaponHands.BLADE_BASE_MARKER, true, false),
@@ -75,14 +82,15 @@ func cut(is_cutting: bool) -> void:
 func kindle() -> void:
 	var tween: Tween = create_tween()
 
-	_embers.emitting = true
+	_sparks.emitting = true
 	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, KINDLE_SECONDS)
-	_glow(_runes, KINDLED_GLOW)
-	_glow(_eyes, KINDLED_GLOW)
+
+	for material in [_eyes, _veins, _runes]:
+		_glow(material, KINDLED_GLOW)
 
 
 func is_kindled() -> bool:
-	return _embers.emitting
+	return _sparks.emitting
 
 
 func _add_clips() -> void:
@@ -134,41 +142,41 @@ func _surface_of(mesh: MeshInstance3D, material_name: String) -> int:
 
 func _glow(material: StandardMaterial3D, energy: float) -> void:
 	material.emission_enabled = true
-	material.emission = EMBER
+	material.emission = GLOW_COLOR
 	material.emission_energy_multiplier = energy
 
 
-## Brasas que sobem da lâmina acesa e a luz dela no corpo e no chão.
-func _add_embers(sword: Node3D) -> void:
+## Faíscas azuis que sobem da lâmina acesa e a luz dela no corpo e no chão.
+func _add_sparks(sword: Node3D) -> void:
 	var spark: QuadMesh = QuadMesh.new()
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	var tip: Node3D = sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
 
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.albedo_color = EMBER
+	material.albedo_color = GLOW_COLOR
 	material.emission_enabled = true
-	material.emission = EMBER
+	material.emission = GLOW_COLOR
 	material.emission_energy_multiplier = 3.0
 	spark.size = Vector2(0.022, 0.022)
 	spark.material = material
-	_embers.mesh = spark
-	_embers.amount = EMBERS
-	_embers.lifetime = 0.9
-	_embers.emitting = false
-	_embers.local_coords = false
-	_embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_embers.emission_box_extents = Vector3(0.04, tip.position.y * 0.4, 0.02)
-	_embers.position.y = tip.position.y * 0.55
-	_embers.direction = Vector3.UP
-	_embers.spread = 40.0
-	_embers.gravity = Vector3(0.0, 1.2, 0.0)
-	_embers.initial_velocity_min = 0.1
-	_embers.initial_velocity_max = 0.5
-	_embers.scale_amount_min = 0.4
-	sword.add_child(_embers)
+	_sparks.mesh = spark
+	_sparks.amount = SPARKS
+	_sparks.lifetime = 0.9
+	_sparks.emitting = false
+	_sparks.local_coords = false
+	_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_sparks.emission_box_extents = Vector3(0.04, tip.position.y * 0.4, 0.02)
+	_sparks.position.y = tip.position.y * 0.55
+	_sparks.direction = Vector3.UP
+	_sparks.spread = 40.0
+	_sparks.gravity = Vector3(0.0, 1.2, 0.0)
+	_sparks.initial_velocity_min = 0.1
+	_sparks.initial_velocity_max = 0.5
+	_sparks.scale_amount_min = 0.4
+	sword.add_child(_sparks)
 	_light.position.y = tip.position.y * 0.6
-	_light.light_color = EMBER
+	_light.light_color = GLOW_COLOR
 	_light.light_energy = 0.0
 	_light.omni_range = 4.0
 	_light.shadow_enabled = false

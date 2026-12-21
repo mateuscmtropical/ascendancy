@@ -1,6 +1,7 @@
 extends GutTest
 ## O corpo do Cavaleiro renegado (KnightModel): um clipe para cada golpe do BossCatalog, do tamanho
-## que os tempos pedem, a espada na mão, a lâmina que alcança na hora do acerto e o fogo da fase 2.
+## que os tempos pedem, a espada na mão, a lâmina que alcança na hora do acerto e o brilho azul
+## das placas, mais forte na fase 2.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
 const BOSS_CLIPS: Array[StringName] = [&"Waiting", &"Rise", &"Vow", &"Broken", &"Death"]
@@ -61,10 +62,21 @@ func test_the_blade_reaches_out_when_each_blow_lands() -> void:
 func test_the_second_phase_lights_him_up() -> void:
 	assert_false(_model.is_kindled())
 	assert_lt(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_lt(_model._veins.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
 	_model.kindle()
 
 	assert_true(_model.is_kindled())
 	assert_eq(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_eq(_model._veins.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+
+
+func test_his_plates_glow_blue_from_the_start() -> void:
+	assert_eq(_model._veins.resource_name, KnightModel.VEINS_MATERIAL, "the veins are on the body")
+	assert_eq(_model._eyes.resource_name, KnightModel.EYES_MATERIAL)
+
+	for material: StandardMaterial3D in [_model._eyes, _model._veins, _model._runes]:
+		assert_true(material.emission_enabled, material.resource_name)
+		assert_gt(material.emission.b, material.emission.r, "%s is blue" % material.resource_name)
 
 
 func test_the_prize_is_the_sword_he_fights_with() -> void:
