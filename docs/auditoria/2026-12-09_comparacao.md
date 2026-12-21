@@ -717,6 +717,14 @@ Status: FEITO (21/12), PR #217
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
 
+### P52 — Terminar o andar 1 inteiro, com criatividade (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
+
+- **Pedido:** "fazer o resto do andar… ser criativo dentro da premissa e sabendo que esse é o andar 1, quero que ele bole tudo que está faltando, mobs, estradas, cidades… Quero que ele me surpreenda… O objetivo dele é finalizar o andar, não jogando e sim criando o que falta".
+- **Inspirações do dono (clima, nunca cópia):** Riders of Icarus, Sword Art Online, Overlord e Dragon's Dogma 2.
+- **Ramo:** separado; no fim recebe também tudo o que as outras frentes estão fazendo.
+- **Junta e continua:** P21 (lugares), P22 (chefes e masmorras) e P34 (cidades ridículas).
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
