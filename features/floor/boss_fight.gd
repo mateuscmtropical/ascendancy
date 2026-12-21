@@ -4,7 +4,10 @@ extends Node3D
 ## e raio): setup(boss_id, center, radius, prey) e os sinais started, won e reset. O chefe espera
 ## no meio; quando o herói entra, a névoa fecha o círculo, a barra com o nome sobe e a música dele
 ## entra. O herói caiu (ou saiu do lugar por teleporte): tudo volta ao começo e a luta recomeça
-## inteira. Vencido, o chefe é anotado (BossLedger), não volta mais e paga o prêmio uma vez só.
+## inteira. Vencido, o chefe é anotado (BossLedger), não volta mais e paga o prêmio uma vez só, com
+## a lista do que deu na barra. Herói que se cura no meio da luta é punido (Boss.punish).
+## "Restaurar mundo" (restore) tira o chefe da lista dos vencidos e o põe de pé de novo: vencido
+## outra vez, paga outra vez (dono, 21/12).
 
 signal started
 signal won
@@ -21,6 +24,9 @@ const EDGE: float = 0.7
 const TAKEN_AWAY: float = 4.0
 ## Mais alto que isto sobre a arena o herói saiu dela.
 const CEILING: float = 9.0
+## Vida a mais num quadro que já é cura (poção, comida): a volta sozinha da vida dá 2 por segundo,
+## e a poção da roda, 120 em 0,7 s. Número do Claude.
+const HEAL_JUMP: float = 0.5
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -35,6 +41,8 @@ var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
 var _guards: BossGuards = BossGuards.new()
+## A vida do herói no quadro anterior da luta: subiu, ele se curou.
+var _hero_health: float = INF
 var _act_by_stage: Dictionary[Stage, Callable] = {
 	Stage.WAITING: _await_hero,
 	Stage.FIGHTING: _referee,
@@ -45,6 +53,7 @@ var _act_by_stage: Dictionary[Stage, Callable] = {
 func _ready() -> void:
 	add_child(_bar)
 	add_child(_guards)
+	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
 func _exit_tree() -> void:
@@ -63,11 +72,24 @@ func setup(id: StringName, center: Vector3, radius: float, hero: Node3D) -> void
 
 		return
 
-	if _fog == null:
-		_fog = BossFog.new(radius)
-		add_child(_fog)
+	_place_boss()
+
+
+## "Restaurar mundo": o chefe, vencido ou no meio da luta, volta inteiro a esperar no meio.
+func restore() -> void:
+	if _stage == Stage.EMPTY:
+		return
+
+	BossLedger.forget(boss_id)
+
+	if _fog != null:
+		_close_arena()
+
+	if is_instance_valid(boss):
+		boss.queue_free()
 
 	_place_boss()
+	_hero_health = INF
 
 
 func is_fighting() -> bool:
@@ -89,7 +111,7 @@ func _await_hero(offset: Vector3) -> void:
 
 	_stage = Stage.FIGHTING
 	_fog.close_in()
-	_bar.open(BossCatalog.of(boss_id)["name"], BossCatalog.of(boss_id)["phases"] > 1)
+	_bar.open(BossCatalog.of(boss_id)["name"], _notch())
 	_take_music()
 	boss.rouse()
 	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
@@ -102,6 +124,7 @@ func _referee(offset: Vector3) -> void:
 	var outside: float = flat.length() - (arena_radius - EDGE)
 
 	_bar.show_share(boss.vitals.share(Vitals.Pool.HEALTH))
+	_watch_healing()
 
 	# Voando acima da névoa (montaria, modo GM) também sai da luta.
 	if PlayerCombat.is_fallen(prey) or outside > TAKEN_AWAY or offset.y > CEILING:
@@ -122,10 +145,15 @@ func _start_over(_offset: Vector3) -> void:
 
 	boss.queue_free()
 	_place_boss()
+	_hero_health = INF
 	reset.emit()
 
 
 func _place_boss() -> void:
+	if _fog == null:
+		_fog = BossFog.new(arena_radius)
+		add_child(_fog)
+
 	boss = Boss.new(boss_id)
 	boss.prey = prey
 	boss.arena_center = global_position
@@ -141,16 +169,39 @@ func _flat_ground(_x: float, _z: float) -> float:
 	return global_position.y
 
 
+func _notch() -> float:
+	return BossCatalog.second_phase_of(boss_id) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
+
+
+## A vida do herói subiu (poção, comida) no meio da luta: o chefe pune.
+func _watch_healing() -> void:
+	var hero_vitals: Vitals = prey.get_node_or_null(^"Vitals") as Vitals
+	var health: float = hero_vitals.value(Vitals.Pool.HEALTH) if hero_vitals != null else 0.0
+
+	if health > _hero_health + HEAL_JUMP:
+		boss.punish()
+
+	_hero_health = health
+
+
 func _on_boss_died(_boss: Creature) -> void:
 	var inventory: Inventory = get_tree().get_first_node_in_group(Inventory.GROUP) as Inventory
-	var is_first_time: bool = BossLedger.record(boss_id)
+	# Sem bolsa ele não fica anotado: a vitória não gasta o prêmio sem pagar.
+	var is_first_time: bool = inventory != null and BossLedger.record(boss_id)
+	var prizes: Array[StringName] = []
+
+	if is_first_time:
+		prizes = BossCatalog.rewards_of(boss_id)
 
 	_stage = Stage.OVER
 	_bar.show_share(0.0)
 	_close_arena()
-	_bar.announce_defeat()
+	_bar.announce_defeat(prizes)
 
-	if is_first_time and inventory != null:
+	if inventory == null:
+		push_error("No hero bag to pay the prize of %s" % boss_id)
+
+	if is_first_time:
 		BossLedger.pay(boss_id, inventory)
 		_show_rewards(inventory)
 

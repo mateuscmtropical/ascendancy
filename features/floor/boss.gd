@@ -6,7 +6,8 @@ extends Creature
 ## pela distância, sem repetir o último. Cada golpe acompanha o herói até pouco antes de sair
 ## (COMMIT_SECONDS) e aí não vira mais: é o que faz a rolada para o lado funcionar. Depois vem a
 ## abertura. Apanhar muito quebra a postura; na metade da vida os grandes juram de novo (VOW) e
-## ganham golpes. Porquês em docs/review/chefes_e_masmorras.md.
+## ganham golpes. Um golpe pode emendar noutro sem abertura (then), e quem se cura no meio da luta
+## é punido (punish). Porquês em docs/review/chefes_e_masmorras.md.
 
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
@@ -24,12 +25,13 @@ const COMMIT_SECONDS: float = 0.3
 const TRACK_TURN: float = 3.6
 ## O avanço do golpe para a isto do herói, para a lâmina e não o corpo chegar nele.
 const STOP_SHORT: float = 1.9
-## Espera entre a abertura e o próximo golpe.
+## Espera entre a abertura e o próximo golpe (pause no BossCatalog troca).
 const PAUSE_SECONDS: Vector2 = Vector2(0.35, 0.9)
 ## Perto disto ele anda; de mais longe, corre.
 const WALK_WITHIN: float = 6.0
 const STAND_WITHIN: float = 2.4
-## Dano (parte da vida) que quebra a postura, e quanto ela fica quebrada.
+## Dano (parte da vida) que quebra a postura, e quanto ela fica quebrada; poise_share no
+## BossCatalog troca a parte.
 const POISE_SHARE: float = 0.2
 const BROKEN_SECONDS: float = 2.4
 ## O juramento da fase 2: o estouro no chão em VOW_BLAST.x segundos, dano y, raio z.
@@ -63,6 +65,10 @@ var _step_speeds: Array[float] = []
 var _poise: float = 0.0
 var _health_before: float = 0.0
 var _has_blasted: bool = false
+## O golpe de agora veio emendado: ele não emenda de novo.
+var _is_chained: bool = false
+## O herói se curou: o próximo golpe sai sem espera e, se algum alcança, é um que fecha distância.
+var _wants_punish: bool = false
 ## Enquanto um golpe chega: chefe não tem broquel (CreatureBlows só o dá a quem não está ocupado).
 var _is_taking_blow: bool = false
 var _act_by_state: Dictionary[State, Callable] = {
@@ -97,7 +103,7 @@ func _ready() -> void:
 	super()
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: _info["health"]}
 	vitals.refill()
-	_poise = _info["health"] * POISE_SHARE
+	_poise = _full_poise()
 	_boss_body().rest(WAITING_CLIP)
 
 
@@ -127,6 +133,13 @@ func rouse() -> void:
 	_enter(State.RISING)
 	_boss_body().perform(RISE_CLIP, RISE_SECONDS)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
+
+
+## O herói se curou no meio da luta: sem espera, e o próximo golpe fecha distância (as adagas da
+## Margit e o salto do Artorias em quem bebe).
+func punish() -> void:
+	_pause = 0.0
+	_wants_punish = true
 
 
 ## O herói caiu: para onde está, sem bater em mais ninguém.
@@ -214,7 +227,7 @@ func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
 	if _poise > 0.0:
 		return
 
-	_poise = _info["health"] * POISE_SHARE
+	_poise = _full_poise()
 	_open_for(State.BROKEN, BROKEN_SECONDS)
 	_boss_body().hop(0.0)
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
@@ -255,13 +268,7 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
-	var moves: Dictionary = BossCatalog.moves_in_phase(boss_id, phase)
-	var names: Array = moves.keys().filter(
-		func(move: StringName) -> bool:
-			var reach: Vector2 = moves[move]["range"]
-
-			return distance >= reach.x and distance <= reach.y
-	)
+	var names: Array = BossCatalog.moves_in_reach(boss_id, phase, distance, _wants_punish)
 	var fresh: Array = names.filter(func(move: StringName) -> bool: return move != _last_move)
 	var choices: Array = fresh if not fresh.is_empty() else names
 	var weights: PackedFloat32Array = PackedFloat32Array()
@@ -270,14 +277,16 @@ func pick_move(distance: float) -> StringName:
 		return &""
 
 	for move: StringName in choices:
-		weights.append(moves[move].get("weight", 1.0))
+		weights.append(_info["moves"][move].get("weight", 1.0))
 
 	return choices[_random.rand_weighted(weights)]
 
 
-func _start_move(move: StringName) -> void:
+func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_move = _info["moves"][move]
 	_last_move = move
+	_is_chained = is_chained
+	_wants_punish = false
 	_strikes_done = 0
 	_step_speeds.clear()
 	_enter(State.MOVE)
@@ -304,7 +313,19 @@ func _perform(delta: float) -> void:
 
 	if _strikes_done >= strikes.size() and _clock >= strikes[-1].x + CUT_SPAN.y:
 		_boss_body().cut(false)
-		_open_for(State.OPEN, _move["recover"] * _recover_share() - CUT_SPAN.y)
+		_follow_up()
+
+
+## Depois do último acerto: o golpe emendado (then) sai na hora; sem ele, a abertura.
+func _follow_up() -> void:
+	var next: StringName = &"" if _is_chained else _move.get("then", {}).get(phase, &"")
+
+	if next != &"":
+		_start_move(next, true)
+
+		return
+
+	_open_for(State.OPEN, _move["recover"] * _recover_share() - CUT_SPAN.y)
 
 
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
@@ -382,16 +403,20 @@ func _raise_dust(point: Vector3) -> void:
 
 
 func _stay_open(_delta: float) -> void:
+	var pause: Vector2 = _info.get("pause", PAUSE_SECONDS)
+
 	if _clock < _open_seconds:
 		return
 
-	_pause = _random.randf_range(PAUSE_SECONDS.x, PAUSE_SECONDS.y)
+	_pause = 0.0 if _wants_punish else _random.randf_range(pause.x, pause.y)
 	_boss_body().settle()
 	_enter(State.CHASE)
 
 
 func _is_due_to_swear() -> bool:
-	var is_hurt_enough: bool = vitals.share(Vitals.Pool.HEALTH) <= BossCatalog.SECOND_PHASE_SHARE
+	var is_hurt_enough: bool = (
+		vitals.share(Vitals.Pool.HEALTH) <= BossCatalog.second_phase_of(boss_id)
+	)
 
 	return phase < _info["phases"] and is_hurt_enough
 
@@ -400,7 +425,7 @@ func _is_due_to_swear() -> bool:
 func _start_vow() -> void:
 	phase = 2
 	_has_blasted = false
-	_poise = _info["health"] * POISE_SHARE
+	_poise = _full_poise()
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
 	_enter(State.VOW)
@@ -452,6 +477,10 @@ func _hold_in_arena() -> void:
 
 	if arena_radius > 0.0 and offset.length() > edge:
 		global_position -= offset.normalized() * (offset.length() - edge)
+
+
+func _full_poise() -> float:
+	return _info["health"] * _info.get("poise_share", POISE_SHARE)
 
 
 func _boss_body() -> BossBody:

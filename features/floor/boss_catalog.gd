@@ -13,12 +13,16 @@ extends RefCounted
 ## - recover: segundos parado depois do último acerto, a abertura para revidar;
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
-## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate.
+## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
+## - then: fase -> golpe que emenda logo depois, sem abertura (uma emenda por vez);
+## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa.
+## magic_share, quanto da magia passa; set, as peças de roupa que ele deixa além da arma; e, para
+## quem foge do comum de Boss, poise_share (parte da vida que quebra a postura), pause (espera entre
+## dois golpes, mínima e máxima) e second_phase (parte da vida em que jura de novo).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -82,63 +86,79 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			},
 		},
 	},
+	# Cavaleiro mais difícil (dono, 21/12: fácil demais). Números do Claude, o dono não escolheu, a
+	# partir do Cavaleiro do Crisol (Elden Ring: 2.782 de vida, postura alta, pisão sempre seguido
+	# do mergulho), da Margit (golpe que espera no alto, sequências longas, adaga em quem bebe o
+	# frasco) e do Artorias (Dark Souls: sem pausa, salta em quem bebe Estus). Abaixo do Rei Goblin
+	# na vida e no golpe mais forte (ordem do dono); a dificuldade vem do ritmo, da postura, das
+	# emendas e de punir a cura. As aberturas ficam no mínimo que os clipes do corpo permitem.
 	&"boss_2":
 	{
 		"name": "Aldric, the Forsworn Knight",
 		"level": 10,
-		"health": 2150.0,
-		"xp": 1800.0,
+		"health": 2600.0,
+		"xp": 2200.0,
 		"species": Creature.Species.BANDIT,
 		"scene": "res://features/floor/knight_model.tscn",
 		"size": 1.35,
-		"speed": Vector2(1.5, 4.4),
+		"speed": Vector2(1.8, 5.2),
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
 		"phases": 2,
+		"poise_share": 0.35,
+		"pause": Vector2(0.1, 0.4),
+		"second_phase": 0.6,
 		"prize": &"oathbreaker",
+		"set": BossPrizes.KNIGHT_SET,
 		"moves":
 		{
+			# Na fase 1 os dois cortes emendam no golpe que espera no alto (Margit).
 			&"cross_cuts":
 			{
-				"strikes": [Vector4(0.75, 45.0, 3.3, 150.0), Vector4(1.45, 55.0, 3.3, 150.0)],
+				"strikes": [Vector4(0.75, 58.0, 3.3, 150.0), Vector4(1.45, 66.0, 3.3, 150.0)],
 				"steps": [Vector3(0.55, 0.75, 0.9), Vector3(1.2, 1.45, 0.9)],
-				"recover": 1.1,
+				"recover": 0.9,
 				"range": Vector2(0.0, 3.8),
 				"weight": 3.0,
+				"then": {1: &"held_overhead"},
 			},
 			# O golpe que espera no alto (Margit): quem rola cedo leva.
 			&"held_overhead":
 			{
-				"strikes": [Vector4(1.25, 90.0, 3.4, 50.0)],
+				"strikes": [Vector4(1.25, 98.0, 3.4, 50.0)],
 				"steps": [Vector3(1.05, 1.25, 1.0)],
-				"recover": 1.6,
+				"recover": 1.2,
 				"range": Vector2(0.0, 4.0),
 				"weight": 2.0,
 				"slams": true,
 			},
 			&"lunging_thrust":
 			{
-				"strikes": [Vector4(0.85, 65.0, 3.2, 40.0)],
+				"strikes": [Vector4(0.85, 78.0, 3.2, 40.0)],
 				"steps": [Vector3(0.6, 0.85, 4.5)],
-				"recover": 1.1,
+				"recover": 0.9,
 				"range": Vector2(3.5, 7.5),
 				"weight": 3.0,
+				"punishes": true,
 			},
+			# Na fase 2 o giro emenda no mergulho (o pisão e o mergulho do Crisol).
 			&"wide_spin":
 			{
-				"strikes": [Vector4(0.8, 60.0, 3.4, 360.0)],
-				"recover": 1.2,
+				"strikes": [Vector4(0.8, 72.0, 3.4, 360.0)],
+				"recover": 0.9,
 				"range": Vector2(0.0, 3.0),
 				"weight": 1.5,
+				"then": {2: &"lunging_thrust"},
 			},
-			# O terceiro corte atrasa de propósito: a sequência da fase 1 acabava no segundo.
+			# O terceiro corte atrasa de propósito: a sequência da fase 1 acabava no segundo. Emenda
+			# no salto: quatro tempos, como o Artorias.
 			&"broken_vow":
 			{
 				"strikes":
 				[
-					Vector4(0.75, 45.0, 3.3, 150.0),
-					Vector4(1.35, 50.0, 3.3, 150.0),
-					Vector4(2.3, 80.0, 3.5, 60.0),
+					Vector4(0.75, 58.0, 3.3, 150.0),
+					Vector4(1.35, 62.0, 3.3, 150.0),
+					Vector4(2.3, 96.0, 3.5, 60.0),
 				],
 				"steps":
 				[
@@ -146,22 +166,24 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 					Vector3(1.15, 1.35, 0.9),
 					Vector3(2.1, 2.3, 1.2),
 				],
-				"recover": 1.4,
+				"recover": 1.1,
 				"range": Vector2(0.0, 4.0),
 				"weight": 3.0,
 				"phase": 2,
 				"slams": true,
+				"then": {2: &"falling_judgement"},
 			},
 			&"falling_judgement":
 			{
-				"strikes": [Vector4(1.1, 95.0, 3.2, 360.0)],
+				"strikes": [Vector4(1.1, 99.0, 3.2, 360.0)],
 				"steps": [Vector3(0.55, 1.1, 8.0)],
 				"hop": 2.4,
-				"recover": 1.5,
+				"recover": 1.0,
 				"range": Vector2(3.5, 10.0),
 				"weight": 4.0,
 				"phase": 2,
 				"slams": true,
+				"punishes": true,
 			},
 		},
 	},
@@ -436,7 +458,28 @@ static func moves_in_phase(boss_id: StringName, phase: int) -> Dictionary:
 	return usable
 
 
-## O que se ganha ao vencer: a arma do chefe e, no do andar, a chave.
+## Os golpes da fase que alcançam a esta distância; com punish, só os que punem, se algum alcança.
+static func moves_in_reach(id: StringName, phase: int, distance: float, punish: bool) -> Array:
+	var moves: Dictionary = moves_in_phase(id, phase)
+	var names: Array = moves.keys().filter(
+		func(move: StringName) -> bool:
+			var reach: Vector2 = moves[move]["range"]
+
+			return distance >= reach.x and distance <= reach.y
+	)
+	var punishing: Array = names.filter(
+		func(move: StringName) -> bool: return moves[move].get("punishes", false)
+	)
+
+	return punishing if punish and not punishing.is_empty() else names
+
+
+## A parte da vida em que o chefe jura de novo.
+static func second_phase_of(id: StringName) -> float:
+	return of(id).get("second_phase", SECOND_PHASE_SHARE)
+
+
+## O que se ganha ao vencer: a arma do chefe, o set dele (se tem) e, no do andar, a chave.
 static func rewards_of(boss_id: StringName) -> Array[StringName]:
 	var boss: Dictionary = of(boss_id)
 	var rewards: Array[StringName] = []
@@ -445,6 +488,7 @@ static func rewards_of(boss_id: StringName) -> Array[StringName]:
 		return rewards
 
 	rewards.append(boss["prize"])
+	rewards.append_array(boss.get("set", []))
 
 	if boss.get("gives_key", false):
 		rewards.append(FLOOR_KEY)

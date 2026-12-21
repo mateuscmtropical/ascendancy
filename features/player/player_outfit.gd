@@ -107,7 +107,11 @@ func _dress() -> void:
 		strand.visible = not hides_hair
 
 
+## Peça de chefe ainda sem modelo próprio veste o da peça comum (BossPrizes.STAND_IN_BY_PIECE).
 func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
+	if not ResourceLoader.exists(WORN_PATH % [item, sex]):
+		item = BossPrizes.STAND_IN_BY_PIECE.get(item, item)
+
 	if ResourceLoader.exists(WORN_PATH % [item, sex]):
 		_worn.append(put_on(item, skeleton, sex))
 

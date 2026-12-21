@@ -1,7 +1,8 @@
 extends GutTest
 ## A luta numa arena (BossFight) com o herói de verdade: começa quando ele entra, recomeça inteira
 ## quando ele cai, rolar e defender funcionam, o chefe vencido não volta, o prêmio sai uma vez só
-## e a chave do andar fica guardada em disco.
+## e a chave do andar fica guardada em disco; quem se cura no meio da luta é punido. O prêmio
+## (barra, set, restaurar o mundo) fica em test_boss_prize.gd.
 
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER_PATH: String = "user://test_boss_progress.cfg"
@@ -194,6 +195,22 @@ func test_the_prize_weapon_goes_to_the_hand() -> void:
 
 	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
 	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+
+
+func test_healing_in_the_middle_of_the_fight_is_punished() -> void:
+	_enter_arena()
+	_vitals.take_damage(80.0)
+	_fight._physics_process(0.016)
+	_vitals.restore(Vitals.Pool.HEALTH, 0.03)
+	_fight._physics_process(0.016)
+	assert_false(_fight.boss._wants_punish, "the slow mending of the health is no heal")
+
+	_fight.boss._pause = 0.8
+	_vitals.restore(Vitals.Pool.HEALTH, 40.0)
+	_fight._physics_process(0.016)
+
+	assert_eq(_fight.boss._pause, 0.0, "no waiting")
+	assert_eq(_fight.boss.pick_move(3.6), &"lunging_thrust", "he closes in")
 
 
 func _is_goblin(guard: Creature) -> bool:

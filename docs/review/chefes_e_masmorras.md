@@ -1,21 +1,24 @@
-# Chefes e masmorras do andar 1: plano
 
-Pedido do dono, 08/12 (com o mapa desenhado) e cobrado em 20/12: "Os mini boss e bosses deveriam
-estar em dungeons especficas, como castelos, cidadelas, masmorras, etc, nada disso foi feito.
-Parece que tu nem pegou referencia externa". Posições: `world/floors/floor1_layout.json`.
+### O cavaleiro mais difícil (21/12)
 
-**Do dono:** os 8 pontos, a ordem de força (1º sudeste, 2º sudoeste, 3º oeste), a chave para subir
-de andar com o 1º, arma rara em todos e épica na ilha, e que cada um fica numa masmorra própria.
-**Do Claude, o dono não escolheu:** qual lugar e qual criatura em cada ponto, tamanhos e números.
+O dono venceu Aldric no castelo e achou fácil, e disse que ele não deu prêmio. O prêmio tinha ido
+para a bolsa, mas o único aviso era a faixa de coleta do canto, a mesma de um dente de javali; agora
+a barra mostra a lista ("Obtained: …") por 6 s, como a caixa do item depois do "ENEMY FELLED" do
+Elden Ring. Ele deixa também o set dele (elmo, peitoral, manoplas, grevas e capa, raros, 20% mais
+defesa que o ferro da loja). Números do Claude:
 
-## Referências
+- vida 2150 → 2600 e golpe mais forte 95 → 99, ainda abaixo do Rei Goblin (ordem do dono);
+- postura 20% → 35% da vida (Cavaleiro do Crisol: postura alta), pausa entre golpes 0,35-0,9 s →
+  0,1-0,4 s (Artorias), segunda fase em 60% (Margit, perto de 60%), corre 4,4 → 5,2 m/s;
+- aberturas no mínimo que os clipes deixam (0,9 a 1,2 s);
+- emendas sem abertura: os dois cortes viram o golpe que espera no alto (fase 1); o giro vira o
+  mergulho e o juramento quebrado vira o salto (fase 2), como o pisão sempre seguido do mergulho do
+  Crisol;
+- cura punida: a vida do herói subindo no meio da luta zera a espera e ele escolhe o golpe que
+  fecha distância (as adagas da Margit e o salto do Artorias em quem bebe).
 
-| Jogo | O que se aproveita |
-|---|---|
-| Elden Ring, Castelo Stormveil | O castelo é uma masmorra inteira colada no mundo aberto: se vê de longe, tem mais de um caminho, muralha e telhado para andar, atalho que volta ao começo. Vencer o chefe abre o lugar seguinte. |
-| Elden Ring, Limgrave | Chefe menor em lugar pequeno e de tema próprio: catacumba, caverna, mina, forte. Prêmio próprio em cada um. Crítica a evitar: masmorras opcionais que repetem inimigo, chefe e planta. |
-| Elden Ring, Margit | Poucos golpes cabem em cada abertura (dois ou três); os golpes mudam de ritmo; há segunda fase. |
-| Sword Art Online, andar 1 | O chefe do andar fica no fim do labirinto, com guardas que voltam a aparecer, e vencer abre o andar seguinte. |
+"Restaurar mundo" põe o chefe vencido de pé de novo e, vencido outra vez, ele paga outra vez.
+ labirinto, com guardas que voltam a aparecer, e vencer abre o andar seguinte. |
 | Skyrim | Peças modulares montadas de formas diferentes, sem copiar e colar masmorra; a saída do fundo volta à entrada por um atalho. |
 
 Fontes: [Stormveil (GameSpot)](https://gamespot.com/articles/how-stormveil-castle-embodies-the-brilliance-of-elden-ring/1100-6510147/),

@@ -1,6 +1,7 @@
 extends GutTest
 ## Bichos no mapa inteiro (CreatureRings, CreatureWildSites). Regressão do dono, 19/12: longe da
 ## vila se andava no vazio, e perto dela os javalis enchiam o teto de vivos e barravam o resto.
+## "Restaurar mundo" traz os mortos de volta na hora.
 
 const FLAT_GROUND: float = 0.0
 const PROBES: int = 400
@@ -135,6 +136,24 @@ func test_a_group_left_far_behind_goes_away() -> void:
 	_prey.global_position = Vector3(-3000.0, 0.0, 0.0)
 	_let_them_be_born(STEP)
 	assert_eq(_rings.alive_count(), 0)
+
+
+# Pedido do dono (21/12): "Restaurar mundo" traz de volta também os bichos mortos, na hora.
+func test_restoring_the_world_brings_a_dead_group_back_at_once() -> void:
+	var site: CreatureRings.Site = _rings.ring_sites()[0]
+
+	_prey.global_position = site.spot
+	_let_them_be_born(STEP)
+	assert_false(site.members.is_empty())
+
+	for member in site.members.duplicate():
+		member.vitals.take_damage(99999.0)
+
+	assert_gt(site.back_at_seconds, 0.0, "dead: back only in a minute")
+	Destruction.restore_world(get_tree())
+	_let_them_be_born(STEP)
+
+	assert_false(site.members.is_empty(), "back without waiting")
 
 
 ## Uma conferida dos lugares e os quadros que o teto inteiro leva para nascer (um bicho por quadro).

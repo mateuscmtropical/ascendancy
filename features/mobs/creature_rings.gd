@@ -15,6 +15,10 @@ extends Node3D
 ## night_amount(), que sobe e desce com o sol, então o anoitecer engrossa aos poucos. Nada nasce
 ## à vista: o bônus de noite só vale para bando que acorda a NIGHT_MIN_DISTANCE ou mais do jogador
 ## e os bandos extras amanhecem recolhidos longe dele (nunca somem na frente dele).
+##
+## "Restaurar mundo" (Destruction.restore_world) chama restore(): os bandos voltam inteiros, os
+## mortos também, sem esperar RESPAWN_SECONDS (dono, 21/12: tudo no mundo volta, para testar de
+## novo).
 
 
 ## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
@@ -128,6 +132,10 @@ var _seconds: float = 0.0
 var _seconds_to_check: float = 0.0
 
 
+func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
+
+
 func _process(delta: float) -> void:
 	_seconds += delta
 	_seconds_to_check -= delta
@@ -198,6 +206,18 @@ func group_size(species: Creature.Species, distance: float) -> int:
 
 func sites() -> Array[Site]:
 	return _sites
+
+
+## Recolhe os bandos acordados e libera a volta dos mortos: na conferida seguinte todos renascem
+## inteiros (lugar na água, INF, continua vazio).
+func restore() -> void:
+	for site: Site in _awake.duplicate():
+		_send_away(site)
+
+	for site: Site in _sites.filter(func(one: Site) -> bool: return one.back_at_seconds < INF):
+		site.back_at_seconds = 0.0
+
+	_seconds_to_check = 0.0
 
 
 ## Só os bandos dos anéis em volta da vila (sem os do resto do andar, de CreatureWildSites).

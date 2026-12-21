@@ -2,8 +2,10 @@ class_name BossBar
 extends CanvasLayer
 ## A barra do chefe, embaixo da tela como no Elden Ring: o nome em cima do começo, a vida em
 ## vermelho, o que acabou de sair num rastro claro que encolhe, e um risco na metade de quem tem
-## segunda fase. Só lê os números do Boss. Medidas em pixels de uma tela de 1080 de altura; números
-## do Claude, dono não escolheu.
+## segunda fase. Só lê os números do Boss. Vencido o chefe, o nome vira a notícia e embaixo da barra
+## aparece o que ele deu, como a caixa do item ganho depois do "ENEMY FELLED" do Elden Ring (o aviso
+## de coleta do canto passava despercebido, dono em 21/12). Medidas em pixels de uma tela de 1080 de
+## altura; números do Claude, dono não escolheu.
 
 const REFERENCE_HEIGHT: float = 1080.0
 const FONT: FontFile = preload("res://art/fonts/IMFellEnglishSC.ttf")
@@ -28,17 +30,26 @@ const TRAIL_SHRINK_PER_SECOND: float = 0.45
 const FADE_SECONDS: float = 0.5
 ## A barra enche do zero quando a luta começa.
 const FILL_SECONDS: float = 1.2
-const DEFEATED_SECONDS: float = 3.5
+## Parado na tela depois da vitória: tempo de ler a lista do que ganhou.
+const DEFEATED_SECONDS: float = 6.0
 const DEFEATED_TEXT: String = "%s has fallen"
+const PRIZE_TEXT: String = "Obtained: %s"
+const PRIZE_SIZE: int = 26
+const PRIZE_COLOR: Color = Color(0.98, 0.86, 0.6)
+## Da barra até a linha do prêmio, embaixo dela.
+const PRIZE_DROP: float = 34.0
 
 var shown_text: String = ""
+## A linha do que o chefe deu (vazia até a vitória).
+var prize_text: String = ""
 
 var _bar: Control = Control.new()
 var _share: float = 1.0
 var _trail: float = 1.0
 var _hold: float = 0.0
 var _opening: float = 1.0
-var _has_second_phase: bool = false
+## Onde fica o risco da segunda fase (parte da vida); 0, sem risco.
+var _notch: float = 0.0
 var _tween: Tween
 
 
@@ -62,9 +73,11 @@ func _process(delta: float) -> void:
 	_bar.queue_redraw()
 
 
-func open(boss_name: String, has_second_phase: bool) -> void:
+## A luta começou: o nome, e o risco na vida em que ele jura de novo (0, sem segunda fase).
+func open(boss_name: String, notch: float) -> void:
 	shown_text = boss_name
-	_has_second_phase = has_second_phase
+	prize_text = ""
+	_notch = notch
 	_share = 1.0
 	_trail = 1.0
 	_opening = 0.0
@@ -84,9 +97,15 @@ func close() -> void:
 	_fade_to(0.0)
 
 
-## O chefe caiu: o nome vira a notícia e some depois.
-func announce_defeat() -> void:
+## O chefe caiu: o nome vira a notícia, o que ele deu aparece embaixo, e tudo some depois.
+func announce_defeat(prizes: Array[StringName] = []) -> void:
+	var names: PackedStringArray = PackedStringArray()
+
+	for item in prizes:
+		names.append(ItemCatalog.info(item)["name"])
+
 	shown_text = DEFEATED_TEXT % shown_text
+	prize_text = PRIZE_TEXT % ", ".join(names) if not names.is_empty() else ""
 	_fade_to(1.0)
 	_tween.tween_interval(DEFEATED_SECONDS)
 	_tween.tween_property(_bar, "modulate:a", 0.0, FADE_SECONDS)
@@ -122,8 +141,11 @@ func _draw_bar() -> void:
 	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y)), FILL_COLOR)
 	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y * 0.35)), SHINE_COLOR)
 
-	if _has_second_phase:
+	if _notch > 0.0:
 		_draw_notch(corner, size, scale_by)
+
+	if not prize_text.is_empty():
+		_draw_prizes(corner + Vector2(0.0, size.y + PRIZE_DROP * scale_by), size.x, scale_by)
 
 	_bar.draw_string_outline(
 		FONT,
@@ -141,7 +163,7 @@ func _draw_bar() -> void:
 
 
 func _draw_notch(corner: Vector2, size: Vector2, scale_by: float) -> void:
-	var x: float = corner.x + size.x * BossCatalog.SECOND_PHASE_SHARE
+	var x: float = corner.x + size.x * _notch
 	var reach: float = 3.0 * scale_by
 
 	_bar.draw_line(
@@ -149,4 +171,24 @@ func _draw_notch(corner: Vector2, size: Vector2, scale_by: float) -> void:
 		Vector2(x, corner.y + size.y + reach),
 		NOTCH_COLOR,
 		2.0 * scale_by
+	)
+
+
+## A lista quebra em linhas na largura da barra (o set inteiro não cabe numa só).
+func _draw_prizes(text_at: Vector2, width: float, scale_by: float) -> void:
+	var text_size: int = roundi(PRIZE_SIZE * scale_by)
+
+	_bar.draw_multiline_string_outline(
+		FONT,
+		text_at,
+		prize_text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		width,
+		text_size,
+		-1,
+		roundi(NAME_OUTLINE * scale_by),
+		OUTLINE_COLOR
+	)
+	_bar.draw_multiline_string(
+		FONT, text_at, prize_text, HORIZONTAL_ALIGNMENT_LEFT, width, text_size, -1, PRIZE_COLOR
 	)
