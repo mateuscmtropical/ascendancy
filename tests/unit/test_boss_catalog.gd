@@ -79,6 +79,29 @@ func test_only_the_floor_boss_gives_the_floor_key() -> void:
 	assert_true(ResourceLoader.exists(ItemCatalog.info(BossCatalog.FLOOR_KEY)["model"]))
 
 
+func test_the_knight_leaves_a_rare_set_for_every_place_of_the_body() -> void:
+	var slots: Dictionary[ItemCatalog.Slot, bool] = {}
+
+	assert_eq(BossCatalog.rewards_of(&"boss_2").slice(1), BossPrizes.KNIGHT_SET)
+
+	for piece in BossPrizes.KNIGHT_SET:
+		var card: Dictionary = ItemCatalog.info(piece)
+
+		slots[card["slot"]] = true
+		assert_eq(card["tab"], ItemCatalog.Tab.APPAREL, piece)
+		assert_eq(card["rarity"], RARE, piece)
+		assert_true(ResourceLoader.exists(card["model"]), card["model"])
+		assert_true(BossPrizes.STAND_IN_BY_PIECE.has(piece), piece)
+
+	assert_eq(slots.size(), PlayerOutfit.APPAREL_SLOTS.size())
+
+
+func test_only_moves_that_close_in_punish_a_heal() -> void:
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, true), [&"lunging_thrust"])
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, false).size(), 3)
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 3, "none reaches: any")
+
+
 func _hardest_blow(boss: Dictionary) -> float:
 	var hardest: float = 0.0
 

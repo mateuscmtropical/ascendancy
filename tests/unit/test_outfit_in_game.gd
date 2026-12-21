@@ -90,6 +90,21 @@ func test_every_piece_of_clothing_shows_on_the_body() -> void:
 		assert_true(ResourceLoader.exists(PlayerOutfit.WORN_PATH % [item, "female"]), item)
 
 
+# O set do cavaleiro sem modelo próprio ainda veste o da peça comum (BossPrizes.STAND_IN_BY_PIECE),
+# e os status são os dele. Revisão de 21/12: o cabelo atravessava o elmo provisório.
+func test_the_knight_set_shows_on_the_body_before_its_own_models_arrive() -> void:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var hair: Array = skeleton.get_children().filter(PlayerOutfit.is_hair)
+
+	for piece in BossPrizes.KNIGHT_SET:
+		_put_on(piece)
+
+	assert_eq(_outfit.worn_meshes().size(), PlayerOutfit.APPAREL_SLOTS.size(), "um por lugar")
+	assert_eq(_vitals.defense, 91.0)
+	assert_false(hair.is_empty())
+	assert_false(hair.any(func(strand: Node3D) -> bool: return strand.visible), "o elmo cobre")
+
+
 ## A capa traz três correntes de quatro ossos soltos: entram no esqueleto do herói, balançam com o
 ## corpo (o pano fica para trás de quem anda) e o balanço sai junto com a capa.
 func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() -> void:
