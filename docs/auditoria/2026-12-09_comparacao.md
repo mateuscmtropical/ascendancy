@@ -742,7 +742,7 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
 
 ### P51 — Inventário mais fácil, com o boneco se vestindo na hora (dono, 21/12)
-Status: FEITO (21/12), no ramo `ui/boneco-na-bolsa`; falta o dono testar
+Status: FEITO (22/12), no ramo `ui/boneco-na-bolsa`, pronto para PR: acertos da revisão cega testados, suíte inteira 2181 de 2181; falta o dono testar
 
 - **Pedido:** "altere o inventário pra ficar mais fácil de entender e de usar. O boneco 3D… alterar em tempo real conforme vai equipando, a não pegar uma imagem do boneco no mundo, ser o boneco normal, e conforme for editando as coisas o boneco vai equipando/desequipando".
 - **Causa (lida em `features/inventory/hero_doll.gd`):** o retrato é uma segunda câmera apontada para o herói no mundo. Aparece o cenário atrás dele, e ele fica parado na pose do instante em que o jogo pausou.
