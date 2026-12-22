@@ -101,8 +101,8 @@ São de memória: não havia as fotos oficiais nesta sessão para pôr ao lado.
   motor sem tela, com três testes ao mesmo tempo ("Parameter t is null" e parecidos); as quatro passam sozinhas. Não
   conferi se a main tem a mesma oscilação.
 - **Desenho por vista** (software, 960x540, sombras incluídas): portão 782 desenhos e 2,15 milhões de triângulos; rua 794 e 2,45;
-  largo 533 e 1,84; canal 661 e 2,27; mirante 386 e 1,18. Antes da malha de longe e da sombra única eram 5 a 6
-  milhões. Não dá fps.
+  largo 533 e 1,84; canal 661 e 2,27; mirante 386 e 1,18. Sem a malha de longe eram 3 a 6 milhões,
+  ainda sem o chão do mundo na conta. Não dá fps.
 - **Old Barrow:** 13/13. A copa nova foi vista na sonda e lê como árvore. O embarque pelo cesto falhava **só no
   roteiro**: o herói nascia antes de o chão ter colisão, caía e voltava à praça. Consertado: 2 de 2 embarques.
 - `GENERATOR_VERSION` segue 12 (a main está em 10 e o 12 ainda não foi lançado).
@@ -114,11 +114,13 @@ São de memória: não havia as fotos oficiais nesta sessão para pôr ao lado.
 3. **fps não medido.** O trecho é pesado (1,7 milhão de triângulos de perto, trocados por malha simples a uns 50 m).
    Precisa do PC: `fps-bench` na rua, no largo e no canal, contra a main.
 4. `art/glasshaven` tem 48 MB (20 MB comprimidos). Regerar tudo reescreve os arquivos: juntar mudanças antes.
-5. @WORLD@
-6. Magia não quebra nada da rua: parede, telha e muro não reagem, e cratera abre por baixo do calçamento.
+5. **Só o portão foi fotografado no jogo completo** (`jogo_completo_portao.jpg`: levou 14 min e 11,5 GB). As outras
+   fotos são do palco leve, com a luz e o chão do jogo, mas sem relva alta, serra ao longe nem bichos.
+6. Magia não quebra nada da rua: parede, telha e muro não reagem, e pelo código a cratera abre por baixo do
+   calçamento (não testado).
 7. A gente nova não tem voz própria. O lago, os postos e as vilas não mudaram.
-8. Defeito visto fora desta frente: na segunda morte do herói, `player_combat.gd:404` (`drop_at_fall`) recebe a
-   mancha de moedas já apagada e dá erro de script. Não mexi.
+8. Fora desta frente, visto uma vez num roteiro em que o herói morreu: `player_combat.gd:404` (`drop_at_fall`)
+   recebeu um objeto já apagado e deu erro de script. Não investiguei nem mexi.
 
 ### 3.6 Perguntas para o dono
 
@@ -170,7 +172,7 @@ python3 tools_src/build_glasshaven.py [peça ...]
 xvfb-run godot --path . --resolution 960x540 res://tests/shots/haven_shots.tscn -- --shot-out=/tmp/rua.png --eyes="largo:2.5,68.5,15.6,-8,82,15.6" --time-of-day=0.62
 # o herói de verdade a pé, sem tela
 godot --headless --audio-driver Dummy --path . --fixed-fps 60 res://tests/shots/haven_walk.tscn -- --walk=street,steps,high,arches
-# fotos de pontos do andar (precisa de Vulkan; o de software serve, uns 5 min por mundo)
+# fotos de pontos do andar (precisa de Vulkan; o de software levou 14 min e 11,5 GB na nuvem: rodar sozinho)
 xvfb-run godot --path . res://tests/shots/floor_tour.tscn -- --shot-out=/tmp/tour.png --stops=nome:x,z,altura,alvo_x,alvo_z,alvo_altura --time=0.25 --wait=60
 ```
 
@@ -188,3 +190,13 @@ Dia: 0 nascer do sol, 0,25 meio-dia, 0,5 pôr do sol, 0,75 meia-noite.
 - Vulkan de software não mede fps.
 - `shell.bin` da Old Barrow tem 5,3 MB: não regerar sem motivo, incha o repositório.
 - A guardiã e o mascate ainda não têm voz própria.
+- Classe nova (`class_name`) só existe para os testes depois de um `--import`: não criar script com a suíte rodando.
+- A suíte em paralelo cabe em 3 processos; junto com o jogo inteiro na tela por software falta memória.
+- `blender.org` é bloqueado na nuvem; `pip install bpy==5.2.3` funciona.
+
+## 8. Registro das rodadas
+
+### Rodada 1: 22/12/2026, 00:15 a 02:00 UTC (aproximado)
+- Commits: do `WIP: model Glasshaven's first street by script` até o último deste ramo.
+- Testes: ver §3.4. Lint limpo nos arquivos novos.
+- Parou em: rua e primeiro trecho dos arcos prontos para revisão. Nada pela metade no código.
