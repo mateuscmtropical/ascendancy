@@ -161,12 +161,15 @@ func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
 func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
 	var caster: Node3D = autofree(Node3D.new())
 	var most: float = BossCatalog.of(&"boss_2")["health"] * BossVitals.BLOW_CAP
+	var held: float = (
+		100.0 * BossCatalog.of(&"boss_2")["magic_share"] * HeroLevel.boss_share(&"boss_2")
+	)
 
 	_wake()
 	_boss.take_world_impact(_blow(100.0), caster)
-	assert_almost_eq(_lost(), 100.0 * BossCatalog.of(&"boss_2")["magic_share"], 0.1)
+	assert_almost_eq(_lost(), held, 0.1)
 	_boss.take_world_impact(_blow(90000.0), caster)
-	assert_almost_eq(_lost(), 60.0 + most, 0.1)
+	assert_almost_eq(_lost(), held + most, 0.1)
 
 
 func test_he_stays_inside_the_arena() -> void:

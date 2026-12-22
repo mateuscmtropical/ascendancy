@@ -51,6 +51,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 1,
 		"value": 45,
 		"model": "res://art/weapons/clava.glb",
+		"moveset": FighterMoves.Moveset.CLUB,
 		"stats": {Stat.POWER: 1.1, Stat.REACH: -0.1, Stat.SPEED: 0.9, Stat.WEIGHT: 4.0},
 		"text": "Hard oak with an iron band. Crude, cheap and honest.",
 	},
@@ -76,7 +77,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 2,
 		"value": 60,
 		"model": "res://art/weapons/adaga.glb",
-		"moveset": FighterMoves.Moveset.THRUST,
+		"moveset": FighterMoves.Moveset.STAB,
 		"one_hand_only": true,
 		"stats": {Stat.POWER: 0.7, Stat.REACH: -0.2, Stat.SPEED: 1.3, Stat.WEIGHT: 1.0},
 		"text": "Short and quick. Weak against hide, but it never leaves you open for long.",
@@ -301,7 +302,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 8,
 		"restores": {Vitals.Pool.HEALTH: 40.0},
 		"model": "res://art/items/bread.glb",
-		"text": "A crusty loaf, still warm. Restores 40 health.",
+		"text": "A crusty loaf, still warm. Restores 40 health, more at higher levels.",
 	},
 	&"roast_meat":
 	{
@@ -312,7 +313,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 24,
 		"restores": {Vitals.Pool.HEALTH: 100.0},
 		"model": "res://art/items/roast_meat.glb",
-		"text": "A thick cut from the inn's spit. Restores 100 health.",
+		"text": "A thick cut from the inn's spit. Restores 100 health, more at higher levels.",
 	},
 	&"boar_meat":
 	{
@@ -323,7 +324,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 10,
 		"restores": {Vitals.Pool.HEALTH: 20.0},
 		"model": "res://art/items/boar_meat.glb",
-		"text": "A fresh cut from a boar. Better roasted. Restores 20 health.",
+		"text":
+		"A fresh cut from a boar. Better roasted. Restores 20 health, more at higher levels.",
 	},
 	&"roasted_boar_meat":
 	{
@@ -334,7 +336,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 30,
 		"restores": {Vitals.Pool.HEALTH: 80.0},
 		"model": "res://art/items/roasted_boar_meat.glb",
-		"text": "Cooked where it fell, by your own fire. Restores 80 health.",
+		"text":
+		"Cooked where it fell, by your own fire. Restores 80 health, more at higher levels.",
 	},
 	&"bandage":
 	{
@@ -345,7 +348,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 12,
 		"restores": {Vitals.Pool.HEALTH: 25.0},
 		"model": "res://art/items/bandage.glb",
-		"text": "A clean roll of linen for scrapes and bites. Restores 25 health.",
+		"text":
+		"A clean roll of linen for scrapes and bites. Restores 25 health, more at higher levels.",
 	},
 	&"stew":
 	{
@@ -356,7 +360,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 20,
 		"restores": {Vitals.Pool.HEALTH: 70.0},
 		"model": "res://art/items/stew.glb",
-		"text": "A wooden bowl of meat and roots from the inn. Restores 70 health.",
+		"text":
+		"A wooden bowl of meat and roots from the inn. Restores 70 health, more at higher levels.",
 	},
 	&"stamina_potion":
 	{
@@ -367,7 +372,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 28,
 		"restores": {Vitals.Pool.STAMINA: 100.0},
 		"model": "res://art/items/stamina_potion.glb",
-		"text": "Green and fizzing. Restores 100 stamina at once.",
+		"text": "Green and fizzing. Restores 100 stamina at once, more at higher levels.",
 	},
 	&"health_potion":
 	{
@@ -378,7 +383,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 30,
 		"restores": {Vitals.Pool.HEALTH: 120.0},
 		"model": "res://art/items/health_potion.glb",
-		"text": "Red and bitter. Restores 120 health.",
+		"text": "Red and bitter. Restores 120 health, more at higher levels.",
 	},
 	&"mana_potion":
 	{
@@ -389,7 +394,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 35,
 		"restores": {Vitals.Pool.MANA: 60.0},
 		"model": "res://art/items/mana_potion.glb",
-		"text": "Cold and faintly glowing. Restores 60 mana.",
+		"text": "Cold and faintly glowing. Restores 60 mana, more at higher levels.",
 	},
 	&"mana_crystal":
 	{
@@ -400,7 +405,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 70,
 		"restores": {Vitals.Pool.MANA: 100.0},
 		"model": "res://art/items/mana_crystal.glb",
-		"text": "Crush it in your fist and the power flows back. Restores 100 mana.",
+		"text":
+		"Crush it in your fist and the power flows back. Restores 100 mana, more at higher levels.",
 	},
 }
 ## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.

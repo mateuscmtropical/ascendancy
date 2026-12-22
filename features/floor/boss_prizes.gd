@@ -120,7 +120,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 300,
 		"model": "res://art/weapons/adaga.glb",
-		"moveset": FighterMoves.Moveset.THRUST,
+		"moveset": FighterMoves.Moveset.STAB,
 		"one_hand_only": true,
 		"stats":
 		{

@@ -701,14 +701,29 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
-Status: ANOTADO (21/12), esperando o dono mandar fazer
+Status: FEITO, falta o dono ver (21/12), PR #218
 
 - **Pedido:** "Além da variação dos ataques das armas nossas mesmo. Muito ruim e estranho".
+- **Causa (lida no código, `features/combat/fighter_moves.gd`):** só há três sequências para todas as armas (corte, estocada, pancada), cada uma com 3 golpes, sempre na mesma ordem. O corte de lado e o de cima se repetem entre espada, machado, maça e clava; o de lado também fecha a sequência da lança e da adaga. O golpe segurado e o da corrida são um só por pegada, então lança e adaga carregam um corte de espada. Não há golpe saindo da rolagem.
+- **Feito no código (números do Claude), falta ver as poses e testar:** sequência própria por tipo de arma, com uma e com duas mãos.
+  - Espada: diagonal, lado, subindo, de cima.
+  - Lança: três estocadas.
+  - Adaga: duas estocadas e dois cortes (com uma mão só).
+  - Machado e maça: de cima, volta pelo lado, subindo, de cima.
+  - Clava: diagonal, lado, de cima, volta pelo lado.
+- **Golpe segurado:** estocada carregada na lança e na adaga; pancada de cima no machado, na maça e na clava; corte na espada.
+- **Rolagem (referência: Dark Souls 3 e Elden Ring):** golpe pedido durante a esquiva espera o fim dela e sai baixo. Antes tocava por cima da rolagem. Com uma e com duas mãos. Lança e adaga saem dela, e da corrida, com uma estocada, não com corte de espada.
+- **Defeitos achados olhando os golpes prontos:** as estocadas longas apontavam 28° para o chão (as antigas também); o punho dava quase meia volta num quadro no golpe subindo de duas mãos e no da rolagem. Poses refeitas e um teste para cada um (`test_thrust_level.gd`, `test_wrist_snap.gd`).
+- **Força fora do combo (números do Claude):** o golpe segurado do machado, da maça e da clava bate mais e cansa mais (108 → 122 de energia, 18 → 20 de estamina); o da lança e da adaga bate menos (108 → 90 com uma mão, 126 → 108 com duas), cansa menos e alcança 0,6 m a mais. A estocada correndo dá o mesmo por segundo que o combo.
+- **Revisão cega (21/12), consertado:** o corte da rolagem prende os pés (deslizava com o direcional apertado); dois cliques na rolagem saem os dois; segurar o botão carrega o golpe com qualquer arma; descida não apaga mais o golpe pedido.
+- **Facilitava demais, consertado (21/12):** o terceiro corte da espada batia 0,13 s antes do antigo e interrompia toda investida. Em 12 lutas contra dois javalis, o jogador perdia 5% da vida em média; na main são 34%. O corte que sobe ganhou mais preparo (bate em 0,40 s) e, com esses tempos, a perda voltou a 34%. A força não mudou.
+- **Medido com as sete armas, uma e duas mãos (dois javalis, 8 lutas cada, main contra ramo):** o corte que sobe com duas mãos também saía cedo (0,17 s) e ganhou o mesmo preparo; as espadas com duas mãos voltaram aos 12% da main. O corte curto da adaga não alcançava o bicho e ganhou o avanço da estocada. A pancada de volta com duas mãos atrasava a sequência da maça e ganhou o tempo do golpe que substituiu.
+- **Bandidos (três, espada simples, 12 lutas):** main 68% da vida em média, ramo 61%; de 26% a 99% conforme a luta. O teste usava uma luta só e pedia mais de 60%; agora usa as 12 e pede média acima de 50%, com no máximo duas derrotas (números do Claude).
 
 ### P46 — Esquiva com animação estranha (dono, 21/12)
 Status: FEITO (21/12), PR #217
@@ -716,6 +731,68 @@ Status: FEITO (21/12), PR #217
 - **Relato:** "a esquiva está muito estranha, mudou alguma coisa recentemente que não deveria… A animação mesmo".
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
+
+### P50 — Uma arma em cada mão (dono, 21/12)
+Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+
+- **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
+- **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.
+- **Hoje:** o lugar da mão esquerda só aceita escudo (`ItemCatalog.Slot.OFF_HAND`), e `WeaponHands` supõe espada à direita e escudo à esquerda.
+- **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
+- **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
+
+### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
+
+**Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.
+
+- **Lâmina:** o miolo escuro é aço. O fio azul e os desenhos viram energia: o brilho corre do cabo para a ponta, a borda ondula e línguas de energia se soltam e somem.
+- **Onde vale:** na espada do chefe e na mesma espada quando o jogador a usa; parada, guardada nas costas e no golpe.
+- **No golpe:** a energia fica para trás do corte e cresce; no modo furioso do chefe, mais forte (número do Claude).
+- **Como conferir:** vídeo curto da espada parada e em golpe, além das fotos, porque foto não mostra o movimento.
+- **Estado:** pedido passado à frente de arte.
+
+### P54 — O nível tem de valer por si; o botão de máximo e mínimo leva tudo (dono, 21/12)
+
+- **Pedido:** "eu no nível 100 dou um soco nos bandidos do andar 1 e não mata eles, acho que deveria matar. O scalling de poder, vida, mana, tudo, está zoado"; e o botão de maximizar e minimizar "não troca o nível, apenas os pontos, sendo que o nível máximo também precisa e o dinheiro também".
+- **Causa:** o nível só dava 1 ponto para distribuir (regra do Elden Ring, 13/12). Lá quem compensa é a arma melhorada, que aqui não existe: quem não gastava os pontos batia no nível 100 igual ao nível 1.
+- **O que mudou (números do Claude):** cada nível soma 10% do dano inicial (golpe e magia), 20 de vida, 3 de mana e 1 de estamina, além do ponto. No 100, sem gastar ponto: dano 10,9x, vida 2.180, mana 397, estamina 199. O soco de 30 vira 327 e derruba o bandido (150 de vida), mesmo com o broquel erguido, que não segura mais golpe acima de 100. As barras maiores enchem no mesmo tempo. O nível 1 fica igual, e a dificuldade do começo também.
+- **Botão:** "Max everything" e "Min everything" levam nível, atributos e moedas ao máximo ou ao mínimo.
+- **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
+- **Chefes:** encarados no nível deles, continuam como eram: recebem a parte do golpe que o nível somou e batem 7% mais forte por nível deles. Acima do nível deles, ficam mais fáceis; abaixo, mais difíceis que antes, de propósito. O escudo paga em estamina o mesmo de antes. Os guardas do Rei Goblin são goblins comuns e não entram na conta: no nível 12, caem mais rápido.
+- **Poções e comida:** enchem a mesma parte da barra em qualquer nível.
+- **Falta:** o dano mostrado na mochila é o da arma no nível 1; entra com o inventário novo (P51).
+- **Para depois:** os bichos dos próximos andares seguem a mesma conta.
+
+### P55 — O mapa do andar 1 tem de ser bonito e legal; o Claude decide (dono, 21/12)
+
+- **Pedido:** "Não precisa depender de mim, vai fazendo. Só tem que ser bonito o mapa, e tem que ser legal. Não deve ser aqueles 3D vagabundos que tu já fez na versão das cidades".
+- **Como fica:** a cidade em níveis com aqueduto e a vila sob a muralha com a corrente estão liberadas (P52). As maquetes valem como posição e escala, não como qualidade; a régua é a vila inicial.
+- **Ordem:** um trecho de rua pronto de verdade, com fotos à altura dos olhos, antes de espalhar para o resto.
+- **Legal de jogar:** cada lugar com caminho que revela a vista, rota alternativa, segredo com prêmio e algo vivo acontecendo.
+- **Regra do dono para o que o Claude decide:** "Lembra que se for decidir, usar outros jogos como referencia". Cada decisão leva o jogo de onde veio.
+
+### P56 — O acampamento dos bandidos quebra junto com o lugar (dono, 21/12)
+
+- **Pedido:** "os acampamentos dos bandidos devem ser possíveis de serem destruídos junto do local, fui disparar magia lá e não destruiu, só o terreno".
+- **Causa:** as peças do acampamento e do forte eram só desenho com uma caixa de colisão; nenhum golpe chegava nelas. O chão, as plantas e as pedras soltas já reagiam.
+- **O que mudou:** toda peça de bandido (barracas, paliçada, estacas, torres, carroças, fogueira, forte e as rochas em volta) aguenta uma energia e cai quando o golpe ou a magia passa dela. Ela se parte nas próprias tábuas, toras, panos e pedras, com som e fuligem de fogo; no meio de uma explosão some inteira. A colisão sai junto.
+- **Quanto cada uma aguenta (números do Claude):** pano e miudeza 40 a 60, estacas e lenha 90, paliçada e carroça 140, torre e portão 220 a 260, forte 280 a 500, rochas 1.000 a 1.400 (só explosão grande).
+- **Memória:** o que caiu continua caído ao se afastar e voltar; "restaurar o mundo" levanta tudo de novo.
+- **Referências:** Small Magic (a do projeto para destruição) e Zelda Breath of the Wild, em que o acampamento dos inimigos quebra e queima e só volta quando o mundo é restaurado.
+- **Posto tomado:** barracas, fogueiras, bandeiras, barris e caixas dos bandidos caem; o muro e as casas de pedra ficam, como as ruínas do Breath of the Wild. Golpe de bicho ou de bandido não derruba o acampamento (número e escolha do Claude).
+
+
+### P57 — Sons do cavaleiro: variação de verdade e voz de gente (dono, 21/12)
+
+- **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
+- **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
+- **Situação:** em andamento no ramo do chefe.
+
+### P58 — Vídeo apresentando o jogo (dono, 21/12)
+
+- **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
+- **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
 
 ## 5. Pendente (entra nas próximas versões)
 

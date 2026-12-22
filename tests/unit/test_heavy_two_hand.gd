@@ -109,11 +109,11 @@ func test_weapon_hands_uses_valid_clips_for_heavy_weapons_in_two_hands(
 
 
 ## A adaga fica numa mão só (decisão do dono de 15/12: curta demais para a segunda mão).
-func test_club_keeps_cut_moveset_and_dagger_stays_in_one_hand() -> void:
+func test_club_has_its_own_moveset_and_dagger_stays_in_one_hand() -> void:
 	var player: PlayerController = await _two_handed_player("adaga")
 	var hands: WeaponHands = player.get_node("WeaponHands")
 
-	assert_eq(ItemCatalog.moveset_of(&"clava"), FighterMoves.Moveset.CUT)
+	assert_eq(ItemCatalog.moveset_of(&"clava"), FighterMoves.Moveset.CLUB)
 	assert_false(hands.is_two_handed(), "the grip key does nothing on the dagger")
 
 
