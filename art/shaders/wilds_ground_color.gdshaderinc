@@ -19,6 +19,11 @@ global uniform vec4 road_rect;
 // depois das lajes na ruela de terra (WildsPlaceStreets). a = 1 marca que o ponto é de lugar.
 global uniform sampler2D place_map : repeat_disable, filter_linear;
 global uniform vec4 place_rect;
+// As estradas entre os lugares do andar (WildsTrails): uma casa a cada trail_rect.z metros a partir do
+// canto trail_rect.xy, trail_rect.w casas de lado. r = lado, g = borda, b = meia largura, nas escalas
+// de WildsTrails (SIDE_STEP, EDGE_STEP, HALF_STEP).
+global uniform sampler2D trail_map : repeat_disable, filter_linear;
+global uniform vec4 trail_rect;
 global uniform sampler2D place_paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 // Pedra da rua: repetições por metro, largura do meio-fio (m) e a cor dele.
 uniform float place_paving_scale = 0.3;
@@ -297,21 +302,52 @@ bool is_in_grid(vec2 texel, vec4 rect) {
 }
 
 
-// O ponto na grade das estradas da vila inicial ou na das ruas do lugar mais perto; longe de todas,
-// só a distância (o resto não importa).
+// A estrada entre lugares que passa no ponto, nas contas de WildsTrails.spot_at.
+vec4 trail_at(vec2 world_xz) {
+	vec2 texel = (world_xz - trail_rect.xy) / trail_rect.z;
+
+	if (trail_rect.w < 1.0 || !is_in_grid(texel, trail_rect.wwww)) {
+		return vec4(20.0, 0.0, 0.0, 0.0);
+	}
+
+	vec3 cell = textureLod(trail_map, (texel + 0.5) / trail_rect.w, 0.0).rgb * 255.0;
+	float side = (cell.r - 127.5) * 0.2;
+	float edge = cell.g * 0.12 - 9.0;
+	float half_width = cell.b * 0.1;
+
+	if (edge < 4.0) {
+		edge = max(abs(side) - half_width, edge - 2.5);
+	}
+
+	// A pista da Old Barrow: duas faixas socadas com relva no meio.
+	if (half_width >= 6.0) {
+		return vec4(max(edge, 2.6 - abs(side)), side, 30.0, 0.0);
+	}
+
+	return vec4(edge, side, 100.0, 0.0);
+}
+
+
+// O ponto na estrada mais perto: a que liga os lugares do andar, a da boca da vila inicial ou a rua
+// do lugar mais perto; longe de todas, só a distância (o resto não importa).
 vec4 road_at(vec2 world_xz) {
 	vec2 texel = world_xz - road_rect.xy;
 	vec2 place_texel = world_xz - place_rect.xy;
+	vec4 nearest = trail_at(world_xz);
 
 	if (is_in_grid(texel, road_rect)) {
-		return textureLod(road_map, (texel + 0.5) / road_rect.zw, 0.0);
+		vec4 town_road = textureLod(road_map, (texel + 0.5) / road_rect.zw, 0.0);
+
+		nearest = town_road.r < nearest.r ? town_road : nearest;
 	}
 
 	if (is_in_grid(place_texel, place_rect)) {
-		return vec4(textureLod(place_map, (place_texel + 0.5) / place_rect.zw, 0.0).rgb, 1.0);
+		vec4 street = vec4(textureLod(place_map, (place_texel + 0.5) / place_rect.zw, 0.0).rgb, 1.0);
+
+		nearest = street.r < nearest.r ? street : nearest;
 	}
 
-	return vec4(4.0, 0.0, 0.0, 0.0);
+	return nearest;
 }
 
 

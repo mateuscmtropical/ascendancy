@@ -41,6 +41,15 @@ var garrison: PostGarrison = PostGarrison.new()
 ## O povo das vilas do plano do andar.
 var villagers: VillageFolk = VillageFolk.new()
 
+## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
+var barrow: OldBarrow
+
+## A rua de Glasshaven, onde o andar tem a cidade dela.
+var glasshaven: Glasshaven
+
+## O aqueduto dela pelo campo, até a nascente na serra.
+var arches: ArchesView
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -98,6 +107,8 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_creatures(world_seed)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
+	_open_barrow()
+	_open_glasshaven()
 	see_far(player)
 	_listen_to_map()
 
@@ -194,6 +205,9 @@ func _listen_to_map() -> void:
 	if map != null:
 		map.travel_chosen.connect(travel_to)
 
+		if barrow != null:
+			map.barrow_spot = barrow.whereabouts
+
 
 func _open_dungeons() -> void:
 	for place: WildsPlace in _ground_clearing.pads.places:
@@ -225,6 +239,33 @@ func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
 	crew.listener = player
 	crew.ground = ground_at
 	_add(crew, "Crew%s" % WildsPlace.Kind.find_key(kind).to_pascal_case())
+
+
+## O chão dela é o do terreno inteiro: ela anda também onde nenhum pedaço carregou.
+func _open_barrow() -> void:
+	var trails: WildsTrails = _ground_clearing.trails
+
+	if trails == null or trails.halts.is_empty() or day_night == null:
+		return
+
+	barrow = OldBarrow.new(trails, day_night.cycle_seconds())
+	barrow.clock = func() -> float:
+		return day_night.game_seconds + day_night.start_time_of_day * day_night.cycle_seconds()
+	barrow.ground = streamer.terrain.height_at
+	barrow.listener = player
+	add_child(barrow)
+
+
+func _open_glasshaven() -> void:
+	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
+
+	if place != null:
+		glasshaven = Glasshaven.new(place, day_night, player)
+		add_child(glasshaven)
+
+	if place != null and _ground_clearing.trails != null:
+		arches = ArchesView.new(streamer.terrain.height_at, glasshaven.position.y)
+		add_child(arches)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre

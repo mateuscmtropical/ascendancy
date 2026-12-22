@@ -782,6 +782,16 @@ Status: FEITO (22/12), no ramo `ui/boneco-na-bolsa`, pronto para PR: acertos da 
   - Abas com nome escrito, não só desenho. A aba Equipment sai: os totais ficam sob o herói.
   - Mão direita e mão esquerda como dois lugares, por causa do P50. Arma na esquerda só aparece quando o P50 entrar: até lá, `WornGear.LEFT_HAND_TAKES_WEAPONS` fica desligada.
 
+### P52 — Terminar o andar 1 inteiro, com criatividade (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
+
+- **Pedido:** "fazer o resto do andar… ser criativo dentro da premissa e sabendo que esse é o andar 1, quero que ele bole tudo que está faltando, mobs, estradas, cidades… Quero que ele me surpreenda… O objetivo dele é finalizar o andar, não jogando e sim criando o que falta".
+- **Inspirações do dono (clima, nunca cópia):** Riders of Icarus, Sword Art Online, Overlord e Dragon's Dogma 2.
+- **Imagens de exemplo do dono (21/12):** duas, "pra passar como exemplo". São exemplo do nível e do tipo de mundo, não planta; ficam fora do repositório. (1) Vista de cima, das costas de uma criatura alada: cidade murada de telhado vermelho subindo a encosta, aqueduto de dois andares de arcos sobre a água, ruína de outro aqueduto partido no primeiro plano, torre de pedra sozinha no penhasco, trigo dourado e rio verde entre falésias. (2) Vila de pedra e enxaimel em vários níveis na rocha, com uma muralha antiga gigantesca talhada na montanha atrás dela, estandartes azuis, torre redonda, arcos em ruína, caminho de pedra que sobe, fumaça e neblina.
+- **O que elas pedem:** marcos altos com silhueta própria e vários por vista; cidade em níveis, com telhado acima do muro; ruína grande ligando lugares; água, falésia, plantação e estrada no mesmo quadro; coisa enorme ao lado de casa pequena. Onde cada ideia entra: `docs/review/andar1_completo.md`.
+- **Ramo:** separado; no fim recebe também tudo o que as outras frentes estão fazendo.
+- **Junta e continua:** P21 (lugares), P22 (chefes e masmorras) e P34 (cidades ridículas).
+
 ### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
 
 **Pedido:** o azul da espada tem de ser poder azul, e não algo fixo como aço pintado; ele se mexe como poder saindo.

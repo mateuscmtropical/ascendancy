@@ -1,0 +1,219 @@
+class_name OldBarrow
+extends Node3D
+## Old Barrow, a colina que anda: um bicho do tamanho de um morro que dá a volta no sul do andar com
+## uma feira amarrada nas costas. Chega à parada de casa, deita, a cauda vira rampa e o povo sobe;
+## toca o sino, levanta e segue. Quem perdeu corre atrás e pula no cesto. Onde ela está sai só do
+## relógio do céu (BarrowTimetable) e cada pata só do que ela andou (BarrowGait).
+##
+## Causa e efeito: a pata que pousa treme o chão e a câmera, levanta poeira e bate em quem estiver
+## embaixo (bicho, cerca, herói); pancada nela não tira pedaço, mas ela arregala o olho e geme.
+
+## Uma pata pousou aqui.
+signal stepped(sole: Vector3)
+
+const ROAD_NAME: String = "Barrow Road"
+## Mais longe que isto do jogador ela não é desenhada nem posta em pose.
+const SIGHT: float = 3200.0
+## Até aqui os passos tremem, batem e levantam poeira.
+const FELT: float = 170.0
+## Metade do comprimento em que mede a ladeira, e quanto dela o convés acompanha.
+const HALF_BODY: float = 9.0
+const SLOPE_SHARE: float = 0.6
+const STEP_ENERGY: float = 45.0
+const STEP_RADIUS: float = 2.4
+const STEP_SHAKE: float = 26.0
+const STEP_DUST: float = 3.2
+const STEP_SOUND: AudioStream = preload("res://art/audio/land_dirt.tres")
+const STEP_PITCH: float = 0.34
+const GROAN: AudioStream = preload("res://art/audio/creatures/cow_moo.tres")
+const GROAN_PITCH: float = 0.3
+const GROAN_GAP_SECONDS: float = 6.0
+const GROAN_MIN_ENERGY: float = 15.0
+## A caixa em cima do casco que conta como "a bordo", no tronco.
+const ABOARD: AABB = AABB(Vector3(-7.0, 8.6, -20.0), Vector3(14.0, 16.0, 32.0))
+
+## Segundos desde o nascer do sol do primeiro dia.
+var clock: Callable
+## (x, z) -> chão do andar, também onde nada carregou.
+var ground: Callable
+var listener: Node3D
+var road: BarrowRoad
+var timetable: BarrowTimetable
+var moment: BarrowTimetable.Moment
+var body: BarrowBody = BarrowBody.new()
+var basket: BarrowBasket = BarrowBasket.new()
+var fair: BarrowFair = BarrowFair.new()
+var raid: BarrowRaid = BarrowRaid.new()
+
+## Pata e passo -> a sola plantada, dos passos em curso.
+var _planted: Dictionary[Vector2i, Transform3D] = {}
+var _last_step: Dictionary[BarrowGait.Leg, float] = {}
+var _groan_wait: float = 0.0
+
+
+func _init(trails: WildsTrails, day_seconds: float) -> void:
+	name = "OldBarrow"
+	road = BarrowRoad.new(trails.points_of(ROAD_NAME), trails.halts)
+	timetable = BarrowTimetable.new(road.length, road.halts, day_seconds)
+	body.stride = BarrowGait.stride_for(road.length)
+	add_child(body)
+	add_child(basket)
+	add_child(raid)
+	body.hull.add_child(BarrowFair.tree())
+	body.hull.add_child(BarrowGreens.new())
+	body.hull.add_child(fair)
+	body.hull.struck.connect(feel_blow)
+	raid.hull = body.hull
+	raid.fair = fair
+
+
+func _ready() -> void:
+	raid.prey = listener
+	add_child(BarrowHalts.new(self))
+	settle()
+
+
+func _physics_process(delta: float) -> void:
+	moment = timetable.moment_at(clock.call())
+	_groan_wait = maxf(_groan_wait - delta, 0.0)
+	_show(_away() < SIGHT)
+
+	if body.visible:
+		_move(delta)
+
+
+## As placas das paradas ficam: é longe dela que se quer saber quando ela vem.
+func _show(is_in_sight: bool) -> void:
+	for part: Node3D in [body, basket, raid]:
+		part.visible = is_in_sight
+
+
+## Põe tudo em pose neste instante, sem esperar a física (nascimento, testes, prints).
+func settle() -> void:
+	moment = timetable.moment_at(clock.call())
+	_move(0.0)
+
+
+func is_aboard(at: Vector3) -> bool:
+	return (
+		ABOARD.has_point(body.hull.global_transform.affine_inverse() * at) or basket.is_inside(at)
+	)
+
+
+## Onde ela está agora, no chão (o mapa e os marcos).
+func whereabouts() -> Vector2:
+	return road.point_at(timetable.moment_at(clock.call()).travelled)
+
+
+func _move(delta: float) -> void:
+	var pace: float = moment.speed / timetable.walk_speed
+	var here: Vector3 = listener.global_position if listener != null else Vector3.INF
+	var foot: Vector3
+
+	body.pose(_stand_at(moment.travelled), moment, pace, _sole_at)
+	body.live(delta, moment, here, _is_night())
+	foot = body.hull.global_transform * BarrowBasket.TOP
+	basket.follow(
+		delta,
+		body.hull.global_transform,
+		ground.call(foot.x, foot.z),
+		here,
+		listener != null and is_aboard(here) and not basket.is_inside(here)
+	)
+
+	if delta > 0.0:
+		_feel_steps(pace)
+		fair.follow(delta, _away(), moment)
+		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
+
+
+## O tronco no nível do chão, com o rumo e parte da ladeira da estrada.
+func _stand_at(travelled: float) -> Transform3D:
+	var front: Vector2 = road.point_at(travelled + HALF_BODY)
+	var rear: Vector2 = road.point_at(travelled - HALF_BODY)
+	var high: float = ground.call(front.x, front.y)
+	var low: float = ground.call(rear.x, rear.y)
+	var way: Vector3 = Vector3(front.x - rear.x, (high - low) * SLOPE_SHARE, front.y - rear.y)
+	var middle: Vector2 = (front + rear) * 0.5
+
+	return Transform3D(
+		Basis.looking_at(way, Vector3.UP, true), Vector3(middle.x, (high + low) * 0.5, middle.y)
+	)
+
+
+## A sola da pata no pouso step: o ponto da estrada, a meia largura para o lado dela.
+func _sole_at(leg: BarrowGait.Leg, step: float) -> Transform3D:
+	var key: Vector2i = Vector2i(leg, int(step))
+	var travelled: float
+	var heading: Vector2
+	var spot: Vector2
+
+	if _planted.has(key):
+		return _planted[key]
+
+	if _planted.size() > 24:
+		_planted.clear()
+
+	travelled = BarrowGait.plant_at(leg, step, body.stride)
+	heading = road.heading_at(travelled, HALF_BODY)
+	# +x do tronco é a esquerda de quem anda: (z, -x) do rumo no plano.
+	spot = road.point_at(travelled) + Vector2(heading.y, -heading.x) * BarrowGait.HIPS[leg].x
+	_planted[key] = Transform3D(
+		Basis.looking_at(Vector3(heading.x, 0.0, heading.y), Vector3.UP, true),
+		Vector3(spot.x, ground.call(spot.x, spot.y), spot.y)
+	)
+
+	return _planted[key]
+
+
+func _feel_steps(pace: float) -> void:
+	for leg: BarrowGait.Leg in BarrowGait.HIPS:
+		var step: float = BarrowGait.step_at(leg, moment.travelled, body.stride).x
+		var has_landed: bool = _last_step.get(leg, step) != step
+
+		_last_step[leg] = step
+
+		if has_landed and pace > 0.05 and _away() < FELT:
+			_stamp(body.soles[leg], pace)
+
+
+func _stamp(sole: Vector3, pace: float) -> void:
+	var thud: AudioStreamPlayer3D = Destruction.play_sound_at(
+		STEP_SOUND, sole, STEP_ENERGY * 3.0, self
+	)
+
+	thud.pitch_scale = STEP_PITCH
+	thud.unit_size = 22.0
+	FallDust.burst(self, sole, STEP_DUST * pace)
+	Destruction.shake_cameras(sole, STEP_SHAKE * pace, self)
+	Destruction.strike(
+		Impact.new(sole + Vector3.UP * 0.5, Vector3.DOWN, STEP_RADIUS, STEP_ENERGY * pace), self
+	)
+	stepped.emit(sole)
+
+
+## A pancada que o casco levou (BarrowHide).
+func feel_blow(energy: float) -> void:
+	var groan: AudioStreamPlayer3D
+
+	if energy < GROAN_MIN_ENERGY or _groan_wait > 0.0:
+		return
+
+	_groan_wait = GROAN_GAP_SECONDS
+	body.startle()
+	groan = Destruction.play_sound_at(GROAN, body.head().global_position, STEP_ENERGY * 2.0, self)
+	groan.pitch_scale = GROAN_PITCH
+	groan.unit_size = 30.0
+
+
+func _away() -> float:
+	var here: Vector2 = road.point_at(moment.travelled)
+
+	if listener == null:
+		return 0.0
+
+	return here.distance_to(Vector2(listener.global_position.x, listener.global_position.z))
+
+
+func _is_night() -> bool:
+	return not SkyClock.is_daytime(fposmod(clock.call() / timetable.day_seconds, 1.0))

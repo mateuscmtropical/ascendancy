@@ -4,12 +4,13 @@ extends RefCounted
 ## comendo a plantação, por exemplo, mas não se limitando a isso"). Todas de caça, como as
 ## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
-## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk) ou um que o
+## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
+## `aboard`, da feira da Old Barrow) ou um que o
 ## hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -113,6 +114,29 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			),
 			Line.WAITING: "Carts are still coming back empty. The bandits are out there.",
 			Line.DONE: "The road is open again. The town thanks you, and so do I.",
+		},
+	},
+	Quest.STOWAWAYS:
+	{
+		"giver": "Maren of the Bell",
+		"voice": "barrow",
+		"npc": "BarrowKeeper",
+		"aboard": true,
+		"title": "Stowaways",
+		"goal": "Knock the ragged goblins off Old Barrow",
+		"species": [Creature.Species.GOBLIN_RAGGED],
+		"count": 3,
+		"coins": 80,
+		"xp": 120.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Hear my bell ring fast after dark? Goblins. They climb the old girl's tail and "
+				+ "rob my guests. Ride with us one night and knock three of them off."
+			),
+			Line.WAITING: "They come at night, while she walks. Listen for the bell.",
+			Line.DONE: "She walked the whole night without a stumble. This is yours, friend.",
 		},
 	},
 }

@@ -1,0 +1,208 @@
+extends SceneTree
+## Mede as estradas do andar (world/floors/floorN_roads.json) nas duas imagens que o WildsTrails lê:
+## floorN_trails.png (lado, borda, meia largura) e floorN_levels.png (altura da estrada em 16 bits).
+## O nível é o do relevo natural alisado ao longo do caminho, sem ladeira maior que MAX_SLOPE; onde
+## um rio cruza, a estrada desce ao vau: FORD_DEPTH de água por cima dela.
+## Uso: godot --headless --path . -s tools_src/bake_trails.gd -- [andar] [pasta de saída]
+
+const STEP: float = 5.0
+const REACH: float = 24.0
+const SMOOTH_REACH: int = 6
+const SMOOTH_PASSES: int = 3
+const MAX_SLOPE: float = 0.16
+const FORD_DEPTH: float = 0.3
+const LEVELS_TOP: float = 65535.0
+
+var _side: int = int(WildsTerrain.WORLD_HALF_SIZE * 2.0 / WildsTrails.TRAIL_CELL) + 1
+var _nearest: PackedFloat32Array = PackedFloat32Array()
+var _sides: PackedFloat32Array = PackedFloat32Array()
+var _halves: PackedFloat32Array = PackedFloat32Array()
+var _levels: PackedFloat32Array = PackedFloat32Array()
+
+
+func _initialize() -> void:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var number: int = int(arguments[0]) if arguments.size() > 0 else 1
+	var folder: String = arguments[1] if arguments.size() > 1 else "res://world/floors"
+	var plan_path: String = WildsTrails.PATH % [number, "roads.json"]
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(plan_path))
+	var trails: WildsTrails = WildsTrails.new()
+	var terrain: WildsTerrain = WildsTerrain.new(
+		int(plan["seed"]), number - 1, WildsClearing.hub_default()
+	)
+
+	# O nível sai do relevo sem estrada nenhuma.
+	terrain.clearing.trails = null
+	trails.read_plan(plan)
+	_nearest.resize(_side * _side)
+	_nearest.fill(INF)
+	_sides.resize(_side * _side)
+	_halves.resize(_side * _side)
+	_levels.resize(_side * _side)
+
+	for road in trails.roads:
+		_lay(road, terrain)
+
+	_save(folder.path_join("floor%d_trails.png" % number), _trail_bytes(), Image.FORMAT_RGB8)
+	_save(folder.path_join("floor%d_levels.png" % number), _level_bytes(), Image.FORMAT_RG8)
+	quit()
+
+
+func _lay(road: Dictionary, terrain: WildsTerrain) -> void:
+	var points: PackedVector2Array = resampled(road["points"])
+	var levels: PackedFloat32Array = _profile(points, terrain)
+	var steepest: float = 0.0
+
+	for index in points.size() - 1:
+		_stamp(points[index], points[index + 1], levels[index], levels[index + 1], road["half"])
+		steepest = maxf(steepest, absf(levels[index + 1] - levels[index]) / STEP)
+
+	print("ROAD %s: %.0f m, ladeira maior %.2f" % [road["name"], points.size() * STEP, steepest])
+
+
+## Pontos a cada STEP metros ao longo do caminho.
+static func resampled(points: PackedVector2Array) -> PackedVector2Array:
+	var curve: Curve2D = Curve2D.new()
+	var found: PackedVector2Array = PackedVector2Array()
+
+	for point in points:
+		curve.add_point(point)
+
+	for index in maxi(ceili(curve.get_baked_length() / STEP), 1) + 1:
+		found.append(curve.sample_baked(index * STEP))
+
+	return found
+
+
+func _profile(points: PackedVector2Array, terrain: WildsTerrain) -> PackedFloat32Array:
+	var levels: PackedFloat32Array = PackedFloat32Array()
+	var fords: PackedFloat32Array = PackedFloat32Array()
+
+	for point in points:
+		var ground: float = terrain.height_at(point.x, point.y)
+		var water: float = terrain.water_level_at(point.x, point.y)
+
+		levels.append(ground)
+		fords.append(water - FORD_DEPTH if water > ground else INF)
+
+	for _pass in SMOOTH_PASSES:
+		levels = _smoothed(levels)
+		_hold_fords(levels, fords)
+
+	_ease_slopes(levels, 1)
+	_ease_slopes(levels, -1)
+
+	return levels
+
+
+static func _smoothed(levels: PackedFloat32Array) -> PackedFloat32Array:
+	var smooth: PackedFloat32Array = levels.duplicate()
+	var total: float = 0.0
+	var sums: PackedFloat32Array = PackedFloat32Array([0.0])
+
+	for level in levels:
+		total += level
+		sums.append(total)
+
+	for index in levels.size():
+		var reach: int = mini(SMOOTH_REACH, mini(index, levels.size() - 1 - index))
+
+		smooth[index] = (sums[index + reach + 1] - sums[index - reach]) / (reach * 2 + 1)
+
+	return smooth
+
+
+static func _hold_fords(levels: PackedFloat32Array, fords: PackedFloat32Array) -> void:
+	for index in levels.size():
+		if fords[index] < INF:
+			levels[index] = fords[index]
+
+
+## Corta o morro que sobe mais que MAX_SLOPE, vindo de um lado (way 1) e do outro (-1).
+static func _ease_slopes(levels: PackedFloat32Array, way: int) -> void:
+	var count: int = levels.size()
+	var start: int = 0 if way > 0 else count - 1
+
+	for step in count - 1:
+		var here: int = start + step * way
+
+		levels[here + way] = minf(levels[here + way], levels[here] + MAX_SLOPE * STEP)
+
+
+## Um trecho na grade: cada casa fica com a estrada de borda mais perto.
+func _stamp(from: Vector2, to: Vector2, level_from: float, level_to: float, half: float) -> void:
+	var corner: Vector2 = Vector2.ONE * -WildsTerrain.WORLD_HALF_SIZE
+	var box: Rect2 = Rect2(from, Vector2.ZERO).expand(to).grow(REACH)
+	var first: Vector2i = Vector2i(((box.position - corner) / WildsTrails.TRAIL_CELL).floor())
+	var last: Vector2i = Vector2i(((box.end - corner) / WildsTrails.TRAIL_CELL).ceil())
+	var along: Vector2 = to - from
+	var span: Vector2i
+
+	first = first.clampi(0, _side - 1)
+	last = last.clampi(0, _side - 1)
+	span = last - first + Vector2i.ONE
+
+	for index in span.x * span.y:
+		@warning_ignore("integer_division")
+		var cell: Vector2i = first + Vector2i(index % span.x, index / span.x)
+		var point: Vector2 = corner + Vector2(cell) * WildsTrails.TRAIL_CELL
+		var share: float = clampf(
+			(point - from).dot(along) / maxf(along.length_squared(), 0.001), 0.0, 1.0
+		)
+		var away: float = point.distance_to(from + along * share)
+		var at: int = cell.y * _side + cell.x
+
+		if away <= REACH and away - half < _nearest[at]:
+			_nearest[at] = away - half
+			_sides[at] = away * signf(along.cross(point - from))
+			_halves[at] = half
+			_levels[at] = lerpf(level_from, level_to, share)
+
+
+func _trail_bytes() -> PackedByteArray:
+	var bytes: PackedByteArray = PackedByteArray()
+
+	bytes.resize(_nearest.size() * 3)
+
+	for index in _nearest.size():
+		var at: int = index * 3
+
+		if _nearest[index] == INF:
+			bytes[at] = int(WildsTrails.SIDE_ZERO)
+			bytes[at + 1] = WildsTrails.NOTHING_NEAR
+
+			continue
+
+		bytes[at] = clampi(
+			roundi(_sides[index] / WildsTrails.SIDE_STEP + WildsTrails.SIDE_ZERO), 0, 255
+		)
+		bytes[at + 1] = clampi(
+			roundi((_nearest[index] - WildsTrails.EDGE_LOW) / WildsTrails.EDGE_STEP), 0, 254
+		)
+		bytes[at + 2] = roundi(_halves[index] / WildsTrails.HALF_STEP)
+
+	return bytes
+
+
+func _level_bytes() -> PackedByteArray:
+	var bytes: PackedByteArray = PackedByteArray()
+
+	bytes.resize(_levels.size() * 2)
+
+	for index in _levels.size():
+		var level: int = roundi(
+			clampf(
+				(_levels[index] - WildsTrails.LEVEL_LOW) / WildsTrails.LEVEL_STEP, 0.0, LEVELS_TOP
+			)
+		)
+
+		bytes[index * 2] = level >> 8
+		bytes[index * 2 + 1] = level & 255
+
+	return bytes
+
+
+func _save(path: String, bytes: PackedByteArray, format: Image.Format) -> void:
+	var error: Error = Image.create_from_data(_side, _side, false, format, bytes).save_png(path)
+
+	print("SAVED %s %s" % [path, error_string(error)])

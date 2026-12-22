@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "0815d598d42b93be459c174d7ca3f38c"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "pavement_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "pavement_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_lawn"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3275,
+   "type": "VEC3",
+   "min": [
+    -25.0,
+    -0.11184360086917877,
+    -97.0
+   ],
+   "max": [
+    42.79999923706055,
+    14.015600204467773,
+    8.0
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 3275,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 3275,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 17445,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 46,
+   "type": "VEC3",
+   "min": [
+    -25.0,
+    7.599999904632568,
+    -57.34238052368164
+   ],
+   "max": [
+    32.32123947143555,
+    9.199999809265137,
+    -33.22207260131836
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 46,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 46,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 120,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 39300,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39300,
+   "byteLength": 13100,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 52400,
+   "byteLength": 13100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 65500,
+   "byteLength": 34890,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 100392,
+   "byteLength": 552,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 100944,
+   "byteLength": 184,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 101128,
+   "byteLength": 184,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 101312,
+   "byteLength": 240,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "pavement_far.bin",
+   "byteLength": 101552
+  }
+ ]
+}

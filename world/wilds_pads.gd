@@ -54,6 +54,8 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 			place.layout = WildsCampLayout.of(place)
 		elif place.kind == WildsPlace.Kind.STRONGHOLD:
 			place.layout = WildsFortLayout.of(place)
+		elif place.name == GlasshavenSite.TOWN:
+			place.layout = WildsHavenLayout.new(place)
 
 		_register(place, _cells)
 
@@ -181,7 +183,7 @@ func is_area_built(area: Rect2) -> bool:
 	return _places_near(area).any(
 		func(place: WildsPlace) -> bool:
 			return (
-				place.layout == null
+				(place.layout == null or place.layout.is_solid_area(area))
 				and place.built_rects().any(
 					func(rect: Rect2) -> bool: return rect.grow(BUILT_MARGIN).encloses(area)
 				)

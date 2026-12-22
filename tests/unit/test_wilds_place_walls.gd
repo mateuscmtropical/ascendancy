@@ -8,6 +8,8 @@ const SEED: int = Wilds.DEFAULT_SEED
 ## O streamer carrega 6 anéis de 64 m: além disso nenhuma peça está na cena.
 const LOADED_REACH: float = 6.0 * WildsChunk.SIZE
 ## Metros de um lado que as peças de muro podem deixar abertos além do vão do portão (emendas).
+## O que o muro novo cobre (SPAN em tools_src/haven_works.py, para os dois lados do portão).
+const HANDMADE_WALL: int = 102
 const SEAM_SLACK: int = 2
 
 var _terrain: WildsTerrain
@@ -150,11 +152,13 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 		spots[Vector3i((house.origin * 10.0).round())] = true
 
 	for side in WildsPlaceWall.SIDES.size():
-		assert_between(
-			open[side], ceili(spec.gate_gap) - SEAM_SLACK, ceili(spec.gate_gap) + SEAM_SLACK
-		)
+		# O lado sul é o de Glasshaven: portão e muro feitos à mão no lugar destas peças.
+		var is_handmade: bool = WildsPlaceWall.SIDES[side]["out"] == Vector2.DOWN
+		var gap: int = HANDMADE_WALL if is_handmade else ceili(spec.gate_gap)
 
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 4)
+		assert_between(open[side], gap - SEAM_SLACK, gap + SEAM_SLACK)
+
+	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 3)
 	assert_eq(
 		probe.count(WildsPlaceParts.Part.CATHEDRAL),
 		1,

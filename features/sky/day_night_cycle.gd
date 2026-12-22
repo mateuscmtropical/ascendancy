@@ -157,6 +157,11 @@ func cycle_seconds() -> float:
 	return cycle_minutes * 60.0
 
 
+## Quanto as luzes da noite estão acesas agora: 0 de dia, 1 na noite fechada.
+func lamp_amount() -> float:
+	return maxf(_lamp_amount, 0.0)
+
+
 func time_of_day() -> float:
 	return SkyClock.time_of_day(game_seconds, cycle_seconds(), start_time_of_day)
 

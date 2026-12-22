@@ -34,6 +34,8 @@ const KEYS_TEXT: String = "Drag: move     Wheel: zoom     N / Esc: close"
 const TRAVEL_TEXT: String = "     Right click: teleport (admin)"
 const TOWN_NAME: String = "Home Town"
 const LAKE_NAME: String = "Great Lake"
+const BARROW_NAME: String = "Old Barrow"
+const BARROW_COLOR: Color = Color("e0902c")
 ## Um lugar conta como descoberto quando o meio dele já clareou mais que isto.
 const FOUND_SHARE: float = 0.5
 ## A ponta de flecha do herói, virada para cima (norte).
@@ -47,6 +49,9 @@ var explored: ExploredMap = ExploredMap.new()
 ## O ponto do mundo (x, z) no meio da tela.
 var center: Vector2 = Vector2.ZERO
 var meters_high: float = METERS_ON_OPEN
+
+## Onde está a colina que anda agora (x, z do mundo); vazio, o andar não tem uma.
+var barrow_spot: Callable
 
 var _paper: ColorRect = ColorRect.new()
 var _marks: Control = Control.new()
@@ -216,6 +221,9 @@ func _draw_marks() -> void:
 	for place in found_places():
 		_draw_place(place, scale)
 
+	if barrow_spot.is_valid():
+		_draw_barrow(scale)
+
 	_draw_hero(scale)
 	_draw_keys(scale)
 
@@ -226,6 +234,15 @@ func _draw_place(place: Dictionary, scale: float) -> void:
 	_marks.draw_circle(spot, 8.0 * scale, HALO, true, -1.0, true)
 	_marks.draw_circle(spot, 5.0 * scale, INK, true, -1.0, true)
 	_write(place["name"], spot + Vector2(0.0, -16.0 * scale), scale)
+
+
+## Ela muda de lugar: a marca é maior que a dos lugares e tem cor própria.
+func _draw_barrow(scale: float) -> void:
+	var spot: Vector2 = screen_at(barrow_spot.call())
+
+	_marks.draw_circle(spot, 12.0 * scale, HALO, true, -1.0, true)
+	_marks.draw_circle(spot, 9.0 * scale, BARROW_COLOR, true, -1.0, true)
+	_write(BARROW_NAME, spot + Vector2(0.0, -20.0 * scale), scale)
 
 
 func _draw_hero(scale: float) -> void:

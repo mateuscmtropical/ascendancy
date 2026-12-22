@@ -81,11 +81,12 @@ func _init(
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
 func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
-	var detail: float = detail_height(x, z) * rivers.detail_share(point)
-	var base: float = _raw_smooth_height(x, z) + detail
+	var dry_share: float = rivers.detail_share(point)
+	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
 	var natural: float = _carve_lake(point, rivers.carve(point, base))
 
-	return _apply_clearing(x, z, natural)
+	# A estrada passa o rio a vau: aplainada até a beira, ela punha a margem abaixo da água.
+	return _apply_clearing(x, z, natural, dry_share)
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
@@ -211,7 +212,16 @@ func road_share_at(x: float, z: float) -> float:
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
 func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
-	return clearing != null and clearing.is_road(x, z, extra_margin)
+	if clearing == null:
+		return false
+
+	return clearing.is_road(x, z, extra_margin) or _is_under_arches(x, z, extra_margin)
+
+
+## Os Arcos Longos do andar 1 atravessam o campo: debaixo deles não nasce árvore. Existem só no
+## mundo das estradas do andar (a semente delas).
+func _is_under_arches(x: float, z: float, margin: float) -> bool:
+	return floor_index == 0 and clearing.trails != null and LongArches.is_under(x, z, margin)
 
 
 ## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,
@@ -224,6 +234,7 @@ func _settle_places() -> void:
 		return
 
 	clearing = _own_clearing(clearing)
+	clearing.trails = WildsTrails.of_floor(floor_index + 1, world_seed)
 	clearing.pads.settle(places, _ground_without_lake)
 
 
@@ -269,8 +280,11 @@ func _wilds_share(x: float, z: float) -> float:
 	return 1.0 if clearing == null else clearing.wilds_share(x, z)
 
 
-func _apply_clearing(x: float, z: float, natural_height: float) -> float:
-	return natural_height if clearing == null else clearing.blend_height(x, z, natural_height)
+func _apply_clearing(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
+	if clearing == null:
+		return natural_height
+
+	return clearing.blend_height(x, z, natural_height, trail_share)
 
 
 func _noise(layer: WildsSeed.Layer, frequency: float, octaves: int) -> FastNoiseLite:

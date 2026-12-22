@@ -1,0 +1,94 @@
+extends Node3D
+## Voo de conferência do andar inteiro dentro do jogo de verdade (vila, relevo, bichos e gente):
+## para em cada ponto pedido, espera o mundo carregar e grava um print. Argumentos (depois de --):
+## --shot-out=<png> --stops=<nome:x,z,altura,alvo x,alvo z,altura do alvo;...> (metros do mundo,
+## alturas acima do chão) [--time=<0 a 1>] [--wait=<segundos em cada parada>]. O herói fica
+## escondido embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada
+## uma.
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const DEFAULT_WAIT: float = 3.0
+const DEFAULT_TIME: float = 0.2
+
+@onready var _hub: Hub = $Hub
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	_hub.show_scenery()
+	_hub.set_time_of_day(float(_argument("--time=", str(DEFAULT_TIME))))
+	# O relógio parado: o voo inteiro sai na mesma luz.
+	(_hub.get_node("DayNight") as DayNightCycle).time_scale = 0.0
+
+	for layer in _hub.get_node("Player").find_children("*", "CanvasLayer", true, false):
+		(layer as CanvasLayer).hide()
+
+	_camera.far = OpenWorld.CAMERA_FAR
+	_camera.make_current()
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var output: String = _argument("--shot-out=", "user://tour.png").trim_suffix(".png")
+
+	for stop in _argument("--stops=", "").split(";", false):
+		var parts: PackedStringArray = stop.split(":")
+
+		await _visit(parts[1].split_floats(","), output + "_%s.png" % parts[0])
+
+	get_tree().quit()
+
+
+func _visit(numbers: PackedFloat64Array, path: String) -> void:
+	var eye: Vector3 = _above_ground(numbers[0], numbers[1], numbers[2])
+	var player: PlayerController = _hub.get_node("Player")
+	var wait: float = float(_argument("--wait=", str(DEFAULT_WAIT)))
+
+	_camera.look_at_from_position(eye, _above_ground(numbers[3], numbers[4], numbers[5]))
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.hide()
+	player.global_position = _above_ground(numbers[0], numbers[1], 0.2)
+
+	await get_tree().process_frame
+
+	while not _hub.is_settled():
+		await get_tree().process_frame
+
+	await get_tree().create_timer(wait).timeout
+
+	print(
+		(
+			"SHOT %s draws=%d triangles=%d"
+			% [
+				path.get_file(),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
+				),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
+				)
+			]
+		)
+	)
+
+	if DisplayServer.get_name() == "headless":
+		return
+
+	await RenderingServer.frame_post_draw
+
+	get_viewport().get_texture().get_image().save_png(path)
+
+
+func _above_ground(x: float, z: float, height: float) -> Vector3:
+	var terrain: WildsTerrain = (_hub.get_node("WildsStreamer") as WildsStreamer).terrain
+
+	return Vector3(x, terrain.height_at(x, z) + height, z)
+
+
+func _argument(prefix: String, fallback: String) -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
+
+	return fallback

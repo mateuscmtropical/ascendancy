@@ -95,7 +95,8 @@ func test_road_map_agrees_with_the_road_everywhere_along_it() -> void:
 		var z: float = lerpf(-70.0, -40.0, fposmod(step * 0.37, 1.0))
 		var is_inside: bool = map.spot_at(x, z).x < -0.3
 		var is_outside: bool = map.spot_at(x, z).x > WildsRoads.EDGE_BLEND_WIDTH + 0.3
-		var share: float = _terrain.road_share_at(x, z)
+		# Só as estradas da vila: as do andar têm a grade delas (WildsTrails).
+		var share: float = _clearing.road_share(x, z)
 
 		worst = maxf(worst, 1.0 - share if is_inside and x > -300.0 else 0.0)
 		worst = maxf(worst, share if is_outside else 0.0)
