@@ -57,6 +57,8 @@ const BLOCK_SPEED_SCALE: float = 1.0
 ## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
 ## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
+## the weapons that hang in a scabbard (WeaponMounts.scabbard)
+const SCABBARD_WEAPONS: Array[String] = ["espada_curta", "espada_longa", "adaga"]
 
 ## E + clique trocou a pegada: o E que soltar depois não abre a mochila (InventoryScreen zera).
 static var grip_combo_used: bool = false

@@ -53,7 +53,8 @@ const GREAT_RUNNING: Dictionary[Moveset, Move] = {
 	Moveset.STAB: Move.GREAT_THRUST_RUNNING,
 	Moveset.CLUB: Move.GREAT_RUNNING,
 }
-## ponytail: two weapons together play the blows of one until the twin ones are baked (P50).
+## ponytail: two weapons together play the blows of one. Their own clips are in melee.glb (Twin_*,
+## and *_Off for the left hand alone) and wait for their Moves (P50, docs/nuvem/duas_armas.md).
 const CHAIN_BY_GRIP: Dictionary[Grip, Dictionary] = {
 	Grip.ONE_HAND: FighterMoves.CHAIN_BY_MOVESET,
 	Grip.TWO_HANDS: FighterMoves.GREAT_CHAIN_BY_MOVESET,

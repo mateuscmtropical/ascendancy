@@ -7,8 +7,6 @@ extends Node
 ## At the hand-over a weapon keeps the place and turn it had and slides into its new grip over this
 ## time: the buckler's boards turned 45 degrees in one frame (the hand reaches it from below).
 const SETTLE_SECONDS: float = 0.15
-## the weapons that hang in a scabbard (WeaponMounts.scabbard)
-const SCABBARD_WEAPONS: Array[String] = ["espada_curta", "espada_longa", "adaga"]
 ## the bones a weapon can hang from and the legs the sheathed ones swing away from (SheathSwing)
 const FOLLOWED_BONES: Array[StringName] = [
 	WeaponHands.MAIN_BONE,
@@ -150,7 +148,7 @@ func _mount(
 func _hang(swing: SheathSwing, weapon: String, sheathed: Node3D, is_right_hip: bool) -> void:
 	var scabbard: BoneAttachment3D
 
-	if not SCABBARD_WEAPONS.has(weapon):
+	if not WeaponHands.SCABBARD_WEAPONS.has(weapon):
 		swing.follow(sheathed)
 		return
 

@@ -48,7 +48,7 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
 	# ponytail: every DUAL row is the buckler's clip (the left fist closed, held at the chest) until
-	# the melee/*_Dual clips are baked.
+	# the blows of two weapons play their own clips, which start and end in melee/Dual_Idle.
 	Hold.DUAL:
 	{
 		&"combat/Fight_Idle": &"melee/Sword_Idle",
