@@ -709,7 +709,9 @@ Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`: golpes prontos, s
 - **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
 - **O dono ouviu a primeira versão (21/12):** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
 - **Causa:** cada variação era a mesma gravação noutro ritmo, e a voz era grito a 0,42 a 0,82 da velocidade com rugido de criatura por baixo.
-- **Refeito (falta o dono ouvir):** 43 sons (eram 27); cada variação sai de outra gravação ou de outro trecho; voz de homem entre 0,92 e 1,05 da velocidade, dentro do elmo, sem criatura. Falta gravação CC0 de respiração, brado e último suspiro (`docs/nuvem/chefe.md`).
+- **Refeito (falta o dono ouvir):** 44 sons (eram 27); cada variação sai de outra gravação ou de outro trecho; voz de homem entre 0,92 e 1,05 da velocidade, dentro do elmo, sem criatura. Falta gravação CC0 de respiração, brado e último suspiro (`docs/nuvem/chefe.md`).
+- **Adagas, segunda passada (22/12, falta o dono ouvir):** a semelhança média entre as variações caiu de 0,77 para 0,59 no corte e de 0,86 para 0,44 no saque (1 = igual). O saque passou de três para quatro. Só gravações que já estavam no repo.
+- **Estocada longa (22/12):** o antebraço esquerdo entrava 18 cm na barriga; agora 0, com teste. Conferido em folha de quadros, falta vídeo.
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
 Status: FEITO, falta o dono ver (21/12), PR #218
@@ -813,7 +815,7 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
 - **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
 - **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
-- **Situação:** em andamento no ramo do chefe.
+- **Situação:** pronto no ramo `chefe/cavaleiro-fases`, falta o dono ouvir. A respiração ainda é ruído moldado, não gravação de gente; o esforço segue o menos variado (0,75), porque só há três gritos de homem aproveitáveis no repo.
 
 ### P58 — Vídeo apresentando o jogo (dono, 21/12)
 

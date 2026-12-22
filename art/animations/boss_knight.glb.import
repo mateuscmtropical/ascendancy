@@ -3,10 +3,13 @@
 importer="animation_library"
 importer_version=1
 type="AnimationLibrary"
+uid="uid://ct5omtl0nucsh"
+path="res://.godot/imported/boss_knight.glb-6969f58290e155b54fe23a7231aeb7c3.res"
 
 [deps]
 
 source_file="res://art/animations/boss_knight.glb"
+dest_files=["res://.godot/imported/boss_knight.glb-6969f58290e155b54fe23a7231aeb7c3.res"]
 
 [params]
 
