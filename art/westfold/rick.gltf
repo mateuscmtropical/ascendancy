@@ -1,0 +1,288 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "51edba4f4327fbc45ad53e922267f34c"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    2
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "rick",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  },
+  {
+   "name": "Body1-convcolonly",
+   "mesh": 2
+  }
+ ],
+ "meshes": [
+  {
+   "name": "rick",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8
+     },
+     "indices": 9
+    }
+   ]
+  },
+  {
+   "name": "Body1-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 10
+     },
+     "indices": 11
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_barrow_cloth"
+  },
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4874,
+   "type": "VEC3",
+   "min": [
+    -2.9339916706085205,
+    -0.5552951693534851,
+    -2.998110294342041
+   ],
+   "max": [
+    2.9831321239471436,
+    5.257828235626221,
+    2.955843448638916
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 4874,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 4874,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 6288,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 96,
+   "type": "VEC3",
+   "min": [
+    -2.645463705062866,
+    1.909999966621399,
+    -2.6254637241363525
+   ],
+   "max": [
+    2.645463705062866,
+    2.2100000381469727,
+    2.6254637241363525
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 96,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 96,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 528,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 40,
+   "type": "VEC3",
+   "min": [
+    -2.75,
+    -0.5,
+    -2.615405321121216
+   ],
+   "max": [
+    2.75,
+    2.549999952316284,
+    2.615405321121216
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 114,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 40,
+   "type": "VEC3",
+   "min": [
+    -2.75,
+    2.549999952316284,
+    -2.615405321121216
+   ],
+   "max": [
+    2.75,
+    5.199999809265137,
+    2.615405321121216
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 114,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 58488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 58488,
+   "byteLength": 19496,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 77984,
+   "byteLength": 19496,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 97480,
+   "byteLength": 12576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 110056,
+   "byteLength": 1152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 111208,
+   "byteLength": 384,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 111592,
+   "byteLength": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 111976,
+   "byteLength": 1056,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 113032,
+   "byteLength": 480,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 113512,
+   "byteLength": 228,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 113740,
+   "byteLength": 480,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 114220,
+   "byteLength": 228,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "rick.bin",
+   "byteLength": 114448
+  }
+ ]
+}

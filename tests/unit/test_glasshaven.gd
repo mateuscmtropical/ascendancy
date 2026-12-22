@@ -44,6 +44,40 @@ func test_the_city_keeps_its_levels_and_gets_the_streets_hill() -> void:
 	assert_eq(_place.layout.relief(gate + Vector2(200.0, -200.0)), 0.0)
 
 
+func test_stalls_and_crates_of_the_street_are_solid() -> void:
+	var query: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+	var open: Array[Array] = []
+
+	for item: Array in GlasshavenProps.GOODS:
+		if not BuiltPiece.is_solid(item[0]):
+			continue
+
+		query.position = _street.to_global(
+			Glasshaven.spot(item[1], item[2], item[3]) + Vector3.UP * 0.12
+		)
+
+		if _street.get_world_3d().direct_space_state.intersect_point(query).is_empty():
+			open.append(item)
+
+	assert_eq(str(open), "[]")
+
+
+func test_doves_never_land_on_a_hero_running_among_them() -> void:
+	var doves: SquareDoves = _street.find_children("Doves", "", true, false)[0]
+	var before: Vector3 = _hero.global_position
+
+	doves.listener = _hero
+	doves.scare()
+
+	for step in 900:
+		_hero.global_position = doves.to_global(doves._spots[step % 2])
+		doves._process(1.0 / 60.0)
+
+	assert_true(doves.is_flying(), "15 s depois, ainda no ar")
+	_hero.global_position = before
+	doves.listener = _hero
+
+
 func test_the_worlds_ground_never_shows_through_the_paving() -> void:
 	var worst: float = -INF
 

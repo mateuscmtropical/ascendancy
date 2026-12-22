@@ -9,6 +9,7 @@ extends RefCounted
 const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BANDIT: 0.25,
 	Creature.Species.LIVING_ARMOR: 0.3,
+	Creature.Species.LINKMITE: 0.15,
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
@@ -54,7 +55,7 @@ static func credit_kill(
 
 	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
 	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned)
-	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species)
+	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species, creature)
 
 
 ## Javali chegou no corte da fuga (FLEE_SHARE) sem estar fugindo ainda?

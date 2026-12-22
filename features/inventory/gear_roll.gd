@@ -37,6 +37,8 @@ const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
 	Creature.Species.PIG: Source.MOB,
 	Creature.Species.ZEBRA: Source.MOB,
 	Creature.Species.LIVING_ARMOR: Source.THIEF,
+	Creature.Species.THRESHER: Source.THIEF,
+	Creature.Species.LINKMITE: Source.MOB,
 }
 ## Chance de cair uma peça a cada morte e o peso de cada número de estrelas (1 a 5). Sem "kinds",
 ## cai qualquer roupa do catálogo; o chefe deixa a peça própria dele (ainda não há chefe no andar 1:

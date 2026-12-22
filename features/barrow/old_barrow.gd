@@ -14,6 +14,9 @@ signal stepped(sole: Vector3)
 const ROAD_NAME: String = "Barrow Road"
 ## Mais longe que isto do jogador ela não é desenhada nem posta em pose.
 const SIGHT: float = 3200.0
+## Daqui para fora a pose muda FAR_GAP em FAR_GAP segundos: o que ela anda nesse tempo não se vê.
+const CLOSE: float = 320.0
+const FAR_GAP: float = 0.12
 ## Até aqui os passos tremem, batem e levantam poeira.
 const FELT: float = 170.0
 ## Metade do comprimento em que mede a ladeira, e quanto dela o convés acompanha.
@@ -49,6 +52,8 @@ var raid: BarrowRaid = BarrowRaid.new()
 var _planted: Dictionary[Vector2i, Transform3D] = {}
 var _last_step: Dictionary[BarrowGait.Leg, float] = {}
 var _groan_wait: float = 0.0
+var _unposed: float = 0.0
+var _is_shown: bool = true
 
 
 func _init(trails: WildsTrails, day_seconds: float) -> void:
@@ -62,6 +67,7 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 	body.hull.add_child(BarrowFair.tree())
 	body.hull.add_child(BarrowGreens.new())
 	body.hull.add_child(fair)
+	fair.harden(body.hull)
 	body.hull.struck.connect(feel_blow)
 	raid.hull = body.hull
 	raid.fair = fair
@@ -76,16 +82,27 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	moment = timetable.moment_at(clock.call())
 	_groan_wait = maxf(_groan_wait - delta, 0.0)
+	_unposed += delta
 	_show(_away() < SIGHT)
 
-	if body.visible:
-		_move(delta)
+	if _is_shown and (_away() < CLOSE or _unposed >= FAR_GAP):
+		_move(_unposed)
+		_unposed = 0.0
 
 
-## As placas das paradas ficam: é longe dela que se quer saber quando ela vem.
+## As placas das paradas ficam: é longe dela que se quer saber quando ela vem. Fora de vista ela
+## também sai da física: o casco e as patas não ficam parados na estrada, invisíveis.
 func _show(is_in_sight: bool) -> void:
+	if is_in_sight == _is_shown:
+		return
+
+	_is_shown = is_in_sight
+
 	for part: Node3D in [body, basket, raid]:
 		part.visible = is_in_sight
+		part.process_mode = (
+			Node.PROCESS_MODE_INHERIT if is_in_sight else Node.PROCESS_MODE_DISABLED
+		)
 
 
 ## Põe tudo em pose neste instante, sem esperar a física (nascimento, testes, prints).

@@ -62,6 +62,7 @@ func test_a_planted_foot_never_slides() -> void:
 
 	for _tick in 600:
 		_clock += TICK
+		_come_near()
 		_barrow._physics_process(TICK)
 
 		for leg: BarrowGait.Leg in BarrowGait.HIPS:
@@ -176,9 +177,11 @@ func test_the_tail_is_a_ramp_only_while_she_lies_down() -> void:
 	var ramp: CollisionShape3D = _barrow.body._ramp
 
 	_clock = START + 60.0
+	_come_near()
 	_barrow._physics_process(TICK)
 	assert_false(ramp.disabled)
 	_clock = START + 400.0
+	_come_near()
 	_barrow._physics_process(TICK)
 	assert_true(ramp.disabled)
 
@@ -237,6 +240,31 @@ func test_the_halt_signs_stay_when_she_is_too_far_to_see() -> void:
 	assert_true(halts.is_visible_in_tree())
 
 
+func test_out_of_sight_she_leaves_no_solid_body_on_the_road() -> void:
+	var hull: BarrowHide = _barrow.body.hull
+	var at: Vector3 = hull.global_transform * Vector3(0.0, 30.0, 0.0)
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		at, at + Vector3.DOWN * 60.0
+	)
+
+	await wait_physics_frames(3)
+	assert_false(_barrow.get_world_3d().direct_space_state.intersect_ray(ray).is_empty())
+	_rider.global_position = hull.global_position + Vector3(9000.0, 0.0, 0.0)
+	await wait_physics_frames(3)
+	assert_true(_barrow.get_world_3d().direct_space_state.intersect_ray(ray).is_empty())
+
+
+func test_the_stalls_of_her_fair_stop_the_hero() -> void:
+	var stall: Vector3 = _barrow.fair.to_global(Vector3(3.7, 18.0, -1.6))
+	var query: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+
+	query.position = stall
+	query.collision_mask = _rider.collision_mask
+	await wait_physics_frames(2)
+	query.position = _barrow.fair.to_global(Vector3(3.7, 18.0, -1.6))
+	assert_false(_barrow.get_world_3d().direct_space_state.intersect_point(query).is_empty())
+
+
 func test_the_peddler_and_the_keeper_ride_with_her() -> void:
 	var keeper: String = QuestCatalog.QUESTS[QuestCatalog.Quest.STOWAWAYS]["npc"]
 	var peddler: String = ShopCatalog.SHOPS[ShopCatalog.Shop.PEDDLER]["keeper"]
@@ -253,6 +281,13 @@ func test_a_blow_on_her_side_makes_her_groan_once() -> void:
 	Destruction.strike(Impact.new(side, Vector3.LEFT, 1.0, 60.0), _rider)
 	assert_signal_emitted(hull, "struck")
 	assert_gt(_barrow._groan_wait, 0.0)
+
+
+## O herói vai junto, de longe do casco: ela só muda de pose a cada quadro com ele perto.
+func _come_near() -> void:
+	var here: Vector2 = _barrow.whereabouts()
+
+	_rider.global_position = Vector3(here.x + 60.0, 0.0, here.y)
 
 
 func _foot_spot(leg: BarrowGait.Leg, travelled: float, stride: float) -> Vector2:
