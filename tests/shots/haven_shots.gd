@@ -1,0 +1,84 @@
+extends Node3D
+## Palco leve da rua de Glasshaven, com a luz do jogo e sem o mundo em volta: serve para ver uma
+## peça sozinha ou a rua inteira pelo Vulkan por software. Argumentos (depois de --):
+## --shot-out=<png> --eyes=<nome:x,norte,altura,alvo x,alvo norte,alvo altura;...> nos eixos da
+## planta (metros a partir do portão) [--models=<peça,peça>] [--time-of-day=<0 a 1>]. Sem --models
+## monta a rua (Glasshaven). Imprime desenhos e triângulos de cada vista.
+
+const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
+const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
+const SETTLE_FRAMES: int = 6
+
+@onready var _camera: Camera3D = $Camera
+
+
+func _ready() -> void:
+	var models: PackedStringArray = _argument("--models=", "").split(",", false)
+
+	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	add_child(_field())
+
+	for model in models:
+		add_child((load(MODEL_PATH % model) as PackedScene).instantiate())
+
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var output: String = _argument("--shot-out=", "user://haven.png").trim_suffix(".png")
+
+	for eye in _argument("--eyes=", "").split(";", false):
+		var parts: PackedStringArray = eye.split(":")
+
+		await _shoot(parts[1].split_floats(","), output + "_%s.png" % parts[0])
+
+	get_tree().quit()
+
+
+func _shoot(numbers: PackedFloat64Array, path: String) -> void:
+	_camera.look_at_from_position(
+		Vector3(numbers[0], numbers[2], -numbers[1]), Vector3(numbers[3], numbers[5], -numbers[4])
+	)
+
+	for _frame in SETTLE_FRAMES:
+		await get_tree().process_frame
+
+	await RenderingServer.frame_post_draw
+
+	print(
+		(
+			"SHOT %s draws=%d triangles=%d"
+			% [
+				path.get_file(),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
+				),
+				RenderingServer.get_rendering_info(
+					RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
+				)
+			]
+		)
+	)
+	get_viewport().get_texture().get_image().save_png(path)
+
+
+func _field() -> MeshInstance3D:
+	var field: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	var grass: StandardMaterial3D = StandardMaterial3D.new()
+
+	grass.albedo_color = Color(0.3, 0.5, 0.2)
+	plane.size = Vector2(900.0, 900.0)
+	plane.material = grass
+	field.mesh = plane
+	field.position.y = -0.7
+
+	return field
+
+
+func _argument(prefix: String, fallback: String) -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
+
+	return fallback
