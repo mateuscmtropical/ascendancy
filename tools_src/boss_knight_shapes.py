@@ -22,6 +22,7 @@ from mathutils.bvhtree import BVHTree
 
 import build_apparel as apparel
 
+OWN_UV = "own_uv"  # marca a malha que já traz o UV dela (charge não mexe)
 POWER = "M_KnightPower"  # o azul que corre: no jogo vira art/vfx/knight_power.tres (knight_power_import.gd)
 CREASE = math.radians(24.0)  # arestas vivas: só o que é quase plano fica liso
 HANG_DEGREES = 80.0  # quanto o braço desce da pose do esqueleto até a pose da figura
@@ -243,6 +244,17 @@ def leaf(
     return sheet(rig, name, *moved(rows, inner, move), weights, cloth)
 
 
+def scale(rig: Rig, name: str, surface: Surface, degrees: float, start: float, end: float, width: float, weights, lean: float = 0.0, lift: tuple = (0.004, 0.013), keel: float = 0.004, shape: tuple = SHIELD, thick: float = 0.004) -> list:
+    """Uma escama de poder e, por baixo, a moldura escura que passa dela em volta: sem ela as vizinhas acesas viram uma
+    mancha só."""
+    frame = (lift[0] - 0.002, lift[1] - 0.0025)
+
+    return [
+        leaf(rig, f"{name}_moldura", surface, degrees, start, end + (end - start) * 0.10, width * 1.26, weights, "M_KnightPlate", lean, frame, keel, shape, thick, 3),
+        leaf(rig, name, surface, degrees, start, end, width, weights, POWER, lean, lift, keel, shape, thick, 3),
+    ]
+
+
 def moved(rows: list, inner: list, move) -> tuple:
     """As linhas de fora e o passo até as de dentro, depois de levadas por `move` a outra pose."""
     if move is not None:
@@ -313,8 +325,9 @@ def vein(rig: Rig, name: str, plates: list, surface: Surface, path: tuple, width
 
 def charge(pieces: list) -> None:
     """Escreve em toda malha o UV que blade_energy.gdshader lê no poder da armadura: x = a altura no corpo mais 1 e
-    y abaixo de -0,5, que muda em volta dele. O exportador glTF vira o V."""
-    for obj in pieces:
+    y abaixo de -0,5, que muda em volta dele. A capa usa o mesmo x para a cor (art/vfx/knight_cloth.tres). O
+    exportador glTF vira o V."""
+    for obj in (piece for piece in pieces if OWN_UV not in piece):
         for layer in list(obj.data.uv_layers):
             obj.data.uv_layers.remove(layer)
 

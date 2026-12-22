@@ -15,7 +15,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from boss_knight_armor import CREST, EYES, MAIL, PLATE, RIM, SIDES
-from boss_knight_shapes import FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, Rig, Surface, blade, hoop, leaf, only, tube, vein
+from boss_knight_shapes import FRONT, OWN_UV, POWER, SCALE, SHIELD, SMOOTH, TORN, Rig, Surface, blade, hoop, leaf, only, tube, vein
 
 HEAD_Y = 0.004
 # o casco: altura de desenho, frente, trás, meia largura
@@ -34,10 +34,11 @@ PLUME_WIDTH = (0.012, 0.022, 0.036, 0.042, 0.038, 0.030, 0.018, 0.001)
 PLUME_TURN = math.radians(-32.0)  # o arco cai para trás e para a direita dele: da frente, a coroa fica livre
 PLUME_HELD = 4  # daqui para baixo a mecha pende dos ossos soltos
 # cada mecha: lado (-1 a 1), tamanho do arco, tamanho da queda, largura
-LOCK_COUNT = 64
+LOCK_COUNT = 110
+LOCK_SIDES = 3  # cada fio é um prisma de três lados: muitos e finos pelo preço de poucos grossos
 # a segunda mecha, que sai por trás do ombro esquerdo: pontos a partir do pescoço, a corrente de ossos dela e os fios
 TAIL_PATH = ((0.03, 0.085, 0.02), (0.10, 0.135, 0.045), (0.19, 0.165, 0.030), (0.275, 0.175, -0.015), (0.345, 0.170, -0.085), (0.375, 0.160, -0.170), (0.360, 0.150, -0.245), (0.395, 0.140, -0.310))
-TAIL_CHAIN, TAIL_LOCKS = 3, 12
+TAIL_CHAIN, TAIL_LOCKS = 3, 26
 
 
 def helm(rig: Rig) -> list:
@@ -114,20 +115,23 @@ def locks() -> list:
         side = -1.0 + 2.0 * ((index * 0.618) % 1.0)
         full = generator.uniform(0.66, 1.2) - 0.18 * side * side
         is_stray = index % 3 == 2
-        shapes.append((side, full, generator.uniform(0.6, 1.1) + 0.35 * is_stray + 0.12 * full, 0.13 if is_stray else generator.uniform(0.26, 0.42)))
+        shapes.append((side, full, generator.uniform(0.55, 1.1) + 0.35 * is_stray + 0.12 * full, generator.uniform(0.07, 0.12) if is_stray else generator.uniform(0.16, 0.30)))
 
     return shapes
 
 
 def plume(rig: Rig, top: Vector) -> list:
     """As mechas da crina e as três correntes de ossos soltos em que a queda delas pende."""
-    def path(side: float, arc: float, fall: float, _width: float = 1.0) -> list:
-        points = []
+    loose = random.Random(3)
+
+    def path(side: float, arc: float, fall: float, width: float = 1.0) -> list:
+        # as pontas se soltam do feixe, cada uma para um lado; os fios soltos, mais
+        points, stray = [], Vector((loose.uniform(-1.0, 1.0), loose.uniform(-0.5, 1.0), 0.0)) * (0.020 if width > 0.13 else 0.042)
 
         for index, (back, lift) in enumerate(PLUME_PATH):
             drop = PLUME_PATH[PLUME_HELD - 1][1] * arc + (lift - PLUME_PATH[PLUME_HELD - 1][1]) * fall if index >= PLUME_HELD else lift * arc
             spread = 0.008 + 0.074 * min(index / 3.0, 1.0) ** 2 + 0.016 * max(0, index - 5)
-            points.append(top + Matrix.Rotation(-PLUME_TURN, 3, "Z") @ Vector((side * spread, back * (0.7 + 0.45 * arc), drop)))
+            points.append(top + Matrix.Rotation(-PLUME_TURN, 3, "Z") @ (Vector((side * spread, back * (0.7 + 0.45 * arc), drop)) + stray * max(0, index - 3) * 0.5 * (width < 1.0)))
 
         return points
 
@@ -141,7 +145,7 @@ def plume(rig: Rig, top: Vector) -> list:
 
     for _ in range(TAIL_LOCKS):
         shift, reach = Vector([generator.uniform(-1.0, 1.0) for _ in range(3)]), generator.uniform(0.82, 1.08)
-        strays.append(lock(rig, [tail[0].lerp(point, reach) + shift * 0.004 * index for index, point in enumerate(tail)], TAIL_CHAIN, generator.uniform(0.18, 0.36)))
+        strays.append(lock(rig, [tail[0].lerp(point, reach) + shift * (0.003 * index + 0.0012 * index * index) for index, point in enumerate(tail)], TAIL_CHAIN, generator.uniform(0.07, 0.24)))
 
     return strays + [lock(rig, path(*shape), min(range(3), key=lambda chain: abs(PLUME_CHAINS[chain] - shape[0])), shape[3]) for shape in locks()]
 
@@ -183,7 +187,7 @@ def lock(rig: Rig, points: list, chain: int, width: float):
         along = (curve[min(index + 1, len(curve) - 1)] - curve[max(index - 1, 0)]).normalized()
         wide = widths[index] * width
         out = along.cross(Vector((1.0, 0.0, 0.0))).normalized()
-        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (math.pi * step / 2.5 for step in range(5))])
+        rows.append([point + Vector((wide * math.cos(turn), 0.0, 0.0)) + out * wide * 0.6 * math.sin(turn) for turn in (2.0 * math.pi * step / LOCK_SIDES for step in range(LOCK_SIDES))])
 
     def at_joint(joint: int) -> dict:
         link = joint - PLUME_HELD
@@ -211,4 +215,13 @@ def strand(rig: Rig, rows: list, hold):
     """O tubo da mecha com o peso de cada anel (dois anéis podem passar pela mesma altura: o peso é pela linha)."""
     share = {tuple(point): hold(point, index) for index, row in enumerate(rows) for point in row}
 
-    return tube(rig, "crina", rows, lambda point: share[tuple(point)], CREST)
+    hair = tube(rig, "crina", rows, lambda point: share[tuple(point)], CREST)
+    layer = hair.data.uv_layers.new(name="UVMap")
+
+    # U = da raiz (0) à ponta (1): a cor do fio muda por ele (art/vfx/knight_crest.tres)
+    for loop in hair.data.loops:
+        layer.data[loop.index].uv = (loop.vertex_index // LOCK_SIDES / (len(rows) - 1), 0.0)
+
+    hair[OWN_UV] = True
+
+    return hair

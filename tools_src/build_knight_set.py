@@ -25,16 +25,19 @@ from boss_knight_shapes import Rig, charge  # noqa: E402
 
 HAND_TRIANGLES = 1400  # as luvas (cascas das mãos do herói) passam de 3 mil
 MAX_TRIANGLES = 16000
-CAPE_ROWS, CAPE_COLUMNS = 19, 61  # malha mais fina que a da capa de viagem: a barra é toda rasgada
-# as línguas da barra, de um lado ao outro (boss_knight_armor.tongues): larguras e pontas desiguais, curvas para fora
+CAPE_ROWS, CAPE_COLUMNS = 21, 77  # malha mais fina que a da capa de viagem: a barra é toda rasgada
+# as línguas da barra, de um lado ao outro (boss_knight_armor.tongues): larguras e pontas desiguais, curvas para fora; as
+# dos cantos têm a ponta na própria beira, senão o vão cortava o canto reto
 CAPE_RAGS = (
-    (0.11, 0.08, 0.16, 0.50, -0.10), (0.23, 0.15, 0.02, 0.58, -0.09), (0.31, 0.28, 0.26, 0.34, 0.06), (0.45, 0.36, 0.0, 0.52, -0.08), (0.53, 0.50, 0.30, 0.26, 0.05),
-    (0.66, 0.60, 0.04, 0.56, 0.10), (0.75, 0.71, 0.26, 0.36, 0.07), (0.88, 0.82, 0.0, 0.58, 0.14), (1.0, 0.95, 0.14, 0.52, 0.16),
+    (0.11, 0.0, 0.10, 0.50, -0.10), (0.23, 0.15, 0.02, 0.58, -0.09), (0.31, 0.28, 0.26, 0.34, 0.06), (0.45, 0.36, 0.0, 0.52, -0.08), (0.53, 0.50, 0.30, 0.26, 0.05),
+    (0.66, 0.60, 0.04, 0.56, 0.10), (0.75, 0.71, 0.26, 0.36, 0.07), (0.88, 0.82, 0.0, 0.58, 0.14), (1.0, 1.0, 0.06, 0.52, 0.16),
 )
-CAPE_FLARE = 2.1  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
-CAPE_BLOWN = 0.26  # metros que a barra voa para a esquerda dele, como na figura
+CAPE_FLARE = 2.8  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
+CAPE_BLOWN = 0.32  # metros que a barra voa para a esquerda dele, como na figura
 CAPE_HEM = 0.1  # metros do chão
 CAPE_LINKS = 5  # elos da parte solta
+# pedaços que se soltaram da barra e pairam junto dela: (parte da largura, para o lado, para cima, tamanho), em metros
+CAPE_SCRAPS = ((0.99, 0.10, 0.06, 0.13), (0.93, 0.19, 0.18, 0.09), (0.85, 0.08, 0.02, 0.10), (0.78, 0.13, 0.22, 0.07), (0.62, 0.07, 0.05, 0.08), (0.99, 0.22, 0.30, 0.07))
 CAPE_UNDER_BOARD = 0.20  # a capa vai presa nas costas até isto abaixo de spine_02: o broquel guardado fica por fora dela
 CAPE_ROOM = 0.022  # folga do pano sobre as placas
 
@@ -72,7 +75,24 @@ def cape(armature, body, sleeves, legs) -> list:
     torn(cloak, CAPE_ROWS, CAPE_COLUMNS, tongues(CAPE_COLUMNS, CAPE_RAGS))
     blow(armature, cloak)
 
-    return [cloak]
+    return [cloak, *scraps(armature, cloak)]
+
+
+def scraps(armature, cloak) -> list:
+    """Os pedaços soltos da barra: gomos curvos de pano, presos ao último osso solto que passa por perto."""
+    pieces = []
+    last = max(CAPE_ROWS - 1, 0) * CAPE_COLUMNS
+
+    for share, aside, rise, size in CAPE_SCRAPS:
+        corner = cloak.data.vertices[last + round(share * (CAPE_COLUMNS - 1))]
+        root = cloak.matrix_world @ corner.co + Vector((aside, 0.01, rise))
+        chain = min(range(len(apparel.CAPE_CHAINS)), key=lambda index: abs(apparel.CAPE_CHAINS[index] - (2.0 * share - 1.0)))
+        spine = [root + Vector((size * 0.55 * step ** 1.6, 0.0, -size * step)) for step in (0.0, 0.35, 0.7, 1.0)]
+        points = [spot + Vector((side * size * wide, 0.0, 0.0)) for spot, wide in zip(spine, (0.02, 0.17, 0.13, 0.01)) for side in (-1.0, 1.0)]
+        hold = {apparel.SWAY_BONE.format(chain, CAPE_LINKS - 1): 1.0}
+        pieces.append(apparel.add_weighted_mesh(armature, "capa_farrapo", [tuple(point) for point in points], apparel.grid_faces(4, 2, False), [hold] * len(points), TABARD, True))
+
+    return pieces
 
 
 def blow(armature, cloak) -> None:
@@ -83,7 +103,7 @@ def blow(armature, cloak) -> None:
     for vertex in cloak.data.vertices:
         point = cloak.matrix_world @ vertex.co
         fall = min(1.0, max(0.0, (top - point.z) / (top - CAPE_HEM)))
-        vertex.co = to_local @ (point + Vector((CAPE_BLOWN * fall ** 1.7, 0.0, 0.05 * fall ** 2)))
+        vertex.co = to_local @ (point + Vector((CAPE_BLOWN * fall ** 1.4, 0.0, 0.05 * fall ** 2)))
 
 
 def follow_spine(armature, cloak) -> None:

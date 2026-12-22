@@ -12,7 +12,7 @@ from mathutils import Vector
 
 import build_apparel as apparel
 from boss_knight_armor import MAIL, PLATE, RIM, SIDES
-from boss_knight_shapes import DIAMOND, FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, leaf, sheet, thorn, tube, vein
+from boss_knight_shapes import DIAMOND, FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, leaf, scale, sheet, thorn, tube, vein
 
 # t e raios: frente, trás, fora, dentro
 ARM = (
@@ -26,7 +26,7 @@ LEG = (
 )
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 # o pé: y a partir do tornozelo (frente negativa), meia largura, altura do peito do pé
-FOOT = ((0.056, 0.022, 0.050), (0.036, 0.034, 0.100), (-0.024, 0.037, 0.130), (-0.072, 0.040, 0.106), (-0.122, 0.042, 0.080), (-0.166, 0.037, 0.058), (-0.206, 0.025, 0.042), (-0.246, 0.013, 0.030), (-0.290, 0.002, 0.012))
+FOOT = ((0.056, 0.022, 0.050), (0.036, 0.034, 0.100), (-0.024, 0.037, 0.130), (-0.072, 0.040, 0.106), (-0.122, 0.042, 0.080), (-0.166, 0.037, 0.058), (-0.206, 0.025, 0.042), (-0.250, 0.017, 0.036), (-0.300, 0.010, 0.025), (-0.355, 0.0015, 0.009))
 FOOT_BEND = -0.143  # a dobra dos dedos (ball)
 
 
@@ -80,7 +80,7 @@ def upper_arm(rig: Rig, arm: Limb) -> list:
     """Escamas claras na frente do braço e placas escuras por fora e por trás."""
     return [
         arm.suit(rig, "malha_braco", -0.08, 1.12, 9),
-        *arm.plates(rig, "braco_escama", tuple((turn, 0.0, 0.36 + 0.13 * step, 0.55 + 0.13 * step, 0.020, 0.013) for step in range(4) for turn in (-14.0 + 10.0 * (step % 2), 26.0 + 10.0 * (step % 2))), POWER, keel=0.004, shape=SHIELD, columns=3),
+        *(piece for step in range(4) for turn in (-14.0 + 10.0 * (step % 2), 26.0 + 10.0 * (step % 2)) for piece in scale(rig, "braco_escama", arm.surface, turn, 0.36 + 0.13 * step, 0.55 + 0.13 * step, 0.017, arm.hold)),
         *arm.plates(rig, "braco_placa", ((92.0, 0.0, 0.22, 0.62, 0.040, 0.016), (150.0, 0.0, 0.20, 0.64, 0.038, 0.016), (104.0, 4.0, 0.48, 0.92, 0.036, 0.014), (164.0, 0.0, 0.50, 0.94, 0.034, 0.014))),
     ]
 
@@ -197,7 +197,7 @@ def leg(rig: Rig, side: str) -> list:
 
 
 def foot(rig: Rig, side: str) -> list:
-    """A bota em ponta: casco de quilha, quatro lâminas sobre os dedos e dois ganchos no peito do pé."""
+    """A bota em ponta: casco de quilha, cinco lâminas sobre os dedos, o bico comprido adiante delas, duas garras e dois ganchos no peito do pé."""
     ankle = rig.head(f"foot_{side}")
     base = Vector((ankle.x, ankle.y, 0.0))
 
@@ -223,17 +223,17 @@ def foot(rig: Rig, side: str) -> list:
 
     lames = []
 
-    for start, end in ((0.014, -0.066), (-0.046, -0.104), (-0.088, -0.142), (-0.126, -0.178)):
+    for start, end in ((0.014, -0.066), (-0.046, -0.104), (-0.088, -0.142), (-0.126, -0.178), (-0.166, -0.226)):
         rows = [section(start, *between(start), 0.003), section((start + end) / 2.0, *between((start + end) / 2.0), 0.006), section(end, *between(end), 0.007)]
         # a borda da frente em bico
         rows[2] = [point + Vector((0.0, -0.022 * (1.0 - abs(index - 3) / 3.0), 0.0)) for index, point in enumerate(rows[2])]
         center = base + Vector((0.0, (start + end) / 2.0, 0.02))
         lames.append(sheet(rig, "escarpe", rows, [[(center - point).normalized() * 0.005 for point in row] for row in rows], hold, PLATE))
 
-    # o bico e as garras: do alto dos dedos avançam e descem em gancho
+    # as garras, dos lados do bico: do alto dos dedos avançam e descem em gancho
     claws = [
         blade(rig, "bota_garra", [base + Vector((aside, back, up)) for back, up in ((start, tall), (start - reach * 0.45, tall + 0.008), (start - reach * 0.82, tall * 0.62), (start - reach, 0.005))], [0.011, 0.012, 0.007, 0.0], UP, hold, RIM, 0.75)
-        for aside, start, reach, tall in ((0.0, -0.218, 0.105, 0.040), (0.026, -0.180, 0.092, 0.036), (-0.026, -0.180, 0.092, 0.036))
+        for aside, start, reach, tall in ((0.030, -0.176, 0.080, 0.036), (-0.030, -0.176, 0.080, 0.036))
     ]
     crest = base + Vector((0.0, -0.046, 0.116))
 

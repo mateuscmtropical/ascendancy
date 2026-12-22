@@ -16,7 +16,7 @@ from mathutils import Vector
 
 import build_apparel as apparel
 from boss_knight_shapes import (
-    CRESCENT, DIAMOND, FRONT, RISING, SCALE, SHIELD, SMOOTH, TORN, UP, POWER, Rig, Surface, blade, groove, lame, leaf, only, swag, tube, vein,
+    CRESCENT, DIAMOND, FRONT, RISING, SCALE, SHIELD, SMOOTH, TORN, UP, POWER, Rig, Surface, blade, groove, lame, leaf, only, scale, swag, tube, vein,
 )
 
 PLATE, RIM, MAIL, TABARD, LEATHER = "M_KnightPlate", "M_KnightRim", "M_KnightMail", "M_KnightCloth", "M_KnightLeather"
@@ -86,7 +86,7 @@ def cuirass(rig: Rig, body: Surface) -> list:
         *pair("costela_baixa", 102.0, 1.325, 1.135, 0.056, -58.0, lift=(0.004, 0.018), keel=0.010, shape=TORN, thick=0.006),
         *pair("flanco", 114.0, 1.255, 1.090, 0.050, -50.0, lift=(0.002, 0.016), keel=0.009, shape=TORN, thick=0.006),
         # a espinha de peixe: folhas claras que sobem do meio para os lados, e a lâmina escura que as parte
-        *(piece for step in range(4) for piece in pair("espinha", 3.0, 1.135 + 0.040 * step, 1.215 + 0.042 * step, 0.014 + 0.0025 * step, 30.0 + 5.0 * step, cloth=POWER, lift=(0.018, 0.016), keel=0.005, shape=CRESCENT, columns=3)),
+        *(piece for step in range(4) for sign in SIDES.values() for piece in scale(rig, "espinha", body, sign * 3.0, rig.z(1.135 + 0.040 * step), rig.z(1.215 + 0.042 * step), 0.0125 + 0.0025 * step, rig.spine, sign * (30.0 + 5.0 * step), (0.018, 0.016), 0.005, CRESCENT, 0.005)),
         leaf(rig, "quilha", body, 0.0, rig.z(1.330), rig.z(1.085), 0.013, rig.spine, RIM, lift=(0.030, 0.018), keel=0.010, shape=DIAMOND),
         # costas
         *pair("omoplata", 128.0, 1.490, 1.290, 0.092, 40.0, lift=(0.008, 0.024), keel=0.014, shape=TORN, thick=0.007),
@@ -129,12 +129,10 @@ def star(rig: Rig, body: Surface, sign: float) -> list:
 def collar(rig: Rig, body: Surface) -> list:
     """Escamas claras do peito ao queixo, em V, e em volta delas a gola alta de lâminas irregulares, aberta na frente."""
     scales = [
-        leaf(
-            rig, "escama", body, (index - (count - 1) / 2.0) * spread, rig.z(high), rig.z(high - drop + abs(index - (count - 1) / 2.0) * 0.010), width, rig.spine, POWER,
-            lift=(0.004, 0.013), keel=0.004, shape=SHIELD, thick=0.004, columns=3,
-        )
+        piece
         for high, count, spread, width, drop in ((1.605, 3, 30.0, 0.017, 0.045), (1.578, 4, 27.0, 0.018, 0.045), (1.550, 5, 24.0, 0.021, 0.048), (1.520, 4, 24.0, 0.023, 0.052), (1.488, 3, 19.0, 0.024, 0.060), (1.450, 2, 15.0, 0.023, 0.062))
         for index in range(count)
+        for piece in scale(rig, "escama", body, (index - (count - 1) / 2.0) * spread, rig.z(high), rig.z(high - drop + abs(index - (count - 1) / 2.0) * 0.010), width * 0.86, rig.spine)
     ]
     neck = torso_surface(rig, COLLAR)
     hold = {"spine_03": 0.7, "neck_01": 0.3}
@@ -260,10 +258,14 @@ def trunk(rig: Rig) -> list:
 
 # ---------- pano ----------
 
+SWAY_ROWS = 7.0
+
+
 def torn(obj, rows: int, columns: int, bites: list) -> None:
     """Rasga a barra de um pano pendurado: cada coluna de `bites` = (quanto sobe, quanto a barra anda de lado). As
     linhas de cima sobem menos e nunca passam umas das outras, e cada ponto sobe pelo próprio pano (sem isso a barra
-    larga subia reta e abria um canto dos lados); o desvio de lado some em quatro linhas."""
+    larga subia reta e abria um canto dos lados). O desvio de lado faz a língua serpentear como chama: recua no meio
+    dela e engancha na ponta, e some em SWAY_ROWS linhas."""
     scale = obj.matrix_world.to_scale().z
     vertices = obj.data.vertices
 
@@ -277,12 +279,13 @@ def torn(obj, rows: int, columns: int, bites: list) -> None:
             step = max(1, next((index for index in range(rows) if hung[index].z <= height), rows - 1))
             share = (hung[step - 1].z - height) / max(hung[step - 1].z - hung[step].z, 1e-6)
             spot = hung[step - 1].lerp(hung[step], share)
-            spot.x += aside * max(0.0, 1.0 - above / 4.0) ** 2 / scale
+            near = max(0.0, 1.0 - above / SWAY_ROWS)
+            spot.x += aside * (near ** 2 - 0.55 * math.sin(math.pi * near)) / scale
             vertices[row * columns + column].co = spot
 
 
 def tongues(columns: int, cuts: tuple) -> list:
-    """A barra em línguas de pontas curvas, para torn(): cuts = (fim, ponta, quanto a ponta sobe, fundura do rasgo,
+    """A barra em línguas de pontas curvas e vãos redondos entre elas, para torn(): cuts = (fim, ponta, quanto a ponta sobe, fundura do rasgo,
     desvio de lado da ponta), em partes da largura."""
     bites, start = [], 0.0
 
@@ -296,7 +299,7 @@ def tongues(columns: int, cuts: tuple) -> list:
                 continue
 
             away = abs(share - tip) / max(tip - start if share < tip else end - tip, 0.001)
-            bites.append((hem + depth * min(away, 1.0) ** 0.8, bend * (1.0 - min(away, 1.0)) ** 1.5))
+            bites.append((hem + depth * math.sin(math.pi / 2.0 * min(away, 1.0)) ** 0.85, bend * (1.0 - min(away, 1.0)) ** 1.5))
 
         start = end
 

@@ -37,14 +37,18 @@ void vertex() {
 
 
 void fragment() {
-	float run = TIME * flow_speed * (0.7 + 0.6 * power);
-	float side = side_strength * 3.1 + is_drawing * UV.y * 1.3;
-	float coarse = texture(noise_texture, vec2(side + across * 0.12, UV.x * 1.3 - run)).r;
-	float fine = texture(noise_texture, vec2(side + across * 0.35 + 0.3, UV.x * 4.1 - run * 2.3)).r;
+	// na armadura cada fenda é pequena: o ruído aperta e estica em fios, para o brilho se ver correr dentro dela
+	float is_armor = step(1.0001, UV.x);
+	float tight = mix(1.0, 2.6, is_armor);
+	float run = TIME * flow_speed * (0.7 + 0.6 * power) * mix(1.0, 1.7, is_armor);
+	float side = side_strength * 3.1 + is_drawing * UV.y * mix(1.3, 13.0, is_armor);
+	float coarse = texture(noise_texture, vec2(side + across * 0.12, UV.x * 1.3 * tight - run)).r;
+	float fine = texture(noise_texture, vec2(side + across * 0.35 + 0.3, UV.x * 4.1 * tight - run * 2.3)).r;
 	float wave = 0.5 + 0.5 * sin(UV.x * 15.0 - TIME * 4.2 + coarse * 5.0);
 	float ragged = (fine - 0.5) * 1.5 + (coarse - 0.5) * 0.7;
 	float heat = 0.16 + 0.42 * power + (coarse - 0.5) * 0.9 + 0.32 * wave * wave * (0.5 + power);
 
+	heat += is_armor * ((fine - 0.5) * 0.75 + 0.10);
 	// mais forte nas asas em V, onde o poder nasce
 	heat += 0.22 * smoothstep(0.35, 0.0, UV.x);
 	// a raiz do fio entra no aço sem linha reta
