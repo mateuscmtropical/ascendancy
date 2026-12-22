@@ -198,7 +198,7 @@ func wind_up(seconds: float, speed: float = 1.0) -> void:
 
 		return
 
-	_play_once(ATTACK_CLIP, speed)
+	_play_once(ATTACK_CLIP, speed * CreatureStats.ATTACK_PACE_BY_SPECIES.get(_species, 1.0))
 
 
 ## Viu o jogador: o "!" por seconds e o corpo empina e volta.

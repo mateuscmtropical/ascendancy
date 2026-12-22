@@ -1,0 +1,184 @@
+extends GutTest
+## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o assassino só golpeia
+## pelas costas, ou quando cansa de esperar por elas; o arqueiro e o mago lutam de longe e só atiram
+## em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e andar escondem o herói.
+## Vida, dano e ritmo são os da espécie em todas: a dificuldade é do dono.
+
+const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
+const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
+const STEP: float = 1.0 / 60.0
+
+var _prey: Node3D
+
+
+func before_each() -> void:
+	_prey = Node3D.new()
+	add_child_autofree(_prey)
+
+
+func test_every_class_carries_its_own_arm() -> void:
+	for role in LivingArmorModel.MAIN_BY_ROLE:
+		var model: LivingArmorModel = MODEL.instantiate()
+
+		model.role = role
+		add_child_autofree(model)
+		assert_not_null(
+			model.find_child(LivingArmorModel.MAIN_BY_ROLE[role] + "*", true, false), role
+		)
+		assert_eq(
+			model.find_child("broquel*", true, false) != null, role == ArmorTactics.WARRIOR, role
+		)
+
+
+func test_only_the_warrior_stops_a_blow() -> void:
+	for role: String in LivingArmorModel.MAIN_BY_ROLE:
+		var armor: Creature = _spawn(role, Vector3(3.0, 0.0, 0.0))
+		var blow: Impact = Impact.new(
+			armor.global_position + Vector3.UP * 0.9, -armor.global_basis.z, 1.0, 40.0
+		)
+
+		assert_eq(CreatureBlows.is_guarded(armor, blow), role == ArmorTactics.WARRIOR, role)
+
+
+## O herói olha para +z e nunca se vira: ela sai da frente dele e o golpe vem das costas.
+func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
+	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
+	var steps: int = 0
+
+	await wait_physics_frames(2)
+	assassin.alert()
+
+	while not assassin.is_winding_up() and steps < 600:
+		assassin._physics_process(STEP)
+		steps += 1
+
+	assert_lt(steps, 600, "it does strike")
+	assert_lt(assassin.global_position.z, 0.0, "from behind")
+
+	for step in 180:
+		assassin._physics_process(STEP)
+
+	assert_gt(assassin.global_position.length(), 3.0, "and slips away again")
+
+
+func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
+	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 6.0))
+	var seconds: float = 0.0
+
+	await wait_physics_frames(2)
+	assassin.alert()
+
+	while not assassin.is_winding_up() and seconds < 12.0:
+		_prey.look_at(assassin.global_position, Vector3.UP, true)
+		assassin._physics_process(STEP)
+		seconds += STEP
+
+	assert_between(seconds, ArmorTactics.PATIENCE_SECONDS, ArmorTactics.PATIENCE_SECONDS + 3.0)
+
+
+func test_the_archer_and_the_mage_shoot_from_afar_and_never_at_a_wall() -> void:
+	for role: String in [ArmorTactics.ARCHER, ArmorTactics.MAGE]:
+		var shooter: Creature = _spawn(role, Vector3(0.0, 0.0, 15.0))
+		var wall: StaticBody3D = _wall(Vector3(0.0, 1.5, 7.0))
+
+		await wait_physics_frames(2)
+		watch_signals(shooter._voice)
+		shooter.pen = Rect2(-1.0, 14.0, 2.0, 2.0)
+		shooter.alert()
+		_run(shooter, 2.0)
+		assert_signal_not_emitted(shooter._voice, "sounded", role + ": nothing at the wall")
+
+		wall.free()
+		await wait_physics_frames(2)
+		_run(shooter, 0.5)
+		assert_signal_emitted(shooter._voice, "sounded", role + ": it sees the hero")
+		assert_gt(shooter.global_position.z, 9.0, role + " stays away")
+		shooter.free()
+
+
+func test_the_orb_flies_slowly_and_dies_on_a_wall() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 12.0))
+	var orb: ArmorSpells
+
+	mage.rotation.y = PI
+	await wait_physics_frames(2)
+	orb = ArmorSpells.loose(mage, 20.0)
+	assert_lt(ArmorSpells.SPEED, CreatureArrow.SPEED * 0.5, "one sees it come")
+	_wall(Vector3(0.0, 1.5, 6.0))
+	await wait_physics_frames(45)
+	assert_false(is_instance_valid(orb), "the wall stops it")
+
+
+func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 12.0))
+	var scratched: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, 12.0))
+	var hurt: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(-4.0, 0.0, 12.0))
+	var most: float = hurt.vitals.maximum(Vitals.Pool.HEALTH)
+
+	mage.group.assign([mage, scratched, hurt])
+	scratched.vitals.take_damage(most * 0.2)
+	hurt.vitals.take_damage(most * 0.6)
+	await wait_physics_frames(2)
+	mage.alert()
+	_run(mage, 0.3)
+	assert_true(mage.tactics.is_mending())
+
+	mage.vitals.take_damage(5.0)
+	_run(mage, ArmorTactics.MEND_SECONDS)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.01, "the blow broke it")
+
+	_run(mage, ArmorTactics.MEND_EVERY + ArmorTactics.MEND_SECONDS)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.65, 0.01, "mended a quarter")
+	assert_almost_eq(scratched.vitals.share(Vitals.Pool.HEALTH), 0.8, 0.01, "not the scratched one")
+
+
+func test_a_wall_or_another_floor_hides_the_hero() -> void:
+	var near: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0))
+	var above: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(5.0, 3.2, 0.0), 3.2)
+	var wall: StaticBody3D = _wall(Vector3(0.0, 1.5, 2.5))
+
+	await wait_physics_frames(2)
+	_run(near, 0.2)
+	_run(above, 0.2)
+	assert_eq(near.mood(), Creature.Mood.WANDER, "behind the wall")
+	assert_eq(above.mood(), Creature.Mood.WANDER, "on the floor above")
+
+	wall.free()
+	await wait_physics_frames(2)
+	_run(near, 0.1)
+	assert_ne(near.mood(), Creature.Mood.WANDER, "now it sees")
+
+
+func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:
+	var creature: Creature = Creature.new()
+
+	creature.species = ARMOR
+	creature.tactics = ArmorTactics.of_role(role)
+	creature.is_archer = role == ArmorTactics.ARCHER
+	creature.prey = _prey
+	creature.ground = func(_x: float, _z: float) -> float: return floor_height
+	creature.position = spot
+	creature.group = [creature]
+	add_child_autofree(creature)
+	creature.set_physics_process(false)
+
+	return creature
+
+
+func _run(creature: Creature, seconds: float) -> void:
+	for step in ceili(seconds / STEP):
+		creature._physics_process(STEP)
+
+
+func _wall(spot: Vector3) -> StaticBody3D:
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = Vector3(12.0, 3.0, 0.5)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = spot
+	add_child_autofree(wall)
+
+	return wall

@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://7kieec6tv4ls"
+path="res://.godot/imported/fort_wall_ladder.gltf-2cc61e48ad64e6184f671396bbc57c6d.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/fort_wall_ladder.gltf"
+dest_files=["res://.godot/imported/fort_wall_ladder.gltf-2cc61e48ad64e6184f671396bbc57c6d.scn"]
 
 [params]
 
@@ -34,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
 "M_camp_iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",
 "use_external/path": "res://art/materials/camp_iron.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

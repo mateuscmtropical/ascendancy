@@ -61,6 +61,8 @@ var outline: Rect2 = Rect2()
 var floors: Array[Rect2] = []
 var boss_id: StringName
 var earth_fade: float = EARTH_FADE
+## Só a masmorra em dois patamares: quanto a metade sul do miolo fica acima da norte (m).
+var step: float = 0.0
 ## Onde o chão da masmorra é terra pisada (pé dos muros, estrada); nos outros lugares, o miolo.
 var trodden: Array[Rect2] = []
 
@@ -175,6 +177,7 @@ static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsP
 	place.boss_id = boss
 	place.center = spot
 	place.core_half = entry["core_half"]
+	place.step = entry.get("step", 0.0)
 	place.ring = MIN_RING
 	place.clear_half = place.core_half + place.ring
 	place.outline = plan.OUTLINE

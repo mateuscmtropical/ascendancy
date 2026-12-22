@@ -55,12 +55,12 @@ func _report(terrain: WildsTerrain, place: WildsPlace) -> void:
 		var is_core: bool = place.distance_to_core(from.x, from.y) == 0.0
 		var is_core_end: bool = place.distance_to_core(to.x, to.y) == 0.0
 
-		var natural: float = absf(_natural(terrain, to) - _natural(terrain, from)) / STEP
+		var natural_slope: float = absf(_natural(terrain, to) - _natural(terrain, from)) / STEP
 
 		if is_core and is_core_end:
 			core_slope = maxf(core_slope, slope)
 		else:
-			ring_slope = maxf(ring_slope, slope - natural)
+			ring_slope = maxf(ring_slope, slope - natural_slope)
 
 	print(
 		(

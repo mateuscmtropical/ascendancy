@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://b10cjte2bej1"
+path="res://.godot/imported/rancho.gltf-9006ac1ebc1689cab1f21370975907fc.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/rancho.gltf"
+dest_files=["res://.godot/imported/rancho.gltf-9006ac1ebc1689cab1f21370975907fc.scn"]
 
 [params]
 
@@ -39,25 +46,25 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/camp_daub.tres",
 "use_external/path": "res://art/materials/camp_daub.tres"
 },
-"M_camp_wood": {
+"M_camp_hide": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
-"M_camp_thatch": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_thatch.tres",
-"use_external/path": "res://art/materials/camp_thatch.tres"
+"use_external/fallback_path": "res://art/materials/camp_hide.tres",
+"use_external/path": "res://art/materials/camp_hide.tres"
 },
 "M_camp_iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",
 "use_external/path": "res://art/materials/camp_iron.tres"
 },
-"M_camp_hide": {
+"M_camp_thatch": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_hide.tres",
-"use_external/path": "res://art/materials/camp_hide.tres"
+"use_external/fallback_path": "res://art/materials/camp_thatch.tres",
+"use_external/path": "res://art/materials/camp_thatch.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

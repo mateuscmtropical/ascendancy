@@ -27,6 +27,8 @@ const MAX_LEVELS: int = 3
 ## Rampa entre dois patamares: metros de rampa por metro de degrau, e o mínimo.
 const RAMP_PER_METER: float = 3.0
 const MIN_RAMP: float = 10.0
+## O paredão entre os dois patamares da masmorra (WildsPlace.step): dois quadrados da planta dela.
+const STEP_RAMP: float = 8.0
 ## Parte da faixa de um patamar que a rampa pode tomar.
 const MAX_RAMP_SHARE: float = 0.6
 ## Metros fora do chão limpo em que a flora volta à densidade normal.
@@ -258,7 +260,9 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 	place.levels = PackedFloat32Array([_median(heights)])
 	place.ramp = 0.0
 
-	if relief > TERRACE_RELIEF and place.layout == null:
+	if place.step > 0.0:
+		_step(place, points, heights)
+	elif relief > TERRACE_RELIEF and place.layout == null:
 		_terrace(place, points, heights, mini(ceili(relief / TERRACE_RELIEF), MAX_LEVELS))
 
 	for index in heights.size():
@@ -303,6 +307,22 @@ static func _terrace(
 		steepest = maxf(steepest, absf(place.levels[edge] - place.levels[edge - 1]))
 
 	place.ramp = clampf(steepest * RAMP_PER_METER, MIN_RAMP, strip_width * MAX_RAMP_SHARE)
+
+
+## A masmorra em dois patamares: a diferença é a da planta dela, e a altura, a que menos corta e
+## aterra o relevo.
+static func _step(place: WildsPlace, points: Array[Vector2], heights: Array[float]) -> void:
+	var leveled: Array = range(heights.size()).map(
+		func(index: int) -> float:
+			var is_south: bool = points[index].y > place.center.y
+
+			return heights[index] - (place.step if is_south else 0.0)
+	)
+	var low: float = _median(leveled)
+
+	place.terrace_axis = Vector2.DOWN
+	place.levels = PackedFloat32Array([low, low + place.step])
+	place.ramp = STEP_RAMP
 
 
 static func _median(values: Array) -> float:

@@ -24,6 +24,7 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
 	"knight_model": {&"Walk": 1.03, &"Run": 6.2},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"living_armor_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.

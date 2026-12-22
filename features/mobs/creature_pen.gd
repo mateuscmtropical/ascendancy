@@ -12,6 +12,14 @@ extends Node3D
 ## Onde (x, z) cada um nasce, longe das árvores e dos cochos.
 @export var spots: PackedVector2Array = PackedVector2Array()
 
+## Para onde cada um olha ao nascer (giro em graus, 0 = +z), na ordem de spots; vazio, sorteado.
+@export var facings: PackedFloat32Array = PackedFloat32Array()
+## A classe de cada um, na ordem de spots (as armaduras vivas: warrior, assassin, archer, mage);
+## vazio, a espécie não tem classes (ArmorTactics).
+@export var roles: PackedStringArray = PackedStringArray()
+## Em que pose cada um espera (LivingArmorModel.REST_CLIPS), na ordem de spots; vazio, a da guarda.
+@export var poses: PackedStringArray = PackedStringArray()
+
 
 ## O chão dos bichos daqui (o Creature.ground deles).
 func floor_at(_x: float, _z: float) -> float:

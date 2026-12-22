@@ -109,7 +109,11 @@ func test_only_rough_cores_are_terraced_and_ramps_stay_walkable() -> void:
 		if relief < WildsPads.TERRACE_RELIEF * 0.8:
 			assert_eq(place.levels.size(), 1, "%s is gentle: one level" % place.name)
 
-		assert_lt(_steepest(place, true), RAMP_SLOPE, "%s ramps" % place.name)
+		# A masmorra em dois patamares tem um paredão entre eles, que se desce por dentro dela.
+		if place.step > 0.0:
+			assert_almost_eq(place.levels[1] - place.levels[0], place.step, 0.001)
+		else:
+			assert_lt(_steepest(place, true), RAMP_SLOPE, "%s ramps" % place.name)
 
 
 func test_the_ring_never_makes_a_cliff() -> void:
@@ -167,14 +171,23 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 
 	for place in _places.filter(_has_no_layout):
-		var center: Vector2 = place.built_rects()[-1].get_center()
+		var rects: Array[Rect2] = place.built_rects()
+		var widest: Rect2 = rects.reduce(
+			func(best: Rect2, one: Rect2) -> Rect2:
+				return one if one.get_area() > best.get_area() else best
+		)
+		var center: Vector2 = widest.get_center()
 		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
 		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
 		var color: Color = WildsChunkBuilder.ground_color(
 			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
-		var edge: float = place.built_rects()[-1].end.x + WildsPlace.EARTH_FADE + 2.0
-		var outside: Vector2 = Vector2(edge, center.y)
+		var eastmost: Rect2 = rects.reduce(
+			func(far: Rect2, one: Rect2) -> Rect2: return one if one.end.x > far.end.x else far
+		)
+		var outside: Vector2 = Vector2(
+			eastmost.end.x + WildsPlace.EARTH_FADE + 2.0, eastmost.get_center().y
+		)
 
 		assert_gt(color.a, 0.3, "%s: above the grass and clutter limit" % place.name)
 		assert_lt(color.a, WildsChunk.WET_SHORE, "not wet ground")

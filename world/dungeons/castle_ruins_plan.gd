@@ -153,7 +153,7 @@ const WALLS: Array = [
 	["column", Vector3(-11.6, UPPER, 41), 0],
 	["column", Vector3(11.6, UPPER, 41), 180],
 	["column_fallen", Vector3(9.4, UPPER, 22.4), 62],
-	["throne", Vector3(0, UPPER, 42.6), 0],
+	["throne", Vector3(0, UPPER, 42.6), 180],
 ]
 
 ## O que enche os espaços: cada canto tem o seu assunto, e o meio de cada caminho fica livre.

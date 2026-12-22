@@ -16,16 +16,19 @@ const BOSS_IDS: Array[StringName] = [
 	&"mini_island",
 ]
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
-## core_half: metade do lado do chão achatado.
+## core_half: metade do lado do chão achatado; step: quanto a metade sul dele fica acima da norte (a
+## masmorra em dois patamares); keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"boss_2":
 	{
-		"plan": preload("res://world/dungeons/castle_ruins_plan.gd"),
-		"shift": Vector2(0.0, -5.0),
-		"core_half": 48.0,
+		"plan": preload("res://world/dungeons/armor_keep_plan.gd"),
+		"shift": Vector2(102.0, 132.0),
+		"core_half": 212.0,
+		"step": 12.8,
+		"keep_out": 290.0,
 	},
 }
-## Bicho solto não mora a menos disto do ponto de um chefe com lugar montado.
+## Bicho solto não mora a menos disto (lado a lado) do ponto de um chefe com lugar montado.
 const KEEP_OUT: float = 90.0
 
 
@@ -46,6 +49,11 @@ static func origin_of(boss_id: StringName, spot: Vector2) -> Vector2:
 
 
 static func is_near_one(layout: FloorLayout, point: Vector2) -> bool:
-	return spots(layout).values().any(
-		func(spot: Vector2) -> bool: return point.distance_to(spot) < KEEP_OUT
+	var found: Dictionary[StringName, Vector2] = spots(layout)
+
+	return found.keys().any(
+		func(boss: StringName) -> bool:
+			var away: Vector2 = (point - found[boss]).abs()
+
+			return maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT)
 	)
