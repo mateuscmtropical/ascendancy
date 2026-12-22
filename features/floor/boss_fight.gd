@@ -114,7 +114,7 @@ func _await_hero(offset: Vector3) -> void:
 
 	_stage = Stage.FIGHTING
 	_fog.close_in()
-	_bar.open(BossCatalog.of(boss_id)["name"], _notch())
+	_bar.open(BossCatalog.of(boss_id)["name"], _notch(), BossCatalog.has_stacked_bar(boss_id))
 	_take_music()
 	boss.rouse()
 	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
@@ -179,7 +179,7 @@ func _listen_to_the_bag() -> void:
 
 
 func _notch() -> float:
-	return BossCatalog.second_phase_of(boss_id) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
+	return BossCatalog.share_of_phase(boss_id, 2) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
 
 
 ## O herói comeu ou bebeu algo que cura no meio da luta: o chefe que sabe punir pune, uma vez por

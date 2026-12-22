@@ -67,6 +67,11 @@ func sound(phase: Phase) -> void:
 	_players[phase].play()
 
 
+## Um som próprio pelo nome (KnightVoice); bicho comum não tem nenhum.
+func cue(_what: StringName) -> void:
+	pass
+
+
 ## O conjunto de sons da espécie na fase (o mesmo objeto nas próximas chamadas).
 static func stream_for(of_species: Creature.Species, phase: Phase) -> AudioStream:
 	var path: String = _path_for(of_species, phase)

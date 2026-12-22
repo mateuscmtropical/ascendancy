@@ -130,3 +130,28 @@ defesa que o ferro da loja). Números do Claude:
 chave do andar continua uma só). O que ele já deu fica anotado à parte (`earned` no
 `user://progress.cfg`) e volta para a bolsa ao abrir o jogo mesmo se o jogo fechar antes da nova
 vitória.
+
+### O cavaleiro em três fases (21/12)
+
+Pedido do dono: começa com duas adagas, em 70% da vida troca pela espada grande, em 40% entra em
+berserk, com a vida em três linhas em cima dele. Referências conferidas: Rellana, do Elden Ring
+(lâminas duplas, o mesmo começo de combo com fins diferentes,
+[wiki](https://eldenring.wiki.fextralife.com/Rellana+Twin+Moon+Knight)); Slave Knight Gael, do Dark
+Souls 3 (três fases por faixa de vida); chefes de Kingdom Hearts (vida em camadas). Números do Claude:
+
+- a vida para em 70% e em 40% até ele trocar de fase, e durante a troca nada entra (só a faísca):
+  golpe nenhum pula fase;
+- 70%: guarda as adagas na cintura e puxa a espada das costas em 2,2 s, sem dano; 40%: o juramento
+  com o estouro no chão e as runas acesas;
+- adagas: 7 golpes, 22 a 62 de dano por corte, que emendam 0,12 a 0,2 s depois do acerto; o golpe
+  emendado pula o começo do clipe, mas avisa sempre meio segundo ou mais;
+- as emendas são sorteadas entre as que alcançam o herói e não repetem a última; até 2 golpes por
+  corrente na fase 1, 3 na 2 e 5 na 3;
+- cada emenda toca um clipe de ligação (`<golpe>_from_<anterior>`), da pose em que um parou à pose
+  armada do outro (`tools_src/knight_chains.py`);
+- espada: 8 golpes lentos, 58 a 99 de dano por corte;
+- berserk (`rage` no `BossCatalog`): dano x1,25 com teto de 99, a corrente vai até o fim, e dois
+  golpes trocam a arma nela (`drawn_fangs` até 3,4 m, `drawn_judgement` de 3 a 9,5 m); no fim, 1,9 s
+  sem fôlego;
+- sons próprios em `art/audio/knight` (`KnightVoice`), compostos por `tools_src/compose_knight_sounds.py`;
+- postura 35% → 25% da vida: com fases de 30% ela nunca quebraria antes da troca.

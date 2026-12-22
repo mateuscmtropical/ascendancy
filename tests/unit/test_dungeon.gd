@@ -168,8 +168,11 @@ func test_the_knight_beaten_in_the_castle_pays_into_the_bag() -> void:
 	_hero.global_position = _dungeon.arena_center() + Vector3(0.0, 0.2, -8.0)
 	await wait_physics_frames(3)
 
-	for blow in 40:
+	for blow in 60:
 		fight.boss.vitals.take_damage(99999.0)
+
+		if fight.boss.state() == Boss.State.VOW:
+			fight.boss._end_vow()
 
 	for item in BossCatalog.rewards_of(&"boss_2"):
 		assert_eq(bag.count_of(item), 1, item)

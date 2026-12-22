@@ -701,9 +701,17 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`: golpes prontos, sons refeitos e ainda não ouvidos pelo dono
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
+- **Golpes:** 8 com a espada (eram 6: entram a ceifada baixa e o corte de baixo para cima), 7 com as adagas e 2 que trocam a arma no meio. Os da espada foram refeitos: o peso vai para trás, o pé cai, o quadril abre com a lâmina ainda atrás, e só então ela corta e arrasta o corpo.
+- **Fluidez:** cada emenda tem um clipe de ligação que sai da pose exata em que o golpe anterior parou (`tools_src/knight_chains.py`), conferido por teste (`test_boss_knight.gd`), que também não deixa o antebraço virar mais de 80° num quadro.
+- **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
+- **O dono ouviu a primeira versão (21/12):** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação noutro ritmo, e a voz era grito a 0,42 a 0,82 da velocidade com rugido de criatura por baixo.
+- **Refeito (falta o dono ouvir):** 44 sons (eram 27); cada variação sai de outra gravação ou de outro trecho; voz de homem entre 0,92 e 1,05 da velocidade, dentro do elmo, sem criatura. Falta gravação CC0 de respiração, brado e último suspiro (`docs/nuvem/chefe.md`).
+- **Adagas, segunda passada (22/12, falta o dono ouvir):** a semelhança média entre as variações caiu de 0,77 para 0,59 no corte e de 0,86 para 0,44 no saque (1 = igual). O saque passou de três para quatro. Só gravações que já estavam no repo.
+- **Estocada longa (22/12):** o antebraço esquerdo entrava 18 cm na barriga; agora 0, com teste. Conferido em folha de quadros, falta vídeo.
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
 Status: FEITO, falta o dono ver (21/12), PR #218
@@ -731,6 +739,26 @@ Status: FEITO (21/12), PR #217
 - **Relato:** "a esquiva está muito estranha, mudou alguma coisa recentemente que não deveria… A animação mesmo".
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
+
+### P47 — Classes das armaduras vivas (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
+
+- **Pedido:** "as armaduras na dungeon poderiam ter algumas classes: Classe guerreiro: vai pro combate com espadas. Classe assassino: vai de forma furtiva com adagas. Classe arqueiro: fica de longe disparando flechas. Classe mago: fica de longe jogando magia e curando as armaduras".
+- **Regra:** o mago só cura armaduras, e dá para interromper a cura. Quantas de cada e os números são do Claude.
+
+### P48 — Cavaleiro em três fases, com troca de arma (dono, 21/12)
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
+
+- **Pedido:** "ela começa lutando com 2 adagas, depois, quando chega em 70% da vida troca pra espada grande (igual a da foto), e em 40% da vida liga o modo berserk e ataca bastante e dá bastante dano". "Ele tem que ter variações de combo com todas as armas e modo. No berserk acho que poderia inclusive fazer ele trocar entre espada grande e adagas conforme for conveniente".
+- **Fases:** 100 a 70%, duas adagas; 70 a 40%, espada grande; 40 a 0%, berserk, trocando de arma conforme a distância.
+- **Berserk:** dano x1,25 com teto de 99 por golpe (nenhum mata de vida cheia), correntes de até 5 golpes que só param se nada alcança o herói, troca de arma no meio da corrente (perto, saca as adagas; longe, salta sacando a espada) e 1,9 s sem fôlego no fim de cada uma. Começa com o grito, um anel de fogo no chão, uma coluna de brasa e o corpo em chamas até o fim. Números do Claude, dono não escolheu.
+- **Postura:** quebra com 25% da vida (era 35%). Número do Claude, aprovado pela sessão que coordena, dono não escolheu: com fases de 30% da vida, 35% nunca quebraria antes da troca.
+
+### P49 — Vida do cavaleiro em cima dele, em três barras (dono, 21/12)
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
+
+- **Pedido:** "A barra de vida eu gostaria de manter em cima do boss, igual mobs normais. Só que nesse boss ele vai ser diferente, com 3 barras de vida, uma em cima da outra. A primeira referente de 100 a 70%, a segunda referente a 70 a 40 e a última referente a 40 a 0%".
+- **Feito:** três linhas do mesmo tamanho em cima dele, com o nome; a de cima esvazia primeiro, a linha vazia fica, e a barra sobe com ele no salto. Embaixo da tela não aparece mais.
 
 ### P50 — Uma arma em cada mão (dono, 21/12)
 Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
@@ -799,7 +827,7 @@ Status: FEITO (22/12), no ramo `ui/boneco-na-bolsa`, pronto para PR: acertos da 
 - **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
 - **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
 - **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
-- **Situação:** em andamento no ramo do chefe.
+- **Situação:** pronto no ramo `chefe/cavaleiro-fases`, falta o dono ouvir. A respiração ainda é ruído moldado, não gravação de gente; o esforço segue o menos variado (0,75), porque só há três gritos de homem aproveitáveis no repo.
 
 ### P58 — Vídeo apresentando o jogo (dono, 21/12)
 
