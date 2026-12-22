@@ -779,7 +779,30 @@ Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
 - **Como fica:** a cidade em níveis com aqueduto e a vila sob a muralha com a corrente estão liberadas (P52). As maquetes valem como posição e escala, não como qualidade; a régua é a vila inicial.
 - **Ordem:** um trecho de rua pronto de verdade, com fotos à altura dos olhos, antes de espalhar para o resto.
 - **Legal de jogar:** cada lugar com caminho que revela a vista, rota alternativa, segredo com prêmio e algo vivo acontecendo.
+- **Regra do dono para o que o Claude decide:** "Lembra que se for decidir, usar outros jogos como referencia". Cada decisão leva o jogo de onde veio.
 
+### P56 — O acampamento dos bandidos quebra junto com o lugar (dono, 21/12)
+
+- **Pedido:** "os acampamentos dos bandidos devem ser possíveis de serem destruídos junto do local, fui disparar magia lá e não destruiu, só o terreno".
+- **Causa:** as peças do acampamento e do forte eram só desenho com uma caixa de colisão; nenhum golpe chegava nelas. O chão, as plantas e as pedras soltas já reagiam.
+- **O que mudou:** toda peça de bandido (barracas, paliçada, estacas, torres, carroças, fogueira, forte e as rochas em volta) aguenta uma energia e cai quando o golpe ou a magia passa dela. Ela se parte nas próprias tábuas, toras, panos e pedras, com som e fuligem de fogo; no meio de uma explosão some inteira. A colisão sai junto.
+- **Quanto cada uma aguenta (números do Claude):** pano e miudeza 40 a 60, estacas e lenha 90, paliçada e carroça 140, torre e portão 220 a 260, forte 280 a 500, rochas 1.000 a 1.400 (só explosão grande).
+- **Memória:** o que caiu continua caído ao se afastar e voltar; "restaurar o mundo" levanta tudo de novo.
+- **Referências:** Small Magic (a do projeto para destruição) e Zelda Breath of the Wild, em que o acampamento dos inimigos quebra e queima e só volta quando o mundo é restaurado.
+- **Posto tomado:** barracas, fogueiras, bandeiras, barris e caixas dos bandidos caem; o muro e as casas de pedra ficam, como as ruínas do Breath of the Wild. Golpe de bicho ou de bandido não derruba o acampamento (número e escolha do Claude).
+
+
+### P57 — Sons do cavaleiro: variação de verdade e voz de gente (dono, 21/12)
+
+- **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
+- **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
+- **Situação:** em andamento no ramo do chefe.
+
+### P58 — Vídeo apresentando o jogo (dono, 21/12)
+
+- **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
+- **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
 
 ## 5. Pendente (entra nas próximas versões)
 

@@ -31,6 +31,8 @@ var terrain: WildsTerrain
 var focus: Node3D
 ## Plantas e pedras que quebram (e o estrago delas, que dura enquanto o mundo existir).
 var breakables: WildsBreakables = WildsBreakables.new()
+## The bandits' camps and fort, which come down too.
+var camp_breakables: WildsCampBreakables = WildsCampBreakables.new()
 ## Quem tem colisão: o anel do foco e os pedaços que seguram entulho solto (WildsDebrisGround).
 var solid_chunks: WildsSolidChunks = WildsSolidChunks.new()
 ## Quem desenha juntas as plantas altas dos pedaços de longe.
@@ -57,6 +59,9 @@ func _ready() -> void:
 	breakables.name = "Breakables"
 	breakables.streamer = self
 	add_child(breakables)
+	camp_breakables.name = "CampBreakables"
+	camp_breakables.streamer = self
+	add_child(camp_breakables)
 	far_groves.name = "FarGroves"
 	far_groves.follow(self)
 	add_child(far_groves)
