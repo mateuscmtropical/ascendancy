@@ -54,11 +54,11 @@ func after_each() -> void:
 	Engine.time_scale = 1.0
 
 
-func test_three_slashes_asked_early_chain_diagonal_horizontal_chop() -> void:
+func test_three_slashes_asked_early_chain_diagonal_horizontal_rising() -> void:
 	var expected: Array[UnarmedFighter.Move] = [
 		UnarmedFighter.Move.SLASH_DIAGONAL,
 		UnarmedFighter.Move.SLASH_HORIZONTAL,
-		UnarmedFighter.Move.SLASH_CHOP,
+		UnarmedFighter.Move.SLASH_RISING,
 	]
 
 	_fighter.request_attack(SLASH)

@@ -56,7 +56,7 @@ const BLOCK_CLIP_BY_ANIMATION: Dictionary[StringName, StringName] = {
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
 ## Os golpes que trocam de clipe com a pegada (UnarmedFighter.clip_by_move). Os três cortes de
-## duas mãos são golpes à parte (UnarmedFighter.TWO_HAND_SLASH_CHAIN), com clipes só deles.
+## duas mãos são golpes à parte (FighterMoves.GREAT_CHAIN_BY_MOVESET), com clipes só deles.
 const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	Hold.SHIELD: {},
 	Hold.FREE:
@@ -70,6 +70,15 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.THRUST: &"melee/Thrust_Free",
 		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Free",
 		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Free",
+		FighterMoves.Move.SLASH_RISING: &"melee/Slash_Rising_Free",
+		FighterMoves.Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Free",
+		FighterMoves.Move.STAB_QUICK: &"melee/Stab_Quick_Free",
+		FighterMoves.Move.SLICE: &"melee/Slice_Free",
+		FighterMoves.Move.SMASH_SIDE: &"melee/Smash_Side_Free",
+		FighterMoves.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Free",
+		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
+		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
+		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
 	},
 	Hold.TWO_HAND:
 	{

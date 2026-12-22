@@ -41,6 +41,7 @@ import sword_holds  # noqa: E402
 import sword_moves  # noqa: E402
 import sword_review  # noqa: E402
 import sword_rig  # noqa: E402
+import weapon_moves  # noqa: E402
 from build_combat_animations import copy_library_pose, play_on_library, sample_action  # noqa: E402
 
 RIG_SOURCE = PROJECT_DIR / "art" / "characters" / "adventurer_male.gltf"
@@ -52,11 +53,11 @@ GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 RELAXED_ACTION_BY_SIDE = {"_l": "Idle_Loop"}
 # every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS), and the heavy
 # two-handed ones of the club, the axe and the mace (heavy_holds)
-AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS}
+AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS, **weapon_moves.CLIPS}
 CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS, **heavy_holds.CARRIED_CLIPS}
-CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES}
-CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS}
-HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS}
+CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES, **weapon_moves.CHAIN_FRAMES}
+CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS, *weapon_moves.CUTS}
+HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS, **weapon_moves.HOLDS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
 STEADY_SHIELD = {**sword_moves.STEADY_SHIELD, **shield_holds.STEADY_SHIELD}
 # The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
@@ -501,6 +502,13 @@ if __name__ == "__main__":
     elif "--review" not in arguments:
         reuse_baked_clips()
 
+    # a review bakes only the clips it was asked for: a pose is seen in a minute instead of ten
+    asked = arguments[arguments.index("--review") + 2 :] if "--review" in arguments else []
+
+    for name in [name for name in (*AUTHORED, *CARRIED) if asked and name not in asked]:
+        AUTHORED.pop(name, None)
+        CARRIED.pop(name, None)
+
     character.animation_data_create()
     character.animation_data.action = None
     reset_pose(character)
@@ -512,7 +520,7 @@ if __name__ == "__main__":
         sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
         bare = tuple(name for name, hold in HOLDS.items() if hold in sworded)
         shield_alone = tuple(name for name, hold in HOLDS.items() if hold not in sworded)
-        sword_review.render(character, review_frames(arguments[arguments.index("--review") + 2 :]), folder, bare, shield_alone)
+        sword_review.render(character, review_frames(asked), folder, bare, shield_alone)
         sys.exit(0)
 
     for action in list(bpy.data.actions):

@@ -21,6 +21,16 @@ const CUTS: Array[UnarmedFighter.Move] = [
 	UnarmedFighter.Move.SLASH_DIAGONAL,
 	UnarmedFighter.Move.SLASH_HORIZONTAL,
 	UnarmedFighter.Move.SLASH_CHOP,
+	UnarmedFighter.Move.SLASH_RISING,
+	UnarmedFighter.Move.SLASH_CHOP_HIGH,
+	UnarmedFighter.Move.SMASH_SIDE,
+]
+const LUNGING_CUTS: Array[UnarmedFighter.Move] = [
+	UnarmedFighter.Move.SLASH_DIAGONAL,
+	UnarmedFighter.Move.SLASH_HORIZONTAL,
+	UnarmedFighter.Move.SLASH_CHOP,
+	UnarmedFighter.Move.SLASH_CHOP_HIGH,
+	UnarmedFighter.Move.SMASH_SIDE,
 ]
 ## Todo clipe em que o broquel tem de ficar junto do peito, do começo ao fim.
 const SHIELD_CLIPS: Array[StringName] = [
@@ -28,6 +38,11 @@ const SHIELD_CLIPS: Array[StringName] = [
 	&"melee/Slash_Diagonal",
 	&"melee/Slash_Horizontal",
 	&"melee/Chop",
+	&"melee/Slash_Rising",
+	&"melee/Chop_High",
+	&"melee/Stab_Quick",
+	&"melee/Slice",
+	&"melee/Smash_Side",
 	&"melee/Slash_Windup",
 	&"melee/Blocking",
 	&"melee/Idle_Armed",
@@ -54,10 +69,6 @@ const HELD_TIP_MIN_FROM_GUARD: float = 0.5
 const SUNK_SECONDS: float = 0.17
 const RISE_MIN_METERS: float = 0.03
 const POSE_TOLERANCE_DEGREES: float = 3.0
-const CHAINED_CUTS: Dictionary[UnarmedFighter.Move, UnarmedFighter.Move] = {
-	UnarmedFighter.Move.SLASH_HORIZONTAL: UnarmedFighter.Move.SLASH_DIAGONAL,
-	UnarmedFighter.Move.SLASH_CHOP: UnarmedFighter.Move.SLASH_HORIZONTAL,
-}
 ## O corte 1 dá o passo com o pé esquerdo e deixa o direito plantado até a continuação.
 const STEP_MIN_METERS: float = 0.2
 const PLANTED_MAX_SLIDE: float = 0.03
@@ -181,8 +192,9 @@ func test_the_blade_is_out_in_front_at_the_strike(
 	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
 
 
+## The rising cut ends with the body already up: it has no lunge to rise from.
 func test_the_follow_through_rises_from_the_lunge_still_far_from_the_guard(
-	cut: UnarmedFighter.Move = use_parameters(CUTS)
+	cut: UnarmedFighter.Move = use_parameters(LUNGING_CUTS)
 ) -> void:
 	var clip: StringName = UnarmedFighter.ANIMATION_BY_MOVE[cut]
 	var chain_seconds: float = UnarmedFighter.CHAIN_SECONDS_BY_MOVE[cut]
@@ -205,13 +217,26 @@ func test_the_follow_through_rises_from_the_lunge_still_far_from_the_guard(
 
 
 func test_each_cut_starts_where_the_last_one_stopped(
-	cut: UnarmedFighter.Move = use_parameters(CHAINED_CUTS.keys())
+	chain: Array = use_parameters(
+		FighterMoves.CHAIN_BY_MOVESET.values() + FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+	)
 ) -> void:
-	var before: UnarmedFighter.Move = CHAINED_CUTS[cut]
-	var chain_seconds: float = UnarmedFighter.CHAIN_SECONDS_BY_MOVE[before]
-	var apart: float = _degrees_apart(_clip_of(cut), 0.0, _clip_of(before), chain_seconds)
+	for step in chain.size() - 1:
+		var before: UnarmedFighter.Move = chain[step]
+		var cut: UnarmedFighter.Move = chain[step + 1]
+		var chain_seconds: float = UnarmedFighter.CHAIN_SECONDS_BY_MOVE[before]
+		var apart: float = _degrees_apart(_clip_of(cut), 0.0, _clip_of(before), chain_seconds)
+		var names: Array = [UnarmedFighter.Move.find_key(before), UnarmedFighter.Move.find_key(cut)]
 
-	assert_lt(apart, POSE_TOLERANCE_DEGREES, "first frame is the held follow-through")
+		assert_lt(apart, POSE_TOLERANCE_DEGREES, "%s -> %s" % names)
+
+
+func test_every_blade_move_lasts_as_long_as_its_clip(
+	move: UnarmedFighter.Move = use_parameters(FighterMoves.SLASH_MOVES.keys())
+) -> void:
+	assert_almost_eq(
+		UnarmedFighter.LENGTH_SECONDS_BY_MOVE[move], _clip_of(move).length, SAMPLE_SECONDS
+	)
 
 
 func test_every_cut_ends_back_in_the_guard(cut: UnarmedFighter.Move = use_parameters(CUTS)) -> void:

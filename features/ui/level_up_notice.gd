@@ -12,9 +12,8 @@ extends CanvasLayer
 ## undoes the plan and closing gives the planned points back. While it is open the mouse is free
 ## for the buttons (as in the inventory) and comes back captured on closing.
 ##
-## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner with
-## the new level shows at the top of the screen and goes by itself. The panel wears the
-## inventory's look (coloured name band, gradient, cream body), so the two read as one game.
+## The moment itself is marked too: a gold glow rises on the hero (LevelUpGlow) and a banner shows
+## the new level and goes by itself. The panel wears the inventory's look: the two read as one game.
 
 signal opened
 
@@ -107,7 +106,7 @@ func _ready() -> void:
 	_build_badge()
 	_root.add_child(_banner)
 	_build_panel()
-	_remember_now()
+	forget_levels()
 	combat.leveled_up.connect(_on_leveled_up)
 	combat.points_changed.connect(_on_points_changed)
 	get_viewport().size_changed.connect(_fit)
@@ -215,9 +214,7 @@ func set_open(should_open: bool) -> void:
 		# Only if nothing took the mouse since (a click, another screen on top).
 		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not AdminPanel.others_hold_mouse(self):
 			Input.mouse_mode = _mouse_mode_before
-		# What was seen counts from here; a point still to put keeps the badge up.
-		_remember_now()
-		_badge.visible = combat.unspent_points > 0
+		forget_levels()
 
 		return
 
@@ -258,9 +255,13 @@ func _hold_world_music(is_held: bool) -> void:
 	get_tree().call_group(Soundscape.GROUP, &"hold_music", is_held)
 
 
-func _remember_now() -> void:
+## What was seen counts from here (panel closed, or hero set by the admin); a point to put stays.
+func forget_levels() -> void:
 	_seen_level = combat.level
 	_coins_since_seen = 0
+	pending_levels = 0
+	_banner.visible = false
+	_badge.visible = combat.unspent_points > 0
 
 
 func _build_badge() -> void:
