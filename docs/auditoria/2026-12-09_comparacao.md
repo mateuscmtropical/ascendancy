@@ -873,6 +873,15 @@ Status: EM ANDAMENTO (22/12), no ramo `conserta/junta-22`; falta melhorar os ata
 - **Fácil:** ele lutava sempre no nível 10. Agora todo chefe luta no nível do herói que passou do dele (Diablo 4), nunca abaixo do próprio. Vida do cavaleiro 2.600 → 3.700 e do rei 2.700 → 3.900 (a ordem de força é do dono); dano das adagas +35% e da espada +15%, com o mesmo teto de 99. Números do Claude.
 - **Medido no `boss_arena`, nível 20 com o set dele, sem poção:** quem rola na hora certa matava em 28 a 35 s perdendo 7 a 23% da vida; agora são uns 75 s e perde a vida inteira. Quem só roda em volta cortando morre em 21 s.
 
+### P63 — Gráficos em padrão AAA, no estilo do jogo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `graficos/aaa`
+
+- **Pedido:** "Deixe isso como regra pros gráficos do jogo: Atualize todo o pipeline de renderização para padrões AAA. Implemente iluminação baseada em imagem por HDRI, materiais fisicamente baseados (PBR) com mapas de normal e roughness, sombras de contato realistas, profundidade atmosférica, reflexos fisicamente precisos, tone mapping cinematográfico, bloom sutil, anti-aliasing temporal (TAA), motion blur baseado em velocidade e quaisquer outras técnicas relevantes de pós-processamento. Aplique isso de forma consistente em todos os objetos da cena. Preserve a jogabilidade e otimize para desempenho em tempo real. Mas mantendo o estilo do jogo ainda".
+- **Regra:** escrita em `CLAUDE.md`, seção Visual. Vale para tudo que for feito daqui em diante.
+- **Já existe:** PBR com normal em parte dos materiais, SSAO, bloom, Filmic, névoa de profundidade, luz do céu, `ReflectionProbe` nos interiores da vila, SMAA.
+- **Falta:** TAA, motion blur por velocidade, sombra de contato, reflexo no mundo aberto e nas masmorras, tone mapping revisto, e o levantamento dos materiais sem normal ou roughness.
+- **HDRI (decisão do Claude):** a luz por imagem sai do céu do próprio jogo. Uma foto HDRI fixa brigaria com o ciclo de dia e noite.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
