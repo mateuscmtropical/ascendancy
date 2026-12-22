@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cj7mcnqb8o0hy"
+path="res://.godot/imported/fort_bridge.gltf-e5a5690d4bcd59fc62e3e32b2ef2fe10.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/fort_bridge.gltf"
+dest_files=["res://.godot/imported/fort_bridge.gltf-e5a5690d4bcd59fc62e3e32b2ef2fe10.scn"]
 
 [params]
 

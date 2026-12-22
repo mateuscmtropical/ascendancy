@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dpxe1rufnrhg3"
+path="res://.godot/imported/shell.gltf-e8d0c8e65b59dd8776bd9aeab824355c.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/shell.gltf"
+dest_files=["res://.godot/imported/shell.gltf-e8d0c8e65b59dd8776bd9aeab824355c.scn"]
 
 [params]
 

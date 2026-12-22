@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bgtb5fdhrfsdb"
+path="res://.godot/imported/tail_club.gltf-17f1db06aa7fdec53d2e0c09efdf5faa.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/tail_club.gltf"
+dest_files=["res://.godot/imported/tail_club.gltf-17f1db06aa7fdec53d2e0c09efdf5faa.scn"]
 
 [params]
 

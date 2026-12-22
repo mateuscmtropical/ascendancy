@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://y0jupb5ixo4c"
+path="res://.godot/imported/neck.gltf-97e42bfe73e3e93980b0214c7f6b53c9.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/neck.gltf"
+dest_files=["res://.godot/imported/neck.gltf-97e42bfe73e3e93980b0214c7f6b53c9.scn"]
 
 [params]
 
@@ -34,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_barrow_skin": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/barrow_skin.tres",
-"use_external/path": "res://art/materials/barrow_skin.tres"
-},
 "M_barrow_shell": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/barrow_shell.tres",
 "use_external/path": "res://art/materials/barrow_shell.tres"
+},
+"M_barrow_skin": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/barrow_skin.tres",
+"use_external/path": "res://art/materials/barrow_skin.tres"
 }
 }
 }

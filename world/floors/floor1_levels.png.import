@@ -2,3 +2,13 @@
 
 importer="image"
 type="Image"
+uid="uid://dpgix26mlaa4l"
+path="res://.godot/imported/floor1_levels.png-07b293bb2fef67d1feb43c7503d7cc14.image"
+
+[deps]
+
+source_file="res://world/floors/floor1_levels.png"
+dest_files=["res://.godot/imported/floor1_levels.png-07b293bb2fef67d1feb43c7503d7cc14.image"]
+
+[params]
+

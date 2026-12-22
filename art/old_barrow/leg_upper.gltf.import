@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bkt10o4mj7w03"
+path="res://.godot/imported/leg_upper.gltf-2cafe04f6aaa49e4e29b9b0494541373.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/leg_upper.gltf"
+dest_files=["res://.godot/imported/leg_upper.gltf-2cafe04f6aaa49e4e29b9b0494541373.scn"]
 
 [params]
 

@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dsf17rxy67xhi"
+path="res://.godot/imported/jaw.gltf-546cb0d99921ebf5eee076ba28782047.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/jaw.gltf"
+dest_files=["res://.godot/imported/jaw.gltf-546cb0d99921ebf5eee076ba28782047.scn"]
 
 [params]
 
@@ -34,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_barrow_skin": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/barrow_skin.tres",
-"use_external/path": "res://art/materials/barrow_skin.tres"
-},
 "M_barrow_moss": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/barrow_moss.tres",
 "use_external/path": "res://art/materials/barrow_moss.tres"
+},
+"M_barrow_skin": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/barrow_skin.tres",
+"use_external/path": "res://art/materials/barrow_skin.tres"
 }
 }
 }

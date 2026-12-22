@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://c3ls0xp5hqa3h"
+path="res://.godot/imported/wares.gltf-ba0f710170c4f9fe81f46588e340077e.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/wares.gltf"
+dest_files=["res://.godot/imported/wares.gltf-ba0f710170c4f9fe81f46588e340077e.scn"]
 
 [params]
 
@@ -39,31 +46,6 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/barrow_cloth.tres",
 "use_external/path": "res://art/materials/barrow_cloth.tres"
 },
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
-"M_camp_hide": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_hide.tres",
-"use_external/path": "res://art/materials/camp_hide.tres"
-},
-"M_camp_rock": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_rock.tres",
-"use_external/path": "res://art/materials/camp_rock.tres"
-},
-"M_camp_ember": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_ember.tres",
-"use_external/path": "res://art/materials/camp_ember.tres"
-},
-"M_camp_iron": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_iron.tres",
-"use_external/path": "res://art/materials/camp_iron.tres"
-},
 "M_barrow_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/barrow_eye.tres",
@@ -73,6 +55,31 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_daub.tres",
 "use_external/path": "res://art/materials/camp_daub.tres"
+},
+"M_camp_ember": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_ember.tres",
+"use_external/path": "res://art/materials/camp_ember.tres"
+},
+"M_camp_hide": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_hide.tres",
+"use_external/path": "res://art/materials/camp_hide.tres"
+},
+"M_camp_iron": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_iron.tres",
+"use_external/path": "res://art/materials/camp_iron.tres"
+},
+"M_camp_rock": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_rock.tres",
+"use_external/path": "res://art/materials/camp_rock.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://d07y1cfhybbht"
+path="res://.godot/imported/cloth_heap.gltf-5c47a87033e065df96570e2cde2d9624.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/cloth_heap.gltf"
+dest_files=["res://.godot/imported/cloth_heap.gltf-5c47a87033e065df96570e2cde2d9624.scn"]
 
 [params]
 

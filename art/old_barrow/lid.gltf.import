@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://r1sls8skmsvi"
+path="res://.godot/imported/lid.gltf-9df31c24c7c1e6732c2b4ac8212a0404.scn"
+
+[deps]
+
+source_file="res://art/old_barrow/lid.gltf"
+dest_files=["res://.godot/imported/lid.gltf-9df31c24c7c1e6732c2b4ac8212a0404.scn"]
 
 [params]
 

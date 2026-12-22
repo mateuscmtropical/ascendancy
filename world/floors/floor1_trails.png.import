@@ -2,3 +2,13 @@
 
 importer="image"
 type="Image"
+uid="uid://b70ueyjklwljk"
+path="res://.godot/imported/floor1_trails.png-1d0188cf3b14d8b6b4262918bb6f9438.image"
+
+[deps]
+
+source_file="res://world/floors/floor1_trails.png"
+dest_files=["res://.godot/imported/floor1_trails.png-1d0188cf3b14d8b6b4262918bb6f9438.image"]
+
+[params]
+
