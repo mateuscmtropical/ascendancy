@@ -27,7 +27,9 @@ static func make(
 	pieces: Array, fires: Dictionary[String, Array], light_gap: float = 0.0
 ) -> DungeonFlames:
 	var flames: DungeonFlames = DungeonFlames.new()
-	var burning: Array = pieces.filter(func(piece: Array) -> bool: return fires.has(piece[0]))
+	var alight: Array = pieces.filter(func(piece: Array) -> bool: return fires.has(piece[0]))
+	# A vela já traz a chama dela na peça (altura 0): só empresta a luz.
+	var burning: Array = alight.filter(func(piece: Array) -> bool: return fires[piece[0]][1] > 0.0)
 
 	flames.name = "Flames"
 	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -44,7 +46,7 @@ static func make(
 
 		flames._set_tongue(index, _spot_of(piece, fires[piece[0]][0]), fires[piece[0]][1])
 
-	for light: Array in lights_of(burning, fires, light_gap):
+	for light: Array in lights_of(alight, fires, light_gap):
 		flames._add_light(light[0], light[1])
 
 	return flames

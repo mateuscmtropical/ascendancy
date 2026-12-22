@@ -65,6 +65,10 @@ static func is_stairs(room: Dictionary) -> bool:
 	return room["kind"] == "stairs"
 
 
+static func is_lift(room: Dictionary) -> bool:
+	return room["kind"] == "lift"
+
+
 ## O andar do terreno debaixo do quadrado: o morro da metade norte ou o chão.
 func ground_at(cell: Vector3i) -> int:
 	var under: Array = data["ground"].filter(
@@ -146,10 +150,10 @@ func _add_room(room: Dictionary) -> void:
 	rooms.append(room)
 
 
-## Onde dois cômodos se cruzam no mesmo andar, o quadrado é da escada, senão do último da lista (a
-## casa dentro do pátio): o piso e as paredes do outro abrem ali.
+## Onde dois cômodos se cruzam no mesmo andar, o quadrado é da escada ou do elevador, senão do
+## último da lista (a casa dentro do pátio): o piso e as paredes do outro abrem ali.
 func _settle_shared_squares() -> void:
-	for room in rooms.filter(is_stairs):
+	for room in rooms.filter(_climbs):
 		for cell: Vector3i in room["cells"]:
 			room_by_cell[cell] = _index_by_name[room["name"]]
 
@@ -157,6 +161,10 @@ func _settle_shared_squares() -> void:
 		rooms[index]["cells"] = rooms[index]["cells"].filter(
 			func(cell: Vector3i) -> bool: return room_by_cell[cell] == index
 		)
+
+
+static func _climbs(room: Dictionary) -> bool:
+	return is_stairs(room) or is_lift(room)
 
 
 static func squares_of(rect: Rect2i) -> Array:

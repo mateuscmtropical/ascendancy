@@ -1,11 +1,20 @@
 extends GutTest
-## A masmorra das armaduras vivas (armor_keep.json, o mapa do dono) montada nos trechos A, B e H: o
-## corpo do jogador de verdade anda até cada cômodo sem pular; nenhuma divisa fechada e nenhum piso
-## deixa passar para fora; baús e armaduras nascem em lugar livre; e o trono olha para a porta. Na
-## planta inteira, chega-se a toda alavanca com a grade dela ainda fechada.
+## A masmorra das armaduras vivas (armor_keep.json, o mapa do dono) montada inteira: o corpo do
+## jogador de verdade anda do portão ao trono e até cada cômodo sem pular; nenhuma divisa fechada e
+## nenhum piso deixa passar para fora; baús e armaduras nascem em lugar livre; e o trono olha para a
+## porta. A planta em si é do test_keep_plan.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
-const BUILT: String = "ABH"
+## Os cômodos a que só o elevador ou uma queda leva: o primeiro de cada ilha, na ordem da planta.
+const PARTED: Array = [
+	"Lift foot",
+	"Lift ring",
+	"Tower top",
+	"Lift ledge",
+	"Drop tower",
+	"Drop tower foot",
+	"Viaduct foot",
+]
 const SPEED: float = 6.0
 const GRAVITY: float = 22.0
 const STEP_SECONDS: float = 1.0 / 60.0
@@ -14,6 +23,8 @@ const STALL_STEPS: int = 90
 const HEIGHT_SLACK: float = 0.6
 const CHEST_HEIGHT: float = 1.2
 const OPEN_RUN: float = 18.0
+## Nos pátios de luta grande e no salão do elevador a reta pode ser um pouco mais longa.
+const WIDE_RUN: float = 28.0
 const REACH: float = 2.6
 
 var _keep: DungeonKeep
@@ -28,7 +39,7 @@ func before_all() -> void:
 	_ground.add_child(shape)
 	_ground.position.y = -0.1
 	add_child(_ground)
-	_keep = DungeonKeep.make(BUILT)
+	_keep = DungeonKeep.make()
 	add_child(_keep)
 	_walk = KeepWalk.new(_keep.plan)
 	await wait_physics_frames(2)
@@ -40,22 +51,80 @@ func after_all() -> void:
 	_ground.free()
 
 
-func test_every_room_from_the_gate_to_the_square_is_walked() -> void:
-	var start: Vector3i = KeepPlan.to_cell(
-		_keep.plan.data["start"], _keep.plan.room_named("Gate wall")["level"]
-	)
+## O caminho principal, com toda grade ainda fechada, num fôlego só.
+func test_the_hero_walks_from_the_gate_to_the_throne_with_every_gate_shut() -> void:
+	var hero: PlayerController = await _hero_at(_start())
+	var arena: Dictionary = _keep.plan.room_named("Arena")
+	var route: Array[Vector3i] = _walk.way(_start(), _goal_in(arena, _start()))
 
-	var failures: Array = await _walk_through("AB", start)
+	assert_gt(route.size(), 100, "a long way")
+	assert_eq(_follow(hero, route), "")
+	assert_lt(hero.global_position.y, 0.5, "down on the floor of the arena")
 
+
+## Depois de puxadas as alavancas: todo cômodo a pé, e só o elevador e as quedas pedem outro jeito.
+func test_every_room_is_walked_and_only_the_lift_and_the_drops_part_them() -> void:
+	var hero: PlayerController = await _hero_at(_start())
+	var failures: Array = []
+	var parted: Array = []
+	var at: Vector3i = _start()
+
+	_open_every_gate()
+	await wait_physics_frames(2)
+
+	for room in _keep.plan.rooms.filter(_is_entered):
+		var goal: Vector3i = _goal_in(room, at)
+		var route: Array[Vector3i] = _walk.way(at, goal)
+		var failure: String = "" if route.is_empty() else _follow(hero, route)
+
+		if route.is_empty() and goal != at:
+			parted.append(room["name"])
+
+		if not failure.is_empty():
+			failures.append("%s: %s" % [room["name"], failure])
+
+		hero.global_position = _walk.foot_of(goal) + Vector3.UP * 0.05
+		at = goal
+
+	_shut_every_gate()
 	assert_true(failures.is_empty(), "\n".join(failures))
+	assert_eq(parted, PARTED, "nothing else is cut off")
 
 
-func test_every_room_from_the_viaduct_to_the_throne_is_walked() -> void:
-	var failures: Array = await _walk_through(
-		"H", _walk.inside(_keep.plan.room_named("Viaduct foot"))
-	)
+func test_the_lift_carries_the_hero_to_every_stop() -> void:
+	var lift: DungeonLift = _keep.lift
+	var hero: PlayerController = await _hero_at(_start())
+	var stops: Array = _keep.plan.data["lift"]["stops"]
 
-	assert_true(failures.is_empty(), "\n".join(failures))
+	hero.global_position = lift.global_position + Vector3(2.0, lift.height() + 0.1, 2.0)
+	Engine.time_scale = 4.0
+
+	for index in stops.size() * 2 - 2:
+		lift.ride_lever.use()
+		assert_true(lift.is_moving())
+		assert_true(lift.call_levers[0].is_used, "no lever answers on the way")
+		await _ride(hero, lift)
+		assert_almost_eq(
+			hero.global_position.y, lift.stops[lift.at_stop], 0.25, stops[lift.at_stop]
+		)
+
+	assert_eq(lift.at_stop, 1, "up to the top, down to the foot and back")
+	lift.call_levers[4].use()
+	await _ride(hero, lift)
+	assert_eq(lift.at_stop, 4, "called from the top")
+	Engine.time_scale = 1.0
+	lift.restore()
+	await wait_physics_frames(3)
+	assert_almost_eq(lift.height(), lift.stops[1], 0.01)
+
+
+func _ride(hero: PlayerController, lift: DungeonLift) -> void:
+	while lift.is_moving():
+		await get_tree().physics_frame
+		_step(hero, Vector3.ZERO)
+
+	for tick in 20:
+		_step(hero, Vector3.ZERO)
 
 
 ## À altura do peito, do meio do quadrado para fora: divisa fechada sempre para o corpo.
@@ -69,18 +138,27 @@ func test_no_shut_edge_lets_the_hero_out() -> void:
 
 
 ## Pedido do dono: nenhum pátio vazio. Reta livre máxima, em metros, do meio de cada quadrado.
-func test_the_first_yard_has_no_long_empty_run() -> void:
-	var yard: Dictionary = _keep.plan.room_named("Long yard")
-	var long: Array = []
+func test_no_yard_has_a_long_empty_run() -> void:
+	for called: String in ["Long yard", "Muster square", "Hollow yard", "Lift hall"]:
+		var run: float = OPEN_RUN if called == "Long yard" else WIDE_RUN
+		var long: Array = _keep.plan.room_named(called)["cells"].filter(_is_standable).map(
+			func(cell: Vector3i) -> Array:
+				return [cell, KeepPlan.SIDES.filter(_is_empty_run.bind(cell, run))]
+		)
 
-	for cell: Vector3i in yard["cells"].filter(_is_standable):
-		for side in KeepPlan.SIDES:
-			var from: Vector3 = KeepPlan.spot_of(cell) + Vector3.UP * 0.6
+		long = long.filter(func(found: Array) -> bool: return not found[1].is_empty())
+		assert_true(long.is_empty(), "%s: %s" % [called, long])
 
-			if not _hits(from, from + Vector3(side.x, 0, side.y) * OPEN_RUN):
-				long.append([cell, side])
 
-	assert_true(long.is_empty(), str(long))
+func _is_empty_run(side: Vector2i, cell: Vector3i, run: float) -> bool:
+	var from: Vector3 = KeepPlan.spot_of(cell) + Vector3.UP * 0.6
+	var away: Vector2i = side * roundi(run / KeepPlan.TILE)
+
+	# A reta que sai pela porta não conta: ali se quer ver longe.
+	if _keep.plan.room_at(KeepPlan.beside(cell, away)) != _keep.plan.room_at(cell):
+		return false
+
+	return not _hits(from, from + Vector3(side.x, 0, side.y) * run)
 
 
 func test_every_square_has_its_floor() -> void:
@@ -106,7 +184,7 @@ func test_chests_and_armors_have_room_to_stand() -> void:
 			)
 
 	assert_true(stuck.is_empty(), str(stuck))
-	assert_eq(_keep.chests.size(), 8, "the chests of A, B and H")
+	assert_eq(_keep.chests.size(), 20)
 
 
 func test_the_throne_faces_the_arena_door() -> void:
@@ -118,44 +196,7 @@ func test_the_throne_faces_the_arena_door() -> void:
 	assert_lt(arena.y, 0.1, "the arena is on the ground")
 
 
-## Só com o que abre por dentro: cada volta alcança mais alavancas, até não sobrar grade nem cômodo.
-func test_every_lever_is_reached_with_its_own_gate_still_shut() -> void:
-	var walk: KeepWalk = KeepWalk.new(KeepPlan.read())
-	var reached: Dictionary[String, bool] = {}
-
-	assert_eq(walk.plan.gates.size(), 3)
-
-	for gate in walk.plan.gates:
-		walk.plan.gates.keys().map(func(one: Vector3i) -> void: walk.unlocked[one] = true)
-		walk.unlocked.erase(gate)
-		reached = _rooms_reached(walk)
-		assert_true(reached.has(walk.plan.gates[gate]), "lever of %s" % walk.plan.gates[gate])
-
-	walk.unlocked.clear()
-
-	for gate in walk.plan.gates:
-		reached = _rooms_reached(walk)
-		(
-			walk
-			. plan
-			. gates
-			. keys()
-			. filter(func(one: Vector3i) -> bool: return reached.has(walk.plan.gates[one]))
-			. map(func(one: Vector3i) -> void: walk.unlocked[one] = true)
-		)
-
-	assert_eq(walk.unlocked.size(), 3, "every gate opens in the end")
-	reached = _rooms_reached(walk)
-
-	var missed: Array = walk.plan.rooms.filter(
-		func(room: Dictionary) -> bool:
-			return not room.has("sealed") and not reached.has(room["name"])
-	)
-
-	assert_true(missed.is_empty(), str(missed))
-
-
-## Na foto as tochas perto da câmera ficavam só na brasa: a labareda do FireLook some a 6 m da lente.
+## Na foto as tochas perto da câmera ficavam só na brasa: a labareda do FireLook some a 6 m dela.
 func test_the_flames_stay_lit_beside_the_hero() -> void:
 	var flames: DungeonFlames = _keep.regions["A"].get_node(^"Flames")
 	var look: ShaderMaterial = flames.multimesh.mesh.surface_get_material(0)
@@ -167,117 +208,33 @@ func test_the_flames_stay_lit_beside_the_hero() -> void:
 	)
 
 
-## Eram 181 luzes na masmorra inteira: fogo ao lado de fogo aceso queima sem luz própria.
-func test_fires_side_by_side_share_one_light() -> void:
-	var fires: Dictionary[String, Array] = {
-		"torch": [Vector3.ZERO, 0.4, 11.0], "brazier": [Vector3.ZERO, 1.3, 18.0]
-	}
-	var burning: Array = [
-		["torch", Vector3(5, 0, 0), 0.0],
-		["brazier", Vector3.ZERO, 0.0],
-		["torch", Vector3(5, 6, 0), 0.0],
-		["torch", Vector3(30, 0, 0), 0.0],
-	]
-
-	assert_eq(DungeonFlames.lights_of(burning, fires, 13.0).size(), 3, "the brazier, upstairs, far")
-	assert_eq(DungeonFlames.lights_of(burning, fires, 0.0).size(), 4, "no gap, every fire")
+func _start() -> Vector3i:
+	return KeepPlan.to_cell(_keep.plan.data["start"], _keep.plan.room_named("Gate wall")["level"])
 
 
-func test_the_towers_have_their_corners_cut() -> void:
-	var plan: KeepPlan = KeepPlan.read()
-
-	for called: String in ["Gate wall", "Lift ring", "Tower top", "Drop tower", "Hidden tower"]:
-		assert_gt(
-			(
-				plan
-				. room_named(called)["cells"]
-				. filter(func(cell: Vector3i) -> bool: return plan.cuts.has(cell))
-				. size()
-			),
-			1,
-			called
-		)
-
-
-func test_the_armors_stay_within_what_the_owner_asked() -> void:
-	var plan: KeepPlan = KeepPlan.read()
-	var sizes: Array = plan.data["posts"].map(
-		func(post: Dictionary) -> int: return post["who"].size()
-	)
-
-	assert_between(sizes.reduce(func(sum: int, size: int) -> int: return sum + size, 0), 45, 60)
-	assert_lte(sizes.max(), 4, "at most four wake together")
-	assert_between(plan.data["chests"].size(), 15, 20)
-
-
-## Os cômodos a que se chega a pé, por quedas, pelo elevador e pelas subidas ainda sem escada.
-func _rooms_reached(walk: KeepWalk) -> Dictionary[String, bool]:
-	var reached: Dictionary[String, bool] = {}
-	var queue: Array = ["Gate wall"]
-
-	while not queue.is_empty():
-		var called: String = queue.pop_front()
-		var fresh: Array = _rooms_from(walk, called).filter(
-			func(one: String) -> bool: return not reached.has(one)
-		)
-
-		for one: String in fresh:
-			reached[one] = true
-
-		queue.append_array(fresh)
-
-	return reached
-
-
-func _rooms_from(walk: KeepWalk, called: String) -> Array:
-	var data: Dictionary = walk.plan.data
-	var found: Dictionary[String, bool] = {}
-	var stops: Array = data["lift"]["stops"]
-
-	for cell in walk.spread(walk.inside(walk.plan.room_named(called))):
-		found[walk.plan.rooms[walk.plan.room_at(cell)]["name"]] = true
-
-	return (
-		found.keys()
-		+ data["drops"].filter(_starts_at.bind(called)).map(_end_of)
-		+ data["climbs"].filter(_starts_at.bind(called)).map(_end_of)
-		+ (stops if called in stops else [])
-	)
-
-
-func _starts_at(link: Array, called: String) -> bool:
-	return link[0] == called
-
-
-func _end_of(link: Array) -> String:
-	return link[1]
-
-
-## Vai a pé a cada cômodo dos trechos, um depois do outro; devolve o que deu errado.
-func _walk_through(letters: String, start: Vector3i) -> Array:
+func _hero_at(cell: Vector3i) -> PlayerController:
 	var hero: PlayerController = PLAYER_SCENE.instantiate()
-	var failures: Array = []
-	var at: Vector3i = start
 
 	add_child_autofree(hero)
 	hero.set_physics_process(false)
-	hero.global_position = _walk.foot_of(start) + Vector3.UP * 0.2
+	hero.global_position = _walk.foot_of(cell) + Vector3.UP * 0.2
 	await wait_physics_frames(2)
 
-	for room in _keep.plan.rooms.filter(
-		func(one: Dictionary) -> bool: return one["region"] in letters and not one.has("sealed")
-	):
-		var goal: Vector3i = _goal_in(room, at)
-		var route: Array[Vector3i] = _walk.way(at, goal)
-		var failure: String = "no way" if route.is_empty() else _follow(hero, route)
+	return hero
 
-		if not failure.is_empty():
-			failures.append("%s: %s" % [room["name"], failure])
-			hero.global_position = _walk.foot_of(goal) + Vector3.UP * 0.2
 
-		at = goal
+func _is_entered(room: Dictionary) -> bool:
+	return not room.has("sealed") and not KeepPlan.is_lift(room)
 
-	return failures
+
+func _open_every_gate() -> void:
+	_keep.gates.map(func(gate: DungeonGate) -> void: gate._bars.position.y = DungeonKeep.GATE_RISE)
+	_keep.plan.gates.keys().map(func(edge: Vector3i) -> void: _walk.unlocked[edge] = true)
+
+
+func _shut_every_gate() -> void:
+	_keep.gates.map(func(gate: DungeonGate) -> void: gate.restore())
+	_walk.unlocked.clear()
 
 
 ## Um quadrado do cômodo a que se chega sem esbarrar em enfeite; sem nenhum, o do meio dele.
@@ -356,7 +313,14 @@ func _is_passage(cell: Vector3i, side: Vector2i) -> bool:
 	var room: Dictionary = _keep.plan.rooms[_keep.plan.room_at(cell)]
 
 	return range(room["low"], room["level"] + 1).any(
-		func(level: int) -> bool: return _walk._is_open(side, Vector3i(cell.x, level, cell.z))
+		func(level: int) -> bool:
+			var here: Vector3i = Vector3i(cell.x, level, cell.z)
+
+			# A beira de uma queda também é aberta, sem cômodo do outro lado.
+			return (
+				_walk._is_open(side, here)
+				or _keep.plan.open_edges.has(KeepPlan.edge_of(here, side))
+			)
 	)
 
 

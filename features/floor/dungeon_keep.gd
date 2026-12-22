@@ -4,13 +4,23 @@ extends Node3D
 ## desenho por peça (MultiMesh) e um corpo sólido, mais as grades, os baús e o trono. Os
 ## trechos são nós separados para o mundo ligar e desligar pela distância. Ainda fora do catálogo.
 
-const KITS: Array[String] = [DungeonKit.CASTLE, "res://art/dungeons/keep_kit.glb"]
+const KITS: Array[String] = [
+	DungeonKit.CASTLE,
+	"res://art/dungeons/keep_kit.glb",
+	"res://art/dungeons/armory_kit.glb",
+	"res://art/dungeons/cave_kit.glb",
+]
 const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const GATE_RISE: float = 3.0
 const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
 ## Do meio do quadrado à parede em que o baú encosta.
 const CHEST_BACK: float = 0.9
+## O canal: altura da água sobre o piso e o quanto ela para antes da parede.
+const FLOOD_DEPTH: float = 0.14
+const FLOOD_MARGIN: float = 0.6
+## A alavanca de chamar o elevador: metros a oeste da beira do poço e ao sul do meio dele.
+const LIFT_LEVER: Vector2 = Vector2(1.3, 0.8)
 ## O trono (keep_throne) fica em cima do estrado (keep_dais), encostado na parede do fundo.
 const THRONE_RISE: float = 1.44
 const THRONE_BACK: float = 7.2
@@ -24,12 +34,17 @@ const MOONBEAM_COLOR: Color = Color(0.7, 0.78, 0.92)
 const HALO_FROM: Vector3 = Vector3(0.0, 5.5, -3.2)
 const HALO_REACH: float = 9.0
 const HALO_ENERGY: float = 5.0
+## O corpo de quem está de pé, sentado ou de joelhos; por cima do caído se passa.
+const STATUE_SIZE: Vector3 = Vector3(0.7, 1.7, 0.7)
+const LYING_POSE: String = "fallen"
 const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
 ## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
 const FIRES: Dictionary[String, Array] = {
 	"torch": [Vector3(0.0, 0.5, 0.36), 0.42, 11.0],
 	"brazier": [Vector3(0.0, 1.08, 0.0), 1.3, 18.0],
 	"campfire": [Vector3(0.0, 0.12, 0.0), 1.3, 16.0],
+	"forge_hearth": [Vector3(0.0, 1.05, 0.2), 0.9, 14.0],
+	"candles": [Vector3(0.0, 0.35, 0.0), 0.0, 6.5],
 }
 ## Toda tocha queima, mas só acende o chão quem está a isto do fogo aceso mais perto (m).
 const LIGHT_GAP: float = 13.0
@@ -38,6 +53,7 @@ var plan: KeepPlan
 var regions: Dictionary[String, Node3D] = {}
 var chests: Array[DungeonChest] = []
 var gates: Array[DungeonGate] = []
+var lift: DungeonLift
 
 var _kit: DungeonKit
 var _pieces_by_region: Dictionary[String, Array] = {}
@@ -79,6 +95,8 @@ func _build() -> void:
 	plan.data["statues"].map(_add_statue)
 	plan.gates.keys().map(_add_gate)
 	plan.data["chests"].map(_add_chest)
+	plan.rooms.filter(func(room: Dictionary) -> bool: return room["kind"] == "water").map(_flood)
+	_add_lift()
 	_add_throne()
 
 
@@ -205,6 +223,15 @@ func _add_statue(listed: Array) -> void:
 	statue.transform = _place(listed)
 	regions[listed[0]].add_child(statue, true)
 
+	if listed[1] != LYING_POSE:
+		var body: BoxShape3D = BoxShape3D.new()
+
+		body.size = STATUE_SIZE * listed[4]
+		DungeonGate.add_solids(
+			regions[listed[0]].get_node(^"Solid"),
+			[[body, statue.transform.orthonormalized().translated(Vector3.UP * body.size.y * 0.5)]]
+		)
+
 
 ## O giro é só em volta de si, ou [x, y, z] para o que está tombado ou fincado.
 static func _place(listed: Array) -> Transform3D:
@@ -215,6 +242,21 @@ static func _place(listed: Array) -> Transform3D:
 		Basis.from_euler(angles).scaled(Vector3.ONE * listed[4]),
 		Vector3(listed[2][0], listed[2][1], listed[2][2])
 	)
+
+
+## A água parada do canal, rasa, por cima do piso de cada trecho dele: só se vê, não molha.
+func _flood(room: Dictionary) -> void:
+	for rect: Rect2i in room["at"]:
+		var shown: MeshInstance3D = MeshInstance3D.new()
+		var sheet: PlaneMesh = PlaneMesh.new()
+		var middle: Vector2 = Rect2(rect).get_center() * KeepPlan.TILE
+
+		sheet.size = Vector2(rect.size) * KeepPlan.TILE - Vector2.ONE * FLOOD_MARGIN
+		sheet.material = DungeonSurfaces.of("sewage")
+		shown.mesh = sheet
+		shown.position = Vector3(middle.x, room["level"] * KeepPlan.LEVEL + FLOOD_DEPTH, middle.y)
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_region(room["region"]).add_child(shown)
 
 
 ## A grade na divisa e a alavanca do lado do cômodo dela, ao pé da ombreira.
@@ -246,6 +288,31 @@ func _add_chest(listed: Array) -> void:
 	chest.basis = KeepRooms.turn_to(facing)
 	_region(room["region"]).add_child(chest, true)
 	chests.append(chest)
+
+
+## O estrado do poço, à espera na parada do meio, onde o herói chega primeiro; a alavanca de chamar
+## fica no quadrado a oeste do poço, em cada andar.
+func _add_lift() -> void:
+	var shaft: Dictionary = plan.room_named("Lift shaft")
+
+	if shaft.is_empty():
+		return
+
+	var at: Rect2i = shaft["at"][0]
+	var middle: Vector2 = Rect2(at).get_center() * KeepPlan.TILE
+	var stops: Array = plan.data["lift"]["stops"].map(plan.room_named).filter(
+		func(room: Dictionary) -> bool: return not room.is_empty()
+	)
+	var heights: PackedFloat32Array = PackedFloat32Array(
+		stops.map(func(room: Dictionary) -> float: return room["level"] * KeepPlan.LEVEL)
+	)
+	var width: float = at.size.x * KeepPlan.TILE
+
+	lift = DungeonLift.make(
+		_kit, width, heights, Vector3(-width * 0.5 - LIFT_LEVER.x, 0.0, LIFT_LEVER.y), 1
+	)
+	lift.position = Vector3(middle.x, 0.0, middle.y)
+	_region(shaft["region"]).add_child(lift)
 
 
 ## O trono do chefe, de frente para a porta da arena.

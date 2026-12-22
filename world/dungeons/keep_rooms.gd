@@ -10,6 +10,7 @@ const FLOORS: Dictionary[String, Array] = {
 	"water": ["keep_floor_a", "keep_floor_b", "keep_floor_c"],
 	"wood": ["keep_plank"],
 	"roof": ["keep_slate"],
+	"lift": ["keep_floor_a"],
 }
 const WALLS: Dictionary[String, Array] = {
 	"wall": ["keep_wall_a", "keep_wall_a", "keep_wall_b"],
@@ -69,10 +70,10 @@ func raise_room(room: Dictionary) -> Dictionary:
 	if KeepPlan.is_stairs(room):
 		_raise_stairs(room)
 	else:
-		room["cells"].map(_lay_floor.bind(room))
+		room["cells"].filter(_has_floor.bind(room)).map(_lay_floor.bind(room))
 
 		if room["kind"] == "wood":
-			_roof_house(room)
+			_pieces.append_array(KeepRoofs.over(_plan, room))
 
 	for index in room["cells"].size() * KeepPlan.SIDES.size():
 		@warning_ignore("integer_division")
@@ -89,6 +90,11 @@ func raise_room(room: Dictionary) -> Dictionary:
 		_draw_inlay(room)
 
 	return {"pieces": _pieces, "solids": _solids}
+
+
+## O poço do elevador só tem piso no fundo.
+static func _has_floor(cell: Vector3i, room: Dictionary) -> bool:
+	return not KeepPlan.is_lift(room) or cell.y == room["low"]
 
 
 static func turn_to(side: Vector2) -> Basis:
@@ -254,7 +260,7 @@ func _looks_down(room: Dictionary, cell: Vector3i, beyond: Vector3i) -> bool:
 	if room["kind"] == "roof":
 		return true
 
-	if room["kind"] in ["wood", "stairs"] or room.has("walls"):
+	if room["kind"] in ["wood", "stairs", "lift"] or room.has("walls"):
 		return false
 
 	return _is_over_a_room(beyond) or (room["kind"] == "stone" and _is_narrow(room, cell))
@@ -340,52 +346,6 @@ static func _is_yard(room: Dictionary) -> bool:
 			func(rect: Rect2i) -> bool: return mini(rect.size.x, rect.size.y) >= YARD_SIDE
 		)
 	)
-
-
-## Telhado de duas águas em cada retângulo da casa em que ninguém pisa em cima, com a cumeeira ao
-## longo do lado maior: meia água por quadrado de comprimento, esticada até a meia largura.
-func _roof_house(room: Dictionary) -> void:
-	room["at"].filter(_is_open_above.bind(room["level"] + 1)).map(_roof_rect.bind(room["level"]))
-
-
-func _is_open_above(rect: Rect2i, level: int) -> bool:
-	return KeepPlan.squares_of(rect).all(
-		func(at: Vector2i) -> bool:
-			return _plan.room_at(Vector3i(at.x, level, at.y)) == KeepPlan.NOBODY
-	)
-
-
-func _roof_rect(rect: Rect2i, level: int) -> void:
-	var is_long: bool = rect.size.y >= rect.size.x
-	var wide: float = minf(rect.size.x, rect.size.y) * 0.5
-	var length: int = maxi(rect.size.x, rect.size.y)
-	var middle: Vector2 = (Vector2(rect.position) + Vector2(rect.size) * 0.5) * TILE
-	var ridge: Transform3D = Transform3D(
-		Basis(Vector3.UP, 0.0 if is_long else PI * 0.5),
-		Vector3(middle.x, (level + 1) * LEVEL, middle.y)
-	)
-	var slope: Basis = Basis.from_scale(Vector3(wide, wide, 1.0))
-
-	for index in length * 2:
-		@warning_ignore("integer_division")
-		var along: float = (index / 2 - (length - 1) * 0.5) * TILE
-		var side: Basis = Basis(Vector3.UP, PI * (index % 2))
-
-		_pieces.append(
-			[
-				"keep_gable",
-				ridge * Transform3D(side * slope, Vector3(0, 0, along) + side.x * wide * TILE * 0.5)
-			]
-		)
-
-	for index in 4:
-		@warning_ignore("integer_division")
-		var end: Vector3 = Vector3(0, 0, (index / 2 - 0.5) * length * TILE)
-		var side: Basis = Basis(Vector3.UP, PI * (index % 2))
-
-		_pieces.append(
-			["keep_gable_end", ridge * Transform3D(side * slope, end + side.x * wide * TILE * 0.5)]
-		)
 
 
 func _stand(piece: String, size: Vector3, where: Transform3D) -> void:

@@ -119,4 +119,8 @@ func _grounded(cell: Vector3i) -> Vector3i:
 
 
 func _is_walkable(cell: Vector3i) -> bool:
-	return not plan.cuts.has(cell) and not plan.holes.has(cell)
+	return (
+		not plan.cuts.has(cell)
+		and not plan.holes.has(cell)
+		and not KeepPlan.is_lift(plan.rooms[plan.room_at(cell)])
+	)

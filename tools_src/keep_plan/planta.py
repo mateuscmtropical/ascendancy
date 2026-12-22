@@ -68,7 +68,7 @@ room("Lift hall","Salão do elevador (meio)","F",2,"stone",(18,49,15,4)); room("
 room("Lift foot","Pé do elevador","F",1,"stone",(18,49,4,4),draw=(0,-5)); stair("Lift foot stair","F",1,0,W,(16,50,2,1),draw=(0,-5)); room("Lower hall","Salão de baixo","F",0,"stone",(14,48,4,2),(14,50,2,1),(14,51,4,2),draw=(0,-5)); room("Champion hall","Salão do campeão","F",0,"stone",(15,47,1,1),(14,42,4,5),draw=(0,-5)); room("Postern","Saída dos fundos","F",0,"stone",(15,40,1,2),draw=(0,-5))
 room("Lift ring","Anel do elevador","F",5,"stone",(18,49,4,1),(18,52,4,1),(18,50,1,2),(21,50,1,2),draw=(0,5)); room("Tower top","Topo da torre","F",6,"stone",(18,49,4,4),draw=(0,10))
 # ---------------- G
-room("Lift ledge","Parapeito do elevador","G",4,"stone",(9,51,9,1)); room("Ledge house","Casa do parapeito","G",4,"wood",(7,51,2,2),(6,53,3,1)) ; room("Ledge roof","Telhado do parapeito","G",4,"roof",(5,54,3,3),(5,53,1,1)); stair("Ledge stair","G",4,3,S,(8,54,1,2))
+room("Lift ledge","Parapeito do elevador","G",4,"stone",(9,51,10,1)); room("Ledge house","Casa do parapeito","G",4,"wood",(7,51,2,2),(6,53,3,1)) ; room("Ledge roof","Telhado do parapeito","G",4,"roof",(5,54,3,3),(5,53,1,1)); stair("Ledge stair","G",4,3,S,(8,54,1,2))
 room("Hollow yard","Pátio do vazio","G",3,"stone",(8,56,9,1),(8,57,2,3),(14,57,3,3),(8,60,9,4),(5,61,3,3),(2,63,3,4))
 room("West cabin","Cabana do oeste","G",3,"wood",(5,64,3,3)); room("Covered way","Passagem coberta","G",3,"wood",(8,65,3,1)); room("Long cabin","Casa comprida","G",3,"wood",(11,64,2,3),(13,64,4,3))
 room("Feast loft","Sobrado (em cima)","G",4,"wood",(13,65,4,2)); stair("Feast stair","G",4,3,N,(13,67,1,2)) if False else stair("Feast stair","G",4,3,S,(13,67,1,2)); room("Feast hall","Sobrado (embaixo)","G",3,"wood",(14,67,3,2),(13,69,2,1)); stair("Roof stair","G",4,3,W,(15,69,1,1)); room("Roof landing","","G",4,"wood",(16,69,1,2),(13,70,3,1))
@@ -114,8 +114,8 @@ DROPS=[("Store shed","Shed cellar",(35,12)),("Muster square","Shed cellar",(38,1
 DROPS=[d for d in DROPS if d[2]]
 CUT=["Gate wall","Lift ring","Tower top","Drop tower","Hidden tower"]
 INLAY=(36,73,6,10)
-LIFT=dict(cell=(19.6,51.0),stops=["Lift foot","Lift hall","Lift ledge","Lift ring"])
-UP=[("Lift ring","Tower top")]
+LIFT=dict(cell=(19.6,51.0),stops=["Lift foot","Lift hall","Lift ledge","Lift ring","Tower top"])
+UP=[]
 LOCKED=[("Grate passage","Drain","abre por dentro do canal"),("Cell door","Drain cells","abre pelo canal"),("Lift hall","Chained lane","abre pela viela")]
 by={x["name"]:x for x in ROOMS}; assert len(by)==len(ROOMS)
 def cells(m): return {(x+i,y+j) for x,y,w,h in m["rects"] for i in range(w) for j in range(h)}

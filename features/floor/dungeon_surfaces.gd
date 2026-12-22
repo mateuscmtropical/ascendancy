@@ -74,6 +74,7 @@ const PLAIN: Dictionary[String, Array] = {
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
+	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
@@ -207,6 +208,9 @@ static func _plain(slot: String) -> StandardMaterial3D:
 
 	if slot in TWO_SIDED:
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	if look[0].a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	if GLOWS.has(slot):
 		material.emission_enabled = true

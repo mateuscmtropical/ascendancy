@@ -1,6 +1,7 @@
 # Acrescenta ao armor_keep.json (depois de povoa.py) as casas do patio, a passarela, os enfeites e as poses.
 import json
 from pathlib import Path
+import veste_bg
 F=Path(__file__).resolve().parents[2] / "world/dungeons/armor_keep.json"; d=json.loads(F.read_text(encoding="utf-8"))
 def room(n,l,k,*at,**x): d["rooms"].append({"name":n,"region":"A","level":l,"kind":k,"at":[list(a) for a in at],**x})
 room("Guard house",4,"wood",(4,13,3,4)); room("Guard terrace",5,"roof",(4,13,3,4)); room("Yard crossing",5,"stone",(1,14,3,1))
@@ -35,6 +36,7 @@ d["dressing"]+=[["A","brazier",[8.7,G,31.1],0,1],["A","brazier",[19.3,G,31.1],0,
 d["dressing"]+=[["A","keep_crow",q,t,1.25] for q,t in (([10.5,G+1.36,32],200),([11.1,G+1.36,31.9],150),([17.2,G+1.36,24.1],20),([1.2,G+1.36,36],170),([19.4,G+4.25,24.9],60),([-4,L+1.36,66],90),([-4,L+1.36,74.5],60),([18.1,Y+4.55,41.5],30),([13.2,Y+1.6,49],100),([19.6,Y+4.4,77.6],240))]
 d["props"]+=[["A",O%"loot_cart",[14.6,G+1.15,25.6],[0,80,96],1],["A",W%"espada_longa",[24.6,G+.95,27.4],[168,30,8],1.05],["A",W%"espada_longa",[11.9,G+.93,29.2],[190,80,-14],1.05],["A",W%"lanca",[27.2,G+1.2,29],[160,10,20],1],["A",W%"espada_longa",[-3,L+.93,76.6],[172,60,12],1.05],["A",W%"machado",[21,Y+.7,16],[190,0,20],1]]
 d["statues"]+=[["A","fallen",[11.6,G,27.6],140,1],["A","fallen",[25.8,G,24.4],250,1],["A","fallen",[-2.6,L,74],180,1],["A","sit",[-3.3,L-.15,62.4],90,1],["A","kneel",[23.6,G,27.6],100,1]]
+veste_bg.dress(d)
 def J(x): return json.dumps(x,ensure_ascii=False)
 out="{\n"+",\n".join(f'"{k}": '+("[\n"+",\n".join("  "+J(e) for e in v)+"\n]" if isinstance(v,list) and v and isinstance(v[0],(list,dict)) else J(v)) for k,v in d.items())+"\n}\n"
 json.loads(out); F.write_text(out,encoding="utf-8",newline="\n"); print(len(d["rooms"]),sum(len(p["who"]) for p in d["posts"]))
