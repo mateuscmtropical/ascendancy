@@ -18,14 +18,14 @@ D=[("A","campfire",[-1.5,22.4,21.8],0,1),("A","brazier",[31.5,22.4,28],0,1),
  ("A","candles",[18.1,Y+.82,60.6],0,1),("A","torch",[27.7,Y+1.9,60],-90,1),("A","torch",[8.3,Y+2,36],180,1),("H","keep_dais",[156,0,334.5],180,1),("H","rib_arch",[156,0,329],0,1.55),("H","rib_arch",[156,0,338],0,1.55),
  *[("H","column",[x,0,z],t,1) for x,t in ((142.2,90),(169.8,-90)) for z in (292,302,312,322)],
  *[("H","keep_carpet",[156,0,z],0,1.0) for z in range(286,330,4)],
- *[("H","brazier",[x,0,z],0,1.2) for x in (145.5,166.5) for z in (297,317)],*[("H","brazier",[x,1.44,333.6],0,1.1) for x in (149.2,162.8)],
- *[("H","banner",[x,9.4,z],t,1.6) for x,t in ((141,90),(171,-90)) for z in (297,307,317,327)],*[("H","banner",[x,10,339.1],180,1.9) for x in (147,150.2,161.8,165)],
+ *[("H","brazier",[x,0,z],0,1.2) for x in (145.5,166.5) for z in (309,)],
+ *[("H","banner",[x,9.4,z],t,1.6) for x,t in ((141,90),(171,-90)) for z in (297,307,317,327)],*[("H","banner",[x,10,339.1],180,1.9) for x in (146,166)],
  *[("H","candles",[x,1.44,z],t,1.3) for x,z,t in ((151.6,332.9,0),(160.4,332.9,90),(153,334,40),(159,334,200))]]
 d["dressing"]=[list(x) for x in D]
 d["props"]=[["A",O%"wagon_wreck",[8.4,Y,50],0,1],["A",O%"cage",[14,Y,22],15,1],["A",O%"loot_cart",[2.2,Y,46],165,1],["A",O%"woodpile",[5.4,Y,66],0,1],["A",O%"stakes",[25.8,Y,34.4],10,1],["A",O%"stakes",[10,Y,72],0,1],["A",O%"cloth_heap",[20,Y,17.6],70,1],["A",O%"meat_rack",[1.6,Y,53.6],90,.8],
  ["A",R%"Barrel",[12.7,Y,44.2],0,1],["A",R%"Barrel",[13.6,Y,44.7],70,1],["A",R%"Crate_Wooden",[13.1,Y,45.6],12,1],["A",R%"Stool",[12.7,Y,39.8],0,1],["A",R%"Barrel",[10,Y,56],0,1],["A",R%"Barrel",[-3.3,16,61],0,1],["A",R%"Crate_Wooden",[14,Y,60.2],20,1],["A",R%"Barrel",[26.8,Y,53.4],0,1],["A",R%"Table_Large",[18.1,Y,60],90,1],["A",R%"Stool",[17,Y,60],0,1],["A",R%"Crate_Wooden",[26.6,Y,66],30,1]]
 d["statues"]=[["A","sit",[12.7,Y,39.8],60,1],["A","kneel",[12.4,Y,7.6],150,1],["A","sit",[17,Y,60],90,1],["A","lean",[19.6,22.4,30.9],0,1],
- *[["H","attention",[x,0,z],t,1.9] for x,t in ((142.6,90),(169.4,-90)) for z in (287.5,297,307,317,327)],["H","attention",[149.4,1.44,336.4],180,2.4],["H","attention",[162.6,1.44,336.4],180,2.4]]
+ *[["H","attention",[x,0,z],t,1.9] for x,t in ((142.6,90),(169.4,-90)) for z in (287.5,297,307,317,327)],["H","attention",[148.2,1.44,336.4],180,1.8],["H","attention",[163.8,1.44,336.4],180,1.8]]
 d["statues"]=[s for s in d["statues"] if s[1]!="lean"]
 d["note"]+=" sealed rooms are never entered. dressing (kit piece), props (scene) and statues (pose): region, what, [x, y, z] in metres, turn, size."
 G=22.4; L=16.0; W="res://art/weapons/%s.glb"

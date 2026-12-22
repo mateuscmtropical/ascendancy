@@ -12,10 +12,20 @@ const LIGHT_RISE: float = 0.5
 const LIGHT_FADE_BEGIN: float = 45.0
 const LIGHT_FADE_LENGTH: float = 15.0
 const VIEW_RANGE: float = 160.0
+## O fogo do chão (FireLook) some a menos de 6 m da câmera para não tapar a luta, e com ele a tocha
+## e o braseiro ficavam só na brasa quando o herói chegava. Aqui a labareda só some colada na lente.
+const NEAR_FADE: Vector2 = Vector2(0.3, 1.0)
+## Dois fogos com esta diferença de altura estão em andares diferentes: cada um tem a luz dele.
+const STOREY: float = 3.0
+
+static var _own_mesh: QuadMesh
 
 
 ## fires: peça -> [onde nasce a chama na peça, altura da labareda, alcance da luz em m].
-static func make(pieces: Array, fires: Dictionary[String, Array]) -> DungeonFlames:
+## light_gap: fogo a menos disto (m) de outro maior já aceso no mesmo andar fica sem luz própria.
+static func make(
+	pieces: Array, fires: Dictionary[String, Array], light_gap: float = 0.0
+) -> DungeonFlames:
 	var flames: DungeonFlames = DungeonFlames.new()
 	var burning: Array = pieces.filter(func(piece: Array) -> bool: return fires.has(piece[0]))
 
@@ -25,7 +35,7 @@ static func make(pieces: Array, fires: Dictionary[String, Array]) -> DungeonFlam
 	flames.multimesh = MultiMesh.new()
 	flames.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	flames.multimesh.use_custom_data = true
-	flames.multimesh.mesh = FireLook.for_cell_size(1.0).flame_mesh
+	flames.multimesh.mesh = _flame_mesh()
 	flames.multimesh.instance_count = burning.size() * FLAMES_PER_FIRE
 
 	for index in burning.size() * FLAMES_PER_FIRE:
@@ -34,10 +44,45 @@ static func make(pieces: Array, fires: Dictionary[String, Array]) -> DungeonFlam
 
 		flames._set_tongue(index, _spot_of(piece, fires[piece[0]][0]), fires[piece[0]][1])
 
-	for piece: Array in burning:
-		flames._add_light(_spot_of(piece, fires[piece[0]][0]), fires[piece[0]][2])
+	for light: Array in lights_of(burning, fires, light_gap):
+		flames._add_light(light[0], light[1])
 
 	return flames
+
+
+## As luzes que ficam: [ponto, alcance], do fogo maior para o menor.
+static func lights_of(burning: Array, fires: Dictionary[String, Array], light_gap: float) -> Array:
+	var wanted: Array = burning.map(
+		func(piece: Array) -> Array:
+			return [_spot_of(piece, fires[piece[0]][0]), fires[piece[0]][2]]
+	)
+
+	wanted.sort_custom(func(one: Array, other: Array) -> bool: return one[1] > other[1])
+
+	return wanted.reduce(
+		func(kept: Array, light: Array) -> Array:
+			return kept if kept.any(_is_beside.bind(light, light_gap)) else kept + [light],
+		[]
+	)
+
+
+static func _is_beside(lit: Array, light: Array, light_gap: float) -> bool:
+	var away: Vector3 = light[0] - lit[0]
+
+	return absf(away.y) < STOREY and Vector2(away.x, away.z).length() < light_gap
+
+
+static func _flame_mesh() -> QuadMesh:
+	if _own_mesh == null:
+		var material: ShaderMaterial
+
+		_own_mesh = FireLook.for_cell_size(1.0).flame_mesh.duplicate()
+		material = _own_mesh.material.duplicate()
+		material.set_shader_parameter(&"near_fade_from", NEAR_FADE.x)
+		material.set_shader_parameter(&"near_fade_to", NEAR_FADE.y)
+		_own_mesh.material = material
+
+	return _own_mesh
 
 
 static func _spot_of(piece: Array, where: Vector3) -> Vector3:

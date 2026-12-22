@@ -8,6 +8,7 @@ third of the castle kit's. No collision here, KeepRooms makes its own boxes and 
 
 Usage (Colab, ferramentas/colab/blender.sh, no packs):
   blender -b --factory-startup -P tools_src/build_dungeon_kit_keep.py
+or, with the bpy wheel (5.2) in a venv: python tools_src/build_dungeon_kit_keep.py
 """
 
 import math
@@ -28,6 +29,7 @@ STOREY = 3.2
 THICK = 0.35  # half the thickness of a wall
 SLAB = 0.45
 STEPS = 10
+BOARD = 0.445  # from one board of a house to the next
 # From the kerb inward: dark stone with pale bands, so the pit reads from the throne to the door.
 INLAY_RINGS = (("rock", 0.45), ("trim", 0.8), ("rock", 0.55), ("rock", 0.4), ("trim", 0.7), ("rock", 0.5))
 INLAY = (24.0, 40.0, 7.6)  # the arena's pit: width, depth, radius of its corners
@@ -106,7 +108,11 @@ def gable_slope(piece: Piece) -> None:
 
 def gable_end(piece: Piece) -> None:
     """Half of the boarded triangle under a gable, tall side at x=-2."""
-    piece.prism("plank", [(-2.0, 0.0), (2.0, 0.0), (-2.0, 2.0)], -0.07, 0.07, "Y", 0.8)
+    for index in range(9):
+        left, right = -2.0 + index * BOARD, min(2.0, -2.0 + (index + 1) * BOARD - 0.015)
+        outline = [(left, 0.0), (right, 0.0), (right, (2.0 - right) / 2.0), (left, (2.0 - left) / 2.0)]
+        piece.prism("plank", outline if right < 2.0 else outline[:2] + outline[3:], -0.07, 0.07, "Y", piece.random.uniform(0.7, 0.95))
+
     piece.beam("wood", (-2.0, 0, 2.02), (2.2, 0, -0.08), 0.3, 0.2, 0.65, 0.0)
     piece.beam("wood", (-2.0, 0, 0.0), (2.0, 0, 0.0), 0.3, 0.22, 0.65, 0.0)
 
@@ -231,12 +237,13 @@ def timber_wall(piece: Piece, has_window: bool) -> None:
     boards = [index for index in range(9) if not (has_window and index in (4, 5))]
 
     for index in boards:
-        x = -1.78 + index * 0.445
+        x = -1.78 + index * BOARD
         piece.span("plank", (x - 0.215, -0.07, 0.7), (x + 0.215, 0.07, STOREY - piece.random.uniform(0.0, 0.12)), 0.0, piece.random.uniform(0.7, 1.0))
 
     if has_window:
-        piece.span("plank", (-0.2, -0.07, 0.7), (0.66, 0.07, 1.35), 0.0, 0.85)
-        piece.span("plank", (-0.2, -0.07, 2.35), (0.66, 0.07, STOREY - 0.05), 0.0, 0.8)
+        for x in (0.0, BOARD):
+            piece.span("plank", (x - 0.215, -0.07, 0.7), (x + 0.215, 0.07, 1.35), 0.0, piece.random.uniform(0.7, 1.0))
+            piece.span("plank", (x - 0.215, -0.07, 2.35), (x + 0.215, 0.07, STOREY - 0.05), 0.0, piece.random.uniform(0.7, 1.0))
         for x in (-0.24, 0.23, 0.7):
             piece.beam("wood", (x, 0, 1.3), (x, 0, 2.4), 0.1, 0.2, 0.7, 0.0)
 
@@ -253,7 +260,7 @@ def timber_wall(piece: Piece, has_window: bool) -> None:
 def timber_upper(piece: Piece) -> None:
     """The storey over another: boards all the way down, no stone sill."""
     for index in range(9):
-        x = -1.78 + index * 0.445
+        x = -1.78 + index * BOARD
         piece.span("plank", (x - 0.215, -0.07, 0.0), (x + 0.215, 0.07, STOREY - piece.random.uniform(0.0, 0.12)), 0.0, piece.random.uniform(0.7, 1.0))
 
     for x in (-1.98, 1.98):
@@ -267,7 +274,8 @@ def timber_door(piece: Piece) -> None:
     """The way through a house wall: 2.6 m clear between two short boarded cheeks."""
     for side in (-1, 1):
         piece.span("rubble", (min(side * 1.42, side * 2.0), -0.26, SINK), (max(side * 1.42, side * 2.0), 0.26, 0.7), 0.0)
-        piece.span("plank", (min(side * 1.42, side * 2.0), -0.07, 0.7), (max(side * 1.42, side * 2.0), 0.07, STOREY), 0.0, 0.8)
+        for near, far in ((1.42, 1.7), (1.72, 2.0)):
+            piece.span("plank", (min(side * near, side * far), -0.07, 0.7), (max(side * near, side * far), 0.07, STOREY), 0.0, piece.random.uniform(0.7, 0.95))
         piece.beam("wood", (side * 1.4, 0, 0.0), (side * 1.4, 0, STOREY), 0.26, 0.36, 0.75, 0.0)
 
     piece.beam("wood", (-2.0, 0, STOREY - 0.16), (2.0, 0, STOREY - 0.16), 0.32, 0.36, 0.7, 0.0)

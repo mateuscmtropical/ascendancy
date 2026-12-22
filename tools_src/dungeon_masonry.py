@@ -83,8 +83,15 @@ class Piece:
                 cross = normal.cross(along)
                 sway = 0.5 + 0.5 * math.sin(point.dot(cross) * 2.2 + offset.y)
 
-                if len(size) > 3:  # the strip's true width in metres: the grain goes back and forth unstretched
-                    sway = abs((point.dot(cross) / size[3] + offset.y) % 2.0 - 1.0)
+                if len(size) > 3:
+                    # The strip's true width in metres. A fold of the grain needs vertices of its own, so a wider board
+                    # takes the whole strip once, larger the same both ways; a narrower one takes its share of it.
+                    lines = [other.vert.co.dot(cross) for other in face.loops]
+                    wide = max(lines) - min(lines)
+                    growth = max(1.0, wide / size[3])
+                    spare = 1.0 - wide / (size[3] * growth)
+                    sway = (point.dot(cross) - min(lines)) / (size[3] * growth) + spare * (offset.y % 1.0)
+                    metres = size[2] * growth
 
                 loop[self.uv].uv = (point.dot(along) / metres + offset.x, low + (high - low) * sway)
                 continue

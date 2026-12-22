@@ -17,14 +17,14 @@ const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const MOVES_2: AnimationLibrary = preload("res://art/animations/ual2.glb")
 ## Em que pose ela espera, além da guarda ("").
 const REST_CLIPS: Dictionary[String, Array] = {
-	"sit": [MOVES_1, &"Sitting_Idle_Loop"],
+	"sit": [MOVES_1, &"Sitting_Idle"],
 	"kneel": [MOVES_1, &"Fixing_Kneeling"],
-	"crouch": [MOVES_1, &"Crouch_Idle_Loop"],
-	"attention": [MOVES_1, &"Idle_Loop"],
-	"slump": [MOVES_2, &"Zombie_Idle_Loop"],
+	"crouch": [MOVES_1, &"Crouch_Idle"],
+	"attention": [MOVES_1, &"Idle"],
+	"slump": [MOVES_2, &"Zombie_Idle"],
 	# Caída de vez: o fim do clipe.
 	"fallen": [MOVES_1, &"Death01", true],
-	"lean": [MOVES_2, &"Idle_Rail_Loop"],
+	"lean": [MOVES_2, &"Idle_Rail"],
 }
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5

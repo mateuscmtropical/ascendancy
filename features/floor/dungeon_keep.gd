@@ -14,12 +14,16 @@ const CHEST_BACK: float = 0.9
 ## O trono (keep_throne) fica em cima do estrado (keep_dais), encostado na parede do fundo.
 const THRONE_RISE: float = 1.44
 const THRONE_BACK: float = 7.2
-const THRONE_SCALE: float = 1.4
+const THRONE_SCALE: float = 1.15
 ## O luar que cai sobre o trono por cima do muro: de onde, abertura e força da luz.
 const MOONBEAM_FROM: Vector3 = Vector3(-5.0, 21.0, -13.0)
-const MOONBEAM_ANGLE: float = 19.0
-const MOONBEAM_ENERGY: float = 14.0
+const MOONBEAM_ANGLE: float = 15.0
+const MOONBEAM_ENERGY: float = 60.0
 const MOONBEAM_COLOR: Color = Color(0.7, 0.78, 0.92)
+## Atrás do assento, a mesma luz recorta o cavaleiro e as espadas contra o fundo escuro.
+const HALO_FROM: Vector3 = Vector3(0.0, 5.5, -3.2)
+const HALO_REACH: float = 9.0
+const HALO_ENERGY: float = 5.0
 const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
 ## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
 const FIRES: Dictionary[String, Array] = {
@@ -27,6 +31,8 @@ const FIRES: Dictionary[String, Array] = {
 	"brazier": [Vector3(0.0, 1.08, 0.0), 1.3, 18.0],
 	"campfire": [Vector3(0.0, 0.12, 0.0), 1.3, 16.0],
 }
+## Toda tocha queima, mas só acende o chão quem está a isto do fogo aceso mais perto (m).
+const LIGHT_GAP: float = 13.0
 
 var plan: KeepPlan
 var regions: Dictionary[String, Node3D] = {}
@@ -136,7 +142,7 @@ static func _flames(burning: Array) -> DungeonFlames:
 			return [piece[0], piece[1].origin, rad_to_deg(piece[1].basis.get_euler().y)]
 	)
 
-	return DungeonFlames.make(listed, FIRES)
+	return DungeonFlames.make(listed, FIRES, LIGHT_GAP)
 
 
 ## A malha do kit com a pedra fria desta masmorra; a do castelo fica como é.
@@ -271,6 +277,18 @@ func _add_throne() -> void:
 		)
 	)
 	_region("H").add_child(_moonbeam(throne.position))
+	_region("H").add_child(_halo(throne.position))
+
+
+static func _halo(target: Vector3) -> OmniLight3D:
+	var light: OmniLight3D = OmniLight3D.new()
+
+	light.position = target + HALO_FROM
+	light.light_color = MOONBEAM_COLOR
+	light.light_energy = HALO_ENERGY
+	light.omni_range = HALO_REACH
+
+	return light
 
 
 static func _moonbeam(target: Vector3) -> SpotLight3D:

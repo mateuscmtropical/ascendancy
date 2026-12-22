@@ -3,7 +3,7 @@ extends Node3D
 ## armaduras paradas nos postos. Argumentos (depois de --): --shot-out=<png>, [--regions=ABH],
 ## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta (o olho fica EYE_HEIGHT
 ## acima) e os ângulos em graus. A vista "topo" é de cima, sem perspectiva: x, altura, z e o tamanho
-## em metros no lugar do giro. Imprime desenhos e triângulos de cada vista.
+## em metros no lugar do giro. Imprime o peso da masmorra e os desenhos e triângulos de cada vista.
 
 const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
@@ -38,6 +38,7 @@ func _ready() -> void:
 	_keep.plan.data["ground"].map(_add_hill)
 	_keep.plan.data["posts"].map(_add_armors)
 	_seat_knight()
+	_print_weight()
 	_run.call_deferred()
 
 
@@ -107,14 +108,39 @@ func _seat_knight() -> void:
 
 	var player: AnimationPlayer = knight.get_node(^"AnimationPlayer")
 
-	player.get_animation_library(&"").add_animation(
-		&"Sit", SITTING.get_animation(&"Sitting_Idle_Loop")
-	)
+	player.get_animation_library(&"").add_animation(&"Sit", SITTING.get_animation(&"Sitting_Idle"))
 	player.play(&"Sit")
 
 
+## Peças, triângulos, desenhos e luzes do que foi montado (basta --headless, com --views=).
+func _print_weight() -> void:
+	var drawn: Array[Node] = _keep.find_children("*", "MultiMeshInstance3D", true, false)
+	var triangles: int = 0
+	var pieces: int = 0
+	var draws: int = 0
+
+	for shown: MultiMeshInstance3D in drawn:
+		@warning_ignore("integer_division")
+		triangles += shown.multimesh.instance_count * shown.multimesh.mesh.get_faces().size() / 3
+		pieces += shown.multimesh.instance_count
+		draws += shown.multimesh.mesh.get_surface_count()
+
+	print(
+		(
+			"MEASURE pieces=%d triangles=%d draws=%d lights=%d statues=%d"
+			% [
+				pieces,
+				triangles,
+				draws,
+				_keep.find_children("*", "Light3D", true, false).size(),
+				_keep.find_children("*", "LivingArmorModel", true, false).size(),
+			]
+		)
+	)
+
+
 func _run() -> void:
-	for view in _arguments["--views"].split(";", false):
+	for view in _arguments.get("--views", "").split(";", false):
 		await _shoot(view.get_slice(":", 0), view.get_slice(":", 1).split_floats(","))
 
 	get_tree().quit()

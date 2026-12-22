@@ -155,6 +155,34 @@ func test_every_lever_is_reached_with_its_own_gate_still_shut() -> void:
 	assert_true(missed.is_empty(), str(missed))
 
 
+## Na foto as tochas perto da câmera ficavam só na brasa: a labareda do FireLook some a 6 m da lente.
+func test_the_flames_stay_lit_beside_the_hero() -> void:
+	var flames: DungeonFlames = _keep.regions["A"].get_node(^"Flames")
+	var look: ShaderMaterial = flames.multimesh.mesh.surface_get_material(0)
+	var usual: ShaderMaterial = FireLook.for_cell_size(1.0).flame_mesh.material
+
+	assert_lte(look.get_shader_parameter(&"near_fade_to"), 1.0)
+	assert_gt(
+		usual.get_shader_parameter(&"near_fade_to"), 1.0, "the fire of the spells still fades"
+	)
+
+
+## Eram 181 luzes na masmorra inteira: fogo ao lado de fogo aceso queima sem luz própria.
+func test_fires_side_by_side_share_one_light() -> void:
+	var fires: Dictionary[String, Array] = {
+		"torch": [Vector3.ZERO, 0.4, 11.0], "brazier": [Vector3.ZERO, 1.3, 18.0]
+	}
+	var burning: Array = [
+		["torch", Vector3(5, 0, 0), 0.0],
+		["brazier", Vector3.ZERO, 0.0],
+		["torch", Vector3(5, 6, 0), 0.0],
+		["torch", Vector3(30, 0, 0), 0.0],
+	]
+
+	assert_eq(DungeonFlames.lights_of(burning, fires, 13.0).size(), 3, "the brazier, upstairs, far")
+	assert_eq(DungeonFlames.lights_of(burning, fires, 0.0).size(), 4, "no gap, every fire")
+
+
 func test_the_towers_have_their_corners_cut() -> void:
 	var plan: KeepPlan = KeepPlan.read()
 

@@ -238,6 +238,19 @@ func test_the_shell_is_light_worn_and_black_inside() -> void:
 	)
 
 
+## Achado em 22/12: o Godot tira o "_Loop" do nome ao importar, e as poses pedidas com ele não
+## existiam: a armadura "sentada" ficava em pé, na guarda.
+func test_every_rest_pose_is_a_clip_that_exists_and_is_held() -> void:
+	for pose in LivingArmorModel.REST_CLIPS:
+		var clip: Array = LivingArmorModel.REST_CLIPS[pose]
+		var statue: LivingArmorModel = STATUE_SCENE.instantiate()
+
+		assert_true((clip[0] as AnimationLibrary).has_animation(clip[1]), pose)
+		statue.rest_pose = pose
+		add_child_autofree(statue)
+		assert_eq(statue._animation_player.current_animation, "Rest", pose)
+
+
 func test_a_wild_pack_of_them_has_a_size() -> void:
 	assert_true(CreatureRings.GROUP_BY_SPECIES.has(ARMOR))
 
