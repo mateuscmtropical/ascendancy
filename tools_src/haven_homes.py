@@ -44,7 +44,12 @@ def windows(length: float, shares: tuple, z: float = 0.88, w: float = 0.92, tall
     return [{"at": length * share, "z": z, "w": w, "h": tall} for share in shares]
 
 
-def gable_top(length: float, storey: float, rise: float) -> list:
+def gable_top(length: float, storey: float, rise: float, hip: float = 0.0) -> list:
+    if hip:
+        cut = length * 0.5 * (1.0 - hip)
+
+        return [(0.0, storey), (cut, storey + rise * (1.0 - hip)), (length - cut, storey + rise * (1.0 - hip)), (length, storey)]
+
     return [(0.0, storey), (length * 0.5, storey + rise), (length, storey)]
 
 
@@ -72,12 +77,13 @@ def town_house(mesh: Mesh, spec: dict) -> dict:
 
         low, high = (-half - 0.06, reach), (half + 0.06, deep + 0.06)
         length, side = high[0] - low[0], high[1] - low[1]
-        end_rise = (length if is_gabled else side) * 0.5 * pitch * 2.0 * 0.5 * 2.0 * (1.0 - spec.get("hip", 0.0))
-        front, across = windows(length, spec["windows"][number]), windows(side, (0.32, 0.72))
-        attic = [{"at": (length if is_gabled else side) * 0.5, "z": tall + 0.7, "w": 0.85, "h": 1.0}] if is_top and end_rise > 2.4 and not spec.get("hip") else []
-        gable = gable_top(length if is_gabled else side, tall, end_rise) if is_top and not spec.get("hip") else tall
+        hip = spec.get("hip", 0.0)
+        end_rise = (length if is_gabled else side) * pitch
+        front, across = windows(length, spec["windows"][number]), windows(side, (0.32, 0.72)) if tall > 2.0 else windows(side, (0.5,), 0.75)
+        attic = [{"at": (length if is_gabled else side) * 0.5, "z": tall + 0.7, "w": 0.85, "h": 1.0}] if is_top and end_rise > 2.4 and not hip else []
+        gable = gable_top(length if is_gabled else side, tall, end_rise, hip) if is_top else tall
         tops = [gable, tall, gable, tall] if is_gabled else [tall, gable, tall, gable]
-        holes = [front + (attic if is_gabled else []), across + ([] if is_gabled else attic), windows(length, (0.5,)), across + ([] if is_gabled else attic)]
+        holes = [front + (attic if is_gabled else []), across + ([] if is_gabled else attic), windows(length, (0.5,)) if tall > 2.0 else [], across + ([] if is_gabled else attic)]
         upper = four_walls(mesh, low, high, level, tops, holes)
 
         for index, wall in enumerate(upper):
@@ -87,7 +93,7 @@ def town_house(mesh: Mesh, spec: dict) -> dict:
             half_timber(wall, 0.0, tall, bays(wall.length, spec.get("bays", 5) if index % 2 == 0 else max(4, round(side / 1.4))), 0.84, spec["brace"][number % len(spec["brace"])])
 
             if wall.top_at(wall.length * 0.5) > tall + 0.5:
-                _gable_frame(wall, tall, end_rise)
+                _gable_frame(wall, tall, end_rise * (1.0 - hip * 0.5))
 
         mesh.solid_box((*low, level), (*high, level + tall))
         level += tall
@@ -225,7 +231,7 @@ def bakery(mesh: Mesh) -> dict:
 def _open_door(mesh: Mesh, wall: Wall, opening: dict, color) -> None:
     """The leaf folded back against the wall, for who walks in."""
     hinge = wall.at(opening["at"] + opening["w"] * 0.5, 0.0, 0.0)
-    across = unit(wall.along * 0.82 + wall.out * 0.57)
+    across = unit(wall.along * 0.96 + wall.out * 0.28)
 
     for board in range(5):
         middle = hinge + across * (0.12 + 0.235 * board) + wall.out * 0.08
@@ -489,26 +495,26 @@ def bridge(mesh: Mesh, start, end, wide: float) -> None:
             mesh.beam(at(first, side * wide, -0.16), at(second, side * wide, -0.16), 0.12, 0.18, mesh.tone(TIMBER), bevel=0.02)
 
     for side in (-0.5, 0.5):
-        for share in np.linspace(0.12, 0.88, 4):
+        for share in np.linspace(0.24, 0.88, 4):
             mesh.beam(at(share, side * wide, -0.1), at(share, side * wide, 1.0), 0.07, 0.07, mesh.tone(TIMBER), way, bevel=0.012)
 
         for lift in (0.55, 0.95):
-            mesh.tube("cloth", [at(share, side * wide, lift - 0.07 * abs(math.sin(share * math.pi * 5))) for share in np.linspace(0.02, 0.98, 21)], 0.022, srgb("B79A62"), 5)
+            mesh.tube("cloth", [at(share, side * wide, lift - 0.07 * abs(math.sin(share * math.pi * 5))) for share in np.linspace(0.22, 0.98, 21)], 0.022, srgb("B79A62"), 5)
 
     grid = np.array([[at(share, side * wide, 0.0) for side in (-0.5, 0.5)] for share in np.linspace(-0.12, 1.12, 9)])
     grid[0, :, 2], grid[-1, :, 2] = start[2], end[2]
     points = grid.reshape(-1, 3)
     mesh.ground("WoodFloor", points, [triangle for row in range(8) for triangle in ((row * 2, row * 2 + 1, row * 2 + 3), (row * 2, row * 2 + 3, row * 2 + 2))])
-    mesh.solid([at(share, side, lift) for share in (0.1, 0.9) for side in (0.52 * wide, 0.58 * wide) for lift in (0.0, 1.1)])
-    mesh.solid([at(share, side, lift) for share in (0.1, 0.9) for side in (-0.58 * wide, -0.52 * wide) for lift in (0.0, 1.1)])
+    mesh.solid([at(share, side, lift) for share in (0.24, 0.9) for side in (0.52 * wide, 0.58 * wide) for lift in (0.0, 1.1)])
+    mesh.solid([at(share, side, lift) for share in (0.24, 0.9) for side in (-0.58 * wide, -0.52 * wide) for lift in (0.0, 1.1)])
 
 
 # ---------- the house over the street ----------
 
 def arch_house(mesh: Mesh) -> dict:
     """The street runs through it: a vault between two stone legs, two timbered storeys over it, two dormers. The middle of
-    the street at its front is the local origin (11 x 6.5 m)."""
-    half, deep, top, floor = 5.6, 6.5, 5.3, 2.65
+    the street at its front is the local origin (10 x 6.2 m)."""
+    half, deep, top, floor = 5.0, 6.2, 5.3, 2.65
     vault = {"at": half, "z": -1.0, "w": 6.3, "h": 3.3, "arch": 2.25}
 
     for y, along in ((0.0, (1, 0, 0)), (deep, (-1, 0, 0))):
@@ -542,7 +548,7 @@ def arch_house(mesh: Mesh) -> dict:
         for index, wall in enumerate(four_walls(mesh, low, high, level, [floor, gable, floor, gable], holes)):
             wall.plane("plaster", PLASTER["sky"] if number == 0 else PLASTER["white"])
             fill_holes(wall, SHUTTER["ochre"] if index % 2 == 0 and number == 0 else None, (0, 2, 4) if index == 0 and number == 1 else (), 0.1, False, PLASTER["white"])
-            half_timber(wall, 0.0, floor, bays(wall.length, 11 if index % 2 == 0 else 5), 0.84, ("arch", "cross")[number])
+            half_timber(wall, 0.0, floor, bays(wall.length, 10 if index % 2 == 0 else 5), 0.84, ("arch", "cross")[number])
 
             if number and index % 2 == 1:
                 _gable_frame(wall, floor, rise)
@@ -557,12 +563,12 @@ def arch_house(mesh: Mesh) -> dict:
     for x in (-2.7, 0.0, 2.7):
         h.dormer(mesh, x, low[1] + 0.45, level + 0.5, 1.7, 1.4, 2.7, PLASTER["white"], TILES["rust"])
 
-    smoke = h.chimney(mesh, 4.1, deep * 0.5 + 1.2, level + 0.4, level + rise + 1.5)
+    smoke = h.chimney(mesh, 3.6, deep * 0.5 + 1.2, level + 0.4, level + rise + 1.5)
     lamp = h.lantern(mesh, (0.0, 1.2, 4.35))
     mesh.tube("iron", [(0.0, 1.2, 4.3), (0.0, 1.2, 5.5)], 0.02, IRON, 5)
     front = Wall(mesh, (-half, 0.0, 0.0), (1, 0, 0), half * 2, top)
     lamps = [lamp, h.bracket_lamp(mesh, front, 1.25, 3.4), h.bracket_lamp(mesh, front, half * 2 - 1.25, 3.4)]
-    h.vine(mesh, front, 10.3, -0.8, 6.5, 1.5, 300, h.FLOWERS[3:4])
+    h.vine(mesh, front, 9.2, -0.8, 6.5, 1.5, 300, h.FLOWERS[3:4])
     return {"lamps": lamps, "smoke": [smoke]}
 
 

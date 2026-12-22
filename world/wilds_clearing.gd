@@ -111,10 +111,14 @@ func share_beyond_town(x: float, z: float) -> float:
 	return _ring_share(distance_to_town(x, z))
 
 
-## Mistura a altura natural com `ground_height` conforme a distância até a pegada.
-func blend_height(x: float, z: float, natural_height: float) -> float:
+## Mistura a altura natural com `ground_height` conforme a distância até a pegada. trail_share: quanto
+## a estrada do andar aplaina o chão ali (0 na margem de um rio, que ela não pode rebaixar).
+func blend_height(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
 	var share: float = wilds_share(x, z)
-	var trodden: float = natural_height if trails == null else trails.graded(x, z, natural_height)
+	var trodden: float = natural_height
+
+	if trails != null and trail_share > 0.0:
+		trodden = lerpf(natural_height, trails.graded(x, z, natural_height), trail_share)
 
 	return pads.blend_height(x, z, lerpf(ground_height, trodden, share))
 

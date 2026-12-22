@@ -10,8 +10,8 @@ from haven_mesh import Mesh, srgb, unit
 
 STONE = [srgb(tone) for tone in ("CDBD9F", "BBAA8A", "D9CBB0", "A89A82", "C4AE8C")]
 MORTAR = srgb("8D7F69")
-TIMBER = srgb("A07252")
-PALE_TIMBER = srgb("BC8C5E")
+TIMBER = srgb("9A7A5E")
+PALE_TIMBER = srgb("BD9870")
 IRON = srgb("3A3A42")
 GLASS = np.ones(3)
 PLASTER = {name: srgb(tone) for name, tone in {"cream": "F3E6C8", "ochre": "ECC27A", "rose": "E8B09A", "sage": "CBD6AE", "sky": "BCD0D8", "white": "F4EEE0"}.items()}

@@ -91,7 +91,8 @@ def city_wall(mesh: Mesh) -> dict:
         mesh.polygon("paving", [(first, -WALL_HALF, WALL_HIGH), (last, -WALL_HALF, WALL_HIGH), (last, WALL_HALF, WALL_HIGH), (first, WALL_HALF, WALL_HIGH)], RAMPART[3])
         merlons(mesh, (first, -WALL_HALF + 0.2), (last, -WALL_HALF + 0.2), WALL_HIGH)
         mesh.block("stone", ((first + last) * 0.5, -WALL_HALF - 0.05, WALL_HIGH - 0.25), (last - first, 0.35, 0.28), mesh.tone(STONE[2]), 0.06)
-        mesh.block("stone", ((first + last) * 0.5, -WALL_HALF - 0.12, 0.2), (last - first, 0.5, 1.6), mesh.tone(RAMPART[3]), 0.12)
+        Wall(mesh, (first, -WALL_HALF - 0.32, 0.0), (1, 0, 0), last - first, 1.05, bottom=-0.8).stones(BULWARK, 0.52, (0.8, 1.5), 0.07)
+        mesh.block("stone", ((first + last) * 0.5, -WALL_HALF - 0.17, 1.1), (last - first, 0.4, 0.16), RAMPART[2], 0.06)
         mesh.solid_box((first, -WALL_HALF, -0.8), (last, WALL_HALF, WALL_HIGH + 1.2))
         _end_tower(mesh, side * TOWER)
         lamps += _gate_drum(mesh, side)
@@ -230,7 +231,7 @@ def aqueduct(mesh: Mesh, outside: Outside) -> dict:
     has_low = [ground < 6.5 for ground in grounds]
 
     for pier, ground, low in zip(PIERS, grounds, has_low):
-        _pier(mesh, pier, ground - 0.8, LOW_SPRING if low else SPRING)
+        _pier(mesh, pier, ground - 0.8, LOW_DECK if low else SPRING)
 
         if low:
             _pier(mesh, pier, LOW_DECK, SPRING, 0.88)
@@ -316,6 +317,14 @@ def _channel(mesh: Mesh) -> None:
     mesh.sheet("paving", grid, OLD[3] * 0.8, flip=bool(np.cross(grid[0, 1] - grid[0, 0], grid[1, 0] - grid[0, 0])[2] < 0))
     points, count = grid.reshape(-1, 3), len(grid)
     mesh.ground("Bed", points, [triangle for row in range(count - 1) for part in range(2) for triangle in ((row * 3 + part, row * 3 + part + 1, row * 3 + part + 4), (row * 3 + part, row * 3 + part + 4, row * 3 + part + 3))])
+
+    for along in np.arange(start - 1.0, end - 0.9, 0.9) if mesh.detail else ():
+        split = mesh.random.uniform(-0.3, 0.3)
+
+        for first, second in ((OUTER - 0.44, split), (split, 0.44 - OUTER)):
+            corners = [on_line(spot, across, bed) for spot, across in ((along + 0.02, first - 0.02), (along + 0.02, second + 0.02), (along + 0.88, second + 0.02), (along + 0.88, first - 0.02))]
+            corners = corners if np.cross(corners[1] - corners[0], corners[3] - corners[0])[2] > 0 else corners[::-1]
+            mesh.stud("paving", corners, UP, mesh.random.uniform(0.02, 0.05), 0.025, mesh.tone(mesh.random.choice(OLD), 0.12))
 
     for _ in range(170 if mesh.detail else 0):
         size = mesh.random.uniform(0.1, 0.26)

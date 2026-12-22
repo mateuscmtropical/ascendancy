@@ -313,7 +313,10 @@ class Mesh:
 
     def ground(self, kind: str, points, triangles) -> None:
         """Walkable collision triangles; kind is the surface name of tag_ground_surfaces.gd (Stone, WoodFloor, Bed)."""
-        self.grounds.append((kind, np.asarray(points, dtype=float) @ self.frame[:3, :3].T + self.frame[:3, 3], np.asarray(triangles)))
+        points, triangles = np.asarray(points, dtype=float) @ self.frame[:3, :3].T + self.frame[:3, 3], np.array(triangles)
+        falls = np.cross(points[triangles[:, 1]] - points[triangles[:, 0]], points[triangles[:, 2]] - points[triangles[:, 0]])[:, 2] < 0.0
+        triangles[falls] = triangles[falls][:, ::-1]  # only the upper side stops a foot
+        self.grounds.append((kind, points, triangles))
 
     # ---------- finish ----------
 

@@ -43,7 +43,8 @@ const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 }
 ## Plantas por pedaço antes dos lugares (sem vila).
 const OLD_FLORA: Dictionary[Vector2i, int] = {
-	Vector2i(4, 3): 2436,
+	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12).
+	Vector2i(4, 3): 1723,
 	Vector2i(-14, 11): 1121,
 	Vector2i(19, -41): 789,
 	Vector2i(-3, 5): 580,
@@ -373,10 +374,12 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 ## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.
 func _natural_height(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
-	var detail: float = _terrain.detail_height(x, z) * _terrain.rivers.detail_share(point)
-	var base: float = _terrain._raw_smooth_height(x, z) + detail
+	var dry_share: float = _terrain.rivers.detail_share(point)
+	var base: float = _terrain._raw_smooth_height(x, z) + _terrain.detail_height(x, z) * dry_share
+	var natural: float = _terrain._carve_lake(point, _terrain.rivers.carve(point, base))
 
-	return _terrain._carve_lake(point, _terrain.rivers.carve(point, base))
+	# As estradas do andar também são chão de antes do lugar: elas chegam até o portão dele.
+	return lerpf(natural, _terrain.clearing.trails.graded(x, z, natural), dry_share)
 
 
 func _rise(height: Callable, from: Vector2, to: Vector2) -> float:

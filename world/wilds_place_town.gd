@@ -62,8 +62,15 @@ static func fill_city(sink: WildsPlaceSink) -> void:
 		@warning_ignore("integer_division")
 		var block: Vector2i = Vector2i(index % side, index / side)
 
-		if block_rect(place, block).intersects(reach):
+		if block_rect(place, block).intersects(reach) and not _is_handmade(place, block):
 			_fill_block(sink, block)
+
+
+## O quarteirão cai no trecho feito à mão (a rua de Glasshaven).
+static func _is_handmade(place: WildsPlace, block: Vector2i) -> bool:
+	var haven: WildsHavenLayout = place.layout as WildsHavenLayout
+
+	return haven != null and haven.keeps_clear(block_rect(place, block))
 
 
 static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
@@ -79,6 +86,9 @@ static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
 	spec.gate_part = WildsPlaceParts.Part.GATE
 	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
 	spec.tower_every = TOWER_SPACING
+
+	if place.layout is WildsHavenLayout:
+		spec.is_taken = (place.layout as WildsHavenLayout).has_own_wall_at
 
 	return spec
 

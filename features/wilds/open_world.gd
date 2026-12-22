@@ -44,6 +44,9 @@ var villagers: VillageFolk = VillageFolk.new()
 ## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
 var barrow: OldBarrow
 
+## A rua de Glasshaven, onde o andar tem a cidade dela.
+var glasshaven: Glasshaven
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -102,6 +105,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	_open_barrow()
+	_open_glasshaven()
 	see_far(player)
 	_listen_to_map()
 
@@ -246,6 +250,14 @@ func _open_barrow() -> void:
 	barrow.ground = streamer.terrain.height_at
 	barrow.listener = player
 	add_child(barrow)
+
+
+func _open_glasshaven() -> void:
+	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
+
+	if place != null:
+		glasshaven = Glasshaven.new(place, day_night, player)
+		add_child(glasshaven)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre

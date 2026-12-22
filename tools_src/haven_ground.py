@@ -10,7 +10,7 @@ import haven_plan as plan
 from haven_house import FLOWERS, GREENS, UP, Wall, srgb
 from haven_mesh import Mesh, unit
 
-COBBLES = [srgb(tone) for tone in ("8E8F98", "7D808C", "A19E9F", "74757F", "948C8A")]
+COBBLES = [srgb(tone) for tone in ("959391", "848485", "A8A29B", "7B7B7D", "9A9088")]
 SLABS = [srgb(tone) for tone in ("C4BBAA", "B5AD9F", "CFC6B4")]
 BULWARK = [srgb(tone) for tone in ("B3A999", "A29A8E", "C0B5A2", "938C84", "AB9F8A")]
 FLAGS = [srgb(tone) for tone in ("BDB2A0", "ABA294", "C9BCA6", "9E978C", "B7A68E")]
@@ -189,10 +189,16 @@ def walls(mesh: Mesh, outside: Outside) -> None:
     """Every edge that stands over lower ground gets a wall down to it, with a parapet where a fall would hurt."""
     for polygon, level, _paving in plan.terraces().values():
         polygon = polygon if signed_area(polygon) > 0 else polygon[::-1]
+        posts = set()
 
         for start, end in zip(polygon, polygon[1:] + polygon[:1]):
             for first, second in _runs(outside, start, end, level):
-                edge_wall(mesh, outside, first, second)
+                if edge_wall(mesh, outside, first, second):
+                    posts |= {tuple(np.round(spot, 2)) for spot in (first, second) if _turns_at(polygon, spot)}
+
+        for spot in posts:
+            mesh.block("stone", np.array(spot) + UP * (PARAPET * 0.5 - 0.1), (0.52, 0.52, PARAPET + 0.5), mesh.tone(BULWARK[2], 0.08), 0.05)
+            mesh.block("stone", np.array(spot) + UP * (PARAPET + 0.22), (0.66, 0.66, 0.16), mesh.tone(SLABS[2], 0.06), 0.05)
 
     for side in (-1.0, 1.0):
         numbers = list(range(28, len(plan.LINE), 9))
@@ -200,6 +206,17 @@ def walls(mesh: Mesh, outside: Outside) -> None:
         for first, second in zip(numbers, numbers[1:]):
             ends, joints = [plan.beside(number, side * plan.EDGE) for number in (first, second)], (first, second)
             edge_wall(mesh, outside, *(ends if side < 0 else ends[::-1]), joints if side < 0 else joints[::-1])
+
+
+def _turns_at(polygon: list, spot) -> bool:
+    """The parapet ends or turns a corner here (not just follows a curve)."""
+    for before, corner, after in zip(polygon[-1:] + polygon[:-1], polygon, polygon[1:] + polygon[:1]):
+        if math.dist(corner, spot[:2]) < 0.05:
+            first, second = unit(np.subtract(corner, before)), unit(np.subtract(after, corner))
+
+            return float(first @ second) < 0.88
+
+    return True
 
 
 def _runs(outside: Outside, start: tuple, end: tuple, level: float) -> list:
@@ -228,15 +245,15 @@ def is_passage(spot) -> bool:
     return any(math.hypot(spot[0] - x, spot[1] - y) < reach for x, y, reach in plan.PASSAGES)
 
 
-def edge_wall(mesh: Mesh, outside: Outside, start: tuple, end: tuple, joints: tuple = (None, None)) -> None:
-    """One straight piece; the fall lies to the right of the way from start to end."""
+def edge_wall(mesh: Mesh, outside: Outside, start: tuple, end: tuple, joints: tuple = (None, None)) -> bool:
+    """One straight piece; the fall lies to the right of the way from start to end. Tells whether it has a parapet."""
     start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
     flat = end - start
     flat[2] = 0.0
     length = np.linalg.norm(flat)
 
     if length < 0.12:
-        return
+        return False
 
     along = flat / length
     out = np.cross(along, UP)
@@ -245,7 +262,7 @@ def edge_wall(mesh: Mesh, outside: Outside, start: tuple, end: tuple, joints: tu
     drops = [start[2] + (end[2] - start[2]) * share - low for share, low in zip(SHARES, under)]
 
     if max(drops) < 0.14:
-        return
+        return False
 
     middle = (start + end) * 0.5
     rail = PARAPET if max(drops) > 0.9 and not is_passage(middle) else 0.0
@@ -260,9 +277,11 @@ def edge_wall(mesh: Mesh, outside: Outside, start: tuple, end: tuple, joints: tu
         back.stones(BULWARK, 0.32, rise=0.04, joints=joints[::-1])
 
     _coping(mesh, start + UP * rail, end + UP * rail, out)
-    low, high = min(start[2], end[2]), max(start[2], end[2])
+    low = min(start[2], end[2])
     inner, outer = -out * THICK, out * 0.02
     mesh.solid([spot + side + UP * (height - spot[2]) for spot, top in ((start, start[2]), (end, end[2])) for side in (inner, outer) for height in (min(bottom, low) + 0.2, top + rail + (0.1 if rail else 0.0))])
+
+    return rail > 0.0
 
 
 def _coping(mesh: Mesh, start, end, out) -> None:

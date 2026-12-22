@@ -13,6 +13,8 @@ const OPEN_SECONDS: float = 0.9
 const LOOT: Dictionary[StringName, int] = {&"health_potion": 3, &"stamina_potion": 2}
 
 var switch: DungeonSwitch
+var loot: Dictionary[StringName, int] = LOOT
+var coins: int = 0
 
 var _lid: MeshInstance3D = MeshInstance3D.new()
 
@@ -55,5 +57,8 @@ func _give_to(bag: Inventory) -> void:
 	if bag == null:
 		return
 
-	for item in LOOT:
-		bag.pick_up(item, LOOT[item])
+	for item in loot:
+		bag.pick_up(item, loot[item])
+
+	if coins > 0:
+		bag.add_coins(coins)

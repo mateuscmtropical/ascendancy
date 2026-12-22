@@ -41,6 +41,11 @@ class Spec:
 	var tower_every: float = 0.0
 	## 0 a 1: chance de uma peça faltar ou ficar pela metade; de uma torre cair.
 	var decay: float = 0.0
+	## (ponto) -> ali já há um muro feito à mão (vazio = em lugar nenhum).
+	var is_taken: Callable = Callable()
+
+	func is_free_at(point: Vector2) -> bool:
+		return not is_taken.is_valid() or not is_taken.call(point)
 
 
 static func fill(sink: WildsPlaceSink, spec: Spec) -> void:
@@ -88,7 +93,7 @@ static func _span(
 	for index in count:
 		var center: Vector2 = corner + along * (span.x + step * (index + 0.5))
 
-		if sink.area.grow(step).has_point(center):
+		if sink.area.grow(step).has_point(center) and spec.is_free_at(center):
 			var random: RandomNumberGenerator = sink.random_for(side, span_index * 1000 + index + 1)
 
 			builders[spec.style].call(sink, spec, center, along, step, random)
@@ -196,12 +201,14 @@ static func _towers(sink: WildsPlaceSink, spec: Spec, side: int, has_gate: bool)
 		var point: Vector2 = _corner(spec, side) + SIDES[side]["along"] * spot
 		var direction: Vector2 = corner_out if spot == 0.0 else out
 
-		_tower(sink, spec, point, direction, side * 1000 + int(spot))
+		if spec.is_free_at(point):
+			_tower(sink, spec, point, direction, side * 1000 + int(spot))
 
 	if has_gate and spec.gate_part >= 0:
 		var gate_at: Vector2 = _corner(spec, side) + SIDES[side]["along"] * length * 0.5
 
-		sink.put(spec.gate_part, gate_at, WildsPlaceSink.yaw_toward(out))
+		if spec.is_free_at(gate_at):
+			sink.put(spec.gate_part, gate_at, WildsPlaceSink.yaw_toward(out))
 
 
 static func _every(length: float, spacing: float, has_gate: bool, half_gap: float) -> Array[float]:

@@ -24,7 +24,7 @@ import haven_works as works  # noqa: E402
 from haven_mesh import OUTPUT_DIR, Mesh  # noqa: E402
 
 TOWER_AT = (16.6, 35.4, 5.0)
-ARCH_AT = plan.mark(11.5, 59.3)
+ARCH_AT = plan.mark(7.4, 61.4)
 
 # name -> (x, y, height, turn, spec): turn 0 looks south, 90 east, 180 north, -90 west
 HOMES = {
@@ -37,7 +37,7 @@ HOMES = {
     "inn": (-17.4, 76.0, 14.0, 90, {"wide": 12.4, "deep": 7.4, "stone": 3.3, "storeys": [2.7, 2.6], "out": 0.55, "ridge": "side", "pitch": 0.64, "plaster": "cream", "tiles": "clay", "shutter": "red", "brace": ["cross", "arch"], "windows": [(0.1, 0.3, 0.5, 0.7, 0.9), (0.1, 0.3, 0.5, 0.7, 0.9)], "door": 0.5, "low": (0.12, 0.3, 0.7, 0.88), "door_color": "green", "lamp": 0.4, "chimney": (-4.6, 5.0, 4.6), "dormers": (-4.0, -1.35, 1.35, 4.0), "bays": 11, "boxes": (0, 1), "vine": (0, 0.93, 6.0, 1.8)}),
     "chandler": (-10.6, 88.2, 14.0, 0, {"wide": 7.4, "deep": 7.4, "stone": 3.0, "storeys": [2.6, 2.5], "out": 0.5, "ridge": "front", "pitch": 0.9, "plaster": "sky", "tiles": "teal", "shutter": "ochre", "brace": ["fan", "cross"], "windows": [(0.25, 0.5, 0.75), (0.3, 0.7)], "door": 0.7, "low": (0.2, 0.42), "door_color": "ochre", "lamp": 0.56, "chimney": (2.2, 5.4, 5.6), "bays": 6, "boxes": (1,)}),
     "glass_shop": (-1.0, 88.6, 14.0, 0, {"wide": 9.6, "deep": 7.4, "stone": 3.2, "storeys": [2.7], "out": 0.5, "ridge": "side", "pitch": 0.75, "hip": 0.35, "plaster": "rose", "tiles": "rust", "shutter": "blue", "brace": ["cross"], "windows": [(0.12, 0.31, 0.69, 0.88)], "door": 0.5, "low": (0.16, 0.34, 0.66, 0.84), "door_color": "blue", "lamp": 0.42, "chimney": (3.4, 5.0, 4.8), "dormers": (-2.6, 2.6), "bays": 9, "oriel": (0.5, 3.95, 2.35), "sign": (0.93, houses.paint_flask), "low_arch": 0.45}),
-    "corner_house": (-5.2, 63.6, 14.0, 180, {"wide": 7.2, "deep": 6.8, "stone": 2.9, "storeys": [2.6, 2.4], "out": 0.4, "ridge": "front", "pitch": 0.66, "plaster": "ochre", "tiles": "clay", "shutter": "plum", "brace": ["arch", "cross"], "windows": [(0.24, 0.5, 0.76), (0.24, 0.5, 0.76)], "door": 0.7, "low": (0.2, 0.42), "door_color": "red", "lamp": 0.56, "chimney": (-2.2, 5.0, 4.6), "bays": 6, "boxes": (0,)}),
+    "corner_house": (-6.5, 63.6, 14.0, 180, {"wide": 7.2, "deep": 6.8, "stone": 2.9, "storeys": [2.6, 2.4], "out": 0.4, "ridge": "front", "pitch": 0.66, "plaster": "ochre", "tiles": "clay", "shutter": "plum", "brace": ["arch", "cross"], "windows": [(0.24, 0.5, 0.76), (0.24, 0.5, 0.76)], "door": 0.7, "low": (0.2, 0.42), "door_color": "red", "lamp": 0.56, "chimney": (-2.2, 5.0, 4.6), "bays": 6, "boxes": (0,)}),
 }
 
 

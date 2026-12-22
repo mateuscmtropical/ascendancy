@@ -7,7 +7,10 @@ extends Node3D
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
-const SETTLE_FRAMES: int = 6
+const SETTLE_FRAMES: int = 30
+
+## O zero da planta no mundo (sem a rua montada, a origem).
+var _origin: Vector3 = Vector3.ZERO
 
 @onready var _camera: Camera3D = $Camera
 
@@ -16,12 +19,44 @@ func _ready() -> void:
 	var models: PackedStringArray = _argument("--models=", "").split(",", false)
 
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
-	add_child(_field())
 
 	for model in models:
 		add_child((load(MODEL_PATH % model) as PackedScene).instantiate())
 
+	if models.is_empty():
+		_build_street()
+	else:
+		add_child(_field())
+
 	_run.call_deferred()
+
+
+## A rua inteira, com gente, luzes e o chão do mundo em volta dela.
+func _build_street() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
+	var place: WildsPlace = GlasshavenSite.place_among(terrain.clearing.pads.places)
+	var street: Glasshaven = Glasshaven.new(place, $DayNight, _camera)
+
+	_origin = street.position
+	_camera.position = _origin
+	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, terrain.clearing)
+	add_child(street)
+
+	for index in 36:
+		@warning_ignore("integer_division")
+		var chunk: Vector2i = (
+			WildsChunk.coords_of(_origin.x, _origin.z - 60.0)
+			+ Vector2i(index % 6 - 3, index / 6 - 3)
+		)
+		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(terrain, chunk))
+
+		add_child(view)
+		view.set_shadowed(true)
+
+	var smoke: ChimneySmoke = ChimneySmoke.new()
+
+	smoke.day_night = $DayNight
+	add_child(smoke)
 
 
 func _run() -> void:
@@ -37,7 +72,8 @@ func _run() -> void:
 
 func _shoot(numbers: PackedFloat64Array, path: String) -> void:
 	_camera.look_at_from_position(
-		Vector3(numbers[0], numbers[2], -numbers[1]), Vector3(numbers[3], numbers[5], -numbers[4])
+		_origin + Vector3(numbers[0], numbers[2], -numbers[1]),
+		_origin + Vector3(numbers[3], numbers[5], -numbers[4])
 	)
 
 	for _frame in SETTLE_FRAMES:

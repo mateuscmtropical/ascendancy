@@ -81,11 +81,12 @@ func _init(
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
 func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
-	var detail: float = detail_height(x, z) * rivers.detail_share(point)
-	var base: float = _raw_smooth_height(x, z) + detail
+	var dry_share: float = rivers.detail_share(point)
+	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
 	var natural: float = _carve_lake(point, rivers.carve(point, base))
 
-	return _apply_clearing(x, z, natural)
+	# A estrada passa o rio a vau: aplainada até a beira, ela punha a margem abaixo da água.
+	return _apply_clearing(x, z, natural, dry_share)
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
@@ -270,8 +271,11 @@ func _wilds_share(x: float, z: float) -> float:
 	return 1.0 if clearing == null else clearing.wilds_share(x, z)
 
 
-func _apply_clearing(x: float, z: float, natural_height: float) -> float:
-	return natural_height if clearing == null else clearing.blend_height(x, z, natural_height)
+func _apply_clearing(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
+	if clearing == null:
+		return natural_height
+
+	return clearing.blend_height(x, z, natural_height, trail_share)
 
 
 func _noise(layer: WildsSeed.Layer, frequency: float, octaves: int) -> FastNoiseLite:
