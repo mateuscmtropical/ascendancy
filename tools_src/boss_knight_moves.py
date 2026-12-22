@@ -43,6 +43,7 @@ def holds_sword_after(clip: str) -> bool:
 
 def bake(character, library, fingers: dict) -> knight_rig.KnightRig:
     rig = knight_rig.KnightRig(character, fingers)
+    rig.blade_length = sword.BLADE_LENGTH
 
     for name, (step, arms) in daggers.CARRIED.items():
         frames = melee.library_frames(character, {melee.GRIP_SOURCE.name: library}, melee.GRIP_SOURCE.name, step)
@@ -53,10 +54,12 @@ def bake(character, library, fingers: dict) -> knight_rig.KnightRig:
 
     for name, keys in CLIPS.items():
         rig.holds = sword.HOLDS.get(name, ())
+        rig.floor_keys = sword.floor_keys(name)
         sword_rig.bake(rig, name, keys, cut=name in CUTS, hold=hold_of(name), pinned=chains.pins(name))
         rig.finish(name, chains.pins(name))
 
     rig.holds = ()
+    rig.floor_keys = sword.SCRAPING
 
     for name, (clip, before) in LINKED.items():
         bake_link(rig, name, clip, before)

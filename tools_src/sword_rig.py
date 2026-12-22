@@ -173,6 +173,11 @@ HELD = {
 HILT_SPACING = 0.0875
 # a two-handed clip whose left hand is left further than this from the hilt is a failed bake
 MAX_OFF_GAP = 0.02
+# The blade above the floor (above_floor): a rig given `floor_keys` tips the blade up until its point, `blade_length`
+# from the grip, is no lower than they say. Off by default: the clips of the short swords are as they were.
+FLOOR_ROUNDS = 6
+FLOOR_SLACK = 0.002
+STEEPEST_LIFT = 0.95
 # How a clip holds the weapons: sword and buckler; sword alone, the left arm free; both hands on the hilt.
 SHIELD, FREE, TWO_HANDS = "shield", "free", "two_hands"
 # The buckler alone (the right hand a fist: solved as SHIELD, drawn without the sword) and the buckler in both hands
@@ -394,6 +399,30 @@ def fist_within(hand_turn: Matrix, hinge: Vector, forearm: Vector) -> tuple:
     return Matrix.Rotation(-over, 3, forearm) @ hand_turn, math.degrees(over)
 
 
+def floor_at(keys: tuple, frame: float) -> float:
+    """The lowest the blade's point may be at that frame: straight from one (frame, height) key to the next."""
+    if frame <= keys[0][0]:
+        return keys[0][1]
+
+    later = next((index for index, key in enumerate(keys) if key[0] > frame), None)
+
+    if later is None:
+        return keys[-1][1]
+
+    (start, low), (end, high) = keys[later - 1], keys[later]
+
+    return low + (high - low) * (frame - start) / (end - start)
+
+
+def lifted(aim: Vector, rise: float) -> Vector:
+    """The direction with its height raised by `rise`, on the same heading."""
+    aim = aim.normalized()
+    up = min(aim.z + rise, max(aim.z, STEEPEST_LIFT))
+    level = Vector((aim.x, aim.y, 0.0))
+
+    return level.normalized() * math.sqrt(1.0 - up * up) + UP * up
+
+
 def sword_hand(blade: Vector, forearm: Vector) -> Matrix:
     side = (forearm - blade * forearm.dot(blade)).normalized()
 
@@ -454,6 +483,9 @@ class SwordRig(Rig):
         # the chest's turn (from its guard turn) the shield arm's keys are read in, in place of the chest of each
         # frame, in the clip being baked (bake's `steady`), or None
         self.steady_turn = None
+        # ((frame, lowest height of the blade's point), ...) of the clip being baked, or empty, and the blade's length
+        self.floor_keys = ()
+        self.blade_length = BLADE_REACH
 
     def restart(self) -> None:
         """Forgets what the samples solved so far left behind: the next one is the first of a clip."""
@@ -472,7 +504,7 @@ class SwordRig(Rig):
     def solve(self, pose: dict, core: dict | None = None, swinging: tuple = ()) -> dict:
         self.push = {side: (Vector(), 0.0) for side in SIDES}
         self.arms = {}
-        world = self.solve_once(pose, core, swinging)
+        world = self.above_floor(pose, core, swinging) if self.floor_keys and self.hold != DUAL else self.solve_once(pose, core, swinging)
         self.push_log.append(self.push)
         self.arm_log.append(self.arms)
         self.blade_body_log.append(self.blade_in_head_and_thighs(world))
@@ -481,6 +513,31 @@ class SwordRig(Rig):
             self.captured = world
 
         self.sample += 1
+
+        return world
+
+    def above_floor(self, pose: dict, core: dict | None, swinging: tuple) -> dict:
+        """The pose with the blade tipped up about the grip just as far as keeps its point off the floor: a sweep that
+        would go under it slides along it."""
+        limit = floor_at(self.floor_keys, self.sample / SUBSTEPS)
+        kept = dict(self.swing), dict(self.last_aim), {side: len(log) for side, log in self.wrist_log.items()}, self.off_gap
+        world = self.solve_once(pose, core, swinging)
+
+        for _ in range(FLOOR_ROUNDS):
+            hand = world["hand_r"]
+            under = limit - (hand @ MAIN_GRIP + hand.to_3x3().col[2].normalized() * self.blade_length).z
+
+            if under <= FLOOR_SLACK:
+                break
+
+            chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
+            pose = {**pose, "blade": chest_turn.transposed() @ lifted(chest_turn @ pose["blade"], under / self.blade_length)}
+            self.swing, self.last_aim, self.off_gap = dict(kept[0]), dict(kept[1]), kept[3]
+
+            for side, length in kept[2].items():
+                del self.wrist_log[side][length:]
+
+            world = self.solve_once(pose, core, swinging)
 
         return world
 
@@ -963,29 +1020,41 @@ def sword_in_hand(sample: int, grab: tuple | None) -> bool:
     return sample >= grab_sample if grab[2] else sample <= grab_sample
 
 
+def grab_error(rig: SwordRig, world: dict, weapon: str) -> dict:
+    """How the hand of a solved pose holds a weapon against how it is stowed (STOWED): the gap between the two grips,
+    the angles between the long axes and between the flats (this one signed, round the held long axis), in degrees,
+    and what would close the gap in the chest space the keys are written in: the `shift` of the wrist, the `wrist` (a key there needs no push out
+    of the trunk, which jumps) and where to `aim` the weapon (the blade, the buckler's face)."""
+    stowed_bone, stowed_grip, stowed_long, stowed_flat = STOWED[weapon]
+    held_bone, held_grip, held_long, held_flat = HELD[weapon]
+    carried = world[stowed_bone] @ rig.guard[stowed_bone].inverted()
+    hand = world[held_bone]
+    shift = carried @ (rig.joint[stowed_bone] + stowed_grip) - hand @ held_grip
+    stowed_axes = [(carried.to_3x3().normalized() @ axis).normalized() for axis in (stowed_long, stowed_flat)]
+    held_axes = [(hand.to_3x3().normalized() @ axis).normalized() for axis in (held_long, held_flat)]
+    flats = [flat - long * flat.dot(long) for long, flat in (stowed_axes, held_axes)]
+    to_chest = (world["spine_03"].to_3x3().normalized() @ rig.guard_turn["spine_03"].transposed()).transposed()
+
+    return {
+        "gap": shift.length,
+        "shift": to_chest @ shift,
+        "long": math.degrees(stowed_axes[0].angle(held_axes[0], 0.0)),
+        "flat": math.degrees(math.atan2(held_axes[0].dot(flats[1].cross(flats[0])), flats[1].dot(flats[0]))),
+        "wrist": to_chest @ (hand.translation + shift - world["spine_03"] @ rig.chest_point),
+        "aim": to_chest @ stowed_axes[0 if weapon == "sword" else 1],
+    }
+
+
 def print_grab(name: str, rig: SwordRig, world: dict, grab: tuple) -> None:
     """At the grab frame, per weapon that changes place: how far the hand holds its grip from where it is stowed and
     how far its long axis and its flat are turned from the stowed ones (the jump the weapon makes there)."""
     for weapon in grab[1]:
-        stowed_bone, stowed_grip, stowed_long, stowed_flat = STOWED[weapon]
-        held_bone, held_grip, held_long, held_flat = HELD[weapon]
-        carried = world[stowed_bone] @ rig.guard[stowed_bone].inverted()
-        hand = world[held_bone]
-        gap = (carried @ (rig.joint[stowed_bone] + stowed_grip) - hand @ held_grip).length
-        stowed_axes = [(carried.to_3x3().normalized() @ axis).normalized() for axis in (stowed_long, stowed_flat)]
-        held_axes = [(hand.to_3x3().normalized() @ axis).normalized() for axis in (held_long, held_flat)]
-        flats = [flat - long * flat.dot(long) for long, flat in (stowed_axes, held_axes)]
-        # what would close the gap, in the chest space the keys are written in: the wrist moved by `shift` (a key
-        # there needs no push out of the trunk, which jumps), the weapon aimed as stowed (the blade, the buckler's face)
-        to_chest = (world["spine_03"].to_3x3().normalized() @ rig.guard_turn["spine_03"].transposed()).transposed()
-        shift = carried @ (rig.joint[stowed_bone] + stowed_grip) - hand @ held_grip
-        wrist = to_chest @ (hand.translation + shift - world["spine_03"] @ rig.chest_point)
-        aim = to_chest @ stowed_axes[0 if weapon == "sword" else 1]
-        long_off = math.degrees(stowed_axes[0].angle(held_axes[0], 0.0))
+        error = grab_error(rig, world, weapon)
+        wrist, aim = error["wrist"], error["aim"]
         # the buckler's planks look the same turned half round
-        long_off = min(long_off, 180.0 - long_off) if weapon == "buckler" else long_off
-        print(f"GRAB {name} {weapon}: grip {gap * 100.0:.1f} cm from the stowed one, long axis off by "
-              f"{long_off:.0f} deg, flat by {math.degrees(flats[0].angle(flats[1], 0.0)):.0f} deg; "
+        long_off = min(error["long"], 180.0 - error["long"]) if weapon == "buckler" else error["long"]
+        print(f"GRAB {name} {weapon}: grip {error['gap'] * 100.0:.1f} cm from the stowed one, long axis off by "
+              f"{long_off:.0f} deg, flat by {abs(error['flat']):.0f} deg; "
               f"closed by the wrist at P({-wrist.x:.3f}, {-wrist.y:.3f}, {wrist.z:.3f}) aimed P({-aim.x:.2f}, {-aim.y:.2f}, {aim.z:.2f})")
 
 

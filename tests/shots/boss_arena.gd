@@ -4,13 +4,14 @@ extends Node3D
 ## herói no nível esperado do chefe (BossCatalog) e imprime o placar numa linha JSON. O piloto anda
 ## com a mira travada, rola ou ergue o escudo no aviso e corta nas aberturas; a reação dele varia e
 ## às vezes chega tarde, como a de gente (REACTION). Argumentos:
-## --boss=boss_2, --tactic=roll|guard|sword|magic, --seed=N, --level=N (padrão: o do chefe),
+## --boss=boss_2, --tactic=roll|guard|sword|magic|circle (corta rodando em volta, sem se defender),
+## --seed=N, --level=N (padrão: o do chefe), --prize-gear (com a arma e a roupa que ele deixa),
 ## --in-place (a luta na arena do lugar dele, no DungeonCatalog, em vez do chão liso).
 ## Simulação: --headless --fixed-fps 60. Gravação: --write-movie com --fixed-fps 60.
 
 signal finished(report: Dictionary)
 
-enum Tactic { ROLL, GUARD, SWORD, MAGIC }
+enum Tactic { ROLL, GUARD, SWORD, MAGIC, CIRCLE }
 
 const DATA_PREFIX: String = "CHEFE_DATA "
 const BOSS_ARGUMENT: String = "--boss="
@@ -18,11 +19,15 @@ const TACTIC_ARGUMENT: String = "--tactic="
 const SEED_ARGUMENT: String = "--seed="
 const LEVEL_ARGUMENT: String = "--level="
 const IN_PLACE_ARGUMENT: String = "--in-place"
+const GEAR_ARGUMENT: String = "--prize-gear"
+## As táticas de quem só bate.
+const CARELESS: Array[Tactic] = [Tactic.SWORD, Tactic.CIRCLE]
 const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"roll": Tactic.ROLL,
 	"guard": Tactic.GUARD,
 	"sword": Tactic.SWORD,
 	"magic": Tactic.MAGIC,
+	"circle": Tactic.CIRCLE,
 }
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 ## O progresso da simulação nunca toca no de quem joga.
@@ -43,7 +48,9 @@ const FIREBALL_FROM: float = 5.0
 const FIREBALL_SLICE: int = 2
 const SLASH_ACTION: StringName = &"attack_punch"
 const SHIELD_ACTION: StringName = &"attack_kick"
-const HELD_ACTIONS: Array[StringName] = [&"move_forward", &"sprint", SHIELD_ACTION, SLASH_ACTION]
+const HELD_ACTIONS: Array[StringName] = [
+	&"move_forward", &"move_right", &"sprint", SHIELD_ACTION, SLASH_ACTION
+]
 const FACING_COSINE: float = 0.9
 const AIM_HEIGHT: float = 1.1
 
@@ -51,6 +58,7 @@ const AIM_HEIGHT: float = 1.1
 @export var tactic: Tactic = Tactic.ROLL
 @export var fight_seed: int = 1
 @export var level: int = 0
+@export var has_prize_gear: bool = false
 @export var arena_radius: float = 13.0
 @export var is_standalone: bool = true
 
@@ -143,7 +151,7 @@ func _play(boss: Boss, delta: float) -> void:
 
 		return
 
-	if tactic != Tactic.SWORD and _is_threatened(boss, distance):
+	if _is_careful() and _is_threatened(boss, distance):
 		_answer(boss, to_boss)
 
 		return
@@ -162,6 +170,7 @@ func _play(boss: Boss, delta: float) -> void:
 
 	_hold(&"move_forward", distance > CUT_REACH or not _is_facing(to_boss))
 	_hold(&"sprint", distance > 8.0)
+	_hold(&"move_right", tactic == Tactic.CIRCLE and distance < CUT_REACH + 1.0)
 
 	if distance <= CUT_REACH + 0.2 and _is_facing(to_boss) and _slash_wait <= 0.0:
 		_slash_wait = SLASH_EVERY_SECONDS
@@ -190,7 +199,7 @@ func _should_wait(boss: Boss) -> bool:
 
 
 func _is_careful() -> bool:
-	return tactic != Tactic.SWORD
+	return not CARELESS.has(tactic)
 
 
 ## Escudo quando a estamina paga; senão (ou na tática de rolar) rola para o lado na hora sorteada.
@@ -314,6 +323,13 @@ func _grow_hero() -> void:
 	inventory.add_item(&"espada_longa", 1)
 	inventory.equip(&"espada_longa")
 
+	if has_prize_gear:
+		for item in BossCatalog.rewards_of(boss_id):
+			inventory.add_item(item, 1)
+			inventory.equip(item)
+
+	_vitals.refill()
+
 
 func _read_arguments() -> void:
 	for argument in OS.get_cmdline_user_args():
@@ -328,6 +344,9 @@ func _read_arguments() -> void:
 
 		if argument.begins_with(LEVEL_ARGUMENT):
 			level = int(argument.trim_prefix(LEVEL_ARGUMENT))
+
+		if argument == GEAR_ARGUMENT:
+			has_prize_gear = true
 
 		if argument == IN_PLACE_ARGUMENT:
 			_raise_place()

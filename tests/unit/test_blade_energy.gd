@@ -129,7 +129,9 @@ func test_the_blue_of_his_plates_is_running_power_too() -> void:
 
 	assert_gte(PowerWisps.surface_of(body.mesh), 0)
 	assert_eq(
-		knight.find_children("*", "PowerWisps", true, false).size(), 4, "visor, shoulders, blade"
+		knight.find_children("*", "PowerWisps", true, false).size(),
+		6,
+		"visor, shoulders, sword, daggers"
 	)
 
 
@@ -139,7 +141,10 @@ func test_the_power_goes_away_with_the_one_who_dies() -> void:
 
 	add_child_autofree(knight)
 	wisps = knight.find_children("*", "PowerWisps", true, false)[0]
-	wisps.gone = 1.0
+
+	for part: PowerWisps in knight.find_children("*", "PowerWisps", true, false):
+		part.gone = 1.0
+
 	await wait_process_frames(2)
 
 	assert_eq(wisps.shown_power(), 0.0)
