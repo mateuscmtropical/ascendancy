@@ -850,8 +850,22 @@ Status: EM ANDAMENTO (22/12), no ramo `ui/boneco-na-bolsa`
 
 - **Pedido:** "parece que tem head, body, hands e legs, mas por algum motivo tem um cloak, sendo que não deveria ter. Poderia ter um colar e um anel, por exemplo, aí eles são pra itens de boost. E no inventário falta mostrar o nível daquele item, se é raro, comum, épico, etc".
 - **Capa (decisão do Claude, referência Elden Ring):** a capa faz parte da peça do peito. A do cavaleiro vem com o peitoral dele.
-- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude.
-- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4).
+  - A capa vermelha de viagem vem com o Padded Gambeson, a única peça de peito comum que não é casaco. Vida, peso e preço das duas somados; a defesa fica em 6, o teto das peças comuns.
+  - Os dois sobretudos (Leather Long Coat e Nightwatch Overcoat) estavam no lugar da capa e foram para o corpo, como no Bloodborne.
+- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude:
+
+| Joia | Raridade | Bônus | Onde |
+|---|---|---|---|
+| Boar Tusk Cord (colar) | Common | vida +15 | loja de magia |
+| Moonwater Pendant (colar) | Rare | estamina +25 | baú da cisterna da masmorra do cavaleiro |
+| Heart of the Lake (colar) | Epic | vida +40, defesa +8 | guardião da ilha |
+| Runner's Band (anel) | Uncommon | estamina +15 | loja de magia |
+| Watchman's Signet (anel) | Rare | defesa +12 | baú da torre escondida da masmorra do cavaleiro |
+| Goblin King's Ring (anel) | Legendary | vida +40, estamina +20, defesa +12 | Grashnak |
+
+- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4): Common, Uncommon, Rare, Epic, Legendary, ao lado das estrelas.
+- **Dano das duas mãos:** com arma na esquerda o quadro mostra "Damage R / L", como o Elden Ring separa as mãos.
+- **Troca de capa:** vestir uma capa depois da outra deixava o pano 24 cm fora do lugar (mesmos nomes de osso, pais diferentes); corrigido, com teste nos dois sentidos.
 
 ## 5. Pendente (entra nas próximas versões)
 

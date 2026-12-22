@@ -42,7 +42,7 @@ func test_the_bar_lists_the_prizes_after_the_win() -> void:
 
 	assert_string_contains(_fight._bar.prize_text, "Oathbreaker")
 	assert_string_contains(_fight._bar.prize_text, "Forsworn Helm")
-	assert_string_contains(_fight._bar.prize_text, "Forsworn Tattered Cape")
+	assert_string_contains(_fight._bar.prize_text, "Forsworn Cuirass")
 
 
 func test_the_knight_leaves_his_whole_set_with_the_sword() -> void:
@@ -53,8 +53,8 @@ func test_the_knight_leaves_his_whole_set_with_the_sword() -> void:
 		assert_eq(_inventory.count_of(piece), 1, piece)
 
 
-# Pedido do dono (21/12): o set cai do chefe e o jogador veste o que caiu, as cinco
-# peças de uma vez.
+# Pedido do dono (21/12): o set cai do chefe e o jogador veste o que caiu, as quatro
+# peças de uma vez; a capa vem com o peitoral (22/12).
 func test_the_set_he_leaves_goes_on_the_hero() -> void:
 	var outfit: PlayerOutfit = _inventory.get_node(^"PlayerOutfit")
 	var vitals: Vitals = _player.get_node(^"Vitals")
@@ -69,7 +69,8 @@ func test_the_set_he_leaves_goes_on_the_hero() -> void:
 
 		assert_eq(_inventory.equipped_in(ItemCatalog.slot_of(piece)), piece)
 
-	assert_eq(outfit.worn_meshes().size(), BossPrizes.KNIGHT_SET.size(), "every piece on the body")
+	assert_eq(BossPrizes.KNIGHT_SET.size(), 4)
+	assert_eq(outfit.worn_meshes().size(), 5, "every piece on the body, and the cape")
 	assert_eq(vitals.defense, 91.0)
 
 
@@ -159,7 +160,7 @@ func test_what_he_gave_still_comes_back_after_a_restore() -> void:
 	assert_eq(other.count_of(BossCatalog.FLOOR_KEY), 1)
 	assert_eq(other.count_of(&"crownsplitter"), 1)
 	assert_eq(other.count_of(&"oathbreaker"), 1)
-	assert_eq(other.count_of(&"capa_cavaleiro"), 1)
+	assert_eq(other.count_of(&"peitoral_cavaleiro"), 1)
 
 
 # Revisão de 21/12: vencer de novo com a chave na bolsa anunciava a chave sem dar.
@@ -175,7 +176,7 @@ func test_a_second_key_is_neither_given_nor_announced() -> void:
 	assert_eq(_inventory.count_of(BossCatalog.FLOOR_KEY), 1)
 	assert_false(king._bar.prize_text.contains("First Floor Key"), king._bar.prize_text)
 	assert_string_contains(king._bar.prize_text, "Crownsplitter")
-	assert_signal_emit_count(_inventory, "item_picked_up", 1, "only the axe in the corner")
+	assert_signal_emit_count(_inventory, "item_picked_up", 2, "the axe and the ring in the corner")
 
 
 func test_restoring_in_the_middle_of_the_fight_puts_everything_back() -> void:

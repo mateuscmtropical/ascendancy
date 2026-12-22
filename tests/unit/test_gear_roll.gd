@@ -28,7 +28,7 @@ func test_the_same_kind_rolls_different_tiers() -> void:
 	var rng: RandomNumberGenerator = _seeded(11)
 	var tiers: Dictionary[int, bool] = {}
 
-	for draw in range(DRAWS):
+	for draw in range(DRAWS * 5):
 		var piece: StringName = GearRoll.drop_from(GearRoll.Source.THIEF, rng)
 
 		if GearRoll.kind_of(piece) == &"sobretudo_couro":
@@ -75,7 +75,7 @@ func test_a_rolled_piece_is_worn_and_sold_like_any_item() -> void:
 	inventory.add_item(piece, 1)
 	inventory.equip(piece)
 
-	assert_eq(inventory.equipped_in(ItemCatalog.Slot.CLOAK), piece)
+	assert_eq(inventory.equipped_in(ItemCatalog.Slot.BODY), piece)
 	assert_eq(inventory.total_stat(ItemCatalog.Stat.DEFENSE), 25.0)
 	assert_eq(ItemCatalog.sell_price(piece), GearRoll.VALUE_BY_TIER[4] / 2)
 	assert_eq(inventory.items_in(ItemCatalog.Tab.APPAREL), [piece])

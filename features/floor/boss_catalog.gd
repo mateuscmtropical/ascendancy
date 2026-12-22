@@ -23,7 +23,8 @@ extends RefCounted
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
+## magic_share, quanto da magia passa; set, a roupa que deixa além da arma;
+## jewel, o colar ou anel (Jewels); fora do comum de Boss,
 ## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
 ## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
 ## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
@@ -51,6 +52,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Como o Illfang: dois guardas, que voltam uma vez na fase 2.
 		"guards": {1: 2, 2: 2},
 		"prize": &"crownsplitter",
+		"jewel": &"anel_rei",
 		"gives_key": true,
 		"moves":
 		{
@@ -190,6 +192,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 0.8,
 		"phases": 1,
 		"prize": &"tidewarden",
+		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
 		"outfit":
 		{
@@ -453,7 +456,7 @@ static func has_stacked_bar(id: StringName) -> bool:
 	return of(id).has("phase_shares")
 
 
-## O que se ganha ao vencer: a arma do chefe, o set dele (se tem) e, no do andar, a chave.
+## O que se ganha ao vencer: a arma do chefe, o set e a joia dele (se tem) e, no do andar, a chave.
 static func rewards_of(boss_id: StringName) -> Array[StringName]:
 	var boss: Dictionary = of(boss_id)
 	var rewards: Array[StringName] = []
@@ -463,6 +466,9 @@ static func rewards_of(boss_id: StringName) -> Array[StringName]:
 
 	rewards.append(boss["prize"])
 	rewards.append_array(boss.get("set", []))
+
+	if boss.has("jewel"):
+		rewards.append(boss["jewel"])
 
 	if boss.get("gives_key", false):
 		rewards.append(FLOOR_KEY)

@@ -131,7 +131,7 @@ func set_god_mode(is_on: bool) -> void:
 ## One of every item the bag misses (the admin skips the bag's limit), the whole map open and
 ## intelligence for every spell.
 func unlock_all() -> void:
-	var items: Array = ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys()
+	var items: Array = ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys() + Jewels.ITEMS.keys()
 	var wanted_mind: int = HeroAttributes.INTELLIGENCE_BY_SPELL.values().max()
 	var mind: String = HeroAttributes.NAME_BY_STAT[HeroAttributes.Stat.INTELLIGENCE]
 

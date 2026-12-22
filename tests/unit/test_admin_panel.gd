@@ -189,7 +189,9 @@ func test_unlock_all_gives_every_spell_item_and_the_whole_map() -> void:
 	_panel.unlock_all()
 	_panel.unlock_all()
 
-	for item: StringName in ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys():
+	for item: StringName in (
+		ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys() + Jewels.ITEMS.keys()
+	):
 		assert_gt(bag.count_of(item), 0, item)
 
 	assert_eq(bag.count_of(&"bread"), AdminPanel.CONSUMABLE_PILE, "a second click adds nothing")
