@@ -845,6 +845,26 @@ Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
 - **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
 - **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
 
+### P59 — Sem lugar de capa; colar e anel no lugar, e a raridade à vista no inventário (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `ui/boneco-na-bolsa`
+
+- **Pedido:** "parece que tem head, body, hands e legs, mas por algum motivo tem um cloak, sendo que não deveria ter. Poderia ter um colar e um anel, por exemplo, aí eles são pra itens de boost. E no inventário falta mostrar o nível daquele item, se é raro, comum, épico, etc".
+- **Capa (decisão do Claude, referência Elden Ring):** a capa faz parte da peça do peito. A do cavaleiro vem com o peitoral dele.
+- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude.
+- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4).
+
+### P60 — Espada das costas sacada e guardada pelas costas (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `chefe/cavaleiro-fases`
+
+- **Pedido:** com o set do cavaleiro, "a animação dele equipando e desequipando a espada está na cintura, mesmo ele colocando nas costas, não faz sentido isso".
+- **Causa:** a espada grande passou a ficar nas costas (`WeaponMounts.BACK_WEAPONS`), mas sacar e guardar ainda tocam os clipes da bainha da cintura.
+
+### P61 — O penacho do cavaleiro é poder saindo, não cabelo fixo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
+
+- **Pedido:** "o cabelo está meio zoado, e o cabelo também é poder saindo em formato desse cabelo, não é fixo". O print mostra fios duros, de um vermelho chapado, e a segunda mecha solta no ombro esquerdo.
+- **Regra:** o formato fica (a figura do dono); a matéria muda, como o azul da espada (P53).
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).

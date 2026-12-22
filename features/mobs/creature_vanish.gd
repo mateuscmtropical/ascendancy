@@ -71,6 +71,8 @@ var is_burned: bool = false
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _meshes: Array[GeometryInstance3D] = []
+## O poder azul do cavaleiro, de material próprio: some junto com o corpo.
+var _wisps: Array[Node] = []
 
 
 ## Toca o fim em body (com os meshes dele e o AnimationPlayer, se tiver) e chama done no fim.
@@ -87,6 +89,7 @@ func play(
 	var start_scale: Vector3 = body.scale
 
 	_meshes = meshes
+	_wisps = body.find_children("*", "PowerWisps", true, false)
 
 	for mesh in meshes:
 		_take_materials(mesh)
@@ -212,6 +215,9 @@ func _fade(share: float) -> void:
 		color.a = _base_colors[index].a * (1.0 - share)
 		_materials[index].albedo_color = color
 		_materials[index].emission_energy_multiplier = glow
+
+	for wisps: PowerWisps in _wisps.filter(is_instance_valid):
+		wisps.gone = share
 
 	if share >= SHADOW_OFF_SHARE:
 		for mesh in _meshes:
