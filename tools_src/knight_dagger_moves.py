@@ -49,83 +49,100 @@ GUARD_D_BREATH = pose(GUARD_D, pelvis=P(0.0, -0.02, -0.235), chest=T(-18, 24), s
 # carried on the move: the hands low by the ribs, the points ahead
 CARRY_D = pose(GUARD_D, sword=P(0.31, 0.14, -0.28), blade=P(-0.15, 0.90, 0.40), shield=P(-0.31, 0.20, -0.26), face=P(0.15, 0.90, 0.40))
 
-# a cut of the right hand, from over the shoulder down across; the left hand goes up behind as it lands
+# a cut of the right hand: the weight goes back over the rear foot with the arm flung out behind (COCK), the front foot
+# lunges and the hips open with the arm still trailing (DRIVE), the blade crosses at arm's length (HIT) and the trunk
+# is dragged round after it, which already winds up the other hand (THROUGH)
+LUNGE_L = {"foot_l": P(-0.10, 0.74, 0.0), "sole_l": T(6), "foot_r": P(0.17, -0.34, 0.0), "sole_r": T(-28, 34)}
+LUNGE_R = {"foot_l": P(-0.15, -0.26, 0.0), "sole_l": T(28, 34), "foot_r": P(0.12, 0.62, 0.0), "sole_r": T(-6)}
+# a foot on its way past the other one
+PASS_R, PASS_L = {"foot_r": P(0.18, 0.16, 0.10)}, {"foot_l": P(-0.16, 0.20, 0.10)}
 CUT_COCK = pose(
-    GUARD_D, pelvis=P(0.03, -0.08, -0.22), hips=T(-44, 6), chest=T(-68, 8, -4), head=T(-6, 2),
-    sword=P(0.40, -0.06, 0.14), blade=P(0.10, -0.35, 0.93), elbow_r=P(1.0, -0.4, 0.1),
-    shield=P(-0.12, 0.34, -0.10), face=P(0.50, 0.60, 0.60),
+    GUARD_D, pelvis=P(0.07, -0.20, -0.24), hips=T(-56, 2), chest=T(-98, 0, -8), head=T(-4, 4),
+    sword=P(0.46, -0.06, 0.26), blade=P(0.45, -0.50, 0.74), elbow_r=P(1.0, -0.4, 0.1),
+    shield=P(-0.08, 0.44, -0.02), face=P(0.40, 0.80, 0.45), foot_l=P(-0.11, 0.18, 0.06),
+)
+CUT_COCK_DEEP = pose(CUT_COCK, pelvis=P(0.08, -0.24, -0.28), chest=T(-106, 0, -9))
+CUT_DRIVE = pose(
+    CUT_COCK, pelvis=P(0.02, 0.14, -0.30), hips=T(-16, 14), chest=T(-66, 14, -6), head=T(0, 4), sword=P(0.46, 0.06, 0.20),
+    shield=P(-0.24, 0.28, -0.06), **LUNGE_L,
 )
 CUT_HIT = pose(
-    GUARD_D, pelvis=P(0.0, 0.14, -0.27), hips=T(-2, 14), chest=T(14, 26, 4), head=T(4, 4),
-    sword=P(0.12, 0.46, -0.02), blade=P(-0.15, 0.95, 0.25), elbow_r=P(0.7, -0.2, -0.7),
-    shield=P(-0.36, 0.04, -0.04), face=P(-0.10, 0.20, 0.97), elbow_l=P(-1.0, -0.4, -0.2),
-    foot_l=P(-0.10, 0.54, 0.0), sole_r=T(-25, 30),
+    GUARD_D, pelvis=P(0.0, 0.30, -0.34), hips=T(6, 18), chest=T(18, 36, 5), head=T(4, 0),
+    sword=P(0.16, 0.49, 0.0), blade=P(-0.10, 0.96, 0.18), elbow_r=P(0.8, -0.2, -0.6),
+    shield=P(-0.44, 0.02, 0.06), face=P(-0.35, -0.10, 0.93), elbow_l=P(-1.0, -0.4, 0.0), **LUNGE_L,
 )
 CUT_THROUGH = pose(
-    CUT_HIT, pelvis=P(-0.02, 0.20, -0.30), hips=T(14, 16), chest=T(44, 30, 6), head=T(10, 4),
-    sword=P(0.02, 0.45, -0.20), blade=P(-0.80, 0.55, -0.25), elbow_r=P(0.8, 0.0, -0.6),
-    shield=P(-0.40, -0.04, 0.12), face=P(-0.10, -0.30, 0.95), elbow_l=P(-1.0, -0.4, 0.1),
+    CUT_HIT, pelvis=P(-0.04, 0.37, -0.40), hips=T(28, 20), chest=T(64, 42, 9), head=T(10, 0),
+    sword=P(-0.02, 0.44, -0.20), blade=P(-0.88, 0.40, -0.25), elbow_r=P(0.8, 0.0, -0.6),
+    shield=P(-0.46, -0.04, 0.24), face=P(-0.45, -0.50, 0.74), elbow_l=P(-1.0, -0.4, 0.1),
 )
-BACK_HIT, BACK_THROUGH = other_side(CUT_HIT), other_side(CUT_THROUGH)
-CUT_REST = pose(CUT_THROUGH, chest=T(34, 28, 4), shield=P(-0.32, 0.14, -0.16), face=P(0.10, 0.70, 0.70))
-BACK_REST = other_side(CUT_REST)
+CUT_REST = pose(CUT_THROUGH, chest=T(48, 36, 6), shield=P(-0.34, 0.14, -0.14), face=P(0.10, 0.70, 0.70))
+# the same cut of the left hand, the right foot coming through under it
+BACK_DRIVE = {**other_side(pose(CUT_DRIVE, pelvis=P(0.0, 0.20, -0.34), chest=T(-50, 24, -4))), **LUNGE_R}
+BACK_HIT = {**other_side(pose(CUT_HIT, pelvis=P(0.0, 0.22, -0.36))), **LUNGE_R}
+BACK_THROUGH = {**other_side(pose(CUT_THROUGH, pelvis=P(0.04, 0.28, -0.42))), **LUNGE_R}
+BACK_REST = {**other_side(pose(CUT_REST, pelvis=P(0.03, 0.24, -0.36))), **LUNGE_R}
+# from the right foot ahead back to the guard, one foot at a time
+R_FOOT_BACK = {"foot_r": P(0.18, 0.14, 0.08)}
+R_FOOT_HOME = {"foot_r": P(0.17, -0.30, 0.0), "foot_l": P(-0.14, -0.10, 0.0)}
+L_FOOT_OUT = {"foot_l": P(-0.12, 0.10, 0.06)}
 
 # both points driven ahead out of a crouch
 STAB_COCK = pose(
-    GUARD_D, pelvis=P(0.0, -0.14, -0.38), hips=T(-14, 22), chest=T(-10, 32), head=T(0, -12),
-    **both_arms(P(0.30, -0.04, -0.24), P(-0.05, 0.95, 0.30), P(0.7, -0.9, 0.1)), sole_r=T(-30, 40),
+    GUARD_D, pelvis=P(0.0, -0.22, -0.40), hips=T(-14, 24), chest=T(-10, 34), head=T(0, -14),
+    **both_arms(P(0.36, -0.12, -0.12), P(-0.05, 0.95, 0.20), P(0.7, -0.9, 0.2)), foot_l=P(-0.11, 0.24, 0.0), sole_r=T(-30, 44),
 )
 STAB_HIT = pose(
-    GUARD_D, pelvis=P(0.0, 0.34, -0.36), hips=T(0, 18), chest=T(0, 34), head=T(0, -6),
-    **both_arms(P(0.12, 0.44, 0.14), P(-0.05, 0.85, 0.50), P(0.8, -0.2, -0.6)), foot_l=P(-0.10, 0.88, 0.0), sole_r=T(-25, 42),
+    GUARD_D, pelvis=P(0.0, 0.42, -0.42), hips=T(0, 24), chest=T(0, 42), head=T(0, -12),
+    **both_arms(P(0.11, 0.50, 0.18), P(-0.05, 0.82, 0.56), P(0.8, -0.2, -0.6)), foot_l=P(-0.10, 0.96, 0.0), sole_r=T(-25, 48),
 )
-STAB_HOLD = pose(STAB_HIT, pelvis=P(0.0, 0.38, -0.39), chest=T(0, 37))
+STAB_HOLD = pose(STAB_HIT, pelvis=P(0.0, 0.46, -0.46), chest=T(0, 46))
 
 # the arms wound across the chest, then flung out level: the turn itself is the model's
 WHIRL_COCK = pose(
-    GUARD_D, pelvis=P(0.02, -0.04, -0.32), hips=T(-40, 12), chest=T(-74, 18), head=T(-4, 2),
+    GUARD_D, pelvis=P(0.04, -0.10, -0.40), hips=T(-46, 18), chest=T(-86, 28), head=T(-4, -2),
     sword=P(0.05, 0.44, -0.04), blade=P(-0.80, 0.55, 0.20), elbow_r=P(0.8, 0.2, -0.5),
     shield=P(-0.03, 0.42, -0.18), face=P(0.80, 0.55, 0.20), elbow_l=P(-0.8, 0.1, -0.6),
 )
 WHIRL_OUT = pose(
-    GUARD_D, pelvis=P(0.0, 0.0, -0.28), hips=T(0, 10), chest=T(0, 12), head=T(6, 2),
-    **both_arms(P(0.54, 0.24, -0.08), P(0.70, 0.70, 0.05), P(0.5, -0.8, -0.3)), foot_l=P(-0.14, 0.26, 0.0), foot_r=P(0.18, -0.24, 0.0),
+    GUARD_D, pelvis=P(0.0, 0.0, -0.32), hips=T(0, 12), chest=T(0, 16), head=T(6, 0),
+    **both_arms(P(0.62, 0.20, -0.02), P(0.86, 0.50, 0.05), P(0.5, -0.8, -0.2)), foot_l=P(-0.20, 0.30, 0.0), foot_r=P(0.24, -0.28, 0.0),
 )
 
-# both daggers up and out, then brought down across each other
+# both daggers up and out with the chest thrown open, then brought down across each other with all of him behind them
 CROSS_COCK = pose(
-    GUARD_D, pelvis=P(0.0, 0.04, -0.16), hips=T(-10, 2), chest=T(-6, -10), head=T(0, 8),
-    **both_arms(P(0.36, 0.0, 0.22), P(0.20, -0.45, 0.87), P(1.0, -0.2, 0.3)),
+    GUARD_D, pelvis=P(0.0, -0.02, -0.10), hips=T(-10, -4), chest=T(-6, -22), head=T(0, 14),
+    **both_arms(P(0.44, -0.04, 0.32), P(0.40, -0.45, 0.80), P(1.0, -0.2, 0.3)),
 )
 CROSS_HIT = pose(
-    GUARD_D, pelvis=P(0.0, 0.26, -0.32), hips=T(-2, 16), chest=T(-2, 32), head=T(0, 2),
-    sword=P(0.08, 0.45, 0.04), blade=P(-0.35, 0.90, 0.25), elbow_r=P(0.8, -0.2, -0.6),
-    shield=P(-0.08, 0.43, -0.04), face=P(0.35, 0.90, 0.25), elbow_l=P(-0.8, -0.2, -0.6), foot_l=P(-0.10, 0.72, 0.0), sole_r=T(-25, 36),
+    GUARD_D, pelvis=P(0.0, 0.34, -0.38), hips=T(-2, 20), chest=T(-2, 40), head=T(0, -4),
+    sword=P(0.08, 0.48, 0.04), blade=P(-0.35, 0.90, 0.25), elbow_r=P(0.8, -0.2, -0.6),
+    shield=P(-0.08, 0.46, -0.04), face=P(0.35, 0.90, 0.25), elbow_l=P(-0.8, -0.2, -0.6), foot_l=P(-0.10, 0.82, 0.0), sole_r=T(-25, 42),
 )
 CROSS_THROUGH = pose(
-    CROSS_HIT, pelvis=P(0.0, 0.32, -0.40), chest=T(-2, 42), sword=P(0.01, 0.46, -0.10), blade=P(-0.75, 0.60, -0.10),
-    shield=P(-0.01, 0.44, -0.19), face=P(0.75, 0.60, -0.10),
+    CROSS_HIT, pelvis=P(0.0, 0.40, -0.48), chest=T(-2, 54), head=T(0, -14), sword=P(-0.03, 0.46, -0.12), blade=P(-0.85, 0.48, -0.10),
+    shield=P(0.03, 0.44, -0.21), face=P(0.85, 0.48, -0.10),
 )
 
 # swept along the ground
 RAKE_COCK = pose(
-    CUT_COCK, pelvis=P(0.04, -0.06, -0.42), hips=T(-40, 18), chest=T(-64, 34), head=T(-4, -14),
-    sword=P(0.44, 0.04, -0.12), blade=P(0.70, 0.40, 0.10), sole_r=T(-34, 40),
+    CUT_COCK, pelvis=P(0.06, -0.14, -0.46), hips=T(-50, 20), chest=T(-88, 36, -4), head=T(-4, -16),
+    sword=P(0.48, 0.02, -0.06), blade=P(0.80, -0.10, 0.10), foot_l=P(-0.11, 0.30, 0.0), sole_r=T(-34, 40),
 )
-RAKE_HIT = pose(CUT_HIT, pelvis=P(0.0, 0.16, -0.46), hips=T(-2, 22), chest=T(12, 46), head=T(4, -16), sword=P(0.14, 0.45, -0.12), blade=P(-0.15, 0.98, 0.0))
-RAKE_THROUGH = pose(CUT_THROUGH, pelvis=P(-0.02, 0.20, -0.46), chest=T(48, 42), head=T(10, -14), blade=P(-0.85, 0.50, 0.0))
+RAKE_HIT = pose(CUT_HIT, pelvis=P(0.0, 0.28, -0.52), hips=T(2, 26), chest=T(14, 54), head=T(4, -22), sword=P(0.16, 0.48, -0.10), blade=P(-0.10, 0.99, 0.0))
+RAKE_THROUGH = pose(CUT_THROUGH, pelvis=P(-0.04, 0.34, -0.54), chest=T(66, 52, 6), head=T(10, -18), blade=P(-0.92, 0.38, 0.0))
 
 # cut upward and gone: the leap back starts from the front foot
 PART_COCK = pose(
-    CUT_COCK, pelvis=P(0.0, 0.0, -0.36), hips=T(-26, 18), chest=T(-46, 32), head=T(0, -10),
-    sword=P(0.26, 0.16, -0.40), blade=P(0.20, 0.90, -0.30), elbow_r=P(0.8, -0.7, -0.2),
+    CUT_COCK, pelvis=P(0.03, -0.04, -0.42), hips=T(-34, 20), chest=T(-60, 36), head=T(0, -12),
+    sword=P(0.30, 0.10, -0.38), blade=P(0.40, 0.70, -0.40), elbow_r=P(0.8, -0.7, -0.2), foot_l=P(-0.11, 0.34, 0.0),
 )
-PART_HIT = pose(CUT_HIT, pelvis=P(0.0, 0.14, -0.18), chest=T(12, 6), head=T(2, 4), sword=P(0.14, 0.46, 0.04), blade=P(0.0, 0.85, 0.52))
+PART_HIT = pose(CUT_HIT, pelvis=P(0.0, 0.20, -0.14), hips=T(6, 6), chest=T(16, -4), head=T(2, 6), sword=P(0.14, 0.45, 0.14), blade=P(0.0, 0.78, 0.62), foot_l=P(-0.10, 0.56, 0.0))
 PART_AIR = pose(
-    GUARD_D, pelvis=P(0.0, -0.04, -0.14), hips=T(-20, 16), chest=T(-14, 30), foot_l=P(-0.11, 0.34, 0.16), sole_l=T(8, 20),
-    foot_r=P(0.17, -0.16, 0.12), sole_r=T(-35, 40),
+    GUARD_D, pelvis=P(0.0, -0.06, -0.14), hips=T(-20, 18), chest=T(-14, 34), foot_l=P(-0.11, 0.40, 0.18), sole_l=T(8, 20),
+    foot_r=P(0.17, -0.20, 0.12), sole_r=T(-35, 40),
 )
-PART_LAND = pose(GUARD_D, pelvis=P(0.0, -0.06, -0.38), chest=T(-18, 32))
+PART_LAND = pose(GUARD_D, pelvis=P(0.0, -0.10, -0.44), chest=T(-18, 38))
 
 # the leap that comes down in the cross
 LEAP_CROUCH = pose(GUARD_D, pelvis=P(0.0, -0.08, -0.42), hips=T(-16, 26), chest=T(-14, 38), head=T(0, -16), sole_r=T(-30, 45))
@@ -188,33 +205,34 @@ CLIPS = {
     ],
     # 0.75 and 1.05 s
     "twin_fangs": [
-        (0, GUARD_D), (11, CUT_COCK), (19.5, pose(CUT_COCK, chest=T(-74, 8, -4))), (22.5, CUT_HIT), (25, CUT_THROUGH), (28.5, CUT_THROUGH),
-        (31.5, BACK_HIT), (34, BACK_THROUGH), (39, BACK_THROUGH), (47, BACK_REST), (52, FEET_BACK), (55, FEET_HOME), (60, GUARD_D),
+        (0, GUARD_D), (11, CUT_COCK), (17.5, CUT_COCK_DEEP), (20, CUT_DRIVE), (22.5, CUT_HIT), (25.5, CUT_THROUGH), (27, PASS_R),
+        (29, BACK_DRIVE), (31.5, BACK_HIT), (34.5, BACK_THROUGH), (39, BACK_THROUGH), (46, BACK_REST), (49, R_FOOT_BACK), (52, R_FOOT_HOME),
+        (56, L_FOOT_OUT), (60, GUARD_D),
     ],
     # 0.8 s
     "viper_lunge": [
-        (0, GUARD_D), (10, STAB_COCK), (20, pose(STAB_COCK, pelvis=P(0.0, -0.18, -0.42))), (24, STAB_HIT), (28, STAB_HOLD), (38, STAB_HOLD),
+        (0, GUARD_D), (10, STAB_COCK), (20, pose(STAB_COCK, pelvis=P(0.0, -0.26, -0.45))), (24, STAB_HIT), (28, STAB_HOLD), (38, STAB_HOLD),
         (46, FEET_BACK), (49, FEET_HOME), (54, GUARD_D),
     ],
     # 0.85 and 1.15 s; the model turns right round between 0.7 and 1.25 s (KnightModel.SPIN_SECONDS)
     "whirling_fangs": [
-        (0, GUARD_D), (11, WHIRL_COCK), (20, pose(WHIRL_COCK, chest=T(-80, 20))), (24, WHIRL_OUT), (36, WHIRL_OUT), (42, CROSS_THROUGH), (52, CROSS_THROUGH),
+        (0, GUARD_D), (11, WHIRL_COCK), (20, pose(WHIRL_COCK, chest=T(-94, 30))), (24, WHIRL_OUT), (36, WHIRL_OUT), (42, CROSS_THROUGH), (52, CROSS_THROUGH),
         (57, FEET_BACK), (60, FEET_HOME), (66, GUARD_D),
     ],
     # 0.8, 1.0, 1.2 and, held back, 1.6 s
     "fang_flurry": [
-        (0, GUARD_D), (11, CUT_COCK), (21, pose(CUT_COCK, chest=T(-74, 8, -4))), (24, CUT_HIT), (26.5, CUT_THROUGH), (30, BACK_HIT), (32.5, BACK_THROUGH),
-        (36, CUT_HIT), (38, CUT_THROUGH), (43, CROSS_COCK), (45.5, CROSS_COCK), (48, CROSS_HIT), (51, CROSS_THROUGH), (64, CROSS_THROUGH),
-        (74, FEET_BACK), (77, FEET_HOME), (84, GUARD_D),
+        (0, GUARD_D), (11, CUT_COCK), (19, CUT_COCK_DEEP), (21.5, CUT_DRIVE), (24, CUT_HIT), (26, CUT_THROUGH), (27, PASS_R),
+        (30, BACK_HIT), (32, BACK_THROUGH), (33, PASS_L), (36, CUT_HIT), (38, CUT_THROUGH), (42.5, CROSS_COCK), (45.5, CROSS_COCK),
+        (48, CROSS_HIT), (51, CROSS_THROUGH), (64, CROSS_THROUGH), (74, FEET_BACK), (77, FEET_HOME), (84, GUARD_D),
     ],
     # 0.7 s
     "low_rake": [
-        (0, GUARD_D), (10, RAKE_COCK), (18, pose(RAKE_COCK, chest=T(-70, 36))), (21, RAKE_HIT), (24, RAKE_THROUGH), (31, RAKE_THROUGH),
-        (38, FEET_BACK), (41, FEET_HOME), (48, GUARD_D),
+        (0, GUARD_D), (10, RAKE_COCK), (16.5, pose(RAKE_COCK, pelvis=P(0.07, -0.17, -0.49), chest=T(-95, 37, -4))),
+        (21, RAKE_HIT), (24, RAKE_THROUGH), (31, RAKE_THROUGH), (38, FEET_BACK), (41, FEET_HOME), (48, GUARD_D),
     ],
     # 0.7 s, then he is off the ground from 0.75 to 1.1 s
     "parting_cut": [
-        (0, GUARD_D), (10, PART_COCK), (18, pose(PART_COCK, chest=T(-50, 34))), (21, PART_HIT), (24, PART_HIT), (28, PART_AIR), (33, PART_LAND), (38, PART_LAND), (48, GUARD_D),
+        (0, GUARD_D), (10, PART_COCK), (18, pose(PART_COCK, chest=T(-66, 38))), (21, PART_HIT), (24, PART_HIT), (28, PART_AIR), (33, PART_LAND), (38, PART_LAND), (48, GUARD_D),
     ],
     # 1.0 s, in the air from 0.5 s
     "falling_scissors": [
