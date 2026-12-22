@@ -19,6 +19,7 @@ const POWER_MATERIAL: String = "M_KnightPower"
 const POWER_PARAMETER: StringName = &"power"
 const BURN_PARAMETER: StringName = &"burn"
 const DRIFT_PARAMETER: StringName = &"drift"
+const GONE_PARAMETER: StringName = &"gone"
 ## A força mostrada sobe depressa no golpe e assenta devagar (por segundo).
 const RISE_RATE: float = 9.0
 const FALL_RATE: float = 2.2
@@ -34,6 +35,10 @@ const JUMP: float = 3.0
 ## Quanto as línguas acendem sem força nenhuma e com toda ela.
 const BURN_RANGE: Vector2 = Vector2(0.42, 1.12)
 const ROWS: int = 6
+## Os dois triângulos de cada fileira da língua.
+const CORNERS: Array[Vector2] = [
+	Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)
+]
 const WIDTH_SHARE: float = 0.3
 ## Quanto da língua nasce para dentro da peça.
 const ROOTED: float = 0.12
@@ -46,6 +51,9 @@ const REACH: float = 0.7
 var power: float = HELD:
 	set(value):
 		power = clampf(value, 0.0, 1.0)
+
+## Quanto o dono já sumiu ao morrer (CreatureVanish), de 0 a 1: os fiapos e o azul vão com ele.
+var gone: float = 0.0
 
 ## A malha que acende junto e o ponto cuja velocidade conta (sem ele, o próprio nó).
 var lit: MeshInstance3D
@@ -98,7 +106,7 @@ static func ignite(root: Node, strength: float) -> void:
 
 ## A força que se vê agora: a pedida mais a do movimento.
 func shown_power() -> float:
-	return _shown
+	return _shown * (1.0 - gone)
 
 
 func _process(delta: float) -> void:
@@ -129,13 +137,16 @@ func _show_power() -> void:
 	var lag: Vector3 = (-_velocity * LAG_SECONDS).limit_length(MOST_LAG)
 	var drift: Vector3 = Vector3.UP * RISE_REACH * (0.5 + _shown) + lag
 
-	set_instance_shader_parameter(BURN_PARAMETER, lerpf(BURN_RANGE.x, BURN_RANGE.y, _shown))
+	set_instance_shader_parameter(
+		BURN_PARAMETER, lerpf(BURN_RANGE.x, BURN_RANGE.y, _shown) * (1.0 - gone)
+	)
 
 	if is_inside_tree():
 		set_instance_shader_parameter(DRIFT_PARAMETER, global_basis.inverse() * drift)
 
 	if lit != null:
 		lit.set_instance_shader_parameter(POWER_PARAMETER, _shown)
+		lit.set_instance_shader_parameter(GONE_PARAMETER, gone)
 
 
 ## A superfície de poder da malha, ou -1.
@@ -165,13 +176,11 @@ static func build(roots: Array[Array], variety: int) -> ArrayMesh:
 
 
 static func _add_tongue(tool: SurfaceTool, root: Vector3, way: Vector3, variety: float) -> void:
-	for row in ROWS:
-		for corner: Vector2 in [
-			Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)
-		]:
-			var tip_share: float = (row + corner.y) / ROWS
+	for index in ROWS * CORNERS.size():
+		var corner: Vector2 = CORNERS[index % CORNERS.size()]
+		var tip_share: float = (index / CORNERS.size() + corner.y) / ROWS
 
-			tool.set_normal(way.normalized())
-			tool.set_uv(Vector2(corner.x, tip_share))
-			tool.set_uv2(Vector2(variety, way.length() * WIDTH_SHARE))
-			tool.add_vertex(root + way * (tip_share - ROOTED))
+		tool.set_normal(way.normalized())
+		tool.set_uv(Vector2(corner.x, tip_share))
+		tool.set_uv2(Vector2(variety, way.length() * WIDTH_SHARE))
+		tool.add_vertex(root + way * (tip_share - ROOTED))

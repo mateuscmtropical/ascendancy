@@ -63,19 +63,19 @@ func test_power_is_weak_on_the_back_fair_in_the_hand_and_strong_in_a_cut() -> vo
 	hands.set_armed(false)
 	await wait_process_frames(3)
 
-	assert_almost_eq(hands._energy.power, PowerWisps.STOWED, 0.001)
+	assert_almost_eq(hands._carried.main_energy().power, PowerWisps.STOWED, 0.001)
 
 	hands.set_armed(true)
 	await wait_process_frames(3)
 
-	assert_almost_eq(hands._energy.power, PowerWisps.HELD, 0.001)
+	assert_almost_eq(hands._carried.main_energy().power, PowerWisps.HELD, 0.001)
 
 	hands._fighter.request_attack(UnarmedFighter.Attack.SLASH)
 
 	for frame in 90:
 		hands._fighter.advance(1.0 / 60.0)
 		await wait_process_frames(1)
-		strongest = maxf(strongest, hands._energy.power)
+		strongest = maxf(strongest, hands._carried.main_energy().power)
 
 	assert_almost_eq(strongest, PowerWisps.CUTTING, 0.001)
 
@@ -131,3 +131,17 @@ func test_the_blue_of_his_plates_is_running_power_too() -> void:
 	assert_eq(
 		knight.find_children("*", "PowerWisps", true, false).size(), 4, "visor, shoulders, blade"
 	)
+
+
+func test_the_power_goes_away_with_the_one_who_dies() -> void:
+	var knight: KnightModel = KNIGHT.instantiate()
+	var wisps: PowerWisps
+
+	add_child_autofree(knight)
+	wisps = knight.find_children("*", "PowerWisps", true, false)[0]
+	wisps.gone = 1.0
+	await wait_process_frames(2)
+
+	assert_eq(wisps.shown_power(), 0.0)
+	assert_eq(wisps.get_instance_shader_parameter(PowerWisps.BURN_PARAMETER), 0.0)
+	assert_eq(wisps.lit.get_instance_shader_parameter(PowerWisps.GONE_PARAMETER), 1.0)

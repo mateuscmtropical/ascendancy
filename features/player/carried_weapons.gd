@@ -136,8 +136,14 @@ func cut(is_main_cutting: bool, is_off_cutting: bool) -> void:
 	_run_ribbon(main_trail, is_main_cutting)
 	_run_ribbon(off_trail, is_off_cutting)
 
-	for entry in _energies.filter(func(item: Array) -> bool: return is_instance_valid(item[0])):
-		entry[0].power = BladeEnergy.power_of(entry[2], entry[1].is_cutting_now())
+	for entry in _energies:
+		if is_instance_valid(entry[0]):
+			entry[0].power = BladeEnergy.power_of(entry[2], entry[1].is_cutting_now())
+
+
+## The power of the right hand's blade, null if it has none.
+func main_energy() -> BladeEnergy:
+	return _energies[0][0] if not _energies.is_empty() else null
 
 
 ## The blade at the start of this cut and now (BladeTrail.sweep), the right one's if both cut.

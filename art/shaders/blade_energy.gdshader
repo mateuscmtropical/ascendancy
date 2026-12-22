@@ -17,6 +17,8 @@ uniform float ripple_reach = 0.007;
 uniform float dim_side = 0.62;
 // 0 a 1: guardada, na mão, no golpe, em fúria (PowerWisps.power).
 instance uniform float power = 0.5;
+// 0 a 1: quanto o dono dela já sumiu ao morrer (PowerWisps.gone); o ruído a rói até não sobrar nada.
+instance uniform float gone = 0.0;
 
 varying float across;
 varying float is_drawing;
@@ -60,5 +62,6 @@ void fragment() {
 
 	ALBEDO = texture(heat_ramp, vec2(heat, 0.5)).rgb * energy * side_strength * facing;
 	ALPHA = is_drawing > 0.5 ? 1.0 : step(across, 0.80 + ragged * 0.6);
+	ALPHA *= step(gone * 1.01, coarse);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
