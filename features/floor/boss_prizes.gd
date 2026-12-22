@@ -6,7 +6,9 @@ extends RefCounted
 ## tipo do catálogo, melhor que a da loja: 15 a 25% mais força pelo mesmo peso. Números do Claude,
 ## o dono não escolheu. Sete ainda usam o modelo da arma comum do tipo; a do cavaleiro tem modelo
 ## próprio. O cavaleiro deixa também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais
-## defesa que a peça de ferro da loja pelo mesmo peso.
+## defesa que a peça de ferro da loja pelo mesmo peso. A capa dele é parte do peitoral ("cape", a
+## malha a mais que PlayerOutfit veste com a peça), com a defesa, a vida e o peso dela somados, como
+## nas armaduras com capa do Elden Ring.
 
 ## As peças do set do cavaleiro (BossCatalog "set"); o id é o nome do modelo vestido,
 ## art/apparel/<id>_<male|female>.glb, como o elmo_ferro.
@@ -15,7 +17,6 @@ const KNIGHT_SET: Array[StringName] = [
 	&"peitoral_cavaleiro",
 	&"manoplas_cavaleiro",
 	&"grevas_cavaleiro",
-	&"capa_cavaleiro",
 ]
 
 const ITEMS: Dictionary[StringName, Dictionary] = {
@@ -187,15 +188,16 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": ItemCatalog.Tab.APPAREL,
 		"slot": ItemCatalog.Slot.BODY,
 		"rarity": 3,
-		"value": 340,
+		"value": 500,
 		"model": "res://art/apparel/peitoral_cavaleiro_male.glb",
+		"cape": &"capa_cavaleiro",
 		"stats":
 		{
-			ItemCatalog.Stat.DEFENSE: 24.0,
-			ItemCatalog.Stat.HEALTH: 20.0,
-			ItemCatalog.Stat.WEIGHT: 10.0,
+			ItemCatalog.Stat.DEFENSE: 36.0,
+			ItemCatalog.Stat.HEALTH: 40.0,
+			ItemCatalog.Stat.WEIGHT: 12.0,
 		},
-		"text": "Dark steel veined with a cold blue light that beats like a second heart.",
+		"text": "Blue light beats in the steel like a second heart. Nobody dares mend the cape.",
 	},
 	&"manoplas_cavaleiro":
 	{
@@ -225,23 +227,6 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.WEIGHT: 5.0,
 		},
 		"text": "Spiked at the knee. They walked away from an oath and never slowed down.",
-	},
-	&"capa_cavaleiro":
-	{
-		"name": "Forsworn Tattered Cape",
-		"type": "Cloak",
-		"tab": ItemCatalog.Tab.APPAREL,
-		"slot": ItemCatalog.Slot.CLOAK,
-		"rarity": 3,
-		"value": 160,
-		"model": "res://art/apparel/capa_cavaleiro_male.glb",
-		"stats":
-		{
-			ItemCatalog.Stat.DEFENSE: 12.0,
-			ItemCatalog.Stat.HEALTH: 20.0,
-			ItemCatalog.Stat.WEIGHT: 2.0,
-		},
-		"text": "Torn by every battle since the vow broke. Nobody has dared to mend it.",
 	},
 	&"floor_key_1":
 	{

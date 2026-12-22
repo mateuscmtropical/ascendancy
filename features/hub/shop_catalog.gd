@@ -55,7 +55,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"keeper": &"Shopkeeper02",
 		"voice": "magic",
 		"buys": [&"magic"],
-		"stock": [&"mana_potion", &"mana_crystal"],
+		"stock": [&"mana_potion", &"mana_crystal", &"colar_presa", &"anel_corredor"],
 	},
 	Shop.ALCHEMY:
 	{
@@ -87,8 +87,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"keeper": &"Shopkeeper03",
 		"voice": "tailor",
 		"buys": [&"cloth", &"hide"],
-		"stock":
-		[&"luvas_couro", &"botas_couro", &"capuz", &"capa_viagem", &"gibao", &"sobretudo_couro"],
+		"stock": [&"luvas_couro", &"botas_couro", &"capuz", &"gibao", &"sobretudo_couro"],
 	},
 	# O mascate compra de tudo: é quem passa onde não há loja. A voz é emprestada até gravar a dele.
 	Shop.PEDDLER:
@@ -132,7 +131,6 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"gibao": &"cloth",
 	&"luvas_couro": &"cloth",
 	&"botas_couro": &"cloth",
-	&"capa_viagem": &"cloth",
 	&"sobretudo_couro": &"cloth",
 	&"sobretudo_preto": &"cloth",
 	&"boar_tusk": &"bone",
@@ -149,6 +147,12 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"health_potion": &"potion",
 	&"mana_potion": &"magic",
 	&"mana_crystal": &"magic",
+	&"colar_presa": &"magic",
+	&"colar_lua": &"magic",
+	&"colar_lago": &"magic",
+	&"anel_corredor": &"magic",
+	&"anel_vigia": &"magic",
+	&"anel_rei": &"magic",
 }
 
 
