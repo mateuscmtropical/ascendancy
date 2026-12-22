@@ -34,10 +34,19 @@ static func gained(pool: Vitals.Pool, level: int) -> float:
 	return GAIN_BY_POOL[pool] * (level - 1)
 
 
-## The part of a hero's blow that boss_id takes: his health in BossCatalog is for a hero without
-## what the level gives.
-static func boss_share(boss_id: StringName) -> float:
-	return 1.0 / damage_scale(BossCatalog.of(boss_id)["level"])
+## The part of a hero's blow that a boss of level takes: his health in BossCatalog is for a hero
+## without what the level gives.
+static func boss_share(level: int) -> float:
+	return 1.0 / damage_scale(level)
+
+
+## The level at which a boss of level own fights hero: his own or the hero's when it is higher
+## (Diablo 4 raises its monsters with the hero). The knight was a joke for a hero ten levels above
+## him (the owner, 22/12); all of them do it, or the order of strength the owner set would break.
+static func met_by(hero: Node, own: int) -> int:
+	var combat: PlayerCombat = hero.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return maxi(own, combat.level) if combat != null else own
 
 
 ## What the damage of a blow of author on the hero is multiplied by (1.0 but for a boss).
@@ -47,7 +56,7 @@ static func blow_scale(author: Node) -> float:
 	if boss == null:
 		return 1.0
 
-	return 1.0 + BOSS_BLOW_PER_LEVEL * (BossCatalog.of(boss.boss_id)["level"] - 1)
+	return 1.0 + BOSS_BLOW_PER_LEVEL * (boss.level - 1)
 
 
 ## What an item gives back in pool: amount is for the starting bar, and a bigger bar takes more

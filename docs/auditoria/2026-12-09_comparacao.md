@@ -865,6 +865,14 @@ Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
 - **Pedido:** "o cabelo está meio zoado, e o cabelo também é poder saindo em formato desse cabelo, não é fixo". O print mostra fios duros, de um vermelho chapado, e a segunda mecha solta no ombro esquerdo.
 - **Regra:** o formato fica (a figura do dono); a matéria muda, como o azul da espada (P53).
 
+### P62 — O cavaleiro é fácil demais e bate para o lado errado (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `conserta/junta-22`; falta melhorar os ataques
+
+- **Pedido:** "o boss armadura está a mesma bosta os ataques, está MUITO FÁCIL, no nível 20 consegui matar ele ridiculamente fácil. Outra coisa que ele estava atacando ao contrário do que o lado que meu personagem estava".
+- **Lado errado, medido:** com o herói andando em volta (90°/s), 30% dos golpes saíam com ele a mais de 90° da frente. O chefe virava 3,6 rad/s e parava de virar 0,3 s antes de cada acerto, então nas correntes ficava para trás. Agora vira 8 rad/s, para 0,18 s antes e, com o herói nas costas, escolhe golpe giratório (Cavaleiro do Crisol, Margit). Pior caso andando: 46°.
+- **Fácil:** ele lutava sempre no nível 10. Agora todo chefe luta no nível do herói que passou do dele (Diablo 4), nunca abaixo do próprio. Vida do cavaleiro 2.600 → 3.700 e do rei 2.700 → 3.900 (a ordem de força é do dono); dano das adagas +35% e da espada +15%, com o mesmo teto de 99. Números do Claude.
+- **Medido no `boss_arena`, nível 20 com o set dele, sem poção:** quem rola na hora certa matava em 28 a 35 s perdendo 7 a 23% da vida; agora são uns 75 s e perde a vida inteira. Quem só roda em volta cortando morre em 21 s.
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).

@@ -29,8 +29,9 @@ extends RefCounted
 ## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
 ## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
 ## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
-## no fim dela, com o clipe de cada arma); voice, os sons próprios. No golpe, with é a arma que ele
-## pede e draws a que fica nas mãos.
+## no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes
+## do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é a arma que ele pede e
+## draws a que fica nas mãos. level é o menor nível em que ele luta (HeroLevel.met_by).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -40,7 +41,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grashnak, the Goblin King",
 		"level": 12,
-		"health": 2700.0,
+		"health": 3900.0,
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
@@ -101,7 +102,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Aldric, the Forsworn Knight",
 		"level": 10,
-		"health": 2600.0,
+		"health": 3700.0,
 		"xp": 2200.0,
 		"species": Creature.Species.BANDIT,
 		"scene": "res://features/floor/knight_model.tscn",
@@ -113,6 +114,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Quebra uma vez por fase (cada uma tem 30% da vida ou mais, e a troca devolve a postura).
 		"poise_share": 0.25,
 		"pause": Vector2(0.1, 0.4),
+		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
+		"turn": 8.0,
+		"commit": 0.18,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 2, 2: 3, 3: 5},

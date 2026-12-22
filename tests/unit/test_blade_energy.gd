@@ -139,7 +139,10 @@ func test_the_power_goes_away_with_the_one_who_dies() -> void:
 
 	add_child_autofree(knight)
 	wisps = knight.find_children("*", "PowerWisps", true, false)[0]
-	wisps.gone = 1.0
+
+	for part: PowerWisps in knight.find_children("*", "PowerWisps", true, false):
+		part.gone = 1.0
+
 	await wait_process_frames(2)
 
 	assert_eq(wisps.shown_power(), 0.0)

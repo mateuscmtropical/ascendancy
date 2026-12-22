@@ -72,7 +72,10 @@ func test_a_boss_met_at_his_level_takes_and_gives_as_before() -> void:
 	var boss: Boss = autofree(Boss.new(&"boss_2"))
 
 	assert_almost_eq(
-		HeroLevel.damage_scale(level) * HeroLevel.boss_share(&"boss_2"), 1.0, 0.0001, "o golpe nele"
+		HeroLevel.damage_scale(level) * HeroLevel.boss_share(boss.level),
+		1.0,
+		0.0001,
+		"o golpe nele"
 	)
 	assert_almost_eq(
 		HeroLevel.blow_scale(boss),
