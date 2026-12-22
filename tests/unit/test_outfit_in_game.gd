@@ -34,9 +34,9 @@ func test_the_hero_starts_as_before() -> void:
 	assert_eq(_outfit.worn_meshes(), [], "nada por cima da roupa do corpo")
 	assert_eq(_vitals.defense, 0.0)
 	assert_eq(_vitals.maximum(Vitals.Pool.HEALTH), PlayerCombat.MAX_BY_POOL[Vitals.Pool.HEALTH])
-	assert_eq(fighter.weapon_power, 1.0)
-	assert_eq(fighter.weapon_reach, 0.0)
-	assert_eq(fighter.weapon_speed, 1.0)
+	assert_eq(fighter.weapon.power, 1.0)
+	assert_eq(fighter.weapon.reach, 0.0)
+	assert_eq(fighter.weapon.speed, 1.0)
 
 
 func test_the_coat_goes_on_the_skeleton_and_comes_off() -> void:
@@ -265,8 +265,8 @@ func test_the_longsword_reaches_further_in_the_hand() -> void:
 
 	_put_on(&"espada_longa")
 
-	assert_eq(fighter.weapon_power, 1.2)
-	assert_eq(fighter.weapon_reach, 0.3)
+	assert_eq(fighter.weapon.power, 1.2)
+	assert_eq(fighter.weapon.reach, 0.3)
 
 
 func test_the_inventory_shows_the_coins_on_top() -> void:

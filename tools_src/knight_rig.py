@@ -67,7 +67,7 @@ class KnightRig(SwordRig):
         if self.hold != TWO_HANDS:
             return super().solve_once(pose, core, swinging)
 
-        kept = dict(self.swing), self.last_aim, len(self.wrist_log)
+        kept = dict(self.swing), dict(self.last_aim), {hand: len(log) for hand, log in self.wrist_log.items()}
         world = super().solve_once(pose, core, swinging)
         gap = self.reach_gap
         over = gap.length - GRIP_SLACK
@@ -77,7 +77,9 @@ class KnightRig(SwordRig):
 
         chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
         self.swing, self.last_aim = kept[0], kept[1]
-        del self.wrist_log[kept[2] :]
+
+        for hand, length in kept[2].items():
+            del self.wrist_log[hand][length:]
         self.off_gap = self.gap_before
 
         return super().solve_once({**pose, "sword": pose["sword"] - chest_turn.transposed() @ gap * (over / gap.length)}, core, swinging)

@@ -762,7 +762,7 @@ Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão ceg
 - **Feito:** três linhas do mesmo tamanho em cima dele, com o nome; a de cima esvazia primeiro, a linha vazia fica, e a barra sobe com ele no salto. Embaixo da tela não aparece mais.
 
 ### P50 — Uma arma em cada mão (dono, 21/12)
-Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+Status: EM ANDAMENTO (22/12), no ramo `combate/duas-armas`: equipar, trocar e golpear funcionam; os clipes próprios estão assados mas ainda não ligados aos golpes. Medidas em `docs/nuvem/duas_armas.md`
 
 - **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
 - **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.

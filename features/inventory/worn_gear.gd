@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Whether a weapon also goes in the left hand. Off until the left hand can strike with it (P50, the
 ## branch combate/duas-armas turns it on): the hand takes only shields, and the bag offers no more.
-const LEFT_HAND_TAKES_WEAPONS: bool = false
+const LEFT_HAND_TAKES_WEAPONS: bool = true
 
 ## The constant in use; only tests and the picture scenes change it.
 static var left_hand_takes_weapons: bool = LEFT_HAND_TAKES_WEAPONS

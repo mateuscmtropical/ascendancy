@@ -16,7 +16,8 @@ signal swing_started(attack: Attack)
 signal move_finished
 
 ## BASH: the shove of the shield held in two hands. Where it lands is where a punch lands.
-enum Attack { PUNCH, KICK, SLASH, BASH }
+## OFF_SLASH: the left hand's weapon alone. TWIN: both weapons at once (P50).
+enum Attack { PUNCH, KICK, SLASH, BASH, OFF_SLASH, TWIN }
 
 ## O enum dos golpes mora em FighterMoves; aqui segue com o nome de sempre (UnarmedFighter.Move).
 # gdlint: disable=constant-name
@@ -26,8 +27,14 @@ const Move = FighterMoves.Move
 const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.PUNCH: [Move.JAB, Move.CROSS, Move.HOOK, Move.UPPERCUT],
 	Attack.KICK: [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK],
-	Attack.SLASH: FighterMoves.CHAIN_BY_MOVESET[FighterMoves.Moveset.CUT],
 	Attack.BASH: [Move.BASH_1, Move.BASH_2],
+}
+## The blows of a blade and the hands whose weapon strikes in them; their combos are the weapon's
+## (MovesetBlows).
+const BLADES_BY_ATTACK: Dictionary[Attack, Array] = {
+	Attack.SLASH: [ItemCatalog.Slot.MAIN_HAND],
+	Attack.OFF_SLASH: [ItemCatalog.Slot.OFF_HAND],
+	Attack.TWIN: [ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND],
 }
 ## Peso (ItemCatalog.Stat.WEIGHT) da arma pesada: os 5 do machado e da espada longa.
 const HEAVY_WEAPON_WEIGHT: float = 5.0
@@ -52,6 +59,8 @@ const STRIKE_HEIGHT_BY_ATTACK: Dictionary[Attack, float] = {
 	# Baixo o bastante para o arco da lâmina pegar um javali no chão (a 1,2 m passava por cima).
 	Attack.SLASH: 1.0,
 	Attack.BASH: 1.35,
+	Attack.OFF_SLASH: 1.0,
+	Attack.TWIN: 1.0,
 }
 const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.45,
@@ -59,6 +68,8 @@ const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 	# A lâmina alcança mais que o punho: o raio cobre o arco do corte, quase do chão à cabeça.
 	Attack.SLASH: 0.85,
 	Attack.BASH: 0.45,
+	Attack.OFF_SLASH: 0.85,
+	Attack.TWIN: 0.85,
 }
 ## Até onde o centro do golpe vai à frente: sempre mais que o raio, para nada atrás do corpo
 ## (nem do lado das costas) ser atingido.
@@ -67,6 +78,8 @@ const STRIKE_REACH_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.KICK: 0.75,
 	Attack.SLASH: 1.0,
 	Attack.BASH: 0.75,
+	Attack.OFF_SLASH: 1.0,
+	Attack.TWIN: 1.0,
 }
 ## Com a mira travada (aim_point) o golpe vai na direção do alvo, para baixo ou para cima, e o
 ## centro dele avança até este tanto a mais (o corpo se estica no corte), se o alvo estiver à
@@ -100,15 +113,10 @@ var is_on_the_move: bool = false
 var aim_point: Vector3 = Vector3.INF
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
-## A arma na mão muda só os cortes (os mesmos clipes): força multiplica a energia, alcance soma
-## metros à frente (negativo também encolhe o raio, para a adaga não pegar atrás do corpo) e
-## velocidade multiplica a do clipe. WeaponHands põe os da arma equipada (ItemCatalog.Stat).
-var weapon_power: float = 1.0
-var weapon_reach: float = 0.0
-var weapon_speed: float = 1.0
-## Peso da arma (ItemCatalog.Stat.WEIGHT): só arma pesada (HEAVY_WEAPON_WEIGHT ou mais: machado,
-## maça, espada longa) prende os pés no corte; a espada comum corta andando (pedido do dono).
-var weapon_weight: float = 3.0
+## The right hand's weapon, and those behind the blows of the left hand and of both (PlayerOutfit,
+## from the ItemCatalog). A weapon changes only its own cuts: power, reach, pace and combo.
+var weapon: WieldedWeapon = WieldedWeapon.new()
+var weapon_by_attack: Dictionary[Attack, WieldedWeapon] = {}
 ## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
 var grip_power: float = 1.0
 ## As duas mãos no cabo: o corte é outro combo (FighterMoves.GREAT_CHAIN_BY_MOVESET).
@@ -116,8 +124,6 @@ var is_two_handed: bool = false
 ## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy. The
 ## same goes for the bash of a shield held in two hands.
 var is_slash_held: bool = false
-## What the weapon in the hand does with the cut button (PlayerOutfit, from ItemCatalog).
-var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
@@ -185,7 +191,7 @@ func set_blocking(should_block: bool) -> void:
 ## Chute ainda sem a perna de volta ou corte de espada: o clipe é dono do corpo inteiro.
 func is_committed() -> bool:
 	var is_leg_back: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
-	var is_slash: bool = _attack == Attack.SLASH and _is_whole_body
+	var is_slash: bool = BLADES_BY_ATTACK.has(_attack) and _is_whole_body
 	var is_heavy: bool = FighterMoves.HEAVY_MOVES.has(_move)
 
 	return _is_attacking and (is_slash or is_heavy or (_attack == Attack.KICK and not is_leg_back))
@@ -194,7 +200,7 @@ func is_committed() -> bool:
 ## Chute dado parado ou corte de espada no chão: andar agora arrastaria o pé de apoio.
 func holds_feet() -> bool:
 	var is_grounded_slash: bool = (
-		_attack == Attack.SLASH and not _is_waiting_for_ground and wields_heavy_weapon()
+		BLADES_BY_ATTACK.has(_attack) and not _is_waiting_for_ground and wields_heavy_weapon()
 	)
 
 	var is_rooted: bool = (
@@ -208,7 +214,7 @@ func holds_feet() -> bool:
 
 ## Arma pesada na mão (machado, maça, espada longa): o corte prende os pés e o passo freia.
 func wields_heavy_weapon() -> bool:
-	return weapon_weight >= HEAVY_WEAPON_WEIGHT
+	return _weapon_of(_attack).weight >= HEAVY_WEAPON_WEIGHT
 
 
 ## Mergulho no ar, ainda sem tocar o chão.
@@ -258,9 +264,10 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	var strike: Impact
 	var is_plunge: bool = move == Move.SLASH_PLUNGE
 	var height: float = PLUNGE_STRIKE_HEIGHT if is_plunge else STRIKE_HEIGHT_BY_ATTACK[_attack]
-	var is_slash: bool = _attack == Attack.SLASH
+	var is_slash: bool = BLADES_BY_ATTACK.has(_attack)
+	var blade: WieldedWeapon = _weapon_of(_attack)
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[_attack]
-	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (weapon_reach if is_slash else 0.0)
+	var reach: float = STRIKE_REACH_BY_ATTACK[_attack] + (blade.reach if is_slash else 0.0)
 	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var toward_aim: Vector3 = aim_point - origin if aim_point.is_finite() else Vector3.ZERO
@@ -272,7 +279,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 	)
 
 	if is_slash and not is_plunge:
-		radius += minf(weapon_reach, 0.0)
+		radius += minf(blade.reach, 0.0)
 
 	if is_aimed:
 		direction = toward_aim.normalized()
@@ -284,7 +291,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 			origin + (flat_forward if is_plunge else direction) * reach,
 			direction,
 			radius,
-			energy_of(move) * (weapon_power * grip_power if is_slash else 1.0),
+			energy_of(move) * (blade.power * grip_power if is_slash else 1.0),
 			# A thrust is a line from where a cut lands to as far as the body stretches: it still
 			# hits what stands close.
 			FighterMoves.EXTRA_REACH_BY_MOVE.get(move, 0.0)
@@ -304,7 +311,10 @@ func animation_speed_of(move: Move) -> float:
 	if _is_waiting_for_ground and move == _move:
 		return 0.0
 
-	return ANIMATION_SPEED_BY_MOVE.get(move, 1.0) * (weapon_speed if SLASH_MOVES.has(move) else 1.0)
+	return (
+		ANIMATION_SPEED_BY_MOVE.get(move, 1.0)
+		* (_weapon_of(_attack).speed if SLASH_MOVES.has(move) else 1.0)
+	)
 
 
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
@@ -422,16 +432,13 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	return true
 
 
-## A light cut (of the combo or out of a roll) or a light bash that has not landed yet: holding the
-## button turns it heavy.
+## A light blow (combo, roll or bash) that has not landed yet: holding the button turns it heavy.
 func _is_light_cut_on_its_way() -> bool:
-	var chain: Array = CHAIN_BY_ATTACK[Attack.BASH] if _attack == Attack.BASH else _slash_chain()
+	var is_blade: bool = BLADES_BY_ATTACK.has(_attack)
+	var is_rolled: bool = is_blade and _move == _by_grip(_attack, MovesetBlows.ROLL_BY_GRIP)
+	var is_combo: bool = _chain_of(_attack).has(_move) and (is_blade or _attack == Attack.BASH)
 
-	var is_light: bool = (
-		chain.has(_move) or _move == _by_grip(MovesetBlows.ROLL, MovesetBlows.GREAT_ROLL)
-	)
-
-	return _is_attacking and is_light and not _has_struck
+	return _is_attacking and (is_rolled or is_combo) and not _has_struck
 
 
 func _heavy_hold_seconds() -> float:
@@ -444,15 +451,18 @@ func _heavy_move() -> Move:
 	if _attack == Attack.BASH:
 		return Move.BASH_HEAVY
 
-	return _by_grip(MovesetBlows.HEAVY, MovesetBlows.GREAT_HEAVY)
+	return _by_grip(_attack, MovesetBlows.HEAVY_BY_GRIP)
 
 
-## The row of the weapon in hand, from the table of the grip.
-func _by_grip(
-	one_hand: Dictionary[FighterMoves.Moveset, Move],
-	two_hands: Dictionary[FighterMoves.Moveset, Move]
-) -> Move:
-	return two_hands[moveset] if is_two_handed else one_hand[moveset]
+func _weapon_of(attack: Attack) -> WieldedWeapon:
+	return weapon_by_attack.get(attack, weapon)
+
+
+## What the weapon behind that attack does, from a table of MovesetBlows by grip and moveset.
+func _by_grip(attack: Attack, blows: Dictionary[MovesetBlows.Grip, Dictionary]) -> Variant:
+	var grip: MovesetBlows.Grip = MovesetBlows.grip_of(attack == Attack.TWIN, is_two_handed)
+
+	return blows[grip][_weapon_of(attack).moveset]
 
 
 func _is_running() -> bool:
@@ -463,29 +473,28 @@ func _is_running() -> bool:
 	)
 
 
-func _slash_chain() -> Array:
-	return (
-		FighterMoves.GREAT_CHAIN_BY_MOVESET[moveset]
-		if is_two_handed
-		else FighterMoves.CHAIN_BY_MOVESET[moveset]
-	)
+func _chain_of(attack: Attack) -> Array:
+	if BLADES_BY_ATTACK.has(attack):
+		return _by_grip(attack, MovesetBlows.CHAIN_BY_GRIP)
+
+	return CHAIN_BY_ATTACK[attack]
 
 
 ## The first blow: a cut out of a roll or out of a sprint has its own.
 func _opening_move(attack: Attack) -> Move:
-	if attack != Attack.SLASH:
+	if not BLADES_BY_ATTACK.has(attack):
 		return _next_in_chain(attack)
 
 	if _roll_cut_seconds_left > 0.0:
-		return _by_grip(MovesetBlows.ROLL, MovesetBlows.GREAT_ROLL)
+		return _by_grip(attack, MovesetBlows.ROLL_BY_GRIP)
 
 	if _is_running():
-		return _by_grip(MovesetBlows.RUNNING, MovesetBlows.GREAT_RUNNING)
+		return _by_grip(attack, MovesetBlows.RUNNING_BY_GRIP)
 
 	return _next_in_chain(attack)
 
 
 func _next_in_chain(attack: Attack) -> Move:
-	var chain: Array = _slash_chain() if attack == Attack.SLASH else CHAIN_BY_ATTACK[attack]
+	var chain: Array = _chain_of(attack)
 
 	return chain[_chain_step % chain.size()]

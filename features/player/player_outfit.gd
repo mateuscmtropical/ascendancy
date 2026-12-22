@@ -98,18 +98,19 @@ func worn_meshes() -> Array[Node3D]:
 
 
 func _apply_stats() -> void:
-	var weapon: Dictionary = ItemCatalog.stats_of(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
+	var right: WieldedWeapon = WieldedWeapon.of(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
+	var left: WieldedWeapon = WieldedWeapon.of(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 	var load: float = inventory.total_stat(ItemCatalog.Stat.WEIGHT)
 
 	vitals.defense = inventory.total_stat(ItemCatalog.Stat.DEFENSE)
 	vitals.set_bonus(Vitals.Pool.HEALTH, inventory.total_stat(ItemCatalog.Stat.HEALTH))
 	vitals.set_bonus(Vitals.Pool.STAMINA, inventory.total_stat(ItemCatalog.Stat.STAMINA))
 	vitals.regen_scale_by_pool[Vitals.Pool.STAMINA] = HEAVY_STAMINA_REGEN if is_heavy(load) else 1.0
-	fighter.weapon_power = weapon.get(ItemCatalog.Stat.POWER, 1.0)
-	fighter.weapon_reach = weapon.get(ItemCatalog.Stat.REACH, 0.0)
-	fighter.weapon_speed = weapon.get(ItemCatalog.Stat.SPEED, 1.0)
-	fighter.weapon_weight = weapon.get(ItemCatalog.Stat.WEIGHT, 3.0)
-	fighter.moveset = ItemCatalog.moveset_of(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
+	fighter.weapon = right
+	fighter.weapon_by_attack = {
+		UnarmedFighter.Attack.OFF_SLASH: left,
+		UnarmedFighter.Attack.TWIN: WieldedWeapon.pair(right, left),
+	}
 
 
 func _dress() -> void:

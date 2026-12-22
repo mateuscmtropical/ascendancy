@@ -178,7 +178,7 @@ func test_changing_grip_mid_step_keeps_the_stride_and_blends_in() -> void:
 		walker.get_playing_speed(), 1.0, 0.001, "the step plays on while the hand goes to the hilt"
 	)
 	assert_gt(WeaponHands.HOLD_BLEND_SECONDS, 0.2, "slow enough for the hand to travel, not jump")
-	assert_gt(WeaponHands.SWITCH_BLEND_SECONDS, 0.12, "the reach for the hilt is eased in")
+	assert_gt(SwitchGesture.BLEND_SECONDS, 0.12, "the reach for the hilt is eased in")
 
 
 func test_taking_and_dropping_the_shield_changes_the_clips_at_once() -> void:

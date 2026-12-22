@@ -26,7 +26,7 @@ func test_a_cut_started_standing_owns_the_body_but_a_light_blade_frees_the_feet(
 
 
 func test_a_heavy_weapon_cut_holds_the_feet() -> void:
-	_fighter.weapon_weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
+	_fighter.weapon.weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
 	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
 
 	assert_true(_fighter.holds_feet())

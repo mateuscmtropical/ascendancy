@@ -77,7 +77,8 @@ func mirror(inventory: Inventory, hero: CharacterModel) -> void:
 	PlayerOutfit.dress(_figure, inventory, _worn)
 	_hold(
 		_model_name(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)),
-		_model_name(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
+		_model_name(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND)),
+		_is_blade(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 	)
 
 
@@ -110,8 +111,10 @@ func _take_body_of(hero: CharacterModel) -> void:
 		_held_names = ["", ""]
 
 
-func _hold(main: String, off: String) -> void:
-	var hold: WeaponPoses.Hold = WeaponPoses.hold_of(main != "", off != "", false, false)
+func _hold(main: String, off: String, is_off_blade: bool) -> void:
+	var hold: WeaponPoses.Hold = WeaponPoses.hold_of(
+		main != "", off != "", false, false, is_off_blade
+	)
 
 	if [main, off] == _held_names:
 		return
@@ -121,11 +124,18 @@ func _hold(main: String, off: String) -> void:
 
 	_held.clear()
 	_held_names = [main, off]
-	_mount(off, WeaponHands.OFF_BONE, WeaponHands.OFF_GRIP_BASIS)
+	_mount(
+		off,
+		WeaponHands.OFF_BONE,
+		WeaponHands.MAIN_GRIP_BASIS if is_off_blade else WeaponHands.OFF_GRIP_BASIS
+	)
 	_mount(main, WeaponHands.MAIN_BONE, WeaponHands.MAIN_GRIP_BASIS)
 
 	if WeaponHands.SCABBARD_WEAPONS.has(main):
 		_held.append(WeaponMounts.scabbard(_figure, main))
+
+	if is_off_blade and WeaponHands.SCABBARD_WEAPONS.has(off):
+		_held.append(WeaponMounts.scabbard(_figure, off, true))
 
 	_figure.play_animation(
 		REST if main + off == "" else WeaponPoses.stance_clip(hold, REST, main),
@@ -137,6 +147,11 @@ func _hold(main: String, off: String) -> void:
 ## A weapon in the hand of that bone (none for ""). Always in the hand, so it is never slung.
 func _mount(weapon: String, bone: StringName, grip_basis: Basis) -> void:
 	WeaponMounts.mount(_figure, _held, weapon, true, WeaponMounts.sling, bone, grip_basis)
+
+
+## Whether the item is a weapon, not a shield.
+static func _is_blade(item: StringName) -> bool:
+	return ItemCatalog.slot_of(item) == ItemCatalog.Slot.MAIN_HAND
 
 
 static func _model_name(item: StringName) -> String:

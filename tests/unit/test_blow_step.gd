@@ -4,7 +4,12 @@ extends GutTest
 
 const STEP_SECONDS: float = 1.0 / 240.0
 const FORWARD: Vector3 = Vector3(0.0, 0.0, 1.0)
-const LUNGING: Array = [UnarmedFighter.Attack.SLASH, UnarmedFighter.Attack.BASH]
+const LUNGING: Array = [
+	UnarmedFighter.Attack.SLASH,
+	UnarmedFighter.Attack.BASH,
+	UnarmedFighter.Attack.OFF_SLASH,
+	UnarmedFighter.Attack.TWIN,
+]
 const PLANTED: Array = [UnarmedFighter.Attack.PUNCH, UnarmedFighter.Attack.KICK]
 
 var _fighter: UnarmedFighter
