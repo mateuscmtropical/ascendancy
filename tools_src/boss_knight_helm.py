@@ -113,7 +113,7 @@ def locks() -> list:
         side = -1.0 + 2.0 * ((index * 0.618) % 1.0)
         full = generator.uniform(0.66, 1.2) - 0.18 * side * side
         is_stray = index % 3 == 2
-        shapes.append((side, full, generator.uniform(0.55, 1.1) + 0.35 * is_stray + 0.12 * full, generator.uniform(0.14, 0.22) if is_stray else generator.uniform(0.30, 0.52)))
+        shapes.append((side, full, generator.uniform(0.55, 1.1) + 0.35 * is_stray + 0.12 * full, generator.uniform(0.18, 0.30) if is_stray else generator.uniform(0.50, 0.90)))
 
     return shapes
 
@@ -124,7 +124,7 @@ def plume(rig: Rig, top: Vector) -> list:
 
     def path(side: float, arc: float, fall: float, width: float = 1.0) -> list:
         # as pontas se soltam do feixe, cada uma para um lado; os fios soltos, mais
-        points, stray = [], Vector((loose.uniform(-1.0, 1.0), loose.uniform(-0.5, 1.0), 0.0)) * (0.020 if width > 0.25 else 0.042)
+        points, stray = [], Vector((loose.uniform(-1.0, 1.0), loose.uniform(-0.5, 1.0), 0.0)) * (0.020 if width > 0.4 else 0.042)
 
         for index, (back, lift) in enumerate(PLUME_PATH):
             drop = PLUME_PATH[PLUME_HELD - 1][1] * arc + (lift - PLUME_PATH[PLUME_HELD - 1][1]) * fall if index >= PLUME_HELD else lift * arc
