@@ -122,9 +122,24 @@ func _move(delta: float) -> void:
 	)
 
 	if delta > 0.0:
+		_make_room(delta)
 		_feel_steps(pace)
 		fair.follow(delta, _away(), moment)
 		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
+
+
+## Tira o herói de baixo da barriga que desce e do caminho das patas no ar.
+func _make_room(delta: float) -> void:
+	var hero: CharacterBody3D = listener as CharacterBody3D
+
+	if hero == null or _away() > FELT:
+		return
+
+	BarrowRoom.leave_belly(hero, body.hull.global_transform, moment.sit, delta)
+
+	for leg: BarrowGait.Leg in BarrowGait.HIPS:
+		if BarrowGait.step_at(leg, moment.travelled, body.stride).y > 0.0:
+			BarrowRoom.leave_foot(hero, body.soles[leg], body.hull.global_basis.z)
 
 
 ## O tronco no nível do chão, com o rumo e parte da ladeira da estrada.

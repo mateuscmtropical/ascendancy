@@ -132,6 +132,46 @@ func test_whoever_stands_on_her_back_is_carried() -> void:
 	assert_true(_barrow.is_aboard(_rider.global_position))
 
 
+## Quem espera no meio da pista não fica preso: ela o empurra para o lado enquanto deita.
+func test_whoever_waits_under_her_is_pushed_out_as_she_lies_down() -> void:
+	var on_her: Vector3
+
+	add_child_autofree(_floor())
+	_clock = BarrowTimetable.HOME_TIME * DAY_SECONDS + 0.1
+	_barrow.settle()
+	_rider.global_position = _barrow.body.hull.global_transform * Vector3(0.6, 0.0, 1.0)
+	_rider.global_position.y = 0.05
+	await wait_physics_frames(2)
+	await _ride(int(BarrowTimetable.SIT_SECONDS * 60.0) + 30)
+	on_her = _on_her(_rider.global_position)
+
+	assert_almost_eq(_barrow.moment.sit, 1.0, 0.01, "deitada")
+	assert_gt(absf(on_her.x), BarrowRoom.UNDER.x - 0.6, "saiu de baixo")
+	assert_almost_eq(_rider.global_position.y, 0.0, 0.1, "em pé no chão")
+	assert_false(_rider.test_move(_rider.global_transform, Vector3.UP * 0.5), "com espaço")
+
+
+func test_a_landing_foot_shoves_whoever_is_in_its_way() -> void:
+	var worst: float = INF
+
+	add_child_autofree(_floor())
+	_clock = START + 260.0
+	_barrow.settle()
+	_rider.global_position = _foot_ahead(BarrowGait.Leg.LEFT_FRONT)
+	await wait_physics_frames(2)
+
+	for _tick in 240:
+		await _ride(1)
+
+		for leg: BarrowGait.Leg in BarrowGait.HIPS:
+			var away: Vector3 = _rider.global_position - _barrow.body.soles[leg]
+
+			worst = minf(worst, Vector2(away.x, away.z).length())
+
+	assert_gt(worst, 1.7, "nunca dentro de uma pata")
+	assert_almost_eq(_rider.global_position.y, 0.0, 0.1, "em pé no chão")
+
+
 func test_the_tail_is_a_ramp_only_while_she_lies_down() -> void:
 	var ramp: CollisionShape3D = _barrow.body._ramp
 
@@ -220,6 +260,23 @@ func _foot_spot(leg: BarrowGait.Leg, travelled: float, stride: float) -> Vector2
 	var here: Vector2 = _barrow.road.point_at(BarrowGait.plant_at(leg, step.x, stride))
 
 	return here.lerp(_barrow.road.point_at(BarrowGait.plant_at(leg, step.x + 1.0, stride)), step.y)
+
+
+## Onde a pata vai pousar a seguir.
+func _foot_ahead(leg: BarrowGait.Leg) -> Vector3:
+	var step: float = BarrowGait.step_at(leg, _barrow.moment.travelled, _barrow.body.stride).x
+
+	return (_barrow._sole_at(leg, step + 1.0) as Transform3D).origin + Vector3.UP * 0.05
+
+
+static func _floor() -> StaticBody3D:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+
+	return ground
 
 
 func _run_raid(seconds: float, is_aboard: bool) -> void:
