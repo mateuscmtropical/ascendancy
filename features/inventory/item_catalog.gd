@@ -7,7 +7,7 @@ class_name ItemCatalog
 ## 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll). Textos em inglês.
 ## Porquês dos números em docs/review/economia_referencias.md e equipamento_referencias.md.
 
-enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL, EQUIPMENT }
+enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
 ## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
 ## cada lugar do corpo (NONE: não se equipa).
 enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, CLOAK, HANDS, LEGS }
@@ -409,18 +409,17 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"Crush it in your fist and the power flows back. Restores 100 mana, more at higher levels.",
 	},
 }
-## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.
+## As abas na ordem do trilho.
 const TAB_NAMES: Dictionary[Tab, String] = {
 	Tab.WEAPONS: "Weapons",
 	Tab.APPAREL: "Apparel",
 	Tab.MATERIALS: "Materials",
 	Tab.CONSUMABLES: "Consumables",
-	Tab.EQUIPMENT: "Equipment",
 }
-## Os lugares do corpo na ordem da aba Equipment.
+## Os lugares do corpo, com o nome escrito no boneco da mochila.
 const SLOT_NAMES: Dictionary[Slot, String] = {
-	Slot.MAIN_HAND: "Weapon",
-	Slot.OFF_HAND: "Shield",
+	Slot.MAIN_HAND: "Right hand",
+	Slot.OFF_HAND: "Left hand",
 	Slot.HEAD: "Head",
 	Slot.BODY: "Body",
 	Slot.CLOAK: "Cloak",
@@ -476,14 +475,14 @@ static func stat_text(stat: Stat, value: float) -> String:
 	return STAT_FORMATS[stat] % value
 
 
-## As linhas de status da peça, na ordem de STAT_FORMATS.
-static func stat_lines(item: StringName) -> PackedStringArray:
+## As linhas de status da peça, na ordem de STAT_FORMATS; o dano é o de hero com ela.
+static func stat_lines(item: StringName, hero: Node = null) -> PackedStringArray:
 	var stats: Dictionary = stats_of(item)
 	var lines: PackedStringArray = []
 
 	for stat in STAT_FORMATS:
 		if stats.has(stat):
-			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat)))
+			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat, hero)))
 
 	return lines
 

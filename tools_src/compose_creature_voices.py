@@ -9,7 +9,7 @@ the bandit's blade. Synthesised voices sounded like synths in earlier tries, so 
 thump of a hoof or paw, teeth snapping, the bowstring) is synthesised. Pace < 1 plays a recording slower and deeper:
 the brute slime and the boar sit low, the goblins high.
 
-Usage: python tools_src/compose_creature_voices.py [output_dir]   (default art/audio/creatures)
+Usage: python tools_src/compose_creature_voices.py [output_dir] [voice]   (default art/audio/creatures, every voice)
 """
 
 import sys
@@ -51,6 +51,10 @@ LAYERS = {
     ("goblin", "strike"): [("goblin_snarl_strike_qubodup", 1.18, 1.0, 0.0)],
     ("bandit", "windup"): [("bandit_grunt_haeldb_2", 1.0, 1.0, 0.0)],
     ("bandit", "strike"): [("bandit_yell_haeldb_2", 1.0, 1.0, 0.0), ("rpg_metal_03", 1.0, 0.35, 0.04)],
+    # The living armour is hollow: no voice, only its plates. Chains slowed down rattle like loose plates before the
+    # swing, and a deep clang lands the blow.
+    ("armor", "windup"): [("rpg_chain_02", 0.7, 1.0, 0.0), ("rpg_metal_02", 0.6, 0.5, 0.1)],
+    ("armor", "strike"): [("rpg_metal_03", 0.85, 1.0, 0.0), ("rpg_chain_01", 0.9, 0.4, 0.02)],
 }
 # Ear review (2026-12-07): the goblin shriek, the bandit grunt clones, the wolf's dog bark and the synthesised bowstring
 # scored 4-6. Their voices now come from CC0 takes picked by ear (art/audio/src, CREDITS.md). Where a set has
@@ -69,7 +73,7 @@ VARIANT_LAYERS = {
     ],
 }
 # Voices longer than LENGTH_BY_PHASE: the bandit's whole yell and the wolf's growl before the bite.
-LENGTH_BY_VOICE = {("bandit", "strike"): 0.8, ("bandit", "windup"): 0.6, ("wolf", "windup"): 0.9, ("goblin", "windup"): 0.6, ("goblin", "strike"): 0.55}
+LENGTH_BY_VOICE = {("bandit", "strike"): 0.8, ("bandit", "windup"): 0.6, ("wolf", "windup"): 0.9, ("goblin", "windup"): 0.6, ("goblin", "strike"): 0.55, ("armor", "windup"): 0.6}
 # The body under the voice: (kind, gain). Dispatched through BODY_BY_KIND.
 BODY = {
     ("boar", "strike"): ("thud", 0.7),
@@ -77,6 +81,7 @@ BODY = {
     ("wolf", "strike"): ("snap", 0.6),
     ("slime", "strike"): ("squash", 0.5),
     ("bandit", "strike"): ("thud", 0.3),
+    ("armor", "strike"): ("thud", 0.5),
 }
 
 
@@ -169,15 +174,18 @@ SETS = {
 
 def main() -> None:
     output_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else OUTPUT_DIR
+    only = f"creature_{sys.argv[2]}_" if len(sys.argv) > 2 else "creature_"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     for name, make in SOUNDS.items():
-        sound = make()
-        write_wav(output_dir / f"{name}.wav", sound)
-        print(f"SOUND {name}: {len(sound) / RATE:.2f} s")
+        if name.startswith(only):
+            sound = make()
+            write_wav(output_dir / f"{name}.wav", sound)
+            print(f"SOUND {name}: {len(sound) / RATE:.2f} s")
 
     for name, settings in SETS.items():
-        write_randomizer(output_dir / f"{name}.tres", *settings)
+        if name.startswith(only):
+            write_randomizer(output_dir / f"{name}.tres", *settings)
 
 
 if __name__ == "__main__":

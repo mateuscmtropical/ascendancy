@@ -216,6 +216,7 @@ func _open_dungeons() -> void:
 			pens.append_array(dungeons.back().guard_pens())
 			add_child(dungeons.back())
 			dungeons.back().station_boss(player)
+			dungeons.back().follow_sky(day_night)
 
 
 func _open_creatures(world_seed: int) -> void:

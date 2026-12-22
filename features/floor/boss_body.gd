@@ -2,8 +2,14 @@ class_name BossBody
 extends CreatureBody
 ## O corpo do chefe (Boss). Com cena própria no BossCatalog (o cavaleiro), veste a cena; sem ela, o
 ## corpo da espécie ampliado. A vida fica na barra grande embaixo da tela (BossBar), então a
-## barrinha e o nome em cima da cabeça nunca aparecem, e o golpe que ele leva não corta o golpe
-## dele.
+## barrinha e o nome em cima da cabeça não aparecem; menos no chefe de fases contadas
+## (phase_shares), que a tem em cima da cabeça, uma linha por fase (dono, 21/12). O golpe que ele
+## leva não corta o golpe dele.
+
+const STACK_SHADER: Shader = preload("res://features/floor/boss_stack_bar.gdshader")
+## Largura e altura das três linhas juntas (m) e quanto o nome fica acima delas. Números do Claude.
+const STACK_SIZE: Vector2 = Vector2(1.7, 0.36)
+const NAME_ABOVE_STACK: float = 0.24
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -13,13 +19,22 @@ var trappings_path: String = ""
 var sheds_shield: bool = false
 ## Gente de corpo de bandido (BossOutfit): arma, pele, roupa e os clipes do herói por golpe.
 var outfit: Dictionary = {}
+## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
+var phase_shares: Array = []
+var shown_name: String = ""
 
 var _trappings: Array[MeshInstance3D] = []
+## Lutando, a barra de três linhas não some.
+var _keeps_bar: bool = false
+## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
+var _next_clip: StringName = &""
+var _next_seconds: float = 0.0
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	_bar.layers = 0
-	_name_tag.layers = 0
+	if phase_shares.is_empty():
+		_bar.layers = 0
+		_name_tag.layers = 0
 
 	if scene_path.is_empty():
 		super(species, is_archer)
@@ -28,9 +43,34 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		return
 
 	_species = species
+	_model_name = scene_path.get_file().get_basename()
 	_top_off(_build_model(load(scene_path) as PackedScene, species), BANDIT_KILLS)
 	_capsule.visible = false
 	add_child(_capsule)
+
+	if not phase_shares.is_empty():
+		_stack_bar()
+
+
+## A luta começou ou parou: a barra de três linhas e o nome ficam à mostra ou somem.
+func keep_bar(is_kept: bool) -> void:
+	_keeps_bar = is_kept and not phase_shares.is_empty()
+	_name_tag.visible = _keeps_bar or _is_marked
+
+
+func follow(
+	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
+) -> void:
+	if _keeps_bar:
+		_bar_seconds = BAR_SECONDS
+
+	super(delta, health_share, ground_speed, walk_speed, is_wary)
+
+
+## O alvo solto no meio da luta não apaga o nome.
+func mark(is_target: bool) -> void:
+	super(is_target)
+	_name_tag.visible = _keeps_bar or is_target
 
 
 ## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
@@ -47,17 +87,46 @@ func slid(push: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
-## Toca o clipe do golpe; quem não o tem estica o ataque da espécie até windup segundos.
-func perform(clip: StringName, windup: float) -> void:
+## Toca o clipe do golpe, a partir de from segundos dele (o golpe emendado pula o começo); quem não
+## o tem estica o ataque da espécie até windup segundos. Emendado em before, começa pelo clipe de
+## ligação (tools_src/knight_chains.py), que sai da pose em que before parou.
+func perform(clip: StringName, windup: float, from: float = 0.0, before: StringName = &"") -> void:
+	var link: StringName = StringName("%s_from_%s" % [clip, before])
+
+	_next_clip = &""
+
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
+		return
+
+	if _animation_player != null and _animation_player.has_animation(link):
+		_play_once(link)
+		_next_clip = clip
+		_next_seconds = from + _animation_player.get_animation(link).length
+
 		return
 
 	if _animation_player != null and _animation_player.has_animation(clip):
 		_play_once(clip)
 
+		if from > 0.0:
+			_animation_player.seek(from)
+
 		return
 
 	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
+
+
+## O clipe de ligação acabou na pose armada do golpe: o golpe segue dali.
+func _on_clip_finished(clip: StringName) -> void:
+	super(clip)
+
+	if _next_clip == &"":
+		return
+
+	_is_busy = true
+	_animation_player.play(_next_clip, 0.0)
+	_animation_player.seek(_next_seconds, true)
+	_next_clip = &""
 
 
 ## O próximo acerto de um golpe sem clipe próprio, daqui a windup segundos: o ataque da espécie de
@@ -72,17 +141,25 @@ func warn_again(clip: StringName, windup: float, strike: int) -> void:
 
 ## Fica numa pose até o próximo golpe (o cavaleiro ajoelhado à espera); quem não a tem fica parado.
 func rest(clip: StringName) -> void:
+	_next_clip = &""
 	_play_once(clip)
 
 
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.
 func settle() -> void:
+	_next_clip = &""
 	_is_busy = false
 
 
-## Altura do salto agora, em metros do mundo.
+## Altura do salto agora, em metros do mundo; a vida e o cristal em cima dele sobem junto.
 func hop(height: float) -> void:
-	_lift.position.y = height / scale.y
+	var risen: float = height / scale.y - _lift.position.y
+
+	_lift.position.y += risen
+	_bar.position.y += risen
+
+	if _crystal != null:
+		_crystal.position.y += risen
 
 
 ## A lâmina risca o ar (só o modelo que sabe).
@@ -91,7 +168,13 @@ func cut(is_cutting: bool) -> void:
 		_model.call(&"cut", is_cutting)
 
 
-## Segunda fase: o modelo acende.
+## A arma da fase nas mãos (só o modelo que troca de arma).
+func arm(weapon: StringName) -> void:
+	if _model != null and _model.has_method(&"arm"):
+		_model.call(&"arm", weapon)
+
+
+## Última fase: o modelo acende.
 func kindle() -> void:
 	if _model != null and _model.has_method(&"kindle"):
 		_model.call(&"kindle")
@@ -112,3 +195,17 @@ func _put_on_trappings() -> void:
 
 	if not outfit.is_empty():
 		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
+
+
+## A barra dos bichos vira a de três linhas, com o nome dele em cima.
+func _stack_bar() -> void:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var quad: QuadMesh = QuadMesh.new()
+
+	material.shader = STACK_SHADER
+	material.set_shader_parameter(&"cuts", Vector2(phase_shares[0], phase_shares[1]))
+	quad.size = STACK_SIZE
+	quad.material = material
+	_bar.mesh = quad
+	_name_tag.text = shown_name
+	_name_tag.position.y = NAME_ABOVE_STACK

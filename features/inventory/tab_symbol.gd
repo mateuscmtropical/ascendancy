@@ -1,8 +1,8 @@
 class_name TabSymbol
 extends Control
 ## O símbolo de uma aba do trilho, em silhueta chapada como os ícones do Genshin: espada na
-## diagonal para Armas, manto com gola para Roupas, cristal lapidado para Materiais, frasco
-## redondo para Consumíveis e elmo de frente para Equipamento. A cor troca com a aba escolhida.
+## diagonal para Armas, manto com gola para Roupas, cristal lapidado para Materiais e
+## frasco redondo para Consumíveis. A cor troca com a aba escolhida.
 
 ## A espada é fina: maior que o cristal para os dois pesarem igual no trilho.
 const SWORD_SCALE: float = 1.25
@@ -21,7 +21,6 @@ var _drawers: Dictionary[ItemCatalog.Tab, Callable] = {
 	ItemCatalog.Tab.MATERIALS: _draw_crystal,
 	ItemCatalog.Tab.CONSUMABLES: _draw_flask,
 	ItemCatalog.Tab.APPAREL: _draw_coat,
-	ItemCatalog.Tab.EQUIPMENT: _draw_helm,
 }
 
 
@@ -127,26 +126,6 @@ func _draw_coat(center: Vector2, span: float) -> void:
 	)
 	draw_line(
 		center + Vector2(0.0, -0.08) * span, center + Vector2(0.0, 0.36) * span, facet, line_width
-	)
-
-
-## Elmo de frente: cúpula, aba larga e a fresta dos olhos.
-func _draw_helm(center: Vector2, span: float) -> void:
-	var dome: Vector2 = center + Vector2(0.0, -0.02) * span
-
-	draw_circle(dome, span * 0.26, color)
-	draw_rect(Rect2(dome + Vector2(-0.26, 0.0) * span, Vector2(0.52, 0.26) * span), color)
-	draw_line(
-		center + Vector2(-0.38, 0.08) * span,
-		center + Vector2(0.38, 0.08) * span,
-		color,
-		span * 0.08
-	)
-	draw_line(
-		dome + Vector2(-0.16, 0.18) * span,
-		dome + Vector2(0.16, 0.18) * span,
-		_facet_color(),
-		maxf(2.0, span * 0.06)
 	)
 
 

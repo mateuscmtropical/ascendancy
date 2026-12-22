@@ -13,6 +13,8 @@ const SHEATH_BONE: StringName = &"pelvis"
 const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.17, 0.12, 0.18)
 const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.29, -0.42, -0.86)
 const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
+## The left hand's weapon hangs the same way at the right hip (P50).
+const TO_RIGHT_HIP: Vector3 = Vector3(-1.0, 1.0, 1.0)
 ## the scabbard (scabbard): radii (m) at the mouth and at the point, the share of its width left
 ## across the flat, how far past the blade's point it reaches, its colours, and the metal band at
 ## the mouth
@@ -35,41 +37,20 @@ const SCABBARD_BAND_LENGTH: float = 0.035
 const BACK_BONE: StringName = &"spine_02"
 const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.122)
 const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
+## Great swords too long and broad for the belt: slung across the back over the cape, the grip
+## behind the right shoulder, the point low on the left; past the buckler when it hangs there too.
+const BACK_WEAPONS: Array[String] = ["espada_renegada"]
+const BACK_SWORD_OFFSET: Vector3 = Vector3(-0.27, 0.40, -0.15)
+const BACK_SWORD_DIRECTION: Vector3 = Vector3(0.62, -0.78, -0.03)
+const BACK_SWORD_OVER_SHIELD: float = 0.09
+## Skeleton meta: how far (m) the worn cape stands off the body, set by PlayerOutfit; the slung
+## buckler moves back as much, so it lies on the cape and not in it.
+const BACK_ROOM_META: StringName = &"back_room"
 
 const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 	WeaponHands.MAIN_BONE: WeaponHands.MAIN_GRIP_OFFSET,
 	WeaponHands.OFF_BONE: WeaponHands.OFF_GRIP_OFFSET,
 }
-
-
-## O escudo e a espada, cada um na mão ou guardado no seu lugar; devolve a espada (nula sem ela).
-static func mount_both(
-	model: CharacterModel,
-	held: Array[Node3D],
-	off_weapon: String,
-	is_off_in_hand: bool,
-	main_weapon: String,
-	is_main_in_hand: bool
-) -> Node3D:
-	mount(
-		model,
-		held,
-		off_weapon,
-		is_off_in_hand,
-		sling,
-		WeaponHands.OFF_BONE,
-		WeaponHands.OFF_GRIP_BASIS
-	)
-
-	return mount(
-		model,
-		held,
-		main_weapon,
-		is_main_in_hand,
-		sheathe,
-		WeaponHands.MAIN_BONE,
-		WeaponHands.MAIN_GRIP_BASIS
-	)
 
 
 ## A arma na mão (pela pegada) ou guardada por `stow`, anotada em `held`; nula se não há arma.
@@ -114,14 +95,27 @@ static func hold(
 	return attachment
 
 
-## A espada na bainha, na cintura.
+## A espada na bainha, na cintura; a grande, nas costas.
 static func sheathe(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	return _sheathe_at(model, weapon_name, Vector3.ONE)
+
+
+static func sheathe_right(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	return _sheathe_at(model, weapon_name, TO_RIGHT_HIP)
+
+
+static func _sheathe_at(
+	model: CharacterModel, weapon_name: String, side: Vector3
+) -> BoneAttachment3D:
+	if BACK_WEAPONS.has(weapon_name):
+		return _sling_sword(model, weapon_name, side)
+
 	return _stow(
 		model,
 		weapon_name,
 		SHEATH_BONE,
-		_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
-		SHEATH_GRIP_OFFSET
+		_facing(SHEATH_BLADE_DIRECTION * side, SHEATH_FLAT_DIRECTION * side),
+		SHEATH_GRIP_OFFSET * side
 	)
 
 
@@ -130,8 +124,11 @@ static func sheathe(model: CharacterModel, weapon_name: String) -> BoneAttachmen
 ## 2026-12-13: the sheathed sword read as a loose blade sticking out of the body, with no scabbard).
 ## Built round the weapon's own blade markers: a dark leather sleeve, flat across the edge,
 ## narrowing to the point, with a metal band at the mouth.
-static func scabbard(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
-	var attachment: BoneAttachment3D = sheathe(model, weapon_name)
+static func scabbard(
+	model: CharacterModel, weapon_name: String, is_right_hip: bool = false
+) -> BoneAttachment3D:
+	var side: Vector3 = TO_RIGHT_HIP if is_right_hip else Vector3.ONE
+	var attachment: BoneAttachment3D = _sheathe_at(model, weapon_name, side)
 	var holder: Node3D = weapon_of(attachment)
 	var base: Vector3 = (
 		(holder.find_child(WeaponHands.BLADE_BASE_MARKER, true, false) as Node3D).position
@@ -209,8 +206,43 @@ static func _scabbard_part(
 
 ## O escudo nas costas.
 static func sling(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	var room: float = model.skeleton().get_meta(BACK_ROOM_META, 0.0)
+
 	return _stow(
-		model, weapon_name, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET
+		model,
+		weapon_name,
+		BACK_BONE,
+		_facing(Vector3.UP, BACK_FACE_DIRECTION),
+		BACK_GRIP_OFFSET + BACK_FACE_DIRECTION * room
+	)
+
+
+## A espada grande atravessada nas costas, por fora da capa e do escudo; a da mão esquerda, cruzada
+## com a outra.
+static func _sling_sword(
+	model: CharacterModel, weapon_name: String, side: Vector3
+) -> BoneAttachment3D:
+	var skeleton: Skeleton3D = model.skeleton()
+	var room: float = skeleton.get_meta(BACK_ROOM_META, 0.0)
+	var has_shield: bool = skeleton.get_children().any(
+		func(child: Node) -> bool:
+			return (
+				child is BoneAttachment3D
+				and child.bone_name == BACK_BONE
+				and child.get_child_count() > 0
+				and not child.is_queued_for_deletion()
+			)
+	)
+
+	if has_shield:
+		room += BACK_SWORD_OVER_SHIELD
+
+	return _stow(
+		model,
+		weapon_name,
+		BACK_BONE,
+		_facing(BACK_SWORD_DIRECTION * side, BACK_FACE_DIRECTION),
+		BACK_SWORD_OFFSET * side + BACK_FACE_DIRECTION * room
 	)
 
 

@@ -4,17 +4,21 @@ extends Button
 ## estrelas e o rodapé creme com a quantidade. Mouse em cima: contorno branco fino; escolhido:
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
 ## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
-## rodapé mostra o preço no lugar da quantidade (footer_text) e, na aba de compra, a faixa azul
-## "Owned xN" (owned_count) no lugar de "Equipped". The footer says how many of the item are in the
-## bag ("x28"; nothing for one). A piece that came in and was not looked at yet (mark_new) carries a
-## gold "New" tag in the top right corner, as in Genshin.
+## rodapé mostra o preço no lugar do nome (footer_text) e, na aba de compra, a faixa azul
+## "Owned xN" (owned_count) no lugar de "Equipped". The footer names the item, with how many of it
+## are in the bag ("Bread x28"; no number for one), in up to two lines that never cut a word. A
+## piece that came in and was not looked at yet (mark_new) carries a gold "New" tag in the top right
+## corner, as in Genshin.
 
 signal equip_requested(item: StringName)
 ## O mouse entrou no cartão.
 signal hovered
 
 const CARD_SIZE: Vector2 = Vector2(150.0, 184.0)
-const FOOTER_HEIGHT: float = 34.0
+const FOOTER_HEIGHT: float = 50.0
+const FOOTER_MARGIN: float = 4.0
+const PRICE_FONT_SIZE: int = 22
+const NAME_FONT_SIZE: int = 16
 const ART_CORNER: int = 34
 const EQUIPPED_TEXT: String = "Equipped"
 const EQUIPPED_GREEN: Color = Color("2f8f5b")
@@ -35,6 +39,7 @@ var equipped: bool = false
 ## O texto da faixa do canto ("Equipped", "Owned x2"); vazio, sem faixa.
 var tag_text: String = ""
 
+var _footer: Label
 var _outline: Panel = Panel.new()
 var _hover_outline: Panel = Panel.new()
 
@@ -52,9 +57,6 @@ func _init(
 	var picture: TextureRect = TextureRect.new()
 	var shade: TextureRect = TextureRect.new()
 	var stars: StarRow = StarRow.new()
-	var footer: Label = InventoryStyle.label(
-		footer_text if footer_text else count_text(count), 22, InventoryStyle.CREAM_TEXT, 800
-	)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
@@ -101,11 +103,19 @@ func _init(
 	if not tag_text.is_empty():
 		art.add_child(_corner_tag())
 
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT)
-	footer.size = Vector2(CARD_SIZE.x, FOOTER_HEIGHT)
-	footer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(footer)
+	_footer = InventoryStyle.label(
+		footer_text if footer_text else name_text(card_item, count),
+		PRICE_FONT_SIZE if footer_text else NAME_FONT_SIZE,
+		InventoryStyle.CREAM_TEXT,
+		800
+	)
+	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_footer.add_theme_constant_override(&"line_spacing", -2)
+	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_footer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_footer.position = Vector2(FOOTER_MARGIN, CARD_SIZE.y - FOOTER_HEIGHT)
+	_footer.size = Vector2(CARD_SIZE.x - FOOTER_MARGIN * 2.0, FOOTER_HEIGHT)
+	add_child(_footer)
 
 	outline_style.draw_center = false
 	outline_style.set_border_width_all(3)
@@ -144,9 +154,18 @@ func _gui_input(event: InputEvent) -> void:
 		equip_requested.emit(item)
 
 
-## The footer for count in the bag: "x28", nothing for a single one.
+## The footer in the bag: the item's name, then how many ("Bread x28").
+static func name_text(card_item: StringName, count: int) -> String:
+	return ("%s %s" % [ItemCatalog.info(card_item)["name"], count_text(count)]).strip_edges()
+
+
+## How many are in the bag: "x28", nothing for a single one.
 static func count_text(count: int) -> String:
 	return COUNT_TEXT % count if count > 1 else ""
+
+
+func footer() -> Label:
+	return _footer
 
 
 func set_chosen(is_chosen: bool) -> void:

@@ -1,0 +1,55 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://features/combat/blade_energy.gd" id="1_energy"]
+[ext_resource type="Script" path="res://features/combat/power_wisps.gd" id="2_wisps"]
+[ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="3_spark"]
+
+[sub_resource type="ArrayMesh" id="no_tongues_yet"]
+
+[sub_resource type="ShaderMaterial" id="spark_material"]
+render_priority = 2
+shader = ExtResource("3_spark")
+shader_parameter/core_color = Color(0.85, 0.97, 1, 1)
+shader_parameter/energy = 2.2
+
+[sub_resource type="QuadMesh" id="spark_quad"]
+material = SubResource("spark_material")
+size = Vector2(0.014, 0.014)
+
+[sub_resource type="Gradient" id="spark_fade_gradient"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(0.2, 0.6, 1, 0, 0.3, 0.7, 1, 1, 0.1, 0.35, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="spark_fade"]
+gradient = SubResource("spark_fade_gradient")
+
+[sub_resource type="ParticleProcessMaterial" id="spark_process"]
+emission_shape = 3
+emission_box_extents = Vector3(0.08, 0.55, 0.01)
+direction = Vector3(0, 1, 0)
+spread = 60.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.3
+gravity = Vector3(0, 0.7, 0)
+scale_min = 0.5
+scale_max = 1.2
+color_ramp = SubResource("spark_fade")
+turbulence_enabled = true
+turbulence_noise_strength = 0.4
+turbulence_noise_scale = 3.0
+
+[node name="BladeEnergy" type="Node3D"]
+script = ExtResource("1_energy")
+
+[node name="Tongues" type="MeshInstance3D" parent="."]
+mesh = SubResource("no_tongues_yet")
+script = ExtResource("2_wisps")
+
+[node name="Sparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+cast_shadow = 0
+amount = 14
+lifetime = 0.9
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("spark_process")
+draw_pass_1 = SubResource("spark_quad")

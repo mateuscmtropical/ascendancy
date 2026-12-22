@@ -20,10 +20,10 @@ OUTPUT_DIR = PROJECT_DIR / "art" / "dungeons"
 
 # metres per texture repeat; a (low, high, metres) entry keeps V inside a band of a trim sheet
 UV_SIZES = {
-    "rubble": 2.0, "ashlar": 2.0, "trim": 3.0, "flag": 2.6, "soil": 3.0, "rock": 4.0, "iron": 1.0, "cloth": 1.0,
+    "rubble": 2.0, "ashlar": 2.0, "trim": 3.0, "flag": 2.6, "soil": 3.0, "rock": 4.0, "slate": 3.0, "iron": 1.0, "cloth": 1.0,
     "bone": 1.0, "canvas": 1.5, "grass": 1.0, "ember": 1.0, "gold": 1.0, "crystal": 1.0, "dark": 1.0, "wood": (0.44, 0.66, 1.5), "plank": (0.74, 0.96, 1.5), "leaf": None,
 }
-STONE_SLOTS = ("rubble", "ashlar", "trim", "flag", "soil", "rock")
+STONE_SLOTS = ("rubble", "ashlar", "trim", "flag", "soil", "rock", "slate")
 COLLIDER_SUFFIX = "-convcolonly"
 MESH_COLLIDER_SUFFIX = "-colonly"
 SINK = -0.6  # walls go on under the ground: the relief never opens a gap
@@ -77,11 +77,23 @@ class Piece:
                 continue
 
             if isinstance(size, tuple):
-                low, high, metres = size
+                low, high, metres = size[:3]
                 u_long = max((edge.verts[1].co - edge.verts[0].co for edge in face.edges), key=lambda side: side.length)
                 along = u_long.normalized()
                 cross = normal.cross(along)
-                loop[self.uv].uv = (point.dot(along) / metres + offset.x, low + (high - low) * (0.5 + 0.5 * math.sin(point.dot(cross) * 2.2 + offset.y)))
+                sway = 0.5 + 0.5 * math.sin(point.dot(cross) * 2.2 + offset.y)
+
+                if len(size) > 3:
+                    # The strip's true width in metres. A fold of the grain needs vertices of its own, so a wider board
+                    # takes the whole strip once, larger the same both ways; a narrower one takes its share of it.
+                    lines = [other.vert.co.dot(cross) for other in face.loops]
+                    wide = max(lines) - min(lines)
+                    growth = max(1.0, wide / size[3])
+                    spare = 1.0 - wide / (size[3] * growth)
+                    sway = (point.dot(cross) - min(lines)) / (size[3] * growth) + spare * (offset.y % 1.0)
+                    metres = size[2] * growth
+
+                loop[self.uv].uv = (point.dot(along) / metres + offset.x, low + (high - low) * sway)
                 continue
 
             loop[self.uv].uv = (point.dot(u_axis) / size + offset.x, point.dot(v_axis) / size + offset.y)

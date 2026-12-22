@@ -40,7 +40,7 @@ var coins: int = 0
 var marks: ItemMarks = ItemMarks.new()
 
 var _counts: Dictionary[StringName, int] = {}
-var _equipped: Dictionary[ItemCatalog.Slot, StringName] = {}
+var _worn: WornGear = WornGear.new()
 
 
 func _ready() -> void:
@@ -94,6 +94,11 @@ func remove_item(item: StringName, count: int) -> void:
 
 	if left > 0:
 		_counts[item] = left
+
+		# one of two copies gone, both in the hands: the left hand is left empty
+		if _worn.count_of(item) > left:
+			unequip(item, ItemCatalog.Slot.OFF_HAND)
+
 		changed.emit()
 
 		return
@@ -140,7 +145,7 @@ func sellable_count(item: StringName) -> int:
 	if marks.is_locked(item):
 		return 0
 
-	return count_of(item) - (1 if is_equipped(item) else 0)
+	return count_of(item) - _worn.count_of(item)
 
 
 ## There is room for count more of item: a free place in its tab for a new piece, or room in the
@@ -187,32 +192,46 @@ func _restore_over(pool: Vitals.Pool, amount: float, seconds: float) -> void:
 	create_tween().tween_method(fill, 0.0, amount, seconds)
 
 
-## Equipa o item no lugar dele, trocando o que já estava lá. Não faz nada se não se equipa ou se
-## o jogador não o tem.
-func equip(item: StringName) -> void:
-	if not can_equip(item):
+## Equipa o item no lugar dele, trocando o que já estava lá; uma arma também vai na mão esquerda
+## (hand = OFF_HAND, WornGear). Não faz nada se não se equipa ou se o jogador não o tem.
+func equip(item: StringName, hand: ItemCatalog.Slot = ItemCatalog.Slot.NONE) -> void:
+	var slot: ItemCatalog.Slot = (
+		hand if hand != ItemCatalog.Slot.NONE else ItemCatalog.slot_of(item)
+	)
+
+	if not can_equip(item) or not WornGear.fits(item, slot):
 		return
 
-	_equipped[ItemCatalog.slot_of(item)] = item
+	_worn.put(item, slot, count_of(item))
 	# Putting it on is looking at it: no "New" mark on what the hero wears.
 	marks.mark_seen(item)
 	equipment_changed.emit()
 
 
-func unequip(item: StringName) -> void:
-	if not is_equipped(item):
+## Tira o item: de onde estiver, ou só de uma das mãos.
+func unequip(item: StringName, hand: ItemCatalog.Slot = ItemCatalog.Slot.NONE) -> void:
+	var slots: Array = ItemCatalog.Slot.values() if hand == ItemCatalog.Slot.NONE else [hand]
+	var worn_in: Array = slots.filter(
+		func(slot: ItemCatalog.Slot) -> bool: return item != &"" and _worn.item_in(slot) == item
+	)
+
+	if worn_in.is_empty():
 		return
 
-	_equipped.erase(ItemCatalog.slot_of(item))
+	worn_in.map(_worn.clear)
 	equipment_changed.emit()
 
 
-## Equipa o item, ou o tira se já está equipado.
-func toggle_equip(item: StringName) -> void:
-	if is_equipped(item):
-		unequip(item)
+## Equipa o item, ou o tira se já está equipado; com uma mão pedida, só nela.
+func toggle_equip(item: StringName, hand: ItemCatalog.Slot = ItemCatalog.Slot.NONE) -> void:
+	var is_worn: bool = (
+		is_equipped(item) if hand == ItemCatalog.Slot.NONE else equipped_in(hand) == item
+	)
+
+	if is_worn:
+		unequip(item, hand)
 	else:
-		equip(item)
+		equip(item, hand)
 
 
 func can_equip(item: StringName) -> bool:
@@ -220,14 +239,14 @@ func can_equip(item: StringName) -> bool:
 
 
 func is_equipped(item: StringName) -> bool:
-	return item != &"" and _equipped.get(ItemCatalog.slot_of(item), &"") == item
+	return _worn.count_of(item) > 0
 
 
 ## A soma de um status em tudo o que está vestido e empunhado (defesa total, peso total).
 func total_stat(stat: ItemCatalog.Stat) -> float:
 	var total: float = 0.0
 
-	for item in _equipped.values():
+	for item in _worn.items():
 		total += ItemCatalog.stats_of(item).get(stat, 0.0)
 
 	return total
@@ -235,7 +254,7 @@ func total_stat(stat: ItemCatalog.Stat) -> float:
 
 ## O item equipado no lugar, ou vazio se não há nenhum.
 func equipped_in(slot: ItemCatalog.Slot) -> StringName:
-	return _equipped.get(slot, &"")
+	return _worn.item_in(slot)
 
 
 ## The tab's items in order: by quality as Genshin sorts (rarest first, or commonest first; on equal

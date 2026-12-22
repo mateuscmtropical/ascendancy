@@ -64,6 +64,12 @@ func use() -> void:
 	used.emit()
 
 
+## Pronto para usar de novo (o "Restore world" do painel admin).
+func reset() -> void:
+	is_used = false
+	_prompt.visible = is_in_reach()
+
+
 func _count(_hero: Node3D, change: int) -> void:
 	_heroes_near = maxi(_heroes_near + change, 0)
 	_prompt.visible = is_in_reach()

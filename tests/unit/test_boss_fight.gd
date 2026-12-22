@@ -7,6 +7,7 @@ extends GutTest
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER_PATH: String = "user://test_boss_progress.cfg"
 const RADIUS: float = 12.0
+const PHASE_BLOWS: Array = [[1, &"parting_cut"], [2, &"low_reap"], [3, &"low_reap"]]
 
 var _fight: BossFight
 var _player: PlayerController
@@ -177,6 +178,28 @@ func test_rolling_through_a_blow_costs_nothing_and_standing_does() -> void:
 	assert_almost_eq(_lost(), 60.0 * HeroLevel.blow_scale(_fight.boss), 0.5)
 
 
+## O golpe inteiro, do aviso ao acerto, tira do herói o dano do catálogo vezes o nível do chefe:
+## adagas, espada e berserk (fase, golpe) chegam nele com o chefe como autor.
+func test_a_blow_of_each_phase_counts_the_level_of_the_boss(
+	case: Array = use_parameters(PHASE_BLOWS)
+) -> void:
+	var boss: Boss = _fight.boss
+	var strike: Vector4 = KnightMoves.MOVES[case[1]]["strikes"][0]
+	var anger: float = BossCatalog.rage_of(&"boss_2", case[0]).get("damage", 1.0)
+
+	_player.position = Vector3(0.0, 0.0, 2.0)
+	boss.rouse()
+	boss.phase = case[0]
+	boss._end_vow()
+	boss._start_move(case[1])
+
+	for tick in ceili((strike.x + 0.05) * 60.0):
+		boss._physics_process(1.0 / 60.0)
+
+	assert_gt(HeroLevel.blow_scale(boss), 1.0)
+	assert_almost_eq(_lost(), strike.y * anger * HeroLevel.blow_scale(boss), 0.5)
+
+
 func test_the_shield_holds_most_of_a_blow_from_the_front() -> void:
 	var fighter: UnarmedFighter = _player.get_node(^"UnarmedFighter")
 	var model: Node3D = _player.get_node(^"CharacterModel")
@@ -196,7 +219,7 @@ func test_the_prize_weapon_goes_to_the_hand() -> void:
 	_inventory.equip(&"oathbreaker")
 
 	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"oathbreaker")
-	assert_eq(_hands()._weapon_in(ItemCatalog.Slot.MAIN_HAND), "espada_renegada")
+	assert_eq(_hands()._gear.main_weapon(), "espada_renegada")
 
 
 # Revisão de 21/12: punir pela barra deixava passar a carne crua (0,476 por quadro), punia a subida
@@ -210,7 +233,7 @@ func test_eating_or_drinking_mid_fight_is_punished_once_per_gap() -> void:
 	_inventory.use_item(&"boar_meat", 0.7)
 
 	assert_eq(_fight.boss._pause, 0.0, "raw meat is a heal too")
-	assert_eq(_fight.boss.pick_move(3.6), &"lunging_thrust", "he closes in")
+	assert_eq(_fight.boss.pick_move(3.3), &"viper_lunge", "he closes in")
 	_fight.boss._start_move(&"cross_cuts")
 	_fight.boss._pause = 0.8
 	_inventory.use_item(&"health_potion", 0.7)
@@ -270,9 +293,13 @@ func _enter_arena() -> void:
 	_fight._physics_process(0.016)
 
 
+## Vence de uma vez, sem esperar a troca de cada fase.
 func _beat(boss: Boss) -> void:
-	for blow in 40:
+	for blow in 60:
 		boss.vitals.take_damage(9999.0)
+
+		if boss.state() == Boss.State.VOW:
+			boss._end_vow()
 
 
 func _lost() -> float:

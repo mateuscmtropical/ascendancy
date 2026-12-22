@@ -81,6 +81,7 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.HORSE: Vector2i(2, 4),
 	Creature.Species.PIG: Vector2i(2, 4),
 	Creature.Species.ZEBRA: Vector2i(3, 5),
+	Creature.Species.LIVING_ARMOR: Vector2i(2, 3),
 }
 ## Líder mais forte que acompanha os bandos da espécie, menos no local mais perto da vila.
 const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
@@ -402,7 +403,11 @@ func _spawn_one(site: Site, index: int) -> Creature:
 	)
 
 	creature.species = member_species
-	creature.size = randf_range(1.0 - SIZE_SPREAD, 1.0 + SIZE_SPREAD)
+	creature.size = (
+		1.0
+		if member_species in CreatureStats.STATUES
+		else randf_range(1.0 - SIZE_SPREAD, 1.0 + SIZE_SPREAD)
+	)
 	creature.is_archer = member_species == Creature.Species.GOBLIN and index < ARCHERS_PER_CAMP
 	creature.ground = ground
 	creature.is_water = is_water
@@ -421,6 +426,15 @@ func _spawn_one(site: Site, index: int) -> Creature:
 		creature.pen = site.pen.area
 		creature.ground = site.pen.floor_at
 		creature.position = Vector3(place.x, site.height, place.y)
+
+		if not site.pen.facings.is_empty():
+			creature.rotation.y = deg_to_rad(site.pen.facings[index])
+
+		if not site.pen.roles.is_empty():
+			var pose: String = "" if site.pen.poses.is_empty() else site.pen.poses[index]
+
+			creature.tactics = ArmorTactics.of_role(site.pen.roles[index], pose)
+			creature.is_archer = site.pen.roles[index] == ArmorTactics.ARCHER
 
 	creature.died.connect(_on_died.bind(site))
 	add_child(creature)

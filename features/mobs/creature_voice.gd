@@ -30,6 +30,7 @@ const SETS_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.GOBLIN_RAGGED: &"goblin",
 	Creature.Species.GOBLIN: &"goblin",
 	Creature.Species.BANDIT: &"bandit",
+	Creature.Species.LIVING_ARMOR: &"armor",
 }
 const SET_NAME_BY_PHASE: Dictionary[Phase, String] = {
 	Phase.WINDUP: "windup",
@@ -65,6 +66,11 @@ func sound(phase: Phase) -> void:
 
 	_players[phase].stream = stream_for(species, phase)
 	_players[phase].play()
+
+
+## Um som próprio pelo nome (KnightVoice); bicho comum não tem nenhum.
+func cue(_what: StringName) -> void:
+	pass
 
 
 ## O conjunto de sons da espécie na fase (o mesmo objeto nas próximas chamadas).

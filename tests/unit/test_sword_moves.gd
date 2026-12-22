@@ -274,6 +274,20 @@ func test_the_bandit_cut_strikes_as_his_warning_ends() -> void:
 	assert_lt(_blade_tip().z, 0.0, "half way through the warning the blade is still cocked behind")
 
 
+## A armadura viva veste o mesmo corte com um aviso mais longo: o clipe vai mais devagar.
+func test_the_living_armor_cut_strikes_as_its_warning_ends() -> void:
+	var armor: Creature.Species = Creature.Species.LIVING_ARMOR
+	var pace: float = CreatureStats.ATTACK_PACE_BY_SPECIES[armor]
+	var warning: float = CreatureStats.WINDUP_BY_SPECIES[armor] * pace
+
+	_pose(LivingArmorModel.CLIP_SOURCES[&"Attack"], warning)
+	assert_gt(_blade_direction().z, STRIKE_BLADE_MIN_FORWARD, "blade points at the target")
+	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
+
+	_pose(LivingArmorModel.CLIP_SOURCES[&"Attack"], warning * 0.5)
+	assert_lt(_blade_tip().z, 0.0, "half way through the warning the blade is still cocked behind")
+
+
 ## Clipe de uma vez que fica em laço nunca avisa que acabou, e o bandido fica preso nele.
 func test_the_clips_the_bandit_plays_once_do_not_loop(
 	clip: StringName = use_parameters([&"Attack", &"Hit", &"Block"])

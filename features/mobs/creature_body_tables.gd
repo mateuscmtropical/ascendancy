@@ -16,10 +16,12 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.HORSE: "horse",
 	Creature.Species.PIG: "pig",
 	Creature.Species.ZEBRA: "zebra",
+	Creature.Species.LIVING_ARMOR: "living_armor",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BANDIT: "res://features/mobs/bandit_model.tscn",
+	Creature.Species.LIVING_ARMOR: "res://features/mobs/living_armor_model.tscn",
 	Creature.Species.COW: "res://art/town/farm/animals/cow.gltf",
 	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
 	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
@@ -42,6 +44,7 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.HORSE: Color(0.45, 0.28, 0.18),
 	Creature.Species.PIG: Color(0.9, 0.65, 0.62),
 	Creature.Species.ZEBRA: Color(0.85, 0.83, 0.8),
+	Creature.Species.LIVING_ARMOR: Color(0.42, 0.45, 0.5),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -56,6 +59,7 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.HORSE: "Horse",
 	Creature.Species.PIG: "Pig",
 	Creature.Species.ZEBRA: "Zebra",
+	Creature.Species.LIVING_ARMOR: "Living Armor",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 	&"Walk": &"Guard_Walk",

@@ -101,6 +101,11 @@ var left_arm_out: float = 0.0:
 	set(value):
 		left_arm_out = value
 		active = active or value > REST
+## The right one, past the scabbard of the left hand's weapon.
+var right_arm_out: float = 0.0:
+	set(value):
+		right_arm_out = value
+		active = active or value > REST
 ## Joelho dobrado no pouso, de 0 a ~1.
 var knee_dip: float = 0.0:
 	set(value):
@@ -130,6 +135,7 @@ func is_at_rest() -> bool:
 		and knee_dip <= REST
 		and absf(head_lead) <= REST
 		and left_arm_out <= REST
+		and right_arm_out <= REST
 	)
 
 
@@ -157,6 +163,9 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	if left_arm_out > REST:
 		CastTension.turn_in_body(skeleton, &"upperarm_l", Vector3.BACK, left_arm_out)
+
+	if right_arm_out > REST:
+		CastTension.turn_in_body(skeleton, &"upperarm_r", Vector3.FORWARD, right_arm_out)
 
 	if knee_dip > REST:
 		_pose_knee_dip(skeleton)

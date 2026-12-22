@@ -247,7 +247,7 @@ CLIPS = {
 # and turns into the reach, the hand goes behind the waist with the elbow out and the shield swings round the flank;
 # about 0.3 s to the grab) and a cross draw from the left hip: the right hand crosses the belly to the hilt, pulls the
 # sword out along its own line, as from a scabbard, and only then brings the point round to the front. The weapons change place at
-# the grab frame (WeaponHands.SWITCH_SECONDS_BY_ANIMATION): there the hand holds the blade as the sheath does, down
+# the grab frame (SwitchGesture): there the hand holds the blade as the sheath does, down
 # and back along the left hip, and the buckler hand is on the stowed buckler's grip behind the back, facing it
 # backwards. The bake's GRAB lines measure it (sword_rig.print_grab); the keys of GRAB_HILT are the wrist places they
 # gave: before, the sword jumped 10.5 cm and turned 71 degrees round its blade at the grab and the buckler 11 cm (in

@@ -14,14 +14,23 @@ extends RefCounted
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
-## - then: fase -> golpe que emenda logo depois, sem abertura (uma emenda por vez);
+## - phases: as fases em que ele sai (em vez de phase); stop: a quanto do herói o avanço para;
+## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia); carry:
+##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
+##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
-## poise_share (vida que quebra a postura), pause (espera entre golpes) e second_phase.
+## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
+## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
+## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
+## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
+## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
+## no fim dela, com o clipe de cada arma); voice, os sons próprios. No golpe, with é a arma que ele
+## pede e draws a que fica nas mãos.
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -100,88 +109,31 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(1.8, 5.2),
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
-		"phases": 2,
-		"poise_share": 0.35,
+		"phases": 3,
+		# Quebra uma vez por fase (cada uma tem 30% da vida ou mais, e a troca devolve a postura).
+		"poise_share": 0.25,
 		"pause": Vector2(0.1, 0.4),
-		"second_phase": 0.6,
+		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
+		"phase_shares": [0.7, 0.4],
+		"chain": {1: 2, 2: 3, 3: 5},
+		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
+		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
+		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
+		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
+		"rage":
+		{
+			"phase": 3,
+			"damage": 1.25,
+			"most": 99.0,
+			"go_on": 1.0,
+			"pause": Vector2(0.0, 0.1),
+			"opening": 1.9,
+			"winded": {KnightArms.DAGGERS: &"Dagger_Winded", KnightArms.SWORD: &"Winded"},
+		},
+		"voice": "res://features/floor/knight_voice.gd",
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
-		"moves":
-		{
-			# Na fase 1 os dois cortes emendam no golpe que espera no alto (Margit).
-			&"cross_cuts":
-			{
-				"strikes": [Vector4(0.75, 58.0, 3.3, 150.0), Vector4(1.45, 66.0, 3.3, 150.0)],
-				"steps": [Vector3(0.55, 0.75, 0.9), Vector3(1.2, 1.45, 0.9)],
-				"recover": 0.9,
-				"range": Vector2(0.0, 3.8),
-				"weight": 3.0,
-				"then": {1: &"held_overhead"},
-			},
-			# O golpe que espera no alto (Margit): quem rola cedo leva.
-			&"held_overhead":
-			{
-				"strikes": [Vector4(1.25, 98.0, 3.4, 50.0)],
-				"steps": [Vector3(1.05, 1.25, 1.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 4.0),
-				"weight": 2.0,
-				"slams": true,
-			},
-			&"lunging_thrust":
-			{
-				"strikes": [Vector4(0.85, 78.0, 3.2, 40.0)],
-				"steps": [Vector3(0.6, 0.85, 4.5)],
-				"recover": 0.9,
-				"range": Vector2(3.5, 7.5),
-				"weight": 3.0,
-				"punishes": true,
-			},
-			# Na fase 2 o giro emenda no mergulho (o pisão e o mergulho do Crisol).
-			&"wide_spin":
-			{
-				"strikes": [Vector4(0.8, 72.0, 3.4, 360.0)],
-				"recover": 0.9,
-				"range": Vector2(0.0, 3.0),
-				"weight": 1.5,
-				"then": {2: &"lunging_thrust"},
-			},
-			# O terceiro corte atrasa de propósito: a sequência da fase 1 acabava no segundo. Emenda
-			# no salto: quatro tempos, como o Artorias.
-			&"broken_vow":
-			{
-				"strikes":
-				[
-					Vector4(0.75, 58.0, 3.3, 150.0),
-					Vector4(1.35, 62.0, 3.3, 150.0),
-					Vector4(2.3, 96.0, 3.5, 60.0),
-				],
-				"steps":
-				[
-					Vector3(0.55, 0.75, 0.9),
-					Vector3(1.15, 1.35, 0.9),
-					Vector3(2.1, 2.3, 1.2),
-				],
-				"recover": 1.1,
-				"range": Vector2(0.0, 4.0),
-				"weight": 3.0,
-				"phase": 2,
-				"slams": true,
-				"then": {2: &"falling_judgement"},
-			},
-			&"falling_judgement":
-			{
-				"strikes": [Vector4(1.1, 99.0, 3.2, 360.0)],
-				"steps": [Vector3(0.55, 1.1, 8.0)],
-				"hop": 2.4,
-				"recover": 1.0,
-				"range": Vector2(3.5, 10.0),
-				"weight": 4.0,
-				"phase": 2,
-				"slams": true,
-				"punishes": true,
-			},
-		},
+		"moves": KnightMoves.MOVES,
 	},
 	&"boss_3":
 	{
@@ -442,26 +394,33 @@ static func of(boss_id: StringName) -> Dictionary:
 	return BOSSES.get(boss_id, {})
 
 
-## Os golpes que o chefe usa nesta fase (1 ou 2).
+## Os golpes que o chefe usa nesta fase.
 static func moves_in_phase(boss_id: StringName, phase: int) -> Dictionary:
 	var moves: Dictionary = of(boss_id).get("moves", {})
 	var usable: Dictionary = {}
 
 	for move: StringName in moves:
-		if moves[move].get("phase", 1) <= phase:
-			usable[move] = moves[move]
+		var info: Dictionary = moves[move]
+
+		if info["phases"].has(phase) if info.has("phases") else info.get("phase", 1) <= phase:
+			usable[move] = info
 
 	return usable
 
 
 ## Os golpes da fase que alcançam a esta distância; com punish, só os que punem, se algum alcança.
-static func moves_in_reach(id: StringName, phase: int, distance: float, punish: bool) -> Array:
+## weapon é a que ele tem nas mãos: golpe de outra (with) não sai.
+static func moves_in_reach(
+	id: StringName, phase: int, distance: float, punish: bool, weapon: StringName = &""
+) -> Array:
 	var moves: Dictionary = moves_in_phase(id, phase)
 	var names: Array = moves.keys().filter(
 		func(move: StringName) -> bool:
 			var reach: Vector2 = moves[move]["range"]
 
-			return distance >= reach.x and distance <= reach.y
+			var is_at_hand: bool = weapon == &"" or moves[move].get("with", weapon) == weapon
+
+			return is_at_hand and distance >= reach.x and distance <= reach.y
 	)
 	var punishing: Array = names.filter(
 		func(move: StringName) -> bool: return moves[move].get("punishes", false)
@@ -477,9 +436,21 @@ static func punishes_heals(id: StringName) -> bool:
 	)
 
 
-## A parte da vida em que o chefe jura de novo.
-static func second_phase_of(id: StringName) -> float:
-	return of(id).get("second_phase", SECOND_PHASE_SHARE)
+## A parte da vida em que começa a fase (a segunda em diante).
+static func share_of_phase(id: StringName, phase: int) -> float:
+	return of(id).get("phase_shares", [SECOND_PHASE_SHARE])[phase - 2]
+
+
+## O berserk do chefe nesta fase (rage); vazio fora dela.
+static func rage_of(id: StringName, phase: int) -> Dictionary:
+	var rage: Dictionary = of(id).get("rage", {})
+
+	return rage if rage.get("phase", 0) == phase else {}
+
+
+## Se a vida dele fica em cima da cabeça, uma linha por fase (senão, na barra embaixo da tela).
+static func has_stacked_bar(id: StringName) -> bool:
+	return of(id).has("phase_shares")
 
 
 ## O que se ganha ao vencer: a arma do chefe, o set dele (se tem) e, no do andar, a chave.

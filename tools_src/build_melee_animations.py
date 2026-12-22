@@ -16,9 +16,10 @@ Every clip is one action on the character armature, exported per action; Godot i
 AnimationLibrary and makes a clip named *_Loop loop under the name without the suffix.
 
 Usage:
-  blender -b --factory-startup -P tools_src/build_melee_animations.py [-- --review <folder> [clip...]]
+  blender -b --factory-startup -P tools_src/build_melee_animations.py [-- --review <folder> [view...] [clip...]]
 Needs: python tools_src/fetch_assets.py (KayKit pack in tools/vendor/kaykit); without it the KayKit clips are
-reused from the last melee.glb. --review writes working sheets (tools_src/sword_review.py) and exports nothing.
+reused from the last melee.glb. --review writes working sheets (tools_src/sword_review.py) and exports nothing; the
+view "none" draws nothing and prints the measures alone.
 """
 
 import json
@@ -34,6 +35,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 sys.path.insert(0, str(PROJECT_DIR / ".claude" / "skills" / "blender-animation" / "scripts"))
 
+import dual_moves  # noqa: E402
 import heavy_holds  # noqa: E402
 import retarget  # noqa: E402
 import shield_holds  # noqa: E402
@@ -53,11 +55,11 @@ GRIP_ACTION_BY_SIDE = {"_r": "Sword_Idle", "_l": "Punch_Jab"}
 RELAXED_ACTION_BY_SIDE = {"_l": "Idle_Loop"}
 # every authored and carried sword clip, of the three holds (sword_rig.SHIELD, FREE, TWO_HANDS), and the heavy
 # two-handed ones of the club, the axe and the mace (heavy_holds)
-AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS, **weapon_moves.CLIPS}
+AUTHORED = {**sword_moves.CLIPS, **sword_holds.CLIPS, **heavy_holds.CLIPS, **weapon_moves.CLIPS, **dual_moves.CLIPS}
 CARRIED = {**sword_moves.CARRIED_CLIPS, **sword_holds.CARRIED_CLIPS, **heavy_holds.CARRIED_CLIPS}
-CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES, **weapon_moves.CHAIN_FRAMES}
-CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS, *weapon_moves.CUTS}
-HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS, **weapon_moves.HOLDS}
+CHAIN_FRAMES = {**sword_moves.CHAIN_FRAMES, **sword_holds.CHAIN_FRAMES, **heavy_holds.CHAIN_FRAMES, **weapon_moves.CHAIN_FRAMES, **dual_moves.CHAIN_FRAMES}
+CUT_CLIPS = {*sword_moves.CUTS, *sword_holds.CUTS, *heavy_holds.CUTS, *weapon_moves.CUTS, *dual_moves.CUTS}
+HOLDS = {**sword_holds.HOLDS, **heavy_holds.HOLDS, **weapon_moves.HOLDS, **dual_moves.HOLDS}
 SWINGING_ARMS = {**sword_moves.SWINGING_ARMS, **sword_holds.SWINGING_ARMS}
 STEADY_SHIELD = {**sword_moves.STEADY_SHIELD, **shield_holds.STEADY_SHIELD}
 # The clips where weapons change place (WeaponPoses.GRAB_SECONDS_BY_ARMING and GRAB_SECONDS_BY_GRIP_CLIP): the frame
@@ -486,6 +488,17 @@ def review_frames(names: list) -> dict:
     return {name: list(range(0, last + 1, max(2, round(last / REVIEW_TILES)))) for name, last in lasts.items()}
 
 
+def drawn_in(clip: str) -> tuple:
+    """The weapons of sword_review.HELD a sheet of this clip shows."""
+    pair = dual_moves.REVIEW_WEAPONS.get(clip, "espada_curta")
+    by_hold = {
+        sword_rig.SHIELD: ("espada_curta", "broquel"), sword_rig.FREE: ("espada_curta",), sword_rig.TWO_HANDS: ("espada_curta",),
+        sword_rig.DUAL: (pair, f"{pair}:off"),
+    }
+
+    return by_hold.get(HOLDS.get(clip, sword_rig.SHIELD), ("broquel",))
+
+
 if __name__ == "__main__":
     arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -504,6 +517,8 @@ if __name__ == "__main__":
 
     # a review bakes only the clips it was asked for: a pose is seen in a minute instead of ten
     asked = arguments[arguments.index("--review") + 2 :] if "--review" in arguments else []
+    views = [name for name in asked if name in (*sword_review.VIEWS, "none")] or list(sword_review.VIEWS)
+    asked = [name for name in asked if name not in views]
 
     for name in [name for name in (*AUTHORED, *CARRIED) if asked and name not in asked]:
         AUTHORED.pop(name, None)
@@ -517,10 +532,7 @@ if __name__ == "__main__":
 
     if "--review" in arguments:
         folder = arguments[arguments.index("--review") + 1]
-        sworded = (sword_rig.FREE, sword_rig.TWO_HANDS)
-        bare = tuple(name for name, hold in HOLDS.items() if hold in sworded)
-        shield_alone = tuple(name for name, hold in HOLDS.items() if hold not in sworded)
-        sword_review.render(character, review_frames(asked), folder, bare, shield_alone)
+        sword_review.render(character, review_frames(asked), folder, hides=lambda clip, _frame, weapon: weapon not in drawn_in(clip), views=[view for view in views if view != "none"])
         sys.exit(0)
 
     for action in list(bpy.data.actions):

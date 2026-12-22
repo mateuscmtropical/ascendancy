@@ -40,6 +40,10 @@ static func hunt(creature: Creature, delta: float) -> void:
 
 	creature._face(to_prey, delta)
 
+	# Na masmorra há parede: sem ver o herói, não atira nela.
+	if creature.tactics != null and not ArmorTactics.sees(creature):
+		return
+
 	if creature._cooldown <= 0.0:
 		_shoot(creature)
 

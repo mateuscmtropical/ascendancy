@@ -1,17 +1,20 @@
 class_name InventoryScreen
 extends CanvasLayer
-## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda,
-## "Inventory / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela raridade e
-## o painel do item escolhido à direita; embaixo, ordenar pela qualidade. A tecla do inventário abre
+## O inventário no jeito do Genshin: o jogo pausa e fica borrado atrás; trilho de abas à esquerda
+## (BagRail), "Inventory / Aba" no topo com a contagem e o fechar à direita, grade de cartões pela
+## raridade (BagGrid) e o painel do item escolhido à direita (InventoryDetail); embaixo, ordenar
+## pela qualidade. A tecla do inventário abre
 ## e fecha; Esc fecha; as setas andam pela grade e Tab/Shift+Tab trocam de aba. As armas se
 ## equipam e desequipam pelo botão do painel, por duplo clique no cartão ou por Enter/A nele; os
-## consumíveis se usam pelo botão do painel. A aba Equipment troca a grade pelos lugares do corpo
-## e a soma dos status (EquipmentPanel). As moedas ficam sempre à vista no topo, ao lado da
+## consumíveis se usam pelo botão do painel. As moedas ficam sempre à vista no topo, ao lado da
 ## contagem, como o Mora no inventário do Genshin. Textos em inglês (o jogo sai primeiro em inglês).
 ## Three fixed zones fill the screen: the grid on the left (it scrolls), the hero with his seven
 ## places in the middle (HeroDoll) and the chosen item on the right, which compares a piece not worn
 ## with the one worn in its place. A bar at the bottom names the keys. The sort button steps through
 ## quality (highest, lowest), type and name. A piece that came in shows "New" until it is chosen.
+## Clicking a place of the hero's body shows only what goes in it, as Elden Ring does: the place is
+## lit, a gold tag over the grid names it, and a double click equips right there (a sword in the
+## left hand, if that is the place). The tag, the place again or any tab brings everything back.
 
 const TOGGLE_ACTION: StringName = &"inventory"
 const CLOSE_ACTION: StringName = &"toggle_menu"
@@ -22,21 +25,21 @@ const DROP_KEY: Key = KEY_X
 const PLACES_TEXT: String = "%s %d / %d"
 const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
-const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
-const RAIL_TOP: float = 150.0
-const RAIL_STEP: float = 116.0
-const TAB_SIZE: float = 76.0
-## The left zone: the grid scrolls inside this rectangle (the margin keeps the chosen card's glow).
-const GRID_RECT: Rect2 = Rect2(176.0, 120.0, 680.0, 830.0)
-const GRID_MARGIN: int = 10
-const GRID_COLUMNS: int = 4
-const GRID_GAP: float = 16.0
-const GRID_WIDTH: float = GRID_COLUMNS * ItemCard.CARD_SIZE.x + (GRID_COLUMNS - 1) * GRID_GAP
+## The left zone: the grid of cards, and the tag of the chosen place over it (the cards go down).
+const GRID_RECT: Rect2 = Rect2(176.0, 120.0, 510.0, 830.0)
+const PLACE_TAG_AT: Vector2 = Vector2(186.0, 116.0)
+const PLACE_TAG_HEIGHT: float = 46.0
+const PLACE_TAG_PADDING: float = 48.0
+const PLACE_TAG_ROOM: float = 50.0
+const PLACE_TAG_TEXT: String = "%s  ×"
+const WORN_TEXT: String = "Owned: %d   ·   Unequip it first"
+const EMPTY_PLACE_TEXT: String = "Nothing in your bag\ngoes here yet."
+const HAND_PLACES: Array[ItemCatalog.Slot] = [ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND]
 const SORT_RECT: Rect2 = Rect2(186.0, 958.0, 340.0, 52.0)
 ## The right zone: the chosen item.
 const DETAIL_POSITION: Vector2 = Vector2(1280.0, 130.0)
 ## The bar of keys along the bottom.
-const KEYS_RECT: Rect2 = Rect2(146.0, 1024.0, 1774.0, 56.0)
+const KEYS_RECT: Rect2 = Rect2(158.0, 1024.0, 1762.0, 56.0)
 const KEYS_SIZE: int = 22
 const KEYS_GAP: int = 44
 ## A moeda e o saldo no topo, à esquerda da contagem da aba.
@@ -44,7 +47,6 @@ const EMPTY_TEXT_BY_TAB: Dictionary[ItemCatalog.Tab, String] = {
 	ItemCatalog.Tab.WEAPONS: "No weapons in your bag.",
 	ItemCatalog.Tab.APPAREL:
 	"Nothing to wear yet.\nThe armorer and the tailor sell clothes and armor.",
-	ItemCatalog.Tab.EQUIPMENT: "",
 	ItemCatalog.Tab.MATERIALS:
 	"No materials yet.\nCreatures in the wild leave materials when they fall.",
 	ItemCatalog.Tab.CONSUMABLES:
@@ -61,24 +63,23 @@ const BACKDROP_SHADER: Shader = preload("res://features/inventory/inventory_back
 @export var inventory: Inventory
 
 var tab: ItemCatalog.Tab = ItemCatalog.Tab.WEAPONS
+## The place of the body the grid shows the things for; NONE: the whole tab.
+var place: ItemCatalog.Slot = ItemCatalog.Slot.NONE
 var chosen_item: StringName = &""
 var order: Inventory.Order = Inventory.Order.RAREST_FIRST
 
 var _root: Control = Control.new()
-var _grid: GridContainer = GridContainer.new()
-var _scroll: ScrollContainer = ScrollContainer.new()
+var _icons: ItemIcons = ItemIcons.new()
+var _rail: BagRail = BagRail.new()
+var _grid: BagGrid = BagGrid.new(_icons)
+var _place_tag: Button = Button.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
 ## O dinheiro dela, no topo ao lado da contagem (pedido do dono).
 var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _sort: Button = Button.new()
-var _tab_buttons: Dictionary[ItemCatalog.Tab, Button] = {}
-var _tab_symbols: Dictionary[ItemCatalog.Tab, TabSymbol] = {}
-var _cards: Dictionary[StringName, ItemCard] = {}
-var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
-var _equipment: EquipmentPanel = EquipmentPanel.new()
 var _doll: HeroDoll = HeroDoll.new(_icons)
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sounds: InventorySounds = InventorySounds.new()
@@ -92,20 +93,24 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(_root)
 	InventoryStyle.add_backdrop(self, BACKDROP_SHADER)
-	_build_rail()
+	_root.add_child(_rail)
 	_build_top()
-	_build_grid()
+	_root.add_child(_grid)
+	_build_place_tag()
 	_build_empty_text()
 	_build_sort()
 	_build_keys()
 	_root.add_child(_detail)
 	_detail.position = DETAIL_POSITION
-	_root.add_child(_equipment)
 	_root.add_child(_doll)
+	_rail.tab_pressed.connect(switch_tab)
+	_grid.item_chosen.connect(_on_card_chosen)
+	_grid.equip_requested.connect(_equip_here)
+	_grid.card_hovered.connect(_sounds.play.bind(InventorySounds.Kind.HOVER))
 	_detail.action_requested.connect(act_on)
-	_doll.item_chosen.connect(_show_item)
-	inventory.changed.connect(_on_inventory_changed)
-	inventory.equipment_changed.connect(_on_inventory_changed)
+	_detail.hand_requested.connect(toggle_equip)
+	_detail.hand_pointed.connect(_compare_in)
+	_doll.place_chosen.connect(show_place)
 	inventory.coins_changed.connect(_show_coins)
 	_show_coins(inventory.coins)
 	get_viewport().size_changed.connect(_fit)
@@ -140,7 +145,7 @@ func _input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(NEXT_TAB_ACTION) or event.is_action_pressed(PREVIOUS_TAB_ACTION):
 		get_viewport().set_input_as_handled()
-		_step_tab(1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1)
+		switch_tab(BagRail.neighbour(tab, 1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1))
 
 		return
 
@@ -166,57 +171,78 @@ func set_open(should_open: bool) -> void:
 	_sounds.play(InventorySounds.Kind.OPEN if should_open else InventorySounds.Kind.CLOSE)
 
 	if not should_open:
+		inventory.changed.disconnect(_refresh)
+		inventory.equipment_changed.disconnect(_refresh)
 		Input.mouse_mode = _mouse_mode_before
 
 		return
 
+	# Listening from here on, the bag hears after the hero's hands (WeaponHands), which let go of the
+	# two-handed grip when the gear changes: the damage it writes is the one he is left with.
+	inventory.changed.connect(_refresh)
+	inventory.equipment_changed.connect(_refresh)
 	_mouse_mode_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show_tab(tab)
 
 
+## The whole tab, for no place in particular.
 func show_tab(shown_tab: ItemCatalog.Tab) -> void:
-	var items: Array[StringName] = inventory.items_in(shown_tab, order)
-	var kept_item: StringName = chosen_item if items.has(chosen_item) else &""
-
+	place = ItemCatalog.Slot.NONE
 	tab = shown_tab
-	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[shown_tab]
-	_count.text = count_text(shown_tab, items.size())
-	_empty.text = EMPTY_TEXT_BY_TAB[shown_tab]
-	_empty.visible = items.is_empty() and shown_tab != ItemCatalog.Tab.EQUIPMENT
+	_refresh()
+
+
+## Only what goes in that place of the body, with what is worn there chosen; the same place again
+## brings the whole tab back.
+func show_place(asked: ItemCatalog.Slot) -> void:
+	_sounds.play(InventorySounds.Kind.TAB)
+
+	if asked == place or asked == ItemCatalog.Slot.NONE:
+		show_tab(tab)
+
+		return
+
+	place = asked
+	tab = ItemCatalog.Tab.WEAPONS if asked in HAND_PLACES else ItemCatalog.Tab.APPAREL
+	chosen_item = inventory.equipped_in(asked)
+	_refresh()
+
+
+func _refresh() -> void:
+	var items: Array[StringName] = inventory.items_in(tab, order)
+	var has_place: bool = place != ItemCatalog.Slot.NONE
+	var room: float = PLACE_TAG_ROOM if has_place else 0.0
+
+	if has_place:
+		items = items.filter(WornGear.fits.bind(place))
+
+	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[tab]
+	_count.text = count_text(tab, inventory.items_in(tab).size())
+	_empty.text = EMPTY_PLACE_TEXT if has_place else EMPTY_TEXT_BY_TAB[tab]
+	_empty.visible = items.is_empty()
 	_sort.visible = not items.is_empty()
-	_scroll.visible = shown_tab != ItemCatalog.Tab.EQUIPMENT
-	_equipment.visible = shown_tab == ItemCatalog.Tab.EQUIPMENT
-	_show_coins(inventory.coins)
-	_doll.show_inventory(inventory)
-
-	if _equipment.visible:
-		_count.text = "Defense %d" % inventory.total_stat(ItemCatalog.Stat.DEFENSE)
-		_equipment.show_inventory(inventory)
-		items = _worn_items()
 	_sort.text = SORT_TEXT_BY_ORDER[order]
+	_grid.position = GRID_RECT.position + Vector2(0.0, room)
+	_grid.size = GRID_RECT.size - Vector2(0.0, room)
+	_show_place_tag()
+	_show_coins(inventory.coins)
+	_doll.show_inventory(inventory, place)
+	_rail.light(tab)
+	_grid.fill(items, inventory)
 
-	for rail_tab in _tab_buttons:
-		var is_shown: bool = rail_tab == shown_tab
+	if not items.has(chosen_item):
+		chosen_item = &"" if items.is_empty() else items[0]
 
-		_tab_buttons[rail_tab].button_pressed = is_shown
-		_tab_symbols[rail_tab].color = (
-			InventoryStyle.CREAM_TEXT if is_shown else InventoryStyle.BEIGE
-		)
+	choose(chosen_item)
 
-	var cards: Array[StringName] = []
+	if not visible:
+		return
 
-	# The Equipment tab shows the hero's board in the grid's place.
-	if _scroll.visible:
-		cards = items
-
-	_fill_grid(cards)
-
-	if kept_item.is_empty() and not items.is_empty():
-		kept_item = items[0]
-
-	choose(kept_item)
-	_focus_chosen_card()
+	if items.is_empty():
+		_doll.focus_place(place)
+	else:
+		_grid.focus(chosen_item)
 
 
 ## Troca de aba pelo jogador (botão do trilho ou tecla): com o som da aba.
@@ -225,15 +251,19 @@ func switch_tab(next_tab: ItemCatalog.Tab) -> void:
 	show_tab(next_tab)
 
 
-## Equipa o item, ou o tira se já está equipado, com o som de cada um. Item que não se equipa
-## (material) fica mudo.
-func toggle_equip(item: StringName) -> void:
-	var was_equipped: bool = inventory.is_equipped(item)
+## Equipa o item, ou o tira se já está equipado, com o som de cada um; com uma mão pedida, só nela.
+## Item que não se equipa (material) fica mudo.
+func toggle_equip(item: StringName, hand: ItemCatalog.Slot = ItemCatalog.Slot.NONE) -> void:
+	var was_equipped: bool = (
+		inventory.is_equipped(item)
+		if hand == ItemCatalog.Slot.NONE
+		else inventory.equipped_in(hand) == item
+	)
 
 	if not was_equipped and not inventory.can_equip(item):
 		return
 
-	inventory.toggle_equip(item)
+	inventory.toggle_equip(item, hand)
 	_sounds.play(InventorySounds.Kind.UNEQUIP if was_equipped else InventorySounds.Kind.EQUIP)
 
 
@@ -245,26 +275,32 @@ static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
 	return PLACES_TEXT % [name, count, places] if places > 0 else "%s %d" % [name, count]
 
 
-## Throws one of the chosen item away (not a locked one), with the unequip sound.
+## Throws one of the chosen item away, with the unequip sound; not a locked one, nor the worn one,
+## and then the panel says why.
 func drop_chosen() -> void:
-	if not inventory.marks.is_locked(chosen_item) and inventory.count_of(chosen_item) > 0:
-		inventory.remove_item(chosen_item, 1)
-		_sounds.play(InventorySounds.Kind.UNEQUIP)
+	var owned: int = inventory.count_of(chosen_item)
+
+	if inventory.marks.is_locked(chosen_item) or owned <= 0:
+		return
+
+	if inventory.sellable_count(chosen_item) <= 0:
+		_detail.set_amount_text(WORN_TEXT % owned)
+
+		return
+
+	inventory.remove_item(chosen_item, 1)
+	_sounds.play(InventorySounds.Kind.UNEQUIP)
 
 
 ## Steps to the next order (quality highest, lowest, type, name), keeping the chosen item.
 func flip_sort() -> void:
 	order = posmod(order + 1, Inventory.Order.size()) as Inventory.Order
-	show_tab(tab)
+	_refresh()
 
 
 ## Os itens na ordem em que a grade os mostra.
 func shown_items() -> Array[StringName]:
-	var items: Array[StringName] = []
-
-	items.assign(_cards.keys())
-
-	return items
+	return _grid.items()
 
 
 ## O aviso da aba vazia, ou nada se a aba tem itens.
@@ -273,34 +309,35 @@ func empty_text() -> String:
 
 
 func choose(item: StringName) -> void:
-	var worn: StringName = inventory.equipped_in(ItemCatalog.slot_of(item)) if item else &""
-
 	chosen_item = item
 	_detail.show_item(
 		item,
 		inventory.count_of(item),
 		_icons.icon_for(item) if item else null,
+		inventory.get_parent(),
 		inventory.is_equipped(item)
 	)
 
 	if inventory.marks.is_locked(item):
 		_detail.set_amount_text("Owned: %d   ·   Locked" % inventory.count_of(item))
 
-	if not worn.is_empty():
-		_detail.show_compare(ItemStats.compare_lines(item, worn), ItemCatalog.info(worn)["name"])
+	if HAND_PLACES.all(func(hand: ItemCatalog.Slot) -> bool: return WornGear.fits(item, hand)):
+		_detail.offer_hands(
+			HAND_PLACES.filter(
+				func(hand: ItemCatalog.Slot) -> bool: return inventory.equipped_in(hand) == item
+			)
+		)
 
+	_compare_in(place)
 	inventory.marks.mark_seen(item)
-
-	if _cards.has(item):
-		_cards[item].clear_new()
-
-	for card_item in _cards:
-		_cards[card_item].set_chosen(card_item == item)
+	_grid.light(item)
 
 
 ## Whether the item's card in the grid shows the gold "New" tag.
 func shows_new(item: StringName) -> bool:
-	return _cards.has(item) and _cards[item].is_new_shown()
+	var card: ItemCard = _grid.card_of(item)
+
+	return card != null and card.is_new_shown()
 
 
 ## The comparison the right panel shows, a line per stat ("Damage  50  »  60").
@@ -313,7 +350,7 @@ func act_on(item: StringName) -> void:
 	if inventory.can_use(item):
 		inventory.use_item(item)
 	else:
-		inventory.toggle_equip(item)
+		toggle_equip(item)
 
 
 ## O nome que o painel da direita mostra.
@@ -321,9 +358,14 @@ func shown_name() -> String:
 	return _detail.shown_name()
 
 
-## O quadro de totais da aba Equipment.
+## Os totais embaixo do boneco.
 func totals_text() -> String:
-	return EquipmentPanel.totals_text(inventory)
+	return HeroTotals.text_of(inventory)
+
+
+## The tag of the place the grid is showing the things for ("Head  ×"), or nothing.
+func place_text() -> String:
+	return _place_tag.text if _place_tag.visible else ""
 
 
 ## As linhas de status do painel do item escolhido.
@@ -331,71 +373,51 @@ func stats_text() -> String:
 	return _detail.stats_text()
 
 
-func _fill_grid(items: Array[StringName]) -> void:
-	for card in _grid.get_children():
-		_grid.remove_child(card)
-		card.queue_free()
+## A double click or Enter on a card: food is used; gear goes in the place on show, or in its own.
+func _equip_here(item: StringName) -> void:
+	if inventory.can_use(item):
+		act_on(item)
+	else:
+		toggle_equip(item, place)
 
-	_cards.clear()
 
-	for item in items:
-		var card: ItemCard = ItemCard.new(
-			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
+## The panel weighs the chosen item against what is worn in that place (NONE, or a place it does not
+## go in: its own).
+func _compare_in(asked: ItemCatalog.Slot) -> void:
+	var is_asked: bool = asked != ItemCatalog.Slot.NONE and WornGear.fits(chosen_item, asked)
+	var worn: StringName = inventory.equipped_in(
+		asked if is_asked else ItemCatalog.slot_of(chosen_item)
+	)
+
+	_detail.show_compare(
+		(
+			[] as Array[Array]
+			if worn.is_empty()
+			else ItemStats.compare_lines(chosen_item, worn, inventory.get_parent())
+		),
+		ItemCatalog.info(worn).get("name", "")
+	)
+
+
+## The tag of the place on show, over the cards; pressing it takes it off.
+func _build_place_tag() -> void:
+	InventoryStyle.style_pill(_place_tag, Rect2(PLACE_TAG_AT, Vector2(0.0, PLACE_TAG_HEIGHT)))
+	_place_tag.pressed.connect(func() -> void: show_place(ItemCatalog.Slot.NONE))
+	_root.add_child(_place_tag)
+
+	for state: StringName in [&"normal", &"pressed"]:
+		_place_tag.add_theme_stylebox_override(
+			state, InventoryStyle.box(InventoryStyle.COIN_GOLD, int(PLACE_TAG_HEIGHT * 0.5))
 		)
 
-		if inventory.marks.is_new(item):
-			card.mark_new()
-
-		card.set_locked(inventory.marks.is_locked(item))
-		card.pressed.connect(_on_card_chosen.bind(item))
-		card.equip_requested.connect(toggle_equip)
-		card.focus_entered.connect(_on_card_chosen.bind(item))
-		card.hovered.connect(_sounds.play.bind(InventorySounds.Kind.HOVER))
-		_grid.add_child(card)
-		_cards[item] = card
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		_place_tag.add_theme_color_override(state, InventoryStyle.KEY_CAP_INK)
 
 
-func _build_rail() -> void:
-	_root.add_child(InventoryStyle.rail(RAIL_RECT))
-
-	for rail_tab in ItemCatalog.TAB_NAMES:
-		_add_tab_button(rail_tab)
-
-
-func _add_tab_button(rail_tab: ItemCatalog.Tab) -> void:
-	var top: float = RAIL_TOP + RAIL_STEP * _tab_buttons.size()
-	var button: Button = InventoryStyle.rail_tab(
-		Vector2(RAIL_RECT.position.x + 12.0, top), TAB_SIZE
-	)
-	var symbol: TabSymbol = TabSymbol.new()
-
-	button.pressed.connect(switch_tab.bind(rail_tab))
-	symbol.tab = rail_tab
-	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(symbol)
-	_root.add_child(button)
-	_tab_buttons[rail_tab] = button
-	_tab_symbols[rail_tab] = symbol
-
-
-func _build_grid() -> void:
-	var margin: MarginContainer = MarginContainer.new()
-
-	_scroll.position = GRID_RECT.position
-	_scroll.size = GRID_RECT.size
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	_root.add_child(_scroll)
-
-	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
-		margin.add_theme_constant_override(side, GRID_MARGIN)
-
-	_scroll.add_child(margin)
-	_grid.columns = GRID_COLUMNS
-	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
-	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
-	margin.add_child(_grid)
+func _show_place_tag() -> void:
+	_place_tag.visible = place != ItemCatalog.Slot.NONE
+	_place_tag.text = PLACE_TAG_TEXT % ItemCatalog.SLOT_NAMES.get(place, "")
+	_place_tag.size.x = _place_tag.get_minimum_size().x + PLACE_TAG_PADDING
 
 
 ## The bar of keys at the bottom: each key drawn as a cap with what it does.
@@ -412,22 +434,11 @@ func _build_keys() -> void:
 	_root.add_child(InventoryStyle.keys_bar(KEYS_RECT, hints, KEYS_SIZE, KEYS_GAP))
 
 
-## What the hero wears, in the order of the body's places (the Equipment tab's choices).
-func _worn_items() -> Array[StringName]:
-	var worn: Array[StringName] = []
-
-	for slot in ItemCatalog.SLOT_NAMES:
-		if not inventory.equipped_in(slot).is_empty():
-			worn.append(inventory.equipped_in(slot))
-
-	return worn
-
-
 func _build_empty_text() -> void:
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_empty.position = Vector2(GRID_RECT.position.x + GRID_MARGIN, 400.0)
-	_empty.size = Vector2(GRID_WIDTH, 160.0)
+	_empty.position = Vector2(GRID_RECT.position.x + BagGrid.MARGIN, 400.0)
+	_empty.size = Vector2(BagGrid.WIDTH, 160.0)
 	_empty.visible = false
 	_root.add_child(_empty)
 
@@ -465,17 +476,6 @@ func _fit() -> void:
 	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
 
 
-func _on_inventory_changed() -> void:
-	if visible:
-		show_tab(tab)
-
-
-## Um cartão da aba Equipment: a aba da peça abre com ela escolhida.
-func _show_item(item: StringName) -> void:
-	chosen_item = item
-	switch_tab(ItemCatalog.info(item)["tab"])
-
-
 ## Um cartão escolhido por clique ou pelo teclado; escolher o que já estava (o foco que a abertura
 ## dá ao primeiro cartão) não toca nada.
 func _on_card_chosen(item: StringName) -> void:
@@ -483,17 +483,3 @@ func _on_card_chosen(item: StringName) -> void:
 		_sounds.play(InventorySounds.Kind.SELECT)
 
 	choose(item)
-
-
-func _step_tab(step: int) -> void:
-	var tabs: Array = _tab_buttons.keys()
-	var index: int = posmod(tabs.find(tab) + step, tabs.size())
-
-	switch_tab(tabs[index])
-
-
-func _focus_chosen_card() -> void:
-	if not visible or not _cards.has(chosen_item):
-		return
-
-	_cards[chosen_item].grab_focus()

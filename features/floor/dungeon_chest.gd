@@ -1,7 +1,8 @@
 class_name DungeonChest
 extends StaticBody3D
 ## O baú fora do caminho: abre uma vez só e põe o que guarda na bolsa do herói. O que ele dá é
-## número do Claude, o dono não escolheu: poções, para chegar inteiro ao chefe.
+## número do Claude, o dono não escolheu: poções, para chegar inteiro ao chefe. O "Restore world"
+## (Destruction.restore_world) o fecha cheio de novo; o que o herói já pegou fica na bolsa.
 
 signal opened
 
@@ -17,6 +18,7 @@ var loot: Dictionary[StringName, int] = LOOT
 var coins: int = 0
 
 var _lid: MeshInstance3D = MeshInstance3D.new()
+var _motion: Tween
 
 
 static func make(kit: DungeonKit) -> DungeonChest:
@@ -33,6 +35,7 @@ static func make(kit: DungeonKit) -> DungeonChest:
 	chest.switch = DungeonSwitch.make(PROMPT, REACH, 1.3)
 	chest.switch.used.connect(chest._open)
 	chest.add_child(chest.switch)
+	chest.add_to_group(Destruction.RESTORABLE_GROUP)
 
 	return chest
 
@@ -41,10 +44,17 @@ func is_open() -> bool:
 	return switch.is_used
 
 
-func _open() -> void:
-	var motion: Tween = create_tween()
+func restore() -> void:
+	if _motion != null:
+		_motion.kill()
 
-	motion.tween_property(_lid, "rotation_degrees:x", LID_ANGLE, OPEN_SECONDS).set_trans(
+	_lid.rotation_degrees.x = 0.0
+	switch.reset()
+
+
+func _open() -> void:
+	_motion = create_tween()
+	_motion.tween_property(_lid, "rotation_degrees:x", LID_ANGLE, OPEN_SECONDS).set_trans(
 		Tween.TRANS_BACK
 	)
 	opened.emit()

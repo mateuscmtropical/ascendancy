@@ -11,6 +11,8 @@ const METERS: float = 0.3
 const LUNGING_ATTACKS: Array[UnarmedFighter.Attack] = [
 	UnarmedFighter.Attack.SLASH,
 	UnarmedFighter.Attack.BASH,
+	UnarmedFighter.Attack.OFF_SLASH,
+	UnarmedFighter.Attack.TWIN,
 ]
 ## A body going backward faster than this (m/s) is backing away: the step leaves it alone.
 const RETREAT_SPEED: float = 0.1

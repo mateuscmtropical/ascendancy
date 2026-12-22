@@ -95,8 +95,8 @@ func test_the_weapon_scales_only_the_slash() -> void:
 
 	fighter.request_attack(UnarmedFighter.Attack.SLASH)
 	plain = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
-	fighter.weapon_power = 1.2
-	fighter.weapon_reach = 0.3
+	fighter.weapon.power = 1.2
+	fighter.weapon.reach = 0.3
 	long = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
 
 	assert_almost_eq(long.energy, plain.energy * 1.2, 0.001)
@@ -107,7 +107,7 @@ func test_a_short_weapon_never_reaches_behind_the_body() -> void:
 	var fighter: UnarmedFighter = autofree(UnarmedFighter.new())
 	var stab: Impact
 
-	fighter.weapon_reach = ItemCatalog.stats_of(&"adaga")[ItemCatalog.Stat.REACH]
+	fighter.weapon.reach = ItemCatalog.stats_of(&"adaga")[ItemCatalog.Stat.REACH]
 	fighter.request_attack(UnarmedFighter.Attack.SLASH)
 	stab = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
 
@@ -119,7 +119,7 @@ func test_speed_changes_the_slash_clip_but_not_the_punch() -> void:
 	var punch_speed: float = fighter.animation_speed_of(UnarmedFighter.Move.JAB)
 	var slash_speed: float = fighter.animation_speed_of(UnarmedFighter.Move.SLASH_CHOP)
 
-	fighter.weapon_speed = 0.8
+	fighter.weapon.speed = 0.8
 
 	assert_almost_eq(
 		fighter.animation_speed_of(UnarmedFighter.Move.SLASH_CHOP), slash_speed * 0.8, 0.0001

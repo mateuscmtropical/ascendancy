@@ -18,6 +18,8 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.HORSE: &"hide",
 	Creature.Species.PIG: &"raw_pork",
 	Creature.Species.ZEBRA: &"zebra_hide",
+	# A armadura oca anda por um espírito: caída, sobra o cristal dele.
+	Creature.Species.LIVING_ARMOR: &"mana_crystal",
 }
 ## O material que o fogo já entrega cozido.
 const COOKED_BY_ITEM: Dictionary[StringName, StringName] = {

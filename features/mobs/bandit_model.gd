@@ -37,6 +37,10 @@ static var _cloth_material: StandardMaterial3D
 
 ## A arma da direita (art/weapons/<nome>.glb); dada antes de entrar na árvore.
 var main_weapon: String = WeaponHands.MAIN_WEAPON
+## O que a esquerda segura; vazio, nada.
+var off_weapon: String = WeaponHands.OFF_WEAPON
+## Os clipes deste corpo: os do bandido, com os que quem estende trocar.
+var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
 
 @onready var _body: Node3D = $Body
 @onready var _animation_player: AnimationPlayer = $AnimationPlayer
@@ -51,20 +55,23 @@ func _ready() -> void:
 		WeaponHands.MAIN_GRIP_BASIS,
 		WeaponHands.MAIN_GRIP_OFFSET
 	)
-	_hold(
-		WeaponHands.OFF_WEAPON,
-		WeaponHands.OFF_BONE,
-		WeaponHands.OFF_GRIP_BASIS,
-		WeaponHands.OFF_GRIP_OFFSET
-	)
+
+	if not off_weapon.is_empty():
+		_hold(
+			off_weapon,
+			WeaponHands.OFF_BONE,
+			WeaponHands.OFF_GRIP_BASIS,
+			WeaponHands.OFF_GRIP_OFFSET
+		)
+
 	_animation_player.play(&"Idle")
 
 
 func _add_clips() -> void:
 	var library: AnimationLibrary = AnimationLibrary.new()
 
-	for clip in CLIP_SOURCES:
-		var source: StringName = CLIP_SOURCES[clip]
+	for clip in clip_sources:
+		var source: StringName = clip_sources[clip]
 		var parts: PackedStringArray = String(source).split("/")
 		var source_library: AnimationLibrary = LIBRARIES[StringName(parts[0])]
 

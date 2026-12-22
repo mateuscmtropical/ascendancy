@@ -8,6 +8,9 @@ extends RefCounted
 ## a investir sem ter sarado (só sara em casa, quando desiste da caça).
 const FLEE_SPEED_SHARE: float = 0.6
 const HOME_REACHED: float = 2.0
+## A estátua volta ao ponto exato e só congela virada como nasceu (radianos de folga).
+const STATUE_REACHED: float = 0.1
+const STATUE_TURNED: float = 0.02
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
@@ -18,13 +21,17 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
-	var aggro: float = CreatureStats.AGGRO_BY_SPECIES[creature.species]
+	var aggro: float = _sight_of(creature)
 	var flat_to_target: Vector3 = creature._flat(creature._wander_target - creature.global_position)
 	var is_prey_fallen: bool = PlayerCombat.is_fallen(creature.prey)
 
-	if aggro > 0.0 and not is_prey_fallen and creature._distance_to_prey() <= aggro:
+	if aggro > 0.0 and not is_prey_fallen and _notices(creature, aggro):
 		notice(creature)
 
+		return
+
+	# A estátua (a armadura viva) nem anda nem se vira até ver alguém.
+	if creature.species in CreatureStats.STATUES:
 		return
 
 	if flat_to_target.length() > 0.3:
@@ -49,6 +56,21 @@ static func wander(delta: float, creature: Creature) -> void:
 				* WANDER_RADIUS
 			)
 		)
+
+
+static func _sight_of(creature: Creature) -> float:
+	if creature.tactics != null:
+		return creature.tactics.sight(creature.species)
+
+	return CreatureStats.AGGRO_BY_SPECIES[creature.species]
+
+
+## A armadura da masmorra só percebe quem vê: há paredes e andares entre ela e o herói.
+static func _notices(creature: Creature, aggro: float) -> bool:
+	return (
+		creature._distance_to_prey() <= aggro
+		and (creature.tactics == null or ArmorTactics.sees(creature))
+	)
 
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
@@ -82,8 +104,12 @@ static func flee(delta: float, creature: Creature) -> void:
 static func go_home(delta: float, creature: Creature) -> void:
 	var to_home: Vector3 = creature._flat(creature.home - creature.global_position)
 	var speeds: Vector2 = CreatureStats.SPEED_BY_SPECIES[creature.species]
+	var is_statue: bool = creature.species in CreatureStats.STATUES
 
-	if to_home.length() <= HOME_REACHED:
+	if to_home.length() <= (STATUE_REACHED if is_statue else HOME_REACHED):
+		if is_statue and not _is_back_in_place(delta, creature):
+			return
+
 		creature._mood = Creature.Mood.WANDER
 		creature._wander_target = creature.home
 		creature.vitals.refill()
@@ -96,6 +122,22 @@ static func go_home(delta: float, creature: Creature) -> void:
 	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).
 	if is_zero_approx(creature._ground_speed):
 		creature.home = creature.global_position
+
+
+## Põe a estátua no ponto dela e a vira para onde olhava ao nascer; true quando está como nasceu.
+static func _is_back_in_place(delta: float, creature: Creature) -> bool:
+	var yaw: float = creature.home_yaw
+
+	creature.global_position.x = creature.home.x
+	creature.global_position.z = creature.home.z
+	creature._face(Vector3(sin(yaw), 0.0, cos(yaw)), delta)
+
+	if absf(angle_difference(creature.rotation.y, yaw)) > STATUE_TURNED:
+		return false
+
+	creature.rotation.y = yaw
+
+	return true
 
 
 ## Quem desistiu da caça volta correndo; o rebanho, no mesmo trote da fuga.

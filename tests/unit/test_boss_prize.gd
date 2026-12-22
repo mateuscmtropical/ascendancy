@@ -53,6 +53,26 @@ func test_the_knight_leaves_his_whole_set_with_the_sword() -> void:
 		assert_eq(_inventory.count_of(piece), 1, piece)
 
 
+# Pedido do dono (21/12): o set cai do chefe e o jogador veste o que caiu, as cinco
+# peças de uma vez.
+func test_the_set_he_leaves_goes_on_the_hero() -> void:
+	var outfit: PlayerOutfit = _inventory.get_node(^"PlayerOutfit")
+	var vitals: Vitals = _player.get_node(^"Vitals")
+
+	_enter_arena()
+	_beat(_fight.boss)
+
+	assert_eq(outfit.worn_meshes().size(), 0, "nothing goes on by itself")
+
+	for piece in BossPrizes.KNIGHT_SET + [&"oathbreaker"]:
+		_inventory.equip(piece)
+
+		assert_eq(_inventory.equipped_in(ItemCatalog.slot_of(piece)), piece)
+
+	assert_eq(outfit.worn_meshes().size(), BossPrizes.KNIGHT_SET.size(), "every piece on the body")
+	assert_eq(vitals.defense, 91.0)
+
+
 func test_a_win_without_a_bag_does_not_spend_the_prize() -> void:
 	_inventory.remove_from_group(Inventory.GROUP)
 	_enter_arena()
@@ -83,6 +103,35 @@ func test_restoring_the_world_brings_the_beaten_boss_back_and_he_pays_again() ->
 	assert_eq(_inventory.count_of(&"oathbreaker"), 2, "paid again, even twice")
 	assert_eq(_inventory.count_of(&"elmo_cavaleiro"), 2)
 	assert_true(BossLedger.is_defeated(&"boss_2"))
+
+
+func test_restoring_in_the_last_phase_brings_him_back_to_the_first() -> void:
+	_enter_arena()
+
+	for phase in 2:
+		_fight.boss._start_vow()
+		_fight.boss._end_vow()
+
+	assert_eq(_fight.boss.phase, 3)
+	Destruction.restore_world(get_tree())
+
+	assert_eq(_fight.boss.phase, 1)
+	assert_eq(_fight.boss.vitals.share(Vitals.Pool.HEALTH), 1.0)
+	assert_false((_fight.boss.vitals as BossVitals).is_warded)
+	assert_eq(_fight.boss._boss_body()._model.arms().in_hand, KnightArms.DAGGERS)
+
+
+# Dono, 21/12: a vida fica em cima do cavaleiro; embaixo da tela, só a notícia e o prêmio.
+func test_the_bottom_bar_only_tells_the_win() -> void:
+	_enter_arena()
+	await wait_seconds(BossBar.FADE_SECONDS + 0.2)
+	assert_false(_fight._bar.is_shown())
+	_beat(_fight.boss)
+	await wait_seconds(BossBar.FADE_SECONDS + 0.2)
+
+	assert_true(_fight._bar.is_shown())
+	assert_true(_fight._bar._is_text_only)
+	assert_string_contains(_fight._bar.prize_text, "Oathbreaker")
 
 
 func test_restoring_keeps_a_single_floor_key() -> void:
@@ -170,6 +219,10 @@ func _enter_arena() -> void:
 	_fight._physics_process(0.016)
 
 
+## Vence de uma vez, sem esperar a troca de cada fase.
 func _beat(boss: Boss) -> void:
-	for blow in 40:
+	for blow in 60:
 		boss.vitals.take_damage(9999.0)
+
+		if boss.state() == Boss.State.VOW:
+			boss._end_vow()

@@ -35,7 +35,12 @@ func test_anywhere_outside_the_towns_there_are_groups_around_the_player() -> voi
 			random.randf_range(-4500.0, 4500.0), random.randf_range(-4500.0, 4500.0)
 		)
 
-		if not layout.is_settled_at(spot) and not _is_by_a_town(spot, layout):
+		# A masmorra é das armaduras dela (CreaturePen), não dos bandos soltos.
+		var is_free: bool = not (
+			layout.is_settled_at(spot) or DungeonCatalog.is_near_one(layout, spot)
+		)
+
+		if is_free and not _is_by_a_town(spot, layout):
 			counts.append(_groups_around(spot))
 
 	counts.sort()

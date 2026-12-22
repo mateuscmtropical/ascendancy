@@ -1,7 +1,8 @@
 class_name DungeonGate
 extends Node3D
 ## O atalho da masmorra: a grade de ferro que fecha o caminho curto e a alavanca que a ergue, do
-## lado de dentro (quem chega pela frente só a vê; quem deu a volta abre e ela fica aberta).
+## lado de dentro (quem chega pela frente só a vê; quem deu a volta abre e ela fica aberta). O
+## "Restore world" (Destruction.restore_world) a fecha e rearma a alavanca.
 
 signal opened
 
@@ -17,6 +18,7 @@ var lever: DungeonSwitch
 var _bars: AnimatableBody3D = AnimatableBody3D.new()
 var _arm: MeshInstance3D = MeshInstance3D.new()
 var _rise: float = 0.0
+var _motion: Tween
 
 
 static func make(
@@ -28,12 +30,22 @@ static func make(
 	gate.position = gate_spot
 	gate._rise = rise
 	gate._build(kit, lever_spot - gate_spot)
+	gate.add_to_group(Destruction.RESTORABLE_GROUP)
 
 	return gate
 
 
 func is_open() -> bool:
 	return lever.is_used
+
+
+func restore() -> void:
+	if _motion != null:
+		_motion.kill()
+
+	_bars.position.y = 0.0
+	_arm.rotation_degrees.x = -LEVER_LEAN
+	lever.reset()
 
 
 ## Quanto a grade já subiu, em metros.
@@ -73,9 +85,8 @@ static func add_solids(body: CollisionObject3D, solids: Array) -> void:
 
 
 func _open() -> void:
-	var motion: Tween = create_tween()
-
-	motion.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	motion.tween_property(_arm, "rotation_degrees:x", LEVER_LEAN, LEVER_SWING)
-	motion.tween_property(_bars, "position:y", _rise, RISE_SECONDS).set_trans(Tween.TRANS_QUAD)
+	_motion = create_tween()
+	_motion.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_motion.tween_property(_arm, "rotation_degrees:x", LEVER_LEAN, LEVER_SWING)
+	_motion.tween_property(_bars, "position:y", _rise, RISE_SECONDS).set_trans(Tween.TRANS_QUAD)
 	opened.emit()
