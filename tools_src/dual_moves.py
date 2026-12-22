@@ -369,7 +369,10 @@ OFF_STAB_HIT = pose(
 )
 OFF_STAB_HOLD = pose(OFF_STAB_HIT, pelvis=STAB_HOLD["pelvis"], chest=T(-12, 17))
 OFF_STAB_HOLD_END = {**rising(OFF_STAB_HOLD, 0.6), "shield": P(-0.43, 0.31, 0.06), "face": P(-0.24, 0.70, 0.67), "foot_l": P(-0.10, 0.60, 0.0)}
-OFF_SLICE_COCK = pose(OPEN_COCK, **RIGHT_WAITS, chest=T(-10, 14))
+# over its own shoulder, the point up: from across the chest the back hid the blade until the cut landed
+OFF_SLICE_COCK = pose(
+    OPEN_COCK, **RIGHT_WAITS, chest=T(-4, 12), shield=P(-0.36, 0.24, 0.30), face=P(0.30, 0.05, 0.95), elbow_l=P(-1.0, -0.2, 0.2),
+)
 OFF_SLICE_HIT = pose(OPEN_HIT, **RIGHT_WAITS, chest=T(4, 12), shield=P(-0.33, 0.42, 0.12), face=P(-0.12, 0.75, 0.65))
 OFF_SLICE_THROUGH = pose(OPEN_THROUGH, **RIGHT_WAITS, hips=T(4, 2), chest=T(12, 0))
 OFF_SLICE_HOLD_END = rising(OFF_SLICE_THROUGH)
