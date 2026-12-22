@@ -137,7 +137,7 @@ func test_five_stars_and_their_word_fit_in_a_card() -> void:
 
 	assert_eq(row.word(), "Legendary")
 	assert_gt(word.position.x, 40.0)
-	assert_lt(word.position.x + word.size.x, ItemCard.CARD_SIZE.x - 9.0, "and off the corner")
+	assert_lt(word.position.x + word.size.x, _edge_beside(row.position.y + row.size.y), "all of it")
 
 
 ## The bag did not know the jewels when it sorted pieces of the same rarity.
@@ -149,6 +149,15 @@ func test_jewels_sort_after_the_clothes_of_their_rarity() -> void:
 		_inventory.items_in(ItemCatalog.Tab.APPAREL),
 		[&"anel_rei", &"elmo_ferro", &"colar_lua", &"anel_vigia"] as Array[StringName]
 	)
+
+
+## Where the art of the card ends at this height: its lower right corner is round.
+func _edge_beside(height: float) -> float:
+	var radius: float = ItemCard.ART_CORNER
+	var art_bottom: float = ItemCard.CARD_SIZE.y - ItemCard.FOOTER_HEIGHT
+	var rise: float = radius - (art_bottom - height)
+
+	return ItemCard.CARD_SIZE.x - radius + sqrt(radius * radius - rise * rise)
 
 
 func _check_three_rarities(place: ItemCatalog.Slot) -> void:

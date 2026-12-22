@@ -846,7 +846,7 @@ Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
 - **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
 
 ### P59 — Sem lugar de capa; colar e anel no lugar, e a raridade à vista no inventário (dono, 22/12)
-Status: EM ANDAMENTO (22/12), no ramo `ui/boneco-na-bolsa`
+Status: PRONTO PARA REVISÃO (22/12), no ramo `ui/boneco-na-bolsa`; falta o dono ver
 
 - **Pedido:** "parece que tem head, body, hands e legs, mas por algum motivo tem um cloak, sendo que não deveria ter. Poderia ter um colar e um anel, por exemplo, aí eles são pra itens de boost. E no inventário falta mostrar o nível daquele item, se é raro, comum, épico, etc".
 - **Capa (decisão do Claude, referência Elden Ring):** a capa faz parte da peça do peito. A do cavaleiro vem com o peitoral dele.
