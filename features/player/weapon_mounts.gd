@@ -40,8 +40,15 @@ const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 ## Great swords too long and broad for the belt: slung across the back over the cape, the grip
 ## behind the right shoulder, the point low on the left; past the buckler when it hangs there too.
 const BACK_WEAPONS: Array[String] = ["espada_renegada"]
-const BACK_SWORD_OFFSET: Vector3 = Vector3(-0.27, 0.40, -0.15)
+## From the joint of the right shoulder, not from the back's bone: the shoulders of the two bodies
+## are not equally wide, and the hand that comes over them has to find the grip on both.
+const BACK_SWORD_FROM_SHOULDER: Vector3 = Vector3(-0.078, 0.122, -0.081)
+const SHOULDER_BY_SIDE: Dictionary[Vector3, StringName] = {
+	Vector3.ONE: &"upperarm_r", TO_RIGHT_HIP: &"upperarm_l"
+}
 const BACK_SWORD_DIRECTION: Vector3 = Vector3(0.62, -0.78, -0.03)
+## The face the fist has outward when it comes over the shoulder: the blade is the same on both.
+const BACK_SWORD_FACE: Vector3 = Vector3(0.0, 0.0, 1.0)
 const BACK_SWORD_OVER_SHIELD: float = 0.09
 ## Skeleton meta: how far (m) the worn cape stands off the body, set by PlayerOutfit; the slung
 ## buckler moves back as much, so it lies on the cape and not in it.
@@ -223,7 +230,7 @@ static func _sling_sword(
 	model: CharacterModel, weapon_name: String, side: Vector3
 ) -> BoneAttachment3D:
 	var skeleton: Skeleton3D = model.skeleton()
-	var room: float = skeleton.get_meta(BACK_ROOM_META, 0.0)
+	var to_shoulder: Vector3 = _between(model, BACK_BONE, SHOULDER_BY_SIDE[side])
 	var has_shield: bool = skeleton.get_children().any(
 		func(child: Node) -> bool:
 			return (
@@ -234,16 +241,36 @@ static func _sling_sword(
 			)
 	)
 
-	if has_shield:
-		room += BACK_SWORD_OVER_SHIELD
-
 	return _stow(
 		model,
 		weapon_name,
 		BACK_BONE,
-		_facing(BACK_SWORD_DIRECTION * side, BACK_FACE_DIRECTION),
-		BACK_SWORD_OFFSET * side + BACK_FACE_DIRECTION * room
+		_facing(BACK_SWORD_DIRECTION * side, BACK_SWORD_FACE),
+		(
+			to_shoulder
+			+ BACK_SWORD_FROM_SHOULDER * side
+			+ BACK_FACE_DIRECTION * back_room(skeleton, has_shield)
+		)
 	)
+
+
+## How far (m) a sword slung there stands off the body: over the worn cape and over the buckler.
+static func back_room(skeleton: Skeleton3D, is_over_shield: bool) -> float:
+	var cape: float = skeleton.get_meta(BACK_ROOM_META, 0.0)
+
+	return cape + (BACK_SWORD_OVER_SHIELD if is_over_shield else 0.0)
+
+
+## From one bone to another in the body's frame, both at rest.
+static func _between(model: CharacterModel, from: StringName, to: StringName) -> Vector3:
+	var skeleton: Skeleton3D = model.skeleton()
+	var to_body: Basis = (model.global_transform.affine_inverse() * skeleton.global_transform).basis
+	var places: Array = [from, to].map(
+		func(bone: StringName) -> Vector3:
+			return skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
+	)
+
+	return to_body * (places[1] - places[0])
 
 
 ## A arma presa no anexo.

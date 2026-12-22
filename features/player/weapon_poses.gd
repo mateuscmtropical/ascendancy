@@ -209,6 +209,8 @@ static func move_clips(
 	if hold == Hold.TWO_HAND and weapon_name != "":
 		clips.merge(WeaponStyles.move_clips(weapon_name), true)
 
+	clips.merge(BackPoses.move_clips(hold, weapon_name), true)
+
 	return clips
 
 
@@ -232,6 +234,7 @@ static func every_clip() -> Array[StringName]:
 		clips.append_array(table.values())
 
 	clips.append_array(WeaponStyles.available_clips())
+	clips.append_array(BackPoses.every_clip())
 
 	return clips
 

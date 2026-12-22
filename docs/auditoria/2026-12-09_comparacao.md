@@ -858,6 +858,11 @@ Status: EM ANDAMENTO (22/12), no ramo `chefe/cavaleiro-fases`
 
 - **Pedido:** com o set do cavaleiro, "a animação dele equipando e desequipando a espada está na cintura, mesmo ele colocando nas costas, não faz sentido isso".
 - **Causa:** a espada grande passou a ficar nas costas (`WeaponMounts.BACK_WEAPONS`), mas sacar e guardar ainda tocam os clipes da bainha da cintura.
+- **PELA METADE (22/12, parado às 20:40):** nenhum teste rodou com os clipes novos. O `greatsword.glb` gravado é de antes do último acerto em `tools_src/greatsword_moves.py`: sem capa, a mão do broquel fica a 25,9 cm da pegada (a da espada, a 0 cm). Falta reassar, conferir a folha, rodar `test_back_draw`, `test_blade_floor` e a suíte.
+- **O que muda (referência: espadas colossais do Elden Ring):** a mão direita vai por cima do ombro ao cabo, levanta a lâmina das costas e a traz por cima da cabeça à frente; guardar é o caminho de volta. Clipes próprios em `art/animations/greatsword.glb` (`tools_src/greatsword_moves.py`), um para cada distância a que a capa e o broquel afastam a espada; `BackPoses` escolhe. A pegada nas costas passou a ser medida do ombro, para a mão achar o cabo nos dois corpos. As armas da cintura não mudaram.
+- **Tempos (números do Claude):** a mão pega o cabo aos 0,37 s (cintura: 0,30) e o solta aos 0,67 s (cintura: 0,47).
+- **Chão:** a arte alongou a espada para 1,415 m e a ponta entrava até 48 cm no chão. O solucionador agora levanta a lâmina o bastante para ela raspar; onde o cavaleiro a finca, entra uns 6 cm. Teste: `tests/unit/test_blade_floor.gd`.
+- **Falta:** duas espadas de costas, uma em cada mão: a da esquerda ainda sai com o gesto do broquel.
 
 ### P61 — O penacho do cavaleiro é poder saindo, não cabelo fixo (dono, 22/12)
 Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
