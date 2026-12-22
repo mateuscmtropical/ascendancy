@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://sa6g0m2cn4v2"
+path="res://.godot/imported/palisade.gltf-437e4820da7a6883930bb9cca4e67f53.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/palisade.gltf"
+dest_files=["res://.godot/imported/palisade.gltf-437e4820da7a6883930bb9cca4e67f53.scn"]
 
 [params]
 

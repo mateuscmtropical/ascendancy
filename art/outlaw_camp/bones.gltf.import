@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bqeiyfy70d86m"
+path="res://.godot/imported/bones.gltf-9c2a8e9c31256962ec6a18c64122c90c.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/bones.gltf"
+dest_files=["res://.godot/imported/bones.gltf-9c2a8e9c31256962ec6a18c64122c90c.scn"]
 
 [params]
 

@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bhqki7dtp1xwk"
+path="res://.godot/imported/rock_goblet.gltf-849de1e4f5742419f1e47ce7eb9e8692.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/rock_goblet.gltf"
+dest_files=["res://.godot/imported/rock_goblet.gltf-849de1e4f5742419f1e47ce7eb9e8692.scn"]
 
 [params]
 

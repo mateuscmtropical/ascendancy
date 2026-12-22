@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://b4gsaafmrag4i"
+path="res://.godot/imported/round_tent.gltf-5a54778834b40c8235cdb957bcb98700.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/round_tent.gltf"
+dest_files=["res://.godot/imported/round_tent.gltf-5a54778834b40c8235cdb957bcb98700.scn"]
 
 [params]
 

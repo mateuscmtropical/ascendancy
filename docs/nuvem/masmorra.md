@@ -98,7 +98,7 @@ VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 
 ## Armadilhas
 
 - `download.blender.org` é bloqueado na nuvem; `pip download bpy==5.2.0` funciona.
-- Depois do `--import`, não reverta os `.import` de `art/` antes de testar: sem o caminho gravado, `load` devolve nulo. Também não os commite.
+- Depois do `--import`, não reverta os `.import` de `art/` antes de testar: sem o caminho gravado, `load` devolve nulo. Os que faltavam (caminho e `uid`) foram commitados no fim da rodada 1.
 - Os nomes de clipe não levam `_Loop` dentro do Godot.
 - Coisa mais alta que 3,2 m debaixo de outro cômodo fura o piso de cima e barra o caminho lá; `veste_bg.py` recusa.
 - A armadura anda por altura, não por física: o cercado dela (`KeepPlan.widest_floor`) é um retângulo só de piso.
