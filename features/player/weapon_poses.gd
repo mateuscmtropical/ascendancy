@@ -47,12 +47,13 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	# The two holds of the buckler without a sword have their tables in ShieldPoses.
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
-	# ponytail: every DUAL row is the buckler's clip (the left fist closed, held at the chest) until
-	# the blows of two weapons play their own clips, which start and end in melee/Dual_Idle.
+	# Standing, both weapons are out at once, in a fight or not (Elden Ring's power stance): the
+	# blows of both and of the left one start and end there. The steps, the roll and the flinch are
+	# the buckler's: the left fist closed at the chest, its blade up.
 	Hold.DUAL:
 	{
-		&"combat/Fight_Idle": &"melee/Sword_Idle",
-		&"ual1/Idle": &"melee/Idle_Armed",
+		&"combat/Fight_Idle": &"melee/Dual_Idle",
+		&"ual1/Idle": &"melee/Dual_Idle",
 		&"ual1/Walk": &"melee/Walk_Armed",
 		&"ual1/Jog_Fwd": &"melee/Run_Armed",
 		&"ual1/Sprint": &"melee/Sprint_Armed",
