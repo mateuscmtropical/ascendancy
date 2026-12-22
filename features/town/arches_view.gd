@@ -181,6 +181,7 @@ func _draw_group(group: int) -> void:
 		near.visibility_range_end_margin = NEAR_MARGIN
 		far.visibility_range_begin = reach
 		far.visibility_range_begin_margin = NEAR_MARGIN
+		shade.multimesh.mesh = SingleShadow.joined_mesh_of(shade.multimesh.mesh)
 		shade.visibility_range_end = SHADOW_REACH + reach
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 

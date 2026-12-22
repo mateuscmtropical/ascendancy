@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "ee0d98a9dd7882a406997f1695228a5b"
+   "buffer_md5": "1bd38ca28c8eaa6c6534dba28c3b31cd"
   }
  },
  "scene": 0,
@@ -45,7 +45,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 7792,
+   "count": 7844,
    "type": "VEC3",
    "min": [
     -25.329999923706055,
@@ -61,21 +61,21 @@
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 7792,
+   "count": 7844,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 7792,
+   "count": 7844,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 38280,
+   "count": 38550,
    "type": "SCALAR"
   }
  ],
@@ -83,33 +83,33 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 93504,
+   "byteLength": 94128,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 93504,
-   "byteLength": 31168,
+   "byteOffset": 94128,
+   "byteLength": 31376,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 124672,
-   "byteLength": 31168,
+   "byteOffset": 125504,
+   "byteLength": 31376,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 155840,
-   "byteLength": 76560,
+   "byteOffset": 156880,
+   "byteLength": 77100,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "terraces_far.bin",
-   "byteLength": 232400
+   "byteLength": 233980
   }
  ]
 }

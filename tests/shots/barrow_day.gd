@@ -13,6 +13,8 @@ const HOME_REST: float = 310.0
 const NIGHT_WALK: float = 860.0
 const STEP_LIMIT_SECONDS: float = 25.0
 const NEAR: float = 0.45
+const GROUND_FRAMES: int = 180
+const GROUND_SLACK: float = 1.5
 const FIGHT_REACH: float = 1.9
 const FIGHT_SECONDS: float = 45.0
 const DECK_WAY: Array[Vector2] = [
@@ -235,7 +237,7 @@ func _start_scene(clock: float, at: Vector3) -> void:
 	_player.global_position = _beside(at)
 
 	if at.y < 1.0:
-		_place_player(Vector2(_player.global_position.x, _player.global_position.z))
+		await _stand_on_ground(Vector2(_player.global_position.x, _player.global_position.z))
 
 	_player.velocity = Vector3.ZERO
 	_player.set_physics_process(true)
@@ -243,6 +245,21 @@ func _start_scene(clock: float, at: Vector3) -> void:
 	(_camera().find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
 	_sky.time_scale = 1.0
 	print("CUE inicio %d" % Engine.get_frames_drawn())
+
+
+## Põe o herói de pé em spot. O pedaço de chão novo leva uns passos de física para ter colisão: sem
+## esperar, o raio não achava nada, ele nascia debaixo da terra, caía e acordava na praça.
+func _stand_on_ground(spot: Vector2) -> void:
+	var height: float = _barrow.ground.call(spot.x, spot.y)
+
+	for _frame in GROUND_FRAMES:
+		await get_tree().physics_frame
+		_place_player(spot)
+
+		if absf(_player.global_position.y - height) < GROUND_SLACK:
+			return
+
+	_player.global_position = Vector3(spot.x, height + GROUND_SLACK, spot.y)
 
 
 func _end_scene(scene: String) -> void:

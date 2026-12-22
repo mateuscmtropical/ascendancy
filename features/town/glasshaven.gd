@@ -106,6 +106,7 @@ func _raise(piece: String) -> void:
 		var shade: MeshInstance3D = _far_mesh(piece)
 
 		shade.name = "Shade"
+		shade.mesh = SingleShadow.joined_mesh_of(shade.mesh)
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.visibility_range_end = SHADOW_REACH + reach
 		near.add_child(shade)
