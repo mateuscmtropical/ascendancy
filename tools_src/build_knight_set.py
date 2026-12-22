@@ -34,7 +34,8 @@ CAPE_RAGS = (
 )
 CAPE_FLARE = 2.8  # a barra abre bem mais que a da capa de viagem (0.45): a capa grande da referência
 CAPE_BLOWN = 0.32  # metros que a barra voa para a esquerda dele, como na figura
-CAPE_HEM = 0.1  # metros do chão
+CAPE_HEM = 0.17  # metros do chão: em pé de guarda o corpo abaixa uns 10 cm e a barra se arrastava
+CAPE_CHAINS = (-0.8, -0.4, 0.0, 0.4, 0.8)  # com as três da capa de viagem a perna passava entre elas e furava o pano
 CAPE_LINKS = 5  # elos da parte solta
 # pedaços que se soltaram da barra e pairam junto dela: (parte da largura, para o lado, para cima, tamanho), em metros
 CAPE_SCRAPS = ((0.99, 0.10, 0.06, 0.13), (0.93, 0.19, 0.18, 0.09), (0.85, 0.08, 0.02, 0.10), (0.78, 0.13, 0.22, 0.07), (0.62, 0.07, 0.05, 0.08), (0.99, 0.22, 0.30, 0.07))
@@ -65,7 +66,7 @@ def cape(armature, body, sleeves, legs) -> list:
     plates = trunk(Rig(armature))
     apparel.CAPE_CLEARANCE, apparel.CAPE_OVER_PLATE, apparel.CAPE_LINKS = CAPE_ROOM, 0.0, CAPE_LINKS
     apparel.CAPE_PINNED = apparel.bone_head(armature, "neck_01").z + 0.01 - apparel.bone_head(armature, "spine_02").z + CAPE_UNDER_BOARD
-    apparel.CAPE_ROWS, apparel.CAPE_COLUMNS = CAPE_ROWS, CAPE_COLUMNS
+    apparel.CAPE_ROWS, apparel.CAPE_COLUMNS, apparel.CAPE_CHAINS = CAPE_ROWS, CAPE_COLUMNS, CAPE_CHAINS
     cloak = apparel.cape(armature, [*plates, sleeves], "capa", TABARD, CAPE_HEM, -1.0, CAPE_FLARE)
 
     for obj in plates:
@@ -96,7 +97,8 @@ def scraps(armature, cloak) -> list:
 
 
 def blow(armature, cloak) -> None:
-    """O pano solto pende torto, a barra levada para a esquerda: os ossos ficam retos, o vento está na malha."""
+    """O pano solto pende torto, a barra levada para a esquerda: os ossos ficam retos, o vento está na malha.
+    Mudou o desvio: conferir ApparelSway.KNIGHT_LEG_SHIFT, que põe as pernas onde os ossos as sentem."""
     top = apparel.bone_head(armature, "spine_02").z
     to_local = cloak.matrix_world.inverted()
 

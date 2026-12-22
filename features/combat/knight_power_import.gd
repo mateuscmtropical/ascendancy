@@ -5,8 +5,8 @@ extends EditorScenePostImport
 ## onde o poder se solta: a energia na lâmina (BladeEnergy) e fiapos (PowerWisps) na viseira e nas
 ## ombreiras, filhos da malha, para irem com ela a quem a vestir.
 
-## O material que vem do Blender -> o do jogo: o poder que corre, o pano que escurece do corpo para a
-## barra e a crina acesa.
+## O material que vem do Blender -> o do jogo: o poder que corre, o pano que escurece do corpo
+## para a barra e a crina acesa.
 const MATERIALS: Dictionary[String, Material] = {
 	"M_KnightPower": preload("res://art/vfx/knight_power.tres"),
 	"M_KnightCloth": preload("res://art/vfx/knight_cloth.tres"),

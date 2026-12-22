@@ -52,6 +52,12 @@ func test_the_helm_hides_the_hair() -> void:
 	assert_true(PlayerOutfit.HIDES_HAIR.has(&"elmo_cavaleiro"))
 
 
+# Correção de 22/12: com as grevas e sem o peitoral, a calça do herói furava as placas da coxa.
+func test_the_greaves_alone_replace_his_trousers() -> void:
+	assert_true(PlayerOutfit.is_covered("Male_Ranger_Legs", [&"grevas_cavaleiro"]))
+	assert_false(PlayerOutfit.is_covered("Male_Ranger_Body", [&"grevas_cavaleiro"]))
+
+
 func test_the_cape_brings_its_loose_cloth() -> void:
 	PlayerOutfit.put_on(&"capa_cavaleiro", _skeleton, "male")
 

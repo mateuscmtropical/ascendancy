@@ -11,6 +11,9 @@ const BODY_BY_SEX: Dictionary[String, PackedScene] = {
 }
 const HAIR_COLOR: Color = Color(0.29, 0.204, 0.149)
 const OUTPUT_ARGUMENT: String = "--shot-out="
+## Peças do set que ficam de fora (conjunto misturado com a roupa do herói) e quantas tomadas.
+const WITHOUT_ARGUMENT: String = "--without="
+const COUNT_ARGUMENT: String = "--count="
 ## clipe, instante (s), velocidade (m/s), arma na mão, duas mãos, ângulo da câmera (graus; 0 =
 ## frente, 90 = lado esquerdo, 180 = costas)
 const SHOTS: Array[Array] = [
@@ -42,6 +45,8 @@ var _player: PlayerController
 var _model: CharacterModel
 var _hands: WeaponHands
 var _camera: Camera3D
+var _left_out: PackedStringArray = PackedStringArray()
+var _count: int = SHOTS.size()
 
 
 func _ready() -> void:
@@ -50,6 +55,10 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(OUTPUT_ARGUMENT):
 			output = argument.trim_prefix(OUTPUT_ARGUMENT)
+		elif argument.begins_with(WITHOUT_ARGUMENT):
+			_left_out = argument.trim_prefix(WITHOUT_ARGUMENT).split(",")
+		elif argument.begins_with(COUNT_ARGUMENT):
+			_count = int(argument.trim_prefix(COUNT_ARGUMENT))
 
 	_camera = $Camera
 
@@ -76,7 +85,7 @@ func _shoot_body(sex: String, path: String) -> void:
 	for layer: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
 
-	for index in SHOTS.size():
+	for index in _count:
 		var tile: Image = await _shoot(SHOTS[index])
 
 		sheet.blit_rect(
@@ -96,6 +105,9 @@ func _wear() -> void:
 
 	# com a espada dele: guardada, vai nas costas junto do broquel
 	for piece: StringName in BossPrizes.KNIGHT_SET + [&"oathbreaker"]:
+		if _left_out.has(piece):
+			continue
+
 		inventory.add_item(piece, 1)
 		inventory.equip(piece)
 

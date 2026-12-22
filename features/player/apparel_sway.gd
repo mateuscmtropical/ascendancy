@@ -63,11 +63,27 @@ const BODY_CAPSULES: Array[Array] = [
 const FRONT_WALL: float = 0.02
 ## Quanto as placas do cavaleiro passam do corpo.
 const KNIGHT_PADDING: float = 0.05
-## A capa sobre placas abre mais na corrida: com DRAG ela caía por dentro das costas inclinadas.
-const KNIGHT_DRAG: float = 0.4
+## A capa sobre placas é longa e leve, e abre mais na corrida, por cima da canela que vai para trás
+## (a barra que voa atrás de quem corre, como nas capas compridas de Elden Ring). Com 0.4 de freio e
+## o peso da capa de viagem a canela furava o pano 25 cm. Números do Claude, dono não escolheu.
+const KNIGHT_DRAG: float = 0.7
+const KNIGHT_GRAVITY: float = 0.4
+const KNIGHT_CALF_ROOM: float = 0.05
+## A barra comprida dela raspa o chão na rolagem: o chão que ela sente fica isto acima dos pés.
+const KNIGHT_GROUND_ROOM: float = 0.03
 ## A parede dela fica atrás do quadril, dentro do fraldão: o pano que entrava entre as cápsulas
 ## ficava preso nas placas. Mais para trás (-0.16) ele furava o broquel guardado.
 const KNIGHT_WALL: float = -0.12
+## O pano do cavaleiro é desenhado levado para a esquerda (blow, em tools_src/build_knight_set.py) e
+## os ossos dele pendem retos: para a malha não ser furada pela perna, o osso tem de bater nela isto
+## (m) mais à direita.
+const KNIGHT_LEG_SHIFT: Dictionary[StringName, float] = {
+	&"thigh_l": -0.1,
+	&"thigh_r": -0.1,
+	&"calf_l": -0.22,
+	# menos que a esquerda: mais para fora ela dobrava a língua da direita dele
+	&"calf_r": -0.155,
+}
 
 var _padding: float = 0.0
 
@@ -134,11 +150,24 @@ func _hang(bones: Array) -> void:
 		_hang_chain(index, roots[index], bones)
 
 	for capsule: Array in BODY_CAPSULES:
-		_add_capsule(capsule[0], capsule[1], capsule[2] + _padding, capsule[3])
+		_add_capsule(
+			capsule[0],
+			capsule[1],
+			capsule[2] + _padding + _calf_room(capsule[0]),
+			capsule[3] + _leg_shift(capsule[0])
+		)
 
 	if roots[0].begins_with(BONE_PREFIX):
 		_add_front_wall()
 		_add_floor()
+
+
+func _leg_shift(bone_name: StringName) -> float:
+	return KNIGHT_LEG_SHIFT.get(bone_name, 0.0) if _padding > 0.0 else 0.0
+
+
+func _calf_room(bone_name: StringName) -> float:
+	return KNIGHT_CALF_ROOM if _padding > 0.0 and bone_name.begins_with("calf") else 0.0
 
 
 func _hang_chain(index: int, root: String, bones: Array) -> void:
@@ -163,7 +192,7 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_stiffness(index, STIFFNESS)
 	set_drag(index, KNIGHT_DRAG if _padding > 0.0 else DRAG)
 	set_drag_damping_curve(index, drag_down_the_cloth)
-	set_gravity(index, GRAVITY)
+	set_gravity(index, KNIGHT_GRAVITY if _padding > 0.0 else GRAVITY)
 
 	if root.begins_with(PLUME_PREFIX):
 		set_drag(index, PLUME_DRAG)
@@ -195,7 +224,12 @@ func _add_front_wall() -> void:
 ## O chão sob os pés, que a barra não atravessa: na rolagem as pontas da capa saíam por baixo dele.
 ## Preso ao esqueleto e não a um osso (a origem dele são os pés); a face de cima já é o +Y.
 func _add_floor() -> void:
-	add_child(SpringBoneCollisionPlane3D.new())
+	var ground: SpringBoneCollisionPlane3D = SpringBoneCollisionPlane3D.new()
+
+	add_child(ground)
+
+	if _padding > 0.0:
+		ground.position_offset = Vector3.UP * KNIGHT_GROUND_ROOM
 
 
 ## Uma cápsula do corpo, do osso from até o osso to e side para o lado, que o pano não atravessa.

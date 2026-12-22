@@ -1,6 +1,6 @@
 # Passagem para a nuvem: cavaleiro renegado (chefe, set do jogador e espada)
 
-Ramo: `arte/cavaleiro-azul`. Escrito em 21/12, 20:40. O último commit de trabalho é um WIP: **nada da etapa de cor foi visto nem testado ainda.**
+Ramo: `arte/cavaleiro-azul`. Reescrito em 21/12 à noite, no fim da rodada 1 de 2 da nuvem.
 
 ## O que foi pedido
 
@@ -11,33 +11,55 @@ Ramo: `arte/cavaleiro-azul`. Escrito em 21/12, 20:40. O último commit de trabal
 - O chefe deixa o set inteiro, e ele tem de ser jogável: elmo, peito, manoplas, grevas (com as botas) e capa, no homem e na mulher, sem furar em golpe, rolagem e corrida.
 - Entrega da etapa B: foto do modelo colorido no jogo (frente, 3/4, costas) de dia e de noite, o herói vestido e um vídeo curto da espada.
 
-## Estado
+## Estado (fim da rodada 1)
 
 | Parte | Estado |
 |---|---|
-| Forma do chefe | aprovada em cinza |
-| Quatro acertos (penacho fino com segunda mecha; capa larga, torta e mais rasgada; V nas coxas e canelas; bico e garras no pé) | escritos e gerados no `.glb`, **não vistos** |
-| `art/bosses/forsworn_knight.glb` | gerado com a cor: 55.994 triângulos (limite combinado 64.780; o rejeitado tinha 25.912), 8 materiais |
-| `art/weapons/espada_renegada.glb` | gerada com a energia: 2.746 triângulos |
-| Energia (`features/combat/power_wisps.gd`, `blade_energy.*`, `knight_power_import.gd`, `art/shaders/blade_energy.gdshader`, `art/vfx/knight_*.tres`) | escrita, formatador e linter limpos, **nunca importada nem rodada na forma atual** |
-| `art/apparel/*_cavaleiro_*.glb` (as peças do jogador) | **ainda são a armadura antiga, rejeitada**. O gerador novo está pronto e não foi rodado |
-| Vídeo da espada | cena pronta (`tests/shots/blade_energy_reel.tscn`, 14,4 s), não gravado |
+| Forma do chefe | aprovada; não refazer |
+| Penacho | 110 fios finos de três lados com pontas soltas e a segunda mecha (26 fios) atrás do ombro esquerdo; **visto** |
+| Capa | mais larga, barra em línguas curvas de vão redondo, seis pedaços soltos no ar, azul vivo no alto e escura na barra; **vista** |
+| Pernas e pés | V acesos na coxa e na canela; bico comprido no pé, duas garras dos lados; **vistos** |
+| Cor | aço quase preto azulado; escamas com moldura escura (sem ela viravam uma mancha azul só); **vista** de dia e de noite |
+| Energia viva | o brilho corre em fios nas fendas, e saem fiapos da viseira, dos ombros e da lâmina; vista em fotos e em 20 quadros do vídeo da espada, gravado a 12 quadros por segundo |
+| Peças no herói | as 10 malhas novas geradas e vistas em 14 poses, homem e mulher |
+| Capa sem furo | medido em malha deformada, com teste (abaixo) |
+| Conjunto misturado | visto sem manoplas, sem grevas e sem peitoral. Corrigido: a calça do herói furava as grevas; agora some só com elas, e as grevas ganharam um calção de malha no quadril |
+| Set cai do chefe e veste | teste `test_the_set_he_leaves_goes_on_the_hero` |
+| Triângulos | chefe 60.358 (limite 64.780) |
 
-Última rodada de testes, com a versão ANTERIOR da energia: `test_mula_sem_cabeca` 14/14, `test_outfit_in_game` 12 passam e 1 falha, `test_scabbard_clearance` 3/3, `test_weapon_swap` 2/2, `test_boss_knight` 4 passam e 2 falham, `test_blade_energy` 1 passa e 5 falham. (O registro imprime o nome do arquivo depois do resultado; na dúvida, rode de novo.) A causa das falhas era a malha das línguas nula antes do `_ready`; foi corrigida com uma malha vazia na cena, sem nova rodada.
+### Furo da capa: antes e depois
+Parte dos pontos das placas das costas e das pernas que aparece do lado de fora do pano (`test_knight_set_clearance.gd`; 8 instantes por clipe; na rolagem o pior instante, de cabeça para baixo, sai da conta):
+
+| Clipe | Antes, homem / mulher | Depois, homem / mulher |
+|---|---|---|
+| Corrida armada | 5,4% / 3,9% (até 25 cm) | 0,8 a 1,8% / 0,6% (até 15 cm) |
+| Golpe de duas mãos | 1,05% / 0,66% | 0,5% / 0,4% |
+| Rolagem | não comparável (a conta antiga incluía o pior instante) | 0,5% / 0,7% |
+
+O que sobra é a beira das placas no pé da gola e a canela de raspão. Num instante da rolagem, de cabeça para baixo, o pano ainda passa das pernas.
+Causas: três correntes de ossos para uma capa larga (a perna passava entre elas; agora são cinco) e o pano desenhado 32 cm para a esquerda com as cápsulas no lugar da perna (`ApparelSway.KNIGHT_LEG_SHIFT`).
+
+### Erro achado no chefe
+`knight_model.gd` procurava três materiais que não existem mais e parava na malha de sombra, que não tem material: dava erro de script a cada nascimento do chefe. Corrigido; a fúria (`kindle`) agora acende armadura e lâmina com `PowerWisps.ignite(self, PowerWisps.FURY)`.
+
+### Decisões e de onde vêm
+- Capa comprida que voa atrás de quem corre, acima da canela: as capas longas de **Elden Ring**.
+- Peça de armadura que troca a parte inteira do corpo, sem a roupa de baixo aparecer: também **Elden Ring** (as grevas escondem a calça do herói).
+- O set inteiro cai do chefe e é vestido na hora: os sets de chefe de **Elden Ring** e **Dark Souls**.
+- Números do Claude, dono não escolheu: quantidade e largura dos fios; `CAPE_FLARE` 2,8, `CAPE_BLOWN` 0,32 m, `CAPE_HEM` 0,17 m; freio 0,7 e peso 0,4 da capa; cores dos dois degradês (`knight_cloth.tres`, `knight_crest.tres`); força, velocidade e aperto do brilho em `blade_energy.gdshader`; tamanho dos fiapos.
+- Texto do elmo: dizia penacho azul; agora diz vermelho ("A red crest still burns above it, the one fire Aldric never let go out.").
 
 ## O que falta, em ordem
 
-1. Importar o projeto e ver se `knight_power_import.gd` roda sem erro (ele usa `power_wisps.gd`, que é `@tool`).
-2. Cor: `tests/shots/knight_color_shots.tscn` tira frente, 3/4, lado, costas e perto, de dia e de noite. É um cenário de estúdio, não o mundo do jogo. Olhar e corrigir. O que pode estar errado: azul demais, porque o tubo do tronco inteiro é aceso por baixo das placas; fendas flutuando ou enterradas (`vein`); capa atravessando a perna esquerda (`blow`); garras do pé no chão.
-3. Energia viva: conferir que o brilho corre na armadura e que saem fiapos da viseira, dos ombros e da lâmina. As raízes dos fiapos (`HEAD_WISPS`, `SHOULDER_WISPS`) foram postas por conta, sem ver.
-4. Peças no herói: rodar `build_knight_set.py`, commitar os 10 `.glb`, tirar `tests/shots/knight_wear_shots.tscn` (14 poses, homem e mulher) e corrigir o que furar. `test_knight_set.gd` já exige o material novo e **vai falhar até isso ser feito**.
-5. Conjunto misturado: peitoral sem manoplas deixa a manga do herói (`_Ranger_Arms`) sobre o braço fino. Decidir em `PlayerOutfit.COVERED_BY`.
-6. Vídeo da espada: de perto, andando e em combo, e uma tira de 6 quadros seguidos.
-7. Testes: boss_knight, knight_set, outfit_in_game, boss_catalog, boss_prize, boss_fight, cloak_clear_of_back, shield_on_back, shield_grips, shield_guard_clearance, sword_and_shield, weapon_hand_over, weapon_swap, scabbard_clearance, post_garrison, mula_sem_cabeca, blade_energy.
+1. No PC, `tests/shots/blade_energy_reel.tscn` a 60 quadros por segundo. A 12 quadros, na nuvem, o pano da capa amassa em blocos ao parar e nos golpes; as molas dependem do tamanho do quadro, então só a 60 dá para saber se isso existe no jogo. Se existir, o suspeito é o peso baixo (`KNIGHT_GRAVITY` 0,4).
+2. No PC: fotos no mundo do jogo (as de agora são de estúdio) e fps com a placa de vídeo (`fps-bench`). Não medido. O que pesa: chefe com 60 mil triângulos, 25 ossos soltos na capa contra 15 antes, sem luz nova.
+3. De dia, contra céu claro, os fiapos quase somem, porque são luz somada. Contra pedra e mato aparecem. Se o dono quiser vê-los contra o céu, precisa de um contorno no `flame_ribbon.gdshader`, que também é da mula.
+4. Parado, a língua da capa à direita dele abre um pouco para fora (dobra de 28 graus no homem; o teste trava em 35).
+5. Antes do PR: juntar com `origin/chefe/cavaleiro-fases`, que também mexe em `knight_model.gd` e `test_boss_knight.gd`. Ficar com as fases de lá e com `_glow(_eyes, ...)`, `PowerWisps.ignite` e o `material != null` daqui.
 
 ## Como gerar
 
-Blender 5.2.3 e Godot 4.7.2, no Linux. Os scripts do Colab não estão no repositório.
+Na nuvem, `download.blender.org` é barrado. O que funciona: `uv venv --python 3.13 bv && uv pip install --python bv/bin/python bpy==5.2.0`, e rodar `bv/bin/python tools_src/build_knight_set.py` (26 s) no lugar de `blender -b --factory-startup -P`. No PC, com o Blender instalado:
 
 ```
 blender -b --factory-startup -P tools_src/build_boss_knight.py              # espada, chave e corpo do chefe
@@ -50,7 +72,7 @@ xvfb-run -a godot --path . --rendering-driver vulkan --resolution 1280x900 tests
 xvfb-run -a godot --path . --rendering-driver vulkan --resolution 960x540 --fixed-fps 24 --write-movie /tmp/espada.avi tests/shots/blade_energy_reel.tscn
 ```
 
-Sem placa de vídeo, o Vulkan por software (`mesa-vulkan-drivers`, `VK_ICD_FILENAMES` no `lvp_icd`) é o caminho tentado; a foto não chegou a sair por ele, então não está confirmado.
+Foto sem placa de vídeo, confirmada nesta rodada: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" godot --audio-driver Dummy --path . --rendering-driver vulkan --resolution 960x900 <cena> -- --shot-out=<saida.png>`. As cores saem em 1 minuto, as 28 poses em 2 a 3. `knight_wear_shots.tscn` aceita `--without=peitoral_cavaleiro,...` (conjunto misturado) e `--count=N`.
 
 ## Onde está cada coisa
 
@@ -61,7 +83,9 @@ Sem placa de vídeo, o Vulkan por software (`mesa-vulkan-drivers`, `VK_ICD_FILEN
 
 ## Armadilhas
 
-- `features/floor/knight_model.gd` e `tests/unit/test_boss_knight.gd` são alterados no ramo `origin/chefe/cavaleiro-fases`; este ramo não mexe neles. Os materiais `M_KnightVeins`, `M_KnightPanels` e `M_KnightRunes` não existem mais: `_own_material` devolve um material vazio e o código segue sem erro, mas `kindle()` só aumenta o brilho dos olhos (`M_KnightEyes`). Para a fúria acender o resto, falta lá uma linha: `PowerWisps.ignite(self, PowerWisps.FURY)`.
+- `features/floor/knight_model.gd` e `tests/unit/test_boss_knight.gd` também são alterados no ramo `origin/chefe/cavaleiro-fases` (ver "O que falta", 5).
+- Medir pano: os ossos do balanço só valem dentro do sinal `skeleton_updated`. Lidos depois, dão a pose sem balanço, e o número não muda com nada.
+- Mudou `CAPE_BLOWN`: refazer `ApparelSway.KNIGHT_LEG_SHIFT`.
 - `weapon_hands.gd` está sendo dividido no ramo `combate/duas-armas`; aqui são só 6 linhas a mais.
 - `build_apparel.slim` apaga o UV; `build_knight_set.py` o desliga. O exportador glTF vira o V.
 - `flame_ribbon.gdshader` também é da mula sem cabeça: com `release_rate` 0 ela não deve mudar.
@@ -99,3 +123,18 @@ Cores tiradas de pontos da imagem; servem de guia, há muita variação de luz. 
 **Capa.** Enorme, presa atrás dos ombros. Abre larga e voa para a esquerda dele, quase na horizontal no alto. Azul vivo perto do corpo (`#2A62C9`), `#162895` no meio, `#151C39` longe, `#262538` na barra. A barra é rasgada em línguas curvas como chamas, com recortes redondos e pedaços soltos no ar. Pequenas fagulhas azuis flutuam na frente dela.
 
 **Espada.** De duas mãos, na mão esquerda, apontada para baixo e para fora, quase do tamanho dele. Cabo escuro enfaixado. Junto ao cabo a lâmina abre em duas asas em V, de contorno recortado em degraus, e afina até a ponta. O miolo é aço escuro (`#272D43`) com arabescos azuis finos. Um dos fios é quase branco e ciano (`#A2EDFF`), o outro mais apagado (`#477ED0`). Das asas saem línguas e fios de energia (`#335EF6` a branco) que se enrolam e se soltam.
+
+
+## Fotos desta rodada (estúdio, render por software)
+
+Em `revisao/cavaleiro/`: `2026-12-21_chefe_dia_e_noite.jpg`, `2026-12-21_set_no_heroi_homem_mulher.jpg` (14 poses de cada) e `2026-12-21_energia_da_espada_quadros.jpg`.
+
+## Registro das rodadas
+
+### Rodada 1 de 2: 22/12/2026, 00:12 a 01:15 UTC (noite de 21/12 no Brasil)
+- Suíte GUT inteira, um processo por arquivo, quatro por vez: 293 arquivos, 2.164 testes, 2.162 passaram, 2 falharam, nenhum erro de script.
+  - `test_player_fidgets`: `Parameter "texture" is null`. Sozinho, depois, passou 2/2.
+  - `test_post_garrison` (`test_far_capes_hang_still`): `Parameter "mem" is null` / `"m" is null`, erro do renderizador vazio do `--headless`. Intermitente: em 7 rodadas, 4 passaram 9/9 e 3 falharam 1. Parece corrida entre threads, e os soldados dele não usam o set, mas **não foi comparado com a `main`**.
+- Depois da suíte mudaram as malhas (calção das grevas) e um teste. Repetidos: `test_knight_set` 8/8, `test_knight_set_clearance` 2/2 (8 casos), `test_outfit_in_game` 13/13, `test_boss_prize` 9/9, `test_boss_knight` 7/7. O resto da suíte não foi repetido.
+- `gdformat` e `gdlint` sem aviso nos arquivos tocados.
+- Rodada 2: itens 3 e 4 de "O que falta" são os que dá para fazer na nuvem; 1, 2 e 5 são do PC.

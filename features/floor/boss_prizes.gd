@@ -178,7 +178,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 210,
 		"model": "res://art/apparel/elmo_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 19.0, ItemCatalog.Stat.WEIGHT: 5.0},
-		"text": "A blue crest still rises from it, the one colour Aldric never betrayed.",
+		"text": "A red crest still burns above it, the one fire Aldric never let go out.",
 	},
 	&"peitoral_cavaleiro":
 	{

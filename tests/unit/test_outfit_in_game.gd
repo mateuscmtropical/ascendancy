@@ -207,7 +207,7 @@ func test_the_knights_cape_stays_above_the_ground_in_a_roll() -> void:
 		func(bone: String) -> bool: return bone.ends_with("_4")
 	)
 
-	assert_eq(hems.size(), 3)
+	assert_eq(hems.size(), 5)
 	await wait_seconds(0.5)
 	skeleton.skeleton_updated.connect(
 		func() -> void: lowest[0] = minf(lowest[0], _lowest_of(skeleton, hems))

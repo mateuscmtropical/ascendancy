@@ -12,7 +12,7 @@ from mathutils import Vector
 
 import build_apparel as apparel
 from boss_knight_armor import MAIL, PLATE, RIM, SIDES
-from boss_knight_shapes import DIAMOND, FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, leaf, scale, sheet, thorn, tube, vein
+from boss_knight_shapes import DIAMOND, FRONT, POWER, SCALE, SHIELD, SMOOTH, TORN, UP, Rig, Surface, blade, hoop, leaf, scale, sheet, thorn, tube, vein
 
 # t e raios: frente, trás, fora, dentro
 ARM = (
@@ -24,6 +24,9 @@ LEG = (
     (1.05, 0.048, 0.056, 0.042, 0.040), (1.25, 0.044, 0.078, 0.048, 0.044), (1.50, 0.038, 0.064, 0.040, 0.037), (1.80, 0.031, 0.036, 0.028, 0.027),
     (2.00, 0.030, 0.032, 0.026, 0.026),
 )
+# o calção: altura de desenho, meia largura, fundo
+HIPS = ((0.835, 0.100, 0.070), (0.865, 0.146, 0.098), (0.92, 0.143, 0.100), (0.98, 0.134, 0.097), (1.04, 0.118, 0.086))
+HIPS_Y = 0.030
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 # o pé: y a partir do tornozelo (frente negativa), meia largura, altura do peito do pé
 FOOT = ((0.056, 0.022, 0.050), (0.036, 0.034, 0.100), (-0.024, 0.037, 0.130), (-0.072, 0.040, 0.106), (-0.122, 0.042, 0.080), (-0.166, 0.037, 0.058), (-0.206, 0.025, 0.042), (-0.250, 0.017, 0.036), (-0.300, 0.010, 0.025), (-0.355, 0.0015, 0.009))
@@ -158,7 +161,21 @@ def hand(rig: Rig, side: str) -> list:
 # ---------- pernas ----------
 
 def legs(rig: Rig) -> list:
-    return [piece for side in SIDES for piece in [*leg(rig, side), *foot(rig, side)]]
+    return [breeches(rig), *(piece for side in SIDES for piece in [*leg(rig, side), *foot(rig, side)])]
+
+
+def breeches(rig: Rig):
+    """O calção de malha entre as coxas e a cintura: sem o peitoral, é o que se vê sob a túnica do herói (a calça dele
+    some, PlayerOutfit.COVERED_BY); com o peitoral, fica dentro do cinto."""
+    rows = [hoop(Vector((0.0, HIPS_Y, 0.0)), half * rig.hips, deep, rig.z(height)) for height, half, deep in HIPS]
+
+    def hold(point: Vector, _row=None) -> dict:
+        """Embaixo e dos lados acompanha um pouco a coxa."""
+        swing = 0.5 * min(1.0, max(0.0, (rig.z(0.93) - point.z) / 0.09)) * min(1.0, abs(point.x) / 0.08)
+
+        return {"pelvis": 1.0 - swing, "thigh_l" if point.x > 0.0 else "thigh_r": swing}
+
+    return tube(rig, "malha_quadril", rows, hold, MAIL)
 
 
 def leg(rig: Rig, side: str) -> list:

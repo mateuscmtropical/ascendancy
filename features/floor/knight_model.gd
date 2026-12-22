@@ -4,8 +4,9 @@ extends Node3D
 ## esqueleto do herói, com a espada de duas mãos dele na mão e a capa rasgada em ossos soltos
 ## (ApparelSway). Os golpes têm o nome do BossCatalog e são clipes só dele (tools_src/
 ## boss_knight_moves.py); guarda, passo e corrida são os da arma pesada do herói, no mesmo
-## esqueleto. Olhos, veios das placas e fios da lâmina brilham azul (o aço azul-escuro com
-## frestas de luz); na segunda fase (kindle) brilham mais forte e a lâmina solta faíscas.
+## esqueleto. Os olhos brilham azul e o poder que corre nas fendas das placas e na lâmina vem
+## nos .glb (PowerWisps); na segunda fase (kindle) tudo acende na força da fúria e a lâmina solta
+## faíscas.
 
 const MELEE: AnimationLibrary = preload("res://art/animations/melee.glb")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
@@ -20,22 +21,14 @@ const SPIN_CLIP: StringName = &"wide_spin"
 ## O corpo dá a volta inteira entre estes segundos do clipe do giro; o acerto cai no meio.
 const SPIN_SECONDS: Vector2 = Vector2(0.6, 1.0)
 const EYES_MATERIAL: String = "M_KnightEyes"
-const VEINS_MATERIAL: String = "M_KnightVeins"
-const PANELS_MATERIAL: String = "M_KnightPanels"
-const RUNES_MATERIAL: String = "M_KnightRunes"
 const GLOW_COLOR: Color = Color(0.3, 0.65, 1.0)
 const CALM_GLOW: float = 2.0
 const KINDLED_GLOW: float = 7.0
-## As placas inteiras acesas brilham menos que os fios, para não virarem branco.
-const PANELS_SHARE: float = 0.55
 const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
 const SPARKS: int = 28
 
 var _eyes: StandardMaterial3D
-var _veins: StandardMaterial3D
-var _panels: StandardMaterial3D
-var _runes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
 var _sparks: CPUParticles3D = CPUParticles3D.new()
 var _trail: BladeTrail = BladeTrail.new()
@@ -53,15 +46,7 @@ func _ready() -> void:
 	ApparelSway.attach(skeleton, skeleton, ApparelSway.KNIGHT_PADDING)
 	ApparelSway.attach(skeleton, skeleton, 0.0, ApparelSway.PLUME_PREFIX)
 	_eyes = _own_material(_body, EYES_MATERIAL)
-	_veins = _own_material(_body, VEINS_MATERIAL)
-	_panels = _own_material(_body, PANELS_MATERIAL)
-	_runes = _own_material(sword, RUNES_MATERIAL)
-
-	for material in [_eyes, _veins, _runes]:
-		_glow(material, CALM_GLOW)
-
-	_glow(_panels, CALM_GLOW * PANELS_SHARE)
-
+	_glow(_eyes, CALM_GLOW)
 	_add_sparks(sword)
 	add_child(_trail)
 	_trail.follow(
@@ -92,11 +77,8 @@ func kindle() -> void:
 
 	_sparks.emitting = true
 	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, KINDLE_SECONDS)
-
-	for material in [_eyes, _veins, _runes]:
-		_glow(material, KINDLED_GLOW)
-
-	_glow(_panels, KINDLED_GLOW * PANELS_SHARE)
+	_glow(_eyes, KINDLED_GLOW)
+	PowerWisps.ignite(self, PowerWisps.FURY)
 
 
 func is_kindled() -> bool:
@@ -144,7 +126,10 @@ func _own_material(root: Node3D, material_name: String) -> StandardMaterial3D:
 
 func _surface_of(mesh: MeshInstance3D, material_name: String) -> int:
 	for surface in mesh.mesh.get_surface_count():
-		if mesh.get_active_material(surface).resource_name == material_name:
+		var material: Material = mesh.get_active_material(surface)
+
+		# a malha só de sombra do corpo (SingleShadow) não tem material
+		if material != null and material.resource_name == material_name:
 			return surface
 
 	return -1

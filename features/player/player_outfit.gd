@@ -49,7 +49,7 @@ const COVERED_BY: Dictionary[String, Array] = {
 	"_Ranger_Arms_Bracer": [&"manoplas_cavaleiro"],
 	"_Ranger_Arms": [&"peitoral_cavaleiro", &"manoplas_cavaleiro"],
 	"_Ranger_Feet": [&"grevas_cavaleiro"],
-	"_Ranger_Legs": [&"peitoral_cavaleiro", &"grevas_cavaleiro"],
+	"_Ranger_Legs": [&"grevas_cavaleiro"],
 }
 
 var inventory: Inventory

@@ -53,6 +53,26 @@ func test_the_knight_leaves_his_whole_set_with_the_sword() -> void:
 		assert_eq(_inventory.count_of(piece), 1, piece)
 
 
+# Pedido do dono (21/12): o set cai do chefe e o jogador veste o que caiu, as cinco
+# peças de uma vez.
+func test_the_set_he_leaves_goes_on_the_hero() -> void:
+	var outfit: PlayerOutfit = _inventory.get_node(^"PlayerOutfit")
+	var vitals: Vitals = _player.get_node(^"Vitals")
+
+	_enter_arena()
+	_beat(_fight.boss)
+
+	assert_eq(outfit.worn_meshes().size(), 0, "nothing goes on by itself")
+
+	for piece in BossPrizes.KNIGHT_SET + [&"oathbreaker"]:
+		_inventory.equip(piece)
+
+		assert_eq(_inventory.equipped_in(ItemCatalog.slot_of(piece)), piece)
+
+	assert_eq(outfit.worn_meshes().size(), BossPrizes.KNIGHT_SET.size(), "every piece on the body")
+	assert_eq(vitals.defense, 91.0)
+
+
 func test_a_win_without_a_bag_does_not_spend_the_prize() -> void:
 	_inventory.remove_from_group(Inventory.GROUP)
 	_enter_arena()
