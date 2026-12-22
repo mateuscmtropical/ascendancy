@@ -162,10 +162,9 @@ func _take_pose() -> void:
 
 
 func _points_of(piece: StringName, stride: int, is_back_only: bool) -> SkinnedPoints:
-	var worn: Array = (_player.get_node("Inventory/PlayerOutfit") as PlayerOutfit).worn_meshes()
-	var index: int = PlayerOutfit.pieces_of(_player.get_node("Inventory")).find(piece)
+	var outfit: PlayerOutfit = _player.get_node("Inventory/PlayerOutfit")
 
-	return SkinnedPoints.new(worn[index], _skeleton, stride, is_back_only)
+	return SkinnedPoints.new(outfit._worn[piece], _skeleton, stride, is_back_only)
 
 
 func _play(clip: StringName, speed: float, frames: int) -> void:

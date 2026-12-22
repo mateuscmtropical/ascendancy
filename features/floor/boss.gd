@@ -42,6 +42,8 @@ const CUT_SPAN: Vector2 = Vector2(0.18, 0.12)
 
 var boss_id: StringName
 var phase: int = 1
+## O nível em que ele luta: o do BossCatalog ou o do herói que passou dele (HeroLevel.met_by).
+var level: int = 1
 ## A arena: ele não sai deste círculo (raio 0, sem limite).
 var arena_center: Vector3
 var arena_radius: float = 0.0
@@ -89,6 +91,7 @@ func _init(id: StringName = &"boss_2") -> void:
 
 	boss_id = id
 	_info = BossCatalog.of(id)
+	level = _info["level"]
 	species = _info["species"]
 	size = _info["size"]
 	boss_body.scene_path = _info.get("scene", "")
@@ -132,7 +135,7 @@ func _physics_process(delta: float) -> void:
 	_body.follow(delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, _info["speed"].x)
 	_ground_speed = 0.0
 	_keep_apart()
-	_hold_in_arena()
+	BossSteps.hold_in(self, arena_center, arena_radius)
 	_stick_to_ground()
 
 
@@ -141,6 +144,7 @@ func rouse() -> void:
 	if _state != State.WAITING:
 		return
 
+	level = HeroLevel.met_by(prey, _info["level"])
 	_enter(State.RISING)
 	_boss_body().keep_bar(true)
 	_boss_body().perform(RISE_CLIP, RISE_SECONDS)
@@ -225,7 +229,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	boss_vitals.passing = 1.0 if context is PlayerController else _info["magic_share"]
-	boss_vitals.passing *= HeroLevel.boss_share(boss_id)
+	boss_vitals.passing *= HeroLevel.boss_share(level)
 	_health_before = vitals.value(Vitals.Pool.HEALTH)
 	_is_taking_blow = true
 	super(impact, context)
@@ -286,9 +290,13 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
+	return BossChain.pick(_in_reach(distance), _info["moves"], _last_move, _random)
+
+
+func _in_reach(distance: float) -> Array:
 	var names: Array = BossCatalog.moves_in_reach(boss_id, phase, distance, _wants_punish, _weapon)
 
-	return BossChain.pick(names, _info["moves"], _last_move, _random)
+	return BossChain.against(names, _info["moves"], self, prey)
 
 
 func _start_move(move: StringName, is_chained: bool = false) -> void:
@@ -317,7 +325,7 @@ func _perform(delta: float) -> void:
 
 	_steps.advance(self, _boss_body(), _move, _clock, delta, _distance_to_prey())
 
-	if until_strike > COMMIT_SECONDS and until_strike < INF:
+	if until_strike > _info.get("commit", COMMIT_SECONDS) and until_strike < INF:
 		_track(delta)
 
 	_boss_body().cut(BossStrike.is_cutting(strikes, _clock, CUT_SPAN))
@@ -349,7 +357,7 @@ func _follow_up() -> void:
 	if _chain < _info.get("chain", {}).get(phase, 1):
 		next = BossChain.follow(
 			options,
-			BossCatalog.moves_in_reach(boss_id, phase, _distance_to_prey(), _wants_punish, _weapon),
+			_in_reach(_distance_to_prey()),
 			_info["moves"],
 			_links.get(move, &""),
 			_random,
@@ -466,16 +474,9 @@ func _next_strike() -> Vector4:
 ## Vira para o herói, devagar o bastante para ele sair da linha.
 func _track(delta: float) -> void:
 	var to_prey: Vector3 = prey.global_position - global_position
+	var turn: float = _info.get("turn", TRACK_TURN)
 
-	rotation.y = rotate_toward(rotation.y, atan2(to_prey.x, to_prey.z), TRACK_TURN * delta)
-
-
-func _hold_in_arena() -> void:
-	var offset: Vector3 = _flat(global_position - arena_center)
-	var edge: float = arena_radius - body_size().x
-
-	if arena_radius > 0.0 and offset.length() > edge:
-		global_position -= offset.normalized() * (offset.length() - edge)
+	rotation.y = rotate_toward(rotation.y, atan2(to_prey.x, to_prey.z), turn * delta)
 
 
 func _full_poise() -> float:
