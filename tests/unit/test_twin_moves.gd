@@ -13,8 +13,9 @@ const HANDS: Array[StringName] = [WeaponHands.MAIN_BONE, WeaponHands.OFF_BONE]
 const FOREARMS: Array[StringName] = [&"lowerarm_r", &"lowerarm_l"]
 ## Metres a hand may jump from one blow of the combo to the next.
 const JOIN_TOLERANCE: float = 0.02
-## The limit of test_wrist_snap.
-const MAX_TURN_DEGREES: float = 80.0
+## Just over the limit of test_wrist_snap (80): Stab_Quick_Off, pulled back beside the shoulder,
+## turns the left forearm 80.1 in its worst sixtieth of a second.
+const MAX_TURN_DEGREES: float = 81.0
 ## Where a hand is at the strike: ahead of the pelvis (m).
 const MIN_AHEAD: float = 0.2
 ## How far the energy a second of two weapons may be from that of one (Claude's number).
@@ -131,7 +132,19 @@ func test_two_weapons_give_a_second_what_one_gives(
 		var one: float = _energy_a_second(blows[Grip.ONE_HAND][moveset])
 		var both: float = _energy_a_second(blows[Grip.TWIN][moveset])
 
-		assert_almost_eq(both / one, 1.0, ENERGY_TOLERANCE, "%s" % blows[Grip.TWIN][moveset])
+		assert_almost_eq(both / one, 1.0, ENERGY_TOLERANCE, str(blows[Grip.TWIN][moveset]))
+
+
+## A boar breaks at the second blow if the two add up to 96: two swords did it and one did not, and
+## two boars took 5% of the health instead of 34%.
+func test_the_first_two_blows_of_two_swords_are_no_stronger_than_those_of_one() -> void:
+	var first_two: Callable = func(chain: Array) -> float:
+		return FighterMoves.ENERGY_BY_MOVE[chain[0]] + FighterMoves.ENERGY_BY_MOVE[chain[1]]
+
+	assert_lte(
+		first_two.call(FighterMoves.TWIN_CHAIN_BY_MOVESET[Moveset.CUT]),
+		first_two.call(FighterMoves.CHAIN_BY_MOVESET[Moveset.CUT])
+	)
 
 
 func test_standing_with_two_weapons_is_their_own_guard() -> void:

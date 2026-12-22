@@ -389,9 +389,11 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	# Two weapons in one blow (Elden Ring's power stance): more in each than one alone and longer to
 	# wait for the next, so a combo gives what a one-handed one gives per second. The held ones have
 	# the timing and the energy of the one-handed held ones. Claude's numbers, the owner chose none.
-	Move.TWIN_SWEEP: 60.0,
-	Move.TWIN_RETURN: 58.0,
-	Move.TWIN_CROSS: 85.0,
+	# The first two no stronger than those of one sword: at 60 and 58 they broke a boar a blow sooner
+	# (two boars, twelve fights: 5% of the health lost instead of 34%).
+	Move.TWIN_SWEEP: 52.0,
+	Move.TWIN_RETURN: 53.0,
+	Move.TWIN_CROSS: 98.0,
 	Move.TWIN_SCISSOR: 43.0,
 	Move.TWIN_OPEN: 43.0,
 	Move.TWIN_STAB: 60.0,
