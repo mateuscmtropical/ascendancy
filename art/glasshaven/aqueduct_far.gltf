@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "8217ebb20382f99c1fe41ddcd6b25e29"
+   "buffer_md5": "1a4dee0a0b62e984f07e9f9769cbd2b6"
   }
  },
  "scene": 0,
@@ -69,7 +69,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 5352,
+   "count": 5400,
    "type": "VEC3",
    "min": [
     7.26650333404541,
@@ -78,28 +78,28 @@
    ],
    "max": [
     57.71435546875,
-    20.575000762939453,
+    20.649999618530273,
     41.426170349121094
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 5352,
+   "count": 5400,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 5352,
+   "count": 5400,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 20892,
+   "count": 21156,
    "type": "SCALAR"
   },
   {
@@ -144,13 +144,13 @@
    "count": 1080,
    "type": "VEC3",
    "min": [
-    15.2704439163208,
+    9.144806861877441,
     -0.3445514738559723,
-    -68.26841735839844
+    -74.4798355102539
    ],
    "max": [
     54.14912796020508,
-    20.84801483154297,
+    20.886680603027344,
     38.49000930786133
    ]
   },
@@ -179,75 +179,75 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 64224,
+   "byteLength": 64800,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 64224,
-   "byteLength": 21408,
+   "byteOffset": 64800,
+   "byteLength": 21600,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 85632,
-   "byteLength": 21408,
+   "byteOffset": 86400,
+   "byteLength": 21600,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 107040,
-   "byteLength": 41784,
+   "byteOffset": 108000,
+   "byteLength": 42312,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 148824,
+   "byteOffset": 150312,
    "byteLength": 2268,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 151092,
+   "byteOffset": 152580,
    "byteLength": 756,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 151848,
+   "byteOffset": 153336,
    "byteLength": 756,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 152604,
+   "byteOffset": 154092,
    "byteLength": 1488,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 154092,
+   "byteOffset": 155580,
    "byteLength": 12960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 167052,
+   "byteOffset": 168540,
    "byteLength": 4320,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 171372,
+   "byteOffset": 172860,
    "byteLength": 4320,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 175692,
+   "byteOffset": 177180,
    "byteLength": 3240,
    "target": 34963
   }
@@ -255,7 +255,7 @@
  "buffers": [
   {
    "uri": "aqueduct_far.bin",
-   "byteLength": 178932
+   "byteLength": 180420
   }
  ]
 }

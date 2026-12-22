@@ -18,7 +18,7 @@ WINE, OCHRE = srgb("7E2F3E"), srgb("D9A441")
 SEA_GLASS = [srgb(tone) for tone in ("4FB6B0", "3E8FC0", "7CCB8E", "E0A03C", "D8604E", "9A6FC4")]
 WALL_HIGH = 9.0
 WALL_HALF = 1.2
-SPAN = 51.0  # the new wall runs this far each side of the gate, under towers at TOWER
+SPAN = 52.5  # the new wall runs this far each side of the gate, under towers at TOWER
 TOWER = 47.0
 
 
@@ -312,6 +312,9 @@ def channel(mesh: Mesh, start: float, end: float, gap_side: float = 0.0, tufts: 
             for step in range(count):
                 spots = [on_line(first + (last - first) * (step + part) / count, side * (OUTER - 0.21), bed + 1.0) for part in (0.01, 0.99)]
                 mesh.beam(*spots, 0.6, 0.15, mesh.tone(OLD[2], 0.08), key="stone", bevel=0.045)
+
+    for along in (GAP - 0.93, GAP + 0.93) if gap_side else ():
+        mesh.block("stone", on_line(along, gap_side * (OUTER - 0.21), bed + 0.5), (0.4, 0.56, 1.3), mesh.tone(OLD[2], 0.06), 0.06, [WAY, -SIDE, UP])
 
     grid = np.array([[on_line(along, across, bed) for across in (OUTER - 0.4, 0.0, 0.4 - OUTER)] for along in np.linspace(start, end, max(2, round((end - start) / 1.5) + 1))])
     mesh.sheet("paving", grid, OLD[3] * 0.8, flip=bool(np.cross(grid[0, 1] - grid[0, 0], grid[1, 0] - grid[0, 0])[2] < 0))

@@ -251,9 +251,9 @@ Dogma 2: a viagem lenta é onde o mundo aparece.)*
 | # | O quê | Pronto quando |
 |---|---|---|
 | 1 | **Estradas e Old Barrow** (feito neste ramo) | teste passa; o herói embarca pelo cesto e pela cauda no jogo de verdade; fotos no mundo; fps medido |
-| 2 | **Glasshaven, um trecho** (§9.1) | fotos no jogo à altura dos olhos, de longe e à noite, ao lado da imagem 1 e da vila inicial; aprovado antes de espalhar |
+| 2 | **Glasshaven, um trecho** (§9.1; montado em 22/12, espera a revisão do dono) | fotos no jogo à altura dos olhos, de longe e à noite, ao lado da imagem 1 e da vila inicial; aprovado antes de espalhar |
 | 3 | Glasshaven inteira, com o muro e a estufa | 8 casas ou mais, nenhuma repetida lado a lado; rota de cima completa |
-| 4 | The Long Arches e o rio da garganta | anda-se do portão até a primeira quebra; vista do posto do meio |
+| 4 | The Long Arches e o rio da garganta (primeiro trecho montado em 22/12: da cidade à nascente na serra, sem rio na garganta) | anda-se do portão até a primeira quebra; vista do posto do meio |
 | 5 | Anchor Wall e Anchorfoot (§9.2) | a corrente vista da vila inicial; fotos ao lado da imagem 2 |
 | 6 | Vida na estrada: carroça, pedágio, viajantes, chegada na parada, lasca | cada um acontece sozinho em 20 min de estrada, no teste sem tela |
 | 7 | Bichos novos, um por vez: Thresher, Linkmite, Shelltick, Carter, Heron | ficha completa, vídeo da luta ao lado da referência |
