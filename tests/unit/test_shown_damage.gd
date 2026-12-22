@@ -76,6 +76,31 @@ func test_the_grip_of_now_counts() -> void:
 	)
 
 
+## A change of gear lets go of the two-handed grip (WeaponHands): the bag shows the blow after it.
+func test_a_change_of_gear_shows_the_damage_of_the_grip_it_leaves() -> void:
+	var hands: WeaponHands = _player.get_node("WeaponHands")
+	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
+
+	hands.set_armed(true)
+	hands.set(&"_is_two_handed", true)
+	hands.call(&"_place_weapons")
+
+	assert_true(fighter.is_two_handed)
+
+	_screen.set_open(true)
+
+	assert_eq(_written_damage(), _damage_now())
+
+	var with_two_hands: String = _written_damage()
+
+	_inventory.add_item(&"elmo_ferro", 1)
+	_inventory.equip(&"elmo_ferro")
+
+	assert_false(fighter.is_two_handed)
+	assert_eq(_written_damage(), _damage_now())
+	assert_ne(_written_damage(), with_two_hands)
+
+
 func test_bare_hands_show_the_punch() -> void:
 	_inventory.unequip(&"espada_curta")
 
@@ -121,6 +146,22 @@ func _check_weapon(weapon: StringName) -> void:
 		0.5,
 		"%s at level %d" % [weapon, _combat.level]
 	)
+
+
+## The damage written under the figure, read from its label: totals_text() would sum it again.
+func _written_damage() -> String:
+	var totals: HeroTotals = _screen.find_children("*", "HeroTotals", true, false)[0]
+	var line: Node = totals.get_children().filter(_is_damage_line)[0]
+
+	return (line.get_child(1) as Label).text
+
+
+func _is_damage_line(line: Node) -> bool:
+	return (line.get_child(0) as Label).text == "Damage"
+
+
+func _damage_now() -> String:
+	return "%d" % ItemStats.right_hand_damage(_inventory)
 
 
 ## What a creature takes from move, given by the hero as he is now.

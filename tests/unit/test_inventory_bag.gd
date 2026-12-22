@@ -156,13 +156,30 @@ func test_what_the_hero_wears_is_not_thrown_away() -> void:
 
 
 func test_enter_or_a_double_click_eats_the_food() -> void:
+	var enter: InputEventAction = InputEventAction.new()
+	var double_click: InputEventMouseButton = InputEventMouseButton.new()
+
+	enter.action = &"ui_accept"
+	enter.pressed = true
+	double_click.button_index = MOUSE_BUTTON_LEFT
+	double_click.pressed = true
+	double_click.double_click = true
 	_inventory.vitals = add_child_autofree(Vitals.new())
-	_inventory.add_item(&"bread", 2)
+	_inventory.add_item(&"bread", 3)
 	_screen.set_open(true)
 	_screen.show_tab(ItemCatalog.Tab.CONSUMABLES)
-	(_screen.get("_grid") as BagGrid).card_of(&"bread").equip_requested.emit(&"bread")
+	_card(&"bread")._gui_input(enter)
 
-	assert_eq(_inventory.count_of(&"bread"), 1)
+	assert_eq(_inventory.count_of(&"bread"), 2, "Enter")
+
+	_card(&"bread")._gui_input(double_click)
+
+	assert_eq(_inventory.count_of(&"bread"), 1, "a double click")
+
+	double_click.double_click = false
+	_card(&"bread")._gui_input(double_click)
+
+	assert_eq(_inventory.count_of(&"bread"), 1, "a single click only chooses")
 
 
 func test_the_keys_lock_and_drop_the_chosen_piece() -> void:
@@ -178,6 +195,10 @@ func test_the_keys_lock_and_drop_the_chosen_piece() -> void:
 	_press_key(InventoryScreen.DROP_KEY)
 
 	assert_eq(_inventory.count_of(&"bread"), 2, "locked, it stays")
+
+
+func _card(item: StringName) -> ItemCard:
+	return (_screen.get("_grid") as BagGrid).card_of(item)
 
 
 func _press_key(key: Key) -> void:

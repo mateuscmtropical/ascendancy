@@ -136,6 +136,34 @@ func test_he_takes_the_body_chosen_after_the_bag_was_first_opened() -> void:
 	assert_eq(_bones_with_weapons(), ["hand_l", "hand_r", "pelvis"])
 
 
+## A larger or a smaller window with the bag open: his picture has the pixels he takes there.
+func test_his_picture_follows_the_size_of_the_window() -> void:
+	var window: SubViewport = SubViewport.new()
+	var screen: InventoryScreen = InventoryScreen.new()
+
+	window.size = Vector2i(1920, 1080)
+	screen.inventory = add_child_autofree(Inventory.new())
+	add_child_autofree(window)
+	window.add_child(screen)
+	screen.set_open(true)
+
+	var stage: HeroStage = screen.find_children("*", "HeroStage", true, false)[0]
+
+	assert_eq(stage.viewport().size, Vector2i(HeroDoll.FIGURE_RECT.size))
+
+	window.size = Vector2i(3840, 2160)
+	await get_tree().process_frame
+
+	assert_eq(stage.viewport().size, Vector2i(HeroDoll.FIGURE_RECT.size * 2.0))
+
+	window.size = Vector2i(960, 540)
+	await get_tree().process_frame
+
+	assert_eq(stage.viewport().size, Vector2i(HeroDoll.FIGURE_RECT.size * 0.5))
+
+	screen.set_open(false)
+
+
 func test_a_drag_turns_him_and_a_plain_move_does_not() -> void:
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 

@@ -9,6 +9,7 @@ const RIGHT: ItemCatalog.Slot = ItemCatalog.Slot.MAIN_HAND
 const LEFT: ItemCatalog.Slot = ItemCatalog.Slot.OFF_HAND
 const HEAD: ItemCatalog.Slot = ItemCatalog.Slot.HEAD
 const NONE: ItemCatalog.Slot = ItemCatalog.Slot.NONE
+const SIDES: Array[Side] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
 
 var _inventory: Inventory
 var _screen: InventoryScreen
@@ -181,6 +182,19 @@ func test_the_arrows_reach_the_places_and_enter_opens_one() -> void:
 	assert_true(_doll.is_ancestor_of(_screen.get_viewport().gui_get_focus_owner()), "no cards")
 
 
+func test_the_arrows_go_through_all_seven_places_and_back_to_the_cards() -> void:
+	var card: ItemCard = _card(_screen.shown_items()[0])
+
+	await wait_process_frames(2)
+
+	var places: Array = _reached_from(card).filter(_doll.is_ancestor_of)
+
+	assert_eq(places.size(), 7)
+
+	for button: Control in places:
+		assert_has(_reached_from(button), card, "and back, from %s" % button.get_parent().name)
+
+
 func test_a_weapon_is_weighed_against_the_hand_pointed_at() -> void:
 	_inventory.add_item(&"espada_longa", 1)
 	_inventory.equip(&"adaga", LEFT)
@@ -242,6 +256,21 @@ func test_the_load_past_the_limit_is_a_warning() -> void:
 	assert_gt(_inventory.total_stat(ItemCatalog.Stat.WEIGHT), PlayerOutfit.LOAD_LIMIT)
 	assert_true(load[2])
 	assert_string_ends_with(load[1], "Heavy")
+
+
+## Everything the arrows get to, press after press, starting on a control.
+func _reached_from(start: Control) -> Array:
+	var reached: Dictionary[Control, bool] = {}
+	var waiting: Array = [start]
+
+	while not waiting.is_empty():
+		var control: Control = waiting.pop_back()
+
+		if control != null and not reached.has(control):
+			reached[control] = true
+			waiting.append_array(SIDES.map(control.find_valid_focus_neighbor))
+
+	return reached.keys()
 
 
 func _press(action: StringName) -> void:

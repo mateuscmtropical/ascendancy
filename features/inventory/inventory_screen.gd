@@ -111,8 +111,6 @@ func _ready() -> void:
 	_detail.hand_requested.connect(toggle_equip)
 	_detail.hand_pointed.connect(_compare_in)
 	_doll.place_chosen.connect(show_place)
-	inventory.changed.connect(_on_inventory_changed)
-	inventory.equipment_changed.connect(_on_inventory_changed)
 	inventory.coins_changed.connect(_show_coins)
 	_show_coins(inventory.coins)
 	get_viewport().size_changed.connect(_fit)
@@ -173,10 +171,16 @@ func set_open(should_open: bool) -> void:
 	_sounds.play(InventorySounds.Kind.OPEN if should_open else InventorySounds.Kind.CLOSE)
 
 	if not should_open:
+		inventory.changed.disconnect(_refresh)
+		inventory.equipment_changed.disconnect(_refresh)
 		Input.mouse_mode = _mouse_mode_before
 
 		return
 
+	# Listening from here on, the bag hears after the hero's hands (WeaponHands), which let go of the
+	# two-handed grip when the gear changes: the damage it writes is the one he is left with.
+	inventory.changed.connect(_refresh)
+	inventory.equipment_changed.connect(_refresh)
 	_mouse_mode_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show_tab(tab)
@@ -470,11 +474,6 @@ func _fit() -> void:
 
 	_root.scale = Vector2(scale, scale)
 	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
-
-
-func _on_inventory_changed() -> void:
-	if visible:
-		_refresh()
 
 
 ## Um cartão escolhido por clique ou pelo teclado; escolher o que já estava (o foco que a abertura
