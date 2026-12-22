@@ -15,8 +15,14 @@ uniform float lick_speed = 2.6;
 uniform float lick_reach = 0.3;
 // 1 = acesa; cai até 0 quando a mula morre e o fogo apaga (por instância: cada mula tem o seu).
 instance uniform float burn = 1.0;
+// Línguas que se soltam (BladeEnergy): quantas vezes por segundo cada uma nasce, anda e some; 0 = presas (a mula).
+uniform float release_rate = 0.0;
+uniform float release_reach = 0.5;
+// Para onde o fogo vai além da curva, no espaço da malha e em metros na ponta: sobe e fica para trás do golpe.
+instance uniform vec3 drift = vec3(0.0);
 
 varying float seed;
+varying float cycle;
 
 
 float lick_wave(float ribbon_seed, float tip_share) {
@@ -28,12 +34,20 @@ float lick_wave(float ribbon_seed, float tip_share) {
 
 
 void vertex() {
+	float tip_share = UV.y;
+	float reach = 0.6 + 0.4 * fract(UV2.x * 13.7);
+
+	cycle = release_rate > 0.0 ? fract(TIME * release_rate * reach + UV2.x * 7.31) : 0.0;
+
+	vec3 travel = (NORMAL * release_reach * UV2.y * 3.0 + drift * 0.6) * cycle;
+	vec3 curve_direction = normalize(NORMAL * max(UV2.y * 3.0, 0.001) + drift * 2.0 * tip_share * reach);
+
+	VERTEX += travel + drift * tip_share * tip_share * reach;
+
 	vec3 camera_position = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	vec3 curve_direction = normalize(NORMAL);
 	vec3 toward_camera = normalize(camera_position - VERTEX);
 	vec3 side = normalize(cross(curve_direction, toward_camera));
 	float width = UV2.y;
-	float tip_share = UV.y;
 	float lick = lick_wave(UV2.x, tip_share) * lick_reach * tip_share * tip_share;
 
 	seed = UV2.x;
@@ -54,6 +68,10 @@ void fragment() {
 
 	heat *= smoothstep(0.0, 0.1, tip_share) * smoothstep(1.0, 0.85, tip_share);
 	heat -= 1.0 - burn;
+
+	if (release_rate > 0.0) {
+		heat -= smoothstep(0.4, 1.0, cycle) + 1.0 - smoothstep(0.0, 0.15, cycle);
+	}
 
 	// muitas línguas nascem do mesmo ponto: a raiz de cada uma brilha menos para a soma não estourar
 	float root_dimming = mix(0.4, 1.0, smoothstep(0.0, 0.45, tip_share));

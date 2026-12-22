@@ -24,9 +24,33 @@ const APPAREL_SLOTS: Array[ItemCatalog.Slot] = [
 ## A malha da peça no corpo de cada sexo (o mesmo esqueleto, proporções diferentes).
 const WORN_PATH: String = "res://art/apparel/%s_%s.glb"
 ## Elmo e capuz cobrem o cabelo (as sobrancelhas ficam).
-const HIDES_HAIR: Dictionary[StringName, bool] = {&"elmo_ferro": true, &"capuz": true}
+const HIDES_HAIR: Dictionary[StringName, bool] = {
+	&"elmo_ferro": true,
+	&"capuz": true,
+	&"elmo_cavaleiro": true,
+}
 const HAIR_PREFIX: String = "Hair_"
 const FEMALE_PREFIX: String = "Female_"
+## Capas feitas para cair sobre placas: as cápsulas do balanço crescem isto.
+const CLOTH_PADDING: Dictionary[StringName, float] = {
+	&"capa_cavaleiro": ApparelSway.KNIGHT_PADDING,
+}
+## O broquel nas costas afasta-se isto vezes a folga da capa: o pano assenta entre os dois.
+const BACK_ROOM_SHARE: float = 1.2
+## A roupa (e a cabeça) do herói que some sob o set fechado do cavaleiro: pedaço do nome da malha
+## -> peças que juntas a cobrem inteira. Sem isso a ombreira, as braçadeiras e o cinto dele furavam
+## as placas.
+const COVERED_BY: Dictionary[String, Array] = {
+	"Head_Skin": [&"elmo_cavaleiro"],
+	"Eyes": [&"elmo_cavaleiro"],
+	"Eyebrows": [&"elmo_cavaleiro"],
+	"_Ranger_Body": [&"peitoral_cavaleiro"],
+	"_Ranger_Acc_": [&"peitoral_cavaleiro"],
+	"_Ranger_Arms_Bracer": [&"manoplas_cavaleiro"],
+	"_Ranger_Arms": [&"peitoral_cavaleiro", &"manoplas_cavaleiro"],
+	"_Ranger_Feet": [&"grevas_cavaleiro"],
+	"_Ranger_Legs": [&"grevas_cavaleiro"],
+}
 
 var inventory: Inventory
 var vitals: Vitals
@@ -101,11 +125,13 @@ static func dress(
 	var skeleton: Skeleton3D = body.skeleton()
 	var hair: Array[Node] = skeleton.get_children().filter(is_hair)
 	var sex: String = "female" if skeleton.get_children().any(_is_female_part) else "male"
-	var pieces: Array = APPAREL_SLOTS.map(
-		func(slot: ItemCatalog.Slot) -> StringName:
-			return _shown_as(GearRoll.kind_of(gear.equipped_in(slot)), sex)
-	)
-	var hides_hair: bool = pieces.any(func(piece: StringName) -> bool: return HIDES_HAIR.has(piece))
+	var hides_hair: bool = false
+	var pieces: Array[StringName] = []
+
+	for slot in APPAREL_SLOTS:
+		pieces.append(_shown_as(GearRoll.kind_of(gear.equipped_in(slot)), sex))
+
+	hides_hair = pieces.any(func(piece: StringName) -> bool: return HIDES_HAIR.has(piece))
 
 	for piece: StringName in worn.keys():
 		_take_off(piece, worn, skeleton, pieces.has(piece))
@@ -116,6 +142,17 @@ static func dress(
 
 	for strand: Node3D in hair:
 		strand.visible = not hides_hair
+
+	skeleton.set_meta(
+		WeaponMounts.BACK_ROOM_META,
+		(
+			pieces.map(func(item: StringName) -> float: return CLOTH_PADDING.get(item, 0.0)).max()
+			* BACK_ROOM_SHARE
+		)
+	)
+
+	for cloth: Node3D in skeleton.get_children().filter(_is_hero_cloth):
+		cloth.visible = not is_covered(cloth.name, pieces)
 
 
 ## Tira a malha da peça, a não ser que siga vestida e ainda esteja neste esqueleto (trocar de corpo
@@ -148,7 +185,12 @@ static func _shown_as(item: StringName, sex: String) -> StringName:
 static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshInstance3D:
 	var scene: Node = (load(WORN_PATH % [item, sex]) as PackedScene).instantiate()
 	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	var sway: ApparelSway = ApparelSway.attach(mesh.get_parent() as Skeleton3D, skeleton)
+	var loose: Skeleton3D = mesh.get_parent()
+	var padding: float = CLOTH_PADDING.get(item, 0.0)
+	var sways: Array = [ApparelSway.BONE_PREFIX, ApparelSway.PLUME_PREFIX].map(
+		func(prefix: String) -> ApparelSway:
+			return ApparelSway.attach(loose, skeleton, padding, prefix)
+	)
 
 	mesh.get_parent().remove_child(mesh)
 	scene.free()
@@ -157,10 +199,21 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 	mesh.skeleton = NodePath("..")
 	mesh.layers = CharacterModel.BODY_LAYER
 
-	if sway != null:
+	for sway: ApparelSway in sways.filter(is_instance_valid):
 		mesh.tree_exited.connect(sway.queue_free)
 
 	return mesh
+
+
+## Se as peças vestidas cobrem inteira a malha da roupa do herói com este nome.
+static func is_covered(cloth: String, items: Array[StringName]) -> bool:
+	return COVERED_BY.keys().any(
+		func(part: String) -> bool: return cloth.contains(part) and COVERED_BY[part].all(items.has)
+	)
+
+
+static func _is_hero_cloth(child: Node) -> bool:
+	return child is MeshInstance3D and COVERED_BY.keys().any(child.name.contains)
 
 
 static func is_hair(child: Node) -> bool:

@@ -101,6 +101,8 @@ var _held: Array[Node3D] = []
 var _asked_animation: StringName = &""
 var _shown_animation: StringName = &""
 var _trail: BladeTrail = BladeTrail.new()
+## The power that comes off the blade in use, for the swords that have it (null for the others).
+var _energy: BladeEnergy
 var _sheath_swing: SheathSwing = SheathSwing.new()
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
@@ -305,6 +307,9 @@ func _process(delta: float) -> void:
 	else:
 		_trail.stop_cut()
 
+	if is_instance_valid(_energy):
+		_energy.power = BladeEnergy.power_of(_is_sword_in_hand(), _trail.is_cutting_now())
+
 
 func _advance_switch(delta: float) -> void:
 	var was_before_grab: bool = _switch_seconds_left > 0.0
@@ -439,6 +444,7 @@ func _place_weapons() -> void:
 		_model, _held, off_weapon, _is_shield_in_hand(), main_weapon, _is_sword_in_hand()
 	)
 
+	_energy = BladeEnergy.of(sword)
 	_hang_scabbard(main_weapon, sword if sword != null and not _is_sword_in_hand() else null)
 
 	if sword != null and _is_sword_in_hand():
@@ -453,7 +459,7 @@ func _hang_scabbard(main_weapon: String, sheathed: Node3D) -> void:
 	var scabbard: BoneAttachment3D
 
 	if not SCABBARD_WEAPONS.has(main_weapon):
-		_sheath_swing.follow(sheathed)
+		_sheath_swing.follow(null if WeaponMounts.BACK_WEAPONS.has(main_weapon) else sheathed)
 		return
 
 	scabbard = WeaponMounts.scabbard(_model, main_weapon)

@@ -1,6 +1,7 @@
 extends GutTest
 ## O corpo do Cavaleiro renegado (KnightModel): um clipe para cada golpe do BossCatalog, do tamanho
-## que os tempos pedem, a espada na mão, a lâmina que alcança na hora do acerto e o fogo da fase 2.
+## que os tempos pedem, a espada na mão, a lâmina que alcança na hora do acerto e o poder azul
+## das placas, mais forte na fase 2.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
 const BOSS_CLIPS: Array[StringName] = [
@@ -143,13 +144,39 @@ func test_he_changes_weapons_within_a_blow() -> void:
 
 
 func test_the_last_phase_lights_him_up() -> void:
+	var is_furious: Callable = func(wisps: PowerWisps) -> bool:
+		return wisps.power == PowerWisps.FURY
+
 	assert_false(_model.is_kindled())
-	assert_lt(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_lt(_model._eyes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_false(_wisps().any(is_furious))
 	_model.kindle()
 
 	assert_true(_model.is_kindled())
 	assert_true(_model._rage.is_burning())
-	assert_eq(_model._runes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_eq(_model._eyes.emission_energy_multiplier, KnightModel.KINDLED_GLOW)
+	assert_true(_wisps().all(is_furious), "the plates and the blade burn with him")
+
+
+func test_he_glows_blue_from_the_start() -> void:
+	var eyes: StandardMaterial3D = _model._eyes
+
+	assert_eq(eyes.resource_name, KnightModel.EYES_MATERIAL)
+	assert_true(eyes.emission_enabled)
+	assert_gt(eyes.emission.b, eyes.emission.r, "blue")
+	assert_eq(_wisps().size(), 4, "power on the visor, both shoulders and the blade")
+
+
+# Regressão de 22/12: a malha só de sombra do corpo não tem material e cada nascimento dele dava
+# erro de script.
+func test_a_mesh_without_material_is_skipped() -> void:
+	var bare: MeshInstance3D = MeshInstance3D.new()
+
+	bare.mesh = ArrayMesh.new()
+	bare.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+	add_child_autofree(bare)
+
+	assert_eq(_model._surface_of(bare, KnightModel.EYES_MATERIAL), -1)
 
 
 func test_the_prize_is_the_sword_he_fights_with() -> void:
@@ -269,3 +296,7 @@ func _track_of(animation: Animation, bone: String) -> int:
 			return track
 
 	return -1
+
+
+func _wisps() -> Array[Node]:
+	return _model.find_children("*", "PowerWisps", true, false)
