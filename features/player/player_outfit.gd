@@ -130,7 +130,7 @@ static func dress(
 	var pieces: Array[StringName] = []
 
 	for slot in APPAREL_SLOTS:
-		pieces.append(_shown_as(GearRoll.kind_of(gear.equipped_in(slot)), sex))
+		pieces.append(GearRoll.kind_of(gear.equipped_in(slot)))
 
 	hides_hair = pieces.any(func(piece: StringName) -> bool: return HIDES_HAIR.has(piece))
 
@@ -170,15 +170,6 @@ static func _take_off(
 		worn[piece].queue_free()
 
 	worn.erase(piece)
-
-
-## A peça cuja malha vai no corpo: a de chefe ainda sem modelo próprio veste a da peça comum
-## (BossPrizes.STAND_IN_BY_PIECE), e é ela que diz se o cabelo some.
-static func _shown_as(item: StringName, sex: String) -> StringName:
-	if item.is_empty() or ResourceLoader.exists(WORN_PATH % [item, sex]):
-		return item
-
-	return BossPrizes.STAND_IN_BY_PIECE.get(item, item)
 
 
 ## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos. Os ossos de
