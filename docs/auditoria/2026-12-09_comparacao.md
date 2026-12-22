@@ -853,6 +853,18 @@ Status: EM ANDAMENTO (22/12), no ramo `ui/boneco-na-bolsa`
 - **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude.
 - **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4).
 
+### P60 — Espada das costas sacada e guardada pelas costas (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `chefe/cavaleiro-fases`
+
+- **Pedido:** com o set do cavaleiro, "a animação dele equipando e desequipando a espada está na cintura, mesmo ele colocando nas costas, não faz sentido isso".
+- **Causa:** a espada grande passou a ficar nas costas (`WeaponMounts.BACK_WEAPONS`), mas sacar e guardar ainda tocam os clipes da bainha da cintura.
+
+### P61 — O penacho do cavaleiro é poder saindo, não cabelo fixo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
+
+- **Pedido:** "o cabelo está meio zoado, e o cabelo também é poder saindo em formato desse cabelo, não é fixo". O print mostra fios duros, de um vermelho chapado, e a segunda mecha solta no ombro esquerdo.
+- **Regra:** o formato fica (a figura do dono); a matéria muda, como o azul da espada (P53).
+
 ## 5. Pendente (entra nas próximas versões)
 
 - Já entrou tudo o que foi gravado: espadas (três pegadas, três vistas), socos, armas em duas mãos, bichos, dano, morte, perseguição, magias, trava de alvo e roda (itens F01 a F18 e A01 a A24).
