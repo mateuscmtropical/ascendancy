@@ -26,6 +26,36 @@ const REST_CLIPS: Dictionary[String, Array] = {
 	"fallen": [MOVES_1, &"Death01", true],
 	"lean": [MOVES_2, &"Idle_Rail"],
 }
+const MEND_CLIP: StringName = &"Mend"
+## Com que cada classe luta (ArmorTactics) e os clipes dela no lugar dos da espada com broquel. A
+## besta e o cajado são de tools_src/build_armor_arms.py, feitos para os clipes de mira e de magia.
+const MAIN_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.WARRIOR: "espada_longa",
+	ArmorTactics.ASSASSIN: "adaga",
+	ArmorTactics.ARCHER: "besta",
+	ArmorTactics.MAGE: "cajado",
+}
+const FREE_CLIPS: Dictionary[StringName, StringName] = {
+	&"Idle": &"melee/Sword_Idle_Free",
+	&"Walk": &"melee/Walk_Armed_Free",
+	&"Run": &"melee/Run_Armed_Free",
+	&"Hit": &"melee/Hit_Free",
+}
+const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
+	ArmorTactics.ASSASSIN:
+	{
+		&"Guard_Walk": &"ual1/Crouch_Fwd",
+		&"Guard_Run": &"ual1/Crouch_Fwd",
+		&"Attack_Heavy": &"melee/Heavy_Thrust_Free",
+	},
+	ArmorTactics.ARCHER: {&"Idle": &"ual1/Pistol_Idle", &"Shoot": &"ual1/Pistol_Shoot"},
+	ArmorTactics.MAGE:
+	{
+		&"Idle": &"melee/Idle_Armed_Free",
+		&"Shoot": &"ual1/Spell_Simple_Shoot",
+		MEND_CLIP: &"ual1/Spell_Simple_Idle",
+	},
+}
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5
 
@@ -33,6 +63,8 @@ const WAKE_SECONDS: float = 0.5
 var is_statue: bool = false
 ## Uma das REST_CLIPS; dada antes de entrar na árvore.
 var rest_pose: String = ""
+## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
+var role: String = ""
 
 var _is_awake: bool = false
 var _eyes: StandardMaterial3D
@@ -45,9 +77,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_creature = _find_creature()
+	_arm_for_role()
 	super._ready()
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
+
+	if role == ArmorTactics.MAGE:
+		_play_mending_once()
+
 	_eyes.emission_energy_multiplier = 0.0
 
 	if REST_CLIPS.has(rest_pose):
@@ -55,8 +93,31 @@ func _ready() -> void:
 
 	_animation_player.advance(0.0)
 	_animation_player.active = false
-	_creature = _find_creature()
 	_offer_to_lock(false)
+
+
+## A arma, a mão esquerda e os clipes da classe.
+func _arm_for_role() -> void:
+	if _creature != null and _creature.tactics != null:
+		role = _creature.tactics.role
+		rest_pose = _creature.tactics.rest_pose
+
+	main_weapon = MAIN_BY_ROLE.get(role, main_weapon)
+
+	if CLIPS_BY_ROLE.has(role):
+		off_weapon = ""
+		clip_sources.merge(FREE_CLIPS, true)
+		clip_sources.merge(CLIPS_BY_ROLE[role], true)
+
+
+## A conjuração da cura toca uma vez só: em laço, o corpo ficava ocupado para sempre.
+func _play_mending_once() -> void:
+	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
+	var mending: Animation = library.get_animation(MEND_CLIP).duplicate()
+
+	mending.loop_mode = Animation.LOOP_NONE
+	library.remove_animation(MEND_CLIP)
+	library.add_animation(MEND_CLIP, mending)
 
 
 func _process(_delta: float) -> void:

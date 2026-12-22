@@ -430,6 +430,12 @@ func _spawn_one(site: Site, index: int) -> Creature:
 		if not site.pen.facings.is_empty():
 			creature.rotation.y = deg_to_rad(site.pen.facings[index])
 
+		if not site.pen.roles.is_empty():
+			var pose: String = "" if site.pen.poses.is_empty() else site.pen.poses[index]
+
+			creature.tactics = ArmorTactics.of_role(site.pen.roles[index], pose)
+			creature.is_archer = site.pen.roles[index] == ArmorTactics.ARCHER
+
 	creature.died.connect(_on_died.bind(site))
 	add_child(creature)
 

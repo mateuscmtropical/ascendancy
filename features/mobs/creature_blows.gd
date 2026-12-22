@@ -121,6 +121,9 @@ static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
 		return false
 
+	if creature.tactics != null and not creature.tactics.has_shield():
+		return false
+
 	if maxf(impact.energy, damage) > GUARD_MAX_ENERGY:
 		return false
 

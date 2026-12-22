@@ -88,6 +88,7 @@ func _add_armors(post: Dictionary) -> void:
 func _add_armor(who: Array, level: int) -> void:
 	var armor: LivingArmorModel = STATUE_SCENE.instantiate()
 
+	armor.role = who[1]
 	armor.rest_pose = who[3] if who.size() > 3 else ""
 	armor.position = KeepPlan.spot_of(KeepPlan.to_cell(who[0], level))
 	armor.basis = KeepRooms.turn_to(Vector2(who[2][0], who[2][1]))

@@ -21,11 +21,11 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
-	var aggro: float = CreatureStats.AGGRO_BY_SPECIES[creature.species]
+	var aggro: float = _sight_of(creature)
 	var flat_to_target: Vector3 = creature._flat(creature._wander_target - creature.global_position)
 	var is_prey_fallen: bool = PlayerCombat.is_fallen(creature.prey)
 
-	if aggro > 0.0 and not is_prey_fallen and creature._distance_to_prey() <= aggro:
+	if aggro > 0.0 and not is_prey_fallen and _notices(creature, aggro):
 		notice(creature)
 
 		return
@@ -56,6 +56,21 @@ static func wander(delta: float, creature: Creature) -> void:
 				* WANDER_RADIUS
 			)
 		)
+
+
+static func _sight_of(creature: Creature) -> float:
+	if creature.tactics != null:
+		return creature.tactics.sight(creature.species)
+
+	return CreatureStats.AGGRO_BY_SPECIES[creature.species]
+
+
+## A armadura da masmorra só percebe quem vê: há paredes e andares entre ela e o herói.
+static func _notices(creature: Creature, aggro: float) -> bool:
+	return (
+		creature._distance_to_prey() <= aggro
+		and (creature.tactics == null or ArmorTactics.sees(creature))
+	)
 
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.

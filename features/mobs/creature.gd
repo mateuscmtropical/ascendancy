@@ -52,9 +52,8 @@ const HEAVY_WINDUP: float = 0.8
 const HEAVY_ENERGY_SHARE: float = 1.0
 const COOLDOWN_SPREAD: float = 0.3
 const STRAFE_SPEED_SHARE: float = 0.8
-## Golpe do bicho: esfera deste raio à frente dele.
+## Golpe do bicho (raio da esfera à frente dele) e empurrão de quem apanha, por ponto de dano.
 const STRIKE_RADIUS: float = 1.1
-## Empurrão de quem apanha, por ponto de dano, até o máximo.
 const KNOCKBACK_PER_DAMAGE: float = 0.02
 const KNOCKBACK_MAX: float = 1.2
 ## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
@@ -64,6 +63,8 @@ const SLIME_HOP_HEIGHT: float = 0.25
 const SLIME_HOPS_PER_SECOND: float = 2.5
 @export var species: Species = Species.SLIME
 @export var is_archer: bool = false
+## O jeito de lutar da classe dele (a armadura viva); null, o da espécie.
+var tactics: ArmorTactics
 ## Tamanho deste bicho sobre o da espécie (corpo, cápsula de acerto e alcance do golpe); quem
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
@@ -101,8 +102,7 @@ var _stun_guard: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
 var _circle_angle: float = 0.0
-## O sorteio do bicho (volta do bando, passeio): cada um tem o seu, sem tocar no aleatório global.
-## Nasce sorteado; uma luta de balanceamento fixa a semente (seed_random) e fica reproduzível.
+## O sorteio do bicho, sem tocar no global; a luta de balanceamento fixa a semente (seed_random).
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Lobo com a vez do bote fechando no jogador (depois o aviso e a assentada seguram a vez).
 var _is_closing: bool = false
@@ -139,6 +139,8 @@ func _ready() -> void:
 	home_yaw = rotation.y
 	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
+	if tactics != null:
+		_hunt_by_species[species] = tactics.hunt_of(self, _hunt_by_species[species])
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
@@ -302,8 +304,7 @@ func _hunt(delta: float) -> void:
 
 	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
 
-	# Dentro dos muros da vila não se luta: o bicho desiste e volta. Over a fallen player too: it
-	# leaves the body instead of standing by it.
+	# Dentro dos muros da vila não se luta, nem com o herói caído: o bicho desiste e volta.
 	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
@@ -351,8 +352,7 @@ func _hunt_close(delta: float) -> void:
 	_wind_up_blow()
 
 
-## O aviso de um golpe: o da espécie ou, às vezes, o pesado. O slime comum não tem pesado: é o
-## bicho de quem começa, e o dono quer que o nível 1 ganhe dele.
+## O aviso de um golpe: o da espécie ou, às vezes, o pesado (o slime comum não tem).
 func _wind_up_blow() -> void:
 	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
 
@@ -370,8 +370,8 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	_move_along(side, speed, delta, false)
 
 
-## Lobo e bandido: rodeiam o jogador; um do bando por vez fecha, golpeia e assenta, só então o
-## próximo sai da roda (juntos, 3-4 batiam quase no mesmo instante, sem abertura para revidar).
+## Lobo e bandido: rodeiam; um por vez fecha, golpeia e assenta, só então o próximo sai da roda
+## (juntos, 3-4 batiam quase no mesmo instante, sem abertura para revidar).
 func _hunt_in_pack(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
 	var around: Vector3

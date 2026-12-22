@@ -12,6 +12,8 @@ extends Node3D
 signal started
 signal won
 signal reset
+## O chefe acabou de ser posto à espera (de novo, a cada recomeço): quem tem lugar para ele o leva.
+signal placed(boss: Boss)
 
 enum Stage { EMPTY, WAITING, FIGHTING, LOST, OVER }
 
@@ -165,6 +167,7 @@ func _place_boss() -> void:
 	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
 	_stage = Stage.WAITING
+	placed.emit(boss)
 
 
 func _flat_ground(_x: float, _z: float) -> float:

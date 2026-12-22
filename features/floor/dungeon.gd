@@ -59,14 +59,15 @@ var _body: StaticBody3D = StaticBody3D.new()
 ## O lugar do chefe id no ponto `place` do mundo, com o zero da planta na altura do chão de lá.
 ## plan: outra planta no lugar da do catálogo (testes de planta nova).
 static func make(place: WildsPlace, plan: GDScript = null) -> Dungeon:
-	var dungeon: Dungeon = Dungeon.new()
+	var layout: GDScript = plan if plan != null else DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
+	var dungeon: Dungeon = KeepDungeon.new() if layout == ArmorKeepPlan else Dungeon.new()
 	var origin: Vector2 = DungeonCatalog.origin_of(place.boss_id, place.center)
 
 	dungeon.boss_id = place.boss_id
 	dungeon.name = String(place.boss_id).to_pascal_case()
 	dungeon.position = Vector3(origin.x, place.levels[0] + LIFT, origin.y)
-	dungeon._plan = plan if plan != null else DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
-	dungeon.arena_radius = dungeon._plan.ARENA_RADIUS
+	dungeon._plan = layout
+	dungeon.arena_radius = layout.ARENA_RADIUS
 	dungeon._build()
 
 	return dungeon
@@ -86,6 +87,11 @@ func station_boss(hero: Node3D) -> BossFight:
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 
 	return fight
+
+
+## A masmorra que tem luz própria (KeepDungeon) recebe aqui o céu; as outras seguem o dia.
+func follow_sky(_day_night: DayNightCycle) -> void:
+	pass
 
 
 ## Os postos de guarda, em metros do mundo: dê ao CreatureRings antes do sorteio dos bandos.

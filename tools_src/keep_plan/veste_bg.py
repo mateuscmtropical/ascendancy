@@ -364,10 +364,26 @@ def descent(d: Dresser) -> None:
     d.wall(34, 65, "S", "O:loot_pile", size=0.8, reach=1.0), d.wall(34, 62, "N", "candles"), d.wall(35, 65, "S", "armour:kneel", reach=0.9)
 
 
+# How each waits: the cut-throats crouched, the rest at their work (LivingArmorModel.REST_CLIPS). "" is the guard.
+POSES = {
+    ("Upper house", "archer"): "", ("Bent ramp", "warrior"): "attention", ("Armourer house", "warrior"): "attention", ("Middle flight", "warrior"): "attention",
+    ("Cliff path", "warrior"): "kneel", ("West dead end", "warrior"): "kneel", ("Cistern", "warrior"): "kneel", ("Bone loop", "warrior"): "fallen", ("Mourning yard", "assassin"): "kneel",
+    ("Scrap pit", "assassin"): "fallen", ("Last house", "warrior"): "kneel", ("Long cabin", "warrior"): "slump", ("Feast hall", "warrior"): "slump", ("Drain", "warrior"): "slump", ("Wall walk", "warrior"): "attention",
+}
+
+
+def pose_guards(plan: dict) -> None:
+    for post in plan["posts"]:
+        for who in post["who"]:
+            pose = who[3] if len(who) > 3 else POSES.get((post["room"], who[1]), "crouch" if who[1] == "assassin" else "")
+            who[3:] = [pose] if pose else []
+
+
 def dress(plan: dict) -> None:
     dresser = Dresser(plan)
 
     for region in (drill, forge, bury, drain, lift, feast, descent):
         region(dresser)
 
+    pose_guards(plan)
     assert not dresser.wrong, "\n".join(dresser.wrong)

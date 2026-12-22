@@ -63,7 +63,7 @@ func before_all() -> void:
 	shape.shape = WorldBoundaryShape3D.new()
 	_ground.add_child(shape)
 	add_child(_ground)
-	_dungeon = Dungeon.make(_place())
+	_dungeon = Dungeon.make(_place(), CastleRuinsPlan)
 	_dungeon.position = Vector3.UP * Dungeon.LIFT
 	add_child(_dungeon)
 

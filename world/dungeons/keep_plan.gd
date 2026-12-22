@@ -102,6 +102,40 @@ func exits_of(room: Dictionary) -> Dictionary[Vector3i, Vector3i]:
 	return found
 
 
+## O maior retângulo de piso do cômodo, sem buraco nem canto cortado, que tem o primeiro destes
+## guardas e, se couberem todos num só, os outros: cresce um lado de cada vez enquanto houver piso.
+func widest_floor(room: Dictionary, guards: Array) -> Rect2i:
+	var spots: Array = guards.map(
+		func(who: Array) -> Vector2i: return Vector2i(int(who[0][0]), int(who[0][1]))
+	)
+	var alone: Rect2i = Rect2i(spots[0], Vector2i.ONE)
+	var together: Rect2i = spots.reduce(
+		func(all: Rect2i, spot: Vector2i) -> Rect2i: return all.merge(Rect2i(spot, Vector2i.ONE)),
+		alone
+	)
+
+	return _grown(room, together if _is_all_floor(room, together) else alone)
+
+
+func _grown(room: Dictionary, area: Rect2i) -> Rect2i:
+	for side in SIDES:
+		var wider: Rect2i = area.merge(Rect2i(area.position + side, area.size))
+
+		if _is_all_floor(room, wider):
+			return _grown(room, wider)
+
+	return area
+
+
+func _is_all_floor(room: Dictionary, area: Rect2i) -> bool:
+	return squares_of(area).all(
+		func(at: Vector2i) -> bool:
+			var cell: Vector3i = Vector3i(at.x, room["level"], at.y)
+
+			return cell in room["cells"] and not holes.has(cell) and not cuts.has(cell)
+	)
+
+
 ## As divisas entre dois cômodos, em ordem.
 func shared_edges(one: Dictionary, other: Dictionary) -> Array:
 	var others: Dictionary[Vector3i, Vector3i] = exits_of(other)
