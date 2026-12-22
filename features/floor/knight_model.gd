@@ -68,6 +68,8 @@ var _light: OmniLight3D = OmniLight3D.new()
 var _sparks: CPUParticles3D = CPUParticles3D.new()
 var _rage: KnightRage = KnightRage.new()
 var _arms: KnightArms
+## A arma que a troca de agora põe nas mãos.
+var _drawing: StringName = KnightArms.DAGGERS
 
 @onready var _body: Node3D = $Body
 @onready var _animation_player: AnimationPlayer = $AnimationPlayer
@@ -99,7 +101,11 @@ func _process(_delta: float) -> void:
 	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
 
 	if SWAP_WEAPONS.has(clip):
-		_change_arms(SWAP_WEAPONS[clip], SWAP_SECONDS[clip], seconds)
+		_drawing = SWAP_WEAPONS[clip]
+		_change_arms(_drawing, SWAP_SECONDS[clip], seconds)
+	elif _arms.in_hand == &"":
+		# a luta acabou no meio da troca: ele não espera de mãos vazias
+		arm(_drawing)
 
 
 ## Põe a arma nas mãos (KnightArms), com a guarda, o passo e as quedas dela.

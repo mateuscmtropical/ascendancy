@@ -143,6 +143,20 @@ func test_he_changes_weapons_within_a_blow() -> void:
 	assert_signal_emitted_with_parameters(_model, "drew", [KnightArms.DAGGERS])
 
 
+## A luta que acaba no meio da troca o deixava de mãos vazias.
+func test_a_change_cut_short_leaves_him_armed() -> void:
+	_model.arm(KnightArms.SWORD)
+	_player.play(&"drawn_fangs")
+	_player.seek(0.4, true)
+	_model._process(0.0)
+	assert_eq(_model.arms().in_hand, &"", "between the two")
+
+	_player.play(&"Idle")
+	_model._process(0.0)
+
+	assert_eq(_model.arms().in_hand, KnightArms.DAGGERS)
+
+
 func test_the_last_phase_lights_him_up() -> void:
 	var is_furious: Callable = func(wisps: PowerWisps) -> bool:
 		return wisps.power == PowerWisps.FURY

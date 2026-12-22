@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://beu8ngcr7o8xl"
+uid="uid://c88tj8dc5e2a5"
 path="res://.godot/imported/espada_renegada.glb-7875a751cbe8e1f0f2e9f31ff1595dfd.scn"
 
 [deps]
@@ -35,11 +35,11 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path="res://features/audio/tag_ground_surfaces.gd"
+import_script/path="res://features/combat/knight_power_import.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=1
+gltf/embedded_image_handling=3
 gltf/texture_map_mode=1
