@@ -129,7 +129,9 @@ func test_the_blue_of_his_plates_is_running_power_too() -> void:
 
 	assert_gte(PowerWisps.surface_of(body.mesh), 0)
 	assert_eq(
-		knight.find_children("*", "PowerWisps", true, false).size(), 4, "visor, shoulders, blade"
+		knight.find_children("*", "PowerWisps", true, false).size(),
+		6,
+		"visor, shoulders, sword, daggers"
 	)
 
 

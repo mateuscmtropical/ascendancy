@@ -17,6 +17,13 @@ const MAX_SAMPLES: int = 24
 const LEAD_SECONDS: float = 0.16
 const TAIL_SECONDS: float = 0.08
 
+## The look of this ribbon; whoever holds the blade may give it another (KnightArms, blue power).
+var color: Color = COLOR
+var inner_share: float = INNER_SHARE
+var life_seconds: float = LIFE_SECONDS
+## The inner edge is see-through: a ribbon as wide as the blade does not look like a plate.
+var is_soft_inside: bool = false
+
 var _base: Node3D
 var _tip: Node3D
 var _is_cutting: bool = false
@@ -67,7 +74,7 @@ func _catch_up() -> void:
 	if not _is_cutting or last < 0 or not is_instance_valid(_base) or not is_instance_valid(_tip):
 		return
 
-	_bases[last] = _base.global_position.lerp(_tip.global_position, INNER_SHARE)
+	_bases[last] = _base.global_position.lerp(_tip.global_position, inner_share)
 	_tips[last] = _tip.global_position
 	_draw_strip()
 
@@ -75,6 +82,11 @@ func _catch_up() -> void:
 func follow(base: Node3D, tip: Node3D) -> void:
 	_base = base
 	_tip = tip
+
+
+## A ribbon of light: `glow` times brighter than white.
+func shine(glow: float) -> void:
+	_material.albedo_color = Color(glow, glow, glow)
 
 
 func start_cut() -> void:
@@ -109,7 +121,7 @@ func _process(delta: float) -> void:
 	_age_samples(delta)
 
 	if _is_cutting and _base != null:
-		_bases.append(_base.global_position.lerp(_tip.global_position, INNER_SHARE))
+		_bases.append(_base.global_position.lerp(_tip.global_position, inner_share))
 		_tips.append(_tip.global_position)
 		_ages.append(0.0)
 
@@ -125,7 +137,7 @@ func _age_samples(delta: float) -> void:
 func _drop_old_samples() -> void:
 	var excess: int = _ages.size() - MAX_SAMPLES
 
-	while not _ages.is_empty() and (_ages[0] >= LIFE_SECONDS or excess > 0):
+	while not _ages.is_empty() and (_ages[0] >= life_seconds or excess > 0):
 		_bases.remove_at(0)
 		_tips.remove_at(0)
 		_ages.remove_at(0)
@@ -142,11 +154,11 @@ func _draw_strip() -> void:
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
 
 	for index in _ages.size():
-		var freshness: float = 1.0 - _ages[index] / LIFE_SECONDS
-		var faded: Color = Color(COLOR, COLOR.a * freshness * freshness)
+		var freshness: float = 1.0 - _ages[index] / life_seconds
+		var faded: Color = Color(color, color.a * freshness * freshness)
 		var narrowed_base: Vector3 = _tips[index].lerp(_bases[index], freshness)
 
-		_strip.surface_set_color(faded)
+		_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
 		_strip.surface_add_vertex(narrowed_base)
 		_strip.surface_set_color(faded)
 		_strip.surface_add_vertex(_tips[index])

@@ -178,7 +178,7 @@ func test_he_glows_blue_from_the_start() -> void:
 	assert_eq(eyes.resource_name, KnightModel.EYES_MATERIAL)
 	assert_true(eyes.emission_enabled)
 	assert_gt(eyes.emission.b, eyes.emission.r, "blue")
-	assert_eq(_wisps().size(), 4, "power on the visor, both shoulders and the blade")
+	assert_eq(_wisps().size(), 6, "power on the visor, both shoulders, the sword and both daggers")
 
 
 # Regressão de 22/12: a malha só de sombra do corpo não tem material e cada nascimento dele dava
@@ -314,3 +314,23 @@ func _track_of(animation: Animation, bone: String) -> int:
 
 func _wisps() -> Array[Node]:
 	return _model.find_children("*", "PowerWisps", true, false)
+
+
+## The trail of a dagger was 5 cm long and white: nobody saw the blow (owner, 2026-12-22).
+func test_every_blade_leaves_a_wide_ribbon_of_his_power() -> void:
+	var trails: Array[Node] = _model.find_children("*", "BladeTrail", true, false)
+
+	assert_eq(trails.size(), 3, "the sword and the two daggers")
+
+	for trail: BladeTrail in trails:
+		var blade: float = trail._base.global_position.distance_to(trail._tip.global_position)
+
+		assert_gt(blade * (1.0 - trail.inner_share), 0.3, "metres of blade in the ribbon")
+		assert_gt(trail.color.b, trail.color.r * 2.0, "blue")
+
+
+func test_the_daggers_carry_the_power_of_the_sword() -> void:
+	for tip: Node3D in _model.arms().tips():
+		var dagger: Node = tip.get_parent()
+
+		assert_eq(dagger.find_children("*", "PowerWisps", true, false).size(), 1)
