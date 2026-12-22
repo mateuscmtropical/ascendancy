@@ -114,6 +114,26 @@ func test_bare_hands_show_the_punch() -> void:
 		)
 
 
+## With a weapon in the left hand the board has both, right then left (Elden Ring's R and L).
+func test_a_weapon_in_the_left_hand_has_its_damage_beside_the_right_one() -> void:
+	_inventory.add_item(&"espada_longa", 1)
+	_inventory.equip(&"espada_longa", ItemCatalog.Slot.OFF_HAND)
+
+	assert_eq(HeroTotals.totals_of(_inventory)[1].slice(0, 2), ["Damage R / L", "50 / 60"])
+
+	_inventory.unequip(&"espada_curta")
+
+	assert_eq(
+		HeroTotals.totals_of(_inventory)[1][1],
+		"%d / 60" % ItemStats.right_hand_damage(_inventory),
+		"the punch is not alone"
+	)
+
+	_inventory.equip(&"broquel")
+
+	assert_eq(HeroTotals.totals_of(_inventory)[1][0], "Damage", "a shield has no blow")
+
+
 func test_the_card_and_the_comparison_follow_the_level() -> void:
 	_inventory.add_item(&"espada_longa", 1)
 	_screen.set_open(true)

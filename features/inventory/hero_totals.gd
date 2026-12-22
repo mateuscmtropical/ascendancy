@@ -1,10 +1,12 @@
 class_name HeroTotals
 extends GridContainer
 ## What all the worn pieces add up to, under the hero's figure: health, stamina and defense on the
-## left; the right hand's damage, how much of a blow still gets through and the load on the right.
+## left; the damage of each hand, how much of a blow still gets through and the load on the right.
 ## Past the limit the load is written in a warning colour (it slows the stamina, PlayerOutfit).
 
 const LOAD_NAMES: Dictionary[bool, String] = {false: "Light", true: "Heavy"}
+## With a weapon in the left hand the damage is of both, right then left, as Elden Ring lists them.
+const DAMAGE_NAMES: Dictionary[bool, String] = {false: "Damage", true: "Damage R / L"}
 const FONT_SIZE: int = 22
 const LINE_SIZE: Vector2 = Vector2(232.0, 32.0)
 const COLUMN_GAP: int = 36
@@ -32,10 +34,11 @@ static func totals_of(inventory: Inventory) -> Array[Array]:
 	var defense: float = inventory.total_stat(ItemCatalog.Stat.DEFENSE)
 	var load: float = inventory.total_stat(ItemCatalog.Stat.WEIGHT)
 	var is_heavy: bool = PlayerOutfit.is_heavy(load)
+	var has_left: bool = ItemStats.left_hand_damage(inventory) > 0.0
 
 	return [
 		["Health", _pool_text(inventory, Vitals.Pool.HEALTH, ItemCatalog.Stat.HEALTH), false],
-		["Damage", "%d" % ItemStats.right_hand_damage(inventory), false],
+		[DAMAGE_NAMES[has_left], _damage_text(inventory), false],
 		["Stamina", _pool_text(inventory, Vitals.Pool.STAMINA, ItemCatalog.Stat.STAMINA), false],
 		["Damage taken", "%d%%" % roundi(100.0 * Vitals.passing_share(defense)), false],
 		["Defense", "%d" % defense, false],
@@ -51,6 +54,14 @@ static func text_of(inventory: Inventory) -> String:
 		lines.append("%s  %s" % [total[0], total[1]])
 
 	return "\n".join(lines)
+
+
+## The damage of the right hand (bare, its punch) and, with a weapon in the left one, of that too.
+static func _damage_text(inventory: Inventory) -> String:
+	var right: String = "%d" % ItemStats.right_hand_damage(inventory)
+	var left: float = ItemStats.left_hand_damage(inventory)
+
+	return "%s / %d" % [right, left] if left > 0.0 else right
 
 
 ## The bar's full size: the hero's own plus what the worn pieces add. Summed here and not read from

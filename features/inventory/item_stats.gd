@@ -9,26 +9,6 @@ const LOWER_IS_BETTER: Dictionary[ItemCatalog.Stat, bool] = {
 }
 
 
-## What the first blow of a weapon is in the hands of hero: which move, and how strong the grip
-## makes it. With both hands on the hilt (UnarmedFighter.is_two_handed) it is another move.
-class FirstBlow:
-	var move: FighterMoves.Move
-	var grip_power: float = 1.0
-
-	func _init(weapon: StringName, hero: Node) -> void:
-		var fighter: UnarmedFighter = null
-		var chains: Dictionary[FighterMoves.Moveset, Array] = FighterMoves.CHAIN_BY_MOVESET
-
-		if hero != null:
-			fighter = hero.get_node_or_null(^"UnarmedFighter") as UnarmedFighter
-
-		if fighter != null and fighter.is_two_handed and ItemCatalog.allows_two_hands(weapon):
-			chains = FighterMoves.GREAT_CHAIN_BY_MOVESET
-			grip_power = fighter.grip_power
-
-		move = chains[ItemCatalog.moveset_of(weapon)][0]
-
-
 ## The real number behind a raw stat of weapon in the hands of hero, as he grips it now (null: no
 ## one's): damage of the first blow, as a creature takes it, with his level and strength, rounded as
 ## it is written; metres from the body that blow reaches (reach is what the weapon adds to the bare
@@ -69,6 +49,18 @@ static func right_hand_damage(inventory: Inventory) -> float:
 		return _damage_of(FighterMoves.Move.JAB, 1.0, hero)
 
 	return shown_value_of(weapon, ItemCatalog.Stat.POWER, hero)
+
+
+## The damage of the first blow of a weapon in his left hand: always one-handed (with both hands on
+## the right one the left weapon is put away). 0 with a shield or nothing there.
+static func left_hand_damage(inventory: Inventory) -> float:
+	var weapon: StringName = inventory.equipped_in(ItemCatalog.Slot.OFF_HAND)
+	var power: float = ItemCatalog.stats_of(weapon).get(ItemCatalog.Stat.POWER, 0.0)
+
+	if power == 0.0:
+		return 0.0
+
+	return _damage_of(FirstBlow.new(weapon, null).move, power, inventory.get_parent())
 
 
 static func _reach_of(first: FighterMoves.Move) -> float:
