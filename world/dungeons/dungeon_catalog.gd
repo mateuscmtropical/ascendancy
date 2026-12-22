@@ -25,10 +25,10 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"shift": Vector2(102.0, 132.0),
 		"core_half": 212.0,
 		"step": 12.8,
-		"keep_out": 360.0,
+		"keep_out": 290.0,
 	},
 }
-## Bicho solto não mora a menos disto do ponto de um chefe com lugar montado.
+## Bicho solto não mora a menos disto (lado a lado) do ponto de um chefe com lugar montado.
 const KEEP_OUT: float = 90.0
 
 
@@ -53,5 +53,7 @@ static func is_near_one(layout: FloorLayout, point: Vector2) -> bool:
 
 	return found.keys().any(
 		func(boss: StringName) -> bool:
-			return point.distance_to(found[boss]) < BY_BOSS[boss].get("keep_out", KEEP_OUT)
+			var away: Vector2 = (point - found[boss]).abs()
+
+			return maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT)
 	)

@@ -1,7 +1,7 @@
 extends Node3D
 ## As quatro classes de armadura viva lado a lado (guerreiro, assassino, arqueiro, mago), paradas
-## num instante de um clipe. Argumentos (depois de --): --shot-out=<png>, --poses=Idle:0;Shoot:0.1;...
-## (uma foto por pose; quem não tem o clipe fica no Idle).
+## num instante de um clipe. Argumentos (depois de --): --shot-out=<png>,
+## --poses=Idle:0;Shoot:0.1;... (uma foto por pose; quem não tem o clipe fica no Idle).
 
 const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const ROLES: Array[String] = ["warrior", "assassin", "archer", "mage"]

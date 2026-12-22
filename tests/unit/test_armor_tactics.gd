@@ -1,8 +1,8 @@
 extends GutTest
-## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o assassino só golpeia pelas
-## costas, ou quando cansa de esperar por elas; o arqueiro e o mago lutam de longe e só atiram em
-## quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e andar escondem o herói. A
-## vida, o dano e o ritmo são os da espécie em todas: a dificuldade é do dono.
+## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o assassino só golpeia
+## pelas costas, ou quando cansa de esperar por elas; o arqueiro e o mago lutam de longe e só atiram
+## em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e andar escondem o herói.
+## Vida, dano e ritmo são os da espécie em todas: a dificuldade é do dono.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")

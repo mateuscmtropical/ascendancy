@@ -659,7 +659,7 @@ Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
 - **Pedido:** "a dungeon está muito pequena e fácil. Acho que a desse cavaleiro seria legal armaduras sem gente dentro e uma puta dungeon linear onde tenha que vencer várias delas indo em linha reta mesmo". Depois o dono explicou melhor: "armaduras vivas sem ninguém dentro delas, e elas sejam os mobs da dungeon com o cavaleiro aí como chefe final que dropa o set dele. E dentro da dungeon tendo alguns baús pra loot".
 - **Planta (decisão do dono, 21/12):** "eu falei que aquela última planta era a da dungeon". A planta é o mapa que o dono mandou, seguida cômodo por cômodo: mesma sequência, ligações, níveis, becos, atalhos e lugar da arena. A imagem e os nomes dela ficam fora do repositório; tema, nomes, peças e inimigos são nossos.
 - **Descartada:** a versão em três terraços em volta da lava (`armor_vault_plan.gd`), feita da planta isométrica anterior. O código dela continua no ramo, fora do catálogo.
-- **Agora:** os dados da planta nova estão em `world/dungeons/armor_keep.json` (só dados); os trechos A, B e H já se montam (`DungeonKeep`), fora do catálogo. O chefe da arena é o Aldric, com o trono de frente para a porta.
+- **Agora (22/12):** a masmorra inteira se monta, enfeitada, e está no catálogo no lugar do castelo, com as quatro classes de armadura, 20 baús e o Aldric sentado no trono de frente para a porta. O herói dos testes anda do portão ao trono. Falta o dono ver, jogar e medir fps no PC. Detalhes e perguntas em `docs/nuvem/masmorra.md`.
 
 ### P37 — O cavaleiro está fácil demais (dono, 21/12)
 Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-premio`

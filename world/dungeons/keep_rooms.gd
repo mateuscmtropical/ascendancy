@@ -203,7 +203,7 @@ func _close_edge(room: Dictionary, cell: Vector3i, side: Vector2i) -> void:
 
 	if not _plan.cuts.has(cell):
 		_put_wall(style, edge, where)
-		_hang(style, edge, where)
+		_hang(style, edge, where, KeepPlan.is_stairs(room))
 		_heighten(style, room, cell, side)
 	elif side.x != 0:
 		_put_wall(style, edge, _corner_place(cell, _plan.cuts[cell]))
@@ -309,8 +309,8 @@ func _put_wall(style: String, edge: Vector3i, where: Transform3D) -> void:
 	)
 
 
-## Uma tocha ou um estandarte de vez em quando, do lado de dentro.
-func _hang(style: String, edge: Vector3i, where: Transform3D) -> void:
+## Uma tocha ou um estandarte de vez em quando, do lado de dentro; na escada nada fica no chão.
+func _hang(style: String, edge: Vector3i, where: Transform3D, is_steep: bool) -> void:
 	var draw: int = absi(hash(edge * 3))
 	var inside: Transform3D = where * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -WALL_FACE))
 
@@ -321,7 +321,7 @@ func _hang(style: String, edge: Vector3i, where: Transform3D) -> void:
 		_pieces.append(["torch", inside.translated(Vector3.UP * TORCH_HEIGHT)])
 	elif draw % BANNER_EVERY == 0 and style != "timber":
 		_pieces.append(["banner_short", inside.translated(Vector3.UP * BANNER_HEIGHT)])
-	elif draw % RACK_EVERY == 0:
+	elif draw % RACK_EVERY == 0 and not is_steep:
 		_stand("weapon_rack", RACK_SIZE, inside.translated_local(Vector3.BACK * RACK_SIZE.z))
 
 

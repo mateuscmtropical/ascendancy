@@ -1,5 +1,5 @@
 {
-"note": "The living armours' keep (boss_2), traced room by room from the map the owner sent (P36, 2026-12-21). Squares of 4 m: x east, z south; levels of 3.2 m. at: [x, z, width, depth] of each part. Stairs: level is the top, low the foot, down the side they go down to. cut: the outer corners are chamfered; inlay: the round-cornered pit drawn on the floor. paths: walked both ways; drops: [from, to, square one lands on], one way; gates: [room, room, room of the lever]; posts: up to four armours that wake together, who: [square, class, side it faces]; chests, rest: [room, square]. ground: the hill the north half stands on ([x, z, width, height, level]), the rest is at 0. climbs: ways up not drawn as stairs yet. kind lift: the shaft its platform fills, open to every room of lift.stops. sealed rooms are never entered. dressing (kit piece), props (scene) and statues (pose): region, what, [x, y, z] in metres, turn, size.",
+"note": "The living armours' keep (boss_2), traced room by room from the map the owner sent (P36, 2026-12-21). Squares of 4 m: x east, z south; levels of 3.2 m. at: [x, z, width, depth] of each part. Stairs: level is the top, low the foot, down the side they go down to. cut: the outer corners are chamfered; inlay: the round-cornered pit drawn on the floor. paths: walked both ways; drops: [from, to, square one lands on], one way; gates: [room, room, room of the lever]; posts: up to four armours that wake together, who: [square, class, side it faces]; chests, rest: [room, square]. ground: the hill the north half stands on ([x, z, width, height, level]), the rest is at 0. climbs: ways up not drawn as stairs yet. outside: the stair whose foot opens to the field. kind lift: the shaft its platform fills, open to every room of lift.stops. sealed rooms are never entered. dressing (kit piece), props (scene) and statues (pose): region, what, [x, y, z] in metres, turn, size.",
 "start": [0, 5],
 "throne": [39, 82],
 "rooms": [
@@ -125,7 +125,7 @@
   {"name": "Meeting of ways", "region": "H", "level": 0, "kind": "stone", "at": [[38, 67, 2, 3], [37, 68, 1, 1]]},
   {"name": "Short hall", "region": "H", "level": 0, "kind": "stone", "at": [[38, 70, 1, 1]]},
   {"name": "Arena", "region": "H", "level": 0, "kind": "stone", "at": [[35, 71, 8, 14]], "walls": "hall", "inlay": [36, 73, 6, 10]},
-  {"name": "Siege stair", "region": "A", "level": 7, "kind": "stairs", "at": [[-5, 6, 3, 2]], "low": 4, "down": [-1, 0]},
+  {"name": "Siege stair", "region": "A", "level": 7, "kind": "stairs", "at": [[-5, 6, 3, 2]], "low": 4, "down": [-1, 0], "outside": true},
   {"name": "Lift shaft", "region": "F", "level": 6, "low": 1, "kind": "lift", "at": [[19, 50, 2, 2]]},
   {"name": "Guard house", "region": "A", "level": 4, "kind": "wood", "at": [[4, 13, 3, 4]]},
   {"name": "Guard terrace", "region": "A", "level": 5, "kind": "roof", "at": [[4, 13, 3, 4]]},

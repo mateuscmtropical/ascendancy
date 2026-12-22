@@ -41,6 +41,9 @@ timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.
 - Prints: Vulkan por software (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`) dentro de `xvfb-run -a -s "-screen 0 1920x1080x24"`, com `--resolution 1920x1080`. O mundo gerado (`wilds.tscn`) não sai nem em 15 min assim; interface vai no palco leve `tests/shots/inventory_shots.tscn` (`--view=inventory|hud --tab=weapons|materials --loot=0`), ~35 s por print.
 - Lugares do plano do andar: o palco leve `tests/shots/place_shots.tscn` (só os pedaços em volta da câmera, sem relva nem bichos) sai em 35 a 65 s por print pelo Vulkan por software.
 - Pelo Vulkan por software o Godot às vezes não fecha depois do `SHOT` (o processo fica parado sem CPU e o `timeout` inteiro passa): rodar em segundo plano, esperar a linha `SHOT` no log e matar pelo PID.
+- `download.blender.org` é bloqueado; a roda `bpy==5.2.0` do pip funciona. Suíte inteira sem prender a máquina: um processo por arquivo, 4 por vez (~16 min).
+- Depois do `--import`, não reverter os `.import` de `art/` antes de testar: os do repositório que vieram sem `path=` fazem `load` devolver nulo. Só deixar de commitá-los.
+- O import tira `_Loop` do nome do clipe: pedir `Sitting_Idle`, não `Sitting_Idle_Loop`.
 - Teste com a árvore pausada (inventário aberto): `wait_seconds` do GUT não anda; para esperar o layout de um quadro, `await get_tree().process_frame`.
 
 ## Prints (precisa de render real)

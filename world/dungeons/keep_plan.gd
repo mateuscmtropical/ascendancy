@@ -39,6 +39,12 @@ static func read(regions: String = "") -> KeepPlan:
 	plan._settle_shared_squares()
 	plan.data["paths"].map(plan._open_path)
 	plan.data["drops"].map(plan._open_drop)
+	(
+		plan
+		. rooms
+		. filter(func(room: Dictionary) -> bool: return room.has("outside"))
+		. map(plan._open_foot)
+	)
 	plan.rooms.filter(func(room: Dictionary) -> bool: return room.has("cut")).map(plan._cut_corners)
 
 	return plan
@@ -274,6 +280,13 @@ func _open_drop(drop: Array) -> void:
 		func(way: Vector2i) -> bool: return beside(above, way) in from["cells"]
 	):
 		open_edges[edge_of(above, side)] = true
+
+
+## O pé da escada de fora dá para o campo, onde não há cômodo.
+func _open_foot(stair: Dictionary) -> void:
+	for cell: Vector3i in stair["cells"]:
+		if cell.y == stair["low"] and room_at(beside(cell, stair["down"])) == NOBODY:
+			open_edges[edge_of(cell, stair["down"])] = true
 
 
 func _cut_corners(room: Dictionary) -> void:

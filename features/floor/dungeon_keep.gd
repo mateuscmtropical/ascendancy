@@ -37,6 +37,9 @@ const HALO_ENERGY: float = 5.0
 ## O corpo de quem está de pé, sentado ou de joelhos; por cima do caído se passa.
 const STATUE_SIZE: Vector3 = Vector3(0.7, 1.7, 0.7)
 const LYING_POSE: String = "fallen"
+## De mais longe que isto não se desenham as estátuas (10 mil triângulos cada) nem os objetos.
+const STATUE_RANGE: float = 70.0
+const PROP_RANGE: float = 90.0
 const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
 ## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
 const FIRES: Dictionary[String, Array] = {
@@ -196,9 +199,15 @@ func _add_prop(listed: Array) -> void:
 
 	prop.transform = _place(listed)
 	regions[listed[0]].add_child(prop, true)
+	_show_until(prop, PROP_RANGE)
 
 	if prop.find_children("*", "CollisionObject3D", true, false).is_empty():
 		_box_in(prop, regions[listed[0]].get_node(^"Solid"))
+
+
+static func _show_until(thing: Node3D, distance: float) -> void:
+	for shown: GeometryInstance3D in thing.find_children("*", "GeometryInstance3D", true, false):
+		shown.visibility_range_end = distance
 
 
 ## Corpo para o objeto que veio sem: uma caixa em volta da malha dele.
@@ -222,6 +231,7 @@ func _add_statue(listed: Array) -> void:
 	statue.rest_pose = listed[1]
 	statue.transform = _place(listed)
 	regions[listed[0]].add_child(statue, true)
+	_show_until(statue, STATUE_RANGE)
 
 	if listed[1] != LYING_POSE:
 		var body: BoxShape3D = BoxShape3D.new()

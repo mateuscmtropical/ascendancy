@@ -4,6 +4,8 @@ extends Node3D
 ## --views=nome:x,y,z,giro,inclinação;... com os pés em metros da planta (o olho fica EYE_HEIGHT
 ## acima) e os ângulos em graus. A vista "topo" é de cima, sem perspectiva: x, altura, z e o tamanho
 ## em metros no lugar do giro. Imprime o peso da masmorra e os desenhos e triângulos de cada vista.
+## --world=x,z põe o terreno do mundo no lugar do morro da planta (o capim ao longe sai no céu: o
+## shader dele lê a posição no mundo, e aqui o mundo é que foi trazido até a planta).
 
 const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
@@ -14,6 +16,8 @@ const KNIGHT_AHEAD: float = 0.75
 const EYE_HEIGHT: float = 1.6
 const SETTLE_SECONDS: float = 1.0
 const TOP_VIEW: String = "topo"
+## Com --world=x,z: quantos pedaços do terreno para cada lado do ponto.
+const WORLD_RINGS: int = 2
 
 var _arguments: Dictionary[String, String] = {}
 var _keep: DungeonKeep
@@ -34,8 +38,12 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	_add_ground(Rect2(-600, -600, 1600, 1600), 0.0)
-	_keep.plan.data["ground"].map(_add_hill)
+	if _arguments.has("--world"):
+		_lay_world(_arguments["--world"].split_floats(","))
+	else:
+		_add_ground(Rect2(-600, -600, 1600, 1600), 0.0)
+		_keep.plan.data["ground"].map(_add_hill)
+
 	_keep.plan.data["posts"].map(_add_armors)
 	_seat_knight()
 	_print_weight()
@@ -58,6 +66,36 @@ static func _is_raised(region: Node3D) -> bool:
 	var body: StaticBody3D = region.get_node(^"Solid")
 
 	return drawn.size() > 1 and not body.get_shape_owners().is_empty()
+
+
+## O terreno de verdade do lugar em volta do ponto (x, z da planta), trazido para as medidas dela.
+func _lay_world(middle: PackedFloat64Array) -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
+	var places: Array[WildsPlace] = terrain.clearing.pads.places
+	var place: WildsPlace = places[places.find_custom(
+		func(one: WildsPlace) -> bool: return one.boss_id == &"boss_2"
+	)]
+	var origin: Vector2 = DungeonCatalog.origin_of(place.boss_id, place.center)
+	var spot: Vector2 = origin - Vector2(middle[0], middle[1])
+	var chunk: Vector2i = WildsChunk.coords_of(spot.x, spot.y)
+	var side: int = WORLD_RINGS * 2 + 1
+	var world: Node3D = Node3D.new()
+
+	world.transform = (
+		Transform3D(
+			Basis(Vector3.UP, PI), Vector3(origin.x, place.levels[0] + Dungeon.LIFT, origin.y)
+		)
+		. affine_inverse()
+	)
+	add_child(world)
+
+	for index in side * side:
+		@warning_ignore("integer_division")
+		var coords: Vector2i = (
+			chunk + Vector2i(index % side - WORLD_RINGS, index / side - WORLD_RINGS)
+		)
+
+		world.add_child(WildsChunkView.build(WildsChunkBuilder.build(terrain, coords)))
 
 
 func _add_hill(at: Array) -> void:

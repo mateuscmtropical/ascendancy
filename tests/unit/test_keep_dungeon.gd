@@ -122,6 +122,14 @@ func test_the_outer_stair_leads_from_the_field_to_the_gate() -> void:
 	assert_eq(stair["low"], plan.ground_at(top), "its foot is on the ground of the hill")
 	assert_eq(plan.shared_edges(stair, plan.room_named("Gate wall")).size(), 2)
 
+	# A foto de 22/12 mostrou o pé dela murado: do campo até o primeiro degrau não há nada.
+	var foot: Vector3 = Vector3(-24.0, stair["low"] * KeepPlan.LEVEL + 1.4, 30.0)
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		_dungeon.to_global(foot), _dungeon.to_global(foot + Vector3(5.0, 0.0, 0.0)), 1
+	)
+
+	assert_eq(_dungeon.get_world_3d().direct_space_state.intersect_ray(ray), {})
+
 
 func test_the_gloom_falls_inside_and_lifts_outside() -> void:
 	var sky: DayNightCycle = DayNightCycle.new()
