@@ -51,16 +51,19 @@ static func right_hand_damage(inventory: Inventory) -> float:
 	return shown_value_of(weapon, ItemCatalog.Stat.POWER, hero)
 
 
-## The damage of the first blow of a weapon in his left hand: always one-handed (with both hands on
-## the right one the left weapon is put away). 0 with a shield or nothing there.
+## The damage of the first blow of a weapon in his left hand: always one-handed. 0 with a shield or
+## nothing there, and while both hands are on the right one, which puts the left weapon away.
 static func left_hand_damage(inventory: Inventory) -> float:
 	var weapon: StringName = inventory.equipped_in(ItemCatalog.Slot.OFF_HAND)
 	var power: float = ItemCatalog.stats_of(weapon).get(ItemCatalog.Stat.POWER, 0.0)
+	var hero: Node = inventory.get_parent()
+	var fighter: UnarmedFighter = hero.get_node_or_null(^"UnarmedFighter") as UnarmedFighter
+	var is_put_away: bool = fighter != null and fighter.is_two_handed
 
-	if power == 0.0:
+	if power == 0.0 or is_put_away:
 		return 0.0
 
-	return _damage_of(FirstBlow.new(weapon, null).move, power, inventory.get_parent())
+	return _damage_of(FirstBlow.new(weapon, null).move, power, hero)
 
 
 static func _reach_of(first: FighterMoves.Move) -> float:

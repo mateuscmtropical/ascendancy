@@ -163,6 +163,27 @@ func test_what_he_gave_still_comes_back_after_a_restore() -> void:
 	assert_eq(other.count_of(&"peitoral_cavaleiro"), 1)
 
 
+# As joias de chefe (22/12) chegam a quem já o tinha vencido antes de elas existirem, uma vez só.
+func test_the_jewels_reach_who_had_already_beaten_their_bosses() -> void:
+	var bag: Inventory = Inventory.new()
+
+	add_child_autofree(bag)
+	BossLedger.record(&"floor_boss")
+	BossLedger.record(&"mini_island")
+	bag.add_item(&"crownsplitter", 1)
+	bag.add_item(&"tidewarden", 1)
+	BossLedger.give_back(bag)
+
+	assert_eq(bag.count_of(&"anel_rei"), 1)
+	assert_eq(bag.count_of(&"colar_lago"), 1)
+
+	BossLedger.give_back(bag)
+
+	assert_eq(bag.count_of(&"anel_rei"), 1, "the second time adds nothing")
+	assert_eq(bag.count_of(&"colar_lago"), 1)
+	assert_eq(bag.count_of(&"crownsplitter"), 1)
+
+
 # Revisão de 21/12: vencer de novo com a chave na bolsa anunciava a chave sem dar.
 func test_a_second_key_is_neither_given_nor_announced() -> void:
 	var king: BossFight = _new_fight(&"floor_boss")

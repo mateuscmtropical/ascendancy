@@ -55,6 +55,78 @@ func test_a_ring_and_a_necklace_add_to_the_hero_and_show_nothing_on_him() -> voi
 	assert_eq(vitals.defense, 8.0)
 
 
+func test_changing_and_taking_off_a_jewel_takes_its_bonuses_with_it() -> void:
+	var bare: Array = _bars_and_defense()
+
+	_put_on(&"anel_rei")
+
+	assert_eq(_bars_and_defense(), [bare[0] + 40.0, bare[1] + 20.0, 12.0])
+
+	_put_on(&"anel_corredor")
+
+	assert_eq(_bars_and_defense(), [bare[0], bare[1] + 15.0, 0.0], "only the new ring")
+
+	_put_on(&"colar_lago")
+
+	assert_eq(_bars_and_defense(), [bare[0] + 40.0, bare[1] + 15.0, 8.0], "beside the necklace")
+
+	_inventory.unequip(&"anel_corredor")
+
+	assert_eq(_bars_and_defense(), [bare[0] + 40.0, bare[1], 8.0])
+
+	_inventory.unequip(&"colar_lago")
+
+	assert_eq(_bars_and_defense(), bare, "as he was")
+
+
+## Review of 22/12: with the bag full the chest counted as used and the jewel was lost.
+func test_what_does_not_fit_waits_in_the_chest_and_is_given_once() -> void:
+	var places: int = Inventory.BAG_PLACES_BY_TAB[ItemCatalog.Tab.APPAREL]
+	var chest: DungeonChest = DungeonChest.make(DungeonKit.of(Glasshaven.CHEST_KIT))
+	var can_open: Callable = func() -> bool: return chest.switch.is_in_reach()
+
+	chest.loot = {&"health_potion": 3, &"colar_lua": 1}
+	chest.coins = 10
+	range(places).map(
+		func(roll: int) -> void: _inventory.add_item(GearRoll.rolled(&"capuz", 1, roll / 100.0), 1)
+	)
+	_player.set_physics_process(false)
+	add_child_autofree(chest)
+	chest.global_position = _player.global_position
+
+	assert_eq(_inventory.items_in(ItemCatalog.Tab.APPAREL).size(), places)
+	assert_true(await wait_until(can_open, 2.0))
+
+	var potions: int = _inventory.count_of(&"health_potion")
+	var coins: int = _inventory.coins
+
+	chest.switch.use()
+
+	assert_eq(_inventory.count_of(&"colar_lua"), 0, "no room")
+	assert_eq(_inventory.count_of(&"health_potion"), potions + 3)
+	assert_true(await wait_until(can_open, 5.0), "it shuts and can be opened again")
+
+	_inventory.remove_item(GearRoll.rolled(&"capuz", 1, 0.0), 1)
+	chest.switch.use()
+
+	assert_eq(_inventory.count_of(&"colar_lua"), 1)
+	assert_eq(_inventory.count_of(&"health_potion"), potions + 3, "not twice")
+	assert_eq(_inventory.coins, coins + 10)
+
+	await wait_seconds(DungeonChest.OPEN_SECONDS * 2.0 + DungeonChest.REFUSED_SECONDS + 0.3)
+
+	assert_true(chest.is_open(), "empty, it stays open")
+	assert_false(can_open.call())
+
+	chest.restore()
+
+	assert_true(can_open.call(), "Restore world fills it again")
+
+	chest.switch.use()
+
+	assert_eq(_inventory.count_of(&"colar_lua"), 2)
+
+
 func test_every_jewel_can_be_found() -> void:
 	var found: Array = ShopCatalog.stock_of(ShopCatalog.Shop.MAGIC)
 
@@ -184,6 +256,13 @@ func _card(item: StringName) -> ItemCard:
 
 func _is_card_of(card: ItemCard, item: StringName) -> bool:
 	return card.item == item and not card.is_queued_for_deletion()
+
+
+## [most health, most stamina, defense] of the hero now.
+func _bars_and_defense() -> Array:
+	var vitals: Vitals = _player.get_node("Vitals")
+
+	return [vitals.maximum(Vitals.Pool.HEALTH), vitals.maximum(Vitals.Pool.STAMINA), vitals.defense]
 
 
 func _word_in(shown: Node) -> String:
