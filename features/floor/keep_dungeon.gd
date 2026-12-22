@@ -99,6 +99,7 @@ func _pen_for(room: Dictionary, area: Rect2i, guards: Array) -> CreaturePen:
 	pen.area.position += Vector2(position.x, position.z)
 	pen.floor_height = position.y + room["level"] * KeepPlan.LEVEL + GUARD_LIFT
 	pen.name = "Armors"
+	pen.band = "%s of %s" % [room["name"], name]
 
 	for who: Array in guards:
 		var spot: Vector3 = KeepPlan.spot_of(KeepPlan.to_cell(who[0], room["level"]))

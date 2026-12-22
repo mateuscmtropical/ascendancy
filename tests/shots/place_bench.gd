@@ -4,6 +4,7 @@ extends "res://tests/shots/action_bench.gd"
 ## canal). O herói é levado por uma linha fixa a RUN_SPEED, olhando à frente e de um lado para o
 ## outro, então toda rodada vê os mesmos quadros; no fim do trecho ele para e olha em volta. Vale
 ## em qualquer versão: sem a rua nova, o mesmo ponto do mundo na altura do terreno.
+## [--costs] mede só o que pesa na sala do trono: parado lá, some com um grupo por vez (HIDDEN).
 ## [--routes=nome,...] só esses. "vila" e "mata" são os lugares da medição padrão, para comparar.
 
 const RUN_SPEED: float = 6.0
@@ -55,6 +56,18 @@ const HAVEN_ROUTES: Dictionary[String, Array] = {
 	"largo": [Vector3(1.8, 14, -66.2), Vector3(-0.9, 14, -72)],
 	"canal": [Vector3(27.1, 19.5, -34.2), Vector3(9.1, 19.5, -79.2)],
 }
+## Grupo -> como achar os nós dele: dentro da masmorra ou no mundo.
+const HIDDEN: Dictionary[String, Array] = {
+	"nada": [],
+	"estatuas": ["keep", "LivingArmorModel"],
+	"objetos_e_pecas": ["keep", "MultiMeshInstance3D"],
+	"fogos": ["keep", "OmniLight3D"],
+	"luz_do_trono": ["keep", "SpotLight3D"],
+	"chefe": ["keep", "Boss"],
+	"mundo_em_volta": ["hub", "WildsStreamer"],
+	"nada_de_novo": [],
+}
+const COST_SECONDS: float = 6.0
 const STANDARD_SPOTS: Dictionary[String, Vector2] = {"vila": TOWN, "mata": FOREST}
 
 
@@ -73,6 +86,11 @@ func _run_route() -> void:
 
 	routes["luta_do_trono"] = _fight_the_knight
 	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
+
+	if _arguments.has("--costs"):
+		await _weigh_the_throne()
+
+		return
 
 	for place in routes:
 		if chosen.is_empty() or place in chosen:
@@ -116,6 +134,32 @@ func _fight_the_knight() -> void:
 	await _stand(keep.to_global(FIGHT_SPOT))
 	_camera().look_toward(keep.to_global(FIGHT_SPOT + Vector3(0, 2, 16)))
 	await _record("luta_do_trono", FIGHT_SECONDS)
+
+
+func _weigh_the_throne() -> void:
+	var keep: Node3D = _keep()
+
+	await _stand(keep.to_global(KEEP_ROUTES["sala_do_trono"][1]))
+	_camera().look_toward(keep.to_global(FIGHT_SPOT + Vector3(0, 2, 16)))
+
+	for group in HIDDEN:
+		var hidden: Array = _nodes_of(HIDDEN[group])
+
+		hidden.map(func(node: Node3D) -> void: node.visible = false)
+		await get_tree().create_timer(1.0).timeout
+		await _record("sem_" + group, COST_SECONDS)
+		hidden.map(func(node: Node3D) -> void: node.visible = true)
+
+
+func _nodes_of(listed: Array) -> Array:
+	if listed.is_empty():
+		return []
+
+	var root: Node3D = _keep() if listed[0] == "keep" else _hub
+
+	return root.find_children("*", listed[1], true, false).filter(
+		func(node: Node3D) -> bool: return node.visible
+	)
 
 
 func _keep() -> Node3D:

@@ -22,7 +22,9 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"boss_2":
 	{
 		"plan": preload("res://world/dungeons/armor_keep_plan.gd"),
-		"shift": Vector2(102.0, 132.0),
+		# 131,5: a rampa entre os patamares começa meio metro antes da escada da casa do pedágio.
+		# Em 132 o chão do mundo passava até 20 cm acima dos primeiros degraus.
+		"shift": Vector2(102.0, 131.5),
 		"core_half": 212.0,
 		"step": 12.8,
 		"keep_out": 290.0,

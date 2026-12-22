@@ -52,6 +52,92 @@ func test_every_armor_has_its_class_and_a_floor_of_its_own() -> void:
 		assert_gt(roles.count(role), 5, role)
 
 
+## Os postos de uma sala são um bando só, e toda maga tem a quem curar (revisão de 22/12).
+func test_the_posts_of_a_room_are_one_band_and_no_mage_is_alone() -> void:
+	var roles_by_band: Dictionary[String, Array] = {}
+
+	for pen in _dungeon.guard_pens():
+		roles_by_band.get_or_add(pen.band, []).append_array(Array(pen.roles))
+
+	assert_lt(roles_by_band.size(), _dungeon.guard_pens().size())
+
+	for band in roles_by_band:
+		if ArmorTactics.MAGE in roles_by_band[band]:
+			assert_gt(roles_by_band[band].size(), 1, band)
+
+
+func test_pens_of_one_band_share_the_group() -> void:
+	var rings: CreatureRings = autofree(CreatureRings.new())
+	var groups: Array = ["hall", "hall", ""].map(
+		func(band: String) -> Array:
+			var creature: Creature = autofree(Creature.new())
+			var site: CreatureRings.Site = CreatureRings.Site.new(
+				Creature.Species.LIVING_ARMOR, Vector3.ZERO
+			)
+
+			site.pen = autofree(CreaturePen.new())
+			site.pen.band = band
+			site.members.append(creature)
+
+			return rings._band_with(creature, site)
+	)
+
+	assert_eq(groups[0].size(), 2)
+	assert_same(groups[0], groups[1])
+	assert_eq(groups[2].size(), 1)
+
+
+## O chão do mundo não passa por cima de piso nem de degrau (a escada da casa do pedágio, 22/12).
+func test_the_ground_never_rises_over_a_floor_or_a_step() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
+	var space: PhysicsDirectSpaceState3D = _dungeon.get_world_3d().direct_space_state
+	var place: WildsPlace = terrain.clearing.pads.places[terrain.clearing.pads.places.find_custom(
+		func(one: WildsPlace) -> bool: return one.boss_id == BOSS
+	)]
+	var origin: Vector2 = DungeonCatalog.origin_of(BOSS, place.center)
+	var low: float = place.levels[0] + Dungeon.LIFT
+	var buried: Array = []
+
+	for spot: Vector3 in _spots_over_the_ground():
+		var here: Vector3 = _dungeon.to_global(spot + Vector3.UP * 1.5)
+		var hit: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(here, here + Vector3.DOWN * 5.0, 1)
+		)
+		var ground: float = terrain.height_at(origin.x - spot.x, origin.y - spot.z) - low
+
+		if not hit.is_empty() and ground > hit["position"].y - _dungeon.position.y + 0.01:
+			buried.append([spot, snappedf(ground - hit["position"].y + _dungeon.position.y, 0.01)])
+
+	assert_eq(buried, [])
+
+
+## De metro em metro, as escadas que descem junto da emenda dos dois patamares.
+func _spots_over_the_ground() -> Array:
+	var spots: Array = []
+
+	for room in _dungeon.keep.plan.rooms:
+		if KeepPlan.is_stairs(room) and room["level"] == 4:
+			var at: Rect2 = Rect2(room["at"][0])
+
+			spots.append_array(
+				range(at.size.x * 4 * at.size.y * 8).map(_spot_in.bind(at, room["level"]))
+			)
+
+	return spots
+
+
+static func _spot_in(index: int, at: Rect2, level: int) -> Vector3:
+	var wide: int = int(at.size.x * 4)
+	@warning_ignore("integer_division")
+	var step: Vector2 = Vector2(index % wide + 0.5, (index / wide) * 0.5 + 0.25)
+
+	return Vector3(
+		at.position.x * KeepPlan.TILE + step.x,
+		level * KeepPlan.LEVEL,
+		at.position.y * KeepPlan.TILE + step.y
+	)
+
+
 func test_no_pen_reaches_past_its_floor() -> void:
 	var bad: Array = _dungeon.guard_pens().filter(
 		func(pen: CreaturePen) -> bool:
