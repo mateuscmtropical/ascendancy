@@ -113,6 +113,7 @@ func _build() -> void:
 	plan.rooms.filter(func(room: Dictionary) -> bool: return room["kind"] == "water").map(_flood)
 	_add_lift()
 	_add_throne()
+	KeepProbes.add_to(self)
 
 
 func _region(letter: String) -> Node3D:
