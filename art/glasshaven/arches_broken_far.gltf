@@ -1,0 +1,261 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "54d54ea5df272247c177a4c6bf74a6c3"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_broken_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_broken_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 856,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    -3.9000000953674316,
+    -1.6399999856948853
+   ],
+   "max": [
+    6.468242168426514,
+    1.0750000476837158,
+    1.6399999856948853
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 856,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 856,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 4644,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 15,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    0.0,
+    -1.149999976158142
+   ],
+   "max": [
+    6.400000095367432,
+    0.0,
+    1.149999976158142
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 15,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 15,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 48,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 84,
+   "type": "VEC3",
+   "min": [
+    1.2614787817001343,
+    -4.187287330627441,
+    1.594740390777588
+   ],
+   "max": [
+    4.243570804595947,
+    1.3765662908554077,
+    1.8742252588272095
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 84,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 84,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 126,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 10272,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10272,
+   "byteLength": 3424,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13696,
+   "byteLength": 3424,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17120,
+   "byteLength": 9288,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26408,
+   "byteLength": 180,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26588,
+   "byteLength": 60,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26648,
+   "byteLength": 60,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26708,
+   "byteLength": 96,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26804,
+   "byteLength": 1008,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27812,
+   "byteLength": 336,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28148,
+   "byteLength": 336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28484,
+   "byteLength": 252,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_broken_far.bin",
+   "byteLength": 28736
+  }
+ ]
+}

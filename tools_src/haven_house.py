@@ -228,6 +228,9 @@ class Wall:
     def head(self, opening: dict, colors=STONE, size: float = 0.24, rise: float = 0.09) -> None:
         mesh, half, high = self.mesh, opening["w"] * 0.5, opening["z"] + opening["h"]
 
+        if not mesh.detail:
+            return
+
         if not opening["arch"]:
             mesh.block("stone", self.at(opening["at"], high + size * 0.55, rise * 0.5), (opening["w"] + size * 2.2, rise + 0.1, size * 1.1), mesh.tone(colors[2], 0.05), 0.03, [self.along, -self.out, UP])
 
@@ -606,7 +609,7 @@ def vine(mesh: Mesh, wall: Wall, u: float, low: float, high: float, spread: floa
     """Climbing plant on a face: a stem that forks and leaves lying on the wall."""
     random = mesh.random
 
-    for _ in range(count if mesh.detail else count // 6):
+    for _ in range(count if mesh.detail else count // 9):
         share = random.random() ** 0.8
         z = low + (high - low) * share
         wide = spread * (0.35 + 0.65 * math.sin(math.pi * min(1.0, share * 0.75 + 0.2)))

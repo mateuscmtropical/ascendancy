@@ -3,7 +3,8 @@ extends Node3D
 ## peça sozinha ou a rua inteira pelo Vulkan por software. Argumentos (depois de --):
 ## --shot-out=<png> --eyes=<nome:x,norte,altura,alvo x,alvo norte,alvo altura;...> nos eixos da
 ## planta (metros a partir do portão) [--models=<peça,peça>] [--time-of-day=<0 a 1>]. Sem --models
-## monta a rua (Glasshaven). Imprime desenhos e triângulos de cada vista.
+## monta a rua (Glasshaven) e os arcos, com o chão em volta de --around=<leste,norte>.
+## Imprime desenhos e triângulos de cada vista.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
@@ -35,17 +36,19 @@ func _ready() -> void:
 func _build_street() -> void:
 	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
 	var place: WildsPlace = GlasshavenSite.place_among(terrain.clearing.pads.places)
+	var around: PackedFloat64Array = _argument("--around=", "0,60").split_floats(",")
 	var street: Glasshaven = Glasshaven.new(place, $DayNight, _camera)
 
 	_origin = street.position
 	_camera.position = _origin
 	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, terrain.clearing)
 	add_child(street)
+	add_child(ArchesView.new(terrain.height_at, _origin.y))
 
 	for index in 36:
 		@warning_ignore("integer_division")
 		var chunk: Vector2i = (
-			WildsChunk.coords_of(_origin.x, _origin.z - 60.0)
+			WildsChunk.coords_of(_origin.x + around[0], _origin.z - around[1])
 			+ Vector2i(index % 6 - 3, index / 6 - 3)
 		)
 		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(terrain, chunk))

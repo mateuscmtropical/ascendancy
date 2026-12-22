@@ -49,7 +49,7 @@ def street(mesh: Mesh) -> None:
         _street_row(mesh, along, min(along + row, length))
         along += row
 
-    for start in np.arange(0.0, length - 0.5, 0.95):
+    for start in np.arange(0.0, length - 4.2, 0.95):
         for side in (-1.0, 1.0):
             first, second = (street_point(start + part, side * (plan.HALF + plan.CURB * 0.5), 0.02) for part in (0.0, 0.93))
 

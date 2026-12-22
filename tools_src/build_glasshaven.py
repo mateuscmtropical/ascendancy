@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
 
+import haven_arches as arches  # noqa: E402
 import haven_buildings as houses  # noqa: E402
 import haven_ground as ground  # noqa: E402
 import haven_homes as homes  # noqa: E402
@@ -145,14 +146,14 @@ def home(name: str, mesh: Mesh) -> dict:
 
 def build(name: str) -> tuple:
     started = time.time()
-    draw, base = PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
+    draw, base = (arches.PIECES[name], -100.0) if name in arches.PIECES else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
     reports, found = [], {}
 
     for detail in (True, False):
         mesh = Mesh(name if detail else f"{name}_far", detail, base)
         found = draw(mesh) or found
 
-        if not detail:
+        if not detail or name in arches.PIECES:
             mesh.solids, mesh.grounds = [], []
 
         reports.append(mesh.finish())
@@ -163,8 +164,8 @@ def build(name: str) -> tuple:
 
 
 def main() -> None:
-    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES]
-    names = arguments or [*PIECES, *HOMES]
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES or argument in arches.PIECES]
+    names = arguments or [*PIECES, *HOMES, *arches.PIECES]
     path = OUTPUT_DIR / "plan.json"
     document = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"pieces": {}}
 
@@ -175,7 +176,9 @@ def main() -> None:
             results = pool.map(build, names, 1)
 
     for name, reports, kept, seconds in results:
-        document["pieces"][name] = kept
+        if name not in arches.PIECES:  # those the game repeats along world/long_arches.gd
+            document["pieces"][name] = kept
+
         print(f"BUILT {name}: near {reports[0]} far {reports[1]['triangles']} in {seconds:.0f} s")
 
     document["pieces"] = {name: document["pieces"].get(name, {}) for name in [*PIECES, *HOMES]}

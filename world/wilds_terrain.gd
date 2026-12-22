@@ -212,7 +212,16 @@ func road_share_at(x: float, z: float) -> float:
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
 func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
-	return clearing != null and clearing.is_road(x, z, extra_margin)
+	if clearing == null:
+		return false
+
+	return clearing.is_road(x, z, extra_margin) or _is_under_arches(x, z, extra_margin)
+
+
+## Os Arcos Longos do andar 1 atravessam o campo: debaixo deles não nasce árvore. Existem só no
+## mundo das estradas do andar (a semente delas).
+func _is_under_arches(x: float, z: float, margin: float) -> bool:
+	return floor_index == 0 and clearing.trails != null and LongArches.is_under(x, z, margin)
 
 
 ## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,

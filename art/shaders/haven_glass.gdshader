@@ -7,7 +7,7 @@ shader_type spatial;
 global uniform float night_glow;
 
 uniform float rim_strength : hint_range(0.0, 2.0) = 0.55;
-uniform float night_energy : hint_range(0.0, 6.0) = 1.7;
+uniform float night_energy : hint_range(0.0, 6.0) = 0.85;
 
 
 void fragment() {

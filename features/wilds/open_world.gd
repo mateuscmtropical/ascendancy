@@ -47,6 +47,9 @@ var barrow: OldBarrow
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshaven: Glasshaven
 
+## O aqueduto dela pelo campo, até a nascente na serra.
+var arches: ArchesView
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -258,6 +261,10 @@ func _open_glasshaven() -> void:
 	if place != null:
 		glasshaven = Glasshaven.new(place, day_night, player)
 		add_child(glasshaven)
+
+	if place != null and _ground_clearing.trails != null:
+		arches = ArchesView.new(streamer.terrain.height_at, glasshaven.position.y)
+		add_child(arches)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre

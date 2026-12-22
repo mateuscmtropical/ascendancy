@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "ee0d98a9dd7882a406997f1695228a5b"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "terraces_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "terraces_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 7792,
+   "type": "VEC3",
+   "min": [
+    -25.329999923706055,
+    -1.2000000476837158,
+    -97.33000183105469
+   ],
+   "max": [
+    42.86037826538086,
+    15.149999618530273,
+    1.075750708580017
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 7792,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 7792,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 38280,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 93504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 93504,
+   "byteLength": 31168,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 124672,
+   "byteLength": 31168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 155840,
+   "byteLength": 76560,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "terraces_far.bin",
+   "byteLength": 232400
+  }
+ ]
+}

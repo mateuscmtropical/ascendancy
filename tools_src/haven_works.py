@@ -246,7 +246,7 @@ def aqueduct(mesh: Mesh, outside: Outside) -> dict:
             mesh.solid(_box_on_line(first, second, LOW_DECK - 0.7, LOW_DECK))
 
     _broken_end(mesh)
-    _channel(mesh)
+    channel(mesh, 1.9, BREAK, GAP_SIDE)
 
     for along, high in RUINS:
         _ruin(mesh, along, outside, high)
@@ -293,17 +293,17 @@ def _arch(mesh: Mesh, first: float, second: float, spring: float, deck: float, r
     mesh.block("stone", on_line(middle, 0, deck + 0.1), (clear + back * 2 + 0.02, OUTER * 2 + 0.4, 0.3), mesh.tone(OLD[2], 0.05), 0.07, [WAY, -SIDE, UP])
 
 
-def _channel(mesh: Mesh) -> None:
-    """Dry bed between two low walls; grass has taken it."""
-    start, end, bed = 3.4, BREAK, plan.CHANNEL
+def channel(mesh: Mesh, start: float, end: float, gap_side: float = 0.0, tufts: int = 170, vines: int = 9) -> None:
+    """Dry bed between two low walls; grass has taken it. gap_side: the side left open at GAP for the bridge."""
+    bed = plan.CHANNEL
 
     for side in (-1.0, 1.0):
         for away, turn in ((OUTER, 1.0), (OUTER - 0.42, -1.0)):
             origin = on_line(start if side * turn > 0 else end, side * away, 0.0)
-            holes = [{"at": (GAP - start) if side * turn > 0 else (end - GAP), "z": bed - 0.02, "w": 1.5, "h": 3.0}] if side == GAP_SIDE else []
+            holes = [{"at": (GAP - start) if side * turn > 0 else (end - GAP), "z": bed - 0.02, "w": 1.5, "h": 3.0}] if side == gap_side else []
             Wall(mesh, origin, WAY * side * turn, end - start, bed + 0.95, holes, DECK + 0.2 if turn > 0 else bed - 0.05).stones(OLD, 0.36, (0.5, 1.1), 0.045)
 
-        spans = [(start, end)] if side != GAP_SIDE else [(start, GAP - 0.75), (GAP + 0.75, end)]
+        spans = [(start, end)] if side != gap_side else [(start, GAP - 0.75), (GAP + 0.75, end)]
 
         for first, last in spans:
             count = round((last - first) / 1.1) if mesh.detail else 1
@@ -313,12 +313,12 @@ def _channel(mesh: Mesh) -> None:
                 spots = [on_line(first + (last - first) * (step + part) / count, side * (OUTER - 0.21), bed + 1.0) for part in (0.01, 0.99)]
                 mesh.beam(*spots, 0.6, 0.15, mesh.tone(OLD[2], 0.08), key="stone", bevel=0.045)
 
-    grid = np.array([[on_line(along, across, bed) for across in (OUTER - 0.4, 0.0, 0.4 - OUTER)] for along in np.arange(start - 1.5, end + 0.1, 1.5)])
+    grid = np.array([[on_line(along, across, bed) for across in (OUTER - 0.4, 0.0, 0.4 - OUTER)] for along in np.linspace(start, end, max(2, round((end - start) / 1.5) + 1))])
     mesh.sheet("paving", grid, OLD[3] * 0.8, flip=bool(np.cross(grid[0, 1] - grid[0, 0], grid[1, 0] - grid[0, 0])[2] < 0))
     points, count = grid.reshape(-1, 3), len(grid)
     mesh.ground("Bed", points, [triangle for row in range(count - 1) for part in range(2) for triangle in ((row * 3 + part, row * 3 + part + 1, row * 3 + part + 4), (row * 3 + part, row * 3 + part + 4, row * 3 + part + 3))])
 
-    for along in np.arange(start - 1.0, end - 0.9, 0.9) if mesh.detail else ():
+    for along in np.linspace(start, end, max(2, round((end - start) / 0.9) + 1))[:-1] if mesh.detail else ():
         split = mesh.random.uniform(-0.3, 0.3)
 
         for first, second in ((OUTER - 0.44, split), (split, 0.44 - OUTER)):
@@ -326,13 +326,13 @@ def _channel(mesh: Mesh) -> None:
             corners = corners if np.cross(corners[1] - corners[0], corners[3] - corners[0])[2] > 0 else corners[::-1]
             mesh.stud("paving", corners, UP, mesh.random.uniform(0.02, 0.05), 0.025, mesh.tone(mesh.random.choice(OLD), 0.12))
 
-    for _ in range(170 if mesh.detail else 0):
+    for _ in range(tufts if mesh.detail else 0):
         size = mesh.random.uniform(0.1, 0.26)
         side = mesh.random.choice((-1, 1)) * mesh.random.uniform(0.55, 1.05)
-        mesh.leaves(on_line(mesh.random.uniform(start + 1, end), side, bed + size * 0.4), (size, size, size), 14, GREENS, 0.17, 1.4)
+        mesh.leaves(on_line(mesh.random.uniform(start + 0.4, end - 0.4), side, bed + size * 0.4), (size, size, size), 14, GREENS, 0.17, 1.4)
 
-    for _ in range(9):
-        along, side = mesh.random.uniform(start + 5, end), mesh.random.choice((-1.0, 1.0))
+    for _ in range(vines):
+        along, side = mesh.random.uniform(start + 2, end - 2), mesh.random.choice((-1.0, 1.0))
         face = Wall(mesh, on_line(along - 1.5 * side, side * (OUTER + 0.05), bed - 5.0), WAY * side, 3.0, 6.1)
         h.vine(mesh, face, 1.5, mesh.random.uniform(0.5, 2.5), 6.2, 1.9, 200)
 
@@ -341,12 +341,11 @@ GAP = 51.5  # where the tower house's bridge comes in
 GAP_SIDE = 1.0
 
 
-def _broken_end(mesh: Mesh) -> None:
+def _broken_end(mesh: Mesh, first: float = PIERS[-1] + PIER, last: float = BREAK) -> None:
     """Half an arch hanging over the fields, its stones torn in steps."""
-    first = PIERS[-1] + PIER
 
     for step in range(11):
-        along = first + (BREAK - first) * step / 11 + 0.27
+        along = first + (last - first) * step / 11 + 0.27
         share = step / 11
         under = SPRING + 0.4 + 3.0 * math.sqrt(1.0 - (1.0 - share) ** 2) * 0.93
         half = OUTER * (1.0 if step < 8 else 0.93)
@@ -354,9 +353,9 @@ def _broken_end(mesh: Mesh) -> None:
         for part in range(3):
             low, high = under + (plan.CHANNEL - 0.1 - under) * part / 3, under + (plan.CHANNEL - 0.1 - under) * (part + 1) / 3
             shift = mesh.random.uniform(-0.06, 0.06)
-            mesh.block("stone", on_line(along + shift, 0.0, (low + high) * 0.5), ((BREAK - first) / 11 + 0.1, half * 2, high - low), mesh.tone(mesh.random.choice(OLD), 0.1), 0.05, [WAY, -SIDE, UP])
+            mesh.block("stone", on_line(along + shift, 0.0, (low + high) * 0.5), ((last - first) / 11 + 0.1, half * 2, high - low), mesh.tone(mesh.random.choice(OLD), 0.1), 0.05, [WAY, -SIDE, UP])
 
-    mesh.solid(_box_on_line(first, BREAK, plan.CHANNEL - 1.0, plan.CHANNEL - 0.05))
+    mesh.solid(_box_on_line(first, last, plan.CHANNEL - 1.0, plan.CHANNEL - 0.05))
 
 
 def _ruin(mesh: Mesh, along: float, outside: Outside, high: float) -> None:
