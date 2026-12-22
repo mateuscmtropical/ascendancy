@@ -15,6 +15,11 @@ const SEAM_DEGREES: float = 20.0
 const SEAM_BONES: Array[String] = [
 	"pelvis", "spine_03", "upperarm_r", "lowerarm_r", "hand_r", "lowerarm_l", "hand_l"
 ]
+## O osso do antebraço passa ao menos a isto do eixo do tronco (m, no tamanho do herói): menos que
+## isto é barriga. Medido em FOREARM_SHARES do osso, do cotovelo ao punho.
+const LEAST_FROM_SPINE: float = 0.12
+const FOREARM_SHARES: Array[float] = [0.0, 0.25, 0.5, 0.75]
+const TRUNK_BONES: Array[String] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01"]
 const LEAST_REACH: Dictionary[StringName, float] = {KnightArms.SWORD: 1.0, KnightArms.DAGGERS: 0.7}
 
 var _model: KnightModel
@@ -109,6 +114,20 @@ func test_the_forearms_never_snap() -> void:
 		assert_lt(_fastest_turn(animation, "lowerarm_l"), MAX_TURN_DEGREES, "%s, left" % clip)
 
 
+## Na estocada antiga o antebraço esquerdo entrava 18 cm na barriga para seguir o cabo.
+func test_the_left_forearm_stays_out_of_the_belly_in_the_thrust() -> void:
+	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)
+	var clips: Array = Array(KnightModel.MOVES.get_animation_list()).filter(
+		func(clip: StringName) -> bool: return clip.begins_with("lunging_thrust")
+	)
+
+	assert_gt(clips.size(), 1, "the thrust and what runs into it")
+	_model.arm(KnightArms.SWORD)
+
+	for clip: StringName in clips:
+		assert_gt(_nearest_to_spine(clip, skeleton), LEAST_FROM_SPINE, clip)
+
+
 func test_he_changes_weapons_within_a_blow() -> void:
 	watch_signals(_model)
 	_model.arm(KnightArms.SWORD)
@@ -139,6 +158,47 @@ func test_the_prize_is_the_sword_he_fights_with() -> void:
 
 func _reach_of(tip: Node3D) -> float:
 	return Vector2(tip.global_position.x, tip.global_position.z).length()
+
+
+## O mais perto que o antebraço esquerdo passa do eixo do tronco no clipe (m).
+func _nearest_to_spine(clip: StringName, skeleton: Skeleton3D) -> float:
+	var instants: Array = range(int(_player.get_animation(clip).length / SAMPLE_SECONDS))
+
+	_player.play(clip)
+
+	return instants.map(_forearm_from_spine.bind(skeleton)).min()
+
+
+func _forearm_from_spine(sample: int, skeleton: Skeleton3D) -> float:
+	var elbow: Vector3
+	var wrist: Vector3
+	var distances: Array
+
+	_player.seek(sample * SAMPLE_SECONDS, true)
+	skeleton.force_update_all_bone_transforms()
+	elbow = _bone_place(skeleton, "lowerarm_l")
+	wrist = _bone_place(skeleton, "hand_l")
+	distances = FOREARM_SHARES.map(
+		func(share: float) -> float: return _from_spine(elbow.lerp(wrist, share), skeleton)
+	)
+
+	return distances.min()
+
+
+func _from_spine(point: Vector3, skeleton: Skeleton3D) -> float:
+	var distances: Array = range(TRUNK_BONES.size() - 1).map(
+		func(index: int) -> float:
+			var low: Vector3 = _bone_place(skeleton, TRUNK_BONES[index])
+			var high: Vector3 = _bone_place(skeleton, TRUNK_BONES[index + 1])
+
+			return point.distance_to(Geometry3D.get_closest_point_to_segment(point, low, high))
+	)
+
+	return distances.min()
+
+
+func _bone_place(skeleton: Skeleton3D, bone: String) -> Vector3:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
 
 
 ## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente.

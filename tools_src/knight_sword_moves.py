@@ -20,9 +20,9 @@ from heavy_holds import (
 )
 from knight_dagger_moves import CROSS_COCK, CROSS_HIT, CROSS_THROUGH, GUARD_D, PUT_AWAY, REACH_BACK, both_arms
 from sword_holds import (
-    ARMS_BACK_2H, ELBOWS_DOWN, FEET_BACK, FEET_HOME, GREAT3_LAG, GREAT3_RISING, GREAT3_TOP, GREAT_HEAVY_RECOVER,
+    ELBOWS_DOWN, FEET_BACK, FEET_HOME, GREAT3_LAG, GREAT3_RISING, GREAT3_TOP, GREAT_HEAVY_RECOVER,
     GREAT_HEAVY_TOP, GUARD_2H, PLUNGE_TUCK_2H, PLUNGE_UP_2H, THRUST_2H_LONG_COCK, THRUST_2H_LONG_HIT,
-    THRUST_2H_LONG_HOLD, THRUST_2H_ROUND, pose,
+    THRUST_2H_LONG_HOLD, pose,
 )
 from sword_rig import DUAL, HILT_SPACING, TWO_HANDS, P, T
 
@@ -118,8 +118,14 @@ SPIN_OUT = pose(
     sword=P(0.10, 0.48, -0.12), blade=P(0.25, 0.95, -0.02), foot_l=P(-0.18, 0.32, 0.0), foot_r=P(0.22, -0.28, 0.0), sole_r=T(-30, 20),
 )
 SPIN_SINK = pose(SPIN_OUT, pelvis=P(-0.03, 0.10, -0.40), hips=T(24, 18), chest=T(48, 32, 4), sword=P(0.02, 0.45, -0.18), blade=P(-0.70, 0.65, -0.10))
-# the thrust drawn back past the hip, less than the hero's: the left arm crosses the belly to follow the hilt
-THRUST_COCK = pose(THRUST_2H_LONG_COCK, sword=P(0.28, 0.0, -0.18), **ARMS_BACK_2H)
+# the thrust drawn back by the trunk and the hips: turned this far, the hilt held before the belt is already behind the
+# body, and the left forearm stays out of the belly (pulled to the hip as the hero's, it went 18 cm in)
+THRUST_COCK = pose(
+    THRUST_2H_LONG_COCK, pelvis=P(0.02, -0.04, -0.27), chest=T(-74, 8, -4), sword=P(0.15, 0.41, -0.26), blade=P(-0.09, 1.0, 0.13),
+    elbow_r=P(0.8, -0.5, -0.3), elbow_l=P(-0.67, -0.13, -0.63),
+)
+THRUST_DEEP = pose(THRUST_COCK, pelvis=P(0.03, -0.12, -0.32))
+THRUST_ROUND = {"sword": P(0.15, 0.44, -0.28)}
 # level with the chest: the hero's own (sword_holds.py) points higher
 THRUST_LEVEL = pose(THRUST_2H_LONG_HIT, sword=P(0.03, 0.52, -0.08), blade=P(-0.03, 1.0, 0.02))
 THRUST_HELD = pose(THRUST_2H_LONG_HOLD, sword=P(0.03, 0.54, -0.09), blade=P(-0.03, 1.0, 0.02))
@@ -201,7 +207,7 @@ CLIPS = {
     ],
     # 0.95 s
     "lunging_thrust": [
-        (0, GUARD_HEAVY), (8, SWEEP_LOW), (13, THRUST_2H_ROUND), (19, THRUST_COCK), (24, pose(THRUST_COCK, pelvis=P(0.03, -0.02, -0.32))),
+        (0, GUARD_HEAVY), (8, SWEEP_LOW), (13, THRUST_ROUND), (19, THRUST_COCK), (24, THRUST_DEEP),
         (26.5, {"pelvis": P(0.01, 0.24, -0.34), "hips": T(-14, 16)}), (28.5, THRUST_LEVEL), (33, THRUST_HELD),
         (45, THRUST_HELD), (51, HEAVY_RECOVER), (56, RAISE_TO_SHOULDER), (61, GUARD_HEAVY),
     ],
