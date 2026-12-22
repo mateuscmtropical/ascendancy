@@ -84,9 +84,19 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 	assert_false(fight.is_fighting())
 	assert_lt(seat.distance_to(_dungeon.arena_center()), _dungeon.arena_radius, "inside the circle")
 
+	var skeleton: Skeleton3D = fight.boss.find_child("*Skeleton*", true, false)
+	var hips: int = skeleton.find_bone("pelvis")
+	var seated: float = skeleton.get_bone_global_pose(hips).origin.y
+
 	_hero.global_position = _dungeon.arena_center() + Vector3.UP * 0.1
 	await wait_physics_frames(3)
 	assert_true(fight.is_fighting())
+
+	# O levantar começa sentado, e não ajoelhado, e acaba de pé.
+	await wait_seconds(0.1)
+	assert_almost_eq(skeleton.get_bone_global_pose(hips).origin.y, seated, 0.12)
+	await wait_seconds(1.6)
+	assert_gt(skeleton.get_bone_global_pose(hips).origin.y, seated + 0.25)
 
 	fight.restore()
 	await wait_physics_frames(3)
