@@ -53,7 +53,7 @@ static func _holds(probe: ReflectionProbe, spot: Vector3) -> bool:
 	return AABB(probe.position - probe.size * 0.5, probe.size).has_point(spot)
 
 
-## O que na masmorra ainda não cumpre a regra: imprime, não falha (os modelos são de outras frentes).
+## O que ainda não cumpre a regra: imprime, não falha (os modelos são de outras frentes).
 func test_list_what_is_still_flat() -> void:
 	var flat: Dictionary[String, int] = {}
 

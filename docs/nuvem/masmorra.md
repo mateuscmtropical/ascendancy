@@ -91,6 +91,7 @@ Todas são do Claude. Todo número abaixo é "número do Claude, dono não escol
 - A sala do trono é a mais lenta: uns 2.450 desenhos por quadro, contra 350 a 860 no resto. Falta saber de quem são (`place_bench.tscn -- --costs`).
 - **Queda do motor:** uma rodada em quatro caiu com `double free or corruption` ao ir de Glasshaven para a entrada da masmorra. Causa não achada.
 - `test_bandit` (sorteio de golpe) e `test_wilds_big_scar` (tempo) falharam na máquina carregada, também sozinhos; não comparados com a main.
+- **Vídeo gravado antes do acabamento, só em folha de quadros, e não serve para o dono:** na tomada do cavaleiro ele já aparece de pé (não se vê levantar) e repete ir e voltar no tapete sem acertar o herói; na da maga a cura não aparece no quadro. Defeitos vistos: o nome do chefe aparece através das paredes, da Estrada longa; e pelas janelas do salão se vê mata verde e clara. As tomadas do assassino e do arqueiro não foram olhadas.
 - **Falta, em ordem:** 1. `test_keep_finish` e `test_armor_keep` no estado WIP; 2. fotos do antes e depois do acabamento; 3. fps depois das correções e depois do acabamento, e `--costs`; 4. repetir `--routes=canal,entrada` para achar a queda; 5. olhar o vídeo (`keep_fight_reel.tscn`) quadro a quadro e regravar o cavaleiro com a fita azul nova; 6. listar o que ainda é chapado (o teste imprime `CHAPADO`): estátuas, objetos e chefe.
 
 ## Comandos
