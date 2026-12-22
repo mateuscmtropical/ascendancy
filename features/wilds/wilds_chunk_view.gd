@@ -119,6 +119,18 @@ func content() -> WildsChunkContent:
 	return _content
 
 
+## Stands every part of the places up again, as the chunk was born (restored world).
+func rebuild_places() -> void:
+	var is_shadowed: bool = _places.is_shadowed()
+
+	remove_child(_places)
+	_places.queue_free()
+	_places = WildsPlaceView.build(chunk)
+	add_child(_places)
+	_places.set_solid(is_solid())
+	_places.set_shadowed(is_shadowed)
+
+
 ## As peças dos lugares do plano neste pedaço (null fora deles).
 func places() -> WildsPlaceView:
 	return _places
