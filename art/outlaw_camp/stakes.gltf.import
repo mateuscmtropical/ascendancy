@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://5fptx6qaagk4"
+path="res://.godot/imported/stakes.gltf-6a4fe723d1550ff8abbdf7b17fc4e939.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/stakes.gltf"
+dest_files=["res://.godot/imported/stakes.gltf-6a4fe723d1550ff8abbdf7b17fc4e939.scn"]
 
 [params]
 

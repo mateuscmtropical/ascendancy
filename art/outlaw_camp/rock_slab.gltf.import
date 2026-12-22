@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://db0tbmawr7rr8"
+path="res://.godot/imported/rock_slab.gltf-f8c5e2e28b0dd32faf3d5a6d490380b5.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/rock_slab.gltf"
+dest_files=["res://.godot/imported/rock_slab.gltf-f8c5e2e28b0dd32faf3d5a6d490380b5.scn"]
 
 [params]
 

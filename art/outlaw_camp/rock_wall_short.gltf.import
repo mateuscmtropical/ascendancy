@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dyhtdf5t44clk"
+path="res://.godot/imported/rock_wall_short.gltf-2dda31d4e4cb12b980c4f986d767f92b.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/rock_wall_short.gltf"
+dest_files=["res://.godot/imported/rock_wall_short.gltf-2dda31d4e4cb12b980c4f986d767f92b.scn"]
 
 [params]
 

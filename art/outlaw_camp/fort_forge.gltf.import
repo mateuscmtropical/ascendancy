@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://b4ocjqfetqtov"
+path="res://.godot/imported/fort_forge.gltf-7724b9faa5c16f8dc66a72f3ba2046a7.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/fort_forge.gltf"
+dest_files=["res://.godot/imported/fort_forge.gltf-7724b9faa5c16f8dc66a72f3ba2046a7.scn"]
 
 [params]
 
@@ -34,11 +41,6 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
 "M_camp_daub": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_daub.tres",
@@ -49,11 +51,6 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/camp_ember.tres",
 "use_external/path": "res://art/materials/camp_ember.tres"
 },
-"M_camp_rock": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_rock.tres",
-"use_external/path": "res://art/materials/camp_rock.tres"
-},
 "M_camp_hide": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_hide.tres",
@@ -63,6 +60,16 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",
 "use_external/path": "res://art/materials/camp_iron.tres"
+},
+"M_camp_rock": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_rock.tres",
+"use_external/path": "res://art/materials/camp_rock.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

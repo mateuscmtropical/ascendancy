@@ -138,3 +138,4 @@ Em `revisao/cavaleiro/`: `2026-12-21_chefe_dia_e_noite.jpg`, `2026-12-21_set_no_
 - Depois da suíte mudaram as malhas (calção das grevas) e um teste. Repetidos: `test_knight_set` 8/8, `test_knight_set_clearance` 2/2 (8 casos), `test_outfit_in_game` 13/13, `test_boss_prize` 9/9, `test_boss_knight` 7/7. O resto da suíte não foi repetido.
 - `gdformat` e `gdlint` sem aviso nos arquivos tocados.
 - Rodada 2: itens 3 e 4 de "O que falta" são os que dá para fazer na nuvem; 1, 2 e 5 são do PC.
+- O último commit da rodada só traz `.import` e `.uid` que o Godot gerou para arquivos da `main` que ainda não os tinham (acampamento, chefes, texturas, scripts). Não é trabalho desta frente: se no PC ou em outro ramo já nasceram com outro uid, no conflito fique com os de lá.

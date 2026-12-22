@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://5fppaqxj5roi"
+path="res://.godot/imported/gate.gltf-af2496f3d3580b92e4371d282c45a3d4.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/gate.gltf"
+dest_files=["res://.godot/imported/gate.gltf-af2496f3d3580b92e4371d282c45a3d4.scn"]
 
 [params]
 
@@ -34,25 +41,25 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
 "M_camp_ember": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_ember.tres",
 "use_external/path": "res://art/materials/camp_ember.tres"
+},
+"M_camp_hide": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_hide.tres",
+"use_external/path": "res://art/materials/camp_hide.tres"
 },
 "M_camp_iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",
 "use_external/path": "res://art/materials/camp_iron.tres"
 },
-"M_camp_hide": {
+"M_camp_wood": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_hide.tres",
-"use_external/path": "res://art/materials/camp_hide.tres"
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

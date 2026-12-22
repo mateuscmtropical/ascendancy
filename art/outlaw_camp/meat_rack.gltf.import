@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://dldbk21ixq6p6"
+path="res://.godot/imported/meat_rack.gltf-c50f3aa99227dd92340d0a6381aa384c.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/meat_rack.gltf"
+dest_files=["res://.godot/imported/meat_rack.gltf-c50f3aa99227dd92340d0a6381aa384c.scn"]
 
 [params]
 
@@ -34,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
 "M_camp_hide": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_hide.tres",
 "use_external/path": "res://art/materials/camp_hide.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }

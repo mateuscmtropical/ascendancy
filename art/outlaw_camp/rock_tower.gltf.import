@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bfkpmcu4s721r"
+path="res://.godot/imported/rock_tower.gltf-096619934e2d770dadcbfe4a7c8cfa40.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/rock_tower.gltf"
+dest_files=["res://.godot/imported/rock_tower.gltf-096619934e2d770dadcbfe4a7c8cfa40.scn"]
 
 [params]
 

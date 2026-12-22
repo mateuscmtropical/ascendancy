@@ -3,6 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://qrc7mgxj2ea3"
+path="res://.godot/imported/watch_tower.gltf-84621efd1a0e3232086d21e6e4b3eef6.scn"
+
+[deps]
+
+source_file="res://art/outlaw_camp/watch_tower.gltf"
+dest_files=["res://.godot/imported/watch_tower.gltf-84621efd1a0e3232086d21e6e4b3eef6.scn"]
 
 [params]
 
@@ -34,11 +41,6 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_camp_wood": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/camp_wood.tres",
-"use_external/path": "res://art/materials/camp_wood.tres"
-},
 "M_camp_hide": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_hide.tres",
@@ -48,6 +50,11 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",
 "use_external/path": "res://art/materials/camp_iron.tres"
+},
+"M_camp_wood": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/camp_wood.tres",
+"use_external/path": "res://art/materials/camp_wood.tres"
 }
 }
 }
