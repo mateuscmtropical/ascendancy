@@ -25,7 +25,14 @@ VOICES = ("bandit_", "breath_")
 # the shut vowel the breath borrows its mouth from: (recording, start s, seconds)
 MOUTHS = {"breath_out": ("bandit_yell_haeldb_1", 0.2, 0.3), "breath_in": ("bandit_yell_haeldb_2", 0.35, 0.3)}
 # the steel box round the head: its notes (Hz), how long each rings (s) and how loud against the voice
-HELMET = ((410.0, 0.030, 0.10), (980.0, 0.022, 0.12), (1730.0, 0.016, 0.08), (2650.0, 0.010, 0.05))
+# none of them where he shouts (330 to 480 Hz): a note there hums along with the voice and it stops being a man's
+HELMET = ((720.0, 0.020, 0.10), (1180.0, 0.016, 0.10), (1830.0, 0.012, 0.07), (2700.0, 0.008, 0.05))
+HELMET_ANSWER = 0.24
+# what the steel lets through (Hz): the chest and the breath too
+HELMET_BAND = (95, 4300)
+# seconds of open air round each set: a long tail made of his shout a beast's in a cave
+REVERB = 0.45
+VOICE_REVERB = {"effort": 0.2, "roar": 0.26, "winded": 0.14, "fall": 0.28}
 # set: (peak, drive, variants); a variant: (seconds, layers)
 # a layer: (recording, start s, seconds taken (0: to the end), pace (negative: backwards), gain, delay s, lowest and highest Hz)
 SETS = {
@@ -37,10 +44,10 @@ SETS = {
         (0.32, [("rpg_metal_03", 0.08, 0.16, 0.7, 0.7, 0.0, 300, 5000), ("rpg_item_coins_01", 0, 0.2, 0.65, 0.5, 0.05, 500, 7000)]),
         (0.6, [("rpg_chain_03", 0.18, 0.4, 0.95, 0.6, 0.0, 400, 8000), ("cannon_blast", 0.2, 0.15, 1.6, 0.8, 0.12, 35, 300), ("rpg_item_stone_02", 0, 0, 0.45, 0.8, 0.12, 60, 2500)]),
     ]),
-    "effort": (0.6, 1.3, [
-        (0.5, [("bandit_grunt_haeldb_2", 0.33, 0, 0.97, 1.0, 0.0, 80, 6000), ("rpg_chain_01", 0, 0, 1.0, 0.22, 0.06, 600, 9000)]),
+    "effort": (0.6, 1.05, [
+        (0.5, [("breath_out", 8, 0.16, 1.0, 0.5, 0.0, 500, 6000), ("bandit_grunt_haeldb_2", 0.33, 0, 0.97, 1.0, 0.05, 80, 6000), ("bandit_grunt_haeldb_2", 0.33, 0, 0.97, 0.45, 0.05, 1200, 2800), ("rpg_chain_01", 0, 0, 1.0, 0.22, 0.06, 600, 9000)]),
         (0.42, [("bandit_yell_haeldb_1", 0.36, 0.34, 0.93, 1.0, 0.0, 80, 6000), ("rpg_item_misc_03", 0, 0, 0.7, 0.2, 0.0, 400, 8000)]),
-        (0.3, [("bandit_yell_haeldb_2", 0.27, 0.2, 0.95, 1.0, 0.02, 80, 6000), ("rpg_metal_02", 0.32, 0.2, 0.9, 0.2, 0.0, 300, 7000)]),
+        (0.3, [("bandit_yell_haeldb_2", 0.27, 0.2, 0.95, 1.0, 0.02, 80, 6000), ("bandit_yell_haeldb_2", 0.27, 0.2, 0.95, 0.5, 0.02, 1200, 2800), ("rpg_metal_02", 0.32, 0.2, 0.9, 0.2, 0.0, 300, 7000)]),
         (0.36, [("bandit_yell_haeldb_1", 0.05, 0.18, 0.92, 1.0, 0.0, 80, 6000), ("rpg_chain_02", 0, 0, 0.9, 0.25, 0.1, 500, 9000)]),
         (0.55, [("breath_out", 0, 0.3, 1.0, 0.9, 0.0, 200, 6000), ("bandit_yell_haeldb_2", 0.5, 0.2, 0.92, 0.7, 0.12, 80, 5000), ("rpg_chain_03", 0, 0.3, 1.0, 0.2, 0.1, 500, 8000)]),
     ]),
@@ -86,21 +93,21 @@ SETS = {
         (1.35, [("cannon_blast", 0.18, 0.9, 1.1, 0.9, 0.0, 30, 800), ("tree_fall", 0.04, 0.3, 0.8, 0.5, 0.0, 60, 2500), ("rock_breaking", 0.2, 0.3, 0.6, 0.6, 0.12, 100, 6000), ("rpg_chain_03", 0, 0, 0.7, 0.3, 0.2, 400, 7000)]),
     ]),
     # a knight's war cry: the shout, and the plates and the sword struck with it
-    "roar": (0.85, 1.6, [
-        (1.5, [("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.0, 80, 7000), ("rpg_metal_02", 0, 0, 0.6, 0.35, 0.05, 200, 7000), ("cannon_blast", 0, 0.7, 0.9, 0.35, 0.0, 30, 300)]),
-        (1.5, [("rpg_metal_03", 0.08, 0, 0.5, 0.5, 0.0, 200, 8000), ("bandit_yell_haeldb_2", 0.25, 0, 0.93, 1.0, 0.16, 80, 7000), ("rpg_chain_03", 0, 0, 0.8, 0.3, 0.5, 400, 8000)]),
-        (1.9, [("breath_in", 0, 0.3, 1.0, 0.35, 0.0, 300, 6000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.97, 0.8, 0.34, 80, 7000), ("bandit_yell_haeldb_1", 0.05, 0, 0.95, 1.0, 0.68, 80, 7000), ("rock_breaking", 0, 0.3, 0.6, 0.4, 0.68, 60, 4000)]),
+    "roar": (0.85, 1.15, [
+        (1.5, [("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.0, 80, 7000), ("bandit_yell_haeldb_2", 0.4, 0.4, 0.92, 0.75, 0.5, 80, 7000), ("rpg_metal_02", 0, 0, 0.6, 0.18, 0.12, 200, 7000), ("cannon_blast", 0, 0.7, 0.9, 0.1, 0.0, 30, 300)]),
+        (1.5, [("rpg_metal_03", 0.08, 0, 0.5, 0.24, 0.0, 200, 8000), ("bandit_yell_haeldb_2", 0.25, 0, 0.93, 1.0, 0.16, 80, 7000), ("rpg_chain_03", 0, 0, 0.8, 0.3, 0.5, 400, 8000)]),
+        (1.9, [("breath_in", 0, 0.3, 1.0, 0.35, 0.0, 300, 6000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.97, 0.8, 0.34, 80, 7000), ("bandit_yell_haeldb_1", 0.05, 0, 0.95, 1.0, 0.68, 80, 7000), ("rock_breaking", 0, 0.3, 0.6, 0.22, 0.72, 60, 4000)]),
     ]),
-    "winded": (0.5, 1.1, [
+    "winded": (0.5, 1.0, [
         (1.7, [("breath_out", 0, 0.42, 1.0, 1.0, 0.0, 200, 6000), ("breath_in", 0, 0.34, 1.0, 0.6, 0.5, 300, 6500), ("breath_out", 1, 0.5, 1.0, 0.9, 0.92, 200, 6000), ("rpg_chain_02", 0, 0, 0.8, 0.2, 0.1, 500, 8000)]),
-        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.95, 0.7, 0.0, 80, 5000), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 300, 6500), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 200, 6000), ("rpg_item_misc_03", 0, 0, 0.6, 0.2, 0.7, 300, 7000)]),
+        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.95, 0.35, 0.0, 80, 5000), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 300, 6500), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 200, 6000), ("rpg_item_misc_03", 0, 0, 0.6, 0.2, 0.7, 300, 7000)]),
         (1.8, [("breath_in", 2, 0.45, 1.0, 0.7, 0.0, 300, 6500), ("breath_out", 3, 0.28, 1.0, 1.0, 0.5, 200, 6000), ("breath_in", 3, 0.24, 1.0, 0.6, 0.86, 300, 6500), ("breath_out", 4, 0.5, 1.0, 0.9, 1.16, 200, 6000), ("rpg_chain_01", 0, 0, 0.7, 0.18, 0.5, 500, 8000)]),
     ]),
-    # the last breath, then the plates: knees first, all at once, or the sword before him
-    "fall": (0.8, 1.4, [
-        (2.4, [("bandit_grunt_haeldb_2", 0.33, 0, 0.92, 0.6, 0.0, 80, 5000), ("breath_out", 5, 0.7, 1.0, 0.4, 0.3, 200, 5500), ("rpg_item_stone_02", 0, 0, 0.5, 0.9, 0.75, 40, 2500), ("rpg_chain_03", 0, 0, 0.8, 0.6, 0.78, 300, 8000), ("rpg_metal_02", 0, 0, 0.6, 0.8, 1.05, 200, 7000), ("rpg_metal_03", 0, 0, 0.7, 0.5, 1.55, 400, 9000)]),
-        (1.9, [("bandit_yell_haeldb_1", 0.4, 0.4, 0.92, 0.55, 0.0, 80, 4500), ("breath_out", 6, 0.5, 1.0, 0.35, 0.35, 200, 5500), ("cannon_blast", 0, 0.5, 1.1, 0.8, 0.6, 30, 500), ("rock_falling", 0.15, 0, 0.7, 0.7, 0.6, 60, 5000), ("rpg_metal_02", 0.12, 0, 0.5, 0.9, 0.62, 150, 7000), ("rpg_chain_01", 0, 0, 0.6, 0.6, 0.8, 400, 8000)]),
-        (2.7, [("rpg_metal_03", 0.08, 0, 0.55, 0.8, 0.0, 400, 10000), ("rpg_item_coins_04", 0.04, 0.6, 0.6, 0.4, 0.15, 400, 9000), ("breath_out", 7, 0.9, 1.0, 0.5, 0.5, 200, 5500), ("rock_breaking", 0, 0.3, 0.55, 0.9, 1.45, 50, 4000), ("rpg_chain_02", 0, 0, 0.6, 0.6, 1.5, 300, 8000), ("rpg_item_coins_02", 0.2, 0.3, 0.5, 0.5, 1.8, 300, 7000)]),
+    # the man is heard first and over the steel: the last breath, then the plates: knees first, all at once, or the sword before him
+    "fall": (0.8, 1.1, [
+        (2.4, [("bandit_grunt_haeldb_2", 0.33, 0, 0.92, 1.0, 0.0, 80, 5000), ("breath_out", 5, 0.7, 1.0, 0.6, 0.3, 200, 5500), ("rpg_item_stone_02", 0, 0, 0.5, 0.9, 0.75, 40, 2500), ("rpg_chain_03", 0, 0, 0.8, 0.4, 0.78, 300, 8000), ("rpg_metal_02", 0, 0, 0.6, 0.45, 1.05, 200, 7000), ("rpg_metal_03", 0, 0, 0.7, 0.28, 1.55, 400, 8000)]),
+        (1.9, [("bandit_yell_haeldb_1", 0.4, 0.4, 0.92, 1.0, 0.0, 80, 5000), ("breath_out", 6, 0.5, 1.0, 0.6, 0.35, 200, 5500), ("cannon_blast", 0, 0.5, 1.1, 0.45, 0.6, 30, 500), ("rock_falling", 0.15, 0, 0.7, 0.7, 0.6, 60, 5000), ("rpg_metal_02", 0.12, 0, 0.5, 0.5, 0.62, 150, 7000), ("rpg_chain_01", 0, 0, 0.6, 0.6, 0.8, 400, 8000)]),
+        (2.7, [("bandit_yell_haeldb_2", 0.27, 0.25, 0.92, 0.9, 0.0, 80, 5000), ("rpg_metal_03", 0.08, 0, 0.55, 0.35, 0.22, 400, 8000), ("breath_out", 7, 0.9, 1.0, 0.8, 0.45, 200, 5500), ("rock_breaking", 0, 0.3, 0.55, 0.9, 1.45, 50, 4000), ("rpg_chain_02", 0, 0, 0.6, 0.6, 1.5, 300, 8000), ("rpg_item_coins_02", 0.2, 0.3, 0.5, 0.35, 1.8, 300, 7000)]),
     ]),
 }
 
@@ -119,7 +126,8 @@ def breathed(kind: str, take: int, seconds: float) -> np.ndarray:
     vowel = recording(name, start)[: int(length * RATE)]
     count = int(seconds * RATE)
     heard = np.abs(np.fft.rfft(vowel * np.hanning(len(vowel)), count))
-    width = max(3, int(350.0 * seconds))
+    # wider than the step between his harmonics (about 400 Hz), or the breath sings their note
+    width = max(3, int(1300.0 * seconds))
     mouth = np.convolve(heard, np.hanning(width), "same")
     noise = np.fft.irfft(np.fft.rfft(np.random.default_rng(7100 + take).normal(size=count)) * mouth, count)
     way = np.linspace(0.0, 1.0, count)
@@ -134,9 +142,9 @@ def helmeted(voice: np.ndarray) -> np.ndarray:
     ring = sum(gain * np.sin(2.0 * np.pi * note * moment) * np.exp(-moment / seconds) for note, seconds, gain in HELMET)
     size = len(voice) + len(ring)
     answer = np.fft.irfft(np.fft.rfft(voice, size) * np.fft.rfft(ring, size), size)
-    muffled = np.concatenate([filtered(voice, 140, 3400), np.zeros(len(ring))])
+    muffled = np.concatenate([filtered(voice, *HELMET_BAND), np.zeros(len(ring))])
 
-    return muffled + 0.45 * answer / (np.abs(answer).max() + 1e-9) * np.abs(muffled).max()
+    return muffled + HELMET_ANSWER * answer / (np.abs(answer).max() + 1e-9) * np.abs(muffled).max()
 
 
 def layered(source: str, start: float, seconds: float, pace: float, low: float, high: float) -> np.ndarray:
@@ -166,7 +174,7 @@ def sound(name: str, variant: int) -> np.ndarray:
         mix += placed(layer / (np.abs(layer).max() + 1e-9), length, int(delay * RATE)) * gain
 
     generator = np.random.default_rng(7000 + variant)
-    wet = outdoor_reverb(saturated(mix, drive), 0.45, 4500.0, 0.08, generator)[: length + int(0.15 * RATE)]
+    wet = outdoor_reverb(saturated(mix, drive), VOICE_REVERB.get(name, REVERB), 4500.0, 0.08, generator)[: length + int(0.15 * RATE)]
 
     return normalized(fade_edges(wet, 0.001, 0.12), peak)
 
