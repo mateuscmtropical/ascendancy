@@ -109,6 +109,20 @@ func test_the_ditch_is_dug_and_the_hall_stands_on_its_mound() -> void:
 	assert_lt(_steepest_across(mound, -gate, 30), 0.85, "and up the mound")
 
 
+func test_the_walk_up_to_the_hall_is_trodden_earth() -> void:
+	var hall: Vector2 = _spot_of(WildsOutlawParts.Part.FORT_HALL)
+	var grassy: Array[Vector2] = []
+
+	for meters in range(8, roundi(_fort.center.distance_to(hall))):
+		for aside: float in [-5.0, 0.0, 5.0]:
+			var spot: Vector2 = hall + _gate_way() * meters + _gate_way().orthogonal() * aside
+
+			if _layout.earth_share(spot) < WildsOutlawLayout.BARE_SHARE:
+				grassy.append(spot)
+
+	assert_eq(grassy, [], "no lawn cut across the slope")
+
+
 ## A maior subida, metro a metro, em `count` metros de `from` na direção `way`.
 func _steepest_across(from: Vector2, way: Vector2, count: int) -> float:
 	var rises: Array = range(count).map(
