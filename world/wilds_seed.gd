@@ -28,7 +28,7 @@ enum Layer {
 ## 10: vilas acabadas, masmorras, forte e acampamento novos juntos (21/12).
 ## 11: a masmorra das armaduras vivas, em dois patamares, no lugar do castelo (22/12).
 ## 12: estradas, Glasshaven, arcos longos e Old Barrow (22/12).
-const GENERATOR_VERSION: int = 12
+const GENERATOR_VERSION: int = 13
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

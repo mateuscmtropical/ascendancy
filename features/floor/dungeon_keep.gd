@@ -1,8 +1,9 @@
 class_name DungeonKeep
 extends Node3D
 ## A masmorra das armaduras vivas montada a partir da planta (KeepPlan): um nó por trecho, com um
-## desenho por peça (MultiMesh) e um corpo sólido, mais as grades, os baús e o trono. Os
-## trechos são nós separados para o mundo ligar e desligar pela distância. Ainda fora do catálogo.
+## desenho por peça (MultiMesh) e um corpo sólido, mais as grades, os baús, o elevador e o trono. O
+## KeepDungeon a põe no mundo. De longe só ficam os muros e os telhados: piso, enfeite, objeto,
+## estátua e luz têm cada um a sua distância.
 
 const KITS: Array[String] = [
 	DungeonKit.CASTLE,
@@ -45,6 +46,17 @@ const LYING_POSE: String = "fallen"
 ## De mais longe que isto não se desenham as estátuas (10 mil triângulos cada) nem os objetos.
 const STATUE_RANGE: float = 70.0
 const PROP_RANGE: float = 90.0
+## O mesmo do piso e das peças pequenas das outras masmorras (Dungeon), contado da borda do trecho.
+const FLOOR_RANGE: float = 220.0
+const SMALL_RANGE: float = 90.0
+const FADE: float = 10.0
+## Piso e o que só se vê de dentro; e o enfeite miúdo.
+const FLOORS: Array[String] = ["keep_floor", "keep_plank", "keep_inlay", "keep_carpet"]
+const SMALL_PIECES: Array[String] = [
+	"bones", "candles", "keep_crow", "rubble_s", "tuft_c", "torch", "weapon_rack", "brazier"
+]
+## A luz do trono (com sombra) apaga a esta distância: a porta da arena fica a 50 m.
+const THRONE_LIGHT_RANGE: Vector2 = Vector2(75.0, 15.0)
 const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
 ## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
 const FIRES: Dictionary[String, Array] = {
@@ -106,6 +118,7 @@ func _build() -> void:
 	plan.rooms.filter(func(room: Dictionary) -> bool: return room["kind"] == "water").map(_flood)
 	_add_lift()
 	_add_throne()
+	KeepProbes.add_to(self)
 
 
 func _region(letter: String) -> Node3D:
@@ -156,10 +169,33 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 	for index in places.size():
 		shown.multimesh.set_instance_transform(index, places[index])
 
-	if NO_SHADOW.any(func(start: String) -> bool: return piece.begins_with(start)):
+	if _is_among(piece, NO_SHADOW):
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	_fade_far(shown, _range_of(piece))
+
 	return shown
+
+
+static func _is_among(piece: String, starts: Array[String]) -> bool:
+	return starts.any(func(start: String) -> bool: return piece.begins_with(start))
+
+
+## 0: sempre à vista (o vulto da fortaleza).
+static func _range_of(piece: String) -> float:
+	if _is_among(piece, FLOORS):
+		return FLOOR_RANGE
+
+	return SMALL_RANGE if _is_among(piece, SMALL_PIECES) else 0.0
+
+
+## O motor mede do meio do desenho, e um desenho cobre o trecho inteiro: soma a metade dele.
+static func _fade_far(shown: MultiMeshInstance3D, distance: float) -> void:
+	if distance <= 0.0:
+		return
+
+	shown.visibility_range_end = distance + shown.multimesh.get_aabb().size.length() * 0.5
+	shown.visibility_range_end_margin = FADE
 
 
 static func _flames(burning: Array) -> DungeonFlames:
@@ -204,13 +240,13 @@ func _add_prop(listed: Array) -> void:
 
 	prop.transform = _place(listed)
 	regions[listed[0]].add_child(prop, true)
-	_show_until(prop, PROP_RANGE)
+	_show_until(PROP_RANGE, prop)
 
 	if prop.find_children("*", "CollisionObject3D", true, false).is_empty():
 		_box_in(prop, regions[listed[0]].get_node(^"Solid"))
 
 
-static func _show_until(thing: Node3D, distance: float) -> void:
+static func _show_until(distance: float, thing: Node3D) -> void:
 	for shown: GeometryInstance3D in thing.find_children("*", "GeometryInstance3D", true, false):
 		shown.visibility_range_end = distance
 
@@ -234,9 +270,11 @@ func _add_statue(listed: Array) -> void:
 
 	statue.is_statue = true
 	statue.rest_pose = listed[1]
-	statue.transform = _place(listed)
+	_size_as_living(statue)
+	statue.transform = _place(listed) * statue.transform
+	# As armas só nascem no _ready dela.
+	statue.ready.connect(_show_until.bind(STATUE_RANGE, statue))
 	regions[listed[0]].add_child(statue, true)
-	_show_until(statue, STATUE_RANGE)
 
 	if listed[1] != LYING_POSE:
 		var body: BoxShape3D = BoxShape3D.new()
@@ -246,6 +284,14 @@ func _add_statue(listed: Array) -> void:
 			regions[listed[0]].get_node(^"Solid"),
 			[[body, statue.transform.orthonormalized().translated(Vector3.UP * body.size.y * 0.5)]]
 		)
+
+
+## Do tamanho da que acorda, para uma não se distinguir da outra.
+static func _size_as_living(statue: LivingArmorModel) -> void:
+	var meshes: Array[GeometryInstance3D] = []
+
+	meshes.assign(statue.find_children("*", "GeometryInstance3D", true, false))
+	CreatureBodyTables.prepare_model(statue, meshes, Creature.Species.LIVING_ARMOR)
 
 
 ## O giro é só em volta de si, ou [x, y, z] para o que está tombado ou fincado.
@@ -305,8 +351,19 @@ func _add_chest(listed: Array) -> void:
 
 	chest.position = KeepPlan.spot_of(cell) - Vector3(facing.x, 0, facing.y) * CHEST_BACK
 	chest.basis = KeepRooms.turn_to(facing)
+	_fill(chest, plan.data["loot"][listed[0]])
 	_region(room["region"]).add_child(chest, true)
 	chests.append(chest)
+
+
+## O que o baú da sala guarda: {"coins": n, item: quantos} (tools_src/keep_plan/veste.py, LOOT).
+static func _fill(chest: DungeonChest, loot: Dictionary) -> void:
+	chest.coins = loot.get("coins", 0)
+	chest.loot = {}
+
+	for item: String in loot:
+		if item != "coins":
+			chest.loot[StringName(item)] = int(loot[item])
 
 
 ## O estrado do poço, à espera na parada do meio, onde o herói chega primeiro; a alavanca de chamar
@@ -374,7 +431,7 @@ static func _halo(target: Vector3) -> OmniLight3D:
 	light.light_energy = HALO_ENERGY
 	light.omni_range = HALO_REACH
 
-	return light
+	return _dim_far(light)
 
 
 static func _moonbeam(target: Vector3) -> SpotLight3D:
@@ -386,5 +443,14 @@ static func _moonbeam(target: Vector3) -> SpotLight3D:
 	light.spot_range = MOONBEAM_FROM.length() * 1.5
 	light.spot_angle = MOONBEAM_ANGLE
 	light.shadow_enabled = true
+
+	return _dim_far(light)
+
+
+static func _dim_far(light: Light3D) -> Light3D:
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = THRONE_LIGHT_RANGE.x
+	light.distance_fade_shadow = THRONE_LIGHT_RANGE.x
+	light.distance_fade_length = THRONE_LIGHT_RANGE.y
 
 	return light

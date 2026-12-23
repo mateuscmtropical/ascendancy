@@ -295,17 +295,14 @@ func _alert_group() -> void:
 	alert()
 
 	for member in group:
-		if is_instance_valid(member) and not member.vitals.is_dead():
+		if CreatureRoam.hears(member, self):
 			member.alert()
 
 
 func _hunt(delta: float) -> void:
 	var hunt: Callable = _hunt_by_species[species]
 
-	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
-
-	# Dentro dos muros da vila não se luta, nem com o herói caído: o bicho desiste e volta.
-	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
+	if CreatureRoam.gives_up(delta, self):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 

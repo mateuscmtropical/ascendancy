@@ -124,6 +124,8 @@ var day_night: DayNightCycle
 
 var _sites: Array[Site] = []
 var _sites_by_cell: Dictionary[Vector2i, Array] = {}
+## CreaturePen.band -> os vivos dele, de todos os cercados com esse nome.
+var _bands: Dictionary[String, Array] = {}
 ## Os lugares com bando vivo.
 var _awake: Array[Site] = []
 ## Quantos de _sites, do começo, são dos anéis da vila (o resto é do andar inteiro).
@@ -389,7 +391,21 @@ func _hatch_one(site: Site) -> void:
 	site.unborn -= 1
 	creature = _spawn_one(site, site.unborn)
 	site.members.append(creature)
-	creature.group = site.members
+	creature.group = _band_with(creature, site)
+
+
+## O bando em que creature entra: o do lugar dela ou o da sala, de vários cercados.
+func _band_with(creature: Creature, site: Site) -> Array[Creature]:
+	var band: Array[Creature] = []
+
+	if site.pen == null or site.pen.band.is_empty():
+		return site.members
+
+	band = _bands.get_or_add(site.pen.band, band)
+	band.assign(band.filter(is_instance_valid))
+	band.append(creature)
+
+	return band
 
 
 func _spawn_one(site: Site, index: int) -> Creature:
