@@ -8,7 +8,8 @@ const HURT_SHARE: float = 0.6
 const CAMERA_EASE: float = 4.0
 const FOV: float = 55.0
 ## Pontos em metros da planta: onde o herói fica, para onde olha, de onde se filma. role: a classe
-## que se filma, a mais perto dali; with: a outra, que divide o quadro com ela.
+## que se filma, a mais perto dali; with: a outra, que divide o quadro com ela; close: filma só a
+## primeira, desta distância dela; wait: onde o herói espera o mundo, para nada começar sem a câmera.
 const TAKES: Dictionary[String, Dictionary] = {
 	"assassino":
 	{
@@ -31,12 +32,14 @@ const TAKES: Dictionary[String, Dictionary] = {
 		"hero": Vector3(204, 3.2, 248),
 		"facing": Vector3.BACK,
 		"camera": Vector3(206.8, 6.0, 246),
+		"close": Vector3(1.8, 0.7, -4.5),
 		"role": "mage",
 		"with": "warrior",
 		"seconds": 9.0,
 	},
 	"cavaleiro":
 	{
+		"wait": Vector3(156, 0, 286),
 		"hero": Vector3(156, 0, 314),
 		"facing": Vector3.BACK,
 		"camera": Vector3(151.0, 1.9, 326),
@@ -71,7 +74,8 @@ func _film(take: String, info: Dictionary) -> void:
 	var first: int
 
 	_player.is_input_enabled = false
-	await _stand(keep.to_global(info["hero"]))
+	await _stand(keep.to_global(info.get("wait", info["hero"])))
+	_player.global_position = keep.to_global(info["hero"])
 	_filmed = _cast_of(info)
 	_player.get_node("CharacterModel").global_rotation.y = atan2(facing.x, facing.z)
 	_lens.global_position = keep.to_global(info["camera"])
@@ -84,18 +88,23 @@ func _film(take: String, info: Dictionary) -> void:
 	if info.has("with"):
 		_hurt(_filmed[1])
 
+	if info.has("close"):
+		_filmed = [_filmed[0]]
+		_lens.global_position = _filmed[0].global_position + keep.global_basis * info["close"]
+
 	first = Engine.get_process_frames()
 	await get_tree().create_timer(info["seconds"]).timeout
 	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
 	_filmed = []
 
 
-## Quem o quadro acompanha: a armadura da classe, e a outra ou o herói; no trono, o chefe.
+## Quem o quadro acompanha: a armadura da classe, e a outra ou o herói; no trono, o chefe e o herói.
 func _cast_of(info: Dictionary) -> Array[Node3D]:
 	var cast: Array[Node3D] = []
 
 	if info["role"] == "":
 		cast.append((_keep().get_node("BossFight") as BossFight).boss)
+		cast.append(_player)
 
 		return cast
 
