@@ -92,7 +92,9 @@ func _circle(phase: int, pace: float) -> Array:
 
 	for frame in roundi(FIGHT_SECONDS / STEP):
 		angle += deg_to_rad(pace) * STEP
-		_target.global_position = _boss.global_position + Vector3(sin(angle), 0.0, cos(angle)) * AROUND
+		_target.global_position = (
+			_boss.global_position + Vector3(sin(angle), 0.0, cos(angle)) * AROUND
+		)
 		off.append_array(_off_if_landing())
 		_boss._physics_process(STEP)
 
