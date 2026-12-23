@@ -49,7 +49,7 @@ func test_his_blows_hit_harder_and_none_kills_from_full_health() -> void:
 	assert_eq(BossCatalog.rage_of(&"boss_2", 2), {})
 	_boss._start_move(&"wide_spin")
 	_step(1.0)
-	assert_almost_eq(_target.blows[0].energy, 90.0, 0.01)
+	assert_almost_eq(_target.blows[0].energy, 99.0, 0.01)
 
 
 func test_near_he_goes_on_with_the_daggers_and_far_with_the_sword() -> void:

@@ -10,7 +10,7 @@ class_name ItemCatalog
 enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
 ## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
 ## cada lugar do corpo (NONE: não se equipa).
-enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, CLOAK, HANDS, LEGS }
+enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, HANDS, LEGS, NECKLACE, RING }
 ## Status de uma peça. Roupa: defesa, vida e estamina a mais e peso. Arma: força do corte (1 =
 ## espada curta), alcance a mais em metros, velocidade do golpe (1 = a dos clipes) e peso.
 enum Stat { DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED }
@@ -187,10 +187,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
 		"rarity": 1,
-		"value": 60,
+		"value": 110,
 		"model": "res://art/apparel/gibao_male.glb",
-		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
-		"text": "Layers of quilted linen. Soft to wear, stubborn to cut.",
+		"cape": &"capa_viagem",
+		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 20.0, Stat.WEIGHT: 6.0},
+		"text": "Quilted linen under a heavy wool cloak, red as the village roofs.",
 	},
 	&"luvas_couro":
 	{
@@ -216,24 +217,12 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 2.0},
 		"text": "Broken-in boots for long roads.",
 	},
-	&"capa_viagem":
-	{
-		"name": "Traveler's Cloak",
-		"type": "Cloak",
-		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
-		"rarity": 1,
-		"value": 50,
-		"model": "res://art/apparel/capa_viagem_male.glb",
-		"stats": {Stat.DEFENSE: 5.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 2.0},
-		"text": "A heavy wool cloak, red as the village roofs.",
-	},
 	&"sobretudo_couro":
 	{
 		"name": "Leather Long Coat",
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
+		"slot": Slot.BODY,
 		"rarity": 1,
 		"value": 70,
 		"model": "res://art/apparel/sobretudo_couro_male.glb",
@@ -245,7 +234,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"name": "Nightwatch Overcoat",
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
+		"slot": Slot.BODY,
 		"rarity": 5,
 		"value": 650,
 		"model": "res://art/apparel/sobretudo_preto_male.glb",
@@ -422,9 +411,14 @@ const SLOT_NAMES: Dictionary[Slot, String] = {
 	Slot.OFF_HAND: "Left hand",
 	Slot.HEAD: "Head",
 	Slot.BODY: "Body",
-	Slot.CLOAK: "Cloak",
 	Slot.HANDS: "Hands",
 	Slot.LEGS: "Legs",
+	Slot.NECKLACE: "Necklace",
+	Slot.RING: "Ring",
+}
+## The word for each number of stars, as Diablo 4 writes it beside the colour.
+const RARITY_NAMES: Dictionary[int, String] = {
+	1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary"
 }
 ## How each stat reads in the panel, in real values (shown_value): the damage of the weapon's
 ## first blow, the seconds until it lands and how far from the body it reaches.

@@ -23,14 +23,16 @@ extends RefCounted
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa; set, a roupa que deixa além da arma; fora do comum de Boss,
+## magic_share, quanto da magia passa; set, a roupa que deixa além da arma;
+## jewel, o colar ou anel (Jewels); fora do comum de Boss,
 ## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
 ## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
 ## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
 ## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
 ## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
-## no fim dela, com o clipe de cada arma); voice, os sons próprios. No golpe, with é a arma que ele
-## pede e draws a que fica nas mãos.
+## no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes
+## do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é a arma que ele pede e
+## draws a que fica nas mãos. level é o menor nível em que ele luta (HeroLevel.met_by).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -40,7 +42,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grashnak, the Goblin King",
 		"level": 12,
-		"health": 2700.0,
+		"health": 3900.0,
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
@@ -51,6 +53,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Como o Illfang: dois guardas, que voltam uma vez na fase 2.
 		"guards": {1: 2, 2: 2},
 		"prize": &"crownsplitter",
+		"jewel": &"anel_rei",
 		"gives_key": true,
 		"moves":
 		{
@@ -101,7 +104,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Aldric, the Forsworn Knight",
 		"level": 10,
-		"health": 2600.0,
+		"health": 3700.0,
 		"xp": 2200.0,
 		"species": Creature.Species.BANDIT,
 		"scene": "res://features/floor/knight_model.tscn",
@@ -113,6 +116,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Quebra uma vez por fase (cada uma tem 30% da vida ou mais, e a troca devolve a postura).
 		"poise_share": 0.25,
 		"pause": Vector2(0.1, 0.4),
+		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
+		"turn": 8.0,
+		"commit": 0.18,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 2, 2: 3, 3: 5},
@@ -190,6 +196,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 0.8,
 		"phases": 1,
 		"prize": &"tidewarden",
+		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
 		"outfit":
 		{
@@ -453,7 +460,7 @@ static func has_stacked_bar(id: StringName) -> bool:
 	return of(id).has("phase_shares")
 
 
-## O que se ganha ao vencer: a arma do chefe, o set dele (se tem) e, no do andar, a chave.
+## O que se ganha ao vencer: a arma do chefe, o set e a joia dele (se tem) e, no do andar, a chave.
 static func rewards_of(boss_id: StringName) -> Array[StringName]:
 	var boss: Dictionary = of(boss_id)
 	var rewards: Array[StringName] = []
@@ -463,6 +470,9 @@ static func rewards_of(boss_id: StringName) -> Array[StringName]:
 
 	rewards.append(boss["prize"])
 	rewards.append_array(boss.get("set", []))
+
+	if boss.has("jewel"):
+		rewards.append(boss["jewel"])
 
 	if boss.get("gives_key", false):
 		rewards.append(FLOOR_KEY)
