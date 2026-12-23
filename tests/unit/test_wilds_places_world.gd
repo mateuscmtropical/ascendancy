@@ -59,11 +59,12 @@ func test_pieces_two_rings_away_draw_without_collision_or_shadow() -> void:
 	for draw: GeometryInstance3D in views[0].places().find_children(
 		"*", "GeometryInstance3D", true, false
 	):
-		assert_eq(
-			draw.cast_shadow,
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-			"past shadow_radius: no shadow"
+		# A tree's shadow is a shape of its own, taken out of the scene when far.
+		var throws_shadow: bool = (
+			draw.visible and draw.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		)
+
+		assert_false(throws_shadow, "past shadow_radius: no shadow from %s" % draw.name)
 
 
 func test_a_crater_opens_on_a_flattened_core_like_anywhere_else() -> void:
