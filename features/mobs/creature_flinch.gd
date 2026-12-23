@@ -47,7 +47,7 @@ const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {
 	Creature.Species.SLIME: Tween.TRANS_ELASTIC,
 	Creature.Species.SLIME_BRUTE: Tween.TRANS_ELASTIC,
 }
-## O tombo chega junto com a parada do golpe (BlowFeel.HIT_STOP_DELAY_SECONDS): o quadro parado
+## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
 const BACK_SECONDS: float = 0.4
