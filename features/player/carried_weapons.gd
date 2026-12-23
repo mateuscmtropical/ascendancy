@@ -109,7 +109,9 @@ func hand_over(place_again: Callable) -> void:
 	var before: Dictionary[String, Transform3D] = {}
 
 	for attachment in _held.filter(_is_weapon):
-		before[_name_of(attachment)] = WeaponMounts.weapon_of(attachment).global_transform
+		# Trocado o corpo neste quadro, as armas do antigo já não estão em lugar nenhum.
+		if attachment.is_inside_tree():
+			before[_name_of(attachment)] = WeaponMounts.weapon_of(attachment).global_transform
 
 	place_again.call()
 	_settling.clear()
@@ -252,7 +254,11 @@ func _nearest_look(weapon: Node3D, start: Transform3D) -> Transform3D:
 
 
 func _anchor(bone: StringName) -> BoneAttachment3D:
-	if not is_instance_valid(_anchors.get(bone)):
+	# Trocado o corpo, as âncoras do esqueleto antigo ainda valem até o fim do quadro.
+	if (
+		not is_instance_valid(_anchors.get(bone))
+		or _anchors[bone].get_parent() != _model.skeleton()
+	):
 		_anchors[bone] = BoneAttachment3D.new()
 		_anchors[bone].bone_name = bone
 		_model.skeleton().add_child(_anchors[bone])
