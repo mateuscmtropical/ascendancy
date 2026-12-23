@@ -17,6 +17,7 @@ render_mode cull_disabled, specular_disabled;
 
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/grass_cuts.gdshaderinc"
+#include "res://art/shaders/gloom.gdshaderinc"
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
@@ -406,8 +407,8 @@ void fragment() {
 		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
 	}
 
-	ALBEDO = mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share));
-	BACKLIGHT *= 1.0 - burn_share;
+	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)));
+	BACKLIGHT *= (1.0 - burn_share) * (1.0 - gloom_amount);
 	ROUGHNESS = 0.85;
 	AO = mix(0.55, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;

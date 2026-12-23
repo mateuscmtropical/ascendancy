@@ -261,6 +261,17 @@ func test_the_gloom_falls_inside_and_lifts_outside() -> void:
 	_dungeon.follow_sky(null)
 
 
+func test_every_plant_seen_from_the_keep_darkens_with_it() -> void:
+	var globals: Array = RenderingServer.global_shader_parameter_get_list()
+
+	assert_has(globals, GloomZone.PLANTS_GLOBAL)
+
+	for shader in ["foliage_canopy.gdshaderinc", "tree_impostor.gdshader", "grass_blades.gdshader"]:
+		var code: String = FileAccess.get_file_as_string("res://art/shaders/" + shader)
+
+		assert_string_contains(code, "ALBEDO = in_gloom(")
+
+
 func _stands(pen: CreaturePen, spot: Vector2) -> bool:
 	return pen.area.has_point(spot) and _has_floor(pen, spot)
 
