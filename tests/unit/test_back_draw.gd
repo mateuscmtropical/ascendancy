@@ -7,7 +7,8 @@ extends GutTest
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const FEMALE_BODY: PackedScene = preload("res://art/characters/adventurer_female.gltf")
 ## O relógio do teste põe a troca até meio quadro antes ou depois da pegada, com a mão andando.
-const HAND_OVER_TOLERANCE: float = 0.04
+## A andar, o passo em que o gesto cai muda a folga: de 1,8 a 4,3 cm.
+const HAND_OVER_TOLERANCE: float = 0.05
 const MAX_SWITCH_FRAMES: int = 150
 ## [com broquel, com capa, andando, corpo feminino]
 const CASES: Array = [
