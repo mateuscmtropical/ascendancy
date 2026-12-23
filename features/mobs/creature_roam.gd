@@ -75,6 +75,11 @@ static func _notices(creature: Creature, aggro: float) -> bool:
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
 static func notice(creature: Creature) -> void:
+	if creature.tactics != null and creature.tactics.is_silent:
+		creature._mood = Creature.Mood.HUNT
+
+		return
+
 	creature._mood = Creature.Mood.NOTICE
 	creature._notice_seconds = Creature.NOTICE_SECONDS if creature.is_varied else 0.0
 	creature._body.notice(Creature.NOTICE_SECONDS)

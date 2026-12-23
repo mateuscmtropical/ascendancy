@@ -41,6 +41,9 @@ const WORLD_HALF_SIZE: float = 5000.0
 const EDGE_BAND: Vector2 = Vector2(450.0, 120.0)
 const EDGE_LIFT: float = 160.0
 const EDGE_KEEP_OUT: float = 250.0
+## A água por cima da estrada onde ela cruza o rio, e metros da borda em que o vau acaba.
+const FORD_DEPTH: float = 0.3
+const FORD_SHOULDER: Vector2 = Vector2(0.5, 6.0)
 
 var world_seed: int
 var floor_index: int
@@ -85,8 +88,10 @@ func height_at(x: float, z: float) -> float:
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
 	var natural: float = _carve_lake(point, rivers.carve(point, base))
 
-	# A estrada passa o rio a vau: aplainada até a beira, ela punha a margem abaixo da água.
-	return _apply_clearing(x, z, natural, dry_share)
+	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
+	var ground: float = _apply_clearing(x, z, natural, dry_share)
+
+	return ground if dry_share >= 1.0 else _forded(point, ground)
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
@@ -215,13 +220,16 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	if clearing == null:
 		return false
 
-	return clearing.is_road(x, z, extra_margin) or _is_under_arches(x, z, extra_margin)
+	return clearing.is_road(x, z, extra_margin) or _is_kept(x, z, extra_margin)
 
 
-## Os Arcos Longos do andar 1 atravessam o campo: debaixo deles não nasce árvore. Existem só no
-## mundo das estradas do andar (a semente delas).
-func _is_under_arches(x: float, z: float, margin: float) -> bool:
-	return floor_index == 0 and clearing.trails != null and LongArches.is_under(x, z, margin)
+## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das
+## estradas do andar (a semente delas).
+func _is_kept(x: float, z: float, margin: float) -> bool:
+	if floor_index != 0 or clearing.trails == null:
+		return false
+
+	return LongArches.is_under(x, z, margin) or WestfoldSite.is_kept(x, z, margin)
 
 
 ## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,
@@ -278,6 +286,18 @@ func _carve_lake(point: Vector2, ground: float) -> float:
 
 func _wilds_share(x: float, z: float) -> float:
 	return 1.0 if clearing == null else clearing.wilds_share(x, z)
+
+
+## O leito debaixo da estrada, erguido até sobrar FORD_DEPTH de água.
+func _forded(point: Vector2, ground: float) -> float:
+	var bed: float = rivers.water_level(point) - FORD_DEPTH
+
+	if bed <= ground or clearing == null or clearing.trails == null:
+		return ground
+
+	var edge: float = clearing.trails.edge_at(point.x, point.y)
+
+	return lerpf(bed, ground, smoothstep(FORD_SHOULDER.x, FORD_SHOULDER.y, edge))
 
 
 func _apply_clearing(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:

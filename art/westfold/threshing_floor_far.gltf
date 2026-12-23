@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "8fe3d633067adcaa6f6ee395c3943a33"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "threshing_floor_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "threshing_floor_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2160,
+   "type": "VEC3",
+   "min": [
+    -4.707367420196533,
+    -0.6993454098701477,
+    -4.714000225067139
+   ],
+   "max": [
+    4.7035231590271,
+    0.13921305537223816,
+    4.704318046569824
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2160,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2160,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 11880,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 720,
+   "type": "VEC3",
+   "min": [
+    -2.9501194953918457,
+    -0.23982904851436615,
+    -2.9775240421295166
+   ],
+   "max": [
+    3.2311880588531494,
+    1.8075414896011353,
+    3.528575897216797
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 720,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 720,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1080,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 25920,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25920,
+   "byteLength": 8640,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34560,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 43200,
+   "byteLength": 23760,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66960,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 75600,
+   "byteLength": 2880,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 78480,
+   "byteLength": 2880,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 81360,
+   "byteLength": 2160,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "threshing_floor_far.bin",
+   "byteLength": 83520
+  }
+ ]
+}

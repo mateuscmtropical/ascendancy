@@ -22,6 +22,8 @@ enum Species {
 	PIG,
 	ZEBRA,
 	LIVING_ARMOR,
+	THRESHER,
+	LINKMITE,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
@@ -115,13 +117,9 @@ var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
+## Quem rodeia em bando; os outros vão direto (_hunt_close).
 var _hunt_by_species: Dictionary[Species, Callable] = {
-	Species.BOAR: _hunt_close,
-	Species.SLIME: _hunt_close,
-	Species.SLIME_BRUTE: _hunt_close,
 	Species.WOLF: _hunt_in_pack,
-	Species.GOBLIN_RAGGED: _hunt_close,
-	Species.GOBLIN: _hunt_close,
 	Species.BANDIT: _hunt_in_pack,
 	Species.LIVING_ARMOR: _hunt_in_pack,
 }
@@ -140,7 +138,9 @@ func _ready() -> void:
 	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	if tactics != null:
-		_hunt_by_species[species] = tactics.hunt_of(self, _hunt_by_species[species])
+		_hunt_by_species[species] = tactics.hunt_of(
+			self, _hunt_by_species.get(species, _hunt_close)
+		)
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
@@ -300,7 +300,7 @@ func _alert_group() -> void:
 
 
 func _hunt(delta: float) -> void:
-	var hunt: Callable = _hunt_by_species[species]
+	var hunt: Callable = _hunt_by_species.get(species, _hunt_close)
 
 	if CreatureRoam.gives_up(delta, self):
 		_mood = Mood.GO_HOME

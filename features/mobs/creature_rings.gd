@@ -82,6 +82,8 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.PIG: Vector2i(2, 4),
 	Creature.Species.ZEBRA: Vector2i(3, 5),
 	Creature.Species.LIVING_ARMOR: Vector2i(2, 3),
+	Creature.Species.THRESHER: Vector2i(1, 1),
+	Creature.Species.LINKMITE: Vector2i(3, 4),
 }
 ## Líder mais forte que acompanha os bandos da espécie, menos no local mais perto da vila.
 const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {

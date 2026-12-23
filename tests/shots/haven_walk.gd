@@ -17,7 +17,7 @@ const STAIR_TURNS: Array[Vector2] = [
 	Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)
 ]
 
-var _town: Glasshaven
+var _town: Node3D
 var _arches: ArchesView
 var _walks: Dictionary[String, Callable] = {
 	"street": _street, "steps": _bakers_steps, "high": _high_road, "arches": _long_arches
@@ -102,25 +102,31 @@ func _changed(way: Array[Vector3], change: Callable) -> Array[Vector3]:
 
 
 func _go(walk: String, way: Array[Vector3]) -> void:
-	var started: float
-
 	_player.set_physics_process(false)
 	_player.global_position = way[0] + Vector3.UP * 2.0
 	await _wait_until_settled()
 	await _stand_at(way[0])
 	_player.set_physics_process(true)
-	started = _seconds()
+	await _walk_on(walk, way.slice(1))
+
+
+## Anda dali, de ponto em ponto; diz se chegou.
+func _walk_on(walk: String, way: Array[Vector3]) -> bool:
+	var started: float = _seconds()
+
 	Input.action_press(&"move_forward")
 
-	for index in range(1, way.size()):
+	for index in way.size():
 		if not await _reach(way[index]):
 			_report("%s PAROU no ponto %d %s" % [walk, index, way[index]])
 			Input.action_release(&"move_forward")
 
-			return
+			return false
 
 	Input.action_release(&"move_forward")
 	_report("%s chegou em %.0f s" % [walk, _seconds() - started])
+
+	return true
 
 
 ## Espera o chão do lugar novo ter colisão e põe o herói nele.

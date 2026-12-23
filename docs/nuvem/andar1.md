@@ -200,3 +200,32 @@ Dia: 0 nascer do sol, 0,25 meio-dia, 0,5 pôr do sol, 0,75 meia-noite.
 - Commits: do `WIP: model Glasshaven's first street by script` até o último deste ramo.
 - Testes: ver §3.4. Lint limpo nos arquivos novos.
 - Parou em: rua e primeiro trecho dos arcos prontos para revisão. Nada pela metade no código.
+
+### Rodada 2: 22/12/2026, parada às 20:50 (hora do dono), no meio
+
+**Está no ramo:** Westfold (elo partido de 64 m com moinho dentro, terreiro, trigal, gente, missão The Late Harvest), os
+bichos Thresher e Linkmite, e as correções 1 a 12 da revisão cega, cada uma com teste.
+
+**Os modelos em `art/westfold` e `art/creatures/thresher` são de uma rodada antes do código.** Depois deles mudaram, só no
+código: materiais com normal, roughness e metal (palha, saco, ferro forjado), meda mais redonda de longe, cascalho do caco
+assentado, UV do Thresher, e o caminho (`way`) gravado no `plan.json`. Até refazer, `test_westfold` falha no teste do caminho.
+
+**Última prova (22/12, antes dos materiais novos):** `test_old_barrow` 17/17; `test_westfold` 12 de 13; lugares, relva,
+pedaços e marcas 42/42. Suíte inteira: não rodada. fps: não medido. Foto no mundo inteiro: só a do trigal.
+
+**Defeitos achados pelo herói andando sozinho (`tests/shots/westfold_walk.tscn`), abertos:**
+1. A subida **para no último lance da escada do moinho** (8,3; 13,9; -1,6): a cabeça bate na beira da galeria. Afastar a
+   escada da torre: `reach` em `stair`, `gallery` e `way_up` de `westfold_mill.py`, de `FOOT + 0.72` para uns `FOOT + 1.1`.
+2. No alto do elo o corpo não cabe em três pontos perto do baú (x 5,5 a 6,2; altura 64). Ver baú, mastro e cerca.
+3. O Linkmite se fecha, mas em 45 s nenhum virou de costas contra o caco. Ver se o roteiro ou a tática está errado.
+4. No teste da noite o Thresher já estava a 3,5 m e lutando: o roteiro nasce perto demais; não prova o andar escondido.
+
+**Ordem para continuar:**
+1. Acertar 1 e 2; rodar `python3 tools_src/bake_westfold_looks.py`, `build_westfold.py` e `build_thresher.py` no Blender,
+   importar, rodar `test_westfold` e `westfold_walk` até subir ao topo.
+2. Juntar `origin/conserta/junta-22` (6 commits novos) e rodar a suíte inteira.
+3. Fotos no mundo inteiro, de dia e de noite, e fps com e sem a região, em máquina com placa.
+4. Turno seguinte: quarteirões antigos de Glasshaven, com o que o dono disser da rua.
+
+**Regra AAA (dono, 22/12), o que ainda não cumpre:** folhas (`haven_leaf`), telha, pedra, reboco e calçamento de Glasshaven
+sem mapa de roughness; Old Barrow (`barrow_cloth`) e pombas em cor chapada; quarto do guarda e padaria sem `ReflectionProbe`.

@@ -1,0 +1,288 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "43461975e99de72833ae7215f3539681"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    2
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "threshing_floor",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  },
+  {
+   "name": "Stone0-colonly",
+   "mesh": 2
+  }
+ ],
+ "meshes": [
+  {
+   "name": "threshing_floor",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8
+     },
+     "indices": 9
+    }
+   ]
+  },
+  {
+   "name": "Stone0-colonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 10
+     },
+     "indices": 11
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2160,
+   "type": "VEC3",
+   "min": [
+    -4.707367420196533,
+    -0.6993454098701477,
+    -4.714000225067139
+   ],
+   "max": [
+    4.7035231590271,
+    0.13921305537223816,
+    4.704318046569824
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2160,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2160,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 11880,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 3600,
+   "type": "VEC3",
+   "min": [
+    -2.7859578132629395,
+    -0.07115881890058517,
+    -2.8506782054901123
+   ],
+   "max": [
+    3.084094762802124,
+    1.6282025575637817,
+    3.355475902557373
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 3600,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 3600,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 5400,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 32,
+   "type": "VEC3",
+   "min": [
+    -4.599999904632568,
+    -0.6000000238418579,
+    -4.599999904632568
+   ],
+   "max": [
+    4.599999904632568,
+    0.10999999940395355,
+    4.599999904632568
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 90,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 17,
+   "type": "VEC3",
+   "min": [
+    -4.599999904632568,
+    0.10999999940395355,
+    -4.599999904632568
+   ],
+   "max": [
+    4.599999904632568,
+    0.10999999940395355,
+    4.599999904632568
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 48,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 25920,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25920,
+   "byteLength": 8640,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34560,
+   "byteLength": 8640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 43200,
+   "byteLength": 23760,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66960,
+   "byteLength": 43200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 110160,
+   "byteLength": 14400,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 124560,
+   "byteLength": 14400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 138960,
+   "byteLength": 10800,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 149760,
+   "byteLength": 384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 150144,
+   "byteLength": 180,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 150324,
+   "byteLength": 204,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 150528,
+   "byteLength": 96,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "threshing_floor.bin",
+   "byteLength": 150624
+  }
+ ]
+}

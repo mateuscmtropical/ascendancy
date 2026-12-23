@@ -9,7 +9,6 @@ extends Node3D
 const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
 const GROUP: int = 4
 const NEAR: float = 48.0
-const NEAR_MARGIN: float = 6.0
 const SHADOW_REACH: float = 170.0
 ## Do canal para baixo: o topo do pilar de baixo e o pé dos arcos de baixo.
 const LOW_DECK: float = -7.8
@@ -173,14 +172,12 @@ func _draw_group(group: int) -> void:
 	for piece: String in _placed[group]:
 		var spots: Array = _placed[group][piece]
 		var near: MultiMeshInstance3D = _batch(piece, spots)
-		var far: MultiMeshInstance3D = _batch(piece + Glasshaven.FAR_SUFFIX, spots)
-		var shade: MultiMeshInstance3D = _batch(piece + Glasshaven.FAR_SUFFIX, spots)
+		var far: MultiMeshInstance3D = _batch(piece + BuiltPiece.FAR_SUFFIX, spots)
+		var shade: MultiMeshInstance3D = _batch(piece + BuiltPiece.FAR_SUFFIX, spots)
 		var reach: float = NEAR + GROUP * LongArches.BAY * 0.5
 
 		near.visibility_range_end = reach
-		near.visibility_range_end_margin = NEAR_MARGIN
-		far.visibility_range_begin = reach
-		far.visibility_range_begin_margin = NEAR_MARGIN
+		far.visibility_range_begin = reach - BuiltPiece.OVERLAP
 		shade.multimesh.mesh = SingleShadow.joined_mesh_of(shade.multimesh.mesh)
 		shade.visibility_range_end = SHADOW_REACH + reach
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

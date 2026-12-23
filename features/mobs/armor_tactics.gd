@@ -19,6 +19,11 @@ const MAGE: String = "mage"
 ## De quão longe a classe percebe o herói, quando não é a distância da espécie: os de longe veem
 ## como o goblin arqueiro. Número do Claude, o dono não escolheu.
 const SIGHT_BY_ROLE: Dictionary[String, float] = {ARCHER: 18.0, MAGE: 18.0}
+## Os bichos de Westfold têm a tática num arquivo próprio.
+const OWN_BY_ROLE: Dictionary[String, String] = {
+	"thresher": "res://features/westfold/thresher_tactics.gd",
+	"linkmite": "res://features/westfold/linkmite_tactics.gd",
+}
 const SHIELDED: Array[String] = ["", WARRIOR]
 ## Outro andar: mais que isto de diferença de altura não se vê nem se persegue.
 const STOREY: float = 2.4
@@ -52,6 +57,10 @@ const MEND_SECONDS: float = 1.6
 const MEND_EVERY: float = 9.0
 
 var role: String = WARRIOR
+## Quanto de desnível ela ainda vê e persegue.
+var storey: float = STOREY
+## Vem sem o "!" de quem viu o herói.
+var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
 var rest_pose: String = ""
 
@@ -72,7 +81,8 @@ var _hunts: Dictionary[String, Callable] = {
 
 
 static func of_role(asked: String, pose: String = "") -> ArmorTactics:
-	var tactics: ArmorTactics = ArmorTactics.new()
+	var script: GDScript = load(OWN_BY_ROLE[asked]) if OWN_BY_ROLE.has(asked) else ArmorTactics
+	var tactics: ArmorTactics = script.new()
 
 	tactics.role = asked
 	tactics.rest_pose = pose
@@ -104,7 +114,9 @@ static func sees(creature: Creature) -> bool:
 	if creature.prey == null or not creature.is_inside_tree():
 		return false
 
-	if absf(creature.prey.global_position.y - creature.global_position.y) > STOREY:
+	var limit: float = STOREY if creature.tactics == null else creature.tactics.storey
+
+	if absf(creature.prey.global_position.y - creature.global_position.y) > limit:
 		return false
 
 	ray = PhysicsRayQueryParameters3D.create(

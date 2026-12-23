@@ -149,3 +149,14 @@ func _blow_at(creature: Creature) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * 0.5
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, 100000.0)
+
+
+func test_only_goblins_who_climbed_the_barrow_count_as_stowaways() -> void:
+	var raider: Node = autofree(Node.new())
+
+	_log.accept(QuestCatalog.Quest.STOWAWAYS)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, autofree(Node.new()))
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 0, "goblin do campo não conta")
+	raider.add_to_group(BarrowRaid.BAND)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, raider)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 1)
