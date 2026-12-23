@@ -2,10 +2,12 @@ class_name WildsFortLayout
 extends WildsOutlawLayout
 ## A planta do forte dos bandidos: uma cidade murada de toras como a das forjas do anime, num
 ## polígono de paliçada dupla com passarela e torre em cada canto, cercada de vala (o chão afunda de
-## verdade). A estrada cruza a vala numa ponte, entra pelo portão e sobe o pátio até o morro de
-## arenito do fundo, onde fica a casa do chefe. No pátio: largo com a fogueira grande, forja,
-## curral, galpões de saque junto ao muro, ranchos e barracas do bando, cada um com a trilha dele.
-## Tudo sai do sorteio do lugar. Os números são do Claude, o dono não escolheu.
+## verdade). A estrada cruza a vala numa ponte, entra pelo portão e sobe o pátio até o morro do
+## fundo, onde fica a casa do chefe, com pinheiros nas costas. Pedra, só do lado em que um morro de
+## verdade encosta no forte (WildsPlace.is_hill_toward), como no acampamento. No pátio: largo com a
+## fogueira grande, forja, curral, galpões de saque junto ao muro, ranchos e barracas do bando, cada
+## um com a trilha dele. Tudo sai do sorteio do lugar. Os números são do Claude, o dono não
+## escolheu.
 
 const CORNERS: int = 8
 ## Raio dos cantos (parte da metade do miolo) e quanto cada um varia.
@@ -63,7 +65,24 @@ const STREET_PITCH: float = 11.0
 const SHEDS_ALONG: Array[float] = [-0.24, 0.24]
 const TRIES: int = 40
 const LOOSE_CLUTTER: int = 130
-const PINES: int = 16
+## Nas costas da casa do chefe, um a cada tanto: paredão do lado do morro, pinheiro no resto.
+const HALL_BACK: Array[int] = [
+	WildsOutlawParts.Part.ROCK_LONG,
+	WildsOutlawParts.Part.ROCK_SHORT,
+	WildsOutlawParts.Part.ROCK_TOWER,
+	WildsOutlawParts.Part.ROCK_LONG,
+	WildsOutlawParts.Part.ROCK_SHORT,
+]
+const HALL_PINES: int = 3
+## Fora da vala: bosques, ou estas pedras do lado do morro, e moitas soltas.
+const GROVES: int = 18
+const OUTCROPS: Array[int] = [
+	WildsOutlawParts.Part.ROCK_TOWER,
+	WildsOutlawParts.Part.ROCK_SLAB,
+	WildsOutlawParts.Part.ROCK_LONG,
+	WildsOutlawParts.Part.ROCK_SHORT,
+	WildsOutlawParts.Part.ROCK_SLAB,
+]
 const BUSHES: int = 40
 
 ## Os cantos do muro, em volta, a partir do portão.
@@ -282,27 +301,43 @@ func _put_stakes(wall: Vector2, out: Vector2, index: int) -> void:
 		_put(WildsOutlawParts.Part.STAKES, wall + out * (DITCH_OUT + DITCH_HALF + 1.4), out)
 
 
-## A casa do chefe no topo do morro, virada para o portão, com o arenito tomando as costas do morro.
+## A casa do chefe no topo do morro, virada para o portão, com as costas do morro tomadas.
 func _raise_hall() -> void:
-	var rocks: Array[int] = [
-		WildsOutlawParts.Part.ROCK_LONG,
-		WildsOutlawParts.Part.ROCK_SHORT,
-		WildsOutlawParts.Part.ROCK_TOWER,
-		WildsOutlawParts.Part.ROCK_LONG,
-		WildsOutlawParts.Part.ROCK_SHORT,
-	]
-
 	_put_lot(WildsOutlawParts.Part.FORT_HALL, _mound, _gate)
 	_floors.append(houses[-1])
 
-	for index in rocks.size():
+	for index in HALL_BACK.size():
 		var angle: float = (
-			PI * (0.42 + 1.16 * (index + random.randf_range(0.3, 0.7)) / rocks.size())
+			PI * (0.42 + 1.16 * (index + random.randf_range(0.3, 0.7)) / HALL_BACK.size())
 		)
 		var out: Vector2 = way(cos(angle), sin(angle)).normalized()
 		var spot: Vector2 = _mound + out * random.randf_range(17.0, 20.0)
 
-		_put_lot(rocks[index], spot, -out, Vector3(1.0, random.randf_range(0.55, 0.8), 1.0), -1.6)
+		if is_hillside(spot):
+			_put_lot(
+				HALL_BACK[index], spot, -out, Vector3(1.0, random.randf_range(0.55, 0.8), 1.0), -1.6
+			)
+		else:
+			_plant_hall_back(spot)
+
+
+## Um punhado de pinheiros altos e moitas na encosta do morro do chefe.
+func _plant_hall_back(spot: Vector2) -> void:
+	for index in HALL_PINES * 2:
+		var foot: Vector2 = (
+			spot + Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.0, 5.0)
+		)
+
+		if index < HALL_PINES:
+			put_free(
+				WildsPlaceParts.Part.UMBRELLA_PINE,
+				foot,
+				random.randf() * TAU,
+				1.6,
+				Vector3.ONE * random.randf_range(0.9, 1.3)
+			)
+		else:
+			plant_free(WildsFlora.Kind.BUSH, foot, random.randf_range(0.8, 1.4), 0.9)
 
 
 ## Forja num lado do largo, curral no outro, e os galpões de saque encostados no muro.
@@ -377,51 +412,33 @@ func _loose_spot() -> Vector2:
 	return _yard_spot()
 
 
-## Fora do muro: arenito solto, a taça perto da estrada, pinheiros e moitas além da vala.
+## Além da vala: bosques em volta, pedra solta só do lado do morro, e moitas.
 func _scatter_outside() -> void:
-	var radius: float = place.core_half * WALL_SHARE
-	var lone: Array[int] = [
-		WildsOutlawParts.Part.ROCK_TOWER,
-		WildsOutlawParts.Part.ROCK_SLAB,
-		WildsOutlawParts.Part.ROCK_SHORT,
-		WildsOutlawParts.Part.ROCK_LONG,
-		WildsOutlawParts.Part.ROCK_SLAB,
-	]
-	var outside: float = radius + DITCH_OUT + DITCH_HALF + 8.0
+	var outside: float = place.core_half * WALL_SHARE + DITCH_OUT + DITCH_HALF + 8.0
 
-	var across: float = random.randf_range(32.0, 40.0) * (1.0 if random.randf() < 0.5 else -1.0)
+	for index in GROVES:
+		var angle: float = lerpf(0.4, TAU - 0.4, (index + random.randf()) / GROVES)
+		var spot: Vector2 = _around(angle, outside + random.randf_range(8.0, 40.0))
 
-	_put_lot(
-		WildsOutlawParts.Part.ROCK_GOBLET, at(outside + 12.0, across), _gate, Vector3.ONE, -0.4
-	)
-
-	for index in lone.size():
-		var angle: float = TAU * (index + random.randf_range(0.6, 1.0)) / (lone.size() + 1)
-		var spot: Vector2 = _around(angle, outside + random.randf_range(6.0, 22.0))
-
-		if street_distance(spot) > 8.0:
-			_put_lot(lone[index], spot, Vector2.from_angle(random.randf() * TAU), Vector3.ONE, -0.7)
-
-	for index in PINES:
-		var angle: float = lerpf(0.5, TAU - 0.5, (index + random.randf()) / PINES)
-
-		put_free(
-			WildsPlaceParts.Part.UMBRELLA_PINE,
-			_around(angle, outside + random.randf_range(4.0, 40.0)),
-			random.randf() * TAU,
-			1.5,
-			Vector3.ONE * random.randf_range(0.8, 1.25)
-		)
+		if is_hillside(spot):
+			_put_lot(
+				OUTCROPS[index % OUTCROPS.size()],
+				spot,
+				Vector2.from_angle(random.randf() * TAU),
+				Vector3.ONE,
+				-0.7
+			)
+		else:
+			_plant_grove(spot)
 
 	for index in BUSHES:
-		var angle: float = random.randf_range(0.3, TAU - 0.3)
 		var kind: WildsFlora.Kind = (
 			WildsFlora.Kind.FLOWER_BUSH if index % 4 == 3 else WildsFlora.Kind.BUSH
 		)
 
 		plant_free(
 			kind,
-			_around(angle, outside + random.randf_range(-3.0, 30.0)),
+			_around(random.randf_range(0.3, TAU - 0.3), outside + random.randf_range(-3.0, 30.0)),
 			random.randf_range(0.8, 1.6),
 			0.9
 		)

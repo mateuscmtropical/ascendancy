@@ -1,52 +1,76 @@
 class_name WildsCampLayout
 extends WildsOutlawLayout
-## A planta de um acampamento de bandidos: uma parada de tropeiros entre paredões de arenito que o
-## bando tomou. Os paredões fecham as costas, a paliçada fecha a frente, a estrada de terra entra
-## pelo portal e acaba na fogueira; barracas, rancho e carga roubada ficam em volta dela, cada um
-## ligado por uma trilha pisada. Tudo sai do sorteio do lugar (o centro dele): não há dois iguais, e
-## onde o miolo tem patamar nada grande cai na rampa. Os números são do Claude, o dono não escolheu.
+## A planta de um acampamento de bandidos: uma parada de tropeiros que o bando tomou e cercou. A
+## paliçada fecha a volta inteira, com bosque por fora; onde um morro encosta no acampamento
+## (WildsPlace.is_hill_toward) a pedra dele faz o muro daquele lado, e só daquele (o dono, 23/12:
+## na planície paredão não faz sentido): o pé do morro desce até as costas da pedra, que o segura.
+## A estrada de terra entra pelo portal e acaba na fogueira; barracas, rancho e carga roubada ficam
+## em volta dela, cada um ligado por uma trilha pisada. Tudo sai do sorteio do lugar (o centro
+## dele): não há dois iguais, e onde o miolo tem patamar nada grande cai na rampa. Os números são
+## do Claude, o dono não escolheu.
 
-## Raio médio da roda de paredões e paliçada (partes da metade do miolo) e o quanto ele ondula.
+## Raio médio da roda de paliçada e paredões (partes da metade do miolo) e o quanto ele ondula.
 const RING_SHARE: float = 0.86
 const RING_WAVES: Vector2 = Vector2(0.07, 0.04)
-## Metade do vão do portal, e o vão de fuga nas costas.
+## Metade do vão do portal.
 const GATE_HALF: float = 4.0
-const ESCAPE_GAP: float = 4.5
-## Paredões das costas, sorteados de ordem, e a paliçada entre um e outro.
-const BACK_ROCKS: Array[int] = [
-	WildsOutlawParts.Part.ROCK_LONG,
-	WildsOutlawParts.Part.ROCK_SHORT,
-	WildsOutlawParts.Part.ROCK_LONG,
-	WildsOutlawParts.Part.ROCK_TOWER,
-	WildsOutlawParts.Part.ROCK_LONG,
-	WildsOutlawParts.Part.ROCK_SHORT,
-]
+## A roda como linha: em quantos pedaços ela é traçada, o comprimento da paliçada (o modelo), o
+## tanto de paliçada que fica de cada lado do portal, quanto um paredão entra no vizinho e o menor
+## pedaço de roda com morro atrás que ganha paredão.
+const RING_STEPS: int = 120
+const FENCE_PIECE: float = 4.0
+const GATE_FENCE: float = 9.0
+const ROCK_JOIN: float = 1.0
+const MIN_ROCKS: float = 9.0
+## O pé do morro atrás dos paredões: a altura dele, a que distância da roda começa e acaba de
+## subir, a partir de que parte do anel de mistura ele se desfaz na encosta natural, em quantos
+## radianos ele some para os lados e entre quantos metros do eixo do portal ele cede à estrada.
+const BANK_HEIGHT: float = 6.0
+const BANK_RISE: Vector2 = Vector2(2.0, 12.0)
+const BANK_END: float = 0.35
+const BANK_SIDES: float = 0.4
+const BANK_ROAD: Vector2 = Vector2(9.0, 22.0)
 ## O que fica em volta da fogueira: [peça, raio (partes da metade do miolo), ângulo a partir do
-## portal (graus, para qualquer lado), quantas]. As maiores primeiro, para terem onde caber.
+## portal (graus, para qualquer lado), quantas]. As maiores e o saque primeiro, para terem onde
+## caber.
 const YARD: Array[Array] = [
 	[WildsOutlawParts.Part.LODGE, Vector2(0.42, 0.54), Vector2(130.0, 178.0), 1],
 	[WildsOutlawParts.Part.TENT_ROUND, Vector2(0.4, 0.56), Vector2(50.0, 150.0), 2],
 	[WildsOutlawParts.Part.TENT_RIDGE, Vector2(0.36, 0.58), Vector2(35.0, 180.0), 3],
-	[WildsOutlawParts.Part.AWNING, Vector2(0.3, 0.5), Vector2(30.0, 180.0), 2],
 	[WildsOutlawParts.Part.LOOT_CART, Vector2(0.24, 0.46), Vector2(30.0, 180.0), 1],
-	[WildsOutlawParts.Part.SADDLES, Vector2(0.24, 0.46), Vector2(25.0, 110.0), 1],
 	[WildsOutlawParts.Part.LOOT_PILE, Vector2(0.2, 0.5), Vector2(40.0, 180.0), 3],
+	[WildsOutlawParts.Part.AWNING, Vector2(0.3, 0.5), Vector2(30.0, 180.0), 2],
+	[WildsOutlawParts.Part.SADDLES, Vector2(0.24, 0.46), Vector2(25.0, 110.0), 1],
 	[WildsOutlawParts.Part.MEAT_RACK, Vector2(0.2, 0.4), Vector2(40.0, 180.0), 1],
 	[WildsOutlawParts.Part.CAGE, Vector2(0.3, 0.55), Vector2(30.0, 180.0), 1],
 	[WildsOutlawParts.Part.WEAPON_RACK, Vector2(0.2, 0.46), Vector2(25.0, 180.0), 2],
 ]
-const TRIES: int = 40
+const TRIES: int = 60
+## Quanto a faixa de uma peça alarga até a última tentativa (raio, em partes da metade do miolo, e
+## graus): onde a rampa entre patamares toma o fundo, o rancho ainda acha lugar.
+const WIDENING: Vector2 = Vector2(0.14, 90.0)
 ## Terra gasta: cheia até a primeira parte da roda, nenhuma a partir da segunda.
 const WORN_SHARE: Vector2 = Vector2(0.46, 0.76)
 const ROAD_HALF: float = 1.7
 const ROAD_REACH: float = 58.0
-const PINES: int = 9
-const BUSHES: int = 26
+## Bosques (e pedras, do lado do morro) em volta, a que distância (partes do raio da roda), e moitas
+## no pé dela.
+const GROVES: int = 18
+const GROVE_SHARE: Vector2 = Vector2(1.5, 2.9)
+const BUSHES: int = 30
+## O que sobra do morro na encosta, atrás dos paredões.
+const OUTCROPS: Array[int] = [
+	WildsOutlawParts.Part.ROCK_SLAB,
+	WildsOutlawParts.Part.ROCK_SLAB,
+	WildsOutlawParts.Part.ROCK_SHORT,
+]
 ## Miudeza solta pela terra gasta, além da que fica na frente de cada barraca.
 const LOOSE_CLUTTER: int = 14
 
 var _ring: float
 var _phases: Vector2
+## Os paredões de pé: do ângulo x ao y, contados do portal.
+var _rocky: Array[Vector2] = []
 
 
 static func of(of_place: WildsPlace) -> WildsCampLayout:
@@ -57,6 +81,41 @@ static func of(of_place: WildsPlace) -> WildsCampLayout:
 	layout._draw()
 
 	return layout
+
+
+## O pé do morro atrás dos paredões.
+func relief(spot: Vector2) -> float:
+	var away: Vector2 = spot - place.center
+	var angle: float
+	var out: float
+	var nearest: float = INF
+
+	if _rocky.is_empty() or place.distance_to_core(spot.x, spot.y) >= place.ring:
+		return 0.0
+
+	angle = _angle_of(spot)
+	out = away.length() - _ring_at(angle)
+
+	if out <= BANK_RISE.x:
+		return 0.0
+
+	for span in _rocky:
+		nearest = minf(nearest, maxf(maxf(span.x - angle, angle - span.y), 0.0))
+
+	return (
+		BANK_HEIGHT
+		* smoothstep(BANK_RISE.x, BANK_RISE.y, out)
+		* (1.0 - smoothstep(0.0, BANK_SIDES, nearest))
+		* (
+			1.0
+			- smoothstep(place.ring * BANK_END, place.ring, place.distance_to_core(spot.x, spot.y))
+		)
+		* (
+			1.0
+			if away.dot(_gate) < 0.0
+			else smoothstep(BANK_ROAD.x, BANK_ROAD.y, absf(away.dot(_side)))
+		)
+	)
 
 
 ## Terra gasta em volta da fogueira, com beira irregular, e nas trilhas.
@@ -90,6 +149,13 @@ func _draw() -> void:
 ## Ponto a `angle` radianos do portal e `share` do raio da roda naquele ângulo.
 func _polar(angle: float, share: float) -> Vector2:
 	return at(cos(angle) * _ring_at(angle) * share, sin(angle) * _ring_at(angle) * share)
+
+
+## O contrário de _polar: o ângulo do ponto, de 0 a TAU a partir do portal.
+func _angle_of(spot: Vector2) -> float:
+	var away: Vector2 = spot - place.center
+
+	return fposmod(atan2(away.dot(_side), away.dot(_gate)), TAU)
 
 
 func _ring_at(angle: float) -> float:
@@ -154,81 +220,126 @@ func _raise_gate() -> void:
 		_put_lot(WildsOutlawParts.Part.STAKES, at(out + 3.4, side * (6.2 + index / 2 * 3.8)), _gate)
 
 
-## A roda: paliçada dos dois lados do portal, paredões nas costas com paliçada entre eles e um vão
-## de fuga no meio. As peças têm largura fixa: o que sobra da volta vira vão igual entre todas.
+## A roda fechada de um lado ao outro do portal: paliçada, e paredão só onde há um morro atrás.
+## Cada peça vai de um ponto a outro da roda, encostada na vizinha.
 func _raise_ring() -> void:
-	var parts: Array[int] = _ring_parts()
-	var around: float = TAU * _ring - GATE_HALF * 2.0 - ESCAPE_GAP
-	var width: float = parts.reduce(
-		func(sum: float, part: int) -> float: return sum + HALF_BY_PART[part].x * 2.0, 0.0
+	var line: Curve2D = Curve2D.new()
+	var length: float
+	var fenced: float = 0.0
+	var gate_turn: float = GATE_HALF / _ring_at(0.0)
+
+	line.bake_interval = 0.5
+
+	for index in RING_STEPS + 1:
+		line.add_point(_polar(lerpf(gate_turn, TAU - gate_turn, float(index) / RING_STEPS), 1.0))
+
+	length = line.get_baked_length()
+
+	for stretch in _rock_stretches(line):
+		var rocks: Array[int] = _rocks_along(stretch.y - stretch.x)
+		var width: float = rocks.reduce(
+			func(sum: float, part: int) -> float: return sum + _rock_reach(part), 0.0
+		)
+		var start: float = clampf(
+			(stretch.x + stretch.y - width) * 0.5, GATE_FENCE, length - GATE_FENCE - width
+		)
+
+		_raise_fence(line, fenced, start)
+		_rocky.append(
+			Vector2(
+				_angle_of(line.sample_baked(start)), _angle_of(line.sample_baked(start + width))
+			)
+		)
+
+		for rock in rocks:
+			_put_rock(rock, line.sample_baked(start), line.sample_baked(start + _rock_reach(rock)))
+			start += _rock_reach(rock)
+
+		fenced = start
+
+	_raise_fence(line, fenced, length)
+
+
+## Os pedaços da roda, em metros dela (de x a y), que têm um morro atrás e onde cabe um paredão.
+func _rock_stretches(line: Curve2D) -> Array[Vector2]:
+	var stretches: Array[Vector2] = []
+	var last: float = -INF
+
+	for meters in range(ceili(GATE_FENCE), floori(line.get_baked_length() - GATE_FENCE)):
+		if not is_hillside(line.sample_baked(meters)):
+			continue
+
+		if meters - last > 1.5:
+			stretches.append(Vector2(meters, meters))
+
+		last = meters
+		stretches[-1].y = meters + 1.0
+
+	return stretches.filter(
+		func(stretch: Vector2) -> bool: return stretch.y - stretch.x >= MIN_ROCKS
 	)
-	var spare: int = maxi(
-		floori((around - width) / (HALF_BY_PART[WildsOutlawParts.Part.PALISADE].x * 2.0)), 0
-	)
-	var gap: float
-	var escape: int
-	var angle: float = GATE_HALF / _ring_at(0.0)
-
-	for index in spare:
-		parts.insert(0 if index % 2 == 0 else parts.size(), WildsOutlawParts.Part.PALISADE)
-
-	@warning_ignore("integer_division")
-	escape = parts.size() / 2 + random.randi_range(-1, 1)
-	gap = (
-		(around - width - spare * HALF_BY_PART[WildsOutlawParts.Part.PALISADE].x * 2.0)
-		/ parts.size()
-	)
-
-	for index in parts.size():
-		var turn: float = (HALF_BY_PART[parts[index]].x * 2.0 + gap) / _ring
-
-		angle += ESCAPE_GAP / _ring if index == escape else 0.0
-
-		if index == escape:
-			_trails.append(_trail_to(_polar(angle - ESCAPE_GAP * 0.5 / _ring, 1.2)))
-
-		_put_on_ring(parts[index], angle + turn * 0.5)
-		angle += turn
 
 
-func _ring_parts() -> Array[int]:
-	var rocks: Array[int] = BACK_ROCKS.duplicate()
-	var parts: Array[int] = []
+## Paredões para encher `length` metros, do comprido ao estreito, em ordem sorteada.
+func _rocks_along(length: float) -> Array[int]:
+	var rocks: Array[int] = []
+	var left: float = length
 
-	for index in range(rocks.size() - 1, 0, -1):
-		var other: int = random.randi_range(0, index)
-		var moved: int = rocks[index]
+	while left > _rock_reach(WildsOutlawParts.Part.ROCK_TOWER) * 0.6:
+		var part: int = WildsOutlawParts.Part.ROCK_TOWER
 
-		rocks[index] = rocks[other]
-		rocks[other] = moved
+		if left > _rock_reach(WildsOutlawParts.Part.ROCK_LONG) * 0.8:
+			part = WildsOutlawParts.Part.ROCK_LONG
+		elif left > _rock_reach(WildsOutlawParts.Part.ROCK_SHORT) * 0.8:
+			part = WildsOutlawParts.Part.ROCK_SHORT
 
-	for rock in rocks:
-		parts.append(rock)
-		parts.append(WildsOutlawParts.Part.PALISADE)
+		rocks.insert(random.randi_range(0, rocks.size()), part)
+		left -= _rock_reach(part)
 
-	return parts
+	return rocks
 
 
-## Paredão virado para dentro; paliçada virada para fora, seguindo a curva da roda.
-func _put_on_ring(part: int, angle: float) -> void:
-	var step: float = 0.04
-	var along: Vector2 = (_polar(angle + step, 1.0) - _polar(angle - step, 1.0)).normalized()
-	var out: Vector2 = along.orthogonal()
-	var spot: Vector2 = _polar(angle, 1.0)
+## Quanto da roda um paredão toma: um entra um pouco no outro, para não abrir fresta.
+func _rock_reach(part: int) -> float:
+	return HALF_BY_PART[part].x * 2.0 - ROCK_JOIN
 
-	out = out if out.dot(spot - place.center) > 0.0 else -out
 
-	if part == WildsOutlawParts.Part.PALISADE:
-		_put_lot(part, spot, out)
+## Paliçada de `from` a `to` metros da roda, em pedaços iguais esticados para fechar a conta.
+func _raise_fence(line: Curve2D, from: float, to: float) -> void:
+	var count: int = maxi(ceili((to - from) / FENCE_PIECE - 0.4), 1)
 
+	if to - from < 0.5:
 		return
+
+	for index in count:
+		var start: Vector2 = line.sample_baked(lerpf(from, to, float(index) / count))
+		var end: Vector2 = line.sample_baked(lerpf(from, to, float(index + 1) / count))
+
+		_put_lot(
+			WildsOutlawParts.Part.PALISADE,
+			(start + end) * 0.5,
+			_out_of(start, end),
+			Vector3(start.distance_to(end) / FENCE_PIECE, 1.0, 1.0)
+		)
+
+
+## Paredão entre dois pontos da roda, virado para dentro, um pouco para fora da linha da paliçada.
+func _put_rock(part: int, start: Vector2, end: Vector2) -> void:
+	var out: Vector2 = _out_of(start, end)
 
 	_put_lot(
 		part,
-		spot + out * random.randf_range(0.6, 2.2),
-		-out.rotated(random.randf_range(-0.12, 0.12)),
-		Vector3(1.0, random.randf_range(1.05, 1.36), 1.0)
+		(start + end) * 0.5 + out * random.randf_range(0.8, 1.6),
+		-out.rotated(random.randf_range(-0.06, 0.06)),
+		Vector3(1.0, random.randf_range(0.95, 1.3), 1.0)
 	)
+
+
+## A direção para fora da roda, perpendicular ao pedaço dela que vai de `start` a `end`.
+func _out_of(start: Vector2, end: Vector2) -> Vector2:
+	var out: Vector2 = (end - start).normalized().orthogonal()
+
+	return out if out.dot(start - place.center) > 0.0 else -out
 
 
 ## Barracas, rancho e carga em volta da fogueira, cada um virado para ela e com a trilha dele.
@@ -238,10 +349,12 @@ func _fill_yard() -> void:
 
 
 func _find_room(part: int, radius: Vector2, degrees: Vector2) -> void:
-	for _try in TRIES:
+	for index in TRIES:
 		var side: float = -1.0 if random.randf() < 0.5 else 1.0
-		var angle: float = deg_to_rad(random.randf_range(degrees.x, degrees.y)) * side
-		var spot: Vector2 = _polar(angle, random.randf_range(radius.x, radius.y) / RING_SHARE)
+		var wide: Vector2 = WIDENING * maxf(index * 2.0 / TRIES - 1.0, 0.0)
+		var turn: float = random.randf_range(maxf(degrees.x - wide.y, 25.0), degrees.y)
+		var share: float = random.randf_range(maxf(radius.x - wide.x, 0.2), radius.y + wide.x * 0.4)
+		var spot: Vector2 = _polar(deg_to_rad(turn) * side, share / RING_SHARE)
 		var facing: Vector2 = (place.center - spot).normalized().rotated(
 			random.randf_range(-0.3, 0.3)
 		)
@@ -255,69 +368,51 @@ func _loose_spot() -> Vector2:
 	return _polar(random.randf() * TAU, random.randf_range(0.14, WORN_SHARE.x))
 
 
-func _trail_to(spot: Vector2) -> Vector4:
-	return Vector4(place.center.x, place.center.y, spot.x, spot.y)
-
-
-## Fora da roda: a taça de pedra perto da estrada, lajes e torres soltas, pinheiros e moitas no pé
-## dos paredões. O relevo ali já volta ao natural, e as pedras afundam com ele.
+## Fora da roda: bosques de árvores e moitas, e do lado do morro também pedra solta na encosta. O
+## relevo ali já volta ao natural, e tudo assenta nele.
 func _scatter_outside() -> void:
-	var lone: Array[int] = [
-		WildsOutlawParts.Part.ROCK_SLAB,
-		WildsOutlawParts.Part.ROCK_TOWER,
-		WildsOutlawParts.Part.ROCK_SLAB,
-		WildsOutlawParts.Part.ROCK_SHORT
-	]
+	for index in GROVES:
+		var angle: float = lerpf(0.45, TAU - 0.45, (index + random.randf()) / GROVES)
+		var spot: Vector2 = _polar(angle, random.randf_range(GROVE_SHARE.x, GROVE_SHARE.y))
 
-	_put_lot(
-		WildsOutlawParts.Part.ROCK_GOBLET,
-		_polar(random.randf_range(0.62, 0.8), 1.36),
-		_gate,
-		Vector3.ONE,
-		-0.4
-	)
-
-	for index in lone.size():
-		var spot: Vector2 = _polar(
-			TAU * (index + random.randf_range(0.6, 1.0)) / lone.size(),
-			random.randf_range(1.45, 1.75)
-		)
-		var lot: WildsPlaceLot = WildsPlaceLot.new(
-			spot, Vector2.from_angle(random.randf() * TAU), HALF_BY_PART[lone[index]]
-		)
-
-		if _has_space(lot):
-			_put_lot(lone[index], spot, lot.facing, Vector3.ONE, -0.7)
-
-	for index in PINES:
-		var angle: float = lerpf(0.9, TAU - 0.9, (index + random.randf()) / PINES)
-		var spot: Vector2 = _polar(angle, random.randf_range(1.28, 1.85))
-
-		if _clear_of_lots(spot, 2.0):
-			put_free(
-				WildsPlaceParts.Part.UMBRELLA_PINE,
-				spot,
-				random.randf() * TAU,
-				1.5,
-				Vector3.ONE * random.randf_range(0.8, 1.2)
-			)
+		if is_hillside(spot) and index % 2 == 0:
+			_put_outcrop(spot)
+		else:
+			_plant_grove(spot)
 
 	for index in BUSHES:
-		var spot: Vector2 = _polar(
-			random.randf_range(0.5, TAU - 0.5), random.randf_range(0.86, 1.4)
+		var kind: WildsFlora.Kind = (
+			WildsFlora.Kind.FLOWER_BUSH if index % 4 == 3 else WildsFlora.Kind.BUSH
 		)
-		var kind: WildsFlora.Kind = [WildsFlora.Kind.BUSH, WildsFlora.Kind.FLOWER_BUSH][
-			index % 4 / 3
-		]
 
-		plant_free(kind, spot, random.randf_range(0.8, 1.5), 0.9)
+		plant_free(
+			kind,
+			_polar(random.randf_range(0.4, TAU - 0.4), random.randf_range(1.08, 1.4)),
+			random.randf_range(0.8, 1.5),
+			0.9
+		)
+
+
+## Pedra solta na encosta, meio enterrada, com moitas no pé.
+func _put_outcrop(spot: Vector2) -> void:
+	var part: int = OUTCROPS[random.randi_range(0, OUTCROPS.size() - 1)]
+	var lot: WildsPlaceLot = WildsPlaceLot.new(
+		spot, Vector2.from_angle(random.randf() * TAU), HALF_BY_PART[part]
+	)
+
+	if _has_space(lot):
+		_put_lot(part, spot, lot.facing, Vector3.ONE * random.randf_range(0.8, 1.15), -0.9)
+
+	for index in 3:
+		plant_free(
+			WildsFlora.Kind.BUSH,
+			spot + Vector2.from_angle(random.randf() * TAU) * random.randf_range(4.0, 7.0),
+			random.randf_range(0.8, 1.4),
+			0.9
+		)
 
 
 func _has_space(lot: WildsPlaceLot) -> bool:
 	var grown: WildsPlaceLot = lot.grown(2.0)
 
 	return street_distance(lot.center) > lot.half.length() and not houses.any(grown.overlaps)
-
-
-func _clear_of_lots(spot: Vector2, margin: float) -> bool:
-	return house_distance(spot) > margin
