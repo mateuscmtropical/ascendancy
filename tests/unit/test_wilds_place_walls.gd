@@ -264,6 +264,20 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	assert_false(_shadow_masses_in(view).any(func(mass: Node3D) -> bool: return mass.visible))
 
 
+func test_the_far_tree_stands_before_the_near_one_starts_to_fade() -> void:
+	var near: MeshInstance3D = autofree(MeshInstance3D.new())
+	var far: MeshInstance3D = autofree(MeshInstance3D.new())
+
+	WildsPlaceView._fade(near, WildsPlaceParts.Part.UMBRELLA_PINE)
+	WildsPlaceView._fade(far, WildsPlaceParts.Part.UMBRELLA_PINE_FAR)
+
+	assert_lte(
+		far.visibility_range_begin + far.visibility_range_begin_margin,
+		near.visibility_range_end - near.visibility_range_end_margin,
+		"no ghost of a tree in between"
+	)
+
+
 func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
 	var chunk: WildsChunk = _corner_chunk(WildsPlace.Kind.POST)
 	var view: WildsChunkView = WildsChunkView.build(chunk)
