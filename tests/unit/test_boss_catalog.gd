@@ -98,6 +98,11 @@ func test_the_knight_leaves_a_rare_set_for_every_place_of_the_body() -> void:
 	assert_eq(slots.size(), PlayerOutfit.APPAREL_SLOTS.size())
 
 
+func test_two_bosses_leave_the_best_jewels() -> void:
+	assert_has(BossCatalog.rewards_of(&"floor_boss"), &"anel_rei")
+	assert_has(BossCatalog.rewards_of(&"mini_island"), &"colar_lago")
+
+
 func test_only_moves_that_close_in_punish_a_heal() -> void:
 	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, true), [&"viper_lunge"])
 	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, false).size(), 5)

@@ -113,6 +113,14 @@ docs/              pesquisa e decisões (docs/research/*.md)
 
 ## Visual
 Resumo em `.claude/skills/style-bible/SKILL.md`; pesquisa completa em `docs/research/aesthetic.md`.
+- **Regra dos gráficos (dono, 22/12): padrão AAA em tudo, sem perder o estilo do jogo.** Todo objeto, lugar, bicho, arma, efeito e tela 3D novos ou mexidos seguem esta lista, e o que já existe é trazido para ela (P63 da auditoria):
+  - Luz de ambiente e reflexo por imagem (IBL): saem do céu do jogo, que muda com a hora; dentro de casa e de masmorra, de `ReflectionProbe`.
+  - Material PBR com mapa de normal e de roughness; nada de cor chapada sem textura nem de metal sem reflexo. Shader próprio também preenche `NORMAL_MAP`, `ROUGHNESS` e `METALLIC`.
+  - Sombra de contato onde as coisas tocam o chão, névoa que dá profundidade, reflexo na água e no piso molhado ou polido.
+  - Tone mapping de cinema, bloom sutil (só o que brilha de verdade), TAA e motion blur pela velocidade.
+  - O estilo fica: cores vivas, sombras coloridas, contorno e formas do jogo. O alvo é o acabamento AAA, não o fotorrealismo.
+  - Vale igual em toda cena (vila, mundo aberto, masmorra, inventário) e nunca atrapalha jogar: inimigo, golpe e aviso continuam legíveis, e motion blur e TAA têm opção no menu.
+  - A meta de fps não muda (100 em 1080p, ver abaixo): efeito novo entra medido, com o antes e o depois.
 - Forward+, sol único quente, GI assado (LightmapGI) na cidade, SSAO/SSIL meia resolução, tonemap Linear/Filmic leve + LUT, contorno inverted hull, sombras coloridas (nunca cinza).
 - Personagens: base Quaternius Universal Base Characters + Modular Character Outfits (CC0), montados por `tools_src/build_characters.py` no Blender → `art/characters/*.gltf`. Mesmo esqueleto de 65 ossos das animações UAL1/UAL2 (CC0), sem retarget. Addon godot-vrm fica só como opção futura. Nenhuma malha pode se chamar como um osso (a da cabeça é `Head_Skin`): o Godot renomeia o osso e as animações param de movê-lo.
 - Rosto: o esqueleto não tem ossos de rosto; `tools_src/face_shapes.py` (chamado por `build_characters.py`) esculpe blend shapes na cabeça, nos olhos e nas sobrancelhas medindo a própria malha (`blink_l/r`, `squint`, `eyes_wide`, `brow_up/angry/sad`, `smile`, `frown`, `mouth_open`, `look_left/right/up/down`). `features/player/face_animator.gd` (nó `FaceAnimator` de `character_model.tscn`) pisca sozinho, passeia o olhar e mistura as expressões de `FaceAnimator.Mood`; `CharacterModel.show_expression()` mostra uma passageira e `rest_expression()` troca a de descanso.

@@ -846,12 +846,26 @@ Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
 - **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
 
 ### P59 — Sem lugar de capa; colar e anel no lugar, e a raridade à vista no inventário (dono, 22/12)
-Status: EM ANDAMENTO (22/12), no ramo `ui/boneco-na-bolsa`
+Status: PRONTO PARA REVISÃO (22/12), no ramo `ui/boneco-na-bolsa`; falta o dono ver
 
 - **Pedido:** "parece que tem head, body, hands e legs, mas por algum motivo tem um cloak, sendo que não deveria ter. Poderia ter um colar e um anel, por exemplo, aí eles são pra itens de boost. E no inventário falta mostrar o nível daquele item, se é raro, comum, épico, etc".
 - **Capa (decisão do Claude, referência Elden Ring):** a capa faz parte da peça do peito. A do cavaleiro vem com o peitoral dele.
-- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude.
-- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4).
+  - A capa vermelha de viagem vem com o Padded Gambeson, a única peça de peito comum que não é casaco. Vida, peso e preço das duas somados; a defesa fica em 6, o teto das peças comuns.
+  - Os dois sobretudos (Leather Long Coat e Nightwatch Overcoat) estavam no lugar da capa e foram para o corpo, como no Bloodborne.
+- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude:
+
+| Joia | Raridade | Bônus | Onde |
+|---|---|---|---|
+| Boar Tusk Cord (colar) | Common | vida +15 | loja de magia |
+| Moonwater Pendant (colar) | Rare | estamina +25 | baú da cisterna da masmorra do cavaleiro |
+| Heart of the Lake (colar) | Epic | vida +40, defesa +8 | guardião da ilha |
+| Runner's Band (anel) | Uncommon | estamina +15 | loja de magia |
+| Watchman's Signet (anel) | Rare | defesa +12 | baú da torre escondida da masmorra do cavaleiro |
+| Goblin King's Ring (anel) | Legendary | vida +40, estamina +20, defesa +12 | Grashnak |
+
+- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4): Common, Uncommon, Rare, Epic, Legendary, ao lado das estrelas.
+- **Dano das duas mãos:** com arma na esquerda o quadro mostra "Damage R / L", como o Elden Ring separa as mãos.
+- **Troca de capa:** vestir uma capa depois da outra deixava o pano 24 cm fora do lugar (mesmos nomes de osso, pais diferentes); corrigido, com teste nos dois sentidos.
 
 ### P60 — Espada das costas sacada e guardada pelas costas (dono, 22/12)
 Status: EM ANDAMENTO (22/12), no ramo `chefe/cavaleiro-fases`
@@ -869,6 +883,23 @@ Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
 
 - **Pedido:** "o cabelo está meio zoado, e o cabelo também é poder saindo em formato desse cabelo, não é fixo". O print mostra fios duros, de um vermelho chapado, e a segunda mecha solta no ombro esquerdo.
 - **Regra:** o formato fica (a figura do dono); a matéria muda, como o azul da espada (P53).
+
+### P62 — O cavaleiro é fácil demais e bate para o lado errado (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `conserta/junta-22`; falta melhorar os ataques
+
+- **Pedido:** "o boss armadura está a mesma bosta os ataques, está MUITO FÁCIL, no nível 20 consegui matar ele ridiculamente fácil. Outra coisa que ele estava atacando ao contrário do que o lado que meu personagem estava".
+- **Lado errado, medido:** com o herói andando em volta (90°/s), 30% dos golpes saíam com ele a mais de 90° da frente. O chefe virava 3,6 rad/s e parava de virar 0,3 s antes de cada acerto, então nas correntes ficava para trás. Agora vira 8 rad/s, para 0,18 s antes e, com o herói nas costas, escolhe golpe giratório (Cavaleiro do Crisol, Margit). Pior caso andando: 46°.
+- **Fácil:** ele lutava sempre no nível 10. Agora todo chefe luta no nível do herói que passou do dele (Diablo 4), nunca abaixo do próprio. Vida do cavaleiro 2.600 → 3.700 e do rei 2.700 → 3.900 (a ordem de força é do dono); dano das adagas +35% e da espada +15%, com o mesmo teto de 99. Números do Claude.
+- **Medido no `boss_arena`, nível 20 com o set dele, sem poção:** quem rola na hora certa matava em 28 a 35 s perdendo 7 a 23% da vida; agora são uns 75 s e perde a vida inteira. Quem só roda em volta cortando morre em 21 s.
+
+### P63 — Gráficos em padrão AAA, no estilo do jogo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `graficos/aaa`
+
+- **Pedido:** "Deixe isso como regra pros gráficos do jogo: Atualize todo o pipeline de renderização para padrões AAA. Implemente iluminação baseada em imagem por HDRI, materiais fisicamente baseados (PBR) com mapas de normal e roughness, sombras de contato realistas, profundidade atmosférica, reflexos fisicamente precisos, tone mapping cinematográfico, bloom sutil, anti-aliasing temporal (TAA), motion blur baseado em velocidade e quaisquer outras técnicas relevantes de pós-processamento. Aplique isso de forma consistente em todos os objetos da cena. Preserve a jogabilidade e otimize para desempenho em tempo real. Mas mantendo o estilo do jogo ainda".
+- **Regra:** escrita em `CLAUDE.md`, seção Visual. Vale para tudo que for feito daqui em diante.
+- **Já existe:** PBR com normal em parte dos materiais, SSAO, bloom, Filmic, névoa de profundidade, luz do céu, `ReflectionProbe` nos interiores da vila, SMAA.
+- **Falta:** TAA, motion blur por velocidade, sombra de contato, reflexo no mundo aberto e nas masmorras, tone mapping revisto, e o levantamento dos materiais sem normal ou roughness.
+- **HDRI (decisão do Claude):** a luz por imagem sai do céu do próprio jogo. Uma foto HDRI fixa brigaria com o ciclo de dia e noite.
 
 ## 5. Pendente (entra nas próximas versões)
 

@@ -6,6 +6,20 @@ extends RefCounted
 
 ## Chance de seguir na corrente quando algum golpe alcança. Número do Claude, dono não escolheu.
 const GO_ON: float = 0.8
+## Com o herói mais longe que isto da frente dele (graus), ele está nas costas. Número do Claude.
+const BEHIND: float = 100.0
+
+
+## Com o herói (prey) nas costas do chefe, só os golpes de names que pegam em volta, se
+## algum alcança: rodar para trás dele não é lugar seguro (o Cavaleiro do Crisol, a Margit).
+static func against(names: Array, moves: Dictionary, boss: Node3D, prey: Node3D) -> Array:
+	var to_prey: Vector3 = (prey.global_position - boss.global_position) * Vector3(1.0, 0.0, 1.0)
+	var is_behind: bool = boss.global_basis.z.angle_to(to_prey) > deg_to_rad(BEHIND)
+	var around: Array = names.filter(
+		func(move: StringName) -> bool: return moves[move]["strikes"][0].w >= 360.0
+	)
+
+	return around if is_behind and not around.is_empty() else names
 
 
 ## Um golpe de names (nomes em moves), sorteado pelo peso; last só se for o único.

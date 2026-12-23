@@ -125,7 +125,7 @@ func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
 	var caster: Node3D = autofree(Node3D.new())
 	var most: float = BossCatalog.of(&"boss_2")["health"] * BossVitals.BLOW_CAP
 	var held: float = (
-		100.0 * BossCatalog.of(&"boss_2")["magic_share"] * HeroLevel.boss_share(&"boss_2")
+		100.0 * BossCatalog.of(&"boss_2")["magic_share"] * HeroLevel.boss_share(_boss.level)
 	)
 
 	_wake()

@@ -211,7 +211,10 @@ func _press_key(key: Key) -> void:
 
 func test_every_name_fits_its_card_whole_with_the_largest_count() -> void:
 	var items: Array = (
-		ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys() + BossPrizes.ITEMS.keys()
+		ItemCatalog.ITEMS.keys()
+		+ GatheredItems.ITEMS.keys()
+		+ BossPrizes.ITEMS.keys()
+		+ Jewels.ITEMS.keys()
 	)
 
 	for item: StringName in items:
