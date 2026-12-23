@@ -68,8 +68,9 @@ const GROVE: Array[int] = [
 const GROVE_TREES: Vector2i = Vector2i(3, 5)
 const GROVE_BUSHES: int = 5
 const GROVE_REACH: float = 9.0
-## Metros que as árvores deixam livres de cada lado da estrada.
-const GROVE_ROAD: float = 7.0
+## Metros que as árvores deixam livres de cada lado da estrada. A distância à estrada só é medida
+## até WildsRoadMap.REACH: um valor daí para cima não deixaria nascer árvore nenhuma.
+const GROVE_ROAD: float = 3.5
 
 var _tufts: FastNoiseLite = FastNoiseLite.new()
 ## Trilhas pisadas: de (x, y) até (z, w).

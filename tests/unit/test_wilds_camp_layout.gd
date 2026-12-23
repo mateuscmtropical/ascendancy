@@ -10,6 +10,9 @@ const BODY: float = 0.5
 const STEP: float = 1.0
 ## Chão que sobe menos do que isto (m) atrás de uma pedra é planície.
 const HILL_RISE: float = 8.0
+## Quantos metros atrás do meio de um paredão se mede o pé do morro, e o mínimo que ele sobe ali.
+const BEHIND: float = 9.0
+const BANK: float = 4.0
 ## Até onde os bandos do acampamento nascem (CreatureWildSites: 60% do raio de 110 m).
 const BAND_REACH: float = 66.0
 const NEIGHBORS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
@@ -123,6 +126,37 @@ func test_rock_stands_only_where_a_hill_leans_on_the_camp() -> void:
 				)
 
 
+## The rock holds back the foot of the hill: it is not a wall standing loose on a meadow.
+func test_the_foot_of_the_hill_comes_down_to_the_rock() -> void:
+	for camp in _camps:
+		var levels: Array[float] = []
+
+		for rock: Array in _ring_rocks(camp):
+			var out: Vector2 = (rock[1] - camp.center).normalized()
+
+			levels.append(_rise_at(camp, rock[1] + out * BEHIND))
+			assert_almost_eq(_rise_at(camp, rock[1]), 0.0, 0.5, "%s: its front is flat" % camp.name)
+
+		if not levels.is_empty():
+			levels.sort()
+			@warning_ignore("integer_division")
+			assert_gt(levels[levels.size() / 2], BANK, "%s: earth behind the rock" % camp.name)
+
+
+func test_the_road_stays_low_and_groves_stand_outside() -> void:
+	for camp in _camps:
+		var trees: Array = camp.layout.plants.filter(
+			func(plant: Array) -> bool: return plant[0] in WildsOutlawLayout.GROVE
+		)
+
+		assert_gt(trees.size(), 12, "%s: groves around it" % camp.name)
+
+		for meters in range(20, 60, 2):
+			var spot: Vector2 = camp.center + _gate_way(camp) * meters
+
+			assert_almost_eq(camp.layout.relief(spot), 0.0, 0.05, camp.name)
+
+
 func test_a_camp_on_the_plain_is_fenced_all_around_and_one_by_a_hill_leans_on_its_rock() -> void:
 	var kinds: Dictionary[bool, bool] = {}
 
@@ -211,6 +245,27 @@ func _is_free(camp: WildsPlace, cell: Vector2i) -> bool:
 	return camp.layout.houses.all(
 		func(lot: WildsPlaceLot) -> bool: return lot.distance_to(spot) > BODY
 	)
+
+
+func _gate_way(camp: WildsPlace) -> Vector2:
+	return WildsPlacePlan.side_toward(camp, Vector2.ZERO)
+
+
+## Os paredões da roda, sem a pedra solta da encosta.
+func _ring_rocks(camp: WildsPlace) -> Array:
+	var rocks: Array = []
+
+	for part in WildsPlaceProbe.ROCKS:
+		for rock: Array in _pieces(camp, part):
+			if rock[1].distance_to(camp.center) < camp.core_half * 1.08:
+				rocks.append(rock)
+
+	return rocks
+
+
+## Quanto o chão desenhado fica acima do chão do acampamento.
+func _rise_at(camp: WildsPlace, spot: Vector2) -> float:
+	return _terrain.height_at(spot.x, spot.y) - camp.floor_at(spot.x, spot.y)
 
 
 func _gate_cell(camp: WildsPlace) -> Vector2i:

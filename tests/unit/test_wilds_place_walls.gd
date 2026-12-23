@@ -336,7 +336,11 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 		for index in chunk.places[part].size() / WildsChunk.TRANSFORM_FLOATS:
 			var at: Vector3 = WildsPlaceView._transform_at(chunk.places[part], index).origin
 			var out: float = maxf(maxf(-at.x, -at.z), maxf(at.x, at.z) - WildsChunk.SIZE)
-			var floor_here: float = place.floor_at(origin.x + at.x, origin.z + at.z)
+			# Fora do miolo a peça assenta no chão desenhado, que sobe com o morro.
+			var spot: Vector2 = Vector2(origin.x + at.x, origin.z + at.z)
+			var floor_here: float = maxf(
+				place.floor_at(spot.x, spot.y), _terrain.height_at(spot.x, spot.y)
+			)
 
 			worst_out = maxf(worst_out, out)
 			worst_lift = maxf(worst_lift, at.y - floor_here)

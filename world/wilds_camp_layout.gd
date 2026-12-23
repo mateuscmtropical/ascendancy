@@ -2,11 +2,12 @@ class_name WildsCampLayout
 extends WildsOutlawLayout
 ## A planta de um acampamento de bandidos: uma parada de tropeiros que o bando tomou e cercou. A
 ## paliçada fecha a volta inteira, com bosque por fora; onde um morro encosta no acampamento
-## (WildsPlace.is_hill_toward) a pedra dele faz o muro daquele lado, e só daquele (o dono, 23/12: na
-## planície paredão não faz sentido). A estrada de terra entra pelo portal e acaba na fogueira;
-## barracas, rancho e carga roubada ficam em volta dela, cada um ligado por uma trilha pisada. Tudo
-## sai do sorteio do lugar (o centro dele): não há dois iguais, e onde o miolo tem patamar nada
-## grande cai na rampa. Os números são do Claude, o dono não escolheu.
+## (WildsPlace.is_hill_toward) a pedra dele faz o muro daquele lado, e só daquele (o dono, 23/12:
+## na planície paredão não faz sentido): o pé do morro desce até as costas da pedra, que o segura.
+## A estrada de terra entra pelo portal e acaba na fogueira; barracas, rancho e carga roubada ficam
+## em volta dela, cada um ligado por uma trilha pisada. Tudo sai do sorteio do lugar (o centro
+## dele): não há dois iguais, e onde o miolo tem patamar nada grande cai na rampa. Os números são
+## do Claude, o dono não escolheu.
 
 ## Raio médio da roda de paliçada e paredões (partes da metade do miolo) e o quanto ele ondula.
 const RING_SHARE: float = 0.86
@@ -21,6 +22,14 @@ const FENCE_PIECE: float = 4.0
 const GATE_FENCE: float = 9.0
 const ROCK_JOIN: float = 1.0
 const MIN_ROCKS: float = 9.0
+## O pé do morro atrás dos paredões: a altura dele, a que distância da roda começa e acaba de
+## subir, a partir de que parte do anel de mistura ele se desfaz na encosta natural, em quantos
+## radianos ele some para os lados e entre quantos metros do eixo do portal ele cede à estrada.
+const BANK_HEIGHT: float = 6.0
+const BANK_RISE: Vector2 = Vector2(2.0, 12.0)
+const BANK_END: float = 0.35
+const BANK_SIDES: float = 0.4
+const BANK_ROAD: Vector2 = Vector2(9.0, 22.0)
 ## O que fica em volta da fogueira: [peça, raio (partes da metade do miolo), ângulo a partir do
 ## portal (graus, para qualquer lado), quantas]. As maiores e o saque primeiro, para terem onde
 ## caber.
@@ -44,13 +53,14 @@ const WIDENING: Vector2 = Vector2(0.14, 90.0)
 const WORN_SHARE: Vector2 = Vector2(0.46, 0.76)
 const ROAD_HALF: float = 1.7
 const ROAD_REACH: float = 58.0
-## Bosques (ou pedras, do lado do morro) em volta, e moitas no pé da roda.
-const GROVES: int = 11
+## Bosques (e pedras, do lado do morro) em volta, a que distância (partes do raio da roda), e moitas
+## no pé dela.
+const GROVES: int = 18
+const GROVE_SHARE: Vector2 = Vector2(1.5, 2.9)
 const BUSHES: int = 30
 ## O que sobra do morro na encosta, atrás dos paredões.
 const OUTCROPS: Array[int] = [
 	WildsOutlawParts.Part.ROCK_SLAB,
-	WildsOutlawParts.Part.ROCK_TOWER,
 	WildsOutlawParts.Part.ROCK_SLAB,
 	WildsOutlawParts.Part.ROCK_SHORT,
 ]
@@ -59,6 +69,8 @@ const LOOSE_CLUTTER: int = 14
 
 var _ring: float
 var _phases: Vector2
+## Os paredões de pé: do ângulo x ao y, contados do portal.
+var _rocky: Array[Vector2] = []
 
 
 static func of(of_place: WildsPlace) -> WildsCampLayout:
@@ -69,6 +81,41 @@ static func of(of_place: WildsPlace) -> WildsCampLayout:
 	layout._draw()
 
 	return layout
+
+
+## O pé do morro atrás dos paredões.
+func relief(spot: Vector2) -> float:
+	var away: Vector2 = spot - place.center
+	var angle: float
+	var out: float
+	var nearest: float = INF
+
+	if _rocky.is_empty() or place.distance_to_core(spot.x, spot.y) >= place.ring:
+		return 0.0
+
+	angle = _angle_of(spot)
+	out = away.length() - _ring_at(angle)
+
+	if out <= BANK_RISE.x:
+		return 0.0
+
+	for span in _rocky:
+		nearest = minf(nearest, maxf(maxf(span.x - angle, angle - span.y), 0.0))
+
+	return (
+		BANK_HEIGHT
+		* smoothstep(BANK_RISE.x, BANK_RISE.y, out)
+		* (1.0 - smoothstep(0.0, BANK_SIDES, nearest))
+		* (
+			1.0
+			- smoothstep(place.ring * BANK_END, place.ring, place.distance_to_core(spot.x, spot.y))
+		)
+		* (
+			1.0
+			if away.dot(_gate) < 0.0
+			else smoothstep(BANK_ROAD.x, BANK_ROAD.y, absf(away.dot(_side)))
+		)
+	)
 
 
 ## Terra gasta em volta da fogueira, com beira irregular, e nas trilhas.
@@ -102,6 +149,13 @@ func _draw() -> void:
 ## Ponto a `angle` radianos do portal e `share` do raio da roda naquele ângulo.
 func _polar(angle: float, share: float) -> Vector2:
 	return at(cos(angle) * _ring_at(angle) * share, sin(angle) * _ring_at(angle) * share)
+
+
+## O contrário de _polar: o ângulo do ponto, de 0 a TAU a partir do portal.
+func _angle_of(spot: Vector2) -> float:
+	var away: Vector2 = spot - place.center
+
+	return fposmod(atan2(away.dot(_side), away.dot(_gate)), TAU)
 
 
 func _ring_at(angle: float) -> float:
@@ -191,6 +245,11 @@ func _raise_ring() -> void:
 		)
 
 		_raise_fence(line, fenced, start)
+		_rocky.append(
+			Vector2(
+				_angle_of(line.sample_baked(start)), _angle_of(line.sample_baked(start + width))
+			)
+		)
 
 		for rock in rocks:
 			_put_rock(rock, line.sample_baked(start), line.sample_baked(start + _rock_reach(rock)))
@@ -309,14 +368,14 @@ func _loose_spot() -> Vector2:
 	return _polar(random.randf() * TAU, random.randf_range(0.14, WORN_SHARE.x))
 
 
-## Fora da roda. Do lado do morro, pedra solta subindo a encosta atrás dos paredões; nos outros,
-## bosques de árvores e moitas. O relevo ali já volta ao natural, e tudo assenta nele.
+## Fora da roda: bosques de árvores e moitas, e do lado do morro também pedra solta na encosta. O
+## relevo ali já volta ao natural, e tudo assenta nele.
 func _scatter_outside() -> void:
 	for index in GROVES:
-		var angle: float = lerpf(0.55, TAU - 0.55, (index + random.randf()) / GROVES)
-		var spot: Vector2 = _polar(angle, random.randf_range(1.5, 2.2))
+		var angle: float = lerpf(0.45, TAU - 0.45, (index + random.randf()) / GROVES)
+		var spot: Vector2 = _polar(angle, random.randf_range(GROVE_SHARE.x, GROVE_SHARE.y))
 
-		if is_hillside(spot):
+		if is_hillside(spot) and index % 2 == 0:
 			_put_outcrop(spot)
 		else:
 			_plant_grove(spot)
