@@ -34,9 +34,20 @@ const CHEST_AT: Vector3 = Vector3(6.1, 19.56, -83.9)
 const CHEST_TURN: float = 125.0
 const CHEST_LOOT: Dictionary[StringName, int] = {&"mana_crystal": 1, &"health_potion": 2}
 const CHEST_COINS: int = 80
+## Pedra e reboco com limo e sujeira no pé dos muros, medido do caminho mais perto: um ponto da rua
+## a cada tantos do gerador, e a escada da padeira do pé ao topo.
+const AGED_MATERIALS: Array[ShaderMaterial] = [
+	preload("res://art/materials/haven_stone.tres"),
+	preload("res://art/materials/haven_plaster.tres"),
+]
+const STRETCH_POINTS: int = 4
+const BAKERS_STEPS: Array[Vector3] = [Vector3(-11.6, 1.7, -30.0), Vector3(-11.6, 14.0, -62.0)]
 
 var chest: DungeonChest
 var folk: GlasshavenFolk = GlasshavenFolk.new()
+var crowd: HavenCrowd
+var back_folk: HavenBackFolk
+var hens: HavenHens
 var doves: SquareDoves = SquareDoves.new()
 
 var _day_night: DayNightCycle
@@ -53,11 +64,14 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 		GlasshavenSite.GATE.y
 	)
 
+	_age_the_walls()
+
 	for piece: String in GlasshavenSite.document()["pieces"]:
 		_raise(piece)
 
 	add_child(GlasshavenProps.new(place.layout.relief))
 	add_child(LampRow.new(_lamps(), day_night))
+	add_child(HavenLamps.of(place, position, day_night))
 
 	for hearth in GlasshavenSite.spots_of("fires"):
 		_kindle(hearth)
@@ -73,6 +87,14 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	folk.listener = listener
 	folk.places = [place]
 	add_child(folk)
+	crowd = HavenCrowd.new(place, listener)
+	add_child(crowd)
+	back_folk = HavenBackFolk.new(place, listener)
+	add_child(back_folk)
+	hens = HavenHens.new(place, listener, day_night)
+	add_child(hens)
+	add_child(HavenAlleyLights.lanterns(place, listener, day_night))
+	add_child(HavenAlleyLights.hearths(place, listener))
 	doves.listener = listener
 	doves.day_night = day_night
 	add_child(doves)
@@ -82,6 +104,30 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 ## Um ponto da planta (leste, norte, altura) neste nó.
 static func spot(east: float, north: float, height: float) -> Vector3:
 	return Vector3(east, height, -north)
+
+
+## O caminho em trechos (começo e fim, no mundo), de onde sai a altura do pé de cada muro.
+func stretches() -> PackedVector3Array:
+	var street: Array[Vector3] = GlasshavenSite.street()
+	var found: PackedVector3Array = PackedVector3Array()
+
+	for first in range(0, street.size() - 1, STRETCH_POINTS):
+		found.append(position + street[first])
+		found.append(position + street[mini(first + STRETCH_POINTS, street.size() - 1)])
+
+	for end in BAKERS_STEPS:
+		found.append(position + end)
+
+	return found
+
+
+func _age_the_walls() -> void:
+	var ends: PackedVector3Array = stretches()
+
+	for material in AGED_MATERIALS:
+		material.set_shader_parameter(&"stretches", ends)
+		@warning_ignore("integer_division")
+		material.set_shader_parameter(&"stretch_count", ends.size() / 2)
 
 
 func _raise(piece: String) -> void:

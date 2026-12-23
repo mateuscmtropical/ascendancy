@@ -16,14 +16,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
 
+import haven_alleys as alleys  # noqa: E402
 import haven_arches as arches  # noqa: E402
 import haven_buildings as houses  # noqa: E402
+import haven_crafts as crafts  # noqa: E402
 import haven_ground as ground  # noqa: E402
 import haven_homes as homes  # noqa: E402
 import haven_plan as plan  # noqa: E402
+import haven_shops as shops  # noqa: E402
 import haven_works as works  # noqa: E402
+import haven_trees as trees
+import haven_yards as yards  # noqa: E402
 from haven_mesh import OUTPUT_DIR, Mesh  # noqa: E402
 
+# Drawn once and repeated by the game along its own lines: nothing of theirs goes into plan.json.
+# SMALL: seen near only, one surface each, hundreds of them (world/wilds_alley_parts.gd).
+SMALL = {**alleys.WALL_PIECES, **crafts.CRAFT_PIECES, **yards.HOME_PIECES, **trees.TREES}
+REPEATED = {**arches.PIECES, **shops.PIECES, **SMALL}
 TOWER_AT = (16.6, 35.4, 5.0)
 ARCH_AT = plan.mark(7.4, 61.4)
 
@@ -146,14 +155,15 @@ def home(name: str, mesh: Mesh) -> dict:
 
 def build(name: str) -> tuple:
     started = time.time()
-    draw, base = (arches.PIECES[name], -100.0) if name in arches.PIECES else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
+    draw, base = (REPEATED[name], -100.0) if name in REPEATED else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
+    base = 0.0 if name in SMALL else base
     reports, found = [], {}
 
-    for detail in (True, False):
-        mesh = Mesh(name if detail else f"{name}_far", detail, base)
+    for detail in (True,) if name in shops.PIECES or name in SMALL else (True, False):
+        mesh = Mesh(name if detail else f"{name}_far", detail, base, name in SMALL)
         found = draw(mesh) or found
 
-        if not detail or name in arches.PIECES:
+        if not detail or name in REPEATED:
             mesh.solids, mesh.grounds = [], []
 
         reports.append(mesh.finish())
@@ -164,8 +174,8 @@ def build(name: str) -> tuple:
 
 
 def main() -> None:
-    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES or argument in arches.PIECES]
-    names = arguments or [*PIECES, *HOMES, *arches.PIECES]
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES or argument in REPEATED]
+    names = arguments or [*PIECES, *HOMES, *REPEATED]
     path = OUTPUT_DIR / "plan.json"
     document = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"pieces": {}}
 
@@ -176,10 +186,10 @@ def main() -> None:
             results = pool.map(build, names, 1)
 
     for name, reports, kept, seconds in results:
-        if name not in arches.PIECES:  # those the game repeats along world/long_arches.gd
+        if name not in REPEATED:
             document["pieces"][name] = kept
 
-        print(f"BUILT {name}: near {reports[0]} far {reports[1]['triangles']} in {seconds:.0f} s")
+        print(f"BUILT {name}: near {reports[0]} far {reports[-1]['triangles']} in {seconds:.0f} s")
 
     document["pieces"] = {name: document["pieces"].get(name, {}) for name in [*PIECES, *HOMES]}
     grid = plan.world_grid()
