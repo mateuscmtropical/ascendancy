@@ -50,9 +50,9 @@ Shader sem normal nem sempre é defeito: vidro, fumaça e fogo entram na lista.
 - **TAA**: pronto (`use_taa`). Rastro esperado em material transparente (magia, fumaça, água: não grava vetor) e
   em vértice movido por uniform ou global de script. Vento por TIME na relva tem vetor certo. O manual avisa de
   defeito em partícula e malha com esqueleto.
-- **Motion blur**: não existe. Pede CompositorEffect com `needs_motion_vectors`; roda antes do TAA e do tonemap.
-- **Sombra de contato**: não existe no 4.7 (a documentação "stable" já é a 4.8, que tem). CompositorEffect ou
-  subir o motor, decisão do dono.
+- **Motion blur**: não existe no motor. Pede CompositorEffect com `needs_motion_vectors`; roda antes do TAA e do tonemap.
+- **Sombra de contato**: não existe no 4.7 (a documentação "stable" já é a 4.8, que tem). Feita com CompositorEffect;
+  se o jogo subir para o 4.8, usar a dele.
 - **SSR**: pronto (`ssr_enabled`), meia resolução por padrão. Não reflete transparente; só rende com roughness feito.
 - **Tonemap**: Filmic, ACES e AgX prontos. Hoje Filmic com white 1.4, que estoura o claro (o manual sugere 6 ou mais).
 - **IBL**: já vem do céu do jogo (incremental, 128 px). Falta ReflectionProbe em masmorra e mundo aberto.
@@ -74,10 +74,21 @@ para 4 e 6, e fps com 3 gravações e mediana. A mata já marcava 86 e 81 fps em
 
 ## Onde parou
 
-- Feito: opções TAA e Motion blur em `core/game_settings.gd`, desligadas, com teste escrito.
-- Os testes foram mandados ao Colab e o resultado não tinha chegado: rodar `test_game_settings.gd` e
-  `test_effect_prewarm.gd`. O gdlint também não rodou.
-- **Motion blur ainda não faz nada**: a opção já aparece no menu. Não juntar o ramo antes do efeito, ou tirar a linha.
-- Incerto: o style-bible proíbe AgX/ACES como padrão, normal no rosto e pedra sem roughness; conferir com a regra nova.
+- Feito, no menu e desligados por decisão do dono (23/12): TAA e motion blur (`features/sky/motion_blur.gd`).
+- Feito e ligado: **sombra de contato** do sol e da lua (`features/sky/contact_shadow.gd`), própria, pela profundidade
+  já desenhada, até 32 m. Com MSAA roda depois dos transparentes, porque a imagem só fica pronta lá. Limite: escurece
+  um pouco também o que já está na sombra, e só vê o que está na tela.
+- Feito, no menu e desligado: **reflexo de tela** (`ssr_enabled`). Aparece em vidro, metal e pano liso.
+- Quem põe os efeitos no mundo e conta onde está a luz é `features/sky/world_compositor.gd`.
 
-Falta, em ordem: testes e gdlint, depois o plano de 1 a 7 (as fotos e o fps pedem placa).
+Custo na T4 em 1080p, opções do dono, tempo de placa por quadro:
+
+| lugar | sem os dois | sombra de contato | reflexo |
+|---|---|---|---|
+| mata | 12,9 a 13,1 ms | 13,6 ms | 13,9 ms |
+| rua, andando | 8,8 a 8,9 ms | 9,2 ms | 9,5 ms |
+| rua, parado | 7,1 ms | 7,5 ms | 7,8 ms |
+| avenida, andando | 8,4 a 8,5 ms | 8,9 ms | 9,2 ms |
+| avenida, parado | 5,6 a 5,7 ms | 6,1 ms | 6,3 ms |
+
+Incerto: o style-bible proíbe AgX/ACES como padrão, normal no rosto e pedra sem roughness; conferir com a regra nova.
