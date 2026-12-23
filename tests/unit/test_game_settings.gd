@@ -72,7 +72,11 @@ func test_taa_turns_on_and_off_in_the_game_view() -> void:
 
 func test_motion_effects_start_off_and_keep_the_choice() -> void:
 	for setting in MOTION_EFFECTS:
-		assert_true(setting in GameSettings.settings_in(GameSettings.Section.GRAPHICS))
+		assert_eq(
+			setting in GameSettings.settings_in(GameSettings.Section.GRAPHICS),
+			setting not in GameSettings.UNFINISHED_SETTINGS,
+			"the menu only offers what exists"
+		)
 		assert_eq(GameSettings.DEFAULT_OPTION[setting], 0)
 
 		GameSettings.choose(setting, 1)

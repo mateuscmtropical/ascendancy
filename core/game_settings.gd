@@ -58,6 +58,8 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.EFFECTS_VOLUME: Section.AUDIO,
 	Setting.MUSIC_VOLUME: Section.AUDIO,
 }
+## Kept out of the menu while the effect behind the choice does not exist (P63).
+const UNFINISHED_SETTINGS: Array[Setting] = [Setting.MOTION_BLUR]
 const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.MONITOR: "Monitor",
 	Setting.WINDOW_MODE: "Window mode",
@@ -217,6 +219,7 @@ func _ready() -> void:
 	_use_saved_settings_in_main_scene.call_deferred()
 
 
+## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
@@ -225,6 +228,9 @@ func settings_in(section: Section) -> Array[Setting]:
 			func(setting: Setting) -> bool: return SECTION_BY_SETTING[setting] == section
 		)
 	)
+
+	for setting in UNFINISHED_SETTINGS:
+		settings.erase(setting)
 
 	return settings
 
