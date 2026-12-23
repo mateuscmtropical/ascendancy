@@ -44,10 +44,11 @@ func accept(quest: QuestCatalog.Quest) -> void:
 	changed.emit(quest)
 
 
-## Um bicho da espécie caiu pelas mãos do jogador: conta para toda missão aceita que o pede.
-func count_kill(species: Creature.Species) -> void:
+## Um bicho da espécie caiu pelas mãos do jogador: conta para toda missão aceita que o pede. fallen
+## é o próprio bicho, para a missão que só vale um bando (QuestCatalog, "band").
+func count_kill(species: Creature.Species, fallen: Node = null) -> void:
 	for quest in running():
-		if state_of(quest) == State.ACTIVE and QuestCatalog.counts(quest, species):
+		if state_of(quest) == State.ACTIVE and QuestCatalog.counts(quest, species, fallen):
 			_advance(quest)
 
 
