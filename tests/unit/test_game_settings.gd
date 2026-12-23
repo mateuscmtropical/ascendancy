@@ -88,6 +88,16 @@ func test_the_trail_is_as_long_at_any_frame_rate() -> void:
 		assert_almost_eq(MotionBlur.strength_at(1.0 / rate) / rate, trail, 0.0001, "%d fps" % rate)
 
 
+func test_contact_shadows_start_on_and_turn_off_in_the_menu() -> void:
+	assert_eq(GameSettings.DEFAULT_OPTION[GameSettings.Setting.CONTACT_SHADOWS], 1)
+
+	GameSettings.choose(GameSettings.Setting.CONTACT_SHADOWS, 0)
+	assert_false(ContactShadow.is_on())
+
+	GameSettings.choose(GameSettings.Setting.CONTACT_SHADOWS, 1)
+	assert_true(ContactShadow.is_on())
+
+
 func test_motion_effects_start_off_and_keep_the_choice() -> void:
 	for setting in MOTION_EFFECTS:
 		assert_has(GameSettings.settings_in(GameSettings.Section.GRAPHICS), setting)

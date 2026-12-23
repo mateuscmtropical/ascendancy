@@ -6,6 +6,7 @@ extends Node3D
 ## planta (metros a partir do portão; em Westfold, do meio do elo, de frente para ele)
 ## [--models=<peça,peça> [--art=<pasta de art/>]] [--time-of-day=<0 a 1>]. Sem --models monta o
 ## lugar com o chão, a gente e as luzes, e --around=<x,norte> escolhe o meio do chão mostrado.
+## --contact liga a sombra de contato e --ssr o reflexo de tela.
 ## Imprime desenhos e triângulos de cada vista.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -25,6 +26,9 @@ func _ready() -> void:
 	var folder: String = _argument("--art=", "glasshaven")
 
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	add_child(WorldCompositor.new($WorldEnvironment, $DayNight.sun))
+	ContactShadow.set_on("--contact" in OS.get_cmdline_user_args())
+	$WorldEnvironment.environment.ssr_enabled = "--ssr" in OS.get_cmdline_user_args()
 
 	for model in models:
 		add_child((load(MODEL_PATH % [folder, model]) as PackedScene).instantiate())

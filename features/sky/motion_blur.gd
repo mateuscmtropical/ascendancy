@@ -1,5 +1,5 @@
 class_name MotionBlur
-extends CompositorEffect
+extends "res://features/sky/screen_effect.gd"
 ## Rastro de movimento na imagem 3D (P63): cada ponto é a média do caminho que fez no quadro,
 ## lido do vetor de movimento que o motor grava. Desligado não custa nada: o motor só grava os
 ## vetores com o efeito ligado. Roda antes do tom e do brilho, na luz de verdade.
@@ -10,7 +10,6 @@ extends CompositorEffect
 const SHUTTER: float = 0.4
 const LONGEST: float = 0.025
 const FRAME_SECONDS: float = 1.0 / 60.0
-const GROUP: int = 8
 const CONTEXT: StringName = &"motion_blur"
 const COPY: StringName = &"copy"
 ## pass 0: faz o rastro na cópia; pass 1: devolve a cópia à imagem.
@@ -88,12 +87,7 @@ void main() {
 }
 """
 
-static var _shared: Compositor
-
-var _device: RenderingDevice
-var _shader: RID
-var _pipeline: RID
-var _sampler: RID
+static var _shared: MotionBlur
 
 
 func _init() -> void:
@@ -103,28 +97,20 @@ func _init() -> void:
 	enabled = false
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _device != null:
-		for resource: RID in [_shader, _sampler]:
-			if resource.is_valid():
-				RenderingServer.free_rid(resource)
-
-
-## O compositor do mundo, um só no jogo todo: quem tem WorldEnvironment põe este.
-static func compositor() -> Compositor:
+## O mesmo no jogo todo: o menu liga e desliga, e o WorldCompositor o põe no mundo.
+static func shared() -> MotionBlur:
 	if _shared == null:
-		_shared = Compositor.new()
-		_shared.compositor_effects = [MotionBlur.new()]
+		_shared = MotionBlur.new()
 
 	return _shared
 
 
 static func set_on(is_on: bool) -> void:
-	compositor().compositor_effects[0].enabled = is_on
+	shared().enabled = is_on
 
 
 static func is_on() -> bool:
-	return compositor().compositor_effects[0].enabled
+	return shared().enabled
 
 
 ## Quanto do vetor do quadro vira rastro: a mesma imagem a 30 e a 120 quadros por segundo.
@@ -136,7 +122,7 @@ static func strength_at(frame_seconds: float) -> float:
 func _render_callback(_type: int, data: RenderData) -> void:
 	var buffers: RenderSceneBuffersRD = data.get_render_scene_buffers() as RenderSceneBuffersRD
 
-	if buffers == null or not _is_built():
+	if buffers == null or not _is_built(SHADER):
 		return
 
 	var size: Vector2i = buffers.get_internal_size()
@@ -162,65 +148,13 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var copy: RID = buffers.get_texture_slice(CONTEXT, COPY, 0, 0, 1, 1)
 
 	if velocity.is_valid():
-		_dispatch(size, [color, velocity, copy], 0)
-		_dispatch(size, [copy, velocity, color], 1)
+		_dispatch(size, [color, velocity], copy, _settings_of(size, 0))
+		_dispatch(size, [copy, velocity], color, _settings_of(size, 1))
 
 
-func _is_built() -> bool:
-	if _pipeline.is_valid():
-		return true
-
-	_device = RenderingServer.get_rendering_device()
-
-	if _device == null:
-		return false
-
-	var source: RDShaderSource = RDShaderSource.new()
-	var state: RDSamplerState = RDSamplerState.new()
-
-	source.source_compute = SHADER
-	_shader = _device.shader_create_from_spirv(_device.shader_compile_spirv_from_source(source))
-	state.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
-	state.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
-	_sampler = _device.sampler_create(state)
-	_pipeline = _device.compute_pipeline_create(_shader)
-
-	return _pipeline.is_valid()
-
-
-## textures: a imagem lida, o vetor de movimento e a imagem escrita.
-func _dispatch(size: Vector2i, textures: Array[RID], is_copy: int) -> void:
+func _settings_of(size: Vector2i, is_copy: int) -> PackedByteArray:
 	var frame_seconds: float = 1.0 / maxf(Engine.get_frames_per_second(), 1.0)
 	var numbers: PackedFloat32Array = [size.x, size.y, strength_at(frame_seconds), LONGEST]
 	var flags: PackedInt32Array = [is_copy, 0, 0, 0]
-	var settings: PackedByteArray = numbers.to_byte_array() + flags.to_byte_array()
-	var uniforms: Array[RDUniform] = [
-		_sampled(0, textures[0]), _sampled(1, textures[1]), RDUniform.new()
-	]
 
-	uniforms[2].uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
-	uniforms[2].binding = 2
-	uniforms[2].add_id(textures[2])
-
-	var list: int = _device.compute_list_begin()
-
-	_device.compute_list_bind_compute_pipeline(list, _pipeline)
-	_device.compute_list_bind_uniform_set(
-		list, UniformSetCacheRD.get_cache(_shader, 0, uniforms), 0
-	)
-	_device.compute_list_set_push_constant(list, settings, settings.size())
-	_device.compute_list_dispatch(
-		list, ceili(size.x / float(GROUP)), ceili(size.y / float(GROUP)), 1
-	)
-	_device.compute_list_end()
-
-
-func _sampled(binding: int, texture: RID) -> RDUniform:
-	var uniform: RDUniform = RDUniform.new()
-
-	uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
-	uniform.binding = binding
-	uniform.add_id(_sampler)
-	uniform.add_id(texture)
-
-	return uniform
+	return numbers.to_byte_array() + flags.to_byte_array()
