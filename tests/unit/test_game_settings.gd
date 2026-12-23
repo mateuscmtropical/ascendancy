@@ -70,13 +70,27 @@ func test_taa_turns_on_and_off_in_the_game_view() -> void:
 	assert_false(get_viewport().use_taa)
 
 
+func test_motion_blur_turns_the_effect_of_the_world_on_and_off() -> void:
+	assert_false(MotionBlur.is_on())
+
+	GameSettings.choose(GameSettings.Setting.MOTION_BLUR, 1)
+	assert_true(MotionBlur.is_on())
+
+	GameSettings.choose(GameSettings.Setting.MOTION_BLUR, 0)
+	assert_false(MotionBlur.is_on())
+
+
+## O vetor de um quadro lento é mais comprido: a parte dele que vira rastro encolhe junto.
+func test_the_trail_is_as_long_at_any_frame_rate() -> void:
+	var trail: float = MotionBlur.strength_at(1.0 / 60.0) / 60.0
+
+	for rate: float in [40.0, 90.0, 120.0]:
+		assert_almost_eq(MotionBlur.strength_at(1.0 / rate) / rate, trail, 0.0001, "%d fps" % rate)
+
+
 func test_motion_effects_start_off_and_keep_the_choice() -> void:
 	for setting in MOTION_EFFECTS:
-		assert_eq(
-			setting in GameSettings.settings_in(GameSettings.Section.GRAPHICS),
-			setting not in GameSettings.UNFINISHED_SETTINGS,
-			"the menu only offers what exists"
-		)
+		assert_has(GameSettings.settings_in(GameSettings.Section.GRAPHICS), setting)
 		assert_eq(GameSettings.DEFAULT_OPTION[setting], 0)
 
 		GameSettings.choose(setting, 1)
