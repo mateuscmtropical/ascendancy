@@ -122,6 +122,9 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	mage.alert()
 	_run(mage, 0.3)
 	assert_true(mage.tactics.is_mending())
+	assert_eq(
+		mage.find_children("*", "CPUParticles3D", false, false).size(), 1, "motes show the mending"
+	)
 
 	mage.vitals.take_damage(5.0)
 	_run(mage, ArmorTactics.MEND_SECONDS)
