@@ -5,6 +5,8 @@ extends GutTest
 
 const MOST_MASS_TRIANGLES: int = 260
 const SAMPLES: int = 400
+## Quanto o balcão pode avançar sobre a calçada.
+const MOST_COUNTER: float = 0.6
 const CUT_BLOCK: float = 40.0
 
 var _place: WildsPlace
@@ -129,3 +131,40 @@ func test_the_yards_grow_grass_and_the_houses_do_not() -> void:
 	assert_true(layout.lawn().has_point(house))
 	assert_false(layout.is_house_ground(_place.center + Vector2(0.0, 20.0)))
 	assert_lt(layout.street_distance(_place.center), 0.0, "the square is paved")
+
+
+func test_the_avenues_have_shops_that_leave_the_street_and_the_doors_free() -> void:
+	var trades: Dictionary[int, int] = {}
+	var on_street: int = 0
+	var adrift: int = 0
+
+	for pieces: Array in _plan._pieces.values():
+		for piece: Array in pieces:
+			if not WildsHavenParts.SHOPS.has(piece[0]):
+				continue
+
+			var spot: Vector2 = piece[1]
+			var out: Vector3 = Basis(Vector3.UP, piece[2]) * Vector3.BACK
+			var front: Vector2 = spot + Vector2(out.x, out.z) * WildsHavenParts.SHOP_BOX.z * 0.5
+			var wall: Vector2 = spot - Vector2(out.x, out.z) * (WildsHavenParts.SHOP_BACK + 0.1)
+			var house: WildsPlaceLot = _plan.house_near(wall)
+
+			trades[piece[0]] = trades.get(piece[0], 0) + 1
+			on_street += int(_plan.street_map.spot_at(front.x, front.y).x < -MOST_COUNTER)
+			adrift += int(house == null or house.distance_to(wall) > 0.05)
+
+	assert_eq(trades.size(), WildsHavenParts.SHOPS.size(), "every trade is there")
+	assert_gt(trades.values().reduce(func(sum: int, more: int) -> int: return sum + more, 0), 40)
+	assert_eq(on_street, 0, "counters out in the street")
+	assert_eq(adrift, 0, "shops with no house behind")
+
+
+func test_a_shop_fits_between_the_door_and_the_corner_of_its_house() -> void:
+	for part: int in WildsHavenParts.HOMES:
+		if part == WildsHavenParts.Part.COTTAGE:
+			continue
+
+		var half: float = WildsHavenParts.HOMES[part]["wide"] * 0.5
+
+		assert_true(WildsHavenParts.SHOP_SIDE.has(part), WildsPlaceParts.name_of(part))
+		assert_gt(half - WildsHavenParts.SHOP_INSET, WildsHavenParts.SHOP_BOX.x * 0.5)

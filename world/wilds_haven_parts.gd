@@ -18,6 +18,12 @@ enum Part {
 	CHANDLER,
 	GLASS_SHOP,
 	CORNER_HOUSE,
+	SHOP_BREAD,
+	SHOP_FRUIT,
+	SHOP_CLOTH,
+	SHOP_FLASK,
+	SHOP_SMITH,
+	SHOP_BOOKS,
 }
 
 const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
@@ -202,6 +208,33 @@ const HOMES: Dictionary[Part, Dictionary] = {
 		"chimney": Vector3(-2.2, 5.0, 4.6),
 	},
 }
+## Frentes de loja que se encostam no térreo de uma casa (tools_src/haven_shops.py). A origem é o
+## meio do balcão, a parede fica SHOP_BACK atrás.
+const SHOPS: Array[Part] = [
+	Part.SHOP_BREAD,
+	Part.SHOP_FRUIT,
+	Part.SHOP_CLOTH,
+	Part.SHOP_FLASK,
+	Part.SHOP_SMITH,
+	Part.SHOP_BOOKS,
+]
+const SHOP_BACK: float = 0.3
+const SHOP_BOX: Vector3 = Vector3(3.0, 2.2, 0.6)
+const SHOP_RANGE: float = 130.0
+## O lado do térreo sem porta nem lanterna, onde cabe a loja: -1 à esquerda de quem olha a casa.
+const SHOP_SIDE: Dictionary[Part, float] = {
+	Part.GATE_INN: 1.0,
+	Part.WELL_HOUSE: 1.0,
+	Part.CLOCK_HOUSE: -1.0,
+	Part.WEAVER_HOUSE: 1.0,
+	Part.HILL_HOUSE: -1.0,
+	Part.INN: -1.0,
+	Part.CHANDLER: -1.0,
+	Part.GLASS_SHOP: -1.0,
+	Part.CORNER_HOUSE: -1.0,
+}
+## Do canto da casa ao meio da loja.
+const SHOP_INSET: float = 1.65
 
 static var _specs: Dictionary[int, Dictionary] = {}
 static var _lock: Mutex = Mutex.new()
@@ -227,7 +260,19 @@ static func eave_of(part: int) -> float:
 	)
 
 
+static func has(part: int) -> bool:
+	return HOMES.has(part) or SHOPS.has(part)
+
+
 static func _make_spec(part: int) -> Dictionary:
+	if SHOPS.has(part):
+		return {
+			"model": MODEL_PATH % (Part.find_key(part) as String).to_lower(),
+			"range": SHOP_RANGE,
+			"shadow": true,
+			"box": SHOP_BOX,
+		}
+
 	var home: Dictionary = HOMES[part]
 	var file: String = (Part.find_key(part) as String).to_lower()
 	var at: Vector3 = home["at"]
