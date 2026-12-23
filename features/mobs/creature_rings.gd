@@ -168,10 +168,21 @@ func place_sites(world_seed: int) -> void:
 
 	random.seed = world_seed
 	_sites = CreatureRingSites.new(random, clearing, is_water).place(day_night != null)
+	_sites = _sites.filter(_is_free)
 	_ring_site_count = _sites.size()
-	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites))
+	_sites.append_array(
+		CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites).filter(_is_free)
+	)
 	_sites.append_array(pens.map(_site_of_pen))
 	use_sites(_sites)
+
+
+## Fora de Anchorfoot, que só existe no andar das estradas.
+func _is_free(site: Site) -> bool:
+	if clearing == null or clearing.trails == null:
+		return true
+
+	return not AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
 
 
 ## Troca os lugares dos bandos por estes (os testes põem um só).
