@@ -4,7 +4,8 @@ extends MeshInstance3D
 ## Fiapos de poder azul que se soltam de uma peça do cavaleiro renegado (do fio da espada, da
 ## viseira e das ombreiras): línguas finas que nascem na raiz, sobem, ficam para trás do movimento e
 ## somem (art/vfx/knight_wisps.tres, a fita de fogo da mula sem cabeça). Também acende a peça de que
-## saem: a força vai para o material de poder da malha dona (art/vfx/knight_power.tres).
+## saem: a força vai para o material de poder da malha dona (art/vfx/knight_power.tres), e a da
+## cabeça leva também o arrasto do movimento ao penacho dela (art/vfx/knight_crest.tres).
 ## Nascem na importação dos .glb (knight_power_import.gd), então seguem a peça na mão ou no corpo de
 ## quem for. Quem usa só diz a força: PowerWisps.ignite(raiz, 0 a 1), ou a de um nó em power.
 
@@ -40,6 +41,8 @@ const CORNERS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)
 ]
 const WIDTH_SHARE: float = 0.3
+## O osso cujos fiapos arrastam o penacho.
+const CREST_BONE: String = "Head"
 ## Quanto da língua nasce para dentro da peça.
 const ROOTED: float = 0.12
 const REACH: float = 0.7
@@ -147,6 +150,9 @@ func _show_power() -> void:
 	if lit != null:
 		lit.set_instance_shader_parameter(POWER_PARAMETER, _shown)
 		lit.set_instance_shader_parameter(GONE_PARAMETER, gone)
+
+	if lit != null and bone_name == CREST_BONE and lit.is_inside_tree():
+		lit.set_instance_shader_parameter(DRIFT_PARAMETER, lit.global_basis.inverse() * drift)
 
 
 ## A superfície de poder da malha, ou -1.
