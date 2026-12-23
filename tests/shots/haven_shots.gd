@@ -7,7 +7,8 @@ extends Node3D
 ## [--models=<peça,peça> [--art=<pasta de art/>]] [--time-of-day=<0 a 1>]. Sem --models monta o
 ## lugar com o chão, a gente e as luzes, e --around=<x,norte> escolhe o meio do chão mostrado.
 ## --place=camp ou fort mostra o acampamento ou o forte dos bandidos, com os bandos nas barracas e a
-## casa do líder, nos eixos dela (norte = para dentro); --open a deixa aberta.
+## casa do líder, nos eixos dela (norte = para dentro); --open a deixa aberta e --camp=<0 a 4>
+## escolhe qual dos acampamentos. --span=<pedaços> é o lado do chão mostrado.
 ## --contact liga a sombra de contato e --ssr o reflexo de tela.
 ## Imprime desenhos e triângulos de cada vista.
 
@@ -51,6 +52,7 @@ func _build_place() -> void:
 	var around: PackedFloat64Array = _argument("--around=", "0,60").split_floats(",")
 	var wanted: String = _argument("--place=", "")
 	var smoke: ChimneySmoke = ChimneySmoke.new()
+	var span: int = int(_argument("--span=", "6"))
 
 	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, _terrain.clearing)
 
@@ -63,11 +65,12 @@ func _build_place() -> void:
 
 	_camera.position = _frame.origin
 
-	for index in 36:
+	for index in span * span:
 		@warning_ignore("integer_division")
 		var chunk: Vector2i = (
 			WildsChunk.coords_of(_frame.origin.x + around[0], _frame.origin.z - around[1])
-			+ Vector2i(index % 6 - 3, index / 6 - 3)
+			+ Vector2i(index % span, index / span)
+			- Vector2i.ONE * (span / 2)
 		)
 		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(_terrain, chunk))
 
@@ -101,10 +104,10 @@ func _raise_farm() -> void:
 
 ## Os bandos parados onde nascem, cada um virado para a fogueira.
 func _raise_camp(kind: WildsPlace.Kind) -> void:
-	var camps: Array[WildsPlace] = CampBands.camps_among(_terrain.clearing.pads.places)
-	var camp: WildsPlace = camps[camps.find_custom(
+	var camps: Array[WildsPlace] = CampBands.camps_among(_terrain.clearing.pads.places).filter(
 		func(place: WildsPlace) -> bool: return place.kind == kind
-	)]
+	)
+	var camp: WildsPlace = camps[int(_argument("--camp=", "0"))]
 	var house: CampHouse = CampHouse.make(camp, _terrain.height_at)
 
 	_frame = house.transform
