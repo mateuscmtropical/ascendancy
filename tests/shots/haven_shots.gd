@@ -4,6 +4,7 @@ extends Node3D
 ## --shot-out=<png> --eyes=<nome:x,norte,altura,alvo x,alvo norte,alvo altura;...> nos eixos da
 ## planta (metros a partir do portão) [--models=<peça,peça>] [--time-of-day=<0 a 1>]. Sem --models
 ## monta a rua (Glasshaven) e os arcos, com o chão em volta de --around=<leste,norte>.
+## --contact liga a sombra de contato e --ssr o reflexo de tela.
 ## Imprime desenhos e triângulos de cada vista.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -20,6 +21,9 @@ func _ready() -> void:
 	var models: PackedStringArray = _argument("--models=", "").split(",", false)
 
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	add_child(WorldCompositor.new($WorldEnvironment, $DayNight.sun))
+	ContactShadow.set_on("--contact" in OS.get_cmdline_user_args())
+	$WorldEnvironment.environment.ssr_enabled = "--ssr" in OS.get_cmdline_user_args()
 
 	for model in models:
 		add_child((load(MODEL_PATH % model) as PackedScene).instantiate())
