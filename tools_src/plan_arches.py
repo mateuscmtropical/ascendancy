@@ -217,15 +217,16 @@ def bays_of(name: str, under: np.ndarray, piers: np.ndarray, road: np.ndarray, t
 
 
 def stairs_of(bays: str, under: np.ndarray, towers: list) -> list:
-    """Piers with a timber stair: before each leap, by each road and tower, never more than 60 bays from another way up."""
-    wanted = [index - 2 for index, bay in enumerate(bays) if bay == "S"] + [index + 3 for index, bay in enumerate(bays) if bay == "W"] + [index - 3 for index in towers if index > 3] + [index + 3 for index in towers if index < 3]
+    """Piers with a timber stair: before each leap (or the nearest that can hold one), by each road and tower."""
+    can = [5.0 < under[index] < 27.0 and index > 0 and set(bays[index - 1 : index + 1]) <= set("ag") for index in range(len(bays))]
+    wanted = [index - 2 for index, bay in enumerate(bays) if bay == "S"] + [index + 3 for index, bay in enumerate(bays) if bay == "W"] + [index - 3 if index > 3 else index + 3 for index in towers]
     found = []
 
     for index in sorted(wanted):
-        around = bays[max(index - 1, 0) : index + 1]
+        near = [spot for spot in sorted(range(max(index - 14, 1), min(index + 12, len(bays))), key=lambda spot: abs(spot - index)) if can[spot]]
 
-        if 5.0 < under[index] < 27.0 and set(around) <= set("ag") and all(abs(index - other) > 14 for other in found):
-            found.append(index)
+        if near and all(abs(near[0] - other) > 14 for other in found):
+            found.append(near[0])
 
     return found
 

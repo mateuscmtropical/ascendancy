@@ -265,8 +265,8 @@ def stair_head(mesh: Mesh) -> None:
         mesh.beam(start, end, 0.31, 0.07, mesh.tone(mesh.random.choice(WORN), 0.12), bevel=0.012)
 
     for step in range(2):
-        mesh.block("wood", (-1.85, 0.78 - 0.34 * step, -0.36 - 0.34 * step), (1.0, 0.36, 0.08), mesh.tone(mesh.random.choice(WORN), 0.12), 0.012)
-        mesh.block("wood", (-1.85, 0.78 - 0.34 * step, -0.7 - 0.17 * step), (0.86, 0.1, 0.62 - 0.34 * step), mesh.tone(TIMBER, 0.12), 0.012)
+        mesh.block("wood", (-1.85, 0.96 - 0.3 * step, -0.36 - 0.34 * step), (1.0, 0.32, 0.08), mesh.tone(mesh.random.choice(WORN), 0.12), 0.012)
+        mesh.block("wood", (-1.85, 0.96 - 0.3 * step, -0.7 - 0.17 * step), (0.86, 0.1, 0.62 - 0.34 * step), mesh.tone(TIMBER, 0.12), 0.012)
 
 
 def wall_end(mesh: Mesh) -> None:

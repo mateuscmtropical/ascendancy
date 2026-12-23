@@ -335,8 +335,8 @@ func _put_stair(index: int) -> void:
 
 	for step in 2:
 		_block(
-			here.translated_local(Vector3(-1.85, top - 0.62 - 0.34 * step, -0.78 + 0.34 * step)),
-			Vector3(1.0, 0.6, 0.36)
+			here.translated_local(Vector3(-1.85, top - 0.62 - 0.34 * step, -0.96 + 0.3 * step)),
+			Vector3(1.0, 0.6, 0.32)
 		)
 
 	while top > foot:
