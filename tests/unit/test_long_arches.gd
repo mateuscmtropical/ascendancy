@@ -38,6 +38,7 @@ func test_the_line_runs_from_the_break_to_the_spring() -> void:
 
 	assert_gt(piers.size(), 60)
 	assert_lt(piers.size(), LongArches.piers().size(), "a serra chega ao canal antes do fim")
+	assert_lt(LongArches.piers().size() - piers.size(), 4, "sem corredor pelado depois do fim")
 	assert_lt(widest, 0.05, "os vãos têm o tamanho da peça")
 	assert_gt(_terrain.height_at(last.x, last.y), _arches.channel - LongArches.MOUTH_DROP)
 

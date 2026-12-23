@@ -8,14 +8,8 @@ extends Node3D
 ## Distâncias, luzes e prêmio são números do Claude; o dono não escolheu nenhum.
 
 const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
-## A malha de perto troca pela de longe a tantos metros da beira da peça.
-const NEAR: float = 42.0
-const NEAR_MARGIN: float = 5.0
-## Sombra só até aqui (o sol do jogo não faz sombra mais longe).
-const SHADOW_REACH: float = 150.0
 ## O chão não faz sombra: nada fica debaixo dele.
 const FLAT: String = "pavement"
-const FAR_SUFFIX: String = "_far"
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.4)
 const LAMP_ENERGY: float = 2.1
 const LAMP_RANGE: float = 8.5
@@ -54,7 +48,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	)
 
 	for piece: String in GlasshavenSite.document()["pieces"]:
-		_raise(piece)
+		add_child(BuiltPiece.raise(MODEL_PATH, piece, piece != FLAT))
 
 	add_child(GlasshavenProps.new(place.layout.relief))
 	add_child(LampRow.new(_lamps(), day_night))
@@ -84,45 +78,6 @@ static func spot(east: float, north: float, height: float) -> Vector3:
 	return Vector3(east, height, -north)
 
 
-func _raise(piece: String) -> void:
-	var near: Node3D = (load(MODEL_PATH % piece) as PackedScene).instantiate()
-	var near_mesh: MeshInstance3D = near.find_children("*", "MeshInstance3D", true, false)[0]
-	var far_mesh: MeshInstance3D = _far_mesh(piece)
-	var box: AABB = near_mesh.get_aabb()
-	var reach: float = NEAR + Vector2(box.size.x, box.size.z).length() * 0.5
-
-	near.name = piece.to_pascal_case()
-	near_mesh.visibility_range_end = reach
-	near_mesh.visibility_range_end_margin = NEAR_MARGIN
-	near_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(near)
-
-	far_mesh.visibility_range_begin = reach
-	far_mesh.visibility_range_begin_margin = NEAR_MARGIN
-	far_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	near.add_child(far_mesh)
-
-	if piece != FLAT:
-		var shade: MeshInstance3D = _far_mesh(piece)
-
-		shade.name = "Shade"
-		shade.mesh = SingleShadow.joined_mesh_of(shade.mesh)
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.visibility_range_end = SHADOW_REACH + reach
-		near.add_child(shade)
-
-
-func _far_mesh(piece: String) -> MeshInstance3D:
-	var model: Node = (load(MODEL_PATH % (piece + FAR_SUFFIX)) as PackedScene).instantiate()
-	var found: MeshInstance3D = MeshInstance3D.new()
-
-	found.name = "Far"
-	found.mesh = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-	model.free()
-
-	return found
-
-
 ## As lanternas na ordem em que a rua sobe: é nela que elas acendem.
 func _lamps() -> Array[OmniLight3D]:
 	var street: Array[Vector3] = GlasshavenSite.street()
@@ -136,29 +91,14 @@ func _lamps() -> Array[OmniLight3D]:
 	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return rank.call(a) < rank.call(b))
 
 	for lamp in spots:
-		lamps.append(_light(lamp, LAMP_COLOR, LAMP_ENERGY, LAMP_RANGE))
+		lamps.append(BuiltPiece.lamp(lamp, LAMP_COLOR, LAMP_ENERGY, LAMP_RANGE))
 
 	return lamps
 
 
-func _light(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
-	var lamp: OmniLight3D = OmniLight3D.new()
-
-	lamp.position = at
-	lamp.light_color = color
-	lamp.light_energy = energy
-	lamp.omni_range = reach
-	lamp.shadow_enabled = false
-	lamp.distance_fade_enabled = true
-	lamp.distance_fade_begin = 80.0
-	lamp.distance_fade_length = 30.0
-
-	return lamp
-
-
 ## A boca de um forno: acesa de dia e de noite, com o estalo do fogo.
 func _kindle(at: Vector3) -> void:
-	add_child(_light(at, FIRE_COLOR, FIRE_ENERGY, FIRE_RANGE))
+	add_child(BuiltPiece.lamp(at, FIRE_COLOR, FIRE_ENERGY, FIRE_RANGE))
 	add_child(_voice(FIRE_SOUND, at, 14.0, -8.0))
 
 

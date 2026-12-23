@@ -51,13 +51,15 @@ static func is_bud_code(packed_size: float) -> bool:
 	return packed_size < -0.01
 
 
-## Separa o buffer de tufos em [sem flor, com flor] (16 floats por instância; código da flor no 15).
+## Separa o buffer de tufos em [sem flor, com flor, trigo] (16 floats por instância; código da flor
+## no 15, negativo no trigo).
 static func split_by_flower(buffer: PackedFloat32Array) -> Array[PackedFloat32Array]:
 	var stride: int = GrassCover.FLOATS_PER_INSTANCE
 	@warning_ignore("integer_division")
 	var count: int = buffer.size() / stride
 	var plain: PackedFloat32Array = PackedFloat32Array()
 	var flowered: PackedFloat32Array = PackedFloat32Array()
+	var wheat: PackedFloat32Array = PackedFloat32Array()
 
 	for index in count:
 		var start: int = index * stride
@@ -65,10 +67,12 @@ static func split_by_flower(buffer: PackedFloat32Array) -> Array[PackedFloat32Ar
 
 		if buffer[start + stride - 1] > 0.0:
 			flowered.append_array(entry)
+		elif buffer[start + stride - 1] < 0.0:
+			wheat.append_array(entry)
 		else:
 			plain.append_array(entry)
 
-	return [plain, flowered]
+	return [plain, flowered, wheat]
 
 
 ## Monta um MultiMeshInstance3D de tufos com o buffer dado, sem sombra e com a caixa de corte.

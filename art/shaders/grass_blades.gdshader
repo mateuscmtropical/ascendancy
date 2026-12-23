@@ -24,6 +24,14 @@ uniform vec3 root_color : source_color = vec3(0.09, 0.3, 0.07);
 uniform vec3 tip_color : source_color = vec3(0.42, 0.78, 0.16);
 uniform vec3 sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
+// Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
+// espiga pálida e o verde da cevada.
+uniform vec3 straw_root_color : source_color = vec3(0.42, 0.3, 0.1);
+uniform vec3 straw_color : source_color = vec3(0.85, 0.66, 0.26);
+uniform vec3 ear_color : source_color = vec3(0.96, 0.7, 0.22);
+uniform vec3 pale_ear_color : source_color = vec3(0.98, 0.85, 0.5);
+uniform vec3 green_crop_color : source_color = vec3(0.5, 0.62, 0.18);
+const float WHEAT_BEND = 1.7;
 // Flores 1 a 4: margarida, centáurea azul, violeta e papoula vermelha.
 uniform vec3 flower_color_a : source_color = vec3(1.0, 0.97, 0.88);
 uniform vec3 flower_color_b : source_color = vec3(0.13, 0.24, 0.9);
@@ -92,6 +100,9 @@ varying float cam_distance;
 varying vec2 head_disc;
 varying vec3 tile_tint;
 varying float burn_share;
+// Trigo: quanto amadureceu (-1 em tudo que não é trigo) e a onda do vento que passa agora.
+varying float ripeness;
+varying float wave;
 
 
 float hash(vec2 point) {
@@ -213,6 +224,8 @@ void vertex() {
 	dryness = smoothstep(0.02, 0.16, burn);
 	tint = 0.0;
 	tile_tint = vec3(1.0);
+	ripeness = INSTANCE_CUSTOM.w < -0.5 ? INSTANCE_CUSTOM.y : -1.0;
+	wave = 0.0;
 
 	bool is_flower_part = COLOR.r > 0.5 || COLOR.b > 0.5;
 
@@ -287,7 +300,14 @@ void vertex() {
 			NORMAL = vec3(0.0, 1.0, 0.0);
 		}
 
-		VERTEX *= shown * (0.65 + draw * 0.6);
+		if (ripeness >= 0.0) {
+			wave = smoothstep(0.45, 0.85, gust);
+			bend *= WHEAT_BEND;
+			VERTEX *= shown * (0.9 + draw * 0.2);
+		} else {
+			VERTEX *= shown * (0.65 + draw * 0.6);
+		}
+
 		VERTEX.xz += bend * tip * tip * shown;
 		VERTEX += pushed_aside(root_world, ground_height, tip) * shown;
 
@@ -344,6 +364,20 @@ void fragment() {
 
 		ALBEDO = flower;
 		BACKLIGHT = flower * 0.35;
+	} else if (ripeness >= 0.0) {
+		float roll = fract(tint * 7.31 + blade_id * 3.77);
+		vec3 ripe_ear = mix(ear_color, pale_ear_color, smoothstep(0.6, 1.0, ripeness + (roll - 0.5) * 0.3));
+		float green = 1.0 - smoothstep(0.1, 0.55, ripeness + (roll - 0.5) * 0.25);
+		vec3 stalk = mix(straw_root_color, straw_color, smoothstep(0.05, 0.85, tip));
+		// Os grãos em fileiras, de perto.
+		float grain = 0.86 + 0.24 * step(0.5, fract(tip * 34.0 + abs(blade_u - 0.5) * 1.6));
+		vec3 ear = ripe_ear * mix(1.0, grain, 1.0 - smoothstep(4.0, 11.0, cam_distance));
+		vec3 crop = mix(stalk, ear, is_center);
+
+		crop = mix(crop, green_crop_color * (0.35 + 0.75 * tip), green * (1.0 - 0.35 * is_center));
+		crop *= mix(0.86, 1.14, roll) * (1.0 + 0.3 * wave * tip);
+		ALBEDO = mix(crop, dry_color * (0.7 + tip * 0.5), dryness);
+		BACKLIGHT = vec3(0.45, 0.32, 0.1) * tip;
 	} else {
 		float near_detail = 1.0 - smoothstep(8.0, 16.0, cam_distance);
 		float blade_roll = fract(tint * 7.31 + blade_id * 3.77);

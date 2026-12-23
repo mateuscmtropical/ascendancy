@@ -134,6 +134,13 @@ vec3 painterly_variation(float macro_primary, float macro_secondary, float mid_m
 }
 
 
+// 1 onde o chão é de lavoura madura (WestfoldSite.CROP_COLORS): nenhum bioma é tão mais vermelho que
+// a relva do campo, e a paleta verde dela não vale ali.
+float crop_share(vec3 biome_color) {
+	return smoothstep(2.4, 3.0, biome_color.r / max(meadow_reference_color.r, 0.01));
+}
+
+
 // Sugestão de folhas de grama ao longe na mesma paleta do grass_blades.gdshader, escalada ao bioma.
 vec3 far_grass_color(
 	vec3 biome_color,
@@ -151,7 +158,8 @@ vec3 far_grass_color(
 	vec3 canopy = mix(grass_root_color, tip_mix, smoothstep(0.18, 0.86, blade_height));
 	vec3 soft_variation = mix(vec3(1.0), variation, 0.5);
 
-	return canopy * biome_tint * soft_variation;
+	return mix(canopy * biome_tint, biome_color * (0.72 + 0.5 * blade_height), crop_share(biome_color))
+			* soft_variation;
 }
 
 

@@ -5,12 +5,12 @@ extends RefCounted
 ## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
-## `aboard`, da feira da Old Barrow) ou um que o
+## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold) ou um que o
 ## hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -124,6 +124,7 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 		"aboard": true,
 		"title": "Stowaways",
 		"goal": "Knock the ragged goblins off Old Barrow",
+		"band": BarrowRaid.BAND,
 		"species": [Creature.Species.GOBLIN_RAGGED],
 		"count": 3,
 		"coins": 80,
@@ -139,6 +140,30 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.DONE: "She walked the whole night without a stumble. This is yours, friend.",
 		},
 	},
+	Quest.HARVEST:
+	{
+		"giver": "Odo the Miller",
+		"voice": "miller",
+		"npc": "Miller",
+		"farm": true,
+		"title": "The Late Harvest",
+		"goal": "Cut down the Threshers walking the wheat at night",
+		"species": [Creature.Species.THRESHER],
+		"count": 4,
+		"coins": 110,
+		"xp": 160.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Count my scarecrows by day, then count them again after dark. They climb down. "
+				+ "They only walk when nobody is looking, so look at them, friend. Cut down four."
+			),
+			Line.WAITING:
+			"Keep your eyes on them. And if it goes badly, they burn. So does my wheat.",
+			Line.DONE: "Four crosses standing empty. I will sleep tonight. Take this.",
+		},
+	},
 }
 
 
@@ -148,5 +173,10 @@ static func voice_of(quest: Quest, line: Line) -> AudioStream:
 	return load(path) as AudioStream if ResourceLoader.exists(path) else null
 
 
-static func counts(quest: Quest, species: Creature.Species) -> bool:
-	return (QUESTS[quest]["species"] as Array).has(species)
+static func counts(quest: Quest, species: Creature.Species, fallen: Node = null) -> bool:
+	var band: StringName = QUESTS[quest].get("band", &"")
+
+	return (
+		(QUESTS[quest]["species"] as Array).has(species)
+		and (band.is_empty() or (fallen != null and fallen.is_in_group(band)))
+	)

@@ -34,6 +34,7 @@ const GROUP: StringName = &"wilds_grass"
 const BURN_MERGE_LENGTH: float = 16.0
 const CUT_REGROW_SECONDS: float = 90.0
 const FLOWERS_NODE: StringName = &"Flowers"
+const WHEAT_NODE: StringName = &"Wheat"
 ## Distância ao quadrado (0,5 m) que o foco precisa andar para refazer a varredura de ladrilhos.
 const REPLAN_DISTANCE_SQ: float = 0.25
 
@@ -53,6 +54,7 @@ var _material: ShaderMaterial = _make_material()
 var _ground_materials: Dictionary[Rect2, ShaderMaterial] = {}
 var _tuft: ArrayMesh
 var _blades: ArrayMesh
+var _wheat: ArrayMesh
 var _cuts: WildsCutStrips = WildsCutStrips.new()
 var _last_center: Vector2 = Vector2.INF
 var _has_pending: bool = true
@@ -66,6 +68,7 @@ func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
 	_tuft = WildsGrassMesh.tuft_mesh()
 	_blades = WildsGrassMesh.blades_mesh()
+	_wheat = WheatTufts.mesh()
 	fields = WildsFlowerFields.new(world_seed)
 
 
@@ -216,12 +219,9 @@ func _refresh_materials() -> void:
 	for coords in _tiles:
 		var material: ShaderMaterial = _material_for(coords)
 		var tile: MultiMeshInstance3D = _tiles[coords]
-		var flowers: MultiMeshInstance3D = tile.get_node_or_null(NodePath(FLOWERS_NODE))
 
-		tile.material_override = material
-
-		if flowers != null:
-			flowers.material_override = material
+		for part: MultiMeshInstance3D in [tile] + tile.get_children():
+			part.material_override = material
 
 
 ## O material do primeiro chão de cratera que toca o ladrilho, ou o comum.
@@ -354,6 +354,7 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	var accepts: PackedByteArray = PackedByteArray()
 	var colors: PackedColorArray = PackedColorArray()
+	var floor_index: int = 0 if streamer == null else streamer.terrain.floor_index
 	var first: Vector2i = Vector2i(
 		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
 	)
@@ -369,7 +370,12 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		colors.append(WildsChunkBuilder.MEADOW_GRASS if _is_bare_earth(world) else color)
 		accepts.append(int(is_grassland and not _is_town_ground(world)))
 
-	return {"heights": heights, "accepts": accepts, "colors": colors}
+	return {
+		"heights": heights,
+		"accepts": accepts,
+		"colors": colors,
+		"wheat": WheatTufts.samples_in(corner, clearing, floor_index),
+	}
 
 
 func _tile_node(grown: Dictionary) -> MultiMeshInstance3D:
@@ -391,14 +397,17 @@ func _tile_node(grown: Dictionary) -> MultiMeshInstance3D:
 	tile.position = Vector3(corner.x, 0.0, corner.y)
 	WildsGrassMesh.tint_tile(tile, colors, SAMPLES_PER_TILE)
 
-	if not split[1].is_empty():
-		var flowers: MultiMeshInstance3D = WildsGrassMesh.make_tile_mesh(
-			_tuft, split[1], material, bounds
+	for part: Array in [[FLOWERS_NODE, _tuft, split[1]], [WHEAT_NODE, _wheat, split[2]]]:
+		if part[2].is_empty():
+			continue
+
+		var tufts: MultiMeshInstance3D = WildsGrassMesh.make_tile_mesh(
+			part[1], part[2], material, bounds
 		)
 
-		flowers.name = FLOWERS_NODE
-		WildsGrassMesh.tint_tile(flowers, colors, SAMPLES_PER_TILE)
-		tile.add_child(flowers)
+		tufts.name = part[0]
+		WildsGrassMesh.tint_tile(tufts, colors, SAMPLES_PER_TILE)
+		tile.add_child(tufts)
 
 	return tile
 
@@ -450,8 +459,15 @@ func _tuft_buffer(
 		if lawn.has_point(corner + spot):
 			height *= WildsRoadside.LAWN_HEIGHT
 
-		if height <= 0.0:
+		var wheat: Vector2 = WheatTufts.at(samples["wheat"], grid, height / tuft_scale)
+
+		if height <= 0.0 or (wheat.x > 0.0 and is_near and draw > WheatTufts.NEAR_SHARE):
 			continue
+
+		if wheat.x > 0.0:
+			height = wheat.x
+			variety.y = wheat.y
+			flower = WheatTufts.CODE
 
 		buffer[offset + 0] = tuft_scale
 		buffer[offset + 3] = spot.x

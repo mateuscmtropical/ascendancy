@@ -47,7 +47,9 @@ def half_timber(wall: Wall, low: float, high: float, posts: list, rail: float, s
 
     for left, right in zip(posts, posts[1:]):
         if any(left - 0.05 < hole["at"] < right + 0.05 and hole["z"] < high for hole in wall.openings):
-            if low + 0.25 < rail:
+            has_door = any(left - 0.05 < hole["at"] < right + 0.05 and hole["z"] < rail - 0.4 for hole in wall.openings)
+
+            if low + 0.25 < rail and not has_door:
                 braces.append((left, low, (left + right) * 0.5, rail) if style == "fan" else ((left + right) * 0.5, low, (left + right) * 0.5, rail))
             continue
 
