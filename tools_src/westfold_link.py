@@ -319,7 +319,9 @@ def stair(mesh: Mesh) -> dict:
     bends = np.arange(math.degrees(math.asin((level + RISE * FLIGHTS - BEND[2]) / OUTER)) + 1.0, 86.0, 4.0)
     path += [bend_spot(angle, 2.6, 0.1) for angle in bends]
     onto = crown + np.array([1.4, 0.55, 0.0])
-    _ramp(mesh, bend_spot(bends[-1], 2.6, 0.0), onto)
+    toe = bend_spot(bends[-1], 2.6, 0.0)
+    # its toe is sunk in the iron, which falls away to both sides: a corner standing proud stopped the foot
+    _ramp(mesh, toe - unit(onto - toe) * 0.9 - UP * 0.15, onto)
     path += [onto, crown + np.array([1.0, -0.4, 0.0]), crown + np.array([0.0, -2.6, 0.0]), crown + np.array([0.0, -9.0, 0.1])]
 
     return {"lamps": lamps, "way": path}
