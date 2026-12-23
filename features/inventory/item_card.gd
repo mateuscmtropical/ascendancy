@@ -1,7 +1,8 @@
 class_name ItemCard
 extends Button
 ## Um cartão da grade: degradê da raridade com o canto de baixo à direita arredondado, o ícone, as
-## estrelas e o rodapé creme com a quantidade. Mouse em cima: contorno branco fino; escolhido:
+## estrelas com o nome da raridade e o rodapé creme com a quantidade. Mouse em cima: contorno branco
+## fino; escolhido:
 ## contorno branco cheio com brilho. Aceita o foco do teclado (as setas andam pela grade). Equipado,
 ## leva a faixa "Equipped" no alto; duplo clique ou Enter/A pedem equipar ou desequipar. Na loja, o
 ## rodapé mostra o preço no lugar do nome (footer_text) e, na aba de compra, a faixa azul
@@ -19,6 +20,9 @@ const FOOTER_HEIGHT: float = 50.0
 const FOOTER_MARGIN: float = 4.0
 const PRICE_FONT_SIZE: int = 22
 const NAME_FONT_SIZE: int = 16
+const RARITY_FONT_SIZE: int = 15
+## Five stars and "Legendary" fit side by side, clear of the round corner.
+const STAR_HEIGHT: float = 12.0
 const ART_CORNER: int = 34
 const EQUIPPED_TEXT: String = "Equipped"
 const EQUIPPED_GREEN: Color = Color("2f8f5b")
@@ -56,7 +60,7 @@ func _init(
 	var art: Panel = Panel.new()
 	var picture: TextureRect = TextureRect.new()
 	var shade: TextureRect = TextureRect.new()
-	var stars: StarRow = StarRow.new()
+	var stars: StarRow = StarRow.new(RARITY_FONT_SIZE, true)
 	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
 	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
 	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
@@ -95,8 +99,8 @@ func _init(
 	art.add_child(picture)
 
 	stars.rarity = info["rarity"]
-	stars.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT - 28.0)
-	stars.size = Vector2(CARD_SIZE.x, 20.0)
+	stars.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT - 26.0)
+	stars.size = Vector2(CARD_SIZE.x, STAR_HEIGHT)
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.add_child(stars)
 

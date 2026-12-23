@@ -71,6 +71,8 @@ func _ready() -> void:
 	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT)
 
+	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
+
 	if not seed_text.is_empty():
 		world_seed = seed_text.to_int()
 		_day_night.world_seed = world_seed

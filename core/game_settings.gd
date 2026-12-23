@@ -22,8 +22,10 @@ enum Setting {
 	SCREEN_SPACE_AA,
 	TAA,
 	SHADOWS,
+	CONTACT_SHADOWS,
 	AMBIENT_OCCLUSION,
 	INDIRECT_LIGHT,
+	REFLECTIONS,
 	GLOW,
 	MOTION_BLUR,
 	MASTER_VOLUME,
@@ -32,6 +34,9 @@ enum Setting {
 	MUSIC_VOLUME,
 }
 
+## Por caminho: na primeira importação a classe nova ainda não está no cache de class_name.
+const CONTACT_SHADOW_EFFECT: GDScript = preload("res://features/sky/contact_shadow.gd")
+const MOTION_BLUR_EFFECT: GDScript = preload("res://features/sky/motion_blur.gd")
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SETTINGS_SECTION: String = "settings"
 ## Sobe quando o padrão dos gráficos muda; gráficos salvos com versão menor são descartados.
@@ -49,8 +54,10 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.SCREEN_SPACE_AA: Section.GRAPHICS,
 	Setting.TAA: Section.GRAPHICS,
 	Setting.SHADOWS: Section.GRAPHICS,
+	Setting.CONTACT_SHADOWS: Section.GRAPHICS,
 	Setting.AMBIENT_OCCLUSION: Section.GRAPHICS,
 	Setting.INDIRECT_LIGHT: Section.GRAPHICS,
+	Setting.REFLECTIONS: Section.GRAPHICS,
 	Setting.GLOW: Section.GRAPHICS,
 	Setting.MOTION_BLUR: Section.GRAPHICS,
 	Setting.MASTER_VOLUME: Section.AUDIO,
@@ -70,8 +77,10 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.SCREEN_SPACE_AA: "Smooth edges",
 	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
+	Setting.CONTACT_SHADOWS: "Contact shadows",
 	Setting.AMBIENT_OCCLUSION: "Ambient occlusion",
 	Setting.INDIRECT_LIGHT: "Indirect light",
+	Setting.REFLECTIONS: "Reflections",
 	Setting.GLOW: "Glow",
 	Setting.MOTION_BLUR: "Motion blur",
 	Setting.MASTER_VOLUME: "Master volume",
@@ -112,8 +121,10 @@ const FIXED_OPTION_LABELS: Dictionary[Setting, PackedStringArray] = {
 	Setting.SCREEN_SPACE_AA: SCREEN_SPACE_AA_LABELS,
 	Setting.TAA: OFF_ON,
 	Setting.SHADOWS: SHADOW_LABELS,
+	Setting.CONTACT_SHADOWS: OFF_ON,
 	Setting.AMBIENT_OCCLUSION: OFF_ON,
 	Setting.INDIRECT_LIGHT: OFF_ON,
+	Setting.REFLECTIONS: OFF_ON,
 	Setting.GLOW: OFF_ON,
 	Setting.MOTION_BLUR: OFF_ON,
 	Setting.REDUCE_FLASHES: OFF_ON,
@@ -132,8 +143,10 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.SCREEN_SPACE_AA: 2,
 	Setting.TAA: 0,
 	Setting.SHADOWS: 2,
+	Setting.CONTACT_SHADOWS: 1,
 	Setting.AMBIENT_OCCLUSION: 1,
 	Setting.INDIRECT_LIGHT: 0,
+	Setting.REFLECTIONS: 0,
 	Setting.GLOW: 1,
 	Setting.MOTION_BLUR: 0,
 	Setting.MASTER_VOLUME: 80,
@@ -195,10 +208,12 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
 	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
+	Setting.CONTACT_SHADOWS: _apply_contact_shadows,
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
+	Setting.REFLECTIONS: _apply_reflections,
 	Setting.GLOW: _apply_glow,
-	Setting.MOTION_BLUR: _keep_choice,
+	Setting.MOTION_BLUR: _apply_motion_blur,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -217,6 +232,7 @@ func _ready() -> void:
 	_use_saved_settings_in_main_scene.call_deferred()
 
 
+## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
@@ -394,13 +410,13 @@ func _apply_render_scale(option: int) -> void:
 
 
 ## Escolha que o motor não aplica: quem usa lê na hora (ImpactFrame lê o reduzir clarões).
-## Motion blur: o Godot não tem; o CompositorEffect do P63, ainda por fazer, vai ler daqui.
 func _keep_choice(_option: int) -> void:
 	pass
 
 
 func _apply_msaa(option: int) -> void:
 	get_viewport().msaa_3d = MSAA_MODES[option]
+	CONTACT_SHADOW_EFFECT.shared().follow_msaa(option > 0)
 
 
 func _apply_screen_space_aa(option: int) -> void:
@@ -409,6 +425,14 @@ func _apply_screen_space_aa(option: int) -> void:
 
 func _apply_taa(option: int) -> void:
 	get_viewport().use_taa = option == 1
+
+
+func _apply_motion_blur(option: int) -> void:
+	MOTION_BLUR_EFFECT.set_on(option == 1)
+
+
+func _apply_contact_shadows(option: int) -> void:
+	CONTACT_SHADOW_EFFECT.set_on(option == 1)
 
 
 func _apply_shadows(option: int) -> void:
@@ -432,6 +456,15 @@ func _apply_indirect_light(option: int) -> void:
 		return
 
 	environment.ssil_enabled = option == 1
+
+
+func _apply_reflections(option: int) -> void:
+	var environment: Environment = _environment()
+
+	if environment == null:
+		return
+
+	environment.ssr_enabled = option == 1
 
 
 func _apply_glow(option: int) -> void:

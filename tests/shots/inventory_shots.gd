@@ -3,7 +3,8 @@ extends Node3D
 ## prints rápidos até no render por software: o mundo gerado inteiro leva minutos por quadro lá.
 ## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud|loot|bag|map|admin]
 ## [--walk=x,z;x,z...] [--zoom=passos]
-## [--tab=weapons|materials] [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+## [--tab=weapons|materials|apparel]
+## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
 ## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all.
 ## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
 ## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
@@ -206,6 +207,9 @@ func _dress_the_figure(inventory: Inventory, screen: InventoryScreen) -> void:
 
 	if _arguments.has("--turn"):
 		stage.figure().rotation.y = deg_to_rad(_arguments["--turn"].to_float())
+
+	if _arguments.get("--tab", "") == "apparel":
+		screen.show_tab(ItemCatalog.Tab.APPAREL)
 
 	if _arguments.has("--place"):
 		screen.show_place(ItemCatalog.Slot[_arguments["--place"]])
