@@ -14,6 +14,8 @@ const SIDESTEP: float = 7.0
 ## Quanto o Linkmite tem para virar, e de quão longe do herói ele rola (m).
 const MITE_SECONDS: float = 60.0
 const MITE_GAP: float = 7.0
+## Mais longe ou mais perto que isto da distância de rolar, ele volta para ela (de perto só morde).
+const MITE_SLACK: float = 2.5
 ## De onde o herói vem até eles (m).
 const MITES_BORN: float = 68.0
 
@@ -217,7 +219,7 @@ func _mites() -> void:
 
 		if step == LinkmiteTactics.Step.ROLL:
 			_player.global_position += tactics._way.cross(Vector3.UP) * SIDESTEP / 60.0
-		elif step == LinkmiteTactics.Step.WALK and _gap_to(foe) > MITE_GAP * 1.5:
+		elif step == LinkmiteTactics.Step.WALK and absf(_gap_to(foe) - MITE_GAP) > MITE_SLACK:
 			_put_mite(foe, stand + away * MITE_GAP)
 
 	print("WALK nenhum linkmite virou; vivos: %d" % _beasts(Creature.Species.LINKMITE).size())
