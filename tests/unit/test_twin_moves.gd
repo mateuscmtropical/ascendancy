@@ -17,7 +17,7 @@ const JOIN_TOLERANCE: float = 0.02
 const MAX_TURN_DEGREES: float = 80.0
 ## Where a hand is at the strike: ahead of the pelvis (m).
 const MIN_AHEAD: float = 0.2
-## Metres the waiting left hand may drift from where the guard has it, seen from the chest: behind
+## Metres the waiting left hand may drift from the guard, seen from the chest: behind
 ## the buckler's clips it crossed 31 cm. It waits beside the ribs, 23 to 24 cm from the guard, still.
 const MAX_LEFT_DRIFT: float = 0.25
 ## How far the energy a second of two weapons may be from that of one (Claude's number).
