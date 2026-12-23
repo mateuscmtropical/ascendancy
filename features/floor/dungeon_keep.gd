@@ -16,6 +16,11 @@ const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
 ## Do meio do quadrado à parede em que o baú encosta.
 const CHEST_BACK: float = 0.9
+## What the chest of these rooms holds besides the usual potions. Rooms chosen by Claude: the water
+## of the cistern and the top of the tower one has to find.
+const JEWEL_BY_ROOM: Dictionary[String, StringName] = {
+	"Cistern": &"colar_lua", "Hidden tower": &"anel_vigia"
+}
 ## O canal: altura da água sobre o piso e o quanto ela para antes da parede.
 const FLOOD_DEPTH: float = 0.14
 const FLOOD_MARGIN: float = 0.6
@@ -293,6 +298,10 @@ func _add_chest(listed: Array) -> void:
 	var chest: DungeonChest = DungeonChest.make(_kit)
 	var cell: Vector3i = KeepPlan.to_cell(listed[1], room["level"])
 	var facing: Vector2i = back_to_wall(cell)
+
+	if JEWEL_BY_ROOM.has(listed[0]):
+		chest.loot = chest.loot.duplicate()
+		chest.loot[JEWEL_BY_ROOM[listed[0]]] = 1
 
 	chest.position = KeepPlan.spot_of(cell) - Vector3(facing.x, 0, facing.y) * CHEST_BACK
 	chest.basis = KeepRooms.turn_to(facing)
