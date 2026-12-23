@@ -22,6 +22,7 @@ enum Species {
 	PIG,
 	ZEBRA,
 	LIVING_ARMOR,
+	BANDIT_CHIEF,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 

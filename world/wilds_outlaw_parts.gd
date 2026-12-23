@@ -42,6 +42,7 @@ enum Part {
 	FORT_CORRAL,
 	FORT_FORGE,
 	FORT_HALL,
+	LODGE,
 }
 
 const DIR: String = "res://art/outlaw_camp/"
@@ -98,4 +99,5 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.FORT_CORRAL: {"model": DIR + "fort_corral.gltf", "range": 260.0, "scene": true},
 	Part.FORT_FORGE: {"model": DIR + "fort_forge.gltf", "range": 380.0, "scene": true},
 	Part.FORT_HALL: {"model": DIR + "fort_hall.gltf", "range": FAR, "scene": true},
+	Part.LODGE: {"model": DIR + "lodge.gltf", "range": 380.0, "scene": true},
 }

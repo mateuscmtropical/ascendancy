@@ -17,6 +17,7 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.PIG: "pig",
 	Creature.Species.ZEBRA: "zebra",
 	Creature.Species.LIVING_ARMOR: "living_armor",
+	Creature.Species.BANDIT_CHIEF: "bandit_chief",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -26,6 +27,7 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
 	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
 	Creature.Species.ZEBRA: "res://art/town/farm/animals/zebra.gltf",
+	Creature.Species.BANDIT_CHIEF: "res://features/mobs/bandit_chief_model.tscn",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
 ## CreatureStats.HEIGHT_BY_SPECIES: o goblin de tanguinha veste o goblin 2, menor.
@@ -45,6 +47,7 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.PIG: Color(0.9, 0.65, 0.62),
 	Creature.Species.ZEBRA: Color(0.85, 0.83, 0.8),
 	Creature.Species.LIVING_ARMOR: Color(0.42, 0.45, 0.5),
+	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -60,6 +63,7 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.PIG: "Pig",
 	Creature.Species.ZEBRA: "Zebra",
 	Creature.Species.LIVING_ARMOR: "Living Armor",
+	Creature.Species.BANDIT_CHIEF: "Bandit Leader",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 	&"Walk": &"Guard_Walk",

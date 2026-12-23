@@ -24,7 +24,7 @@ const BACK_ROCKS: Array[int] = [
 ## O que fica em volta da fogueira: [peça, raio (partes da metade do miolo), ângulo a partir do
 ## portal (graus, para qualquer lado), quantas]. As maiores primeiro, para terem onde caber.
 const YARD: Array[Array] = [
-	[WildsOutlawParts.Part.RANCHO, Vector2(0.42, 0.54), Vector2(130.0, 178.0), 1],
+	[WildsOutlawParts.Part.LODGE, Vector2(0.42, 0.54), Vector2(130.0, 178.0), 1],
 	[WildsOutlawParts.Part.TENT_ROUND, Vector2(0.4, 0.56), Vector2(50.0, 150.0), 2],
 	[WildsOutlawParts.Part.TENT_RIDGE, Vector2(0.36, 0.58), Vector2(35.0, 180.0), 3],
 	[WildsOutlawParts.Part.AWNING, Vector2(0.3, 0.5), Vector2(30.0, 180.0), 2],

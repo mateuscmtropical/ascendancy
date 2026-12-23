@@ -26,7 +26,7 @@ func test_every_camp_has_its_whole_story() -> void:
 	var wanted: Array[int] = [
 		WildsOutlawParts.Part.FIRE,
 		WildsOutlawParts.Part.GATE,
-		WildsOutlawParts.Part.RANCHO,
+		WildsOutlawParts.Part.LODGE,
 		WildsOutlawParts.Part.WATCH_TOWER,
 		WildsOutlawParts.Part.WAGON_WRECK,
 		WildsOutlawParts.Part.ROCK_GOBLET,
