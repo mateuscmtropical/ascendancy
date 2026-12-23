@@ -16,8 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
 
+import haven_alleys as alleys  # noqa: E402
 import haven_arches as arches  # noqa: E402
 import haven_buildings as houses  # noqa: E402
+import haven_crafts as crafts  # noqa: E402
 import haven_ground as ground  # noqa: E402
 import haven_homes as homes  # noqa: E402
 import haven_plan as plan  # noqa: E402
@@ -25,10 +27,14 @@ import haven_ruins as ruins  # noqa: E402
 import haven_shops as shops  # noqa: E402
 import haven_towers as towers  # noqa: E402
 import haven_works as works  # noqa: E402
+import haven_trees as trees
+import haven_yards as yards  # noqa: E402
 from haven_mesh import OUTPUT_DIR, Mesh  # noqa: E402
 
 # Drawn once and repeated by the game along its own lines: nothing of theirs goes into plan.json.
-REPEATED = {**arches.PIECES, **ruins.PIECES, **towers.PIECES, **towers.FAR_SHAPES, **shops.PIECES}
+# SMALL: seen near only, one surface each, hundreds of them (world/wilds_alley_parts.gd).
+SMALL = {**alleys.WALL_PIECES, **crafts.CRAFT_PIECES, **yards.HOME_PIECES, **trees.TREES}
+REPEATED = {**arches.PIECES, **ruins.PIECES, **towers.PIECES, **towers.FAR_SHAPES, **shops.PIECES, **SMALL}
 # Drawn once too, but with a collision of their own; the game knows where they stand and where their fires burn.
 TOWERS = towers.TOWERS
 TOWER_AT = (16.6, 35.4, 5.0)
@@ -154,10 +160,11 @@ def home(name: str, mesh: Mesh) -> dict:
 def build(name: str) -> tuple:
     started = time.time()
     draw, base = ({**REPEATED, **TOWERS}[name], -100.0) if name in REPEATED or name in TOWERS else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
+    base = 0.0 if name in SMALL else base
     reports, found = [], {}
 
-    for detail in (True,) if name in shops.PIECES or name in towers.FAR_SHAPES else (True, False):
-        mesh = Mesh(name if detail else f"{name}_far", detail, base)
+    for detail in (True,) if name in shops.PIECES or name in towers.FAR_SHAPES or name in SMALL else (True, False):
+        mesh = Mesh(name if detail else f"{name}_far", detail, base, name in SMALL)
         found = draw(mesh) or found
 
         if not detail or name in REPEATED:

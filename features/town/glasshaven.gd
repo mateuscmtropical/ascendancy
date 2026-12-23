@@ -40,6 +40,8 @@ const BAKERS_STEPS: Array[Vector3] = [Vector3(-11.6, 1.7, -30.0), Vector3(-11.6,
 var chest: DungeonChest
 var folk: GlasshavenFolk = GlasshavenFolk.new()
 var crowd: HavenCrowd
+var back_folk: HavenBackFolk
+var hens: HavenHens
 var doves: SquareDoves = SquareDoves.new()
 
 var _day_night: DayNightCycle
@@ -81,6 +83,12 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	add_child(folk)
 	crowd = HavenCrowd.new(place, listener)
 	add_child(crowd)
+	back_folk = HavenBackFolk.new(place, listener)
+	add_child(back_folk)
+	hens = HavenHens.new(place, listener, day_night)
+	add_child(hens)
+	add_child(HavenAlleyLights.lanterns(place, listener, day_night))
+	add_child(HavenAlleyLights.hearths(place, listener))
 	doves.listener = listener
 	doves.day_night = day_night
 	add_child(doves)
