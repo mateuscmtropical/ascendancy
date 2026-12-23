@@ -204,6 +204,10 @@ storm_amount={
 "type": "float",
 "value": 0.0
 }
+gloom_amount={
+"type": "float",
+"value": 0.0
+}
 storm_flash={
 "type": "vec4",
 "value": Vector4(0, 1, 0, 0)
