@@ -36,6 +36,9 @@ const ROAD_HALF: float = 2.2
 const ROAD_REACH: float = 60.0
 ## Terra gasta: cheia a mais de x metros para dentro do muro, nenhuma a menos de y.
 const WORN_INSIDE: Vector2 = Vector2(16.0, 6.0)
+## A subida do largo à casa do chefe é pisada: sem capim a menos de x metros dela, inteiro a mais
+## de y.
+const HALL_WALK: Vector2 = Vector2(6.0, 13.0)
 ## O que vai no pátio: [peça, quantas]. As maiores primeiro.
 const YARD: Array[Array] = [
 	[WildsOutlawParts.Part.RANCHO, 6],
@@ -144,9 +147,17 @@ func earth_share(spot: Vector2) -> float:
 	# O fundo da vala é barro pisado: lê-se de longe como vala, não como relva afundada.
 	var ditch: float = 1.0 - smoothstep(DITCH_FLAT, DITCH_HALF * 0.75, absf(wall - DITCH_OUT))
 
-	share -= _tuft_cut(spot) * (0.4 + 0.6 * smoothstep(0.0, MOUND_FOOT, spot.distance_to(_plaza)))
+	share -= (
+		_tuft_cut(spot)
+		* (0.4 + 0.6 * smoothstep(0.0, MOUND_FOOT, spot.distance_to(_plaza)))
+		* smoothstep(HALL_WALK.x, HALL_WALK.y, _hall_walk_distance(spot))
+	)
 
 	return maxf(maxf(share, ditch), _trail_share(spot, edge))
+
+
+func _hall_walk_distance(spot: Vector2) -> float:
+	return spot.distance_to(Geometry2D.get_closest_point_to_segment(spot, _plaza, _mound))
 
 
 func _draw() -> void:
