@@ -14,6 +14,8 @@ const SIDESTEP: float = 7.0
 ## Quanto o Linkmite tem para virar, e de quão longe do herói ele rola (m).
 const MITE_SECONDS: float = 60.0
 const MITE_GAP: float = 7.0
+## De onde o herói vem até eles (m).
+const MITES_BORN: float = 68.0
 
 var _acts: Dictionary[String, Callable] = {
 	"climb": _climb, "night": _night, "mites": _mites, "talk": _talk
@@ -163,8 +165,16 @@ func _mites() -> void:
 	var step: LinkmiteTactics.Step = LinkmiteTactics.Step.WALK
 
 	_hub.set_time_of_day(DAY)
-	_player.global_position = _on_ground(WestfoldSite.SHARD + MITE_WAIT) + Vector3.UP * 2.0
+	# Nada nasce a menos de CreatureRings.RESPAWN_MIN_DISTANCE do herói: ele chega de longe.
+	_player.global_position = (
+		_on_ground(WestfoldSite.SHARD + MITE_WAIT.normalized() * MITES_BORN) + Vector3.UP * 2.0
+	)
 	await _wait_until_settled()
+
+	while _beasts(Creature.Species.LINKMITE).is_empty():
+		await _pause(0.5)
+
+	print("WALK linkmites nascidos: %d" % _beasts(Creature.Species.LINKMITE).size())
 	stand = _iron_facing(MITE_WAIT) + away * 1.5
 	await _stand_at(_on_ground(Vector2(stand.x, stand.z)))
 	_player.set_physics_process(true)
@@ -176,6 +186,11 @@ func _mites() -> void:
 		# Longe do herói o mundo os guarda e devolve: o de antes pode não existir mais.
 		if not is_instance_valid(foe):
 			foe = _beasts(Creature.Species.LINKMITE).pop_back()
+
+			if foe != null:
+				print("WALK linkmite a %.1f m" % _gap_to(foe))
+				foe.died.connect(print.bind("WALK linkmite morreu").unbind(1))
+				foe.tree_exiting.connect(print.bind("WALK linkmite saiu do mundo"))
 
 			continue
 
@@ -203,7 +218,10 @@ func _mites() -> void:
 		elif step == LinkmiteTactics.Step.WALK and _gap_to(foe) > MITE_GAP * 1.5:
 			_put_mite(foe, stand + away * MITE_GAP)
 
-	print("WALK nenhum linkmite virou")
+	print("WALK nenhum linkmite virou; vivos: %d" % _beasts(Creature.Species.LINKMITE).size())
+
+	if is_instance_valid(foe):
+		print("WALK o ultimo: passo %d a %.1f m, alvo %s" % [step, _gap_to(foe), foe.prey])
 
 
 func _put_mite(mite: Creature, spot: Vector3) -> void:
