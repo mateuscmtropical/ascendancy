@@ -1,9 +1,9 @@
 extends "res://tests/shots/action_bench.gd"
 ## fps nos lugares novos do andar 1, com as opções gráficas do dono: a masmorra das armaduras vivas
-## (entrada, praça, viaduto, sala do trono parada e com o chefe lutando) e Glasshaven (rua, largo e
-## canal). O herói é levado por uma linha fixa a RUN_SPEED, olhando à frente e de um lado para o
-## outro, então toda rodada vê os mesmos quadros; no fim do trecho ele para e olha em volta. Vale
-## em qualquer versão: sem a rua nova, o mesmo ponto do mundo na altura do terreno.
+## (entrada, praça, viaduto, sala do trono parada e com o chefe lutando) e Glasshaven (rua, avenida,
+## largo e canal). O herói é levado por uma linha fixa a RUN_SPEED, olhando à frente e de um lado
+## para o outro, então toda rodada vê os mesmos quadros; no fim do trecho ele para e olha em volta.
+## Vale em qualquer versão: sem a rua nova, o mesmo ponto do mundo na altura do terreno.
 ## [--costs] mede só o que pesa na sala do trono: parado lá, some com um grupo por vez (HIDDEN).
 ## [--routes=nome,...] só esses. "vila" e "mata" são os lugares da medição padrão, para comparar.
 
@@ -53,6 +53,7 @@ const HAVEN_ROUTES: Dictionary[String, Array] = {
 		Vector3(20.8, 11.7, -56),
 		Vector3(6.2, 13.6, -62.2),
 	],
+	"avenida": [Vector3(0, 0, -190), Vector3(0, 0, -290)],
 	"largo": [Vector3(1.8, 14, -66.2), Vector3(-0.9, 14, -72)],
 	"canal": [Vector3(27.1, 19.5, -34.2), Vector3(9.1, 19.5, -79.2)],
 }

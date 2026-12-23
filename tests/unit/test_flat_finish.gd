@@ -28,10 +28,16 @@ func test_the_flat_paint_and_metal_of_a_house_got_relief() -> void:
 
 
 func test_glasshaven_has_a_roughness_map() -> void:
-	for called: String in ["stone", "tile", "paving", "plaster"]:
+	for called: String in ["tile", "paving"]:
 		var material: BaseMaterial3D = load("res://art/materials/haven_%s.tres" % called)
 
 		assert_not_null(material.roughness_texture, called)
+
+	# A pedra e o reboco têm shader próprio (musgo e sujeira do pé do muro).
+	for called: String in ["stone", "plaster"]:
+		var material: ShaderMaterial = load("res://art/materials/haven_%s.tres" % called)
+
+		assert_not_null(material.get_shader_parameter(&"roughness_texture"), called)
 
 
 func test_a_map_is_never_replaced_and_a_strange_texture_gets_none() -> void:

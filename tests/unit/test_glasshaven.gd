@@ -249,14 +249,28 @@ func test_the_goods_stand_on_the_paving_or_on_one_another() -> void:
 		func(item: Array) -> bool: return not HUNG.has(String(item[0]))
 	)
 	var spots: Array[Vector3] = _spots_of_goods(goods)
+	var solid: Array[RID] = _bodies_of_goods()
 	var loose: Array[Vector3] = spots.filter(
 		func(spot: Vector3) -> bool:
-			var is_on_paving: bool = absf(_ground_at(spot + Vector3.UP * 0.3) - spot.y) < 0.12
+			var is_on_paving: bool = (
+				absf(_ground_at(spot + Vector3.UP * 0.3, solid) - spot.y) < 0.12
+			)
 
 			return not is_on_paving and not _is_on_another(spot, spots)
 	)
 
 	assert_eq(str(loose), "[]")
+
+
+## Caixa e barraca são sólidas: para achar o calçamento embaixo delas, ficam fora da busca.
+func _bodies_of_goods() -> Array[RID]:
+	var bodies: Array[RID] = []
+
+	for prop: GlasshavenProps in _street.find_children("*", "GlasshavenProps", true, false):
+		for body: StaticBody3D in prop.find_children("*", "StaticBody3D", true, false):
+			bodies.append(body.get_rid())
+
+	return bodies
 
 
 func test_nobody_stands_inside_a_wall_a_prop_or_another_person() -> void:
