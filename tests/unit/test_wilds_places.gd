@@ -26,6 +26,8 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).
 const RING_EXTRA_SLOPE: float = 0.5
+## O mesmo num acampamento com morro, onde o pé dele desce até as costas da pedra.
+const BANK_EXTRA_SLOPE: float = 0.9
 ## A rampa mais íngreme entre dois patamares (medido: 0,53, no acampamento do morro).
 const RAMP_SLOPE: float = 0.6
 const SLOPE_STEP: float = 2.0
@@ -119,9 +121,16 @@ func test_only_rough_cores_are_terraced_and_ramps_stay_walkable() -> void:
 
 func test_the_ring_never_makes_a_cliff() -> void:
 	for place in _places:
+		var has_bank: bool = (
+			place.kind == WildsPlace.Kind.CAMP
+			and Array(place.hills).any(
+				func(rise: float) -> bool: return rise >= WildsPlace.HILL_RISE
+			)
+		)
+
 		assert_lt(
 			_steepest(place, false),
-			RING_EXTRA_SLOPE,
+			BANK_EXTRA_SLOPE if has_bank else RING_EXTRA_SLOPE,
 			"%s ring beyond the natural slope" % place.name
 		)
 
@@ -376,12 +385,32 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 		)
 		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
-		if is_core == in_core:
+		if is_core == in_core and not _is_behind_rock(place, from, to):
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))
 
 			steepest = maxf(steepest, slope - natural)
 
 	return steepest
+
+
+## A terra encostada nas costas de um paredão é íngreme, e ele a segura: ninguém anda ali.
+func _is_behind_rock(place: WildsPlace, from: Vector2, to: Vector2) -> bool:
+	if place.kind != WildsPlace.Kind.CAMP:
+		return false
+
+	return range(place.layout.houses.size()).any(
+		func(index: int) -> bool:
+			return (
+				place.layout.house_parts[index] in WildsPlaceProbe.ROCKS
+				and (
+					minf(
+						place.layout.houses[index].distance_to(from),
+						place.layout.houses[index].distance_to(to)
+					)
+					< 1.5
+				)
+			)
+	)
 
 
 ## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.

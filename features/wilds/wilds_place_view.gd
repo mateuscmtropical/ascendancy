@@ -309,7 +309,8 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 
 
 ## Alcance da peça (do meio do pedaço) com sumiço aos poucos. A massa de longe entra de uma vez, e a
-## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro.
+## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro. A
+## árvore de longe já está lá quando a de perto começa a sumir: senão ficava só o fantasma dela.
 static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	var near: float = WildsPlaceParts.near_of(part)
 	var margin: float = WildsPlaceParts.fade_of(part)
@@ -322,6 +323,10 @@ static func _fade(shown: GeometryInstance3D, part: int) -> void:
 		shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
 		shown.visibility_range_begin_margin = margin
+
+		if part != WildsPlaceParts.Part.PROXY:
+			shown.visibility_range_begin -= margin
+			shown.visibility_range_begin_margin = 0.0
 
 
 ## As transformações com a malha no lugar dela dentro do modelo (a maioria já está na origem).

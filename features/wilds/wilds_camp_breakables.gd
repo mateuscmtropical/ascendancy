@@ -9,6 +9,9 @@ extends Node3D
 ## Breath of the Wild, what the bandits put up falls and the old stone walls of the post they took
 ## stay; the blow of a creature never wrecks a camp.
 
+## A part came down: which (WildsOutlawParts.Part or WildsPlaceParts.Part) and where it stood.
+signal felled(part: int, placed: Transform3D)
+
 ## Energy (Impact.energy_at) each part holds. A blade tears cloth; walls ask for a heavy blow or
 ## magic, and the rocks only for a big explosion. Claude's numbers, the owner did not pick them.
 const RESISTANCE_BY_PART: Dictionary[int, float] = {
@@ -33,6 +36,7 @@ const RESISTANCE_BY_PART: Dictionary[int, float] = {
 	WildsOutlawParts.Part.WATCH_TOWER: 220.0,
 	WildsOutlawParts.Part.GATE: 260.0,
 	WildsOutlawParts.Part.RANCHO: 280.0,
+	WildsOutlawParts.Part.LODGE: 280.0,
 	WildsOutlawParts.Part.FORT_SHED: 280.0,
 	WildsOutlawParts.Part.FORT_CORRAL: 200.0,
 	WildsOutlawParts.Part.FORT_BRIDGE: 400.0,
@@ -44,7 +48,6 @@ const RESISTANCE_BY_PART: Dictionary[int, float] = {
 	WildsOutlawParts.Part.FORT_HALL: 500.0,
 	WildsOutlawParts.Part.ROCK_SLAB: 1000.0,
 	WildsOutlawParts.Part.ROCK_SHORT: 1200.0,
-	WildsOutlawParts.Part.ROCK_GOBLET: 1200.0,
 	WildsOutlawParts.Part.ROCK_TOWER: 1200.0,
 	WildsOutlawParts.Part.ROCK_LONG: 1400.0,
 	WildsPlaceParts.Part.BANNER_BANDIT: 40.0,
@@ -193,6 +196,7 @@ func _fell(view: WildsChunkView, copy: Vector2i, blow: Blow, spare: float) -> vo
 	_gone.get_or_add(view.chunk.coords, {})[copy] = true
 	blow.felled += 1
 	_jobs.push(_break.bind(view.chunk.coords, copy, placed, blow, spare))
+	felled.emit(copy.x, placed)
 
 
 ## The camps' own parts always are; the ones other places use too, only in the taken post.
