@@ -222,13 +222,20 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Participação de estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share_at(x: float, z: float) -> float:
-	return 0.0 if clearing == null else clearing.road_share(x, z)
+	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
+		return 0.0
+
+	return clearing.road_share(x, z)
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
 func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	if clearing == null:
 		return false
+
+	# Na garganta a estrada vai na ponte, bem por cima.
+	if has_arches and ArchesGround.is_in_gorge(x, z):
+		return LongArches.is_under(x, z, extra_margin)
 
 	return clearing.is_road(x, z, extra_margin) or _is_kept(x, z, extra_margin)
 

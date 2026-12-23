@@ -40,23 +40,30 @@ const OPEN_SLOPE: float = 3.4
 const WOBBLE: float = 4.5
 const WOBBLE_FREQUENCY: float = 1.0 / 31.0
 
-## O meio do corte na serra, de norte a sul: z, x, meia largura do fundo.
-const CUT: Array[Vector3] = [
-	Vector3(-2380.0, 3901.2, 3.0),
-	Vector3(-2320.0, 3899.0, 3.0),
-	Vector3(-2250.0, 3890.0, 3.0),
-	Vector3(-2205.0, 3885.0, 3.4),
-	Vector3(-2190.0, 3884.0, 13.0),
-	Vector3(-2160.0, 3884.0, 15.0),
-	Vector3(-2145.0, 3884.5, 13.0),
-	Vector3(-2130.0, 3886.0, 3.4),
-	Vector3(-2080.0, 3894.0, 3.0),
-	Vector3(-2020.0, 3903.0, 3.0),
-	Vector3(-1970.0, 3908.0, 3.0),
+## O corte na serra, de norte a sul: z e meia largura do fundo. O meio é o do canal (LongArches).
+const CUT: Array[Vector2] = [
+	Vector2(-2380.0, 3.2),
+	Vector2(-2205.0, 3.4),
+	Vector2(-2190.0, 13.0),
+	Vector2(-2160.0, 15.0),
+	Vector2(-2145.0, 13.0),
+	Vector2(-2130.0, 3.4),
+	Vector2(-1970.0, 3.2),
 ]
-const CUT_FLOOR: float = 31.95
+## Rente ao fundo do canal: por cima da beira dele passa-se a pé.
+const CUT_FLOOR: float = 32.22
 const CUT_WALL: float = 4.0
 const STEP: float = 10.0
+
+## A ponte da Watch Road sobre a garganta: o meio da pista nas duas cabeceiras (x, altura, z).
+const BRIDGE: Array[Vector3] = [Vector3(3921.5, 18.9, -2943.7), Vector3(4018.5, 20.9, -2860.3)]
+const BRIDGE_HALF: float = 3.9
+## O chão chega à altura da pista nestes metros antes dela, e volta ao natural para os lados.
+const APPROACH: float = 26.0
+const SHOULDER: Vector2 = Vector2(4.6, 11.0)
+## Da cabeceira para dentro o chão fica por baixo do tabuleiro.
+const ABUTMENT: float = 1.5
+const UNDER_DECK: float = 1.1
 
 static var _wobble: FastNoiseLite = _make_wobble()
 ## De STEP em STEP metros: (z do meio, água, meia largura) do rio por x e (x, meia largura) do corte
@@ -68,7 +75,7 @@ static var _cut: PackedVector2Array = _cut_table()
 ## O chão natural (já com estrada) mudado pelas obras.
 static func shaped(x: float, z: float, ground: float) -> float:
 	if z < -2640.0 and z > -3120.0 and x > 3560.0 and x < 4500.0:
-		return _in_gorge(x, z, ground)
+		return _by_bridge(Vector2(x, z), _in_gorge(x, z, ground))
 
 	if z >= CUT[0].x and z <= CUT[-1].x and absf(x - 3893.0) < 60.0:
 		return _in_cut(x, z, ground)
@@ -125,9 +132,27 @@ static func pour(rivers: WildsRivers) -> void:
 		)
 
 
-## O meio do corte em z.
-static func cut_x(z: float) -> float:
-	return _cut_at(z).x
+## As cabeceiras da ponte encostam na pista: aterro que sobe até ela, e nada do chão por cima dela.
+static func _by_bridge(point: Vector2, ground: float) -> float:
+	var start: Vector2 = Vector2(BRIDGE[0].x, BRIDGE[0].z)
+	var way: Vector2 = Vector2(BRIDGE[1].x, BRIDGE[1].z) - start
+	var long: float = way.length()
+	var along: float = (point - start).dot(way) / long
+	var across: float = absf((point - start).cross(way)) / long
+
+	if across > SHOULDER.y or along < -APPROACH or along > long + APPROACH:
+		return ground
+
+	var deck: float = lerpf(BRIDGE[0].y, BRIDGE[1].y, clampf(along / long, 0.0, 1.0))
+	var side: float = 1.0 - smoothstep(SHOULDER.x, SHOULDER.y, across)
+	var out: float = maxf(-along, along - long)
+
+	if out > -ABUTMENT:
+		var rise: float = 1.0 - smoothstep(0.0, APPROACH, maxf(out, 0.0))
+
+		return lerpf(ground, deck, rise * side)
+
+	return minf(ground, lerpf(ground, deck - UNDER_DECK, side))
 
 
 static func _in_gorge(x: float, z: float, ground: float) -> float:
@@ -222,21 +247,23 @@ static func _river_table() -> PackedVector3Array:
 
 static func _cut_table() -> PackedVector2Array:
 	var table: PackedVector2Array = PackedVector2Array()
+	var piers: PackedVector3Array = LongArches.line_of("upper").piers
+	var pier: int = 0
 	var part: int = 0
-	var count: int = floori((CUT[-1].x - CUT[0].x) / STEP) + 1
 
-	for index in count + 1:
-		var z: float = minf(CUT[0].x + index * STEP, CUT[-1].x)
+	for index in floori((CUT[-1].x - CUT[0].x) / STEP) + 1:
+		var z: float = CUT[0].x + index * STEP
+
+		while piers[pier + 1].z < z:
+			pier += 1
 
 		while part < CUT.size() - 2 and z > CUT[part + 1].x:
 			part += 1
 
-		var share: float = (z - CUT[part].x) / (CUT[part + 1].x - CUT[part].x)
-
 		table.append(
 			Vector2(
-				lerpf(CUT[part].y, CUT[part + 1].y, share),
-				lerpf(CUT[part].z, CUT[part + 1].z, share)
+				remap(z, piers[pier].z, piers[pier + 1].z, piers[pier].x, piers[pier + 1].x),
+				remap(z, CUT[part].x, CUT[part + 1].x, CUT[part].y, CUT[part + 1].y)
 			)
 		)
 

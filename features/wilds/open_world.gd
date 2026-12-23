@@ -278,7 +278,7 @@ func _open_glasshaven() -> void:
 		add_child(glasshaven)
 
 	if place != null and _ground_clearing.trails != null:
-		arches = ArchesView.new(streamer.terrain.height_at, glasshaven.position.y)
+		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
 
 

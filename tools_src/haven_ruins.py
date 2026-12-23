@@ -170,7 +170,7 @@ def footbridge(mesh: Mesh) -> None:
     rope_bridge(mesh, (0.0, 0.0, 0.03), (FOOTBRIDGE, 0.0, 0.03), 3.4, 2.0)
 
 
-FOOTBRIDGE = 49.6  # between the city's torn end and the line's, both 0.5 m in
+FOOTBRIDGE = 50.0  # between the torn end of the city and that of the line, both 0.5 m in
 
 
 def fallen(mesh: Mesh) -> None:
@@ -269,9 +269,35 @@ def stair_head(mesh: Mesh) -> None:
         mesh.block("wood", (-1.85, 0.78 - 0.34 * step, -0.7 - 0.17 * step), (0.86, 0.1, 0.62 - 0.34 * step), mesh.tone(TIMBER, 0.12), 0.012)
 
 
+def wall_end(mesh: Mesh) -> None:
+    """Where the low wall was robbed for its stone: what is left goes down in rough steps toward +x."""
+    steps = 11
+
+    for step in range(steps):
+        top = -0.12 - 0.5 * step
+        x = 0.42 + 0.8 * step
+
+        for lane, (y, wide) in enumerate(((-1.05, 1.15), (0.0, 1.05), (1.05, 1.15))):
+            size = (0.86 + mesh.random.uniform(-0.05, 0.1), wide - 0.04, 0.62)
+            high = top + mesh.random.uniform(-0.1, 0.06)
+            mesh.block("stone", (x + mesh.random.uniform(-0.06, 0.06), y, high - 0.31), size, mesh.tone(mesh.random.choice(works.OLD), 0.12), 0.07)
+
+        for side in (-1.0, 1.0):  # the sides of what still stands
+            low = top - 0.5
+
+            for course in range(3 if mesh.detail else 1):
+                tall = 0.5 if mesh.detail else 6.0 + low
+                mesh.block("stone", (x, side * 1.36, low - tall * (course + 0.5)), (0.84, 0.66, tall - 0.02), mesh.tone(mesh.random.choice(works.OLD), 0.12), 0.06)
+
+        if mesh.detail and mesh.random.random() < 0.75:
+            size = mesh.random.uniform(0.15, 0.36)
+            mesh.leaves((x + 0.35, mesh.random.uniform(-1.3, 1.3), top - 0.3), (size, size, size), 18, GREENS, 0.18, 1.3)
+
+
 PIECES = {
     "arches_wide": wide,
     "arches_wall": wall,
+    "arches_wall_end": wall_end,
     "arches_ditch": ditch,
     "arches_leap": leap,
     "arches_planks": planks,

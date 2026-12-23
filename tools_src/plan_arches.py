@@ -7,6 +7,7 @@ what each bay is; world/long_arches.gd reads it. Numbers are Claude's, the owner
 import heapq
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -151,14 +152,108 @@ def lines_over(ground: Ground) -> dict:
     }
 
 
+# What a bay is, one letter each; "-" is the rest of a unit of more than one:
+#   a arch   g overgrown arch   w low wall   d trench in the rock   x nothing (buried or gone)   W wide arch over a road (2)
+#   P torn ends and a rope bridge (2)   S torn ends to leap between (1)   F both sides fallen as ramps (4)
+#   c runs into the tower at its end   C leaves the tower at its start
+CUT_Z = (-2380.0, -1970.0)
+LOW, BURIED = 4.7, 0.25  # metres under the channel
+APART = {"upper": (17, 15), "low": 12, "branch": 7}
+CYCLE = {"upper": "PSFPSSPF", "low": "SFPS", "branch": "SPSFSPSS"}
+WIDE = {"W": 2, "P": 2, "S": 1, "F": 4}
+
+
+def fits(kind: str, under: np.ndarray, index: int) -> bool:
+    ends = under[index : index + WIDE[kind] + 1]
+
+    if kind == "F":  # a slab of 16 m reaches the ground at a slope one walks up
+        return bool(LOW < ends[0] < 9.6 and LOW < ends[-1] < 9.6 and 3.6 < ends[2] < 10.0)
+
+    return bool(ends.min() > 6.5)
+
+
+def bays_of(name: str, under: np.ndarray, piers: np.ndarray, road: np.ndarray, towers: dict) -> str:
+    count = len(piers) - 1
+    bays = [""] * count
+    chance = random.Random(name)
+
+    for index in range(count):
+        low, high = sorted((under[index], under[index + 1]))
+        middle = (piers[index][1] + piers[index + 1][1]) * 0.5
+        green = 0.12 + (0.6 * index / count if name == "upper" else 0.5)
+        bays[index] = "d" if name == "upper" and CUT_Z[0] < middle < CUT_Z[1] else "x" if low < BURIED else "w" if low < LOW else "g" if chance.random() < green else "a"
+
+    for index in np.nonzero(road < 2.6)[0]:  # a pier on a road
+        if under[index] > LOW and not any(bays[spot] in "W-" for spot in (index - 1, index)):
+            bays[index - 1 : index + 1] = "W-"
+        elif under[index] <= LOW:
+            bays[max(index - 1, 0) : index + 1] = "x" * (index + 1 - max(index - 1, 0))
+
+    for place, index in towers.items():
+        if place == name:
+            if index < count:
+                bays[index] = "C"
+
+            if index > 0:
+                bays[index - 1] = "c"
+
+    for index in range(count):  # a long low wall lost some of its length to whoever needed stone
+        if set(bays[max(index - 6, 0) : index + 9]) == {"w"} and index % 13 < 2 and "x" not in bays[max(index - 9, 0) : index - 1]:
+            bays[index] = "x"
+
+    turn, last, fallen = 0, 0 if name != "upper" else 126, -40
+
+    for index in range(4, count - 4):
+        apart = APART[name] if name != "upper" else APART[name][index > towers["upper"]]
+        kind = CYCLE[name][turn % len(CYCLE[name])]
+        kind = "F" if fits("F", under, index) and index - fallen > 40 else "P" if kind == "F" else kind
+
+        if index - last >= apart and set(bays[index - 2 : index + WIDE[kind] + 2]) <= {"a", "g"} and fits(kind, under, index):
+            bays[index : index + WIDE[kind]] = kind + "-" * (WIDE[kind] - 1)
+            turn, last = turn + 1, index + WIDE[kind]
+            fallen = index if kind == "F" else fallen
+
+    return "".join(bays)
+
+
+def stairs_of(bays: str, under: np.ndarray, towers: list) -> list:
+    """Piers with a timber stair: before each leap, by each road and tower, never more than 60 bays from another way up."""
+    wanted = [index - 2 for index, bay in enumerate(bays) if bay == "S"] + [index + 3 for index, bay in enumerate(bays) if bay == "W"] + [index - 3 for index in towers if index > 3] + [index + 3 for index in towers if index < 3]
+    found = []
+
+    for index in sorted(wanted):
+        around = bays[max(index - 1, 0) : index + 1]
+
+        if 5.0 < under[index] < 27.0 and set(around) <= set("ag") and all(abs(index - other) > 14 for other in found):
+            found.append(index)
+
+    return found
+
+
 def main() -> None:
     ground = Ground(sys.argv[1])
+    lines = lines_over(ground)
+    joint = int(np.argmin(np.linalg.norm(lines["upper"][0] - lines["branch"][0][0], axis=1)))
+    ends = {"upper": len(lines["upper"][0]) - 1, "low": 0, "branch": 0}
+    written = []
 
-    for name, (piers, level) in lines_over(ground).items():
-        under = np.array([level(z) - ground.height(x, z) for x, z in piers])
+    for name, (piers, level) in lines.items():
+        levels = np.array([level(z) for _x, z in piers])
+        under = levels - np.array([ground.height(x, z) for x, z in piers])
         road = np.array([ground.road(x, z) for x, z in piers])
-        print(f"{name}: {len(piers)} piers, under {under.min():.1f}..{under.max():.1f}, turn {turns(piers).max():.1f}, on road {np.nonzero(road < 1.5)[0].tolist()}")
-        print("  ", " ".join(f"{index * 4}:{int(x)},{int(z)}:{gap:.0f}{'R' if edge < 9 else ''}" for index, ((x, z), gap, edge) in enumerate(list(zip(piers, under, road))[::4])))
+        towers = {"upper": joint} if name == "upper" else {name: 0}
+        bays = bays_of(name, under, piers, road, towers)
+
+        if name == "upper":
+            bays = bays[:-1] + "c"
+
+        stairs = stairs_of(bays, under, [joint, ends["upper"]] if name == "upper" else [0])
+        written.append({"name": name, "piers": [[round(float(x), 2), round(float(z), 2), round(float(high), 2)] for (x, z), high in zip(piers, levels)], "bays": bays, "stairs": stairs})
+        print(f"{name}: {len(piers)} piers, under {under.min():.1f}..{under.max():.1f}, turn {turns(piers).max():.1f}, stairs {stairs}")
+        print("  ", bays)
+
+    note = "The Long Arches, traced by tools_src/plan_arches.py over tools_src/survey_arches.gd. piers: x, z, floor of the channel. bays: one letter each, explained in the planner."
+    SHAPE.write_text(json.dumps({"note": note, "beacon": joint, "lines": written}, separators=(",", ":")).replace('{"name"', '\n{"name"') + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
