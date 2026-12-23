@@ -60,10 +60,10 @@
    "name": "M_camp_wood"
   },
   {
-   "name": "M_barrow_cloth"
+   "name": "M_westfold_sack"
   },
   {
-   "name": "M_camp_iron"
+   "name": "M_westfold_forged"
   }
  ],
  "accessors": [
