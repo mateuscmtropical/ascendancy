@@ -385,12 +385,32 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 		)
 		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
-		if is_core == in_core:
+		if is_core == in_core and not _is_behind_rock(place, from, to):
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))
 
 			steepest = maxf(steepest, slope - natural)
 
 	return steepest
+
+
+## A terra encostada nas costas de um paredão é íngreme, e ele a segura: ninguém anda ali.
+func _is_behind_rock(place: WildsPlace, from: Vector2, to: Vector2) -> bool:
+	if place.kind != WildsPlace.Kind.CAMP:
+		return false
+
+	return range(place.layout.houses.size()).any(
+		func(index: int) -> bool:
+			return (
+				place.layout.house_parts[index] in WildsPlaceProbe.ROCKS
+				and (
+					minf(
+						place.layout.houses[index].distance_to(from),
+						place.layout.houses[index].distance_to(to)
+					)
+					< 1.5
+				)
+			)
+	)
 
 
 ## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.
