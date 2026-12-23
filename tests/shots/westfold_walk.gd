@@ -160,10 +160,14 @@ func _mites() -> void:
 	_hub.set_time_of_day(DAY)
 	_player.global_position = _on_ground(WestfoldSite.SHARD + MITE_WAIT) + Vector3.UP * 2.0
 	await _wait_until_settled()
-	foe = _beasts(Creature.Species.LINKMITE)[0]
 	out = _iron_facing(MITE_WAIT)
 	await _stand_at(_on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 1.5))
 	_player.set_physics_process(true)
+
+	while _beasts(Creature.Species.LINKMITE).is_empty():
+		await _pause(0.5)
+
+	foe = _beasts(Creature.Species.LINKMITE)[0]
 	foe.global_position = _on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 8.0)
 	started = _seconds()
 
