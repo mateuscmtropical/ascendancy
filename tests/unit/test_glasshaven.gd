@@ -9,6 +9,7 @@ const STEP: float = 0.5
 ## O herói sobe degrau até isto (PlayerController) e ladeira até 45 graus.
 const MAX_STEP: float = 0.45
 const BODY: Vector2 = Vector2(0.35, 1.7)
+const MUSTER_SECONDS: float = 15.0
 
 static var _terrain: WildsTerrain
 static var _place: WildsPlace
@@ -169,10 +170,16 @@ func test_the_doves_fly_from_who_runs_not_from_who_walks() -> void:
 
 
 func test_everybody_stands_on_the_ground_of_the_street() -> void:
-	var people: Array[Node] = _street.folk.members()
+	var expected: int = GlasshavenFolk.STANDING.size() + GlasshavenFolk.WALKERS.size()
+	var people: Array[Node]
 	var floating: Array = []
 
-	assert_eq(people.size(), GlasshavenFolk.STANDING.size() + GlasshavenFolk.WALKERS.size())
+	# Entra um por quadro (PlaceCrew): máquina lenta conta 12 dos 18 depois de um tempo fixo.
+	await wait_until(
+		func() -> bool: return _street.folk.members().size() == expected, MUSTER_SECONDS
+	)
+	people = _street.folk.members()
+	assert_eq(people.size(), expected)
 
 	for person: Node3D in people:
 		var here: Vector3 = _street.to_local(person.global_position)
