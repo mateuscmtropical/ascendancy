@@ -75,6 +75,10 @@ var houses: Array[WildsPlaceLot] = []
 var house_parts: Array[int] = []
 ## Os postes das duas avenidas, que têm luz de verdade (HavenLamps).
 var avenue_lamps: PackedVector2Array = PackedVector2Array()
+## Os trechos das duas avenidas e o balcão de cada loja delas (x, z e giro), por onde anda e onde
+## para a gente da cidade (HavenCrowd).
+var avenues: Array[WildsHavenStreets.Street] = []
+var counters: PackedVector3Array = PackedVector3Array()
 
 ## As peças de cada pedaço do mundo, como em WildsPlaceLayout.pieces.
 var _pieces: Dictionary[Vector2i, Array] = {}
@@ -305,8 +309,11 @@ func _put_house(part: int, front: Vector2, out: Vector2) -> void:
 func _open_shop(wall: Vector2, yaw: float) -> void:
 	var shops: Array[WildsHavenParts.Part] = WildsHavenParts.SHOPS
 
+	var counter: Vector2 = _beside(wall, yaw, 0.0, WildsHavenParts.SHOP_BACK)
+
 	_trade = (_trade + 1 + _random.randi() % (shops.size() - 1)) % shops.size()
-	_put(shops[_trade], _beside(wall, yaw, 0.0, WildsHavenParts.SHOP_BACK), yaw)
+	_put(shops[_trade], counter, yaw)
+	counters.append(Vector3(counter.x, counter.y, yaw))
 
 
 ## Ponto a `across` metros à direita de quem olha a fachada e `out` à frente dela.
@@ -413,6 +420,9 @@ func _light_streets(painter: WildsHavenStreets) -> void:
 		var way: Vector2 = street.from.direction_to(street.to)
 		var is_avenue: bool = street.half == AVENUE_HALF
 		var away: float = street.half + (-AVENUE_LAMP_IN if is_avenue else LAMP_OUT)
+
+		if is_avenue:
+			avenues.append(street)
 
 		for index in floori(length / LAMP_STEP):
 			var side: float = 1.0 if index % 2 == 0 else -1.0
