@@ -11,6 +11,9 @@ const DAY: float = 0.2
 ## De que lado do ferro caído o herói espera o Linkmite, e a que passo (m/s) ele sai da frente.
 const MITE_WAIT: Vector2 = Vector2(-12.0, 9.0)
 const SIDESTEP: float = 7.0
+## Quanto o Linkmite tem para virar, e de quão longe do herói ele rola (m).
+const MITE_SECONDS: float = 60.0
+const MITE_GAP: float = 7.0
 
 var _acts: Dictionary[String, Callable] = {
 	"climb": _climb, "night": _night, "mites": _mites, "talk": _talk
@@ -154,28 +157,25 @@ func _tell_threshers(when: String) -> void:
 ## O herói fica entre um deles e o ferro, e sai de lado quando ele rola.
 func _mites() -> void:
 	var foe: Creature
-	var out: Vector3
+	var stand: Vector3
+	var away: Vector3 = Vector3(MITE_WAIT.x, 0.0, MITE_WAIT.y).normalized()
 	var started: float
+	var step: LinkmiteTactics.Step = LinkmiteTactics.Step.WALK
 
 	_hub.set_time_of_day(DAY)
 	_player.global_position = _on_ground(WestfoldSite.SHARD + MITE_WAIT) + Vector3.UP * 2.0
 	await _wait_until_settled()
-	out = _iron_facing(MITE_WAIT)
-	await _stand_at(_on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 1.5))
+	stand = _iron_facing(MITE_WAIT) + away * 1.5
+	await _stand_at(_on_ground(Vector2(stand.x, stand.z)))
 	_player.set_physics_process(true)
-
 	started = _seconds()
 
-	while _seconds() - started < 45.0:
+	while _seconds() - started < MITE_SECONDS:
+		await get_tree().physics_frame
+
 		# Longe do herói o mundo os guarda e devolve: o de antes pode não existir mais.
 		if not is_instance_valid(foe):
-			await _pause(0.5)
 			foe = _beasts(Creature.Species.LINKMITE).pop_back()
-
-			if foe != null:
-				foe.global_position = _on_ground(
-					Vector2(out.x, out.z) + MITE_WAIT.normalized() * 8.0
-				)
 
 			continue
 
@@ -189,12 +189,25 @@ func _mites() -> void:
 
 			return
 
-		if tactics._step == LinkmiteTactics.Step.ROLL:
-			_player.global_position += tactics._way.cross(Vector3.UP) * SIDESTEP / 60.0
+		if tactics._step != step:
+			step = tactics._step
+			print("WALK linkmite passo %d a %.1f m" % [step, _gap_to(foe)])
 
-		await get_tree().physics_frame
+			# Fechou-se: os dois voltam à linha do ferro, para a rolada ter onde bater.
+			if step == LinkmiteTactics.Step.CURL:
+				_player.global_position = _on_ground(Vector2(stand.x, stand.z)) + Vector3.UP * 0.1
+				_put_mite(foe, stand + away * MITE_GAP)
+
+		if step == LinkmiteTactics.Step.ROLL:
+			_player.global_position += tactics._way.cross(Vector3.UP) * SIDESTEP / 60.0
+		elif step == LinkmiteTactics.Step.WALK and _gap_to(foe) > MITE_GAP * 1.5:
+			_put_mite(foe, stand + away * MITE_GAP)
 
 	print("WALK nenhum linkmite virou")
+
+
+func _put_mite(mite: Creature, spot: Vector3) -> void:
+	mite.global_position = _on_ground(Vector2(spot.x, spot.z)) + Vector3.UP * 0.1
 
 
 ## Onde o ferro caído começa, vindo de fora por `side`.
