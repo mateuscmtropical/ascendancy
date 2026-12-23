@@ -22,6 +22,9 @@ const TILT_BY_TAB: Dictionary[ItemCatalog.Tab, Vector3] = {
 ## Luvas vêm nas duas mãos abertas em T: de lado, uma cobre a outra e o par enche o ícone.
 const TILT_BY_SLOT: Dictionary[ItemCatalog.Slot, Vector3] = {
 	ItemCatalog.Slot.HANDS: Vector3(0.1, 1.4, 0.0),
+	# A necklace hangs facing us; a ring leans over to show its stone.
+	ItemCatalog.Slot.NECKLACE: Vector3(0.0, 0.25, 0.0),
+	ItemCatalog.Slot.RING: Vector3(0.6, 0.45, 0.0),
 }
 
 var _textures: Dictionary[StringName, AtlasTexture] = {}

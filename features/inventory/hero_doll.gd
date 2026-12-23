@@ -1,29 +1,31 @@
 class_name HeroDoll
 extends Control
 ## The middle of the inventory: the hero's own figure (HeroStage), which dresses as things are
-## equipped, with the seven places of the body around him (as Witcher 3, Diablo 4 and Dragon's
+## equipped, with the eight places of the body around him (as Witcher 3, Diablo 4 and Dragon's
 ## Dogma 2 put the figure in the middle): head, body, hands and legs on the left of the plate, the
-## right hand, the left hand and the cloak on the right. Each place carries its name and the piece
-## worn there (its icon on the rarity colour), or nothing. Clicking a place, empty or not, asks the
-## bag for what goes in it (as Elden Ring does), and it stays lit while the bag shows only that;
-## the arrows reach the places from the grid. A drag on the figure turns him. Under him, what
-## everything he wears adds up to (HeroTotals).
+## right hand, the left hand, the necklace and the ring on the right. Each place carries its name
+## and the piece worn there (its icon on the rarity colour), or nothing. Clicking a place, empty or
+## not, asks the bag for what goes in it (as Elden Ring does), and it stays lit while the bag shows
+## only that; the arrows reach the places from the grid. A drag on the figure turns him. Under him,
+## what everything he wears adds up to (HeroTotals).
 
 signal place_chosen(place: ItemCatalog.Slot)
 
 const DOLL_RECT: Rect2 = Rect2(700.0, 130.0, 560.0, 860.0)
 const TILE_SIZE: float = 96.0
 const TILE_LABEL_HEIGHT: float = 26.0
-## Tile tops (from DOLL_RECT's top) on each side; the left one has four places, the right three.
+## Tile tops (from DOLL_RECT's top) on each side, four places on each.
 const LEFT_SLOTS: Array[ItemCatalog.Slot] = [
 	ItemCatalog.Slot.HEAD, ItemCatalog.Slot.BODY, ItemCatalog.Slot.HANDS, ItemCatalog.Slot.LEGS
 ]
 const RIGHT_SLOTS: Array[ItemCatalog.Slot] = [
-	ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND, ItemCatalog.Slot.CLOAK
+	ItemCatalog.Slot.MAIN_HAND,
+	ItemCatalog.Slot.OFF_HAND,
+	ItemCatalog.Slot.NECKLACE,
+	ItemCatalog.Slot.RING,
 ]
 const TILE_MARGIN: float = 20.0
-const LEFT_TOP: float = 24.0
-const RIGHT_TOP: float = 100.0
+const TILE_TOP: float = 24.0
 const SLOT_STEP: float = 150.0
 const FIGURE_RECT: Rect2 = Rect2(2.0, 2.0, 556.0, 700.0)
 const PLATE_RADIUS: int = 18
@@ -83,12 +85,12 @@ func show_inventory(inventory: Inventory, lit_place: ItemCatalog.Slot) -> void:
 		tile.queue_free()
 
 	for index in LEFT_SLOTS.size():
-		_add_tile(LEFT_SLOTS[index], inventory, Vector2(TILE_MARGIN, LEFT_TOP + SLOT_STEP * index))
+		_add_tile(LEFT_SLOTS[index], inventory, Vector2(TILE_MARGIN, TILE_TOP + SLOT_STEP * index))
 
 	for index in RIGHT_SLOTS.size():
 		var left: float = DOLL_RECT.size.x - TILE_SIZE - TILE_MARGIN
 
-		_add_tile(RIGHT_SLOTS[index], inventory, Vector2(left, RIGHT_TOP + SLOT_STEP * index))
+		_add_tile(RIGHT_SLOTS[index], inventory, Vector2(left, TILE_TOP + SLOT_STEP * index))
 
 	_light(lit_place)
 	_totals.show_inventory(inventory)

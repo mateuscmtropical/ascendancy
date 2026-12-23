@@ -15,6 +15,8 @@ Pesquisa de 2026-12-07 para o pedido do dono: armaduras e roupas com status (cap
 
 **Decisão:** sete lugares. Arma e escudo (já existiam) e cinco de roupa: cabeça, corpo, capa, mãos e pernas. São os quatro do Souls e do Bloodborne mais a capa, que o dono pediu nominalmente ("capas, sobretudo, etc."). Cintura (MH) e joias (Diablo) ficaram de fora: o andar 1 não tem peças para eles.
 
+**Revisto pelo dono (22/12, P59):** sem lugar de capa e com colar e anel. São oito lugares: as duas mãos, cabeça, corpo, mãos, pernas, colar e anel. A capa faz parte da peça do peito (`"cape"` no cartão), como no Elden Ring; colar e anel só dão bônus (`features/inventory/jewels.gd`), como os talismãs do Elden Ring e os anéis do Dark Souls. Os sobretudos passaram para o corpo, como no Bloodborne.
+
 ## 2. Roupa que defende como armadura
 
 | Jogo | Como faz | Fonte |
