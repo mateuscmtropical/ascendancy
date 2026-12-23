@@ -21,12 +21,16 @@ import haven_buildings as houses  # noqa: E402
 import haven_ground as ground  # noqa: E402
 import haven_homes as homes  # noqa: E402
 import haven_plan as plan  # noqa: E402
+import haven_ruins as ruins  # noqa: E402
 import haven_shops as shops  # noqa: E402
+import haven_towers as towers  # noqa: E402
 import haven_works as works  # noqa: E402
 from haven_mesh import OUTPUT_DIR, Mesh  # noqa: E402
 
 # Drawn once and repeated by the game along its own lines: nothing of theirs goes into plan.json.
-REPEATED = {**arches.PIECES, **shops.PIECES}
+REPEATED = {**arches.PIECES, **ruins.PIECES, **towers.PIECES, **towers.FAR_SHAPES, **shops.PIECES}
+# Drawn once too, but with a collision of their own; the game knows where they stand and where their fires burn.
+TOWERS = towers.TOWERS
 TOWER_AT = (16.6, 35.4, 5.0)
 ARCH_AT = plan.mark(7.4, 61.4)
 
@@ -149,10 +153,10 @@ def home(name: str, mesh: Mesh) -> dict:
 
 def build(name: str) -> tuple:
     started = time.time()
-    draw, base = (REPEATED[name], -100.0) if name in REPEATED else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
+    draw, base = ({**REPEATED, **TOWERS}[name], -100.0) if name in REPEATED or name in TOWERS else PIECES[name] if name in PIECES else (lambda mesh: home(name, mesh), HOMES[name][2])
     reports, found = [], {}
 
-    for detail in (True,) if name in shops.PIECES else (True, False):
+    for detail in (True,) if name in shops.PIECES or name in towers.FAR_SHAPES else (True, False):
         mesh = Mesh(name if detail else f"{name}_far", detail, base)
         found = draw(mesh) or found
 
@@ -167,8 +171,8 @@ def build(name: str) -> tuple:
 
 
 def main() -> None:
-    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES or argument in REPEATED]
-    names = arguments or [*PIECES, *HOMES, *REPEATED]
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [argument for argument in sys.argv[1:] if argument in PIECES or argument in HOMES or argument in REPEATED or argument in TOWERS]
+    names = arguments or [*PIECES, *HOMES, *REPEATED, *TOWERS]
     path = OUTPUT_DIR / "plan.json"
     document = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"pieces": {}}
 
@@ -179,7 +183,7 @@ def main() -> None:
             results = pool.map(build, names, 1)
 
     for name, reports, kept, seconds in results:
-        if name not in REPEATED:
+        if name not in REPEATED and name not in TOWERS:
             document["pieces"][name] = kept
 
         print(f"BUILT {name}: near {reports[0]} far {reports[-1]['triangles']} in {seconds:.0f} s")
