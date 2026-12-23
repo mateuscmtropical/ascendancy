@@ -357,12 +357,21 @@ class Mesh:
             parts["points"].append(points)
             parts["normals"].append(layer["normals"] / np.maximum(np.linalg.norm(layer["normals"], axis=1, keepdims=True), 1e-9))
             parts["colors"].append(layer["colors"])
-            parts["uvs"].append(layer["uvs"] * (1.0, -1.0) + (0.0, 1.0) if MATERIALS[key][2] else flat)
+            parts["uvs"].append(self._on_boards(layer["uvs"], flat) if MATERIALS[key][2] else flat)
             parts["triangles"].append(layer["triangles"] + count)
             parts["kinds"].append(np.full(len(points), KINDS.index(key) * 255 // (len(KINDS) - 1), dtype=np.uint8))
             count += len(points)
 
         return {part: np.concatenate(found) for part, found in parts.items()}
+
+    @staticmethod
+    def _on_boards(uvs: np.ndarray, flat: np.ndarray) -> np.ndarray:
+        """The wood sheet as glTF counts it. What was turned (lathe) brought no place on it: it gets the light boards."""
+        low, high = WOOD_BAND
+        turned = np.stack([flat[:, 1] / WOOD_REPEAT, low + (0.5 + 0.5 * np.sin(flat[:, 0] * 9.0)) * (high - low)], axis=1)
+        placed = np.where(np.any(uvs != 0.0, axis=1, keepdims=True), uvs, turned)
+
+        return placed * (1.0, -1.0) + (0.0, 1.0)
 
     def _ray_tree(self, joined: dict):
         points, triangles, count = [], [], 0

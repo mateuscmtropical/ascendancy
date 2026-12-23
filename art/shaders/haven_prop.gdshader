@@ -30,12 +30,26 @@ uniform vec3 ember_color : source_color = vec3(1.0, 0.36, 0.08);
 uniform float ember_energy = 2.4;
 // Balanço da roupa no varal, em metros na barra.
 uniform float sway = 0.035;
+// Quanto cada cópia muda de tom: a roupa pendurada troca de cor, o resto só clareia ou escurece.
+uniform float dye_turn = 2.4;
+uniform float tone_spread : hint_range(0.0, 0.5) = 0.13;
 
 varying flat int kind;
+varying float dyed;
+varying flat float lot;
+
+
+// Um número de 0 a 1 para cada cópia, tirado de onde ela está.
+float lot_of(vec3 spot) {
+	return fract(sin(dot(floor(spot.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+}
 
 
 void vertex() {
 	kind = int(round(COLOR.a * LAST_KIND));
+	lot = lot_of(MODEL_MATRIX[3].xyz);
+	// Só o pano alto (varal, armação do tintureiro): o gato e o saco ficam da cor deles.
+	dyed = kind == FABRIC ? smoothstep(1.15, 1.35, VERTEX.y) : 0.0;
 
 	if (kind == FABRIC) {
 		vec3 here = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -44,6 +58,18 @@ void vertex() {
 
 		VERTEX += NORMAL * sway * loose * sin(TIME * 1.3 + here.x * 0.9 + here.z * 0.7 + VERTEX.y * 1.4);
 	}
+}
+
+
+// A cor girada em volta do cinza: o claro continua claro e o branco continua branco.
+vec3 turned(vec3 color, float angle) {
+	vec3 axis = vec3(0.57735);
+
+	return (
+		color * cos(angle)
+		+ cross(axis, color) * sin(angle)
+		+ axis * dot(axis, color) * (1.0 - cos(angle))
+	);
 }
 
 
@@ -75,6 +101,8 @@ void fragment() {
 	vec3 dents = texture(skin_normal, UV * 2.6).rgb;
 	vec3 color = COLOR.rgb;
 
+	color = max(turned(color, (lot - 0.5) * dye_turn * dyed), vec3(0.0));
+	color *= 1.0 + (lot - 0.5) * 2.0 * tone_spread * (1.0 - dyed);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
 
