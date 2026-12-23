@@ -10,7 +10,7 @@ extends RefCounted
 const SALT: int = 7717
 ## Metade da pista: rua comum, avenida do meio e o caminho de terra ao pé do muro.
 const STREET_HALF: float = 4.0
-const AVENUE_HALF: float = 5.0
+const AVENUE_HALF: float = 5.5
 const WALL_LANE_HALF: float = 3.0
 ## Do meio do caminho ao muro.
 const WALL_LANE_INSET: float = 10.0
@@ -43,6 +43,11 @@ const COMMON: Array[int] = [
 ]
 ## As que chamam atenção: uma por fileira, no máximo.
 const RARE: Array[int] = [WildsHavenParts.Part.INN, WildsHavenParts.Part.GLASS_SHOP]
+## As duas ruas do meio são de comércio: das casas delas, tantas têm loja no térreo. A casinha, sem
+## lugar para uma, fica nas ruas de trás.
+const SHOP_SHARE: float = 0.85
+## Da fachada ao meio da avenida, no máximo.
+const AVENUE_REACH: float = AVENUE_HALF + 6.0
 const DOORSTEP: Array[int] = [
 	WildsPlaceParts.Part.FLOWER_TUB,
 	WildsPlaceParts.Part.BENCH,
@@ -71,6 +76,8 @@ var _pieces: Dictionary[Vector2i, Array] = {}
 ## As casas perto de cada célula de LOOK_CELL.
 var _near: Dictionary[Vector2i, Array] = {}
 var _region: Rect2 = GlasshavenSite.region()
+## A última loja posta: a seguinte é de outro ofício.
+var _trade: int = 0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -223,7 +230,7 @@ func _row_of_houses(rect: Rect2, out: Vector2, open: Vector2) -> void:
 		to -= 0.0 if open == Vector2.DOWN else DEEPEST_HOUSE + LEAST_GAP
 
 	room = to - from
-	row = _houses_for(room)
+	row = _houses_for(room, _is_on_avenue(rect.get_center() + out * rect.size * 0.5, out))
 
 	for part in row:
 		room -= WildsPlaceParts.size_of(part).x
@@ -240,10 +247,18 @@ func _row_of_houses(rect: Rect2, out: Vector2, open: Vector2) -> void:
 		cursor += width + room
 
 
-func _houses_for(room: float) -> Array[int]:
+## A fachada em `front`, virada para `out`, dá para uma das duas ruas do meio.
+func _is_on_avenue(front: Vector2, out: Vector2) -> bool:
+	return absf((front - place.center).dot(out)) < AVENUE_REACH
+
+
+func _houses_for(room: float, is_on_avenue: bool) -> Array[int]:
 	var bag: Array[int] = COMMON.duplicate()
 	var row: Array[int] = []
 	var left: float = room - LEAST_GAP
+
+	if is_on_avenue:
+		bag.erase(WildsHavenParts.Part.COTTAGE)
 
 	_shuffle(bag)
 	bag.insert(_random.randi() % 4, RARE[_random.randi() % RARE.size()])
@@ -269,7 +284,31 @@ func _put_house(part: int, front: Vector2, out: Vector2) -> void:
 	houses.append(lot)
 	house_parts.append(part)
 	_put(part, front, yaw)
-	_put(DOORSTEP[_random.randi() % DOORSTEP.size()], lot.at((lot.half.x - 0.9) * side, -0.75), yaw)
+
+	if _is_on_avenue(front, out) and _random.randf() < SHOP_SHARE:
+		side = WildsHavenParts.SHOP_SIDE[part]
+		_open_shop(_beside(front, yaw, (lot.half.x - WildsHavenParts.SHOP_INSET) * side, 0.0), yaw)
+		side = -side
+
+	_put(
+		DOORSTEP[_random.randi() % DOORSTEP.size()],
+		_beside(front, yaw, (lot.half.x - 0.9) * side, 0.75),
+		yaw
+	)
+
+
+func _open_shop(wall: Vector2, yaw: float) -> void:
+	var shops: Array[WildsHavenParts.Part] = WildsHavenParts.SHOPS
+
+	_trade = (_trade + 1 + _random.randi() % (shops.size() - 1)) % shops.size()
+	_put(shops[_trade], _beside(wall, yaw, 0.0, WildsHavenParts.SHOP_BACK), yaw)
+
+
+## Ponto a `across` metros à direita de quem olha a fachada e `out` à frente dela.
+func _beside(front: Vector2, yaw: float, across: float, out: float) -> Vector2:
+	var way: Vector3 = Basis(Vector3.UP, yaw) * Vector3(across, 0.0, out)
+
+	return front + Vector2(way.x, way.z)
 
 
 ## Feira num canto calçado do quarteirão: bancas em roda, viradas para a árvore do meio.

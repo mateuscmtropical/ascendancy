@@ -35,6 +35,9 @@ MATERIALS = {
     "iron": ("M_camp_iron", "camp_iron", False, False, True),
     "cloth": ("M_barrow_cloth", "barrow_cloth", False, False, True),
     "straw": ("M_westfold_straw", "westfold_straw", False, False, True),
+    "fabric": ("M_haven_fabric", "haven_fabric", False, False, True),
+    "ware": ("M_haven_ware", "haven_ware", False, False, True),
+    "steel": ("M_haven_steel", "haven_steel", False, False, True),
     "leaf": ("M_haven_leaf", "haven_leaf", False, False, False),
     "lawn": ("M_haven_lawn", "haven_lawn", False, False, True),
     "glass": ("M_TownGlass", "window_glass", False, False, True),
@@ -182,8 +185,9 @@ class Mesh:
         normal = unit(sum(np.cross(points[step] - points[0], points[step + 1] - points[0]) for step in range(1, len(points) - 1)))
         self.add(key, points, np.tile(normal, (len(points), 1)), [[0, step, step + 1] for step in range(1, len(points) - 1)], color, uv)
 
-    def block(self, key: str, center, size, color, bevel: float = 0.03, axes=None, dark: bool = False) -> None:
-        """Box with cut edges. axes: its x, y and z directions as rows; wood grain runs along x."""
+    def block(self, key: str, center, size, color, bevel: float = 0.03, axes=None, dark: bool = False, band: tuple | None = None) -> None:
+        """Box with cut edges. axes: its x, y and z directions as rows; wood grain runs along x. band: part of the wood
+        sheet to use, from low to high."""
         half = np.asarray(size, dtype=float) * 0.5
         bevel = min(bevel, half.min() * 0.6)
         local = BLOCK_SIGNS * (half - np.where(np.eye(3)[BLOCK_AXES] == 1, 0.0, bevel))
@@ -191,7 +195,7 @@ class Mesh:
         uv = None
 
         if MATERIALS[key][2]:
-            low, high = DARK_BAND if dark else WOOD_BAND
+            low, high = band or (DARK_BAND if dark else WOOD_BAND)
             start = self.random.random()
             across = np.where(BLOCK_AXES == 1, local[:, 2] / max(half[2], 1e-6), local[:, 1] / max(half[1], 1e-6))
             uv = np.stack([start + local[:, 0] / WOOD_REPEAT, low + (across * 0.5 + 0.5) * (high - low)], axis=1)
