@@ -20,10 +20,12 @@ enum Setting {
 	REDUCE_FLASHES,
 	MSAA,
 	SCREEN_SPACE_AA,
+	TAA,
 	SHADOWS,
 	AMBIENT_OCCLUSION,
 	INDIRECT_LIGHT,
 	GLOW,
+	MOTION_BLUR,
 	MASTER_VOLUME,
 	AMBIENT_VOLUME,
 	EFFECTS_VOLUME,
@@ -45,15 +47,19 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.REDUCE_FLASHES: Section.DISPLAY,
 	Setting.MSAA: Section.GRAPHICS,
 	Setting.SCREEN_SPACE_AA: Section.GRAPHICS,
+	Setting.TAA: Section.GRAPHICS,
 	Setting.SHADOWS: Section.GRAPHICS,
 	Setting.AMBIENT_OCCLUSION: Section.GRAPHICS,
 	Setting.INDIRECT_LIGHT: Section.GRAPHICS,
 	Setting.GLOW: Section.GRAPHICS,
+	Setting.MOTION_BLUR: Section.GRAPHICS,
 	Setting.MASTER_VOLUME: Section.AUDIO,
 	Setting.AMBIENT_VOLUME: Section.AUDIO,
 	Setting.EFFECTS_VOLUME: Section.AUDIO,
 	Setting.MUSIC_VOLUME: Section.AUDIO,
 }
+## Kept out of the menu while the effect behind the choice does not exist (P63).
+const UNFINISHED_SETTINGS: Array[Setting] = [Setting.MOTION_BLUR]
 const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.MONITOR: "Monitor",
 	Setting.WINDOW_MODE: "Window mode",
@@ -64,10 +70,12 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.REDUCE_FLASHES: "Reduce flashes",
 	Setting.MSAA: "Anti-aliasing (MSAA)",
 	Setting.SCREEN_SPACE_AA: "Smooth edges",
+	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
 	Setting.AMBIENT_OCCLUSION: "Ambient occlusion",
 	Setting.INDIRECT_LIGHT: "Indirect light",
 	Setting.GLOW: "Glow",
+	Setting.MOTION_BLUR: "Motion blur",
 	Setting.MASTER_VOLUME: "Master volume",
 	Setting.AMBIENT_VOLUME: "Ambience",
 	Setting.EFFECTS_VOLUME: "Effects",
@@ -104,13 +112,16 @@ const FIXED_OPTION_LABELS: Dictionary[Setting, PackedStringArray] = {
 	Setting.MAX_FPS: MAX_FPS_LABELS,
 	Setting.MSAA: MSAA_LABELS,
 	Setting.SCREEN_SPACE_AA: SCREEN_SPACE_AA_LABELS,
+	Setting.TAA: OFF_ON,
 	Setting.SHADOWS: SHADOW_LABELS,
 	Setting.AMBIENT_OCCLUSION: OFF_ON,
 	Setting.INDIRECT_LIGHT: OFF_ON,
 	Setting.GLOW: OFF_ON,
+	Setting.MOTION_BLUR: OFF_ON,
 	Setting.REDUCE_FLASHES: OFF_ON,
 }
 ## Padrão = o que o projeto já usa (project.godot e o Environment da praça).
+## TAA e motion blur ficam desligados até serem vistos em movimento e medidos (P63).
 const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.MONITOR: 0,
 	Setting.WINDOW_MODE: 0,
@@ -121,10 +132,12 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.REDUCE_FLASHES: 0,
 	Setting.MSAA: 0,
 	Setting.SCREEN_SPACE_AA: 2,
+	Setting.TAA: 0,
 	Setting.SHADOWS: 2,
 	Setting.AMBIENT_OCCLUSION: 1,
 	Setting.INDIRECT_LIGHT: 0,
 	Setting.GLOW: 1,
+	Setting.MOTION_BLUR: 0,
 	Setting.MASTER_VOLUME: 80,
 	Setting.AMBIENT_VOLUME: 100,
 	Setting.EFFECTS_VOLUME: 100,
@@ -182,10 +195,12 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.REDUCE_FLASHES: _keep_choice,
 	Setting.MSAA: _apply_msaa,
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
+	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
 	Setting.GLOW: _apply_glow,
+	Setting.MOTION_BLUR: _keep_choice,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -204,6 +219,7 @@ func _ready() -> void:
 	_use_saved_settings_in_main_scene.call_deferred()
 
 
+## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
@@ -212,6 +228,9 @@ func settings_in(section: Section) -> Array[Setting]:
 			func(setting: Setting) -> bool: return SECTION_BY_SETTING[setting] == section
 		)
 	)
+
+	for setting in UNFINISHED_SETTINGS:
+		settings.erase(setting)
 
 	return settings
 
@@ -381,6 +400,7 @@ func _apply_render_scale(option: int) -> void:
 
 
 ## Escolha que o motor não aplica: quem usa lê na hora (ImpactFrame lê o reduzir clarões).
+## Motion blur: o Godot não tem; o CompositorEffect do P63, ainda por fazer, vai ler daqui.
 func _keep_choice(_option: int) -> void:
 	pass
 
@@ -391,6 +411,10 @@ func _apply_msaa(option: int) -> void:
 
 func _apply_screen_space_aa(option: int) -> void:
 	get_viewport().screen_space_aa = SCREEN_SPACE_AA_MODES[option]
+
+
+func _apply_taa(option: int) -> void:
+	get_viewport().use_taa = option == 1
 
 
 func _apply_shadows(option: int) -> void:
