@@ -1,16 +1,22 @@
-"""Desenha as texturas do FlatFinish (tinta pincelada e metal batido), que emendam nas bordas, e as
-guarda como .res do Godot. Uso: python tools_src/make_flat_finish.py <godot>"""
+"""Desenha as texturas do FlatFinish (tinta pincelada e metal batido, que emendam nas bordas, e o
+brilho das texturas da vila que só tinham cor e relevo) e as guarda como .res do Godot. Uso: python tools_src/make_flat_finish.py <godot>"""
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "art/materials/finish"
 SIZE = 512
+TOWN = ROOT / "art/town/textures"
+# textura da vila -> quanto o brilho varia: telha e ardósia polidas pela chuva mais que o reboco
+COLOURS = {
+    "Sandstone": 0.07, "TownStone": 0.07, "TownBrick": 0.07, "CathedralStone": 0.07, "TownPlaster": 0.04, "RockTrim": 0.07,
+    "CathedralTrim": 0.07, "WoodTrim": 0.08, "BoardWall": 0.08, "RoundTiles": 0.10, "SlateTiles": 0.10,
+}
 SAVER = """extends SceneTree
 func _init() -> void:
 	for path in OS.get_cmdline_user_args():
@@ -57,6 +63,18 @@ def save(folder: Path, name: str, height: np.ndarray, strength: float, rough: np
     return paths
 
 
+def roughness_of(folder: Path, name: str, swing: float) -> str:
+    """O brilho que a cor conta: o claro é o alto, gasto e mais liso; a fresta escura é fosca. Só o
+    detalhe conta: a mancha grande da pintura sai fora."""
+    grey = Image.open(TOWN / f"T_{name}_BaseColor.png").convert("L").resize((SIZE, SIZE), Image.LANCZOS)
+    broad = np.asarray(grey.filter(ImageFilter.GaussianBlur(SIZE / 16)), dtype=float)
+    detail = np.asarray(grey, dtype=float) - broad
+    rough = 0.88 - swing * np.clip(detail / max(detail.std(), 1e-3), -1.6, 2.5)
+    path = folder / f"T_{name}_roughness.png"
+    Image.fromarray(np.round(np.clip(rough, 0, 1) * 255).astype(np.uint8)).save(path)
+    return str(path)
+
+
 def main() -> None:
     rng = np.random.default_rng(63)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -68,6 +86,7 @@ def main() -> None:
         scratches = noise(rng, 90, 2.5)
         worn = noise(rng, 70, 70)
         paths += save(folder, "metal", beaten * 5 + 0.12 * scratches, 1.6, 0.8 + 0.08 * worn + 0.06 * scratches)
+        paths += [roughness_of(folder, name, swing) for name, swing in COLOURS.items()]
         saver = folder / "saver.gd"
         saver.write_text(SAVER)
         subprocess.run([sys.argv[1], "--headless", "--path", str(ROOT), "-s", str(saver), "--", *paths], check=True)
