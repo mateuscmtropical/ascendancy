@@ -25,7 +25,9 @@ func test_the_lens_numbers_bring_a_seen_point_back() -> void:
 		var seen: Vector3 = Vector3(clip.x, clip.y, clip.z) / clip.w
 		var away: float = numbers[11] / (seen.z + numbers[10])
 		var back: Vector3 = Vector3(
-			(seen.x + numbers[2]) * away / numbers[0], (seen.y + numbers[3]) * away / numbers[1], -away
+			(seen.x + numbers[2]) * away / numbers[0],
+			(seen.y + numbers[3]) * away / numbers[1],
+			-away
 		)
 
 		assert_almost_eq(back, spot, Vector3.ONE * 0.01)

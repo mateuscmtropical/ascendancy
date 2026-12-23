@@ -6,7 +6,7 @@ extends "res://features/sky/screen_effect.gd"
 ## Desligado não custa nada. Não há no Godot 4.7; se o jogo subir para o 4.8, usar o dele.
 
 ## Quanto da luz some no contato, com a luz a pino. Número do Claude.
-const STRENGTH: float = 0.5
+const STRENGTH: float = 0.45
 const SHADER: String = """#version 450
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 0) uniform sampler2D depths;
@@ -18,7 +18,7 @@ layout(push_constant, std430) uniform Params {
 	vec2 planes;
 } params;
 
-const int STEPS = 14;
+const int STEPS = 20;
 const float FADE_BEGIN = 18.0;
 const float FADE_END = 32.0;
 const float SKY = 0.000001;
