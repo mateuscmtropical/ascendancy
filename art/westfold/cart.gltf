@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "b66f00e81dce2fa6f26699470f34ab1b"
+   "buffer_md5": "83198e6616ff4a00cf90098e255b7922"
   }
  },
  "scene": 0,
@@ -47,15 +47,6 @@
      },
      "indices": 8,
      "material": 1
-    },
-    {
-     "attributes": {
-      "POSITION": 9,
-      "NORMAL": 10,
-      "COLOR_0": 11
-     },
-     "indices": 12,
-     "material": 2
     }
    ]
   },
@@ -64,9 +55,9 @@
    "primitives": [
     {
      "attributes": {
-      "POSITION": 13
+      "POSITION": 9
      },
-     "indices": 14
+     "indices": 10
     }
    ]
   }
@@ -76,10 +67,7 @@
    "name": "M_camp_wood"
   },
   {
-   "name": "M_barrow_cloth"
-  },
-  {
-   "name": "M_haven_leaf"
+   "name": "M_westfold_straw"
   }
  ],
  "accessors": [
@@ -128,43 +116,7 @@
   {
    "bufferView": 5,
    "componentType": 5126,
-   "count": 88,
-   "type": "VEC3",
-   "min": [
-    -1.5499999523162842,
-    1.0072516202926636,
-    -0.949999988079071
-   ],
-   "max": [
-    1.5499999523162842,
-    2.0350728034973145,
-    0.949999988079071
-   ]
-  },
-  {
-   "bufferView": 6,
-   "componentType": 5120,
-   "count": 88,
-   "type": "VEC3",
-   "normalized": true
-  },
-  {
-   "bufferView": 7,
-   "componentType": 5121,
-   "count": 88,
-   "type": "VEC4",
-   "normalized": true
-  },
-  {
-   "bufferView": 8,
-   "componentType": 5123,
-   "count": 420,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 9,
-   "componentType": 5126,
-   "count": 3600,
+   "count": 3688,
    "type": "VEC3",
    "min": [
     -1.6482319831848145,
@@ -178,27 +130,27 @@
    ]
   },
   {
-   "bufferView": 10,
+   "bufferView": 6,
    "componentType": 5120,
-   "count": 3600,
+   "count": 3688,
    "type": "VEC3",
    "normalized": true
   },
   {
-   "bufferView": 11,
+   "bufferView": 7,
    "componentType": 5121,
-   "count": 3600,
+   "count": 3688,
    "type": "VEC4",
    "normalized": true
   },
   {
-   "bufferView": 12,
+   "bufferView": 8,
    "componentType": 5123,
-   "count": 5400,
+   "count": 5820,
    "type": "SCALAR"
   },
   {
-   "bufferView": 13,
+   "bufferView": 9,
    "componentType": 5126,
    "count": 8,
    "type": "VEC3",
@@ -214,7 +166,7 @@
    ]
   },
   {
-   "bufferView": 14,
+   "bufferView": 10,
    "componentType": 5123,
    "count": 18,
    "type": "SCALAR"
@@ -255,51 +207,26 @@
   {
    "buffer": 0,
    "byteOffset": 28624,
-   "byteLength": 1056,
+   "byteLength": 44256,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 29680,
-   "byteLength": 352,
+   "byteOffset": 72880,
+   "byteLength": 14752,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 30032,
-   "byteLength": 352,
+   "byteOffset": 87632,
+   "byteLength": 14752,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 30384,
-   "byteLength": 840,
-   "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 31224,
-   "byteLength": 43200,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 74424,
-   "byteLength": 14400,
-   "target": 34962,
-   "byteStride": 4
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 88824,
-   "byteLength": 14400,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 103224,
-   "byteLength": 10800,
+   "byteOffset": 102384,
+   "byteLength": 11640,
    "target": 34963
   },
   {

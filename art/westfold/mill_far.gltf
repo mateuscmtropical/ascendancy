@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "0f8c3423258243b4a203eb15275e3104"
+   "buffer_md5": "34f2e796e42178e43aa43e2efa35186e"
   }
  },
  "scene": 0,
@@ -105,7 +105,7 @@
    "name": "M_camp_wood"
   },
   {
-   "name": "M_camp_iron"
+   "name": "M_westfold_forged"
   },
   {
    "name": "M_FarmLantern"
@@ -121,14 +121,14 @@
    "count": 908,
    "type": "VEC3",
    "min": [
-    -4.920000076293945,
+    -5.449999809265137,
     -2.0,
     -11.684538841247559
    ],
    "max": [
     7.574297904968262,
     26.0,
-    0.5199999809265137
+    1.0499999523162842
    ]
   },
   {
@@ -226,43 +226,43 @@
   {
    "bufferView": 12,
    "componentType": 5126,
-   "count": 4676,
+   "count": 4684,
    "type": "VEC3",
    "min": [
-    -4.782459259033203,
+    -5.312459468841553,
     -1.600000023841858,
     -15.558238983154297
    ],
    "max": [
-    8.782459259033203,
+    9.312458992004395,
     31.11646270751953,
-    0.5324594378471375
+    1.0624594688415527
    ]
   },
   {
    "bufferView": 13,
    "componentType": 5120,
-   "count": 4676,
+   "count": 4684,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 14,
    "componentType": 5121,
-   "count": 4676,
+   "count": 4684,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 15,
    "componentType": 5126,
-   "count": 4676,
+   "count": 4684,
    "type": "VEC2"
   },
   {
    "bufferView": 16,
    "componentType": 5123,
-   "count": 25296,
+   "count": 25308,
    "type": "SCALAR"
   },
   {
@@ -453,106 +453,106 @@
   {
    "buffer": 0,
    "byteOffset": 56884,
-   "byteLength": 56112,
+   "byteLength": 56208,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 112996,
-   "byteLength": 18704,
+   "byteOffset": 113092,
+   "byteLength": 18736,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 131700,
-   "byteLength": 18704,
+   "byteOffset": 131828,
+   "byteLength": 18736,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 150404,
-   "byteLength": 37408,
+   "byteOffset": 150564,
+   "byteLength": 37472,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 187812,
-   "byteLength": 50592,
+   "byteOffset": 188036,
+   "byteLength": 50616,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 238404,
+   "byteOffset": 238652,
    "byteLength": 7032,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 245436,
+   "byteOffset": 245684,
    "byteLength": 2344,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 247780,
+   "byteOffset": 248028,
    "byteLength": 2344,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 250124,
+   "byteOffset": 250372,
    "byteLength": 4848,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 254972,
+   "byteOffset": 255220,
    "byteLength": 1440,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 256412,
+   "byteOffset": 256660,
    "byteLength": 480,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 256892,
+   "byteOffset": 257140,
    "byteLength": 480,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 257372,
+   "byteOffset": 257620,
    "byteLength": 288,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 257660,
+   "byteOffset": 257908,
    "byteLength": 1920,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 259580,
+   "byteOffset": 259828,
    "byteLength": 640,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 260220,
+   "byteOffset": 260468,
    "byteLength": 640,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 260860,
+   "byteOffset": 261108,
    "byteLength": 1068,
    "target": 34963
   }
@@ -560,7 +560,7 @@
  "buffers": [
   {
    "uri": "mill_far.bin",
-   "byteLength": 261928
+   "byteLength": 262176
   }
  ]
 }

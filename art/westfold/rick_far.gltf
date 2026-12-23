@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "4345cf8f2e68b3f3d526baf57b314fa7"
+   "buffer_md5": "ed2c406747d4da94abc5166b0aa27987"
   }
  },
  "scene": 0,
@@ -38,17 +38,17 @@
  ],
  "materials": [
   {
-   "name": "M_barrow_cloth"
+   "name": "M_westfold_straw"
   }
  ],
  "accessors": [
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 100,
+   "count": 190,
    "type": "VEC3",
    "min": [
-    -2.5841546058654785,
+    -2.75,
     -0.5,
     -2.708221435546875
    ],
@@ -61,21 +61,21 @@
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 100,
+   "count": 190,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 100,
+   "count": 190,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 486,
+   "count": 972,
    "type": "SCALAR"
   }
  ],
@@ -83,33 +83,33 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 1200,
+   "byteLength": 2280,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 1200,
-   "byteLength": 400,
+   "byteOffset": 2280,
+   "byteLength": 760,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 1600,
-   "byteLength": 400,
+   "byteOffset": 3040,
+   "byteLength": 760,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 2000,
-   "byteLength": 972,
+   "byteOffset": 3800,
+   "byteLength": 1944,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "rick_far.bin",
-   "byteLength": 2972
+   "byteLength": 5744
   }
  ]
 }

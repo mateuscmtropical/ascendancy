@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "17fbd7d410cc7a3bbd01dbcbff27f061"
+   "buffer_md5": "72e9efdbfc50adf529bdb8a8acb99315"
   }
  },
  "scene": 0,
@@ -60,10 +60,10 @@
    "name": "M_camp_wood"
   },
   {
-   "name": "M_barrow_cloth"
+   "name": "M_westfold_sack"
   },
   {
-   "name": "M_haven_leaf"
+   "name": "M_westfold_straw"
   }
  ],
  "accessors": [
