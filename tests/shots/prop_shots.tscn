@@ -1,0 +1,70 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://tests/shots/prop_shots.gd" id="1_stage"]
+[ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
+[ext_resource type="Script" path="res://features/sky/day_night_cycle.gd" id="3_day"]
+
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+process_mode = 2
+radiance_size = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.663, 0.784, 0.941, 1)
+ambient_light_sky_contribution = 0.75
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 1.4
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.05
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.48, 0.64, 0.86, 1)
+fog_density = 0.0009
+fog_sun_scatter = 0.2
+fog_aerial_perspective = 0.4
+fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_saturation = 1.1
+
+[node name="PropShots" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 40.0
+far = 2000.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.78, 1.248, 0)
+light_color = Color(1, 0.902, 0.769, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.22
+directional_shadow_split_3 = 0.5
+directional_shadow_max_distance = 140.0
+directional_shadow_fade_start = 0.85
+
+[node name="DayNight" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment")]
+script = ExtResource("3_day")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+cycle_minutes = 24.0
+start_time_of_day = 0.36
+time_scale = 0.0
