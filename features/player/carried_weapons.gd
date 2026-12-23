@@ -158,9 +158,10 @@ func blade_sweep() -> PackedVector3Array:
 func _mount(
 	weapon: String, is_in_hand: bool, stow: Callable, bone: StringName, grip: Basis
 ) -> Node3D:
-	var mounted: Node3D = WeaponMounts.mount(_model, _held, weapon, is_in_hand, stow, bone, grip)
+	var mounted: Node3D = WeaponMounts.mount(_model, weapon, is_in_hand, stow, bone, grip)
 
 	if mounted != null:
+		_held.append(mounted.get_parent())
 		mounted.get_parent().set_meta(HAND_META, bone)
 
 	return mounted

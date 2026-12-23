@@ -134,18 +134,14 @@ func _hold(main: String, off: String, is_off_blade: bool, hold: WeaponPoses.Hold
 	_held.clear()
 	_held_names = [main, off]
 	_hold_shown = hold
-	WeaponMounts.mount(
-		_figure,
-		_held,
+	_mount(
 		off,
 		hold != WeaponPoses.Hold.TWO_HAND,
 		WeaponMounts.sheathe_right if is_off_blade else WeaponMounts.sling,
 		WeaponHands.OFF_BONE,
 		WeaponHands.MAIN_GRIP_BASIS if is_off_blade else WeaponHands.OFF_GRIP_BASIS
 	)
-	WeaponMounts.mount(
-		_figure,
-		_held,
+	_mount(
 		main,
 		hold != WeaponPoses.Hold.SHIELD_TWO_HAND,
 		WeaponMounts.sheathe,
@@ -250,3 +246,12 @@ func _add_pedestal() -> void:
 	pedestal.mesh = disc
 	pedestal.position.y = -PEDESTAL_HEIGHT * 0.5
 	_world.add_child(pedestal)
+
+
+func _mount(
+	weapon: String, is_in_hand: bool, stow: Callable, bone: StringName, grip: Basis
+) -> void:
+	var mounted: Node3D = WeaponMounts.mount(_figure, weapon, is_in_hand, stow, bone, grip)
+
+	if mounted != null:
+		_held.append(mounted.get_parent())
