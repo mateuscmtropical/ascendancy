@@ -454,7 +454,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	if direction.length_squared() < 0.0001:
 		return
 
-	rotation.y = lerp_angle(rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
 
 
 func _keep_apart() -> void:
