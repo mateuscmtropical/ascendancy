@@ -8,10 +8,10 @@ const HURT_SHARE: float = 0.6
 const CAMERA_EASE: float = 4.0
 const FOV: float = 55.0
 ## Pontos em metros da planta: onde o herói fica, para onde olha, de onde se filma. role: a classe
-## que se filma, a mais perto dali; with: a outra, que divide o quadro com ela; close: filma só a
 ## que se filma, a mais perto dali; with: a outra, que divide o quadro com ela; close: filma só
 ## a primeira, desta distância dela; wait: onde o herói espera o mundo carregar, para nada
 ## começar sem a câmera.
+const TAKES: Dictionary[String, Dictionary] = {
 	"assassino":
 	{
 		"hero": Vector3(139, 25.6, 60),
