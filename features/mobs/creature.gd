@@ -24,6 +24,7 @@ enum Species {
 	LIVING_ARMOR,
 	THRESHER,
 	LINKMITE,
+	BANDIT_CHIEF,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 

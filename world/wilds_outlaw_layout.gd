@@ -16,6 +16,7 @@ const HALF_BY_PART: Dictionary[int, Vector2] = {
 	WildsOutlawParts.Part.PALISADE: Vector2(2.0, 0.4),
 	WildsOutlawParts.Part.STAKES: Vector2(1.7, 1.0),
 	WildsOutlawParts.Part.RANCHO: Vector2(5.1, 3.4),
+	WildsOutlawParts.Part.LODGE: Vector2(5.1, 3.4),
 	WildsOutlawParts.Part.WATCH_TOWER: Vector2(2.0, 2.4),
 	WildsOutlawParts.Part.TENT_RIDGE: Vector2(2.7, 2.9),
 	WildsOutlawParts.Part.TENT_ROUND: Vector2(2.8, 3.0),

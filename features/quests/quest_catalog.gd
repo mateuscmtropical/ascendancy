@@ -101,7 +101,7 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 		"npc": "Guard",
 		"title": "Bandits on the Road",
 		"goal": "Break the bandit camp",
-		"species": [Creature.Species.BANDIT],
+		"species": [Creature.Species.BANDIT, Creature.Species.BANDIT_CHIEF],
 		"count": 3,
 		"coins": 100,
 		"xp": 130.0,

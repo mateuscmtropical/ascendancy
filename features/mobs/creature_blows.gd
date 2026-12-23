@@ -31,6 +31,7 @@ const HAND_BLOW_FLOOR_SHARE: float = 0.7
 const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
 	Creature.Species.SLIME_BRUTE: 4,
 	Creature.Species.LIVING_ARMOR: 3,
+	Creature.Species.BANDIT_CHIEF: 4,
 }
 const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4

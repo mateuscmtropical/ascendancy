@@ -69,7 +69,13 @@ const HIDDEN: Dictionary[String, Array] = {
 	"nada_de_novo": [],
 }
 const COST_SECONDS: float = 6.0
-const STANDARD_SPOTS: Dictionary[String, Vector2] = {"vila": TOWN, "mata": FOREST}
+## No acampamento e no forte dos bandidos o herói fica parado no meio do bando inteiro, que o ataca.
+const STANDARD_SPOTS: Dictionary[String, Vector2] = {
+	"vila": TOWN,
+	"mata": FOREST,
+	"acampamento": Vector2(1797.0, 487.0),
+	"forte": Vector2(4258.0, 708.0),
+}
 
 
 func _run_route() -> void:

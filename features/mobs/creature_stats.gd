@@ -7,7 +7,9 @@ extends RefCounted
 ## golpe. Os números deles são do Claude, o dono não escolheu. A armadura viva (masmorra do
 ## cavaleiro, boss_2) também é número do Claude: mais vida e golpe que o bandido, mas lenta e de
 ## aviso longo, parada como estátua (passeio 0) até o herói chegar a 8 m, e sem tremer com golpe
-## leve (a postura quebra em CreatureBlows.HITS_TO_BREAK).
+## leve (a postura quebra em CreatureBlows.HITS_TO_BREAK). O líder dos bandidos (CampBands) é o
+## mini-chefe de cada acampamento que o dono pediu em 23/12: quase três bandidos de vida, golpe mais
+## forte e a mesma postura do slime grande; os números são do Claude.
 
 const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 120.0,
@@ -24,6 +26,7 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 200.0,
 	Creature.Species.THRESHER: 170.0,
 	Creature.Species.LINKMITE: 90.0,
+	Creature.Species.BANDIT_CHIEF: 420.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 62.0,
@@ -36,6 +39,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 38.0,
 	Creature.Species.THRESHER: 42.0,
 	Creature.Species.LINKMITE: 30.0,
+	Creature.Species.BANDIT_CHIEF: 48.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
 const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -49,6 +53,7 @@ const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 2.2,
 	Creature.Species.THRESHER: 2.0,
 	Creature.Species.LINKMITE: 1.5,
+	Creature.Species.BANDIT_CHIEF: 2.2,
 }
 ## Passeio e caça, em m/s.
 const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
@@ -66,10 +71,15 @@ const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.LIVING_ARMOR: Vector2(1.4, 3.8),
 	Creature.Species.THRESHER: Vector2(1.2, 4.6),
 	Creature.Species.LINKMITE: Vector2(0.9, 3.0),
+	Creature.Species.BANDIT_CHIEF: Vector2(1.2, 5.2),
 }
 ## Estátuas: não passeiam; esperam paradas no lugar e, quando desistem da caça, voltam ao ponto e ao
-## giro exatos dele (CreatureRoam). Nascem todas do mesmo tamanho.
+## giro exatos dele (CreatureRoam).
 const STATUES: Array[Creature.Species] = [Creature.Species.LIVING_ARMOR, Creature.Species.THRESHER]
+## Quem nasce sempre do mesmo tamanho: as estátuas e o líder dos bandidos.
+const ONE_SIZE: Array[Creature.Species] = [
+	Creature.Species.LIVING_ARMOR, Creature.Species.THRESHER, Creature.Species.BANDIT_CHIEF
+]
 ## Quem rodeia a presa num passo próprio (m/s), e não numa parte da corrida: a armadura anda
 ## (os 2,09 m/s da conta caíam entre o passo e a corrida, e os pés patinavam). Número do Claude.
 const CIRCLE_SPEED_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -79,6 +89,7 @@ const CIRCLE_SPEED_BY_SPECIES: Dictionary[Creature.Species, float] = {
 ## 0,45 s, e o aviso da armadura dura 0,6 s.
 const ATTACK_PACE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 0.45 / 0.6,
+	Creature.Species.BANDIT_CHIEF: 0.45 / 0.55,
 }
 ## Distância em que vê o jogador e vem; 0 = só quando apanha (o javali).
 const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -96,6 +107,7 @@ const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 8.0,
 	Creature.Species.THRESHER: 34.0,
 	Creature.Species.LINKMITE: 13.0,
+	Creature.Species.BANDIT_CHIEF: 20.0,
 }
 const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 10.0,
@@ -112,6 +124,7 @@ const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 45.0,
 	Creature.Species.THRESHER: 38.0,
 	Creature.Species.LINKMITE: 24.0,
+	Creature.Species.BANDIT_CHIEF: 120.0,
 }
 const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 2.2,
@@ -124,6 +137,7 @@ const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 2.2,
 	Creature.Species.THRESHER: 1.9,
 	Creature.Species.LINKMITE: 1.8,
+	Creature.Species.BANDIT_CHIEF: 1.7,
 }
 ## O aviso: o bicho recua e treme este tempo antes do golpe sair.
 const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -137,6 +151,7 @@ const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 0.6,
 	Creature.Species.THRESHER: 0.55,
 	Creature.Species.LINKMITE: 0.5,
+	Creature.Species.BANDIT_CHIEF: 0.55,
 }
 ## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
 ## abertura para revidar de quem segurou no escudo ou saiu rolando.
@@ -151,6 +166,7 @@ const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 1.0,
 	Creature.Species.THRESHER: 0.8,
 	Creature.Species.LINKMITE: 0.8,
+	Creature.Species.BANDIT_CHIEF: 0.7,
 }
 ## Atordoamento ao apanhar (segundos): o bicho pequeno e fraco leva o golpe, perde o ataque que
 ## armava e fica um instante se recuperando (pedido do dono); o grande (slime forte) aguenta firme.
@@ -170,6 +186,7 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LIVING_ARMOR: 0.0,
 	Creature.Species.THRESHER: 0.3,
 	Creature.Species.LINKMITE: 0.35,
+	Creature.Species.BANDIT_CHIEF: 0.0,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
 const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
@@ -187,6 +204,7 @@ const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.LIVING_ARMOR: Vector2(0.32, 1.9),
 	Creature.Species.THRESHER: Vector2(0.32, 1.9),
 	Creature.Species.LINKMITE: Vector2(0.45, 1.5),
+	Creature.Species.BANDIT_CHIEF: Vector2(0.36, 2.1),
 }
 ## Altura do meio da cápsula de acerto nos de perna comprida; nos outros ela deita no chão (o raio).
 const BELLY_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -207,6 +225,7 @@ const HEIGHT_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SLIME_BRUTE: 3.6,
 	Creature.Species.GOBLIN_RAGGED: 1.1,
 	Creature.Species.GOBLIN: 1.55,
+	Creature.Species.BANDIT_CHIEF: 2.1,
 }
 
 

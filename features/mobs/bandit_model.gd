@@ -34,12 +34,13 @@ const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 const CLOTH_MATERIAL_PREFIX: String = "MI_Peasant"
 const CLOTH_TINT: Color = Color(0.5, 0.24, 0.2)
 
-static var _cloth_material: StandardMaterial3D
+static var _cloth_by_tint: Dictionary[Color, StandardMaterial3D] = {}
 
 ## A arma da direita (art/weapons/<nome>.glb); dada antes de entrar na árvore.
 var main_weapon: String = WeaponHands.MAIN_WEAPON
 ## O que a esquerda segura; vazio, nada.
 var off_weapon: String = WeaponHands.OFF_WEAPON
+var cloth_tint: Color = CLOTH_TINT
 ## Os clipes deste corpo: os do bandido, com os que quem estende trocar.
 var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
 
@@ -95,11 +96,11 @@ func _dye_surfaces(mesh: MeshInstance3D) -> void:
 		if material == null or not material.resource_name.begins_with(CLOTH_MATERIAL_PREFIX):
 			continue
 
-		if _cloth_material == null:
-			_cloth_material = material.duplicate()
-			_cloth_material.albedo_color = CLOTH_TINT
+		if not _cloth_by_tint.has(cloth_tint):
+			_cloth_by_tint[cloth_tint] = material.duplicate()
+			_cloth_by_tint[cloth_tint].albedo_color = cloth_tint
 
-		mesh.set_surface_override_material(surface, _cloth_material)
+		mesh.set_surface_override_material(surface, _cloth_by_tint[cloth_tint])
 
 
 ## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.

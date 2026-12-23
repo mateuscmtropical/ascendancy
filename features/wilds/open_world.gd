@@ -109,6 +109,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_dungeons()
 	_open_westfold(floor_index)
 	_open_creatures(world_seed)
+	_open_camps()
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	_open_barrow()
@@ -238,6 +239,19 @@ func _open_creatures(world_seed: int) -> void:
 	CreatureVanish.warm(creatures)
 
 
+## The leader's house and the loot of every bandit camp.
+func _open_camps() -> void:
+	for place in CampBands.camps_among(_ground_clearing.pads.places):
+		var house: CampHouse = CampHouse.make(place, streamer.terrain.height_at)
+
+		CampLoot.all_of(place, streamer.terrain.height_at).map(add_child)
+
+		if house != null:
+			add_child(house)
+			creatures.chief_fell.connect(house.take_the_key)
+			streamer.camp_breakables.felled.connect(house.fall)
+
+
 func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
 	crew.places = PlaceCrew.places_of(kind, _ground_clearing.pads.places)
 	crew.listener = player
@@ -283,16 +297,19 @@ func _open_glasshaven() -> void:
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
-## mais perto (WildsPads.free_spot): ali dentro ele nascia preso.
+## mais perto (WildsPads.free_spot): ali dentro ele nascia preso. Nos acampamentos os bandos são os
+## das barracas (CampBands).
 func _free_bandit_sites() -> void:
-	for site: CreatureRings.Site in creatures.sites():
-		var spot: Vector2 = streamer.terrain.clearing.pads.free_spot(
-			Vector2(site.spot.x, site.spot.z), CreatureRings.GROUP_SPREAD
-		)
+	var pads: WildsPads = _ground_clearing.pads
+	var camps: Array[WildsPlace] = CampBands.camps_among(pads.places)
+	var sites: Array[CreatureRings.Site] = CampBands.settle(creatures.sites(), camps)
+
+	for site in sites:
+		var spot: Vector2 = pads.free_spot(Vector2(site.spot.x, site.spot.z), site.spread)
 
 		site.spot = Vector3(spot.x, site.spot.y, spot.y)
 
-	creatures.use_sites(creatures.sites())
+	creatures.use_sites(sites)
 
 
 func _open_plants(world_seed: int) -> void:
