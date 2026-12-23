@@ -154,6 +154,15 @@ func test_a_thresher_walks_only_unseen_and_fights_up_close() -> void:
 
 
 func test_a_linkmite_that_rolls_into_iron_lies_on_its_back() -> void:
+	await _roll_into_iron(0.0)
+
+
+## O herói que sai de lado o faz bater torto: ele escorregava pelo ferro e nunca virava.
+func test_a_linkmite_that_grazes_the_iron_lies_on_its_back_too() -> void:
+	await _roll_into_iron(deg_to_rad(35.0))
+
+
+func _roll_into_iron(slant: float) -> void:
 	var prey: Node3D = Node3D.new()
 	var mite: Creature = _beast(Creature.Species.LINKMITE, LinkmiteTactics.ROLE)
 	var tactics: LinkmiteTactics = mite.tactics as LinkmiteTactics
@@ -165,6 +174,7 @@ func test_a_linkmite_that_rolls_into_iron_lies_on_its_back() -> void:
 	shape.shape = box
 	wall.add_child(shape)
 	wall.position = Vector3(0.0, 1.0, 6.0)
+	wall.rotation.y = slant
 	add_child_autofree(wall)
 	add_child_autofree(prey)
 	add_child_autofree(mite)

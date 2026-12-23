@@ -18,8 +18,8 @@ const ROLL_SPEED: float = 10.5
 const ROLL_EVERY: float = 5.0
 const HIT_REACH: float = 1.35
 const FLIP_SECONDS: float = 4.0
-## Andou menos que esta parte do passo: bateu em alguma coisa.
-const BLOCKED_SHARE: float = 0.35
+## Avançou no rumo dele menos que esta parte do passo: bateu em alguma coisa, até 45 graus de lado.
+const BLOCKED_SHARE: float = 0.5
 
 var _step: Step = Step.WALK
 var _left: float = 0.0
@@ -102,7 +102,7 @@ func _roll(delta: float, creature: Creature) -> void:
 	if creature._distance_to_prey() < HIT_REACH * creature.size:
 		creature._strike()
 		_uncurl()
-	elif before.distance_to(creature.global_position) < ROLL_SPEED * delta * BLOCKED_SHARE:
+	elif (creature.global_position - before).dot(_way) < ROLL_SPEED * delta * BLOCKED_SHARE:
 		_uncurl()
 		_flipped_until = creature._seconds + FLIP_SECONDS
 		creature._stun = FLIP_SECONDS
