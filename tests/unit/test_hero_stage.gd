@@ -77,6 +77,7 @@ func test_each_hand_holds_what_is_equipped_in_it() -> void:
 	_inventory.equip(&"adaga", ItemCatalog.Slot.OFF_HAND)
 
 	assert_eq(_stage.held_names(), ["espada_curta", "adaga"])
+	assert_eq(_stage.figure().current_animation(), &"melee/Dual_Idle", "in the guard of two")
 
 	_inventory.unequip(&"adaga")
 	_inventory.unequip(&"espada_curta")
