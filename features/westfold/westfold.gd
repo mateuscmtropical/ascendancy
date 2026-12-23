@@ -46,8 +46,9 @@ const LAMP_ENERGY: float = 2.3
 const LAMP_RANGE: float = 9.0
 ## O baú do mirante, no tabuado do topo.
 const CHEST_KIT: String = "res://art/dungeons/castle_kit.glb"
-const CHEST_AT: Vector3 = Vector3(5.75, 64.04, 0.2)
-const CHEST_TURN: float = -60.0
+## Against the west rail: in the corner by the stair it stood in the only way in.
+const CHEST_AT: Vector3 = Vector3(3.0, 64.04, 1.7)
+const CHEST_TURN: float = 90.0
 const CHEST_LOOT: Dictionary[StringName, int] = {&"mana_crystal": 2, &"stamina_potion": 2}
 const CHEST_COINS: int = 120
 

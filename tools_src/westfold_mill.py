@@ -20,6 +20,8 @@ HIGH = 26.0  # where the cap sits
 STONE_HIGH = 6.2
 GALLERY = 14.2
 GALLERY_OUT = 5.85
+STAIR_OUT = 6.55  # middle of the flights: the last one climbs past the gallery, so a head must clear its edge
+LANDING = 1.45  # side of a landing
 HUB = (2.0, 0.65, 29.0)
 SAIL = 12.2  # hub to the pin of a basket
 PIN = -1.25  # the basket hangs this far before the sails
@@ -164,22 +166,29 @@ def gallery(mesh: Mesh) -> list:
         elif side != 6:
             rail(mesh, b, c)
 
-    # from the stair's last landing
-    reach = FOOT + 0.72
-    landing = middle + np.array([reach, -reach, 0.0])
-    way = unit(landing - middle)
-    start, end = middle + way * (GALLERY_OUT - 0.2), landing - way * 0.4
-    across = np.cross(UP, way)
+    # to the stair's last landing: square to the gallery there, and here it takes the side of the landing
+    # that faces the tower, so neither rail crosses the end of the last flight
+    inside = STAIR_OUT - LANDING * 0.5
+    outward = unit((1.0, -1.0, 0.0))
+    across = np.cross(UP, outward)
+    start = middle + outward * (GALLERY_OUT - 0.2)
+    left = (start + across * 0.85, middle + np.array([inside, -inside - 0.05, 0.0]))
+    right = (start - across * 0.85, middle + np.array([inside, -inside - LANDING + 0.05, 0.0]))
+    count = 9 if mesh.detail else 1
 
-    for board in range(9 if mesh.detail else 1):
-        count = 9 if mesh.detail else 1
-        mesh.block("wood", start + (end - start) * (board + 0.5) / count - UP * 0.035, (np.linalg.norm(end - start) / count - 0.012, 1.7, 0.07), mesh.tone(PALE_TIMBER, 0.13), 0.012, [way, across, UP])
+    for board in range(count):
+        near, far = ([side[0] + (side[1] - side[0]) * (board + part) / count for side in (left, right)] for part in (0, 1))
+        spots = [near[0], near[1], far[1] - outward * 0.012, far[0] - outward * 0.012]
+        mesh.polygon("wood", [spot + UP * mesh.random.uniform(-0.012, 0.004) for spot in spots], mesh.tone(PALE_TIMBER, 0.13), [(0.0, 0.76), (0.0, 0.94), (1.6, 0.94), (1.6, 0.76)])
 
-    mesh.ground("WoodFloor", np.array([start - across * 0.85, start + across * 0.85, end + across * 0.85, end - across * 0.85]), [[0, 1, 2], [0, 2, 3]])
+    ring = [left[0], left[1], right[1], right[0]]
+    mesh.polygon("wood", [spot - UP * 0.1 for spot in ring], TIMBER * 0.75)
+    mesh.ground("WoodFloor", np.array(ring), [[0, 1, 2], [0, 2, 3]])
 
-    for side in (-0.85, 0.85):
-        mesh.beam(start + across * side - UP * 0.2, end + across * side - UP * 0.2, 0.14, 0.2, mesh.tone(TIMBER))
-        rail(mesh, start + across * side + way * 0.5, end + across * side - way * 0.5)
+    for near, far in (left, right):
+        along = unit(far - near)
+        mesh.beam(near - UP * 0.2, far - UP * 0.2, 0.14, 0.2, mesh.tone(TIMBER))
+        rail(mesh, near + along * 0.5, far - along * 0.35)
 
     return []
 
@@ -187,7 +196,7 @@ def gallery(mesh: Mesh) -> list:
 def stair(mesh: Mesh) -> None:
     """Three flights round the back, from the front left corner to the gallery."""
     x, y = AT
-    reach = FOOT + 0.72
+    reach = STAIR_OUT
     corners = [(-reach, -reach), (-reach, reach), (reach, reach), (reach, -reach)]
     kept = mesh.frame.copy()
     mesh.frame = kept @ np.array([[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, 0], [0, 0, 0, 1.0]])
@@ -199,7 +208,7 @@ def stair(mesh: Mesh) -> None:
         out = out if out @ np.array([ax + bx, ay + by, 0.0]) > 0 else -out
         low, high = GALLERY * flight / 3, GALLERY * (flight + 1) / 3
         homes._flight(mesh, np.array([ax, ay, low]) + way * 0.72, np.array([bx, by, high]) - way * 0.72, way, out, 1.25)
-        homes._landing(mesh, np.array([bx, by, high]), (1, 2, 0)[flight], 1.45, FOOT)
+        homes._landing(mesh, np.array([bx, by, high]), (1, 2, 0)[flight], LANDING, FOOT)
         post = np.array([bx, by, 0.0]) + np.sign([bx, by, 0.0]) * 0.66
         mesh.beam((*post[:2], -1.6), (*post[:2], high), 0.2, 0.2, mesh.tone(TIMBER), out)
 
@@ -245,7 +254,7 @@ def mill(mesh: Mesh) -> dict:
 def way_up() -> list:
     """The middle of the path a walker takes: the three flights, the gallery, the gate before the baskets."""
     x, y = AT
-    reach = FOOT + 0.72
+    reach = STAIR_OUT
     corners = [(-reach, -reach), (-reach, reach), (reach, reach), (reach, -reach)]
     spots = [(x - reach, y - reach - 1.0, 0.0), (x - reach, y - reach + 0.4, 0.0)]
 
@@ -255,6 +264,7 @@ def way_up() -> list:
         low, high = GALLERY * flight / 3, GALLERY * (flight + 1) / 3
         spots += [(x + ax + way[0], y + ay + way[1], low), (x + bx - way[0], y + by - way[1], high), (x + bx, y + by, high)]
 
+    spots.append((x + reach - LANDING * 0.5, y - reach, GALLERY))
     spots += [(x + 5.0 * math.cos(turn), y + 5.0 * math.sin(turn), GALLERY) for turn in np.radians((-45.0, -68.0, -90.0))]
 
     return spots
