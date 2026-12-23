@@ -17,7 +17,7 @@ const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
 ## Do meio do quadrado à parede em que o baú encosta.
 const CHEST_BACK: float = 0.9
-## What the chest of these rooms holds besides the usual potions. Rooms chosen by Claude: the water
+## What the chest of these rooms holds besides its own loot. Rooms chosen by Claude: the water
 ## of the cistern and the top of the tower one has to find.
 const JEWEL_BY_ROOM: Dictionary[String, StringName] = {
 	"Cistern": &"colar_lua", "Hidden tower": &"anel_vigia"
@@ -345,13 +345,13 @@ func _add_chest(listed: Array) -> void:
 	var cell: Vector3i = KeepPlan.to_cell(listed[1], room["level"])
 	var facing: Vector2i = back_to_wall(cell)
 
-	if JEWEL_BY_ROOM.has(listed[0]):
-		chest.loot = chest.loot.duplicate()
-		chest.loot[JEWEL_BY_ROOM[listed[0]]] = 1
-
 	chest.position = KeepPlan.spot_of(cell) - Vector3(facing.x, 0, facing.y) * CHEST_BACK
 	chest.basis = KeepRooms.turn_to(facing)
 	_fill(chest, plan.data["loot"][listed[0]])
+
+	if JEWEL_BY_ROOM.has(listed[0]):
+		chest.loot[JEWEL_BY_ROOM[listed[0]]] = 1
+
 	_region(room["region"]).add_child(chest, true)
 	chests.append(chest)
 
