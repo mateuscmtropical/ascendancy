@@ -18,7 +18,6 @@ const STAIR_TURNS: Array[Vector2] = [
 ]
 
 var _town: Node3D
-var _arches: ArchesView
 var _walks: Dictionary[String, Callable] = {
 	"street": _street, "steps": _bakers_steps, "high": _high_road, "arches": _long_arches
 }
@@ -26,7 +25,6 @@ var _walks: Dictionary[String, Callable] = {
 
 func _run_route() -> void:
 	_town = (_hub.get_node("OpenWorld") as OpenWorld).glasshaven
-	_arches = (_hub.get_node("OpenWorld") as OpenWorld).arches
 
 	for walk in _arguments.get("--walk", "street,steps,high").split(",", false):
 		await _go(walk, _walks[walk].call())
@@ -78,13 +76,13 @@ func _high_road() -> Array[Vector3]:
 	return _in_world(way)
 
 
+## Da passarela da cidade por cima da garganta até o começo do corte na serra.
 func _long_arches() -> Array[Vector3]:
-	var last: int = _arches.piers.size() - 1
-	var mouth: Transform3D = _arches._stand(last)
-	var way: Array[Vector3] = [mouth * Vector3(1.0, -1.0, 5.0), mouth * Vector3(1.0, 0.0, 0.0)]
+	var piers: PackedVector3Array = LongArches.line_of("upper").piers
+	var way: Array[Vector3] = [Vector3(ArchesView.CITY_END.x, piers[0].y, ArchesView.CITY_END.y)]
 
-	for index in range(last, -1, -1):
-		way.append(_arches.deck_of(index))
+	for index in 80:
+		way.append(piers[index])
 
 	return way
 

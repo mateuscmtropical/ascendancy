@@ -35,13 +35,14 @@ def stable(number: int, seed: int) -> float:
 
 class Wall:
     """One upright face: `origin` at its lower left seen from outside, `along` to the right, `out` to the viewer.
-    top: height, or [(u, height)] for a gable. openings: dicts with at (middle), z, w, h and arch (rise of a round head)."""
+    top: height, or [(u, height)] for a gable. openings: dicts with at (middle), z, w, h, arch (rise of a round head) and
+    steps (straight pieces of that head)."""
 
     def __init__(self, mesh: Mesh, origin, along, length: float, top, openings=(), bottom: float = 0.0) -> None:
         self.mesh, self.origin, self.along, self.length = mesh, np.asarray(origin, dtype=float), unit(along), length
         self.out = np.cross(self.along, UP)
         self.top = [(0.0, top), (length, top)] if np.isscalar(top) else top
-        self.openings = [{"z": 0.0, "arch": 0.0, **opening} for opening in openings]
+        self.openings = [{"z": 0.0, "arch": 0.0, "steps": 8, **opening} for opening in openings]
         self.bottom = bottom
 
     def at(self, u: float, z: float, away: float = 0.0) -> np.ndarray:
@@ -60,7 +61,7 @@ class Wall:
         cuts = {0.0, self.length, *(spot for spot, _height in self.top)}
 
         for opening in self.openings:
-            count = 8 if opening["arch"] else 1
+            count = opening["steps"] if opening["arch"] else 1
             cuts |= {opening["at"] + opening["w"] * (step / count - 0.5) for step in range(count + 1)}
 
         ordered = sorted(cut for cut in cuts if -1e-6 <= cut <= self.length + 1e-6)
@@ -174,7 +175,8 @@ class Wall:
 
         if opening["arch"]:
             rise = opening["arch"] + grow
-            points += [(opening["at"] - half * math.cos(math.pi * step / 8), high + rise * math.sin(math.pi * step / 8)) for step in range(1, 8)]
+            steps = opening["steps"]
+            points += [(opening["at"] - half * math.cos(math.pi * step / steps), high + rise * math.sin(math.pi * step / steps)) for step in range(1, steps)]
         else:
             points = [points[0], (points[1][0], high + grow), (opening["at"] + half, high + grow)]
 

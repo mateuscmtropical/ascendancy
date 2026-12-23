@@ -28,7 +28,9 @@ enum Layer {
 ## 10: vilas acabadas, masmorras, forte e acampamento novos juntos (21/12).
 ## 11: a masmorra das armaduras vivas, em dois patamares, no lugar do castelo (22/12).
 ## 12: estradas, Glasshaven, arcos longos e Old Barrow (22/12).
-const GENERATOR_VERSION: int = 13
+## 13: Westfold e os rios que chegam ao lago sem degrau (23/12).
+## 14: os Arcos Longos até Eastwater, a garganta e o corte na serra (24/12).
+const GENERATOR_VERSION: int = 14
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

@@ -491,7 +491,7 @@ func _die() -> void:
 
 
 func _distance_to_prey() -> float:
-	return _flat(prey.global_position - global_position).length() if prey != null else INF
+	return CreatureShape.distance_to_prey(self) if prey != null else INF
 
 
 func _flat(vector: Vector3) -> Vector3:

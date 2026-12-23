@@ -87,7 +87,7 @@ func _raise_street() -> void:
 
 	_frame.origin = street.position
 	add_child(street)
-	add_child(ArchesView.new(_terrain.height_at, street.position.y))
+	add_child(ArchesView.new(_terrain.height_at, $DayNight, _camera))
 
 
 ## A fazenda com os bichos dela parados onde nascem (sem herói, ninguém acorda).
