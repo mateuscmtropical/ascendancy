@@ -26,7 +26,7 @@ const MARKET_RADIUS: float = 9.0
 const LAMP_STEP: float = 18.0
 ## O poste fica fora da rua; na avenida, na beira da calçada, longe do toldo das lojas.
 const LAMP_OUT: float = 0.35
-const AVENUE_LAMP_IN: float = 1.2
+const AVENUE_LAMP_IN: float = 1.7
 const BUNTING_STEP: float = 28.0
 const BUNTING_HEIGHT: float = 5.2
 const BUNTING_SIZE: float = 1.3

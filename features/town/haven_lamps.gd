@@ -21,9 +21,7 @@ static func of(place: WildsPlace, origin: Vector3, day_night: DayNightCycle) -> 
 	for spot in WildsHavenPlan.of(place).avenue_lamps:
 		var lamp: OmniLight3D = OmniLight3D.new()
 
-		lamp.position = (
-			Vector3(spot.x, place.floor_at(spot.x, spot.y) + LANTERN, spot.y) - origin
-		)
+		lamp.position = (Vector3(spot.x, place.floor_at(spot.x, spot.y) + LANTERN, spot.y) - origin)
 		lamp.light_color = LIGHT
 		lamp.light_energy = ENERGY
 		lamp.omni_range = REACH
