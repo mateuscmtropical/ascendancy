@@ -1,8 +1,8 @@
 extends Node3D
 ## O herói com uma arma em cada mão (P50), num chão liso: cada par de PAIRS saca, bate com as duas
 ## (o botão do escudo), só com a direita (o do corte) e com o golpe segurado. A câmera é nossa,
-## de três quartos por trás, como no jogo. Grava com --write-movie e --fixed-fps 30; imprime "CUE" com o
-## quadro de cada parte.
+## de três quartos por trás, como no jogo. Grava com --write-movie e --fixed-fps 30;
+## imprime "CUE" com o quadro de cada parte.
 
 const OFF: ItemCatalog.Slot = ItemCatalog.Slot.OFF_HAND
 const PAIRS: Array[Array] = [
