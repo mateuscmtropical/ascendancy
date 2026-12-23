@@ -190,12 +190,10 @@ func _is_built() -> bool:
 
 ## textures: a imagem lida, o vetor de movimento e a imagem escrita.
 func _dispatch(size: Vector2i, textures: Array[RID], is_copy: int) -> void:
-	var settings: PackedByteArray = (
-		PackedFloat32Array([
-			size.x, size.y, strength_at(1.0 / maxf(Engine.get_frames_per_second(), 1.0)), LONGEST
-		]).to_byte_array()
-		+ PackedInt32Array([is_copy, 0, 0, 0]).to_byte_array()
-	)
+	var frame_seconds: float = 1.0 / maxf(Engine.get_frames_per_second(), 1.0)
+	var numbers: PackedFloat32Array = [size.x, size.y, strength_at(frame_seconds), LONGEST]
+	var flags: PackedInt32Array = [is_copy, 0, 0, 0]
+	var settings: PackedByteArray = numbers.to_byte_array() + flags.to_byte_array()
 	var uniforms: Array[RDUniform] = [
 		_sampled(0, textures[0]), _sampled(1, textures[1]), RDUniform.new()
 	]
