@@ -165,6 +165,8 @@ func _mites() -> void:
 	var step: LinkmiteTactics.Step = LinkmiteTactics.Step.WALK
 
 	_hub.set_time_of_day(DAY)
+	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
+
 	# Nada nasce a menos de CreatureRings.RESPAWN_MIN_DISTANCE do herói: ele chega de longe.
 	_player.global_position = (
 		_on_ground(WestfoldSite.SHARD + MITE_WAIT.normalized() * MITES_BORN) + Vector3.UP * 2.0
@@ -190,7 +192,7 @@ func _mites() -> void:
 			if foe != null:
 				print("WALK linkmite a %.1f m" % _gap_to(foe))
 				foe.died.connect(print.bind("WALK linkmite morreu").unbind(1))
-				foe.tree_exiting.connect(print.bind("WALK linkmite saiu do mundo"))
+				foe.tree_exiting.connect(_tell_leaving)
 
 			continue
 
@@ -222,6 +224,10 @@ func _mites() -> void:
 
 	if is_instance_valid(foe):
 		print("WALK o ultimo: passo %d a %.1f m, alvo %s" % [step, _gap_to(foe), foe.prey])
+
+
+func _tell_leaving() -> void:
+	print("WALK linkmite saiu do mundo; herói em %s" % _player.global_position.snappedf(0.1))
 
 
 func _put_mite(mite: Creature, spot: Vector3) -> void:
