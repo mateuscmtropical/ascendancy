@@ -8,6 +8,8 @@ const SAMPLES: int = 400
 ## Quanto o balcão pode avançar sobre a calçada.
 const MOST_COUNTER: float = 0.6
 const CUT_BLOCK: float = 40.0
+## O toldo da loja chega a isto do meio dela.
+const AWNING: float = 1.7
 
 var _place: WildsPlace
 var _plan: WildsHavenPlan
@@ -157,6 +159,33 @@ func test_the_avenues_have_shops_that_leave_the_street_and_the_doors_free() -> v
 	assert_gt(trades.values().reduce(func(sum: int, more: int) -> int: return sum + more, 0), 40)
 	assert_eq(on_street, 0, "counters out in the street")
 	assert_eq(adrift, 0, "shops with no house behind")
+
+
+func test_the_avenue_lamps_shine_clear_of_the_awnings() -> void:
+	var row: HavenLamps = autofree(HavenLamps.of(_place, Vector3.ZERO, null))
+	var shops: Array[Vector2] = []
+	var crowded: int = 0
+	var unlit: int = 0
+
+	for pieces: Array in _plan._pieces.values():
+		for piece: Array in pieces:
+			if WildsHavenParts.SHOPS.has(piece[0]):
+				shops.append(piece[1])
+
+	assert_gt(_plan.avenue_lamps.size(), 30)
+	assert_eq(row.get_child_count(), _plan.avenue_lamps.size())
+	row.light_up(1.0)
+
+	for index in _plan.avenue_lamps.size():
+		var spot: Vector2 = _plan.avenue_lamps[index]
+		var lamp: OmniLight3D = row.get_child(index)
+		var near: Callable = func(shop: Vector2) -> bool: return shop.distance_to(spot) < AWNING
+
+		crowded += int(shops.any(near))
+		unlit += int(not lamp.visible or lamp.position.y < _place.floor_at(spot.x, spot.y) + 3.0)
+
+	assert_eq(crowded, 0, "posts through an awning")
+	assert_eq(unlit, 0, "posts with no light")
 
 
 func test_a_shop_fits_between_the_door_and_the_corner_of_its_house() -> void:

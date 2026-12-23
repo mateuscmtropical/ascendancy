@@ -24,6 +24,9 @@ const DEEPEST_HOUSE: float = 7.6
 const MARKET_SHARE: float = 0.14
 const MARKET_RADIUS: float = 9.0
 const LAMP_STEP: float = 18.0
+## O poste fica fora da rua; na avenida, na beira da calçada, longe do toldo das lojas.
+const LAMP_OUT: float = 0.35
+const AVENUE_LAMP_IN: float = 1.2
 const BUNTING_STEP: float = 28.0
 const BUNTING_HEIGHT: float = 5.2
 const BUNTING_SIZE: float = 1.3
@@ -70,6 +73,8 @@ var streets: WildsPlaceStreets = WildsPlaceStreets.new()
 var street_map: WildsRoadMap
 var houses: Array[WildsPlaceLot] = []
 var house_parts: Array[int] = []
+## Os postes das duas avenidas, que têm luz de verdade (HavenLamps).
+var avenue_lamps: PackedVector2Array = PackedVector2Array()
 
 ## As peças de cada pedaço do mundo, como em WildsPlaceLayout.pieces.
 var _pieces: Dictionary[Vector2i, Array] = {}
@@ -407,14 +412,20 @@ func _light_streets(painter: WildsHavenStreets) -> void:
 		var length: float = street.from.distance_to(street.to)
 		var way: Vector2 = street.from.direction_to(street.to)
 		var is_avenue: bool = street.half == AVENUE_HALF
+		var away: float = street.half + (-AVENUE_LAMP_IN if is_avenue else LAMP_OUT)
 
 		for index in floori(length / LAMP_STEP):
 			var side: float = 1.0 if index % 2 == 0 else -1.0
 			var spot: Vector2 = street.from + way * (index + 0.5) * LAMP_STEP
-			var edge: Vector2 = way.orthogonal() * side * (street.half + 0.35)
+			var edge: Vector2 = way.orthogonal() * side * away
 
-			if not _is_crossing(painter, street, spot + edge):
-				_put(WildsPlaceParts.Part.LAMP_POST, spot + edge, 0.0)
+			if _is_crossing(painter, street, spot + edge):
+				continue
+
+			_put(WildsPlaceParts.Part.LAMP_POST, spot + edge, 0.0)
+
+			if is_avenue:
+				avenue_lamps.append(spot + edge)
 
 		for index in floori(length / BUNTING_STEP) if is_avenue else 0:
 			var spot: Vector2 = street.from + way * (index + 0.5) * BUNTING_STEP

@@ -58,6 +58,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 
 	add_child(GlasshavenProps.new(place.layout.relief))
 	add_child(LampRow.new(_lamps(), day_night))
+	add_child(HavenLamps.of(place, position, day_night))
 
 	for hearth in GlasshavenSite.spots_of("fires"):
 		_kindle(hearth)
