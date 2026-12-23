@@ -43,7 +43,10 @@ MATERIALS = {
     "color_glass": ("M_haven_glass", "haven_glass", False, False, False),
     "lantern": ("M_FarmLantern", "lantern_glass", False, False, False),
     "ember": ("M_camp_ember", "camp_ember", False, False, False),
+    "prop": ("M_haven_prop", "haven_prop", True, False, False),
 }
+# What each part of a joined prop is made of: the alpha of its corners tells art/shaders/haven_prop.gdshader.
+KINDS = ("wood", "fabric", "ware", "iron", "stone", "leaf", "lantern", "ember")
 GLOWING = ("color_glass", "lantern", "ember", "glass")
 
 
@@ -135,8 +138,9 @@ BLOCK_NORMALS = np.eye(3)[BLOCK_AXES] * BLOCK_SIGNS
 class Mesh:
     """One model of the place. `detail` False builds the far version: same silhouette, nothing small."""
 
-    def __init__(self, name: str, detail: bool = True, base=0.0) -> None:
+    def __init__(self, name: str, detail: bool = True, base=0.0, is_joined: bool = False) -> None:
         self.name = name
+        self.is_joined = is_joined  # one surface for the whole model: one draw for all its copies
         self.detail = detail
         self.random = random.Random(name.replace("_far", ""))
         self.layers = {}
@@ -335,9 +339,30 @@ class Mesh:
         for key, layer in joined.items():
             layer["colors"] = self._paint(key, layer, tree)
 
+        if self.is_joined:
+            joined = {"prop": self._join(joined)}
+
         self._write(joined)
 
         return {"triangles": self.triangles(), "vertices": sum(len(layer["points"]) for layer in joined.values()), "surfaces": len(joined)}
+
+    def _join(self, joined: dict) -> dict:
+        """Every layer in one, `kinds` telling them apart. Layers with no UVs get the side they face as a flat map."""
+        parts, count = {part: [] for part in ("points", "normals", "colors", "uvs", "triangles", "kinds")}, 0
+
+        for key, layer in joined.items():
+            points, facing = layer["points"], np.abs(layer["normals"])
+            sides = np.array([[1, 2], [0, 2], [0, 1]])[np.argmax(facing, axis=1)]
+            flat = np.take_along_axis(points, sides, axis=1)
+            parts["points"].append(points)
+            parts["normals"].append(layer["normals"] / np.maximum(np.linalg.norm(layer["normals"], axis=1, keepdims=True), 1e-9))
+            parts["colors"].append(layer["colors"])
+            parts["uvs"].append(layer["uvs"] * (1.0, -1.0) + (0.0, 1.0) if MATERIALS[key][2] else flat)
+            parts["triangles"].append(layer["triangles"] + count)
+            parts["kinds"].append(np.full(len(points), KINDS.index(key) * 255 // (len(KINDS) - 1), dtype=np.uint8))
+            count += len(points)
+
+        return {part: np.concatenate(found) for part, found in parts.items()}
 
     def _ray_tree(self, joined: dict):
         points, triangles, count = [], [], 0
@@ -472,6 +497,7 @@ class GltfWriter:
             normals[:, :3] = np.round(to_godot(layer["normals"]) * 127.0)
             colors = np.full((len(normals), 4), 255, dtype=np.uint8)
             colors[:, :3] = np.round(layer["colors"] * 255.0)
+            colors[:, 3] = layer.get("kinds", 255)
             attributes = {
                 "POSITION": self._accessor(to_godot(layer["points"]).astype(np.float32), 5126, "VEC3"),
                 "NORMAL": self._accessor(normals, 5120, "VEC3", True, 4),
