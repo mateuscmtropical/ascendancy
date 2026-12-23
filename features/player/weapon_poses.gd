@@ -98,7 +98,27 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	},
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
 	Hold.SHIELD_TWO_HAND: {},
-	Hold.DUAL: {},
+	# the right hand striking alone: the left weapon waits by the ribs (tools_src/dual_moves.py)
+	Hold.DUAL:
+	{
+		FighterMoves.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Dual",
+		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Dual",
+		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Dual",
+		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Dual",
+		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Dual",
+		FighterMoves.Move.THRUST: &"melee/Thrust_Dual",
+		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Dual",
+		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Dual",
+		FighterMoves.Move.SLASH_RISING: &"melee/Slash_Rising_Dual",
+		FighterMoves.Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Dual",
+		FighterMoves.Move.STAB_QUICK: &"melee/Stab_Quick_Dual",
+		FighterMoves.Move.SLICE: &"melee/Slice_Dual",
+		FighterMoves.Move.SMASH_SIDE: &"melee/Smash_Side_Dual",
+		FighterMoves.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Dual",
+		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Dual",
+		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Dual",
+		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Dual",
+	},
 }
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Roll_Armed",

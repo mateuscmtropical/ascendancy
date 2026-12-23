@@ -13,11 +13,13 @@ const HANDS: Array[StringName] = [WeaponHands.MAIN_BONE, WeaponHands.OFF_BONE]
 const FOREARMS: Array[StringName] = [&"lowerarm_r", &"lowerarm_l"]
 ## Metres a hand may jump from one blow of the combo to the next.
 const JOIN_TOLERANCE: float = 0.02
-## Just over the limit of test_wrist_snap (80): Stab_Quick_Off, pulled back beside the shoulder,
-## turns the left forearm 80.1 in its worst sixtieth of a second.
-const MAX_TURN_DEGREES: float = 81.0
+## The limit of test_wrist_snap, in a sixtieth of a second.
+const MAX_TURN_DEGREES: float = 80.0
 ## Where a hand is at the strike: ahead of the pelvis (m).
 const MIN_AHEAD: float = 0.2
+## Metres the waiting left hand may drift from where the guard has it, seen from the chest: behind
+## the buckler's clips it crossed 31 cm. It waits beside the ribs, 23 to 24 cm from the guard, still.
+const MAX_LEFT_DRIFT: float = 0.25
 ## How far the energy a second of two weapons may be from that of one (Claude's number).
 const ENERGY_TOLERANCE: float = 0.06
 
@@ -89,6 +91,22 @@ func test_the_left_weapon_alone_strikes_with_its_own_clips() -> void:
 		assert_eq(_fighter.animation_of(move), FighterMoves.ANIMATION_BY_MOVE[move])
 
 
+## And the right one alone, with another weapon on the left: the buckler's clips hid the left fist
+## before the chest and brought it back at every blow.
+func test_the_right_weapon_alone_strikes_with_the_left_one_waiting() -> void:
+	_fighter.clip_by_move = WeaponPoses.move_clips(WeaponPoses.Hold.DUAL)
+
+	for move in _moves_of(Grip.ONE_HAND):
+		var clip: StringName
+
+		_fighter.cancel()
+		_fighter._start_move(Attack.SLASH, move)
+		clip = _fighter.animation_of(move)
+		assert_string_ends_with(String(clip), "_Dual")
+		_assert_length(move, clip)
+		assert_lt(_left_drift(clip), MAX_LEFT_DRIFT, "%s" % clip)
+
+
 func test_each_blow_of_the_combo_starts_where_the_one_before_it_stopped(
 	chain: Array = use_parameters(FighterMoves.TWIN_CHAIN_BY_MOVESET.values())
 ) -> void:
@@ -112,12 +130,15 @@ func test_both_hands_are_ahead_of_the_body_at_the_strike() -> void:
 		assert_gt(hands[1].z - hips.z, MIN_AHEAD, "%s, left" % Move.keys()[move])
 
 
-func test_no_forearm_snaps_in_a_blow_of_both_or_of_the_left() -> void:
+func test_no_forearm_snaps_in_a_blow_of_two_weapons() -> void:
 	var clips: Array = _twin_moves().map(
 		func(move: FighterMoves.Move) -> StringName: return FighterMoves.ANIMATION_BY_MOVE[move]
 	)
 
-	for clip: StringName in clips + FighterMoves.OFF_ANIMATION_BY_MOVE.values():
+	clips += FighterMoves.OFF_ANIMATION_BY_MOVE.values()
+	clips += WeaponPoses.move_clips(WeaponPoses.Hold.DUAL).values()
+
+	for clip: StringName in clips:
 		assert_lt(_worst_turn(clip, FOREARMS[0]), MAX_TURN_DEGREES, "%s, right" % clip)
 		assert_lt(_worst_turn(clip, FOREARMS[1]), MAX_TURN_DEGREES, "%s, left" % clip)
 
@@ -185,6 +206,20 @@ func _hands_at(move: FighterMoves.Move, seconds_by_move: Dictionary) -> Array:
 	_poser.pose(FighterMoves.ANIMATION_BY_MOVE[move], seconds_by_move[move])
 
 	return HANDS.map(_poser.bone_origin)
+
+
+## The furthest the left hand gets from its place in the guard, both measured from the chest.
+func _left_drift(clip: StringName) -> float:
+	var from_the_chest: Callable = func(moment: float, of: StringName) -> Vector3:
+		_poser.pose(of, moment)
+
+		return (
+			_poser.bone_basis(&"spine_03").inverse()
+			* (_poser.bone_origin(WeaponHands.OFF_BONE) - _poser.bone_origin(&"spine_03"))
+		)
+	var home: Vector3 = from_the_chest.call(0.0, &"melee/Dual_Idle")
+
+	return _poser.moments_of(clip).map(from_the_chest.bind(clip)).map(home.distance_to).max()
 
 
 ## Of one blow or of a combo.
