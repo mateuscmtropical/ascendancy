@@ -8,13 +8,13 @@ const CRACK_SLACK: float = 0.12
 const RIDE_LIMIT: float = 90.0
 const NIGHT: float = 0.78
 const DAY: float = 0.2
+## De que lado do ferro caído o herói espera o Linkmite, e a que passo (m/s) ele sai da frente.
+const MITE_WAIT: Vector2 = Vector2(-12.0, 9.0)
+const SIDESTEP: float = 7.0
 
 var _acts: Dictionary[String, Callable] = {
 	"climb": _climb, "night": _night, "mites": _mites, "talk": _talk
 }
-## De que lado do ferro caído o herói espera o Linkmite, e a que passo (m/s) ele sai da frente.
-const MITE_WAIT: Vector2 = Vector2(-12.0, 9.0)
-const SIDESTEP: float = 7.0
 
 
 func _run_route() -> void:
