@@ -51,6 +51,8 @@ var clearing: WildsClearing
 var rivers: WildsRivers
 ## O lago grande desenhado pelo dono, só no andar 1 (floor_index 0); nulo nos outros.
 var great_lake: WildsGreatLake
+## Os Arcos Longos, com a garganta e o corte na serra: só no mundo das estradas do andar 1.
+var has_arches: bool = false
 
 var _continent: FastNoiseLite
 var _hills: FastNoiseLite
@@ -76,6 +78,10 @@ func _init(
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
 	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
+	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
+
+	if has_arches:
+		ArchesGround.pour(rivers)
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
@@ -91,14 +97,18 @@ func height_at(x: float, z: float) -> float:
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
 	var ground: float = _apply_clearing(x, z, natural, dry_share)
 
-	return ground if dry_share >= 1.0 else _forded(point, ground)
+	if dry_share < 1.0:
+		ground = _forded(point, ground)
+
+	return ArchesGround.shaped(x, z, ground) if has_arches else ground
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
 func raw_height(x: float, z: float) -> float:
 	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
+	var ground: float = _apply_clearing(x, z, natural)
 
-	return _apply_clearing(x, z, natural)
+	return ArchesGround.shaped(x, z, ground) if has_arches else ground
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
@@ -226,7 +236,7 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 ## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das
 ## estradas do andar (a semente delas).
 func _is_kept(x: float, z: float, margin: float) -> bool:
-	if floor_index != 0 or clearing.trails == null:
+	if not has_arches:
 		return false
 
 	return LongArches.is_under(x, z, margin) or WestfoldSite.is_kept(x, z, margin)
@@ -293,6 +303,10 @@ func _forded(point: Vector2, ground: float) -> float:
 	var bed: float = rivers.water_level(point) - FORD_DEPTH
 
 	if bed <= ground or clearing == null or clearing.trails == null:
+		return ground
+
+	# Por cima da garganta a estrada vai na ponte: o rio dela corre livre.
+	if has_arches and ArchesGround.is_in_gorge(point.x, point.y):
 		return ground
 
 	var edge: float = clearing.trails.edge_at(point.x, point.y)

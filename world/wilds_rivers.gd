@@ -438,21 +438,21 @@ func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
 	)
 
 	for step in last:
-		_add_segment(
+		add_segment(
 			[_node_at(river, levels, step), _node_at(river, levels, step + 1)],
 			Vector2(half_width_at(step), half_width_at(step + 1)),
 			Vector2(levels[step].x, levels[step + 1].x),
 			[WildsRiverLevels.side_at(river, step), WildsRiverLevels.side_at(river, step + 1)]
 		)
 
-	_add_segment(
+	add_segment(
 		[_node_at(river, levels, last), lake_bed],
 		Vector2.ONE * half_width_at(last),
 		Vector2(levels[last].x, lake_water),
 		[mouth_side, mouth_side]
 	)
 	_is_source[source_segment] = 1
-	_add_segment(
+	add_segment(
 		[lake_bed, lake_bed],
 		Vector2.ONE * lake_radius,
 		Vector2(lake_water, lake_water),
@@ -464,8 +464,9 @@ func _node_at(river: PackedVector3Array, levels: PackedVector2Array, step: int) 
 	return Vector3(river[step].x, levels[step].y, river[step].z)
 
 
-## ends: os dois nós (x, leito, z); sides: o lado da margem em cada um.
-func _add_segment(
+## ends: os dois nós (x, leito, z); sides: o lado da margem em cada um. De fora (o rio da garganta,
+## ArchesGround.pour) só antes de o mundo abrir, sem outra thread.
+func add_segment(
 	ends: Array[Vector3], half_widths: Vector2, waters: Vector2, sides: Array[Vector2]
 ) -> void:
 	var segment: int = _from.size()
