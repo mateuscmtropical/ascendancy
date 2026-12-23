@@ -7,7 +7,8 @@ extends Node3D
 ## middle of an explosion nothing is left. What fell is kept by chunk while the world lives, and
 ## stays down when the chunk comes back; restoring the world stands it all up again. As in Zelda
 ## Breath of the Wild, what the bandits put up falls and the old stone walls of the post they took
-## stay; the blow of a creature never wrecks a camp.
+## stay; the blow of a creature never wrecks a camp. The loose goods of Glasshaven's back streets
+## (WildsAlleyParts.HOLDS) come apart the same way.
 
 ## Energy (Impact.energy_at) each part holds. A blade tears cloth; walls ask for a heavy blow or
 ## magic, and the rocks only for a big explosion. Claude's numbers, the owner did not pick them.
@@ -130,6 +131,11 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	set_process(not _jobs.is_empty())
 
 
+## The energy the part holds; 0 for what never falls.
+static func resistance_of(part: int) -> float:
+	return RESISTANCE_BY_PART.get(part, WildsAlleyParts.HOLDS.get(part, 0.0))
+
+
 ## How many parts of the chunk are down.
 func gone_count(coords: Vector2i) -> int:
 	return _gone.get(coords, {}).size()
@@ -161,7 +167,7 @@ func _views_of(coords: Vector2i) -> Array[WildsChunkView]:
 
 func _hit_places(view: WildsChunkView, blow: Blow) -> void:
 	for part: int in view.chunk.places:
-		if RESISTANCE_BY_PART.has(part):
+		if resistance_of(part) > 0.0:
 			_hit_copies(view, part, blow)
 
 
@@ -224,8 +230,8 @@ static func _spare_energy(part: int, placed: Transform3D, hit: WildsFloraHit) ->
 	var center: Vector3 = placed * box.get_center()
 	var strike: Vector3 = hit.impact.nearest_point_to(center)
 	var nearest: Vector3 = placed * (placed.affine_inverse() * strike).clamp(box.position, box.end)
-	var spare: float = hit.impact.energy_at(nearest) - RESISTANCE_BY_PART[part]
-	var is_blown_down: bool = RESISTANCE_BY_PART[part] <= LIGHT_RESISTANCE and hit.fells(center)
+	var spare: float = hit.impact.energy_at(nearest) - resistance_of(part)
+	var is_blown_down: bool = resistance_of(part) <= LIGHT_RESISTANCE and hit.fells(center)
 
 	return maxf(spare, 0.0) if hit.vaporizes(center) or is_blown_down else spare
 
@@ -233,7 +239,7 @@ static func _spare_energy(part: int, placed: Transform3D, hit: WildsFloraHit) ->
 func _break(
 	coords: Vector2i, copy: Vector2i, placed: Transform3D, blow: Blow, spare: float
 ) -> void:
-	var is_stone: bool = RESISTANCE_BY_PART.get(copy.x, 0.0) >= STONE_RESISTANCE
+	var is_stone: bool = resistance_of(copy.x) >= STONE_RESISTANCE
 	var shards: Array[WildsCampWreck.Shard]
 
 	# The chunk may have left since the blow; it comes back without the part (_on_chunk_loaded).
@@ -302,7 +308,7 @@ func _on_chunk_loaded(chunk: WildsChunk, view: WildsChunkView) -> void:
 
 func _prepare(chunk: WildsChunk) -> void:
 	for part: int in chunk.places:
-		if RESISTANCE_BY_PART.has(part) and part not in WITHOUT_WRECKAGE:
+		if resistance_of(part) > 0.0 and part not in WITHOUT_WRECKAGE:
 			_jobs.push(WildsCampWreck.of.bind(part))
 
 

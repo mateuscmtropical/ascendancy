@@ -2,8 +2,9 @@ class_name WildsHavenPlan
 extends RefCounted
 ## Os quarteirões da cidade grande em volta da rua de Glasshaven: a mesma grade de WildsPlaceTown,
 ## com rua calçada em cada vão, casas da rua (WildsHavenParts) nos quatro lados de cada quarteirão,
-## quintal com horta, varal e árvore no meio e, aqui e ali, uma pracinha de feira. As duas ruas do
-## meio, que vão dos portões ao largo, são mais largas e têm calçada.
+## becos (WildsHavenAlleys) que entram no quintal do meio (WildsHavenYards) e, aqui e ali, uma
+## pracinha de feira. As duas ruas do meio, que vão dos portões ao largo, são mais largas e têm
+## calçada.
 ## Nada depende do relevo nem da semente do mundo: planeja-se uma vez e depois só se lê. Medidas,
 ## quantidades e sorteios são números do Claude, o dono não escolheu nenhum.
 
@@ -26,13 +27,12 @@ const MARKET_RADIUS: float = 9.0
 const LAMP_STEP: float = 18.0
 ## O poste fica fora da rua; na avenida, na beira da calçada, longe do toldo das lojas.
 const LAMP_OUT: float = 0.35
+## Do chão ao meio da lanterna do poste.
+const LAMP_GLOW: float = 3.55
 const AVENUE_LAMP_IN: float = 1.7
 const BUNTING_STEP: float = 28.0
 const BUNTING_HEIGHT: float = 5.2
 const BUNTING_SIZE: float = 1.3
-## O quintal em casas de tantos metros, uma coisa em cada.
-const YARD_CELL: float = 8.5
-const ROW_STEP: float = 1.35
 const LOOK_CELL: float = 32.0
 const COMMON: Array[int] = [
 	WildsHavenParts.Part.GATE_INN,
@@ -79,15 +79,31 @@ var avenue_lamps: PackedVector2Array = PackedVector2Array()
 ## para a gente da cidade (HavenCrowd).
 var avenues: Array[WildsHavenStreets.Street] = []
 var counters: PackedVector3Array = PackedVector3Array()
+## O mesmo nas ruas de trás: as ruas, o balcão das lojinhas e as bancas soltas (HavenBackFolk).
+var back_streets: Array[WildsHavenStreets.Street] = []
+var corner_counters: PackedVector3Array = PackedVector3Array()
+var stalls: PackedVector3Array = PackedVector3Array()
+var yards: Array[WildsHavenYards.Yard] = []
+## Lanternas e brasas dos becos e quintais: x, metros acima do chão e z (HavenAlleyLights).
+var lanterns: PackedVector3Array = PackedVector3Array()
+var hearths: PackedVector3Array = PackedVector3Array()
+## Bancos ao pé das fachadas (leste, sul, giro).
+var seats: PackedVector3Array = PackedVector3Array()
 
 ## As peças de cada pedaço do mundo, como em WildsPlaceLayout.pieces.
 var _pieces: Dictionary[Vector2i, Array] = {}
 ## As casas perto de cada célula de LOOK_CELL.
 var _near: Dictionary[Vector2i, Array] = {}
 var _region: Rect2 = GlasshavenSite.region()
+## O quintal do quarteirão que está sendo desenhado.
+var _yard: Rect2
+## Fundo das lojas do largo no quarteirão que dá para ele, e a folga (0 nos outros).
+var _open_deep: float = 0.0
 ## A última loja posta: a seguinte é de outro ofício.
 var _trade: int = 0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _alleys: WildsHavenAlleys = WildsHavenAlleys.new(self)
+var _yards: WildsHavenYards = WildsHavenYards.new(self)
 
 
 static func of(town: WildsPlace) -> WildsHavenPlan:
@@ -120,14 +136,21 @@ func house_distance(spot: Vector2) -> float:
 
 ## A casa mais perto do ponto; null longe de todas.
 func house_near(spot: Vector2) -> WildsPlaceLot:
-	var nearest: WildsPlaceLot = null
+	var index: int = index_near(spot)
+
+	return null if index < 0 else houses[index]
+
+
+## O número dela em houses e house_parts; -1 longe de todas.
+func index_near(spot: Vector2) -> int:
+	var nearest: int = -1
 	var away: float = INF
 
-	for lot: WildsPlaceLot in _near.get(Vector2i((spot / LOOK_CELL).floor()), []):
-		var distance: float = lot.distance_to(spot)
+	for index: int in _near.get(Vector2i((spot / LOOK_CELL).floor()), []):
+		var distance: float = houses[index].distance_to(spot)
 
 		if distance < away:
-			nearest = lot
+			nearest = index
 			away = distance
 
 	return nearest
@@ -181,51 +204,67 @@ func _draw() -> void:
 		_fill_block(block, grounds[block], painter)
 
 	street_map = painter.measure()
+
+	for index in houses.size():
+		_index_house(index)
+
 	_light_streets(painter)
-
-	for lot in houses:
-		_index_house(lot)
+	_alleys.dress_streets(painter)
 
 
-func _index_house(lot: WildsPlaceLot) -> void:
+func _index_house(index: int) -> void:
+	var lot: WildsPlaceLot = houses[index]
 	var reach: Vector2 = Vector2.ONE * (lot.half.length() + WildsHavenLayout.PAD.y)
 	var first: Vector2i = Vector2i(((lot.center - reach) / LOOK_CELL).floor())
 	var last: Vector2i = Vector2i(((lot.center + reach) / LOOK_CELL).floor())
 
 	for x in range(first.x, last.x + 1):
 		for y in range(first.y, last.y + 1):
-			_near.get_or_add(Vector2i(x, y), []).append(lot)
+			_near.get_or_add(Vector2i(x, y), []).append(index)
 
 
 func _fill_block(block: Vector2i, rect: Rect2, painter: WildsHavenStreets) -> void:
 	var to_square: Vector2 = WildsPlaceTown.way_to_square(place, block)
 	var open: Vector2 = Vector2.ZERO
 	var is_whole: bool = rect.size == WildsPlaceTown.block_rect(place, block).size
+	var sides: Array[Vector2]
+	var alleys: Array[WildsHavenAlleys.Alley] = []
+	var alley: WildsHavenAlleys.Alley
+
+	_open_deep = 0.0
+	_alleys.tread_verges(rect, WildsPlaceTown.block_rect(place, block), painter)
 
 	if to_square != Vector2.ZERO:
 		open = to_square
 
 		for shop: Array in WildsPlaceTown.shops_of(rect, to_square, block):
-			_put(shop[0], shop[1], shop[2])
-
-		_row_of_houses(rect, -to_square, open)
-
-		return
-
-	if is_whole and _random.randf() < MARKET_SHARE:
+			put(shop[0], shop[1], shop[2])
+			_open_deep = maxf(_open_deep, WildsPlaceParts.size_of(shop[0]).z + LEAST_GAP)
+	elif is_whole and _random.randf() < MARKET_SHARE:
 		open = Vector2(WildsPlaceTown.DIRECTIONS[_random.randi() % 4])
 		_open_market(rect, open, painter)
 
+	_alleys.open_block(block)
+	_yard = WildsHavenYards.ground_of(rect, open, _open_deep)
+	sides = _alleys.sides_of(rect, open)
+
 	for way in WildsPlaceTown.DIRECTIONS:
 		if Vector2(way) != open:
-			_row_of_houses(rect, Vector2(way), open)
+			alley = _row_of_houses(rect, Vector2(way), open, sides.has(Vector2(way)))
 
-	_fill_yard(rect, open)
+		if Vector2(way) != open and alley != null:
+			_alleys.dress(alley, painter)
+			alleys.append(alley)
+
+	_yards.furnish(block, _yard, alleys, painter)
 
 
 ## Casas lado a lado, de frente para a rua `out`. As fileiras de norte e sul tomam a quina; as de
-## leste e oeste ficam entre elas. Nenhum modelo se repete antes de a fileira usar todos.
-func _row_of_houses(rect: Rect2, out: Vector2, open: Vector2) -> void:
+## leste e oeste ficam entre elas. Nenhum modelo se repete antes de a fileira usar todos. Com
+## has_alley, o vão mais perto do meio da fileira é um beco, que ela devolve (null sem beco).
+func _row_of_houses(
+	rect: Rect2, out: Vector2, open: Vector2, has_alley: bool = false
+) -> WildsHavenAlleys.Alley:
 	var along: Vector2 = out.orthogonal().abs()
 	var is_short: bool = out.y == 0.0
 	var from: float = 0.0
@@ -233,31 +272,58 @@ func _row_of_houses(rect: Rect2, out: Vector2, open: Vector2) -> void:
 	var row: Array[int]
 	var room: float
 	var cursor: float
+	var ends: PackedFloat32Array = PackedFloat32Array()
+	var corner: Vector2 = rect.get_center() + (out - along) * (rect.size * 0.5)
+	var gap: int = 0
 
-	if is_short:
-		from += 0.0 if open == Vector2.UP else DEEPEST_HOUSE + LEAST_GAP
-		to -= 0.0 if open == Vector2.DOWN else DEEPEST_HOUSE + LEAST_GAP
+	if open == -along:
+		from = _open_deep
+	elif is_short:
+		from = DEEPEST_HOUSE + LEAST_GAP
 
-	room = to - from
-	row = _houses_for(room, _is_on_avenue(rect.get_center() + out * rect.size * 0.5, out))
+	if open == along:
+		to -= _open_deep
+	elif is_short:
+		to -= DEEPEST_HOUSE + LEAST_GAP
+
+	room = to - from - (WildsHavenAlleys.WIDTH if has_alley else 0.0)
+	row = _houses_for(room, is_on_avenue(rect.get_center() + out * rect.size * 0.5, out))
 
 	for part in row:
 		room -= WildsPlaceParts.size_of(part).x
 
 	room /= row.size() + 1.0
 	cursor = from + room
+	gap = (
+		WildsHavenAlleys.gap_nearest((rect.size * along).length() * 0.5, row, cursor, room)
+		if has_alley
+		else 0
+	)
 
-	for part in row:
-		var width: float = WildsPlaceParts.size_of(part).x
-		var middle: Vector2 = rect.get_center() + out * (rect.size * out.abs()).length() * 0.5
-		var corner: Vector2 = middle - along * (rect.size * along).length() * 0.5
+	for index in row.size():
+		var width: float = WildsPlaceParts.size_of(row[index]).x
 
-		_put_house(part, corner + along * (cursor + width * 0.5), out)
+		cursor += WildsHavenAlleys.WIDTH if gap > 0 and index == gap else 0.0
+		_put_house(row[index], corner + along * (cursor + width * 0.5), out)
+
+		# A parede do lado da casa da quina dá para a outra rua.
+		if index == 0 and is_zero_approx(from):
+			_alleys.dress_side(row[index], corner + along * cursor, out, -along)
+
+		if index == row.size() - 1 and is_equal_approx(to, (rect.size * along).length()):
+			_alleys.dress_side(row[index], corner + along * (cursor + width), out, along)
+
+		ends.append(cursor)
 		cursor += width + room
+
+	if gap == 0:
+		return null
+
+	return WildsHavenAlleys.beside(row, gap, corner + along * ends[gap], out, room)
 
 
 ## A fachada em `front`, virada para `out`, dá para uma das duas ruas do meio.
-func _is_on_avenue(front: Vector2, out: Vector2) -> bool:
+func is_on_avenue(front: Vector2, out: Vector2) -> bool:
 	return absf((front - place.center).dot(out)) < AVENUE_REACH
 
 
@@ -292,32 +358,40 @@ func _put_house(part: int, front: Vector2, out: Vector2) -> void:
 
 	houses.append(lot)
 	house_parts.append(part)
-	_put(part, front, yaw)
+	put(part, front, yaw)
 
-	if _is_on_avenue(front, out) and _random.randf() < SHOP_SHARE:
-		side = WildsHavenParts.SHOP_SIDE[part]
-		_open_shop(_beside(front, yaw, (lot.half.x - WildsHavenParts.SHOP_INSET) * side, 0.0), yaw)
-		side = -side
+	if is_on_avenue(front, out):
+		if _random.randf() < SHOP_SHARE:
+			side = WildsHavenParts.SHOP_SIDE[part]
+			open_shop(
+				beside(front, yaw, (lot.half.x - WildsHavenParts.SHOP_INSET) * side, 0.0), yaw, true
+			)
+			side = -side
+	else:
+		side = -WildsHavenParts.SHOP_SIDE.get(part, side)
+		_alleys.dress_front(part, front, yaw)
 
-	_put(
+	_alleys.dress_back(part, front, yaw, _yard)
+
+	put(
 		DOORSTEP[_random.randi() % DOORSTEP.size()],
-		_beside(front, yaw, (lot.half.x - 0.9) * side, 0.75),
+		beside(front, yaw, (lot.half.x - 0.9) * side, 0.75),
 		yaw
 	)
 
 
-func _open_shop(wall: Vector2, yaw: float) -> void:
+func open_shop(wall: Vector2, yaw: float, is_avenue: bool) -> void:
 	var shops: Array[WildsHavenParts.Part] = WildsHavenParts.SHOPS
 
-	var counter: Vector2 = _beside(wall, yaw, 0.0, WildsHavenParts.SHOP_BACK)
+	var counter: Vector2 = beside(wall, yaw, 0.0, WildsHavenParts.SHOP_BACK)
 
 	_trade = (_trade + 1 + _random.randi() % (shops.size() - 1)) % shops.size()
-	_put(shops[_trade], counter, yaw)
-	counters.append(Vector3(counter.x, counter.y, yaw))
+	put(shops[_trade], counter, yaw)
+	(counters if is_avenue else corner_counters).append(Vector3(counter.x, counter.y, yaw))
 
 
 ## Ponto a `across` metros à direita de quem olha a fachada e `out` à frente dela.
-func _beside(front: Vector2, yaw: float, across: float, out: float) -> Vector2:
+func beside(front: Vector2, yaw: float, across: float, out: float) -> Vector2:
 	var way: Vector3 = Basis(Vector3.UP, yaw) * Vector3(across, 0.0, out)
 
 	return front + Vector2(way.x, way.z)
@@ -331,12 +405,12 @@ func _open_market(rect: Rect2, open: Vector2, painter: WildsHavenStreets) -> voi
 	var first: int = _random.randi() % STALLS.size()
 
 	painter.add_square(middle, MARKET_RADIUS)
-	_put(WildsPlaceParts.Part.SHADE_TREE, middle, _random.randf() * TAU)
+	put(WildsAlleyParts.Part.YARD_TREE, middle, _random.randf() * TAU)
 
 	for index in 4:
 		var out: Vector2 = Vector2.from_angle(TAU * index / 4.0 + 0.5)
 
-		_put(WildsPlaceParts.Part.BENCH, middle + out * 1.9, WildsPlaceSink.yaw_toward(out))
+		put(WildsPlaceParts.Part.BENCH, middle + out * 1.9, WildsPlaceSink.yaw_toward(out))
 
 	for index in 5:
 		var spot: Vector2 = -open.rotated(lerpf(-1.75, 1.75, index / 4.0)) * (MARKET_RADIUS - 1.6)
@@ -344,73 +418,14 @@ func _open_market(rect: Rect2, open: Vector2, painter: WildsHavenStreets) -> voi
 		var side: Vector2 = spot.normalized().orthogonal()
 
 		for part: int in STALLS[(first + index) % STALLS.size()]:
-			_put(part, middle + spot, yaw)
+			put(part, middle + spot, yaw)
 
-		_put(WildsPlaceParts.Part.COLLIDER, middle + spot, yaw, Vector3(2.0, 1.1, 1.0))
-		_put(
+		put(WildsPlaceParts.Part.COLLIDER, middle + spot, yaw, Vector3(2.0, 1.1, 1.0))
+		put(
 			[WildsPlaceParts.Part.BARREL_APPLES, WildsPlaceParts.Part.CRATE][index % 2],
 			middle + spot + side * 1.8,
 			yaw
 		)
-
-
-## O miolo do quarteirão, atrás das casas: uma coisa por célula.
-func _fill_yard(rect: Rect2, open: Vector2) -> void:
-	var inner: Rect2 = rect.grow(-DEEPEST_HOUSE - 1.2)
-	var chores: Array[Callable] = [_grove, _garden, _grove, _washing, _woodshed, _grove]
-	var cells: Vector2i
-	var first: int = _random.randi() % chores.size()
-
-	if open != Vector2.ZERO:
-		var kept: float = MARKET_RADIUS * 2.0 - DEEPEST_HOUSE
-
-		inner.size -= open.abs() * kept
-		inner.position += (open.abs() - open) * 0.5 * kept
-
-	cells = Vector2i((inner.size / YARD_CELL).floor()).max(Vector2i.ZERO)
-
-	for index in cells.x * cells.y:
-		@warning_ignore("integer_division")
-		var cell: Vector2 = Vector2(index % cells.x, index / cells.x) + Vector2.ONE * 0.5
-		var spot: Vector2 = inner.position + inner.size / Vector2(cells) * cell
-
-		chores[(first + index) % chores.size()].call(spot)
-
-
-func _grove(spot: Vector2) -> void:
-	var part: int = (
-		WildsPlaceParts.Part.FRUIT_TREE
-		if _random.randf() < 0.4
-		else WildsPlaceParts.Part.SHADE_TREE
-	)
-	var shift: Vector2 = Vector2(_random.randf() - 0.5, _random.randf() - 0.5) * 3.0
-	var size: float = _random.randf_range(0.75, 1.05)
-
-	_put(part, spot + shift, _random.randf() * TAU, Vector3.ONE * size)
-
-
-func _garden(spot: Vector2) -> void:
-	for row in 4:
-		_put(
-			WildsPlaceParts.Part.CROP_ROW,
-			spot + Vector2(0.0, (row - 1.5) * ROW_STEP),
-			0.0,
-			Vector3(5.0, 1.0, 1.0)
-		)
-
-
-func _washing(spot: Vector2) -> void:
-	_put(WildsPlaceParts.Part.CLOTHESLINE, spot, _random.randf_range(-0.4, 0.4))
-	_put(WildsPlaceParts.Part.BUCKET, spot + Vector2(1.6, 1.2), 0.0)
-
-
-func _woodshed(spot: Vector2) -> void:
-	_put(WildsPlaceParts.Part.WOODPILE, spot + Vector2(-1.8, -1.0), 0.0)
-	_put(
-		[WildsPlaceParts.Part.WELL, WildsPlaceParts.Part.HAYSTACK][_random.randi() % 2],
-		spot + Vector2(1.8, 1.0),
-		0.0
-	)
 
 
 ## Postes ora de um lado, ora do outro, e bandeirinhas de fachada a fachada nas avenidas.
@@ -421,27 +436,28 @@ func _light_streets(painter: WildsHavenStreets) -> void:
 		var is_avenue: bool = street.half == AVENUE_HALF
 		var away: float = street.half + (-AVENUE_LAMP_IN if is_avenue else LAMP_OUT)
 
-		if is_avenue:
-			avenues.append(street)
+		(avenues if is_avenue else back_streets).append(street)
 
 		for index in floori(length / LAMP_STEP):
 			var side: float = 1.0 if index % 2 == 0 else -1.0
 			var spot: Vector2 = street.from + way * (index + 0.5) * LAMP_STEP
 			var edge: Vector2 = way.orthogonal() * side * away
 
-			if _is_crossing(painter, street, spot + edge):
+			if painter.is_crossing(street, spot + edge):
 				continue
 
-			_put(WildsPlaceParts.Part.LAMP_POST, spot + edge, 0.0)
+			put(WildsPlaceParts.Part.LAMP_POST, spot + edge, 0.0)
 
 			if is_avenue:
 				avenue_lamps.append(spot + edge)
+			else:
+				lanterns.append(Vector3(spot.x + edge.x, LAMP_GLOW, spot.y + edge.y))
 
 		for index in floori(length / BUNTING_STEP) if is_avenue else 0:
 			var spot: Vector2 = street.from + way * (index + 0.5) * BUNTING_STEP
 
-			if not _is_crossing(painter, street, spot):
-				_put(
+			if not painter.is_crossing(street, spot):
+				put(
 					WildsPlaceParts.Part.BUNTING,
 					spot,
 					WildsPlaceSink.yaw_toward(way),
@@ -450,17 +466,18 @@ func _light_streets(painter: WildsHavenStreets) -> void:
 				)
 
 
-## O ponto está também noutra rua que não a dele.
-func _is_crossing(painter: WildsHavenStreets, own: WildsHavenStreets.Street, spot: Vector2) -> bool:
-	return painter.paved.any(
-		func(street: WildsHavenStreets.Street) -> bool:
-			return street != own and street.rect().grow(1.0).has_point(spot)
-	)
-
-
-func _put(
+func put(
 	part: int, spot: Vector2, yaw: float, scale: Vector3 = Vector3.ONE, lift: float = 0.0
 ) -> void:
+	if WildsAlleyParts.GLOWS.has(part):
+		var glow: Vector3 = Basis(Vector3.UP, yaw) * WildsAlleyParts.GLOWS[part]
+		var kept: PackedVector3Array = hearths if WildsAlleyParts.has_fire(part) else lanterns
+
+		kept.append(Vector3(spot.x + glow.x, glow.y, spot.y + glow.z))
+
+	if part == WildsAlleyParts.Part.WALL_BENCH:
+		seats.append(Vector3(spot.x, spot.y, yaw))
+
 	_pieces.get_or_add(WildsChunk.coords_of(spot.x, spot.y), []).append(
 		[part, spot, yaw, scale, lift]
 	)

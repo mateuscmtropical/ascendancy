@@ -25,7 +25,8 @@ func before_all() -> void:
 func test_houses_stand_clear_of_each_other_the_streets_and_the_handmade_street() -> void:
 	var hill: Rect2 = GlasshavenSite.region()
 	var clashes: int = 0
-	var on_street: int = 0
+	var on_street: Array[Vector3] = []
+	var gate: Vector3 = Vector3(GlasshavenSite.GATE.x, 0.0, GlasshavenSite.GATE.y)
 	var on_hill: int = 0
 
 	assert_gt(_plan.houses.size(), 900)
@@ -33,17 +34,18 @@ func test_houses_stand_clear_of_each_other_the_streets_and_the_handmade_street()
 	for index in _plan.houses.size():
 		var lot: WildsPlaceLot = _plan.houses[index]
 
-		for other: WildsPlaceLot in _plan._near[Vector2i(
-			(lot.center / WildsHavenPlan.LOOK_CELL).floor()
-		)]:
-			clashes += int(other != lot and lot.overlaps(other))
+		for near: int in _plan._near[Vector2i((lot.center / WildsHavenPlan.LOOK_CELL).floor())]:
+			clashes += int(near != index and lot.overlaps(_plan.houses[near]))
 
 		for point in lot.outline():
-			on_street += int(_plan.street_map.spot_at(point.x, point.y).x < 0.5)
+			var ground: Vector3 = _plan.street_map.spot_at(point.x, point.y)
+
+			if ground.x < 0.5:
+				on_street.append(Vector3(point.x, ground.x, point.y) - gate)
 			on_hill += int(hill.has_point(point))
 
 	assert_eq(clashes, 0, "houses in houses")
-	assert_eq(on_street, 0, "corners on a street")
+	assert_eq(on_street.size(), 0, "corners on a street %s" % [on_street.slice(0, 6)])
 	assert_eq(on_hill, 0, "corners on the handmade ground")
 
 
@@ -73,6 +75,7 @@ func test_the_streets_cut_in_bands_match_the_measured_ones() -> void:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	var core: Rect2 = _place.core().grow(-8.0)
 	var worst: float = 0.0
+	var where: String = ""
 
 	random.seed = 5
 
@@ -80,13 +83,20 @@ func test_the_streets_cut_in_bands_match_the_measured_ones() -> void:
 		var spot: Vector2 = (
 			(core.position + core.size * Vector2(random.randf(), random.randf())).round()
 		)
-		var cut: float = _plan.street_map.spot_at(spot.x, spot.y).x
+		var laid: Vector3 = _plan.street_map.spot_at(spot.x, spot.y)
+		var cut: float = laid.x
 		var exact: float = measured.spot_at(spot.x, spot.y).x
+		# A beira pisada só existe na grade (WildsHavenStreets.add_verge).
+		var is_verge: bool = laid.z != WildsPlaceStreets.PAVED_ALONG and cut < exact
 
-		if not GlasshavenSite.region().grow(6.0).has_point(spot):
-			worst = maxf(worst, absf(clampf(cut, -1.0, 1.0) - clampf(exact, -1.0, 1.0)))
+		if not is_verge and not GlasshavenSite.region().grow(6.0).has_point(spot):
+			var apart: float = absf(clampf(cut, -1.0, 1.0) - clampf(exact, -1.0, 1.0))
 
-	assert_lt(worst, 1.01, "at most the round corner of a crossing")
+			if apart > worst:
+				worst = apart
+				where = "%s: %s, %s" % [spot - GlasshavenSite.GATE, laid, exact]
+
+	assert_lt(worst, 1.01, "at most the round corner of a crossing, %s" % where)
 
 
 func test_the_three_meshes_of_a_house_fill_the_same_place() -> void:

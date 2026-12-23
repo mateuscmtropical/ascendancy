@@ -401,11 +401,14 @@ const HOUSES: Array[Part] = [
 ]
 
 
-## Os dados da peça: daqui ou, as dos bandidos e as casas de Glasshaven, de WildsOutlawParts e
-## WildsHavenParts.
+## Os dados da peça: daqui ou, as dos bandidos e as de Glasshaven, de WildsOutlawParts,
+## WildsHavenParts e WildsAlleyParts.
 static func spec_of(part: int) -> Dictionary:
 	if WildsHavenParts.has(part):
 		return WildsHavenParts.spec_of(part)
+
+	if WildsAlleyParts.has(part):
+		return WildsAlleyParts.spec_of(part)
 
 	return SPECS[part] if SPECS.has(part) else WildsOutlawParts.SPECS[part]
 
@@ -414,6 +417,9 @@ static func spec_of(part: int) -> Dictionary:
 static func name_of(part: int) -> String:
 	if WildsHavenParts.has(part):
 		return str(WildsHavenParts.Part.find_key(part))
+
+	if WildsAlleyParts.has(part):
+		return str(WildsAlleyParts.Part.find_key(part))
 
 	return str(Part.find_key(part) if SPECS.has(part) else WildsOutlawParts.Part.find_key(part))
 
@@ -467,7 +473,9 @@ static func collider_of(part: int) -> Array[Vector3]:
 		return [size, Vector3(0.0, size.y * 0.5, -size.z * 0.5)]
 
 	if spec_of(part).has("box"):
-		return [spec_of(part)["box"], Vector3(0.0, spec_of(part)["box"].y * 0.5, 0.0)]
+		var box: Vector3 = spec_of(part)["box"]
+
+		return [box, Vector3(0.0, box.y * 0.5, spec_of(part).get("box_ahead", 0.0))]
 
 	if spec_of(part).get("solid", false):
 		return [Vector3.ONE, Vector3(0.0, 0.5, 0.0)]
