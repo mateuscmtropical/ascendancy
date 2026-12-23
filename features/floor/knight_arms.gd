@@ -18,6 +18,19 @@ const HIP_GRIP: Vector3 = Vector3(0.19, 0.06, 0.02)
 const HIP_BLADE: Vector3 = Vector3(0.12, -0.85, -0.5)
 const HIP_FACE: Vector3 = Vector3(1.0, 0.0, 0.0)
 
+## O corte dele deixa o poder azul no ar: a lâmina quase toda e por mais tempo que o aço do herói.
+## Com o rastro de todos, o da adaga tinha 5 cm e ninguém via o golpe (dono, 22/12). Do Claude.
+const TRAIL_COLOR: Color = Color(0.2, 0.55, 1.0, 0.75)
+const TRAIL_INNER_SHARE: float = 0.15
+const TRAIL_SECONDS: float = 0.2
+const TRAIL_GLOW: float = 2.4
+## As adagas dele são maiores que a do herói: a lâmina passa de 27 para 43 cm.
+const DAGGER_SIZE: float = 1.6
+## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas para a ponta.
+const TONGUES_PER_EDGE: int = 7
+const TONGUE: Vector3 = Vector3(0.035, 0.05, 0.0)
+const EDGE: float = 0.016
+
 var in_hand: StringName = &""
 
 var _skeleton: Skeleton3D
@@ -27,6 +40,11 @@ var _pieces: Dictionary[StringName, Array] = {SWORD: [], DAGGERS: []}
 
 func _init(skeleton: Skeleton3D, trails_in: Node3D, sword: Node3D, daggers: Array[Node3D]) -> void:
 	_skeleton = skeleton
+
+	for dagger in daggers:
+		dagger.scale = Vector3.ONE * DAGGER_SIZE
+		dagger.add_child(_dagger_power(dagger))
+
 	_add(
 		SWORD,
 		sword,
@@ -104,6 +122,12 @@ func _add(
 ) -> void:
 	var trail: BladeTrail = BladeTrail.new()
 
+	trail.color = TRAIL_COLOR
+	trail.inner_share = TRAIL_INNER_SHARE
+	trail.life_seconds = TRAIL_SECONDS
+	trail.is_soft_inside = true
+	trail.shine(TRAIL_GLOW)
+
 	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail})
 	trails_in.add_child(trail)
 	trail.follow(
@@ -122,11 +146,12 @@ func _in_right_hand(weapon: Node3D) -> Dictionary:
 func _place(weapon: Node3D, bone: StringName, basis: Basis, at: Vector3) -> Dictionary:
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
 	var grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
+	var sized: Basis = basis.scaled_local(weapon.scale)
 
 	attachment.bone_name = bone
 	_skeleton.add_child(attachment)
 
-	return {"bone": attachment, "at": Transform3D(basis, at - basis * grip.position)}
+	return {"bone": attachment, "at": Transform3D(sized, at - sized * grip.position)}
 
 
 ## Guardada: a pegada a grip do osso, com a lâmina e o chato apontando no quadro do corpo.
@@ -143,6 +168,28 @@ func _stowed(
 	return _place(
 		weapon, bone, to_bone.basis * Basis(up.cross(out), up, out), to_bone * (rest.origin + grip)
 	)
+
+
+## O mesmo poder da espada grande, solto dos dois fios da adaga.
+func _dagger_power(dagger: Node3D) -> PowerWisps:
+	var wisps: PowerWisps = PowerWisps.new()
+	var base: Node3D = dagger.find_child(WeaponHands.BLADE_BASE_MARKER, true, false)
+	var tip: Node3D = dagger.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
+	var roots: Array[Array] = []
+
+	for index in TONGUES_PER_EDGE * 2:
+		var side: float = -1.0 if index % 2 == 0 else 1.0
+		var share: float = (index + 0.5) / (TONGUES_PER_EDGE * 2.0)
+		var root: Vector3 = base.position.lerp(tip.position, share)
+
+		root.x += side * EDGE * (1.0 - share)
+		roots.append([root, TONGUE * Vector3(side, 1.0, 1.0)])
+
+	wisps.mesh = PowerWisps.build(roots, 7)
+	wisps.custom_aabb = wisps.mesh.get_aabb().grow(PowerWisps.REACH)
+	wisps.tracked = tip
+
+	return wisps
 
 
 func _right(point: Vector3) -> Vector3:

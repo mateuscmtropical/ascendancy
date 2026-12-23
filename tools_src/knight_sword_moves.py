@@ -271,3 +271,18 @@ SWAP_CLIPS = {
         (62, on_hilt(CHARGED_HOLD_END)), (69, {**on_hilt(HEAVY_RECOVER), **FEET_BACK}), (73, on_hilt(RAISE_TO_SHOULDER)), (75, FEET_HOME), (78, on_hilt(GUARD_HEAVY)),
     ],
 }
+# ---------------------------------------------------------------------------------------------------------------
+# The floor (sword_rig.above_floor): the art made the sword 1.415 m long after the poses were keyed with 1.17, and its
+# point went up to 48 cm under the ground. A blow may scrape it; where he drives the blade in, or leans on it, the
+# point goes a few centimetres down. Numbers of the Claude.
+# ---------------------------------------------------------------------------------------------------------------
+BLADE_LENGTH = 1.415
+SCRAPING = ((0, -0.01),)
+PLANTED = ((0, -0.06),)
+PLANTED_CLIPS = {"Waiting_Loop", "Rise", "Vow", "Winded", "Broken", "Death", "held_overhead", "falling_judgement", "drawn_judgement"}
+# its first two cuts sweep, the last one is driven into the ground
+FLOOR_KEYS = {"broken_vow": ((74, -0.01), (79, -0.06))}
+
+
+def floor_keys(clip: str) -> tuple:
+    return FLOOR_KEYS.get(clip, PLANTED if clip in PLANTED_CLIPS else SCRAPING)

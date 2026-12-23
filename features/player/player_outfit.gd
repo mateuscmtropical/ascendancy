@@ -6,8 +6,9 @@ extends Node
 ## UnarmedFighter, e carga acima de LOAD_LIMIT freia a volta da estamina (a carga pesada do Elden
 ## Ring). No corpo, cada peça (art/apparel/<peça>_<male|female>.glb, tools_src/build_apparel.py)
 ## entra skinada no esqueleto do personagem, como as roupas do Quaternius: uma malha a mais, de
-## material opaco simples. Nada roda por quadro: tudo acontece na troca. Só a capa traz ossos
-## novos, os do pano solto, que balançam com o corpo enquanto ela está vestida (ApparelSway).
+## material opaco simples. Nada roda por quadro: tudo acontece na troca. A capa vem com a peça do
+## peito ("cape" no cartão dela) e só ela traz ossos novos, os do pano solto, que balançam com o
+## corpo enquanto está vestida (ApparelSway).
 ## Nasce filho do Inventory do jogador (Inventory._ready) e acha os irmãos dele no corpo.
 
 ## Peso somado acima disto é carga pesada.
@@ -17,7 +18,6 @@ const HEAVY_STAMINA_REGEN: float = 0.8
 const APPAREL_SLOTS: Array[ItemCatalog.Slot] = [
 	ItemCatalog.Slot.HEAD,
 	ItemCatalog.Slot.BODY,
-	ItemCatalog.Slot.CLOAK,
 	ItemCatalog.Slot.HANDS,
 	ItemCatalog.Slot.LEGS,
 ]
@@ -127,10 +127,7 @@ static func dress(
 	var hair: Array[Node] = skeleton.get_children().filter(is_hair)
 	var sex: String = "female" if skeleton.get_children().any(_is_female_part) else "male"
 	var hides_hair: bool = false
-	var pieces: Array[StringName] = []
-
-	for slot in APPAREL_SLOTS:
-		pieces.append(GearRoll.kind_of(gear.equipped_in(slot)))
+	var pieces: Array[StringName] = pieces_of(gear)
 
 	hides_hair = pieces.any(func(piece: StringName) -> bool: return HIDES_HAIR.has(piece))
 
@@ -144,16 +141,23 @@ static func dress(
 	for strand: Node3D in hair:
 		strand.visible = not hides_hair
 
-	skeleton.set_meta(
-		WeaponMounts.BACK_ROOM_META,
-		(
-			pieces.map(func(item: StringName) -> float: return CLOTH_PADDING.get(item, 0.0)).max()
-			* BACK_ROOM_SHARE
-		)
-	)
+	skeleton.set_meta(WeaponMounts.BACK_ROOM_META, pieces.reduce(_roomiest, 0.0) * BACK_ROOM_SHARE)
 
 	for cloth: Node3D in skeleton.get_children().filter(_is_hero_cloth):
 		cloth.visible = not is_covered(cloth.name, pieces)
+
+
+## The meshes for what gear wears: one per place, and the cape that comes with the chest piece.
+static func pieces_of(gear: Inventory) -> Array[StringName]:
+	var pieces: Array[StringName] = []
+
+	for slot in APPAREL_SLOTS:
+		var item: StringName = gear.equipped_in(slot)
+
+		pieces.append(GearRoll.kind_of(item))
+		pieces.append(ItemCatalog.info(item).get("cape", &""))
+
+	return pieces.filter(func(piece: StringName) -> bool: return piece != &"")
 
 
 ## Tira a malha da peça, a não ser que siga vestida e ainda esteja neste esqueleto (trocar de corpo
@@ -202,6 +206,11 @@ static func is_covered(cloth: String, items: Array[StringName]) -> bool:
 	return COVERED_BY.keys().any(
 		func(part: String) -> bool: return cloth.contains(part) and COVERED_BY[part].all(items.has)
 	)
+
+
+## The room (m) the thickest cape so far needs, for the reduce over the pieces.
+static func _roomiest(room: float, piece: StringName) -> float:
+	return maxf(room, CLOTH_PADDING.get(piece, 0.0))
 
 
 static func _is_hero_cloth(child: Node) -> bool:

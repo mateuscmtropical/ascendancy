@@ -83,7 +83,7 @@ func test_a_worn_place_opens_with_its_piece_chosen_and_a_bare_one_says_so() -> v
 
 	assert_eq(_screen.chosen_item, &"elmo_ferro")
 
-	_click(ItemCatalog.Slot.CLOAK)
+	_click(ItemCatalog.Slot.NECKLACE)
 
 	assert_eq(_screen.shown_items(), [] as Array[StringName])
 	assert_eq(_screen.empty_text(), InventoryScreen.EMPTY_PLACE_TEXT)
@@ -177,19 +177,19 @@ func test_the_arrows_reach_the_places_and_enter_opens_one() -> void:
 
 	assert_ne(_doll.lit_place(), NONE)
 
-	_click(ItemCatalog.Slot.CLOAK)
+	_click(ItemCatalog.Slot.NECKLACE)
 
 	assert_true(_doll.is_ancestor_of(_screen.get_viewport().gui_get_focus_owner()), "no cards")
 
 
-func test_the_arrows_go_through_all_seven_places_and_back_to_the_cards() -> void:
+func test_the_arrows_go_through_all_eight_places_and_back_to_the_cards() -> void:
 	var card: ItemCard = _card(_screen.shown_items()[0])
 
 	await wait_process_frames(2)
 
 	var places: Array = _reached_from(card).filter(_doll.is_ancestor_of)
 
-	assert_eq(places.size(), 7)
+	assert_eq(places.size(), 8)
 
 	for button: Control in places:
 		assert_has(_reached_from(button), card, "and back, from %s" % button.get_parent().name)
@@ -227,7 +227,10 @@ func test_a_blade_against_a_shield_compares_only_what_both_have() -> void:
 
 func test_every_piece_that_can_be_worn_is_in_the_tab_its_place_opens() -> void:
 	var items: Array = (
-		ItemCatalog.ITEMS.keys() + GatheredItems.ITEMS.keys() + BossPrizes.ITEMS.keys()
+		ItemCatalog.ITEMS.keys()
+		+ GatheredItems.ITEMS.keys()
+		+ BossPrizes.ITEMS.keys()
+		+ Jewels.ITEMS.keys()
 	)
 
 	for item: StringName in items:

@@ -3,8 +3,8 @@ extends RefCounted
 ## What the hero wears and holds, an item per place (ItemCatalog.Slot). A weapon of the right hand
 ## also goes in the left one, as in Elden Ring; the same weapon is in both only with two copies.
 
-## Whether a weapon also goes in the left hand. Off until the left hand can strike with it (P50, the
-## branch combate/duas-armas turns it on): the hand takes only shields, and the bag offers no more.
+## Whether a weapon also goes in the left hand, which strikes with it (P50). Off, the hand takes
+## only shields and the bag offers no more.
 const LEFT_HAND_TAKES_WEAPONS: bool = true
 
 ## The constant in use; only tests and the picture scenes change it.

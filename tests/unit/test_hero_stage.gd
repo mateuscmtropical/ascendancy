@@ -60,7 +60,7 @@ func test_the_cloak_stays_on_while_another_piece_changes() -> void:
 	var cloak: Node
 
 	_screen.set_open(true)
-	_put_on(&"capa_viagem")
+	_put_on(&"gibao")
 	cloak = _stage.figure().skeleton().find_children("*", "ApparelSway", false, false)[0]
 	_put_on(&"elmo_ferro")
 
