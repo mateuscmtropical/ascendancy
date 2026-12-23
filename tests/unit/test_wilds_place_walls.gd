@@ -77,12 +77,16 @@ func test_a_camp_is_drawn_with_its_own_models() -> void:
 	]
 
 	assert_eq(probe.count(WildsOutlawParts.Part.FIRE), 1)
-	assert_gt(probe.count(WildsOutlawParts.Part.ROCK_LONG), 2, "sandstone at its back")
 
 	for part in simple:
 		assert_eq(probe.count(part), 0, "no plain shapes left")
 
-	for part: int in [WildsOutlawParts.Part.PALISADE, WildsOutlawParts.Part.STAKES]:
+	for part: int in [
+		WildsOutlawParts.Part.PALISADE,
+		WildsOutlawParts.Part.STAKES,
+		WildsOutlawParts.Part.ROCK_LONG,
+		WildsOutlawParts.Part.ROCK_SHORT,
+	]:
 		var planned: Array = place.layout.pieces.filter(
 			func(piece: Array) -> bool: return piece[0] == part
 		)

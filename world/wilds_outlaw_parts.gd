@@ -9,7 +9,6 @@ extends RefCounted
 enum Part {
 	ROCK_LONG = 1000,
 	ROCK_SHORT,
-	ROCK_GOBLET,
 	ROCK_TOWER,
 	ROCK_SLAB,
 	RANCHO,
@@ -50,7 +49,6 @@ const FAR: float = 420.0
 const SPECS: Dictionary[Part, Dictionary] = {
 	Part.ROCK_LONG: {"model": DIR + "rock_wall_long.gltf", "range": FAR, "scene": true},
 	Part.ROCK_SHORT: {"model": DIR + "rock_wall_short.gltf", "range": FAR, "scene": true},
-	Part.ROCK_GOBLET: {"model": DIR + "rock_goblet.gltf", "range": FAR, "scene": true},
 	Part.ROCK_TOWER: {"model": DIR + "rock_tower.gltf", "range": FAR, "scene": true},
 	Part.ROCK_SLAB: {"model": DIR + "rock_slab.gltf", "range": 380.0, "scene": true},
 	Part.RANCHO: {"model": DIR + "rancho.gltf", "range": 380.0, "scene": true},

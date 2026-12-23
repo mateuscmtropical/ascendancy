@@ -48,7 +48,6 @@ const RESISTANCE_BY_PART: Dictionary[int, float] = {
 	WildsOutlawParts.Part.FORT_HALL: 500.0,
 	WildsOutlawParts.Part.ROCK_SLAB: 1000.0,
 	WildsOutlawParts.Part.ROCK_SHORT: 1200.0,
-	WildsOutlawParts.Part.ROCK_GOBLET: 1200.0,
 	WildsOutlawParts.Part.ROCK_TOWER: 1200.0,
 	WildsOutlawParts.Part.ROCK_LONG: 1400.0,
 	WildsPlaceParts.Part.BANNER_BANDIT: 40.0,
