@@ -5,6 +5,7 @@ extends TextureRect
 ## world shows behind him. He breathes and his cloak swings while the bag pauses the game, wears and
 ## holds what the inventory says (mirror) and turns with a drag of the mouse. The weapons are always
 ## in his hands, even with the hero's own in their scabbard: here one looks at what is equipped.
+## Only a two-handed grip puts the other weapon away, on his back or at his hip, as in the world.
 ## Built the first time the bag opens; with the bag closed he neither moves nor is drawn.
 
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
@@ -39,6 +40,7 @@ var _worn: Dictionary[StringName, Node3D] = {}
 var _held: Array[Node3D] = []
 ## The weapon models in the right and in the left hand ("" = none).
 var _held_names: Array[String] = ["", ""]
+var _hold_shown: WeaponPoses.Hold = WeaponPoses.Hold.FREE
 
 
 func _ready() -> void:
@@ -68,17 +70,28 @@ func _gui_input(event: InputEvent) -> void:
 
 
 ## The figure takes hero's body and hair, and puts on and takes off until he wears what inventory
-## wears. Without a hero (a bag in a test) the stage stays empty.
-func mirror(inventory: Inventory, hero: CharacterModel) -> void:
+## wears, gripped as hands grip it. Without a hero (a bag in a test) the stage stays empty.
+func mirror(inventory: Inventory, hero: CharacterModel, hands: WeaponHands = null) -> void:
 	if hero == null:
 		return
+
+	var main: String = _model_name(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND))
+	var off: String = _model_name(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
+	var is_off_blade: bool = _is_blade(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 
 	_take_body_of(hero)
 	PlayerOutfit.dress(_figure, inventory, _worn)
 	_hold(
-		_model_name(inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)),
-		_model_name(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND)),
-		_is_blade(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
+		main,
+		off,
+		is_off_blade,
+		WeaponPoses.hold_of(
+			main != "",
+			off != "",
+			hands != null and hands.is_two_handed(),
+			hands != null and hands.hold() == WeaponPoses.Hold.SHIELD_TWO_HAND,
+			is_off_blade
+		)
 	)
 
 
@@ -111,12 +124,8 @@ func _take_body_of(hero: CharacterModel) -> void:
 		_held_names = ["", ""]
 
 
-func _hold(main: String, off: String, is_off_blade: bool) -> void:
-	var hold: WeaponPoses.Hold = WeaponPoses.hold_of(
-		main != "", off != "", false, false, is_off_blade
-	)
-
-	if [main, off] == _held_names:
+func _hold(main: String, off: String, is_off_blade: bool, hold: WeaponPoses.Hold) -> void:
+	if [main, off] == _held_names and hold == _hold_shown:
 		return
 
 	for attachment in _held.filter(is_instance_valid):
@@ -124,12 +133,25 @@ func _hold(main: String, off: String, is_off_blade: bool) -> void:
 
 	_held.clear()
 	_held_names = [main, off]
-	_mount(
+	_hold_shown = hold
+	WeaponMounts.mount(
+		_figure,
+		_held,
 		off,
+		hold != WeaponPoses.Hold.TWO_HAND,
+		WeaponMounts.sheathe_right if is_off_blade else WeaponMounts.sling,
 		WeaponHands.OFF_BONE,
 		WeaponHands.MAIN_GRIP_BASIS if is_off_blade else WeaponHands.OFF_GRIP_BASIS
 	)
-	_mount(main, WeaponHands.MAIN_BONE, WeaponHands.MAIN_GRIP_BASIS)
+	WeaponMounts.mount(
+		_figure,
+		_held,
+		main,
+		hold != WeaponPoses.Hold.SHIELD_TWO_HAND,
+		WeaponMounts.sheathe,
+		WeaponHands.MAIN_BONE,
+		WeaponHands.MAIN_GRIP_BASIS
+	)
 
 	if WeaponHands.SCABBARD_WEAPONS.has(main):
 		_held.append(WeaponMounts.scabbard(_figure, main))
@@ -142,11 +164,6 @@ func _hold(main: String, off: String, is_off_blade: bool) -> void:
 		1.0,
 		WeaponHands.HOLD_BLEND_SECONDS
 	)
-
-
-## A weapon in the hand of that bone (none for ""). Always in the hand, so it is never slung.
-func _mount(weapon: String, bone: StringName, grip_basis: Basis) -> void:
-	WeaponMounts.mount(_figure, _held, weapon, true, WeaponMounts.sling, bone, grip_basis)
 
 
 ## Whether the item is a weapon, not a shield.
