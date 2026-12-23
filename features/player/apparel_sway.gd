@@ -122,7 +122,9 @@ static func sway_bones(skeleton: Skeleton3D, prefix: String = BONE_PREFIX) -> Ar
 	return bones
 
 
-## O osso entra em body pendurado no mesmo pai e no mesmo lugar (do esqueleto) que tem na peça.
+## O osso entra em body pendurado no mesmo pai e no mesmo lugar (do esqueleto) que tem na peça. The
+## bones of the last cape stay behind, and two capes share names but not parents (the traveler's
+## hangs from spine_03, the knight's from spine_01): the bone takes the parent of the new one.
 static func _graft(bone_name: String, piece: Skeleton3D, body: Skeleton3D) -> void:
 	var source: int = piece.find_bone(bone_name)
 	var parent: int = body.find_bone(piece.get_bone_name(piece.get_bone_parent(source)))
@@ -130,8 +132,8 @@ static func _graft(bone_name: String, piece: Skeleton3D, body: Skeleton3D) -> vo
 
 	if bone == -1:
 		bone = body.add_bone(bone_name)
-		body.set_bone_parent(bone, parent)
 
+	body.set_bone_parent(bone, parent)
 	body.set_bone_rest(
 		bone,
 		body.get_bone_global_rest(parent).affine_inverse() * piece.get_bone_global_rest(source)

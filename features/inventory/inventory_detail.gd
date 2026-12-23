@@ -1,13 +1,13 @@
 class_name InventoryDetail
 extends Control
 ## O painel do item escolhido, à direita: faixa do nome na cor da raridade, área em degradê com o
-## tipo, o ícone grande e as estrelas, corpo creme com o texto, o botão de ação (Equip/Unequip
-## nas armas, Use nos consumíveis; a loja troca por Buy/Sell com set_action) e, se o herói usa o
-## item, a faixa "Equipped". Roupa e arma mostram os status (defesa, força...) no degradê, à
-## esquerda do ícone, como o atributo principal no painel do Genshin. A piece not worn shows, in
-## place of its text, each stat against the piece worn in its place: green if better, red if worse
-## (Elden Ring and Dragon's Dogma 2 show the same before and after on choosing a piece). A weapon
-## has two buttons, one for each hand (offer_hands), and the band says in which hand it is.
+## tipo, o ícone grande e as estrelas com o nome da raridade, corpo creme com o texto, o botão de
+## ação (Equip/Unequip nas armas, Use nos consumíveis; a loja troca por Buy/Sell com set_action) e,
+## se o herói usa o item, a faixa "Equipped". Roupa e arma mostram os status (defesa, força...) no
+## degradê, à esquerda do ícone, como o atributo principal no painel do Genshin. A piece not worn
+## shows, in place of its text, each stat against the piece worn in its place: green if better, red
+## if worse (Elden Ring and Dragon's Dogma 2 show the same before and after on choosing a piece). A
+## weapon has two buttons, one for each hand (offer_hands), and the band says in which hand it is.
 
 signal action_requested(item: StringName)
 signal hand_requested(item: StringName, hand: ItemCatalog.Slot)
@@ -41,7 +41,7 @@ var _shade: TextureRect = TextureRect.new()
 var _type: Label = InventoryStyle.label("", 26, Color(1, 1, 1, 0.9))
 var _stats: Label = InventoryStyle.label("", 24, Color.WHITE, 800)
 var _picture: TextureRect = TextureRect.new()
-var _stars: StarRow = StarRow.new()
+var _stars: StarRow = StarRow.new(26, false)
 var _text: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT)
 var _amount: Label = InventoryStyle.label("", 26, InventoryStyle.CREAM_TEXT, 800)
 var _band: Panel = Panel.new()
@@ -82,7 +82,6 @@ func _ready() -> void:
 	_stats.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.35))
 	_stats.add_theme_constant_override(&"outline_size", 6)
 	art.add_child(_stats)
-	_stars.is_centered = false
 	_stars.position = Vector2(30.0, ART_HEIGHT - 56.0)
 	_stars.size = Vector2(200.0, 34.0)
 	art.add_child(_stars)

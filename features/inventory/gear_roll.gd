@@ -1,6 +1,6 @@
 class_name GearRoll
 ## A roupa que cai de bicho vem com a raridade sorteada, e a proteção sai da raridade, não do tipo
-## da peça (pedido do dono: tudo se veste; capa, chapéu ou sobretudo podem proteger como placa).
+## da peça (pedido do dono: tudo se veste; chapéu ou sobretudo podem proteger como placa).
 ## Como no Diablo e no Path of Exile, cada fonte tem a tabela dela: bicho comum quase sempre deixa
 ## peça comum, ladrão tem chance melhor e chefe garante as estrelas altas. Dentro das estrelas, a
 ## defesa é sorteada numa faixa (DEFENSE_BY_TIER), como a defesa base das armaduras do Diablo II.
@@ -98,6 +98,9 @@ static func info_of(item: StringName) -> Dictionary:
 
 	if GatheredItems.ITEMS.has(item):
 		return GatheredItems.ITEMS[item]
+
+	if Jewels.ITEMS.has(item):
+		return Jewels.ITEMS[item]
 
 	if BossPrizes.ITEMS.has(item):
 		return BossPrizes.ITEMS[item]

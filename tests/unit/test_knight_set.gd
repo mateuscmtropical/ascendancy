@@ -1,5 +1,6 @@
 extends GutTest
-## O set do cavaleiro renegado (tools_src/build_knight_set.py): as cinco peças existem nos dois
+## O set do cavaleiro renegado (tools_src/build_knight_set.py): as quatro peças e a capa que vem com
+## o peitoral existem nos dois
 ## corpos, entram skinadas no esqueleto do herói pelo PlayerOutfit, o elmo esconde o cabelo, a capa
 ## traz o pano solto e o azul das placas é poder que corre, já no .glb importado, sem o jogo
 ## precisar acender nada.
