@@ -290,7 +290,9 @@ def stair(mesh: Mesh) -> dict:
     lanes = (0.95, 2.45)
     reach = 3.5
     level = float(mouth[2])
-    path = [leaned((INNER - 0.1, 0.0, CRACK[0])), mouth + np.array([0.6, 0.0, 0.0])]
+    # out of the crack and round the first flight, not under it
+    round_it = lanes[0] + 1.5
+    path = [leaned((INNER - 0.1, 0.0, CRACK[0])), mouth + np.array([round_it, 0.0, 0.0]), mouth + np.array([round_it, -reach - 0.8, 0.0])]
     _deck(mesh, (mouth[0] - 0.2, mouth[0] + 3.3), (-reach - 1.7, reach + 0.2), level, {"east", "north"})
 
     for number in range(FLIGHTS):
