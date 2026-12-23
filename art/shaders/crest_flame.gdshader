@@ -10,7 +10,7 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shado
 // Soma e cobre ao mesmo tempo (premultiplicado): de dia não some contra o céu e de noite não estoura.
 
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
-uniform vec3 core_color : source_color = vec3(1.0, 0.36, 0.16);
+uniform vec3 core_color : source_color = vec3(1.0, 0.2, 0.1);
 uniform vec3 arch_color : source_color = vec3(1.0, 0.075, 0.06);
 uniform vec3 fall_color : source_color = vec3(0.55, 0.03, 0.2);
 uniform float energy = 1.35;
@@ -20,7 +20,9 @@ uniform float release_rate = 0.8;
 uniform float release_reach = 0.16;
 // Quanto as labaredas descolam do arco, em metros na ponta.
 uniform float peel_reach = 0.3;
-uniform float opacity = 0.9;
+uniform float opacity = 0.8;
+// Quanto o ruído abre buracos no meio do arco, onde as línguas se empilham.
+uniform float hollow = 0.9;
 // As línguas abrem mais que a fita da malha: largas e macias parecem fogo, finas parecem pelo.
 uniform float swell = 1.7;
 // Os índices são os mesmos de blade_energy.gdshader: os dois materiais moram na mesma malha.
@@ -83,6 +85,7 @@ void fragment() {
 	float heat = edge * 0.8 + 0.2 * power + 0.3 * pulse - 0.1;
 
 	heat -= (coarse * 1.3 + fine * 1.2 - 0.95) * mix(0.9, 2.0, tip_share);
+	heat -= smoothstep(0.08, 0.25, tip_share) * (1.0 - smoothstep(0.6, 0.85, tip_share)) * hollow * smoothstep(0.3, 0.7, fine);
 	heat -= smoothstep(0.04, 0.27, tip_share - peel_start) * 1.5;
 	heat -= smoothstep(0.5, 1.0, tip_share) * (0.75 - 0.3 * power);
 	// as soltas: só o trecho por onde o clarão passa, que se apaga ao sair da ponta
@@ -94,7 +97,7 @@ void fragment() {
 	float hot = clamp(heat, 0.0, 1.0);
 	vec3 color = mix(arch_color, fall_color, smoothstep(0.4, 0.95, tip_share)) * mix(0.06, 1.0, hot * hot);
 
-	color = mix(color, core_color, hot * hot * hot * mix(0.6, 0.1, tip_share));
+	color = mix(color, core_color, hot * hot * hot * mix(0.35, 0.1, tip_share));
 	ALBEDO = color * energy * (0.8 + 0.4 * power);
 	// e não na conta da cor: assim a névoa também some onde não há poder (sobrava um halo claro de dia)
 	PREMUL_ALPHA_FACTOR = cover;
