@@ -1,6 +1,6 @@
 extends GutTest
 ## O acabamento do material de cor pura (P63): relevo e brilho na vila, itens e armas; nunca no
-## vidro, no rosto nem no que já tem textura.
+## vidro nem no rosto. A textura que só tinha cor e relevo ganha o mapa de brilho dela.
 
 const HOUSE: String = "res://art/town/casarao.gltf"
 
@@ -22,7 +22,30 @@ func test_the_flat_paint_and_metal_of_a_house_got_relief() -> void:
 		assert_not_null(seen[flat].normal_texture, flat)
 		assert_not_null(seen[flat].roughness_texture, flat)
 
-	assert_false(seen["M_TownWood"].uv1_triplanar, "o que já tem textura fica como estava")
+	for painted in ["M_TownWood", "M_TownStone", "M_TownTiles", "M_TownPlaster"]:
+		assert_not_null(seen[painted].roughness_texture, "%s tem o brilho da cor dela" % painted)
+		assert_false(seen[painted].uv1_triplanar, "%s no UV dele" % painted)
+
+
+func test_glasshaven_has_a_roughness_map() -> void:
+	for called: String in ["stone", "tile", "paving", "plaster"]:
+		var material: BaseMaterial3D = load("res://art/materials/haven_%s.tres" % called)
+
+		assert_not_null(material.roughness_texture, called)
+
+
+func test_a_map_is_never_replaced_and_a_strange_texture_gets_none() -> void:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	var own: Texture2D = PlaceholderTexture2D.new()
+
+	material.albedo_texture = PlaceholderTexture2D.new()
+	FlatFinish.roughen(material)
+	assert_null(material.roughness_texture)
+
+	material.albedo_texture = load("res://art/town/textures/T_Sandstone_BaseColor.png")
+	material.roughness_texture = own
+	FlatFinish.roughen(material)
+	assert_eq(material.roughness_texture, own)
 
 
 func test_glass_and_faces_stay_smooth() -> void:
