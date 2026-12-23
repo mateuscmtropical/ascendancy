@@ -314,8 +314,11 @@ def stair(mesh: Mesh) -> dict:
 
     lamps.append(_summit(mesh, level + RISE * FLIGHTS))
     crown = bend_spot(90.0, 0.0, 0.22)
-    path += [bend_spot(angle, 2.6, 0.1) for angle in np.arange(math.degrees(math.asin((level + RISE * FLIGHTS - BEND[2]) / OUTER)) + 1.0, 86.0, 4.0)]
-    path += [crown + np.array([1.4, 0.2, 0.0]), crown + np.array([0.0, -2.6, 0.0]), crown + np.array([0.0, -9.0, 0.1])]
+    bends = np.arange(math.degrees(math.asin((level + RISE * FLIGHTS - BEND[2]) / OUTER)) + 1.0, 86.0, 4.0)
+    path += [bend_spot(angle, 2.6, 0.1) for angle in bends]
+    onto = crown + np.array([1.4, 0.55, 0.0])
+    _ramp(mesh, bend_spot(bends[-1], 2.6, 0.0), onto)
+    path += [onto, crown + np.array([1.0, -0.4, 0.0]), crown + np.array([0.0, -2.6, 0.0]), crown + np.array([0.0, -9.0, 0.1])]
 
     return {"lamps": lamps, "way": path}
 
@@ -362,6 +365,23 @@ def bend_spot(angle: float, y: float = 0.0, lift: float = 0.0) -> np.ndarray:
     turn = math.radians(angle)
 
     return leaned((math.cos(turn) * (OUTER + lift), y, HIGH + math.sin(turn) * (OUTER + lift)))
+
+
+def _ramp(mesh: Mesh, low, high, wide: float = 1.3) -> None:
+    """Boards with cleats from the iron up to the lookout, whose floor stands higher than a foot steps."""
+    way = unit(high - low)
+    across = unit(np.cross(UP, way))
+    top = np.cross(way, across)
+    length = float(np.linalg.norm(high - low))
+    side = across * wide * 0.5
+    mesh.ground("WoodFloor", np.array([low - side, low + side, high + side, high - side]), [[0, 1, 2], [0, 2, 3]])
+
+    for board in range(4):
+        middle = (low + high) * 0.5 + across * wide * ((board + 0.5) / 4 - 0.5) - top * 0.04
+        mesh.block("wood", middle, (length, wide / 4 - 0.014, 0.08), mesh.tone(PALE_TIMBER, 0.13), 0.012, [way, across, top])
+
+    for share in np.linspace(0.12, 0.9, 6):
+        mesh.block("wood", low + (high - low) * share + top * 0.015, (0.06, wide * 0.94, 0.03), mesh.tone(TIMBER), 0.008, [way, across, top])
 
 
 def _summit(mesh: Mesh, level: float) -> np.ndarray:

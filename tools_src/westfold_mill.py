@@ -217,6 +217,9 @@ def stair(mesh: Mesh) -> None:
             mesh.beam((*spot[:2], -1.6), (*spot[:2], low + (high - low) * (share * reach * 2 - 0.72) / (reach * 2 - 1.44) - 0.1), 0.17, 0.17, mesh.tone(TIMBER), out)
 
     mesh.block("stone", (-reach, -reach + 0.2, -0.3), (1.8, 1.9, 0.62), STONE[2], 0.06)
+    # the field lies a little lower here than the yard: a foot walks up onto the slab, and from it onto the flight
+    sill, front, toe = -reach + LANDING * 0.5, -reach - 0.72, -reach - 1.5
+    mesh.ground("Stone", np.array([(x, y, z) for y, z in ((toe, -0.36), (front, 0.01), (sill, 0.01)) for x in (-reach - 0.88, -reach + 0.88)]), [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]])
     mesh.frame = kept
 
 
