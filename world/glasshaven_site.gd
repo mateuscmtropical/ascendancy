@@ -15,7 +15,6 @@ const REGION: Rect2 = Rect2(-52.0, -132.0, 124.0, 130.0)
 ## Metade do muro novo; o antigo continua daí para fora.
 const WALL_HALF: float = 50.0
 ## A borda do morro volta à terra batida da cidade em tantos metros.
-const GRASS_FADE: float = 6.0
 
 static var _document: Dictionary = {}
 static var _lock: Mutex = Mutex.new()

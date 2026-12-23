@@ -142,7 +142,7 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 	var spots: Dictionary[Vector3i, bool] = {}
 	var shops: int = 0
 
-	for part: int in WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG]:
+	for part: int in WildsHavenParts.HOMES:
 		houses.append_array(probe.pieces(part))
 
 	for part: int in WildsPlaceTown.SHOPS:
@@ -169,7 +169,6 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 	assert_gt(shops, 3, "shops face the square")
 	assert_gt(houses.size(), 400)
 	assert_eq(spots.size(), houses.size(), "no block is generated twice by neighbor chunks")
-	assert_lte(WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG].size(), 5)
 	assert_gt(probe.count(WildsPlaceParts.Part.TOWER_STONE), 12)
 
 
