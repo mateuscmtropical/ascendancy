@@ -20,10 +20,13 @@ const ROUGHNESS_BY_COLOR: Dictionary[String, Texture2D] = {
 	"T_Sandstone_BaseColor.png": preload("res://art/materials/finish/T_Sandstone_roughness.res"),
 	"T_TownStone_BaseColor.png": preload("res://art/materials/finish/T_TownStone_roughness.res"),
 	"T_TownBrick_BaseColor.png": preload("res://art/materials/finish/T_TownBrick_roughness.res"),
-	"T_CathedralStone_BaseColor.png": preload("res://art/materials/finish/T_CathedralStone_roughness.res"),
-	"T_TownPlaster_BaseColor.png": preload("res://art/materials/finish/T_TownPlaster_roughness.res"),
+	"T_CathedralStone_BaseColor.png":
+	preload("res://art/materials/finish/T_CathedralStone_roughness.res"),
+	"T_TownPlaster_BaseColor.png":
+	preload("res://art/materials/finish/T_TownPlaster_roughness.res"),
 	"T_RockTrim_BaseColor.png": preload("res://art/materials/finish/T_RockTrim_roughness.res"),
-	"T_CathedralTrim_BaseColor.png": preload("res://art/materials/finish/T_CathedralTrim_roughness.res"),
+	"T_CathedralTrim_BaseColor.png":
+	preload("res://art/materials/finish/T_CathedralTrim_roughness.res"),
 	"T_WoodTrim_BaseColor.png": preload("res://art/materials/finish/T_WoodTrim_roughness.res"),
 	"T_BoardWall_BaseColor.png": preload("res://art/materials/finish/T_BoardWall_roughness.res"),
 	"T_RoundTiles_BaseColor.png": preload("res://art/materials/finish/T_RoundTiles_roughness.res"),
