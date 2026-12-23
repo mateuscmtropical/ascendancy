@@ -1,7 +1,8 @@
 class_name GlasshavenProps
 extends Node3D
-## As árvores e as miudezas da rua de Glasshaven, das peças que o jogo já tem: bancas, bancos,
-## barris, caixotes, tinas de flor. Lugares na planta (leste, norte, altura): números do Claude.
+## As árvores e as miudezas da rua de Glasshaven, das peças que o jogo já tem: a feira do largo,
+## bancos, barris, caixotes, lenha, varal, tinas de flor. Lugares na planta (leste, norte, altura):
+## números do Claude.
 
 const SMALL_RANGE: float = 85.0
 const SMALL_MARGIN: float = 8.0
@@ -51,7 +52,7 @@ const GOODS: Array[Array] = [
 	["res://art/props/Barrel_Apples.gltf", -10.6, 83.6, 14.0, 10.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", -13.8, 80.9, 14.0, 20.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", 6.8, 69.0, 14.0, -30.0, 1.0],
-	["res://art/props/FarmCrate_Carrot.gltf", -11.0, 81.4, 14.0, 60.0, 1.0],
+	["res://art/props/FarmCrate_Carrot.gltf", -11.0, 82.0, 14.0, 60.0, 1.0],
 	["res://art/props/Barrel.gltf", 2.2, 24.9, 1.7, 0.0, 1.0],
 	["res://art/props/Crate_Wooden.gltf", 2.3, 23.9, 1.7, 15.0, 1.0],
 	["res://art/props/FarmCrate_Apple.gltf", -8.9, 25.2, 1.7, -10.0, 1.0],
@@ -75,9 +76,40 @@ const GOODS: Array[Array] = [
 	[&"flower_tub", 3.4, 36.6, 6.2, 60.0, 0.9],
 	[&"flower_tub", 13.4, 45.0, 9.2, 60.0, 0.9],
 	[&"flower_tub", 17.0, 45.0, 9.2, 0.0, 0.9],
-	[&"flower_tub", 37.6, 46.0, 8.0, 0.0, 1.0],
-	[&"flower_tub", 37.4, 38.9, 8.0, 40.0, 1.0],
+	[&"flower_tub", 39.3, 46.2, 8.0, 0.0, 1.0],
+	[&"flower_tub", 38.9, 38.8, 8.0, 40.0, 1.0],
 	[&"flower_tub", -2.7, 64.4, 14.0, 40.0, 1.0],
+	# A feira em volta do largo, fora da roda das pombas: pão, fruta, pano, a mesa e fruta.
+	["res://art/props/Stall_Empty.gltf", -5.6, 86.0, 14.0, 0.0, 1.0],
+	[&"stall_bread", -5.6, 86.0, 14.0, 0.0, 1.0],
+	["res://art/props/FarmCrate_Carrot.gltf", -4.1, 86.0, 14.0, 15.0, 1.0],
+	["res://art/props/Stall_Empty.gltf", 2.2, 85.8, 14.0, -15.0, 1.0],
+	[&"stall_fruit", 2.2, 85.8, 14.0, -15.0, 1.0],
+	["res://art/props/Barrel.gltf", 3.6, 86.6, 14.0, 20.0, 1.0],
+	["res://art/props/Stall_Empty.gltf", -14.6, 79.2, 14.0, 80.0, 1.0],
+	[&"stall_cloth", -14.6, 79.2, 14.0, 80.0, 1.0],
+	["res://art/props/Table_Large.gltf", -14.6, 72.6, 14.0, 100.0, 1.0],
+	["res://art/props/FarmCrate_Carrot.gltf", -14.7, 73.5, 14.82, 105.0, 1.0],
+	["res://art/props/FarmCrate_Apple.gltf", -14.5, 71.7, 14.82, 85.0, 1.0],
+	["res://art/props/Bucket_Wooden_1.gltf", -14.4, 72.6, 14.81, 40.0, 0.9],
+	["res://art/props/Stool.gltf", -15.9, 72.35, 14.0, 10.0, 0.82],
+	["res://art/props/Stall_Empty.gltf", -5.2, 65.8, 14.0, 180.0, 1.0],
+	[&"stall_fruit", -5.2, 65.8, 14.0, 180.0, 1.0],
+	["res://art/props/Barrel_Apples.gltf", -3.7, 65.6, 14.0, 30.0, 1.0],
+	["res://art/props/Crate_Wooden.gltf", -6.8, 65.2, 14.0, 8.0, 0.9],
+	# Os cantos de trabalho rua acima: lenha do forno, roupa no varal, banco do poço, a carroça de
+	# feira no pátio do portão, a placa, os caixotes da oficina e o barril do mirante.
+	[&"woodpile", 2.5, 27.7, 1.7, 90.0, 1.0],
+	[&"clothesline", -16.8, 31.8, 1.7, 0.0, 1.0],
+	["res://art/props/Bucket_Wooden_1.gltf", -16.0, 31.0, 1.7, 25.0, 1.3],
+	["res://art/town/park_bench.gltf", -13.9, 22.3, 1.7, 90.0, 1.0],
+	["res://art/props/Stall_Cart_Empty.gltf", -7.2, 9.2, 0.0, 20.0, 1.0],
+	["res://art/props/FarmCrate_Apple.gltf", -5.8, 10.3, 0.0, 35.0, 1.0],
+	["res://art/props/Barrel.gltf", -9.9, 10.9, 0.0, 0.0, 1.0],
+	["res://art/town/signpost.gltf", -4.6, 6.2, 0.0, 30.0, 1.0],
+	["res://art/props/Crate_Wooden.gltf", 9.55, 5.9, 0.88, 50.0, 0.7],
+	["res://art/props/Barrel.gltf", 8.4, 7.7, 0.0, 0.0, 1.0],
+	["res://art/props/Barrel.gltf", 40.3, 39.5, 8.0, 0.0, 1.0],
 ]
 
 
@@ -115,6 +147,7 @@ func _put(item: Array) -> void:
 	var shown: Node3D = _model_of(item[0])
 
 	_stand(shown, item)
+	SingleShadow.cast_from(shown)
 
 	for mesh: Node in [shown] + shown.find_children("*", "MeshInstance3D", true, false):
 		if mesh is MeshInstance3D:
