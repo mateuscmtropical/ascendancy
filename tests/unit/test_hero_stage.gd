@@ -106,6 +106,33 @@ func test_he_holds_everything_where_the_hero_does_in_the_world() -> void:
 		assert_true(weapon.is_visible_in_tree(), bone)
 
 
+## With the right weapon in both hands the figure still drew the left one in his hand.
+func test_a_two_handed_grip_puts_the_other_weapon_away() -> void:
+	var hands: WeaponHands = _player.get_node("WeaponHands")
+
+	for off: StringName in [&"broquel", &"adaga"]:
+		_inventory.add_item(off, 1)
+		_inventory.equip(off, ItemCatalog.Slot.OFF_HAND)
+		hands.set_armed(true)
+		_screen.set_open(true)
+
+		assert_has(_bones_with_weapons(), "hand_l", "one in each hand: %s" % off)
+
+		_screen.set_open(false)
+		hands._set_grip(true, false)
+		await wait_seconds(1.5)
+		_screen.set_open(true)
+
+		assert_true(hands.is_two_handed())
+		assert_does_not_have(_bones_with_weapons(), "hand_l", "put away: %s" % off)
+		assert_has(_bones_with_weapons(), "hand_r")
+		assert_eq(_stage.held_names()[1], off, "still equipped")
+
+		_screen.set_open(false)
+		hands._set_grip(false, false)
+		await wait_seconds(1.5)
+
+
 func test_he_breathes_with_the_game_paused_and_stops_with_the_bag_closed() -> void:
 	var before: float
 
