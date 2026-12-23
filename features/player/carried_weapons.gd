@@ -252,7 +252,11 @@ func _nearest_look(weapon: Node3D, start: Transform3D) -> Transform3D:
 
 
 func _anchor(bone: StringName) -> BoneAttachment3D:
-	if not is_instance_valid(_anchors.get(bone)):
+	# Trocado o corpo, as âncoras do esqueleto antigo ainda valem até o fim do quadro.
+	if (
+		not is_instance_valid(_anchors.get(bone))
+		or _anchors[bone].get_parent() != _model.skeleton()
+	):
 		_anchors[bone] = BoneAttachment3D.new()
 		_anchors[bone].bone_name = bone
 		_model.skeleton().add_child(_anchors[bone])

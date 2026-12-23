@@ -58,7 +58,7 @@ func test_the_knights_blade_stays_above_the_floor() -> void:
 	)
 
 	for clip: StringName in clips:
-		_assert_above(clip, _knight_lowest(model, clip), PLANTED_CLIPS.has(_move_of(clip)))
+		_assert_above(clip, _knight_lowest(model, clip), _is_planted(clip))
 
 
 func test_the_heros_blade_stays_above_the_floor(
@@ -77,6 +77,14 @@ func _assert_above(clip: StringName, lowest: Vector2, is_planted: bool) -> void:
 		lowest.x,
 		PLANTED if is_planted else SCRAPE,
 		"FLOOR %s: tip at %.2f m, %.2f s" % [clip, lowest.x, lowest.y]
+	)
+
+
+## Ligado a um golpe que acaba com a ponta no chão, ele começa arrancando-a de lá.
+func _is_planted(clip: StringName) -> bool:
+	return (
+		PLANTED_CLIPS.has(_move_of(clip))
+		or PLANTED_CLIPS.has(StringName(String(clip).get_slice("_from_", 1)))
 	)
 
 
