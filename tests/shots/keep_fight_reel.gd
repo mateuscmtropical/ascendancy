@@ -43,7 +43,7 @@ const TAKES: Dictionary[String, Dictionary] = {
 		"wait": Vector3(156, 0, 286),
 		"hero": Vector3(156, 0, 314),
 		"facing": Vector3.BACK,
-		"camera": Vector3(151.0, 1.9, 326),
+		"camera": Vector3(151.6, 1.8, 318),
 		"role": "",
 		"seconds": 11.0,
 	},
