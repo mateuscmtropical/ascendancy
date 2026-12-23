@@ -97,6 +97,10 @@ func test_every_ford_is_shallow_enough_to_walk() -> void:
 
 	for road in _trails.roads:
 		for spot in _strides(road["points"]):
+			# Na garganta a estrada passa na ponte, por cima do rio.
+			if ArchesGround.is_in_gorge(spot.x, spot.y):
+				continue
+
 			var depth: float = (
 				_terrain.rivers.water_level(spot) - _terrain.height_at(spot.x, spot.y)
 			)

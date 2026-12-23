@@ -225,7 +225,7 @@ func road_share_at(x: float, z: float) -> float:
 	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
 		return 0.0
 
-	return clearing.road_share(x, z)
+	return maxf(clearing.road_share(x, z), ArchesGround.path_share(x, z) if has_arches else 0.0)
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).

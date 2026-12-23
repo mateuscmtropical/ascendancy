@@ -108,11 +108,11 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.warm_under(player)
 	_open_dungeons()
 	_open_westfold(floor_index)
+	_open_glasshaven()
 	_open_creatures(world_seed)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	_open_barrow()
-	_open_glasshaven()
 	see_far(player)
 	_listen_to_map()
 
@@ -270,6 +270,7 @@ func _open_westfold(floor_index: int) -> void:
 	pens.append_array(westfold.beast_pens(ground_at))
 
 
+## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.
 func _open_glasshaven() -> void:
 	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
 
@@ -280,6 +281,7 @@ func _open_glasshaven() -> void:
 	if place != null and _ground_clearing.trails != null:
 		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
+		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre

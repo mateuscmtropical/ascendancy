@@ -51,8 +51,11 @@ const CUT: Array[Vector2] = [
 	Vector2(-1970.0, 3.2),
 ]
 ## Rente ao fundo do canal: por cima da beira dele passa-se a pé.
-const CUT_FLOOR: float = 32.22
+const CUT_FLOOR: float = 32.52
 const CUT_WALL: float = 4.0
+## A trilha de terra batida no fundo do corte: meia largura (na clareira ela segue estreita).
+const PATH: float = 2.6
+const PATH_EDGE: float = 1.2
 const STEP: float = 10.0
 
 ## A ponte da Watch Road sobre a garganta: o meio da pista nas duas cabeceiras (x, altura, z).
@@ -98,6 +101,11 @@ static func river_at(x: float, z: float) -> Vector3:
 	return Vector3(away, spot.y, spot.z)
 
 
+## O z do meio do rio neste x.
+static func middle_at(x: float) -> float:
+	return _blend(_river, (x - RIVER[0].x) / STEP).x
+
+
 ## Parte da garganta ali: 0 no campo, 1 entre os paredões.
 static func gorge_share(x: float) -> float:
 	return smoothstep(GORGE_MOUTH.x, GORGE_MOUTH.y, x)
@@ -111,6 +119,14 @@ static func is_in_gorge(x: float, z: float) -> bool:
 	var river: Vector3 = river_at(x, z)
 
 	return river.x < river.z + BANK + CLIFF * 2.0 + LEDGE
+
+
+## Parte de trilha no fundo do corte: 1 no meio, 0 na relva e nas paredes.
+static func path_share(x: float, z: float) -> float:
+	if z < CUT[0].x or z > CUT[-1].x or absf(x - 3893.0) >= 60.0:
+		return 0.0
+
+	return 1.0 - smoothstep(PATH, PATH + PATH_EDGE, absf(x - cut_at(z).x))
 
 
 ## Põe o rio da garganta entre os do mundo, da cabeceira ao lago.
@@ -195,7 +211,7 @@ static func _climb(away: float) -> float:
 
 
 static func _in_cut(x: float, z: float, ground: float) -> float:
-	var middle: Vector2 = _cut_at(z)
+	var middle: Vector2 = cut_at(z)
 	var away: float = absf(x - middle.x) - middle.y
 
 	if ground <= CUT_FLOOR or away >= CUT_WALL:
@@ -204,7 +220,8 @@ static func _in_cut(x: float, z: float, ground: float) -> float:
 	return lerpf(CUT_FLOOR, ground, smoothstep(0.0, CUT_WALL, away))
 
 
-static func _cut_at(z: float) -> Vector2:
+## O meio do corte (x) e a meia largura do fundo (y) neste z.
+static func cut_at(z: float) -> Vector2:
 	var spot: float = clampf((z - CUT[0].x) / STEP, 0.0, _cut.size() - 1.001)
 
 	return _cut[int(spot)].lerp(_cut[int(spot) + 1], spot - int(spot))

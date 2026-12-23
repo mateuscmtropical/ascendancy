@@ -15,7 +15,7 @@ import numpy as np
 
 WEST, NORTH, COLUMNS, ROWS, CELL = 1500, -4000, 341, 891, 20
 BAY = 11.0
-CHANNEL = 32.32  # Glasshaven's gate + 19.5
+CHANNEL = 32.62  # Glasshaven's gate + 19.5
 SHAPE = Path(__file__).resolve().parent.parent / "world" / "floors" / "floor1_arches.json"
 CITY = [(3713.7, -3246.7), (3840, -3060), (3853, -2900), (3893, -2700), (3900, -2500), (3901.2, -2380)]
 CUT = [(3899, -2320), (3890, -2250), (3885, -2205), (3884, -2160), (3886, -2130), (3894, -2080), (3903, -2020), (3908, -1970)]
@@ -138,9 +138,10 @@ def lines_over(ground: Ground) -> dict:
     top = lambda z: CHANNEL + (TOP_END - CHANNEL) * min(max((z - CUT[-1][1]) / 3400, 0), 1)
     low = lambda z: LOW_START + (LOW_END - LOW_START) * min(max((z - DROP_TOWER[1]) / 750, 0), 1)
     side = lambda z: BRANCH
+    spare = lambda z: top(z) - 0.3  # the route is sought with a little air under the channel
     points = [*CITY, *CUT]
     first = len(piers_on(smooth(points, 30.0)))
-    south = points + route(survey, CUT[-1], JUNCTION, top, 4.0)[1:-1] + route(survey, JUNCTION, DROP_TOWER, top, 4.0)
+    south = points + route(survey, CUT[-1], JUNCTION, spare, 4.0)[1:-1] + route(survey, JUNCTION, DROP_TOWER, spare, 4.0)
     upper = piers_on(np.concatenate([smooth(points, 30.0)[:-25], smooth(south, 50.0)[len(smooth(points, 30.0)) - 25 :]]))
     joint = int(np.argmin(np.linalg.norm(upper - np.array(JUNCTION), axis=1)))
     print("the cut ends at pier", first, "junction at pier", joint)

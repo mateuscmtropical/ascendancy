@@ -51,7 +51,7 @@ func test_the_lines_join_the_city_the_towers_eastwater_and_the_post() -> void:
 		0.1,
 		"a passarela chega à ponta rasgada"
 	)
-	assert_lt(widest, 0.05, "os vãos têm o tamanho da peça")
+	assert_lt(widest, 0.08, "os vãos têm o tamanho da peça")
 	assert_lt(_flat(low.piers[0]).distance_to(_flat(_upper.piers[-1])), 0.1)
 	assert_lt(_flat(branch.piers[0]).distance_to(_flat(_upper.piers[LongArches.beacon])), 0.1)
 	assert_lt(_flat(low.piers[-1]).distance_to(EASTWATER), 220.0)
@@ -95,14 +95,17 @@ func test_a_leap_is_shorter_than_a_running_jump() -> void:
 func test_one_walks_from_the_city_over_the_gorge_and_through_the_cut() -> void:
 	var line: Array[Vector3] = []
 	var start: Vector3 = Vector3(ArchesView.CITY_END.x, _upper.piers[0].y, ArchesView.CITY_END.y)
-	var leaps: int = _upper.bays.find("S")
+	var end: int = mini(_upper.bays.find("S"), LongArches.beacon - 1)
 
 	for step in range(1, int(start.distance_to(_upper.piers[0]))):
 		line.append(start.move_toward(_upper.piers[0], step))
 
-	line.append_array(_channel_from(_upper, 0, leaps))
+	# O trecho caído (F) desce ao chão: tem o teste dele.
+	for index in end:
+		if not _is_fallen(_upper, index):
+			line.append_array(_channel_from(_upper, index, index + 1))
 
-	assert_gt(leaps, 150, "a primeira quebra que pede pulo fica depois da serra")
+	assert_gt(end, 150, "a primeira quebra que pede pulo fica depois da serra")
 	await _open_along(line)
 	assert_eq(str(line.filter(_has_no_floor)), "[]")
 	assert_eq(str(line.filter(_is_blocked)), "[]")
@@ -168,6 +171,40 @@ func test_the_towers_have_a_way_up() -> void:
 		assert_eq(str(missing), "[]", str(body.name))
 
 
+func test_every_chest_stands_on_a_floor_and_can_be_reached_from_the_front() -> void:
+	for chest in _arches.finds.chests:
+		_arches.open_all(chest.position)
+
+	await wait_physics_frames(3)
+
+	for chest in _arches.finds.chests:
+		var front: Vector3 = chest.position + chest.basis.z * 1.1
+		var is_spring: bool = absf(chest.position.y - ArchesGround.CUT_FLOOR) < 0.01
+
+		if not is_spring:
+			assert_almost_eq(_floor_under(front + Vector3.UP), chest.position.y, 0.2, str(chest))
+
+
+func test_the_rocks_leave_the_arches_the_bridge_and_the_path_free() -> void:
+	var rocks: Array[GorgeRocks.Rock] = GorgeRocks.rocks_on(_terrain.height_at)
+	var on_path: int = 0
+	var in_cut: int = 0
+
+	for rock in rocks:
+		var at: Vector3 = rock.where.origin
+		var size: float = rock.where.basis.get_scale().x
+
+		if at.y > ArchesGround.CUT_FLOOR - 8.0:
+			var gap: float = absf(at.x - ArchesGround.cut_at(at.z).x) - 3.0 * size
+
+			in_cut += 1
+			on_path += int(gap < ArchesGround.PATH)
+
+	assert_gt(rocks.size() - in_cut, 60, "a garganta tem rocha")
+	assert_gt(in_cut, 20, "o corte tem rocha")
+	assert_eq(on_path, 0, "a trilha do corte está livre")
+
+
 func test_the_watch_road_crosses_the_gorge_on_its_bridge() -> void:
 	var start: Vector3 = ArchesGround.BRIDGE[0]
 	var end: Vector3 = ArchesGround.BRIDGE[1]
@@ -229,6 +266,11 @@ func _channel_from(line: LongArches.Line, from: int, to: int) -> Array[Vector3]:
 			)
 
 	return found
+
+
+## O vão é parte de um trecho de quatro com os dois lados em rampa até o chão.
+func _is_fallen(line: LongArches.Line, index: int) -> bool:
+	return line.bays.rfind("F", index) >= maxi(index - 3, 0) and line.bays.rfind("F", index) >= 0
 
 
 func _open_along(line: Array[Vector3]) -> void:

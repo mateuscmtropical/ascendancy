@@ -49,6 +49,7 @@ class Slot:
 
 var beacon: Node3D
 var fall: Node3D
+var finds: ArchesFinds
 
 var _ground: Callable
 var _viewer: Node3D
@@ -72,6 +73,9 @@ func _init(ground: Callable, day_night: DayNightCycle, viewer: Node3D) -> void:
 	_raise_towers(day_night)
 	_raise_footbridge()
 	_raise_spring()
+	add_child(GorgeRocks.new(ground))
+	finds = ArchesFinds.new(beacon, fall)
+	add_child(finds)
 	add_child(ArchesBridge.new())
 
 
@@ -171,6 +175,11 @@ func _raise_towers(day_night: DayNightCycle) -> void:
 	lamps[0].omni_range = LAMP_RANGE * 3.0
 	lamps[0].light_energy = LAMP_ENERGY * 2.0
 	add_child(LampRow.new(lamps, day_night))
+
+	var glow: BeaconGlow = BeaconGlow.new(lamps[0])
+
+	glow.position = lamps[0].position
+	add_child(glow)
 
 
 func _raise(piece: String, where: Transform3D) -> Node3D:
