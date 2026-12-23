@@ -26,6 +26,8 @@ uniform float dirt_height = 1.1;
 // Pontos do mundo, dois por trecho (Glasshaven preenche). Sem trecho nenhum, só há limo em cima.
 uniform vec3 stretches[2 * MAX_STRETCHES];
 uniform int stretch_count = 0;
+// Mais longe do caminho que isto (os outros quarteirões), o pé do muro não se sabe: sem limo nele.
+uniform float stretch_reach = 22.0;
 
 varying vec3 triplanar_weights;
 varying vec3 triplanar_position;
@@ -60,7 +62,7 @@ float foot_near(vec2 here) {
 		nearest = min(nearest, away);
 	}
 
-	return height;
+	return nearest < stretch_reach ? height : -1e4;
 }
 
 
