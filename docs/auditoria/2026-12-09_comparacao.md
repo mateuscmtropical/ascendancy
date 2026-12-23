@@ -839,7 +839,8 @@ Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
 - **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
 - **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
 - **Situação:** pronto no ramo `chefe/cavaleiro-fases`, falta o dono ouvir. A respiração ainda é ruído moldado, não gravação de gente; o esforço segue o menos variado (0,75), porque só há três gritos de homem aproveitáveis no repo.
-
+- **Terceira passada na voz (23/12, falta o dono ouvir):** revista com o Gemini Neon, pelas medidas (ele não recebeu o áudio). O elmo tocava uma nota de 410 Hz, na altura do grito, e a voz zumbia; o fôlego guardava as notas do grito; a saturação, o canhão e o eco engrossavam o brado. Agora o elmo responde acima da voz, o fôlego é só ar, o eco é curto e o homem vem antes do aço na queda.
+- **O que falta:** todas as vozes saem de três gritos agudos e curtos. Peito de homem (100 a 220 Hz) e respiração de verdade só com gravação nova, e baixar espera o sim do dono (lista em `docs/nuvem/chefe.md`).
 ### P58 — Vídeo apresentando o jogo (dono, 21/12)
 
 - **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
