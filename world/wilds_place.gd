@@ -53,6 +53,8 @@ var levels: PackedFloat32Array = PackedFloat32Array([0.0])
 var terrace_axis: Vector2 = Vector2.RIGHT
 ## Largura da rampa entre dois patamares.
 var ramp: float = 0.0
+## Metros que a rampa se afasta do meio do lugar, para um patamar do meio maior.
+var ramp_shift: float = 0.0
 ## A planta com ruas, casas e quintais (WildsVillagePlan); null onde o gerador ainda não tem uma.
 ## Com planta o miolo é um patamar só, e o chão entre as casas é gramado em vez de terra batida.
 var layout: WildsPlaceLayout
@@ -159,7 +161,7 @@ func floor_at(x: float, z: float) -> float:
 		(Vector2(x, z) - center).dot(terrace_axis) + core_half, 0.0, core_half * 2.0
 	)
 	var edge: int = clampi(roundi(along / strip), 1, maxi(count - 1, 1))
-	var past: float = along - edge * strip
+	var past: float = along - edge * strip - ramp_shift * signf(edge * strip - core_half)
 
 	if count == 1:
 		return levels[0]

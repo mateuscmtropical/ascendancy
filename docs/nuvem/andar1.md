@@ -130,9 +130,9 @@ São de memória: não havia as fotos oficiais nesta sessão para pôr ao lado.
 ## 4. Próximo passo
 
 1. No PC: abrir a rua, olhar de dia e de noite, medir fps.
-2. Com o sim do dono: trocar os quarteirões antigos em volta. As casas saem de `HOMES` em
-   `tools_src/build_glasshaven.py`; o caminho barato é repetir as dez em lote (como `ArchesView` faz com os arcos)
-   sobre ruas novas, e levar o muro novo à volta toda.
+2. Quarteirões antigos trocados (sim do dono em 23/12/2026): `WildsHavenPlan` (`world/`) põe as dez casas da rua
+   em fileiras sobre ruas novas, com feiras, quintais e bandeirolas; três malhas por casa (perto, longe, massa) em
+   lote. Falta levar o muro novo à volta toda, dar gente aos quarteirões e medir fps no PC.
 3. O rio da garganta e o ramo partido dos arcos.
 
 ## 5. Depois da rua, em ordem
