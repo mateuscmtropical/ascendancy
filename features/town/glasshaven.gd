@@ -31,6 +31,7 @@ const CHEST_COINS: int = 80
 
 var chest: DungeonChest
 var folk: GlasshavenFolk = GlasshavenFolk.new()
+var crowd: HavenCrowd
 var doves: SquareDoves = SquareDoves.new()
 
 var _day_night: DayNightCycle
@@ -52,6 +53,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 
 	add_child(GlasshavenProps.new(place.layout.relief))
 	add_child(LampRow.new(_lamps(), day_night))
+	add_child(HavenLamps.of(place, position, day_night))
 
 	for hearth in GlasshavenSite.spots_of("fires"):
 		_kindle(hearth)
@@ -67,6 +69,8 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	folk.listener = listener
 	folk.places = [place]
 	add_child(folk)
+	crowd = HavenCrowd.new(place, listener)
+	add_child(crowd)
 	doves.listener = listener
 	doves.day_night = day_night
 	add_child(doves)
