@@ -164,14 +164,21 @@ func _mites() -> void:
 	await _stand_at(_on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 1.5))
 	_player.set_physics_process(true)
 
-	while _beasts(Creature.Species.LINKMITE).is_empty():
-		await _pause(0.5)
-
-	foe = _beasts(Creature.Species.LINKMITE)[0]
-	foe.global_position = _on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 8.0)
 	started = _seconds()
 
 	while _seconds() - started < 45.0:
+		# Longe do herói o mundo os guarda e devolve: o de antes pode não existir mais.
+		if not is_instance_valid(foe):
+			await _pause(0.5)
+			foe = _beasts(Creature.Species.LINKMITE).pop_back()
+
+			if foe != null:
+				foe.global_position = _on_ground(
+					Vector2(out.x, out.z) + MITE_WAIT.normalized() * 8.0
+				)
+
+			continue
+
 		var tactics: LinkmiteTactics = foe.tactics as LinkmiteTactics
 
 		_camera().look_toward(foe.global_position + Vector3.UP * 0.4)
